@@ -341,7 +341,7 @@ export function createPipeline(renderer,fog){
   const up=material(upPass,{source:null,texel:new THREE.Vector2(),gain:1},{blending:THREE.AdditiveBlending,transparent:true});
   const grade=material(gradePass,{source:hdr.texture,bloom:mips[0].texture,exposure:1,bloomGain:.11,saturation:1.2,contrast:1.2,
     vignette:.35,spirit:0,shadowsTint:new THREE.Vector3(),lightsTint:new THREE.Vector3(),aspect:1.78});
-  const finish=material(finishPass,{source:ldr.texture,texel:common.texel,sharpness:.45,seed:0});
+  const finish=material(finishPass,{source:ldr.texture,texel:common.texel,sharpness:.32,seed:0});
   const size=new THREE.Vector2();
   let width=0,height=0,shadowLight=null,frame=0;
   const cost={calls:0};

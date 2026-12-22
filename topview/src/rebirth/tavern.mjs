@@ -59,12 +59,12 @@ export function createTavern(library,art,look){
       const hearth=new THREE.Group();
       hearth.position.set(foot.x,foot.z,foot.y);hearth.scale.setScalar(scale);world.add(hearth);
       if(!sculpt('campfire',hearth))return null;
-      const light=new THREE.PointLight(0xff8a3c,26,9.5,2);
+      const light=new THREE.PointLight(0xff9448,24,9.5,2);
       light.position.y=.72;hearth.add(light);campfireShadow(light,own);
       const flame=createFlame(own),embers=createEmbers(own);
       flame.mesh.position.y=.10;hearth.add(flame.mesh,embers.mesh);
       return t=>{
-        light.intensity=26+Math.sin(t*8)*1.6+Math.sin(t*11+.5)*1.4+Math.sin(t*2.3)*1.2;
+        light.intensity=24+Math.sin(t*8)*1.6+Math.sin(t*11+.5)*1.4+Math.sin(t*2.3)*1.2;
         flame.update(t);embers.update(t);
       };
     },

@@ -29,7 +29,7 @@ export const nightfall={
   cloudLit:c(.30,.20,.27),cloudShade:c(.050,.070,.140),sunDisk:c(0,0,0),skySun:polar(-158,2.5),
   cloudShape:[.45,.84,.34],starlight:.85,
   earth:c(.026,.030,.036),woods:c(.026,.034,.046),
-  fogColor:c(.050,.104,.232),fogGlow:c(.25,.20,.29),fogShape:[.0145,.22,-1.5,.0008],fogPhase:[.62,.55,9],
+  fogColor:c(.050,.104,.232),fogGlow:c(.25,.20,.29),fogShape:[.0145,.22,-1.5,.0021],fogPhase:[.62,.55,9],
   shaft:c(.088,.138,.265),
   ridgeAlbedo:c(.050,.060,.055),ridgeSun:c(.9,.52,.52),ridgeSky:c(.16,.21,.36),ridgeHaze:[.00034,.70,.80,0],
   exposure:1.95,saturation:1.18,contrast:1.15,vignette:.38,bloom:.12,

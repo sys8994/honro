@@ -118,7 +118,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const trim=!packet.cte&&packet.collision&&(styles||art?.materialFinish)
     ?addAct1Connectors({THREE,scene:landscape,map,packet,terrain,styles}):null;
   if(trim)await trim.ready;
-  const cutaway=createCameraCutaway(),layered=!!packet.cte?.terrainBodyIds?.length;
+  const cutaway=createCameraCutaway({clean:!!rebirth}),layered=!!packet.cte?.terrainBodyIds?.length;
   const terrainMaterials=new Set(),structuralMaterials=new Set();
   // Decks and bridge timber stay openable; ground, cliffs and rock bodies are
   // structural and never open in the tactical view (CAMERA_BOUNDS TCR-Q).

@@ -6,7 +6,7 @@ const {smoothstep}=THREE.MathUtils;
 // Woods on every slope nobody can walk: the outer hills and the dead ground
 // inside the map. They only dress the view; paths, cover and sight lines keep
 // the authored trees.
-export function createForest(library,ground,packet){
+export function createForest(library,rocks,ground,packet){
   const group=new THREE.Group();group.name='REBIRTH far woods';
   if(!library)return {group,count:0};
   const kinds=['pine_v1','pine_v2','pine_v3','pine_v4','pine_v5'].filter(k=>library.get(k)?.[1]);
@@ -18,14 +18,14 @@ export function createForest(library,ground,packet){
   for(let j=0,y=y0-reach;y<y1+reach;j++,y=y0-reach+j*spacing)for(let i=0,x=x0-reach;x<x1+reach;i++,x=x0-reach+i*spacing){
     const px=x+(seeded(i,j,201)-.5)*spacing*1.1,py=y+(seeded(i,j,202)-.5)*spacing*1.1;
     const inside=px>x0&&px<x1&&py>y0&&py<y1,free=ground.free(px,py);
-    if(inside&&(free<3.6||ground.road(px,py)<7||Math.hypot(px-ground.yard.x,py-ground.yard.y)<16))continue;
+    if(inside&&(free<.92||ground.road(px,py)<9||Math.hypot(px-ground.yard.x,py-ground.yard.y)<16))continue;
     ground.normalAt(px,py,n);
     if(n.y<.70)continue;
     const stand=fbm(px*.045+3,py*.045-6,3,211),h=ground.height(px,py);
     if(seeded(i,j,203)>.08+.92*smoothstep(stand,.40,.62))continue;
     if(inside&&taken.some(p=>Math.hypot(p.x-px,p.y-py)<2.4))continue;
     if(eye&&Math.hypot(px-eye[0],py-eye[1])<9)continue;
-    const kind=kinds[(seeded(i,j,204)*kinds.length)|0],level=inside&&free<13?1:2,size=(inside?1.15:1)+.6*seeded(i,j,205);
+    const kind=kinds[(seeded(i,j,204)*kinds.length)|0],level=inside&&ground.road(px,py)<22?1:2,size=(inside?1.15:1)+.6*seeded(i,j,205);
     const key=[kind,level,Math.floor(px/sector),Math.floor(py/sector)].join(':');
     lean.setFromUnitVectors(up,n.lerp(up,.86).normalize());
     q.setFromAxisAngle(up,seeded(i,j,206)*6.2832).premultiply(lean);
@@ -33,15 +33,35 @@ export function createForest(library,ground,packet){
     (rows.get(key)??rows.set(key,[]).get(key)).push(matrix.clone());
     count++;
   }
+  // Bare stone breaks the turf on the same dead ground.
+  const outcrops=['outcrop_v1','outcrop_v2','outcrop_v3','outcrop_v4','outcrop_v5'].filter(k=>rocks?.get(k)?.[0]);
+  const grid=7.4;
+  if(outcrops.length)for(let j=0,y=y0-26;y<y1+26;j++,y=y0-26+j*grid)for(let i=0,x=x0-26;x<x1+26;i++,x=x0-26+i*grid){
+    const px=x+(seeded(i,j,221)-.5)*grid,py=y+(seeded(i,j,222)-.5)*grid;
+    const inside=px>x0&&px<x1&&py>y0&&py<y1,road=inside?ground.road(px,py):30;
+    if(inside&&(ground.free(px,py)<.95||road<8||Math.hypot(px-ground.yard.x,py-ground.yard.y)<17))continue;
+    ground.normalAt(px,py,n);
+    const slope=1-n.y,want=.10+1.5*smoothstep(slope,.06,.34);
+    if(seeded(i,j,223)>want*(.35+.9*smoothstep(fbm(px*.07-2,py*.07+5,3,223),.38,.62)))continue;
+    if(eye&&Math.hypot(px-eye[0],py-eye[1])<13)continue;
+    const kind=outcrops[(seeded(i,j,224)*outcrops.length)|0],size=.8+1.0*seeded(i,j,225),level=road<14?0:1;
+    lean.setFromUnitVectors(up,n.lerp(up,.45).normalize());
+    q.setFromAxisAngle(up,seeded(i,j,226)*6.2832).premultiply(lean);
+    matrix.compose(new THREE.Vector3(px,ground.height(px,py)-.18*size,py),q,new THREE.Vector3(size,size*(.8+.4*seeded(i,j,227)),size));
+    const key=[kind,level,Math.floor(px/sector),Math.floor(py/sector)].join(':');
+    (rows.get(key)??rows.set(key,[]).get(key)).push(matrix.clone());
+    count++;
+  }
   const materials=new Map();
   for(const [key,list] of rows){
     const [kind,level]=key.split(':');
-    for(const {geometry,material} of library.get(kind)[level]??library.get(kind)[1]){
-      let own=materials.get(material);
+    const stone=/^outcrop/.test(kind),levels=(stone?rocks:library).get(kind);
+    for(const {geometry,material} of levels[level]??levels[1]??levels[0]){
+      let own=stone?dressMaterial(material):materials.get(material);
       if(!own){own=material.clone();own.userData={...own.userData,rbDressed:false};materials.set(material,own=dressMaterial(own));own.color.multiply(new THREE.Color(.52,.56,.60));}
       const mesh=new THREE.InstancedMesh(geometry,own,list.length);
       list.forEach((m,k)=>mesh.setMatrixAt(k,m));
-      mesh.name='far woods '+kind;mesh.raycast=()=>{};mesh.castShadow=false;mesh.receiveShadow=false;mesh.matrixAutoUpdate=false;
+      mesh.name='far woods '+kind;mesh.raycast=()=>{};mesh.castShadow=false;mesh.receiveShadow=stone;mesh.matrixAutoUpdate=false;
       mesh.computeBoundingSphere();group.add(mesh);
     }
   }

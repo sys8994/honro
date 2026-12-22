@@ -11,7 +11,9 @@ const {lerp,smoothstep}=THREE.MathUtils;
 const STRUCTURAL=new Set(['terrainBody','ground','valley','cliff','bank','ramp','stairs','riser','riverbed']);
 export const structuralTerrain=face=>STRUCTURAL.has(face.kind);
 
-export function createCameraCutaway(){
+// `clean` opens the shoulder corridor completely with a narrow rim, for a frame
+// sharp enough to show the remaining dots as noise.
+export function createCameraCutaway({clean=false}={}){
   const eye=new THREE.Vector3(),axis=new THREE.Vector3();
   const shape=new THREE.Vector4(); // corridor length, near width, protected floor, fade strength
   const rear=new THREE.Vector4(); // XZ rear direction, plane through actor, tactical end width (0 = aim)
@@ -60,7 +62,7 @@ export function createCameraCutaway(){
   function install(material,structural=false){
     const compile=material.onBeforeCompile;
     const key=material.customProgramCacheKey();
-    material.customProgramCacheKey=()=>`${key}|camera-cutaway${structural?'|structural':''}`;
+    material.customProgramCacheKey=()=>`${key}|camera-cutaway${structural?'|structural':''}${clean?'|clean':''}`;
     material.onBeforeCompile=function(shader,renderer){
       compile.call(this,shader,renderer);
       Object.assign(shader.uniforms,uniforms);
@@ -94,11 +96,11 @@ export function createCameraCutaway(){
           if(along>0.0 && along<cutShape.x && (cutRear.w>0.0 || behind>0.0)){
             float radius=mix(cutShape.y,cutRear.w>0.0?cutRear.w:1.26,along/cutShape.x);
             float distanceToAxis=length(fromEye-cutAxis*along);
-            float mask=(1.0-smoothstep(radius-${edge},radius,distanceToAxis))*
+            float mask=(1.0-smoothstep(radius-${clean?'(cutRear.w>0.0?'+edge+':.15)':edge},radius,distanceToAxis))*
               (cutRear.w>0.0?1.0:smoothstep(0.0,.26,behind))*smoothstep(cutShape.z,cutShape.z+.25,vCutWorld.y);
             // Fixed screen coverage, shared by all layers so opacity doesn't stack.
             float threshold=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
-            if(threshold>1.0-${1-coverage}*cutShape.w*mask)discard;
+            if(threshold>1.0-${clean?`(cutRear.w>0.0?${1-coverage}:1.0)`:1-coverage}*cutShape.w*mask)discard;
           }
         }`);
     };

@@ -6,6 +6,9 @@ import {createGround,loadGroundArt,sculptRock} from './ground.mjs';
 import {createCover,loadModels} from './cover.mjs';
 import {wind} from './foliage.mjs';
 import {createArtSet} from './props.mjs';
+import {createAir} from './air.mjs';
+import {waterMaterial} from './water.mjs';
+import {timberMaterial} from './timber.mjs';
 import {createForest} from './forest.mjs';
 import {createTavern,innPlacements} from './tavern.mjs';
 import {rebirthCast} from './people.mjs';
@@ -34,6 +37,9 @@ export async function openRebirth(packet){
   const props=createArtSet(sets,ground);
   const tavern=createTavern(inn,props,look);
   if(tavern)for(const id of innPlacements)if(!/lantern/.test(id)||props.tiers('eave_lantern'))props.hidden.add(id);
+  const air=createAir(look);
+  let wood=null;
+  inn?.scene.traverse(o=>{if(!wood&&o.isMesh&&o.material.name==='RB_wood_old'&&o.material.normalMap)wood=o.material;});
   let cover;
   const lampPoint=new THREE.Vector3();
   const rebirth={
@@ -41,17 +47,19 @@ export async function openRebirth(packet){
     // Terrain seams: visual ground, stone and everything that grows on it.
     terrain:{
       finish(finish){const shaped=ground.shape(finish.ground);ground.paint(finish);return {...finish,ground:shaped};},
-      material:key=>key==='cteGround'?ground.material('ground'):key==='bodyRock'||key==='cliff'?ground.material('rock'):null,
+      material:key=>key==='cteGround'?ground.material('ground'):key==='bodyRock'||key==='cliff'?ground.material('rock'):key==='water'?waterMaterial():null,
       rock:positions=>sculptRock(positions,(x,z)=>z<0?.9:.055,(x,z)=>z<0?2.2:.42),
       dress(group,spatial,meshes){
         const t0=performance.now();
         const ring=new THREE.Mesh(ground.ring(),ground.material('ground'));
         ring.name='REBIRTH outer hills';ring.receiveShadow=true;ring.raycast=()=>{};ring.matrixAutoUpdate=false;
+        for(const [k,v] of sets[2]??[])if(/^(pebbles|stepstone)/.test(k))coverModels.set(k,v);
         cover=createCover(coverModels,ground,packet,spatial);
-        group.add(ring,cover.group,createForest(sets[0],ground,packet).group);
+        group.add(ring,air.group,cover.group,createForest(sets[0],sets[2],ground,packet).group);
         if(tavern)group.add(tavern.group);
         rebirth.buildMs=performance.now()-t0;meshes.push(ring);
       },
+      timber:wood&&(material=>timberMaterial(material,wood)),
       textures:ground.textures,
     },
     sky:world=>createRebirthSky(world,art,look),
@@ -87,7 +95,7 @@ export async function openRebirth(packet){
         },
         render(draw,camera,{sun,time=0,spirit=false}){
           wind.rbWind.value.z=time;tavern?.update(time);
-          cover?.update(camera);
+          cover?.update(camera);air.update(camera);
           environment.blend(Math.max(0,night));
           pipeline.shadowLight=sun;
           pipeline.grade.spirit.value=spirit?1:0;

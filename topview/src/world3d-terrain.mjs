@@ -658,8 +658,9 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
     group.add(...rendered);
   }
   const paths=localGround?[]:undefined;
-  const boundaries=boundaryMesh(packet.cte,paths,()=>invalidateStaticShadows(group),dynamicGroup,group);
+  const boundaries=boundaryMesh(packet.cte,paths,()=>invalidateStaticShadows(group),dynamicGroup,group,!!rebirth?.timber);
   if(boundaries){
+    rebirth?.timber?.(boundaries.material);
     const rendered=paths??[boundaries];
     meshes.push(...rendered);occlusion.push(...rendered);group.add(...rendered);
   }
@@ -668,7 +669,7 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
   invalidateStaticShadows(group);
   const ready=Promise.all(pending).then(()=>{
     const stone=materials.textures.get('cc0-granite-color');
-    if(boundaries&&stone){
+    if(boundaries&&stone&&!rebirth?.timber){
       boundaries.material.map=stone;
       boundaries.material.color.setRGB(4.65,5.3,6.35);
       boundaries.material.needsUpdate=true;

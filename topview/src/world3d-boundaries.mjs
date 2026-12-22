@@ -14,10 +14,12 @@ function random(id){
   return ()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
 }
 
-export function boundaryMesh(cte,parts,onShadowChange,dynamicGroup,staticGroup){
+export function boundaryMesh(cte,parts,onShadowChange,dynamicGroup,staticGroup,fibred=false){
   if(!cte?.fences?.length&&!cte?.links.some(l=>l.members))return;
   const vertices=[],colors=[],uv=[],color=new THREE.Color();
-  let grain;
+  // Direction of the wood fibre per member, for materials that follow it.
+  const fibres=[];
+  let grain,fibre=[0,0,1];
   function face(points,tint,k=1){
     color.setHex(tint).multiplyScalar(k);
     for(let i=1;i<points.length-1;i++)for(const [x,y,z] of [points[0],points[i+1],points[i]]){
@@ -26,6 +28,7 @@ export function boundaryMesh(cte,parts,onShadowChange,dynamicGroup,staticGroup){
       if(grain)uv.push((x*grain[0]+y*grain[1])*.84+z*.22,(y*grain[0]-x*grain[1])*.19+z*.13);
       else uv.push((x+z*.53)*.39,(y+z*.81)*.39);
       colors.push(color.r,color.g,color.b);
+      if(fibred)fibres.push(fibre[0],fibre[2],fibre[1]);
     }
   }
   function band(a,b,tint,k){
@@ -40,6 +43,7 @@ export function boundaryMesh(cte,parts,onShadowChange,dynamicGroup,staticGroup){
   // Split poles and tapered stakes, with exposed end grain.
   function pole(a,b,r,s,tint,k=1,n=5,tip){
     const axis=unit(b.map((v,i)=>v-a[i]));
+    fibre=axis;
     const side=unit(cross(axis,Math.abs(axis[2])>.9?[0,1,0]:[0,0,1])),other=cross(axis,side);
     const ring=(p,size)=>Array.from({length:n},(_,i)=>{
       const angle=2*Math.PI*i/n;
@@ -126,6 +130,7 @@ export function boundaryMesh(cte,parts,onShadowChange,dynamicGroup,staticGroup){
     const box=(a,b,u,v,z)=>[at(a,u,z),at(b,u,z),at(b,v,z),at(a,v,z)];
     for(const m of link.members){
       const {kind,t,u,z,l,w,h}=m;
+      fibre=[dir[0],dir[1],0];
       const bottom=bridgeRing(link,m,false),top=bridgeRing(link,m,true);
       if(rock){
         if(kind==='pier'||kind==='post'){
@@ -181,6 +186,7 @@ export function boundaryMesh(cte,parts,onShadowChange,dynamicGroup,staticGroup){
             stone(box(a,b,u+.01,u+width/cols-.01,-.056),.07,rng,.82+rng()*.28);
           }
         }else{
+          fibre=[across[0],across[1],0];
           const irregular=.025+(1-strength)*.17,edge=half+rng()*irregular;
           const top=box(a,b,-edge,half+rng()*irregular,.008+rng()*.005);
           top[0][0]+=dir[0]*rng()*.02;top[0][1]+=dir[1]*rng()*.02;
@@ -200,6 +206,7 @@ export function boundaryMesh(cte,parts,onShadowChange,dynamicGroup,staticGroup){
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
   geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  if(fibred)geometry.setAttribute('fibre',new THREE.Float32BufferAttribute(fibres,3));
   geometry.computeVertexNormals();
   const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,side:THREE.DoubleSide}));
   mesh.name=mesh.userData.terrain='cteBoundaries';

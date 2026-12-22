@@ -124,7 +124,14 @@ export function createGround(packet,art){
     const {positions,normals}=finish,p=positions.slice?.()??Float32Array.from(positions),n=Float32Array.from(normals),normal=new THREE.Vector3();
     for(let i=0;i<p.length;i+=3){
       const w=at(free,p[i],p[i+2]);
-      if(w<=0)continue;
+      if(w<=0){
+        // The footing stays exact; only its shading loses the polygon creases.
+        if(n[i+1]<.45)continue;
+        normalAt(p[i],p[i+2],normal);
+        const a=lerp(n[i],normal.x,.72),b=lerp(n[i+1],normal.y,.72),c=lerp(n[i+2],normal.z,.72),l=Math.hypot(a,b,c)||1;
+        n[i]=a/l;n[i+1]=b/l;n[i+2]=c/l;
+        continue;
+      }
       const y=lerp(p[i+1],at(soft,p[i],p[i+2]),w);
       p[i+1]=y;
       normalAt(p[i],p[i+2],normal);

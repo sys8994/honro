@@ -1,4 +1,4 @@
-import {THREE,GLTFLoader} from '../../characters/world-api.mjs';
+import {THREE,GLTFLoader,MeshoptDecoder} from '../../characters/world-api.mjs';
 import {fbm,seeded} from './ground.mjs';
 import {foliageMaterial} from './foliage.mjs';
 import {dressMaterial} from './props.mjs';
@@ -8,7 +8,7 @@ const {smoothstep,clamp,lerp}=THREE.MathUtils;
 const near=9,far=52,cell=6,herbs=26;
 
 export function loadModels(name){
-  return new GLTFLoader().loadAsync(new URL('../../assets/rebirth/'+name,import.meta.url).href).then(gltf=>{
+  return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('../../assets/rebirth/'+name,import.meta.url).href).then(gltf=>{
     const models=new Map();
     gltf.scene.traverse(o=>{
       const match=o.isMesh||o.isGroup?/^(.+)__lod(\d)$/.exec(o.name):null;
@@ -67,8 +67,8 @@ export function createCover(models,ground,packet,spatial){
     const soil=ground.soil(x,y),stone=ground.stone(x,y),damp=ground.damp(x,y),open=ground.open(x,y);
     const clump=fbm(x*.33+4,y*.33-8,3,121),drift=fbm(x*.17-6,y*.17+2,3,131);
     ground.normalAt(x,y,n);
-    if(n.y<.62)continue;
-    const steep=1-smoothstep(n.y,.62,.82);
+    if(n.y<.5)continue;
+    const steep=1-smoothstep(n.y,.56,.80);
     if(blocked(x,y,.05))continue;
     let h=ground.height(x,y);
     if(field){
@@ -79,6 +79,9 @@ export function createCover(models,ground,packet,spatial){
     // Trodden soil keeps only what the wind has brought.
     const wear=soil*(1-.35*r3),bare=Math.max(stone,steep*.8);
     const lush=clamp((1-wear*1.35)*(1-bare*.9),0,1);
+    // Overhanging tufts and stones break the brink of every bank.
+    const here=ground.height(x,y),drop=here-Math.min(ground.height(x+.7,y),ground.height(x-.7,y),ground.height(x,y+.7),ground.height(x,y-.7));
+    const brink=smoothstep(drop,.26,.55)*smoothstep(road,.4,.9)*(1-.8*wear);
     const yaw=r2*6.283,size=.8+.55*r3;
     const p=r1*.999+.0005,dice=seeded(i,j,105);
     if(dice<lush*(.42+.85*smoothstep(clump,.34,.60))*(.55+.5*open)){
@@ -89,7 +92,11 @@ export function createCover(models,ground,packet,spatial){
     // One continuous coat. Growth thins at trodden edges and under dense crowns
     // and rises where drifts were never walked.
     const growth=lush*(.30+.70*smoothstep(open,.12,.62))*(.35+.95*smoothstep(clump,.30,.58));
-    if(seeded(i,j,109)<growth*1.25){
+    if(brink>.25&&seeded(i,j,112)<brink*.8){
+      const outward=seeded(i,j,113);
+      put((outward>.55?'tall_':'meadow_')+((r2*3)|0),x,y,.8+.55*r3,yaw,h,.55);
+      if(outward<.34)put(pick(outward<.10?'fernlet':outward<.18?'moss':'pebbles',r0),x,y,1+1.1*r3,yaw,h,1);
+    }else if(seeded(i,j,109)<growth*1.25){
       const rise=smoothstep(drift,.42,.66)*smoothstep(growth,.35,.85)*(1-.6*damp);
       const step=seeded(i,j,110)*.5+rise;
       const kind=step>1.18?'tall':step>.52?'meadow':'turf';
@@ -99,6 +106,8 @@ export function createCover(models,ground,packet,spatial){
     if(litter<(.035+.20*trees+.05*drift)*(1-.55*wear)*(1-bare*.5))put(pick('leaves',p),x,y,.75+.5*r2,yaw,h,1);
     else if(trees>.55&&wear<.4&&litter>1-.10*trees*(1-bare*.6))put(pick('needles',p),x,y,.8+.5*r2,yaw,h,1);
     const rare=seeded(i,j,108);
+    // Loose stone gathers on worn edges, banks and under bare rock.
+    if(seeded(i,j,111)<.015+.10*damp+.07*stone*(1-stone)*4+.045*wear*(1-wear)*4)put(pick('pebbles',r0),x,y,.7+.8*r3,yaw,h,1);
     if(rare<.006*(1-.6*wear))put(pick('twigs',r0),x,y,.8+.5*r3,yaw,h,1);
     else if(rare>.965&&stone+damp>.2&&wear<.4)put(pick('moss',r0),x,y,.9+.8*r3,yaw,h,1);
     else if(rare>.9985&&open<.6&&wear<.3)put(pick('mushroom',r0),x,y,1,yaw,h,.6);
@@ -112,7 +121,13 @@ export function createCover(models,ground,packet,spatial){
   const leaf=kinds.map(k=>models.get(k)[0][0].material).find(m=>/^RB_foliage/.test(m.name));
   const material=foliageMaterial(leaf.clone(),{sway:.085,fade:herbs,key:'cover',thin:[1.15,1.05,.55],tint:new THREE.Color(.92,.84,.76)});
   material.name='REBIRTH cover';
-  const grass=grassMaterial(far);
+  const grass=grassMaterial(far),solids=new Map();
+  // Small stones sit in the soil: darker and rougher than the boulders they share a scan with.
+  const hard=source=>{
+    let own=solids.get(source);
+    if(!own){own=dressMaterial(source.clone());if(/rock/.test(source.name))own.color.setRGB(.50,.47,.43);solids.set(source,own);}
+    return own;
+  };
   const totals=new Map();
   for(const row of cells.values())for(const [k,v] of row.rows)totals.set(k,(totals.get(k)??0)+v.length/16);
   const batches=new Map();
@@ -120,7 +135,7 @@ export function createCover(models,ground,packet,spatial){
     const blade=blades.includes(kind),wood=!blade&&!/^RB_foliage/.test(models.get(kind)[0][0].material.name),[name,variant]=kind.split('_');
     const capacity=Math.min(total,level?(blade?5200:2200):900);
     const geometry=blade?grassPatch(name,level,+variant):(models.get(kind)[level]?.[0]??models.get(kind)[0][0]).geometry;
-    const mesh=new THREE.InstancedMesh(geometry,blade?grass:wood?dressMaterial(models.get(kind)[0][0].material):material,capacity);
+    const mesh=new THREE.InstancedMesh(geometry,blade?grass:wood?hard(models.get(kind)[0][0].material):material,capacity);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.count=0;mesh.visible=false;mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.castShadow=false;mesh.raycast=()=>{};
     mesh.name='cover '+kind;group.add(mesh);
@@ -145,7 +160,7 @@ export function createCover(models,ground,packet,spatial){
       const level=d<near?0:1;
       for(const [kind,data] of row.rows){
         // Small litter disappears first.
-        if(d>18&&/^(moss|needles|twigs|mushroom)/.test(kind)||d>herbs&&!blades.includes(kind))continue;
+        if(d>18&&/^(moss|needles|twigs|mushroom|pebbles)/.test(kind)||d>herbs&&!blades.includes(kind))continue;
         const levels=batches.get(kind);let mesh=levels[level],n=data.length/16;
         if(mesh.count+n>mesh.instanceMatrix.count)mesh=levels[1];
         n=Math.min(n,mesh.instanceMatrix.count-mesh.count);
@@ -162,6 +177,6 @@ export function createCover(models,ground,packet,spatial){
   }
   return {group,material,update,stats:()=>({total:count,shown}),dispose(){
     for(const levels of batches.values())for(const mesh of levels){mesh.dispose();mesh.geometry.dispose();}
-    material.dispose();grass.dispose();
+    material.dispose();grass.dispose();for(const m of solids.values())m.dispose();
   }};
 }

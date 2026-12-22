@@ -3,7 +3,7 @@ import {THREE} from '../../characters/world-api.mjs';
 // Skin, hair, eyes and cloth for the rebuilt cast. Everything stays a Standard
 // or Physical material, so feedback tints, cutaways and shadows keep working.
 const folder=new URL('../../assets/rebirth/characters/',import.meta.url);
-export const rebirthCast={};
+export const rebirthCast={seolo:'seolo-rebirth.glb'};
 export const rebirthModel=kind=>new URL(rebirthCast[kind],folder);
 
 const direct=(name,body)=>`
@@ -29,14 +29,16 @@ const skin=direct('RE_Direct_Skin',`
 const hair=direct('RE_Direct_Hair',`
   float ndl=dot(geometryNormal,directLight.direction);
   float wrap=saturate((ndl+.35)/1.35);
-  reflectedLight.directDiffuse+=wrap*directLight.color*material.diffuseColor*RECIPROCAL_PI;
+  // Black hair keeps its colour a hand's breadth from a lamp.
+  vec3 light=directLight.color/(1.+.16*max(directLight.color.r,max(directLight.color.g,directLight.color.b)));
+  reflectedLight.directDiffuse+=wrap*light*material.diffuseColor*RECIPROCAL_PI;
   vec3 halfway=normalize(directLight.direction+geometryViewDir);
   vec3 t1=normalize(rbStrand+geometryNormal*(-.10+rbShift*.16)),t2=normalize(rbStrand+geometryNormal*(.12+rbShift*.20));
   float a=dot(t1,halfway),b=dot(t2,halfway);
   float s1=pow(max(0.,1.-a*a),90.)*smoothstep(-1.,0.,a),s2=pow(max(0.,1.-b*b),26.)*smoothstep(-1.,0.,b);
-  reflectedLight.directSpecular+=directLight.color*saturate(ndl*.8+.25)*(vec3(.060)*s1+(material.diffuseColor*1.5+vec3(.012,.010,.009))*s2*.55);
+  reflectedLight.directSpecular+=light*saturate(ndl*.8+.25)*(vec3(.042)*s1+(material.diffuseColor*1.1+vec3(.006,.0055,.005))*s2*.45);
   float back=pow(saturate(dot(-geometryViewDir,directLight.direction)),8.);
-  reflectedLight.directDiffuse+=directLight.color*vec3(.075,.048,.030)*back;`);
+  reflectedLight.directDiffuse+=light*(material.diffuseColor*.5+vec3(.0045,.0032,.0024))*back;`);
 
 function wear(material,{pars,setup='',key}){
   const previous=material.onBeforeCompile,name=material.customProgramCacheKey();
