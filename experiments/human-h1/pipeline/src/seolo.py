@@ -112,6 +112,9 @@ for li in C.get('lights',['studio']):
 if C.get('spin'):   # turntable: n frames from the front, camera slightly above the eyes; frames already on disk are kept
     import re
     n=C['spin'];sc.render.use_persistent_data=True;rig.lights(C['lights'][0])
+    piv=bpy.data.objects.new('turn',None);sc.collection.objects.link(piv)      # the head turns before a fixed camera and fixed lights
+    for o in bpy.data.objects:
+        if o.type=='LIGHT': o.parent=piv
     for i in range(*C.get('range',[0,n])):
         f=f"{C['out']}_{i:03d}.jpg"
-        if not os.path.exists(f): rig.camera(f"{360*i/n:.3f}:{C.get('el',3)}",C.get('height',.42),C.get('center',(0,.035,-.03)));rig.shoot(f)
+        if not os.path.exists(f): piv.rotation_euler=(0,0,math.radians(360*i/n));rig.camera(f"{360*i/n:.3f}:{C.get('el',3)}",C.get('height',.42),C.get('center',(0,.035,-.03)));rig.shoot(f)

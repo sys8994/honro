@@ -3,7 +3,7 @@
 # Regenerates every data file of the viewer from the numeric sources. Environment: QUALITY=1 RES=1024 COUNT=48000 PHONE=13000 STEP=1 (2 strands, 3 bake, 4 pack: start later when only later stages changed)
 set -e
 R=/home/user/human; V=$(cd "$(dirname "$0")" && pwd); B="nice -n 8 /home/user/bvenv/bin/python"; P="nice -n 8 $R/tv/bin/python"
-a=(); for f in "${@:1:9}"; do [ "$f" = none ] && a+=(none) || a+=("$(realpath "$f")"); done; OUT=${10:-$V/dist}; S=${STEP:-1}; C=$V/cache; mkdir -p "$C" "$OUT/data"; cd "$V"
+a=(); for f in "${@:1:9}"; do [ "$f" = none ] && a+=(none) || a+=("$(realpath "$f")"); done; OUT=$(realpath -m "${10:-$V/dist}"); S=${STEP:-1}; C=$V/cache; mkdir -p "$C" "$OUT/data"; cd "$V"
 # the sources may be rewritten while this runs: work on a snapshot
 if [ "$S" -le 3 ]; then for i in 5 6 7; do cp "${a[$i]}" "$C/src_$i.npz"; a[$i]=$C/src_$i.npz; done; fi
 if [ "$S" -le 1 ]; then

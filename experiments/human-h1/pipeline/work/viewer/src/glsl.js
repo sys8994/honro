@@ -4,7 +4,7 @@ precision highp float; precision highp int; precision highp sampler2D; precision
 #define NL 5
 #define PI 3.14159265
 uniform vec3 uLP[NL]; uniform vec3 uLX[NL]; uniform vec3 uLY[NL]; uniform vec3 uLN[NL]; uniform vec3 uLC[NL]; uniform vec2 uLT[NL]; // LT: 1 = area, equal area radius
-uniform vec3 uR0, uR1, uR2; uniform float uRm; uniform float uExp; uniform float uClay; uniform float uSeed;
+uniform vec3 uR0, uR1, uR2; uniform float uRm; uniform vec3 uExp; uniform float uClay; uniform float uSeed;
 uniform sampler3D uLut; uniform vec3 uLutP; uniform vec3 uCam;
 vec3 env(float z){ float x = z*.5+.5; return x < uRm ? mix(uR0,uR1,x/uRm) : mix(uR1,uR2,(x-uRm)/(1.-uRm)); }
 vec3 envB(float z, float s){ return (env(clamp(z-s,-1.,1.)) + 2.*env(z) + env(clamp(z+s,-1.,1.)))*.25; }

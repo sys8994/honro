@@ -11,7 +11,9 @@ let gl; try { gl = new WebGLRenderer({ canvas, antialias: false, alpha: false, s
 gl.autoClear = false; const ctx = gl.getContext(), aniso = Math.min(8, gl.capabilities.getMaxAnisotropy()), canAccum = !!(ctx.getExtension('EXT_color_buffer_float') || ctx.getExtension('EXT_color_buffer_half_float'));
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); }); canvas.addEventListener('webglcontextrestored', () => location.reload());
 const u = (value) => ({ value }), V3 = (n) => Array.from({ length: n }, () => new Vector3());
-const G = { uLP: u(V3(5)), uLX: u(V3(5)), uLY: u(V3(5)), uLN: u(V3(5)), uLC: u(V3(5)), uLT: u(Array.from({ length: 5 }, () => new Vector2())), uR0: u(new Vector3()), uR1: u(new Vector3()), uR2: u(new Vector3()), uRm: u(.52), uExp: u(1), uClay: u(0), uSeed: u(0), uLut: u(null), uLutP: u(new Vector3()), uCam: u(new Vector3()), uVP: u(new Matrix4()), uPix: u(1) };
+// Viewer only grade per light (linear red, green, blue, on the figure, not on the background): the hearth light reads too dark and orange on a small screen
+const GRADE = { tavern: [1.25, 1.42, 1.7] };
+const G = { uLP: u(V3(5)), uLX: u(V3(5)), uLY: u(V3(5)), uLN: u(V3(5)), uLC: u(V3(5)), uLT: u(Array.from({ length: 5 }, () => new Vector2())), uR0: u(new Vector3()), uR1: u(new Vector3()), uR2: u(new Vector3()), uRm: u(.52), uExp: u(new Vector3(1, 1, 1)), uClay: u(0), uSeed: u(0), uLut: u(null), uLutP: u(new Vector3()), uCam: u(new Vector3()), uVP: u(new Matrix4()), uPix: u(1) };
 const mat = (vs, fs, own, opt) => new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: vs, fragmentShader: fs, uniforms: { ...G, ...own }, side: DoubleSide, blending: NoBlending, ...opt });
 const scene = new Scene(), cam = new Camera(); scene.matrixAutoUpdate = false;
 const groups = { head: [], hair: [], cloth: [], face: [] };
@@ -44,13 +46,13 @@ const eyes = [];
 const lightmap = (s, c) => cached('lm' + s + c, () => load(`lm_${s}_${c}`, { mip: true, red: s === 'clay' })), vismap = (s, c) => cached('vis' + s + c, () => load(`vis_${s}_${c}`, { mip: false, red: true }));
 
 function applyRig() {
-  const L = M.setups[base()], m = [...L.lights]; G.uRm.value = L.ramp[1][0]; G.uExp.value = 2 ** L.exposure; G.uClay.value = st.light === 'clay' ? 1 : 0;
+  const L = M.setups[base()], m = [...L.lights]; G.uRm.value = L.ramp[1][0]; const ex = 2 ** L.exposure, gr = Q.has('grade') ? Q.get('grade').split(',').map(Number) : GRADE[st.light] || [1, 1, 1]; G.uExp.value.set(ex * gr[0], ex * gr[1], ex * gr[2]); G.uClay.value = st.light === 'clay' ? 1 : 0;
   [G.uR0, G.uR1, G.uR2].forEach((r, i) => r.value.fromArray(L.ramp[i][1]).multiplyScalar(L.strength));
   for (let i = 0; i < 5; i++) {
     const l = m[i]; if (!l) { G.uLC.value[i].set(0, 0, 0); G.uLP.value[i].set(0, 0, 9); G.uLN.value[i].set(0, 0, -1); G.uLX.value[i].set(1, 0, 0); G.uLY.value[i].set(0, 1, 0); G.uLT.value[i].set(1, .1); continue; }
     const ar = l.type === 'AREA'; G.uLP.value[i].fromArray(l.p); G.uLN.value[i].fromArray(l.n); G.uLX.value[i].fromArray(l.x).multiplyScalar(l.size[0] / 2); G.uLY.value[i].fromArray(l.y).multiplyScalar(l.size[1] / 2); G.uLC.value[i].fromArray(l.color).multiplyScalar(l.power / Math.PI / (ar ? 1 : 4)); G.uLT.value[i].set(ar ? 1 : 0, ar ? Math.sqrt(l.size[0] * l.size[1] / Math.PI) : l.size[0]);
   }
-  bg.fromArray(st.light === 'clay' ? M.claybg : L.bg).multiplyScalar(G.uExp.value);
+  bg.fromArray(st.light === 'clay' ? M.claybg : L.bg).multiplyScalar(ex);
 }
 const bg = new Vector3(), bgOut = new Vector3();
 function lutAt(c) { const n = M.lut.n, a = H.lut.a, f = (x) => Math.max(0, Math.min(1, (Math.log2(Math.max(x, 1e-7)) - M.lut.lo) / (M.lut.hi - M.lut.lo))) * (n - 1), i = [f(c.x), f(c.y), f(c.z)], o = [0, 0, 0]; for (let k = 0; k < 8; k++) { let w = 1; const j = i.map((v, q) => { const e = Math.min(n - 2, Math.floor(v)), t = v - e, b = (k >> q) & 1; w *= b ? t : 1 - t; return e + b; }); for (let q = 0; q < 3; q++) o[q] += w * a[((j[2] * n + j[1]) * n + j[0]) * 3 + q] / 65535; } return bgOut.set(...o); }

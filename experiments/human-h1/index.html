@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>설오 얼굴 비교판</title>
+<meta name="claude:search" content="원화와 여러 제작법으로 만든 설오 두상을 같은 카메라와 조명에서 비교하는 어두운 화면의 검토판입니다. 정면·45도·옆, 색·무채색·주막·숲을 바꿔 보고, 최종 두상을 돌려 보거나 회전 영상으로 확인합니다. 게임 캐릭터 얼굴 비교, 디지털 휴먼 턴어라운드 페이지입니다.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#1d1e1d;--pane:#292b29;--ink:#ece7db;--dim:#b3aea2;--line:#454843;--leather:#c98a5e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+header,section{max-width:1480px;margin:auto;padding:0 max(16px,3vw)}
+header{padding-top:22px}
+h1,h2{font-family:"Gowun Batang","Nanum Myeongjo",serif;font-weight:700;line-height:1.15;margin:0;letter-spacing:-.01em}
+h1{font-size:clamp(30px,3.4vw,44px)}h2{font-size:clamp(25px,2.6vw,34px);margin-bottom:10px}h3{font-size:18px;font-weight:600;margin:0 0 4px}
+p{margin:0 0 12px;max-width:68ch}header p{color:var(--dim);margin:8px 0 14px}
+section{padding-top:clamp(44px,5vw,76px)}
+a{color:var(--ink);text-underline-offset:3px}
+button{font:500 16px/1 inherit;font-family:inherit;color:var(--ink);background:none;border:1px solid var(--line);border-radius:4px;min-height:44px;padding:0 15px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:#1d1e1d;border-color:var(--ink)}button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:2px solid var(--leather);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:8px 22px;margin-bottom:14px}.bar div{display:flex;flex-wrap:wrap;gap:6px}
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+figure{margin:0;background:var(--pane);position:relative;display:flex;flex-direction:column}
+figure img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;cursor:zoom-in;background:#3a3b3a}
+figcaption{padding:10px 12px 14px;font-size:14px;line-height:1.5;color:var(--dim)}figcaption b{display:block;color:var(--ink);font-weight:600;font-size:16px}
+.pick{background:#38433a}.pick figcaption{color:#d3d2c4}
+.none{aspect-ratio:4/5;display:grid;place-items:center;padding:16px;text-align:center;color:var(--dim);font-size:15px}
+.turn{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:3px;align-items:stretch}
+.stage{position:relative;background:#2b2d2b;min-height:min(78vh,760px)}.stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.stage button{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--ink);color:#1d1e1d;border-color:var(--ink);padding:0 24px;min-height:52px}
+.stage .cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+video{display:block;width:100%;height:100%;object-fit:cover;background:#2b2d2b}
+.shots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}.shots figure{grid-column:span 2}.shots .wide{grid-column:1/-1}.shots .wide img{aspect-ratio:5/3}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin-top:16px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 48px}
+ol,ul{margin:0;padding-left:1.25em}li{margin-bottom:10px;max-width:68ch}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:10px 14px 10px 0;border-top:1px solid var(--line)}th{color:var(--dim);font-weight:500}
+footer{max-width:1480px;margin:auto;padding:44px max(16px,3vw) 60px;color:var(--dim);font-size:14px}
+dialog{border:0;padding:0;background:#1d1e1d;max-width:100vw;max-height:100vh;width:100vw;height:100vh}dialog img{width:100%;height:100%;object-fit:contain;cursor:zoom-out}dialog button{position:fixed;right:14px;top:14px;background:#1d1e1d}
+dialog::backdrop{background:#1d1e1d}
+@media(max-width:900px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}.turn,.two{grid-template-columns:minmax(0,1fr)}.shots figure{grid-column:span 3}.shots .lead{grid-column:1/-1}.stage{min-height:auto;aspect-ratio:3/4}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:block;border-top:1px solid var(--line);padding:10px 0}.stack td{display:block;border:0;padding:2px 0}.stack td:first-child{font-weight:600}figcaption{padding:8px 9px 12px;font-size:13px}.three{grid-template-columns:repeat(3,minmax(0,1fr))}button{padding:0 11px}}
+</style>
+</head>
+<body>
+<header>
+<h1>설오 얼굴 비교판</h1>
+<p id="lead"></p>
+</header>
+<section style="padding-top:0" aria-label="비교판">
+<div class="bar"><div role="group" aria-label="방향" id="views"></div><div role="group" aria-label="조명" id="modes"></div></div>
+<div class="board" id="board"></div>
+<p style="color:var(--dim);margin-top:12px;font-size:14px">모든 3D 후보는 85 mm 렌즈, 같은 머리 크기, 같은 조명과 색 처리로 찍은 오프라인 렌더입니다. 게임 화면이 아닙니다. 그림을 누르면 크게 봅니다. <a href="board.jpg">비교판 한 장으로 열기</a></p>
+</section>
+<section aria-label="회전">
+<h2>최종 두상을 돌려 보기</h2>
+<div class="turn"><div class="stage" id="stage"><img class="cover" src="img/final/art.jpg" alt="최종 설오 두상" loading="lazy"><button id="open3d">3D로 열기</button></div>
+<video id="spin" src="turntable.mp4" poster="img/final/turn_poster.jpg" muted loop playsinline controls preload="metadata" aria-label="최종 두상 360도 회전 영상"></video></div>
+<p style="color:var(--dim);margin-top:12px;font-size:14px" id="turnnote"></p>
+</section>
+<section aria-label="세부"><h2>가까이, 뒤에서, 위아래에서</h2><div class="shots" id="shots"></div></section>
+<section aria-label="형상과 재질"><h2 id="sepT"></h2><p id="sepP"></p><div class="three" id="sep"></div></section>
+<section class="two" aria-label="판단"><div><h2>남은 결함</h2><ul id="defects"></ul></div><div><h2>만든 순서</h2><ol id="steps"></ol></div></section>
+<section aria-label="출처"><h2>외부 원천과 이용 조건</h2><table class="stack"><thead><tr><th>원천</th><th>쓴 곳</th><th>조건</th></tr></thead><tbody id="src"></tbody></table><p style="margin-top:16px" id="blocked"></p></section>
+<footer id="foot"></footer>
+<dialog id="dlg"><button id="close">닫기</button><img alt=""></dialog>
+<script src="data.js"></script>
+<script>
+{
+const D=window.H1,$=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const V=[['front','정면'],['q45r','45도'],['sider','옆']],M=[['studio','색 입힌 모습'],['clay','무채색 형상'],['tavern','주막 불빛'],['forest','숲 그늘']];
+let v='q45r',m='studio';
+const fig=(src,b,t,c='')=>`<figure class="${c}"><img src="${src}" alt="${esc(b)}" loading="lazy"><figcaption><b>${esc(b)}</b>${esc(t)}</figcaption></figure>`;
+function draw(){
+ $('views').innerHTML=V.map(([k,n])=>`<button data-v="${k}" aria-pressed="${k===v}" ${m==='tavern'||m==='forest'?(k==='q45r'?'':'disabled'):''}>${n}</button>`).join('');
+ $('modes').innerHTML=M.map(([k,n])=>`<button data-m="${k}" aria-pressed="${k===m}">${n}</button>`).join('');
+ $('board').innerHTML=D.candidates.map(c=>{const t=m==='clay'?(c.clay||c.note):c.note;if(c.id==='art')return fig('img/cmp/art.jpg',c.name,c.note);
+  return c.modes.includes(m)?fig(`img/cmp/${c.id}_${m}_${v}.jpg`,c.name,t,c.pick?'pick':''):`<figure><div class="none">${esc(c.none||'이 조명은 찍지 않았습니다')}</div><figcaption><b>${esc(c.name)}</b>${esc(t)}</figcaption></figure>`}).join('');
+}
+$('views').onclick=e=>{const k=e.target.dataset.v;if(k){v=k;draw()}};$('modes').onclick=e=>{const k=e.target.dataset.m;if(k){m=k;if(k==='tavern'||k==='forest')v='q45r';draw()}};draw();
+$('lead').textContent=D.lead;$('turnnote').textContent=D.turnnote;$('sepT').textContent=D.sep.title;$('sepP').textContent=D.sep.text;
+$('sep').innerHTML=D.sep.items.map(x=>fig(...x)).join('');$('shots').innerHTML=D.shots.map(x=>fig(...x)).join('');
+$('defects').innerHTML=D.defects.map(x=>`<li>${esc(x)}</li>`).join('');$('steps').innerHTML=D.steps.map(x=>`<li>${esc(x)}</li>`).join('');
+$('src').innerHTML=D.sources.map(r=>`<tr><td><a href="${r[3]}">${esc(r[0])}</a></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('');$('blocked').textContent=D.blocked;$('foot').textContent=D.foot;
+$('open3d').onclick=()=>{$('stage').innerHTML='<iframe src="viewer/index.html" title="회전하는 3D 두상" allow="fullscreen"></iframe>'};
+const d=$('dlg');document.addEventListener('click',e=>{if(e.target.matches('figure img')){d.querySelector('img').src=e.target.dataset.full||e.target.src;d.querySelector('img').alt=e.target.alt;d.showModal()}else if(e.target.closest('dialog'))d.close()});
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches)new IntersectionObserver((a,o)=>{for(const x of a)x.isIntersecting?x.target.play().catch(()=>{}):x.target.pause()}).observe($('spin'));
+}
+</script>
+</body></html>

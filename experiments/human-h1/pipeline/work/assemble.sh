@@ -16,10 +16,10 @@ for X in ('H00','H01','H01U','H01N','H02','H03','H04'):
     if X!='H03':
         for m in ('tavern','forest'): put(f'cmp/{X}_{m}_q45r.jpg',f'cmp/{X}_{m}_q45r.jpg',800)
 put('cmp/art.jpg','cmp/art.jpg',1000,92)
-for a,b in (('big/a_studio_art.jpg','art'),('big/c_studio_front.jpg','close'),('big/e_studio_-22_3.jpg','eyes'),('big/t_tavern_20_-2.jpg','tavern'),('big/f_forest_-30_4.jpg','forest'),('big/a_studio_q45.jpg','q45'),('big/a_studio_side.jpg','side'),('big/a_studio_back.jpg','back'),('big/a_studio_up.jpg','up'),('big/a_studio_down.jpg','down')): put(a,f'final/{b}.jpg',1600,91)
+for a,b in (('big/a_studio_art.jpg','art'),('big/c_studio_front.jpg','close'),('big/e_studio_-22_3.jpg','eyes'),('big/t_tavern_20_-2.jpg','tavern'),('big/f_forest_-30_4.jpg','forest'),('big/a_studio_q45.jpg','q45'),('big/a_studio_side.jpg','side'),('big/w_studio_back.jpg','back'),('big/a_studio_up.jpg','up'),('big/w_studio_down.jpg','down')): put(a,f'final/{b}.jpg',1600,91)
 put('spin/f_000.jpg','final/turn_poster.jpg',720)
 P
-if [ -f work/spin/f_071.jpg ]; then ffmpeg -y -loglevel error -framerate 18 -i work/spin/f_%03d.jpg -vf format=yuv420p -c:v libx264 -crf 17 -preset slow -movflags +faststart page/turntable.mp4; fi
+if [ -f work/spin/f_071.jpg ]; then ffmpeg -y -loglevel error -framerate 15 -i work/spin/f_%03d.jpg -vf format=yuv420p -c:v libx264 -crf 17 -preset slow -movflags +faststart page/turntable.mp4; fi
 rm -rf page/viewer; cp -r work/viewer/dist page/viewer
 node src/board.mjs page/board.jpg && tv/bin/python -c "import cv2;a=cv2.imread('page/board.jpg');print('board',a.shape)"
 du -sh page; find page -type f | wc -l
