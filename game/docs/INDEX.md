@@ -29,6 +29,8 @@
 
 ## 유효한 후속 기획
 
+- **[REBIRTH — 1막 1장 그래픽 재창작 실험](topview/WORLD_3D_REBIRTH_PLAN.ko.md)** (2026-12-22) · R1에서 주막·산길·설오를 함께 재창작하고 독립 웹 프리뷰로 검증한다. 정식판 적용과 전체 확장은 사용자 평가 후 결정한다.
+
 - **[UI-4 및 UI-4R 구현·검수](topview/WORLD_3D_UI4_REPORT.ko.md)** — [데스크톱 전투 HUD 정본](topview/WORLD_3D_UI4_PLAN.ko.md), [승인 방향의 최종 미술 시안](topview/ui4-art/HONRO_UI4_DESKTOP_TARGET.webp). 기존 HUD 보류 해제: 이미지 기반 소형 독립 그룹, 선택·가용성, 문맥 조작 안내, 조준점 인접 카메라 연동 투영 계기, 컷씬 방향별 슬라이드. 현재 크기·계기 위치·모바일은 [UI-5](topview/WORLD_3D_UI5_PLAN.ko.md)를 따른다.
 
 - **[REST-UX — 휴식터·여정첩·모닥불 개편 (2026-12-21 모바일 재보완)](topview/WORLD_3D_REST_UX_V2_PLAN.ko.md)** — 공통 UI 불필요 설명 금지, 정비/대화/여정첩 독립, 화면 구도 제작 SOP, 한지 목록과 장별 보고서, USP 기반 모닥불 그림자·ART-Q 공용 입체 화염, 낮은 모바일 카메라. [구현·검수 기록](topview/WORLD_3D_REST_UX_V2_REPORT.ko.md) · [공용 LOD 최적화 후속 인계](topview/WORLD_3D_PERF_VEG_PLAN.ko.md#12-공용-lod-후속-최적화--rest-ux-인계-2026-12-20): 03 기존 PC 줌인 +32.6%, 모바일 재보완 +21.6% 전체 삼각형 (별개 비교, 공용 LOD 후속, 원인 미확정).
