@@ -1,0 +1,109 @@
+@import url('./typography.css');
+
+.tv-field canvas,.tv-field #joystick{touch-action:none}
+.tv-wind{position:absolute;bottom:-7px;left:50%;transform:translateX(-50%);display:flex;gap:4px;align-items:center;white-space:nowrap;pointer-events:none;color:#d0c7ad}
+.wind-compass{position:relative;width:23px;height:23px;border:1px solid #a29c80;border-radius:50%;background:radial-gradient(circle,#36443e,#142322);box-shadow:0 0 0 1px #192824}
+.wind-compass:before,.wind-compass:after{content:"";position:absolute;background:#84908480}
+.wind-compass:before{height:1px;left:2px;right:2px;top:50%}.wind-compass:after{width:1px;top:2px;bottom:2px;left:50%}
+.wind-compass b{position:absolute;z-index:1;left:calc(50% - 3px);bottom:50%;width:6px;height:calc(5px + 6px * var(--reach));background:#e3c889;clip-path:polygon(50% 0,100% 50%,65% 46%,65% 100%,35% 100%,35% 46%,0 50%);transform-origin:50% 100%;transform:rotate(var(--bearing))}
+.tv-wind[data-calm=true] b{height:4px;width:4px;left:calc(50% - 2px);bottom:calc(50% - 2px);clip-path:circle(50%);background:#a7b6aa}
+.tv-wind small{font-size:10px;text-shadow:0 1px 2px #101a18}
+body:has(.pose-lab){background:#17211e;color:#e4ddc8}.pose-lab{font-family:system-ui,sans-serif;max-width:48rem;margin:5vh auto;padding:0 1rem}.pose-lab h1{font:normal 2.2rem serif}.pose-lab div{display:flex;align-items:end;gap:.7rem;flex-wrap:wrap}.pose-lab label{display:grid;gap:.2rem}.pose-lab select,.pose-lab button{background:#28372c;color:#f1e7ca;padding:.4rem .7rem;border:1px solid #748470}.pose-lab canvas{display:block;max-width:100%;height:auto;margin:1rem 0}.pose-lab a{color:#dbc497}
+.tv-ground{position:absolute;inset:0;overflow:hidden;pointer-events:none;background:#27332e}
+.tv-ground-map,.tv-current,.tv-bank-tile{position:absolute;top:0;left:0}
+.tv-ground-map{transform-origin:0 0}
+.tv-current{height:100%;overflow:hidden;background:#2a494e}
+.tv-current>div{position:absolute;inset:calc(-1 * var(--tile-y)) -32px 0;background-size:var(--tile-x) var(--tile-y);will-change:transform}
+.tv-water-current{animation:tv-downstream 20s linear infinite}
+.tv-current[data-water=basin]{background:#1a373c}
+.tv-current[data-water=basin] .tv-water-current{opacity:.48}
+.tv-current[data-water=basin] .tv-water-ripples{opacity:.26}
+.tv-current[data-water=ford]{background:#284344}
+.tv-current[data-water=ford] .tv-water-current{opacity:.74}
+.tv-current[data-water=ford] .tv-water-ripples{opacity:.42}
+.tv-water-ripples{animation:tv-crosscurrent 9s linear infinite}
+@keyframes tv-downstream{0%{transform:translate3d(0,0,0)}50%{transform:translate3d(-12px,calc(var(--tile-y)*.5),0)}100%{transform:translate3d(0,var(--tile-y),0)}}
+@keyframes tv-crosscurrent{0%{transform:translate3d(0,0,0)}50%{transform:translate3d(22px,calc(var(--tile-y)*.5),0)}100%{transform:translate3d(0,var(--tile-y),0)}}
+.tv-bank-tile{background-repeat:no-repeat}
+.honro .tv-field #battlecanvas{position:relative;background:transparent}
+.tv-world3d-view{background:#303a35}
+.tv-world3d{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.honro #app .tv-field .tv-camera-reset{font-size:21px;color:#ead39a}
+@media(prefers-reduced-motion:reduce){.tv-current>div{animation:none;will-change:auto}}
+.tv-field .battle-view{isolation:isolate}
+.tv-light{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply}
+.tv-field .tv-ground-ink{position:absolute;left:0;top:0;max-width:none;max-height:none;transform-origin:0 0;pointer-events:none;background:transparent}
+
+.honro #app .tv-field :is(#stance-toggle,#aim-view-toggle,#move-lock,.aim3d-view,.combat-stance)[hidden],
+.honro #modal .menu-body .setting[hidden]{display:none!important}
+.honro #app .tv-field[data-direct-view=true] .tv-camera-reset{display:none!important}
+/* STANCE-SHOW (2026-12-16): the stance name is brushed on the field canvas
+   (stance-presence.mjs). This text stays for screen readers only. */
+.tv-field .combat-stance{
+  position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);
+  white-space:nowrap;pointer-events:none
+}
+.tv-field .stance-move-debt{position:relative}
+.tv-field .stance-move-debt::before{
+  position:absolute;inset:0 0 0 75%;content:"";pointer-events:none;
+  border-left:1px solid #b08a71;
+  background:repeating-linear-gradient(135deg,#312722 0 3px,#674c40 3px 4px)
+}
+
+.honro #app .quest-choices {display:flex;gap:8px;flex-wrap:wrap}
+.honro #app .quest-choices button {min-height:44px}
+.honro #app .quest-choices [aria-pressed=true] {border-color:#d4b778;color:#f4dfae}
+
+/* Keep the target under pause, outside the title/turn grid. */
+.honro #app .battle-screen .quest-header .quest-card {
+  position:absolute;left:0;top:calc(100% + 5px);
+  width:48px;height:48px;pointer-events:none;
+}
+.honro #app .quest-header .quest-seal {
+  position:relative;display:grid;place-items:center;pointer-events:auto;
+  width:48px;height:48px;box-sizing:border-box;padding:0;margin:0;
+  border:1px solid #bfa776;border-radius:50%;background:#141e1dee;
+  color:#f1d59f;font:22px/1 sans-serif;touch-action:manipulation;
+}
+.honro #app .quest-seal svg {
+  width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:.16;
+  stroke-linecap:round;stroke-linejoin:round;pointer-events:none;
+}
+.honro #app .quest-seal:has(small:not(:empty)) svg {transform:translateY(-3px);width:22px;height:22px}
+.honro #app .quest-header .quest-seal[hidden],
+.honro #app .quest-feedback-notice[hidden],
+.honro #app .quest-seal small:empty {display:none!important}
+.honro #app .quest-seal small {
+  position:absolute;bottom:-2px;right:-3px;min-width:15px;
+  padding:0 3px;font: bold 12px/16px sans-serif;
+  background:#17201e;color:#fff3d4;border-radius:5px;
+}
+.honro #app .quest-seal[data-state=blocked] small {background:#7c3026;color:white}
+.honro #app .quest-seal[data-state=ready] {border-color:#a2ead9;color:#a2ead9}
+.honro #app .quest-card[data-feedback] .quest-seal,
+.honro #app .quest-seal:focus-visible {
+  outline:2px solid #ffdfa0;outline-offset:2px;
+  color:#fff5cf;box-shadow:0 0 10px #ffc97899;
+}
+.honro #app .quest-card[data-motion][data-feedback] .quest-seal::after {
+  content:"";position:absolute;inset:-2px;border:2px solid #ffe2a8;
+  border-radius:50%;animation:quest-ring .68s ease-out 2 both;pointer-events:none;
+}
+@keyframes quest-ring {from{opacity:1}to{opacity:0;transform:scale(1.35)}}
+.honro #app .quest-header .quest-feedback-notice {
+  position:absolute;left:60px;top:14px;pointer-events:none;
+  width:max-content;max-width:min(240px,calc(100vw - var(--battle-map-reserve,120px) - 96px));
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  color:#fff2cf;font-size:15px;font-weight:700;line-height:21px;
+  background:transparent;border:0;padding:0;
+  text-shadow:0 1px 2px #000,0 0 4px #000,0 0 2px #000;
+}
+.honro #app .quest-header .quest-high-contrast .quest-seal {background:#080b0a;color:white;border-color:white}
+.honro #app .quest-header .quest-high-contrast .quest-feedback-notice {color:white;-webkit-text-stroke:3px black;paint-order:stroke fill}
+.honro #app .quest-result-seal {
+  display:inline-block;
+  padding:.12em .55em;
+  border:1px solid #bda471;
+  color:#efd9a8;
+  font-size:13px;
+}

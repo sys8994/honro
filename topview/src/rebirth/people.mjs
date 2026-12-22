@@ -1,0 +1,142 @@
+import {THREE} from '../../characters/world-api.mjs';
+
+// Skin, hair, eyes and cloth for the rebuilt cast. Everything stays a Standard
+// or Physical material, so feedback tints, cutaways and shadows keep working.
+const folder=new URL('../../assets/rebirth/characters/',import.meta.url);
+export const rebirthCast={seolo:'seolo-rebirth.glb',jumo:'jumo-rebirth.glb'};
+export const rebirthModel=kind=>new URL(rebirthCast[kind],folder);
+
+const direct=(name,body)=>`
+#include <lights_physical_pars_fragment>
+void ${name}(const in IncidentLight directLight,const in vec3 geometryPosition,const in vec3 geometryNormal,const in vec3 geometryViewDir,const in vec3 geometryClearcoatNormal,const in PhysicalMaterial material,inout ReflectedLight reflectedLight){
+${body}
+}
+#undef RE_Direct
+#define RE_Direct ${name}
+`;
+// Light bleeds red past the terminator and glows through ears and fingers.
+const skin=direct('RE_Direct_Skin',`
+  float ndl=dot(geometryNormal,directLight.direction);
+  RE_Direct_Physical(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
+  vec3 wrap=saturate((ndl+vec3(.42,.17,.09))/(1.+vec3(.42,.17,.09)));
+  vec3 extra=max(vec3(0.),wrap-saturate(ndl));
+  reflectedLight.directDiffuse+=extra*directLight.color*material.diffuseColor*vec3(1.,.62,.48)*RECIPROCAL_PI;
+  // A second, tighter lobe: the oil on the nose and brow.
+  vec3 halfway=normalize(directLight.direction+geometryViewDir);
+  float glint=pow(saturate(dot(geometryNormal,halfway)),70.)*(1.-material.roughness)*.55;
+  reflectedLight.directSpecular+=glint*saturate(ndl)*directLight.color*.25;`);
+// Two shifted highlights along the strand (Kajiya–Kay with Marschner's shifts).
+const hair=direct('RE_Direct_Hair',`
+  float ndl=dot(geometryNormal,directLight.direction);
+  float wrap=saturate((ndl+.35)/1.35);
+  // Black hair keeps its colour a hand's breadth from a lamp.
+  vec3 light=directLight.color/(1.+.16*max(directLight.color.r,max(directLight.color.g,directLight.color.b)));
+  reflectedLight.directDiffuse+=wrap*light*material.diffuseColor*RECIPROCAL_PI;
+  vec3 halfway=normalize(directLight.direction+geometryViewDir);
+  vec3 t1=normalize(rbStrand+geometryNormal*(-.10+rbShift*.16)),t2=normalize(rbStrand+geometryNormal*(.12+rbShift*.20));
+  float a=dot(t1,halfway),b=dot(t2,halfway);
+  float s1=pow(max(0.,1.-a*a),90.)*smoothstep(-1.,0.,a),s2=pow(max(0.,1.-b*b),26.)*smoothstep(-1.,0.,b);
+  reflectedLight.directSpecular+=light*saturate(ndl*.8+.25)*(vec3(.042)*s1+(material.diffuseColor*1.1+vec3(.006,.0055,.005))*s2*.45);
+  float back=pow(saturate(dot(-geometryViewDir,directLight.direction)),8.);
+  reflectedLight.directDiffuse+=light*(material.diffuseColor*.5+vec3(.0045,.0032,.0024))*back;`);
+
+// The open sky behind a figure outlines it: people and beasts stay readable
+// from above without lifting the night itself.
+export const outline={rbRim:{value:new THREE.Color(0,0,0)}};
+function outlined(material){
+  if(!material.isMeshStandardMaterial||material.userData.rebirthRim)return material;
+  const previous=material.onBeforeCompile,name=material.customProgramCacheKey();
+  material.userData.rebirthRim=true;material.userData.rebirth??='figure';
+  material.customProgramCacheKey=()=>`${name}|rb-rim`;
+  material.onBeforeCompile=function(shader,renderer){
+    previous?.call(this,shader,renderer);
+    Object.assign(shader.uniforms,outline);
+    shader.fragmentShader='uniform vec3 rbRim;\n'+shader.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+      {
+        float facing=saturate(dot(normal,normalize(vViewPosition)));
+        float above=saturate((vec4(normal,0.)*viewMatrix).y*.65+.35);
+        reflectedLight.directDiffuse+=rbRim*pow(1.-facing,2.4)*above*(diffuseColor.rgb*.8+${/^RB_hair/.test(material.name)?'.004':/^RB_(skin|eye|cornea)/.test(material.name)?'.02':'.045'});
+      }`);
+  };
+  return material;
+}
+export function outlineActor(scene){
+  scene.traverse(node=>{if(node.isMesh)for(const m of [].concat(node.material))if(!m.transparent)outlined(m);});
+}
+
+function wear(material,{pars,setup='',after='',key}){
+  const previous=material.onBeforeCompile,name=material.customProgramCacheKey();
+  material.customProgramCacheKey=()=>`${name}|rb-${key}`;
+  material.onBeforeCompile=function(shader,renderer){
+    previous?.call(this,shader,renderer);
+    shader.fragmentShader=(key==='hair'?'vec3 rbStrand;float rbShift;\n':'')+shader.fragmentShader
+      .replace('#include <lights_physical_pars_fragment>',pars)
+      .replace('#include <lights_physical_fragment>',`#include <lights_physical_fragment>\n${setup}`)
+      .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\n${after}`);
+  };
+  material.userData.rebirth=key;
+  return material;
+}
+
+export function rebirthPeople(scene){
+  scene.userData.rebirth=true;
+  const seen=new Set();
+  scene.traverse(node=>{
+    if(!node.isMesh)return;
+    for(const material of [].concat(node.material)){
+      if(seen.has(material))continue;seen.add(material);
+      for(const map of [material.map,material.normalMap,material.roughnessMap])if(map)map.anisotropy=8;
+      const {name}=material;
+      if(/^RB_skin/.test(name)){
+        wear(material,{pars:skin,key:'skin'});
+      }else if(/^RB_hair.*soft$/.test(name)){
+        // Lashes and loose wisps: the few cards that may truly blend.
+        material.side=THREE.DoubleSide;material.forceSinglePass=true;material.transparent=true;material.depthWrite=false;material.alphaTest=.02;
+        material.roughness=Math.max(material.roughness,.6);material.envMapIntensity=.3;
+      }else if(/^RB_hair/.test(name)){
+        material.side=THREE.DoubleSide;material.forceSinglePass=true;material.transparent=false;
+        material.alphaTest=.36;material.alphaToCoverage=true;material.depthWrite=true;
+        // Strands shade each other: little of the open sky comes back from hair.
+        wear(material,{pars:hair,key:'hair',after:'reflectedLight.indirectSpecular*=.22;reflectedLight.indirectDiffuse*=vec3(.95,.85,.72);',setup:`
+          {
+            vec3 dx=dFdx(vViewPosition),dy=dFdy(vViewPosition);vec2 ux=dFdx(vMapUv),uy=dFdy(vMapUv);
+            vec3 along=(dy*ux.x-dx*uy.x)*sign(ux.x*uy.y-ux.y*uy.x+1e-20);
+            along-=normal*dot(along,normal);
+            rbStrand=normalize(along+vec3(1e-6,0.,0.));
+            rbShift=fract(sin(floor(vMapUv.x*260.)*12.9898)*43758.5453)-.5;
+          }`});
+      }else if(/^RB_cornea/.test(name)){
+        // A clear wet shell: only what it reflects is visible.
+        material.transparent=true;material.opacity=.12;material.roughness=.035;material.metalness=0;material.color.setRGB(.02,.02,.02);
+        material.depthWrite=false;material.blending=THREE.NormalBlending;material.premultipliedAlpha=false;material.envMapIntensity=1.6;
+      }else if(/^RB_eye/.test(name)){
+        material.roughness=Math.min(material.roughness,.28);
+      }
+    }
+  });
+}
+
+// Material.clone drops shader hooks; tinted feedback must not turn skin to clay.
+export function carryRebirth(from,to){
+  if(!from.userData?.rebirth)return to;
+  to.onBeforeCompile=from.onBeforeCompile;to.customProgramCacheKey=from.customProgramCacheKey;
+  return to;
+}
+
+// The baked carry clips leave the bow a hand's width below the fist. Slide it
+// along so the grip closes; a drawn, stowed or laid-down bow is left alone.
+const palm=new THREE.Vector3(),grip=new THREE.Vector3();
+export function closeBowGrip(entry,hold=1){
+  if(!(hold>0)||!entry.model.scene.userData.rebirth)return;
+  const nodes=entry.rebirthGrip??=['Bow','hand_l'].map(name=>entry.rig.getObjectByName(name));
+  const [bow,hand]=nodes;
+  if(!bow||!hand||!bow.parent)return;
+  hand.updateWorldMatrix(true,false);bow.updateWorldMatrix(true,false);
+  palm.set(.030,.094,.018).applyMatrix4(hand.matrixWorld);
+  grip.setFromMatrixPosition(bow.matrixWorld);
+  const gap=palm.distanceTo(grip);
+  const weight=hold*THREE.MathUtils.smoothstep(gap,.025,.05)*(1-THREE.MathUtils.smoothstep(gap,.20,.27));
+  if(weight<=0)return;
+  bow.position.copy(bow.parent.worldToLocal(grip.lerp(palm,weight)));
+  bow.updateWorldMatrix(false,true);
+}

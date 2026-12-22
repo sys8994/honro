@@ -1,0 +1,87 @@
+import {THREE} from '../../characters/world-api.mjs';
+
+// Leaves, needles and grass: wind, light through thin blades, crown occlusion.
+// Vertex colour carries R occlusion, G sway, B hue.
+export const wind={rbWind:{value:new THREE.Vector4(.82,.57,0,1)}}; // direction, time, strength
+
+const backlight=`
+#include <lights_physical_pars_fragment>
+void RE_Direct_Leaf(const in IncidentLight directLight,const in vec3 geometryPosition,const in vec3 geometryNormal,const in vec3 geometryViewDir,const in vec3 geometryClearcoatNormal,const in PhysicalMaterial material,inout ReflectedLight reflectedLight){
+  RE_Direct_Physical(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
+  float back=saturate(dot(-geometryNormal,directLight.direction)*.8+.2);
+  float through=pow(saturate(dot(-geometryViewDir,directLight.direction)),5.);
+  reflectedLight.directDiffuse+=directLight.color*material.diffuseColor*RB_THIN*(back*.30+through*1.15)*RECIPROCAL_PI;
+}
+#undef RE_Direct
+#define RE_Direct RE_Direct_Leaf
+`;
+
+export function foliageMaterial(material,{sway=.10,thin=vec(1.25,1.15,.62),tint=null,fade=0,key='leaf',cutoff=.42,blade=false}={}){
+  const {onBeforeCompile}=material,previous=material.customProgramCacheKey();
+  material.vertexColors=false;
+  material.side=THREE.DoubleSide;material.forceSinglePass=true;
+  material.transparent=false;material.alphaTest=blade?0:cutoff;material.alphaToCoverage=false;
+  material.metalness=0;
+  const uniforms={rbSway:{value:sway},rbFade:{value:fade},rbTint:{value:tint??new THREE.Color(1,1,1)}};
+  material.customProgramCacheKey=()=>`${previous}|rb-${key}-${fade>0}`;
+  material.onBeforeCompile=function(shader,renderer){
+    onBeforeCompile?.call(this,shader,renderer);
+    Object.assign(shader.uniforms,wind,uniforms);
+    shader.vertexShader=`attribute vec3 color;varying vec3 vRbLeaf;varying float vRbShade;varying vec2 vRbField;uniform vec4 rbWind;uniform float rbSway,rbFade;\n`+shader.vertexShader
+      .replace('#include <begin_vertex>',`#include <begin_vertex>
+        vRbLeaf=color;
+        {
+          mat4 place=modelMatrix;
+          #ifdef USE_INSTANCING
+            place=modelMatrix*instanceMatrix;
+          #endif
+          vec3 root=place[3].xyz;
+          vec3 spot=(place*vec4(transformed,1.)).xyz;
+          float t=rbWind.z,gust=.55+.45*sin(t*.31+root.x*.045+root.z*.06);
+          float w=sin(t*1.25+root.x*.42+root.z*.31)*.6+sin(t*2.7+spot.x*1.3+spot.z*1.1+color.b*6.)*.28+.35;
+          vec3 push=vec3(rbWind.x,-.12,rbWind.y)*w*gust+vec3(sin(t*5.3+spot.x*7.+color.b*9.),cos(t*4.7+spot.z*6.),sin(t*6.1+spot.y*7.))*.07;
+          float scale=length(place[0].xyz);
+          transformed+=transpose(mat3(place))*push*(rbSway*rbWind.w*color.g/max(scale*scale,1e-4));
+          ${fade>0?`float d=distance(root,cameraPosition);
+          transformed*=1.-smoothstep(rbFade*.78,rbFade,d);`:''}
+          vRbField=root.xz;
+          vRbShade=fract(sin(dot(floor(root.xz*3.),vec2(12.9898,78.233)))*43758.5453);
+        }`);
+    shader.fragmentShader=`varying vec3 vRbLeaf;varying float vRbShade;varying vec2 vRbField;uniform vec3 rbTint;\n#define RB_THIN vec3(${thin.map(v=>v.toFixed(3))})\n`+shader.fragmentShader
+      .replace('#include <lights_physical_pars_fragment>',backlight)
+      .replace('#include <map_fragment>',blade?`
+        {
+          // Late-autumn hill grass: olive low growth, straw drifts, bleached tips.
+          vec2 f=vRbField;
+          float drift=.5+.5*sin(f.x*.21+sin(f.y*.17+1.3)*1.7)*sin(f.y*.19-sin(f.x*.13)*1.4);
+          float dry=clamp(vRbLeaf.b*.75+drift*.42+vRbShade*.22-.06,0.,1.);
+          vec3 fresh=mix(vec3(.052,.066,.026),vec3(.100,.122,.044),vRbLeaf.r);
+          vec3 straw=mix(vec3(.090,.068,.032),vec3(.215,.168,.080),vRbLeaf.r);
+          float ripe=dry*dry*(3.-2.*dry);
+          // Far blades are thinner than a pixel: they settle into the tone of the meadow.
+          diffuseColor.rgb=mix(mix(fresh,straw,ripe),mix(vec3(.076,.086,.033),vec3(.136,.112,.053),ripe),smoothstep(9.,30.,length(vViewPosition))*.68)*rbTint;
+        }`:`#include <map_fragment>
+        diffuseColor.rgb*=rbTint*mix(vec3(.84,.92,.96),vec3(1.16,1.05,.86),vRbLeaf.b*.6+vRbShade*.4);`)
+      // A mip chain thins alpha with distance. Widen the cut instead of losing the crown.
+      .replace('#include <normal_fragment_begin>',blade?`#include <normal_fragment_begin>
+        normal=normalize(vNormal);nonPerturbedNormal=normal;`:`#include <normal_fragment_begin>
+        // Soft crown normals hold for both faces of a leaf: no dark reverse at the edges.
+        normal=normalize(vNormal);nonPerturbedNormal=normal;
+        #ifdef USE_NORMALMAP_TANGENTSPACE
+          tbn[2]=normal;
+        #endif`)
+      .replace('#include <alphatest_fragment>',blade?'':`
+        {
+          vec2 texels=vMapUv*vec2(textureSize(map,0));
+          float level=max(0.,.5*log2(max(dot(dFdx(texels),dFdx(texels)),dot(dFdy(texels),dFdy(texels)))));
+          diffuseColor.a*=1.+min(level,5.)*.22;
+        }
+        #include <alphatest_fragment>`)
+      .replace('#include <aomap_fragment>',`
+        {float leafShade=mix(.66,1.,vRbLeaf.r);reflectedLight.indirectDiffuse*=leafShade;reflectedLight.indirectSpecular*=leafShade*.7;reflectedLight.directDiffuse*=mix(.72,1.,vRbLeaf.r);reflectedLight.directSpecular*=${blade?'.55':'.26'};}`)
+      // How much of the screen-space occlusion this surface still takes.
+      .replace('#include <dithering_fragment>',`gl_FragColor.a=${blade?'.3':'.6'};`);
+  };
+  return material;
+}
+function vec(...a){return a;}

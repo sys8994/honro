@@ -1,0 +1,1 @@
+globalThis.HONRO_TITLE_LOGO=globalThis.HONRO_TITLE_ART.logo;globalThis.HONRO_TITLE_HANJA=globalThis.HONRO_TITLE_ART.hanja;

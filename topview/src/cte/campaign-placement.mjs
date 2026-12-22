@@ -1,0 +1,102 @@
+import {checkBehaviors} from '../monster-behavior.mjs';
+import {cteRuntimeMap} from './map.mjs';
+import {buildWorldCollision} from '../world3d-collision.mjs';
+
+const escortEvents=['road-pressure','sniper-seen','right-cliff','last-flight'];
+const pointIn=([x,y],[left,top,right,bottom])=>x>=left&&x<=right&&y>=top&&y<=bottom;
+const pointPair=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
+const EPS=1e-6;
+// Non-monster socket kinds; every other site kind is a monster and needs a level.
+const SITE_MARKERS=new Set(['npc','ally','target','site','boss']);
+
+/** Bind native campaign slots to one compiled CTE field. The returned map
+ * uses the compatibility engine's unprojected coordinates, retaining the
+ * resolved XYZ contact for callers that distinguish overlapping surfaces. */
+export function cteCampaignMap(packet,manifest,index) {
+  const map=cteRuntimeMap(packet),{stage}=map.meta;
+  const bad=(id,message)=>{throw Error(`CTE ${stage}장 ${id} · ${message}`);};
+  if(manifest?.schemaVersion!==1||manifest.stage!==stage||manifest.mapId!==packet.cte.mapId||!Number.isInteger(stage)||stage<1||stage>10)
+    bad('manifest','캠페인 배치 판본과 전장 ID가 다릅니다.');
+  if(!manifest.anchors||!manifest.placements||!manifest.actorSites||!manifest.spawnSites||
+    (stage===2&&!Array.isArray(manifest.convoy)))bad('manifest','배치 소켓과 호송 경유점을 확인하세요.');
+
+  checkBehaviors(manifest,bad);
+  const {origin:[ox,oy],cellMeters:m}=packet.cte.grid,play=packet.cte.playBounds;
+  const collision=index??buildWorldCollision(packet,0,{prepareSweeps:false});
+  const anchors=Object.create(null);
+  const authored=(binding,id,seen)=>{
+    if(typeof binding==='string')return anchor(binding,seen);
+    const {xy,surfaceId,heightRange}=Array.isArray(binding)?{xy:binding}:binding??{};
+    if(!pointPair(xy)||!pointIn(xy,play))bad(id,'플레이 영역 내 월드 XY를 지정하세요.');
+    const [x,y]=xy;
+    const at=collision.support(x,y,Infinity,face=>face.landable&&(!surfaceId||face.surfaceId===surfaceId));
+    if(!at?.landable)bad(id,'실제 CTE의 유효한 지지면이 없습니다.');
+    if(heightRange&&(!pointPair(heightRange)||at.z<heightRange[0]-EPS||at.z>heightRange[1]+EPS))
+      bad(id,`지지면 높이 ${at.z.toFixed(2)} m가 배치 허용 범위를 벗어났습니다.`);
+    return {x:(x-ox)/m,y:(y-oy)/m,z:at.z,surfaceId:at.surfaceId};
+  };
+  function anchor(id,seen=new Set()){
+    if(Object.hasOwn(anchors,id))return anchors[id];
+    if(!Object.hasOwn(manifest.anchors,id)||seen.has(id))bad(id,'누락되거나 순환하는 배치 소켓입니다.');
+    return anchors[id]=authored(manifest.anchors[id],id,new Set([...seen,id]));
+  }
+  for(const id of Object.keys(manifest.anchors))anchor(id);
+  const required=stage===1?['start','exit','cart','more','witness','ridge','cart-wave','crosswind']:
+    stage===2?['start','archerPerch','procession','exit','overwatchMiddle','overwatchFerry',
+      'safeDescentUpper','safeDescentLower','firstWing','eastWing','leftBasin','rightBasin','rightShelf',...escortEvents]:['start','exit'];
+  for(const id of required)anchor(id);
+  if(!manifest.placements['p-archer'])bad('p-archer','설오 출발 소켓이 없습니다.');
+  for(const id of Object.values(manifest.placements))anchor(id);
+  const readSites=rows=>Object.fromEntries(Object.entries(rows).map(([id,{site,kind,role,elite,level,altitudeAt,airOffset=1.8}])=>{
+    if(typeof role!=='string'||!role||kind!==undefined&&typeof kind!=='string')
+      bad(id,'기존 배우의 종류와 그룹 ID를 지정하세요.');
+    // MONSTER-CORE: every monster site authors its own level (elite = one level higher).
+    const monster=kind!==undefined&&!SITE_MARKERS.has(kind);
+    if(monster&&!(Number.isInteger(level)&&level>=1&&level<=30))bad(id,'몬스터 배치에 정수 레벨(1~30)을 지정하세요.');
+    if(altitudeAt&&(!Number.isFinite(airOffset)||airOffset<.5||airOffset>8))bad(id,'비행 높이 오프셋을 확인하세요.');
+    return [id,{...authored(site,id),kind,role,...(elite?{elite}:null),...(monster?{level}:null),...(altitudeAt?{airZ:anchor(altitudeAt).z+airOffset}:null)}];
+  }));
+  const legacy=({x,y,z,surfaceId})=>({x:x*map.cell,y:y*map.cell,z,surfaceId});
+  const convoy=(manifest.convoy??[]).map((site,index)=>legacy(authored(site,`convoy/${index}`)));
+  const campaign={unitsPerMeter:map.cell/m};
+  const crossings=Object.fromEntries(packet.cte.links.filter(link=>link.kind==='bridge')
+    .map(({id,start,end})=>[id,[start,end].map(([x,y])=>legacy({x:(x-ox)/m,y:(y-oy)/m}))]));
+  const crossingMarkers=Object.fromEntries(Object.entries(manifest.crossingMarkers??{}).map(([id,{bridge,reverse}])=>{
+    if(!crossings[bridge]||typeof reverse!=='boolean')bad(id,'이동 표식에 실제 다리와 건너는 방향을 지정하세요.');
+    return [id,reverse?crossings[bridge].toReversed():crossings[bridge]];
+  }));
+  const waveSites=Object.fromEntries(Object.entries(manifest.waveSites??{}).map(([id,sites])=>[id,sites.map((site,index)=>{
+    const {x,y}=authored(site,`waveSites/${id}/${index}`);return [x,y];
+  })]));
+  if(stage===2){
+    const last=convoy.at(-1),start=convoy[0],home=legacy(anchor('procession')),exit=legacy(anchor('exit'));
+    const at=(a,b)=>a&&Math.hypot(a.x-b.x,a.y-b.y)<.01&&a.surfaceId===b.surfaceId;
+    if(!at(start,home)||!at(last,exit))bad('convoy','호송로는 상여 시작점에서 출구까지 이어져야 합니다.');
+    let previous=0;
+    for(const id of escortEvents){
+      const index=convoy.findIndex(p=>at(p,legacy(anchor(id))));
+      if(index<=previous)bad(id,'호송 사건의 경유점과 순서를 확인하세요.');
+      previous=index;
+    }
+    const box=manifest.flightRegion;
+    if(!Array.isArray(box)||box.length!==4||!box.every(Number.isFinite)||
+      !pointIn(box.slice(0,2),play)||!pointIn(box.slice(2),play)||box[2]<=box[0]||box[3]<=box[1])
+      bad('flightRegion','플레이 영역 안의 실제 비행 구역을 지정하세요.');
+    const [left,top,right,bottom]=box.map((n,i)=>(n-(i%2?oy:ox))/m*map.cell);
+    campaign.flightRegion={left,top,right,bottom};
+  }
+  const triggerRadii=manifest.triggerRadii??{};
+  for(const [id,round] of Object.entries(manifest.eventRounds??{})){
+    if(stage!==2||!escortEvents.includes(id)||!Number.isInteger(round)||round<1||round>30)
+      bad(id,'증원 턴은 1~30의 정수로 지정하세요.');
+  }
+  for(const [id,radius] of Object.entries(triggerRadii)){
+    anchor(id);
+    if(!Number.isFinite(radius)||radius<=0||radius>8)bad(id,'이벤트 반경을 미터로 지정하세요.');
+  }
+  const questDestination=manifest.questDestination;
+  if(questDestination)anchor(questDestination.id);
+  return {...map,behaviors:manifest.behaviors,questDestination,meta:{...map.meta,cteCampaign:true},anchors,placements:{...manifest.placements},
+    actorSites:readSites(manifest.actorSites),spawnSites:readSites(manifest.spawnSites),convoy,waveSites,crossingMarkers,
+    campaignPlacement:{...campaign,triggerRadii,eventRounds:manifest.eventRounds??{}}};
+}

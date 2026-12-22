@@ -1,0 +1,1296 @@
+import {carryRebirth,closeBowGrip,outlineActor,rebirthModel,rebirthPeople} from './rebirth/people.mjs';
+import {applyShadowPolicy,dynamicShadowLayer} from './world3d-shadow.mjs';
+import {casterDraw,staffSkill,staffCastOrigin,staffReach} from './caster-motion.mjs';
+import {firstPersonHold,firstPersonHoldFrame} from './first-person-hold.mjs';
+import {StanceAura,stanceMotion,poseStanceRegrip} from './stance-presence.mjs';
+import {SodanToolVfx,sodanToolState} from './sodan-tool-vfx.mjs';
+import {sodanSleeveKeep,SodanLensSleeves} from './sodan-first-person.mjs';
+import {sampleCutsceneActor} from './cutscene-director.mjs';
+import {poseSeoloLowReady,seoloCanCarryLow,followSheath,fitStaffContact,poseStaffCast,poseFirstPersonHold,setCutscenePose,steadyWalk,tavernStandPose,translateWeaponContact} from './cutscene-poses.mjs';
+import {actorFoley} from './ui2-rest-audio.mjs';
+import {THREE,GLTFLoader,cloneSkeleton,MeshoptDecoder} from '../characters/world-api.mjs';
+import {convoyLanterns} from './convoy-lanterns.mjs';
+import {poseLitterHaul} from './litter-haul.mjs';
+import {ActorMotion,isGaitClip,playable,visualHeading} from './character-motion.mjs';
+import {hwigyeomAimPose,hwigyeomReturnPhase,hwigyeomDraw,hwigyeomWeaponOwner,isHwigyeomWave} from './hwigyeom-motion.mjs';
+import {actorBody} from './body.mjs';
+import {actorGeometry,actorIdentity,actorVisualScale,deathGroundOffset,refugeGateGeometry} from './actor-geometry.mjs';
+import {center} from './terrain.mjs';
+import {actorFinish} from './world3d-object-art.mjs';
+import {createBladeGlow,setBladeGlow,shapeHwigyeomBlade} from './hwigyeom-blade.mjs';
+import {armLimb} from './hand-reach.mjs';
+import {poseSeoloAim,seoloAimDirection,seoloLaunchAnchor,seoloLaunchDirection} from './seolo-archery.mjs';
+import {seoloAimWeight,seoloDrawPhase,seoloDrawPose,seoloHoldPhase} from './seolo-launch.mjs';
+import {applySeoloFootContact} from './seolo-foot-contact.mjs';
+import {MotionPose,inActorFrame} from './motion-pose.mjs';
+import {applyMotionPack,readMotionPack,checkMotionSource} from './motion-pack.mjs';
+import {motionPresentation,sampleMotionInterval} from './motion-presentation.mjs';
+import {createSpiritAura,createDeparture} from './world3d-spirit-sight.mjs';
+import {ChargeVfx,chargeBranch} from './world3d-charge-vfx.mjs';
+import {dressDamheoStaff} from './damheo-staff.mjs';
+import {ToolVfx} from './world3d-tool-vfx.mjs';
+import {SignatureArms,dressSignatureArms} from './signature-arms.mjs';
+
+const pixelsPerMetre=40;
+// Seconds and descent speed (m/s) within which a step-off is still a stride.
+const supportBridge=.14,supportFallSpeed=1.6;
+const renderMotionOptions={showCarried:true};
+const rushContactSkills=new Set(['S01','S04','S06','S13','S15']);
+const heroes=['seolo','damheo','hwigyeom','sodan'];
+const summons=['stalker','lantern','charger','warden','host','eater','echo','earthbound'].map(kind=>'summon_'+kind);
+
+function withSummons(models){
+  if(models.has('sodan'))for(const kind of summons)models.add(kind);
+  return [...models];
+}
+
+export function savedModels(battle){
+  const units=[...battle.units,...Object.values(battle.honroStaging?.hidden??{})];
+  return withSummons(new Set(units.map(unit=>modelKind(unit,battle))));
+}
+
+export function battleModels(packet,party){
+  const campaign=packet.campaign;
+  if(!campaign?.manifest)return packet.editorActors
+    ?withSummons(new Set(packet.editorActors.map(({actor})=>actor.model)))
+    :[...heroes,...summons,'possessed','hound','crow','ghost','boar','bat','stag','shade','mourner','lantern','warden'];
+  const {manifest,stage}=campaign;
+  // The same stage rule supplies the party for a new campaign battle.
+  const models=new Set(party?.map(cls=>actorIdentity({id:'p-'+cls},stage).model)??heroes);
+  for(const table of [manifest.actorSites,manifest.spawnSites]){
+    for(const [id,{kind,role}] of Object.entries(table)){
+      if(kind==='site')continue;
+      const species=['ally','target','boss','npc'].includes(kind)?undefined:kind;
+      models.add(displayModel({id,honroType:species,role},stage));
+    }
+  }
+  // Some native actors (including Bokman and Damheo in chapter 2)
+  // have a placement but no actorSite. Resolve them through gameplay identity.
+  for(const id of Object.keys(manifest.placements)){
+    if(!manifest.actorSites[id]&&!id.includes('-marker-'))models.add(displayModel({id},stage));
+  }
+  // Quest migration gives breakable scenery an objective actor of its own.
+  if(models.has('binding_post')||models.has('binding_wood'))
+    models.add(actorIdentity({honroObjectiveTarget:true},stage).model);
+  const recipe=globalThis.HonroMonsterDiversity?.definitions()?.[stage];
+  const species=new Set(globalThis.HonroMonsterRoster?.stageSpecies?.(stage));
+  for(const [, ,kind] of recipe?.slots??[])species.add(kind);
+  for(const wave of Object.values(recipe?.waves??{}))for(const entry of wave){
+    if(entry)species.add(Array.isArray(entry)?entry[0]:entry);
+  }
+  for(const kind of species)models.add(actorIdentity({honroMonsterSpecies:kind},stage).model);
+  return withSummons(models);
+}
+const staticModels=new Set(['refuge_gate','field_stretcher','binding_wood','binding_post','funeral_bier']);
+// Only split shared costumes in the chapters which own those roles. The
+// legacy HPX model and its hit / corpse proxies remain save-compatible.
+const wardrobe={2:{'ally-bokman':'bokman'},6:{'ally-ropeguard':'nowi'},
+  7:{'resident-1':'deoksu','resident-3':'chilbok'}};
+function displayModel(unit,stage){
+  const cast=wardrobe[stage];
+  if(cast&&!unit.tvCteActorModel&&!unit.partyKind&&!unit.honroObjectiveTarget&&Object.hasOwn(cast,unit.id))
+    return cast[unit.id];
+  return actorIdentity(unit,stage).model;
+}
+export function modelKind(unit,battle){
+  return displayModel(unit,battle.honroStage);
+}
+const loop=name=>name==='Idle'||name==='Walk'||name==='Run'||name==='AirLoop'||name==='RestIdle'||name==='Talk';
+const aimDrawStart={seolo:.61,damheo:.80,hwigyeom:.80,sodan:.80};
+
+// Concealed spirits must never reveal target information. A visible spirit's
+// forecast is a body tint, independent of the persistent spirit-sight aura.
+export function actorFeedbackStyle(u,e,scene,forecast){
+  const spirit=u.spiritHidden&&!scene?.cutscene;
+  if(spirit&&!e.playerSpiritVisible(u))return 'concealed';
+  if(u.dead)return null;
+  const sightSpirit=!scene?.cutscene&&scene?.spiritViewing&&u.side===1&&
+    (spirit||['ghost','shade','lantern'].includes(u.honroType));
+  // 연혈's life cost puts the caster in the forecast. Painted as a predicted
+  // hit it hid the stance on his own body and arms; the cost is already
+  // written beside the aim ("시전 비용 · 체력").
+  const predicted=forecast?.includes(u.id)&&!(u===e.active&&e.stance?.current?.(u)?.id==='blood');
+  if(sightSpirit)return predicted?'sightSpiritForecast':'sightSpirit';
+  if(spirit)return predicted?'spiritForecast':'spirit';
+  return scene?.hitFlashVisible?.(u)?'hurt':predicted?'forecast':null;
+}
+
+function modelSkinOrder(scene){
+  const skins=[];
+  scene.traverse(part=>{if(part.isSkinnedMesh)skins.push(part.skeleton);});
+  return skins;
+}
+
+// The WebGL 2 sized formats keep all sampled channels at 8 bits. Never
+// change packed channels also used for metalness or other material slots.
+function actorTextures(root){
+  const roles=new Map();
+  root.traverse(node=>{
+    if(!node.isMesh)return;
+    for(const material of [].concat(node.material)){
+      for(const [key,t] of Object.entries(material)){
+        if(!t?.isTexture||t.type!==THREE.UnsignedByteType||t.format!==THREE.RGBAFormat||
+           t.colorSpace!==THREE.NoColorSpace||!t.image||t.image.width%4)continue;
+        const channels=key==='normalMap'?3:key==='roughnessMap'||key==='metalnessMap'&&material.metalness===0?2:4;
+        roles.set(t,Math.max(roles.get(t)??0,channels));
+      }
+    }
+  });
+  for(const [texture,channels] of roles){
+    if(channels===3){texture.format=THREE.RGBFormat;texture.internalFormat='RGB8';}
+    if(channels===2)texture.format=THREE.RGFormat;
+  }
+}
+
+// One manifest snapshot per document/finish. Only its finite list of
+// GLB + motion pairs can enter the cache. Changing root or finish starts
+// a new library; old consumers keep their own references.
+let currentLibrary;
+// `cast` lists actors drawn with their REBIRTH model; it is part of the library key.
+export async function loadWorldActors(base,art,initialModels=heroes,cast=null){
+  const key=new URL('assets/characters3d/',base).href+'|'+!!art?.finish+(cast?'|'+[...cast].join():'');
+  if(currentLibrary?.key!==key){
+    const request=readLibrary(base,art,cast);
+    currentLibrary={key,request};
+    request.catch(()=>{if(currentLibrary?.request===request)currentLibrary=null;});
+  }
+  const library=await currentLibrary.request;
+  await Promise.all(initialModels.map(library.ensure));
+  return library;
+}
+async function readLibrary(base,art,cast){
+  const assets=new URL('assets/characters3d/',base);
+  const response=await fetch(new URL('manifest.json',assets),{cache:'no-cache'});
+  if(!response.ok)throw Error('3D world character manifest '+response.status);
+  const manifest=await response.json();
+  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), models=new Map(), pending=new Map();
+  const stats={hits:0,misses:0,decoded:0};
+  function load(kind){
+    if(!Object.hasOwn(manifest,kind))return Promise.reject(Error('Unknown world actor '+kind));
+    if(pending.has(kind)){stats.hits++;return pending.get(kind);}
+    stats.misses++;
+    const root=staticModels.has(kind)?new URL('assets/world3d/act1/',base):assets;
+    let reborn=cast?.has(kind);
+    const resource=new URL((kind==='funeral_bier'?'funeral-bier':kind)+'.glb',root);
+    if(manifest[kind]?.glbSha256)
+      resource.searchParams.set('v',manifest[kind].glbSha256.slice(0,12));
+    // A hero's clips ship beside the model as a motion pack (motion-pack.mjs).
+    const motion=manifest[kind]?.motion;
+    const pack=motion?fetch(new URL(`${motion.pack}?v=${motion.sha256.slice(0,12)}`,assets)).then(response=>{
+      if(!response.ok)throw Error(`Motion pack ${motion.pack} ${response.status}`);
+      return response.arrayBuffer();
+    }).then(readMotionPack):null;
+    const source=reborn?loader.loadAsync(rebirthModel(kind).href).catch(error=>{
+      console.warn('REBIRTH model unavailable',kind,error);reborn=false;
+      return loader.loadAsync(resource.href);
+    }):loader.loadAsync(resource.href);
+    const task=Promise.all([source,pack]).then(([model,pack])=>{
+      actorTextures(model.scene);
+      if(reborn)rebirthPeople(model.scene);
+      else if(art?.finish)actorFinish(model.scene,kind);
+      if(cast)outlineActor(model.scene);
+      if(manifest[kind]?.sword)shapeHwigyeomBlade(model.scene);
+      if(kind==='damheo')dressDamheoStaff(model.scene);
+      dressSignatureArms(model.scene,kind);
+      if(staticModels.has(kind)){
+        model.animations=[new THREE.AnimationClip('Idle',1,[])];
+        manifest[kind]={...manifest[kind],clips:{Idle:1}};
+      }
+      model.clips=new Map(model.animations.map(clip=>[clip.name,clip]));
+      if(pack){
+        applyMotionPack(model,checkMotionSource(pack,kind,manifest[kind]));
+        // The manifest's clip table lists the GLB's clips; the pack's is what plays.
+        manifest[kind]={...manifest[kind],clips:motion.clips};
+      }
+      if(!model.clips.has('Idle'))throw Error('Missing Idle in world actor '+kind);
+      for(const [name,duration] of Object.entries(manifest[kind].clips)){
+        if(Math.abs((model.clips.get(name)?.duration??0)-duration)>1e-4)throw Error(`${kind}/${name} length drifted`);
+      }
+      // The GLTF parser and its binary input/cache are no longer needed.
+      model={scene:model.scene,animations:model.animations,clips:model.clips};
+      stats.decoded++;
+      models.set(kind,model);
+      return model;
+    }).catch(error=>{
+      pending.delete(kind);throw error;
+    });
+    pending.set(kind,task);
+    return task;
+  }
+  return {models,ensure:load,stats:()=>({...stats,models:[...models.keys()]}),create:(group,terrain,projection)=>new WorldActors(manifest,models,load,group,terrain,projection)};
+}
+
+// Render-only triangles. The original geometry remains the source for shadows and picking.
+// The first-person lens keeps the arms and whatever the hands carry. Seolo's
+// drawing arm stays out of the sight line; the others show both arms.
+const focusLimb=/^(upperarm|lowerarm|hand|index|middle|pinky|ring|thumb)_.*[lr]$|^(upperarm|lowerarm|hand)_[lr]$/;
+const focusBones={
+  seolo:/^(upperarm|lowerarm|hand|index|middle|pinky|ring|thumb).*_l$|^(hand|index|middle|pinky|ring|thumb).*_r$/,
+  damheo:/^(Staff|Gourd|Totem|Held|PalmCast)/,
+  hwigyeom:/^Sword(?!Stow)/,
+  sodan:/^(Bell|Paper(?!Stow)|Held|WardPalm|SpiritPalm)/,
+};
+const focusBone=(kind,name)=>focusBones[kind]?.test(name)||kind!=='seolo'&&focusLimb.test(name);
+function focusArms(part,kind){
+  const source=part.geometry,skin=source.getAttribute('skinIndex'),weight=source.getAttribute('skinWeight');
+  // Seolo's body is a multi-primitive mesh: its primitives carry the mesh's
+  // name ('Boots'), the group above them the node's ('…skinned_body').
+  if(!part.isSkinnedMesh||!source.index||!skin||!weight||kind==='seolo'&&!/skinned_body/.test(`${part.name} ${part.parent?.name??''}`))return null;
+  const arm=part.skeleton.bones.map(({name})=>focusBone(kind,name));
+  const kept=new Uint8Array(skin.count);
+  for(let i=0;i<skin.count;i++){
+    let influence=0;
+    for(let j=0;j<4;j++)if(arm[skin.getComponent(i,j)])influence+=weight.getComponent(i,j);
+    kept[i]=influence>=.55;
+  }
+  if(kind==='sodan')sodanSleeveKeep(part,kept);
+  const subset=[],original=source.index.array;
+  for(let i=0;i<original.length;i+=3){
+    const a=original[i],b=original[i+1],c=original[i+2];
+    if(kept[a]&&kept[b]&&kept[c])subset.push(a,b,c);
+  }
+  if(!subset.length)return null;
+  const geometry=source.clone();
+  geometry.setIndex(new THREE.BufferAttribute(new original.constructor([...original,...subset]),1));
+  geometry.setDrawRange(0,original.length);
+  return {geometry,count:original.length,arms:subset.length};
+}
+// A rigid prop stays when a carried-item bone is among its parents.
+function focusCarried(part,kind){
+  if(part.isSkinnedMesh)return false;
+  for(let node=part.parent;node;node=node.parent)if(node.isBone&&focusBones[kind]?.test(node.name)&&kind!=='seolo')return true;
+  return false;
+}
+
+// The bier can pass to Baeksan or Yeonsil. Reuse their own gestures.
+const allyClips={heal:['Aid'],escort:['Escort','Guard','Aid'],'clear-road':['Clear','Attack'],
+  guard:['Guard'],sword:['Attack'],'sword-wave':['Attack']};
+
+class WorldActors extends ActorMotion {
+  constructor(manifest,models,load,group,terrain,projection){
+    super(manifest);
+    Object.assign(this,{models,load,group,terrain,projection});
+    this.entries=new Map();
+    this.departures=new Set();
+    this.visible=new Map();
+    this.pending=new Map();
+    this.feedbackMaterials={hurt:new Map(),forecast:new Map(),hover:new Map(),selected:new Map(),concealed:new Map(),spirit:new Map(),sightSpirit:new Map(),spiritForecast:new Map(),sightSpiritForecast:new Map()};
+    this.point=new THREE.Vector3();
+    this.chargeDirection=new THREE.Vector3();
+    this.chargeOrigin=new THREE.Vector3();
+    this.frustum=new THREE.Frustum();
+    this.viewProjection=new THREE.Matrix4();
+    this.cullBounds=new THREE.Box3();
+    this.bodyMotion={};
+    this.motionWorld={};
+    this.presentation={interpolated:{x:0,y:0,z:0},interpolatedVelocity:{x:0,y:0,z:0}};
+  }
+
+  // Fallback for late, unplanned actors only. Normal entry awaits the cast.
+  // A failed request must never interrupt the other actors' render loop.
+  requestMissing(kind){
+    const prior=this.pending.get(kind);
+    if(prior&&performance.now()<prior.retryAt)return;
+    const request={retryAt:Infinity};
+    this.pending.set(kind,request);
+    this.load(kind).then(()=>{
+      if(this.pending.get(kind)===request)this.pending.delete(kind);
+    },error=>{
+      if(this.pending.get(kind)!==request)return;
+      if(!prior)console.warn('Retrying late world actor',kind,error);
+      request.retryAt=performance.now()+3000;
+    });
+  }
+
+  createEntry(unit,kind){
+    const model=this.models.get(kind);
+    const root=new THREE.Group();
+    const rig=cloneSkeleton(model.scene);
+    const meshes=[];
+    const sourceSkins=kind==='seolo'?(model.seoloSkinOrder??=modelSkinOrder(model.scene)):null;
+    const actorSkins=sourceSkins&&new Map();
+    let skinIndex=0;
+    rig.traverse(part=>{
+      if(!part.isMesh)return;
+      applyShadowPolicy(part);
+      if(part.isSkinnedMesh){
+        part.frustumCulled=false;
+        const source=sourceSkins?.[skinIndex++];
+        if(source){
+          const pose=actorSkins.get(source),skin=part.skeleton;
+          if(!pose)actorSkins.set(source,skin);
+          else if(pose!==skin&&pose.bones.length===skin.bones.length&&pose.bones.every((bone,i)=>bone===skin.bones[i])){
+            // SkeletonUtils clones every primitive. Same source skin and
+            // mapped bones can share one pose texture within this actor.
+            skin.dispose();
+            part.skeleton=pose;
+          }
+        }
+      }
+      meshes.push({part,material:part.material});
+    });
+    root.add(rig);
+    root.name='actor:'+unit.id;
+    root.userData.unitId=unit.id;
+    this.group.add(root);
+    // The sword arm's bind pose, for first-person holds (hand-reach.mjs).
+    const swordArm=this.manifest[kind].sword?armLimb(rig,'r'):null;
+    // Caster arms at rest (Sodan, Damheo), for first-person tool holds (carried, re-solved).
+    const casterArms=kind==='sodan'||kind==='damheo'?{l:armLimb(rig,'l'),r:armLimb(rig,'r')}:null;
+    const animated=!!this.manifest[kind].locomotion||[...model.clips.values()].some(clip=>clip.tracks.length);
+    const pose=animated?new MotionPose(rig,true):null;
+    const entry={root,kind,meshes,rig,model,motionPose:pose,
+      bindVersion:this.manifest[kind].lightHumanoid?'light1':undefined,
+      foot:new THREE.Vector3(),pickBounds:new THREE.Box3(),stagger:[...unit.id].reduce((n,c)=>(n*31+c.charCodeAt(0))%997,0)/997};
+    entry.poseNodes=pose?.nodes.filter(node=>node.isBone)??[];
+    // Every companion can aim from the eyes. Only Seolo keeps arms and bow in view.
+    if(['seolo','damheo','hwigyeom','sodan'].includes(kind))entry.eyeBone=rig.getObjectByName('head')??rig.getObjectByName('Head');
+    entry.heldArrowMesh=kind==='seolo'?rig.getObjectByName('SeoloArrow'):null;
+    if(this.manifest[kind].sword){
+      entry.sword=rig.getObjectByName('Sword');
+      entry.bladeGlow=createBladeGlow(entry.sword);
+      entry.swordArm=swordArm;
+    }
+    if(casterArms)entry.casterArms=casterArms;
+    // Worn pieces' light and swing (signature-arms.mjs); not tinted or lens-trimmed.
+    if(['seolo','damheo','hwigyeom','sodan'].includes(kind))entry.signature=new SignatureArms(entry);
+    this.entries.set(unit.id,entry);
+    if(kind==='funeral_bier')entry.disposeLanterns=convoyLanterns(root);
+    return entry;
+  }
+
+  focusEye(id,yaw){
+    const entry=this.entries.get(id);
+    if(!entry?.eyeBone)return null;
+    const eye=entry.eyeBone.getWorldPosition(new THREE.Vector3()),scale=entry.root.scale.y;
+    // Eyes sit above the head joint and in front of the face plane.
+    return eye.add(new THREE.Vector3(-Math.sin(yaw)*.085,.103,-Math.cos(yaw)*.085).multiplyScalar(scale));
+  }
+
+  // The lens of a hand-held first-person hold, once the hold has a frame.
+  focusLens(id){
+    const entry=this.entries.get(id);
+    return entry?.firstPersonLens?entry.root.localToWorld(new THREE.Vector3(...entry.firstPersonLens)):null;
+  }
+
+  // Where the presented tool sits, in engine metres (z up): the visible
+  // start of the aim guide while the hand holds it before the lens.
+  focusTool(id){
+    const entry=this.entries.get(id);
+    if(!entry?.focusSocket)return null;
+    const at=entry.focusSocket.getWorldPosition(new THREE.Vector3());
+    return {x:at.x,y:at.z,z:at.y};
+  }
+
+  focusView(id,camera){
+    const entry=this.entries.get(id);
+    if(!entry?.eyeBone)return ()=>{};
+    const reset=[];
+    for(const row of entry.meshes){
+      const {part}=row;
+      if(/Seolo(Bow|Arrow)/i.test(part.name)||part.parent?.name==='SeoloArrow'||part.userData.signatureArms==='lens'||focusCarried(part,entry.kind))continue;
+      if(!row.focus){
+        row.focus=focusArms(part,entry.kind)??{geometry:part.geometry.clone(),count:part.geometry.index?.count??part.geometry.attributes.position.count,arms:0};
+        part.geometry=row.focus.geometry;
+        part.geometry.setDrawRange(0,row.focus.count);
+      }
+      // onBeforeRender runs after the shadow pass. Restore the normal range
+      // immediately, including when another scene/camera shares this actor.
+      const before=part.onBeforeRender,after=part.onAfterRender,{geometry,count,arms}=row.focus;
+      part.onBeforeRender=function(...args){
+        before.apply(this,args);
+        if(args[2]===camera)geometry.setDrawRange(arms?count:0,arms);
+      };
+      part.onAfterRender=function(...args){geometry.setDrawRange(0,count);after.apply(this,args);};
+      reset.push(()=>{geometry.setDrawRange(0,count);part.onBeforeRender=before;part.onAfterRender=after;});
+    }
+    return ()=>reset.forEach(restore=>restore());
+  }
+
+  remove(id,entry){
+    entry.disposeLanterns?.();
+    if(entry.bladeGlow){
+      entry.bladeGlow.geometry.dispose();
+      entry.bladeGlow.material.dispose();
+    }
+    entry.spiritAura?.dispose();
+    entry.departure?.dispose();
+    for(const variants of Object.values(entry.pulses??{}))for(const m of variants.values())m.dispose();
+    entry.signature?.dispose();
+    this.toolVfx?.releaseActor(entry);
+    entry.root.removeFromParent();
+    for(const row of entry.meshes)row.focus?.geometry.dispose();
+    const skins=new Set(entry.meshes.map(({part})=>part.skeleton).filter(Boolean));
+    for(const skin of skins)skin.dispose();
+    this.entries.delete(id);
+    this.playerState.delete(id);
+  }
+
+  dispose(){
+    for(const [id,entry] of this.entries)this.remove(id,entry);
+    for(const fx of this.departures)fx.dispose();
+    this.departures.clear();
+    for(const variants of Object.values(this.feedbackMaterials)){
+      for(const material of variants.values())material.dispose();
+      variants.clear();
+    }
+    this.visible.clear();
+    this.pending.clear();
+    this.chargeVfx?.dispose();
+    this.chargeVfx=null;
+    this.sodanTool?.dispose();
+    this.sodanSleeves?.dispose();
+    this.sodanTool=this.sodanSleeves=null;
+    this.toolVfx?.dispose();
+    this.toolVfx=null;
+    this.stanceAura?.dispose();
+    this.stanceAura=null;
+  }
+
+  restorePose(entry){entry.motionPose?.restore();}
+
+  // The position this renderer shows for the current display fraction. A
+  // camera that follows the authoritative 30 Hz position instead moves in
+  // steps against the interpolated body it is looking at.
+  presentedWorld(e,u,fraction=1){
+    const worldAt=e.actorWorld?.(u);
+    const hpx=worldAt&&e.worldBodies?.motionState?.(u,this.viewMotion??={},renderMotionOptions);
+    if(!hpx)return worldAt;
+    const alpha=this.battle===e.b&&this.displayTick===e.b.hpxClock?.tick?Math.max(fraction,this.displayAlpha):fraction;
+    const view=this.viewPresentation??={interpolated:{x:0,y:0,z:0},interpolatedVelocity:{x:0,y:0,z:0}};
+    const {x,y,z}=sampleMotionInterval(motionPresentation(e).get(u),worldAt,hpx,alpha,view).position;
+    return {x,y,z};
+  }
+
+  // HPX can leave a walking body unsupported for a tick across a seam or a
+  // few centimetres of step. The body, its position and its landing remain
+  // HPX's; only the pose selection keeps the stride until the body either
+  // regains support or is actually falling. `hpx` is this renderer's copy.
+  bridgeSupport(entry,u,hpx){
+    if(hpx.ground&&!hpx.flying){
+      entry.support={ground:hpx.ground,locomoting:hpx.locomoting,at:hpx.time};
+      return;
+    }
+    const last=entry.support;
+    if(!last||!hpx.airborne||u.dead||hpx.forced||hpx.jump||hpx.legacyVoluntary||hpx.carried||hpx.rush)return;
+    const since=hpx.time-Math.max(last.at,hpx.airAt??last.at);
+    if(since<0||hpx.time-last.at>supportBridge||hpx.velocity.z<-supportFallSpeed)return;
+    hpx.airborne=false;
+    hpx.ground=last.ground;
+    hpx.locomoting=last.locomoting;
+  }
+
+  // allies.js commits instant group actions without projectile or beast
+  // wind-up events. Read the new tail only, including simultaneous actors.
+  // A loaded battle starts at its existing tail. Never replay saved history.
+  allySignals(scene,b,now){
+    let signals=this.motions.get(scene);
+    const log=b.honroState?.combatLog,tail=log?.at(-1);
+    if(!tail||tail===this.lastAllyAction)return signals;
+    const from=log.lastIndexOf(this.lastAllyAction)+1;
+    this.lastAllyAction=tail;
+    for(let i=from;i<log.length;i++){
+      const {actor,action}=log[i];
+      if(!Object.hasOwn(allyClips,action))continue;
+      const unit=b.units.find(u=>u.id===actor);
+      if(!unit?.honroAlly||unit.dead)continue;
+      const entry=this.manifest[modelKind(unit,b)];
+      const name=entry?.npc&&allyClips[action].find(clip=>entry.clips[clip]);
+      if(!name)continue;
+      if(!signals)this.motions.set(scene,signals=new Map());
+      signals.set(actor,{name,at:now,physicsAt:b.hpxClock?.time});
+    }
+    return signals;
+  }
+
+  setPose(entry,subject,seconds,layers={}){
+    if(entry.sword){
+      const windup=subject.swordWindup;
+      if(windup===undefined)entry.quickDraw=null;
+      else if(entry.quickDraw==null&&entry.sample){
+        const {clip,phase}=entry.sample;
+        entry.quickDraw=hwigyeomWeaponOwner(clip,phase)==='hand_r'?false:{phase:clip==='Draw'?phase:0};
+      }
+      // A tap can release from partially sheathed before charge animation
+      // finishes. Use the authored pull during the existing melee windup.
+      if(entry.quickDraw&&windup<.64){
+        subject={...subject,clip:'Draw',phase:THREE.MathUtils.lerp(entry.quickDraw.phase,1,windup/.64)};
+      }
+    }
+    const clip=entry.model.clips.get(subject.poseClip??subject.clip)??entry.model.clips.get('Idle');
+    const prev=entry.sample;
+    const other=subject.blend&&entry.model.clips.get(subject.blend.name);
+    const blend=other&&{...subject.blend,clip:other};
+    const restart=subject.receipt!==undefined&&subject.receipt!==prev?.receipt;
+    const physicsClock=subject.motionTime!==undefined&&prev?.motionTime!==undefined;
+    const pose=entry.motionPose;
+    const elapsed=prev?(physicsClock?subject.motionTime-prev.motionTime:seconds-prev.sampledAt):0;
+    const clock=(pose?.clock??0)+Math.max(0,elapsed);
+    const impact=subject.physical&&['JumpStart','LandSoft','LandHard'].includes(clip.name);
+    const raisingBow=entry.kind==='seolo'&&clip.name==='Draw'&&layers.aim&&prev?.clip==='Idle';
+    // Cancel ends with her hand at the quiver; it comes down to her side in
+    // this transition, a half turn of the arm (.13 s whipped it down).
+    const loweringArm=entry.kind==='seolo'&&clip.name==='Idle'&&prev?.clip==='Cancel';
+    const duration=raisingBow?.24:loweringArm?.34:impact?.045:clip.name==='Release'?.06:
+      clip.name==='Hurt'||clip.name==='Death'?.08:entry.sword?.075:.13;
+    const tick=clip.name==='Idle'&&!subject.active?Math.floor(seconds*18+entry.stagger):null;
+    const phase=subject.posePhase??subject.phase;
+    const weaponOwner=entry.sword&&hwigyeomWeaponOwner(clip.name,subject.phase);
+    if(subject.castContact)entry.castContactClip=clip;
+    else if(entry.castContactClip!==clip)entry.castContactClip=null;
+    const protectsGrip=weaponOwner&&((prev&&weaponOwner!==prev.weaponOwner)||subject.swordDeadline!==undefined)||
+      entry.castContactClip===clip;
+    let exact;
+    if(protectsGrip){
+      // The hands and held props arrive exactly; the body still blends.
+      entry.contactNodes??=new Set((pose?.nodes??[]).filter(node=>
+        /^(?:hand_[lr]|Held|Sword|Sheath|Gourd|Paper|Totem|PalmCast|BellLip)$/.test(node.name)));
+      exact=entry.contactNodes;
+    }
+    if(entry.heldArrowMesh)entry.heldArrowMesh.visible=false;
+    if(pose&&tick!==null&&tick===entry.tick&&pose.clip===clip&&!pose.transition)pose.restore();
+    else pose?.composeBase(clip,phase,clock,{transition:duration,reset:!prev||elapsed<0||elapsed>.25,exact,loop:loop(clip.name),blend,restart});
+    // Warden rigs have two articulated roots and a crown. Layer the
+    // contact tell over the freshly sampled Prepare pose, never HPX.
+    if(subject.tell&&pose&&(entry.kind==='pier_warden'||entry.kind==='ferry_warden')){
+      const bones=entry.wardBones??=Object.fromEntries(pose.nodes.map(n=>[n.name,n]));
+      const weight=THREE.MathUtils.smoothstep(phase,0,.8);
+      if(subject.tell==='tremor'&&bones.rootR){
+        bones.rootR.position.y+=.18*weight;
+        bones.rootR.rotateX(.32*weight);
+      }else if(subject.tell==='sweep')bones.crown?.rotateY(.58*weight);
+      else if(subject.tell==='fall')bones.crown?.rotateX(-.28*weight);
+      else if(subject.tell==='push')bones.crown?.rotateX(.28*weight);
+    }
+    entry.tick=tick;
+    entry.sample={clip:subject.poseClip?subject.clip:clip.name,phase:subject.phase,sampledAt:seconds,
+      motionTime:subject.motionTime,weaponOwner,receipt:subject.receipt};
+
+    const {contact,stride,seat,gestures,lowReady,aim,staff,staffCast,bow,weaponContact,firstPerson}=layers;
+    bow?.rig.sample();
+    let strike;
+    if(contact)strike=applySeoloFootContact(entry,contact.subject,contact.locomotion,contact.time,contact.support);
+    else if(stride)strike=steadyWalk(entry,stride);
+    if(seat)tavernStandPose(entry,seat.pose,seat.elapsed);
+    // The scene's body settle owns pelvis/legs. Gesture and grip layers
+    // then consume that pose in the same order across all consumers.
+    if(lowReady>0)poseSeoloLowReady(entry,lowReady);
+    for(const gesture of gestures??[]){
+      setCutscenePose(entry,gesture.name,gesture.weight,gesture.rest,gesture.seated,gesture.additive,gesture.seat);
+    }
+    if(staff)fitStaffContact(entry,subject,staff.sockets,staff.support);
+    if(staffCast)poseStaffCast(entry,staffCast);
+    if(aim)poseSeoloAim(entry,aim);
+    if(bow)bow.rig.place(bow.time,bow.preparation,bow.restTime);
+    if(weaponOwner==='SwordStow')followSheath(entry);
+    if(weaponContact)translateWeaponContact(entry,weaponContact.name,weaponContact.offset);
+    // inActorFrame restores the world matrices of the entire hierarchy.
+    // Publish here only if a later layer can have changed that result.
+    const presented=firstPerson&&this.presentTool(entry,firstPerson,!entry.sword||weaponOwner==='hand_r');
+    if(!presented&&(!aim||bow||weaponOwner==='SwordStow'||weaponContact))entry.root.updateWorldMatrix(true,true);
+    if(!aim&&!firstPerson)closeBowGrip(entry,bow?bow.rig.hold:1);
+    // STANCE-SHOW regrip, last: it updates the matrices it changes.
+    if(entry.stanceMotion?.regrip)poseStanceRegrip(entry,entry.stanceMotion);
+    return strike;
+  }
+
+  returnDraw(entry,dt){
+    const {drawClip,chargeDraw,model}=entry;
+    return entry.sword?hwigyeomReturnPhase(drawClip,chargeDraw,entry.swordChargeSkill,model.clips,dt):
+      Math.max(0,chargeDraw-dt/model.clips.get(drawClip).duration);
+  }
+
+  presentTool(entry,{hold,angle,elevation,portrait,step,holdCharge},inHand){
+    // Start the lens with aim. Ownership only gates the sword arm and
+    // its socket, never the camera following the draw.
+    const presenting=hold&&(inHand||entry.firstPersonHold);
+    const blend=entry.firstPersonHold=THREE.MathUtils.lerp(entry.firstPersonHold??0,presenting?1:0,step);
+    // The upright hold starts only at hand ownership. Ease into its large
+    // rotation from the draw without moving the lens or changing grip time.
+    const upright=(hold??entry.firstPersonLayer)?.point?.along;
+    // A stance switch carries the tool back to its place: the held pose lets go.
+    const weight=(upright?THREE.MathUtils.smoothstep(blend,0,1):blend)*(1-(entry.stanceStowing??0));
+    entry.firstPersonLens=entry.focusSocket=null;
+    if(!hold&&blend<.01){
+      entry.firstPersonHold=0;
+      entry.firstPersonLayer=entry.holdReach=entry.holdArm=entry.casterReach=entry.casterHeld=null;
+      return;
+    }
+    inActorFrame(entry.root,()=>{
+      if(!hold){
+        // Preserve the authored stroke and ease out from the last held arm.
+        if(entry.firstPersonLayer)poseFirstPersonHold(entry,{...entry.firstPersonLayer,release:true,weight},inHand);
+        return;
+      }
+      // Read the eyes and shoulder after this frame's base and support layers.
+      let frame;
+      if(hold.hand){
+        const eye=entry.eyeBone.getWorldPosition(new THREE.Vector3());
+        const arm=entry.rig.getObjectByName(hold.hand[0]<0?'upperarm_r':'upperarm_l');
+        const shoulder=arm.getWorldPosition(new THREE.Vector3());
+        const yaw=Math.PI/2+angle*Math.PI/180-entry.root.rotation.y;
+        frame=firstPersonHoldFrame(hold,[eye.x,shoulder.y,shoulder.z],elevation,portrait,holdCharge,yaw);
+        entry.firstPersonLens=frame.lens;
+      }
+      if(!presenting)return;
+      const layer=entry.firstPersonLayer={...hold,at:frame?.at??hold.origin,along:frame?.along,edge:frame?.edge,weight};
+      poseFirstPersonHold(entry,layer,inHand);
+      // Reach limits and partial entry move the real socket away from its goal.
+      if(hold.hand&&inHand)entry.focusSocket=entry.rig.getObjectByName(hold.socket);
+    });
+    return true;
+  }
+
+  setFeedback(entry,style){
+    if(entry.feedback===style)return;
+    entry.feedback=style;
+    // Spirit intensity varies with each actor's position.
+    const cache=style==='spirit'||style==='sightSpirit'||style==='remnant'
+      ?((entry.pulses??={})[style]??=new Map()):this.feedbackMaterials[style];
+    const styledMaterial=material=>{
+      if(!cache.has(material)){
+        const variant=carryRebirth(material,material.clone());
+        if(style==='remnant'){
+          variant.transparent=true;
+        }else if(['concealed','spirit','sightSpirit','spiritForecast','sightSpiritForecast'].includes(style)){
+          const sight=style==='sightSpirit'||style==='sightSpiritForecast';
+          const predicted=style==='spiritForecast'||style==='sightSpiritForecast';
+          variant.color?.lerp(new THREE.Color(predicted?'#fff0a0':sight?'#c5efe1':style==='concealed'?'#9c9694':'#c09ba9'),predicted?.82:sight?.76:.63);
+          variant.emissive?.set(predicted?'#a47720':sight?'#6ccebf':style==='concealed'?'#191617':'#725062');
+          variant.emissiveIntensity=predicted?1.15:sight?1.55:style==='concealed'?.27:.86;
+          variant.transparent=true;
+          variant.opacity=(variant.opacity??1)*(sight?.97:style==='concealed'?.21:.86);
+          variant.depthWrite=false;
+        }else if(style==='selected'){
+          const ivory=new THREE.Color('#f1dcb0');
+          variant.color?.lerp(ivory,.065);
+          variant.emissive?.set('#514023');
+          variant.emissiveIntensity=.72;
+        }else{
+          if(style!=='hover')variant.color?.multiply(new THREE.Color(style==='hurt'?'#ed998e':'#fff4b3'));
+          variant.emissive?.set(style==='hover'?'#30270f':style==='hurt'?'#4d0c08':'#443810');
+        }
+        cache.set(material,variant);
+      }
+      return cache.get(material);
+    };
+    for(const {part,material} of entry.meshes){
+      part.material=cache?(Array.isArray(material)?material.map(styledMaterial):styledMaterial(material)):material;
+    }
+  }
+
+  // The idle guide recalls the last shot. The hand waits at the start
+  // of the draw, where a tap actually fires. Letting go without firing
+  // unwinds the displayed draw, even when interrupted by another press.
+  aimFrame(e,input,seconds,dt){
+    const {skill,aiming,charging,power,angle,elevation}=input,u=e.active;
+    if(!aiming||!u||modelKind(u,e.b)!=='seolo')return Object.freeze(input);
+    const prev=this.battle===e.b?this.entries.get(u.id)?.drawFrame:null;
+    const elapsed=prev?Math.min(dt,Math.max(0,seconds-prev.seconds)):0;
+    const target=charging?THREE.MathUtils.clamp(power,0,1):0;
+    // Release the remaining tension at a diminishing rate. Re-pressing
+    // takes over when the new pull reaches the returning hands. The
+    // ballistic preview and submission always use the actual input.
+    const returning=prev&&prev.draw>target;
+    const draw=returning?Math.max(target,Math.max(0,Math.sqrt(prev.draw)-elapsed/.22)**2):target;
+    const state=e.seoloLaunchState?.(u,skill,angle,draw,0,{elevation,nockDraw:draw});
+    const launchState=state??(input.focus?e.seoloLaunchState?.(u,input.fallbackSkill,angle,draw,0,{nockDraw:draw}):null);
+    const blocked=!!launchState?.obstruction;
+    const fold=THREE.MathUtils.clamp((prev?.fold??0)+(blocked?1:-1)*elapsed/.18,0,1);
+    return Object.freeze({...input,seconds,draw,launchState,blocked,fold});
+  }
+
+  prepareCharge(){
+    if(!this.chargeVfx){
+      this.chargeVfx=new ChargeVfx();
+      this.group.add(this.chargeVfx.object);
+    }
+    return this.chargeVfx;
+  }
+
+  // The sigil sits on the real launch point and axis; the stance is the one
+  // locked when the hold began, so a cast and its charge never disagree.
+  chargeFeedback(e,scene,actor,skill,power,dt,seconds,camera,frame){
+    if(power===null){
+      this.chargeVfx?.update(null,dt,seconds,camera,0,scene.reducedMotion?.matches);
+      return;
+    }
+    // In first person the hand presents the tool before the lens; elsewhere
+    // the sigil starts where the shot does.
+    const origin=(frame?.focus?this.focusTool(actor.id):null)??scene.pred?.points?.[0]?.xyz??e.projectileOrigin(actor,skill,actor.angle).xyz??e.aimWorld(actor);
+    const heading=-(frame?.angle??actor.angle)*Math.PI/180,pitch=(frame?.elevation??e.aimElevation(actor,skill)?.angle??0)*Math.PI/180;
+    this.chargeDirection.set(Math.cos(pitch)*Math.cos(heading),Math.sin(pitch),Math.cos(pitch)*Math.sin(heading));
+    this.chargeOrigin.set(origin.x,origin.z,origin.y);
+    // A leap launches the whole body from the feet; gather at the chest
+    // there, where the charge can be seen.
+    const foot=this.entries.get(actor.id)?.root.position.y;
+    if(foot!==undefined&&this.chargeOrigin.y<foot+.9)this.chargeOrigin.y=foot+1.15;
+    const locked=frame?.stanceCast;
+    const stance=locked===undefined?e.stance?.current?.(actor)?.id:locked?.id;
+    this.prepareCharge().update({origin:this.chargeOrigin,direction:this.chargeDirection,power,cls:actor.cls,
+      branch:chargeBranch(skill),stance,color:skill.color},dt,seconds,camera,scene.canvas?.height,scene.reducedMotion?.matches);
+  }
+
+  // Sodan's tool charge motion: ghost fire, talisman script, bell (SODAN-TOOL-1).
+  sodanToolFrame(entry,u,subject,aiming,power,skill,dt,seconds,scene){
+    if(aiming&&skill?.id)entry.sodanToolSkill=skill.id;
+    const firstPerson=!!scene.firstPersonView?.();
+    const heading=-u.angle*Math.PI/180;
+    this.sodanAim??=new THREE.Vector3();
+    this.sodanAim.set(Math.cos(heading),0,Math.sin(heading));
+    const state=sodanToolState({skill:entry.sodanToolSkill,aiming,charging:power!==null&&power!==undefined,power,
+      clip:subject.clip,phase:subject.phase,firstPerson,aim:this.sodanAim});
+    const lens=firstPerson&&entry.firstPersonHold>.02;
+    if(lens||this.sodanSleeves){
+      this.sodanSleeves??=new SodanLensSleeves(THREE,this.group);
+      this.sodanSleeves.update(entry,lens);
+    }
+    if(!this.sodanTool&&!state)return;
+    if(!this.sodanTool){this.sodanTool=new SodanToolVfx();this.group.add(this.sodanTool.object);}
+    this.sodanTool.update(entry,state,dt,seconds,scene.reducedMotion?.matches);
+  }
+
+  update(e,dt,charging,seconds,scene,camera,forecast,charge,resolveLens){
+    const b=e.b,now=seconds,tick=b.hpxClock?.tick;
+    const fraction=scene.motionAlpha??1;
+    const alpha=this.battle===b&&this.displayTick===tick?Math.max(fraction,this.displayAlpha):fraction;
+    this.displayTick=tick;
+    this.displayAlpha=alpha;
+    const previous=motionPresentation(e);
+    // The declared display clock, rather than the number of draw calls,
+    // owns charge/cancel advances. Inputs may still be read at dt=0.
+    dt=this.battle===b&&this.lastDisplay!==undefined?Math.min(dt,Math.max(0,seconds-this.lastDisplay)):dt;
+    this.lastDisplay=seconds;
+    const fresh=this.battle!==b,reduced=scene.reducedMotion?.matches;
+    const clock=b.hpxClock?.time??seconds;
+    if(fresh){
+      this.dispose();
+      this.summons=new Set(b.units.filter(u=>u.summoned).map(u=>u.id));
+      this.battle=b;
+      this.lastAllyAction=b.honroState?.combatLog?.at(-1);
+      this.origin=now;
+    }
+    for(const fx of this.departures){
+      const age=(clock-fx.at)/.68;
+      if(reduced||age>=1||age<0){fx.dispose();this.departures.delete(fx);}
+      else fx.update(age);
+    }
+    this.visible.clear();
+    this.launches.clear();
+    const chargeActor=e.active;
+    // Standalone motion inspection also enters through this boundary.
+    if(charge&&charge.aiming===undefined)charge=this.aimFrame(e,{...charge,charging,angle:chargeActor?.angle,
+      elevation:scene.artilleryElevation,aiming:!!scene.aimMode?.()&&!scene.uiBlocked?.(),focus:!!scene.firstPersonView?.()},seconds,dt);
+    const chargeSkill=charge?.skill;
+    const chargePower=charging&&e.usesHybridAim&&chargeActor&&chargeSkill&&Number.isFinite(charge.power)&&
+      charge.aiming?THREE.MathUtils.clamp(charge.power,0,1):null;
+    const preparing=e.usesHybridAim&&e.canAct()&&charge?.aiming&&chargeSkill?chargeActor:null;
+    const active=new Set();
+    const signals=this.allySignals(scene,b,now);
+    const prepareView=()=>{
+      if(camera){
+        this.viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+        this.frustum.setFromProjectionMatrix(this.viewProjection);
+        scene.prepareShadowView?.(camera,b);
+      }
+      this.chargeFeedback(e,scene,chargeActor,chargeSkill,chargePower,dt,seconds,camera,charge);
+    };
+    if(!resolveLens)prepareView();
+    for(const shot of b.projectiles){
+      if(shot.echoSource&&!shot.echoDelay){
+        const echo=this.launches.get(shot.echoSource);
+        if(!echo||shot.age<echo.age)this.launches.set(shot.echoSource,shot);
+      }
+      const last=this.launches.get(shot.owner);
+      if(!last||shot.age<last.age)this.launches.set(shot.owner,shot);
+    }
+    const units=resolveLens&&chargeActor&&b.units[0]!==chargeActor?[chargeActor,...b.units.filter(u=>u!==chargeActor)]:b.units;
+    for(const u of units){
+      if(u.eaterCapturedBy||u.honroMonsterState?.mergedInto||u.summonDismissed)continue;
+      if(u.hpx?.removed)continue;
+      const kind=modelKind(u,b);
+      if(!kind||!this.manifest[kind]&&!staticModels.has(kind))throw Error(`Missing campaign 3D actor for ${u.id} (${kind})`);
+      if(!this.models.has(kind)){
+        this.requestMissing(kind);
+        continue;
+      }
+      let entry=this.entries.get(u.id);
+      if(entry&&entry.kind!==kind){this.remove(u.id,entry);entry=null;}
+      if(!entry){
+        entry=this.createEntry(u,kind);
+        // Offscreen spirits first enter the aim camera with transparent
+        // feedback. Compile their real material with the deployed cast.
+        if(u.spiritHidden)this.setFeedback(entry,actorFeedbackStyle(u,e,scene,forecast));
+      }
+      active.add(u.id);
+      if(u.summoned){
+        if(!this.summons.has(u.id)){
+          this.summons.add(u.id);
+          entry.appearedAt=clock;
+        }
+        entry.summonAlive=!u.dead;
+      }
+      const p=center(u),body=actorBody(u),worldAt=e.actorWorld?.(u);
+      const hpx=e.worldBodies?.motionState?.(u,this.bodyMotion,renderMotionOptions);
+      if(hpx?.placement?.teleport&&entry.footPlacement!==hpx.placement){
+        entry.seoloFoot=null;
+        if(entry.idleContact)entry.idleContact.surface=null;
+      }
+      entry.footPlacement=hpx?.placement;
+      if(hpx)this.bridgeSupport(entry,u,hpx);
+      // Aiming and weapon contact constrain the rig at the weapon, without
+      // switching the whole actor to a different clock or root position.
+      const renderAt=sampleMotionInterval(previous.get(u),worldAt,hpx,alpha,this.presentation);
+      const atWorld=renderAt.position;
+      if(atWorld){
+        entry.root.position.set(atWorld.x,atWorld.z,atWorld.y);
+        const floor=e.combat3d.support(atWorld.x,atWorld.y,atWorld.z+.035);
+        entry.foot.set(atWorld.x,floor?.z??atWorld.z,atWorld.y);
+      }else{
+        this.terrain.position(p.x,p.y,0,entry.foot);
+        entry.root.position.copy(entry.foot);
+        entry.root.position.y+=body.lift/pixelsPerMetre;
+      }
+      const scale=actorVisualScale(u,b.honroStage);
+      entry.root.scale.setScalar(scale);
+      const [base,top,radius,half=0]=actorGeometry(u,b.honroStage).envelope;
+      const rx=Math.max(.18,(radius+half)*scale),depth=Math.max(.2,radius*scale);
+      const at=entry.root.position,bottom=at.y+base*scale,height=(top-base)*scale;
+      if(kind==='refuge_gate'){
+        const yaw=b.tvCteEditorTest?(u.tvCteActorRotation??0):0;
+        const {pickHalfWidth,pickHalfDepth,pickHeight}=refugeGateGeometry;
+        const extentX=scale*(Math.abs(Math.cos(yaw))*pickHalfWidth+Math.abs(Math.sin(yaw))*pickHalfDepth);
+        const extentY=scale*(Math.abs(Math.sin(yaw))*pickHalfWidth+Math.abs(Math.cos(yaw))*pickHalfDepth);
+        entry.pickBounds.min.set(at.x-extentX,bottom,at.z-extentY);
+        entry.pickBounds.max.set(at.x+extentX,bottom+pickHeight*scale,at.z+extentY);
+      }else{
+        entry.pickBounds.min.set(at.x-rx,bottom,at.z-depth);
+        entry.pickBounds.max.set(at.x+rx,bottom+height,at.z+depth);
+      }
+      const sword=this.manifest[kind].sword;
+      const motion=sword?null:this.signalledMotion(signals,u,this.manifest[kind].clips,now,entry.sample,renderAt.time);
+      const warning=u.honroMonsterWindup||u.enemyEffectCast;
+      const player=playable.has(kind);
+      const heading=visualHeading(u,warning,motion,player?1:-1,renderAt.time??b.hpxClock?.time);
+      const lag=hpx?hpx.time-renderAt.time:0;
+      const spin=!u.dead&&!sword&&u.meleeAction?.worldSpin?
+        THREE.MathUtils.clamp((u.meleeAction.elapsed-lag)/.34,0,1)*Math.PI*2:0;
+      let yaw=kind==='refuge_gate'?(b.tvCteEditorTest?(u.tvCteActorRotation??0):0):((!u.dead&&!warning&&!motion&&u!==preparing?renderAt.facing:undefined)??Math.atan2(heading.x,heading.y))+spin;
+      const grounded=hpx?!!hpx.ground&&!hpx.flying:!u.airborne;
+      const verticalVelocity=renderAt.velocity?.z;
+      const worldMotion=this.motionWorld;
+      const direct=player&&u===e.active&&(charge?.direct??!!scene?.directView?.());
+      const walkHeading=hpx?.command?.heading;
+      // Only voluntary ground locomotion consumes the command bearing.
+      // Actual heading, camera, and the attack sockets remain unchanged.
+      const directLocomotion=direct&&!warning&&!motion&&!u.meleeAction&&!u.dead&&!charging&&
+        (charge?.directPhase??scene.directPhase?.())==='move'&&grounded&&hpx?.locomoting&&!hpx.forced&&walkHeading;
+      worldMotion.directLocomotion=!!directLocomotion;
+      worldMotion.yaw=directLocomotion?Math.atan2(walkHeading.x,walkHeading.y):yaw;
+      worldMotion.atWorld=atWorld;
+      worldMotion.verticalVelocity=verticalVelocity;
+      worldMotion.hpx=hpx;
+      worldMotion.gait=renderAt.gait;
+      worldMotion.time=renderAt.time;
+      worldMotion.velocity=renderAt.velocity;
+      worldMotion.flight=sword?this.launches.get(u.id):undefined;
+      let subject=player?this.player(u,kind,this.projection,now-this.origin,charging,b.active,motion,e.combat3d?.cte?this.terrain.scale:0,
+        worldMotion):this.creature(u,kind,this.projection,now-this.origin,b.active,motion,worldMotion);
+      const archery=kind==='seolo'&&this.manifest[kind].archery?.version===1;
+      const projectile=archery&&motion?.projectile;
+      let aim,inputPose=false,holdCharge=0;
+      let staffPose=null;
+      const staffInput=kind==='damheo'&&staffSkill(chargeSkill?.id);
+      const continuingAim=u===preparing&&player&&!motion&&!warning&&(grounded||hpx?.flying)&&!u.dead&&
+        (!subject.physical||charging&&!subject.receipt)&&subject.clip!=='Hurt'&&entry.model.clips.has('Draw');
+      if(continuingAim){
+        inputPose=true;
+        const clock=seconds;
+        entry.aimPreparationStarted??=clock;
+        // STANCE-SHOW: a stance switch moves the weapon (stance-presence.mjs):
+        // 담허 puts the tool away and takes it out, the others shift the grip.
+        const sw=this.stanceSwitch?.unit===u.id?this.stanceSwitch:null;
+        const stow=sw?stanceMotion(kind,sw.state,sw.now):null;
+        entry.stanceMotion=stow;
+        const stance=e.stance.current(u)?.id;
+        const preparation=archery?.56:stance==='weight'?.57:.40;
+        const ready=scene.reducedMotion?.matches?1:Math.min(1,(clock-entry.aimPreparationStarted)/preparation,1-(stow?.stow??0));
+        entry.stanceStowing=stow?.stow??0;
+        const stanceStart=id=>(aimDrawStart[kind]??.80)+(id==='weight'?.07:id==='blood'?-.12:id==='sight'?.08:0);
+        // A switch carries the ready pose from the stance it left to the new
+        // one over its motion instead of jumping at the first frame.
+        const start=stow?THREE.MathUtils.lerp(stanceStart(stow.from),stanceStart(stow.to),stow.toward):stanceStart(stance);
+        const state=archery?charge.launchState:null;
+        const drawReady=THREE.MathUtils.smoothstep(ready,.54,1);
+        const block=archery?THREE.MathUtils.smoothstep(charge.fold??0,0,1):0;
+        const drawClip=sword?hwigyeomDraw(chargeSkill.id):casterDraw(kind,actorGeometry(u,b.honroStage),chargeSkill.id);
+        if(archery){
+          entry.drawFrame=charge;
+          holdCharge=charge.draw;
+          entry.chargeDraw=start*ready+(seoloDrawPhase(holdCharge)-start)*drawReady;
+        }else{
+          // The clip and the presenting arm share one progress value. Unwind
+          // an interrupted charge along that art's own draw, even in focus.
+          const target=start*ready+(1-start)*(chargePower??0)*drawReady;
+          const returning=entry.drawClip===drawClip&&entry.chargeDraw>target&&!scene.reducedMotion?.matches;
+          entry.chargeDraw=returning?Math.max(target,this.returnDraw(entry,dt)):target;
+          holdCharge=Math.max(0,(entry.chargeDraw-start)/(1-start));
+        }
+        entry.drawClip=drawClip;
+        const holding=archery&&entry.chargeDraw>=1&&entry.model.clips.has('Hold');
+        const phase=holding?seoloHoldPhase:entry.chargeDraw;
+        subject={...(sword?hwigyeomAimPose(drawClip,phase,chargeSkill?.id):{clip:holding?'Hold':drawClip,phase}),active:subject.active};
+        if(sword){entry.swordChargeSkill=chargeSkill?.id;entry.swordCharged=subject;}
+        if(staffInput){
+          // Keep his authored weight shift while the left arm follows the
+          // fork target used by the launch predictor: the staff comes a
+          // little forward on the ready and reaches the launch point as
+          // the charge fills (2026-12-17: the art goes out through the
+          // staff; the free hand stays down).
+          entry.staffDrawStart=start;
+          staffPose=staffCastOrigin(actorGeometry(u,b.honroStage),staffReach(entry.chargeDraw,start));
+        }
+        if(archery){
+          Object.assign(subject,seoloDrawPose(entry.chargeDraw));
+          entry.seoloAnchor=seoloLaunchAnchor(state);
+          entry.seoloDirection=entry.seoloAnchor?.axis??seoloAimDirection(e,u,chargeSkill);
+          entry.seoloPull=THREE.MathUtils.smoothstep(entry.chargeDraw,.60,1);
+          entry.seoloArrowHeld=!charge.blocked&&(holding||phase>=.14);
+          const lockWeight=state?THREE.MathUtils.smoothstep(ready,.58,1):0;
+          aim={axis:entry.seoloDirection,weight:seoloAimWeight(entry.chargeDraw),fold:block,
+            pull:entry.seoloPull,release:null,carry:!holding&&phase>0&&phase<.53,
+            showArrow:entry.seoloArrowHeld,launch:entry.seoloAnchor,lock:lockWeight===1,lockWeight};
+        }
+      }else{
+        entry.aimPreparationStarted=undefined;
+        entry.stanceStowing=0;
+        entry.stanceMotion=null;
+        entry.drawFrame=null;
+        const stationary=grounded&&!subject.physical&&(subject.clip==='Idle'||(archery||sword)&&subject.clip.startsWith('Turn'));
+        if(entry.chargeDraw>0&&stationary&&!scene.reducedMotion?.matches&&e.canAct()){
+          const cancel=archery&&entry.seoloArrowHeld&&entry.model.clips.get('Cancel');
+          // Cancel has its own contact sequence. A partial draw still
+          // begins at its held contact, never halfway back to the quiver.
+          const cancelPhase=cancel&&entry.sample?.clip==='Cancel'?entry.sample.phase+dt/cancel.duration:0;
+          if(cancel){
+            if(cancelPhase>=1)entry.chargeDraw=0;
+          }else entry.chargeDraw=this.returnDraw(entry,dt);
+          if(entry.chargeDraw>0){
+            inputPose=true;
+            const pose=sword?hwigyeomAimPose(entry.drawClip,entry.chargeDraw,entry.swordChargeSkill):
+              {clip:cancel?'Cancel':entry.drawClip,phase:cancel?cancelPhase:entry.chargeDraw};
+            subject={...pose,active:subject.active};
+            // An unwound staff charge brings the staff back along the same reach.
+            if(kind==='damheo'&&entry.drawClip==='WaveDraw'&&entry.staffDrawStart)
+              staffPose=staffCastOrigin(actorGeometry(u,b.honroStage),staffReach(entry.chargeDraw,entry.staffDrawStart));
+            if(cancel)aim={axis:entry.seoloDirection,weight:1-THREE.MathUtils.smoothstep(subject.phase,.04,.53),
+              pull:entry.seoloPull,release:null,cancel:subject.phase,
+              showArrow:subject.phase<.945,launch:entry.seoloAnchor,
+              lockWeight:entry.seoloAnchor&&!entry.seoloAnchor.obstructed?1-THREE.MathUtils.smoothstep(subject.phase,0,.34):0};
+          }
+        }else entry.chargeDraw=0;
+        // A stroke's windup starts where the charge left the body: Spin's
+        // charge already coils part of the way to the contact marker.
+        const charged=entry.swordCharged;
+        if(sword&&!inputPose&&subject.swordWindup!==undefined&&charged?.clip===subject.clip&&charged.phase>0){
+          const from=Math.min(charged.phase,subject.swordMarker);
+          subject={...subject,phase:from+(subject.swordMarker-from)*subject.phase/subject.swordMarker};
+        }else if(sword&&!inputPose&&subject.swordWindup===undefined)entry.swordCharged=null;
+        if(archery&&subject.clip==='Release'){
+          // Follow through from the last displayed hand contact, including a
+          // release during let-down. The projectile keeps its own launch state.
+          const launch=entry.seoloAnchor??seoloLaunchAnchor(projectile?.launchState);
+          // Re-pressing during let-down can fire at a different draw than
+          // the last visible nock. Hand off that contact to this shot only.
+          if(launch&&!launch.obstructed&&entry.seoloArrowHeld&&projectile?.launchState&&
+            launch.tip.distanceToSquared(seoloLaunchAnchor(projectile.launchState).tip)>1e-6&&launch.shot!==projectile.shot){
+            launch.shot=projectile.shot;
+            launch.offset=launch.tip.clone().sub(seoloLaunchAnchor(projectile.launchState).tip);
+            launch.speed=Math.hypot(projectile.vx,projectile.vy,projectile.vz);
+          }
+          const axis=launch?.axis??seoloLaunchDirection(projectile)??entry.seoloDirection;
+          const lock=!!launch&&!launch.obstructed&&subject.phase<.065;
+          if(lock)subject={...subject,...seoloDrawPose(seoloDrawPhase(launch.draw))};
+          const pull=launch?THREE.MathUtils.smoothstep(seoloDrawPhase(launch.draw),.60,1):entry.seoloPull??1;
+          aim={axis,weight:1-.45*THREE.MathUtils.smoothstep(subject.phase,.18,1),
+            pull,release:subject.phase,showArrow:false,launch,lock};
+        }else if(archery&&subject.clip==='Recover'&&(projectile||entry.seoloDirection)){
+          const axis=seoloLaunchDirection(projectile)??entry.seoloDirection;
+          aim={axis,weight:.55*(1-THREE.MathUtils.smoothstep(subject.phase,0,.87)),
+            pull:0,release:1,showArrow:false,launch:entry.seoloAnchor};
+        }else if(!aim){
+          entry.seoloAnchor=null;
+          entry.seoloArrowHeld=false;
+        }
+      }
+      if(kind==='damheo'&&!inputPose&&motion?.name==='WaveCast'&&subject.clip==='WaveCast'){
+        const geometry=actorGeometry(u,b.honroStage),release=geometry.sockets.casts.WaveCast.phase;
+        const rest=THREE.MathUtils.smoothstep(subject.phase,release,1);
+        staffPose=staffCastOrigin(geometry,1-rest);
+        subject={...subject,blend:{name:'Idle',phase:0,amount:rest}};
+      }
+      if(aim?.axis)yaw=Math.atan2(aim.axis.x,aim.axis.z);
+      else if(subject.swordRelease)yaw=Math.atan2(subject.swordRelease.axis.x,subject.swordRelease.axis.y);
+      else if(Number.isFinite(subject.visualYaw)&&!(direct&&preparing===u))yaw=subject.visualYaw;
+      else if(directLocomotion&&!subject.physical&&isGaitClip(subject.clip))yaw=worldMotion.yaw;
+      entry.root.rotation.y=yaw;
+      const blocking=!u.dead&&scene?.cutscene?.actor(u.id);
+      let acting;
+      if(blocking){
+        acting=sampleCutsceneActor(blocking.state,blocking.time,entry.root.rotation.y);
+        entry.root.rotation.y=acting.yaw;
+        if(acting.offset){
+          const {x,y}=acting.offset;
+          entry.root.position.x+=x;entry.root.position.z+=y;
+          entry.foot.x+=x;entry.foot.z+=y;
+          entry.pickBounds.translate(this.point.set(x,0,y));
+        }
+        if(scene.cutscene.card.id==='05-2'&&acting.pose==='staffSet'&&entry.model.clips.has('Plant')){
+          const t=blocking.time,phase=t<.68?t/.68*.55:.55+Math.min(.449,Math.max(0,t-1.64)*.8);
+          subject={clip:'Plant',active:true,phase:Math.max(0,phase)};
+          acting.weight=0;
+        }else if(acting.stride!==null&&entry.model.clips.has('Walk')){
+          const stride=this.strideMeters(kind);
+          subject={clip:'Walk',active:true,phase:(acting.stride/stride)%1};
+        }else if(!u.dead){
+          const clips=this.manifest[kind].clips;
+          const clip=scene.cutscene.speakerId===u.id&&clips.Talk?'Talk':'Idle';
+          subject={clip,active:true,phase:(now/clips[clip])%1};
+        }
+      }
+      if(!inputPose&&!acting)subject.motionTime=renderAt.time;
+      const family=this.manifest[kind].creatureFamily;
+      const downed=actorGeometry(u,b.honroStage).downed;
+      if(u.dead&&downed&&subject.clip==='Death'){
+        const offsetSource=this.manifest[kind].npc?{tvCteActorModel:kind}:u;
+        let lift=deathGroundOffset(offsetSource,subject.phase,b.honroStage)*scale;
+        // Don't snap suspended cloth or a wing straight to the floor on
+        // receipt of a death event. Positive lifts always prevent burial.
+        if(family&&lift<0)lift*=THREE.MathUtils.smoothstep(subject.phase,0,.35);
+        entry.root.position.y+=lift;
+        entry.pickBounds.translate(this.point.set(0,lift,0));
+      }
+      const inView=(!!resolveLens&&u===chargeActor)||!camera||this.frustum.intersectsBox(this.cullBounds.copy(entry.pickBounds).expandByScalar(.75));
+      // Color culling must not discard a body whose shadow can enter the view.
+      // Retain its normal pose only within the light's footprint, and submit it
+      // exclusively to the depth pass when outside the color camera.
+      const shadowOnly=!inView&&!!scene.shadowAffects?.(this.cullBounds,camera);
+      entry.root.visible=inView||shadowOnly;
+      if(!entry.root.visible){
+        if(entry.idleContact)entry.idleContact.surface=null;
+        this.restorePose(entry);
+        entry.motionPose?.invalidate();
+        entry.sample=null;
+        continue;
+      }
+      const locomotion=this.locomotion(kind);
+      const lowReady=archery&&!locomotion?.bakedCarry&&grounded&&!u.dead&&!subject.physical&&!acting&&!aim&&seoloCanCarryLow(subject.clip);
+      if(lowReady)subject.lowReady=true;
+      const support=e.combat3d?.support;
+      const idleWindows=locomotion?.contacts?.Idle;
+      const fixedSurface=e.combat3d?.cte&&e.combat3d.collision;
+      // CTE support is fixed for the lifetime of its collision mesh. Both
+      // boots must stay planted for the full idle cycle to reuse a sample.
+      const surface=subject.clip==='Idle'&&!subject.active&&subject.footContact&&!acting&&!aim&&
+        idleWindows?.l?.length===1&&idleWindows.l[0][0]===0&&idleWindows.l[0][1]===1&&
+        idleWindows?.r?.length===1&&idleWindows.r[0][0]===0&&idleWindows.r[0][1]===1&&
+        fixedSurface?.support===support?fixedSurface:null;
+      const idle=entry.idleContact;
+      const reuseIdle=surface&&idle?.surface===surface&&entry.sample?.clip==='Idle'&&!entry.motionPose?.transition&&
+        entry.tick===Math.floor(now*18+entry.stagger)&&idle.position.equals(at)&&
+        idle.rotation.equals(entry.root.quaternion)&&idle.scale===scale;
+      const frozenDeath=hpx?.sleep&&subject.clip==='Death'&&subject.phase>=.999&&entry.sample?.clip==='Death'&&entry.sample.phase>=.999&&!entry.motionPose?.transition;
+      let strike;
+      if(!reuseIdle&&!frozenDeath){
+        const layers={};
+        // HPX can already have landed while the displayed root is still
+        // descending. Acquire support on the same clock as the displayed feet.
+        const supported=grounded&&!(subject.soleFit&&renderAt.time<hpx?.land?.at);
+        if(locomotion){
+          const planted=archery&&(subject.clip==='Hold'||subject.clip==='Release'||subject.clip==='Draw'&&subject.phase>=.61);
+          const walking=isGaitClip(subject.clip)&&grounded;
+          const contact=(acting&&!walking)||!supported?{}:{...subject,footContact:planted||walking||subject.footContact};
+          layers.contact={subject:contact,locomotion,time:renderAt.time??seconds,support};
+        }else if(player&&subject.clip==='Walk'&&grounded){
+          const meters=acting?.stride??renderAt.gait??u.tvStride/(e.combat3d?.scale??1);
+          const floor=(x,y)=>e.combat3d?.support(x,y,entry.root.position.y+.45,p=>p.landable&&p.kind!=='water');
+          layers.stride={phase:subject.phase,meters,floor};
+        }else entry.walkLock=null;
+        if(acting)layers.gestures=[{name:acting.pose,weight:acting.weight,rest:blocking.rest}];
+        else if(subject.balance)layers.gestures=[{weight:0,rest:subject.compression,additive:subject.balance}];
+        const sockets=actorGeometry(u,b.honroStage).sockets;
+        const action=hpx?.action;
+        const swordContact=sword&&subject.swordDeadline===0&&action&&action.tick===hpx.tick&&
+          (action.phase==='contact'||action.phase==='release');
+        if(worldAt&&renderAt.time!==undefined&&(swordContact||motion?.castContact&&motion.socket)){
+          const key=swordContact?action.sequence:motion.contactAt??now;
+          if(entry.weaponContact?.key!==key){
+            entry.weaponContact={key,clip:subject.clip,name:swordContact?'SwordGrip':motion.socket,
+              time:(swordContact?action.at:motion.contactAt)??renderAt.time,
+              anchor:new THREE.Vector3(worldAt.x,worldAt.z,worldAt.y),offset:new THREE.Vector3()};
+            // A rush strikes with the body itself: presentation trails HPX by up to one step, and
+            // pulling the grip across that lag snapped the arm on a moving landing slash. Pin the
+            // grip from where the body is drawn instead. Releases keep their exact socket.
+            entry.weaponContact.lag=swordContact&&action.phase==='contact'&&rushContactSkills.has(action.skill)
+              ?entry.weaponContact.anchor.clone().sub(entry.root.position):new THREE.Vector3();
+          }
+        }
+        const weaponContact=entry.weaponContact;
+        if(weaponContact&&renderAt.time!==undefined&&weaponContact.clip===subject.clip&&!acting){
+          const weight=1-THREE.MathUtils.smoothstep(renderAt.time-weaponContact.time,0,.09);
+          if(weight>0){
+            weaponContact.offset.copy(weaponContact.anchor).sub(entry.root.position).sub(weaponContact.lag).multiplyScalar(weight);
+            layers.weaponContact=weaponContact;
+          }else entry.weaponContact=null;
+        }else entry.weaponContact=null;
+        if(staffPose&&!acting)layers.staffCast=staffPose;
+        const hold=inputPose&&u===preparing&&!acting&&charge.focus?
+          firstPersonHold(kind,actorGeometry(u,b.honroStage),chargeSkill.id):null;
+        if(hold||entry.firstPersonHold||entry.firstPersonLens)layers.firstPerson={hold,holdCharge,angle:charge?.angle,elevation:charge?.elevation,
+          portrait:scene.viewport&&scene.viewport.w<scene.viewport.h,step:scene.reducedMotion?.matches?1:Math.min(1,dt/.14)};
+        if(supported&&sockets?.staffContacts&&!staffPose)layers.staff={sockets,support};
+        else if(archery){
+          layers.aim=aim;
+          if(lowReady)layers.lowReady=1;
+        }
+        strike=this.setPose(entry,subject,now,layers);
+        if(kind==='sodan'&&u.side===0)this.sodanToolFrame(entry,u,subject,inputPose&&u===preparing&&!acting,
+          charging?chargePower:null,chargeSkill,dt,seconds,scene);
+        if(resolveLens&&u===chargeActor){
+          forecast=resolveLens({x:at.x,y:at.z,z:at.y});
+          prepareView();
+        }
+        if(kind==='sodan'&&u.side===0)this.sodanTool?.faceCamera(camera);
+        if(entry.bladeGlow){
+          // Sword qi whitens the steel with its charge; it lets go on release.
+          const target=inputPose&&isHwigyeomWave(chargeSkill?.id)?holdCharge:0;
+          const rate=scene.reducedMotion?.matches?1:Math.min(1,dt/(target>(entry.bladeGlowShown??0)?.10:.22));
+          entry.bladeGlowShown=(entry.bladeGlowShown??0)+(target-(entry.bladeGlowShown??0))*rate;
+          if(inView)setBladeGlow(entry.bladeGlow,entry.bladeGlowShown,seconds);
+        }
+        if(kind!=='sodan'&&player&&u===e.active){
+          // STANCE-SHOW: the stance's breath on the held weapon while it aims.
+          const held=inputPose&&u===preparing&&!acting?e.stance?.current?.(u)?.id:null;
+          (this.stanceAura??=new StanceAura(this.group)).update(entry,kind,held,dt,scene.canvas?.height,scene.reducedMotion?.matches);
+        }
+        if(entry.signature){
+          const readying=inputPose&&u===preparing&&!acting;
+          const skill=readying?chargeSkill:null;
+          entry.signature.update({skill:skill?.id??null,branch:skill?chargeBranch(skill):entry.signature.branch,
+            stance:e.stance?.current?.(u)?.id,aiming:readying,
+            power:readying&&charging&&u===chargeActor&&chargePower!==null?Math.max(chargePower*.35,holdCharge):null,
+            cast:!!motion||!!(sword&&u.meleeAction)||subject.clip==='Release',
+            wave:isHwigyeomWave(skill?.id??entry.swordChargeSkill),arrow:!!entry.seoloArrowHeld},
+          dt,seconds,scene.reducedMotion?.matches,shadowOnly);
+          if(skill)entry.signature.branch=chargeBranch(skill);
+        }
+        if(staffPose&&inputPose&&charging&&!acting&&chargePower!==null&&this.chargeVfx){
+          // A staff cast gathers at the fork the pose just placed.
+          const fork=entry.rig.getObjectByName('StaffFork');
+          if(fork&&!entry.focusSocket)this.chargeVfx.place(fork.getWorldPosition(this.chargeOrigin),camera);
+        }
+        entry.sample.presentationTime=renderAt.time;
+        if(surface&&!entry.motionPose?.transition&&!entry.seoloFoot?.settling){
+          const cached=entry.idleContact??={position:new THREE.Vector3(),rotation:new THREE.Quaternion()};
+          cached.position.copy(at);cached.rotation.copy(entry.root.quaternion);
+          cached.surface=surface;cached.scale=scale;
+        }else if(idle)idle.surface=null;
+      }
+      if(kind==='damheo'&&player){
+        // The held tool's own charge motion, apart from the power sigil.
+        const readying=continuingAim&&!acting?chargeSkill?.id??null:null;
+        this.toolVfx??=new ToolVfx(this.group);
+        this.toolVfx.update(entry,readying,readying&&u===chargeActor?chargePower:null,dt,seconds,camera,
+          scene.canvas?.height,scene.reducedMotion?.matches);
+      }
+      const app=globalThis.HonroApp;
+      if(inView&&app?.engine===e&&!e.previewing)
+        actorFoley(app,entry,hpx,u,kind,strike,camera);
+      if(inView){
+        const feedback=actorFeedbackStyle(u,e,scene,forecast);
+        const fallen=family&&u.dead&&subject.clip==='Death';
+        const soul=u.summoned||family==='spirit'||family==='lamp';
+        const visible=feedback!=='concealed';
+        const fade=fallen&&soul&&visible?THREE.MathUtils.smoothstep(subject.phase,.28,.99):0;
+        const pattern=u.honroMonsterSpecies??u.honroMonsterPattern;
+        this.setFeedback(entry,fade?'remnant':feedback);
+        // A spent husk stays legible as long as HPX still owns its body.
+        if(fade)for(const [source,material] of entry.pulses.remnant){
+          material.opacity=1-.42*fade;
+          material.color?.copy(source.color).multiplyScalar(1-.58*fade);
+          material.emissiveIntensity=(source.emissiveIntensity??1)*(1-fade);
+        }
+        const birth=!u.dead&&entry.appearedAt!==undefined?(clock-entry.appearedAt)/.56:1;
+        const mode=birth<1?'birth':fallen&&soul?'release':fallen&&family==='frame'?'debris':null;
+        const age=mode==='birth'?birth:mode==='debris'?(subject.phase-.58)/.42:(subject.phase-.27)/.73;
+        if(entry.departure&&(mode!==entry.mode||reduced||!visible||age>=1||age<0)){
+          entry.departure.dispose();entry.departure=null;
+        }
+        if(mode&&!reduced&&visible&&age>=0&&age<1){
+          const colour=mode==='debris'?(kind==='ferry_warden'?'#ada690':'#dba469'):
+            u.summoned?'#c4adef':pattern==='dokkaebibul'?'#68def9':family==='lamp'?'#ffb966':'#81f1dd';
+          entry.mode=mode;
+          entry.departure??=createDeparture(entry.root,mode,colour);
+          entry.departure.update(age);
+        }
+        // The aura is world-space and depth-tested, never a target/pick shape.
+        // Keep it through a predicted hit; only the body tint becomes yellow.
+        if(feedback==='sightSpirit'||feedback==='sightSpiritForecast'){
+          entry.spiritAura??=createSpiritAura(entry.root,base,top,radius+half,entry.stagger);
+          entry.spiritAura.update(scene?.reducedMotion?.matches?0:seconds);
+        }else if(entry.spiritAura)entry.spiritAura.hide();
+        if(feedback==='spirit'||feedback==='sightSpirit')for(const {part} of entry.meshes){
+          const time=scene?.reducedMotion?.matches?0:seconds;
+          for(const material of Array.isArray(part.material)?part.material:[part.material])
+            material.emissiveIntensity=feedback==='sightSpirit'?1.45+.22*Math.sin(time*2.1+entry.root.position.x):.76+.09*Math.sin(time*3+entry.root.position.x);
+        }
+      }else if(!entry.shadowOnly){
+        entry.departure?.dispose();entry.departure=null;
+        entry.spiritAura?.hide();
+      }
+      if(shadowOnly!==!!entry.shadowOnly||entry.shadowPartsChanged){
+        entry.root.traverse(part=>{
+          if(part.isMesh||part.isLine||part.isPoints||part.isSprite){
+            if(shadowOnly){
+              part.userData.shadowColorMask??=part.layers.mask;
+              part.layers.set(dynamicShadowLayer);
+            }else if(part.userData.shadowColorMask!==undefined){
+              part.layers.mask=part.userData.shadowColorMask;
+              delete part.userData.shadowColorMask;
+            }
+          }
+        });
+        entry.shadowOnly=shadowOnly;entry.shadowPartsChanged=false;
+      }
+      if(inView&&!u.dead)this.visible.set(u.id,{u,body,root:entry.root,foot:entry.foot,renderFoot:entry.root.position});
+    }
+    poseLitterHaul(this.entries,b);
+    for(const [id,entry] of this.entries)if(!active.has(id)){
+      // Expiry may remove the unit and its body within one simulation tick.
+      // Leave just the light in world space, never a cloned actor or a pick.
+      if(entry.summonAlive&&!reduced&&entry.root.visible){
+        const unit=e.unit(id);
+        if(!unit||unit.summonDismissed||unit.eaterReleased){
+          const fx=createDeparture(this.group,'release','#c4adef');
+          fx.object.position.copy(entry.root.position);
+          fx.object.scale.copy(entry.root.scale);
+          fx.at=clock;this.departures.add(fx);
+        }
+      }
+      this.remove(id,entry);
+    }
+    return this.visible;
+  }
+
+  pick(ray,maxDistance=Infinity,selectable=()=>true){
+    let selected=null, nearest=maxDistance*maxDistance;
+    for(const row of this.visible.values()){
+      if(row.u.eaterCapturedBy||!selectable(row.u))continue;
+      const hit=ray.intersectBox(this.entries.get(row.u.id).pickBounds,this.point);
+      if(!hit)continue;
+      const distance=ray.origin.distanceToSquared(hit);
+      if(distance<nearest){selected=row.u;nearest=distance;}
+    }
+    return selected;
+  }
+}

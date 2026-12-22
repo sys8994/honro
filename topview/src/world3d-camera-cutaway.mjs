@@ -1,0 +1,187 @@
+import {THREE} from '../characters/world-api.mjs';
+
+const coverage=.20;
+const edge=.32;
+const fadeTime=.16;
+const {lerp,smoothstep}=THREE.MathUtils;
+
+// Ground, cliffs and closed terrain bodies. The tactical arm stops at them
+// and the tactical mask never opens them, on screen or for picking
+// (CAMERA_BOUNDS 2026-12-14). Rear aim and chase keep their local mask.
+const STRUCTURAL=new Set(['terrainBody','ground','valley','cliff','bank','ramp','stairs','riser','riverbed']);
+export const structuralTerrain=face=>STRUCTURAL.has(face.kind);
+
+// `clean` opens the shoulder corridor completely with a narrow rim, for a frame
+// sharp enough to show the remaining dots as noise.
+export function createCameraCutaway({clean=false}={}){
+  const eye=new THREE.Vector3(),axis=new THREE.Vector3();
+  const shape=new THREE.Vector4(); // corridor length, near width, protected floor, fade strength
+  const rear=new THREE.Vector4(); // XZ rear direction, plane through actor, tactical end width (0 = aim)
+  const uniforms={cutEye:{value:eye},cutAxis:{value:axis},cutShape:{value:shape},cutRear:{value:rear}};
+  let strength=0,nearWidth=.72;
+
+  function update(position,target,progress,inside,dt,reducedMotion){
+    if(!target){
+      strength=0;
+      nearWidth=.72;
+      shape.w=0;rear.w=0;
+      return;
+    }
+    eye.copy(position);
+    const focus=target.point;
+    const tactical=target.tactical===true;
+    rear.set(tactical?0:Math.sin(target.yaw),tactical?0:Math.cos(target.yaw),0,tactical?target.width:0);
+    rear.z=rear.x*focus.x+rear.y*focus.z;
+    axis.subVectors(focus,eye);
+    const length=axis.length();
+    axis.divideScalar(length||1);
+    // A distant tactical eye is not part of the local corridor during a blend.
+    const wanted=progress*(tactical?1:1-smoothstep(length,8.5,10.5));
+    const step=reducedMotion?1:dt/fadeTime;
+    strength+=THREE.MathUtils.clamp(wanted-strength,-step,step);
+    const width=lerp(.72,1.95,inside),widthStep=step*(1.95-.72);
+    nearWidth+=THREE.MathUtils.clamp(width-nearWidth,-widthStep,widthStep);
+    shape.set(length,tactical?.48:nearWidth,target.floor,strength);
+  }
+
+  // `structural` is a collision face or a flag for a structural surface.
+  function faded(x,y,z,structural=false){
+    if(!shape.w||y<=shape.z)return false;
+    if(rear.w&&(typeof structural==='object'?STRUCTURAL.has(structural?.kind):structural))return false;
+    const dx=x-eye.x,dy=y-eye.y,dz=z-eye.z;
+    const along=dx*axis.x+dy*axis.y+dz*axis.z;
+    const behind=x*rear.x+z*rear.y-rear.z;
+    if(along<=0||along>=shape.x||(!rear.w&&behind<=0))return false;
+    const radius=lerp(shape.y,rear.w||1.26,along/shape.x);
+    const distance=Math.hypot(dx-axis.x*along,dy-axis.y*along,dz-axis.z*along);
+    const mask=(1-smoothstep(distance,radius-edge,radius))*(rear.w?1:smoothstep(behind,0,.26))*smoothstep(y,shape.z,shape.z+.25);
+    // A whole sample region is selectable. The color dither never decides individual clicks.
+    return (1-coverage)*shape.w*mask>.40;
+  }
+
+  function install(material,structural=false){
+    const compile=material.onBeforeCompile;
+    const key=material.customProgramCacheKey();
+    material.customProgramCacheKey=()=>`${key}|camera-cutaway${structural?'|structural':''}${clean?'|clean':''}`;
+    material.onBeforeCompile=function(shader,renderer){
+      compile.call(this,shader,renderer);
+      Object.assign(shader.uniforms,uniforms);
+      shader.vertexShader=`varying vec3 vCutWorld; uniform vec4 cutShape;\n${shader.vertexShader}`.replace('#include <project_vertex>',`
+        vCutWorld=vec3(0.0);
+        if(cutShape.w>0.0){
+          vec4 cutWorld=vec4(transformed,1.0);
+          #ifdef USE_BATCHING
+            cutWorld=batchingMatrix*cutWorld;
+          #endif
+          #ifdef USE_INSTANCING
+            cutWorld=instanceMatrix*cutWorld;
+          #endif
+          vCutWorld=(modelMatrix*cutWorld).xyz;
+        }
+        #include <project_vertex>`);
+      shader.fragmentShader=`${structural?'#define CUT_STRUCTURAL\n':''}varying vec3 vCutWorld;
+        uniform vec3 cutEye,cutAxis;
+        uniform vec4 cutShape,cutRear;
+        ${shader.fragmentShader}`.replace('#include <alphatest_fragment>',`
+        #include <alphatest_fragment>
+        bool cutOpen=cutShape.w>0.0 && vCutWorld.y>cutShape.z;
+        #ifdef CUT_STRUCTURAL
+          // The tactical mask (cutRear.w>0) never opens structural terrain.
+          cutOpen=cutOpen && cutRear.w<=0.0;
+        #endif
+        if(cutOpen){
+          vec3 fromEye=vCutWorld-cutEye;
+          float along=dot(fromEye,cutAxis);
+          float behind=dot(vCutWorld.xz,cutRear.xy)-cutRear.z;
+          if(along>0.0 && along<cutShape.x && (cutRear.w>0.0 || behind>0.0)){
+            float radius=mix(cutShape.y,cutRear.w>0.0?cutRear.w:1.26,along/cutShape.x);
+            float distanceToAxis=length(fromEye-cutAxis*along);
+            float mask=(1.0-smoothstep(radius-${clean?'(cutRear.w>0.0?'+edge+':.15)':edge},radius,distanceToAxis))*
+              (cutRear.w>0.0?1.0:smoothstep(0.0,.26,behind))*smoothstep(cutShape.z,cutShape.z+.25,vCutWorld.y);
+            // Fixed screen coverage, shared by all layers so opacity doesn't stack.
+            float threshold=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
+            if(threshold>1.0-${clean?`(cutRear.w>0.0?${1-coverage}:1.0)`:1-coverage}*cutShape.w*mask)discard;
+          }
+        }`);
+    };
+  }
+
+  return {update,faded,install,get tactical(){return rear.w>0&&shape.w>0;},get active(){return shape.w>0;}};
+}
+
+
+// Physical tactical arm (CAMERA_BOUNDS 2026-12-14): the fraction of the arm
+// from the focus (start) to the requested eye (end) that a small sphere can
+// travel through free space before structural terrain. Simulation XYZ.
+// A focus inside rock has no arm: null, and the caller decides.
+export function tacticalArmReach(collision,start,end,radius=.2){
+  if(!collision?.sweep)return 1;
+  if(collision.solidAt(start,structuralTerrain))return null;
+  // Beside a steep slope or a wall the sphere grazes the face it slides
+  // along; a real obstacle across the arm stops a thinner sphere (still wider
+  // than the near plane) almost as early. Only a grazing contact lets the
+  // thin sphere go clearly further, and then it measures the arm (CAM-P0).
+  let hit=collision.sweep(start,end,radius,structuralTerrain);
+  if(hit&&radius>.1){
+    const length=Math.hypot(end.x-start.x,end.y-start.y,end.z-start.z);
+    const thin=collision.sweep(start,end,.1,structuralTerrain);
+    if(!thin||(thin.t-hit.t)*length>1)hit=thin;
+  }
+  return hit?Math.max(0,hit.t-.01):1;
+}
+
+// CAM-P0 (2026-12-15): the least pitch from `requested` up to `max` whose
+// whole arm is free (`reachAt(pitch)===1`): coarse 6 degree steps, then
+// halving. null when no tilt clears it (a roof, a leaning wall).
+export function tacticalClearTilt(reachAt,requested,max=80*Math.PI/180){
+  if(reachAt(requested)===1)return requested;
+  let low=requested,clear=null;
+  for(let p=requested;p<max&&clear===null;){
+    p=Math.min(max,p+6*Math.PI/180);
+    if(reachAt(p)===1)clear=p;else low=p;
+  }
+  if(clear!==null)for(let i=0;i<4;i++){const mid=(low+clear)/2;if(reachAt(mid)===1)clear=mid;else low=mid;}
+  return clear;
+}
+
+// No structural roof within `height` above this point (a cave, a rock lip
+// over a gap). A leaning spire or an arch high overhead is not a roof.
+export const openSky=(collision,point,height=8)=>!structureBetween(collision,point,{...point,z:point.z+height});
+
+// Whether structural terrain lies between two points, in either direction
+// (closed bodies collide one-sided).
+export function structureBetween(collision,a,b){
+  return !!collision&&(collision.occluded(a,b,0,structuralTerrain)||collision.occluded(b,a,0,structuralTerrain));
+}
+
+// The free floor under a focus on the layer nearest the reference height,
+// never simply the highest surface of a cave or a floating island.
+export function observedLayer(spans,reference){
+  if(!spans?.length)return undefined;
+  if(!Number.isFinite(reference))return spans.at(-1).z;
+  return spans.reduce((a,b)=>Math.abs(b.z-reference)<Math.abs(a.z-reference)?b:a).z;
+}
+
+// Gate the shared mask by actual physical eye-to-body intersection. Only the
+// visual mask/picking consult it; the collision packet is never modified.
+// Structural rock between the eye and the actor is a real occlusion: the
+// tactical mask opens only props, decks and foliage.
+export function tacticalCutawayTarget(collision,position,foot,height,radius){
+  if(!collision||!foot||!Number.isFinite(height)||height<=0)return null;
+  const eye={x:position.x,y:position.z,z:position.y};
+  const center={...foot,z:foot.z+height*.6};
+  if(!collision.occluded(eye,center,0,f=>f.kind!=='water'))return null;
+  if(collision.occluded(eye,center,0,structuralTerrain))return null;
+  return {point:new THREE.Vector3(center.x,center.z,center.y),floor:foot.z+.035,
+    tactical:true,width:Math.max(.68,Math.min(1.25,Math.hypot(radius||.28,height*.52)+.2))};
+}
+export function layeredCameraFloor(collision,x,y,z){
+  if(!collision)return null;
+  const accept=f=>f.kind!=='water'&&f.n.z>0;
+  // A free-space eye below a ceiling must not be moved to the roof.
+  if(!collision.solidAt({x,y,z}))return collision.support(x,y,z,accept);
+  // If the eye is inside a solid, find the actual upward exit, not a
+  // different island above that exit.
+  const hit=collision.sweep({x,y,z},{x,y,z:z+1000},0,accept);
+  return hit?.point??collision.support(x,y,Infinity,accept);
+}
