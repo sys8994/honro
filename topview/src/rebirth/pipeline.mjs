@@ -1,7 +1,7 @@
-import {option,sharedGraphics} from './options.mjs';
+import {option,sharedGraphics,textureScale} from './options.mjs';
 import {THREE} from '../../characters/world-api.mjs';
 
-// HDR frame for the REBIRTH maps: scene (RGBA16F, MSAA) → half-resolution
+// HDR frame for the REBIRTH maps: scene (RGBA16F, optional MSAA) → half-resolution
 // occlusion and light shafts → fog, haze and lamp glow → bloom → grade → canvas.
 // Every pass rebuilds view rays from the live projection, including the
 // off-axis departure and camera-shake lenses.
@@ -306,38 +306,12 @@ void main(){
   gl_FragColor=vec4(color,1.);
 }`;
 
-// Full resolution unless the machine shows, over a sustained run of frames,
-// that it cannot hold the pace. Two steps that buy nothing are taken back:
-// one alone may still miss the same display refresh.
-function paceKeeper(fixed){
-  const steps=[1,.88,.77,.67,.58],run=[];
-  let level=0,last=0,before=0,tried=0,rest=0,calm=0;
-  return {
-    get scale(){return fixed??steps[level];},
-    // `idle`: the caller draws slowly on purpose, so its pace says nothing.
-    tick(now,idle){
-      const dt=now-last;last=now;
-      if(idle){run.length=0;last=0;return;}
-      if(fixed||now<rest||!(dt>0)||dt>500){run.length=0;return;}
-      run.push(dt);
-      if(run.length<48)return;
-      const middle=run.sort((a,b)=>a-b)[24];run.length=0;
-      if(before){
-        if(middle<=before*.93){before=tried=0;}
-        else if(tried<2&&level<steps.length-1){level++;tried++;}
-        // Resolution was not the bottleneck: give it back for a while.
-        else{level-=tried;before=tried=0;rest=now+45000;}
-      }else if(middle>21.5&&level<steps.length-1){before=middle;tried=1;level++;calm=0;}
-      else if(middle<17.4&&level&&++calm>14){level--;calm=0;}
-    },
-  };
-}
-
 export function createPipeline(renderer,fog){
   const own=[],keep=o=>{own.push(o);return o;};
   const target=(options={})=>keep(new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,format:THREE.RGBAFormat,
     minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false,stencilBuffer:false,generateMipmaps:false,...options}));
-  const samples=Number(option('msaa')??(sharedGraphics()?2:4)),pace=paceKeeper(Number(option('rbscale'))||undefined);
+  const samples=Number(option('msaa')??0),scale=Number(option('rbscale'))||1;
+  const shared=sharedGraphics(renderer.getContext()),tex=textureScale();
   const scene=target({depthBuffer:true,samples});
   const depth=scene.depthTexture=keep(new THREE.DepthTexture(4,4,THREE.UnsignedIntType));
   depth.minFilter=depth.magFilter=THREE.NearestFilter;
@@ -378,7 +352,7 @@ export function createPipeline(renderer,fog){
   const cost={calls:0};
   function resize(){
     renderer.getDrawingBufferSize(size);
-    const w=Math.max(8,size.x*pace.scale|0),h=Math.max(8,size.y*pace.scale|0);
+    const w=Math.max(8,size.x*scale|0),h=Math.max(8,size.y*scale|0);
     if(w===width&&h===height)return;
     width=w;height=h;
     scene.setSize(w,h);hdr.setSize(w,h);over.setSize(w,h);ldr.setSize(w,h);
@@ -427,6 +401,18 @@ export function createPipeline(renderer,fog){
     finish.uniforms.seed.value=(frame++%8)*5.588;
     pass(finish,null);
   }
+  // Queue full-screen programs together before PMREM work. The final
+  // triangle is the only one using the canvas output colour space.
+  if(renderer.extensions.has('KHR_parallel_shader_compile')){
+    const active=renderer.getRenderTarget();
+    try{
+      renderer.setRenderTarget(warm);
+      for(const mat of [half,blur,compose,down,up,grade,finish]){
+        if(mat===finish)renderer.setRenderTarget(null);
+        quad.material=mat;renderer.compile(stage,camera);
+      }
+    }finally{renderer.setRenderTarget(active);}
+  }
   const compile=renderer.compile;
   renderer.compile=function(...args){
     const active=renderer.getRenderTarget();
@@ -439,8 +425,7 @@ export function createPipeline(renderer,fog){
     warm,compose:compose.uniforms,half:half.uniforms,grade:grade.uniforms,finish:finish.uniforms,down:down.uniforms,
     set shadowLight(light){shadowLight=light;},
     // `draw` renders the world into the bound target.
-    render(draw,cam,drawOver,idle){
-      pace.tick(performance.now(),idle);
+    render(draw,cam,drawOver){
       resize();
       const {autoClear}=renderer,info=renderer.info.render;
       let calls,triangles;
@@ -456,7 +441,7 @@ export function createPipeline(renderer,fog){
         if(calls!==undefined){info.calls=calls;info.triangles=triangles;}
       }
     },
-    stats:()=>({width,height,scale:pace.scale,passes:cost.calls,samples}),
+    stats:()=>({width,height,scale,shared,tex,passes:cost.calls,samples}),
     release(){
       if(renderer.honroWarmTarget===warm)delete renderer.honroWarmTarget;
       renderer.compile=compile;
