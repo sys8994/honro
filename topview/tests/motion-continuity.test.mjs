@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {THREE} from '../characters/world-api.mjs';
 import {restGesture} from '../src/rest-idle.mjs';
-import {setCutscenePose,restoreCutscenePose} from '../src/cutscene-poses.mjs';
+import {setCutscenePose,restoreCutscenePose,tavernSeatPose,tavernStandPose} from '../src/cutscene-poses.mjs';
 import {MotionPose} from '../src/motion-pose.mjs';
 import {loadActor} from '../../tools/motion-audit/clips.mjs';
 
@@ -244,5 +244,42 @@ test('standing paper and palm casts keep the gaze forward and the bell arm down'
         if(phase===marker.phase)assert.ok(Math.abs(at(rig,marker.socket).y-1.3)<.05,where+' release height');
       }
     }
+  }
+});
+
+test('Seolo transfers weight over the boots before extending the knees at the tavern',async()=>{
+  const model=await load('seolo'),rig=model.scene,root=new THREE.Group();
+  root.add(rig);
+  const entry={kind:'seolo',model,root,rig},mixer=new THREE.AnimationMixer(rig);
+  mixer.clipAction(model.clips.get('Idle')).play();
+  const bed={x:0,y:0,z:0,rotation:0,visual:{act1Model:{scale:1,solid:[1.58,.83,.39]}}};
+  const seat=tavernSeatPose(bed,{x:0,z:.3},0,()=>({z:0}));
+  root.position.copy(seat.feet[0]).lerp(seat.feet[1],.5);
+  root.position.y=0;
+  for(const phase of [0,.25,.5,.75]){
+    mixer.setTime(phase*model.clips.get('Idle').duration);
+    let start,previous,lastElbow;
+    for(let frame=0;frame<=144;frame++){
+      root.updateMatrixWorld(true);
+      tavernStandPose(entry,seat,frame/60);
+      const hip=at(rig,'pelvis'),head=at(rig,'head');
+      start??=head;
+      if(frame===51){
+        assert.ok(head.z-start.z>.15,'upper body leads');
+        assert.ok(hip.distanceTo(seat.hip)<.003,'hips still supported');
+      }
+      if(previous)assert.ok(hip.y>=previous.y-.001,'no squat during extension');
+      for(const [i,side] of ['l','r'].entries()){
+        const foot=at(rig,'foot_'+side);
+        assert.ok(foot.distanceTo(seat.feet[i])<.002,'sole stays planted');
+        assert.ok(at(rig,'calf_'+side).z-foot.z<.23,'no forward knee thrust');
+      }
+      const elbow=at(rig,'lowerarm_r');
+      if(lastElbow)assert.ok(elbow.distanceTo(lastElbow)<.045,'arm releases the knee continuously');
+      lastElbow=elbow;
+      previous=hip;
+      restoreCutscenePose(entry);
+    }
+    assert.ok(previous.y-seat.hip.y>.35);
   }
 });

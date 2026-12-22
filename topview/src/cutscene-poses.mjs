@@ -5,7 +5,7 @@ import {reachHand} from './hand-reach.mjs';
 // Local bone rotations over each model's own animation sample. No root, feet,
 // weapon sockets, hit frames or animation events are authored here.
 const bones={
-  torso:['spine_02','core'], neck:['neck_01','neck'], head:['head'],
+  lumbar:['spine_01'], torso:['spine_02','core'], neck:['neck_01','neck'], head:['head'],
   leftArm:['upperarm_l','armL'], leftElbow:['lowerarm_l','foreL'],
   rightArm:['upperarm_r','armR'], rightElbow:['lowerarm_r','foreR']
 };
@@ -356,11 +356,12 @@ export function tavernStandPose(entry,seat,elapsed){
   const {pelvis,legs}=legRig(entry);
   if(!pelvis||legs.some(leg=>leg.some(bone=>!bone)))return;
   const smooth=THREE.MathUtils.smoothstep;
-  const load=smooth(elapsed,.49,1.25),rise=smooth(elapsed,1.08,2.15);
-  const chestLean=load*(1-smooth(elapsed,1.40,2.24));
+  // Fold over the planted feet before leaving the seat. Hip extension
+  // carries the pelvis up and forward together, then the back unfolds.
+  const chestLean=smooth(elapsed,.48,1.07)*(1-smooth(elapsed,1.12,2.09));
   const standing=point(pelvis);
-  const hip=seat.hip.clone().lerp(standing,load);
-  hip.y=THREE.MathUtils.lerp(seat.hip.y,standing.y,rise)-.035*chestLean;
+  const rise=smooth(elapsed,.88,2.06);
+  const hip=seat.hip.clone().lerp(standing,rise);
   for(const [i,[upper,knee,ankle]] of legs.entries()){
     const origin=point(upper),ankleAt=point(ankle),kneeAt=point(knee);
     const reach=origin.distanceTo(kneeAt)+kneeAt.distanceTo(ankleAt)-.008;
@@ -369,11 +370,12 @@ export function tavernStandPose(entry,seat,elapsed){
   }
   placePelvis(entry,hip,undefined,seat,1);
   setCutscenePose(entry,null,0,0,false,{
-    torso:[.46*chestLean,0,.027*chestLean],
-    neck:[-.11*chestLean,0,0],
-    head:[-.14*chestLean,0,0],
+    lumbar:[.43*chestLean,0,0],
+    torso:[.24*chestLean,0,.018*chestLean],
+    neck:[-.15*chestLean,0,0],
+    head:[-.18*chestLean,0,0],
   });
-  const handSupport=1-smooth(elapsed,.83,1.76);
+  const handSupport=1-smooth(elapsed,.86,1.39);
   if(handSupport>0)seatHand(entry,seat,handSupport,0);
 }
 
@@ -436,7 +438,7 @@ function seatHand(entry,seat,settle,speaking,side='r',tilt=0){
   for(const bone of [arm,elbow,hand])keep(entry,bone);
   // Release the knee support gradually. A fixed elbow pole, even at an
   // infinitesimal wrist weight, would otherwise pop back to the Idle pole.
-  const release=entry.kind==='hwigyeom'&&settle<.6;
+  const release=settle<.6;
   const prior=release&&[arm,elbow,hand].map(bone=>bone.quaternion.clone());
   const before=point(hand).sub(point(elbow)).normalize(),turn=rotation(hand);
   placeWrist(arm,elbow,hand,wrist,seat.lateral.clone().multiplyScalar(-sign).addScaledVector(seat.forward,-.21));

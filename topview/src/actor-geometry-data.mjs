@@ -20,7 +20,7 @@ export const actorGeometryMetadata={
       -0.637813,
       0
     ],
-    "source": "art/characters3d/seolo/release-cervical.json",
+    "source": "art/characters3d/seolo/release-field-fit.json",
     "sockets": {
       "source": "seolo-launch.mjs authored V3.1",
       "fallback": null
@@ -88,7 +88,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/seolo.glb",
-        "sha256": "10b4785de02c0def2bebe45a1afd75bbc7b6901746e2a198c1c36f043bad0210",
+        "sha256": "c7eab761d2b5edbfd6597f7a43ee5749ddc3acc1213b40472ee17b36432761f7",
         "clip": "Death",
         "phase": 0.999
       }

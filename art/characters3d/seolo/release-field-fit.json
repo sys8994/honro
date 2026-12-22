@@ -1,0 +1,16 @@
+{
+  "source": "10b4785de02c0def2bebe45a1afd75bbc7b6901746e2a198c1c36f043bad0210",
+  "sha256": "c7eab761d2b5edbfd6597f7a43ee5749ddc3acc1213b40472ee17b36432761f7",
+  "face": {
+    "browAngle": -0.86,
+    "browGap": 0.52,
+    "browHeight": 0.32,
+    "glabellaTension": -0.85,
+    "eyeOpeningHeight": -0.14,
+    "mouthCorner": 0.82,
+    "lipFullness": 0.26,
+    "chinDepth": -0.38
+  },
+  "authoring": "tools/character-pipeline/seolo-field-fit.mjs",
+  "previousSource": "art/characters3d/seolo/release-cervical.json"
+}
