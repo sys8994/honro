@@ -643,13 +643,17 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     placed,stats,pick,updateCamera,
     // A change of lens can create new batches on the next frame. Submit
     // their material variants only, with no spare slots or instance uploads.
-    prepareLods(group){
+    prepareLods(group,inView=false){
       const sources=new Map();
-      for(const {tiers,kind} of objects.values()){
+      for(const {tiers,kind,drawBox,tier:current} of objects.values()){
+        if(inView&&(!current||!frustum.intersectsBox(drawBox)))continue;
         if(tiers.length<2)continue;
         if(!sources.has(kind))sources.set(kind,new Set());
         const seen=sources.get(kind);
-        for(const tier of tiers)for(const {model,material} of tier){
+        // The visible pass already compiles the current tier. A turn
+        // can bring the same object into the next finer tier.
+        const samples=inView?[tiers[current-1]]:tiers;
+        for(const tier of samples)for(const {model,material} of tier){
           if(seen.has(material))continue;
           seen.add(material);
           const variant=renderMaterial(material,kind);

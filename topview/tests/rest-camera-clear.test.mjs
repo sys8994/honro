@@ -105,6 +105,22 @@ test('every rest lens sees the whole party and its objects past drawn scenery',a
   }
 });
 
+test('a fully blocked rest keeps its first equal fallback and a complete public audit',()=>{
+  let rays=0;
+  const layout={
+    rest:{},forward:[0,1],supplies:{x:0,y:0,z:0},journal:{x:2,y:0,z:0},
+    actors:new Map([['archer',{x:-2,y:0,z:0}]]),logSeats:new Map(),
+    sweep:()=>true,visual:{first(){rays++;return null;}}
+  };
+  const pose=restCameraPose(layout,1.6);
+  assert.equal(pose.eye[0],0);
+  assert.equal(rays,280,'only the first fallback needs the full foreground grid');
+  const result=restViewAudit(layout,lens(pose,1.6),1.6);
+  assert.equal(rays,560);
+  assert.equal(result.clear,false);
+  assert.equal(result.score,result.blocked.length*100);
+});
+
 test('the audit sees the pine crown that hid the party at chapter 6',async()=>{
   const data=await packet(6),spatial=createWorldCombat(cteCampaignMap(data,data.campaign.manifest),data);
   const layout=placeMapRest(data,spatial,['archer','mage','knight']);

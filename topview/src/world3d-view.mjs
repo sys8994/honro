@@ -192,7 +192,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         lighting=null;
         propsReport.releaseGpu?.();
         worldResources(world,true,terrain,actorLibrary.models);
-        if(mounted)mounted.effectFrameAt=undefined;
+        if(mounted){mounted.effectFrameAt=undefined;mounted.fieldBatch=null;}
       },
       rebind:bind,
       refresh(){
@@ -202,6 +202,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         mounted._pausedBattleFrame=null;
         mounted.effectFrameAt=undefined;
         mounted.render(app.engine,0,app.selected,app.power,false,0,true);
+        return !mounted.fieldBatch;
       },
       resources:()=>({...worldResources(world,false,terrain),actors:actorLibrary.stats()}),
     });
@@ -573,13 +574,14 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           const propsDone=performance.now();
           if(view.released||view.paused||warming&&!isCurrent())return false;
           if(warming){
-            const owner=slot,live=()=>slot===owner&&!view.released&&!view.paused&&isCurrent();
+            const owner=slot,generation=owner.generation;
+            const live=()=>slot===owner&&slot.generation===generation&&!view.released&&!view.paused&&isCurrent();
             return lighting.render(lens,actors.entries,null,stillLook,battle,sky,time,live)
               .then(()=>live()&&owner.present());
           }
-          if(!slot.frames&&compiled!==slot.generation&&slot.state==='active'){
+          if(!slot.frames&&compiled!==slot.generation){
             compiled=slot.generation;
-            linking=compileView(renderer,world,lens);
+            linking=compileView(renderer,world,lens,propsReport);
             if(linking?.())return false;
           }
           linking=null;
@@ -665,7 +667,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         if(!batch)lighting.prepareFixtures(draws);
         const first=renderer.info.programs.length;
         const materials=batch?.materials??this.compileField(draws);
-        if(!batch&&slot.state==='active'&&globalThis.HonroApp?.sceneEntry){
+        if(!batch&&(slot.state==='restoring'||globalThis.HonroApp?.sceneEntry)){
           const linking=pendingLinks(renderer,first);
           if(linking?.()){
             this.fieldBatch={materials,draws,generation:slot.generation,linking};

@@ -414,8 +414,17 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
   }
 
   function touchingCliff(p,r,link) {
-    return cliffEdges.some(edge=>(!link||edge.maxZ>p.z+EPS)
-      &&edgeDistance2(p,...edge.points)<=sq(r+EPS));
+    // Placement probes many footprints against the same cliff segments.
+    // Reject only separated boxes. Keep the original inclusive distance
+    // test at contact, including the height exception for linked surfaces.
+    const radius=r+EPS,limit=sq(radius);
+    const left=p.x-radius-EPS,right=p.x+radius+EPS,top=p.y-radius-EPS,bottom=p.y+radius+EPS;
+    for(const edge of cliffEdges){
+      const a=edge.points[0],b=edge.points[1];
+      if(a.x<left&&b.x<left||a.x>right&&b.x>right||a.y<top&&b.y<top||a.y>bottom&&b.y>bottom)continue;
+      if((!link||edge.maxZ>p.z+EPS)&&edgeDistance2(p,a,b)<=limit)return true;
+    }
+    return false;
   }
 
   function touchingRampFill(p,r) {

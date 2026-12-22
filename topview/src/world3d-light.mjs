@@ -67,6 +67,9 @@ export function campfireShadow(light,own){
   depth.autoUpdate=false;depth.bias=-.00065;depth.normalBias=.018;depth.radius=1.25;
   depth.restCache=own({map:null,transform:new THREE.Matrix4(),dispose(){
     this.map?.dispose();depth.dispose();
+    // The light survives context restoration. Neither its baked atlas nor
+    // the combined actor target belongs to the replacement GL generation.
+    this.map=depth.map=null;
   }});
 }
 

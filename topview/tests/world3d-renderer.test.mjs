@@ -25,6 +25,32 @@ test('entry reflects a completed batch once without blocking on a pending link o
   assert.equal(pendingLinks({}),undefined);
 });
 
+test('restoration replaces the r179 cache, invalidating pending textures and programs',()=>{
+  const stale=()=>assert.fail('retired work reached the restored GL context');
+  const renderer={info:{programs:[{program:{},isReady:stale}]},extensions:{has:()=>true},initTexture:stale};
+  const poll=pendingLinks(renderer,0,new Set([{}]));
+  renderer.info={programs:[]};
+  assert.equal(poll(),false);
+});
+
+test('rest uploads a visible map once, excluding hidden and adjacent LOD textures',()=>{
+  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(),uploads=[],compiled=[];
+  const surface=()=>new THREE.Mesh(new THREE.BoxGeometry(),
+    new THREE.MeshStandardMaterial({map:new THREE.Texture({width:1024,height:1024})}));
+  const shown=surface(),hidden=surface(),adjacent=surface();
+  shown.material.normalMap=new THREE.Texture({width:512,height:512});
+  shown.position.z=hidden.position.z=-4;
+  hidden.visible=false;
+  scene.add(shown,shown.clone(),hidden);
+  const renderer={extensions:{has:()=>true},info:{programs:[]},initTexture:map=>uploads.push(map),
+    compile(group){group.traverse(node=>compiled.push(node.id));}};
+  const poll=compileView(renderer,scene,camera,{prepareLods:group=>group.add(adjacent)});
+  while(poll())assert.equal(uploads.length,1);
+  assert.equal(compiled.length,3);
+  assert.ok(compiled.includes(adjacent.id));
+  assert.deepEqual(uploads,[shown.material.map]);
+});
+
 test('entry compiles only visible colour meshes, preserving hierarchy and the original light rig',()=>{
   const world=new THREE.Scene(),camera=new THREE.PerspectiveCamera(55,1,.1,50);
   const mesh=new THREE.Mesh(new THREE.BoxGeometry(),new THREE.MeshStandardMaterial());

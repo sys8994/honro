@@ -141,9 +141,13 @@ function fitRestCamera(layout,aspect,paths,standard,cinematic=false){
     }
     return true;
   };
-  const audit=()=>{
-    const result=restViewAudit(layout,camera,aspect);
-    if(!ordered())return {...result,clear:false,score:result.score+1000};
+  const audit=(limit=Infinity)=>{
+    // All penalties are nonnegative. A rejected pose cannot displace an
+    // equally scored earlier fallback. Closer shots only accept clear poses.
+    const penalty=ordered()?0:1000;
+    if(penalty&&penalty>=limit)return null;
+    const result=scoreRestView(layout,camera,aspect,limit-penalty);
+    if(result&&penalty)return {...result,clear:false,score:result.score+penalty};
     return result;
   };
   const size=()=>{
@@ -185,7 +189,7 @@ function fitRestCamera(layout,aspect,paths,standard,cinematic=false){
       for(const candidate of candidates){
         const {eye:from,look:at,fov:lens}=candidate;
         camera.fov=lens;camera.updateProjectionMatrix();camera.position.copy(from);camera.lookAt(at);camera.updateMatrixWorld();
-        if(!audit().clear)continue;
+        if(!audit(0)?.clear)continue;
         const visible=paths.map(points=>!!visibleWatchPath(layout,camera,points));
         if(required.some((yes,i)=>yes&&!visible[i]))continue;
         best={...candidate,visible,pose:{eye:[from.x,from.z,from.y],target:[at.x,at.z,at.y],fov:lens}};
@@ -206,12 +210,14 @@ function fitRestCamera(layout,aspect,paths,standard,cinematic=false){
     [0,-7,7,-14,14,24,-24,37,-37].map(yaw=>yaw*degree);
   search:for(const tilt of tilts){
     for(const yaw of new Set(yaws)){
-      const distance=frame(tilt,yaw),result=audit();
+      const distance=frame(tilt,yaw),result=audit(closer?0:best?.score);
+      if(!result)continue;
       if(result.clear){chosen={distance,tilt,yaw};break search;}
       if(!best||result.score<best.score)best={distance,tilt,yaw,score:result.score};
     }
   }
   // Nothing is fully clear: keep the least obstructed view, never a blind one.
+  if(!chosen&&closer)return {clear:false};
   if(!chosen)frame(best.tilt,best.yaw);
   const lens=fov;
   return {clear:!!chosen,...(chosen??best),pose:{eye:[eye.x,eye.z,eye.y],target:[look.x,look.z,look.y],fov:lens},
@@ -257,6 +263,10 @@ function interactionProbes(layout,camera,aspect){
 }
 
 export function restViewAudit(layout,camera,aspect=camera.aspect){
+  return scoreRestView(layout,camera,aspect,Infinity);
+}
+
+function scoreRestView(layout,camera,aspect,limit){
   const {floor,sweep,visual}=layout,blocked=[];
   camera.updateMatrixWorld();
   const eye={x:camera.position.x,y:camera.position.z,z:camera.position.y};
@@ -283,6 +293,9 @@ export function restViewAudit(layout,camera,aspect=camera.aspect){
     const hit=visual?.first(eye,point,.55);
     if(hit)blocked.push({who:point.who,by:hit.row.id});
   }
+  // The 280 foreground rays can only add to this lower bound.
+  const obstruction=blocked.length*100;
+  if(blocked.length&&obstruction>=limit)return null;
   const [mx,my]=restViewLimits.margin;
   box.left-=mx;box.right+=mx;box.bottom-=my;box.top+=my;
   // Screen grid, out to the fire's depth.
@@ -306,7 +319,7 @@ export function restViewAudit(layout,camera,aspect=camera.aspect){
   }
   cover=cells?cover/cells:0;
   const clear=!blocked.length&&!central&&cover<=restViewLimits.cover;
-  return {clear,blocked,cover,central,covering:[...covering],score:blocked.length*100+central*4+cover*20};
+  return {clear,blocked,cover,central,covering:[...covering],score:obstruction+central*4+cover*20};
 }
 
 // CTE locations and campaign anchors are XY metres. Support supplies height.

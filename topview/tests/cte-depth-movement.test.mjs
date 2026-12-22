@@ -19,6 +19,19 @@ function movementFor(source) {
   return createCteMovement(packet,buildWorldCollision(packet));
 }
 
+test('cliff rejection keeps endpoint, diagonal and inclusive footprint contacts',()=>{
+  const packet=buildCtePacket(createMap({width:8,height:8,cellMeters:1,initialHeight:0}));
+  const collision=buildWorldCollision(packet);
+  packet.cte.cliffs=[{id:'ridge',ends:[[5,5],[2,2]],heights:[[0,1],[0,1]]}];
+  const movement=createCteMovement(packet,collision);
+  const issue=(x,y,r)=>movement.standIssue(movement.surfaceAt(x,y),r);
+  assert.equal(issue(3,3,0),'footprint touches a cliff');
+  assert.equal(issue(1.75,2,.25),'footprint touches a cliff');
+  assert.equal(issue(5.25000005,5,.25),'footprint touches a cliff');
+  assert.equal(issue(1.749,2,.25),undefined);
+  assert.equal(issue(2,5,.25),undefined);
+});
+
 test('Legacy water stays blocked, while a 0.50m footprint is a usable submerged ground support',()=>{
   for(const depth of [.49,.50,.51]){
     const map=fill(createMap({width:4,height:4,cellMeters:1,initialHeight:-depth}),1.4,1.6,0);

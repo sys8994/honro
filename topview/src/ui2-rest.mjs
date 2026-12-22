@@ -228,7 +228,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
   const observer=new ResizeObserver(()=>{
     if(!raf&&view.clientWidth&&view.clientHeight)resumeClock();
   });
-  mapView.pause=()=>{delete view.dataset.ready;resumeClock();};
+  mapView.pause=()=>{entryShaders=undefined;delete view.dataset.ready;resumeClock();};
   mapView.refresh=resumeClock;
 
   function resetDeparture(){

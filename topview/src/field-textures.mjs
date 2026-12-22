@@ -16,6 +16,19 @@ const chapterCast={
 };
 const objectiveProps=['binding','ruin_gate'];
 const tallIds=new Set(['pine_a','pine_b','shrine','ruin_gate','hut','shed','lookout','guardtree','bell_rack']);
+// Full 3D actors and props already use models. Keep the intersection with
+// the old sheets that the minimap can actually request (including aliases
+// shared between an objective and a placed object).
+export function minimapTextures(map,id){
+  const sheets=fieldTextures({...map,objects:[]},id),used=new Map();
+  for(const {asset} of map.objects){
+    for(const key of [asset,asset+'-base',asset+'-roof',asset+'-crown']){
+      if(sheets.has(key))used.set(key,sheets.get(key));
+    }
+  }
+  return used;
+}
+
 export function fieldTextures(map,id){
   const files=new Map();
   for(const o of map.objects){

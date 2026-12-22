@@ -9,6 +9,7 @@ import {buildCtePacket,cteRuntimeMap} from '../src/cte/map.mjs';
 import {createMap} from '../editor/terrain-edit.mjs';
 import {campfireShadow,shadowSkinBounds,worldLight} from '../src/world3d-light.mjs';
 import {worldPropBatches} from '../src/world3d-prop-batches.mjs';
+import {worldResources} from '../src/world3d-renderer.mjs';
 
 const mesh=(material=new T.MeshStandardMaterial())=>new T.Mesh(new T.BoxGeometry(),material);
 const flags=m=>[m.castShadow,m.receiveShadow];
@@ -159,6 +160,15 @@ test('actual light pass bakes static revisions once, composes late dynamic parts
     assert.equal(lighting.stats().pointBakes,2);assert.equal(lighting.stats().staticBakes,5);
     let releases=0;
     for(const map of [owned.map,fire.shadow.map])map.addEventListener('dispose',()=>releases++);
+    const lights=new T.Group();
+    lights.add(fire);
+    worldResources(lights,true);
+    assert.equal(owned.map,null);
+    assert.equal(fire.shadow.map,null);
+    world.add(fire);
+    tick(.35);
+    assert.equal(lighting.stats().pointBakes,3,'a restored context must rebake unchanged scenery');
+    assert.ok(owned.map&&fire.shadow.map);
     owned.dispose();world.remove(fire);
     assert.equal(releases,2);assert.equal(camera.layers.mask,mask);assert(terrain.visible);
     lighting.release();assert.notEqual(renderer.shadowMap.render,original);

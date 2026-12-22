@@ -68,7 +68,7 @@ export function openRenderer(canvas,name,owner){
   if(current)throw Error('이전 그래픽 연결을 종료하지 못했습니다.');
   const alpha=name!=='title';
   const slot={name,owner,state:'active'};
-  let gl,listeners,timer;
+  let gl,listeners,timer,recoveryFrame;
   function create(){
     gl=canvas.getContext('webgl2',{antialias:true,alpha,powerPreference:'high-performance'});
     if(!gl)throw Error('혼로의 3D 지도를 열려면 WebGL 2가 필요합니다.');
@@ -84,6 +84,7 @@ export function openRenderer(canvas,name,owner){
   }
   function retire(){
     clearTimeout(timer);
+    cancelAnimationFrame(recoveryFrame);
     if(!gl)return;
     listeners.abort();
     slot.renderer?.dispose();
@@ -109,6 +110,7 @@ export function openRenderer(canvas,name,owner){
     event.preventDefault();
     if(current!==slot||slot.state==='lost')return;
     record(slot,'lost');slot.state='lost';
+    cancelAnimationFrame(recoveryFrame);
     if(!owner.rebind)return; // DSS owns its title status and relaunch.
     if(!blocked){
       blocked=slot;
@@ -151,13 +153,24 @@ export function openRenderer(canvas,name,owner){
   function refresh(){
     if(current!==slot||blocked!==slot||slot.state==='failed')return;
     clearTimeout(timer);
+    cancelAnimationFrame(recoveryFrame);
     if(document.hidden)return;
     timer=setTimeout(retry,8000);
-    if(slot.state==='restoring')owner.refresh();
+    // Battle RAF is suspended until present(). Only poll an unfinished
+    // restore, without extending the recovery deadline on each poll.
+    const expected=slot.generation;
+    function paint(){
+      if(current!==slot||slot.generation!==expected||slot.state!=='restoring'||document.hidden)return;
+      if(owner.refresh()===false)recoveryFrame=requestAnimationFrame(paint);
+    }
+    paint();
   }
   function restored(event){
     if(current!==slot||!gl||gl.isContextLost())return;
-    if(event){slot.generation=++generation;record(slot,'restored');}
+    if(event){
+      Object.assign(slot,{generation:++generation,start:performance.now(),at:0,first:null,frames:0});
+      record(slot,'restored');
+    }
     if(!owner.rebind)return;
     slot.state='restoring';
     try{
@@ -189,6 +202,7 @@ export function openRenderer(canvas,name,owner){
 export function worldResources(world,release=false,terrain,models){
   const geometries=new Set(),materials=new Set(),textures=new Set(terrain?.uploadTextures()),arrays=new Set();
   function collect(node){
+    if(release)node.shadow?.restCache?.dispose();
     if(release&&node.isInstancedMesh)node.dispose();
     if(node.geometry)geometries.add(node.geometry);
     if(node.customDepthMaterial)materials.add(node.customDepthMaterial);
@@ -234,13 +248,20 @@ export function worldResources(world,release=false,terrain,models){
 // before asking for uniforms, including both sides of transparent materials.
 // The owner polls during entry only. A missing/broken completion signal
 // falls back to normal first use, never to a false "presented" frame.
-export function pendingLinks(renderer,first=0){
+export function pendingLinks(renderer,first=0,textures){
   if(!renderer.extensions?.has('KHR_parallel_shader_compile')||!renderer.info?.programs)return;
-  const programs=renderer.info.programs.slice(first);
+  // r179 replaces info (and its program cache) on context restoration
+  // even though the WebGLRenderer object itself survives.
+  const info=renderer.info,programs=info.programs.slice(first);
   const until=performance.now()+10000;
   return ()=>{
-    if(performance.now()>=until)return false;
+    if(renderer.info!==info||performance.now()>=until)return false;
     const start=performance.now();
+    if(textures)for(const map of textures){
+      renderer.initTexture(map);
+      textures.delete(map);
+      if(performance.now()-start>16)return true;
+    }
     while(programs.length){
       const program=programs.at(-1);
       if(program.program&&program.isReady){
@@ -254,23 +275,35 @@ export function pendingLinks(renderer,first=0){
   };
 }
 
-export function compileView(renderer,world,camera){
+export function compileView(renderer,world,camera,props){
   if(!renderer.extensions?.has('KHR_parallel_shader_compile'))return;
   world.updateMatrixWorld();
   camera.updateMatrixWorld();
   const frustum=new THREE.Frustum().setFromProjectionMatrix(
     new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
-  // compile() walks hidden descendants too. Give it only leaves which can
-  // contribute to the actual first colour pass, with the original lights.
-  const visible=new THREE.Group();
-  visible.traverse=visit=>world.traverseVisible(mesh=>{
-    if(!(mesh.isMesh||mesh.isLine||mesh.isPoints)||!mesh.layers.test(camera.layers)||
-      mesh.material.visible===false||mesh.frustumCulled&&!frustum.intersectsObject(mesh))return;
-    visit(mesh);
-  });
+  // compile() walks hidden descendants too. Select visible leaves and
+  // neighbouring LOD programs explicitly, retaining the original lights.
+  const visible=new THREE.Group(),textures=new Set();
+  props?.prepareLods?.(visible,true);
+  visible.traverse=visit=>{
+    for(const mesh of visible.children)visit(mesh);
+    world.traverseVisible(mesh=>{
+      if(!(mesh.isMesh||mesh.isLine||mesh.isPoints)||!mesh.layers.test(camera.layers)||
+        mesh.material.visible===false||mesh.frustumCulled&&!frustum.intersectsObject(mesh))return;
+      visit(mesh);
+      // Queue only the maps used by actual visible surfaces. Compiling an
+      // adjacent LOD must not upload that LOD's images or instance buffers.
+      if(props&&mesh.count!==0){
+        const m=mesh.material;
+        for(const map of [m.map,m.normalMap,m.roughnessMap]){
+          if(map?.image?.width>=1024&&map.image.height>=1024)textures.add(map);
+        }
+      }
+    });
+  };
   const first=renderer.info.programs.length;
   renderer.compile(visible,camera,world);
-  return pendingLinks(renderer,first);
+  return pendingLinks(renderer,first,textures);
 }
 
 // Only the bundled r179 exposes these program maps. Reflection is a warm-up

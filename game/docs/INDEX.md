@@ -35,7 +35,7 @@
 
 - **[SLT — 장면 전환과 최초 사용 준비](topview/WORLD_3D_SLT_PLAN.ko.md)** · [SLT-1 기술 기반](topview/WORLD_3D_SLT_M1_REPORT.ko.md) · [SLT-2 전환 연출](topview/WORLD_3D_SLT_M2_REPORT.ko.md) · [SLT-3 폭발 렌더링과 프레임 지연](topview/WORLD_3D_SLT_M3_REPORT.ko.md) · [SLT-4 실용등 프로그램과 그림자 제출](topview/WORLD_3D_SLT_M4_REPORT.ko.md) (2026-12-21). SLT-4는 동적 실용등에 따른 렌더 제출 지연을 줄였으며 사용자 지시로 master에 통합했다. 최초·반복 시전의 잔여 스터터와 모바일 실기 검증이 남아 있다.
 
-- **[PFS — Full 3D 성능 안정성과 Freeze](topview/WORLD_3D_PFS_PLAN.ko.md)** (2026-12-22, P000) — [PFS-1 조사](https://github.com/sys8994/honro/blob/a5582356ef390142d5fc6bd24212ab50a994b42d/game/docs/topview/WORLD_3D_PFS_M1_REPORT.ko.md) · [PFS-2 수정과 대조 결과](topview/WORLD_3D_PFS_M2_REPORT.ko.md) · [PFS-3 PC 실기 검증과 첫 진입 수정](topview/WORLD_3D_PFS_M3_REPORT.ko.md). Radeon 780M에서 셰이더 대기를 줄였다. 첫 HUD 표시, 근거리 조준 제보와 모바일 실기 등 잔여 검증이 있다.
+- **[PFS — Full 3D 성능 안정성과 Freeze](topview/WORLD_3D_PFS_PLAN.ko.md)** (2026-12-22, P000) — [PFS-1 조사](https://github.com/sys8994/honro/blob/a5582356ef390142d5fc6bd24212ab50a994b42d/game/docs/topview/WORLD_3D_PFS_M1_REPORT.ko.md) · [PFS-2 수정과 대조 결과](topview/WORLD_3D_PFS_M2_REPORT.ko.md) · [PFS-3 PC 실기 검증과 첫 진입 수정](topview/WORLD_3D_PFS_M3_REPORT.ko.md). Radeon 780M에서 셰이더 대기를 줄였다. [PFS-4 회전·복귀와 그래픽 연결 복구 실측](topview/WORLD_3D_PFS_M4_REPORT.ko.md)에서 후속 조치와 첫 HUD, 근거리 제보, 모바일 검증 상태를 확인한다.
 
 - **[USP — 공통 그림자 정책·갱신 통합 (USP-1·2 구현 및 종결 검수)](topview/WORLD_3D_USP_PLAN.ko.md)** — 허공터 입체 암반(bodyRock)·경계/구조물의 그림자 누락, 유형별 allowlist와 다중 소유권 제거, 광학 역할 기본값, 정적/동적 캐시 일관성, 그래픽 품질 보존형 최적화. USP-1 [실행 보고서](topview/WORLD_3D_USP_M1_REPORT.ko.md); USP-2 [최종 실행·검수 기록](topview/WORLD_3D_USP_M2_REPORT.ko.md). 기존 PLAY-FEEDBACK 지속 조명 및 HPX/CTE 보존.
 

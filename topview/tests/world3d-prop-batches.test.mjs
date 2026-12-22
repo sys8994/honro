@@ -84,6 +84,10 @@ test('camera scale changes visual LOD and culling with a stable separate shadow 
   perspective.lookAt(0,2.5,0);
   props.updateCamera(perspective,240);
   assert.deepEqual(props.stats().lodCounts,[1,0,0,1]);
+  const warm=new THREE.Group();
+  props.prepareLods(warm,true);
+  assert.deepEqual(warm.children.map(mesh=>mesh.material.id),[tiers[2][0].material.id]);
+  assert.ok(warm.children.every(mesh=>mesh.count===0));
   const ray=new THREE.Ray(new THREE.Vector3(0,2.5,10),new THREE.Vector3(0,0,-1));
   assert.equal(props.pick(ray)?.id,'a');
   let disposedBuffers=0;

@@ -20,7 +20,7 @@ import {riverPath} from './ground.mjs';
 import {minimapFrame,minimapPoint} from './minimap-frame.mjs';
 import {ledgerAlly} from './cte/quest-progress.mjs';
 import {arrivalRadius} from './arrival-radius.mjs';
-import {fieldTextures} from './field-textures.mjs';
+import {minimapTextures} from './field-textures.mjs';
 import {installRiverStory} from './river-chapters.mjs';
 import {prepareMap3, projectBattle,map3SpawnActions} from './campaign-field.mjs';
 import {installChapterMotion} from './chapter-motion.mjs';
@@ -240,8 +240,7 @@ async function loadField(id,version=defaultVersion(id),prefetch=false){
       m=cteRuntimeMap(packet);
     }
     const f={width:m.width*m.tileWidth,height:m.height*m.tileHeight};
-    // Full 3D fields draw props as models; only legacy sprite maps need prop images.
-    const files=editorTest?new Map():fieldTextures(campaignCte||practice?{...m,objects:[]}:m,id);
+    const files=editorTest?new Map():minimapTextures(m,id);
     const images=new Map(await Promise.all([...files].map(async ([key,path])=>[key,await bitmap('assets/'+path,key)])));
     const {elevationRevision}=packet;
     if(elevationRevision!==m.meta.elevationRevision)throw Error('고도 원본과 물리 지형 판본이 다릅니다.');

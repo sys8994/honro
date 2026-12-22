@@ -1,4 +1,4 @@
-"""Play PFS-3 in an isolated, headed Chrome profile. No GL overrides or forced GC."""
+"""Play the PFS hardware sequence in an isolated Chrome window without GL overrides or forced GC."""
 import argparse
 import json
 from pathlib import Path
@@ -148,7 +148,10 @@ def exercise(page, args):
         ev('()=>aimPfs(26.9,45)')
         page.wait_for_timeout(450)
         mark(f'charge{n}')
-        assert ev('a.beginCharge()')
+        # Keep the sampled pose and the charge on the same input tick.
+        charge = ev("""()=>{aimPfs(26.9,45);
+          return [a.beginCharge(),a.spatialCharge?.angle,a.spatialCharge?.elevation]}""")
+        assert charge == [True, 26.9, 45], charge
         wait('a.spatialCharge?.power>=.62')
         ev("s=>{markPfs(s);a.spatialCharge.power=.64;a.releaseCharge()}", f'fire{n}')
         wait("a.engine.b.shot>0 && a.canInput() && a.engine.b.phase==='aim'")
