@@ -141,10 +141,10 @@ export function createCover(models,ground,packet,spatial){
     return own;
   };
   const grass=grassMaterial(far),solids=new Map();
-  // Small stones sit in the soil: darker and rougher than the boulders they share a scan with.
+  // Small stones lie in the light of the road; keep them near its own tone.
   const hard=source=>{
     let own=solids.get(source);
-    if(!own){own=source.clone();own.userData={...own.userData,rbDressed:false};dressMaterial(own);if(/rock/.test(source.name))own.color.setRGB(.50,.47,.43);solids.set(source,own);}
+    if(!own){own=source.clone();own.userData={...own.userData,rbDressed:false};dressMaterial(own);if(/rock/.test(source.name))own.color.setRGB(1.22,1.13,1.0);solids.set(source,own);}
     return own;
   };
   const totals=new Map();

@@ -29,7 +29,11 @@ export function dressMaterial(material){
   if(material.userData.rbDressed)return material;
   material.userData.rbDressed=true;
   if(/^RB_foliage/.test(material.name))foliageMaterial(material,{...(leaves[material.name]??{sway:.05}),key:material.name});
-  else if(/^RB_rock/.test(material.name)){loadRockDetail();addRockDetail(material);}
+  else if(/^RB_rock/.test(material.name)){
+    loadRockDetail();addRockDetail(material);
+    // Granite of these hills is warm; plain grey would drink the blue of the evening sky.
+    if(/boulder|slab|outcrop/.test(material.name))material.color.multiply(new THREE.Color(1.42,1.30,1.10));
+  }
   for(const map of [material.map,material.normalMap,material.roughnessMap])if(map)map.anisotropy=8;
   return material;
 }

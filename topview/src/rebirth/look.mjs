@@ -7,7 +7,7 @@ const polar=(azimuth,altitude)=>{const a=azimuth*Math.PI/180,h=altitude*Math.PI/
 export const dusk={
   // key light
   sun:c(1,.60,.32),strength:7.2,direction:polar(-158,15.5),shadow:1,
-  sky:c(.42,.44,.62),ground:c(.30,.22,.16),fill:1.25,environment:2.5,
+  sky:c(.42,.44,.62),ground:c(.30,.22,.16),fill:2.15,environment:2.8,
   // sky dome
   zenith:c(.060,.095,.235),middle:c(.235,.215,.330),rim:c(.56,.37,.36),glow:c(1.05,.46,.17),ember:c(1.5,.42,.08),
   cloudLit:c(1.75,.86,.52),cloudShade:c(.225,.185,.270),sunDisk:c(38,17,6),skySun:polar(-158,8.5),
