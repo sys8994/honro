@@ -284,7 +284,7 @@ void main(){
   float hi=max(lm,max(max(ln,ls),max(le,lw))),lo=min(lm,min(min(ln,ls),min(le,lw))),range=hi-lo;
   vec3 color=m;
   if(range>max(.045,hi*.16)){
-    // MSAA already covers geometry. This only softens hot, tone-mapped edges.
+    // Soften high-contrast edges in the tone-mapped image, including at 1x.
     float nw=luma(at(vec2(-1.,1.))),ne=luma(at(vec2(1.,1.))),sw=luma(at(vec2(-1.,-1.))),se=luma(at(vec2(1.,-1.)));
     vec2 dir=vec2(-((nw+ne)-(sw+se)),(nw+sw)-(ne+se));
     float shrink=1./(min(abs(dir.x),abs(dir.y))+.02);
