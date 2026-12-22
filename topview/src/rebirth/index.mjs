@@ -119,7 +119,7 @@ async function prepare(packet,ready){
           return look.direction('direction',arrival).toArray();
         },
         render(draw,camera,{sun,time=0,spirit=false,above=null,idle=false}){
-          wind.rbWind.value.z=time;tavern?.update(time);
+          wind.rbWind.value.z=time;tavern?.update(time,camera.position);
           cover?.update(camera);air.update(camera);
           environment.blend(Math.max(0,night));
           pipeline.shadowLight=sun;

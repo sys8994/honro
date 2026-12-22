@@ -16,7 +16,9 @@ export function createTavern(library,art,look){
   const sockets=new Map();
   library.scene.updateMatrixWorld(true);
   library.scene.traverse(o=>{if(/^socket_/.test(o.name))sockets.set(o.name,o.getWorldPosition(new THREE.Vector3()));});
-  for(const [key,levels] of library)for(const {geometry,material} of levels[0]??[]){
+  // Beyond the road the carved copies step aside for light ones.
+  const distant=[];
+  for(const [key,levels] of library)for(const [tier,parts] of levels.slice(0,2).entries())for(const {geometry,material} of parts??[]){
     dressMaterial(material);
     if(material.name==='Warm hanji paper'){
       material.emissive??=new THREE.Color();material.emissive.setRGB(1,.50,.19);material.emissiveMap??=material.map;material.emissiveIntensity=2.1;
@@ -24,6 +26,10 @@ export function createTavern(library,art,look){
     const mesh=new THREE.Mesh(geometry,material),soft=/^RB_foliage/.test(material.name);
     mesh.name=`REBIRTH ${key}${/thatch/i.test(material.name)?' roof':''}`;
     mesh.receiveShadow=true;mesh.castShadow=!soft&&!/ember/.test(key);mesh.raycast=()=>{};mesh.matrixAutoUpdate=false;
+    if(levels[1]){
+      geometry.computeBoundingBox();
+      distant.push([mesh,tier,geometry.boundingBox.getCenter(new THREE.Vector3())]);mesh.visible=!tier;
+    }
     group.add(mesh);
   }
   const lamps=[1,2,3].map(i=>sockets.get('socket_lamp_'+i)).filter(Boolean);
@@ -53,7 +59,10 @@ export function createTavern(library,art,look){
   };
   return {
     group,lamps,has:key=>library.has(key),
-    update(t){for(const step of moving)step(t);},
+    update(t,eye){
+      for(const step of moving)step(t);
+      for(const [mesh,tier,at] of distant)mesh.visible=at.distanceToSquared(eye)>21*21===!!tier;
+    },
     // Same contract as the original campfire(): returns its per-frame update.
     hearth(world,own,foot,scale=1){
       const hearth=new THREE.Group();
