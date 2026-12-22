@@ -6,29 +6,28 @@ from rig import *
 
 T = os.path.join(MH, 'targets')
 
-AGE = .30          # 0 = 25 years, 1 = 90 years (MakeHuman scale) -> about 46, wrinkles are added in the maps
-WEIGHT = .42       # 0 average, 1 maximum
-HEIGHT_MIN = 0   # share of the "short" target
+AGE = .47          # 0 = 25 years, 1 = 90 years (MakeHuman scale); finer wrinkles are added in the maps
+WEIGHT = .33       # 0 average, 1 maximum
+HEIGHT_MIN = 0     # share of the "short" target
 ASIAN = 1.
 
 FACE = {
-    'head/head-oval': .28,           # warm, full-cheeked, tired and shrewd
-    'head/head-round': .36, 'head/head-fat-incr': 0.12, 'head/head-age-incr': .22, 'head/head-square': 0, 'head/head-scale-horiz-incr': 0.05,
-    'cheek/*-cheek-volume-incr': 0.26, 'cheek/*-cheek-bones-incr': .44, 'cheek/*-cheek-inner-incr': .10, 'cheek/*-cheek-trans-down': 0.1,
-    'chin/chin-prominent-decr': .10, 'chin/chin-width-incr': 0.02, 'chin/chin-height-decr': 0.1, 'chin/chin-jaw-drop-incr': 0.04,
-    'neck/neck-double-incr': 0.14, 'neck/neck-scale-horiz-incr': .06,
-    'eyes/*-eye-epicanthus-in': .55, 'eyes/*-eye-eyefold-down': 0.2, 'eyes/*-eye-eyefold-angle-down': 0.4, 'eyes/*-eye-corner1-up': .02,
-    'eyes/*-eye-corner2-down': .18, 'eyes/*-eye-height2-decr': 0.04, 'eyes/*-eye-height1-decr': 0.0, 'eyes/*-eye-bag-incr': .34, 'eyes/*-eye-bag-out': .30, 'eyes/*-eye-scale-incr': 0.42,
-    'nose/nose-scale-horiz-incr': .12, 'nose/nose-width1-incr': .16, 'nose/nose-width3-incr': .24, 'nose/nose-flaring-incr': .10, 'nose/nose-scale-depth-decr': .16, 'nose/nose-point-width-incr': .26,
-    'nose/nose-hump-decr': .12, 'nose/nose-point-up': .06, 'nose/nose-volume-incr': .1,
-    'mouth/mouth-laugh-lines-in': .55, 'mouth/mouth-dimples-in': .15, 'mouth/mouth-scale-horiz-incr': .12, 'mouth/mouth-upperlip-volume-decr': .10,
-    'mouth/mouth-angles-up': .10, 'mouth/mouth-trans-backward': .05, 'mouth/mouth-lowerlip-volume-incr': 0.14,
-    'eyebrows/eyebrows-angle-down': .24, 'eyebrows/eyebrows-trans-up': .42, 'forehead/forehead-trans-backward': .10, 'forehead/forehead-temple-incr': .10,
-    'ears/*-ear-lobe-incr': .30, 'ears/*-ear-scale-incr': .10, 'ears/*-ear-wing-decr': .20,
+    # a woman of about 48: broad cheekbones under full cheeks, a soft jaw, open but heavy-lidded eyes, a closed mouth that could smile
+    'head/head-oval': 0.46, 'head/head-round': 0.0, 'head/head-age-incr': 0.3, 'head/head-fat-incr': 0.0, 'head/head-back-scale-depth-incr': .45, 'head/head-scale-horiz-decr': .06,
+    'cheek/*-cheek-volume-incr': 0.24, 'cheek/*-cheek-bones-incr': 0.66, 'cheek/*-cheek-trans-down': 0.16,
+    'chin/chin-prominent-decr': .06, 'chin/chin-width-decr': 0.06, 'chin/chin-height-decr': 0.06, 'chin/chin-jaw-drop-incr': 0.16,
+    'neck/neck-double-incr': .20, 'neck/neck-scale-horiz-decr': .10,
+    'eyes/*-eye-epicanthus-in': .50, 'eyes/*-eye-eyefold-down': .30, 'eyes/*-eye-eyefold-angle-down': .25, 'eyes/*-eye-corner2-down': .10, 'eyes/*-eye-height2-incr': .22, 'eyes/*-eye-height1-incr': .10,
+    'eyes/*-eye-bag-incr': 0.45, 'eyes/*-eye-bag-out': .18, 'eyes/*-eye-scale-incr': 0.4,
+    'nose/nose-scale-horiz-incr': .06, 'nose/nose-width1-incr': .08, 'nose/nose-width3-incr': .14, 'nose/nose-flaring-incr': .10, 'nose/nose-scale-depth-decr': .08, 'nose/nose-point-width-incr': .24, 'nose/nose-volume-incr': .02, 'nose/nose-scale-vert-decr': .22, 'nose/nose-hump-decr': .35,
+    'mouth/mouth-laugh-lines-in': 0.46, 'mouth/mouth-dimples-in': .06, 'mouth/mouth-scale-horiz-incr': 0.02, 'mouth/mouth-lowerlip-volume-incr': .02, 'mouth/mouth-trans-up': .12,
+    'mouth/mouth-angles-up': 0.1,
+    'eyebrows/eyebrows-angle-down': .10, 'eyebrows/eyebrows-trans-down': .30, 'forehead/forehead-trans-backward': .25, 'forehead/forehead-temple-decr': .10, 'forehead/forehead-scale-vert-decr': 0.55,
+    'ears/*-ear-lobe-incr': .30, 'ears/*-ear-wing-decr': .20,
     # small natural asymmetry
-    'asym/asym-eye-1-l': .10, 'asym/asym-mouth-1-r': .12, 'asym/asym-nose-1-l': .10, 'asym/asym-brown-1-r': .18, 'asym/asym-cheek-1-l': .12, 'asym/asym-jaw-1-r': .10,
-    'expression/units/asian/mouth-corner-puller': .26, 'expression/units/asian/eye-left-slit': .22, 'expression/units/asian/eye-right-slit': .25,
-    'expression/units/asian/eyebrows-left-inner-up': .14, 'expression/units/asian/eyebrows-right-inner-up': .10,
+    'asym/asym-eye-1-l': .12, 'asym/asym-mouth-1-r': .18, 'asym/asym-nose-1-l': .14, 'asym/asym-brown-1-r': .25, 'asym/asym-cheek-1-l': .15, 'asym/asym-jaw-1-r': .15,
+    'expression/units/asian/eye-left-slit': .03, 'expression/units/asian/eye-right-slit': .09, 'expression/units/asian/mouth-compression': .24,
+    'expression/units/asian/mouth-corner-puller': 0.12, 'expression/units/asian/eyebrows-left-inner-up': .20, 'expression/units/asian/eyebrows-right-inner-up': .16,
 }
 BODY = {
     'armslegs/*-hand-fingers-diameter-incr': .45, 'armslegs/*-hand-scale-incr': .10, 'armslegs/*-lowerarm-fat-incr': .25,
@@ -192,9 +191,9 @@ def stretch(F0, F1, s, at, to):
 
 
 # hand = direction of the metacarpals, direction the BACK of the hand faces; curls per finger (deg): thumb .. little
-HAND = {
-    'L': dict(dir=(-.80, -.44, .10), back=(.10, .30, .95), curl=[(4, 10, 14), (16, 20, 14), (20, 24, 16), (24, 27, 18), (28, 30, 20)], spread=(-6, -2, 0, 2, 5), thumb=(10, 0)),
-    'R': dict(dir=(.78, -.24, .44), back=(-.18, .48, .86), curl=[(4, 12, 16), (22, 26, 16), (26, 30, 18), (30, 32, 20), (34, 34, 22)], spread=(-6, -1, 0, 1, 4), thumb=(8, 0)),
+HAND = {            # both hands wring a rag: it runs through her closed left hand, the right one closes loosely over its loose end, thumb on top
+    'L': dict(dir=(-0.441, -0.857, 0.266), back=(0.235, 0.296, 0.926), curl=[(5.3, 39.7, 38.8), (60.9, 74.6, 44.3), (66.1, 80.6, 47.3), (70.2, 83.6, 49.3), (74.5, 85.6, 50.3)], spread=(-6, -1, 0, 1, 2), thumb=(-9.8, 0)),
+    'R': dict(dir=(0.722, -0.548, 0.422), back=(-0.134, 0.677, 0.724), curl=[(16.0, 28.1, 41.9), (27.7, 69.8, 37.4), (39.2, 79.8, 45.4), (47.7, 84.8, 49.4), (56.2, 87.8, 51.4)], spread=(-5, -2, 0, 1, 3), thumb=(65.1, 0)),
 }
 
 
@@ -280,10 +279,71 @@ def mat_quat(R):
     return Rotation.from_matrix(R).as_quat()
 
 
+# hand sculpting on top of the targets: centre and radii of a soft brush, displacement (all mm, her left side), factor on her right side
+BRUSH = [((40, 1431, 92), (15, 11, 20), (1.0, -1.0, .8), 1.15),         # soft jowl
+         ((25, 1423, 110), (8, 9, 14), (-.3, .2, -.8), 1.),             # notch between jowl and chin
+         ((52, 1466, 92), (15, 15, 22), (1.6, 0, 1.4), 1.05),           # full cheek
+         ((54, 1490, 102), (13, 10, 18), (1.8, .4, 1.6), 1.05),         # cheekbone
+         ((31, 1464, 118), (8, 9, 14), (.5, -.2, 1.0), 1.15),           # fold beside the nose
+         ((24, 1458, 122), (3.4, 9, 9), (0, 0, -.6), 1.),               # nose to mouth crease
+         ((33, 1523, 124), (15, 4.5, 12), (0, -.35, .6), 1.6),          # the upper lid hangs a little, more on her right
+         ((31, 1500, 121), (11, 3.6, 10), (0, -.2, .7), .9),            # bag below the eye
+         ((30, 1493.5, 121), (13, 3.2, 10), (0, 0, -.6), .9),           # and the hollow under it
+         ((0, 1612, -10), (48, 40, 62), (0, 4.5, 0.), 1.), ((0, 1570, -75), (70, 45, 40), (0, 0, -5), 1.)]      # round, high back of the skull
+
+
+def sculpt(v):
+    p = v * 1000; o = p.copy()
+    for c, r, d, k in BRUSH:
+        for sg, f in (((1, .5), (-1, .5 * k)) if c[0] == 0 else ((1, 1.), (-1, k))):
+            q = (p - np.array([c[0] * sg, c[1], c[2]])) / r; o += np.exp(-(q ** 2).sum(1))[:, None] * np.array([d[0] * sg, d[1], d[2]]) * f
+    m = (np.abs(p[:, 0]) < 27) & (p[:, 2] > 116) & (np.abs(p[:, 1] - 1445.4) < 2.6); y = p[m, 1] - 1445.4; o[m, 1] -= np.where(y > 0, .75, -.45) * np.exp(-(y / 1.8) ** 2)          # lips meet
+    return o / 1000
+
+
+def close_lips(v, g):
+    """the lips touch along their whole length: finds the open slit seen from the front and shuts it"""
+    from kit import Rays
+    t = np.array([[q[0][0], q[i][0], q[i + 1][0]] for q in g['body'] for i in (1, 2)]); t = t[(v[t][:, :, 1].min(1) > 1.40) & (v[t][:, :, 1].max(1) < 1.50)]; p = v.copy()
+    for _ in range(2):
+        ry = Rays(p, t); xs = np.linspace(-.030, .030, 41); ys = np.arange(1.432, 1.460, .00012); X, Y = np.meshgrid(xs, ys, indexing='ij'); d, k = ry.cast(np.stack([X, Y, 0 * X + .3], -1).reshape(-1, 3), np.tile([0, 0, -1.], (X.size, 1)), 0, .3); z = np.where(k >= 0, .3 - d, 0).reshape(X.shape); lip = z.max(1); lo, hi = np.full(41, np.nan), np.full(41, np.nan)
+        for i in range(41):
+            o = z[i] < np.array([z[i][max(j - 28, 0):j + 29].max() for j in range(len(ys))]) - .0030; o &= np.abs(ys - 1.4445) < .007
+            if o.any(): lo[i], hi[i] = ys[o].min(), ys[o].max()
+        ok = ~np.isnan(lo)
+        if not ok.any(): break
+        c = np.interp(xs, xs[ok], ((lo + hi) / 2)[ok]); h = np.where(ok, (hi - lo) / 2, 0); x, y = p[:, 0], p[:, 1]; m = np.nonzero((np.abs(x) < .034) & (np.abs(y - 1.4445) < .016) & (p[:, 2] > np.interp(x, xs, lip) - .013))[0]; cy = np.interp(x[m], xs, c); hy = np.interp(x[m], xs, np.convolve(np.pad(h, 1, 'edge'), [.25, .5, .25], 'valid')); e = y[m] - cy
+        p[m, 1] -= np.where(np.abs(e) < hy, e * .92, np.sign(e) * hy * .92 * np.exp(-np.maximum(np.abs(e) - hy, 0) / .0060)); print('lips: opening up to %.1f mm closed' % (2000 * np.nanmax(h)))
+    return p
+
+
+def clear_eyes(v, g, gap=.00045):
+    """the lids lie on the eyeball and on the bulge of the cornea, never inside them"""
+    from head import balls_of, profile
+    v = v.copy(); low = v[:13380]
+    for o, R, u, w_, f in balls_of(v, g):
+        d = low - o; r = np.linalg.norm(d, axis=1); th = np.arccos(np.clip(d @ f / r, -1, 1)); want = R * profile(th) + gap; k = (r < want) & (r > R * .80) & (th < 1.2); low[k] = o + d[k] * (want / r)[k, None]
+    v[:13380] = low; return v
+
+
+def long_fingers(v, B, w, k=1.09, taper=.13):
+    """the last two segments of the fingers are drawn out and the tips taper"""
+    X = {}; ends = []
+    for s in 'LR':
+        for i in range(2, 6):
+            a, b, c = (B[f'finger{i}-{j}.{s}'][e].copy() for j, e in ((2, 'head'), (3, 'head'), (3, 'tail'))); u, t = b - a, c - b; L = np.linalg.norm(t); u /= np.linalg.norm(u); t /= L; b1 = a + (b - a) * k; c1 = b1 + (c - b) * k
+            X[f'finger{i}-2.{s}'] = move(np.eye(3) + (k - 1) * np.outer(u, u), a, a); X[f'finger{i}-3.{s}'] = move(np.eye(3) + (k - 1) * np.outer(t, t), b, b1); B[f'finger{i}-2.{s}']['tail'] = b1; B[f'finger{i}-3.{s}'].update(head=b1, tail=c1); ends.append((f'finger{i}-3.{s}', b1, t, L * k))
+    o = pose_mesh(v, B, w, X)
+    for name, b, t, L in ends:
+        i = np.array([r[0] for r in w[name]]); x = np.array([r[1] for r in w[name]]); d = o[i] - b; q = d @ t; o[i] -= (d - q[:, None] * t) * (taper * x * np.clip(q / L, 0, 1.1) ** 1.3)[:, None]
+    return o
+
+
 def prepared():
     """scaled A-pose base mesh, standing on y=0, neck/head joint centred under the rig; MakeHuman bones and weights"""
     v, vt, g = shape()
     v = v * SCALE; v[:, 1] -= v[:13380, 1].min()
     v[:, 2] -= .028         # spine over the hips joint like the original
-    B, w = mh_rig(v)
+    v = clear_eyes(close_lips(sculpt(v), g), g)
+    B, w = mh_rig(v); v = long_fingers(v, B, w)
     return v, vt, g, B, w

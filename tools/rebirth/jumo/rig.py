@@ -11,7 +11,7 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '../../..'))
 ORIG = os.path.join(REPO, 'topview/assets/characters3d/jumo.glb')
-OUT = os.path.join(REPO, 'topview/assets/rebirth/characters/jumo-rebirth.glb')
+OUT = os.environ.get('JUMO_OUT') or os.path.join(REPO, 'topview/assets/rebirth/characters/jumo-rebirth.glb')
 SRC = os.environ.get('REBIRTH_SRC', '/home/user/rebirth-src')
 WORK = os.path.join(SRC, 'work/jumo')
 MH = os.path.join(WORK, 'src/mhgit/makehuman/data')
@@ -159,10 +159,10 @@ class Glb:
             f = arr.reshape(len(arr), -1); a['min'] = f.min(0).tolist(); a['max'] = f.max(0).tolist()
         self.acc.append(a); return len(self.acc) - 1
 
-    def image(self, path_or_img, quality=88, lossless=False):
+    def image(self, path_or_img, quality=88, lossless=False, name=None):
         im = path_or_img if isinstance(path_or_img, Image.Image) else Image.open(path_or_img)
         b = io.BytesIO(); im.save(b, 'WEBP', quality=quality, lossless=lossless, method=5, exact=True)
-        self.images.append({'bufferView': self.view(b.getvalue()), 'mimeType': 'image/webp'})
+        self.images.append({'bufferView': self.view(b.getvalue()), 'mimeType': 'image/webp', **({'name': name} if name else {})})
         self.textures.append({'sampler': 0, 'extensions': {'EXT_texture_webp': {'source': len(self.images) - 1}}})
         return len(self.textures) - 1
 
