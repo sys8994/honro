@@ -29,8 +29,10 @@
 
 ## 유효한 후속 기획
 
-- **[REBIRTH R2 — 실기 성능과 화질](topview/WORLD_3D_REBIRTH_PLAN.ko.md)** · R1 기록 포함. ③ 해상도 고정·MSAA OFF 대비 추가 최적화와 독립 웹 프리뷰. R3 횡전개와 정식판 적용은 보류한다.
-- **[HUMAN H1 — 설오 얼굴 제작 방식 비교](topview/WORLD_3D_HUMAN_H1_PLAN.ko.md)** · R2와 병행하는 무료·무가입 두상 실험. 정식 모델 교체는 보류한다.
+- **2026-12-23 · 웹 접근성 유지** — GENESIS 포함 당분간 Three.js 웹 기반. 아래 세 실험은 R2 원천에서 독립적으로 출발하며 프리뷰·저장을 분리한다. 정식 통합은 별도 결정한다.
+  - **[REBIRTH R3](topview/WORLD_3D_REBIRTH_R3_PLAN.ko.md)** · 기존 지도 그대로 02·05·10과 허공터로 그래픽 확장, 01 실기 회귀·초기 지연 개선. [R1·R2 기록](topview/WORLD_3D_REBIRTH_PLAN.ko.md).
+  - **[HUMAN H2](topview/WORLD_3D_HUMAN_H2_PLAN.ko.md)** · 설오 H04 인상 보정과 실제 게임 모션·재현성 검증. [H1 기획](topview/WORLD_3D_HUMAN_H1_PLAN.ko.md).
+  - **[REBIRTH MAP M1](topview/WORLD_3D_REBIRTH_MAP_M1_PLAN.ko.md)** · 1장 주막부터 2장 휴식터 진입까지 독립 재창작. 이 실험의 지도 제작 도구와 방법은 자율 선택.
 
 - **[UI-4 및 UI-4R 구현·검수](topview/WORLD_3D_UI4_REPORT.ko.md)** — [데스크톱 전투 HUD 정본](topview/WORLD_3D_UI4_PLAN.ko.md), [승인 방향의 최종 미술 시안](topview/ui4-art/HONRO_UI4_DESKTOP_TARGET.webp). 기존 HUD 보류 해제: 이미지 기반 소형 독립 그룹, 선택·가용성, 문맥 조작 안내, 조준점 인접 카메라 연동 투영 계기, 컷씬 방향별 슬라이드. 현재 크기·계기 위치·모바일은 [UI-5](topview/WORLD_3D_UI5_PLAN.ko.md)를 따른다.
 
