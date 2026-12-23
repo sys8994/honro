@@ -224,6 +224,7 @@ class Director {
         const base=pair?null:target(engine,anchor,this.context,true)?.world;
         this.viewAt=pair?this.between(engine,shot.view):base&&(([x,y,z])=>new THREE.Vector3(base.x+x,base.z+z,base.y+y));
         if(this.viewAt){
+          this.travelled=undefined;
           this.viewFov=value=>Math.min(84,value*Math.max(1,h/w));
           this.mediumPose=this.lifted({frame:this.framed,position:this.viewAt(eye),look:this.viewAt(look),
             fov:this.viewFov(fov),elevation:this.viewAt([0,0,0]).y},h);

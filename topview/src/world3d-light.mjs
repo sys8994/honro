@@ -557,7 +557,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       const drawScene=()=>caveLamps.render(()=>renderer.render(world,camera));
       // The film pass adds distance itself, from depth.
       if(film){world.fog.near=1e6;world.fog.far=2e6;}
-      const drawWorld=film?()=>film.render(drawScene,camera,{sun,time:reduced?0:time+(scene?.airTime??0),spirit:!!scene?.spiritViewing,above:battle&&!scene?.mapRest&&!scene?.artilleryPose&&!scene?.cutscene?.mediumPose?focus:null}):drawScene;
+      const drawWorld=film?()=>film.render(drawScene,camera,{sun,time:reduced?0:time+(scene?.airTime??0),clock:time+(scene?.airTime??0),spirit:!!scene?.spiritViewing,above:battle&&!scene?.mapRest&&!scene?.artilleryPose&&!scene?.cutscene?.mediumPose?focus:null}):drawScene;
       if(casting)renderer.info.reset();
       if(warmWhile)return Promise.resolve().then(async()=>{
         if(!warmWhile())return;

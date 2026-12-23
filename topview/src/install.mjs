@@ -667,7 +667,7 @@ product.configure=function(App) {
     const b=app.engine?.b;
     const silent=app.modal.classList.contains('open')||document.hidden;
     app.audio?.skills?.syncFlight?.(silent||app.done?undefined:b?.projectiles);
-    if(silent||app.done)app.scene?.waterAudio?.stop();
+    if(silent||app.done){app.scene?.waterAudio?.stop();app.scene?.hushPass?.();}
     updateTavernAudio(app,{stage:!app.training?b?.honroStage:0,battle:true,
       silent});
   }

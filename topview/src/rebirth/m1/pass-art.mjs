@@ -198,7 +198,7 @@ export function createPassArt(packet,props,look,ground){
     }
     stack.rope.visible=t>.10;
   }
-  function update(b,dt,camera,app){
+  function update(b,dt,camera,app,paused=false){
     if(!b)return;
     const fresh=battle!==b;
     if(fresh){battle=b;puffs.length=0;}
@@ -270,7 +270,7 @@ export function createPassArt(packet,props,look,ground){
         if(stack.still<.6){pose(stack,rest,stack.shown.length?dt:0);settle(stack,9);stack.still+=dt;}
       }
     }
-    sound.rumble(app,camera,where,Math.min(1,loud/3.2));
+    sound.rumble(app,camera,where,paused?0:Math.min(1,loud/3.2));
 
     let k=0;
     for(let i=puffs.length-1;i>=0;i--)if((puffs[i].age+=dt)>=puffs[i].life)puffs.splice(i,1);
@@ -292,6 +292,7 @@ export function createPassArt(packet,props,look,ground){
       moteUniforms.px.value=renderer.domElement.height;
     },
     update,
+    hush(){sound.rumble();},
     resize(height){moteUniforms.px.value=height;},
     level:id=>rows.find(r=>r.id===id)?.level??0,
     // For the volumetric glow of the film pass.

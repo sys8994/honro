@@ -469,6 +469,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const group=new THREE.Group(),sky=createSky();
       const actors=actorLibrary.create(group,terrain,projection);
       const battle={honroStage:map.meta.stage,round:1};
+      // Lamps and logs as the waiting battle left them, or all as first found.
+      const waiting=globalThis.HonroApp?.profile?.honroBattle;
+      rebirth?.pass?.update(waiting?.honroStage===battle.honroStage?waiting:battle,0,camera);
       const stillLook={mapRest:true,reducedMotion:{matches:true},
         environmentReduced:matchMedia('(prefers-reduced-motion: reduce)'),tavernV3:layout.rest.departure?.version>=3};
       const arriving=[];
@@ -586,7 +589,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
               return frustum.intersectsSphere(lightReach);
             };
             if(threshold){
-              threshold.intensity=7.8*(beats?.lantern??(discover?0:1));
+              threshold.intensity=(rebirth?2.3:7.8)*(beats?.lantern??(discover?0:1));
               threshold.visible=threshold.intensity>0&&seesLight(threshold);
             }
             // The new look shades more materials: its lamps come and go together,
@@ -766,6 +769,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         draws.push(mesh);
       });
     }
+    hushPass(){rebirth?.pass?.hush();}
     releaseWorld(handoff=false){
       if(this.worldReleased)return;
       this.worldReleased=true;
@@ -774,7 +778,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.disposeFieldInput?.();
       this.scenery?.dispose();
       this.rainAudio?.dispose();
-      this.waterAudio?.stop();
+      this.waterAudio?.stop();rebirth?.pass?.hush();
       lighting?.releaseParticles();
       cutaway.update(null,null);
       this.cameraImpacts?.cancel();
@@ -1778,7 +1782,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const x0=grid[8],y0=grid[9];
       let renderMs;
       this.scenery?.update(b,paused?0:effectDt,camera,app?.audio?.skills);
-      rebirth?.pass?.update(b,paused?0:effectDt,camera,app);
+      rebirth?.pass?.update(b,paused?0:effectDt,camera,app,paused);
       propsReport.updateCamera?.(camera,h);
       propsReport.animateMounts?.(time,0,0,this.scenery?.field.broken);
       // The target view changes before the lens has moved. On both legs

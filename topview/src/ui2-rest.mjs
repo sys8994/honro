@@ -498,7 +498,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
     departure.arrived=true;
     departure.skip.hidden=true;
     departure.cancelHold();
-    departure.caption.hidden=true;
+    departure.caption.hidden=departure.hint.hidden=true;
     if(tavern){
       if(skipped)updateTavernAudio(app,{stage,battle:true,skipped:true});
       enterBattleMusic();

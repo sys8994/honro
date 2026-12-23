@@ -174,9 +174,9 @@ async function prepare(packet,ready){
           compose.shaftColor.value.setRGB(...look.mix('shaft',arrival));compose.aoTint.value.setRGB(...look.mix('aoTint',arrival));
           return look.key(arrival).toArray();
         },
-        render(draw,camera,{sun,time=0,spirit=false,above=null}){
+        render(draw,camera,{sun,time=0,clock=time,spirit=false,above=null}){
           wind.rbWind.value.z=time;tavern?.update(time,camera.position);
-          cover?.update(camera);forest?.update?.(camera);air.update(camera);hero?.update(time,camera,above);vista?.update(time,camera,pass?.air());
+          cover?.update(camera);forest?.update?.(camera);air.update(camera);hero?.update(clock,camera,above);vista?.update(clock,camera,pass?.air());
           environment.blend(Math.max(0,night));
           pipeline.shadowLight=sun;
           // From above, the air between lens and ground is not scenery: clear it

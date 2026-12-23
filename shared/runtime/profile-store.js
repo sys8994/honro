@@ -97,6 +97,9 @@ function decode(text,{debug=false}={}){
    p.honroBattle!=null&&(!validTurn(p.honroBattle)||p.honroActEnding||p.honroBattle.honroStage!==p.lastStage))
    throw Error('Invalid campaign profile');
  G.HonroEquipment.validateProfile(p,{debug});
+ // A lamp turn from another map edition is dropped; the journey itself stays.
+ const lamp=p.honroLamp;
+ if(lamp!==undefined&&(!object(lamp)||!Number.isFinite(lamp.rank)||!validTurn(lamp.battle)||lamp.battle.honroStage!==p.lastStage))delete p.honroLamp;
  for(const key of ['desktopHud','touchHud'])p.settings[key]=controlScale(key,p.settings[key]);
  return p;
 }
