@@ -49,6 +49,7 @@ async function prepare(packet,ready){
   let wood=null;
   inn?.scene.traverse(o=>{if(!wood&&o.isMesh&&o.material.name==='RB_wood_old'&&o.material.normalMap)wood=o.material;});
   let cover,forest;
+  const [px0,py0,px1,py1]=ground.play,beyond=(x,y)=>x<px0-2||x>px1+2||y<py0-2||y>py1+2;
   const lampPoint=new THREE.Vector3();
   const rebirth={
     look,packet,ground,props,tavern,cast,lamps:tavern?.lamps.map(p=>[p.x,p.z,p.y]),
@@ -81,7 +82,7 @@ async function prepare(packet,ready){
       },
       finish(finish){const shaped=ground.shape(finish.ground);ground.paint(finish);return {...finish,ground:shaped};},
       material:key=>key==='cteGround'?ground.material('ground'):key==='bodyRock'||key==='cliff'?ground.material('rock'):key==='water'?waterMaterial():null,
-      rock:positions=>sculptRock(positions,(x,z)=>z<0?.9:.055,(x,z)=>z<0?2.2:.42),
+      rock:positions=>sculptRock(positions,(x,z)=>beyond(x,z)?.5:.06,(x,z)=>beyond(x,z)?1.6:.42),
       dress(group,spatial,meshes){
         const t0=performance.now();
         const ring=new THREE.Mesh(ground.ring(),ground.material('ground'));

@@ -1,4 +1,5 @@
 import {THREE} from '../../characters/world-api.mjs';
+import {PASS} from './m1/pass.mjs';
 
 const {clamp,lerp,smoothstep}=THREE.MathUtils;
 const layerCount=8,layerSize=1024;
@@ -44,6 +45,8 @@ export function createGround(packet,art){
   const {origin,width,height,cellMeters:cell}=packet.cte.grid;
   const [ox,oy]=origin,W=width*cell,H=height*cell;
   const route=packet.campaign.rest.route,road=route.filter((_,i)=>i%3===0);
+  // The climb is one more worn way; the log chutes are bare, scoured earth.
+  const ways=[road,PASS.climb.filter((_,i)=>i%2===0)],chutes=PASS.logs.map(({at,dir,run})=>[at,[at[0]+dir[0]*run,at[1]+dir[1]*run]]);
   const play=packet.cte.playBounds??packet.playBounds??[6.4,6.4,65.6,56.8];
   const yard={x:-21.6,y:60.2,radius:9.5};
   const step=.4,nx=Math.round(W/step)+1,ny=Math.round(H/step)+1;
@@ -83,18 +86,20 @@ export function createGround(packet,art){
       }
     return out;
   }
-  const roadAt=(x,y)=>{
+  const lineAt=(line,x,y)=>{
     let best=Infinity;
-    for(let i=1;i<road.length;i++){
-      const [ax,ay]=road[i-1],dx=road[i][0]-ax,dy=road[i][1]-ay,t=clamp(((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1),0,1);
+    for(let i=1;i<line.length;i++){
+      const [ax,ay]=line[i-1],dx=line[i][0]-ax,dy=line[i][1]-ay,t=clamp(((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1),0,1);
       const u=x-ax-dx*t,v=y-ay-dy*t,d=u*u+v*v;if(d<best)best=d;
     }
     return Math.sqrt(best);
   };
+  const roadAt=(x,y)=>Math.min(...ways.map(line=>lineAt(line,x,y)));
+  const chuteAt=(x,y)=>Math.min(...chutes.map(line=>lineAt(line,x,y)));
   function survey(finish){
     raster(finish.positions,finish.indices,raw);
     for(let i=0;i<raw.length;i++)if(raw[i]===-Infinity)raw[i]=raw[i-1]??0;
-    const broad=blur(raw,2.6),near=blur(raw,.95);
+    const broad=blur(raw,1.15),near=blur(raw,.95);
     for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
       const x=ox+i*step,y=oy+j*step,k=j*nx+i;
       const road=routeDistance[k]=roadAt(x,y);
@@ -104,7 +109,7 @@ export function createGround(packet,art){
       const hill=wild[k]=Math.min(smoothstep(road,2.6,7),smoothstep(field,1.2,6),smoothstep(home,.8,6));
       // Closer in, only the stair-cut banks are rounded off.
       const bank=Math.min(smoothstep(road,1.15,2.3),smoothstep(field,.5,1.6),smoothstep(home,.4,1.6))*(1-hill);
-      const rough=(fbm(x*.16+7,y*.16-3,4,5)-.5)*2.1+(1-Math.abs(2*noise(x*.34,y*.34,17)-1))*.55-.2;
+      const rough=(fbm(x*.31+7,y*.31-3,4,5)-.5)*1.1+(1-Math.abs(2*noise(x*.34,y*.34,17)-1))*.45-.2;
       free[k]=hill+bank;
       soft[k]=free[k]>0?((broad[k]+rough)*hill+near[k]*bank)/free[k]:raw[k];
     }
@@ -194,7 +199,8 @@ export function createGround(packet,art){
       const wx=(fbm(x*.55,y*.55,3,61)-.5)*1.25,wy=(fbm(x*.55+9,y*.55,3,67)-.5)*1.25,edge=(fbm(x*2.1,y*2.1,3,71)-.5)*.42;
       const road=at(routeDistance,x+wx*.45,y+wy*.45),home=Math.hypot((x-yard.x)*.95+wx,(y-yard.y)*1.15+wy);
       const trodden=Math.max(1-smoothstep(road+edge*.8,.35,1.35),(1-smoothstep(home+edge*3,4.6,8.2))*.97,smoothstep(sample(soilSoft,x+wx,y+wy)+edge,.34,.72)*.92);
-      mask[k]=255*clamp(trodden,0,1);
+      const slide=1-smoothstep(chuteAt(x+wx*.5,y+wy*.5)+edge*1.2,.9,2.1);
+      mask[k]=255*clamp(Math.max(trodden,slide*.94),0,1);
       mask[k+1]=255*smoothstep(sample(stoneSoft,x+wx,y+wy)+edge,.36,.66);
       mask[k+2]=255*clamp(at(damp,x+wx*.3,y+wy*.3)+edge*.35*(at(damp,x,y)>0?1:0),0,1);
       mask[k+3]=255*clamp(shade[j*mw+i],.12,1);

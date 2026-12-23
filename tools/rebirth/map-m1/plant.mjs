@@ -1,0 +1,78 @@
+// Woods, brush and loose stone, set where they frame a view or give cover.
+import {YARD,CLIMB,LAMPS,LOGS,TREE,SHRINE,CAIRN,CART,CAMP,WALK,PLAY} from './plan.mjs';
+import {hash,fbm,noise,smooth,nearest,clamp} from './sculpt.mjs';
+import {ANCHORS,ACTORS,SPAWNS,CUES} from './story.mjs';
+
+const r3=v=>+v.toFixed(3);
+export function plant(land,{inn,spots,onRock}){
+  const out=[],taken=[];
+  const radius={pine_a:.55,pine_b:.55,'naru-pine':.6,rock_large:1.5,rock_small:.8,schist:1.0,bedrock:1.6,washstones:.9,shrub:.6,fern:.5,'mountain-grass':.4,deadfall:1.6,stump:.5};
+  for(const e of inn)taken.push([e.x,e.y,(radius[e.asset]??1.2)*(e.scale??1)]);
+  for(const xy of [...Object.values(ANCHORS).filter(Array.isArray),...[...Object.values(ACTORS),...Object.values(SPAWNS)].map(a=>a.site).filter(Array.isArray)])taken.push([...xy,1.15]);
+  for(const [p,r] of [[TREE.xy,5.2],[SHRINE.xy,3.4],[CAIRN.xy,2.6],[CART.xy,3.0],[CAMP.xy,3.2],...LAMPS.map(l=>[l.xy,1.5]),...LOGS.map(l=>[l.xy,2.6])])taken.push([...p,r]);
+  const route=[...land.climb,land.walk];
+  const way=(x,y)=>route.reduce((b,l)=>{const n=nearest(l,x,y);return n.d<b.d?n:b;},{d:Infinity});
+  const chute=(x,y)=>Math.min(...LOGS.map(l=>nearest([l.xy,[l.xy[0]+l.dir[0]*(l.run+5),l.xy[1]+l.dir[1]*(l.run+5)]],x,y).d));
+  const clear=(x,y,r)=>!onRock(x,y,r*1.35+.3)&&taken.every(([a,b,c])=>Math.hypot(x-a,y-b)>c+r)&&spots.every(({rect:q})=>q.width>10||x<q.x-r-.1||y<q.y-r-.1||x>q.x+q.width+r+.1||y>q.y+q.height+r+.1);
+  const water=(x,y)=>{const n=nearest(land.stream,x,y);return n.d-n.row[3];};
+  const flats=(x,y)=>Math.min(99,...CLIMB.filter(c=>c.flat).map(c=>Math.hypot(x-c.at[0],y-c.at[1])-c.flat));
+  const inside=(x,y,m=0)=>x>PLAY[0]-m&&x<PLAY[2]+m&&y>PLAY[1]-m&&y<PLAY[3]+m;
+  const put=(asset,id,x,y,scale,extra={})=>{const r=radius[asset]*scale;taken.push([x,y,r]);out.push({asset,id,kind:'doodad',x:r3(x),y:r3(y),rotation:r3(hash(x*97|0,y*89|0,5)*6.283),scale:r3(scale),surfaceId:'ground',slopeAdapt:true,...extra});};
+  const pineKind=(seed,strong=.49)=>({trunkExtension:r3(2.1+hash(seed,3)*.9),variation:{version:1,seed,strength:strong,profile:'red-pine',parameters:{bend:r3(hash(seed,11)*2-1),crown:r3(hash(seed,12)*2-1),spread:r3(hash(seed,13)*2-1),tint:r3(hash(seed,14)*2-1)}}});
+
+  // Moved with the walk: the knot tree, the last lantern, two ferns that stir.
+  // (placed by build through inn.moved)
+
+  // Pines. Stands gather on shoulders and leave the trail its sky.
+  let n=0;
+  const step=2.7;
+  for(let j=0;j<60;j++)for(let i=0;i<58;i++){
+    const x=-60+(i+.5+(hash(i,j,1)-.5)*.95)*step*.86,y=-62+(j+.5+(hash(i,j,2)-.5)*.95)*step*.9;
+    if(x<-58||x>72||y>79)continue;
+    const q=way(x,y),near=q.d;
+    if(near>17&&!inside(x,y,3)||near>26)continue;
+    const home=Math.hypot(x-YARD.x,y-YARD.y);
+    if(home<15)continue;
+    const flat=flats(x,y),slope=Math.atan(land.slopeAt(x,y))*57.3,level=land.at(x,y);
+    if(slope>47||water(x,y)<1.5||chute(x,y)<2.5)continue;
+    const south=q.row&&y>q.row[1]?1:0;             // camera side of the trail
+    if(near<q.row[3]+(south?1.5:1.0)||flat<(south?1.6:.4))continue;
+    const stand=fbm(x*.085+4,y*.085-2,3,91);
+    let want=smooth(stand,.36,.60)*.92+.05;
+    want*=1-.55*smooth(level,21,27);                 // the wood thins towards the crest
+    want*=south&&near<8?.55:1;
+    // Views kept open: up the gorge from the walk, and out over the lip of the yard.
+    if(y<58&&y>14&&x<22&&x>-2&&water(x,y)<9)want*=.22;
+    if(y>9&&y<22&&x<-9&&x>-27)want*=.35;
+    if(hash(i,j,3)>want)continue;
+    const scale=.86+.62*hash(i,j,4)*(level>22?.6:1);
+    if(!clear(x,y,.95))continue;
+    put(hash(i,j,6)<.55?'pine_a':'pine_b','pine-m1-'+(++n),x,y,Math.min(1.55,scale),pineKind(1000+i*97+j*13));
+  }
+  // Loose rock below the walls, on banks and as cover beside each clearing.
+  const cover=[
+    ['rock_large',27.9,27.6,.95],['rock_large',22.0,26.4,.9],['rock_small',29.0,22.6,1.2],['rock_large',17.4,18.6,.8],['schist',25.6,16.6,1.1],
+    ['rock_large',-11.6,5.0,.95],['schist',-13.4,10.2,1.1],['rock_large',-25.2,3.0,.9],['rock_small',-14.6,-1.4,1.3],
+    ['rock_large',-13.8,-16.4,.85],['schist',-4.6,-14.6,1.1],['rock_small',5.8,-24.8,1.2],['rock_large',13.0,-19.6,.9],
+    ['rock_large',32.6,-14.6,.85],['schist',38.2,-26.2,1.1],['rock_large',33.4,-31.6,.9],
+    ['rock_large',24.6,-37.2,1.0],['schist',20.8,-34.6,1.15],['rock_large',12.4,-36.2,.95],['rock_small',11.6,-46.8,1.3],
+  ];
+  cover.forEach(([asset,x,y,s],i)=>{if(clear(x,y,radius[asset]*s*.8))put(asset,'cover-m1-'+i,x,y,s);});
+  let k=0;
+  for(let j=0;j<78;j++)for(let i=0;i<72;i++){
+    const x=-60+(i+hash(i,j,21))*1.85,y=-64+(j+hash(i,j,22))*1.85;
+    if(x<-57||x>71||y>78)continue;
+    const q=way(x,y);if(q.d>15&&!inside(x,y,0)||q.d>22)continue;
+    if(Math.hypot(x-YARD.x,y-YARD.y)<15)continue;
+    const slope=Math.atan(land.slopeAt(x,y))*57.3,wet=water(x,y),c=chute(x,y);
+    if(c<2.0||q.d<q.row[3]+.5||flats(x,y)<.2&&hash(i,j,29)>.2)continue;
+    const pick=hash(i,j,23),grove=fbm(x*.11,y*.11,3,95);
+    if(wet<2.6&&wet>.2&&slope<50&&pick<.36){const a=pick<.14?'washstones':'rock_small',s=.7+.6*hash(i,j,24);if(clear(x,y,radius[a]*s*.7))put(a,'bank-m1-'+(++k),x,y,s);continue;}
+    if(slope>26&&slope<48&&pick<.05+.10*smooth(slope,26,42)){const a=pick<.05?'rock_large':pick<.09?'schist':'rock_small',s=.7+.5*hash(i,j,25);if(clear(x,y,radius[a]*s*.8))put(a,'scree-m1-'+(++k),x,y,s);continue;}
+    if(slope<38&&wet>.6){
+      const t=hash(i,j,26);
+      if(t<.05+.16*smooth(grove,.45,.62)){const a=hash(i,j,27)<.5?'fern':hash(i,j,27)<.78?'shrub':'mountain-grass',s=.8+.55*hash(i,j,28);if(clear(x,y,.35))put(a,'under-m1-'+(++k),x,y,s);}
+    }
+  }
+  return out;
+}
