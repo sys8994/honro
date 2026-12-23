@@ -47,7 +47,7 @@ export function createGround(packet,art){
   const [ox,oy]=origin,W=width*cell,H=height*cell;
   const route=packet.campaign.rest.route,road=route.filter((_,i)=>i%3===0);
   // The climb is one more worn way; the log chutes are bare, scoured earth.
-  const ways=[road,PASS.climb.filter((_,i)=>i%2===0)],chutes=PASS.logs.map(({at,dir,run})=>[at,[at[0]+dir[0]*run,at[1]+dir[1]*run]]);
+  const ways=[road,PASS.route],chutes=PASS.logs.map(({xy:at,dir,run})=>[at,[at[0]+dir[0]*run,at[1]+dir[1]*run]]);
   const play=packet.cte.playBounds??packet.playBounds??[6.4,6.4,65.6,56.8];
   const yard={x:-21.6,y:60.2,radius:9.5};
   const step=.4,nx=Math.round(W/step)+1,ny=Math.round(H/step)+1;
@@ -115,7 +115,7 @@ export function createGround(packet,art){
       soft[k]=free[k]>0?((broad[k]+rough)*hill+near[k]*bank)/free[k]:raw[k];
     }
   }
-  const lift=(x,y)=>x<ox||y<oy||x>ox+W||y>oy+H?0:at(free,x,y)*(at(soft,x,y)-at(raw,x,y));
+  const lift=(x,y)=>{const f=x<ox||y<oy||x>ox+W||y>oy+H?0:at(free,x,y);return f&&f*(at(soft,x,y)-at(raw,x,y));};
   const inner=(x,y)=>lerp(at(raw,x,y),at(soft,x,y),at(free,x,y));
   // Beyond the compiled map: wooded shoulders that rise towards the panorama.
   function outer(x,y){
