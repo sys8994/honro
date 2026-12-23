@@ -315,6 +315,7 @@ body:has(.ui2-rest-view[data-entry-reveal]) :is(#equipment-acquired,#bgm-now-pla
   background:linear-gradient(90deg,transparent,#19140eee 18% 82%,transparent);text-shadow:0 1px 2px #080703;
 }
 .honro #app .ui2-walk-hint[hidden]{display:none}
+.honro #app .ui2-rest-skip[data-quiet]:focus-visible{outline:0;box-shadow:none}
 .honro #app .ui2-rest-skip{
   position:absolute;z-index:4;right:max(12px,env(safe-area-inset-right));
   bottom:max(12px,env(safe-area-inset-bottom));min-height:44px;
@@ -338,6 +339,7 @@ body:has(.ui2-rest-view[data-entry-reveal]) :is(#equipment-acquired,#bgm-now-pla
   border:0;background:transparent;box-shadow:none;
   pointer-events:auto;touch-action:manipulation;
 }
+.ui2-rest-view[data-leaning]~.ui2-rest-targets .rest-talk-bubble{visibility:hidden}
 .rest-talk-mark{
   --bubble-size:clamp(20px, calc(var(--rest-actor-height,90px) * .30), 37px);
   position:relative;display:grid;place-items:center;box-sizing:border-box;

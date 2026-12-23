@@ -35,6 +35,23 @@ export function innDrift(t,weight,eye,target,out){
   return out.set(eye.x+rx*side+dx/size*near,eye.y+rise,eye.z+rz*side+dz/size*near);
 }
 
+// While they talk the lens walks in on the two of them, and holds them above
+// the panel. It stops short of anything that would come between.
+export function talkPose({eye,target,fov},aspect,heads,clear){
+  const mid=heads[0].clone().add(heads[1]).multiplyScalar(.5),away=eye.clone().sub(mid),flat=Math.hypot(away.x,away.z)||1;
+  const pair=heads[1].clone().sub(heads[0]),span=Math.abs(pair.x*away.z-pair.z*away.x)/flat;
+  const half=Math.tan(fov*Math.PI/360),wide=half*aspect;
+  let near=clamp(Math.max(span/(wide*.52),.80/(half*.42))/flat,.42,1);
+  const at=eye.clone(),look=target.clone();
+  for(;near<.98;near+=.08){
+    at.set(mid.x+away.x*near,mid.y+.28+(away.y-.28)*near,mid.z+away.z*near);
+    if(clear(eye,at)&&heads.every(head=>clear(at,head)))break;
+  }
+  if(near>=.98)return null;
+  look.copy(mid);look.y-=flat*near*half*.40;
+  return {eye:at,target:look};
+}
+
 export function createMoths(own,at,count=2){
   const wing=[],who=[];
   for(let i=0;i<count;i++)for(const side of [-1,1]){wing.push(0,0,-.3, side,.0,-.55, side*.8,0,.5);for(let k=0;k<3;k++)who.push(i,k?side:0);}

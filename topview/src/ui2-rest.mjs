@@ -14,7 +14,7 @@ import {createOpening} from './rebirth/m1/opening.mjs';
 import {createWalk,trailWidth,walkLine} from './rebirth/m1/walk.mjs';
 import {createWalkCamera} from './rebirth/m1/walk-camera.mjs';
 import {bindWalk} from './rebirth/m1/walk-input.mjs';
-import {gazeAlong,innDrift,mountainGaze} from './rebirth/m1/inn-life.mjs';
+import {gazeAlong,innDrift,mountainGaze,talkPose} from './rebirth/m1/inn-life.mjs';
 import {bindHoldAction} from './hold-action.mjs';
 import {createSeoloRestBow} from './seolo-rest-bow.mjs';
 import {addTavernMeal} from './tavern-meal.mjs';
@@ -335,6 +335,19 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
     }
   }
 
+  // It leans in for the talk and home again after; the labels wait until it is.
+  let leaning=0,talkView=null,talkEye=null;
+  const restHold=new THREE.Vector3();
+  function talkLens(dialogue,dt){
+    const pair=tavern&&dialogue&&dialogueLines===dialogue.lines&&participants.length===2?participants.map(entry=>heads.get(entry)):null;
+    if(pair&&(!talkEye||!talkEye.equals(restEye))){
+      const free=(a,b)=>{const from={x:a.x,y:a.z,z:a.y},to={x:b.x,y:b.z,z:b.y};return !layout.sweep(from,to,.12)&&!layout.visual.blocked(from,to,.5);};
+      talkEye=restEye.clone();
+      talkView=talkPose({eye:restEye,target:viewTarget,fov:camera.fov},camera.aspect,pair.map(head=>head.getWorldPosition(new THREE.Vector3())),free);
+    }
+    leaning=talkView?THREE.MathUtils.clamp(leaning+(pair?dt/3.4:-dt/1.7),0,1):0;
+    view.toggleAttribute('data-leaning',!!dialogue||leaning>0);
+  }
   // The lens search audits scenery and is not free; resize and orbit reuse it.
   const basePoses=new Map(),probe=new THREE.PerspectiveCamera(40,1,.08,200);
   function basePose(aspect,lensZoom){
@@ -640,8 +653,12 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
       }
     }else if(!departure&&mode==='rest'&&mapView.rebirth&&!reduced.matches&&!warming){
       settled+=Math.min(elapsed,.1);
-      innDrift(time,THREE.MathUtils.smoothstep(settled,0,4),restEye,viewTarget,camera.position);
-      camera.lookAt(viewTarget);camera.updateMatrixWorld();
+      talkLens(app.dialogue,Math.min(elapsed,.05));
+      const near=THREE.MathUtils.smootherstep(leaning,0,1);
+      wantedTarget.copy(viewTarget);restHold.copy(restEye);
+      if(near){restHold.lerp(talkView.eye,near);wantedTarget.lerp(talkView.target,near);}
+      innDrift(time,THREE.MathUtils.smoothstep(settled,0,4),restHold,wantedTarget,camera.position);
+      camera.lookAt(wantedTarget);camera.updateMatrixWorld();
     }
     const wasAtArrival=departure?.shown;
     const veil=departure?.veil;
@@ -1038,6 +1055,8 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
       const skip=document.createElement('button');
       skip.className='ui2-rest-skip';skip.textContent='건너뛰기';
       skip.title='2초간 누르면 출발 연출을 건너뜁니다';skip.type='button';
+      // Held keys walk her now; the ring waits for someone who is tabbing.
+      skip.dataset.quiet='';skip.addEventListener('blur',()=>delete skip.dataset.quiet,{once:true});
       const cancelHold=bindHoldAction(skip,()=>{
         if(!departure||departure.arrived||departure.veil)return;
         departure.veil={time:reduced.matches?.24:0};view.style.background='#000';
@@ -1063,13 +1082,14 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
       const walk=createWalk({route,floor:layout.floor,cues:tavern,width:trail,facing:face});
       const end=mapView.entryLens(walk.end,width,height,{x:Math.sin(walk.end.heading),y:Math.cos(walk.end.heading)});
       const lens=createWalkCamera({route,floor:layout.floor,cues:tavern,length:walk.length,ground:groundHeight,
-        start:{eye:camera.position.clone(),target:viewTarget.clone(),fov:camera.fov},discovery:mapView.discovery,
-        clearEye:mapView.clearEye,entryLens:mapView.entryLens});
+        start:{eye:camera.position.clone(),target:(leaning?wantedTarget:viewTarget).clone(),fov:camera.fov},discovery:mapView.discovery,
+        clearEye:mapView.clearEye,entryLens:mapView.entryLens,
+        walls:layout.visual.rows.filter(row=>row.shape==='box'&&row.radius>1.25&&row.top>1.6)});
       const hands=bindWalk(view.parentElement,{look:lens.look,
         blocked:()=>!departure||departure.arrived||!!departure.veil||app.modal.classList.contains('open')});
       // A far voice off the slope beyond the first encounter.
-      const last=route.at(-1),near=route.at(-Math.min(route.length,24));
-      Object.assign(howlAt,{x:last.x+(last.x-near.x)*9,y:last.y+(last.y-near.y)*9,z:last.z+12});
+      const top=route.at(-1),near=route.at(-Math.min(route.length,24));
+      Object.assign(howlAt,{x:top.x+(top.x-near.x)*9,y:top.y+(top.y-near.y)*9,z:top.z+12});
       departure={guest:lastGesture,commit,skip,caption,status,message,retry,toolbar,cancelHold,hint,hands,walk,lens,viewport:fieldViewport,
         ownsProfile:captureRestProfile(app),wait:0,heard:new Set(),targets:controls.targets,elapsed:0,bowRestTime:bowRestTime(),
         gait:{clip:'Idle',facing:face,seconds:time},glance:0,nod:0,steps:0,settled:false,end};
