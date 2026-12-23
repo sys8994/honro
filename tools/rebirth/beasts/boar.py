@@ -151,7 +151,7 @@ def coat(P, N):
     c = mix(c, full('#6f6252'), mud*.45)
     clot = smooth(n2, .66, .84)*smooth(noise(P, 11, 77, 2), .45, .62)
     c = mix(c, full('#1e1916'), clot*.7)
-    return c*(.84+.32*n2)[:, None]
+    return rich(c, 1.35)*(.84+.32*n2)[:, None]
 
 
 def shade(c):

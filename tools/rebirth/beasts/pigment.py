@@ -8,6 +8,12 @@ def mix(a, b, t):
     return a*(1-t[:, None])+b*t[:, None]
 
 
+def rich(c, k):
+    """push a colour away from its own grey: moonlight takes most of it back"""
+    g = (c @ V(.2126, .7152, .0722))[:, None]
+    return np.maximum(g+(c-g)*k, .002)
+
+
 def near_line(P, pts):
     """distance to a polyline"""
     d = np.full(len(P), 9.)

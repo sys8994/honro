@@ -70,10 +70,10 @@ def coat(P, N):
     head, leg, throat, neck = zones(P, N)
     full = lambda h: np.broadcast_to(hexc(h), P.shape)
     n1, n2 = noise(P, 6, 2, 3), noise(P, 28, 6, 2)
-    c = mix(full('#544a3f'), full('#6a5e50'), n1)
+    c = mix(full('#635749'), full('#786a59'), n1)
     back = smooth(y-.5*x+.07*(n1-.5), .93, 1.05)*(1-head)
-    c = mix(c, full('#2e2722'), back*.85)
-    c = mix(c, full('#3b332b'), np.clip(throat*.75+neck*.55, 0, 1))
+    c = mix(c, full('#3a312a'), back*.80)
+    c = mix(c, full('#4a3f34'), np.clip(throat*.75+neck*.55, 0, 1))
     c = mix(c, full('#7b7060'), smooth(-N[:, 1], .1, .7)*smooth(y, .55, .7)*(z < .24)*.7)
     # frost of age: muzzle, brow and the ends of the throat hair
     face = smooth(z-.25*(1.2-y), .56, .67)*head
@@ -90,7 +90,7 @@ def coat(P, N):
     # moss has taken in the matted hair along the withers
     moss = smooth(noise(P, 15, 71, 3)+.35*(N[:, 1]-.6), .52, .68)*smooth(N[:, 1], .35, .8)*smooth(y, .96, 1.03)*(1-head)*(z < .34)
     c = mix(c, full('#434a2c')*(.6+.8*n2)[:, None], moss*.85)
-    return c*(.86+.28*n2)[:, None]
+    return rich(c, 1.45)*(.86+.28*n2)[:, None]
 
 
 def shade(c):
@@ -111,9 +111,9 @@ def mane(P, N):
     head, leg, throat, neck = zones(P, N)
     withers = smooth(N[:, 1], .3, .8)*(1-head)*smooth(y, .95, 1.03)*(z > -.2)
     d = d+(.9*withers+.35*(1-leg)*(1-head)*smooth(y, .72, .85))*(1-marks(P))
-    beard = np.exp(-((z-.56)/.07)**2)*(N[:, 1] < -.2)*(y > 1.08)
-    d = d+3.0*beard*(1-smooth(z, .60, .64))
-    L = L+.034*throat+.018*neck+.020*withers+.050*beard
+    beard = np.exp(-((z-.50)/.05)**2)*(N[:, 1] < -.2)*(y > 1.08)
+    d = d+2.0*beard*(1-smooth(z, .55, .58))
+    L = L+.034*throat+.018*neck+.020*withers+.026*beard
     return L, W+.003*throat+.002*withers, d, lift+.10*withers
 
 
@@ -124,7 +124,7 @@ def eyes(names):
 
 
 # ---------------------------------------------------------------- what hangs on him
-DYES = ['#5a2620', '#232d3f', '#6d5430', '#7d7667', '#26313f', '#36422f', '#867e6d']
+DYES = ['#4f2a24', '#7a7263', '#2a313d', '#6b6353', '#655136', '#857c6b', '#4a2a28', '#303845']
 
 
 def hang(names):
@@ -139,22 +139,25 @@ def hang(names):
         return p[i, :3]*V(sx, 1, 1), unit(d*V(sx, 1, 1)), p[i, 3]
     out = dict(v=[], n=[], uv=[], s=[], c=[], f=[]); count = [0]
 
-    def ribbon(p, side, w, length, cell, dye, rows, phase, drape=None, taper=.8):
+    def ribbon(p, side, w, length, cell, dye, rows, phase, drape=None, taper=.8, twist=0.):
         """drape: second knot; the strip then hangs as a swag between the two"""
         side = unit(side*V(1, .15, 1)); nrm = unit(np.cross(side, V(0, -1, 0)))
         u0 = cell/8+.006; u1 = (cell+1)/8-.006
         cols = 2 if drape is None else 7
         for r in range(rows+1):
             q = r/rows
+            a = twist*q; turned = V(side[0]*np.cos(a)-side[2]*np.sin(a), side[1], side[0]*np.sin(a)+side[2]*np.cos(a))
+            if drape is None:
+                nrm = unit(np.cross(turned, V(0, -1, 0)))
             for k in range(cols):
                 e = k/(cols-1)
                 if drape is None:
                     ww = w*(1.0-(1-taper)*q)*(.62 if r == 0 else 1)
-                    at, down = p+side*(e-.5)*ww, q*length
+                    at, down = p+turned*(e-.5)*ww, q*length
                 else:
                     at, down = p+(drape-p)*e, length[0]*4*e*(1-e)+q*length[1]*(.55+.45*np.sin(np.pi*e))
                 out['v'].append(at); out['n'].append(nrm); out['s'].append((down, phase))
-                out['uv'].append((u0+(u1-u0)*(e if drape is None else (e*1.0)), .996-q*.99)); out['c'].append(dye)
+                out['uv'].append((u0+(u1-u0)*(e if drape is None else (e*1.0)), .996-q*.99)); out['c'].append(dye*(1-.45*q)+V(.030, .026, .021)*.45*q)
         k = count[0]
         for r in range(rows):
             for j in range(cols-1):
@@ -172,12 +175,12 @@ def hang(names):
     for i, (rows, q, sx, length, w) in enumerate(strips):
         rows = np.asarray(rows)
         p, d, r = on(rows, q, sx)
-        ribbon(p-V(0, r*.6, 0), turn(d, i), w*(.8+.5*rng.random()), length, i % 5, dye(i), 6, rng.random())
+        ribbon(p-V(0, r*.6, 0), turn(d, i), w*rng.uniform(.55, 1.45), length*rng.uniform(.7, 1.15), i % 5, dye(i), 6, rng.random(), taper=rng.uniform(.45, .95), twist=rng.uniform(-2.2, 2.2))
         if i % 3 == 0:   # the short tail of the knot
             ribbon(p-V(0, r*.6, 0), turn(d, i+1), w*.8, length*.38, (i+2) % 5, dye(i), 3, rng.random())
     # one torn sheet caught between two tines of the whole side
     a, _, ra = on(ROYAL, .62, 1); b, _, rb = on(MAIN, .78, 1)
-    ribbon(a, b-a, 0, (.07, .30), 5, hexc('#5a2620')*.95, 5, .37, drape=b)
+    ribbon(a, b-a, 0, (.07, .30), 5, hexc('#4f2a24')*.9, 5, .37, drape=b)
     # moss, thickest where the beam lies flat
     beams = [(MAIN, .15, .72, 22), (TREZ, .1, .6, 5), (BACK, .1, .8, 7), (ROYAL, .05, .4, 4), (BEZ, .1, .6, 4)]
     for sx in (1, -1):

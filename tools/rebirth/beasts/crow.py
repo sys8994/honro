@@ -76,7 +76,7 @@ def coat(P, N):
     head = zones(P)
     full = lambda h: np.broadcast_to(hexc(h), P.shape)
     n1, n2 = noise(P, 8, 2, 3), noise(P, 34, 6, 2)
-    c = mix(full('#20232b'), full('#2c2f39'), n1)
+    c = mix(full('#202227'), full('#2c2d33'), n1)
     c = mix(c, full('#25202c'), smooth(n2, .5, .8)*.6)
     c = mix(c, full('#3d3833'), smooth(-N[:, 1], .2, .9)*.55)      # sun-bleached, worn below
     c = mix(c, full('#17181d'), head*.6)
@@ -145,7 +145,7 @@ def plumes(names, far=False):
                 a = count+r*cols+k
                 out['f'] += [[a, a+1, a+cols], [a+1, a+cols+1, a+cols]]
         count += (rows+1)*cols
-    blue, brown, slate = hexc('#262a35'), hexc('#3a342f'), hexc('#1d1f27')
+    blue, brown, slate = hexc('#282a30'), hexc('#3a342f'), hexc('#1e1f23')
     for sx, S in ((1, 'L'), (-1, 'R')):
         wing, tip = 'wing'+S, 'tip'+S
         flip = lambda a: V(a)*V(sx, 1, 1)

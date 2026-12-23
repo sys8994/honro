@@ -196,7 +196,7 @@ def coat(P, N):
     c = mix(c, full('#6b5f52'), ear*.8)
     c = mix(c, full('#6d6152'), leg*.7)
     c = mix(c, full('#3a322a'), (1-smooth(y+.08*(n2-.5), .03, .17))*.75)
-    return c*(.88+.24*n2)[:, None]
+    return rich(c, 1.6)*(.88+.24*n2)[:, None]
 
 
 def shade(c):

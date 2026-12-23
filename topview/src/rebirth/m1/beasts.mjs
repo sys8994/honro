@@ -108,15 +108,15 @@ const sparkShader={
   vertexShader:`uniform float px,glow;attribute vec3 gaze;varying float vGlow;
     void main(){
       vec4 at=modelViewMatrix*vec4(position,1.);vec3 to=normalize(-at.xyz);
-      float seen=smoothstep(-.15,.35,dot(normalize((modelViewMatrix*vec4(gaze,0.)).xyz),to));
+      float seen=smoothstep(-.42,.10,dot(normalize((modelViewMatrix*vec4(gaze,0.)).xyz),to));
       at.xyz+=to*.035;gl_Position=projectionMatrix*at;
-      float size=projectionMatrix[1][1]*px*.5*.092/-at.z,shown=clamp(size,4.6,64.);
+      float size=projectionMatrix[1][1]*px*.5*.105/-at.z,shown=clamp(size,6.5,64.);
       gl_PointSize=shown;
       // Close by, the eye itself is the light; the spark steps back.
-      vGlow=seen*glow*(1.-smoothstep(7.,26.,size))*min(1.,.35+size/shown*.65);
+      vGlow=seen*glow*smoothstep(3.5,9.,-at.z*2.9/projectionMatrix[1][1])*min(1.,.45+size/shown*.55);
     }`,
   fragmentShader:`uniform vec3 ember;varying float vGlow;
-    void main(){float d=length(gl_PointCoord-.5)*2.;float a=exp(-d*d*6.5)-.0015;if(a<=0.||vGlow<=.003)discard;gl_FragColor=vec4(ember*(a*vGlow),1.);}`,
+    void main(){float d=length(gl_PointCoord-.5)*2.;float a=exp(-d*d*6.)-.0025;if(a<=0.||vGlow<=.003)discard;gl_FragColor=vec4(ember*vec3(1.,.82,.62)*(a*vGlow),1.);}`,
 };
 function sparks(eyes,skeleton){
   // Centres and gaze straight from the eyeballs, in the head bone's frame.
@@ -255,7 +255,7 @@ export class BeastPresence{
     this.glow=level;
     if(!this.eye)return;
     this.eye.material.emissiveIntensity=.62*level;
-    this.spark.material.uniforms.glow.value=1.55*level;
+    this.spark.material.uniforms.glow.value=2.3*level;
     this.spark.visible=level>.02&&this.eye.visible;
   }
 
@@ -314,7 +314,7 @@ export class BeastPresence{
     const wink=(time*.19+this.stagger*9)%1,lid=reduced?1:1-smoothstep(wink,.955,.965)*(1-smoothstep(wink,.975,.99));
     const smoulder=reduced?1:.90+.07*Math.sin(time*2.3+this.stagger*50)+.03*Math.sin(time*7.1+this.stagger*90);
     const crying=this.call>=0?.45:0;
-    const level=u.dead?(clip==='Death'?1-smoothstep(phase,.05,.75):0):(.34+.66*this.awake)*smoulder*lid*(1+crying);
+    const level=u.dead?(clip==='Death'?1-smoothstep(phase,.05,.75):0):(.45+.55*this.awake)*smoulder*lid*(1+crying);
     if(this.eye)this.eye.visible=!hidden;
     this.light(hidden?0:level);
     if(this.spark)this.spark.material.uniforms.px.value=height||720;

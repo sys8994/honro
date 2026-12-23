@@ -157,10 +157,10 @@ def coat(P, N):
     belly = smooth(-N[:, 1], .15, .75)*smooth(y, .40, .5)
     c = mix(c, np.broadcast_to(hexc('#a09379'), P.shape), belly*.7)
     face = smooth(z, .47, .56)*smooth(y, .5, .6)
-    c = mix(c, np.broadcast_to(hexc('#a39a88'), P.shape), face*.72)
+    c = mix(c, np.broadcast_to(hexc('#83775f'), P.shape), face*.66)
     bridge = smooth(z, .60, .72)*smooth(y, .70, .76)
     c = mix(c, np.broadcast_to(hexc('#37302b'), P.shape), bridge*.85)
-    ring = 1-smooth(np.linalg.norm((np.c_[x, y, z]-V(.050, .820, .583))/V(1, 1, 1.25), axis=1), .018, .040)
+    ring = 1-smooth(np.linalg.norm((np.c_[x, y, z]-V(.050, .820, .583))/V(1, 1, 1.25), axis=1), .018, .046)
     c = mix(c, np.broadcast_to(hexc('#231d1a'), P.shape), ring*.9)
     ear = smooth(y, .90, .97)*smooth(z, .38, .42)*(1-smooth(z, .5, .52))
     c = mix(c, np.broadcast_to(hexc('#3a302a'), P.shape), ear*.7)
@@ -170,7 +170,7 @@ def coat(P, N):
     c = mix(c, np.broadcast_to(hexc('#2c251e'), P.shape), mud*.8)
     clot = smooth(n2, .66, .84)*smooth(noise(P, 11, 77, 2), .45, .62)
     c = mix(c, np.broadcast_to(hexc('#29211b'), P.shape), clot*.75)
-    return c*(.80+.40*n2)[:, None]
+    return rich(c, 1.45)*(.80+.40*n2)[:, None]
 
 
 def shade(c):
