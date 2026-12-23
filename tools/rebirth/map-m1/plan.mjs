@@ -66,16 +66,16 @@ export const POOLS=[
 export const BAR=[[11.8,-8.2,3.25],[12.2,-3,3.2],[12.4,2.5,1.95],[12.6,9,1.62],[12.7,15.5,1.6],[12.2,20.5,.2],[11.4,27,-.85],[10.4,33.5,-.86],[10.6,39,-.6],[13.4,42.2,.2]];
 export const LAMPS=[
   {id:'lamp-foot',xy:[28.5,35.6]},{id:'lamp-bridge',xy:[1.6,8.6]},{id:'lamp-yard',xy:[-22.9,-.6]},
-  {id:'lamp-falls',xy:[-1.9,-23.2]},{id:'lamp-shelter',xy:[24.6,-22.9]},{id:'lamp-crest',xy:[23.4,-41.2]},
+  {id:'lamp-falls',xy:[-1.9,-23.2]},{id:'lamp-shelter',xy:[25.0,-21.5]},{id:'lamp-crest',xy:[23.4,-41.2]},
 ];
 export const LOGS=[
-  {id:'logs-yard',xy:[-15.6,-10.6],dir:[-.27,.963],run:21,count:7},
-  {id:'logs-brow',xy:[38.9,-31.4],dir:[-.08,.997],run:13,count:6},
+  {id:'logs-yard',xy:[-15.4,-12.5],dir:[-.27,.963],run:22,count:7},
+  {id:'logs-brow',xy:[34.6,-41.4],dir:[-.82,.572],run:9,count:6},
 ];
 export const TREE={xy:[8.6,-41.6],yaw:.6};
 export const SHRINE={xy:[21.4,-45.2],yaw:-.35};
 export const CAIRN={xy:[13.4,-44.2],yaw:0};
-export const CART={xy:[17.2,22.6],yaw:.65};
+export const CART={xy:[18.5,23.0],yaw:.65};
 export const CAMP={xy:[31.6,-20.6],yaw:-.6};
 
 // Mountain body: [x,y,z]. The surface runs smoothly through every point; ground marked with a radius keeps it.
@@ -114,3 +114,6 @@ export const WALLS=[
   {id:'under-camp',line:[[54,-19],[46,-15.4],[40,-12.6],[33,-10.4],[25,-10.8],[16.5,-13.5],[11,-14.5]],lift:5.6,soft:1.4,reach:7},
   {id:'under-crest',line:[[33,-30.6],[26,-30.2],[18,-28.6],[9.4,-30.4],[4.5,-34.5]],lift:4.0,soft:1.5,reach:6},
 ];
+
+// What people set down here, each on its own small shelf.
+export const PASS_SET={lamps:LAMPS,logs:LOGS,tree:TREE,shrine:SHRINE,cart:CART,camp:CAMP};

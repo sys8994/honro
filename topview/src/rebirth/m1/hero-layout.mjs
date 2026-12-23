@@ -20,15 +20,15 @@ const scenes={
   ],
   cart:[{id:'pass-cart',asset:'cart_wreck',at:[0,0]}],
 };
-// The yard lies behind the head of the chute; +y runs down it.
+// The yard lies along the terrace beside the first chute; +y runs down it.
 const yard=[
-  {id:'pass-chop',asset:'chop_block',at:[2.55,-2.0],turn:.6},
-  {id:'pass-rick-a',asset:'wood_rick_v1',at:[-2.7,-3.0],turn:.12},
-  {id:'pass-rick-b',asset:'wood_rick_v2',at:[.35,-3.75],turn:-.10},
-  {id:'pass-jige',asset:'jige',at:[3.65,-3.1],turn:-.5},
+  {id:'pass-chop',asset:'chop_block',at:[3.0,-.35],turn:.6},
+  {id:'pass-rick-a',asset:'wood_rick_v1',at:[-3.5,-.15],turn:.12},
+  {id:'pass-rick-b',asset:'wood_rick_v2',at:[4.9,-.5],turn:-.30},
+  {id:'pass-jige',asset:'jige',at:[3.3,-1.75],turn:-.5},
 ];
 // Wayside cairns stand by the lanterns, on the hill side of the path.
-const waymarks=[[1,'pass_cairn_v1',[1.25,-.75]],[3,'pass_cairn_v2',[-1.15,-.60]],[0,'pass_cairn_v2',[1.35,-.45]]];
+const waymarks=[[1,'pass_cairn_v1',[-1.35,-.55]],[3,'pass_cairn_v2',[-1.15,-.60]],[0,'pass_cairn_v2',[1.35,-.45]]];
 
 export function heroLayout(pass){
   const rows=[],put=(piece,anchor,yaw)=>{
@@ -36,7 +36,8 @@ export function heroLayout(pass){
     rows.push({id:piece.id,asset:piece.asset,x:round(x),y:round(y),rotation:round(yaw+(piece.turn??0)),scale:1,...(piece.loose?{loose:true}:null)});
   };
   for(const [name,pieces] of Object.entries(scenes))if(pass[name])for(const piece of pieces)put(piece,pass[name].xy,pass[name].yaw??0);
-  for(const [i,chute] of (pass.logs??[]).entries())for(const piece of yard)put({...piece,id:piece.id+(i?'-'+i:'')},chute.xy,Math.atan2(chute.dir[0],chute.dir[1]));
+  const [chute]=pass.logs??[];
+  if(chute)for(const piece of yard)put(piece,chute.xy,Math.atan2(chute.dir[0],chute.dir[1]));
   for(const [i,asset,at] of waymarks){const lamp=pass.lamps?.[i];if(lamp)put({id:'pass-cairn-'+i,asset,at,turn:i*1.7},lamp.xy,0);}
   return rows;
 }

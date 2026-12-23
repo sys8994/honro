@@ -127,7 +127,7 @@ export const PASS={
   },
   {
    "id": "lamp-shelter",
-   "xy": [24.6,-22.9]
+   "xy": [25,-21.5]
   },
   {
    "id": "lamp-crest",
@@ -137,16 +137,16 @@ export const PASS={
  "logs": [
   {
    "id": "logs-yard",
-   "xy": [-15.6,-10.6],
+   "xy": [-15.4,-12.5],
    "dir": [-0.27,0.963],
-   "run": 21,
+   "run": 22,
    "count": 7
   },
   {
    "id": "logs-brow",
-   "xy": [38.9,-31.4],
-   "dir": [-0.08,0.997],
-   "run": 13,
+   "xy": [34.6,-41.4],
+   "dir": [-0.82,0.572],
+   "run": 9,
    "count": 6
   }
  ],
@@ -163,7 +163,7 @@ export const PASS={
   "yaw": 0
  },
  "cart": {
-  "xy": [17.2,22.6],
+  "xy": [18.5,23],
   "yaw": 0.65
  },
  "camp": {

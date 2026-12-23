@@ -6,7 +6,8 @@ import {ANCHORS,ACTORS,SPAWNS,CUES} from './story.mjs';
 const r3=v=>+v.toFixed(3);
 export function plant(land,{inn,spots,onRock}){
   const out=[],taken=[];
-  const radius={pine_a:.55,pine_b:.55,'naru-pine':.6,rock_large:1.5,rock_small:.8,schist:1.0,bedrock:1.6,washstones:.9,shrub:.6,fern:.5,'mountain-grass':.4,deadfall:1.6,stump:.5};
+  const radius={pine_a:.55,pine_b:.55,'naru-pine':.6,rock_large:1.5,rock_small:.8,schist:1.0,bedrock:1.6,washstones:.9,shrub:.6,fern:.5,'mountain-grass':.4,deadfall:1.6,stump:.5,
+    'pass-lamp':.9,'log-pile':1.9,dangsan:3.2,seonang_dol:2.3,dangjip:2.2,pass_cairn_v1:.9,pass_cairn_v2:.8,chop_block:.7,wood_rick_v1:1.5,wood_rick_v2:1.2,jige:.7,lean_to:2.2,cart_wreck:2.4};
   for(const e of inn)taken.push([e.x,e.y,(radius[e.asset]??1.2)*(e.scale??1)]);
   for(const xy of [...Object.values(ANCHORS).filter(Array.isArray),...[...Object.values(ACTORS),...Object.values(SPAWNS)].map(a=>a.site).filter(Array.isArray)])taken.push([...xy,1.15]);
   for(const [p,r] of [[TREE.xy,5.2],[SHRINE.xy,3.4],[CAIRN.xy,2.6],[CART.xy,3.0],[CAMP.xy,3.2],...LAMPS.map(l=>[l.xy,1.5]),...LOGS.map(l=>[l.xy,2.6])])taken.push([...p,r]);

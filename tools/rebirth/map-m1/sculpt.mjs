@@ -1,7 +1,8 @@
 // Turns the plan into one height field. No brush history, no presets:
 // a smooth mountain through hand-set points, broken by walls, cut by water,
 // then trodden flat where people have walked for generations.
-import {GRID,YARD,CLIMB,WALK,BRIDGES,STREAM,MASS,WALLS,LOGS,LAMPS,POOLS,BAR} from './plan.mjs';
+import {heroEntities} from '../../../topview/src/rebirth/m1/hero-layout.mjs';
+import {PASS_SET,GRID,YARD,CLIMB,WALK,BRIDGES,STREAM,MASS,WALLS,LOGS,LAMPS,POOLS,BAR} from './plan.mjs';
 
 export const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 export const lerp=(a,b,t)=>a+(b-a)*t;
@@ -119,6 +120,13 @@ export function sculpt(old){
     const x=X(i),y=Y(j),q=nearest(c.line,x,y);if(q.d>3.4)continue;
     const along=q.t*c.run,edge=smooth(along,0,2)*(1-smooth(along,c.run-3,c.run));
     z[k]-=.42*edge*(1-smooth(q.d,.8,2.6))*smooth(trail[k],.4,2.4);
+  }
+  // A shelf for each thing people set down, at the height the hill has there.
+  const shelf={dangsan:0,seonang_dol:2.0,dangjip:2.1,lean_to:2.3,cart_wreck:1.8,wood_rick_v1:1.6,wood_rick_v2:1.25};
+  for(const [x0,y0,r] of [...LOGS.map(l=>[...l.xy,2.2]),...LAMPS.map(l=>[...l.xy,.95]),...heroEntities(PASS_SET).map(e=>[e.x,e.y,shelf[e.asset]??.9])]){
+    if(!r)continue;let sum=0,n=0;const near=[];
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const d=Math.hypot(X(i)-x0,Y(j)-y0);if(d>r+1.7)continue;const k=j*nx+i;near.push([k,d]);if(d<r){sum+=z[k];n++;}}
+    for(const [k,d] of near)z[k]=lerp(sum/n,z[k],smooth(d,r+.25,r+1.7));
   }
   // Water cuts last.
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){

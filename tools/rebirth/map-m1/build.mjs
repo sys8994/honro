@@ -2,12 +2,13 @@
 //   node tools/rebirth/map-m1/build.mjs [--check]
 import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
-import {GRID,PLAY,YARD,CLIMB,WALK,POOLS,LAMPS,LOGS,TREE,SHRINE,CAIRN,CART,CAMP} from './plan.mjs';
+import {GRID,PLAY,YARD,CLIMB,WALK,POOLS,LAMPS,LOGS,TREE,SHRINE,CAIRN,CART,CAMP,PASS_SET} from './plan.mjs';
 import {sculpt,fbm,noise,hash,smooth,nearest,clamp} from './sculpt.mjs';
 import {ROCKS} from './rocks.mjs';
 import {plant} from './plant.mjs';
 import {campaign,units,locations} from './story.mjs';
 import {buildCtePacket,resolveCteHydrology} from '../../../topview/src/cte/map.mjs';
+import {heroEntities} from '../../../topview/src/rebirth/m1/hero-layout.mjs';
 import {meshTerrainBody} from '../../../topview/src/cte/terrain-sculpt.mjs';
 
 const root=fileURLToPath(new URL('../../../',import.meta.url));
@@ -71,6 +72,13 @@ console.log('water',flowing.outlets.map(o=>o.from+'>'+(o.to??'out')).join(' '));
 for(const row of flowing.water)for(const [i,j] of row.halves??row.cells)mark(i,j);
 for(const {index} of flowing.patches??[])held[index>>1]=1;
 for(const b of structures)for(const [x,y] of [b.start,b.end])for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const [a,c]=cellOf(x,y);mark(a+i,c+j);}
+// The pass's own things: lamps to light, piles to let go, the made places.
+const made=[
+  ...LAMPS.map(({id,xy:[x,y]},i)=>({kind:'doodad',asset:'pass-lamp',id,x,y,rotation:round(i*1.3-.4)})),
+  ...LOGS.map(({id,xy:[x,y],dir})=>({kind:'doodad',asset:'log-pile',id,x,y,rotation:round(Math.atan2(dir[0],dir[1]))})),
+  ...heroEntities(PASS_SET),
+].map(e=>({...e,surfaceId:'ground'}));
+for(const e of made){const p=doodads[e.asset],r=(e.asset==='dangsan'?1.95:p.rx/40)+.35;for(let y=e.y-r;y<=e.y+r;y+=cell/2)for(let x=e.x-r;x<=e.x+r;x+=cell/2)if(Math.hypot(x-e.x,y-e.y)<=r+cell*.4)mark(...cellOf(x,y));}
 const roofAt=(i,j)=>Math.min(land.z[j*nx+i],land.z[j*nx+i+1],land.z[j*nx+nx+i],land.z[j*nx+nx+i+1]);
 source.terrainBodies=source.terrainBodies.filter(body=>{
   for(let tries=0;;tries++){
@@ -97,11 +105,11 @@ for(const body of source.terrainBodies)for(const f of meshTerrainBody(body)){
   for(let j=Math.floor((Math.min(...ys)-oy)/cell);j<=(Math.max(...ys)-oy)/cell;j++)for(let i=Math.floor((Math.min(...xs)-ox)/cell);i<=(Math.max(...xs)-ox)/cell;i++)
     if(i>=0&&j>=0&&i<w&&j<h&&hi>roofAt(i,j)-.1)stone[j*w+i]=1;}
 const onRock=(x,y,r)=>{const [i0,j0]=cellOf(x-r,y-r),[i1,j1]=cellOf(x+r,y+r);for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(stone[j*w+i])return true;return false;};
-source.entities=[...units(land),...inn.entities,...plant(land,{inn:inn.entities,spots,doodads,materials,onRock})];
+source.entities=[...units(land),...made,...inn.entities,...plant(land,{inn:[...inn.entities,...made],spots,doodads,materials,onRock})];
 const settle=()=>buildCtePacket(source,doodads,{draft:true});
 let packet=settle();
 console.log('rocks',source.terrainBodies.length,'settled in',Math.round(performance.now()-t0),'ms');
-const fixed=new Set([...units(land),...inn.entities].map(e=>e.id));
+const fixed=new Set([...units(land),...made,...inn.entities].map(e=>e.id));
 const dropped=[];
 for(let pass=0;pass<4;pass++){
   const wrong=new Set((packet.diagnostics??[]).map(d=>d.id));
