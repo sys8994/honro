@@ -148,6 +148,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     query.get('artqLamp')):null;
   // Prepared worlds retain the scene graph and decoded sources. Only the
   // selected view may attach a renderer to them.
+  const projectiles=()=>new WorldProjectiles(world,spatial,terrain.scale,projectileModels,
+        query.get('artq')!=='0'&&query.get('artqFx')!=='legacy',query.get('impact')!=='baseline',query.get('vfx3')!=='0',query.get('vfx4')!=='0',query.get('vfx5')!=='0');
+  let departingShots;
   let slot,screen,renderer,lighting,device,disposed=false;
   function bind(next){
     renderer=next;
@@ -163,6 +166,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   }
   function retire(){
     if(!slot)return;
+    departingShots?.dispose();
+    departingShots?.group.removeFromParent();
+    departingShots=null;
     const old=slot;
     slot=null;
     try{
@@ -470,6 +476,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const group=new THREE.Group(),sky=createSky();
       const actors=actorLibrary.create(group,terrain,projection);
       const battle={honroStage:map.meta.stage,round:1};
+      // Lamps and logs as the waiting battle left them, or all as first found.
+      const waiting=globalThis.HonroApp?.profile?.honroBattle;
+      rebirth?.pass?.update(waiting?.honroStage===battle.honroStage?waiting:battle,0,camera);
       const stillLook={mapRest:true,warmProps:rebirth?propsReport:null,reducedMotion:{matches:true},
         environmentReduced:matchMedia('(prefers-reduced-motion: reduce)'),tavernV3:layout.rest.departure?.version>=3};
       const arriving=[];
@@ -479,15 +488,18 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       let practicals,compiled,linking,upcoming;
       let discovery;
       world.add(group);
+      const lampLights=[];
       for(const [x,y,z] of rebirth?.lamps??layout.rest.lamps??[]){
         const glow=rebirth?new THREE.PointLight(0xffa04e,9,5.2,2):new THREE.PointLight(0xffaf61,6.3,3.1,2);
         glow.position.set(x,z,y);group.add(glow);
+        if(rebirth?.tavern)lampLights.push(glow);
       }
-      const threshold=tavernTargets&&new THREE.PointLight(0xffad62,7.8,4.1,2);
+      if(rebirth?.tavern)rebirth.tavern.lights=lampLights;
+      const threshold=tavernTargets&&(rebirth?new THREE.PointLight(0xffa04e,2.3,5,2):new THREE.PointLight(0xffad62,7.8,4.1,2));
       const glimpse=tavernTargets&&actors.createEntry({id:'tavern-forest-glimpse'},'stag');
       if(threshold){
         const {x,y,z}=tavernTargets.lantern;
-        threshold.position.set(x,z-.15,y);threshold.visible=!!rebirth;group.add(threshold);
+        threshold.position.set(x,z+(rebirth?.25:-.15),y);threshold.visible=!!rebirth;group.add(threshold);
         glimpse.root.visible=false;
       }
       for(const [id,{kind,site:[x,y]}] of entering){
@@ -507,6 +519,32 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         get renderer(){return renderer;},
         presented:()=>restView===view&&slot?.ready(),
         get paused(){return !slot?.gl||slot.state==='lost'||slot.state==='failed'||slot.gl.isContextLost();},
+        prepareDeparture(lens){
+          if(!rebirth?.tavern||view.released||view.paused||departingShots)return;
+          // Compile real shot materials on the live renderer. No second
+          // canvas, simulated shot or battle. The field takes ownership.
+          departingShots=projectiles();
+          departingShots.group.visible=false;
+          const draws=departingShots.prepare({units:[{loadout:['A01']}]},actors,stillLook.environmentReduced.matches);
+          const lights=[];
+          group.traverseVisible(node=>{if(node.isPointLight)lights.push(node);});
+          const first=renderer.info.programs.length;
+          try{
+            for(const light of lights)light.visible=false;
+            const batch=new THREE.Group();
+            batch.children.push(...draws);
+            lighting.compileOverlay?.(draws,lens);
+            renderer.compile(batch,lens,world);
+          }finally{for(const light of lights)light.visible=true;}
+          const linked=pendingLinks(renderer,first);
+          // Poll without holding the walk. A short or cancelled walk can
+          // always fall back to the regular prepareEffects path.
+          const step=()=>{
+            if(view.released||view.paused||!departingShots)return;
+            if(linked?.())requestAnimationFrame(step);
+          };
+          if(linked)requestAnimationFrame(step);
+        },
         prepareEntry(lens){
           if(view.released||view.paused)return;
           // The battlefield drops the tavern's point lights. Warm that shader
@@ -592,7 +630,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
               return frustum.intersectsSphere(lightReach);
             };
             if(threshold){
-              threshold.intensity=7.8*(beats?.lantern??(discover?0:1));
+              threshold.intensity=(rebirth?2.3:7.8)*(beats?.lantern??(discover?0:1));
               threshold.visible=threshold.intensity>0&&seesLight(threshold);
             }
             // The new look shades more materials: its lamps come and go together,
@@ -641,6 +679,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           costs.lightAndSubmitMs=performance.now()-propsDone;
           return slot.present();
         },
+        standable:(foot,radius)=>spatial.movement.canStand(foot,radius,undefined,false,undefined,true),
         clearEye(target,eye){
           const hit=spatial.collision.sweep({x:target.x,y:target.z,z:target.y},
             {x:eye.x,y:eye.z,z:eye.y},.14);
@@ -666,6 +705,13 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           cutaway.update(null,null);
           upcoming=null;
           if(!handoff)worldResources(group,true);
+          else if(rebirth?.tavern){
+            // This actor is exclusive to the inn. Keep the parsed CPU
+            // source for a return visit but release its 2K GPU atlases
+            // before the field allocates its own actor and effect buffers.
+            const keeper=actorLibrary.models.get('jumo');
+            if(keeper)worldResources(keeper.scene,true);
+          }
           group.removeFromParent();sky.detach();
           actors.dispose();sky.dispose();
           clearFieldViewport(screen);
@@ -697,8 +743,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.marks3d=new WorldMarks(world,terrain,spatial);
       if(map.meta.map3||map.meta.cteCampaign)this.cutsceneArt=createCutsceneArt(world,map,terrain,propsReport.placed,gateModel,propCutawayMaterial);
       this.diagnostics=new WorldBattleDiagnostics(world,packet);
-      this.projectiles3d=new WorldProjectiles(world,spatial,terrain.scale,projectileModels,
-        query.get('artq')!=='0'&&query.get('artqFx')!=='legacy',query.get('impact')!=='baseline',query.get('vfx3')!=='0',query.get('vfx4')!=='0',query.get('vfx5')!=='0');
+      this.projectiles3d=departingShots??projectiles();
+      this.projectiles3d.group.visible=true;
+      departingShots=null;
       this.cameraImpacts=query.get('shake')==='0'?null:new CameraImpacts(query.get('vfx5')!=='0');
       this.worldStats={device};
       const host=canvas.parentElement;
@@ -706,7 +753,23 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       canvas.before(screen);
       // The native app replaces its battle subtree when retrying, resting or leaving.
       this.worldObserver=new MutationObserver(()=>{if(!canvas.isConnected)this.releaseWorld();});
+      // HUD text changes at aim frequency. Reading the DOM rect after
+      // those writes forces synchronous layout on the rendering thread.
+      // The battle canvas has no border or padding. Keep fractional CSS
+      // bounds from layout, and still evaluate DPR on every size request.
+      if(typeof ResizeObserver!=='undefined'){
+        this.worldSize=new ResizeObserver(([entry])=>{this.contentRect=entry.contentRect;});
+        this.worldSize.observe(canvas);
+      }
       this.worldObserver.observe(host.closest('.battle').parentElement,{childList:true,subtree:true});
+    }
+    size(b=this.battle){
+      if(!this.contentRect)return super.size(b);
+      const {width,height}=this.contentRect,w=Math.max(1,width),h=Math.max(1,height);
+      const d=this._pixelRatio(w,h,b),x=Math.round(w*d),y=Math.round(h*d);
+      if(this.canvas.width!==x)this.canvas.width=x;
+      if(this.canvas.height!==y)this.canvas.height=y;
+      return {w,h,d};
     }
     entryContext(){return rebirth?slot?.gl:null;}
     presented(){return mounted===this&&!this.actors3d.pending.size&&this.presentedGeneration===slot?.generation&&slot?.ready();}
@@ -771,15 +834,17 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         draws.push(mesh);
       });
     }
+    hushPass(){rebirth?.pass?.hush();}
     releaseWorld(handoff=false){
       if(this.worldReleased)return;
       this.worldReleased=true;
+      this.worldSize?.disconnect();
       this.fieldBatch=null;
       this.worldObserver?.disconnect();
       this.disposeFieldInput?.();
       this.scenery?.dispose();
       this.rainAudio?.dispose();
-      this.waterAudio?.stop();
+      this.waterAudio?.stop();rebirth?.pass?.hush();
       lighting?.releaseParticles();
       cutaway.update(null,null);
       this.cameraImpacts?.cancel();
@@ -1013,7 +1078,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(e.b.phase!=='flight'&&e.b.phase!=='review')return null;
       if(e.b.phase==='review'&&e.b.reviewFocus)return null;
       const flying=shotProjectile(e,attack)?.xyz;
-      const point=attack.impact??flying??attack.lastPoint;
+      // A loosened pile is watched down its chute, not at the cut rope.
+      const point=spatial.pass?.front(e.b)??attack.impact??flying??attack.lastPoint;
       if(!point)return null;
       const lead=flying&&!attack.impact?THREE.MathUtils.clamp(attack.flightSpeed*.003,.024,.095):0;
       const ahead=lead?{x:point.x+point.vx*lead,y:point.y+point.vy*lead,z:point.z+point.vz*lead}:point;
@@ -1742,7 +1808,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         const owner=actingFieldUnit(e),foot=owner&&e.actorWorld(owner),body=owner&&actorBody(owner);
         const target=foot&&body?tacticalCutawayTarget(spatial.collision,camera.position,foot,body.size/mapPixelsPerMeter,body.rx/mapPixelsPerMeter):null;
         cutaway.update(camera.position,target,1,0,dt,this.reducedMotion.matches);
-      }
+      }else if(rebirth&&this.cutscene?.mediumPose)cutaway.update(null,null); // an authored lens looks past nothing
       // A landmark shot can put the eye well outside normal follow range.
       // Its authored look point, not the inactive tactical zoom, sets depth.
       const view=this.cutscene?.mediumPose;
@@ -1782,6 +1848,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const x0=grid[8],y0=grid[9];
       let renderMs;
       this.scenery?.update(b,paused?0:effectDt,camera,app?.audio?.skills);
+      rebirth?.pass?.update(b,paused?0:effectDt,camera,app,paused);
       propsReport.updateCamera?.(camera,h);
       propsReport.animateMounts?.(time,0,0,this.scenery?.field.broken);
       // The target view changes before the lens has moved. On both legs
@@ -1797,9 +1864,11 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         if(shift){grid[8]-=2*offset.x/w;grid[9]+=2*offset.y/h;}
         if(lighting.render(camera,actors,this.marks3d,this,e.b,this.sky,time,undefined,fogOffset,this.artilleryPose?.look??aim)===false)return;
         if(!slot.present())return;
-        if(fall&&app?.scene===this&&app.screen==='battle'&&!app.done&&!this.cutscene&&!paused&&
+        if(fall&&app?.scene===this&&app.screen==='battle'&&!app.done&&(!this.cutscene||rebirth?.sound)&&!paused&&
           !app.training&&!app.modal?.classList.contains('open')){
-          (this.waterAudio??=createWaterAmbience(fall)).update(app.audio,aim,camera);
+          const heard=this.cutscene?.mediumPose?.position??aim;
+          (this.waterAudio??=(rebirth?.sound??createWaterAmbience)(fall)).update(app.audio,heard,camera,rebirth?.sound?
+            {scene:!!this.cutscene,shot:!!e.b.projectiles?.length}:undefined);
         }else this.waterAudio?.stop();
         const rain=app?.scene===this&&app.screen==='battle'&&!app.done&&!paused&&!this.cutscene?lighting.rain:0;
         if(rain>0)(this.rainAudio??=createRainAmbience()).update(app.audio,rain);

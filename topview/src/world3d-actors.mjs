@@ -1,4 +1,7 @@
 import {carryRebirth,closeBowGrip,outlineActor,rebirthModel,rebirthPeople} from './rebirth/people.mjs';
+import {HumanFace,faceMood} from './human-face.mjs';
+import {BeastBreath,BeastPresence,dressBeast} from './rebirth/m1/beasts.mjs';
+import {beastFiles,beastManifest,beastModel,beastSpecies} from './rebirth/m1/bestiary.mjs';
 import {applyShadowPolicy,dynamicShadowLayer} from './world3d-shadow.mjs';
 import {casterDraw,staffSkill,staffCastOrigin,staffReach} from './caster-motion.mjs';
 import {firstPersonHold,firstPersonHoldFrame} from './first-person-hold.mjs';
@@ -6,7 +9,7 @@ import {StanceAura,stanceMotion,poseStanceRegrip} from './stance-presence.mjs';
 import {SodanToolVfx,sodanToolState} from './sodan-tool-vfx.mjs';
 import {sodanSleeveKeep,SodanLensSleeves} from './sodan-first-person.mjs';
 import {sampleCutsceneActor} from './cutscene-director.mjs';
-import {poseSeoloLowReady,seoloCanCarryLow,followSheath,fitStaffContact,poseStaffCast,poseFirstPersonHold,setCutscenePose,steadyWalk,tavernStandPose,translateWeaponContact} from './cutscene-poses.mjs';
+import {poseSeoloLowReady,seoloCanCarryLow,followSheath,fitStaffContact,poseStaffCast,poseFirstPersonHold,setCutscenePose,steadyWalk,tavernStandPose,tuckRunArm,translateWeaponContact} from './cutscene-poses.mjs';
 import {actorFoley} from './ui2-rest-audio.mjs';
 import {THREE,GLTFLoader,cloneSkeleton,MeshoptDecoder} from '../characters/world-api.mjs';
 import {convoyLanterns} from './convoy-lanterns.mjs';
@@ -90,7 +93,8 @@ function displayModel(unit,stage){
   const cast=wardrobe[stage];
   if(cast&&!unit.tvCteActorModel&&!unit.partyKind&&!unit.honroObjectiveTarget&&Object.hasOwn(cast,unit.id))
     return cast[unit.id];
-  return actorIdentity(unit,stage).model;
+  // The lord of the pass keeps the stag's identity and wears its own model.
+  return beastModel(unit,actorIdentity(unit,stage).model,stage);
 }
 export function modelKind(unit,battle){
   return displayModel(unit,battle.honroStage);
@@ -163,6 +167,7 @@ async function readLibrary(base,art,cast){
   const response=await fetch(new URL('manifest.json',assets),{cache:'no-cache'});
   if(!response.ok)throw Error('3D world character manifest '+response.status);
   const manifest=await response.json();
+  beastManifest(manifest);
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), models=new Map(), pending=new Map();
   const stats={hits:0,misses:0,decoded:0};
   function load(kind){
@@ -171,7 +176,7 @@ async function readLibrary(base,art,cast){
     stats.misses++;
     const root=staticModels.has(kind)?new URL('assets/world3d/act1/',base):assets;
     let reborn=cast?.has(kind);
-    const resource=new URL((kind==='funeral_bier'?'funeral-bier':kind)+'.glb',root);
+    const resource=new URL((kind==='funeral_bier'?'funeral-bier':beastSpecies(kind))+'.glb',root);
     if(manifest[kind]?.glbSha256)
       resource.searchParams.set('v',manifest[kind].glbSha256.slice(0,12));
     // A hero's clips ship beside the model as a motion pack (motion-pack.mjs).
@@ -186,8 +191,9 @@ async function readLibrary(base,art,cast){
     }):loader.loadAsync(resource.href);
     const task=Promise.all([source,pack]).then(([model,pack])=>{
       actorTextures(model.scene);
-      if(reborn)rebirthPeople(model.scene);
-      else if(art?.finish)actorFinish(model.scene,kind);
+      if(reborn&&beastFiles[kind])dressBeast(model.scene,kind);
+      else if(reborn)rebirthPeople(model.scene);
+      else if(art?.finish)actorFinish(model.scene,beastSpecies(kind));
       if(cast)outlineActor(model.scene);
       if(manifest[kind]?.sword)shapeHwigyeomBlade(model.scene);
       if(kind==='damheo')dressDamheoStaff(model.scene);
@@ -308,12 +314,12 @@ class WorldActors extends ActorMotion {
     const root=new THREE.Group();
     const rig=cloneSkeleton(model.scene);
     const meshes=[];
-    const sourceSkins=kind==='seolo'?(model.seoloSkinOrder??=modelSkinOrder(model.scene)):null;
+    const sourceSkins=kind==='seolo'||model.scene.userData.beast?(model.seoloSkinOrder??=modelSkinOrder(model.scene)):null;
     const actorSkins=sourceSkins&&new Map();
     let skinIndex=0;
     rig.traverse(part=>{
       if(!part.isMesh)return;
-      applyShadowPolicy(part);
+      applyShadowPolicy(part,part.userData.shadowRole);
       if(part.isSkinnedMesh){
         part.frustumCulled=false;
         const source=sourceSkins?.[skinIndex++];
@@ -355,6 +361,8 @@ class WorldActors extends ActorMotion {
     if(casterArms)entry.casterArms=casterArms;
     // Worn pieces' light and swing (signature-arms.mjs); not tinted or lens-trimmed.
     if(['seolo','damheo','hwigyeom','sodan'].includes(kind))entry.signature=new SignatureArms(entry);
+    // Eyes, breath and bearing of the pass's beasts (rebirth/m1/beasts.mjs).
+    if(model.scene.userData.beast)entry.beast=new BeastPresence(entry);
     this.entries.set(unit.id,entry);
     if(kind==='funeral_bier'){
       if(this.rebirth)entry.attachedLights=[];
@@ -421,6 +429,7 @@ class WorldActors extends ActorMotion {
     entry.departure?.dispose();
     for(const variants of Object.values(entry.pulses??{}))for(const m of variants.values())m.dispose();
     entry.signature?.dispose();
+    entry.beast?.dispose();
     this.toolVfx?.releaseActor(entry);
     entry.root.removeFromParent();
     for(const row of entry.meshes)row.focus?.geometry.dispose();
@@ -449,6 +458,8 @@ class WorldActors extends ActorMotion {
     this.toolVfx=null;
     this.stanceAura?.dispose();
     this.stanceAura=null;
+    this.beastBreath?.dispose();
+    this.beastBreath=null;
   }
 
   restorePose(entry){entry.motionPose?.restore();}
@@ -576,6 +587,7 @@ class WorldActors extends ActorMotion {
     if(contact)strike=applySeoloFootContact(entry,contact.subject,contact.locomotion,contact.time,contact.support);
     else if(stride)strike=steadyWalk(entry,stride);
     if(seat)tavernStandPose(entry,seat.pose,seat.elapsed);
+    if(clip.name==='Run'||entry.runArm>0)tuckRunArm(entry,clip.name==='Run',seconds);
     // The scene's body settle owns pelvis/legs. Gesture and grip layers
     // then consume that pose in the same order across all consumers.
     if(lowReady>0)poseSeoloLowReady(entry,lowReady);
@@ -595,7 +607,13 @@ class WorldActors extends ActorMotion {
     if(!aim&&!firstPerson)closeBowGrip(entry,bow?bow.rig.hold:1);
     // STANCE-SHOW regrip, last: it updates the matrices it changes.
     if(entry.stanceMotion?.regrip)poseStanceRegrip(entry,entry.stanceMotion);
+    this.poseFace(entry,subject,seconds,layers);
     return strike;
+  }
+
+  // Blink, gaze and lips go over the finished body pose.
+  poseFace(entry,subject,seconds,{aim,face}={}){
+    HumanFace.of(entry)?.update(seconds,{...faceMood(subject,aim),...face});
   }
 
   returnDraw(entry,dt){
@@ -1164,6 +1182,7 @@ class WorldActors extends ActorMotion {
           if(lowReady)layers.lowReady=1;
         }
         strike=this.setPose(entry,subject,now,layers);
+        entry.beast?.pose(entry,seconds,entry.sample,reduced);
         if(kind==='sodan'&&u.side===0)this.sodanToolFrame(entry,u,subject,inputPose&&u===preparing&&!acting,
           charging?chargePower:null,chargeSkill,dt,seconds,scene);
         if(resolveLens&&u===chargeActor){
@@ -1205,7 +1224,8 @@ class WorldActors extends ActorMotion {
           cached.position.copy(at);cached.rotation.copy(entry.root.quaternion);
           cached.surface=surface;cached.scale=scale;
         }else if(idle)idle.surface=null;
-      }
+      }else if(reuseIdle&&inView)this.poseFace(entry,subject,now);
+      if(camera&&entry.humanFace&&entry.root.visible)entry.humanFace.detail(camera,scene.canvas?.height??innerHeight);
       if(kind==='damheo'&&player){
         // The held tool's own charge motion, apart from the power sigil.
         const readying=continuingAim&&!acting?chargeSkill?.id??null:null;
@@ -1215,7 +1235,12 @@ class WorldActors extends ActorMotion {
       }
       const app=globalThis.HonroApp;
       if(inView&&app?.engine===e&&!e.previewing)
-        actorFoley(app,entry,hpx,u,kind,strike,camera);
+        actorFoley(app,entry,hpx,u,beastSpecies(kind),strike,camera);
+      if(entry.beast){
+        this.beastBreath??=new BeastBreath(this.group);
+        entry.beast.update(entry,u,{time:seconds,dt,camera,height:scene.canvas?.height,clip:entry.sample?.clip,phase:entry.sample?.phase,
+          shadowOnly,acting:acting?acting.pose??'scene':null,reduced,breath:this.beastBreath,feedback:actorFeedbackStyle(u,e,scene,forecast)});
+      }
       if(inView){
         const feedback=actorFeedbackStyle(u,e,scene,forecast);
         const fallen=family&&u.dead&&subject.clip==='Death';
@@ -1274,6 +1299,7 @@ class WorldActors extends ActorMotion {
       }
       if(inView&&!u.dead)this.visible.set(u.id,{u,body,root:entry.root,foot:entry.foot,renderFoot:entry.root.position});
     }
+    this.beastBreath?.update(seconds,scene.canvas?.height);
     poseLitterHaul(this.entries,b);
     for(const [id,entry] of this.entries)if(!active.has(id)){
       // Expiry may remove the unit and its body within one simulation tick.

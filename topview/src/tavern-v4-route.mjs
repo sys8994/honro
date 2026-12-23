@@ -91,28 +91,25 @@ export function resolveTavernV4(cues,route){
   return {...cues,...distancesByCue,knotStop:distancesByCue.knot,knot:[x,y],knotZ:z};
 }
 
-export function tavernV4Beats(pace,cues){
-  const times=Object.fromEntries(['boundary','presence','silhouette'].map(key=>[key,pace.timeAt(cues[key])]));
+// Seconds since she crossed the boundary, heard the bracken and saw the shape;
+// below zero while each is still ahead.
+export function tavernV4Beats({crossing,listening,sighting}){
   const smooth=THREE.MathUtils.smoothstep;
-  return walking=>{
-    const crossing=walking-times.boundary,listening=walking-times.presence,sighting=walking-times.silhouette;
-    const extinguish=smooth(crossing,.12,.66);
-    const flicker=crossing>=0&&crossing<.66?1-.40*Math.sin(crossing*19)**2:1;
-    return {
-      night:smooth(crossing,0,4.2),
-      lantern:(1-extinguish)*flicker,
-      lanternGlance:smooth(crossing,.11,.43)*(1-smooth(crossing,.63,1.19)),
-      listen:smooth(listening,.07,.34)*(1-smooth(listening,.83,1.43)),
-      rustle:smooth(listening,0,.08)*(1-smooth(listening,.23,.75))*Math.sin(listening*24),
-      ready:smooth(listening,.42,1.22),
-      glance:smooth(sighting,-.08,.24)*(1-smooth(sighting,.70,1.30)),
-      glimpseFraming:smooth(sighting,-.66,-.21)*(1-smooth(sighting,.66,1.26)),
-      silhouette:sighting>=0&&sighting<.66?sighting/.66:null,
-      crossing,listening,sighting,
-    };
+  const extinguish=smooth(crossing,.12,.66);
+  const flicker=crossing>=0&&crossing<.66?1-.40*Math.sin(crossing*19)**2:1;
+  return {
+    night:smooth(crossing,0,4.2),
+    lantern:(1-extinguish)*flicker,
+    lanternGlance:smooth(crossing,.11,.43)*(1-smooth(crossing,.83,1.49)),
+    listen:smooth(listening,.07,.34)*(1-smooth(listening,.98,1.68)),
+    rustle:smooth(listening,0,.08)*(1-smooth(listening,.23,.75))*Math.sin(listening*24),
+    ready:smooth(listening,.42,1.22),
+    glance:smooth(sighting,-.08,.24)*(1-smooth(sighting,.70,1.30)),
+    glimpseFraming:smooth(sighting,-.66,-.21)*(1-smooth(sighting,.66,1.26)),
+    silhouette:sighting>=0&&sighting<.66?sighting/.66:null,
+    crossing,listening,sighting,
   };
 }
-
 
 export function tavernGlimpsePosition(target,phase){
   return {x:target.x+.64-phase*.93,y:target.y-.34-phase*.29};

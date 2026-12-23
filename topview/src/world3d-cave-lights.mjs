@@ -104,15 +104,18 @@ const lamps={
   stone_lantern:[.20,6.6,4.25],'tavern-eave-lantern':[.13,8.4,4.8],
   'pine-torch':[.38,7.1,4.4],'cave-oil-lamp':[.13,2.6,3.8],
   'cave-candle':[.08,1.1,2],'cave-work-lamp':[.16,3.6,3.8],
+  // Dark until the battle lights it: the level comes from rebirth/m1.
+  'pass-lamp':[.15,15,8.2],
 };
 function fixture(p,i){
   const {x,y,z,asset,scale=1,rotation=0}=p;
   const stone=asset==='stone_lantern',eave=asset==='tavern-eave-lantern';
-  const at=stone?new V(x,z+.871*1.26*scale,y).add(new V(.0,0,.113*scale).applyAxisAngle(new V(0,1,0),rotation)):
+  const kept=asset==='pass-lamp';
+  const at=kept?new V(x,z+1.45*scale,y):stone?new V(x,z+.871*1.26*scale,y).add(new V(.0,0,.113*scale).applyAxisAngle(new V(0,1,0),rotation)):
     eave?new V(x,z+.18*scale,y):asset==='pine-torch'?new V(x,z+1.54*scale,y):caveFlamePosition(p);
   const light=at.clone();
   if(eave)light.add(new V(.0,-.13,.38).applyAxisAngle(new V(0,1,0),rotation));
-  return {id:p.id,parent:p.mount?.parent,at,light,style:lamps[asset],steady:p.visual?.practicalLight,phase:i*2.4,scale};
+  return {id:p.id,kept,parent:p.mount?.parent,at,light,style:lamps[asset],steady:p.visual?.practicalLight,phase:i*2.4,scale};
 }
 
 // Editor and battle share the same shadowless point lights. Only immutable
@@ -190,7 +193,7 @@ export function cavePracticalLights(world,renderer){
     stats:()=>({lights:lit,tongues:display?.count??0,fixtures:fixtures.length,motes:display?.motes??0,smoke:display?.smoke??0,
       slots:slots.length,textureBytes:rowsTexture?.image.data.byteLength??0}),
     update(rows,camera,frame){
-      const {battle:b,time=0,gain=1,skip=false,field,scenery}=frame??{};
+      const {battle:b,time=0,gain=1,skip=false,field,scenery,kept:levelOf}=frame??{};
       if(!frame||rows!==sources){
         fixtures=Array.from(rows).filter(p=>lamps[p.asset]&&!p.invalid).map(fixture);
         sources=rows;
@@ -219,9 +222,10 @@ export function cavePracticalLights(world,renderer){
       if(attached)for(const lamp of attached){
         light(lamp.getWorldPosition(fireAt),lamp.intensity,lamp.distance,time,null,lamp.color);
       }
-      for(const {id,parent,at,light:origin,style:[h,power,reach],phase,steady,scale} of fixtures){
+      for(const {id,kept,parent,at,light:origin,style:[h,power,reach],phase,steady,scale} of fixtures){
         if(field?.broken.has(id)||field?.broken.has(parent))continue;
-        const k=steady?1:Math.min(1,gain*1.35);
+        const k=kept?levelOf?.(id)??0:steady?1:Math.min(1,gain*1.35);
+        if(k<=0)continue;
         light(origin,k*power,reach,time,phase);
         if(k>.04&&at.distanceToSquared(camera.position)<=80**2&&visible(at))
           display.flame(at,h*scale*Math.sqrt(k),time,phase);

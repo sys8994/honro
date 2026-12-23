@@ -5,6 +5,7 @@ import {hwigyeomStroke,isHwigyeomWave} from './hwigyeom-motion.mjs';
 // Simulation is expressed in horizontal XY and elevation Z, in meters.
 // The atlas projection is used only for existing walking, effects and campaign data.
 import {createSceneryField} from './hpx-scenery.mjs';
+import {createPassRules} from './rebirth/m1/pass-rules.mjs';
 import {buildWorldCollision} from './world3d-collision.mjs';
 import {worldCoordinates} from './world3d-coordinates.mjs';
 import {createCteMovement} from './cte/movement.mjs';
@@ -65,6 +66,8 @@ export function createWorldCombat(map,packet,index){
   const result={...xy,collision,support:collision.support,waterfall:packet.falls?.find(fall=>fall.target),step:HPX_STEP,
     ...(packet.cte?{cte:packet.cte,movement:createCteMovement(packet,collision),placements:packet.placements}:null)};
   if(packet.cte?.solidSceneryVersion)result.scenery=createSceneryField(packet,result);
+  // Path lamps and log chutes of the first pass; null on every other map.
+  result.pass=createPassRules(packet,result);
   result.wrapEngine=(Base,C,space)=>withWorldCombat(Base,C,space,result);
   return result;
 }
@@ -222,6 +225,7 @@ export function withWorldCombat(Base,C,space,world){
     stepWorldBodies(dt){
       this.worldBodies.advance(dt);
       if(this.b.embers?.length)world.scenery?.fire.step(this);
+      world.pass?.step(this,dt);
     }
     soundTarget(u){return actorIdentity(u,this.b.honroStage).model;}
     worldPairImpact(u,other,impact,energy){
@@ -239,7 +243,7 @@ export function withWorldCombat(Base,C,space,world){
       const cause=u.hpx?.cause;
       if(!diveStrike&&cause&&cause.skill!=='jump'&&impact?.speed>=2.6&&contact.kind==='prop'){
         const {normal:n,impulse:j}=impact;
-        world.scenery?.contact(this,contact,{x:-n.x*j,y:-n.y*j,z:-n.z*j});
+        world.scenery?.contact(this,contact,{x:-n.x*j,y:-n.y*j,z:-n.z*j},cause);
       }
       const encounterBodyContact=(this.automatedGroup??this.enemyGroup)?.solo===false&&
         (cause?.shot!==undefined&&this.actionForShot?.(cause.shot)||u.side!==1)
@@ -266,7 +270,10 @@ export function withWorldCombat(Base,C,space,world){
     mergeWorldBodies(u,parts){this.worldBodies?.merge(u,parts);}
     splitWorldBodies(u,parts){this.worldBodies?.split(u,parts);}
     actorSettleBusy(u){return this.worldBodies?.bodyBusy(u)??super.actorSettleBusy(u);}
-    settleBusy(){return this.worldBodies?this.worldBodies.busy():super.settleBusy();}
+    settleBusy(){
+      if(world.pass&&!this.previewing&&world.pass.busy(this.b))return true;
+      return this.worldBodies?this.worldBodies.busy():super.settleBusy();
+    }
     actionReviewSeconds(){return this.worldBodies?1:super.actionReviewSeconds();}
     outcomeMotionPending(){
       const {phase,reviewLeft,summonTurn}=this.b;

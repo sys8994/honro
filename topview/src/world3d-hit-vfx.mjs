@@ -1,5 +1,6 @@
 import {THREE} from '../characters/world-api.mjs';
 import {modelKind} from './world3d-actors.mjs';
+import {beastSpecies} from './rebirth/m1/bestiary.mjs';
 
 const appearance={
   hound:['soft',0xcdc0a4],boar:['soft',0x866f57],stag:['soft',0xa49883],possessed:['soft',0x66574c],
@@ -32,7 +33,7 @@ const unit=p=>{
 };
 
 export function hitAppearance(target,battle){
-  const model=modelKind(target,battle);
+  const model=beastSpecies(modelKind(target,battle));
   const [profile,rgb]=appearance[model]??fallback;
   return {model,profile,rgb};
 }

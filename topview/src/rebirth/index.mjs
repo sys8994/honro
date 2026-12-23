@@ -1,7 +1,7 @@
 import {THREE} from '../../characters/world-api.mjs';
 import {createPipeline} from './pipeline.mjs';
 import {createRebirthSky,createSkyEnvironment,loadSky} from './sky.mjs';
-import {createLook} from './look.mjs';
+import {createLook,moodCount} from './look.mjs';
 import {createGround,loadGroundArt,sculptRock} from './ground.mjs';
 import {createCover,loadModels} from './cover.mjs';
 import {wind} from './foliage.mjs';
@@ -12,7 +12,16 @@ import {timberMaterial} from './timber.mjs';
 import {createForest} from './forest.mjs';
 import {createTavern,innPlacements} from './tavern.mjs';
 import {outline,rebirthCast} from './people.mjs';
+import {humanClock} from './human.mjs';
+import {createPassArt} from './m1/pass-art.mjs';
 import {option} from './options.mjs';
+import {createHour} from './m1/hour.mjs';
+import {createPlaceSound,writeLoops} from './m1/place-sound.mjs';
+import {beyondPainted,createVista} from './m1/vista.mjs';
+import {createFalls} from './m1/falls.mjs';
+import {createHero,loadHero,openHero,otherDecks,ownedBridges} from './m1/hero.mjs';
+import {withHero} from './m1/hero-layout.mjs';
+import {PASS} from './m1/pass.mjs';
 
 // The exact CTE release is the opt-in boundary, including the separate
 // practice packet. Do not infer an opening from the presence of a rest route.
@@ -40,21 +49,27 @@ export async function openRebirth(packet){
   if(!rebirthMap(packet))return null;
   const profile=fields.get(packet.cte.mapId),opening=profile==='inn';
   const ready=warmed??loadAssets();warmed=null;
-  const [[art,groundArt,coverModels,...sets],inn,lantern]=await Promise.all([ready,
-    opening&&loadModels('tavern/tavern_set.glb'),opening&&loadModels('tavern/lantern.glb')]);
+  const [[art,groundArt,coverModels,...sets],inn,lantern,heroAssets]=await Promise.all([ready,
+    opening&&loadModels('tavern/tavern_set.glb'),opening&&loadModels('tavern/lantern.glb'),opening&&loadHero()]);
   if(lantern)sets.push(lantern);
-  const look=createLook(profile),ground=createGround(packet,groundArt,opening);
+  const pieces=opening?openHero(heroAssets,inn,sets):null;
+  const dressed=pieces?withHero(packet,PASS):packet;
+  const look=createLook(profile),ground=createGround(dressed,groundArt,opening);
   const cast=castFor(opening);
-  const props=createArtSet(sets,ground);
+  const props=createArtSet(pieces?.kit?[...sets,pieces.kit]:sets,ground);
   const tavern=createTavern(inn,props,look);
   if(tavern)for(const id of innPlacements)if(!/lantern/.test(id)||props.tiers('eave_lantern'))props.hidden.add(id);
+  // Path lamps and log chutes, on a map that has them.
+  const pass=opening?createPassArt(packet,props,look,ground):null;
+  if(opening)writeLoops();
   const air=createAir(look);
   let wood=null;
   (inn||sets[3]).scene.traverse(o=>{if(!wood&&o.isMesh&&o.material.name==='RB_wood_old'&&o.material.normalMap)wood=o.material;});
-  let cover,forest;
+  let cover,forest,hero,vista;
+  const [px0,py0,px1,py1]=ground.play,beyond=(x,y)=>x<px0-2||x>px1+2||y<py0-2||y>py1+2;
   const lampPoint=new THREE.Vector3();
   const rebirth={
-    look,packet,ground,props,tavern,cast,lamps:tavern?.lamps.map(p=>[p.x,p.z,p.y]),
+    look,packet,ground,props,tavern,pass,cast,lamps:tavern?.lamps.map(p=>[p.x,p.z,p.y]),
     // Terrain seams: visual ground, stone and everything that grows on it.
     terrain:{
       // Fill depth with the original, undeformed terrain triangles. The same
@@ -83,12 +98,12 @@ export async function openRebirth(packet){
         return passes;
       },
       finish(finish){const shaped=ground.shape(finish.ground);ground.paint(finish);return {...finish,ground:shaped};},
-      material:key=>key==='cteGround'?ground.material('ground'):key==='bodyRock'||key==='cliff'||(!opening&&key==='cteSteep')?ground.material('rock'):key==='water'?waterMaterial(!!packet.campaign?.grotto):null,
-      rock:opening&&(positions=>sculptRock(positions,(x,z)=>z<0?.9:.055,(x,z)=>z<0?2.2:.42)),
+      material:key=>key==='cteGround'?ground.material('ground'):key==='bodyRock'||key==='cliff'||(!opening&&key==='cteSteep')?ground.material('rock'):key==='water'?waterMaterial(opening?PASS.falls:null,!!packet.campaign?.grotto):null,
+      rock:opening&&(positions=>sculptRock(positions,(x,z)=>beyond(x,z)?.5:.06,(x,z)=>beyond(x,z)?1.6:.42)),
       dress(group,spatial,meshes){
         const t0=performance.now();
-        const ring=new THREE.Mesh(ground.ring(),ground.material('ground'));
-        ring.name='REBIRTH outer hills';ring.receiveShadow=true;ring.raycast=()=>{};ring.matrixAutoUpdate=false;
+        const ring=new THREE.Mesh(ground.ring(opening?beyondPainted:undefined),ground.material('ground'));
+        ring.name='REBIRTH outer hills';ring.renderOrder=80;ring.receiveShadow=true;ring.raycast=()=>{};ring.matrixAutoUpdate=false;
         for(const [k,v] of sets[2]??[])if(/^(pebbles|stepstone)/.test(k))coverModels.set(k,v);
         // Young ferns are the sculpted fern, grown to a third.
         const ferns=[1,2,3].map(i=>sets[1]?.get('fern_v'+i)).filter(f=>f?.[2]);
@@ -96,21 +111,31 @@ export async function openRebirth(packet){
           for(const k of [...coverModels.keys()])if(k.startsWith('fernlet'))coverModels.delete(k);
           ferns.forEach((f,i)=>coverModels.set('fernlet_v'+(i+1),[f[1],f[2]].map(parts=>parts.map(({geometry,material})=>({geometry:geometry.clone().scale(.42,.42,.42),material})))));
         }
-        cover=createCover(coverModels,ground,packet,spatial);
-        forest=createForest(sets[0],sets[2],ground,packet);
+        cover=createCover(coverModels,ground,dressed,spatial);
+        forest=createForest(sets[0],sets[2],ground,dressed);
         group.add(ring,air.group,cover.group,forest.group);
+        if(opening)group.add((vista=createVista(ground,look,art.crowns,tavern?.lamps)).group,createFalls(PASS.falls,ground,look).group);
         if(tavern)group.add(tavern.group);
+        if(pieces){hero=createHero(pieces,{ground,look,pass:PASS,packet,props});group.add(hero.group);rebirth.hero=hero;}
         rebirth.buildMs=performance.now()-t0;meshes.push(ring);
       },
+      bridges:pieces?ownedBridges(packet):null,otherDecks:opening?geometry=>otherDecks(packet,geometry):null, // drawn by m1/hero-span.mjs
       timber:wood&&(material=>timberMaterial(material,wood)),
       textures:ground.textures,
     },
     sky:world=>createRebirthSky(world,art,look),
-    dispose(){cover?.dispose();air.dispose();props.dispose();tavern?.dispose?.();},
+    dispose(){
+      pass?.dispose();hero?.dispose();vista?.dispose();
+      cover?.dispose();air.dispose();props.dispose();tavern?.dispose?.();
+      if(globalThis.__rb?.rebirth===rebirth)delete globalThis.__rb;
+    },
+    sound:opening?createPlaceSound:null,
     // One attachment per live renderer.
     attach(renderer,world){
       const pipeline=createPipeline(renderer,look.fog);
-      const filter=()=>createSkyEnvironment(renderer,look,(look.fixed?[0]:[0,1]).map(t=>({apply:()=>look.apply(t),
+      pass?.mount(world,renderer);
+      if(vista)world.add(vista.far);
+      const filter=()=>createSkyEnvironment(renderer,look,Array.from({length:opening?moodCount:look.fixed?1:2},(_,t)=>({apply:()=>look.apply(t),
         earth:new THREE.Color(...look.mix('earth',t)),woods:new THREE.Color(...look.mix('woods',t))})));
       let environment=filter();
       world.environment=environment.texture;
@@ -131,7 +156,7 @@ export async function openRebirth(packet){
         }
       };
       const attached={
-        pipeline,
+        pipeline,climb:opening?createHour():null,
         // Impact shaders run without the world's light/shadow defines.
         // Compile that exact program in the existing parallel-link window.
         compileOverlay(draws,camera){
@@ -146,7 +171,7 @@ export async function openRebirth(packet){
           const {sun,hemisphere,fog,shadow}=parts;attached.parts=parts;
           night=arrival;
           look.apply(arrival);
-          sun.color.setRGB(...look.light('sun',arrival));sun.intensity=look.mix('strength',arrival);
+          sun.color.setRGB(...look.light('sun',arrival));sun.intensity=look.strength(arrival);
           hemisphere.color.setRGB(...look.light('sky',arrival));hemisphere.groundColor.setRGB(...look.light('ground',arrival));
           hemisphere.intensity=look.mix('fill',arrival);
           world.environmentIntensity=look.mix('environment',arrival);
@@ -163,11 +188,11 @@ export async function openRebirth(packet){
             sun.intensity*=weather.key;hemisphere.intensity*=weather.fill;
             shadow.intensity*=.36+.64*weather.key;
           }
-          return look.direction('direction',arrival).toArray();
+          return look.key(arrival).toArray();
         },
-        render(draw,camera,{sun,time=0,spirit=false,above=null}){
-          wind.rbWind.value.z=time;tavern?.update(time,camera.position);
-          cover?.update(camera);forest?.update?.(camera);air.update(camera);
+        render(draw,camera,{sun,time=0,clock=time,spirit=false,above=null}){
+          wind.rbWind.value.z=humanClock.hmTime.value=time;tavern?.update(time,camera.position);
+          cover?.update(camera);forest?.update?.(camera);air.update(camera);hero?.update(clock,camera,above);vista?.update(clock,camera,pass?.air());
           environment.blend(Math.max(0,night));
           pipeline.shadowLight=sun;
           // From above, the air between lens and ground is not scenery: clear it
@@ -175,12 +200,14 @@ export async function openRebirth(packet){
           camera.getWorldDirection(lampPoint);
           const height=above?smooth(-lampPoint.y,.18,.42):0,reach=above?camera.position.distanceTo(above):0;
           const [dense,fall,level,base]=look.mix('fogShape',night);
-          look.fog.fogShape.value.set(dense*(1-.55*height),fall,level,base*(1-.35*height));
+          look.fog.fogShape.value.set(dense*(1-.72*height),fall,level,base*(1-.55*height));
+          // Seen from above there is no sky to carry the picture: deepen it.
+          pipeline.grade.contrast.value=look.mix('contrast',night)+(opening?.11:0)*height;
           look.fog.fogPhase.value.z=look.mix('fogPhase',night)[2]+Math.max(0,reach-6)*height;
           // The eye opens under the trees past the yard, and closes again in the clearing.
           const past=!tavern?0:Math.hypot(camera.position.x-ground.yard.x,camera.position.z-ground.yard.y);
-          pipeline.grade.exposure.value=look.mix('exposure',night)*(1+.42*smooth(past,8,11)*(1-smooth(past,17,26))*(1-Math.max(0,night)));
-          pipeline.compose.poolGain.value=.62*height;
+          pipeline.grade.exposure.value=look.mix('exposure',night)*(1+.42*smooth(past,8,11)*(1-smooth(past,17,26))*Math.max(0,1-Math.max(0,night)));
+          pipeline.compose.poolGain.value=(opening?.78:.62)*height;
           if(above)pipeline.compose.poolAt.value.copy(above);
           pipeline.grade.spirit.value=spirit?1:0;
           // The strongest visible lamps leave a glow in the evening air.
@@ -191,6 +218,7 @@ export async function openRebirth(packet){
             o.getWorldPosition(lampPoint);
             lamps.push({at:lampPoint.clone(),light:o,rank:o.intensity/(4+lampPoint.distanceToSquared(camera.position))});
           });
+          for(const {at,light} of pass?.air()??[])lamps.push({at,light,rank:light.intensity/(4+at.distanceToSquared(camera.position))});
           lamps.sort((a,b)=>b.rank-a.rank);
           const u=pipeline.compose;
           u.lampTotal.value=Math.min(6,lamps.length);
@@ -206,7 +234,7 @@ export async function openRebirth(packet){
           marked.length=front.children.length=0;
           for(const child of world.children){
             if(!child.visible)continue;
-            if(child.isMesh||child.isLine)mark(child);
+            if(child.isMesh||child.isLine||child.userData.overAir)mark(child);
             else if(child.name==='world-projectiles')child.traverseVisible(mark);
           }
           for(const charge of charges)charge.traverseVisible(mark);

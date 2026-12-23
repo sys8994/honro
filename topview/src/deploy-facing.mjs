@@ -61,7 +61,10 @@ function setHeading(u,h){
   u.facing=h.x>=0?1:-1;
 }
 
-export function faceDeployment(app,quest){
+// A fresh mount can be followed immediately by the same facing request
+// when an intro closes. Reuse only the presentation direction, never a
+// movement route. New goals, changed positions and broken scenery miss.
+export function faceDeployment(app,quest,opening){
   const e=app?.engine,b=e?.b;
   if(!b||b.mode!=='campaign')return 0;
   const scale=e.combat3d?.scale??112.5;
@@ -73,7 +76,12 @@ export function faceDeployment(app,quest){
   for(const u of crew){
     const at=center(u),to=goal??nearestFoe(e,at);
     if(!to||Math.hypot(to.x-at.x,to.y-at.y)<scale*.8)continue;
-    const h=hidden.includes(u)?roadAheadStraight(at,to):roadAhead(e,u,to,scale);
+    const offstage=hidden.includes(u);
+    const previous=opening?.get(u),breaks=b.sceneryDamage?.length??0;
+    const same=previous&&previous.x===at.x&&previous.y===at.y&&previous.gx===to.x&&previous.gy===to.y&&
+      previous.z===u.hpx?.position?.z&&previous.offstage===offstage&&previous.breaks===breaks;
+    const h=same?previous.heading:offstage?roadAheadStraight(at,to):roadAhead(e,u,to,scale);
+    if(!same&&h)opening?.set(u,{x:at.x,y:at.y,z:u.hpx?.position?.z,gx:to.x,gy:to.y,offstage,breaks,heading:h});
     if(h)headings.set(u,h);
   }
   if(!headings.size)return 0;

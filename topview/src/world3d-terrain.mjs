@@ -647,6 +647,18 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
       mesh.updateMatrixWorld();
       continue;
     }
+    // A rebuilt footbridge brings its own boards: its deck stays for picking only.
+    if(key==='cteDeck'&&rebirth?.bridges?.size){
+      const rest=rebirth.otherDecks(geometry);
+      applyShadowPolicy(mesh,'none');mesh.updateMatrixWorld();
+      if(localGround&&indexed)ground.push(mesh);
+      if(!rest)continue;
+      visible=new THREE.Mesh(rest,material);visible.name=key;visible.userData.terrain=key;visible.raycast=()=>{};
+      if(materialReady)pending.push(materialReady);
+      applyShadowPolicy(visible,'surface');visible.matrixAutoUpdate=false;
+      meshes.push(visible);group.add(visible);
+      continue;
+    }
     if(materialReady)pending.push(materialReady);
     applyShadowPolicy(visible,key==='water'?(art?.water===true?'receiver':'none'):'surface');
     visible.matrixAutoUpdate=false;
@@ -658,7 +670,8 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
     group.add(...rendered);
   }
   const paths=localGround?[]:undefined;
-  const boundaries=boundaryMesh(packet.cte,paths,()=>invalidateStaticShadows(group),dynamicGroup,group,!!rebirth?.timber);
+  const spans=rebirth?.bridges?.size?{...packet.cte,links:packet.cte.links.filter(l=>!rebirth.bridges.has(l.id))}:packet.cte;
+  const boundaries=boundaryMesh(spans,paths,()=>invalidateStaticShadows(group),dynamicGroup,group,!!rebirth?.timber);
   if(boundaries){
     rebirth?.timber?.(boundaries.material);
     const rendered=paths??[boundaries];

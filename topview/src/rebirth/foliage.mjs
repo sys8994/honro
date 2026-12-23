@@ -4,7 +4,7 @@ import {THREE} from '../../characters/world-api.mjs';
 // Vertex colour carries R occlusion, G sway, B hue.
 export const wind={rbWind:{value:new THREE.Vector4(.82,.57,0,1)}}; // direction, time, strength
 
-const backlight=`
+export const backlight=`
 #include <lights_physical_pars_fragment>
 void RE_Direct_Leaf(const in IncidentLight directLight,const in vec3 geometryPosition,const in vec3 geometryNormal,const in vec3 geometryViewDir,const in vec3 geometryClearcoatNormal,const in PhysicalMaterial material,inout ReflectedLight reflectedLight){
   RE_Direct_Physical(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
@@ -55,11 +55,11 @@ export function foliageMaterial(material,{sway=.10,thin=vec(1.25,1.15,.62),tint=
           vec2 f=vRbField;
           float drift=.5+.5*sin(f.x*.21+sin(f.y*.17+1.3)*1.7)*sin(f.y*.19-sin(f.x*.13)*1.4);
           float dry=clamp(vRbLeaf.b*.75+drift*.42+vRbShade*.22-.06,0.,1.);
-          vec3 fresh=mix(vec3(.052,.066,.026),vec3(.100,.122,.044),vRbLeaf.r);
+          vec3 fresh=mix(vec3(.056,.058,.025),vec3(.116,.114,.045),vRbLeaf.r);
           vec3 straw=mix(vec3(.090,.068,.032),vec3(.215,.168,.080),vRbLeaf.r);
           float ripe=dry*dry*(3.-2.*dry);
           // Far blades are thinner than a pixel: they settle into the tone of the meadow.
-          diffuseColor.rgb=mix(mix(fresh,straw,ripe),mix(vec3(.076,.086,.033),vec3(.136,.112,.053),ripe),smoothstep(9.,30.,length(vViewPosition))*.68)*rbTint;
+          diffuseColor.rgb=mix(mix(fresh,straw,ripe),mix(vec3(.084,.082,.034),vec3(.140,.112,.052),ripe),smoothstep(9.,30.,length(vViewPosition))*.68)*rbTint;
         }`:`#include <map_fragment>
         diffuseColor.rgb*=rbTint*mix(vec3(.84,.92,.96),vec3(1.16,1.05,.86),vRbLeaf.b*.6+vRbShade*.4);`)
       // A mip chain thins alpha with distance. Widen the cut instead of losing the crown.
