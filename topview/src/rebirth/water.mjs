@@ -81,7 +81,7 @@ export function waterMaterial(falls=null){
       .replace('#include <aomap_fragment>',`
         {
           vec3 away=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
-          reflectedLight.indirectSpecular*=mix(.15,.62,smoothstep(.30,.98,away.y));
+          reflectedLight.indirectSpecular*=mix(.15,.40,smoothstep(.30,.98,away.y));
           // The moon lies on moving water as threads, not as a plate.
           float peak=max(reflectedLight.directSpecular.r,max(reflectedLight.directSpecular.g,reflectedLight.directSpecular.b));
           vec2 aside=normalize(vec2(viewMatrix[0][0],viewMatrix[2][0])),place=vec2(dot(vRbAt.xz,aside),dot(vRbAt.xz,vec2(-aside.y,aside.x)));

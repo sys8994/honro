@@ -408,7 +408,7 @@ function groundShader(shader,uniforms,kind){
         // Off the line the yards are half grown over: thin straw on dark soil.
         float idle=smoothstep(1.05,2.1,walk)*smoothstep(.36,.54,mid*.6+broad*.4)*(1.-swept);
         if(idle>.04){Patch thin=rbTop(7.,.36,.7,far_*.5);trail.c=mix(trail.c,vec4(rbAutumn(thin.c,mid)*vec3(1.10,.98,.92),thin.c.a),idle*.85);trail.n=mix(trail.n,thin.n,idle);}
-        float firm=max(smoothstep(.34,.80,pressed+(.42-trail.c.a)*.85),swept*.8);
+        float firm=max(smoothstep(.34,.80,pressed+(.42-trail.c.a)*.85)*mix(smoothstep(.22,.52,mid*.7+broad*.3)*.5+.5,1.,cart),swept*.8);
         if(firm>.02){
           Patch earth=rbTop(3.,.33,.55,far_*.4);
           vec3 pale=mix(earth.c.rgb*vec3(1.26,1.21,1.14)*mix(.70,1.12,earth.c.a),earth.c.rgb*vec3(.94,1.02,1.06),swept);
@@ -458,7 +458,8 @@ function groundShader(shader,uniforms,kind){
       float rbGlint=max(reflectedLight.directSpecular.r,max(reflectedLight.directSpecular.g,reflectedLight.directSpecular.b));
       reflectedLight.directSpecular/=1.+rbGlint*1.6;`)
     // Open ground is its own horizon: the screen-space shade is for what stands on it.
-    .replace('#include <dithering_fragment>',`gl_FragColor.a=${kind==='rock'?'.7':'.5'};`);
+    // The inn yard is seen from close by, among walls, and keeps nearly all of it.
+    .replace('#include <dithering_fragment>',`gl_FragColor.a=${kind==='rock'?'.7':'mix(.92,.5,smoothstep(rbYard.z*.8,rbYard.z*1.5,distance(vRbWorld.xz,rbYard.xy)))'};`);
 }
 
 // Sculpts the coarse collision bodies into weathered granite. The surface
