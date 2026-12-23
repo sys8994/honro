@@ -12,6 +12,7 @@ export const ANCHORS={
   cart:[19.4,21.0],'cart-wave':[-3,9.9],yard:at('yard'),more:at('roost'),
   witness:[28.8,-18.2],ridge:at('brow'),exit:at('exit'),crosswind:[11.5,-26.5],
   ...Object.fromEntries(LAMPS.map(l=>[l.id,l.xy])),
+  'trace-cart':[18.3,20.6],'trace-logs':[-5.6,9.2],'trace-camp':[30.2,-19.4],'trace-shrine':[20.4,-43.4],'trace-cairn':[14.6,-43.6],
   'marker-0':'first','marker-1':'cart','marker-2':'lamp-bridge','marker-3':'yard','marker-4':'lamp-falls',
   'marker-5':'more','marker-6':'lamp-shelter','marker-7':'exit',
 };
@@ -50,7 +51,7 @@ export const campaign=()=>({
     'foe-2':sleep(18),'foe-1-cluster':sleep(18),'watch-1-pine-2-1':sleep(18),
     'foe-3':sleep(15),'foe-3-cluster':sleep(15),
   },
-  triggerRadii:{cart:3.2,more:4.2,witness:2.6,ridge:3.4},
+  triggerRadii:{cart:3.2,more:4.2,witness:2.6,ridge:5.6},
   rest:{...old,departure:{version:4,path:WALK.slice(0,-1).map((_,i)=>'v4-trail-'+String(i).padStart(2,'0')),
     cues:old.departure.cues,targets:old.departure.targets}},
 });

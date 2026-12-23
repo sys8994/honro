@@ -47,7 +47,7 @@ export function questArrival(b){
 const collected=(b,step,result,source)=>({source,done:!!source?.collected});
 const readFacts=Object.freeze({
   dialogue:(b,step,result,source)=>({source,done:b.honroState.completedStory?.[step.eventCompletion]===true}),
-  arrival:(b,step,result,source)=>({source,done:result.objectiveReady}),
+  arrival:(b,step,result,source)=>({source,done:result.objectiveReady,threats:G.HonroTopview.passKeepers?.(b)}),
   collect:(b,step,result,source)=>({source,done:!!source?.collected||!!b.honroState.ledger}),
   install:collected,
   rescue:collected,
@@ -114,6 +114,11 @@ function present(b,step,f,group,app,candidates){
   if(type==='evacuation'){
     detail=f.threats?.length?'어귀 가까이 적 '+f.threats.length+'명이 남아 있습니다.':'소단은 뒤따라옵니다.';
     for(const u of f.threats||[])add(u.id,u,'blocker',u.name,{unit:u});
+  }
+  if(type==='arrival'&&f.threats?.length){
+    const [keeper]=f.threats;
+    detail=koreanParticle(keeper.name,'을','를')+' 쓰러뜨리거나 멀리 떼어 놓아야 고개를 넘습니다.';
+    add(keeper.id,keeper,'blocker',keeper.name,{unit:keeper});
   }
   if(type==='wait'&&f.threats?.length){
     detail='일행 가까이 적 '+f.threats.length+'명 · 모두 정리하면 바로 끝납니다.';

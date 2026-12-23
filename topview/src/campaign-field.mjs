@@ -71,6 +71,10 @@ export function prepareMap3(b,space,stage){
       // These native anchors are used by the story camera after projection.
       b.honroMapAnchors[id].tvSite=key;
     }
+    // What others left along the road. Looking costs nothing and gives 설오's
+    // own reading of it; the words are in the narrative catalogue.
+    for(const id of Object.keys(space.map.anchors))if(id.startsWith('trace-'))
+      b.honroMarkers.push({id,type:'trace',action:'readSite',label:'살펴보기',x:0,y:0});
   }
 }
 

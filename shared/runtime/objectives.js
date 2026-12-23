@@ -64,7 +64,8 @@ if(binding&&!hs.sodanCoop)add('binding',binding.id,binding.x+binding.w/2,binding
   case'arrival':{
    const heard=woodcutterHeard(b),witness=b.honroEvents?.find(e=>e.id==='witness')?.when?.region??b.honroMapAnchors?.witness;
    if(!ruleOnly&&!heard&&witness)add('witness','witness',witness.x,witness.y,'나무꾼');
-   complete=heard&&heroes.some(u=>b.honroTopview?G.HonroTopview.atExit(b,u,exit):u.x>=exitX-120);
+   const keepers=heard&&G.HonroTopview?.passKeepers?.(b)||[];
+   complete=heard&&!keepers.length&&heroes.some(u=>b.honroTopview?G.HonroTopview.atExit(b,u,exit):u.x>=exitX-120);
    summary=requiresWoodcutter(b)?heard?'고개를 넘어 장례 행렬을 찾아 나선다':'나무꾼을 찾는다':'연목 나루 방향 · 고개 끝까지 이동';
    kinds=[heard?'exit':'witness'];break;
   }

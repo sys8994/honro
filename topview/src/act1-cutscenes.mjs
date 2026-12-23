@@ -11,6 +11,13 @@ const act=(actor,towards,pose,step=0)=>({actor,towards,pose,step});
 const shot=(at,zoom,options={})=>({at,zoom,...options});
 // Anchor each opening view to its actual ground. Keep the subject above
 // the reader and leave subsequent actor and interaction shots in charge.
+// Chapter 1: the lord under the sacred tree, then the land beyond the pass.
+const underTree={anchor:P('ridge'),eye:[1.6,3.4,2.5],look:[-13.2,-6.0,1.9],fov:44,
+  to:{eye:[-.6,1.9,2.2],look:[-13.4,-6.0,2.0],fov:36},over:5.5};
+const overPass={anchor:exit,eye:[4.6,9.5,5.2],look:[1.5,-34,-3.2],fov:46,
+  to:{eye:[1.4,1.2,4.4],look:[1.0,-60,-13.5],fov:42},over:11};
+const lampRoad={anchor:P('ridge'),eye:[-5,-9,15],look:[-16,26,-12],fov:50,
+  to:{eye:[-3.5,-7,13.5],look:[-19,26,-13]},over:9};
 const pass={anchor:gate,eye:[1,18,3.5],look:[0,-2,3.4],fov:61};
 const cascade={anchor:P('shoreShot'),eye:[29,33,38.3],look:[-20,-55,22.3],fov:71};
 const emptyYard={anchor:P('bier'),eye:[-2,13,2.5],look:[0,0,1.4],fov:55};
@@ -41,9 +48,19 @@ export const act1Cutscenes={
     {at:0,shot:shot([witness,hero],1.17,{near:6}),acts:[act(witness,hero,'beckon',.68),act(hero,witness,'bowLow')],gate:1.5},
     {at:2,acts:[act(witness,hero,'testify')]},
     {at:5,acts:[act(witness,ridge,'point')],gate:.85},
-    {at:6,shot:shot([ridge],.95,{cut:true})},
-    {at:9,shot:shot([hero,witness],1.10,{cut:true,near:7}),acts:[act(hero,P('start'),'point')],gate:.7},
+    {at:6,shot:shot([ridge],.95,{cut:true}),sound:'sodanBell'},
+    {at:8,shot:shot([witness,hero],1.12,{cut:true,near:7}),acts:[act(witness,exit,'point')],gate:.6},
+    {at:9,shot:shot([hero,witness],1.10,{near:7}),acts:[act(hero,P('start'),'point')],gate:.7},
     {at:10,acts:[act(witness,P('start'),'resolve')],gate:.7}
+  ]},
+  '01-3':{stage:1,source:'1.events.ridge',beats:[
+    {at:-1,shot:shot([ridge],.95,{view:underTree})},
+    {at:0,shot:shot([ridge],.95,{view:underTree}),acts:[act(hero,P('lamp-crest'),'guard')],gate:1.6}
+  ]},
+  '01-4':{stage:1,source:'1.outro',when:b=>b.phase==='won',beats:[
+    {at:-1,shot:shot([exit],.95,{view:lampRoad})},
+    {at:0,shot:shot([exit],.95,{view:lampRoad}),gate:1.2},
+    {at:2,shot:shot([exit],.95,{view:overPass}),gate:1.2}
   ]},
   '02-1':{stage:2,source:'2.story',story:['act1-v6:entry-2'],beats:[
     {at:0,shot:shot([bier,P('procession')],.90,{near:18}),acts:[act(hero,bier,'guard')],gate:.9},

@@ -167,7 +167,7 @@ class Director {
   setShot(shot){
     const {scene}=this;
     this.fromCamera={x:scene.cx,y:scene.cy,zoom:scene.zoomLevel,z:scene.lens?.elevation};this.elapsed=0;
-    this.shot=shot;this.tracking=shot?.track;this.framed=null;this.mediumPose=null;
+    this.shot=shot;this.tracking=shot?.track;this.framed=null;this.mediumPose=null;this.travelled=undefined;
     scene.goalFocus=null;scene.cinematic=null;scene.storyTween=null;scene.storyFrame=null;
   }
 
@@ -221,15 +221,17 @@ class Director {
         const {anchor,eye,look,fov}=shot.view;
         const base=target(engine,anchor,this.context,true)?.world;
         if(base){
-          const at=([x,y,z])=>new THREE.Vector3(base.x+x,base.z+z,base.y+y);
-          this.mediumPose={frame:this.framed,position:at(eye),look:at(look),
-            fov:Math.min(84,fov*Math.max(1,h/w)),elevation:base.z};
+          this.viewAt=([x,y,z])=>new THREE.Vector3(base.x+x,base.z+z,base.y+y);
+          this.viewFov=value=>Math.min(84,value*Math.max(1,h/w));
+          this.mediumPose={frame:this.framed,position:this.viewAt(eye),look:this.viewAt(look),
+            fov:this.viewFov(fov),elevation:base.z};
         }
       }
       this.nextTrackingFit=this.elapsed+.13;
       this.frameW=w;this.frameH=h;
     }
     if(!this.framed)return false;
+    this.travel(shot.view,scene);
     const t=shot.cut||scene.reducedMotion.matches?1:ease(this.elapsed/(shot.track ? .80 : .52));
     const camera=key=>{
       const start=this.fromCamera?.[key],goal=this.framed[key];
@@ -238,6 +240,19 @@ class Director {
     this.focusZ=camera('z');
     scene.placeCamera(camera('x'),camera('y'),camera('zoom'));
     return true;
+  }
+
+  // A view may drift to a second pose and rest there; the reader sets the pace
+  // of the words, so the last frame has to stand as a picture by itself.
+  travel(view,scene){
+    if(!view?.to||!this.mediumPose||!this.viewAt||scene.reducedMotion.matches)return;
+    const {to,over}=view,t=ease(this.elapsed/over);
+    if(this.travelled===t)return;
+    this.travelled=t;
+    this.mediumPose={...this.mediumPose,
+      position:this.viewAt(view.eye).lerp(this.viewAt(to.eye),t),
+      look:this.viewAt(view.look).lerp(this.viewAt(to.look),t),
+      fov:this.viewFov(view.fov+((to.fov??view.fov)-view.fov)*t)};
   }
 
   actor(id){

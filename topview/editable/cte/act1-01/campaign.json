@@ -68,6 +68,26 @@
       23.4,
       -41.2
     ],
+    "trace-cart": [
+      18.3,
+      20.6
+    ],
+    "trace-logs": [
+      -5.6,
+      9.2
+    ],
+    "trace-camp": [
+      30.2,
+      -19.4
+    ],
+    "trace-shrine": [
+      20.4,
+      -43.4
+    ],
+    "trace-cairn": [
+      14.6,
+      -43.6
+    ],
     "marker-0": "first",
     "marker-1": "cart",
     "marker-2": "lamp-bridge",
@@ -270,7 +290,7 @@
     "cart": 3.2,
     "more": 4.2,
     "witness": 2.6,
-    "ridge": 3.4
+    "ridge": 5.6
   },
   "rest": {
     "departureMode": "authored-cinematic",

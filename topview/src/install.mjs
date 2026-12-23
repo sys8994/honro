@@ -361,6 +361,16 @@ product.ledgerWithdrawal=b=>{
 };
 product.arrivalRadius=arrivalRadius;
 product.atExit=(b,u,m)=>product.atGroundSite(b,u,m,arrivalRadius(120));
+// The lord of the first pass stands across the way down: nobody walks over the
+// crest with it at their heels. Drive it off, bring it down, or lose it.
+const KEEPER_METERS=13;
+product.passKeepers=b=>{
+  const engine=G.HonroApp?.engine;
+  if(b.honroStage!==1||engine?.b!==b||!b.tvCteCampaign)return [];
+  const heroes=b.units.filter(u=>u.side===0&&!u.summoned&&!u.dead&&u.hp>0).map(u=>engine.actorWorld(u));
+  return b.units.filter(u=>u.side===1&&u.elite&&!u.dead&&u.hp>0&&u.awake!==false&&
+    (p=>heroes.some(q=>Math.hypot(p.x-q.x,p.y-q.y,p.z-q.z)<=KEEPER_METERS))(engine.actorWorld(u)));
+};
 product.spawnBehavior=(u,stage)=>assignment(u,stage,product.space.map,product.space.map.campaignPlacement.unitsPerMeter);
 product.map3SpawnActions=group=>map3SpawnActions(product.space,group);
 product.rescueGuardOnShelf=(b,u,target)=>{

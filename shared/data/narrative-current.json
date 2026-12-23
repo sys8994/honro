@@ -37,6 +37,24 @@
       "outro": [
         [
           "설오",
+          "켜 둔 등이 아직 다 살아 있군. 나무꾼도 저 불을 보고 내려가겠지.",
+          {
+            "rowId": "1.outro:lamps-lit",
+            "portraitExpression": "base",
+            "requiresLampsLit": true
+          }
+        ],
+        [
+          "설오",
+          "올라온 길이 새까맣군. 나무꾼은 불도 없이 내려가겠어. 등이라도 켜 두고 올걸.",
+          {
+            "rowId": "1.outro:lamps-dark",
+            "portraitExpression": "base",
+            "requiresLampsLit": false
+          }
+        ],
+        [
+          "설오",
           "말이 쓰러지자마자 산개가 날뛰었다…… 죽은 몸에서 무언가 옮겨 붙는 건가.",
           {
             "rowId": "1.outro:a2be4fb926",
@@ -6798,7 +6816,8 @@
               "duration": 650
             }
           ],
-          "portraitExpression": "base"
+          "portraitExpression": "base",
+          "litText": "강 건너 어느 쪽입니까? 주모가 걱정하고 계십니다. 올라오며 등을 켜 두었으니, 그 불을 따라 주막으로 내려가십시오."
         }
       ],
       [
@@ -7927,6 +7946,82 @@
           "delivery": "dialogue",
           "rowId": "interaction.rescue.덕수:07459b6a40",
           "portraitExpression": "base"
+        }
+      ]
+    ],
+    "1.trace-cart": [
+      [
+        "설오",
+        "기름독이 깨져 있군. 등마다 부을 기름을 싣고 올라가던 길이었어.",
+        {
+          "storyId": "act1-v6:trace-1-cart",
+          "storyTitle": "연목 고갯길 · 버려진 수레",
+          "delivery": "bark",
+          "rowId": "1.trace-cart:0",
+          "portraitExpression": "base"
+        }
+      ],
+      [
+        "설오",
+        "고삐는 끊겼는데 말이 없다. 끌린 자국이 숲 쪽으로 났군.",
+        {
+          "storyId": "act1-v6:trace-1-cart",
+          "storyTitle": "연목 고갯길 · 버려진 수레",
+          "delivery": "bark",
+          "rowId": "1.trace-cart:1",
+          "portraitExpression": "emotion.concern"
+        }
+      ]
+    ],
+    "1.trace-logs": [
+      [
+        "설오",
+        "저 위 통나무를 밧줄 하나로 묶어 놨군. 줄을 맞히면 비탈 아래로 다 쏟아지겠어.",
+        {
+          "storyId": "act1-v6:trace-1-logs",
+          "storyTitle": "연목 고갯길 · 묶어 둔 통나무",
+          "delivery": "bark",
+          "rowId": "1.trace-logs:0",
+          "portraitExpression": "base"
+        }
+      ]
+    ],
+    "1.trace-camp": [
+      [
+        "설오",
+        "불을 피운 자국이 없군. 불빛이 샐까 봐 밤새 떨고 있었나.",
+        {
+          "storyId": "act1-v6:trace-1-camp",
+          "storyTitle": "연목 고갯길 · 바위 밑 자리",
+          "delivery": "bark",
+          "rowId": "1.trace-camp:0",
+          "portraitExpression": "emotion.concern"
+        }
+      ]
+    ],
+    "1.trace-shrine": [
+      [
+        "설오",
+        "금줄에 묶은 종이가 아직 희군. 며칠 전에도 누가 여기까지 빌러 올라왔어.",
+        {
+          "storyId": "act1-v6:trace-1-shrine",
+          "storyTitle": "연목 고갯길 · 당나무 금줄",
+          "delivery": "bark",
+          "rowId": "1.trace-shrine:0",
+          "portraitExpression": "base"
+        }
+      ]
+    ],
+    "1.trace-cairn": [
+      [
+        "설오",
+        "나도 하나 얹고 가자. ……다들 살아만 있어라.",
+        {
+          "storyId": "act1-v6:trace-1-cairn",
+          "storyTitle": "연목 고갯길 · 고갯마루 돌탑",
+          "delivery": "bark",
+          "rowId": "1.trace-cairn:0",
+          "portraitExpression": "emotion.concern"
         }
       ]
     ]
