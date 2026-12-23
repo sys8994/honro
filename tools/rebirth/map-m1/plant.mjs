@@ -19,7 +19,10 @@ export function plant(land,{inn,spots,onRock}){
   const water=(x,y)=>{const n=nearest(land.stream,x,y);return n.d-n.row[3];};
   const flats=(x,y)=>Math.min(99,...CLIMB.filter(c=>c.flat).map(c=>Math.hypot(x-c.at[0],y-c.at[1])-c.flat));
   const inside=(x,y,m=0)=>x>PLAY[0]-m&&x<PLAY[2]+m&&y>PLAY[1]-m&&y<PLAY[3]+m;
-  const put=(asset,id,x,y,scale,extra={})=>{const r=radius[asset]*scale;taken.push([x,y,r]);out.push({asset,id,kind:'doodad',x:r3(x),y:r3(y),rotation:r3(hash(x*97|0,y*89|0,5)*6.283),scale:r3(scale),surfaceId:'ground',slopeAdapt:true,...extra});};
+  // A stone on a bank sits in it: the steeper the ground, the deeper its foot.
+  const stones=new Set(['rock_small','rock_large','schist','erratic','bedrock']);
+  const seat=(asset,x,y,scale)=>{const t=(Math.atan(land.slopeAt(x,y))*57.3-10)/22;return stones.has(asset)&&t>0?{zOffset:-r3(.27*scale*Math.min(1,t))}:{};};
+  const put=(asset,id,x,y,scale,extra={})=>{const r=radius[asset]*scale;taken.push([x,y,r]);out.push({asset,id,kind:'doodad',x:r3(x),y:r3(y),rotation:r3(hash(x*97|0,y*89|0,5)*6.283),scale:r3(scale),surfaceId:'ground',slopeAdapt:true,...seat(asset,x,y,scale),...extra});};
   const pineKind=(seed,strong=.49)=>({trunkExtension:r3(2.1+hash(seed,3)*.9),variation:{version:1,seed,strength:strong,profile:'red-pine',parameters:{bend:r3(hash(seed,11)*2-1),crown:r3(hash(seed,12)*2-1),spread:r3(hash(seed,13)*2-1),tint:r3(hash(seed,14)*2-1)}}});
 
   // Moved with the walk: the knot tree, the last lantern, two ferns that stir.
@@ -53,10 +56,10 @@ export function plant(land,{inn,spots,onRock}){
   }
   // Loose rock below the walls, on banks and as cover beside each clearing.
   const cover=[
-    ['rock_large',27.9,27.6,.95],['rock_large',22.0,26.4,.9],['rock_small',29.0,22.6,1.2],['rock_large',16.2,21.2,.8],['schist',25.6,16.6,1.1],
+    ['rock_large',29.6,26.6,.95],['rock_large',22.0,26.4,.9],['rock_small',29.0,22.6,1.2],['rock_large',16.2,21.2,.8],['schist',25.6,16.6,1.1],
     ['rock_large',-11.6,5.0,.95],['schist',-13.4,10.2,1.1],['rock_large',-25.2,3.0,.9],['rock_small',-14.6,-1.4,1.3],
-    ['rock_large',-13.8,-16.4,.85],['schist',-4.6,-14.6,1.1],['rock_small',5.8,-24.8,1.2],['rock_large',13.0,-19.6,.9],
-    ['rock_large',32.6,-14.6,.85],['schist',38.2,-26.2,1.1],['rock_large',33.4,-31.6,.9],
+    ['rock_large',-14.7,-17.5,.85],['schist',-4.6,-14.6,1.1],['rock_small',5.8,-24.8,1.2],['rock_large',13.0,-19.6,.9],
+    ['rock_large',32.6,-14.6,.85],['schist',38.8,-26.7,1.1],['rock_large',33.1,-30.7,.9],
     ['rock_large',26.8,-39.8,1.0],['schist',20.6,-33.8,1.15],['rock_large',10.4,-35.4,.95],['rock_small',11.6,-46.8,1.3],
   ];
   cover.forEach(([asset,x,y,s],i)=>{if(clear(x,y,radius[asset]*s*.8))put(asset,'cover-m1-'+i,x,y,s);});
