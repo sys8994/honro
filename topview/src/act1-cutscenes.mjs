@@ -21,6 +21,10 @@ const lampRoad={anchor:P('ridge'),eye:[-5,-12,8.1],look:[-19.1,22.9,-5.6],fov:50
 // Up the dark slope to the crest, where the bell was.
 const bellAbove={anchor:P('ridge'),eye:[-7.5,16.4,-1.4],look:[-18.3,-7,6.2],fov:50,
   to:{eye:[-10,15,-1],look:[-19,-7,5.8],fov:48},over:9};
+// Where the birds dive: his carrier left at the block, the dark lamp, and the
+// red tree over it all, still far above.
+const underBirds={anchor:P('more'),eye:[-1.4,9.2,.75],look:[.1,-1.4,.35],fov:56,
+  to:{eye:[-.6,8.8,.8],look:[.7,-1.4,.6],fov:54},over:9};
 // The woodcutter's shelter: hero left, witness right, his lamp behind them.
 const talk=(eye,look,fov,to,over=8)=>({pair:[hero,witness],toward:P('lamp-shelter'),eye,look,fov,to,over});
 const twoOfThem=talk([-.35,4.7,1.62],[0,0,.86],40,{eye:[.10,4.0,1.56],look:[.05,0,.84]});
@@ -50,6 +54,10 @@ export const act1Cutscenes={
     {at:-1,shot:shot([P('cart'),hero],.94,{near:14})},
     {at:0,shot:shot([P('cart'),hero],.94,{near:14}),acts:[act(hero,P('cart-wave'),'guard')],
       after:.85,next:shot([A('$reinforcement'),P('cart-wave')],.95,{cut:true,near:17}),gate:2.65}
+  ]},
+  '01-5':{stage:1,source:'1.events.more',beats:[
+    {at:-1,shot:shot([P('more'),hero],.95,{view:underBirds})},
+    {at:0,shot:shot([P('more'),hero],.95,{view:underBirds}),acts:[act(hero,P('lamp-falls'),'guard')],gate:.9}
   ]},
   '01-2':{stage:1,source:'1.events.witness',beats:[
     {at:-1,shot:shot([witness,hero],1.03,{near:6,view:twoOfThem})},

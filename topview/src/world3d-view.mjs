@@ -485,11 +485,11 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         if(rebirth?.tavern)lampLights.push(glow);
       }
       if(rebirth?.tavern)rebirth.tavern.lights=lampLights;
-      const threshold=tavernTargets&&new THREE.PointLight(0xffad62,7.8,4.1,2);
+      const threshold=tavernTargets&&(rebirth?new THREE.PointLight(0xffa04e,2.3,5,2):new THREE.PointLight(0xffad62,7.8,4.1,2));
       const glimpse=tavernTargets&&actors.createEntry({id:'tavern-forest-glimpse'},'stag');
       if(threshold){
         const {x,y,z}=tavernTargets.lantern;
-        threshold.position.set(x,z-.15,y);threshold.visible=!!rebirth;group.add(threshold);
+        threshold.position.set(x,z+(rebirth?.25:-.15),y);threshold.visible=!!rebirth;group.add(threshold);
         glimpse.root.visible=false;
       }
       for(const [id,{kind,site:[x,y]}] of entering){
