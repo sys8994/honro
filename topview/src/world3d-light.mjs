@@ -114,7 +114,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
   const shadowRight=new THREE.Vector3(),shadowUp=new THREE.Vector3(),shadowCenter=new THREE.Vector3(),shadowHalf=new THREE.Vector3();
   const up=new THREE.Vector3(0,1,0);
   let centerHeight=0,shadowExtent=0,lastRestDepth=-Infinity,projectionRevision=0;
-  let lightDistance=1, minutes, profile, lastSky, lastBlend, lastWeather, lastEntry, lastTavern;
+  let lightDistance=1, minutes, profile, lastSky, lastBlend, lastClimb, lastWeather, lastEntry, lastTavern;
   const footprintMatrix=new THREE.Matrix4(),footprintDirection=new THREE.Vector3();
   let footprintCamera,footprintExtent;
   function focusDepth(camera){
@@ -422,7 +422,8 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     const onDeparture=!!scene?.tavernV3, blend=scene?.tavernBlend;
     let {left,right,mix,minutes:at,profile:name,indoors,entry,previewed}=readWorldLook(clock,scene,battle,onDeparture?null:preview,artQ);
     const authored=still||previewed?null:clock?.weather?.(battle);
-    if(at===minutes&&name===profile&&sky===lastSky&&blend===lastBlend&&authored===lastWeather&&
+    const climb=blend===undefined&&film?.climb?film.climb(battle):0;
+    if(at===minutes&&name===profile&&sky===lastSky&&blend===lastBlend&&climb===lastClimb&&authored===lastWeather&&
       entry===lastEntry&&onDeparture===lastTavern)return;
     const arrival=blend===undefined?1:clamp(blend,0,1);
     if(still){
@@ -448,6 +449,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     profile=name;
     lastSky=sky;
     lastBlend=blend;
+    lastClimb=climb;
     lastWeather=authored;
     lastEntry=entry;
     lastTavern=onDeparture;
@@ -476,7 +478,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     fogNear=number('near')*lerp(1,weather.range,.42);
     fogFar=fogNear+(number('far')*weather.range-fogNear)*(indoors?1:reach);
     shadow.intensity=number('shadow')*lerp(1,weather.key,.64);
-    if(film)key=film.apply(arrival,{sun,hemisphere,fog:world.fog,shadow});
+    if(film)key=film.apply(arrival+climb,{sun,hemisphere,fog:world.fog,shadow});
     else if(casting)keepShadowReadable(key[1]);
 
     const shouldCast=casting&&shadow.intensity>0;

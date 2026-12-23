@@ -1,6 +1,7 @@
 import {THREE} from '../../characters/world-api.mjs';
 import {fbm,seeded} from './ground.mjs';
 import {dressMaterial} from './props.mjs';
+import {riverAt} from './m1/vista.mjs';
 
 const {smoothstep}=THREE.MathUtils;
 // Woods on every slope nobody can walk: the outer hills and the dead ground
@@ -21,6 +22,7 @@ export function createForest(library,rocks,ground,packet){
     if(inside&&(free<.92||ground.road(px,py)<9||Math.hypot(px-ground.yard.x,py-ground.yard.y)<16))continue;
     ground.normalAt(px,py,n);
     if(n.y<.70)continue;
+    if(py<y0&&(Math.abs(py-riverAt(px))<21||Math.abs(px-17)<11&&py>-104))continue;   // the river, and the view down to it
     const stand=fbm(px*.045+3,py*.045-6,3,211),h=ground.height(px,py);
     if(seeded(i,j,203)>.08+.92*smoothstep(stand,.40,.62))continue;
     if(inside&&taken.some(p=>Math.hypot(p.x-px,p.y-py)<2.4))continue;

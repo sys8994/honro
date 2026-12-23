@@ -1,7 +1,7 @@
 import {THREE} from '../../characters/world-api.mjs';
 import {createPipeline} from './pipeline.mjs';
 import {createRebirthSky,createSkyEnvironment,loadSky} from './sky.mjs';
-import {createLook} from './look.mjs';
+import {createLook,moodCount} from './look.mjs';
 import {createGround,loadGroundArt,sculptRock} from './ground.mjs';
 import {createCover,loadModels} from './cover.mjs';
 import {wind} from './foliage.mjs';
@@ -13,6 +13,8 @@ import {createForest} from './forest.mjs';
 import {createTavern,innPlacements} from './tavern.mjs';
 import {outline,rebirthCast} from './people.mjs';
 import {option} from './options.mjs';
+import {createHour} from './m1/hour.mjs';
+import {createVista} from './m1/vista.mjs';
 
 // REBIRTH R1 covers the first act's opening map only. `rebirth=0` keeps the
 // original presentation in the same build for side-by-side measurement.
@@ -96,7 +98,7 @@ async function prepare(packet,ready){
         }
         cover=createCover(coverModels,ground,packet,spatial);
         forest=createForest(sets[0],sets[2],ground,packet);
-        group.add(ring,air.group,cover.group,forest.group);
+        group.add(ring,air.group,cover.group,forest.group,createVista(ground).group);
         if(tavern)group.add(tavern.group);
         rebirth.buildMs=performance.now()-t0;meshes.push(ring);
       },
@@ -107,7 +109,7 @@ async function prepare(packet,ready){
     // One attachment per live renderer.
     attach(renderer,world){
       const pipeline=createPipeline(renderer,look.fog);
-      const filter=()=>createSkyEnvironment(renderer,look,[0,1].map(t=>({apply:()=>look.apply(t),
+      const filter=()=>createSkyEnvironment(renderer,look,Array.from({length:moodCount},(_,t)=>({apply:()=>look.apply(t),
         earth:new THREE.Color(...look.mix('earth',t)),woods:new THREE.Color(...look.mix('woods',t))})));
       let environment=filter();
       world.environment=environment.texture;
@@ -128,7 +130,7 @@ async function prepare(packet,ready){
         }
       };
       const attached={
-        pipeline,
+        pipeline,climb:createHour(),
         // Impact shaders run without the world's light/shadow defines.
         // Compile that exact program in the existing parallel-link window.
         compileOverlay(draws,camera){
@@ -137,12 +139,12 @@ async function prepare(packet,ready){
           front.fog=world.fog;
           if(group.children.length)renderer.compile(group,camera,front);
         },
-        // Replaces the display-authored light tables. `arrival`: 0 yard, 1 mountain.
+        // Replaces the display-authored light tables. `arrival`: 0 yard, 1 the first bend … 3 the pass.
         apply(arrival,parts){
           const {sun,hemisphere,fog,shadow}=parts;attached.parts=parts;
           night=arrival;
           look.apply(arrival);
-          sun.color.setRGB(...look.light('sun',arrival));sun.intensity=look.mix('strength',arrival);
+          sun.color.setRGB(...look.light('sun',arrival));sun.intensity=look.strength(arrival);
           hemisphere.color.setRGB(...look.light('sky',arrival));hemisphere.groundColor.setRGB(...look.light('ground',arrival));
           hemisphere.intensity=look.mix('fill',arrival);
           world.environmentIntensity=look.mix('environment',arrival);
@@ -155,7 +157,7 @@ async function prepare(packet,ready){
           grade.bloomGain.value=look.mix('bloom',arrival);
           grade.shadowsTint.value.fromArray(look.mix('shadowsTint',arrival));grade.lightsTint.value.fromArray(look.mix('lightsTint',arrival));
           compose.shaftColor.value.setRGB(...look.mix('shaft',arrival));compose.aoTint.value.setRGB(...look.mix('aoTint',arrival));
-          return look.direction('direction',arrival).toArray();
+          return look.key(arrival).toArray();
         },
         render(draw,camera,{sun,time=0,spirit=false,above=null}){
           wind.rbWind.value.z=time;tavern?.update(time,camera.position);
@@ -171,7 +173,7 @@ async function prepare(packet,ready){
           look.fog.fogPhase.value.z=look.mix('fogPhase',night)[2]+Math.max(0,reach-6)*height;
           // The eye opens under the trees past the yard, and closes again in the clearing.
           const past=Math.hypot(camera.position.x-ground.yard.x,camera.position.z-ground.yard.y);
-          pipeline.grade.exposure.value=look.mix('exposure',night)*(1+.42*smooth(past,8,11)*(1-smooth(past,17,26))*(1-Math.max(0,night)));
+          pipeline.grade.exposure.value=look.mix('exposure',night)*(1+.42*smooth(past,8,11)*(1-smooth(past,17,26))*Math.max(0,1-Math.max(0,night)));
           pipeline.compose.poolGain.value=.62*height;
           if(above)pipeline.compose.poolAt.value.copy(above);
           pipeline.grade.spirit.value=spirit?1:0;

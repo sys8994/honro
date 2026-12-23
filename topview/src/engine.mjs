@@ -295,6 +295,22 @@ export function spatialEngine(C,space,projection,world) {
       }
       return ok;
     }
+    // Chapter 1: while nothing on the mountain is roused, walking costs no
+    // turns. Reaching a waiting event closes the turn, so its answer (an
+    // ambush, a line) arrives at the same boundary as in a fight.
+    exploring(){
+      const b=this.b,u=this.active;
+      return b.honroStage===1&&!!b.tvCteCampaign&&b.side===0&&b.phase==='aim'&&!!u&&!u.dead&&!u.retreat&&!u.search&&!(u.bound>0)&&
+        !b.projectiles.length&&!this.combatEnemies().length;
+    }
+    freeWalk(app){
+      if(!this.exploring())return;
+      const u=this.active,b=this.b;
+      u.moveLeft=this.movementCapacity(u);
+      if(!app||app.dialogue||app.charging||!this.canAct())return;
+      const told=globalThis.HonroTopview?.questStartsDialogue;
+      if((b.honroState?.pendingEvents??[]).some(id=>!b.honroState.flags['event:'+id]&&!told?.(b,id)))this.finishAction(true);
+    }
     walk(u,d,dt){const v=u.tvEnemyBearing||{x:d,y:0};return this.walkVector(u,v.x,v.y,dt)>0;}
     jump(u=this.active){return !!u&&this.canAct()&&!this.noncombatWalk()&&this.worldBodies?.jump(u)===true;}
     canAim(){return this.canAct()&&!this.active?.retreat&&!this.active?.search;}
@@ -452,6 +468,7 @@ export function spatialEngine(C,space,projection,world) {
         this.keyboardWalker=walking?u:null;
       }else this.keyboardWalker=null;
       super.tick(dt);
+      this.freeWalk(app?.engine===this?app:null);
       if(scene&&u===this.active){
         const moved=issuedMove&&(u.tvStride??0)>stride+.001;
         if(moved)this.stance.leaveAim(u);

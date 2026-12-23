@@ -149,7 +149,10 @@ export function sculpt(old){
     const L=Math.hypot(b.end[0]-b.start[0],b.end[1]-b.start[1]),u=[(b.end[0]-b.start[0])/L,(b.end[1]-b.start[1])/L];
     for(const [e,sgn] of [[b.start,-1],[b.end,1]])for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
       const dx=X(i)-e[0],dy=Y(j)-e[1],a=(dx*u[0]+dy*u[1])*sgn,c=Math.abs(dx*-u[1]+dy*u[0]),k=j*nx+i;
-      if(a>-1.7&&a<2.6&&c<b.width/2+1.7)z[k]=b.z;
+      if(a>-1.7&&a<2.6&&c<b.width/2+1.7){z[k]=b.z;continue;}
+      // A worn ramp leads on to the sill from the land side.
+      const d=Math.hypot(Math.max(0,a-2.6),Math.max(0,c-b.width/2-1.7));
+      if(a>.2&&d<4.6&&Math.abs(z[k]-b.z)<1.9)z[k]=lerp(b.z,z[k],smooth(d,-.8,4.6));
     }
     // and nothing may rise into the deck
     for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){

@@ -1,7 +1,7 @@
 import {THREE} from '../../characters/world-api.mjs';
 
-// Scene-linear light for one evening: the last sun over the yard, then the
-// blue hour on the mountain with embers left along the western ridge.
+// Scene-linear light for one evening: the last sun over the yard, embers along
+// the western ridge at the first bend, a dark wood, then the moon on the pass.
 const c=(r,g,b)=>[r,g,b];
 const polar=(azimuth,altitude)=>{const a=azimuth*Math.PI/180,h=altitude*Math.PI/180;return [Math.cos(a)*Math.cos(h),Math.sin(h),Math.sin(a)*Math.cos(h)];};
 export const dusk={
@@ -21,12 +21,27 @@ export const dusk={
   exposure:1.33,saturation:1.10,contrast:1.16,vignette:.42,bloom:.10,
   shadowsTint:c(.004,.000,.012),lightsTint:c(.012,.004,-.010),aoTint:c(.52,.40,.40),outline:c(.55,.42,.34),
 };
+// The sun is just gone: a burning band low in the west, violet overhead.
+export const ember={
+  ...dusk,
+  sun:c(.74,.62,.78),strength:6.6,direction:polar(-156,24),
+  sky:c(.36,.42,.68),ground:c(.24,.18,.17),fill:3.5,environment:3.1,
+  zenith:c(.034,.064,.185),middle:c(.135,.150,.290),rim:c(.40,.27,.33),glow:c(.86,.33,.15),ember:c(1.7,.44,.08),
+  cloudLit:c(1.05,.44,.36),cloudShade:c(.105,.105,.190),sunDisk:c(0,0,0),skySun:polar(-158,3.2),
+  cloudShape:[.47,.86,.40],starlight:.25,
+  earth:c(.046,.040,.036),woods:c(.044,.048,.056),
+  fogColor:c(.150,.150,.225),fogGlow:c(.66,.33,.24),fogShape:[.0085,.13,-2,.0011],fogPhase:[.70,.66,5],
+  shaft:c(.22,.13,.12),
+  ridgeAlbedo:c(.050,.058,.045),ridgeSun:c(2.3,1.1,.72),ridgeSky:c(.26,.29,.46),ridgeHaze:[.00032,.71,.76,0],
+  exposure:1.55,saturation:1.15,contrast:1.16,vignette:.40,bloom:.11,
+  shadowsTint:c(-.001,.001,.012),lightsTint:c(.010,.003,-.006),aoTint:c(.42,.38,.46),outline:c(1.3,1.3,1.4),
+};
 export const nightfall={
   ...dusk,
   sun:c(.60,.76,1),strength:7.2,direction:polar(-152,31),
   sky:c(.29,.41,.68),ground:c(.16,.15,.16),fill:4.6,environment:3.2,
   zenith:c(.022,.044,.135),middle:c(.062,.105,.215),rim:c(.165,.175,.300),glow:c(.30,.13,.10),ember:c(.80,.21,.05),
-  cloudLit:c(.30,.20,.27),cloudShade:c(.050,.070,.140),sunDisk:c(0,0,0),skySun:polar(-158,2.5),
+  cloudLit:c(.30,.20,.27),cloudShade:c(.050,.070,.140),sunDisk:c(0,0,0),skySun:polar(-158,1.2),
   cloudShape:[.45,.84,.34],starlight:.85,
   earth:c(.026,.030,.036),woods:c(.026,.034,.046),
   fogColor:c(.058,.092,.160),fogGlow:c(.36,.22,.22),fogShape:[.0165,.20,-1.5,.0023],fogPhase:[.62,.55,9],
@@ -35,29 +50,52 @@ export const nightfall={
   exposure:1.75,saturation:1.16,contrast:1.17,vignette:.38,bloom:.12,
   shadowsTint:c(-.004,.002,.010),lightsTint:c(.006,.002,-.002),aoTint:c(.36,.38,.52),outline:c(2.2,2.6,3.0),
 };
+// Above the mist on the pass: a clear sky and a high moon to the north-east.
+export const summit={
+  ...nightfall,
+  sun:c(.66,.80,1),strength:8.4,direction:polar(-64,33),
+  sky:c(.26,.40,.72),ground:c(.13,.15,.20),fill:4.2,environment:3.3,
+  zenith:c(.014,.034,.120),middle:c(.046,.092,.210),rim:c(.130,.180,.330),glow:c(.10,.10,.16),ember:c(.10,.06,.06),
+  cloudLit:c(.34,.42,.60),cloudShade:c(.040,.062,.130),skySun:polar(-158,.4),
+  cloudShape:[.40,.80,.30],starlight:1.25,moonlight:1,
+  fogColor:c(.060,.098,.178),fogGlow:c(.22,.28,.42),fogShape:[.024,.17,-4.5,.0015],fogPhase:[.62,.75,10],
+  shaft:c(.130,.180,.290),
+  ridgeSun:c(.62,.76,1.02),ridgeSky:c(.13,.19,.36),
+  exposure:1.72,saturation:1.12,contrast:1.20,vignette:.40,bloom:.13,
+  shadowsTint:c(-.005,.001,.012),lightsTint:c(.000,.002,.004),outline:c(2.0,2.6,3.2),
+};
+const moods=[dusk,ember,nightfall,summit];
+export const moodCount=moods.length;
 const colors=['zenith','middle','rim','glow','ember','cloudLit','cloudShade','sunDisk','ridgeAlbedo','ridgeSun','ridgeSky'];
 
 export function createLook(){
   const v3=(...a)=>({value:new THREE.Vector3(...a)}),color=()=>({value:new THREE.Color()});
   const sky=Object.fromEntries(colors.map(k=>[k,color()]));
-  Object.assign(sky,{skySun:v3(0,1,0),cloudShape:{value:new THREE.Vector4()},starlight:{value:0},cloudMap:{value:null},ridgeHaze:{value:new THREE.Vector4()}});
+  Object.assign(sky,{skySun:v3(0,1,0),cloudShape:{value:new THREE.Vector4()},starlight:{value:0},moonlight:{value:0},moonAt:v3(...polar(-64,21)),cloudMap:{value:null},ridgeHaze:{value:new THREE.Vector4()}});
   const fog={fogColor:color(),fogGlow:color(),fogSun:color(),sunDir:v3(0,1,0),fogShape:{value:new THREE.Vector4()},fogPhase:v3()};
-  const mix=(k,t)=>{const a=dusk[k],b=nightfall[k];return Array.isArray(a)?a.map((v,i)=>v+(b[i]-v)*t):a+(b-a)*t;};
+  // One evening on a line: 0 the yard, 1 the first bend, 2 the dark wood, 3 the pass.
+  const span=(k,t)=>{const i=Math.min(moods.length-2,Math.max(0,Math.floor(t)));return [moods[i][k]??0,moods[i+1][k]??0,Math.min(1,Math.max(0,t-i))];};
+  const mix=(k,t)=>{const [a,b,f]=span(k,t);return Array.isArray(a)?a.map((v,i)=>v+(b[i]-v)*f):a+(b-a)*f;};
   // Directions travel over the sphere; colours cross in log space so neither
   // end of the walk goes grey in the middle.
-  const direction=(k,t)=>new THREE.Vector3(...dusk[k]).lerp(new THREE.Vector3(...nightfall[k]),t).normalize();
-  const light=(k,t)=>dusk[k].map((v,i)=>{const w=nightfall[k][i];return v>0&&w>0?Math.exp(Math.log(v)+(Math.log(w)-Math.log(v))*t):v+(w-v)*t;});
+  const direction=(k,t)=>{const [a,b,f]=span(k,t);return new THREE.Vector3(...a).lerp(new THREE.Vector3(...b),f).normalize();};
+  const light=(k,t)=>{const [a,b,f]=span(k,t);return a.map((v,i)=>{const w=b[i];return v>0&&w>0?Math.exp(Math.log(v)+(Math.log(w)-Math.log(v))*f):v+(w-v)*f;});};
+  // The last glow dies in the west before the moon clears the ridge: one key
+  // light hands over to the other in the dark instead of wheeling round.
+  const change=moods.length-2,handover=t=>t<=change?-1:Math.min(1,t-change);
+  const key=t=>{const f=handover(t);return f<0?direction('direction',t):new THREE.Vector3(...moods[change+(f<.5?0:1)].direction).normalize();};
+  const strength=t=>{const f=handover(t);return mix('strength',t)*(f<0?1:Math.min(1,Math.abs(2*f-1)*1.25));};
   function apply(t){
     for(const k of colors)sky[k].value.setRGB(...light(k,t));
     sky.skySun.value.copy(direction('skySun',t));
     const drift=sky.cloudShape.value.z;
     const [cover,density,high]=mix('cloudShape',t);sky.cloudShape.value.set(cover,density,drift,high);
-    sky.starlight.value=mix('starlight',t);
+    sky.starlight.value=mix('starlight',t);sky.moonlight.value=mix('moonlight',t);
     sky.ridgeHaze.value.fromArray(mix('ridgeHaze',t));
     fog.fogColor.value.setRGB(...light('fogColor',t));fog.fogGlow.value.setRGB(...light('fogGlow',t));
     fog.fogShape.value.fromArray(mix('fogShape',t));fog.fogPhase.value.fromArray(mix('fogPhase',t));
     fog.sunDir.value.copy(direction('direction',t));
   }
   apply(0);
-  return {sky,fog,apply,mix,light,direction,dusk,nightfall};
+  return {sky,fog,apply,mix,light,direction,key,strength};
 }

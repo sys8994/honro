@@ -1,5 +1,6 @@
 import {THREE} from '../../characters/world-api.mjs';
 import {PASS} from './m1/pass.mjs';
+import {farGround} from './m1/vista.mjs';
 
 const {clamp,lerp,smoothstep}=THREE.MathUtils;
 const layerCount=8,layerSize=1024;
@@ -122,7 +123,8 @@ export function createGround(packet,art){
     if(!d)return inner(x,y);
     const ridge=1-Math.abs(2*noise(x*.021+4,y*.021-9,40)-1);
     const hill=-8+ridge*ridge*15+fbm(x*.045,y*.045,4,44)*9;
-    return lerp(inner(cx,cy),hill,smoothstep(d,0,52))+(fbm(x*.16+7,y*.16-3,4,5)-.5)*1.2*smoothstep(d,0,8);
+    const land=lerp(inner(cx,cy),hill,smoothstep(d,0,52))+(fbm(x*.16+7,y*.16-3,4,5)-.5)*1.2*smoothstep(d,0,8);
+    return farGround(x,y,land,fbm(x*.045,y*.045,4,44)-.5);
   }
   const normalAt=(x,y,target=new THREE.Vector3())=>{
     const e=.5;return target.set(outer(x-e,y)-outer(x+e,y),2*e,outer(x,y-e)-outer(x,y+e)).normalize();

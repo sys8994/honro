@@ -1,6 +1,6 @@
 // Woods, brush and loose stone, set where they frame a view or give cover.
-import {YARD,CLIMB,LAMPS,LOGS,TREE,SHRINE,CAIRN,CART,CAMP,WALK,PLAY} from './plan.mjs';
-import {hash,fbm,noise,smooth,nearest,clamp} from './sculpt.mjs';
+import {YARD,CLIMB,LAMPS,LOGS,TREE,SHRINE,CAIRN,CART,CAMP,WALK,PLAY,BAR} from './plan.mjs';
+import {hash,fbm,noise,smooth,nearest,clamp,curve} from './sculpt.mjs';
 import {ANCHORS,ACTORS,SPAWNS,CUES} from './story.mjs';
 
 const r3=v=>+v.toFixed(3);
@@ -10,6 +10,7 @@ export function plant(land,{inn,spots,onRock}){
   for(const e of inn)taken.push([e.x,e.y,(radius[e.asset]??1.2)*(e.scale??1)]);
   for(const xy of [...Object.values(ANCHORS).filter(Array.isArray),...[...Object.values(ACTORS),...Object.values(SPAWNS)].map(a=>a.site).filter(Array.isArray)])taken.push([...xy,1.15]);
   for(const [p,r] of [[TREE.xy,5.2],[SHRINE.xy,3.4],[CAIRN.xy,2.6],[CART.xy,3.0],[CAMP.xy,3.2],...LAMPS.map(l=>[l.xy,1.5]),...LOGS.map(l=>[l.xy,2.6])])taken.push([...p,r]);
+  for(const [x,y] of curve(BAR,1))taken.push([x,y,.95]);
   const route=[...land.climb,land.walk];
   const way=(x,y)=>route.reduce((b,l)=>{const n=nearest(l,x,y);return n.d<b.d?n:b;},{d:Infinity});
   const chute=(x,y)=>Math.min(...LOGS.map(l=>nearest([l.xy,[l.xy[0]+l.dir[0]*(l.run+5),l.xy[1]+l.dir[1]*(l.run+5)]],x,y).d));
@@ -51,7 +52,7 @@ export function plant(land,{inn,spots,onRock}){
   }
   // Loose rock below the walls, on banks and as cover beside each clearing.
   const cover=[
-    ['rock_large',27.9,27.6,.95],['rock_large',22.0,26.4,.9],['rock_small',29.0,22.6,1.2],['rock_large',17.4,18.6,.8],['schist',25.6,16.6,1.1],
+    ['rock_large',27.9,27.6,.95],['rock_large',22.0,26.4,.9],['rock_small',29.0,22.6,1.2],['rock_large',16.2,21.2,.8],['schist',25.6,16.6,1.1],
     ['rock_large',-11.6,5.0,.95],['schist',-13.4,10.2,1.1],['rock_large',-25.2,3.0,.9],['rock_small',-14.6,-1.4,1.3],
     ['rock_large',-13.8,-16.4,.85],['schist',-4.6,-14.6,1.1],['rock_small',5.8,-24.8,1.2],['rock_large',13.0,-19.6,.9],
     ['rock_large',32.6,-14.6,.85],['schist',38.2,-26.2,1.1],['rock_large',33.4,-31.6,.9],
