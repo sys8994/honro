@@ -48,7 +48,9 @@ export function speechOf(line){
 }
 export function restFace(face,target,attention,line,spokenAt,idle){
   face.target=attention>.35?target:null;face.speech=speechOf(line);face.spokenAt=spokenAt;
-  face.mood.soft=line?.45:.75;face.mood.focus=0;face.mood.down=idle&&attention<.35?.35:0;
+  // Keep Seolo's knitted brow through the pauses, with a smaller
+  // release of tension while listening. The underlying H04 bind is fixed.
+  face.mood.soft=line?.22:.47;face.mood.focus=attention*(line?.49:.31);face.mood.down=idle&&attention<.35?.35:0;
   return face;
 }
 
@@ -120,10 +122,10 @@ export class HumanFace{
       this.nextBlink=time+(this.random()<.14?.30:1.9+this.random()*(3.4+3.5*(mood.focus??0)));
     }
     const b=time-this.blinkAt,shut=still?0:b<.065?smooth(b,0,.065):1-smooth(b,.085,.225);
-    const goal={focus:.62*(mood.focus??0),soft:mood.soft??(mood.focus?0:.75),raise:mood.raise??0};
+    const goal={focus:.76*(mood.focus??0),soft:mood.soft??(mood.focus?0:.75),raise:mood.raise??0};
     for(const k in goal)w[k]+=(goal[k]-w[k])*ease(k==='focus'?7:4.5);
     const down=clamp(-this.pitch/(18*rad),0,1),up=clamp(this.pitch/(16*rad),0,1);
-    w.lookDown=down*(1-shut);w.lookUp=up*(1-shut);
+    w.lookDown=down*.82*(1-shut);w.lookUp=up*(1-shut);
     w.blink=Math.max(shut,mood.shut??0);w.blinkMid=4*w.blink*(1-w.blink);
     const mouth=speech&&mouthAt(speech,time-spokenAt)||[0,0,0,0],lip=ease(24);
     for(const [i,k] of ['jaw','round','wide','press'].entries())w[k]+=(mouth[i]-w[k])*lip;

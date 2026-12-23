@@ -61,6 +61,8 @@ test('an ordinary arrow frees the stack, the logs run downhill and the turn wait
   assert.ok(run[2]>8,`three logs well down the chute: ${run.map(v=>v.toFixed(1))}`);
   assert.equal(rollingLogs(b).length,0);
   assert.deepEqual(b.sceneryDamage.map(d=>d.id),[pile]);
+  assert.equal(b.sceneryDamage[0].owner,archer.id);
+  assert.equal(b.m1.logs[pile].owner,archer.id);
 });
 
 test('the same shot gives the same roll to the last digit',()=>{

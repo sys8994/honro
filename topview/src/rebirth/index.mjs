@@ -103,7 +103,7 @@ export async function openRebirth(packet){
       dress(group,spatial,meshes){
         const t0=performance.now();
         const ring=new THREE.Mesh(ground.ring(opening?beyondPainted:undefined),ground.material('ground'));
-        ring.name='REBIRTH outer hills';ring.receiveShadow=true;ring.raycast=()=>{};ring.matrixAutoUpdate=false;
+        ring.name='REBIRTH outer hills';ring.renderOrder=80;ring.receiveShadow=true;ring.raycast=()=>{};ring.matrixAutoUpdate=false;
         for(const [k,v] of sets[2]??[])if(/^(pebbles|stepstone)/.test(k))coverModels.set(k,v);
         // Young ferns are the sculpted fern, grown to a third.
         const ferns=[1,2,3].map(i=>sets[1]?.get('fern_v'+i)).filter(f=>f?.[2]);
@@ -124,7 +124,11 @@ export async function openRebirth(packet){
       textures:ground.textures,
     },
     sky:world=>createRebirthSky(world,art,look),
-    dispose(){cover?.dispose();air.dispose();props.dispose();tavern?.dispose?.();},
+    dispose(){
+      pass?.dispose();hero?.dispose();vista?.dispose();
+      cover?.dispose();air.dispose();props.dispose();tavern?.dispose?.();
+      if(globalThis.__rb?.rebirth===rebirth)delete globalThis.__rb;
+    },
     sound:opening?createPlaceSound:null,
     // One attachment per live renderer.
     attach(renderer,world){

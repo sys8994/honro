@@ -264,6 +264,12 @@ async function loadField(id,version=defaultVersion(id),prefetch=false){
   })();
   loading.set(key,promise);try{return await promise;}finally{loading.delete(key);}
 }
+// The walk lasts much longer than the cooperative raster. Start it when
+// the player leaves the inn, keeping the opening fly-over free of this work.
+product.prepareMinimap=id=>{
+  const chapter=loaded.get(fieldKey(id,defaultVersion(id)));
+  if(chapter)chapter.mini??=minimapGround(chapter);
+};
 function selectField(id,version=defaultVersion(id)){
   const chapter=loaded.get(fieldKey(id,version));if(!chapter)throw Error('아직 불러오지 않은 전장 '+id);
   skills.A11.desc=spatialDropDescription;
@@ -757,11 +763,11 @@ product.configure=function(App) {
   P.renderBattleFrame=function(...args){
     this.scene?.syncAim3d?.();
     const opening=this.tvFaceStart,e=this.engine;
-    if(opening&&(e?.b!==opening||opening.round>1))this.tvFaceStart=null;
+    if(opening&&(e?.b!==opening.b||opening.b.round>1))this.tvFaceStart=null;
     else if(opening&&this.screen==='battle'&&!this.dialogue&&!this.scene?.cutscene&&!this.scene?.storyFrozen&&
-      opening.side===0&&opening.phase==='aim'&&!opening.units.some(u=>u.side===0&&u.moving>0)){
+      opening.b.side===0&&opening.b.phase==='aim'&&!opening.b.units.some(u=>u.side===0&&u.moving>0)){
       this.tvFaceStart=null;
-      try{faceDeployment(this,questSnapshot(this,[]));}catch(error){console.warn('FACE-START',error);}
+      try{faceDeployment(this,questSnapshot(this,[]),opening.directions);}catch(error){console.warn('FACE-START',error);}
     }
     const result=renderBattleFrame.apply(this,args);
     mixBattle(this);
@@ -819,9 +825,13 @@ product.configure=function(App) {
     readyBattle(this,continuous);
     // FACE-START: look along the road on deployment, and once more when the
     // opening lines end (a story step can leave a companion facing its walk).
-    if(opts?.freshReport&&this.engine?.b===b&&!this.training){
-      try{faceDeployment(this,questSnapshot(this,[]));}catch(error){console.warn('FACE-START',error);}
-      this.tvFaceStart=b;
+    // The inn walk hands over its exact heading and tactical camera on
+    // this same stack. Neither mount nor the next HUD tick should compute
+    // a second route to the quest marker and turn the player back.
+    if(!continuous&&opts?.freshReport&&this.engine?.b===b&&!this.training){
+      const opening={b,directions:new WeakMap()};
+      try{faceDeployment(this,questSnapshot(this,[]),opening.directions);}catch(error){console.warn('FACE-START',error);}
+      this.tvFaceStart=opening;
     }else this.tvFaceStart=null;
     const v=b.tvSavedView,s=this.scene;
     if(product.ui3b&&!opts?.freshReport&&!this.dialogue&&s.world3d&&v&&[v.cx,v.cy,v.zoomLevel,v.viewYaw,v.viewPitch].every(Number.isFinite)){

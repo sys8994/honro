@@ -25,6 +25,7 @@ files.add('topview/generated/native.json');
 for(const f of [...native.modules,...native.styles])files.add(f.replace(/^\.\//,''));
 for(const f of fs.readdirSync(path.join(root,'topview/data')))if(/^cte-act1-|^cte-practice|^dss-act1/.test(f))files.add('topview/data/'+f);
 files.add(read('index.html').match(/data-dss-packet="([^"]+)"/)[1]);
+walk('experiments/human-h2/licenses');
 walk('web/fonts');walk('web/styles');
 files.add('web/manifest.json');
 for(const dir of extra)walk(dir);

@@ -207,6 +207,9 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
       }
     }
     mesh.raycast=skipRaycast;
+    // Opaque trunks and nearby cover hide many layers of cutout cards.
+    // Draw needles after those blockers, before the equal-depth soil pass.
+    if(!shadow&&material.name?.startsWith('RB_foliage_pine'))mesh.renderOrder=70;
     mesh.userData.objectIds=batch.ids;
     mesh.boundingBox=batch.bounds;
     mesh.boundingSphere=new THREE.Sphere();

@@ -344,9 +344,10 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
     if(pair&&(!talkEye||!talkEye.equals(restEye))){
       const free=(a,b)=>{const from={x:a.x,y:a.z,z:a.y},to={x:b.x,y:b.z,z:b.y};return !layout.sweep(from,to,.12)&&!layout.visual.blocked(from,to,.5);};
       talkEye=restEye.clone();
-      talkView=talkPose({eye:restEye,target:viewTarget,fov:camera.fov},camera.aspect,pair.map(head=>head.getWorldPosition(new THREE.Vector3())),free);
+      talkView=talkPose({eye:restEye,target:viewTarget,fov:camera.fov},camera.aspect,pair.map(head=>head.getWorldPosition(new THREE.Vector3())),free,
+        heads.get(active.get('archer')?.entry)?.getWorldPosition(new THREE.Vector3()));
     }
-    leaning=talkView?THREE.MathUtils.clamp(leaning+(pair?dt/3.4:-dt/1.7),0,1):0;
+    leaning=talkView?THREE.MathUtils.clamp(leaning+(pair?dt/1.65:-dt/1.05),0,1):0;
     view.toggleAttribute('data-leaning',!!dialogue||leaning>0);
   }
   // The lens search audits scenery and is not free; resize and orbit reuse it.
@@ -488,6 +489,8 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
     attempt.loading=true;
     attempt.failed=false;
     attempt.status.hidden=true;
+    globalThis.HonroTopview.prepareMinimap?.(stage);
+    mapView.prepareDeparture?.(camera);
     Promise.all([loader.ensureStage(stage),warmEntry()]).then(()=>{attempt.loading=false;},()=>{
       attempt.loading=false;
       attempt.failed=true;

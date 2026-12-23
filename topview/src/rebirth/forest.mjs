@@ -44,7 +44,7 @@ export function createForest(library,rocks,ground,packet){
     const px=x+(seeded(i,j,221)-.5)*grid,py=y+(seeded(i,j,222)-.5)*grid;
     const inside=px>x0&&px<x1&&py>y0&&py<y1,road=inside?ground.road(px,py):30;
     if(inside&&(!ground.yard||ground.wild(px,py)<.95||road<8||Math.hypot(px-ground.yard.x,py-ground.yard.y)<17))continue;
-    if(inView(px,py)&&py<y0)continue;
+    if(ground.yard&&inView(px,py)&&py<y0)continue;
     ground.normalAt(px,py,n);
     const slope=1-n.y,want=.10+1.5*smoothstep(slope,.06,.34);
     if(seeded(i,j,223)>want*(.35+.9*smoothstep(fbm(px*.07-2,py*.07+5,3,223),.38,.62)))continue;
@@ -93,6 +93,7 @@ export function createForest(library,rocks,ground,packet){
     const mesh=batch.mesh=new THREE.InstancedMesh(geometry,own,size);
     mesh.name='far woods '+kind;mesh.raycast=()=>{};mesh.castShadow=false;mesh.receiveShadow=stone;
     mesh.matrixAutoUpdate=false;mesh.frustumCulled=false;
+    if(!stone)mesh.renderOrder=own.alphaTest?90:60;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     batch.shown=[];group.add(mesh);
   }

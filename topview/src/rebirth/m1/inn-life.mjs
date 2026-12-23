@@ -37,7 +37,29 @@ export function innDrift(t,weight,eye,target,out){
 
 // While they talk the lens walks in on the two of them, and holds them above
 // the panel. It stops short of anything that would come between.
-export function talkPose({eye,target,fov},aspect,heads,clear){
+export function talkPose({eye,target,fov},aspect,heads,clear,guest){
+  // Push in on the listener from the open side of the porch. Frame the
+  // eyes above the dialogue panel. Reject a move through the host, roof
+  // or posts, keeping the original two-shot as the fallback.
+  if(guest){
+    const host=heads.find(h=>h.distanceToSquared(guest)>.04);
+    if(host){
+      const toward=host.clone().sub(guest).setY(0).normalize();
+      const side=new THREE.Vector3(toward.z,0,-toward.x);
+      if(side.dot(eye.clone().sub(guest))<0)side.negate();
+      const half=Math.tan(fov*Math.PI/360);
+      const distance=Math.max(.455,.36/aspect)/half;
+      for(const turn of [.58,.76,.93,1.08]){
+        const at=guest.clone().addScaledVector(toward,Math.cos(turn)*distance)
+          .addScaledVector(side,Math.sin(turn)*distance);
+        at.y+=.10;
+        if(at.distanceTo(host)<.58||!clear(eye,at)||!clear(at,guest))continue;
+        const look=guest.clone().addScaledVector(toward,.12);
+        look.y-=distance*half*.275;
+        return {eye:at,target:look};
+      }
+    }
+  }
   const mid=heads[0].clone().add(heads[1]).multiplyScalar(.5),away=eye.clone().sub(mid),flat=Math.hypot(away.x,away.z)||1;
   const pair=heads[1].clone().sub(heads[0]),span=Math.abs(pair.x*away.z-pair.z*away.x)/flat;
   const half=Math.tan(fov*Math.PI/360),wide=half*aspect;

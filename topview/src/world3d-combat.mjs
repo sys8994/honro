@@ -243,7 +243,7 @@ export function withWorldCombat(Base,C,space,world){
       const cause=u.hpx?.cause;
       if(!diveStrike&&cause&&cause.skill!=='jump'&&impact?.speed>=2.6&&contact.kind==='prop'){
         const {normal:n,impulse:j}=impact;
-        world.scenery?.contact(this,contact,{x:-n.x*j,y:-n.y*j,z:-n.z*j});
+        world.scenery?.contact(this,contact,{x:-n.x*j,y:-n.y*j,z:-n.z*j},cause);
       }
       const encounterBodyContact=(this.automatedGroup??this.enemyGroup)?.solo===false&&
         (cause?.shot!==undefined&&this.actionForShot?.(cause.shot)||u.side!==1)

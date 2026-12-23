@@ -158,7 +158,7 @@ export function createSceneryField(packet,world){
       if(lost.size)b.occultTraps=b.occultTraps?.filter(t=>!lost.has(t.id));
     }
   }
-  function deliver(engine,hits){
+  function deliver(engine,hits,cause){
     const removed=[];
     const paths=new Map(),events=[];
     // Do not turn a blast radius into a cut across an entire switchback.
@@ -178,6 +178,12 @@ export function createSceneryField(packet,world){
       if(destroy){
         const angle=Math.round(yaw*1000)/1000;
         const damage={id,yaw:angle};
+        // Preserve the actual projectile / impulse across the break. A
+        // delayed collision may outlive its shooter's turn or even life.
+        if(engine.combat3d?.pass?.sites.has(id)){
+          damage.owner=cause?.owner??'';
+          damage.shot=cause?.shot??engine.b.shot;
+        }
         const stains=engine.b.sceneryScorches;
         if(stains?.includes(id)){
           damage.charred=true;
@@ -201,13 +207,13 @@ export function createSceneryField(packet,world){
       engine.emit('fx',{name:'sceneryImpact',hits:events});
     }
   }
-  function contact(engine,hit,v){
+  function contact(engine,hit,v,cause){
     if(engine.previewing||!hit?.point||!v||!(norm(v)>=6))return;
     const p=hit.point;
     let row=lookup(hit.id);
     if(!row&&['terrainBody','cliff','ground'].includes(hit.kind)&&
       (hit.kind!=='ground'||/rock|stone/i.test(hit.material)))row={id:hit.id,family:'outcrop',material:'rock',limit:Infinity};
-    if(row)deliver(engine,[{row,point:p,j:norm(v),yaw:Math.atan2(v.y,v.x)}]);
+    if(row)deliver(engine,[{row,point:p,j:norm(v),yaw:Math.atan2(v.y,v.x)}],cause);
   }
   function strike(engine,p,hit){
     if(engine.previewing||!hit?.worldSurface||!p.skill)return;
@@ -217,7 +223,7 @@ export function createSceneryField(packet,world){
     const owner=engine.unit(p.owner);
     const impulse=attackImpulse({skill:p.skill,attack:p,source,unitAt:xyz,reach:p.blast/world.scale,
       ownerAt:owner?engine.aimWorld(owner):xyz,rank:p.skillRank??1});
-    contact(engine,hit.worldSurface,impulse);
+    contact(engine,hit.worldSurface,impulse,p);
     if(p.skill==='M06'&&p.mode==='fireChip')fire.ignite(engine,xyz,.13,false);
   }
   function burst(engine,p,xyz,radius,shock=false,band){
@@ -272,7 +278,7 @@ export function createSceneryField(packet,world){
       point.x+=(xyz.x-x)*near;point.y+=(xyz.y-y)*near;
       hits.push({row,j,point,yaw:direction(v,row,xyz)});
     }
-    deliver(engine,hits);
+    deliver(engine,hits,p);
     if(!shock&&!band&&(p.skill==='M06'||p.skill==='M13'))fire.ignite(engine,xyz,radius,true);
   }
   const room=packet.placements?.find(p=>p.interior&&p.asset==='hut');

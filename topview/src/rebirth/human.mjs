@@ -37,7 +37,7 @@ const skin={
   setup:`hmSmooth=nonPerturbedNormal;hmBake=vColor.rgb;hmThin=texture2D(roughnessMap,vRoughnessMapUv).r;
     float hmCavity=texture2D(roughnessMap,vRoughnessMapUv).b;`,
   after:`{
-    vec3 shade=pow(vec3(max(hmBake.r,.02)),vec3(1.25,1.75,1.95))*mix(.30,1.,hmBake.g);
+    vec3 shade=pow(vec3(max(hmBake.r,.02)),vec3(1.25,1.75,1.95))*mix(.22,1.,smoothstep(.04,1.,hmBake.g));
     reflectedLight.indirectDiffuse*=shade*mix(1.5,1.14,smoothstep(.05,.24,dot(material.diffuseColor,vec3(.333))));
     float held=saturate(pow(saturate(dot(geometryNormal,geometryViewDir))+hmBake.r,1.6)-1.+hmBake.r)*hmBake.g*hmCavity;
     reflectedLight.indirectSpecular*=held*.85;reflectedLight.directSpecular*=hmCavity;
@@ -75,22 +75,22 @@ const eye={
     vec2 iuv=vec2(.5)+q/13.;
     float rim=length(q);
     // Dark brown, darker toward the rim and under the lid.
-    vec3 iris=texture2D(map,iuv).rgb*vec3(.145,.104,.082)*(1.-.82*smoothstep(4.3,5.7,rim));
+    vec3 iris=texture2D(map,iuv).rgb*vec3(.175,.121,.088)*(1.-.82*smoothstep(4.3,5.7,rim));
     // Ball of the eye: warm white that turns to flesh in the corners, a few vessels.
     float side=smoothstep(6.,13.,abs(hmAt.x)),veins=pow(saturate(1.-abs(sin(hmAt.y*1.9+sin(hmAt.x*.9)*1.6+sin(hmAt.x*2.3)*.5))),14.)*smoothstep(6.5,12.,r);
-    vec3 ball=mix(vec3(.36,.33,.30),vec3(.30,.15,.125),side*side*.75);ball=mix(ball,vec3(.34,.14,.12),veins*.30*(.3+side));
+    vec3 ball=mix(vec3(.39,.36,.33),vec3(.30,.15,.125),side*side*.75);ball=mix(ball,vec3(.34,.14,.12),veins*.30*(.3+side));
     diffuseColor.rgb=diffuse*mix(ball,iris,hmClear);
     hmIris=normalize(Z-(X*q.x+Y*q.y)*.075);
   }`,
   after:`{
     // Lid and lashes shade the upper third of the ball.
-    float lid=mix(.34,1.,smoothstep(4.6,1.2,hmAt.y+hmLid))*mix(.62,1.,smoothstep(13.,7.,abs(hmAt.x)))*mix(.75,1.,smoothstep(-6.,-3.2,hmAt.y));
+    float lid=mix(1.,.24,smoothstep(.75,4.25,hmAt.y+hmLid))*mix(1.,.62,smoothstep(7.,13.,abs(hmAt.x)))*mix(.75,1.,smoothstep(-6.,-3.2,hmAt.y));
     reflectedLight.directDiffuse*=lid;reflectedLight.indirectDiffuse*=lid*.92;
     reflectedLight.indirectSpecular*=lid*lid*.75;
     // The open sky over the viewer's shoulder, mirrored by the wet cornea.
     vec3 sky=normalize(geometryViewDir+vec3(-.27,.05,0.));
     float spot=smoothstep(.972,.985,dot(reflect(-geometryViewDir,geometryNormal),sky))*hmClear;
-    reflectedLight.directSpecular+=spot*(irradiance+iblIrradiance)*.55;
+    reflectedLight.directSpecular+=spot*(irradiance+iblIrradiance)*.39*lid;
   }`,
 };
 
@@ -192,6 +192,22 @@ const dress={
   },
 };
 
+// H04 rest space, in metres. Bake the orbital occlusion lost under
+// multiple soft lanterns into the skin's existing shade channel. Carried
+// by the eyelid vertices through each blink, with no extra texture pass.
+function shadeSockets(geometry){
+  const p=geometry.attributes.position,c=geometry.attributes.color;
+  if(!c||!p)return;
+  for(let i=0;i<p.count;i++){
+    const x=Math.abs(p.getX(i)),y=p.getY(i),z=p.getZ(i);
+    if(z<.052||y<1.58||y>1.65)continue;
+    const dx=x-.0315,dy=y-1.6136-.09*dx;
+    const radial=(w,h,v)=>Math.exp(-((dx/w)**2+((dy-v)/h)**2));
+    const orbit=.23*radial(.026,.011,.005)+.18*radial(.018,.004,.003)+.085*radial(.024,.009,-.007);
+    c.setX(i,c.getX(i)*(1-orbit*THREE.MathUtils.smoothstep(z,.052,.074)));
+  }
+}
+
 // Called once per loaded model, before it is cloned for the stage.
 export function humanSurfaces(scene){
   const shared={lid:{value:0}},done=new Map();let hairMesh=null,found=false;
@@ -199,6 +215,7 @@ export function humanSurfaces(scene){
     const m=node.isMesh&&node.material;
     if(!m||!dress[m.name])return;
     found=true;
+    if(m.name==='HM_skin')shadeSockets(node.geometry);
     if(!done.has(m)){
       for(const map of [m.map,m.normalMap,m.roughnessMap])if(map)map.anisotropy=8;
       dress[m.name](m,shared);done.set(m,true);

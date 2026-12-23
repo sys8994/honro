@@ -106,9 +106,9 @@ export function createPassRules(packet,world){
     return list;
   }
   function release(engine,id){
-    const b=engine.b,actor=engine.active;
+    const b=engine.b,{owner,shot}=b.sceneryDamage.find(row=>row.id===id);
     const state=releasePile(sites.get(id));
-    ((b.m1??={}).logs??={})[id]={owner:actor&&!actor.dead?actor.id:'',shot:b.shot,hits:{},...state};
+    ((b.m1??={}).logs??={})[id]={owner:owner??'',shot:shot??b.shot,hits:{},...state};
   }
 
   const immune=u=>u.honroCivilian||u.honroProtected||u.honroObjectiveTarget||u.honroNonlethal;
@@ -176,7 +176,7 @@ export function createPassRules(packet,world){
             if(face.kind!=='prop')return;
             const j=Math.min(PROP_LIMIT,log.mass*into),s=Math.hypot(...v)||1;
             world.scenery?.contact(engine,{point:{x:face.point[0],y:face.point[2],z:face.point[1]},id:face.id,kind:face.kind,material:face.material},
-              {x:v[0]/s*j,y:v[2]/s*j,z:v[1]/s*j});
+              {x:v[0]/s*j,y:v[2]/s*j,z:v[1]/s*j},state);
           },
         });
       }

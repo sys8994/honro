@@ -38,3 +38,20 @@ test('summons keep the throw line with a varied turn per spirit',()=>{
   assert.ok(new Set(headings.map(h=>h.x.toFixed(3))).size>=5,'not one shared facing');
   assert.deepEqual(summonHeading(owner,{id:'summon-3',x:800,y:30,h:60}),headings[2]);
 });
+
+test('closing a dialogue reuses only an unchanged deployment direction',()=>{
+  const u=hero('p-archer','archer',50,50),cache=new WeakMap();
+  let calls=0;
+  const b={mode:'campaign',units:[u]},app={engine:{b,*walkRouteSteps(){calls++;return [];}}};
+  const target={x:450,y:200},quest={targets:[target]};
+  faceDeployment(app,quest,cache);
+  const first=u.tvHeading;
+  u.tvHeading={x:0,y:1};
+  faceDeployment(app,quest,cache);
+  assert.equal(calls,1);
+  assert.deepEqual(u.tvHeading,first);
+  u.x++;faceDeployment(app,quest,cache);
+  target.y++;faceDeployment(app,quest,cache);
+  b.sceneryDamage=[{id:'a'}];faceDeployment(app,quest,cache);
+  assert.equal(calls,4);
+});

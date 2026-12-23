@@ -264,7 +264,9 @@ export function pendingLinks(renderer,first=0,textures){
     }
     while(programs.length){
       const program=programs.at(-1);
-      if(program.program&&program.isReady){
+      // A material can retire between compile and the next frame (e.g.
+      // the PMREM generator). Its GL program is no longer queryable.
+      if(program.program&&program.isReady&&program.usedTimes!==0&&info.programs.includes(program)){
         if(!program.isReady())return true;
         program.getUniforms();
       }
