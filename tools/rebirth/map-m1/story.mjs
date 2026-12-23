@@ -25,9 +25,9 @@ export const ACTORS={
   'foe-0-cluster':foe([20.2,23.4],'hound','E1'),
   'eco-cart-road-hound':foe([23.4,18.4],'hound','E1'),
   // Under the log chute.
-  'foe-2':foe([-20.0,3.0],'boar','E2'),
-  'foe-1-cluster':foe([-17.4,1.0],'hound','E2'),
-  'watch-1-pine-2-1':foe([-21.8,6.2],'hound','E2'),
+  'foe-2':foe([-19.9,2.7],'boar','E2'),
+  'foe-1-cluster':foe([-18.3,-.9],'hound','E2'),
+  'watch-1-pine-2-1':foe([-20.9,5.8],'hound','E2'),
   // On the dead tree above the falls.
   'foe-3':foe([-9.4,-19.0],'crow','E3'),
   'foe-3-cluster':foe([-5.0,-19.6],'crow','E3'),

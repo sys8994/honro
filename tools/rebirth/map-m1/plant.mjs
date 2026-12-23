@@ -57,7 +57,7 @@ export function plant(land,{inn,spots,onRock}){
     ['rock_large',-11.6,5.0,.95],['schist',-13.4,10.2,1.1],['rock_large',-25.2,3.0,.9],['rock_small',-14.6,-1.4,1.3],
     ['rock_large',-13.8,-16.4,.85],['schist',-4.6,-14.6,1.1],['rock_small',5.8,-24.8,1.2],['rock_large',13.0,-19.6,.9],
     ['rock_large',32.6,-14.6,.85],['schist',38.2,-26.2,1.1],['rock_large',33.4,-31.6,.9],
-    ['rock_large',24.6,-37.2,1.0],['schist',20.8,-34.6,1.15],['rock_large',12.4,-36.2,.95],['rock_small',11.6,-46.8,1.3],
+    ['rock_large',26.8,-39.8,1.0],['schist',20.6,-33.8,1.15],['rock_large',10.4,-35.4,.95],['rock_small',11.6,-46.8,1.3],
   ];
   cover.forEach(([asset,x,y,s],i)=>{if(clear(x,y,radius[asset]*s*.8))put(asset,'cover-m1-'+i,x,y,s);});
   let k=0;

@@ -69,8 +69,8 @@ export const LAMPS=[
   {id:'lamp-falls',xy:[-1.9,-23.2]},{id:'lamp-shelter',xy:[25.0,-21.5]},{id:'lamp-crest',xy:[23.4,-41.2]},
 ];
 export const LOGS=[
-  {id:'logs-yard',xy:[-15.4,-12.5],dir:[-.27,.963],run:22,count:7},
-  {id:'logs-brow',xy:[34.6,-41.4],dir:[-.82,.572],run:9,count:6},
+  {id:'logs-yard',xy:[-15.4,-12.5],dir:[-.27,.963],run:22,foot:15,count:7},
+  {id:'logs-brow',xy:[34.6,-41.4],dir:[-.82,.572],run:12.5,foot:10.5,count:6},
 ];
 export const TREE={xy:[8.6,-41.6],yaw:.6};
 export const SHRINE={xy:[21.4,-45.2],yaw:-.35};

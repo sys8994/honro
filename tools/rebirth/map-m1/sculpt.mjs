@@ -114,19 +114,24 @@ export function sculpt(old){
     for(const [fx,fy,fz,r] of flats){const d=Math.hypot(x-fx,y-fy)+(fbm(x*.3,y*.3,2,41)-.5)*1.6;add(fz,1-smooth(d,r*.72,r*1.18));}
     if(total)z[k]=lerp(z[k],sum/total,most);
   }
-  // Log chutes: a worn furrow, straight down the fall line.
-  for(const c of chutes)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
-    const k=j*nx+i;if(chute[k]>3.4)continue;
-    const x=X(i),y=Y(j),q=nearest(c.line,x,y);if(q.d>3.4)continue;
-    const along=q.t*c.run,edge=smooth(along,0,2)*(1-smooth(along,c.run-3,c.run));
-    z[k]-=.42*edge*(1-smooth(q.d,.8,2.6))*smooth(trail[k],.4,2.4);
-  }
   // A shelf for each thing people set down, at the height the hill has there.
   const shelf={dangsan:0,seonang_dol:2.0,dangjip:2.1,lean_to:2.3,cart_wreck:1.8,wood_rick_v1:1.6,wood_rick_v2:1.25};
   for(const [x0,y0,r] of [...LOGS.map(l=>[...l.xy,2.2]),...LAMPS.map(l=>[...l.xy,.95]),...heroEntities(PASS_SET).map(e=>[e.x,e.y,shelf[e.asset]??.9])]){
     if(!r)continue;let sum=0,n=0;const near=[];
     for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const d=Math.hypot(X(i)-x0,Y(j)-y0);if(d>r+1.7)continue;const k=j*nx+i;near.push([k,d]);if(d<r){sum+=z[k];n++;}}
     for(const [k,d] of near)z[k]=lerp(sum/n,z[k],smooth(d,r+.25,r+1.7));
+  }
+  // Log chutes: one even ramp from the lip under the stack to its foot, cut
+  // and filled across the fall line, so a loosed log only ever gathers speed.
+  for(const c of chutes){
+    const at=(x,y)=>z[Math.round((y-oy)/cell)*nx+Math.round((x-ox)/cell)],p=d=>[c.xy[0]+c.dir[0]*d,c.xy[1]+c.dir[1]*d];
+    const top=at(...c.xy),foot=at(...p(c.foot)),ramp=d=>d<.9?top:lerp(foot,top,Math.pow(clamp((c.foot-d)/(c.foot-.9)),1.18));
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+      const x=X(i)-c.xy[0],y=Y(j)-c.xy[1],d=x*c.dir[0]+y*c.dir[1],off=Math.abs(x*c.dir[1]-y*c.dir[0]),k=j*nx+i;
+      if(d<.4||d>c.foot+1.6||off>4)continue;
+      const hold=(1-smooth(off,1.5,3.9))*(1-smooth(d,c.foot,c.foot+1.6));
+      z[k]=lerp(z[k],ramp(Math.min(d,c.foot))-.10*(1-smooth(off,.6,1.7)),hold);
+    }
   }
   // Water cuts last.
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
