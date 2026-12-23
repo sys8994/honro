@@ -1,9 +1,10 @@
 import {THREE} from '../../characters/world-api.mjs';
+import {humanSurfaces} from './human.mjs';
 
 // Skin, hair, eyes and cloth for the rebuilt cast. Everything stays a Standard
 // or Physical material, so feedback tints, cutaways and shadows keep working.
 const folder=new URL('../../assets/rebirth/characters/',import.meta.url);
-export const rebirthCast={seolo:'seolo-rebirth.glb',jumo:'jumo-rebirth.glb'};
+export const rebirthCast={seolo:'seolo-human.glb',jumo:'jumo-rebirth.glb'};
 export const rebirthModel=kind=>new URL(rebirthCast[kind],folder);
 
 const direct=(name,body)=>`
@@ -55,7 +56,7 @@ function outlined(material){
       {
         float facing=saturate(dot(normal,normalize(vViewPosition)));
         float above=saturate((vec4(normal,0.)*viewMatrix).y*.65+.35);
-        reflectedLight.directDiffuse+=rbRim*pow(1.-facing,2.4)*above*(diffuseColor.rgb*.8+${/^RB_hair/.test(material.name)?'.004':/^RB_(skin|eye|cornea)/.test(material.name)?'.02':'.045'});
+        reflectedLight.directDiffuse+=rbRim*pow(1.-facing,2.4)*above*(diffuseColor.rgb*.8+${/^(RB|HM)_hair/.test(material.name)?'.004':/^(RB|HM)_(skin|eye|cornea|moist)/.test(material.name)?'.02':'.045'});
       }`);
   };
   return material;
@@ -80,6 +81,7 @@ function wear(material,{pars,setup='',after='',key}){
 
 export function rebirthPeople(scene){
   scene.userData.rebirth=true;
+  humanSurfaces(scene);
   const seen=new Set();
   scene.traverse(node=>{
     if(!node.isMesh)return;

@@ -12,6 +12,7 @@ import {timberMaterial} from './timber.mjs';
 import {createForest} from './forest.mjs';
 import {createTavern,innPlacements} from './tavern.mjs';
 import {outline,rebirthCast} from './people.mjs';
+import {humanClock} from './human.mjs';
 import {option} from './options.mjs';
 
 // The exact CTE release is the opt-in boundary, including the separate
@@ -166,7 +167,7 @@ export async function openRebirth(packet){
           return look.direction('direction',arrival).toArray();
         },
         render(draw,camera,{sun,time=0,spirit=false,above=null}){
-          wind.rbWind.value.z=time;tavern?.update(time,camera.position);
+          wind.rbWind.value.z=humanClock.hmTime.value=time;tavern?.update(time,camera.position);
           cover?.update(camera);forest?.update?.(camera);air.update(camera);
           environment.blend(Math.max(0,night));
           pipeline.shadowLight=sun;

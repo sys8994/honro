@@ -13,6 +13,7 @@ import {frameTavernPortrait,tavernGlimpsePosition,tavernV4Beats} from './tavern-
 import {bindHoldAction} from './hold-action.mjs';
 import {createSeoloRestBow} from './seolo-rest-bow.mjs';
 import {addTavernMeal} from './tavern-meal.mjs';
+import {restFace,speechOf} from './human-face.mjs';
 import {captureRestProfile} from './rest-view-owner.mjs';
 import {restBodyWidth,restLabels,restPropTarget,restPersonTarget} from './rest-targets.mjs';
 import {blendFieldViewport,clearFieldViewport,expandDepartureProjection,measureFieldViewport} from './field-viewport.mjs';
@@ -200,7 +201,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
   const camera=new THREE.PerspectiveCamera(40,1,.08,200);
   const viewTarget=new THREE.Vector3(),walkTarget=new THREE.Vector3();
   const walkEye=new THREE.Vector3(),wantedEye=new THREE.Vector3(),wantedTarget=new THREE.Vector3();
-  const markerHead=new THREE.Vector3();
+  const markerHead=new THREE.Vector3(),farewellAt=new THREE.Vector3();
   const speakerMark=document.createElement('i');
   speakerMark.className='rest-speaker-mark';speakerMark.hidden=true;view.append(speakerMark);
   const projected=new THREE.Vector3();
@@ -732,6 +733,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
         gesture.name='resolve';gesture.weight=THREE.MathUtils.lerp(gesture.weight,guestGesture*.78,guestAttention);
         actor.lastGesture=gesture;
       }
+      if(entry.humanFace!==null)layers.face=restFace(actor.expression??={mood:{}},attention,guestAttention,speaking===entry?line[1]:null,spokenAt+time-t,!listen);
       const strike=actors.setPose(entry,subject,time,layers);
       if(idleScene.actor===actor&&!silent&&!dialogue&&!quiet){
         if(subject.blend?.name==='Walk')footContact(app,entry.kind,strike,0,.38,undefined,entry.kind);
@@ -864,6 +866,9 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
         }
         if(focus>0)layers.gestures.push({weight:0,additive:{torso:[.045*focus,.22*glance,0],head:[.03*focus,.59*glance,0]}});
       }
+      const said=departure.words.find(row=>row.who!=='주모'&&departure.elapsed>=row.from&&departure.elapsed<row.to);
+      layers.face={mood:{soft:.2*farewell,focus:.35*(1-farewell)*Number(walking>0)},target:farewell>.3&&host?heads.get(host)?.getWorldPosition(farewellAt):null,
+        speech:speechOf(said?.text),spokenAt:said?time-(departure.elapsed-said.from):0};
       const strike=actors.setPose(entry,subject,time,layers);
       if(stepping)footContact(app,'archer',strike);
       poseMs=performance.now()-poseStart;
@@ -905,6 +910,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
     }
     if(departure)expandDepartureProjection(camera,viewport,fullWidth,fullHeight);
     markSpeaker(footSpeaker);
+    for(const {entry} of active.values())entry.humanFace?.detail(camera,mapView.canvas?.height??h);
     const readyToDraw=performance.now();
     mapView.idle=idle&&!warming;
     const draw=mapView.render(camera,w,h,time,tavern?look:undefined,discover,walkingFocus,presented,warming,beats);
