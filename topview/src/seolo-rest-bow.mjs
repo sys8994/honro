@@ -1,6 +1,6 @@
 import {THREE} from '../characters/world-api.mjs';
 import {placeWrist} from './cutscene-poses.mjs';
-import {seoloSeatTurn} from './seolo-hands.mjs';
+import {seoloSeatRest,seoloSeatTurn,sitsLoose} from './seolo-hands.mjs';
 
 const {smoothstep}=THREE.MathUtils;
 const vector=()=>new THREE.Vector3();
@@ -43,7 +43,8 @@ function restBowPose(entry,bow,nock,limbs,grip,tip,floor,seat){
   const width=vector().crossVectors(up,length).addScaledVector(up,seat?-.10:-1.88).normalize();
   const worldBasis=matrix().makeBasis(length,width,vector().crossVectors(length,width));
   const orientation=rotation().setFromRotationMatrix(worldBasis.multiply(localBasis)).normalize();
-  const origin=entry.root.getWorldPosition(vector()).addScaledVector(left,.27).addScaledVector(ahead,seat?-.29:.05);
+  const beside=seat&&sitsLoose(entry);   // within a sideways reach, not behind the back
+  const origin=entry.root.getWorldPosition(vector()).addScaledVector(left,beside?.42:.27).addScaledVector(ahead,beside?-.21:seat?-.29:.05);
   if(seat){
     const {center,along,across,halfLength,halfWidth}=seat;
     const relative=origin.clone().sub(center);
@@ -73,6 +74,30 @@ function restBowPose(entry,bow,nock,limbs,grip,tip,floor,seat){
   if(!supported||!Number.isFinite(lift))return null;
   origin.y+=lift+.002;
   return placement.setPosition(origin);
+}
+
+// Leaning for the bow must not drag the other hand off its knee, nor tip
+// the head with the trunk.
+function freeHand(entry,weight){
+  const [arm,elbow,hand,neck,head]=['upperarm_r','lowerarm_r','hand_r','neck_01','head'].map(name=>entry.rig.getObjectByName(name));
+  entry.root.updateWorldMatrix(true,true);
+  const wrist=hand.getWorldPosition(vector()),turned=hand.getWorldQuaternion(rotation()),gaze=head.getWorldQuaternion(rotation());
+  const elbowAt=elbow.getWorldPosition(vector()).sub(arm.getWorldPosition(vector()));
+  return {restore(){
+    entry.root.updateWorldMatrix(true,true);
+    for(const [bone,share] of [[neck,.35],[head,.80]]){
+      const now=bone.getWorldQuaternion(rotation());
+      const back=gaze.clone().multiply(head.getWorldQuaternion(rotation()).invert());
+      const goal=rotation().slerp(back,share).multiply(now);
+      bone.quaternion.copy(bone.parent.getWorldQuaternion(rotation()).invert().multiply(goal));
+      bone.updateWorldMatrix(false,true);
+    }
+    if(weight<=0)return;
+    const at=hand.getWorldPosition(vector()),facing=hand.getWorldQuaternion(rotation());
+    placeWrist(arm,elbow,hand,at.lerp(wrist,weight),elbowAt.clone());
+    hand.quaternion.copy(hand.parent.getWorldQuaternion(rotation()).invert().multiply(facing.slerp(turned,weight)));
+    hand.updateWorldMatrix(false,true);
+  }};
 }
 
 function lowerBow(time){
@@ -140,6 +165,7 @@ export function createSeoloRestBow(entry,floor,daybed){
       const restWeight=!inHand&&overSeat?1-reach:0;
       const knee=restWeight>0&&entry.rig.getObjectByName('calf_l');
       if(reach>0||clearSeat||knee){
+        let pole;
         hand.updateWorldMatrix(true,false);
         carry.multiplyMatrices(hand.matrixWorld,bowInHand).decompose(wrist,heldTurn,size);
         rest.decompose(desiredWrist,desiredTurn,size);
@@ -156,8 +182,17 @@ export function createSeoloRestBow(entry,floor,daybed){
           const outside=east.clone().applyQuaternion(face);
           knee.getWorldPosition(kneeAt).addScaledVector(ahead,-.048).addScaledVector(outside,.033);
           kneeAt.y+=.121;
+          const loose=sitsLoose(entry)&&seoloSeatRest(entry,'l',ahead,outside);
+          if(loose)kneeAt.copy(loose.wrist);
           desiredWrist.lerp(kneeAt,restWeight);
-          desiredTurn.slerp(seoloSeatTurn(entry,hand,'l',ahead,1),restWeight);
+          desiredTurn.slerp(seoloSeatTurn(entry,hand,'l',ahead,1,loose?.fingers),restWeight);
+        }
+        const held=seat&&sitsLoose(entry)&&freeHand(entry,1-smoothstep(time,preparation?.86:9,preparation?1.39:10));
+        if(held){
+          // Elbow out and low through the whole reach, never up behind the shoulder.
+          const face=entry.root.getWorldQuaternion(turn),ahead=forward.clone().applyQuaternion(face),outside=east.clone().applyQuaternion(face);
+          pole=elbow.getWorldPosition(vector()).sub(arm.getWorldPosition(vector())).normalize()
+            .lerp(outside.multiplyScalar(.80).addScaledVector(ahead,-.42).addScaledVector(up,-.45),Math.max(reach,restWeight));
         }
         if(seat){
           spine.getWorldPosition(shoulder);
@@ -166,11 +201,12 @@ export function createSeoloRestBow(entry,floor,daybed){
         spine.parent.getWorldQuaternion(parentTurn).invert();
         // The seated pickup needs the shoulder over the grip at contact,
         // before the equipment stops resting on the platform.
-        const lean=seat?(preparation&&!lowerBow(restTime).inHand?.64:.22):1.53;
+        const lean=held?.40:seat?(preparation&&!lowerBow(restTime).inHand?.64:.22):1.53;
         turn.setFromAxisAngle(axis.applyQuaternion(parentTurn),reach*lean);
         spine.quaternion.premultiply(turn);
+        held?.restore();
 
-        placeWrist(arm,elbow,hand,desiredWrist);
+        placeWrist(arm,elbow,hand,desiredWrist,pole);
         hand.quaternion.copy(hand.parent.getWorldQuaternion(parentTurn).invert().multiply(desiredTurn));
       }
 

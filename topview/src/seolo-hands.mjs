@@ -21,8 +21,27 @@ export function bowHandTurn(hand,knuckle,weight){
   return new THREE.Quaternion().slerp(swing,weight).multiply(turn(hand));
 }
 
+// The rebuilt body sits loosely: knees apart, one foot further out, each
+// forearm carried by its own thigh. Older rigs keep their narrow seat.
+export function sitsLoose(entry){return entry.kind==='seolo'&&!!entry.model.scene.userData.rebirth;}
+
+const up=new THREE.Vector3(0,1,0);
+export function looseFeet(seat){
+  return seat.looseFeet??=seat.feet.map((at,i)=>at.clone()
+    .addScaledVector(seat.lateral,i===0?.062:-.088).addScaledVector(seat.forward,i===0?-.055:.045));
+}
+export function seoloSeatRest(entry,side,ahead,left){
+  const [thigh,knee,shoulder]=['thigh_','calf_','upperarm_'].map(name=>point(entry.rig.getObjectByName(name+side)));
+  const right=side==='r',outside=left.clone().multiplyScalar(right?-1:1);
+  // The right hand hangs over the inside of its knee, the left lies mid-thigh.
+  const wrist=thigh.lerp(knee,right?.80:.60).addScaledVector(up,right?.108:.112).addScaledVector(outside,right?-.012:.006);
+  const fingers=ahead.clone().multiplyScalar(right?.78:.86).addScaledVector(outside,right?-.52:-.42).addScaledVector(up,right?-.46:-.20).normalize();
+  const pole=outside.clone().multiplyScalar(.80).addScaledVector(ahead,-.52).addScaledVector(up,-.38);
+  return {wrist,fingers,pole,shoulder};
+}
+
 // Rotate the authored relaxed hand into a palm-down placement on the thigh.
-export function seoloSeatTurn(entry,hand,side,forward,weight){
+export function seoloSeatTurn(entry,hand,side,forward,weight,fingers){
   const named=bone=>entry.rig.getObjectByName(bone+'_'+side);
   const prior=turn(hand);
   const finger=named('middle_01'),index=named('index_01'),pinky=named('pinky_01');
@@ -30,7 +49,7 @@ export function seoloSeatTurn(entry,hand,side,forward,weight){
   const length=point(finger).sub(point(hand)).normalize();
   const over=point(index).sub(point(pinky)).normalize();
   const palm=length.clone().cross(over).normalize().multiplyScalar(side==='l'?1:-1);
-  const direction=forward.clone().setY(-.16).normalize();
+  const direction=fingers??forward.clone().setY(-.16).normalize();
   const swing=new THREE.Quaternion().setFromUnitVectors(length,direction);
   palm.applyQuaternion(swing);
   const flat=new THREE.Vector3(0,-1,0);

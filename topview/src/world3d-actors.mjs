@@ -1,4 +1,5 @@
 import {carryRebirth,closeBowGrip,outlineActor,rebirthModel,rebirthPeople} from './rebirth/people.mjs';
+import {HumanFace,faceMood} from './human-face.mjs';
 import {applyShadowPolicy,dynamicShadowLayer} from './world3d-shadow.mjs';
 import {casterDraw,staffSkill,staffCastOrigin,staffReach} from './caster-motion.mjs';
 import {firstPersonHold,firstPersonHoldFrame} from './first-person-hold.mjs';
@@ -6,7 +7,7 @@ import {StanceAura,stanceMotion,poseStanceRegrip} from './stance-presence.mjs';
 import {SodanToolVfx,sodanToolState} from './sodan-tool-vfx.mjs';
 import {sodanSleeveKeep,SodanLensSleeves} from './sodan-first-person.mjs';
 import {sampleCutsceneActor} from './cutscene-director.mjs';
-import {poseSeoloLowReady,seoloCanCarryLow,followSheath,fitStaffContact,poseStaffCast,poseFirstPersonHold,setCutscenePose,steadyWalk,tavernStandPose,translateWeaponContact} from './cutscene-poses.mjs';
+import {poseSeoloLowReady,seoloCanCarryLow,followSheath,fitStaffContact,poseStaffCast,poseFirstPersonHold,setCutscenePose,steadyWalk,tavernStandPose,tuckRunArm,translateWeaponContact} from './cutscene-poses.mjs';
 import {actorFoley} from './ui2-rest-audio.mjs';
 import {THREE,GLTFLoader,cloneSkeleton,MeshoptDecoder} from '../characters/world-api.mjs';
 import {convoyLanterns} from './convoy-lanterns.mjs';
@@ -312,7 +313,7 @@ class WorldActors extends ActorMotion {
     let skinIndex=0;
     rig.traverse(part=>{
       if(!part.isMesh)return;
-      applyShadowPolicy(part);
+      applyShadowPolicy(part,part.userData.shadowRole);
       if(part.isSkinnedMesh){
         part.frustumCulled=false;
         const source=sourceSkins?.[skinIndex++];
@@ -572,6 +573,7 @@ class WorldActors extends ActorMotion {
     if(contact)strike=applySeoloFootContact(entry,contact.subject,contact.locomotion,contact.time,contact.support);
     else if(stride)strike=steadyWalk(entry,stride);
     if(seat)tavernStandPose(entry,seat.pose,seat.elapsed);
+    if(clip.name==='Run'||entry.runArm>0)tuckRunArm(entry,clip.name==='Run',seconds);
     // The scene's body settle owns pelvis/legs. Gesture and grip layers
     // then consume that pose in the same order across all consumers.
     if(lowReady>0)poseSeoloLowReady(entry,lowReady);
@@ -591,7 +593,13 @@ class WorldActors extends ActorMotion {
     if(!aim&&!firstPerson)closeBowGrip(entry,bow?bow.rig.hold:1);
     // STANCE-SHOW regrip, last: it updates the matrices it changes.
     if(entry.stanceMotion?.regrip)poseStanceRegrip(entry,entry.stanceMotion);
+    this.poseFace(entry,subject,seconds,layers);
     return strike;
+  }
+
+  // Blink, gaze and lips go over the finished body pose.
+  poseFace(entry,subject,seconds,{aim,face}={}){
+    HumanFace.of(entry)?.update(seconds,{...faceMood(subject,aim),...face});
   }
 
   returnDraw(entry,dt){
@@ -1195,7 +1203,8 @@ class WorldActors extends ActorMotion {
           cached.position.copy(at);cached.rotation.copy(entry.root.quaternion);
           cached.surface=surface;cached.scale=scale;
         }else if(idle)idle.surface=null;
-      }
+      }else if(reuseIdle&&inView)this.poseFace(entry,subject,now);
+      if(camera&&entry.humanFace&&entry.root.visible)entry.humanFace.detail(camera,scene.canvas?.height??innerHeight);
       if(kind==='damheo'&&player){
         // The held tool's own charge motion, apart from the power sigil.
         const readying=continuingAim&&!acting?chargeSkill?.id??null:null;
