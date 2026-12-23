@@ -2,7 +2,7 @@ import {applyShadowPolicy} from './world3d-shadow.mjs';
 import {THREE} from '../characters/world-api.mjs';
 
 // Two real hanging practicals travel with the bier, including its turns.
-export function convoyLanterns(root){
+export function convoyLanterns(root,attached){
   const resources=[];
   const own=value=>{resources.push(value);return value;};
   const frame=own(new THREE.MeshStandardMaterial({color:0x4d3425,roughness:.9}));
@@ -20,6 +20,9 @@ export function convoyLanterns(root){
     const arm=new THREE.Mesh(hook,frame);arm.position.set(-side*.08,.61,0);lamp.add(arm);
     for(const mesh of lamp.children)applyShadowPolicy(mesh);
     const glow=new THREE.PointLight(0xffb265,5,4.8,2);glow.position.y=.02;lamp.add(glow);
+    // Keep the transform and halo source. The practical-light texture owns
+    // the lighting so culling the carrier never changes Three's shader key.
+    if(attached){glow.layers.disableAll();attached.push(glow);}
     group.add(lamp);
   }
   root.add(group);

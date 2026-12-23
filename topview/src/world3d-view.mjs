@@ -449,6 +449,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(slot||disposed)return;
       disposed=true;
       propsReport.dispose();
+      rebirth?.dispose();
       for(const material of depth?.values()??[])material.dispose();
       terrain.dispose();
       world.clear();
@@ -469,7 +470,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const group=new THREE.Group(),sky=createSky();
       const actors=actorLibrary.create(group,terrain,projection);
       const battle={honroStage:map.meta.stage,round:1};
-      const stillLook={mapRest:true,reducedMotion:{matches:true},
+      const stillLook={mapRest:true,warmProps:rebirth?propsReport:null,reducedMotion:{matches:true},
         environmentReduced:matchMedia('(prefers-reduced-motion: reduce)'),tavernV3:layout.rest.departure?.version>=3};
       const arriving=[];
       const walkingFocus={point:new THREE.Vector3(),floor:0,yaw:0};
@@ -553,7 +554,15 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
             for(const [light,visible] of lights)light.visible=visible;
           }
         },
-        preparing:()=>!view.released&&compiled===slot?.generation&&linking?.(),
+        preparing(){
+          if(view.released||view.paused)return false;
+          if(compiled===slot?.generation&&linking?.())return true;
+          // Finish the road draw before revealing the dialogue. Never submit
+          // a warm draw on a retired owner or across a GL generation.
+          if(upcoming?.())return true;
+          upcoming=null;
+          return false;
+        },
         render(lens,w,h,time,blend,discover=false,walker,dt=0,warming=false,beats){
           if(walker){
             // Keep the actor readable when the walking camera passes behind a near bough.
@@ -626,7 +635,6 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
             if(linking?.())return false;
           }
           linking=null;
-          if(upcoming&&!upcoming())upcoming=null;
           lighting.render(lens,actors.entries,null,stillLook,battle,sky,time);
           costs.terrainMs=terrainDone-start;
           costs.vegetationMs=propsDone-terrainDone;
@@ -700,6 +708,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.worldObserver=new MutationObserver(()=>{if(!canvas.isConnected)this.releaseWorld();});
       this.worldObserver.observe(host.closest('.battle').parentElement,{childList:true,subtree:true});
     }
+    entryContext(){return rebirth?slot?.gl:null;}
     presented(){return mounted===this&&!this.actors3d.pending.size&&this.presentedGeneration===slot?.generation&&slot?.ready();}
     prepareEffects(battle){
       const fresh=this.preparedGeneration!==slot.generation;
@@ -716,7 +725,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           const textures=rebirth?new Set():null;
           if(textures)props.traverseVisible(o=>{
             if(!o.isInstancedMesh||!o.layers.test(camera.layers)||!o.boundingBox||
-              o.boundingBox.distanceToPoint(camera.position)>18)return;
+              o.boundingBox.distanceToPoint(camera.position)>32)return;
             const m=o.material;
             for(const map of [m.map,m.normalMap,m.roughnessMap])if(map?.image?.width>=1024)textures.add(map);
           });

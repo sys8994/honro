@@ -137,12 +137,27 @@ export function beginScene(app,owns,{continuous=false,back,id=app.stageId,kind='
       }));
       message.append(backButton());
     },
-    presented(valid,reveal){
+    presented(valid,reveal,gl){
       if(!current()||entry.submitted||entry.failed)return;
       entry.submitted=true;
       entry.progress('frame');
-      requestAnimationFrame(()=>{
-        if(!current()||entry.failed)return;
+      // ANGLE can queue driver compilation and uploads behind the first
+      // submitted world. Poll once per paint while the entry owns input.
+      // Never synchronously wait for GL, or schedule a second world RAF.
+      const sync=gl?.fenceSync?.(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+      const until=performance.now()+2000;
+      if(sync)gl.flush();
+      requestAnimationFrame(function check(){
+        const active=current()&&!entry.failed;
+        if(sync&&!gl.isContextLost()&&gl.isSync(sync)){
+          if(active&&!document.hidden&&performance.now()<until&&
+             gl.clientWaitSync(sync,0,0)===gl.TIMEOUT_EXPIRED){
+            requestAnimationFrame(check);
+            return;
+          }
+          gl.deleteSync(sync);
+        }
+        if(!active)return;
         entry.submitted=false;
         if(document.hidden||!valid())return;
         view.complete=true;
@@ -177,7 +192,7 @@ export function readyBattle(app,continuous){
         app.updateHUD(true);
         globalThis.HonroTopview.startBattleHudEntry?.(app);
         entry.onReady?.();
-      });
+      },!continuous&&scene.entryContext?.());
     }catch(error){
       entry.fail(error,()=>{
         const retry=readyBattle(app,false);

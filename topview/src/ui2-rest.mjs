@@ -355,7 +355,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
     const audit=restViewAudit(layout,probe,aspect);
     // The rebuilt yard's front wall is knee high. The authored shot already
     // looks over it, so orbiting only has to hide no more than that shot does.
-    if(mapView.rebirth){
+    if(mapView.rebirth?.tavern){
       if(authoredCover.aspect!==aspect){
         placeLens(probe,basePose(aspect,zoom),0,0);
         authoredCover={aspect,central:restViewAudit(layout,probe,aspect).central};
@@ -990,7 +990,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
         globalThis.HonroRestJourney.nextStory(app);
       };
       const entry=app.ui2Rest?.entry;
-      if(entry?.current())entry.presented(mapView.presented,reveal);
+      if(entry?.current())entry.presented(mapView.presented,reveal,mapView.rebirth?mapView.renderer.getContext():null);
       else reveal();
     }else if(frames)frames++;
     force=false;
@@ -1014,7 +1014,10 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
     bind({people,talks:new Map()});
     await frame(performance.now(),true);
     bind(null);
-    if(isCurrent()&&!mapView.released&&!mapView.paused&&tavern)warmEntry().catch(()=>{});
+    if(isCurrent()&&!mapView.released&&!mapView.paused&&tavern){
+      await warmEntry().catch(()=>{});
+      while(isCurrent()&&mapView.preparing())await new Promise(resolve=>setTimeout(resolve,10));
+    }
   }
 
   return {

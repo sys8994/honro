@@ -14,40 +14,43 @@ import {createTavern,innPlacements} from './tavern.mjs';
 import {outline,rebirthCast} from './people.mjs';
 import {option} from './options.mjs';
 
-// REBIRTH R1 covers the first act's opening map only. `rebirth=0` keeps the
-// original presentation in the same build for side-by-side measurement.
-export const rebirthMap=packet=>packet?.cte?.mapId==='act1-01-cte2'&&!!packet.campaign?.rest?.route&&option('rebirth')!=='0';
-// The first stage opens on that map: who to preload with the rebuilt models.
-export const rebirthStageCast=stage=>+stage===1&&option('rebirth')!=='0'?new Set(Object.keys(rebirthCast)):null;
+// The exact CTE release is the opt-in boundary, including the separate
+// practice packet. Do not infer an opening from the presence of a rest route.
+export const fields=new Map([
+  ['act1-01-cte2','inn'],['act1-02-cte2','evening'],['act1-05-cte3','morning'],
+  ['act1-10-cte3','vigil'],['practice-act1','day'],
+]);
+const enabled=()=>option('rebirth')!=='0';
+export const rebirthMap=packet=>enabled()&&fields.has(packet?.cte?.mapId);
+const castFor=inn=>new Set(inn?Object.keys(rebirthCast):['seolo']);
+export const rebirthStageCast=stage=>enabled()&&[...fields.keys()].some(id=>id.startsWith('act1-'+String(stage).padStart(2,'0')+'-'))?castFor(+stage===1):null;
 
 const smooth=(x,a,b)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
 const loadAssets=()=>Promise.all([loadSky(),loadGroundArt(),loadModels('ground/cover.glb'),
-  ...['tavern/tavern_set.glb','flora/pine.glb','flora/shrubs.glb','ground/rocks.glb','props/props.glb','tavern/lantern.glb'].map(name=>loadModels(name).catch(error=>{console.warn('REBIRTH set missing',name,error?.message);return null;}))]);
-// The title screen starts the downloads. One map takes the result; materials
-// are dressed for that map, so a later visit reads its own copy from cache.
+  ...['flora/pine.glb','flora/shrubs.glb','ground/rocks.glb','props/props.glb'].map(loadModels)]);
+// Only shared assets are requested speculatively. Each map owns its dressed
+// materials and instance buffers. Never attach the inn to an unrelated map.
 let warmed=null;
 export function warmRebirth(){
-  if(option('rebirth')==='0'||warmed)return;
+  if(!enabled()||warmed)return;
   warmed=loadAssets();warmed.catch(()=>{warmed=null;});
 }
 
-// A file that does not arrive must not close the stage: it opens as before.
 export async function openRebirth(packet){
   if(!rebirthMap(packet))return null;
+  const profile=fields.get(packet.cte.mapId),opening=profile==='inn';
   const ready=warmed??loadAssets();warmed=null;
-  try{return await prepare(packet,ready);}
-  catch(error){console.warn('REBIRTH unavailable',error);return null;}
-}
-async function prepare(packet,ready){
-  const [art,groundArt,coverModels,inn,...sets]=await ready;
-  const look=createLook(),ground=createGround(packet,groundArt);
-  const cast=Object.keys(rebirthCast).length?new Set(Object.keys(rebirthCast)):null;
+  const [[art,groundArt,coverModels,...sets],inn,lantern]=await Promise.all([ready,
+    opening&&loadModels('tavern/tavern_set.glb'),opening&&loadModels('tavern/lantern.glb')]);
+  if(lantern)sets.push(lantern);
+  const look=createLook(profile),ground=createGround(packet,groundArt,opening);
+  const cast=castFor(opening);
   const props=createArtSet(sets,ground);
   const tavern=createTavern(inn,props,look);
   if(tavern)for(const id of innPlacements)if(!/lantern/.test(id)||props.tiers('eave_lantern'))props.hidden.add(id);
   const air=createAir(look);
   let wood=null;
-  inn?.scene.traverse(o=>{if(!wood&&o.isMesh&&o.material.name==='RB_wood_old'&&o.material.normalMap)wood=o.material;});
+  (inn||sets[3]).scene.traverse(o=>{if(!wood&&o.isMesh&&o.material.name==='RB_wood_old'&&o.material.normalMap)wood=o.material;});
   let cover,forest;
   const lampPoint=new THREE.Vector3();
   const rebirth={
@@ -80,8 +83,8 @@ async function prepare(packet,ready){
         return passes;
       },
       finish(finish){const shaped=ground.shape(finish.ground);ground.paint(finish);return {...finish,ground:shaped};},
-      material:key=>key==='cteGround'?ground.material('ground'):key==='bodyRock'||key==='cliff'?ground.material('rock'):key==='water'?waterMaterial():null,
-      rock:positions=>sculptRock(positions,(x,z)=>z<0?.9:.055,(x,z)=>z<0?2.2:.42),
+      material:key=>key==='cteGround'?ground.material('ground'):key==='bodyRock'||key==='cliff'||(!opening&&key==='cteSteep')?ground.material('rock'):key==='water'?waterMaterial(!!packet.campaign?.grotto):null,
+      rock:opening&&(positions=>sculptRock(positions,(x,z)=>z<0?.9:.055,(x,z)=>z<0?2.2:.42)),
       dress(group,spatial,meshes){
         const t0=performance.now();
         const ring=new THREE.Mesh(ground.ring(),ground.material('ground'));
@@ -103,10 +106,11 @@ async function prepare(packet,ready){
       textures:ground.textures,
     },
     sky:world=>createRebirthSky(world,art,look),
+    dispose(){cover?.dispose();air.dispose();props.dispose();tavern?.dispose?.();},
     // One attachment per live renderer.
     attach(renderer,world){
       const pipeline=createPipeline(renderer,look.fog);
-      const filter=()=>createSkyEnvironment(renderer,look,[0,1].map(t=>({apply:()=>look.apply(t),
+      const filter=()=>createSkyEnvironment(renderer,look,(look.fixed?[0]:[0,1]).map(t=>({apply:()=>look.apply(t),
         earth:new THREE.Color(...look.mix('earth',t)),woods:new THREE.Color(...look.mix('woods',t))})));
       let environment=filter();
       world.environment=environment.texture;
@@ -137,7 +141,8 @@ async function prepare(packet,ready){
           if(group.children.length)renderer.compile(group,camera,front);
         },
         // Replaces the display-authored light tables. `arrival`: 0 yard, 1 mountain.
-        apply(arrival,parts){
+        apply(arrival,parts,minutes,weather){
+          arrival=look.phase(arrival,minutes);
           const {sun,hemisphere,fog,shadow}=parts;attached.parts=parts;
           night=arrival;
           look.apply(arrival);
@@ -154,6 +159,10 @@ async function prepare(packet,ready){
           grade.bloomGain.value=look.mix('bloom',arrival);
           grade.shadowsTint.value.fromArray(look.mix('shadowsTint',arrival));grade.lightsTint.value.fromArray(look.mix('lightsTint',arrival));
           compose.shaftColor.value.setRGB(...look.mix('shaft',arrival));compose.aoTint.value.setRGB(...look.mix('aoTint',arrival));
+          if(!opening&&weather){
+            sun.intensity*=weather.key;hemisphere.intensity*=weather.fill;
+            shadow.intensity*=.36+.64*weather.key;
+          }
           return look.direction('direction',arrival).toArray();
         },
         render(draw,camera,{sun,time=0,spirit=false,above=null}){
@@ -169,7 +178,7 @@ async function prepare(packet,ready){
           look.fog.fogShape.value.set(dense*(1-.55*height),fall,level,base*(1-.35*height));
           look.fog.fogPhase.value.z=look.mix('fogPhase',night)[2]+Math.max(0,reach-6)*height;
           // The eye opens under the trees past the yard, and closes again in the clearing.
-          const past=Math.hypot(camera.position.x-ground.yard.x,camera.position.z-ground.yard.y);
+          const past=!tavern?0:Math.hypot(camera.position.x-ground.yard.x,camera.position.z-ground.yard.y);
           pipeline.grade.exposure.value=look.mix('exposure',night)*(1+.42*smooth(past,8,11)*(1-smooth(past,17,26))*(1-Math.max(0,night)));
           pipeline.compose.poolGain.value=.62*height;
           if(above)pipeline.compose.poolAt.value.copy(above);
@@ -213,7 +222,7 @@ async function prepare(packet,ready){
             });
           }finally{marked.forEach((o,i)=>{o.layers.mask=masks[i];});}
         },
-        stats:()=>pipeline.stats(),
+        stats:()=>({...pipeline.stats(),profile,swapped:props.count,forest:forest.count,cover:cover.stats().total}),
         release(){
           pipeline.release();environment.dispose();
           if(world.environment===environment.texture)world.environment=null;

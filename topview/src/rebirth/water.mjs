@@ -5,10 +5,10 @@ import {wind} from './foliage.mjs';
 // Mountain stream over the compiled water surface: its depth, shoreline,
 // current and impact fields drive ripples, clarity and foam. The evening sky
 // arrives through the environment map, the moon through the real light.
-export function waterMaterial(){
+export function waterMaterial(cascade=false){
   const material=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.09,metalness:0,transparent:true,depthWrite:false});
   material.name='REBIRTH water';
-  material.customProgramCacheKey=()=>'rebirth-water';
+  material.customProgramCacheKey=()=>cascade?'rebirth-water-cascade':'rebirth-water';
   material.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,wind);
     shader.vertexShader=`attribute vec4 terrainField;attribute vec2 waterCurrent,waterVelocity;attribute float waterShore,waterImpact;
@@ -35,6 +35,11 @@ export function waterMaterial(){
         float rbFoam=smoothstep(.58,.80,lace*.62+veins*.38+rbRough*.40+rbHit*.42+rim*.16)*clamp(rbRough*1.15+rbHit*1.2+rim*.75+smoothstep(1.,2.4,rbSpeed)*.4,0.,1.);
         // Clear over the stones, tea-dark in the pools.
         vec3 body=mix(vec3(.030,.040,.030),vec3(.006,.013,.014),smoothstep(.05,.75,rbDepth));
+        // At the base of a cascade both impact and speed can saturate.
+        // Break the white sheet with the same advected eddies as the spray.
+        ${cascade?`
+        rbFoam*=mix(.035,1.,smoothstep(.41,.65,lace*.64+veins*.36));
+        body=mix(vec3(.024,.064,.061),vec3(.005,.027,.031),smoothstep(.05,.75,rbDepth));`:''}
         float clear=1.-exp(-rbDepth*4.2);
         diffuseColor.rgb=mix(body,vec3(.62,.67,.66),rbFoam);
         diffuseColor.a=max(mix(.34,.94,clear)*smoothstep(0.,.10,rbShore+rbDepth*.6),rbFoam*.9);`)

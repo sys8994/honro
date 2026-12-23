@@ -476,7 +476,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     fogNear=number('near')*lerp(1,weather.range,.42);
     fogFar=fogNear+(number('far')*weather.range-fogNear)*(indoors?1:reach);
     shadow.intensity=number('shadow')*lerp(1,weather.key,.64);
-    if(film)key=film.apply(arrival,{sun,hemisphere,fog:world.fog,shadow});
+    if(film)key=film.apply(arrival,{sun,hemisphere,fog:world.fog,shadow},at,weather);
     else if(casting)keepShadowReadable(key[1]);
 
     const shouldCast=casting&&shadow.intensity>0;
@@ -520,6 +520,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
         lastSky=sky;
       }
       caveLamps.update(authoredPlacements,camera,{battle,time,gain:fixtureGain,
+        actors:film?scene?.actors3d?.entries:null,
         scenery:scene?.scenery,field:scene?.scenery?.field,skip:!!(scene?.tavernV3||still)});
       scene?.scenery?.prepareFragments?.(renderer,camera,world);
       if(scene?.prepareEffects?.(battle)===false)return false;
@@ -559,7 +560,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       if(casting)renderer.info.reset();
       if(warmWhile)return Promise.resolve().then(async()=>{
         if(!warmWhile())return;
-        const linking=compileView(renderer,world,camera);
+        const linking=compileView(renderer,world,camera,scene?.warmProps);
         while(warmWhile()&&linking?.())await new Promise(resolve=>setTimeout(resolve,10));
         if(warmWhile())drawWorld();
       });

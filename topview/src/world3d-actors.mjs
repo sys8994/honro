@@ -217,7 +217,7 @@ async function readLibrary(base,art,cast){
     pending.set(kind,task);
     return task;
   }
-  return {models,ensure:load,stats:()=>({...stats,models:[...models.keys()]}),create:(group,terrain,projection)=>new WorldActors(manifest,models,load,group,terrain,projection)};
+  return {models,ensure:load,stats:()=>({...stats,models:[...models.keys()]}),create:(group,terrain,projection)=>new WorldActors(manifest,models,load,group,terrain,projection,!!cast)};
 }
 
 // Render-only triangles. The original geometry remains the source for shadows and picking.
@@ -267,8 +267,9 @@ const allyClips={heal:['Aid'],escort:['Escort','Guard','Aid'],'clear-road':['Cle
   guard:['Guard'],sword:['Attack'],'sword-wave':['Attack']};
 
 class WorldActors extends ActorMotion {
-  constructor(manifest,models,load,group,terrain,projection){
+  constructor(manifest,models,load,group,terrain,projection,rebirth){
     super(manifest);
+    this.rebirth=rebirth;
     Object.assign(this,{models,load,group,terrain,projection});
     this.entries=new Map();
     this.departures=new Set();
@@ -355,7 +356,10 @@ class WorldActors extends ActorMotion {
     // Worn pieces' light and swing (signature-arms.mjs); not tinted or lens-trimmed.
     if(['seolo','damheo','hwigyeom','sodan'].includes(kind))entry.signature=new SignatureArms(entry);
     this.entries.set(unit.id,entry);
-    if(kind==='funeral_bier')entry.disposeLanterns=convoyLanterns(root);
+    if(kind==='funeral_bier'){
+      if(this.rebirth)entry.attachedLights=[];
+      entry.disposeLanterns=convoyLanterns(root,entry.attachedLights);
+    }
     return entry;
   }
 
@@ -818,6 +822,12 @@ class WorldActors extends ActorMotion {
       if(entry&&entry.kind!==kind){this.remove(u.id,entry);entry=null;}
       if(!entry){
         entry=this.createEntry(u,kind);
+        // The bearer can be outside the opening camera. Install his actual
+        // weapon material before compileField walks the deployed cast.
+        if(this.rebirth&&kind==='damheo'){
+          this.toolVfx??=new ToolVfx(this.group);
+          this.toolVfx.stakeGlyphs(entry,null,0,true);
+        }
         // Offscreen spirits first enter the aim camera with transparent
         // feedback. Compile their real material with the deployed cast.
         if(u.spiritHidden)this.setFeedback(entry,actorFeedbackStyle(u,e,scene,forecast));

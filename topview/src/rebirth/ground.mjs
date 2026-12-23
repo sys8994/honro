@@ -40,12 +40,12 @@ export async function loadGroundArt(){
 
 // The compiled height field, softened where nobody can walk. Play cells, the
 // whole departure road and the yard keep their exact collision surface.
-export function createGround(packet,art){
+export function createGround(packet,art,opening=true){
   const {origin,width,height,cellMeters:cell}=packet.cte.grid;
   const [ox,oy]=origin,W=width*cell,H=height*cell;
-  const route=packet.campaign.rest.route,road=route.filter((_,i)=>i%3===0);
+  const route=packet.campaign?.rest?.route??[],road=opening?route.filter((_,i)=>i%3===0):[];
   const play=packet.cte.playBounds??packet.playBounds??[6.4,6.4,65.6,56.8];
-  const yard={x:-21.6,y:60.2,radius:9.5};
+  const yard=opening?{x:-21.6,y:60.2,radius:9.5}:null;
   const step=.4,nx=Math.round(W/step)+1,ny=Math.round(H/step)+1;
   const raw=new Float32Array(nx*ny).fill(-Infinity),soft=new Float32Array(nx*ny),free=new Float32Array(nx*ny),wild=new Float32Array(nx*ny),routeDistance=new Float32Array(nx*ny);
   const at=(field,x,y)=>{
@@ -94,6 +94,9 @@ export function createGround(packet,art){
   function survey(finish){
     raster(finish.positions,finish.indices,raw);
     for(let i=0;i<raw.length;i++)if(raw[i]===-Infinity)raw[i]=raw[i-1]??0;
+    // Preserve authored bank edges, overhangs, firing apertures and paths.
+    // Each field supplies its own paint. Only 01 has a sculpted approach.
+    if(!opening){routeDistance.fill(W+H);soft.set(raw);return;}
     const broad=blur(raw,2.6),near=blur(raw,.95);
     for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
       const x=ox+i*step,y=oy+j*step,k=j*nx+i;
@@ -124,6 +127,7 @@ export function createGround(packet,art){
   };
   function shape(finish){
     survey(finish);
+    if(!opening)return finish;
     const {positions,normals}=finish,p=positions.slice?.()??Float32Array.from(positions),n=Float32Array.from(normals),normal=new THREE.Vector3();
     for(let i=0;i<p.length;i+=3){
       const w=at(free,p[i],p[i+2]);
@@ -155,8 +159,21 @@ export function createGround(packet,art){
     for(let j=0;j<height;j++)for(let i=0;i<width;i++){
       const c=code(i,j);soil[j*width+i]=c===2||c===3?1:c===7?.45:0;stone[j*width+i]=c===4||c===5||c===6||c===8?1:0;
     }
-    const soften=field=>{const out=new Float32Array(field.length);for(let j=0;j<height;j++)for(let i=0;i<width;i++){let s=0,t=0;
-      for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const w=(a?1:2)*(b?1:2);s+=w*field[clamp(j+b,0,height-1)*width+clamp(i+a,0,width-1)];t+=w;}out[j*width+i]=s/t;}return out;};
+    // Same 1:2:1 kernel and edge replication, with row offsets shared
+    // across taps. Keep double intermediates until the final float store.
+    const soften=field=>{
+      const out=new Float32Array(field.length);
+      for(let j=0;j<height;j++){
+        const mid=j*width,up=Math.max(0,mid-width),down=Math.min(field.length-width,mid+width);
+        for(let i=0;i<width;i++){
+          const l=Math.max(0,i-1),r=Math.min(width-1,i+1);
+          out[mid+i]=(field[up+l]+2*field[up+i]+field[up+r]+
+            2*field[mid+l]+4*field[mid+i]+2*field[mid+r]+
+            field[down+l]+2*field[down+i]+field[down+r])/16;
+        }
+      }
+      return out;
+    };
     const soilSoft=soften(soil),stoneSoft=soften(stone);
     const sample=(field,x,y)=>{const u=clamp((x-ox)/cell-.5,0,width-1.001),v=clamp((y-oy)/cell-.5,0,height-1.001),i=u|0,j=v|0,f=u-i,g=v-j,k=j*width+i;
       return lerp(lerp(field[k],field[k+1],f),lerp(field[k+width],field[k+width+1],f),g);};
@@ -164,15 +181,16 @@ export function createGround(packet,art){
     const wet=new Float32Array(nx*ny).fill(-Infinity);
     if(packet.surfaces.water?.length)raster(packet.surfaces.water,null,wet);
     const damp=new Float32Array(nx*ny);
+    // Visit each wet source once. The inverse stencil computes the same
+    // maximum; dry cells far from shore need no 9x9 search.
+    const falloff=Array.from({length:81},(_,n)=>1-Math.hypot(n%9-4,Math.floor(n/9)-4)*step/1.9);
     for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
-      let best=0;
+      const level=wet[j*nx+i];if(level===-Infinity)continue;
       for(let b=-4;b<=4;b++)for(let a=-4;a<=4;a++){
         const x=i+a,y=j+b;if(x<0||y<0||x>=nx||y>=ny)continue;
-        const level=wet[y*nx+x];if(level===-Infinity)continue;
-        const rise=Math.max(0,raw[j*nx+i]-level),d=Math.hypot(a,b)*step;
-        best=Math.max(best,(1-d/1.9)*(1-clamp(rise/1.1,0,1)));
+        const k=y*nx+x,rise=Math.max(0,raw[k]-level);
+        damp[k]=Math.max(damp[k],falloff[(b+4)*9+a+4]*(1-clamp(rise/1.1,0,1)));
       }
-      damp[j*nx+i]=best;
     }
     const shade=new Float32Array(mw*mh).fill(1);
     const cast=(x,y,radius,depth,power=1)=>{
@@ -192,7 +210,7 @@ export function createGround(packet,art){
     for(let j=0;j<mh;j++)for(let i=0;i<mw;i++){
       const x=ox+(i+.5)*maskStep,y=oy+(j+.5)*maskStep,k=(j*mw+i)*4;
       const wx=(fbm(x*.55,y*.55,3,61)-.5)*1.25,wy=(fbm(x*.55+9,y*.55,3,67)-.5)*1.25,edge=(fbm(x*2.1,y*2.1,3,71)-.5)*.42;
-      const road=at(routeDistance,x+wx*.45,y+wy*.45),home=Math.hypot((x-yard.x)*.95+wx,(y-yard.y)*1.15+wy);
+      const road=opening?at(routeDistance,x+wx*.45,y+wy*.45):W+H,home=!yard?W+H:Math.hypot((x-yard.x)*.95+wx,(y-yard.y)*1.15+wy);
       const trodden=Math.max(1-smoothstep(road+edge*.8,.35,1.35),(1-smoothstep(home+edge*3,4.6,8.2))*.97,smoothstep(sample(soilSoft,x+wx,y+wy)+edge,.34,.72)*.92);
       mask[k]=255*clamp(trodden,0,1);
       mask[k+1]=255*smoothstep(sample(stoneSoft,x+wx,y+wy)+edge,.36,.66);
@@ -204,7 +222,7 @@ export function createGround(packet,art){
   maskTexture.minFilter=THREE.LinearMipmapLinearFilter;maskTexture.magFilter=THREE.LinearFilter;maskTexture.generateMipmaps=true;maskTexture.anisotropy=4;
 
   const uniforms={rbLayers:{value:art.color},rbNormals:{value:art.normal},rbMask:{value:maskTexture},
-    rbArea:{value:new THREE.Vector4(ox,oy,1/W,1/H)},rbYard:{value:new THREE.Vector3(yard.x,yard.y,8)}};
+    rbArea:{value:new THREE.Vector4(ox,oy,1/W,1/H)},rbYard:{value:new THREE.Vector3(yard?.x??ox-20,yard?.y??oy-20,8)}};
   const material=kind=>{
     const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:0,side:kind==='rock'?THREE.DoubleSide:THREE.FrontSide});
     m.name='REBIRTH '+kind;m.userData.rbSolid=true;

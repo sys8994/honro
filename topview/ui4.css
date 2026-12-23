@@ -473,6 +473,8 @@
     position:absolute;left:var(--left);top:calc(var(--top) + 45px);
     display:grid;grid-template-columns:auto auto;gap:3px 6px;align-items:center;justify-items:start;
   }
+  /* Keep the practice selector below the portrait and three live meters. */
+  & .training-tools {top:calc(var(--top) + 97px);left:var(--left)}
   & .ui4-party #hero-switches {grid-row:1;gap:0!important;flex-direction:row}
   & #hero-switches .player-chip {
     display:grid!important;place-items:start center;gap:0!important;
@@ -669,4 +671,18 @@
     & > .ui1-hint {bottom:calc(var(--bottom) + 65px);max-width:calc(100vw - var(--left) - var(--right) - 390px)}
     & .quest-feedback-notice:not([hidden]) {top:92px;left:100px}
   }
+}
+
+/* Standalone REBIRTH field selection */
+.title-dss .rb-fields{
+  position:absolute;z-index:6;top:max(14px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));
+  color:#f3dfba;background:#171b1de0;border:1px solid #ad9164;border-radius:4px;
+  min-height:44px;padding:8px 20px;font:600 16px var(--type-serif,serif);touch-action:manipulation
+}
+.title-dss:not([data-dss-phase="idle"]):not([data-dss-phase="available"]) .rb-fields{display:none}
+.rb-choices{display:grid;grid-template-columns:1fr;gap:8px}
+.rb-choices button{min-height:44px;padding:7px 10px;touch-action:manipulation}
+@media(orientation:landscape) and (max-height:570px){
+  .rb-choices{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .rb-choices button{font-size:14px}
 }
