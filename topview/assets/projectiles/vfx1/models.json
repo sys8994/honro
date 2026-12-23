@@ -1,0 +1,72 @@
+{
+  "axis": "Three Y-up, metres",
+  "pivots": {
+    "arrowTip": [
+      0,
+      0,
+      0
+    ],
+    "gourdCentre": [
+      0,
+      0,
+      0
+    ],
+    "gourdEmission": [
+      0.028,
+      0.27,
+      0.035
+    ],
+    "stakeFoot": [
+      0,
+      0,
+      0
+    ],
+    "stakeFlight": [
+      0,
+      0.36,
+      0
+    ]
+  },
+  "displayScale": {
+    "precision": 0.8,
+    "arc": 0.8,
+    "heavy": 0.8,
+    "arrow": 0.8,
+    "gourd": 0.7,
+    "stake": 0.75
+  },
+  "models": {
+    "precision": {
+      "triangles": 150,
+      "primitives": 2
+    },
+    "arc": {
+      "triangles": 150,
+      "primitives": 2
+    },
+    "heavy": {
+      "triangles": 150,
+      "primitives": 2
+    },
+    "gourd": {
+      "triangles": 446,
+      "primitives": 2
+    },
+    "stake": {
+      "triangles": 178,
+      "primitives": 2
+    },
+    "charm": {
+      "triangles": 22,
+      "primitives": 1
+    },
+    "spirit": {
+      "triangles": 181,
+      "primitives": 3
+    },
+    "wave": {
+      "triangles": 144,
+      "primitives": 1
+    }
+  }
+}

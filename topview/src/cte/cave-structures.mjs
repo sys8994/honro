@@ -1,0 +1,51 @@
+// These styles use the same two supported endpoints and walking surface as the
+// existing CTE connector. All dimensions below are in world metres.
+export const CAVE_BRIDGE_STYLES=Object.freeze({
+  'cave-timber':{label:'동굴 고소 목교',regionTags:['cave','village'],width:3.1,rails:'wood'},
+  'cave-stone':{label:'동굴 석교',regionTags:['cave','temple'],width:3.0,rails:'stone'},
+  'cave-platform':{label:'암단 목재 발판',regionTags:['cave','village'],width:2.2},
+});
+
+export function caveBridgeTrim(style,length,width,datum,quad){
+  const stone=style.rails==='stone';
+  const deck=stone?'caveDeckStone':'caveDeckTimber';
+  const trim=stone?'caveTrimStone':'caveTrimTimber';
+  const half=width/2;
+  const prism=(id,t0,t1,u0,u1,lo,hi,material)=>{
+    const ring=h=>[datum(t0,u0,h),datum(t1,u0,h),datum(t1,u1,h),datum(t0,u1,h)];
+    const b=ring(lo),a=ring(hi);
+    quad(id,a,material);quad(id,b.toReversed(),material);
+    for(let i=0;i<4;i++){
+      const j=(i+1)%4;
+      quad(id,[a[j],a[i],b[i],b[j]],material);
+    }
+  };
+  const footing=Math.min(.67,length*.20);
+  for(const [i,t0,t1] of [[0,0,footing],[1,length-footing,length]]){
+    prism('abutment-'+i,t0,t1,-half,half,-.49,-.16,'caveTrimStone');
+  }
+  if(!stone){
+    for(const side of [-1,1]){
+      const centre=side*half*.72;
+      prism('stringer-'+side,footing,length-footing,centre-.08,centre+.08,-.34,-.16,trim);
+    }
+  }
+  if(!style.rails)return;
+  const trimWidth=stone?.16:.085;
+  const outset=stone?.10:.07;
+  const low=Math.min(.24,length*.15),high=length-low;
+  for(const side of [-1,1]){
+    const u=side*(half-outset),u0=u-trimWidth/2,u1=u+trimWidth/2;
+    if(stone){
+      prism('parapet-'+side,low,high,u0,u1,-.04,.68,trim);
+      prism('coping-'+side,low,high,u0-.025,u1+.025,.68,.77,deck);
+      continue;
+    }
+    for(const [i,y] of [[0,.49],[1,.85]])prism('rail-'+side+'-'+i,low,high,u0,u1,y,y+.095,trim);
+    const count=Math.ceil((high-low)/1.62);
+    for(let i=0;i<=count;i++){
+      const t=low+(high-low)*i/count,cap=Math.min(.061,length*.05);
+      prism('post-'+side+'-'+i,t-cap,t+cap,u0-.03,u1+.03,-.04,1.00,trim);
+    }
+  }
+}

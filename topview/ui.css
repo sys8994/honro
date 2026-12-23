@@ -1,0 +1,526 @@
+/* UI-1. Only the Full 3D product loads this layer. Native controls retain their IDs. */
+html[data-honro-ui]{
+  --ink:#101516;--iron:#252927;--bronze:#797057;--paper:#e2d7be;
+  --dim-paper:#b8ac92;--seal:#963d36;--health:#a9584d;--energy:#63878c;
+  --move:#a49260;--spirit:#9683ad;--dark-line:#514b3c;
+  --frame-line:#746749;
+  --seal-mark:url("assets/ui/seal.svg");
+  --cut-corners:polygon(7px 0,calc(100% - 7px) 0,100% 7px,100% calc(100% - 7px),calc(100% - 7px) 100%,7px 100%,0 calc(100% - 7px),0 7px);
+}
+[data-honro-ui] .honro :is(button,a,input,select,textarea):focus-visible{outline:2px solid #f2d5a0;outline-offset:2px}
+[data-honro-ui] .honro .rest-landscape{overscroll-behavior:none}
+[data-honro-ui] .honro .battle .ui1-hint{
+  position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);
+  width:max-content;max-width:calc(100vw - 20px);padding:4px 8px;color:var(--paper);
+  background:#141a15ed;border-inline-start:2px solid #9b8458;pointer-events:none;
+  font-size:11px;text-align:center;word-break:keep-all;
+}
+.ui1-hint[hidden]{display:none}
+[data-honro-ui] .honro #app .battle .aim3d-elevation{
+  position:absolute;right:max(8px,env(safe-area-inset-right));bottom:calc(100% + 4px);z-index:2;
+  display:grid;align-content:center;justify-items:center;gap:1px;min-width:82px;min-height:44px;padding:2px 7px;
+  border:1px solid var(--frame-line);border-radius:2px;background:#171e17ed;color:var(--paper);
+  font:600 12px/1.15 system-ui,sans-serif;font-variant-numeric:tabular-nums;touch-action:manipulation;
+}
+[data-honro-ui] .honro #app .battle .aim3d-elevation[hidden]{display:none}
+[data-honro-ui] .honro #app .battle .aim3d-elevation:disabled{opacity:1}
+[data-honro-ui] .honro #app .battle .aim3d-elevation small{font-size:10px;color:var(--dim-paper)}
+[data-honro-ui] .honro #app .aim3d-build{font-size:11px;color:var(--paper);white-space:nowrap}
+/* Travel and story. The artwork, locations, cut players and native UI actions are shared. */
+[data-honro-ui] .honro #app .honro-title{color:var(--paper)}
+[data-honro-ui] .honro #app .honro-title .title-actions:not(.title-dss *){gap:5px}
+[data-honro-ui] .honro #app .honro-title .title-actions:not(.title-dss *)>button{
+  border:0;border-bottom:1px solid #8a7e555e;border-radius:0;box-shadow:none;
+  padding:9px 19px;color:var(--paper);background:linear-gradient(90deg,#0d1416db,#12171442);
+  font-weight:550;letter-spacing:.1em;
+}
+[data-honro-ui] .honro #app .honro-title .title-actions:not(.title-dss *)>button.primary{
+  position:relative;border:1px solid var(--frame-line);
+  padding:5px 13px 5px 32px;color:#f2e3bf;
+}
+[data-honro-ui] .honro #app .honro-title .title-actions:not(.title-dss *)>button.primary::before{
+  content:"";position:absolute;left:8px;top:50%;width:15px;height:15px;transform:translateY(-50%);
+  background:var(--seal-mark) center/cover;
+}
+[data-honro-ui] .honro #app .honro-title .title-actions:not(.title-dss *)>button:not(:disabled):hover{color:#fff3d5;text-shadow:0 0 12px #c0ac7466}
+[data-honro-ui] .honro #app .honro-title .top>button{background:#131917b9;border-color:#91836370;border-radius:2px;color:var(--paper)}
+[data-honro-ui] .campaign-loading{
+  border:1px solid var(--frame-line);border-radius:3px;color:var(--paper)
+}
+[data-honro-ui] .rest-location{padding:6px 9px 7px 15px;border-inline-start:2px solid #a48d57;color:#efe3c1}
+[data-honro-ui] .rest-location>span{color:#d0ba88}
+[data-honro-ui] .honro #app .rest-world .rest-fire{
+  min-height:46px;min-width:102px;padding:5px 11px;background:#1d2218e8;color:#f3dcaa;
+  border:1px solid var(--frame-line)
+}
+[data-honro-ui] .honro #app .rest-world .rest-fire.has-new-sp{box-shadow:0 0 18px #d39d435c}
+[data-honro-ui] .rest-actions{gap:3px;right:max(10px,env(safe-area-inset-right));left:max(10px,env(safe-area-inset-left))}
+[data-honro-ui] .honro #app .rest-actions>button{
+  padding:8px 12px;border-color:#72684d;border-radius:2px;background:#151c17e8;color:#ddceb0;box-shadow:none
+}
+[data-honro-ui] .honro #app .rest-actions>.primary{background:#343627;color:#f5e2b1;border-inline-start:3px solid #a35344}
+.ui1-rest-hint{
+  position:absolute;z-index:3;top:calc(var(--rest-ground,75%) + var(--rest-fire-gap,43px) - 26px);left:50%;transform:translateX(-50%);
+  padding:4px 8px;color:var(--paper);background:#141a15f0;border-bottom:1px solid #796d4e;
+  white-space:nowrap;pointer-events:none;font:600 11px/1.5 system-ui;
+}
+.story-lock .ui1-rest-hint{display:none}
+.ui1-act-title{
+  position:absolute;z-index:9;inset:max(18%,env(safe-area-inset-top)) 0 auto;margin:auto;width:max-content;
+  padding:5px 22px 6px 42px;pointer-events:none;border-bottom:1px solid #ab9362;
+  background:#171a14e8 var(--seal-mark) 12px center/18px no-repeat;color:#f0dcad;
+  font:600 clamp(22px,4vw,31px)/1.3 var(--font-story,serif);letter-spacing:.10em;
+}
+[data-honro-ui] .honro #app .journey-overlay{
+  position:absolute;inset:0;z-index:25;display:grid;place-items:center;
+  padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right))
+    max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+  background:#0c100db3;
+}
+}
+
+[data-honro-ui] .honro :is(#banter,#act4-banter):not([hidden]){
+  color:#efdfb6;background:#1b2219ef;border:0;border-inline-start:2px solid #927a50;
+  border-radius:0;box-shadow:0 3px 7px #080d0788;padding:7px 12px;font-size:clamp(12px,1.2vw,14px)
+}
+.ui1-cinematic.story-overlay{
+  position:absolute;inset:0;z-index:115;width:auto;transform:none;
+  padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right))
+    max(16px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+}
+.ui1-cinematic-portrait[hidden]{display:none}
+[data-ui3b] .honro .ui1-cinematic .story-copy h2{font:var(--type-section)}
+.ui1-cinematic-actions:empty{display:none}
+[data-honro-ui] .honro .ui1-screen-enter{animation:ui1-arrive 160ms ease-out}
+@keyframes ui1-arrive{from{opacity:.76}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){
+  [data-honro-ui] .honro :is(.ui1-screen-enter,#turn-banner,.dialogue-presentation,.cut-fade){animation:none!important;transition:none!important}
+}
+[data-honro-ui][data-ui1-hidden] .ui1-screen-enter{animation-play-state:paused}
+
+@media(orientation:landscape) and (max-height:450px){
+  [data-honro-ui] .honro .story-copy p{font-size:13px;line-height:1.55}
+  [data-honro-ui] .honro .story-copy h2{font-size:16px}
+}
+
+/* Camp and practice share one portrait-and-slip hierarchy, backed by the existing menus. */
+[data-honro-ui] .honro #app .camp-screen{color:var(--paper);background:#151a17}
+[data-honro-ui] .honro #app .camp-screen>.top{background:#1b211a;border-color:#625943}
+[data-honro-ui] .honro #app .camp-screen #armory{scroll-padding-block:12px}
+[data-honro-ui] .honro #app .camp-screen .hero-tabs{gap:4px}
+[data-honro-ui] .honro #app .camp-screen .hero-tab{border-radius:3px;background:#232920;border-color:#645942}
+[data-honro-ui] .honro #app .camp-screen .hero-tab:is(.active,[aria-pressed=true]){
+  background:#37372a;border-bottom:2px solid #c7ad75
+}
+[data-honro-ui] .honro #app .camp-screen .hero-summary{
+  min-width:0;background:#1b201a;border:1px solid var(--frame-line);
+  border-radius:0;color:var(--paper);padding:10px 12px;
+}
+[data-honro-ui] .honro #app .camp-screen .hero-summary :is(.hero-large,.portrait){border-radius:3px}
+[data-honro-ui] .honro #app .camp-screen :is(.camp-view-tabs,.branch-tabs){gap:2px!important;border-bottom-color:#675b41}
+[data-honro-ui] .honro #app .camp-screen :is(.camp-view-tabs,.branch-tabs) button{
+  min-height:44px;border-radius:2px;border-color:#564f3a;background:#242a20;color:#dacfad
+}
+[data-honro-ui] .honro #app .camp-screen :is(.camp-view-tabs,.branch-tabs) :is(.active,[aria-pressed=true]){color:#f6e1b2;border-color:#ba9e67}
+[data-honro-ui] .honro #app .camp-screen :is(.stat,.equipped-slot,.equipment-slot,.camp-resume-note){
+  background:#20271e;border-color:#5d553f;border-radius:2px
+}
+[data-honro-ui] .honro .battle .training-tools{
+  left:max(var(--battle-head-inset,12px),env(safe-area-inset-left));right:auto;
+  top:calc(var(--battle-head-top,10px) + var(--battle-head-height,44px) + 9px);
+  border:1px solid var(--frame-line);border-radius:0;padding:1px 2px;box-shadow:none
+}
+[data-honro-ui] .honro .training-current :is(canvas,img){background:#292b23;border-radius:2px}
+[data-honro-ui] .honro .training-current .training-edit{color:#e3c890}
+[data-honro-ui] .honro #modal .dialog:is(.training-dialog,.talent-dialog,.ultimate-dialog,.equip-dialog){
+  border:1px solid var(--frame-line);border-top-color:#a58b5a;border-radius:0;background:#1c221bf7;color:var(--paper);
+  max-width:calc(100vw - max(8px,env(safe-area-inset-left)) - max(8px,env(safe-area-inset-right)))
+}
+[data-honro-ui] .training-heading{padding:6px 13px 7px;border-color:#6e6146}
+[data-honro-ui] .training-heading h2{color:#efe1bd}
+[data-honro-ui] .training-body{padding:8px clamp(7px,2vw,16px) 12px}
+[data-honro-ui] .training-heroes{gap:4px}
+[data-honro-ui] .honro .training-heroes button{
+  border:0;border-bottom:1px solid #78684b;border-radius:1px;box-shadow:none;background:#282c22;color:var(--paper);
+  height:clamp(70px,13dvh,103px)
+}
+[data-honro-ui] .honro .training-heroes [aria-pressed=true]{
+  border-block-end:3px solid #b7965a;background:#3a392b
+}
+[data-honro-ui] .honro .training-branches{margin:9px 0;gap:3px}
+[data-honro-ui] .honro .training-branches button{
+  min-height:44px;border:0;border-radius:0;border-bottom:1px solid #64583c;background:#242921;border-radius:1px
+}
+[data-honro-ui] .honro .training-branches [aria-pressed=true]{background:#36382b;color:#f1dfb5}
+[data-honro-ui] .training-content{grid-template-columns:minmax(0,1fr) minmax(285px,1.05fr);gap:12px}
+[data-honro-ui] .training-section-head{margin:6px 0;color:var(--paper)}
+[data-honro-ui] .training-cards{grid-template-columns:minmax(0,1fr);gap:1px}
+[data-honro-ui] .honro .training-card{
+  min-height:51px;display:flex;flex-direction:row;align-items:center;gap:8px;padding:4px 7px;
+  background:#20271e;border:0;border-bottom:1px solid #4d4e3d;border-radius:0;box-shadow:none
+}
+[data-honro-ui] .honro .training-card[aria-pressed=true]{background:#333628;border-inline-start:2px solid #bfa571}
+[data-honro-ui] .training-card strong{order:1;font-size:13px;min-width:0}
+[data-honro-ui] .training-card .training-card-top{display:contents}
+[data-honro-ui] .training-card :is(.training-card-desc,.training-card-top small){display:none}
+[data-honro-ui] .training-card i{order:0;flex:none}
+[data-honro-ui] .training-card em{order:2;margin-inline-start:auto;color:#d8c389}
+[data-honro-ui] .training-detail{
+  border:0;border-inline-start:1px solid #655b42;border-radius:0;background:#1b221a;padding:10px 13px;color:var(--paper)
+}
+[data-honro-ui] .training-detail-name h3{font-size:20px;color:#ead8ad}
+[data-honro-ui] .training-ranks button{border-radius:2px;min-height:44px}
+[data-honro-ui] .training-footer{background:#252b20;border-color:#6b6044;padding:7px 12px}
+[data-honro-ui] .training-footer strong{color:#e8d5a6}
+[data-honro-ui] .honro .training-footer .training-apply{min-width:0;min-height:44px;padding:6px 12px;background:#cbb57c;color:#1a1d14;border-radius:2px}
+[data-honro-ui] .honro .ui1-training-detail-jump{
+  scroll-margin:8px;border-radius:2px;min-height:44px;width:100%;margin-top:6px;text-align:left;
+  padding:6px 10px;background:#21281d;color:#e6d4a7;border:1px solid #6d6045
+}
+[data-honro-ui] .ui1-training-detail-jump:focus-visible{outline-offset:-2px}
+@media(min-width:701px){[data-honro-ui] .honro .ui1-training-detail-jump{display:none}}
+@media(max-width:700px){
+  [data-honro-ui] .training-content{display:flex;flex-direction:column}
+  [data-honro-ui] .training-detail{max-width:100%;position:static;width:100%;padding:10px 7px;border:0;border-top:1px solid #796c48}
+  [data-honro-ui] .training-body{padding-inline:7px}
+  [data-honro-ui] .training-card strong{font-size:12px}
+}
+@media(orientation:portrait) and (max-width:430px){
+  [data-honro-ui] .honro .training-heroes button{height:72px;min-height:54px}
+  [data-honro-ui] .training-heroes canvas{height:43px!important;width:40px!important}
+  [data-honro-ui] .training-heroes small{display:none}
+  [data-honro-ui] .training-branches button{padding-inline:6px;font-size:11px}
+  [data-honro-ui] .training-footer{gap:6px}
+  [data-honro-ui] .training-footer span{font-size:10px}
+  [data-honro-ui] .training-footer strong{font-size:11px}
+}
+
+/* Secondary menus, result and report share the same restrained edges. */
+[data-honro-ui] .honro #modal:has(.menu-fixed){background:#0a100cc1;backdrop-filter:none}
+[data-honro-ui] .honro #modal .dialog:is(:has(.menu-fixed),.result,.clear-report,.battle-help-dialog){
+  background:#1b211a;border:1px solid var(--frame-line);border-top-color:#a58b5a;
+  color:var(--paper);border-radius:0;
+}
+[data-honro-ui] .honro #modal :is(.menu-fixed,.menu-header,.result-actions,.report-header){background:#23291f;border-color:#655a41}
+[data-honro-ui] .honro #modal .menu-body :is(.menu-row,.pause-menu>button){
+  border:0;border-bottom:1px solid #625944;border-radius:0;background:#252c21;color:#ebdbb6;
+  box-shadow:none;min-height:49px;margin-block-end:4px
+}
+[data-honro-ui] .honro #modal .menu-body .menu-row small{color:#bbb294}
+[data-honro-ui] .honro #modal #aim3d-shoulder-label{font-size:15px}
+[data-honro-ui] .honro #modal .aim3d-shoulder{display:flex;gap:4px;flex:none}
+[data-honro-ui] .honro #modal .aim3d-shoulder button{min-width:52px;padding:4px 8px;border:1px solid #655a41}
+[data-honro-ui] .honro #modal .aim3d-shoulder button[aria-pressed=true]{background:#cbb37b;color:#1e2016;border-color:#dac494}
+[data-honro-ui] .honro #modal .menu-fixed .fullscreen-setting{
+  min-height:44px;background:#262b21;color:#ded0ab;border:1px solid #61553e;border-radius:2px
+}
+[data-honro-ui] .honro #modal .pause-seal{display:none}
+[data-honro-ui] .honro #modal .pause-menu button.primary{background:#454330;color:#f2dcaa;border-left:3px solid #9b4f40}
+[data-honro-ui] .honro #modal .menu-body hr{border-color:#60573f}
+[data-honro-ui] .honro #modal .menu-body .danger{color:#efaa99}
+[data-honro-ui] .honro #modal .result-fixed{
+  border-color:#695b42;padding-inline-start:58px;background:var(--seal-mark) 15px center/29px no-repeat
+}
+[data-honro-ui] .honro #modal .dialog.result{width:min(620px,calc(100vw - 24px))}
+[data-honro-ui] .honro #modal .result-fixed>.result-title{
+  color:#eddbb3;font-size:clamp(19px,5.5vw,24px)!important;line-height:1.3;word-break:keep-all;
+}
+[data-honro-ui] .honro #modal .result-body{color:#e2d7bd}
+[data-honro-ui] .honro #modal :is(.clear-summary-grid,.report-metrics)>div{
+  background:#242b20;border:0;border-bottom:1px solid #625841;border-radius:0
+}
+[data-honro-ui] .honro #modal .result-actions>button{
+  min-height:44px;background:#292d23;border:1px solid #7a6b49;color:#ebd7a9;border-radius:2px
+}
+[data-honro-ui] .honro #modal .result-actions>button.primary{background:#cbb37b;color:#1e2016}
+[data-honro-ui] .honro #modal .report-hero{background:#20261e;border-color:#5d563f;border-radius:2px}
+
+[data-honro-ui] .honro .ui1-camp-stats{min-width:0;grid-column:1/-1;color:#d8c7a3}
+[data-honro-ui] .honro .ui1-camp-stats summary{min-height:44px;align-content:center;cursor:pointer;border-bottom:1px solid #655942;font-size:13px}
+[data-honro-ui] .honro .ui1-camp-stats .stat-row{margin-top:6px}
+[data-honro-ui] .honro #equipment-acquired:not([hidden]){border-color:#827456;min-height:33px;padding:4px 8px}
+[data-honro-ui] .honro #equipment-acquired .equipment-icon{width:23px;height:27px}
+[data-honro-ui] .honro:has(.camp-screen,.journey-screen,.rest-screen) #equipment-acquired{top:auto;bottom:max(72px,calc(env(safe-area-inset-bottom) + 64px));left:auto;right:9px;transform:none}
+[data-honro-ui] .honro #equipment-acquired small{margin-bottom:0;font-size:9px}
+[data-honro-ui] .honro:has(.battle) #bgm-now-playing:not([hidden]){
+  right:auto;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 77px);bottom:auto;
+  transform:translateX(-50%);text-align:center
+}
+[data-honro-ui] .honro:has(.battle):not(:has(#modal.open)) #notice:not([hidden]){
+  top:clamp(115px,24dvh,190px);bottom:auto;max-width:min(290px,calc(100vw - 32px));
+  padding:5px 9px;background:#1d231bec;border:1px solid #78694c;border-radius:2px;color:var(--paper);text-align:center
+}
+
+/* Act 1 rest. The scene is a fixed observation camera with world-anchored buttons. */
+.honro #app .ui2-rest,
+.honro #app .ui2-camp-layer{
+  position:relative;isolation:isolate;overflow:hidden;background:#151d1a;
+}
+.honro #app .ui2-rest .rest-landscape{
+  position:absolute;inset:0;width:100%;height:100%;min-height:0!important;margin:0;
+  padding:0;border:none;overflow:hidden;background:#19221f;cursor:default;touch-action:none;
+}
+.ui2-rest-view,.ui2-rest-canvas,.ui2-rest-targets{position:absolute;inset:0;width:100%;height:100%}
+.ui2-rest-view{z-index:-1;background:#27332e;pointer-events:none;}
+.ui2-rest .ui2-rest-view{z-index:0}
+.ui2-rest-canvas{display:block}
+.ui2-rest-view::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,#0e1412b0,transparent 25%,transparent 68%,#0d130ec9),
+    radial-gradient(ellipse at 50% 44%,transparent 45%,#11161250 100%);
+}
+.ui2-rest-targets{z-index:1;pointer-events:none}
+.honro #app .rest-world-object{
+  position:absolute;left:var(--rest-x);top:var(--rest-y);transform:translate(-50%,-50%);
+}
+.honro #app .rest-world-object button{
+  display:block;position:relative;width:var(--hit-w);height:var(--hit-h);min-width:44px;min-height:44px;
+  margin:0;padding:0;overflow:visible;pointer-events:auto;touch-action:manipulation;white-space:nowrap;
+  background:transparent;border:0;box-shadow:none;
+}
+.honro #app .rest-world-object button span{
+  position:absolute;left:calc(50% + var(--label-x));top:calc(50% + var(--label-y));
+  transform:translate(-50%,-50%);width:max-content;line-height:22px;font-size:clamp(13px,1.5vw,17px);
+  color:#fff0cf;text-shadow:0 1px 2px #080703,0 1px 4px #080703,0 0 7px #080703;
+}
+.honro #app .rest-world-object button:is(:hover,:focus-visible) span{color:#ffda89;text-decoration:underline;text-underline-offset:4px}
+.honro #app .ui2-rest :is(.rest-person,.rest-world-object button):focus-visible{outline:2px solid #ead39e;outline-offset:2px}
+.ui2-rest-view:is([data-rest-location],[data-entry-reveal])::after{background:none}
+.ui2-rest-view[data-entry-reveal]{background:#000}
+.ui2-rest-view[data-entry-reveal] .ui2-rest-canvas{opacity:0}
+.rest-screen:has(.ui2-rest-view[data-entry-reveal]) :is(.rest-location,.rest-screen-controls,.ui2-rest-targets,.rest-actions){visibility:hidden}
+body:has(.ui2-rest-view[data-entry-reveal]) :is(#equipment-acquired,#bgm-now-playing){visibility:hidden}
+.ui2-rest-view[data-departing] + .ui2-rest-targets{visibility:hidden}
+.rest-screen:has(.ui2-rest-view[data-departing]) :is(.rest-location,.rest-screen-controls){visibility:hidden}
+.rest-screen:has(.ui2-rest-view[data-departing]) .rest-landscape{touch-action:none;cursor:grab}
+/* The battle's left pad, in the battle's place. */
+.honro #app .ui2-walk-stick{
+  --size:clamp(72px,13vmin,106px);
+  position:absolute;z-index:5;left:max(clamp(6px,1.3vmin,16px),env(safe-area-inset-left));
+  bottom:max(calc(clamp(6px,1.3vmin,16px) + 4px),env(safe-area-inset-bottom));width:var(--size);height:var(--size);
+  border-radius:50%;outline:1px solid #b4925a;background:url(assets/ui3b/rim-lit.webp) center/cover;box-shadow:0 3px 8px #000b;
+  touch-action:none;user-select:none;-webkit-touch-callout:none;pointer-events:auto;
+}
+.honro #app .ui2-walk-stick[hidden]{display:none}
+.honro #app .ui2-walk-stick i{
+  position:absolute;inset:0;margin:auto;width:35%;height:35%;border-radius:50%;pointer-events:none;
+  background:radial-gradient(at 30% 10%,#f3d8a1,#ae7740 23%,#654326 70%,#211810);border:1px solid #dfa867;box-shadow:0 2px 6px #000;
+}
+.honro #app .ui2-walk-stick[data-nudge] i{animation:walk-stick-nudge 2.4s ease-in-out infinite}
+@keyframes walk-stick-nudge{0%,45%,100%{transform:none}65%,80%{transform:translateY(-14px)}}
+@media(prefers-reduced-motion:reduce){.honro #app .ui2-walk-stick[data-nudge] i{animation:none}}
+.honro #app .ui2-walk-hint{
+  position:absolute;z-index:4;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);
+  width:max-content;max-width:calc(100vw - 24px);padding:5px 18px;color:#f1dfbc;pointer-events:none;
+  background:linear-gradient(90deg,transparent,#19140eee 18% 82%,transparent);text-shadow:0 1px 2px #080703;
+}
+.honro #app .ui2-walk-hint[hidden]{display:none}
+.honro #app .ui2-rest-skip[data-quiet]:focus-visible{outline:0;box-shadow:none}
+.honro #app .ui2-rest-skip{
+  position:absolute;z-index:4;right:max(12px,env(safe-area-inset-right));
+  bottom:max(12px,env(safe-area-inset-bottom));min-height:44px;
+}
+.honro #app .ui2-rest-caption{
+  position:absolute;z-index:4;inset:auto 12px max(65px,calc(env(safe-area-inset-bottom) + 58px));
+  margin:0 auto;padding:8px 18px;width:max-content;max-width:calc(100% - 24px);
+  background:#181a16df;color:#f3e6cb;text-align:center;border-block:1px solid #8d744a;
+}
+.honro #app .ui2-rest .rest-person{
+  position:absolute;left:var(--rest-x,50%);top:var(--rest-y,46%);
+  width:clamp(48px,8.8vw,103px);height:var(--rest-target-height,88px);
+  min-width:44px;min-height:44px;transform:translate(-50%,-100%);margin:0;padding:0;
+  border:0;background:transparent;box-shadow:none;
+  pointer-events:auto;touch-action:manipulation;
+}
+.honro #app .ui2-rest .rest-talk-bubble{
+  position:absolute;z-index:2;left:var(--rest-x,50%);top:var(--rest-y,46%);
+  transform:translate(-50%,calc(-100% - 16px));display:grid;place-items:end center;
+  box-sizing:border-box;width:44px;height:44px;padding:0;
+  border:0;background:transparent;box-shadow:none;
+  pointer-events:auto;touch-action:manipulation;
+}
+.ui2-rest-view[data-leaning]~.ui2-rest-targets .rest-talk-bubble{visibility:hidden}
+.rest-talk-mark{
+  --bubble-size:clamp(20px, calc(var(--rest-actor-height,90px) * .30), 37px);
+  position:relative;display:grid;place-items:center;box-sizing:border-box;
+  width:var(--bubble-size);height:var(--bubble-size);
+  border:1px solid #9b8d6f;border-radius:calc(var(--bubble-size) / 3);
+  background:#242922;color:#f1e6ce;font:700 calc(var(--bubble-size) * .54)/1 sans-serif;
+  pointer-events:none;
+}
+.rest-talk-mark::before{
+  content:"";position:absolute;left:calc(50% - 4px);bottom:-5px;width:8px;height:8px;
+  transform:rotate(45deg);background:inherit;border-block-end:inherit;border-inline-end:inherit;
+}
+.rest-talk-bubble.unread .rest-talk-mark{
+  border-color:#edc67c;color:#ffdf9b;box-shadow:0 0 0 2px #edc67c69;
+}
+.rest-talk-bubble.unread .rest-talk-mark::after{
+  content:"";position:absolute;top:3px;right:3px;width:5px;height:5px;
+  border-radius:50%;background:#ffda8f;
+}
+.honro #app .ui2-rest .rest-talk-bubble:focus-visible{outline:0}
+.rest-talk-bubble:focus-visible .rest-talk-mark{outline:2px solid #fff0c0;outline-offset:3px}
+.honro #app .ui2-rest .rest-fire{
+  position:absolute;left:var(--rest-x,50%);top:var(--rest-y,57%);
+  transform:translate(-50%,-55%);display:grid;place-content:end center;gap:1px;
+  width:auto;height:clamp(66px,13vh,110px);min-width:72px;min-height:44px;
+  margin:0;padding:0 2px;border:0;border-radius:0;background:transparent;box-shadow:none;
+  color:#e8c58e;pointer-events:auto;touch-action:manipulation;
+}
+.honro #app .ui2-rest .rest-fire::before{display:none}
+.honro #app .ui2-rest .rest-fire span{
+  display:block;background:#211d13e9;border-bottom:1px solid #a98752;
+  padding:4px 10px;color:#f1d5a0;font-size:13px;line-height:1.15;
+}
+.honro #app .ui2-rest .rest-fire small{color:#fac881;font-size:9px;text-shadow:0 1px 3px #000}
+.honro #app .ui2-rest .rest-fire:hover span{background:#423424}
+.honro #app .ui2-rest .rest-fire:focus-visible{outline:none}
+.honro #app .ui2-rest .rest-fire:focus-visible span{outline:2px solid #ead39e;outline-offset:2px}
+.ui2-rest-view:not([data-ready="true"]) + .ui2-rest-targets{visibility:hidden}
+.ui2-rest:has(.ui2-rest-view:not([data-ready="true"])) .rest-actions{visibility:hidden}
+.honro #app .ui2-rest .rest-screen-controls{
+  z-index:3;inset:max(6px,env(safe-area-inset-top)) max(7px,env(safe-area-inset-right)) auto max(7px,env(safe-area-inset-left));
+  padding:0;gap:6px;
+}
+.honro #app .ui2-rest .rest-screen-controls .icon{
+  width:44px;height:44px;background:#151c17e8;border:1px solid #746447;border-radius:3px;
+}
+.honro #app .ui2-rest .rest-location{
+  z-index:2;left:50%;top:max(9px,env(safe-area-inset-top));transform:translateX(-50%);
+  max-width:calc(100% - 112px);display:grid;gap:2px;justify-items:center;text-align:center;
+  padding:3px 10px 5px;border:0;border-bottom:1px solid #9982598c;color:#e9dbb6;
+}
+.honro #app .ui2-rest .rest-location h1{word-break:keep-all;overflow-wrap:anywhere;font-size:clamp(17px,3.2vw,25px);line-height:1.1}
+.honro #app .ui2-rest .rest-location>span{font-size:10px}
+.honro #app .ui2-rest .rest-actions{bottom:max(11px,env(safe-area-inset-bottom));gap:5px}
+.honro #app .ui2-rest .rest-actions>button{border-radius:3px;min-width:62px;flex:0 1 auto}
+.honro #app .ui2-rest .rest-actions>.primary{color:#211c12;background:#c0a674;border-color:#d4b986}
+.honro #app .ui2-rest :is(.rest-actions,.ui2-rest-targets) button:not(:disabled):focus-visible{outline-color:#e1b86f}
+.honro #app .ui2-rest .ui1-act-title{top:max(56px,10dvh);padding:4px 13px;font-size:20px;background:#171c16df}
+.honro #app .ui2-rest .rest-landscape .rest-ending{z-index:2}
+.honro #app .ui2-camp-layer{
+  --rest-sheet:min(58%,760px);
+  display:grid;grid-template-rows:auto minmax(0,1fr);
+  padding:0!important;gap:0!important;background:transparent;
+}
+.honro #app .ui2-camp-layer>.top{
+  position:relative;z-index:1;margin:0 0 0 auto;width:var(--rest-sheet);
+  padding:8px 15px;background:#1b211af7;border-inline-start:1px solid var(--frame-line);
+}
+.honro #app .ui2-camp-layer #armory{
+  position:relative;z-index:1;min-height:0;width:var(--rest-sheet);margin:0 0 0 auto;
+  padding:10px 14px max(12px,env(safe-area-inset-bottom));
+  background:#151c17f5;border-inline-start:1px solid var(--frame-line);
+  overflow:auto;overscroll-behavior:contain;
+}
+.honro #app .ui2-camp-layer #armory .hero-summary{padding:8px}
+@media(max-width:700px),(orientation:portrait){
+  .honro #app .ui2-camp-layer{
+    --rest-sheet:100%;grid-template-rows:clamp(106px,28dvh,228px) auto minmax(0,1fr);
+  }
+  .honro #app .ui2-camp-layer>.top{grid-row:2;margin:0;border:0;border-top:1px solid var(--frame-line)}
+  .honro #app .ui2-camp-layer #armory{grid-row:3;margin:0;border:0;padding:6px 8px max(8px,env(safe-area-inset-bottom))}
+  .honro #app .ui2-camp-layer .ui2-rest-view{height:clamp(112px,30dvh,244px);bottom:auto}
+}
+@media(max-height:410px) and (orientation:landscape){
+  .honro #app .ui2-rest .rest-location{top:5px}
+  .honro #app .ui2-rest .rest-fire{height:64px}
+}
+[data-honro-ui] .honro #modal .dialog{
+  border:1px solid var(--frame-line);border-top-color:#a38b5e;border-radius:4px;
+}
+.honro #app .ui2-camp-layer .hero-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+.honro #app .ui2-camp-layer .hero-tabs .hero-tab{
+  min-width:0;min-height:70px;display:flex;flex-direction:column;justify-content:center;align-items:center;
+  gap:2px;padding:4px 3px 6px;overflow:hidden;text-align:center;
+}
+.honro #app .ui2-camp-layer .hero-tabs .hero-tab :is(strong,small){white-space:nowrap;font-size:11px}
+.honro #app .ui2-camp-layer .hero-tabs .hero-tab small{font-size:9px}
+.honro #app .ui2-camp-layer .hero-tabs .hero-tab canvas{width:31px;height:32px;object-fit:cover}
+.honro #app .ui2-camp-layer .hero-tabs .hero-tab:disabled{opacity:.56}
+.honro #app .ui2-camp-layer .branch-tabs{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(66px,1fr));position:sticky;top:0;
+  z-index:3;background:#191f19;padding-block:5px;margin-block-end:8px;
+}
+.honro #app .ui2-camp-layer .branch-tabs button{min-width:0;padding-inline:4px;white-space:normal;word-break:keep-all}
+.honro #app .ui2-camp-layer .tree-grid{display:block}
+.honro #app .ui2-camp-layer .tree-grid .branch:not(.mobile-current){display:none}
+.honro #app .ui2-camp-layer .tree-grid .branch.mobile-current{display:block}
+.honro #app .ui2-camp-layer .node-tier{flex:0 0 26px;white-space:nowrap}
+.honro #app .ui2-camp-layer .node-tier small{white-space:nowrap}
+.honro #app .ui2-camp-layer .loadout-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+.honro #app .ui2-camp-layer :is(.slot-info,.node-name,.node-sub){min-width:0;word-break:keep-all}
+
+.cte-height{color:#c7d3c5;font-variant-numeric:tabular-nums;font-size:.82em;margin-inline-start:.65rem}
+
+/* The title departure and the tavern handoff keep their own continuous view. */
+:is(.scene-loading,.scene-departed){
+  position:fixed;inset:0;z-index:99990;overflow:hidden;isolation:isolate;
+  background:#0b1015;color:#f8ead2;text-align:center;font:400 15px/1.55 var(--type-serif);
+  --foot:max(4.8vh,env(safe-area-inset-bottom),16px);
+  --edge:max(5vw,env(safe-area-inset-left),env(safe-area-inset-right),14px);
+}
+:is(.scene-loading,.scene-departed) img{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:40% 50%;z-index:-2;
+}
+:is(.scene-loading,.scene-departed)::before{
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(0deg,#070a0ef5 0%,#070a0eca 14%,#070a0e85 30%,transparent 61%);
+}
+:is(.scene-loading,.scene-departed) section{
+  position:absolute;bottom:calc(var(--foot) + clamp(108px,16vh,165px));left:var(--edge);right:var(--edge);
+  text-shadow:0 2px 6px #000,0 0 16px #080b0e;word-break:keep-all;text-wrap:balance;
+}
+:is(.scene-loading,.scene-departed) h2{font:500 clamp(21px,3.5vh,34px)/1.35 var(--type-serif);letter-spacing:.075em;margin:0 0 .54em}
+:is(.scene-loading,.scene-departed) p{font:400 clamp(15px,2.26vh,20px)/1.65 var(--type-serif);margin:auto;max-width:34em}
+:is(.scene-loading,.scene-departed) div{
+  position:absolute;bottom:var(--foot);left:var(--edge);right:var(--edge);color:#f1c98d;
+  font:400 clamp(13px,1.85vh,16px)/1.55 var(--type-serif);text-shadow:0 1px 4px #000;
+}
+:is(.scene-loading,.scene-departed) i{
+  position:absolute;left:50%;bottom:calc(var(--foot) + 40px);width:28px;height:42px;
+  margin-left:-14px;transform-origin:50% 83%;opacity:.4;transform:scale(.77);
+  transition:opacity .2s,transform .2s;
+}
+:is(.scene-loading,.scene-departed) i::before,:is(.scene-loading,.scene-departed) i::after{
+  content:"";position:absolute;inset:3px 2px 1px;border-radius:86% 8% 62% 48%;
+  background:radial-gradient(ellipse at 54% 74%,#fffbe1 7%,#ffc65c 38%,#eb712abd 65%,#b44d0b24);
+  box-shadow:0 4px 15px #ffb03b8a,0 2px 40px 10px #f4953438;
+  transform:rotate(19deg);transform-origin:50% 80%;
+}
+:is(.scene-loading,.scene-departed) i::after{
+  inset:16px 7px 3px;transform:rotate(-13deg);border-radius:10% 90% 55% 74%;
+  background:linear-gradient(#ffcc6d,#fffced 76%);box-shadow:0 0 9px #ffedac;
+}
+.scene-loading[data-step=source] i{opacity:.62;transform:scale(.88)}
+.scene-loading[data-step=world] i{opacity:.78;transform:scale(.95)}
+.scene-loading[data-step=frame] i{opacity:.91;transform:scale(1)}
+.scene-departed i{opacity:1;transform:scale(1.07)}
+.scene-loading[data-step=failed] i,.scene-loading:has(button) i{display:none}
+.scene-loading button{
+  font:inherit;min-height:44px;color:#fff0d5;border-bottom:1px solid #b2905b;
+  background:transparent;padding:.3em .55em;margin:0 .22em;
+}
+.scene-loading button:focus-visible{outline:2px solid currentColor}
+.scene-loading:not([data-reading]) > *{opacity:0;visibility:hidden}
+.scene-departed{pointer-events:none}
+/* Animate only on actual milestones. Continuous compositing competes with
+   the first WebGL draw on software renderers. */
+.scene-loading[data-step=source] i::before{transform:rotate(11deg) scale(.95,1.06)}
+.scene-loading[data-step=world] i::before{transform:rotate(23deg)}
+@media(prefers-reduced-motion:no-preference){
+  .scene-loading i::before{transition:transform .14s}
+}
+@media(prefers-reduced-motion:reduce){
+  :is(.scene-loading,.scene-departed) i{transition:none}
+}
+@media(max-height:480px){
+  :is(.scene-loading,.scene-departed){--foot:max(8px,env(safe-area-inset-bottom))}
+  :is(.scene-loading,.scene-departed)::before{background:linear-gradient(0deg,#070a0ef5,#070a0e95 44%,transparent 86%)}
+  :is(.scene-loading,.scene-departed) section{bottom:calc(var(--foot) + 84px)}
+  :is(.scene-loading,.scene-departed) h2{margin-bottom:.25em}
+  :is(.scene-loading,.scene-departed) i{bottom:calc(var(--foot) + 28px)}
+}
+body:has(.scene-loading) :is(#app,#modal){visibility:hidden}
+.campaign-loading.scene-recovery{z-index:99991}

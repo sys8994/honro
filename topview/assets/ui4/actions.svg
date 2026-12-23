@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 32">
+ <defs>
+  <linearGradient id="brass" x2=".25" y2="1">
+   <stop stop-color="#fff8dc"/><stop offset=".45" stop-color="#efcd8d"/><stop offset="1" stop-color="#b37b47"/>
+  </linearGradient>
+ </defs>
+ <g fill="url(#brass)" fill-rule="evenodd">
+  <!-- Boot, bound at the ankle -->
+  <path d="M15 3l13 2-2 4-12-2zm1 6 10 2-2 9 2 5h-6l-1-2-5 3H3q-2-4 6-6l5-5 5 3 1-2-5-3zm-13 18h12l4-2 1 2h6v2h-6l-2-2-3 2H3Z"/>
+  <!-- Watching eye -->
+  <path transform="translate(32)" d="M0 16Q16-3 32 16 16 35 0 16Zm4 0Q16 3 28 16 16 29 4 16Zm5 0a7 7 0 1 0 14 0 7 7 0 0 0-14 0Zm4 0a3 3 0 1 0 6 0 3 3 0 0 0-6 0Z"/>
+  <!-- Paired tongues of spirit fire -->
+  <path transform="translate(64)" d="M13 30Q1 27 5 13l3 5C6 9 19 7 15 0q11 6 6 15 5-2 4-6 8 15-7 21 12-11 1-13-7-1-4 5 3 3 4-2 3 8-5 5-8-5 4-14-17 8-5 19Z"/>
+  <!-- Ridge and moon -->
+  <path transform="translate(96)" d="M0 26 12 8l5 7 4-5 11 16Zm8-7 4-3 4 2-4-7zm10-2 4 5-1-5 4 2-4-6ZM20 6a4 4 0 1 0 8 0 4 4 0 1 0-8 0Z"/>
+ </g>
+ <g transform="translate(128)" stroke="#e9cc94" stroke-width="2.2" fill="none">
+  <rect x="6" y="2" width="20" height="28" rx="9"/>
+  <path d="M6 14H26M16 14V2"/><path d="M18 4q7 1 7 9h-7Z" fill="#f0d5a1"/>
+ </g>
+</svg>

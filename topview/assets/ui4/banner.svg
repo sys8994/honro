@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 520 102" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="ink"><stop stop-color="#0c0908" stop-opacity="0"/><stop offset=".27" stop-color="#100f0d"/><stop offset=".73" stop-color="#0b0909"/><stop offset="1" stop-color="#151211" stop-opacity="0"/></linearGradient>
+  <linearGradient id="iron" x2="0" y2="1"><stop stop-color="#735538"/><stop offset=".07" stop-color="#332c26"/><stop offset=".49" stop-color="#1d1916"/><stop offset=".52" stop-color="#151210"/><stop offset=".92" stop-color="#0d0c0b"/><stop offset="1" stop-color="#463727"/></linearGradient>
+  <linearGradient id="rim" x2=".9" y2=".2"><stop stop-color="#654728"/><stop offset=".17" stop-color="#f3d395"/><stop offset=".33" stop-color="#82613f"/><stop offset=".6" stop-color="#c3a777"/><stop offset=".83" stop-color="#755235"/><stop offset="1" stop-color="#f9e7b7"/></linearGradient>
+  <g id="wing">
+   <path d="M24 51H148M116 48L99 51L116 54L131 51Z" fill="#a88653" stroke="url(#rim)"/>
+   <path d="M158 13L143 28H128L106 51L128 74H143L158 89M155 23H142L115 51L142 79H155" stroke="#a68551" fill="none"/>
+   <path d="M169 30L190 51L169 72L148 51ZM169 35L185 51L169 67L153 51Z" fill="none" stroke="url(#rim)"/>
+   <path fill="#5c3524" stroke="#edcd8b" d="M169 48C153 32 185 32 169 48C181 30 192 55 172 51C195 55 174 75 170 54C165 74 145 55 166 51C144 54 159 31 169 48Z"/>
+   <circle cx="169" cy="51" r="3" fill="#ffdda0"/>
+  </g>
+ </defs>
+ <path fill="url(#ink)" d="M3 33L107 25L81 22L185 14L359 17L493 25L417 31L511 32L481 41L516 42L485 50L504 57L452 58L495 68L404 71L463 79L281 89L139 87L61 75L112 73L18 65L55 64L1 53L40 45L15 42L73 35Z"/>
+ <path stroke="url(#ink)" stroke-width="3" d="M38 24L251 9L463 15M48 81L238 94L475 83M27 73L115 80"/>
+ <path fill="url(#iron)" stroke="url(#rim)" stroke-width="2" d="M125 51L153 21H191L201 14H319L329 21H367L395 51L367 81H329L319 88H201L191 81H153Z"/>
+ <path fill="none" stroke="#887253" d="M132 51L155 25H193L203 18H317L327 25H365L388 51L365 77H327L317 84H203L193 77H155Z"/>
+ <use xlink:href="#wing"/><use xlink:href="#wing" transform="translate(520) scale(-1 1)"/>
+</svg>
