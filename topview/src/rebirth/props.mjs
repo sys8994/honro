@@ -2,6 +2,7 @@ import {THREE} from '../../characters/world-api.mjs';
 import {foliageMaterial} from './foliage.mjs';
 import {pineTrunkOffset} from '../cte/vegetation.mjs';
 import {addRockDetail,loadRockDetail} from './rock-detail.mjs';
+import {chisel,seatStone} from './m1/stone.mjs';
 
 // Which new sculpt stands in for each authored placement. Collision, ids,
 // damage and mounts stay with the placement; only its visible tiers change.
@@ -57,6 +58,10 @@ export function createArtSet(libraries,ground){
   const hidden=new Set();
   const models=new Map();
   for(const library of libraries)if(library)for(const [k,v] of library)models.set(k,v);
+  for(const [name,levels] of models)if(/^(boulder|slab|outcrop)_v\d$/.test(name)){
+    if(!/^outcrop/.test(name))models.set(name,chisel(levels.filter(Boolean),name.charCodeAt(0)+(+name.at(-1))));
+    for(const parts of levels)for(const {material} of parts??[])seatStone(dressMaterial(material),ground);
+  }
   const tiersOf=new Map(),standing=new Map();
   function tiers(key){
     if(tiersOf.has(key))return tiersOf.get(key);

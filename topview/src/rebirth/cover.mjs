@@ -127,6 +127,22 @@ export function createCover(models,ground,packet,spatial){
     // Fallen wood only where nobody walks: it never looks like battle cover.
     else if(rare>.9&&rare<.9045&&wear<.05&&!bare&&ground.wild(x,y)>.35)put(pick(rare<.9018?'stump':'log',p),x,y,.8+.5*r3,yaw,h,.85);
   }
+  // Nobody treads close to a boulder: growth stands taller there, and leaves,
+  // moss and split stone gather in its lee.
+  for(const [k,p] of (packet.placements??[]).entries()){
+    if(!/^(rock_|schist|bedrock|erratic|washstones)/.test(p.asset))continue;
+    const wide=(p.radius??.5)*1.22,ring=Math.round(wide*6.283/.24);
+    for(let i=0;i<ring;i++){
+      const r0=seeded(i,k,141),r1=seeded(i,k,142),r2=seeded(i,k,143),a=(i+r0)/ring*6.283,d=wide+.02+.26*r1*r1,x=p.x+Math.cos(a)*d,y=p.y+Math.sin(a)*d;
+      const soil=ground.soil(x,y),damp=ground.damp(x,y),h=ground.height(x,y);
+      if(damp>.55||Math.abs(h-p.z)>1.1)continue;
+      const dice=seeded(i,k,144);
+      if(dice<.62-.45*soil)put((r2>.72&&soil<.4?'tall_':r2>.25?'meadow_':'turf_')+((r0*3)|0),x,y,.62+.42*r1,r2*6.283,h,.8);
+      else if(dice<.78)put(pick('leaves',r2),x,y,.8+.4*r0,r1*6.283,h,1);
+      else if(dice<.90)put(pick('moss',r2),x,y,1+.7*r0,r1*6.283,h,1);
+      else put(pick('pebbles',r2),x,y,.8+.6*r0,r1*6.283,h,1);
+    }
+  }
   for(const row of cells.values()){
     row.sphere.center.y=(row.low+row.high)/2;row.sphere.radius=Math.hypot(cell*.72,(row.high-row.low)/2+.4);
     for(const [k,v] of row.rows)row.rows.set(k,Float32Array.from(v));
@@ -143,7 +159,7 @@ export function createCover(models,ground,packet,spatial){
   // Small stones lie in the light of the road; keep them near its own tone.
   const hard=source=>{
     let own=solids.get(source);
-    if(!own){own=source.clone();own.userData={...own.userData,rbDressed:false};dressMaterial(own);if(/rock/.test(source.name))own.color.setRGB(.64,.60,.54);solids.set(source,own);}
+    if(!own){own=source.clone();own.userData={...own.userData,rbDressed:false};dressMaterial(own);if(/rock/.test(source.name))own.color.setRGB(1.05,.97,.86);solids.set(source,own);}
     return own;
   };
   const totals=new Map();

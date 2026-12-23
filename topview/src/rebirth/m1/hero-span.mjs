@@ -63,19 +63,21 @@ export function bridgeModel(link,ground,seed=1){
 }
 const p_u=run=>run[0].u;
 
-// Two worn poles down the fall line on half-buried sleepers. `run` metres
-// from `xy` along `dir`; every pole bends with the slope under it.
-export function skidModel({xy,dir,run,gauge=1.5},height,seed=1){
+// Two worn poles down the fall line, let into the hill on sleepers that have
+// all but sunk from sight. `run` metres from `xy` along `dir`; every pole bends
+// with the slope under it. Where the path crosses (`tread`: 0 to 1) feet have
+// packed the earth level with the poles.
+export function skidModel({xy,dir,run,gauge=1.5},height,seed=1,tread=()=>0){
   const m=new Model(),q=rng(7700+seed),[dx,dy]=unit([dir[0],dir[1],0]),sx=-dy,sy=dx,at=(t,u,z)=>{const x=xy[0]+dx*t+sx*u,y=xy[1]+dy*t+sy*u;return [x,height(x,y)+z,y];};
-  for(let t=.25;t<run;t+=q.in(.95,1.35)){
-    const s=q()*50,wide=gauge/2+q.in(.24,.50),lift=q.in(-.075,-.035),skew=q.in(-.09,.09);
+  for(let t=.25;t<run;t+=q.in(1.5,2.9)){
+    const s=q()*50,wide=gauge/2+q.in(.16,.42),lift=q.in(-.098,-.060)-.05*tread(xy[0]+dx*t,xy[1]+dy*t),skew=q.in(-.16,.16);
     sweep(m,'HR_pine',[-1,-.5,0,.5,1].map(k=>at(t+skew*k,wide*k+q.in(-.02,.02),lift+(Math.abs(k)===1?-.03:0))),{ring:round(8),up:[0,1,0],size:()=>q.in(.088,.10),jitter:(e,j)=>1+.10*(noise(e*4+s,j,2)-.5),uv:(w,l)=>[w+s,l/.75],tint:e=>grey(.70*(1-.35*smooth(Math.abs(e*2-1),.5,.9)),.35*noise(e*4,s,1)),caps:{name:'HR_old',cell:ends[(s|0)%3],tint:grey(.66)}});
-    if(q()<.55)for(const k of [-1,1]){const f=at(t+.13,k*(gauge/2+.14),-.25),h=at(t+.15,k*(gauge/2+.15),.13);sweep(m,'HR_heart',[f,h],{ring:round(5),size:()=>.026,uv:(w,l)=>[w*.3+s,l],tint:()=>grey(.72),caps:{name:'HR_old',cell:ends[0]}});}
+    if(q()<.30)for(const k of [-1,1]){const f=at(t+.13,k*(gauge/2+.14),-.25),h=at(t+.15,k*(gauge/2+.15),.13);sweep(m,'HR_heart',[f,h],{ring:round(5),size:()=>.026,uv:(w,l)=>[w*.3+s,l],tint:()=>grey(.72),caps:{name:'HR_old',cell:ends[0]}});}
   }
   for(const side of [-1,1]){
     for(let t=-.35-q()*.6,k=0;t<run-.4;k++){
       const L=Math.min(q.in(4.2,5.6),run+.35-t),s=q()*50,n=Math.max(3,Math.ceil(L/.42)),shift=q.in(-.035,.035)+(k%2?.045:-.045)*side;
-      sweep(m,'HR_heart',Array.from({length:n+1},(_,i)=>{const e=i/n;return at(t+L*e,side*gauge/2+shift+.03*(noise(e*3+s,1,1)-.5),.052+(e<.06?-.02:0));}),{ring:round(10),up:[0,1,0],size:e=>lerp(.108,.086,e),jitter:(e,j)=>(j===2||j===3?.94:1)*(1+.08*(noise(e*L*1.3+s,j,2)-.5)),uv:(w,l)=>[w*.62+s,l*.8+s],
+      sweep(m,'HR_heart',Array.from({length:n+1},(_,i)=>{const e=i/n;return at(t+L*e,side*gauge/2+shift+.07*(noise(e*3+s,1,1)-.5),-.006-.030*noise(e*4+s,3,1)-.050*tread(xy[0]+dx*(t+L*e),xy[1]+dy*(t+L*e))+(e<.06?-.02:0));}),{ring:round(10),up:[0,1,0],size:e=>lerp(.108,.086,e),jitter:(e,j)=>(j===2||j===3?.94:1)*(1+.16*(noise(e*L*1.3+s,j,2)-.5)),uv:(w,l)=>[w*.62+s,l*.8+s],
         // Sixty winters of logs have polished the crown of the pole.
         tint:(e,j)=>{const top=j>=1&&j<=4;return top?mix(grey(1.02),[1.12,.94,.72],.6+.3*noise(e*7+s,j,3)):grey(.62*(.8+.3*noise(e*5+s,j,2)),.15);},caps:{name:'HR_old',cell:ends[k%3],tint:grey(.9)}});
       t+=L-.32;

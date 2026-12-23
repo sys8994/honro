@@ -3,7 +3,7 @@ import {PASS} from './m1/pass.mjs';
 import {farGround} from './m1/vista.mjs';
 
 const {clamp,lerp,smoothstep}=THREE.MathUtils;
-const layerCount=8,layerSize=1024;
+const layerCount=8,layerSize=1024,laneReach=2.55;
 const asset=name=>new URL('../../assets/rebirth/terrain/'+name,import.meta.url).href;
 
 function hash(x,y,s){let h=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(s,1274126177);h=Math.imul(h^h>>>13,1274126177);return ((h^h>>>16)>>>0)/4294967296;}
@@ -50,6 +50,8 @@ export function createGround(packet,art){
   const ways=[road,PASS.route],chutes=PASS.logs.map(({xy:at,dir,run})=>[at,[at[0]+dir[0]*run,at[1]+dir[1]*run]]);
   const play=packet.cte.playBounds??packet.playBounds??[6.4,6.4,65.6,56.8];
   const yard={x:-21.6,y:60.2,radius:9.5};
+  // Carts come as far as the footbridge; past it there is only a foot path.
+  const bridge=PASS.climb.find(p=>p.name==='bridgeEast')?.at;
   const step=.4,nx=Math.round(W/step)+1,ny=Math.round(H/step)+1;
   const raw=new Float32Array(nx*ny).fill(-Infinity),soft=new Float32Array(nx*ny),free=new Float32Array(nx*ny),wild=new Float32Array(nx*ny),routeDistance=new Float32Array(nx*ny);
   const at=(field,x,y)=>{
@@ -131,6 +133,8 @@ export function createGround(packet,art){
   };
   function shape(finish){
     survey(finish);
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)floorHalf[j*nx+i]=THREE.DataUtils.toHalfFloat(inner(ox+(i+.5)*W/nx,oy+(j+.5)*H/ny));
+    floor.needsUpdate=true;
     const {positions,normals}=finish,p=positions.slice?.()??Float32Array.from(positions),n=Float32Array.from(normals),normal=new THREE.Vector3();
     for(let i=0;i<p.length;i+=3){
       const w=at(free,p[i],p[i+2]);
@@ -154,6 +158,33 @@ export function createGround(packet,art){
   // One world-space paint map: trodden soil, bare rock, damp banks, open sky.
   const maskStep=.12,mw=Math.round(W/maskStep),mh=Math.round(H/maskStep);
   const mask=new Uint8Array(mw*mh*4);
+  // Where feet and wheels actually go: distance to the walked line, the way
+  // across it, and whether carts used it. Ruts are read from this, not painted.
+  const laneStep=.24,lw=Math.round(W/laneStep),lh=Math.round(H/laneStep);
+  const lane=new Uint8Array(lw*lh*4),laneRow=new Float32Array(lw*lh).fill(9);
+  function wear(){
+    for(let k=0;k<lane.length;k+=4){lane[k]=255;lane[k+1]=lane[k+2]=128;lane[k+3]=0;}
+    // The chute's poles lie in ruts of their own, wherever nobody crosses them.
+    for(const line of [...ways,...chutes]){
+      const poles=chutes.includes(line)?.62/.75:1,sway=poles<1?0:.42;
+      let last=line.length;
+      if(line===PASS.route&&bridge)last=line.reduce((best,p,i)=>Math.hypot(p[0]-bridge[0],p[1]-bridge[1])<Math.hypot(line[best][0]-bridge[0],line[best][1]-bridge[1])?i:best,0);
+      for(let i=1;i<line.length;i++){
+        const [ax,ay]=line[i-1],[bx,by]=line[i],dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy||1,cart=i<=last||poles<1?1:0;
+        const i0=Math.max(0,Math.floor((Math.min(ax,bx)-3.2-ox)/laneStep)),i1=Math.min(lw-1,Math.ceil((Math.max(ax,bx)+3.2-ox)/laneStep));
+        const j0=Math.max(0,Math.floor((Math.min(ay,by)-3.2-oy)/laneStep)),j1=Math.min(lh-1,Math.ceil((Math.max(ay,by)+3.2-oy)/laneStep));
+        for(let j=j0;j<=j1;j++)for(let k=i0;k<=i1;k++){
+          // The line wanders a hand's breadth, as feet do.
+          const px=ox+(k+.5)*laneStep,py=oy+(j+.5)*laneStep,x=px+(noise(px*.7,py*.7,31)-.5)*sway,y=py+(noise(px*.7,py*.7,33)-.5)*sway;
+          const t=clamp(((x-ax)*dx+(y-ay)*dy)/l,0,1),u=x-ax-dx*t,v=y-ay-dy*t,d=Math.hypot(u,v)*poles,c=j*lw+k;
+          if(poles<1&&(laneRow[c]<1.3||d>1.2))continue;
+          if(d>=laneRow[c]||d>laneReach)continue;
+          laneRow[c]=d;lane[c*4]=d/laneReach*255;lane[c*4+1]=128+u/(d||1)*127;lane[c*4+2]=128+v/(d||1)*127;
+          lane[c*4+3]=255*cart*smoothstep(Math.hypot(px-yard.x,py-yard.y),yard.radius,yard.radius+5);
+        }
+      }
+    }
+  }
   const channel=(x,y,c)=>{const i=clamp(((x-ox)/maskStep)|0,0,mw-1),j=clamp(((y-oy)/maskStep)|0,0,mh-1);return mask[(j*mw+i)*4+c]/255;};
   function paint(finish,textureWidth){
     const codes=finish.paint,code=(i,j)=>{const k=clamp(j,0,height-1)*width+clamp(i,0,width-1);return codes[k*4];};
@@ -192,18 +223,24 @@ export function createGround(packet,art){
     for(const p of packet.placements??[]){
       const s=typeof p.scale==='number'?p.scale:Array.isArray(p.scale)?Math.max(...p.scale):1;
       if(/^(pine_|naru-pine)/.test(p.asset)){cast(p.x,p.y,1.0*s,.62,1.2);cast(p.x,p.y,3.6*s,.30,.8);}
-      else if(/^(rock_|schist|bedrock|erratic|terrace)/.test(p.asset))cast(p.x,p.y,Math.max(.5,(p.radius??.6)*1.7),.5,.9);
+      else if(/^(rock_|schist|bedrock|erratic|terrace|washstones)/.test(p.asset))cast(p.x,p.y,Math.max(.5,(p.radius??.6)*1.75),.86,.75);
       else if(p.asset==='shrub')cast(p.x,p.y,.8*s,.42,.9);
       else if(/^(jangseung|stone_lantern|seonang|shrine|ruin_gate|grain_cart|cargo|deadfall|cut-log|pass-lamp|log-pile)/.test(p.asset))cast(p.x,p.y,Math.max(.45,(p.radius??.4)*1.8),.45);
       else if(p.room)cast(p.x,p.y,p.radius*1.6,.5,.8);
     }
+    wear();
     for(let j=0;j<mh;j++)for(let i=0;i<mw;i++){
       const x=ox+(i+.5)*maskStep,y=oy+(j+.5)*maskStep,k=(j*mw+i)*4;
       const wx=(fbm(x*.55,y*.55,3,61)-.5)*1.25,wy=(fbm(x*.55+9,y*.55,3,67)-.5)*1.25,edge=(fbm(x*2.1,y*2.1,3,71)-.5)*.42;
       const road=at(routeDistance,x+wx*.45,y+wy*.45),home=Math.hypot((x-yard.x)*.95+wx,(y-yard.y)*1.15+wy);
-      const trodden=Math.max(1-smoothstep(road+edge*.8,.35,1.35),(1-smoothstep(home+edge*3,4.6,8.2))*.97,smoothstep(sample(soilSoft,x+wx,y+wy)+edge,.34,.72)*.92);
-      const slide=1-smoothstep(chuteAt(x+wx*.5,y+wy*.5)+edge*1.2,.9,2.1);
-      mask[k]=255*clamp(Math.max(trodden,slide*.94),0,1);
+      // The line itself is bare. Around it the ground is only worn: turf holds
+      // on in islands, more of them the further from where people walk.
+      const line=1-smoothstep(road+edge*1.5,.55,1.75),clearing=smoothstep(sample(soilSoft,x+wx*1.3,y+wy*1.3)+edge*1.3,.22,.86);
+      const islands=clearing>0?smoothstep(fbm(x*.46+3,y*.46-5,3,77)+edge*.35,.36,.62):0;
+      const worn=clearing*(.34+.40*islands+.24*(1-smoothstep(road,1.2,4.2)));
+      const trodden=Math.max(line,(1-smoothstep(home+edge*3,4.6,8.2))*.97,worn);
+      const slide=1-smoothstep(chuteAt(x+wx*.35,y+wy*.35)+edge*1.2,.7,1.55);
+      mask[k]=255*clamp(Math.max(trodden,slide*.9),0,1);
       mask[k+1]=255*smoothstep(sample(stoneSoft,x+wx,y+wy)+edge,.36,.66);
       mask[k+2]=255*clamp(at(damp,x+wx*.3,y+wy*.3)+edge*.35*(at(damp,x,y)>0?1:0),0,1);
       mask[k+3]=255*clamp(shade[j*mw+i],.12,1);
@@ -211,8 +248,13 @@ export function createGround(packet,art){
   }
   const maskTexture=new THREE.DataTexture(mask,mw,mh,THREE.RGBAFormat,THREE.UnsignedByteType);
   maskTexture.minFilter=THREE.LinearMipmapLinearFilter;maskTexture.magFilter=THREE.LinearFilter;maskTexture.generateMipmaps=true;maskTexture.anisotropy=4;
+  // Height of the ground as it is seen, for whatever has to sit in it.
+  const floorHalf=new Uint16Array(nx*ny),floor=new THREE.DataTexture(floorHalf,nx,ny,THREE.RedFormat,THREE.HalfFloatType);
+  floor.minFilter=floor.magFilter=THREE.LinearFilter;
+  const laneTexture=new THREE.DataTexture(lane,lw,lh,THREE.RGBAFormat,THREE.UnsignedByteType);
+  laneTexture.minFilter=THREE.LinearMipmapLinearFilter;laneTexture.magFilter=THREE.LinearFilter;laneTexture.generateMipmaps=true;laneTexture.anisotropy=4;
 
-  const uniforms={rbLayers:{value:art.color},rbNormals:{value:art.normal},rbMask:{value:maskTexture},
+  const uniforms={rbLayers:{value:art.color},rbNormals:{value:art.normal},rbMask:{value:maskTexture},rbLane:{value:laneTexture},
     rbArea:{value:new THREE.Vector4(ox,oy,1/W,1/H)},rbYard:{value:new THREE.Vector3(yard.x,yard.y,8)}};
   const material=kind=>{
     const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:0,side:kind==='rock'?THREE.DoubleSide:THREE.FrontSide});
@@ -247,10 +289,10 @@ export function createGround(packet,art){
     g.setAttribute('normal',new THREE.BufferAttribute(normals,3));g.setIndex(indices);
     return g;
   }
-  return {shape,paint(finish){paint(finish);maskTexture.needsUpdate=true;},material,ring,height:outer,normalAt,lift,uniforms,yard,play,
+  return {shape,paint(finish){paint(finish);maskTexture.needsUpdate=true;laneTexture.needsUpdate=true;},floor,material,ring,height:outer,normalAt,lift,uniforms,yard,play,
     bounds:[ox,oy,ox+W,oy+H],soil:(x,y)=>channel(x,y,0),stone:(x,y)=>channel(x,y,1),damp:(x,y)=>channel(x,y,2),open:(x,y)=>channel(x,y,3),
     free:(x,y)=>x<ox||y<oy||x>ox+W||y>oy+H?1:at(free,x,y),wild:(x,y)=>x<ox||y<oy||x>ox+W||y>oy+H?1:at(wild,x,y),road:(x,y)=>at(routeDistance,x,y),
-    textures:[art.color,art.normal,maskTexture]};
+    textures:[art.color,art.normal,maskTexture,laneTexture,floor]};
 }
 
 function groundShader(shader,uniforms,kind){
@@ -262,7 +304,7 @@ function groundShader(shader,uniforms,kind){
   shader.fragmentShader=`
     varying vec3 vRbWorld,vRbNormal;
     uniform mediump sampler2DArray rbLayers,rbNormals;
-    uniform sampler2D rbMask;
+    uniform sampler2D rbMask,rbLane;
     uniform vec4 rbArea;
     uniform vec3 rbYard;
     vec3 rbN,rbDx,rbDy;float rbOpen,rbRough;
@@ -299,6 +341,11 @@ function groundShader(shader,uniforms,kind){
     // w >= .74 even the tallest possible base contributes zero.
     #define rbEmpty .26
     #define rbFull .74
+    // Late in the year: moss in the hollows, straw on every tip that catches light.
+    vec3 rbAutumn(vec4 c,float drift){
+      float l=dot(c.rgb,vec3(.32,.56,.12)),tip=smoothstep(.22,.80,c.a+(drift-.5)*.55);
+      return mix(vec3(.62,.66,.30),vec3(1.74,1.42,.70),tip)*mix(l,.058,.18)*mix(.62,1.42,c.a);
+    }
     vec4 rbStack;vec3 rbTilt;
     void rbLay(Patch p,float weight,float rough){
       // Height-aware blending: pebbles and leaves of the upper layer surface first.
@@ -336,18 +383,40 @@ function groundShader(shader,uniforms,kind){
       float turf=smoothstep(.40,.62,broad*.62+mid*.30+(mask.a-.62)*.42);
       float soil=mask.r,bank=smoothstep(.12,.75,mask.b),bare=max(mask.g*.96,smoothstep(.25,.46,slope+(broad-.5)*.24));
       float leafy=smoothstep(.30,.52,broad*.5+mid*.5),grassy=turf*.92,above=max(bank,bare);
+      vec4 lane=mix(vec4(1.,.5,.5,0.),texture2D(rbLane,at),inMap);
+      float cart=lane.a,walk=max(0.,lane.r*${laneReach.toFixed(2)}+mix((mid-.5)*.95+(broad-.5)*.30,(mid-.5)*.16,cart));
       rbStack=vec4(0.,0.,0.,.5);rbTilt=vec3(0.);rbRough=.95;
       if(max(soil,above)<=rbFull){
-        if(max(leafy,grassy)<=rbFull){Patch base=rbTop(0.,.62,.75,far_);rbStack=vec4(base.c.rgb*1.32,base.c.a);rbTilt=base.n;}
-        if(leafy>rbEmpty&&grassy<=rbFull){Patch litter=rbTop(7.,.36,.6,far_);litter.c.rgb*=1.28;rbLay(litter,leafy,.94);}
-        if(grassy>rbEmpty){Patch sward=rbTop(1.,.42,.55,far_);sward.c.rgb*=mix(1.05,1.28,far_);rbLay(sward,grassy,.93);}
+        if(max(leafy,grassy)<=rbFull){Patch base=rbTop(0.,.62,.75,far_);rbStack=vec4(base.c.rgb*vec3(1.20,1.22,1.20),base.c.a);rbTilt=base.n;}
+        if(leafy>rbEmpty&&grassy<=rbFull){Patch litter=rbTop(7.,.36,.6,far_);litter.c.rgb=rbAutumn(litter.c,mid);rbLay(litter,leafy,.94);}
+        if(grassy>rbEmpty){Patch sward=rbTop(1.,.42,.8,far_*.6);sward.c.rgb=rbAutumn(sward.c,mid);rbLay(sward,grassy,.93);}
       }
+      // What the wind brought and the feet pushed aside lies along the border.
+      float rim=smoothstep(.16,.40,soil)*(1.-smoothstep(.50,.80,soil))*smoothstep(.34,.60,mid*.7+broad*.3);
+      if(rim*.72>rbEmpty&&above<=rbFull){Patch fallen=rbTop(0.,.62,.85,far_);fallen.c.rgb*=vec3(1.22,1.20,1.16);rbLay(fallen,rim*.72,.95);}
+      float rut=0.,pressed=0.;
       if(soil>rbEmpty&&above<=rbFull){
         float swept=1.-smoothstep(rbYard.z*.55,rbYard.z,distance(vRbWorld.xz,rbYard.xy));
-        Patch trail=rbTop(2.,.40,.85,far_*.6);
-        trail.c.rgb*=vec3(1.46,1.42,1.34);
-        if(swept>.01){Patch yard=rbTop(3.,.33,.8,far_*.4);yard.c.rgb*=vec3(.94,1.02,1.06);trail.c=mix(trail.c,yard.c,swept*.8);trail.n=mix(trail.n,yard.n,swept*.8);}
-        rbLay(trail,soil,.90);
+        // Two wheel ruts with a stony crown between them; above the bridge one line of feet.
+        float side=(walk-.62)/.17,groove=exp(-side*side),foot=exp(-walk*walk/.16);
+        rut=mix(foot*.55,groove,cart);
+        pressed=mix(1.-smoothstep(.34,.92,walk),smoothstep(.14,.40,walk)*(1.-smoothstep(.86,1.30,walk)),cart);
+        Patch trail=rbTop(2.,.40,1.,far_*.35);
+        trail.c.rgb*=vec3(1.02,1.02,1.00)*mix(.70,1.22,trail.c.a);
+        // Off the line the yards are half grown over: thin straw on dark soil.
+        float idle=smoothstep(1.2,2.3,walk)*smoothstep(.40,.60,mid*.55+broad*.45)*(1.-swept);
+        if(idle>.04){Patch thin=rbTop(7.,.36,.7,far_*.5);trail.c=mix(trail.c,vec4(rbAutumn(thin.c,mid)*vec3(1.10,.98,.92),thin.c.a),idle*.85);trail.n=mix(trail.n,thin.n,idle);}
+        float firm=max(smoothstep(.34,.80,pressed+(.42-trail.c.a)*.85),swept*.8);
+        if(firm>.02){
+          Patch earth=rbTop(3.,.33,.55,far_*.4);
+          vec3 pale=mix(earth.c.rgb*vec3(1.42,1.42,1.40)*mix(.86,1.10,earth.c.a),earth.c.rgb*vec3(.94,1.02,1.06),swept);
+          trail.c=mix(trail.c,vec4(pale,earth.c.a),firm);trail.n=mix(trail.n,earth.n,firm*.85);
+        }
+        vec2 off=lane.gb*2.-1.;
+        float lean=mix(foot*walk*.50,groove*side*-.34,cart)*soil;
+        trail.n+=vec3(off.x,0.,off.y)*lean;
+        trail.c.rgb*=1.-.30*rut*cart;
+        rbLay(trail,soil,mix(.92,.80,firm));
       }
       if(bank>rbEmpty&&bare<=rbFull)rbLay(rbTop(6.,.46,1.,far_*.5),bank,.62);
       if(bare>rbEmpty){
@@ -358,13 +427,13 @@ function groundShader(shader,uniforms,kind){
         if(mossy>rbEmpty)rbLay(rbSides(5.,.27,.9),mossy,.94);
         if(earth>rbEmpty){Patch base=rbTop(0.,.62,.75,far_);base.c.rgb*=1.32;rbLay(base,earth,.95);}
       }
-      // Water collects in the low spots of trodden soil and along the banks.
-      float hollow=smoothstep(.57,.70,mid*.55+(1.-rbStack.a)*.35+soil*.10)*soil*(1.-smoothstep(.02,.07,slope));
-      float wet=max(bank*.85,hollow);
+      // Rain stands only where wheels have cut the clay, and soaks the banks.
+      float hollow=rut*cart*soil*smoothstep(.50,.66,mid*.8+(1.-rbStack.a)*.25)*(1.-smoothstep(.03,.10,slope))*(1.-above);
+      float wet=max(bank*.80,hollow);
       rbStack.rgb*=mix(vec3(1.),vec3(.50,.47,.45),wet*.85);
-      rbRough=mix(rbRough,.30,wet*.75);
-      float pool=smoothstep(.72,.98,hollow);
-      rbRough=mix(rbRough,.06,pool);rbTilt*=1.-pool*.93;
+      rbRough=mix(rbRough,.46,wet*.8);
+      float pool=smoothstep(.55,.90,hollow);
+      rbRough=mix(rbRough,.14,pool);rbTilt*=1.-pool*.85;
       `}
       // Broad drift of tone, so no slope is one flat colour.
       rbStack.rgb*=mix(vec3(.80,.84,.90),vec3(1.20,1.13,1.02),smoothstep(.25,.75,broad))*mix(.88,1.12,mid);
@@ -376,7 +445,10 @@ function groundShader(shader,uniforms,kind){
     .replace('#include <aomap_fragment>',`
       float rbCavity=mix(.55,1.,smoothstep(.0,.55,rbStack.a))*mix(.62,1.,rbOpen);
       reflectedLight.indirectDiffuse*=rbCavity;
-      reflectedLight.indirectSpecular*=rbCavity;`);
+      reflectedLight.indirectSpecular*=rbCavity;
+      // A wet film breaks the moon into threads; it never becomes a mirror of it.
+      float rbGlint=max(reflectedLight.directSpecular.r,max(reflectedLight.directSpecular.g,reflectedLight.directSpecular.b));
+      reflectedLight.directSpecular/=1.+rbGlint*1.6;`);
 }
 
 // Sculpts the coarse collision bodies into weathered granite. The surface

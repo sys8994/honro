@@ -16,6 +16,7 @@ import {createPassArt} from './m1/pass-art.mjs';
 import {option} from './options.mjs';
 import {createHour} from './m1/hour.mjs';
 import {createVista} from './m1/vista.mjs';
+import {createFalls} from './m1/falls.mjs';
 import {createHero,loadHero,openHero,otherDecks,ownedBridges} from './m1/hero.mjs';
 import {withHero} from './m1/hero-layout.mjs';
 import {PASS} from './m1/pass.mjs';
@@ -91,7 +92,7 @@ async function prepare(packet,ready){
         return passes;
       },
       finish(finish){const shaped=ground.shape(finish.ground);ground.paint(finish);return {...finish,ground:shaped};},
-      material:key=>key==='cteGround'?ground.material('ground'):key==='bodyRock'||key==='cliff'?ground.material('rock'):key==='water'?waterMaterial():null,
+      material:key=>key==='cteGround'?ground.material('ground'):key==='bodyRock'||key==='cliff'?ground.material('rock'):key==='water'?waterMaterial(PASS.falls):null,
       rock:positions=>sculptRock(positions,(x,z)=>beyond(x,z)?.5:.06,(x,z)=>beyond(x,z)?1.6:.42),
       dress(group,spatial,meshes){
         const t0=performance.now();
@@ -106,7 +107,7 @@ async function prepare(packet,ready){
         }
         cover=createCover(coverModels,ground,dressed,spatial);
         forest=createForest(sets[0],sets[2],ground,dressed);
-        group.add(ring,air.group,cover.group,forest.group,createVista(ground).group);
+        group.add(ring,air.group,cover.group,forest.group,createVista(ground).group,createFalls(PASS.falls,ground,look).group);
         if(tavern)group.add(tavern.group);
         if(pieces){hero=createHero(pieces,{ground,look,pass:PASS,packet,props});group.add(hero.group);rebirth.hero=hero;}
         rebirth.buildMs=performance.now()-t0;meshes.push(ring);

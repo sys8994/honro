@@ -35,7 +35,7 @@ export function otherDecks(packet,geometry){
   const rest=geometry.clone();rest.setIndex(index);return rest;
 }
 
-const tierAt=[17,38];
+const {lerp}=THREE.MathUtils,tierAt=[17,38];
 export function createHero({tree,kit,binder},{ground,look,pass,packet,props}){
   const group=new THREE.Group(),owned=[],own=r=>{owned.push(r);return r;},rows=heroLayout(pass);
   group.name='REBIRTH pass';
@@ -71,7 +71,7 @@ export function createHero({tree,kit,binder},{ground,look,pass,packet,props}){
     still(g,binder.material(key),name).updateMatrixWorld(true);}};
   const height=(x,y)=>ground.height(x,y),bridges=ownedBridges(packet);
   for(const [i,link] of (packet.cte?.links??[]).filter(l=>bridges.has(l.id)).entries())shaped(bridgeModel(link,height,i+1),'footbridge');
-  for(const [i,chute] of (pass.logs??[]).entries())shaped(skidModel(chute,height,i+1),'log chute');
+  for(const [i,chute] of (pass.logs??[]).entries())shaped(skidModel(chute,height,i+1,(x,y)=>1-THREE.MathUtils.smoothstep(ground.road(x,y),.7,2.0)),'log chute');
 
   // Chips where the axe falls, bark along the chute, furrows round the wreck.
   const strewn=[],near=(row,x,y)=>{const c=Math.cos(row.rotation??0),s=Math.sin(row.rotation??0);return [row.x+c*x+s*y,row.y+c*y-s*x];},cell=i=>[i*.25+.004,.754,i*.25+.246,.996];
@@ -84,12 +84,18 @@ export function createHero({tree,kit,binder},{ground,look,pass,packet,props}){
   for(const [k,chute] of (pass.logs??[]).entries())for(let i=0;i<9;i++){const t=chute.run*seeded(i,k,57),l=Math.hypot(...chute.dir),u=(seeded(i,k,58)-.5)*2.4;strew({x:chute.xy[0]+(chute.dir[0]*t-chute.dir[1]*u)/l,y:chute.xy[1]+(chute.dir[1]*t+chute.dir[0]*u)/l},1,.3,[i%2?1:2],.8,31+i);}
   const chips=binder.material('HR_fringe');
   if(strewn.length&&chips)still(own(layOn(ground,strewn,cell(1))),chips,'chips',false).updateMatrixWorld(true);
+  // What came down between the poles scored the bed the whole way.
+  const furrow=own(furrowMaterial());
+  for(const [k,{xy:[x,y],dir:[cx,cy],run}] of (pass.logs??[]).entries()){
+    const l=Math.hypot(cx,cy),line=(from,to,u,width,strength,salt)=>({width,strength,points:Array.from({length:6},(_,i)=>{const t=lerp(from,to,i/5)*run,v=u+(seeded(i,salt+k*9,93)-.5)*.30;return [x+(cx*t-cy*v)/l,y+(cy*t+cx*v)/l];})});
+    const bed=still(own(furrows(ground,[line(.02,.55,-.18,.10,.8,1),line(.30,.98,.24,.085,.9,2),line(.62,.99,-.34,.07,.75,3)])),furrow,'chute furrows',false);bed.renderOrder=905;bed.updateMatrixWorld(true);
+  }
   const wreck=[...wanted.values()].find(r=>r.asset==='cart_wreck');
   if(wreck){
     const track=(points,width,strength)=>({points:points.map(p=>near(wreck,...p)),width,strength});
     // Two rims that locked and slid; then hooves, straight off the path.
     const marks=still(own(furrows(ground,[track([[-7.4,-1.5],[-5.2,-1.3],[-3.2,-.5],[-1.7,.5],[-.5,1.1]],.085,1),track([[-7.2,-.2],[-5.0,.1],[-3.4,1.0],[-2.2,2.0],[-.6,2.2],[.8,1.6]],.095,.95),
-      track([[2.5,.4],[3.3,.2],[3.9,.5]],.075,.9),track([[3.4,.9],[4.3,.7],[5.0,1.0]],.07,.8),track([[4.8,.2],[5.7,.3],[6.5,-.1]],.065,.7),track([[3.0,1.6],[4.4,1.5],[6.1,.9],[7.6,.7]],.035,.8)])),own(furrowMaterial()),'drag marks',false);marks.renderOrder=905;marks.updateMatrixWorld(true);
+      track([[2.5,.4],[3.3,.2],[3.9,.5]],.075,.9),track([[3.4,.9],[4.3,.7],[5.0,1.0]],.07,.8),track([[4.8,.2],[5.7,.3],[6.5,-.1]],.065,.7),track([[3.0,1.6],[4.4,1.5],[6.1,.9],[7.6,.7]],.035,.8)])),furrow,'drag marks',false);marks.renderOrder=905;marks.updateMatrixWorld(true);
   }
 
   return {
