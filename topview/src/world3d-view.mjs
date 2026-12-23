@@ -478,10 +478,13 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       let practicals,compiled,linking,upcoming;
       let discovery;
       world.add(group);
+      const lampLights=[];
       for(const [x,y,z] of rebirth?.lamps??layout.rest.lamps??[]){
         const glow=rebirth?new THREE.PointLight(0xffa04e,9,5.2,2):new THREE.PointLight(0xffaf61,6.3,3.1,2);
         glow.position.set(x,z,y);group.add(glow);
+        if(rebirth?.tavern)lampLights.push(glow);
       }
+      if(rebirth?.tavern)rebirth.tavern.lights=lampLights;
       const threshold=tavernTargets&&new THREE.PointLight(0xffad62,7.8,4.1,2);
       const glimpse=tavernTargets&&actors.createEntry({id:'tavern-forest-glimpse'},'stag');
       if(threshold){
@@ -633,6 +636,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           costs.lightAndSubmitMs=performance.now()-propsDone;
           return slot.present();
         },
+        standable:(foot,radius)=>spatial.movement.canStand(foot,radius,undefined,false,undefined,true),
         clearEye(target,eye){
           const hit=spatial.collision.sweep({x:target.x,y:target.z,z:target.y},
             {x:eye.x,y:eye.z,z:eye.y},.14);

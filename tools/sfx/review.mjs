@@ -41,7 +41,7 @@ export function required(p,mode){
 
 export function regionReady(env,stage){
   const p=env.regions[stage]??env.grove[stage];
-  return stage===1?env.safe.fire>0&&env.ominous.canopy>0&&env.departureCues.length===4:
+  return stage===1?env.safe.fire>0&&env.ominous.canopy>0&&env.departureCues.length===5:
     !!p&&p.canopy>0&&p.files.every(f=>env.recordings.includes(f))&&
     (p.branch>0||p.gain>0&&p.wait>0&&p.accent.length>0&&p.accent.every(f=>p.files.includes(f)));
 }

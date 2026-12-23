@@ -114,8 +114,10 @@ void main(){
       float haze=1.-exp(-pow(metres*ridgeHaze.x,ridgeHaze.y));
       // Mist pools at the foot of every rank of hills.
       haze=max(haze,ridgeHaze.z*(1.-smoothstep(-1.,2.6,elevation))*smoothstep(200.,900.,metres));
+      // The painting ends three degrees down. Seen from a height, the valleys below it are full of mist.
+      haze=max(haze,1.-smoothstep(-5.,-1.6,elevation));
       vec3 air=mix(fogRadiance(d),clearSky(vec3(d.x,.06,d.z)),smoothstep(700.,7000.,metres)*.75);
-      land=mix(land,air,clamp(haze,0.,.985));
+      land=mix(land,air,clamp(haze,0.,elevation<-1.6?1.:.985));
       color=mix(color,land,solid);
     }
   }

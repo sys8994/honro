@@ -1052,6 +1052,7 @@
 | 01 V4 | listening +0 | 신규 진입 | branch · 0.49 | ui2-rest → tavernSpatialCue | 승인 · 넘김 소급 금지 | — |
 | 01 V4 | listening +0.21 | 신규 진입 | step-4 · 0.29 | ui2-rest → tavernSpatialCue | 승인 · 넘김 소급 금지 | — |
 | 01 V4 | sighting +0.18 | 신규 진입 | far-animal · 0.24 | ui2-rest → tavernSpatialCue | 승인 · 넘김 소급 금지 | — |
+| 01 V4 | howling +0.4 | 신규 진입 | howl · 0.62 | ui2-rest → tavernSpatialCue | 승인 · 넘김 소급 금지 | — |
 | 01 주막 | 경계 → 전장 | 구간 | canopy, evening, fire → canopy | updateTavernAudio | 승인 · BGM 인계 보존 | — |
 | DSS 나루 | 제스처 / 떠남 | 재생 중 | {"canopy":0.045,"river":0.04} | dss-player → createAmbientBed | 전환·숨김 정지 | — |
 | 기후 | 비 | rain > 0 | synth:rain | world3d-view → createRainAmbience | 절차 생성 · 시점 전환 정지 | — |
@@ -1216,6 +1217,7 @@
 | gust | topview/assets/sound/yeonmok/gust.mp3 | 19628 | 일회 | topview/assets/sound/yeonmok/SOURCES.md |
 | far-animal | topview/assets/sound/yeonmok/far-animal.mp3 | 12140 | 일회 | topview/assets/sound/yeonmok/SOURCES.md |
 | sparse-cricket | topview/assets/sound/yeonmok/sparse-cricket.mp3 | 13580 | 일회 | topview/assets/sound/yeonmok/SOURCES.md |
+| howl | topview/assets/sound/yeonmok/howl.mp3 | 43725 | 일회 | topview/assets/sound/yeonmok/SOURCES.md |
 | songbird | topview/assets/sound/yeonmok/songbird.mp3 | 23084 | 일회 | topview/assets/sound/yeonmok/SOURCES.md |
 | cascade | topview/assets/sound/yeonmok/cascade.mp3 | 48236 | loop | topview/assets/sound/yeonmok/SOURCES.md |
 | river | topview/assets/sound/yeonmok/river.mp3 | 186272 | loop | topview/assets/sound/yeonmok/SOURCES.md |

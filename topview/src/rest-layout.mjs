@@ -610,7 +610,6 @@ export function placeMapRest(packet,spatial,classes){
   if(route)validateRoute(route);
   const staged=v4?resolveTavernV4(rest.departure,route):rest.departure;
   if(v4){
-    departurePace(departureLength(route),staged);
     for(const [key,distance,height] of [['knot',staged.knotStop,0],['lantern',staged.knotStop,-.13],
       ['presence',staged.presence,.64],['silhouette',staged.silhouette,.93]]){
       const target=staged.targets[key],walker=sampleDeparture(route,distance,floor);
@@ -674,7 +673,7 @@ export function placeMapRest(packet,spatial,classes){
   const stroll=watchPaths(logSeats.get('archer'),forward,clear,occupied);
   const treePaths=watchPaths(logSeats.get('occultist'),forward,clear,occupied,packet.placements);
   const watch=watchPaths(logSeats.get('knight'),forward,clear,occupied);
-  const sweep=(from,to)=>!!spatial.collision.sweep(from,to,0);
+  const sweep=(from,to,radius=0)=>!!spatial.collision.sweep(from,to,radius);
   // Rest furniture authored for this site belongs in the shot.
   const visual=createRestOccluders(packet.placements,new Set([...Object.values(rest.objects).map(p=>p.id),
     ...(tavernDaybed?[tavernDaybed.id]:[])]));
@@ -685,74 +684,6 @@ export function placeMapRest(packet,spatial,classes){
 function spanLength(a,b){return Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z);}
 export function departureLength(route){
   return route.slice(1).reduce((length,point,i)=>length+spanLength(route[i],point),0);
-}
-
-// Match the first battle's base Seolo speed in world metres per simulation second.
-const seoloBattleSpeed=305/112.5;
-export const departurePreparationSeconds=2.75;
-export const tavernV4PreparationSeconds=3.2;
-
-export function departurePace(length,staging,pace=1.5){
-  if(staging?.version!==3&&staging?.version!==4)return {
-    seconds:length/pace,timeAt:distance=>distance/pace,
-    sample:seconds=>({meters:Math.min(length,Math.max(0,seconds)*pace),speed:seconds>0?pace:0}),
-  };
-  const edge=staging.boundary;
-  const marks=staging.version===4?[
-    [0,0],[1.12,1.94],[staging.knotStop-1.25,2.20],[staging.knotStop,0],[staging.knotStop,0,1.55],
-    [staging.knotStop+2.4,2.80],[staging.presence-1.65,2.80],[staging.presence,0],[staging.presence,0,.85],
-    [staging.presence+2.2,2.76],[staging.tacticalStart,2.76],[staging.tacticalEnd,seoloBattleSpeed],[length,seoloBattleSpeed],
-  ]:[[0,1.95],[edge-1.15,2.12],[edge,0],[edge,0,1.9],
-    [edge+2.1,2.8],[staging.tacticalStart,2.8],
-    [staging.tacticalEnd,seoloBattleSpeed],[length,seoloBattleSpeed]];
-  if(marks.some(([distance],i)=>i>0&&(distance<marks[i-1][0]||distance===marks[i-1][0]&&!marks[i][2]))||staging.tacticalEnd>=length||
-    staging.discovery>=length)throw Error('Departure cues lie outside the walking route');
-  let seconds=0;
-  const spans=marks.slice(1).map(([end,v1,wait],i)=>{
-    const [start,v0]=marks[i];
-    const duration=wait??2*(end-start)/(v0+v1),time=seconds;
-    const a=(v1-v0)/duration;
-    seconds+=duration;
-    return {start,end,v0,a,time,duration};
-  });
-  return {
-    seconds,
-    sample(time){
-      const {start,v0,a,time:from,duration}=spans.find(span=>time<span.time+span.duration)??spans.at(-1);
-      const t=Math.max(0,Math.min(duration,time-from));
-      return {meters:start+v0*t+a*t*t*.5,speed:time>=0?v0+a*t:0};
-    },
-    timeAt(distance){
-      const {start,v0,a,time}=spans.find(span=>distance<=span.end)??spans.at(-1);
-      const d=Math.max(0,distance-start);
-      return d===0?time:time+2*d/(v0+Math.sqrt(Math.max(0,v0*v0+2*a*d)));
-    },
-  };
-}
-
-// The cutscene clock follows presented frames. At most 14 cm of walking
-// can occur per frame, even if the renderer or browser stalls.
-export function departureFrameStep(elapsed,frameSeconds,duration){
-  return Math.max(0,Math.min(duration-elapsed,frameSeconds,.05));
-}
-
-export function departureWords({boundary,discovery,version,knotStop,presence},pace){
-  const preparation=version===4?tavernV4PreparationSeconds:departurePreparationSeconds;
-  const edge=preparation+pace.timeAt(knotStop??boundary);
-  const sight=preparation+pace.timeAt(discovery);
-  const words=[
-    {from:0,to:1.25,who:'설오',text:'잘 먹었습니다.'},
-    {from:1.25,to:3.55,who:'주모',text:'혼매듭을 지나거든 발밑을 봐요.'},
-    {from:edge,to:edge+3.5,who:'설오',text:'혼매듭이로군. 이 아래로는 못 내려오는 모양이야.'},
-    {from:sight,to:sight+(version>=3?2.5:3.6),who:'설오',text:'…저 사슴, 들렸구나.'},
-  ];
-  if(version===4){
-    words[2]={from:edge,to:edge+2.15,who:'설오',text:'혼매듭이로군.'};
-    const listening=preparation+pace.timeAt(presence);
-    words.splice(3,0,{from:listening+.12,to:Math.min(listening+3.1,sight-.2),who:'설오',text:'바람은 멎었는데… 인기척이 있군.'});
-  }
-  if(version===3)words.splice(3,0,{from:edge+6.7,to:edge+10.0,who:'설오',text:'바람은 멎었는데, 소리가 따라오는군.'});
-  return words;
 }
 
 export function sampleDeparture(route,meters,floor){

@@ -292,6 +292,29 @@ html[data-honro-ui]{
 body:has(.ui2-rest-view[data-entry-reveal]) :is(#equipment-acquired,#bgm-now-playing){visibility:hidden}
 .ui2-rest-view[data-departing] + .ui2-rest-targets{visibility:hidden}
 .rest-screen:has(.ui2-rest-view[data-departing]) :is(.rest-location,.rest-screen-controls){visibility:hidden}
+.rest-screen:has(.ui2-rest-view[data-departing]) .rest-landscape{touch-action:none;cursor:grab}
+/* The battle's left pad, in the battle's place. */
+.honro #app .ui2-walk-stick{
+  --size:clamp(72px,13vmin,106px);
+  position:absolute;z-index:5;left:max(clamp(6px,1.3vmin,16px),env(safe-area-inset-left));
+  bottom:max(calc(clamp(6px,1.3vmin,16px) + 4px),env(safe-area-inset-bottom));width:var(--size);height:var(--size);
+  border-radius:50%;outline:1px solid #b4925a;background:url(assets/ui3b/rim-lit.webp) center/cover;box-shadow:0 3px 8px #000b;
+  touch-action:none;user-select:none;-webkit-touch-callout:none;pointer-events:auto;
+}
+.honro #app .ui2-walk-stick[hidden]{display:none}
+.honro #app .ui2-walk-stick i{
+  position:absolute;inset:0;margin:auto;width:35%;height:35%;border-radius:50%;pointer-events:none;
+  background:radial-gradient(at 30% 10%,#f3d8a1,#ae7740 23%,#654326 70%,#211810);border:1px solid #dfa867;box-shadow:0 2px 6px #000;
+}
+.honro #app .ui2-walk-stick[data-nudge] i{animation:walk-stick-nudge 2.4s ease-in-out infinite}
+@keyframes walk-stick-nudge{0%,45%,100%{transform:none}65%,80%{transform:translateY(-14px)}}
+@media(prefers-reduced-motion:reduce){.honro #app .ui2-walk-stick[data-nudge] i{animation:none}}
+.honro #app .ui2-walk-hint{
+  position:absolute;z-index:4;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);
+  width:max-content;max-width:calc(100vw - 24px);padding:5px 18px;color:#f1dfbc;pointer-events:none;
+  background:linear-gradient(90deg,transparent,#19140eee 18% 82%,transparent);text-shadow:0 1px 2px #080703;
+}
+.honro #app .ui2-walk-hint[hidden]{display:none}
 .honro #app .ui2-rest-skip{
   position:absolute;z-index:4;right:max(12px,env(safe-area-inset-right));
   bottom:max(12px,env(safe-area-inset-bottom));min-height:44px;

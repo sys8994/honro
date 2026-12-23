@@ -3,6 +3,7 @@ import {invalidateStaticShadows} from '../world3d-shadow.mjs';
 import {campfireShadow} from '../world3d-light.mjs';
 import {createEmbers,createFlame,createPlume} from './fire.mjs';
 import {dressMaterial} from './props.mjs';
+import {createMoths,lampFlame} from './m1/inn-life.mjs';
 
 // The inn was rebuilt as one place in map space. These placements still own
 // collision, seats and story anchors; the new set is what the eye sees.
@@ -41,12 +42,17 @@ export function createTavern(library,art,look){
     swing.position.copy(at);swing.position.y+=.23;swing.rotation.y=-.69+i*.4;
     for(const {model,material} of lantern[0]){
       const paper=material.name==='Warm hanji paper',own_=paper?own(material.clone()):material;
-      if(paper){own_.emissive.setRGB(1,.47,.16);own_.emissiveMap??=own_.map;own_.emissiveIntensity=6.2;}
+      if(paper){
+        own_.emissive.setRGB(1,.47,.16);own_.emissiveMap??=own_.map;own_.emissiveIntensity=6.2;
+        moving.push(t=>{own_.emissiveIntensity=6.2*lampFlame(t,i);});
+      }
       const mesh=new THREE.Mesh(model.geometry,own_);mesh.receiveShadow=true;mesh.raycast=()=>{};swing.add(mesh);
     }
     group.add(swing);
     moving.push(t=>{swing.rotation.z=.028*Math.sin(t*1.5+i*.91);swing.rotation.x=.018*Math.sin(t*1.9+i*1.7);});
   }
+  // The lamp by the seats is the one in every shot of the talk.
+  if(lamps.length){const moths=createMoths(own,lamps.at(-1));group.add(moths.mesh);moving.push(moths.update);}
   for(const [name,options] of [['socket_smoke',{width:1.5,height:5.2,strength:.55,speed:.42,lean:.75}],['socket_steam',{width:.55,height:.95,strength:.42,speed:.75,lean:.25}]]){
     const at=sockets.get(name);if(!at)continue;
     const plume=createPlume(own,look,options);plume.mesh.position.copy(at);group.add(plume.mesh);moving.push(plume.update);
@@ -60,8 +66,11 @@ export function createTavern(library,art,look){
   };
   return {
     group,lamps,has:key=>library.has(key),
+    // The rest view lends its lamp lights here, in the order of `lamps`.
+    lights:[],
     update(t,eye){
       for(const step of moving)step(t);
+      for(const [i,light] of this.lights.entries())light.intensity=(light.userData.flame??=light.intensity)*lampFlame(t,i);
       let changed=false;
       for(const [mesh,tier,at] of distant){
         const visible=(at.distanceToSquared(eye)>21*21)===!!tier;
@@ -78,8 +87,11 @@ export function createTavern(library,art,look){
       const light=new THREE.PointLight(0xff9448,24,9.5,2);
       light.position.y=.72;hearth.add(light);campfireShadow(light,own);
       const flame=createFlame(own),embers=createEmbers(own);
-      flame.mesh.position.y=.10;hearth.add(flame.mesh,embers.mesh);
-      return t=>{
+      // A thin blue thread from the fire, so the air of the yard has a height.
+      const smoke=createPlume(own,look,{width:1.15,height:3.6,strength:.30,speed:.46,lean:.62});
+      smoke.mesh.position.y=.55;
+      flame.mesh.position.y=.10;hearth.add(flame.mesh,embers.mesh,smoke.mesh);
+      return t=>{smoke.update(t);
         light.intensity=24+Math.sin(t*8)*1.6+Math.sin(t*11+.5)*1.4+Math.sin(t*2.3)*1.2;
         flame.update(t);embers.update(t);
       };
