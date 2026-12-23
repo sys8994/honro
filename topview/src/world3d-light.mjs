@@ -522,7 +522,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
         lastSky=sky;
       }
       caveLamps.update(authoredPlacements,camera,{battle,time,gain:fixtureGain,
-        scenery:scene?.scenery,field:scene?.scenery?.field,skip:!!(scene?.tavernV3||still)});
+        kept:rebirth?.pass?.level,scenery:scene?.scenery,field:scene?.scenery?.field,skip:!!(scene?.tavernV3||still)});
       scene?.scenery?.prepareFragments?.(renderer,camera,world);
       if(scene?.prepareEffects?.(battle)===false)return false;
       // Three's linear fog uses eye-space depth. Preserve the authored range

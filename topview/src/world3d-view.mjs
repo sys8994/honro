@@ -1008,7 +1008,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(e.b.phase!=='flight'&&e.b.phase!=='review')return null;
       if(e.b.phase==='review'&&e.b.reviewFocus)return null;
       const flying=shotProjectile(e,attack)?.xyz;
-      const point=attack.impact??flying??attack.lastPoint;
+      // A loosened pile is watched down its chute, not at the cut rope.
+      const point=spatial.pass?.front(e.b)??attack.impact??flying??attack.lastPoint;
       if(!point)return null;
       const lead=flying&&!attack.impact?THREE.MathUtils.clamp(attack.flightSpeed*.003,.024,.095):0;
       const ahead=lead?{x:point.x+point.vx*lead,y:point.y+point.vy*lead,z:point.z+point.vz*lead}:point;
@@ -1777,6 +1778,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const x0=grid[8],y0=grid[9];
       let renderMs;
       this.scenery?.update(b,paused?0:effectDt,camera,app?.audio?.skills);
+      rebirth?.pass?.update(b,paused?0:effectDt,camera,app);
       propsReport.updateCamera?.(camera,h);
       propsReport.animateMounts?.(time,0,0,this.scenery?.field.broken);
       // The target view changes before the lens has moved. On both legs

@@ -12,6 +12,7 @@ import {timberMaterial} from './timber.mjs';
 import {createForest} from './forest.mjs';
 import {createTavern,innPlacements} from './tavern.mjs';
 import {outline,rebirthCast} from './people.mjs';
+import {createPassArt} from './m1/pass-art.mjs';
 import {option} from './options.mjs';
 import {createHour} from './m1/hour.mjs';
 import {createVista} from './m1/vista.mjs';
@@ -50,6 +51,8 @@ async function prepare(packet,ready){
   const props=createArtSet(pieces?.kit?[...sets,pieces.kit]:sets,ground);
   const tavern=createTavern(inn,props,look);
   if(tavern)for(const id of innPlacements)if(!/lantern/.test(id)||props.tiers('eave_lantern'))props.hidden.add(id);
+  // Path lamps and log chutes, on a map that has them.
+  const pass=createPassArt(packet,props,look,ground);
   const air=createAir(look);
   let wood=null;
   inn?.scene.traverse(o=>{if(!wood&&o.isMesh&&o.material.name==='RB_wood_old'&&o.material.normalMap)wood=o.material;});
@@ -57,7 +60,7 @@ async function prepare(packet,ready){
   const [px0,py0,px1,py1]=ground.play,beyond=(x,y)=>x<px0-2||x>px1+2||y<py0-2||y>py1+2;
   const lampPoint=new THREE.Vector3();
   const rebirth={
-    look,packet,ground,props,tavern,cast,lamps:tavern?.lamps.map(p=>[p.x,p.z,p.y]),
+    look,packet,ground,props,tavern,pass,cast,lamps:tavern?.lamps.map(p=>[p.x,p.z,p.y]),
     // Terrain seams: visual ground, stone and everything that grows on it.
     terrain:{
       // Fill depth with the original, undeformed terrain triangles. The same
@@ -114,6 +117,7 @@ async function prepare(packet,ready){
     // One attachment per live renderer.
     attach(renderer,world){
       const pipeline=createPipeline(renderer,look.fog);
+      pass?.mount(world,renderer);
       const filter=()=>createSkyEnvironment(renderer,look,Array.from({length:moodCount},(_,t)=>({apply:()=>look.apply(t),
         earth:new THREE.Color(...look.mix('earth',t)),woods:new THREE.Color(...look.mix('woods',t))})));
       let environment=filter();
@@ -190,6 +194,7 @@ async function prepare(packet,ready){
             o.getWorldPosition(lampPoint);
             lamps.push({at:lampPoint.clone(),light:o,rank:o.intensity/(4+lampPoint.distanceToSquared(camera.position))});
           });
+          for(const {at,light} of pass?.air()??[])lamps.push({at,light,rank:light.intensity/(4+at.distanceToSquared(camera.position))});
           lamps.sort((a,b)=>b.rank-a.rank);
           const u=pipeline.compose;
           u.lampTotal.value=Math.min(6,lamps.length);
@@ -205,7 +210,7 @@ async function prepare(packet,ready){
           marked.length=front.children.length=0;
           for(const child of world.children){
             if(!child.visible)continue;
-            if(child.isMesh||child.isLine)mark(child);
+            if(child.isMesh||child.isLine||child.userData.overAir)mark(child);
             else if(child.name==='world-projectiles')child.traverseVisible(mark);
           }
           for(const charge of charges)charge.traverseVisible(mark);

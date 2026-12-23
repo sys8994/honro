@@ -14,13 +14,14 @@ const families={
   'jangseung-worn':['jangseung'],'seonang-cairn':['seonang_cairn'],shrine:['shrine'],stone_lantern:['stone_lantern'],ruin_gate:['ruin_gate'],
   grain_cart:['grain_cart'],deadfall:['deadfall'],ritual_rope:['ritual_rope'],'cut-log':['cut_log'],cargo_basket:['cargo_basket'],
   cargo_crate:['cargo_crate'],cargo_sack:['cargo_sack'],'firewood-stack':['firewood'],'tavern-eave-lantern':['eave_lantern'],
+  'pass-lamp':['pass_lamp'],'log-pile':['log_pile'],
   'soul-knot-rust':['soul_knot_rust'],'soul-knot-wine':['soul_knot_wine'],'soul-knot-violet':['soul_knot_violet'],
   // m1: solid pieces of the pass kit (rebirth/m1/hero-layout.mjs).
   ...Object.fromEntries(['seonang_dol','dangjip','pass_cairn_v1','pass_cairn_v2','chop_block','wood_rick_v1','wood_rick_v2','jige','lean_to','cart_wreck'].map(name=>[name,[name]])),
 };
 // Projected size in CSS pixels below which the next tier takes over.
 const detail={pine:[640,250,70],shrub:[230,90],fern:[230,90],grassclump:[230,90],eulalia:[260,100],boulder:[330,120,36],slab:[330,120,36],drywall:[420,150],
-  seonang_dol:[420,140],dangjip:[420,140],pass_cairn:[260,90],cart_wreck:[360,120],lean_to:[380,130],wood_rick:[300,100]};
+  seonang_dol:[420,140],dangjip:[420,140],pass_cairn:[260,90],cart_wreck:[360,120],lean_to:[380,130],wood_rick:[300,100],pass_lamp:[230,70]};
 const leaves={
   RB_foliage_pine:{sway:.055,thin:[.62,.74,.34],cutoff:.40},RB_foliage_pinecard:{sway:.03,thin:[.5,.6,.3],cutoff:.40},
   RB_foliage_eulalia:{sway:.20,thin:[.85,.74,.52],cutoff:.35,tint:new THREE.Color(.66,.60,.50)},RB_foliage_grassclump:{sway:.13,thin:[1.2,1.1,.6],cutoff:.40},
@@ -67,7 +68,7 @@ export function createArtSet(libraries,ground){
       model.updateMatrixWorld(true);
       return {model,material};
     }));
-    const kind=key.replace(/_v\d+$/,'');
+    const kind=key.replace(/_v\d+$|@.*$/,'');
     result.pixels=detail[kind]??[260,90,30];
     // Crowns keep their open sky in the shadow; far cards would cast slabs.
     result.shadow=result[Math.min(kind==='pine'?1:1,result.length-1)];
@@ -81,7 +82,9 @@ export function createArtSet(libraries,ground){
       const asset=object.asset,family=families[asset]??families[object.modelAsset];
       if(!family)return null;
       const seed=hash(object.id);
-      const key=family[seed%family.length],found=tiers(key)??tiers(family[0]);
+      // A roped stack is built from its own log layout, one per placement.
+      const own=`${family[0]}@${object.id}`;
+      const key=models.has(own)?own:family[seed%family.length],found=tiers(key)??tiers(family[0]);
       if(!found)return null;
       const {x,y}=object.cteAnchor??{};
       const rise=Number.isFinite(x)?ground.lift(x,y):0;
