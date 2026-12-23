@@ -26,7 +26,7 @@ export function chisel(levels,seed){
     n.set(Math.cos(turn)*c,rise,Math.sin(turn)*c);
     let reach=-Infinity;
     for(let k=0;k<base.count;k++)reach=Math.max(reach,spread(p.fromBufferAttribute(base,k)).sub(middle).dot(n));
-    planes.push({n:n.clone(),d:reach-(.045+.055*r())});
+    planes.push({n:n.clone(),d:reach-(.055+.060*r())});
   }
   return levels.map(parts=>parts.map(part=>{
     const g=part.geometry.clone(),from=g.getAttribute('position'),old=g.getAttribute('normal'),index=g.index,count=from.count;
@@ -46,7 +46,7 @@ export function chisel(levels,seed){
     const nor=new Float32Array(count*3);
     for(let i=0;i<count;i++){
       n.copy(sums.get(key(i))??p.fromBufferAttribute(old,i)).normalize();
-      if(hit[i]>=0)n.lerp(planes[hit[i]].n,.72).normalize();
+      if(hit[i]>=0)n.lerp(planes[hit[i]].n,.86).normalize();
       nor.set([n.x,n.y,n.z],i*3);
     }
     g.setAttribute('position',new THREE.BufferAttribute(at,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));
@@ -76,14 +76,15 @@ export function seatStone(material,ground){
             float rag=texture2D(rockMoss,q).z-.5+(texture2D(rockGrain,q*.31).z-.5)*1.3,up=inverseTransformDirection(normal,viewMatrix).y;
             float soil=1.-smoothstep(.01,.17,high+rag*.20),damp=1.-smoothstep(.05,.55,high+rag*.35);
             float moss=(1.-smoothstep(.10,.95,high+rag*.8))*smoothstep(-.35,.45,up+rag*.7);
-            diffuseColor.rgb*=1.-.52*damp;
-            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.052,.054,.020)*(1.+rag*1.4),moss*.78);
-            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.070,.050,.031)*(1.+rag),soil);
+            diffuseColor.rgb*=1.-.34*damp;
+            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.070,.068,.024)*(1.+rag*1.4),moss*.82);
+            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.112,.082,.052)*(1.+rag),soil);
             roughnessFactor=mix(roughnessFactor,.96,max(soil,moss));
           }
         }
       }
-      #include <lights_physical_fragment>`);
+      #include <lights_physical_fragment>`)
+      .replace('#include <dithering_fragment>','gl_FragColor.a=.5;');
   };
   material.needsUpdate=true;
   return material;

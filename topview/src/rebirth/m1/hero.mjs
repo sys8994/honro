@@ -71,7 +71,7 @@ export function createHero({tree,kit,binder},{ground,look,pass,packet,props}){
     still(g,binder.material(key),name).updateMatrixWorld(true);}};
   const height=(x,y)=>ground.height(x,y),bridges=ownedBridges(packet);
   for(const [i,link] of (packet.cte?.links??[]).filter(l=>bridges.has(l.id)).entries())shaped(bridgeModel(link,height,i+1),'footbridge');
-  for(const [i,chute] of (pass.logs??[]).entries())shaped(skidModel(chute,height,i+1,(x,y)=>1-THREE.MathUtils.smoothstep(ground.road(x,y),.7,2.0)),'log chute');
+  for(const [i,chute] of (pass.logs??[]).entries())shaped(skidModel(chute,height,i+1,(x,y)=>1-THREE.MathUtils.smoothstep(ground.road(x,y),.8,2.5)),'log chute');
 
   // Chips where the axe falls, bark along the chute, furrows round the wreck.
   const strewn=[],near=(row,x,y)=>{const c=Math.cos(row.rotation??0),s=Math.sin(row.rotation??0);return [row.x+c*x+s*y,row.y+c*y-s*x];},cell=i=>[i*.25+.004,.754,i*.25+.246,.996];

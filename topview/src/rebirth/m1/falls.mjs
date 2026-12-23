@@ -2,6 +2,7 @@ import {THREE} from '../../../characters/world-api.mjs';
 import {waterNoiseGlsl} from '../../world3d-water-noise.mjs';
 import {wind} from '../foliage.mjs';
 import {seeded} from '../ground.mjs';
+import {overWater} from '../water.mjs';
 
 // The fall at the head of the gorge. Two sheets come down the real rock face:
 // a thin film that hugs the stone and, a hand in front of it, the braided body
@@ -33,7 +34,7 @@ export function createFalls(falls,ground,look){
   }
   const g=new THREE.BufferGeometry();owned.push(g);
   g.setAttribute('position',new THREE.Float32BufferAttribute(at,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(out,3));g.setAttribute('sheet',new THREE.Float32BufferAttribute(sheet,4));g.setIndex(index);
-  const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.55,metalness:0,transparent:true,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+  const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.55,metalness:0,transparent:true,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true,...overWater,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
   owned.push(m);m.name='REBIRTH falls';m.customProgramCacheKey=()=>'rebirth-falls';
   m.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,wind);
@@ -73,7 +74,7 @@ export function createFalls(falls,ground,look){
   mg.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));mg.setIndex([0,1,2,0,2,3]);
   const rowsOf=new THREE.InstancedInterleavedBuffer(new Float32Array(cards),6);
   mg.setAttribute('spot',new THREE.InterleavedBufferAttribute(rowsOf,4,0));mg.setAttribute('kind',new THREE.InterleavedBufferAttribute(rowsOf,2,4));mg.instanceCount=cards.length/6;
-  const mist=new THREE.ShaderMaterial({name:'REBIRTH falls mist',transparent:true,depthWrite:false,uniforms:{...wind,air:look.fog.fogColor},
+  const mist=new THREE.ShaderMaterial({name:'REBIRTH falls mist',transparent:true,depthWrite:false,...overWater,uniforms:{...wind,air:look.fog.fogColor},
     vertexShader:`uniform vec4 rbWind;attribute vec4 spot;attribute vec2 kind;varying vec3 vMist;varying vec2 vCard;
       void main(){
         float t=rbWind.z,age=fract(kind.y+t*mix(.75+kind.y*.5,.045,kind.x));

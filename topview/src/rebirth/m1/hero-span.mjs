@@ -77,7 +77,7 @@ export function skidModel({xy,dir,run,gauge=1.5},height,seed=1,tread=()=>0){
   for(const side of [-1,1]){
     for(let t=-.35-q()*.6,k=0;t<run-.4;k++){
       const L=Math.min(q.in(4.2,5.6),run+.35-t),s=q()*50,n=Math.max(3,Math.ceil(L/.42)),shift=q.in(-.035,.035)+(k%2?.045:-.045)*side;
-      sweep(m,'HR_heart',Array.from({length:n+1},(_,i)=>{const e=i/n;return at(t+L*e,side*gauge/2+shift+.07*(noise(e*3+s,1,1)-.5),-.006-.030*noise(e*4+s,3,1)-.050*tread(xy[0]+dx*(t+L*e),xy[1]+dy*(t+L*e))+(e<.06?-.02:0));}),{ring:round(10),up:[0,1,0],size:e=>lerp(.108,.086,e),jitter:(e,j)=>(j===2||j===3?.94:1)*(1+.16*(noise(e*L*1.3+s,j,2)-.5)),uv:(w,l)=>[w*.62+s,l*.8+s],
+      sweep(m,'HR_heart',Array.from({length:n+1},(_,i)=>{const e=i/n;return at(t+L*e,side*gauge/2+shift+.07*(noise(e*3+s,1,1)-.5),-.010-.034*noise(e*4+s,3,1)-.086*tread(xy[0]+dx*(t+L*e),xy[1]+dy*(t+L*e))+(e<.06?-.02:0));}),{ring:round(10),up:[0,1,0],size:e=>lerp(.108,.086,e),jitter:(e,j)=>(j===2||j===3?.94:1)*(1+.16*(noise(e*L*1.3+s,j,2)-.5)),uv:(w,l)=>[w*.62+s,l*.8+s],
         // Sixty winters of logs have polished the crown of the pole.
         tint:(e,j)=>{const top=j>=1&&j<=4;return top?mix(grey(1.02),[1.12,.94,.72],.6+.3*noise(e*7+s,j,3)):grey(.62*(.8+.3*noise(e*5+s,j,2)),.15);},caps:{name:'HR_old',cell:ends[k%3],tint:grey(.9)}});
       t+=L-.32;

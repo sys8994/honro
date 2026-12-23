@@ -229,6 +229,8 @@ export function createGround(packet,art){
       else if(p.room)cast(p.x,p.y,p.radius*1.6,.5,.8);
     }
     wear();
+    // Along water the bed is gravel; bedrock shows only where it is steep.
+    const moist=blur(damp,.9);
     for(let j=0;j<mh;j++)for(let i=0;i<mw;i++){
       const x=ox+(i+.5)*maskStep,y=oy+(j+.5)*maskStep,k=(j*mw+i)*4;
       const wx=(fbm(x*.55,y*.55,3,61)-.5)*1.25,wy=(fbm(x*.55+9,y*.55,3,67)-.5)*1.25,edge=(fbm(x*2.1,y*2.1,3,71)-.5)*.42;
@@ -241,7 +243,7 @@ export function createGround(packet,art){
       const trodden=Math.max(line,(1-smoothstep(home+edge*3,4.6,8.2))*.97,worn);
       const slide=1-smoothstep(chuteAt(x+wx*.35,y+wy*.35)+edge*1.2,.7,1.55);
       mask[k]=255*clamp(Math.max(trodden,slide*.9),0,1);
-      mask[k+1]=255*smoothstep(sample(stoneSoft,x+wx,y+wy)+edge,.36,.66);
+      mask[k+1]=255*smoothstep(sample(stoneSoft,x+wx,y+wy)+edge,.36,.66)*(1-smoothstep(at(moist,x,y),.01,.07));
       mask[k+2]=255*clamp(at(damp,x+wx*.3,y+wy*.3)+edge*.35*(at(damp,x,y)>0?1:0),0,1);
       mask[k+3]=255*clamp(shade[j*mw+i],.12,1);
     }
@@ -343,8 +345,8 @@ function groundShader(shader,uniforms,kind){
     #define rbFull .74
     // Late in the year: moss in the hollows, straw on every tip that catches light.
     vec3 rbAutumn(vec4 c,float drift){
-      float l=dot(c.rgb,vec3(.32,.56,.12)),tip=smoothstep(.22,.80,c.a+(drift-.5)*.55);
-      return mix(vec3(.62,.66,.30),vec3(1.74,1.42,.70),tip)*mix(l,.058,.18)*mix(.62,1.42,c.a);
+      float l=dot(c.rgb,vec3(.32,.56,.12)),tip=smoothstep(.12,.92,c.a*.75+.12+(drift-.5)*.7);
+      return mix(vec3(.84,.76,.34),vec3(1.66,1.28,.58),tip)*mix(l,.058,.12)*mix(.60,1.34,c.a);
     }
     vec4 rbStack;vec3 rbTilt;
     void rbLay(Patch p,float weight,float rough){
@@ -404,12 +406,12 @@ function groundShader(shader,uniforms,kind){
         Patch trail=rbTop(2.,.40,1.,far_*.35);
         trail.c.rgb*=vec3(1.02,1.02,1.00)*mix(.70,1.22,trail.c.a);
         // Off the line the yards are half grown over: thin straw on dark soil.
-        float idle=smoothstep(1.2,2.3,walk)*smoothstep(.40,.60,mid*.55+broad*.45)*(1.-swept);
+        float idle=smoothstep(1.05,2.1,walk)*smoothstep(.36,.54,mid*.6+broad*.4)*(1.-swept);
         if(idle>.04){Patch thin=rbTop(7.,.36,.7,far_*.5);trail.c=mix(trail.c,vec4(rbAutumn(thin.c,mid)*vec3(1.10,.98,.92),thin.c.a),idle*.85);trail.n=mix(trail.n,thin.n,idle);}
         float firm=max(smoothstep(.34,.80,pressed+(.42-trail.c.a)*.85),swept*.8);
         if(firm>.02){
           Patch earth=rbTop(3.,.33,.55,far_*.4);
-          vec3 pale=mix(earth.c.rgb*vec3(1.42,1.42,1.40)*mix(.86,1.10,earth.c.a),earth.c.rgb*vec3(.94,1.02,1.06),swept);
+          vec3 pale=mix(earth.c.rgb*vec3(1.26,1.21,1.14)*mix(.70,1.12,earth.c.a),earth.c.rgb*vec3(.94,1.02,1.06),swept);
           trail.c=mix(trail.c,vec4(pale,earth.c.a),firm);trail.n=mix(trail.n,earth.n,firm*.85);
         }
         vec2 off=lane.gb*2.-1.;
@@ -418,13 +420,19 @@ function groundShader(shader,uniforms,kind){
         trail.c.rgb*=1.-.30*rut*cart;
         rbLay(trail,soil,mix(.92,.80,firm));
       }
-      if(bank>rbEmpty&&bare<=rbFull)rbLay(rbTop(6.,.46,1.,far_*.5),bank,.62);
+      if(bank>rbEmpty&&bare<=rbFull){
+        // Fine gravel, and bars of river stone where the current has sorted it.
+        Patch bed=rbTop(6.,.46,1.,far_*.5);
+        float bar=smoothstep(.44,.60,mid*.7+broad*.3);
+        if(bar>.03){Patch cobble=rbTop(2.,.235,1.2,0.);bed.c=mix(bed.c,vec4(cobble.c.rgb*vec3(.62,.70,.80)*mix(.55,1.35,cobble.c.a),cobble.c.a),bar);bed.n=mix(bed.n,cobble.n,bar);}
+        rbLay(bed,bank,.62);
+      }
       if(bare>rbEmpty){
         Patch rock=rbSides(4.,.34,1.),large=rbSides(4.,.085,.7);
-        rock.c.rgb*=mix(vec3(1.),large.c.rgb*6.2,.5);rock.n+=large.n*.6;
+        rock.c.rgb*=mix(vec3(1.),large.c.rgb*6.2,.5)*vec3(1.06,.94,.76);rock.n+=large.n*.6;
         rbLay(rock,bare,.86);
         float mossy=bare*smoothstep(.44,.62,broad*.4+mid*.4+rbN.y*.2)*.85,earth=bare*smoothstep(.86,.98,rbN.y+(rock.c.a-.5)*.12)*.75;
-        if(mossy>rbEmpty)rbLay(rbSides(5.,.27,.9),mossy,.94);
+        if(mossy>rbEmpty){Patch cushion=rbSides(5.,.27,.9);cushion.c.rgb*=vec3(.86,.78,.60);rbLay(cushion,mossy,.94);}
         if(earth>rbEmpty){Patch base=rbTop(0.,.62,.75,far_);base.c.rgb*=1.32;rbLay(base,earth,.95);}
       }
       // Rain stands only where wheels have cut the clay, and soaks the banks.
@@ -436,19 +444,21 @@ function groundShader(shader,uniforms,kind){
       rbRough=mix(rbRough,.14,pool);rbTilt*=1.-pool*.85;
       `}
       // Broad drift of tone, so no slope is one flat colour.
-      rbStack.rgb*=mix(vec3(.80,.84,.90),vec3(1.20,1.13,1.02),smoothstep(.25,.75,broad))*mix(.88,1.12,mid);
+      rbStack.rgb*=mix(vec3(.64,.67,.72),vec3(1.12,1.04,.92),smoothstep(.28,.72,broad))*mix(.80,1.14,smoothstep(.25,.75,mid));
       diffuseColor.rgb*=rbStack.rgb;
     }`)
     .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(rbRough+(.5-rbStack.a)*.12,.05,1.);')
     .replace('#include <normal_fragment_maps>',`
       normal=normalize(mat3(viewMatrix)*normalize(rbN+rbTilt));`)
     .replace('#include <aomap_fragment>',`
-      float rbCavity=mix(.55,1.,smoothstep(.0,.55,rbStack.a))*mix(.62,1.,rbOpen);
+      float rbCavity=mix(.55,1.,smoothstep(.0,.55,rbStack.a))*mix(.46,1.,rbOpen);
       reflectedLight.indirectDiffuse*=rbCavity;
       reflectedLight.indirectSpecular*=rbCavity;
       // A wet film breaks the moon into threads; it never becomes a mirror of it.
       float rbGlint=max(reflectedLight.directSpecular.r,max(reflectedLight.directSpecular.g,reflectedLight.directSpecular.b));
-      reflectedLight.directSpecular/=1.+rbGlint*1.6;`);
+      reflectedLight.directSpecular/=1.+rbGlint*1.6;`)
+    // Open ground is its own horizon: the screen-space shade is for what stands on it.
+    .replace('#include <dithering_fragment>',`gl_FragColor.a=${kind==='rock'?'.7':'.5'};`);
 }
 
 // Sculpts the coarse collision bodies into weathered granite. The surface
