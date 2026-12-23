@@ -48,6 +48,7 @@ function sample(audio,id){
     .finally(()=>pending.delete(id)));
   return pending.get(id);
 }
+export {samples as ambientSamples};
 function samples(audio,ids){
   if(!audio?.context)return;
   for(const id of ids)void sample(audio,id);

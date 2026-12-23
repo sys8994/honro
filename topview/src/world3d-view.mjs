@@ -1794,9 +1794,11 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         if(shift){grid[8]-=2*offset.x/w;grid[9]+=2*offset.y/h;}
         if(lighting.render(camera,actors,this.marks3d,this,e.b,this.sky,time,undefined,fogOffset,this.artilleryPose?.look??aim)===false)return;
         if(!slot.present())return;
-        if(fall&&app?.scene===this&&app.screen==='battle'&&!app.done&&!this.cutscene&&!paused&&
+        if(fall&&app?.scene===this&&app.screen==='battle'&&!app.done&&(!this.cutscene||rebirth?.sound)&&!paused&&
           !app.training&&!app.modal?.classList.contains('open')){
-          (this.waterAudio??=createWaterAmbience(fall)).update(app.audio,aim,camera);
+          const heard=this.cutscene?.mediumPose?.position??aim;
+          (this.waterAudio??=(rebirth?.sound??createWaterAmbience)(fall)).update(app.audio,heard,camera,rebirth?.sound?
+            {scene:!!this.cutscene,shot:!!e.b.projectiles?.length}:undefined);
         }else this.waterAudio?.stop();
         const rain=app?.scene===this&&app.screen==='battle'&&!app.done&&!paused&&!this.cutscene?lighting.rain:0;
         if(rain>0)(this.rainAudio??=createRainAmbience()).update(app.audio,rain);

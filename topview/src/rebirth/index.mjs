@@ -15,6 +15,7 @@ import {outline,rebirthCast} from './people.mjs';
 import {createPassArt} from './m1/pass-art.mjs';
 import {option} from './options.mjs';
 import {createHour} from './m1/hour.mjs';
+import {createPlaceSound,writeLoops} from './m1/place-sound.mjs';
 import {beyondPainted,createVista} from './m1/vista.mjs';
 import {createFalls} from './m1/falls.mjs';
 import {createHero,loadHero,openHero,otherDecks,ownedBridges} from './m1/hero.mjs';
@@ -55,7 +56,7 @@ async function prepare(packet,ready){
   const tavern=createTavern(inn,props,look);
   if(tavern)for(const id of innPlacements)if(!/lantern/.test(id)||props.tiers('eave_lantern'))props.hidden.add(id);
   // Path lamps and log chutes, on a map that has them.
-  const pass=createPassArt(packet,props,look,ground);
+  const pass=createPassArt(packet,props,look,ground);writeLoops();
   const air=createAir(look);
   let wood=null;
   inn?.scene.traverse(o=>{if(!wood&&o.isMesh&&o.material.name==='RB_wood_old'&&o.material.normalMap)wood=o.material;});
@@ -117,6 +118,7 @@ async function prepare(packet,ready){
       textures:ground.textures,
     },
     sky:world=>createRebirthSky(world,art,look),
+    sound:createPlaceSound,
     // One attachment per live renderer.
     attach(renderer,world){
       const pipeline=createPipeline(renderer,look.fog);
