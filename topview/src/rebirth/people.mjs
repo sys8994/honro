@@ -1,9 +1,10 @@
 import {THREE} from '../../characters/world-api.mjs';
+import {beastFiles} from './m1/bestiary.mjs';
 
 // Skin, hair, eyes and cloth for the rebuilt cast. Everything stays a Standard
 // or Physical material, so feedback tints, cutaways and shadows keep working.
 const folder=new URL('../../assets/rebirth/characters/',import.meta.url);
-export const rebirthCast={seolo:'seolo-rebirth.glb',jumo:'jumo-rebirth.glb'};
+export const rebirthCast={seolo:'seolo-rebirth.glb',jumo:'jumo-rebirth.glb',...beastFiles};
 export const rebirthModel=kind=>new URL(rebirthCast[kind],folder);
 
 const direct=(name,body)=>`
@@ -26,7 +27,7 @@ const skin=direct('RE_Direct_Skin',`
   float glint=pow(saturate(dot(geometryNormal,halfway)),70.)*(1.-material.roughness)*.55;
   reflectedLight.directSpecular+=glint*saturate(ndl)*directLight.color*.25;`);
 // Two shifted highlights along the strand (Kajiya–Kay with Marschner's shifts).
-const hair=direct('RE_Direct_Hair',`
+export const hair=direct('RE_Direct_Hair',`
   float ndl=dot(geometryNormal,directLight.direction);
   float wrap=saturate((ndl+.35)/1.35);
   // Black hair keeps its colour a hand's breadth from a lamp.
@@ -39,6 +40,22 @@ const hair=direct('RE_Direct_Hair',`
   reflectedLight.directSpecular+=light*saturate(ndl*.8+.25)*(vec3(.042)*s1+(material.diffuseColor*1.1+vec3(.006,.0055,.005))*s2*.45);
   float back=pow(saturate(dot(-geometryViewDir,directLight.direction)),8.);
   reflectedLight.directDiffuse+=light*(material.diffuseColor*.5+vec3(.0045,.0032,.0024))*back;`);
+
+// A beast's coat: the same strands lying along the skin, and the ordinary lobe
+// wherever the bake shows hide, horn or a wet nose (rbHairy = 0).
+export const strandLight=direct('RE_Direct_Coat',`
+  float ndl=dot(geometryNormal,directLight.direction),bend=.30*rbHairy;
+  float wrap=saturate((ndl+bend)/(1.+bend));
+  vec3 light=directLight.color/(1.+.10*rbHairy*max(directLight.color.r,max(directLight.color.g,directLight.color.b)));
+  reflectedLight.directDiffuse+=wrap*light*material.diffuseColor*RECIPROCAL_PI;
+  vec3 halfway=normalize(directLight.direction+geometryViewDir);
+  vec3 t1=normalize(rbStrand+geometryNormal*-.10),t2=normalize(rbStrand+geometryNormal*.14);
+  float a=dot(t1,halfway),b=dot(t2,halfway);
+  float s1=pow(max(0.,1.-a*a),64.)*smoothstep(-1.,0.,a),s2=pow(max(0.,1.-b*b),18.)*smoothstep(-1.,0.,b);
+  reflectedLight.directSpecular+=rbHairy*light*saturate(ndl*.8+.2)*(vec3(.030)*s1+(material.diffuseColor*.9+vec3(.005))*s2*.42);
+  if(rbHairy<.99)reflectedLight.directSpecular+=(1.-rbHairy)*saturate(ndl)*directLight.color*BRDF_GGX(directLight.direction,geometryViewDir,geometryNormal,material);
+  float back=pow(saturate(dot(-geometryViewDir,directLight.direction)),8.);
+  reflectedLight.directDiffuse+=rbHairy*light*(material.diffuseColor*.4+vec3(.004,.0032,.0026))*back;`);
 
 // The open sky behind a figure outlines it: people and beasts stay readable
 // from above without lifting the night itself.
@@ -55,7 +72,7 @@ function outlined(material){
       {
         float facing=saturate(dot(normal,normalize(vViewPosition)));
         float above=saturate((vec4(normal,0.)*viewMatrix).y*.65+.35);
-        reflectedLight.directDiffuse+=rbRim*pow(1.-facing,2.4)*above*(diffuseColor.rgb*.8+${/^RB_hair/.test(material.name)?'.004':/^RB_(skin|eye|cornea)/.test(material.name)?'.02':'.045'});
+        reflectedLight.directDiffuse+=rbRim*pow(1.-facing,2.4)*above*(diffuseColor.rgb*.8+${/^RB_hair/.test(material.name)?'.004':/^RB_(skin|eye|cornea)/.test(material.name)?'.02':/^RB_(fur|hang|beasteye)/.test(material.name)?'.006':'.045'});
       }`);
   };
   return material;
@@ -64,12 +81,14 @@ export function outlineActor(scene){
   scene.traverse(node=>{if(node.isMesh)for(const m of [].concat(node.material))if(!m.transparent)outlined(m);});
 }
 
-function wear(material,{pars,setup='',after='',key}){
+// `normals` swaps the normal chunk: a hair card is lit like the skin below it.
+export function wear(material,{pars='#include <lights_physical_pars_fragment>',setup='',after='',normals,key}){
   const previous=material.onBeforeCompile,name=material.customProgramCacheKey();
   material.customProgramCacheKey=()=>`${name}|rb-${key}`;
   material.onBeforeCompile=function(shader,renderer){
     previous?.call(this,shader,renderer);
-    shader.fragmentShader=(key==='hair'?'vec3 rbStrand;float rbShift;\n':'')+shader.fragmentShader
+    if(normals)shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',normals);
+    shader.fragmentShader=(/^(hair|fur|coat)$/.test(key)?'vec3 rbStrand;float rbShift,rbHairy;\n':'')+shader.fragmentShader
       .replace('#include <lights_physical_pars_fragment>',pars)
       .replace('#include <lights_physical_fragment>',`#include <lights_physical_fragment>\n${setup}`)
       .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\n${after}`);
