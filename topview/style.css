@@ -1,4 +1,6 @@
 @import url('./typography.css');
+/* A quick second tap on 다음 must not zoom the page. Panning and pinching stay. */
+*{touch-action:manipulation}
 
 .tv-field canvas,.tv-field #joystick{touch-action:none}
 .tv-wind{position:absolute;bottom:-7px;left:50%;transform:translateX(-50%);display:flex;gap:4px;align-items:center;white-space:nowrap;pointer-events:none;color:#d0c7ad}
