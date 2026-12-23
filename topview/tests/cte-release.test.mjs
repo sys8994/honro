@@ -12,6 +12,8 @@ import {frameTavernPortrait,tavernGlimpsePosition} from '../src/tavern-v4-route.
 import {THREE} from '../characters/world-api.mjs';
 import {inverseBallistics} from '../src/inverse-ballistics.mjs';
 
+// REBIRTH MAP M1: the pass is a field of its own, west and north of zero.
+const PLAY=[-36,-51,49,45.5],START=[31,38.5];
 const packet=stage=>readFile(new URL('../'+cteCampaignPacketPath(stage),import.meta.url))
   .then(bytes=>JSON.parse(gunzipSync(bytes)));
 
@@ -75,18 +77,18 @@ test('the ordinary campaign ships all ten fields with a rest at each chapter bou
       assert(rest.tavernSeat&&Math.hypot(rest.tavernSeat.x-rest.route[0].x,rest.tavernSeat.y-rest.route[0].y)<2,
         'the daybed has a seated foot socket within a step of the authored ascent');
       const length=departureLength(rest.route),first=rest.route[0];
-      assert(length>=97&&length<=106);
+      assert(length>=62&&length<=74,'REBIRTH MAP M1 walk '+length);
       assert(rest.route.at(-1).z-first.z>=2.5);
       const cues=rest.rest.departure,edge=sampleDeparture(rest.route,cues.knotStop,rest.floor);
       assert.equal(cues.version,4);
       assert(cues.knotStop<cues.boundary&&cues.boundary<cues.presence&&cues.presence<cues.silhouette);
-      assert(sampleDeparture(rest.route,cues.boundary+6,rest.floor).z-edge.z>1.5,'II climbs into the hillside');
+      assert(sampleDeparture(rest.route,cues.silhouette,rest.floor).z-edge.z>1,'II climbs into the hillside');
       assert(cues.targets.lantern?.id&&cues.targets.presence?.id&&cues.targets.silhouette?.id);
-      assert.deepEqual(data.cte.playBounds,[6.4,6.4,65.6,56.8]);
+      assert.deepEqual(data.cte.playBounds,PLAY);
       assert(data.bounds[3]>62.4);
-      assert(data.placements.filter(p=>p.asset.startsWith('soul-knot-')&&p.mount).length>=6);
+      assert(data.placements.filter(p=>p.asset.startsWith('soul-knot-')&&p.mount).length>=2);
       const {x,y,z}=rest.route.at(-1);
-      assert.deepEqual({x,y},{x:11.2,y:46.8});
+      assert.deepEqual({x,y},{x:START[0],y:START[1]});
       assert(Math.abs(z-start.z)<1e-6);
       assert(Math.abs(z-movement.surfaceAt(x,y,Infinity,'ground').z)<1e-6);
     }

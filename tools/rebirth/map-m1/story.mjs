@@ -39,9 +39,11 @@ export const SPAWNS={
   'cart-wave/2':foe([10.4,20.5],'crow','R1'),
   'cart-wave/3':foe([12.6,9.0],'crow','R1'),
   // The lord of the pass and what follows it.
-  'ridge/0':foe([15.6,-40.4],'stag','R3',{level:3,elite:true}),
-  'ridge/1':foe([20.6,-37.0],'hound','R3',{level:2}),
-  'ridge/2':foe([18.6,-42.0],'hound','R3',{level:2}),
+  'ridge/foe-lord':foe([15.2,-40.2],'stag','R3',{level:8,elite:true,name:'산군 사슴',scale:1.45}),
+  'ridge/1':foe([21.0,-37.0],'hound','R3',{level:3}),
+  'ridge/2':foe([18.8,-42.0],'hound','R3',{level:3}),
+  'ridge/3':foe([12.4,-37.4],'crow','R3',{level:2}),
+  'ridge/4':foe([10.6,-45.0],'crow','R3',{level:2}),
 };
 const sleep=(radius,extra)=>({mission:'wait',trigger:'approach',radius,after:'hunt',...extra});
 export const campaign=()=>({

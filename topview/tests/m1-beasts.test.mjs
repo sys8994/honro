@@ -71,7 +71,8 @@ test('an authored name and size reach the placed beast, its body and its mass',a
   manifest.actorSites['foe-lord']={...stag,kind:'stag',elite:true,name:'산군 사슴',scale:1.35};
   manifest.spawnSites['cart-wave/foe-lord']={...stag,role:'cart-wave',kind:'stag',level:3,name:'산군 사슴',scale:1.35};
   assert.ok(battleModels({campaign:{manifest,stage:1}},['archer']).includes('stag_lord'));
-  const source=createMap({id:manifest.mapId,width:90,height:110,cellMeters:1});
+  const source=createMap({id:manifest.mapId,width:100,height:110,cellMeters:1}),[ox,oy]=[-45,-55];
+  source.grid.origin=[ox,oy];source.playBounds=[ox,oy,ox+100,oy+110];
   source.campaign={stage:1};
   const map=cteCampaignMap(buildCtePacket(source),manifest);
   const {name,scale,elite}=map.actorSites['foe-lord'];

@@ -59,6 +59,26 @@
         "cart-wave/3": {
           "kind": "crow",
           "role": "R1"
+        },
+        "ridge/foe-lord": {
+          "kind": "stag",
+          "role": "R3"
+        },
+        "ridge/1": {
+          "kind": "hound",
+          "role": "R3"
+        },
+        "ridge/2": {
+          "kind": "hound",
+          "role": "R3"
+        },
+        "ridge/3": {
+          "kind": "crow",
+          "role": "R3"
+        },
+        "ridge/4": {
+          "kind": "crow",
+          "role": "R3"
         }
       }
     },
