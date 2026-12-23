@@ -33,7 +33,7 @@ const skin={
   float through=pow(saturate(dot(V,-normalize(L+hmSmooth*.35))),3.)*.55+saturate(-dot(hmSmooth,L))*.18;
   reflectedLight.directDiffuse+=directLight.color*material.diffuseColor*vec3(1.,.19,.09)*hmThin*through*RECIPROCAL_PI*1.6;`),
   // Weathered by the road: the painted map is lit for a studio.
-  map:'#include <map_fragment>\ndiffuseColor.rgb*=vec3(.80,.69,.605);',
+  map:'#include <map_fragment>\ndiffuseColor.rgb*=vec3(.69,.555,.445);',
   setup:`hmSmooth=nonPerturbedNormal;hmBake=vColor.rgb;hmThin=texture2D(roughnessMap,vRoughnessMapUv).r;
     float hmCavity=texture2D(roughnessMap,vRoughnessMapUv).b;`,
   after:`{

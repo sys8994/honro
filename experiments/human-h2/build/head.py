@@ -88,11 +88,33 @@ def main(face, r2, out):
     zone = (ss(y[ids], 1.495, 1.470) * (np.linalg.norm(P0[ids] - AT, axis=1) > .05))[:, None]; q_ = P[ids]
     for _ in range(14): q_ = q_ + zone * .5 * (La @ q_ - q_)
     P[ids] = q_
+    # smoothing pushed the nape out again: the last word belongs to the cloth, all round its back and up to the collar's edge.
+    # The collar has no vertices between its two edges, so its faces are asked, with rays from the axis of the neck
+    TR, CW, CP = [], [], []
+    for nme, p_ in prim.items():
+        if not nme.startswith('RB_cloth'): continue
+        c_, i_ = get(p_, 'POSITION'), g2.acc(p_['indices'], False).astype(int).reshape(-1, 3); k = c_[i_]; TR.append(k[(k[..., 1].max(1) > 1.36) & (k[..., 1].min(1) < 1.53) & (np.abs(k[..., 0]).max(1) < .16)])
+        w_, cj, cwt = np.zeros((len(c_), len(JOINTS))), g2.acc(p_['attributes']['JOINTS_0'], False), get(p_, 'WEIGHTS_0')
+        for c in range(4):
+            for q, jj in enumerate(jn):
+                if jj in JI: k = cj[:, c] == q; w_[k, JI[jj]] += cwt[k, c]
+        CW.append(w_); CP.append(c_)
+    TR, CW, CP = np.concatenate(TR), np.concatenate(CW), np.concatenate(CP); ea, eb = TR[:, 1] - TR[:, 0], TR[:, 2] - TR[:, 0]
+    def wall(a, h):
+        d_ = np.array([np.sin(a), 0, np.cos(a)]); pv = np.cross(d_, eb); de = (ea * pv).sum(1); de = np.where(np.abs(de) < 1e-12, 1e-12, de); t_ = np.array([0, h, -.018]) - TR[:, 0]; u_ = (t_ * pv).sum(1) / de; qv = np.cross(t_, ea); v_ = (qv @ d_) / de; r_ = (eb * qv).sum(1) / de
+        k = (u_ >= 0) & (v_ >= 0) & (u_ + v_ <= 1) & (r_ > .02); return r_[k].min() if k.any() else np.inf
+    grid = np.linspace(-np.pi, np.pi, 73); crest = np.array([col[np.abs((cth - a + np.pi) % (2 * np.pi) - np.pi) < .20, 1].max(initial=1.36) for a in grid]); hold_ = np.zeros(n); cand = np.where(sk & (y < 1.53) & (P[:, 2] < .012) & (np.linalg.norm(P0 - AT, axis=1) > .05))[0]
+    for j in cand:
+        a_, h, r0 = np.arctan2(P[j, 0], P[j, 2] + .018), P[j, 1], np.hypot(P[j, 0], P[j, 2] + .018); top_ = np.interp(a_, grid, crest); g_ = ss(h, top_ + .020, top_ + .002) * (1 - ss(P[j, 2], -.004, .012)); hold_[j] = g_
+        if g_ <= 0: continue
+        h = min(h, top_ - .003); lim = min(wall(a_ + da, h + dh) for da in (-.1, 0, .1) for dh in (-.006, 0, .006)) - .005; k = 1 - (1 - min(1, lim / max(r0, 1e-6))) * g_; P[j, 0] *= k; P[j, 2] = (P[j, 2] + .018) * k - .018
+    print('collar crest', crest.min().round(3), crest.max().round(3), 'held inside', int((hold_ > .5).sum()))
     # ------------------------------------------------ weights
     s_ = y + .42 * np.clip(P0[:, 2] + .01, -.05, .06); hd = ss(s_, 1.478, 1.556); inner = np.linalg.norm(P0 - (AT + [0, -.03, -.02]), axis=1) < .062; hd = np.where(inner, 1, hd); W = np.zeros((n, len(JOINTS))); W[:, 0] = hd; W[:, 1] = 1 - hd
     d, i = ct.query(P, k=6); w = 1 / (d + .003) ** 2; w /= w.sum(1, keepdims=True); wb = (bw[chest][i] * w[..., None]).sum(1); wb /= np.maximum(wb.sum(1, keepdims=True), 1e-6); a = ss(P[:, 1], 1.470, 1.430)[:, None]; W = W * (1 - a) + wb * a; w_ = W[ids]
     for _ in range(10): w_ = w_ + zone * .5 * (La @ w_ - w_)
     W[ids] = w_ / w_.sum(1, keepdims=True)
+    d, i = cKDTree(CP).query(P, k=4); w = 1 / (d + .003) ** 2; w /= w.sum(1, keepdims=True); wc = (CW[i] * w[..., None]).sum(1); wc /= np.maximum(wc.sum(1, keepdims=True), 1e-6); W = W * (1 - hold_[:, None]) + wc * hold_[:, None]          # under the collar the skin moves with it
     # ------------------------------------------------ skin primitive, split along uv seams
     corner = skq.reshape(-1); uv = warp_uv(skuv.reshape(-1, 2)); key, first, inv = np.unique(np.c_[corner, np.round(uv, 5)], axis=0, return_index=True, return_inverse=True); vid = corner[first]; Q = inv.reshape(-1).reshape(skq.shape); fs = tri(skq); ft = tri(Q)
     nr = lambda Pp: normals(Pp, fs); n0 = nr(P); sc = AT + toy(np.array([0, 0, 0.]))
