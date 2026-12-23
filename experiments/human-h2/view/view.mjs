@@ -124,7 +124,7 @@ function pose(dt){
   const speaking=talking&&time>=spokenAt&&time<spokenAt+speech[spoken].duration;
   const text=speaking?lines[spoken]:'';if(caption.textContent!==text)caption.textContent=text;
   additive.torso=[.02*Math.sin(t*1.84),0,0];additive.head=[0,0,0];additive.neck=[0,0,0];additive.lookAt=null;
-  const mood={focus:face==='focus'?1:0,soft:s&&face==='live'?.35:0};
+  const mood={focus:face==='focus'?1:0,soft:face==='focus'||face==='blink'?0:face==='speak'||move==='talk'?.45:.75};
   let target=null;
   if(face==='blink'){const k=(time-faceAt)%2.6;mood.shut=ease(k,.4,.9)*(1-ease(k,1.7,2.1));}
   if(face==='look')target=camLocal;
@@ -172,7 +172,8 @@ function shoot(){
   camera.position.set(at.x+Math.sin(orbit.yaw)*Math.cos(orbit.pitch)*d,Math.max(.06,at.y+Math.sin(orbit.pitch)*d),at.z+Math.cos(orbit.yaw)*Math.cos(orbit.pitch)*d);
   camera.lookAt(at);
   const r=V(1,0,0).applyQuaternion(camera.quaternion),u=V(0,1,0).applyQuaternion(camera.quaternion);
-  camera.position.addScaledVector(r,-orbit.dx*span).addScaledVector(u,orbit.dy*span);
+  const aside=!query.has('bare')&&innerHeight<=480&&aspect>=1.5?Math.min(.4*innerWidth,350)/2/innerHeight:0;      // beside the column of choices
+  camera.position.addScaledVector(r,-(orbit.dx+aside)*span).addScaledVector(u,orbit.dy*span);
   camera.updateProjectionMatrix();camera.updateMatrixWorld();
 }
 let scale=Math.min(2,devicePixelRatio),width=0,height=0,slow=0,quick=0;
