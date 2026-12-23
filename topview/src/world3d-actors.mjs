@@ -1204,7 +1204,7 @@ class WorldActors extends ActorMotion {
           cached.surface=surface;cached.scale=scale;
         }else if(idle)idle.surface=null;
       }else if(reuseIdle&&inView)this.poseFace(entry,subject,now);
-      if(inView&&camera&&entry.humanFace)entry.humanFace.detail(camera,scene.canvas?.height??innerHeight);
+      if(camera&&entry.humanFace&&entry.root.visible)entry.humanFace.detail(camera,scene.canvas?.height??innerHeight);
       if(kind==='damheo'&&player){
         // The held tool's own charge motion, apart from the power sigil.
         const readying=continuingAim&&!acting?chargeSkill?.id??null:null;

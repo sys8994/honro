@@ -15,11 +15,11 @@ def stubble(face, Z, skin, S=2048):
     p = toy(H['stubble_p'].astype(float)) + AT; lo, hi = p.reshape(-1, 3).min(0) - .004, p.reshape(-1, 3).max(0) + .004; k = ((pos > lo) & (pos < hi)).all(1); t = cKDTree(pos[k]); xy = np.c_[xx, yy][k]
     a, ia = t.query(p[:, 0]); b, ib = t.query(p[:, -1]); A, B = xy[ia], xy[ib]; ok = (a < .0015) & (np.linalg.norm(A - B, axis=1) < 26); ink = np.zeros((D, D), np.uint8)
     for i, j in zip(A[ok], (A + (B - A) * .8)[ok]): cv2.line(ink, (int(i[0]), int(i[1])), (int(j[0]), int(j[1])), 255, 1, cv2.LINE_AA)
-    # brows and lash roots leave a stain too: density under the hairs near by, the whole brow from afar
-    stain = np.zeros((D, D), np.uint8); q = toy(np.concatenate([H['brow_p'][:, :8], H['lashu_p'][:, :1].repeat(8, 1)]).astype(float)) + AT; full = cKDTree(pos[::3]); XY = np.c_[xx, yy][::3]; dq, iq = full.query(q.reshape(-1, 3)); iq = XY[iq].reshape(len(q), 8, 2); dq = dq.reshape(len(q), 8)
+    # brows leave a stain too: density under the hairs near by, the whole brow from afar
+    stain = np.zeros((D, D), np.uint8); q = toy(H['brow_p'][:, :8].astype(float)) + AT; full = cKDTree(pos[::3]); XY = np.c_[xx, yy][::3]; dq, iq = full.query(q.reshape(-1, 3)); iq = XY[iq].reshape(len(q), 8, 2); dq = dq.reshape(len(q), 8)
     for g, e in zip(iq, dq):
-        if e.max() < .004 and np.abs(np.diff(g, axis=0)).max() < 30: cv2.polylines(stain, [g.astype(np.int32).reshape(-1, 1, 2)], False, 255, 2, cv2.LINE_AA)
-    stain = np.clip(G(cv2.resize(stain, (S, S), interpolation=cv2.INTER_AREA).astype(np.float32) / 255, 3.0) * 1.15, 0, .74)[..., None]; print('brow stain', float((stain > .3).mean()))
+        if e.max() < .004 and np.abs(np.diff(g, axis=0)).max() < 30: cv2.polylines(stain, [g.astype(np.int32).reshape(-1, 1, 2)], False, 255, 1, cv2.LINE_AA)
+    stain = np.clip(G(cv2.resize(stain, (S, S), interpolation=cv2.INTER_AREA).astype(np.float32) / 255, 3.0) * 1.05 - .10, 0, .46)[..., None]; print('brow stain', float((stain > .3).mean()))
     ink = cv2.resize(ink, (S, S), interpolation=cv2.INTER_AREA).astype(np.float32) / 255; shade = np.clip(G(ink, 7) * 1.1, 0, .22); c = cv2.imread(skin + '/game_color.png').astype(np.float32); m = np.clip(1 - ink * .50, .3, 1)[..., None] * (1 - shade[..., None] * np.array([.75, .95, 1.1])); c = c * m; c = c * (1 - stain) + stain * np.array([22., 26., 34.]); cv2.imwrite(skin + '/game_color_full.png', (c + .5).clip(0, 255).astype(np.uint8)); print('stubble', ok.sum())
 
 

@@ -33,7 +33,7 @@ const skin={
   float through=pow(saturate(dot(V,-normalize(L+hmSmooth*.35))),3.)*.55+saturate(-dot(hmSmooth,L))*.18;
   reflectedLight.directDiffuse+=directLight.color*material.diffuseColor*vec3(1.,.19,.09)*hmThin*through*RECIPROCAL_PI*1.6;`),
   // Weathered by the road: the painted map is lit for a studio.
-  map:'#include <map_fragment>\ndiffuseColor.rgb*=vec3(.84,.735,.66);',
+  map:'#include <map_fragment>\ndiffuseColor.rgb*=vec3(.80,.69,.605);',
   setup:`hmSmooth=nonPerturbedNormal;hmBake=vColor.rgb;hmThin=texture2D(roughnessMap,vRoughnessMapUv).r;
     float hmCavity=texture2D(roughnessMap,vRoughnessMapUv).b;`,
   after:`{
@@ -75,7 +75,7 @@ const eye={
     vec2 iuv=vec2(.5)+q/13.;
     float rim=length(q);
     // Dark brown, darker toward the rim and under the lid.
-    vec3 iris=texture2D(map,iuv).rgb*vec3(.17,.125,.10)*(1.-.82*smoothstep(4.3,5.7,rim));
+    vec3 iris=texture2D(map,iuv).rgb*vec3(.145,.104,.082)*(1.-.82*smoothstep(4.3,5.7,rim));
     // Ball of the eye: warm white that turns to flesh in the corners, a few vessels.
     float side=smoothstep(6.,13.,abs(hmAt.x)),veins=pow(saturate(1.-abs(sin(hmAt.y*1.9+sin(hmAt.x*.9)*1.6+sin(hmAt.x*2.3)*.5))),14.)*smoothstep(6.5,12.,r);
     vec3 ball=mix(vec3(.36,.33,.30),vec3(.30,.15,.125),side*side*.75);ball=mix(ball,vec3(.34,.14,.12),veins*.30*(.3+side));
@@ -87,6 +87,10 @@ const eye={
     float lid=mix(.34,1.,smoothstep(4.6,1.2,hmAt.y+hmLid))*mix(.62,1.,smoothstep(13.,7.,abs(hmAt.x)))*mix(.75,1.,smoothstep(-6.,-3.2,hmAt.y));
     reflectedLight.directDiffuse*=lid;reflectedLight.indirectDiffuse*=lid*.92;
     reflectedLight.indirectSpecular*=lid*lid*.75;
+    // The open sky over the viewer's shoulder, mirrored by the wet cornea.
+    vec3 sky=normalize(geometryViewDir+vec3(-.27,.05,0.));
+    float spot=smoothstep(.972,.985,dot(reflect(-geometryViewDir,geometryNormal),sky))*hmClear;
+    reflectedLight.directSpecular+=spot*(irradiance+iblIrradiance)*.55;
   }`,
 };
 
@@ -175,7 +179,7 @@ const dress={
   HM_strand(material){
     Object.assign(material,{transparent:true,depthWrite:false,forceSinglePass:true,alphaTest:.02,envMapIntensity:.15,roughness:.62});
     material.map.colorSpace=THREE.NoColorSpace;
-    return wear(material,'strand',{map:'{diffuseColor.rgb=diffuse*vec3(.0105,.0085,.0078);diffuseColor.a=opacity*saturate(texture2D(map,vMapUv).a*1.2);}',after:'reflectedLight.indirectSpecular*=.12;reflectedLight.directSpecular*=.35;'});
+    return wear(material,'strand',{map:'{diffuseColor.rgb=diffuse*vec3(.0165,.0125,.0105);diffuseColor.a=opacity*saturate(texture2D(map,vMapUv).a*.98);}',after:'reflectedLight.indirectSpecular*=.12;reflectedLight.directSpecular*=.35;'});
   },
   HM_eye(material,shared){
     material.roughness=.075;material.metalness=0;material.envMapIntensity=.8;

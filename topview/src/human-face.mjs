@@ -120,7 +120,7 @@ export class HumanFace{
       this.nextBlink=time+(this.random()<.14?.30:1.9+this.random()*(3.4+3.5*(mood.focus??0)));
     }
     const b=time-this.blinkAt,shut=still?0:b<.065?smooth(b,0,.065):1-smooth(b,.085,.225);
-    const goal={focus:mood.focus??0,soft:mood.soft??(mood.focus?0:.22),raise:mood.raise??0};
+    const goal={focus:.62*(mood.focus??0),soft:mood.soft??(mood.focus?0:.22),raise:mood.raise??0};
     for(const k in goal)w[k]+=(goal[k]-w[k])*ease(k==='focus'?7:4.5);
     const down=clamp(-this.pitch/(18*rad),0,1),up=clamp(this.pitch/(16*rad),0,1);
     w.lookDown=down*(1-shut);w.lookUp=up*(1-shut);
@@ -145,16 +145,22 @@ export class HumanFace{
     for(const [i,eye] of this.eyes.entries()){
       const q=this.rest[i];
       this.eyeRest??=[];const bind=this.eyeRest[i]??=this.toRest.clone().multiply(q);   // eye bind orientation in model axes
+      // The clear front of the ball stands proud: it draws back as the lid slides over.
+      const seat=(this.eyeSeat??=[])[i]??=eye.position.clone();
+      eye.position.copy(seat).addScaledVector(this.inward??=new THREE.Vector3(0,0,-1).applyQuaternion(this.toRest.clone().invert()),.0016*Math.min(1,this.w.blink*1.6));
       eye.quaternion.copy(q).multiply(bind.clone().invert().multiply(turn).multiply(bind));
       eye.updateMatrixWorld(true);
     }
   }
-  // Small on screen, the face needs neither soft hair edges nor fine strands.
+  // Small on screen or outside the picture, the face needs neither soft hair
+  // edges nor fine strands: a skinned head is drawn whole wherever it stands.
   detail(camera,height){
     const {matrixWorld}=this.head,e=matrixWorld.elements,c=camera.matrixWorld.elements;
     const distance=Math.hypot(e[12]-c[12],e[13]-c[13],e[14]-c[14]);
     const pixels=camera.isPerspectiveCamera?.24*camera.zoom*height/(2*Math.tan(camera.fov*rad*.5)*Math.max(.05,distance)):height;
-    const near=pixels>(this.near?26:31);
+    const aside=camera.isPerspectiveCamera&&(eyeAt.setFromMatrixPosition(matrixWorld).applyMatrix4(camera.matrixWorldInverse).z>.4
+      ||(aim.copy(eyeAt).applyMatrix4(camera.projectionMatrix),eyeAt.z<-.6&&Math.max(Math.abs(aim.x),Math.abs(aim.y))>1.7));
+    const near=!aside&&pixels>(this.near?26:31);
     if(near===this.near)return;this.near=near;
     for(const mesh of this.rig.userData.humanSoft??=this.softParts())mesh.visible=near;
   }

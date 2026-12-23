@@ -54,7 +54,14 @@ def main(tex, head, hairs, out, groom=None):
     C += (N(5, 1) * .018 + N(14, 2) * .026)[..., None] * np.array([.7, 1.1, 1.2], np.float32) * face[..., None] + (N(9, 3) * .02)[..., None] * np.array([1, .2, .1], np.float32) * face[..., None]
     beard = np.clip(np.maximum.reduce([at((L[33] + L[51]) / 2, (.021, .02, .0055)), at(L[8] + [0, 0, .012], (.022, .03, .014)), .55 * at(L[5] + [.004, 0, .004], (.018, .03, .014)), .55 * at(L[11] + [-.004, 0, .004], (.018, .03, .014))]), 0, 1) * (1 - lipw); C += beard[..., None] * np.array([-.125, -.085, -.055], np.float32)
     # moist rim of the lids and the dark line at the lash roots
-    H = np.load(hairs); rt = H['lashu_p'][:, 0]; rl = H['lashl_p'][:, 0]; near = lambda pts, w: up(np.exp(-(np.minimum(cKDTree(pts).query(P2.reshape(-1, 3), distance_upper_bound=.012)[0], .012).reshape(s, s) / w) ** 2)); du, dl = near(rt, .00085), near(rl, .0006); du, dl = np.clip(G(du, 4) * 1.25, 0, 1), G(dl, 4); C += du[..., None] * np.array([-1.15, -1.0, -.95], np.float32) + dl[..., None] * np.array([-.18, -.30, -.30], np.float32)
+    H = np.load(hairs); rt = H['lashu_p'][:, 0]; rl = H['lashl_p'][:, 0]; near = lambda pts, w: up(np.exp(-(np.minimum(cKDTree(pts).query(P2.reshape(-1, 3), distance_upper_bound=.012)[0], .012).reshape(s, s) / w) ** 2)); du, dl = near(rt, .00085), near(rl, .0006)
+    # the fold of the upper lid comes as close as the rim does: keep to the rim's own line on the sheet
+    kk = cKDTree(P2.reshape(-1, 3)).query(rt)[1]; keepline = np.zeros((s, s), np.uint8)
+    for sd in (-1, 1):
+        k = kk[rt[:, 0] * sd > 0]; q = np.c_[k % s, k // s].astype(float); q = q[np.argsort(q[:, 0])]; pad = np.pad(q[:, 1], 30, mode='edge'); q[:, 1] = np.median(np.lib.stride_tricks.sliding_window_view(pad, 61), -1)[:len(q)]
+        cv2.polylines(keepline, [np.round(q).astype(np.int32).reshape(-1, 1, 2)], False, 255, max(3, int(s * .0052)), cv2.LINE_AA)
+    du *= np.clip(up(cv2.GaussianBlur(keepline.astype(np.float32) / 255, (0, 0), s * .0009)) * 1.3, 0, 1)
+    du, dl = np.clip(G(du, 4) * 1.25, 0, 1), G(dl, 4); C += du[..., None] * np.array([-1.15, -1.0, -.95], np.float32) + dl[..., None] * np.array([-.18, -.30, -.30], np.float32)
     # scar: an old cut, brown-red, with the few cross scratches of the portrait
     rng = np.random.default_rng(8); eo, al = L[36], L[31]; tr = cKDTree(P2[m]); idx = np.argwhere(m)
     surf = lambda xz: tr.query(np.c_[xz[:, 0], np.interp(np.arange(len(xz)), [0, len(xz) - 1], [.004, -.012]), xz[:, 1]], k=1)[1]

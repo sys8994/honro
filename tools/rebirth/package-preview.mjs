@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// node tools/rebirth/package-preview.mjs <empty output folder> [preview id]
+// node tools/rebirth/package-preview.mjs <empty output folder> [preview id] [extra folder ...]
 // Copies only what the playable game loads into a standalone static folder and
 // gives that copy its own save slots. The repository itself is not changed.
 import fs from 'node:fs';
 import path from 'node:path';
-const [,,out,id='rebirth-r1']=process.argv;
+const [,,out,id='rebirth-r1',...extra]=process.argv;
 if(!out||fs.existsSync(out)&&fs.readdirSync(out).length)throw Error('give an empty output folder');
 const root=path.resolve(import.meta.dirname,'../..'),files=new Set();
 const walk=(dir,keep=()=>true)=>{
@@ -27,6 +27,7 @@ for(const f of fs.readdirSync(path.join(root,'topview/data')))if(/^cte-act1-|^ct
 files.add(read('index.html').match(/data-dss-packet="([^"]+)"/)[1]);
 walk('web/fonts');walk('web/styles');
 files.add('web/manifest.json');
+for(const dir of extra)walk(dir);
 for(const f of fs.readdirSync(path.join(root,'assets/bgm')))if(/\.(mp3|json)$/.test(f))files.add('assets/bgm/'+f);
 // Built files under web/ and generated/ carry their hash in the name: keep the
 // ones that something already included mentions, until nothing new turns up.

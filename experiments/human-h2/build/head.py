@@ -44,12 +44,12 @@ def main(face, r2, out):
         ex = Vr[M.mask(nm, 'eye_exteriors')]; pu = Vr[M.mask(nm, 'eye_interiors', 'pupils')].mean(0); c = ex.mean(0); scl = ex[ex[:, 1] > np.percentile(ex[:, 1], 35)]; A_ = np.c_[2 * scl, np.ones(len(scl))]; sol = np.linalg.lstsq(A_, (scl ** 2).sum(1), rcond=None)[0]; c = sol[:3]; r = np.sqrt(sol[3] + c @ c); BALL[s] = (c, r, pu)
         o, i = L[c0], L[c1]; rr = rim[np.linalg.norm(Vr[rim] - (o + i) / 2, axis=1) < .03]; e = N(i - o); h = (Vr[rr] - o) @ e; z = Vr[rr][:, 2] - (o[2] + (i[2] - o[2]) * np.clip(h / np.linalg.norm(i - o), 0, 1)); RIM[s] = (rr, h, z); print(nm, 'centre', c.round(4), 'r', r.round(5), 'pupil', pu.round(4), 'rim', len(rr))
     apex = {s: cKDTree(Vr[M.mask(nm, 'eye_exteriors')]) for s, nm in ((-1, 'right_eye'), (1, 'left_eye'))}
-    def clear(P, gap, tol=.018):
-        """keep skin outside the eyeball (cornea included)"""
+    def clear(P, gap, proud=1.):
+        """keep skin outside the eyeball; proud = share of the cornea's height (the game draws the ball back as the lids shut)"""
         P = P.copy()
         for s, nm in ((-1, 'right_eye'), (1, 'left_eye')):
             c, r, _ = BALL[s]; ex = Vr[M.mask(nm, 'eye_exteriors')]; u = N(ex - c); rad = np.linalg.norm(ex - c, axis=1); t = cKDTree(u); d = P - c; k = np.where((np.linalg.norm(d, axis=1) < r + .004) & (d[:, 1] < -.001) & ext)[0]
-            w, j = t.query(N(d[k]), k=4); g = 1 / (w + 1e-3); R_ = (rad[j] * g).sum(1) / g.sum(1) + gap; now = np.linalg.norm(d[k], axis=1); m = now < R_; P[k[m]] = c + d[k[m]] * (R_[m] / now[m])[:, None]
+            w, j = t.query(N(d[k]), k=4); g = 1 / (w + 1e-3); R_ = (rad[j] * g).sum(1) / g.sum(1); R_ = np.minimum(R_, r) + np.maximum(R_ - r, 0) * proud + gap; now = np.linalg.norm(d[k], axis=1); m = now < R_; P[k[m]] = c + d[k[m]] * (R_[m] / now[m])[:, None]
         return P
     B = Vr + DV['blink']
     for s in (-1, 1):
@@ -58,7 +58,11 @@ def main(face, r2, out):
             P = B[lo]; k = np.argsort(P[:, 0]); zl = lambda x: np.interp(x, P[k, 0], P[k, 2]); g = B[up][:, 2] - zl(B[up][:, 0]) + .0001; print('lid gap mm', (g * 1000).min().round(2), (g * 1000).max().round(2), end=' ')
             near, j = cKDTree(Vr[up]).query(Vr); w = np.exp(-(near / .0055) ** 2) * (Vr[:, 2] > Vr[up][j][:, 2] - .0012) * (np.abs(Vr[:, 1] - Vr[up][j][:, 1]) < .012); w[lo] = 0; B[:, 2] -= w * g[j]
         print()
-    B = clear(B, .00035); DV['blink'] = B - Vr; mid = clear(Vr + DV['blink'] * .5, .0004); DV['blinkMid'] = mid - (Vr + DV['blink'] * .5)
+    # one even sheet over the ball: relax the moved skin, hold its rim
+    eq = ed[ext[ed[:, 0]] & ext[ed[:, 1]]]; deg = np.maximum(np.bincount(eq.ravel(), minlength=n), 1)[:, None]; hold = np.ones(n); hold[rim] = 0; relax = ss(np.linalg.norm(B - Vr, axis=1), .0006, .0022)[:, None] * hold[:, None]
+    for _ in range(14):
+        B = clear(B, .00035, .4); m = np.zeros_like(B); np.add.at(m, eq[:, 0], B[eq[:, 1]]); np.add.at(m, eq[:, 1], B[eq[:, 0]]); B = B + (m / deg - B) * relax * .5
+    B = clear(B, .0002, .4); DV['blink'] = B - Vr; mid = clear(Vr + DV['blink'] * .5, .0004); DV['blinkMid'] = mid - (Vr + DV['blink'] * .5)
     for k in ('lookDown', 'focus'): DV[k] = clear(Vr + DV[k], .0003) - Vr
     NAMES = ['blink', 'blinkMid', 'lookUp', 'lookDown', 'focus', 'raise', 'soft', 'jaw', 'round', 'wide', 'press']
     # ------------------------------------------------ neck joined to the R2 chest

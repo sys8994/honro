@@ -86,6 +86,8 @@ def main(r2, game, skin, out):
             if t[0] is not None: hh += 1 - .6 * t[3] / .06
         ao[i] = 1 - h / 48; hv[i] = hh / 48
     ao, hv = ao[inv.ravel()], hv[inv.ravel()]; ao = np.clip(.20 + .80 * np.clip(ao * 1.10, 0, 1), 0, 1)
+    # shade folded into the lid would come out as a stain when the eye shuts
+    slide = np.linalg.norm(Z['skin|t|blink'][0], axis=1) * 1000; lid = ss(slide, .5, 1.8) * (S['v'][:, 1] > 1.606); ao = np.maximum(ao, lid * .80); print('lid vertices', int((lid > .5).sum()), 'slide', slide.max().round(1))
     # nostrils: walls on nearly every side at the same height
     nose = np.where((np.abs(np.abs(S['v'][:, 0]) - .009) < .0075) & (np.abs(S['v'][:, 1] - 1.576) < .016) & (S['v'][:, 2] > .074))[0]; ring = [Vector((np.cos(a), .12, np.sin(a))) for a in np.arange(12) * np.pi / 6]
     shut = np.array([np.mean([tr.ray_cast(Vector(S['v'][k] + S['n'][k] * .0006), d.normalized(), .016)[0] is not None for d in ring]) for k in nose]); shut *= ss(S['v'][nose, 1], 1.584, 1.579) * ss(np.abs(S['v'][nose, 0]), .0148, .0130); ao[nose] *= 1 - .92 * ss(shut, .50, .80); print('nostril vertices', int((shut > .7).sum())); S['c'] = np.stack([ao, np.clip(1 - hv * .95, .25, 1), curvature(S)], 1)
