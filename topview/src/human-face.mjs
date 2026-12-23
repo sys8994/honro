@@ -154,7 +154,7 @@ export class HumanFace{
     const {matrixWorld}=this.head,e=matrixWorld.elements,c=camera.matrixWorld.elements;
     const distance=Math.hypot(e[12]-c[12],e[13]-c[13],e[14]-c[14]);
     const pixels=camera.isPerspectiveCamera?.24*camera.zoom*height/(2*Math.tan(camera.fov*rad*.5)*Math.max(.05,distance)):height;
-    const near=pixels>(this.near?46:54);
+    const near=pixels>(this.near?26:31);
     if(near===this.near)return;this.near=near;
     for(const mesh of this.rig.userData.humanSoft??=this.softParts())mesh.visible=near;
   }

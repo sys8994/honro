@@ -86,7 +86,9 @@ def main(r2, game, skin, out):
             if t[0] is not None: hh += 1 - .6 * t[3] / .06
         ao[i] = 1 - h / 48; hv[i] = hh / 48
     ao, hv = ao[inv.ravel()], hv[inv.ravel()]; ao = np.clip(.20 + .80 * np.clip(ao * 1.10, 0, 1), 0, 1)
-    nose = np.min([np.linalg.norm((S['v'] - [x, 1.5695, .0985]) / [.0052, .0062, .0080], axis=1) for x in (-.0092, .0092)], 0); ao *= 1 - .88 * ss(nose, 1.25, .55) * np.maximum(ss(S['n'][:, 1], .25, -.15), ss(nose, 1.0, .8)); print('nostril vertices', int((nose < .8).sum())); S['c'] = np.stack([ao, np.clip(1 - hv * .95, .25, 1), curvature(S)], 1)
+    # nostrils: walls on nearly every side at the same height
+    nose = np.where((np.abs(np.abs(S['v'][:, 0]) - .009) < .0075) & (np.abs(S['v'][:, 1] - 1.576) < .016) & (S['v'][:, 2] > .074))[0]; ring = [Vector((np.cos(a), .12, np.sin(a))) for a in np.arange(12) * np.pi / 6]
+    shut = np.array([np.mean([tr.ray_cast(Vector(S['v'][k] + S['n'][k] * .0006), d.normalized(), .016)[0] is not None for d in ring]) for k in nose]); shut *= ss(S['v'][nose, 1], 1.584, 1.579) * ss(np.abs(S['v'][nose, 0]), .0148, .0130); ao[nose] *= 1 - .92 * ss(shut, .50, .80); print('nostril vertices', int((shut > .7).sum())); S['c'] = np.stack([ao, np.clip(1 - hv * .95, .25, 1), curvature(S)], 1)
     ms = o.material('HM_skin', skin + '/game_color_full.png', skin + '/game_normal_full.png', skin + '/game_orm.png', q=95, nq=101)       # lossy WebP turns fine normals into 16-pixel tiles
     mm = o.material('HM_moist', rough=.22); mt = o.material('HM_strand', game + '/strand.png', rough=.5, q=80, alphaMode='BLEND', doubleSided=True); me = o.material('HM_eye', game + '/iris.png', rough=.1, q=92); mh = o.material('HM_hair', game + '/hair.png', rough=.45, q=88, alphaMode='MASK', alphaCutoff=.5, doubleSided=True)
     S['j'], S['w'] = top(S['W']); prims = [o.prim({k: S[k] for k in ('v', 'n', 'uv', 'c', 'f', 'j', 'w')}, ms, names, morph('skin'))]

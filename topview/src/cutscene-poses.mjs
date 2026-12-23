@@ -439,6 +439,25 @@ export function poseSeoloLowReady(entry,weight=1){
   }
 }
 
+// The run was drawn for a broader sleeve: its free elbow swings out at
+// shoulder height. Bring it beside the ribs; the hand keeps its beat.
+export function tuckRunArm(entry,running,seconds){
+  if(!sitsLoose(entry))return;
+  const dt=THREE.MathUtils.clamp(seconds-(entry.runArmAt??seconds),0,.1);
+  entry.runArmAt=seconds;
+  const weight=entry.runArm=THREE.MathUtils.clamp((entry.runArm??Number(running))+(running?6:-6)*dt,0,1);
+  if(weight<=0)return;
+  const [arm,elbow,hand]=entry.runArmBones??=['upperarm_r','lowerarm_r','hand_r'].map(name=>entry.rig.getObjectByName(name));
+  entry.root.updateWorldMatrix(true,true);
+  const facing=rotation(entry.root),shoulder=point(arm),wrist=point(hand),turn=rotation(hand);
+  const drawn=point(elbow).sub(shoulder).normalize(),before=wrist.clone().sub(point(elbow)).normalize();
+  for(const bone of [arm,elbow,hand])keep(entry,bone);
+  const beside=new THREE.Vector3(-.30,-.62,-.72).applyQuaternion(facing);
+  wrist.addScaledVector(new THREE.Vector3(1,0,0).applyQuaternion(facing),.035*weight);
+  placeWrist(arm,elbow,hand,wrist,drawn.lerp(beside,weight));
+  carrySeoloWrist(hand,before,turn);
+}
+
 function seatHand(entry,seat,settle,speaking,side='r',tilt=0){
   const hands=entry.seatHands??={};
   const [arm,elbow,hand,knee]=hands[side]??=['upperarm','lowerarm','hand','calf'].map(name=>entry.rig.getObjectByName(name+'_'+side));
