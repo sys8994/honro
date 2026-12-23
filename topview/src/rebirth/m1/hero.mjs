@@ -23,6 +23,17 @@ export function openHero(assets,inn,sets){
   return {...assets,binder};
 }
 export const ownedBridges=packet=>new Set((packet.cte?.links??[]).filter(l=>l.kind==='bridge'&&l.style==='timber'&&l.members).map(l=>l.id));
+// What is left of the deck surface once those bridges are taken out of it.
+export function otherDecks(packet,geometry){
+  const owned=ownedBridges(packet),links=packet.cte.links.filter(l=>owned.has(l.id)),p=geometry.getAttribute('position'),from=geometry.index,index=[];
+  const count=(from??p).count,at=i=>from?from.getX(i):i;
+  for(let i=0;i<count;i+=3){
+    const ids=[at(i),at(i+1),at(i+2)],x=ids.reduce((s,k)=>s+p.getX(k)/3,0),y=ids.reduce((s,k)=>s+p.getZ(k)/3,0);
+    if(!links.some(({start,dir,across,length,width})=>{const a=x-start[0],b=y-start[1],t=a*dir[0]+b*dir[1],u=a*across[0]+b*across[1];return t>-.8&&t<length+.8&&Math.abs(u)<width/2+.4;}))index.push(...ids);
+  }
+  if(!index.length)return null;
+  const rest=geometry.clone();rest.setIndex(index);return rest;
+}
 
 const tierAt=[17,38];
 export function createHero({tree,kit,binder},{ground,look,pass,packet,props}){

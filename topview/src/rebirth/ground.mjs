@@ -195,6 +195,7 @@ export function createGround(packet,art){
       else if(/^(rock_|schist|bedrock|erratic|terrace)/.test(p.asset))cast(p.x,p.y,Math.max(.5,(p.radius??.6)*1.7),.5,.9);
       else if(p.asset==='shrub')cast(p.x,p.y,.8*s,.42,.9);
       else if(/^(jangseung|stone_lantern|seonang|shrine|ruin_gate|grain_cart|cargo|deadfall|cut-log|pass-lamp|log-pile)/.test(p.asset))cast(p.x,p.y,Math.max(.45,(p.radius??.4)*1.8),.45);
+      else if(p.room)cast(p.x,p.y,p.radius*1.6,.5,.8);
     }
     for(let j=0;j<mh;j++)for(let i=0;i<mw;i++){
       const x=ox+(i+.5)*maskStep,y=oy+(j+.5)*maskStep,k=(j*mw+i)*4;

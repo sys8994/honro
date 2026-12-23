@@ -43,4 +43,12 @@ export function heroLayout(pass){
 }
 // Rows for the map compiler. Loose pieces have no body and stay with the view.
 export const heroEntities=pass=>heroLayout(pass).filter(row=>!row.loose).map(row=>({kind:'doodad',...row}));
+// Woods, stones and undergrowth keep out of the way of these. `room` is how far
+// a far-wood tree stands off, `radius` how far the turf does.
+const room={dangsan:[11,1.9],seonang_dol:[4,1.35],dangjip:[4.5,1.5],pass_cairn:[2,.6],chop_block:[3,.45],wood_rick:[3,.95],jige:[2.5,.4],lean_to:[4.5,1.7],fire_ring:[3,.75],cart_wreck:[5,1.5]};
+export function withHero(packet,pass){
+  const have=new Map((packet.placements??[]).map(p=>[p.id,p])),rows=heroLayout(pass),wide=row=>{const [far,near]=room[row.asset.replace(/_v\d+$/,'')];return {room:far,radius:near};};
+  const fresh=rows.filter(r=>!have.has(r.id)).map(r=>({kind:'doodad',...r,...wide(r)}));
+  return {...packet,placements:[...(packet.placements??[]).map(p=>room[p.asset?.replace(/_v\d+$/,'')]?{...p,...wide(p)}:p),...fresh]};
+}
 export const heroAssets=['dangsan','seonang_dol','dangjip','pass_cairn_v1','pass_cairn_v2','chop_block','wood_rick_v1','wood_rick_v2','jige','lean_to','cart_wreck'];

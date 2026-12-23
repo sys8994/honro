@@ -647,10 +647,16 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
       mesh.updateMatrixWorld();
       continue;
     }
-    // The rebuilt footbridge brings its own boards: keep the deck for picking only.
-    if(key==='cteDeck'&&rebirth?.bridges?.size&&packet.cte.links.every(l=>l.kind!=='bridge'||rebirth.bridges.has(l.id))){
+    // A rebuilt footbridge brings its own boards: its deck stays for picking only.
+    if(key==='cteDeck'&&rebirth?.bridges?.size){
+      const rest=rebirth.otherDecks(geometry);
       applyShadowPolicy(mesh,'none');mesh.updateMatrixWorld();
       if(localGround&&indexed)ground.push(mesh);
+      if(!rest)continue;
+      visible=new THREE.Mesh(rest,material);visible.name=key;visible.userData.terrain=key;visible.raycast=()=>{};
+      if(materialReady)pending.push(materialReady);
+      applyShadowPolicy(visible,'surface');visible.matrixAutoUpdate=false;
+      meshes.push(visible);group.add(visible);
       continue;
     }
     if(materialReady)pending.push(materialReady);

@@ -12,7 +12,7 @@ export function createForest(library,rocks,ground,packet){
   if(!library)return {group,count:0};
   const kinds=['pine_v1','pine_v2','pine_v3','pine_v4','pine_v5'].filter(k=>library.get(k)?.[1]);
   const [x0,y0,x1,y1]=ground.bounds,spacing=4.6,reach=92;
-  const taken=(packet.placements??[]).filter(p=>/pine|rock|hut|shed|shrine|gate|bedrock|schist/.test(p.asset));
+  const taken=(packet.placements??[]).filter(p=>p.room||/pine|rock|hut|shed|shrine|gate|bedrock|schist/.test(p.asset));
   const eye=packet.campaign?.rest?.camera?.eye,rows=new Map(),n=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);
   const q=new THREE.Quaternion(),lean=new THREE.Quaternion(),matrix=new THREE.Matrix4();
   let count=0;
@@ -25,7 +25,7 @@ export function createForest(library,rocks,ground,packet){
     if(py<y0&&(Math.abs(py-riverAt(px))<21||Math.abs(px-17)<11&&py>-104))continue;   // the river, and the view down to it
     const stand=fbm(px*.045+3,py*.045-6,3,211),h=ground.height(px,py);
     if(seeded(i,j,203)>.08+.92*smoothstep(stand,.40,.62))continue;
-    if(inside&&taken.some(p=>Math.hypot(p.x-px,p.y-py)<2.4))continue;
+    if(inside&&taken.some(p=>Math.hypot(p.x-px,p.y-py)<(p.room??2.4)))continue;
     if(eye&&Math.hypot(px-eye[0],py-eye[1])<9)continue;
     const kind=kinds[(seeded(i,j,204)*kinds.length)|0],level=inside&&ground.road(px,py)<22?1:2,size=(inside?1.15:1)+.6*seeded(i,j,205);
     // Coarse cells reject whole stands before the individual sphere tests.
@@ -46,7 +46,7 @@ export function createForest(library,rocks,ground,packet){
     ground.normalAt(px,py,n);
     const slope=1-n.y,want=.10+1.5*smoothstep(slope,.06,.34);
     if(seeded(i,j,223)>want*(.35+.9*smoothstep(fbm(px*.07-2,py*.07+5,3,223),.38,.62)))continue;
-    if(eye&&Math.hypot(px-eye[0],py-eye[1])<13)continue;
+    if(eye&&Math.hypot(px-eye[0],py-eye[1])<13||taken.some(p=>p.room&&Math.hypot(p.x-px,p.y-py)<p.room*.55+1))continue;
     const kind=outcrops[(seeded(i,j,224)*outcrops.length)|0],size=.8+1.0*seeded(i,j,225),level=road<14?0:1;
     lean.setFromUnitVectors(up,n.lerp(up,.45).normalize());
     q.setFromAxisAngle(up,seeded(i,j,226)*6.2832).premultiply(lean);
