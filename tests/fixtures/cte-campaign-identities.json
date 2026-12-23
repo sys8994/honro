@@ -75,10 +75,6 @@
         "ridge/3": {
           "kind": "crow",
           "role": "R3"
-        },
-        "ridge/4": {
-          "kind": "crow",
-          "role": "R3"
         }
       }
     },
