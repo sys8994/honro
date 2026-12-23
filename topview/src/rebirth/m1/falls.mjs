@@ -75,7 +75,7 @@ export function createFalls(falls,ground,look){
   const rowsOf=new THREE.InstancedInterleavedBuffer(new Float32Array(cards),6);
   mg.setAttribute('spot',new THREE.InterleavedBufferAttribute(rowsOf,4,0));mg.setAttribute('kind',new THREE.InterleavedBufferAttribute(rowsOf,2,4));mg.instanceCount=cards.length/6;
   const mist=new THREE.ShaderMaterial({name:'REBIRTH falls mist',transparent:true,depthWrite:false,...overWater,uniforms:{...wind,air:look.fog.fogColor},
-    vertexShader:`uniform vec4 rbWind;attribute vec4 spot;attribute vec2 kind;varying vec3 vMist;varying vec2 vCard;
+    vertexShader:`uniform vec4 rbWind;attribute vec4 spot;attribute vec2 kind;varying vec3 vMist;varying vec2 vCard;varying float vOver;
       void main(){
         float t=rbWind.z,age=fract(kind.y+t*mix(.75+kind.y*.5,.045,kind.x));
         vec3 at=spot.xyz;float size=spot.w,fade;
@@ -86,14 +86,16 @@ export function createFalls(falls,ground,look){
           at+=vec3(${dx.toFixed(3)},.12,${dy.toFixed(3)})*(age-.3)*2.6;size*=.8+.5*age;fade=sin(age*3.1416)*.26;
         }
         vec4 v=viewMatrix*vec4(at,1.);v.xy+=position.xy*size;
+        // Thin towards the water, so no card is seen to stand in it.
+        vOver=at.y+(position.x*viewMatrix[1][0]+position.y*viewMatrix[1][1])*size-${fz.toFixed(2)};
         vCard=position.xy;vMist=vec3(fade,kind);gl_Position=projectionMatrix*v;
       }`,
-    fragmentShader:`uniform vec3 air;uniform vec4 rbWind;varying vec3 vMist;varying vec2 vCard;
+    fragmentShader:`uniform vec3 air;uniform vec4 rbWind;varying vec3 vMist;varying vec2 vCard;varying float vOver;
       ${waterNoiseGlsl}
       void main(){
         float r=dot(vCard,vCard);if(r>1.)discard;
         float puff=waterNoise(vCard*2.3+vMist.z*31.+rbWind.z*vec2(.13,-.21))*.6+waterNoise(vCard*5.1+vMist.z*17.)*.4;
-        gl_FragColor=vec4(air*1.9+.018,(1.-r)*(1.-r)*smoothstep(.18,.75,puff)*vMist.x);
+        gl_FragColor=vec4(air*1.9+.018,(1.-r)*(1.-r)*smoothstep(.18,.75,puff)*vMist.x*smoothstep(-.02,.65,vOver));
       }`});
   owned.push(mist);
   const veil=new THREE.Mesh(mg,mist);veil.name='falls mist';veil.renderOrder=7;group.add(veil);

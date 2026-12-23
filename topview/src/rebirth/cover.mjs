@@ -114,13 +114,13 @@ export function createCover(models,ground,packet,spatial){
       const step=seeded(i,j,110)*.5+rise;
       const kind=step>1.18?'tall':step>.52?'meadow':'turf';
       put(kind+'_'+((r2*3)|0),x,y,(.72+.5*r3)*(.7+.3*Math.min(1,growth*1.4)),yaw,h,.9);
-    }else if(lush>.30&&seeded(i,j,114)<.30+.45*lush)put('turf_'+((r2*3)|0),x,y,.46+.26*r3,yaw,h,1);
+    }else if(lush>.30&&seeded(i,j,114)<.24+.38*lush)put('turf_'+((r2*3)|0),x,y,.46+.26*r3,yaw,h,1);
     const litter=seeded(i,j,107),trees=1-open;
     if(litter<(.035+.20*trees+.05*drift)*(1-.55*wear)*(1-bare*.5))put(pick('leaves',p),x,y,.75+.5*r2,yaw,h,1);
     else if(trees>.55&&wear<.4&&litter>1-.10*trees*(1-bare*.6))put(pick('needles',p),x,y,.8+.5*r2,yaw,h,1);
     const rare=seeded(i,j,108);
     // Loose stone gathers on worn edges, banks and under bare rock.
-    if(seeded(i,j,111)<.006+.10*damp+.07*stone*(1-stone)*4+.016*wear*(1-wear)*4)put(pick('pebbles',r0),x,y,.7+.8*r3,yaw,h,1);
+    if(road>1.3&&seeded(i,j,111)<.006+.10*damp+.07*stone*(1-stone)*4+.016*wear*(1-wear)*4)put(pick('pebbles',r0),x,y,.7+.8*r3,yaw,h,1);
     if(rare<.006*(1-.6*wear))put(pick('twigs',r0),x,y,.8+.5*r3,yaw,h,1);
     else if(rare>.965&&stone+damp>.2&&wear<.4)put(pick('moss',r0),x,y,.9+.8*r3,yaw,h,1);
     else if(rare>.9985&&open<.6&&wear<.3)put(pick('mushroom',r0),x,y,1,yaw,h,.6);
