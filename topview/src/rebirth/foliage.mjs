@@ -4,7 +4,7 @@ import {THREE} from '../../characters/world-api.mjs';
 // Vertex colour carries R occlusion, G sway, B hue.
 export const wind={rbWind:{value:new THREE.Vector4(.82,.57,0,1)}}; // direction, time, strength
 
-const backlight=`
+export const backlight=`
 #include <lights_physical_pars_fragment>
 void RE_Direct_Leaf(const in IncidentLight directLight,const in vec3 geometryPosition,const in vec3 geometryNormal,const in vec3 geometryViewDir,const in vec3 geometryClearcoatNormal,const in PhysicalMaterial material,inout ReflectedLight reflectedLight){
   RE_Direct_Physical(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
