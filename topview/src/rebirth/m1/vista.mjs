@@ -267,14 +267,14 @@ export function createVista(ground,look,crowns,home=[]){
     uniform vec4 rbWind;attribute vec4 spot;attribute float kind;varying vec2 vAt;varying vec2 vGain;
     void main(){vec4 v=viewMatrix*vec4(spot.xyz,1.);float far=length(v.xyz),t=rbWind.z;
       vAt=position.xy;vGain=vec2(spot.w*(.92+.05*sin(t*5.1+spot.x)+.03*sin(t*11.7+spot.z)),kind);
-      vec2 size=kind>2.5?vec2(max(1.5,far*.032)):kind>1.5?vec2(9.,4.2):vec2(far*.012);
+      vec2 size=kind>2.5?vec2(max(1.6,far*.042)):kind>1.5?vec2(9.,4.2):vec2(far*.012);
       float near_=min(15.,far*.4)/far;v.xyz*=near_;v.xy+=position.xy*size*near_;
       gl_Position=projectionMatrix*v;if(spot.w<=.002)gl_Position=vec4(2.,2.,2.,1.);}`,
   fragmentShader:`varying vec2 vAt;varying vec2 vGain;
     void main(){float r=length(vAt);if(r>1.)discard;float f=1.-r,a;vec3 c=vec3(1.,.50,.17);
-      if(vGain.y>2.5)a=f*f*(.17+.52*exp(-r*r*12.))+1.7*exp(-r*r*150.);
-      else if(vGain.y>1.5)a=f*f*.17;
-      else a=f*f*.20+smoothstep(.36,.10,r)*.95;
+      if(vGain.y>2.5)a=f*f*(.20+.80*exp(-r*r*14.))+3.4*exp(-r*r*210.);
+      else if(vGain.y>1.5)a=f*f*.27;
+      else a=f*f*.34+smoothstep(.36,.10,r)*1.9;
       gl_FragColor=vec4(c*a*vGain.x,1.);}`})));
   far.name='REBIRTH far lamps';far.renderOrder=6;far.frustumCulled=false;far.raycast=()=>{};far.visible=false;far.userData.overAir=true;
   const lens=new THREE.Vector3(Infinity,0,0);let turn=0,last=0;
