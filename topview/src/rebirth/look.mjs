@@ -7,7 +7,7 @@ const polar=(azimuth,altitude)=>{const a=azimuth*Math.PI/180,h=altitude*Math.PI/
 export const dusk={
   // key light
   sun:c(1,.60,.32),strength:7.2,direction:polar(-158,15.5),shadow:1,
-  sky:c(.42,.44,.62),ground:c(.30,.22,.16),fill:2.15,environment:2.8,
+  sky:c(.42,.44,.62),ground:c(.30,.22,.16),fill:1.95,environment:2.5,
   // sky dome
   zenith:c(.060,.095,.235),middle:c(.235,.215,.330),rim:c(.56,.37,.36),glow:c(1.05,.46,.17),ember:c(1.5,.42,.08),
   cloudLit:c(1.75,.86,.52),cloudShade:c(.225,.185,.270),sunDisk:c(38,17,6),skySun:polar(-158,8.5),
@@ -26,7 +26,7 @@ export const dusk={
 export const ember={
   ...dusk,
   sun:c(1,.54,.31),strength:7.6,direction:polar(-157,18),
-  sky:c(.36,.42,.60),ground:c(.28,.20,.15),fill:2.2,environment:2.6,
+  sky:c(.36,.42,.60),ground:c(.28,.20,.15),fill:1.95,environment:2.25,
   zenith:c(.034,.064,.185),middle:c(.135,.150,.290),rim:c(.40,.27,.33),glow:c(.86,.33,.15),ember:c(1.7,.44,.08),
   cloudLit:c(1.05,.44,.36),cloudShade:c(.105,.105,.190),sunDisk:c(0,0,0),skySun:polar(-158,3.2),
   cloudShape:[.47,.86,.40],starlight:.25,
@@ -41,7 +41,7 @@ export const ember={
 export const nightfall={
   ...dusk,
   sun:c(.60,.76,1),strength:7.8,direction:polar(-152,31),
-  sky:c(.29,.41,.68),ground:c(.17,.17,.20),fill:3.35,environment:2.7,
+  sky:c(.29,.41,.68),ground:c(.17,.17,.20),fill:2.25,environment:1.85,
   zenith:c(.022,.044,.135),middle:c(.062,.105,.215),rim:c(.165,.175,.300),glow:c(.30,.13,.10),ember:c(.80,.21,.05),
   cloudLit:c(.30,.20,.27),cloudShade:c(.050,.070,.140),sunDisk:c(0,0,0),skySun:polar(-158,1.2),
   cloudShape:[.45,.84,.34],starlight:.85,
@@ -57,7 +57,7 @@ export const nightfall={
 export const summit={
   ...nightfall,
   sun:c(.66,.80,1),strength:8.6,direction:polar(-64,33),
-  sky:c(.24,.38,.72),ground:c(.10,.13,.20),fill:2.7,environment:2.2,
+  sky:c(.24,.38,.72),ground:c(.10,.13,.20),fill:1.9,environment:1.6,
   zenith:c(.009,.022,.082),middle:c(.026,.056,.142),rim:c(.075,.115,.225),glow:c(.05,.06,.10),ember:c(.05,.04,.05),
   cloudLit:c(.26,.34,.50),cloudShade:c(.022,.036,.082),skySun:polar(-158,.4),
   cloudShape:[.40,.80,.30],starlight:1.25,moonlight:1,
