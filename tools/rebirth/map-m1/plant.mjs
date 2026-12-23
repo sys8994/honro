@@ -28,8 +28,16 @@ export function plant(land,{inn,spots,onRock}){
   // Moved with the walk: the knot tree, the last lantern, two ferns that stir.
   // (placed by build through inn.moved)
 
+  // The lens hangs 7.3 m south of 설오 and 6.6 m above him. A crown on that line
+  // hides him and whatever he fights, so no pine may stand there.
+  const walked=land.climb.flatMap(l=>l.map(r=>r.slice(0,3)));
+  const veils=(x,y,k,ext)=>{
+    const base=land.at(x,y),low=base+2.4*k+ext,high=base+6.6*k+ext;let hidden=0;
+    for(const [px,py,pz] of walked){const dy=y-py;if(dy>.8&&dy<9&&Math.abs(x-px)<1.9*k){const z=pz+1+dy*.9;if(z>low&&z<high)hidden++;}}
+    return hidden>1;
+  };
   // Pines. Stands gather on shoulders and leave the trail its sky.
-  let n=0;
+  let n=0,veiled=0;
   const step=2.7;
   for(let j=0;j<60;j++)for(let i=0;i<58;i++){
     const x=-60+(i+.5+(hash(i,j,1)-.5)*.95)*step*.86,y=-62+(j+.5+(hash(i,j,2)-.5)*.95)*step*.9;
@@ -52,8 +60,11 @@ export function plant(land,{inn,spots,onRock}){
     if(hash(i,j,3)>want)continue;
     const scale=.86+.62*hash(i,j,4)*(level>22?.6:1);
     if(!clear(x,y,.95))continue;
-    put(hash(i,j,6)<.55?'pine_a':'pine_b','pine-m1-'+(++n),x,y,Math.min(1.55,scale),pineKind(1000+i*97+j*13));
+    const kind=pineKind(1000+i*97+j*13);
+    if(veils(x,y,Math.min(1.55,scale),kind.trunkExtension)){veiled++;continue;}
+    put(hash(i,j,6)<.55?'pine_a':'pine_b','pine-m1-'+(++n),x,y,Math.min(1.55,scale),kind);
   }
+  console.log('pines',n,'left out for the view',veiled);
   // Loose rock below the walls, on banks and as cover beside each clearing.
   const cover=[
     ['rock_large',29.6,26.6,.95],['rock_large',22.0,26.4,.9],['rock_small',29.0,22.6,1.2],['rock_large',16.2,21.2,.8],['schist',25.6,16.6,1.1],

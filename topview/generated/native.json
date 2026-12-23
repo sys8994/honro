@@ -130,8 +130,8 @@
   "campaignRevisions": {
     "1": {
       "mapId": "act1-01-cte2",
-      "elevationRevision": "cte1-09cc10ea44c41ab3",
-      "bindingRevision": "cte-act1-bbda8ffeb41a1529"
+      "elevationRevision": "cte1-80b9786a4993aa97",
+      "bindingRevision": "cte-act1-5651767b8b769ecd"
     },
     "2": {
       "mapId": "act1-02-cte2",
