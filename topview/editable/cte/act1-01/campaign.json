@@ -243,7 +243,7 @@
         -37
       ],
       "kind": "hound",
-      "level": 3,
+      "level": 2,
       "role": "R3"
     },
     "ridge/2": {
@@ -252,7 +252,7 @@
         -42
       ],
       "kind": "hound",
-      "level": 3,
+      "level": 2,
       "role": "R3"
     },
     "ridge/3": {

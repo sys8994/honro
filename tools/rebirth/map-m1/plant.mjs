@@ -57,6 +57,7 @@ export function plant(land,{inn,spots,onRock}){
     // Views kept open: up the gorge from the walk, and out over the lip of the yard.
     if(y<58&&y>14&&x<22&&x>-2&&water(x,y)<9)want*=.22;
     if(y>9&&y<22&&x<-9&&x>-27)want*=.35;
+    if(x>13&&x<21.6&&y<-50.5)continue;               // the river, seen through the gate of the pass
     if(hash(i,j,3)>want)continue;
     const scale=.86+.62*hash(i,j,4)*(level>22?.6:1);
     if(!clear(x,y,.95))continue;
