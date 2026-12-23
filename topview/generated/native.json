@@ -6,7 +6,7 @@
     "topview/generated/act1-title-markup.2a48b7d77e4deb71.mjs",
     "topview/generated/core.b3cb170bc2e87bfe.mjs",
     "topview/generated/ordered-common-3.73fd419bc071330d.mjs",
-    "topview/generated/act1-campaign-rules.0fc299e0e1fde8ba.mjs",
+    "topview/generated/act1-campaign-rules.1783043be7598e6b.mjs",
     "topview/generated/chapter.b68ab87ea61bd6d2.mjs",
     "topview/generated/ordered-common-13.18912232d15940aa.mjs",
     "web/runtime/party-alias.f1e4421ebc670267.js",
@@ -3331,9 +3331,9 @@
       "sha256": "73fd419bc071330ddfd9f79468c3b93dce8827a953b139a6b023b3130f683bf0"
     },
     {
-      "path": "topview/generated/act1-campaign-rules.0fc299e0e1fde8ba.mjs",
-      "bytes": 747196,
-      "sha256": "0fc299e0e1fde8baf52700ac5661d2d4f868975f32489bc45ff3d824a08f7345"
+      "path": "topview/generated/act1-campaign-rules.1783043be7598e6b.mjs",
+      "bytes": 747167,
+      "sha256": "1783043be7598e6b3de3162e1a3cf99d84d217208dccda4aa4215fec175e80fa"
     },
     {
       "path": "topview/generated/chapter.b68ab87ea61bd6d2.mjs",
