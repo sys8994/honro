@@ -75,15 +75,15 @@ void main(){
       float len=length(flat_)+1e-5;
       float gamma=sign(dot(ortho,flat_))*acos(clamp(dot(flat_,v)/len,-1.,1.));
       float c0=cos(gamma+PI*.5),c1=cos(gamma-PI*.5);
-      vec2 best=vec2(c0,c1);
+      vec2 best=vec2(c1,c0);
       for(int j=0;j<5;j++){
         float s=(float(j)+.35+.65*fract(noise*7.13+float(i)*.37))/5.;s*=s;
         vec2 o=step2*s;o*=max(1.,(1.5+float(j))/max(1e-3,length(o/texel)));
         vec3 q0=at(home-o)-p,q1=at(home+o)-p;
         float l0=length(q0)+1e-5,l1=length(q1)+1e-5;
         float k0=1.-smoothstep(occlusion.x*.35,occlusion.x*1.15,l0),k1=1.-smoothstep(occlusion.x*.35,occlusion.x*1.15,l1);
-        best.x=max(best.x,mix(c0,dot(q0,v)/l0-.035,k0));
-        best.y=max(best.y,mix(c1,dot(q1,v)/l1-.035,k1));
+        best.x=max(best.x,mix(c1,dot(q0,v)/l0-.035,k0));
+        best.y=max(best.y,mix(c0,dot(q1,v)/l1-.035,k1));
       }
       float h0=-acos(clamp(best.x,-1.,1.)),h1=acos(clamp(best.y,-1.,1.));
       h0=gamma+max(h0-gamma,-PI*.5);h1=gamma+min(h1-gamma,PI*.5);

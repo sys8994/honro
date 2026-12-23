@@ -14,7 +14,9 @@ function eventLines(app,ev){const b=app.engine.b;if(b.honroCustom)return ev.line
  if(id===9&&ev.id==='evac-crows')key='9.evac-crows.'+(b.honroStaging?.hidden?.['npc-sodan']?'sodanHidden':(hs.receivers||0)>=2?'receiversReady':'sodanVisible');
  const rows=C.rows(key);if(rows.length&&id===1)return lampLines(b,rows);return rows.length?rows:ev.lines||[];
 }
-const lampLines=(b,rows)=>{const lit=C.lampsLit(b);return rows.map(([who,text,{litText,...meta}])=>[who,lit&&litText||text,meta]);};
+// The flock may already lie under the dead tree when he gets there.
+const flockDown=b=>!(b?.units||[]).some(u=>u.side===1&&!u.dead&&u.hp>0&&(u.honroVariant||u.honroType)==='crow');
+const lampLines=(b,rows)=>{const lit=C.lampsLit(b),downed=flockDown(b);return rows.map(([who,text,{litText,downedText,...meta}])=>[who,lit&&litText||downed&&downedText||text,meta]);};
 function interaction(app,m){const b=app.engine.b;if(b.honroCustom)return m.lines||null;if(!C.active(b))return (b.honroNarrativeRevision===1?V:G.HonroStoryContentV0).interaction(app,m);const hs=b.honroState,id=b.honroStage;
  if(m.action==='readSite')return C.rows(id+'.'+m.id);
  if(m.action==='ledger')return C.rows('interaction.ledger');

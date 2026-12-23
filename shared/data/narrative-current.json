@@ -6669,7 +6669,8 @@
           "storyTitle": "연목 고갯길 · 고개에 모인 새들",
           "delivery": "dialogue",
           "rowId": "1.events.more:65cceddfa8",
-          "portraitExpression": "base"
+          "portraitExpression": "base",
+          "downedText": "새들까지 눈이 뒤집혔군. 나무꾼은 이 밑을 어떻게 지났나."
         }
       ]
     ],
