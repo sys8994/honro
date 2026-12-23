@@ -1,6 +1,7 @@
 import {assignment} from './monster-behavior.mjs';
 import {riverLocations} from './river-chapters.mjs';
 import {center} from './terrain.mjs';
+import {placeLamps} from './rebirth/m1/pass-rules.mjs';
 
 const G=globalThis;
 
@@ -71,6 +72,7 @@ export function prepareMap3(b,space,stage){
       // These native anchors are used by the story camera after projection.
       b.honroMapAnchors[id].tvSite=key;
     }
+    placeLamps(b,space.map);
     // What others left along the road. Looking costs nothing and gives 설오's
     // own reading of it; the words are in the narrative catalogue.
     for(const id of Object.keys(space.map.anchors))if(id.startsWith('trace-'))
