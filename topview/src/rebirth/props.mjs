@@ -72,7 +72,7 @@ export function createArtSet(libraries,ground){
     return result;
   }
   return {
-    tiers,models,hidden,
+    tiers,models,hidden,get count(){return standing.size;},
     resolve(object,transform){
       if(hidden.has(object.id))return nothing;
       const asset=object.asset,family=families[asset]??families[object.modelAsset];

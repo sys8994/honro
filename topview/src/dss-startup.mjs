@@ -158,6 +158,11 @@ export function startDss(product){
         status();
       }
     }
+    if(document.documentElement.dataset.honroPreview?.startsWith('rebirth-r3')){
+      import('./rebirth/entry.mjs').then(({addFieldPicker})=>{
+        if(next===title&&next.isConnected&&!departure)addFieldPicker(next,owner);
+      });
+    }
     performance.mark('honro-title-app');
     prefetchTavern(next);
   };

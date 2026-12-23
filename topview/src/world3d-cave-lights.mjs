@@ -142,7 +142,7 @@ export function cavePracticalLights(world,renderer){
     }
     const slot=slots[lit++];
     slot.position.copy(at);slot.color.copy(color);slot.distance=reach;
-    slot.intensity=power*(1+.065*Math.sin(time*5+phase)+.042*Math.sin(time*10.3+phase));
+    slot.intensity=phase===null?power:power*(1+.065*Math.sin(time*5+phase)+.042*Math.sin(time*10.3+phase));
   }
   function uploadLights(camera){
     packed=textureLimit>0&&slots.length<=textureLimit;
@@ -197,7 +197,11 @@ export function cavePracticalLights(world,renderer){
       }
       const previousLit=lit;
       lit=0;
-      if(skip||!fixtures.length&&!b?.fires?.length&&!b?.embers?.length&&!scenery?.heat.size&&!scenery?.cinders.length){
+      let attached;
+      if(frame?.actors)for(const entry of frame.actors.values()){
+        if(entry.attachedLights&&entry.root.visible)(attached??=[]).push(...entry.attachedLights);
+      }
+      if(skip||!attached&&!fixtures.length&&!b?.fires?.length&&!b?.embers?.length&&!scenery?.heat.size&&!scenery?.cinders.length){
         group.removeFromParent();
         for(let i=0;i<previousLit;i++)slots[i].intensity=0;
         display?.begin();display?.end();
@@ -212,6 +216,9 @@ export function cavePracticalLights(world,renderer){
         ndc.copy(at).project(camera);
         return ndc.z<=1&&ndc.z>=-1&&Math.abs(ndc.x)<1.48&&Math.abs(ndc.y)<1.55;
       };
+      if(attached)for(const lamp of attached){
+        light(lamp.getWorldPosition(fireAt),lamp.intensity,lamp.distance,time,null,lamp.color);
+      }
       for(const {id,parent,at,light:origin,style:[h,power,reach],phase,steady,scale} of fixtures){
         if(field?.broken.has(id)||field?.broken.has(parent))continue;
         const k=steady?1:Math.min(1,gain*1.35);

@@ -44,12 +44,14 @@ test('the real tavern pelvis, interaction root and first grounded step agree',as
   assert(Math.hypot(rest.route[0].x-rest.seatedPose.feet[0].x,rest.route[0].y-rest.seatedPose.feet[0].z)<.2);
 });
 
-test('flying arrows shrink without changing launch length or the tip origin',()=>{
+test('flying arrows use the launch scale once and preserve the tip origin',()=>{
   const before={...arrowShaftLength},world=new THREE.Group();
   const draw=new WorldProjectiles(world,{},112.5,undefined,false,false,true,false,false,false);
   const p={id:1,skill:'A01',xyz:{x:1,y:2,z:3,vx:10,vy:0,vz:0},trail:[]};
   draw.shot(p,1/30);
-  assert(Math.abs(draw.pose.scale.x-displayScale.arrow*.8)<1e-9);
+  // R5 M3 removed a second 0.8 multiplier. A01 stays 728 mm in flight.
+  assert.equal(draw.pose.scale.x,displayScale.arrow);
+  assert(Math.abs(.910*draw.pose.scale.x-.728)<1e-9);
   assert.deepEqual(draw.pose.position.toArray(),[1,3,2]);
   assert.deepEqual(arrowShaftLength,before);
   draw.dispose();

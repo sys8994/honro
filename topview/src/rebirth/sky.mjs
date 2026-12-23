@@ -173,6 +173,9 @@ export function createSkyEnvironment(renderer,shared,moods){
     return generator.fromScene(stage,.012,.1,40);
   });
   generator.dispose();
+  if(filtered.length===1)return {texture:filtered[0].texture,blend(){},dispose(){
+    filtered[0].dispose();box.geometry.dispose();box.material.dispose();
+  }};
   const {width,height,texture}=filtered[0];
   const mixed=new THREE.WebGLRenderTarget(width,height,{type:texture.type,format:texture.format,colorSpace:texture.colorSpace,
     minFilter:texture.minFilter,magFilter:texture.magFilter,generateMipmaps:false,depthBuffer:false});

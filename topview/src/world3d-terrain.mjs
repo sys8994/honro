@@ -569,7 +569,7 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
     const codes=key==='bodyRock'?(packet.surfaceEffects?.bodyVisual?walls?.codes??packet.surfaceEffects.bodyVisual:undefined)
       :key==='cliff'?packet.surfaceEffects?.cliffVisual:key==='cteSteep'?indexed?.caveCodes:undefined;
     const normals=key==='bodyRock'?rockNormals(positions,codes):indexed?.normals??packet.surfaceNormals?.[key];
-    const geometry=rebirth&&key==='bodyRock'?rebirth.rock(positions):geometryFor(positions,key==='cteSteep'||key==='bodyRock'?'cliff':key,fields,
+    const geometry=rebirth?.rock&&key==='bodyRock'?rebirth.rock(positions):geometryFor(positions,key==='cteSteep'||key==='bodyRock'?'cliff':key,fields,
       packet.surfaceUVs?.[key],normals,art,indexed?.indices,codes);
     const connector=!packet.cte&&art?.materialFinish&&!map.meta.map3&&(packet.elevationRevision?(key==='ramp'):isConnectorSurface(key));
     const rockRamp=connector&&key==='ramp'&&art.rockRamp;

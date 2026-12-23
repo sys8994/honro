@@ -18,7 +18,7 @@ export function createForest(library,rocks,ground,packet){
   for(let j=0,y=y0-reach;y<y1+reach;j++,y=y0-reach+j*spacing)for(let i=0,x=x0-reach;x<x1+reach;i++,x=x0-reach+i*spacing){
     const px=x+(seeded(i,j,201)-.5)*spacing*1.1,py=y+(seeded(i,j,202)-.5)*spacing*1.1;
     const inside=px>x0&&px<x1&&py>y0&&py<y1,free=ground.wild(px,py);
-    if(inside&&(free<.92||ground.road(px,py)<9||Math.hypot(px-ground.yard.x,py-ground.yard.y)<16))continue;
+    if(inside&&(!ground.yard||free<.92||ground.road(px,py)<9||Math.hypot(px-ground.yard.x,py-ground.yard.y)<16))continue;
     ground.normalAt(px,py,n);
     if(n.y<.70)continue;
     const stand=fbm(px*.045+3,py*.045-6,3,211),h=ground.height(px,py);
@@ -40,7 +40,7 @@ export function createForest(library,rocks,ground,packet){
   if(outcrops.length)for(let j=0,y=y0-26;y<y1+26;j++,y=y0-26+j*grid)for(let i=0,x=x0-26;x<x1+26;i++,x=x0-26+i*grid){
     const px=x+(seeded(i,j,221)-.5)*grid,py=y+(seeded(i,j,222)-.5)*grid;
     const inside=px>x0&&px<x1&&py>y0&&py<y1,road=inside?ground.road(px,py):30;
-    if(inside&&(ground.wild(px,py)<.95||road<8||Math.hypot(px-ground.yard.x,py-ground.yard.y)<17))continue;
+    if(inside&&(!ground.yard||ground.wild(px,py)<.95||road<8||Math.hypot(px-ground.yard.x,py-ground.yard.y)<17))continue;
     ground.normalAt(px,py,n);
     const slope=1-n.y,want=.10+1.5*smoothstep(slope,.06,.34);
     if(seeded(i,j,223)>want*(.35+.9*smoothstep(fbm(px*.07-2,py*.07+5,3,223),.38,.62)))continue;

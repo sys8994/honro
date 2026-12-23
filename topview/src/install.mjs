@@ -157,9 +157,9 @@ product.prepareTrainingActor=app=>{
 };
 product.suspendFrame=app=>suspendFrame(app)||holdScene(app);
 let destination;
-function trimFields(){
+function trimFields(limit=2){
   for(const [key,chapter] of loaded){
-    if(loaded.size<=2)break;
+    if(loaded.size<=limit)break;
     if(key===destination||chapter.Scene.active)continue;
     loaded.delete(key);
     chapter.Scene.dispose();
@@ -206,7 +206,12 @@ function campaignPacket(id,hint=false){
 }
 async function loadField(id,version=defaultVersion(id),prefetch=false){
   const key=fieldKey(id,version);
-  if(!prefetch)destination=key;
+  if(!prefetch){
+    destination=key;
+    // Retire cold CPU packets before decoding the next large preview map.
+    // Keep the requested field and any live rest/battle owner for handoff.
+    if(document.documentElement.dataset.honroPreview?.startsWith('rebirth-r3'))trimFields(0);
+  }
   if(loaded.has(key))return loaded.get(key);
   if(loading.has(key))return loading.get(key);
   const promise=(async()=>{
@@ -474,7 +479,10 @@ function prepare(b,stage,spatial) {
 function minimapGround(chapter){
   const {map,field,images,packet,spatial}=chapter,{left,top,width:W,height:H}=minimapFrame(chapter);
   const cv=document.createElement('canvas');cv.width=460;cv.height=Math.round(460*H/W);
-  const c=cv.getContext('2d'),preview=new Image();
+  // This immutable 460px canvas is repeatedly read by the HUD. Rasterize
+  // each terrain batch as it is produced. Otherwise the first drawImage
+  // can flush the entire map on the same GPU queue as the first world frame.
+  const c=cv.getContext('2d',packet?.cte?{willReadFrequently:true}:{}),preview=new Image();
   const trees=map.objects.slice().sort((a,b)=>a.y-b.y);
   const blocked=riverPath(map.blockedWater||[]),water=riverPath(map.river||[]);
   async function paint(){

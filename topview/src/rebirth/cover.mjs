@@ -41,7 +41,7 @@ export function createCover(models,ground,packet,spatial){
   const blades=grassKinds.flatMap(k=>[k+'_0',k+'_1',k+'_2']);
   const pick=(prefix,r)=>{const list=kinds.filter(k=>k.startsWith(prefix));return list[Math.min(list.length-1,(r*list.length)|0)];};
   const cells=new Map(),matrix=new THREE.Matrix4(),q=new THREE.Quaternion(),lean=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0),n=new THREE.Vector3(),scale=new THREE.Vector3(),at=new THREE.Vector3();
-  const [px0,py0,px1,py1]=ground.play,route=packet.campaign.rest.route;
+  const [px0,py0,px1,py1]=ground.play;
   const solid=[];
   for(const p of packet.placements??[]){
     const r=/^(pine_|naru)/.test(p.asset)?.34:/^(hut|shed|tavern-daybed)$/.test(p.asset)?1.9:/^(fern|mountain-grass|shrub)/.test(p.asset)?.12:p.radius??0;
@@ -70,12 +70,12 @@ export function createCover(models,ground,packet,spatial){
     count++;
   }
   const spacing=.40;
-  const x0=Math.min(px0,ground.yard.x-16),x1=px1+3,y0=py0-3,y1=Math.max(py1,82);
+  const x0=ground.yard?Math.min(px0,ground.yard.x-16):px0-3,x1=px1+3,y0=py0-3,y1=ground.yard?Math.max(py1,82):py1+3;
   for(let j=0;j*spacing<y1-y0;j++)for(let i=0;i*spacing<x1-x0;i++){
     const r0=seeded(i,j,101),r1=seeded(i,j,102),r2=seeded(i,j,103),r3=seeded(i,j,104);
     const x=x0+(i+r0)*spacing,y=y0+(j+r1)*spacing;
     const field=x>px0-3&&y>py0-3&&x<px1+3&&y<py1+3;
-    const road=ground.road(x,y),yard=Math.hypot(x-ground.yard.x,y-ground.yard.y);
+    const road=ground.road(x,y),yard=!ground.yard?Infinity:Math.hypot(x-ground.yard.x,y-ground.yard.y);
     if(!field&&road>10&&yard>15)continue;
     const soil=ground.soil(x,y),stone=ground.stone(x,y),damp=ground.damp(x,y),open=ground.open(x,y);
     const clump=fbm(x*.33+4,y*.33-8,3,121),drift=fbm(x*.17-6,y*.17+2,3,131);

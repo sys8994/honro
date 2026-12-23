@@ -35,7 +35,16 @@ test('only the current connected submission unlocks play, even after a lost fram
   valid=true;second.paint();
   valid=false;raf.shift()();
   assert.ok(app.root.inert&&!shown);
+  let waits=0,deleted=0;
+  app.scene.entryContext=()=>({
+    fenceSync:()=>({}),flush(){},isContextLost:()=>false,isSync:()=>true,TIMEOUT_EXPIRED:1,
+    clientWaitSync(sync,flags,timeout){assert.equal(timeout,0);return ++waits===1?1:2;},
+    deleteSync(){deleted++;}
+  });
   valid=true;second.paint();raf.shift()();
+  assert.ok(second.submitted&&app.root.inert&&!shown&&!deleted);
+  raf.shift()();
+  assert.equal(deleted,1);
   assert.equal(holdScene(app),false);
   assert.equal(shown,1);
   assert.ok(!app.root.inert&&!app.modal.inert&&!listeners.size);
