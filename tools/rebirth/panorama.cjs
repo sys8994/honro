@@ -5,7 +5,10 @@
 const path=require('path');
 const sharp=require(path.resolve(__dirname,'../../node_modules/sharp'));
 const out=process.argv[2]||path.resolve(__dirname,'../../topview/assets/rebirth/sky/mountains.webp');
-const W=8192,H=704,LOW=-3,HIGH=17,NEAR=230,FAR=14000,EYE=4;
+const W=8192,H=704,LOW=-3,HIGH=17,NEAR=230,FAR=14000,EYE=24;
+// The first kilometre belongs to the painted ranks of m1/vista.mjs. NEAR stays
+// the zero of the distance code that the sky shader reads.
+const FIRST=1050;
 const sun=[-.72*Math.cos(.24),-.69*Math.cos(.24),Math.sin(.24)*1.5];{const l=Math.hypot(...sun);sun.forEach((v,i)=>sun[i]=v/l);}
 function hash(x,y,s){let h=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(s,1274126177);h=Math.imul(h^h>>>13,1274126177);return ((h^h>>>16)>>>0)/4294967296;}
 // value noise with analytic derivative (quintic)
@@ -28,14 +31,20 @@ function ridge(x,y,s,seed){let sum=0,amp=1,f=1/s,n=0;
  for(let o=0;o<6;o++){noise(x*f+seed*3.7,y*f-seed*2.1,seed+o);const q=2*nd[0]-1,m=1.01-Math.sqrt(q*q+.02);
   sum+=amp*(o<2?m*m*1.15:lerp(nd[0],m,.4));n+=amp;amp*=.44;f*=2.07;const t=x*.8-y*.6;y=x*.6+y*.8;x=t;}
  return sum/n;}
+// The two summits the pass looks out on, and one behind the inn's valley.
+// Bearing from north, distance, height and breadth in metres.
+const peaks=[[-15,6400,760,1250,91],[-27,7600,560,1500,92],[33,8200,640,1700,93],[52,6900,420,1500,94],[197,7400,620,1700,95],[158,8600,560,1900,96]].map(([b,r,h,w,k])=>({c:Math.sin(b*Math.PI/180),s:-Math.cos(b*Math.PI/180),r,h,w,k}));
 function height(x,y,r){
  // Ranks of overlapping ridges: near wooded spurs, foothills, the main range, the far watershed.
  let h=relief(x*2,y*2)*18*sm(150,700,r)-sm(150,500,r)*9;
  h+=sm(420,1100,r)*(ridge(x,y,980,31)*175-62)*(1-.35*sm(2500,5000,r));
  h+=sm(1500,3400,r)*(ridge(x,y,2300,57)*560-190);
  h+=sm(4200,8200,r)*(ridge(x,y,4300,83)*1550-420);
+ for(const p of peaks){const u=(x*p.c+y*p.s-p.r)/p.w,v=(y*p.c-x*p.s)/p.w,d=Math.hypot(u,v);if(d>2.6)continue;
+  // A crowned massif: steep shoulders, broken along its own ridge lines.
+  h+=p.h*Math.exp(-Math.pow(d,1.35)*1.5)*(.62+.62*ridge(x,y,p.w*.62,p.k));}
  return h;}
-const FN=Math.log(NEAR),FF=Math.log(FAR);
+const FN=Math.log(NEAR),FS=Math.log(FIRST),FF=Math.log(FAR);
 function trees(x,y,r){ // conifer crowns, only where a crown covers pixels
  const k=1-sm(2600,5200,r);if(k<=0)return 0;
  const s=7.2,i=Math.floor(x/s),j=Math.floor(y/s);let best=0;
@@ -48,7 +57,7 @@ for(let c=0;c<W;c++){
  const a=(c+.5)/W*Math.PI*2-Math.PI,ca=Math.cos(a),sa=Math.sin(a);let top=H; // rows counted from the top
  let prevE=-90;
  for(let k=0;k<STEPS&&top>0;k++){
-  const r=Math.exp(lerp(FN,FF,(k+hash(c,k,77)*.5)/STEPS)),x=ca*r,y=sa*r;
+  const r=Math.exp(lerp(FS,FF,(k+hash(c,k,77)*.5)/STEPS)),x=ca*r,y=sa*r;
   const g=height(x,y,r),t=trees(x,y,r),e=Math.atan2(g+t-EYE,r)*180/Math.PI;
   if(e<=prevE)continue;prevE=e;
   const row=Math.max(0,Math.ceil((HIGH-e)/(HIGH-LOW)*H));if(row>=top)continue;
@@ -59,7 +68,9 @@ for(let c=0;c<W;c++){
   const tex=lerp(.82+.3*noise(x/90,y/90,40),.38+.85*crown,near)*(.8+.4*noise(x/26,y/26,41));
   const slope=1-nz,sky=(.55+.45*nz)*tex*(1-slope*.25);
   const R=Math.min(255,255*lit*(.45+.55*tex)),G=Math.min(255,170*sky),B=Math.min(250,Math.round(250*(Math.log(r)-FN)/(FF-FN)));
-  for(let q=row;q<top;q++){const i=(q*W+c)*3,f=Math.min(1,(q-row)/18);px[i]=R*lerp(1,.8,f*near);px[i+1]=G*lerp(1,.72,f*near);px[i+2]=B;}
+  // Under the first rank there is no more ground to draw: let it go flat, not streaky.
+  const last=top===H?1:0;
+  for(let q=row;q<top;q++){const i=(q*W+c)*3,f=Math.min(1,(q-row)/18),g=last*Math.min(1,(q-row)/7);px[i]=lerp(R*lerp(1,.8,f*near),46,g);px[i+1]=lerp(G*lerp(1,.72,f*near),52,g);px[i+2]=B;}
   top=row;
  }
 }

@@ -262,6 +262,7 @@ function prepareSpawn(b,st,a,hero){
      // Every authored spawn names its level; there is no stage-level fallback.
      const kind=ambush?'crow':a.kind,u=W.createEnemy(b,{kind,level:a.level,x,y,elite:!!a.elite,index:id,absolute:Number.isFinite(a.airY)});
    if(ambush)u.y=y;
+   if(a.actor)Object.assign(u,a.actor);   // a named, larger beast of an authored wave
    if(a.tvAuthored)Object.assign(u,{x:a.x,y:a.y+u.h*.5});
    const space={...b,units:[...b.units,...list]},flying=!!W.archetypes[kind]?.flying;
    // Authored opt-in: reserve the same full-body air clearance used by flying

@@ -6,7 +6,7 @@
       "story": [
         [
           "설오",
-          "나무꾼이 이 길로 올라갔겠지. 수레나 발자국이 남았는지 살펴보자.",
+          "길목 등이 꺼져 있군. 불부터 붙이고, 나무꾼이 올라간 자국을 찾아보자.",
           {
             "rowId": "1.story:ef0399ec3f",
             "direction": [
@@ -37,6 +37,24 @@
       "outro": [
         [
           "설오",
+          "켜 둔 등이 아직 다 살아 있군. 나무꾼도 저 불을 보고 내려가겠지.",
+          {
+            "rowId": "1.outro:lamps-lit",
+            "portraitExpression": "base",
+            "requiresLampsLit": true
+          }
+        ],
+        [
+          "설오",
+          "올라온 길이 어둡군. 나무꾼은 저 길을 더듬어 내려가겠지. 등을 더 켜 두고 올걸.",
+          {
+            "rowId": "1.outro:lamps-dark",
+            "portraitExpression": "base",
+            "requiresLampsLit": false
+          }
+        ],
+        [
+          "설오",
           "말이 쓰러지자마자 산개가 날뛰었다…… 죽은 몸에서 무언가 옮겨 붙는 건가.",
           {
             "rowId": "1.outro:a2be4fb926",
@@ -56,7 +74,7 @@
       "narration": [
         "설오는 사라진 고향 사람들을 찾으러 연목으로 왔다. 그들을 배에 태웠다는 뱃사공 홍만이 이곳 나루에 산다고 했다."
       ],
-      "storySummary": "설오는 고갯길의 수레 밑에 숨었던 나무꾼을 찾았다. 나무꾼은 밤중에 산에서 종이 울렸다고 했고, 강 건너로 장례 행렬이 지나간다는 소식도 전했다. 설오는 나무꾼을 주막으로 돌려보내고 고개를 넘었다.",
+      "storySummary": "설오는 등이 모두 꺼진 고개를 올라 바위 밑에 숨어 있던 나무꾼을 찾았다. 나무꾼은 밤중에 산에서 종이 울렸다고 했고, 강 건너로 장례 행렬이 지나간다는 소식도 전했다. 설오는 나무꾼을 주막으로 돌려보내고 고개를 넘었다.",
       "goal": "나무꾼을 찾는다",
       "narrationArt": "road"
     },
@@ -6632,7 +6650,7 @@
     "1.events.cart": [
       [
         "설오",
-        "길에 수레가 멈춰 있군. 산개를 떼어 내고 나무꾼의 흔적을 찾아보자.",
+        "나무꾼의 수레다. ……다리 건너에서 또 온다. 건너오기 전에 맞혀야겠어.",
         {
           "storyId": "act1-v6:event-1-cart",
           "storyTitle": "연목 고갯길 · 수레 뒤의 기척",
@@ -6645,13 +6663,14 @@
     "1.events.more": [
       [
         "설오",
-        "머리 위에서 까마귀 떼가 내리꽂힌다. 위쪽 사선도 봐야겠군.",
+        "까마귀 떼가 머리 위로 내리꽂힌다. 시위를 높이 들어야겠군.",
         {
           "storyId": "act1-v6:event-1-more",
           "storyTitle": "연목 고갯길 · 고개에 모인 새들",
           "delivery": "dialogue",
           "rowId": "1.events.more:65cceddfa8",
-          "portraitExpression": "base"
+          "portraitExpression": "base",
+          "downedText": "새들까지 눈이 뒤집혔군. 나무꾼은 이 밑을 어떻게 지났나."
         }
       ]
     ],
@@ -6715,7 +6734,7 @@
       ],
       [
         "나무꾼",
-        "그런 걸 볼 정신이 어딨소! 수레 밑으로 기어들어가 숨 죽이느라 바빴지. 저 짐승들이 밤새도록 저 지경이었소.",
+        "그런 걸 볼 정신이 어딨소! 수레고 뭐고 버리고 이 바위 밑으로 기어들어 와 숨죽이느라 바빴지. 저 짐승들이 밤새도록 저 지경이었소.",
         {
           "storyId": "act1-v6:event-1-witness",
           "storyTitle": "연목 고갯길 · 나무꾼의 증언",
@@ -6798,7 +6817,8 @@
               "duration": 650
             }
           ],
-          "portraitExpression": "base"
+          "portraitExpression": "base",
+          "litText": "강 건너 어느 쪽입니까? 주모가 걱정하고 계십니다. 올라오며 등을 켜 두었으니, 그 불을 따라 주막으로 내려가십시오."
         }
       ],
       [
@@ -6816,10 +6836,10 @@
     "1.events.ridge": [
       [
         "설오",
-        "고개 너머로 강이 굽이치는군. 물길을 따라 내려가자.",
+        "당나무 밑에 사슴이 섰다. 눈이 뒤집힌 게 산개들하고 똑같군.",
         {
           "storyId": "act1-v6:event-1-ridge",
-          "storyTitle": "연목 고갯길 · 멈춰 선 행렬",
+          "storyTitle": "연목 고갯길 · 당나무 아래",
           "delivery": "dialogue",
           "rowId": "1.events.ridge:4d0860cbda",
           "portraitExpression": "base"
@@ -7927,6 +7947,82 @@
           "delivery": "dialogue",
           "rowId": "interaction.rescue.덕수:07459b6a40",
           "portraitExpression": "base"
+        }
+      ]
+    ],
+    "1.trace-cart": [
+      [
+        "설오",
+        "기름독이 깨져 있군. 등마다 부을 기름을 싣고 올라가던 길이었어.",
+        {
+          "storyId": "act1-v6:trace-1-cart",
+          "storyTitle": "연목 고갯길 · 버려진 수레",
+          "delivery": "bark",
+          "rowId": "1.trace-cart:0",
+          "portraitExpression": "base"
+        }
+      ],
+      [
+        "설오",
+        "고삐는 끊겼는데 말이 없다. 끌린 자국이 숲 쪽으로 났군.",
+        {
+          "storyId": "act1-v6:trace-1-cart",
+          "storyTitle": "연목 고갯길 · 버려진 수레",
+          "delivery": "bark",
+          "rowId": "1.trace-cart:1",
+          "portraitExpression": "emotion.concern"
+        }
+      ]
+    ],
+    "1.trace-logs": [
+      [
+        "설오",
+        "저 위 통나무를 밧줄 하나로 묶어 놨군. 줄을 맞히면 비탈 아래로 다 쏟아지겠어.",
+        {
+          "storyId": "act1-v6:trace-1-logs",
+          "storyTitle": "연목 고갯길 · 묶어 둔 통나무",
+          "delivery": "bark",
+          "rowId": "1.trace-logs:0",
+          "portraitExpression": "base"
+        }
+      ]
+    ],
+    "1.trace-camp": [
+      [
+        "설오",
+        "재 밑에 불씨가 남았군. 불빛이 샐까 봐 밤새 덮어 두고 떨었나.",
+        {
+          "storyId": "act1-v6:trace-1-camp",
+          "storyTitle": "연목 고갯길 · 바위 밑 자리",
+          "delivery": "bark",
+          "rowId": "1.trace-camp:0",
+          "portraitExpression": "emotion.concern"
+        }
+      ]
+    ],
+    "1.trace-shrine": [
+      [
+        "설오",
+        "금줄에 묶은 종이가 아직 희군. 며칠 전에도 누가 여기까지 빌러 올라왔어.",
+        {
+          "storyId": "act1-v6:trace-1-shrine",
+          "storyTitle": "연목 고갯길 · 당나무 금줄",
+          "delivery": "bark",
+          "rowId": "1.trace-shrine:0",
+          "portraitExpression": "base"
+        }
+      ]
+    ],
+    "1.trace-cairn": [
+      [
+        "설오",
+        "나도 하나 얹고 가자. ……다들 살아만 있어라.",
+        {
+          "storyId": "act1-v6:trace-1-cairn",
+          "storyTitle": "연목 고갯길 · 고갯마루 돌탑",
+          "delivery": "bark",
+          "rowId": "1.trace-cairn:0",
+          "portraitExpression": "emotion.concern"
         }
       ]
     ]

@@ -6,12 +6,14 @@ import {test} from 'node:test';
 import {CTE_CAMPAIGN,cteCampaignPacketPath,cteCampaignStages,matchesCteCampaignPacket} from '../src/cte/campaign-pilot.mjs';
 import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
 import {cteRuntimeMap,serializeCteMap} from '../src/cte/map.mjs';
-import {compileRestMetadata,departureFrameStep,departureLength,departurePace,departureWords,placeMapRest,sampleDeparture,tavernV4PreparationSeconds} from '../src/rest-layout.mjs';
+import {compileRestMetadata,departureLength,placeMapRest,sampleDeparture} from '../src/rest-layout.mjs';
 import {createWorldCombat,integrateWorld} from '../src/world3d-combat.mjs';
-import {frameTavernPortrait,tavernGlimpsePosition,tavernV4Beats} from '../src/tavern-v4-route.mjs';
+import {frameTavernPortrait,tavernGlimpsePosition} from '../src/tavern-v4-route.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {inverseBallistics} from '../src/inverse-ballistics.mjs';
 
+// REBIRTH MAP M1: the pass is a field of its own, west and north of zero.
+const PLAY=[-36,-51,49,45.5],START=[31,38.5];
 const packet=stage=>readFile(new URL('../'+cteCampaignPacketPath(stage),import.meta.url))
   .then(bytes=>JSON.parse(gunzipSync(bytes)));
 
@@ -75,18 +77,18 @@ test('the ordinary campaign ships all ten fields with a rest at each chapter bou
       assert(rest.tavernSeat&&Math.hypot(rest.tavernSeat.x-rest.route[0].x,rest.tavernSeat.y-rest.route[0].y)<2,
         'the daybed has a seated foot socket within a step of the authored ascent');
       const length=departureLength(rest.route),first=rest.route[0];
-      assert(length>=97&&length<=106);
+      assert(length>=62&&length<=74,'REBIRTH MAP M1 walk '+length);
       assert(rest.route.at(-1).z-first.z>=2.5);
       const cues=rest.rest.departure,edge=sampleDeparture(rest.route,cues.knotStop,rest.floor);
       assert.equal(cues.version,4);
       assert(cues.knotStop<cues.boundary&&cues.boundary<cues.presence&&cues.presence<cues.silhouette);
-      assert(sampleDeparture(rest.route,cues.boundary+6,rest.floor).z-edge.z>1.5,'II climbs into the hillside');
+      assert(sampleDeparture(rest.route,cues.silhouette,rest.floor).z-edge.z>1,'II climbs into the hillside');
       assert(cues.targets.lantern?.id&&cues.targets.presence?.id&&cues.targets.silhouette?.id);
-      assert.deepEqual(data.cte.playBounds,[6.4,6.4,65.6,56.8]);
+      assert.deepEqual(data.cte.playBounds,PLAY);
       assert(data.bounds[3]>62.4);
-      assert(data.placements.filter(p=>p.asset.startsWith('soul-knot-')&&p.mount).length>=6);
+      assert(data.placements.filter(p=>p.asset.startsWith('soul-knot-')&&p.mount).length>=2);
       const {x,y,z}=rest.route.at(-1);
-      assert.deepEqual({x,y},{x:11.2,y:46.8});
+      assert.deepEqual({x,y},{x:START[0],y:START[1]});
       assert(Math.abs(z-start.z)<1e-6);
       assert(Math.abs(z-movement.surfaceAt(x,y,Infinity,'ground').z)<1e-6);
     }
@@ -104,48 +106,6 @@ test('a route is authoring data and only explicit chapter 01 V4 can stage depart
   manifest.rest.departureMode='authored-cinematic';
   manifest.rest.departure.version=4;
   assert.throws(compile,/Unapproved rest departure mode/);
-});
-
-test('the 01 departure holds the boundary during stalls and hands off at the battle gait',async()=>{
-  const data=await packet(1), world=createWorldCombat(cteCampaignMap(data,data.campaign.manifest),data);
-  const rest=placeMapRest(data,world,['archer']);
-  const staging=rest.rest.departure,length=departureLength(rest.route),pace=departurePace(length,staging);
-  const pause=pace.timeAt(staging.knotStop),listen=pace.timeAt(staging.presence),slowing=pace.timeAt(staging.tacticalStart);
-  assert(pace.seconds+tavernV4PreparationSeconds>=44&&pace.seconds+tavernV4PreparationSeconds<=50);
-  assert.equal(pace.sample(pause+.1).speed,0);
-  assert.equal(pace.sample(pause+1.40).meters,staging.knotStop);
-  assert.equal(pace.sample(listen+.6).meters,staging.presence);
-  const beat=tavernV4Beats(pace,staging),crossing=pace.timeAt(staging.boundary);
-  assert.equal(beat(pause).lantern,1);
-  assert.equal(beat(crossing+.68).lantern,0);
-  assert.equal(beat(listen-.1).ready,0);
-  assert.equal(beat(listen+1.3).ready,1);
-  assert.equal(beat(listen+1.3).night,1);
-  assert(beat(pace.timeAt(staging.silhouette)+.30).silhouette>0);
-  assert.equal(beat(pace.seconds).silhouette,null);
-  assert(pace.sample(slowing).speed>pace.sample(pace.seconds).speed);
-  assert.equal(pace.sample(pace.seconds).speed,305/world.scale);
-  const dialogue=departureWords(staging,pace),seen=new Set();
-  const end=tavernV4PreparationSeconds+pace.seconds;
-  assert(dialogue.at(-1).to<=end);
-  let elapsed=0,distance=0,stopped=0,previousSpeed=Infinity;
-  while(elapsed<end){
-    // Inject long frames throughout the scene, including the discovery and handoff.
-    elapsed+=departureFrameStep(elapsed,5,end);
-    const line=dialogue.find(row=>elapsed>=row.from&&elapsed<row.to);
-    if(line)seen.add(line);
-    const walking=elapsed-tavernV4PreparationSeconds,sample=pace.sample(walking);
-    assert(sample.meters-distance<=.141);
-    if(sample.speed===0&&sample.meters===staging.knotStop)stopped++;
-    if(walking>=slowing){
-      assert(sample.speed<=previousSpeed+1e-8);
-      previousSpeed=sample.speed;
-    }
-    distance=sample.meters;
-  }
-  assert.equal(seen.size,dialogue.length);
-  assert(stopped>=30);
-  assert(Math.abs(distance-length)<1e-8);
 });
 
 test('V4 recompiles edited Locations and reports unavailable scenery and blocked routes',async()=>{

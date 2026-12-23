@@ -7,6 +7,8 @@ import {createCtePlacementIndex} from './cte/movement.mjs';
 const groups={
   tree:['pine_a','pine_b','naru-pine'],foliage:['fern','mountain-grass','shrub'],
   stone:['rock_small','schist','cave-fallen-rock'],outcrop:['rock_large','erratic','bedrock','bedrock-slab','washstones','terrace_wall','rim-schist','cave-stone-house','cave-stone-column','cave-stalagmite','stone-offering-altar','altar'],
+  // The pass (rebirth/m1): a roped stack any arrow lets go, and the path lamps nothing breaks.
+  logpile:['log-pile'],lantern:['pass-lamp'],
   plank:['cargo_crate','cargo','cut-log','stump'],logs:['firewood-stack','deadfall'],pottery:['cave-jar'],
   sack:['cargo_basket','cargo_sack'],lamp:['stone_lantern'],cairn:['seonang-cairn'],
   house:['hut','shed','cave-lean-house'],stockade:['palisade'],timber:['lookout','pier','grain_cart','broken_pier','tavern-daybed','cave-timber-gateway','bell_rack','well','ruin_gate'],
@@ -15,9 +17,9 @@ const groups={
   ritual:['shrine','ritual_rope','funeral_flags','sacred-zelkova','ancient-guardtree','guardtree']
 };
 const families=new Map(Object.entries(groups).flatMap(([k,list])=>list.map(id=>[id,k])));
-const strength={tree:182,brush:48,stockade:145,fieldstone:232,stone:222,plank:96,logs:107,
+const strength={tree:182,brush:48,stockade:145,fieldstone:232,stone:222,plank:96,logpile:24,logs:107,
   pottery:43,sack:61,lamp:205,cairn:137,house:244};
-const stone=new Set(['stone','outcrop','lamp','cairn','granite','fieldstone']);
+const stone=new Set(['stone','outcrop','lamp','lantern','cairn','granite','fieldstone']);
 const material=family=>stone.has(family)?'rock':family==='pottery'||family==='ceramic'?'pottery':
   ['foliage','sack','brush','seop','ornament'].includes(family)?'brush':'wood';
 const fixed=/^(rest-|v4-|grove-vow-|ledger-|tavern-)|^(seonang|landing-stone-lantern)$/;

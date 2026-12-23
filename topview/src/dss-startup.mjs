@@ -158,7 +158,7 @@ export function startDss(product){
         status();
       }
     }
-    if(document.documentElement.dataset.honroPreview?.startsWith('rebirth-r3')){
+    if(/^(rebirth-r3|genesis-g0)-/.test(document.documentElement.dataset.honroPreview)){
       import('./rebirth/entry.mjs').then(({addFieldPicker})=>{
         if(next===title&&next.isConnected&&!departure)addFieldPicker(next,owner);
       });

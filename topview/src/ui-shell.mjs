@@ -670,6 +670,12 @@ export function bindUi(product){
     if(!modeHints.has(key))modeHints.set(key,loadHints(key));
     return modeHints.get(key);
   };
+  // The first steps now happen before the battle; its own hint goes with them.
+  product.moveHint=(app,host,show,learned)=>{
+    const hints=hintsFor(app);
+    if(learned)complete(hints,'move');
+    showHint(host,show?'move':null,hints);
+  };
   product.rearmDebugHints=app=>{
     const hints=hintsFor(app);
     hints.done.clear();

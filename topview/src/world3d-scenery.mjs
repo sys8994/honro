@@ -186,6 +186,7 @@ export function sceneryMotion(scene,spatial,props,boundaries){
     return p;
   }
   function remains(a,t=1){
+    if(a.r.family==='logpile')return;
     const pool=t===1?rubble:moving;
     const {p,r,color:c,yaw,fall}=a,{family:f,scale:s}=r,random=noise(r.id);
     const pale=new T.Color(a.charred?0x4a3427:0xa48155).lerp(c,.35);
@@ -267,6 +268,8 @@ export function sceneryMotion(scene,spatial,props,boundaries){
   }
   function animate(a,t,rebound){
     const {r,yaw,p,h,fall,j,destroy}=a,f=r.family;
+    // The logs themselves roll away: rebirth/m1 draws them from the battle.
+    if(destroy&&f==='logpile')return paint(r,hinge(p,yaw,0,0,1e-4,1e-4),true,true);
     if(!destroy){
       const amplitude=f==='foliage'?.89:f==='tree'?.128:f==='brush'?.33:f==='stockade'?.07:0;
       if(amplitude)paint(r,t>=1?null:hinge(p,yaw,amplitude*clamp(j/(f==='tree'?139:47),.14,1)*

@@ -345,13 +345,22 @@ test('ordinary downhill gait brakes on dry grass while a sustained ice slide sho
 test('releasing on the authored 01 grass seam resumes braking at actual recontact',()=>{
   const packet=JSON.parse(gunzipSync(readFileSync(new URL('../'+cteCampaignPacketPath(1),import.meta.url))));
   const world=createWorldCombat(cteRuntimeMap(packet),packet);
-  const ground=world.collision.support(46.4,102.1,Infinity,f=>f.landable&&f.kind==='ground');
-  assert.equal(ground.material,'grass');
-  const {u,bodies}=runtime(world.collision,point(ground.x,ground.y,ground.z),'p-archer',world);
-  for(let i=0;i<24;i++){
-    bodies.orderMotion(u,ground.normal.x,ground.normal.y,1/30,undefined,1);
-    bodies.advance(1/30);
-    if(!u.hpx.ground)break;
+  // Walk down the fall line of the grass banks until a sole leaves the face it stood on.
+  let u,bodies,ground;
+  const [x0,y0,x1,y1]=packet.cte.playBounds;
+  seek:for(let y=y0+3;y<y1-3;y+=2.3)for(let x=x0+3;x<x1-3;x+=2.3){
+    ground=world.collision.support(x,y,Infinity,f=>f.landable&&f.kind==='ground');
+    if(ground?.material!=='grass'||ground.normal.z>.96||ground.normal.z<.86)continue;
+    ({u,bodies}=runtime(world.collision,point(ground.x,ground.y,ground.z),'p-archer',world));
+    for(let i=0;i<24;i++){
+      bodies.orderMotion(u,ground.normal.x,ground.normal.y,1/30,undefined,1);
+      bodies.advance(1/30);
+      if(u.hpx.ground)continue;
+      // A seam, not a ledge: the bank goes on just below the sole.
+      const p=u.hpx.position,on=world.collision.support(p.x+ground.normal.x*.3,p.y+ground.normal.y*.3,Infinity,f=>f.landable);
+      if(on?.material==='grass'&&on.normal.z>.86&&p.z-on.z<.3)break seek;
+      break;
+    }
   }
   assert.equal(u.hpx.ground,null,'release as the sole leaves the first face');
   assert.ok(u.hpx.driveFactor,'the original gait still owns its braking');

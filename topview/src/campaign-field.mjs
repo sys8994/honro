@@ -1,6 +1,7 @@
 import {assignment} from './monster-behavior.mjs';
 import {riverLocations} from './river-chapters.mjs';
 import {center} from './terrain.mjs';
+import {placeLamps} from './rebirth/m1/pass-rules.mjs';
 
 const G=globalThis;
 
@@ -36,6 +37,9 @@ export function placeBierEntries(b,space){
   }
   for(const entry of Object.values(b.honroStage8BierSpec.entries))locate(entry);
 }
+// An authored beast may carry its own name and size (산군 사슴). Everything
+// that reads the actor scale follows: model, hit shapes, pick box, body, mass.
+export const siteBody=({name,scale})=>({...(name?{name}:null),...(scale?{tvCteActorScale:scale}:null)});
 export function prepareMap3(b,space,stage){
   const {actorSites,spawnSites}=space.map;
   // Materialize the native middle defense wave before binding its Tiled slots.
@@ -61,7 +65,7 @@ export function prepareMap3(b,space,stage){
     const group=Number(site.role.slice(1));
     const keep=site.kind===(prior?.honroVariant||prior?.honroType)&&!!prior.elite===!!site.elite&&prior.level===site.level;
     const u=keep?prior:G.HonroWorld.createEnemy(b,{kind:site.kind,level:site.level,x:site.x*space.cell,y:site.y*space.cell,elite:!!site.elite,absolute:true});
-    Object.assign(u,{id,group,honroCluster:'map3-'+site.role,honroContributionId:id});
+    Object.assign(u,{id,group,honroCluster:'map3-'+site.role,honroContributionId:id,...siteBody(site)});
     b.units.push(u);
   }
   G.HonroMonsterRoster?.prepareField?.(b);
@@ -71,6 +75,11 @@ export function prepareMap3(b,space,stage){
       // These native anchors are used by the story camera after projection.
       b.honroMapAnchors[id].tvSite=key;
     }
+    placeLamps(b,space.map);
+    // What others left along the road. Looking costs nothing and gives 설오's
+    // own reading of it; the words are in the narrative catalogue.
+    for(const id of Object.keys(space.map.anchors))if(id.startsWith('trace-'))
+      b.honroMarkers.push({id,type:'trace',action:'readSite',label:'살펴보기',x:0,y:0});
   }
 }
 
@@ -116,7 +125,7 @@ function projectMap3Events(b,space){
 
 export function map3SpawnActions({map,cell},group){
   return Object.entries(map.spawnSites).filter(([id])=>id.startsWith(group+'/')).map(([id,site])=>({
-    type:'spawn',n:1,kind:site.kind,level:site.level,...(site.elite?{elite:true}:null),x:site.x*cell,y:site.y*cell,maxDistance:cell,clearance:4,
+    type:'spawn',n:1,kind:site.kind,level:site.level,...(site.elite?{elite:true}:null),...(site.name||site.scale?{actor:siteBody(site)}:null),x:site.x*cell,y:site.y*cell,maxDistance:cell,clearance:4,
     tvAuthored:true,tvSurface:{z:site.z,surfaceId:site.surfaceId},
     contributionSource:id
   }));

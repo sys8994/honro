@@ -200,8 +200,10 @@ const stageArrivalId=stage=>stage===1&&G.HonroTopview?.cteCampaign?tavernArrival
 const tavernLines=[
  ['설오','이 근방에서 여러 사람이 한꺼번에 사라졌다는 이야기를 들으신 적 있습니까?'],
  ['주모','며칠 전 나무꾼이 산 너머에서 이상한 것을 보았다 하더군요. 다시 산에 올라갔는데, 여태 소식이 없어요.'],
+ ['주모','고개 등불도 그 양반이 켜거든요. 거른 적이 없는 사람인데, 어젯밤엔 산이 캄캄했어요.'],
  ['설오','제가 찾아보겠습니다.'],
- ['주모','고개를 넘으시려거든 조심하세요. 요 며칠 숲이 영 이상합니다.'],
+ ['주모','그럼 부싯돌을 가져가세요. 길목마다 등이 있으니, 불이 들어오면 그 양반도 사람이 오는 줄 알 거예요.'],
+ ['주모','조심하시고요. 요 며칠 숲이 영 이상합니다.'],
 ].map(([who,line],i)=>[who,line,{kind:'character',storyId:tavernArrival,storyTitle:'고개 아래 주막',rowId:`${tavernArrival}:${i}`}]);
 function arrivalLines(profile,id,description=true,evidenceRevision=0){if(G.HonroNarrativeCatalogue?.data.editorialVersion===2)return data().required(profile,id)||[];const place=id==null?data().ending:data().at(id);let lines=data().required(profile,id)||[];if(evidenceRevision===1&&id>=21&&place?.restDescription)lines=lines.filter(row=>row[0]!=='서술');return description&&place?.restDescription?[["서술",place.restDescription,{storyId:lines[0]?.[2]?.storyId,storyTitle:lines[0]?.[2]?.storyTitle,kind:'narration',presentation:'inline',restDescription:true}],...lines]:lines;}
 function startEntry(app,title){const id=`rest-interlude-v1-${app.stage.id}`,need=!app.profile.seen[id],context=need?(data().interlude?.(app.stage.id)||[]):[],lines=G.HonroObjectives.entry(app,{interlude:false});return G.HonroStory.start(app,[...(G.HonroStoryFraming?.arrival(app,context)||context),...lines],{title,after:'entry',journeyInterludeId:need?id:null});}

@@ -13,7 +13,7 @@ function automaticMarker(b,m){
 }
 const waterfallText=(b,value)=>G.HonroStage5Waterfall?.textFor(b,value)??value;
 function buttonLabel(b,marker){
- return waterfallText(b,({skillGate:'축지',ledger:'장부 확인',receiver:'받이진 설치',ritual:'담허의 의식',rescue:'구조'})[marker.action]||'상호작용');
+ return waterfallText(b,({skillGate:'축지',ledger:'장부 확인',receiver:'받이진 설치',ritual:'담허의 의식',rescue:'구조',readSite:'살펴보기'})[marker.action]||'상호작용');
 }
 function usesTouch(app){return !!(app?.mobileInput||G.matchMedia?.('(hover: none) and (pointer: coarse)').matches);}
 function reachDistance(b,u,point){
@@ -68,7 +68,7 @@ function use(app,m){const ok=eligibility(app,m);if(!ok.ok)return false;if(m?.act
  if(m.action==='act2'){const used=G.HonroAct2.use(app,m);refresh(app);return used;}
  if(m.action==='readSite'){
   m.collected=true;
-  app.sayLines(G.HonroStoryContent.scene(m.id,m.label,[['서술',m.text,{optional:true}]]));
+  const read=linesFor(app,m);app.sayLines(read.length?read:G.HonroStoryContent.scene(m.id,m.label,[['서술',m.text,{optional:true}]]));
   app.dirty=true;refresh(app);return true;
  }
  if(m.action==='climbSite'){

@@ -75,15 +75,15 @@ void main(){
       float len=length(flat_)+1e-5;
       float gamma=sign(dot(ortho,flat_))*acos(clamp(dot(flat_,v)/len,-1.,1.));
       float c0=cos(gamma+PI*.5),c1=cos(gamma-PI*.5);
-      vec2 best=vec2(c0,c1);
+      vec2 best=vec2(c1,c0);
       for(int j=0;j<5;j++){
         float s=(float(j)+.35+.65*fract(noise*7.13+float(i)*.37))/5.;s*=s;
         vec2 o=step2*s;o*=max(1.,(1.5+float(j))/max(1e-3,length(o/texel)));
         vec3 q0=at(home-o)-p,q1=at(home+o)-p;
         float l0=length(q0)+1e-5,l1=length(q1)+1e-5;
         float k0=1.-smoothstep(occlusion.x*.35,occlusion.x*1.15,l0),k1=1.-smoothstep(occlusion.x*.35,occlusion.x*1.15,l1);
-        best.x=max(best.x,mix(c0,dot(q0,v)/l0-.035,k0));
-        best.y=max(best.y,mix(c1,dot(q1,v)/l1-.035,k1));
+        best.x=max(best.x,mix(c1,dot(q0,v)/l0-.035,k0));
+        best.y=max(best.y,mix(c0,dot(q1,v)/l1-.035,k1));
       }
       float h0=-acos(clamp(best.x,-1.,1.)),h1=acos(clamp(best.y,-1.,1.));
       h0=gamma+max(h0-gamma,-PI*.5);h1=gamma+min(h1-gamma,PI*.5);
@@ -140,6 +140,10 @@ uniform vec3 poolAt;
 uniform vec4 lamps[${lampCount}];      // world position, inscatter radius
 uniform vec3 lampColors[${lampCount}];
 uniform int lampTotal;
+uniform vec4 farWood;   // from, to, depth of shade, loss of colour in the near dark
+uniform vec4 hollow;    // top of the lying mist, softness, density per metre, unevenness
+float lattice(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 h=fract(sin(vec4(dot(i,vec2(127.1,311.7)),dot(i+vec2(1.,0.),vec2(127.1,311.7)),dot(i+vec2(0.,1.),vec2(127.1,311.7)),dot(i+1.,vec2(127.1,311.7))))*43758.5453);
+  return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}
 ${lens}${fogGLSL}
 void main(){
   vec4 source=textureLod(scene,uv0,0.);
@@ -170,7 +174,20 @@ void main(){
       vec2 off=(eye+unit*t).xz-poolAt.xz;
       color*=1.+poolGain*(1.35*exp(-dot(off,off)/34.)-.28);
     }
+    vec3 at_=eye+unit*t;
+    // Past the reach of the shadow map every tree would stand in full moonlight.
+    // Far woods keep their own shade, and lose colour as eyes do at night;
+    // only what a flame lights stays warm.
+    float l=dot(color,vec3(.24,.62,.14)),warm=smoothstep(2.6,5.,color.r/(color.b+.001)-1.)*smoothstep(.02,.12,color.r);
+    float shade=smoothstep(farWood.x,farWood.y,t)*farWood.z;
+    color=mix(color,l*vec3(.72,.93,1.22),farWood.w*(1.-warm)*(1.-smoothstep(.10,.60,l)));
+    color=mix(color,mix(color,l*vec3(.70,.92,1.24),.5)*.34,shade*(1.-warm));
     float through=exp(-fogDepth(eye.y,unit.y,t));
+    // Mist lies in the hollows: a slab with an uneven top that the ray enters late.
+    if(hollow.z>0.){
+      float top=hollow.x+hollow.w*(lattice(at_.xz*.032)*.66+lattice(at_.xz*.091+7.)*.34-.5)*2.,drop_=top-at_.y;
+      if(drop_>0.)through*=exp(-hollow.z*t*min(1.,drop_/max(.01,eye.y-at_.y))*smoothstep(0.,hollow.y,drop_)*smoothstep(18.,46.,t));
+    }
     // A resolved pixel holds one depth but many surfaces. Beside or behind a
     // blade most of its light came from farther away, so it takes that air.
     vec2 px=1./vec2(textureSize(depthMap,0));

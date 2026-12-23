@@ -8,8 +8,8 @@ async function bitmap(name){
   return createImageBitmap(await response.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'});
 }
 export async function loadSky(){
-  const [mountains,clouds]=await Promise.all(['mountains.webp','clouds.webp'].map(bitmap));
-  return {mountains,clouds};
+  const [mountains,clouds,crowns]=await Promise.all(['mountains.webp','clouds.webp','crowns.webp'].map(bitmap));
+  return {mountains,clouds,crowns};
 }
 
 // The light in the sky, before any ground, ridge or haze in front of it.
@@ -17,7 +17,8 @@ const airGLSL=`
 uniform vec3 zenith,middle,rim,glow,ember,cloudLit,cloudShade,sunDisk;
 uniform vec3 skySun;
 uniform vec4 cloudShape;      // coverage, density, drift, high cirrus
-uniform float starlight;
+uniform float starlight,moonlight;
+uniform vec3 moonAt;
 uniform sampler2D cloudMap;
 vec3 clearSky(vec3 d){
   float h=max(d.y,0.);
@@ -30,6 +31,8 @@ vec3 clearSky(vec3 d){
   c+=ember*pow(side,9.)*lower;
   float s=max(0.,dot(d,normalize(skySun)));
   c+=glow*(pow(s,24.)*.55+pow(s,160.)*1.1);
+  float m=max(0.,dot(d,moonAt));
+  c+=moonlight*(vec3(.10,.15,.26)*pow(m,10.)+vec3(.20,.27,.40)*pow(m,90.)+vec3(.5,.6,.8)*pow(m,900.));
   return c;
 }
 vec3 skyLight(vec3 d,bool fine){
@@ -43,6 +46,15 @@ vec3 skyLight(vec3 d,bool fine){
       float r=fract(sin(dot(cell,vec3(12.9898,78.233,37.719)))*43758.5453);
       float star=step(.9935,r)*smoothstep(.34,.0,length(f))*(.35+1.4*fract(r*917.));
       c+=star*starlight*smoothstep(.10,.45,d.y);
+    }
+    if(moonlight>0.){
+      // A disc a little larger than life, with the grey seas just readable.
+      vec3 e=normalize(cross(vec3(0.,1.,0.),moonAt)),f=cross(moonAt,e);
+      vec2 q=vec2(dot(d,e),dot(d,f))/.021;float r=length(q);
+      if(r<1.1&&dot(d,moonAt)>0.){
+        float seas=texture2D(cloudMap,q*.09+.37).g*.7+texture2D(cloudMap,q*.23+.11).r*.3;
+        c=mix(c,vec3(3.6,3.9,4.2)*mix(.45,1.05,smoothstep(.25,.62,seas)),moonlight*(1.-smoothstep(.94,1.02,r)));
+      }
     }
   }
   // Two sheets: thin streaks far above, broken strato below, lit from the sun's side.
@@ -102,8 +114,10 @@ void main(){
       float haze=1.-exp(-pow(metres*ridgeHaze.x,ridgeHaze.y));
       // Mist pools at the foot of every rank of hills.
       haze=max(haze,ridgeHaze.z*(1.-smoothstep(-1.,2.6,elevation))*smoothstep(200.,900.,metres));
+      // The painting ends three degrees down. Seen from a height, the valleys below it are full of mist.
+      haze=max(haze,1.-smoothstep(-5.,-1.6,elevation));
       vec3 air=mix(fogRadiance(d),clearSky(vec3(d.x,.06,d.z)),smoothstep(700.,7000.,metres)*.75);
-      land=mix(land,air,clamp(haze,0.,.985));
+      land=mix(land,air,clamp(haze,0.,elevation<-1.6?1.:.985));
       color=mix(color,land,solid);
     }
   }
@@ -181,7 +195,7 @@ export function createSkyEnvironment(renderer,shared,moods){
     minFilter:texture.minFilter,magFilter:texture.magFilter,generateMipmaps:false,depthBuffer:false});
   mixed.texture.mapping=THREE.CubeUVReflectionMapping;mixed.texture.name='PMREM.cubeUv';mixed.texture.isPMREMTexture=true;
   mixed.scissorTest=false;
-  const material=new THREE.ShaderMaterial({uniforms:{a:{value:filtered[0].texture},b:{value:(filtered[1]??filtered[0]).texture},t:{value:0}},
+  const material=new THREE.ShaderMaterial({uniforms:{a:{value:filtered[0].texture},b:{value:filtered[0].texture},t:{value:0}},
     vertexShader:'varying vec2 at;void main(){at=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader:'varying vec2 at;uniform sampler2D a,b;uniform float t;void main(){gl_FragColor=mix(texture2D(a,at),texture2D(b,at),t);}',
     depthTest:false,depthWrite:false,fog:false,toneMapped:false});
@@ -193,7 +207,8 @@ export function createSkyEnvironment(renderer,shared,moods){
   function blend(t){
     t=Math.round(t*32)/32;
     if(t===shown)return;
-    shown=t;material.uniforms.t.value=t;
+    shown=t;const i=Math.min(filtered.length-2,Math.floor(t));
+    material.uniforms.a.value=filtered[i].texture;material.uniforms.b.value=filtered[i+1].texture;material.uniforms.t.value=t-i;
     const target=renderer.getRenderTarget(),{autoClear}=renderer;
     renderer.autoClear=true;
     renderer.setRenderTarget(mixed);renderer.render(screen,camera);

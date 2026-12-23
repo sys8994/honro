@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {GLTFLoader,THREE} from '../characters/world-api.mjs';
 import {applyShadowPolicy,dynamicShadowLayer} from '../src/world3d-shadow.mjs';
 import {battleModels,loadWorldActors,savedModels,modelKind} from '../src/world3d-actors.mjs';
+import {beastSpecies} from '../src/rebirth/m1/bestiary.mjs';
 
 const json=async file=>JSON.parse(await readFile(new URL(file,import.meta.url)));
 test('battle preload resolves authored guests, waves and training separately',async()=>{
@@ -11,7 +12,7 @@ test('battle preload resolves authored guests, waves and training separately',as
   for(let stage=1;stage<=10;stage++){
     const manifest=await json('../editable/cte/act1-'+String(stage).padStart(2,'0')+'/campaign.json');
     const list=battleModels({campaign:{manifest,stage}});
-    for(const kind of list)assert.ok(catalog[kind],kind);
+    for(const kind of list)assert.ok(catalog[beastSpecies(kind)],kind);
     if(stage===1){
       const first=battleModels({campaign:{manifest,stage}},['archer']);
       assert.ok(first.includes('woodcutter')&&first.includes('stag')&&first.includes('seolo'));

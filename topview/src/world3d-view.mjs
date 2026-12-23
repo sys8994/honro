@@ -470,6 +470,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const group=new THREE.Group(),sky=createSky();
       const actors=actorLibrary.create(group,terrain,projection);
       const battle={honroStage:map.meta.stage,round:1};
+      // Lamps and logs as the waiting battle left them, or all as first found.
+      const waiting=globalThis.HonroApp?.profile?.honroBattle;
+      rebirth?.pass?.update(waiting?.honroStage===battle.honroStage?waiting:battle,0,camera);
       const stillLook={mapRest:true,warmProps:rebirth?propsReport:null,reducedMotion:{matches:true},
         environmentReduced:matchMedia('(prefers-reduced-motion: reduce)'),tavernV3:layout.rest.departure?.version>=3};
       const arriving=[];
@@ -479,15 +482,18 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       let practicals,compiled,linking,upcoming;
       let discovery;
       world.add(group);
+      const lampLights=[];
       for(const [x,y,z] of rebirth?.lamps??layout.rest.lamps??[]){
         const glow=rebirth?new THREE.PointLight(0xffa04e,9,5.2,2):new THREE.PointLight(0xffaf61,6.3,3.1,2);
         glow.position.set(x,z,y);group.add(glow);
+        if(rebirth?.tavern)lampLights.push(glow);
       }
-      const threshold=tavernTargets&&new THREE.PointLight(0xffad62,7.8,4.1,2);
+      if(rebirth?.tavern)rebirth.tavern.lights=lampLights;
+      const threshold=tavernTargets&&(rebirth?new THREE.PointLight(0xffa04e,2.3,5,2):new THREE.PointLight(0xffad62,7.8,4.1,2));
       const glimpse=tavernTargets&&actors.createEntry({id:'tavern-forest-glimpse'},'stag');
       if(threshold){
         const {x,y,z}=tavernTargets.lantern;
-        threshold.position.set(x,z-.15,y);threshold.visible=!!rebirth;group.add(threshold);
+        threshold.position.set(x,z+(rebirth?.25:-.15),y);threshold.visible=!!rebirth;group.add(threshold);
         glimpse.root.visible=false;
       }
       for(const [id,{kind,site:[x,y]}] of entering){
@@ -592,7 +598,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
               return frustum.intersectsSphere(lightReach);
             };
             if(threshold){
-              threshold.intensity=7.8*(beats?.lantern??(discover?0:1));
+              threshold.intensity=(rebirth?2.3:7.8)*(beats?.lantern??(discover?0:1));
               threshold.visible=threshold.intensity>0&&seesLight(threshold);
             }
             // The new look shades more materials: its lamps come and go together,
@@ -641,6 +647,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           costs.lightAndSubmitMs=performance.now()-propsDone;
           return slot.present();
         },
+        standable:(foot,radius)=>spatial.movement.canStand(foot,radius,undefined,false,undefined,true),
         clearEye(target,eye){
           const hit=spatial.collision.sweep({x:target.x,y:target.z,z:target.y},
             {x:eye.x,y:eye.z,z:eye.y},.14);
@@ -771,6 +778,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         draws.push(mesh);
       });
     }
+    hushPass(){rebirth?.pass?.hush();}
     releaseWorld(handoff=false){
       if(this.worldReleased)return;
       this.worldReleased=true;
@@ -779,7 +787,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.disposeFieldInput?.();
       this.scenery?.dispose();
       this.rainAudio?.dispose();
-      this.waterAudio?.stop();
+      this.waterAudio?.stop();rebirth?.pass?.hush();
       lighting?.releaseParticles();
       cutaway.update(null,null);
       this.cameraImpacts?.cancel();
@@ -1013,7 +1021,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(e.b.phase!=='flight'&&e.b.phase!=='review')return null;
       if(e.b.phase==='review'&&e.b.reviewFocus)return null;
       const flying=shotProjectile(e,attack)?.xyz;
-      const point=attack.impact??flying??attack.lastPoint;
+      // A loosened pile is watched down its chute, not at the cut rope.
+      const point=spatial.pass?.front(e.b)??attack.impact??flying??attack.lastPoint;
       if(!point)return null;
       const lead=flying&&!attack.impact?THREE.MathUtils.clamp(attack.flightSpeed*.003,.024,.095):0;
       const ahead=lead?{x:point.x+point.vx*lead,y:point.y+point.vy*lead,z:point.z+point.vz*lead}:point;
@@ -1742,7 +1751,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         const owner=actingFieldUnit(e),foot=owner&&e.actorWorld(owner),body=owner&&actorBody(owner);
         const target=foot&&body?tacticalCutawayTarget(spatial.collision,camera.position,foot,body.size/mapPixelsPerMeter,body.rx/mapPixelsPerMeter):null;
         cutaway.update(camera.position,target,1,0,dt,this.reducedMotion.matches);
-      }
+      }else if(rebirth&&this.cutscene?.mediumPose)cutaway.update(null,null); // an authored lens looks past nothing
       // A landmark shot can put the eye well outside normal follow range.
       // Its authored look point, not the inactive tactical zoom, sets depth.
       const view=this.cutscene?.mediumPose;
@@ -1782,6 +1791,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const x0=grid[8],y0=grid[9];
       let renderMs;
       this.scenery?.update(b,paused?0:effectDt,camera,app?.audio?.skills);
+      rebirth?.pass?.update(b,paused?0:effectDt,camera,app,paused);
       propsReport.updateCamera?.(camera,h);
       propsReport.animateMounts?.(time,0,0,this.scenery?.field.broken);
       // The target view changes before the lens has moved. On both legs
@@ -1797,9 +1807,11 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         if(shift){grid[8]-=2*offset.x/w;grid[9]+=2*offset.y/h;}
         if(lighting.render(camera,actors,this.marks3d,this,e.b,this.sky,time,undefined,fogOffset,this.artilleryPose?.look??aim)===false)return;
         if(!slot.present())return;
-        if(fall&&app?.scene===this&&app.screen==='battle'&&!app.done&&!this.cutscene&&!paused&&
+        if(fall&&app?.scene===this&&app.screen==='battle'&&!app.done&&(!this.cutscene||rebirth?.sound)&&!paused&&
           !app.training&&!app.modal?.classList.contains('open')){
-          (this.waterAudio??=createWaterAmbience(fall)).update(app.audio,aim,camera);
+          const heard=this.cutscene?.mediumPose?.position??aim;
+          (this.waterAudio??=(rebirth?.sound??createWaterAmbience)(fall)).update(app.audio,heard,camera,rebirth?.sound?
+            {scene:!!this.cutscene,shot:!!e.b.projectiles?.length}:undefined);
         }else this.waterAudio?.stop();
         const rain=app?.scene===this&&app.screen==='battle'&&!app.done&&!paused&&!this.cutscene?lighting.rain:0;
         if(rain>0)(this.rainAudio??=createRainAmbience()).update(app.audio,rain);

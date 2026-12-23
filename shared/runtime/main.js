@@ -539,7 +539,7 @@
                 G.HonroActEndings?.prepare(this,b,first);
                 this.profile.cleared[st.id] = { visits: (this.profile.cleared[st.id]?.visits || 0) + 1, rounds: b.honroReport?.final?.rounds ?? b.round, ...(G.HonroRouteBranches?.handoff(b)?{route:G.HonroRouteBranches.handoff(b)}:{}) };
                 if (first) {
-                    this.profile.record.push({ place: st.name, text: st.outro.filter(x=>G.HonroStory.allowed(this,x[0])).map(x => x.slice(0,2).join(' · ')).join('\n') });
+                    this.profile.record.push({ place: st.name, text: (G.HonroObjectiveRevision?.contentFor(b,st)||st).outro.filter(x=>G.HonroStory.allowed(this,x[0])).map(x => x.slice(0,2).join(' · ')).join('\n') });
                 }
                 const previousRecruits=new Set(this.profile.recruited);this.recruit(st);this.resultJoined=this.profile.recruited.filter(cls=>!previousRecruits.has(cls)).map(cls=>({cls,level:C.levelOf(this.profile.heroes[cls])}));
                 this.profile.honroFlags['cleared-' + st.id] = true;
@@ -921,6 +921,9 @@
             const binding=story?.sodanBinding,flags=story?.flags;
             const event=stage===10
                 ? story?.sodanCoop||binding?.remaining===0||(binding?.phase&&binding.phase!=='bound')
+                // The pass has its own theme from the stag's entry until its pack is down;
+                // the lamps and the river are looked at under the road's opening song again.
+                : stage===1 ? !!b?.units&&!!story?.reinforcementEvents?.ridge?.some(id=>b.units.some(u=>u.id===id&&!u.dead&&u.hp>0))
                 : stage===58&&flags?.localBossManifested&&!(flags.localDaedosaDefeated&&b.honroDaedosa?.nodeDead);
             const tavernOpening=this.tavernOpeningMusic===true&&this.screen==='rest';
             if(inBattle||this.screen!=='rest')this.tavernOpeningMusic=false;

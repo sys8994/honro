@@ -57,7 +57,7 @@ function directed(app,lines,options){
  const d=G.HonroStoryDirection?.build(app,lines,options);if(!d)return{lines,options};
  if(G.HonroTopview?.cutscenes?.authored(app,lines,options)){
   d.head=d.head.filter(step=>step.reveal||step.type==='field-evidence');
-  if(app.engine.b.honroStage===1)for(const step of d.head)if(step.reveal)step.caption='나무꾼이 돌계단 아래의 길목으로 몸을 내민다.';
+  if(app.engine.b.honroStage===1)for(const step of d.head)if(step.reveal)step.caption='나무꾼이 바위 밑 그늘에서 몸을 내민다.';
   d.cues=d.cues.map((steps,i)=>G.HonroTopview.cutscenes.authored(app,[lines[i]],options)?
    steps.filter(step=>step.reveal||step.type==='field-evidence'):steps);
  }

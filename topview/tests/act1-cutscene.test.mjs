@@ -12,10 +12,10 @@ import {restoreCutscenePose,setCutscenePose} from '../src/cutscene-poses.mjs';
 const load=path=>readFile(new URL(path,import.meta.url));
 const json=async path=>JSON.parse(await load(path));
 
-test('all 26 cards resolve authored map focus sites and existing narrative rows',async()=>{
+test('all 29 cards resolve authored map focus sites and existing narrative rows',async()=>{
   const catalogue=await json('../../shared/data/narrative-current.json');
   const cards=Object.entries(act1Cutscenes),missing=[];
-  assert.equal(cards.length,26);
+  assert.equal(cards.length,29);
   for(const [id,card] of cards){
     assert.equal(card.stage,Number(id.slice(0,2)));
     const packet=JSON.parse(gunzipSync(await load(`../data/cte-act1-${id.slice(0,2)}-world3d.json.gz`)));
@@ -64,7 +64,7 @@ test('Sodan can lower her body with both ankles placed and her bell held',async(
   const offset=grip(),entry={kind:'sodan',root,rig};
   setCutscenePose(entry,'exhausted',1,1);
   ankle.forEach((bone,i)=>assert.ok(position(bone).distanceTo(before[i])<.002));
-  assert.ok(position(waist).y<beltY-.26);
+  assert.ok(position(waist).y<beltY-.28);
   assert.ok(grip().distanceTo(offset)<.002);
   restoreCutscenePose(entry);
   assert.ok(Math.abs(position(waist).y-beltY)<.002);

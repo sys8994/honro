@@ -210,7 +210,7 @@ async function loadField(id,version=defaultVersion(id),prefetch=false){
     destination=key;
     // Retire cold CPU packets before decoding the next large preview map.
     // Keep the requested field and any live rest/battle owner for handoff.
-    if(document.documentElement.dataset.honroPreview?.startsWith('rebirth-r3'))trimFields(0);
+    if(/^(rebirth-r3|genesis-g0)-/.test(document.documentElement.dataset.honroPreview))trimFields(0);
   }
   if(loaded.has(key))return loaded.get(key);
   if(loading.has(key))return loading.get(key);
@@ -665,7 +665,7 @@ product.configure=function(App) {
     const b=app.engine?.b;
     const silent=app.modal.classList.contains('open')||document.hidden;
     app.audio?.skills?.syncFlight?.(silent||app.done?undefined:b?.projectiles);
-    if(silent||app.done)app.scene?.waterAudio?.stop();
+    if(silent||app.done){app.scene?.waterAudio?.stop();app.scene?.hushPass?.();}
     updateTavernAudio(app,{stage:!app.training?b?.honroStage:0,battle:true,
       silent});
   }

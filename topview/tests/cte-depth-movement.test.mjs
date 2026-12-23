@@ -92,7 +92,8 @@ test('Both 01 bridge ends connect, but shallow side approaches cannot enter the 
   const packet=JSON.parse(gunzipSync(readFileSync(new URL('../data/cte-act1-01-world3d.json.gz',import.meta.url))));
   const movement=createCteMovement(packet,buildWorldCollision(packet));
   const ground=packet.cte.terrainSurfaceId;
-  for(const link of packet.cte.links.filter(row=>row.kind==='bridge')){
+  const [x0,y0,x1,y1]=packet.cte.playBounds; // the departure walk has a footbridge of its own, off the field
+  for(const link of packet.cte.links.filter(row=>row.kind==='bridge'&&row.start[0]>x0&&row.start[0]<x1&&row.start[1]>y0&&row.start[1]<y1)){
     const at=(along,across,id=ground)=>movement.surfaceAt(
       link.start[0]+link.dir[0]*along+link.across[0]*across,
       link.start[1]+link.dir[1]*along+link.across[1]*across,Infinity,id);

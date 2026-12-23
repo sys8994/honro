@@ -1,14 +1,14 @@
 import {localCaveWeight} from './cte/environment-zones.mjs';
 // Regional ambience and contact Foley share the game's effects mixer.
 const directory=new URL('../assets/sound/yeonmok/',import.meta.url);
-const tavernFiles=['evening','canopy','fire','branch','gust','far-animal','sparse-cricket'];
+const tavernFiles=['evening','canopy','fire','branch','gust','far-animal','sparse-cricket','howl'];
 const steps=[1,2,3,4,5].map(n=>'step-'+n);
 const safe={evening:.19,canopy:.022,fire:.18};
 const ominous={evening:0,canopy:.31,fire:0};
 const woodland=['branch','gust','sparse-cricket','gust'];
 const waterfall={asset:'river',gain:.21,radius:30};
 const departureCues=[['crossing',.13,'gust',.17],['listening',0,'branch',.49],
-            ['listening',.21,'step-4',.29],['sighting',.18,'far-animal',.24]];
+            ['listening',.21,'step-4',.29],['sighting',.18,'far-animal',.24],['howling',.4,'howl',.62]];
 const recordings=[...tavernFiles,'songbird','cascade'];
 // Rest and movement use the same weather. Exposed ridges leave space for wind,
 // the village has distant life, the sealed store and sanctuary have none.
@@ -48,6 +48,7 @@ function sample(audio,id){
     .finally(()=>pending.delete(id)));
   return pending.get(id);
 }
+export {samples as ambientSamples};
 function samples(audio,ids){
   if(!audio?.context)return;
   for(const id of ids)void sample(audio,id);
@@ -164,7 +165,7 @@ export function tavernSpatialCue(app,source,emitter,listener,camera,volume){
 
 // Sparse accents never advance the combat RNG.
 function interval(s){s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return s.seed/4294967296;}
-export function updateTavernAudio(app,{stage=0,campfire=false,distance=0,boundary=10.5,boundarySeconds,walking=false,fireDistance=0,authoredCues=false,listen=0,battle=false,skipped=false,silent=false,now=performance.now()}={}){
+export function updateTavernAudio(app,{stage=0,campfire=false,distance=0,boundary=10.5,boundarySeconds,walking=false,fireDistance=0,climb=0,authoredCues=false,listen=0,battle=false,skipped=false,silent=false,now=performance.now()}={}){
   const s=session(app);
   if(skipped)stopShort(s);
   const region=regions[stage]??grove[stage];
@@ -205,7 +206,11 @@ export function updateTavernAudio(app,{stage=0,campfire=false,distance=0,boundar
   if(silent||document.hidden){
     if(s.state!==mode||s.previous!==null){clearBeds(s);stopShort(s);s.previous=null;}
   }else{
-    bedMix(app,s,{evening:safe.evening*warmth,canopy:safe.canopy*warmth+ominous.canopy*forest*(1-.42*listen),
+    // On her feet the yard falls behind with every step, and the wind she
+    // climbs into comes up in its place, before and after the light goes.
+    const away=walking&&authoredCues?smooth(5,30,fireDistance):0;
+    bedMix(app,s,{evening:safe.evening*warmth*(1-.72*away),
+      canopy:safe.canopy*warmth+.085*away*warmth+ominous.canopy*forest*(authoredCues&&!battle?.74+.26*smooth(.3,.9,climb):1)*(1-.62*listen),
       fire:battle?0:fire},now);
     if(walking&&!authoredCues)for(const [at,id,gain,pan] of [[8.1,'branch',.26,-.38],[10.8,'gust',.20,.21],
       [12.2,'far-animal',.26,.34],[15.1,'sparse-cricket',.14,-.29]]){

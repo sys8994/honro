@@ -580,7 +580,8 @@ test('U21 keeps its takeoff budget and produces a lower, longer HPX jump',async(
 test('HPX uses both 01 bridge entrances and keeps a side approach out of the lower deck solid',()=>{
   const packet=readPacket(cteCampaignPacketPath(1));
   const world=createWorldCombat(cteRuntimeMap(packet),packet);
-  for(const link of packet.cte.links.filter(row=>row.kind==='bridge')){
+  const [x0,y0,x1,y1]=packet.cte.playBounds; // the departure walk has a footbridge of its own, off the field
+  for(const link of packet.cte.links.filter(row=>row.kind==='bridge'&&row.start[0]>x0&&row.start[0]<x1&&row.start[1]>y0&&row.start[1]<y1)){
     const at=(t,d,surfaceId)=>world.collision.support(link.start[0]+t*link.dir[0]+d*link.across[0],
       link.start[1]+t*link.dir[1]+d*link.across[1],Infinity,face=>face.landable&&face.surfaceId===surfaceId);
     const deck=at(link.length/2,0,link.id);

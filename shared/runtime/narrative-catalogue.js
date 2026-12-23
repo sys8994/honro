@@ -5,7 +5,9 @@ const data=G.HONRO_NARRATIVE_CATALOGUE,compat=G.HONRO_NARRATIVE_COMPAT,clone=x=>
 const active=b=>!!b&&!b.honroCustom&&b.honroNarrativeCatalogueRevision===1;
 function stage(source,id=source?.id){return {...clone(source||compat.raw[id-1]),...clone(data.stages[id]||{})};}
 function rows(key){return clone(data.scenes[key]||[]);}
-function witnessed(b,st){const allow=r=>(!r[2]?.requiresVoidWitness||b?.honroVoidWitness)&&(!r[2]?.requiresBellWitness||b?.honroBellWitness);return {...st,story:st.story?.filter(allow),outro:st.outro?.filter(allow),...(st.beats?{beats:Object.fromEntries(Object.entries(st.beats).map(([k,v])=>[k,v.filter(allow)]))}:{})};}
+// Chapter 1: three relit road lamps change what is said on the way out.
+const lampsLit=b=>(b?.honroMarkers||[]).filter(m=>m.type==='rest'&&m.collected&&/^lamp-/.test(m.id)).length>=3;
+function witnessed(b,st){const allow=r=>(!r[2]?.requiresVoidWitness||b?.honroVoidWitness)&&(!r[2]?.requiresBellWitness||b?.honroBellWitness)&&(r[2]?.requiresLampsLit===undefined||r[2].requiresLampsLit===lampsLit(b));return {...st,story:st.story?.filter(allow),outro:st.outro?.filter(allow),...(st.beats?{beats:Object.fromEntries(Object.entries(st.beats).map(([k,v])=>[k,v.filter(allow)]))}:{})};}
 function sign(b,st){const lines=b.honroStage===12&&b.honroState?.quarry?.signLines;return lines?{...st,beats:{...st.beats,sign:clone(lines)}}:st;}
 function legacy(b,st){const id=b?.honroStage||st?.id,base=compat.raw[id-1]||st;
  let out;
@@ -30,5 +32,5 @@ function author(project){return {...project,stages:project.stages.map(original=>
  for(const key of ['honroNarrativeContent','honroQuarryContent','honroVerticalStage14Content'])if(st.initialState[key])st.initialState[key]=stage(st.initialState[key],id);
  if(st.initialState.honroEntryVariants&&data.routes[id]){st.initialState.honroEntryVariants=clone(st.initialState.honroEntryVariants);for(const [choice,v]of Object.entries(st.initialState.honroEntryVariants.variants))if(data.routes[id].variants[choice])v.lines=clone(data.routes[id].variants[choice].lines);}
  return st;})};}
-G.HonroNarrativeCatalogue={version:1,data,active,stage,rows,resolve,legacy,fresh,witnessed,summary,author};
+G.HonroNarrativeCatalogue={version:1,data,active,stage,rows,resolve,legacy,fresh,witnessed,summary,lampsLit,author};
 })(globalThis);

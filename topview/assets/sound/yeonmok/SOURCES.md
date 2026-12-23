@@ -13,6 +13,8 @@
 | `step-1.mp3`~`step-5.mp3` | [PotatokingXII, Freesound 352870](https://freesound.org/people/PotatokingXII/sounds/352870/) | 흙·자갈 실제 접촉 다섯 번, 각 약 0.33초, 개별 페이드 |
 | `river.mp3` | [Siddharth Patil (Ksd5), Swale.ogg, CC0 1.0](https://commons.wikimedia.org/wiki/File:Swale.ogg) | 26.5초, 모노, 저역·고역 감쇠와 1.5초 반복 접점 크로스페이드 |
 
+`howl.mp3`는 녹음을 쓰지 않은 자체 합성이다. `node tools/sfx/howl.mjs`가 같은 파일을 다시 만든다. 약 7.2초, 산비탈 메아리 두 번과 잔향 포함.
+
 ## SFX 1.0 추가 환경음
 
 두 원천의 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 상업 배포·변형 허용을 확인했다. 모노 24 kHz, 저역 65 Hz 감쇠, peak .76 기준, MP3 64 kbps.
