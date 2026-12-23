@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {THREE} from '../characters/world-api.mjs';
 import {rebirthMap,rebirthStageCast} from '../src/rebirth/index.mjs';
+import {waterMaterial} from '../src/rebirth/water.mjs';
+import {PASS} from '../src/rebirth/m1/pass.mjs';
 import {createLook} from '../src/rebirth/look.mjs';
 import {createGround} from '../src/rebirth/ground.mjs';
 import {convoyLanterns} from '../src/convoy-lanterns.mjs';
@@ -63,4 +65,22 @@ test('The two moving convoy lights follow their carrier without a native shader 
   assert.equal(pool.stats().lights,0);
   dispose();pool.dispose();
   assert.deepEqual(root.children,[]);
+});
+
+test('the open grotto modulates both current fields while the pass owns its plunge pool',()=>{
+  const variants=[waterMaterial(),waterMaterial(null,true),waterMaterial(PASS.falls)];
+  assert.equal(new Set(variants.map(m=>m.customProgramCacheKey())).size,3);
+  const [river,grotto,pass]=variants.map(m=>{
+    const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'#include <map_fragment>'};
+    m.onBeforeCompile(shader);
+    return shader.fragmentShader;
+  });
+  for(const field of [river,grotto]){
+    assert.match(field,/veins=rbRipple/);
+    assert.doesNotMatch(field,/rbPlunge/);
+  }
+  assert.match(grotto,/lace\*\.64\+veins/);
+  assert.doesNotMatch(river,/lace\*\.64\+veins/);
+  assert.match(pass,/rbHit=rbPlunge/);
+  assert.doesNotMatch(pass,/veins/);
 });
