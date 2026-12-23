@@ -12,8 +12,8 @@ const shot=(at,zoom,options={})=>({at,zoom,...options});
 // Anchor each opening view to its actual ground. Keep the subject above
 // the reader and leave subsequent actor and interaction shots in charge.
 // Chapter 1: the lord under the sacred tree, then the land beyond the pass.
-const underTree={anchor:P('ridge'),eye:[-11.6,2.8,2.3],look:[-14.1,-8.9,2.2],fov:54,
-  to:{eye:[-13.5,.8,2.15],look:[-15.4,-11.05,2.05],fov:57},over:7};
+const underTree={anchor:P('ridge'),eye:[-11.6,2.8,1.8],look:[-14.1,-8.9,.1],fov:54,
+  to:{eye:[-12.4,2.4,1.4],look:[-14.8,-9,-.2],fov:51},over:7};
 const overPass={anchor:exit,eye:[4.6,9.5,5.2],look:[1.5,-34,-3.2],fov:46,
   to:{eye:[1.4,1.2,4.4],look:[1.0,-60,-13.5],fov:42},over:11};
 const lampRoad={anchor:P('ridge'),eye:[-5,-12,8.1],look:[-19.1,22.9,-5.6],fov:50,

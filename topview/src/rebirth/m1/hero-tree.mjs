@@ -227,7 +227,7 @@ export function createTree({models,rows,map,normalMap},{binder,look,ground,at,ya
     const leaves=finish(new THREE.Mesh(g,m),'falling leaves');leaves.frustumCulled=false;group.add(leaves);return leaves;
   })();
 
-  const heart=new Vector3(centre.x,5,centre.z).applyMatrix4(group.matrixWorld),shown=new Set();let level=-1,veil=0,last=0;
+  const heart=new Vector3(centre.x,5,centre.z).applyMatrix4(group.matrixWorld),shown=new Set(),lens=new Vector3(Infinity,0,0);let level=-1,veil=0,last=0;
   function show(next){
     level=next;const on=new Set(tiers[next]);
     for(const list of tiers)for(const m of list)m.visible=on.has(m);
@@ -243,7 +243,9 @@ export function createTree({models,rows,map,normalMap},{binder,look,ground,at,ya
       if(next!==level)show(next);
       const dt=clamp(time-last,0,.1);last=time;
       const reach=above?Math.hypot(above.x-heart.x,above.z-heart.z):99,want=above&&reach<28?1:0;
-      veil=clamp(veil+clamp(want-veil,-dt*3.2,dt*3.2),0,1);
+      // A cut to another lens finds the crown whole, or already open.
+      const cut=!(lens.distanceToSquared(camera.position)<16);lens.copy(camera.position);
+      veil=cut?want:clamp(veil+clamp(want-veil,-dt*3.2,dt*3.2),0,1);
       if(above)uniforms.crownFocus.value.set(above.x,above.y,above.z,veil);else uniforms.crownFocus.value.w=veil;
       fall.visible=d<62;
     },
