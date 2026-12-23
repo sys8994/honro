@@ -15,7 +15,7 @@ import {outline,rebirthCast} from './people.mjs';
 import {createPassArt} from './m1/pass-art.mjs';
 import {option} from './options.mjs';
 import {createHour} from './m1/hour.mjs';
-import {createVista} from './m1/vista.mjs';
+import {beyondPainted,createVista} from './m1/vista.mjs';
 import {createFalls} from './m1/falls.mjs';
 import {createHero,loadHero,openHero,otherDecks,ownedBridges} from './m1/hero.mjs';
 import {withHero} from './m1/hero-layout.mjs';
@@ -59,7 +59,7 @@ async function prepare(packet,ready){
   const air=createAir(look);
   let wood=null;
   inn?.scene.traverse(o=>{if(!wood&&o.isMesh&&o.material.name==='RB_wood_old'&&o.material.normalMap)wood=o.material;});
-  let cover,forest,hero;
+  let cover,forest,hero,vista;
   const [px0,py0,px1,py1]=ground.play,beyond=(x,y)=>x<px0-2||x>px1+2||y<py0-2||y>py1+2;
   const lampPoint=new THREE.Vector3();
   const rebirth={
@@ -96,7 +96,7 @@ async function prepare(packet,ready){
       rock:positions=>sculptRock(positions,(x,z)=>beyond(x,z)?.5:.06,(x,z)=>beyond(x,z)?1.6:.42),
       dress(group,spatial,meshes){
         const t0=performance.now();
-        const ring=new THREE.Mesh(ground.ring(),ground.material('ground'));
+        const ring=new THREE.Mesh(ground.ring(beyondPainted),ground.material('ground'));
         ring.name='REBIRTH outer hills';ring.receiveShadow=true;ring.raycast=()=>{};ring.matrixAutoUpdate=false;
         for(const [k,v] of sets[2]??[])if(/^(pebbles|stepstone)/.test(k))coverModels.set(k,v);
         // Young ferns are the sculpted fern, grown to a third.
@@ -107,7 +107,7 @@ async function prepare(packet,ready){
         }
         cover=createCover(coverModels,ground,dressed,spatial);
         forest=createForest(sets[0],sets[2],ground,dressed);
-        group.add(ring,air.group,cover.group,forest.group,createVista(ground).group,createFalls(PASS.falls,ground,look).group);
+        group.add(ring,air.group,cover.group,forest.group,(vista=createVista(ground,look,art.crowns,tavern?.lamps)).group,createFalls(PASS.falls,ground,look).group);
         if(tavern)group.add(tavern.group);
         if(pieces){hero=createHero(pieces,{ground,look,pass:PASS,packet,props});group.add(hero.group);rebirth.hero=hero;}
         rebirth.buildMs=performance.now()-t0;meshes.push(ring);
@@ -121,6 +121,7 @@ async function prepare(packet,ready){
     attach(renderer,world){
       const pipeline=createPipeline(renderer,look.fog);
       pass?.mount(world,renderer);
+      if(vista)world.add(vista.far);
       const filter=()=>createSkyEnvironment(renderer,look,Array.from({length:moodCount},(_,t)=>({apply:()=>look.apply(t),
         earth:new THREE.Color(...look.mix('earth',t)),woods:new THREE.Color(...look.mix('woods',t))})));
       let environment=filter();
@@ -173,7 +174,7 @@ async function prepare(packet,ready){
         },
         render(draw,camera,{sun,time=0,spirit=false,above=null}){
           wind.rbWind.value.z=time;tavern?.update(time,camera.position);
-          cover?.update(camera);forest?.update?.(camera);air.update(camera);hero?.update(time,camera,above);
+          cover?.update(camera);forest?.update?.(camera);air.update(camera);hero?.update(time,camera,above);vista?.update(time,camera,pass?.air());
           environment.blend(Math.max(0,night));
           pipeline.shadowLight=sun;
           // From above, the air between lens and ground is not scenery: clear it

@@ -266,7 +266,7 @@ export function createGround(packet,art){
     return m;
   };
   // Ring of ground between the map edge and the painted ranges.
-  function ring(){
+  function ring(beyond=()=>false){
     const xs=[],ys=[],reach=132;
     const axis=(from,to,list)=>{
       for(let d=reach;d>0;d=d>60?d-7:d>24?d-4:d>8?d-2:d-1)list.push(from-d);
@@ -281,7 +281,7 @@ export function createGround(packet,art){
     }
     for(let j=0;j<ys.length-1;j++)for(let i=0;i<cols-1;i++){
       const cx=(xs[i]+xs[i+1])/2,cy=(ys[j]+ys[j+1])/2;
-      if(cx>ox&&cx<ox+W&&cy>oy&&cy<oy+H)continue;
+      if(cx>ox&&cx<ox+W&&cy>oy&&cy<oy+H||beyond(cx,cy))continue;
       const a=j*cols+i,b=a+1,c=a+cols,d=c+1;indices.push(a,c,b,b,c,d);
     }
     const g=new THREE.BufferGeometry();

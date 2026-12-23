@@ -1738,7 +1738,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         const owner=actingFieldUnit(e),foot=owner&&e.actorWorld(owner),body=owner&&actorBody(owner);
         const target=foot&&body?tacticalCutawayTarget(spatial.collision,camera.position,foot,body.size/mapPixelsPerMeter,body.rx/mapPixelsPerMeter):null;
         cutaway.update(camera.position,target,1,0,dt,this.reducedMotion.matches);
-      }
+      }else if(rebirth&&this.cutscene?.mediumPose)cutaway.update(null,null); // an authored lens looks past nothing
       // A landmark shot can put the eye well outside normal follow range.
       // Its authored look point, not the inactive tactical zoom, sets depth.
       const view=this.cutscene?.mediumPose;

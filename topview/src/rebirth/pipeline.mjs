@@ -140,6 +140,10 @@ uniform vec3 poolAt;
 uniform vec4 lamps[${lampCount}];      // world position, inscatter radius
 uniform vec3 lampColors[${lampCount}];
 uniform int lampTotal;
+uniform vec4 farWood;   // from, to, depth of shade
+uniform vec4 hollow;    // top of the lying mist, softness, density per metre, unevenness
+float lattice(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 h=fract(sin(vec4(dot(i,vec2(127.1,311.7)),dot(i+vec2(1.,0.),vec2(127.1,311.7)),dot(i+vec2(0.,1.),vec2(127.1,311.7)),dot(i+1.,vec2(127.1,311.7))))*43758.5453);
+  return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}
 ${lens}${fogGLSL}
 void main(){
   vec4 source=textureLod(scene,uv0,0.);
@@ -170,7 +174,21 @@ void main(){
       vec2 off=(eye+unit*t).xz-poolAt.xz;
       color*=1.+poolGain*(1.35*exp(-dot(off,off)/34.)-.28);
     }
+    vec3 at_=eye+unit*t;
+    // Past the reach of the shadow map every tree would stand in full moonlight.
+    // Far woods keep their own shade, and lose colour as eyes do at night;
+    // only what a flame lights stays warm.
+    float shade=smoothstep(farWood.x,farWood.y,t)*farWood.z;
+    if(shade>0.){
+      float l=dot(color,vec3(.24,.62,.14)),warm=smoothstep(2.6,5.,color.r/(color.b+.001)-1.)*smoothstep(.02,.12,color.r);
+      color=mix(color,mix(color,l*vec3(.70,.92,1.24),.5)*.34,shade*(1.-warm));
+    }
     float through=exp(-fogDepth(eye.y,unit.y,t));
+    // Mist lies in the hollows: a slab with an uneven top that the ray enters late.
+    if(hollow.z>0.){
+      float top=hollow.x+hollow.w*(lattice(at_.xz*.032)*.66+lattice(at_.xz*.091+7.)*.34-.5)*2.,drop_=top-at_.y;
+      if(drop_>0.)through*=exp(-hollow.z*t*min(1.,drop_/max(.01,eye.y-at_.y))*smoothstep(0.,hollow.y,drop_)*smoothstep(18.,46.,t));
+    }
     // A resolved pixel holds one depth but many surfaces. Beside or behind a
     // blade most of its light came from farther away, so it takes that air.
     vec2 px=1./vec2(textureSize(depthMap,0));

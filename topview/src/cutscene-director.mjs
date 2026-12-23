@@ -185,6 +185,8 @@ class Director {
     this.lastTick=now;
     if(document.hidden||this.app.storyHistoryOpen||this.app.modal?.classList.contains('open'))return;
     this.motionTime+=dt;this.elapsed+=dt;this.clock+=dt;
+    // Battle time stands still under a card; wind, water and far lights do not.
+    this.scene.airTime=(this.scene.airTime??0)+dt;
     if(this.cueShot&&this.motionTime>=this.cueShot.at){this.setShot(this.cueShot.shot);this.cueShot=null;}
     if(this.pending&&this.motionTime>=this.gate&&!this.ownerMoving()){const next=this.pending;this.pending=null;next();}
   }

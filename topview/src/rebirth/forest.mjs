@@ -1,7 +1,7 @@
 import {THREE} from '../../characters/world-api.mjs';
 import {fbm,seeded} from './ground.mjs';
 import {dressMaterial} from './props.mjs';
-import {riverAt} from './m1/vista.mjs';
+import {beyondPainted,inView} from './m1/vista.mjs';
 
 const {smoothstep}=THREE.MathUtils;
 // Woods on every slope nobody can walk: the outer hills and the dead ground
@@ -22,7 +22,8 @@ export function createForest(library,rocks,ground,packet){
     if(inside&&(free<.92||ground.road(px,py)<9||Math.hypot(px-ground.yard.x,py-ground.yard.y)<16))continue;
     ground.normalAt(px,py,n);
     if(n.y<.70)continue;
-    if(py<y0&&(Math.abs(py-riverAt(px))<21||Math.abs(px-17)<11&&py>-104))continue;   // the river, and the view down to it
+    // The painted ranks take over from here; past the exit the view stays open.
+    if(beyondPainted(px,py)||inView(px,py))continue;
     const stand=fbm(px*.045+3,py*.045-6,3,211),h=ground.height(px,py);
     if(seeded(i,j,203)>.08+.92*smoothstep(stand,.40,.62))continue;
     if(inside&&taken.some(p=>Math.hypot(p.x-px,p.y-py)<(p.room??2.4)))continue;
@@ -43,6 +44,7 @@ export function createForest(library,rocks,ground,packet){
     const px=x+(seeded(i,j,221)-.5)*grid,py=y+(seeded(i,j,222)-.5)*grid;
     const inside=px>x0&&px<x1&&py>y0&&py<y1,road=inside?ground.road(px,py):30;
     if(inside&&(ground.wild(px,py)<.95||road<8||Math.hypot(px-ground.yard.x,py-ground.yard.y)<17))continue;
+    if(inView(px,py)&&py<y0)continue;
     ground.normalAt(px,py,n);
     const slope=1-n.y,want=.10+1.5*smoothstep(slope,.06,.34);
     if(seeded(i,j,223)>want*(.35+.9*smoothstep(fbm(px*.07-2,py*.07+5,3,223),.38,.62)))continue;

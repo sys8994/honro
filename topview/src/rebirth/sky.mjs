@@ -8,8 +8,8 @@ async function bitmap(name){
   return createImageBitmap(await response.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'});
 }
 export async function loadSky(){
-  const [mountains,clouds]=await Promise.all(['mountains.webp','clouds.webp'].map(bitmap));
-  return {mountains,clouds};
+  const [mountains,clouds,crowns]=await Promise.all(['mountains.webp','clouds.webp','crowns.webp'].map(bitmap));
+  return {mountains,clouds,crowns};
 }
 
 // The light in the sky, before any ground, ridge or haze in front of it.

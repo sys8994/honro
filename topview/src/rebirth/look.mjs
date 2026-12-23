@@ -15,6 +15,7 @@ export const dusk={
   earth:c(.075,.052,.034),woods:c(.075,.070,.066),
   // air
   fogColor:c(.310,.262,.318),fogGlow:c(.74,.42,.26),fogShape:[.0056,.11,-3,.0009],fogPhase:[.74,.72,2.5],
+  farWood:[26,58,0,0],hollow:[-1.5,2.5,0,1.5],
   shaft:c(.36,.185,.08),
   ridgeAlbedo:c(.050,.058,.040),ridgeSun:c(5.2,2.7,1.2),ridgeSky:c(.42,.42,.60),ridgeHaze:[.00030,.72,.72,0],
   // film
@@ -31,6 +32,7 @@ export const ember={
   cloudShape:[.47,.86,.40],starlight:.25,
   earth:c(.046,.040,.036),woods:c(.044,.048,.056),
   fogColor:c(.150,.150,.225),fogGlow:c(.66,.33,.24),fogShape:[.0085,.13,-2,.0011],fogPhase:[.70,.66,5],
+  farWood:[26,58,.35,0],hollow:[-.5,2.5,.010,1.5],
   shaft:c(.22,.13,.12),
   ridgeAlbedo:c(.050,.058,.045),ridgeSun:c(2.3,1.1,.72),ridgeSky:c(.26,.29,.46),ridgeHaze:[.00032,.71,.76,0],
   exposure:1.55,saturation:1.15,contrast:1.16,vignette:.40,bloom:.11,
@@ -45,6 +47,7 @@ export const nightfall={
   cloudShape:[.45,.84,.34],starlight:.85,
   earth:c(.026,.030,.036),woods:c(.026,.034,.046),
   fogColor:c(.058,.092,.160),fogGlow:c(.36,.22,.22),fogShape:[.0165,.20,-1.5,.0023],fogPhase:[.62,.55,9],
+  farWood:[26,58,.72,0],hollow:[2.5,3,.034,2.5],
   shaft:c(.105,.140,.220),
   ridgeAlbedo:c(.050,.060,.055),ridgeSun:c(.9,.52,.52),ridgeSky:c(.16,.21,.36),ridgeHaze:[.00034,.70,.80,0],
   exposure:1.75,saturation:1.16,contrast:1.17,vignette:.38,bloom:.12,
@@ -53,14 +56,15 @@ export const nightfall={
 // Above the mist on the pass: a clear sky and a high moon to the north-east.
 export const summit={
   ...nightfall,
-  sun:c(.66,.80,1),strength:8.4,direction:polar(-64,33),
-  sky:c(.26,.40,.72),ground:c(.13,.15,.20),fill:4.2,environment:3.3,
-  zenith:c(.014,.034,.120),middle:c(.046,.092,.210),rim:c(.130,.180,.330),glow:c(.10,.10,.16),ember:c(.10,.06,.06),
-  cloudLit:c(.34,.42,.60),cloudShade:c(.040,.062,.130),skySun:polar(-158,.4),
+  sun:c(.66,.80,1),strength:8.6,direction:polar(-64,33),
+  sky:c(.24,.38,.72),ground:c(.10,.13,.20),fill:2.7,environment:2.2,
+  zenith:c(.009,.022,.082),middle:c(.026,.056,.142),rim:c(.075,.115,.225),glow:c(.05,.06,.10),ember:c(.05,.04,.05),
+  cloudLit:c(.26,.34,.50),cloudShade:c(.022,.036,.082),skySun:polar(-158,.4),
   cloudShape:[.40,.80,.30],starlight:1.25,moonlight:1,
-  fogColor:c(.060,.098,.178),fogGlow:c(.22,.28,.42),fogShape:[.024,.17,-4.5,.0015],fogPhase:[.62,.75,10],
-  shaft:c(.130,.180,.290),
-  ridgeSun:c(.62,.76,1.02),ridgeSky:c(.13,.19,.36),
+  fogColor:c(.026,.046,.092),fogGlow:c(.150,.205,.320),fogShape:[.020,.17,-4.5,.0013],fogPhase:[.62,.85,10],
+  farWood:[16,50,.93,0],hollow:[5.0,3,.050,3.0],
+  shaft:c(.110,.155,.250),
+  ridgeSun:c(.62,.76,1.02),ridgeSky:c(.11,.17,.33),
   exposure:1.72,saturation:1.12,contrast:1.20,vignette:.40,bloom:.13,
   shadowsTint:c(-.005,.001,.012),lightsTint:c(.000,.002,.004),outline:c(2.0,2.6,3.2),
 };
@@ -72,7 +76,7 @@ export function createLook(){
   const v3=(...a)=>({value:new THREE.Vector3(...a)}),color=()=>({value:new THREE.Color()});
   const sky=Object.fromEntries(colors.map(k=>[k,color()]));
   Object.assign(sky,{skySun:v3(0,1,0),cloudShape:{value:new THREE.Vector4()},starlight:{value:0},moonlight:{value:0},moonAt:v3(...polar(-64,21)),cloudMap:{value:null},ridgeHaze:{value:new THREE.Vector4()}});
-  const fog={fogColor:color(),fogGlow:color(),fogSun:color(),sunDir:v3(0,1,0),fogShape:{value:new THREE.Vector4()},fogPhase:v3()};
+  const fog={fogColor:color(),fogGlow:color(),fogSun:color(),sunDir:v3(0,1,0),fogShape:{value:new THREE.Vector4()},fogPhase:v3(),farWood:{value:new THREE.Vector4()},hollow:{value:new THREE.Vector4()}};
   // One evening on a line: 0 the yard, 1 the first bend, 2 the dark wood, 3 the pass.
   const span=(k,t)=>{const i=Math.min(moods.length-2,Math.max(0,Math.floor(t)));return [moods[i][k]??0,moods[i+1][k]??0,Math.min(1,Math.max(0,t-i))];};
   const mix=(k,t)=>{const [a,b,f]=span(k,t);return Array.isArray(a)?a.map((v,i)=>v+(b[i]-v)*f):a+(b-a)*f;};
@@ -94,6 +98,7 @@ export function createLook(){
     sky.ridgeHaze.value.fromArray(mix('ridgeHaze',t));
     fog.fogColor.value.setRGB(...light('fogColor',t));fog.fogGlow.value.setRGB(...light('fogGlow',t));
     fog.fogShape.value.fromArray(mix('fogShape',t));fog.fogPhase.value.fromArray(mix('fogPhase',t));
+    fog.farWood.value.fromArray(mix('farWood',t));fog.hollow.value.fromArray(mix('hollow',t));
     fog.sunDir.value.copy(direction('direction',t));
   }
   apply(0);

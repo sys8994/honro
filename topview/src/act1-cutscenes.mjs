@@ -12,12 +12,12 @@ const shot=(at,zoom,options={})=>({at,zoom,...options});
 // Anchor each opening view to its actual ground. Keep the subject above
 // the reader and leave subsequent actor and interaction shots in charge.
 // Chapter 1: the lord under the sacred tree, then the land beyond the pass.
-const underTree={anchor:P('ridge'),eye:[1.6,3.4,2.5],look:[-13.2,-6.0,1.9],fov:44,
-  to:{eye:[-.6,1.9,2.2],look:[-13.4,-6.0,2.0],fov:36},over:5.5};
+const underTree={anchor:P('ridge'),eye:[-11.6,2.8,2.3],look:[-14.1,-8.9,2.2],fov:54,
+  to:{eye:[-13.5,.8,2.15],look:[-15.4,-11.05,2.05],fov:57},over:7};
 const overPass={anchor:exit,eye:[4.6,9.5,5.2],look:[1.5,-34,-3.2],fov:46,
   to:{eye:[1.4,1.2,4.4],look:[1.0,-60,-13.5],fov:42},over:11};
-const lampRoad={anchor:P('ridge'),eye:[-5,-9,15],look:[-16,26,-12],fov:50,
-  to:{eye:[-3.5,-7,13.5],look:[-19,26,-13]},over:9};
+const lampRoad={anchor:P('ridge'),eye:[-5,-12,8.1],look:[-19.1,22.9,-5.6],fov:50,
+  to:{eye:[-1,-11,9.6],look:[-15.5,23.1,-5.4],fov:54},over:10};
 const pass={anchor:gate,eye:[1,18,3.5],look:[0,-2,3.4],fov:61};
 const cascade={anchor:P('shoreShot'),eye:[29,33,38.3],look:[-20,-55,22.3],fov:71};
 const emptyYard={anchor:P('bier'),eye:[-2,13,2.5],look:[0,0,1.4],fov:55};
