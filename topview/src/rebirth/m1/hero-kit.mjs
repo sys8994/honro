@@ -1,4 +1,5 @@
 import {THREE} from '../../../characters/world-api.mjs';
+import {foliageMaterial} from '../foliage.mjs';
 import {addRockDetail,loadRockDetail} from '../rock-detail.mjs';
 
 // The pass kit ships shapes only (assets/rebirth/pass/*.glb). Its HR_* names
@@ -17,6 +18,12 @@ const book={
   HR_fibre:['props','RB_thatch_rope'],
   HR_weave:['inn','RB_thatch_weave'],
   HR_thatch:['inn','RB_thatch_straw'],
+  HR_pine:['pine','RB_bark_pine'],
+  HR_fringe:['inn','RB_thatch_fringe'],
+  HR_needle:['pine','RB_foliage_pine',m=>{m.name='RB_foliage_pine';foliageMaterial(m,{sway:.012,thin:[.5,.55,.3],cutoff:.40,key:'cut-bough'});}],
+  // The dark, worn corner of the relic sheet serves as forged iron.
+  HR_iron:['props','RB_metal_brass',m=>{m.color.setRGB(1.6,1.5,1.45);m.metalness=.55;m.roughness=.75;m.metalnessMap=null;m.roughnessMap=null;}],
+  HR_ash:['props','RB_rock_soot'],
   HR_mud:['inn','RB_plaster_mud'],
   HR_hemp:['inn','RB_cloth_hemp',m=>{m.color.setRGB(.92,.89,.82);m.side=THREE.DoubleSide;}],
 };
@@ -36,6 +43,11 @@ export function createBinder(sets){
       for(const map of [m.map,m.normalMap,m.roughnessMap])if(map)map.anisotropy=8;
       made.set(name,m);
       return m;
+    },
+    // A shapes-only set takes the pictures of the sets beside it.
+    bind(models){
+      for(const levels of models?.values()??[])for(const parts of levels)for(const p of parts??[])p.material=this.material(p.material.name)??p.material;
+      return models;
     },
     dispose(){for(const m of made.values())m.dispose();},
   };

@@ -2,6 +2,7 @@ import {THREE} from '../../../characters/world-api.mjs';
 import {invalidateStaticShadows,propShadowLayer} from '../../world3d-shadow.mjs';
 import {backlight,foliageMaterial,wind} from '../foliage.mjs';
 import {seeded} from '../ground.mjs';
+import {layOn} from './hero-ground.mjs';
 
 // The sacred zelkova of the crest: wood in three tiers, a crown of instanced
 // sprays, straw rope, old cloth, and leaves that never stop coming down.
@@ -22,6 +23,31 @@ const veilPars=`uniform vec4 crownFocus;
     return max(near,crownFocus.w*(1.-smoothstep(10.,15.,distance(ground.xz,crownFocus.xz))));
   }
 `;
+
+// Old cloth: every strip hangs from its own knot. `focus` lets a crown's
+// strips open with it; without one they only leave the lens.
+export function clothMaterial(binder,focus=null){
+  const cloth=binder.material('HR_hemp').clone(),uniforms=focus??{crownFocus:{value:new Vector4()}};
+  cloth.name='HR_strip';cloth.color.setRGB(1,1,1);cloth.userData={rbDressed:true};cloth.side=THREE.DoubleSide;cloth.roughness=1;
+  cloth.customProgramCacheKey=()=>'rebirth-vow-cloth';
+  cloth.onBeforeCompile=shader=>{
+    Object.assign(shader.uniforms,uniforms,wind);
+    shader.vertexShader='attribute vec3 _sway;varying float vHidden;uniform vec4 rbWind;\n'+veilPars+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+      {
+        float s=_sway.x,ph=_sway.y*6.2832,slack=_sway.z,t=rbWind.z;
+        vec3 knot=(modelMatrix*vec4(position+vec3(0.,s,0.),1.)).xyz;
+        float gust=.55+.45*sin(t*.31+knot.x*.045+knot.z*.06),lift=(.10+.24*gust*gust+.05*sin(t*1.1+ph))*rbWind.w*slack;
+        vec2 down=vec2(rbWind.x,rbWind.y),side=vec2(-down.y,down.x);
+        float run=min(s*.92,lift*pow(s,1.55));
+        float wave=sin(s*3.4-t*2.9+ph)*.050*s*slack*(.5+gust),shiver=sin(s*8.-t*6.3+ph*2.)*.012*s*slack*gust;
+        vec3 push=vec3(down.x*(run+shiver)+side.x*wave,s-sqrt(max(s*s-run*run,0.)),down.y*(run+shiver)+side.y*wave);
+        transformed+=transpose(mat3(modelMatrix))*push;
+        vHidden=crownVeil(knot);
+      }`);
+    shader.fragmentShader='#define RB_THIN vec3(.95,.86,.70)\nvarying float vHidden;\n'+shader.fragmentShader.replace('#include <alphatest_fragment>','#include <alphatest_fragment>\nif(vHidden>.45)discard;').replace('#include <lights_physical_pars_fragment>',backlight);
+  };
+  return cloth;
+}
 
 export async function loadTree(){
   const base='../../../assets/rebirth/pass/',url=n=>new URL(base+n,import.meta.url).href;
@@ -154,44 +180,24 @@ export function createTree({models,rows,map,normalMap},{binder,look,ground,at,ya
   const shade=sprays(card(1,2,1.03),small?.6:1,'crown shade');shade.castShadow=true;shade.receiveShadow=false;shade.layers.set(propShadowLayer);shade.customDepthMaterial=leafDepth;
 
   // --------------------------------------------------------------- cloth
-  const cloth=own(binder.material('HR_hemp').clone());cloth.name='HR_strip';cloth.color.setRGB(1,1,1);cloth.userData={rbDressed:true};cloth.side=THREE.DoubleSide;cloth.roughness=1;
-  patch(cloth,'crown-cloth',shader=>{
-    shader.vertexShader='attribute vec3 _sway;varying float vHidden;uniform vec4 rbWind;\n'+veilPars+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-      {
-        float s=_sway.x,ph=_sway.y*6.2832,slack=_sway.z,t=rbWind.z;
-        vec3 knot=(modelMatrix*vec4(position+vec3(0.,s,0.),1.)).xyz;
-        float gust=.55+.45*sin(t*.31+knot.x*.045+knot.z*.06),lift=(.10+.24*gust*gust+.05*sin(t*1.1+ph))*rbWind.w*slack;
-        vec2 down=vec2(rbWind.x,rbWind.y),side=vec2(-down.y,down.x);
-        float run=min(s*.92,lift*pow(s,1.55));
-        float wave=sin(s*3.4-t*2.9+ph)*.050*s*slack*(.5+gust),shiver=sin(s*8.-t*6.3+ph*2.)*.012*s*slack*gust;
-        vec3 push=vec3(down.x*(run+shiver)+side.x*wave,s-sqrt(max(s*s-run*run,0.)),down.y*(run+shiver)+side.y*wave);
-        transformed+=transpose(mat3(modelMatrix))*push;
-        vHidden=crownVeil(knot);
-      }`);
-    shader.fragmentShader='#define RB_THIN vec3(.95,.86,.70)\nvarying float vHidden;\n'+shader.fragmentShader.replace('#include <alphatest_fragment>','#include <alphatest_fragment>\nif(vHidden>.45)discard;').replace('#include <lights_physical_pars_fragment>',backlight);
-  });
+  const cloth=own(clothMaterial(binder,uniforms));
   for(const [tier,parts] of (models.get('cloth')??[]).entries())for(const {geometry} of parts??[]){
     const m=mesh(geometry,cloth,'cloth');if(tier)tiers[2].push(m);else{tiers[0].push(m);tiers[1].push(m);}
   }
   for(const {geometry,material} of models.get('rope')?.[0]??[])if(material.name==='HR_strip'){const m=mesh(geometry,cloth,'paper');tiers[0].push(m);tiers[1].push(m);}
 
   // -------------------------------------------------------------- litter
-  {
-    const bed=own(new THREE.MeshStandardMaterial({name:'RB_foliage_zelkova_bed',map,normalMap,roughness:.9,metalness:0,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
-    bed.normalScale.set(.6,-.6);bed.userData.rbDressed=true;foliageMaterial(bed,{sway:0,thin:[.3,.2,.1],cutoff:.36,key:'zelkova-bed'});
-    const p=[],uv=[],n=[],c=[],index=[],up=new Vector3(),local=new Matrix4().copy(group.matrixWorld).invert(),turn=new THREE.Matrix3().setFromMatrix4(local),beds=small?30:52;
+  const bed=own(new THREE.MeshStandardMaterial({name:'RB_foliage_zelkova_bed',map,normalMap,roughness:.9,metalness:0}));
+  bed.normalScale.set(.6,-.6);bed.userData.rbDressed=true;foliageMaterial(bed,{sway:0,thin:[.3,.2,.1],cutoff:.36,key:'zelkova-bed'});
+  const carpet=(()=>{
+    const spots=[],beds=small?30:52;
     for(let k=0;k<beds;k++){
-      const a=k*2.39996+1.1*seeded(k,1,71),r=1.5+7.4*((k+.5)/beds)**.72*(.7+.6*seeded(k,2,71)),x=Math.cos(a)*r-.6,z=Math.sin(a)*r+.5,size=1.5+1.0*seeded(k,3,71),spin=seeded(k,4,71)*6.2832,base=p.length/3;
-      for(let j=0;j<4;j++)for(let i=0;i<4;i++){
-        const u=i/3-.5,w=j/3-.5;v.set(x+(u*Math.cos(spin)-w*Math.sin(spin))*size,0,z+(u*Math.sin(spin)+w*Math.cos(spin))*size).applyMatrix4(group.matrixWorld);
-        v.y=ground.height(v.x,v.z)+.022;ground.normalAt(v.x,v.z,up);up.applyMatrix3(turn).normalize();v.applyMatrix4(local);
-        const tone=.72+.5*seeded(k,5,71);p.push(v.x,v.y,v.z);n.push(up.x,up.y,up.z);uv.push(.5+(i/3)*.25,2*cellSize[1]+(j/3)*.25);c.push(tone,0,seeded(k,6,71));
-      }
-      for(let j=0;j<3;j++)for(let i=0;i<3;i++){const q=base+j*4+i;index.push(q,q+4,q+5,q,q+5,q+1);}
+      const a=k*2.39996+1.1*seeded(k,1,71),r=1.5+7.4*((k+.5)/beds)**.72*(.7+.6*seeded(k,2,71));v.set(Math.cos(a)*r-.6,0,Math.sin(a)*r+.5).applyMatrix4(group.matrixWorld);
+      spots.push({x:v.x,y:v.z,size:1.5+1.0*seeded(k,3,71),spin:seeded(k,4,71)*6.2832,tone:.72+.5*seeded(k,5,71),hue:seeded(k,6,71)});
     }
-    const g=own(new THREE.BufferGeometry());g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.setIndex(index);
-    const m=mesh(g,bed,'fallen leaves');tiers[0].push(m);tiers[1].push(m);
-  }
+    const m=finish(new THREE.Mesh(own(layOn(ground,spots,[.5,2*cellSize[1],.75,2*cellSize[1]+.25])),bed),'fallen leaves');m.receiveShadow=true;return m;
+  })();
+  tiers[0].push(carpet);tiers[1].push(carpet);
 
   // ------------------------------------------------------- falling leaves
   const fall=(()=>{
@@ -228,7 +234,7 @@ export function createTree({models,rows,map,normalMap},{binder,look,ground,at,ya
   }
   show(0);
   return {
-    group,heart,get level(){return level;},
+    group,carpet,heart,uniforms,leaf:{map,normalMap,material:bed},get level(){return level;},
     // `above`: where the player stands when the tactical lens looks down.
     update(time,camera,above){
       const d=camera.position.distanceTo(heart),bias=small?.72:1,slack=1.6;

@@ -2,22 +2,20 @@
 // node tools/rebirth/map-m1/hero/build.mjs <folder with node_modules> [tree] [kit] [--fast]
 // Needs @gltf-transform/{core,extensions,functions}@4, meshoptimizer and sharp.
 import {mkdirSync,writeFileSync,statSync} from 'node:fs';
-import {createRequire} from 'node:module';
 import {execFileSync} from 'node:child_process';
-import {fileURLToPath,pathToFileURL} from 'node:url';
-import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {bakeAO,clamp,fbm,lerp,mix,Model,noise,Rays,smooth,writeGLB,frame} from './kit.mjs';
 import {buildWood,dressWood} from './tree.mjs';
 import {dressLimbs,geumjul,packSprays,rods,sprays} from './tree-dress.mjs';
 import {boulder} from './stones.mjs';
+import {MeshoptSimplifier} from './timber.mjs';
 
 const [deps,...rest]=process.argv.slice(2),want=rest.filter(a=>!a.startsWith('--')),fast=rest.includes('--fast');
-const need=createRequire(path.resolve(deps,'x.js')),{MeshoptSimplifier}=await import(pathToFileURL(path.join(deps,'node_modules/meshoptimizer/index.js')));await MeshoptSimplifier.ready;
 const root=fileURLToPath(new URL('../../../../',import.meta.url)),out=root+'topview/assets/rebirth/pass/',raw=root+'_local/hero/raw/';
 mkdirSync(out,{recursive:true});mkdirSync(raw,{recursive:true});
-const ship=(name,models)=>{
+const ship=(name,models,folder=out)=>{
   writeGLB(raw+name+'.glb',models);
-  execFileSync(process.execPath,[root+'tools/rebirth/pack-glb.mjs',deps,raw+name+'.glb',out+name+'.glb'],{stdio:'inherit'});
+  execFileSync(process.execPath,[root+'tools/rebirth/pack-glb.mjs',deps,raw+name+'.glb',folder+(folder===raw?'packed-':'')+name+'.glb'],{stdio:'inherit'});
   for(const [k,m] of Object.entries(models))console.log('  ',k.padEnd(26),Math.round(m.triangles),[...m.parts].map(([n,p])=>n+':'+Math.round(p.index.length/3)).join(' '));
 };
 const all=!want.length;
@@ -48,8 +46,8 @@ if(all||want.includes('tree')){
   const list=sprays(plan),data=packSprays(list);writeFileSync(out+'dangsan-leaves.bin',data);
   const kinds={};for(const s of list)kinds[s.cell]=(kinds[s.cell]??0)+1;console.log('sprays',list.length,JSON.stringify(kinds));
   // Solid trunk for the doodad catalogue: rings of the real figure.
-  const rings=[-.6,.35,1.1,2.2,3.3].map(y=>Array.from({length:10},(_,i)=>{const a=-i/10*Math.PI*2,c=[Math.cos(a),Math.sin(a)];let d=3.4;for(let k=0;k<200&&d>.3;k++){const p=[.2+c[0]*d,Math.max(y,.05),c[1]*d],e=field.distance(...p,wood.listAt(...p));if(e<.01)break;d-=Math.max(.01,e*.7);}return [+(.2+c[0]*Math.min(d,2.15)).toFixed(3),y,+(c[1]*Math.min(d,2.15)).toFixed(3)];}));
+  const rings=[-.6,.35,1.1,2.2,3.3].map(y=>Array.from({length:10},(_,i)=>{const a=-i/10*Math.PI*2,c=[Math.cos(a),Math.sin(a)];let d=3.4;for(let k=0;k<200&&d>.3;k++){const p=[.2+c[0]*d,Math.max(y,.05),c[1]*d],e=field.distance(...p,wood.listAt(...p));if(e<.01)break;d-=Math.max(.01,Math.min(.15,e*.7));}return [+(.2+c[0]*Math.min(d,2.15)).toFixed(3),y,+(c[1]*Math.min(d,2.15)).toFixed(3)];}));
   writeFileSync(raw+'dangsan-hull.json',JSON.stringify([rings]));
 }
-if(all||want.includes('kit')){const {kitModels}=await import('./props.mjs');ship('pass-kit',kitModels({fast}));}
+if(all||want.includes('kit')){const {kitModels}=await import('./props.mjs');const only=rest.find(a=>a.startsWith('--only='))?.slice(7).split(',');ship(only?'pass-kit-part':'pass-kit',kitModels(MeshoptSimplifier,{fast,only}),only&&raw);}
 for(const f of ['dangsan.glb','dangsan-leaves.bin','pass-kit.glb','zelkova_leaf.webp','zelkova_leaf_n.webp'])try{console.log(f,(statSync(out+f).size/1e6).toFixed(2)+' MB');}catch{}

@@ -15,6 +15,8 @@ import {outline,rebirthCast} from './people.mjs';
 import {option} from './options.mjs';
 import {createHour} from './m1/hour.mjs';
 import {createVista} from './m1/vista.mjs';
+import {createHero,loadHero,openHero,ownedBridges} from './m1/hero.mjs';
+import {PASS} from './m1/pass.mjs';
 
 // REBIRTH R1 covers the first act's opening map only. `rebirth=0` keeps the
 // original presentation in the same build for side-by-side measurement.
@@ -24,7 +26,8 @@ export const rebirthStageCast=stage=>+stage===1&&option('rebirth')!=='0'?new Set
 
 const smooth=(x,a,b)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
 const loadAssets=()=>Promise.all([loadSky(),loadGroundArt(),loadModels('ground/cover.glb'),
-  ...['tavern/tavern_set.glb','flora/pine.glb','flora/shrubs.glb','ground/rocks.glb','props/props.glb','tavern/lantern.glb'].map(name=>loadModels(name).catch(error=>{console.warn('REBIRTH set missing',name,error?.message);return null;}))]);
+  ...['tavern/tavern_set.glb','flora/pine.glb','flora/shrubs.glb','ground/rocks.glb','props/props.glb','tavern/lantern.glb'].map(name=>loadModels(name).catch(error=>{console.warn('REBIRTH set missing',name,error?.message);return null;})),
+  loadHero()]);
 // The title screen starts the downloads. One map takes the result; materials
 // are dressed for that map, so a later visit reads its own copy from cache.
 let warmed=null;
@@ -41,16 +44,16 @@ export async function openRebirth(packet){
   catch(error){console.warn('REBIRTH unavailable',error);return null;}
 }
 async function prepare(packet,ready){
-  const [art,groundArt,coverModels,inn,...sets]=await ready;
+  const [art,groundArt,coverModels,inn,...sets]=await ready,pieces=openHero(sets.pop(),inn,sets); // m1: the made things of the pass
   const look=createLook(),ground=createGround(packet,groundArt);
   const cast=Object.keys(rebirthCast).length?new Set(Object.keys(rebirthCast)):null;
-  const props=createArtSet(sets,ground);
+  const props=createArtSet(pieces?.kit?[...sets,pieces.kit]:sets,ground);
   const tavern=createTavern(inn,props,look);
   if(tavern)for(const id of innPlacements)if(!/lantern/.test(id)||props.tiers('eave_lantern'))props.hidden.add(id);
   const air=createAir(look);
   let wood=null;
   inn?.scene.traverse(o=>{if(!wood&&o.isMesh&&o.material.name==='RB_wood_old'&&o.material.normalMap)wood=o.material;});
-  let cover,forest;
+  let cover,forest,hero;
   const [px0,py0,px1,py1]=ground.play,beyond=(x,y)=>x<px0-2||x>px1+2||y<py0-2||y>py1+2;
   const lampPoint=new THREE.Vector3();
   const rebirth={
@@ -100,8 +103,10 @@ async function prepare(packet,ready){
         forest=createForest(sets[0],sets[2],ground,packet);
         group.add(ring,air.group,cover.group,forest.group,createVista(ground).group);
         if(tavern)group.add(tavern.group);
+        if(pieces){hero=createHero(pieces,{ground,look,pass:PASS,packet,props});group.add(hero.group);rebirth.hero=hero;}
         rebirth.buildMs=performance.now()-t0;meshes.push(ring);
       },
+      bridges:pieces?ownedBridges(packet):null, // drawn by m1/hero-span.mjs
       timber:wood&&(material=>timberMaterial(material,wood)),
       textures:ground.textures,
     },
@@ -161,7 +166,7 @@ async function prepare(packet,ready){
         },
         render(draw,camera,{sun,time=0,spirit=false,above=null}){
           wind.rbWind.value.z=time;tavern?.update(time,camera.position);
-          cover?.update(camera);forest?.update?.(camera);air.update(camera);
+          cover?.update(camera);forest?.update?.(camera);air.update(camera);hero?.update(time,camera,above);
           environment.blend(Math.max(0,night));
           pipeline.shadowLight=sun;
           // From above, the air between lens and ground is not scenery: clear it
