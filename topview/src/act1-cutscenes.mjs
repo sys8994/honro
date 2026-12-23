@@ -18,6 +18,14 @@ const overPass={anchor:exit,eye:[4.6,9.5,5.2],look:[1.5,-34,-3.2],fov:46,
   to:{eye:[1.4,1.2,4.4],look:[1.0,-60,-13.5],fov:42},over:11};
 const lampRoad={anchor:P('ridge'),eye:[-5,-12,8.1],look:[-19.1,22.9,-5.6],fov:50,
   to:{eye:[-1,-11,9.6],look:[-15.5,23.1,-5.4],fov:54},over:10};
+// Up the dark slope to the crest, where the bell was.
+const bellAbove={anchor:P('ridge'),eye:[-7.5,16.4,-1.4],look:[-18.3,-7,6.2],fov:50,
+  to:{eye:[-10,15,-1],look:[-19,-7,5.8],fov:48},over:9};
+// The woodcutter's shelter: hero left, witness right, his lamp behind them.
+const talk=(eye,look,fov,to,over=8)=>({pair:[hero,witness],toward:P('lamp-shelter'),eye,look,fov,to,over});
+const twoOfThem=talk([-.35,4.7,1.62],[0,0,.86],40,{eye:[.10,4.0,1.56],look:[.05,0,.84]});
+const heHears=talk([.85,2.75,1.62],[-.42,0,1.02],38,{eye:[.80,2.45,1.60],look:[-.44,0,1.04]});
+const heTells=talk([-.85,2.75,1.60],[.42,0,1.00],38,{eye:[-.80,2.45,1.58],look:[.44,0,1.02]});
 const pass={anchor:gate,eye:[1,18,3.5],look:[0,-2,3.4],fov:61};
 const cascade={anchor:P('shoreShot'),eye:[29,33,38.3],look:[-20,-55,22.3],fov:71};
 const emptyYard={anchor:P('bier'),eye:[-2,13,2.5],look:[0,0,1.4],fov:55};
@@ -44,13 +52,16 @@ export const act1Cutscenes={
       after:.85,next:shot([A('$reinforcement'),P('cart-wave')],.95,{cut:true,near:17}),gate:2.65}
   ]},
   '01-2':{stage:1,source:'1.events.witness',beats:[
-    {at:-1,shot:shot([witness,hero],1.03,{near:6,track:true})},
-    {at:0,shot:shot([witness,hero],1.17,{near:6}),acts:[act(witness,hero,'beckon',.68),act(hero,witness,'bowLow')],gate:1.5},
-    {at:2,acts:[act(witness,hero,'testify')]},
-    {at:5,acts:[act(witness,ridge,'point')],gate:.85},
-    {at:6,shot:shot([ridge],.95,{cut:true}),sound:'sodanBell'},
-    {at:8,shot:shot([witness,hero],1.12,{cut:true,near:7}),acts:[act(witness,exit,'point')],gate:.6},
-    {at:9,shot:shot([hero,witness],1.10,{near:7}),acts:[act(hero,P('start'),'point')],gate:.7},
+    {at:-1,shot:shot([witness,hero],1.03,{near:6,view:twoOfThem})},
+    {at:0,shot:shot([witness,hero],1.17,{near:6,view:twoOfThem}),acts:[act(witness,hero,'beckon',.68),act(hero,witness,'bowLow')],gate:1.5},
+    {at:2,shot:shot([witness,hero],1.17,{near:6,view:heTells}),acts:[act(witness,hero,'testify')]},
+    {at:3,shot:shot([hero,witness],1.17,{near:6,view:heHears})},
+    {at:4,shot:shot([witness,hero],1.17,{near:6,view:heTells})},
+    {at:5,shot:shot([hero,witness],1.17,{near:6,view:twoOfThem}),acts:[act(witness,ridge,'point')],gate:.85},
+    {at:6,shot:shot([ridge],.95,{cut:true,view:bellAbove}),sound:'sodanBell'},
+    {at:7,shot:shot([hero,witness],1.12,{cut:true,near:7,view:heHears})},
+    {at:8,shot:shot([witness,hero],1.12,{cut:true,near:7,view:heTells}),acts:[act(witness,exit,'point')],gate:.6},
+    {at:9,shot:shot([hero,witness],1.10,{near:7,view:twoOfThem}),acts:[act(hero,P('start'),'point')],gate:.7},
     {at:10,acts:[act(witness,P('start'),'resolve')],gate:.7}
   ]},
   '01-3':{stage:1,source:'1.events.ridge',beats:[

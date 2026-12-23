@@ -220,13 +220,13 @@ class Director {
       this.framed=this.mediumPose?.frame??scene.frameCutscene(points,zoom,shot.focusHeight||!!shot.kind,
         shot.kind?{minZoom:fieldZoom(w,h).normal*(shot.kind==='establish'?.36:.64)}:undefined);
       if(shot.view&&this.framed){
-        const {anchor,eye,look,fov}=shot.view;
-        const base=target(engine,anchor,this.context,true)?.world;
-        if(base){
-          this.viewAt=([x,y,z])=>new THREE.Vector3(base.x+x,base.z+z,base.y+y);
+        const {anchor,pair,eye,look,fov}=shot.view;
+        const base=pair?null:target(engine,anchor,this.context,true)?.world;
+        this.viewAt=pair?this.between(engine,shot.view):base&&(([x,y,z])=>new THREE.Vector3(base.x+x,base.z+z,base.y+y));
+        if(this.viewAt){
           this.viewFov=value=>Math.min(84,value*Math.max(1,h/w));
           this.mediumPose={frame:this.framed,position:this.viewAt(eye),look:this.viewAt(look),
-            fov:this.viewFov(fov),elevation:base.z};
+            fov:this.viewFov(fov),elevation:this.viewAt([0,0,0]).y};
         }
       }
       this.nextTrackingFit=this.elapsed+.13;
@@ -242,6 +242,23 @@ class Director {
     this.focusZ=camera('z');
     scene.placeCamera(camera('x'),camera('y'),camera('zoom'));
     return true;
+  }
+
+  // Two people, wherever they came to stand: x runs from the first to the
+  // second, y toward the lens, which stays across from `toward`.
+  between(engine,{pair,toward,eye}){
+    const [a,b,far]=[...pair,toward].map(ref=>target(engine,ref,this.context,true)?.world);
+    const long=a&&b?distance(a,b):0;
+    if(!far||long<.3||long>7)return null;
+    const x={x:(b.x-a.x)/long,y:(b.y-a.y)/long},mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2,z:(a.z+b.z)/2},room=1+Math.max(0,long-1.7)*.2;
+    const away=(mid.x-far.x)*-x.y+(mid.y-far.y)*x.x<0?-1:1;
+    for(const side of [away,-away]){
+      const at=([along,back,up])=>({x:mid.x+x.x*along-x.y*back*side*room,y:mid.y+x.y*along+x.x*back*side*room,z:mid.z+up});
+      const lens=at(eye),floor=engine.combat3d.support(lens.x,lens.y,lens.z+2);
+      if(floor&&floor.z+.5>lens.z||engine.sweepTerrain({...mid,z:mid.z+1.3},lens,.2))continue;
+      return p=>{const q=at(p);return new THREE.Vector3(q.x,q.z,q.y);};
+    }
+    return null;
   }
 
   // A view may drift to a second pose and rest there; the reader sets the pace

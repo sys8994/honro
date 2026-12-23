@@ -182,12 +182,14 @@ async function prepare(packet,ready){
           camera.getWorldDirection(lampPoint);
           const height=above?smooth(-lampPoint.y,.18,.42):0,reach=above?camera.position.distanceTo(above):0;
           const [dense,fall,level,base]=look.mix('fogShape',night);
-          look.fog.fogShape.value.set(dense*(1-.55*height),fall,level,base*(1-.35*height));
+          look.fog.fogShape.value.set(dense*(1-.72*height),fall,level,base*(1-.55*height));
+          // Seen from above there is no sky to carry the picture: deepen it.
+          pipeline.grade.contrast.value=look.mix('contrast',night)+.11*height;
           look.fog.fogPhase.value.z=look.mix('fogPhase',night)[2]+Math.max(0,reach-6)*height;
           // The eye opens under the trees past the yard, and closes again in the clearing.
           const past=Math.hypot(camera.position.x-ground.yard.x,camera.position.z-ground.yard.y);
           pipeline.grade.exposure.value=look.mix('exposure',night)*(1+.42*smooth(past,8,11)*(1-smooth(past,17,26))*Math.max(0,1-Math.max(0,night)));
-          pipeline.compose.poolGain.value=.62*height;
+          pipeline.compose.poolGain.value=.78*height;
           if(above)pipeline.compose.poolAt.value.copy(above);
           pipeline.grade.spirit.value=spirit?1:0;
           // The strongest visible lamps leave a glow in the evening air.

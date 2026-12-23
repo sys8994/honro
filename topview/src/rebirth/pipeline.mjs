@@ -140,7 +140,7 @@ uniform vec3 poolAt;
 uniform vec4 lamps[${lampCount}];      // world position, inscatter radius
 uniform vec3 lampColors[${lampCount}];
 uniform int lampTotal;
-uniform vec4 farWood;   // from, to, depth of shade
+uniform vec4 farWood;   // from, to, depth of shade, loss of colour in the near dark
 uniform vec4 hollow;    // top of the lying mist, softness, density per metre, unevenness
 float lattice(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 h=fract(sin(vec4(dot(i,vec2(127.1,311.7)),dot(i+vec2(1.,0.),vec2(127.1,311.7)),dot(i+vec2(0.,1.),vec2(127.1,311.7)),dot(i+1.,vec2(127.1,311.7))))*43758.5453);
   return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}
@@ -178,11 +178,10 @@ void main(){
     // Past the reach of the shadow map every tree would stand in full moonlight.
     // Far woods keep their own shade, and lose colour as eyes do at night;
     // only what a flame lights stays warm.
+    float l=dot(color,vec3(.24,.62,.14)),warm=smoothstep(2.6,5.,color.r/(color.b+.001)-1.)*smoothstep(.02,.12,color.r);
     float shade=smoothstep(farWood.x,farWood.y,t)*farWood.z;
-    if(shade>0.){
-      float l=dot(color,vec3(.24,.62,.14)),warm=smoothstep(2.6,5.,color.r/(color.b+.001)-1.)*smoothstep(.02,.12,color.r);
-      color=mix(color,mix(color,l*vec3(.70,.92,1.24),.5)*.34,shade*(1.-warm));
-    }
+    color=mix(color,l*vec3(.72,.93,1.22),farWood.w*(1.-warm)*(1.-smoothstep(.10,.60,l)));
+    color=mix(color,mix(color,l*vec3(.70,.92,1.24),.5)*.34,shade*(1.-warm));
     float through=exp(-fogDepth(eye.y,unit.y,t));
     // Mist lies in the hollows: a slab with an uneven top that the ray enters late.
     if(hollow.z>0.){
