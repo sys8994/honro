@@ -25,7 +25,7 @@ const bellAbove={anchor:P('ridge'),eye:[-7.5,16.4,-1.4],look:[-18.3,-7,6.2],fov:
 const talk=(eye,look,fov,to,over=8)=>({pair:[hero,witness],toward:P('lamp-shelter'),eye,look,fov,to,over});
 const twoOfThem=talk([-.35,4.7,1.62],[0,0,.86],40,{eye:[.10,4.0,1.56],look:[.05,0,.84]});
 const heHears=talk([.85,2.75,1.62],[-.42,0,1.02],38,{eye:[.80,2.45,1.60],look:[-.44,0,1.04]});
-const heTells=talk([-.85,2.75,1.60],[.42,0,1.00],38,{eye:[-.80,2.45,1.58],look:[.44,0,1.02]});
+const heTells=talk([-.95,2.75,1.60],[.02,0,1.00],39,{eye:[-.90,2.45,1.58],look:[.10,0,1.02]});
 const pass={anchor:gate,eye:[1,18,3.5],look:[0,-2,3.4],fov:61};
 const cascade={anchor:P('shoreShot'),eye:[29,33,38.3],look:[-20,-55,22.3],fov:71};
 const emptyYard={anchor:P('bier'),eye:[-2,13,2.5],look:[0,0,1.4],fov:55};

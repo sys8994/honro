@@ -225,8 +225,8 @@ class Director {
         this.viewAt=pair?this.between(engine,shot.view):base&&(([x,y,z])=>new THREE.Vector3(base.x+x,base.z+z,base.y+y));
         if(this.viewAt){
           this.viewFov=value=>Math.min(84,value*Math.max(1,h/w));
-          this.mediumPose={frame:this.framed,position:this.viewAt(eye),look:this.viewAt(look),
-            fov:this.viewFov(fov),elevation:this.viewAt([0,0,0]).y};
+          this.mediumPose=this.lifted({frame:this.framed,position:this.viewAt(eye),look:this.viewAt(look),
+            fov:this.viewFov(fov),elevation:this.viewAt([0,0,0]).y},h);
         }
       }
       this.nextTrackingFit=this.elapsed+.13;
@@ -261,6 +261,9 @@ class Director {
     return null;
   }
 
+  // A framed picture on the pass names its speaker by the composition alone.
+  get composed(){return !!(this.viewAt&&this.mediumPose&&this.card?.stage===1);}
+
   // A view may drift to a second pose and rest there; the reader sets the pace
   // of the words, so the last frame has to stand as a picture by itself.
   travel(view,scene){
@@ -268,10 +271,18 @@ class Director {
     const {to,over}=view,t=ease(this.elapsed/over);
     if(this.travelled===t)return;
     this.travelled=t;
-    this.mediumPose={...this.mediumPose,
+    this.mediumPose=this.lifted({...this.mediumPose,
       position:this.viewAt(view.eye).lerp(this.viewAt(to.eye),t),
       look:this.viewAt(view.look).lerp(this.viewAt(to.look),t),
-      fov:this.viewFov(view.fov+((to.fov??view.fov)-view.fov)*t)};
+      fov:this.viewFov(view.fov+((to.fov??view.fov)-view.fov)*t)},this.frameH);
+  }
+
+  // On a phone held sideways the words take half the picture, not two fifths:
+  // tip the lens down so that what matters stays above them.
+  lifted(pose,h){
+    const share=this.card.stage!==1?0:.085*Math.max(0,Math.min(1,(560-h)/130));
+    if(share)pose.look.y-=2*share*Math.tan(pose.fov*Math.PI/360)*pose.position.distanceTo(pose.look);
+    return pose;
   }
 
   actor(id){

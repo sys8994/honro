@@ -100,7 +100,7 @@ export class WorldMarks {
   }
   updateTurnMarker(scene,e,actors,time){
     const bark=document.querySelector('#banter[data-live-speaker]:not([hidden])');
-    const speaker=actors.get(scene.cutscene?.speakerId??bark?.dataset.liveSpeaker);
+    const speaker=!scene.cutscene?.composed&&actors.get(scene.cutscene?.speakerId??bark?.dataset.liveSpeaker);
     this.speakerHighlight.visible=!!speaker;
     if(speaker){
       const {x,y,z}=speaker.renderFoot;
@@ -483,7 +483,7 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
     }
   }
   const bark=document.querySelector('#banter[data-live-speaker]:not([hidden])');
-  const speaker=actors.get(scene.cutscene?.speakerId??bark?.dataset.liveSpeaker);
+  const speaker=!scene.cutscene?.composed&&actors.get(scene.cutscene?.speakerId??bark?.dataset.liveSpeaker);
   if(speaker){
     const {x,y,z}=speaker.renderFoot;
     const head=scene.screenXYZ({x,y:z,z:y+speaker.body.size/40+.3});
