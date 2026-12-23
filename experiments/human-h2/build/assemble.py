@@ -85,13 +85,14 @@ def main(r2, game, skin, out):
             t = th.ray_cast(q, x, .06)
             if t[0] is not None: hh += 1 - .6 * t[3] / .06
         ao[i] = 1 - h / 48; hv[i] = hh / 48
-    ao, hv = ao[inv.ravel()], hv[inv.ravel()]; ao = np.clip(.30 + .70 * np.clip(ao * 1.12, 0, 1), 0, 1); S['c'] = np.stack([ao, np.clip(1 - hv * .95, .25, 1), curvature(S)], 1)
-    ms = o.material('HM_skin', skin + '/game_color.png', skin + '/game_normal_full.png', skin + '/game_orm.png', q=95, nq=101)       # lossy WebP turns fine normals into 16-pixel tiles
+    ao, hv = ao[inv.ravel()], hv[inv.ravel()]; ao = np.clip(.20 + .80 * np.clip(ao * 1.10, 0, 1), 0, 1)
+    nose = np.min([np.linalg.norm((S['v'] - [x, 1.5695, .0985]) / [.0052, .0062, .0080], axis=1) for x in (-.0092, .0092)], 0); ao *= 1 - .88 * ss(nose, 1.25, .55) * np.maximum(ss(S['n'][:, 1], .25, -.15), ss(nose, 1.0, .8)); print('nostril vertices', int((nose < .8).sum())); S['c'] = np.stack([ao, np.clip(1 - hv * .95, .25, 1), curvature(S)], 1)
+    ms = o.material('HM_skin', skin + '/game_color_full.png', skin + '/game_normal_full.png', skin + '/game_orm.png', q=95, nq=101)       # lossy WebP turns fine normals into 16-pixel tiles
     mm = o.material('HM_moist', rough=.22); mt = o.material('HM_strand', game + '/strand.png', rough=.5, q=80, alphaMode='BLEND', doubleSided=True); me = o.material('HM_eye', game + '/iris.png', rough=.1, q=92); mh = o.material('HM_hair', game + '/hair.png', rough=.45, q=88, alphaMode='MASK', alphaCutoff=.5, doubleSided=True)
     S['j'], S['w'] = top(S['W']); prims = [o.prim({k: S[k] for k in ('v', 'n', 'uv', 'c', 'f', 'j', 'w')}, ms, names, morph('skin'))]
     rgb = {'duct': (.46, .17, .13), 'teeth': None}; L = []; T = {n: [] for n in names}; off = 0
     for k, c in rgb.items():
-        d = part(k); c = np.tile(c, (len(d['v']), 1)) if c else np.where(d['uv'][:, :1] > .5, [[.60, .53, .42]], [[.30, .085, .07]]) * (.25 + .75 * ss(d['v'][:, 2:3], .055, .085)); L.append(dict(v=d['v'], n=d['n'], c=c, f=d['f'] + off, W=d['W'])); off += len(d['v']); M = morph(k); [T[n].append(M[n]) for n in names]
+        d = part(k); c = np.tile(c, (len(d['v']), 1)) if c else np.where(d['uv'][:, :1] > .5, [[.60, .53, .42]], [[.30, .085, .07]]) * (.05 + .95 * ss(d['v'][:, 2:3], .068, .094)) * (1 - .75 * ss(np.abs(d['v'][:, :1]), .012, .024)); L.append(dict(v=d['v'], n=d['n'], c=c, f=d['f'] + off, W=d['W'])); off += len(d['v']); M = morph(k); [T[n].append(M[n]) for n in names]
     d = {k: np.concatenate([x[k] for x in L]) for k in ('v', 'n', 'c', 'f', 'W')}; d['j'], d['w'] = top(d['W']); prims.append(o.prim(d, mm, names, {n: np.concatenate(T[n], 1) for n in names})); d = part('strand'); d['j'], d['w'] = top(d['W']); prims.append(o.prim({k: d[k] for k in ('v', 'n', 'uv', 'f', 'j', 'w')}, mt, names, morph('strand')))
     js['meshes'].append({'name': 'Seolo | head', 'primitives': prims, 'weights': [0] * len(names), 'extras': {'targetNames': names}}); d = part('eye'); d['j'], d['w'] = top(d['W']); js['meshes'].append({'name': 'Seolo | eyes', 'primitives': [o.prim({k: d[k] for k in ('v', 'n', 'uv', 'f', 'j', 'w')}, me)]})
     # hair: rides on the head; free ends lean on the neck and trail with the hair joint

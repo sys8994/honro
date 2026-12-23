@@ -126,7 +126,7 @@ def main(face, r2, out):
             Hp, Hr = toy(H[key_ + '_p']) + AT, H[key_ + '_r']; k = np.sign(Hp[:, 0, 0]) == s; Hp, Hr = Hp[k], Hr[k]; o = np.argsort(Hp[:, 0, 0]); Hp, Hr = Hp[o], Hr[o]; x = Hp[:, 0, 0]; x0, x1 = x[0] - .0012, x[-1] + .0012; nc = 26
             gx = np.linspace(x0, x1, nc); sm = lambda A: np.stack([np.interp(gx, x, np.convolve(np.pad(A[:, c], 5, 'reflect', reflect_type='odd'), np.ones(11) / 11, 'valid')) for c in range(3)], 1)
             root = sm(Hp[:, 0]); mid_ = sm(Hp[:, 5]); tip = root + (sm(Hp[:, -1]) - root) * 1.18; mid_ = root + (mid_ - root) * 1.09; nr_ = 5
-            if key_ == 'lashu': root = root + [0, .00005, .00030]; mid_ = mid_ + [0, -.0010, .0003]; tip = tip + [0, -.0012, 0]          # seen from the front they darken the lid edge
+            if key_ == 'lashu': root = root + [0, .00005, .00030]; mid_ = mid_ + [0, -.00045, .0003]; tip = tip + [0, -.0002, .0002]          # seen from the front they darken the lid edge
             tt = np.linspace(0, 1, nr_)[:, None, None]; G_ = root * (1 - tt) ** 2 + 2 * (mid_ * 2 - (root + tip) / 2) * tt * (1 - tt) + tip * tt ** 2; ln = np.linalg.norm(tip - root, axis=1)
             bx, by, bw_, bh = box; tmp = np.zeros_like(atlas); fx = lambda q: (q - x0) / (x1 - x0) * bw_ + bx; spread = np.linalg.norm(np.gradient(root, axis=0), axis=1) / (x1 - x0) * (nc - 1)
             # strand point -> (position along the lid at its height on the card, height)

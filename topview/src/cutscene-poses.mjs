@@ -1,5 +1,5 @@
 import {THREE} from '../characters/world-api.mjs';
-import {carrySeoloWrist,seoloSeatTurn} from './seolo-hands.mjs';
+import {carrySeoloWrist,seoloSeatTurn,looseFeet,seoloSeatRest,sitsLoose} from './seolo-hands.mjs';
 import {reachHand} from './hand-reach.mjs';
 
 // Local bone rotations over each model's own animation sample. No root, feet,
@@ -299,14 +299,14 @@ function legRig(entry){
     ['thigh','calf','foot'].map(joint=>rig.getObjectByName(joint+'_'+side)))};
 }
 
-function placePelvis(entry,at,plant,seat,settle=0){
+function placePelvis(entry,at,plant,seat,settle=0,splay=0){
   const {pelvis,legs}=legRig(entry);
   if(!pelvis||legs.some(leg=>leg.some(bone=>!bone)))return;
   const feet=legs.map(([hip,knee,ankle])=>({at:point(ankle),quaternion:rotation(ankle),
     thigh:point(hip).distanceTo(point(knee)),shin:point(knee).distanceTo(point(ankle))}));
   if(seat)for(const [i,foot] of feet.entries())foot.at.lerp(seat.feet[i],settle);
   if(plant)feet[plant.side].at.lerp(plant.at,plant.weight);
-  const forward=new THREE.Vector3(0,0,1).applyQuaternion(rotation(entry.root));
+  const facing=rotation(entry.root),forward=new THREE.Vector3(0,0,1).applyQuaternion(facing);
   keep(entry,pelvis);
   pelvis.position.copy(pelvis.parent.worldToLocal(at));
   pelvis.updateWorldMatrix(false,true);
@@ -316,7 +316,12 @@ function placePelvis(entry,at,plant,seat,settle=0){
     if(length<.001)continue;
     const projection=(foot.thigh**2-foot.shin**2+length**2)/(2*length);
     const bend=Math.sqrt(Math.max(0,foot.thigh**2-projection**2));
-    const direction=forward.clone().addScaledVector(line,-forward.dot(line)).normalize();
+    const open=forward.clone();
+    if(splay){
+      open.addScaledVector(new THREE.Vector3(i===0?1:-1,0,0).applyQuaternion(facing),(i===0?.30:.36)*splay);
+      foot.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),(i===0?.20:-.26)*splay));
+    }
+    const direction=open.addScaledVector(line,-open.dot(line)).normalize();
     const joint=start.clone().addScaledVector(line,projection).addScaledVector(direction,bend);
     for(const bone of [hip,knee,ankle])keep(entry,bone);
     aimBone(hip,point(knee).sub(start),joint.clone().sub(start));
@@ -362,13 +367,20 @@ export function tavernStandPose(entry,seat,elapsed){
   const standing=point(pelvis);
   const rise=smooth(elapsed,.88,2.06);
   const hip=seat.hip.clone().lerp(standing,rise);
+  // Up on wide boots, then each foot steps under the body in turn.
+  const loose=sitsLoose(entry),feet=!loose?seat.feet:looseFeet(seat).map((at,i)=>{
+    const step=smooth(elapsed,i===1?1.84:2.18,i===1?2.24:2.58);
+    const foot=at.clone().lerp(point(legs[i][2]),step);
+    foot.y+=.045*Math.sin(Math.PI*step);
+    return foot;
+  });
   for(const [i,[upper,knee,ankle]] of legs.entries()){
     const origin=point(upper),ankleAt=point(ankle),kneeAt=point(knee);
     const reach=origin.distanceTo(kneeAt)+kneeAt.distanceTo(ankleAt)-.008;
-    const relative=origin.sub(standing).add(hip).sub(seat.feet[i]);
+    const relative=origin.sub(standing).add(hip).sub(feet[i]);
     hip.y=Math.min(hip.y,hip.y-relative.y+Math.sqrt(Math.max(0,reach**2-relative.x**2-relative.z**2)));
   }
-  placePelvis(entry,hip,undefined,seat,1);
+  placePelvis(entry,hip,undefined,{feet},1,loose?1-smooth(elapsed,1.02,2.12):0);
   setCutscenePose(entry,null,0,0,false,{
     lumbar:[.43*chestLean,0,0],
     torso:[.24*chestLean,0,.018*chestLean],
@@ -433,7 +445,10 @@ function seatHand(entry,seat,settle,speaking,side='r',tilt=0){
   const sign=side==='r'?1:-1;
   if(!arm||!elbow||!hand||!knee)return;
   const target=point(knee).addScaledVector(seat.forward,-.04+.13*speaking).addScaledVector(seat.lateral,sign*(.03+.05*speaking));
-  target.y+=(entry.kind==='seolo'?entry.model.scene.userData.rebirth?.145:.125:.082)+.21*speaking;
+  target.y+=(entry.kind==='seolo'?.125:.082)+.21*speaking;
+  const loose=sitsLoose(entry)&&seoloSeatRest(entry,side,seat.forward,seat.lateral);
+  // Speaking lifts the hand off the knee: elbow stays low, palm turns in.
+  if(loose)target.copy(loose.wrist).addScaledVector(seat.forward,.05*speaking).addScaledVector(seat.lateral,sign*.02*speaking).setY(loose.wrist.y+.15*speaking);
   const wrist=point(hand).lerp(target,settle);
   for(const bone of [arm,elbow,hand])keep(entry,bone);
   // Release the knee support gradually. A fixed elbow pole, even at an
@@ -441,10 +456,10 @@ function seatHand(entry,seat,settle,speaking,side='r',tilt=0){
   const release=settle<.6;
   const prior=release&&[arm,elbow,hand].map(bone=>bone.quaternion.clone());
   const before=point(hand).sub(point(elbow)).normalize(),turn=rotation(hand);
-  placeWrist(arm,elbow,hand,wrist,seat.lateral.clone().multiplyScalar(-sign).addScaledVector(seat.forward,-.21));
+  placeWrist(arm,elbow,hand,wrist,loose?loose.pole:seat.lateral.clone().multiplyScalar(-sign).addScaledVector(seat.forward,-.21));
   if(entry.kind==='seolo'){
     carrySeoloWrist(hand,before,turn);
-    const flat=seoloSeatTurn(entry,hand,side,seat.forward,settle*(1-speaking));
+    const flat=seoloSeatTurn(entry,hand,side,seat.forward,settle*(1-speaking),loose?.fingers);
     hand.quaternion.copy(rotation(hand.parent).invert().multiply(flat));
     hand.updateWorldMatrix(false,true);
   }else if(entry.kind==='hwigyeom'||entry.kind==='damheo'){
@@ -599,7 +614,8 @@ export function setCutscenePose(entry,name,weight,rest=0,seated=false,additive,s
         at.addScaledVector(forward,-(seated?.33:.12)*rest);
         at.y-=(seated?.53:.30)*rest;
       }
-      placePelvis(entry,at,undefined,seat,rest);
+      const loose=seat&&sitsLoose(entry);
+      placePelvis(entry,at,undefined,loose?{feet:looseFeet(seat)}:seat,rest,loose?rest:0);
       if(additive?.toe)legRig(entry).legs[0][2].rotateX(additive.toe);
       if(entry.kind==='seolo'&&entry.model.scene.userData.rebirth)layHem(entry,rest);
     }

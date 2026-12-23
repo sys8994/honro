@@ -4,12 +4,22 @@ smooth source normal is stored in the tangent frame Three.js derives from the te
 import sys, os, cv2, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import raster as R
+from scipy.spatial import cKDTree
 from skin import warp_uv, G, ss
 N = lambda a: a / (np.linalg.norm(a, axis=-1, keepdims=True) + 1e-9); toy = lambda p: np.stack([p[..., 0], p[..., 2], -p[..., 1]], -1); AT = np.array([0, 1.6135, .0805])
 
 
+def stubble(face, Z, skin, S=2048):
+    """The shaven beard as short strokes in the colour map; hairs this fine are not worth geometry in the game."""
+    H = np.load(face + '/hairs.npz'); f, uv, v = Z['skin|f'], Z['skin|uv'], Z['skin|v']; D = S * 2; tid, _, bc = R.raster(uv[f] * [D, -D] + [0, D], np.zeros((len(f), 3)), D, D); yy, xx = np.where(tid >= 0); pos = R.interp(v, f, tid, bc)[yy, xx]
+    p = toy(H['stubble_p'].astype(float)) + AT; lo, hi = p.reshape(-1, 3).min(0) - .004, p.reshape(-1, 3).max(0) + .004; k = ((pos > lo) & (pos < hi)).all(1); t = cKDTree(pos[k]); xy = np.c_[xx, yy][k]
+    a, ia = t.query(p[:, 0]); b, ib = t.query(p[:, -1]); A, B = xy[ia], xy[ib]; ok = (a < .0015) & (np.linalg.norm(A - B, axis=1) < 26); ink = np.zeros((D, D), np.uint8)
+    for i, j in zip(A[ok], (A + (B - A) * .8)[ok]): cv2.line(ink, (int(i[0]), int(i[1])), (int(j[0]), int(j[1])), 255, 1, cv2.LINE_AA)
+    ink = cv2.resize(ink, (S, S), interpolation=cv2.INTER_AREA).astype(np.float32) / 255; shade = np.clip(G(ink, 7) * 1.1, 0, .22); c = cv2.imread(skin + '/game_color.png').astype(np.float32); m = np.clip(1 - ink * .50, .3, 1)[..., None] * (1 - shade[..., None] * np.array([.75, .95, 1.1])); cv2.imwrite(skin + '/game_color_full.png', (c * m + .5).clip(0, 255).astype(np.uint8)); print('stubble', ok.sum())
+
+
 def main(head, game, skin, S=2048):
-    D, Z = np.load(head), np.load(game, allow_pickle=True); px = lambda uv: uv * [S, -S] + [0, S]
+    D, Z = np.load(head), np.load(game, allow_pickle=True); stubble(os.path.dirname(head), Z, skin); px = lambda uv: uv * [S, -S] + [0, S]
     def spread(a, m, sig):
         w = m.astype(np.float32); a = (a * w[..., None]).astype(np.float32); o = np.stack([G(a[..., i], sig) for i in range(3)], -1); return o / np.maximum(G(w, sig), 1e-4)[..., None]
     q = D['sq']; F = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]); t = warp_uv(D['suv']); T = np.concatenate([t[:, [0, 1, 2]], t[:, [0, 2, 3]]]); v = toy(D['sv'].astype(float)); tid, _, bc = R.raster(px(T), np.zeros((len(T), 3)), S, S); m = tid >= 0

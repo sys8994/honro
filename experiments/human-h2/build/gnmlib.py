@@ -1,11 +1,9 @@
 """gnmlib - small numpy-only wrapper round GNM Head v4.0 (google/GNM, Apache-2.0).
 
-Runs in any python with numpy (gv venv, tv venv, Blender's bpy venv). It does not
-import the google package; tests/check_against_official.py proves it matches it.
+Runs in any python with numpy. It does not import the google package.
 
-  import sys; sys.path.insert(0, '/home/user/human/work/gnm')
   import gnmlib as G
-  m  = G.load()                                  # G.load('body') for the full body preview
+  m  = G.load()                                
   v  = m.verts(identity=idc)                     # (17821,3) metres, +Y up, +Z out of the face,
                                                  # +X = the character's LEFT
   v  = m.verts(identity=idc, expression=ex, rotations=rot, translation=t)
@@ -29,9 +27,11 @@ import os
 
 import numpy as np
 
-ROOT = '/home/user/human/dl/gnm/cache'
-SRC = '/home/user/human/src/GNM/gnm/shape/data'
-_FILES = {'head': f'{ROOT}/v4_0/gnm_head.npz', 'body': f'{ROOT}/v4_0/gnm_body.npz'}
+# HONRO_GNM: folder that holds v4_0/gnm_head.npz (rebuild.sh fetches it).  HONRO_GNM_SRC: a GNM checkout, only for the identity sampler.
+ROOT = os.environ.get('HONRO_GNM', '')
+SRC = os.path.join(os.environ.get('HONRO_GNM_SRC', ''), 'gnm/shape/data')
+LM68 = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data/head_sparse_68.txt')
+_FILES = {'head': f'{ROOT}/v4_0/gnm_head.npz'}
 _LM729 = f'{ROOT}/prediction/v4_0/landmarks/head/edge_xxs/metadata.json'
 
 COMPONENTS = ('skin', 'left_eye', 'right_eye', 'upper_teeth_and_gums',
@@ -145,7 +145,7 @@ class GNM:
 
     # ---- landmarks -----------------------------------------------------
     def landmarks68(self, v):
-        d = np.loadtxt(f'{SRC}/landmarks/head_sparse_68.txt')
+        d = np.loadtxt(LM68)
         return (v[d[:, ::2].astype(int)] * d[:, 1::2, None]).sum(1)
 
     @property
@@ -298,45 +298,3 @@ def catmull_clark(v, quads, uvs=None, levels=1):
 
 def quads_to_tris(q):
     return np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
-
-
-# ---- head -> GNM Body (shoulders) --------------------------------------------
-def load_body_light(path=_FILES['body'], out='/home/user/human/work/gnm/body_light.npz'):
-    """Template-only copy of the body model (no 300 MB bases): template, quads, uvs, groups, map."""
-    if not os.path.exists(out):
-        d = np.load(path, allow_pickle=False)
-        np.savez_compressed(out, template=d['template_vertex_positions'], quads=d['quads'],
-                            quad_uvs=d['quad_uvs'], groups=d['vertex_groups'] > .5,
-                            group_names=d['vertex_group_names'],
-                            head_to_body=np.load('/home/user/human/work/gnm/head_to_body.npy'))
-    return dict(np.load(out, allow_pickle=False))
-
-
-def head_on_body(m, v, body=None, y0=.085, y1=.165):
-    """Put a neutral GNM head (v from m.verts(identity)) on the GNM Body template. The two models
-    share the head topology exactly (head_to_body map; identical face template), so the identity
-    offsets are added 1:1 above y1 (head-model metres, chin is ~.19) and fade out by y0 on the
-    trapezius. Returns (body vertices, body dict); quads = body['quads']."""
-    body = body or load_body_light()
-    M, bt = body['head_to_body'], body['template'].astype(np.float64)
-    f = m.mask('hockey_mask')
-    t = (bt[M[f]] - m.template[f]).mean(0)       # rotation is identity
-    w = np.clip((m.template[:, 1] - y0) / (y1 - y0), 0, 1)
-    w = (w * w * (3 - 2 * w))[:, None]
-    out = bt.copy()
-    out[M] += w * (v - m.template)
-    return out, body
-
-
-def export_quads_obj(path, v, quads, uvs=None, name='mesh'):
-    ids = np.unique(quads); r = np.full(len(v), -1); r[ids] = np.arange(len(ids)); q = r[quads] + 1
-    with open(path, 'w') as f:
-        f.write(f'# GNM v4.0 (google/GNM, Apache-2.0)\no {name}\n')
-        f.writelines('v %.7f %.7f %.7f\n' % tuple(p) for p in v[ids])
-        if uvs is None:
-            f.writelines('f %d %d %d %d\n' % tuple(a) for a in q)
-        else:
-            uv, inv = np.unique(uvs.reshape(-1, 2).round(6), axis=0, return_inverse=True); inv = inv.reshape(-1, 4) + 1
-            f.writelines('vt %.6f %.6f\n' % tuple(p) for p in uv)
-            f.writelines('f ' + ' '.join(f'{i}/{j}' for i, j in zip(a, b)) + '\n' for a, b in zip(q, inv))
-    return path

@@ -101,10 +101,14 @@ function placeBench(){
     const area=(hi[0]-lo[0])*(hi[1]-lo[1]);if(area<best[0]-1e-4&&hi[0]-lo[0]>=hi[1]-lo[1])best=[area,r,[hi[0]-lo[0],hi[1]-lo[1]]];
   }
   const [,turn,[long,wide]]=best,high=.3895;
-  bench.children.forEach(m=>m.position.set(-at.x,high-box.max.y,-at.z));bench.rotation.y=turn;
+  // A rolled mat lies on it: the deck is the level most upward faces share.
+  const level=new Map(),n=V();
+  for(const {geometry:{attributes:{position:p,normal:m}}} of parts)for(let i=0;i<p.count;i++)if(n.fromBufferAttribute(m,i).y>.95){const k=Math.round(p.getY(i)*100);level.set(k,(level.get(k)??0)+1);}
+  const deck=[...level].sort((a,b)=>b[1]-a[1])[0][0]/100;
+  bench.children.forEach(m=>m.position.set(-at.x,high-deck,-at.z));bench.children.forEach(m=>m.updateMatrix());bench.rotation.y=turn+Math.PI;
   daybed.visual.act1Model.solid=[long,wide,high];
   seat=tavernSeatPose(daybed,{x:-long*.16,z:wide*.5},0,floor);seatRoot.set(seat.hip.x,0,seat.hip.z);
-  globalThis.__bench=[long,wide,high,turn*180/Math.PI];
+  globalThis.__bench=[long,wide,high,turn*180/Math.PI,deck,box.min.y,box.max.y];
 }
 placeBench();world.add(bench);
 
@@ -136,7 +140,8 @@ function pose(dt){
     subject={clip:entry.model.clips.has('RestIdle')?'RestIdle':'Idle',phase:(time/entry.model.clips.get(entry.model.clips.has('RestIdle')?'RestIdle':'Idle').duration)%1,active:true,blend:null};
     if(!bow){actors.setPose(entry,subject,time);bow=createSeoloRestBow(entry,floor,daybed);}
     if(move==='rise'){
-      const e=t%5.2;
+      const e=t%5.2,[a,b]=seat.feet;
+      entry.root.position.set((a.x+b.x)/2,0,(a.z+b.z)/2);
       subject={clip:'Idle',phase:.13,active:true,blend:null};layers.seat={pose:seat,elapsed:e};if(bow)layers.bow={rig:bow,time:e,preparation:2.9,restTime:Infinity};
     }else{
       layers.gestures.push({name:move==='talk'?'resolve':null,weight:move==='talk'&&speaking?.35*ease(time-spokenAt,.1,.6):0,rest:1,seated:true,seat,additive});

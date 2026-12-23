@@ -39,6 +39,19 @@ function mouthAt(speech,t){
   return [1,2,3,4].map(c=>a[c]+(b[c]-a[c])*k);
 }
 
+// The seated face in the inn: at ease alone, on the partner in talk.
+const spoken=new Map();
+export function speechOf(line){
+  if(!line)return null;
+  if(!spoken.has(line)){if(spoken.size>24)spoken.clear();spoken.set(line,speechShapes(line));}
+  return spoken.get(line);
+}
+export function restFace(face,target,attention,line,spokenAt,idle){
+  face.target=attention>.35?target:null;face.speech=speechOf(line);face.spokenAt=spokenAt;
+  face.mood.soft=line?.12:.30;face.mood.focus=0;face.mood.down=idle&&attention<.35?.35:0;
+  return face;
+}
+
 const eyeAt=new THREE.Vector3(),aim=new THREE.Vector3(),frame=new THREE.Quaternion(),euler=new THREE.Euler(0,0,0,'YXZ');
 // What the body is doing already says what the face should: aiming narrows
 // the eyes, a hit shuts them, the fallen do not look about.
@@ -107,7 +120,7 @@ export class HumanFace{
       this.nextBlink=time+(this.random()<.14?.30:1.9+this.random()*(3.4+3.5*(mood.focus??0)));
     }
     const b=time-this.blinkAt,shut=still?0:b<.065?smooth(b,0,.065):1-smooth(b,.085,.225);
-    const goal={focus:mood.focus??0,soft:mood.soft??0,raise:mood.raise??0};
+    const goal={focus:mood.focus??0,soft:mood.soft??(mood.focus?0:.22),raise:mood.raise??0};
     for(const k in goal)w[k]+=(goal[k]-w[k])*ease(k==='focus'?7:4.5);
     const down=clamp(-this.pitch/(18*rad),0,1),up=clamp(this.pitch/(16*rad),0,1);
     w.lookDown=down*(1-shut);w.lookUp=up*(1-shut);

@@ -2,7 +2,7 @@
 // Delivery pack for a figure with a close-up head. node pack.mjs in.glb out.glb   (HONRO_GLTF_TOOLS = folder with node_modules)
 // Like tools/rebirth/pack-glb.mjs, but lids and lashes need a finer grid (1/65536 m) and the morph offsets are rounded too.
 import {createRequire} from 'node:module';import {pathToFileURL} from 'node:url';import {statSync} from 'node:fs';import {writeFile} from 'node:fs/promises';import path from 'node:path';
-const need=createRequire(path.join(process.env.HONRO_GLTF_TOOLS??'/home/user/gltf-tools','x.js'));
+const need=createRequire(path.join(process.env.HONRO_GLTF_TOOLS??process.cwd(),'x.js'));
 const {NodeIO}=need('@gltf-transform/core'),{ALL_EXTENSIONS,EXTMeshoptCompression,KHRMeshQuantization}=need('@gltf-transform/extensions'),{quantize,reorder,prune,dedup}=need('@gltf-transform/functions'),{MeshoptEncoder,MeshoptDecoder}=need('meshoptimizer');
 await MeshoptEncoder.ready;await MeshoptDecoder.ready;const [input,output]=process.argv.slice(2);
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.encoder':MeshoptEncoder,'meshopt.decoder':MeshoptDecoder}),doc=await io.read(input),seen=new Set();
