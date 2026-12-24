@@ -3,6 +3,7 @@ import {readFile,readdir} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {skillAudioSources} from '../../shared/build.mjs';
 import {ENVIRONMENT_SFX as env} from '../../topview/src/ui2-rest-audio.mjs';
+import {bellSounds} from '../../topview/src/rebirth/m1/pack-bell.mjs';
 
 export const signature=({asset,gain,eq,hz,db,rate,tail})=>JSON.stringify([asset,gain,eq,hz,db,rate,tail]);
 export function validate(C,bank){
@@ -78,7 +79,7 @@ export async function inventory(C){
   assert.deepEqual((await readdir(base,{recursive:true})).filter(x=>/\.(?:wav|mp3|ogg|m4a)$/i.test(x)).map(x=>base+x).sort(),
     [...rows.map(r=>r[1]),bell].sort(),'unregistered recording');
   rows.push(['mukjong-b',bell,(await readFile(bell)).length,'서사',base+'mukjong-b-LICENSE.txt']);
-  const dir='topview/assets/sound/yeonmok/',ids=[...env.steps,...env.recordings,env.waterfall.asset];
+  const dir='topview/assets/sound/yeonmok/',ids=[...env.steps,...env.recordings,env.waterfall.asset,...Object.values(bellSounds).flat()];
   assert.deepEqual((await readdir(dir)).filter(x=>x.endsWith('.mp3')).sort(),ids.map(x=>x+'.mp3').sort());
   const credits=await readFile(dir+'SOURCES.md','utf8');
   for(const id of ids){

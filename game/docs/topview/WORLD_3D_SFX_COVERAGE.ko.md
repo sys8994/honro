@@ -2,7 +2,7 @@
 
 > npm run audit:sfx 로 생성. 직접 수정하지 않는다. [운영 절차](WORLD_3D_SFX_SOP.ko.md) · [승인 기획](WORLD_3D_SOUND_DESIGN_NOTES.ko.md)
 
-[Phase 2 개발 목록](WORLD_3D_SFX_PHASE2_BACKLOG.ko.md) · 1088행, 활성 64종, 패시브 20종, 장비 52종 / 효과 32종.
+[Phase 2 개발 목록](WORLD_3D_SFX_PHASE2_BACKLOG.ko.md) · 1107행, 활성 64종, 패시브 20종, 장비 52종 / 효과 32종.
 
 기예의 등록된 ID·phase 277쌍. flight를 세 상태로 펼친 뒤 고정 입력에서 해석한 고유 키 344개, 재생 시작 또는 루프 제어 336개. 미시작 M01.hit, M02.hit, M04.hit, M05.burst, M06.hit, M13.hit, O05.hit, S14.burst. 자동 발사는 별도 관측 A01→bow_release, O01→qi_launch, O11→scrape, O12→fire_hit.
 
@@ -272,7 +272,7 @@
 | M99 오방봉진 · stake | hit | 의도적 무음 | — | 고정 입력→무음 | 진목 본체는 trigger 한 번 | — |
 | M99 오방봉진 · stake | burst | 의도적 무음 | — | 정책 | 진목 본체는 trigger 한 번 | — |
 | O01 혼령탄 · spirit | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · bandpass ×0.83 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| O01 혼령탄 · spirit | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
+| O01 혼령탄 · spirit | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release_trill / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
 | O01 혼령탄 · spirit | hit | 조건 성립 시 | spirit_hit · lowpass 3560Hz ×0.94 0.367s · spirit_hit / contact p2 | 고정 입력 → 시작/제어 | 고유 동작 · 본체 접촉 병합 | — |
 | O01 혼령탄 · spirit | block | 조건 성립 시 | spirit_hit · ×1 · spirit_block / contact p2 | 조건 검사 wall → 시작/제어 | 물성·동작 공유 ×14 | — |
 | O01 혼령탄 · spirit | burst | 조건 성립 시 | spirit_hit · lowpass 2550Hz ×0.799 0.55s · spirit_hit / cast p2 | 고정 입력 → 시작/제어 | 개별 · 본체 접촉 병합 | — |
@@ -280,7 +280,7 @@
 | O01 혼령탄 · spirit | flight.update | 조건 성립 시 | draft · bandpass 1028Hz ×0.671 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | O01 혼령탄 · spirit | flight.stop | 조건 성립 시 | draft · bandpass 1028Hz ×0.671 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | O02 투과령 · spirit | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · bandpass ×0.83 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| O02 투과령 · spirit | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
+| O02 투과령 · spirit | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release_trill / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
 | O02 투과령 · spirit | hit | 조건 성립 시 | spirit_hit · lowpass 6492Hz ×1.13 0.28s · spirit_hit / contact p2 | 조건 검사 wall → 시작/제어 | 고유 동작 · 본체 접촉 병합 | — |
 | O02 투과령 · spirit | burst | 조건 성립 시 | spirit_hit · lowpass 4650Hz ×0.96 0.55s · spirit_hit / cast p2 | 고정 입력 → 시작/제어 | 개별 · 본체 접촉 병합 | — |
 | O02 투과령 · spirit | flight.start | 조건 성립 시 | draft · bandpass 1181Hz ×0.697 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
@@ -289,7 +289,7 @@
 | O02 투과령 · spirit | pierce | 조건 성립 시 | spirit_depart · ×1.24 0.21s · O02.pierce / cast p2 | 조건 검사 body → 시작/제어 | 개별 | — |
 | O02 투과령 · spirit | block | 의도적 무음 | — | 정책 | 지형을 통과한다 | — |
 | O03 역천령 · spirit | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · bandpass ×0.83 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| O03 역천령 · spirit | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
+| O03 역천령 · spirit | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release_trill / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
 | O03 역천령 · spirit | hit | 조건 성립 시 | spirit_hit · lowpass 2304Hz ×0.78 0.425s · spirit_hit / contact p2 | 고정 입력 → 시작/제어 | 고유 동작 · 본체 접촉 병합 | — |
 | O03 역천령 · spirit | block | 조건 성립 시 | spirit_hit · ×1 · spirit_block / contact p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×14 | — |
 | O03 역천령 · spirit | burst | 조건 성립 시 | spirit_hit · lowpass 1650Hz ×0.663 0.55s · spirit_hit / cast p2 | 고정 입력 → 시작/제어 | 개별 · 본체 접촉 병합 | — |
@@ -298,7 +298,7 @@
 | O03 역천령 · spirit | flight.stop | 조건 성립 시 | draft · bandpass 963Hz ×0.65 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | O03 역천령 · spirit | reverse | 조건 성립 시 | spirit_depart · ×0.81 0.45s · O03.reverse / cast p2 | 고정 입력 → 시작/제어 | 개별 | — |
 | O04 황천창 · spirit | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · bandpass ×0.83 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| O04 황천창 · spirit | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
+| O04 황천창 · spirit | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release_trill / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
 | O04 황천창 · spirit | hit | 조건 성립 시 | spirit_hit · lowpass 4817Hz ×0.83 0.328s · spirit_hit / contact p2 | 고정 입력 → 시작/제어 | 고유 동작 · 본체 접촉 병합 | — |
 | O04 황천창 · spirit | burst | 조건 성립 시 | spirit_hit · lowpass 3450Hz ×0.705 0.55s · spirit_hit / cast p2 | 조건 검사 wall → 시작/제어 | 개별 · 본체 접촉 병합 | — |
 | O04 황천창 · spirit | flight.start | 조건 성립 시 | draft · bandpass 1094Hz ×0.656 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
@@ -306,7 +306,7 @@
 | O04 황천창 · spirit | flight.stop | 조건 성립 시 | draft · bandpass 1094Hz ×0.656 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | O04 황천창 · spirit | block | 의도적 무음 | — | 정책 | 지형을 통과한다 | — |
 | O05 회귀망령 · spirit | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · bandpass ×0.83 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| O05 회귀망령 · spirit | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
+| O05 회귀망령 · spirit | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release_trill / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
 | O05 회귀망령 · spirit | hit | 조건 성립 시 | spirit_hit · lowpass 2932Hz ×1.08 0.434s · spirit_hit / contact p2 | 선행 본체 시작 → 병합 | 고유 동작 · 본체 접촉 병합 | — |
 | O05 회귀망령 · spirit | block | 조건 성립 시 | spirit_hit · ×1 · spirit_block / contact p2 | 조건 검사 wall → 시작/제어 | 물성·동작 공유 ×14 | — |
 | O05 회귀망령 · spirit | burst | 조건 성립 시 | spirit_hit · lowpass 2100Hz ×0.918 0.55s · spirit_hit / cast p2 | 고정 입력 → 시작/제어 | 개별 · 본체 접촉 병합 | — |
@@ -315,7 +315,7 @@
 | O05 회귀망령 · spirit | flight.stop | 조건 성립 시 | draft · bandpass 995Hz ×0.69 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | O05 회귀망령 · spirit | return | 조건 성립 시 | gasp · ×0.76 0.4s · O05.return / cast p2 | 고정 입력 → 시작/제어 | 개별 | — |
 | O06 쇠망부 · curse | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · bandpass ×0.83 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| O06 쇠망부 · curse | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
+| O06 쇠망부 · curse | launch | 조건 성립 시 | sodan_release · ×1 0.42s · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
 | O06 쇠망부 · curse | hit | 조건 성립 시 | curse_attach · ×0.85 0.29s · spirit_hit / contact p2 | 고정 입력 → 시작/제어 | 개별 | — |
 | O06 쇠망부 · curse | block | 조건 성립 시 | spirit_hit · ×1 · spirit_block / contact p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×14 | — |
 | O06 쇠망부 · curse | status | 조건 성립 시 | talisman · lowpass 2461Hz ×0.85 0.463s · curse_attach / target p2 | 고정 입력 → 시작/제어 | 고유 동작 | — |
@@ -324,7 +324,7 @@
 | O06 쇠망부 · curse | flight.stop | 조건 성립 시 | draft · bandpass 971Hz ×0.659 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | O06 쇠망부 · curse | status-end | 실제 만료 | fold | tickCurses | 시작과 구별 | — |
 | O07 증오부 · curse | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · bandpass ×0.83 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| O07 증오부 · curse | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
+| O07 증오부 · curse | launch | 조건 성립 시 | sodan_release · ×1 0.42s · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
 | O07 증오부 · curse | hit | 조건 성립 시 | curse_attach · ×1.12 0.29s · spirit_hit / contact p2 | 고정 입력 → 시작/제어 | 개별 | — |
 | O07 증오부 · curse | block | 조건 성립 시 | spirit_hit · ×1 · spirit_block / contact p2 | 조건 검사 wall → 시작/제어 | 물성·동작 공유 ×14 | — |
 | O07 증오부 · curse | status | 조건 성립 시 | talisman · lowpass 5550Hz ×1.12 0.309s · curse_attach / target p2 | 고정 입력 → 시작/제어 | 고유 동작 | — |
@@ -333,7 +333,7 @@
 | O07 증오부 · curse | flight.stop | 조건 성립 시 | draft · bandpass 1132Hz ×0.696 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | O07 증오부 · curse | status-end | 실제 만료 | fold | tickCurses | 시작과 구별 | — |
 | O08 현형부 · curse | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · bandpass ×0.83 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| O08 현형부 · curse | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
+| O08 현형부 · curse | launch | 조건 성립 시 | sodan_release · ×1 0.42s · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
 | O08 현형부 · curse | hit | 조건 성립 시 | curse_attach · ×1.18 0.29s · spirit_hit / contact p2 | 고정 입력 → 시작/제어 | 개별 | — |
 | O08 현형부 · curse | block | 조건 성립 시 | spirit_hit · ×1 · spirit_block / contact p2 | 조건 검사 wall → 시작/제어 | 물성·동작 공유 ×14 | — |
 | O08 현형부 · curse | status | 조건 성립 시 | talisman · lowpass 7749Hz ×1.18 0.367s · curse_attach / target p2 | 고정 입력 → 시작/제어 | 고유 동작 | — |
@@ -342,7 +342,7 @@
 | O08 현형부 · curse | flight.stop | 조건 성립 시 | draft · bandpass 1247Hz ×0.704 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | O08 현형부 · curse | status-end | 실제 만료 | fold | tickCurses | 시작과 구별 | — |
 | O09 섭혼부 · curse | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · bandpass ×0.83 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| O09 섭혼부 · curse | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
+| O09 섭혼부 · curse | launch | 조건 성립 시 | sodan_release · ×1 0.42s · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
 | O09 섭혼부 · curse | block | 조건 성립 시 | spirit_hit · ×1 · spirit_block / contact p2 | 조건 검사 wall → 시작/제어 | 물성·동작 공유 ×14 | — |
 | O09 섭혼부 · curse | status | 조건 성립 시 | talisman · lowpass 2199Hz ×0.76 0.56s · curse_attach / target p2 | 고정 입력 → 시작/제어 | 고유 동작 | — |
 | O09 섭혼부 · curse | flight.start | 조건 성립 시 | draft · bandpass 957Hz ×0.647 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
@@ -351,7 +351,7 @@
 | O09 섭혼부 · curse | hit | 의도적 무음 | — | 정책 | 전향은 status | — |
 | O09 섭혼부 · curse | status-end | 의도적 무음 | — | 전향 유지 | 시작과 구별 | — |
 | O10 지박부 · curse | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · bandpass ×0.83 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| O10 지박부 · curse | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
+| O10 지박부 · curse | launch | 조건 성립 시 | sodan_release · ×1 0.42s · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
 | O10 지박부 · curse | hit | 조건 성립 시 | curse_attach · ×0.92 0.29s · spirit_hit / contact p2 | 고정 입력 → 시작/제어 | 개별 | — |
 | O10 지박부 · curse | block | 조건 성립 시 | spirit_hit · ×1 · spirit_block / contact p2 | 조건 검사 wall → 시작/제어 | 물성·동작 공유 ×14 | — |
 | O10 지박부 · curse | summon | 조건 성립 시 | summon_appear · ×1 · summon_appear / target p2 | 고정 입력 → 시작/제어 | 개별 | — |
@@ -362,7 +362,7 @@
 | O10 지박부 · curse | flight.stop | 조건 성립 시 | draft · bandpass 1042Hz ×0.669 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | O10 지박부 · curse | status-end | 실제 만료 | fold | tickCurses | 시작과 구별 | — |
 | O11 배회령 · summon | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · bandpass ×0.83 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| O11 배회령 · summon | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
+| O11 배회령 · summon | launch | 조건 성립 시 | sodan_release · ×1 0.42s · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
 | O11 배회령 · summon | hit | 조건 성립 시 | spirit_hit · bandpass 1392Hz ×0.88 0.26s · spirit_hit / contact p2 | 고정 입력 → 시작/제어 | 개별 | — |
 | O11 배회령 · summon | block | 조건 성립 시 | spirit_hit · ×1 · spirit_block / contact p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×14 | — |
 | O11 배회령 · summon | summon | 조건 성립 시 | summon_appear · lowpass 3037Hz ×0.88 0.695s · summon_appear / target p2 | 고정 입력 → 시작/제어 | 고유 동작 | — |
@@ -372,7 +372,7 @@
 | O11 배회령 · summon | flight.stop | 조건 성립 시 | draft · bandpass 1001Hz ×0.663 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | O11 배회령 · summon | summon-action | 소환 후 | O11→scrape | 고정 입력 자동 발사 | 소환자 발동과 구별 | — |
 | O12 등불귀 · summon | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · bandpass ×0.83 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| O12 등불귀 · summon | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
+| O12 등불귀 · summon | launch | 조건 성립 시 | sodan_release · ×1 0.42s · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
 | O12 등불귀 · summon | hit | 조건 성립 시 | spirit_hit · bandpass 2448Hz ×1.17 0.26s · spirit_hit / contact p2 | 고정 입력 → 시작/제어 | 개별 | — |
 | O12 등불귀 · summon | block | 조건 성립 시 | spirit_hit · ×1 · spirit_block / contact p2 | 조건 검사 wall → 시작/제어 | 물성·동작 공유 ×14 | — |
 | O12 등불귀 · summon | summon | 조건 성립 시 | summon_appear · lowpass 5340Hz ×1.17 0.589s · summon_appear / target p2 | 고정 입력 → 시작/제어 | 고유 동작 | — |
@@ -382,7 +382,7 @@
 | O12 등불귀 · summon | flight.stop | 조건 성립 시 | draft · bandpass 1121Hz ×0.702 · air.silk / loop p1 | 고정 입력 → 시작/제어 | 대표 비행 하나 | — |
 | O12 등불귀 · summon | summon-action | 소환 후 | O12→fire_hit | 고정 입력 자동 발사 | 소환자 발동과 구별 | — |
 | O13 호혼령 · summon | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · bandpass ×0.83 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| O13 호혼령 · summon | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
+| O13 호혼령 · summon | launch | 조건 성립 시 | sodan_release · ×1 0.42s · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
 | O13 호혼령 · summon | block | 조건 성립 시 | spirit_hit · ×1 · spirit_block / contact p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×14 | — |
 | O13 호혼령 · summon | summon | 조건 성립 시 | summon_appear · lowpass 1466Hz ×0.74 1.11s · summon_appear / target p2 | 고정 입력 → 시작/제어 | 고유 동작 | — |
 | O13 호혼령 · summon | depart | 조건 성립 시 | spirit_depart · ×1 · spirit_depart / target p2 | 조건 검사 body → 시작/제어 | 물성·동작 공유 ×6 | — |
@@ -393,7 +393,7 @@
 | O13 호혼령 · summon | hit | 의도적 무음 | — | 정책 | 수호는 heal | — |
 | O13 호혼령 · summon | summon-action | 소환 후 | heal | 범위 수호 | 소환자 발동과 구별 | — |
 | O14 먹귀 · summon | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · bandpass ×0.83 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| O14 먹귀 · summon | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
+| O14 먹귀 · summon | launch | 조건 성립 시 | sodan_release · ×1 0.42s · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
 | O14 먹귀 · summon | block | 조건 성립 시 | spirit_hit · ×1 · spirit_block / contact p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×14 | — |
 | O14 먹귀 · summon | summon | 조건 성립 시 | grunt · lowpass 2199Hz ×0.8 0.511s · summon_appear / target p2 | 고정 입력 → 시작/제어 | 고유 동작 | — |
 | O14 먹귀 · summon | depart | 조건 성립 시 | spirit_depart · ×1 · spirit_depart / target p2 | 고정 입력 → 시작/제어 | 물성·동작 공유 ×6 | — |
@@ -403,7 +403,7 @@
 | O14 먹귀 · summon | hit | 의도적 무음 | — | 정책 | 포획은 bind, 전가는 재타격 없음 | — |
 | O14 먹귀 · summon | summon-action | 소환 후 | bind | 실제 삼킨 대상이 있을 때 | 소환자 발동과 구별 | — |
 | O15 반향령 · summon | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · bandpass ×0.83 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| O15 반향령 · summon | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
+| O15 반향령 · summon | launch | 조건 성립 시 | sodan_release · ×1 0.42s · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
 | O15 반향령 · summon | block | 조건 성립 시 | spirit_hit · ×1 · spirit_block / contact p2 | 조건 검사 wall → 시작/제어 | 물성·동작 공유 ×14 | — |
 | O15 반향령 · summon | summon | 조건 성립 시 | summon_appear · lowpass 3979Hz ×1.06 1.042s · summon_appear / target p2 | 고정 입력 → 시작/제어 | 고유 동작 | — |
 | O15 반향령 · summon | depart | 조건 성립 시 | spirit_depart · ×1 · spirit_depart / target p2 | 조건 검사 wall → 시작/제어 | 물성·동작 공유 ×6 | — |
@@ -413,7 +413,7 @@
 | O15 반향령 · summon | hit | 의도적 무음 | — | 정책 | 반향은 복제한 기예로 발음 | — |
 | O15 반향령 · summon | summon-action | 소환 후 | O01→qi_launch | 고정 입력 자동 발사 | 유료 시전 복제 · 방울 생략 | — |
 | O16 만혼귀결 · spirit | charge / hold / cancel | 입력 시 | qi_charge → qi_charge_loop · bandpass ×0.83 | beginCharge → player · 40ms 겹침, 취소 20ms | 시위는 고정. 다른 충전은 기예 계통별 결 | — |
-| O16 만혼귀결 · spirit | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
+| O16 만혼귀결 · spirit | launch | 조건 성립 시 | sodan_release · ×1 · sodan_release_trill / single p4 | 고정 입력 → 시작/제어 | 방울 고정 | — |
 | O16 만혼귀결 · spirit | hit | 조건 성립 시 | spirit_hit · lowpass 1675Hz ×0.71 0.569s · spirit_hit / contact p2 | 고정 입력 → 시작/제어 | 고유 동작 · 본체 접촉 병합 | — |
 | O16 만혼귀결 · spirit | block | 조건 성립 시 | spirit_hit · ×1 · spirit_block / contact p2 | 조건 검사 wall → 시작/제어 | 물성·동작 공유 ×14 | — |
 | O16 만혼귀결 · spirit | burst | 조건 성립 시 | spirit_hit · lowpass 1200Hz ×0.603 0.55s · spirit_hit / cast p2 | 조건 검사 wall → 시작/제어 | 개별 · 본체 접촉 병합 | — |
@@ -536,9 +536,10 @@
 | G10 | M06.hit M06.burst | 공유 대조 | fire_hit · ×1 | 표준 입력 일치 | 승인 시그니처 또는 같은 폭발 본체 | — |
 | G11 | M13.hit M13.burst | 공유 대조 | fire_hit · lowpass 3721Hz ×0.88 0.63s | 표준 입력 일치 | 승인 시그니처 또는 같은 폭발 본체 | — |
 | G12 | M10.heal O13.heal | 공유 대조 | heal · ×1 | 표준 입력 일치 | 공통 물성/행동, 개별 동작 별도 | — |
-| G13 | O01.launch O02.launch O03.launch O04.launch O05.launch O16.launch O06.launch O07.launch O08.launch O09.launch O10.launch O11.launch O12.launch O13.launch O14.launch O15.launch | 공유 대조 | sodan_release · ×1 | 표준 입력 일치 | 승인 시그니처 또는 같은 폭발 본체 | — |
+| G13 | O01.launch O02.launch O03.launch O04.launch O05.launch O16.launch | 공유 대조 | sodan_release · ×1 | 표준 입력 일치 | 승인 시그니처 또는 같은 폭발 본체 | — |
 | G14 | O01.block O03.block O05.block O16.block O06.block O07.block O08.block O09.block O10.block O11.block O12.block O13.block O14.block O15.block | 공유 대조 | spirit_hit · ×1 | 표준 입력 일치 | 공통 물성/행동, 개별 동작 별도 | — |
-| G15 | O10.depart O11.depart O12.depart O13.depart O14.depart O15.depart | 공유 대조 | spirit_depart · ×1 | 표준 입력 일치 | 공통 물성/행동, 개별 동작 별도 | — |
+| G15 | O06.launch O07.launch O08.launch O09.launch O10.launch O11.launch O12.launch O13.launch O14.launch O15.launch | 공유 대조 | sodan_release · ×1 0.42s | 표준 입력 일치 | 승인 시그니처 또는 같은 폭발 본체 | — |
+| G16 | O10.depart O11.depart O12.depart O13.depart O14.depart O15.depart | 공유 대조 | spirit_depart · ×1 | 표준 입력 일치 | 공통 물성/행동, 개별 동작 별도 | — |
 
 ## 태세 · 패시브 · 장비
 
@@ -625,12 +626,12 @@
 
 | 대상 | 사건 / phase | 적용 | 현재 원천 · Recipe | 근거 | 진단 / 무음 사유 | 인계 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 01 연목 고갯길 | actor 배치 10 | 개체 대조 | — | eco-cart-road-hound=hound npc-woodcutter=npc foe-0=hound foe-0-cluster=hound foe-1=stag foe-1-cluster=hound watch-1-pine-2-1=hound foe-2=boar foe-3=crow foe-3-cluster=crow | 아래 물성·행동 행 참조 | — |
-| 01 연목 고갯길 | spawn 배치 4 | 개체 대조 | — | cart-wave/0=hound cart-wave/1=hound cart-wave/2=crow cart-wave/3=crow | 아래 물성·행동 행 참조 | — |
-| 01 연목 고갯길 | 배치 근거 | 등록 대조 | — | 장 템플릿 p-archer=archer foe-0=hound foe-1=crow foe-2=stag foe-3=hound npc-woodcutter=ally:scout | 슬롯 hound×7 npc×1 stag×1 boar×1 crow×4 · npc-woodcutter=woodcutter · wave — | — |
+| 01 연목 고갯길 | actor 배치 10 | 개체 대조 | — | npc-woodcutter=npc foe-1=stag foe-0=hound foe-0-cluster=hound eco-cart-road-hound=hound foe-2=boar foe-1-cluster=hound watch-1-pine-2-1=hound foe-3=crow foe-3-cluster=crow | 아래 물성·행동 행 참조 | — |
+| 01 연목 고갯길 | spawn 배치 8 | 개체 대조 | — | cart-wave/0=hound cart-wave/1=hound cart-wave/2=crow cart-wave/3=crow ridge/foe-lord=stag ridge/1=hound ridge/2=hound ridge/3=crow | 아래 물성·행동 행 참조 | — |
+| 01 연목 고갯길 | 배치 근거 | 등록 대조 | — | 장 템플릿 p-archer=archer foe-0=hound foe-1=crow foe-2=stag foe-3=hound npc-woodcutter=ally:scout | 슬롯 npc×1 stag×2 hound×9 boar×1 crow×5 · npc-woodcutter=woodcutter · wave — | — |
 | 01 연목 고갯길 | bed / 시간 / 날씨 / 자연 단발 | 지역 | branch, gust, gust, sparse-cricket | pass | 주막과 출정 경계 보존 | — |
-| 01 연목 고갯길 | 수계 / 낙수 / 공간 | 유수 | river | flow-north-spring-32038, flow-south-run-71710, flow-south-run-71710×7 | 20개 구역 → 근거리 1 loop | — |
-| 01 연목 고갯길 | 교량 / 불 / 문 | 실체와 상호작용 | timber · fire (장작불 위치에서만) | bridge cart-bridge, upper-bridge · prop rest-01-lantern-annex, rest-01-lantern-main-a, rest-01-lantern-main-b, ruin_gate-59, stone_lantern-58, v4-boundary-lantern | 발 접촉·타격. 정지 문·땔감에는 연속음 없음 | — |
+| 01 연목 고갯길 | 수계 / 낙수 / 공간 | 유수 | river | flow-brook-166760, flow-crown-spring-37711, flow-fall-pool-78118, flow-ford-water-61984, flow-gorge-run-103324, flow-lower-run-125482 | 34개 구역 → 근거리 1 loop | — |
+| 01 연목 고갯길 | 교량 / 불 / 문 | 실체와 상호작용 | timber · fire (장작불 위치에서만) | bridge brook-bridge, log-bridge · prop rest-01-lantern-annex, rest-01-lantern-main-a, rest-01-lantern-main-b, v4-boundary-lantern | 발 접촉·타격. 정지 문·땔감에는 연속음 없음 | — |
 | 02 상여 위의 높은 길 | actor 배치 16 | 개체 대조 | — | objective=bier foe-0=hound foe-0-cluster=hound foe-3=hound foe-3-cluster=stag foe-5=hound foe-5-cluster=hound foe-2=boar foe-2-cluster=ghost foe-4=hound foe-4-cluster=hound eco-west-pine-hound=hound eco-bier-terrace-hound=hound eco-middle-shore-hound=hound foe-1=crow foe-1-cluster=crow | 아래 물성·행동 행 참조 | — |
 | 02 상여 위의 높은 길 | spawn 배치 6 | 개체 대조 | — | road-pressure/0=hound road-pressure/1=hound road-pressure/2=hound sniper-seen/0=crow sniper-seen/1=bat sniper-seen/2=crow | 아래 물성·행동 행 참조 | — |
 | 02 상여 위의 높은 길 | 배치 근거 | 등록 대조 | — | 장 템플릿 p-archer=archer foe-0=hound foe-1=crow foe-2=boar foe-3=hound foe-4=bat foe-5=hound objective=object:bier ally-bokman=ally:porter ally-baeksan=ally:guard npc-damheo=ally:daoist npc-yeonsil=ally:healer | 슬롯 bier×1 hound×13 stag×1 boar×1 ghost×1 crow×4 bat×1 · objective=funeral_bier · wave — | — |
@@ -642,7 +643,7 @@
 | 03 서낭나루 | 배치 근거 | 등록 대조 | — | 장 템플릿 p-archer=archer p-mage=mage npc-hwigyeom=ally:guard midboss-stage3=warden site-3-patrol-0-0=hound site-3-patrol-0-1=hound site-3-patrol-0-2=boar site-3-patrol-1-0=hound site-3-patrol-1-1=crow site-3-patrol-1-2=bat site-3-patrol-2-0=human site-3-patrol-3-0=human site-3-patrol-3-1=human site-3-patrol-3-2=hound site-3-patrol-3-3=boar site-3-patrol-3-4=crow | 슬롯 hound×6 human×5 mourner×4 crow×3 boss×1 npc×1 ghost×1 bat×1 · midboss-stage3=ferry_warden, npc-hwigyeom=hwigyeom · wave dock-beasts×4 | — |
 | 03 서낭나루 | bed / 시간 / 날씨 / 자연 단발 | 지역 | canopy, gust, songbird | ferry afternoon | 대화 감쇠 · 자연음 간격 ≥ 21초 | — |
 | 03 서낭나루 | 수계 / 낙수 / 공간 | 유수 | river | flow-naru-river-93005, flow-naru-river-93005×0, flow-naru-river-94855, flow-naru-river-94855×0 | 47개 구역 → 근거리 1 loop | — |
-| 03 서낭나루 | 교량 / 불 / 문 | 실체와 상호작용 | timber · fire (장작불 위치에서만) | bridge — · prop valley-stone-lantern-0 | 발 접촉·타격. 정지 문·땔감에는 연속음 없음 | — |
+| 03 서낭나루 | 교량 / 불 / 문 | 실체와 상호작용 | timber · fire (장작불 위치에서만) | bridge — · prop landing-torch, light-hut-west, light-shed-east, light-valley-hut-0, light-valley-hut-1, valley-stone-lantern-0 | 발 접촉·타격. 정지 문·땔감에는 연속음 없음 | — |
 | 04 문 밖에 남은 사람들 | actor 배치 21 | 개체 대조 | — | eco-gate-east-lookout=human eco-gate-south-approach=hound eco-west-flank-guard=mourner eco-west-gate-foreguard=hound foe-0=mourner foe-0-cluster=mourner foe-1=shade foe-1-cluster=boar foe-2=boar foe-2-cluster=hound foe-3=hound foe-3-cluster=mourner foe-4=mourner foe-4-cluster=hound foe-5=human foe-5-cluster=human foe-6=crow foe-6-cluster=crow npc-chunrye=npc npc-hwigyeom=ally objective=target | 아래 물성·행동 행 참조 | — |
 | 04 문 밖에 남은 사람들 | spawn 배치 12 | 개체 대조 | — | siege-0/0=hound siege-0/1=hound siege-0/2=boar siege-0/3=boar siege-1/0=crow siege-1/1=crow siege-1/2=crow siege-1/3=bat siege-mid/0=mourner siege-mid/1=mourner siege-mid/2=hound siege-mid/3=hound | 아래 물성·행동 행 참조 | — |
 | 04 문 밖에 남은 사람들 | 배치 근거 | 등록 대조 | — | 장 템플릿 p-archer=archer p-mage=mage foe-0=hound foe-1=hound foe-2=human foe-3=boar foe-4=hound foe-5=crow foe-6=hound objective=object:gate npc-hwigyeom=ally:guard npc-chunrye=ally:healer | 슬롯 human×3 hound×9 mourner×7 shade×1 boar×4 crow×5 npc×1 ally×1 target×1 bat×1 · npc-chunrye=village_healer, npc-hwigyeom=hwigyeom, objective=refuge_gate · wave siege-0×4, siege-1×4, siege-mid×4 | — |
@@ -653,7 +654,7 @@
 | 05 폭포 틈의 한 발 | spawn 배치 8 | 개체 대조 | — | lower-beasts/0=hound lower-beasts/1=hound lower-beasts/2=ghost lower-beasts/3=hound pine-flight/0=crow pine-flight/1=crow pine-flight/2=crow pine-flight/3=bat | 아래 물성·행동 행 참조 | — |
 | 05 폭포 틈의 한 발 | 배치 근거 | 등록 대조 | — | 장 템플릿 p-archer=archer p-mage=mage s5-entry-hound=hound s5-entry-boar=boar s5-entry-ghost=ghost s5-upper-archer=human s5-upper-crow=crow s5-pine-archer=human s5-cave-hound=hound s5-cave-ghost=ghost s5-cave-shade=shade | 슬롯 human×5 hound×7 mourner×5 shade×2 boar×1 crow×6 ghost×1 bat×1 · — · wave lower-beasts×4, pine-flight×4 | — |
 | 05 폭포 틈의 한 발 | bed / 시간 / 날씨 / 자연 단발 | 지역 | canopy, gust | fall afternoon | 대화 감쇠 · 자연음 간격 ≥ 27초 | — |
-| 05 폭포 틈의 한 발 | 수계 / 낙수 / 공간 | 유수 | cascade | flow-deep-receiver-109174, flow-deep-receiver-110954, flow-deep-receiver-117583, flow-deep-receiver-117583×15, flow-hanging-pool-62476, flow-hanging-pool-62476×6, flow-pot-pool-36058, flow-pot-pool-36070, flow-pot-pool-46078, flow-pot-pool-46078×6, flow-sky-tarn-17830, flow-sky-tarn-27856, flow-sky-tarn-27856×6, flow-upper-pool-63385, flow-upper-pool-65200, flow-upper-pool-84427, flow-upper-pool-84427×10, waterfall-window×0 | flow-sky-tarn-27856 / flow-pot-pool-46078 / flow-hanging-pool-62476 / flow-upper-pool-84427 → 낙수 1 loop · 동굴 83ms | — |
+| 05 폭포 틈의 한 발 | 수계 / 낙수 / 공간 | 유수 | cascade | flow-deep-receiver-109174, flow-deep-receiver-110954, flow-deep-receiver-117583, flow-deep-receiver-117583×45, flow-hanging-pool-62476, flow-hanging-pool-62476×8, flow-pot-pool-36058, flow-pot-pool-36070, flow-pot-pool-46078, flow-pot-pool-46078×7, flow-sky-tarn-17830, flow-sky-tarn-27856, flow-sky-tarn-27856×8, flow-upper-pool-63385, flow-upper-pool-65200, flow-upper-pool-84427, flow-upper-pool-84427×10, waterfall-window×0 | flow-sky-tarn-27856 / flow-pot-pool-46078 / flow-hanging-pool-62476 / flow-upper-pool-84427 → 낙수 1 loop · 동굴 83ms | — |
 | 05 폭포 틈의 한 발 | 교량 / 불 / 문 | 실체와 상호작용 | timber · fire (장작불 위치에서만) | bridge — · prop valley-stone-lantern-0 | 발 접촉·타격. 정지 문·땔감에는 연속음 없음 | — |
 | 06 끊어진 나무다리 | actor 배치 29 | 개체 대조 | — | ally-ropeguard=ally eco-east-approach-guard=mourner eco-east-wall-watch=human eco-lower-bypass-hound=hound eco-west-pillar-crow=crow eco-west-ravine-hound=hound foe-0=hound foe-0-cluster=hound foe-1=boar foe-1-cluster=boar foe-2=mourner foe-2-cluster=mourner foe-3=hound foe-3-cluster=hound foe-4=stag foe-4-cluster=hound foe-5=hound foe-5-cluster=lantern foe-6=mourner foe-6-cluster=mourner foe-7=lantern foe-7-cluster=crow foe-8=crow foe-8-cluster=crow foe-9=bat foe-9-cluster=bat marker-7=site midboss-stage6=boss objective=target | 아래 물성·행동 행 참조 | — |
 | 06 끊어진 나무다리 | spawn 배치 9 | 개체 대조 | — | bridge-boars/0=boar bridge-boars/1=boar bridge-boars/2=hound bridge-crows/0=crow bridge-crows/1=crow bridge-crows/2=bat pursuit/0=hound pursuit/1=hound pursuit/2=mourner | 아래 물성·행동 행 참조 | — |
@@ -666,7 +667,7 @@
 | 07 돌당골 | 배치 근거 | 등록 대조 | — | 장 템플릿 p-archer=archer p-mage=mage p-knight=knight resident-1=ally:healer resident-2=ally:healer resident-3=ally:healer site-7-patrol-0-0=hound site-7-patrol-0-1=hound site-7-patrol-0-2=human site-7-patrol-0-3=bat site-7-patrol-0-4=crow site-7-patrol-1-0=hound site-7-patrol-1-1=hound site-7-patrol-1-2=stag site-7-patrol-1-3=human site-7-patrol-1-4=shade site-7-patrol-1-5=bat site-7-patrol-2-0=hound site-7-patrol-2-1=human site-7-patrol-2-2=shade site-7-patrol-2-3=bat site-7-patrol-2-4=crow site-7-patrol-3-0=hound site-7-patrol-3-1=human site-7-patrol-3-2=stag site-7-patrol-3-3=crow | 슬롯 human×8 ghost×3 mourner×6 npc×3 shade×4 hound×7 bat×2 crow×4 lantern×1 · resident-1=woodcutter, resident-2=village_woman, resident-3=woodcutter · wave upper-crows×4, yard-hounds×4 | — |
 | 07 돌당골 | bed / 시간 / 날씨 / 자연 단발 | 지역 | branch, canopy, songbird | village afternoon | 대화 감쇠 · 자연음 간격 ≥ 18초 | — |
 | 07 돌당골 | 수계 / 낙수 / 공간 | 유수 | river | flow-lower-stream-78778, flow-lower-stream-78778×0, flow-upper-stream-348, flow-upper-stream-348×0, flow-upper-stream-37294 | 31개 구역 → 근거리 1 loop | — |
-| 07 돌당골 | 교량 / 불 / 문 | 실체와 상호작용 | timber · fire (장작불 위치에서만) | bridge middle-bridge, north-bridge, south-bridge · prop site-7-patrol-3-3 | 발 접촉·타격. 정지 문·땔감에는 연속음 없음 | — |
+| 07 돌당골 | 교량 / 불 / 문 | 실체와 상호작용 | timber · fire (장작불 위치에서만) | bridge middle-bridge, north-bridge, south-bridge · prop doldang-ferry-torch, doldang-north-stone, doldang-well-torch, light-stage-7-prop-0, light-stage-7-prop-3, light-stage-7-prop-4, light-valley-hut-2, site-7-patrol-3-3 | 발 접촉·타격. 정지 문·땔감에는 연속음 없음 | — |
 | 08 돌아오는 빈 상여 | actor 배치 43 | 개체 대조 | — | bier-knot-0=target bier-knot-1=target boss=boss eco-bier-descent-watch=mourner eco-court-recess=hound eco-east-store-entry=hound eco-north-ridge-watch=crow s8-0=hound s8-1=boar s8-10=hound s8-11=boar s8-12=human s8-13=bat s8-14=lantern s8-15=warden s8-16=ghost s8-17=lantern s8-18=warden s8-19=ghost s8-2=ghost s8-20=crow s8-21=human s8-22=warden s8-23=crow s8-24=hound s8-25=boar s8-26=mourner s8-27=ghost s8-28=lantern s8-29=crow s8-3=crow s8-30=warden s8-31=mourner s8-32=ghost s8-33=bat s8-34=crow s8-35=lantern s8-4=mourner s8-5=boar s8-6=hound s8-7=warden s8-8=ghost s8-9=lantern | 아래 물성·행동 행 참조 | — |
 | 08 돌아오는 빈 상여 | spawn 배치 22 | 개체 대조 | — | east-0=site east-1=site east-hatch-0=site east-hatch-1=site stage8-first-seal/0=hound stage8-first-seal/1=hound stage8-first-seal/2=mourner stage8-first-seal/3=mourner stage8-low-health/0=hound stage8-low-health/1=hound stage8-low-health/2=mourner stage8-low-health/3=mourner stage8-settled-crows/0=crow stage8-settled-crows/1=crow stage8-settled-crows/2=crow stage8-settled-crows/3=bat upper-branch-0=site upper-branch-1=site west-0=site west-1=site west-shoulder-0=site west-shoulder-1=site | 아래 물성·행동 행 참조 | — |
 | 08 돌아오는 빈 상여 | 배치 근거 | 등록 대조 | — | 장 템플릿 p-archer=archer p-mage=mage p-knight=knight s8-0=hound s8-1=boar s8-2=hound s8-3=crow s8-4=hound s8-5=boar s8-6=hound s8-7=warden s8-8=ghost s8-9=lantern s8-10=hound s8-11=boar s8-12=hound s8-13=crow s8-14=lantern s8-15=warden s8-16=hound s8-17=lantern s8-18=warden s8-19=ghost s8-20=crow s8-21=hound s8-22=warden s8-23=crow s8-24=hound s8-25=boar s8-26=hound s8-27=ghost s8-28=lantern s8-29=crow s8-30=warden s8-31=hound s8-32=ghost s8-33=crow s8-34=crow s8-35=lantern boss=boss:bier | 슬롯 target×2 boss×1 mourner×8 hound×10 crow×9 boar×4 human×2 bat×3 lantern×5 warden×5 ghost×6 site×10 · bier-knot-0=binding_post, bier-knot-1=binding_post, boss=empty_bier, east-0, east-1, east-hatch-0, east-hatch-1, upper-branch-0, upper-branch-1, west-0, west-1, west-shoulder-0, west-shoulder-1 · wave east-0×1, east-1×1, east-hatch-0×1, east-hatch-1×1, stage8-first-seal×4, stage8-low-health×4, stage8-settled-crows×4, upper-branch-0×1, upper-branch-1×1, west-0×1, west-1×1, west-shoulder-0×1, west-shoulder-1×1 | — |
@@ -694,10 +695,6 @@
 | 동맹 ally:scout / woodcutter | prepare / attack | 행동 시 | human · fold → sword_swing | woodcutter 75kg · 1 | 준비가 있는 행동만 예고 | — |
 | 동맹 ally:scout / woodcutter | receive / guard / reaction | 실제 손실 | flesh · enemy_hit / gasp | woodcutter 75kg · 1 | 가드 시 금속 · 생물 손실 8.5% 이상만 반응 | — |
 | 동맹 ally:scout / woodcutter | death / depart | 종료 조건 | gasp | woodcutter 75kg · 1 | 사망 진입 한 번. 사체 재접촉 제외 | — |
-| 적 hound / hound | move / foot / cloth | 이동 시 | scrape | hound 50kg · 1, 10, 2, 3, 4, 5, 6, 7, 8, 9 | HPX 보행·발 표식과 거리 감쇠 | — |
-| 적 hound / hound | prepare / attack | 행동 시 | hound · snarl → enemy_wing | hound 50kg · 1, 10, 2, 3, 4, 5, 6, 7, 8, 9 | 준비가 있는 행동만 예고 | — |
-| 적 hound / hound | receive / guard / reaction | 실제 손실 | hide · enemy_hit / snarl | hound 50kg · 1, 10, 2, 3, 4, 5, 6, 7, 8, 9 | 가드 시 금속 · 생물 손실 8.5% 이상만 반응 | — |
-| 적 hound / hound | death / depart | 종료 조건 | snarl | hound 50kg · 1, 10, 2, 3, 4, 5, 6, 7, 8, 9 | 사망 진입 한 번. 사체 재접촉 제외 | — |
 | npc npc-woodcutter / woodcutter | move / foot / cloth | 이동 시 | step-1, step-2, step-3, step-4, step-5 | woodcutter 75kg · 1 | HPX 보행·발 표식과 거리 감쇠 | — |
 | npc npc-woodcutter / woodcutter | prepare / attack | 행동 시 | human · fold → sword_swing | woodcutter 75kg · 1 | 준비가 있는 행동만 예고 | — |
 | npc npc-woodcutter / woodcutter | receive / guard / reaction | 실제 손실 | flesh · enemy_hit / gasp | woodcutter 75kg · 1 | 가드 시 금속 · 생물 손실 8.5% 이상만 반응 | — |
@@ -706,6 +703,10 @@
 | 적 stag / stag | prepare / attack | 행동 시 | stag · scrape → timber | stag 135kg · 1, 2, 6 | 준비가 있는 행동만 예고 | — |
 | 적 stag / stag | receive / guard / reaction | 실제 손실 | hide · enemy_hit / gasp | stag 135kg · 1, 2, 6 | 가드 시 금속 · 생물 손실 8.5% 이상만 반응 | — |
 | 적 stag / stag | death / depart | 종료 조건 | grunt | stag 135kg · 1, 2, 6 | 사망 진입 한 번. 사체 재접촉 제외 | — |
+| 적 hound / hound | move / foot / cloth | 이동 시 | scrape | hound 50kg · 1, 10, 2, 3, 4, 5, 6, 7, 8, 9 | HPX 보행·발 표식과 거리 감쇠 | — |
+| 적 hound / hound | prepare / attack | 행동 시 | hound · snarl → enemy_wing | hound 50kg · 1, 10, 2, 3, 4, 5, 6, 7, 8, 9 | 준비가 있는 행동만 예고 | — |
+| 적 hound / hound | receive / guard / reaction | 실제 손실 | hide · enemy_hit / snarl | hound 50kg · 1, 10, 2, 3, 4, 5, 6, 7, 8, 9 | 가드 시 금속 · 생물 손실 8.5% 이상만 반응 | — |
+| 적 hound / hound | death / depart | 종료 조건 | snarl | hound 50kg · 1, 10, 2, 3, 4, 5, 6, 7, 8, 9 | 사망 진입 한 번. 사체 재접촉 제외 | — |
 | 적 boar / boar | move / foot / cloth | 이동 시 | timber | boar 155kg · 1, 10, 2, 4, 5, 6, 8, 9 | HPX 보행·발 표식과 거리 감쇠 | — |
 | 적 boar / boar | prepare / attack | 행동 시 | boar · grunt → scrape | boar 155kg · 1, 10, 2, 4, 5, 6, 8, 9 | 준비가 있는 행동만 예고 | — |
 | 적 boar / boar | receive / guard / reaction | 실제 손실 | hide · enemy_hit / grunt | boar 155kg · 1, 10, 2, 4, 5, 6, 8, 9 | 가드 시 금속 · 생물 손실 8.5% 이상만 반응 | — |
@@ -878,6 +879,18 @@
 | 영웅 occultist / sodan | prepare / attack | 행동 시 | 기예 표 | sodan 58kg · 정의 | 준비가 있는 행동만 예고 | — |
 | 영웅 occultist / sodan | receive / guard / reaction | 실제 손실 | flesh · enemy_hit / spirit_depart | sodan 58kg · 정의 | 가드 시 금속 · 생물 손실 8.5% 이상만 반응 | — |
 | 영웅 occultist / sodan | death / depart | 종료 조건 | spirit_depart | sodan 58kg · 정의 | 사망 진입 한 번. 사체 재접촉 제외 | — |
+| 적 geuseundae / ghost | move / foot / cloth | 이동 시 | step-1, step-2, step-3, step-4, step-5 | geuseundae 100kg · 정의 | HPX 보행·발 표식과 거리 감쇠 | — |
+| 적 geuseundae / ghost | prepare / attack | 행동 시 | shade · gasp → spirit_hit | geuseundae 100kg · 정의 | 준비가 있는 행동만 예고 | — |
+| 적 geuseundae / ghost | receive / guard / reaction | 실제 손실 | spirit · spirit_hit / spirit_depart | geuseundae 100kg · 정의 | 가드 시 금속 · 생물 손실 8.5% 이상만 반응 | — |
+| 적 geuseundae / ghost | death / depart | 종료 조건 | spirit_depart | geuseundae 100kg · 정의 | 사망 진입 한 번. 사체 재접촉 제외 | — |
+| 적 dokkaebibul / lantern | flight / wing | 이동 시 | spirit_depart | dokkaebibul 52kg · 정의 | 속도와 간격 제한 | — |
+| 적 dokkaebibul / lantern | prepare / attack | 행동 시 | lantern · talisman → fire_hit | dokkaebibul 52kg · 정의 | 준비가 있는 행동만 예고 | — |
+| 적 dokkaebibul / lantern | receive / guard / reaction | 실제 손실 | spirit · spirit_hit / fold | dokkaebibul 52kg · 정의 | 가드 시 금속 · 생물 손실 8.5% 이상만 반응 | — |
+| 적 dokkaebibul / lantern | death / depart | 종료 조건 | spirit_depart | dokkaebibul 52kg · 정의 | 사망 진입 한 번. 사체 재접촉 제외 | — |
+| 적 muyeo / medium | move / foot / cloth | 이동 시 | step-1, step-2, step-3, step-4, step-5 | muyeo 60kg · 정의 | HPX 보행·발 표식과 거리 감쇠 | — |
+| 적 muyeo / medium | prepare / attack | 행동 시 | human · fold → sword_swing | muyeo 60kg · 정의 | 준비가 있는 행동만 예고 | — |
+| 적 muyeo / medium | receive / guard / reaction | 실제 손실 | flesh · enemy_hit / gasp | muyeo 60kg · 정의 | 가드 시 금속 · 생물 손실 8.5% 이상만 반응 | — |
+| 적 muyeo / medium | death / depart | 종료 조건 | gasp | muyeo 60kg · 정의 | 사망 진입 한 번. 사체 재접촉 제외 | — |
 | 소환 stalker / summon_stalker | move / foot / cloth | 이동 시 | scrape | summon:stalker 50kg · 정의 | HPX 보행·발 표식과 거리 감쇠 | — |
 | 소환 stalker / summon_stalker | prepare / attack | 행동 시 | 소환 행동 표 | summon:stalker 50kg · 정의 | 준비가 있는 행동만 예고 | — |
 | 소환 stalker / summon_stalker | receive / guard / reaction | 실제 손실 | spirit · spirit_hit / spirit_depart | summon:stalker 50kg · 정의 | 가드 시 금속 · 생물 손실 8.5% 이상만 반응 | — |
@@ -926,12 +939,13 @@
 | O10 지박부 | attack / hit | sodan | spirit_hit | fireFor | 실제 발동 → 대상 receive | — |
 | O99 백귀야행 | attack / hit | 배치 없는 호환 정의 | — | fireFor | 정식 배치 분모 제외. 사용 시 actorSound 경유 | — |
 | LO08 악령진 | attack / hit | 배치 없는 호환 정의 | — | fireFor | 정식 배치 분모 제외. 사용 시 actorSound 경유 | — |
-| LO09 봉혼부 | attack / hit | 배치 없는 호환 정의 | — | fireFor | 정식 배치 분모 제외. 사용 시 actorSound 경유 | — |
-| LO10 연쇄원한 | attack / hit | 배치 없는 호환 정의 | — | fireFor | 정식 배치 분모 제외. 사용 시 actorSound 경유 | — |
+| LO09 봉혼부 | attack / hit | medium | sword_swing | fireFor | 실제 발동 → 대상 receive | — |
+| LO10 연쇄원한 | attack / hit | medium | sword_swing | fireFor | 실제 발동 → 대상 receive | — |
 | LO13 돌격귀의 씨앗 | attack / hit | 배치 없는 호환 정의 | — | fireFor | 정식 배치 분모 제외. 사용 시 actorSound 경유 | — |
 | LO14 수호령의 씨앗 | attack / hit | 배치 없는 호환 정의 | — | fireFor | 정식 배치 분모 제외. 사용 시 actorSound 경유 | — |
 | LO15 귀문의 씨앗 | attack / hit | 배치 없는 호환 정의 | — | fireFor | 정식 배치 분모 제외. 사용 시 actorSound 경유 | — |
 | LO99 백귀야행 | attack / hit | 배치 없는 호환 정의 | — | fireFor | 정식 배치 분모 제외. 사용 시 actorSound 경유 | — |
+| LO01 혼령탄 | attack / hit | 배치 없는 호환 정의 | — | fireFor | 정식 배치 분모 제외. 사용 시 actorSound 경유 | — |
 | LM01 화염탄 | attack / hit | 배치 없는 호환 정의 | — | fireFor | 정식 배치 분모 제외. 사용 시 actorSound 경유 | — |
 | LM02 반사화구 | attack / hit | 배치 없는 호환 정의 | — | fireFor | 정식 배치 분모 제외. 사용 시 actorSound 경유 | — |
 | LM03 서리구 | attack / hit | 배치 없는 호환 정의 | — | fireFor | 정식 배치 분모 제외. 사용 시 actorSound 경유 | — |
@@ -1049,15 +1063,19 @@
 | 대상 | 사건 / phase | 적용 | 현재 원천 · Recipe | 근거 | 진단 / 무음 사유 | 인계 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 01 V4 | crossing +0.13 | 신규 진입 | gust · 0.17 | ui2-rest → tavernSpatialCue | 승인 · 넘김 소급 금지 | — |
-| 01 V4 | listening +0 | 신규 진입 | branch · 0.49 | ui2-rest → tavernSpatialCue | 승인 · 넘김 소급 금지 | — |
-| 01 V4 | listening +0.21 | 신규 진입 | step-4 · 0.29 | ui2-rest → tavernSpatialCue | 승인 · 넘김 소급 금지 | — |
-| 01 V4 | sighting +0.18 | 신규 진입 | far-animal · 0.24 | ui2-rest → tavernSpatialCue | 승인 · 넘김 소급 금지 | — |
-| 01 V4 | howling +0.4 | 신규 진입 | howl · 0.62 | ui2-rest → tavernSpatialCue | 승인 · 넘김 소급 금지 | — |
+| 짐말 방울 | 첫 저녁 | 이야기 시각 | bell-shake-2/bell-shake-1, bell-walk-1/bell-walk-2/bell-walk-3 | two-evenings · road-home → pack-bell | 울린 자리의 거리와 방향으로 감쇠 · 넘긴 시간은 소급하지 않음 | — |
+| 짐말 방울 | 그 밤 | 이야기 시각 | bell-walk-1/bell-walk-2/bell-walk-3, bell-shake-2/bell-shake-1, far-toll, gust, bell-tug-1/bell-tug-3/bell-tug-2 | two-evenings · road-home → pack-bell | 울린 자리의 거리와 방향으로 감쇠 · 넘긴 시간은 소급하지 않음 | — |
+| 짐말 방울 | 이튿날 저녁 | 이야기 시각 | bell-tug-1/bell-tug-3/bell-tug-2 | two-evenings · road-home → pack-bell | 울린 자리의 거리와 방향으로 감쇠 · 넘긴 시간은 소급하지 않음 | — |
+| 짐말 방울 | 고갯길에서 부른 뒤 | 이야기 시각 | bell-tug-1/bell-tug-3/bell-tug-2, bell-shake-2/bell-shake-1 | two-evenings · road-home → pack-bell | 울린 자리의 거리와 방향으로 감쇠 · 넘긴 시간은 소급하지 않음 | — |
+| 짐말 방울 | 02 첫 쉼터 | 이야기 시각 | bell-shake-2/bell-shake-1, bell-walk-1/bell-walk-2/bell-walk-3 | two-evenings · road-home → pack-bell | 울린 자리의 거리와 방향으로 감쇠 · 넘긴 시간은 소급하지 않음 | — |
 | 01 주막 | 경계 → 전장 | 구간 | canopy, evening, fire → canopy | updateTavernAudio | 승인 · BGM 인계 보존 | — |
 | DSS 나루 | 제스처 / 떠남 | 재생 중 | {"canopy":0.045,"river":0.04} | dss-player → createAmbientBed | 전환·숨김 정지 | — |
 | 기후 | 비 | rain > 0 | synth:rain | world3d-view → createRainAmbience | 절차 생성 · 시점 전환 정지 | — |
 | 01-1 | 1.events.cart | 정적 | — | cutscene-director · 2 beats | 수레 매복의 경계 | — |
-| 01-2 | 1.events.witness | 정적 | — | cutscene-director · 7 beats | 증언 | — |
+| 01-5 | 1.events.more | 정적 | — | cutscene-director · 2 beats | 연출 결정 없음 | SFX-STORY |
+| 01-2 | 1.events.witness | 연출 단발 | 6 synth:sodanBell | cutscene-director · 11 beats | 최초 진입 단발, 스킵·회고 억제 | — |
+| 01-3 | 1.events.ridge | 정적 | — | cutscene-director · 2 beats | 연출 결정 없음 | SFX-STORY |
+| 01-4 | 1.outro | 정적 | — | cutscene-director · 3 beats | 연출 결정 없음 | SFX-STORY |
 | 02-1 | 2.story | 연출 단발 | 4 timber | cutscene-director · 4 beats | 최초 진입 단발, 스킵·회고 억제 | — |
 | 02-2 | 2.outro | 정적 | — | cutscene-director · 5 beats | 상여 앞 묵념 | — |
 | 03-1 | 3.story | 정적 | — | cutscene-director · 4 beats | 나루 대치 | — |
@@ -1217,7 +1235,15 @@
 | gust | topview/assets/sound/yeonmok/gust.mp3 | 19628 | 일회 | topview/assets/sound/yeonmok/SOURCES.md |
 | far-animal | topview/assets/sound/yeonmok/far-animal.mp3 | 12140 | 일회 | topview/assets/sound/yeonmok/SOURCES.md |
 | sparse-cricket | topview/assets/sound/yeonmok/sparse-cricket.mp3 | 13580 | 일회 | topview/assets/sound/yeonmok/SOURCES.md |
-| howl | topview/assets/sound/yeonmok/howl.mp3 | 43725 | 일회 | topview/assets/sound/yeonmok/SOURCES.md |
 | songbird | topview/assets/sound/yeonmok/songbird.mp3 | 23084 | 일회 | topview/assets/sound/yeonmok/SOURCES.md |
 | cascade | topview/assets/sound/yeonmok/cascade.mp3 | 48236 | loop | topview/assets/sound/yeonmok/SOURCES.md |
 | river | topview/assets/sound/yeonmok/river.mp3 | 186272 | loop | topview/assets/sound/yeonmok/SOURCES.md |
+| bell-walk-1 | topview/assets/sound/yeonmok/bell-walk-1.mp3 | 20205 | 일회 | topview/assets/sound/yeonmok/SOURCES.md |
+| bell-walk-2 | topview/assets/sound/yeonmok/bell-walk-2.mp3 | 12717 | 일회 | topview/assets/sound/yeonmok/SOURCES.md |
+| bell-walk-3 | topview/assets/sound/yeonmok/bell-walk-3.mp3 | 26349 | 일회 | topview/assets/sound/yeonmok/SOURCES.md |
+| bell-tug-1 | topview/assets/sound/yeonmok/bell-tug-1.mp3 | 9645 | 일회 | topview/assets/sound/yeonmok/SOURCES.md |
+| bell-tug-3 | topview/assets/sound/yeonmok/bell-tug-3.mp3 | 11949 | 일회 | topview/assets/sound/yeonmok/SOURCES.md |
+| bell-tug-2 | topview/assets/sound/yeonmok/bell-tug-2.mp3 | 9837 | 일회 | topview/assets/sound/yeonmok/SOURCES.md |
+| bell-shake-2 | topview/assets/sound/yeonmok/bell-shake-2.mp3 | 11757 | 일회 | topview/assets/sound/yeonmok/SOURCES.md |
+| bell-shake-1 | topview/assets/sound/yeonmok/bell-shake-1.mp3 | 17709 | 일회 | topview/assets/sound/yeonmok/SOURCES.md |
+| far-toll | topview/assets/sound/yeonmok/far-toll.mp3 | 52221 | 일회 | topview/assets/sound/yeonmok/SOURCES.md |

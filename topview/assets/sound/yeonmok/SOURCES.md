@@ -11,7 +11,7 @@
 | `far-animal.mp3` | [Garuda1982, Freesound 425241](https://freesound.org/people/Garuda1982/sounds/425241/) | 약 1.43초 야생 멧돼지 소리, 고역을 덜어 원거리로 배치 |
 | `fire.mp3` | [RCSound99, Freesound 654043](https://freesound.org/people/RCSound99/sounds/654043/) | 약 11.1초 불타는 장작, 반복 접점 크로스페이드 |
 | `step-1.mp3`~`step-5.mp3` | [PotatokingXII, Freesound 352870](https://freesound.org/people/PotatokingXII/sounds/352870/) | 흙·자갈 실제 접촉 다섯 번, 각 약 0.33초, 개별 페이드 |
-| `bell-walk-1.mp3`~`bell-walk-3.mp3`, `bell-tug-1.mp3`~`bell-tug-3.mp3`, `bell-shake-1.mp3`, `bell-shake-2.mp3` | [venaportae, horse's bell.wav, Freesound 163454, CC0 1.0](https://freesound.org/people/venaportae/sounds/163454/) | 짐말 방울. 걷는 울림 3, 당기는 울림 3, 흔드는 울림 2. 620 Hz 저역·9.4 kHz 고역 감쇠, peak .76, 모노 24 kHz, 64 kbps. `node tools/sfx/pack-bell.mjs <원본.wav>` |
+| `bell-walk-1.mp3`, `bell-walk-2.mp3`, `bell-walk-3.mp3`, `bell-tug-1.mp3`, `bell-tug-2.mp3`, `bell-tug-3.mp3`, `bell-shake-1.mp3`, `bell-shake-2.mp3` | [venaportae, horse's bell.wav, Freesound 163454, CC0 1.0](https://freesound.org/people/venaportae/sounds/163454/) | 짐말 방울. 걷는 울림 3, 당기는 울림 3, 흔드는 울림 2. 620 Hz 저역·9.4 kHz 고역 감쇠, peak .76, 모노 24 kHz, 64 kbps. `node tools/sfx/pack-bell.mjs <원본.wav>` |
 | `far-toll.mp3` | [tec_studio, Freesound 668646, CC0 1.0](https://freesound.org/people/tec_studio/sounds/668646/) | 묵종 원음(`shared/assets/sfx/mukjong-b.mp3`)을 음높이 그대로 고역만 덜고 골짜기 메아리 세 번을 붙인 먼 한 번의 울림, 48 kbps |
 | `river.mp3` | [Siddharth Patil (Ksd5), Swale.ogg, CC0 1.0](https://commons.wikimedia.org/wiki/File:Swale.ogg) | 26.5초, 모노, 저역·고역 감쇠와 1.5초 반복 접점 크로스페이드 |
 
