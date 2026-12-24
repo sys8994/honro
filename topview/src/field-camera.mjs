@@ -32,6 +32,8 @@ export function followField(scene,e,dt,projection,width,height){
     `${b.session}:${b.round}:${b.side}:${subject.id}`;
   const before={x:scene.x,y:scene.y,scale:scene.scale};
   const returning=scene.storyTween?.cutscene&&!scene.storyFrozen;
+  // Newcomers whose own scene waits behind the words on screen are shown there, not under these.
+  if(scene.storyFrame&&b.honroState?.storyQueue?.some(row=>row[2]?.reinforcementIds?.length))inserts?.interrupt(scene);
   const inserted=!returning&&inserts?.update(scene,e,width,height,now);
   if(inserted&&attack?.blocksFocus(scene))Object.assign(scene,before);
   let moveFollow=false;

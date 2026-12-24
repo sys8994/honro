@@ -165,6 +165,26 @@ test('a group holds its shot across actors and attack IDs, with manual and story
   }
 });
 
+test('newcomers with a scene of their own are not cut in under the words before it',()=>{
+  const before=globalThis.HonroReinforcementCamera,calls=[];
+  globalThis.HonroReinforcementCamera={active:()=>false,checkpoint(){},interrupt:()=>calls.push('left out'),update:()=>{calls.push('looked for');return true;}};
+  try{
+    const u={id:'hero',x:100,y:100,h:80,hp:100,side:0};
+    const e={active:u,b:{round:1,side:0,phase:'transition',units:[u],projectiles:[],honroState:{}}};
+    const scene={x:100,y:100,cx:100,cy:100,scale:1,storyFrame:{},reducedMotion:{matches:false},placeCamera(){}};
+    const projection={forward:(x,y)=>({x,y}),inverse:(x,y)=>({x,y})};
+    const step=queue=>{calls.length=0;e.b.honroState.storyQueue=queue;followField(scene,e,1/30,projection,960,640);return calls.join();};
+    const arrival=['설오','……',{reinforcementIds:['event-1']}];
+    assert.equal(step([arrival]),'left out,looked for');
+    assert.equal(step([['설오','……',{}]]),'looked for');
+    assert.equal(step([]),'looked for');
+    scene.storyFrame=null;
+    assert.equal(step([arrival]),'looked for','with nobody speaking the field shows them as before');
+  }finally{
+    globalThis.HonroReinforcementCamera=before;
+  }
+});
+
 test('field grammar uses projected distance and dialogue reverse shots stay on one side of the axis',async()=>{
   const {fieldTransition}=await import('../src/encounter-camera.mjs');
   assert.equal(fieldTransition(1,0,false),'HOLD');
