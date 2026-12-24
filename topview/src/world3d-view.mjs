@@ -483,7 +483,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const walkingFocus={point:new THREE.Vector3(),floor:0,yaw:0};
       const frustum=new THREE.Frustum(),viewProjection=new THREE.Matrix4(),lightReach=new THREE.Sphere();
       const costs={terrainMs:0,vegetationMs:0,lightAndSubmitMs:0,practicalLights:0};
-      let practicals,compiled,linking,upcoming;
+      let practicals,compiled,linking,upcoming,lampsWereLit;
+      const nothing=new THREE.Group();
       world.add(group);
       const lampLights=[];
       for(const [x,y,z] of rebirth?.lamps??layout.rest.lamps??[]){
@@ -627,6 +628,10 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
             const lit=practicals.some(seesLight)||!!(rebirth&&threshold?.visible);
             for(const light of practicals)light.visible=lit;
             if(rebirth&&threshold)threshold.visible=lit;
+            // Three draws shadows before it counts the lights, with shaders for the lights of the
+            // frame before. Count them first, or a cut to the lamps links a set it uses once.
+            if(rebirth&&lit!==lampsWereLit)renderer.compile(nothing,lens,world);
+            lampsWereLit=lit;
             costs.practicalLights=(lit?practicals.length:0)+(threshold?.visible?1:0);
           }
           const start=performance.now();
