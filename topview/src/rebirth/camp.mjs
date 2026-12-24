@@ -2,13 +2,26 @@ import {THREE} from '../../characters/world-api.mjs';
 import {campfireShadow} from '../world3d-light.mjs';
 import {createEmbers,createFlame,createPlume} from './fire.mjs';
 
+// Sheets of the timber texture to a metre.
+const grain=1/1.07;
+
 // What a rest sets on the ground in the rebuilt fields: fire, book, signpost
 // and the log one sits on. The inn's yard and the camps on the road share it.
-export function createCamp(art,look){
+// `lettered`: the board's words name the mountain pass, so only the camps on it show them.
+export function createCamp(art,look,{lettered=true}={}){
+  // The painted face turned back to plain wood, its grain running along the board.
+  function bare(geometry){
+    const plain=geometry.clone(),at=geometry.attributes.position,uv=new Float32Array(at.count*2);
+    for(let i=0;i<at.count;i++){uv[i*2]=.392+(at.getY(i)-.85)*grain;uv[i*2+1]=.46+at.getX(i)*grain;}
+    plain.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+    return plain;
+  }
   const sculpt=(key,parent)=>{
     const tiers=art.tiers(key);if(!tiers)return false;
-    for(const {model,material} of tiers[0]){
-      const mesh=new THREE.Mesh(model.geometry,material);mesh.castShadow=!/^RB_foliage/.test(material.name);mesh.receiveShadow=true;parent.add(mesh);
+    const wood=key==='signpost'&&!lettered?tiers[0].find(row=>row.material.name==='RB_wood_old')?.material:null;
+    for(const {model,material:own} of tiers[0]){
+      const blank=wood&&own.name==='RB_metal_brass',material=blank?wood:own;
+      const mesh=new THREE.Mesh(blank?bare(model.geometry):model.geometry,material);mesh.castShadow=!/^RB_foliage/.test(material.name);mesh.receiveShadow=true;parent.add(mesh);
     }
     return true;
   };

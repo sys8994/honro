@@ -70,7 +70,7 @@ export async function openRebirth(packet){
   const [px0,py0,px1,py1]=ground.play,beyond=(x,y)=>x<px0-2||x>px1+2||y<py0-2||y>py1+2;
   const lampPoint=new THREE.Vector3();
   const rebirth={
-    look,packet,ground,props,tavern,camp:createCamp(props,look),pass,cast,lamps:tavern?.lamps.map(p=>[p.x,p.z,p.y]),
+    look,packet,ground,props,tavern,camp:createCamp(props,look,{lettered:opening||profile==='evening'}),pass,cast,lamps:tavern?.lamps.map(p=>[p.x,p.z,p.y]),
     // Terrain seams: visual ground, stone and everything that grows on it.
     terrain:{
       // Fill depth with the original, undeformed terrain triangles. The same
