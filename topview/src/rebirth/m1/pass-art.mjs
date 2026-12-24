@@ -20,6 +20,9 @@ export function catching(t){
   return grow-.28*ease(t,1.75,2.9);
 }
 
+// Blown out: the flame lies down, catches itself once, and is gone.
+export const guttering=t=>(1-.74*ease(t,0,.30)+.38*Math.exp(-((t-.46)*(t-.46))/.006))*(1-ease(t,.56,.92));
+
 export function createPassArt(packet,props,look,ground){
   const placed=packet.placements??[],find=(rows,asset)=>rows.map(r=>placed.find(p=>p.id===r.id&&p.asset===asset)).filter(Boolean);
   const lamps=find(PASS.lamps,'pass-lamp'),piles=find(PASS.logs,'log-pile');
@@ -35,7 +38,7 @@ export function createPassArt(packet,props,look,ground){
   const rows=lamps.map((p,i)=>{
     const lift=ground.lift(p.x,p.y),yaw=p.rotation??0,size=p.scale??1;
     const local=(x,y,z)=>new V(x,y,z).multiplyScalar(size).applyAxisAngle(up,yaw).add(new V(p.x,p.z+lift,p.y));
-    return {id:p.id,i,yaw,size,foot:local(0,0,0),flame:local(0,FLAME,0),tag:local(...tagPoint),born:null,level:0,phase:i*2.4+1.1};
+    return {id:p.id,i,yaw,size,foot:local(0,0,0),flame:local(0,FLAME,0),tag:local(...tagPoint),born:null,died:-9,level:0,phase:i*2.4+1.1};
   });
   const n=Math.max(1,rows.length);
   const glow=new THREE.InstancedBufferAttribute(new Float32Array(n),1);glow.setUsage(THREE.DynamicDrawUsage);
@@ -208,8 +211,10 @@ export function createPassArt(packet,props,look,ground){
     let catches=false;
     for(const r of rows){
       const lit=active&&lampLit(b,r.id);
-      if(!lit){r.born=null;r.level=0;}
-      else if(r.born===null){
+      if(!lit){
+        if(r.born!==null&&!fresh){r.died=clock;r.was=Math.min(1,r.level);}
+        r.born=null;r.level=fresh||clock-r.died>=.92?0:r.was*guttering(clock-r.died);
+      }else if(r.born===null){
         r.born=fresh?-1e3:clock;
         if(!fresh)sound.flint(app,camera,r.flame);
       }
@@ -224,8 +229,8 @@ export function createPassArt(packet,props,look,ground){
       const swell=lit&&age<3.2?1+.5*ease(age,.7,1.5)*(1-ease(age,1.6,3.1)):1;
       cardLook.setXYZ(r.i*2,r.level>0?r.level*1.0:0,1.75*swell,.030);
       // A cold wink every few seconds from the knot under a dark lamp.
-      const beat=(clock*.27+r.phase*.37)%1,wink=lit||!active?0:Math.pow(Math.max(0,1-Math.abs(beat-.12)/.12),2)*(.75+.25*Math.sin(clock*31));
-      cardLook.setXYZ(r.i*2+1,lit||!active?0:-(.16+1.05*wink),.30,.0105);
+      const beat=(clock*.27+r.phase*.37)%1,dark=active&&!lit&&!b.calm,wink=!dark?0:Math.pow(Math.max(0,1-Math.abs(beat-.12)/.12),2)*(.75+.25*Math.sin(clock*31));
+      cardLook.setXYZ(r.i*2+1,dark?-(.16+1.05*wink):0,.30,.0105);
     }
     glow.needsUpdate=cardLook.needsUpdate=true;
 

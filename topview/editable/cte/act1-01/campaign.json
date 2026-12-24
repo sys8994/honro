@@ -113,25 +113,38 @@
       ],
       "kind": "stag",
       "level": 1,
-      "role": "E1"
+      "role": "E1",
+      "look": [
+        23.1,
+        25.1
+      ]
     },
     "foe-0": {
       "site": [
-        22.6,
-        21.4
+        21,
+        20.6
       ],
       "kind": "hound",
       "level": 1,
-      "role": "E1"
+      "role": "E1",
+      "look": [
+        21,
+        21.9
+      ],
+      "bell": true
     },
     "foe-0-cluster": {
       "site": [
-        20.2,
-        23.4
+        20.4,
+        22.9
       ],
       "kind": "hound",
       "level": 1,
-      "role": "E1"
+      "role": "E1",
+      "look": [
+        19.3,
+        24.1
+      ]
     },
     "eco-cart-road-hound": {
       "site": [
@@ -140,7 +153,11 @@
       ],
       "kind": "hound",
       "level": 1,
-      "role": "E1"
+      "role": "E1",
+      "look": [
+        26.2,
+        18.6
+      ]
     },
     "foe-2": {
       "site": [
@@ -149,7 +166,11 @@
       ],
       "kind": "boar",
       "level": 1,
-      "role": "E2"
+      "role": "E2",
+      "look": [
+        -20.4,
+        1.4
+      ]
     },
     "foe-1-cluster": {
       "site": [
@@ -158,7 +179,11 @@
       ],
       "kind": "hound",
       "level": 1,
-      "role": "E2"
+      "role": "E2",
+      "look": [
+        -19.7,
+        -1.5
+      ]
     },
     "watch-1-pine-2-1": {
       "site": [
@@ -167,7 +192,11 @@
       ],
       "kind": "hound",
       "level": 1,
-      "role": "E2"
+      "role": "E2",
+      "look": [
+        -21.7,
+        4.5
+      ]
     },
     "foe-3": {
       "site": [
@@ -176,7 +205,11 @@
       ],
       "kind": "crow",
       "level": 1,
-      "role": "E3"
+      "role": "E3",
+      "look": [
+        -8.3,
+        -17.2
+      ]
     },
     "foe-3-cluster": {
       "site": [
@@ -185,7 +218,11 @@
       ],
       "kind": "crow",
       "level": 1,
-      "role": "E3"
+      "role": "E3",
+      "look": [
+        -6.2,
+        -18
+      ]
     }
   },
   "spawnSites": {
@@ -337,9 +374,56 @@
       },
       "targets": {
         "knot": "rest-v3-edge-knot-0",
-        "lantern": "v4-boundary-lantern",
-        "presence": "v4-presence-fern",
-        "silhouette": "v4-silhouette-fern"
+        "lantern": "v4-boundary-lantern"
+      },
+      "deer": {
+        "actor": "foe-1",
+        "path": [
+          [
+            31.7,
+            39.7
+          ],
+          [
+            31.2,
+            39.1
+          ],
+          [
+            30.9,
+            37.6
+          ],
+          [
+            30.7,
+            35.2
+          ],
+          [
+            30.3,
+            33
+          ],
+          [
+            29.7,
+            31
+          ],
+          [
+            28.9,
+            29.2
+          ],
+          [
+            28.3,
+            27.2
+          ],
+          [
+            27.8,
+            25.2
+          ],
+          [
+            27.1,
+            23.3
+          ],
+          [
+            26.1,
+            22.6
+          ]
+        ]
       }
     },
     "camera": {

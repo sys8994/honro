@@ -41,11 +41,12 @@ const north=[
   {r:116,size:.52,air:.12,foot:10,line:[[-68,-1.8],[-54,-3.8],[-43,-5.8],[-34,-9.2],[-27,-12.4],[-21,-16.8],[-17,-20.4]]},
   {r:94,size:.68,air:.06,foot:10,line:[[26,-23.4],[31,-17.6],[37,-13.0],[45,-9.0],[55,-6.2],[68,-3.6]]},
 ];
-// Behind the inn: the far side of its valley, then range after range.
+// Behind the inn: the far side of its valley, then range after range. Toward
+// the setting sun they come down to the valley floor one behind the other.
 const south=[
-  {ring:140,size:.42,air:.46,foot:15,line:[[104,-1.0],[118,.9],[131,-.6],[143,1.4],[156,.1],[168,-1.6],[179,.3],[191,1.7],[204,-.1],[218,1.0],[233,-.4],[250,1.2]]},
-  {ring:127,size:.60,air:.28,foot:14,line:[[104,-3.2],[119,-2.4],[133,-4.1],[147,-2.7],[159,-4.4],[171,-5.6],[183,-4.0],[196,-2.6],[210,-3.9],[226,-2.5],[250,-2.9]]},
-  {ring:113,size:.86,air:.13,foot:13,line:[[104,-5.8],[120,-6.4],[134,-7.0],[149,-6.1],[161,-7.6],[174,-8.6],[187,-7.4],[201,-6.2],[215,-7.0],[231,-5.4],[250,-6.0]]},
+  {ring:140,size:.42,air:.46,foot:15,line:[[104,-1.0],[118,.9],[131,-.6],[143,1.4],[156,.1],[168,-1.6],[179,.3],[191,1.7],[204,-.1],[218,1.0],[231,-.2],[241,-1.4],[251,-5.6],[262,-14]]},
+  {ring:127,size:.60,air:.28,foot:14,line:[[104,-3.2],[119,-2.4],[133,-4.1],[147,-2.7],[159,-4.4],[171,-5.6],[183,-4.0],[196,-2.6],[210,-3.9],[224,-2.7],[236,-4.4],[246,-8.4],[256,-16]]},
+  {ring:113,size:.86,air:.13,foot:13,line:[[104,-5.8],[120,-6.4],[134,-7.0],[149,-6.1],[161,-7.6],[174,-8.6],[187,-7.4],[201,-6.2],[215,-7.0],[229,-6.0],[240,-8.2],[250,-13],[258,-19]]},
 ];
 const spline=(line,a)=>{
   if(a<=line[0][0])return line[0][1];
@@ -159,7 +160,7 @@ function build(ranks,place){
       if(last)long+=Math.hypot(x-last[0],y-last[1]);last=[x,y];
       const top=eye+far*Math.tan((spline(line,b)+ragged(b,k)*Math.min(1,.55+size*.3))*rad),deep=foot*4.2*size;
       // A spur that ends in the valley runs out under the mist.
-      const tip=e=>Math.min(1,Math.abs(b-e)/5),fade=(from>-60&&from<100?tip(from):1)*(to<60?tip(to):1);
+      const tip=e=>Math.min(1,Math.abs(b-e)/5),fade=(from>-60&&from<100?tip(from):1)*(to<60||row.ring?tip(to):1);
       const rows=[[-deep,0],[-deep*.72,1],[0,1],[8.2*size,1]].map(([v,a])=>push([x,y,top+v],[long,v,k*.713+.31,size],[air,foot,a*fade*fade*(3-2*fade),0]));
       if(i)for(let j=0;j<3;j++){const c=rows[j],e=c-4;index.push(e,c,c+1,e,c+1,e+1);}
     }

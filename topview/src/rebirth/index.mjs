@@ -11,6 +11,7 @@ import {waterMaterial} from './water.mjs';
 import {timberMaterial} from './timber.mjs';
 import {createForest} from './forest.mjs';
 import {createTavern,innPlacements} from './tavern.mjs';
+import {createCamp} from './camp.mjs';
 import {outline,rebirthCast} from './people.mjs';
 import {humanClock} from './human.mjs';
 import {createPassArt} from './m1/pass-art.mjs';
@@ -69,7 +70,7 @@ export async function openRebirth(packet){
   const [px0,py0,px1,py1]=ground.play,beyond=(x,y)=>x<px0-2||x>px1+2||y<py0-2||y>py1+2;
   const lampPoint=new THREE.Vector3();
   const rebirth={
-    look,packet,ground,props,tavern,pass,cast,lamps:tavern?.lamps.map(p=>[p.x,p.z,p.y]),
+    look,packet,ground,props,tavern,camp:createCamp(props,look),pass,cast,lamps:tavern?.lamps.map(p=>[p.x,p.z,p.y]),
     // Terrain seams: visual ground, stone and everything that grows on it.
     terrain:{
       // Fill depth with the original, undeformed terrain triangles. The same
@@ -167,7 +168,8 @@ export async function openRebirth(packet){
         },
         // Replaces the display-authored light tables. `arrival`: 0 yard, 1 mountain.
         apply(arrival,parts,minutes,weather){
-          arrival=look.phase(arrival,minutes);
+          // An evening at the inn may run on into the night of the pass.
+          arrival=look.phase(arrival,minutes)+(rebirth.late??0);
           const {sun,hemisphere,fog,shadow}=parts;attached.parts=parts;
           night=arrival;
           look.apply(arrival);

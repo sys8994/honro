@@ -341,7 +341,7 @@ export function compileRestMetadata(stage,locations,manifest,placements){
   if(!['direct','authored-cinematic'].includes(departureMode)||
     (departureMode==='authored-cinematic'?(stage!==1||version!==4):version!==undefined))
     throw Error(`Unapproved rest departure mode for ${id}`);
-  const v4=departureMode==='authored-cinematic'?compileTavernV4(source,locations,placements,start):null;
+  const v4=departureMode==='authored-cinematic'?compileTavernV4(source,locations,placements,start,manifest.actorSites):null;
   const route=v4?.route??source.departure?.route;
   if(route&&(!Array.isArray(route)||route.length<2||!route.every(xy)||route.some((p,i)=>i&&Math.hypot(p[0]-route[i-1][0],p[1]-route[i-1][1])<.01)||!inside(route[0])||
     Math.hypot(route.at(-1)[0]-start[0],route.at(-1)[1]-start[1])>.02))throw Error(`Invalid rest departure route for ${id}`);
@@ -610,14 +610,22 @@ export function placeMapRest(packet,spatial,classes){
   if(route)validateRoute(route);
   const staged=v4?resolveTavernV4(rest.departure,route):rest.departure;
   if(v4){
-    for(const [key,distance,height] of [['knot',staged.knotStop,0],['lantern',staged.knotStop,-.13],
-      ['presence',staged.presence,.64],['silhouette',staged.silhouette,.93]]){
+    for(const [key,distance,height] of [['knot',staged.knotStop,0],['lantern',staged.knotStop,-.13]]){
       const target=staged.targets[key],walker=sampleDeparture(route,distance,floor);
       const eye={...walker,z:walker.z+1.51};
       const hit=spatial.collision.sweep(eye,{x:target.x,y:target.y,z:target.z+height},0);
       if(Math.hypot(target.x-walker.x,target.y-walker.y)>12||hit&&hit.t<.90)
         throw Error(`Tavern V4 target ${target.id} is beyond sight at ${key}${hit?' (blocked by '+hit.id+')':''}`);
     }
+    const {actor}=staged.deer,way=staged.deer.route.map(([x,y])=>{
+      const foot=floor(x,y);
+      if(!foot||!dryFoot(foot,.3))throw Error(`Tavern V4 deer ${actor} cannot stand near (${x.toFixed(2)}, ${y.toFixed(2)})`);
+      return {x,y,z:foot.z};
+    });
+    const from=sampleDeparture(route,staged.silhouette,floor),there=way[0];
+    const hit=spatial.collision.sweep({...from,z:from.z+1.51},{...there,z:there.z+1},0);
+    if(hit&&hit.t<.95)throw Error(`Tavern V4 deer ${actor} is hidden where she should first see it (${hit.id??hit.surfaceId})`);
+    staged.deer={actor,route:way};
   }
   for(const [role,foot] of Object.entries(rest.objects)){
     for(const view of views)view.anchors.push(project(view,foot,restMarkerHeight(rest,role)));

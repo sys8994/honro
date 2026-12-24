@@ -518,6 +518,18 @@ class WorldActors extends ActorMotion {
     return signals;
   }
 
+  // Whom a beast that has found the party keeps its eyes on: the nearest, at the face.
+  quarry(b,beast){
+    let near=null,best=Infinity;
+    for(const v of b.units){
+      const at=v.side===0&&!v.dead&&v.hp>0&&this.entries.get(v.id)?.root.position;
+      if(!at)continue;
+      const d=at.distanceToSquared(beast.root.position);
+      if(d<best){best=d;near=at;}
+    }
+    return near&&(this.facePoint??=new THREE.Vector3()).copy(near).setY(near.y+1.42);
+  }
+
   setPose(entry,subject,seconds,layers={}){
     if(entry.sword){
       const windup=subject.swordWindup;
@@ -1182,7 +1194,11 @@ class WorldActors extends ActorMotion {
           if(lowReady)layers.lowReady=1;
         }
         strike=this.setPose(entry,subject,now,layers);
-        entry.beast?.pose(entry,seconds,entry.sample,reduced);
+        if(entry.beast){
+          const hunting=u.side===1&&!acting,aware=!hunting||!!u.awake;
+          entry.beast.attend(entry,seconds,{aware,on:hunting&&aware?this.quarry(b,entry):null,dt,clip:subject.clip,at:entry.stagger*.7,reduced});
+          entry.beast.pose(entry,seconds,entry.sample,reduced);
+        }
         if(kind==='sodan'&&u.side===0)this.sodanToolFrame(entry,u,subject,inputPose&&u===preparing&&!acting,
           charging?chargePower:null,chargeSkill,dt,seconds,scene);
         if(resolveLens&&u===chargeActor){

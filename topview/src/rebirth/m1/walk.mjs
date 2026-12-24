@@ -5,7 +5,7 @@ import {departureLength,sampleDeparture} from '../../rest-layout.mjs';
 // decides whether she goes on, stops, drifts to either edge or turns back.
 // Pure state on a fixed route; the view, the cues and the lens only read it.
 const {clamp,smoothstep}=THREE.MathUtils;
-const run=2.55,back=1.55,across=1.35;       // m/s
+const run=2.55,stroll=1.3,back=1.55,across=1.35; // m/s
 const gather=5.5,settle=13,arrive=1.75;      // m/s2
 const retreat=7;                             // how far behind her best she may go
 const turned=(to,from)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
@@ -51,7 +51,7 @@ export function routeHeading(route,distance,length,floor){
 export function createWalk({route,floor,cues,width=()=>[0,0],facing:from}){
   const length=departureLength(route),marks=cueMarks(cues),ages={};
   const end=sampleDeparture(route,length,floor);
-  let distance=0,best=0,side=0,speed=0,drift=0,still=0,wanted=false,moved=false,finishing=false,done=false;
+  let lead=Infinity,distance=0,best=0,side=0,speed=0,drift=0,still=0,wanted=false,moved=false,finishing=false,done=false;
   let heading=routeHeading(route,0,length,floor),facing=from??heading;
   const place=()=>{
     if(done)return {...end};
@@ -66,12 +66,16 @@ export function createWalk({route,floor,cues,width=()=>[0,0],facing:from}){
   // easy walk, so that an approach can already be framed.
   const age=key=>ages[key]??(best-marks[key])/run;
   function pace(){
-    // She looks up at the knot in passing, and stops of her own accord when
-    // something moves in the bracken. Neither holds her for longer than a breath.
+    // She looks up at the knot in passing. When the bell is pulled she stops of
+    // her own accord to call, and goes on slowly while she waits for an answer.
+    // Neither holds her for longer than a breath.
     const knot=age('knot'),heard=age('presence');
     const look=.46*smoothstep(knot,-.45,.1)*(1-smoothstep(knot,.95,1.7));
-    const listen=ages.presence===undefined?0:smoothstep(heard,0,.1)*(1-smoothstep(heard,.72,1.15));
-    return (1-look)*(1-listen);
+    const called=ages.presence!==undefined,stand=called?smoothstep(heard,0,.1)*(1-smoothstep(heard,.80,1.25)):0;
+    const wait=called?.45*(1-smoothstep(heard,2.4,3.3)):0;
+    // Behind a deer that will not run she drops to a walk and keeps her distance.
+    const behind=ages.silhouette===undefined?0:smoothstep(ages.silhouette,0,.55)*(1-smoothstep(lead,16,23));
+    return (1-look)*(1-stand)*(1-wait)*(1-behind*(1-stroll/run));
   }
   return {
     length,end,marks,age,
@@ -81,8 +85,10 @@ export function createWalk({route,floor,cues,width=()=>[0,0],facing:from}){
     // Feet keep walking while she is asked to, and until she has nearly stopped.
     get going(){return !done&&(Math.abs(speed)>.5||wanted&&Math.hypot(speed,drift)>.03);},
     crossed:key=>ages[key]!==undefined,
-    // push: right and forward on the screen, -1..1; view: where the lens faces.
-    step(dt,push={x:0,y:0},view=heading){
+    // push: right and forward on the screen, -1..1; view: where the lens faces;
+    // ahead: metres to what goes up the road before her.
+    step(dt,push={x:0,y:0},view=heading,ahead=Infinity){
+      lead=ahead;
       if(!(dt>0)||done){if(done)for(const key in ages)ages[key]+=dt>0?dt:0;return point;}
       const size=Math.min(1,Math.hypot(push.x,push.y)),wants=size>.06;
       const angle=Math.atan2(push.x,push.y),lens=turned(view,heading);
@@ -145,18 +151,18 @@ export function createWalk({route,floor,cues,width=()=>[0,0],facing:from}){
   };
 }
 
-// Lines answer what she passes, not a clock.
+// Lines answer what she passes, not a clock. `sight`: seconds since she came to
+// a stand at the end of the trail.
 export const walkWords=[
-  {id:'thanks',cue:'start',from:0,to:1.45,who:'설오',text:'잘 먹었습니다.'},
-  {id:'warning',cue:'start',from:1.45,to:4,who:'주모',text:'혼매듭을 지나거든 발밑을 봐요.'},
-  {id:'knot',cue:'knot',from:0,to:2.15,who:'설오',text:'혼매듭이로군.'},
-  {id:'presence',cue:'presence',from:.3,to:3.3,who:'설오',text:'바람은 멎었는데… 인기척이 있군.'},
-  {id:'stag',cue:'discovery',from:.05,to:2.6,who:'설오',text:'…저 사슴, 들렸구나.'},
+  {id:'leaving',cue:'start',from:0,to:1.4,who:'설오',text:'다녀오겠습니다.'},
+  {id:'supper',cue:'start',from:1.4,to:4.2,who:'주모',text:'국 식기 전에 둘 다 내려와요.'},
+  {id:'calling',cue:'presence',from:.45,to:3.0,who:'설오',text:'거기 계십니까! 주막에서 올라왔습니다!'},
+  {id:'deer',cue:'sight',from:.5,to:3.3,who:'설오',text:'산개가 사슴을 옆에 두고도 쳐다보질 않는군……'},
 ];
-export function walkLine(walk,elapsed){
+export function walkLine(walk,elapsed,sight=0){
   let line;
   for(const row of walkWords){
-    const age=row.cue==='start'?elapsed:walk.crossed(row.cue)?walk.age(row.cue):-1;
+    const age=row.cue==='start'?elapsed:row.cue==='sight'?sight:walk.crossed(row.cue)?walk.age(row.cue):-1;
     if(age>=row.from&&age<row.to)line=row;
   }
   return line;

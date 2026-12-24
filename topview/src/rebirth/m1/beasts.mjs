@@ -9,16 +9,20 @@ const farther=18,ember=new THREE.Color(1,.70,.42);
 
 // Per species: where the breath leaves (rest metres, head bone's frame of the
 // model), how large it is, how the head hangs and how far a call lifts it.
+// `stoop`: how far the head goes down to what lies on the ground.
 const nature={
-  hound:{muzzle:[0,.735,.775],breath:.85,tilt:.19,sink:.10,pace:2.1},
-  stag:{muzzle:[0,1.150,.750],breath:.90,tilt:.17,sink:.05,pace:3.3},
-  boar:{muzzle:[0,.440,.760],breath:1.15,tilt:.13,sink:.03,pace:2.6},
-  crow:{muzzle:[0,.520,.720],breath:.40,tilt:.36,sink:0,pace:2.3},
+  hound:{muzzle:[0,.735,.775],breath:.85,tilt:.19,sink:.10,pace:2.1,stoop:.95},
+  stag:{muzzle:[0,1.150,.750],breath:.90,tilt:.17,sink:.05,pace:3.3,stoop:1.10},
+  boar:{muzzle:[0,.440,.760],breath:1.15,tilt:.13,sink:.03,pace:2.6,stoop:.42},
+  crow:{muzzle:[0,.520,.720],breath:.40,tilt:.36,sink:0,pace:2.3,stoop:.42},
   stag_lord:{muzzle:[0,1.150,.750],breath:1.35,tilt:.11,sink:.12,pace:4.2,
     // Points of the rack that give off the thin smoke of old offerings.
     wisps:[[.30,1.62,.33],[-.32,1.60,.34],[.52,1.88,.39],[-.44,1.74,.35],[.10,1.45,.41]]},
 };
 const smoothstep=THREE.MathUtils.smoothstep,clamp=THREE.MathUtils.clamp;
+const turned=(to,from)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
+// How far a head can come round before it has to look over its shoulder.
+const reach=1.15;
 
 // ------------------------------------------------------------- materials
 // Hair lies along the tangent the coat was combed with; hide, horn and the wet
@@ -259,6 +263,46 @@ export class BeastPresence{
     this.spark.visible=level>.02&&this.eye.visible;
   }
 
+  // Where its mind is. Until it has found anyone its head is down at what lies
+  // before it; then the head comes up and stays on her. `aware` is the field's
+  // own answer, `on` her place (world point), `tug` the seconds since the
+  // harness bell rang for the one that has it in its teeth.
+  attend(entry,time,{aware,on,dt,clip='Idle',tug,at=0,reduced=false}){
+    if(aware&&!this.aware)this.found=this.mind?time+at:time;
+    this.aware=aware;
+    const up=aware&&time>=this.found,quiet=clip==='Idle';
+    const down=!up&&quiet&&!!this.nature.stoop,first=this.mind===undefined;
+    const ease=(value,goal,rate)=>first||reduced?goal:THREE.MathUtils.damp(value,goal,rate,dt);
+    const mind=this.mind??={down:0,on:0,turn:0,lift:0};
+    mind.down=ease(mind.down,Number(down),down?2.6:quiet?6.5:12);
+    mind.on=ease(mind.on,Number(up),up?5.5:3);
+    if(on&&up){
+      const {position,rotation,scale}=entry.root,dx=on.x-position.x,dz=on.z-position.z;
+      const off=turned(Math.atan2(dx,dz),rotation.y),behind=smoothstep(Math.abs(off),2.2,2.9);
+      const rise=Math.atan2(on.y-position.y-this.nature.muzzle[1]*scale.y,Math.max(1,Math.hypot(dx,dz)));
+      mind.turn=ease(mind.turn,clamp(off,-reach,reach)*(1-behind),6);
+      mind.lift=ease(mind.lift,clamp(rise,-.32,.26),6);
+    }
+    this.tug=tug;
+  }
+
+  // Head and shoulders at work on the ground, by kind: small, uneven, busy.
+  work(time,reduced){
+    const t=time+this.stagger*31,slow=Math.sin(t*1.3)+.5*Math.sin(t*2.9+1);
+    if(reduced)return {pitch:0,turn:0,roll:0,back:0,jaw:0};
+    if(this.kind==='hound'){
+      // It worries at it, then sets its feet and wrenches.
+      const gap=3.7+1.9*hash(Math.floor(t/5.2),this.stagger),own=t%5.2-gap*.6;
+      const pull=this.tug!==undefined?this.tug+.12:own,k=pull>0&&pull<.85?Math.sin(Math.PI*pull/.85):0;
+      return {pitch:.045*slow+.05*Math.sin(t*9.1)*(1-k)-.10*k,turn:.07*slow+.36*k*Math.sin(pull*27),
+        roll:.20*k*Math.sin(pull*27+.8),back:.075*k,jaw:.10+.06*Math.sin(t*9.1)};
+    }
+    if(this.kind==='boar')return {pitch:.09*Math.sin(t*4.4)+.04*slow,turn:.13*Math.sin(t*1.7),roll:.05*slow,back:0,jaw:.05};
+    // On the wing it only searches the ground below, this side and that.
+    if(this.kind==='crow')return {pitch:.05*slow,turn:.30*Math.sin(t*1.1)*Math.abs(Math.sin(t*.37)),roll:.04*slow,back:0,jaw:0};
+    return {pitch:.05*slow,turn:.06*Math.sin(t*.7),roll:.03*slow,back:0,jaw:.03+.03*Math.sin(t*5.3)};
+  }
+
   // Raise the head and cry out. Authored scenes may name it as a pose ('bellow').
   bellow(time){if(!(time-this.call<callSeconds))this.call=time;}
 
@@ -273,7 +317,18 @@ export class BeastPresence{
     // Now and then the head snaps to another angle, and stays there.
     const from=hash(turn-1,this.stagger)-.5,to=hash(turn,this.stagger)-.5;
     const snap=reduced?0:from+(to-from)*smoothstep(within,0,.055);
-    const {tilt,sink}=this.nature;
+    const {tilt,sink,stoop=0}=this.nature,mind=this.mind;
+    if(mind&&!dead){
+      const bent=mind.down*settle,held=mind.on*calm*settle;
+      if(bent>.002){
+        const {pitch,turn,roll,back,jaw}=this.work(time,reduced);
+        move('core','pitch',-back*bent);
+        move('head','turn',turn*bent);move('head','pitch',(stoop+pitch)*bent);
+        move('head','roll',roll*bent);move('jaw','pitch',jaw*bent);
+      }
+      move('head','turn',mind.turn*held);
+      move('head','pitch',-mind.lift*held);
+    }
     const roll=(this.lean*tilt+snap*tilt*1.1*awake)*calm*settle;
     const shiver=reduced||within>.14?0:Math.sin(within*130)*.012*(1-within/.14)*awake*calm;
     move('head','roll',roll+shiver);

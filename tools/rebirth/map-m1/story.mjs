@@ -17,20 +17,25 @@ export const ANCHORS={
   'marker-5':'more','marker-6':'lamp-shelter','marker-7':'exit',
 };
 const foe=(site,kind,role,extra)=>({site,kind,level:1,role,...extra});
+// `look`: the thing on the ground that has a beast's mind until it finds her.
+// The body faces it, in the walk and on the field alike.
 export const ACTORS={
   'npc-woodcutter':{site:'witness',kind:'npc',role:'witness'},
-  // The beasts at the cart.
-  'foe-1':foe([25.2,23.0],'stag','E1'),
-  'foe-0':foe([22.6,21.4],'hound','E1'),
-  'foe-0-cluster':foe([20.2,23.4],'hound','E1'),
-  'eco-cart-road-hound':foe([23.4,18.4],'hound','E1'),
-  // Under the log chute.
-  'foe-2':foe([-19.9,2.7],'boar','E2'),
-  'foe-1-cluster':foe([-18.3,-.9],'hound','E2'),
-  'watch-1-pine-2-1':foe([-20.9,5.8],'hound','E2'),
-  // On the dead tree above the falls.
-  'foe-3':foe([-9.4,-19.0],'crow','E3'),
-  'foe-3-cluster':foe([-5.0,-19.6],'crow','E3'),
+  // At the cart: one tears at the harness and makes its bell ring, one is in
+  // the split sacks, one follows the drag marks into the trees. The stag stands
+  // across the road among them.
+  'foe-1':foe([25.2,23.0],'stag','E1',{look:[23.1,25.1]}),
+  'foe-0':foe([21.0,20.6],'hound','E1',{look:[21.0,21.9],bell:true}),
+  'foe-0-cluster':foe([20.4,22.9],'hound','E1',{look:[19.3,24.1]}),
+  'eco-cart-road-hound':foe([23.4,18.4],'hound','E1',{look:[26.2,18.6]}),
+  // Under the log chute. The dogs have a man's scent going up the road; the
+  // boar roots at the verge.
+  'foe-2':foe([-19.9,2.7],'boar','E2',{look:[-20.4,1.4]}),
+  'foe-1-cluster':foe([-18.3,-.9],'hound','E2',{look:[-19.7,-1.5]}),
+  'watch-1-pine-2-1':foe([-20.9,5.8],'hound','E2',{look:[-21.7,4.5]}),
+  // On the dead tree above the falls, over the road.
+  'foe-3':foe([-9.4,-19.0],'crow','E3',{look:[-8.3,-17.2]}),
+  'foe-3-cluster':foe([-5.0,-19.6],'crow','E3',{look:[-6.2,-18.0]}),
 };
 export const SPAWNS={
   // They come across the log bridge, and up out of the gorge.
@@ -54,10 +59,13 @@ export const campaign=()=>({
   },
   triggerRadii:{cart:3.2,more:4.2,witness:2.6,ridge:5.6},
   rest:{...old,departure:{version:4,path:WALK.slice(0,-1).map((_,i)=>'v4-trail-'+String(i).padStart(2,'0')),
-    cues:old.departure.cues,targets:old.departure.targets}},
+    cues:old.departure.cues,targets:{knot:old.departure.targets.knot,lantern:old.departure.targets.lantern},
+    // It grazes where the road tops the rise until she comes in sight of it,
+    // does not run, and goes up the road ahead of her to where the field finds it.
+    deer:{actor:'foe-1',path:[[31.7,39.7],[31.2,39.1],[30.9,37.6],[30.7,35.2],[30.3,33.0],[29.7,31.0],[28.9,29.2],[28.3,27.2],[27.8,25.2],[27.1,23.3],[26.1,22.6]]}}},
 });
 const rect=(id,[x,y],size,name)=>({id,name,note:'',rect:{x:+(x-size/2).toFixed(3),y:+(y-size/2).toFixed(3),width:size,height:size}});
-export const CUES={knot:.17,boundary:.30,presence:.55,silhouette:.70,tacticalStart:.80,discovery:.88,tacticalEnd:.95};
+export const CUES={knot:.17,boundary:.27,presence:.55,silhouette:.765,tacticalStart:.80,discovery:.88,tacticalEnd:.95};
 export function locations(land){
   const line=curve(WALK.map(c=>c.at.slice(0,2)),.1),long=[0];
   for(let i=1;i<line.length;i++)long.push(long[i-1]+Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]));

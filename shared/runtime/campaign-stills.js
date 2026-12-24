@@ -88,7 +88,7 @@ function openFresh(app,proceed,{debugReplay=false}={}){
   onCancel:()=>product?.cancelOpeningRest?.(app,p)},()=>{
   // The prologue replaces the old map scene. The tavern arrival remains pending.
   const seen=p.seen??={};seen[seenId]=true;seen[mapSceneId]=true;
-  if(debugReplay){delete seen['rest-interlude-v1-1'];delete seen['rest-interlude-v1-1-tavern'];}
+  if(debugReplay)for(const id of ['rest-interlude-v1-1','rest-interlude-v1-1-tavern','rest-arrival-talk-v1-1'])delete seen[id];
   product?.finishOpeningRest?.(app,p);
   app.screen=original;app.persist();proceed();
  });

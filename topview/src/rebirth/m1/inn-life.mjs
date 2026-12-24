@@ -3,15 +3,6 @@ import {THREE} from '../../../characters/world-api.mjs';
 // Small life for the opening inn: who looks where while they talk, flames that
 // never burn quite still, and a pair of moths that found the eave lantern.
 const {clamp,smoothstep}=THREE.MathUtils;
-const span=(t,from,to,rise=.7,fall=.9)=>smoothstep(t,from,from+rise)*(1-smoothstep(t,to,to+fall));
-
-// How much each of them looks up to the mountain on a line of the arrival talk.
-export function mountainGaze(index,age){
-  if(index===1)return {host:span(age,.9,2.9),guest:span(age,1.7,3.9),point:span(age,.75,2.7),sink:smoothstep(age,3.7,4.6)};
-  if(index===2)return {host:span(age,1.5,2.6)*.6,guest:span(age,.05,1.15),point:0,sink:0};
-  if(index===3)return {host:span(age,1.7,3.5),guest:span(age,2.5,4.9),point:0,sink:0};
-  return {host:0,guest:0,point:0,sink:0};
-}
 
 // A point she can turn her eyes to in that direction without wringing her neck.
 export function gazeAlong(root,head,bearing,out,limit=1.15,rise=.30){
@@ -33,45 +24,6 @@ export function innDrift(t,weight,eye,target,out){
   const dx=target.x-eye.x,dz=target.z-eye.z,size=Math.hypot(dx,dz)||1,rx=-dz/size,rz=dx/size;
   const side=(Math.sin(t*.37)*.085+Math.sin(t*.83+1.3)*.020)*weight,rise=(Math.sin(t*.49+.8)*.034)*weight,near=Math.sin(t*.21+2)*.06*weight;
   return out.set(eye.x+rx*side+dx/size*near,eye.y+rise,eye.z+rz*side+dz/size*near);
-}
-
-// While they talk the lens walks in on the two of them, and holds them above
-// the panel. It stops short of anything that would come between.
-export function talkPose({eye,target,fov},aspect,heads,clear,guest){
-  // Push in on the listener from the open side of the porch. Frame the
-  // eyes above the dialogue panel. Reject a move through the host, roof
-  // or posts, keeping the original two-shot as the fallback.
-  if(guest){
-    const host=heads.find(h=>h.distanceToSquared(guest)>.04);
-    if(host){
-      const toward=host.clone().sub(guest).setY(0).normalize();
-      const side=new THREE.Vector3(toward.z,0,-toward.x);
-      if(side.dot(eye.clone().sub(guest))<0)side.negate();
-      const half=Math.tan(fov*Math.PI/360);
-      const distance=Math.max(.455,.36/aspect)/half;
-      for(const turn of [.58,.76,.93,1.08]){
-        const at=guest.clone().addScaledVector(toward,Math.cos(turn)*distance)
-          .addScaledVector(side,Math.sin(turn)*distance);
-        at.y+=.10;
-        if(at.distanceTo(host)<.58||!clear(eye,at)||!clear(at,guest))continue;
-        const look=guest.clone().addScaledVector(toward,.12);
-        look.y-=distance*half*.275;
-        return {eye:at,target:look};
-      }
-    }
-  }
-  const mid=heads[0].clone().add(heads[1]).multiplyScalar(.5),away=eye.clone().sub(mid),flat=Math.hypot(away.x,away.z)||1;
-  const pair=heads[1].clone().sub(heads[0]),span=Math.abs(pair.x*away.z-pair.z*away.x)/flat;
-  const half=Math.tan(fov*Math.PI/360),wide=half*aspect;
-  let near=clamp(Math.max(span/(wide*.52),.80/(half*.42))/flat,.42,1);
-  const at=eye.clone(),look=target.clone();
-  for(;near<.98;near+=.08){
-    at.set(mid.x+away.x*near,mid.y+.28+(away.y-.28)*near,mid.z+away.z*near);
-    if(clear(eye,at)&&heads.every(head=>clear(at,head)))break;
-  }
-  if(near>=.98)return null;
-  look.copy(mid);look.y-=flat*near*half*.40;
-  return {eye:at,target:look};
 }
 
 export function createMoths(own,at,count=2){
