@@ -242,7 +242,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
   const evenings=inn&&host?await createInnEvenings({app,view,mapView,layout,actors,reduced,ground:groundHeight,
     first:!!size||view.hasAttribute('data-entry-reveal')}):null;
   if(evenings)own(evenings);
-  // The pass seen from here. On the first evening she looks back at it for a
+  // The pass seen from here. On the first evening 설오 looks back at it for a
   // while, and only then comes to the fire.
   const homeward=layout.arrival&&mapView.rebirth?own(createHomeward({app,mapView,arrival:layout.arrival,score})):null;
   if(homeward?.waiting){sitting.add('archer');idleScene.meal=true;}
@@ -526,7 +526,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
       .66/(1+far*.13),{ground:layout.floor(x,y),tangent:{x:1.2,y:0,z:0}},'stag',false);
   }
 
-  // The field's opening lens where she stands, with the wreck up the road.
+  // The field's opening lens where 설오 stands, with the wreck up the road.
   function fieldLens({walk,sight},w,h){
     const {facing}=sight.now;
     return mapView.entryLens(walk.end,w,h,{x:Math.sin(facing),y:Math.cos(facing)},openingView);
@@ -951,7 +951,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
         if(age<0||age>=.14||departure.heard.has(id))continue;
         if(tavernSpatialCue(app,id,tavern.targets.lantern,point,camera,volume))departure.heard.add(id);
       }
-      // She calls when the bell is pulled; the last pull comes with the deer among them.
+      // 설오 calls when the bell is pulled; the last pull comes with the deer among them.
       if(evenings&&!silent){
         if(walk.crossed('presence')&&!departure.called){departure.called=true;if(!departure.veil)evenings.call();}
         if(found.now.pull)evenings.pull();
@@ -983,7 +983,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
     const readyToDraw=performance.now();
     mapView.idle=idle&&!warming;
     const draw=mapView.render(camera,w,h,time,tavern?look:undefined,walkingFocus,presented,warming,beats,
-      departure&&(departure.arrived||departure.walk.crossed('boundary'))?{herd:departure.sight.now.herd,her:departure.walk.point,tug:evenings?.tale?.sinceRing}:null);
+      departure&&(departure.arrived||departure.walk.crossed('boundary'))?{herd:departure.sight.now.herd,seen:departure.walk.point,tug:evenings?.tale?.sinceRing}:null);
     submitTime=performance.now()-readyToDraw;
     frameTime=elapsed*1000;
     if(warming){last=0;return draw;}
@@ -1087,9 +1087,10 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
         departure.commit();
         const e=app.engine,u=e?.active;
         if(e&&app.scene?.applyEntryLens){
-          u.tvHeading={...departure.end.heading};
+          const {x,y}=departure.end.heading;
+          e.face(u,x,y);
           app.scene.applyEntryLens(departure.end,u);
-          // Those that raised their heads at her have found her: the field's own rule.
+          // Those that raised their heads at 설오 have found 설오: the field's own rule.
           e.refreshActivation();
           app.dirty=true;
         }
@@ -1178,7 +1179,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
     },
     react(cls){
       const actor=active.get(cls);if(actor){actor.response=time;force=true;}
-      // Asked before she has sat down, she says what she was going to say.
+      // Asked before sitting down, 설오 says what was going to be said.
       if(cls==='archer'&&mode==='rest')homeward?.tell();
     },
     stats(){return {...mapView.stats(),...mapView.renderer.info.memory,scheduled:!!raf&&!disposed&&!mapView.paused,distance:departure?.walk.distance,width,height,drawQuality,frames,frameTime,submitTime,

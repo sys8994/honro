@@ -1,7 +1,7 @@
-// The pass once more, from the first camp beyond it. The man she found under
+// The pass once more, from the first camp beyond it. The man 설오 found under
 // the rock goes home down his own road with the harness bell at his waist. He
-// lights the lamps that are dark and walks by those she lit for him; when the
-// first of them burns and he is going on, she turns to the fire.
+// lights the lamps that are dark and walks by those lit for him; when the
+// first of them burns and he is going on, 설오 turns to the fire.
 // createRoadHome keeps only the time of it. createHomeward shows and sounds it.
 import {THREE} from '../../../characters/world-api.mjs';
 import {createFarLights} from '../far-lights.mjs';
@@ -25,10 +25,10 @@ const place=s=>{
   return {x:lerp(a.x,b.x,k),y:lerp(a.y,b.y,k)};
 };
 
-// What she does with that minute, in seconds from the first picture.
+// What 설오 does with that minute, in seconds from the first picture.
 export const minute={turn:7.2,line:13.1};
 
-// `lit`: the lamps that burned when she left the pass, or null when that is not
+// `lit`: the lamps that burned when 설오 left the pass, or null when that is not
 // known any more. `gone`: he is home, and the road stays as he left it.
 export function createRoadHome({lit=null,gone=false}={}){
   const burning=road.map(({id})=>gone||!lit||lit.includes(id)),caught=burning.map(()=>-Infinity);
@@ -44,11 +44,11 @@ export function createRoadHome({lit=null,gone=false}={}){
   }};
 }
 
-// Is this the evening she arrives, with the line that opens the chapter unsaid?
+// Is this the evening 설오 arrives, with the line that opens the chapter unsaid?
 export const firstEvening=(app,stage)=>stage===2&&!app.profile.seen['rest-interlude-v1-2']&&
   !globalThis.HonroRestJourney.canSuspend(app.profile)&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// The song of the pass ends on the way here, and the next one waits for her.
+// The song of the pass ends on the way here, and the next one waits for 설오.
 export function holdScore(app){
   let level=1,goal=1,pace=1,last=0,raf=0;
   const set=next=>{level=next;app.audio?.music?.sceneVolume(level);};
@@ -67,8 +67,8 @@ export function holdScore(app){
   };
 }
 
-// The camp's own part of it. `score` comes with the evening she arrives: until
-// she has sat down, the line that opens the chapter waits.
+// The camp's own part of it. `score` comes with the evening of the arrival: until
+// 설오 has sat down, the line that opens the chapter waits.
 export function createHomeward({app,mapView,arrival,score}){
   const first=!!score;
   const {rebirth}=mapView,{ground}=rebirth,tale=createRoadHome({lit:lampsLeft(),gone:!first}),bell=createPackBell();
@@ -82,12 +82,12 @@ export function createHomeward({app,mapView,arrival,score}){
   const settled=()=>clock-minute.turn>homecoming.settled+.4;
   return {
     get now(){return tale.now;},
-    // The story line waits for her, unless someone asks for it.
+    // The story line waits for that, unless someone asks for it.
     get waiting(){return !told;},
-    // Seconds since she turned from the view; null once she only sits there.
+    // Seconds since the turn from the view; null once there is only sitting.
     get turned(){return first&&!settled()?clock-minute.turn:null;},
     get bow(){return first?Math.max(0,clock-minute.turn-homecoming.bow):Infinity;},
-    // How far to the side her head follows him, standing at the edge.
+    // How far to the side 설오's head follows him, standing at the edge.
     watch(from){
       const {man}=tale.now,lamp=road[0],at=man??lamp;
       const yaw=Math.atan2(at.x-from.x,at.y-from.y)-arrival.look;
@@ -106,7 +106,7 @@ export function createHomeward({app,mapView,arrival,score}){
       if(!told&&!asleep&&clock>=minute.line)this.tell();
     },
     tell(){if(!told){told=true;globalThis.HonroRestJourney.nextStory(app);}},
-    // Another screen has the player: when it closes she sits where she belongs.
+    // Another screen has the player: when it closes 설오 sits by the fire.
     settle(){if(first){clock=Math.max(clock,minute.turn+homecoming.settled+1.6);score.to(1,1.5);}},
     sound(camera){
       if(!first)return;

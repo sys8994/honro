@@ -127,7 +127,7 @@ export async function createInnEvenings({app,view,mapView,layout,actors,reduced,
       if(!word.hidden!==!!word.textContent)word.textContent=word.hidden?'':'이튿날 저녁';
       return now;
     },
-    // The bell and the wind, from where they are to where she (or the lens) is.
+    // The bell and the wind, from where they are to where 설오 (or the lens) is.
     sound(camera,ear=camera.position){
       bell.prepare(app);
       for(const cue of tale.now.cues){
@@ -214,7 +214,7 @@ export async function createInnEvenings({app,view,mapView,layout,actors,reduced,
       return true;
     },
     depart(){shown=null;near=0;line=null;},
-    // The scene is no longer hers to colour: give back what was turned down.
+    // The scene is no longer ours to colour: give back what was turned down.
     leave(){
       if(level!==1)app.audio?.music?.sceneVolume(1);
       level=1;bell.still();

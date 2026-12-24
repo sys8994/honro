@@ -18,7 +18,7 @@ export const lampLit=(b,id)=>lampMarkers(b).some(m=>m.id===id&&m.collected===tru
 // In route order, from the start to the crest.
 export const litLamps=b=>{const lit=new Set(lampMarkers(b).filter(m=>m.collected).map(m=>m.id));return PASS.lamps.filter(l=>lit.has(l.id)).map(l=>l.id);};
 export const lampCount=b=>litLamps(b).length;
-// As she left them, for the camp beyond the crest. The battle is gone by then,
+// As he left them, for the camp beyond the crest. The battle is gone by then,
 // and nothing of this is saved: after a reload nobody knows, and null says so.
 let left=null;
 export const keepLamps=b=>{if(b.honroStage===1)left=litLamps(b);};

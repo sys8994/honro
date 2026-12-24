@@ -12,7 +12,10 @@ export const bellSounds={
 };
 const files=Object.values(bellSounds).flat();
 // Loudness beside it, and the metres over which it halves.
-const carry={walk:[.42,11],tug:[.50,13],shake:[.30,11],toll:[.62,38]};
+const carry={walk:[.58,11],tug:[.58,13],shake:[.36,11],toll:[.62,38]};
+// Recorded alike, they do not carry alike: the brighter a pull, the less of it
+// is left across the valley.
+const lift={'bell-tug-2':1.25,'bell-tug-3':1.9};
 
 // Air takes the edge first: what is left at fifty metres is the ring itself.
 export function throughAir(kind,distance){
@@ -37,7 +40,7 @@ export function createPackBell(){
       const {context,master}=audio,source=context.createBufferSource(),air=context.createBiquadFilter(),level=context.createGain(),side=context.createStereoPanner?.();
       const nodes=[source,air,level,side];
       source.buffer=buffer;air.type='lowpass';air.frequency.value=Math.min(hz,context.sampleRate*.45);air.Q.value=.4;
-      level.gain.value=gain*extra;
+      level.gain.value=gain*extra*(lift[name]??1);
       source.connect(air);air.connect(level);
       const out=side??level;
       if(side){side.pan.value=pan;level.connect(side);}

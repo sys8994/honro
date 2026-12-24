@@ -264,8 +264,8 @@ export class BeastPresence{
   }
 
   // Where its mind is. Until it has found anyone its head is down at what lies
-  // before it; then the head comes up and stays on her. `aware` is the field's
-  // own answer, `on` her place (world point), `tug` the seconds since the
+  // before it; then the head comes up and stays on him. `aware` is the field's
+  // own answer, `on` his place (world point), `tug` the seconds since the
   // harness bell rang for the one that has it in its teeth.
   attend(entry,time,{aware,on,dt,clip='Idle',tug,at=0,reduced=false}){
     if(aware&&!this.aware)this.found=this.mind?time+at:time;

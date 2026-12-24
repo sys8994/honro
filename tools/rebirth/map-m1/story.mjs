@@ -17,7 +17,7 @@ export const ANCHORS={
   'marker-5':'more','marker-6':'lamp-shelter','marker-7':'exit',
 };
 const foe=(site,kind,role,extra)=>({site,kind,level:1,role,...extra});
-// `look`: the thing on the ground that has a beast's mind until it finds her.
+// `look`: the thing on the ground that has a beast's mind until it finds him.
 // The body faces it, in the walk and on the field alike.
 export const ACTORS={
   'npc-woodcutter':{site:'witness',kind:'npc',role:'witness'},
@@ -60,8 +60,8 @@ export const campaign=()=>({
   triggerRadii:{cart:3.2,more:4.2,witness:2.6,ridge:5.6},
   rest:{...old,departure:{version:4,path:WALK.slice(0,-1).map((_,i)=>'v4-trail-'+String(i).padStart(2,'0')),
     cues:old.departure.cues,targets:{knot:old.departure.targets.knot,lantern:old.departure.targets.lantern},
-    // It grazes where the road tops the rise until she comes in sight of it,
-    // does not run, and goes up the road ahead of her to where the field finds it.
+    // It grazes where the road tops the rise until he comes in sight of it,
+    // does not run, and goes up the road ahead of him to where the field finds it.
     deer:{actor:'foe-1',path:[[31.7,39.7],[31.2,39.1],[30.9,37.6],[30.7,35.2],[30.3,33.0],[29.7,31.0],[28.9,29.2],[28.3,27.2],[27.8,25.2],[27.1,23.3],[26.1,22.6]]}}},
 });
 const rect=(id,[x,y],size,name)=>({id,name,note:'',rect:{x:+(x-size/2).toFixed(3),y:+(y-size/2).toFixed(3),width:size,height:size}});

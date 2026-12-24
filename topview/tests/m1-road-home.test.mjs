@@ -23,11 +23,11 @@ function play(tale,seconds){
   return {burns,heard};
 }
 
-test('he goes home down the pass she came up, lighting only what is dark',()=>{
+test('the woodcutter goes home down the pass, lighting only what is dark',()=>{
   assert.deepEqual([...order].reverse(),PASS.lamps.map(row=>row.id));
   const dark=createRoadHome({lit:[]}),{burns,heard}=play(dark,120);
   assert.deepEqual(burns.map(row=>row.id),order);
-  assert(burns[0].t>1&&burns[0].t<minute.turn-3,'she sees the first one take: '+burns[0].t);
+  assert(burns[0].t>1&&burns[0].t<minute.turn-3,'설오 sees the first one take: '+burns[0].t);
   assert.equal(heard.filter(row=>row.sound==='shake').length,order.length);
   assert.equal(dark.now.man,null,'he is over the brow in the end');
   assert(dark.now.level.every(l=>l>.99&&l<1.01));
@@ -39,7 +39,7 @@ test('he goes home down the pass she came up, lighting only what is dark',()=>{
   assert.equal(rest.heard.filter(row=>row.sound==='shake').length,4);
 });
 
-test('what she lit is remembered for the way home and not saved; unknown means all of them burn',()=>{
+test('what 설오 lit is remembered for the way home and not saved; unknown means all of them burn',()=>{
   const markers=lit=>PASS.lamps.map(({id})=>({id,type:'rest',collected:lit.includes(id)}));
   assert.equal(lampsLeft(),null);
   const unknown=createRoadHome({lit:lampsLeft()}),{burns,heard}=play(unknown,70);
@@ -61,24 +61,24 @@ test('on any later evening he is home: the lamps burn, no one walks, nothing rin
   assert(overTheBrow>50);
 });
 
-test('she can walk from the ledge to the fire, and sits before the chapter speaks',async()=>{
+test('설오 can walk from the ledge to the fire, and sits before the chapter speaks',async()=>{
   const packet=JSON.parse(gunzipSync(await readFile(new URL('../'+cteCampaignPacketPath(2),import.meta.url))));
   const world=createWorldCombat(cteCampaignMap(packet,packet.campaign.manifest),packet);
   const layout=placeMapRest(packet,world,['archer']),{arrival}=layout,seat=layout.actors.get('archer');
   assert.equal(arrival.cls,'archer');
   const [to]=arrival.points,from=arrival.points.at(-1);
-  assert(Math.hypot(to.x-seat.x,to.y-seat.y)<.7,'the walk ends at her log');
+  assert(Math.hypot(to.x-seat.x,to.y-seat.y)<.7,'the walk ends at the log');
   assert(arrival.length>1&&arrival.length<4,'a few steps: '+arrival.length);
   // placeMapRest refuses blocked steps; what is left is one even stretch.
   arrival.points.slice(1).forEach((at,i)=>assert(Math.abs(at.z-arrival.points[i].z)<.08&&Math.abs(at.z-layout.floor(at.x,at.y).z)<.02));
   assert(homecoming.walk[1]<homecoming.sit[0]&&homecoming.sit[1]<homecoming.settled);
-  assert(minute.turn+homecoming.sit[1]<minute.line,'she sits before the line');
-  // Standing there she has her back to us, and the pass is before both of us.
+  assert(minute.turn+homecoming.sit[1]<minute.line,'설오 sits before the line');
+  // Standing there 설오 has his back to us, and the pass is before both of us.
   for(const aspect of [16/9,844/390,390/844]){
     const {eye:[x,y],target,fov}=restCameraPose(layout,aspect),view=Math.atan2(target[0]-x,target[1]-y);
     const off=yaw=>Math.abs(Math.atan2(Math.sin(yaw-view),Math.cos(yaw-view)));
     const edge=Math.atan(Math.tan(fov*Math.PI/360)*aspect);
-    assert(off(arrival.look)<1,'her back is to the lens: '+off(arrival.look));
+    assert(off(arrival.look)<1,'his back is to the lens: '+off(arrival.look));
     assert(off(Math.atan2(from.x-x,from.y-y))<edge);
     const seen=road.filter(lamp=>off(Math.atan2(lamp.x-x,lamp.y-y))<edge).length;
     assert(seen>=(aspect<1?4:order.length),aspect.toFixed(2)+' shows '+seen+' lamps');

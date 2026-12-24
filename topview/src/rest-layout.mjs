@@ -631,7 +631,7 @@ export function placeMapRest(packet,spatial,classes){
     });
     const from=sampleDeparture(route,staged.silhouette,floor),there=way[0];
     const hit=spatial.collision.sweep({...from,z:from.z+1.51},{...there,z:there.z+1},0);
-    if(hit&&hit.t<.95)throw Error(`Tavern V4 deer ${actor} is hidden where she should first see it (${hit.id??hit.surfaceId})`);
+    if(hit&&hit.t<.95)throw Error(`Tavern V4 deer ${actor} is hidden where 설오 should first see it (${hit.id??hit.surfaceId})`);
     staged.deer={actor,route:way};
   }
   for(const [role,foot] of Object.entries(rest.objects)){
@@ -687,7 +687,7 @@ export function placeMapRest(packet,spatial,classes){
   }
   const stroll=watchPaths(logSeats.get('archer'),forward,clear,occupied);
   const treePaths=watchPaths(logSeats.get('occultist'),forward,clear,occupied,packet.placements);
-  // Where she looks back over the way she came before she first sits down.
+  // Where 설오 looks back over the way here before sitting down the first time.
   let arrival=null;
   if(rest.arrival&&logSeats.get('archer')?.stand){
     const seat=logSeats.get('archer'),{stand:[x,y],toward:[tx,ty]}=rest.arrival,dx=x-seat.stand.x,dy=y-seat.stand.y,length=Math.hypot(dx,dy);

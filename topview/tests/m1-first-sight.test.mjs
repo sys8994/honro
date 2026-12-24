@@ -50,21 +50,21 @@ test('the beasts on the road are the ones the field opens with, where and as it 
     assert(heading,row.id+' has something on its mind');
     assert(Math.hypot(row.x-at.x,row.y-at.y)<.02&&Math.abs(row.z-at.z)<.05,row.id+' stands at its place');
     assert(turned(row.yaw,Math.atan2(heading.x,heading.y))<.01,row.id+' faces what it is at');
-    assert(row.aware,row.id+' has seen her');
+    assert(row.aware,row.id+' has seen him');
   }
   // The bell is at the harness: that head comes up first, the deer's last.
   assert.equal(log.raised[0],rows.find(row=>row.bell).id);
   assert.equal(log.raised.at(-1),cues.deer.actor);
   assert(log.stride<1.5,'the deer walks: '+log.stride);
-  assert(t-log.stopped<9.5,'she is not held for long: '+(t-log.stopped));
+  assert(t-log.stopped<9.5,'he is not held for long: '+(t-log.stopped));
 });
 
-test('the deer keeps ahead of her and nobody at the wreck stirs before she stands still',()=>{
+test('the deer keeps ahead and nobody at the wreck stirs before 설오 stands still',()=>{
   const {log}=journey({each({walk,now}){
     if(!walk.done)for(const row of now.herd)if(row.id!==cues.deer.actor)assert(!row.aware,row.id+' at '+walk.distance);
-    if(!walk.crossed('silhouette'))assert(!now.deer.aware&&now.deer.travel===0,'it grazes until she sees it');
+    if(!walk.crossed('silhouette'))assert(!now.deer.aware&&now.deer.travel===0,'it grazes until it is seen');
   }});
-  assert(log.closest>9,'she never comes up with it: '+log.closest);
+  assert(log.closest>9,'he never comes up with it: '+log.closest);
 });
 
 test('standing about, going back or being waved on ends with the same field',()=>{
@@ -91,7 +91,7 @@ test('the last pull of the bell comes before the first head goes up',()=>{
   assert.equal(first>=sighting.first,true);
 });
 
-test('wide or narrow, the lens has the deer, the wreck and her in the picture when they matter',()=>{
+test('wide or narrow, the lens has the deer, the wreck and 설오 in the picture when they matter',()=>{
   const point=new THREE.Vector3();
   for(const [width,height] of [[1280,720],[844,390],[390,844],[768,1024]]){
     const camera=new THREE.PerspectiveCamera(44,width/height,.08,400),{eye,target,fov}=rest.rest.camera;
@@ -111,7 +111,7 @@ test('wide or narrow, the lens has the deer, the wreck and her in the picture wh
       }
       if(now.time>.3&&!now.rise){
         for(const row of now.herd)assert(inside(row.x,row.y,row.z+.7,.97),row.id+' '+where+' '+point.toArray());
-        assert(inside(x,y,z+1.6,1.02),'her head '+where+' '+point.toArray());
+        assert(inside(x,y,z+1.6,1.02),'the head '+where+' '+point.toArray());
       }
       assert(camera.position.y-(floor(camera.position.x,camera.position.z)?.z??-4)>.4,'above the ground '+where);
       if(last){

@@ -2,19 +2,19 @@ import {THREE} from '../../../characters/world-api.mjs';
 import {departureLength,sampleDeparture} from '../../rest-layout.mjs';
 
 // The player's own first steps. The authored route is a loose rail: input
-// decides whether she goes on, stops, drifts to either edge or turns back.
+// decides whether he goes on, stops, drifts to either edge or turns back.
 // Pure state on a fixed route; the view, the cues and the lens only read it.
 const {clamp,smoothstep}=THREE.MathUtils;
 const run=2.55,stroll=1.3,back=1.55,across=1.35; // m/s
 const gather=5.5,settle=13,arrive=1.75;      // m/s2
-const retreat=7;                             // how far behind her best she may go
+const retreat=7;                             // how far behind his best he may go
 const turned=(to,from)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
 const toward=(value,goal,step)=>value<goal?Math.min(goal,value+step):Math.max(goal,value-step);
 // Metres along the route where each beat is due.
 export const cueMarks=cues=>({...Object.fromEntries(walkCues.map(key=>[key,cues[key]])),knot:cues.knotStop});
 export const walkCues=['knot','boundary','presence','silhouette','tacticalStart','discovery','tacticalEnd'];
 
-// How far she can stray, measured from the ground itself: level, dry and open.
+// How far he can stray, measured from the ground itself: level, dry and open.
 // Narrow places are felt a few steps ahead, so the edge is never a wall.
 export function trailWidth(route,floor,{standable=()=>true,most=1.05,spacing=.6}={}){
   const length=departureLength(route),count=Math.max(2,Math.ceil(length/spacing)+1),step=length/(count-1);
@@ -37,7 +37,7 @@ export function trailWidth(route,floor,{standable=()=>true,most=1.05,spacing=.6}
     .map((row,i)=>row.map((value,side)=>Math.min(value,rows[i][side])));
   return distance=>{
     const n=clamp(distance/step,0,count-1),i=Math.min(count-2,Math.floor(n)),t=n-i;
-    // She leaves her seat and reaches the first turn exactly on the route.
+    // He leaves his seat and reaches the first turn exactly on the route.
     const ends=smoothstep(distance,.6,3)*(1-smoothstep(distance,length-5.5,length-1.6));
     return [0,1].map(side=>(eased[i][side]+(eased[i+1][side]-eased[i][side])*t)*ends);
   };
@@ -66,14 +66,14 @@ export function createWalk({route,floor,cues,width=()=>[0,0],facing:from}){
   // easy walk, so that an approach can already be framed.
   const age=key=>ages[key]??(best-marks[key])/run;
   function pace(){
-    // She looks up at the knot in passing. When the bell is pulled she stops of
-    // her own accord to call, and goes on slowly while she waits for an answer.
-    // Neither holds her for longer than a breath.
+    // He looks up at the knot in passing. When the bell is pulled he stops of
+    // his own accord to call, and goes on slowly while he waits for an answer.
+    // Neither holds him for longer than a breath.
     const knot=age('knot'),heard=age('presence');
     const look=.46*smoothstep(knot,-.45,.1)*(1-smoothstep(knot,.95,1.7));
     const called=ages.presence!==undefined,stand=called?smoothstep(heard,0,.1)*(1-smoothstep(heard,.80,1.25)):0;
     const wait=called?.45*(1-smoothstep(heard,2.4,3.3)):0;
-    // Behind a deer that will not run she drops to a walk and keeps her distance.
+    // Behind a deer that will not run he drops to a walk and keeps his distance.
     const behind=ages.silhouette===undefined?0:smoothstep(ages.silhouette,0,.55)*(1-smoothstep(lead,16,23));
     return (1-look)*(1-stand)*(1-wait)*(1-behind*(1-stroll/run));
   }
@@ -82,11 +82,11 @@ export function createWalk({route,floor,cues,width=()=>[0,0],facing:from}){
     get point(){return point;},get distance(){return distance;},get best(){return best;},get side(){return side;},
     get speed(){return speed;},get heading(){return heading;},get facing(){return facing;},
     get still(){return still;},get moved(){return moved;},get finishing(){return finishing;},get done(){return done;},
-    // Feet keep walking while she is asked to, and until she has nearly stopped.
+    // Feet keep walking while he is asked to, and until he has nearly stopped.
     get going(){return !done&&(Math.abs(speed)>.5||wanted&&Math.hypot(speed,drift)>.03);},
     crossed:key=>ages[key]!==undefined,
     // push: right and forward on the screen, -1..1; view: where the lens faces;
-    // ahead: metres to what goes up the road before her.
+    // ahead: metres to what goes up the road before him.
     step(dt,push={x:0,y:0},view=heading,ahead=Infinity){
       lead=ahead;
       if(!(dt>0)||done){if(done)for(const key in ages)ages[key]+=dt>0?dt:0;return point;}
@@ -131,7 +131,7 @@ export function createWalk({route,floor,cues,width=()=>[0,0],facing:from}){
       moved||=distance>.3;
       let face=facing;
       if(gait>.12)face=heading-Math.atan2(drift,speed);
-      // Left alone, she turns back toward where the trail leads.
+      // Left alone, he turns back toward where the trail leads.
       else if(still>(moved?1.3:.25)&&Math.abs(turned(heading,facing))>1.1)face=heading;
       if(done||finishing)face=heading;
       const swing=turned(face,facing),most=dt*(gait>.12?7.5:Infinity);
@@ -151,7 +151,7 @@ export function createWalk({route,floor,cues,width=()=>[0,0],facing:from}){
   };
 }
 
-// Lines answer what she passes, not a clock. `sight`: seconds since she came to
+// Lines answer what he passes, not a clock. `sight`: seconds since he came to
 // a stand at the end of the trail.
 export const walkWords=[
   {id:'leaving',cue:'start',from:0,to:1.4,who:'설오',text:'다녀오겠습니다.'},

@@ -3,17 +3,17 @@ import {departureLength,sampleDeparture} from '../../rest-layout.mjs';
 import {PASS} from './pass.mjs';
 
 // The end of the walk. A deer that should have run goes up the road ahead of
-// her, in among the dogs at the wreck, and nothing there looks up. Then the
+// him, in among the dogs at the wreck, and nothing there looks up. Then the
 // bell stops, and one after another they all do. Only time, places and bearing
 // are kept here; the scene draws them, and the field takes over exactly what
 // stands when it is done.
 const {lerp,smoothstep,smootherstep}=THREE.MathUtils;
 const turned=(to,from)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
 
-// Seconds after she comes to a stand. It holds at `near` until the deer is a few
+// Seconds after he comes to a stand. It holds at `near` until the deer is a few
 // steps short of the dogs, and at `wait` until it stands among them.
 export const sighting={near:.45,pull:1.25,wait:2.7,first:3.0,music:3.1,each:.38,last:4.2,rise:4.5,end:6.5};
-// The deer: when it looks round at her, when it sets off, and how it goes.
+// The deer: when it looks round at him, when it sets off, and how it goes.
 const meets=[.12,1.5],sets=.8,stroll=1.35,gather=1.2,settle=.9,short=3.6;
 
 export function createFirstSight({herd:found,deer,end,quiet=false}){
@@ -42,7 +42,7 @@ export function createFirstSight({herd:found,deer,end,quiet=false}){
   walkOn(0);
   return {
     now,
-    // `since`: seconds since the deer came in sight, below zero before; `stood`: she has come to a stand.
+    // `since`: seconds since the deer came in sight, below zero before; `stood`: he has come to a stand.
     step(dt,{since,stood}){
       seen=Math.max(seen,since);
       if(!now.done)walkOn(dt);
@@ -62,9 +62,9 @@ export function createFirstSight({herd:found,deer,end,quiet=false}){
   };
 }
 
-// Over her shoulder, the wreck and what is at it. Where the lens stands from
-// her feet, the place on the brow it holds, how wide it sees. A narrow screen
-// stands closer behind her.
+// Over his shoulder, the wreck and what is at it. Where the lens stands from
+// his feet, the place on the brow it holds, how wide it sees. A narrow screen
+// stands closer behind him.
 const [cx,cy]=PASS.cart.xy;
 const wide={eye:[2.68,2.21,1.55],at:[cx+3.5,cy-.5,6.0],fov:26},slim={eye:[1.95,3.55,2.05],at:[cx+3.9,cy-1,5.6],fov:46};
 export function overShoulder(out,{x,y,z},aspect){
@@ -76,5 +76,5 @@ export function overShoulder(out,{x,y,z},aspect){
   out.fov=Math.atan(mix(half,own))*360/Math.PI;
   return out;
 }
-// The field opens as she stood: the road to the wreck runs up the screen.
+// The field opens as he stood: the road to the wreck runs up the screen.
 export const openingView={yaw:.6,pitch:.628,ahead:2.3,zoom:.85};

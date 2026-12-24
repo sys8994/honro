@@ -61,7 +61,7 @@ export function advanceRest(scene,active,dt,blocked,quiet,path){
   if(quiet)return;
   scene.weight=THREE.MathUtils.clamp(scene.weight+(blocked?-3:2)*dt,0,1);
   if(blocked){
-    // Spoken to, she puts it away.
+    // Spoken to, he puts it away.
     if(scene.action==='eat')scene.end=scene.time;
     return;
   }
@@ -122,7 +122,7 @@ export function advanceRest(scene,active,dt,blocked,quiet,path){
   let pool=choices.filter(c=>c.action!==scene.last);
   if(!pool.length)pool=choices;
   const others=pool.filter(c=>c.actor!==scene.previous);
-  // On her first evening here that comes before anything else.
+  // On his first evening here that comes before anything else.
   const eater=scene.meal&&active.get('archer');scene.meal=false;
   const pick=eater?.seated?{actor:eater,action:'eat',cls:'archer'}:draw(others.length?others:pool,random);
   const {actor,action,cls,route}=pick;
@@ -151,7 +151,7 @@ function tread(actor,subject,layers,support,weight,clock,{walk,phase,pivot,turn}
   contact.time=clock;layers.contact=contact;
 }
 
-// The first visit. She stands where she can see the way she came; at 0 she has
+// The first visit. He stands where he can see the way he came; at 0 he has
 // seen enough, turns, walks to the log and sits down.
 export const homecoming={walk:[.70,2.68],sit:[3.24,4.52],bow:4.35,settled:5.75};
 export function comeToFire(actor,path,t,layers,subject,support,clock,{watch=0,sigh=0}={}){
@@ -175,7 +175,7 @@ export function comeToFire(actor,path,t,layers,subject,support,clock,{watch=0,si
   const gesture=layers.gestures[0],{torso,head}=gesture.additive;
   gesture.rest=1-stand;gesture.weight*=1-stand;
   torso[0]=torso[0]*(1-stand)+.36*lean+.055*sigh;torso[1]*=1-stand;
-  // She follows the light on the road, then looks where she is going to sit.
+  // He follows the light on the road, then looks where he is going to sit.
   const mind=1-ease(t,-.35,.5),seat=beat(t,there-.5,there+.1,down+.2,on);
   head[0]=head[0]*(1-stand)-.17*lean+.10*mind+.11*sigh+.16*seat;
   head[1]=head[1]*(1-stand)+watch*mind+.18*Math.sign(about)*beat(t,-.25,.2,.45,1);
@@ -305,7 +305,7 @@ export function restGesture(actor,scene,subject,layers,attention,focus,response,
     else{gesture.name=action==='inspect'?'inspect':'reach';gesture.weight=.64*pulse;}
     head[0]+=.23*pulse;
   }else if(action==='eat'){
-    // From her side to the lap, a look at it, and up to the mouth three times.
+    // From his side to the lap, a look at it, and up to the mouth three times.
     const {hip,forward,lateral}=seated,reach=additive.reach=actor.reach??={at:new THREE.Vector3(),weight:0};
     const lap=ease(age,1.55,2.55),lift=Math.max(...bites.map(at=>beat(age,at-.85,at-.12,at+.22,at+1.05)));
     const eaten=bites.filter(at=>age>at+.05).length,look=beat(age,2.1,2.7,3.3,3.8),chew=eaten&&age<11.4?1-lift:0;
@@ -440,7 +440,7 @@ export function restLight(actor,world,own,scene){
   world.add(mesh);actor.effect=mesh;
 }
 
-// What her right hand holds sits inside the curl of its fingers.
+// What his right hand holds sits inside the curl of its fingers.
 export function showMeal(actor){
   const {food,held,entry}=actor;
   if(!food)return;

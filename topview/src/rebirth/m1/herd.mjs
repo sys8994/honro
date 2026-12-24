@@ -18,9 +18,9 @@ export function createHerd({actors,group,rows}){
   }
   return {
     rows,
-    // `her`: where she stands; `tug`: seconds since the harness bell was pulled.
-    draw({herd:now,her,tug},{lens,height,time,dt,reduced}){
-      face.set(her.x,her.z+1.42,her.y);
+    // `seen`: where 설오 stands; `tug`: seconds since the harness bell was pulled.
+    draw({herd:now,seen,tug},{lens,height,time,dt,reduced}){
+      face.set(seen.x,seen.z+1.42,seen.y);
       for(const row of now){
         const actor=drawn.get(row.id),{root,beast}=actor,{clips}=actors.manifest[row.kind],{clip}=row;
         root.visible=true;

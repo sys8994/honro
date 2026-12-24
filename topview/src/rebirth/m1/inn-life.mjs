@@ -4,7 +4,7 @@ import {THREE} from '../../../characters/world-api.mjs';
 // never burn quite still, and a pair of moths that found the eave lantern.
 const {clamp,smoothstep}=THREE.MathUtils;
 
-// A point she can turn her eyes to in that direction without wringing her neck.
+// A point one can turn the eyes to in that direction without wringing the neck.
 export function gazeAlong(root,head,bearing,out,limit=1.15,rise=.30){
   const off=Math.atan2(Math.sin(bearing-root.rotation.y),Math.cos(bearing-root.rotation.y)),yaw=root.rotation.y+clamp(off,-limit,limit);
   head.getWorldPosition(out);

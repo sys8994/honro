@@ -4,14 +4,14 @@ import {frameTavernPortrait} from '../../tavern-v4-route.mjs';
 import {overShoulder} from './first-sight.mjs';
 import {cueMarks,routeHeading} from './walk.mjs';
 
-// The lens that walks with her. Each stretch of the trail has its own
-// composition; what she notices decides which shoulder it looks over. The
+// The lens that walks with him. Each stretch of the trail has its own
+// composition; what he notices decides which shoulder it looks over. The
 // player can look round inside a comfortable cone and it settles back.
 const {clamp,lerp,smoothstep}=THREE.MathUtils;
 const ease=(rate,dt)=>1-Math.exp(-rate*dt);
 const turned=(to,from)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
-// drag behind, across over the shoulder, rise above her feet, ahead of her and
-// how high it aims, lens; portrait keeps her nearer the middle.
+// drag behind, across over the shoulder, rise above his feet, ahead of him and
+// how high it aims, lens; portrait keeps him nearer the middle.
 const shots={
   yard:{drag:4.7,across:1.25,rise:1.95,ahead:3.4,aim:1.10,fov:44},
   knot:{drag:4.1,across:1.45,rise:1.35,ahead:3.8,aim:1.55,fov:43},
@@ -20,7 +20,7 @@ const shots={
   silhouette:{drag:4.6,across:1.35,rise:1.80,ahead:4.4,aim:1.30,fov:44},
   tacticalStart:{drag:5.2,across:1.10,rise:2.70,ahead:4.0,aim:1.05,fov:46},
 };
-// Before her first step the picture stays on the open side of the yard.
+// Before his first step the picture stays on the open side of the yard.
 const sendOff={drag:6.4,across:0,rise:1.95,ahead:.3,aim:1.0};
 const fields=['drag','across','rise','ahead','aim','fov'];
 
@@ -50,14 +50,14 @@ export function createWalkCamera({route,floor,cues,length,start,ground,clearEye,
     look.free=0;
     look.yaw=clamp(look.yaw-dx*.0052,-.88,.88);look.pitch=clamp(look.pitch+dy*.0036,-.21,.38);
   }};
-  // Which shoulder leaves the coming sight open: she takes the other side of the picture.
+  // Which shoulder leaves the coming sight open: he takes the other side of the picture.
   function open(at,point,heading){
     if(!at)return 0;
     const across=-(at.x-point.x)*Math.cos(heading)+(at.y-point.y)*Math.sin(heading);
     return Math.abs(across)<.5?0:Math.sign(across);
   }
   const inside=(x,y,z,room=0)=>walls.some(wall=>z<wall.z+wall.top+.25+room&&Math.hypot(x-wall.x,y-wall.y)<wall.radius*.94+room);
-  // Share of the way from her to the lens that no house stands in.
+  // Share of the way from him to the lens that no house stands in.
   function unwalled(to){
     for(let t=.2;t<=1;t+=.04){
       const x=lerp(pivot.x,to.x,t),y=lerp(pivot.z,to.z,t);
@@ -65,7 +65,7 @@ export function createWalkCamera({route,floor,cues,length,start,ground,clearEye,
     }
     return 1;
   }
-  // Whatever she notices, she herself stays in the picture.
+  // Whatever he notices, he himself stays in the picture.
   function hold(from,gaze,fov,aspect,limit){
     const half=fov*Math.PI/360,bx=pivot.x-from.x,bz=pivot.z-from.z,gx=gaze.x-from.x,gz=gaze.z-from.z;
     const far=Math.hypot(gx,gz)||1,wide=Math.atan(Math.tan(half)*aspect)*limit,body=Math.atan2(bx,bz);
@@ -79,11 +79,11 @@ export function createWalkCamera({route,floor,cues,length,start,ground,clearEye,
     // Where the lens faces, for steering by the picture.
     get yaw(){return seen;},
     // `things`: where the bell and the deer are. `rise`: how far it has climbed
-    // from her shoulder to the field's own lens, `end`.
+    // from his shoulder to the field's own lens, `end`.
     update(camera,{walk,elapsed,dt,width,height,beats,sight=0,still=false,things={},rise=0,end}){
       const {point,distance}=walk,aspect=width/height,portrait=aspect<1;
       const targets={...cues.targets,...things};
-      // The lens reads the bend before she takes it.
+      // The lens reads the bend before he takes it.
       const near=routeHeading(route,Math.max(0,distance-1),length,floor);
       const on=sampleDeparture(route,Math.min(length,distance+4.6),floor);
       const from=sampleDeparture(route,Math.max(0,Math.min(distance,length-1.5)-.8),floor);
@@ -97,15 +97,15 @@ export function createWalkCamera({route,floor,cues,length,start,ground,clearEye,
       const want=view.side??(next?open(targets[next],point,near):0);
       if(want)side=want;
       shoulder=lerp(shoulder,side,ease(1.15,dt));
-      // Looking round is the player's; it comes home once she is under way.
+      // Looking round is the player's; it comes home once he is under way.
       if(!look.held){
         look.free+=dt;
         const home=still?look.free>3.5?.9:0:look.free>.5?1.7:0;
         look.yaw*=1-ease(home,dt);look.pitch*=1-ease(home,dt);
       }
-      // Along the last bend it settles over her shoulder, on what lies ahead.
+      // Along the last bend it settles over his shoulder, on what lies ahead.
       const merge=smoothstep(distance,cues.tacticalStart,length-.5),own=1-merge;
-      // It comes round behind her as she sets off, on the side with no house.
+      // It comes round behind him as he sets off, on the side with no house.
       const under=smoothstep(distance,.35,9),follow=bearing+shoulder*.17;
       let round=turned(follow,facing);
       if(leaving===null){
@@ -114,7 +114,7 @@ export function createWalkCamera({route,floor,cues,length,start,ground,clearEye,
       }
       round+=Math.round((leaving-round)/(Math.PI*2))*Math.PI*2;leaving=round;
       const rig=under<1?Object.fromEntries(['drag','across','rise','ahead','aim'].map(key=>[key,lerp(key==='drag'?Math.min(sendOff.drag,away*.8):sendOff[key],current[key],under)])):current;
-      // With the house still at her back it waits out in the yard.
+      // With the house still at his back it waits out in the yard.
       let reached=round*under;
       for(let n=0;under<1&&n<40;n++){
         const a=facing+reached,x=point.x-Math.sin(a)*rig.drag,y=point.y-Math.cos(a)*rig.drag;
@@ -131,14 +131,14 @@ export function createWalkCamera({route,floor,cues,length,start,ground,clearEye,
       const across=rig.across*shoulder*(portrait?.42:1),ahead=rig.ahead*(portrait?.8:1);
       pivotHeight=pivotHeight===null?point.z:lerp(pivotHeight,point.z,ease(7,dt));
       pivot.set(point.x,pivotHeight+1.18,point.y);
-      // The rig turns as one piece about her chest: looking round keeps the
-      // composition instead of swinging her out of it.
+      // The rig turns as one piece about his chest: looking round keeps the
+      // composition instead of swinging him out of it.
       const c=Math.cos(pitch),s=Math.sin(pitch);
       const set=(out,forward,right,up)=>{
         const f=forward*c+up*s,u=up*c-forward*s;
         out.set(pivot.x+fx*f-fy*right,pivot.y+u,pivot.z+fy*f+fx*right);
       };
-      // Positive shoulder puts the lens on her right hand and her on the left.
+      // Positive shoulder puts the lens on his right hand and him on the left.
       set(goal,-drag,across,rig.rise-1.18);
       set(aim,ahead,across*.62,rig.aim-1.18);
       let weight=0;
@@ -146,7 +146,7 @@ export function createWalkCamera({route,floor,cues,length,start,ground,clearEye,
         const source=targets[key],strength=(beat==='knot'?sight:beats[beat]??0)*amount*(portrait?.7:1);
         if(!source||strength<=.001)continue;
         arm.set(source.x,source.z+(key==='lantern'?-.14:key==='knot'?-.1:.9),source.y);
-        // However far off it is, she only looks that way.
+        // However far off it is, he only looks that way.
         arm.sub(pivot).clampLength(0,7).add(pivot);
         if(weight<=0)noticed.copy(arm);else noticed.lerp(arm,strength/(strength+weight));
         weight=Math.max(weight,strength);
@@ -176,7 +176,7 @@ export function createWalkCamera({route,floor,cues,length,start,ground,clearEye,
       eye.lerp(goal,ease(8.5,dt));target.lerp(aim,ease(8.5,dt));
       camera.position.copy(eye);aim.copy(target);
       // A trunk or a bank pulls the lens in at once and lets it out slowly.
-      // Measured from her, not from what she looks at.
+      // Measured from him, not from what he looks at.
       arm.copy(camera.position);clearEye(pivot,arm);
       const clear=leave<1?1:Math.min(unwalled(eye),clamp(Math.hypot(arm.x-pivot.x,arm.z-pivot.z)/Math.max(.01,Math.hypot(eye.x-pivot.x,eye.z-pivot.z)),.2,1));
       reach=lerp(reach,clear,ease(clear<reach?16:1.7,dt));
@@ -192,7 +192,7 @@ export function createWalkCamera({route,floor,cues,length,start,ground,clearEye,
         camera.position.y=Math.max(camera.position.y,ground(camera.position.x,camera.position.z)+.42);
       }
       if(rise>0){
-        // Up round her to the field's own lens, without turning from the road.
+        // Up round him to the field's own lens, without turning from the road.
         const pivotAt=arm.set(point.x,point.z+1,point.y);
         spherical.setFromVector3(onward.copy(camera.position).sub(pivotAt));
         overhead.setFromVector3(onward.copy(end.eye).sub(pivotAt));

@@ -41,7 +41,7 @@ const breath=4.1;
 
 // `cold` opens on the man himself; `quiet` is for those who asked for less
 // motion; `home` is any later evening, when he is safe and the lamps burn;
-// `left` is a battle on the pass that waits for her.
+// `left` is a battle on the pass that waits for him.
 export function createEvenings({evening=1,cold=false,quiet=false,home=false,left=false}={}){
   const settled=home||left;
   if(quiet||evening!==1||settled)cold=false;
@@ -123,7 +123,7 @@ export function createEvenings({evening=1,cold=false,quiet=false,home=false,left
         else if(passage.time>=night.dawn[1])passage.time=night.end;
       }else if(cold&&clock>.4&&clock<kindling.seconds){clock=kindling.seconds;struck=Math.max(struck,1);}
     },
-    // The bell is pulled as she comes in earshot, and she calls out. For a held
+    // The bell is pulled as he comes in earshot, and he calls out. For a held
     // breath nothing answers; then something has the harness again, harder.
     call(){if(!settled){ring();tug.held=breath;tug.at=0;tug.hard=true;}},
     pull(){if(!settled)ring();},

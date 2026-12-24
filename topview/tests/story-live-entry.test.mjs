@@ -177,3 +177,23 @@ test('a blocking exit reader frames the exit but never writes a battle cursor',(
   assert(app.scene.storyFrame.camera.targets.some(t=>t.objective==='exit'));
   assert.equal(app.canInput(),false);
 });
+
+test('what is said at the shelter follows what was done on the way up',()=>{
+  const {g,app,b}=fresh();
+  b.honroNarrativeCatalogueRevision=1;
+  const dog={id:'foe-0',side:1,hp:96,dead:false,honroType:'hound',honroCluster:'map3-E1'};
+  const cart={id:'trace-cart',type:'trace',action:'readSite'};
+  const lamps=['foot','bridge','yard'].map(id=>({id:'lamp-'+id,type:'rest'}));
+  b.units.push(dog);b.honroMarkers.push(cart,...lamps);
+  const rows=()=>g.HonroStoryContent.eventLines(app,{id:'witness'}),said=()=>rows().map(row=>row[1]).join('\n');
+  // Round the cart and past its dogs, in the dark.
+  assert.match(said(),/다 쫓지는 못했습니다/);
+  assert.match(said(),/수레에 걸린 방울도 떼어/);
+  assert.match(said(),/오던 길로 조심히/);
+  Object.assign(dog,{hp:0,dead:true});cart.collected=true;for(const lamp of lamps)lamp.collected=true;
+  assert.match(said(),/수레 곁에 있던 놈들은 정리했습니다/);
+  assert.match(said(),/수레에서 떼어 온 그 방울/);
+  assert.match(said(),/등을 켜 두었으니/);
+  // The words not spoken stay out of the reader and the saved cursor.
+  for(const [,,meta] of rows())assert(!Object.keys(meta).some(key=>key.endsWith('Text')),JSON.stringify(meta));
+});

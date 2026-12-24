@@ -59,7 +59,7 @@ test('the night takes every lamp from the crest down, and the next dusk lights n
   assert.deepEqual([tale.now.lit.size,tale.now.man,tale.now.music,tale.now.hour],[0,null,0,dusk]);
 });
 
-test('on the second evening something pulls at the bell, without a rhythm, and goes quiet at her call',()=>{
+test('on the second evening something pulls at the bell, without a rhythm, and goes quiet at the call',()=>{
   const tale=createEvenings({evening:2}),{heard}=play(tale,70);
   assert(heard.length>=6&&heard.every(cue=>cue.from==='cart'&&cue.sound==='tug'));
   const gaps=heard.slice(1).map((cue,i)=>cue.t-heard[i].t);

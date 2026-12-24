@@ -84,7 +84,7 @@ test('the ordinary campaign ships all ten fields with a rest at each chapter bou
       assert(cues.knotStop<cues.boundary&&cues.boundary<cues.presence&&cues.presence<cues.silhouette);
       assert(sampleDeparture(rest.route,cues.silhouette,rest.floor).z-edge.z>1,'II climbs into the hillside');
       assert(cues.targets.knot?.id&&cues.targets.lantern?.id);
-      // What walks ahead of her is a beast of the opening field, and it ends at its own place.
+      // What walks ahead of 설오 is a beast of the opening field, and it ends at its own place.
       const deer=data.campaign.manifest.actorSites[cues.deer.actor];
       assert.equal(deer.role,'E1');
       assert.deepEqual([cues.deer.route.at(-1).x,cues.deer.route.at(-1).y],deer.site);

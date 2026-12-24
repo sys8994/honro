@@ -12,11 +12,20 @@ function eventLines(app,ev){const b=app.engine.b;if(b.honroCustom)return ev.line
  if(id===8&&ev.id==='bier-crows')key='8.bier-crows.'+(G.HonroQuestTargets.records(b).some(t=>t.honroSeal&&!t.broken)?'sealsIntact':'sealsBroken');
  if(id===9&&ev.id==='evac-beasts')key='9.evac-beasts.'+((hs.receivers||0)>=2?'afterReceivers':'beforeReceivers');
  if(id===9&&ev.id==='evac-crows')key='9.evac-crows.'+(b.honroStaging?.hidden?.['npc-sodan']?'sodanHidden':(hs.receivers||0)>=2?'receiversReady':'sodanVisible');
- const rows=C.rows(key);if(rows.length&&id===1)return lampLines(b,rows);return rows.length?rows:ev.lines||[];
+ const rows=C.rows(key);if(rows.length&&id===1)return passLines(b,rows);return rows.length?rows:ev.lines||[];
 }
-// The flock may already lie under the dead tree when he gets there.
-const flockDown=b=>!(b?.units||[]).some(u=>u.side===1&&!u.dead&&u.hp>0&&(u.honroVariant||u.honroType)==='crow');
-const lampLines=(b,rows)=>{const lit=C.lampsLit(b),downed=flockDown(b);return rows.map(([who,text,{litText,downedText,...meta}])=>[who,lit&&litText||downed&&downedText||text,meta]);};
+// The pass as he left it. The flock may already lie under the dead tree, and
+// he may have gone round the cart, or by it without a look at the bell.
+const standing=(b,of)=>(b?.units||[]).some(u=>u.side===1&&!u.dead&&u.hp>0&&of(u));
+const passStates={
+ litText:C.lampsLit,
+ downedText:b=>!standing(b,u=>(u.honroVariant||u.honroType)==='crow'),
+ looseText:b=>standing(b,u=>u.honroCluster==='map3-E1'),
+ bellText:b=>(b?.honroMarkers||[]).some(m=>m.id==='trace-cart'&&m.collected),
+};
+const passLines=(b,rows)=>rows.map(([who,text,meta])=>{const own={...meta};let said=text;
+ for(const [key,holds] of Object.entries(passStates)){if(own[key]&&holds(b))said=own[key];delete own[key];}
+ return [who,said,own];});
 function interaction(app,m){const b=app.engine.b;if(b.honroCustom)return m.lines||null;if(!C.active(b))return (b.honroNarrativeRevision===1?V:G.HonroStoryContentV0).interaction(app,m);const hs=b.honroState,id=b.honroStage;
  if(m.action==='readSite')return C.rows(id+'.'+m.id);
  if(m.action==='ledger')return C.rows('interaction.ledger');
