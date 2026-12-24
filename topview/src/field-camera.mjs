@@ -5,6 +5,17 @@ import {actorBody,bowPlane} from './body.mjs';
 import {actingFieldUnit,tacticalActorPoint} from './tactical-camera.mjs';
 import * as encounter from './encounter-camera.mjs';
 
+// The height of whoever stands where a result is being watched: the one who was
+// hit, or the one who loosed and hit nothing.
+function standingAt(e,p){
+  let z,near=1.5*e.combat3d.scale;
+  for(const u of e.b.units){
+    const d=Math.hypot(u.x-p.x,u.y-u.h*.7-p.y);
+    if(d<near){near=d;z=e.actorWorld(u)?.z;}
+  }
+  return z;
+}
+
 export function followField(scene,e,dt,projection,width,height){
   const {HonroReinforcementCamera:inserts,HonroStoryFraming:story,HonroAttackCamera:attack}=globalThis;
   const b=e.b,active=e.active,now=performance.now(),axis=projection.forward(1,1);
@@ -79,7 +90,17 @@ export function followField(scene,e,dt,projection,width,height){
       else if(speaker){p=actorPoint(speaker);speed=6.4;scene.fieldCameraOwner='speaker';}
       else if(tracked){p=tracked;speed=tracked.speed;scene.artilleryTrackingZ=tracked.z;scene.fieldCameraOwner='artillery-flight';}
       else if(missile){p=offset(missile,bowPlane);speed=7;scene.fieldCameraOwner='projectile';}
-      else if(reviewing&&b.reviewFocus){p=b.reviewFocus;speed=7.2;scene.fieldCameraOwner='impact-review';}
+      else if(b.phase==='transition'&&b.reviewFocus){
+        // The blink between two turns holds still on what was just watched.
+        p={x:scene.x,y:scene.y};speed=1;scene.artilleryTrackingZ=scene.focusHeight;scene.fieldCameraOwner='impact-review';
+      }
+      else if(reviewing&&b.reviewFocus){
+        p=b.reviewFocus;speed=7.2;scene.fieldCameraOwner='impact-review';
+        // Up or down the slope from the shooter, and reached as smoothly as the place itself.
+        const z=e.usesWorldCombat?standingAt(e,p):undefined,shown=scene.focusHeight;
+        if(Number.isFinite(z))scene.artilleryTrackingZ=scene.reducedMotion.matches||!Number.isFinite(shown)?z:
+          shown+(z-shown)*-Math.expm1(-dt*speed);
+      }
       else if(focus){p=actorPoint(focus);speed=6;scene.fieldCameraOwner='selected-actor';}
       else if(e.usesWorldCombat&&b.side===0&&b.phase==='aim'&&!scene.artilleryView&&!scene.artilleryTransition&&
         !scene.aimMode?.()&&!active.retreat){

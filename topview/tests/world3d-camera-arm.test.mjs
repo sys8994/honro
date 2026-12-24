@@ -317,6 +317,37 @@ function encounterFixture(){
   return fixture;
 }
 
+test('a result up the slope is watched at the height of whoever was hit, until the next turn begins',()=>{
+  const hero={id:'hero',x:100,y:900,h:80,hp:100,side:0},foe={id:'foe',x:600,y:200,h:80,hp:0,dead:true,side:1};
+  const e={usesWorldCombat:true,active:hero,combat3d:{scale:40},actorWorld:u=>({x:u.x/40,y:u.y/40,z:u===foe?4:0}),
+    b:{round:1,side:0,phase:'review',units:[hero,foe],projectiles:[],reviewFocus:{x:foe.x,y:foe.y-foe.h*.7}}};
+  const projection={forward:(x,y)=>({x,y}),inverse:(x,y)=>({x,y})};
+  const watch=(frames,scene)=>{
+    const heights=[];
+    for(let i=0;i<frames;i++){
+      followField(scene,e,1/60,projection,960,640);
+      if(Number.isFinite(scene.artilleryTrackingZ))scene.focusHeight=scene.artilleryTrackingZ;
+      heights.push(scene.artilleryTrackingZ);
+    }
+    return heights;
+  };
+  const lens=()=>({x:560,y:200,scale:1,focusHeight:5.5,reducedMotion:{matches:false},placeCamera(){}});
+  let scene=lens(),heights=watch(50,scene);
+  assert.equal(scene.fieldCameraOwner,'impact-review');
+  assert.ok(heights.every((z,i)=>z>=4&&(!i||heights[i-1]-z<.3&&heights[i-1]>=z)),'it settles without a jump');
+  assert.ok(Math.abs(heights.at(-1)-4)<.02);
+  const {x,y}=scene,held=heights.at(-1);
+  e.b.phase='transition';
+  assert.deepEqual([...new Set(watch(10,scene))],[held]);
+  assert.deepEqual([scene.x,scene.y],[x,y],'the blink between the turns does not pull it back to the shooter');
+  // Nothing hit: it comes home to the one who loosed, at their own height.
+  e.b.phase='review';e.b.reviewFocus={x:hero.x,y:hero.y-hero.h};
+  assert.ok(Math.abs(watch(90,lens()).at(-1))<.02);
+  // Nobody there: the ground at that place decides.
+  e.b.reviewFocus={x:2000,y:2000};
+  assert.equal(watch(1,lens())[0],undefined);
+});
+
 test('automated camera ownership returns 750ms after the actual gesture, within the same group',async()=>{
   const scope={performance:{now:()=>0}};
   vm.runInNewContext(await readFile('shared/runtime/attack-camera.js','utf8'),scope);

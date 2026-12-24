@@ -930,7 +930,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(this.cutscene){this.focusHeight=this.focusTarget=this.focusFloor=this.focusLayer=this.focusPicked=this.armHold=this.shownTilt=this.tiltNeed=this.tacticalEye=undefined;this.focusFromActor=undefined;return;}
       const reduced=this.reducedMotion.matches,shown=this.focusHeight;
       let target=this.manual?undefined:this.artilleryTrackingZ;
-      if(target===undefined&&!this.manual&&layered&&e?.active&&!this.priorityCamera&&!this.artilleryPose&&!this.artilleryTransition)
+      // A result where nobody stands is watched at the ground there, not at the shooter's height.
+      if(target===undefined&&!this.manual&&layered&&e?.active&&this.fieldCameraOwner!=='impact-review'&&
+        !this.priorityCamera&&!this.artilleryPose&&!this.artilleryTransition)
         target=this.presentedActorWorld(e,actingFieldUnit(e))?.z;
       const actor=Number.isFinite(target);
       // The layer reference is the last chosen height, not the blend toward it.
@@ -1058,8 +1060,11 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     artilleryFocus(e){
       const attack=this.artilleryAttack;
       if(!attack||attack.followActor||e.b.side!==0||e.b.shot!==attack.shot||e.active?.id!==attack.actor)return null;
-      if(e.b.phase!=='flight'&&e.b.phase!=='review')return null;
-      if(e.b.phase==='review'&&e.b.reviewFocus)return null;
+      const {phase,reviewFocus:result}=e.b,{x,y,h}=e.active;
+      if(phase!=='flight'&&phase!=='review')return null;
+      // The engine names the shooter when nobody was hit. Watch where it came down instead: too short, or too far?
+      const missed=attack.impact&&result&&Math.hypot(result.x-x,result.y-(y-h))<2;
+      if(phase==='review'&&result&&!missed)return null;
       const flying=shotProjectile(e,attack)?.xyz;
       // A loosened pile is watched down its chute, not at the cut rope.
       const point=spatial.pass?.front(e.b)??attack.impact??flying??attack.lastPoint;
