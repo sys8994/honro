@@ -12,7 +12,7 @@ function noise(x,y,s=0){const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*
 export function fbm(x,y,octaves=4,seed=0){let sum=0,a=1,n=0;for(let o=0;o<octaves;o++){sum+=a*noise(x,y,seed+o);n+=a;a*=.5;[x,y]=[x*1.62-y*1.18+3.1,x*1.18+y*1.62-1.7];}return sum/n;}
 export const seeded=(x,y,s)=>hash(x|0,y|0,s);
 
-export async function loadGroundArt(){
+async function decodeGroundLayers(){
   const load=async name=>{
     const response=await fetch(asset(name));
     if(!response.ok)throw Error('지면 그림을 읽지 못했습니다: '+name);
@@ -30,6 +30,25 @@ export async function loadGroundArt(){
       normal[(at+i)*2]=b[i*4];normal[(at+i)*2+1]=b[i*4+1];
     }
   }));
+  return {color,normal};
+}
+
+// The 8 common layers are immutable. A second prepared field can reuse
+// their 48 MiB without sharing Three textures, upload state or disposal.
+// A page that leaves these fields must not pin the pixels indefinitely.
+let pixels,decoding;
+async function groundLayers(){
+  const color=pixels?.color.deref(),normal=pixels?.normal.deref();
+  if(color&&normal)return {color,normal};
+  if(!decoding)decoding=decodeGroundLayers().then(layers=>{
+    if(typeof WeakRef==='function')pixels={color:new WeakRef(layers.color),normal:new WeakRef(layers.normal)};
+    return layers;
+  }).finally(()=>{decoding=null;});
+  return decoding;
+}
+
+export async function loadGroundArt(){
+  const {color,normal}=await groundLayers();
   const texture=(data,format,space)=>{
     const t=new THREE.DataArrayTexture(data,layerSize,layerSize,layerCount);
     t.format=format;t.type=THREE.UnsignedByteType;t.colorSpace=space;
@@ -38,6 +57,36 @@ export async function loadGroundArt(){
     return t;
   };
   return {color:texture(color,THREE.RGBAFormat,THREE.SRGBColorSpace),normal:texture(normal,THREE.RGFormat,THREE.NoColorSpace)};
+}
+
+// Group adjacent segments so the height and paint grids can skip distant
+// bends. Use the original double-precision projection even for short lines.
+function distanceToLines(lines,limit=Infinity){
+  const groups=[];
+  for(const line of lines)for(let start=1;start<line.length;start+=8){
+    const segments=[];
+    let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
+    for(let i=start;i<Math.min(start+8,line.length);i++){
+      const [ax,ay]=line[i-1],[bx,by]=line[i],dx=bx-ax,dy=by-ay;
+      left=Math.min(left,ax,bx);right=Math.max(right,ax,bx);
+      top=Math.min(top,ay,by);bottom=Math.max(bottom,ay,by);
+      segments.push({ax,ay,dx,dy,length2:dx*dx+dy*dy||1});
+    }
+    groups.push({left,top,right,bottom,segments});
+  }
+  return (x,y)=>{
+    let best=limit*limit;
+    for(const {left,top,right,bottom,segments} of groups){
+      const a=Math.max(0,left-x,x-right),b=Math.max(0,top-y,y-bottom);
+      if(a*a+b*b>best+1e-8)continue;
+      for(const {ax,ay,dx,dy,length2} of segments){
+        const t=clamp(((x-ax)*dx+(y-ay)*dy)/length2,0,1);
+        const u=x-ax-dx*t,v=y-ay-dy*t,d=u*u+v*v;
+        if(d<best)best=d;
+      }
+    }
+    return Math.sqrt(best);
+  };
 }
 
 // The compiled height field, softened where nobody can walk. Play cells, the
@@ -88,16 +137,10 @@ export function createGround(packet,art,opening=true){
       }
     return out;
   }
-  const lineAt=(line,x,y)=>{
-    let best=Infinity;
-    for(let i=1;i<line.length;i++){
-      const [ax,ay]=line[i-1],dx=line[i][0]-ax,dy=line[i][1]-ay,t=clamp(((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1),0,1);
-      const u=x-ax-dx*t,v=y-ay-dy*t,d=u*u+v*v;if(d<best)best=d;
-    }
-    return Math.sqrt(best);
-  };
-  const roadAt=(x,y)=>Math.min(...ways.map(line=>lineAt(line,x,y)));
-  const chuteAt=(x,y)=>Math.min(...chutes.map(line=>lineAt(line,x,y)));
+  const roadAt=distanceToLines(ways);
+  // Beyond 2m even the largest noise displacement (0.21 * 1.2) leaves
+  // the rut outside the 1.55m blend. Distances here only feed that blend.
+  const chuteAt=distanceToLines(chutes,2);
   function survey(finish){
     raster(finish.positions,finish.indices,raw);
     for(let i=0;i<raw.length;i++)if(raw[i]===-Infinity)raw[i]=raw[i-1]??0;
@@ -126,9 +169,9 @@ export function createGround(packet,art,opening=true){
     const cx=clamp(x,ox,ox+W),cy=clamp(y,oy,oy+H),d=Math.hypot(x-cx,y-cy);
     if(!d)return inner(x,y);
     const ridge=1-Math.abs(2*noise(x*.021+4,y*.021-9,40)-1);
-    const hill=-8+ridge*ridge*15+fbm(x*.045,y*.045,4,44)*9;
+    const rough=fbm(x*.045,y*.045,4,44),hill=-8+ridge*ridge*15+rough*9;
     const land=lerp(inner(cx,cy),hill,smoothstep(d,0,52))+(fbm(x*.16+7,y*.16-3,4,5)-.5)*1.2*smoothstep(d,0,8);
-    return opening?farGround(x,y,land,fbm(x*.045,y*.045,4,44)-.5):land;
+    return opening?farGround(x,y,land,rough-.5):land;
   }
   const normalAt=(x,y,target=new THREE.Vector3())=>{
     const e=.5;return target.set(outer(x-e,y)-outer(x+e,y),2*e,outer(x,y-e)-outer(x,y+e)).normalize();

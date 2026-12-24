@@ -149,6 +149,10 @@ test('campaign cells share one exact face and preserve sweep order across lazy e
   const data={cte:{terrainBodyIds:['body']},collision:{version:1,surfaces:[surface,wall(3,'rail')]}};
   const eager=buildWorldCollision(data),lazy=buildWorldCollision({...data,campaign:{manifest:{}}});
   assert.equal(lazy.stats.expanded,0);
+  for(const x of [-1,0,.1,1,1.999999999,2,2+1e-9,2+1e-7]){
+    assert.deepEqual(lazy.sampleSupport(x,1),eager.support(x,1));
+  }
+  assert.equal(lazy.stats.expanded,0);
   const face=lazy.faces(.1,.1,.2,.2)[0];
   assert.equal(lazy.stats.expanded,2);
   assert.equal(lazy.faces(1,1,1,1)[0],face);
@@ -177,7 +181,10 @@ test('Act 1 cliff, water and return paths match eager packets in either traversa
   const probe=(c,[a,b,r])=>[c.support(a.x,a.y),c.supportSpans(a.x,a.y),c.solidAt(a),
     c.sweep(a,b,r),c.occluded(a,b),c.freeSegments(a,b)];
   const results=paths.map(path=>probe(eager,path));
+  paths.forEach(([a],i)=>assert.deepEqual(lazy.sampleSupport(a.x,a.y),results[i][0]));
+  assert.equal(lazy.stats.expanded,0);
   paths.forEach((path,i)=>assert.deepEqual(probe(lazy,path),results[i]));
+  paths.forEach(([a],i)=>assert.deepEqual(lazy.sampleSupport(a.x,a.y),results[i][0]));
   const expanded=lazy.stats.expanded;
   assert.ok(expanded>0&&expanded<lazy.stats.triangles);
   for(let i=paths.length-1;i>=0;i--)assert.deepEqual(probe(lazy,paths[i]),results[i]);
