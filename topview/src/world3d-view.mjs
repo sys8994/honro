@@ -663,7 +663,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           if(floor)eye.y=Math.max(eye.y,floor.z+.42);
         },
         stats:()=>({...lighting?.stats(),...costs}),
-        // `ahead`: how far past her it looks, metres; `zoom`: share of the usual one.
+        // `ahead`: how far past the actor it looks, metres; `zoom`: share of the usual one.
         entryLens(foot,w,h,heading={x:1,y:0},{yaw=0,pitch=defaultPitch,ahead=.27,zoom:share=1}={}){
           const point=terrain.legacy(new THREE.Vector3(foot.x,foot.z,foot.y));
           const axis=projection.forward(1,1),zoom=fieldZoom(w,h).normal*share;
@@ -883,7 +883,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.placeCamera(lens.cx,lens.cy,lens.zoom);
       this.artilleryTrackingZ=lens.foot.z;
       const heading=lens.heading??u?.tvHeading??{x:u?.facing??1,y:0};
-      // What it looks ahead by beyond a stander's usual is let go once she walks.
+      // What it looks ahead by beyond a stander's usual is let go with the first step.
       const past=spatial.scale*((lens.ahead??.27)-.27);
       this.moveLook={actor:u?.id,x:heading.x*spatial.scale*.27,y:heading.y*spatial.scale*.27,
         z:lens.foot.z,carryX:heading.x*past,carryY:heading.y*past};

@@ -5,7 +5,7 @@ import {partyIdentity} from './actor-geometry.mjs';
 // fixed map axis (heroes +x, foes -x) whatever the field looked like, so a
 // companion could stand looking into a cliff or away from the road. The party
 // now looks along the walkable road toward the current quest goal; without a
-// goal, toward the nearest foe. Only the presented heading changes. Saves
+// goal, toward the nearest foe, and the first aim opens the same way. Saves
 // keep their own heading, and the map and every rule stay as they were.
 const LOOK_AHEAD_METERS=5,ROUTE_SEARCH=2600,SPREAD_LIMIT=.42;
 
@@ -58,6 +58,7 @@ function roadAhead(e,u,goal,scale){
 
 function setHeading(u,h){
   u.tvHeading={x:h.x,y:h.y};
+  u.angle=Math.atan2(-h.y,h.x)*180/Math.PI;
   u.facing=h.x>=0?1:-1;
 }
 

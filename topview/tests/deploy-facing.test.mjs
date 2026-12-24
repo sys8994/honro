@@ -16,6 +16,8 @@ test('fresh deployment looks along the road toward the quest goal',()=>{
   const n=faceDeployment({engine:e},{targets:[{x:4000,y:-700,primary:true}]});
   assert.equal(n,2);
   for(const u of units)assert.ok(Math.abs(angle(u.tvHeading)+Math.PI/2)<.05,JSON.stringify(u.tvHeading));
+  // Up the screen is 90° to the aim: it opens on what they look at.
+  for(const u of units)assert.ok(Math.abs(u.angle-90)<3,'aims '+u.angle);
 });
 
 test('without a goal the party faces the nearest foe, and saves are not touched',()=>{
