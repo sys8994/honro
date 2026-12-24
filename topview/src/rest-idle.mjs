@@ -13,7 +13,9 @@ const moods={
 };
 const chapters=['','reflective','journey','reflective','journey','journey','calm','journey','reflective','grief','guard'];
 const roles=['archer','mage','knight','occultist'];
-const duration={road:5.5,mark:5.8,flame:6.2,watch:10.4,stroll:10.4,tree:11.6,leaves:5.8,nap:6,fire:5};
+const duration={road:5.5,mark:5.8,flame:6.2,watch:10.4,stroll:10.4,tree:11.6,leaves:5.8,nap:6,fire:5,eat:12};
+// The rice ball the innkeeper packed: what is left of it after each bite.
+const bites=[4.1,6.9,9.2],left=[1,.80,.56,0];
 
 // A visit owns its draws. Never advance battle RNG or reroll on a rebind.
 export function restIdle(seed=performance.now()%1000/1000,stage=7,preparing=false){
@@ -58,7 +60,11 @@ export function restSeats(scene,logs){
 export function advanceRest(scene,active,dt,blocked,quiet,path){
   if(quiet)return;
   scene.weight=THREE.MathUtils.clamp(scene.weight+(blocked?-3:2)*dt,0,1);
-  if(blocked)return;
+  if(blocked){
+    // Spoken to, she puts it away.
+    if(scene.action==='eat')scene.end=scene.time;
+    return;
+  }
   scene.time+=dt;
   const {time:now,stage,mood,random}=scene;
   if(scene.actor){
@@ -116,7 +122,9 @@ export function advanceRest(scene,active,dt,blocked,quiet,path){
   let pool=choices.filter(c=>c.action!==scene.last);
   if(!pool.length)pool=choices;
   const others=pool.filter(c=>c.actor!==scene.previous);
-  const pick=draw(others.length?others:pool,random);
+  // On her first evening here that comes before anything else.
+  const eater=scene.meal&&active.get('archer');scene.meal=false;
+  const pick=eater?.seated?{actor:eater,action:'eat',cls:'archer'}:draw(others.length?others:pool,random);
   const {actor,action,cls,route}=pick;
   scene.actor=actor;scene.action=action;scene.path=route??null;
   scene.partner=null;
@@ -128,6 +136,49 @@ export function advanceRest(scene,active,dt,blocked,quiet,path){
   scene.recent.set(cls+action,now);
   if(route)scene.walkAgain=now+24;
   scene.turn++;
+}
+
+// Stepping, turning on the spot or standing: one clip carries the feet, and the
+// foot lock follows that same clip.
+function tread(actor,subject,layers,support,weight,clock,{walk,phase,pivot,turn}){
+  if(walk)subject.blend={name:'Walk',phase,amount:walk};
+  else if(pivot)subject.blend={name:turn<0?'TurnLeft':'TurnRight',phase:pivot,amount:beat(pivot,0,.17,.83,1)};
+  const {blend}=subject;
+  if(blend)blend.amount*=weight;
+  const contact=actor.contact??={subject:{},locomotion:actor.locomotion,support};
+  contact.subject.clip=blend?.name??'Idle';contact.subject.phase=blend?.phase??subject.phase;
+  contact.subject.footContact=!!blend;contact.subject.soleFit=!blend||blend.amount<1;
+  contact.time=clock;layers.contact=contact;
+}
+
+// The first visit. She stands where she can see the way she came; at 0 she has
+// seen enough, turns, walks to the log and sits down.
+export const homecoming={walk:[.70,2.68],sit:[3.24,4.52],bow:4.35,settled:5.75};
+export function comeToFire(actor,path,t,layers,subject,support,clock,{watch=0,sigh=0}={}){
+  const {locomotion,entry,site,face}=actor,{walk:[off,there],sit:[down,on]}=homecoming;
+  const gone=ease(t,off,there),stand=1-ease(t,down,on),load=1-ease(t,down+.30,on+.16);
+  const index=(1-gone)*(path.points.length-1),i=Math.min(path.points.length-2,Math.floor(index));
+  const a=path.points[i],b=path.points[i+1];
+  entry.root.position.set(lerp(site.x,lerp(a.x,b.x,index-i),load),
+    lerp(site.height,lerp(a.z,b.z,index-i),load),lerp(site.z,lerp(a.y,b.y,index-i),load));
+  const back=path.heading+Math.PI,about=angle(back-path.look),round=angle(face-back);
+  const away=ease(t,0,.92),home=ease(t,there-.12,there+.60);
+  entry.root.rotation.y=path.look+about*away+round*home;
+  if(stand>0&&stand<1)subject.blend={name:'Idle',phase:(clock/entry.model.clips.get('Idle').duration)%1,amount:stand};
+  if(stand===1){
+    subject.clip='Idle';subject.phase=(clock/entry.model.clips.get('Idle').duration)%1;
+    tread(actor,subject,layers,support,1,clock,{walk:beat(t,off-.02,off+.36,there-.36,there),
+      phase:(gone*path.length/locomotion.strideM+.03)%1,pivot:away%1||home%1,turn:away%1?about:round});
+  }
+  actor.moving=t>-.1&&t<homecoming.settled+.2;
+  const lean=beat(t,down-.30,down+.40,down+.62,on+.30);
+  const gesture=layers.gestures[0],{torso,head}=gesture.additive;
+  gesture.rest=1-stand;gesture.weight*=1-stand;
+  torso[0]=torso[0]*(1-stand)+.36*lean+.055*sigh;torso[1]*=1-stand;
+  // She follows the light on the road, then looks where she is going to sit.
+  const mind=1-ease(t,-.35,.5),seat=beat(t,there-.5,there+.1,down+.2,on);
+  head[0]=head[0]*(1-stand)-.17*lean+.10*mind+.11*sigh+.16*seat;
+  head[1]=head[1]*(1-stand)+watch*mind+.18*Math.sign(about)*beat(t,-.25,.2,.45,1);
 }
 
 // Sit is a seated loop. Rise into the stowed Idle, then mix in Walk only
@@ -150,19 +201,8 @@ function patrol(actor,path,t,layers,subject,support,weight,clock){
   if(stand===1){
     subject.clip='Idle';
     if(actor.seated)subject.phase=site.phase;
-    const walk=beat(t,2.47,2.84,4,4.36)+beat(t,6.32,6.68,7.86,8.23);
-    const pivot=away%1||reverse%1||home%1;
-    if(walk)subject.blend={name:'Walk',phase:(cycle+.03)%1,amount:walk};
-    else if(pivot){
-      const direction=reverse%1?-side:side;
-      subject.blend={name:direction<0?'TurnLeft':'TurnRight',phase:pivot,amount:beat(pivot,0,.17,.83,1)};
-    }
-    const blend=subject.blend;
-    if(blend)blend.amount*=weight;
-    const contact=actor.contact??={subject:{},locomotion,support};
-    contact.subject.clip=blend?.name??'Idle';contact.subject.phase=blend?.phase??subject.phase;
-    contact.subject.footContact=!!blend;contact.subject.soleFit=!blend||blend.amount<1;
-    contact.time=clock;layers.contact=contact;
+    tread(actor,subject,layers,support,weight,clock,{walk:beat(t,2.47,2.84,4,4.36)+beat(t,6.32,6.68,7.86,8.23),
+      phase:(cycle+.03)%1,pivot:away%1||reverse%1||home%1,turn:reverse%1?-side:side});
   }
   actor.moving=actor.watchTime!==t&&load>0&&(actor.seated||t>=1.98&&t<=8.84)&&(distance<1||reverse%1!==0);
   actor.watchTime=t;
@@ -197,11 +237,11 @@ export function restGesture(actor,scene,subject,layers,attention,focus,response,
   const gesture=actor.gesture??={seated:!!seated,seat:seated,additive:{torso:[0,0,0],head:[0,0,0],eyeHeight:.035}};
   gesture.rest=seated?1:0;gesture.weight=0;gesture.name=null;
   const {additive}=gesture,{torso,head}=additive;
-  additive.lookAt=attention;additive.focus=focus;additive.toe=additive.palmTilt=additive.stretch=0;
+  additive.lookAt=attention;additive.focus=focus;additive.toe=additive.palmTilt=additive.stretch=0;additive.reach=null;
   torso[0]=.026*Math.sin(t*1.84+p*6)*w;torso[1]=0;torso[2]=0;
   head[0]=.075*response;head[1]=head[2]=0;
   layers.gestures.push(gesture);
-  actor.moving=false;actor.glow=0;
+  actor.moving=false;actor.glow=actor.held=0;
   if(actor.effect)actor.effect.visible=false;
   if(actor.trick)actor.trick.visible=false;
   const pulse=action?beat(age,0,.95,2.83,4.4)*w:0;
@@ -264,6 +304,23 @@ export function restGesture(actor,scene,subject,layers,attention,focus,response,
     if(seated)gesture.weight+=.34*pulse;
     else{gesture.name=action==='inspect'?'inspect':'reach';gesture.weight=.64*pulse;}
     head[0]+=.23*pulse;
+  }else if(action==='eat'){
+    // From her side to the lap, a look at it, and up to the mouth three times.
+    const {hip,forward,lateral}=seated,reach=additive.reach=actor.reach??={at:new THREE.Vector3(),weight:0};
+    const lap=ease(age,1.55,2.55),lift=Math.max(...bites.map(at=>beat(age,at-.85,at-.12,at+.22,at+1.05)));
+    const eaten=bites.filter(at=>age>at+.05).length,look=beat(age,2.1,2.7,3.3,3.8),chew=eaten&&age<11.4?1-lift:0;
+    reach.weight=beat(age,.25,1.2,10.1,11.2)*w;
+    reach.at.copy(hip).addScaledVector(lateral,lerp(-.21,-.05,lap)).addScaledVector(forward,lerp(-.03,.25,lap));
+    reach.at.y+=lerp(.08,.25,lap);
+    if(lift){
+      const mouth=actor.head.getWorldPosition(actor.mouth??=new THREE.Vector3()).addScaledVector(forward,.15).addScaledVector(lateral,-.03);
+      mouth.y-=.10;reach.at.lerp(mouth,lift);
+    }
+    const aside=beat(age,.2,1,1.4,2.2)*w,away=beat(age,5.2,6,6.2,6.8)*w+beat(age,7.9,8.4,8.6,9)*w*.6;
+    gesture.weight*=1-reach.weight;
+    torso[1]-=.13*aside;head[1]=lerp(head[1],-.34*aside+.62*away,Math.max(aside,away));
+    head[0]+=(.16*aside+.20*look+.10*lift-.20*away+.018*Math.sin(age*13)*chew)*w;
+    actor.held=age>1.35&&w>.5?left[eaten]:0;
   }else if(action==='stone'){
     const tap=beat(age,.37,1,1.22,1.88)*w;
     additive.toe-=.29*tap;head[0]+=.28*pulse;torso[0]+=.12*pulse;
@@ -343,6 +400,10 @@ export function restLight(actor,world,own,scene){
   const {entry,seated}=actor;
   if(scene.mood==='guard'||scene.mood==='grief'||scene.stage===8)return;
   const {site}=actor;
+  if(scene.meal&&seated&&entry.kind==='seolo'){
+    actor.food=applyShadowPolicy(new THREE.Mesh(own(new THREE.SphereGeometry(.034,14,10)),own(new THREE.MeshStandardMaterial({color:0xe6dfcd,roughness:.82}))));
+    actor.food.visible=false;world.add(actor.food);
+  }
   const calm=scene.mood==='calm';
   if(seated&&entry.kind==='seolo'&&(calm||scene.stage===7)){
     actor.trick=applyShadowPolicy(new THREE.Mesh(own(new THREE.DodecahedronGeometry(.064)),own(new THREE.MeshStandardMaterial({color:0x967859}))));
@@ -377,6 +438,20 @@ export function restLight(actor,world,own,scene){
   }
   own(mesh.geometry);own(mesh.material);mesh.visible=false;
   world.add(mesh);actor.effect=mesh;
+}
+
+// What her right hand holds sits inside the curl of its fingers.
+export function showMeal(actor){
+  const {food,held,entry}=actor;
+  if(!food)return;
+  food.visible=held>0;
+  if(!held)return;
+  const [hand,middle,index,pinky]=(actor.fingers??=['hand_r','middle_01_r','index_01_r','pinky_01_r'].map(name=>entry.rig.getObjectByName(name)))
+    .map(bone=>bone.getWorldPosition(new THREE.Vector3()));
+  const along=middle.sub(hand).normalize(),up=index.sub(pinky);
+  up.addScaledVector(along,-up.dot(along)).normalize();
+  food.position.copy(hand).addScaledVector(along,.076).addScaledVector(up,.004).addScaledVector(up.clone().cross(along),.041);
+  food.scale.setScalar(held);
 }
 
 export function showRestLight(actor,camera,t){

@@ -55,7 +55,7 @@ test('the woodcutter trigger queues testimony and only a completed reader unlock
   assert.equal(app.dialogue,undefined);
   Object.assign(hero,point(witness));E.update(app,0,{});
   assert.equal(b.honroState.flags['event:witness'],true);
-  assert.match(app.dialogue.lines.at(-1)[1],/돌아가리다/);
+  assert.match(app.dialogue.lines.at(-1)[1],/차고 내려갈 테니/);
   const saved=structuredClone(b);
   Object.assign(hero,point(ridge));
   assert.equal(O.state(b,stages[0]).complete,false);

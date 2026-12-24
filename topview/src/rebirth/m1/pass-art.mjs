@@ -3,7 +3,7 @@
 // Reads the battle only; nothing here can change it.
 import {THREE} from '../../../characters/world-api.mjs';
 import {PASS} from './pass.mjs';
-import {hasLamps,lampLit,pileCount,pileShapes,restingLogs} from './pass-rules.mjs';
+import {hasLamps,keepLamps,lampLit,pileCount,pileShapes,restingLogs} from './pass-rules.mjs';
 import {FLAME,lampPanes,logGeometry,looseParts,sculptPass,tagPoint} from './pass-models.mjs';
 import {createPassSound} from './pass-sound.mjs';
 
@@ -208,14 +208,14 @@ export function createPassArt(packet,props,look,ground){
     clock+=dt;
     haloUniforms.time.value=moteUniforms.time.value=clock;
     const active=hasLamps(b);
-    let catches=false;
+    let catches=false,news=fresh;
     for(const r of rows){
       const lit=active&&lampLit(b,r.id);
       if(!lit){
         if(r.born!==null&&!fresh){r.died=clock;r.was=Math.min(1,r.level);}
         r.born=null;r.level=fresh||clock-r.died>=.92?0:r.was*guttering(clock-r.died);
       }else if(r.born===null){
-        r.born=fresh?-1e3:clock;
+        r.born=fresh?-1e3:clock;news=true;
         if(!fresh)sound.flint(app,camera,r.flame);
       }
       const age=lit?clock-r.born:1e3;
@@ -233,6 +233,7 @@ export function createPassArt(packet,props,look,ground){
       cardLook.setXYZ(r.i*2+1,dark?-(.16+1.05*wink):0,.30,.0105);
     }
     glow.needsUpdate=cardLook.needsUpdate=true;
+    if(news&&active)keepLamps(b);
 
     let loud=0,where=null;
     const link=warming>0;if(link)warming--;

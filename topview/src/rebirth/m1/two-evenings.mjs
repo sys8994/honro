@@ -1,4 +1,5 @@
 import {PASS} from './pass.mjs';
+import {createLamplighter} from './lamplighter.mjs';
 
 // The man who lights the pass goes up one evening, and is not down the next.
 // This keeps only the time of it: which lamps burn, where he and his bell are,
@@ -33,7 +34,7 @@ export const night={
   dark:[12.2,12.85],morrow:13.1,dawn:[14.1,15.1],ring:16.4,end:18.0,
 };
 export const dusk=.42;
-const last=lamps.length-1,firstLamp=lamps[0].at,pace=1.3,halt=3.4,catches=1.0;
+const last=lamps.length-1,firstLamp=lamps[0].at;
 // Gaps between the pulls at the harness bell: an animal's, never a clock's.
 const pulls=[5.6,9.4,3.1,12.2,7.7,14.6,4.4,10.3];
 const breath=4.1;
@@ -45,27 +46,13 @@ export function createEvenings({evening=1,cold=false,quiet=false,home=false,left
   const settled=home||left;
   if(quiet||evening!==1||settled)cold=false;
   let clock=0,passage=null,struck=cold?0:1;
-  const man={s:cold?firstLamp:lamps[1].at-16,wait:0,next:1,ring:1.4,step:0};
   const tug={at:3.2,n:0,held:0,hard:false};
   let sinceRing=Infinity,rung=0,out=null;
   const now={evening,hour:0,lit:new Set(),man:null,veil:0,view:null,caption:0,hush:0,gust:0,still:0,music:1,cues:[]};
   if(evening===2&&!settled){now.hour=dusk;now.music=0;now.hush=.55;}
   const cue=(sound,from,gain)=>now.cues.push({sound,from,gain});
-
-  // The next lamp takes; he has it burning from here on.
-  function kindle(){struck=Math.max(struck,++man.next);}
-  function climb(dt){
-    if(man.wait>0){
-      const before=man.wait;man.wait=Math.max(0,man.wait-dt);
-      if(before>halt-catches&&man.wait<=halt-catches&&man.next<=last)kindle();
-      return;
-    }
-    man.s+=pace*dt;
-    if(man.next<=last&&man.s>=lamps[man.next].at){man.s=lamps[man.next].at;man.wait=halt;cue('shake','man');return;}
-    // The horse nods as it walks.
-    man.ring-=dt;
-    if(man.ring<=0){man.step++;man.ring=2.5+((man.step*7)%5)*.31;cue('walk','man');}
-  }
+  const man=createLamplighter({stops:lamps.map(row=>row.at),s:cold?firstLamp:lamps[1].at-16,next:1,
+    kindle:i=>{struck=Math.max(struck,i+1);},cue:sound=>cue(sound,'man')});
 
   function throughNight(dt){
     const n=night,before=passage.time,t=passage.time+=dt;
@@ -120,12 +107,11 @@ export function createEvenings({evening=1,cold=false,quiet=false,home=false,left
     get sinceRing(){return sinceRing;},
     get age(){return clock;},
     // He comes to the next lamp as the words turn to him.
-    reach(){if(!settled&&now.evening===1&&!passage&&man.next<=last&&!man.wait){man.s=lamps[man.next].at;man.wait=halt;cue('shake','man');}},
+    reach(){if(!settled&&now.evening===1&&!passage)man.reach();},
     pass(done){
       if(settled||now.evening!==1||passage)return false;
       cold=false;struck=Math.max(struck,1);
-      if(man.wait>halt-catches&&man.next<=last)kindle();
-      man.wait=0;
+      man.finish();
       passage={time:quiet?night.dark[0]:0,first:man.next,from:man.s,done};
       return true;
     },
@@ -156,7 +142,7 @@ export function createEvenings({evening=1,cold=false,quiet=false,home=false,left
           if(hit(2.3))cue('shake','ahead');
           if(hit(k.leave+.9))cue('walk','ahead');
           man.s=firstLamp+Math.max(0,clock-k.leave-.35)*k.pace;
-        }else climb(dt);
+        }else man.step(dt);
         now.man=man.s<roadLength?{...roadAt(man.s),s:man.s}:null;
       }else{
         now.man=null;now.gust=0;now.hour=home?0:dusk;now.music=settled?1:0;now.hush=settled?0:.55;

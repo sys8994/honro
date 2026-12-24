@@ -80,6 +80,7 @@
     "heading": [0.515, 0.857],
     "practice": false,
     "sockets": {"campfire": [33.04, 107.73], "journal": [32.5, 108.75], "departure": [32.3, 109.66]},
+    "arrival": {"stand": [33.45, 109.68], "toward": [61, 156]},
     "camera": {
       "eye": [30.73, 104.72, 14], "target": [33.5, 109.3, 13], "fov": 42,
       "portrait": {"eye": [30.05, 102.75, 14.7], "target": [32.95, 108.2, 13.2], "fov": 58}

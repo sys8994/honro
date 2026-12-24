@@ -353,7 +353,7 @@ body:has(.ui2-rest-view:is([data-passing],[data-departing])) :is(#equipment-acqu
   border:0;background:transparent;box-shadow:none;
   pointer-events:auto;touch-action:manipulation;
 }
-.ui2-rest-view[data-leaning]~.ui2-rest-targets .rest-talk-bubble{visibility:hidden}
+.ui2-rest-view:is([data-leaning],[data-arriving])~.ui2-rest-targets .rest-talk-bubble{visibility:hidden}
 .rest-talk-mark{
   --bubble-size:clamp(20px, calc(var(--rest-actor-height,90px) * .30), 37px);
   position:relative;display:grid;place-items:center;box-sizing:border-box;

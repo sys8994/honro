@@ -5,7 +5,7 @@ import {THREE} from '../characters/world-api.mjs';
 import {actorHighlight} from './actor-highlight.mjs';
 import {isGaitClip} from './character-motion.mjs';
 import {loadAct1Prop} from './world3d-props.mjs';
-import {advanceRest,restGesture,restIdle,restSeats,restLight,showRestLight} from './rest-idle.mjs';
+import {advanceRest,comeToFire,restGesture,restIdle,restSeats,restLight,showMeal,showRestLight} from './rest-idle.mjs';
 import {tavernSeatPose} from './cutscene-poses.mjs';
 import {ENVIRONMENT_SFX,footContact,prewarmTavern,tavernSpatialCue,updateTavernAudio} from './ui2-rest-audio.mjs';
 import {restCameraPose,authoredRestFov,restMarkerHeight,restViewAudit,visibleWatchPath} from './rest-layout.mjs';
@@ -17,6 +17,7 @@ import {createWalkCamera} from './rebirth/m1/walk-camera.mjs';
 import {bindWalk} from './rebirth/m1/walk-input.mjs';
 import {gazeAlong,innDrift} from './rebirth/m1/inn-life.mjs';
 import {createInnEvenings} from './rebirth/m1/inn-evenings.mjs';
+import {createHomeward,firstEvening,holdScore} from './rebirth/m1/road-home.mjs';
 import {bindHoldAction} from './hold-action.mjs';
 import {createSeoloRestBow} from './seolo-rest-bow.mjs';
 import {addTavernMeal} from './tavern-meal.mjs';
@@ -132,11 +133,14 @@ function restMarker(world,own,role,height){
 export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isConnected}={}){
   const {view,stage}=rest;
   const cast=rest.cast.split(',').filter(cls=>actorSites[cls]).map(cls=>[cls,actorSites[cls].kind]);
-  const mapView=await globalThis.HonroTopview.openMapRest?.(stage,view,cast,isCurrent);
+  const owned=[],score=!size&&firstEvening(app,stage)?holdScore(app):null;
+  if(score){owned.push(score);score.to(0,1.1);}
+  let mapView;
+  try{mapView=await globalThis.HonroTopview.openMapRest?.(stage,view,cast,isCurrent);}
+  finally{if(!mapView||!isCurrent())score?.dispose();}
   if(!isCurrent()){mapView?.release();return null;}
   if(!mapView)throw Error('Missing campaign rest location for chapter '+stage);
-  const owned=[];
-  try{return await setupRest(app,rest,mapView,cast,owned,size,isCurrent);}
+  try{return await setupRest(app,rest,mapView,cast,owned,size,isCurrent,score);}
   catch(error){
     for(const resource of owned)resource.dispose();
     mapView.release();
@@ -145,7 +149,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
   }
 }
 
-async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
+async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,score){
   const {layout,group:world,actors}=mapView;
   const locomotion=actors.locomotion('seolo');
   const locomotionClips=actors.manifest.seolo.clips,onTrail={id:'rest-walk'};
@@ -238,6 +242,10 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
   const evenings=inn&&host?await createInnEvenings({app,view,mapView,layout,actors,reduced,ground:groundHeight,
     first:!!size||view.hasAttribute('data-entry-reveal')}):null;
   if(evenings)own(evenings);
+  // The pass seen from here. On the first evening she looks back at it for a
+  // while, and only then comes to the fire.
+  const homeward=layout.arrival&&mapView.rebirth?own(createHomeward({app,mapView,arrival:layout.arrival,score})):null;
+  if(homeward?.waiting){sitting.add('archer');idleScene.meal=true;}
   if(!isCurrent()||mapView.released){
     for(const resource of owned)resource.dispose();mapView.release();return null;
   }
@@ -603,7 +611,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
     const lowered=silent&&!departure&&!warming&&evenings?.unscored&&app.screen==='rest';
     if(!warming&&silent&&tavern&&!lowered)hushTavern();
     const idle=mode==='maintenance'&&!app.dialogue&&!departure;
-    if(!force&&!hostResized&&app.screen==='journey'&&!warming&&!departure){evenings?.leave();return;}
+    if(!force&&!hostResized&&app.screen==='journey'&&!warming&&!departure){evenings?.leave();homeward?.settle();return;}
     if(!force&&!hostResized&&!departure&&(now-last<(idle?60:mapView.rebirth?15:33)||!revealing&&!app.dialogue&&reduced.matches&&!evenings?.waiting)){
       // Nothing moves for those who asked for that; the bell is still heard.
       if(evenings&&!warming&&!silent&&last&&now-last>=100){
@@ -670,6 +678,11 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
     // The first frame can take a while to compile; the move waits for it.
     const turn=revealing?(opening||evenings?.kindling)&&!revealFrame?0:Math.min(elapsed,.10):departure?stepClock:presented;
     const evening=evenings&&!warming?evenings.step(turn,camera,{asleep:silent&&!app.dialogue,calm:departure?.sight.now.calm,gust:departure?.beats?.gust}):null;
+    if(homeward&&!warming){
+      if(mode==='maintenance')homeward.settle();
+      homeward.step(turn,camera,time,{asleep:!frames||silent&&!app.dialogue});
+      view.toggleAttribute('data-arriving',homeward.waiting||!!app.dialogue);
+    }
     if(revealing){
       revealTime+=turn;
       if(evenings?.kindling)evenings.lens(camera,{dt:turn,time,aspect:w/h,clear:freeAir});
@@ -721,7 +734,8 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
       participants=dialogueLines?[...new Set(dialogueLines.map(row=>people.get(row[0])).filter(Boolean))]:[];
     }
     if(tavern)idleScene.afterTalk=!!app.profile.seen['rest-interlude-v1-1'];
-    if(!departure)advanceRest(idleScene,active,presented,!!dialogue||silent||revealing||warming,quiet,watchPath);
+    const turned=warming?null:homeward?.turned??null;
+    if(!departure)advanceRest(idleScene,active,presented,!!dialogue||silent||revealing||warming||turned!==null,quiet,watchPath);
     const speaking=people.get(line?.[0]);
     const attentionFor=entry=>{
       if(!speaking||!participants.includes(entry))return null;
@@ -760,7 +774,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
         }
         if(actor.bow){
           layers.bow??={rig:actor.bow};
-          layers.bow.time=site.seatRole==='daybed'?bowRestTime():Infinity;
+          layers.bow.time=site.seatRole==='daybed'?bowRestTime():homeward?.bow??Infinity;
         }
       }
       const partner=attentionFor(entry);
@@ -772,6 +786,8 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
       }else if(listen&&!partner)actor.gaze=null;
       const attention=guestAttention>.001?actor.gaze:null;
       restGesture(actor,idleScene,subject,layers,attention,guestAttention,beat,quiet,walkSupport);
+      if(turned!==null&&entry.kind==='seolo'&&site.seatRole==='log')
+        comeToFire(actor,layout.arrival,turned,layers,subject,walkSupport,time,{watch:homeward.watch(entry.root.position),sigh:homeward.breath});
       if(site.seatRole==='daybed'){
         const gesture=layers.gestures[0],{additive:pose}=gesture;
         guestGesture=THREE.MathUtils.lerp(guestGesture,guestSpeaking?phrase(.40,1.05,1.92):0,gestureEase);
@@ -787,7 +803,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
       }
       if(entry.humanFace!==null)layers.face=restFace(actor.expression??={mood:{}},attention,guestAttention,speaking===entry?line[1]:null,spokenAt+time-t,!listen);
       const strike=actors.setPose(entry,subject,time,layers);
-      if(idleScene.actor===actor&&!silent&&!dialogue&&!quiet){
+      if((idleScene.actor===actor||turned!==null)&&!silent&&!dialogue&&!quiet){
         if(subject.blend?.name==='Walk')footContact(app,entry.kind,strike,0,.38,undefined,entry.kind);
         if(idleScene.action==='tree'&&idleScene.time-idleScene.start>4.4&&idleScene.heard!==idleScene.turn){
           idleScene.heard=idleScene.turn;
@@ -798,7 +814,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
           tavernSpatialCue(app,'branch',{x:site.x,y:site.z,z:site.height},layout.campfire,camera,.13);
         }
       }
-      showRestLight(actor,camera,t);
+      showRestLight(actor,camera,t);showMeal(actor);
       const selected=mode==='maintenance'&&button.getAttribute('aria-pressed')==='true';
       const hover=controls&&(button.matches(':hover,:focus-visible')||talk?.matches(':hover,:focus-visible'));
       actors.setFeedback(entry,selected?'selected':hover?'hover':null);
@@ -959,6 +975,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
       updateTavernAudio(app,{stage,campfire:!!fire,silent:silent&&!lowered,low:lowered?.4:1,now,...evenings?.air(camera)});
       evenings?.music(turn||.016);
     }
+    if(!silent)homeward?.sound(camera);
     if(evening&&!silent&&!departure?.arrived)evenings.sound(camera,departure?heads.get(active.get('archer').entry)?.getWorldPosition(farewellAt):undefined);
     if(departure)expandDepartureProjection(camera,viewport,fullWidth,fullHeight);
     markSpeaker(footSpeaker);
@@ -1107,7 +1124,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
     },
     get released(){return !!mapView?.released;},
     // A night is going by between two talks: nothing else starts meanwhile.
-    get waiting(){return !!evenings?.waiting;},
+    get waiting(){return !!(evenings??homeward)?.waiting;},
     depart(commit){
       if(departure||evenings?.waiting)return true;
       const route=layout?.route;
@@ -1159,7 +1176,11 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent){
       last=performance.now();force=true;
       return true;
     },
-    react(cls){const actor=active.get(cls);if(actor){actor.response=time;force=true;}},
+    react(cls){
+      const actor=active.get(cls);if(actor){actor.response=time;force=true;}
+      // Asked before she has sat down, she says what she was going to say.
+      if(cls==='archer'&&mode==='rest')homeward?.tell();
+    },
     stats(){return {...mapView.stats(),...mapView.renderer.info.memory,scheduled:!!raf&&!disposed&&!mapView.paused,distance:departure?.walk.distance,width,height,drawQuality,frames,frameTime,submitTime,
       revealTime,cameraZoom:camera.zoom,frame:departure?.frame};},
     refresh(){force=true;targetsDirty=true;},

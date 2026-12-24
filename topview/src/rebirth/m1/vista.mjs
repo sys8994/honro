@@ -1,6 +1,7 @@
 import {THREE} from '../../../characters/world-api.mjs';
 import {wind} from '../foliage.mjs';
 import {fogGLSL} from '../pipeline.mjs';
+import {createFarLights} from '../far-lights.mjs';
 import {PASS} from './pass.mjs';
 
 // What is seen beyond the play field, painted in ranks like a folding screen:
@@ -254,48 +255,14 @@ export function createVista(ground,look,crowns,home=[]){
     }
   }
   group.traverse(o=>{o.raycast=()=>{};o.matrixAutoUpdate=false;});
-  // Lit lamps and the inn from far across the valley. By then each is smaller
-  // than a pixel and stands behind a hundred boughs, yet a flame carries: the
-  // light is drawn a few steps from the lens, so only what is close can hide
-  // it, and the shape of the ground decides whether it is seen at all.
-  const mid=home.reduce((v,p)=>v.add(p),new THREE.Vector3()).divideScalar(home.length||1);
-  const lights=[...home.map(p=>({at:p,kind:1})),...(home.length?[{at:mid,kind:2}]:[]),...PASS.lamps.map(()=>({at:new THREE.Vector3(),kind:3}))];
-  for(const l of lights)Object.assign(l,{open:0,seen:0,power:l.kind===3?0:1});
-  const beacon=own(new THREE.InstancedBufferGeometry()),spot=new THREE.InstancedBufferAttribute(new Float32Array(lights.length*4),4),kind=new THREE.InstancedBufferAttribute(new Float32Array(lights.map(l=>l.kind)),1);
-  beacon.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));beacon.setIndex([0,1,2,0,2,3]);
-  beacon.setAttribute('spot',spot);beacon.setAttribute('kind',kind);beacon.instanceCount=lights.length;spot.setUsage(THREE.DynamicDrawUsage);
-  const far=new THREE.Mesh(beacon,own(new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:wind,vertexShader:`
-    uniform vec4 rbWind;attribute vec4 spot;attribute float kind;varying vec2 vAt;varying vec2 vGain;
-    void main(){vec4 v=viewMatrix*vec4(spot.xyz,1.);float far=length(v.xyz),t=rbWind.z;
-      vAt=position.xy;vGain=vec2(spot.w*(.92+.05*sin(t*5.1+spot.x)+.03*sin(t*11.7+spot.z)),kind);
-      vec2 size=kind>2.5?vec2(max(1.6,far*.042)):kind>1.5?vec2(9.,4.2):vec2(far*.012);
-      float near_=min(15.,far*.4)/far;v.xyz*=near_;v.xy+=position.xy*size*near_;
-      gl_Position=projectionMatrix*v;if(spot.w<=.002)gl_Position=vec4(2.,2.,2.,1.);}`,
-  fragmentShader:`varying vec2 vAt;varying vec2 vGain;
-    void main(){float r=length(vAt);if(r>1.)discard;float f=1.-r,a;vec3 c=vec3(1.,.50,.17);
-      if(vGain.y>2.5)a=f*f*(.20+.80*exp(-r*r*14.))+3.4*exp(-r*r*210.);
-      else if(vGain.y>1.5)a=f*f*.27;
-      else a=f*f*.34+smoothstep(.36,.10,r)*1.9;
-      gl_FragColor=vec4(c*a*vGain.x,1.);}`})));
-  far.name='REBIRTH far lamps';far.renderOrder=6;far.frustumCulled=false;far.raycast=()=>{};far.visible=false;far.userData.overAir=true;
-  const lens=new THREE.Vector3(Infinity,0,0);let turn=0,last=0;
+  // The inn's lanterns and the lit lamps of the pass, once they are far away.
+  const mid=home.reduce((v,p)=>v.add(p),new THREE.Vector3()).divideScalar(home.length||1),inn=[42,72];
+  const lamps=PASS.lamps.map(()=>({at:new THREE.Vector3(),kind:3,power:0,near:[30,58]}));
+  const far=own(createFarLights([...home.map(at=>({at,kind:1,power:1,near:inn})),...(home.length?[{at:mid,kind:2,power:1,near:inn}]:[]),...lamps],ground));
   // `lit`: the pass lamps that burn now, with their flames.
   function update(time,camera,lit=[]){
-    const eye=camera.position,dt=Math.min(.1,Math.max(0,time-last));last=time;
-    if(lens.distanceToSquared(eye)>400){lens.copy(eye);for(const l of lights)l.jump=true;} // a cut, not a walk
-    else lens.copy(eye);
-    lights.forEach((l,i)=>{
-      if(l.kind===3){const now=lit[i-lights.length+PASS.lamps.length];l.power=now?now.light.intensity/24:0;if(now&&!l.at.equals(now.at)){l.at.copy(now.at);l.jump=true;}}
-      const away=l.at.distanceTo(eye),on=l.power>0?smoothstep(away,l.kind===3?30:42,l.kind===3?58:72):0;
-      if(on>0&&(l.jump||i===turn%lights.length)){
-        let clear=9;
-        for(let k=1;k<30;k++){const t=k/30*.97,x=lerp(eye.x,l.at.x,t),y=lerp(eye.z,l.at.z,t);clear=Math.min(clear,lerp(eye.y,l.at.y,t)-ground.height(x,y));}
-        l.open=smoothstep(clear,-.5,.5);
-      }
-      l.seen=l.jump?l.open:l.seen+Math.max(-dt*2.5,Math.min(dt*2.5,l.open-l.seen));if(on>0)l.jump=false;
-      spot.setXYZW(i,l.at.x,l.at.y,l.at.z,on*l.seen*l.power);
-    });
-    turn++;spot.needsUpdate=true;far.visible=spot.array.some((v,i)=>i%4===3&&v>.002);
+    lamps.forEach((l,i)=>{const now=lit[i];l.power=now?now.light.intensity/24:0;if(now&&!l.at.equals(now.at)){l.at.copy(now.at);l.jump=true;}});
+    far.update(time,camera);
   }
-  return {group,far,update,dispose(){for(const o of owned)o.dispose();}};
+  return {group,far:far.mesh,update,dispose(){for(const o of owned)o.dispose();}};
 }

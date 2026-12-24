@@ -458,7 +458,8 @@ export function tuckRunArm(entry,running,seconds){
   carrySeoloWrist(hand,before,turn);
 }
 
-function seatHand(entry,seat,settle,speaking,side='r',tilt=0){
+// `reach` takes the hand off the knee to a point of its own: {at, weight}.
+function seatHand(entry,seat,settle,speaking,side='r',tilt=0,reach){
   const hands=entry.seatHands??={};
   const [arm,elbow,hand,knee]=hands[side]??=['upperarm','lowerarm','hand','calf'].map(name=>entry.rig.getObjectByName(name+'_'+side));
   const sign=side==='r'?1:-1;
@@ -468,6 +469,8 @@ function seatHand(entry,seat,settle,speaking,side='r',tilt=0){
   const loose=sitsLoose(entry)&&seoloSeatRest(entry,side,seat.forward,seat.lateral);
   // Speaking lifts the hand off the knee: elbow stays low, palm turns in.
   if(loose)target.copy(loose.wrist).addScaledVector(seat.forward,.05*speaking).addScaledVector(seat.lateral,sign*.02*speaking).setY(loose.wrist.y+.15*speaking);
+  const free=reach?.weight??0;
+  if(free)target.lerp(reach.at,free);
   const wrist=point(hand).lerp(target,settle);
   for(const bone of [arm,elbow,hand])keep(entry,bone);
   // Release the knee support gradually. A fixed elbow pole, even at an
@@ -475,10 +478,11 @@ function seatHand(entry,seat,settle,speaking,side='r',tilt=0){
   const release=settle<.6;
   const prior=release&&[arm,elbow,hand].map(bone=>bone.quaternion.clone());
   const before=point(hand).sub(point(elbow)).normalize(),turn=rotation(hand);
+  if(free&&loose)loose.pole.lerp(seat.lateral.clone().multiplyScalar(-sign*.62).setY(-.78),free);
   placeWrist(arm,elbow,hand,wrist,loose?loose.pole:seat.lateral.clone().multiplyScalar(-sign).addScaledVector(seat.forward,-.21));
   if(entry.kind==='seolo'){
     carrySeoloWrist(hand,before,turn);
-    const flat=seoloSeatTurn(entry,hand,side,seat.forward,settle*(1-speaking),loose?.fingers);
+    const flat=seoloSeatTurn(entry,hand,side,seat.forward,settle*(1-speaking)*(1-free),loose?.fingers);
     hand.quaternion.copy(rotation(hand.parent).invert().multiply(flat));
     hand.updateWorldMatrix(false,true);
   }else if(entry.kind==='hwigyeom'||entry.kind==='damheo'){
@@ -669,7 +673,7 @@ export function setCutscenePose(entry,name,weight,rest=0,seated=false,additive,s
   }
   if(seat&&rest>0){
     const support=rest*(1-.87*(additive?.stretch??0));
-    seatHand(entry,seat,support,weight,'r',additive?.palmTilt);
+    seatHand(entry,seat,support,weight,'r',additive?.palmTilt,additive?.reach);
     if(seat.bothHands)seatHand(entry,seat,support,entry.kind==='hwigyeom'?weight:0,'l');
   }
   if(grip){
