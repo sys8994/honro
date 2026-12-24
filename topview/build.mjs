@@ -18,7 +18,7 @@ import {buildDssScenery} from './tools/build-dss-scenery.mjs';
 import {buildActorGeometry} from './tools/build-actor-geometry.mjs';
 import {checkHceGameDefaults} from './tools/check-hce-game-defaults.mjs';
 import {maintenanceRole} from './src/rest-layout.mjs';
-import {cteCampaignStages} from './src/cte/campaign-pilot.mjs';
+import {campaign as registry,cteCampaignStages} from './src/cte/campaign-pilot.mjs';
 import {validatedQuestCore} from './tools/check-quest-feedback.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -228,7 +228,7 @@ export async function buildTopviewRuntime() {
   const core = await emit('core', (await minify(coreSource,{compress:false,mangle:false})).code);
   const loader = await emit('campaign-loader', (await read('shared/web-loader.js')).replace('/* JSON_POOL_DECODER */',unpackJson.toString()));
   const nativeProject=JSON.parse(await read(manifest.project));
-  const indices=nativeProject.catalog.flatMap((s,i)=>s.metadata.stageId<=10?[i]:[]);
+  const indices=registry.catalogIndices(nativeProject.catalog);
   const subset=entries=>indices.map(i=>entries[i]);
   const actOneProject={
     base:nativeProject.base,shared:nativeProject.shared,unitTemplates:nativeProject.unitTemplates,

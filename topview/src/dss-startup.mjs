@@ -1,3 +1,4 @@
+import {fieldPreview} from './rebirth/options.mjs';
 import {titleScene} from './dss-scenes.mjs';
 
 const reduceMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -158,7 +159,7 @@ export function startDss(product){
         status();
       }
     }
-    if(/^(rebirth-r3|genesis-g0)-/.test(document.documentElement.dataset.honroPreview)){
+    if(fieldPreview(document.documentElement.dataset.honroPreview)){
       import('./rebirth/entry.mjs').then(({addFieldPicker})=>{
         if(next===title&&next.isConnected&&!departure)addFieldPicker(next,owner);
       });

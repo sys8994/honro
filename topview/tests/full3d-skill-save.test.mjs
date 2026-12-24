@@ -1,3 +1,4 @@
+import {campaign} from '../src/cte/campaign-pilot.mjs';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFile} from 'node:fs/promises';
@@ -13,7 +14,7 @@ const runtime=await Promise.all(['equipment-state','campaign-map-revision','prof
 const main=await read('../../shared/runtime/main.js');
 const old=JSON.parse(await read('../../tests/fixtures/act1-spatial-legacy-save-7.json'));
 const flight=JSON.parse(await read('./fixtures/m11-v1-battle.json'));
-function fixture(){
+function fixture(prefix=''){
   const data=new Map(),writes=[];
   const localStorage={
     get length(){return data.size;},key:i=>[...data.keys()][i],
@@ -21,7 +22,7 @@ function fixture(){
     setItem(k,text){data.set(k,text);writes.push(JSON.parse(text));}
   };
   const g=vm.createContext({structuredClone,console,performance,localStorage,
-    HonroTopview:{campaignRevisions,profileKey:key,previousProfileKey:previousKey},document:{getElementById:()=>null}});
+    HonroTopview:{campaign,campaignRevisions,profileKey:prefix+key,previousProfileKey:prefix+previousKey,storageKey:name=>prefix+name},document:{getElementById:()=>null}});
   vm.runInContext(core,g);
   for(const source of runtime)vm.runInContext(source,g);
   const store=g.HonroProfileStore;
@@ -59,7 +60,7 @@ test('only an intact, current player turn is read or imported, in its own slot',
     {revision:12,units:[{id:'boss',side:1,monsterKind:'sodan',armor:.19,hp:800,maxHp:800,loadout:['O01']}]},
     // MONSTER-CORE M3: an M2 (revision 13) turn with the old daoist loadout swap or a hound-bodied 도깨비불 is discarded too.
     {revision:13,units:[{id:'npc-damheo',side:2,monsterKind:'npc-damheo',honroAlly:true,loadout:['M06'],ranks:{M06:1}}]},
-    {revision:10},{skillRevision:0},{queue:null},{tvCteMapId:'wrong'},{tvCteBindingRevision:'old'},{tvElevationRevision:'old'},
+    {revision:10},{skillRevision:0},{queue:null},{tvCteCampaign:'cte-act2'},{tvCteMapId:'wrong'},{tvCteBindingRevision:'old'},{tvElevationRevision:'old'},
     {hpxClock:{version:1,time:0,tick:-1,sequence:0}},{phase:'enemy'},{phase:'flight'},{projectiles:[{}]},{honroStory:{index:2}},{units:[]},{rng:null}]){
     invalid.push(store.encode({...profile,honroBattle:{...profile.honroBattle,...override}}));
   }
@@ -324,4 +325,18 @@ test('periodic equipment observation skips unchanged battle copies and commits a
   assert.equal(eq.observe(app),false);
   assert.equal(writes,initial+1);
   assert.deepEqual(app.profile.honroBattle,b);
+});
+
+test('G1 title and debug turns never read, replace or clean another build’s slots',()=>{
+  const prefix='honro-genesis-g1-core:',{data,store,profile,g}=fixture(prefix);
+  const foreign=[key,debugKey,previousKey,'honro-first-act-profile-1','honro-cte2-pilot:copy',
+    'honro-genesis-g0-20261223:'+key,'honro-genesis-g1-journey:'+key,'honro-genesis-g1:'+key];
+  for(const id of foreign)data.set(id,'unrelated');
+  assert.equal(store.create().initial.lastStage,1);
+  assert(store.create().save(profile));
+  assert.equal(store.create().initial.honroBattle.rng,991);
+  assert(store.create({debug:true}).save(g.HonroEquipment.debug(structuredClone(profile))));
+  assert(data.has(prefix+debugKey));
+  assert(data.has(prefix+key));
+  for(const id of foreign)assert.equal(data.get(id),'unrelated');
 });

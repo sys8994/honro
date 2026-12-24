@@ -4,6 +4,7 @@
 // gives that copy its own save slots. The repository itself is not changed.
 import fs from 'node:fs';
 import path from 'node:path';
+import {campaign} from '../../topview/src/cte/campaign-pilot.mjs';
 const [,,out,id='rebirth-r1',...extra]=process.argv;
 if(!out||fs.existsSync(out)&&fs.readdirSync(out).length)throw Error('give an empty output folder');
 const root=path.resolve(import.meta.dirname,'../..'),files=new Set();
@@ -23,7 +24,8 @@ for(const f of fs.readdirSync(path.join(root,'topview')))if(f.endsWith('.css'))f
 const native=JSON.parse(read('topview/generated/native.json'));
 files.add('topview/generated/native.json');
 for(const f of [...native.modules,...native.styles])files.add(f.replace(/^\.\//,''));
-for(const f of fs.readdirSync(path.join(root,'topview/data')))if(/^cte-act1-|^cte-practice|^dss-act1/.test(f))files.add('topview/data/'+f);
+for(const f of fs.readdirSync(path.join(root,'topview/data')))if(/^cte-practice|^dss-act1/.test(f))files.add('topview/data/'+f);
+for(const id of campaign.stages)files.add('topview/'+campaign.entry(id).packet);
 files.add(read('index.html').match(/data-dss-packet="([^"]+)"/)[1]);
 walk('experiments/human-h2/licenses');
 walk('web/fonts');walk('web/styles');

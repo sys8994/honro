@@ -8,7 +8,9 @@ const controlScale=(key,value)=>Number.isFinite(value)?Math.max(controlRanges[ke
 const object=value=>!!value&&typeof value==='object'&&!Array.isArray(value);
 const vector=v=>v&&[v.x,v.y,v.z].every(Number.isFinite);
 const counter=n=>Number.isSafeInteger(n)&&n>=0;
-const stage=id=>Number.isInteger(id)&&id>=1&&id<=10;
+const stage=id=>G.HonroTopview?.campaign
+ ?G.HonroTopview.campaign.has(id)&&Object.hasOwn(G.HonroTopview.campaignRevisions,id)
+ :Number.isInteger(id)&&id>=1&&id<=10;
 const roster=heroes=>object(heroes)&&ROSTER.every(cls=>{
  const h=heroes[cls];
  return object(h)&&Number.isFinite(h.xp)&&h.xp>=0&&object(h.ranks)&&
@@ -17,8 +19,7 @@ const roster=heroes=>object(heroes)&&ROSTER.every(cls=>{
 function validTurn(b){
  const rev=G.HonroTopview?.campaignRevisions?.[b?.honroStage];
  if(!rev||!stage(b.honroStage)||!G.HonroCampaignMapRevision.currentBattle(b)||
-   b.honroTopview!==1||b.tvCteCampaign!=='cte-act1'||b.tvCteMapId!==rev.mapId||
-   b.tvElevationRevision!==rev.elevationRevision||b.tvCteBindingRevision!==rev.bindingRevision)return false;
+   b.honroTopview!==1||!G.HonroTopview.campaign.matchesRevision(b,b.honroStage,rev))return false;
  const ids=new Set();
  if(b.sceneryDamage!==undefined){
    if(!Array.isArray(b.sceneryDamage))return false;
@@ -119,7 +120,8 @@ function create({debug=false,seed=debug?()=>G.HonroEquipment.debug(fresh()):fres
  const previous=PREVIOUS&&PREVIOUS!==KEY?PREVIOUS+suffix:null;
  let initial,lastWriteError=null,copyPending=false;
  if(!G.HONRO_EMBEDDED&&!G.HonroTopview?.cteEditorTest){
-  cleanRetiredKeys();
+  // Isolated previews share their origin with other builds.
+  if(!G.HonroTopview?.storageKey?.(''))cleanRetiredKeys();
   // A write by an older tab is never newer than an existing versioned slot.
   // Only a confirmed miss permits the one-time copy. A failed read is not a miss.
   let text;

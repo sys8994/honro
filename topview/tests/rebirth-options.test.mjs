@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {sharedGraphics,textureScale} from '../src/rebirth/options.mjs';
+import {fieldPreview,sharedGraphics,textureScale} from '../src/rebirth/options.mjs';
 
 test('Radeon 780M is diagnosed on the active game context without reducing textures',()=>{
   const gl={
@@ -25,4 +25,10 @@ test('texture reduction requires an explicit preview override',t=>{
   assert.equal(textureScale(),1);
   globalThis.location.hash+='&tex=0.5';
   assert.equal(textureScale(),.5);
+});
+
+test('field picker and field eviction use the same isolated G1 preview IDs',()=>{
+  for(const id of ['genesis-g1','genesis-g1-core','genesis-g1-journey','genesis-g0-20261223','rebirth-r3-20261223'])
+    assert.equal(fieldPreview(id),true);
+  for(const id of [undefined,'','genesis-g10','x-genesis-g1'])assert.equal(fieldPreview(id),false);
 });
