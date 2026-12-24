@@ -85,7 +85,7 @@ export function createCover(models,ground,packet,spatial){
     if(blocked(x,y,.05))continue;
     let h=ground.height(x,y);
     if(field){
-      const top=spatial.collision.support(x,y,Infinity);
+      const top=spatial.collision.sampleSupport(x,y);
       if(top?.kind!=='ground')continue;
       if(ground.free(x,y)<=0)h=top.z;
     }

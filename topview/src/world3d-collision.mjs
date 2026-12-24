@@ -164,17 +164,21 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
   const count=compact?collision.surfaces.reduce((size,s)=>size+Math.floor(s.points.length/9),0):0;
   const faces=new Array(count).fill(null),sources=new Array(count),planarBits=new Uint8Array(count);
   let expanded=0;
+  function decodeFace(index){
+    const {source,start}=sources[index];
+    const {points,kind,id,landable,level,surfaceId,material,triangleIds}=source;
+    const local=index-start;
+    const face=createTriangle(points,local*9,kind,id,landable,level,surfaceId,material,triangleIds?.[local],false);
+    if(planarBits[index])face.planarEdges=planarBits[index];
+    return face;
+  }
   function expand(bucket){
     if(!compact||!bucket?.length||typeof bucket[0]!=='number')return bucket;
     for(let j=0;j<bucket.length;j++){
       const index=bucket[j];
       if(!faces[index]){
-        const {source,start}=sources[index];
-        const {points,kind,id,landable,level,surfaceId,material,triangleIds}=source;
-        const local=index-start;
-        const f=createTriangle(points,local*9,kind,id,landable,level,surfaceId,material,triangleIds?.[local],false);
-        if(planarBits[index])f.planarEdges=planarBits[index];
-        faces[index]=f;expanded++;
+        faces[index]=decodeFace(index);
+        expanded++;
       }
       bucket[j]=faces[index];
     }
@@ -382,9 +386,29 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
     return expand(cells.get(key(column(x),row(y))))??NO_TRIANGLES;
   }
   function support(x,y,ceiling=Infinity,accept) {
+    const candidates=supportMargin?nearby(x-supportMargin,y-supportMargin,x+supportMargin,y+supportMargin):columnAt(x,y);
+    return highest(candidates,x,y,ceiling,accept);
+  }
+  // Scattering cover samples almost the whole map once. Leave cold columns
+  // indexed, reusing any faces gameplay already owns. The XY test is the
+  // same padded AABB as highest(), before allocating the triangle vectors.
+  function sampleSupport(x,y){
+    if(!compact||supportMargin)return support(x,y);
+    const bucket=columnIdentity(x,y);
+    if(!bucket?.length)return;
+    if(typeof bucket[0]!=='number')return highest(bucket,x,y,Infinity);
+    const candidates=[];
+    for(const index of bucket){
+      const {source,start}=sources[index],p=source.points,i=(index-start)*9;
+      if(x<Math.min(p[i],p[i+3],p[i+6])-EPS||x>Math.max(p[i],p[i+3],p[i+6])+EPS||
+         y<Math.min(p[i+1],p[i+4],p[i+7])-EPS||y>Math.max(p[i+1],p[i+4],p[i+7])+EPS)continue;
+      candidates.push(faces[index]??decodeFace(index));
+    }
+    return highest(candidates,x,y,Infinity);
+  }
+  function highest(candidates,x,y,ceiling,accept){
     let best,landable,height=-Infinity;
     const edge=EPS+supportMargin;
-    const candidates=supportMargin?nearby(x-supportMargin,y-supportMargin,x+supportMargin,y+supportMargin):columnAt(x,y);
     for (const triangle of candidates) {
       const {a,n,min,max} = triangle;
       if (n.z<=EPS || x<min.x-edge || x>max.x+edge || y<min.y-edge || y>max.y+edge || min.z>ceiling+EPS || (accept&&!accept(triangle))) continue;
@@ -546,5 +570,5 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
     return true;
   }
   const columnIdentity=(x,y)=>cells.get(key(column(x),row(y)));
-  return {columnIdentity,removed:id=>absent.has(id),removeProp,resetProps,sweep,occluded,support,supportSpans,solidAt,freeSegments,faces:nearby,bounds:packet.bounds,stats:{triangles,cells:cells.size,minZ,get expanded(){return compact?expanded:triangles;}}};
+  return {columnIdentity,removed:id=>absent.has(id),removeProp,resetProps,sweep,occluded,support,sampleSupport,supportSpans,solidAt,freeSegments,faces:nearby,bounds:packet.bounds,stats:{triangles,cells:cells.size,minZ,get expanded(){return compact?expanded:triangles;}}};
 }

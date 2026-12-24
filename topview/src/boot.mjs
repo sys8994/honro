@@ -1,8 +1,9 @@
+import {campaign} from './cte/campaign-pilot.mjs';
 import {startDss} from './dss-startup.mjs';
 
 const cteEditorTest=document.documentElement.hasAttribute('data-honro-editor-playtest');
 const ui3b=!cteEditorTest;
-const storageKey=key=>cteEditorTest?`honro-cte-editor-test:${key}`:`honro-genesis-g0-20261223:${key}`;
+const storageKey=key=>cteEditorTest?`honro-cte-editor-test:${key}`:`honro-genesis-g1-core:${key}`;
 const profileKey=storageKey('honro-topview-1-profile-v6');
 const previousProfileKey=storageKey('honro-topview-1-profile-v1');
 const canvasFonts=new Map();
@@ -21,7 +22,7 @@ function canvasFont(role,fallback,weight=500){
   }
   return canvasFonts.get(key);
 }
-globalThis.HonroTopview={cteEditorTest,cteCampaign:!cteEditorTest,world3d:true,ui3b,profileKey,previousProfileKey,storageKey,canvasFont};
+globalThis.HonroTopview={campaign,cteEditorTest,cteCampaign:!cteEditorTest,world3d:true,ui3b,profileKey,previousProfileKey,storageKey,canvasFont};
 let startup;
 try {
   if(!cteEditorTest&&(!location.pathname.endsWith('/')||location.search)){

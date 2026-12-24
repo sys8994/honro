@@ -1,18 +1,61 @@
-export const CTE_CAMPAIGN='cte-act1';
-export const cteCampaignStages=Array.from({length:10},(_,index)=>index+1);
-
-export function cteCampaignPacketPath(stage){
-  return `data/cte-act1-${String(stage).padStart(2,'0')}-world3d.json.gz`;
+// The engine, catalog, quest contracts and saves all use the same global
+// stage ID. Only asset names and on-screen chapter numbers restart per act.
+export function registerCampaign(rows){
+  const byStage=new Map(),folders=new Set();
+  for(const {stage,act,chapter} of rows){
+    if(![stage,act,chapter].every(n=>Number.isSafeInteger(n)&&n>0))
+      throw Error('캠페인 장 번호는 양의 정수여야 합니다.');
+    const folder=`act${act}-${String(chapter).padStart(2,'0')}`;
+    if(byStage.has(stage)||folders.has(folder))throw Error(`중복 캠페인 장: ${stage} / ${folder}`);
+    folders.add(folder);
+    byStage.set(stage,Object.freeze({stage,act,chapter,folder,campaign:`cte-act${act}`,
+      packet:`data/cte-${folder}-world3d.json.gz`}));
+  }
+  const stages=Object.freeze([...byStage.keys()]);
+  return Object.freeze({
+    stages,
+    has:stage=>byStage.has(stage),
+    entry(stage){
+      const entry=byStage.get(stage);
+      if(!entry)throw Error('등록되지 않은 캠페인 장: '+stage);
+      return entry;
+    },
+    next(stage){
+      const i=stages.indexOf(stage);
+      return i<0?undefined:stages[i+1];
+    },
+    // The parallel native arrays must all be sliced in registry order.
+    catalogIndices(catalog){
+      const indices=new Map();
+      catalog.forEach(({metadata:{stageId}},index)=>{
+        if(!byStage.has(stageId))return;
+        if(indices.has(stageId))throw Error('중복 전장 ID: '+stageId);
+        indices.set(stageId,index);
+      });
+      return stages.map(stage=>{
+        if(!indices.has(stage))throw Error('누락된 전장 ID: '+stage);
+        return indices.get(stage);
+      });
+    },
+    matchesRevision(battle,stage,revision){
+      return byStage.has(stage)&&battle?.honroStage===stage&&battle.tvCteCampaign===byStage.get(stage).campaign&&
+        typeof revision?.mapId==='string'&&battle.tvCteMapId===revision.mapId&&
+        typeof revision.elevationRevision==='string'&&battle.tvElevationRevision===revision.elevationRevision&&
+        typeof revision.bindingRevision==='string'&&battle.tvCteBindingRevision===revision.bindingRevision;
+    }
+  });
 }
 
+export const campaign=registerCampaign(Array.from({length:10},(_,i)=>({stage:i+1,act:1,chapter:i+1})));
+export const cteCampaignStages=campaign.stages;
+export const CTE_CAMPAIGN=campaign.entry(1).campaign;
+export const cteCampaignPacketPath=stage=>campaign.entry(stage).packet;
+
 export function matchesCteCampaignSave(battle,chapter){
-  return !!chapter?.map.meta.cteCampaign&&matchesCteCampaignPacket(battle,chapter.packet);
+  return !!chapter?.map?.meta?.cteCampaign&&matchesCteCampaignPacket(battle,chapter.packet);
 }
 
 export function matchesCteCampaignPacket(battle,packet){
-  const campaign=packet?.campaign;
-  if(typeof campaign?.bindingRevision!=='string'||battle?.tvCteCampaign!==CTE_CAMPAIGN||
-    battle.honroStage!==campaign.stage||battle.tvCteMapId!==packet.cte?.mapId)return false;
-  return typeof packet.elevationRevision==='string'&&battle.tvElevationRevision===packet.elevationRevision&&
-    battle.tvCteBindingRevision===campaign.bindingRevision;
+  return campaign.matchesRevision(battle,packet?.campaign?.stage,{mapId:packet?.cte?.mapId,
+    elevationRevision:packet?.elevationRevision,bindingRevision:packet?.campaign?.bindingRevision});
 }

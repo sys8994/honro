@@ -1,3 +1,5 @@
+export const fieldPreview=id=>/^(?:rebirth-r3-|genesis-g0-|genesis-g1(?:-|$))/.test(id);
+
 // Preview flags live in the fragment because the game rejects a query string.
 export function option(name){
   if(typeof location==='undefined')return null;
