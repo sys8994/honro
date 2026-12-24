@@ -296,6 +296,8 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
     document.removeEventListener('visibilitychange',resumeClock);
     if(mounted&&(tavern||fire)&&app.screen!=='battle')updateTavernAudio(app);
     for(const resource of owned)resource.dispose();
+    // The field keeps this canvas: someone who sets out before the picture is all up must not meet it half faded.
+    mapView.canvas.style.removeProperty('opacity');
     mapView.release();
     view.remove();
   }

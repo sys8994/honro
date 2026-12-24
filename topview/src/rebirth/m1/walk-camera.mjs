@@ -44,7 +44,7 @@ export function createWalkCamera({route,floor,cues,length,start,ground,clearEye,
   const shoulderShot={eye:new THREE.Vector3(),target:new THREE.Vector3(),fov:0},stand=new THREE.PerspectiveCamera();
   const onward=new THREE.Vector3();
   const facing=Math.atan2(start.target.x-start.eye.x,start.target.z-start.eye.z),away=Math.hypot(start.target.x-start.eye.x,start.target.z-start.eye.z);
-  let bearing=null,side=1,shoulder=1,reach=1,pivotHeight=null,notice=0,leaving=null,seen=facing,swung=0,behind=false,gathered=0,kept=null;
+  let bearing=null,side=1,shoulder=1,reach=1,raised=0,pivotHeight=null,notice=0,leaving=null,seen=facing,swung=0,behind=false,gathered=0,kept=null;
   const noticed=new THREE.Vector3();
   const look={yaw:0,pitch:0,held:false,free:0,drag(dx,dy){
     look.free=0;
@@ -64,6 +64,13 @@ export function createWalkCamera({route,floor,cues,length,start,ground,clearEye,
       if(inside(x,y,lerp(pivot.y,to.y,t)))return Math.max(.2,t-.08);
     }
     return 1;
+  }
+  // How much higher the lens has to be to see his knees over the grass on the banks between them.
+  function grown(from){
+    let need=0;
+    for(let t=0;t<.76;t+=.125)need=Math.max(need,
+      (ground(lerp(from.x,pivot.x,t),lerp(from.z,pivot.z,t))+.7-lerp(from.y,pivot.y-.68,t))/(1-t));
+    return need;
   }
   // Whatever he notices, he himself stays in the picture.
   function hold(from,gaze,fov,aspect,limit){
@@ -181,7 +188,8 @@ export function createWalkCamera({route,floor,cues,length,start,ground,clearEye,
       const clear=leave<1?1:Math.min(unwalled(eye),clamp(Math.hypot(arm.x-pivot.x,arm.z-pivot.z)/Math.max(.01,Math.hypot(eye.x-pivot.x,eye.z-pivot.z)),.2,1));
       reach=lerp(reach,clear,ease(clear<reach?16:1.7,dt));
       camera.position.lerpVectors(pivot,eye,Math.min(reach,clear+.04));
-      camera.position.y=Math.max(camera.position.y,ground(camera.position.x,camera.position.z)+.42);
+      raised=lerp(raised,grown(camera.position)*leave,ease(2.6,dt));
+      camera.position.y=Math.max(camera.position.y+raised,ground(camera.position.x,camera.position.z)+.42);
       if(leave>.5)hold(camera.position,aim,fov,aspect,lerp(2,.66,leave*2-1));
       camera.zoom=1;camera.fov=fov;camera.lookAt(aim);
       if(merge>0){

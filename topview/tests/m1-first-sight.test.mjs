@@ -125,3 +125,27 @@ test('wide or narrow, the lens has the deer, the wreck and 설오 in the picture
     assert(first);
   }
 });
+
+test('wherever he stops, the lens looks over the grass on the banks to his knees',()=>{
+  const height=(x,y)=>floor(x,y)?.z??-4;
+  for(const [width,tall] of [[1280,720],[390,844]]){
+    const camera=new THREE.PerspectiveCamera(44,width/tall,.08,400),{eye,target,fov}=rest.rest.camera;
+    const begin={eye:new THREE.Vector3(eye[0],eye[2],eye[1]),target:new THREE.Vector3(target[0],target[2],target[1]),fov:fov??44};
+    const end={eye:new THREE.Vector3(34.4,8.6,43.8),target:new THREE.Vector3(31.7,5.05,39.8),fov:38,near:.1,far:400};
+    let lens,stops=0;
+    journey({push:t=>t%2.6<.6?on:off,each({t,walk,now}){
+      lens??=createWalkCamera({route,floor,cues,length:walk.length,start:begin,ground:height,clearEye(){}});
+      const beats=tavernV4Beats({crossing:walk.age('boundary'),listening:walk.age('presence'),sighting:walk.age('silhouette')});
+      lens.update(camera,{walk,elapsed:t,dt:frame,width,height:tall,beats,things:{bell:now.bell,deer:now.deer},rise:now.rise,end});
+      // The last bend settles on the picture composed for the first sight.
+      if(t<6||t%2.6<2.58||walk.distance>cues.tacticalStart)return;
+      stops++;
+      const {x,y,z}=walk.point,{position:from}=camera;
+      for(let n=0;n<.76;n+=.05){
+        const over=THREE.MathUtils.lerp(from.y,z+.5,n)-height(THREE.MathUtils.lerp(from.x,x,n),THREE.MathUtils.lerp(from.z,y,n));
+        assert(over>.42,`${width}x${tall} at ${walk.distance.toFixed(1)} m: ${over.toFixed(2)} m over the ground`);
+      }
+    }});
+    assert(stops>15,'stops '+stops);
+  }
+});
