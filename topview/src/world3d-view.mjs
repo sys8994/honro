@@ -1,4 +1,5 @@
 import {openRebirth} from './rebirth/index.mjs';
+import {createHerd,firstBeasts} from './rebirth/m1/herd.mjs';
 import {sceneryMotion} from './world3d-scenery.mjs';
 import {openRenderer,worldResources,prepareDraws,reflectMaterial,compileView,pendingLinks} from './world3d-renderer.mjs';
 import * as encounterCamera from './encounter-camera.mjs';
@@ -27,7 +28,6 @@ import {dressShrine} from './world3d-artq-shrine.mjs';
 import {terrainArt} from './world3d-surface-art.mjs';
 import {buildWorldEnvironment} from './world3d-environment.mjs';
 import {objectArt} from './world3d-object-art.mjs';
-import {tavernGlimpsePosition} from './tavern-v4-route.mjs';
 import {loadFlightModels} from './world3d-vfx-models.mjs';
 import {actingFieldUnit,artilleryCameraPitch,artilleryFov,cameraSeesBody,defaultArtilleryArm,tacticalActorPoint,tacticalFov as fov,tacticalMapPixelsPerMeter as mapPixelsPerMeter,tacticalPitch} from './tactical-camera.mjs';
 import {clearFieldViewport} from './field-viewport.mjs';
@@ -110,7 +110,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   let battleReady=!packet.campaign?.manifest;
   const [propsReport,actorLibrary,projectileModels,gateModel,,forest]=await Promise.all([
     gate.then(model=>buildWorldProps(map,props,terrain,finish,model&&withdrawalGateId,{shadows:true,animatedMounts:true,dynamicGroup:dynamicProps,
-      lanternId:tavernTargets?.lantern.id,presenceId:tavernTargets?.presence.id,artSet:rebirth?.props})),
+      lanternId:tavernTargets?.lantern.id,artSet:rebirth?.props})),
     loadWorldActors(base,finish,battleReady?needed:[],rebirth?.cast),
     query.get('vfx')==='0'?null:loadFlightModels(),gate,terrain.ready,prepareForestCanopy(),
   ]);
@@ -465,10 +465,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(!layout)return null;
       const models=cast.map(([,kind])=>kind);
       if(layout.innkeeper)models.push('jumo');
-      if(tavernTargets)models.push('stag');
-      const entering=layout.rest.departure?Object.entries(packet.campaign.manifest.actorSites)
-        .filter(([,row])=>row.role==='E1'&&Array.isArray(row.site)):[];
-      models.push(...entering.map(([,row])=>row.kind));
+      const beasts=layout.rest.departure?firstBeasts(packet.campaign.manifest,
+        (x,y)=>spatial.support(x,y,Infinity,p=>p.landable&&p.kind!=='water')):[];
+      models.push(...beasts.map(row=>row.kind));
       await Promise.all(models.map(kind=>actorLibrary.ensure(kind)));
       if(!isCurrent()||disposed)return null;
       mounted?.releaseWorld(true);restView?.release(true);
@@ -481,12 +480,10 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       rebirth?.pass?.update(waiting?.honroStage===battle.honroStage?waiting:battle,0,camera);
       const stillLook={mapRest:true,warmProps:rebirth?propsReport:null,reducedMotion:{matches:true},
         environmentReduced:matchMedia('(prefers-reduced-motion: reduce)'),tavernV3:layout.rest.departure?.version>=3};
-      const arriving=[];
       const walkingFocus={point:new THREE.Vector3(),floor:0,yaw:0};
       const frustum=new THREE.Frustum(),viewProjection=new THREE.Matrix4(),lightReach=new THREE.Sphere();
       const costs={terrainMs:0,vegetationMs:0,lightAndSubmitMs:0,practicalLights:0};
       let practicals,compiled,linking,upcoming;
-      let discovery;
       world.add(group);
       const lampLights=[];
       for(const [x,y,z] of rebirth?.lamps??layout.rest.lamps??[]){
@@ -496,25 +493,14 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       }
       if(rebirth?.tavern)rebirth.tavern.lights=lampLights;
       const threshold=tavernTargets&&(rebirth?new THREE.PointLight(0xffa04e,2.3,5,2):new THREE.PointLight(0xffad62,7.8,4.1,2));
-      const glimpse=tavernTargets&&actors.createEntry({id:'tavern-forest-glimpse'},'stag');
       if(threshold){
         const {x,y,z}=tavernTargets.lantern;
         threshold.position.set(x,z+(rebirth?.25:-.15),y);threshold.visible=!!rebirth;group.add(threshold);
-        glimpse.root.visible=false;
       }
-      for(const [id,{kind,site:[x,y]}] of entering){
-        const at=spatial.support(x,y,Infinity,p=>p.landable&&p.kind!=='water');
-        if(!at)continue;
-        const actor=actors.createEntry({id},kind);
-        actor.root.position.set(x,at.z,y);
-        actor.root.rotation.y=Math.atan2(layout.rest.start[0]-x,layout.rest.start[1]-y);
-        actor.root.visible=false;
-        arriving.push(actor);
-        if(kind==='stag'&&!discovery)discovery=actor.root.position.clone().add(new THREE.Vector3(0,1.15,0));
-      }
+      const herd=createHerd({actors,group,rows:beasts});
       screen.classList.add('ui2-rest-canvas');
       host.prepend(screen);
-      const view={layout,group,actors,discovery,rebirth,released:false,
+      const view={layout,group,actors,herd:herd.rows,rebirth,released:false,
         get canvas(){return screen;},
         get renderer(){return renderer;},
         presented:()=>restView===view&&slot?.ready(),
@@ -601,19 +587,22 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           upcoming=null;
           return false;
         },
-        render(lens,w,h,time,blend,discover=false,walker,dt=0,warming=false,beats){
+        render(lens,w,h,time,blend,walker,dt=0,warming=false,beats,field=null){
           if(walker){
             // Keep the actor readable when the walking camera passes behind a near bough.
             walkingFocus.point.set(walker.x,walker.z+1.18,walker.y);
-            walkingFocus.floor=walker.z+.12;
+            // The banks of the road beside them are never opened, only what hangs over.
+            let bank=walker.z;
+            const dx=lens.position.x-walker.x,dy=lens.position.z-walker.y,span=Math.hypot(dx,dy)||1;
+            if(rebirth)for(let t=.05;t<1.1;t+=.15)for(const side of [-1.3,-.65,0,.65,1.3]){
+              bank=Math.max(bank,rebirth.ground.height(walker.x+dx*t-dy/span*side,walker.y+dy*t+dx/span*side));
+            }
+            walkingFocus.floor=bank+.12;
             walkingFocus.yaw=Math.atan2(lens.position.x-walker.x,lens.position.z-walker.y);
             cutaway.update(lens.position,walkingFocus,1,.45,dt,stillLook.reducedMotion.matches);
           }else cutaway.update(null,null);
           stillLook.tavernBlend=blend;stillLook.idle=!!view.idle;
-          for(const actor of arriving){
-            actor.root.visible=discover;
-            if(discover)actors.setPose(actor,{clip:'Idle',phase:time%1,active:false},time);
-          }
+          if(field)herd.draw(field,{lens,height:h,time,dt,reduced:stillLook.environmentReduced.matches});
           if(stillLook.tavernV3){
             if(!practicals){
               practicals=[];
@@ -630,7 +619,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
               return frustum.intersectsSphere(lightReach);
             };
             if(threshold){
-              threshold.intensity=(rebirth?2.3:7.8)*(beats?.lantern??(discover?0:1));
+              threshold.intensity=(rebirth?2.3:7.8)*(beats?.lantern??1);
               threshold.visible=threshold.intensity>0&&seesLight(threshold);
             }
             // The new look shades more materials: its lamps come and go together,
@@ -640,25 +629,11 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
             if(rebirth&&threshold)threshold.visible=lit;
             costs.practicalLights=(lit?practicals.length:0)+(threshold?.visible?1:0);
           }
-          if(glimpse){
-            const phase=beats?.silhouette;
-            glimpse.root.visible=phase!=null;
-            if(phase!=null){
-              const {x,y}=tavernGlimpsePosition(tavernTargets.silhouette,phase);
-              const ground=layout.floor(x,y);
-              glimpse.root.visible=!!ground;
-              if(ground){
-                glimpse.root.position.set(x,ground.z+(rebirth?.ground.lift(x,y)??0),y);
-                glimpse.root.rotation.y=-1.89;
-                actors.setPose(glimpse,{clip:'Walk',phase:phase*.94,active:true},time);
-              }
-            }
-          }
           const start=performance.now();
           terrain.update(time,false);
           const terrainDone=performance.now();
           propsReport.updateCamera?.(lens,h);
-          propsReport.animateMounts?.(time,beats?.lantern??(discover?0:1),beats?.rustle??0);
+          propsReport.animateMounts?.(time,beats?.lantern??1,beats?.gust??0);
           const propsDone=performance.now();
           if(view.released||view.paused||warming&&!isCurrent())return false;
           if(warming){
@@ -688,16 +663,17 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           if(floor)eye.y=Math.max(eye.y,floor.z+.42);
         },
         stats:()=>({...lighting?.stats(),...costs}),
-        entryLens(foot,w,h,heading={x:1,y:0}){
+        // `ahead`: how far past her it looks, metres; `zoom`: share of the usual one.
+        entryLens(foot,w,h,heading={x:1,y:0},{yaw=0,pitch=defaultPitch,ahead=.27,zoom:share=1}={}){
           const point=terrain.legacy(new THREE.Vector3(foot.x,foot.z,foot.y));
-          const axis=projection.forward(1,1),zoom=fieldZoom(w,h).normal;
-          const focus=tacticalActorPoint(point,spriteSize('seolo'),0,axis.y,heading,spatial.scale,.27);
+          const axis=projection.forward(1,1),zoom=fieldZoom(w,h).normal*share;
+          const focus=tacticalActorPoint(point,spriteSize('seolo'),yaw,axis.y,heading,spatial.scale,ahead);
           const p=projection.forward(focus.x,focus.y);
           const cx=clamp(p.x,cameraBounds[0],cameraBounds[2]),cy=clamp(p.y,cameraBounds[1],cameraBounds[3]);
-          setView(cx,cy,zoom,w,h,0,defaultPitch,foot.z);
+          setView(cx,cy,zoom,w,h,yaw,pitch,foot.z);
           return {eye:camera.position.clone(),target:aim.clone(),fov,zoom,cx,cy,
             projectionZoom:camera.zoom,aspect:camera.aspect,viewport:{width:w,height:h},
-            near:camera.near,far:camera.far,pitch:defaultPitch,yaw:0,foot:{...foot},heading:{...heading}};
+            near:camera.near,far:camera.far,pitch,yaw,ahead,foot:{...foot},heading:{...heading}};
         },
         release(handoff=false){
           if(view.released)return;
@@ -907,8 +883,10 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.placeCamera(lens.cx,lens.cy,lens.zoom);
       this.artilleryTrackingZ=lens.foot.z;
       const heading=lens.heading??u?.tvHeading??{x:u?.facing??1,y:0};
+      // What it looks ahead by beyond a stander's usual is let go once she walks.
+      const past=spatial.scale*((lens.ahead??.27)-.27);
       this.moveLook={actor:u?.id,x:heading.x*spatial.scale*.27,y:heading.y*spatial.scale*.27,
-        z:lens.foot.z,carryX:0,carryY:0};
+        z:lens.foot.z,carryX:heading.x*past,carryY:heading.y*past};
       this.entryCameraActor=u?.id;
       this.lens=null;
     }

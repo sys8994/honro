@@ -339,7 +339,7 @@ export function createWorldPropBatches(group,art,options={}){
   return controller;
 }
 
-async function buildHangingProps(map,group,terrain,objects,{lanternId,presenceId,artSet}){
+async function buildHangingProps(map,group,terrain,objects,{lanternId,artSet}){
   const moving=new THREE.Group(),materials=new Set();
   moving.name='Mounted scenery';
   try{
@@ -381,20 +381,25 @@ async function buildHangingProps(map,group,terrain,objects,{lanternId,presenceId
         local.add(mesh);
       }
       return {root,parent:style==='eave'?mount?.parent:null,swing,paper,phase:index*.91,amplitude:style==='eave'?.027:.078,
-        controlled:object.id===lanternId,forest:object.id===presenceId};
+        controlled:object.id===lanternId};
     }));
     const failed=loaded.find(result=>result.status==='rejected');
     if(failed)throw failed.reason;
     const mounts=loaded.map(result=>result.value);
     group.add(moving);
     return {
-      draw(time,lantern=0,rustle=0,broken){
-        for(const {root,parent,swing,paper,phase,amplitude,controlled,forest} of mounts){
+      draw(time,lantern=0,gust=0,broken){
+        for(const {root,parent,swing,paper,phase,amplitude,controlled} of mounts){
           if(parent)root.visible=!broken?.has(parent);
-          swing.rotation.z=forest?.25*rustle:amplitude*Math.sin(time*1.5+phase);
-          swing.rotation.x=forest?.19*rustle:amplitude*.6*Math.sin(time*1.9+phase);
+          const blown=controlled?gust:0;
+          swing.rotation.z=amplitude*Math.sin(time*1.5+phase)+.44*blown*Math.sin(time*5.1+phase);
+          swing.rotation.x=amplitude*.6*Math.sin(time*1.9+phase)+.21*blown*Math.sin(time*4.3+phase);
           const glow=(controlled?lantern:1)*.57*(1+.066*Math.sin(time*2.13+phase));
-          for(const material of paper)material.emissiveIntensity=glow;
+          for(const material of paper){
+            material.emissiveIntensity=glow;
+            // Paper with no flame behind it is dull even where the last sun falls on it.
+            if(controlled)material.color.setScalar(.42+.58*lantern);
+          }
         }
       },
       dispose(){moving.removeFromParent();for(const material of materials)material.dispose();},
@@ -411,7 +416,7 @@ export async function buildWorldProps(map,group,terrain,art,animatedGate,options
   try{
     const hanging=options?.animatedMounts?
       map.objects.filter(object=>object.act1Model&&
-        (object.cteAnchor?.mountPoint&&object.act1Model.mount||object.id===options.presenceId)):[];
+        object.cteAnchor?.mountPoint&&object.act1Model.mount):[];
     if(hanging.length){
       await controller.setMap({...map,objects:map.objects.filter(object=>!hanging.includes(object))},terrain);
       const moving=await buildHangingProps(map,options.dynamicGroup??group,terrain,hanging,options);
