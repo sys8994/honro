@@ -6,7 +6,7 @@ import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
 import {parseModel} from '../../tools/character-pipeline/face-lite-glb.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {act1Cutscenes,villageThreadRoofs} from '../src/act1-cutscenes.mjs';
-import {sampleCutsceneActor} from '../src/cutscene-director.mjs';
+import {Director,sampleCutsceneActor} from '../src/cutscene-director.mjs';
 import {restoreCutscenePose,setCutscenePose} from '../src/cutscene-poses.mjs';
 
 const load=path=>readFile(new URL(path,import.meta.url));
@@ -46,6 +46,23 @@ test('local blocking ends at the original foot after a continuous travel and ret
   assert.deepEqual(end.offset,start.offset);
   assert.equal(end.stride,null);
   assert.equal(end.weight,0);
+});
+
+test('a talk times the bodies in it while the battle clock is held, and only then',()=>{
+  const page=globalThis.document;
+  globalThis.document={hidden:false};
+  try{
+    const run=(dialogue,open=false)=>{
+      const scene={motionTime:4},app={scene,dialogue,modal:{classList:{contains:()=>open}}};
+      const talk=new Director(app,{beats:[]});
+      for(const now of [1000,1050,1100])talk.update(now);
+      return scene.motionTime;
+    };
+    // His last step and the pose he comes to rest in are blended on this clock.
+    assert.ok(Math.abs(run({lines:[]})-4.1)<1e-9);
+    assert.equal(run({lines:[]},true),4,'a window over the talk holds it');
+    assert.equal(run(null),4,'without a card the battle frame already counts the time');
+  }finally{globalThis.document=page;}
 });
 
 test('Sodan can lower her body with both ankles placed and her bell held',async()=>{
