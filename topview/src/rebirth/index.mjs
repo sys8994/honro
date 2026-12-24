@@ -157,7 +157,7 @@ export async function openRebirth(packet){
         }
       };
       const attached={
-        pipeline,climb:opening?createHour():null,
+        pipeline,climb:opening?createHour():()=>rebirth.late??0,
         // Impact shaders run without the world's light/shadow defines.
         // Compile that exact program in the existing parallel-link window.
         compileOverlay(draws,camera){
@@ -168,7 +168,8 @@ export async function openRebirth(packet){
         },
         // Replaces the display-authored light tables. `arrival`: 0 yard, 1 mountain.
         apply(arrival,parts,minutes,weather){
-          // An evening at the inn may run on into the night of the pass.
+          // The evening at the inn runs on into the night of the pass, and the
+          // camp beyond it keeps that night.
           arrival=look.phase(arrival,minutes)+(rebirth.late??0);
           const {sun,hemisphere,fog,shadow}=parts;attached.parts=parts;
           night=arrival;

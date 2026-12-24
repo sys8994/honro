@@ -78,6 +78,7 @@ export function createHomeward({app,mapView,arrival,score}){
   const [ix,iy]=inn,home=[[0,0,3],[4.6,-1.4,2.7]].map(([x,y,up])=>({at:point(ix+x,iy+y,up),kind:1,power:.9,near}));
   const far=createFarLights([...home,{at:point(ix+2,iy,2.2),kind:2,power:.8,near},...lamps,hand],ground);
   mapView.group.parent.add(far.mesh);
+  rebirth.late=1;
   let told=!first,clock=0;
   const settled=()=>clock-minute.turn>homecoming.settled+.4;
   return {
@@ -113,6 +114,6 @@ export function createHomeward({app,mapView,arrival,score}){
       bell.prepare(app);
       for(const cue of tale.now.cues)bell.ring(app,cue,hand.at,camera.position,camera);
     },
-    dispose(){bell.dispose();far.mesh.removeFromParent();far.dispose();},
+    dispose(){rebirth.late=0;bell.dispose();far.mesh.removeFromParent();far.dispose();},
   };
 }
