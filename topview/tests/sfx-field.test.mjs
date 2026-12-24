@@ -57,14 +57,20 @@ test('equipment only sounds a successful change or a failed write, never a repea
   const item=C.EQUIPMENT_ITEMS.find(x=>x.slot==='common');
   assert(eq.equip(app,'archer',item.itemId));
   assert(!eq.equip(app,'archer',item.itemId));
+  const persisted=app.profile;
   app.profileStore.save=()=>false;
+  // The session keeps the validated change. Only the persisted copy stays equipped.
+  assert(eq.equip(app,'archer',null,false,'common'));
+  assert.equal(app.equipmentSaveFailed,true);
+  assert.equal(eq.wearer(app.profile,item.itemId),undefined);
+  assert.equal(eq.wearer(persisted,item.itemId),'archer');
   assert(!eq.equip(app,'archer',null,false,'common'));
   assert.deepEqual(heard,['equip','warning']);
-  assert.equal(eq.wearer(app.profile,item.itemId),'archer');
   const reward=C.EQUIPMENT_EVENTS.find(e=>eq.publicEvent(e)&&!e.choiceGroup);
   assert(eq.grant(app.profile,reward.eventId));
   app.profileStore.save=()=>true;
   assert.equal(eq.notices(app).length,1);
+  assert.equal(app.equipmentSaveFailed,false);
   assert.equal(eq.notices(app).length,0);
   assert.deepEqual(heard,['equip','warning','reward']);
 });
