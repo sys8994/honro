@@ -706,7 +706,8 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
       camera.lookAt(viewTarget);camera.updateProjectionMatrix();camera.updateMatrixWorld();
       // It leans in for the talk and home again after; the labels wait until it is.
       evenings.lens(camera,{dialogue:app.dialogue,dt:Math.min(elapsed,.05),time,aspect:w/h,clear:freeAir,still:reduced.matches});
-      view.toggleAttribute('data-leaning',!!app.dialogue||evenings.leaning);
+      const leaning=app.dialogue?'talk':evenings.leaning?'home':undefined;
+      if(leaning!==view.dataset.leaning)if(leaning)view.dataset.leaning=leaning;else delete view.dataset.leaning;
     }
     const wasAtArrival=departure?.shown;
     const veil=departure?.veil;

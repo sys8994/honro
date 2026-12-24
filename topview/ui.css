@@ -354,6 +354,9 @@ body:has(.ui2-rest-view:is([data-passing],[data-departing])) :is(#equipment-acqu
   pointer-events:auto;touch-action:manipulation;
 }
 .ui2-rest-view:is([data-leaning],[data-arriving])~.ui2-rest-targets .rest-talk-bubble{visibility:hidden}
+/* The names of things belong to the standing picture: gone while the lens is with the two of them. */
+.ui2-rest-targets{transition:opacity .7s ease .3s}
+.ui2-rest-view[data-leaning="talk"]~.ui2-rest-targets{opacity:0;transition:opacity .15s}
 .rest-talk-mark{
   --bubble-size:clamp(20px, calc(var(--rest-actor-height,90px) * .30), 37px);
   position:relative;display:grid;place-items:center;box-sizing:border-box;
