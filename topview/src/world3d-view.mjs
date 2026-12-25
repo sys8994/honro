@@ -1350,7 +1350,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       // in under it. A manual pan keeps a free eye that has not crossed rock:
       // from outside it passes over an arch, inside a cave it stays (CAM-P0).
       const overRoof=!this.cutscene&&this.focusFromActor===false&&!this.focusPicked;
-      let view=setView(cx,cy,k,w,h,viewYaw,requestedPitch,focusZ,camera,aim,!this.cutscene,hold,this.tacticalEye,
+      // A scene without a lens of its own goes in under a roof the same way.
+      let view=setView(cx,cy,k,w,h,viewYaw,requestedPitch,focusZ,camera,aim,!this.cutscene||!!roofs,hold,this.tacticalEye,
         this.cutscene?undefined:this.focusFloor,tilt,overRoof);
       if(view.invalid&&!this.cutscene&&Number.isFinite(this.focusTarget)&&this.focusHeight!==this.focusTarget){
         // Cut to the safe composition on the target layer.
@@ -1584,7 +1585,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           const candidate=dialogueEye(a,b,speaker===0,sign,height*back,height*side);
           for(const rise of [.87,1.04]){
             const eye={...candidate,z:p.z+height*rise};
-            const floor=spatial.support(eye.x,eye.y);
+            const floor=spatial.support(eye.x,eye.y,roofs?eye.z+.3:Infinity);
             if(floor&&floor.z+.3>eye.z||e.sweepTerrain(focus,eye,.19))continue;
             const position=new THREE.Vector3(eye.x,eye.z,eye.y);
             const look=new THREE.Vector3(focus.x,focus.z+height*.06,focus.y);

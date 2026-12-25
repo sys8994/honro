@@ -56,10 +56,11 @@ function opening(app,lines,options){
 function directed(app,lines,options){
  const d=G.HonroStoryDirection?.build(app,lines,options);if(!d)return{lines,options};
  if(G.HonroTopview?.cutscenes?.authored(app,lines,options)){
-  d.head=d.head.filter(step=>step.reveal||step.type==='field-evidence');
+  const kept=step=>step.reveal||step.card||step.type==='field-evidence';
+  d.head=d.head.filter(kept);
   if(app.engine.b.honroStage===1)for(const step of d.head)if(step.reveal)step.caption='나무꾼이 바위 밑 그늘에서 몸을 내민다.';
   d.cues=d.cues.map((steps,i)=>G.HonroTopview.cutscenes.authored(app,[lines[i]],options)?
-   steps.filter(step=>step.reveal||step.type==='field-evidence'):steps);
+   steps.filter(kept):steps);
  }
  const s=options.staging||{id:d.id,steps:[...d.head,{type:'dialogue'}],cursor:0,elapsed:0,applied:{},results:{},position:'before',complete:!d.head.length};
  s.cues=d.cues;s.context={...s.context,...d.context};s.directionVersion=2;
@@ -134,7 +135,7 @@ function apply(app,s,step,skip=false,dt=0){
    s.focus=clone(p);s.focusScale=scale;app.scene.storyFocusPoint?.(p.x,p.y,Math.min(550,step.duration||500),scale);}}
  }
  if(step.type==='field-evidence'){G.HonroEvidenceQuests?.animateField(app,step,skip?1:Math.min(1,(s.elapsed+dt*1000)/(step.duration||1)));return skip||s.elapsed+dt*1000>=(step.duration||0);}
- if(step.type==='move'){const status=move(app,s,step,dt,skip);if(status){s.results[key]={...s.results[key],status};return true;}return skip||s.elapsed>Math.max(3000,(step.duration||600)*3);}
+ if(step.type==='move'){const late=step.card&&s.elapsed>step.duration*3;const status=move(app,s,step,dt,skip||late);if(late&&!status)return true;if(status){s.results[key]={...s.results[key],status};return true;}return skip||s.elapsed>Math.max(3000,(step.duration||600)*3);}
  if(step.type==='look'&&step.actor){const u=actor(b,step.actor),p=point(b,step.at,s.context);if(alive(u)){if(p&&p.x!==u.x){const facing=Math.sign(p.x-u.x);if(facing!==u.facing&&Number.isFinite(u.angle))u.angle=180-u.angle;u.facing=facing;}if(step.pose)u.honroScenePose={kind:step.pose,time:(s.elapsed+dt*1000)/1000};}}
  return skip||s.elapsed+dt*1000>=(step.duration||0);
 }
