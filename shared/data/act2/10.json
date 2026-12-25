@@ -3,8 +3,10 @@
   "name": "돌아가는 길",
   "steps": [
     {"id":"midway","kind":"escort","label":"물 고인 쉼터","title":"사람들을 데리고 나간다","units":["npc-seokgong","npc-gilchan","npc-okbun","npc-child","npc-mansu","npc-jeja"],"at":"way-2","radius":7},
-    {"id":"mouth","kind":"escort","label":"굴 어귀","title":"굴 밖으로","units":["npc-seokgong","npc-gilchan","npc-okbun","npc-child","npc-mansu","npc-jeja"],"at":"way-4","radius":8},
-    {"id":"tree","kind":"interact","label":"굵은 나무","title":"주막이 있던 자리","verb":"다가가기","free":true},
+    {"id":"mouth","kind":"escort","label":"굴 어귀","title":"굴 밖으로","units":["npc-seokgong","npc-gilchan","npc-okbun","npc-child","npc-mansu","npc-jeja"],"at":"way-4","radius":8,
+     "effects":[{"gather":{"units":["npc-seokgong","npc-gilchan","npc-okbun","npc-child","npc-mansu","npc-jeja"],"to":"way-4"}}]},
+    {"id":"tree","kind":"interact","label":"굵은 나무","title":"주막이 있던 자리","verb":"다가가기","free":true,
+     "effects":[{"gather":{"units":["npc-okbun","npc-child","npc-mansu","npc-jeja"],"to":"tree-side"}},{"gather":{"units":["npc-seokgong"],"to":"trunk-west"}},{"gather":{"units":["npc-gilchan"],"to":"trunk-east"}}]},
     {"id":"out","kind":"reach","label":"읍성으로 가는 길","title":"읍성으로","radius":3.8}
   ],
   "uses": [

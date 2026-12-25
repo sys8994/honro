@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {access,readFile} from 'node:fs/promises';
+import {access,readFile,readdir} from 'node:fs/promises';
 import {test} from 'node:test';
 import {act2Chapters,act2Plans} from '../../shared/act2-data.mjs';
 import {authored} from '../src/cte/campaign-pilot.mjs';
@@ -8,7 +8,7 @@ const root=new URL('../../',import.meta.url),json=async path=>JSON.parse(await r
 const list=x=>x===undefined?[]:Array.isArray(x)?x:[x];
 const chapters=await act2Chapters(),plans=act2Plans(chapters);
 const conditions=new Set(['done','flag','is','broken','gone','alive','within','by','round','since','count','near','clear','any','all','not','r','who']);
-const effects=new Set(['if','sound','set','unset','count','say','note','spawn','done','wake','free','dispel','reveal','walk','follow','halt','stance','enter','leave','warp','mark','heal','bell','crush','remember','keep']);
+const effects=new Set(['if','sound','set','unset','count','say','note','spawn','done','wake','free','dispel','reveal','walk','gather','follow','halt','stance','enter','leave','warp','mark','heal','bell','crush','remember','keep']);
 const kinds=new Set(['interact','rescue','reach','destroy','defeat','clear','hold','escort','when']);
 
 // Everything a chapter's data speaks of, gathered once.
@@ -41,7 +41,7 @@ function read(plan){
       if(verb==='done')done.add(v);
       if(verb==='wake'||verb==='dispel')list(v).forEach(id=>groups.add(id));
       if(verb==='free'||verb==='halt'||verb==='leave')list(v).forEach(id=>units.add(id));
-      if(verb==='walk'){list(v.units).forEach(id=>units.add(id));at.add(v.to);}
+      if(verb==='walk'||verb==='gather'){list(v.units).forEach(id=>units.add(id));at.add(v.to);}
       if(verb==='follow'){list(v.units).forEach(id=>units.add(id));units.add(v.to);}
       if(verb==='stance')list(v.units).forEach(id=>units.add(id));
       if(verb==='enter'){list(v.units??v).forEach(id=>units.add(id));if(v.at)at.add(v.at);}
@@ -91,4 +91,14 @@ for(const [stage,plan] of Object.entries(plans))test(`${stage} · 자료가 스�
   for(const id of use.groups)assert(roles.has(id)||actorSites[id]||spawned.has(id),'지도에 없는 무리 '+id);
   for(const u of plan.units??[])assert(actorSites[u.id]||u.offstage,'자리 없는 사람 '+u.id);
   for(const key of Object.keys(told.events??{}))if(key.startsWith('trace-'))assert(anchors[key],'지도에 없는 흔적 '+key);
+});
+
+test('whatever others ask of the journey, the journey offers',async()=>{
+  const base=new URL('../../',import.meta.url),names=async dir=>(await readdir(new URL(dir,base),{recursive:true})).filter(f=>/\.m?js$/.test(f)).map(f=>dir+f);
+  const own=await readFile(new URL('shared/runtime/act2-journey.js',base),'utf8');
+  const offered=new Set(/G\.HonroAct2Journey=\{([^}]*)\}/.exec(own)[1].split(',').map(x=>x.split(':')[0].trim()));
+  for(const file of [...await names('shared/runtime/'),...await names('topview/src/')]){
+    const text=await readFile(new URL(file,base),'utf8');
+    for(const [,name] of text.matchAll(/HonroAct2Journey(?:\?)?\.(\w+)/g))assert(offered.has(name),`${file} · ${name}`);
+  }
 });

@@ -3437,15 +3437,15 @@
       "asset": "cave-stalactite",
       "id": "hang0-1",
       "kind": "doodad",
-      "rotation": 4.43,
-      "scale": 1.537,
+      "rotation": 6.271,
+      "scale": 1.301,
       "surfaceId": "way-out-roof",
       "terrainMount": {
-        "triangleId": "way-out-roof/a/body.2877"
+        "triangleId": "way-out-roof/a/body.2261"
       },
-      "x": 72.34541,
-      "y": 49.06781,
-      "z": 13.75667
+      "x": 51.40598,
+      "y": 45.6529,
+      "z": 11.06
     },
     {
       "asset": "cave-stalactite",
@@ -3455,11 +3455,11 @@
       "scale": 1.585,
       "surfaceId": "way-out-roof",
       "terrainMount": {
-        "triangleId": "way-out-roof/a/body.4255"
+        "triangleId": "way-out-roof/a/body.4253"
       },
-      "x": 65.94674,
-      "y": 59.57794,
-      "z": 10.55
+      "x": 64.11076,
+      "y": 59.63983,
+      "z": 10.51667
     },
     {
       "asset": "cave-root",
@@ -3476,18 +3476,18 @@
       "z": 7.18333
     },
     {
-      "asset": "cave-root",
+      "asset": "cave-stalactite",
       "id": "hang0-4",
       "kind": "doodad",
-      "rotation": 5.2,
-      "scale": 1.31,
+      "rotation": 2.046,
+      "scale": 1.27,
       "surfaceId": "way-out-roof",
       "terrainMount": {
-        "triangleId": "way-out-roof/a/body.4252"
+        "triangleId": "way-out-roof/a/body.5326"
       },
-      "x": 64.11076,
-      "y": 59.63983,
-      "z": 10.51667
+      "x": 41.11061,
+      "y": 65.73763,
+      "z": 9.30667
     },
     {
       "asset": "cave-stalactite",
@@ -3507,25 +3507,53 @@
       "asset": "cave-root",
       "id": "hang0-6",
       "kind": "doodad",
+      "rotation": 0.981,
+      "scale": 1.546,
+      "surfaceId": "way-out-roof",
+      "terrainMount": {
+        "triangleId": "way-out-roof/a/body.2865"
+      },
+      "x": 67.97551,
+      "y": 49.06472,
+      "z": 12.38
+    },
+    {
+      "asset": "cave-stalactite",
+      "id": "hang0-7",
+      "kind": "doodad",
+      "rotation": 0.48,
+      "scale": 1.159,
+      "surfaceId": "way-out-roof",
+      "terrainMount": {
+        "triangleId": "way-out-roof/a/body.4093"
+      },
+      "x": 74.95709,
+      "y": 58.21164,
+      "z": 7.20333
+    },
+    {
+      "asset": "cave-root",
+      "id": "hang0-8",
+      "kind": "doodad",
       "rotation": 1.7,
       "scale": 1.519,
       "surfaceId": "way-out-roof",
       "terrainMount": {
-        "triangleId": "way-out-roof/a/body.4242"
+        "triangleId": "way-out-roof/a/body.4061"
       },
-      "x": 60.28763,
-      "y": 59.33961,
-      "z": 10.83
+      "x": 61.95841,
+      "y": 58.49365,
+      "z": 10.44333
     },
     {
       "asset": "cave-root",
-      "id": "hang0-7",
+      "id": "hang0-9",
       "kind": "doodad",
       "rotation": 4.015,
       "scale": 1.254,
       "surfaceId": "way-out-roof",
       "terrainMount": {
-        "triangleId": "way-out-roof/a/body.3220"
+        "triangleId": "way-out-roof/a/body.3218"
       },
       "x": 66.85224,
       "y": 51.61362,
@@ -3533,7 +3561,21 @@
     },
     {
       "asset": "cave-root",
-      "id": "hang0-8",
+      "id": "hang0-10",
+      "kind": "doodad",
+      "rotation": 0.446,
+      "scale": 1.389,
+      "surfaceId": "way-out-roof",
+      "terrainMount": {
+        "triangleId": "way-out-roof/a/body.6825"
+      },
+      "x": 25.5181,
+      "y": 74.22118,
+      "z": 8.25333
+    },
+    {
+      "asset": "cave-root",
+      "id": "hang0-11",
       "kind": "doodad",
       "rotation": 1.305,
       "scale": 1.569,
@@ -3546,88 +3588,46 @@
       "z": 8.13216
     },
     {
-      "asset": "cave-root",
-      "id": "hang0-9",
+      "asset": "cave-stalactite",
+      "id": "hang0-12",
       "kind": "doodad",
-      "rotation": 1.625,
-      "scale": 1.361,
+      "rotation": 0.803,
+      "scale": 1.504,
       "surfaceId": "way-out-roof",
       "terrainMount": {
-        "triangleId": "way-out-roof/a/body.5104"
+        "triangleId": "way-out-roof/a/body.6807"
       },
-      "x": 47.75334,
-      "y": 65.36634,
-      "z": 10.37667
+      "x": 16.17184,
+      "y": 73.84159,
+      "z": 8.92333
     },
     {
       "asset": "cave-root",
-      "id": "hang0-10",
+      "id": "hang0-13",
       "kind": "doodad",
       "rotation": 1.852,
       "scale": 1.566,
       "surfaceId": "way-out-roof",
       "terrainMount": {
-        "triangleId": "way-out-roof/a/body.1913"
+        "triangleId": "way-out-roof/a/body.1914"
       },
-      "x": 42.0167,
-      "y": 42.52551,
-      "z": 12.01667
-    },
-    {
-      "asset": "cave-stalactite",
-      "id": "hang0-11",
-      "kind": "doodad",
-      "rotation": 3.299,
-      "scale": 1.208,
-      "surfaceId": "way-out-roof",
-      "terrainMount": {
-        "triangleId": "way-out-roof/a/body.4460"
-      },
-      "x": 68.11582,
-      "y": 61.27581,
-      "z": 10.28
-    },
-    {
-      "asset": "cave-stalactite",
-      "id": "hang0-12",
-      "kind": "doodad",
-      "rotation": 4.938,
-      "scale": 1.426,
-      "surfaceId": "way-out-roof",
-      "terrainMount": {
-        "triangleId": "way-out-roof/a/body.5179"
-      },
-      "x": 77.11098,
-      "y": 65.01259,
-      "z": 10.40333
-    },
-    {
-      "asset": "cave-stalactite",
-      "id": "hang0-13",
-      "kind": "doodad",
-      "rotation": 4.947,
-      "scale": 1.583,
-      "surfaceId": "way-out-roof",
-      "terrainMount": {
-        "triangleId": "way-out-roof/a/body.5092"
-      },
-      "x": 43.08102,
-      "y": 65.0377,
-      "z": 9.65
+      "x": 42.31105,
+      "y": 43.10224,
+      "z": 12.47333
     },
     {
       "asset": "cave-stalactite",
       "id": "hang0-14",
       "kind": "doodad",
-      "rotation": 1.547,
-      "scale": 1.556,
+      "rotation": 3.294,
+      "scale": 1.193,
       "surfaceId": "way-out-roof",
       "terrainMount": {
-        "triangleId": "way-out-roof/a/body.2136"
+        "triangleId": "way-out-roof/a/body.4271"
       },
-      "x": 67.06237,
-      "y": 43.85261,
-      "z": 12.02333
+      "x": 71.75261,
+      "y": 59.54137,
+      "z": 10.50667
     }
   ],
   "environment": {
@@ -12353,9 +12353,9 @@
       2.206,
       2.019,
       1.728,
-      1.566,
+      1.565,
       1.501,
-      1.509,
+      1.508,
       1.557,
       1.574,
       1.528,
@@ -12522,12 +12522,12 @@
       2.76,
       2.677,
       2.581,
-      2.012,
-      1.481,
-      1.451,
-      1.451,
-      1.451,
-      1.454,
+      2.011,
+      1.48,
+      1.45,
+      1.45,
+      1.45,
+      1.453,
       1.475,
       1.458,
       1.403,
@@ -12693,13 +12693,13 @@
       3.741,
       3.608,
       2.858,
-      1.719,
-      1.451,
-      1.451,
-      1.451,
-      1.451,
-      1.451,
-      1.434,
+      1.712,
+      1.45,
+      1.45,
+      1.45,
+      1.45,
+      1.45,
+      1.433,
       1.405,
       1.383,
       1.372,
@@ -12863,14 +12863,14 @@
       4.299,
       4.317,
       3.86,
-      2.696,
-      1.586,
-      1.451,
-      1.451,
-      1.451,
-      1.451,
-      1.451,
-      1.431,
+      2.693,
+      1.556,
+      1.45,
+      1.45,
+      1.45,
+      1.45,
+      1.45,
+      1.43,
       1.398,
       1.378,
       1.348,
@@ -13034,14 +13034,14 @@
       4.351,
       4.24,
       3.542,
-      2.357,
-      1.534,
-      1.451,
-      1.451,
-      1.451,
-      1.451,
-      1.451,
-      1.42,
+      2.341,
+      1.512,
+      1.45,
+      1.45,
+      1.45,
+      1.45,
+      1.45,
+      1.419,
       1.4,
       1.389,
       1.331,
@@ -13207,11 +13207,11 @@
       3.176,
       2.093,
       1.471,
-      1.431,
+      1.43,
+      1.449,
       1.45,
-      1.451,
-      1.45,
-      1.431,
+      1.449,
+      1.43,
       1.402,
       1.4,
       1.396,
@@ -13380,7 +13380,7 @@
       1.426,
       1.401,
       1.413,
-      1.42,
+      1.419,
       1.413,
       1.401,
       1.4,
@@ -81318,7 +81318,7 @@
           21.45,
           21.4,
           21.37,
-          21.31,
+          21.3,
           21.3,
           21.25,
           21.24,
@@ -86736,7 +86736,7 @@
           7.83,
           2.93,
           1.92,
-          0.87,
+          0.86,
           -0.32,
           -1.01,
           -1.98,
@@ -86805,7 +86805,7 @@
           2.58,
           7.9,
           8.99,
-          9.62,
+          9.61,
           9.9,
           10.08,
           9.93,

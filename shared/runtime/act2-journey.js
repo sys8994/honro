@@ -167,6 +167,8 @@ const verbs={
  // Several who go to one place stand about it, not in one another.
  walk:(app,v)=>{const walks=state(app.engine.b).walks,ids=list(v.units);for(const [k,id] of ids.entries()){walks[id]={to:v.to,...(k?{slot:k}:{}),...(v.then?{then:v.then}:{}),...(v.speed?{speed:v.speed}:{})};}},
  follow:(app,v)=>{const walks=state(app.engine.b).walks;for(const id of list(v.units))walks[id]={follow:v.to,...(v.after?{after:v.after}:{})};},
+ // Whoever has fallen behind is there when the picture opens.
+ gather:(app,v)=>{field()?.journeyGather?.(app.engine,list(v.units),v.to);},
  halt:(app,v)=>{for(const id of list(v))delete state(app.engine.b).walks[id];},
  stance:(app,v)=>{for(const id of list(v.units)){const u=unit(app.engine.b,id);if(u){if(v.is)u.tvStance=v.is;else delete u.tvStance;}}},
  enter:(app,v)=>{for(const id of list(v.units||v)){const b=app.engine.b,s=state(b),u=s.hidden[id];if(!u)continue;delete s.hidden[id];b.units.push(u);if(v.at)field()?.journeyPlace?.(app.engine,u,v.at);}b0(app);},
@@ -212,7 +214,14 @@ function complete(app,s,actor,how){
  if(!beat(app,key)&&s.note)app.event(s.note,{kind:'narration',source:'objective:'+s.id});
  app.dirty=true;
 }
+// What someone stops to look at is spoken of there and then, not when the turn
+// has gone by.
+function atOnce(app,say){app.storyAtOnce=true;try{return say();}finally{delete app.storyAtOnce;}}
 function use(app,m){
+ const s=steps(app.engine.b).find(q=>q.id===m.id)||uses(app.engine.b).find(q=>q.id===m.id);
+ return s?.free?atOnce(app,()=>act(app,m)):act(app,m);
+}
+function act(app,m){
  const e=app.engine,b=e.b;
  if(!eligibility(app,m).ok)return false;
  const s=steps(b).find(q=>q.id===m.id),O=G.HonroObjectiveContributions;
@@ -267,8 +276,11 @@ function rules(app){
   const on=test(b,r.when);
   if(r.again){if(!on){delete s.fired[r.id];continue;}if(s.fired[r.id])continue;}
   if(!on){if(r.each)s.fired[r.id]=b.round;continue;}
-  const ctx={};
-  if(!run(app,r.do,ctx))continue;
+  const ctx={},u=app.engine.active;
+  // Come to a place on foot, or touched: the words belong to that moment. What
+  // a shot sets off is told when the shot is over.
+  const calm=r.now&&b.phase==='aim'&&hero(u)&&!u.airborne&&!u.jumping,go=()=>run(app,r.do,ctx);
+  if(!(calm?atOnce(app,go):go()))continue;
   s.fired[r.id]=r.each?b.round:b.round||1;
   if(ctx.warped)delete s.fired[r.id];
   if(app.dialogue)return;
@@ -385,5 +397,5 @@ for(const [name,own] of Object.entries(mine)){
  const before=A[name];
  A[name]=(...args)=>active(battle(args))?own(...args):before(...args);
 }
-G.HonroAct2Journey={author,active,spec,state,test,run,near,within,point,offered,open,target,flag,prepareFresh,satisfied,steps,readySteps,members};
+G.HonroAct2Journey={author,active,atOnce,spec,state,test,run,near,within,point,offered,open,target,flag,prepareFresh,satisfied,steps,readySteps,members};
 })(globalThis);

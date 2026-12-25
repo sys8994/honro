@@ -43,6 +43,16 @@
    "surfaceId": "ground",
    "heightRange": [0.7, 1.5]
   },
+  "trunk-east": {
+   "xy": [98.34, 42.1],
+   "surfaceId": "ground",
+   "heightRange": [1.05, 1.85]
+  },
+  "trunk-west": {
+   "xy": [96.07, 43.56],
+   "surfaceId": "ground",
+   "heightRange": [1.05, 1.85]
+  },
   "out": {
    "xy": [121, 43.2],
    "surfaceId": "ground",
@@ -101,7 +111,7 @@
   "trace-hearth": {
    "xy": [105.4, 55],
    "surfaceId": "ground",
-   "heightRange": [0.58, 1.38]
+   "heightRange": [0.6, 1.4]
   },
   "exit": "out"
  },

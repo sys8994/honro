@@ -38,7 +38,7 @@ k.scatter({id:'dawn-wood',of:{pine_a:55,pine_b:45},step:2.9,scale:[.95,1.55],way
 k.brush({density:1}).scree({density:.7}).cover().cavern({density:.4});
 k.hang({on:'way-out-roof',count:14});
 
-k.anchors({start:[20.6,59.6],'way-1':[32.4,51.8],'way-2':[45,51.4],'way-3':[62,46],'way-4':[83.6,47],tree:[97.4,45.4],arrow:[95.6,44.8],'tree-side':[100,49.6],out:[121,43.2],
+k.anchors({start:[20.6,59.6],'way-1':[32.4,51.8],'way-2':[45,51.4],'way-3':[62,46],'way-4':[83.6,47],tree:[97.4,45.4],arrow:[95.6,44.8],'tree-side':[100,49.6],'trunk-east':[98.34,42.1],'trunk-west':[96.07,43.56],out:[121,43.2],
   passage:[58,46.4],mouth:[80,46.8],dawn:[112,50],
   'npc-seokgong':[17.4,61.8],'npc-gilchan':[16.4,59.6],'npc-okbun':[18.4,64],'npc-child':[19.6,63.6],'npc-mansu':[15.8,62.4],'npc-jeja':[17,65],
   'trace-shoes':[89,50],'trace-hearth':[105.4,55],exit:'out'});

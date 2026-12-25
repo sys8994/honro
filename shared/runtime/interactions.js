@@ -71,7 +71,8 @@ function use(app,m){const ok=eligibility(app,m);if(!ok.ok)return false;if(m?.act
  if(m.action==='act2'){const used=G.HonroAct2.use(app,m);refresh(app);return used;}
  if(m.action==='readSite'){
   m.collected=true;
-  const read=linesFor(app,m);app.sayLines(read.length?read:G.HonroStoryContent.scene(m.id,m.label,[['서술',m.text,{optional:true}]]));
+  const read=linesFor(app,m),say=()=>app.sayLines(read.length?read:G.HonroStoryContent.scene(m.id,m.label,[['서술',m.text,{optional:true}]]));
+  if(G.HonroAct2Journey?.active(b))G.HonroAct2Journey.atOnce(app,say);else say();
   app.dirty=true;refresh(app);return true;
  }
  if(m.action==='climbSite'){

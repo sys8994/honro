@@ -77,7 +77,7 @@ function previousIndex(app){const d=app.dialogue;if(!d||d.staging&&!d.staging.co
 function previous(app){const index=previousIndex(app);if(index<0||app.storyHistoryOpen||G.HonroTopview?.cutscenes?.advance(app,()=>previous(app))===false)return;G.HonroStoryStaging?.lineEnd(app);app.dialogue.index=index;draw(app);}
 // The marker is presentation-only and deliberately excluded from saved dialogue.
 function messageSound(app){const d=app.dialogue;if(!d)return;const key=d.staging&&!d.staging.complete?`motion:${d.staging.cursor}`:`line:${d.index}`;if(app.storySoundDialogue===d&&app.storySoundKey===key)return;app.storySoundDialogue=d;app.storySoundKey=key;app.audio?.play('dialogue');}
-function waitForActor(app){const b=app.engine.b;return app.actorBoundary?{afterAction:b.honroState.actorTurnSerial||0}:{afterAction:(b.honroState.actorTurnSerial||0)+1,waitActor:app.engine.enemyEventActor??b.active,waitRound:b.round};}
+function waitForActor(app){const b=app.engine.b;return app.actorBoundary||app.storyAtOnce?{afterAction:b.honroState.actorTurnSerial||0}:{afterAction:(b.honroState.actorTurnSerial||0)+1,waitActor:app.engine.enemyEventActor??b.active,waitRound:b.round};}
 // Where nobody fights there is no turn to wait for.
 function ready(app,meta){if(app.engine.noncombatWalk?.()||G.HonroStage19Farewell?.active(app.engine.b))return true;const b=app.engine.b,u=b.units.find(u=>u.id===meta.waitActor);return (b.honroState.actorTurnSerial||0)>=(meta.afterAction||0)&&(!meta.waitActor||b.round>meta.waitRound||!u||u.acted||u.dead||app.actorBoundary===u.id);}
 // Retire only the old mechanical recovery notice, including queued saves.
@@ -1003,7 +1003,8 @@ function use(app,m){const ok=eligibility(app,m);if(!ok.ok)return false;if(m?.act
  if(m.action==='act2'){const used=G.HonroAct2.use(app,m);refresh(app);return used;}
  if(m.action==='readSite'){
   m.collected=true;
-  const read=linesFor(app,m);app.sayLines(read.length?read:G.HonroStoryContent.scene(m.id,m.label,[['서술',m.text,{optional:true}]]));
+  const read=linesFor(app,m),say=()=>app.sayLines(read.length?read:G.HonroStoryContent.scene(m.id,m.label,[['서술',m.text,{optional:true}]]));
+  if(G.HonroAct2Journey?.active(b))G.HonroAct2Journey.atOnce(app,say);else say();
   app.dirty=true;refresh(app);return true;
  }
  if(m.action==='climbSite'){
