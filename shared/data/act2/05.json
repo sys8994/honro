@@ -4,7 +4,7 @@
   "steps": [
     {"id":"sluice","kind":"interact","label":"수문의 축","title":"잠긴 수문","verb":"축 살피기","effects":[{"set":"narrow-open"}]},
     {"id":"wheel","kind":"interact","label":"벼랑의 손잡이","title":"바깥쪽 손잡이","verb":"손잡이 돌리기",
-     "effects":[{"set":"drained"}]},
+     "effects":[{"set":"drained"},{"sound":"drain"}]},
     {"id":"out","kind":"reach","label":"절 아래 돌계단","title":"절 아래 돌계단","radius":3.4}
   ],
   "uses": [
@@ -18,7 +18,7 @@
   "rules": [
     {"id":"from-high","when":{"is":["way","high"]},"do":[{"say":"from-high"}]},
     {"id":"above","now":true,"when":{"near":"summit","r":5},"do":[{"set":"summit"},{"say":"summit"}]},
-    {"id":"behind","now":true,"when":{"all":[{"done":"wheel"},{"near":"cave-mouth","r":3.4}]},"do":[{"say":"stone"}]},
+    {"id":"behind","now":true,"when":{"all":[{"done":"wheel"},{"near":"cave-mouth","r":3.4}]},"do":[{"sound":"stone"},{"say":"stone"}]},
     {"id":"scratches","when":{"all":[{"flag":"drained"},{"near":"scratches","r":6}]},"do":[{"say":"scratches"}]},
     {"id":"from-water","when":{"all":[{"flag":"drained"},{"near":"narrow-foot","r":7}]},"do":[{"spawn":"from-water"}]}
   ],
