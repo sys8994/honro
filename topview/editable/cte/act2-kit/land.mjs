@@ -181,7 +181,9 @@ export function sculpt(plan){
     const L=Math.hypot(b.end[0]-b.start[0],b.end[1]-b.start[1]),u=[(b.end[0]-b.start[0])/L,(b.end[1]-b.start[1])/L],box=boxOf([b.start,b.end]);
     for(const [e,sgn,ez] of [[b.start,-1,b.z[0]],[b.end,1,b.z[1]]])each([...e,...e],9,(x,y,k)=>{
       const dx=x-e[0],dy=y-e[1],a=(dx*u[0]+dy*u[1])*sgn,c=Math.abs(dx*-u[1]+dy*u[0]);
-      if(a>-1.7&&a<2.6&&c<b.width/2+1.7){z[k]=ez;tread[k]=1;return;}
+      // Under a deck that slopes away the sill slopes with it.
+      const far=sgn<0?b.z[1]:b.z[0],dip=far<ez?(ez-far)*Math.max(0,.3-a)/L+(a<.3?.03:0):0;
+      if(a>-1.7&&a<2.6&&c<b.width/2+1.7){z[k]=ez-dip;tread[k]=1;return;}
       const d=Math.hypot(Math.max(0,a-2.6),Math.max(0,c-b.width/2-1.7));
       if(a>.2&&d<4.6&&Math.abs(z[k]-ez)<2.4)z[k]=lerp(ez,z[k],smooth(d,-.8,4.6));
     });

@@ -27,7 +27,7 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
   const doodads=JSON.parse(fs.readFileSync(path.join(root,'topview/editable/terrain/doodads.json')));
   const plan={seed,play,grid:{...grid,cell},masses:[],trails:[],shelves:[],forms:[],caves:[],chasms:[],streams:[],pools:[],ponds:[],
     galleries:[],tunnels:[],bridges:[],pads:[],mounds:[],touches:[],grain:cave?{relief:0,swell:.9,rib:1.5,bed:.8,layer:2.4,dip:[.05,.03]}:{relief:8,swell:3.2,rib:1.25,bed:.62,layer:3.1,dip:[.03,.02]}};
-  const crags=[],autoCrags=[],raw=[],props=[],wild=[],hangs=[],locations=[],routes=[],painters=[],structures=[],missing=[];
+  const crags=[],autoCrags=[],raw=[],props=[],wild=[],hangs=[],locations=[],routes=[],painters=[],structures=[],missing=[],stood=[];
   const story={anchors:{},actorSites:{},spawnSites:{},placements:{},triggerRadii:{},veils:[],rest:null};
   let land;
   const dirty=()=>{if(land)throw Error('높이를 읽은 뒤에는 지형을 바꿀 수 없습니다. ground()를 뒤로 옮기세요.');};
@@ -84,8 +84,8 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
         ...(axes&&{modelAxes:axes}),...(tint!==undefined&&{modelTint:tint}),...(state&&{state}),...o,reach:wide});return k;},
     /** A thing in two states at one place: before the flag, and after it. */
     twin(id,[before,after],at,{flag=id,...o}={}){k.prop(id,before,at,{...o,state:{flag,is:false}});return k.prop(id+'-after',after,at,{...o,state:{flag,is:true}});},
-    /** One great work in parts, all on the same origin at height z: {name:[asset,{flag,is}?]}. The first part carries the id. */
-    work(id,at,z,parts,o={}){Object.entries(parts).forEach(([name,[asset,state,more]],i)=>k.prop(i?name:id,asset,at,{...o,...more,pad:false,airborne:true,z:round(z+.01),part:id,...(state&&{state})}));return k;},
+    /** One great work in parts, all on the same origin at height z: {name:[asset,{flag,is}?]}. The first part carries the id. `stand`: its tops are floors for sites that give a z. */
+    work(id,at,z,parts,{stand,...o}={}){if(stand)stood.push(...Object.keys(parts).map((name,i)=>(i?name:id)+'/solid/'));Object.entries(parts).forEach(([name,[asset,state,more]],i)=>k.prop(i?name:id,asset,at,{...o,...more,pad:false,airborne:true,z:round(z+.01),part:id,...(state&&{state})}));return k;},
     /** One thing on the wall or ceiling face nearest to [x,y,z]. */
     mount(id,asset,at,o={}){if(!doodads[asset]){missing.push(`${asset} (${id})`);return k;}hangs.push({id,asset,at,reach:4,...o});return k;},
     /** Many: {of, count, scale, on:bodyId, where(x,y,z)->0..1}. */
@@ -252,7 +252,7 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
     const floors=new Set(['ground',...plan.galleries.map(g=>g.id),...plan.bridges.map(b=>b.id)]);
     const bind=(at,on)=>{
       if(typeof at==='string')return at;
-      const s=collision.support(at[0],at[1],Number.isFinite(at[2])?at[2]+1.2:Infinity,f=>f.landable&&(on?f.surfaceId===on:floors.has(f.surfaceId)));
+      const s=collision.support(at[0],at[1],Number.isFinite(at[2])?at[2]+1.2:Infinity,f=>f.landable&&(on?f.surfaceId===on:floors.has(f.surfaceId)||Number.isFinite(at[2])&&stood.some(id=>f.surfaceId.startsWith(id))));
       if(!s){log(`! (${at.join(', ')}) ${on??''}: 디딜 면이 없습니다. 그 자리의 땅은 ${land.at(...at).toFixed(1)} m`);process.exitCode=1;}
       const z=s?.z??at[2]??0;
       return {xy:[round(at[0],2),round(at[1],2)],surfaceId:s?.surfaceId??'ground',heightRange:[round(z-.4,2),round(z+.4,2)]};
