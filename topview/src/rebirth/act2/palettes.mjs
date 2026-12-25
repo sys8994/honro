@@ -45,3 +45,18 @@ export const forestMorning={
   exposure:1.16,saturation:1.09,contrast:1.18,vignette:.31,bloom:.08,
   shadowsTint:c(-.007,.004,.012),lightsTint:c(.008,.005,-.008),aoTint:c(.40,.48,.52),outline:c(.70,.82,.80),
 };
+
+// Above the cloud: hard white noon, blue only in the shade. No gold.
+export const noon={
+  ...daylight,closed:0,halo:0,pool:.30,soft:1.1,clearAbove:[.8,.6],shaftShape:[34,.09,-3],
+  sun:c(1,.965,.90),strength:12.5,direction:polar(-38,56),skySun:polar(-38,56),shadow:.97,
+  sky:c(.44,.64,.90),ground:c(.40,.46,.50),fill:1.45,environment:1.35,
+  zenith:c(.055,.165,.40),middle:c(.215,.43,.71),rim:c(.84,.93,1.0),glow:c(.42,.42,.36),ember:c(.03,.03,.03),
+  cloudLit:c(1.42,1.43,1.41),cloudShade:c(.40,.55,.74),sunDisk:c(8,8,7.4),cloudShape:[.30,.40,.10,.38],
+  earth:c(.42,.50,.56),woods:c(.50,.60,.68),
+  fogColor:c(.72,.86,.97),fogGlow:c(1.0,1.0,.95),fogShape:[0,.10,0,.00012],fogPhase:[.55,.30,30],
+  farWood:[90,190,0,0],hollow:[-1e3,4,0,2],shaft:c(.012,.012,.012),
+  ridgeSun:c(.9,.95,1),ridgeSky:c(.62,.80,1),ridgeHaze:[.0036,.62,.99,-1.0],
+  exposure:1.36,saturation:1.20,contrast:1.62,vignette:.22,bloom:.085,
+  shadowsTint:c(-.006,.001,.012),lightsTint:c(.004,.003,-.002),aoTint:c(.46,.54,.62),outline:c(.7,.8,.9),
+};

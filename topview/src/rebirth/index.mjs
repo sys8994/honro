@@ -156,7 +156,7 @@ export async function openRebirth(packet){
     sound:opening?createPlaceSound:null,
     // One attachment per live renderer.
     attach(renderer,world){
-      const pipeline=createPipeline(renderer,look.fog);
+      const pipeline=createPipeline(renderer,look.fog,pass?.veil);
       pass?.mount(world,renderer);
       if(vista)world.add(vista.far);
       const filter=()=>createSkyEnvironment(renderer,look,Array.from({length:opening?moodCount:look.fixed?1:2},(_,t)=>({apply:()=>look.apply(t),
@@ -207,7 +207,7 @@ export async function openRebirth(packet){
           outline.rbRim.value.setRGB(...look.light('outline',arrival));
           shadow.intensity=look.mix('shadow',arrival);
           // Turned round, the radius says that no day exists past the edge of this shadow map.
-          if(chapter)shadow.radius=(look.mix('soft',arrival)||1.05)*(look.mix('closed',arrival)>.5?-1:1);
+          if(chapter)shadow.radius=(look.mix('soft',arrival)||1.05)*(look.closed(arrival)>.5?-1:1);
           pipeline.beyond=shadow.radius<0?2:1;
           const {grade,compose}=pipeline;
           grade.exposure.value=look.mix('exposure',arrival);grade.saturation.value=look.mix('saturation',arrival);
@@ -215,7 +215,7 @@ export async function openRebirth(packet){
           grade.bloomGain.value=look.mix('bloom',arrival);
           grade.shadowsTint.value.fromArray(look.mix('shadowsTint',arrival));grade.lightsTint.value.fromArray(look.mix('lightsTint',arrival));
           compose.shaftColor.value.setRGB(...look.mix('shaft',arrival));compose.aoTint.value.setRGB(...look.mix('aoTint',arrival));
-          if(!opening&&weather&&!(traits?.underground&&look.mix('closed',arrival)>.5)){
+          if(!opening&&weather&&!(traits?.underground&&look.closed(arrival)>.5)){
             sun.intensity*=weather.key;hemisphere.intensity*=weather.fill;
             shadow.intensity*=.36+.64*weather.key;
           }

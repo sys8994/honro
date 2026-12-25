@@ -140,14 +140,17 @@ export function createLook(profile='inn',own=null){
   // light hands over to the other in the dark instead of wheeling round.
   const change=moods.length-2,handover=t=>profile!=='inn'||t<=change?-1:Math.min(1,t-change);
   const key=t=>{const f=handover(t);return f<0?direction('direction',t):new THREE.Vector3(...moods[change+(f<.5?0:1)].direction).normalize();};
-  const strength=t=>{const f=handover(t);return mix('strength',t)*(f<0?1:Math.min(1,Math.abs(2*f-1)*1.25));};
+  const strength=t=>{const f=handover(t);return mix('strength',ahead(t))*(f<0?1:Math.min(1,Math.abs(2*f-1)*1.25));};
+  // Out of a cave the mouth blazes long before the ground under one's feet is lit.
+  const ahead=t=>{const [a,b,f]=span('closed',t),s=THREE.MathUtils.smoothstep;return a===b?t:t-f+(a>b?s(f,0,.24):s(f,.76,1));};
+  const closed=t=>mix('closed',ahead(t)),outside=/^(zenith|middle|rim|glow|ember|cloudLit|cloudShade|sunDisk)$/;
   function apply(t){
-    for(const k of colors)sky[k].value.setRGB(...light(k,t));
+    for(const k of colors)sky[k].value.setRGB(...light(k,outside.test(k)?ahead(t):t));
     sky.skySun.value.copy(direction('skySun',t));
     const drift=sky.cloudShape.value.z;
     const [cover,density,high]=mix('cloudShape',t);sky.cloudShape.value.set(cover,density,drift,high);
     sky.starlight.value=mix('starlight',t);sky.moonlight.value=mix('moonlight',t);
-    sky.closed.value=mix('closed',t);
+    sky.closed.value=closed(t);
     sky.ridgeHaze.value.fromArray(mix('ridgeHaze',t));
     fog.fogColor.value.setRGB(...light('fogColor',t));fog.fogGlow.value.setRGB(...light('fogGlow',t));
     fog.fogShape.value.fromArray(mix('fogShape',t));fog.fogPhase.value.fromArray(mix('fogPhase',t));
@@ -155,5 +158,5 @@ export function createLook(profile='inn',own=null){
     fog.sunDir.value.copy(direction('direction',t));
   }
   apply(0);
-  return {sky,fog,apply,mix,light,direction,key,strength,dusk,nightfall,phase,fixed:dusk===nightfall};
+  return {sky,fog,apply,mix,closed,light,direction,key,strength,dusk,nightfall,phase,fixed:dusk===nightfall};
 }
