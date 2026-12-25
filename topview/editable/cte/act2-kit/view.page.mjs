@@ -95,7 +95,10 @@ export function shoot({at,z,surfaceId,mode='tactical',yaw=0,pitch,zoom=1,eye,tar
   report.updateCamera?.(lens,h);
   terrain.update(time,false);
   world.updateMatrixWorld(true);
-  const battle={honroStage:packet.campaign?.stage??0,units:[],round:1,honroJourney:{steps:{},flags:scene.flags,holds:{},seen:{}}};
+  // A chapter's light follows the place in view.
+  const seen=foot??(eye&&{x:eye[0],y:eye[1],z:eye[2]})??{x:0,y:0,z:0};
+  const battle={honroStage:packet.campaign?.stage??0,units:[{id:'p-archer',hpx:{position:{x:seen.x,y:seen.y,z:seen.z}}}],round:1,honroJourney:{steps:{},flags:scene.flags,holds:{},seen:{}}};
+  rebirth?.pass?.update(battle,0,lens);
   const stub={reducedMotion:{matches:false},actors3d:{entries:new Map()}};
   const paint=()=>lighting.render(lens,new Map(),null,stub,battle,sky,time,undefined,0,focus);
   paint();paint();

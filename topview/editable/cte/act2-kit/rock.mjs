@@ -97,7 +97,7 @@ export function roofOf(cave,land,seed){
   for(let i=0;i<parts.length;i+=60)bodies.push(shell(cave.id+'-teeth'+(i?i/60:''),parts.slice(i,i+60),flags));
   return bodies;
 }
-/** Rock one walks on and under. Its flat top is exactly z. */
+/** Rock one walks on and under. Its flat top is exactly z. `arch:{from,to,deep}`: a natural bridge, thin in the middle and rooted `deep` metres down at both ends. */
 export function galleryOf(g,land,seed){
   const s0=seed+seedOf(g.id)%9973;
   let box=[Infinity,Infinity,-Infinity,-Infinity];
@@ -109,7 +109,9 @@ export function galleryOf(g,land,seed){
     // A broken face at the lip, a deeper root towards the rock that holds it.
     let low=g.z-.75-.75*fbm(x*.55,y*.55,2,s0+5)-g.thick*smooth(d,-.4,2.4)*(.65+.8*fbm(x*.2,y*.2,3,s0+3))-(ridged(x*.28,y*.28,2,s0+7)-.4)*.9;
     low-=1.5*smooth(below,g.z-6,g.z-1.2);
-    if(below<g.z-3.2)low=Math.min(g.z-.7,Math.max(low,below+2.7));
+    if(g.arch){const [[ax,ay],[bx,by]]=[g.arch.from,g.arch.to],s=clamp(((x-ax)*(bx-ax)+(y-ay)*(by-ay))/((bx-ax)**2+(by-ay)**2)),t=Math.abs(s*2-1);
+      low=Math.min(g.z-.8,g.z-.9-.5*fbm(x*.7,y*.7,2,s0+9)-(g.arch.deep??6)*(1-Math.sqrt(Math.max(0,1-t**2.4)))-(ridged(x*.5,y*.5,2,s0+7)-.5)*.6);}
+    else if(below<g.z-3.2)low=Math.min(g.z-.7,Math.max(low,below+2.7));
     return [low,g.z-.16*(1-edge)];
   });
   return shell(g.id,[part],{...(g.material&&{visualMaterial:g.material}),...(g.zone&&{environmentZone:g.zone})});

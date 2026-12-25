@@ -161,7 +161,8 @@ export function sculpt(plan){
   // The deep: walls that go on falling out of sight.
   const deep=new Float64Array(n).fill(99),held=new Uint8Array(n);
   for(const a of plan.chasms){
-    const edge=footprint(a.shape,a.soft);
+    // `except`: what stands in the middle of the drop.
+    const outer=footprint(a.shape,a.soft),stands=a.except&&footprint(a.except,3),edge=stands?(x,y)=>Math.max(outer(x,y),-stands(x,y)):outer;
     a.edge=(x,y)=>edge(x,y)+(fbm(x*.10,y*.10,3,seed+81)-.5)*a.rough*2+(ridged(x*.27,y*.27,2,seed+83)-.5)*a.rough*.55;
     for(let k=0;k<n;k++){
       const x=X(k%nx),y=Y((k/nx)|0),guard=tread[k]>.35?smooth(way[k],-.2,1.2):1,d=a.edge(x,y);deep[k]=Math.min(deep[k],d);
