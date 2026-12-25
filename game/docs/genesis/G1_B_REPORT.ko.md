@@ -119,11 +119,13 @@
 생성물은 원천 커밋에 넣지 않았다. **실행이나 검사 전에 빌드해야 한다.**
 
 ```sh
-npm ci && npm run build
+npm ci --ignore-scripts
+npm --prefix game ci
+npm run build
 python3 -m http.server 8000
 ```
 
-`http://127.0.0.1:8000/`을 열고 새 여정을 고른다. 이 원천으로 묶은 실행본은 `preview/genesis-g1-journey` 브랜치에 있다. 저장은 정식판, G0, G1-A와 섞이지 않는다. 산길은 W를 누르고 있으면 끝까지 간다. 전투는 Z 조준, A·D 방향, W·S 높이, Space를 눌렀다 놓아 발사, F 턴 종료다. 처음의 두 저녁은 새 여정에서만 나온다. 2장 쉼터의 귀갓길 장면은 처음 도착한 밤에 한 번 나온다.
+`http://127.0.0.1:8000/`을 열고 새 여정을 고른다. 이 원천으로 묶은 실행본은 `preview/genesis-g1-journey` 브랜치에 있고, 새로 받은 사본에서 위 순서로 빌드해 묶은 것과 바이트까지 같다. 저장은 정식판, G0, G1-A와 섞이지 않는다. 산길은 W를 누르고 있으면 끝까지 간다. 전투는 Z 조준, A·D 방향, W·S 높이, Space를 눌렀다 놓아 발사, F 턴 종료다. 처음의 두 저녁은 새 여정에서만 나온다. 2장 쉼터의 귀갓길 장면은 처음 도착한 밤에 한 번 나온다.
 
 연출의 시간은 [two-evenings.mjs](../../../topview/src/rebirth/m1/two-evenings.mjs), [first-sight.mjs](../../../topview/src/rebirth/m1/first-sight.mjs), [road-home.mjs](../../../topview/src/rebirth/m1/road-home.mjs)에 있고 같은 이름의 검사가 순서를 지킨다. 방울은 `node tools/sfx/pack-bell.mjs <원본 녹음>`으로 다시 만든다.
 
