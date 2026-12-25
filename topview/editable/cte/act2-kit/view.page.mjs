@@ -12,14 +12,15 @@ import {terrainArt} from '../../../src/world3d-surface-art.mjs';
 import {objectArt} from '../../../src/world3d-object-art.mjs';
 import * as cut from '../../../src/world3d-camera-cutaway.mjs';
 import * as rebirthModule from '../../../src/rebirth/index.mjs';
+import {tacticalEye} from './lens.mjs';
 
 const rad=Math.PI/180;
 let scene;
 
-export async function open(look){
+export async function open(look,flags={}){
   const packet=await (await fetch('/packet.json')).json();
   // A scratch map may borrow the look of a registered field or of one profile.
-  if(look&&/^(act\d|practice)/.test(look))packet.cte.mapId=look;
+  if(look&&/-(cte\d+|g\d+)$|^practice/.test(look))packet.cte.mapId=look;
   else if(look)rebirthModule.fields?.set?.(packet.cte.mapId,look);
   const collision=buildWorldCollision(packet),map=cteRuntimeMap(packet);
   const world=new THREE.Scene(),landscape=new THREE.Group(),props=new THREE.Group(),dynamic=new THREE.Group();
@@ -48,7 +49,7 @@ export async function open(look){
     terrain.ground.find(m=>['grass','cteGround'].includes(m.userData.terrain)),art,canopy,terrain.textures);
   const lighting=worldLight(world,renderer,landscape,props,null,true,null,
     packet.environment?.look==='cave'?'cave':null,packet.placements,packet.environmentZones??[],packet.environment?.airReach,rebirth);
-  scene={packet,collision,map,world,renderer,canvas,rebirth,terrain,report,cutaway,sky,lighting,dynamic};
+  scene={flags,packet,collision,map,world,renderer,canvas,rebirth,terrain,report,cutaway,sky,lighting,dynamic};
   return {rebirth:!!rebirth,mapId:packet.cte.mapId,triangles:collision.stats.triangles};
 }
 
@@ -62,7 +63,7 @@ function figure(at,color=0x6f7482){
 }
 
 /** Places the lens as the game's first tactical frame does, or freely. */
-export function shoot({at,z,surfaceId,mode='tactical',yaw=0,pitch,zoom=1,eye,target,fov,w=960,h=600,figures=true,crowd=[],time=4,fog,late}){
+export function shoot({at,z,surfaceId,mode='tactical',yaw=0,pitch,zoom=1,eye,target,fov,w=960,h=600,figures=true,crowd=[],time=4,late}){
   const {collision,renderer,lighting,cutaway,packet,terrain,report,sky,world,rebirth}=scene;
   for(const o of [...world.children])if(o.userData.figure)world.remove(o);
   const support=(x,y,ceiling=Infinity,id)=>collision.support(x,y,ceiling,f=>f.landable&&(!id||f.surfaceId===id));
@@ -73,21 +74,17 @@ export function shoot({at,z,surfaceId,mode='tactical',yaw=0,pitch,zoom=1,eye,tar
   const lens=new THREE.PerspectiveCamera(fov??(mode==='tactical'?38:50),w/h,.08,260),note={};
   let focus=null;
   if(mode==='tactical'){
-    focus=new THREE.Vector3(foot.x,foot.z+1.72*.62,foot.y);
-    const wanted=(pitch??42)*rad,distance=(h>=w?23:16.3)/zoom,start={x:focus.x,y:focus.z,z:focus.y+.35},turn=yaw*rad;
-    const endAt=p=>({x:focus.x+Math.sin(turn)*Math.cos(p)*distance,y:focus.z+Math.cos(turn)*Math.cos(p)*distance,z:focus.y+Math.sin(p)*distance});
-    const reachAt=p=>cut.tacticalArmReach(collision,start,endAt(p));
-    const need=cut.tacticalClearTilt(reachAt,wanted,80*rad),tilt=need??wanted;
-    const end=endAt(tilt),reach=need===null?reachAt(wanted):1,free=!collision.solidAt(end,cut.structuralTerrain);
-    const t=need!==null?1:cut.openSky(collision,start)&&free?1:reach??1;
-    lens.position.set(start.x+(end.x-start.x)*t,start.z+(end.z-start.z)*t,start.y+(end.y-start.y)*t);
-    lens.lookAt(focus);
-    Object.assign(note,{arm:+(distance*t).toFixed(1),wanted:+distance.toFixed(1),pitch:Math.round(tilt/rad),blocked:t<1});
+    const shot=tacticalEye(packet,collision,foot,{yaw,pitch,distance:(h>=w?23:16.3)/zoom});
+    focus=new THREE.Vector3(shot.focus.x,shot.focus.z,shot.focus.y);
+    lens.position.set(shot.eye.x,shot.eye.z,shot.eye.y);lens.lookAt(focus);
+    Object.assign(note,{arm:shot.arm,wanted:+shot.wanted.toFixed(1),pitch:shot.pitch});
   }else if(eye){
     lens.position.set(eye[0],eye[2],eye[1]);lens.lookAt(target[0],target[2],target[1]);
   }else{ // eye level, just behind the shoulder
     const turn=yaw*rad,p=(pitch??4)*rad,back=mode==='far'?9:3.4,side=.5;
-    lens.position.set(foot.x+Math.sin(turn)*back+Math.cos(turn)*side,foot.z+1.55+back*Math.sin(p),foot.y+Math.cos(turn)*back-Math.sin(turn)*side);
+    const head={x:foot.x+Math.cos(turn)*side,y:foot.y-Math.sin(turn)*side,z:foot.z+1.75},behind={x:head.x+Math.sin(turn)*back,y:head.y+Math.cos(turn)*back,z:head.z-.2+back*Math.sin(p)};
+    const t=cut.tacticalArmReach(collision,head,behind)??0;
+    lens.position.set(head.x+(behind.x-head.x)*t,head.z+(behind.z-head.z)*t,head.y+(behind.y-head.y)*t);
     lens.lookAt(foot.x-Math.sin(turn)*20,foot.z+1.5-20*Math.tan(p),foot.y-Math.cos(turn)*20);
   }
   lens.updateProjectionMatrix();lens.updateMatrixWorld();
@@ -98,11 +95,10 @@ export function shoot({at,z,surfaceId,mode='tactical',yaw=0,pitch,zoom=1,eye,tar
   report.updateCamera?.(lens,h);
   terrain.update(time,false);
   world.updateMatrixWorld(true);
-  const battle={honroStage:packet.campaign?.stage??0,units:[],round:1};
+  const battle={honroStage:packet.campaign?.stage??0,units:[],round:1,honroJourney:{steps:{},flags:scene.flags,holds:{},seen:{}}};
   const stub={reducedMotion:{matches:false},actors3d:{entries:new Map()}};
   const paint=()=>lighting.render(lens,new Map(),null,stub,battle,sky,time,undefined,0,focus);
   paint();paint();
-  if(fog===0){renderer.toneMapping=THREE.NoToneMapping;}
   return {...note,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,error:renderer.getContext().getError()};
 }
 globalThis.kitView={open,shoot};
