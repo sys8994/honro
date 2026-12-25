@@ -2,8 +2,8 @@
 const river = {
   2:{
     title:'강 건너 상여길',
-    markers:{'marker-0':'북안 능선','marker-1':'남안 상여길','marker-3':'버들다리 너머 운구로','marker-5':'동쪽 여울 둥지'},
-    events:{'procession-seen':'남안의 상여가 나루 쪽으로 움직인다.','sniper-seen':'까마귀 떼가 여울을 가로질러 북안의 설오를 노린다.','right-cliff':'동쪽 여울의 새들이 날개를 펴고 강으로 나선다.'}
+    markers:{'marker-0':'서쪽 등성이','marker-1':'상여길','marker-3':'버들다리 너머 상여길','marker-5':'바위문 아래 여울'},
+    events:{'procession-seen':'강 건너 상여가 나루 쪽으로 움직인다.','sniper-seen':'까마귀 떼가 여울을 가로질러 서쪽 등성이를 노린다.','right-cliff':'나루 쪽 솔숲에서 짐승 소리가 난다.'}
   },
   5:{
     title:'폭포 틈의 한 발',
@@ -36,8 +36,6 @@ export function installRiverStory(){
   }
   const catalogue=G.HonroNarrativeCatalogue.data;
   const eventLines={
-    '2.events.sniper-seen':['까마귀가 물 위를 돌아 이쪽 강둑으로 옵니다!','상여 앞은 우리가 버틸 만하네. 자네 자리부터 지키게!'],
-    '2.events.right-cliff':['동쪽 여울에서도 날갯짓이 들리네! 나루에 닿을 때까지 저쪽을 맡아 주게!'],
     '5.lower-beasts.intactHolding':['물길진으로 산개가 달려옵니다! 제가 놈들을 쏠 테니 물살만 붙들어 주십시오!'],
     '5.lower-beasts.intactNotHolding':['물가 길로 산개가 달려옵니다! 진에 닿기 전에 막겠습니다!'],
     '5.lower-beasts.broken':['주박목은 끊었습니다! 이제 물굽이를 돌아오는 산개만 막겠습니다!']

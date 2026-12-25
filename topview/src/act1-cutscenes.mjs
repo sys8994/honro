@@ -7,7 +7,8 @@ const damheo=A('npc-damheo'), hwigyeom=A('npc-hwigyeom'), chunrye=A('npc-chunrye
 const boss=A('boss'), sodan=A('npc-sodan'), exit=P('exit'), west=M('receiver-west'), east=M('receiver-east');
 const gate=P('gate'), ledger=P('ledger'), stretcher=A('objective'), outer=P('sodan-binding');
 const ridge=P('ridge'), ritual=M('receiver-5'), cleat=A('cliff-cleat'), window=P('$window');
-const act=(actor,towards,pose,step=0)=>({actor,towards,pose,step});
+// `more`: {clip,rest,loop} for the whole body, `hold` keeps it over the next lines.
+const act=(actor,towards,pose,step=0,more)=>({actor,towards,pose,step,...more});
 const shot=(at,zoom,options={})=>({at,zoom,...options});
 // Anchor each opening view to its actual ground. Keep the subject above
 // the reader and leave subsequent actor and interaction shots in charge.
@@ -30,6 +31,23 @@ const talk=(eye,look,fov,to,over=8)=>({pair:[hero,witness],toward:P('lamp-shelte
 const twoOfThem=talk([-.35,4.7,1.62],[0,0,.86],40,{eye:[.10,4.0,1.56],look:[.05,0,.84]});
 const heHears=talk([.85,2.75,1.62],[-.42,0,1.02],38,{eye:[.80,2.45,1.60],look:[-.44,0,1.04]});
 const heTells=talk([-.95,2.75,1.60],[.02,0,1.00],39,{eye:[-.90,2.45,1.58],look:[.10,0,1.02]});
+// Chapter 2, in metres of the map: [east, south, height]. The valley under the
+// first ridge at dawn, the road on the far bank, and the ferry where it ends.
+const overMist={eye:[27.6,92.0,15.6],look:[52,88.4,9.8],fov:52,to:{eye:[29.2,91.3,15.3],look:[54,88.0,8.8],fov:48},over:6};
+const banners={eye:[44.6,94.2,6.0],look:[67.6,94.2,6.3],fov:21,to:{eye:[45.4,94.0,5.8],look:[67.8,94.4,6.2],fov:19},over:7};
+const atTheEdge={eye:[36.6,90.9,14.2],look:[32.9,89.0,14.45],fov:34,put:[.66,.27],to:{eye:[36.3,91.2,14.2],look:[32.9,89.0,14.45],fov:32},over:8};
+const fromTheRoad={eye:[63.9,91.5,4.55],look:[33.2,89.0,13.2],fov:50,put:[.42,.20],to:{eye:[63.75,91.4,4.55],look:[33.2,89.0,13.2],fov:48},over:9};
+const toWillowBridge={eye:[57.6,68.8,6.4],look:[46.4,62.0,2.9],fov:46,put:[.66,.36],to:{eye:[56.8,68.4,6.0],look:[46.2,62.0,2.9],fov:44},over:9};
+const hisName={eye:[35.9,86.9,14.5],look:[32.9,89.0,14.5],fov:34,put:[.66,.30],to:{eye:[35.7,87.0,14.5],look:[32.9,89.0,14.5],fov:32},over:8};
+const roundTheBier={eye:[62.3,97.0,5.7],look:[66.8,92.6,4.9],fov:42,put:[.66,.30],to:{eye:[62.9,97.2,5.6],look:[66.8,92.6,4.9],fov:40},over:9};
+const hisRoad={eye:[30.2,92.8,16.0],look:[33.0,88.9,14.2],fov:50,put:[.62,.36],to:{eye:[30.2,92.8,16.4],look:[33.0,88.9,14.2],fov:52},over:7};
+const setDown={eye:[45.8,23.0,4.6],look:[47.0,11,3.0],fov:42,to:{eye:[45.9,21.6,4.3],look:[47.0,11,3.1],fov:40},over:7};
+const twoMet={eye:[44.4,17.4,3.9],look:[43.9,12.2,3.7],fov:38,put:[.66,.27],to:{eye:[44.3,17.1,3.9],look:[43.9,12.2,3.7],fov:36},over:10};
+const herFather={eye:[50.9,15.7,3.8],look:[48.7,12.3,3.55],fov:36,put:[.66,.27],to:{eye:[50.8,15.5,3.8],look:[48.7,12.3,3.55],fov:34},over:9};
+const acrossBier={eye:[46.6,19.6,4.0],look:[46.9,12.3,3.55],fov:38,put:[.67,.27],to:{eye:[46.6,19.2,4.0],look:[46.9,12.3,3.55],fov:37},over:10};
+const tooLate={eye:[47.0,14.7,3.85],look:[44.75,12.9,3.8],fov:30,put:[.64,.27],to:{eye:[46.9,14.6,3.85],look:[44.75,12.9,3.8],fov:28},over:8};
+const stillness={eye:[46.95,20.6,4.2],look:[46.95,11,3.4],fov:38,to:{eye:[46.95,21.6,4.5],look:[46.95,10,3.6],fov:40},over:8};
+const goingDown={eye:[42.6,15.4,5.2],look:[47.2,6.4,3.1],fov:46,put:[.54,.52],to:{eye:[42.8,14.8,5.6],look:[47.4,4.2,3.2],fov:43},over:8};
 const pass={anchor:gate,eye:[1,18,3.5],look:[0,-2,3.4],fov:61};
 const cascade={anchor:P('shoreShot'),eye:[29,33,38.3],look:[-20,-55,22.3],fov:71};
 const emptyYard={anchor:P('bier'),eye:[-2,13,2.5],look:[0,0,1.4],fov:55};
@@ -82,17 +100,32 @@ export const act1Cutscenes={
     {at:2,shot:shot([exit],.95,{view:overPass}),gate:1.2}
   ]},
   '02-1':{stage:2,source:'2.story',story:['act1-v6:entry-2'],beats:[
-    {at:0,shot:shot([bier,P('procession')],.90,{near:18}),acts:[act(hero,bier,'guard')],gate:.9},
-    {at:1,shot:shot([bier,damheo,P('procession')],.92,{near:18}),acts:[act(damheo,hero,'point')],gate:1},
-    {at:3,shot:shot([P('safeDescentUpper'),P('safeDescentLower')],.89,{cut:true})},
-    {foley:'staff',at:4,shot:shot([bier,P('procession')],.91,{near:18,cut:true}),acts:[act(damheo,P('exit'),'staffSet')]}
+    {at:0,shot:shot([hero,bier],1,{cut:true,view:overMist})},
+    {at:1,shot:shot([bier],1,{cut:true,view:banners})},
+    {at:2,shot:shot([hero,bier],1,{cut:true,view:atTheEdge}),acts:[act(hero,bier,'guard')],gate:.9},
+    {at:3,shot:shot([damheo,hero],1,{cut:true,view:fromTheRoad}),acts:[act(damheo,hero,'beckon')],gate:1},
+    {at:4,shot:shot([damheo,P('rightBasin')],1,{cut:true,view:toWillowBridge}),acts:[act(damheo,P('rightBasin'),'point')],gate:.7},
+    {at:5,shot:shot([hero],1,{cut:true,view:hisName}),acts:[act(hero,bier,'resolve')]},
+    {foley:'staff',at:6,shot:shot([bier,damheo],1,{cut:true,view:roundTheBier}),acts:[act(damheo,hero,'staffSet'),act(yeonsil,bier,'bowHead',0,{hold:true})]},
+    {at:7,shot:shot([hero,bier],1,{cut:true,view:hisRoad}),acts:[act(hero,P('rightBasin'),'guard')],gate:.8}
   ]},
   '02-2':{stage:2,source:'2.outro',extra:['chapter.2.outro.hongman-name'],when:b=>b.phase==='won',beats:[
-    {at:0,shot:shot([bier,yeonsil,damheo,A('ally-bokman'),A('ally-baeksan')],1.04,{near:7}),acts:[act(damheo,bier,'staffSet'),act(A('ally-bokman'),bier,'inspect'),act(A('ally-baeksan'),bier,'guard')],gate:.9},
-    {at:5,shot:shot([yeonsil,bier],1.27),acts:[act(yeonsil,bier,'bowHead',.45)],gate:2.2},
-    {at:8,shot:shot([hero,bier],1.24,{near:6,cut:true}),acts:[act(hero,bier,'bowLow')],gate:1.15},
-    {at:10,shot:shot([yeonsil,bier,damheo],1.14,{near:7,cut:true}),acts:[act(yeonsil,bier,'testify')]},
-    {at:16,acts:[act(damheo,P('exit'),'staffSet')],gate:.85}
+    {at:0,shot:shot([bier],1,{cut:true,view:setDown}),acts:[act(yeonsil,bier,'bowHead',0,{hold:true}),act(A('ally-baeksan'),bier,'exhausted',0,{hold:true})]},
+    {at:1,shot:shot([damheo,hero],1,{cut:true,view:twoMet}),acts:[act(damheo,hero,'staffSet'),act(hero,damheo,'bowLow')],gate:.9},
+    {at:5,acts:[act(damheo,bier,'resolve')]},
+    {at:6,shot:shot([yeonsil,bier],1,{cut:true,view:herFather}),acts:[act(yeonsil,bier,'bowHead',0,{hold:true}),act(hero,yeonsil,undefined)],gate:1.6},
+    {at:7,shot:shot([hero,bier],1,{cut:true,view:acrossBier}),acts:[act(hero,yeonsil,'bowLow')]},
+    {at:8,acts:[act(yeonsil,hero,'testify')],gate:.8},
+    {at:9,shot:shot([hero,bier],1,{cut:true,view:tooLate}),acts:[act(hero,bier,undefined)],gate:1.1},
+    {at:10,shot:shot([hero,bier],1,{cut:true,view:stillness}),acts:[act(hero,bier,'bowHead',0,{hold:true})]},
+    {at:11,shot:shot([yeonsil,hero],1,{cut:true,view:acrossBier}),acts:[act(yeonsil,hero,undefined)]},
+    {at:12,acts:[act(hero,yeonsil,'testify')]},
+    {at:13,shot:shot([yeonsil,hero],1,{cut:true,view:herFather}),acts:[act(yeonsil,exit,'point')]},
+    {at:16,shot:shot([hero,yeonsil],1,{cut:true,view:acrossBier}),acts:[act(hero,yeonsil,'bowLow')],gate:.8},
+    {at:17,shot:shot([damheo,hero],1,{cut:true,view:twoMet}),acts:[act(damheo,hero,'staffSet'),act(hero,damheo,undefined)],gate:.85},
+    {at:19,acts:[act(damheo,P('sniper-seen'),'point')]},
+    {at:20,acts:[act(hero,damheo,'bowLow')]},
+    {at:21,shot:shot([exit],1,{cut:true,view:goingDown}),acts:[act(yeonsil,hero,'bowLow')]}
   ]},
   '03-1':{stage:3,source:'3.story',beats:[
     {at:-1,shot:shot([hwigyeom,P('pier')],1.04,{near:12,track:true})},

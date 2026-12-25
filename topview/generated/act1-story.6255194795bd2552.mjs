@@ -6,16 +6,16 @@ function actorFor(app,who){const bound=G.HonroStoryDirection?.speaker(app,who);i
 function allowed(app,who,meta){if(meta?.act4PreviewRow&&G.HonroAct4TerrainPreview?.rowAllowed&&!G.HonroAct4TerrainPreview.rowAllowed(app,meta.act4PreviewRow))return false;if(meta?.commonReviewRevision&&!G.HonroAct23V4ReviewedCommon?.firstSpiritAllowed(app,who,meta))return false;if(meta?.reviewedCommonRevision&&!G.HonroAct23V4ReviewedCommon?.allowed(app,meta))return false;if(Number.isInteger(meta?.reviewedStage)&&!G.HonroAct23V4Reviewed?.lineAllowed(app,who,meta))return false;return G.HonroAct23V4ReviewedChapters?.dyingAllowed(app,who,meta)||speakerPresentation(who,meta).kind!=='character'||G.HonroStoryStaging?.canSpeak(app,who,meta)||app.screen!=='battle'||!!actorFor(app,who)||app.canSpeak(who);}
 function history(app){if(app.training)return[];if(app.engine?.b.honroCustom)return app.engine.b.honroState.narrative??=[];return app.profile.honroNarrative??=[];}
 function groups(lines){const result=[];for(const line of lines){const last=result.at(-1),a=last?.[0][2]||{},b=line[2]||{};if(last&&['storyId','waitActor','waitRound','afterAction'].every(key=>a[key]===b[key]))last.push(line);else result.push([line]);}return result;}
-function remember(app,lines,title){for(const part of groups(lines)){const meta=part[0]?.[2]||{},id=meta.storyId||`${app.stage?.id||0}:${title}:${part[0]?.[1]}`,entry={id,title:meta.storyTitle||title||'길 위의 대화',lines:clone(part)};const log=history(app),old=log.findIndex(x=>x.id===id);if(old>=0)log[old]=entry;else log.push(entry);if(log.length>120)log.splice(0,log.length-120);}}
+function remember(app,lines,title){for(const part of groups(lines)){const meta=part[0]?.[2]||{},id=meta.storyId||`${app.stage?.id||0}:${title}:${part[0]?.[1]}`,entry={id,title:meta.storyTitle||title||'길 위의 대화',lines:clone(part.filter(line=>!line[2]?.silent))};if(!entry.lines.length)continue;const log=history(app),old=log.findIndex(x=>x.id===id);if(old>=0)log[old]=entry;else log.push(entry);if(log.length>120)log.splice(0,log.length-120);}}
 // Retain the legacy API for old callers, without an optional reading surface.
 function journalHTML(){return '';}
 function journal(app){app.close();}
 function controls(node,app){const actions=node.querySelector('.story-actions,.narration-actions');if(actions){actions.insertAdjacentHTML('afterbegin',`<button class="ghost" data-action="dialogue-prev" ${previousIndex(app)<0?'disabled aria-disabled="true"':''}>이전</button>`);const skip=actions.querySelector('[data-action="dialogue-skip"]'),next=actions.querySelector('[data-action="dialogue-next"]');if(!node.querySelector('.story-document,.story-guide')){if(skip)skip.textContent='대화 넘기기';if(next)next.textContent='다음';}}messageSound(app);}
 // Back only reads this open bundle. It never reopens a completed event.
-function previousIndex(app){const d=app.dialogue;if(!d||d.staging&&!d.staging.complete||d.index>=d.lines.length)return -1;for(let i=d.index-1;i>=0;i--)if(allowed(app,d.lines[i][0],d.lines[i][2]))return i;return -1;}
+function previousIndex(app){const d=app.dialogue;if(!d||d.staging&&!d.staging.complete||d.index>=d.lines.length)return -1;for(let i=d.index-1;i>=0;i--)if(!d.lines[i][2]?.silent&&allowed(app,d.lines[i][0],d.lines[i][2]))return i;return -1;}
 function previous(app){const index=previousIndex(app);if(index<0||app.storyHistoryOpen||G.HonroTopview?.cutscenes?.advance(app,()=>previous(app))===false)return;G.HonroStoryStaging?.lineEnd(app);app.dialogue.index=index;draw(app);}
 // The marker is presentation-only and deliberately excluded from saved dialogue.
-function messageSound(app){const d=app.dialogue;if(!d)return;const key=d.staging&&!d.staging.complete?`motion:${d.staging.cursor}`:`line:${d.index}`;if(app.storySoundDialogue===d&&app.storySoundKey===key)return;app.storySoundDialogue=d;app.storySoundKey=key;app.audio?.play('dialogue');}
+function messageSound(app){const d=app.dialogue;if(!d||d.lines[d.index]?.[2]?.silent)return;const key=d.staging&&!d.staging.complete?`motion:${d.staging.cursor}`:`line:${d.index}`;if(app.storySoundDialogue===d&&app.storySoundKey===key)return;app.storySoundDialogue=d;app.storySoundKey=key;app.audio?.play('dialogue');}
 function waitForActor(app){const b=app.engine.b;return app.actorBoundary?{afterAction:b.honroState.actorTurnSerial||0}:{afterAction:(b.honroState.actorTurnSerial||0)+1,waitActor:app.engine.enemyEventActor??b.active,waitRound:b.round};}
 function ready(app,meta){if(G.HonroStage19Farewell?.active(app.engine.b))return true;const b=app.engine.b,u=b.units.find(u=>u.id===meta.waitActor);return (b.honroState.actorTurnSerial||0)>=(meta.afterAction||0)&&(!meta.waitActor||b.round>meta.waitRound||!u||u.acted||u.dead||app.actorBoundary===u.id);}
 // Retire only the old mechanical recovery notice, including queued saves.
@@ -120,6 +120,8 @@ function draw(app){
  if(!d.presentationOnly)G.HonroNarrativeRevision?.reveal(app.engine?.b,d.lines[d.index]);
  meta={...meta,kind:speakerPresentation(who,meta).kind};
  if(cutscene(app,node,[who,line,meta]))return;
+ // A wordless moment belongs to a card's picture. Without one there is nothing to read.
+ if(meta.silent){d.index++;draw(app);return;}
  if(G.HonroStage19Farewell?.active(app.engine?.b)&&meta.rowId==='19.beats.old-soul:20ded77694'){
   inscription(node,d,meta,line,app);finishPage(app,node);return;
  }
@@ -181,10 +183,10 @@ function skipsClosing(app,d){const b=app.engine?.b,group=closingGroup(b,d);retur
 function next(app){if(!app.dialogue||app.storyHistoryOpen||awaitAct4Receipt(app))return;if(G.HonroTopview?.cutscenes?.advance(app,()=>next(app))===false||G.HonroStoryStaging?.skipMotion(app))return;G.HonroStoryStaging?.lineEnd(app);app.dialogue.index++;draw(app);}function key(app,e){if(['Space','Enter','Escape','Tab'].includes(e.code))e.preventDefault();if(e.code==='Tab'){const buttons=[...(app.ui1?.battle.querySelector('.ui1-cinematic')||host(app)).querySelectorAll('button:not(:disabled),.document-scroll')],index=buttons.indexOf(document.activeElement);buttons[(index+(e.shiftKey?-1:1)+buttons.length)%buttons.length]?.focus();}else if(['Space','Enter'].includes(e.code)&&!e.repeat){if(document.activeElement?.disabled)return;if(document.activeElement?.closest?.('.ui1-cinematic-actions')){document.activeElement.click();return;}if(document.activeElement?.dataset.action==='dialogue-prev')previous(app);else if(document.activeElement?.dataset.action==='dialogue-skip')finish(app);else next(app);}}
 function restoreQueuedSpeech(hs){hs.storyQueue=[...(hs.banterLine?[hs.banterLine.line]:[]),...(hs.storyBanter||[]).flat(),...(hs.storyQueue||[])].filter(keepStoryLine);hs.deferredStory=(hs.deferredStory||[]).map(q=>({...q,lines:q.lines.filter(keepStoryLine)})).filter(q=>q.lines.length);hs.storyBanter=[];hs.banterLine=null;}
 function drain(app){if(app.dialogue)return false;const hs=app.engine?.b.honroState;if(!hs)return false;restoreQueuedSpeech(hs);for(const line of hs.storyQueue){line[2]??={};if(line[2].afterAction===undefined)Object.assign(line[2],waitForActor(app));}const waiting=groups(hs.storyQueue),index=waiting.findIndex(lines=>ready(app,lines[0][2]));if(index<0)return false;const [selected]=waiting.splice(index,1);hs.storyQueue=waiting.flat();const lines=selected[0]?.[2]?.storyId?.includes('entry-follow-')?G.HonroStoryContent.resolveDeferred(app,{lines:selected}):selected;if(!lines.length)return drain(app);return start(app,lines,{title:lines[0][2]?.storyTitle||app.stage.name+' · 길 위의 사건'});}
-function turnSide(b){return ['ally','summon'].includes(b.phase)?'ally':b.side===0?'player':'enemy';}function turnLabel(b){const side=turnSide(b),t=b.enemyTurn;if(side==='enemy'&&t?.groups[t.cursor]?.solo===false&&t.actions.length)return '적군 턴 · '+t.actions.length+'명';return side!=='player'&&!hasPhaseUnit(b,side)?'':{player:'아군 턴',enemy:'적군 턴',ally:'동맹군 턴'}[side];}function hasPhaseUnit(b,side){if(side==='enemy')return b.units.some(u=>u.side===1&&u.summonKind!=='eater'&&!u.eaterCapturedBy&&!u.dead&&u.hp>0);if(side==='ally'){const ids=b.honroState?.allyQueue?.ids||[];return ids.some(id=>{const u=b.units.find(v=>v.id===id);return u&&!u.dead&&u.hp>0;});}return true;}function turnPaused(app,now=performance.now()){return !!app.turnNotice&&now<app.turnNotice.pauseUntil;}
+function turnSide(b){return ['ally','summon'].includes(b.phase)?'ally':b.side===0?'player':'enemy';}function turnLabel(b,withCount=true){const side=turnSide(b),t=b.enemyTurn;if(withCount&&side==='enemy'&&t?.groups[t.cursor]?.solo===false&&t.actions.length)return '적군 턴 · '+t.actions.length+'명';return side!=='player'&&!hasPhaseUnit(b,side)?'':{player:'아군 턴',enemy:'적군 턴',ally:'동맹군 턴'}[side];}function hasPhaseUnit(b,side){if(side==='enemy')return b.units.some(u=>u.side===1&&u.summonKind!=='eater'&&!u.eaterCapturedBy&&!u.dead&&u.hp>0);if(side==='ally'){const ids=b.honroState?.allyQueue?.ids||[];return ids.some(id=>{const u=b.units.find(v=>v.id===id);return u&&!u.dead&&u.hp>0;});}return true;}function turnPaused(app,now=performance.now()){return !!app.turnNotice&&now<app.turnNotice.pauseUntil;}
 // Summons are an action interlude inside the player team turn, not a new team turn.
 // Keep the last real team notice; the engine already announces the summon queue.
-function turn(app,force=false){const b=app.engine?.b;if(!b||app.training||app.dialogue||app.done||b.phase==='summon')return;const side=turnSide(b),key=`${b.round}:${side}`;if(!force&&app.lastTurnNotice===key)return;app.lastTurnNotice=key;if(!hasPhaseUnit(b,side)){app.turnNotice=null;const old=$('turn-banner');if(old)old.hidden=true;return;}const now=performance.now();app.turnNotice={until:now+1050,pauseUntil:now+(side==='player'?250:0),side};app.acc=0;app.cancelInput({keepCamera:side!=='player'});app.audio?.play('turn');const actor=b.phase==='ally'?b.honroState?.allyQueue?.ids[b.honroState.allyQueue.index]:b.phase==='summon'?b.summonTurn?.queue[b.summonTurn.index]:b.active;if(actor&&side!=='player'&&(app.engine.automatedGroup??app.engine.enemyGroup)?.solo!==false)app.scene?.focusUnit(actor,1200);let node=$('turn-banner');if(!node){node=document.createElement('div');node.id='turn-banner';node.setAttribute('role','status');app.root.appendChild(node);}node.hidden=false;node.dataset.side=side;node.innerHTML=`<small>${b.round}번째 턴</small><strong>${turnLabel(b)}</strong><i></i>`;}
+function turn(app,force=false){const b=app.engine?.b;if(!b||app.training||app.dialogue||app.done||b.phase==='summon')return;const side=turnSide(b),key=`${b.round}:${side}`;if(!force&&app.lastTurnNotice===key)return;app.lastTurnNotice=key;if(!hasPhaseUnit(b,side)){app.turnNotice=null;const old=$('turn-banner');if(old)old.hidden=true;return;}const now=performance.now();app.turnNotice={until:now+1050,pauseUntil:now+(side==='player'?250:0),side};app.acc=0;app.cancelInput({keepCamera:side!=='player'});app.audio?.play('turn');const actor=b.phase==='ally'?b.honroState?.allyQueue?.ids[b.honroState.allyQueue.index]:b.phase==='summon'?b.summonTurn?.queue[b.summonTurn.index]:b.active;if(actor&&side!=='player'&&(app.engine.automatedGroup??app.engine.enemyGroup)?.solo!==false)app.scene?.focusUnit(actor,1200);let node=$('turn-banner');if(!node){node=document.createElement('div');node.id='turn-banner';node.setAttribute('role','status');app.root.appendChild(node);}node.hidden=false;node.dataset.side=side;node.innerHTML=`<small>${b.round}번째 턴</small><strong>${turnLabel(b,false)}</strong><i></i>`;}
 function tick(app,now){G.HonroStoryStaging?.tick(app,now);G.HonroTopview?.cutscenes?.tick(app,now);G.HonroStoryBarks?.tick(app,now);const b=app.engine?.b,hs=b?.honroState;if(hs&&!app.dialogue&&!app.done&&!['won','lost'].includes(b.phase)&&!app.modal?.classList.contains('open')){const due=(hs.deferredStory||[]).filter(x=>b.round>=x.round);if(due.length){hs.deferredStory=hs.deferredStory.filter(x=>!due.includes(x));const lines=due.flatMap(x=>G.HonroStoryContent.resolveDeferred(app,x));if(lines.length)queue(app,lines);else drain(app);}else drain(app);}if(app.dialogue){const d=app.dialogue;if(!allowed(app,d.lines[d.index]?.[0],d.lines[d.index]?.[2]))draw(app);}if(app.turnNotice&&now>=app.turnNotice.until){app.turnNotice=null;const node=$('turn-banner');if(node)node.hidden=true;}}
 G.HonroStory={event,speakerPresentation,save,journal,journalHTML,allowed,start,queue,draw,next,previous,finish,finishLive,remember,skipsClosing,drain,turn,tick,key,turnSide,turnLabel,turnPaused};
 })(globalThis);
@@ -240,7 +242,7 @@ function firstYeonmokResponse(app,now,node){
   b.honroState.yeonmokResponse=true;app.dirty=true;
  }
  if(!response||now>=response.until)return false;
- present(node,app,['설오','움직인다. 숲으로 들기 전에 잡아야겠어.'],'yeonmok-first-response',()=>{response.until=now;});
+ present(node,app,['설오','곧장 이리로 온다. 더 붙기 전에 쏘아야겠어.'],'yeonmok-first-response',()=>{response.until=now;});
  return true;
 }
 const scaleTrialVisible=new WeakMap();
@@ -274,11 +276,11 @@ function scaleTrialSpeaker(app,u,entry){
  return candidates.sort((a,b)=>Number(b.owner)-Number(a.owner)||a.d-b.d)[0]?.row;
 }
 function scaleTrialObservation(app,now,node){
- const b=app.engine.b,q=b.honroStage===44?b.honroState?.scaleTrialObservation44:b.honroState?.scaleTrialObservation;
+ const b=app.engine.b,q=b.honroState?.scaleTrialObservation;
  if(!node||!scaleTrialLines[b.honroStage]||q?.v!==1||
   !Array.isArray(q.queue)||app.done||app.training||['won','lost'].includes(b.phase)||app.dialogue||
   app.modal?.classList.contains('open')||G.document?.hidden||G.HonroAct3Void?.blocked(b))return false;
- const boss=b.units.find(u=>app.engine.monsterWeakPoint(u)?.discovery==='unknown');
+ const boss=b.units.find(u=>u.monsterKind==='naruWarden'&&u.side===1&&!u.dead);
  if(!boss)return false;
  const seen=Array.isArray(q.presented)?q.presented:[];
  const hasWeak=Number.isInteger(q.weakShot);
@@ -720,7 +722,7 @@ function openFresh(app,proceed,{debugReplay=false}={}){
   onCancel:()=>product?.cancelOpeningRest?.(app,p)},()=>{
   // The prologue replaces the old map scene. The tavern arrival remains pending.
   const seen=p.seen??={};seen[seenId]=true;seen[mapSceneId]=true;
-  if(debugReplay){delete seen['rest-interlude-v1-1'];delete seen['rest-interlude-v1-1-tavern'];}
+  if(debugReplay)for(const id of ['rest-interlude-v1-1','rest-interlude-v1-1-tavern','rest-arrival-talk-v1-1'])delete seen[id];
   product?.finishOpeningRest?.(app,p);
   app.screen=original;app.persist();proceed();
  });
@@ -883,7 +885,7 @@ function automaticMarker(b,m){
 }
 const waterfallText=(b,value)=>G.HonroStage5Waterfall?.textFor(b,value)??value;
 function buttonLabel(b,marker){
- return waterfallText(b,({skillGate:'축지',ledger:'장부 확인',receiver:'받이진 설치',ritual:'담허의 의식',rescue:'구조'})[marker.action]||'상호작용');
+ return waterfallText(b,({skillGate:'축지',ledger:'장부 확인',receiver:'받이진 설치',ritual:'담허의 의식',rescue:'구조',readSite:'살펴보기'})[marker.action]||'상호작용');
 }
 function usesTouch(app){return !!(app?.mobileInput||G.matchMedia?.('(hover: none) and (pointer: coarse)').matches);}
 function reachDistance(b,u,point){
@@ -938,7 +940,7 @@ function use(app,m){const ok=eligibility(app,m);if(!ok.ok)return false;if(m?.act
  if(m.action==='act2'){const used=G.HonroAct2.use(app,m);refresh(app);return used;}
  if(m.action==='readSite'){
   m.collected=true;
-  app.sayLines(G.HonroStoryContent.scene(m.id,m.label,[['서술',m.text,{optional:true}]]));
+  const read=linesFor(app,m);app.sayLines(read.length?read:G.HonroStoryContent.scene(m.id,m.label,[['서술',m.text,{optional:true}]]));
   app.dirty=true;refresh(app);return true;
  }
  if(m.action==='climbSite'){

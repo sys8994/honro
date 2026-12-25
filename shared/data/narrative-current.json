@@ -81,50 +81,43 @@
     "2": {
       "story": [
         [
-          "설오",
-          "강 건너 흰 깃발이 움직인다. 저게 나무꾼이 말한 장례 행렬이군!",
+          "서술",
+          "",
           {
-            "rowId": "2.story:94aef531e1",
+            "rowId": "2.story:bell-below",
+            "kind": "narration",
+            "silent": 4.6,
             "direction": [
               {
-                "type": "look",
-                "actor": "npc-damheo",
-                "at": {
-                  "actor": "archer"
+                "type": "move",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    32.9,
+                    89.0
+                  ]
                 },
-                "pose": "point",
-                "camera": true,
-                "scale": 0.8,
-                "duration": 650
-              },
-              {
-                "type": "look",
-                "actor": "archer",
-                "at": {
-                  "actor": "npc-damheo"
-                },
-                "pose": "listen",
-                "camera": false,
-                "duration": 650
+                "speed": 190,
+                "duration": 2600,
+                "focus": false
               }
-            ],
-            "entryCamera": {
-              "intent": "situation",
-              "targets": [
-                {
-                  "actor": "objective"
-                },
-                {
-                  "actor": "npc-damheo"
-                },
-                {
-                  "actor": "archer"
-                }
-              ],
-              "padding": 70,
-              "maxScale": 0.8,
-              "id": "2.story:94aef531e1"
-            },
+            ]
+          }
+        ],
+        [
+          "서술",
+          "",
+          {
+            "rowId": "2.story:white-banners",
+            "kind": "narration",
+            "silent": 4.4
+          }
+        ],
+        [
+          "설오",
+          "흰 만장이다. 나무꾼이 말한 장례 행렬이 저기 있었군.",
+          {
+            "rowId": "2.story:94aef531e1",
             "portraitExpression": "emotion.resolve"
           }
         ],
@@ -133,43 +126,25 @@
           "활 든 양반! 강 이쪽 상여 보이는가? 물을 스쳐 오는 날짐승부터 좀 떼어 주게!",
           {
             "rowId": "2.story:796d1d7126",
+            "portraitExpression": "emotion.resolve",
             "direction": [
               {
-                "type": "look",
-                "actor": "archer",
-                "at": {
-                  "actor": "objective"
+                "type": "place",
+                "actor": "npc-damheo",
+                "to": {
+                  "site": [
+                    61.6,
+                    90.2
+                  ]
                 },
-                "pose": "guard",
-                "camera": false,
-                "duration": 650
-              },
-              {
-                "type": "look",
-                "at": {
-                  "actor": "archer"
-                },
-                "duration": 650,
-                "scale": 0.8
-              }
-            ],
-            "entryCamera": {
-              "intent": "object-introduction",
-              "shot": "reverse",
-              "reason": "앞의 높이차 조망 뒤 설오의 시선으로 상여와 응답자를 보여 준다. 설오는 초상으로 유지한다.",
-              "targets": [
-                {
-                  "actor": "objective"
-                },
-                {
-                  "actor": "npc-damheo"
+                "look": {
+                  "site": [
+                    33,
+                    89
+                  ]
                 }
-              ],
-              "padding": 65,
-              "maxScale": 0.9,
-              "id": "2.story:796d1d7126"
-            },
-            "portraitExpression": "emotion.resolve"
+              }
+            ]
           }
         ],
         [
@@ -177,23 +152,6 @@
           "담허라 하네. 나는 이 사람들을 나루까지 데려가야 해. 우리 곁에 올 테거든 물로 들지 말고 버들다리를 건너게.",
           {
             "rowId": "2.story:5b09fe72cb",
-            "entryCamera": {
-              "intent": "conversation",
-              "targets": [
-                {
-                  "actor": "archer"
-                },
-                {
-                  "anchor": "safeDescentUpper"
-                },
-                {
-                  "anchor": "safeDescentLower"
-                }
-              ],
-              "padding": 60,
-              "maxScale": 0.9,
-              "id": "2.story:5b09fe72cb"
-            },
             "portraitExpression": "base"
           }
         ],
@@ -202,17 +160,6 @@
           "설오입니다. 새들이 물 위로 나오면 제가 쏘겠습니다. 멈추지 말고 가십시오!",
           {
             "rowId": "2.story:87f53700c1",
-            "entryCamera": {
-              "intent": "portrait",
-              "targets": [
-                {
-                  "actor": "archer"
-                }
-              ],
-              "padding": 40,
-              "maxScale": 1,
-              "id": "2.story:87f53700c1"
-            },
             "portraitExpression": "emotion.resolve"
           }
         ],
@@ -221,47 +168,157 @@
           "쓰러진 짐승 곁은 비워 두게! 죽은 몸에서 빠져나온 혼이 산 사람한테 옮겨붙네!",
           {
             "rowId": "2.story:2eb4b6b436",
-            "entryCamera": {
-              "intent": "object-introduction",
-              "targets": [
-                {
-                  "actor": "objective"
+            "portraitExpression": "emotion.concern",
+            "direction": [
+              {
+                "type": "move",
+                "actor": "npc-damheo",
+                "to": {
+                  "site": [
+                    64.6,
+                    90.9
+                  ]
                 },
-                {
-                  "actor": "npc-damheo"
-                }
-              ],
-              "padding": 65,
-              "maxScale": 0.9,
-              "id": "2.story:2eb4b6b436"
-            },
-            "portraitExpression": "emotion.concern"
+                "speed": 190,
+                "duration": 2600,
+                "focus": false
+              }
+            ]
           }
         ],
         [
           "설오",
-          "고개 위 나무꾼이 봤다는 게 그거였군요. 행렬부터 빠져나가게 길을 여십시오!",
+          "고개 위 나무꾼이 봤다는 게 그거였군요. 행렬부터 보내십시오. 앞길은 제가 열겠습니다!",
           {
             "rowId": "2.story:6dfc334dd4",
-            "entryCamera": {
-              "intent": "portrait",
-              "targets": [
-                {
-                  "actor": "archer"
-                }
-              ],
-              "padding": 40,
-              "maxScale": 1,
-              "id": "2.story:6dfc334dd4"
-            },
             "portraitExpression": "emotion.resolve"
           }
         ]
       ],
       "outro": [
         [
+          "서술",
+          "",
+          {
+            "rowId": "2.outro:set-down",
+            "kind": "narration",
+            "silent": 4.4,
+            "direction": [
+              {
+                "type": "place",
+                "actor": "objective",
+                "to": {
+                  "site": [
+                    47,
+                    12
+                  ]
+                },
+                "look": {
+                  "site": [
+                    57,
+                    12
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "npc-yeonsil",
+                "to": {
+                  "site": [
+                    49.0,
+                    12.4
+                  ]
+                },
+                "look": {
+                  "site": [
+                    47,
+                    12.2
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "npc-damheo",
+                "to": {
+                  "site": [
+                    42.9,
+                    11.5
+                  ]
+                },
+                "look": {
+                  "site": [
+                    45.4,
+                    13
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "ally-bokman",
+                "to": {
+                  "site": [
+                    51.9,
+                    12.5
+                  ]
+                },
+                "look": {
+                  "site": [
+                    47.6,
+                    11.8
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "ally-baeksan",
+                "to": {
+                  "site": [
+                    50.9,
+                    10.0
+                  ]
+                },
+                "look": {
+                  "site": [
+                    47.4,
+                    11.4
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    43.9,
+                    19.6
+                  ]
+                },
+                "look": {
+                  "site": [
+                    45,
+                    13
+                  ]
+                }
+              },
+              {
+                "type": "move",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    44.75,
+                    12.9
+                  ]
+                },
+                "speed": 190,
+                "duration": 3600,
+                "focus": false
+              }
+            ]
+          }
+        ],
+        [
           "담허",
-          "휴, 이만하면 길목은 벗어났네. 강 저편에서 상여 앞을 잘 비워 주었어, 설오.",
+          "휴, 이만하면 길목은 벗어났네. 상여 앞을 잘 비워 주었어, 설오.",
           {
             "rowId": "2.outro:b136377fe4",
             "portraitExpression": "emotion.relief"
@@ -304,29 +361,6 @@
           "아버지, 다 왔어요. 이제 놀라지 말고 편히 가세요…….",
           {
             "rowId": "2.outro:85b28f9e0f",
-            "direction": [
-              {
-                "type": "look",
-                "actor": "npc-yeonsil",
-                "at": {
-                  "actor": "objective"
-                },
-                "pose": "bow",
-                "camera": false,
-                "duration": 650
-              },
-              {
-                "type": "look",
-                "at": {
-                  "between": [
-                    "npc-yeonsil",
-                    "objective"
-                  ]
-                },
-                "duration": 650,
-                "scale": 0.8
-              }
-            ],
             "portraitExpression": "emotion.sorrow"
           }
         ],
@@ -355,35 +389,15 @@
           "……홍만 어르신이십니까?",
           {
             "rowId": "2.outro:b0a67f7109",
-            "direction": [
-              {
-                "type": "look",
-                "actor": "archer",
-                "at": {
-                  "actor": "archer"
-                },
-                "pose": "lower-bow",
-                "camera": false,
-                "duration": 650
-              },
-              {
-                "type": "look",
-                "at": {
-                  "actor": "archer"
-                },
-                "duration": 650,
-                "scale": 0.8
-              }
-            ],
             "portraitExpression": "action.lower_bow"
           }
         ],
         [
           "서술",
-          "설오는 멈춰 선 상여를 바라보다가 쥐고 있던 활을 천천히 내렸다.",
+          "",
           {
             "kind": "narration",
-            "art": "bier",
+            "silent": 4.2,
             "rowId": "2.outro:ae2c6a9290"
           }
         ],
@@ -440,18 +454,6 @@
           "나루엔 나도 함께 내려가겠네.",
           {
             "rowId": "2.outro:d7f36084bf",
-            "direction": [
-              {
-                "type": "look",
-                "actor": "npc-damheo",
-                "at": {
-                  "actor": "archer"
-                },
-                "pose": "listen",
-                "camera": false,
-                "duration": 650
-              }
-            ],
             "portraitExpression": "emotion.resolve"
           }
         ],
@@ -473,20 +475,57 @@
         ],
         [
           "설오",
-          "고맙습니다. 움막이 있는 물가로 내려가시죠.",
+          "고맙습니다. 물가까지는 제가 앞장서겠습니다.",
           {
             "rowId": "2.outro:45a9bdf5d8",
             "portraitExpression": "base"
+          }
+        ],
+        [
+          "서술",
+          "",
+          {
+            "rowId": "2.outro:down-the-road",
+            "kind": "narration",
+            "silent": 4.6,
+            "direction": [
+              {
+                "type": "move",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    47.4,
+                    5.2
+                  ]
+                },
+                "speed": 190,
+                "duration": 4200,
+                "focus": false
+              },
+              {
+                "type": "move",
+                "actor": "npc-damheo",
+                "to": {
+                  "site": [
+                    45.9,
+                    5.6
+                  ]
+                },
+                "speed": 190,
+                "duration": 4600,
+                "focus": false
+              }
+            ]
           }
         ]
       ],
       "storyFollowups": [],
       "narration": [
-        "강 건너 장례 행렬이 멈춰 섰다. 까마귀가 물을 스치며 상여 쪽으로 날아든다."
+        "강 건너 산길에서 요령 소리가 멎었다. 까마귀들이 물 위를 낮게 돈다."
       ],
       "storySummary": "수소문해 찾아온 뱃사공 홍만은 이미 세상을 떠난 뒤였다. 딸 연실에게서 나루 움막에 홍만의 장부가 남아 있다는 말을 들었다. 들림이 급증한 까닭을 조사하는 도사 담허와 함께 나루로 내려간다.",
-      "guide": "상여는 남안을 따라 나루로 갑니다. 설오가 선 북안에서는 물을 건너 사격할 수 있습니다. 산개가 상여를 막으면 강 건너에서 걷어내거나 두 나무다리 중 하나를 건너 곁에서 엄호하세요. 종점에서 남은 습격을 막으세요.",
-      "goal": "강을 따라 상여 엄호 · 여울의 날짐승 저지",
+      "guide": "상여는 강 동쪽 산길을 따라 나루로 갑니다. 설오가 선 서쪽 등성이에서는 강 너머로 쏠 수 있습니다. 짐승이 길을 막으면 상여가 더디게 가니, 등성이에서 걷어내거나 버들다리를 건너 곁에서 지키세요.",
+      "goal": "나루까지 상여 엄호",
       "narrationArt": "cliff"
     },
     "3": {
@@ -6888,7 +6927,7 @@
     "2.events.sniper-seen": [
       [
         "설오",
-        "까마귀 떼가 절벽 위로 몰려옵니다!",
+        "까마귀가 물 위를 돌아 이쪽 강둑으로 옵니다!",
         {
           "storyId": "act1-v6:event-2-sniper-seen",
           "storyTitle": "강 건너 상여길 · 머리 위의 까마귀",
@@ -6899,7 +6938,7 @@
       ],
       [
         "담허",
-        "아래 길은 버틸 만하네. 자네 자리부터 지키게!",
+        "상여 앞은 우리가 버틸 만하네. 자네 자리부터 지키게!",
         {
           "storyId": "act1-v6:event-2-sniper-seen",
           "storyTitle": "강 건너 상여길 · 머리 위의 까마귀",
@@ -6912,7 +6951,7 @@
     "2.events.right-cliff": [
       [
         "담허",
-        "맞은편 벼랑에도 나타났네! 상여가 빠져나갈 때까지 위쪽을 눌러 주게!",
+        "나루 쪽에서도 짐승 소리가 나네! 상여가 닿기 전에 저쪽을 맡아 주게!",
         {
           "storyId": "act1-v6:event-2-right-cliff",
           "storyTitle": "강 건너 상여길 · 바뀌는 바람",
@@ -6925,7 +6964,7 @@
     "2.events.last-flight": [
       [
         "설오",
-        "출구가 코앞입니다! 길목을 막은 놈들만 마저 정리하겠습니다!",
+        "나루가 코앞입니다! 길을 막은 놈들은 제가 떼어 놓겠습니다!",
         {
           "storyId": "act1-v6:event-2-last-flight",
           "storyTitle": "강 건너 상여길 · 행렬의 출구",
