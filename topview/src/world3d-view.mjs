@@ -29,7 +29,7 @@ import {terrainArt} from './world3d-surface-art.mjs';
 import {buildWorldEnvironment} from './world3d-environment.mjs';
 import {objectArt} from './world3d-object-art.mjs';
 import {loadFlightModels} from './world3d-vfx-models.mjs';
-import {actingFieldUnit,artilleryCameraPitch,artilleryFov,cameraSeesBody,defaultArtilleryArm,tacticalActorPoint,tacticalFov as fov,tacticalMapPixelsPerMeter as mapPixelsPerMeter,tacticalPitch} from './tactical-camera.mjs';
+import {actingFieldUnit,unitAt,artilleryCameraPitch,artilleryFov,cameraSeesBody,defaultArtilleryArm,tacticalActorPoint,tacticalFov as fov,tacticalMapPixelsPerMeter as mapPixelsPerMeter,tacticalPitch} from './tactical-camera.mjs';
 import {clearFieldViewport} from './field-viewport.mjs';
 import {drawSpiritSight,spiritBlink,drawEyelids} from './world3d-spirit-sight.mjs';
 import {trackStance,stanceLook,drawStanceMark} from './stance-presence.mjs';
@@ -1793,8 +1793,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const normalDepth=h/(2*Math.tan(fov*rad/2)*fieldZoom(w,h).normal*mapPixelsPerMeter);
       const tactical=!this.priorityCamera&&!this.cutscene&&!this.artilleryPose&&!this.artilleryTransition;
       if(layered&&tactical){
-        const owner=actingFieldUnit(e),foot=owner&&e.actorWorld(owner),body=owner&&actorBody(owner);
-        const target=foot&&body?tacticalCutawayTarget(spatial.collision,camera.position,foot,body.size/mapPixelsPerMeter,body.rx/mapPixelsPerMeter):null;
+        const owner=this.fieldCameraOwner==='impact-review'&&e.b.reviewFocus&&unitAt(e,e.b.reviewFocus)||actingFieldUnit(e);
+        const foot=owner&&e.actorWorld(owner),body=owner&&actorBody(owner);
+        const target=foot&&body?tacticalCutawayTarget(spatial.collision,camera.position,foot,body.size/mapPixelsPerMeter,body.rx/mapPixelsPerMeter,rebirth?.props.veiled):null;
         cutaway.update(camera.position,target,1,0,dt,this.reducedMotion.matches);
       }else if(rebirth&&this.cutscene?.mediumPose)cutaway.update(null,null); // an authored lens looks past nothing
       // A landmark shot can put the eye well outside normal follow range.

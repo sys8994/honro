@@ -21,6 +21,17 @@ export function artilleryCameraPitch(elevation,arm=defaultArtilleryArm){
   return limit*Math.tanh(angle/limit)*Math.PI/180;
 }
 
+// Whoever stands where a result is being watched: the one who was hit, or the
+// one who loosed and hit nothing.
+export function unitAt(e,p){
+  let found,near=1.5*e.combat3d.scale;
+  for(const u of e.b.units){
+    const d=Math.hypot(u.x-p.x,u.y-u.h*.7-p.y);
+    if(d<near){near=d;found=u;}
+  }
+  return found;
+}
+
 export function actingFieldUnit(e){
   const b=e.b,unit=id=>b.units.find(u=>u.id===id)||b.honroConvoyActors?.find(u=>u.id===id);
   const allies=b.honroState?.allyQueue,summons=b.summonTurn;

@@ -1,6 +1,7 @@
 import {THREE} from '../../characters/world-api.mjs';
 import {foliageMaterial} from './foliage.mjs';
 import {pineTrunkOffset} from '../cte/vegetation.mjs';
+import {needlesBetween} from './needles.mjs';
 import {addRockDetail,loadRockDetail} from './rock-detail.mjs';
 import {chisel,seatStone} from './m1/stone.mjs';
 
@@ -69,6 +70,7 @@ export function createArtSet(libraries,ground,placements=[]){
     for(const parts of levels)for(const {material} of parts??[])seatStone(dressMaterial(material),ground);
   }
   const tiersOf=new Map(),standing=new Map();
+  let parted=false;
   function tiers(key){
     if(tiersOf.has(key))return tiersOf.get(key);
     const levels=models.get(key)?.filter(Boolean);
@@ -107,9 +109,12 @@ export function createArtSet(libraries,ground,placements=[]){
         // Shots pass outside .22 m: its faces stay within reach of that line.
         transform.scale=[sx*2.1/2.6,sy*1.5/.55,sz*1.18/.45].map(v=>THREE.MathUtils.clamp(v,.6,1.7));
       }
-      standing.set(object.id,{found:isPine(asset)?found:null,rise,transform,taller});
+      standing.set(object.id,{found:isPine(asset)?found:null,rise,transform,taller,row:object.cteAnchor});
       return found;
     },
+    // Whether needles hide a body from an eye (map x, y, height): from a third
+    // of it on, and until less than a fifth is left.
+    veiled(eye,at){return parted=needlesBetween(standing.values(),eye,at)>(parted?.2:.3);},
     // What hangs on a post rises with it; rope and ribbon tied to a trunk
     // follow the bark that now stands there.
     tie(parent,point){

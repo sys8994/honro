@@ -4,7 +4,7 @@ import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {cameraArm,rearArtilleryEye} from '../src/world3d-view.mjs';
 import {createCameraCutaway,tacticalCutawayTarget,layeredCameraFloor,observedLayer,openSky,structuralTerrain,structureBetween,tacticalArmReach,tacticalClearTilt} from '../src/world3d-camera-cutaway.mjs';
 import {THREE} from '../characters/world-api.mjs';
-import {artilleryCameraPitch,cameraSeesBody,actingFieldUnit,actingMarkerAnchor} from '../src/tactical-camera.mjs';
+import {artilleryCameraPitch,cameraSeesBody,actingFieldUnit,actingMarkerAnchor,unitAt} from '../src/tactical-camera.mjs';
 import {followField} from '../src/field-camera.mjs';
 import {encounterCues,encounterEdge,followEncounter,observeEncounter,suspendEncounter} from '../src/encounter-camera.mjs';
 import {spriteSize} from '../src/body.mjs';
@@ -419,6 +419,10 @@ test('tactical cutaway is gated by actual occlusion, independent of aim range, a
   assert.equal(tacticalCutawayTarget(field([floor,flat(5,'terrainBody')]),eye,foot,height,.3),null);
   const target=tacticalCutawayTarget(blocked,eye,foot,height,.3);
   assert.ok(target&&eye.distanceTo(target.point)>10.5);
+  // Needles stand in no collision packet. A map that knows them opens the same mask, and rock still does not.
+  assert.deepEqual(tacticalCutawayTarget(clear,eye,foot,height,.3,(from,to)=>from.z===11&&Math.abs(to.z-1.2)<1e-9),target);
+  assert.equal(tacticalCutawayTarget(clear,eye,foot,height,.3,()=>false),null);
+  assert.equal(tacticalCutawayTarget(field([floor,flat(5,'terrainBody')]),eye,foot,height,.3,()=>true),null);
   const mask=createCameraCutaway();mask.update(eye,target,1,0,.2,false);
   const hit=blocked.sweep({x:1,y:1,z:11},{x:5,y:5,z:1.2});
   assert.ok(hit);assert.ok(mask.faded(hit.point.x,hit.point.z,hit.point.y));
@@ -527,4 +531,12 @@ test('CAM-P0: a steep face touching the arm sphere at the focus is not a collaps
   const face={id:'face',kind:'ground',landable:false,points:[4.85,0,0,4.85,10,0,4.85,0,9,4.85,10,0,4.85,10,9,4.85,0,9]};
   const c=field([floor,face]),start={x:5,y:2,z:.35},end={x:5,y:9,z:7};
   assert.ok(tacticalArmReach(c,start,end)>.9,'the arm runs along the face instead of stopping at its start');
+});
+
+test('the view of a result belongs to whoever was hit, or to nobody when the place is empty',()=>{
+  const unit=(id,x,y)=>({id,x,y,h:100}),[near,far]=[unit('near',400,500),unit('far',700,500)];
+  const e={combat3d:{scale:112.5},b:{units:[near,far]}},middle=u=>({x:u.x,y:u.y-u.h*.5});
+  assert.equal(unitAt(e,middle(near)),near);
+  assert.equal(unitAt(e,middle(far)),far);
+  assert.equal(unitAt(e,{x:400,y:900}),undefined);
 });
