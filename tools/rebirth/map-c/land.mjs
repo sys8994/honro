@@ -145,7 +145,8 @@ export function createLand({grid,seed=1}){
       const corners=[[0,1,nx],[1,-1,nx],[nx,1,-nx],[nx+1,-1,-nx]],give=(k,a,b)=>{
         const da=z[k+a]-z[k],db=z[k+b]-z[k],s=Math.hypot(da,db);if(s<=most*cell)return 0;
         const g=[-(da+db)/s,da/s,db/s],free=[k,k+a,k+b].map(v=>fast[v]?0:1),sum=free.reduce((t,f,i)=>t+f*g[i]**2,0);if(!sum)return 0;
-        const c=(s-most*cell*.9995)/sum;[k,k+a,k+b].forEach((v,i)=>{z[v]-=free[i]*g[i]*c;});return s-most*cell;};
+        // Beside a corner that may not move the last one free would be thrown about: it goes by small steps.
+        const c=Math.min(.25,(s-most*cell*.9995)/(sum+(sum<1.5?.12:0)));[k,k+a,k+b].forEach((v,i)=>{z[v]-=free[i]*g[i]*c;});return s-most*cell;};
       for(let pass=0;pass<passes;pass++){let over=0;if(!(pass&1))hold.reverse();for(const k of hold)for(const [c,a,b] of corners)over=Math.max(over,give(k+c,a,b));if(over<.008)break;}
       return land;
     },
