@@ -6,12 +6,12 @@
   "start": {
    "xy": [20.6, 59.6],
    "surfaceId": "ground",
-   "heightRange": [-0.4, 0.4]
+   "heightRange": [-0.38, 0.42]
   },
   "way-1": {
    "xy": [32.4, 51.8],
    "surfaceId": "ground",
-   "heightRange": [0.07, 0.87]
+   "heightRange": [0.09, 0.89]
   },
   "way-2": {
    "xy": [45, 51.4],
@@ -21,7 +21,7 @@
   "way-3": {
    "xy": [62, 46],
    "surfaceId": "ground",
-   "heightRange": [1.02, 1.82]
+   "heightRange": [0.99, 1.79]
   },
   "way-4": {
    "xy": [83.6, 47],
@@ -32,6 +32,11 @@
    "xy": [97.4, 45.4],
    "surfaceId": "ground",
    "heightRange": [1, 1.8]
+  },
+  "arrow": {
+   "xy": [95.6, 44.8],
+   "surfaceId": "ground",
+   "heightRange": [1.02, 1.82]
   },
   "tree-side": {
    "xy": [100, 49.6],
@@ -51,12 +56,12 @@
   "mouth": {
    "xy": [80, 46.8],
    "surfaceId": "ground",
-   "heightRange": [1.1, 1.9]
+   "heightRange": [1.08, 1.88]
   },
   "dawn": {
    "xy": [112, 50],
    "surfaceId": "ground",
-   "heightRange": [0.27, 1.07]
+   "heightRange": [0.26, 1.06]
   },
   "npc-seokgong": {
    "xy": [17.4, 61.8],
@@ -71,12 +76,12 @@
   "npc-okbun": {
    "xy": [18.4, 64],
    "surfaceId": "ground",
-   "heightRange": [-0.4, 0.4]
+   "heightRange": [-0.42, 0.38]
   },
   "npc-child": {
    "xy": [19.6, 63.6],
    "surfaceId": "ground",
-   "heightRange": [-0.4, 0.4]
+   "heightRange": [-0.41, 0.39]
   },
   "npc-mansu": {
    "xy": [15.8, 62.4],
@@ -86,7 +91,7 @@
   "npc-jeja": {
    "xy": [17, 65],
    "surfaceId": "ground",
-   "heightRange": [-0.32, 0.48]
+   "heightRange": [-0.34, 0.46]
   },
   "trace-shoes": {
    "xy": [89, 50],
@@ -96,7 +101,7 @@
   "trace-hearth": {
    "xy": [105.4, 55],
    "surfaceId": "ground",
-   "heightRange": [0.59, 1.39]
+   "heightRange": [0.58, 1.38]
   },
   "exit": "out"
  },
@@ -148,7 +153,7 @@
    "site": {
     "xy": [35.6, 47.6],
     "surfaceId": "ground",
-    "heightRange": [0.59, 1.39]
+    "heightRange": [0.6, 1.4]
    }
   },
   "dark-ghost": {
@@ -159,7 +164,7 @@
    "site": {
     "xy": [38.6, 53.6],
     "surfaceId": "ground",
-    "heightRange": [0.34, 1.14]
+    "heightRange": [0.35, 1.15]
    }
   },
   "water-muyeo": {
@@ -181,7 +186,7 @@
    "site": {
     "xy": [51, 38.8],
     "surfaceId": "ground",
-    "heightRange": [4.35, 5.15]
+    "heightRange": [4.36, 5.16]
    }
   },
   "hall-warden": {
@@ -192,7 +197,7 @@
    "site": {
     "xy": [66, 49.4],
     "surfaceId": "ground",
-    "heightRange": [1.19, 1.99]
+    "heightRange": [1.18, 1.98]
    }
   },
   "hall-shade": {
@@ -215,7 +220,7 @@
    "site": {
     "xy": [17, 58],
     "surfaceId": "ground",
-    "heightRange": [-0.4, 0.4]
+    "heightRange": [-0.41, 0.39]
    }
   },
   "behind/1": {
@@ -225,7 +230,7 @@
    "site": {
     "xy": [22, 63.4],
     "surfaceId": "ground",
-    "heightRange": [-0.4, 0.4]
+    "heightRange": [-0.42, 0.38]
    }
   },
   "mouth/0": {
@@ -235,7 +240,7 @@
    "site": {
     "xy": [86.6, 43.6],
     "surfaceId": "ground",
-    "heightRange": [1.1, 1.9]
+    "heightRange": [1.09, 1.89]
    }
   },
   "mouth/1": {
@@ -245,7 +250,7 @@
    "site": {
     "xy": [87.4, 50.8],
     "surfaceId": "ground",
-    "heightRange": [1.15, 1.95]
+    "heightRange": [1.17, 1.97]
    }
   },
   "mouth/2": {
@@ -255,7 +260,7 @@
    "site": {
     "xy": [90.6, 47],
     "surfaceId": "ground",
-    "heightRange": [1.03, 1.83]
+    "heightRange": [1.02, 1.82]
    }
   }
  },

@@ -1,4 +1,5 @@
 import {cavern,forestMorning,polar} from './palettes.mjs';
+import {footprints} from './prints.mjs';
 const c=(...v)=>v;
 
 // 20장. 굴 끝. The dark ends in a wood at first light. Anchors of campaign.json:
@@ -19,5 +20,7 @@ export default {
     fogColor:c(.27,.29,.36),fogGlow:c(.86,.56,.34),fogShape:[.012,.12,0,.0015],hollow:[-2,4,.030,3],
     shaft:c(.46,.31,.19),ridgeSun:c(3.0,1.7,1.0),ridgeSky:c(.42,.46,.62),exposure:1.22}],
   blend:(b,app,ctx)=>ctx.between(ctx.eye(b,app),'passage','mouth'),
-  traits:{underground:true,rock:'granite',floor:'ground',day:{at:'dawn',radius:46,soft:8,rock:'granite'},woods:true,cover:true,ring:true,leaves:true,sun:true},
+  traits:{underground:true,rock:'limestone',day:{at:'dawn',radius:35,soft:6,rock:'granite',silt:[.250,.178,.118],turf:[.078,.082,.030],earth:1},woods:true,cover:true,flora:true,ring:true,leaves:true,sun:true},
+  // Two pairs of small shoes, side by side, going out.
+  dress(ctx){const at=ctx.anchor('trace-shoes');if(at)footprints(ctx,[{from:[at.x-3.4,at.y-1.1],to:[at.x+4.6,at.y+.5],small:.72},{from:[at.x-3.2,at.y-.3],to:[at.x+4.8,at.y+1.5],small:.94}],{opacity:.5});},
 };

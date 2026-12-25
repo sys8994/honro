@@ -131,11 +131,11 @@ export function createStone(ground,packet,traits){
     rbGloom:v4(...(traits.gloom??(traits.underground?[4,17,.72]:[0,1,0]))),
     // Where daylight falls things grow: centre x, y, radius, softness.
     rbGreen:v4(...(traits.green??[0,0,0,1])),rbMoss:v4(...(s.mossColor??[.040,.054,.022]),s.moss)};
-  // A place under the open sky in the same map: `day:{at:anchor or [x,y],radius,soft,rock}`.
+  // A place under the open sky in the same map: `day:{at:anchor or [x,y],radius,soft,rock,earth}`.
   // There the stone is dry and pale, and green wherever it lies flat.
   const day=traits.day,spot=day&&placeOf(packet,day.at),dry=stones[day?.rock]??stones.granite;
   Object.assign(uniforms,{rbDay:v4(spot?.[0]??0,spot?.[1]??0,spot?day.radius:-1e4,1/(day?.soft??6)),
-    rbDryPale:v3(day?.pale??dry.pale),rbDryDeep:v3(day?.deep??dry.deep),rbDrySilt:v3(day?.silt??dry.silt),rbTurf:v4(...(day?.turf??[0,0,0]),day?.turf?1:0)});
+    rbDryPale:v3(day?.pale??dry.pale),rbDryDeep:v3(day?.deep??dry.deep),rbDrySilt:v3(day?.silt??dry.silt),rbTurf:v4(...(day?.turf??[0,0,0]),day?.turf?1:0),rbEarth:{value:day?.earth??0}});
   const outdoor=!traits.underground;
   // `moving`: read from the thing itself, so its veins travel with it.
   const material=({moving=false}={})=>{
@@ -157,7 +157,7 @@ function stoneShader(shader,uniforms,outdoor,moving){
   shader.fragmentShader=`${moving?'varying mat3 vRbTurn;':''}${layerGLSL}
     uniform mediump sampler3D rbVolume;uniform sampler2D rbFoot;
     uniform vec4 rbFootArea,rbBed,rbJoint,rbDamp,rbShell,rbGreen,rbMoss,rbGloom,rbDay,rbTurf;
-    uniform vec3 rbDryPale,rbDryDeep,rbDrySilt;
+    uniform vec3 rbDryPale,rbDryDeep,rbDrySilt;uniform float rbEarth;
     uniform vec3 rbPale,rbDeep,rbSeam,rbStain,rbSilt,rbVoid;
     float rbSteep,rbBlock;
     float rbFloorOf(vec2 p){return ${moving?'-99.':'texture2D(rbFoot,(p-rbFootArea.xy)*rbFootArea.zw).r'};}
@@ -226,6 +226,8 @@ function stoneShader(shader,uniforms,outdoor,moving){
       float high=rbFloorOf(at.xz);
       if(flat_>.01){
         float still=smoothstep(.40,.64,broad.b*.62+(1.-hollow_)*.42+mask.r*.30+(fine.b-.5)*.22+(1.-joint)*.35-(own-.5)*.24);
+        // Woodland: soil over all of it, the stone only in the steep places.
+        float soil=rbEarth*sky_*smoothstep(.12,.40,fine.b*.4+broad.b*.5+mask.r*.4);still=max(still,soil);slope*=1.-.85*soil*flat_;
         Patch silt=rbTop(3.,.34,.55,far_*.5),grit=rbTop(6.,.44,1.,far_*.4);
         vec3 bare=mix(tone,pale,.18)*rub*mix(.92,1.20,mask.r);
         vec3 fill=silt_*mix(.66,1.18,smoothstep(.25,.75,broad.r*.6+fine.r*.4));
@@ -269,7 +271,7 @@ function stoneShader(shader,uniforms,outdoor,moving){
 
       // Green only where the day reaches.
       float day=${outdoor?'1.':'max(sky_,1.*step(.5,rbGreen.z))*max(sky_,1.-smoothstep(rbGreen.z-rbGreen.w,rbGreen.z+rbGreen.w,distance(at.xz,rbGreen.xy)+(broad.r-.5)*4.))'};
-      float moss=day*max(rbMoss.w,${outdoor?'0.':'.8'})*(1.-.45*rbTurf.w)*smoothstep(.44,.68,rbN.y*.34-.05*rbTurf.w+broad.r*.34+(1.-hollow_)*.26+(1.-joint)*.24+fine.b*.14+rbWet*.10+(.5-own)*.12-.045*sky_);
+      float moss=day*max(rbMoss.w,${outdoor?'0.':'.8'})*(1.-.45*rbTurf.w)*(1.-rbEarth*smoothstep(.2,.5,mask.r))*smoothstep(.44,.68,rbN.y*.34-.05*rbTurf.w+broad.r*.34+(1.-hollow_)*.26+(1.-joint)*.24+fine.b*.14+rbWet*.10+(.5-own)*.12-.045*sky_);
       if(moss>.02){
         Patch cushion=rbSides(5.,.27,.9),mat_=rbSides(5.,.113,.8);
         cushion.c=mix(cushion.c,mat_.c,turn_*.8);cushion.n=mix(cushion.n,mat_.n,turn_*.8);

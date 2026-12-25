@@ -5,7 +5,9 @@ const {smooth}=form;
 
 const k=chapter({stage:17,title:'빠진 축',size:[116,110],play:[8,16,108,97],cave:true});
 
-k.cave('works',{floor:2.4,wall:44,shape:[{line:[[26,84,13],[48,80,15],[72,80,13]]},{line:[[24,58,19],[58,56,24],[92,58,19]]},{line:[[32,38,11],[58,38,13],[88,37,11]]}],soft:5,roof:null});
+k.cave('works',{floor:2.4,wall:32,shape:[{line:[[26,84,13],[48,80,15],[72,80,13]]},{line:[[24,58,19],[58,56,24],[92,58,19]]},{line:[[32,38,11],[58,38,13],[88,37,11]]}],soft:5,
+  // As low as a mine gets, but for the shaft they cut upward to stand the frame in.
+  roof:{neck:4.6,hall:8.8,domes:[[54,45,15,18.5],[70,62,9,12],[40,58,8,13]],press:[{line:[[27,66],[34,65],[42,65]],half:2.6,clear:4.8},{line:[[78,28],[82,38],[80,46]],half:2.6,clear:4.8},{line:[[36,30],[40,40]],half:2.6,clear:4.6},{line:[[48,84],[52,74]],half:2.4,clear:5}],teeth:42,pillars:6}});
 
 // South bank, the bridgehead, and the long way down to the ledge.
 k.trail('arrive',[[21,93,6],[25,88,5.4],[34,83,4.6],[46,81,4.4]],{half:2,paved:true});
@@ -30,7 +32,7 @@ k.touch((x,y,z)=>{const d=Math.max(Math.abs(x-54)-3.1,41.4-y);return y<51&&d<.3?
 k.work('frame',[54,42.4],2.4,{frame:['act2-bell-frame'],'frame-axle':['act2-bell-axle'],'frame-ropes':['act2-bell-ropes']},{face:[54,70]});
 k.prop('old-pin','act2-axle',[42.6,63.4,-4],{yaw:24,pad:false,state:{flag:'carried',is:false}}).prop('pin-seat','act2-axle',[65.9,45.8],{yaw:88,pad:false,state:{flag:'turning',is:true}});
 
-k.prop('hung-a','act2-hung-rock-high',[34.6,62.6,-4],{pad:false}).prop('hung-b','act2-hung-rock-high',[70.2,60.6,3.5],{pad:false}).prop('hung-c','act2-hung-rock-high',[44.6,35,2.4],{pad:false});
+k.prop('hung-a','act2-hung-rock-high',[34.6,62.6,-4],{pad:false,roof:false}).prop('hung-b','act2-hung-rock-high',[70.2,60.6,3.5],{pad:false,roof:false}).prop('hung-c','act2-hung-rock-high',[44.6,35,2.4],{pad:false,roof:false});
 k.crag('hearth',[79,28.8],[1.7,1.3,1.05],{kind:'shelf'});
 k.prop('anvil-a','act2-anvil',[75,33.4],{yaw:16}).prop('tools-a','act2-tools',[72.4,30.6],{yaw:8}).prop('tools-b','act2-tools',[82.6,32],{yaw:-24}).prop('works-cart','cave-quarry-cart',[40,31.6],{yaw:74}).prop('plate','act2-old-plate',[87.6,41],{face:[80,48]}).prop('post-a','act2-prop-post',[90.6,29.4],{yaw:32}).prop('spare','cut-log',[52,30.6],{yaw:84}).prop('crate-a','cargo_crate',[84.6,43],{yaw:22}).prop('crate-b','cargo_crate',[33,30.6],{yaw:50});
 k.prop('mouth-gate','cave-timber-gateway',[92.6,30],{face:[86,38],pad:false});

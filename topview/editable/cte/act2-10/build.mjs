@@ -6,7 +6,9 @@ const {smooth,lerp,ridged,fbm}=form;
 const k=chapter({stage:20,title:'돌아가는 길',size:[136,98],play:[8,12,128,86],cave:true});
 
 k.cave('way-out',{floor:0,wall:30,lens:8,shape:[[20,60,8],{line:[[24,58,5.4],[33,51.4,6]]},{line:[[42,48.6,10.4],[49,49.4,10]]},{line:[[57,46.6,7.4],[68,46,9.6],[79,46.6,13.4]]}],soft:4,
-  roof:{spring:12.5,crown:21,skylights:[],open:[{line:[[88,46,15],[112,46,26]]}],teeth:20,columns:[[52.4,41.6,1.5]]}});
+  // Bent low where they start, and a little more room at every turn.
+  roof:{neck:4,hall:7.6,domes:[[46,46,10,11],[70,45.6,10,12],[82,46.6,13,16.5]],press:[{line:[[24,58],[31,53]],half:2.4,clear:3.7},{line:[[55,41],[57,50]],half:2.2,clear:4}],
+    skylights:[],open:[{line:[[88,46,15],[112,46,26]]}],teeth:30,pillars:4,columns:[[52.4,41.6,1.3]]}});
 // Out of the rock: the hill keeps to the north and lets the ground run down.
 const outdoors=(x,y)=>smooth(x+(fbm(x*.07,y*.07,3,31)-.5)*6,79,86);
 k.form((x,y,z,{way})=>{
@@ -36,7 +38,7 @@ k.scatter({id:'dawn-wood',of:{pine_a:55,pine_b:45},step:2.9,scale:[.95,1.55],way
 k.brush({density:1}).scree({density:.7}).cover().cavern({density:.4});
 k.hang({on:'way-out-roof',count:14});
 
-k.anchors({start:[20.6,59.6],'way-1':[32.4,51.8],'way-2':[45,51.4],'way-3':[62,46],'way-4':[83.6,47],tree:[97.4,45.4],'tree-side':[100,49.6],out:[121,43.2],
+k.anchors({start:[20.6,59.6],'way-1':[32.4,51.8],'way-2':[45,51.4],'way-3':[62,46],'way-4':[83.6,47],tree:[97.4,45.4],arrow:[95.6,44.8],'tree-side':[100,49.6],out:[121,43.2],
   passage:[58,46.4],mouth:[80,46.8],dawn:[112,50],
   'npc-seokgong':[17.4,61.8],'npc-gilchan':[16.4,59.6],'npc-okbun':[18.4,64],'npc-child':[19.6,63.6],'npc-mansu':[15.8,62.4],'npc-jeja':[17,65],
   'trace-shoes':[89,50],'trace-hearth':[105.4,55],exit:'out'});

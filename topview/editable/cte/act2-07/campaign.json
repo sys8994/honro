@@ -16,12 +16,12 @@
   "repair": {
    "xy": [64, 42.4],
    "surfaceId": "ground",
-   "heightRange": [2, 2.8]
+   "heightRange": [1.99, 2.79]
   },
   "work-mason": {
    "xy": [65.4, 40.4],
    "surfaceId": "ground",
-   "heightRange": [2, 2.8]
+   "heightRange": [2.01, 2.81]
   },
   "work-gilchan": {
    "xy": [66.4, 37.4],
@@ -31,7 +31,7 @@
   "out": {
    "xy": [89.6, 34.2],
    "surfaceId": "ground",
-   "heightRange": [2, 2.8]
+   "heightRange": [1.99, 2.79]
   },
   "exit": "out",
   "rock-a": {
@@ -52,22 +52,22 @@
   "trace-tools": {
    "xy": [73.6, 35],
    "surfaceId": "ground",
-   "heightRange": [2, 2.8]
+   "heightRange": [2.04, 2.84]
   },
   "trace-log": {
    "xy": [83.4, 34.6],
    "surfaceId": "ground",
-   "heightRange": [2, 2.8]
+   "heightRange": [1.98, 2.78]
   },
   "trace-plate": {
    "xy": [86.4, 43],
    "surfaceId": "ground",
-   "heightRange": [2.02, 2.82]
+   "heightRange": [1.96, 2.76]
   },
   "npc-seokgong": {
    "xy": [50, 81.6],
    "surfaceId": "ground",
-   "heightRange": [4, 4.8]
+   "heightRange": [4.01, 4.81]
   },
   "npc-gilchan": {
    "xy": [52.4, 82.8],
@@ -110,7 +110,7 @@
    "site": {
     "xy": [33.4, 64.4],
     "surfaceId": "ground",
-    "heightRange": [-4.4, -3.6]
+    "heightRange": [-4.41, -3.61]
    }
   },
   "gulf-bat": {
@@ -121,7 +121,7 @@
    "site": {
     "xy": [79.4, 44],
     "surfaceId": "ground",
-    "heightRange": [2, 2.8]
+    "heightRange": [1.99, 2.79]
    }
   },
   "yard-cart": {
@@ -132,7 +132,7 @@
    "site": {
     "xy": [47.4, 33.4],
     "surfaceId": "ground",
-    "heightRange": [2, 2.8]
+    "heightRange": [1.99, 2.79]
    }
   },
   "yard-picks": {
@@ -143,7 +143,7 @@
    "site": {
     "xy": [72.6, 42],
     "surfaceId": "ground",
-    "heightRange": [2, 2.8]
+    "heightRange": [2.02, 2.82]
    }
   },
   "yard-shade": {
@@ -166,7 +166,7 @@
    "site": {
     "xy": [31.6, 35.4],
     "surfaceId": "ground",
-    "heightRange": [2, 2.8]
+    "heightRange": [1.99, 2.79]
    }
   },
   "hammer-sound/1": {
@@ -176,7 +176,7 @@
    "site": {
     "xy": [89, 38.6],
     "surfaceId": "ground",
-    "heightRange": [2, 2.8]
+    "heightRange": [2.01, 2.81]
    }
   },
   "hammer-sound/2": {
@@ -186,7 +186,7 @@
    "site": {
     "xy": [34.6, 33.2],
     "surfaceId": "ground",
-    "heightRange": [2, 2.8]
+    "heightRange": [1.99, 2.79]
    }
   },
   "over-bridge/0": {
@@ -196,7 +196,7 @@
    "site": {
     "xy": [68.6, 75.4],
     "surfaceId": "ground",
-    "heightRange": [4, 4.8]
+    "heightRange": [3.99, 4.79]
    }
   },
   "over-bridge/1": {

@@ -2,7 +2,9 @@
 // so not a stone moves between the fight and the farewell.
 export const bell=[60,58];
 export function hall(k){
-  k.cave('hall',{floor:0,wall:46,shape:[[60,58,38],{line:[[20,66,12],[22,46,12]]},{line:[[92,50,14],[90,74,14]]}],soft:6,roof:null});
+  k.cave('hall',{floor:0,wall:34,shape:[[60,58,38],{line:[[20,66,12],[22,46,12]]},{line:[[92,50,14],[90,74,14]]}],soft:6,
+    // The rock opened for the bell and nothing else: over the ways round it one could touch the ceiling with a pole.
+    roof:{neck:4.8,hall:8.6,domes:[[56,60,25,19.5]],press:[{line:[[52,24],[62,25],[70,26]],half:3,clear:4.8},{line:[[22,46],[28,38]],half:3,clear:5},{line:[[90,42],[93,52]],half:2.8,clear:4.8},{line:[[30,80],[36,84]],half:2.6,clear:4.8}],teeth:44,pillars:5}});
 
   // The half spiral: in at the west wall, over the north, down by the east.
   k.shelf('entry',[19,68,12],{r:4.6,lip:1.8});
@@ -21,7 +23,7 @@ export function hall(k){
   k.chasm('cut-west',{shape:[{line:[[33,66,3.4],[31.6,54,4.2],[37,42,4],[47,34.6,3.2]]}],fall:26,run:3.2,rough:1.2,soft:2});
   k.chasm('cut-east',{shape:[{line:[[70,33.6,2.8],[79,39.6,3.6],[84.6,48.6,3]]}],fall:26,run:3.2,rough:1.2,soft:2});
   k.shelf('stub',[36,49.6,3.4],{r:3.8,lip:1.4});
-  k.trail('to-stub',[[46,55,0],[41.4,52.6,1.6],[36.6,50,3.4]],{half:1.5,shoulder:1.4});
+  k.trail('to-stub',[[43.6,67,0],[39.8,63.2,1],[38.4,58,2.5],[37.6,53.4,3.4],[36.4,49.6,3.4]],{half:1.5,shoulder:1.3});
 }
 /** Seat, frame and drum. `parts` adds the bell in whatever state the chapter needs. */
 export const works=(k,parts)=>k.work('seat',bell,0,{seat:['act2-bell-seat'],frame:['act2-bell-frame'],'frame-axle':['act2-bell-axle'],'frame-ropes':['act2-bell-ropes'],...parts},{face:[60,90]});

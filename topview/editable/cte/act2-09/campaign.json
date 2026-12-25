@@ -6,27 +6,27 @@
   "start": {
    "xy": [85, 67.6],
    "surfaceId": "ground",
-   "heightRange": [-0.4, 0.4]
+   "heightRange": [-0.39, 0.41]
   },
   "brother": {
    "xy": [51.6, 66.6],
    "surfaceId": "ground",
-   "heightRange": [-0.4, 0.4]
+   "heightRange": [-0.39, 0.41]
   },
   "sister": {
    "xy": [69.2, 67],
    "surfaceId": "ground",
-   "heightRange": [-0.4, 0.4]
+   "heightRange": [-0.39, 0.41]
   },
   "father": {
    "xy": [47.6, 51.4],
    "surfaceId": "ground",
-   "heightRange": [-0.4, 0.4]
+   "heightRange": [-0.41, 0.39]
   },
   "old-soul": {
    "xy": [62, 46.4],
    "surfaceId": "ground",
-   "heightRange": [-0.4, 0.4]
+   "heightRange": [-0.39, 0.41]
   },
   "mark": {
    "xy": [66.6, 57.4],
@@ -41,12 +41,12 @@
   "out": {
    "xy": [97.4, 73.4],
    "surfaceId": "ground",
-   "heightRange": [-1.46, -0.66]
+   "heightRange": [-1.47, -0.67]
   },
   "npc-mansu": {
    "xy": [50.4, 67.8],
    "surfaceId": "ground",
-   "heightRange": [-0.4, 0.4]
+   "heightRange": [-0.45, 0.35]
   },
   "npc-okbun": {
    "xy": [70.4, 68.2],
@@ -56,7 +56,7 @@
   "npc-gilchan": {
    "xy": [79.4, 66.2],
    "surfaceId": "ground",
-   "heightRange": [-0.4, 0.4]
+   "heightRange": [-0.37, 0.43]
   },
   "soul-brother": {
    "xy": [52.8, 64.8],
@@ -66,12 +66,12 @@
   "soul-sister": {
    "xy": [68, 65],
    "surfaceId": "ground",
-   "heightRange": [-0.4, 0.4]
+   "heightRange": [-0.39, 0.41]
   },
   "soul-father": {
    "xy": [46.2, 50.2],
    "surfaceId": "ground",
-   "heightRange": [-0.4, 0.4]
+   "heightRange": [-0.38, 0.42]
   },
   "trace-bowls": {
    "xy": [57, 71],
@@ -81,13 +81,13 @@
   "trace-candles": {
    "xy": [74.2, 61.4],
    "surfaceId": "ground",
-   "heightRange": [-0.4, 0.4]
+   "heightRange": [-0.41, 0.39]
   },
   "exit": "out",
   "skylight": {
    "xy": [41.4, 81],
    "surfaceId": "ground",
-   "heightRange": [1.5, 2.3]
+   "heightRange": [1.51, 2.31]
   },
   "cave-resident-old-1": {
    "xy": [57.4, 45.2],
@@ -102,7 +102,7 @@
   "cave-resident-old-3": {
    "xy": [63.6, 43.8],
    "surfaceId": "ground",
-   "heightRange": [-0.4, 0.4]
+   "heightRange": [-0.41, 0.39]
   },
   "cave-resident-old-4": {
    "xy": [66.4, 45.6],
@@ -112,7 +112,7 @@
   "cave-resident-old-5": {
    "xy": [61.8, 42],
    "surfaceId": "ground",
-   "heightRange": [-0.4, 0.4]
+   "heightRange": [-0.41, 0.39]
   }
  },
  "placements": {
@@ -182,7 +182,7 @@
    "site": {
     "xy": [63.6, 43.8],
     "surfaceId": "ground",
-    "heightRange": [-0.4, 0.4]
+    "heightRange": [-0.41, 0.39]
    }
   },
   "cave-resident-old-4": {
@@ -202,7 +202,7 @@
    "site": {
     "xy": [61.8, 42],
     "surfaceId": "ground",
-    "heightRange": [-0.4, 0.4]
+    "heightRange": [-0.41, 0.39]
    }
   }
  },

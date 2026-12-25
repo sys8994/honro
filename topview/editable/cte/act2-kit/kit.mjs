@@ -146,7 +146,7 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
     if(missing.length)log('! 아직 없는 자산이라 빼고 짓습니다:',missing.join(', '));
     // Rest pads outrank the way that leads to them.
     const environmentRow={title,climate:cave?'cave':'pass',tileset:'yeonmok',...(cave&&{look:'cave'}),cameraBounds:[play[0]-6,play[1]-6,play[2]+6,play[3]+6],...(plan.chasms.length&&{valleyDepth:60}),airReach:1.5,...environment};
-    const fixed=props.map(({reach,...e})=>({...e}));
+    const fixed=props.map(({reach,roof,...e})=>({...e}));
     const start=point(story.placements['p-archer']??'start');
     if(start)fixed.unshift({id:'p-archer',kind:'unit',asset:'seolo',team:'player',x:round(start[0]),y:round(start[1]),surfaceId:'ground',radius:.1867,rotation:0});
     let map={schemaVersion:1,mapId,grid,playBounds:play,environment:environmentRow,waterPolicy:'depth',
