@@ -20,7 +20,7 @@ import {placeMapRest} from './rest-layout.mjs';
 import {createWorldSky,prepareForestCanopy} from './world3d-sky.mjs';
 
 import {CameraImpacts} from './world3d-camera-impact.mjs';
-import {createCameraCutaway,tacticalCutawayTarget,layeredCameraFloor,observedLayer,openSky,overheadRoofs,structuralTerrain,structureBetween,tacticalArmReach,tacticalClearTilt} from './world3d-camera-cutaway.mjs';
+import {createCameraCutaway,tacticalCutawayTarget,layeredCameraFloor,observedLayer,openSky,overheadRoofs,structuralTerrain,structureBetween,tacticalArmReach,tacticalClearTilt,tacticalRoofTilt,roofLeast} from './world3d-camera-cutaway.mjs';
 import {WorldProjectiles} from './world3d-projectiles.mjs';
 import {artQLanternSocket,bridgeLantern} from './world3d-artq-light.mjs';
 import {addAct1Connectors} from './world3d-connector-trim.mjs';
@@ -293,14 +293,14 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         return reaches.get(p);
       };
       const requested=pitch;
-      need=tacticalClearTilt(reachAt,requested,armMaxPitch);
-      const tilt=Number.isFinite(shownTilt)?clamp(shownTilt,requested,armMaxPitch):requested;
+      // Under a roof the first eye must see its focus: beyond the wall lies
+      // another chamber, or the upper side of the rock.
+      const covered=!!roofs?.within(start);
+      need=covered?tacticalRoofTilt(reachAt,requested):tacticalClearTilt(reachAt,requested,armMaxPitch);
+      const tilt=Number.isFinite(shownTilt)?clamp(shownTilt,roofs?Math.min(requested,roofLeast):requested,armMaxPitch):covered?need:requested;
       pitch=tilt;
       let end=endAt(pitch),reach=reachAt(pitch);
       const along=s=>({x:start.x+(end.x-start.x)*s,y:start.y+(end.y-start.y)*s,z:start.z+(end.z-start.z)*s});
-      // Under a roof the first eye must see its focus: beyond the wall lies
-      // another chamber, or the upper side of the rock.
-      const covered=!!roofs?.under(start);
       const free=eye=>!c.solidAt(eye,structuralTerrain)&&!(previous&&structureBetween(c,previous,eye))&&
         !(roofs&&(covered&&!previous||roofs.reach(start,eye)<1));
       if(reach!==null&&reach<1&&need!==null&&need>pitch&&!free(along(1))){
@@ -311,7 +311,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       // valid only in free space reached without crossing structure from
       // the last shown eye; otherwise the caller cuts to the target layer.
       let t=reach??1;
-      if(reach!==null&&reach<1&&(need!==null||overRoof||openSky(c,start,skyReach))){
+      if(reach!==null&&reach<1&&(need!==null&&!covered||overRoof||openSky(c,start,skyReach))){
         // A ridge, lip or leaning wall beside the line, with open sky over the
         // focus: the eye keeps its distance while it is itself free and has
         // not passed through rock since the last frame. A roof over the focus
@@ -979,9 +979,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(Number.isFinite(requested)){
         // With no clearing tilt (a roof or a leaning wall) the shown tilt is
         // held rather than eased back into the rock it is clear of.
-        const shown=this.shownTilt??requested,want=this.tiltNeed===null?Math.max(requested,shown):Math.max(requested,this.tiltNeed??requested);
+        const shown=this.shownTilt??requested,want=this.tiltNeed===null?Math.max(requested,shown):this.tiltNeed??requested;
         const next=reduced?want:shown+(want-shown)*-Math.expm1(-dt/(want>shown?.1:.45));
-        this.shownTilt=next>requested+.1*rad||want>requested+.1*rad?next:undefined;
+        this.shownTilt=Math.abs(next-requested)>.1*rad||Math.abs(want-requested)>.1*rad?next:undefined;
       }
     }
     restoreTacticalCamera(){

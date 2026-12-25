@@ -144,14 +144,32 @@ export function tacticalClearTilt(reachAt,requested,max=80*Math.PI/180){
   return clear;
 }
 
+// Under the rock of a cave (`roofs.under`) no tilt upwards clears the arm. The
+// eye goes the other way: it hangs low and looks along beneath the ceiling, at
+// `rest` where the arm is free and lower where the rock comes down. With a wall
+// close behind it climbs that wall as far as the ceiling lets it. Returns the
+// pitch with the longest arm, preferring the one nearest to `rest`.
+export const roofRest=30*Math.PI/180,roofLeast=15*Math.PI/180;
+export function tacticalRoofTilt(reachAt,requested,rest=roofRest,least=roofLeast){
+  const top=Math.min(requested,rest);let best=top,most=-1;
+  for(let p=top;p>=least-1e-6;p-=(top-least)/5||1){
+    const reach=reachAt(p);
+    if(reach===null)return top;
+    if(reach>most+.06){most=reach;best=p;}
+    if(reach===1)return best;
+  }
+  if(most<.45)for(let p=top+.12;p<1.31;p+=.12){const reach=reachAt(p)??0;if(reach>most+.06){most=reach;best=p;}}
+  return best;
+}
+
 // No structural roof within `height` above this point (a cave, a rock lip
 // over a gap). A leaning spire or an arch high overhead is not a roof.
 export const openSky=(collision,point,height=8)=>!structureBetween(collision,point,{...point,z:point.z+height});
 
 // Terrain bodies marked `overhead` are the roof of a cave. The tactical eye of
 // a focus below one stays below it, also through a skylight: `reach` is the
-// share of an arm that does not rise past the roof's upper side, and `under`
-// tells whether that rock hangs over a point. null on a map without a roof.
+// share of an arm that does not rise past the roof's upper side, `under` tells
+// whether that rock hangs over a point and `within` counts a skylight as cave. null on a map without a roof.
 export function overheadRoofs(packet,collision,margin=.6){
   const ids=new Set(packet?.cte?.overheadBodyIds??[]);
   if(!ids.size||!collision)return null;
@@ -174,9 +192,20 @@ export function overheadRoofs(packet,collision,margin=.6){
     let left=.05*roof.crown.reduce((sum,[,area])=>sum+area,0);
     for(const [z,area] of roof.crown){roof.top=z;if((left-=area)<=0)break;}
   }
+  // What hangs from a roof ends inside its rock: it goes up as far as the roof does.
+  const rows=[...roofs.values()],tops=rows.map(({box:[a,b,c,d]})=>Math.max(...rows.filter(r=>r.top<Infinity&&r.box[0]<=c&&r.box[2]>=a&&r.box[1]<=d&&r.box[3]>=b).map(r=>r.top)));
+  rows.forEach((r,i)=>{if(r.top<Infinity)r.top=tops[i];});
   const hangs=f=>f.kind==='terrainBody'&&ids.has(f.id);
   return {
     under:p=>collision.occluded(p,{...p,z:p.z+400},0,hangs),
+    // Below a skylight one is still in the cave: rock most of the way round counts.
+    within(p){
+      const rock=(x,y)=>this.under({...p,x:p.x+x,y:p.y+y});
+      if(rock(0,0))return true;
+      if(!rows.some(({box:[a,b,c,d],top})=>p.x>a&&p.x<c&&p.y>b&&p.y<d&&p.z<top))return false;
+      let n=0;for(let i=0;i<8;i++)n+=rock(Math.cos(i*Math.PI/4)*9,Math.sin(i*Math.PI/4)*9);
+      return n>5;
+    },
     reach(start,end){
       let reach=1;
       const dx=end.x-start.x,dy=end.y-start.y,dz=end.z-start.z;

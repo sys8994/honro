@@ -58,6 +58,8 @@ test('the tactical eye of a focus in the cave never comes out above the roof',()
   const roofs=overheadRoofs(packet,collision),rad=Math.PI/180;
   assert.equal(roofs.under({x:14,y:26,z:1}),true);
   assert.equal(roofs.under({x:40,y:26,z:1}),false);
+  assert.equal(roofs.within({x:14,y:26,z:1}),true);
+  assert.equal(roofs.within({x:2,y:-20,z:1}),false);
   for(const [x,y] of [[14,26],[40,26],[36.5,26],[50,40]])for(const pitch of [42,60,80])for(const yaw of [0,90,180,270])for(const d of [16,34,60]){
     const start={x,y,z:.35},end={x:x+Math.sin(yaw*rad)*Math.cos(pitch*rad)*d,y:y+Math.cos(yaw*rad)*Math.cos(pitch*rad)*d,z:.35+Math.sin(pitch*rad)*d};
     const t=Math.min(tacticalArmReach(collision,start,end),roofs.reach(start,end)),z=start.z+(end.z-start.z)*t;
