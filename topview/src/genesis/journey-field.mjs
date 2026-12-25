@@ -1,6 +1,7 @@
 // Where the act-2 journey meets the field: which floor someone stands on, who
 // walks where, and which props of the map are there at the moment.
 import {center} from '../terrain.mjs';
+import {placeCue} from '../ui2-rest-audio.mjs';
 
 const M=112.5,G=globalThis;
 let veiled=0;
@@ -48,6 +49,7 @@ export function installJourneyField(product){
     Object.assign(u,{vx:0,vy:0});
     return true;
   };
+  product.journeyCue=(app,name)=>placeCue(app,name);
   product.journeyStep=(app,dt)=>{
     const e=app.engine,b=e.b,s=b.honroJourney;
     e.combat3d?.scenery?.stage?.(e);
@@ -57,6 +59,24 @@ export function installJourneyField(product){
       const u=e.unit(id);
       if(!alive(u)){delete s.walks[id];continue;}
       if(walk.follow){
+        // Behind a neighbour: to where they last were, a few steps at a time.
+        const led=e.unit(walk.follow);
+        if(alive(led)){
+          const ahead=center(led),here=center(u),gap=Math.hypot(ahead.x-here.x,ahead.y-here.y)/M;
+          if(gap<1.7){delete walk.at;walk.still=0;continue;}
+          if(!walk.at||Math.hypot(walk.at.x-ahead.x,walk.at.y-ahead.y)>2.4*M)
+            walk.at={...(led.tvCteSupport??{}),x:ahead.x,y:ahead.y};
+          if(product.walkTo(e,u,walk.at,(walk.speed??1.6)*M*dt)>.001){walk.still=0;continue;}
+          walk.still=(walk.still??0)+dt;
+          if(walk.still<4||s.walks[walk.follow])continue;
+          const beside=product.space.free(walk.at,u.r,false,e.b.units.filter(v=>v!==u&&alive(v)));
+          if(beside){
+            const floor=product.space.surface({x:beside.x,y:beside.y,surfaceId:walk.at.surfaceId})??beside,dest={...beside,z:floor.z,surfaceId:floor.surfaceId};
+            if(!e.placeWorldActor?.(u,{...dest,y:dest.y+u.h/2},true))Object.assign(u,{x:dest.x,y:dest.y+u.h/2});
+            if(dest.surfaceId)u.tvCteSupport=dest;
+          }
+          delete walk.at;walk.still=0;continue;
+        }
         const lead=walk.after&&(e.unit(walk.after)??e.heroesAlive().find(h=>h.cls===walk.after));
         if(lead&&Math.hypot(center(lead).x-center(u).x,center(lead).y-center(u).y)<2.2*M)continue;
         product.sodanFollow(e,u,product.space.point(walk.follow),dt*(walk.speed??1));
@@ -86,7 +106,9 @@ export function projectJourney(b,space){
   const anchors=b.honroMapAnchors={};
   for(const id of Object.keys(space.map.anchors))anchors[id]={id,...space.point(id)};
   for(const m of b.honroMarkers){
-    const site=anchors[m.id],person=m.target&&b.units.find(u=>u.id===m.target);
+    // A step may happen at a place that already has a name: `at`, or its first.
+    const named=G.HonroAct2Journey.spec(b).steps?.find(q=>q.id===m.id)?.at;
+    const site=anchors[m.id]??anchors[[named].flat()[0]],person=m.target&&b.units.find(u=>u.id===m.target);
     if(site)Object.assign(m,{...site,id:m.id});
     else if(person)Object.assign(m,person.tvCteSupport??center(person));
     else throw Error(`${space.map.meta.title} · 배치 소켓 없음 ${m.id}`);

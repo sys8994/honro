@@ -7,7 +7,7 @@
      "effects":[{"walk":{"units":["npc-gilchan"],"to":"seat-gilchan","speed":1.5}}]},
     {"id":"okbun","kind":"rescue","label":"중층 집","title":"불 켜진 집","target":"npc-okbun","spirit":"okbun-spirit","parallelGroup":"homes",
      "verb":{"occultist":"혼 떼어내기","any":"문 열고 들어가기"},
-     "effects":[{"free":["npc-child"]},{"walk":{"units":["npc-okbun"],"to":"seat-okbun","speed":1.2}},{"follow":{"units":["npc-child"],"to":"npc-okbun"}}]},
+     "effects":[{"free":["npc-child"]},{"walk":{"units":["npc-okbun"],"to":"seat-okbun","speed":1.2}},{"follow":{"units":["npc-child"],"to":"npc-okbun","speed":1.5}}]},
     {"id":"mansu","kind":"rescue","label":"아랫집","title":"불 켜진 집","target":"npc-mansu","spirit":"mansu-spirit","parallelGroup":"homes",
      "verb":{"occultist":"혼 떼어내기","any":"문 열고 들어가기"},
      "effects":[{"walk":{"units":["npc-mansu"],"to":"seat-mansu","speed":1.3}}]},
