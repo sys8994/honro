@@ -5,14 +5,16 @@ import {wind} from './foliage.mjs';
 // Mountain stream over the compiled water surface: its depth, shoreline,
 // current and impact fields drive ripples, clarity and foam. The stream runs
 // in a cut: low reflections meet dark banks, only steep ones find the sky.
+// `field`: what the compiled `waterImpact` of this map holds. In CTE maps it is
+// the depth of the water, and foam must not follow it (act 2 passes 'depth').
 // `falls` (PASS.falls) names the drop that m1/falls.mjs draws itself.
 // The scene's alpha tells the screen-space shade how much a surface takes. It
 // reads the bed below, so the water that covers it takes that away again.
 export const overWater={blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneMinusSrcAlphaFactor};
-export function waterMaterial(falls=null,cascade=false){
+export function waterMaterial(falls=null,cascade=false,field='impact'){
   const material=new THREE.MeshStandardMaterial({color:0xffffff,roughness:falls ? .2 : .09,metalness:0,transparent:true,depthWrite:false,...(falls?overWater:{})});
   material.name='REBIRTH water';
-  material.customProgramCacheKey=()=>falls?'rebirth-water-m1':cascade?'rebirth-water-cascade'+(cascade===true?'':cascade):'rebirth-water';
+  material.customProgramCacheKey=()=>falls?'rebirth-water-m1':cascade?'rebirth-water-cascade'+(cascade===true?'':cascade):'rebirth-water'+(field==='depth'?'-depth':'');
   const uniforms=falls?{rbFall:{value:new THREE.Vector4(falls.lip[0],falls.lip[1],falls.foot[0],falls.foot[1])},rbFoot:{value:falls.foot[2]}}:{};
   material.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,wind,uniforms);
@@ -39,7 +41,7 @@ export function waterMaterial(falls=null,cascade=false){
         return s*.16667;
       }`:''}\n`+shader.fragmentShader
       .replace('#include <map_fragment>',`
-        float rbT=rbWind.z,rbDepth=vRbWater.x,rbShore=clamp(vRbWater.y,0.,1.),rbSpeed=length(vRbFlow.xy),rbRough=clamp(vRbFlow.w,0.,1.),rbHit=clamp(vRbWater.z,0.,1.);
+        float rbT=rbWind.z,rbDepth=vRbWater.x,rbShore=clamp(vRbWater.y,0.,1.),rbSpeed=length(vRbFlow.xy),rbRough=clamp(vRbFlow.w,0.,1.),rbHit=${field==='depth'?'0.':'clamp(vRbWater.z,0.,1.)'};
         ${falls?passFlow:riverFlow}
         float h0=rbRipple(vRbAt.xz,rbMove,rbT),hx=rbRipple(vRbAt.xz+vec2(e,0.),rbMove,rbT),hz=rbRipple(vRbAt.xz+vec2(0.,e),rbMove,rbT);
         vec2 rbTilt=vec2(h0-hx,h0-hz)/e*rbSwell*.30;

@@ -86,6 +86,12 @@ export function createChapter(chapter,{packet,look,ground,props,stone,assets=new
       if(shot)return {x:shot.x,y:shot.z,z:shot.y};
       return b?.units?.find(u=>u.id==='p-archer')?.hpx?.position??null;
     },
+    /** 0 at (or before) `a`, 1 at (or past) `b`, along the straight line between two anchors or points. */
+    between(p,a,b){
+      const at=v=>typeof v==='string'?ctx.anchor(v):Array.isArray(v)?{x:v[0],y:v[1]}:v,m=at(a),n=at(b);
+      if(!p||!m||!n)return 0;
+      const dx=n.x-m.x,dy=n.y-m.y;return clamp(((p.x-m.x)*dx+(p.y-m.y)*dy)/Math.max(1e-6,dx*dx+dy*dy));
+    },
     /** 1 within `radius` of (x, y), 0 past `soft` metres more. */
     near(p,[x,y,radius,soft=4]){const d=p?Math.hypot(p.x-x,p.y-y):Infinity;return clamp(1-(d-radius)/soft);},
   };

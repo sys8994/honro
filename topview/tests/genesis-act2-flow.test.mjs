@@ -67,6 +67,7 @@ test('the G2 start is the legal end of act 1, before Sodan joins',()=>{
   assert(profile.honroNarrative.some(row=>JSON.stringify(row.lines).includes('열셋')));
   assert(!profile.honroClearReports);
   const ledger=profile.equipment.rewardLedger;
+  assert(Object.values(ledger).every(row=>row.state!=='committed'||row.notified));
   assert(!Object.entries(ledger).some(([id,row])=>/so_join/.test(id)&&row.state==='committed'));
   const restored=S.decode(S.encode(profile));
   assert.deepEqual(plain(restored),plain(profile));

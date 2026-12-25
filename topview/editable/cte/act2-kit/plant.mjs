@@ -39,8 +39,8 @@ export function planter({plan,land,doodads,onRock,rects}){
   };
   let serial=0;
   function scatter({id='wild'+(++serial),of,step=2.4,density=1,scale=[.8,1.35],way=[.6,99],slope=[0,38],wet=[.6,99],deep=1.6,wall=[-99,99],roofed,margin=4,gap=.15,veil=true,limit=600}){
-    const s0=(seed+seedOf(id))%99991,kinds=Array.isArray(of)?of.map(r=>Array.isArray(r)?r:[r,1]):Object.entries(of),sum=kinds.reduce((a,[,b])=>a+b,0);
-    const {ox,oy,w,h,cell}=land;let count=0;
+    const s0=(seed+seedOf(id))%99991,kinds=(Array.isArray(of)?of.map(r=>Array.isArray(r)?r:[r,1]):Object.entries(of)).filter(([name])=>doodads[name]),sum=kinds.reduce((a,[,b])=>a+b,0);
+    const {ox,oy,w,h,cell}=land;let count=0;if(!kinds.length)return 0;
     const x0=Math.max(ox+2,px0-margin),x1=Math.min(ox+w*cell-2,px1+margin),y0=Math.max(oy+2,py0-margin),y1=Math.min(oy+h*cell-2,py1+margin);
     for(let j=0;y0+j*step<y1;j++)for(let i=0;x0+i*step<x1;i++){
       if(count>=limit)return count;

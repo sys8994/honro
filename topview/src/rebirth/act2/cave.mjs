@@ -164,12 +164,14 @@ function stoneShader(shader,uniforms,outdoor,moving){
       vec4 slow=texture(rbVolume,p*.0205+.13);
       vec4 stir=texture(rbVolume,p*.105+.6);
       vec3 q=p+(vec3(slow.r,slow.b,slow.r*.6+slow.b*.4)-.5)*3.4+(vec3(stir.b,stir.r,1.-stir.b)-.5)*.75;
+      // The edges crumble: the tile's own grid must not show in them.
+      vec4 crumb=texture(rbVolume,p*.39+.2);q+=(vec3(crumb.b,crumb.r,1.-crumb.b)-.5)*.42;
       float s=(q.y+q.x*rbBed.y+q.z*rbBed.z)/rbBed.x;
       float bed=texture(rbVolume,vec3(q.x*.0045+.31,s/6.,q.z*.0045+.77)).b,thin=texture(rbVolume,vec3(q.x*.011+.6,s*.61,q.z*.011)).b;
       hard=smoothstep(.34,.60,bed)*.74+smoothstep(.30,.70,thin)*.26;
       vec4 block=texture(rbVolume,(q+q.yzx*.21)*rbJoint.y*vec3(1.22,.62,.70)+.41),mass=texture(rbVolume,p*vec3(.058,.046,.058)+.07);
       // Cracks close and open again along their length.
-      joint=mix(1.,smoothstep(.008,.095,block.g),mix(.62*smoothstep(.42,.66,stir.r*.5+slow.b*.5),1.,rbSteep));
+      joint=mix(1.,smoothstep(.015,.135,block.g),mix(.62*smoothstep(.42,.66,stir.r*.5+slow.b*.5),1.,rbSteep));
       rbBlock=block.a;
       // Every block has settled a little its own way: faces, not dunes.
       vec3 lean=vec3(block.a-.5,0.,abs(block.a-.5)*1.8-.42);

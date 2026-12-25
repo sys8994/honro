@@ -48,6 +48,8 @@ export function actTwoStart(){
   }
   profile.party=[...profile.recruited];
   G.HonroEquipment.collect(profile);
+  // They have carried these since act 1: nothing is picked up at the fire.
+  for(const row of Object.values(profile.equipment.rewardLedger))if(row.state==='committed')row.notified=true;
   profile.honroNarrative=story;
   profile.lastStage=10;
   Object.assign(profile.seen,{'honro-opening-stills-v1':true,'act-ending-v1:10':true,

@@ -119,8 +119,8 @@ export async function openRebirth(packet){
         return passes;
       },
       finish(finish){const shaped=ground.shape(finish.ground);ground.paint(finish);return {...finish,ground:shaped};},
-      material:key=>stone&&(key==='bodyRock'||key==='cliff'||key==='cteSteep'||traits.underground&&key==='cteGround')?stone.shared:
-        traits?.underground&&key==='water'?caveWater(traits.water||undefined):key==='cteGround'?ground.material('ground'):key==='bodyRock'||key==='cliff'||(!opening&&key==='cteSteep')?ground.material('rock'):key==='water'?waterMaterial(opening?PASS.falls:null,!!packet.campaign?.grotto||(traits?.cascade??false)):null,
+      material:key=>stone&&(key==='bodyRock'||key==='cliff'||key==='cteSteep'||traits.underground&&traits.floor!=='ground'&&key==='cteGround')?stone.shared:
+        traits?.underground&&key==='water'?caveWater(traits.water||undefined):key==='cteGround'?ground.material('ground'):key==='bodyRock'||key==='cliff'||(!opening&&key==='cteSteep')?ground.material('rock'):key==='water'?waterMaterial(opening?PASS.falls:null,!!packet.campaign?.grotto||(traits?.cascade??false),chapter?'depth':'impact'):null,
       rock:opening&&(positions=>sculptRock(positions,(x,z)=>beyond(x,z)?.5:.06,(x,z)=>beyond(x,z)?1.6:.42)),
       dress(group,spatial,meshes){
         const t0=performance.now();

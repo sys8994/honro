@@ -5,6 +5,7 @@ const c=(...v)=>v;
 // 15장. 물빛 수문, 그리고 운상정. Two lights in one map: the drowned gallery, and
 // noon above a sea of cloud. Anchor `cloudsea` of campaign.json is the middle of
 // the terrace; the light turns over the last steps of the passage that leads there.
+// Where halls lie close behind the terrace, anchor `passage` marks where the turn may begin.
 const terrace={at:'cloudsea',radius:12,soft:20};
 let sea;
 export default {
@@ -16,7 +17,11 @@ export default {
     fogColor:c(.012,.040,.043),fogGlow:c(.040,.085,.080),hollow:[-1,4,.02,2],
     shadowsTint:c(-.007,.006,.009),outline:c(1.2,2.0,2.0)},
   {...noon}],
-  blend(b,app,ctx){const at=ctx.anchor(terrace.at);return at?ctx.near(ctx.eye(b,app),[at.x,at.y,terrace.radius,terrace.soft]):0;},
+  blend(b,app,ctx){
+    const at=ctx.anchor(terrace.at),eye=ctx.eye(b,app);if(!at)return 0;
+    const near=ctx.near(eye,[at.x,at.y,terrace.radius,terrace.soft]);
+    return ctx.anchor('passage')?Math.min(near,ctx.between(eye,'passage',terrace.at)*2):near;
+  },
   traits:{underground:true,rock:'wet',water:{},day:{at:terrace.at,radius:19,soft:6,rock:'granite'},flora:true,cover:true},
   dress(ctx){sea=createCloudSea(ctx,{at:terrace.at,facing:-90,amount:({mood})=>(mood-.02)/.2});},
   update(){sea?.update();},

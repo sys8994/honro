@@ -27,7 +27,7 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
   const doodads=JSON.parse(fs.readFileSync(path.join(root,'topview/editable/terrain/doodads.json')));
   const plan={seed,play,grid:{...grid,cell},masses:[],trails:[],shelves:[],forms:[],caves:[],chasms:[],streams:[],pools:[],ponds:[],
     galleries:[],tunnels:[],bridges:[],pads:[],mounds:[],touches:[],grain:cave?{relief:0,swell:.9,rib:1.5,bed:.8,layer:2.4,dip:[.05,.03]}:{relief:8,swell:3.2,rib:1.25,bed:.62,layer:3.1,dip:[.03,.02]}};
-  const crags=[],autoCrags=[],raw=[],props=[],wild=[],hangs=[],locations=[],routes=[],painters=[],structures=[];
+  const crags=[],autoCrags=[],raw=[],props=[],wild=[],hangs=[],locations=[],routes=[],painters=[],structures=[],missing=[];
   const story={anchors:{},actorSites:{},spawnSites:{},placements:{},triggerRadii:{},rest:null};
   let land;
   const dirty=()=>{if(land)throw Error('높이를 읽은 뒤에는 지형을 바꿀 수 없습니다. ground()를 뒤로 옮기세요.');};
@@ -75,7 +75,8 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
     touch(f){dirty();plan.touches.push(f);return k;},
     paint(f){painters.push(f);return k;},
     prop(id,asset,at,{yaw=0,face,scale=1,axes,tint,on='ground',pad=true,state,...o}={}){
-      const {r,solid,mount}=sizeOf(asset,doodads);if(mount)throw Error(id+': 벽과 천장에 다는 것은 mount()로 놓으세요.');
+      if(!doodads[asset]){missing.push(`${asset} (${id})`);return k;}
+      const {r,mount}=sizeOf(asset,doodads);if(mount)throw Error(id+': 벽과 천장에 다는 것은 mount()로 놓으세요.');
       const rotation=round(face?Math.atan2(face[0]-at[0],face[1]-at[1]):yaw*Math.PI/180);
       const wide=typeof pad==='number'?pad:r*scale*Math.max(1,...(axes?[axes[0],axes[1]]:[1]))+.15;
       if(pad&&on==='ground'&&wide>.45){dirty();if(!plan.pads.some(p=>Math.hypot(p.at[0]-at[0],p.at[1]-at[1])<.01))plan.pads.push({at,r:wide});}
@@ -84,7 +85,7 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
     /** A thing in two states at one place: before the flag, and after it. */
     twin(id,[before,after],at,{flag=id,...o}={}){k.prop(id,before,at,{...o,state:{flag,is:false}});return k.prop(id+'-after',after,at,{...o,state:{flag,is:true}});},
     /** One thing on the wall or ceiling face nearest to [x,y,z]. */
-    mount(id,asset,at,o={}){hangs.push({id,asset,at,reach:4,...o});return k;},
+    mount(id,asset,at,o={}){if(!doodads[asset]){missing.push(`${asset} (${id})`);return k;}hangs.push({id,asset,at,reach:4,...o});return k;},
     /** Many: {of, count, scale, on:bodyId, where(x,y,z)->0..1}. */
     hang(o){hangs.push({many:true,of:{'cave-stalactite':3,'cave-root':1},count:18,scale:[1.15,1.6],...o});return k;},
     scatter(o){wild.push(p=>p.scatter(o));return k;},
@@ -132,6 +133,7 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
     const args=process.argv.slice(2),option=n=>{const i=args.indexOf('--'+n);return i<0?undefined:args[i+1]&&!args[i+1].startsWith('--')?args[i+1]:true;};
     const t0=performance.now(),lap=text=>log(`${((performance.now()-t0)/1000).toFixed(1)}s ${text}`);
     settleLand();for(const t of land.notes)log('! '+t);
+    if(missing.length)log('! 아직 없는 자산이라 빼고 짓습니다:',missing.join(', '));
     // Rest pads outrank the way that leads to them.
     const environmentRow={title,climate:cave?'cave':'pass',tileset:'yeonmok',...(cave&&{look:'cave'}),cameraBounds:[play[0]-6,play[1]-6,play[2]+6,play[3]+6],...(plan.chasms.length&&{valleyDepth:60}),airReach:1.5,...environment};
     const fixed=props.map(({reach,...e})=>({...e}));
@@ -142,7 +144,10 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
       terrain:materials(),terrainBodies:[],water:[],structures,entities:fixed,locations,campaign:{stage,mode:'campaign'}};
     for(const p of plan.pools)map.water.push({id:p.id,level:p.level,flow:p.flow,seed:{x:p.at[0],y:p.at[1]},cells:land.pools[p.id]});
     for(const p of plan.ponds){
-      const [x,y]=p.at??(Array.isArray(p.shape)&&!Array.isArray(p.shape[0])?p.shape:p.shape[0].line?.[0]??p.shape[0]);
+      // The flood starts from the deepest place under the pond.
+      let [x,y]=p.at??[],low=Infinity;
+      if(!p.at)for(let q=0;q<land.z.length;q++){const a=land.X(q%land.nx),b=land.Y((q/land.nx)|0);if(land.z[q]<low&&p.edge(a,b)<-.8){low=land.z[q];x=a+.05;y=b+.03;}}
+      if(!(land.at(x,y)<p.level)){log(`! 물 ${p.id}: 수위 ${p.level} m보다 낮은 땅이 없습니다.`);continue;}
       map.water.push({id:p.id,level:p.level,flow:p.flow,seed:{x,y},cells:previewCteFlood(map,{x,y},p.level).cells});
     }
     const flow=resolveCteHydrology(map);
@@ -220,7 +225,7 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
         if(near)add(h.id,h.asset,near[0],h);else log(`! ${h.id}: ${h.reach} m 안에 붙일 면이 없습니다.`);
         continue;
       }
-      const s0=(seed+seedOf(h.id??'hang'+hangs.indexOf(h)))%99991,kinds=Object.entries(h.of),sum=kinds.reduce((a,[,b])=>a+b,0);let count=0;
+      const s0=(seed+seedOf(h.id??'hang'+hangs.indexOf(h)))%99991,kinds=Object.entries(h.of).filter(([a])=>doodads[a]),sum=kinds.reduce((a,[,b])=>a+b,0);let count=0;
       const pool=faces.filter(f=>(!h.on||f.body===h.on||f.body.startsWith(h.on+'-'))&&f.c[0]>play[0]-6&&f.c[0]<play[2]+6&&f.c[1]>play[1]-10&&f.c[1]<play[3]+4);
       for(let i=0;i<h.count*30&&count<h.count&&pool.length;i++){
         const f=pool[Math.floor(hash(i,1,s0)*pool.length)];let pick=hash(i,2,s0)*sum,asset=kinds[0][0];for(const [n,w] of kinds){pick-=w;if(pick<=0){asset=n;break;}}
@@ -236,21 +241,24 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
     const file=out.replace(/final\.hmap\.json$|\.hmap\.json$/,m=>m.startsWith('final')?'campaign.json':'.campaign.json');
     const old=fs.existsSync(file)?JSON.parse(fs.readFileSync(file)):{};
     const collision=buildWorldCollision(packet,0,{prepareSweeps:false});
+    // The light of a chapter looks for `skylight` under the hole of its roof.
+    let hole=0;for(const c of plan.caves)for(const {at:[x,y]} of c.roof?.skylights??[]){const id='skylight'+(hole++?'-'+hole:'');
+      if(!(id in story.anchors)&&x>play[0]&&x<play[2]&&y>play[1]&&y<play[3]&&collision.support(x,y,Infinity,f=>f.landable&&f.surfaceId==='ground'))story.anchors[id]={at:[x,y]};}
     // The floor of a place: the ground, or the gallery that lies on it there.
     const floors=new Set(['ground',...plan.galleries.map(g=>g.id),...plan.bridges.map(b=>b.id)]);
     const bind=(at,on)=>{
       if(typeof at==='string')return at;
       const s=collision.support(at[0],at[1],Number.isFinite(at[2])?at[2]+1.2:Infinity,f=>f.landable&&(on?f.surfaceId===on:floors.has(f.surfaceId)));
-      if(!s){log(`! (${at[0]}, ${at[1]}) ${on??''}: 디딜 면이 없습니다.`);process.exitCode=1;}
+      if(!s){log(`! (${at.join(', ')}) ${on??''}: 디딜 면이 없습니다. 그 자리의 땅은 ${land.at(...at).toFixed(1)} m`);process.exitCode=1;}
       const z=s?.z??at[2]??0;
       return {xy:[round(at[0],2),round(at[1],2)],surfaceId:s?.surfaceId??'ground',heightRange:[round(z-.4,2),round(z+.4,2)]};
     };
     const sites=rows=>Object.fromEntries(Object.entries(rows).map(([id,{at,on,...o}])=>[id,{...o,site:bind(at,on)}]));
     const {rest}=story,z=rest&&round(collision.support(rest.center[0],rest.center[1],rest.z+1.2,f=>f.landable&&f.surfaceId==='ground')?.z??rest.z);
     return {...old,...extra,schemaVersion:1,stage,mapId,
-      anchors:Object.fromEntries(Object.entries(story.anchors).map(([id,row])=>[id,typeof row==='string'?row:bind(row.at,row.on)])),
+      anchors:Object.fromEntries(Object.entries(story.anchors).map(([id,row])=>{if(typeof row==='string')return [id,row];const {at,on,...o}=row;return [id,{...o,...bind(at,on)}];})),
       placements:{'p-archer':'start',...story.placements},actorSites:sites(story.actorSites),spawnSites:sites(story.spawnSites),
-      waveSites:{...old.waveSites},triggerRadii:story.triggerRadii,...(rest&&{rest:{...old.rest,...rest,z}})};
+      waveSites:{...old.waveSites,...extra.waveSites},triggerRadii:story.triggerRadii,...(rest&&{rest:{...old.rest,...rest,z}})};
   }
   return k;
 }

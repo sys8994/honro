@@ -41,8 +41,8 @@ export const forestMorning={
   zenith:c(.070,.185,.36),middle:c(.24,.42,.57),rim:c(.56,.70,.72),glow:c(.82,.82,.66),
   earth:c(.062,.066,.050),woods:c(.036,.062,.050),
   fogColor:c(.190,.335,.385),fogGlow:c(.70,.70,.54),fogShape:[.0085,.13,0,.0011],fogPhase:[.62,.40,6],
-  shaft:c(.40,.39,.29),ridgeSky:c(.34,.55,.66),
-  exposure:1.16,saturation:1.09,contrast:1.18,vignette:.31,bloom:.08,
+  shaft:c(.27,.27,.20),ridgeSky:c(.34,.55,.66),
+  exposure:1.24,saturation:1.13,contrast:1.38,vignette:.31,bloom:.08,
   shadowsTint:c(-.007,.004,.012),lightsTint:c(.008,.005,-.008),aoTint:c(.40,.48,.52),outline:c(.70,.82,.80),
 };
 
