@@ -317,6 +317,25 @@ function encounterFixture(){
   return fixture;
 }
 
+test('the view returns from a scene near by in one move, and cuts back from another place',()=>{
+  const u={id:'hero',x:0,y:0,h:80,hp:100,side:0},e={active:u,combat3d:{scale:100},b:{round:1,side:0,phase:'aim',units:[u],projectiles:[]}};
+  const projection={forward:(x,y)=>({x,y}),inverse:(x,y)=>({x,y})};
+  const first=(metres,width,cutscene=true)=>{
+    const away=metres*100;
+    const scene={x:away,y:0,scale:1.25,reducedMotion:{matches:false},placeCamera(x,y,zoom){Object.assign(this,{x,y,scale:zoom??this.scale});},
+      storyTween:{kind:'static',released:true,cutscene,start:performance.now(),duration:450,from:{x:away,y:0,scale:1.25},to:{x:0,y:0,scale:1}}};
+    followField(scene,e,1/60,projection,width,600);
+    return [Math.round(scene.x),!!scene.storyTween];
+  };
+  // The same on a phone and on a wide desk screen, which shows six times as much ground.
+  for(const width of [390,2560]){
+    const [near,moving]=first(4,width);
+    assert(near>380&&moving,'on its way');
+    assert.deepEqual(first(33,width),[0,false]);
+  }
+  assert.equal(first(50,960,false)[1],true,'a wide view keeps closing in on whoever stands in it');
+});
+
 test('a result up the slope is watched at the height of whoever was hit, until the next turn begins',()=>{
   const hero={id:'hero',x:100,y:900,h:80,hp:100,side:0},foe={id:'foe',x:600,y:200,h:80,hp:0,dead:true,side:1};
   const e={usesWorldCombat:true,active:hero,combat3d:{scale:40},actorWorld:u=>({x:u.x/40,y:u.y/40,z:u===foe?4:0}),
