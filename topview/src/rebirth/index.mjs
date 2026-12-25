@@ -36,8 +36,15 @@ const castFor=inn=>new Set(inn?Object.keys(rebirthCast):['seolo']);
 export const rebirthStageCast=stage=>enabled()&&[...fields.keys()].some(id=>id.startsWith('act1-'+String(stage).padStart(2,'0')+'-'))?castFor(+stage===1):null;
 
 const smooth=(x,a,b)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
-const loadAssets=()=>Promise.all([loadSky(),loadGroundArt(),loadModels('ground/cover.glb'),
-  ...['flora/pine.glb','flora/shrubs.glb','ground/rocks.glb','props/props.glb'].map(loadModels)]);
+// The tall pines bring their shapes only: bark and needles are those of the others.
+const loadPines=async()=>{
+  const [pines,tall]=await Promise.all(['flora/pine.glb','flora/pine_tall.glb'].map(loadModels)),worn=new Map();
+  pines.scene.traverse(o=>{if(o.isMesh)worn.set(o.material.name,o.material);});
+  for(const [name,levels] of tall)pines.set(name,levels.map(parts=>parts.map(p=>({...p,material:worn.get(p.material.name)??p.material}))));
+  return pines;
+};
+const loadAssets=()=>Promise.all([loadSky(),loadGroundArt(),loadModels('ground/cover.glb'),loadPines(),
+  ...['flora/shrubs.glb','ground/rocks.glb','props/props.glb'].map(loadModels)]);
 // Only shared assets are requested speculatively. Each map owns its dressed
 // materials and instance buffers. Never attach the inn to an unrelated map.
 let warmed=null;
@@ -57,7 +64,7 @@ export async function openRebirth(packet){
   const dressed=pieces?withHero(packet,PASS):packet;
   const look=createLook(profile),ground=createGround(dressed,groundArt,opening);
   const cast=castFor(opening);
-  const props=createArtSet(pieces?.kit?[...sets,pieces.kit]:sets,ground);
+  const props=createArtSet(pieces?.kit?[...sets,pieces.kit]:sets,ground,packet.placements);
   const tavern=createTavern(inn,props,look);
   if(tavern)for(const id of innPlacements)if(!/lantern/.test(id)||props.tiers('eave_lantern'))props.hidden.add(id);
   // Path lamps and log chutes, on a map that has them.
