@@ -6,7 +6,7 @@
       "story": [
         [
           "설오",
-          "길목 등이 꺼져 있군. 불부터 붙이고, 나무꾼이 올라간 자국을 찾아보자.",
+          "수레만 있고 사람이 없군. 길목 등부터 켜고, 어디로 갔는지 자국을 찾아보자.",
           {
             "rowId": "1.story:ef0399ec3f",
             "direction": [
@@ -6650,7 +6650,7 @@
     "1.events.cart": [
       [
         "설오",
-        "나무꾼의 수레다. ……다리 건너에서 또 온다. 건너오기 전에 맞혀야겠어.",
+        "여기엔 아무도 없군. ……다리 건너에서 또 온다. 건너오기 전에 맞혀야겠어.",
         {
           "storyId": "act1-v6:event-1-cart",
           "storyTitle": "연목 고갯길 · 수레 뒤의 기척",
@@ -6694,12 +6694,13 @@
           "storyTitle": "연목 고갯길 · 나무꾼의 증언",
           "delivery": "dialogue",
           "rowId": "1.events.witness:201e6cadba",
-          "portraitExpression": "emotion.concern"
+          "portraitExpression": "emotion.concern",
+          "looseText": "다 쫓지는 못했습니다. 다친 데는 없으십니까?"
         }
       ],
       [
         "나무꾼",
-        "몸은 성하오. 어젯밤에 갑자기 짐말이 미쳐 날뛰더니, 거품을 물고 쓰러지자마자 산개가 눈이 뒤집혀 덮쳤소.",
+        "몸은 성하오. 어젯밤에 짐말이 갑자기 미쳐 날뛰더니 수레째 산 아래로 내달렸소. 쫓아가 보니 거품을 물고 쓰러졌는데, 산개들이 눈이 뒤집혀 덮칩디다.",
         {
           "storyId": "act1-v6:event-1-witness",
           "storyTitle": "연목 고갯길 · 나무꾼의 증언",
@@ -6789,7 +6790,7 @@
       ],
       [
         "설오",
-        "강 건너 어느 쪽입니까? 주모가 걱정하고 계십니다. 오던 길로 조심히 주막에 돌아가십시오.",
+        "강 건너 어느 쪽입니까? 이건 주모가 싸 준 주먹밥입니다. 주막에서 국을 데워 놓고 기다리고 계시니, 오던 길로 조심히 내려가십시오.",
         {
           "storyId": "act1-v6:event-1-witness",
           "storyTitle": "연목 고갯길 · 나무꾼의 증언",
@@ -6818,18 +6819,19 @@
             }
           ],
           "portraitExpression": "base",
-          "litText": "강 건너 어느 쪽입니까? 주모가 걱정하고 계십니다. 올라오며 등을 켜 두었으니, 그 불을 따라 주막으로 내려가십시오."
+          "litText": "강 건너 어느 쪽입니까? 이건 주모가 싸 준 주먹밥입니다. 주막에서 국을 데워 놓고 기다리고 계십니다. 올라오며 등을 켜 두었으니, 그 불을 따라 내려가십시오."
         }
       ],
       [
         "나무꾼",
-        "고개를 넘어 물길을 따라가면 될 거요. 나는 이 길로 돌아가리다.",
+        "고개를 넘어 물길을 따라가면 될 거요. ……그 사람도 참. 내려가는 길에 수레에 걸린 방울도 떼어 차고 갈 테니, 소리가 들리거든 나인 줄 아시오.",
         {
           "storyId": "act1-v6:event-1-witness",
           "storyTitle": "연목 고갯길 · 나무꾼의 증언",
           "delivery": "dialogue",
           "rowId": "1.events.witness:return-to-tavern",
-          "portraitExpression": "emotion.concern"
+          "portraitExpression": "emotion.concern",
+          "bellText": "고개를 넘어 물길을 따라가면 될 거요. ……그 사람도 참. 수레에서 떼어 온 그 방울도 이리 주시오. 차고 내려갈 테니, 소리가 들리거든 나인 줄 아시오."
         }
       ]
     ],
@@ -7953,7 +7955,7 @@
     "1.trace-cart": [
       [
         "설오",
-        "기름독이 깨져 있군. 등마다 부을 기름을 싣고 올라가던 길이었어.",
+        "기름독이 깨져 있군. 등마다 붓던 기름이야.",
         {
           "storyId": "act1-v6:trace-1-cart",
           "storyTitle": "연목 고갯길 · 버려진 수레",
@@ -7964,13 +7966,14 @@
       ],
       [
         "설오",
-        "고삐는 끊겼는데 말이 없다. 끌린 자국이 숲 쪽으로 났군.",
+        "고삐는 끊겼는데 말이 없다. 끌린 자국이 숲 쪽으로 났군. ……방울은 떼어 가자.",
         {
           "storyId": "act1-v6:trace-1-cart",
           "storyTitle": "연목 고갯길 · 버려진 수레",
           "delivery": "bark",
           "rowId": "1.trace-cart:1",
-          "portraitExpression": "emotion.concern"
+          "portraitExpression": "emotion.concern",
+          "metText": "고삐는 끊겼는데 말이 없다. 끌린 자국이 숲 쪽으로 났군. ……방울은 두자. 내려가며 떼어 간다고 하셨으니."
         }
       ]
     ],

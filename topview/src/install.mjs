@@ -310,7 +310,7 @@ product.prefetchNextField=app=>{
     product.prepareField(next).catch(error=>console.warn('Next field prefetch',error));
   },{timeout:1200}),400);
 };
-product.restReady=app=>app.ui2Rest?.view.dataset.ready==='true'&&app.root.contains(app.ui2Rest.view);
+product.restReady=app=>app.ui2Rest?.view.dataset.ready==='true'&&app.root.contains(app.ui2Rest.view)&&!app.ui2Rest.renderer?.waiting;
 product.beginRestDeparture=(app,id,kind,commit)=>{
   if(app.screen!=='rest'||G.HonroRestJourney.restNext(app)?.stageId!==id)return false;
   if(id!==1||product.campaignRests?.[id]?.departureMode!=='authored-cinematic')return false;

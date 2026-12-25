@@ -328,7 +328,7 @@ function pilotTraining(app, h) {
   const traits = [
     ['✚','체력',stats.hp], ['❖','기력',stats.mp], ['↗','공격',stats.attack.toFixed(2)+'×'],
     ['⬡','방어',Math.round(stats.armor*100)+'%'], ['✦','치명 확률',(stats.critChance*100).toFixed(1)+'%'],
-    ['⌁','치명 배율',stats.critMultiplier.toFixed(2)+'×'], ['⌖','이동',stats.move], ['◈','기력 회복',stats.regen.toFixed(2)]
+    ['⌁','치명 배율',stats.critMultiplier.toFixed(2)+'×'], ['⌖','이동',Math.round(stats.move)], ['◈','기력 회복',stats.regen.toFixed(2)]
   ];
   return `<section class="ui3b-training" aria-label="수련">
     <div class="ui3b-training-scroll" id="ui3b-training-scroll" tabindex="0">

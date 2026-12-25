@@ -101,10 +101,16 @@ test('V4 is unchanged and new rests meet terrain, cast, visibility and snapshot 
       assert(layout.campfire&&seat?.cls==='archer');
       const log={...seat,rotation:seat.heading,visual:{act1Model:{solid:[seat.length,2*seat.radius,2*seat.radius],scale:1}}};
       assert(tavernSeatPose(log,{x:seat.x,z:seat.y},seat.heading,layout.floor));
-      const [x,y,z]=restCameraPose(layout,960/640).eye;
-      for(const slot of ['procession','leadBearer','rearBearer','priest','family']){
-        const [ax,ay]=data.campaign.manifest.anchors[slot],az=spatial.support(ax,ay).z;
-        assert(spatial.collision.sweep({x,y,z},{x:ax,y:ay,z:az+1.2},0,face=>face.kind!=='water'),slot);
+      // The funeral is found across the river, never from the camp: the ground
+      // hides it, or it is behind the lens however far that is turned.
+      for(const aspect of [21/9,960/640,390/844]){
+        const {eye:[x,y,z],target,fov}=restCameraPose(layout,aspect),view=Math.atan2(target[0]-x,target[1]-y);
+        const edge=Math.atan(Math.tan(fov*Math.PI/360)*aspect)+.30;
+        for(const slot of ['procession','leadBearer','rearBearer','priest','family']){
+          const [ax,ay]=data.campaign.manifest.anchors[slot],az=spatial.support(ax,ay).z,off=Math.atan2(ax-x,ay-y)-view;
+          assert(Math.abs(Math.atan2(Math.sin(off),Math.cos(off)))>edge+.2||
+            spatial.collision.sweep({x,y,z},{x:ax,y:ay,z:az+1.2},0,face=>face.kind!=='water'),slot);
+        }
       }
     }
   }

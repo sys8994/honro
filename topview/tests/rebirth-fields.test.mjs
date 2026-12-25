@@ -27,7 +27,17 @@ test('Vigil crosses midnight before the authored dawn, fixed skies use one envir
   assert.ok(t>0&&t<1);
   assert.equal(vigil.phase(0,345),1);
   assert.equal(createLook('inn').phase(.4,345),.4);
-  for(const id of ['morning','day','evening'])assert.equal(createLook(id).fixed,true);
+  for(const id of ['morning','day'])assert.equal(createLook(id).fixed,true);
+});
+
+test('The camp beyond the pass lies under the moon of the pass, and the funeral field keeps its violet light',()=>{
+  const pass=createLook('inn'),camp=createLook('evening'),near=(a,b)=>a.forEach((v,i)=>assert.ok(Math.abs(v-b[i])<1e-9));
+  // The battle asks for this field at hour 0, whatever the clock says; only the camp adds one.
+  for(const minutes of [null,300,1200])assert.equal(camp.phase(1,minutes),0);
+  near(camp.direction('direction',1).toArray(),pass.direction('direction',3).toArray());
+  for(const key of ['zenith','middle','rim','fogColor','sun'])near(camp.light(key,1),pass.light(key,3));
+  assert.equal(camp.strength(0),4.7);
+  assert.ok(camp.light('rim',0)[0]>camp.light('rim',0)[2]&&camp.light('rim',1)[0]<camp.light('rim',1)[2]);
 });
 
 test('A new field keeps the exact footing, face order, normals and water edge',()=>{

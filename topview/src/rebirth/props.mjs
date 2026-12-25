@@ -1,6 +1,7 @@
 import {THREE} from '../../characters/world-api.mjs';
 import {foliageMaterial} from './foliage.mjs';
 import {pineTrunkOffset} from '../cte/vegetation.mjs';
+import {needlesBetween} from './needles.mjs';
 import {addRockDetail,loadRockDetail} from './rock-detail.mjs';
 import {chisel,seatStone} from './m1/stone.mjs';
 
@@ -20,11 +21,16 @@ const families={
   // m1: solid pieces of the pass kit (rebirth/m1/hero-layout.mjs).
   ...Object.fromEntries(['seonang_dol','dangjip','pass_cairn_v1','pass_cairn_v2','chop_block','wood_rick_v1','wood_rick_v2','jige','lean_to','cart_wreck'].map(name=>[name,[name]])),
 };
+// A pine whose trunk is raised (trunkExtension) is a tall tree and takes a tall
+// sculpt, drawn at that height; the short ones would stretch into bare poles.
+// Inside a stand the living boughs begin high up, at its edge lower down.
+const tallPines={inside:['pine_tall_v1','pine_tall_v3','pine_tall_v1','pine_tall_v4'],edge:['pine_tall_v2','pine_tall_v5','pine_tall_v3','pine_tall_v4']};
+const isPine=asset=>/^pine|^naru-pine/.test(asset),raisedFrom=.8,crowded=5.6;
 // Projected size in CSS pixels below which the next tier takes over.
-const detail={pine:[640,250,70],shrub:[230,90],fern:[230,90],grassclump:[230,90],eulalia:[260,100],boulder:[330,120,36],slab:[330,120,36],drywall:[420,150],
+const detail={pine:[640,250,70],pine_tall:[720,280,72],shrub:[230,90],fern:[230,90],grassclump:[230,90],eulalia:[260,100],boulder:[330,120,36],slab:[330,120,36],drywall:[420,150],
   seonang_dol:[420,140],dangjip:[420,140],pass_cairn:[260,90],cart_wreck:[360,120],lean_to:[380,130],wood_rick:[300,100],pass_lamp:[230,70]};
 const leaves={
-  RB_foliage_pine:{sway:.055,thin:[.62,.74,.34],cutoff:.40},RB_foliage_pinecard:{sway:.03,thin:[.5,.6,.3],cutoff:.40},
+  RB_foliage_pine:{sway:.055,thin:[.62,.74,.34],cutoff:.40},RB_foliage_pinecard:{sway:.03,thin:[.5,.6,.3],cutoff:.40},RB_foliage_pinecard_tall:{sway:.03,thin:[.5,.6,.3],cutoff:.40},
   RB_foliage_eulalia:{sway:.20,thin:[.85,.74,.52],cutoff:.35,tint:new THREE.Color(.66,.60,.50)},RB_foliage_grassclump:{sway:.13,thin:[1.2,1.1,.6],cutoff:.40},
   RB_foliage_fern:{sway:.06,thin:[.95,1.05,.45],cutoff:.42},RB_foliage_maple:{sway:.07,thin:[1.7,1.05,.45],cutoff:.42},
   RB_foliage_shrub:{sway:.05,thin:[1.2,1.0,.5],cutoff:.42},
@@ -54,8 +60,9 @@ const nothing=(()=>{
   return [[{model,material}]];
 })();
 
-export function createArtSet(libraries,ground){
-  const hidden=new Set();
+export function createArtSet(libraries,ground,placements=[]){
+  const hidden=new Set(),pines=placements.filter(p=>isPine(p.asset));
+  const neighbours=({x,y})=>pines.reduce((n,p)=>n+(Math.hypot(p.x-x,p.y-y)<crowded),-1);
   const models=new Map();
   for(const library of libraries)if(library)for(const [k,v] of library)models.set(k,v);
   for(const [name,levels] of models)if(/^(boulder|slab|outcrop)_v\d$/.test(name)){
@@ -63,6 +70,7 @@ export function createArtSet(libraries,ground){
     for(const parts of levels)for(const {material} of parts??[])seatStone(dressMaterial(material),ground);
   }
   const tiersOf=new Map(),standing=new Map();
+  let parted=false;
   function tiers(key){
     if(tiersOf.has(key))return tiersOf.get(key);
     const levels=models.get(key)?.filter(Boolean);
@@ -75,8 +83,9 @@ export function createArtSet(libraries,ground){
     }));
     const kind=key.replace(/_v\d+$|@.*$/,'');
     result.pixels=detail[kind]??[260,90,30];
-    // Crowns keep their open sky in the shadow; far cards would cast slabs.
-    result.shadow=result[Math.min(kind==='pine'?1:1,result.length-1)];
+    // Crowns keep their open sky in the shadow; far cards would cast slabs. The
+    // third sculpt of a tall pine covers what the first does at the shadow's texel.
+    result.shadow=result[Math.min(kind==='pine_tall'?2:1,result.length-1)];
     tiersOf.set(key,result);
     return result;
   }
@@ -88,10 +97,10 @@ export function createArtSet(libraries,ground){
       if(!family)return null;
       const seed=hash(object.id);
       // A roped stack is built from its own log layout, one per placement.
-      const own=`${family[0]}@${object.id}`;
-      const key=models.has(own)?own:family[seed%family.length],found=tiers(key)??tiers(family[0]);
+      const own=`${family[0]}@${object.id}`,{x,y,trunkExtension:taller=0}=object.cteAnchor??{};
+      const tall=isPine(asset)&&taller/transform.scale[1]>raisedFrom&&tallPines[neighbours({x,y})>2?'inside':'edge'];
+      const key=models.has(own)?own:family[seed%family.length],found=(tall&&tiers(tall[seed%tall.length]))||(tiers(key)??tiers(family[0]));
       if(!found)return null;
-      const {x,y}=object.cteAnchor??{};
       const rise=Number.isFinite(x)?ground.lift(x,y):0;
       transform.at.y+=rise;
       if(asset==='terrace_wall'){
@@ -100,9 +109,12 @@ export function createArtSet(libraries,ground){
         // Shots pass outside .22 m: its faces stay within reach of that line.
         transform.scale=[sx*2.1/2.6,sy*1.5/.55,sz*1.18/.45].map(v=>THREE.MathUtils.clamp(v,.6,1.7));
       }
-      standing.set(object.id,{found:/^pine|^naru-pine/.test(asset)?found:null,rise,transform,taller:object.cteAnchor?.trunkExtension??0});
+      standing.set(object.id,{found:isPine(asset)?found:null,rise,transform,taller,row:object.cteAnchor});
       return found;
     },
+    // Whether needles hide a body from an eye (map x, y, height): from a third
+    // of it on, and until less than a fifth is left.
+    veiled(eye,at){return parted=needlesBetween(standing.values(),eye,at)>(parted?.2:.3);},
     // What hangs on a post rises with it; rope and ribbon tied to a trunk
     // follow the bark that now stands there.
     tie(parent,point){

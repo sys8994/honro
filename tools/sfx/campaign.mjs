@@ -7,8 +7,24 @@ import {actorPhysicalProfile,hpxMaterials} from '../../topview/src/hpx-parameter
 import {act1Cutscenes} from '../../topview/src/act1-cutscenes.mjs';
 import {regionReady,sceneReview} from './review.mjs';
 import {ENVIRONMENT_SFX as env,waterEmitter,waterMix,footRecipe,travelSound} from '../../topview/src/ui2-rest-audio.mjs';
+import {bellSounds} from '../../topview/src/rebirth/m1/pack-bell.mjs';
+import {createEvenings,night} from '../../topview/src/rebirth/m1/two-evenings.mjs';
+import {createRoadHome} from '../../topview/src/rebirth/m1/road-home.mjs';
 const read=async path=>JSON.parse(await readFile(path,'utf8'));
 const join=set=>[...set].sort().join(', ')||'—';
+// The bell and the far stroke, as the story's own clocks ring them.
+function storyBells(){
+  const heard=new Map(),hear=(part,cues)=>{for(const cue of cues){
+    if(!heard.has(part))heard.set(part,new Set());heard.get(part).add(cue.sound??cue);}};
+  const run=(tale,part,seconds)=>{for(let t=0;t<seconds;t+=1/30)hear(part,tale.step(1/30).cues);};
+  const tale=createEvenings({cold:true});
+  run(tale,'첫 저녁',45);assert(tale.pass());run(tale,'그 밤',night.end+.1);assert.equal(tale.evening,2);
+  run(tale,'이튿날 저녁',30);tale.call();run(tale,'고갯길에서 부른 뒤',6);
+  run(createRoadHome({lit:[]}),'02 첫 쉼터',90);
+  const kinds=new Set([...heard.values()].flatMap(set=>[...set]));kinds.delete('gust');
+  assert.deepEqual([...kinds].sort(),Object.keys(bellSounds).sort(),'bell never rung, or rung without a recording');
+  return heard;
+}
 export async function campaign({C,add,section,general,trace}){
   const archetypes=globalThis.HonroWorld.archetypes,models=new Map(),attacks=new Map();
   const source=async name=>readFile(name,'utf8');
@@ -160,6 +176,9 @@ export async function campaign({C,add,section,general,trace}){
   section('서사 · 01 출정 · 정지와 전환');
   for(const [key,at,id,gain] of env.departureCues)
     add('01 V4',key+' +'+at,'신규 진입',id+' · '+gain,'ui2-rest → tavernSpatialCue','승인 · 넘김 소급 금지');
+  for(const [part,kinds] of storyBells())
+    add('짐말 방울',part,'이야기 시각',[...kinds].map(k=>bellSounds[k]?.join('/')??k).join(', '),'two-evenings · road-home → pack-bell',
+      '울린 자리의 거리와 방향으로 감쇠 · 넘긴 시간은 소급하지 않음');
   add('01 주막','경계 → 전장','구간',join(Object.keys(env.safe))+' → canopy','updateTavernAudio','승인 · BGM 인계 보존');
   const title=await read('topview/editable/cte/dss/title-naru/final.hmap.json');
   const ambience=title.environment.dss.ambience;

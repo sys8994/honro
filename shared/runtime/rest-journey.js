@@ -172,6 +172,8 @@ function prelude(completed){if(G.HonroNarrativeCatalogue?.data.editorialVersion=
 // arrival. Keys are the *next* stage. A separate saved scene leaves all
 // original arrival text, seen flags and cursors intact.
 const arrivalTalk={
+ // The next evening at the inn, once the first talk and a night have passed.
+ 1:[['주모','방울 소리 들리지요? 이제 내려오나 봐요. 국부터 데워야겠네.'],['설오','등이 하나도 안 켜졌습니다.'],['주모','그러게요……. 내려올 때도 등부터 켜는 양반인데.'],['설오','방울도 아까부터 한자리에서만 울립니다. 제가 올라가 보겠습니다.'],['주모','그럼 부싯돌을 가져가세요. 길목마다 등이 있으니, 불이 들어오면 그 양반도 사람이 오는 줄 알 거예요.'],['주모','주먹밥도 넣었어요. 그 양반 것까지요.']],
  3:[['설오','연실 씨가 일러 준 장부, 아직 나루에 있겠지요?'],['담허','있다면 그게 홍만이 마지막으로 남긴 길이겠지. 물에 젖기 전에 찾아보세.']],
  6:[['휘겸','먼저 온 사람들은 쉼터에 눕혔소. 다리 아래 운반대가 아직 못 올라왔소.'],['설오','걸을 수 없는 분들이군요. 다리 밑으로 내려가 길부터 열겠습니다.']],
  9:[['담허','폭포에서 줄 하나를 끊으니 옆 줄이 더 죄었지. 이번에는 혼을 나눠 받을 진부터 깔세.'],['휘겸','그동안 내가 앞을 막겠소. 받이진을 놓을 자리부터 짚어 주시오.']],
@@ -189,21 +191,21 @@ const arrivalTalk={
 };
 function arrivalConversation(profile,id){
  const terminal=id==null&&profile.cleared[50]?[['담허','날이 밝기 전에는 산문 안에서 쉬세.'],['소단','밖에서 올라오는 소리가 들려요. 종소리는 아니에요.']]:id==null&&profile.cleared[40]?[['휘겸','배는 묶어 두었소. 다친 분들이 내리는 것까지 보고 오리다.'],['설오','저도 부축하겠습니다. 도식 씨가 쉴 자리는 이쪽에 봐 뒀습니다.']]:[];
- const rows=id==null?terminal:arrivalTalk[id]||[],present=new Set((profile.recruited||[]).map(speakerId));
+ const inn=id===1;
+ if(inn&&stageArrivalId(1)!==tavernArrival)return[];
+ const rows=id==null?terminal:arrivalTalk[id]||[],present=new Set([...(profile.recruited||[]).map(speakerId),...inn?['주모']:[]]);
  if(!rows.length||rows.some(([who])=>!present.has(who)))return[];
  const storyId=`rest-arrival-talk-${id??'end-40'}`;
- return rows.map(([who,text],i)=>[who,text,{kind:'character',storyId,storyTitle:'모닥불 곁에서',rowId:`${storyId}:${i}`}]);
+ return rows.map(([who,text],i)=>[who,text,{kind:'character',storyId,storyTitle:inn?'고개 아래 주막':'모닥불 곁에서',rowId:`${storyId}:${i}`}]);
 }
 const arrivalTalkId=id=>`rest-arrival-talk-v1-${id??'end-40'}`;
 const tavernArrival='rest-interlude-v1-1-tavern';
 const stageArrivalId=stage=>stage===1&&G.HonroTopview?.cteCampaign?tavernArrival:`rest-interlude-v1-${stage??endStoryKey()}`;
 const tavernLines=[
  ['설오','이 근방에서 여러 사람이 한꺼번에 사라졌다는 이야기를 들으신 적 있습니까?'],
- ['주모','며칠 전 나무꾼이 산 너머에서 이상한 것을 보았다 하더군요. 다시 산에 올라갔는데, 여태 소식이 없어요.'],
- ['주모','고개 등불도 그 양반이 켜거든요. 거른 적이 없는 사람인데, 어젯밤엔 산이 캄캄했어요.'],
- ['설오','제가 찾아보겠습니다.'],
- ['주모','그럼 부싯돌을 가져가세요. 길목마다 등이 있으니, 불이 들어오면 그 양반도 사람이 오는 줄 알 거예요.'],
- ['주모','조심하시고요. 요 며칠 숲이 영 이상합니다.'],
+ ['주모','글쎄요……. 며칠 전 나무꾼 양반이 산 너머에서 이상한 것을 보았다고는 하던데.'],
+ ['주모','저 위에 등 켜며 가는 이가 그 양반이에요. 산막에서 자고 내일 이맘때면 내려올 테니, 그때 물어보세요.'],
+ ['설오','그럼 하룻밤 묵겠습니다.'],
 ].map(([who,line],i)=>[who,line,{kind:'character',storyId:tavernArrival,storyTitle:'고개 아래 주막',rowId:`${tavernArrival}:${i}`}]);
 function arrivalLines(profile,id,description=true,evidenceRevision=0){if(G.HonroNarrativeCatalogue?.data.editorialVersion===2)return data().required(profile,id)||[];const place=id==null?data().ending:data().at(id);let lines=data().required(profile,id)||[];if(evidenceRevision===1&&id>=21&&place?.restDescription)lines=lines.filter(row=>row[0]!=='서술');return description&&place?.restDescription?[["서술",place.restDescription,{storyId:lines[0]?.[2]?.storyId,storyTitle:lines[0]?.[2]?.storyTitle,kind:'narration',presentation:'inline',restDescription:true}],...lines]:lines;}
 function startEntry(app,title){const id=`rest-interlude-v1-${app.stage.id}`,need=!app.profile.seen[id],context=need?(data().interlude?.(app.stage.id)||[]):[],lines=G.HonroObjectives.entry(app,{interlude:false});return G.HonroStory.start(app,[...(G.HonroStoryFraming?.arrival(app,context)||context),...lines],{title,after:'entry',journeyInterludeId:need?id:null});}

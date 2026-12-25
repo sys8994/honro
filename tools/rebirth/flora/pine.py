@@ -87,6 +87,8 @@ def ring_stations(P, step, bend=.40):
 
 
 class Pine:
+    FADE, TWIGS, CROWN = (4.2, 2.6), (2.25, 3.5), -1.      # heights: where bulges of the trunk die away, where dead twigs sit, from where the far cards show foliage
+
     def __init__(s, key, spec, lod):
         s.key, s.sp, s.lod = key, spec, lod; s.bark, s.upper, s.cards, s.tufts, s.hubs, s.twig_ends, s.bad, s.starts, s.shell_tree = Mesh(), Mesh(), [], [], [], [], [], [], None; rng = np.random.default_rng(spec['seed'] + 900)
         s.nx = Noise1(rng, 3, .55); s.nt = [Noise1(rng, 3, .9) for _ in range(4)]; s.ph = rng.uniform(0, 6.28, 8); s.trunk()
@@ -110,15 +112,19 @@ class Pine:
 
     def relief(s, th, y):
         """Bulges and hollows in metres: every variant has its own old trunk inside the 3 cm tolerance of the hull."""
-        th, y = np.broadcast_arrays(np.asarray(th, float), np.asarray(y, float)); fade = smooth(4.2, 2.6, y); wrap = lambda a: np.angle(np.exp(1j * a))
+        th, y = np.broadcast_arrays(np.asarray(th, float), np.asarray(y, float)); fade = smooth(*s.FADE, y); wrap = lambda a: np.angle(np.exp(1j * a))
         d = .0085 * np.cos(2 * th + s.ph[0] + 1.6 * s.nt[0](y * .8)) + .0065 * np.cos(3 * th + s.ph[1] + 2.4 * s.nt[1](y)) + .0045 * np.cos(5 * th + s.ph[2] + 3 * s.nt[2](y)) + .008 * s.nt[3](y * 1.5)
         for (yy, a, h) in s.sp.get('burls', []): q = np.hypot(wrap(th - np.radians(a)) / .42, (y - yy) / .060); d = d + h * np.exp(-q ** 2 * .9) - h * .55 * np.exp(-((q - .0) / .34) ** 2) * (h > .024) + .010 * np.exp(-((q - 1.5) / .4) ** 2)
         for (yy, a, h) in s.sp.get('flat', []): d = d - h * np.exp(-(wrap(th - np.radians(a)) / .55) ** 2 - ((y - yy) / .34) ** 2)
         return d * fade
 
+    def axis(s):
+        """Centre line and radius of the trunk (x, y, z, r), from below the ground to the leader."""
+        mid = [lerp(HULL[i], HULL[i + 1], .5) for i in (1, 2)]; return np.concatenate([[(.0, -.34, -.03, .30)], HULL[:2], mid[:1], HULL[2:3], mid[1:], HULL[3:], np.array(s.sp['top'], float)])
+
     def trunk(s):
-        sp, lod, rng = s.sp, s.lod, np.random.default_rng(s.sp['seed'] + 1); mid = [lerp(HULL[i], HULL[i + 1], .5) for i in (1, 2)]; P = np.concatenate([[(.0, -.34, -.03, .30)], HULL[:2], mid[:1], HULL[2:3], mid[1:], HULL[3:], np.array(sp['top'], float)])
-        fine = spline(P, 600); fine[:, 1] = np.maximum.accumulate(fine[:, 1] + np.arange(600) * 1e-7); s.C = fine; s.wood = Limb(fine[:, :3], fine[:, 3])
+        sp, lod, rng = s.sp, s.lod, np.random.default_rng(s.sp['seed'] + 1)
+        fine = spline(s.axis(), 600); fine[:, 1] = np.maximum.accumulate(fine[:, 1] + np.arange(600) * 1e-7); s.C = fine; s.wood = Limb(fine[:, :3], fine[:, 3])
         n = sp.get('roots', 5); s.root_az = (np.arange(n) + rng.uniform(-.26, .26, n)) * 2 * np.pi / n + rng.uniform(0, 6); s.root_l = rng.permutation(np.linspace(.34, 1.06, n)) * rng.uniform(.9, 1.1, n); s.root_m = lerp(.72, 1.18, (s.root_l - .3) / .8); s.root_w = rng.uniform(-1, 1, (n, 3)); s.root_f = rng.uniform(.30, .52, (n, 2)); s.grain = rng.uniform(0, 1, 4096); s.shell()
 
     def shell(s): 
@@ -191,7 +197,11 @@ class Pine:
         """lod2: one tube in the plated bark, tinted like the flaky one above the seam, with a few root wedges."""
         ytop = s.C[-1, 1]; ys = np.array([-.25, .03, .42, 1.27, 2.12, 2.75, 3.4, lerp(3.4, ytop, .5), ytop]); C = np.stack([np.interp(ys, s.C[:, 1], s.C[:, k]) for k in range(4)], 1); C[:, 1] = ys; C[:2, 3] *= 1.10
         def col(v, i): y = v[:, 1] - s.sp.get('seam', 2.45); return np.where((y > 0)[:, None], V(.82, .39, .265), s.tint(v))
-        tube(C[:, :3], C[:, 3], np.where(ys < 3., 7, 5), vcoord=ys, color=col, mesh=s.bark, ref=V(1, 0, 0), horizontal=smooth(3.9, 3.2, ys)); c = s.at(.05)[:3] * V(1, 0, 1)
+        tube(C[:, :3], C[:, 3], np.where(ys < 3., 7, 5), vcoord=ys, color=col, mesh=s.bark, ref=V(1, 0, 0), horizontal=smooth(3.9, 3.2, ys)); s.wedges()
+
+    def wedges(s):
+        """Roots of lod2."""
+        c = s.at(.05)[:3] * V(1, 0, 1)
         for a, l, m in zip(s.root_az, s.root_l, s.root_m):
             d, p = V(np.cos(a), 0, np.sin(a)), V(-np.sin(a), 0, np.cos(a)); v = np.array([c + d * .20 + UP * .30 * m, c + d * .27 + p * .13 * m - UP * .04, c + d * .27 - p * .13 * m - UP * .04, c + d * (.32 + l * .55) - UP * .02, c + d * (.33 + l * .16) + UP * .07 * m]); f = np.array([(0, 1, 4), (0, 4, 2), (4, 1, 3), (4, 3, 2)]); g = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]); f[(g @ UP) < 0] = f[(g @ UP) < 0][:, ::-1]
             s.bark.add(v, smooth_normals(v, f), np.stack([[0, .2, -.2, 0, 0], v[:, 1] - np.hypot(v[:, 0], v[:, 2])], 1), s.tint(v), f, 0)
@@ -305,7 +315,7 @@ class Pine:
         """Bare dead twigs with old cones: every one grows out of the bark, never along it."""
         rng = np.random.default_rng(s.sp['seed'] + 5)
         for i in range(s.sp['dead'] if s.lod < 2 else 0):
-            y = rng.uniform(2.25, 3.5); c = s.at(y); a = rng.uniform(0, 6.28); n = V(np.cos(a), 0, np.sin(a)); d = unit(n + UP * rng.uniform(-.45, .35) + np.cross(UP, n) * rng.uniform(-.35, .35)); p = c[:3] + n * (c[3] + s.relief(a, y) - .014); W, H = DIM['dead']; z = rng.uniform(.62, 1.05); s.twig_ends.append((p, d, n))
+            y = rng.uniform(*s.TWIGS); c = s.at(y); a = rng.uniform(0, 6.28); n = V(np.cos(a), 0, np.sin(a)); d = unit(n + UP * rng.uniform(-.45, .35) + np.cross(UP, n) * rng.uniform(-.35, .35)); p = c[:3] + n * (c[3] + s.relief(a, y) - .014); W, H = DIM['dead']; z = rng.uniform(.62, 1.05); s.twig_ends.append((p, d, n))
             turn, hue = rng.uniform(-.7, .7), rng.uniform(-.2, .5)
             for q in ((0, 1.35) if s.lod == 0 else (0,)): s.card(p, d, rot(perp(d), d, turn + q), W * z * (1 - .2 * q), H * z * (1 - .2 * q), 'dead', -1, .5, 0, .35, hue, 0, 2, 1)          # crossed near the camera: a single card is a hair line from the side
 
@@ -453,11 +463,11 @@ class Sapling(Pine):
 SPECS['sapling_v1'] = dict(seed=83, H=1.48, r=.024, whorls=6, spread=.60, stubs=[], limbs=[], dead=0)
 SPECS['sapling_v2'] = dict(seed=97, H=.88, r=.016, whorls=4, spread=.42, stubs=[], limbs=[], dead=0)
 VARIANTS = ('v1', 'v2', 'v3', 'v4', 'v5')
-GROW = {Pine: grow_pine, Snag: Snag.grow, Sapling: Sapling.grow}
+GROW = {Pine: grow_pine, Snag: Snag.grow, Sapling: Sapling.grow}; KIND = {'snag': Snag, 'sapling_v1': Sapling, 'sapling_v2': Sapling}
 
 
 def build(key, lod, mats):
-    t = (Snag if key == 'snag' else Sapling if key.startswith('sapling') else Pine)(key, SPECS[key], lod); GROW[type(t)](t); return t.finish(f'pine_{key}__lod{lod}', mats)
+    t = KIND.get(key, Pine)(key, SPECS[key], lod); GROW[type(t)](t); return t.finish(f'pine_{key}__lod{lod}', mats)
 
 
 def main(args):

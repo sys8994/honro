@@ -219,7 +219,7 @@ export function observeQuestFeedback(app,guide){
 
 const blockedQuest=({scene,dialogue,done,modal})=>!!(dialogue||done||document.hidden||scene.authoredCamera||
   scene.priorityCamera||scene.storyFrozen||scene.cutscene||modal.classList.contains('open'));
-const busyQuest=b=>b.side!==0||b.phase!=='aim';
+export const busyQuest=b=>b.side!==0||b.phase!=='aim';
 function publicQuest(scene){
   const id=scene.questFeedback.guide?.primaryTarget;
   // Location-free goals can still announce their title. For a location, use

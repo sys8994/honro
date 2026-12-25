@@ -8,7 +8,7 @@ import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
 import {cteRuntimeMap,serializeCteMap} from '../src/cte/map.mjs';
 import {compileRestMetadata,departureLength,placeMapRest,sampleDeparture} from '../src/rest-layout.mjs';
 import {createWorldCombat,integrateWorld} from '../src/world3d-combat.mjs';
-import {frameTavernPortrait,tavernGlimpsePosition} from '../src/tavern-v4-route.mjs';
+import {frameTavernPortrait} from '../src/tavern-v4-route.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {inverseBallistics} from '../src/inverse-ballistics.mjs';
 
@@ -83,7 +83,11 @@ test('the ordinary campaign ships all ten fields with a rest at each chapter bou
       assert.equal(cues.version,4);
       assert(cues.knotStop<cues.boundary&&cues.boundary<cues.presence&&cues.presence<cues.silhouette);
       assert(sampleDeparture(rest.route,cues.silhouette,rest.floor).z-edge.z>1,'II climbs into the hillside');
-      assert(cues.targets.lantern?.id&&cues.targets.presence?.id&&cues.targets.silhouette?.id);
+      assert(cues.targets.knot?.id&&cues.targets.lantern?.id);
+      // What walks ahead of 설오 is a beast of the opening field, and it ends at its own place.
+      const deer=data.campaign.manifest.actorSites[cues.deer.actor];
+      assert.equal(deer.role,'E1');
+      assert.deepEqual([cues.deer.route.at(-1).x,cues.deer.route.at(-1).y],deer.site);
       assert.deepEqual(data.cte.playBounds,PLAY);
       assert(data.bounds[3]>62.4);
       assert(data.placements.filter(p=>p.asset.startsWith('soul-knot-')&&p.mount).length>=2);
@@ -122,7 +126,7 @@ test('V4 recompiles edited Locations and reports unavailable scenery and blocked
     compileRestMetadata(1,locations,manifest,placements);
   data.campaign.rest=compile();
   assert.notEqual(read().presence,baseline.presence);
-  assert.deepEqual(read().targets.presence,baseline.targets.presence);
+  assert.deepEqual(read().targets.lantern,baseline.targets.lantern);
   assert.throws(()=>compile(edited.locations.filter(row=>row.id!==listening.id)),/missing Location.*presence/);
   assert.throws(()=>compile(edited.locations,data.placements.filter(row=>row.id!==baseline.targets.lantern.id)),
     /missing lantern scenery/);
@@ -137,13 +141,10 @@ test('the narrow event lens keeps Seolo and authored targets in the frame',async
   const data=await packet(1),world=createWorldCombat(cteCampaignMap(data,data.campaign.manifest),data);
   const {rest,route,floor}=placeMapRest(data,world,['archer']),cues=rest.departure;
   const aspect=390/844, lens=new THREE.PerspectiveCamera(63,aspect,.08,200);
-  // The follow lens was measured at these two portrait events before
-  // re-centring and widening for the authored actors.
+  // The follow lens was measured at this portrait event before re-centring and
+  // widening for what it shows. The deer on the road is held by m1-first-sight.
   for(const [cue,from,look,targets] of [
     ['knotStop',[-8.94,-.66,75.77],[-5.78,-.90,73.03],[cues.targets.knot,cues.targets.lantern]],
-    ['silhouette',[15.38,2.12,61.27],[11.02,1.17,63.06],[0,1].map(phase=>({
-      ...tavernGlimpsePosition(cues.targets.silhouette,phase),z:cues.targets.silhouette.z+1.45,
-    }))],
   ]){
     const actor=sampleDeparture(route,cues[cue],floor);
     const points=[{...actor,z:actor.z+1},...targets];

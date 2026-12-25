@@ -1,7 +1,6 @@
 import {THREE} from '../../characters/world-api.mjs';
 import {invalidateStaticShadows} from '../world3d-shadow.mjs';
-import {campfireShadow} from '../world3d-light.mjs';
-import {createEmbers,createFlame,createPlume} from './fire.mjs';
+import {createPlume} from './fire.mjs';
 import {dressMaterial} from './props.mjs';
 import {createMoths,lampFlame} from './m1/inn-life.mjs';
 
@@ -57,13 +56,6 @@ export function createTavern(library,art,look){
     const at=sockets.get(name);if(!at)continue;
     const plume=createPlume(own,look,options);plume.mesh.position.copy(at);group.add(plume.mesh);moving.push(plume.update);
   }
-  const sculpt=(key,parent)=>{
-    const tiers=art.tiers(key);if(!tiers)return false;
-    for(const {model,material} of tiers[0]){
-      const mesh=new THREE.Mesh(model.geometry,material);mesh.castShadow=!/^RB_foliage/.test(material.name);mesh.receiveShadow=true;parent.add(mesh);
-    }
-    return true;
-  };
   return {
     group,lamps,has:key=>library.has(key),
     // The rest view lends its lamp lights here, in the order of `lamps`.
@@ -78,29 +70,6 @@ export function createTavern(library,art,look){
         mesh.visible=visible;
       }
       if(changed&&group.parent)invalidateStaticShadows(group.parent);
-    },
-    // Same contract as the original campfire(): returns its per-frame update.
-    hearth(world,own,foot,scale=1){
-      const hearth=new THREE.Group();
-      hearth.position.set(foot.x,foot.z,foot.y);hearth.scale.setScalar(scale);world.add(hearth);
-      if(!sculpt('campfire',hearth))return null;
-      const light=new THREE.PointLight(0xff9448,24,9.5,2);
-      light.position.y=.72;hearth.add(light);campfireShadow(light,own);
-      const flame=createFlame(own),embers=createEmbers(own);
-      // A thin blue thread from the fire, so the air of the yard has a height.
-      const smoke=createPlume(own,look,{width:1.15,height:3.6,strength:.30,speed:.46,lean:.62});
-      smoke.mesh.position.y=.55;
-      flame.mesh.position.y=.10;hearth.add(flame.mesh,embers.mesh,smoke.mesh);
-      return t=>{smoke.update(t);
-        light.intensity=24+Math.sin(t*8)*1.6+Math.sin(t*11+.5)*1.4+Math.sin(t*2.3)*1.2;
-        flame.update(t);embers.update(t);
-      };
-    },
-    marker(world,role){
-      const key=role==='journal'?'journal':role==='departure'?'signpost':null;
-      if(!key||!art.tiers(key))return null;
-      const root=new THREE.Group();world.add(root);sculpt(key,root);
-      return root;
     },
     dispose(){for(const r of owned)r.dispose();},
   };

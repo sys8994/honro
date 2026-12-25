@@ -341,7 +341,7 @@ export function compileRestMetadata(stage,locations,manifest,placements){
   if(!['direct','authored-cinematic'].includes(departureMode)||
     (departureMode==='authored-cinematic'?(stage!==1||version!==4):version!==undefined))
     throw Error(`Unapproved rest departure mode for ${id}`);
-  const v4=departureMode==='authored-cinematic'?compileTavernV4(source,locations,placements,start):null;
+  const v4=departureMode==='authored-cinematic'?compileTavernV4(source,locations,placements,start,manifest.actorSites):null;
   const route=v4?.route??source.departure?.route;
   if(route&&(!Array.isArray(route)||route.length<2||!route.every(xy)||route.some((p,i)=>i&&Math.hypot(p[0]-route[i-1][0],p[1]-route[i-1][1])<.01)||!inside(route[0])||
     Math.hypot(route.at(-1)[0]-start[0],route.at(-1)[1]-start[1])>.02))throw Error(`Invalid rest departure route for ${id}`);
@@ -365,7 +365,9 @@ export function compileRestMetadata(stage,locations,manifest,placements){
   for(const [role,foot] of Object.entries(sockets)){
     if(!roles.includes(role)||!xy(foot)||!inside(foot))throw Error(`Invalid rest ${role} socket for ${id}`);
   }
-  const {lamps}=source;
+  const {lamps,arrival}=source;
+  if(arrival&&(!xy(arrival.stand)||!inside(arrival.stand)||!xy(arrival.toward)||Math.hypot(arrival.toward[0]-arrival.stand[0],arrival.toward[1]-arrival.stand[1])<1))
+    throw Error(`Invalid rest arrival for ${id}`);
   const {innkeeper,seat}=v4??source;
   if(innkeeper&&(!xy(innkeeper)||!inside(innkeeper)))throw Error(`Invalid innkeeper socket for ${id}`);
   if(seat&&(!xy(seat)||!inside(seat)))throw Error(`Invalid seat socket for ${id}`);
@@ -379,7 +381,7 @@ export function compileRestMetadata(stage,locations,manifest,placements){
   }
   const cues=v4?.cues;
   return {id,type,departureMode,journalRole,name:location.name,rect:[x,y,x+width,y+height],stage,center,direction,objects,sockets,start,route,
-    camera,innkeeper,lamps,seat,...(v4&&{seatId:v4.seatId}),...(!practice&&{practice:false}),...(cues&&{departure:cues})};
+    camera,innkeeper,lamps,seat,...(v4&&{seatId:v4.seatId}),...(!practice&&{practice:false}),...(arrival&&{arrival}),...(cues&&{departure:cues})};
 }
 
 // A log is only as wide as its own place on the ring. Check the ends and
@@ -417,24 +419,29 @@ function logAt(cls,site,fire,floor,clear,company){
   return {...seat,pose,stand};
 }
 
-// Step clear of the log on the fire side before turning out toward the road.
+// A few straight steps from where someone rises off a log, or null.
 // All terrain work is done here. The display samples this short strip.
+function straightWalk(seat,dx,dy,length,clear,occupied){
+  const {x,y}=seat.stand,points=[],steps=Math.ceil(length/.17);
+  for(let i=0;i<=steps;i++){
+    const px=x+dx*i*length/steps,py=y+dy*i*length/steps;
+    if(occupied.some(p=>p.x===seat.x&&p.y===seat.y?
+      Math.hypot(px-p.x,py-p.y)<.46:Math.hypot(px-p.x,py-p.y)<p.radius+.43))return null;
+    const ground=clear(px,py,.29);
+    if(!ground||i&&Math.abs(points[i-1].z-ground.z)>.078)return null;
+    points.push({x:px,y:py,z:ground.z});
+  }
+  return {cls:seat.cls,points,heading:Math.atan2(dx,dy),length};
+}
+
+// Step clear of the log on the fire side before turning out toward the road.
 function watchPaths(seat,forward,clear,occupied,trees){
   if(!seat?.stand)return [];
   const {x,y}=seat.stand;
   const paths=[];
   function straight(dx,dy,length,tree){
-    const points=[];
-    const steps=Math.ceil(length/.17);
-    for(let i=0;i<=steps;i++){
-      const px=x+dx*i*length/steps,py=y+dy*i*length/steps;
-      if(occupied.some(p=>p.x===seat.x&&p.y===seat.y?
-        Math.hypot(px-p.x,py-p.y)<.46:Math.hypot(px-p.x,py-p.y)<p.radius+.43))return;
-      const ground=clear(px,py,.29);
-      if(!ground||i&&Math.abs(points[i-1].z-ground.z)>.078)return;
-      points.push({x:px,y:py,z:ground.z});
-    }
-    paths.push({cls:seat.cls,points,heading:Math.atan2(dx,dy),length,tree});
+    const path=straightWalk(seat,dx,dy,length,clear,occupied);
+    if(path)paths.push({...path,tree});
   }
   if(trees){
     for(const tree of trees){
@@ -610,14 +617,22 @@ export function placeMapRest(packet,spatial,classes){
   if(route)validateRoute(route);
   const staged=v4?resolveTavernV4(rest.departure,route):rest.departure;
   if(v4){
-    for(const [key,distance,height] of [['knot',staged.knotStop,0],['lantern',staged.knotStop,-.13],
-      ['presence',staged.presence,.64],['silhouette',staged.silhouette,.93]]){
+    for(const [key,distance,height] of [['knot',staged.knotStop,0],['lantern',staged.knotStop,-.13]]){
       const target=staged.targets[key],walker=sampleDeparture(route,distance,floor);
       const eye={...walker,z:walker.z+1.51};
       const hit=spatial.collision.sweep(eye,{x:target.x,y:target.y,z:target.z+height},0);
       if(Math.hypot(target.x-walker.x,target.y-walker.y)>12||hit&&hit.t<.90)
         throw Error(`Tavern V4 target ${target.id} is beyond sight at ${key}${hit?' (blocked by '+hit.id+')':''}`);
     }
+    const {actor}=staged.deer,way=staged.deer.route.map(([x,y])=>{
+      const foot=floor(x,y);
+      if(!foot||!dryFoot(foot,.3))throw Error(`Tavern V4 deer ${actor} cannot stand near (${x.toFixed(2)}, ${y.toFixed(2)})`);
+      return {x,y,z:foot.z};
+    });
+    const from=sampleDeparture(route,staged.silhouette,floor),there=way[0];
+    const hit=spatial.collision.sweep({...from,z:from.z+1.51},{...there,z:there.z+1},0);
+    if(hit&&hit.t<.95)throw Error(`Tavern V4 deer ${actor} is hidden where 설오 should first see it (${hit.id??hit.surfaceId})`);
+    staged.deer={actor,route:way};
   }
   for(const [role,foot] of Object.entries(rest.objects)){
     for(const view of views)view.anchors.push(project(view,foot,restMarkerHeight(rest,role)));
@@ -672,13 +687,21 @@ export function placeMapRest(packet,spatial,classes){
   }
   const stroll=watchPaths(logSeats.get('archer'),forward,clear,occupied);
   const treePaths=watchPaths(logSeats.get('occultist'),forward,clear,occupied,packet.placements);
+  // Where 설오 looks back over the way here before sitting down the first time.
+  let arrival=null;
+  if(rest.arrival&&logSeats.get('archer')?.stand){
+    const seat=logSeats.get('archer'),{stand:[x,y],toward:[tx,ty]}=rest.arrival,dx=x-seat.stand.x,dy=y-seat.stand.y,length=Math.hypot(dx,dy);
+    const path=length>.9&&straightWalk(seat,dx/length,dy/length,length,clear,occupied);
+    if(!path)throw Error(`No clear steps from the arrival to the fire at ${rest.id}`);
+    arrival={...path,look:Math.atan2(tx-x,ty-y)};
+  }
   const watch=watchPaths(logSeats.get('knight'),forward,clear,occupied);
   const sweep=(from,to,radius=0)=>!!spatial.collision.sweep(from,to,radius);
   // Rest furniture authored for this site belongs in the shot.
   const visual=createRestOccluders(packet.placements,new Set([...Object.values(rest.objects).map(p=>p.id),
     ...(tavernDaybed?[tavernDaybed.id]:[])]));
   return {rest:v4?{...rest,departure:staged}:rest,actors,forward,campfire,supplies,journal,practice,departure,
-    innkeeper,tavernSeat,tavernDaybed,tavernMeal,seatedPose,logSeats,stroll,treePaths,watchPaths:watch,route,floor,sweep,visual};
+    innkeeper,tavernSeat,tavernDaybed,tavernMeal,seatedPose,logSeats,arrival,stroll,treePaths,watchPaths:watch,route,floor,sweep,visual};
 }
 
 function spanLength(a,b){return Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z);}

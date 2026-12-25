@@ -10,9 +10,14 @@ import needle_atlas as NA
 from scipy import ndimage as ndi
 from PIL import Image
 
-SIZE, CH, TOP, STRIP, PAD = 2048, 384, 40, 48, 18       # PAD: empty rim of a cell, wide enough for four mip levels
-XS = ((0, 448), (448, 448), (896, 448), (1344, 352), (1696, 352)); TOPH = 352; AZ = (0, 60, 120)
-TRUNK_Y = (-.25, 6.35)      # height range of the bark strip
+AZ = (0, 60, 120)
+def sheet(size=2048, stem='pinecard', trunk=(-.25, .42, 2.12, 3.35), strip=(-.25, 6.35), red=(1.7, 2.7), fit=None):
+    """Where the pictures of a family lie. trunk: heights of the rows of its card trunk, on the runtime's stretch limits; strip: height range of
+    the bark strip and where it turns red; fit: level and from above, measured in the real renderer, which shows less of thin leftovers than coverage() counts."""
+    global SIZE, CH, TOP, STRIP, PAD, XS, TOPH, STEM, TRUNK, TRUNK_Y, RED, FIT; k = size // 1024
+    SIZE, CH, TOP, STRIP, PAD, TOPH = size, 192 * k, 20 * k, 24 * k, 9 * k, 176 * k       # PAD: empty rim of a cell, wide enough for four mip levels at 2048
+    XS = tuple((a * k, b * k) for a, b in ((0, 224), (224, 224), (448, 224), (672, 176), (848, 176))); STEM, TRUNK, TRUNK_Y, RED, FIT = stem, trunk, strip, red, fit or {}
+sheet(fit={'v1': (1.19, 1.08), 'v2': (1.18, 1.09), 'v3': (1.20, 1.10), 'v4': (1.30, 1.11), 'v5': (1.29, 1.12)})
 GAIN = V(.88, .88, .94)       # matches the lit mean colour of lod2
 
 
@@ -36,7 +41,7 @@ def read(ob):
     return th(v), th(N), U, c.reshape(-1, 4)[:, :3], li.reshape(-1, 3), mi
 
 
-def frames(t, v, crown):
+def frames(t, v, crown):          # crown: which vertices are foliage
     """Card frames of a crown: centre and half width of the side views; height split, centre and half size of the two storeys."""
     c = v[crown]; m = (np.percentile(c, .2, 0) + np.percentile(c, 99.8, 0)) / 2; r = np.percentile(np.hypot(c[:, 0] - m[0], c[:, 2] - m[2]), 99.8) + .02; y0, y1 = c[:, 1].min() - .02, c[:, 1].max() + .02
     hubs = np.array([h[2] for h in t.hubs]); w = np.array([h[1] ** 2 for h in t.hubs]); o = np.argsort(hubs[:, 1]); cut = hubs[o, 1][np.searchsorted(np.cumsum(w[o]), w.sum() * .52)]; low = hubs[:, 1] <= cut; st = []
@@ -52,7 +57,7 @@ def bake(objs, keys, trees, samples=10):
     for o in hidden: o.hide_render = True
     mats = [bake_material(f'b{i}', tex(n), i == 2) for i, n in enumerate(('pine_bark_color', 'pine_upper_color', 'needles_color'))]; parts, info, k = [[], [], [], [], [], []], {}, 0; e = PAD / SIZE
     for r, key in enumerate(keys):
-        v, n, uv, c, f, mi = read(objs[key + '_0']); t, bare = trees[key]; trunk = np.zeros(len(v), bool); trunk[:bare[0]] = True; trunk[t.bark.count:t.bark.count + bare[1]] = True; use = ~trunk[f].any(1); fol = np.zeros(len(v), bool); fol[f[mi == 2]] = True; fr = info[key] = frames(t, v, fol)
+        v, n, uv, c, f, mi = read(objs[key + '_0']); t, bare = trees[key]; trunk = np.zeros(len(v), bool); trunk[:bare[0]] = True; trunk[t.bark.count:t.bark.count + bare[1]] = True; use = ~trunk[f].any(1); fol = np.zeros(len(v), bool); fol[f[mi == 2]] = True; fol &= v[:, 1] > t.CROWN; fr = info[key] = frames(t, v, fol)
         shade = (.69 + .31 * c[:, :1]) / .985; hue = lerp(V(.84, .92, .96), V(1.16, 1.05, .86), (c[:, 2:] * .6 + .2)) / lerp(V(.84, .92, .96), V(1.16, 1.05, .86), .5); tint = np.where(fol[:, None], shade * hue * GAIN, c)
         views = [(np.array([[np.cos(a), 0, -np.sin(a)], [0, 1, 0], [np.sin(a), 0, np.cos(a)]]), use) for a in np.radians(AZ)]; flat = np.array([[1, 0, 0], [0, 0, -1.], [0, 1, 0]]); fy = v[f][:, :, 1].mean(1); views += [(flat, use & (fy < fr['split'] + .06)), (flat, use & (fy > fr['split'] - .06))]
         for q, (R, sel) in enumerate(views):
@@ -64,7 +69,7 @@ def bake(objs, keys, trees, samples=10):
             m = unit(m * .50 + (V(0, 1.05, -.12) if q < 3 else V(0, 0, .9))); m[:, 2] = np.maximum(m[:, 2], .06); m = unit(m); cut = f[sel]          # lit from the sky first, whatever side is seen
             for lst, a in zip(parts, (np.stack([X, Y, p[:, 2] * .05], 1), uv, tint, cut + k, mi[sel], m * .5 + .5)): lst.append(a)
             k += len(v)
-    g = 64; h = np.linspace(*TRUNK_Y, g); w = STRIP / SIZE; T = lerp(V(.45, .43, .40), V(.85, .43, .24), smooth(1.7, 2.7, h)[:, None])          # bark strip
+    g = 64; h = np.linspace(*TRUNK_Y, g); w = STRIP / SIZE; T = lerp(V(.45, .43, .40), V(.85, .43, .24), smooth(*RED, h)[:, None])          # bark strip
     P = np.concatenate([np.stack([np.linspace(0, 1, g), np.full(g, yy), np.zeros(g)], 1) for yy in (0, w - .002)]); U = np.concatenate([np.stack([np.full(g, u), h], 1) for u in (0, .5)]); i = np.arange(g - 1); F = np.concatenate([np.stack([i, i + 1, i + g + 1], 1), np.stack([i, i + g + 1, i + g], 1)])
     for lst, a in zip(parts, (P, U, np.tile(T, (2, 1)), F + k, np.zeros(len(F), int), np.tile(V(.5, .5, 1), (2 * g, 1)))): lst.append(a)
     P, U, T, F, M, Q = (np.concatenate(a) for a in parts); me = fast_mesh('cardbake', P, F, U, extra={'tint': T, 'nrm': Q}); [me.materials.append(m) for m in mats]; me.polygons.foreach_set('material_index', M.astype(np.int32)); me.update()
@@ -97,7 +102,7 @@ def crown_cards(r, fr):
 
 def trunk_mesh(C, m):
     """4-sided trunk with rows on the runtime's stretch limits."""
-    top = C[-1, 1] - .10; ys = np.array([-.25, .42, 2.12, 3.35, top]); P, T, N = [], [], []; w = STRIP / SIZE
+    top = C[-1, 1] - .10; ys = np.array([*TRUNK, top]); P, T, N = [], [], []; w = STRIP / SIZE
     for y in ys:
         c = np.array([np.interp(y, C[:, 1], C[:, k]) for k in range(4)])
         for i in range(5): a = np.radians(i * 90 + 20); P.append(c[:3] + V(np.cos(a), 0, np.sin(a)) * c[3] * (1.12 if y > 0 else 1.35)); N.append(V(np.cos(a), .15, np.sin(a))); T.append(((y - TRUNK_Y[0]) / (TRUNK_Y[1] - TRUNK_Y[0]), .002 + (w - .006) * i / 4))
@@ -106,11 +111,10 @@ def trunk_mesh(C, m):
 
 def build(objs, _mats, keys=None):
     import pine; keys = keys or list(pine.VARIANTS); trees = {}
-    for k in keys: t = pine.Pine(k, pine.SPECS[k], 0); bare = (t.bark.count, t.upper.count); trees[k] = (pine.grow_pine(t), bare)
+    for k in keys: t = pine.KIND.get(k, pine.Pine)(k, pine.SPECS[k], 0); bare = (t.bark.count, t.upper.count); trees[k] = (pine.GROW[type(t)](t), bare)
     info, col, nr, a = bake(objs, keys, trees); al = np.clip(a * 1.1, 0, 1); px = pine.SWITCH[2]; crowns = {}
-    FIT = {'v1': (1.19, 1.08), 'v2': (1.18, 1.09), 'v3': (1.20, 1.10), 'v4': (1.30, 1.11), 'v5': (1.29, 1.12)}          # level, from above: measured in the real renderer, which shows less of thin leftovers than coverage() counts
     for r, k in enumerate(keys):          # row by row: erode or grow the alpha until the cards cover what lod0 covers at the switch
-        crowns[k] = m = crown_cards(r, info[k]); v, _, uv, _, f, _ = m.arrays(); ref = pine.REF.get(k) or pine.REF.setdefault(k, trees[k][0].reference()); y = slice(TOP + r * CH, TOP + (r + 1) * CH); soft = ndi.gaussian_filter(a[y], 1.0); up, top = FIT[k]; xs = XS[3][0]; al[y] = np.clip((soft - .3) * 1.5, 0, 1); log = []
+        crowns[k] = m = crown_cards(r, info[k]); v, _, uv, _, f, _ = m.arrays(); ref = pine.REF.get(k) or pine.REF.setdefault(k, trees[k][0].reference()); y = slice(TOP + r * CH, TOP + (r + 1) * CH); soft = ndi.gaussian_filter(a[y], 1.0); up, top = FIT.get(k, (1.22, 1.10)); xs = XS[3][0]; al[y] = np.clip((soft - .3) * 1.5, 0, 1); log = []
         for x, want, pitch in ((slice(0, xs), up * ref[3], 6), (slice(xs, None), top * ref[4], 38), (slice(0, xs), up * ref[3], 6)):          # side views fit the level view, storeys the view from above
             lo, hi = -.4, .85
             for _ in range(9):
@@ -118,5 +122,5 @@ def build(objs, _mats, keys=None):
             log.append(f'{pitch} deg {area:.2f} m2 of {want:.2f}, alpha cut {g:.2f}')
         print(f'pine_{k}__lod3 at {px:.0f} px/m:', '; '.join(log)); trunk_mesh(trees[k][0].C, m)
     al[:TOP] = 0; al[-STRIP:] = 1; s = np.where(col <= .0031308, col * 12.92, 1.055 * np.clip(col, 0, 1) ** (1 / 2.4) - .055)
-    NA.save_webp(np.dstack([s, al]), 'pinecard_color', 86, 92); NA.save_webp(nr * .5 + .5, 'pinecard_normal', 86, size=1024)
-    mat = material('RB_foliage_pinecard', 'pinecard', .88, alpha=.45, orm=False, specular=.3); return {k + '_3': make_object(f'pine_{k}__lod3', crowns[k], [mat]) for k in keys}
+    NA.save_webp(np.dstack([s, al]), STEM + '_color', 86, 92); NA.save_webp(nr * .5 + .5, STEM + '_normal', 86, size=SIZE // 2)
+    mat = material('RB_foliage_' + STEM, STEM, .88, alpha=.45, orm=False, specular=.3); return {k + '_3': make_object(f'pine_{k}__lod3', crowns[k], [mat]) for k in keys}

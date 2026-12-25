@@ -50,7 +50,7 @@ function firstYeonmokResponse(app,now,node){
   b.honroState.yeonmokResponse=true;app.dirty=true;
  }
  if(!response||now>=response.until)return false;
- present(node,app,['설오','움직인다. 숲으로 들기 전에 잡아야겠어.'],'yeonmok-first-response',()=>{response.until=now;});
+ present(node,app,['설오','곧장 이리로 온다. 더 붙기 전에 쏘아야겠어.'],'yeonmok-first-response',()=>{response.until=now;});
  return true;
 }
 const scaleTrialVisible=new WeakMap();

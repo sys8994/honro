@@ -106,7 +106,7 @@ export function sampleCutsceneActor(block,time,baseAngle){
     stride:step&&progress>0&&progress<1?walk*step.travel:null};
 }
 
-class Director {
+export class Director {
   constructor(app,card){
     this.app=app;this.card=card;this.scene=app.scene;this.dialogue=app.dialogue;
     this.elapsed=0;this.motionTime=0;this.clock=0;this.actors=new Map();this.headings=new Map();
@@ -187,6 +187,9 @@ class Director {
     this.motionTime+=dt;this.elapsed+=dt;this.clock+=dt;
     // Battle time stands still under a card; wind, water and far lights do not.
     this.scene.airTime=(this.scene.airTime??0)+dt;
+    // Nor do the people in it: on the battle's clock whoever takes a step here
+    // never comes to rest, and is left in mid-stride for the rest of the talk.
+    if(this.dialogue)this.scene.motionTime=(this.scene.motionTime??0)+dt;
     if(this.cueShot&&this.motionTime>=this.cueShot.at){this.setShot(this.cueShot.shot);this.cueShot=null;}
     if(this.pending&&this.motionTime>=this.gate&&!this.ownerMoving()){const next=this.pending;this.pending=null;next();}
   }

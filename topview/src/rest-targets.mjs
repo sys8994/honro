@@ -72,8 +72,10 @@ export function restLabels(props,people,width,height){
     if(person.talk)person.bubble=place(person.talk.x,person.talk.y-38,44,44);
   }
   for(const prop of props){
-    const {x,rect,labelWidth,labelHeight}=prop;
-    const above=prop.role==='practice'||rect.bottom+labelHeight+14>height;
-    prop.label=place(x,above?rect.top-labelHeight/2-5:rect.bottom+labelHeight/2+5,labelWidth,labelHeight);
+    const {x,rect,labelWidth,labelHeight}=prop,below=rect.bottom+labelHeight/2+5;
+    // A name that would land on another object goes over its own instead.
+    const taken=props.some(other=>other!==prop&&overlaps(rectangle(x,below,labelWidth,labelHeight),other.rect,4));
+    const above=prop.role==='practice'||taken||rect.bottom+labelHeight+14>height;
+    prop.label=place(x,above?rect.top-labelHeight/2-5:below,labelWidth,labelHeight);
   }
 }

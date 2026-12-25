@@ -4,7 +4,7 @@ import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {cameraArm,rearArtilleryEye} from '../src/world3d-view.mjs';
 import {createCameraCutaway,tacticalCutawayTarget,layeredCameraFloor,observedLayer,openSky,structuralTerrain,structureBetween,tacticalArmReach,tacticalClearTilt} from '../src/world3d-camera-cutaway.mjs';
 import {THREE} from '../characters/world-api.mjs';
-import {artilleryCameraPitch,cameraSeesBody,actingFieldUnit,actingMarkerAnchor} from '../src/tactical-camera.mjs';
+import {artilleryCameraPitch,cameraSeesBody,actingFieldUnit,actingMarkerAnchor,unitAt} from '../src/tactical-camera.mjs';
 import {followField} from '../src/field-camera.mjs';
 import {encounterCues,encounterEdge,followEncounter,observeEncounter,suspendEncounter} from '../src/encounter-camera.mjs';
 import {spriteSize} from '../src/body.mjs';
@@ -165,6 +165,26 @@ test('a group holds its shot across actors and attack IDs, with manual and story
   }
 });
 
+test('newcomers with a scene of their own are not cut in under the words before it',()=>{
+  const before=globalThis.HonroReinforcementCamera,calls=[];
+  globalThis.HonroReinforcementCamera={active:()=>false,checkpoint(){},interrupt:()=>calls.push('left out'),update:()=>{calls.push('looked for');return true;}};
+  try{
+    const u={id:'hero',x:100,y:100,h:80,hp:100,side:0};
+    const e={active:u,b:{round:1,side:0,phase:'transition',units:[u],projectiles:[],honroState:{}}};
+    const scene={x:100,y:100,cx:100,cy:100,scale:1,storyFrame:{},reducedMotion:{matches:false},placeCamera(){}};
+    const projection={forward:(x,y)=>({x,y}),inverse:(x,y)=>({x,y})};
+    const step=queue=>{calls.length=0;e.b.honroState.storyQueue=queue;followField(scene,e,1/30,projection,960,640);return calls.join();};
+    const arrival=['설오','……',{reinforcementIds:['event-1']}];
+    assert.equal(step([arrival]),'left out,looked for');
+    assert.equal(step([['설오','……',{}]]),'looked for');
+    assert.equal(step([]),'looked for');
+    scene.storyFrame=null;
+    assert.equal(step([arrival]),'looked for','with nobody speaking the field shows them as before');
+  }finally{
+    globalThis.HonroReinforcementCamera=before;
+  }
+});
+
 test('field grammar uses projected distance and dialogue reverse shots stay on one side of the axis',async()=>{
   const {fieldTransition}=await import('../src/encounter-camera.mjs');
   assert.equal(fieldTransition(1,0,false),'HOLD');
@@ -297,6 +317,56 @@ function encounterFixture(){
   return fixture;
 }
 
+test('the view returns from a scene near by in one move, and cuts back from another place',()=>{
+  const u={id:'hero',x:0,y:0,h:80,hp:100,side:0},e={active:u,combat3d:{scale:100},b:{round:1,side:0,phase:'aim',units:[u],projectiles:[]}};
+  const projection={forward:(x,y)=>({x,y}),inverse:(x,y)=>({x,y})};
+  const first=(metres,width,cutscene=true)=>{
+    const away=metres*100;
+    const scene={x:away,y:0,scale:1.25,reducedMotion:{matches:false},placeCamera(x,y,zoom){Object.assign(this,{x,y,scale:zoom??this.scale});},
+      storyTween:{kind:'static',released:true,cutscene,start:performance.now(),duration:450,from:{x:away,y:0,scale:1.25},to:{x:0,y:0,scale:1}}};
+    followField(scene,e,1/60,projection,width,600);
+    return [Math.round(scene.x),!!scene.storyTween];
+  };
+  // The same on a phone and on a wide desk screen, which shows six times as much ground.
+  for(const width of [390,2560]){
+    const [near,moving]=first(4,width);
+    assert(near>380&&moving,'on its way');
+    assert.deepEqual(first(33,width),[0,false]);
+  }
+  assert.equal(first(50,960,false)[1],true,'a wide view keeps closing in on whoever stands in it');
+});
+
+test('a result up the slope is watched at the height of whoever was hit, until the next turn begins',()=>{
+  const hero={id:'hero',x:100,y:900,h:80,hp:100,side:0},foe={id:'foe',x:600,y:200,h:80,hp:0,dead:true,side:1};
+  const e={usesWorldCombat:true,active:hero,combat3d:{scale:40},actorWorld:u=>({x:u.x/40,y:u.y/40,z:u===foe?4:0}),
+    b:{round:1,side:0,phase:'review',units:[hero,foe],projectiles:[],reviewFocus:{x:foe.x,y:foe.y-foe.h*.7}}};
+  const projection={forward:(x,y)=>({x,y}),inverse:(x,y)=>({x,y})};
+  const watch=(frames,scene)=>{
+    const heights=[];
+    for(let i=0;i<frames;i++){
+      followField(scene,e,1/60,projection,960,640);
+      if(Number.isFinite(scene.artilleryTrackingZ))scene.focusHeight=scene.artilleryTrackingZ;
+      heights.push(scene.artilleryTrackingZ);
+    }
+    return heights;
+  };
+  const lens=()=>({x:560,y:200,scale:1,focusHeight:5.5,reducedMotion:{matches:false},placeCamera(){}});
+  let scene=lens(),heights=watch(50,scene);
+  assert.equal(scene.fieldCameraOwner,'impact-review');
+  assert.ok(heights.every((z,i)=>z>=4&&(!i||heights[i-1]-z<.3&&heights[i-1]>=z)),'it settles without a jump');
+  assert.ok(Math.abs(heights.at(-1)-4)<.02);
+  const {x,y}=scene,held=heights.at(-1);
+  e.b.phase='transition';
+  assert.deepEqual([...new Set(watch(10,scene))],[held]);
+  assert.deepEqual([scene.x,scene.y],[x,y],'the blink between the turns does not pull it back to the shooter');
+  // Nothing hit: it comes home to the one who loosed, at their own height.
+  e.b.phase='review';e.b.reviewFocus={x:hero.x,y:hero.y-hero.h};
+  assert.ok(Math.abs(watch(90,lens()).at(-1))<.02);
+  // Nobody there: the ground at that place decides.
+  e.b.reviewFocus={x:2000,y:2000};
+  assert.equal(watch(1,lens())[0],undefined);
+});
+
 test('automated camera ownership returns 750ms after the actual gesture, within the same group',async()=>{
   const scope={performance:{now:()=>0}};
   vm.runInNewContext(await readFile('shared/runtime/attack-camera.js','utf8'),scope);
@@ -368,6 +438,10 @@ test('tactical cutaway is gated by actual occlusion, independent of aim range, a
   assert.equal(tacticalCutawayTarget(field([floor,flat(5,'terrainBody')]),eye,foot,height,.3),null);
   const target=tacticalCutawayTarget(blocked,eye,foot,height,.3);
   assert.ok(target&&eye.distanceTo(target.point)>10.5);
+  // Needles stand in no collision packet. A map that knows them opens the same mask, and rock still does not.
+  assert.deepEqual(tacticalCutawayTarget(clear,eye,foot,height,.3,(from,to)=>from.z===11&&Math.abs(to.z-1.2)<1e-9),target);
+  assert.equal(tacticalCutawayTarget(clear,eye,foot,height,.3,()=>false),null);
+  assert.equal(tacticalCutawayTarget(field([floor,flat(5,'terrainBody')]),eye,foot,height,.3,()=>true),null);
   const mask=createCameraCutaway();mask.update(eye,target,1,0,.2,false);
   const hit=blocked.sweep({x:1,y:1,z:11},{x:5,y:5,z:1.2});
   assert.ok(hit);assert.ok(mask.faded(hit.point.x,hit.point.z,hit.point.y));
@@ -476,4 +550,12 @@ test('CAM-P0: a steep face touching the arm sphere at the focus is not a collaps
   const face={id:'face',kind:'ground',landable:false,points:[4.85,0,0,4.85,10,0,4.85,0,9,4.85,10,0,4.85,10,9,4.85,0,9]};
   const c=field([floor,face]),start={x:5,y:2,z:.35},end={x:5,y:9,z:7};
   assert.ok(tacticalArmReach(c,start,end)>.9,'the arm runs along the face instead of stopping at its start');
+});
+
+test('the view of a result belongs to whoever was hit, or to nobody when the place is empty',()=>{
+  const unit=(id,x,y)=>({id,x,y,h:100}),[near,far]=[unit('near',400,500),unit('far',700,500)];
+  const e={combat3d:{scale:112.5},b:{units:[near,far]}},middle=u=>({x:u.x,y:u.y-u.h*.5});
+  assert.equal(unitAt(e,middle(near)),near);
+  assert.equal(unitAt(e,middle(far)),far);
+  assert.equal(unitAt(e,{x:400,y:900}),undefined);
 });

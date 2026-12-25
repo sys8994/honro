@@ -212,6 +212,41 @@ test('deformation updates only touched attributes and survives swap, growth and 
   }
 });
 
+test('a tree that changes its level of detail and comes back keeps its own lean and height on the card',async()=>{
+  const group=new THREE.Group(),card=new Map();
+  const props=worldPropBatches(group,(map,terrain,entity)=>({
+    ...describe(map,terrain,entity),kind:'pine',coefficients:vegetationCoefficients('pine',entity),
+  }));
+  const tree=(id,x,bend,trunkExtension)=>({...row(id,x),cteAnchor:{
+    trunkExtension,variation:{profile:'red-pine',version:1,seed:1,strength:1,parameters:{bend}},
+  }});
+  await props.setMap(map([tree('near',1,.5,3),tree('far',15,-.3,1)]),{});
+  // The card takes a new buffer whole and afterwards only the ranges announced for it.
+  function draw(){
+    for(const {geometry,count,visible} of group.children)if(visible)for(const name of ['propDeform','propContact']){
+      const attribute=geometry.attributes[name];
+      let held=card.get(attribute);
+      if(!held)card.set(attribute,held={array:attribute.array.slice(),version:attribute.version});
+      else if(held.version!==attribute.version){
+        for(const {start,count:length} of attribute.updateRanges)held.array.set(attribute.array.subarray(start,start+length),start);
+        held.version=attribute.version;
+      }
+      attribute.onUploadCallback();
+      assert.deepEqual([...held.array.subarray(0,count*4)],[...attribute.array.subarray(0,count*4)],name);
+    }
+  }
+  const camera=new THREE.PerspectiveCamera(50,1,.1,400),seen=[];
+  // One end, the other end, back again, then both from afar: the first tree
+  // enters the second level just before its neighbour leaves it.
+  for(const x of [-23,39,-23,-45]){
+    camera.position.set(x,2.5,0);camera.lookAt(8,2.5,0);
+    props.updateCamera(camera,700);draw();
+    seen.push(group.children.filter(m=>m.visible).map(m=>m.userData.objectIds.join('+')+' '+m.name.at(-1)).sort().join(', '));
+  }
+  assert.deepEqual(seen,['far 1, near 0','far 0, near 1','far 1, near 0','far+near 1']);
+  props.dispose();
+});
+
 test('late async completion after scene disposal cannot repopulate a group',async()=>{
   let unblock,started;
   const gate=new Promise(resolve=>{unblock=resolve;});

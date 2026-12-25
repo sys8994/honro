@@ -104,6 +104,9 @@ const evening={...moonlight,sun:c(.84,.75,.85),strength:4.7,direction:polar(-132
   fogColor:c(.084,.092,.135),fogGlow:c(.46,.28,.21),fogShape:[.018,.146,0,.0023],
   ridgeSun:c(1.24,.68,.61),ridgeSky:c(.23,.23,.32),shaft:c(.16,.114,.106),
   shadowsTint:c(-.005,.001,.009),lightsTint:c(.017,.004,-.009),exposure:1.74};
+// The night before that. 설오 comes over the pass under its moon and camps here
+// beside a fire; the violet above is the first light he sets out in.
+const overnight={...summit,strength:5.4,fill:1.8,fogShape:evening.fogShape,farWood:evening.farWood,hollow:evening.hollow};
 const morning={...daylight,direction:polar(48,32),skySun:polar(48,32),
   sun:c(1,.86,.63),strength:7.1,sky:c(.40,.65,.76),ground:c(.22,.31,.24),
   fogColor:c(.213,.386,.425),fogGlow:c(.75,.72,.54),fogShape:[.006,.16,0,.00086],
@@ -111,7 +114,7 @@ const morning={...daylight,direction:polar(48,32),skySun:polar(48,32),
 const afternoon={...daylight,sun:c(1,.79,.56),direction:polar(-54,31),skySun:polar(-54,31),
   rim:c(.72,.57,.43),cloudLit:c(1.8,1.42,1.19),fogColor:c(.30,.36,.42),fogShape:[.0048,.135,0,.00078],
   sky:c(.48,.60,.74),earth:c(.115,.083,.056),strength:7,contrast:1.19,exposure:1.14};
-const palettes={inn:moods,evening:[evening],morning:[morning],day:[afternoon],vigil:[moonlight,dawn]};
+const palettes={inn:moods,evening:[evening,overnight],morning:[morning],day:[afternoon],vigil:[moonlight,dawn]};
 export function createLook(profile='inn'){
   const [dusk,nightfall=dusk]=palettes[profile];
   const moods=profile==='inn'?palettes.inn:[dusk,nightfall];

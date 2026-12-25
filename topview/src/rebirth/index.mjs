@@ -11,6 +11,7 @@ import {waterMaterial} from './water.mjs';
 import {timberMaterial} from './timber.mjs';
 import {createForest} from './forest.mjs';
 import {createTavern,innPlacements} from './tavern.mjs';
+import {createCamp} from './camp.mjs';
 import {outline,rebirthCast} from './people.mjs';
 import {humanClock} from './human.mjs';
 import {createPassArt} from './m1/pass-art.mjs';
@@ -35,8 +36,15 @@ const castFor=inn=>new Set(inn?Object.keys(rebirthCast):['seolo']);
 export const rebirthStageCast=stage=>enabled()&&[...fields.keys()].some(id=>id.startsWith('act1-'+String(stage).padStart(2,'0')+'-'))?castFor(+stage===1):null;
 
 const smooth=(x,a,b)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
-const loadAssets=()=>Promise.all([loadSky(),loadGroundArt(),loadModels('ground/cover.glb'),
-  ...['flora/pine.glb','flora/shrubs.glb','ground/rocks.glb','props/props.glb'].map(loadModels)]);
+// The tall pines bring their shapes only: bark and needles are those of the others.
+const loadPines=async()=>{
+  const [pines,tall]=await Promise.all(['flora/pine.glb','flora/pine_tall.glb'].map(loadModels)),worn=new Map();
+  pines.scene.traverse(o=>{if(o.isMesh)worn.set(o.material.name,o.material);});
+  for(const [name,levels] of tall)pines.set(name,levels.map(parts=>parts.map(p=>({...p,material:worn.get(p.material.name)??p.material}))));
+  return pines;
+};
+const loadAssets=()=>Promise.all([loadSky(),loadGroundArt(),loadModels('ground/cover.glb'),loadPines(),
+  ...['flora/shrubs.glb','ground/rocks.glb','props/props.glb'].map(loadModels)]);
 // Only shared assets are requested speculatively. Each map owns its dressed
 // materials and instance buffers. Never attach the inn to an unrelated map.
 let warmed=null;
@@ -56,7 +64,7 @@ export async function openRebirth(packet){
   const dressed=pieces?withHero(packet,PASS):packet;
   const look=createLook(profile),ground=createGround(dressed,groundArt,opening);
   const cast=castFor(opening);
-  const props=createArtSet(pieces?.kit?[...sets,pieces.kit]:sets,ground);
+  const props=createArtSet(pieces?.kit?[...sets,pieces.kit]:sets,ground,packet.placements);
   const tavern=createTavern(inn,props,look);
   if(tavern)for(const id of innPlacements)if(!/lantern/.test(id)||props.tiers('eave_lantern'))props.hidden.add(id);
   // Path lamps and log chutes, on a map that has them.
@@ -69,7 +77,7 @@ export async function openRebirth(packet){
   const [px0,py0,px1,py1]=ground.play,beyond=(x,y)=>x<px0-2||x>px1+2||y<py0-2||y>py1+2;
   const lampPoint=new THREE.Vector3();
   const rebirth={
-    look,packet,ground,props,tavern,pass,cast,lamps:tavern?.lamps.map(p=>[p.x,p.z,p.y]),
+    look,packet,ground,props,tavern,camp:createCamp(props,look,{lettered:opening||profile==='evening'}),pass,cast,lamps:tavern?.lamps.map(p=>[p.x,p.z,p.y]),
     // Terrain seams: visual ground, stone and everything that grows on it.
     terrain:{
       // Fill depth with the original, undeformed terrain triangles. The same
@@ -156,7 +164,7 @@ export async function openRebirth(packet){
         }
       };
       const attached={
-        pipeline,climb:opening?createHour():null,
+        pipeline,climb:opening?createHour():()=>rebirth.late??0,
         // Impact shaders run without the world's light/shadow defines.
         // Compile that exact program in the existing parallel-link window.
         compileOverlay(draws,camera){
@@ -167,7 +175,9 @@ export async function openRebirth(packet){
         },
         // Replaces the display-authored light tables. `arrival`: 0 yard, 1 mountain.
         apply(arrival,parts,minutes,weather){
-          arrival=look.phase(arrival,minutes);
+          // The evening at the inn runs on into the night of the pass, and the
+          // camp beyond it keeps that night.
+          arrival=look.phase(arrival,minutes)+(rebirth.late??0);
           const {sun,hemisphere,fog,shadow}=parts;attached.parts=parts;
           night=arrival;
           look.apply(arrival);

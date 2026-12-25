@@ -7,7 +7,7 @@ import {campaignQuestConditions,compileQuestPlan,koreanParticle,questGlyphs} fro
 import {bindQuestPlan,currentQuest,questArrival,selectQuest} from '../src/cte/quest-guidance.mjs';
 import {buildQuestPlan,questSource} from '../tools/cte-quest-plan.mjs';
 import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
-import {activeTargets,questEdge} from '../src/field-signals.mjs';
+import {activeTargets,prepareQuestTargets,questEdge,questRim} from '../src/field-signals.mjs';
 import {arrivalRadius} from '../src/arrival-radius.mjs';
 
 const read=path=>readFile(new URL('../../'+path,import.meta.url),'utf8');
@@ -56,6 +56,57 @@ test('typical Korean endings and the camera-plane edge do not flip behind the ey
     assert.equal(point.x,195);
     assert.equal(point.y,at.depth>0?120:520);
   }
+});
+
+test('the words to a goal out of sight stay at the rim, clear of every panel and of whoever is to walk',()=>{
+  // As measured in the running game. panels: title, goal, party, turn and its cord, map, pad, deck, buttons, key caps, wind, hint.
+  // walker: the one who acts, from the top of the health bar to the feet. bark: what somebody is saying.
+  const views=[
+    {w:960,h:540,top:82,walker:[455,154,505,289],bark:[12,132,456,218],panels:[[12,10,48,46],[56,18,173,38],[12,54,50,95],[350,12,610,43],[12,112,111,162],[820,12,948,156],[12,422,76,448],[225,480,735,540],
+      [873,163,948,183],[16,398,35,417],[425,424,535,451],[757,416,948,448],[751,393,794,411],[801,393,820,411],[839,393,858,411],[779,12,813,46],[468,12,492,72]]},
+    {w:390,h:844,top:112,walker:[161,372,197,466],bark:[20,182,371,262],panels:[[6,2,50,46],[58,2,155,46],[163,2,207,46],[223,4,286,44],[6,47,284,99],[291,6,384,111],[6,691,141,834],[200,664,384,844],
+      [325,115,384,130],[132,569,258,592],[6,102,50,146],[340,132,384,176]]},
+    {w:667,h:375,top:375*.17,walker:[308,64,360,206],bark:[12,132,310,214],panels:[[6,2,50,46],[58,16,157,32],[165,2,209,46],[257,10,411,32],[6,47,183,99],[579,6,661,85],[6,223,139,365],[471,191,661,375],
+      [602,89,661,104],[271,277,396,300],[187,47,231,91],[528,6,572,50]]}];
+  const box=([left,top,right,bottom])=>({left,top,right,bottom});
+  const apart=(a,b)=>a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom;
+  const turned=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)))*180/Math.PI;
+  for(const {w,h,top,walker,panels,bark} of views)for(const speaking of [false,true])for(const width of [90,120,150]){
+    const cover=[...panels,...(speaking?[bark]:[])].map(box),man=box(walker),middle=Math.max(top,Math.min(h-24,h/2));
+    let silent=0;
+    for(let turn=0;turn<=360;turn+=.5){
+      const way=turn*Math.PI/180,rim=questRim({depth:9,bearingX:Math.cos(way)*50,bearingY:Math.sin(way)*50},{w,h},top,cover,width,man);
+      const where=`${w}x${h}${speaking?' bark':''} ${turn}° ${width}`;
+      if(!rim){silent++;continue;}
+      const {p,x,y}=rim,words=box([x,y,x+width,y+34]),arrow=box([p.x-5,p.y-5,p.x+5,p.y+5]);
+      assert(words.left>=5&&words.right<=w-5&&words.top>=4&&words.bottom<=h,where);
+      assert(apart(words,arrow),where);
+      for(const r of [...cover,man])assert(apart(words,r)&&apart(arrow,r),where+' '+JSON.stringify(r));
+      assert(turned(p.angle,way)<1e-6,where+' the arrow points the true way');
+      assert(turned(Math.atan2(p.y-middle,p.x-w/2),way)<=76,where+' and stands on that side');
+    }
+    assert(silent<=(speaking?.34:.06)*721,`${w}x${h} ${speaking} ${width}: silent for ${silent/2}°`);
+  }
+  // The map in the corner lowers only what would stand under it.
+  const [{w,h,top,panels}]=views,cover=panels.map(box);
+  assert.equal(questRim({depth:9,bearingX:8,bearingY:-40},{w,h},top,cover,120).p.y,82);
+  const under=questRim({depth:9,bearingX:40,bearingY:-6},{w,h},top,cover,120).p;
+  assert(under.x>820&&under.y>=183+16,JSON.stringify(under));
+});
+
+test('nobody is shown the way while an arrow flies, its result is watched or the others move',()=>{
+  const mark={id:'witness',questRole:'witness',primary:true,label:'나무꾼',x:900,y:0,z:18};
+  const scene={missionGuide:{},activeTargets:[mark],questProjection:()=>({x:700,y:-300,depth:30}),
+    questSiteVisible:()=>false,screenXYZ:()=>({x:480,y:270,depth:12})};
+  const e={active:{id:'p-archer'},actorWorld:()=>({x:0,y:0,z:0}),combat3d:{toWorldXY:(x,y)=>({x:x/20,y:y/20})}};
+  const shown=(side,phase)=>{
+    prepareQuestTargets(scene,{...e,b:{side,phase}},new Map(),{w:960,h:540},true,false);
+    assert.equal(scene.questPrimary.mark,mark);
+    return [scene.questPrimary.measure,!!scene.questDirection,!!scene.questBearing,!!scene.questWalker];
+  };
+  assert.deepEqual(shown(0,'aim'),['48 m · ↑18 m',true,true,true]);
+  for(const [side,phase] of [[0,'flight'],[0,'review'],[0,'transition'],[1,'enemy'],[1,'flight'],[0,'ally'],[0,'summon']])
+    assert.deepEqual(shown(side,phase),[undefined,false,false,false],phase);
 });
 
 test('all ten shipped packets match the active chapter and their authored bindings',async()=>{
