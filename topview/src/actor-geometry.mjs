@@ -12,7 +12,7 @@ const namedModels={
   'midboss-stage3':'ferry_warden','midboss-stage6':'pier_warden',ledger:'binding',
   'npc-resident-11':'npc_resident11','npc-seokgong':'npc_seokgong','npc-gilchan':'npc_gilchan',
   'npc-okbun':'npc_okbun','npc-mansu':'npc_mansu','npc-child':'npc_child','npc-nosung':'npc_nosung',
-  'npc-jeja':'npc_jeja','npc-yuheon':'npc_yuheon','npc-ungaek':'npc_ungaek',
+  'npc-jeja':'npc_jeja','npc-yuheon':'npc_yuheon','act2-keeper':'npc_yuheon','npc-ungaek':'npc_ungaek',
 };
 // The nameless people of the caves. Their number picks the body, so a row of
 // them is never three of the same: 1 a woman, 2 a man, 3 an elder, and round again.
@@ -31,8 +31,8 @@ const aliasProfiles={possessedArcher:'possessed',villager:'villager',villager_wo
   civilian:'villager',gate:'fixed',bier:'empty_bier',ally:'human',porter:'porter',resident:'villager'};
 const profileModels={
   human:'possessed',possessedGuard:'possessed',gateMaster:'warden',archerMaster:'possessed',
-  archiveFiend:'shade',kilnFiend:'mourner',echo:'ghost',bellCluster:'ghost',
-  monkVessel:'ghost',keeper:'npc_yuheon',leaper:'possessed',bomber:'possessed',geuseundae:'ghost',
+  archiveFiend:'shade',kilnFiend:'mourner',
+  keeper:'npc_yuheon',leaper:'possessed',bomber:'possessed',geuseundae:'ghost',
   dokkaebibul:'lantern',eoduksini:'ghost',sonmalmyeong:'ghost',gaekgwi:'ghost',dueoksini:'ghost',
   yagwanggwi:'ghost',mulgwishin:'ghost',geuseunsae:'ghost',muyeo:'medium',vanguard:'warden',
   marksman:'possessed',device:'binding',pursuer:'possessed',
@@ -42,7 +42,7 @@ const roleProfiles={
   slinger:'human',fire:'human',frost:'human',storm:'human',ice:'human',healer:'human',ward:'human',
   guard:'possessedGuard',beast:'hound',ritualist:'medium',daoist:'damheo',scout:'human',
 };
-const airborneProfiles=new Set(['bat','crow','lantern','resonance','echo','bellCluster','monkVessel','dokkaebibul']);
+const airborneProfiles=new Set(['bat','crow','lantern','dokkaebibul']);
 const descriptions=new Map();
 
 function descriptor(model,profile){

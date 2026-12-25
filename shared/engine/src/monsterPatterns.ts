@@ -2,7 +2,7 @@ import {movementCapacity} from './combatStance';
 import type {Battle,Projectile,Unit,Vec} from './types';
 import type {Engine} from './engine';
 import {SKILLS} from './data';
-import {MONSTER_KINDS,type PatternMoves} from './monsterKinds';
+import {MONSTER_KINDS,staggerKind,type HitZoneResult,type PatternMoves} from './monsterKinds';
 import {segmentTerrain} from './math';
 
 const rules={
@@ -22,9 +22,10 @@ const rules={
  shield:['방패 밀어치기',290,88,'lane',.85],
  mourner:['상여추 낙하',815,120,'area',.90],
  lantern:['혼무',760,108,'mist',.76],
- pick:['곡괭이 직선 찍기',350,88,'lane',.90],
- cart:['선로 전진',435,99,'lane',.87],
- resonance:['공명 파동',670,136,'area',.86],
+ minecart:['곧은 돌진',1080,72,'lane',1],
+ waterwheel:['무겁게 구른다',760,94,'lane',1],
+ resonance:['밀어내는 울림',370,330,'area',.90],
+ keeper:['검은 줄을 당긴다',980,112,'lane',.72],
  naruWarden:['나루장승 진흙 횡쓸기',430,123,'lane',.80],
  bridgeWarden:['교각귀 잔해 낙하',1000,170,'area',.95],
  vanguard:['방패 전위 돌진',460,108,'lane',.96],
@@ -44,13 +45,20 @@ export interface MonsterWindup {
  expanded?:boolean; move?:Technique; serial:number; kind:MonsterPatternKind; target:string; label:string; shape:Shape;
  origin:Vec; impact:Vec; radius:number; direction:number; damage:number; offered:string[];
  answered:string[]; seen:boolean; teamEnd:number; attack?:string; sealed?:string; linked?:string;
+ /** Cords hung before the keeper while he gathers them: a flat screen in metres that stops what is thrown. */
+ screen?:CordScreen;
 }
+export interface CordScreen {x:number;y:number;z:number;nx:number;ny:number;half:number;height:number;cut:number}
 interface MergePart extends Vec {id:string;maxHp:number;hp:number;bound:number;}
 export interface MonsterState {
  last?:Technique; recovery?:boolean; cooldown?:number; cooldownRound?:number; repaired?:number; repairsReceived?:number; aided?:number; fed?:number; nextCast?:number; lastGrowthShot?:string; growthRound?:number;
  exposedUntil?:number; attachedTo?:string; attachedOrigin?:Vec;
  merge?:MergePart[]; mergedInto?:string; lifted?:{key:string;sieve:Vec;expiry:number};
  omen?:{source:string;target:string;expiry:number;point:Vec;radius:number};
+ /** Round a stagger zone last broke this body's step. */
+ staggered?:number;
+ /** A rolling mass in motion: what it still carries, and whom it has already struck. */
+ charge?:{skill:string;kind:MonsterPatternKind;damage:number;shot:number;hit:string[]};
 }
 export interface MonsterCondition {
  kind:'attachment'|'knot'|'seal'|'weak'; source:string; serial:number; expiry:number;
@@ -76,6 +84,8 @@ function trajectoryClear(e:Engine,a:Vec,b:Vec,lob:boolean){
  const top=Math.min(a.y,b.y)-rise,c={x:(a.x+b.x)*.5,y:top};
  return clear(e,a,c)&&clear(e,c,b);
 }
+/** Bodies whose attack is their own mass. */
+const rolls=(k:string)=>k==='minecart'||k==='waterwheel';
 type Waterfront=Battle&{honroAct4Design?:{waterPolicies?:{kind:string;x1:number;x2:number;surface:number}[]};
  honroAct4PreviewState?:{tide?:{surface?:number}}};
 function signal(e:Engine,u:Unit,phase:MonsterPhase,targetId?:string,point=center(u),executed?:boolean){
@@ -405,6 +415,14 @@ function technique(e:Engine,u:Unit,k:MonsterPatternKind,t:Unit,origin:Vec,aim:Ve
    !v.honroMonsterWindup&&!v.honroMonsterState?.mergedInto&&!v.honroMonsterState?.merge&&linkedWithin(e,u,v,465));
   if(!peer)return;
   linked=peer.id;move='merge';impact=center(peer,e);
+ }else if(rolls(k)){
+  // It needs a run and an open way; where the lane ends is where its own friction (or a wall) stops it.
+  if(near<1.6*scale||!e.grounded(u))return;
+  const end=e.worldChargeEnd?.(u,origin,aim);
+  if(!end)return;
+  impact=end;
+ }else if(k==='resonance'){
+  impact=origin;
  }else if(native&&k==='boar'&&!u.elite){
   if(near<1.25*scale||!e.spatialDefendLink(u,t))return;
  }else if(native&&k==='stag'&&!u.elite){
@@ -448,7 +466,7 @@ export function prepareMonsterPattern(e:Engine,u:Unit,t:Unit){
  if(!choice)return false;
  const {shape,label,radius,impact,linked,move}=choice;
  const dir=t.x>=u.x?1:-1;
- if(!trajectoryClear(e,origin,impact,lofted(k,shape)))return false;
+ if(!rolls(k)&&impact!==origin&&!trajectoryClear(e,origin,impact,lofted(k,shape)))return false;
  if(k==='naruWarden'||k==='bridgeWarden')s.nextCast=(s.nextCast||0)+1;
  s.last=move;
  const last=t.honroLastCombatSkill;
@@ -460,10 +478,20 @@ export function prepareMonsterPattern(e:Engine,u:Unit,t:Unit){
  u.honroMonsterWindup={serial:e.b.nextId++,kind:k,target:t.id,label,shape,move,origin,impact,radius,direction:dir,damage:attack?patternDamage(e,u,k,attack):0,attack,
   offered:[],answered:[],seen:telegraphShown(e),teamEnd:e.b.teamEnds[0],sealed:alternative?last:undefined,linked};
  if(k==='geuseundae'&&e.canExpandMonster?.(u))u.honroMonsterWindup.expanded=true;
+ if(k==='keeper')u.honroMonsterWindup.screen=cordScreen(e,origin,impact);
  u.facing=dir;
  say(e,u,label+' · 예고','windup',t.id,impact);
  e.finishAction(false,u);return true;
 }
+/** The screen hangs one long step before the keeper, square to the lane he is about to draw in. */
+function cordScreen(e:Engine,from:Vec,to:Vec):CordScreen|undefined{
+ const a=from.xyz,b=to.xyz;if(!a||!b||from.footZ===undefined)return;
+ const d=Math.hypot(b.x-a.x,b.y-a.y);if(d<3)return;
+ const nx=(b.x-a.x)/d,ny=(b.y-a.y)/d;
+ return {x:a.x+nx*1.7,y:a.y+ny*1.7,z:from.footZ,nx,ny,half:1.7,height:2.5,cut:0};
+}
+/** What a hanging screen takes before it falls. */
+export const CORD_SCREEN_CUTS=2;
 export function monsterTurn(e:Engine,u?:Unit){
  if(!fresh(e.b)||!enemy(u))return false;
  const s=u.honroMonsterState,w=u.honroMonsterWindup;
@@ -503,11 +531,16 @@ export function monsterTurn(e:Engine,u?:Unit){
   let hit=false;
   const lob=lofted(w.kind,w.shape);
   u.anim=1;
-  if(w.shape==='lane'&&['boar','cart','vanguard','pursuer'].includes(w.kind)){
+  if(w.shape==='lane'&&['boar','vanguard','pursuer'].includes(w.kind)){
    const dx=w.impact.x-w.origin.x,dy=w.impact.y-w.origin.y;
    e.worldPatternStride(u,{x:dx,y:dy},Math.min(105,Math.hypot(dx,dy)*.35));
   }
-  const open=trajectoryClear(e,w.origin,w.impact,lob);
+  if(rolls(w.kind)){
+   state(u).charge={skill:w.attack!,kind:w.kind,damage:w.damage,shot:b.shot,hit:[]};
+   if(!e.worldCharge?.(u,w.origin,w.impact))delete state(u).charge;
+  }
+  const own=w.kind==='resonance'||w.kind==='keeper';
+  const open=!rolls(w.kind)&&(w.kind==='resonance'||trajectoryClear(e,w.origin,w.impact,lob));
   for(const v of b.units){
    if(!open||!hero(v)||!w.answered.includes(v.id)||v.stunnedRound===b.round)continue;
    if(w.move==='tremor'&&!e.spatialDefendLink(u,v))continue;
@@ -527,9 +560,11 @@ export function monsterTurn(e:Engine,u?:Unit){
    if(w.shape==='theft')steal(e,u,v,w);
    if(w.shape==='knot'&&condition(e,v,u,w,'knot'))signal(e,u,'link',v.id);
   }
-  if(w.shape==='lane')e.emit('fx',{name:'line',x:w.origin.x,y:w.origin.y,x2:w.impact.x,y2:w.impact.y,
+  // Sound and cords take hold of everything in reach, their own side and the fallen too.
+  if(own&&open)e.worldPatternSweep?.(u,w);
+  if(w.shape==='lane'&&!rolls(w.kind))e.emit('fx',{name:'line',x:w.origin.x,y:w.origin.y,x2:w.impact.x,y2:w.impact.y,
     xyz:w.origin.xyz,xyz2:w.impact.xyz,color:'#e3c598',size:8});
-  e.fx(w.move==='fall'?'burst':'ring',w.impact.x,w.impact.y,w.move==='wail'?'#abbcd3':'#c5ac79',w.radius);
+  if(!rolls(w.kind))e.fx(w.move==='fall'?'burst':'ring',w.impact.x,w.impact.y,w.move==='wail'?'#abbcd3':'#c5ac79',w.radius);
   if(open&&u.elite&&u.honroType==='lantern'&&w.shape==='mist')e.kindleMonsterFire?.(u,w.impact);
   if(open&&u.honroMonsterVariant==='burning'){
    const anchor=w.impact.xyz&&w.impact.footZ!==undefined?{...w.impact.xyz,z:w.impact.footZ}:undefined;
@@ -538,7 +573,7 @@ export function monsterTurn(e:Engine,u?:Unit){
     damage:w.damage*.18,expires:b.round+1});
   }
   if(w.shape==='mist'&&u.honroMonsterPattern==='lantern')b.honroMonsterMist={point:w.impact,radius:w.radius,until:b.teamEnds[0]+1};
-  if(!hit||u.honroMonsterVariant==='giant'||['dueoksini','device','boar','vanguard','pursuer','geuseundae'].includes(w.kind))recover(e,u,w,undefined,true);
+  if(!hit||u.honroMonsterVariant==='giant'||['dueoksini','device','boar','vanguard','pursuer','geuseundae'].includes(w.kind))recover(e,u,w,rolls(w.kind)?'달린 뒤 균형을 잃었다':undefined,true);
   else say(e,u,w.label,'release',t.id,w.impact);
  }
  if(w.kind==='marksman')e.worldPatternStride(u,{x:w.origin.x-w.impact.x,y:w.origin.y-w.impact.y},105);
@@ -551,14 +586,22 @@ export function monsterExposed(e:Engine,u:Unit){
  const s=u.honroMonsterState;
  return fresh(e.b)&&s?.exposedUntil!==undefined&&s.exposedUntil>e.b.teamEnds[0];
 }
-export function monsterHit(e:Engine,u:Unit,owner:string,direct:boolean,p:Projectile|undefined,loss:number){
+export function monsterHit(e:Engine,u:Unit,owner:string,direct:boolean,p:Projectile|undefined,loss:number,zone?:HitZoneResult){
  if(!fresh(e.b))return;
  const source=e.unit(owner);
  if(u.dead&&u.honroMonsterState?.merge)undoMerge(e,u,owner);
  if(u.dead&&u.honroMonsterState?.lifted)refund(e,u);
  if(!enemy(u)||!source||e.allegiance(source)!==0||loss<=0)return;
- const w=u.honroMonsterWindup;
- if(w&&direct&&(!u.boss||loss>=u.maxHp*.12||w.kind==='sodanOmen')){
+ const w=u.honroMonsterWindup,lead=u.boss||(u as any).honroAct2Boss;
+ if(staggerKind(u)){
+  // One broken step in two rounds: the hub is an answer, not a lock.
+  const s=state(u);
+  if(zone?.stagger&&e.b.round>=(s.staggered??-9)+2){
+   s.staggered=e.b.round;s.recovery=true;delete u.honroMonsterWindup;
+   s.exposedUntil=e.b.teamEnds[0]+1;
+   say(e,u,'굴대가 어긋났다','recover',w?.target);
+  }
+ }else if(w&&direct&&(!lead||loss>=u.maxHp*.12||w.kind==='sodanOmen')){
   delete u.honroMonsterWindup;state(u).recovery=true;
   recover(e,u,w,'준비가 끊겼다');
  }
@@ -612,6 +655,7 @@ export function tickMonsterPatterns(e:Engine){
  monsterPatternResponse(e);
  for(const u of b.units){
   const s=u.honroMonsterState,a=u.honroMonsterCondition,w=u.honroMonsterWindup;
+  if(s?.charge&&(!live(u)||!e.actorSettleBusy(u)))delete s.charge;
   if(s?.mergedInto){
    const leader=e.unit(s.mergedInto);
    if(!leader?.honroMonsterState?.merge)delete s.mergedInto;
@@ -644,7 +688,7 @@ export function finishMonsterPatterns(e:Engine){
  if(!fresh(e.b))return;
  for(const u of e.b.units){
   refund(e,u);clearMonsterCondition(e,u);if(u.honroMonsterState?.merge)undoMerge(e,u);
-  delete u.honroMonsterWindup;
+  delete u.honroMonsterWindup;delete u.honroMonsterState?.charge;
  }
  delete e.b.honroMonsterMist;
 }
@@ -663,6 +707,7 @@ export function validateMonsterPatterns(b:Battle){
  for(const u of b.units){
   const w=u.honroMonsterWindup;
   if(w&&(!validKind(w.kind)||w.kind!==variantPattern(u)||!finite(w.origin)||!finite(w.impact)||
+    w.screen&&![w.screen.x,w.screen.y,w.screen.z,w.screen.nx,w.screen.ny,w.screen.half,w.screen.height,w.screen.cut].every(Number.isFinite)||
     !Number.isFinite(w.damage)||w.damage<0||!Number.isFinite(w.radius)||w.radius<1||w.radius>365||
     w.shape!==rules[w.kind][3]&&!alternateShape(u,w)&&!(w.kind==='naruWarden'&&w.shape==='area')&&!(w.kind==='bridgeWarden'&&w.shape==='lane')||!ids(w.offered)||!ids(w.answered)))delete u.honroMonsterWindup;
   if(u.honroMonsterGrowth&&![1,2,3].includes(u.honroMonsterGrowth))delete u.honroMonsterGrowth;

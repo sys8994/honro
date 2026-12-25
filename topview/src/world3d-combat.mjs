@@ -16,7 +16,7 @@ import {actorKind} from './body.mjs';
 import {actorIdentity,actorGeometry,actorBaseScale,actorVisualScale,corpseHeading,downedActorShape,ordinaryAirborneActor,attackAllowance,swordCutPlane,launchBand,bindingsGeometry,downedGeometry,effectCenterHeight,refugeGateGeometry} from './actor-geometry.mjs';
 import {createWorldBodies} from './hpx-world.mjs';
 import {HPX_GRAVITY,HPX_STEP,frictionAt} from './hpx-parameters.mjs';
-import {attackImpulse,attackProfile,corpseStopsProjectile,patternImpulses,piercePasses} from './hpx-attacks.mjs';
+import {attackImpulse,attackProfile,corpseStopsProjectile,patternImpulses,piercePasses,rollSpeed,PICK_ROCK_IMPULSE} from './hpx-attacks.mjs';
 import {seoloArrowForm,seoloLaunchPose} from './seolo-launch.mjs';
 import {add,sub,legacyRicochet,tetra,validTetra,tetraContact,curveContact,advanceRicochet,directionFrame,shellContact,cylinderContact,wallContact,unitVector,transportedFrame,orbitWorldPoint,spreadDirection,panelContact,crescentEdge,isWaveShape,wavePlan,waveSlices,waveShellSlices,WAVE_FRONT_SPEED} from './world3d-skill-geometry.mjs';
 
@@ -35,7 +35,7 @@ const stationary=new Set(['waveRing','skyWait','microWait','ironEmitter','microE
 const returnModes=new Set(['return','wraithReturn']);
 const charmModes=new Set(['curseWeak','curseBetray','curseBind','curseManifest','curseEnthrall','curseEarth','curseDot','curseChain']);
 const spectralBursts=new Set(['O01','LO01','O02','O03','O04','O05','O16','O99','LO99',
-  'HGS01','HGS02','HLN01','HLN02','HSH02','HMO01','H2STONE','H2RESONANCE','H2KEEPER']);
+  'HGS01','HGS02','HLN01','HLN02','HSH02','HMO01']);
 const guidanceModes=new Set(['homing','seekChild','summonBolt','hunterBolt','arcBolt','nightBolt']);
 const dropHeightBand=.56;
 // Degrees. A flying enemy may dive steeply or lift a shot onto a ledge.
@@ -229,12 +229,23 @@ export function withWorldCombat(Base,C,space,world){
     }
     soundTarget(u){return actorIdentity(u,this.b.honroStage).model;}
     worldPairImpact(u,other,impact,energy){
-      if(this.previewing||energy<2||u.dead||other.dead)return;
+      if(this.previewing||energy<2)return;
+      this.rollingHit(u,other,impact);this.rollingHit(other,u,impact);
+      if(u.dead||other.dead)return;
       const a=C.surfaceOf(this.soundTarget(u)),b=C.surfaceOf(this.soundTarget(other));
       this.emit('sound',{name:'bodyContact',contactAudio:{
         kind:'pair',actor:[u.id,other.id].sort().join('/'),key:[this.b.session,u.id,impact.sequence].join(':'),
         point:impact.point,energy,speed:impact.speed,material:[a,b].includes('wood')?'wood':[a,b].includes('steel')?'steel':'body'
       }});
+    }
+    /** What a rolling mass runs into takes its blow once, its own side as well. The push itself is the contact's. */
+    rollingHit(u,other,impact){
+      const roll=u.honroMonsterState?.charge;
+      if(!roll||u.dead||other.dead||roll.hit.includes(other.id)||!(impact.speed>1.4))return;
+      roll.hit.push(other.id);
+      this.hurt(other,roll.damage*clamp(impact.speed/rollSpeed[roll.kind],.35,1),u.id,true,undefined,
+        {...legacy(impact.point),hpxContact:worldPoint(impact.point)},'normal',roll.skill,
+        {attackSide:this.allegiance(u),skill:roll.skill,shot:roll.shot,monsterPattern:roll.kind});
     }
     worldBodyImpact(u,contact,energy,impact,diveStrike=false){
       if(energy<2||contact.kind==='boundary'||!contact.point)return;
@@ -483,6 +494,90 @@ export function withWorldCombat(Base,C,space,world){
       return this.applyAttackImpulse(u,{x:d.x*amount,y:d.y*amount,z:d.z*amount},
         {owner:source.id,skill:source.honroLastCombatSkill,shot:this.b.shot,attackSide:this.allegiance(source)},
         existence??this.attackExistence(u,source.id,source.honroLastCombatSkill));
+    }
+    worldChargeEnd(u,from,to){
+      if(!this.worldBodies||!from.xyz||!to.xyz||from.footZ===undefined)return;
+      const kind=u.honroMonsterPattern,prop=this.worldBodies.profile(u),shape=this.actorShape(u);
+      const dir=unitVector({x:to.xyz.x-from.xyz.x,y:to.xyz.y-from.xyz.y,z:0});
+      const goal=flat(to.xyz.x-from.xyz.x,to.xyz.y-from.xyz.y),step=.4,knee=Math.min(.9,shape.radius+.25);
+      let energy=rollSpeed[kind]**2,at={x:from.xyz.x,y:from.xyz.y,z:from.footZ},run=0;
+      for(let i=0;i<60&&energy>0;i++){
+        const q={x:at.x+dir.x*step,y:at.y+dir.y*step};
+        const floor=world.movement?world.movement.surfaceAt(q.x,q.y,at.z+.5):collision.support(q.x,q.y,at.z+.5);
+        // Past an edge the lane is over; short of its mark, it never starts.
+        if(!floor||at.z-floor.z>.9)break;
+        const next={...q,z:floor.z};
+        if(this.sweepTerrain({...at,z:at.z+knee},{...next,z:next.z+knee},Math.min(.3,shape.radius*.7),face=>face.kind!=='water'))break;
+        energy-=2*HPX_GRAVITY*(frictionAt(floor,prop.grip)[1]*step+Math.max(0,next.z-at.z));
+        at=next;run+=step;
+      }
+      if(run<goal-shape.radius-.5)return;
+      const mark={...at,z:at.z+(from.xyz.z-from.footZ)};
+      return {...legacy(mark),footZ:at.z};
+    }
+    worldCharge(u,from,to){
+      if(!this.worldBodies||!from.xyz||!to.xyz)return false;
+      const kind=u.honroMonsterPattern,{mass}=this.worldBodies.profile(u);
+      const dir=unitVector({x:to.xyz.x-from.xyz.x,y:to.xyz.y-from.xyz.y,z:0}),j=mass*rollSpeed[kind];
+      u.tvHeading={x:dir.x,y:dir.y};
+      return !!this.worldBodies.impulse(u,{x:dir.x*j,y:dir.y*j,z:0},
+        {owner:u.id,skill:u.honroMonsterState?.charge?.skill,shot:this.b.shot,attackSide:this.allegiance(u)});
+    }
+    worldPatternSweep(u,w){
+      const from=w.origin.xyz,to=w.impact.xyz;
+      if(!this.worldBodies||!from||!to)return;
+      const reach=w.radius/scale,inward=w.kind==='keeper',along=sub(to,from),length=flat(along.x,along.y,along.z)||1;
+      for(const v of this.b.units){
+        if(v===u||v.honroObjectiveTarget||v.eaterCapturedBy||v.honroMonsterState?.mergedInto||v.honroMonsterState?.attachedTo||
+          !this.worldBodies.profile(v).invMass)continue;
+        const at=this.aimWorld(v),d=sub(at,from);
+        const t=inward?clamp((d.x*along.x+d.y*along.y+d.z*along.z)/(length*length),0,1+1/length):0;
+        const off=flat(d.x-along.x*t,d.y-along.y*t,d.z-along.z*t);
+        if(off>reach+v.r/scale||this.sweepTerrain(from,at,0,face=>face.kind!=='water'))continue;
+        const existence=this.attackExistence(v,u.id,w.attack,{skill:w.attack}),c=existence?.coupling??1;
+        const heading=unitVector(inward?{x:-d.x,y:-d.y,z:0}:{x:d.x||1e-3,y:d.y,z:0});
+        let j=patternImpulses[w.kind]*(inward?1:1-.4*Math.min(1,off/reach));
+        // Hands are full once a body reaches him: the pull never carries it past.
+        if(inward)j*=this.bladePullArrival(v,u,j*c);
+        this.applyAttackImpulse(v,{x:heading.x*j,y:heading.y*j,z:j*(inward?.05:.12)},
+          {owner:u.id,skill:w.attack,shot:this.b.shot,attackSide:this.allegiance(u)},existence);
+        if(inward)this.cordPullFx(u,v,w);
+      }
+      if(!inward)world.scenery?.burst(this,{skill:w.attack,owner:u.id,skillRank:1},{...from,z:w.origin.footZ+.5},reach);
+    }
+    /** The same ink cords as the drawing blade, run from the keeper's hands to what he has hold of. */
+    cordPullFx(u,v,w){
+      if(this.previewing)return;
+      const at=this.aimWorld(v),owner=this.aimWorld(u),shape=this.attackShape(v);
+      const gap=flat(owner.x-at.x,owner.y-at.y,owner.z-at.z);
+      if(gap<.2)return;
+      this.worldShapeEvent({skill:w.attack,owner:u.id,shot:this.b.shot,mode:'honroBlackCord',xyz:at},{kind:'bladeHook',at,
+        axis:unitVector(sub(owner,at)),length:gap,radius:clamp(shape.radius*1.15,.36,.8),rank:1,target:v.id,owner:u.id,cord:true});
+    }
+    contactStroke(u,skill,shot){
+      if(skill!=='H2PICK'||this.previewing||!world.scenery)return;
+      const at=this.aimWorld(u),h=u.tvHeading??{x:u.facing===-1?-1:1,y:0},l=flat(h.x,h.y)||1,d={x:h.x/l,y:h.y/l};
+      const reach=u.r/scale+.85,foot=this.actorWorld(u).z;
+      const hit=this.sweepTerrain({...at,z:foot+.75},{x:at.x+d.x*reach,y:at.y+d.y*reach,z:foot+.35},.10,face=>face.kind!=='water');
+      if(hit)world.scenery.contact(this,hit,{x:d.x*PICK_ROCK_IMPULSE,y:d.y*PICK_ROCK_IMPULSE,z:-PICK_ROCK_IMPULSE*.35},{skill,owner:u.id,shot});
+    }
+    /** First hanging cord screen a thrown thing meets on this step (metres). The one who hung it reaches through. */
+    screenContact(from,to,radius,owner){
+      let best=null;
+      for(const u of this.b.units){
+        const s=u.honroMonsterWindup?.screen;
+        if(!s||u.id===owner||u.dead)continue;
+        const a=(from.x-s.x)*s.nx+(from.y-s.y)*s.ny,b=(to.x-s.x)*s.nx+(to.y-s.y)*s.ny;
+        const side=a>0?1:-1,near=Math.abs(a)-radius,far=b*side-radius;
+        if(Math.abs(a)<=radius||far>0)continue;
+        const t=near/(near-far),q=point(from,to,t);
+        const across=-(q.x-s.x)*s.ny+(q.y-s.y)*s.nx;
+        if(Math.abs(across)>s.half||q.z<s.z-.2||q.z>s.z+s.height||best&&t>=best.t)continue;
+        const normal={x:s.nx*side,y:s.ny*side,z:0};
+        best={t,...q,point:{x:q.x-normal.x*radius,y:q.y-normal.y*radius,z:q.z},normal,kind:'cord',id:'cord:'+u.id,
+          surfaceId:'cord:'+u.id,material:'wood',landable:false,feature:'face',faceNormal:normal};
+      }
+      return best;
     }
     worldPatternStride(u,dir,distance){
       const from=this.walkOrigin(u),heading=typeof dir==='number'?{x:dir,y:0}:unitVector({...dir,z:0});
@@ -2177,6 +2272,10 @@ export function withWorldCombat(Base,C,space,world){
       const passed=p?.hpxPassedSolids;
       const filter=skip.length||passed?.length?(face=>!skip.includes(face.id)&&!passed?.includes(face.surfaceId)):undefined;
       let contact=terrain&&(!policy||policy.stopper===1||policy.stopper===2)?this.sweepTerrain(from,to,radius,filter):null;
+      if(projectile&&p&&!p.body&&(!policy||policy.stopper===1||policy.stopper===2)){
+        const screen=this.screenContact(from,to,radius,owner);
+        if(screen&&(!contact||screen.t<contact.t))contact=screen;
+      }
       let target,corpse;
       // A11 climbs through bodies, then uses the real swept body contact on descent.
       // The ground-footprint fallback remains for a near miss on the landing surface.
@@ -2502,6 +2601,17 @@ export function withWorldCombat(Base,C,space,world){
       }
     }
     impact(p,h){
+      if(h.worldSurface?.kind==='cord'){
+        const holder=this.unit(h.worldSurface.id.slice(5)),w=holder?.honroMonsterWindup;
+        if(!this.previewing&&w?.screen&&++w.screen.cut>=C.CORD_SCREEN_CUTS){
+          delete w.screen;this.message(`${holder.name} · 늘어뜨린 줄이 끊어졌다`);
+        }
+        // Loose cords stop a throw where it meets them. Only what bursts still bursts.
+        if(this.policyFor(p)?.terminal==='burst')return this.resolveContact(p,h);
+        this.commitFlight(p,h);this.flightContact(p,h);
+        this.fx('spark',p.x,p.y,'#5b5462',18);this.skillSound('block',p.owner,p.skill,p.shot);
+        this.remove(p);return;
+      }
       if(!world.scenery||this.previewing||!p.xyz||!h.worldSurface)return this.resolveContact(p,h);
       // A terminal direct hit can synchronously call blast(). Resolve that receipt once.
       const previous=this.sceneryHit,contact=this.sceneryHit={projectile:p,burst:false};

@@ -32,8 +32,8 @@ const attacks=Object.freeze({
   HBR01:momentum(8,true),HBR02:radial(150),HLN01:radial(75,false),HLN02:radial(65,false),
   HSH01:directed(75,false),HSH02:radial(35,false),HCW01:momentum(5,true),HCW02:radial(85),
   HWD01:momentum(12,true),HWD02:directed(250),HMO01:radial(100),HMO02:radial(180),
-  H2CART:momentum(9,true),H2PICK:momentum(6,true),H2WATER:radial(150),H2STONE:radial(60,false),H2RESONANCE:radial(75,false),
-  H2ECHO:directed(70,false),H2HOIST:radial(200),H2KEEPER:radial(100,false),
+  H2PICK:radial(120),H2CART:radial(180),H2WATER:radial(320),H2STONE:radial(60,false),H2RESONANCE:radial(170,false),
+  H2KEEPER:{type:'inward',amount:230,corpseStop:true},
   LA01:arrow(10.44),LA02:arrow(10.44),LA03:arrow(10.44),LA04:arrow(13.05),LA05:arrow(20.88),
   LA06:arrow(8.35),LA07:arrow(14.62),LA08:arrow(10.44),LA09:{type:'inward',amount:220,factor:.5},LA10:arrow(8.35),
   LA11:arrow(10.44),LA12:arrow(10.44),LA13:arrow(10.44),LA14:arrow(10.44),LA15:arrow(10.44),LA99:arrow(10.44),
@@ -47,8 +47,13 @@ const attacks=Object.freeze({
 });
 
 export const patternImpulses=Object.freeze({mulgwishin:220,stag:150,naruWarden:180,dueoksini:250,vanguard:180,
-  bridgeWarden:145,bier:155,summonCharge:180});
-const melee=new Set(['S00','S01','S02','S03','S05','S06','S07','S08','S13','S15','HBM01','HBM02','HBM03','V4_HAN_THRUST']);
+  bridgeWarden:145,bier:155,summonCharge:180,resonance:400,keeper:430});
+/** A rolling body's launch speed (m/s). Its mass and grip decide the blow and where it stops. */
+export const rollSpeed=Object.freeze({minecart:9.4,waterwheel:6.4});
+/** What the point of a pick gives the loose rock it lands on (N·s, scenery strength). */
+export const PICK_ROCK_IMPULSE=265;
+const melee=new Set(['S00','S01','S02','S03','S05','S06','S07','S08','S13','S15','HBM01','HBM02','HBM03',
+  'H2PICK','H2CART','H2WATER','H2RESONANCE','V4_HAN_THRUST']);
 const passes=[1,1,2,2,3,3,4,5];
 export const A05_IMPULSE_GROWTH=.06;
 export const piercePasses=rank=>passes[Math.min(8,Math.max(1,rank??1))-1];

@@ -390,7 +390,7 @@ const R=await (async()=>{
 const SPECIES=Object.entries(C.MONSTER_KINDS).filter(([,k])=>k.species).map(([id])=>id);
 
 test('M3.1 the kind alone decides stats, skills and species pattern on every creation path', () => {
-  assert.deepEqual(SPECIES,['geuseundae','dokkaebibul','muyeo']);
+  assert.deepEqual(SPECIES,['geuseundae','dokkaebibul','muyeo','minecart','waterwheel','stoneLantern','resonance','keeper']);
   const b={units:[],honroCustom:true};
   for(const kind of [...SPECIES,'hound']){
     const k=C.MONSTER_KINDS[kind],s=C.monsterStats(kind,4);

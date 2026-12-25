@@ -230,6 +230,7 @@ export function preferredRange(u:Unit):[number,number]{
  if(kind==='ghost')return [420,760];
  if(kind==='shade')return [500,860];
  if(kind==='lantern')return [620,980];
+ if(kind==='stoneLantern'||kind==='keeper')return [430,960];
  if(kind==='crow')return [700,1100];
  if(kind==='human')return [430,760];
  if(u.role==='leaper'||u.boss===5)return [130,300];

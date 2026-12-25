@@ -15,7 +15,9 @@ const monsters=[
   ['crow','들린 까마귀',33,true],['human','들린 사람',21,false,'possessed'],
   ['lantern','혼을 삼킨 등불',25,true],['warden','들린 장승',32],['mourner','들린 상두꾼',26],
   // Independent species (MONSTER-CORE M3.1): the kind alone sets stats, skills and AI pattern.
-  ['geuseundae','그슨대',30,false,'ghost'],['dokkaebibul','도깨비불',24,false,'lantern'],['muyeo','점복무녀',21,false,'medium']
+  ['geuseundae','그슨대',30,false,'ghost'],['dokkaebibul','도깨비불',24,false,'lantern'],['muyeo','점복무녀',21,false,'medium'],
+  ['picks','곡괭이귀',24],['minecart','들린 수레',43],['waterwheel','들린 수차',58],
+  ['stoneLantern','석등귀',32],['resonance','울림',22],['keeper','종지기 유헌',22,false,'npc_yuheon']
 ];
 const civilians=[
   ['woodcutter','나무꾼'],['baeksan','백산'],['yeonsil','연실'],

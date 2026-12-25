@@ -465,6 +465,18 @@ class WorldActors extends ActorMotion {
 
   restorePose(entry){entry.motionPose?.restore();}
 
+  // Wheels turn by the ground that passes under them, whoever moves the body.
+  rollWheels(entry,kind){
+    const spec=this.manifest[kind].rolling;
+    if(!spec)return;
+    const {position,rotation,scale}=entry.root,last=entry.rolled??={x:position.x,z:position.z,angle:0};
+    const dx=position.x-last.x,dz=position.z-last.z;
+    if(Math.hypot(dx,dz)<1.5)last.angle=(last.angle+(dx*Math.sin(rotation.y)+dz*Math.cos(rotation.y))/(spec.radius*scale.x))%(Math.PI*2);
+    last.x=position.x;last.z=position.z;
+    entry.wheels??=spec.bones.map(name=>entry.rig.getObjectByName(name));
+    for(const wheel of entry.wheels)wheel?.rotateX(last.angle);
+  }
+
   // The position this renderer shows for the current display fraction. A
   // camera that follows the authoritative 30 Hz position instead moves in
   // steps against the interpolated body it is looking at.
@@ -1199,6 +1211,7 @@ class WorldActors extends ActorMotion {
           if(lowReady)layers.lowReady=1;
         }
         strike=this.setPose(entry,subject,now,layers);
+        this.rollWheels(entry,kind);
         if(entry.beast){
           const hunting=u.side===1&&!acting,aware=!hunting||!!u.awake;
           entry.beast.attend(entry,seconds,{aware,on:hunting&&aware?this.quarry(b,entry):null,dt,clip:subject.clip,at:entry.stagger*.7,reduced});

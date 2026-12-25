@@ -438,8 +438,17 @@ export class ActorMotion {
       state.echoAt=launch?seconds-launch.age:last?.echoAt;
     }
     this.playerState.set(u.id,state);
-    const physical=physicalPose(u,state.physical,clips,motion,world);
+    // A mass thrown at its lane by its own impulse is attacking, not reeling from a blow.
+    const charging=!u.dead&&u.honroMonsterState?.charge;
+    const physical=charging?null:physicalPose(u,state.physical,clips,motion,world);
     if(physical)return {id:u.id,kind,...physical,physical:true,active:u.id===active};
+    if(charging){
+      state.chargeAt??=seconds;
+      const since=seconds-state.chargeAt;
+      return since<clips.Attack?{id:u.id,kind,clip:'Attack',phase:since/clips.Attack,yaw:yaw(bearing),active:active===u.id}:
+        {id:u.id,kind,clip:'Walk',phase:wrap(since/clips.Walk),yaw:yaw(bearing),active:active===u.id};
+    }
+    delete state.chargeAt;
     const t=seconds-state.at;
     const lag=world?.time===undefined?0:hpx.time-world.time;
     const beastAge=Math.max(0,(u.beastAction?.elapsed??0)-lag);

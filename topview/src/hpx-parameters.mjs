@@ -38,9 +38,8 @@ const profiles={
   bat:[20,.8,0,5,1,5,40],crow:[30,.9,0,5,1,4,40],lantern:[40,.85,0,4,1,3,30],
   empty_bier:[180,.8,0,4,1],funeral_bier:[120,.85,0,3,1],porter:[85,1.05,.75,5,1],woodcutter:[75,1.05,.75,5,1],
   medium:[60,.9,.65,4,1],villager:[65,.9,.65,4,1],litter:[100,.85,0,3,1],
-  fixed:[Infinity,1,0,0,1],minecart:[240,.65,0,4,.95],picks:[65,.95,.75,5.5,1],
-  resonance:[55,.85,0,4,1,3.5,30],echo:[28,.85,0,4,1,4,30],bellCluster:[105,.85,0,3.5,.95,2.5,30],
-  monkVessel:[75,.90,0,4,1,3,30],keeper:[95,1.10,.8,5,1],leaper:[100,1.15,1.25,7,.95],bomber:[85,1,.85,6,1],
+  fixed:[Infinity,1,0,0,1],minecart:[240,.62,0,4,.95],waterwheel:[900,.52,0,2.6,.9],stoneLantern:[620,1.05,.2,3,.95],picks:[82,1.05,.75,5.5,1],
+  resonance:[55,.85,.4,4,1],keeper:[78,1.10,.8,5,1],leaper:[100,1.15,1.25,7,.95],bomber:[85,1,.85,6,1],
   geuseundae:[100,1.05,.9,7,1],dokkaebibul:[40,.85,0,4,1,3.5,30],eoduksini:[85,1,.6,5,.95],
   sonmalmyeong:[60,.9,.6,5,1],gaekgwi:[55,.9,.7,6,1],dueoksini:[380,1.25,.45,4.5,.9],yagwanggwi:[65,1,1,7,1],
   mulgwishin:[120,.95,.6,5,1],geuseunsae:[100,1,.8,6,1],muyeo:[60,.9,.8,5,1],vanguard:[180,1.25,.65,6,.9],
@@ -60,7 +59,7 @@ const aliases={
   baeksan:'porter',bokman:'porter',ropeguard:'porter',yeonsil:'medium',chunrye:'medium',village_healer:'medium',
   villager_woman:'villager',village_woman:'villager',civilian:'villager',resident:'villager',ally:'human',
   binding:'fixed',refuge_gate:'fixed',ruin_gate:'fixed',gate:'fixed',
-  waterwheel:'fixed',stoneLantern:'fixed',hoist:'fixed',ballista:'fixed',
+  ballista:'fixed',
 };
 
 const named={
@@ -71,8 +70,7 @@ const named={
   'npc-yeonsil':'medium','npc-chunrye':'medium','resident-1':'villager','resident-2':'villager','resident-3':'villager',
 };
 
-const structures=new Set(['fixed','binding','refuge_gate','ruin_gate','gate',
-  'waterwheel','stoneLantern','hoist','ballista']);
+const structures=new Set(['fixed','binding','refuge_gate','ruin_gate','gate','ballista']);
 export function fixedMovementObstacle(u,stage,identity) {
   if(u.dead||u.summoned||u.eaterCapturedBy||u.honroVisualOnly)return false;
   const {physicalProfile}=identity??actorIdentity(u,stage);

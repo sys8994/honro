@@ -1,7 +1,7 @@
 // The impact receipt and display preparation use the same classification.
 export function blastVisual(skill,mode){
   if(mode==='gourdIce'||mode==='frost')return 'frost';
-  return skill==='M06'||skill==='M13'?'fire':skill==='M04'?'sky':
+  return skill==='M06'||skill==='M13'||skill==='H2STONE'?'fire':skill==='M04'?'sky':
     ['O01','LO01','O02','O03','O04','O05','O16'].includes(skill)?'spirit':skill==='M01'?'dust':null;
 }
 

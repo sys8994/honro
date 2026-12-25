@@ -296,7 +296,7 @@ export function createSceneryField(packet,world){
       hits.push({row,j,point,yaw:direction(v,row,xyz)});
     }
     deliver(engine,hits,p);
-    if(!shock&&!band&&(p.skill==='M06'||p.skill==='M13'))fire.ignite(engine,xyz,radius,true);
+    if(!shock&&!band&&(p.skill==='M06'||p.skill==='M13'||p.skill==='H2STONE'))fire.ignite(engine,xyz,radius,true);
   }
   const room=packet.placements?.find(p=>p.interior&&p.asset==='hut');
   return {room,fire,lookup,restore,stage,contact,strike,burst,broken,staged,absent};

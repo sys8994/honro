@@ -262,8 +262,8 @@ test('the paper stays with a corpse through movement, later impulse and Continue
   assert.equal(resumed.b.hpxClock.sequence,b.hpxClock.sequence,'loading the stored receipt cannot deliver a new impulse');
 });
 
-test('six ordinary airborne corpse profiles land and stop with their actual sampled downed hulls',()=>{
-  for(const kind of ['bat','crow','lantern','ghost','resonance','echo']){
+test('ordinary airborne corpse profiles land and stop with their actual sampled downed hulls',()=>{
+  for(const kind of ['bat','crow','lantern','ghost']){
     const {e,b,target}=fixture('A01',{kind,passive:0});
     e.worldBodies.place(target,{x:4,y:0,z:2},true);
     target.dead=true;target.hp=0;
