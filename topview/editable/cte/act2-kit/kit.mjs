@@ -84,6 +84,8 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
         ...(axes&&{modelAxes:axes}),...(tint!==undefined&&{modelTint:tint}),...(state&&{state}),...o,reach:wide});return k;},
     /** A thing in two states at one place: before the flag, and after it. */
     twin(id,[before,after],at,{flag=id,...o}={}){k.prop(id,before,at,{...o,state:{flag,is:false}});return k.prop(id+'-after',after,at,{...o,state:{flag,is:true}});},
+    /** One great work in parts, all on the same origin at height z: {name:[asset,{flag,is}?]}. The first part carries the id. */
+    work(id,at,z,parts,o={}){Object.entries(parts).forEach(([name,[asset,state,more]],i)=>k.prop(i?name:id,asset,at,{...o,...more,pad:false,airborne:true,z:round(z+.01),part:id,...(state&&{state})}));return k;},
     /** One thing on the wall or ceiling face nearest to [x,y,z]. */
     mount(id,asset,at,o={}){if(!doodads[asset]){missing.push(`${asset} (${id})`);return k;}hangs.push({id,asset,at,reach:4,...o});return k;},
     /** Many: {of, count, scale, on:bodyId, where(x,y,z)->0..1}. */

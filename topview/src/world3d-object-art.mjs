@@ -1,4 +1,4 @@
-import {GLTFLoader} from '../characters/world-api.mjs';
+import {GLTFLoader,THREE} from '../characters/world-api.mjs';
 
 const variants=new Map();
 
@@ -15,6 +15,25 @@ export function objectArt(search){
 
 export function loadPropVariant(name,folder){
   if(!name)return null;
+  if(!variants.has(name)&&name.includes('#')){
+    // `file#node,node^2.5,node*.4`: some parts of one file, a part lifted by
+    // metres or stretched along its own height.
+    const [file,parts]=name.split('#');
+    variants.set(name,loadPropVariant(file,folder).then(meshes=>parts.split(',').flatMap(part=>{
+      const [,node]=/^([\w-]+)(([\^*])(-?[\d.]+))?$/.exec(part)??[],how=part[node?.length],k=+part.slice(node?.length+1);
+      const own=meshes.filter(m=>{while(m.parent?.parent)m=m.parent;return m.name===node;});
+      if(!own.length)throw Error('Missing prop part: '+name);
+      return own.map(source=>{
+        const model=new THREE.Mesh(source.geometry,source.material);
+        model.name=source.name;
+        source.matrixWorld.decompose(model.position,model.quaternion,model.scale);
+        if(how==='^')model.position.y+=k;
+        if(how==='*')model.scale.y*=k;
+        model.updateMatrixWorld(true);
+        return model;
+      });
+    })).catch(error=>{variants.delete(name);throw error;}));
+  }
   if(!variants.has(name)){
     const file=new URL(name+'.glb',folder);
     variants.set(name,new GLTFLoader().loadAsync(file.href).then(({scene})=>{

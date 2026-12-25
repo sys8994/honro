@@ -44,7 +44,7 @@ test('the ordinary campaign ships all ten fields with a rest at each chapter bou
     if([5,6].includes(stage))pilotEvent(map,world);
     assert.equal(map.meta.stage,stage);
     assert.equal(map.meta.cteCampaign,true);
-    const {movement}=world, start=movement.surfaceAt(...data.campaign.manifest.anchors.start);
+    const {movement}=world, at=data.campaign.manifest.anchors.start, start=movement.surfaceAt(...(at.xy??at));
     assert([[2,0],[-2,0],[0,2],[0,-2]].some(([dx,dy])=>
       movement.walk(start,{x:start.x+dx,y:start.y+dy},.26).complete),stage+' initial walking');
     const [x0,y0]=data.cte.grid.origin,units=map.campaignPlacement.unitsPerMeter;

@@ -23,6 +23,11 @@ const unit=(b,id)=>b.units.find(u=>u.id===id)||state(b).hidden?.[id];
 const marker=(b,id)=>b.honroMarkers?.find(m=>m.id===id);
 const field=()=>G.HonroTopview;
 const point=(b,id)=>marker(b,id)&&Number.isFinite(marker(b,id).z)?marker(b,id):b.honroMapAnchors?.[id]||marker(b,id);
+// Where a step is. Of several ways on, the one nearest to whoever is acting.
+function where(b,s){
+ const at=list(s.at||s.id).map(id=>point(b,id)).filter(Boolean),u=b.units.find(v=>v.id===b.active);
+ return u&&at.length>1?at.sort((p,q)=>Math.hypot(p.x-u.x,p.y-u.y)-Math.hypot(q.x-u.x,q.y-u.y))[0]:at[0];
+}
 function within(b,u,at,r){
  if(!at)return false;
  const test=field()?.journeyWithin;
@@ -238,7 +243,7 @@ function use(app,m){
 // --- The clock of a battle ----------------------------------------------
 function holds(app,s){
  const b=app.engine.b,a=memory(b),h=(a.holds??={})[s.id]??={progress:0,lastRound:b.round};
- const at=point(b,s.at||s.id),guards=heroes(b).filter(u=>(!s.requiredClass||u.cls===s.requiredClass)&&within(b,u,at,s.radius??5));
+ const at=where(b,s),guards=heroes(b).filter(u=>(!s.requiredClass||u.cls===s.requiredClass)&&within(b,u,at,s.radius??5));
  const contested=s.contest?b.units.some(u=>foe(u)&&u.awake!==false&&within(b,u,at,s.contest)):false;
  const ok=(s.while?test(b,s.while):guards.length>0)&&!contested,before=h.progress;
  h.guarded=ok;h.contested=contested;
@@ -292,7 +297,7 @@ function tick(app,dt){
   const next=readySteps0(b).find(s=>!a.done[s.id]&&satisfied(b,s));
   if(!next)break;
   const how=next.or&&test(b,next.or)?'or':'done';
-  if(next.kind==='reach')G.HonroObjectiveContributions?.arrive(b,next.id,party.filter(u=>within(b,u,point(b,next.at||next.id),next.radius??3.2)).slice(0,1),()=>true);
+  if(next.kind==='reach')G.HonroObjectiveContributions?.arrive(b,next.id,party.filter(u=>within(b,u,where(b,next),next.radius??3.2)).slice(0,1),()=>true);
   complete(app,next,e.active,how);
  }
  for(const s of readySteps(b))if(s.kind==='hold')holds(app,s);
@@ -308,7 +313,7 @@ function readySteps0(b){
 function view(b){
  const all=steps(b),need=all.filter(s=>!s.optional),left=need.filter(s=>!memory(b).done[s.id]&&!satisfied(b,s)),s=left[0];
  const complete=!left.length&&need.length>0;
- const mark=q=>{const u=q.target&&unit(b,q.target),p=u||point(b,q.at||q.id)||{};
+ const mark=q=>{const u=q.target&&unit(b,q.target),p=u||where(b,q)||{};
   return {id:q.id,kind:['reach','escort'].includes(q.kind)?'exit':q.kind==='destroy'?'seal':'interact',x:p.x||0,y:u?u.y-u.h:p.y||0,label:q.label,done:satisfied(b,q)};};
  return {complete,objectiveReady:complete,minimumRound:1,settleRounds:0,summary:s?s.label:'',
   targets:readySteps(b).filter(q=>!q.optional&&!q.nowhere).map(mark),allTargets:all.filter(q=>!q.nowhere).map(mark)};

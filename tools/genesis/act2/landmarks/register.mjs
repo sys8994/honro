@@ -80,6 +80,8 @@ export function rowsOf(){
     'act2-hoist':['승강틀',pick('act2-hoist','frame'),[5.6,6.4,4.7],'wood',hoist,{support:true,search:'승강기 도르래 틀'}],
     'act2-hoist-axle':['승강틀 축',pick('act2-hoist','axle'),[6.1,2.2,5.4],'wood',axle,{search:'승강기 축 굴대'}],
     'act2-hoist-platform':['승강판',pick('act2-hoist','platform','rope'),[3.4,3.4,3.9],'wood',deck,{support:true,search:'승강기 발판'}],
+    // The deck let down to a floor 12.6 m under the mouth.
+    'act2-hoist-platform-low':['승강판 · 내림',pick('act2-hoist','platform^-12.6','rope*9.13'),[3.4,3.4,3.9],'wood',[box([0,-12.76,0],[3.35,.34,3.35])],{support:true,search:'승강기 발판 내림'}],
     'act2-jamunsa':['잠운사','act2-jamunsa',[14.4,10.2,10],'wood',hall,{support:true,building:true,search:'잠운사 절 법당 전각'}],
     'act2-jamunsa-stair':['잠운사 계단','act2-jamunsa-stair',[2.2,5.9,4.6],'wood',stair,{support:true,search:'잠운사 계단 나무 계단'}],
   };

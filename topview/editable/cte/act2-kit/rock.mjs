@@ -38,6 +38,8 @@ export function roofOf(cave,land,seed){
   let box=[Infinity,Infinity,-Infinity,-Infinity];
   for(let j=0;j<=h;j+=2)for(let i=0;i<=w;i+=2){const x=ox+i*gc,y=oy+j*gc;if(cave.edge(x,y)<o.rim)box=[Math.min(box[0],x),Math.min(box[1],y),Math.max(box[2],x),Math.max(box[3],y)];}
   box=[Math.max(bound[0],box[0]-3),Math.max(bound[1],box[1]-3),Math.min(bound[2],box[2]+3),Math.min(bound[3],box[3]+3)];
+  // Whole cells only: the last one may not hang over the edge of the map.
+  for(const i of [0,1])if(box[i+2]>bound[i+2]-o.cell)box[i+2]=box[i]+Math.floor((bound[i+2]-box[i])/o.cell)*o.cell-1e-6;
   const mouth=o.open?footprint(o.open,3):null;
   const lights=o.skylights.map((l,i)=>({...l,edge:(x,y)=>{const a=Math.atan2(y-l.at[1],x-l.at[0]);
     return Math.hypot((x-l.at[0])/(l.long??1),y-l.at[1])-l.r*(1+.34*(fbm(Math.cos(a)*1.7+i*7,Math.sin(a)*1.7+3,3,s0+3)-.5)*2);}}));

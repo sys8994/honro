@@ -110,8 +110,9 @@ export function journeyQuestPlan(steps,placed,prefix){
     const role=s.role??journeyRole[s.kind],title=s.title??s.label,sited=s.kind!=='clear'&&!s.nowhere;
     if(!role||!questRoles[role])fail(s.id,'미등록 목표 유형 '+s.kind);
     if(!title?.trim())fail(s.id,'공개 이름이 필요합니다.');
-    if(sited&&!placed(s.id)&&!placed(s.target))fail(s.id,'지지면이 있는 소켓이 필요합니다.');
-    if(s.at&&!placed(s.at))fail(s.id,'지지면이 있는 소켓이 필요합니다: '+s.at);
+    const sites=[s.at??[]].flat();
+    if(sited&&!sites.length&&!placed(s.id)&&!placed(s.target))fail(s.id,'지지면이 있는 소켓이 필요합니다.');
+    for(const id of sites)if(!placed(id))fail(s.id,'지지면이 있는 소켓이 필요합니다: '+id);
     if(s.kind==='hold'&&!(s.rounds>0))fail(s.id,'양의 실제 진행 수치가 필요합니다.');
     const row={id:s.id,type:'journey',ref:sited?{kind:'marker',id:s.id}:undefined,title,condition:s.hint??'',
       role,feedbackRole:role,name:s.label,input:['interact','rescue'].includes(s.kind)?s.verb??'살피기':undefined,

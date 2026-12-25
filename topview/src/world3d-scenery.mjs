@@ -154,6 +154,8 @@ export function sceneryMotion(scene,spatial,props,boundaries){
   function prepare(hit){
     const r=field.lookup(hit.id)??{...hit.point,...hit,scale:1,height:.5,radius:.2};
     const source=props.instance(r.id),random=noise(r.id),p=root(r),family=r.family;
+    // What was hung breaks where it lands.
+    if(r.drop)p.y-=r.drop;
     const h=source?.size.y||r.height;
     const color=new T.Color(tint[r.material]),part=source?.tiers[0][0];
     const attr=part?.model.geometry.attributes.color;
@@ -172,7 +174,7 @@ export function sceneryMotion(scene,spatial,props,boundaries){
     if(charred)color.multiply(new T.Color(.14,.099,.083));
     const fall=damage?.fall;
     const split=fall&&Math.hypot(fall.length,fall.rise)<h*.65;
-    const duration=fall?1.06+random()*.26+Math.min(.25,h*.026):hit.destroy?
+    const duration=r.drop?Math.sqrt(r.drop/4.9)*.82:fall?1.06+random()*.26+Math.min(.25,h*.026):hit.destroy?
       (r.material==='rock'?.38:.49)+random()*.13:.77+random()*.48;
     return {...hit,r,p,color,h,fall,split,charred,duration,age:0,seed:random(),yaw:fall?.yaw??hit.yaw};
   }
@@ -236,7 +238,7 @@ export function sceneryMotion(scene,spatial,props,boundaries){
       if(roof===rafters)rafters.flush();
     }
     const rock=r.material==='rock',stone=f==='fieldstone',stake=f==='stockade',brush=f==='brush';
-    const n=stone?9:rock?6:f==='pottery'?7:brush?10:5;
+    const n=stone||f==='hung'?9:rock?6:f==='pottery'?7:brush?10:5;
     const path=r.segment,along=path?Math.atan2(path.b[1]-path.a[1],path.b[0]-path.a[0]):yaw;
     const size=path?.48:clamp(r.radius,.32,.97);
     for(let i=0;i<n;i++){
@@ -287,6 +289,9 @@ export function sceneryMotion(scene,spatial,props,boundaries){
       paint(r,hinge(p.clone().addScaledVector(up,h*.72),yaw,t*.115,-t*.085));
     }else if(f==='shade'){
       paint(r,hinge(p,yaw,0,.5*t,1+.25*t,1-t*.999),true,t===1);
+    }else if(f==='hung'){
+      const down=Math.min(1,t/.86);
+      paint(r,hinge(p,yaw,.05*down,-r.drop*down*down),true,t===1);
     }else if(f==='sack'){
       paint(r,hinge(p,yaw,t*1.19,.113*t,1-.38*t,1-.42*t),true);
     }else{

@@ -331,7 +331,7 @@ export function compileRestMetadata(stage,locations,manifest,placements){
   const location=locations.find(row=>row.id===id);
   if(!location)throw Error(`Unknown rest location ${id}`);
   const {x,y,width,height}=location.rect;
-  const start=manifest.anchors?.start;
+  const start=manifest.anchors?.start?.xy??manifest.anchors?.start;
   const xy=point=>Array.isArray(point)&&point.length===2&&point.every(Number.isFinite);
   const inside=([u,v])=>u>=x&&u<=x+width&&v>=y&&v<=y+height;
   const center=source.center??[x+width/2,y+height/2];

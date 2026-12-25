@@ -99,7 +99,7 @@ export function caveFlamePosition(placement){
 }
 
 const V=THREE.Vector3;
-const flameColor=new THREE.Color(0xffae62),emberColor=new THREE.Color(0xff7438),cinderColor=new THREE.Color(0xff4219);
+const flameColor=new THREE.Color(0xffae62),emberColor=new THREE.Color(0xff7438),cinderColor=new THREE.Color(0xff4219),coldColor=new THREE.Color(0x5f9dff);
 const lamps={
   stone_lantern:[.20,6.6,4.25],'tavern-eave-lantern':[.13,8.4,4.8],
   'pine-torch':[.38,7.1,4.4],'cave-oil-lamp':[.13,2.6,3.8],
@@ -108,13 +108,15 @@ const lamps={
   'pass-lamp':[.15,15,8.2],
   // Act 2. No flame of their own: paper lit from behind, or candles in the model.
   'act2-lantern-post':[0,5.4,6.4],'act2-offerings':[0,1.2,2.6],
-  'act2-house-a':[0,3.4,4.6],'act2-house-b':[0,3.4,4.6],'act2-house-c':[0,3.6,5.6],
+  'act2-house-a':[0,3.4,4.6,'still'],'act2-house-b':[0,3.4,4.6,'still'],'act2-house-c':[0,3.6,5.6,'still'],
+  'act2-house-a-cold':[0,3.6,5.2,'cold'],'act2-house-b-cold':[0,3.6,5.2,'cold'],'act2-house-c-cold':[0,3.8,6,'cold'],
 };
 // Where that light leaves them, in the model's own metres.
 const outlets={
   'act2-lantern-post':[.52,1.60,0],'act2-offerings':[-.05,.42,-.02],
   'act2-house-a':[.92,1.16,2.05],'act2-house-b':[-.68,1.30,1.75],'act2-house-c':[-.42,2.85,2.35],
 };
+for(const k of ['a','b','c'])outlets['act2-house-'+k+'-cold']=outlets['act2-house-'+k];
 function fixture(p,i){
   const {x,y,z,asset,scale=1,rotation=0}=p;
   const stone=asset==='stone_lantern',eave=asset==='tavern-eave-lantern';
@@ -237,12 +239,14 @@ export function cavePracticalLights(world,renderer){
         light(lamp.getWorldPosition(fireAt),lamp.intensity,lamp.distance,time,null,lamp.color);
       }
       if(own)for(const l of own)light(l.at,l.intensity*(1+l.flicker*(.065*Math.sin(time*5+l.phase)+.042*Math.sin(time*10.3+l.phase))),l.reach,time,null,l.color);
-      for(const {id,kept,parent,at,light:origin,style:[h,power,reach],phase,steady,scale} of fixtures){
+      for(const {id,kept,parent,at,light:origin,style:[h,power,reach,nature],phase,steady,scale} of fixtures){
         if(field?.broken.has(id)||field?.broken.has(parent)||field?.absent.has(id)||field?.absent.has(parent))continue;
         const k=kept?levelOf?.(id)??0:steady?1:Math.min(1,gain*1.35);
         if(k<=0)continue;
         const from=lit;
-        light(origin,k*power*(carry?.power??1),reach*(carry?.reach??1),time,phase);
+        // A lamp somebody tends stands still; what is not a lamp gutters without a draught.
+        const cold=nature==='cold',gutter=cold?.42+.40*Math.sin(time*2.3)*Math.sin(time*5.1+1)+(Math.sin(time*1.7+Math.sin(time*.9)*3)>.72?.26:0):1;
+        light(origin,k*power*gutter*(carry?.power??1),reach*(carry?.reach??1),time,nature?null:phase,cold?coldColor:undefined);
         if(lit>from)burning.push(slots[from]);
         if(h&&k>.04&&at.distanceToSquared(camera.position)<=80**2&&visible(at))
           display.flame(at,h*scale*Math.sqrt(k),time,phase);

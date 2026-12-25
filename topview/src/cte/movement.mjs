@@ -64,6 +64,8 @@ export function placementOverlaps(a,b) {
 }
 
 export function placementsConflict(a,b) {
+  // Parts of one work stand in one another: a slab in its frame, a bell on its seat.
+  if(a.part&&(a.part===b.part||a.part===b.id)||b.part&&b.part===a.id)return false;
   if(a.mount?.parent===b.id||b.mount?.parent===a.id)return false;
   if(a.mountTo&&a.mountTo===b.id||b.mountTo&&b.mountTo===a.id)return false;
   if(a.blockingHeights||b.blockingHeights){

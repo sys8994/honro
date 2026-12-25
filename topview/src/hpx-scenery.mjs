@@ -11,6 +11,8 @@ const groups={
   logpile:['log-pile'],lantern:['pass-lamp'],
   // Act 2: a spirit cord on its stake.
   knot:['act2-knot'],
+  // Stone that somebody hung up and left: the rope is what gives.
+  hung:['act2-hung-rock-high','act2-stone-gate-weight'],
   plank:['cargo_crate','cargo','cut-log','stump'],logs:['firewood-stack','deadfall'],pottery:['cave-jar'],
   sack:['cargo_basket','cargo_sack'],lamp:['stone_lantern'],cairn:['seonang-cairn'],
   house:['hut','shed','cave-lean-house'],stockade:['palisade'],timber:['lookout','pier','grain_cart','broken_pier','tavern-daybed','cave-timber-gateway','bell_rack','well','ruin_gate'],
@@ -19,13 +21,15 @@ const groups={
   ritual:['shrine','ritual_rope','funeral_flags','sacred-zelkova','ancient-guardtree','guardtree']
 };
 const families=new Map(Object.entries(groups).flatMap(([k,list])=>list.map(id=>[id,k])));
-const strength={tree:182,brush:48,stockade:145,fieldstone:232,stone:222,plank:96,logpile:24,knot:24,shade:6,logs:107,
+const strength={tree:182,brush:48,stockade:145,fieldstone:232,stone:222,plank:96,logpile:24,knot:24,hung:24,shade:6,logs:107,
   pottery:43,sack:61,lamp:205,cairn:137,house:244};
-const stone=new Set(['stone','outcrop','lamp','lantern','cairn','granite','fieldstone']);
+const stone=new Set(['hung','stone','outcrop','lamp','lantern','cairn','granite','fieldstone']);
 const material=family=>stone.has(family)?'rock':family==='pottery'||family==='ceramic'?'pottery':
   ['foliage','sack','brush','seop','ornament','shade'].includes(family)?'brush':'wood';
 const fixed=/^(rest-|v4-|grove-vow-|ledger-|tavern-)|^(seonang|landing-stone-lantern)$/;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+// Where the stone hangs, in the model: across, forward, height of its foot, girth, tall.
+const aloft={'act2-hung-rock-high':[0,0,4.65,.95,1.8],'act2-stone-gate-weight':[5.55,-.85,7.35,.9,3]};
 const norm=v=>Math.hypot(v.x,v.y,v.z);
 const direction=(v,r,p)=>Math.atan2(v.y||r.y-p.y,v.x||r.x-p.x);
 const base=(id,family,x,y,z,radius,height,scale,protectedSite)=>({
@@ -51,6 +55,10 @@ export function sceneryRows(packet){
     if(family==='tree')row.height=5.09*((r.visual?.height??197.86*size)/197.86)+(r.trunkExtension??0);
     row.rotation=r.rotation??0;
     row.asset=r.asset;row.tone=r.variation?.parameters?.tint??0;
+    if(family==='hung'){
+      const [side,front,foot,girth,tall]=aloft[r.asset],a=row.rotation,c=Math.cos(a),s=Math.sin(a);
+      Object.assign(row,{x:r.x+(side*c+front*s)*size,y:r.y+(front*c-side*s)*size,z:r.z+foot*size,radius:girth*size,height:tall*size,drop:foot*size});
+    }
     rows.push(row);
   }
   for(const f of packet.cte?.fences??[])for(const [i,seg] of f.segments.entries()){

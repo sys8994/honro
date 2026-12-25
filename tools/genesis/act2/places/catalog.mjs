@@ -32,6 +32,7 @@ export const rows={
   'act2-mist-post':['안개 길목 기둥','mist-post',[.36,.36,2.3],'wood',[roundHull(0,0,[[.09,-.05],[.075,2.3]],6)],{search:'안개 말뚝 무명'}],
   'act2-counterweight':['균형추','counterweight',[1.4,1.3,2.4],'stone',[stone([0,.92,0],[.86,.88,.80],[.4,.1,.05]),roundHull(.01,0,[[.10,1.75],[.05,6.4]],6)],{search:'균형추 추 매단 돌'}],
   'act2-hung-rock':['매달린 바위','hung-rock',[1.6,1.3,2.4],'stone',[stone([0,.86,0],[.95,.84,.86],[1.1,.12,-.10]),roundHull(.02,0,[[.10,1.75],[.06,6.4]],6)],{search:'매단 바위 사슬'}],
+  'act2-hung-rock-high':['높이 매달린 바위','hung-rock-high',[1.6,1.3,19],'stone',[stone([0,5.46,0],[.95,.84,.86],[1.1,.12,-.10])],{search:'매단 바위 사슬 높은'}],
   'act2-sluice-gate-closed':['닫힌 수문','sluice-gate-closed',[6.0,1.5,6.1],'wood',[gateCheek(-1),gateCheek(1),...gatePosts,...gateTop,...crossbeams,boxHull(-1.70,1.70,-.20,.20,-.05,3.12)],{landmark:true,search:'수문'}],
   'act2-sluice-gate-open':['열린 수문','sluice-gate-open',[6.0,1.5,6.1],'wood',[gateCheek(-1),gateCheek(1),...gatePosts,...gateTop,...crossbeams,boxHull(-1.70,1.70,-.20,.20,2.55,5.62)],{piers:[[-2.3,0,.66,.72],[2.3,0,.66,.72]],landmark:true,search:'수문'}],
   'act2-sluice-wheel':['수문 손바퀴','sluice-wheel',[2.0,1.4,1.95],'wood',[boxHull(-.98,.98,-.72,.50,-.05,.20),boxHull(-.66,.76,-.70,-.12,.20,.95),boxHull(-.46,.46,-.12,.12,.20,1.75),boxHull(-.76,.76,.22,.40,.42,1.94,{top:[.30,0]})],{search:'손바퀴 수문'}],
@@ -65,6 +66,7 @@ export const rows={
 };
 // House windows and lamps burn at full strength; the dark twins have none.
 for(const k of ['a','b','c'])rows['act2-house-'+k+'-dark']=[rows['act2-house-'+k][0]+' (불 꺼짐)','house-'+k+'-dark',...rows['act2-house-'+k].slice(2,5),{building:true,search:'민가 빈집'}];
+for(const k of ['a','b','c'])rows['act2-house-'+k+'-cold']=[rows['act2-house-'+k][0]+' (찬 불)','house-'+k+'-cold',...rows['act2-house-'+k].slice(2,5),{building:true,lit:true,search:'민가 혼불'}];
 const hollow=new Set(['act2-hung-rock','act2-counterweight']);
 
 export function row(id){
