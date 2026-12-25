@@ -579,6 +579,17 @@ function presentationTransitions(app,hintsFor){
   let first=app.root.firstElementChild;
   let fromPrologue=false;
   let prologuePress=false;
+  const actsShown=new Set();
+  // The first rest of an act names it: act 1 out of the prologue, a later act
+  // when the party first stops there.
+  function newAct(){
+    const id=G.HonroRestJourney.restNext(app)?.stageId,registry=G.HonroTopview.campaign;
+    if(!id||!registry?.has(id))return 0;
+    const {act,chapter}=registry.entry(id);
+    if(!(act===1?fromPrologue:chapter===1&&!app.profile.cleared[id]&&!app.profile.seen[`rest-interlude-v1-${id}`]&&!actsShown.has(act)))return 0;
+    actsShown.add(act);
+    return act;
+  }
   document.addEventListener('pointerdown',event=>{
     prologuePress=!!event.target.closest?.('#campaign-opening');
   },{capture:true,passive:true});
@@ -592,6 +603,7 @@ function presentationTransitions(app,hintsFor){
     const screen=app.root.firstElementChild;
     if(!screen||screen===first)return;
     first=screen;
+    const onScene=[];
     if(screen.matches('.rest-screen')){
       const hints=hintsFor(app);
       const fire=screen.querySelector('.rest-fire');
@@ -599,26 +611,26 @@ function presentationTransitions(app,hintsFor){
       if(!spatial&&fire&&hints.on&&app.profile.cleared[1]&&!hints.done.has('camp')){
         const hint=section('ui1-rest-hint');hint.textContent=phrases.camp[0];fire.after(hint);
       }
-      if(fromPrologue){
-        fromPrologue=false;
-        if(!app.ui2Rest?.view.hasAttribute('data-entry-reveal')){
-          const title=section('ui1-act-title');title.textContent='1막';title.setAttribute('role','status');
-          screen.append(title);setTimeout(()=>title.remove(),1800);
-        }
-      }
+      const act=newAct();
+      fromPrologue=false;
+      if(act&&!app.ui2Rest?.view.hasAttribute('data-entry-reveal'))onScene.push(()=>{
+        const title=section('ui1-act-title');title.textContent=act+'막';title.setAttribute('role','status');
+        screen.append(title);setTimeout(()=>title.remove(),1800);
+      });
     }
     if(app.ui2Rest&&!screen.matches('.ui2-rest,.camp-screen')&&!app.endingGallery?.book?.overlay){
       app.ui2Rest.renderer?.dispose();app.ui2Rest=null;
     }
     if(screen.matches('.rest-screen,.battle-screen,.journey-screen')&&
       !screen.querySelector('.ui2-rest-view[data-entry-reveal]')&&!reducedMotion()&&!document.hidden){
-      const arrive=()=>screen.classList.add('ui1-screen-enter');
-      if(app.sceneEntry)app.sceneEntry.arrive=arrive;
-      else arrive();
+      onScene.push(()=>screen.classList.add('ui1-screen-enter'));
       screen.addEventListener('animationend',event=>{
         if(event.target===screen&&event.animationName==='ui1-arrive')screen.classList.remove('ui1-screen-enter');
       });
     }
+    const arrive=()=>{for(const show of onScene)show();};
+    if(app.sceneEntry&&onScene.length)app.sceneEntry.arrive=arrive;
+    else arrive();
   }).observe(app.root,{childList:true});
   document.addEventListener('visibilitychange',()=>{
     document.documentElement.toggleAttribute('data-ui1-hidden',document.hidden);

@@ -1,4 +1,4 @@
-import {fieldPreview} from './rebirth/options.mjs';
+import {actTwoPreview,fieldPreview} from './rebirth/options.mjs';
 import {assignment} from './monster-behavior.mjs';
 import {activeTargets,traceQuestGlyph,questDisplayColor} from './field-signals.mjs';
 import {bindQuestPlan,observeQuestFeedback,recallQuest,canRecallQuest,hasQuestPlan,questStartsDialogue,questArrival,questWitnessReceipt,currentQuest,questSnapshot,selectQuest} from './cte/quest-guidance.mjs';
@@ -21,6 +21,7 @@ import {riverPath} from './ground.mjs';
 import {minimapFrame,minimapPoint} from './minimap-frame.mjs';
 import {ledgerAlly} from './cte/quest-progress.mjs';
 import {arrivalRadius} from './arrival-radius.mjs';
+import {installJourneyField} from './genesis/journey-field.mjs';
 import {minimapTextures} from './field-textures.mjs';
 import {installRiverStory} from './river-chapters.mjs';
 import {prepareMap3, projectBattle,map3SpawnActions} from './campaign-field.mjs';
@@ -34,6 +35,8 @@ const G=globalThis, product=G.HonroTopview;
 Object.assign(product,{hasQuestPlan,questStartsDialogue,questArrival,questWitnessReceipt,currentQuest,questSnapshot,selectQuest});
 product.partyIdentity=partyIdentity;
 const editorTestRuntime=product.cteEditorTest?await import('./cte/editor-playtest.mjs'):null;
+if(actTwoPreview(document.documentElement.dataset.honroPreview)&&campaign.has(11))
+  product.actTwo=(await import('./genesis/act2-start.mjs')).actTwoStart;
 const editorTestVersion=editorTestRuntime?.CTE_EDITOR_TEST;
 // The same descriptions feed the field HUD and the party skill list.
 const skills=G.HONRO_CORE.SKILLS;
@@ -411,6 +414,7 @@ product.resolveTitleRoute=async(app,kind)=>{
     import('./ui2-rest.mjs').catch(()=>{});
     return stills.prepareTitleStill();
   }};
+  if(kind==='act2')return {id:11,kind:'rest',prepare:()=>loadField(11,defaultVersion(11))};
   const ending=G.HonroActEndings.pending(app);
   if(ending)return {prepare:()=>ending.stillsVersion===1
     ?stills.prepareTitleStill(ending):G.HonroActEndings.preload(app,ending.stage)?.ready};
@@ -452,7 +456,7 @@ G.HonroCampaignLoader={...loader,has(id,mode){
   },
   async ensureStage(id,mode){
     G.HonroApp?.audio?.skills?.prepareScenery?.();
-    if(!campaign.has(id))throw Error('탑뷰 1막의 마지막 장은 소단 — 놓지 못한 밤입니다.');
+    if(!campaign.has(id))throw Error('아직 이어지지 않은 장입니다.');
     const entry=G.HonroApp?.sceneEntry;
     try{
       await Promise.all([loadField(id,mode==='practice'?practiceVersion:defaultVersion(id)).then(chapter=>{
@@ -464,6 +468,7 @@ G.HonroCampaignLoader={...loader,has(id,mode){
   }
 };
 installChapterMotion(product);
+installJourneyField(product);
 installCutsceneDirector(product);
 function prepare(b,stage,spatial) {
   if(b.honroTopview){
@@ -662,7 +667,7 @@ G.HonroUnitInfo.tick=function(app){
 product.observeQuestFeedback=observeQuestFeedback;
 product.recallQuest=recallQuest;
 product.canRecallQuest=canRecallQuest;
-product.helpControls=`<section><h3>전술형</h3><p>WASD로 이동하고 Space로 점프합니다. 1막에서는 목표 인장을 눌러 상세 내용을 봅니다. 상세창의 목표 확인 버튼이나 G키로 방향을 확인합니다. Z로 조준을 켜고 끕니다. 조준 중 WASD 또는 드래그로 각도를 조절하고 Space를 눌렀다 놓아 발사합니다. 마우스 직접 조준을 선택하면 좌클릭으로 충전·발사합니다.</p></section>
+product.helpControls=`<section><h3>전술형</h3><p>WASD로 이동하고 Space로 점프합니다. 목표 인장을 눌러 상세 내용을 봅니다. 상세창의 목표 확인 버튼이나 G키로 방향을 확인합니다. Z로 조준을 켜고 끕니다. 조준 중 WASD 또는 드래그로 각도를 조절하고 Space를 눌렀다 놓아 발사합니다. 마우스 직접 조준을 선택하면 좌클릭으로 충전·발사합니다.</p></section>
 <section><h3>현장형</h3><p>WASD는 이동, Space는 점프입니다. 전장을 클릭해 마우스를 잠근 뒤 마우스로 조준하고 좌클릭을 눌렀다 놓아 발사합니다. V로 전술 조망과 직접 시점을 오갑니다.</p></section>
 <section><h3>시점·태세와 탐색</h3><p>조준 중 우클릭이나 모바일 시점 버튼으로 어깨너머와 1인칭 시점을 오갑니다. Q나 모바일 태세 버튼으로 현재 동행의 고유 태세를 전환합니다. 시점은 능력에 영향을 주지 않으며 현장형 직접 시점에서도 같은 입력을 사용합니다. 소단의 개안은 이동 중에도 유지됩니다. 전술 조망에서는 좌드래그로 둘러보고 Ctrl+좌드래그로 회전하며 휠로 확대합니다. F는 수비, R은 수색(이번 차례 공격 대신 이동력 1.6배, 되돌릴 수 없음), 1–4는 기예 선택, E는 가까운 목표와 상호작용입니다.</p></section>
 <section><h3>터치</h3><p>왼쪽 패드로 이동하거나 조준합니다. 조준 버튼으로 전환하고 충전륜을 눌렀다 놓아 발사합니다. 두 손가락으로 회전하거나 확대합니다. 설정의 조작 방식에서 현장형을 고르면 포격 시점에서 패드로 이동하고 전장을 끌어 조준하며, 전술 버튼으로 전술 조망을 오갑니다.</p></section>`;
@@ -735,11 +740,11 @@ product.configure=function(App) {
   };
   P.showRest=function(...args){
     if(product.cteEditorTest)return this.exitCteEditorTest();
-    if(this.profile.cleared[10]&&this.profile.seen?.['act-ending-v1:10']&&!this.profile.honroBattle&&!this.profile.honroActEnding&&!this.debugRestStage&&
-      !this.restDestination&&!this.profile.honroJourney?.restStageId){
-      delete G.HonroRestJourney.state(this.profile).restStageId;
+    // The act ending of the last published chapter closes on the title.
+    if(this.screen==='act-ending'&&!this.profile.honroBattle&&!this.profile.honroActEnding&&!this.debugRestStage&&
+      !this.restDestination&&!G.HonroRestJourney.restNext(this)){
       this.persist();
-      return this.screen==='act-ending'?this.showTitle():this.showMap();
+      return this.showTitle();
     }
     return rest.apply(this,args);
   };
@@ -845,13 +850,13 @@ product.configure=function(App) {
   };
   P.launch=function(id=1,training=false,skill=null){
     if(product.cteEditorTest)return this.retry();
-    if(!campaign.has(id)||training&&id!==1){this.notify('탑뷰 1막은 소단의 동쪽 외문까지 이어집니다.');return;}
+    if(!campaign.has(id)||training&&id!==1){this.notify('아직 이어지지 않은 장입니다.');return;}
     if(G.HonroCampaignEntry.defer(this,id,()=>this.launch(id,training,skill),null,training?'practice':'campaign'))return;
     return launch.call(this,id,training,skill);
   };
   P.launchCteEditorTest=async function(){
     const id=editorTestRuntime.cteEditorStage();
-    if(!campaign.has(id))throw Error('연결된 1막 장 번호와 전장 ID를 확인하세요.');
+    if(!campaign.has(id))throw Error('연결된 막과 장 번호, 전장 ID를 확인하세요.');
     const entry=beginScene(this,()=>this===G.HonroApp,{id});
     try{
       const [chapter]=await Promise.all([loadField(id,editorTestVersion),loader.ensureStage(id)]);
