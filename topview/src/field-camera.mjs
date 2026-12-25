@@ -48,7 +48,10 @@ export function followField(scene,e,dt,projection,width,height){
       const tw=scene.storyTween,u=tw.kind==='unit'&&unit(tw.id);
       const target=u&&!u.dead?{...actorPoint(u),scale:tw.targetScale}:tw.to;
       if(target){
-        const raw=scene.reducedMotion.matches?1:Math.max(0,Math.min(1,(now-tw.start)/Math.max(1,tw.duration)));
+        // A scene more than 15 m off was in another place: the view cuts back,
+        // rather than fly there through whatever hill lies between.
+        const elsewhere=returning&&Math.hypot(target.x-tw.from.x,target.y-tw.from.y)>15*e.combat3d.scale;
+        const raw=elsewhere||scene.reducedMotion.matches?1:Math.max(0,Math.min(1,(now-tw.start)/Math.max(1,tw.duration)));
         const t=raw*raw*(3-2*raw);
         tw.progress=t;
         for(const k of ['x','y','scale'])scene[k]=tw.from[k]+(target[k]-tw.from[k])*t;
