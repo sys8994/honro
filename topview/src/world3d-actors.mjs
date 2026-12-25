@@ -109,6 +109,7 @@ export function actorFeedbackStyle(u,e,scene,forecast){
   const spirit=u.spiritHidden&&!scene?.cutscene;
   if(spirit&&!e.playerSpiritVisible(u))return 'concealed';
   if(u.dead)return null;
+  if(u.tvSoul)return 'soul';
   const sightSpirit=!scene?.cutscene&&scene?.spiritViewing&&u.side===1&&
     (spirit||['ghost','shade','lantern'].includes(u.honroType));
   // 연혈's life cost puts the caster in the forecast. Painted as a predicted
@@ -692,13 +693,19 @@ class WorldActors extends ActorMotion {
     if(entry.feedback===style)return;
     entry.feedback=style;
     // Spirit intensity varies with each actor's position.
-    const cache=style==='spirit'||style==='sightSpirit'||style==='remnant'
+    const cache=style==='spirit'||style==='sightSpirit'||style==='remnant'||style==='soul'
       ?((entry.pulses??={})[style]??=new Map()):this.feedbackMaterials[style];
     const styledMaterial=material=>{
       if(!cache.has(material)){
         const variant=carryRebirth(material,material.clone());
         if(style==='remnant'){
           variant.transparent=true;
+        }else if(style==='soul'){
+          // Someone who has already died and is still standing here. Paler than
+          // the living, and a little of what is behind shows through.
+          variant.color?.lerp(new THREE.Color('#aebfc6'),.5);
+          variant.emissive?.set('#5d7480');variant.emissiveIntensity=.42;
+          variant.transparent=true;variant.opacity=(variant.opacity??1)*.7;
         }else if(['concealed','spirit','sightSpirit','spiritForecast','sightSpiritForecast'].includes(style)){
           const sight=style==='sightSpirit'||style==='sightSpiritForecast';
           const predicted=style==='spiritForecast'||style==='sightSpiritForecast';
@@ -1336,6 +1343,16 @@ class WorldActors extends ActorMotion {
     this.beastBreath?.update(seconds,scene.canvas?.height);
     poseLitterHaul(this.entries,b);
     for(const [id,entry] of this.entries)if(!active.has(id)&&!entry.ambient){
+      // A soul that has been let go thins out where it stood.
+      if(entry.feedback==='soul'&&!reduced&&entry.root.visible){
+        if(entry.parted===undefined){
+          entry.parted=seconds;
+          const fx=createDeparture(this.group,'release','#d8d2b4');
+          fx.object.position.copy(entry.root.position);fx.object.scale.copy(entry.root.scale);fx.at=clock;this.departures.add(fx);
+        }
+        const left=1-(seconds-entry.parted)/2.6;
+        if(left>0){for(const material of entry.pulses.soul.values()){material.userData.whole??=material.opacity;material.opacity=material.userData.whole*left*left;}continue;}
+      }
       // Expiry may remove the unit and its body within one simulation tick.
       // Leave just the light in world space, never a cloned actor or a pick.
       if(entry.summonAlive&&!reduced&&entry.root.visible){
