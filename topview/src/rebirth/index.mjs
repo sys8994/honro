@@ -26,6 +26,7 @@ import {PASS} from './m1/pass.mjs';
 import {act2Chapter,act2Stage} from './act2/index.mjs';
 import {createChapter,loadChapter} from './act2/runtime.mjs';
 import {createStone} from './act2/cave.mjs';
+import {beam} from './act2/beam.mjs';
 
 // The exact CTE release is the opt-in boundary, including the separate
 // practice packet. Do not infer an opening from the presence of a rest route.
@@ -207,6 +208,7 @@ export async function openRebirth(packet){
           outline.rbRim.value.setRGB(...look.light('outline',arrival));
           shadow.intensity=look.mix('shadow',arrival);
           // Turned round, the radius says that no day exists past the edge of this shadow map.
+          if(chapter)beam.light=sun;
           if(chapter)shadow.radius=(look.mix('soft',arrival)||1.05)*(look.closed(arrival)>.5?-1:1);
           pipeline.beyond=shadow.radius<0?2:1;
           const {grade,compose}=pipeline;

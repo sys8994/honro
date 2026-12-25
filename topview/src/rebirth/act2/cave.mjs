@@ -1,4 +1,5 @@
 import {THREE} from '../../../characters/world-api.mjs';
+import {beam,beamGLSL} from './beam.mjs';
 import {layerGLSL,layerVertex} from '../ground.mjs';
 
 // Rock seen by lamp light: large weathered masses, bedding, joints and stains
@@ -9,8 +10,9 @@ import {layerGLSL,layerVertex} from '../ground.mjs';
 // of the filter radius carries that; a positive one reads as it always did.
 {
   const chunk=THREE.ShaderChunk,from=chunk.shadowmap_pars_fragment;
-  chunk.shadowmap_pars_fragment=from.replace('float shadow = 1.0;','float shadow = step( 0.0, shadowRadius );');
-  if(chunk.shadowmap_pars_fragment===from)throw Error('closed halls: shadow filter not found');
+  chunk.shadowmap_pars_fragment=beamGLSL+from.replace('float shadow = 1.0;','float shadow = shadowRadius < 0.0 ? rbBeamAt( shadowCoord.xy / shadowCoord.w ) : 1.0;');
+  if(chunk.shadowmap_pars_fragment===beamGLSL+from)throw Error('closed halls: shadow filter not found');
+  for(const name of ['standard','physical','lambert','phong','toon','shadow'])THREE.ShaderLib[name].uniforms.rbBeam={value:beam.value};
 }
 
 // Colours are linear albedo. `bed`: thickness in metres, dip along x and z,
