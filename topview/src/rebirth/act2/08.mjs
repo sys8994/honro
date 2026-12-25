@@ -1,20 +1,62 @@
+import {THREE} from '../../../characters/world-api.mjs';
 import {cavern,polar} from './palettes.mjs';
 const c=(...v)=>v;
+
+// The bell, the drum over it and the ropes between are one motion: a turn of the
+// drum is a rope's length, and a rope's length is how far the bell is off its seat.
+const axle=14.55,drum=1.035,rise=3,hook=11.55;
+let play;
+const broken=(b,id)=>!!b?.sceneryDamage?.some(d=>d.id===id);
+// Let down again only when the story has said so: the line after the stone is out.
+function height(ctx,b,app){
+  if(ctx.flag('bell')!=='raised')return 0;
+  if(!b?.honroJourney?.steps?.done?.chock&&!ctx.flag('chock'))return 1;
+  const talk=app?.dialogue;return talk&&talk.index<6?1:0;
+}
+function createBell(ctx){
+  const bell=ctx.moving('bell'),wheel=ctx.moving('frame-axle'),ropes=ctx.moving('frame-ropes'),at=ctx.placement('frame-axle');
+  const pivot=new THREE.Group();pivot.position.y=axle;while(wheel?.children.length){const m=wheel.children[0];m.position.y-=axle;pivot.add(m);}wheel?.add(pivot);
+  // Ropes are modelled hanging at their longest. They shorten from the drum.
+  const falls=new THREE.Group();falls.position.y=axle;while(ropes?.children.length){const m=ropes.children[0];m.position.y-=axle;falls.add(m);}ropes?.add(falls);
+  const base=bell?.position.y??0;
+  // Black cord, drawn tight from each stake to the bell's loop.
+  const black=ctx.own(new THREE.MeshStandardMaterial({color:0x1a171b,roughness:.38,metalness:.1})),cords=[];
+  const loop=new THREE.Vector3(at.x,at.z+1.15+9.3,at.y);
+  for(const id of ['cord-west','cord-east','cord-north']){
+    const p=ctx.placement(id);if(!p)continue;
+    const foot=new THREE.Vector3(p.x,p.z+1.05,p.y),mesh=ctx.mesh(new THREE.CylinderGeometry(.095,.095,1,7,1).translate(0,.5,0),black,{role:'surface'});
+    mesh.name=id;cords.push({id,foot,mesh});mesh.frustumCulled=false;
+  }
+  const up=new THREE.Vector3(0,1,0),way=new THREE.Vector3(),top=new THREE.Vector3();
+  return b=>{
+    const h=ctx.follow('bell',height(ctx,b,ctx.app),3.4),lift=h*h*(3-2*h)*rise,ring=ctx.flag('ringing')?1:0,sway=ctx.follow('ring',ring,2)*Math.sin(ctx.time*2.1)*.012*h;
+    if(bell){bell.position.y=base+lift;bell.rotation.x=sway;}
+    pivot.rotation.x=-lift/drum;falls.scale.y=(axle-hook-lift)/(axle-hook);
+    top.copy(loop);top.y+=lift;
+    for(const {id,foot,mesh} of cords){
+      mesh.visible=!broken(b,id)&&!lift;if(!mesh.visible)continue;
+      way.copy(top).sub(foot);mesh.position.copy(foot);mesh.scale.set(1,way.length(),1);mesh.quaternion.setFromUnitVectors(up,way.normalize());
+    }
+  };
+}
 
 // 18장. 묵종. Green bronze in a half-spiral of dark; when the bell has risen the
 // hall stops holding its breath.
 const hung={...cavern,
-  sun:c(.56,.86,.80),strength:1.6,direction:polar(-90,70),skySun:polar(-90,70),
-  sky:c(.20,.34,.35),ground:c(.11,.12,.115),fill:.68,environment:.92,
-  middle:c(.010,.019,.019),rim:c(.020,.040,.039),glow:c(.13,.24,.22),ember:c(.040,.036,.018),earth:c(.018,.026,.022),
-  fogColor:c(.013,.028,.028),fogGlow:c(.045,.080,.060),hollow:[-6,9,.04,2],
+  sun:c(.56,.86,.80),strength:2.6,direction:polar(-128,58),skySun:polar(-128,58),
+  sky:c(.20,.34,.35),ground:c(.13,.13,.115),fill:1.05,environment:1.3,
+  zenith:c(.002,.004,.004),middle:c(.005,.010,.010),rim:c(.008,.016,.016),glow:c(.012,.022,.021),ember:c(.020,.018,.009),earth:c(.018,.026,.022),
+  fogColor:c(.008,.018,.018),fogGlow:c(.045,.080,.060),fogShape:[.0075,.07,0,.0024],hollow:[-6,9,.04,2],
   shadowsTint:c(-.006,.006,.004),outline:c(1.4,2.0,1.7)};
 export default {
   profile:'act2-08',
   palette:[hung,{...hung,
-    sun:c(.94,.92,.80),strength:3.6,sky:c(.36,.44,.42),ground:c(.25,.21,.15),fill:1.35,environment:1.7,
-    glow:c(.34,.36,.28),rim:c(.050,.062,.052),ember:c(.13,.080,.036),fogColor:c(.032,.043,.039),fogGlow:c(.13,.11,.075),
-    shaft:c(.16,.16,.12),exposure:1.66,shadowsTint:c(-.003,.004,.004),lightsTint:c(.012,.004,-.008)}],
-  blend:b=>b?.honroJourney?.flags?.['bell-risen']?1:0,
-  traits:{underground:true,rock:'verdigris',damp:[0,5]},
+    sun:c(.94,.92,.80),strength:4.4,sky:c(.36,.44,.42),ground:c(.25,.21,.15),fill:1.5,environment:1.8,
+    fogColor:c(.018,.026,.023),fogGlow:c(.13,.11,.075),
+    exposure:1.66,shadowsTint:c(-.003,.004,.004),lightsTint:c(.012,.004,-.008)}],
+  blend:(b,app,ctx)=>ctx.flag('bell',b)==='raised'?1:0,
+  traits:{underground:true,rock:'verdigris',damp:[0,5],lamp:{power:2.2,reach:1.8},moving:['bell','frame-axle','frame-ropes']},
+  dress(ctx){play=createBell(ctx);},
+  update(ctx,b){play?.(b);},
+  dispose(){play=null;},
 };

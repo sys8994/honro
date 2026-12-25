@@ -25,6 +25,7 @@
     {"id":"ringing","when":{"is":["bell","raised"]},"do":[{"set":"ringing"},{"spawn":"echo-a"},{"say":"ringing"}]},
     {"id":"echo","when":{"since":["ringing",3]},"do":[{"spawn":"echo-b"}]},
     {"id":"strike","each":true,"when":{"all":[{"flag":"ringing"},{"not":{"done":"chock"}}]},"do":[{"bell":0.12}]},
+    {"id":"within","now":true,"when":{"done":"chock"},"do":[{"leave":["npc-yuheon"]}]},
     {"id":"quiet","now":true,"when":{"all":[{"done":"keeper"},{"done":"people"}]},"do":[{"dispel":["echo-a","echo-b"]}]}
   ],
   "lost": "갇혀 있던 사람을 잃었습니다.",

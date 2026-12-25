@@ -3,11 +3,10 @@
   "name": "세 번의 작별",
   "steps": [
     {"id":"brother","kind":"interact","label":"망치를 든 사람","title":"부르는 이름들","at":"brother","verb":{"occultist":"이름 이어 주기","any":"곁에 서기"},"parallelGroup":"farewells","free":true,
-     "effects":[{"stance":{"units":["npc-mansu"],"is":"Bow"}},{"leave":["soul-brother"]}]},
+     "effects":[{"stance":{"units":["npc-mansu"],"is":"Bow"}}]},
     {"id":"sister","kind":"interact","label":"밥그릇을 든 사람","title":"부르는 이름들","at":"sister","verb":{"occultist":"이름 이어 주기","any":"곁에 서기"},"parallelGroup":"farewells","free":true,
-     "effects":[{"stance":{"units":["npc-okbun"],"is":"Weep"}},{"leave":["soul-sister"]}]},
-    {"id":"father","kind":"interact","label":"아무도 부르지 않는 혼","title":"부르는 이름들","at":"father","verb":{"occultist":"귀 기울이기","any":"곁에 서기"},"parallelGroup":"farewells","free":true,
-     "effects":[{"leave":["soul-father"]}]},
+     "effects":[{"stance":{"units":["npc-okbun"],"is":"Weep"}}]},
+    {"id":"father","kind":"interact","label":"아무도 부르지 않는 혼","title":"부르는 이름들","at":"father","verb":{"occultist":"귀 기울이기","any":"곁에 서기"},"parallelGroup":"farewells","free":true},
     {"id":"old-soul","kind":"interact","label":"남은 혼들","title":"남은 혼들","verb":"다가가기","free":true},
     {"id":"mark","kind":"interact","label":"받침의 글자","title":"받침의 글자","verb":"먼지 닦기","free":true},
     {"id":"out","kind":"reach","label":"마을로 내려가는 길","title":"마을로 내려가는 길","radius":3.6}
@@ -22,9 +21,17 @@
     {"id":"npc-gilchan","name":"길찬","hp":260,"h":94,"r":20},
     {"id":"soul-brother","name":"만수의 동생","hp":100,"h":94,"r":18,"traits":{"tvSoul":true}},
     {"id":"soul-sister","name":"옥분의 언니","hp":100,"h":90,"r":18,"traits":{"tvSoul":true}},
-    {"id":"soul-father","name":"이름 없는 혼","hp":100,"h":94,"r":18,"traits":{"tvSoul":true}}
+    {"id":"soul-father","name":"이름 없는 혼","hp":100,"h":94,"r":18,"traits":{"tvSoul":true}},
+    {"id":"cave-resident-old-1","name":"남은 혼","hp":100,"h":94,"r":18,"traits":{"tvSoul":true}},
+    {"id":"cave-resident-old-2","name":"남은 혼","hp":100,"h":90,"r":18,"traits":{"tvSoul":true}},
+    {"id":"cave-resident-old-3","name":"남은 혼","hp":100,"h":92,"r":18,"traits":{"tvSoul":true}},
+    {"id":"cave-resident-old-4","name":"남은 혼","hp":100,"h":90,"r":18,"traits":{"tvSoul":true}},
+    {"id":"cave-resident-old-5","name":"남은 혼","hp":100,"h":94,"r":18,"traits":{"tvSoul":true}}
   ],
   "rules": [
+    {"id":"brother-gone","now":true,"when":{"done":"brother"},"do":[{"leave":["soul-brother"]}]},
+    {"id":"sister-gone","now":true,"when":{"done":"sister"},"do":[{"leave":["soul-sister"]}]},
+    {"id":"father-gone","now":true,"when":{"done":"father"},"do":[{"leave":["soul-father"]}]},
     {"id":"alone","when":{"all":[{"done":["brother","sister"]},{"not":{"done":"father"}}]},"do":[{"say":"alone"}]}
   ],
   "contract": {},

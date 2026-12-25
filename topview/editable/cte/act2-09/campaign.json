@@ -1,0 +1,217 @@
+{
+ "schemaVersion": 1,
+ "stage": 19,
+ "mapId": "act2-09-g2",
+ "anchors": {
+  "start": {
+   "xy": [85, 67.6],
+   "surfaceId": "ground",
+   "heightRange": [-0.4, 0.4]
+  },
+  "brother": {
+   "xy": [51.6, 66.6],
+   "surfaceId": "ground",
+   "heightRange": [-0.4, 0.4]
+  },
+  "sister": {
+   "xy": [69.2, 67],
+   "surfaceId": "ground",
+   "heightRange": [-0.4, 0.4]
+  },
+  "father": {
+   "xy": [47.6, 51.4],
+   "surfaceId": "ground",
+   "heightRange": [-0.4, 0.4]
+  },
+  "old-soul": {
+   "xy": [62, 46.4],
+   "surfaceId": "ground",
+   "heightRange": [-0.4, 0.4]
+  },
+  "mark": {
+   "xy": [66.6, 57.4],
+   "surfaceId": "ground",
+   "heightRange": [-0.4, 0.4]
+  },
+  "bell-side": {
+   "xy": [53.6, 58.6],
+   "surfaceId": "ground",
+   "heightRange": [-0.4, 0.4]
+  },
+  "out": {
+   "xy": [97.4, 73.4],
+   "surfaceId": "ground",
+   "heightRange": [-1.46, -0.66]
+  },
+  "npc-mansu": {
+   "xy": [50.4, 67.8],
+   "surfaceId": "ground",
+   "heightRange": [-0.4, 0.4]
+  },
+  "npc-okbun": {
+   "xy": [70.4, 68.2],
+   "surfaceId": "ground",
+   "heightRange": [-0.4, 0.4]
+  },
+  "npc-gilchan": {
+   "xy": [79.4, 66.2],
+   "surfaceId": "ground",
+   "heightRange": [-0.4, 0.4]
+  },
+  "soul-brother": {
+   "xy": [52.8, 64.8],
+   "surfaceId": "ground",
+   "heightRange": [-0.4, 0.4]
+  },
+  "soul-sister": {
+   "xy": [68, 65],
+   "surfaceId": "ground",
+   "heightRange": [-0.4, 0.4]
+  },
+  "soul-father": {
+   "xy": [46.2, 50.2],
+   "surfaceId": "ground",
+   "heightRange": [-0.4, 0.4]
+  },
+  "trace-bowls": {
+   "xy": [57, 71],
+   "surfaceId": "ground",
+   "heightRange": [-0.4, 0.4]
+  },
+  "trace-candles": {
+   "xy": [74.2, 61.4],
+   "surfaceId": "ground",
+   "heightRange": [-0.4, 0.4]
+  },
+  "exit": "out",
+  "skylight": {
+   "xy": [41.4, 81],
+   "surfaceId": "ground",
+   "heightRange": [1.5, 2.3]
+  },
+  "cave-resident-old-1": {
+   "xy": [57.4, 45.2],
+   "surfaceId": "ground",
+   "heightRange": [-0.4, 0.4]
+  },
+  "cave-resident-old-2": {
+   "xy": [60.2, 43.4],
+   "surfaceId": "ground",
+   "heightRange": [-0.4, 0.4]
+  },
+  "cave-resident-old-3": {
+   "xy": [63.6, 43.8],
+   "surfaceId": "ground",
+   "heightRange": [-0.4, 0.4]
+  },
+  "cave-resident-old-4": {
+   "xy": [66.4, 45.6],
+   "surfaceId": "ground",
+   "heightRange": [-0.4, 0.4]
+  },
+  "cave-resident-old-5": {
+   "xy": [61.8, 42],
+   "surfaceId": "ground",
+   "heightRange": [-0.4, 0.4]
+  }
+ },
+ "placements": {
+  "p-archer": "start"
+ },
+ "actorSites": {
+  "npc-mansu": {
+   "kind": "npc",
+   "role": "mansu",
+   "look": [52.8, 64.8],
+   "site": "npc-mansu"
+  },
+  "npc-okbun": {
+   "kind": "npc",
+   "role": "okbun",
+   "look": [68, 65],
+   "site": "npc-okbun"
+  },
+  "npc-gilchan": {
+   "kind": "npc",
+   "role": "gilchan",
+   "look": [62, 68],
+   "site": "npc-gilchan"
+  },
+  "soul-brother": {
+   "kind": "npc",
+   "role": "soul-brother",
+   "look": [50.4, 67.8],
+   "site": "soul-brother"
+  },
+  "soul-sister": {
+   "kind": "npc",
+   "role": "soul-sister",
+   "look": [70.4, 68.2],
+   "site": "soul-sister"
+  },
+  "soul-father": {
+   "kind": "npc",
+   "role": "soul-father",
+   "look": [56, 60],
+   "site": "soul-father"
+  },
+  "cave-resident-old-1": {
+   "kind": "npc",
+   "role": "old-1",
+   "look": [62, 50],
+   "site": {
+    "xy": [57.4, 45.2],
+    "surfaceId": "ground",
+    "heightRange": [-0.4, 0.4]
+   }
+  },
+  "cave-resident-old-2": {
+   "kind": "npc",
+   "role": "old-2",
+   "look": [62, 50],
+   "site": {
+    "xy": [60.2, 43.4],
+    "surfaceId": "ground",
+    "heightRange": [-0.4, 0.4]
+   }
+  },
+  "cave-resident-old-3": {
+   "kind": "npc",
+   "role": "old-3",
+   "look": [62, 50],
+   "site": {
+    "xy": [63.6, 43.8],
+    "surfaceId": "ground",
+    "heightRange": [-0.4, 0.4]
+   }
+  },
+  "cave-resident-old-4": {
+   "kind": "npc",
+   "role": "old-4",
+   "look": [62, 50],
+   "site": {
+    "xy": [66.4, 45.6],
+    "surfaceId": "ground",
+    "heightRange": [-0.4, 0.4]
+   }
+  },
+  "cave-resident-old-5": {
+   "kind": "npc",
+   "role": "old-5",
+   "look": [62, 50],
+   "site": {
+    "xy": [61.8, 42],
+    "surfaceId": "ground",
+    "heightRange": [-0.4, 0.4]
+   }
+  }
+ },
+ "spawnSites": {},
+ "waveSites": {},
+ "triggerRadii": {},
+ "rest": {
+  "locationId": "rest-act2-09",
+  "center": [14, 110],
+  "z": 8
+ }
+}
