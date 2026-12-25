@@ -4454,5 +4454,1563 @@ export const actorGeometryMetadata={
     },
     "legacyAttackProxy": true,
     "model": "chilbok"
+  },
+  "npc_resident11": {
+    "version": 1,
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "effectCenter": 0.53,
+    "downAxis": [
+      0.943952,
+      0.330082,
+      0
+    ],
+    "downed": {
+      "groundOffset": -0.000003,
+      "groundOffsets": [
+        0.000004,
+        0.000099,
+        0.000004,
+        0.000716,
+        -0.000004,
+        0.000595,
+        -0.000021,
+        0.000234,
+        -0.000029,
+        0.000006,
+        -0.000003
+      ],
+      "parts": [
+        [
+          -0.093763,
+          0.060152,
+          0.339206,
+          0.13
+        ],
+        [
+          0.088253,
+          0.1238,
+          0.363145,
+          0.13
+        ],
+        [
+          0.270268,
+          0.187447,
+          0.387083,
+          0.13
+        ],
+        [
+          0.452284,
+          0.251094,
+          0.411022,
+          0.13
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/npc_resident11.glb",
+        "sha256": "f3128d352189ce32ed00cd54789bb9abdfd171ae56ffaa194e3dce0786e52ae8",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "profile": "woodcutter",
+    "envelope": [
+      0.04,
+      1.67,
+      0.17
+    ],
+    "source": "tools/character-pipeline/act2_npc.py",
+    "asset": "topview/assets/characters3d/npc_resident11.glb",
+    "sockets": {
+      "source": "HPX ally action origin"
+    },
+    "legacyAttackProxy": true,
+    "model": "npc_resident11"
+  },
+  "npc_seokgong": {
+    "version": 1,
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "effectCenter": 0.53,
+    "downAxis": [
+      0.943952,
+      0.330082,
+      0
+    ],
+    "downed": {
+      "groundOffset": -0.000003,
+      "groundOffsets": [
+        0.000003,
+        0.000097,
+        0.000004,
+        0.000699,
+        -0.000004,
+        0.000582,
+        -0.00002,
+        0.000228,
+        -0.000029,
+        0.000006,
+        -0.000003
+      ],
+      "parts": [
+        [
+          -0.093763,
+          0.060152,
+          0.339206,
+          0.13
+        ],
+        [
+          0.088253,
+          0.1238,
+          0.363145,
+          0.13
+        ],
+        [
+          0.270268,
+          0.187447,
+          0.387083,
+          0.13
+        ],
+        [
+          0.452284,
+          0.251094,
+          0.411022,
+          0.13
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/npc_seokgong.glb",
+        "sha256": "dbd170b73b9b44ba18631fb0b8ebb02b44266681c6e385195bd2c22c7aac008c",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "profile": "woodcutter",
+    "envelope": [
+      0.04,
+      1.64,
+      0.17
+    ],
+    "source": "tools/character-pipeline/act2_npc.py",
+    "asset": "topview/assets/characters3d/npc_seokgong.glb",
+    "sockets": {
+      "source": "HPX ally action origin"
+    },
+    "legacyAttackProxy": true,
+    "model": "npc_seokgong"
+  },
+  "npc_gilchan": {
+    "version": 1,
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "effectCenter": 0.53,
+    "downAxis": [
+      0.943952,
+      0.330082,
+      0
+    ],
+    "downed": {
+      "groundOffset": 0.059011,
+      "groundOffsets": [
+        0.000004,
+        0.0001,
+        0.000004,
+        0.000727,
+        -0.000005,
+        0.000605,
+        0.031449,
+        0.058759,
+        0.058989,
+        0.058986,
+        0.059011
+      ],
+      "parts": [
+        [
+          -0.093763,
+          0.060152,
+          0.339206,
+          0.13
+        ],
+        [
+          0.088253,
+          0.1238,
+          0.363145,
+          0.13
+        ],
+        [
+          0.270268,
+          0.187447,
+          0.387083,
+          0.13
+        ],
+        [
+          0.452284,
+          0.251094,
+          0.411022,
+          0.13
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/npc_gilchan.glb",
+        "sha256": "a8bf069723fe9e04380710350b18bfa19b92f79f498f0dc57c271e95dffb24db",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "profile": "woodcutter",
+    "envelope": [
+      0.04,
+      1.7,
+      0.17
+    ],
+    "source": "tools/character-pipeline/act2_npc.py",
+    "asset": "topview/assets/characters3d/npc_gilchan.glb",
+    "sockets": {
+      "source": "HPX ally action origin"
+    },
+    "legacyAttackProxy": true,
+    "model": "npc_gilchan"
+  },
+  "npc_okbun": {
+    "version": 1,
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "effectCenter": 0.53,
+    "downAxis": [
+      0.972171,
+      0.234271,
+      0
+    ],
+    "downed": {
+      "groundOffset": 0.032516,
+      "groundOffsets": [
+        0.000003,
+        0.000094,
+        0.000003,
+        0.000678,
+        0.006091,
+        0.00285,
+        0.003702,
+        0.009361,
+        0.017188,
+        0.028929,
+        0.032516
+      ],
+      "parts": [
+        [
+          -0.093763,
+          -0.050358,
+          0.348191,
+          0.13
+        ],
+        [
+          0.088253,
+          -0.006497,
+          0.400154,
+          0.13
+        ],
+        [
+          0.270268,
+          0.037365,
+          0.452118,
+          0.13
+        ],
+        [
+          0.452284,
+          0.081226,
+          0.504082,
+          0.13
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/npc_okbun.glb",
+        "sha256": "26e7926e9f99b35a8b343a2c19d8633cdd4f4cb60c8cb31b9359ad9083f6b07f",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "profile": "villager",
+    "envelope": [
+      0.04,
+      1.6,
+      0.17
+    ],
+    "source": "tools/character-pipeline/act2_npc.py",
+    "asset": "topview/assets/characters3d/npc_okbun.glb",
+    "sockets": {
+      "source": "HPX ally action origin"
+    },
+    "legacyAttackProxy": true,
+    "model": "npc_okbun"
+  },
+  "npc_mansu": {
+    "version": 1,
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "effectCenter": 0.53,
+    "downAxis": [
+      0.943952,
+      0.330082,
+      0
+    ],
+    "downed": {
+      "groundOffset": -0.000003,
+      "groundOffsets": [
+        0.000004,
+        0.0001,
+        0.000004,
+        0.000727,
+        -0.000005,
+        0.000605,
+        -0.000021,
+        0.000237,
+        -0.00003,
+        0.000006,
+        -0.000003
+      ],
+      "parts": [
+        [
+          -0.093763,
+          0.060152,
+          0.339206,
+          0.13
+        ],
+        [
+          0.088253,
+          0.1238,
+          0.363145,
+          0.13
+        ],
+        [
+          0.270268,
+          0.187447,
+          0.387083,
+          0.13
+        ],
+        [
+          0.452284,
+          0.251094,
+          0.411022,
+          0.13
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/npc_mansu.glb",
+        "sha256": "a15bec82bd95178b4c202422c703e044c2e0f08fd794c9057ce54b568d939afb",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "profile": "woodcutter",
+    "envelope": [
+      0.04,
+      1.7,
+      0.17
+    ],
+    "source": "tools/character-pipeline/act2_npc.py",
+    "asset": "topview/assets/characters3d/npc_mansu.glb",
+    "sockets": {
+      "source": "HPX ally action origin"
+    },
+    "legacyAttackProxy": true,
+    "model": "npc_mansu"
+  },
+  "npc_child": {
+    "version": 1,
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "effectCenter": 0.305,
+    "downAxis": [
+      0.972171,
+      0.234271,
+      0
+    ],
+    "downed": {
+      "groundOffset": -0.000004,
+      "groundOffsets": [
+        0.000002,
+        0.000058,
+        0.000001,
+        0.000415,
+        -0.000004,
+        0.000352,
+        -0.000018,
+        0.000151,
+        0.000013,
+        -0.000005,
+        -0.000004
+      ],
+      "parts": [
+        [
+          -0.056751,
+          -0.03048,
+          0.210747,
+          0.078684
+        ],
+        [
+          0.053416,
+          -0.003932,
+          0.242198,
+          0.078684
+        ],
+        [
+          0.163583,
+          0.022616,
+          0.27365,
+          0.078684
+        ],
+        [
+          0.273751,
+          0.049163,
+          0.305102,
+          0.078684
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/npc_child.glb",
+        "sha256": "5a0a6dd483afe53ade28ffeaffc3b6862cf8afa87ba383dd9e670f13cf82ab0e",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "profile": "villager",
+    "envelope": [
+      0.03,
+      1,
+      0.13
+    ],
+    "source": "tools/character-pipeline/act2_npc.py",
+    "asset": "topview/assets/characters3d/npc_child.glb",
+    "sockets": {
+      "source": "HPX ally action origin"
+    },
+    "legacyAttackProxy": true,
+    "model": "npc_child"
+  },
+  "npc_child_shod": {
+    "version": 1,
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "effectCenter": 0.305,
+    "downAxis": [
+      0.972171,
+      0.234271,
+      0
+    ],
+    "downed": {
+      "groundOffset": -0.000004,
+      "groundOffsets": [
+        0.000002,
+        0.000058,
+        0.000002,
+        0.000415,
+        -0.000004,
+        0.000352,
+        -0.000018,
+        0.000151,
+        0.000013,
+        -0.000005,
+        -0.000004
+      ],
+      "parts": [
+        [
+          -0.056751,
+          -0.03048,
+          0.210747,
+          0.078684
+        ],
+        [
+          0.053416,
+          -0.003932,
+          0.242198,
+          0.078684
+        ],
+        [
+          0.163583,
+          0.022616,
+          0.27365,
+          0.078684
+        ],
+        [
+          0.273751,
+          0.049163,
+          0.305102,
+          0.078684
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/npc_child_shod.glb",
+        "sha256": "c77c0ceb8de4d774c437af8beb1bad91adc354b95127e667293896dde092877a",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "profile": "villager",
+    "envelope": [
+      0.03,
+      1,
+      0.13
+    ],
+    "source": "tools/character-pipeline/act2_npc.py",
+    "asset": "topview/assets/characters3d/npc_child_shod.glb",
+    "sockets": {
+      "source": "HPX ally action origin"
+    },
+    "legacyAttackProxy": true,
+    "model": "npc_child_shod"
+  },
+  "npc_nosung": {
+    "version": 1,
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "effectCenter": 0.53,
+    "downAxis": [
+      0.943952,
+      0.330082,
+      0
+    ],
+    "downed": {
+      "groundOffset": 0.251255,
+      "groundOffsets": [
+        0.000003,
+        0.000098,
+        0.000004,
+        0.000706,
+        -0.000004,
+        0.000588,
+        -0.000021,
+        0.116299,
+        0.220823,
+        0.24585,
+        0.251255
+      ],
+      "parts": [
+        [
+          -0.093763,
+          0.060152,
+          0.339206,
+          0.13
+        ],
+        [
+          0.088253,
+          0.1238,
+          0.363145,
+          0.13
+        ],
+        [
+          0.270268,
+          0.187447,
+          0.387083,
+          0.13
+        ],
+        [
+          0.452284,
+          0.251094,
+          0.411022,
+          0.13
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/npc_nosung.glb",
+        "sha256": "cc5d344c60ad3c89d80b41df38b9658a8e6979719c7b2f47f75da94de24ec5c7",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "profile": "medium",
+    "envelope": [
+      0.04,
+      1.65,
+      0.17
+    ],
+    "source": "tools/character-pipeline/act2_npc.py",
+    "asset": "topview/assets/characters3d/npc_nosung.glb",
+    "sockets": {
+      "source": "HPX ally action origin"
+    },
+    "legacyAttackProxy": true,
+    "model": "npc_nosung"
+  },
+  "npc_jeja": {
+    "version": 1,
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "effectCenter": 0.53,
+    "downAxis": [
+      0.943952,
+      0.330082,
+      0
+    ],
+    "downed": {
+      "groundOffset": 0.259997,
+      "groundOffsets": [
+        0.000004,
+        0.000099,
+        0.000004,
+        0.000719,
+        -0.000004,
+        0.000599,
+        -0.000021,
+        0.121751,
+        0.228854,
+        0.254466,
+        0.259997
+      ],
+      "parts": [
+        [
+          -0.093763,
+          0.060152,
+          0.339206,
+          0.13
+        ],
+        [
+          0.088253,
+          0.1238,
+          0.363145,
+          0.13
+        ],
+        [
+          0.270268,
+          0.187447,
+          0.387083,
+          0.13
+        ],
+        [
+          0.452284,
+          0.251094,
+          0.411022,
+          0.13
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/npc_jeja.glb",
+        "sha256": "00ba105574356ad7b9c108f6417dced831e84c26613221bd23ea3f1f50f85c43",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "profile": "medium",
+    "envelope": [
+      0.04,
+      1.68,
+      0.17
+    ],
+    "source": "tools/character-pipeline/act2_npc.py",
+    "asset": "topview/assets/characters3d/npc_jeja.glb",
+    "sockets": {
+      "source": "HPX ally action origin"
+    },
+    "legacyAttackProxy": true,
+    "model": "npc_jeja"
+  },
+  "npc_yuheon": {
+    "version": 1,
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "effectCenter": 0.53,
+    "downAxis": [
+      0.943952,
+      0.330082,
+      0
+    ],
+    "downed": {
+      "groundOffset": 0.283606,
+      "groundOffsets": [
+        0.007408,
+        0.006421,
+        0.009593,
+        0.017157,
+        0.011172,
+        0.003042,
+        0.012974,
+        0.130576,
+        0.249083,
+        0.277475,
+        0.283606
+      ],
+      "parts": [
+        [
+          -0.093763,
+          0.060152,
+          0.339206,
+          0.13
+        ],
+        [
+          0.088253,
+          0.1238,
+          0.363145,
+          0.13
+        ],
+        [
+          0.270268,
+          0.187447,
+          0.387083,
+          0.13
+        ],
+        [
+          0.452284,
+          0.251094,
+          0.411022,
+          0.13
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/npc_yuheon.glb",
+        "sha256": "f27001ce697efc8e71fd59f2f26a36a61516b518b37eba84817a0b0cf760c9b9",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "profile": "keeper",
+    "envelope": [
+      0.04,
+      1.84,
+      0.17
+    ],
+    "source": "tools/character-pipeline/act2_npc.py",
+    "asset": "topview/assets/characters3d/npc_yuheon.glb",
+    "sockets": {
+      "source": "HPX ally action origin"
+    },
+    "legacyAttackProxy": true,
+    "model": "npc_yuheon"
+  },
+  "npc_ungaek": {
+    "version": 1,
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "effectCenter": 0.53,
+    "downAxis": [
+      0.943952,
+      0.330082,
+      0
+    ],
+    "downed": {
+      "groundOffset": 0.208278,
+      "groundOffsets": [
+        0.000004,
+        0.0001,
+        0.000004,
+        0.000727,
+        -0.000005,
+        0.000605,
+        -0.000021,
+        0.12224,
+        0.230281,
+        0.216236,
+        0.208278
+      ],
+      "parts": [
+        [
+          -0.093763,
+          0.060152,
+          0.339206,
+          0.13
+        ],
+        [
+          0.088253,
+          0.1238,
+          0.363145,
+          0.13
+        ],
+        [
+          0.270268,
+          0.187447,
+          0.387083,
+          0.13
+        ],
+        [
+          0.452284,
+          0.251094,
+          0.411022,
+          0.13
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/npc_ungaek.glb",
+        "sha256": "a17525da2b69afdb474476cb57d84597598ec9b9fb01f0c6a19c53eb73c8a281",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "profile": "villager",
+    "envelope": [
+      0.04,
+      1.7,
+      0.17
+    ],
+    "source": "tools/character-pipeline/act2_npc.py",
+    "asset": "topview/assets/characters3d/npc_ungaek.glb",
+    "sockets": {
+      "source": "HPX ally action origin"
+    },
+    "legacyAttackProxy": true,
+    "model": "npc_ungaek"
+  },
+  "npc_cave_man": {
+    "version": 1,
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "effectCenter": 0.53,
+    "downAxis": [
+      0.943952,
+      0.330082,
+      0
+    ],
+    "downed": {
+      "groundOffset": -0.000003,
+      "groundOffsets": [
+        0.000004,
+        0.000099,
+        0.000004,
+        0.000716,
+        -0.000004,
+        0.000595,
+        -0.000021,
+        0.000234,
+        -0.000029,
+        0.000006,
+        -0.000003
+      ],
+      "parts": [
+        [
+          -0.093763,
+          0.060152,
+          0.339206,
+          0.13
+        ],
+        [
+          0.088253,
+          0.1238,
+          0.363145,
+          0.13
+        ],
+        [
+          0.270268,
+          0.187447,
+          0.387083,
+          0.13
+        ],
+        [
+          0.452284,
+          0.251094,
+          0.411022,
+          0.13
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/npc_cave_man.glb",
+        "sha256": "c02d3fbd7493676757d122ff9a59c418819dbd59f18fe6e5fb196eca0508554d",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "profile": "woodcutter",
+    "envelope": [
+      0.04,
+      1.67,
+      0.17
+    ],
+    "source": "tools/character-pipeline/act2_npc.py",
+    "asset": "topview/assets/characters3d/npc_cave_man.glb",
+    "sockets": {
+      "source": "HPX ally action origin"
+    },
+    "legacyAttackProxy": true,
+    "model": "npc_cave_man"
+  },
+  "npc_cave_woman": {
+    "version": 1,
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "effectCenter": 0.53,
+    "downAxis": [
+      0.972171,
+      0.234271,
+      0
+    ],
+    "downed": {
+      "groundOffset": 0.031858,
+      "groundOffsets": [
+        0.000003,
+        0.000095,
+        0.000003,
+        0.000685,
+        0.006155,
+        0.002902,
+        0.003736,
+        0.009385,
+        0.017461,
+        0.029284,
+        0.031858
+      ],
+      "parts": [
+        [
+          -0.093763,
+          -0.050358,
+          0.348191,
+          0.13
+        ],
+        [
+          0.088253,
+          -0.006497,
+          0.400154,
+          0.13
+        ],
+        [
+          0.270268,
+          0.037365,
+          0.452118,
+          0.13
+        ],
+        [
+          0.452284,
+          0.081226,
+          0.504082,
+          0.13
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/npc_cave_woman.glb",
+        "sha256": "d5970e182ef94a5ce02387424de863c3598d71c40c59c132d9eb8c0995307bd9",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "profile": "villager",
+    "envelope": [
+      0.04,
+      1.61,
+      0.17
+    ],
+    "source": "tools/character-pipeline/act2_npc.py",
+    "asset": "topview/assets/characters3d/npc_cave_woman.glb",
+    "sockets": {
+      "source": "HPX ally action origin"
+    },
+    "legacyAttackProxy": true,
+    "model": "npc_cave_woman"
+  },
+  "npc_cave_elder": {
+    "version": 1,
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "effectCenter": 0.53,
+    "downAxis": [
+      0.943952,
+      0.330082,
+      0
+    ],
+    "downed": {
+      "groundOffset": -0.000003,
+      "groundOffsets": [
+        0.000003,
+        0.000093,
+        0.000004,
+        0.000672,
+        -0.000004,
+        0.000559,
+        -0.00002,
+        0.00022,
+        -0.000028,
+        0.000006,
+        -0.000003
+      ],
+      "parts": [
+        [
+          -0.093763,
+          0.060152,
+          0.339206,
+          0.13
+        ],
+        [
+          0.088253,
+          0.1238,
+          0.363145,
+          0.13
+        ],
+        [
+          0.270268,
+          0.187447,
+          0.387083,
+          0.13
+        ],
+        [
+          0.452284,
+          0.251094,
+          0.411022,
+          0.13
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/npc_cave_elder.glb",
+        "sha256": "049ac1527320f50051acc799ef8c9e0bf2dd3c8f5516ea7fafb4fa973f36835c",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "profile": "villager",
+    "envelope": [
+      0.04,
+      1.57,
+      0.17
+    ],
+    "source": "tools/character-pipeline/act2_npc.py",
+    "asset": "topview/assets/characters3d/npc_cave_elder.glb",
+    "sockets": {
+      "source": "HPX ally action origin"
+    },
+    "legacyAttackProxy": true,
+    "model": "npc_cave_elder"
+  },
+  "minecart": {
+    "version": 1,
+    "profile": "minecart",
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "envelope": [
+      0.04,
+      1.08,
+      0.4,
+      0.42
+    ],
+    "effectCenter": 0.55,
+    "downAxis": [
+      1,
+      0,
+      0
+    ],
+    "source": "tools/character-pipeline/act2_rigid.mjs",
+    "sockets": {
+      "source": "HPX aim origin"
+    },
+    "legacyAttackProxy": true,
+    "asset": "topview/assets/characters3d/minecart.glb",
+    "downed": {
+      "groundOffset": 0.143368,
+      "groundOffsets": [
+        0,
+        0,
+        0,
+        0.000001,
+        0.000232,
+        0.001834,
+        0.012625,
+        0.035183,
+        0.066459,
+        0.09952,
+        0.124811,
+        0.137441,
+        0.13817,
+        0.12964,
+        0.123379,
+        0.128457,
+        0.136655,
+        0.14377,
+        0.145892,
+        0.145673,
+        0.14476,
+        0.143486,
+        0.142228,
+        0.141716,
+        0.142131,
+        0.142802,
+        0.143386,
+        0.14356,
+        0.143542,
+        0.143467,
+        0.143362,
+        0.143259,
+        0.143217,
+        0.143251,
+        0.143306,
+        0.143354,
+        0.143368
+      ],
+      "parts": [
+        [
+          0,
+          -0.46,
+          0.36,
+          0.3
+        ],
+        [
+          0,
+          -0.02,
+          0.42,
+          0.32
+        ],
+        [
+          0,
+          0.44,
+          0.36,
+          0.3
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/minecart.glb",
+        "sha256": "83d850d9c311692eef2b58a7643073b5f2c22ae82e11131d2b7114895459e70b",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "model": "minecart"
+  },
+  "waterwheel": {
+    "version": 1,
+    "profile": "waterwheel",
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "envelope": [
+      0.04,
+      2.06,
+      0.34,
+      0.62
+    ],
+    "effectCenter": 1.03,
+    "downAxis": [
+      1,
+      0,
+      0
+    ],
+    "source": "tools/character-pipeline/act2_rigid.mjs",
+    "sockets": {
+      "source": "HPX aim origin"
+    },
+    "legacyAttackProxy": true,
+    "asset": "topview/assets/characters3d/waterwheel.glb",
+    "downed": {
+      "groundOffset": -0.039574,
+      "groundOffsets": [
+        -0.034623,
+        -0.04868,
+        -0.05604,
+        -0.058927,
+        -0.056647,
+        -0.049748,
+        -0.039885,
+        -0.043536,
+        -0.050771,
+        -0.051703,
+        -0.046974,
+        -0.04022,
+        -0.036596,
+        -0.039626,
+        -0.045996,
+        -0.055206,
+        -0.067292,
+        -0.082164,
+        -0.099561,
+        -0.118995,
+        -0.139684,
+        -0.160483,
+        -0.179829,
+        -0.195722,
+        -0.205766,
+        -0.085217,
+        -0.073681,
+        -0.074553,
+        -0.054386,
+        -0.03954,
+        -0.03954,
+        -0.03954,
+        -0.03954,
+        -0.040978,
+        -0.041408,
+        -0.040498,
+        -0.039574
+      ],
+      "parts": [
+        [
+          0.4,
+          -0.55,
+          0.3,
+          0.28
+        ],
+        [
+          0.4,
+          0.55,
+          0.3,
+          0.28
+        ],
+        [
+          1,
+          0,
+          0.3,
+          0.3
+        ],
+        [
+          1.55,
+          -0.5,
+          0.3,
+          0.28
+        ],
+        [
+          1.55,
+          0.5,
+          0.3,
+          0.28
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/waterwheel.glb",
+        "sha256": "11a14d5686dd197dae9b0564878db4cfad1f3cc4caeaba6173296a106aa10568",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "model": "waterwheel"
+  },
+  "stoneLantern": {
+    "version": 1,
+    "profile": "stoneLantern",
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "envelope": [
+      0.04,
+      1.5,
+      0.3
+    ],
+    "effectCenter": 0.98,
+    "downAxis": [
+      1,
+      0,
+      0
+    ],
+    "source": "tools/character-pipeline/act2_rigid.mjs",
+    "sockets": {
+      "source": "HPX aim origin"
+    },
+    "legacyAttackProxy": true,
+    "asset": "topview/assets/characters3d/stoneLantern.glb",
+    "downed": {
+      "groundOffset": 0.266922,
+      "groundOffsets": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0.157904,
+        0.232857,
+        0.244065,
+        0.243262,
+        0.249404,
+        0.258014,
+        0.264968,
+        0.267956,
+        0.268937,
+        0.268938,
+        0.268444,
+        0.267789,
+        0.267277,
+        0.266743,
+        0.266477,
+        0.266498,
+        0.266689,
+        0.266922
+      ],
+      "parts": [
+        [
+          0,
+          0,
+          0.2,
+          0.2
+        ],
+        [
+          0.32,
+          0,
+          0.24,
+          0.2
+        ],
+        [
+          0.66,
+          0.02,
+          0.26,
+          0.24
+        ],
+        [
+          0.98,
+          0.03,
+          0.28,
+          0.26
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/stoneLantern.glb",
+        "sha256": "f51a30d56c8ae3fe69a18d9df37389faffa7617dd425a2f6292823b1cbe87366",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "model": "stoneLantern"
+  },
+  "picks": {
+    "version": 1,
+    "profile": "picks",
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "envelope": [
+      0.04,
+      1.52,
+      0.19
+    ],
+    "effectCenter": 0.53,
+    "downAxis": [
+      0.827986,
+      0.560748,
+      0
+    ],
+    "source": "tools/character-pipeline/act2_hostiles.py",
+    "sockets": {
+      "source": "HPX aim origin"
+    },
+    "legacyAttackProxy": true,
+    "asset": "topview/assets/characters3d/picks.glb",
+    "downed": {
+      "groundOffset": 0,
+      "groundOffsets": [
+        0.087272,
+        0.087272,
+        0.087673,
+        0.160045,
+        0.194771,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "parts": [
+        [
+          -0.093763,
+          -0.122358,
+          0.3552,
+          0.13
+        ],
+        [
+          0.053948,
+          -0.022322,
+          0.393499,
+          0.13
+        ],
+        [
+          0.201659,
+          0.077714,
+          0.431798,
+          0.13
+        ],
+        [
+          0.34937,
+          0.177751,
+          0.470097,
+          0.13
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/picks.glb",
+        "sha256": "e2f36cb4d7046395c249b9effe503f6be1edd5e18251fbb5c6d94b362cbef338",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "model": "picks"
+  },
+  "resonance": {
+    "version": 1,
+    "profile": "resonance",
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "envelope": [
+      0.04,
+      1.66,
+      0.27
+    ],
+    "effectCenter": 0.53,
+    "downAxis": [
+      1,
+      0,
+      0
+    ],
+    "source": "tools/character-pipeline/act2_hostiles.py",
+    "sockets": {
+      "source": "HPX aim origin"
+    },
+    "legacyAttackProxy": true,
+    "asset": "topview/assets/characters3d/resonance.glb",
+    "downed": {
+      "groundOffset": 0,
+      "groundOffsets": [
+        0,
+        0.00026,
+        0.000765,
+        0.00097,
+        0.000869,
+        0.000465,
+        0,
+        0,
+        0,
+        0.000002,
+        0.000005,
+        0.000009,
+        0.000016,
+        0.001013,
+        0.002884,
+        0.002794,
+        0.004977,
+        0.006565,
+        0.007059,
+        0.005935,
+        0.002701,
+        0.000089,
+        0.000078,
+        0.000062,
+        0.000043,
+        0.000025,
+        0.00001,
+        0.000001,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "parts": [
+        [
+          -0.735186,
+          -0.02,
+          0.224177,
+          0.13
+        ],
+        [
+          -0.531441,
+          -0.02,
+          0.224177,
+          0.13
+        ],
+        [
+          -0.327695,
+          -0.02,
+          0.224177,
+          0.13
+        ],
+        [
+          -0.12395,
+          -0.02,
+          0.224177,
+          0.13
+        ],
+        [
+          0.079795,
+          -0.02,
+          0.224177,
+          0.13
+        ],
+        [
+          0.252791,
+          -0.02,
+          0.224177,
+          0.13
+        ],
+        [
+          0.425786,
+          -0.02,
+          0.224177,
+          0.13
+        ],
+        [
+          0.598782,
+          -0.02,
+          0.224177,
+          0.13
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/resonance.glb",
+        "sha256": "878b6fd4f34122f483c79ad68aa2f9db3cf7f93c050bdc66204cf130be52c97c",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "model": "resonance"
   }
 };

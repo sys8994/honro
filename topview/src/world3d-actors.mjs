@@ -15,6 +15,7 @@ import {THREE,GLTFLoader,cloneSkeleton,MeshoptDecoder} from '../characters/world
 import {convoyLanterns} from './convoy-lanterns.mjs';
 import {poseLitterHaul} from './litter-haul.mjs';
 import {ActorMotion,isGaitClip,playable,visualHeading} from './character-motion.mjs';
+import {personalDelay,seatedTalk,stanceClip,stances} from './resting-stance.mjs';
 import {hwigyeomAimPose,hwigyeomReturnPhase,hwigyeomDraw,hwigyeomWeaponOwner,isHwigyeomWave} from './hwigyeom-motion.mjs';
 import {actorBody} from './body.mjs';
 import {actorGeometry,actorIdentity,actorVisualScale,deathGroundOffset,refugeGateGeometry} from './actor-geometry.mjs';
@@ -88,7 +89,7 @@ const staticModels=new Set(['refuge_gate','field_stretcher','binding_wood','bind
 // Only split shared costumes in the chapters which own those roles. The
 // legacy HPX model and its hit / corpse proxies remain save-compatible.
 const wardrobe={2:{'ally-bokman':'bokman'},6:{'ally-ropeguard':'nowi'},
-  7:{'resident-1':'deoksu','resident-3':'chilbok'}};
+  7:{'resident-1':'deoksu','resident-3':'chilbok'},20:{'npc-child':'npc_child_shod'}};
 function displayModel(unit,stage){
   const cast=wardrobe[stage];
   if(cast&&!unit.tvCteActorModel&&!unit.partyKind&&!unit.honroObjectiveTarget&&Object.hasOwn(cast,unit.id))
@@ -99,7 +100,7 @@ function displayModel(unit,stage){
 export function modelKind(unit,battle){
   return displayModel(unit,battle.honroStage);
 }
-const loop=name=>name==='Idle'||name==='Walk'||name==='Run'||name==='AirLoop'||name==='RestIdle'||name==='Talk';
+const loop=name=>name==='Idle'||name==='Walk'||name==='Run'||name==='AirLoop'||name==='RestIdle'||name==='Talk'||stances.has(name)||seatedTalk.has(name);
 const aimDrawStart={seolo:.61,damheo:.80,hwigyeom:.80,sodan:.80};
 
 // Concealed spirits must never reveal target information. A visible spirit's
@@ -1094,8 +1095,11 @@ class WorldActors extends ActorMotion {
           subject={clip:'Walk',active:true,phase:(acting.stride/stride)%1};
         }else if(!u.dead){
           const clips=this.manifest[kind].clips;
-          const clip=scene.cutscene.speakerId===u.id&&clips.Talk?'Talk':'Idle';
-          subject={clip,active:true,phase:(now/clips[clip])%1};
+          const talking=scene.cutscene.speakerId===u.id,stance=stanceClip(u,clips,talking);
+          const clip=stance??(talking&&clips.Talk?'Talk':'Idle');
+          // A beat's standing gesture has no place on someone who sits or kneels.
+          if(stance)acting.weight=0;
+          subject={clip,active:true,phase:((now+(stance?personalDelay(u.id):0))/clips[clip])%1};
         }
       }
       if(!inputPose&&!acting)subject.motionTime=renderAt.time;
@@ -1317,7 +1321,7 @@ class WorldActors extends ActorMotion {
     }
     this.beastBreath?.update(seconds,scene.canvas?.height);
     poseLitterHaul(this.entries,b);
-    for(const [id,entry] of this.entries)if(!active.has(id)){
+    for(const [id,entry] of this.entries)if(!active.has(id)&&!entry.ambient){
       // Expiry may remove the unit and its body within one simulation tick.
       // Leave just the light in world space, never a cloned actor or a pick.
       if(entry.summonAlive&&!reduced&&entry.root.visible){

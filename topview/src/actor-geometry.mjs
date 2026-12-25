@@ -10,7 +10,18 @@ const namedModels={
   'npc-chunrye':'village_healer','resident-1':'woodcutter','resident-2':'village_woman',
   'resident-3':'woodcutter','ally-ropeguard':'hwigyeom',
   'midboss-stage3':'ferry_warden','midboss-stage6':'pier_warden',ledger:'binding',
+  'npc-resident-11':'npc_resident11','npc-seokgong':'npc_seokgong','npc-gilchan':'npc_gilchan',
+  'npc-okbun':'npc_okbun','npc-mansu':'npc_mansu','npc-child':'npc_child','npc-nosung':'npc_nosung',
+  'npc-jeja':'npc_jeja','npc-yuheon':'npc_yuheon','npc-ungaek':'npc_ungaek',
 };
+// The nameless people of the caves. Their number picks the body, so a row of
+// them is never three of the same: 1 a woman, 2 a man, 3 an elder, and round again.
+const caveResidents=['npc_cave_elder','npc_cave_woman','npc_cave_man'];
+function caveResident(id){
+  const number=/^cave-resident-(?:.*?)(\d+)$/.exec(id??'')?.[1];
+  if(number)return caveResidents[number%3];
+  return id?.startsWith('cave-resident-')?caveResidents[[...id].reduce((n,c)=>n+c.charCodeAt(0),0)%3]:null;
+}
 const aliases={
   human:'possessed',possessedArcher:'possessed',villager:'village_woman',
   villager_woman:'village_woman',civilian:'field_stretcher',gate:'refuge_gate',bier:'empty_bier',
@@ -20,11 +31,11 @@ const aliasProfiles={possessedArcher:'possessed',villager:'villager',villager_wo
   civilian:'villager',gate:'fixed',bier:'empty_bier',ally:'human',porter:'porter',resident:'villager'};
 const profileModels={
   human:'possessed',possessedGuard:'possessed',gateMaster:'warden',archerMaster:'possessed',
-  archiveFiend:'shade',kilnFiend:'mourner',resonance:'ghost',echo:'ghost',bellCluster:'ghost',
-  monkVessel:'ghost',keeper:'warden',leaper:'possessed',bomber:'possessed',geuseundae:'ghost',
+  archiveFiend:'shade',kilnFiend:'mourner',echo:'ghost',bellCluster:'ghost',
+  monkVessel:'ghost',keeper:'npc_yuheon',leaper:'possessed',bomber:'possessed',geuseundae:'ghost',
   dokkaebibul:'lantern',eoduksini:'ghost',sonmalmyeong:'ghost',gaekgwi:'ghost',dueoksini:'ghost',
   yagwanggwi:'ghost',mulgwishin:'ghost',geuseunsae:'ghost',muyeo:'medium',vanguard:'warden',
-  marksman:'possessed',device:'binding',pursuer:'possessed',minecart:'field_stretcher',picks:'possessed',
+  marksman:'possessed',device:'binding',pursuer:'possessed',
 };
 const roleProfiles={
   archer:'human',mage:'human',knight:'human',occultist:'human',bow:'human',crossbow:'human',
@@ -74,7 +85,7 @@ export function actorIdentity(unit,stage){
   const party=partyIdentity(unit);
   if(party)return descriptor(party);
   if(unit.honroObjectiveTarget)return descriptor('binding');
-  const named=namedModels[unit.id];
+  const named=namedModels[unit.id]??caveResident(unit.id);
   if(named)return descriptor(named);
   // These are authored campaign objects, rather than allegiance aliases.
   if(stage===5&&unit.id==='cliff-cleat')return descriptor('binding_wood');

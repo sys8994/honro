@@ -4,6 +4,7 @@ import {poseOf} from './actors.mjs';
 import {center} from './terrain.mjs';
 import {actorBaseScale,actorIdentity,corpseHeading} from './actor-geometry.mjs';
 import {hwigyeomAction,hwigyeomSpinFollow} from './hwigyeom-motion.mjs';
+import {personalDelay,stanceClip} from './resting-stance.mjs';
 
 const kinds={archer:'seolo',mage:'damheo',knight:'hwigyeom',occultist:'sodan'};
 const speed={seolo:2.71,damheo:2.45,hwigyeom:2.70,sodan:2.68};
@@ -442,8 +443,11 @@ export class ActorMotion {
     const t=seconds-state.at;
     const lag=world?.time===undefined?0:hpx.time-world.time;
     const beastAge=Math.max(0,(u.beastAction?.elapsed??0)-lag);
-    let clip='Idle',phase=wrap((seconds+(u.id.length%7)*.19)/clips.Idle);
+    const stance=stanceClip(u,clips);
+    let clip=stance??'Idle',phase=wrap((seconds+(u.id.length%7)*.19+(stance?personalDelay(u.id):0))/clips[clip]);
     if(wanted==='walk'){
+      // Whoever sat, worked or wept has got up. A new stance is set again by the story.
+      if(u.tvStance)u.tvStance=null;
       clip='Walk';phase=flight?wrap(seconds/clips.Walk):wrap(distance/(this.manifest[kind].strideM??.7));
     }else if(wanted==='prepare'){
       clip='Prepare';
@@ -455,7 +459,7 @@ export class ActorMotion {
       phase=u.beastAction?Math.max(struck ? .49 : 0,Math.min(1,(beastAge-.42)/.22)):phaseAt(clip,recentlyFired?launch.age-lag:t);
     }else if(wanted==='recover'){
       clip='Recover';phase=u.beastAction?clamp((beastAge-.64)/.42,0,1):phaseAt(clip,t);
-    }else if(wanted==='hurt'||wanted==='dead'){
+    }else if(wanted==='dead'||wanted==='hurt'&&!stance){
       clip=wanted==='hurt'?'Hurt':'Death';phase=phaseAt(clip,t);
     }
     if(!warning&&wanted!=='hurt'&&wanted!=='dead'){
