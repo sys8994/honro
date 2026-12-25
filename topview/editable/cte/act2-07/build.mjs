@@ -7,7 +7,7 @@ const k=chapter({stage:17,title:'빠진 축',size:[116,110],play:[8,16,108,97],c
 
 k.cave('works',{floor:2.4,wall:32,shape:[{line:[[26,84,13],[48,80,15],[72,80,13]]},{line:[[24,58,19],[58,56,24],[92,58,19]]},{line:[[32,38,11],[58,38,13],[88,37,11]]}],soft:5,
   // As low as a mine gets, but for the shaft they cut upward to stand the frame in.
-  roof:{neck:4.6,hall:8.8,domes:[[54,45,15,18.5],[70,62,9,12],[40,58,8,13]],press:[{line:[[27,66],[34,65],[42,65]],half:2.6,clear:4.8},{line:[[78,28],[82,38],[80,46]],half:2.6,clear:4.8},{line:[[36,30],[40,40]],half:2.6,clear:4.6},{line:[[48,84],[52,74]],half:2.4,clear:5}],teeth:42,pillars:6}});
+  roof:{neck:4.6,hall:8.8,domes:[[54,45,15,18.5],[52,62,13,13.5],[70,62,9,12],[40,58,8,13]],press:[{line:[[27,66],[34,65],[42,65]],half:2.6,clear:4.8},{line:[[78,28],[82,38],[80,46]],half:2.6,clear:4.8},{line:[[36,30],[40,40]],half:2.6,clear:4.6},{line:[[48,84],[52,74]],half:2.4,clear:5}],teeth:42,pillars:6}});
 
 // South bank, the bridgehead, and the long way down to the ledge.
 k.trail('arrive',[[21,93,6],[25,88,5.4],[34,83,4.6],[46,81,4.4]],{half:2,paved:true});
