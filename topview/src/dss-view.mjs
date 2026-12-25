@@ -187,8 +187,7 @@ export async function createDssView(card,packet,canvas,signal,stop){
     performance.mark('honro-dss-assets');
     slot=openRenderer(canvas,'title',{dispose:stop??dispose,resources:()=>worldResources(world,false,terrain)});
     renderer=slot.renderer;
-    const gl=slot.gl;
-    canvas.dataset.renderer=gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL??gl.RENDERER);
+    canvas.dataset.renderer=slot.device;
     dressing=dressScene(world,packet.location,assets[3].value);
     sky=createWorldSky(world,map.meta.stage,packet,terrain.ground.find(mesh=>mesh.name==='cteGround'),art,assets[2].value,terrain.textures);
     lighting=worldLight(world,renderer,landscape,props,null,true,card);

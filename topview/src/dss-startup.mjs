@@ -1,3 +1,4 @@
+import {assetError,noteEntry,readPacket} from './entry-assets.mjs';
 import {fieldPreview} from './rebirth/options.mjs';
 import {titleScene} from './dss-scenes.mjs';
 
@@ -14,10 +15,11 @@ export function startDss(product){
   const firstFrame=new Promise(resolve=>{releaseBoot=resolve;});
 
   function sceneryPacket(){
-    packet??=fetch(packetUrl,{credentials:'same-origin',signal:AbortSignal.timeout(15000)}).then(response=>{
-      if(!response.ok||!response.body)throw Error(`DSS packet ${response.status}`);
+    packet??=fetch(packetUrl,{credentials:'same-origin',signal:AbortSignal.timeout(15000)}).catch(error=>{
+      throw assetError(error.name==='TimeoutError'?'timeout':'network',packetUrl,undefined,error);
+    }).then(response=>{
       performance.mark('honro-dss-packet-response');
-      return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
+      return readPacket(response,packetUrl);
     }).then(data=>{performance.mark('honro-dss-packet');return data;})
       .catch(error=>{packet=null;throw error;});
     return packet;
@@ -78,10 +80,10 @@ export function startDss(product){
   function failed(node,error){
     if(node!==title||!node.isConnected)return;
     clearTimeout(node.dssDelay);clearTimeout(node.dssTimeout);
-    console.warn('DSS',error);
+    noteEntry('title',error);
     if(node.dataset.dssState!=='lost')node.dataset.dssState='failed';
     node.querySelector('.title-scenery-error').hidden=false;
-    available(node,'풍경을 불러오지 못했습니다.');
+    available(node,error?.assetKind==='webgl2'?'WebGL 2를 사용할 수 없습니다.':'풍경을 불러오지 못했습니다.');
   }
   function launch(node){
     const current=++generation;
@@ -93,11 +95,13 @@ export function startDss(product){
     node.dssTimeout=setTimeout(()=>{
       if(!belongs())return;
       ++generation;player?.dispose();player=null;
-      failed(node,Error('풍경 로딩 시간 초과'));
+      failed(node,assetError('timeout'));
     },16000);
     const pendingPacket=sceneryPacket();
     pendingPacket.catch(()=>{});
-    import('./dss-player.mjs').then(({playDss})=>{
+    import('./dss-player.mjs').catch(error=>{
+      throw assetError('module',new URL('./dss-player.mjs',import.meta.url),undefined,error);
+    }).then(({playDss})=>{
       performance.mark('honro-dss-module');
       if(!belongs())return;
       player=playDss({title:node,card:titleScene,packet:pendingPacket,
@@ -185,7 +189,7 @@ export function startDss(product){
     product.showTitleScenery(app);
     if(!player)launch(title);
     if(!error)return;
-    console.warn('DSS destination',error);
+    noteEntry('destination',error);
     app.open('<h2>길을 불러오지 못했습니다</h2><p>여정 기록은 유지되었습니다.</p><div class="actions"><button data-action="close">타이틀로</button><button class="primary" data-action="title-route-retry">다시 시도</button></div>','title-route-error');
     app.modal.querySelector('[data-action="title-route-retry"]').addEventListener('click',()=>{
       product.commitTitleRoute(app,task.kind,task.commit);
@@ -195,7 +199,7 @@ export function startDss(product){
     const alert=setTimeout(()=>{if(owned(task)&&!task.routeReady)status('여정을 준비하고 있습니다.');},1500);
     let timeout;
     try{
-      const deadline=new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('목적지 로딩 시간 초과')),20000);});
+      const deadline=new Promise((_,reject)=>{timeout=setTimeout(()=>reject(assetError('timeout')),20000);});
       deadline.catch(()=>{});
       const route=await Promise.race([product.resolveTitleRoute(app,task.kind),deadline]);
       if(!owned(task))return unlock(task);

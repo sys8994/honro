@@ -1,3 +1,4 @@
+import {assetError,entryIssues,noteEntry} from './entry-assets.mjs';
 import {campaign} from './cte/campaign-pilot.mjs';
 import {startDss} from './dss-startup.mjs';
 
@@ -22,7 +23,7 @@ function canvasFont(role,fallback,weight=500){
   }
   return canvasFonts.get(key);
 }
-globalThis.HonroTopview={campaign,cteEditorTest,cteCampaign:!cteEditorTest,world3d:true,ui3b,profileKey,previousProfileKey,storageKey,canvasFont};
+globalThis.HonroTopview={entryIssues,campaign,cteEditorTest,cteCampaign:!cteEditorTest,world3d:true,ui3b,profileKey,previousProfileKey,storageKey,canvasFont};
 let startup;
 try {
   if(!cteEditorTest&&(!location.pathname.endsWith('/')||location.search)){
@@ -35,7 +36,7 @@ try {
     performance.mark('honro-game-background-start');
   }
   const response=await fetch(new URL('../generated/native.json',import.meta.url));
-  if(!response.ok)throw Error('데모 빌드가 필요합니다. node topview/build.mjs');
+  if(!response.ok)throw assetError('http',response.url,response.status);
   const {modules,styles,campaignRests,campaignRevisions}=await response.json();
   globalThis.HonroTopview.campaignRevisions=campaignRevisions;
   globalThis.HonroTopview.campaignRests=campaignRests;
@@ -47,7 +48,7 @@ try {
   const css=[...styles,...uiStyles].map(file=>new Promise((resolve,reject)=>{
     const link=document.createElement('link');link.rel='stylesheet';link.href=new URL(file,document.baseURI);
     if(startup)link.fetchPriority='low';
-    link.onload=resolve;link.onerror=()=>reject(Error(file));document.head.append(link);
+    link.onload=resolve;link.onerror=()=>reject(assetError('style',link.href));document.head.append(link);
   }));
   // Fetch the module graph concurrently while preserving the native evaluation
   // order. Several decorators capture their predecessor at registration time.
@@ -70,15 +71,16 @@ try {
       preload(urls[i+4]);
       await new Promise(resolve=>setTimeout(resolve,0));
     }
-    await import(url);
+    await import(url).catch(error=>{throw assetError('module',url,undefined,error);});
     if(ui&&url.pathname.endsWith('/install.mjs'))(await ui).bindUi(globalThis.HonroTopview);
   }
   await globalThis.HONRO_APP_READY;
   if(cteEditorTest)await globalThis.HonroApp.launchCteEditorTest();
   else performance.mark('honro-game-background-ready');
 } catch(error) {
-  console.error(error);
+  noteEntry('boot',error);
   if(cteEditorTest){
+    console.error(error);
     const {reportCtePlaytest}=await import('./cte/editor-playtest.mjs');
     reportCtePlaytest('error',error);
     const message=document.createElement('p');

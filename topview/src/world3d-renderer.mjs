@@ -1,3 +1,4 @@
+import {entryRenderer,noteEntry} from './entry-assets.mjs';
 // One GPU slot for the game document, including the title. CPU field builders
 // never request it. A detached canvas can still own a live WebGL context.
 import {THREE} from '../characters/world-api.mjs';
@@ -71,7 +72,10 @@ export function openRenderer(canvas,name,owner){
   let gl,listeners,timer,recoveryFrame;
   function create(){
     gl=canvas.getContext('webgl2',{antialias,alpha,powerPreference:'high-performance'});
-    if(!gl)throw Error('혼로의 3D 지도를 열려면 WebGL 2가 필요합니다.');
+    if(!gl)throw Object.assign(Error('혼로의 3D 지도를 열려면 WebGL 2가 필요합니다.'),{assetKind:'webgl2'});
+    const info=gl.getExtension('WEBGL_debug_renderer_info');
+    slot.device=gl.getParameter(info?.UNMASKED_RENDERER_WEBGL??gl.RENDERER);
+    entryRenderer(slot.device);
     Object.assign(slot,{gl,canvas,generation:++generation,start:performance.now(),at:0,first:null,frames:0});
     contexts.add(gl);liveCount();record(slot,'created');
     listeners=new AbortController();
@@ -110,6 +114,7 @@ export function openRenderer(canvas,name,owner){
     event.preventDefault();
     if(current!==slot||slot.state==='lost')return;
     record(slot,'lost');slot.state='lost';
+    noteEntry('renderer',{assetKind:'context-lost'});
     cancelAnimationFrame(recoveryFrame);
     if(!owner.rebind)return; // DSS owns its title status and relaunch.
     if(!blocked){
