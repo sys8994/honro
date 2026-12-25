@@ -3,6 +3,15 @@
 import {center} from '../terrain.mjs';
 
 const M=112.5,G=globalThis;
+let veiled=0;
+// White closes over the picture and opens again somewhere else.
+function veil(kind){
+  const el=document.createElement('div');
+  el.setAttribute('aria-hidden','true');
+  el.style.cssText='position:fixed;inset:0;z-index:4;pointer-events:none;background:'+(kind==='dark'?'#0a0c0e':'radial-gradient(circle at 50% 46%,#f3f5f2 30%,#dfe5e3)');
+  document.body.append(el);
+  el.animate([{opacity:1},{opacity:.96,offset:.3},{opacity:0}],{duration:matchMedia('(prefers-reduced-motion:reduce)').matches?500:1500,easing:'ease-in'}).finished.finally(()=>el.remove());
+}
 const alive=u=>u&&!u.dead&&u.hp>0;
 
 export function installJourneyField(product){
@@ -17,6 +26,9 @@ export function installJourneyField(product){
     if(!Number.isFinite(z))return true;
     return Math.abs(engine.actorWorld(u).z-z)<=1.1+.45*d;
   };
+  // Whoever has walked or been thrown down past a height, feet on the ground.
+  product.journeyBelow=(e,level)=>e.b.units.filter(u=>alive(u)&&!u.flying&&!u.honroCivilian&&
+    (e.b.phase!=='flight'||u.side!==0||u.id!==e.b.active)&&e.actorWorld(u).z<level);
   // Stand someone on an authored site, on its own floor, beside whoever is there.
   product.journeyPlace=(e,u,id,keep)=>{
     const {space}=product,site=space.point(id),others=e.b.units.filter(v=>v!==u&&alive(v));
@@ -39,6 +51,7 @@ export function installJourneyField(product){
   product.journeyStep=(app,dt)=>{
     const e=app.engine,b=e.b,s=b.honroJourney;
     e.combat3d?.scenery?.stage?.(e);
+    if(s.veil&&s.veil.n!==veiled){veiled=s.veil.n;if(dt>0)veil(s.veil.kind);}
     if(!(dt>0)||app.dialogue)return;
     for(const [id,walk] of Object.entries(s.walks)){
       const u=e.unit(id);
@@ -79,4 +92,15 @@ export function projectJourney(b,space){
     else throw Error(`${space.map.meta.title} · 배치 소켓 없음 ${m.id}`);
   }
   G.HonroAct2Journey.prepareFresh(b);
+  // The way out of the last chapter is the way into this one.
+  const way=G.HonroAct2Journey.spec(b).entry?.[G.HonroApp?.profile?.honroAct2Ways?.[b.honroStage-1]];
+  if(way&&anchors[way]){
+    const start=space.point('start');
+    for(const u of b.units.filter(u=>u.side===0)){
+      const p=center(u),q=space.free({...anchors[way],x:anchors[way].x+p.x-start.x,y:anchors[way].y+p.y-start.y},u.r,false,b.units.filter(v=>v!==u));
+      if(!q)continue;
+      const f=space.surface({x:q.x,y:q.y,surfaceId:anchors[way].surfaceId})??anchors[way];
+      Object.assign(u,{x:q.x,y:q.y+u.h/2,tvCteSupport:{x:q.x,y:q.y,z:f.z,surfaceId:f.surfaceId}});
+    }
+  }
 }

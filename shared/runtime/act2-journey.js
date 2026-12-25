@@ -166,11 +166,12 @@ const verbs={
  leave:(app,v)=>{for(const id of list(v)){const b=app.engine.b,u=b.units.find(q=>q.id===id);if(!u)continue;state(b).hidden[id]=u;b.units=b.units.filter(q=>q!==u);b.queue=b.queue.filter(q=>q!==id);delete state(b).walks[id];}b0(app);},
  warp:(app,v,ctx)=>{const e=app.engine,b=e.b,group=v.who==='party'?heroes(b):v.from?heroes(b).filter(u=>within(b,u,point(b,v.from),v.r??3)):[e.active].filter(hero);
   for(const u of group)field()?.journeyPlace?.(e,u,v.to,v.keep&&point(b,v.keep));
-  state(b).veil={kind:v.veil||'mist',at:b.time||0,units:group.map(u=>u.id)};ctx.warped=true;},
+  if(group.length)state(b).veil={kind:v.veil||'mist',at:b.round,n:(state(b).veil?.n||0)+1};ctx.warped=true;},
  mark:(app,v)=>{const m=marker(app.engine.b,v.id);if(m)m.collected=!!v.collected;},
  heal:(app,v)=>{const e=app.engine;for(const u of heroes(e.b)){u.hp=Math.min(u.maxHp,u.hp+Math.round(u.maxHp*(v.hp||0)));u.focus=Math.min(u.maxFocus,u.focus+Math.round(u.maxFocus*(v.focus||0)));}},
  sound:(app,v)=>app.engine.emit('sound',{name:'journey',cue:v}),
- hold:()=>{}
+ // A choice the next chapter starts from.
+ remember:(app,v)=>{(app.profile.honroAct2Ways??={})[app.engine.b.honroStage]=v;}
 };
 const b0=app=>{app.engine.b.sceneVersion=(app.engine.b.sceneVersion||0)+1;};
 function run(app,effects,ctx={}){
@@ -215,6 +216,12 @@ function use(app,m){
    verbs.free(app,m.target);memory(b).rescued.push(person.id);
   }
   O?.interact(b,s.id,e.active,{rescue:s.kind==='rescue'});
+  // Work that one pair of hands knows and the others only manage.
+  if(s.effort){
+   const c=state(b).counts,key='effort:'+s.id;
+   c[key]=(c[key]||0)+1/(s.effort[e.active.cls]??s.effort.any??1);
+   if(c[key]<.99){speak(app,'events.'+s.id+'-again',words(b,'events.'+s.id+'-again'));e.finishAction();app.dirty=true;return true;}
+  }
   complete(app,s,e.active,'use');
   if(s.free){app.checkMission(e);app.dirty=true;return true;}
  }
@@ -254,6 +261,17 @@ function rules(app){
   if(app.dialogue)return;
  }
 }
+// White mist gives everyone back to the place they set out from.
+function mist(app){
+ const e=app.engine,b=e.b,m=spec(b).mist,f=field();
+ if(!m||!f?.journeyBelow||m.until&&test(b,m.until))return;
+ let walked=false;
+ for(const u of f.journeyBelow(e,m.below)){
+  if(!f.journeyPlace(e,u,m.to))continue;
+  if(hero(u)){walked=true;state(b).veil={kind:'mist',at:b.round,n:(state(b).veil?.n||0)+1};}
+ }
+ if(walked&&!state(b).flags.misted){flag(b,'misted');speak(app,'events.misted',words(b,'events.misted'));}
+}
 function tick(app,dt){
  const e=app.engine,b=e.b;
  if(!active(b)||['won','lost'].includes(b.phase))return;
@@ -262,6 +280,7 @@ function tick(app,dt){
  const a=memory(b),party=heroes(b);
  if(e.active?.side===0)a.viewerId=e.active.id;
  if(spec(b).firstSpirit)A.firstSpiritEncounter(app,party);
+ mist(app);
  rules(app);
  for(let guard=0;guard<8;guard++){
   const next=readySteps0(b).find(s=>!a.done[s.id]&&satisfied(b,s));

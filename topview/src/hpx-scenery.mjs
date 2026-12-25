@@ -9,6 +9,8 @@ const groups={
   stone:['rock_small','schist','cave-fallen-rock'],outcrop:['rock_large','erratic','bedrock','bedrock-slab','washstones','terrace_wall','rim-schist','cave-stone-house','cave-stone-column','cave-stalagmite','stone-offering-altar','altar'],
   // The pass (rebirth/m1): a roped stack any arrow lets go, and the path lamps nothing breaks.
   logpile:['log-pile'],lantern:['pass-lamp'],
+  // Act 2: a spirit cord on its stake.
+  knot:['act2-knot'],
   plank:['cargo_crate','cargo','cut-log','stump'],logs:['firewood-stack','deadfall'],pottery:['cave-jar'],
   sack:['cargo_basket','cargo_sack'],lamp:['stone_lantern'],cairn:['seonang-cairn'],
   house:['hut','shed','cave-lean-house'],stockade:['palisade'],timber:['lookout','pier','grain_cart','broken_pier','tavern-daybed','cave-timber-gateway','bell_rack','well','ruin_gate'],
@@ -17,11 +19,11 @@ const groups={
   ritual:['shrine','ritual_rope','funeral_flags','sacred-zelkova','ancient-guardtree','guardtree']
 };
 const families=new Map(Object.entries(groups).flatMap(([k,list])=>list.map(id=>[id,k])));
-const strength={tree:182,brush:48,stockade:145,fieldstone:232,stone:222,plank:96,logpile:24,logs:107,
+const strength={tree:182,brush:48,stockade:145,fieldstone:232,stone:222,plank:96,logpile:24,knot:24,shade:6,logs:107,
   pottery:43,sack:61,lamp:205,cairn:137,house:244};
 const stone=new Set(['stone','outcrop','lamp','lantern','cairn','granite','fieldstone']);
 const material=family=>stone.has(family)?'rock':family==='pottery'||family==='ceramic'?'pottery':
-  ['foliage','sack','brush','seop','ornament'].includes(family)?'brush':'wood';
+  ['foliage','sack','brush','seop','ornament','shade'].includes(family)?'brush':'wood';
 const fixed=/^(rest-|v4-|grove-vow-|ledger-|tavern-)|^(seonang|landing-stone-lantern)$/;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const norm=v=>Math.hypot(v.x,v.y,v.z);
@@ -36,11 +38,12 @@ export function sceneryRows(packet){
   const mounted=new Set((packet.placements??[]).filter(p=>p.mount?.parent&&p.asset!=='tavern-eave-lantern').map(p=>p.mount.parent));
   for(const r of packet.placements??[]){
     if(r.kind!=='doodad')continue;
-    const family=families.get(r.asset)??(r.asset.startsWith('jangseung-')?'timber':null);
+    // `shade-…` only looks like the thing it copies: any touch undoes it.
+    const family=r.id.startsWith('shade-')?'shade':families.get(r.asset)??(r.asset.startsWith('jangseung-')?'timber':null);
     if(!family)continue;
     const size=r.scale??1;
-    const protect=mounted.has(r.id)||fixed.test(r.id)||stage===5&&['lamp','cairn'].includes(family)||
-      stage===8&&family==='house'||family==='stone'&&(r.radius>1.18||size>1.5);
+    const protect=family!=='shade'&&(mounted.has(r.id)||fixed.test(r.id)||stage===5&&['lamp','cairn'].includes(family)||
+      stage===8&&family==='house'||family==='stone'&&(r.radius>1.18||size>1.5));
     const height=family==='tree'?5:family==='house'?3:family==='foliage'?.58:family==='lamp'?1.05:
       family==='ornament'||family==='ceramic'?.28:1.12;
     const radius=family==='tree'?.22*size:Math.max(.14,r.radius??.25);
