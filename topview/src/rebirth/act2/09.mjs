@@ -1,5 +1,6 @@
 import {cavern,polar} from './palettes.mjs';
 import {createVigil} from './vigil.mjs';
+import {engrave} from './carving.mjs';
 const c=(...v)=>v;
 
 // Where the candles stand: loosely round the bell, close by what was brought, and
@@ -25,8 +26,11 @@ export default {
     middle:c(.007,.010,.016),rim:c(.012,.016,.023),glow:c(.018,.022,.030),ember:c(.10,.050,.022),earth:c(.026,.022,.020),
     fogColor:c(.011,.014,.021),fogGlow:c(.075,.046,.028),fogShape:[.0075,.07,0,.0026],hollow:[-6,9,.04,2],halo:1.5,exposure:1.72,
     lightsTint:c(.015,.004,-.009)}],
-  traits:{underground:true,rock:'verdigris',damp:[0,4],lamp:{power:2.2,reach:1.8}},
+  traits:{underground:true,rock:'verdigris',damp:[0,4],lamp:{power:2.2,reach:1.8},moving:['seat']},
   dress(ctx){
+    // What the bell has been standing on all this time.
+    engrave(ctx,ctx.moving('seat'),{at:[67.4,1.58,58.75],into:[-1,0,0],width:2.35,file:'seat.webp',reach:5});
+    ctx.light({at:[67.2,1.2,60.6],color:0xffa050,intensity:16,reach:6,flicker:.5,halo:0});
     // A draught from the way out: every flame lies over to the west.
     play=createVigil(ctx,places(ctx),{lean:[-.46,.08],size:.27,water:{x:bell[0],y:bell[1],r:18,level:ctx.at(60,70,0).y+.085}});
     for(const [x,y,v] of [[60,70,46],[49.6,66.8,30],[71,68,30],[50.6,55,20],[69.6,53,20],[60,47.6,20]])ctx.light({at:[x,y,1.3],color:0xffa050,intensity:v,reach:14,flicker:.5,halo:0});
