@@ -3,8 +3,7 @@
   "name": "세 번 나온 바위",
   "steps": [
     {"id":"sign","kind":"interact","label":"겹쳐 새긴 획","title":"그림자가 아닌 길표","nowhere":true,
-     "verb":{"mage":"획 풀기","any":"획 긁어내기"},"effort":{"mage":1,"any":3},
-     "effects":[{"wake":"cart"}]},
+     "verb":{"mage":"획 풀기","any":"획 긁어내기"},"effort":{"mage":1,"any":3}},
     {"id":"out","kind":"reach","label":"산 아래로","title":"산을 빠져나간다","at":["exit-low","exit-high"],"radius":3.6,
      "effects":[{"if":{"near":"exit-high","r":4.2},"remember":"high"},{"if":{"not":{"near":"exit-high","r":4.2}},"remember":"low"}]}
   ],
@@ -23,7 +22,7 @@
     {"id":"b-spirits","when":{"flag":"shade-b"},"do":[{"spawn":"shade-b"}]},
     {"id":"first-shade","when":{"any":[{"flag":"shade-a"},{"flag":"shade-b"}]},"do":[{"say":"shade"}]},
     {"id":"all-clear","now":true,"when":{"done":"sign"},"do":[{"set":["shade-a","shade-b","open"]}]},
-    {"id":"after-bell","when":{"done":"sign"},"do":[{"spawn":"after-bell"}]}
+    {"id":"after-bell","when":{"done":"sign"},"do":[{"spawn":["cart","after-bell"]}]}
   ],
   "contract": {},
   "narrative": {
