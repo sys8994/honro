@@ -1,6 +1,6 @@
 // What the mountain sounds like on the way up: insects low in the wood, the
 // falls growing through the gorge, wind on the open crest. One stream recording
-// and two short written loops, mixed eight times a second by where she stands.
+// and two short written loops, mixed eight times a second by where he stands.
 import {PASS} from './pass.mjs';
 import {ambientSamples,createWaterAmbience} from '../../ui2-rest-audio.mjs';
 

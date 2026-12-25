@@ -187,7 +187,7 @@ export function createSeoloRestBow(entry,floor,daybed){
           desiredWrist.lerp(kneeAt,restWeight);
           desiredTurn.slerp(seoloSeatTurn(entry,hand,'l',ahead,1,loose?.fingers),restWeight);
         }
-        const held=seat&&sitsLoose(entry)&&freeHand(entry,1-smoothstep(time,preparation?.86:9,preparation?1.39:10));
+        const held=sitsLoose(entry)&&freeHand(entry,1-smoothstep(time,preparation?.86:9,preparation?1.39:10));
         if(held){
           // Elbow out and low through the whole reach, never up behind the shoulder.
           const face=entry.root.getWorldQuaternion(turn),ahead=forward.clone().applyQuaternion(face),outside=east.clone().applyQuaternion(face);
@@ -201,7 +201,7 @@ export function createSeoloRestBow(entry,floor,daybed){
         spine.parent.getWorldQuaternion(parentTurn).invert();
         // The seated pickup needs the shoulder over the grip at contact,
         // before the equipment stops resting on the platform.
-        const lean=held?.40:seat?(preparation&&!lowerBow(restTime).inHand?.64:.22):1.53;
+        const lean=held?(seat?.40:.62):seat?(preparation&&!lowerBow(restTime).inHand?.64:.22):1.53;
         turn.setFromAxisAngle(axis.applyQuaternion(parentTurn),reach*lean);
         spine.quaternion.premultiply(turn);
         held?.restore();

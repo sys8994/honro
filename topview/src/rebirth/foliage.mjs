@@ -42,8 +42,9 @@ export function foliageMaterial(material,{sway=.10,thin=vec(1.25,1.15,.62),tint=
           vec3 push=vec3(rbWind.x,-.12,rbWind.y)*w*gust+vec3(sin(t*5.3+spot.x*7.+color.b*9.),cos(t*4.7+spot.z*6.),sin(t*6.1+spot.y*7.))*.07;
           float scale=length(place[0].xyz);
           transformed+=transpose(mat3(place))*push*(rbSway*rbWind.w*color.g/max(scale*scale,1e-4));
+          // Low growth ends at its horizon, and lies down where a lens stands in it.
           ${fade>0?`float d=distance(root,cameraPosition);
-          transformed*=1.-smoothstep(rbFade*.78,rbFade,d);`:''}
+          transformed*=smoothstep(.55,1.9,d)*(1.-smoothstep(rbFade*.78,rbFade,d));`:''}
           vRbField=root.xz;
           vRbShade=fract(sin(dot(floor(root.xz*3.),vec2(12.9898,78.233)))*43758.5453);
         }`);

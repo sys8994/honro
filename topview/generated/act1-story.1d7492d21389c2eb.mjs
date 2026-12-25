@@ -240,7 +240,7 @@ function firstYeonmokResponse(app,now,node){
   b.honroState.yeonmokResponse=true;app.dirty=true;
  }
  if(!response||now>=response.until)return false;
- present(node,app,['설오','움직인다. 숲으로 들기 전에 잡아야겠어.'],'yeonmok-first-response',()=>{response.until=now;});
+ present(node,app,['설오','곧장 이리로 온다. 더 붙기 전에 쏘아야겠어.'],'yeonmok-first-response',()=>{response.until=now;});
  return true;
 }
 const scaleTrialVisible=new WeakMap();
@@ -720,7 +720,7 @@ function openFresh(app,proceed,{debugReplay=false}={}){
   onCancel:()=>product?.cancelOpeningRest?.(app,p)},()=>{
   // The prologue replaces the old map scene. The tavern arrival remains pending.
   const seen=p.seen??={};seen[seenId]=true;seen[mapSceneId]=true;
-  if(debugReplay){delete seen['rest-interlude-v1-1'];delete seen['rest-interlude-v1-1-tavern'];}
+  if(debugReplay)for(const id of ['rest-interlude-v1-1','rest-interlude-v1-1-tavern','rest-arrival-talk-v1-1'])delete seen[id];
   product?.finishOpeningRest?.(app,p);
   app.screen=original;app.persist();proceed();
  });

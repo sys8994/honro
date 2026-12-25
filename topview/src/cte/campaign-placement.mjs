@@ -47,7 +47,7 @@ export function cteCampaignMap(packet,manifest,index) {
   for(const id of required)anchor(id);
   if(!manifest.placements['p-archer'])bad('p-archer','설오 출발 소켓이 없습니다.');
   for(const id of Object.values(manifest.placements))anchor(id);
-  const readSites=rows=>Object.fromEntries(Object.entries(rows).map(([id,{site,kind,role,elite,level,name,scale,altitudeAt,airOffset=1.8}])=>{
+  const readSites=rows=>Object.fromEntries(Object.entries(rows).map(([id,{site,look,kind,role,elite,level,name,scale,altitudeAt,airOffset=1.8}])=>{
     if(typeof role!=='string'||!role||kind!==undefined&&typeof kind!=='string')
       bad(id,'기존 배우의 종류와 그룹 ID를 지정하세요.');
     // MONSTER-CORE: every monster site authors its own level (elite = one level higher).
@@ -57,7 +57,15 @@ export function cteCampaignMap(packet,manifest,index) {
     if(name!==undefined&&(typeof name!=='string'||!name.trim()))bad(id,'이름을 확인하세요.');
     if(scale!==undefined&&!(monster&&Number.isFinite(scale)&&scale>=.7&&scale<=1.6))bad(id,'몬스터 배율(0.7~1.6)을 확인하세요.');
     if(altitudeAt&&(!Number.isFinite(airOffset)||airOffset<.5||airOffset>8))bad(id,'비행 높이 오프셋을 확인하세요.');
-    return [id,{...authored(site,id),kind,role,...(elite?{elite}:null),...(monster?{level}:null),...(name?{name}:null),...(scale?{scale}:null),...(altitudeAt?{airZ:anchor(altitudeAt).z+airOffset}:null)}];
+    const at=authored(site,id);
+    // What it has its mind on when the battle opens: the body starts out facing that.
+    let heading;
+    if(look!==undefined){
+      const dx=pointPair(look)?(look[0]-ox)/m-at.x:NaN,dy=pointPair(look)?(look[1]-oy)/m-at.y:NaN,away=Math.hypot(dx,dy);
+      if(!(away*m>=.3))bad(id,'바라보는 곳을 자리에서 떨어진 월드 XY로 지정하세요.');
+      heading={x:dx/away,y:dy/away};
+    }
+    return [id,{...at,kind,role,...(heading?{heading}:null),...(elite?{elite}:null),...(monster?{level}:null),...(name?{name}:null),...(scale?{scale}:null),...(altitudeAt?{airZ:anchor(altitudeAt).z+airOffset}:null)}];
   }));
   const legacy=({x,y,z,surfaceId})=>({x:x*map.cell,y:y*map.cell,z,surfaceId});
   const convoy=(manifest.convoy??[]).map((site,index)=>legacy(authored(site,`convoy/${index}`)));

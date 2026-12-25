@@ -4,12 +4,25 @@ const cueOrder=['knot','boundary','presence','silhouette','tacticalStart','disco
 const targetTypes={
   knot:prop=>prop.mountPoint&&prop.asset.startsWith('soul-knot-'),
   lantern:prop=>prop.mountPoint&&prop.visual?.act1Model?.mount==='eave',
-  presence:prop=>prop.visual?.act1Model&&!prop.blocksMovement&&!prop.blocksProjectile&&!prop.mountPoint,
-  silhouette:prop=>!prop.blocksMovement&&!prop.mountPoint,
 };
+const pair=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
 const center=({x,y,width,height})=>[x+width/2,y+height/2];
 
-export function compileTavernV4(source,locations,placements,start){
+// A trail through authored points, close enough together to walk on.
+function through(controls){
+  const curve=new THREE.CatmullRomCurve3(controls.map(([x,y])=>new THREE.Vector3(x,y,0))),trail=[];
+  for(let i=1;i<controls.length;i++){
+    const count=Math.ceil(Math.hypot(controls[i][0]-controls[i-1][0],controls[i][1]-controls[i-1][1])/.15);
+    for(let j=0;j<count;j++){
+      const v=curve.getPoint((i-1+j/count)/(controls.length-1));
+      trail.push([v.x,v.y]);
+    }
+  }
+  trail.push(controls.at(-1));
+  return trail;
+}
+
+export function compileTavernV4(source,locations,placements,start,actorSites={}){
   const byId=new Map();
   for(const location of locations){
     if(byId.has(location.id))throw Error(`Tavern V4 duplicate Location: ${location.id}`);
@@ -20,25 +33,16 @@ export function compileTavernV4(source,locations,placements,start){
     if(!row)throw Error(`Tavern V4 missing Location: ${id}`);
     return row.rect;
   }
-  const {path,cues,targets}=source.departure;
+  const {path,cues,targets,deer}=source.departure;
   const seatId=source.seatId;
   if(!placements.some(prop=>prop.id===seatId&&prop.asset==='tavern-daybed'))
     throw Error(`Tavern V4 missing daybed: ${seatId}`);
   if(!Array.isArray(path)||path.length<2||new Set(path).size!==path.length)
     throw Error('Tavern V4 requires unique ordered route Locations');
   const controls=[...path.map(id=>center(location(id))),start];
-  const route=[];
   if(controls.some(([x,y],i)=>i&&Math.hypot(x-controls[i-1][0],y-controls[i-1][1])<.2))
     throw Error('Tavern V4 consecutive route controls are too close');
-  const curve=new THREE.CatmullRomCurve3(controls.map(([x,y])=>new THREE.Vector3(x,y,0)));
-  for(let i=1;i<controls.length;i++){
-    const count=Math.ceil(Math.hypot(controls[i][0]-controls[i-1][0],controls[i][1]-controls[i-1][1])/.15);
-    for(let j=0;j<count;j++){
-      const v=curve.getPoint((i-1+j/count)/(controls.length-1));
-      route.push([v.x,v.y]);
-    }
-  }
-  route.push(start);
+  const route=through(controls);
   if(new Set(cueOrder.map(key=>cues?.[key])).size!==cueOrder.length)
     throw Error('Tavern V4 cues require distinct Locations');
   const triggerRects=Object.fromEntries(cueOrder.map(key=>{
@@ -53,10 +57,13 @@ export function compileTavernV4(source,locations,placements,start){
     return [key,{id,...(prop.mountPoint??{x:prop.x,y:prop.y,z:prop.z})}];
   }));
   const seat=center(location(source.seatLocation));
+  const stands=actorSites[deer?.actor]?.site;
+  if(!pair(stands)||!Array.isArray(deer.path)||deer.path.length<2||!deer.path.every(pair))
+    throw Error(`Tavern V4 missing deer or the way it goes: ${deer?.actor}`);
   const innkeeper=center(location(source.hostLocation));
   const sockets=Object.fromEntries(['campfire','departure'].map(role=>
     [role,center(location(source.objectLocations?.[role]))]));
-  return {route,seat,seatId,innkeeper,sockets,cues:{version:4,triggerRects,targets:points}};
+  return {route,seat,seatId,innkeeper,sockets,cues:{version:4,triggerRects,targets:points,deer:{actor:deer.actor,route:through([...deer.path,stands])}}};
 }
 
 function includes({x,y,width,height},point){
@@ -91,8 +98,8 @@ export function resolveTavernV4(cues,route){
   return {...cues,...distancesByCue,knotStop:distancesByCue.knot,knot:[x,y],knotZ:z};
 }
 
-// Seconds since she crossed the boundary, heard the bracken and saw the shape;
-// below zero while each is still ahead.
+// Seconds since the lamp behind him went out, since the bell up the road was
+// pulled, and since the deer came in sight; below zero while each is ahead.
 export function tavernV4Beats({crossing,listening,sighting}){
   const smooth=THREE.MathUtils.smoothstep;
   const extinguish=smooth(crossing,.12,.66);
@@ -100,19 +107,13 @@ export function tavernV4Beats({crossing,listening,sighting}){
   return {
     night:smooth(crossing,0,4.2),
     lantern:(1-extinguish)*flicker,
+    gust:smooth(crossing,-.3,.25)*(1-smooth(crossing,.9,3.6)),
     lanternGlance:smooth(crossing,.11,.43)*(1-smooth(crossing,.83,1.49)),
-    listen:smooth(listening,.07,.34)*(1-smooth(listening,.98,1.68)),
-    rustle:smooth(listening,0,.08)*(1-smooth(listening,.23,.75))*Math.sin(listening*24),
-    ready:smooth(listening,.42,1.22),
-    glance:smooth(sighting,-.08,.24)*(1-smooth(sighting,.70,1.30)),
-    glimpseFraming:smooth(sighting,-.66,-.21)*(1-smooth(sighting,.66,1.26)),
-    silhouette:sighting>=0&&sighting<.66?sighting/.66:null,
+    // He turns to it, calls, and keeps an ear on the quiet that answers.
+    listen:smooth(listening,.05,.34)*(1-.55*smooth(listening,1.5,2.4))*(1-smooth(listening,4.1,5.2)),
+    glance:smooth(sighting,-.35,.25)*(1-smooth(sighting,1.7,2.9)),
     crossing,listening,sighting,
   };
-}
-
-export function tavernGlimpsePosition(target,phase){
-  return {x:target.x+.64-phase*.93,y:target.y-.34-phase*.29};
 }
 
 // Centre the authored event and Seolo in the narrow portrait field. The

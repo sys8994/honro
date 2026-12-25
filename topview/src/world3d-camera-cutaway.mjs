@@ -165,12 +165,13 @@ export function observedLayer(spans,reference){
 // Gate the shared mask by actual physical eye-to-body intersection. Only the
 // visual mask/picking consult it; the collision packet is never modified.
 // Structural rock between the eye and the actor is a real occlusion: the
-// tactical mask opens only props, decks and foliage.
-export function tacticalCutawayTarget(collision,position,foot,height,radius){
+// tactical mask opens only props, decks and foliage. Needles are in no
+// collision packet; `veiled(eye,body)` answers for them where a map can tell.
+export function tacticalCutawayTarget(collision,position,foot,height,radius,veiled){
   if(!collision||!foot||!Number.isFinite(height)||height<=0)return null;
   const eye={x:position.x,y:position.z,z:position.y};
   const center={...foot,z:foot.z+height*.6};
-  if(!collision.occluded(eye,center,0,f=>f.kind!=='water'))return null;
+  if(!collision.occluded(eye,center,0,f=>f.kind!=='water')&&!veiled?.(eye,center))return null;
   if(collision.occluded(eye,center,0,structuralTerrain))return null;
   return {point:new THREE.Vector3(center.x,center.z,center.y),floor:foot.z+.035,
     tactical:true,width:Math.max(.68,Math.min(1.25,Math.hypot(radius||.28,height*.52)+.2))};

@@ -39,7 +39,8 @@ export function bindWalk(host,{blocked,look}){
     if(!keys[event.code]||event.ctrlKey||event.metaKey||event.altKey||blocked()||
       event.target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])'))return;
     event.preventDefault();
-    if(!event.repeat){held.add(event.code);read();}
+    // A key already down when the walk begins, or a menu closes, still counts.
+    held.add(event.code);read();
   },{...options,capture:true});
   window.addEventListener('keyup',event=>{if(held.delete(event.code))read();},{...options,capture:true});
   window.addEventListener('blur',event=>{if(event.target===window)release();},options);

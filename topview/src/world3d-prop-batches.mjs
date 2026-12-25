@@ -248,9 +248,11 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     return batch;
   }
 
-  function writeCoefficients(attribute,slot,values,changed){
+  // A slot left behind by a compaction was never sent, though its values still
+  // stand in the array: whoever takes a slot anew always sends its own.
+  function writeCoefficients(attribute,slot,values,changed,fresh=false){
     const offset=slot*4,{array}=attribute;
-    if(values.every((n,i)=>Math.fround(n)===array[offset+i]))return;
+    if(!fresh&&values.every((n,i)=>Math.fround(n)===array[offset+i]))return;
     array.set(values,offset);
     changed.add(slot);
     return true;
@@ -307,8 +309,8 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     }
     if(batch.kind){
       const {propDeform,propContact}=batch.mesh.geometry.attributes;
-      if(writeCoefficients(propDeform,slot,entry.coefficients?.deform??zeroCoefficients,batch.changedDeform))depthChanged=true;
-      if(writeCoefficients(propContact,slot,entry.coefficients?.contact??zeroCoefficients,batch.changedContact))depthChanged=true;
+      if(writeCoefficients(propDeform,slot,entry.coefficients?.deform??zeroCoefficients,batch.changedDeform,fresh))depthChanged=true;
+      if(writeCoefficients(propContact,slot,entry.coefficients?.contact??zeroCoefficients,batch.changedContact,fresh))depthChanged=true;
     }
     if(depthChanged)markDirty(batch);
   }

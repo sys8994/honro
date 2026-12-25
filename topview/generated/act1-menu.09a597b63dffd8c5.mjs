@@ -5,7 +5,6 @@ import{yieldIfNeeded}from"../../web/runtime/load-data.36ebfa6c4287ef7a.js";(func
   // The broad pine crown language follows the approved environment SVGs;
   // existing artwork and the shared combat renderer are intentionally untouched.
   const variants = Object.freeze(['forest', 'river', 'cliff', 'temple', 'cave', 'dawn']);
-  const layers = Object.freeze(['surface', 'underground']);
   const cache = new Map();
   const palettes = {
     forest: { sky: '#102329', horizon: '#65746a', ridge: '#29434a', mist: '#a5b1a0', land: '#172925', light: '#5a6251', pine: '#142b26', leaf: '#355143' },
@@ -341,176 +340,17 @@ import{yieldIfNeeded}from"../../web/runtime/load-data.36ebfa6c4287ef7a.js";(func
     }
   }
 
-  function atlasRelief(id) {
-    // Individually drawn, landscape-scale mountain systems. The empty river
-    // basin belongs to the route/pin layer; this painting never knows progress.
-    const wash = `url(#${id}-ridge)`, face = `url(#${id}-stone)`, ink = `url(#${id}-ink)`;
-    return group('painted-mountain-systems',
-      group('northwestern-folds',
-        path('M-35 221C17 205 36 164 72 154Q111 148 138 119Q160 92 174 91L190 95Q201 109 204 124L224 130L253 123Q269 90 300 89L321 63 340 69Q359 110 387 113L418 106Q450 63 482 64Q491 42 504 44L522 51 524 72Q541 91 567 98L594 89Q621 69 640 87C667 112 669 146 704 157Q749 181 801 195L833 246Q706 270 654 266C582 284 531 255 450 275S296 258 223 269 63 257-35 292Z', wash) +
-        path('M20 242C57 228 62 193 94 183L136 169 156 142 180 123Q193 144 217 157L254 153Q264 125 289 124L309 106 326 111Q342 151 374 158L423 144Q436 123 460 116L492 80 507 82Q521 120 552 138L592 133 620 113 638 121C659 152 647 174 690 195L737 232Q621 239 568 253L458 269 358 254 241 280 131 260 20 281Z', wash, 'opacity=".42"') +
-        path('M174 91L190 95Q207 137 229 150L247 153C225 166 209 180 197 207L171 225Q172 188 164 175L176 148 166 142 138 176 107 185 80 215 58 223 76 183 119 156 138 119Z M321 63L340 69Q349 99 373 113L384 129 362 120 341 104 326 92 313 130 288 159 279 194 251 223 262 174 274 147 292 126 300 89Z M504 44L522 51Q527 90 554 114L575 121 589 147 566 143 541 125 526 102 511 88C500 128 490 151 463 169L452 202 427 218 439 177 471 136 482 98Z M620 113L638 121Q649 144 652 165L676 187 651 183 628 163 619 147 605 170 578 185 565 213 542 224 555 188 592 158Z', face) +
-        path('M187 101Q200 140 192 166L180 185Q192 215 214 225L250 239C202 234 174 223 163 200L175 169Z M331 83C348 117 333 139 340 164L357 192 381 208Q348 205 329 181L312 156 322 132Z M510 68C524 107 507 146 515 173L542 207 581 224Q530 221 507 199L486 177 490 149Z M639 135C644 166 671 187 684 204L722 216 690 218 658 204 635 183 621 169Z', ink) +
-        path('M37 255C109 229 152 244 203 241M247 248C314 220 367 250 412 240M429 252C505 227 569 244 606 235M587 255C649 236 710 250 769 239', 'none', 'stroke="#91a08a" stroke-width="3" stroke-opacity=".12" stroke-linecap="round"')) +
-      group('northern-granite-spine',
-        path('M842 253C884 235 901 206 935 202L959 180 987 183Q1005 154 1032 145L1051 108 1077 108 1093 128 1112 122 1136 83 1155 80 1173 107 1198 102 1219 69Q1219 42 1231 44L1248 39 1262 56 1264 80 1274 99 1298 117 1320 118 1339 141 1366 150 1383 134 1403 139 1422 171 1451 174 1480 201 1516 213 1530 239 1571 255 1590 285C1505 308 1451 287 1388 305S1261 281 1190 286 1071 267 993 284 893 279 842 289Z', wash) +
-        path('M963 240L993 222 1014 182 1039 171 1063 134 1079 140 1082 166 1111 166 1149 112 1161 121 1170 150 1211 146 1245 84 1265 139 1301 150 1327 181 1359 191 1387 173 1403 192 1431 209 1465 233 1504 244 1557 281C1457 293 1401 283 1360 285L1260 295 1169 272 1098 288 1026 273 946 277Z', wash, 'opacity=".4"') +
-        path('M1051 108L1077 108 1093 128 1080 140 1067 123 1058 151 1043 184 1018 197 1002 227 975 245 1000 205 1011 174 1032 145Z M1136 83L1155 80 1173 107 1172 126 1155 108 1146 117 1131 151 1102 184 1088 224 1067 236 1077 199 1110 154Z M1219 69L1231 44 1248 39 1262 56 1274 99 1298 117 1320 118 1339 141 1322 152 1295 137 1277 128 1252 79 1240 69 1229 111 1208 149 1201 185 1166 221 1145 230 1163 192 1185 153 1198 102Z M1383 134L1403 139 1422 171 1451 174 1480 201 1471 211 1445 193 1415 190 1393 162 1381 177 1356 212 1329 234 1348 204 1366 150Z', face) +
-        path('M1248 54C1261 102 1251 129 1269 164L1300 193 1310 230 1341 256Q1284 248 1264 219L1255 185 1236 152 1240 114Z M1157 99L1172 126 1170 160 1151 186 1149 220 1127 246 1130 207 1145 171Z M1403 149L1418 176 1412 207 1440 242 1463 256 1420 247 1394 221 1390 190Z', ink) +
-        path('M953 274C1028 250 1117 281 1161 268M1195 272Q1271 257 1328 275M1378 290C1444 267 1497 282 1545 278', 'none', 'stroke="#acb195" stroke-opacity=".1" stroke-width="3" stroke-linecap="round"')) +
-      group('eastern-stone-escarpment',
-        path('M1368 591C1402 566 1418 525 1457 509L1480 475 1477 452 1508 425 1523 389 1542 386 1566 409 1576 444 1603 458 1628 436 1652 443 1672 481 1697 496 1716 532 1737 531 1767 564 1822 582V698Q1730 667 1678 695C1633 711 1597 672 1542 688S1437 656 1371 670Z', wash) +
-        path('M1508 425Q1519 385 1542 386L1566 409 1576 444 1603 458 1594 483 1567 467 1555 432 1536 408 1527 447 1505 478 1496 516 1463 551 1444 556 1465 518 1477 474 1477 452Z M1628 436L1652 443 1672 481 1697 496 1716 532 1692 523 1661 493 1641 465 1631 489 1604 516 1585 561 1558 582 1575 532 1604 491Z', face) +
-        path('M1541 403C1550 445 1535 473 1550 508L1575 540 1561 588 1592 628 1539 612 1526 579 1533 549 1517 512 1518 469Z M1655 456L1672 481 1697 496 1716 532 1746 552 1757 589 1791 610 1741 599 1720 569 1686 552 1666 518Z', ink) +
-        path('M1432 631Q1510 603 1599 647T1781 649', 'none', 'stroke="#8a9d8a" stroke-opacity=".11" stroke-width="3"')) +
-      group('southwestern-wooded-ridges',
-        path('M-25 781C18 763 24 728 55 718Q84 716 107 689L135 681 154 698 176 691Q188 652 215 646L239 626 256 633Q275 669 307 677L330 675 355 704 379 705 392 738 416 749 435 780C481 785 495 827 526 836L558 829 588 843 608 868 641 874 660 905 710 928 730 984Q639 1002 548 982T367 996 198 969 65 948L-25 944Z', wash) +
-        path('M107 689L135 681 154 698 143 711 125 705 105 736 84 748 69 775 34 794 55 757 79 739Z M239 626L256 633Q263 666 282 680L307 677 330 675 355 704 348 718 318 699 290 710 267 694 250 664C239 706 219 722 209 753L180 780 153 788 178 754 195 714 215 689 215 646Z M435 780Q478 787 501 818L526 836 558 829 577 842 550 848 522 858 497 843 482 822 460 808 449 842 417 873 400 905 371 919 386 879 412 843Z M608 868L641 874 660 905 689 919 679 935 649 920 629 898 612 891 593 916 571 940 541 949 564 919Z', face) +
-        path('M250 649C264 689 246 718 260 748L290 775 314 786 283 799 250 777 230 748 234 711Z M454 798C468 833 447 858 468 887L496 912 532 928 491 931 457 910 437 881 440 848Z', ink) +
-        path('M25 869C117 822 201 856 272 833S379 838 424 868M221 929C291 902 344 938 391 927M448 969C524 941 622 969 689 958', 'none', 'stroke="#a4ac8b" stroke-opacity=".1" stroke-width="3" stroke-linecap="round"')) +
-      group('southeastern-long-ridge',
-        path('M1238 977C1295 959 1305 925 1344 916L1371 885 1392 889 1419 862 1443 857 1461 828 1487 818 1506 829 1520 860 1561 868 1583 890 1624 896 1643 918 1676 922 1710 947 1761 951 1824 981V1069H1198Z', wash) +
-        path('M1461 828L1487 818 1506 829 1520 860 1561 868 1583 890 1550 892 1519 877 1494 849 1478 852 1467 881 1436 905 1424 935 1388 953 1401 925 1423 893 1443 857Z M1624 896L1643 918 1676 922 1710 947 1685 950 1654 936 1634 931 1613 919 1594 944 1568 959 1537 967 1562 942 1583 921Z', face) +
-        path('M1498 839L1520 860 1531 892 1516 921 1543 947 1574 959 1525 957 1498 937 1505 909 1493 880Z', ink)) +
-      // Continuous, translucent valley veils dissolve the ink into the map.
-      // Large low-contrast shapes replace repeated decorative contour noise.
-      group('atlas-valley-mist',
-        path('M-30 222C110 205 208 254 322 237S538 230 686 218L811 239 850 283C692 261 622 296 478 275S217 288 116 267L-30 289Z', `url(#${id}-mist)`) +
-        path('M831 256C958 235 1043 269 1167 253S1381 272 1519 259L1579 283C1424 296 1328 307 1208 289S1007 291 831 294Z', `url(#${id}-mist)`) +
-        path('M1397 595C1495 566 1548 627 1648 607S1773 613 1829 625V687C1711 646 1648 681 1552 657S1461 661 1397 641Z', `url(#${id}-mist)`) +
-        path('M-30 900C115 844 245 903 363 886S551 939 713 923L753 974C572 945 521 983 365 948S127 963-30 961Z', `url(#${id}-mist)`) +
-        path('M47 302C179 279 227 305 338 294S550 308 659 293M974 315C1078 306 1119 325 1210 313M1435 700C1536 675 1644 703 1743 684M107 977C204 957 274 983 335 976', 'none', 'stroke="#aab49b" stroke-opacity=".1" stroke-width="2" stroke-linecap="round"')));
-  }
-  function atlasStoneStrata(id) {
-    // Underground retains its chamber geography, without outdoor peak stamps.
-    return group('subterranean-stone-strata',
-      path('M379 147C425 130 438 105 474 100L513 84 542 91 574 75 602 88 614 106 651 111 682 143 722 154Q625 160 591 148L553 162 491 150 427 170Z M826 669L853 631 889 623 918 598 940 607 956 640 989 656 960 669 917 658 890 675Z M1326 981L1370 950 1405 946 1448 914 1482 926 1520 911 1553 933 1572 952 1628 967 1681 988 1576 1001 1519 986 1446 1003Z', `url(#${id}-ridge)`, 'opacity=".48"') +
-      path('M474 100L513 84 542 91 574 75 602 88 614 106 651 111 644 123 602 117 575 97 547 112 515 102 485 121 451 126Z M889 623L918 598 940 607 956 640 938 632 920 616 906 637 879 643Z M1405 946L1448 914 1482 926 1520 911 1553 933 1572 952 1548 945 1522 929 1485 942 1450 933 1420 955Z', `url(#${id}-stone)`, 'opacity=".42"'));
-  }
-  function atlas(layer) {
-    if(layer==='city'&&G.HonroAct3Journey)return G.HonroAct3Journey.atlas();
-    layer = layers.includes(layer) ? layer : 'surface';
-    const key = `atlas:${layer}`;
-    if (cache.has(key)) return cache.get(key);
-    const underground = layer === 'underground', id = `honro-atlas-${layer}`;
-    const base = `<defs>` +
-      `<linearGradient id="${id}-ridge" x2=".14" y2="1"><stop stop-color="#617366" stop-opacity=".70"/><stop offset=".48" stop-color="#455b50" stop-opacity=".65"/><stop offset="1" stop-color="#30483f" stop-opacity="0"/></linearGradient>` +
-      `<linearGradient id="${id}-stone" x2=".2" y2="1"><stop stop-color="#adb095" stop-opacity=".57"/><stop offset=".52" stop-color="#91a08a" stop-opacity=".29"/><stop offset="1" stop-color="#91a08a" stop-opacity="0"/></linearGradient>` +
-      `<linearGradient id="${id}-ink" x2=".2" y2="1"><stop stop-color="#142b2e" stop-opacity=".76"/><stop offset=".65" stop-color="#1b3233" stop-opacity=".63"/><stop offset="1" stop-color="#233a37" stop-opacity="0"/></linearGradient>` +
-      `<linearGradient id="${id}-mist" x2="0" y2="1"><stop stop-color="#aab49b" stop-opacity="0"/><stop offset=".48" stop-color="#aab49b" stop-opacity=".10"/><stop offset="1" stop-color="#aab49b" stop-opacity="0"/></linearGradient>` +
-      `${gradient(`${id}-paper`, underground ? '#15272d' : '#28382f', underground ? '#101b22' : '#172a2b')}<radialGradient cx="50%" cy="50%" r="50%" id="${id}-wash"><stop offset="0" stop-color="${underground ? '#698380' : '#b4aa7c'}" stop-opacity=".2"/><stop offset="1" stop-color="#768573" stop-opacity="0"/></radialGradient></defs>` +
-      path('M0 0H1800V1050H0Z', `url(#${id}-paper)`) +
-      glow(800, 500, 850, 540, `${id}-wash`) +
-      path('M43 99Q365 42 685 77T1331 75L1758 104V954Q1426 1000 1147 969T523 985L41 951Z', 'none', 'stroke="#879580" stroke-opacity=".11" stroke-width="2"');
-    const geography = underground ? group('subterranean-landforms',
-      // Large chamber mouths are centered on the authored map anchors. Passage
-      // branches describe adjacency; the host adds progress-sensitive routes.
-      path('M0 0H1800V1050H0Z', '#293b3e') +
-      path('M0 18L193 73 382 43 557 126 727 91 939 139 1117 71 1332 116 1516 79 1800 143V0H0Z M0 1004L188 974 332 1004 546 948 697 988 891 965 1091 1003 1264 949 1491 972 1651 934 1800 969V1050H0Z', '#4c5b54', 'opacity=".4"') +
-      path('M230 200C389 221 435 374 580 400S925 294 1080 300 1216 420 1320 490 1301 657 1290 765M580 400C620 520 711 610 670 740S398 850 270 890M670 740C914 760 1054 857 1290 765', 'none', 'stroke="#829180" stroke-opacity=".2" stroke-width="132" stroke-linecap="round"') +
-      path('M230 200C389 221 435 374 580 400S925 294 1080 300 1216 420 1320 490 1301 657 1290 765M580 400C620 520 711 610 670 740S398 850 270 890M670 740C914 760 1054 857 1290 765', 'none', 'stroke="#142a32" stroke-width="98" stroke-linecap="round"') +
-      group('stone-gate-chamber', path('M113 131L164 99 253 108 299 147 330 192 302 257 249 286 179 268 118 230 99 172Z', '#162b33') + path('M113 131L164 99 253 108 299 147 318 178 285 155 247 127 174 119 130 150 109 190 99 172Z', '#68766b', 'opacity=".42"')) +
-      group('village-chamber', path('M377 385L414 308 482 289 530 267 612 282 703 302 756 360 739 453 703 495 622 522 537 492 461 508 390 461 365 418Z', '#172e35') + path('M377 385L414 308 482 289 530 267 612 282 703 302 756 360 724 347 687 325 611 306 533 295 490 311 440 333 411 391Z', '#708071', 'opacity=".29"')) +
-      group('waterworks-chamber', path('M495 702L536 634 599 616 683 623 750 654 791 717 769 796 701 832 630 844 558 812 492 770 478 738Z', '#19343d') + path('M495 702L536 634 599 616 683 623 750 654 767 687 737 678 676 649 607 640 551 655 520 703Z', '#687e73', 'opacity=".31"')) +
-      group('temple-chamber', path('M909 284L947 215 1012 176 1091 183 1180 216 1230 282 1218 345 1170 384 1099 405 1010 380 934 386 894 343Z', '#172c34') + path('M909 284L947 215 1012 176 1091 183 1180 216 1230 282 1200 267 1164 241 1084 206 1018 200 968 235 943 282Z', '#778072', 'opacity=".32"')) +
-      group('hoist-chamber', path('M1201 470L1237 416 1311 381 1369 403 1445 430 1479 489 1443 561 1378 589 1307 572 1242 552 1186 512Z', '#192f35')) +
-      group('bell-vault', path('M1075 747L1114 673 1189 633 1261 640 1321 664 1405 661 1470 713 1503 799 1481 863 1420 918 1332 930 1262 910 1184 924 1100 870 1070 812Z', '#13282f') + path('M1075 747L1114 673 1189 633 1261 640 1321 664 1405 661 1470 713 1487 751 1453 735 1395 688 1313 691 1254 667 1199 658 1137 695 1107 750Z', '#6c796e', 'opacity=".32"')) +
-      group('exit-chamber', path('M124 848L181 806 251 811 298 832 353 834 389 883 369 940 304 970 224 959 164 974 112 931 97 885Z', '#1c343b')) +
-      path('M604 461C636 531 693 589 699 643S702 725 670 740 567 790 514 813 371 858 255 905 184 942 151 958', 'none', 'stroke="#628e94" stroke-width="29" stroke-opacity=".18"') +
-      path('M604 461C636 531 693 589 699 643S702 725 670 740 567 790 514 813 371 858 255 905 184 942 151 958', 'none', 'stroke="#95b0a5" stroke-width="3" stroke-opacity=".24"') +
-      path('M811 499L854 457 905 460 941 522 922 576 864 588 829 554Z M879 811L920 853 970 862 1007 824 986 783 938 761Z', '#627164', 'opacity=".22"') +
-      path('M797 517L815 577 858 607 903 592 911 626 875 651 811 608 778 555Z M1537 344L1581 365 1626 336 1634 382 1594 400 1549 389Z', '#819080', 'opacity=".14"') +
-      atlasStoneStrata(id) +
-      path('M471 375H530V383H471Z M478 375V351H483V375Z M519 375V351H524V375Z M460 351Q480 357 501 331 520 353 541 349L535 359H467Z M1040 276H1131V286H1040Z M1051 277V236H1058V277Z M1115 277V236H1122V277Z M1026 236Q1053 245 1085 212 1117 239 1145 232L1135 249H1037Z', '#b5ac84', 'opacity=".28"')) :
-      group('surface-geography',
-        path('M-30 258C159 249 162 339 308 377S420 501 551 519 639 655 755 682 810 794 956 825 1136 880 1215 1069', 'none', 'stroke="#93b8af" stroke-opacity=".07" stroke-width="143"') +
-        path('M-30 258C159 249 162 339 308 377S420 501 551 519 639 655 755 682 810 794 956 825 1136 880 1215 1069', 'none', 'stroke="#7b9c97" stroke-opacity=".37" stroke-width="35"') +
-        path('M-30 258C159 249 162 339 308 377S420 501 551 519 639 655 755 682 810 794 956 825 1136 880 1215 1069', 'none', 'stroke="#c3cbb0" stroke-opacity=".19" stroke-width="3"') +
-        path('M551 519C580 452 668 476 677 392S761 327 788 227M810 748C921 702 980 727 1038 663S1164 647 1214 544', 'none', 'stroke="#91b1a4" stroke-opacity=".23" stroke-width="8"') +
-        atlasRelief(id) +
-        path('M-30 401Q182 398 215 443T407 486M839 892Q1047 862 1088 929T1303 958M1302 352Q1457 316 1506 364T1778 365M845 97Q925 82 996 108', 'none', 'stroke="#aab49b" stroke-opacity=".09" stroke-width="2"') +
-        path('M444 470L471 444 493 451 528 481 518 488 487 462 473 460 454 480Z M1208 521H1299V533H1208Z M1218 524V482H1226V524Z M1283 524V482H1291V524Z M1193 482Q1223 491 1252 457 1281 484 1313 477L1303 494H1203Z', '#d1c199', 'opacity=".3"'));
-    const compass = group('map-compass', `<g transform="translate(1643 158)">` +
-      `<circle r="53" fill="none" stroke="#b5ae8b" stroke-opacity=".18"/>` +
-      path('M0-66L10-10 0-17-10-10Z M0 66L-10 10 0 17 10 10Z', '#b5b295', 'opacity=".6"') +
-      path('M-66 0L-10-7-17 0-10 7Z M66 0L10 7 17 0 10-7Z', '#b5b295', 'opacity=".3"') +
-      `<circle r="5" fill="#b5b295" opacity=".6"/></g>`);
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1050" width="1800" height="1050" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false" data-journey-atlas="${layer}">` + base + geography + compass + '</svg>';
-    cache.set(key, svg);
-    return svg;
-  }
-  // Expanded paper keeps authored places in their original world coordinates.
-  // The surrounding landscape is painted, not a CSS gutter or stretched bitmap.
-  const bookFrame = Object.freeze({ x: -180, y: -105, width: 2160, height: 1260 });
-  function bookAtlas(layer) {
-    const key = `book:${layer}`;
-    if (cache.has(key)) return cache.get(key);
-    let svg = atlas(layer).replace('viewBox="0 0 1800 1050"', 'viewBox="-180 -105 2160 1260"')
-      .replace('width="1800" height="1050"', 'width="2160" height="1260"');
-    const city = layer === 'city', underground = layer === 'underground';
-    const paper = city ? 'city-paper' : `honro-atlas-${layer}-paper`;
-    // Extend the existing paper gradient itself, avoiding a visible join.
-    svg = svg.replace(/M0 0H1800V1050H0Z|M0 0h1800v1050H0z/g, 'M-180 -105H1980V1155H-180Z')
-      .replace(/<path d="M43 99[^>]+\/>/, '');
-    // Move only clipping-edge endpoints outward; authored peaks, settlements
-    // and route landmarks keep their exact positions.
-    if (!city && !underground) svg = svg
-      .replaceAll('M-35 221', 'M-190 221').replaceAll('63 257-35 292Z', '63 257-190 292Z')
-      .replaceAll('M-25 781', 'M-190 781').replaceAll('L-25 944Z', 'L-190 944Z')
-      .replaceAll('1822 582V698', '1990 582V698').replaceAll('1824 981V1069', '1990 981V1165')
-      .replaceAll('M-30 258', 'M-190 258').replaceAll('1215 1069', '1261 1168')
-      .replaceAll('M-30 222', 'M-190 222').replaceAll('L-30 289Z', 'L-190 289Z')
-      .replaceAll('M-30 900', 'M-190 900').replaceAll('963-30 961Z', '963-190 961Z');
-    if (underground) svg = svg
-      .replace('M0 18L193', 'M-180 18L193').replace('1800 143V0H0Z M0 1004', '1980 143V-105H-180Z M-180 1004')
-      .replace('1800 969V1050H0Z', '1980 969V1155H-180Z');
-    if (city) svg = svg
-      .replace('M0 270l126', 'M-180 270L0 270l126').replace('v303H0z', 'h180v303H-180z')
-      .replace('M0 326q274', 'M-180 326L0 326q274').replace('v244H0z', 'h180v244H-180z')
-      .replace('M-30 796q231', 'M-180 796L-30 796q231').replace('v300H-30z', 'h180v410H-180z')
-      .replace('M-30 813q235', 'M-180 813L-30 813q235').replace('v251H-30z', 'h180v361H-180z')
-      .replace('M-25 800q227', 'M-180 800L-25 800q227').replace('162 22 357-12"', '162 22 537-12"');
-    const outer = group('expanded-atlas-landscape',
-      path('M-190 -48C43 12 102-83 286-59S576-10 769-69 1054-29 1265-61 1630 38 1990-31V-115H-190Z', underground ? '#526358' : '#536757', 'opacity=".23"') +
-      path('M-190 1118C14 1054 119 1126 287 1102S577 1153 744 1106 1039 1165 1244 1119 1539 1161 1719 1097 1870 1131 1990 1094V1165H-190Z', underground ? '#617264' : '#657767', 'opacity=".18"') +
-      path('M-163 881Q-103 852-32 873M1841 953Q1902 929 1971 952M274 1095Q404 1078 502 1102M1351-57Q1476-32 1583-51', 'none', 'stroke="#aab49b" stroke-opacity=".12" stroke-width="2"'));
-    // The city sheet's original paper lives inside a named group, so place a
-    // full sheet behind it as well. IDs and original paths remain unchanged.
-    svg = svg.replace('</defs>', `</defs><path d="M-180 -105H1980V1155H-180Z" fill="url(#${paper})"/>`)
-      .replace('</svg>', outer + '</svg>');
-    cache.set(key, svg);
-    return svg;
-  }
   G.HonroJourneyArt = Object.freeze({
-    scene, atlas, bookAtlas, bookFrame, variants, layers, motionFrame,
+    scene, variants, motionFrame,
     anchors: Object.freeze({
       fire: Object.freeze({ x: 800, y: 745, groundY: 765 }),
       signpost: Object.freeze({ x: 1370, y: 628, groundY: 769 }),
       gathering: Object.freeze({ x: 800, y: 760, left: 480, right: 1130 }),
-      scene: Object.freeze({ width: 1600, height: 900 }),
-      atlas: Object.freeze({ width: 1800, height: 1050 })
+      scene: Object.freeze({ width: 1600, height: 900 })
     })
   });
 })(globalThis);
-;await yieldIfNeeded();(function(G){'use strict';
-// Metadata is bundled; image bodies are requested only by mount() after the
-// selected act passes the journal's existing unlock checks. Keep two decoded
-// nodes, reusing the node across selection redraws and journal revisits.
-const cache=new Map();
-const definition=act=>Number(act)===6?G.HonroAct6Journey?.map??null:G.HONRO_JOURNEY_MAPS?.acts?.find(item=>item.act===Number(act))||null;
-function entry(act){const def=definition(act);if(!def)return null;let item=cache.get(act);if(item){cache.delete(act);cache.set(act,item);return item;}
- const image=new Image();image.className='journey-map-image';image.alt='';image.draggable=false;image.decoding='async';item={image,state:'loading'};cache.set(act,item);
- while(cache.size>2){const key=cache.keys().next().value;cache.delete(key);}
- item.ready=(async()=>{try{image.src=def.url||def.asset;await image.decode();item.state='ready';}catch{item.state='error';}return item;})();return item;
-}
-function mount(app){if(typeof G.Image!=='function')return;const host=G.document.querySelector('.journey-image-host'),status=G.document.querySelector('.journey-image-status'),act=app.journeyAct;if(!host||!definition(act))return;const item=entry(act);
- function paint(){if(app.screen!=='journey'||app.journeyAct!==act||!host.isConnected)return;if(item.state==='ready'){host.replaceChildren(item.image);if(status)status.hidden=true;}else if(item.state==='error'){if(status){status.hidden=false;status.innerHTML='지도를 불러오지 못했습니다. 길목은 계속 선택할 수 있습니다. <button data-action="journey-image-retry">다시 시도</button>';}}}
- paint();void item.ready.then(paint);
-}
-function retry(app){cache.delete(app.journeyAct);mount(app);}
-G.HonroJourneyImages={definition,mount,retry,cacheInfo:()=>[...cache].map(([act,item])=>({act,state:item.state}))};
-})(globalThis);
-;await yieldIfNeeded();(function(G){'use strict';
+;await yieldIfNeeded();await yieldIfNeeded();(function(G){'use strict';
 const H=G.HONRO_CONTENT,C=G.HONRO_CORE,clone=x=>JSON.parse(JSON.stringify(x));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const data=()=>G.HonroJourneyContent;
@@ -593,15 +433,17 @@ function restMarkup(app){const p=app.profile,d=data(),next=restNext(app),place=n
  // Keep that snapshot until requestLaunch's existing confirmation is accepted.
 
  const preparing=restPolicy(app)?.type==='preparation';
+ const spatial=!!G.HonroTopview?.campaignRests?.[next?.stageId];
  const positions={archer:[30,84],mage:[40,79],knight:[63,82],occultist:[73,78]};
- const heroes=restPeople(app).map(({cls,incapacitated})=>{const [x,y]=positions[cls]||[60,80],available=!incapacitated&&optionalLines(app,cls).length>0,unread=available&&!s.talked[talkId(next,cls,app.profile)];return `<button class="rest-person rest-${cls}" data-action="rest-talk" data-class="${cls}" ${available?'':'disabled aria-disabled="true"'} style="--person-x:${x}%;--person-y:${y}%" aria-label="${esc(together(speakerId(cls)))} 선택 대화${available?'':' 없음'}${unread?' · 새 대화':''}"><canvas width="220" height="300" data-rest-person="${cls}" aria-hidden="true"></canvas><span class="rest-person-label">${esc(speakerId(cls))}${incapacitated?'<small>전투불능</small>':''}${unread?'<i aria-hidden="true">···</i>':''}</span></button>`;}).join('');
+ const heroes=restPeople(app).map(({cls,incapacitated})=>{const [x,y]=positions[cls]||[60,80],available=!incapacitated&&optionalLines(app,cls).length>0,unread=available&&!s.talked[talkId(next,cls,app.profile)];return `<button class="rest-person rest-${cls}" data-action="rest-talk" data-class="${cls}" ${available?'':'disabled aria-disabled="true"'} style="--person-x:${x}%;--person-y:${y}%" aria-label="${esc(together(speakerId(cls)))} 선택 대화${available?'':' 없음'}${unread?' · 새 대화':''}">${spatial?'':`<canvas width="220" height="300" data-rest-person="${cls}" aria-hidden="true"></canvas>`}<span class="rest-person-label">${esc(speakerId(cls))}${incapacitated?'<small>전투불능</small>':''}${unread?'<i aria-hidden="true">···</i>':''}</span></button>`;}).join('');
  const book='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2V5Zm6-2v16m6-14v16"/></svg>여정첩';
  const marker=preparing?'<button class="rest-fire rest-map-book" data-action="journey-book">'+book+'</button>':
    `<button class="rest-fire${growth.length?' has-new-sp':''}" data-action="camp" aria-label="모닥불 · 모든 동행 능력치와 기예 준비"><span>모닥불</span>${growth.length?'<small>새 수련점 · 동행의 성장</small>':''}</button>`;
- const tools=preparing&&!G.HonroTopview?.campaignRests?.[next?.stageId]?'<button data-action="camp">동행 정비</button>':`<button data-action="journey-book">${book}</button>`;
+ const tools=spatial?`<button data-action="camp">정비${growth.length?'<small> · 새 수련점</small>':''}</button><button data-action="journey-book">여정첩</button>`:
+  preparing?'<button data-action="camp">동행 정비</button>':`<button data-action="journey-book">${book}</button>`;
  const actions=`<nav class="rest-actions" aria-label="쉼터에서 할 일">${tools}${canPractice(app)?'<button class="rest-training" data-action="training">허공터</button>':''}${restDeparture(app,next)}</nav>`;
  const departure=canSuspend(p)?`<div class="rest-journey-footer"><p class="rest-suspended" role="status">전투를 저장했습니다. 정비는 다음 새 전투에 적용됩니다.</p>${actions}</div>`:actions;
- return `<main class="screen rest-screen"><nav class="rest-screen-controls" aria-label="화면 조작">${app.screenControls(null)}</nav><section class="rest-landscape" data-rest-type="${preparing?'preparation':'rest'}" aria-label="${esc(place.restName)}"><div class="rest-world"><div class="rest-background" aria-hidden="true">${G.HonroJourneyArt.scene(place.variant,place.layer,place.stageId,preparing).replace('preserveAspectRatio="xMidYMid slice"','preserveAspectRatio="xMidYMax slice"')}</div><div class="rest-people">${heroes}</div>${marker}</div>${G.HonroClearReportUI?.rest(app)||''}<div class="rest-location"><span>${esc(chapterLabel(place))}</span><h1>${esc(place.restName)}</h1></div>${!next?`<div class="rest-ending"><strong>${esc(d.ending.endingTitle||'하늘 아래, 잠시 머무르다')}</strong><span>${esc(d.ending.nextText||'다음 여정은 준비 중입니다.')}</span></div>`:''}<button class="rest-center" type="button" data-rest-center aria-label="쉼터 시점을 되돌리기" hidden>쉼터로 ↩</button>${departure}</section><div id="dialogue-root"></div></main>`;
+ return `<main class="screen rest-screen"><nav class="rest-screen-controls" aria-label="화면 조작">${app.screenControls(null)}</nav><section class="rest-landscape" data-rest-type="${preparing?'preparation':'rest'}" aria-label="${esc(place.restName)}"><div class="rest-world"><div class="rest-background" aria-hidden="true">${spatial?'':G.HonroJourneyArt.scene(place.variant,place.layer,place.stageId,preparing).replace('preserveAspectRatio="xMidYMid slice"','preserveAspectRatio="xMidYMax slice"')}</div><div class="rest-people">${heroes}</div>${spatial?'':marker}</div><div class="rest-location"><span>${esc(chapterLabel(place))}</span><h1>${esc(place.restName)}</h1></div>${!next?`<div class="rest-ending"><strong>${esc(d.ending.endingTitle||'하늘 아래, 잠시 머무르다')}</strong><span>${esc(d.ending.nextText||'다음 여정은 준비 중입니다.')}</span></div>`:''}<button class="rest-center" type="button" data-rest-center aria-label="쉼터 시점을 되돌리기" hidden>쉼터로 ↩</button>${departure}</section><div id="dialogue-root"></div></main>`;
 }
 // Use the same cached pose-target renderer and idle clips as the battlefield.
 // Rest actors have no engine units, combat timers, or saved progression state.
@@ -682,6 +524,8 @@ function prelude(completed){if(G.HonroNarrativeCatalogue?.data.editorialVersion=
 // arrival. Keys are the *next* stage. A separate saved scene leaves all
 // original arrival text, seen flags and cursors intact.
 const arrivalTalk={
+ // The next evening at the inn, once the first talk and a night have passed.
+ 1:[['주모','방울 소리 들리지요? 이제 내려오나 봐요. 국부터 데워야겠네.'],['설오','등이 하나도 안 켜졌습니다.'],['주모','그러게요……. 내려올 때도 등부터 켜는 양반인데.'],['설오','방울도 아까부터 한자리에서만 울립니다. 제가 올라가 보겠습니다.'],['주모','그럼 부싯돌을 가져가세요. 길목마다 등이 있으니, 불이 들어오면 그 양반도 사람이 오는 줄 알 거예요.'],['주모','주먹밥도 넣었어요. 그 양반 것까지요.']],
  3:[['설오','연실 씨가 일러 준 장부, 아직 나루에 있겠지요?'],['담허','있다면 그게 홍만이 마지막으로 남긴 길이겠지. 물에 젖기 전에 찾아보세.']],
  6:[['휘겸','먼저 온 사람들은 쉼터에 눕혔소. 다리 아래 운반대가 아직 못 올라왔소.'],['설오','걸을 수 없는 분들이군요. 다리 밑으로 내려가 길부터 열겠습니다.']],
  9:[['담허','폭포에서 줄 하나를 끊으니 옆 줄이 더 죄었지. 이번에는 혼을 나눠 받을 진부터 깔세.'],['휘겸','그동안 내가 앞을 막겠소. 받이진을 놓을 자리부터 짚어 주시오.']],
@@ -699,19 +543,21 @@ const arrivalTalk={
 };
 function arrivalConversation(profile,id){
  const terminal=id==null&&profile.cleared[50]?[['담허','날이 밝기 전에는 산문 안에서 쉬세.'],['소단','밖에서 올라오는 소리가 들려요. 종소리는 아니에요.']]:id==null&&profile.cleared[40]?[['휘겸','배는 묶어 두었소. 다친 분들이 내리는 것까지 보고 오리다.'],['설오','저도 부축하겠습니다. 도식 씨가 쉴 자리는 이쪽에 봐 뒀습니다.']]:[];
- const rows=id==null?terminal:arrivalTalk[id]||[],present=new Set((profile.recruited||[]).map(speakerId));
+ const inn=id===1;
+ if(inn&&stageArrivalId(1)!==tavernArrival)return[];
+ const rows=id==null?terminal:arrivalTalk[id]||[],present=new Set([...(profile.recruited||[]).map(speakerId),...inn?['주모']:[]]);
  if(!rows.length||rows.some(([who])=>!present.has(who)))return[];
  const storyId=`rest-arrival-talk-${id??'end-40'}`;
- return rows.map(([who,text],i)=>[who,text,{kind:'character',storyId,storyTitle:'모닥불 곁에서',rowId:`${storyId}:${i}`}]);
+ return rows.map(([who,text],i)=>[who,text,{kind:'character',storyId,storyTitle:inn?'고개 아래 주막':'모닥불 곁에서',rowId:`${storyId}:${i}`}]);
 }
 const arrivalTalkId=id=>`rest-arrival-talk-v1-${id??'end-40'}`;
 const tavernArrival='rest-interlude-v1-1-tavern';
 const stageArrivalId=stage=>stage===1&&G.HonroTopview?.cteCampaign?tavernArrival:`rest-interlude-v1-${stage??endStoryKey()}`;
 const tavernLines=[
  ['설오','이 근방에서 여러 사람이 한꺼번에 사라졌다는 이야기를 들으신 적 있습니까?'],
- ['주모','며칠 전 나무꾼이 산 너머에서 이상한 것을 보았다 하더군요. 다시 산에 올라갔는데, 여태 소식이 없어요.'],
- ['설오','제가 찾아보겠습니다.'],
- ['주모','고개를 넘으시려거든 조심하세요. 요 며칠 숲이 영 이상합니다.'],
+ ['주모','글쎄요……. 며칠 전 나무꾼 양반이 산 너머에서 이상한 것을 보았다고는 하던데.'],
+ ['주모','저 위에 등 켜며 가는 이가 그 양반이에요. 산막에서 자고 내일 이맘때면 내려올 테니, 그때 물어보세요.'],
+ ['설오','그럼 하룻밤 묵겠습니다.'],
 ].map(([who,line],i)=>[who,line,{kind:'character',storyId:tavernArrival,storyTitle:'고개 아래 주막',rowId:`${tavernArrival}:${i}`}]);
 function arrivalLines(profile,id,description=true,evidenceRevision=0){if(G.HonroNarrativeCatalogue?.data.editorialVersion===2)return data().required(profile,id)||[];const place=id==null?data().ending:data().at(id);let lines=data().required(profile,id)||[];if(evidenceRevision===1&&id>=21&&place?.restDescription)lines=lines.filter(row=>row[0]!=='서술');return description&&place?.restDescription?[["서술",place.restDescription,{storyId:lines[0]?.[2]?.storyId,storyTitle:lines[0]?.[2]?.storyTitle,kind:'narration',presentation:'inline',restDescription:true}],...lines]:lines;}
 function startEntry(app,title){const id=`rest-interlude-v1-${app.stage.id}`,need=!app.profile.seen[id],context=need?(data().interlude?.(app.stage.id)||[]):[],lines=G.HonroObjectives.entry(app,{interlude:false});return G.HonroStory.start(app,[...(G.HonroStoryFraming?.arrival(app,context)||context),...lines],{title,after:'entry',journeyInterludeId:need?id:null});}
@@ -753,113 +599,59 @@ function finishStory(app,d){
  return true;
 }
 function talk(app,cls){if(app.screen!=='rest'||app.dialogue||!app.profile.recruited.includes(cls))return;const next=restNext(app),lines=optionalLines(app,cls,next?.stageId??null);if(lines?.length)G.HonroStory.start(app,lines,{id:talkId(next,cls,app.profile),title:`${(restNext(app)||data().ending).restName} · ${speakerId(cls)}`,after:'rest',restKind:'optional',restClass:cls});}
-function status(profile,place){if(hubEnabled()){
- const id=place.stageId;
- if(active(profile)?.honroStage===id)return '저장된 전투';
- if(data().next(profile)?.stageId===id)return '다음 여정';
- if(profile.cleared[id])return '지나온 길';
- return '열린 길';
-}if((active(profile)||data().next(profile))&&currentId(profile)===place.stageId)return active(profile)?'진행 중인 전투':'현재 길목';if(profile.cleared[place.stageId])return '지나온 길';return H.stages[place.stageId-1].requires.every(id=>profile.cleared[id])?'열린 길':'아직 닿지 않은 길';}
-function unlocked(profile,place,debug=false){return debug||!!profile.cleared[place.stageId]||H.stages[place.stageId-1].requires.every(id=>!!profile.cleared[id]);}
-const mapDefinition=act=>G.HonroJourneyImages.definition(act);
-const mapAnchor=(act,id)=>mapDefinition(act)?.stages.find(s=>s.stageNumber===Number(id));
-// Progression routes in native painting pixels; never emitted for a locked endpoint.
-const progressRoutes={
- "1": [
-  "M165 795 C205 775 245 732 280 714 S330 694 350 678",
-  "M350 678 C350 711 394 716 424 741 S440 801 493 807 S539 819 565 823",
-  "M565 823 C499 813 462 800 435 761 S386 723 403 685 C425 645 471 614 531 596 S579 548 599 506 C622 468 666 457 717 452 S806 428 862 393",
-  "M862 393 C831 416 811 431 778 439 S734 448 717 452 C683 451 652 450 624 428 S603 350 588 308 S571 272 565 250",
-  "M565 250 C571 289 596 334 603 376 S610 435 639 448 S692 447 717 452",
-  "M717 452 C755 443 804 415 862 393 S919 389 957 383 S1023 364 1070 360",
-  "M1070 360 C1121 370 1165 394 1176 422 S1268 475 1310 482 S1357 480 1380 478",
-  "M1380 478 C1327 480 1238 455 1202 436 S1200 384 1217 353 C1237 323 1256 307 1265 277 S1279 242 1290 229",
-  "M1290 229 C1301 212 1334 207 1354 190 S1374 154 1395 140"
- ],
- "2": [
-  "M105 87 C192 111 270 133 356 142 S493 126 548 145 S649 173 715 151",
-  "M715 151 C790 159 900 167 951 178 C953 208 911 227 860 235 S815 285 809 329 S795 382 806 417 S862 458 907 461",
-  "M907 461 C949 484 959 506 919 507 S824 496 797 458 S777 414 754 410 C686 407 644 391 592 379 S522 381 481 398",
-  "M481 398 C451 433 416 447 364 448 S323 431 307 409 S276 381 248 367 C215 349 158 336 130 314 C107 357 113 417 101 470 S111 571 158 594 S200 621 218 635",
-  "M218 635 C263 604 297 613 332 631 S399 651 430 665 S472 693 487 731 C528 749 586 750 641 747",
-  "M641 747 C692 754 725 776 746 802 S801 830 816 864 S855 913 885 928",
-  "M885 928 C838 915 810 896 773 887 S680 872 624 861 S509 841 452 827 C368 808 276 792 224 824 S184 875 172 915 C164 956 109 972 87 1015 S82 1090 139 1137 C194 1161 254 1172 302 1162 S405 1129 455 1118",
-  "M455 1118 C485 1139 550 1173 573 1222 S620 1310 693 1330",
-  "M693 1330 C745 1336 793 1295 811 1251 S816 1162 842 1113 C862 1078 909 1062 953 1042 S937 971 885 928 C841 912 816 896 773 887 S680 872 624 861 S509 841 452 827 C368 808 276 792 224 824 S123 858 74 843 C45 786 55 697 86 653 S104 543 103 480 S117 366 91 269"
- ],
- "3": [
-  "M148 810 C185 760 214 690 266 637 S318 536 346 445",
-  "M346 445 C385 480 437 499 454 538 S435 632 431 698 S431 828 438 889",
-  "M438 889 C480 867 505 811 496 753 S459 668 466 610 C473 540 485 473 520 421 S551 322 582 289 S606 246 620 223",
-  "M620 223 C674 222 735 236 779 260 S797 319 774 349 C755 389 706 415 680 454 S622 494 620 532 C650 553 703 582 731 600",
-  "M731 600 C690 578 649 556 620 532 C630 496 678 480 700 442 S746 389 774 349 C807 317 841 301 878 310 S954 315 1010 292",
-  "M1010 292 C949 321 912 325 874 311 S802 321 774 349 C755 388 715 416 697 448 S643 495 620 532 C652 556 698 573 731 600 S843 632 874 668 C897 710 862 750 820 782",
-  "M820 782 C863 754 900 715 874 668 S898 621 932 594 C961 560 975 527 1004 490",
-  "M1004 490 C1051 510 1096 539 1108 580 S1105 669 1107 713 S1123 774 1128 811",
-  "M1128 811 C1124 849 1085 854 1086 884 S1135 921 1142 948 C1103 973 1081 1004 1048 1029 S1001 1076 965 1090"
- ]
-};
-function routeMarkup(act,def,visible,profile,current){const ids=new Set(visible.map(v=>v.stageId));return `<svg class="journey-progress" viewBox="0 0 ${def.width} ${def.height}" aria-hidden="true">${(def.progressRoutes||progressRoutes[act]||[]).map((d,i)=>{const from=(act-1)*10+i+1,to=from+1;if(!ids.has(from)||!ids.has(to))return '';const state=profile.cleared[to]?'complete':to===current?'current':'next';return `<path class="progress-underlay" d="${d}" vector-effect="non-scaling-stroke"/><path data-from="${from}" data-to="${to}" class="progress-${state}" d="${d}" vector-effect="non-scaling-stroke"/>`;}).join('')}</svg>`;}
-function bookRecords(app,id){
- const reviewed=G.HonroAct23V4Reviewed?.journals?.(app.profile,id)||[G.HonroAct23V4Reviewed?.journal(app.profile,id)].filter(Boolean),actions=(G.HonroClearReportUI?.journal(app,id)||'')+(G.HonroActEndings?.replayButton?.(app,id)||'')+reviewed.map(r=>`<p data-reviewed-row="${esc(r.rowId)}">${esc(r.text)}</p>`).join('');
- return actions?`<details class="journey-records"><summary aria-label="선택한 길목의 보고서와 막 엔딩 기록">기록</summary><div class="journey-record-menu">${actions}</div></details>`:'';
+function unlocked(profile,place,debug=false){return debug||!!profile.cleared[place.stageId]||stage(place.stageId)?.requires.every(id=>!!profile.cleared[id]);}
+// Rows and selection share disclosure checks. Selection never dispatches travel.
+function chapters(app,act){
+ const p=app.profile;
+ if(!actOpen(p,act,app.debugMode))return [];
+ if(act===6){
+  const view=journal6(app);
+  return G.HonroAct6Journey.map.stages.filter(row=>row.stageNumber<=view.through).map(row=>{
+   const id=row.stageNumber,done=!view.debug&&(view.finished||id<view.through);
+   return {id,title:row.mapLabel,done,here:id===view.current,note:done?row.note:null,view};
+  });
+ }
+ const hub=bookOverlay(app)&&restNext(app)?.stageId,next=data().next(p)?.stageId,saved=active(p)?.honroStage;
+ return actPlaces(act).filter(v=>unlocked(p,v,app.debugMode)).map(v=>{
+  const id=v.stageId;
+  return {id,title:stage(id)?.name||v.place,done:!!p.cleared[id],here:id===hub,next:id===next,saved:id===saved};
+ });
 }
-function book6Body(app,view,def){
- const visible=def.stages.filter(row=>row.stageNumber<=view.through), selected=visible.find(row=>row.stageNumber===app.journeySelection)||visible.at(-1);
- const reached=row=>!view.debug&&(view.finished||row.stageNumber<view.through);
- const isInterior=row=>row.realm==='무명사 안';
- const pins=visible.map(row=>{
-  const id=row.stageNumber, here=id===view.current, passed=reached(row), picked=id===selected.stageNumber;
-  return `<button type="button" class="journey-pin ${passed?'passed':''} ${here?'current':''} ${picked?'selected':''} ${isInterior(row)?'journey6-inner':'journey6-outer'}" data-action="journey-select" data-id="${id}" style="left:${row.x/def.width*100}%;top:${row.y/def.height*100}%;--label-side:${row.labelOffsetX}" aria-label="6막 ${id-50}장 ${esc(row.mapLabel)} · ${here?'현재 길목':passed?'지나온 길':view.debug?'선택 가능':'산문'}" aria-pressed="${picked}" ${here?'aria-current="location"':''}><i>${id-50}</i><span>${esc(row.mapLabel)}</span></button>`;
- }).join('');
- const routes=`<svg class="journey-progress" viewBox="0 0 ${def.width} ${def.height}" aria-hidden="true">${def.progressRoutes.slice(0,visible.length-1).map((d,i)=>{
-  const from=visible[i],to=visible[i+1],cross=isInterior(from)!==isInterior(to);
-  return `<path class="progress-underlay${to.stageNumber===60?' journey6-return-underlay':''}" d="${d}" vector-effect="non-scaling-stroke"/><path data-from="${from.stageNumber}" data-to="${to.stageNumber}" class="${reached(to)?'progress-complete':'progress-current'} ${cross?'journey6-fold':to.stageNumber===60?'journey6-return':isInterior(to)?'journey6-inside':'journey6-outside'}" d="${d}" vector-effect="non-scaling-stroke"/>`;
- }).join('')}</svg>`;
- const fog=view.debug||view.finished?'':`<svg class="journey-fog" viewBox="0 0 ${def.width} ${def.height}" aria-hidden="true"><defs><radialGradient id="journey6-reveal"><stop offset=".26" stop-color="black"/><stop offset="1" stop-color="black" stop-opacity="0"/></radialGradient><mask id="journey6-fog"><rect width="100%" height="100%" fill="white"/>${visible.map(v=>`<ellipse cx="${v.x}" cy="${v.y}" rx="285" ry="265" fill="url(#journey6-reveal)"/>`).join('')}</mask></defs><rect width="100%" height="100%" fill="#0a161a" opacity=".80" mask="url(#journey6-fog)"/></svg>`;
- const tags=(def.realms||[]).filter(r=>r.first<=view.through).map(r=>`<span class="journey6-realm ${r.first===51?'outside':'inside'}" aria-hidden="true" style="left:${r.x/def.width*100}%;top:${r.y/def.height*100}%">${esc(r.label)}</span>`).join('');
- const here=selected.stageNumber===view.current, short=view.debug?'검수 모드':view.readable?here?'현재 길목':view.finished?'여정 완료':'지나온 길':'이어가기 기록 확인 필요';
- // A destination's narrative annotation only becomes readable after the journey gets there.
- const note=reached(selected)?esc(selected.note):'';
- const action=view.debug?`<button class="primary" data-action="journey-travel" data-id="${selected.stageNumber}">진입</button>`:here?'<button class="primary" data-action="rest">쉼터에서 이어가기</button>':'';
- return {pins:tags+pins,routes,fog,details:`<div class="journey6-detail"><p>${esc(selected.realm)} · 6막 ${selected.stageNumber-50}장 · ${short}</p><h2>${esc(selected.mapLabel)}</h2>${note?`<p>${note}</p>`:''}</div>${action}`};
-}
-function bookDestination(app,selected,endSelected){
- const id=selected.stageId,floating=!!bookOverlay(app);
- const here=floating&&restNext(app)?.stageId===id&&hubEnabled();
- const label='휴식터로';
- const note=hubEnabled()&&!endSelected?[here?'현재 휴식터':null,status(app.profile,selected),here?null:data().restPolicy(id)?.type==='preparation'?'간이 휴식터':'휴식터'].filter(Boolean).join(' · '):endSelected?'막 끝 · 휴식':status(app.profile,selected);
- const action=`data-action="journey-travel" data-id="${endSelected?'end':id}"`;
- const canEnter=endSelected||!here&&canTravel(app,id);
- const exitOnly=endSelected&&G.HonroTopview?.cteCampaign;
- return `<div><h2>${esc(selected.place)}</h2><p>${esc(note)}</p></div>${bookRecords(app,id)}${canEnter&&!exitOnly?`<button class="primary" ${action}>${label}</button>`:''}`;
+function chapterActions(app,row){
+ if(!row)return '';
+ const {id,view,here,saved}=row;
+ const reviewed=G.HonroAct23V4Reviewed?.journals?.(app.profile,id)||[G.HonroAct23V4Reviewed?.journal(app.profile,id)].filter(Boolean);
+ const notes=reviewed.map(r=>`<p data-reviewed-row="${esc(r.rowId)}">${esc(r.text)}</p>`).join('');
+ const records=(G.HonroClearReportUI?.journal(app,id)||'')+(G.HonroActEndings?.replayButton?.(app,id)||'');
+ const travel=label=>`<button class="primary" data-action="journey-travel" data-id="${id}">${label}</button>`;
+ if(view)return (row.note?`<p>${esc(row.note)}</p>`:'')+records+(view.debug?travel('진입'):here?'<button class="primary" data-action="rest">쉼터에서 이어가기</button>':'');
+ const resume=saved&&canSuspend(app.profile)?'<button class="primary" data-action="continue">전투 재개</button>':'';
+ const visit=here?'<button data-journey-return>닫기</button>':canTravel(app,id)?travel('휴식터로'):'';
+ return notes+records+visit+resume;
 }
 function bookMarkup(app){
- const p=app.profile,d=data(),act=app.journeyAct||actOf(currentId(p)),def=mapDefinition(act),finished=!active(p)&&!d.next(p),allowed=actOpen(p,act,app.debugMode),places=allowed?actPlaces(act):[],visible=places.filter(v=>unlocked(p,v,app.debugMode)),endSelected=app.journeySelection==='end'&&finished&&act===actOf(d.ending.stageId);
- const special=act===6&&allowed&&def?book6Body(app,journal6(app),def):null;
- const selected=endSelected?d.ending:visible.find(v=>v.stageId===app.journeySelection)||null,current=currentId(p);
- const hub=bookOverlay(app)?restNext(app)?.stageId:null,latest=d.next(p)?.stageId,saved=active(p)?.honroStage;
- const pins=visible.map(v=>{const anchor=mapAnchor(act,v.stageId);if(!anchor)return '';const id=v.stageId,passed=!!p.cleared[id],here=id===(hubEnabled()?hub:current),picked=endSelected?id===d.ending.stageId:selected?.stageId===id;
-   const resting=hubEnabled()&&hasRest(id),ongoing=hubEnabled()&&id===saved,next=hubEnabled()&&id===latest;
-   const marks=resting||ongoing||next?`<b class="journey-pin-marks" aria-hidden="true">${resting?data().restPolicy(id)?.type==='preparation'?'▣':'♨':''}${next?' ◆':''}${ongoing?' ◉':''}</b>`:'';
-   return `<button class="journey-pin ${passed?'passed':''} ${here?'current':''} ${picked?'selected':''}" data-action="journey-select" data-id="${v.stageId}" style="left:${anchor.x/def.width*100}%;top:${anchor.y/def.height*100}%;--label-side:${anchor.labelOffsetX<0?-1:1}" aria-label="${v.stageId}장 ${esc(anchor.mapLabel)} · ${status(p,v)}${here&&hubEnabled()?' · 현재 휴식터':''}${next&&ongoing?' · 다음 여정':''}${resting?' · 휴식터 있음':''}" aria-pressed="${picked}" ${here?'aria-current="location"':''}><i>${v.stageId}</i><span>${passed?'✓ ':''}${esc(anchor.mapLabel)}${marks}</span></button>`;}).join('');
- // Fog reveals only already-authorized places; no locked names, disabled pins,
- // or interactions are emitted. Art never grants progression permissions.
- const fog=allowed&&visible.length<places.length?`<svg class="journey-fog" viewBox="0 0 ${def.width} ${def.height}" aria-hidden="true"><defs><radialGradient id="journey-reveal"><stop offset=".3" stop-color="black"/><stop offset="1" stop-color="black" stop-opacity="0"/></radialGradient><mask id="journey-fog-mask"><rect width="100%" height="100%" fill="white"/>${visible.map(v=>{const a=mapAnchor(act,v.stageId);return `<ellipse cx="${a.x}" cy="${a.y}" rx="280" ry="240" fill="url(#journey-reveal)"/>`;}).join('')}</mask></defs><rect width="100%" height="100%" fill="#081416" opacity=".92" mask="url(#journey-fog-mask)"/></svg>`:'';
- const routes=allowed&&def?routeMarkup(act,def,visible,p,hubEnabled()?latest:current):'';
- const details=!selected?'<div><p>길목을 선택하세요.</p></div>':bookDestination(app,selected,endSelected);
- const tabs=Array.from({length:6},(_,i)=>{const n=i+1,implemented=n===6?!!G.HonroAct6Journey:H.stages.some(s=>(s.act||1)===n),open=actOpen(p,n,app.debugMode);return `<button data-action="journey-act" data-id="${n}" aria-pressed="${act===n}" aria-label="${n}막${!implemented?' · 준비 중':!open?' · 잠김':''}" ${open?'':'disabled'}><span>${n}막</span></button>`;}).join('');
+ const act=app.journeyAct||actOf(currentId(app.profile)),rows=chapters(app,act);
+ const places=actPlaces(act),selected=rows.find(row=>row.id===app.journeySelection);
+ const items=rows.map(({id,title,done,here,next,saved,view},i)=>{
+  const number=stage(id)?.actStage||places.findIndex(v=>v.stageId===id)+1||i+1;
+  const name=title.replace(/[^가-힣0-9 ]/g,'').trim();
+  const status=[done&&'완료',here&&(view?'현재 길목':'현재 휴식터'),next&&'다음 여정',saved&&'저장 전투',view&&!view.debug&&!view.readable&&'이어가기 기록 확인 필요'].filter(Boolean);
+  return `<button class="journey-chapter" data-action="journey-select" data-id="${id}" aria-pressed="${selected?.id===id}" ${here?'aria-current="location"':''}><span>${number}장</span><strong>${esc(name)}</strong><small>${status.join(' · ')}</small></button>`;
+ }).join('');
+ const acts=new Set(H.stages.map(s=>s.act||1));
+ if(G.HonroAct6Journey)acts.add(6);
+ const tabs=[...acts].map(n=>`<button data-action="journey-act" data-id="${n}" aria-pressed="${act===n}" ${actOpen(app.profile,n,app.debugMode)?'':'disabled'}>${n}막</button>`).join('');
  const floating=!!bookOverlay(app);
- const heading=floating?
-  `<h1 id="journey-sheet-title">여정첩</h1><nav class="journey-acts" aria-label="막 선택">${tabs}</nav><button type="button" class="journey-close" data-journey-close aria-label="여정첩 닫기">×</button>`:
-  `<button class="journey-exit" data-action="rest" aria-label="휴식터로 돌아가기" data-tooltip="휴식터로 돌아가기">‹</button><nav class="journey-acts" aria-label="막 선택">${tabs}</nav><button class="journey-fit" data-action="journey-fit" aria-label="지도 맞춤" aria-describedby="journey-help" data-tooltip="지도 맞춤 · 키보드: + / − 확대, 0 맞춤, 방향 키 이동">⛶</button>`;
- return `<main class="screen journey-screen journey-image-screen journey-act-${act}" ${floating?'role="dialog" aria-modal="true" aria-labelledby="journey-sheet-title"':''}><header class="journey-heading" aria-label="여정첩">${heading}<span id="journey-help" class="journey-sr-help">드래그·방향 키로 이동, 휠·두 손가락·더하기/빼기 키로 확대와 축소, 0 키로 지도 맞춤.</span></header><section class="journey-map-viewport" aria-label="${act}막 지리와 지나온 길">${special?`<aside class="journey6-legend"><strong>${esc(def.title)}</strong><span>실선 같은 공간 · 점선 접힌 길</span></aside>`:''}${allowed&&def?`<div class="journey-map-scroll" tabindex="0" aria-label="여정 지도" aria-describedby="journey-help"><div class="journey-map" style="--journey-zoom:${app.journeyZoom||1};aspect-ratio:${def.width}/${def.height}"><div class="journey-image-host" aria-hidden="true"></div>${special?.fog??fog}${special?.routes??routes}${special?.pins??pins}</div></div><p class="journey-image-status" role="status">지도를 불러오는 중입니다. 길목은 선택할 수 있습니다.</p>`:'<p>이전 막을 완료하면 지도가 열립니다.</p>'}</section><section class="journey-detail" aria-live="polite">${special?.details??details}</section></main>`;
+ const close=floating?'data-journey-close':G.HonroTopview?.cteCampaign&&!data().next(app.profile)&&!active(app.profile)?'data-action="title"':'data-action="rest"';
+ return `<main class="screen journey-screen" ${floating?'role="dialog" aria-modal="true" aria-labelledby="journey-sheet-title"':''}>
+  <header class="journey-heading"><h1 id="journey-sheet-title">여정첩</h1><nav class="journey-acts" aria-label="막 선택">${tabs}</nav><button class="journey-close" ${close} aria-label="여정첩 닫기">×</button></header>
+  <section class="journey-list" aria-label="${act}막">${items}</section>
+  <footer class="journey-detail" aria-live="polite">${chapterActions(app,selected)}</footer></main>`;
 }
 
 const bookOverlay=app=>G.HonroMaintenance?app.root.querySelector('.journey-overlay'):null;
 function closeBook(app,overlay){
  if(app.screen!=='journey'||app.modal.classList.contains('open'))return;
- overlay.querySelector('.journey-map-scroll')?._journeyCancel?.();
  const rest=overlay.previousElementSibling;
  app.screen='rest';
  overlay.remove();
@@ -877,14 +669,12 @@ function openBookOverlay(app){
  app.root.append(overlay);
  if(hubEnabled())app.audio?.play?.('dialogue');
  overlay.addEventListener('click',event=>{
-  if(event.target===overlay||event.target.closest('[data-journey-close]'))closeBook(app,overlay);
+  if(event.target===overlay||event.target.closest('[data-journey-close],[data-journey-return]'))closeBook(app,overlay);
  });
  overlay.addEventListener('keydown',event=>{
   if(app.modal.classList.contains('open'))return;
   if(event.key==='Escape'){
-   const records=overlay.querySelector('.journey-records[open]');
-   if(records){records.open=false;records.querySelector('summary')?.focus();}
-   else closeBook(app,overlay);
+   closeBook(app,overlay);
    event.preventDefault();event.stopPropagation();return;
   }
   if(event.key!=='Tab')return;
@@ -895,124 +685,48 @@ function openBookOverlay(app){
   }
  });
 }
-function renderBook(app,focus=false){
+function renderBook(app){
  const host=bookOverlay(app)||app.root,actSelected=document.activeElement?.closest?.('[data-action="journey-act"]');
- host.innerHTML=bookMarkup(app);mountBook(app);
- if(focus)host.querySelector(actSelected?`[data-action="journey-act"][data-id="${app.journeyAct}"]`:'[data-journey-close]')?.focus({preventScroll:true});
+ host.innerHTML=bookMarkup(app);
+ host.querySelector('.journey-chapter[aria-pressed=true]')?.scrollIntoView({block:'nearest'});
+ host.querySelector(actSelected?`[data-action="journey-act"][data-id="${app.journeyAct}"]`:'.journey-close')?.focus({preventScroll:true});
 }
 function captureBook(app){
  if(app.screen!=='journey')return null;
- const viewport=document.querySelector('.journey-map-scroll'),overlay=bookOverlay(app);
- viewport?._journeyCancel?.();
- return {node:app.root.firstElementChild,overlay,act:app.journeyAct,layer:app.journeyLayer,selection:app.journeySelection,zoom:app.journeyZoom,left:viewport?.scrollLeft||0,top:viewport?.scrollTop||0,focus:document.activeElement};
+ return {node:app.root.firstElementChild,overlay:bookOverlay(app),act:app.journeyAct,selection:app.journeySelection,
+  top:app.root.querySelector('.journey-list')?.scrollTop||0,focus:document.activeElement};
 }
 function restoreBook(app,book){
- app.screen='journey';app.journeyAct=book.act;app.journeyLayer=book.layer;app.journeySelection=book.selection;app.journeyZoom=book.zoom;
+ app.screen='journey';app.journeyAct=book.act;app.journeySelection=book.selection;
  app.root.replaceChildren(...(book.overlay?[book.node,book.overlay]:[book.node]));
- layoutBook(app);G.HonroJourneyImages.mount(app);
- const viewport=document.querySelector('.journey-map-scroll');
- if(viewport){viewport.scrollLeft=book.left;viewport.scrollTop=book.top;}
- layoutLabels();book.focus?.focus?.({preventScroll:true});
+ app.root.querySelector('.journey-list').scrollTop=book.top;
+ book.focus?.focus?.({preventScroll:true});
  app.journeyInputAfter=performance.now()+350;app.updateAudio();
 }
-function layoutLabels(){
- const viewport=document.querySelector('.journey-map-scroll');if(!viewport?.getBoundingClientRect)return;const vr=viewport.getBoundingClientRect(),pins=[...viewport.querySelectorAll('.journey-pin')],placed=[];
- const overlap=(a,b)=>Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))*Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
- const anchors=pins.map(pin=>{const r=pin.getBoundingClientRect();return {pin,x:r.left+r.width/2,y:r.top+r.height/2};});
- anchors.sort((a,b)=>Number(b.pin.classList.contains('selected'))-Number(a.pin.classList.contains('selected')));
- for(const a of anchors){const label=a.pin.querySelector('span'),w=label.offsetWidth,h=label.offsetHeight,left=[-24-w,-h/2],right=[24,-h/2],side=Number(a.pin.style.getPropertyValue('--label-side'));
-  const candidates=[...(side<0?[left,right]:[right,left]),[-w/2,-26-h],[-w/2,26],[24,22],[-24-w,22],[24,-22-h],[-24-w,-22-h]];
-  const visible=a.x>=vr.left&&a.x<=vr.right&&a.y>=vr.top&&a.y<=vr.bottom;
-  let best=null;for(let [dx,dy] of candidates){
-   // On the 6막 atlas a visible pin's label must fit before overlap scoring.
-   // Otherwise a long label near the frame can be selected half offscreen.
-   if(visible&&viewport.closest('.journey-act-6')&&w<=vr.width-8&&h<=vr.height-8){
-    dx=Math.min(vr.right-4-w-a.x,Math.max(vr.left+4-a.x,dx));
-    dy=Math.min(vr.bottom-4-h-a.y,Math.max(vr.top+4-a.y,dy));
-   }
-   const rect={left:a.x+dx,top:a.y+dy,right:a.x+dx+w,bottom:a.y+dy+h};let score=0;
-   if(visible)score+=100*(Math.max(0,vr.left+3-rect.left)+Math.max(0,rect.right-vr.right+3)+Math.max(0,vr.top+3-rect.top)+Math.max(0,rect.bottom-vr.bottom+3));
-   for(const b of anchors)score+=overlap(rect,{left:b.x-20,right:b.x+20,top:b.y-20,bottom:b.y+20})*10;
-   for(const b of placed)score+=overlap(rect,b)*4;
-   if(!best||score<best.score)best={dx,dy,rect,score};
-  }
-  label.style.transform=`translate(${best.dx}px,${best.dy}px)`;placed.push(best.rect);
- }
-}
-function layoutBook(app){const viewport=document.querySelector('.journey-map-scroll'),map=document.querySelector('.journey-map'),def=mapDefinition(app.journeyAct);if(!viewport||!map||!def)return;const base=Math.max(viewport.clientWidth||360,(viewport.clientHeight||400)*def.width/def.height,app.journeyAct===6?Math.min(800,Math.max(410,Math.round((viewport.clientHeight||650)*.70))):app.journeyAct===2?680:920);map.dataset.baseWidth=String(base);const minimum=Math.min(viewport.clientWidth/base,viewport.clientHeight*def.width/def.height/base);app.journeyZoom=Math.max(minimum,Math.min(1.8,app.journeyZoom||1));map.style.setProperty('--map-base-width',base+'px');map.style.setProperty('--journey-zoom',String(app.journeyZoom));layoutLabels();}
-function revealBook(app){const viewport=document.querySelector('.journey-map-scroll'),map=document.querySelector('.journey-map'),id=app.journeySelection==='end'?data().ending.stageId:app.journeySelection,anchor=mapAnchor(app.journeyAct,id),def=mapDefinition(app.journeyAct);if(!viewport||!map||!anchor)return;viewport.scrollLeft=Math.max(0,map.offsetLeft+anchor.x/def.width*map.clientWidth-viewport.clientWidth/2);viewport.scrollTop=Math.max(0,map.offsetTop+anchor.y/def.height*map.clientHeight-viewport.clientHeight/2);layoutLabels();}
-function zoomBook(app,zoom,clientX,clientY,fromX=clientX,fromY=clientY){
- if(app.screen!=='journey'||!Number.isFinite(zoom))return;
- const viewport=document.querySelector('.journey-map-scroll'),map=document.querySelector('.journey-map');if(!viewport||!map)return;
- const rect=map.getBoundingClientRect(),fx=(fromX-rect.left)/map.clientWidth,fy=(fromY-rect.top)/map.clientHeight;
- app.journeyZoom=zoom;layoutBook(app);const nextRect=map.getBoundingClientRect();
- viewport.scrollLeft+=nextRect.left+fx*map.clientWidth-clientX;viewport.scrollTop+=nextRect.top+fy*map.clientHeight-clientY;layoutLabels();
-}
-function fitBook(app){const viewport=document.querySelector('.journey-map-scroll'),map=document.querySelector('.journey-map'),def=mapDefinition(app.journeyAct);if(!viewport||!map||!def)return;const base=Number(map.dataset.baseWidth);zoomBook(app,Math.min(viewport.clientWidth/base,viewport.clientHeight*def.width/def.height/base),0,0);
- // Fitting the 6막 atlas means showing the full plate, not panning toward
- // the selected pin. Pin-label overflow can make a fitting atlas scrollable.
- if(app.journeyAct===6){viewport.scrollLeft=0;viewport.scrollTop=0;layoutLabels();return;}
- revealBook(app);}
-function mountBook(app){
- const viewport=document.querySelector('.journey-map-scroll');if(!viewport||typeof viewport.addEventListener!=='function')return;
- layoutBook(app);G.HonroJourneyImages.mount(app);let labelFrame=0;viewport.addEventListener('scroll',()=>{if(!labelFrame)labelFrame=requestAnimationFrame(()=>{labelFrame=0;if(viewport.isConnected)layoutLabels();});});viewport._journeyResize=()=>{viewport._journeyCancel?.();layoutBook(app);revealBook(app);};
- viewport.addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey)return;const r=viewport.getBoundingClientRect();if(['+','=','-','0'].includes(e.key)){e.preventDefault();e.stopPropagation();if(e.key==='0')fitBook(app);else zoomBook(app,(app.journeyZoom||1)*(e.key==='-'?.85:1.18),r.left+r.width/2,r.top+r.height/2);}});
- const contacts=new Map();let moved=false,pinchZoom=1;viewport._journeyCancel=()=>{if(contacts.size)moved=true;contacts.clear();viewport.classList.remove('dragging');};
- const pinch=()=>{const [a,b]=contacts.values();return b?{x:(a.x+b.x)/2,y:(a.y+b.y)/2,gap:Math.hypot(a.x-b.x,a.y-b.y)}:null;};
- viewport.addEventListener('pointerdown',e=>{
-  if(e.button!==0)return;if(!contacts.size)moved=false;
-  contacts.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY});
-  // Capture on the original pin so an unmoved touch still produces its normal
-  // click. Capture keeps a drag alive when it leaves the map's visible edge.
-  (e.target.closest('button')||viewport).setPointerCapture?.(e.pointerId);
-  if(contacts.size===2)pinchZoom=app.journeyZoom||1;
-  if(contacts.size>1){moved=true;viewport.classList.add('dragging');}
- });
- viewport.addEventListener('pointermove',e=>{
-  const point=contacts.get(e.pointerId);if(!point)return;
-  const before=pinch(),dx=e.clientX-point.x,dy=e.clientY-point.y;point.x=e.clientX;point.y=e.clientY;
-  if(before){const after=pinch();pinchZoom*=Math.max(1,after.gap)/Math.max(1,before.gap);zoomBook(app,pinchZoom,after.x,after.y,before.x,before.y);}
-  else if(moved||Math.hypot(point.x-point.startX,point.y-point.startY)>5){moved=true;viewport.classList.add('dragging');viewport.scrollLeft-=dx;viewport.scrollTop-=dy;}
- });
- const stop=e=>{if(e.type!=='pointerup'&&contacts.has(e.pointerId))moved=true;contacts.delete(e.pointerId);if(contacts.size>1)pinchZoom=app.journeyZoom||1;if(!contacts.size)viewport.classList.remove('dragging');};
- for(const type of ['pointerup','pointercancel','lostpointercapture'])viewport.addEventListener(type,stop);
- viewport.addEventListener('click',e=>{if(moved&&e.detail!==0){e.preventDefault();e.stopPropagation();}},{capture:true});
- viewport.addEventListener('wheel',e=>{
-  e.preventDefault();if(!e.deltaY||contacts.size)return;
-  const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?viewport.clientHeight:1);
-  zoomBook(app,(app.journeyZoom||1)*Math.exp(-Math.max(-1000,Math.min(1000,delta))*.0014),e.clientX,e.clientY);
- },{passive:false});
-}
-function showBook(app,id,layer,act){
+function showBook(app,id,_layer,act){
  if(!app.debugMode&&!app.restDestination&&G.HonroActEndings?.show(app))return;if(app.screen==='battle'&&app.engine)return requestRest(app);
  const d=data(),target=id==='end'?d.ending:d.at(+id)||d.at(app.journeySelection)||d.at(currentId(app.profile))||d.places[0];
  const six=journal6(app);
  act=Number(act)||(six&&!six.debug&&app.screen==='rest'?6:actOf(target.stageId));
  openBookOverlay(app);
- if(act===6&&six){
-  if(app.screen==='rest')app.stopBattle();
-  app.close();app.screen='journey';app.journeyAct=6;app.journeyLayer=null;app.journeyZoom=1;
-  app.journeySelection=six.debug?((+id>=51&&+id<=60)?+id:51):six.current||six.through;
-  renderBook(app,true);fitBook(app);app.updateAudio();return;
- }
- if(app.journeyAct===6)app.journeyZoom=1;
  if(!actOpen(app.profile,act,app.debugMode))act=1;
- const places=actPlaces(act),layers=[...new Set(places.map(v=>v.layer))];layer=layers.includes(layer)?layer:places.find(v=>v.stageId===target.stageId)?.layer||layers[0];
- app.stopBattle();app.close();app.screen='journey';app.journeyAct=act;app.journeyLayer=layer;app.journeyZoom??=1;
- const visible=places.filter(v=>unlocked(app.profile,v,app.debugMode));
- app.journeySelection=id==='end'&&!active(app.profile)&&!d.next(app.profile)&&act===actOf(d.ending.stageId)?'end':visible.some(v=>v.stageId===target.stageId)?target.stageId:visible[0]?.stageId||null;
- renderBook(app,true);revealBook(app);app.updateAudio();
+ app.stopBattle();app.close();app.screen='journey';app.journeyAct=act;
+ const rows=chapters(app,act),wanted=act===6?(six.debug?Number(id):six.current||six.through):target.stageId;
+ app.journeySelection=rows.find(row=>row.id===wanted)?.id??(id==='end'?rows.at(-1):rows[0])?.id;
+ renderBook(app);app.updateAudio();
 }
-function selectBook(app,id){if(app.screen!=='journey')return;
- if(app.journeyAct===6){
-  const view=journal6(app),def=mapDefinition(6),q=Number(id),el=document.querySelector('.journey-map-scroll');
-  if(!view||q>view.through||!def?.stages.some(row=>row.stageNumber===q))return;
-  const pos=[el?.scrollLeft||0,el?.scrollTop||0];app.journeySelection=q;
-  renderBook(app);
-  const viewport=document.querySelector('.journey-map-scroll');if(viewport){[viewport.scrollLeft,viewport.scrollTop]=pos;layoutLabels();}
-  app.root.querySelector(`[data-action="journey-select"][data-id="${q}"]`)?.focus?.({preventScroll:true});return;
- }
- const place=id==='end'?data().ending:data().at(+id);if(!place||actOf(place.stageId)!==app.journeyAct||!actOpen(app.profile,app.journeyAct,app.debugMode)||!unlocked(app.profile,place,app.debugMode))return;app.journeySelection=id==='end'?'end':+id;renderBook(app);revealBook(app);document.querySelector(`[data-action="journey-select"][data-id="${id}"]`)?.focus?.({preventScroll:true});}
+function selectBook(app,id){
+ if(app.screen!=='journey'||app.journeySelection===+id)return;
+ const row=chapters(app,app.journeyAct).find(row=>row.id===+id);
+ if(!row)return;
+ const host=bookOverlay(app)||app.root;
+ app.journeySelection=row.id;
+ host.querySelector('.journey-chapter[aria-pressed=true]')?.setAttribute('aria-pressed','false');
+ const button=host.querySelector(`.journey-chapter[data-id="${row.id}"]`);
+ button.setAttribute('aria-pressed','true');
+ host.querySelector('.journey-detail').innerHTML=chapterActions(app,row);
+ button.focus({preventScroll:true});
+}
 function canTravel(app,id){const place=data().at(id);return !!place&&actOpen(app.profile,actOf(id),app.debugMode)&&unlocked(app.profile,place,app.debugMode)&&G.HonroSplitCampaign?.canVisit(app.profile,Number(id),app.debugMode)!==false;}
 function firstTavernDeparture(profile){
  return !active(profile)&&!profile.honroJourney?.chapterOneEntered&&
@@ -1140,14 +854,18 @@ function resultContinue(app){
  if(target)return enterRest(app,target);
  return app.showRest();
 }
-G.HonroRestJourney={state,hubEnabled,canSuspend,location,active,currentId,towards,chapterLabel,actOpen,actOf,hasRest,restPolicy,canPractice,enterRest,resolveDestination,restNext,departureNext,openDeparture,travel,requestRest,titleRestStage,debugOpening,arrivalLines,unspentGrowth,observeGrowth,mountRestCamera,startEntry,restMarkup,restPeople,drawPeople,drawActor,restGeometry,layoutRest,startMotion,stopMotion,frame,showRest,nextStory,saveStory,finishStory,talk,bookMarkup,showBook,selectBook,captureBook,restoreBook,zoomBook,fitBook,revealBook,requestLaunch,confirmLaunch,recordOutcome,resultLabel,resultContinue,returnFromPractice};
+G.HonroRestJourney={state,hubEnabled,canSuspend,location,active,currentId,towards,chapterLabel,actOpen,actOf,hasRest,restPolicy,canPractice,enterRest,resolveDestination,restNext,departureNext,openDeparture,travel,requestRest,titleRestStage,debugOpening,arrivalLines,unspentGrowth,observeGrowth,mountRestCamera,startEntry,restMarkup,restPeople,drawPeople,drawActor,restGeometry,layoutRest,startMotion,stopMotion,frame,showRest,nextStory,saveStory,finishStory,talk,bookMarkup,showBook,selectBook,captureBook,restoreBook,requestLaunch,confirmLaunch,recordOutcome,resultLabel,resultContinue,returnFromPractice};
 })(globalThis);
 ;await yieldIfNeeded();(function(G){'use strict';
 // Mobile hit haptics: a short pulse when a player-side attack really removes
 // enemy HP or shield in the live battle. Presentation only; never battle state.
 const C=G.HONRO_CORE,P=C?.Engine?.prototype;
 if(!P||typeof P.hurt!=='function'||P.hurt.honroHaptics)return;
-const PULSE_MS=12,INTERVAL_MS=100;let last=-Infinity;
+// 12ms (2026-11-08) is below the spin-up time of most phone motors and was
+// not felt on device; 30ms is a short, clearly felt tick (SHAKE-HPX 2026-12-17).
+// R2 (2026-12-17): +25% length (30→38ms). The Vibration API has no
+// amplitude control, so strength cannot be raised from the web page.
+const PULSE_MS=38,INTERVAL_MS=120;let last=-Infinity;
 function enabled(){
  const app=G.HonroApp;if(app?.profile?.settings?.haptics===false)return false;
  const nav=G.navigator,doc=G.document;
@@ -1223,7 +941,7 @@ function settings(app,page='root'){
   ?'<p class="menu-note">허공터 설정은 이번 수련에만 적용합니다.</p>'
   :row('records','기록·관리','저장 파일 · 새 여정 · 디버그'));
  if(page==='sound'){title='소리';body=group('효과음',toggle('sound','효과음 켜기',s.sound)+volume('volume','효과음 음량',s.volume??.55)+'<button data-action="sound-test">효과음 들어보기</button>')+group('배경음악',toggle('music','배경음악 켜기',s.music!==false)+volume('musicVolume','배경음악 음량',s.musicVolume??.65))+group('진동',toggle('haptics','타격 진동',s.haptics!==false)+'<p class="menu-note">진동을 지원하는 기기에서 적용됩니다.</p>');}
- if(page==='screen'){title='화면';body=group('화면 모드',select('orientation','화면 방향',[['auto','자동'],['landscape','가로'],['portrait','세로']],s.orientation||'auto')+'<p class="menu-note">방향 잠금은 기기와 브라우저의 지원 범위에서 적용됩니다.</p>')+group('전장 표시',toggle('minimapVisible','미니맵 표시',s.minimapVisible!==false,'minimap-setting'))+(G.HonroTopview?group('퀘스트 안내',select('questFeedback','혼의 인도 연출',[['full','기본'],['subtle','간결하게'],['off','끄기']],s.questFeedback||'full')+toggle('questContrast','목표 표시 고대비',s.questContrast===true)):'');}
+ if(page==='screen'){const hud=G.HonroTopview?.hudScaleKey?.();title='화면';body=group('화면 모드',select('orientation','화면 방향',[['auto','자동'],['landscape','가로'],['portrait','세로']],s.orientation||'auto')+'<p class="menu-note">방향 잠금은 기기와 브라우저의 지원 범위에서 적용됩니다.</p>')+group('전장 표시',(hud?volume(hud,'HUD 크기',s[hud]??1,...G.HonroProfileStore.controlRanges[hud]):'')+toggle('minimapVisible','미니맵 표시',s.minimapVisible!==false,'minimap-setting'))+(G.HonroTopview?group('퀘스트 안내',select('questFeedback','목표 확인 연출',[['full','기본'],['subtle','간결하게'],['off','끄기']],s.questFeedback||'full')+toggle('questContrast','목표 표시 고대비',s.questContrast===true)):'');}
  if(page==='play'){title='플레이';body=row('pace','전투 규칙','난이도 · 아군과 적군의 행동 속도')+(G.HonroTopview
   ?row('controls','조작','조작 방식 · 조준과 충전 감도')+row('camera','전투 시점','어깨 위치 · 투사체 추적'):'')
   +(app.practiceProfile?row('practice','허공터 표시','피격체 · 충돌체 · 착점'):G.HonroTopview?.ui3b?row('guidance','조작 안내','상황별 안내 · 다시 배우기'):'')
@@ -1286,9 +1004,8 @@ function open(app,id){
  app.open(detail(r),'clear-report');app.modal.querySelector('[data-action="close"]')?.focus({preventScroll:true});
 }
 function close(app){const back=app.reportReturn;app.reportReturn=null;if(back){app.modal.innerHTML=back.html;app.modalKind=back.kind;const body=app.modal.querySelector('.result-body');if(body)body.scrollTop=back.scroll;app.modal.querySelector('[data-action="clear-report"]')?.focus({preventScroll:true});}else app.close();}
-function journal(app,id){return app.profile.cleared[id]?(R.get(app,id)?`<button class="journey-report" data-action="clear-report" data-id="${id}">클리어 보고서</button>`:'<small class="report-missing">이전 클리어 · 보고서 기록 없음</small>'):'';}
-function rest(app){const id=app.profile.honroReportNotice?.stage;return [10,20,30].includes(id)&&R.get(app,id)&&app.profile.seen?.['act-ending-v1:'+id]?`<button class="rest-report" data-action="clear-report" data-id="${id}">방금 걸은 ${id}장 · 보고서</button>`:'';}
-G.HonroClearReportUI={summary,detail,growth,open,close,journal,rest};
+function journal(app,id){return (app.debugMode||app.profile.cleared[id])&&R.get(app,id)?`<button class="journey-report" data-action="clear-report" data-id="${id}">보고서</button>`:'';}
+G.HonroClearReportUI={summary,detail,growth,open,close,journal};
 })(globalThis);
 ;await yieldIfNeeded();(function(G){'use strict';
 const C=G.HONRO_CORE,E=G.HonroEquipment,H=G.HONRO_CONTENT,esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
