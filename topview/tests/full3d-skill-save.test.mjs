@@ -54,13 +54,13 @@ test('only an intact, current player turn is read or imported, in its own slot',
     JSON.stringify({schema:5,honroMapRestart:5}),store.encode({...profile,schema:5}),
     store.encode({...profile,honroBattle:flight.battle}),data.get(key).replace('"hp":32','"hp":31')];
   for(const override of [{sceneryDamage:[{id:'x',yaw:null}]},{sceneryDamage:[{id:'x',yaw:1},{id:'x',yaw:2}]},
-    {turnSchema:0},{honroStage:7},{honroCampaignMapRevision:-1},{revision:11},
+    {turnSchema:0},{honroStage:7},{revision:11},
     // MONSTER-CORE M2: an M1.1 (revision 12) turn, e.g. an old stage-10 Sodan (monsterKind sodan, armor .19, maxHp 800)
     // or a windup without its skill contract, is discarded with its slot (CAMPAIGN_CONTINUITY).
     {revision:12,units:[{id:'boss',side:1,monsterKind:'sodan',armor:.19,hp:800,maxHp:800,loadout:['O01']}]},
     // MONSTER-CORE M3: an M2 (revision 13) turn with the old daoist loadout swap or a hound-bodied 도깨비불 is discarded too.
     {revision:13,units:[{id:'npc-damheo',side:2,monsterKind:'npc-damheo',honroAlly:true,loadout:['M06'],ranks:{M06:1}}]},
-    {revision:10},{skillRevision:0},{queue:null},{tvCteCampaign:'cte-act2'},{tvCteMapId:'wrong'},{tvCteBindingRevision:'old'},{tvElevationRevision:'old'},
+    {revision:10},{skillRevision:0},{queue:null},{tvCteCampaign:'cte-act2'},
     {hpxClock:{version:1,time:0,tick:-1,sequence:0}},{phase:'enemy'},{phase:'flight'},{projectiles:[{}]},{honroStory:{index:2}},{units:[]},{rng:null}]){
     invalid.push(store.encode({...profile,honroBattle:{...profile.honroBattle,...override}}));
   }
@@ -76,6 +76,38 @@ test('only an intact, current player turn is read or imported, in its own slot',
   data.set(key,store.encode(profile));data.set(debugKey,'{');
   store.create({debug:true,seed:()=>g.HonroEquipment.debug(store.fresh())});
   assert(!data.has(debugKey));assert.equal(data.get(key),store.encode(profile));
+});
+
+test('a turn saved on a rebuilt map is dropped alone and its chapter resumes at the rest',()=>{
+  const {g,data,store,profile}=fixture();
+  profile.cleared={1:{visits:1},2:{visits:1},3:{visits:1},4:{visits:1}};
+  profile.honroFlags={'cleared-4':true};
+  const {honroBattle:_,...expected}=JSON.parse(JSON.stringify(profile));
+  for(const override of [{honroCampaignMapRevision:-1},{tvCteMapId:'previous'},{tvCteBindingRevision:'previous'},{tvElevationRevision:'previous'},
+    // A rebuilt chapter may also have changed what the old turn was made of.
+    {tvElevationRevision:'previous',revision:12,units:[{id:'boss',side:1,loadout:['O01']}]}]){
+    const raw=store.encode({...profile,honroBattle:{...profile.honroBattle,...override}});
+    data.set(key,raw);
+    const slot=store.create(),{honroBattle,honroJourney,...rest}=structuredClone(slot.initial);
+    assert(data.has(key));
+    assert.equal(honroBattle,null);
+    assert.deepEqual([honroJourney.restStageId,honroJourney.stageId],[5,5]);
+    assert.deepEqual(rest,expected);
+    assert.equal(rest.lastStage,5);
+    // Told once, then an ordinary save.
+    assert.equal(store.takeDroppedBattle(slot.initial),5);
+    assert.equal(store.takeDroppedBattle(slot.initial),null);
+    assert(slot.save(slot.initial));
+    assert.equal(store.takeDroppedBattle(store.create().initial),null);
+    assert.equal(slot.importText(raw).ok,true);
+    data.set(key,raw.replace('"rng":991','"rng":992'));
+    assert.equal(store.create().initial.lastStage,1);
+    assert(!data.has(key));
+  }
+  // The dropped turn never carries another inconsistency into the journey.
+  const bad={...profile,honroBattle:{...profile.honroBattle,tvElevationRevision:'previous'}};
+  for(const patch of [{lastStage:4},{schema:5},{honroActEnding:{stage:10,index:0},cleared:{10:{visits:1}}},{heroes:{}}])
+    assert.throws(()=>store.decode(store.encode({...bad,...patch})));
 });
 
 test('storage exceptions never gate a session and only retired campaign keys are cleaned',()=>{
@@ -178,8 +210,8 @@ test('a damaged normal slot and any stage 5 debug record leave explicit stage 10
   vm.runInContext(await read('../../shared/runtime/rest-journey.js'),g);
   const R=g.HonroRestJourney,debug=g.HonroEquipment.debug(profile);
   const current=store.encode(debug);
-  for(const text of [current,store.encode({...debug,schema:5}),
-    store.encode({...debug,honroBattle:{...debug.honroBattle,tvElevationRevision:'old'}}),
+  const rebuilt=store.encode({...debug,honroBattle:{...debug.honroBattle,tvElevationRevision:'old'}});
+  for(const text of [current,rebuilt,store.encode({...debug,schema:5}),
     store.encode({...debug,honroBattle:{...debug.honroBattle,honroStory:{after:'entry'}}}),
     JSON.stringify({schema:5,honroMapRestart:5}),'bad debug']){
     data.set(key,'bad normal');data.set(debugKey,text);
@@ -187,7 +219,7 @@ test('a damaged normal slot and any stage 5 debug record leave explicit stage 10
     const app={screen:'journey',debugMode:true,profile:store.create({debug:true}).initial,
       close(){},prepareDebugCamp(){},showRest(){this.screen='rest';},
       launch(id){this.launched=id;}};
-    assert.equal(data.has(debugKey),text===current);
+    assert.equal(data.has(debugKey),text===current||text===rebuilt);
     R.enterRest(app,10);
     assert.equal(app.restDestination,10);assert.equal(R.restNext(app).stageId,10);
     R.openDeparture(app);assert.equal(app.launched,10);
