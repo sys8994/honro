@@ -564,6 +564,7 @@ function mountMaintenanceRest(layer,rest,cls){
   }
   let changed=false;
   for(const [person,button] of rest.controls.people){
+    if(!app.profile.recruited.includes(person))continue;
     button.disabled=false;button.removeAttribute('aria-disabled');
     button.dataset.action='hero';
     button.setAttribute('aria-label',G.HONRO_CONTENT.hero[person].name+' 정비');

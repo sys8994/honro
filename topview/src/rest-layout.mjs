@@ -3,6 +3,7 @@ import {THREE} from '../characters/world-api.mjs';
 import {tavernSeatPose} from './cutscene-poses.mjs';
 import {createRestOccluders} from './rest-occluders.mjs';
 import {compileTavernV4,resolveTavernV4} from './tavern-v4-route.mjs';
+import {authored} from './cte/campaign-pilot.mjs';
 
 // Published CTE packets used journalRole to mark a site with no hearth.
 export function maintenanceRole(rest){
@@ -326,7 +327,7 @@ function scoreRestView(layout,camera,aspect,limit){
 export function compileRestMetadata(stage,locations,manifest,placements){
   if(manifest.rest?.enabled===false)throw Error(`Campaign rest is required for chapter ${stage}`);
   const source=manifest.rest??{};
-  const id=source.locationId??`rest-act1-${String(stage).padStart(2,'0')}`;
+  const id=source.locationId??`rest-${authored.entry(stage).folder}`;
   const location=locations.find(row=>row.id===id);
   if(!location)throw Error(`Unknown rest location ${id}`);
   const {x,y,width,height}=location.rect;
@@ -337,6 +338,11 @@ export function compileRestMetadata(stage,locations,manifest,placements){
   if(!xy(start)||!xy(center)||!inside(center))throw Error(`Invalid rest center or start anchor for ${id}`);
   const direction=source.heading??[start[0]-center[0],start[1]-center[1]];
   if(!xy(direction)||Math.hypot(...direction)<.01)throw Error(`Invalid rest heading for ${id}`);
+  // Under a roof the highest surface is not the one they camp on: `z` is the
+  // height of the pad and `surfaceId`, when given, the only surface it may use.
+  const {z,surfaceId}=source;
+  if(z!==undefined&&!Number.isFinite(z)||surfaceId!==undefined&&(typeof surfaceId!=='string'||z===undefined))
+    throw Error(`Invalid rest height for ${id}`);
   const departureMode=source.departureMode??'direct',version=source.departure?.version;
   if(!['direct','authored-cinematic'].includes(departureMode)||
     (departureMode==='authored-cinematic'?(stage!==1||version!==4):version!==undefined))
@@ -381,7 +387,7 @@ export function compileRestMetadata(stage,locations,manifest,placements){
   }
   const cues=v4?.cues;
   return {id,type,departureMode,journalRole,name:location.name,rect:[x,y,x+width,y+height],stage,center,direction,objects,sockets,start,route,
-    camera,innkeeper,lamps,seat,...(v4&&{seatId:v4.seatId}),...(!practice&&{practice:false}),...(arrival&&{arrival}),...(cues&&{departure:cues})};
+    camera,innkeeper,lamps,seat,...(z!==undefined&&{z}),...(surfaceId&&{surfaceId}),...(v4&&{seatId:v4.seatId}),...(!practice&&{practice:false}),...(arrival&&{arrival}),...(cues&&{departure:cues})};
 }
 
 // A log is only as wide as its own place on the ring. Check the ends and
@@ -483,9 +489,11 @@ export function placeMapRest(packet,spatial,classes){
   const d=Math.hypot(...direction),[dx,dy]=direction.map(n=>n/d);
   const forward=preparing?[-dy,dx]:[dx,dy],side=[forward[1],-forward[0]];
   const occupied=[];
+  // As high as a bank beside the pad may rise, and below any roof over it.
+  const ceiling=Number.isFinite(rest.z)?rest.z+1.6:Infinity;
   const floor=(x,y)=>{
-    const support=spatial.support(x,y,Infinity,t=>t.landable&&t.kind!=='water');
-    const water=spatial.support(x,y,Infinity,t=>t.kind==='water');
+    const support=spatial.support(x,y,ceiling,t=>t.landable&&t.kind!=='water'&&(!rest.surfaceId||t.surfaceId===rest.surfaceId));
+    const water=spatial.support(x,y,ceiling,t=>t.kind==='water');
     if(!support||water&&water.z>=support.z-.02)return null;
     return support;
   };

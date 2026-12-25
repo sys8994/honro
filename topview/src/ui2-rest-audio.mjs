@@ -18,7 +18,19 @@ const regions={
   5:{canopy:.054,accent:['gust'],gain:.088,rate:.94,wait:27,flow:.137},
   6:{canopy:.148,accent:['gust','branch'],gain:.136,rate:1.08,wait:11,flow:.163},
   7:{canopy:.075,accent:['songbird','branch'],gain:.104,rate:1.06,wait:18,flow:.077},
-  8:{canopy:.027,evening:.094,accent:['sparse-cricket'],gain:.052,rate:.84,wait:32}
+  8:{canopy:.027,evening:.094,accent:['sparse-cricket'],gain:.052,rate:.84,wait:32},
+  // Act 2. Below ground the open-air bed is a breath of moving air at most:
+  // water, tools and voices belong to the place that makes them.
+  11:{canopy:.088,accent:['songbird','branch'],gain:.098,rate:1,wait:16,flow:.151},
+  12:{canopy:.034,accent:['gust'],gain:.047,rate:.74,wait:33,flow:.052},
+  13:{canopy:.058,accent:['gust','branch'],gain:.072,rate:.79,wait:23,flow:.081},
+  14:{canopy:.009,accent:['gust'],gain:.029,rate:.61,wait:41,flow:.066},
+  15:{canopy:.013,accent:['gust'],gain:.041,rate:.69,wait:37,flow:.187},
+  16:{canopy:.012,accent:['gust'],gain:.044,rate:.53,wait:44,flow:.048},
+  17:{canopy:.019,accent:['gust'],gain:.052,rate:.57,wait:36,flow:.059},
+  18:{canopy:.011,accent:['gust'],gain:.037,rate:.48,wait:49,flow:.043},
+  19:{canopy:.006,accent:['gust'],gain:.018,rate:.51,wait:61,flow:.092},
+  20:{canopy:.071,accent:['songbird'],gain:.093,rate:.97,wait:19,flow:.104}
 };
 const grove={9:{canopy:.041,evening:.012,branch:.055},10:{canopy:.071,evening:.032,branch:.073}};
 export const ENVIRONMENT_SFX={departureCues,recordings,steps,safe,ominous,woodland,waterfall,grove,regions,rain:{asset:'synth:rain',gain:.24}};

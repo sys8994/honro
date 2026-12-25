@@ -73,7 +73,10 @@ test('the G2 start is the legal end of act 1, before Sodan joins',()=>{
   assert.equal(R.titleRestStage(app(restored)),11);
   const progress=T.progress(restored,null);
   assert.deepEqual([progress.recorded,progress.stage,progress.act,progress.resume],[true,11,2,'rest']);
-  assert(!R.restPeople({profile:restored},11).some(row=>row.cls==='occultist'));
+  // She stands at the fire as company, not as one of the party.
+  assert.deepEqual(plain(R.restPeople({profile:restored},11).map(row=>[row.cls,!!row.guest])),
+    [['archer',false],['mage',false],['knight',false],['occultist',true]]);
+  assert.deepEqual(plain(g.HonroJourneyContent.optional(restored,11,'occultist')),[]);
 });
 
 test('Sodan joins once, as chapter 11 begins, with one reward',()=>{

@@ -65,7 +65,9 @@ function restPeople(app,id=restNext(app)?.stageId??null){const p=app.profile,b=p
  const map=G.HONRO_PROJECT?.stages.find(m=>Number(m.metadata?.stageId)===Number(id));
  const authored=id>=24&&id<=28?G.HonroSplitCampaign.restRoster(id,version,b):map?.units?map.units.filter(u=>u.team==='player').map(u=>u.kind):map?.playerRoster||G.HonroStageRules?.stageParty(id);
  const units=b?.units?.filter(u=>u.side===0&&!u.summoned&&!u.enthrall);
- return (p.recruited||[]).filter(cls=>H.hero[cls]&&(!authored||authored.includes(cls))&&(!units||units.some(u=>u.cls===cls))).map(cls=>{const u=units?.find(u=>u.cls===cls),v=!u&&id>=24&&id<=28?p.honroSplitCampaign?.vitals?.[cls]:null;return{cls,incapacitated:!canSuspend(p,b)&&!!(u?(u.dead||u.hp<=0):v&&(v.dead||v.hp<=0))};});
+ // Sodan walks with them from the end of act 1 and is not yet one of them.
+ const guest=Number(id)===11&&!b&&!!p.cleared?.[10]&&!(p.recruited||[]).includes('occultist')?[{cls:'occultist',incapacitated:false,guest:true}]:[];
+ return (p.recruited||[]).filter(cls=>H.hero[cls]&&(!authored||authored.includes(cls))&&(!units||units.some(u=>u.cls===cls))).map(cls=>{const u=units?.find(u=>u.cls===cls),v=!u&&id>=24&&id<=28?p.honroSplitCampaign?.vitals?.[cls]:null;return{cls,incapacitated:!canSuspend(p,b)&&!!(u?(u.dead||u.hp<=0):v&&(v.dead||v.hp<=0))};}).concat(guest);
 }
 function restDeparture(app,next){
  if(!next&&!canSuspend(app.profile))return '<button class="rest-next" disabled>다음 여정 준비 중</button>';
@@ -205,7 +207,7 @@ function arrivalConversation(profile,id){
   const heroes=Object.keys(H.hero).map(speakerId),here=new Set(restPeople({profile},id).map(row=>speakerId(row.cls)));
   return own.filter(([who])=>!heroes.includes(who)||here.has(who));
  }
- const rows=id==null?terminal:arrivalTalk[id]||[],present=new Set([...(profile.recruited||[]).map(speakerId),...inn?['주모']:[]]);
+ const rows=id==null?terminal:arrivalTalk[id]||[],present=new Set([...(profile.recruited||[]).map(speakerId),...restPeople({profile},id).filter(row=>row.guest).map(row=>speakerId(row.cls)),...inn?['주모']:[]]);
  if(!rows.length||rows.some(([who])=>!present.has(who)))return[];
  const storyId=`rest-arrival-talk-${id??'end-40'}`;
  return rows.map(([who,text],i)=>[who,text,{kind:'character',storyId,storyTitle:inn?'고개 아래 주막':'모닥불 곁에서',rowId:`${storyId}:${i}`}]);
