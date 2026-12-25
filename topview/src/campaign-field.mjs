@@ -76,12 +76,24 @@ export function prepareMap3(b,space,stage){
       b.honroMapAnchors[id].tvSite=key;
     }
     placeLamps(b,space.map);
-    // What others left along the road. Looking costs nothing and gives 설오's
-    // own reading of it; the words are in the narrative catalogue.
-    for(const id of Object.keys(space.map.anchors))if(id.startsWith('trace-'))
-      b.honroMarkers.push({id,type:'trace',action:'readSite',label:'살펴보기',x:0,y:0});
+  }
+  if(!space.map.meta?.cteCampaign)return;
+  // The old field announced its own drafting notes ("왼쪽 전면 호위로"); the land speaks for itself.
+  if(b.honroStage>1)b.honroMarkers=b.honroMarkers.filter(m=>m.type!=='sector');
+  const named=prefix=>Object.keys(space.map.anchors).filter(id=>id.startsWith(prefix));
+  // What others left along the road. Looking costs nothing and gives the
+  // party's own reading of it; the words are in the narrative catalogue.
+  const traces=named('trace-'),supplies=named('supply-');
+  if(traces.length)b.honroMarkers=b.honroMarkers.filter(m=>m.type!=='inscription');
+  for(const id of traces)b.honroMarkers.push({id,type:'trace',action:'readSite',label:'살펴보기',x:0,y:0});
+  // Where a body draws breath there stands a well, a jar or a fire to do it at.
+  const breath=supplies.length&&b.honroMarkers.find(m=>m.type==='rest');
+  if(breath){
+    b.honroMarkers=b.honroMarkers.filter(m=>m.type!=='rest');
+    for(const id of supplies)b.honroMarkers.push({...breath,id,label:supplyNames[id.split('-')[1]]??breath.label,x:0,y:0});
   }
 }
+export const supplyNames={well:'우물',jars:'물독',spring:'샘',fire:'화톳불',lamp:'등불',hearth:'아궁이'};
 
 function projectMap3Events(b,space){
   const {map}=space;
@@ -98,7 +110,7 @@ function projectMap3Events(b,space){
       event.when.region=region(event.id,event.id,event.id==='ridge'?220:260);
     }
     if(b.honroStage===2&&event.id==='procession-seen'){
-      event.when={region:region(event.id,'archerPerch',270)};
+      event.when={region:region(event.id,event.id,270)};
     }
     if(b.honroStage===2&&escortEvents.has(event.id)){
       const point=space.point(event.id);
@@ -106,6 +118,11 @@ function projectMap3Events(b,space){
       if(leg<0)throw Error('Missing escort event waypoint '+event.id);
       event.when={...event.when,any:[{progress:leg},{enemiesAtMost:0}]};
       delete event.when.progress;
+    }
+    if(b.honroStage===3){
+      // The post in the shallows is told of near the water, the thread under the eaves near the house.
+      if(event.id==='midboss-stage3-seen')event.when={region:region(event.id,'midboss-stage3',1750)};
+      if(event.id==='transfer')event.when={region:region(event.id,'ledger',900)};
     }
     if(Number.isInteger(campaign.eventRounds?.[event.id]))event.when={round:campaign.eventRounds[event.id],...(event.when.after?{after:event.when.after}:null)};
     const socket=b.honroStage===1&&event.id==='cart'?'cart-wave':event.id;
@@ -126,7 +143,7 @@ function projectMap3Events(b,space){
 export function map3SpawnActions({map,cell},group){
   return Object.entries(map.spawnSites).filter(([id])=>id.startsWith(group+'/')).map(([id,site])=>({
     type:'spawn',n:1,kind:site.kind,level:site.level,...(site.elite?{elite:true}:null),...(site.name||site.scale?{actor:siteBody(site)}:null),x:site.x*cell,y:site.y*cell,maxDistance:cell,clearance:4,
-    tvAuthored:true,tvSurface:{z:site.z,surfaceId:site.surfaceId},
+    tvAuthored:true,tvSurface:{z:site.z,surfaceId:site.surfaceId},...(site.heading?{tvHeading:site.heading}:null),
     contributionSource:id
   }));
 }

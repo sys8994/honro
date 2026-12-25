@@ -22,10 +22,11 @@ export function createAir(look){
     const material=new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{...wind,eye,span,air:look.fog.fogColor,glow:look.fog.fogGlow},vertexShader:`
       ${drift}attribute vec4 seed;varying vec3 vTone;varying float vLight;uniform vec3 air,glow;
       void main(){
+        float air_=smoothstep(.02,.3,rbWind.w);
         vec3 at=rbCarry(seed,vec3(rbWind.x*.42,-.36,rbWind.y*.42),.35);
         float a=rbWind.z*(1.1+seed.x*1.4)+seed.y*20.,b=rbWind.z*(.8+seed.z)+seed.w*20.;
         mat3 turn=mat3(cos(a),0.,sin(a),0.,1.,0.,-sin(a),0.,cos(a))*mat3(1.,0.,0.,0.,cos(b),-sin(b),0.,sin(b),cos(b));
-        float d=distance(at,eye),keep=smoothstep(.9,1.8,d)*(1.-smoothstep(7.,9.,d));
+        float d=distance(at,eye),keep=smoothstep(.9,1.8,d)*(1.-smoothstep(7.,9.,d))*air_;
         vec3 p=at+turn*position*(.018+.016*seed.w)*keep;
         vTone=mix(vec3(.30,.105,.025),vec3(.42,.27,.07),seed.x);
         vLight=.55+.45*abs((turn*vec3(0.,0.,1.)).y);
@@ -45,7 +46,7 @@ export function createAir(look){
         vec3 at=rbCarry(seed,vec3(rbWind.x*.07,.018,rbWind.y*.07),.22);
         vec4 v=viewMatrix*vec4(at,1.);float d=-v.z;
         float toward=pow(max(0.,dot(normalize(at-eye),sunDir)),3.);
-        vGain=(.10+1.5*toward)*smoothstep(.5,1.6,d)*(1.-smoothstep(6.,9.,d))*(.6+.4*sin(rbWind.z*1.3+seed.w*30.));
+        vGain=smoothstep(.02,.3,rbWind.w)*(.10+1.5*toward)*smoothstep(.5,1.6,d)*(1.-smoothstep(6.,9.,d))*(.6+.4*sin(rbWind.z*1.3+seed.w*30.));
         vAt=position.xy;v.xy+=position.xy*(.0045+.006*seed.w);gl_Position=projectionMatrix*v;
       }`,fragmentShader:`varying vec2 vAt;varying float vGain;uniform vec3 glow;
       void main(){float a=smoothstep(1.,.0,length(vAt));gl_FragColor=vec4(glow*a*a*vGain*.9,1.);}`});

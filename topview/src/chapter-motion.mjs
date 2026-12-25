@@ -1,12 +1,15 @@
 import {center} from './terrain.mjs';
+import {standClear} from './cte/standing-room.mjs';
 
 const alive=u=>u&&!u.dead&&u.hp>0;
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-export const CONVOY_TURN_BUDGET=1200,CONVOY_THREAT_PACE=.5,CONVOY_ROAD_RADIUS=1600;
+export const CONVOY_TURN_BUDGET=1200,CONVOY_THREAT_PACE=.5,CONVOY_ROAD_RADIUS=2700;
 // Stage 6 litter (2026-12-16): one bearer stands between the front shafts and
 // hauls; the litter trails him like a trailer and never walks on its own.
 // Metres, measured from the hauler's feet to the litter's centre.
 export const LITTER_GAP=1.55,LITTER_SLACK=.4,LITTER_GRAB=1.3,LITTER_RELEASE=3.4;
+// How far from the people in his care a guard goes to meet a foe, in metres.
+const GUARD_REACH=16;
 export const LITTER_BEARER='ally-ropeguard',LITTER_WARDEN_STOP=3.5;
 
 // Story motion and escorted bodies use the same swept planar disk as player walking.
@@ -165,10 +168,10 @@ export function installChapterMotion(product){
     while(car.tvConvoyStep<route.length-1&&distance(center(car),route[car.tvConvoyStep])<16)car.tvConvoyStep++;
     return follow(e,car,route[car.tvConvoyStep],budget);
   };
-  // Only foes on the procession road hold the bier back. Beasts left on the
-  // far ridges may still come down, but they no longer stall a cleared road.
+  // Only foes who have noticed the procession and are on their way hold it back.
+  // Beasts left asleep or far behind may still come, but the road is clear.
   product.convoyRoadClear=(e,car,radius=CONVOY_ROAD_RADIUS)=>alive(car)&&
-    !e.actors(1).some(v=>alive(v)&&!v.honroObjectiveTarget&&distance(center(v),center(car))<radius);
+    !e.actors(1).some(v=>alive(v)&&v.awake&&!v.honroObjectiveTarget&&distance(center(v),center(car))<radius);
   product.carriageTurn=(e,u,q,dt)=>{
     const car=e.unit('objective'),b=e.b;if(!alive(car))return true;
     if(q.tvCarBudget==null){
@@ -205,6 +208,14 @@ export function installChapterMotion(product){
     return q.tvCarBudget<2||distance(at,product.space.point('exit'))<24;
   };
   const allyRoutes=new WeakMap();
+  // A companion's post is a `defend` duty of his in the chapter's behaviors.
+  const postOf=u=>{const v=u.tvBehavior;return v?.mission==='defend'&&v.anchor&&product.space.point(v.anchor);};
+  product.guardReach=(e,u,own)=>{
+    const post=postOf(u),reach=GUARD_REACH*metre(e),car=e.unit('objective');
+    if(post)return v=>distance(center(v),post)<=u.tvBehavior.radius*metre(e)||e.spatialDistance(u,v)<=reach/2;
+    const ward=[u,...own,...(alive(car)?[car]:[])];
+    return v=>ward.some(w=>e.spatialDistance(w,v)<=reach);
+  };
   product.allyWalk=(e,u,q,dt)=>{
     const goal=e.unit(q.targetId),car=e.unit('objective'),friend=e.heroesAlive()[0];
     // In the CTE ravine the bereaved walk with the bier. The nearest foe can
@@ -212,11 +223,12 @@ export function installChapterMotion(product){
     const withBier=e.b.tvCteCampaign&&e.b.honroStage===2&&u.honroCivilian&&alive(car);
     // Stage 6: Nowi never leaves the wounded; he fights from the front handles.
     const atLitter=e.b.honroTopview&&e.b.honroStage===6&&u.id===LITTER_BEARER&&alive(car);
-    const target=withBier||atLitter?car:alive(goal)?goal:alive(car)?car:friend;
+    const post=!alive(goal)&&postOf(u);
+    const target=withBier||atLitter?car:alive(goal)?goal:post||(alive(car)?car:friend);
     if(!target)return true;
-    const a=center(u),z=atLitter?litterFront(e,car,u):center(target),dist=distance(a,z),
-      range=atLitter?0:['healer','ritualist'].includes(u.allyRole)?390:u.allyRole==='guard'?145:690;
-    if(!atLitter&&!withBier&&e.worldBodies){
+    const a=center(u),z=atLitter?litterFront(e,car,u):post||center(target),dist=distance(a,z),
+      range=atLitter||post?0:['healer','ritualist'].includes(u.allyRole)?390:u.allyRole==='guard'?145:690;
+    if(!atLitter&&!withBier&&!post&&e.worldBodies){
       const aid=['healer','ritualist'].includes(u.allyRole);
       const ready=aid?1350:['guard','scout'].includes(u.allyRole)?720:0;
       if(ready&&e.spatialDistance(u,target)<ready&&e.spatialLinkClear(u,target))return true;
@@ -235,7 +247,7 @@ export function installChapterMotion(product){
             for(const side of [0,stride,-stride]){
               const goal={x:a.x+dx*take-dy*side,y:a.y+dy*take+dx*side};
               const path=yield* e.walkRouteSteps(u,goal,u.moveLeft+product.space.cell,28);
-              if(path.length)return path;
+              if(path.length)return e.worldBodies&&!atLitter?yield* standClear(e,product.space.cell,u,target,path):path;
             }
             return [];
           }
@@ -351,6 +363,21 @@ export function installChapterMotion(product){
     if(moved<.001&&distance(center(pose),p)>.15)return {blocked:[{kind:'terrain',id:'road',label:'아래뜰 통로'}]};
     const blockers=globalThis.HonroStage8Bier.hazards(e.b,u,{x:pose.x-u.r,y:pose.y-pose.h,w:u.r*2,h:pose.h});
     return blockers.length?{blocked:blockers}:{pose,distance:moved};
+  };
+  // World metres of the map plan, as the story data writes them.
+  product.storySite=([x,y])=>{
+    const {map}=product.space,{unitsPerMeter,origin=[0,0]}=map.campaignPlacement;
+    return {x:(x-origin[0])*unitsPerMeter,y:(y-origin[1])*unitsPerMeter};
+  };
+  // Between two pictures people change places without being seen to.
+  product.storyPlace=(app,u,to,look)=>{
+    const e=app.engine,dest=product.space.free(to,u.r),ground=dest&&product.space.surface({x:dest.x,y:dest.y});
+    if(!ground)return false;
+    const at={x:dest.x,y:dest.y+u.h/2,z:ground.z,surfaceId:ground.surfaceId};
+    Object.assign(u,{x:at.x,y:at.y,vx:0,vy:0,moving:0,tvCteSupport:{...dest,z:ground.z,surfaceId:ground.surfaceId}});
+    e.placeWorldActor?.(u,at,true);
+    if(look)e.face(u,look.x-dest.x,look.y-dest.y);
+    return true;
   };
   product.storyWalk=(app,u,to,dt,skip,speed)=>{
     const dest=product.space.free(to,u.r);if(!dest)return 'path-blocked';

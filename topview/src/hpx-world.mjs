@@ -659,7 +659,14 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       if(prop.invMass&&(voided||deep&&!u.dead)){
         environmentFailure(u,body,voided?'void':'water');
         if(voided&&u.dead){body.quiet=.25;body.velocity=point(0,0);body.removed=true;}
-        else if(!u.dead){body.position={...body.safe??engine.authoredActorWorld(u)};body.velocity=point(0,0);}
+        else if(!u.dead){
+          body.position={...body.safe??engine.authoredActorWorld(u)};body.velocity=point(0,0);
+          // Back on their feet where they last stood. Dropped there loose, a
+          // body on a steep bank slides into the same water again without end.
+          const {x,y,z}=body.position,floor=support(x,y,z+.005);
+          body.ground=floor&&Math.abs(floor.z-z)<=.005?floor:null;
+          body.recoil=0;body.pull=null;delete body.cause;
+        }
       }
       if(body.ground&&!deep&&body.quiet>=.25&&(!body.safe||body.safe.x!==body.position.x||
         body.safe.y!==body.position.y||body.safe.z!==body.position.z))body.safe={...body.position};

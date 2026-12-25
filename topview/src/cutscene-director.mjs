@@ -38,6 +38,10 @@ function target(engine,ref,context,shot=false){
   }else{
     const markerId=ref.marker==='$trigger'?context.marker:ref.marker;
     const space=G.HonroTopview.space;
+    if(ref.site){
+      const p=G.HonroTopview.storySite(ref.site);
+      return {...p,world:engine.combat3d.toWorld(p.x,p.y,0,undefined,Infinity)};
+    }
     const at=ref.anchor;
     if(at==='$window'){
       const p=engine.combat3d.waterfall?.target;
@@ -85,7 +89,8 @@ function block(engine,action,context){
   const {u,world}=actor,to=aim?.world;
   const angle=to&&distance(to,world)>.04?Math.atan2(to.x-world.x,to.y-world.y):null;
   const step=localStep(engine,u,world,to,action.step);
-  return {id:u.id,angle,step,pose:action.pose};
+  const {pose,clip,rest,hold,loop}=action;
+  return {id:u.id,angle,step,pose,clip,rest,hold,loop};
 }
 
 function direction(a,b){return Math.atan2(Math.sin(b-a),Math.cos(b-a));}
@@ -110,6 +115,7 @@ export class Director {
   constructor(app,card){
     this.app=app;this.card=card;this.scene=app.scene;this.dialogue=app.dialogue;
     this.elapsed=0;this.motionTime=0;this.clock=0;this.actors=new Map();this.headings=new Map();
+    this.kept=new Map();
   }
 
   read(index,context,subtitles){
@@ -148,15 +154,22 @@ export class Director {
       if(beat.sound)app.audio?.play(beat.sound);
       else app.audio?.skills?.ui?.(beat.foley);
     }
+    // Whoever this line sets down somewhere stands there before anyone turns.
+    if(!revisited)G.HonroStoryStaging?.lineStart?.(app);
     if(!revisited)for(const action of beat?.acts||[]){
       const resolved=block(app.engine,action,this.context);
       if(resolved){
-        resolved.before=this.headings.get(resolved.id);
-        this.actors.set(resolved.id,resolved);
-        if(resolved.angle!=null)this.headings.set(resolved.id,resolved.angle);
+        const {id,pose,clip,rest,hold,loop}=resolved,kept=this.kept.get(id);
+        resolved.before=this.headings.get(id);
+        this.actors.set(id,resolved);
+        if(resolved.angle!=null)this.headings.set(id,resolved.angle);
+        if(hold)this.kept.set(id,{pose,clip,rest,loop,from:this.clock,past:kept&&{...kept,until:this.clock,past:null}});
+        else if(kept&&(pose||clip))kept.until??=this.clock;
       }
     }
     this.gate=revisited?0:beat?.gate??0;
+    // A wordless row holds its picture that long and goes on by itself.
+    this.silent=row?.silent??0;
     this.cueShot=!revisited&&beat?.next?{at:beat.after,shot:beat.next}:null;
     if(!revisited&&[...this.actors.values()].some(a=>a.step))this.gate=Math.max(this.gate,2.47);
     if(this.shot!==latest||this.tracking!==latest?.track){
@@ -192,6 +205,7 @@ export class Director {
     if(this.dialogue)this.scene.motionTime=(this.scene.motionTime??0)+dt;
     if(this.cueShot&&this.motionTime>=this.cueShot.at){this.setShot(this.cueShot.shot);this.cueShot=null;}
     if(this.pending&&this.motionTime>=this.gate&&!this.ownerMoving()){const next=this.pending;this.pending=null;next();}
+    else if(this.silent&&this.motionTime>=this.silent&&!this.ownerMoving()){this.silent=0;G.HonroStory.next(this.app);}
   }
 
   ready(next){
@@ -224,13 +238,13 @@ export class Director {
         shot.kind?{minZoom:fieldZoom(w,h).normal*(shot.kind==='establish'?.36:.64)}:undefined);
       if(shot.view&&this.framed){
         const {anchor,pair,eye,look,fov}=shot.view;
-        const base=pair?null:target(engine,anchor,this.context,true)?.world;
+        const base=pair?null:anchor?target(engine,anchor,this.context,true)?.world:{x:0,y:0,z:0};
         this.viewAt=pair?this.between(engine,shot.view):base&&(([x,y,z])=>new THREE.Vector3(base.x+x,base.z+z,base.y+y));
         if(this.viewAt){
           this.travelled=undefined;
           this.viewFov=value=>Math.min(84,value*Math.max(1,h/w));
           this.mediumPose=this.lifted({frame:this.framed,position:this.viewAt(eye),look:this.viewAt(look),
-            fov:this.viewFov(fov),elevation:this.viewAt([0,0,0]).y},h);
+            fov:this.viewFov(fov),elevation:this.viewAt([0,0,0]).y},w,h);
         }
       }
       this.nextTrackingFit=this.elapsed+.13;
@@ -265,8 +279,8 @@ export class Director {
     return null;
   }
 
-  // A framed picture on the pass names its speaker by the composition alone.
-  get composed(){return !!(this.viewAt&&this.mediumPose&&this.card?.stage===1);}
+  // A framed picture names its speaker by the composition alone.
+  get composed(){return !!(this.viewAt&&this.mediumPose);}
 
   // A view may drift to a second pose and rest there; the reader sets the pace
   // of the words, so the last frame has to stand as a picture by itself.
@@ -278,23 +292,49 @@ export class Director {
     this.mediumPose=this.lifted({...this.mediumPose,
       position:this.viewAt(view.eye).lerp(this.viewAt(to.eye),t),
       look:this.viewAt(view.look).lerp(this.viewAt(to.look),t),
-      fov:this.viewFov(view.fov+((to.fov??view.fov)-view.fov)*t)},this.frameH);
+      fov:this.viewFov(view.fov+((to.fov??view.fov)-view.fov)*t)},this.frameW,this.frameH);
   }
 
   // On a phone held sideways the words take half the picture, not two fifths:
   // tip the lens down so that what matters stays above them.
-  lifted(pose,h){
-    const share=this.card.stage!==1?0:.085*Math.max(0,Math.min(1,(560-h)/130));
+  lifted(pose,w,h){
+    const share=.085*Math.max(0,Math.min(1,(560-h)/130)),put=this.shot?.view?.put;
+    // The words and the speaker's portrait take the lower left. `put` names
+    // where in the picture [across, down] the point looked at has to stand.
+    if(put){
+      const upright=h>w,[across,down]=upright?[.5,Math.min(put[1],.30)]:[put[0],put[1]-share*.6];
+      const v=Math.tan(pose.fov*Math.PI/360),to=pose.look.clone().sub(pose.position),far=to.length();
+      const yaw=Math.atan2(to.x,-to.z)-Math.atan((2*across-1)*v*w/h),pitch=Math.asin(to.y/far)-Math.atan((1-2*down)*v);
+      pose.look.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(far).add(pose.position);
+      return pose;
+    }
     if(share)pose.look.y-=2*share*Math.tan(pose.fov*Math.PI/360)*pose.position.distanceTo(pose.look);
     return pose;
   }
 
+  // Someone on their way walks with their own legs; the card takes them up
+  // again where they come to stand.
+  walking(id){
+    const staging=this.dialogue?.staging,cue=staging?.cue;
+    return !!staging?.complete&&cue?.index===this.dialogue.index&&
+      !!staging.cues?.[cue.index]?.some((step,i)=>step.type==='move'&&step.actor===id&&!cue.done[i]);
+  }
+
+  // What a person carries from one line into the next: a bowed head, a hand
+  // left on the coffin. It fades when they do something else.
+  carried(id){
+    const share=k=>ease((this.clock-k.from)/.6)*(k.until===undefined?1:1-ease((this.clock-k.until)/.45));
+    const own=this.kept.get(id);
+    return own?[own,own.past].filter(Boolean).map(k=>({...k,weight:share(k),time:this.clock-k.from})).filter(k=>k.weight>0||k.until===undefined):[];
+  }
+
   actor(id){
-    const state=this.actors.get(id);
+    if(this.walking(id)){this.headings.delete(id);this.actors.delete(id);this.kept.delete(id);return false;}
+    const state=this.actors.get(id),carried=this.carried(id);
     const rest=this.card.id==='10-3b'&&id==='boss'&&this.index>=3?(this.index===3?ease(this.motionTime/1.14):1):0;
-    if(state)return {state,time:this.motionTime,rest};
+    if(state)return {state:state.hold?{...state,pose:undefined}:state,time:this.motionTime,rest,carried};
     const angle=this.headings.get(id);
-    return (angle!=null||rest>0)&&{state:{angle,before:angle},time:this.motionTime,rest};
+    return (angle!=null||rest>0||carried.length>0)&&{state:{angle,before:angle},time:this.motionTime,rest,carried};
   }
 }
 
@@ -356,7 +396,7 @@ export function installCutsceneDirector(product){
       director.read(index,{},!native);
       if(native){product.presentation.setCinematic(app,null);return false;}
       if(!app.ui1?.battle?.isConnected)return false;
-      product.presentation.setCinematic(app,{speaker:speaker==='서술'?'':speaker,line,...controls});
+      product.presentation.setCinematic(app,{speaker:speaker==='서술'?'':speaker,line,silent:!!row?.[2]?.silent,...controls});
       return true;
     },
     close,

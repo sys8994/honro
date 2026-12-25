@@ -19,6 +19,9 @@ export function checkBehaviors(manifest,bad){
   if(rows===undefined)return;
   if(!rows||typeof rows!=='object'||Array.isArray(rows))bad('behaviors','배치별 임무를 지정하세요.');
   const ids=new Set(combatSites(manifest).map(([id])=>id));
+  // A companion may be given a post to keep (shared/runtime/allies.js).
+  const posted=([id,v])=>['npc','ally'].includes(manifest.actorSites?.[id]?.kind)&&v?.mission==='defend'&&v.anchor&&v.radius;
+  for(const row of Object.entries(rows))if(posted(row))ids.add(row[0]);
   for(const [id,v] of Object.entries(rows)){
     if(!ids.has(id)||!v||typeof v!=='object'||Array.isArray(v))bad(id,'전투 배치를 확인하세요.');
     const allowed={mission:missions,mind:minds,after:missions,trigger:triggers};
