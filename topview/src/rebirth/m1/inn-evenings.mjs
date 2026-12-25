@@ -15,7 +15,8 @@ const {clamp,lerp,smoothstep,smootherstep}=THREE.MathUtils,V=THREE.Vector3;
 // the screen, above the words; `wide` the half width a narrow screen must keep.
 const shots={
   kindling:{eye:[31.9,3.06,41.4],at:[28.5,3.51,35.6],on:[-.16,0],fov:40,wide:.22},
-  valley:{eye:[-18,1.3,68.6],at:[1.6,8.5,8.6],on:[.015,.015],slim:[.27,.02],fov:55,wide:.44,most:.82},
+  // Between the crowns: five lamps up the pass, the lit roofs below them.
+  valley:{eye:[-18.2,2.7,68.6],at:[1.6,8.5,8.6],on:[0,.136],slim:[.27,.12],fov:55,wide:.44,most:.82},
   pair:{eye:[-21.4,-1.35,63.7],at:[-21.2,-1.87,59.55],on:[-.016,.27],fov:38,wide:.43},
   over:{eye:[-23.9,-1.5,61.3],at:[-19.81,-2.03,59.4],on:[.38,.22],slim:[.36,.24],fov:40,wide:.36},
   guest:{eye:[-20.6,-1.85,61.6],at:[-19.81,-2.03,59.4],on:[.064,.357],fov:36,wide:.17},
