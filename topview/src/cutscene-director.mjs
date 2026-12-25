@@ -95,7 +95,7 @@ function block(engine,action,context){
   const {u,world}=actor,to=aim?.world;
   const angle=to&&distance(to,world)>.04?Math.atan2(to.x-world.x,to.y-world.y):null;
   const step=localStep(engine,u,world,to,action.step);
-  return {id:u.id,angle,step,pose:action.pose};
+  return {id:u.id,angle,step,pose:action.pose,hold:!!action.hold};
 }
 
 function direction(a,b){return Math.atan2(Math.sin(b-a),Math.cos(b-a));}
@@ -110,7 +110,7 @@ export function sampleCutsceneActor(block,time,baseAngle){
     if(time>=1.24){heading+=Math.PI*ease((time-1.24)/.34)*(1-ease((time-2.15)/.32));progress=1-ease((time-1.56)/.62);walk=1-progress;}
     else {progress=ease((time-.40)/.58);walk=progress;}
   }
-  const weight=ease((time-(step ? .82 : .19))/.42)*(1-ease((time-(step ? 1.32 : 1.10))/.4));
+  const weight=ease((time-(step ? .82 : .19))/.42)*(block.hold?1:1-ease((time-(step ? 1.32 : 1.10))/.4));
   return {yaw:baseAngle+direction(baseAngle,heading)*turning,pose,weight,
     offset:step&&{x:step.dx*progress,y:step.dy*progress},
     stride:step&&progress>0&&progress<1?walk*step.travel:null};
@@ -153,6 +153,8 @@ export class Director {
     this.index=index;this.motionTime=0;this.lastTick=null;this.subtitles=subtitles;
     this.pending=null;
     this.actors.clear();
+    // Whoever has left by this line is not in its picture.
+    this.gone=new Set(card.beats.filter(b=>b.at<=index).flatMap(b=>(b.gone??[]).map(ref=>ref.actor)));
     if(!revisited&&!app.storyHistoryOpen&&(beat?.sound||beat?.foley||beat?.bell!=null)&&this.dialogue?.cutsceneSound!==index){
       this.dialogue.cutsceneSound=index;
       if(beat.sound)app.audio?.play(beat.sound);

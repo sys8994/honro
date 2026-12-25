@@ -1,4 +1,4 @@
-import {act,actor,anchor,archer,knight,mage,occultist,shot,walk} from './kit.mjs';
+import {act,actor,anchor,archer,knight,mage,occultist,shot,spot,walk} from './kit.mjs';
 
 const start=anchor('start'),turn=anchor('way-3'),mouth=anchor('way-4'),tree=anchor('tree'),knot=anchor('arrow'),out=anchor('out');
 const mason=actor('npc-seokgong'),son=actor('npc-gilchan'),okbun=actor('npc-okbun'),child=actor('npc-child'),mansu=actor('npc-mansu'),pupil=actor('npc-jeja');
@@ -7,11 +7,14 @@ const leave={anchor:start,eye:[7.4,-1.6,1.7],look:[-3.4,2.6,1],fov:48,to:{eye:[6
 // The first light that is not a lamp.
 const light={anchor:turn,eye:[-7,2.4,2],look:[20,.6,3.6],fov:52,to:{eye:[-3,1.6,2],look:[20,.4,3.8],fov:46},over:12};
 const under={anchor:mouth,eye:[-7.4,2.2,1.5],look:[13.6,-2.6,5.6],fov:62,to:{eye:[-2.6,1.6,1.5],look:[13.6,-2.8,7],fov:58},over:12};
-const back={anchor:mouth,eye:[11.4,2.6,2.2],look:[-6,0,3.4],fov:54,to:{eye:[9.8,2.4,2],look:[-6,0,3],fov:48},over:9};
+// They come out with a hand over their eyes; the dark is behind them.
+const back={anchor:mouth,eye:[7.2,2.5,1.7],look:[-5,-.4,0],fov:48,to:{eye:[5.2,1.9,1.55],look:[-5,-.4,-.1],fov:44},over:9};
+const dazzled=[mason,son,okbun,child,mansu,pupil].map(who=>act(who,out,'shade',0,{hold:true}));
 // Nothing of the house is left but what was stone.
 const site={anchor:anchor('trace-hearth'),eye:[-5.6,-5.4,2.7],look:[1.4,2.6,.4],fov:48,to:{eye:[-4.4,-4.4,2.3],look:[1.2,2.6,.4],fov:44},over:10};
 const trunk={anchor:tree,eye:[6.4,8.6,1.6],look:[-.6,-3,6.2],fov:62,to:{eye:[5.4,7.4,1.5],look:[-.6,-3,4.4],fov:54},over:11};
-const arms={anchor:tree,eye:[4.4,4.6,1.7],look:[-.8,-2.6,1.5],fov:46,to:{eye:[3.8,4,1.6],look:[-.8,-2.6,1.4],fov:42},over:9};
+const arms={anchor:tree,eye:[4.4,4.6,1.8],look:[-.7,-2.8,.6],fov:46,to:{eye:[3.8,4,1.7],look:[-.7,-2.8,.5],fov:42},over:9};
+const trunkCore=spot(96.8,42.2,2);
 const nock={anchor:knot,eye:[1.1,2.3,1.6],look:[.7,-1.6,1.35],fov:36,to:{eye:[1,1.6,1.5],look:[.75,-1.6,1.4],fov:30},over:9};
 const road={anchor:out,eye:[-9.6,4.6,2.6],look:[8,-3,2.4],fov:54,to:{eye:[-8,4,2.3],look:[9,-3,3],fov:48},over:13};
 
@@ -34,13 +37,13 @@ export default [
     {at:2,shot:shot([turn],1,{cut:true,view:light}),gate:3.4},
   ]},
   {id:'20-4',source:'20.beats.mouth',beats:[
-    {at:0,shot:shot([mouth],1,{cut:true,view:back}),gate:3},
+    {at:0,shot:shot([mouth],1,{cut:true,view:back}),acts:dazzled,gate:3},
     {at:1,shot:shot([okbun],1,{cut:true,view:under}),gate:4},
   ]},
   {id:'20-5',source:'20.beats.tree',beats:[
     {at:0,shot:shot([mason],1,{cut:true,view:site}),gate:2.4},
     {at:1,shot:shot([son],1,{cut:true,view:trunk}),gate:3},
-    {at:2,shot:shot([tree],1,{cut:true,view:arms}),walk:[walk(son,tree),walk(mason,tree)],gate:4.6},
+    {at:2,shot:shot([tree],1,{cut:true,view:arms}),acts:[act(mason,trunkCore,'embrace',0,{hold:true}),act(son,trunkCore,'embrace',0,{hold:true})],gate:4},
     {at:3,shot:shot([knight],1.24,{near:6,cut:true})},
     {at:4,shot:shot([mansu,pupil],1.18,{near:7,cut:true}),gate:2.4},
     {at:5,shot:shot([mansu],1,{cut:true,view:site}),walk:[walk(child,anchor('trace-hearth'))],gate:5},

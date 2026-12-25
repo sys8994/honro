@@ -19,6 +19,8 @@
 //       // He goes there on his own feet. The next line waits until he has
 //       // arrived; a skip puts him there. Metres a second, 1.5 when left out.
 //       {at:2,walk:[walk(man,anchor('shelter-seat'),{speed:1.1})],shot:shot([man],1.05,{track:true})},
+//       // From this line on he is not in the picture any more.
+//       {at:3,gone:[man]},
 //       // The lens stays until the world has changed, five seconds at most.
 //       {at:3,shot:shot([anchor('gate')]),until:{flag:'gate-open',max:5}}
 //     ]},
@@ -47,7 +49,7 @@ import c20 from './act2-cutscenes/10.mjs';
 
 const numbers=(list,n)=>Array.isArray(list)&&list.length===n&&list.every(Number.isFinite);
 const refs=beat=>[...[beat.shot,beat.next].filter(Boolean).flatMap(({at,view})=>[...at,...view?.pair??[],...[view?.anchor,view?.toward].filter(Boolean)]),
-  ...(beat.acts??[]).flatMap(row=>row.towards?[row.actor,row.towards]:[row.actor]),...(beat.walk??[]).flatMap(row=>[row.actor,row.to])];
+  ...(beat.acts??[]).flatMap(row=>row.towards?[row.actor,row.towards]:[row.actor]),...(beat.walk??[]).flatMap(row=>[row.actor,row.to]),...(beat.gone??[])];
 const placed=ref=>['actor','anchor','marker'].some(key=>typeof ref?.[key]==='string')||numbers(ref?.at,3);
 
 // A wrong card fails the test with its name. In the game it is left out and

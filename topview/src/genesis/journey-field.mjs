@@ -50,6 +50,34 @@ export function installJourneyField(product){
     return true;
   };
   product.journeyCue=(app,name)=>placeCue(app,name);
+  // A person's own spot round the place they walk to: six to a ring, and where
+  // the ground does not allow that one, the nearest to it that it does.
+  const slot=(space,u,{to,slot:k})=>{
+    const site=space.point(to);
+    if(!k)return {...site};
+    const ring=Math.ceil(k/6),turn=(k-1)*Math.PI/3+ring*.4;
+    const level=q=>{const f=space.surface({x:q.x,y:q.y,surfaceId:site.surfaceId});return f&&Math.abs(f.z-site.z)<=1.2;};
+    for(const [dt,far] of [[0,1.25],[.35,1.25],[-.35,1.25],[0,.95],[0,1.7],[.5,1.7],[-.5,1.7],[0,2.3]]){
+      const x=site.x+Math.cos(turn+dt)*ring*far*M,y=site.y+Math.sin(turn+dt)*ring*far*M;
+      const p=space.free({...site,x,y},u.r,false,[],site.surfaceId?level:null);
+      if(!p||Math.hypot(p.x-x,p.y-y)>.3*M)continue;
+      const f=space.surface({x:p.x,y:p.y,surfaceId:site.surfaceId})??site;
+      return {...site,x:p.x,y:p.y,z:f.z};
+    }
+    return {...site};
+  };
+  product.journeyGather=(e,ids,to)=>{
+    for(const [k,id] of ids.entries()){
+      const u=e.unit(id);if(!alive(u))continue;
+      const {x,y,z,surfaceId}=slot(product.space,u,{to,slot:k}),at={x,y,z,surfaceId},here=center(u);
+      delete e.b.honroJourney.walks[id];
+      if(Math.hypot(here.x-at.x,here.y-at.y)<.5*M)continue;
+      delete u.tvEscortPath;delete u.tvEscortGoal;delete u.tvPath;
+      if(!e.placeWorldActor?.(u,{...at,y:at.y+u.h/2},true))Object.assign(u,{x:at.x,y:at.y+u.h/2});
+      if(at.surfaceId)u.tvCteSupport=at;
+      Object.assign(u,{vx:0,vy:0});
+    }
+  };
   product.journeyStep=(app,dt)=>{
     const e=app.engine,b=e.b,s=b.honroJourney;
     e.combat3d?.scenery?.stage?.(e);
@@ -82,7 +110,7 @@ export function installJourneyField(product){
         product.sodanFollow(e,u,product.space.point(walk.follow),dt*(walk.speed??1));
         continue;
       }
-      const goal=product.space.point(walk.to),here=center(u);
+      const goal=walk.slot?walk.at??=slot(product.space,u,walk):product.space.point(walk.to),here=center(u);
       if(Math.hypot(here.x-goal.x,here.y-goal.y)>.45*M&&product.walkTo(e,u,goal,(walk.speed??1.7)*M*dt)>.001){walk.still=0;continue;}
       const close=Math.hypot(center(u).x-goal.x,center(u).y-goal.y)<1.6*M;
       walk.still=(walk.still??0)+dt;
