@@ -926,10 +926,16 @@ function resolveCteSupport({vegetationPose,terrainPose,projectileHull,blockingHe
     ...(prop?{visual:doodadVisual(prop,scale,row)}:{}),...(foundations?{foundations}:{})};
 }
 
+// A closed and an open door, a hung and a seated bell: `state:{flag,is}` rows
+// of one flag with different values never stand at the same time.
+const stateValues=({is=true})=>Array.isArray(is)?is:[is];
+export const exclusiveStates=(a,b)=>!!a?.state&&!!b?.state&&a.state.flag===b.state.flag&&
+  !stateValues(a.state).some(v=>stateValues(b.state).includes(v));
+
 export function validatePlacementOverlap(placed,others) {
   const {id,x,y}=placed;
   for(const other of others)
-    if(other.id!==id)check(!placementsConflict(placed,other),
+    if(other.id!==id&&!exclusiveStates(placed,other))check(!placementsConflict(placed,other),
       id,`footprint overlaps ${other.id} at (${x}, ${y})`);
   return placed;
 }

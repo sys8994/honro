@@ -320,6 +320,60 @@ function bodyFrame(body){
     toLocal:p=>add(origin,mul(inv(sub(p,center)),1/t.scale)),inv};
 }
 export const terrainBodyCenter=body=>bodyFrame(body).center;
+// A shell is all rock between two height rows on one lattice: a cave roof with
+// its vault and its hanging teeth, a gallery one walks on and under, a natural
+// bridge. Where the lower row reaches the upper one the rock ends, so a hole
+// or a ragged rim is only thickness running out, and the mesh is closed.
+const shellShape=base=>base?.shape==='shell';
+/** World XY of one lattice vertex. Authors sample their heights exactly here. */
+export function shellVertex({seed=0,grid:{origin:[ox,oy],cell,width,height}},i,j){
+  if(!i||!j||i===width||j===height)return [ox+i*cell,oy+j*cell];
+  let h=Math.imul(i,374761393)^Math.imul(j,668265263)^Math.imul(seed|0,1274126177);
+  h=Math.imul(h^h>>>13,1274126177);h=(h^h>>>16)>>>0;
+  return [ox+(i+((h&1023)/1023-.5)*.52)*cell,oy+(j+((h>>>10&1023)/1023-.5)*.52)*cell];
+}
+function shellMesh(body,coordinate){
+  const {base,ops}=body,{grid,under,over}=base,{width:w,height:h,cell}=grid??{};
+  ok(/^[a-z0-9][a-z0-9-]*$/.test(body.id)&&body.version===1,'invalid body identity/version');
+  ok(vec(base.center)&&vec(base.half)&&(!ops||!ops.length),'a shell takes no sculpt strokes');
+  ok(Number.isInteger(w)&&Number.isInteger(h)&&w>0&&h>0&&w*h<=40000&&Number.isFinite(cell)&&cell>=.4&&cell<=4&&
+    grid.origin?.length===2&&grid.origin.every(Number.isFinite),'invalid shell lattice');
+  const n=(w+1)*(h+1);
+  ok([under,over].every(row=>Array.isArray(row)&&row.length===n&&row.every(Number.isFinite)),'invalid shell heights');
+  const thick=i=>{const t=over[i]-under[i];return Math.abs(t)<1e-4?-1e-4:t;};
+  const points=Array.from({length:n},(_,k)=>shellVertex(base,k%(w+1),Math.floor(k/(w+1))));
+  const cuts=new Map(),faces=[];
+  const cut=(a,b)=>{
+    if(a>b)[a,b]=[b,a];
+    const k=a*n+b;let p=cuts.get(k);
+    if(!p){const t=clamp(thick(a)/(thick(a)-thick(b)),.02,.98);
+      cuts.set(k,p=[mix(points[a][0],points[b][0],t),mix(points[a][1],points[b][1],t),mix(under[a],under[b],t)].map(coordinate));}
+    return p;
+  };
+  const at=(row,k)=>[...points[k],row[k]].map(coordinate);
+  const emit=(a,b,c,up)=>{
+    const turn=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+    if(Math.abs(turn)<1e-9)return;
+    faces.push(turn>0===up?[a,b,c]:[a,c,b]);
+  };
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const a=y*(w+1)+x,b=a+1,c=a+w+1,d=c+1;
+    // Fold along the flatter diagonal: ridges and ribs keep their line.
+    const flat=Math.abs(under[a]-under[d])<=Math.abs(under[b]-under[c]);
+    for(const tri of flat?[[a,b,d],[a,d,c]]:[[a,b,c],[b,d,c]]){
+      const inside=tri.map(k=>thick(k)>0),count=inside.filter(Boolean).length;
+      if(!count)continue;
+      for(const [row,up] of [[over,true],[under,false]]){
+        if(count===3){emit(...tri.map(k=>at(row,k)),up);continue;}
+        const lone=inside.indexOf(count===1),[p,q,r]=[0,1,2].map(i=>tri[(lone+i)%3]);
+        if(count===1)emit(at(row,p),cut(p,q),cut(p,r),up);
+        else{emit(cut(p,q),at(row,q),at(row,r),up);emit(cut(p,q),at(row,r),cut(p,r),up);}
+      }
+    }
+  }
+  ok(faces.length>0,'operation removes entire body');
+  return faces;
+}
 export function meshTerrainBody(body,{referenceGridForTests=false}={}){
   const coordinate=referenceGridForTests?referenceCoordinate:meshCoordinate;
   if(!body?.transform)return localTerrainMesh(body,coordinate);
@@ -328,6 +382,7 @@ export function meshTerrainBody(body,{referenceGridForTests=false}={}){
   return localTerrainMesh(local,coordinate).map(face=>face.map(p=>frame.toWorld(p).map(coordinate)));
 }
 function localTerrainMesh(body,coordinate){
+  if(shellShape(body?.base))return shellMesh(body,coordinate);
   const cacheKey=macroShape(body?.base)?JSON.stringify([coordinate===meshCoordinate,body]):null;
   if(cacheKey&&macroMeshCache.has(cacheKey)){
     const faces=macroMeshCache.get(cacheKey);macroMeshCache.delete(cacheKey);macroMeshCache.set(cacheKey,faces);
