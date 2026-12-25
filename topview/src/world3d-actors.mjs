@@ -1078,7 +1078,8 @@ class WorldActors extends ActorMotion {
       const blocking=!u.dead&&scene?.cutscene?.actor(u.id);
       let acting;
       if(blocking){
-        acting=sampleCutsceneActor(blocking.state,blocking.time,entry.root.rotation.y);
+        const seat=entry.root.rotation.y;
+        acting=sampleCutsceneActor(blocking.state,blocking.time,seat);
         entry.root.rotation.y=acting.yaw;
         if(acting.offset){
           const {x,y}=acting.offset;
@@ -1097,8 +1098,8 @@ class WorldActors extends ActorMotion {
           const clips=this.manifest[kind].clips;
           const talking=scene.cutscene.speakerId===u.id,stance=stanceClip(u,clips,talking);
           const clip=stance??(talking&&clips.Talk?'Talk':'Idle');
-          // A beat's standing gesture has no place on someone who sits or kneels.
-          if(stance)acting.weight=0;
+          // Someone who sits or kneels neither turns on the spot nor makes a standing gesture.
+          if(stance){acting.weight=0;entry.root.rotation.y=seat;}
           subject={clip,active:true,phase:((now+(stance?personalDelay(u.id):0))/clips[clip])%1};
         }
       }

@@ -1489,11 +1489,20 @@ class Person(Villager):
                     r,p = f.at('fore'+s)
                     at = p+r.apply(self.bones['bag'+s][1]-self.bones['fore'+s][1])
                     hang = r.apply([0,0,-1])
-                    down = unit(V(side*.10,-1,-.06))
+                    down,most = unit(V(side*.10,-1,-.06)),1.45
+                    room = (at[1]-.035)/.36
+                    if room<1:
+                        # 바닥에 닿은 소매는 팔 옆으로 눕는다.
+                        flat = np.cross(r.apply([0,-1,0]),V(0,1,0))
+                        away = at-f.at('chest')[1]
+                        flat = flat*(1 if flat@hang+.6*(flat@away)>=0 else -1)*V(1,0,1)
+                        if np.linalg.norm(flat)>.05:
+                            drop = max(-.1,room)
+                            down,most = unit(unit(flat)*sqrt(1-drop*drop)-V(0,drop,0)),2.6
                     ang = acos(max(-1,min(1,hang@down)))
                     axis = np.cross(hang,down)
                     if np.linalg.norm(axis)<1e-4: axis = r.apply([1,0,0])
-                    row['bag'+s] = (Rotation.from_rotvec(unit(axis)*min(ang,1.45))*r,at)
+                    row['bag'+s] = (Rotation.from_rotvec(unit(axis)*min(ang,most))*r,at)
             keys.append(row)
         return keys
 
@@ -1598,13 +1607,14 @@ class Person(Villager):
         base = self.bones['core'][1]
         maul = self.look.get('hammer')=='maul'
         put = lambda q,rot:(r*rot,p+r.apply(V(*q)-base))
-        ground = lambda x,z,y,yaw:(turn(pi/2,yaw,0),V(x,y,z))
+        # 머리는 옆으로, 자루 끝은 바닥에 닿게 눕힌다.
+        ground = lambda x,z,yaw:(turn(pi/2-.084,yaw,0)*turn(0,pi/2,0),V(x,.052,z))
         down = clip.startswith(('Sit','Kneel','Weep'))
         if maul:
-            spots['tool'] = ground(-.54,.10,.076,.25) if down else put((.015,1.115,-.215),turn(0,0,.52))
+            spots['tool'] = ground(-.54,.10,.25) if down else put((.015,1.115,-.215),turn(0,0,.52))
             if clip=='Death':
                 q = ease((t-.10)/.55)
-                fall = ground(-.60,-.05,.076,.5)
+                fall = ground(-.60,-.05,.5)
                 spots['tool'] = (Slerp([0,1],Rotation.concatenate([spots['tool'][0],fall[0]]))(q),spots['tool'][1]*(1-q)+fall[1]*q+V(0,.10,0)*sin(pi*q))
         else:
             spots['tool'] = put(self.bones['tool'][1],turn(-.10,0,.10))
