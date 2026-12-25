@@ -527,10 +527,17 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
         continue;
       }
       const id=(face.kind==='prop'?face.surfaceId??face.id:face.id)+'|'+face.kind;
-      if(!crossings.has(id))crossings.set(id,new Set());
-      crossings.get(id).add(Math.round(hit.t*1e7));
+      if(!crossings.has(id))crossings.set(id,new Map());
+      const times=crossings.get(id),t=Math.round(hit.t*1e7);
+      times.set(t,(times.get(t)??0)|(face.n.z>0?1:2));
     }
-    return [...crossings.values()].some(times=>times.size%2===1);
+    // Going in and out at one height only grazes an edge: the air under the
+    // widest line of a raised door is still air.
+    for(const times of crossings.values()){
+      let through=0;for(const way of times.values())if(way!==3)through++;
+      if(through%2)return true;
+    }
+    return false;
   }
 
   function freeSegments(a,b){

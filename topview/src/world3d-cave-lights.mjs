@@ -106,11 +106,23 @@ const lamps={
   'cave-candle':[.08,1.1,2],'cave-work-lamp':[.16,3.6,3.8],
   // Dark until the battle lights it: the level comes from rebirth/m1.
   'pass-lamp':[.15,15,8.2],
+  // Act 2. No flame of their own: paper lit from behind, or candles in the model.
+  'act2-lantern-post':[0,5.4,6.4],'act2-offerings':[0,1.2,2.6],
+  'act2-house-a':[0,3.4,4.6],'act2-house-b':[0,3.4,4.6],'act2-house-c':[0,3.6,5.6],
+};
+// Where that light leaves them, in the model's own metres.
+const outlets={
+  'act2-lantern-post':[.52,1.60,0],'act2-offerings':[-.05,.42,-.02],
+  'act2-house-a':[.92,1.16,2.05],'act2-house-b':[-.68,1.30,1.75],'act2-house-c':[-.42,2.85,2.35],
 };
 function fixture(p,i){
   const {x,y,z,asset,scale=1,rotation=0}=p;
   const stone=asset==='stone_lantern',eave=asset==='tavern-eave-lantern';
-  const kept=asset==='pass-lamp';
+  const kept=asset==='pass-lamp',outlet=outlets[asset];
+  if(outlet){
+    const at=new V(...outlet).multiplyScalar(scale).applyAxisAngle(new V(0,1,0),rotation).add(new V(x,z,y));
+    return {id:p.id,parent:p.mount?.parent,at,light:at,style:lamps[asset],steady:p.visual?.practicalLight,phase:i*2.4,scale};
+  }
   const at=kept?new V(x,z+1.45*scale,y):stone?new V(x,z+.871*1.26*scale,y).add(new V(.0,0,.113*scale).applyAxisAngle(new V(0,1,0),rotation)):
     eave?new V(x,z+.18*scale,y):asset==='pine-torch'?new V(x,z+1.54*scale,y):caveFlamePosition(p);
   const light=at.clone();
@@ -232,7 +244,7 @@ export function cavePracticalLights(world,renderer){
         const from=lit;
         light(origin,k*power*(carry?.power??1),reach*(carry?.reach??1),time,phase);
         if(lit>from)burning.push(slots[from]);
-        if(k>.04&&at.distanceToSquared(camera.position)<=80**2&&visible(at))
+        if(h&&k>.04&&at.distanceToSquared(camera.position)<=80**2&&visible(at))
           display.flame(at,h*scale*Math.sqrt(k),time,phase);
       }
       for(const f of scenery?.heat.values()??b?.fires??[]){
