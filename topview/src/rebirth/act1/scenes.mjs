@@ -8,6 +8,7 @@ const files={
   'act1-03':()=>import('./scenes/03.mjs'),
   'act1-04':()=>import('./scenes/04.mjs'),
   'act1-05':()=>import('./scenes/05.mjs'),
+  'act1-06':()=>import('./scenes/06.mjs'),
 };
 
 // The same hook the pass above the inn uses (m1/pass-art.mjs).
@@ -16,7 +17,7 @@ export async function openScene(profile){
   return files[profile]?(await files[profile]()).createScene:null;
 }
 export function holdScene(create,parts){
-  const fires=createHearths(parts.packet,parts.look);
+  const fires=createHearths(parts.packet,parts.look,parts.wind);
   if(!create&&!fires)return null;
   const own={...nothing,...create?.(parts)};
   if(!fires)return own;

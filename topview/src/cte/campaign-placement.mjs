@@ -61,13 +61,16 @@ export function cteCampaignMap(packet,manifest,index) {
     if(altitudeAt&&(!Number.isFinite(airOffset)||airOffset<.5||airOffset>8))bad(id,'비행 높이 오프셋을 확인하세요.');
     const at=authored(site,id);
     // What it has its mind on when the battle opens: the body starts out facing that.
-    let heading;
+    // A third number is a height: the head stays up on that point until it wakes.
+    let heading,gaze;
     if(look!==undefined){
-      const dx=pointPair(look)?(look[0]-ox)/m-at.x:NaN,dy=pointPair(look)?(look[1]-oy)/m-at.y:NaN,away=Math.hypot(dx,dy);
+      const spot=Array.isArray(look)&&look.length===3&&Number.isFinite(look[2])?look.slice(0,2):look;
+      if(spot!==look)gaze={x:look[0],y:look[1],z:look[2]};
+      const dx=pointPair(spot)?(spot[0]-ox)/m-at.x:NaN,dy=pointPair(spot)?(spot[1]-oy)/m-at.y:NaN,away=Math.hypot(dx,dy);
       if(!(away*m>=.3))bad(id,'바라보는 곳을 자리에서 떨어진 월드 XY로 지정하세요.');
       heading={x:dx/away,y:dy/away};
     }
-    return [id,{...at,kind,role,...(heading?{heading}:null),...(elite?{elite}:null),...(monster?{level}:null),...(name?{name}:null),...(scale?{scale}:null),...(altitudeAt?{airZ:anchor(altitudeAt).z+airOffset}:null)}];
+    return [id,{...at,kind,role,...(heading?{heading}:null),...(gaze?{gaze}:null),...(elite?{elite}:null),...(monster?{level}:null),...(name?{name}:null),...(scale?{scale}:null),...(altitudeAt?{airZ:anchor(altitudeAt).z+airOffset}:null)}];
   }));
   const legacy=({x,y,z,surfaceId})=>({x:x*map.cell,y:y*map.cell,z,surfaceId});
   const convoy=(manifest.convoy??[]).map((site,index)=>legacy(authored(site,`convoy/${index}`)));

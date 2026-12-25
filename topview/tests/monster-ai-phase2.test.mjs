@@ -60,6 +60,15 @@ function peer(q,unit,p){
   return clone;
 }
 
+test('strike one of those held by the same thing and it lets go of all of them',()=>{
+  const q=arena('crow'),{e,b,foe,map}=q;
+  map.actorSites={};b.tvCteCampaign=true;b.honroState={flags:{}};
+  foe.tvBehavior={mission:'wait',trigger:'flag',flag:'open',alarm:'strand'};
+  const mate=peer(q,foe,{x:12,y:16,z:0});
+  e.refreshActivation();assert(!foe.awake&&!mate.awake);
+  mate.aggroUntil=b.round+2;e.refreshActivation();assert(foe.awake&&mate.awake);
+});
+
 test('the selected single and clustered attacks actually launch, including the bat cry',()=>{
   for(const kind of ['crow','bat'])for(const cluster of [false,true]){
     const q=arena(kind),{e,b,foe,hero}=q;

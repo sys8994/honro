@@ -27,7 +27,7 @@ const veilPars=`uniform vec4 crownFocus;
 // Old cloth: every strip hangs from its own knot. `focus` lets a crown's
 // strips open with it; without one they only leave the lens.
 export function clothMaterial(binder,focus=null){
-  const cloth=binder.material('HR_hemp').clone(),uniforms=focus??{crownFocus:{value:new Vector4()}};
+  const cloth=binder.material('HR_hemp').clone(),uniforms=focus??{crownFocus:{value:new Vector4(0,0,0,0)}};
   cloth.name='HR_strip';cloth.color.setRGB(1,1,1);cloth.userData={rbDressed:true};cloth.side=THREE.DoubleSide;cloth.roughness=1;
   cloth.customProgramCacheKey=()=>'rebirth-vow-cloth';
   cloth.onBeforeCompile=shader=>{

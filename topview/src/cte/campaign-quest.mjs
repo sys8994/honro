@@ -6,7 +6,7 @@ export function buildQuestPlan(stage,map,source) {
   const {contract,chapter,path,witnessCompletion,settle,ritualClass,protectionTurns}=source;
   const fail=message=>{throw Error(`CTE ${stage}장 / ${path} · ${message}`);};
   const socket=id=>map.placements[id]??(map.anchors[id]?id:undefined);
-  const actors=chapter.units.map(u=>({...u,socket:socket(u.id),support:map.actorSites[u.id]?.surfaceId}));
+  const actors=chapter.units.map(u=>({...u,name:map.actorSites[u.id]?.name??u.name,socket:socket(u.id),support:map.actorSites[u.id]?.surfaceId}));
   const markers=chapter.markers.map(m=>({...m,socket:socket(m.id),
     ...(stage===5&&m.action==='ritual'?{actionName:'물길 비틀기',areaName:'물길진',performer:chapter.units.find(u=>u.side===0&&u.cls===ritualClass)?.name??'담허'}:{})}));
   const objects=chapter.terrains.filter(t=>(t.properties?.honroSeal||t.properties?.honroBinding)&&

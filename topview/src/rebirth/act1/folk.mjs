@@ -14,6 +14,7 @@ export const folk={
   'folk-father':{from:'deoksu',walk:'woodcutter',coat:undyed,hem:hemp,load:'frame',lean:.16},
   'folk-grandfather':{from:'chilbok',walk:'woodcutter',coat:undyed,hem:ash,load:'stick',lean:.24},
   'folk-hurt':{from:'bokman',walk:'woodcutter',coat:moss,hem:hemp,back:hemp,hair:[.42,.41,.39],load:'sling',lean:.12},
+  'folk-carried':{from:'bokman',walk:'woodcutter',coat:hemp,hem:ash,load:'none'},
   'folk-aunt':{from:'village_healer',coat:indigo,hem:undyed,hair:[.03,.025,.02],load:'hug'},
 };
 export const folkSource=kind=>folk[kind]?.from;
@@ -53,7 +54,7 @@ function dye(mesh,{coat,hem,hair,back}){
 }
 
 // One piece of luggage: plain shapes that share the wearer's own material.
-function pack(...parts){
+export function pack(...parts){
   const position=[],normal=[],uv=[],color=[],index=[];
   for(const {g,at=[0,0,0],turn=[0,0,0],size=[1,1,1],of} of parts){
     const m=new THREE.Matrix4().compose(new THREE.Vector3(...at),new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn)),new THREE.Vector3(...size));
@@ -100,6 +101,7 @@ const loads={
     {g:new THREE.SphereGeometry(.125,14,10),at:[.03,.60,-.38],size:[1,.72,1],of:soot},{g:new THREE.TorusGeometry(.118,.014,6,18),at:[.03,.625,-.38],turn:[Math.PI/2,0,0],of:soot},
     ...[-.12,.12].map(x=>({g:new THREE.TorusGeometry(.215,.009,5,22),at:[x,.25,-.40],turn:[0,Math.PI/2,0],size:[.92,1.32,1],of:hemp})))}),
   stick:()=>({stick:pack(pole([0,-.98,0],[.012,.32,.006],.0135,wood),{g:new THREE.SphereGeometry(.024,8,6),at:[.012,.33,.006],of:wood})}),
+  none:()=>({}),
   // One arm in a sling.
   sling:()=>({core:pack({g:new THREE.TorusGeometry(.17,.013,6,28),at:[.045,.36,.075],turn:[.55,.35,-.40],size:[.80,1.12,2.1],of:white})}),
 };
@@ -124,7 +126,7 @@ export function dressFolk(model,kind,gait){
 
 const down=new THREE.Vector3(0,-1,0),v=Array.from({length:5},()=>new THREE.Vector3()),q=Array.from({length:4},()=>new THREE.Quaternion()),into=new THREE.Matrix4();
 // Two bones that hang straight down in their bind pose reach for a point of their parent's space.
-function reach(upper,lower,target,out,a,b,weight){
+export function reach(upper,lower,target,out,a,b,weight){
   const line=v[0].copy(target).sub(upper.position),d=clamp(line.length(),.03,a+b-.001);line.normalize();
   const along=(a*a-b*b+d*d)/(2*d),bend=Math.sqrt(Math.max(0,a*a-along*along));
   const side=v[1].copy(out).addScaledVector(line,-out.dot(line)).normalize();

@@ -87,9 +87,10 @@ function objectivePhases(stage, field, settlementRounds, protectionTurns) {
     case 'defend':if(field.refuge)return [[one('refuge','refuge',actor('objective'),{...place(field.refuge.fire,'화톳불'),count:Object.keys(field.refuge.people).length})]];
       return [[one('protect','roundGuard',actor('objective'),{count:Math.max(1,(stage.holdRounds||6)-1)})]];
     case 'seals':return after([byAction('ritual').map(m=>one(m.id,'ritual',marker(m.id))),breakSeals()]);
+    // Which of the posts down there has walked is found out, not pointed at.
     case 'rescue':return [[
-      one('warden','defeat',actor('midboss-stage6')),
       one('litter-contact','contact',actor('objective')),
+      one('warden','defeat',actor('midboss-stage6'),{after:'litter-contact',seen:'midboss-stage6-seen'}),
       one('litter-escort','escort',actor('objective'),{...place('exit','북문 쉼터'),bearer:actor('ally-ropeguard'),after:'litter-contact'})
     ]];
     case 'rescue3':return after([byAction('rescue').map(m=>one(m.id,'rescue',marker(m.id)))]);
@@ -130,7 +131,7 @@ export function compileQuestPlan(phases, field, prefix='캠페인 목표', canRe
   return phases.map((group,index)=>{
     if(!Array.isArray(group)||!group.length)fail('phase '+(index+1),'필수 하위 단계가 비었습니다.');
     return group.map(step=>{
-      const {id,type,ref,name,destination,bearer,protect,after,count}=step;
+      const {id,type,ref,name,destination,bearer,protect,after,seen:told,count}=step;
       if(typeof id!=='string'||!id||seen.has(id))fail(id,'진행 ID 누락 또는 중복');
       const definition=Object.hasOwn(types,type)?types[type]:null;
       if(!definition||canRead&&!canRead(type))fail(id,'미등록 유형 '+type);
@@ -154,6 +155,7 @@ export function compileQuestPlan(phases, field, prefix='캠페인 목표', canRe
       if(bearer)resolve(bearer,id);
       protect?.forEach(r=>resolve(r,id));
       if(after&&!seen.has(after))fail(id,'선행 단계가 없습니다: '+after);
+      if(told!==undefined&&(typeof told!=='string'||!told))fail(id,'목격 사건 ID를 확인하세요.');
       if(['roundGuard','refuge','guard','wait','evacuation'].includes(type)&&!(Number.isInteger(count)&&count>0))fail(id,'양의 실제 진행 수치가 필요합니다.');
       const label=(['escort','refuge'].includes(type)?source.name:name)||(typeof source==='string'?source:source?.name||source?.label);
       if(type!=='wait'&&(typeof label!=='string'||!label.trim()||label==='목표'))fail(id,'공개 이름이 필요합니다.');
@@ -163,7 +165,7 @@ export function compileQuestPlan(phases, field, prefix='캠페인 목표', canRe
       seen.add(id);
       return {id,type,ref,title,condition,role:definition.role,feedbackRole,name:label,
         input:definition.input,requiredClass:source?.requiredClass,destination,destinationName:['escort','refuge'].includes(type)?name:undefined,
-        bearer,protect,after,count,target:source?.target,eventCompletion:type==='dialogue'?source.completion:undefined};
+        bearer,protect,after,seen:told,count,target:source?.target,eventCompletion:type==='dialogue'?source.completion:undefined};
     });
   });
 }

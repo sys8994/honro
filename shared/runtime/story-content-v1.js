@@ -26,7 +26,7 @@ function interaction(app,m){
 
  return null;
 }
-const eventTitles={cart:'수레 뒤의 기척',more:'고개에 모인 새들',witness:'나무꾼의 증언',ridge:'멈춰 선 행렬','procession-seen':'상여 엄호','road-pressure':'그릇에서 빠져나온 것','sniper-seen':'머리 위의 까마귀','right-cliff':'바뀌는 바람','last-flight':'행렬의 출구','midboss-stage3-seen':'침수된 나루장승','dock-beasts':'움막으로 가는 길',transfer:'몸과 그릇','siege-0':'피란문 앞에서','siege-1':'마지막 피란 행렬','lower-beasts':'받이진을 지키며',bell:'고리 너머의 방울 소리','midboss-stage6-seen':'운반대를 막은 교각귀','bridge-crows':'운반대 위의 새들','bridge-boars':'기둥 아래의 기척',pursuit:'뒤처진 사람들과 함께','yard-hounds':'주민에게 다가가기','upper-crows':'구조하는 동안','bier-side':'빈 상여 바깥','bier-crows':'결박이 풀린 뒤','evac-beasts':'대피로 뒤편','evac-crows':'받이진을 설치하며','sodan-hounds':'윗마당 바깥의 기척'};
+const eventTitles={cart:'수레 뒤의 기척',more:'고개에 모인 새들',witness:'나무꾼의 증언',ridge:'멈춰 선 행렬','procession-seen':'상여 엄호','road-pressure':'그릇에서 빠져나온 것','sniper-seen':'머리 위의 까마귀','right-cliff':'바뀌는 바람','last-flight':'행렬의 출구','midboss-stage3-seen':'침수된 나루장승','dock-beasts':'움막으로 가는 길',transfer:'몸과 그릇','siege-0':'피란문 앞에서','siege-1':'마지막 피란 행렬','lower-beasts':'받이진을 지키며',bell:'고리 너머의 방울 소리','midboss-stage6-seen':'길목에 선 기둥','bridge-crows':'들것 위의 새들','bridge-boars':'기둥 아래의 기척',pursuit:'뒤처진 사람들과 함께','yard-hounds':'주민에게 다가가기','upper-crows':'구조하는 동안','bier-side':'빈 상여 바깥','bier-crows':'결박이 풀린 뒤','evac-beasts':'대피로 뒤편','evac-crows':'받이진을 설치하며','sodan-hounds':'윗마당 바깥의 기척'};
 function eventLines(app,ev){
  if(app.engine?.b.honroCustom)return ev.lines||[];
  const b=app.engine.b,hs=b.honroState||{},d=events[app.stage.id]?.[ev.id];

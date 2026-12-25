@@ -11,7 +11,8 @@ export const CONVOY_TURN_BUDGET=1200,CONVOY_THREAT_PACE=.5,CONVOY_ROAD_RADIUS=27
 export const LITTER_GAP=1.55,LITTER_SLACK=.4,LITTER_GRAB=1.3,LITTER_RELEASE=3.4;
 // How far from the people in his care a guard goes to meet a foe, in metres.
 const GUARD_REACH=16;
-export const LITTER_BEARER='ally-ropeguard',LITTER_WARDEN_STOP=3.5;
+// So far ahead on the road, in metres, somebody may walk and still be the one he follows.
+export const LITTER_BEARER='ally-ropeguard',LITTER_WARDEN_STOP=3.5,LITTER_LEAD=18;
 
 // Story motion and escorted bodies use the same swept planar disk as player walking.
 // Cinematics spend a distance budget, never a player's turn allowance.
@@ -164,6 +165,23 @@ export function installChapterMotion(product){
     }
     return moved;
   };
+  // Where on the convoy's road one stands: how much of it is left, and the last
+  // of its points gone by. The climb out of a ravine doubles back, so the straight
+  // way to its end grows while the litter is getting nearer; height tells one bend
+  // from the other above it.
+  function onRoad(e,p){
+    const road=product.space.map.convoy,m=metre(e),height=v=>Number.isFinite(v.z)?v.z:0,tell=Number.isFinite(p.z);
+    let left=0,leg=0,near=Infinity,rest=0;
+    for(let i=road.length-1;i>0;i--){
+      const a=road[i-1],b=road[i],x=b.x-a.x,y=b.y-a.y,long=Math.hypot(x,y)||1,t=Math.max(0,Math.min(1,((p.x-a.x)*x+(p.y-a.y)*y)/long**2));
+      const off=Math.hypot(a.x+x*t-p.x,a.y+y*t-p.y)+(tell?Math.abs(height(a)+(height(b)-height(a))*t-p.z)*2*m:0);
+      if(off<near){near=off;left=rest+long*(1-t);leg=t===1?i:i-1;}
+      rest+=long;
+    }
+    return {left,leg};
+  }
+  product.convoyLeft=(e,p)=>onRoad(e,p).left;
+  product.convoyLeg=(e,car)=>onRoad(e,origin(e,car)).leg;
   product.escortAdvance=(e,car,budget)=>{
     const route=product.space.map.convoy;
     if(!alive(car)||!route.length)return 0;
@@ -281,11 +299,11 @@ export function installChapterMotion(product){
       if(!hauler)return;
       // A companion at the handles drags it with their own steps.
       if(hauler.side===0||hauler.honroAlly&&e.b.phase==='ally'){tow(e,car,hauler);return;}
-      const from=origin(e,hauler),m=metre(e);
+      const from=origin(e,hauler),m=metre(e),here=product.convoyLeft(e,from);
       // He moves only behind someone opening the road toward the shelter.
-      const escort=heroes.filter(u=>distance(center(u),from)<1450).sort((u,v)=>distance(center(u),exit)-distance(center(v),exit))[0];
-      const ahead=escort&&(distance(center(escort),exit)<distance(from,exit)-m||distance(center(escort),exit)<270);
-      if(!ahead){tow(e,car,hauler);return;}
+      const escort=heroes.filter(u=>distance(center(u),from)<1450).map(u=>({u,left:product.convoyLeft(e,origin(e,u))}))
+        .filter(({left})=>left<270||here-left>m&&here-left<LITTER_LEAD*m).sort((p,q)=>p.left-q.left)[0]?.u;
+      if(!escort){tow(e,car,hauler);return;}
       const before={x:car.x,y:car.y};
       product.haulAdvance(e,hauler,car,dt*360);
       globalThis.HonroObjectiveContributions?.escort(e.b,'rescue-carrier',car,exit,[escort],before,0);

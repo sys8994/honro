@@ -24,8 +24,8 @@ export function openHero(assets,inn,sets){
 }
 export const ownedBridges=packet=>new Set((packet.cte?.links??[]).filter(l=>l.kind==='bridge'&&l.style==='timber'&&l.members).map(l=>l.id));
 // What is left of the deck surface once those bridges are taken out of it.
-export function otherDecks(packet,geometry){
-  const owned=ownedBridges(packet),links=packet.cte.links.filter(l=>owned.has(l.id)),p=geometry.getAttribute('position'),from=geometry.index,index=[];
+export function otherDecks(packet,geometry,owned=ownedBridges(packet)){
+  const links=packet.cte.links.filter(l=>owned.has(l.id)),p=geometry.getAttribute('position'),from=geometry.index,index=[];
   const count=(from??p).count,at=i=>from?from.getX(i):i;
   for(let i=0;i<count;i+=3){
     const ids=[at(i),at(i+1),at(i+2)],x=ids.reduce((s,k)=>s+p.getX(k)/3,0),y=ids.reduce((s,k)=>s+p.getZ(k)/3,0);

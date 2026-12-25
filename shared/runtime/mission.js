@@ -128,7 +128,7 @@ function tick(app,dt){
    if(hs.rescuePending&&!hs.rescued){const rescuer=heroes.find(contact);if(rescuer)G.HonroObjectiveContributions?.interact(b,'rescue-carrier',rescuer);hs.rescued=true;
     // Stage 6 (2026-12-16): Nowi takes the front shafts. The litter is hauled, never self-propelled.
     const bearer=b.honroTopview&&st.id===6&&e.unit('ally-ropeguard');
-    if(bearer&&!bearer.dead&&bearer.hp>0){bearer.allyOriginalRole??=bearer.allyRole;bearer.allyRole='porter';app.event('노위가 들것 앞채를 쥐고 일어섰다. 운반대가 일행을 따라 움직인다.',{kind:'narration',source:'refugee-following'});}
+    if(bearer&&!bearer.dead&&bearer.hp>0){bearer.allyOriginalRole??=bearer.allyRole;bearer.allyRole='porter';app.event('노위가 들것 앞채를 쥐고 일어섰다. 이제 들것이 일행을 따라 움직인다.',{kind:'narration',source:'refugee-following'});}
     else app.event('뒤처진 피란민이 일행을 따라오기 시작한다.',{kind:'narration',source:'refugee-following'});}
    if(hs.rescued&&b.honroTopview&&b.phase!=='ally'){G.HonroTopview.guideCarrier(e,obj,heroes,dt);}
    else if(hs.rescued&&b.honroTopview&&st.id===6)G.HonroTopview.towLitter?.(e);
@@ -138,7 +138,9 @@ function tick(app,dt){
    hs.lastRitualRound=b.round;hs.lastRound=b.round;
    if(st.objective==='ritual'){const k=heroes.find(u=>u.cls==='knight'),altar=b.honroMarkers.find(m=>m.type==='shrine');if(k&&altar&&!G.HonroQuestTargets.records(b).some(t=>t.honroSeal&&!t.broken)&&Math.hypot(k.x-altar.x,k.y-altar.y)<330){hs.hold++;app.event(hs.hold>=st.holdRounds?'왕문이 열렸다.':'왕문 의식 · '+hs.hold+'/'+st.holdRounds,hs.hold>=st.holdRounds?{kind:'narration',source:'royal-gate-open'}:{});}}
  }
- const progress=st.objective==='overwatch'?((b.tvMap3||b.tvCteCampaign)?obj?.tvConvoyStep||0:obj?.x||0):st.objective==='escort'?Math.max(lead.x,obj?.x||0):lead.x;
+ // On a road of the map's own, how far one has come is the last of its points gone by.
+ const onRoad=(b.tvMap3||b.tvCteCampaign)&&obj&&!obj.dead;
+ const progress=st.objective==='overwatch'?(b.tvMap3||b.tvCteCampaign?obj?.tvConvoyStep||0:obj?.x||0):st.objective==='rescue'&&onRoad?G.HonroTopview.convoyLeg(e,obj):st.objective==='escort'?Math.max(lead.x,obj?.x||0):lead.x;
  G.HonroEncounters.update(app,dt,{progress,height,broken:G.HonroQuestTargets.records(b).filter(t=>t.honroSeal&&t.broken).length,collected:b.honroMarkers.filter(m=>m.type==='relic'&&m.collected).length});
  reinforceHold(app,boundary);
  // Stage 2: once every scripted wave has arrived, a road with no foe near the bier is clear; ridge stragglers no longer stall the procession.

@@ -2,6 +2,7 @@ import {carryRebirth,closeBowGrip,outlineActor,rebirthModel,rebirthPeople} from 
 import {HumanFace,faceMood} from './human-face.mjs';
 import {BeastBreath,BeastPresence,dressBeast} from './rebirth/m1/beasts.mjs';
 import {beastFiles,beastManifest,beastModel,beastSpecies} from './rebirth/m1/bestiary.mjs';
+import {Regard} from './rebirth/act1/regard.mjs';
 import {dressFolk,folk,folkManifest,poseFolk} from './rebirth/act1/folk.mjs';
 import {applyShadowPolicy,dynamicShadowLayer} from './world3d-shadow.mjs';
 import {casterDraw,staffSkill,staffCastOrigin,staffReach} from './caster-motion.mjs';
@@ -14,7 +15,7 @@ import {poseSeoloLowReady,seoloCanCarryLow,followSheath,fitStaffContact,poseStaf
 import {actorFoley} from './ui2-rest-audio.mjs';
 import {THREE,GLTFLoader,cloneSkeleton,MeshoptDecoder} from '../characters/world-api.mjs';
 import {convoyLanterns} from './convoy-lanterns.mjs';
-import {poseLitterHaul} from './litter-haul.mjs';
+import {CARRIED,poseLitterHaul} from './litter-haul.mjs';
 import {ActorMotion,isGaitClip,playable,visualHeading} from './character-motion.mjs';
 import {hwigyeomAimPose,hwigyeomReturnPhase,hwigyeomDraw,hwigyeomWeaponOwner,isHwigyeomWave} from './hwigyeom-motion.mjs';
 import {actorBody} from './body.mjs';
@@ -74,6 +75,7 @@ export function battleModels(packet,party){
   for(const id of Object.keys(manifest.placements)){
     if(!manifest.actorSites[id]&&!id.includes('-marker-'))models.add(displayModel({id},stage));
   }
+  if(models.has('field_stretcher'))models.add(CARRIED);
   // Quest migration gives breakable scenery an objective actor of its own.
   if(models.has('binding_post')||models.has('binding_wood'))
     models.add(actorIdentity({honroObjectiveTarget:true},stage).model);
@@ -866,11 +868,18 @@ class WorldActors extends ActorMotion {
     const units=resolveLens&&chargeActor&&b.units[0]!==chargeActor?[chargeActor,...b.units.filter(u=>u!==chargeActor)]:b.units;
     // Beasts that outlived the fight have slipped off before people talk it over.
     if(b.phase==='won'&&scene?.cutscene?.dialogue?.after==='outcome')this.settled=b;
+    // Nor do they stand among the bodies: only a warden stays where it came down.
+    const talkers=this.settled===b&&b.phase==='won'?b.units.filter(u=>u.side===0&&!u.dead):[];
+    const lens=talkers.length?camera?.position:null,underLens=u=>{
+      const at=lens&&e.actorWorld?.(u);
+      return !!at&&Math.hypot(at.x-lens.x,at.y-lens.z,at.z-lens.y)<7;
+    };
     for(const u of units){
       if(u.eaterCapturedBy||u.honroMonsterState?.mergedInto||u.summonDismissed)continue;
       // A post that has been brought down lies there in two halves (rebirth/act1/snapped.mjs).
       if(u.dead&&this.kit?.fallen.has(u.id))continue;
       if(u.hpx?.removed||this.settled===b&&b.phase==='won'&&u.side===1&&!u.dead)continue;
+      if(talkers.length&&u.side===1&&u.dead&&!u.honroMidboss&&u.id!=='boss'&&(talkers.some(a=>Math.hypot(a.x-u.x,a.y-u.y)<1600)||underLens(u)))continue;
       const kind=modelKind(u,b);
       if(!kind||!this.manifest[kind]&&!staticModels.has(kind))throw Error(`Missing campaign 3D actor for ${u.id} (${kind})`);
       if(!this.models.has(kind)){
@@ -1236,11 +1245,13 @@ class WorldActors extends ActorMotion {
           if(lowReady)layers.lowReady=1;
         }
         strike=this.setPose(entry,subject,now,layers);
+        // Until something wakes it, a thing that is held looks at what holds it.
+        const hunting=u.side===1&&!acting,held=hunting&&!u.awake&&u.tvGaze?(this.heldPoint??=new THREE.Vector3()).set(u.tvGaze.x,u.tvGaze.z,u.tvGaze.y):null;
+        const on=held??(hunting&&u.awake?this.quarry(b,entry):null);
         if(entry.beast){
-          const hunting=u.side===1&&!acting,aware=!hunting||!!u.awake;
-          entry.beast.attend(entry,seconds,{aware,on:hunting&&aware?this.quarry(b,entry):null,dt,clip:subject.clip,at:entry.stagger*.7,reduced});
+          entry.beast.attend(entry,seconds,{aware:!hunting||!!u.awake||!!held,on,high:held?.62:undefined,dt,clip:subject.clip,at:entry.stagger*.7,reduced});
           entry.beast.pose(entry,seconds,entry.sample,reduced);
-        }
+        }else if(hunting&&b.tvCteCampaign)Regard.of(entry,kind)?.pose(entry,seconds,{on,high:held?.75:undefined,clip:subject.clip,dt,reduced});
         if(folk[kind])poseFolk(entry,{state:subject.physical||acting?.stride!=null?null:u.tvRefuge?.at,seconds,
           stride:subject.clip==='Walk'?subject.phase:null});
         if(kind==='sodan'&&u.side===0)this.sodanToolFrame(entry,u,subject,inputPose&&u===preparing&&!acting,
@@ -1360,7 +1371,7 @@ class WorldActors extends ActorMotion {
       if(inView&&!u.dead)this.visible.set(u.id,{u,body,root:entry.root,foot:entry.foot,renderFoot:entry.root.position});
     }
     this.beastBreath?.update(seconds,scene.canvas?.height);
-    poseLitterHaul(this.entries,b);
+    poseLitterHaul(this.entries,b,this.models,seconds);
     for(const [id,entry] of this.entries)if(!active.has(id)){
       // Expiry may remove the unit and its body within one simulation tick.
       // Leave just the light in world space, never a cloned actor or a pick.

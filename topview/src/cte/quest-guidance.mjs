@@ -188,7 +188,7 @@ export function currentQuest(b,result,app,candidates){
   for(const phase of bound.plan){
     group=phase.map(step=>({step,facts:facts(b,step,result)}));
     for(const {step,facts} of group)if(facts.done){done.add(step.id);past.push({id:step.id,text:step.title,done:true});}
-    available=group.filter(({step,facts})=>!facts.done&&(!step.after||done.has(step.after)));
+    available=group.filter(({step,facts})=>!facts.done&&(!step.after||done.has(step.after))&&(!step.seen||b.honroState.flags?.['event:'+step.seen]));
     if(available.length)break;
   }
   if(!available.length)return {title:result.complete?'목표 완료':'완료 처리 중',targets:[],choices:[],past,conditions:[]};

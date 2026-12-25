@@ -89,6 +89,8 @@ export function assignDuty(e,u,map){
   const home={...e.actorWorld(u)};
   const center=anchor?e.combat3d.toWorld(anchor.x*map.cell,anchor.y*map.cell,0,anchor.surfaceId,anchor.z+.01):home;
   u.tvDuty={mission:v.mission,home,center};
+  // The side-view chapters had their wardens roused for good; one that waits is not.
+  if(v.mission==='wait'&&u.aggroUntil>=999){u.awake=false;delete u.aggroUntil;}
 }
 
 // Quest-state duty changes (PACE 1). Evaluated in the same pass that already
@@ -176,6 +178,9 @@ export function activateDuties(e,map,allies){
   finaleDuties(e,map,foes);
   siegeWake(e,map,foes);
   gateLeft(b,foes);
+  // Those who are held by something, not by a place, stand as one: strike any
+  // of them and it lets go of all.
+  const freed=new Set(b.units.filter(u=>u.side===1&&u.tvBehavior?.trigger==='flag'&&u.tvBehavior.alarm&&(u.dead||u.aggroUntil>=b.round)).map(u=>u.tvBehavior.alarm));
   for(const u of foes){
     if(u.honroObjectiveTarget||u.summoned)continue;
     assignDuty(e,u,map);
@@ -185,7 +190,7 @@ export function activateDuties(e,map,allies){
     const hit=u.aggroUntil>=b.round;
     if(s.mission==='wait'){
       const trigger=v.trigger??'approach';
-      const active=hit||trigger==='flag'&&b.honroState?.flags?.[v.flag]||
+      const active=hit||trigger==='flag'&&(b.honroState?.flags?.[v.flag]||freed.has(v.alarm))||
         trigger==='approach'&&points.some(p=>dist(s.center,p)<=(v.radius??8)&&!e.sweepTerrain(eye,p,.035));
       if(!active&&!pending(u,b.round)){u.awake=false;continue;}
       s.mission=v.after??'hunt';
