@@ -76,6 +76,7 @@ export function prepareMap3(b,space,stage){
     // What is said when fear stops them, when the first have sat down, and once everybody is out.
     for(const [id,after] of [['refuge-held','refuge-halt'],['refuge-first','refuge-safe'],['refuge-last','refuge-out']])b.honroEvents.push({id,when:{after},action:null,text:'',lines:[],once:true});
   }
+  if(space.map.approach)b.honroEvents.push({id:space.map.approach.event,when:{},action:null,text:'',lines:[],once:true});
   if(b.honroStage===1){
     for(const [id,key] of Object.entries({shrine:'witness',lookout:'more',woodcutter:'witness'})){
       b.honroMapAnchors[id]??={};
@@ -131,6 +132,10 @@ function projectMap3Events(b,space){
       if(event.id==='midboss-stage3-seen')event.when={region:region(event.id,'midboss-stage3',1750)};
       if(event.id==='transfer')event.when={region:region(event.id,'ledger',900)};
     }
+    if(event.id===map.approach?.event)event.when={any:[map.approach.anchor,...(map.approach.also??[])]
+      .map(id=>({region:region(event.id,id,map.approach.radius*campaign.unitsPerMeter)}))};
+    // The crows come over the lip of the fall at whoever has crossed the water.
+    if(b.honroStage===5&&event.id==='pine-flight-warning')event.when={region:region(event.id,'shoreShot',900)};
     if(Number.isInteger(campaign.eventRounds?.[event.id]))event.when={round:campaign.eventRounds[event.id],...(event.when.after?{after:event.when.after}:null)};
     const socket=b.honroStage===1&&event.id==='cart'?'cart-wave':event.id;
     const actions=map3SpawnActions(space,socket);

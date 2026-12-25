@@ -25,7 +25,7 @@ export function installChapterMotion(product){
       product.space.move(a,vx*travel,vy*travel,u.r,false);
     const moved=distance(a,dest);
     if(moved<.001)return 0;
-    if(!e.placeWorldActor?.(u,{...dest,y:dest.y+u.h/2})){
+    if(!e.placeWorldActor?.(u,{...dest,y:dest.y+u.h/2,afoot:true})){
       if(cte&&dest.surfaceId)u.tvCteSupport=dest;
       u.x=dest.x;u.y=dest.y+u.h/2;
     }

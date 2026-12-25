@@ -212,6 +212,11 @@ test('water ritual leaves and re-enters the same phase without retiring its targ
   globalThis.HonroTopview={arrivalRadius};
   bindQuestPlan(b,p.campaign.questPlan);
   const show=()=>currentQuest(b,result);
+  // Nobody can know of the seal before the fall has come into sight.
+  b.honroState.flags={};
+  assert.equal(show().id,'approach');
+  assert.equal(show().title,'붉은 실을 따라가기');
+  b.honroState.flags={'event:fall-seen':true};
   assert.equal(show().id,'receiver-5');
   b.honroState.ritual={active:true};
   assert.equal(show().id,'cliff-cleat');
@@ -244,6 +249,18 @@ test('a public automatic dialogue starts on approach while other events wait for
   assert.equal(app.dialogue[0][1],'witness');
   assert.equal(b.honroState.flags['event:witness'],true);
   assert.equal(b.honroState.flags['event:unrelated'],undefined);
+});
+
+test('the rite is begun and kept by one rule for standing on its seal',async()=>{
+  const u=living('p-mage','담허'),m={id:'receiver-5',action:'ritual',x:0,y:0},asked=[];
+  const G={HonroTopview:{atGroundSite:(b,who,at,r)=>{asked.push([who.id,at.id,r]);return who.near;}}};
+  vm.runInNewContext(await read('shared/runtime/interactions.js'),{globalThis:G,document:{addEventListener(){}}});
+  const field={honroTopview:true,tvCteCampaign:'cte-act1'};
+  u.near=true;assert.equal(G.HonroInteractions.onSeal(field,u,m),true);
+  u.near=false;assert.equal(G.HonroInteractions.onSeal(field,u,m),false);
+  assert.ok(asked.every(([who,at,r])=>who==='p-mage'&&at==='receiver-5'&&r===140));
+  for(const file of ['shared/runtime/mission.js','shared/runtime/objective-contributions.js'])
+    assert.match(await read(file),/HonroInteractions\??\.onSeal\(/,file);
 });
 
 test('a maintained ritual is removed from the contextual input choices',async()=>{

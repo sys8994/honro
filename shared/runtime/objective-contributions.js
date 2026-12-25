@@ -32,7 +32,7 @@ function terrain(e,t,beforeHp,source){const b=e.b,mem=evidence(b);if(!mem||!t?.i
  if(!authored&&!t.honroSeal&&!t.honroBlocker&&t.id!=='sodan-binding')return;
  const r=mem.terrain[t.id]??={maxDamage:0,maxHp:Math.max(1,t.maxHp||beforeHp),weights:{}},lost=Math.max(0,Math.min(beforeHp,beforeHp-t.hp));
  t.honroContributionDamage=Math.min(r.maxHp,(t.honroContributionDamage||0)+lost);const delta=Math.max(0,t.honroContributionDamage-r.maxDamage);r.maxDamage=Math.max(r.maxDamage,t.honroContributionDamage);
- const u=owner(b,source);if(delta&&u){let support=null;if(b.honroStage===5&&t.id==='cliff-cleat'){const ritual=b.honroState.ritual,holder=ritual?.active&&owner(b,ritual.holderId),m=b.honroMarkers.find(m=>m.id==='receiver-5');if(alive(holder)&&holder.cls==='mage'&&m&&Math.abs(holder.x-m.x)<=125&&Math.abs(holder.y-m.y)<=80)support=holder;}
+ const u=owner(b,source);if(delta&&u){let support=null;if(b.honroStage===5&&t.id==='cliff-cleat'){const ritual=b.honroState.ritual,holder=ritual?.active&&owner(b,ritual.holderId),m=b.honroMarkers.find(m=>m.id==='receiver-5');if(alive(holder)&&holder.cls==='mage'&&m&&G.HonroInteractions.onSeal(b,holder,m))support=holder;}
   r.weights[u.id]=(r.weights[u.id]||0)+delta*(support&&support.id!==u.id ? .6 : 1);if(support&&support.id!==u.id)r.weights[support.id]=(r.weights[support.id]||0)+delta*.4;
  }
  if(t.hp<=0||t.broken){const rows=Object.entries(r.weights).map(([id,weight])=>({id,weight})),known=rows.reduce((sum,r)=>sum+r.weight,0);rows.push({id:'_system',weight:Math.max(0,r.maxHp-known)});award(b,'terrain:'+t.id,rows,20);}

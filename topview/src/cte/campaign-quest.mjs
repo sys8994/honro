@@ -58,8 +58,10 @@ export function buildQuestPlan(stage,map,source) {
     case 'bierboss':countSeals(2);break;
   }
   const field={actors,markers,objects,anchors:map.anchors,refuge:map.refuge,labels:{exit:stage===1?'고개 끝 능선':undefined},
-    events:witness?[{id:witness.id,name:actors.find(u=>u.id==='npc-woodcutter').name,socket:witness.id,radius:map.campaignPlacement.triggerRadii.witness??2.4,
-      completion:witnessCompletion}]:[]};
+    approach:map.approach?.event,
+    events:[...(witness?[{id:witness.id,name:actors.find(u=>u.id==='npc-woodcutter').name,socket:witness.id,radius:map.campaignPlacement.triggerRadii.witness??2.4,
+      completion:witnessCompletion}]:[]),
+      ...(map.approach?[{id:map.approach.event,name:map.approach.name,note:map.approach.note,socket:map.approach.anchor,radius:map.approach.radius,completion:'event:'+map.approach.event}]:[])]};
   let phases;
   try{phases=campaignQuestConditions(map.questDestination?{...contract,destination:map.questDestination}:contract,field,settle,protectionTurns);}
   catch(error){fail(error.message);}

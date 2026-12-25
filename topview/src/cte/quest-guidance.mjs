@@ -47,6 +47,7 @@ export function questArrival(b){
 const collected=(b,step,result,source)=>({source,done:!!source?.collected});
 const readFacts=Object.freeze({
   dialogue:(b,step,result,source)=>({source,done:b.honroState.completedStory?.[step.eventCompletion]===true}),
+  follow:(b,step,result,source)=>({source,done:!!b.honroState.flags['event:'+step.ref.id]}),
   arrival:(b,step,result,source)=>({source,done:result.objectiveReady}),
   collect:(b,step,result,source)=>({source,done:!!source?.collected||!!b.honroState.ledger}),
   install:collected,

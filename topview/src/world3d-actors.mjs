@@ -91,8 +91,11 @@ const staticModels=new Set(['refuge_gate','field_stretcher','binding_wood','bind
 // legacy HPX model and its hit / corpse proxies remain save-compatible.
 const wardrobe={2:{'ally-bokman':'bokman'},6:{'ally-ropeguard':'nowi'},
   7:{'resident-1':'deoksu','resident-3':'chilbok'}};
+// What a rite was tied to keeps its own look when a quest makes it a target.
+const posts={5:{'cliff-cleat':'binding_wood'},8:{'bier-knot-0':'binding_post','bier-knot-1':'binding_post'},10:{'sodan-binding':'binding_wood'}};
 function displayModel(unit,stage){
   if(unit.folk)return unit.folk;
+  if(unit.honroObjectiveTarget&&posts[stage]?.[unit.id])return posts[stage][unit.id];
   const cast=wardrobe[stage];
   if(cast&&!unit.tvCteActorModel&&!unit.partyKind&&!unit.honroObjectiveTarget&&Object.hasOwn(cast,unit.id))
     return cast[unit.id];
@@ -237,7 +240,7 @@ async function readLibrary(base,art,cast){
     pending.set(kind,task);
     return task;
   }
-  return {models,ensure:load,stats:()=>({...stats,models:[...models.keys()]}),create:(group,terrain,projection,bodies)=>new WorldActors(manifest,models,load,group,terrain,projection,!!cast,bodies)};
+  return {models,ensure:load,stats:()=>({...stats,models:[...models.keys()]}),create:(group,terrain,projection,kit)=>new WorldActors(manifest,models,load,group,terrain,projection,!!cast,kit)};
 }
 
 // Render-only triangles. The original geometry remains the source for shadows and picking.
@@ -287,11 +290,11 @@ const allyClips={heal:['Aid'],escort:['Escort','Guard','Aid'],'clear-road':['Cle
   guard:['Guard'],sword:['Attack'],'sword-wave':['Attack']};
 
 class WorldActors extends ActorMotion {
-  constructor(manifest,models,load,group,terrain,projection,rebirth,bodies){
+  constructor(manifest,models,load,group,terrain,projection,rebirth,kit){
     super(manifest);
     this.rebirth=rebirth;
     // The map's own art for what has no skeleton: kind -> a new object or null.
-    this.bodies=bodies;
+    this.kit=kit;
     Object.assign(this,{models,load,group,terrain,projection});
     this.entries=new Map();
     this.departures=new Set();
@@ -328,7 +331,7 @@ class WorldActors extends ActorMotion {
   createEntry(unit,kind){
     const model=this.models.get(kind);
     const root=new THREE.Group();
-    const rig=staticModels.has(kind)&&this.bodies?.(kind,unit)||cloneSkeleton(model.scene);
+    const rig=staticModels.has(kind)&&this.kit?.unit(kind)||cloneSkeleton(model.scene);
     const meshes=[];
     const sourceSkins=kind==='seolo'||model.scene.userData.beast?(model.seoloSkinOrder??=modelSkinOrder(model.scene)):null;
     const actorSkins=sourceSkins&&new Map();
@@ -809,10 +812,16 @@ class WorldActors extends ActorMotion {
     const previous=motionPresentation(e);
     // The declared display clock, rather than the number of draw calls,
     // owns charge/cancel advances. Inputs may still be read at dt=0.
-    dt=this.battle===b&&this.lastDisplay!==undefined?Math.min(dt,Math.max(0,seconds-this.lastDisplay)):dt;
+    const shown=this.battle===b&&this.lastDisplay!==undefined?Math.max(0,seconds-this.lastDisplay):undefined;
+    dt=shown===undefined?dt:Math.min(dt,shown);
     this.lastDisplay=seconds;
     const fresh=this.battle!==b,reduced=scene.reducedMotion?.matches;
     const clock=b.hpxClock?.time??seconds;
+    // The battle's clock stands still under a card and its people do not: the time
+    // a talk has taken is added for whoever breathes, turns or walks through it.
+    if(fresh)this.talked=0;
+    else if(scene.cutscene?.dialogue&&clock===this.battleClock)this.talked+=shown??0;
+    this.battleClock=clock;
     if(fresh){
       this.dispose();
       this.summons=new Set(b.units.filter(u=>u.summoned).map(u=>u.id));
@@ -859,6 +868,8 @@ class WorldActors extends ActorMotion {
     if(b.phase==='won'&&scene?.cutscene?.dialogue?.after==='outcome')this.settled=b;
     for(const u of units){
       if(u.eaterCapturedBy||u.honroMonsterState?.mergedInto||u.summonDismissed)continue;
+      // A post that has been brought down lies there in two halves (rebirth/act1/snapped.mjs).
+      if(u.dead&&this.kit?.fallen.has(u.id))continue;
       if(u.hpx?.removed||this.settled===b&&b.phase==='won'&&u.side===1&&!u.dead)continue;
       const kind=modelKind(u,b);
       if(!kind||!this.manifest[kind]&&!staticModels.has(kind))throw Error(`Missing campaign 3D actor for ${u.id} (${kind})`);
@@ -948,8 +959,12 @@ class WorldActors extends ActorMotion {
       worldMotion.atWorld=atWorld;
       worldMotion.verticalVelocity=verticalVelocity;
       worldMotion.hpx=hpx;
-      worldMotion.gait=renderAt.gait;
+      worldMotion.gait=hpx?renderAt.gait+hpx.stroll:renderAt.gait;
       worldMotion.time=renderAt.time;
+      worldMotion.clock=renderAt.time===undefined?undefined:renderAt.time+this.talked;
+      if(hpx?.stroll>(entry.stroll??Infinity))entry.strolledAt=worldMotion.clock;
+      entry.stroll=hpx?.stroll;
+      worldMotion.strolling=entry.strolling=!!hpx&&Math.abs(worldMotion.clock-entry.strolledAt)<.1;
       worldMotion.velocity=renderAt.velocity;
       worldMotion.flight=sword?this.launches.get(u.id):undefined;
       let subject=player?this.player(u,kind,this.projection,now-this.origin,charging,b.active,motion,e.combat3d?.cte?this.terrain.scale:0,
@@ -1124,7 +1139,7 @@ class WorldActors extends ActorMotion {
           }
         }
       }
-      if(!inputPose&&!acting)subject.motionTime=renderAt.time;
+      if(!inputPose&&!acting)subject.motionTime=worldMotion.clock;
       const family=this.manifest[kind].creatureFamily;
       const downed=actorGeometry(u,b.honroStage).downed;
       if(u.dead&&downed&&subject.clip==='Death'){
@@ -1176,9 +1191,9 @@ class WorldActors extends ActorMotion {
           const planted=archery&&(subject.clip==='Hold'||subject.clip==='Release'||subject.clip==='Draw'&&subject.phase>=.61);
           const walking=isGaitClip(subject.clip)&&grounded;
           const contact=(acting&&!walking)||!supported?{}:{...subject,footContact:planted||walking||subject.footContact};
-          layers.contact={subject:contact,locomotion,time:renderAt.time??seconds,support};
+          layers.contact={subject:contact,locomotion,time:worldMotion.clock??seconds,support};
         }else if(player&&subject.clip==='Walk'&&grounded){
-          const meters=acting?.stride??renderAt.gait??u.tvStride/(e.combat3d?.scale??1);
+          const meters=acting?.stride??worldMotion.gait??u.tvStride/(e.combat3d?.scale??1);
           const floor=(x,y)=>e.combat3d?.support(x,y,entry.root.position.y+.45,p=>p.landable&&p.kind!=='water');
           layers.stride={phase:subject.phase,meters,floor};
         }else entry.walkLock=null;

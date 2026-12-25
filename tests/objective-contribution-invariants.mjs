@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
-const g=vm.createContext({console,structuredClone});
+const g=vm.createContext({console,structuredClone,document:{addEventListener(){},getElementById:()=>null}});
 g.HONRO_CORE={};
-for(const file of ['contribution-xp','objective-contributions','stake-crossing'])vm.runInContext(await readFile(`shared/runtime/${file}.js`,'utf8'),g);
+for(const file of ['contribution-xp','interactions','objective-contributions','stake-crossing'])vm.runInContext(await readFile(`shared/runtime/${file}.js`,'utf8'),g);
 const plain=x=>JSON.parse(JSON.stringify(x)),C=g.HonroObjectiveContributions,X=g.HonroContributionXP;
 g.HonroProgression={objective(b,id,rows,points){const s=b.honroGrowth.ledger.stages[b.honroStage].contribution,credits={};for(const row of rows){const cls=(row.id==='_system'?'_system':null)||b.units.find(u=>u.id===row.id)?.cls||s.owners[row.id]||(s.actors.includes(row.id)?row.id:null);if(cls)credits[cls]=(credits[cls]||0)+row.weight;}return X.objective(s,id,credits,points);}};
 function fixture(stage=16){const units=['archer','mage','knight','occultist'].map(cls=>({id:'hero-'+cls,cls,side:0,x:0,y:0,hp:100,dead:false})),s=X.create(1000,400,units.map(u=>u.cls));const b={mode:'campaign',honroStage:stage,honroState:{},honroMarkers:[],units,round:1,teamEnds:[0,0],honroGrowth:{ledger:{stages:{[stage]:{contribution:s}}}}};return {b,s,units,e:{b}};}

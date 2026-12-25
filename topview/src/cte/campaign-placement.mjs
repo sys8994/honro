@@ -108,9 +108,18 @@ export function cteCampaignMap(packet,manifest,index) {
     if(!Number.isFinite(radius)||radius<=0||radius>8)bad(id,'이벤트 반경을 미터로 지정하세요.');
   }
   const refuge=readRefuge(manifest,{anchor,bad});
+  // A place the party has to see before it can know the rest of its errand:
+  // the event told there, and what to call the way to it. Whoever comes in by
+  // another way (`also`) has seen it just the same.
+  const approach=manifest.approach;
+  if(approach){
+    for(const id of [approach.anchor,...(approach.also??[])])anchor(id);
+    if(!/^[a-z][a-z0-9-]*$/.test(approach.event??'')||!approach.name||!approach.note||!(approach.radius>0&&approach.radius<=12))
+      bad('approach','먼저 다가갈 사건 ID, 이름, 안내와 12 m 이하의 반경을 지정하세요.');
+  }
   const questDestination=manifest.questDestination;
   if(questDestination)anchor(questDestination.id);
   return {...map,behaviors:manifest.behaviors,questDestination,meta:{...map.meta,cteCampaign:true},anchors,placements:{...manifest.placements},
-    actorSites:readSites(manifest.actorSites),spawnSites:readSites(manifest.spawnSites),convoy,waveSites,crossingMarkers,...(refuge&&{refuge}),
+    actorSites:readSites(manifest.actorSites),spawnSites:readSites(manifest.spawnSites),convoy,waveSites,crossingMarkers,...(refuge&&{refuge}),...(approach&&{approach}),
     campaignPlacement:{...campaign,triggerRadii,eventRounds:manifest.eventRounds??{}}};
 }

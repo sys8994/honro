@@ -33,6 +33,7 @@ export function koreanParticle(name, closed, open) {
 const types = Object.freeze({
   arrival:{ref:'anchor',role:'destination',title:n=>n+' 도착',condition:()=> '동행 한 사람이 도착 범위에 들어가면 완료됩니다.'},
   dialogue:{ref:'event',role:'witness',title:n=>n+'에게 다가가기',condition:()=> '가까이 가면 대화가 시작됩니다. 끝까지 들으세요.'},
+  follow:{ref:'event',role:'destination',title:n=>koreanParticle(n,'을','를')+' 따라가기',condition:(n,s)=>s.note},
   collect:{ref:'marker',role:'object',title:n=>n+' 확인',condition:n=>n+' 곁에서 확인하세요.',input:'확인',action:'ledger'},
   ritual:{ref:'marker',role:'ritual',title:(n,s)=>n+'에서 '+(s.actionName||'의식 시작'),condition:(n,s)=>s.performer?koreanParticle(s.performer,'이','가')+' '+(s.areaName??n)+'에 들어가야 합니다.':'의식 담당자가 '+n+'에 들어가야 합니다.',input:'의식 시작',action:'ritual'},
   install:{ref:'marker',role:'ritual',title:n=>n+' 설치',condition:()=> '설치할 터 안에 서고 가까운 위협이 없어야 합니다.',input:'설치',action:'receiver'},
@@ -60,6 +61,10 @@ const event = id => ({kind:'event',id});
 /** Adapt the active campaign objective and interaction records. Free-order
  * steps share one phase. A condition in a later phase is still compiled. */
 export function campaignQuestConditions(stage, field, settlementRounds, protectionTurns) {
+  const phases=objectivePhases(stage,field,settlementRounds,protectionTurns);
+  return field.approach?[[{id:'approach',type:'follow',ref:event(field.approach)}],...phases]:phases;
+}
+function objectivePhases(stage, field, settlementRounds, protectionTurns) {
   const byAction=action=>(field.markers??[]).filter(m=>m.action===action);
   const seals=(field.objects??[]).filter(t=>t.seal);
   const one=(id,type,ref,options)=>({id,type,ref,...options});

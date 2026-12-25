@@ -59,6 +59,8 @@ export function openKit(kit,[pine,shrubs,,props]){
   }
   // Too few are left to carry the banners: they are lashed to the bier itself
   // and mark from afar where it goes. Its front is +z.
+  // Posts of a rite are as tall as what an arrow can strike of them.
+  const tall={binding_wood:.80,binding_post:1.28},fallen=new Set();
   const names={funeral_bier:'bier',field_stretcher:'stretcher',refuge_gate:'refuge_gate',binding_wood:'binding_wood',binding_post:'binding_post'};
   const banners=[['manjang_v2',-.60,1.22,.8,.05,.03],['manjang_v1',.60,-1.26,-.75,-.06,-.04]];
   function unit(kind){
@@ -67,10 +69,11 @@ export function openKit(kit,[pine,shrubs,,props]){
       const one=body(name);if(!one)continue;
       one.position.set(x,.12,z);one.rotation.set(pitch,turn,lean);one.scale.setScalar(.84);root.add(one);
     }
+    if(root&&tall[kind])root.scale.setScalar(tall[kind]);
     return root;
   }
   return {
-    models,binder,group,drape,unit,
+    models,binder,group,drape,unit,fallen,
     update(camera,broken){
       for(const [id,one] of strips)one.visible=!broken?.has(id)&&one.position.distanceToSquared(camera.position)<95**2;
     },

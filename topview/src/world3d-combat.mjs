@@ -264,7 +264,7 @@ export function withWorldCombat(Base,C,space,world){
         if(!floor||Math.abs(floor.z-at.z)>.025)return false;
         position=worldPoint(floor);
       }
-      this.worldBodies.place(u,position,teleport);
+      this.worldBodies.place(u,position,teleport,at.afoot);
       return true;
     }
     mergeWorldBodies(u,parts){this.worldBodies?.merge(u,parts);}

@@ -37,7 +37,6 @@ function addThread(group,material){
   return line;
 }
 
-const xyz=(x,y,z)=>new THREE.Vector3(x,z,y);
 function drawThread(line,from,to,sag,quiver=0){
   const v=line.geometry.attributes.position;
   for(let i=0;i<9;i++){
@@ -70,11 +69,11 @@ export function createCutsceneArt(world,map,terrain,props,gateModel,cutawayMater
   const material=new THREE.LineBasicMaterial({color:0x9c5348,transparent:true,opacity:.76});
   const sealMaterial=new THREE.MeshBasicMaterial({color:0xb9bc7c,side:THREE.DoubleSide,transparent:true,opacity:.64});
   const sealGeometry=new THREE.RingGeometry(.24,.32,32).rotateX(-Math.PI/2);
-  const seals=Array.from({length:[5,9,10].includes(stage)?2:0},()=>{
+  const seals=Array.from({length:[9,10].includes(stage)?2:0},()=>{
     const disc=new THREE.Mesh(sealGeometry,sealMaterial);
     disc.visible=false;group.add(disc);return disc;
   });
-  const threads=Array.from({length:[3,5,7,8,9,10].includes(stage)?2:0},()=>addThread(group,material));
+  const threads=Array.from({length:[3,7,8,9,10].includes(stage)?2:0},()=>addThread(group,material));
   const anchor=(id,lift=0)=>{
     const at=map.anchors[id];return at&&terrain.position(at.x*map.cell,at.y*map.cell,lift,new THREE.Vector3());
   };
@@ -102,8 +101,7 @@ export function createCutsceneArt(world,map,terrain,props,gateModel,cutawayMater
       }
       if(book)book.visible=id==='03-2'&&d.index<20;
       for(const thread of threads)thread.visible=false;
-      const installed=stage===5?(b.honroState.waterfallSight?['receiver-5']:[]):
-        ['receiver-west','receiver-east'].filter(id=>b.honroMarkers?.some(m=>m.id===id&&(m.collected||stage===10&&b.honroState.receivers===2)));
+      const installed=['receiver-west','receiver-east'].filter(id=>b.honroMarkers?.some(m=>m.id===id&&(m.collected||stage===10&&b.honroState.receivers===2)));
       for(const [i,seal] of seals.entries()){
         const at=d&&installed[i]&&anchor(installed[i],.049);
         seal.visible=!!at;
@@ -113,12 +111,6 @@ export function createCutsceneArt(world,map,terrain,props,gateModel,cutawayMater
       if(id==='03-2'&&d.index>=20){
         const eave=landmark('hut-71',1.75),to=anchor('ledger',.36);
         if(eave&&to)drawThread(threads[0],eave,to,.31,.035*Math.sin(t*12)*Math.exp(-t*1.6));
-      }
-      if(id==='05-3'&&engine.combat3d.waterfall){
-        const p=engine.combat3d.waterfall.target,beam=xyz(p.x,p.y,p.z+.72);
-        const side=xyz(p.x-2.3,p.y-1.2,p.z+1.7);
-        drawThread(threads[0],beam,side,.06+Math.min(.6,t*.33));
-        drawThread(threads[1],beam,xyz(p.x+2.1,p.y-2.3,p.z+1.8),Math.max(.045,.45-t*.27));
       }
       if(stage===7&&t<1.65){
         const resident='resident-'+id.at(-1),from=handOf(scene.actors3d.entries,resident);
