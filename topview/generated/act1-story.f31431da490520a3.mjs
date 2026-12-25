@@ -708,7 +708,12 @@ async function prepareTitleStill(ending){
  const cut=cuts?.find(row=>(start+=row.beats.length)>beat)??cuts?.at(-1);
  const stock=G.HONRO_ACT_ENDINGS?.[ending?.stage];
  const src=cut?.assets?.[orientation]??(orientation==='port'?stock?.portraitImage||stock?.image:stock?.image);
- if(src){const image=new Image();image.src=src;await image.decode();}
+ if(src){
+  const image=new Image();
+  image.fetchPriority='high';image.src=src;
+  try{await image.decode();}
+  catch(cause){throw Object.assign(Error('opening image',{cause}),{assetPath:image.src,assetKind:'image'});}
+ }
 }
 function openFresh(app,proceed,{debugReplay=false}={}){
  if(!canOpenFresh(app,debugReplay))return false;

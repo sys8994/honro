@@ -1,3 +1,4 @@
+import {noteEntry} from './entry-assets.mjs';
 import {reading} from './scene-readings.mjs';
 
 const startMessage='길을 살피는 중…';
@@ -125,12 +126,12 @@ export function beginScene(app,owns,{continuous=false,back,id=app.stageId,kind='
     },
     fail(error,retry){
       if(!current())return;
-      console.error('Scene entry',error);
+      noteEntry(kind+'-'+steps[view.step],error);
       stopTimers();
       entry.failed=true;
       view.show();view.read();
       node.dataset.step='failed';
-      message.replaceChildren('길을 열지 못했습니다. ');
+      message.replaceChildren(error?.assetKind==='webgl2'?'WebGL 2를 사용할 수 없습니다. ':'길을 열지 못했습니다. ');
       if(retry)message.append(action('다시 시도',()=>{
         view.slow=false;view.step=0;view.started=performance.now();
         entry.transfer(retry);

@@ -1,3 +1,4 @@
+import {assetError,readPacket} from './entry-assets.mjs';
 import {fieldPreview} from './rebirth/options.mjs';
 import {assignment} from './monster-behavior.mjs';
 import {activeTargets,traceQuestGlyph,questDisplayColor} from './field-signals.mjs';
@@ -103,23 +104,20 @@ const base=new URL('../',import.meta.url);
 product.mapEditorUrl=new URL('editor/',base).href;
 product.faceEditorUrl=new URL('face-editor/',base).href;
 const entryRetryDelays=[250,750];
-function assetError(phase,url,status,cause){
-  return Object.assign(new Error(`${phase} ${url} (HTTP ${status??'unavailable'})${cause?': '+cause:''}`,{cause}),{assetStatus:status});
-}
-async function readAsset(path,phase,read,delays=[],retryDecode=false){
+async function readAsset(path,read,delays=[],retryDecode=false){
   const url=new URL(path,base);
   for(let attempt=0;;attempt++){
     let response;
     try{response=await fetch(url,attempt?{cache:'reload'}:undefined);}
-    catch(cause){throw assetError(phase,url,undefined,cause);}
+    catch(cause){throw assetError('network',url,undefined,cause);}
     let failure,retryable;
     if(!response.ok){
-      failure=assetError(phase,url,response.status);
+      failure=assetError('http',url,response.status);
       retryable=[502,503,504].includes(response.status);
     }else{
       try{return await read(response);}
       catch(cause){
-        failure=assetError(phase,url,response.status,cause);
+        failure=cause.assetKind?cause:assetError(retryDecode?'image':'decode',url,response.status,cause);
         retryable=retryDecode&&cause.name==='EncodingError';
         retryDecode=false;
       }
@@ -130,12 +128,9 @@ async function readAsset(path,phase,read,delays=[],retryDecode=false){
     await new Promise(resolve=>setTimeout(resolve,delay));
   }
 }
-function unpack(response){
-  return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
-}
-function load(path,delays=[],phase='field JSON'){
-  return readAsset(path,phase,response=>path.endsWith('.gz')
-    ?unpack(response)
+function load(path,delays=[]){
+  return readAsset(path,response=>path.endsWith('.gz')
+    ?readPacket(response)
     :response.json(),delays);
 }
 async function decodeBitmap(response){
@@ -173,7 +168,7 @@ function trimFields(limit=2){
 
 let map,space,miniGround,miniFrame,viewW,viewH;
 function bitmap(path,id){
-  if(!bitmaps.has(path))bitmaps.set(path,readAsset(path,'field image',decodeBitmap,entryRetryDelays,true)
+  if(!bitmaps.has(path))bitmaps.set(path,readAsset(path,decodeBitmap,entryRetryDelays,true)
     .then(image=>fieldPalette(id,image,.88)).catch(error=>{bitmaps.delete(path);throw error;}));
   if(bitmaps.size>96)bitmaps.delete(bitmaps.keys().next().value);
   return bitmaps.get(path);
@@ -193,7 +188,7 @@ function campaignPacket(id,hint=false){
     campaignPackets.clear();
     row={};
     campaignPackets.set(id,row);
-    if(hint)row.bytes=readAsset(path,'CTE campaign packet',r=>r.blob(),entryRetryDelays)
+    if(hint)row.bytes=readAsset(path,r=>r.blob(),entryRetryDelays)
       .catch(failed);
   }
   function failed(error){
@@ -202,8 +197,8 @@ function campaignPacket(id,hint=false){
   }
   if(hint)return row.packet??row.bytes;
   return row.packet??=(row.bytes
-    ?row.bytes.then(blob=>{row.bytes=null;return unpack(new Response(blob));})
-    :load(path,entryRetryDelays,'CTE campaign packet')).catch(failed);
+    ?row.bytes.then(blob=>{row.bytes=null;return readPacket(new Response(blob),new URL(path,base));})
+    :load(path,entryRetryDelays)).catch(failed);
 }
 async function loadField(id,version=defaultVersion(id),prefetch=false){
   const key=fieldKey(id,version);
@@ -222,8 +217,8 @@ async function loadField(id,version=defaultVersion(id),prefetch=false){
     if(!campaignCte&&!editorTest&&!practice)throw Error('지원하지 않는 전장 요청입니다.');
     const [fieldPacket,{world3dScene},{createWorldCombat}]=await Promise.all([
       campaignCte?campaignPacket(id)
-      :editorTest?load('editable/terrain/doodads.json',entryRetryDelays,'CTE Doodad catalog').then(editorTestRuntime.loadCteEditorField)
-      :load('data/cte-practice-act1-world3d.json.gz',entryRetryDelays,'practice terrain packet'),
+      :editorTest?load('editable/terrain/doodads.json',entryRetryDelays).then(editorTestRuntime.loadCteEditorField)
+      :load('data/cte-practice-act1-world3d.json.gz',entryRetryDelays),
       import('./world3d-view.mjs'),import('./world3d-combat.mjs')]);
     const preview=fieldPacket.packet?fieldPacket:null;
     const packet=preview?.packet??fieldPacket;
@@ -405,11 +400,12 @@ product.resolveTitleRoute=async(app,kind)=>{
   const stills=G.HonroCampaignStills,rest=G.HonroRestJourney;
   const opening=kind==='new'||kind==='debug-opening'||kind==='rest'&&stills.canOpenFresh(app);
   if(opening)return {prepare:()=>{
+    const first=stills.prepareTitleStill();
     readStage(1).catch(()=>{});
     // Neither asset loading nor the 3D first frame can delay the prologue itself.
     loadField(1,defaultVersion(1)).catch(()=>{});
     import('./ui2-rest.mjs').catch(()=>{});
-    return stills.prepareTitleStill();
+    return first;
   }};
   const ending=G.HonroActEndings.pending(app);
   if(ending)return {prepare:()=>ending.stillsVersion===1

@@ -219,8 +219,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       resources:()=>({...worldResources(world,false,terrain),actors:actorLibrary.stats()}),
     });
     try{
-      const {gl}=slot,info=gl.getExtension('WEBGL_debug_renderer_info');
-      device=gl.getParameter(info?.UNMASKED_RENDERER_WEBGL??gl.RENDERER);
+      device=slot.device;
       bind(slot.renderer);
     }catch(error){retire();throw error;}
   }
