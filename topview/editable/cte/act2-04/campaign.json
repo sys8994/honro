@@ -1,0 +1,298 @@
+{
+ "schemaVersion": 1,
+ "stage": 14,
+ "mapId": "act2-04-g2",
+ "anchors": {
+  "start": {
+   "xy": [78.4, 85.4],
+   "surfaceId": "ground",
+   "heightRange": [-0.57, 0.23]
+  },
+  "lamp-house": {
+   "xy": [54.6, 66],
+   "surfaceId": "ground",
+   "heightRange": [-0.4, 0.4]
+  },
+  "npc-gilchan": {
+   "xy": [31.6, 28],
+   "surfaceId": "ground",
+   "heightRange": [12.4, 13.2]
+  },
+  "npc-okbun": {
+   "xy": [69.6, 46.8],
+   "surfaceId": "ground",
+   "heightRange": [5.8, 6.6]
+  },
+  "npc-mansu": {
+   "xy": [25.8, 68.2],
+   "surfaceId": "ground",
+   "heightRange": [0.84, 1.64]
+  },
+  "npc-child": {
+   "xy": [70.9, 47],
+   "surfaceId": "ground",
+   "heightRange": [5.8, 6.6]
+  },
+  "seat-gilchan": {
+   "xy": [51.6, 65.2],
+   "surfaceId": "ground",
+   "heightRange": [-0.42, 0.38]
+  },
+  "seat-okbun": {
+   "xy": [58.2, 66.2],
+   "surfaceId": "ground",
+   "heightRange": [-0.4, 0.4]
+  },
+  "seat-mansu": {
+   "xy": [54, 68.8],
+   "surfaceId": "ground",
+   "heightRange": [-0.4, 0.4]
+  },
+  "exit-low": {
+   "xy": [95.2, 48],
+   "surfaceId": "ground",
+   "heightRange": [-2.03, -1.23]
+  },
+  "exit-high": {
+   "xy": [14.4, 20.4],
+   "surfaceId": "ground",
+   "heightRange": [15.26, 16.06]
+  },
+  "out": "exit-low",
+  "exit": "exit-low",
+  "door-a": {
+   "xy": [82, 66.2],
+   "surfaceId": "ground",
+   "heightRange": [1, 1.8]
+  },
+  "door-b": {
+   "xy": [36.4, 46.2],
+   "surfaceId": "ground",
+   "heightRange": [5.8, 6.6]
+  },
+  "door-c": {
+   "xy": [74.8, 28.6],
+   "surfaceId": "ground",
+   "heightRange": [11.8, 12.6]
+  },
+  "door-d": {
+   "xy": [81.8, 28.2],
+   "surfaceId": "ground",
+   "heightRange": [11.8, 12.6]
+  },
+  "trace-well": {
+   "xy": [44, 61.8],
+   "surfaceId": "ground",
+   "heightRange": [-0.25, 0.55]
+  },
+  "trace-lamps": {
+   "xy": [61.8, 67.4],
+   "surfaceId": "ground",
+   "heightRange": [-0.36, 0.44]
+  },
+  "trace-steps": {
+   "xy": [55.6, 55.6],
+   "surfaceId": "ground",
+   "heightRange": [-0.4, 0.4]
+  },
+  "skylight": {
+   "xy": [60.4, 76.4],
+   "surfaceId": "ground",
+   "heightRange": [-0.38, 0.42]
+  }
+ },
+ "placements": {
+  "p-archer": "start"
+ },
+ "actorSites": {
+  "npc-gilchan": {
+   "kind": "npc",
+   "role": "gilchan",
+   "look": [40, 34],
+   "site": "npc-gilchan"
+  },
+  "npc-okbun": {
+   "kind": "npc",
+   "role": "okbun",
+   "look": [60, 56],
+   "site": "npc-okbun"
+  },
+  "npc-mansu": {
+   "kind": "npc",
+   "role": "mansu",
+   "look": [40, 70],
+   "site": "npc-mansu"
+  },
+  "npc-child": {
+   "kind": "npc",
+   "role": "child",
+   "look": [60, 56],
+   "site": "npc-child"
+  },
+  "gilchan-spirit": {
+   "kind": "ghost",
+   "level": 11,
+   "role": "A1",
+   "look": [31, 28],
+   "site": {
+    "xy": [35, 30.6],
+    "surfaceId": "ground",
+    "heightRange": [12.4, 13.2]
+   }
+  },
+  "okbun-spirit": {
+   "kind": "mourner",
+   "level": 11,
+   "role": "B1",
+   "look": [69, 47],
+   "site": {
+    "xy": [66, 49],
+    "surfaceId": "ground",
+    "heightRange": [5.8, 6.6]
+   }
+  },
+  "mansu-spirit": {
+   "kind": "ghost",
+   "level": 11,
+   "role": "C1",
+   "look": [26, 68],
+   "site": {
+    "xy": [29.8, 70.6],
+    "surfaceId": "ground",
+    "heightRange": [0.78, 1.58]
+   }
+  },
+  "street-fire": {
+   "kind": "dokkaebibul",
+   "level": 11,
+   "role": "B2",
+   "look": [56, 56],
+   "site": {
+    "xy": [50, 47.2],
+    "surfaceId": "ground",
+    "heightRange": [5.8, 6.6]
+   }
+  },
+  "yard-hound": {
+   "kind": "hound",
+   "level": 11,
+   "role": "C2",
+   "look": [70, 76],
+   "site": {
+    "xy": [62, 58.6],
+    "surfaceId": "ground",
+    "heightRange": [-0.37, 0.43]
+   }
+  },
+  "top-warden": {
+   "kind": "warden",
+   "level": 11,
+   "role": "A2",
+   "look": [56, 30],
+   "site": {
+    "xy": [66, 28.2],
+    "surfaceId": "ground",
+    "heightRange": [11.8, 12.6]
+   }
+  }
+ },
+ "spawnSites": {
+  "cold-a/0": {
+   "kind": "dokkaebibul",
+   "level": 11,
+   "role": "S1",
+   "site": {
+    "xy": [79.6, 65],
+    "surfaceId": "ground",
+    "heightRange": [1, 1.8]
+   }
+  },
+  "cold-a/1": {
+   "kind": "dokkaebibul",
+   "level": 11,
+   "role": "S1",
+   "site": {
+    "xy": [85.2, 66.4],
+    "surfaceId": "ground",
+    "heightRange": [1, 1.8]
+   }
+  },
+  "cold-b/0": {
+   "kind": "shade",
+   "level": 11,
+   "role": "S2",
+   "site": {
+    "xy": [39.6, 46.6],
+    "surfaceId": "ground",
+    "heightRange": [5.8, 6.6]
+   }
+  },
+  "cold-b/1": {
+   "kind": "dokkaebibul",
+   "level": 11,
+   "role": "S2",
+   "site": {
+    "xy": [33.4, 46.8],
+    "surfaceId": "ground",
+    "heightRange": [5.8, 6.6]
+   }
+  },
+  "cold-c/0": {
+   "kind": "mourner",
+   "level": 11,
+   "role": "S3",
+   "site": {
+    "xy": [70.8, 28.6],
+    "surfaceId": "ground",
+    "heightRange": [11.8, 12.6]
+   }
+  },
+  "cold-c/1": {
+   "kind": "dokkaebibul",
+   "level": 11,
+   "role": "S3",
+   "site": {
+    "xy": [78.4, 28.8],
+    "surfaceId": "ground",
+    "heightRange": [11.8, 12.6]
+   }
+  },
+  "from-temple/0": {
+   "kind": "warden",
+   "level": 11,
+   "role": "S4",
+   "site": {
+    "xy": [55, 25],
+    "surfaceId": "ground",
+    "heightRange": [12.8, 13.6]
+   }
+  },
+  "from-temple/1": {
+   "kind": "picks",
+   "level": 11,
+   "role": "S4",
+   "site": {
+    "xy": [57.6, 27],
+    "surfaceId": "ground",
+    "heightRange": [12.41, 13.21]
+   }
+  },
+  "from-temple/2": {
+   "kind": "lantern",
+   "level": 11,
+   "role": "S4",
+   "site": {
+    "xy": [57, 48],
+    "surfaceId": "ground",
+    "heightRange": [5.78, 6.58]
+   }
+  }
+ },
+ "waveSites": {},
+ "triggerRadii": {},
+ "rest": {
+  "locationId": "rest-act2-04",
+  "center": [98, 100],
+  "z": 1
+ }
+}

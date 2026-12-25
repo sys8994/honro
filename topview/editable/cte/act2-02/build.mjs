@@ -15,7 +15,7 @@ k.trail('north-end',[[33,39,17.8],[39,29,17.2],[49,23,13.2],[60,20,7.6],[71,19,1
 k.trail('south-end',[[28,91,7.2],[20,97,4.6],[13,104,.8]],{half:1.6,shoulder:3});
 k.trail('work-road',[[C[0]-1,C[1]-1,17.7],[25,35,19.6],[18.5,30.5,21.6]],{half:1.8,shoulder:2.4});
 k.trail('stairs',[[B[0]+2,B[1]+1,12.4],[78,76,8.6],[84,84,4.2],[81.5,93,-.6],[73,99,-5]],{half:1.7,shoulder:2.6});
-k.shelf('fold-a',A,{r:5.8,lip:2.6}).shelf('fold-b',B,{r:5.8,lip:2.6}).shelf('fold-c',C,{r:5.8,lip:2.6});
+k.shelf('fold-a',A,{r:7,lip:2.8}).shelf('fold-b',B,{r:7,lip:2.8}).shelf('fold-c',C,{r:7,lip:2.8});
 k.shelf('mouth',[17.4,29.8,21.8],{r:4.6});
 k.shelf('rim',[71,100,-5.2],{r:5.8});
 
@@ -23,15 +23,15 @@ k.bluff([[24,86],[34,84],[44,83],[52,79]],{lift:4,reach:4}).bluff([[74,66],[73,5
 // What the mist was hiding: the lip of a great hole.
 k.chasm('sink',{shape:[[58,112,11]],fall:44,run:6});
 
-k.crag('horn',[8.6,24],[5,4.6,13],{kind:'spire'}).crag('fold-a-back',[22.6,85],[3.4,2.6,5]).crag('fold-b-back',[74.6,66],[3.2,2.8,5.4]).crag('fold-c-back',[26.4,46],[3,2.6,4.6])
+k.crag('horn',[8.6,24],[5,4.6,13],{kind:'spire'}).crag('fold-a-back',[20.4,83.4],[3.4,2.6,5]).crag('fold-b-back',[76,64.6],[3.2,2.8,5.4]).crag('fold-c-back',[24.4,47.6],[3,2.6,4.6])
   .crag('lone-tooth',[88,40],[3.6,3.2,9],{kind:'spire'}).crag('lone-tooth-b',[52,66],[2.8,2.6,8],{kind:'spire'}).crag('north-tooth',[60,30],[3,2.8,8],{kind:'spire'}).crag('rim-rock',[79,103],[3.4,3,5]);
 
 // The same four things, three times. Two of the three only look it.
-const set=[['rock','act2-loop-rock',[-3.3,-1.7],0],['pine','act2-loop-pine',[2.7,-3.5],0],['cart','act2-loop-cart',[3.5,1.5],0],['sign','act2-signstone',[-.2,-3],0]];
+const set=[['rock','act2-loop-rock',[-3.7,-2.7],0],['pine','act2-loop-pine',[4.1,-3.3],0],['cart','act2-loop-cart',[4,1.6],0],['sign','act2-signstone',[.7,-3.3],0]];
 for(const [fold,at] of [['a',A],['b',B]])for(const [name,asset,[dx,dy],yaw] of set)
   k.prop(`shade-${name}-${fold}`,asset,[at[0]+dx,at[1]+dy],{yaw,state:{flag:'shade-'+fold,is:false}});
 for(const [name,asset,[dx,dy],yaw] of set)k.prop(name+'-c',asset,[C[0]+dx,C[1]+dy],{yaw,...(name==='cart'&&{state:{flag:'sign',is:false}})});
-k.prop('straw-shoe','act2-straw-shoe',[C[0]+.5,C[1]-3.5],{yaw:35,pad:false});
+k.prop('straw-shoe','act2-straw-shoe',[C[0]+1.7,C[1]-2.9],{yaw:35,pad:false});
 
 k.prop('work-mouth','cave-rock-portal',[14.6,27.2],{face:[22,33]}).prop('work-brace','cave-quarry-brace',[20.4,27.6],{face:[24,33]});
 k.prop('rim-hoist','cave-hoist',[71.4,101.6],{face:[58,112]}).prop('rim-crate','cargo_crate',[75.4,101.6]).prop('camp-log','cut-log',[43,92.4],{yaw:20});
@@ -40,7 +40,7 @@ k.scatter({id:'hill-pine',of:{pine_a:50,pine_b:50},step:2.8,scale:[.9,1.4],way:[
 k.brush({density:1.1}).scree({density:1.2}).cover({density:.6});
 
 const off=([x,y],dx,dy)=>[x+dx,y+dy];
-k.anchors({start:[31,93.4],'first-rock':[29.4,92.4],exit:'exit-low','sign-a':off(A,.1,-1.7),'sign-b':off(B,.1,-1.7),sign:off(C,.1,-1.7),
+k.anchors({start:[27.2,93.4],'first-rock':[28.6,92.4],exit:'exit-low','sign-a':off(A,.8,-1.9),'sign-b':off(B,.8,-1.9),sign:off(C,.8,-1.9),
   out:'exit-low','exit-low':[70.6,99.6,-5.2],'exit-high':[20.4,31.2],'trace-notches':[45.4,87.2],'trace-camp':[62.4,75.6],'trace-cart':off(C,2.2,2.8)});
 k.actor('road-hound',[47,87.4],{kind:'hound',level:10,role:'A1',look:[32,92]}).actor('road-crow',[56,81.6],{kind:'crow',level:10,role:'A1',look:[34,92]});
 k.actor('fold-warden',[65.4,65.6],{kind:'warden',level:10,role:'B1',look:[66,76]}).actor('fold-boar',[70.6,74.8],{kind:'boar',level:10,role:'B1',look:[58,80]});

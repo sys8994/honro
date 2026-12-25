@@ -59,7 +59,7 @@ k.prop('hut-a','hut',[77.5,79.5],{face:[70,74],scale:1.05}).prop('hut-b','hut',[
 k.prop('refuge-wood','wood_rick_v1',[81.2,76],{face:[73,76]}).prop('refuge-jar','cave-jar',[74.8,81.6]).prop('refuge-jar-b','cave-jar',[75.7,82.3],{scale:.8});
 k.prop('refuge-pot','chop_block',[73.4,75.2]).prop('refuge-jige','jige',[69.4,80.2],{yaw:40});
 k.prop('knot-west','act2-knot',[24,63.5],{face:[52,40],state:{flag:'cord-west',is:[false,'cut']}}).prop('knot-west-loose','act2-knot-loose',[24,63.5],{face:[52,40],state:{flag:'cord-west',is:'gathered'}});
-k.prop('knot-ford','act2-knot',[48.6,58.6],{face:[54,40],state:{flag:'cord-ford',is:[false,'cut']}}).prop('knot-ford-loose','act2-knot-loose',[48.6,58.6],{face:[54,40],state:{flag:'cord-ford',is:'gathered'}});
+k.prop('knot-ford','act2-knot',[50,59.2],{face:[54,40],state:{flag:'cord-ford',is:[false,'cut']}}).prop('knot-ford-loose','act2-knot-loose',[50,59.2],{face:[54,40],state:{flag:'cord-ford',is:'gathered'}});
 k.prop('knot-falls','act2-knot',[66.2,37.6],{face:[56,40],state:{flag:'cord-falls',is:[false,'cut']}}).prop('knot-falls-loose','act2-knot-loose',[66.2,37.6],{face:[56,40],state:{flag:'cord-falls',is:'gathered'}});
 k.prop('gate-cairn','seonang-cairn',[63.6,101.4]).prop('ledge-post','jangseung-worn',[63.2,18.6],{face:[60,30]});
 // The falls stay in sight from the gate: nothing tall stands in that lane.
@@ -70,7 +70,7 @@ wood('pine',{way:[1.4,26],limit:210,density:(x,y)=>y<=86?.95*form.smooth(form.fb
 k.brush({density:1.2}).scree().bank({density:1.2}).cover();
 
 // Who and where.
-k.anchors({start:[58,104],exit:'falls-top','knot-west':[25.2,65],'knot-ford':[49.6,60],'knot-falls':[66.8,39.4],resident:[60.6,37.6],'slab-ford':[33.2,68.9],
+k.anchors({start:[58,104],exit:'falls-top','knot-west':[25.2,65],'knot-ford':[50.8,60.6],'knot-falls':[66.8,39.4],resident:[60.6,37.6],'slab-ford':[33.2,68.9],
   'falls-top':[59.6,14.6],'shelter-seat':[71,74],'trace-shelter':[73.4,76.8],'trace-shoes':[60.8,41],'trace-post':[54.4,107],'trace-cliff':[70.6,32.6]});
 k.actor('npc-resident-11',[59.5,36.6],{kind:'npc',role:'resident',look:[53,26]});
 k.actor('caller',[61.4,34.8],{kind:'ghost',level:10,role:'caller',name:'부르는 혼',look:[59.5,36.6]});
@@ -79,7 +79,7 @@ k.actor('bar-boar',[53.5,70],{kind:'boar',level:10,role:'F1',look:[52,84]}).acto
 k.actor('refuge-stag',[72,70],{kind:'stag',level:10,role:'E1',look:[68,82]}).actor('ledge-crow',[70.5,43],{kind:'crow',level:10,role:'E2',look:[60,60]});
 k.actor('top-crow',[60,19.5],{kind:'crow',level:10,role:'E3',look:[56,34]}).actor('top-warden',[63,20],{kind:'warden',level:10,role:'E3',look:[68,30]});
 k.spawn('cut-west/0',[22.4,66.2],{kind:'shade',level:10,role:'K1'}).spawn('cut-west/1',[27.6,62],{kind:'ghost',level:10,role:'K1'});
-k.spawn('cut-ford/0',[50.8,59.4],{kind:'shade',level:10,role:'K2'}).spawn('cut-ford/1',[47.8,61.6],{kind:'ghost',level:10,role:'K2'});
+k.spawn('cut-ford/0',[53.4,61.2],{kind:'shade',level:10,role:'K2'}).spawn('cut-ford/1',[52,63],{kind:'ghost',level:10,role:'K2'});
 k.spawn('cut-falls/0',[68.6,37.6],{kind:'shade',level:10,role:'K3'}).spawn('cut-falls/1',[68.8,41.6],{kind:'ghost',level:10,role:'K3'});
 k.rest([70,129.1,12],{name:'외문 안쪽',size:9});
 k.walk('start','slab-ford','knot-west').walk('start','knot-ford','resident').walk('start','knot-west','falls-top').walk('start','shelter-seat','knot-falls','falls-top');
