@@ -1,6 +1,7 @@
 import {center} from './terrain.mjs';
 import {bowPlane} from './body.mjs';
 import {questRoles,questGlyphs} from './cte/quest-progress.mjs';
+import {busyQuest} from './cte/quest-guidance.mjs';
 
 export function activeTargets(scene,e){
   const b=e.b,items=scene.storyFrame?.camera?.intent==='objective'&&scene.storyFrameReport?.boxes?.length
@@ -51,15 +52,30 @@ export function drawAttention(scene,e,ground,ui,lens,projection,time,worldMarker
 const inFrame=(p,w,h,pad=16)=>p.depth>.08&&p.x>=pad&&p.x<=w-pad&&p.y>=pad&&p.y<=h-pad;
 const trim=(x,min,max)=>Math.max(min,Math.min(max,x));
 
-export function questEdge(at,w,h,top,bottom){
+// Where along a ray from `from` the band low..high is entered and left.
+function band(from,way,low,high){
+  if(!way)return low<from&&from<high?[-Infinity,Infinity]:[Infinity,-Infinity];
+  const a=(low-from)/way,b=(high-from)/way;
+  return a<b?[a,b]:[b,a];
+}
+
+// The way to a goal out of sight ends at the frame, or at the first panel of
+// the HUD that stands on that way. left and right: how far the words reach
+// from the arrow to either side.
+export function questEdge(at,w,h,top,bottom,cover=[],left=8,right=8){
   // Multiplying by depth recovers the camera-plane direction on either
   // side of the near plane, including off-axis camera shifts.
   const dx=at.bearingX??(at.x-w/2)*at.depth;
   let dy=at.bearingY??(at.y-h/2)*at.depth;
   if(Math.hypot(dx,dy)<1e-7)dy=at.depth>0?-1:1;
   const cy=trim(h/2,top,bottom),cx=w/2;
-  const f=Math.min(dx?(cx-22)/Math.abs(dx):Infinity,
+  let f=Math.min(dx?Math.max(0,cx-Math.max(22,(dx>0?right:left)+5))/Math.abs(dx):Infinity,
     dy?(dy<0?cy-top:bottom-cy)/Math.abs(dy):Infinity);
+  for(const r of cover){
+    const across=band(cx,dx,r.left-right-2,r.right+left+2),down=band(cy,dy,r.top-21,r.bottom+16);
+    const enter=Math.max(across[0],down[0]);
+    if(enter>=0&&enter<Math.min(across[1],down[1],f))f=enter;
+  }
   return {x:cx+dx*f,y:cy+dy*f,angle:Math.atan2(dy,dx)};
 }
 
@@ -86,6 +102,7 @@ export function prepareQuestTargets(scene,e,actors,lens,tactical,aiming){
   scene.questDirection=null;
   scene.questBearing=null;
   scene.questPrimary=null;
+  scene.questWalker=null;
   scene.questRenderGuide=scene.missionGuide;
   if(!scene.missionGuide||scene.storyFrozen||scene.cutscene||globalThis.HonroApp?.dialogue)return;
   let primary;
@@ -107,7 +124,9 @@ export function prepareQuestTargets(scene,e,actors,lens,tactical,aiming){
   }
   if(!primary)return;
   scene.questPrimary=primary;
-  const active=e.active,from=active&&e.actorWorld(active);
+  // The way there is for whoever may walk it now: not while an arrow flies,
+  // its result is watched or the others move.
+  const active=!busyQuest(e.b)&&e.active,from=active&&e.actorWorld(active);
   if(!from)return;
   const dx=primary.foot.x-from.x,dy=primary.foot.y-from.y;
   if((tactical||scene.questFeedback?.active?.kind==='recall'||scene.questFeedback?.requested)&&!aiming&&
@@ -116,9 +135,42 @@ export function prepareQuestTargets(scene,e,actors,lens,tactical,aiming){
     scene.questBearing=direction;
     if(tactical)scene.questDirection=direction;
   }
+  const feet=scene.screenXYZ(from),head=scene.screenXYZ({...from,z:from.z+((actors.get(active.id)?.body.size??66)+6)/40});
+  if(Math.min(feet.depth,head.depth)>.1){
+    const half=Math.max(18,(feet.y-head.y)*.18);
+    scene.questWalker={left:feet.x-half,right:feet.x+half,top:head.y-6,bottom:feet.y+4};
+  }
   const rise=primary.foot.z-from.z;
   const distance=Math.round(Math.hypot(dx,dy,rise));
   primary.measure=distance+' m'+(Math.abs(rise)>=1.5?' · '+(rise>0?'↑':'↓')+Math.round(Math.abs(rise))+' m':'');
+}
+
+// The words hang from the arrow towards the middle of the view, or outwards
+// where a panel leaves more room on that side. No panel and nobody who is to
+// walk stands under them: they move along the rim to the nearest free place,
+// and only the arrow keeps to the true way. Without one they wait.
+export function questRim(at,{w,h},top,cover,width,walker){
+  const bottom=h-24,reach=13+width,middle=trim(h/2,top,bottom);
+  const angle=questEdge(at,w,h,top,bottom).angle,taken=walker?[...cover,walker]:cover;
+  const place=way=>{
+    const [left,right]=[[reach,8],[8,reach]].map(sides=>{
+      const p=questEdge({depth:1,bearingX:Math.cos(way),bearingY:Math.sin(way)},w,h,top,bottom,cover,...sides);
+      const x=sides[0]===reach?p.x-reach:p.x+13,y=p.y-15,from=Math.min(x,p.x-8),to=Math.max(x+width,p.x+8);
+      return taken.some(r=>from<r.right&&to>r.left&&y<r.bottom&&y+34>r.top)?null:
+        {p:{...p,angle},x,y,far:Math.hypot(p.x-w/2,p.y-middle)};
+    });
+    const [inward,outward]=Math.cos(way)>0?[left,right]:[right,left];
+    return inward&&!(outward?.far>inward.far+1)?inward:outward;
+  };
+  let found=place(angle);
+  for(let turn=4;!found&&turn<=72;turn+=4)for(const side of [1,-1])if(!found&&(found=place(angle+side*turn*Math.PI/180))){
+    for(let step=2,near=turn-2;step>.05;step/=2){
+      const closer=place(angle+side*near*Math.PI/180);
+      if(closer)found=closer;
+      near+=closer?-step/2:step/2;
+    }
+  }
+  return found;
 }
 
 function questTextWidth(scene,ui,text){
@@ -174,23 +226,21 @@ export function drawQuestTargets(scene,ui,lens,aiming,labels){
         continue;
       }
     }
-    if(!mark.primary)continue;
+    if(!mark.primary||!measure)continue;
     const hidden=inside&&!visible;
     const label=style.name+' · '+name+(hidden?' · 가림':'');
-    const top=Math.min(lens.h*.48,Math.max(narrow?112:82,...cover.filter(r=>r.top<lens.h*.4).map(r=>r.bottom+16)));
-    const bottom=Math.max(top+4,Math.min(lens.h-24,deck?.top-22||Infinity));
-    const p=questEdge(at,lens.w,lens.h,top,bottom);
-    const width=Math.min(lens.w-48,Math.max(questTextWidth(scene,ui,label),questTextWidth(scene,ui,measure??''))+16);
-    const align=p.x>lens.w/2?-1:1;
-    const x=trim(p.x+(align===1?13:-width-13),5,lens.w-width-5);
-    const y=trim(p.y-(measure?15:10),4,lens.h-(measure?35:24));
-    labels?.push({x:x+width/2,y:y+(measure?15:10),half:width/2});
-    ui.fillStyle=scene.questHighContrast?'#090a09':'#171c19f2';ui.fillRect(x,y,width,measure?34:21);
+    const width=Math.min(lens.w/2-18,Math.max(questTextWidth(scene,ui,label),questTextWidth(scene,ui,measure))+16);
+    const rim=questRim(at,lens,narrow?112:Math.min(82,lens.h*.17),
+      [...scene.encounterCover(),...(scene.actingMarkerCover?.small??[])],width,scene.questWalker);
+    if(!rim)continue;
+    const {p,x,y}=rim;
+    labels?.push({x:x+width/2,y:y+15,half:width/2});
+    ui.fillStyle=scene.questHighContrast?'#090a09':'#171c19f2';ui.fillRect(x,y,width,34);
     ui.save();ui.translate(p.x,p.y);ui.rotate(p.angle);
     ui.fillStyle=color;ui.strokeStyle='#171c19';ui.lineWidth=3;
     ui.beginPath();ui.moveTo(8,0);ui.lineTo(-5,-5);ui.lineTo(-5,5);ui.closePath();ui.stroke();ui.fill();ui.restore();
     ui.textAlign='left';ui.fillStyle=color;ui.fillText(label,x+8,y+10,width-16);
-    if(measure){ui.fillStyle='#eee4cc';ui.fillText(measure,x+8,y+25,width-16);}
+    ui.fillStyle='#eee4cc';ui.fillText(measure,x+8,y+25,width-16);
   }
   ui.restore();
 }

@@ -461,10 +461,15 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
       if(liveCard)nodes.push(liveCard);
       if(notice)nodes.push(notice);
       if(seal)nodes.push(seal);
-      const rects=nodes
-        .map(node=>node.getBoundingClientRect()).filter(r=>r.width&&r.height&&(r.top-base.top<lens.h*.5||r.left-base.left<lens.w*.25))
+      const measured=nodes=>nodes.map(node=>node.getBoundingClientRect()).filter(r=>r.width&&r.height)
         .map(r=>({left:r.left-base.left,right:r.right-base.left,top:r.top-base.top,bottom:r.bottom-base.top}));
-      scene.actingMarkerCover={w:lens.w,h:lens.h,at:now,liveCard,notice,seal,rects};
+      const rects=measured(nodes).filter(r=>r.top<lens.h*.5||r.left<lens.w*.25);
+      // Small pieces that only the words to a goal have to keep clear of.
+      const small=measured([...document.querySelectorAll('.ui4-actions,.ui4-actions kbd,.ui4-pad kbd,.ui1-hint,.tv-wind,.tv-camera-reset,.status-trigger')]);
+      // The cord of the turn's plate is painted below its box.
+      const plate=document.querySelector('.ui4-turn'),cord=plate?parseFloat(getComputedStyle(plate,'::before').height):0;
+      for(const {left,right,top} of cord>0?measured([plate]):[])small.push({left:(left+right)/2-12,right:(left+right)/2+12,top,bottom:top+cord});
+      scene.actingMarkerCover={w:lens.w,h:lens.h,at:now,liveCard,notice,seal,rects,small};
     }
   }
   if(!scene.cutscene&&!scene.storyFrozen&&!['won','lost','transition'].includes(b.phase))for(const u of acting){
