@@ -7972,7 +7972,8 @@
           "storyTitle": "연목 고갯길 · 버려진 수레",
           "delivery": "bark",
           "rowId": "1.trace-cart:1",
-          "portraitExpression": "emotion.concern"
+          "portraitExpression": "emotion.concern",
+          "metText": "고삐는 끊겼는데 말이 없다. 끌린 자국이 숲 쪽으로 났군. ……방울은 두자. 내려가며 떼어 간다고 하셨으니."
         }
       ]
     ],

@@ -196,4 +196,11 @@ test('what is said at the shelter follows what was done on the way up',()=>{
   assert.match(said(),/등을 켜 두었으니/);
   // The words not spoken stay out of the reader and the saved cursor.
   for(const [,,meta] of rows())assert(!Object.keys(meta).some(key=>key.endsWith('Text')),JSON.stringify(meta));
+  // He takes the bell along, unless the woodcutter has already said he will.
+  const looked=()=>g.HonroStoryContent.interaction(app,cart),seen=()=>looked().map(row=>row[1]).join('\n');
+  assert.match(seen(),/방울은 떼어 가자/);
+  b.honroState.flags['event:witness']=true;
+  assert.match(seen(),/방울은 두자/);
+  assert.doesNotMatch(seen(),/떼어 가자/);
+  assert(looked().every(([,,meta])=>!('metText' in meta)));
 });
