@@ -50,6 +50,15 @@ export function installJourneyField(product){
     return true;
   };
   product.journeyCue=(app,name)=>placeCue(app,name);
+  // A person's own spot round the place they walk to: six to a ring.
+  const slot=(space,u,{to,slot:k})=>{
+    const site=space.point(to),ring=Math.ceil(k/6),a=(k-1)*Math.PI/3+ring*.4,r=ring*1.25*M;
+    const level=q=>{const f=space.surface({x:q.x,y:q.y,surfaceId:site.surfaceId});return f&&Math.abs(f.z-site.z)<=.9;};
+    const p=space.free({...site,x:site.x+Math.cos(a)*r,y:site.y+Math.sin(a)*r},u.r,false,[],site.surfaceId?level:null);
+    if(!p||Math.hypot(p.x-site.x,p.y-site.y)>r+1.2*M)return {...site};
+    const f=space.surface({x:p.x,y:p.y,surfaceId:site.surfaceId})??site;
+    return {...site,x:p.x,y:p.y,z:f.z};
+  };
   product.journeyStep=(app,dt)=>{
     const e=app.engine,b=e.b,s=b.honroJourney;
     e.combat3d?.scenery?.stage?.(e);
@@ -82,7 +91,7 @@ export function installJourneyField(product){
         product.sodanFollow(e,u,product.space.point(walk.follow),dt*(walk.speed??1));
         continue;
       }
-      const goal=product.space.point(walk.to),here=center(u);
+      const goal=walk.slot?walk.at??=slot(product.space,u,walk):product.space.point(walk.to),here=center(u);
       if(Math.hypot(here.x-goal.x,here.y-goal.y)>.45*M&&product.walkTo(e,u,goal,(walk.speed??1.7)*M*dt)>.001){walk.still=0;continue;}
       const close=Math.hypot(center(u).x-goal.x,center(u).y-goal.y)<1.6*M;
       walk.still=(walk.still??0)+dt;

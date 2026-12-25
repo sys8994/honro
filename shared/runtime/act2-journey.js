@@ -164,7 +164,8 @@ const verbs={
  free:(app,v)=>{const b=app.engine.b;for(const id of list(v)){const u=unit(b,id);if(!u)continue;u.honroResolved=true;u.shield=Math.max(u.shield||0,Math.round(u.maxHp*.3));}},
  dispel:(app,v)=>{const e=app.engine;for(const g of list(v))for(const u of members(e.b,g))if(alive(u)&&u.side===1){G.HonroProgression.defeat(e,u,e.active);u.hp=0;u.dead=true;u.honroReleased=true;e.b.queue=e.b.queue.filter(id=>id!==u.id);e.fx('ring',u.x,u.y-u.h*.5,'#b9d3cf',70);}},
  reveal:(app,v)=>A.expose(app.engine.b,app.engine.b.round+(v.rounds||2),v.at&&point(app.engine.b,v.at),(v.r||8)*M),
- walk:(app,v)=>{const walks=state(app.engine.b).walks;for(const id of list(v.units)){walks[id]={to:v.to,...(v.then?{then:v.then}:{}),...(v.speed?{speed:v.speed}:{})};}},
+ // Several who go to one place stand about it, not in one another.
+ walk:(app,v)=>{const walks=state(app.engine.b).walks,ids=list(v.units);for(const [k,id] of ids.entries()){walks[id]={to:v.to,...(k?{slot:k}:{}),...(v.then?{then:v.then}:{}),...(v.speed?{speed:v.speed}:{})};}},
  follow:(app,v)=>{const walks=state(app.engine.b).walks;for(const id of list(v.units))walks[id]={follow:v.to,...(v.after?{after:v.after}:{})};},
  halt:(app,v)=>{for(const id of list(v))delete state(app.engine.b).walks[id];},
  stance:(app,v)=>{for(const id of list(v.units)){const u=unit(app.engine.b,id);if(u){if(v.is)u.tvStance=v.is;else delete u.tvStance;}}},
@@ -258,7 +259,7 @@ function holds(app,s){
  G.HonroObjectiveContributions?.maintain(b,s.id,h,guards,h.progress>before,s.rounds,ok,h.progress!==before);
 }
 function rules(app){
- const b=app.engine.b,s=state(b),boundary=!!app.actorBoundary;
+ const b=app.engine.b,s=state(b),boundary=!!app.actorBoundary||!!app.engine.noncombatWalk?.();
  for(const r of spec(b).rules||[]){
   if(s.fired[r.id]&&!r.again&&!r.each)continue;
   if(!r.now&&!boundary)continue;
