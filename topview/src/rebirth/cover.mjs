@@ -38,7 +38,7 @@ export function loadModels(name){
 export function createCover(models,ground,packet,spatial){
   const group=new THREE.Group();group.name='REBIRTH cover';
   const kinds=[...models.keys()].filter(k=>models.get(k)[0]&&!k.startsWith('grass_'));
-  const blades=grassKinds.flatMap(k=>[k+'_0',k+'_1',k+'_2']);
+  const blades=new Set(grassKinds.flatMap(k=>[k+'_0',k+'_1',k+'_2']));
   const pick=(prefix,r)=>{const list=kinds.filter(k=>k.startsWith(prefix));return list[Math.min(list.length-1,(r*list.length)|0)];};
   const cells=new Map(),matrix=new THREE.Matrix4(),q=new THREE.Quaternion(),lean=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0),n=new THREE.Vector3(),scale=new THREE.Vector3(),at=new THREE.Vector3();
   const [px0,py0,px1,py1]=ground.play;
@@ -164,17 +164,23 @@ export function createCover(models,ground,packet,spatial){
   };
   const totals=new Map();
   for(const row of cells.values())for(const [k,v] of row.rows)totals.set(k,(totals.get(k)??0)+v.length/16);
-  const batches=new Map(),streams=new Map();
+  const batches=new Map(),streams=[];
   for(const [kind,total] of totals)batches.set(kind,[0,1].map(level=>{
-    const blade=blades.includes(kind),wood=!blade&&!/^RB_foliage/.test(models.get(kind)[0][0].material.name),[name,variant]=kind.split('_');
+    const blade=blades.has(kind),wood=!blade&&!/^RB_foliage/.test(models.get(kind)[0][0].material.name),[name,variant]=kind.split('_');
     const capacity=Math.min(total,level?(blade?5200:2200):900);
     const geometry=blade?grassPatch(name,level,+variant):(models.get(kind)[level]?.[0]??models.get(kind)[0][0]).geometry;
     const mesh=new THREE.InstancedMesh(geometry,blade?grass:(wood?hard:leafy)(models.get(kind)[0][0].material),capacity);
-    streams.set(mesh,{rows:[],used:0,dirty:false});
+    const stream={mesh,rows:[],used:0,first:Infinity,end:0,blade,selected:0};
+    streams.push(stream);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.count=0;mesh.visible=false;mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.castShadow=false;mesh.raycast=()=>{};
     mesh.name='cover '+kind;group.add(mesh);
-    return mesh;
+    return stream;
+  }));
+  // Resolve the variant and the original draw distance once per cell run.
+  for(const row of cells.values())row.rows=Array.from(row.rows,([kind,data])=>({
+    data,levels:batches.get(kind),
+    limit:/^(moss|needles|twigs|mushroom|pebbles)/.test(kind)?18:blades.has(kind)?far:herbs,
   }));
   const frustum=new THREE.Frustum(),view=new THREE.Matrix4(),last=new THREE.Matrix4();
   let shown=0;
@@ -182,7 +188,7 @@ export function createCover(models,ground,packet,spatial){
     view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
     if(view.equals(last))return;
     last.copy(view);frustum.setFromProjectionMatrix(view);
-    for(const levels of batches.values())for(const mesh of levels)mesh.count=0;
+    for(const stream of streams)stream.selected=stream.mesh.count=0;
     const eye=camera.position;
     // Fill near cells first: when a buffer is full, only the horizon thins out.
     const seen=[];
@@ -193,36 +199,65 @@ export function createCover(models,ground,packet,spatial){
     seen.sort((a,b)=>a[0]-b[0]);shown=0;
     for(const [d,row] of seen){
       const level=d<near?0:1;
-      for(const [kind,data] of row.rows){
-        // Small litter disappears first.
-        if(d>18&&/^(moss|needles|twigs|mushroom|pebbles)/.test(kind)||d>herbs&&!blades.includes(kind))continue;
-        const levels=batches.get(kind);let mesh=levels[level],n=data.length/16;
-        if(mesh.count+n>mesh.instanceMatrix.count)mesh=levels[1];
-        n=Math.min(n,mesh.instanceMatrix.count-mesh.count);
-        if(n<=0)continue;
-        // Camera motion often leaves whole cell runs untouched. A changed
-        // run may move all later offsets, including a truncated final cell.
-        const stream=streams.get(mesh),offset=mesh.count*16;
-        const index=stream.used++;
-        if(stream.dirty||stream.rows[index]!==data){
-          stream.rows[index]=data;
-          stream.dirty=true;
-          mesh.instanceMatrix.array.set(n*16===data.length?data:data.subarray(0,n*16),offset);
+      const horizon=d+2*row.sphere.radius>far;
+      for(const {levels,data,limit} of row.rows){
+        if(d>limit)continue;
+        let stream=levels[level],n=data.length/16;
+        if(stream.selected+n>stream.mesh.instanceMatrix.count)stream=levels[1];
+        const {mesh}=stream;
+        n=Math.min(n,mesh.instanceMatrix.count-stream.selected);
+        if(!n)continue;
+        // LOD overflow and the draw budget still count the original patches.
+        stream.selected+=n;
+        const edge=stream.blade&&horizon;
+        const index=stream.used++,offset=mesh.count*16;
+        const saved=stream.rows[index]??={};
+        if(saved.data===data&&saved.offset===offset&&saved.n===n&&saved.edge===edge&&
+          (!edge||saved.eye.equals(eye))){
+          mesh.count+=saved.count;
+          continue;
         }
-        mesh.count+=n;shown+=n;
+        saved.data=data;saved.offset=offset;saved.n=n;saved.edge=edge;
+        if(edge){
+          (saved.eye??=new THREE.Vector3()).copy(eye);
+          saved.count=copyGrass(mesh.instanceMatrix.array,offset,data,n,eye);
+        }else{
+          mesh.instanceMatrix.array.set(n*16===data.length?data:data.subarray(0,n*16),offset);
+          saved.count=n;
+        }
+        mesh.count+=saved.count;
+        if(saved.count){stream.first=Math.min(stream.first,offset);stream.end=mesh.count*16;}
       }
     }
-    for(const levels of batches.values())for(const mesh of levels){
-      mesh.visible=mesh.count>0;
-      const stream=streams.get(mesh);
+    for(const stream of streams){
+      const {mesh}=stream;
+      mesh.visible=mesh.count>0;shown+=mesh.count;
       stream.rows.length=stream.used;stream.used=0;
-      if(!mesh.visible||!stream.dirty)continue;
-      stream.dirty=false;
-      mesh.instanceMatrix.clearUpdateRanges();mesh.instanceMatrix.addUpdateRange(0,mesh.count*16);mesh.instanceMatrix.needsUpdate=true;
+      if(!stream.end)continue;
+      // Three clears ranges after upload. Merge any pending writes from
+      // a second camera update before that draw instead of losing them.
+      const a=mesh.instanceMatrix,pending=a.updateRanges[0];
+      const start=pending?Math.min(pending.start,stream.first):stream.first;
+      const stop=pending?Math.max(pending.start+pending.count,stream.end):stream.end;
+      a.clearUpdateRanges();a.addUpdateRange(start,stop-start);a.needsUpdate=true;
+      stream.first=Infinity;stream.end=0;
     }
   }
   return {group,update,stats:()=>({total:count,shown}),dispose(){
-    for(const levels of batches.values())for(const mesh of levels){mesh.dispose();mesh.geometry.dispose();}
+    for(const {mesh} of streams){mesh.dispose();mesh.geometry.dispose();}
     for(const m of leaves.values())m.dispose();grass.dispose();for(const m of solids.values())m.dispose();
   }};
+}
+
+// Grass alone collapses to its root past rbFade in foliageMaterial.
+// Keep a 5 cm guard for float rounding. Never touch casters or other kinds.
+const vanished=(far+.05)**2;
+export function copyGrass(dst,offset,data,count,eye){
+  let to=offset;
+  for(let i=0;i<count*16;i+=16){
+    const x=data[i+12]-eye.x,y=data[i+13]-eye.y,z=data[i+14]-eye.z;
+    if(x*x+y*y+z*z>vanished)continue;
+    for(let j=0;j<16;j++)dst[to++]=data[i+j];
+  }
+  return (to-offset)/16;
 }
