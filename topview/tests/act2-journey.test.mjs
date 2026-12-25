@@ -8,7 +8,7 @@ const root=new URL('../../',import.meta.url),json=async path=>JSON.parse(await r
 const list=x=>x===undefined?[]:Array.isArray(x)?x:[x];
 const chapters=await act2Chapters(),plans=act2Plans(chapters);
 const conditions=new Set(['done','flag','is','broken','gone','alive','within','by','round','since','count','near','clear','any','all','not','r','who']);
-const effects=new Set(['if','sound','set','unset','count','say','note','spawn','done','wake','free','dispel','reveal','walk','follow','halt','stance','rise','enter','leave','warp','mark','heal','bell','crush','remember','keep']);
+const effects=new Set(['if','sound','set','unset','count','say','note','spawn','done','wake','free','dispel','reveal','walk','follow','halt','stance','enter','leave','warp','mark','heal','bell','crush','remember','keep']);
 const kinds=new Set(['interact','rescue','reach','destroy','defeat','clear','hold','escort','when']);
 
 // Everything a chapter's data speaks of, gathered once.
@@ -40,7 +40,7 @@ function read(plan){
       if(verb==='spawn')list(v).forEach(id=>spawns.add(id));
       if(verb==='done')done.add(v);
       if(verb==='wake'||verb==='dispel')list(v).forEach(id=>groups.add(id));
-      if(verb==='free'||verb==='halt'||verb==='leave'||verb==='rise')list(v).forEach(id=>units.add(id));
+      if(verb==='free'||verb==='halt'||verb==='leave')list(v).forEach(id=>units.add(id));
       if(verb==='walk'){list(v.units).forEach(id=>units.add(id));at.add(v.to);}
       if(verb==='follow'){list(v.units).forEach(id=>units.add(id));units.add(v.to);}
       if(verb==='stance')list(v.units).forEach(id=>units.add(id));

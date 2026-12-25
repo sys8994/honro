@@ -415,17 +415,18 @@ export class ActorMotion {
     const heading=visualHeading(u,warning,motion,-1);
     const h=projection.forward(heading.x,heading.y);
     const bearing=-Math.atan2(h.x,h.y)/(Math.PI/4);
-    const hpx=world?.hpx,pose=poseOf(u,false,active===u.id,hpx);
+    // The story moves a body itself, so HPX reports no gait for it.
+    const hpx=world?.hpx,staged=!u.dead&&!!hpx&&u.honroScenePose?.kind==='move',pose=staged?'walk':poseOf(u,false,active===u.id,hpx);
     const family=this.manifest[kind].creatureFamily;
     const flight=hpx?.flying&&(hpx.locomoting||hpx.command?.controlled&&hpx.command.achieved>0);
     const launch=this.launches.get(u.id);
     const recentlyFired=launch&&launch.age<(clips.Attack??0);
-    const walking=pose==='walk'&&world?.hpx?.ground&&!world.hpx.locomoting;
+    const walking=!staged&&pose==='walk'&&world?.hpx?.ground&&!world.hpx.locomoting;
     const wanted=pose==='dead'||pose==='hurt'?pose:warning?'prepare':recentlyFired?'attack':
       flight?'walk':walking||u.summoned&&(pose==='attack'||pose==='recover')?'idle':pose;
     const struck=u.beastAction?.struck;
     const phaseAt=(clip,elapsed)=>Math.max(0,Math.min(1,elapsed/(clips[clip]??1)));
-    const last=this.playerState.get(u.id),stride=world?.gait??hpx?.gait??u.tvStride??0;
+    const last=this.playerState.get(u.id),stride=staged?(u.tvStride??0)/112.5:world?.gait??hpx?.gait??u.tvStride??0;
     // HPX gait is world travel. A scaled light rig also has a scaled step.
     const scale=this.manifest[kind].lightHumanoid||family==='quadruped'?actorBaseScale(u):1;
     const distance=(last?.distance??0)+Math.max(0,stride-(last?.stride??stride))*(hpx?1:Math.hypot(h.x,h.y/.5)/40)/scale;

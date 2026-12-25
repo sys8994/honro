@@ -108,7 +108,9 @@ function move(app,s,step,dt,skip){
  if(u.airborne||u.jumping||Math.abs(u.vy||0)>3)return 'actor-airborne';
  if(b.honroTopview&&G.HonroTopview.storyWalk){
   const target=s.results[s.cursor]?.target||{...to};s.results[s.cursor]??={target};
-  return G.HonroTopview.storyWalk(app,u,target,dt,skip,step.speed||440);
+  const reached=G.HonroTopview.storyWalk(app,u,target,dt,skip,step.speed||440);
+  if(reached)delete u.honroScenePose;else u.honroScenePose={kind:'move',time:(s.elapsed+dt*1000)/1000};
+  return reached;
  }
  const distance=to.x-u.x,max=step.maxDistance||800;
  if(Math.abs(distance)>max)return 'route-too-long';

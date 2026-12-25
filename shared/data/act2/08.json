@@ -9,7 +9,7 @@
     {"id":"people","kind":"escort","label":"빛이 드는 바위턱","title":"갇힌 사람들","units":["npc-trapped-a","npc-trapped-b","npc-trapped-c"],"at":"safe-ledge","radius":6,"parallelGroup":"raised"},
     {"id":"keeper","kind":"defeat","label":"종지기","title":"줄을 당기는 손","target":"npc-yuheon","parallelGroup":"raised"},
     {"id":"chock","kind":"interact","label":"종 받침","title":"종을 다시 앉힌다","verb":"받침 살피기",
-     "effects":[{"unset":"ringing"},{"rise":["npc-yuheon"]}]}
+     "effects":[{"unset":"ringing"}]}
   ],
   "uses": [],
   "traces": {},
