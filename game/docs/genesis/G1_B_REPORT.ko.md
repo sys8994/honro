@@ -100,6 +100,8 @@
 | `beb5415a9` | 등이 시야에 드나들 때 그림자 셰이더를 새로 만들지 않는다. 첫 등에서 주막으로 바뀌는 프레임의 17개가 0개가 됐다 | REBIRTH 쉼터 |
 | `d1e3d6cfb` | 5장과 10장 쉼터의 이정표에서 ‘고갯길’ 글자를 뺐다 | 5·10장 쉼터 |
 | `d3c5adf9e` | 솔잎이 인물을 가려도 기존 국소 반투명을 켠다. 결과를 보는 동안에는 맞은 쪽을 비춘다. [카메라 정본](../CAMERA_BOUNDS.md)에 적었다 | 앞은 REBIRTH 지형, 뒤는 모든 장 |
+| `56dccf42d` | 목표 이름표를 화살이 날고 결과를 보는 동안과 상대의 차례에는 띄우지 않는다. 맞힌 짐승의 피해 숫자 위에 얹히던 것이다. 내 차례에는 화면 가장자리의 빈 자리에 붙는다. [안내 정본](../topview/WORLD_3D_QUEST_GUIDANCE_PLAN.ko.md)에 적었다 | 모든 장의 전투 |
+| `b19536736` | 15 m보다 먼 장면에서 조작으로 돌아올 때는 바로 잇는다. 2장 첫 턴은 41 m를 0.45초에 날아오며 0.5초 남짓 언덕 속과 풀만 보였다. [컷씬 SOP](../topview/WORLD_3D_CUTSCENE_SOP.ko.md)에 적었다 | 2·3·5·6·8·10장의 첫 턴과 먼 컷씬 뒤 |
 | `c1fb0928b` | 카메라가 움직여 세부 단계가 바뀐 나무가 다른 나무의 기울기와 높이로 그려지던 것 | 3D 소품 전체 |
 | `301974664` | 정비 창의 이동 수치를 정수로 보인다 | 정비 창 |
 
@@ -107,10 +109,10 @@
 
 ## 확인한 것
 
-- **이어서 플레이.** 마지막 원천 `c48b92294`를 빌드해, 일반 프로필에서 실제 키와 마우스만으로 새 여정, 두 저녁, 산길, 1장 승리, 2장 쉼터, 출발, 2장 첫 턴까지 갔다. 서장의 삽화만 건너뛰었다. 위치, 체력, 규칙은 건드리지 않았다. 첫 화살이 맞았고, 29턴에 이겼으며, 체력은 가장 낮을 때 99/365였고, 등 여섯을 모두 켰다. 페이지 오류는 없었다.
+- **이어서 플레이.** 마지막 원천 `b19536736`을 빌드해, 일반 프로필에서 실제 키와 마우스만으로 새 여정, 두 저녁, 산길, 1장 승리, 2장 쉼터, 출발, 2장 첫 턴까지 갔다. 서장의 삽화만 건너뛰었다. 위치, 체력, 규칙은 건드리지 않았다. 첫 화살이 맞았고, 27턴에 이겼으며, 체력은 가장 낮을 때 168/365였고, 등 여섯을 모두 켰다. 페이지 오류는 없었다.
 - **다르게 걷기.** 멈춤, 되돌아가기, 오래 기다리기, 창 전환, 3~62 m 여러 자리에 서기, 건너뛰기, 390×844 터치, 동작 줄이기에서 순서와 화면을 보았다. 건너뛴 사람도 같은 첫 턴에 선다.
 - **이어하기.** 전투 중, 쉼터에서, 두 번째 저녁에서 새로고침한 뒤 이어 갔다.
-- **자동 검사.** `topview/tests` 1,124개 중 1,121개 통과. 실패 셋은 G0-A에서도 똑같이 실패한다: `sfx-field.test.mjs`(G1-A가 고쳤다), `hce-char-final.test.mjs`, `worldcraft-terrain.test.mjs`. `npm run typecheck`, `npm run audit:sfx`, `npm run build` 통과. `tests/`의 `act1-narrative-objectives`, `act1-narrative-redesign`, `portrait-variants32`도 원본에서 이미 실패한다.
+- **자동 검사.** `topview/tests` 1,127개 중 1,124개 통과. 실패 셋은 G0-A에서도 똑같이 실패한다: `sfx-field.test.mjs`(G1-A가 고쳤다), `hce-char-final.test.mjs`, `worldcraft-terrain.test.mjs`. `npm run typecheck`, `npm run audit:sfx`, `npm run build` 통과. `tests/`의 `act1-narrative-objectives`, `act1-narrative-redesign`, `portrait-variants32`도 원본에서 이미 실패한다.
 
 ## 재현
 
@@ -127,11 +129,10 @@ python3 -m http.server 8000
 
 ## 합류할 때
 
-- G1-A의 ready 커밋 `a4a8e5ab41fdbd2895af35a149fe3cf9bde93d77`과 병합해도 충돌이 없다. 양쪽이 함께 고친 파일은 `topview/src/install.mjs`와 `topview/src/cte/campaign-placement.mjs`이며 서로 다른 줄이다. 두 원천을 임시로 합쳐 빌드하고 `topview/tests`를 돌리면 1,127개 중 1,125개가 통과한다. 남는 둘은 G0-A에서도 실패하는 `hce-char-final.test.mjs`와 `worldcraft-terrain.test.mjs`다.
+- G1-A의 ready 커밋 `a4a8e5ab41fdbd2895af35a149fe3cf9bde93d77`과 병합해도 충돌이 없다. 양쪽이 함께 고친 파일은 `topview/src/install.mjs`와 `topview/src/cte/campaign-placement.mjs`이며 서로 다른 줄이다. 두 원천을 임시로 합쳐 빌드하고 `topview/tests`를 돌리면 1,130개 중 1,128개가 통과한다. 남는 둘은 G0-A에서도 실패하는 `hce-char-final.test.mjs`와 `worldcraft-terrain.test.mjs`다. 그 빌드로도 새 여정부터 2장 첫 턴까지 이어서 플레이했다.
 - 1장 지도의 판본은 `cte1-21dc59fcd9b7c7d4`다. 짐승 둘의 자리와 사건 영역 둘만 옮겼다. `topview/tests/fixtures/act1-01-native-ai-{start,v4}.json.gz`는 이 판본에 묶여 다시 기록했다. 배치나 CTE 컴파일러가 바뀌면 다시 기록해야 한다.
 - 대사 ID, 조건, 저장 키는 그대로다. 두 번째 저녁의 대화만 `rest-arrival-talk-v1-1`로 늘었고, 본 기록이 없는 저장도 그대로 이어진다.
 
 ## 남은 한계
 
 - 이 환경에는 GPU와 스피커가 없다. 화면은 소프트웨어 렌더러의 멈춘 프레임과 연속 프레임으로, 소리는 렌더링한 파형의 측정값으로 확인했다. 실제 기기의 프레임, 귀로 듣는 크기와 분위기는 플레이로 확인해야 한다.
-- 2장 첫 장면은 카메라가 설오에게 닿기 전 0.5~1초쯤 풀 위를 지난다. 원본과 같아 그대로 두었다.
