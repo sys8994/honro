@@ -478,7 +478,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     fogNear=number('near')*lerp(1,weather.range,.42);
     fogFar=fogNear+(number('far')*weather.range-fogNear)*(indoors?1:reach);
     shadow.intensity=number('shadow')*lerp(1,weather.key,.64);
-    if(film)key=film.apply(arrival+climb,{sun,hemisphere,fog:world.fog,shadow},at,weather);
+    if(film)key=film.apply(arrival+climb,{sun,hemisphere,fog:world.fog,shadow,resting:!!scene?.mapRest},at,weather);
     else if(casting)keepShadowReadable(key[1]);
 
     const shouldCast=casting&&shadow.intensity>0;

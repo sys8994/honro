@@ -98,7 +98,7 @@ function projectMap3Events(b,space){
       event.when.region=region(event.id,event.id,event.id==='ridge'?220:260);
     }
     if(b.honroStage===2&&event.id==='procession-seen'){
-      event.when={region:region(event.id,'archerPerch',270)};
+      event.when={region:region(event.id,event.id,270)};
     }
     if(b.honroStage===2&&escortEvents.has(event.id)){
       const point=space.point(event.id);
@@ -126,7 +126,7 @@ function projectMap3Events(b,space){
 export function map3SpawnActions({map,cell},group){
   return Object.entries(map.spawnSites).filter(([id])=>id.startsWith(group+'/')).map(([id,site])=>({
     type:'spawn',n:1,kind:site.kind,level:site.level,...(site.elite?{elite:true}:null),...(site.name||site.scale?{actor:siteBody(site)}:null),x:site.x*cell,y:site.y*cell,maxDistance:cell,clearance:4,
-    tvAuthored:true,tvSurface:{z:site.z,surfaceId:site.surfaceId},
+    tvAuthored:true,tvSurface:{z:site.z,surfaceId:site.surfaceId},...(site.heading?{tvHeading:site.heading}:null),
     contributionSource:id
   }));
 }

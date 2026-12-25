@@ -223,7 +223,7 @@ async function readLibrary(base,art,cast){
     pending.set(kind,task);
     return task;
   }
-  return {models,ensure:load,stats:()=>({...stats,models:[...models.keys()]}),create:(group,terrain,projection)=>new WorldActors(manifest,models,load,group,terrain,projection,!!cast)};
+  return {models,ensure:load,stats:()=>({...stats,models:[...models.keys()]}),create:(group,terrain,projection,bodies)=>new WorldActors(manifest,models,load,group,terrain,projection,!!cast,bodies)};
 }
 
 // Render-only triangles. The original geometry remains the source for shadows and picking.
@@ -273,9 +273,11 @@ const allyClips={heal:['Aid'],escort:['Escort','Guard','Aid'],'clear-road':['Cle
   guard:['Guard'],sword:['Attack'],'sword-wave':['Attack']};
 
 class WorldActors extends ActorMotion {
-  constructor(manifest,models,load,group,terrain,projection,rebirth){
+  constructor(manifest,models,load,group,terrain,projection,rebirth,bodies){
     super(manifest);
     this.rebirth=rebirth;
+    // The map's own art for what has no skeleton: kind -> a new object or null.
+    this.bodies=bodies;
     Object.assign(this,{models,load,group,terrain,projection});
     this.entries=new Map();
     this.departures=new Set();
@@ -312,7 +314,7 @@ class WorldActors extends ActorMotion {
   createEntry(unit,kind){
     const model=this.models.get(kind);
     const root=new THREE.Group();
-    const rig=cloneSkeleton(model.scene);
+    const rig=staticModels.has(kind)&&this.bodies?.(kind,unit)||cloneSkeleton(model.scene);
     const meshes=[];
     const sourceSkins=kind==='seolo'||model.scene.userData.beast?(model.seoloSkinOrder??=modelSkinOrder(model.scene)):null;
     const actorSkins=sourceSkins&&new Map();
@@ -839,9 +841,11 @@ class WorldActors extends ActorMotion {
       if(!last||shot.age<last.age)this.launches.set(shot.owner,shot);
     }
     const units=resolveLens&&chargeActor&&b.units[0]!==chargeActor?[chargeActor,...b.units.filter(u=>u!==chargeActor)]:b.units;
+    // Beasts that outlived the fight have slipped off before people talk it over.
+    if(b.phase==='won'&&scene?.cutscene?.dialogue?.after==='outcome')this.settled=b;
     for(const u of units){
       if(u.eaterCapturedBy||u.honroMonsterState?.mergedInto||u.summonDismissed)continue;
-      if(u.hpx?.removed)continue;
+      if(u.hpx?.removed||this.settled===b&&b.phase==='won'&&u.side===1&&!u.dead)continue;
       const kind=modelKind(u,b);
       if(!kind||!this.manifest[kind]&&!staticModels.has(kind))throw Error(`Missing campaign 3D actor for ${u.id} (${kind})`);
       if(!this.models.has(kind)){
@@ -1093,9 +1097,17 @@ class WorldActors extends ActorMotion {
           const stride=this.strideMeters(kind);
           subject={clip:'Walk',active:true,phase:(acting.stride/stride)%1};
         }else if(!u.dead){
-          const clips=this.manifest[kind].clips;
-          const clip=scene.cutscene.speakerId===u.id&&clips.Talk?'Talk':'Idle';
-          subject={clip,active:true,phase:(now/clips[clip])%1};
+          const clips=this.manifest[kind].clips,kept=blocking.carried?.[0];
+          // A whole-body act of the card, played once or gone on with.
+          const own=blocking.state.clip?{clip:blocking.state.clip,loop:blocking.state.loop,time:blocking.time}:
+            kept?.clip&&kept.until===undefined?kept:null;
+          if(own&&entry.model.clips.has(own.clip)){
+            const phase=own.time/clips[own.clip];
+            subject={clip:own.clip,active:true,phase:own.loop?phase%1:Math.min(.999,phase)};
+          }else{
+            const clip=scene.cutscene.speakerId===u.id&&clips.Talk?'Talk':'Idle';
+            subject={clip,active:true,phase:(now/clips[clip])%1};
+          }
         }
       }
       if(!inputPose&&!acting)subject.motionTime=renderAt.time;
@@ -1156,7 +1168,8 @@ class WorldActors extends ActorMotion {
           const floor=(x,y)=>e.combat3d?.support(x,y,entry.root.position.y+.45,p=>p.landable&&p.kind!=='water');
           layers.stride={phase:subject.phase,meters,floor};
         }else entry.walkLock=null;
-        if(acting)layers.gestures=[{name:acting.pose,weight:acting.weight,rest:blocking.rest}];
+        if(acting)layers.gestures=[{name:acting.pose,weight:acting.weight,rest:blocking.rest},
+          ...(blocking.carried??[]).map(k=>({name:k.pose,weight:k.weight,rest:(k.rest??0)*k.weight}))];
         else if(subject.balance)layers.gestures=[{weight:0,rest:subject.compression,additive:subject.balance}];
         const sockets=actorGeometry(u,b.honroStage).sockets;
         const action=hpx?.action;

@@ -1,13 +1,17 @@
 import {THREE} from '../../characters/world-api.mjs';
 import {createPipeline} from './pipeline.mjs';
 import {createRebirthSky,createSkyEnvironment,loadSky} from './sky.mjs';
-import {createLook,moodCount} from './look.mjs';
+import {createLook} from './look.mjs';
+import {hours} from './act1/hours.mjs';
+import {openLand,runRiver} from './act1/lands.mjs';
+import {holdScene,openScene} from './act1/scenes.mjs';
+import {loadKit,openKit} from './act1/kit.mjs';
 import {createGround,loadGroundArt,sculptRock} from './ground.mjs';
 import {createCover,loadModels} from './cover.mjs';
 import {wind} from './foliage.mjs';
 import {createArtSet} from './props.mjs';
 import {createAir} from './air.mjs';
-import {waterMaterial} from './water.mjs';
+import {mirror,waterMaterial} from './water.mjs';
 import {timberMaterial} from './timber.mjs';
 import {createForest} from './forest.mjs';
 import {createTavern,innPlacements} from './tavern.mjs';
@@ -27,12 +31,12 @@ import {PASS} from './m1/pass.mjs';
 // The exact CTE release is the opt-in boundary, including the separate
 // practice packet. Do not infer an opening from the presence of a rest route.
 export const fields=new Map([
-  ['act1-01-cte2','inn'],['act1-02-cte2','evening'],['act1-05-cte3','morning'],
-  ['act1-10-cte3','vigil'],['practice-act1','day'],
+  ['act1-01-cte2','inn'],['act1-02-cte2','act1-02'],['act1-03-seonangnaru-v4','act1-03'],
+  ...[4,5,6,7,8,9,10].map(n=>'act1-'+String(n).padStart(2,'0')).map(id=>[id+'-cte3',id]),['practice-act1','day'],
 ]);
 const enabled=()=>option('rebirth')!=='0';
 export const rebirthMap=packet=>enabled()&&fields.has(packet?.cte?.mapId);
-const castFor=inn=>new Set(inn?Object.keys(rebirthCast):['seolo']);
+const castFor=inn=>new Set(Object.keys(rebirthCast).filter(id=>inn||id!=='jumo'));
 export const rebirthStageCast=stage=>enabled()&&[...fields.keys()].some(id=>id.startsWith('act1-'+String(stage).padStart(2,'0')+'-'))?castFor(+stage===1):null;
 
 const smooth=(x,a,b)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
@@ -57,18 +61,18 @@ export async function openRebirth(packet){
   if(!rebirthMap(packet))return null;
   const profile=fields.get(packet.cte.mapId),opening=profile==='inn';
   const ready=warmed??loadAssets();warmed=null;
-  const [[art,groundArt,coverModels,...sets],inn,lantern,heroAssets]=await Promise.all([ready,
+  const [[art,groundArt,coverModels,...sets],land,scene,made,inn,lantern,heroAssets]=await Promise.all([ready,openLand(profile),openScene(profile),!opening&&loadKit(packet),
     opening&&loadModels('tavern/tavern_set.glb'),opening&&loadModels('tavern/lantern.glb'),opening&&loadHero()]);
   if(lantern)sets.push(lantern);
-  const pieces=opening?openHero(heroAssets,inn,sets):null;
+  const pieces=opening?openHero(heroAssets,inn,sets):null,kit=made?openKit(made,sets):null;
   const dressed=pieces?withHero(packet,PASS):packet;
-  const look=createLook(profile),ground=createGround(dressed,groundArt,opening);
+  const own=hours[profile],look=createLook(profile,own),ground=createGround(dressed,groundArt,opening,land);
   const cast=castFor(opening);
-  const props=createArtSet(pieces?.kit?[...sets,pieces.kit]:sets,ground,packet.placements);
+  const props=createArtSet([...sets,pieces?.kit??kit?.models],ground,packet.placements,{drape:kit?.drape,sculpts:land?.sculpts});
   const tavern=createTavern(inn,props,look);
   if(tavern)for(const id of innPlacements)if(!/lantern/.test(id)||props.tiers('eave_lantern'))props.hidden.add(id);
-  // Path lamps and log chutes, on a map that has them.
-  const pass=opening?createPassArt(packet,props,look,ground):null;
+  // What lives in this place: path lamps and log chutes, or a chapter's own scene.
+  const pass=opening?createPassArt(packet,props,look,ground):holdScene(scene,{packet,props,look,ground,land});
   if(opening)writeLoops();
   const air=createAir(look);
   let wood=null;
@@ -77,7 +81,7 @@ export async function openRebirth(packet){
   const [px0,py0,px1,py1]=ground.play,beyond=(x,y)=>x<px0-2||x>px1+2||y<py0-2||y>py1+2;
   const lampPoint=new THREE.Vector3();
   const rebirth={
-    look,packet,ground,props,tavern,camp:createCamp(props,look,{lettered:opening||profile==='evening'}),pass,cast,lamps:tavern?.lamps.map(p=>[p.x,p.z,p.y]),
+    breeze:own?.wind??1,look,packet,ground,props,tavern,camp:createCamp(props,look,{lettered:opening||profile==='act1-02'}),pass,cast,kit,lamps:tavern?.lamps.map(p=>[p.x,p.z,p.y]),
     // Terrain seams: visual ground, stone and everything that grows on it.
     terrain:{
       // Fill depth with the original, undeformed terrain triangles. The same
@@ -106,7 +110,8 @@ export async function openRebirth(packet){
         return passes;
       },
       finish(finish){const shaped=ground.shape(finish.ground);ground.paint(finish);return {...finish,ground:shaped};},
-      material:key=>key==='cteGround'?ground.material('ground'):key==='bodyRock'||key==='cliff'||(!opening&&key==='cteSteep')?ground.material('rock'):key==='water'?waterMaterial(opening?PASS.falls:null,!!packet.campaign?.grotto):null,
+      material:key=>key==='cteGround'?ground.material('ground'):key==='bodyRock'||key==='cliff'||(!opening&&key==='cteSteep')?ground.material('rock'):key==='water'?waterMaterial(opening?PASS.falls:null,land?.plunges):null,
+      current:geometry=>runRiver(geometry,land?.rivers),
       rock:opening&&(positions=>sculptRock(positions,(x,z)=>beyond(x,z)?.5:.06,(x,z)=>beyond(x,z)?1.6:.42)),
       dress(group,spatial,meshes){
         const t0=performance.now();
@@ -122,6 +127,7 @@ export async function openRebirth(packet){
         cover=createCover(coverModels,ground,dressed,spatial);
         forest=createForest(sets[0],sets[2],ground,dressed);
         group.add(ring,air.group,cover.group,forest.group);
+        if(kit)group.add(kit.group);
         if(opening)group.add((vista=createVista(ground,look,art.crowns,tavern?.lamps)).group,createFalls(PASS.falls,ground,look).group);
         if(tavern)group.add(tavern.group);
         if(pieces){hero=createHero(pieces,{ground,look,pass:PASS,packet,props});group.add(hero.group);rebirth.hero=hero;}
@@ -134,7 +140,7 @@ export async function openRebirth(packet){
     sky:world=>createRebirthSky(world,art,look),
     dispose(){
       pass?.dispose();hero?.dispose();vista?.dispose();
-      cover?.dispose();air.dispose();props.dispose();tavern?.dispose?.();
+      cover?.dispose();air.dispose();props.dispose();kit?.dispose();tavern?.dispose?.();
       if(globalThis.__rb?.rebirth===rebirth)delete globalThis.__rb;
     },
     sound:opening?createPlaceSound:null,
@@ -143,7 +149,7 @@ export async function openRebirth(packet){
       const pipeline=createPipeline(renderer,look.fog);
       pass?.mount(world,renderer);
       if(vista)world.add(vista.far);
-      const filter=()=>createSkyEnvironment(renderer,look,Array.from({length:opening?moodCount:look.fixed?1:2},(_,t)=>({apply:()=>look.apply(t),
+      const filter=()=>createSkyEnvironment(renderer,look,Array.from({length:look.count},(_,t)=>({apply:()=>look.apply(t),
         earth:new THREE.Color(...look.mix('earth',t)),woods:new THREE.Color(...look.mix('woods',t))})));
       let environment=filter();
       world.environment=environment.texture;
@@ -175,16 +181,15 @@ export async function openRebirth(packet){
         },
         // Replaces the display-authored light tables. `arrival`: 0 yard, 1 mountain.
         apply(arrival,parts,minutes,weather){
-          // The evening at the inn runs on into the night of the pass, and the
-          // camp beyond it keeps that night.
-          arrival=look.phase(arrival,minutes)+(rebirth.late??0);
+          // The evening at the inn runs on into the night of the pass.
+          arrival=look.phase(arrival,minutes,parts.resting)+(rebirth.late??0);
           const {sun,hemisphere,fog,shadow}=parts;attached.parts=parts;
           night=arrival;
           look.apply(arrival);
           sun.color.setRGB(...look.light('sun',arrival));sun.intensity=look.strength(arrival);
           hemisphere.color.setRGB(...look.light('sky',arrival));hemisphere.groundColor.setRGB(...look.light('ground',arrival));
           hemisphere.intensity=look.mix('fill',arrival);
-          world.environmentIntensity=look.mix('environment',arrival);
+          world.environmentIntensity=look.mix('environment',arrival);mirror.rbMirror.value=.92/Math.max(.1,world.environmentIntensity);
           fog.color.copy(look.fog.fogColor.value);
           outline.rbRim.value.setRGB(...look.light('outline',arrival));
           shadow.intensity=look.mix('shadow',arrival);
@@ -194,14 +199,14 @@ export async function openRebirth(packet){
           grade.bloomGain.value=look.mix('bloom',arrival);
           grade.shadowsTint.value.fromArray(look.mix('shadowsTint',arrival));grade.lightsTint.value.fromArray(look.mix('lightsTint',arrival));
           compose.shaftColor.value.setRGB(...look.mix('shaft',arrival));compose.aoTint.value.setRGB(...look.mix('aoTint',arrival));
-          if(!opening&&weather){
+          if(!opening&&!own&&weather){
             sun.intensity*=weather.key;hemisphere.intensity*=weather.fill;
             shadow.intensity*=.36+.64*weather.key;
           }
           return look.key(arrival).toArray();
         },
         render(draw,camera,{sun,time=0,clock=time,spirit=false,above=null}){
-          wind.rbWind.value.z=humanClock.hmTime.value=time;tavern?.update(time,camera.position);
+          wind.rbWind.value.z=humanClock.hmTime.value=time;if(own)wind.rbWind.value.w=rebirth.breeze;tavern?.update(time,camera.position);
           cover?.update(camera);forest?.update?.(camera);air.update(camera);hero?.update(clock,camera,above);vista?.update(clock,camera,pass?.air());
           environment.blend(Math.max(0,night));
           pipeline.shadowLight=sun;

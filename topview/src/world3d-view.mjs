@@ -473,7 +473,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       mounted?.releaseWorld(true);restView?.release(true);
       activate();
       const group=new THREE.Group(),sky=createSky();
-      const actors=actorLibrary.create(group,terrain,projection);
+      const actors=actorLibrary.create(group,terrain,projection,rebirth?.kit?.unit);
       const battle={honroStage:map.meta.stage,round:1};
       // Lamps and logs as the waiting battle left them, or all as first found.
       const waiting=globalThis.HonroApp?.profile?.honroBattle;
@@ -720,7 +720,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.actorGroup=new THREE.Group();
       world.add(this.actorGroup);
       this.sky=createSky();
-      this.actors3d=actorLibrary.create(this.actorGroup,terrain,projection);
+      this.actors3d=actorLibrary.create(this.actorGroup,terrain,projection,rebirth?.kit?.unit);
       this.marks3d=new WorldMarks(world,terrain,spatial);
       if(map.meta.map3||map.meta.cteCampaign)this.cutsceneArt=createCutsceneArt(world,map,terrain,propsReport.placed,gateModel,propCutawayMaterial);
       this.diagnostics=new WorldBattleDiagnostics(world,packet);
@@ -1840,6 +1840,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       rebirth?.pass?.update(b,paused?0:effectDt,camera,app,paused);
       propsReport.updateCamera?.(camera,h);
       propsReport.animateMounts?.(time,0,0,this.scenery?.field.broken);
+      rebirth?.kit?.update(camera,this.scenery?.field.broken);
       // The target view changes before the lens has moved. On both legs
       // of the blend keep the whole body until the camera reaches it.
       const subject=this.artilleryPose?.focusActor??(e.canAct()&&this.artilleryTransition?.focusActor);

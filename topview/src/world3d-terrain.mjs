@@ -637,6 +637,7 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
           if(ribbon&&ribbon.length!==count*3)throw Error('3D terrain ribbon field size');
           geometry.setAttribute('waterRibbon',new THREE.Float32BufferAttribute(ribbon??new Float32Array(count*3),3));
           finishPolishedCurrent(geometry,waterReach);
+          rebirth?.current?.(geometry);
         }else finishWaterCurrent(geometry);
       }
       water.push(mesh);

@@ -91,13 +91,14 @@ function distanceToLines(lines,limit=Infinity){
 
 // The compiled height field, softened where nobody can walk. Play cells, the
 // whole departure road and the yard keep their exact collision surface.
-export function createGround(packet,art,opening=true){
+// `land`: the walked lines of a later chapter. Its footing stays exact everywhere.
+export function createGround(packet,art,opening=true,land=null){
   const {origin,width,height,cellMeters:cell}=packet.cte.grid;
   const [ox,oy]=origin,W=width*cell,H=height*cell;
   const route=packet.campaign?.rest?.route??[],road=opening?route.filter((_,i)=>i%3===0):[];
   const play=packet.cte.playBounds??packet.playBounds??[6.4,6.4,65.6,56.8];
   const yard=opening?{x:-21.6,y:60.2,radius:9.5}:null;
-  const ways=[road,PASS.route],chutes=PASS.logs.map(({xy:at,dir,run})=>[at,[at[0]+dir[0]*run,at[1]+dir[1]*run]]);
+  const trodden=opening||!!land,ways=opening?[road,PASS.route]:land?.ways??[],chutes=!opening?[]:PASS.logs.map(({xy:at,dir,run})=>[at,[at[0]+dir[0]*run,at[1]+dir[1]*run]]);
   // Carts come as far as the footbridge; past it there is only a foot path.
   const bridge=PASS.climb.find(p=>p.name==='bridgeEast')?.at;
   const step=.4,nx=Math.round(W/step)+1,ny=Math.round(H/step)+1;
@@ -146,7 +147,12 @@ export function createGround(packet,art,opening=true){
     for(let i=0;i<raw.length;i++)if(raw[i]===-Infinity)raw[i]=raw[i-1]??0;
     // Preserve authored bank edges, overhangs, firing apertures and paths.
     // Each field supplies its own paint. Only 01 has a sculpted approach.
-    if(!opening){routeDistance.fill(W+H);soft.set(raw);return;}
+    if(!opening){
+      soft.set(raw);
+      if(!land)routeDistance.fill(W+H);
+      else for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=j*nx+i,road=routeDistance[k]=roadAt(ox+i*step,oy+j*step);wild[k]=smoothstep(road,3,8);}
+      return;
+    }
     const broad=blur(raw,1.15),near=blur(raw,.95);
     for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
       const x=ox+i*step,y=oy+j*step,k=j*nx+i;
@@ -178,7 +184,7 @@ export function createGround(packet,art,opening=true){
   };
   function shape(finish){
     survey(finish);
-    if(!opening)return finish;
+    if(!trodden)return finish;
     for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)floorHalf[j*nx+i]=THREE.DataUtils.toHalfFloat(inner(ox+(i+.5)*W/nx,oy+(j+.5)*H/ny));
     floor.needsUpdate=true;
     const {positions,normals}=finish,p=positions.slice?.()??Float32Array.from(positions),n=Float32Array.from(normals),normal=new THREE.Vector3();
@@ -212,11 +218,12 @@ export function createGround(packet,art,opening=true){
     for(let k=0;k<lane.length;k+=4){lane[k]=255;lane[k+1]=lane[k+2]=128;lane[k+3]=0;}
     // The chute's poles lie in ruts of their own, wherever nobody crosses them.
     for(const line of [...ways,...chutes]){
+      const wheels=opening||land.carts.includes(ways.indexOf(line));
       const poles=chutes.includes(line)?.62/.75:1,sway=poles<1?0:.42;
       let last=line.length;
       if(line===PASS.route&&bridge)last=line.reduce((best,p,i)=>Math.hypot(p[0]-bridge[0],p[1]-bridge[1])<Math.hypot(line[best][0]-bridge[0],line[best][1]-bridge[1])?i:best,0);
       for(let i=1;i<line.length;i++){
-        const [ax,ay]=line[i-1],[bx,by]=line[i],dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy||1,cart=i<=last||poles<1?1:0;
+        const [ax,ay]=line[i-1],[bx,by]=line[i],dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy||1,cart=wheels&&(i<=last||poles<1)?1:0;
         const i0=Math.max(0,Math.floor((Math.min(ax,bx)-3.2-ox)/laneStep)),i1=Math.min(lw-1,Math.ceil((Math.max(ax,bx)+3.2-ox)/laneStep));
         const j0=Math.max(0,Math.floor((Math.min(ay,by)-3.2-oy)/laneStep)),j1=Math.min(lh-1,Math.ceil((Math.max(ay,by)+3.2-oy)/laneStep));
         for(let j=j0;j<=j1;j++)for(let k=i0;k<=i1;k++){
@@ -226,7 +233,7 @@ export function createGround(packet,art,opening=true){
           if(poles<1&&(laneRow[c]<1.3||d>1.2))continue;
           if(d>=laneRow[c]||d>laneReach)continue;
           laneRow[c]=d;lane[c*4]=d/laneReach*255;lane[c*4+1]=128+u/(d||1)*127;lane[c*4+2]=128+v/(d||1)*127;
-          lane[c*4+3]=255*cart*smoothstep(Math.hypot(px-yard.x,py-yard.y),yard.radius,yard.radius+5);
+          lane[c*4+3]=255*cart*(yard?smoothstep(Math.hypot(px-yard.x,py-yard.y),yard.radius,yard.radius+5):1);
         }
       }
     }
@@ -288,27 +295,25 @@ export function createGround(packet,art,opening=true){
       else if(/^(jangseung|stone_lantern|seonang|shrine|ruin_gate|grain_cart|cargo|deadfall|cut-log|pass-lamp|log-pile)/.test(p.asset))cast(p.x,p.y,Math.max(.45,(p.radius??.4)*1.8),.45);
       else if(p.room)cast(p.x,p.y,p.radius*1.6,.5,.8);
     }
-    if(opening)wear();
+    if(trodden)wear();
     // Along water the bed is gravel; bedrock shows only where it is steep.
     const moist=blur(damp,.9);
     for(let j=0;j<mh;j++)for(let i=0;i<mw;i++){
       const x=ox+(i+.5)*maskStep,y=oy+(j+.5)*maskStep,k=(j*mw+i)*4;
       const wx=(fbm(x*.55,y*.55,3,61)-.5)*1.25,wy=(fbm(x*.55+9,y*.55,3,67)-.5)*1.25,edge=(fbm(x*2.1,y*2.1,3,71)-.5)*.42;
-      if(opening){
-      const road=at(routeDistance,x+wx*.45,y+wy*.45),home=Math.hypot((x-yard.x)*.95+wx,(y-yard.y)*1.15+wy);
+      if(trodden){
+      const road=at(routeDistance,x+wx*.45,y+wy*.45),home=!yard?W+H:Math.hypot((x-yard.x)*.95+wx,(y-yard.y)*1.15+wy);
       // The line itself is bare. Around it the ground is only worn: turf holds
       // on in islands, more of them the further from where people walk.
       const line=1-smoothstep(road+edge*1.5,.55,1.75),clearing=smoothstep(sample(soilSoft,x+wx*1.3,y+wy*1.3)+edge*1.3,.22,.86);
       const islands=clearing>0?smoothstep(fbm(x*.46+3,y*.46-5,3,77)+edge*.35,.36,.62):0;
       const worn=clearing*(.34+.40*islands+.24*(1-smoothstep(road,1.2,4.2)));
-      const trodden=Math.max(line,(1-smoothstep(home+edge*3,4.6,8.2))*.97,worn);
-      const slide=1-smoothstep(chuteAt(x+wx*.35,y+wy*.35)+edge*1.2,.7,1.55);
-      mask[k]=255*clamp(Math.max(trodden,slide*.9),0,1);
+      const bare=Math.max(line,(1-smoothstep(home+edge*3,4.6,8.2))*.97,worn);
+      const slide=!opening?0:1-smoothstep(chuteAt(x+wx*.35,y+wy*.35)+edge*1.2,.7,1.55);
+      mask[k]=255*clamp(Math.max(bare,slide*.9),0,1);
       mask[k+1]=255*smoothstep(sample(stoneSoft,x+wx,y+wy)+edge,.36,.66)*(1-smoothstep(at(moist,x,y),.01,.07));
       }else{
-      const road=opening?at(routeDistance,x+wx*.45,y+wy*.45):W+H,home=!yard?W+H:Math.hypot((x-yard.x)*.95+wx,(y-yard.y)*1.15+wy);
-      const trodden=Math.max(1-smoothstep(road+edge*.8,.35,1.35),(1-smoothstep(home+edge*3,4.6,8.2))*.97,smoothstep(sample(soilSoft,x+wx,y+wy)+edge,.34,.72)*.92);
-      mask[k]=255*clamp(trodden,0,1);
+      mask[k]=255*clamp(smoothstep(sample(soilSoft,x+wx,y+wy)+edge,.34,.72)*.92,0,1);
       mask[k+1]=255*smoothstep(sample(stoneSoft,x+wx,y+wy)+edge,.36,.66);
       }
       mask[k+2]=255*clamp(at(damp,x+wx*.3,y+wy*.3)+edge*.35*(at(damp,x,y)>0?1:0),0,1);

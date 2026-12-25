@@ -70,7 +70,7 @@ export function cteCampaignMap(packet,manifest,index) {
   }));
   const legacy=({x,y,z,surfaceId})=>({x:x*map.cell,y:y*map.cell,z,surfaceId});
   const convoy=(manifest.convoy??[]).map((site,index)=>legacy(authored(site,`convoy/${index}`)));
-  const campaign={unitsPerMeter:map.cell/m};
+  const campaign={unitsPerMeter:map.cell/m,origin:[ox,oy]};
   const crossings=Object.fromEntries(packet.cte.links.filter(link=>link.kind==='bridge')
     .map(({id,start,end})=>[id,[start,end].map(([x,y])=>legacy({x:(x-ox)/m,y:(y-oy)/m}))]));
   const crossingMarkers=Object.fromEntries(Object.entries(manifest.crossingMarkers??{}).map(([id,{bridge,reverse}])=>{
@@ -99,7 +99,7 @@ export function cteCampaignMap(packet,manifest,index) {
   }
   const triggerRadii=manifest.triggerRadii??{};
   for(const [id,round] of Object.entries(manifest.eventRounds??{})){
-    if(stage!==2||!escortEvents.includes(id)||!Number.isInteger(round)||round<1||round>30)
+    if(stage===2&&!escortEvents.includes(id)||!Number.isInteger(round)||round<1||round>30)
       bad(id,'증원 턴은 1~30의 정수로 지정하세요.');
   }
   for(const [id,radius] of Object.entries(triggerRadii)){

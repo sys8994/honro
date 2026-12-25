@@ -144,6 +144,8 @@ function stepActor(app,e,u,q,action,dt){
   let nearest,best=Infinity;
   for(const v of foes){
     if(v.honroMonsterState?.mergedInto)continue;
+    // Companions do not walk off to a pack that has not noticed anybody yet.
+    if(v.tvDuty?.mission==='wait'&&!v.awake)continue;
     const cost=e.usesWorldCombat?e.spatialDistance(u,v)+(escort?e.spatialDistance(car,v)*.6:0):Math.hypot(v.x-u.x,(v.y-u.y)*.8);
     if(cost<best){nearest=v;best=cost;}
   }
@@ -263,7 +265,7 @@ function prepareSpawn(b,st,a,hero){
      const kind=ambush?'crow':a.kind,u=W.createEnemy(b,{kind,level:a.level,x,y,elite:!!a.elite,index:id,absolute:Number.isFinite(a.airY)});
    if(ambush)u.y=y;
    if(a.actor)Object.assign(u,a.actor);   // a named, larger beast of an authored wave
-   if(a.tvAuthored)Object.assign(u,{x:a.x,y:a.y+u.h*.5});
+   if(a.tvAuthored)Object.assign(u,{x:a.x,y:a.y+u.h*.5},a.tvHeading&&{tvHeading:{...a.tvHeading},facing:a.tvHeading.x<0?-1:1});
    const space={...b,units:[...b.units,...list]},flying=!!W.archetypes[kind]?.flying;
    // Authored opt-in: reserve the same full-body air clearance used by flying
    // movement, including one-way branches. Other spawn policies stay unchanged.

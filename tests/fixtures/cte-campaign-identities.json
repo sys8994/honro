@@ -163,6 +163,18 @@
         "sniper-seen/2": {
           "kind": "crow",
           "role": "R2"
+        },
+        "last-flight/0": {
+          "kind": "hound",
+          "role": "R3"
+        },
+        "last-flight/1": {
+          "kind": "hound",
+          "role": "R3"
+        },
+        "last-flight/2": {
+          "kind": "boar",
+          "role": "R3"
         }
       }
     }

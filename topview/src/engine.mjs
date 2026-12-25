@@ -4,6 +4,7 @@ import {center} from './terrain.mjs';
 import {direction,steerHeading,preciseTurnRate} from './space.mjs';
 import {bowPlane} from './body.mjs';
 import {partyIdentity} from './actor-geometry.mjs';
+import {standClear} from './cte/standing-room.mjs';
 import {fixedMovementObstacle} from './hpx-parameters.mjs';
 import {migrateMovementBudget} from './movement-budget.mjs';
 import {summonHeading} from './deploy-facing.mjs';
@@ -609,6 +610,11 @@ export function spatialEngine(C,space,projection,world) {
       if(!best)return false;
       u.tvPath=best.path;return true;
     }
+    *approachSteps(u,target,range,reposition,blocked){
+      const found=yield* this.beginWorldEnemyMoveSteps(u,target,range,reposition,blocked);
+      if(found&&world.cte&&!C.flyingEnemy(u))u.tvPath=yield* standClear(this,space.cell,u,target,u.tvPath,{blocked});
+      return found;
+    }
     *beginWorldEnemyMoveSteps(u,target,range,reposition,blocked){
       if(u.moveLeft<=3||u.fixed&&!C.flyingEnemy(u)||u.tvDuty?.mission==='hold')return false;
       if(world.cte&&C.flyingEnemy(u))return yield* this.flightApproach(u,target,range);
@@ -799,7 +805,7 @@ export function spatialEngine(C,space,projection,world) {
       const move=(range,reposition,continuing=false)=>{
         plan.phase='route';plan.moveTarget=t;plan.moveRange=range;plan.moveReposition=reposition;
         if(!continuing)plan.routeSegments=0;
-        plan.moveSteps=this.beginWorldEnemyMoveSteps(u,t,range,reposition,plan.blocked);
+        plan.moveSteps=this.approachSteps(u,t,range,reposition,plan.blocked);
         plan.scene=b.sceneVersion;
         plan.destination={...this.actorWorld(t)};
         plan.departure={...this.actorWorld(u)};

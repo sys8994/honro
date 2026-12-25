@@ -1,8 +1,9 @@
 import {center} from './terrain.mjs';
+import {standClear} from './cte/standing-room.mjs';
 
 const alive=u=>u&&!u.dead&&u.hp>0;
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-export const CONVOY_TURN_BUDGET=1200,CONVOY_THREAT_PACE=.5,CONVOY_ROAD_RADIUS=1600;
+export const CONVOY_TURN_BUDGET=1200,CONVOY_THREAT_PACE=.5,CONVOY_ROAD_RADIUS=2700;
 // Stage 6 litter (2026-12-16): one bearer stands between the front shafts and
 // hauls; the litter trails him like a trailer and never walks on its own.
 // Metres, measured from the hauler's feet to the litter's centre.
@@ -165,10 +166,10 @@ export function installChapterMotion(product){
     while(car.tvConvoyStep<route.length-1&&distance(center(car),route[car.tvConvoyStep])<16)car.tvConvoyStep++;
     return follow(e,car,route[car.tvConvoyStep],budget);
   };
-  // Only foes on the procession road hold the bier back. Beasts left on the
-  // far ridges may still come down, but they no longer stall a cleared road.
+  // Only foes who have noticed the procession and are on their way hold it back.
+  // Beasts left asleep or far behind may still come, but the road is clear.
   product.convoyRoadClear=(e,car,radius=CONVOY_ROAD_RADIUS)=>alive(car)&&
-    !e.actors(1).some(v=>alive(v)&&!v.honroObjectiveTarget&&distance(center(v),center(car))<radius);
+    !e.actors(1).some(v=>alive(v)&&v.awake&&!v.honroObjectiveTarget&&distance(center(v),center(car))<radius);
   product.carriageTurn=(e,u,q,dt)=>{
     const car=e.unit('objective'),b=e.b;if(!alive(car))return true;
     if(q.tvCarBudget==null){
@@ -235,7 +236,7 @@ export function installChapterMotion(product){
             for(const side of [0,stride,-stride]){
               const goal={x:a.x+dx*take-dy*side,y:a.y+dy*take+dx*side};
               const path=yield* e.walkRouteSteps(u,goal,u.moveLeft+product.space.cell,28);
-              if(path.length)return path;
+              if(path.length)return e.worldBodies&&!atLitter?yield* standClear(e,product.space.cell,u,target,path):path;
             }
             return [];
           }
@@ -351,6 +352,21 @@ export function installChapterMotion(product){
     if(moved<.001&&distance(center(pose),p)>.15)return {blocked:[{kind:'terrain',id:'road',label:'아래뜰 통로'}]};
     const blockers=globalThis.HonroStage8Bier.hazards(e.b,u,{x:pose.x-u.r,y:pose.y-pose.h,w:u.r*2,h:pose.h});
     return blockers.length?{blocked:blockers}:{pose,distance:moved};
+  };
+  // World metres of the map plan, as the story data writes them.
+  product.storySite=([x,y])=>{
+    const {map}=product.space,{unitsPerMeter,origin=[0,0]}=map.campaignPlacement;
+    return {x:(x-origin[0])*unitsPerMeter,y:(y-origin[1])*unitsPerMeter};
+  };
+  // Between two pictures people change places without being seen to.
+  product.storyPlace=(app,u,to,look)=>{
+    const e=app.engine,dest=product.space.free(to,u.r),ground=dest&&product.space.surface({x:dest.x,y:dest.y});
+    if(!ground)return false;
+    const at={x:dest.x,y:dest.y+u.h/2,z:ground.z,surfaceId:ground.surfaceId};
+    Object.assign(u,{x:at.x,y:at.y,vx:0,vy:0,moving:0,tvCteSupport:{...dest,z:ground.z,surfaceId:ground.surfaceId}});
+    e.placeWorldActor?.(u,at,true);
+    if(look)e.face(u,look.x-dest.x,look.y-dest.y);
+    return true;
   };
   product.storyWalk=(app,u,to,dt,skip,speed)=>{
     const dest=product.space.free(to,u.r);if(!dest)return 'path-blocked';
