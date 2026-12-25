@@ -58,9 +58,16 @@ const paleSun={...sunrise,sun:c(1,.72,.50),strength:6.4,direction:polar(-32,18),
   sky:c(.38,.48,.64),rim:c(.60,.47,.40),fogColor:c(.235,.260,.305),fogGlow:c(.86,.60,.42),fogShape:[.012,.15,0,.0017],hollow:[-6,1,0,1],saturation:1.06,exposure:1.36};
 const villageMorning={...goldMist,direction:polar(-38,28),hollow:[-6,1,0,1],fogShape:[.0082,.14,0,.0012]};
 
-// 05 · Sun in the spray.
-const spray={...morning};
-const sprayHigh={...morning,direction:polar(38,42),skySun:polar(38,42),sun:c(1,.90,.72),strength:7.4,exposure:1.05};
+// 05 · Sun in the spray: clear morning, cold shade under the rock, mist still lying on the water.
+const spray={...morning,sun:c(1,.89,.72),strength:7.3,direction:polar(24,27),skySun:polar(22,20),
+  sky:c(.38,.58,.84),ground:c(.20,.27,.26),fill:2.6,environment:2.45,
+  zenith:c(.054,.165,.375),middle:c(.22,.40,.59),rim:c(.66,.72,.74),glow:c(1.02,.86,.62),ember:c(1.10,.76,.46),
+  cloudLit:c(1.86,1.62,1.36),cloudShade:c(.29,.37,.46),
+  fogColor:c(.225,.350,.425),fogGlow:c(.86,.77,.58),fogShape:[.0076,.13,0,.0011],fogPhase:[.68,.52,6],
+  hollow:[1.5,1.9,.022,2.4],shaft:c(.35,.31,.23),ridgeSun:c(4.0,3.3,2.4),ridgeSky:c(.39,.54,.75),ridgeHaze:[.00029,.72,.70,0],
+  shadowsTint:c(-.008,.003,.014),lightsTint:c(.006,.003,-.006),saturation:1.10,contrast:1.18,exposure:1.14,outline:c(.64,.72,.74)};
+const sprayHigh={...spray,sun:c(1,.93,.80),strength:7.7,direction:polar(40,44),skySun:polar(40,40),fill:2.35,
+  sky:c(.42,.62,.84),fogColor:c(.245,.385,.455),fogGlow:c(.74,.72,.60),fogShape:[.0052,.12,0,.0008],hollow:[.9,1.6,.012,2.4],shaft:c(.28,.27,.21),exposure:1.06};
 
 // 06 · Noon over the gorge: the widest sky of the act.
 const highDay={...daylight,sun:c(1,.93,.80),strength:7.6,direction:polar(-58,56),skySun:polar(-58,56),

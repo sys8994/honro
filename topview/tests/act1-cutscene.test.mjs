@@ -15,7 +15,7 @@ const json=async path=>JSON.parse(await load(path));
 test('all 30 cards resolve authored map focus sites and existing narrative rows',async()=>{
   const catalogue=await json('../../shared/data/narrative-current.json');
   const cards=Object.entries(act1Cutscenes),missing=[];
-  assert.equal(cards.length,31);
+  assert.equal(cards.length,33);
   for(const [id,card] of cards){
     assert.equal(card.stage,Number(id.slice(0,2)));
     const packet=JSON.parse(gunzipSync(await load(`../data/cte-act1-${id.slice(0,2)}-world3d.json.gz`)));

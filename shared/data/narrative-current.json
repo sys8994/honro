@@ -563,7 +563,7 @@
                     38.2
                   ]
                 },
-                "speed": 215,
+                "speed": 190,
                 "duration": 4800,
                 "focus": false
               }
@@ -936,14 +936,14 @@
                 "actor": "p-archer",
                 "to": {
                   "site": [
-                    46.6,
-                    61.2
+                    48.1,
+                    56.2
                   ]
                 },
                 "look": {
                   "site": [
-                    47.3,
-                    54.6
+                    49.8,
+                    50.4
                   ]
                 }
               },
@@ -952,14 +952,14 @@
                 "actor": "p-mage",
                 "to": {
                   "site": [
-                    45.4,
-                    62.8
+                    46.6,
+                    57.9
                   ]
                 },
                 "look": {
                   "site": [
-                    47,
-                    56
+                    48.0,
+                    52.0
                   ]
                 }
               },
@@ -972,7 +972,7 @@
                     50.4
                   ]
                 },
-                "speed": 330,
+                "speed": 190,
                 "duration": 4700,
                 "focus": false
               },
@@ -985,7 +985,7 @@
                     52.0
                   ]
                 },
-                "speed": 330,
+                "speed": 186,
                 "duration": 4700,
                 "focus": false
               }
@@ -1165,7 +1165,7 @@
                     72.6
                   ]
                 },
-                "speed": 150,
+                "speed": 122,
                 "duration": 1500,
                 "focus": false
               }
@@ -1445,68 +1445,102 @@
     "5": {
       "story": [
         [
+          "서술",
+          "",
+          {
+            "rowId": "5.story:up-the-gorge",
+            "kind": "narration",
+            "silent": 5.0,
+            "direction": [
+              {
+                "type": "place",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    15.66,
+                    77.6
+                  ]
+                },
+                "look": {
+                  "site": [
+                    16.4,
+                    70
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-mage",
+                "to": {
+                  "site": [
+                    17.2,
+                    80.0
+                  ]
+                },
+                "look": {
+                  "site": [
+                    17.2,
+                    72
+                  ]
+                }
+              },
+              {
+                "type": "move",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    15.6,
+                    70.4
+                  ]
+                },
+                "speed": 190,
+                "duration": 4800,
+                "focus": false
+              },
+              {
+                "type": "move",
+                "actor": "p-mage",
+                "to": {
+                  "site": [
+                    17.4,
+                    72.6
+                  ]
+                },
+                "speed": 186,
+                "duration": 4800,
+                "focus": false
+              }
+            ]
+          }
+        ],
+        [
           "설오",
-          "폭포 물줄기 뒤에 동굴이 있습니다. 안쪽 나무기둥에 붉은 실이 감겨 있군요.",
+          "폭포 소리는 바로 앞인데, 물이 떨어지는 자리는 저 바위에 가려 있습니다.",
           {
             "focus": "seal",
             "rowId": "5.story:f790757b48",
-            "entryCamera": {
-              "id": "5.story:f790757b48",
-              "intent": "object-introduction",
-              "targets": [
-                {
-                  "anchor": "cleat"
-                }
-              ],
-              "padding": 80,
-              "maxScale": 0.85
-            },
             "portraitExpression": "base"
           }
         ],
         [
           "담허",
-          "주박목일세. 저 기둥이 아래쪽 실을 죄어 당기고 있어. 마을 집들의 매듭이 풀리기 전에 저 주박목부터 부숴야 하네.",
+          "저 줄을 보게. 처마마다 걸린 걸 한데 모아서 안쪽에서 죄고 있어. 이러다 먼저 끊어지는 건 마을 쪽일세.",
           {
             "focus": "seal",
             "rowId": "5.story:df4ff05899",
-            "direction": [
-              {
-                "type": "look",
-                "at": {
-                  "anchor": "cleat",
-                  "dx": -105,
-                  "dy": -90
-                },
-                "duration": 650,
-                "scale": 0.8
-              }
-            ],
-            "entryCamera": {
-              "id": "5.story:df4ff05899",
-              "intent": "object-introduction",
-              "targets": [
-                {
-                  "marker": "receiver-5"
-                }
-              ],
-              "padding": 80,
-              "maxScale": 0.85
-            },
             "portraitExpression": "base"
           }
         ],
         [
           "설오",
-          "물살이 저리 거세서는 화살이 뚫고 들어가지 못합니다.",
+          "개울에 산개들이 내려와 있습니다. 물소리에 묻혀서 아직 우리를 못 들었습니다.",
           {
-            "rowId": "5.story:f892bb32cb",
-            "portraitExpression": "base"
+            "rowId": "5.story:drinking"
           }
         ],
         [
           "담허",
-          "이 아래 바위에 물길진이 새겨져 있군. 내가 진 안에 서서 낙수를 옆으로 비틀어 놓겠네.",
+          "그럼 여기서부터는 손짓으로 하세. 말해 봐야 다 묻힐 걸세.",
           {
             "focus": "interact",
             "rowId": "5.story:ac5f4c7e20",
@@ -1514,47 +1548,71 @@
           }
         ],
         [
-          "담허",
-          "내가 진에서 발을 떼면 물줄기가 바로 쏟아질 걸세. 물틈이 열리는 동안 주박목만 맞히게. 옆에 걸린 다른 줄은 건드리지 말고!",
-          {
-            "rowId": "5.story:26e0569d84",
-            "portraitExpression": "base"
-          }
-        ],
-        [
           "설오",
-          "어르신 곁으로 덤비는 짐승들부터 쏘고 오른쪽 돌턱에 오르겠습니다!",
+          "예?",
           {
             "focus": "seal",
             "rowId": "5.story:6e728711a7",
             "portraitExpression": "emotion.resolve"
           }
+        ],
+        [
+          "서술",
+          "",
+          {
+            "rowId": "5.story:by-hand",
+            "kind": "narration",
+            "silent": 2.6
+          }
         ]
       ],
       "outro": [
         [
-          "설오",
-          "주박목은 부러졌습니다. 그런데 이쪽 줄이 느슨해지자마자 옆으로 뻗은 줄이 더 세게 당겨집니다!",
+          "서술",
+          "",
           {
-            "rowId": "5.outro:e46d66648e",
+            "rowId": "5.outro:after-the-water",
+            "kind": "narration",
+            "silent": 5.0,
             "direction": [
               {
-                "type": "look",
-                "at": {
-                  "anchor": "cleat",
-                  "dx": 100,
-                  "dy": -80
+                "type": "place",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    62.8,
+                    69.9
+                  ]
                 },
-                "duration": 650,
-                "scale": 0.8
+                "look": {
+                  "site": [
+                    61.6,
+                    52
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-mage",
+                "to": {
+                  "site": [
+                    64.9,
+                    68.3
+                  ]
+                },
+                "look": {
+                  "site": [
+                    61.6,
+                    52
+                  ]
+                }
               }
-            ],
-            "portraitExpression": "emotion.concern"
+            ]
           }
         ],
         [
           "담허",
-          "한쪽 장력이 풀리니 다른 매듭으로 힘이 쏠리는군. 줄이 어디로 이어졌는지 따라가 보세.",
+          "마을 쪽 줄은 다 늘어졌네. 처마 밑이 이제 좀 조용하겠어.",
           {
             "rowId": "5.outro:c41dcdde26",
             "portraitExpression": "base"
@@ -1562,15 +1620,60 @@
         ],
         [
           "설오",
-          "방금 울린 건 무당 방울 소리지요? 고개 위 나무꾼이 들었다던 큰 종소리와는 다릅니다.",
+          "저 줄은 더 당겨졌습니다. 바람도 없는데 떨고 있어요.",
+          {
+            "rowId": "5.outro:e46d66648e",
+            "portraitExpression": "emotion.concern"
+          }
+        ],
+        [
+          "담허",
+          "여기서 풀린 힘이 저리로 간 게지. ……덜어 준 줄 알았더니, 어디다 더 얹어 놓은 셈이 됐구먼.",
+          {
+            "rowId": "5.outro:laid-on-another"
+          }
+        ],
+        [
+          "설오",
+          "기둥이 부러질 때 방울 소리가 났습니다. 나무꾼이 들었다던 큰 종은 아니에요. 손에 쥐고 흔드는 작은 방울입니다.",
           {
             "rowId": "5.outro:2dbbdb17b7",
             "portraitExpression": "base"
           }
         ],
         [
+          "서술",
+          "",
+          {
+            "rowId": "5.outro:small-socks",
+            "kind": "narration",
+            "silent": 3.4
+          }
+        ],
+        [
           "설오",
-          "당겨진 실이 아래 나무다리 쪽으로 뻗어 있습니다. 휘겸 씨가 운반대를 찾으러 간 방향입니다.",
+          "버선입니다. 빨아서 널어 놓고는 그냥 갔군요. 뒤꿈치를 붉은 실로 기웠습니다.",
+          {
+            "rowId": "5.outro:left-to-dry"
+          }
+        ],
+        [
+          "담허",
+          "젖은 발로 산을 올랐으면 꽤나 시렸겠어.",
+          {
+            "rowId": "5.outro:cold-feet"
+          }
+        ],
+        [
+          "설오",
+          "챙겨 두겠습니다. 만나면 돌려주지요.",
+          {
+            "rowId": "5.outro:give-them-back"
+          }
+        ],
+        [
+          "설오",
+          "줄은 나무다리 쪽으로 내려갑니다. 휘겸 씨가 들것을 찾으러 간 데입니다.",
           {
             "rowId": "5.outro:2517dff3da",
             "portraitExpression": "emotion.concern"
@@ -1578,20 +1681,89 @@
         ],
         [
           "담허",
-          "다친 사람들을 혼자 메고 오긴 버거울 걸세. 어서 다리 쪽으로 내려가세.",
+          "다친 사람을 혼자 메고 오긴 버거울 걸세. 어서 가 보세.",
           {
             "rowId": "5.outro:959c4669b0",
             "portraitExpression": "emotion.concern"
+          }
+        ],
+        [
+          "서술",
+          "",
+          {
+            "rowId": "5.outro:over-the-ledge",
+            "kind": "narration",
+            "silent": 5.2,
+            "direction": [
+              {
+                "type": "place",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    90.8,
+                    64.8
+                  ]
+                },
+                "look": {
+                  "site": [
+                    95,
+                    66
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-mage",
+                "to": {
+                  "site": [
+                    89.2,
+                    65.9
+                  ]
+                },
+                "look": {
+                  "site": [
+                    95,
+                    67
+                  ]
+                }
+              },
+              {
+                "type": "move",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    95.0,
+                    66.1
+                  ]
+                },
+                "speed": 150,
+                "duration": 5000,
+                "focus": false
+              },
+              {
+                "type": "move",
+                "actor": "p-mage",
+                "to": {
+                  "site": [
+                    93.6,
+                    67.0
+                  ]
+                },
+                "speed": 150,
+                "duration": 5000,
+                "focus": false
+              }
+            ]
           }
         ]
       ],
       "storyFollowups": [],
       "narration": [
-        "춘례가 가리킨 붉은 실은 폭포 뒤 동굴로 이어졌다."
+        "붉은 실은 골짜기를 따라 올라갔다. 물소리가 가까워질수록 실은 더 팽팽했다."
       ],
-      "storySummary": "담허가 물길진으로 낙수를 비튼 사이 설오가 동굴 안의 주박목을 쏘아 부쉈다. 그러나 옆으로 이어진 다른 실은 오히려 더 팽팽하게 당겨졌다. 일행은 나무다리의 부상자 운반대를 돕기 위해 내려간다.",
-      "guide": "담허로 물길진 안에 서서 물길 비틀기 버튼을 누르세요. 낙수에 들어간 화살은 빠르게 기세를 잃고 물살과 함께 떨어집니다. 담허가 진에 머무는 동안만 물살이 옆으로 비켜 사격할 틈이 열립니다. 이동·도약으로 진을 벗어나면 낙수가 다시 화살을 쓸어 내립니다. 설오는 오른쪽 돌턱에서 열린 동굴의 주박목을 쏘세요. 이동과 기본 도약으로 사격턱에 오를 수 있습니다. 주박목 파괴 뒤 한 턴 동안 물길을 가라앉히면 완료됩니다.",
-      "goal": "물길을 비틀어 폭포 뒤 동굴의 주박목 파괴",
+      "storySummary": "담허가 물길진에 서서 낙수를 갈라 놓은 사이 설오가 물 건너에서 동굴 안의 주박목을 쏘아 부쉈다. 마을로 이어진 실은 늘어졌지만 옆으로 뻗은 실은 오히려 더 팽팽해졌고, 그때 작은 방울 소리가 났다. 물가 바위에는 누군가 널어 두고 간 버선이 있었다. 두 사람은 실을 따라 나무다리로 내려간다.",
+      "guide": "담허가 물길진에 서 있는 동안 낙수가 갈라지고 뒤쪽 동굴의 주박목이 드러납니다. 담허가 진을 떠나면 물길이 닫힙니다. 물가 이쪽에서는 동굴 안이 바위에 가려 보이지 않습니다. 주박목을 부순 뒤 적 행동이 두 번 끝날 때까지 일행을 보호하세요.",
+      "goal": "붉은 실을 당기는 주박목 파괴",
       "narrationArt": "waterfall",
       "honroWaterfallStory": 1
     },
@@ -7583,8 +7755,17 @@
     ],
     "5.events.bell": [
       [
+        "서술",
+        "",
+        {
+          "rowId": "5.events.bell:it-gives",
+          "kind": "narration",
+          "silent": 5.0
+        }
+      ],
+      [
         "설오",
-        "방울 소리가 났습니다! 이쪽 줄은 풀렸는데 옆 줄이 갑자기 팽팽해집니다!",
+        "기둥은 부러졌습니다! 그런데 저 줄은 왜 더 당겨집니까?",
         {
           "focus": "seal",
           "storyId": "act1-v6:event-5-bell",
@@ -7592,6 +7773,13 @@
           "delivery": "dialogue",
           "rowId": "5.events.bell:6257359564",
           "portraitExpression": "emotion.concern"
+        }
+      ],
+      [
+        "담허",
+        "힘이 저리로 옮겨 간 걸세. 그 얘기는 나중에 하고, 우선 이쪽부터 정리하세!",
+        {
+          "rowId": "5.events.bell:later"
         }
       ]
     ],
@@ -8149,25 +8337,25 @@
     ],
     "interaction.ritual.currentWaterfall": [
       [
+        "서술",
+        "",
+        {
+          "rowId": "interaction.ritual.currentWaterfall:staff-up",
+          "kind": "narration",
+          "silent": 5.6,
+          "storyId": "act1-v6:ritual-5",
+          "storyTitle": "낙수 사이의 한 틈"
+        }
+      ],
+      [
         "담허",
-        "물길이 돌아간다. 여기서 버티겠네. 쏘게!",
+        "물이 무겁구먼……. 발을 못 떼겠네. 어서 쏘게!",
         {
           "storyId": "act1-v6:ritual-5",
           "storyTitle": "낙수 사이의 한 틈",
           "delivery": "dialogue",
           "rowId": "interaction.ritual.currentWaterfall:4d761a7a84",
           "portraitExpression": "action.channel"
-        }
-      ],
-      [
-        "설오",
-        "틈이 보입니다. 주박목을 겨누겠습니다.",
-        {
-          "storyId": "act1-v6:ritual-5",
-          "storyTitle": "낙수 사이의 한 틈",
-          "delivery": "dialogue",
-          "rowId": "interaction.ritual.currentWaterfall:b9716cc603",
-          "portraitExpression": "action.aim"
         }
       ]
     ],
@@ -8202,7 +8390,7 @@
     "5.lower-beasts.intactHolding": [
       [
         "설오",
-        "물길진 쪽으로 들린 산개가 뛰어옵니다! 아래는 제가 쏠 테니 물살만 붙들어 주십시오!",
+        "골짜기 아래에서 산개가 올라옵니다! 어르신, 그 자리에 계십시오! 제가 떼어 내겠습니다!",
         {
           "focus": "interact",
           "storyId": "act1-v6:event-5-lower-beasts",
@@ -8216,7 +8404,7 @@
     "5.lower-beasts.intactNotHolding": [
       [
         "설오",
-        "바위길로 들린 산개가 치고 올라옵니다! 진에 닿기 전에 먼저 끊겠습니다!",
+        "골짜기 아래에서 산개가 올라옵니다! 물길진을 내주면 안 됩니다!",
         {
           "focus": "interact",
           "storyId": "act1-v6:event-5-lower-beasts",
@@ -8230,7 +8418,7 @@
     "5.lower-beasts.broken": [
       [
         "설오",
-        "주박목은 끊었습니다! 물길 쪽으로 올라오는 산개들만 마저 막겠습니다!",
+        "산개가 더 올라옵니다! 못가에서 떨어져 계십시오!",
         {
           "focus": "seal",
           "storyId": "act1-v6:event-5-lower-beasts",
@@ -8711,6 +8899,98 @@
           "rowId": "4.trace-shoes:barefoot"
         }
       ]
+    ],
+    "5.events.fall-seen": [
+      [
+        "서술",
+        "",
+        {
+          "rowId": "5.events.fall-seen:it-opens",
+          "kind": "narration",
+          "silent": 5.2
+        }
+      ],
+      [
+        "설오",
+        "저것들은 왜 물만 보고 서 있습니까?",
+        {
+          "rowId": "5.events.fall-seen:why-the-water"
+        }
+      ],
+      [
+        "담허",
+        "물 뒤를 보는 걸세. 줄이 그리로 들어가지 않나. 저 안에 주박목이 서 있을 게야.",
+        {
+          "rowId": "5.events.fall-seen:behind-it"
+        }
+      ],
+      [
+        "설오",
+        "저 물살이면 화살이 닿기도 전에 떨어집니다.",
+        {
+          "rowId": "5.events.fall-seen:no-arrow"
+        }
+      ],
+      [
+        "담허",
+        "마침 물가에 물길진이 남아 있군. 내가 저 위에 서 있는 동안은 물이 옆으로 비킬 걸세. 발을 떼면 도로 쏟아지고.",
+        {
+          "rowId": "5.events.fall-seen:the-seal"
+        }
+      ],
+      [
+        "설오",
+        "여기서는 바위에 가려 안쪽이 안 보입니다. 저는 물을 건너가 자리를 찾겠습니다.",
+        {
+          "rowId": "5.events.fall-seen:from-over-there"
+        }
+      ],
+      [
+        "담허",
+        "물이 열리면 지팡이를 들겠네. 기둥만 맞히게. 그 옆에 걸린 줄은 건드리지 말고.",
+        {
+          "rowId": "5.events.fall-seen:only-the-post"
+        }
+      ],
+      [
+        "설오",
+        "예. 이번엔 들었습니다.",
+        {
+          "rowId": "5.events.fall-seen:heard-you"
+        }
+      ]
+    ],
+    "5.trace-line": [
+      [
+        "설오",
+        "매듭을 몇 번이나 풀었다가 다시 묶었습니다. 밤새 여기 매달려 있었던 모양입니다.",
+        {
+          "rowId": "5.trace-line:tied-again"
+        }
+      ],
+      [
+        "담허",
+        "급했을 텐데도 마지막 매듭은 제대로 지었군. 배운 솜씨일세.",
+        {
+          "rowId": "5.trace-line:good-hands"
+        }
+      ]
+    ],
+    "5.trace-persimmon": [
+      [
+        "설오",
+        "장승 앞에 곶감 한 꼬치가 놓여 있습니다. 하나는 빼 먹었네요.",
+        {
+          "rowId": "5.trace-persimmon:one-gone"
+        }
+      ],
+      [
+        "담허",
+        "올리기 전에 한 알쯤은 봐주시겠지.",
+        {
+          "rowId": "5.trace-persimmon:he-will-not-mind"
+        }
+      ]
     ]
   },
   "arrivals": {
@@ -8819,8 +9099,8 @@
     ],
     "5": [
       [
-        "서술",
-        "춘례가 가리킨 붉은 실은 폭포 뒤 동굴로 이어졌다.",
+        "설오",
+        "처마에서부터 따라온 줄이 저 바위 사이로 들어갑니다. 물소리도 거기서 나고요.",
         {
           "storyId": "rest-interlude-v1-5",
           "storyTitle": "폭포 틈의 한 발",
@@ -8836,8 +9116,7 @@
             ],
             "padding": 80,
             "maxScale": 0.8
-          },
-          "kind": "narration"
+          }
         }
       ]
     ],
@@ -9567,7 +9846,7 @@
       "archer": [
         [
           "설오",
-          "낙수 소리가 워낙 커서 말소리가 묻히겠습니다. 물길이 열리면 손짓으로 알려주십시오.",
+          "춘례 씨가 주먹밥을 세 개 쌌습니다. 휘겸 씨는 그냥 내려갔고요. ……하나는 남겨 둬야겠습니다.",
           {
             "storyId": "rest-optional-v1-5-archer",
             "storyTitle": "폭포 아래 바위턱 · 설오",
@@ -9580,7 +9859,7 @@
       "mage": [
         [
           "담허",
-          "줄이 끊어질 듯 팽팽하군. 물줄기 뒤에 무엇이 묶였는지 보기 전엔 건드리지 말게.",
+          "머리 위에서 줄이 저리 떨고 있으니 밥이 잘 안 넘어가는군. 자네는 잘 먹는구먼.",
           {
             "storyId": "rest-optional-v1-5-mage",
             "storyTitle": "폭포 아래 바위턱 · 담허",
