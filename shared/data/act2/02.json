@@ -18,9 +18,9 @@
     {"id":"shot-a","now":true,"when":{"broken":"shade-sign-a"},"do":[{"set":"shade-a"}]},
     {"id":"shot-a-rock","now":true,"when":{"any":[{"broken":"shade-rock-a"},{"broken":"shade-pine-a"},{"broken":"shade-cart-a"}]},"do":[{"set":"shade-a"}]},
     {"id":"shot-b","now":true,"when":{"any":[{"broken":"shade-sign-b"},{"broken":"shade-rock-b"},{"broken":"shade-pine-b"},{"broken":"shade-cart-b"}]},"do":[{"set":"shade-b"}]},
-    {"id":"a-spirits","when":{"flag":"shade-a"},"do":[{"spawn":"shade-a"}]},
-    {"id":"b-spirits","when":{"flag":"shade-b"},"do":[{"spawn":"shade-b"}]},
-    {"id":"first-shade","when":{"any":[{"flag":"shade-a"},{"flag":"shade-b"}]},"do":[{"say":"shade"}]},
+    {"id":"a-spirits","when":{"all":[{"flag":"shade-a"},{"not":{"done":"sign"}}]},"do":[{"spawn":"shade-a"}]},
+    {"id":"b-spirits","when":{"all":[{"flag":"shade-b"},{"not":{"done":"sign"}}]},"do":[{"spawn":"shade-b"}]},
+    {"id":"first-shade","when":{"all":[{"any":[{"flag":"shade-a"},{"flag":"shade-b"}]},{"not":{"done":"sign"}}]},"do":[{"say":"shade"}]},
     {"id":"all-clear","now":true,"when":{"done":"sign"},"do":[{"set":["shade-a","shade-b","open"]}]},
     {"id":"after-bell","when":{"done":"sign"},"do":[{"spawn":["cart","after-bell"]}]}
   ],

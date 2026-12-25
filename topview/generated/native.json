@@ -1,6 +1,6 @@
 {
   "modules": [
-    "topview/generated/act1-data.cd98acedd1585cbe.mjs",
+    "topview/generated/act1-data.cf8b713bd92320fb.mjs",
     "topview/generated/act1-title-brand.333f5091fdf6647b.mjs",
     "topview/generated/ordered-common-1.4aa3636d44c32197.mjs",
     "topview/generated/act1-title-markup.68ee734700e2d814.mjs",
@@ -1650,9 +1650,9 @@
   "expiredFiles": [],
   "files": [
     {
-      "path": "topview/generated/act1-data.cd98acedd1585cbe.mjs",
+      "path": "topview/generated/act1-data.cf8b713bd92320fb.mjs",
       "bytes": 15247,
-      "sha256": "cd98acedd1585cbe6d3484f003053619e1693565e273f03be85122c05c40286e"
+      "sha256": "cf8b713bd92320fbc13818fbd404e03ab6724757da4a679f3b9b126ef8d53e4d"
     },
     {
       "path": "topview/generated/act1-title-brand.333f5091fdf6647b.mjs",
@@ -1745,9 +1745,9 @@
       "sha256": "524fca9f57b9533eaf075eb7952d963ee202cd48a71fcfe3ff2f0e1fcc349b2c"
     },
     {
-      "path": "topview/generated/act1-narrative.4463feebd59424db.json",
-      "bytes": 487172,
-      "sha256": "4463feebd59424db7d22b43a90b17b6cc378d53f46b5d834836730abf33f6568"
+      "path": "topview/generated/act1-narrative.60ed7d3d8d956441.json",
+      "bytes": 487292,
+      "sha256": "60ed7d3d8d95644171234a718e02244ce9515bf3d55d5a906614e1e7332fa826"
     },
     {
       "path": "topview/generated/campaign-loader.5c71e5fe8e15bc4f.mjs",

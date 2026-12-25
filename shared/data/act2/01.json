@@ -25,7 +25,7 @@
     {"id":"west-wakes","when":{"is":["cord-west","cut"]},"do":[{"spawn":"cut-west"},{"say":"cut"}]},
     {"id":"ford-wakes","when":{"is":["cord-ford","cut"]},"do":[{"spawn":"cut-ford"},{"if":{"not":{"flag":"told-cut"}},"say":"cut"}]},
     {"id":"falls-wakes","when":{"is":["cord-falls","cut"]},"do":[{"spawn":"cut-falls"},{"if":{"not":{"flag":"told-cut"}},"say":"cut"}]},
-    {"id":"told","when":{"any":[{"is":["cord-west","cut"]},{"is":["cord-ford","cut"]},{"is":["cord-falls","cut"]}]},"do":[{"set":"told-cut"}]},
+    {"id":"told","now":true,"when":{"any":[{"is":["cord-west","cut"]},{"is":["cord-ford","cut"]},{"is":["cord-falls","cut"]}]},"do":[{"set":"told-cut"}]},
     {"id":"first-gathered","when":{"any":[{"is":["cord-west","gathered"]},{"is":["cord-ford","gathered"]},{"is":["cord-falls","gathered"]}]},"do":[{"say":"gathered"}]},
     {"id":"loosened","when":{"done":["knot-west","knot-ford","knot-falls"]},"do":[{"say":"loosened"},{"wake":"caller"}]}
   ],

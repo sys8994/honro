@@ -7,7 +7,7 @@ const above={anchor:first,eye:[-3.2,7.4,2.2],look:[26,-24,9.5],fov:44,to:{eye:[-
 const shoe={anchor:real,eye:[1.5,1.5,1.05],look:[.4,-1.7,.12],fov:34,to:{eye:[1.2,1.0,.9],look:[.4,-1.7,.1],fov:32},over:7};
 // The white goes down like water let out, and there is a hole in the mountain.
 const sink={anchor:again,eye:[4,-5,8.5],look:[-8,40,-15],fov:52,to:{eye:[3,-3,9.5],look:[-8,40,-22],fov:48},over:9};
-const stairs={anchor:again,eye:[-1,-4,5],look:[13,18,-11],fov:46,to:{eye:[0,-3,5],look:[11,25,-15],fov:44},over:7};
+const stairs={anchor:low,eye:[5.4,8.9,4],look:[-.6,-2,1.4],fov:50,to:{eye:[4.6,7.8,3.6],look:[-.6,-2,1.2],fov:46},over:7};
 
 export default [
   {id:'12-1',source:'12.story',beats:[
