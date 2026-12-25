@@ -13,18 +13,20 @@ export const overWater={blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFac
 const feet=8;
 // Ambient light is measured for the ground. What a river mirrors is the sky itself.
 export const mirror={rbMirror:{value:1}};
-export function waterMaterial(falls=null,plunges=[]){
+// `water` gives a river its own colour over the shallows and in the depth, and
+// `open` 0..1: how much of the low sky its banks leave free.
+export function waterMaterial(falls=null,plunges=[],{shallow=[.016,.023,.020],deep=[.004,.009,.010],open=0}={}){
   const material=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.2,metalness:0,transparent:true,depthWrite:false,...overWater});
   material.name='REBIRTH water';
   material.customProgramCacheKey=()=>falls?'rebirth-water-m1':'rebirth-water';
   const uniforms=falls?{rbFall:{value:new THREE.Vector4(falls.lip[0],falls.lip[1],falls.foot[0],falls.foot[1])},rbFoot:{value:falls.foot[2]}}:
-    {rbPlunges:{value:Array.from({length:feet},(_,i)=>new THREE.Vector4(...plunges[i]??[0,0,0,1]))}};
+    {rbPlunges:{value:Array.from({length:feet},(_,i)=>new THREE.Vector4(...plunges[i]??[0,0,0,1]))},rbShallow:{value:new THREE.Color(...shallow)},rbDeep:{value:new THREE.Color(...deep)},rbOpen:{value:open}};
   material.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,wind,uniforms,falls?{}:mirror);
     shader.vertexShader=`attribute vec4 terrainField;attribute vec2 waterCurrent,waterVelocity;attribute float waterShore,waterImpact;
       varying vec4 vRbFlow;varying vec4 vRbWater;varying vec3 vRbAt;\n`+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
       vRbFlow=vec4(waterVelocity,waterCurrent);vRbWater=vec4(max(terrainField.w,0.),waterShore,waterImpact,0.);vRbAt=(modelMatrix*vec4(position,1.)).xyz;`);
-    shader.fragmentShader=`uniform vec4 rbWind;${falls?'uniform vec4 rbFall;uniform float rbFoot;':'uniform float rbMirror;uniform vec4 rbPlunges['+feet+'];'}varying vec4 vRbFlow;varying vec4 vRbWater;varying vec3 vRbAt;
+    shader.fragmentShader=`uniform vec4 rbWind;${falls?'uniform vec4 rbFall;uniform float rbFoot;':'uniform float rbMirror,rbOpen;uniform vec3 rbShallow,rbDeep;uniform vec4 rbPlunges['+feet+'];'}varying vec4 vRbFlow;varying vec4 vRbWater;varying vec3 vRbAt;
       ${waterNoiseGlsl}
       float rbWave(vec2 p){return waterNoise(p)*.66+waterNoise(p*2.7+7.7)*.34;}
       // Height of a patch that travels with the current; two phases hide its reset.
@@ -57,7 +59,7 @@ export function waterMaterial(falls=null,plunges=[]){
       .replace('#include <aomap_fragment>',`
         {
           vec3 away=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
-          reflectedLight.indirectSpecular*=${falls?'mix(.15,.40,smoothstep(.30,.98,away.y))':'rbMirror*mix(.55,1.,smoothstep(.06,.50,away.y))'};
+          reflectedLight.indirectSpecular*=${falls?'mix(.15,.40,smoothstep(.30,.98,away.y))':'rbMirror*mix(mix(.55,1.5,rbOpen),1.,smoothstep(.06,.50,away.y))'};
           // The moon lies on moving water as threads, not as a plate.
           float peak=max(reflectedLight.directSpecular.r,max(reflectedLight.directSpecular.g,reflectedLight.directSpecular.b));
           vec2 aside=normalize(vec2(viewMatrix[0][0],viewMatrix[2][0])),place=vec2(dot(vRbAt.xz,aside),dot(vRbAt.xz,vec2(-aside.y,aside.x)));
@@ -112,7 +114,7 @@ const foam=falls=>`
   // Clear over the stones, tea-dark in the pools.
   // Even where it is calm, drawn-out threads of froth show which way it goes.
   rbFoam=max(rbFoam,smoothstep(.585,.68,lace)*smoothstep(.42,.66,waterNoise(vRbAt.xz*.8+3.))*.42*smoothstep(.03,.09,rbDepth)*(1.-rbSteep));
-  vec3 body=mix(vec3(.016,.023,.020),vec3(.004,.009,.010),smoothstep(.05,.75,rbDepth));
+  vec3 body=mix(${falls?'vec3(.016,.023,.020),vec3(.004,.009,.010)':'rbShallow,rbDeep'},smoothstep(.05,.75,rbDepth));
   float clear=1.-exp(-rbDepth*6.5);
   diffuseColor.rgb=mix(body,vec3(.30,.335,.34),rbFoam);
   float rbEdge=smoothstep(0.,.10,rbShore+rbDepth*1.8)*(1.-rbOwn);

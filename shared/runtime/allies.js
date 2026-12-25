@@ -141,9 +141,12 @@ function stepActor(app,e,u,q,action,dt){
   q.phase='move';q.elapsed=0;q.started=false;const support=u.allyRole==='daoist'||u.allyRole==='medium';C.setMovementBudget(u,u.allyRole==='guard'?1400:support?1250:1180);u.walkSpeed=u.allyRole==='guard'?700:support?630:560;u.focus=u.maxFocus=180;
   const own=coalition(e),hero=e.heroesAlive().sort((a,c)=>c.x-a.x)[0],car=e.unit('objective'),foes=e.actors(1);
   const escort=u.tvBehavior?.mission==='escort'&&car&&!car.dead;
+  // A guard stays by those he guards. He meets what comes within reach of them,
+  // or of the post he was given, and does not run down the rest of the valley.
+  const within=u.allyRole==='guard'?G.HonroTopview?.guardReach?.(e,u,own):null;
   let nearest,best=Infinity;
   for(const v of foes){
-    if(v.honroMonsterState?.mergedInto)continue;
+    if(v.honroMonsterState?.mergedInto||within&&!within(v))continue;
     // Companions do not walk off to a pack that has not noticed anybody yet.
     if(v.tvDuty?.mission==='wait'&&!v.awake)continue;
     const cost=e.usesWorldCombat?e.spatialDistance(u,v)+(escort?e.spatialDistance(car,v)*.6:0):Math.hypot(v.x-u.x,(v.y-u.y)*.8);

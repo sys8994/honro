@@ -50,7 +50,7 @@ const ware={jar:[.03,.46],lid:[.506,.572],white:[.582,.628],iron:[.637,.683],bra
 const sway=m=>{const p=m.part('HR_strip');p.extra._SWAY??={data:[],type:'VEC3'};return p.extra._SWAY.data;};
 // Wide cloth: a grid in rest, `rows` lists metres below the knot, `at(u,s)` its
 // place. Gives back a point on the finished grid, so that writing lies on it.
-function sheet(m,at,{cols=4,rows,dye,phase=0,twist=.05,slack=.5,share=u=>1,trim=u=>1}){
+export function sheet(m,at,{cols=4,rows,dye,phase=0,twist=.05,slack=.5,share=u=>1,trim=u=>1}){
   const data=sway(m),grid=rows.map(s=>Array.from({length:cols+1},(_,i)=>at(i/cols,s*trim(i/cols)))),ids=grid.map((row,j)=>row.map((p,i)=>{
     const e=(a,b)=>grid[clamp(a,0,rows.length-1)][clamp(b,0,cols)],n=unit(cross(sub(e(j+1,i),e(j-1,i)),sub(e(j,i+1),e(j,i-1))));
     const l=rows[j]*trim(i/cols);data.push(l,phase+twist*i/cols,slack*share(i/cols));return m.vertex('HR_strip',p,n,[(p[0]+p[2])/.55+phase,l/.55],dye(i/cols,l));}));

@@ -84,12 +84,20 @@ source.terrainBodies=source.terrainBodies.filter(body=>{
 const stone=new Uint8Array(w*h);
 for(const body of source.terrainBodies)for(const f of meshTerrainBody(body)){const hi=Math.max(...f.map(p=>p[2]));over(f,(k,i,j)=>{if(hi>roofAt(i,j)-.1)stone[k]=1;});}
 const onRock=(x,y,r)=>{const [i0,j0]=cellOf(x-r,y-r),[i1,j1]=cellOf(x+r,y+r);for(let j=Math.max(0,j0);j<=Math.min(h-1,j1);j++)for(let i=Math.max(0,i0);i<=Math.min(w-1,i1);i++)if(stone[j*w+i])return true;return false;};
-const units=before.map.entities.filter(e=>e.kind==='unit').map(e=>e.team==='player'?{...e,x:campaign.anchors.start[0],y:campaign.anchors.start[1]}:null).filter(Boolean);
+const units=before.map.entities.filter(e=>e.kind==='unit'&&e.team==='player').map(e=>{const [x,y]=pointOf(campaign.placements[e.id]??'start');return {...e,x,y};});
 const wild=plan.wood?plant(land,{chapter:'c'+id,made,spots:[...spots.map(s=>[...s.at,s.r+.35]),...stands.map(p=>[...p,1.15]),...plan.keepClear??[]],onRock,rule:plan.wood,play}):[];
 source.entities=[...units,...made,...wild];
 const fixed=new Set([...units,...made].filter(e=>!e.loose).map(e=>e.id)),dropped=[];
 for(const e of source.entities)delete e.loose;
-const settle=()=>buildCtePacket(source,doodads,{draft:true});
+// A plant whose footing reaches under a rock's skirt gives way; with none there, the rock does.
+const settle=()=>{
+  for(let tries=0;;tries++)try{return buildCtePacket(source,doodads,{draft:true});}catch(error){
+    const hit=/^(\S+): embedded body .*\(cell (\d+),(\d+)/.exec(error.message);if(!hit||tries>60)throw error;
+    const x=ox+(+hit[2]+.5)*cell,y=oy+(+hit[3]+.5)*cell,near=source.entities.filter(e=>!fixed.has(e.id)&&Math.hypot(e.x-x,e.y-y)<(reach[e.asset]??1)*(e.scale??1)+cell*1.5);
+    if(near.length){source.entities=source.entities.filter(e=>!near.includes(e));dropped.push(...near.map(e=>e.id));}
+    else{console.log('! rock taken out',hit[1],x.toFixed(1),y.toFixed(1));source.terrainBodies=source.terrainBodies.filter(b=>b.id!==hit[1]);}
+  }
+};
 let packet=settle();
 for(let pass=0;pass<4;pass++){
   const wrong=new Set((packet.diagnostics??[]).map(d=>d.id)),next=source.entities.filter(e=>!(wrong.has(e.id)&&!fixed.has(e.id)));

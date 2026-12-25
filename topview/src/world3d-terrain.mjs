@@ -679,7 +679,7 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
     meshes.push(...rendered);occlusion.push(...rendered);group.add(...rendered);
   }
   rebirth?.dress(group,spatial,meshes);
-  const updateFalls=addFalls(packet.falls,group,meshes,!!packet.cte,polished);
+  const updateFalls=addFalls(rebirth?.falls?.(packet.falls)??packet.falls,group,meshes,!!packet.cte,polished);
   invalidateStaticShadows(group);
   const ready=Promise.all(pending).then(()=>{
     const stone=materials.textures.get('cc0-granite-color');

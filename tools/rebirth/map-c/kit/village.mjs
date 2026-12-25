@@ -4,6 +4,7 @@ import {add,clamp,cross,curve,fbm,frame,lerp,mix,mul,Model,noise,place,rng,round
 import {dress,granite,rock} from '../../map-m1/hero/stones.mjs';
 import {MeshoptSimplifier,log,old,pale,pole,reduce,rope,split,tone} from '../../map-m1/hero/timber.mjs';
 import {dyes,strip} from '../../map-m1/hero/tree-dress.mjs';
+import {sheet} from './rites.mjs';
 
 // ------------------------------------------------------------------ the shop
 // Surface through a net of points; it faces du x dv.
@@ -25,7 +26,7 @@ function lathe(m,name,prof,{at=[0,0,0],axes=upright,sides=20,uv=(u,v)=>[u,v],tin
   for(let j=0;j<n-1;j++)if(!same(prof[j],prof[j+1]))for(let i=0;i<sides;i++)m.face(name,rows[j][i],rows[j+1][i],rows[j+1][i+1],rows[j][i+1]);
 }
 // Rows of the crockery picture, foot to lip.
-const shelf={jar:[.5,0],lid:[.5757,.5024],iron:[.6851,.6353],gourd:[.7632,.7134],garlic:[.8257,.7681],brass:[.7085,.69],corn:[.9194,.8306],chilli:[.9624,.9478],cream:[.9858,.9673]};
+const shelf={jar:[.5,0],lid:[.5757,.5024],iron:[.6851,.6353],gourd:[.7632,.7134],garlic:[.8257,.7681],brass:[.7085,.69],corn:[.9194,.8306],chilli:[.9624,.9478],cream:[.9858,.9673],white:[.628,.582]};
 const on=(row,v)=>lerp(shelf[row][0],shelf[row][1],clamp(v));
 
 // Boards cut from the grey or the brown half of the old-wood picture, or from HR_wood.
@@ -743,6 +744,57 @@ function gate(){
   return {body:m,cloth};
 }
 
+// A supper left as it stood: the deck people eat on in the evening, a tray with
+// two meals on it, one bowl knocked over, one shoe missing its fellow.
+function bowl(m,at,r,h,{tint=[.92,.95,.98],axes=upright,sides=16,fill=null}={}){
+  lathe(m,'HR_onggi',[[.001,.004],[.42*r,.004],[.46*r,0],[.50*r,.10*h],[.80*r,.46*h],[.98*r,.94*h],[1.0*r,h],[.94*r,h],[.88*r,.86*h],[.62*r,.36*h],[.001,.24*h]].map(([a,b],i)=>[a,b,on('white',.1+.8*i/10)]),{at,axes,sides,wob:.012,seed:r*90,uv:(u,v)=>[u,v],tint:(y,t,j)=>mul(tint,j>7?.62:.86)});
+  if(fill)lathe(m,'HR_onggi',fill.map(([a,b],i)=>[a*r,b*h,on('cream',.3+.1*i)]),{at,axes,sides:12,wob:.10,seed:r*40+1,tint:()=>fill.tint});
+}
+const rice=Object.assign([[.90,.86],[.78,1.04],[.44,1.20],[.001,1.22]],{tint:[.98,.98,.94]}),halfRice=Object.assign([[.86,.80],[.62,.74],[.30,.92],[.001,.88]],{tint:[.96,.96,.92]}),broth=Object.assign([[.88,.80],[.001,.80]],{tint:[.40,.27,.13]}),greens=Object.assign([[.74,.70],[.42,1.02],[.001,1.08]],{tint:[.22,.28,.12]}),pickle=Object.assign([[.74,.70],[.40,.98],[.001,1.0]],{tint:[.55,.20,.10]});
+function spoon(m,q,at,yaw,{flat=true,L=.205}={}){
+  const o=new Model(),c=[.92,.74,.42],B=[[0,.016],[.018,.026],[.045,.024],[.062,.008]];
+  skin(o,'HR_onggi',4,3,(u,v,i,j)=>[(u*2-1)*B[j][1],.004+.006*(u*2-1)**2,-B[j][0]-L+.05],{back:.6,uv:()=>[.3,on('brass',.5)],tint:()=>c});
+  pole(o,[[0,.006,-L+.05],[0,.012,-L*.4],[0,.006,.02]],.0042,.0050,{q,sides:4,step:.08,name:'HR_onggi',dark:1});
+  m.stand(o,{at,yaw});
+}
+function mealDeck(){
+  const m=new Model(),q=rng(1616),W=.96,D=.66,y=.40;
+  for(const x of [-.80,.80])for(const z of [-.50,.50]){pole(m,[[x,-.30,z],[x+q.in(-.01,.01),y-.06,z]],.062,.056,{q,sides:8,step:.3,dark:.8});cobbles(m,q,[[x,-.03,z,.13,.07,.12,q()*3]],{keep:.5,moss:.4});}
+  for(const z of [-.50,.50])board(m,[-W+.02,y-.060,z],[W-.02,y-.060,z],.085,.090,{q,kind:'brown',dark:.75});
+  for(const x of [-.80,0,.80])board(m,[x,y-.048,-D+.03],[x,y-.048,D-.03],.075,.06,{q,kind:'brown',dark:.7});
+  for(let k=0,z=-D;k<7;k++){const w=.182+q.in(-.012,.010);board(m,[-W+q.in(-.02,.02),y,z+w/2],[W+q.in(-.02,.02),y+q.in(-.003,.003),z+w/2+q.in(-.004,.004)],w-.010,.032,{q,kind:q()<.7?'grey':'brown',dark:.92});z+=w;}
+  const top=y+.017,X=.10,Z=-.04,T=top+.255,lacquer=[.50,.30,.20];
+  lathe(m,'HR_wood',[[.001,T-.020],[.226,T-.020],[.250,T-.004],[.254,T+.016],[.246,T+.016],[.238,T+.002],[.001,T+.001]].map(([r,h],i)=>[r,h,i/7]),{at:[X,0,Z],sides:12,uv:(u,v)=>[u*1.4,v*.5],tint:(h,t,j)=>mul(lacquer,j>4?1:.7)});
+  const legs=[.4,1.97,3.54,5.11].map(a=>[Math.cos(a),Math.sin(a)]);
+  for(const [c,s] of legs)pole(m,[[X+c*.175,T-.022,Z+s*.175],[X+c*.212,T-.105,Z+s*.212],[X+c*.172,top+.055,Z+s*.172],[X+c*.196,top+.006,Z+s*.196]],.017,.013,{q,sides:6,step:.05,dark:.5,name:'HR_wood'});
+  legs.forEach(([c,s],i)=>{const [d,e]=legs[(i+1)%4];pole(m,[[X+c*.174,top+.062,Z+s*.174],[X+d*.174,top+.062,Z+e*.174]],.008,.008,{q,sides:4,step:.4,dark:.45,name:'HR_wood'});});
+  const at=(x,z)=>[X+x,T+.001,Z+z];
+  bowl(m,at(-.09,.115),.066,.062,{fill:halfRice});bowl(m,at(.045,.125),.062,.050,{fill:broth});bowl(m,at(.105,-.115),.066,.062,{fill:rice});bowl(m,at(-.03,-.125),.062,.050,{fill:broth});
+  for(const [x,z,f] of [[-.13,-.02,greens],[.0,.0,pickle],[.13,.02,greens]])bowl(m,at(x,z),.047,.026,{fill:f,sides:12});
+  spoon(m,q,at(.155,.10),.35);spoon(m,q,[X-.52,top+.002,Z+.36],1.9);
+  // The third bowl rolled to the edge of the boards.
+  const a=1.25,sx=[Math.cos(a),0,Math.sin(a)],sy=[Math.sin(a)*.91,.415,-Math.cos(a)*.91];
+  bowl(m,[X-.60,top+.036,Z+.26],.066,.062,{axes:[sx,sy,cross(sx,sy)]});
+  for(let k=0;k<26;k++){const r=.05+.16*q()**.7,b=1.9+q.in(-.7,.7);lathe(m,'HR_onggi',[[.001,0],[.007,.002],[.006,.006],[.001,.008]].map(([u,v],i)=>[u*q.in(.7,1.3),v,on('cream',.5)]),{at:[X-.60-Math.cos(b)*r*.4-.02,top,Z+.26+Math.sin(b)*r],sides:5,tint:()=>[.95,.95,.90]});}
+  m.stand(shoe(q),{at:[-.30,.002,D+.17],yaw:2.9});m.stand(shoe(q),{at:[.52,.030,D+.46],yaw:.7,roll:1.35});m.stand(shoe(q),{at:[.24,.002,D+.16],yaw:3.3});
+  return m;
+}
+// Washing on a rope between two forked poles: lengths of white cotton, a jacket, trousers.
+function washLine(){
+  const m=new Model(),cloth=new Model(),q=rng(1717),X=2.0,H=1.92,rope_=x=>H-.02-.16*(1-(x/X)**2)-.05*Math.exp(-(((x+.2)/.5)**2));
+  fork(m,q,[-X,0],H+.12,.040,{lean:.03,spread:.07});fork(m,q,[X,.05],H+.14,.043,{lean:-.03,spread:.07});
+  cord(m,[[-X-.62,-.04,-.10],[-X,H,0]],.010,{q,dark:.8});cord(m,[[X+.66,-.04,.12],[X,H,.05]],.010,{q,dark:.8});
+  for(const [x,z] of [[-X-.62,-.10],[X+.66,.12]])cobbles(m,q,[[x,.05,z,.15,.10,.12,q()*3]],{keep:.4,moss:.4});
+  cord(m,Array.from({length:21},(_,i)=>{const x=lerp(-X,X,i/20);return [x,rope_(x),.05*(x+X)/(2*X)];}),.008,{q,dark:.9});
+  const white=(u,s,k)=>mul([.90,.94,.96],.80+.22*noise(u*3+k*7,s*2.4,k)),indigo=(u,s,k)=>mul([.27,.38,.52],.8+.3*noise(u*4+k*5,s*3,k));
+  const length=(x0,w,l,k,dye,slack=1)=>sheet(cloth,(u,s)=>{const x=x0+(u-.5)*w;return [x+.010*Math.sin(s*9+k),rope_(x)-s-.012*Math.sin(u*Math.PI*3+k)*smooth(s,0,.2),.05*(x+X)/(2*X)+.014+.020*Math.sin(u*TAU*1.3+k*2+s*2)*smooth(s,.05,.4)];},{cols:5,rows:[0,.05,.2,.42,.68,.94,1.2].filter(s=>s<l-.05).concat(l),dye:(u,s)=>dye(u,s,k),phase:k*.23%1,slack});
+  length(-1.42,.40,1.22,1,white,1.15);length(-.94,.38,1.02,2,white,1.1);
+  // Jacket hung by its hem's edge: body and the two sleeves.
+  length(-.10,.46,.46,3,white,.8);for(const s of [-1,1])sheet(cloth,(u,t)=>{const x=-.10+s*(.225+t*.55),y=rope_(-.10+s*.225)-.03-t*.42-(u-.5)*.19*(1-.2*t);return [x,y,.045+.02*Math.sin(t*9+s)];},{cols:2,rows:[0,.12,.26,.40],dye:(u,t)=>white(u,t,4),phase:.4+s*.1,slack:.8});
+  length(.56,.30,.16,5,indigo,.6);for(const s of [-1,1])length(.56+s*.085,.150,.84,5+s,indigo,1);
+  length(1.28,.42,1.10,8,white,1.15);
+  return {body:m,cloth};
+}
 export const models={
   hut_v1:[hut1,{reach:.8,mid:.40}],
   hut_v2:[hut2,{reach:.8,mid:.40}],
@@ -757,6 +809,8 @@ export const models={
   boat_v2:[skiff,{mid:.45}],
   net_rack:[netRack,{mid:.6,far:.35}],
   jar_stand:[jarStand,{mid:.45}],
+  meal_deck:[mealDeck,{mid:.55,reach:.3,error:.012}],
+  wash_line:[washLine,{mid:.5}],
   palisade_v1:[()=>palisade(false),{mid:.45}],
   palisade_v2:[()=>palisade(true),{mid:.45}],
   lookout:[lookout,{reach:.7,mid:.42}],

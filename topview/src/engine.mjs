@@ -4,7 +4,7 @@ import {center} from './terrain.mjs';
 import {direction,steerHeading,preciseTurnRate} from './space.mjs';
 import {bowPlane} from './body.mjs';
 import {partyIdentity} from './actor-geometry.mjs';
-import {standClear} from './cte/standing-room.mjs';
+import {crowded,standClear} from './cte/standing-room.mjs';
 import {fixedMovementObstacle} from './hpx-parameters.mjs';
 import {migrateMovementBudget} from './movement-budget.mjs';
 import {summonHeading} from './deploy-facing.mjs';
@@ -612,8 +612,9 @@ export function spatialEngine(C,space,projection,world) {
     }
     *approachSteps(u,target,range,reposition,blocked){
       const found=yield* this.beginWorldEnemyMoveSteps(u,target,range,reposition,blocked);
-      if(found&&world.cte&&!C.flyingEnemy(u))u.tvPath=yield* standClear(this,space.cell,u,target,u.tvPath,{blocked});
-      return found;
+      if(!found||!world.cte||C.flyingEnemy(u))return found;
+      u.tvPath=yield* standClear(this,space.cell,u,target,u.tvPath,{blocked});
+      return !!u.tvPath?.length;
     }
     *beginWorldEnemyMoveSteps(u,target,range,reposition,blocked){
       if(u.moveLeft<=3||u.fixed&&!C.flyingEnemy(u)||u.tvDuty?.mission==='hold')return false;
@@ -900,7 +901,7 @@ export function spatialEngine(C,space,projection,world) {
         }
         if(plan.phase==='move'){
           if(u.jumping){u.intent='턱 넘기';return;}
-          if(ready){
+          if(ready&&!(world.cte&&u.moveLeft>3&&u.tvPath?.length&&crowded(this,u,t))){
             delete u.tvPath;this.worldBodies.cancelMotion(u);plan.partial=false;
           }else if(u.moveLeft>3&&u.tvPath?.length){
             if(this.travelToward(u,u.tvPath.at(-1),this.simulationStep)){u.intent='사선 찾기';return;}

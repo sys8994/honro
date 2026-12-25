@@ -26,7 +26,7 @@ const families={
 const carved=['jangseung_v1','jangseung_v2','jangseung_v3','jangseung_v4'];
 const villages={
   hut:['hut_v1','hut_v2','hut_v3','hut_v4'],shed:['shed_v1','shed_v2'],well:['well'],pier:['pier'],broken_pier:['broken_pier'],palisade:['palisade_v1','palisade_v2'],lookout:['lookout'],
-  boat:['boat_v1'],boat_keel:['boat_v2'],net_rack:['net_rack'],jar_stand:['jar_stand'],spirit_cairn:['spirit_cairn'],
+  boat:['boat_v1'],boat_keel:['boat_v2'],net_rack:['net_rack'],jar_stand:['jar_stand'],meal_deck:['meal_deck'],wash_line:['wash_line'],spirit_cairn:['spirit_cairn'],
   funeral_flags:['manjang_v2','manjang_v1','manjang_v3'],altar:['offering_altar'],'stone-offering-altar':['offering_altar'],bell_rack:['bell_rack'],
   'jangseung-quiet':carved,'jangseung-watch':carved,'jangseung-worn':carved,'cave-candle':['candle'],'cave-oil-lamp':['oil_lamp'],'pine-torch':['pine_torch'],
 };
@@ -40,7 +40,7 @@ const tallPines={inside:['pine_tall_v1','pine_tall_v3','pine_tall_v1','pine_tall
 const isPine=asset=>/^pine|^naru-pine/.test(asset),raisedFrom=.8,crowded=5.6;
 // Projected size in CSS pixels below which the next tier takes over.
 const detail={pine:[640,250,70],pine_tall:[720,280,72],shrub:[230,90],fern:[230,90],grassclump:[230,90],eulalia:[260,100],boulder:[330,120,36],slab:[330,120,36],drywall:[420,150],
-  hut:[430,130],shed:[430,130],refuge_gate:[430,130],lookout:[380,120],bier:[380,120],boat:[380,120],pier:[380,120],broken_pier:[380,120],palisade:[340,110],net_rack:[300,100],jar_stand:[300,100],well:[300,100],
+  hut:[430,130],shed:[430,130],refuge_gate:[430,130],lookout:[380,120],bier:[380,120],boat:[380,120],pier:[380,120],broken_pier:[380,120],palisade:[340,110],net_rack:[300,100],jar_stand:[300,100],meal_deck:[300,100],wash_line:[300,100],well:[300,100],
   jangseung:[330,110],manjang:[420,140],spirit_cairn:[260,90],offering_altar:[240,80],bell_rack:[260,90],binding_wood:[300,100],
   seonang_dol:[420,140],dangjip:[420,140],pass_cairn:[260,90],cart_wreck:[360,120],lean_to:[380,130],wood_rick:[300,100],pass_lamp:[230,70]};
 const leaves={

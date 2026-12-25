@@ -6,6 +6,7 @@ import {hours} from './act1/hours.mjs';
 import {openLand,runRiver} from './act1/lands.mjs';
 import {holdScene,openScene} from './act1/scenes.mjs';
 import {loadKit,openKit} from './act1/kit.mjs';
+import {createFacing} from './act1/facing.mjs';
 import {createGround,loadGroundArt,sculptRock} from './ground.mjs';
 import {createCover,loadModels} from './cover.mjs';
 import {wind} from './foliage.mjs';
@@ -77,7 +78,7 @@ export async function openRebirth(packet){
   const air=createAir(look);
   let wood=null;
   (inn||sets[3]).scene.traverse(o=>{if(!wood&&o.isMesh&&o.material.name==='RB_wood_old'&&o.material.normalMap)wood=o.material;});
-  let cover,forest,hero,vista;
+  let cover,forest,hero,vista,facing;
   const [px0,py0,px1,py1]=ground.play,beyond=(x,y)=>x<px0-2||x>px1+2||y<py0-2||y>py1+2;
   const lampPoint=new THREE.Vector3();
   const rebirth={
@@ -110,8 +111,10 @@ export async function openRebirth(packet){
         return passes;
       },
       finish(finish){const shaped=ground.shape(finish.ground);ground.paint(finish);return {...finish,ground:shaped};},
-      material:key=>key==='cteGround'?ground.material('ground'):key==='bodyRock'||key==='cliff'||(!opening&&key==='cteSteep')?ground.material('rock'):key==='water'?waterMaterial(opening?PASS.falls:null,land?.plunges):null,
+      material:key=>key==='cteGround'?ground.material('ground'):key==='bodyRock'||key==='cliff'||(!opening&&key==='cteSteep')?ground.material('rock'):key==='water'?waterMaterial(opening?PASS.falls:null,land?.plunges,land?.water):null,
       current:geometry=>runRiver(geometry,land?.rivers),
+      // Where the river leaves the map it goes on; no curtain of water hangs there.
+      falls:list=>{const gone=opening?[]:packet.hydrology?.outlets?.filter(o=>!o.to).map(o=>o.id);return gone?.length?list?.filter(f=>!gone.includes(f.id)):list;},
       rock:opening&&(positions=>sculptRock(positions,(x,z)=>beyond(x,z)?.5:.06,(x,z)=>beyond(x,z)?1.6:.42)),
       dress(group,spatial,meshes){
         const t0=performance.now();
@@ -128,6 +131,7 @@ export async function openRebirth(packet){
         forest=createForest(sets[0],sets[2],ground,dressed);
         group.add(ring,air.group,cover.group,forest.group);
         if(kit)group.add(kit.group);
+        if(land?.walls)group.add((facing=createFacing(land.walls,props,ground)).group);
         if(opening)group.add((vista=createVista(ground,look,art.crowns,tavern?.lamps)).group,createFalls(PASS.falls,ground,look).group);
         if(tavern)group.add(tavern.group);
         if(pieces){hero=createHero(pieces,{ground,look,pass:PASS,packet,props});group.add(hero.group);rebirth.hero=hero;}
@@ -140,7 +144,7 @@ export async function openRebirth(packet){
     sky:world=>createRebirthSky(world,art,look),
     dispose(){
       pass?.dispose();hero?.dispose();vista?.dispose();
-      cover?.dispose();air.dispose();props.dispose();kit?.dispose();tavern?.dispose?.();
+      cover?.dispose();air.dispose();facing?.dispose();props.dispose();kit?.dispose();tavern?.dispose?.();
       if(globalThis.__rb?.rebirth===rebirth)delete globalThis.__rb;
     },
     sound:opening?createPlaceSound:null,
