@@ -2,8 +2,7 @@
 // Authored blocking, not random movement or inferred gestures from punctuation.
 // Story text, triggers, combat and recruitment still belong to their owners.
 const cast={
- 1:{actor:'npc-woodcutter',scene:'event-1-witness',dx:-56,caption:'바위 밑에 숨어 있던 나무꾼이 설오의 목소리에 몸을 내민다.'},
- 4:{actor:'npc-chunrye',speaker:'춘례',dx:42,caption:'춘례가 피란문 안에서 걸어 나와 붕대를 쥔 손을 보인다.'}
+ 1:{actor:'npc-woodcutter',scene:'event-1-witness',dx:-56,caption:'바위 밑에 숨어 있던 나무꾼이 설오의 목소리에 몸을 내민다.'}
 };
 // Existing civilian/escort bodies already represent these people in the scene.
 const speakers={13:{'석공':'resident-1'},14:{'주민':'resident-2','중층 주민':'resident-2','길찬':'resident-1'},16:{'승려':'resident-1','노승':'objective'},19:{'동생을 잃은 형':'mourner-brother','언니를 잃은 동생':'mourner-sister'},20:{'주민':'objective','길찬':'convoy-gilchan','석공':'convoy-mason'}};
@@ -29,7 +28,7 @@ const spirit=[
  [face('archer',{actor:'occultist'},'lower-bow')],
  [pose('occultist','hold-bell',{actor:'$spirit'})],[]
 ];
-function hiddenSpeech(b,meta){const c=cast[b.honroStage];return !!c&&((c.entry||c.speaker)&&meta?.storyId?.includes('entry-'+b.honroStage)||c.scene&&meta?.storyId?.includes(c.scene));}
+function hiddenSpeech(b,meta){const c=cast[b.honroStage];return !!c&&!!meta?.storyId?.includes(c.scene);}
 function build(app,lines,options={}){
  const b=app.engine?.b;if(app.screen!=='battle'||b?.honroCustom||b?.honroStaging?.cinematic!==2||options.index!==undefined)return null;
  const entry=options.after==='entry',outcome=options.after==='outcome',c=cast[b.honroStage],cues=lines.map(()=>[]),head=[];
@@ -46,9 +45,8 @@ function build(app,lines,options={}){
   if(meta.spiritPart)cues[i].push(...spirit[{observe:0,hwigyeom:1,recognize:2,ask:3,reply:4,guide:5}[meta.spiritPart]]);
   else if(!meta.rowId&&id==='act2:first-spirit-encounter'){const part=who==='설오'?(/그럼|가리켜|맞설/.test(text)?3:0):who==='휘겸'?1:who==='소단'?(text.includes('현형부')?4:2):5;cues[i].push(...spirit[part]);}
   if(meta.kind==='guide'||meta.kind==='document')cues[i]=[];
-  if(c?.speaker===who&&b.honroStaging.hidden[c.actor])cues[i].unshift({type:'move',actor:c.actor,reveal:true,to:{origin:c.actor,dx:c.dx},duration:900,focus:true});
  }
- if(c&&b.honroStaging.hidden[c.actor]&&(c.entry&&entry||c.scene&&lines.some(l=>l[2]?.storyId?.includes(c.scene))))head.push({...shot({actor:c.actor}),caption:c.caption},{type:'move',actor:c.actor,reveal:true,to:{origin:c.actor,dx:c.dx},duration:950,caption:c.caption});
+ if(c&&b.honroStaging.hidden[c.actor]&&lines.some(l=>l[2]?.storyId?.includes(c.scene)))head.push({...shot({actor:c.actor}),caption:c.caption},{type:'move',actor:c.actor,reveal:true,to:{origin:c.actor,dx:c.dx},duration:950,caption:c.caption});
  if(!head.length&&!cues.some(x=>x.length))return null;
  const context={origins,spirit:lines.find(l=>l[2]?.sceneTarget)?.[2].sceneTarget};
  // Resolve objective shots now, after deferred story has checked current progress.

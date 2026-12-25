@@ -138,7 +138,7 @@ function apply(app,s,step,skip=false,dt=0){
  }
  if(step.type==='place'){
   const u=step.reveal?reveal(b,step.actor):actor(b,step.actor),to=point(b,step.to,s.context);
-  if(alive(u)&&to)G.HonroTopview?.storyPlace?.(app,u,to,point(b,step.look,s.context));
+  if(alive(u)&&to)G.HonroTopview?.storyPlace?.(app,u,to,point(b,step.look,s.context),step.top);
   return true;
  }
  if(step.type==='field-evidence'){G.HonroEvidenceQuests?.animateField(app,step,skip?1:Math.min(1,(s.elapsed+dt*1000)/(step.duration||1)));return skip||s.elapsed+dt*1000>=(step.duration||0);}
