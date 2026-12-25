@@ -17,8 +17,7 @@ function cover(app,id,kind){
   node.append(image,copy,flame,message);
   const stage=globalThis.HONRO_CONTENT?.stages.find(v=>v.id===id);
   const act=stage?.act??1;
-  const place=globalThis.HonroJourneyContent?.at(id)?.place;
-  title.textContent=kind==='practice'?'허공터':kind==='rest'?(place?place+' 휴식터':'휴식터'):stage?.name??'';
+  title.textContent=kind==='practice'?'허공터':kind==='rest'?globalThis.HonroJourneyContent?.at(id)?.restName??'휴식터':stage?.name??'';
   // Rest attaches its host synchronously just after creating this request.
   node.dataset.step='start';
   message.textContent=startMessage;
