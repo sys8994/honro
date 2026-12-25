@@ -1,0 +1,82 @@
+// Where the act-2 journey meets the field: which floor someone stands on, who
+// walks where, and which props of the map are there at the moment.
+import {center} from '../terrain.mjs';
+
+const M=112.5,G=globalThis;
+const alive=u=>u&&!u.dead&&u.hp>0;
+
+export function installJourneyField(product){
+  // Metres on the plan. A step up or down is still "beside"; another storey is not.
+  product.journeyWithin=(b,u,at,r)=>{
+    const p=center(u),q=Number.isFinite(at.h)&&at.side!==undefined?center(at):at;
+    const d=Math.hypot(p.x-q.x,p.y-q.y)/M;
+    if(d>r)return false;
+    const engine=G.HonroApp?.engine,live=engine?.b===b&&engine.actorWorld;
+    if(!live)return true;
+    const z=q===at?at.z:engine.actorWorld(at).z;
+    if(!Number.isFinite(z))return true;
+    return Math.abs(engine.actorWorld(u).z-z)<=1.1+.45*d;
+  };
+  // Stand someone on an authored site, on its own floor, beside whoever is there.
+  product.journeyPlace=(e,u,id,keep)=>{
+    const {space}=product,site=space.point(id),others=e.b.units.filter(v=>v!==u&&alive(v));
+    const from=keep?{x:center(u).x-keep.x,y:center(u).y-keep.y}:{x:0,y:0};
+    const level=q=>{const f=space.surface({x:q.x,y:q.y,surfaceId:site.surfaceId});return f&&Math.abs(f.z-site.z)<=1.2;};
+    let p=null;
+    for(let ring=0;ring<4&&!p;ring++)for(let k=0;k<(ring?8:1)&&!p;k++){
+      const a=k*Math.PI/4,r=ring*1.1*M;
+      p=space.free({...site,x:site.x+from.x+Math.cos(a)*r,y:site.y+from.y+Math.sin(a)*r},u.r,false,others,site.surfaceId?level:null);
+    }
+    if(!p)return false;
+    delete u.tvEscortPath;delete u.tvEscortGoal;delete u.tvPath;
+    const floor=space.surface({x:p.x,y:p.y,surfaceId:site.surfaceId})??site;
+    const dest={...p,z:floor.z,surfaceId:floor.surfaceId};
+    if(!e.placeWorldActor?.(u,{...dest,y:dest.y+u.h/2},true))Object.assign(u,{x:dest.x,y:dest.y+u.h/2});
+    if(dest.surfaceId)u.tvCteSupport=dest;
+    Object.assign(u,{vx:0,vy:0});
+    return true;
+  };
+  product.journeyStep=(app,dt)=>{
+    const e=app.engine,b=e.b,s=b.honroJourney;
+    e.combat3d?.scenery?.stage?.(e);
+    if(!(dt>0)||app.dialogue)return;
+    for(const [id,walk] of Object.entries(s.walks)){
+      const u=e.unit(id);
+      if(!alive(u)){delete s.walks[id];continue;}
+      if(walk.follow){
+        const lead=walk.after&&(e.unit(walk.after)??e.heroesAlive().find(h=>h.cls===walk.after));
+        if(lead&&Math.hypot(center(lead).x-center(u).x,center(lead).y-center(u).y)<2.2*M)continue;
+        product.sodanFollow(e,u,product.space.point(walk.follow),dt*(walk.speed??1));
+        continue;
+      }
+      const goal=product.space.point(walk.to),here=center(u);
+      if(Math.hypot(here.x-goal.x,here.y-goal.y)>.45*M&&product.walkTo(e,u,goal,(walk.speed??1.7)*M*dt)>.001){walk.still=0;continue;}
+      const close=Math.hypot(center(u).x-goal.x,center(u).y-goal.y)<1.6*M;
+      walk.still=(walk.still??0)+dt;
+      if(!close&&walk.still<4)continue;
+      // Someone stands on the way for good: they step in when nobody looks.
+      if(!close)product.journeyPlace(e,u,walk.to);
+      delete s.walks[id];
+      if(walk.then)G.HonroAct2Journey.flag(b,walk.then);
+      app.dirty=true;
+    }
+  };
+}
+
+// Every authored site by name, on its own floor, for conditions, story
+// directions and marks. Traces are whatever the map calls trace-…
+export function prepareJourney(b,space){
+  for(const id of Object.keys(space.map.anchors))if(id.startsWith('trace-')&&!b.honroMarkers.some(m=>m.id===id))
+    b.honroMarkers.push({id,type:'trace',action:'readSite',label:'살펴보기',x:0,y:0});
+}
+export function projectJourney(b,space){
+  const anchors=b.honroMapAnchors={};
+  for(const id of Object.keys(space.map.anchors))anchors[id]={id,...space.point(id)};
+  for(const m of b.honroMarkers){
+    const site=anchors[m.id],person=m.target&&b.units.find(u=>u.id===m.target);
+    if(site)Object.assign(m,{...site,id:m.id});
+    else if(person)Object.assign(m,person.tvCteSupport??center(person));
+    else throw Error(`${space.map.meta.title} · 배치 소켓 없음 ${m.id}`);
+  }
+  G.HonroAct2Journey.prepareFresh(b);
+}

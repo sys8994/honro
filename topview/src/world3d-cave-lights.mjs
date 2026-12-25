@@ -223,7 +223,7 @@ export function cavePracticalLights(world,renderer){
         light(lamp.getWorldPosition(fireAt),lamp.intensity,lamp.distance,time,null,lamp.color);
       }
       for(const {id,kept,parent,at,light:origin,style:[h,power,reach],phase,steady,scale} of fixtures){
-        if(field?.broken.has(id)||field?.broken.has(parent))continue;
+        if(field?.broken.has(id)||field?.broken.has(parent)||field?.absent.has(id)||field?.absent.has(parent))continue;
         const k=kept?levelOf?.(id)??0:steady?1:Math.min(1,gain*1.35);
         if(k<=0)continue;
         light(origin,k*power,reach,time,phase);

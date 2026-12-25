@@ -1,10 +1,14 @@
 import {cteBounds,validateCteLocation} from './map.mjs';
 import {canReadQuestType} from './quest-guidance.mjs';
-import {campaignQuestConditions,compileQuestPlan} from './quest-progress.mjs';
+import {campaignQuestConditions,compileQuestPlan,journeyQuestPlan} from './quest-progress.mjs';
 
 export function buildQuestPlan(stage,map,source) {
   const {contract,chapter,path,witnessCompletion,settle,ritualClass,protectionTurns}=source;
   const fail=message=>{throw Error(`CTE ${stage}장 / ${path} · ${message}`);};
+  if(contract.objective==='act2'){
+    const steps=chapter.initialState?.honroAct2Steps??contract.steps;
+    return journeyQuestPlan(steps,id=>!!(map.anchors[id]?.surfaceId??map.actorSites[id]?.surfaceId),`CTE ${stage}장 / campaign.json`);
+  }
   const socket=id=>map.placements[id]??(map.anchors[id]?id:undefined);
   const actors=chapter.units.map(u=>({...u,socket:socket(u.id),support:map.actorSites[u.id]?.surfaceId}));
   const markers=chapter.markers.map(m=>({...m,socket:socket(m.id),

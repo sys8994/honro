@@ -98,6 +98,10 @@ export function createSceneryField(packet,world){
   const {collision,movement}=world;
   let index;
   const bridges=new Map(),broken=new Map();
+  // Things the chapter puts up or takes away: `state:{flag,is}` on a placement.
+  const staged=(packet.placements??[]).filter(p=>p.state),absent=new Set();
+  const away=battle=>staged.filter(({state:{flag,is=true}})=>
+    ![is].flat().includes(battle?.honroJourney?.flags?.[flag]??false)).map(p=>p.id);
   bridgeRows(packet,bridges);
   const decks=[...new Set(bridges.values())];
   const receipts=new WeakMap();
@@ -123,10 +127,12 @@ export function createSceneryField(packet,world){
     return row.family!=='house'&&collision.removeProp(row.id);
   }
   function restore(battle){
-    const changes=battle?.sceneryDamage??[];
-    if(broken.size===changes.length&&changes.every(r=>broken.get(r.id)===r))return;
-    broken.clear();
+    const changes=battle?.sceneryDamage??[],gone=away(battle);
+    if(broken.size===changes.length&&changes.every(r=>broken.get(r.id)===r)&&
+      absent.size===gone.length&&gone.every(id=>absent.has(id)))return;
+    broken.clear();absent.clear();
     let refresh=collision.resetProps();
+    for(const id of gone){absent.add(id);refresh=collision.removeProp(id)||refresh;}
     for(const damage of changes){
       const {id,yaw}=damage;
       const row=lookup(id);
@@ -158,13 +164,21 @@ export function createSceneryField(packet,world){
       if(lost.size)b.occultTraps=b.occultTraps?.filter(t=>!lost.has(t.id));
     }
   }
+  // The chapter turned a flag: swap what stands there, and let go of anyone it held.
+  function stage(engine){
+    if(!staged.length||engine.previewing)return;
+    const gone=away(engine.b),lost=gone.filter(id=>!absent.has(id));
+    if(!lost.length&&gone.length===absent.size)return;
+    restore(engine.b);
+    detach(engine,staged.filter(p=>lost.includes(p.id)).map(({x,y,radius=1})=>({x,y,radius})));
+  }
   function deliver(engine,hits,cause){
     const removed=[];
     const paths=new Map(),events=[];
     // Do not turn a blast radius into a cut across an entire switchback.
     for(const hit of hits.sort((a,b)=>b.j-a.j)){
       const {row,j,yaw,point}=hit,{id,family,path,limit}=row;
-      if((broken.has(id)&&family!=='house')||j<(family==='foliage'?1.2:6))continue;
+      if(absent.has(id)||(broken.has(id)&&family!=='house')||j<(family==='foliage'?1.2:6))continue;
       let destroy=j>=limit&&!broken.has(id);
       if(destroy&&path){
         const first=paths.get(path);
@@ -282,5 +296,5 @@ export function createSceneryField(packet,world){
     if(!shock&&!band&&(p.skill==='M06'||p.skill==='M13'))fire.ignite(engine,xyz,radius,true);
   }
   const room=packet.placements?.find(p=>p.interior&&p.asset==='hut');
-  return {room,fire,lookup,restore,contact,strike,burst,broken};
+  return {room,fire,lookup,restore,stage,contact,strike,burst,broken,staged,absent};
 }

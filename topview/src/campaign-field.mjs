@@ -2,6 +2,7 @@ import {assignment} from './monster-behavior.mjs';
 import {riverLocations} from './river-chapters.mjs';
 import {center} from './terrain.mjs';
 import {placeLamps} from './rebirth/m1/pass-rules.mjs';
+import {prepareJourney,projectJourney} from './genesis/journey-field.mjs';
 
 const G=globalThis;
 
@@ -69,6 +70,7 @@ export function prepareMap3(b,space,stage){
     b.units.push(u);
   }
   G.HonroMonsterRoster?.prepareField?.(b);
+  if(b.honroJourney)prepareJourney(b,space);
   if(b.honroStage===1){
     for(const [id,key] of Object.entries({shrine:'witness',lookout:'more',woodcutter:'witness'})){
       b.honroMapAnchors[id]??={};
@@ -266,5 +268,6 @@ export function projectBattle(b,space){
   b.physics=G.HONRO_CORE.makePhysics({gravity:{x:0,y:0},regions:forces});
   if(b.honroStage===9)b.wind=0;
   if(b.honroStage===2)b.honroEscortGoalX=space.point('exit').x;
+  if(b.honroJourney)projectJourney(b,space);
   configureAirspace(b,space);b.sceneVersion++;
 }

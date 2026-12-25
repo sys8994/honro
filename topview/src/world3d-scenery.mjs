@@ -382,7 +382,20 @@ export function sceneryMotion(scene,spatial,props,boundaries){
     }
     if(gain>.04&&dt)player?.scenery?.('quench',gain,seed);
   }
+  // What the chapter has put up or taken away is simply there, or not.
+  const shown=new Map();
+  function dress(){
+    let changed=false;
+    for(const {id} of field.staged){
+      const off=field.absent.has(id);
+      if((shown.get(id)??false)===off)continue;
+      shown.set(id,off);props.pose(id,null,false,false,false,off);changed=true;
+    }
+    if(changed)props.flushMotion();
+  }
   function clear(){
+    shown.clear();
+    for(const {id} of field.staged)props.pose(id,null);
     for(const a of active.values()){paint(a.r,null);motion(a.r,false);}
     for(const id of settled)paint(field.lookup(id),null);
     for(const id of stains)stain(id,0);
@@ -423,7 +436,7 @@ export function sceneryMotion(scene,spatial,props,boundaries){
     }
   }
   function update(b,dt,camera,audio){
-    bind(b);eye=camera.position;player=audio;
+    bind(b);dress();eye=camera.position;player=audio;
     if(room){
       const c=Math.cos(room.rotation),s=Math.sin(room.rotation);
       // Separate entry and exit thresholds keep a footstep on the sill stable.

@@ -13,10 +13,13 @@ function automaticMarker(b,m){
 }
 const waterfallText=(b,value)=>G.HonroStage5Waterfall?.textFor(b,value)??value;
 function buttonLabel(b,marker){
+ if(marker.action==='act2'&&G.HonroAct2Journey?.active(b))return typeof marker.verb==='object'?marker.verb[b.units.find(u=>u.id===b.active)?.cls]||marker.verb.any:marker.verb||'살피기';
  return waterfallText(b,({skillGate:'축지',ledger:'장부 확인',receiver:'받이진 설치',ritual:'담허의 의식',rescue:'구조',readSite:'살펴보기'})[marker.action]||'상호작용');
 }
 function usesTouch(app){return !!(app?.mobileInput||G.matchMedia?.('(hover: none) and (pointer: coarse)').matches);}
 function reachDistance(b,u,point){
+ // Under a roof or on a ledge, only the same floor is within reach.
+ if(G.HonroAct2Journey?.active(b)&&!G.HonroAct2Journey.within(b,u,point,4))return Infinity;
  if(!b.honroTopview)return Math.hypot(u.x-point.x,(u.y-point.y)*.75);
  const feet=u.y-u.h/2,target=point.y-(point.h||0)/2;
  return Math.hypot(u.x-point.x,feet-target);
@@ -55,7 +58,7 @@ function choicePriority(v){
 }
 function candidates(app){if(!app.engine||app.done)return[];const e=app.engine,u=e.active;if(!u||u.side!==0||u.dead)return[];const v4=G.HonroAct23V4,chapter13=e.b.honroStage===13&&v4?.active(e.b);
  const ready=chapter13?new Set(v4.readySteps(e.b).map(s=>s.id)):null;
- const gate=e.gateCandidate(),markers=[...(e.b.honroMarkers||[]),...(gate?[{...gate,id:'skillGate-'+gate.id,action:'skillGate',label:'축지진목'}]:[])];return markers.filter(m=>m.action&&!m.collected&&!(m.action==='ritual'&&e.b.honroState?.ritual?.active)&&(m.action!=='act5'||G.HonroAct5?.current(e.b,m))&&!automaticMarker(e.b,m)&&(!ready||m.action!=='act2'||ready.has(m.id))&&!(m.action==='act2'&&G.HonroAct2.retiredSafety(e.b,m.id))).flatMap(m=>{const point=G.HonroObjectives.interactionTarget(e.b,m);return point&&reachDistance(e.b,u,point)<=RANGE+70?[{marker:m,d:Math.hypot(u.x-point.x,u.y-point.y),...eligibility(app,m)}]:[];}).sort((a,b)=>choicePriority(b)-choicePriority(a)||Number(a.marker.action==='readSite')-Number(b.marker.action==='readSite')||a.d-b.d);}
+ const gate=e.gateCandidate(),markers=[...(e.b.honroMarkers||[]),...(gate?[{...gate,id:'skillGate-'+gate.id,action:'skillGate',label:'축지진목'}]:[])];return markers.filter(m=>m.action&&!m.collected&&!(m.action==='ritual'&&e.b.honroState?.ritual?.active)&&(m.action!=='act5'||G.HonroAct5?.current(e.b,m))&&!automaticMarker(e.b,m)&&(!ready||m.action!=='act2'||ready.has(m.id))&&!(m.action==='act2'&&G.HonroAct2.retiredSafety(e.b,m.id))&&!(G.HonroAct2Journey?.active(e.b)&&!G.HonroAct2Journey.offered(e.b,m))).flatMap(m=>{const point=G.HonroObjectives.interactionTarget(e.b,m);return point&&reachDistance(e.b,u,point)<=RANGE+70?[{marker:m,d:Math.hypot(u.x-point.x,u.y-point.y),...eligibility(app,m)}]:[];}).sort((a,b)=>choicePriority(b)-choicePriority(a)||Number(a.marker.action==='readSite')-Number(b.marker.action==='readSite')||a.d-b.d);}
 function linesFor(app,m){
  const lines=G.HonroStoryContent.interaction(app,m)||[];
  if(!(app.engine.b.tvMap3||app.engine.b.tvCteCampaign)||!['ledger','ritual','rescue'].includes(m.action))return lines;
