@@ -16,7 +16,7 @@ k.prop('lamp-bell-a','act2-lantern-post',[51.4,66.6]).prop('lamp-bell-b','act2-l
 
 k.scree().cover().cavern({density:.45});
 
-k.anchors({start:[20.4,69,12],signal:[70.4,66.8],'bell-gap':[60,65.6],'safe-ledge':[41.4,81.2,1.9],chock:[61.8,65.4],'npc-yuheon':[57,68],'npc-trapped-a':[59,65.6],'npc-trapped-b':[60.4,66.4],'npc-trapped-c':[61.6,65.4],
+k.anchors({start:[20.4,69,12],signal:[70.4,66.8],'bell-gap':[60,65.6],'safe-ledge':[41.4,81.2,1.9],chock:[61.8,65.4],'npc-yuheon':[57,68],stands:[58,67.2],'npc-trapped-a':[59,65.6],'npc-trapped-b':[60.4,66.4],'npc-trapped-c':[61.6,65.4],
   'trace-pots':[56,65.4],'trace-inside':[64,65.6],exit:'safe-ledge','cord-west-at':[38.6,50.8,3.4],'cord-east-at':[80,63],'cord-north-at':[60,26,6.8],skylight:[41.4,81,1.9]});
 k.actor('npc-yuheon','npc-yuheon',{kind:'keeper',level:16,role:'X1',look:[42,82]});
 k.actor('npc-trapped-a','npc-trapped-a',{kind:'npc',role:'trapped-a'}).actor('npc-trapped-b','npc-trapped-b',{kind:'npc',role:'trapped-b'}).actor('npc-trapped-c','npc-trapped-c',{kind:'npc',role:'trapped-c'});

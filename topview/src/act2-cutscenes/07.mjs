@@ -7,7 +7,7 @@ const works={anchor:start,eye:[19,-9.4,1.5],look:[28,-46,4.6],fov:62,to:{eye:[21
 const down={anchor:pit,eye:[3.4,9.2,10.4],look:[.8,-1.4,-.4],fov:52,to:{eye:[3,7.8,8.6],look:[1,-1.4,-.4],fov:46},over:9};
 const hung={anchor:anchor('rock-b'),eye:[-9.4,12.6,2.6],look:[1,-3,6.4],fov:56,to:{eye:[-8,11,2.4],look:[.8,-3,7.2],fov:50},over:8};
 const cloth={anchor:pit,eye:[4.2,3.6,1.5],look:[.6,-1.4,.3],fov:42,to:{eye:[3.2,2.6,1.2],look:[.8,-1.4,.3],fov:38},over:8};
-const wheel={anchor:drum,eye:[17,14.6,3.2],look:[-1,-2,10.4],fov:58,to:{eye:[14.6,13,3.4],look:[0,-2,12],fov:52},over:11};
+const wheel={anchor:drum,eye:[2.6,12.4,1.4],look:[-.2,-.8,8.6],fov:66,to:{eye:[1.6,9.8,1.8],look:[-.1,-.6,11.2],fov:62},over:11};
 const wedge={anchor:seat,eye:[4.8,5.2,1.8],look:[-.4,-1.6,1],fov:44,to:{eye:[4,4.4,1.7],look:[-.4,-1.6,1],fov:40},over:8};
 // The wall that somebody is behind.
 const wall={anchor:seat,eye:[1.6,7.6,2.2],look:[-6.4,-18,6.6],fov:46,to:{eye:[.6,3.4,2.4],look:[-7,-18,8],fov:42},over:9};

@@ -57,7 +57,7 @@ export default [
     {at:0,shot:shot([gap],1,{cut:true,view:lip}),acts:[act(mage,gap,'inspect')]},
     {at:1,shot:shot([knight,mage],1.1,{near:8,cut:true})},
     {at:2,shot:shot([archer,occultist,knight],1.02,{near:9,cut:true}),gate:2.6},
-    {at:3,shot:shot([keeper],1.22,{near:7,cut:true}),gate:2},
+    {at:3,shot:shot([keeper],1.22,{near:7,cut:true}),walk:[walk(keeper,anchor('stands'),{speed:.7})],gate:2.6},
     {at:4,shot:shot([archer,keeper],1.14,{near:7,cut:true})},
     {at:5,shot:shot([gap],1,{cut:true,view:door}),walk:[walk(keeper,gap)],gate:4.4},
     {at:6,shot:shot([bell],1,{cut:true,view:after}),gate:5},

@@ -218,6 +218,16 @@
     },
     {
       "asset": "act2-lantern-post",
+      "id": "lamp-start",
+      "kind": "doodad",
+      "rotation": 0,
+      "scale": 1,
+      "surfaceId": "ground",
+      "x": 30.6,
+      "y": 86.4
+    },
+    {
+      "asset": "act2-lantern-post",
       "id": "lamp-south",
       "kind": "doodad",
       "rotation": 0,

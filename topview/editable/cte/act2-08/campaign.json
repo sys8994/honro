@@ -33,10 +33,15 @@
    "surfaceId": "ground",
    "heightRange": [-0.4, 0.4]
   },
+  "stands": {
+   "xy": [58, 67.2],
+   "surfaceId": "ground",
+   "heightRange": [-0.39, 0.41]
+  },
   "npc-trapped-a": {
    "xy": [59, 65.6],
    "surfaceId": "ground",
-   "heightRange": [-0.39, 0.41]
+   "heightRange": [-0.4, 0.4]
   },
   "npc-trapped-b": {
    "xy": [60.4, 66.4],
@@ -46,17 +51,17 @@
   "npc-trapped-c": {
    "xy": [61.6, 65.4],
    "surfaceId": "ground",
-   "heightRange": [-0.4, 0.4]
+   "heightRange": [-0.39, 0.41]
   },
   "trace-pots": {
    "xy": [56, 65.4],
    "surfaceId": "ground",
-   "heightRange": [-0.4, 0.4]
+   "heightRange": [-0.38, 0.42]
   },
   "trace-inside": {
    "xy": [64, 65.6],
    "surfaceId": "ground",
-   "heightRange": [-0.37, 0.43]
+   "heightRange": [-0.39, 0.41]
   },
   "exit": "safe-ledge",
   "cord-west-at": {
@@ -136,7 +141,7 @@
    "site": {
     "xy": [69, 72.4],
     "surfaceId": "ground",
-    "heightRange": [-0.37, 0.43]
+    "heightRange": [-0.39, 0.41]
    }
   },
   "floor-muyeo": {
@@ -210,7 +215,7 @@
    "site": {
     "xy": [52, 69.6],
     "surfaceId": "ground",
-    "heightRange": [-0.39, 0.41]
+    "heightRange": [-0.4, 0.4]
    }
   },
   "echo-b/1": {

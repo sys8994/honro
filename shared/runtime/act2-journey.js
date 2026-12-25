@@ -168,6 +168,8 @@ const verbs={
  follow:(app,v)=>{const walks=state(app.engine.b).walks;for(const id of list(v.units))walks[id]={follow:v.to,...(v.after?{after:v.after}:{})};},
  halt:(app,v)=>{for(const id of list(v))delete state(app.engine.b).walks[id];},
  stance:(app,v)=>{for(const id of list(v.units)){const u=unit(app.engine.b,id);if(u){if(v.is)u.tvStance=v.is;else delete u.tvStance;}}},
+ // Someone brought down who is still there, on their knees. They fight no more.
+ rise:(app,v)=>{for(const id of list(v)){const u=unit(app.engine.b,id);if(!u||alive(u))continue;u.dead=false;u.hp=1;u.awake=false;u.honroCivilian=true;u.tvStance='Kneel';}},
  enter:(app,v)=>{for(const id of list(v.units||v)){const b=app.engine.b,s=state(b),u=s.hidden[id];if(!u)continue;delete s.hidden[id];b.units.push(u);if(v.at)field()?.journeyPlace?.(app.engine,u,v.at);}b0(app);},
  leave:(app,v)=>{for(const id of list(v)){const b=app.engine.b,u=b.units.find(q=>q.id===id);if(!u)continue;state(b).hidden[id]=u;b.units=b.units.filter(q=>q!==u);b.queue=b.queue.filter(q=>q!==id);delete state(b).walks[id];}b0(app);},
  warp:(app,v,ctx)=>{const e=app.engine,b=e.b,group=v.who==='party'?heroes(b):v.from?heroes(b).filter(u=>within(b,u,point(b,v.from),v.r??3)):[e.active].filter(hero);

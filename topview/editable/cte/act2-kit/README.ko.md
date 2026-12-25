@@ -71,8 +71,8 @@ await k.build();
 | `shelf(id,[x,y,z],반지름)` 또는 `{half:[w,h]}` `{shape}` | 평평한 자리. 높은 가장자리는 바위로 부서진다. `lip`은 비탈의 폭 |
 | `beck(id,[[x,y,수위,반폭,둑,깊이],…])` | 물. 수위가 같은 줄은 소, 달라지는 줄 사이는 폭포다. 2 m 안에서 떨어지면 곧은 폭포가 된다 |
 | `pond(id,{shape,level,depth})` | 흐르지 않는 물 |
-| `bridge(id,[x,y,z],[x,y,z],{style,width})` | 끝마다 평평한 턱을 만들고 아래 땅을 낮춘다. 양식은 `timber` `seop` `granite` `cave-timber` `cave-stone` `cave-platform` |
-| `chasm(id,{shape,fall:36,run:6.5,open})` | 벽이 보이며 떨어지는 심연. `open:false`면 바닥이 남는다 |
+| `bridge(id,[x,y,z],[x,y,z],{style,width})` | 끝마다 평평한 턱을 만들고 아래 땅을 낮춘다. 양식은 `timber` `seop` `granite` `cave-timber` `cave-slab` `cave-stone` `cave-platform`. 두 끝의 높이가 달라도 된다 |
+| `chasm(id,{shape,fall:36,run:6.5,open})` | 벽이 보이며 떨어지는 심연. `open:false`면 바닥이 남는다. `except:[도형]`은 파지 않을 곳이다 |
 | `form((x,y,z,c)=>z)` | 순수 함수로 형태를 더한다. `c`에 `noise fbm ridged smooth lerp nearest curve way`가 있다 |
 | `touch((x,y,z,{way,wet,deep})=>z)` | 마지막에 높이를 고친다 |
 | `paint((x,y,{slope,way,wet,core,inside,z},지금)=>재질)` | `grass dirt path rock limestone-dry rock-wet cave-sediment slate-weathered` |
@@ -85,8 +85,8 @@ await k.build();
 `chapter({cave:true,…})`로 시작한다.
 
 ```js
-k.cave('hall',{floor:0,wall:21,shape:[{line:[[28,74,16],[52,60,26],[84,36,15]]},[30,48,17]],
-  roof:{spring:10,crown:25,skylights:[{at:[47,48],r:6.5,long:1.35}],columns:[[36,58,2],[59,33,1.5]],teeth:20}});
+k.cave('hall',{floor:0,wall:30,shape:[{line:[[28,74,16],[52,60,26],[84,36,15]]},[30,48,17]],
+  roof:{neck:4.6,hall:8.6,domes:[[52,58,14,17]],press:[{line:[[34,66],[40,60]],half:2.6,clear:4.8}],skylights:[{at:[47,48],r:5,long:1.35}],teeth:36,pillars:5}});
 k.gallery('eyrie',{shape:[{line:[[88,40,2.6],[80,42,2.2],[69,34,2.6]]}],z:10.5,thick:1.5});
 k.tunnel('gap',[[77,53,4],[80,47,4.6],[83,40,5.6]],{half:2,height:4.4});
 k.hang({on:'hall-roof',count:22}).mount('lamp','cave-work-lamp',[40,30,4]);
@@ -94,7 +94,9 @@ k.hang({on:'hall-roof',count:22}).mount('lamp','cave-work-lamp',[40,30,4]);
 
 - 방은 길과 선반이 닿는 곳까지 저절로 넓어진다. 방 밖으로 나가는 길에는 `{outside:true}`를 준다.
 - 남쪽 벽은 저절로 낮은 바위턱이 되고 11 m 뒤에서 올라선다. 카메라가 거기 떠 있다. `lens`가 그 거리다.
-- 싸우는 방은 `crown` 20 m 위로 잡는다. `spring`은 벽에서 천장이 시작하는 높이다.
+- **천장은 걷는 바닥을 따라 오르내린다.** `neck`은 좁은 데의 머리 위 높이, `hall`은 넓은 데의 높이다. 그 위에 `domes:[[x,y,반지름,높이]]`로 부풀리고 `press:[{line|at,half|r,clear}]`로 누른다. 높이는 모두 바닥에서 잰다. 4~5 m로 누른 길목에서는 높이 쏠 수 없고, 12 m가 넘는 반구 아래에서는 쏠 수 있다. 지키는 바닥은 언제나 2.2 m 넘게 비운다.
+- `skylights:[{at,r,long}]`은 구멍, `open:[도형]`은 굴이 끝나 하늘이 열리는 곳, `teeth`는 고드름, `pillars`는 천장이 낮은 곳에 저절로 서는 기둥 수, `columns:[[x,y,r]]`은 손으로 세우는 기둥이다. 키가 2.2 m를 넘는 물건 위에서는 천장이 비켜 오른다. 천장에 박히는 물건은 `prop(…,{roof:false})`.
+- 굴 바닥은 저절로 거칠다: 갈라진 판, 등성이, 더미, 웅덩이. `grain({broken:0~1})`이 세기다. 표식, 인물, 다리 끝, `shelf`는 저절로 고르고, 더 고를 자리는 `calm([x,y,r]…)`. 끊기면 안 되는 길은 `trail`로 적는다.
 - `gallery`의 윗면은 정확히 `z`다. 이어질 땅의 `shelf`와 같은 높이로 두고 2 m쯤 겹친다. 아래로 지나려면 땅이 `z`보다 4.5 m 넘게 낮아야 한다.
 - `tunnel`은 등성이를 가르고 뚜껑을 덮는다. 위로도 걸을 수 있다.
 - 몸체는 32개까지다. 천장 하나가 2개, 갤러리와 터널과 바위가 1개씩 쓴다.
@@ -105,6 +107,8 @@ k.hang({on:'hall-roof',count:22}).mount('lamp','cave-work-lamp',[40,30,4]);
 - `crag(id,[x,y],[반x,반y,반z],{kind:'wall'|'spire'|'shelf',yaw,lean,rise})`는 손으로 놓는 바위, `outcrops({count,size,where})`는 급한 면을 찾아 스스로 앉는 바위다.
 - `prop(id,asset,[x,y],{face:[x,y],yaw,scale,axes,tint})`는 땅을 저절로 고른 뒤 세운다. `pad:false`면 고르지 않는다. 갤러리 위에는 `on:'eyrie'`를 준다.
 - `twin(id,[앞,뒤],[x,y],{flag})`는 같은 자리의 두 모습이다. 한 물건만 나타나거나 사라지면 `prop(…,{state:{flag:'bell',is:true}})`.
+- `work(id,[x,y],z,{부분:[자산,상태,{lift}]},{face,stand})`는 여러 부분이 한 축을 나누는 큰 물건이다. 부분마다 움직이거나 깃발에 따라 바뀐다.
+- `veil(id,…)`은 화살을 끌거나 드는 물막, `bend(id,[x,y],{r,z,pull,vanish})`는 화살이 휘는 둘레다. 전투와 조준선이 같은 값을 읽는다.
 - `mount(id,asset,[x,y,z])`는 가장 가까운 벽이나 천장에, `hang({of,count,on,where})`은 여럿을 단다.
 - `woods brush scree bank cover cavern fungi`에 `{density:.6,where…}`를 준다. 새 배합은 `scatter({id,of:{자산:무게},step,density:(x,y,a)=>0..1,way:[.6,99],slope:[0,38],wet,wall,roofed,limit})`.
   `a`에는 `z slope way wet deep wall roofed inside`가 있다. 심기는 길, 표식, 물건, 물, 바위와 카메라를 가리는 자리를 스스로 피한다.
@@ -124,7 +128,8 @@ k.hang({on:'hall-roof',count:22}).mount('lamp','cave-work-lamp',[40,30,4]);
 |---|---|
 | `길 … 경사` | 점 사이를 벌리거나 두 끝의 높이 차를 줄인다 |
 | `물 … dry-seed` | 수위가 바닥보다 낮다. 괄호의 바닥 높이를 본다 |
-| `지켜야 할 바닥을 2.2 m 안쪽으로 덮습니다` | 지붕이나 갤러리가 길에 너무 낮다. `spring`이나 `z`를 올린다 |
+| `지켜야 할 바닥을 2.2 m 안쪽으로 덮습니다` | 지붕이나 갤러리가 길에 너무 낮다. `press`의 `clear`나 `z`를 올린다 |
+| `subdivision budget exceeded` | 천장에 방만큼 높은 면이 섰다. 반구를 넓히거나 이웃 높이 차를 줄인다 |
 | `디딜 면이 없습니다` | 심연 위이거나 `z`가 다른 층이다 |
 | `걸어서 이어지지 않습니다` | form.png에서 끊긴 자리를 본다. 35도까지 걷는다 |
 | `전술 화면이 좁은 자리` | 남쪽 벽이나 낮은 천장이 가깝다 |

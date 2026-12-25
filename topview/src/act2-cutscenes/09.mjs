@@ -9,9 +9,10 @@ const beside={anchor:brother,eye:[-5.4,4.4,1.7],look:[.2,-.4,1],fov:38,to:{eye:[
 const across={anchor:sister,eye:[5.6,4.2,1.6],look:[-.1,-.4,1],fov:38,to:{eye:[4.8,3.8,1.45],look:[-.1,-.4,1],fov:35},over:14};
 // He stands where the candles do not reach.
 const apart={anchor:father,eye:[-7.2,3.4,2],look:[1,-.6,1.2],fov:42,to:{eye:[-6,3.2,1.8],look:[1,-.6,1.2],fov:38},over:12};
-const empty={anchor:father,eye:[4.6,5,1.8],look:[-1.4,-1.2,1.2],fov:44,to:{eye:[5,5.6,2],look:[-1.4,-1.2,1.2],fov:44},over:12};
+// The same frame when he has gone from it.
+const empty={anchor:father,eye:[-6,3.2,1.8],look:[1,-.6,1.2],fov:38,to:{eye:[-6.6,3.5,2],look:[1,-.6,1.2],fov:46},over:12};
 const crowd={anchor:old,eye:[-5.6,5.4,1.9],look:[.6,-2.6,1.2],fov:46,to:{eye:[-4.4,5.2,1.8],look:[.6,-2.6,1.2],fov:42},over:12};
-const letters={anchor:mark,eye:[2.6,2.8,1.5],look:[-1.4,-.2,.5],fov:40,to:{eye:[2.1,2.2,1.3],look:[-1.4,-.2,.5],fov:36},over:10};
+const letters={anchor:mark,eye:[3,2.2,1.9],look:[-2.2,1.3,1.25],fov:42,to:{eye:[1.7,1.8,1.75],look:[-2.2,1.3,1.35],fov:36},over:10};
 const last={anchor:brother,eye:[-7.6,8.4,2.2],look:[5,-5,3.6],fov:52,to:{eye:[-9.2,10,2.6],look:[5,-5,3.8],fov:52},over:16};
 
 export default [

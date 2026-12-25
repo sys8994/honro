@@ -36,7 +36,7 @@ k.prop('hung-a','act2-hung-rock-high',[34.6,62.6,-4],{pad:false,roof:false}).pro
 k.crag('hearth',[79,28.8],[1.7,1.3,1.05],{kind:'shelf'});
 k.prop('anvil-a','act2-anvil',[75,33.4],{yaw:16}).prop('tools-a','act2-tools',[72.4,30.6],{yaw:8}).prop('tools-b','act2-tools',[82.6,32],{yaw:-24}).prop('works-cart','cave-quarry-cart',[40,31.6],{yaw:74}).prop('plate','act2-old-plate',[87.6,41],{face:[80,48]}).prop('post-a','act2-prop-post',[90.6,29.4],{yaw:32}).prop('spare','cut-log',[52,30.6],{yaw:84}).prop('crate-a','cargo_crate',[84.6,43],{yaw:22}).prop('crate-b','cargo_crate',[33,30.6],{yaw:50});
 k.prop('mouth-gate','cave-timber-gateway',[92.6,30],{face:[86,38],pad:false});
-k.prop('lamp-south','act2-lantern-post',[61.4,82.4]).prop('lamp-bridge','act2-lantern-post',[74.8,76]).prop('lamp-ledge','act2-lantern-post',[29,66.2,-4]).prop('lamp-west','act2-lantern-post',[36.6,38.4]).prop('lamp-east','act2-lantern-post',[76.6,46.2]).prop('lamp-frame','act2-lantern-post',[65,34.4]).prop('lamp-brink','act2-lantern-post',[43.6,39]).prop('lamp-mouth','act2-lantern-post',[87,31]);
+k.prop('lamp-start','act2-lantern-post',[30.6,86.4]).prop('lamp-south','act2-lantern-post',[61.4,82.4]).prop('lamp-bridge','act2-lantern-post',[74.8,76]).prop('lamp-ledge','act2-lantern-post',[29,66.2,-4]).prop('lamp-west','act2-lantern-post',[36.6,38.4]).prop('lamp-east','act2-lantern-post',[76.6,46.2]).prop('lamp-frame','act2-lantern-post',[65,34.4]).prop('lamp-brink','act2-lantern-post',[43.6,39]).prop('lamp-mouth','act2-lantern-post',[87,31]);
 
 k.scree().cover().cavern({density:.4});
 

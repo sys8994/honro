@@ -4,7 +4,7 @@
   "steps": [
     {"id":"axle","kind":"interact","label":"버려진 축","title":"감춰진 축",
      "verb":{"knight":"축 메기","any":"축 끌어올리기"},"effort":{"knight":1,"any":2},
-     "effects":[{"set":"carried"},{"walk":{"units":["npc-seokgong"],"to":"work-mason","speed":1.1}},{"walk":{"units":["npc-gilchan"],"to":"work-gilchan","speed":1.4}}]},
+     "effects":[{"walk":{"units":["npc-seokgong"],"to":"work-mason","speed":1.1}},{"walk":{"units":["npc-gilchan"],"to":"work-gilchan","speed":1.4}}]},
     {"id":"repair","kind":"hold","label":"인양틀의 축 자리","title":"축을 다시 끼운다","rounds":3,"radius":6,
      "while":{"all":[{"within":["npc-seokgong","work-mason",2.2]},{"clear":"work-mason","r":5}]},"contest":5,
      "start":[{"stance":{"units":["npc-seokgong","npc-gilchan"],"is":"Hammer"}},{"spawn":"hammer-sound"}],
@@ -18,6 +18,7 @@
     {"id":"npc-gilchan","name":"길찬","hp":340,"h":94,"r":20,"protect":true}
   ],
   "rules": [
+    {"id":"carry","now":true,"when":{"done":"axle"},"do":[{"set":"carried"}]},
     {"id":"rock-a","now":true,"when":{"broken":"hung-a"},"do":[{"crush":{"at":"rock-a","r":3.2,"share":0.8,"hero":0.35}},{"set":"fell-a"}]},
     {"id":"rock-b","now":true,"when":{"broken":"hung-b"},"do":[{"crush":{"at":"rock-b","r":3.2,"share":0.8,"hero":0.35}},{"set":"fell-b"}]},
     {"id":"rock-c","now":true,"when":{"broken":"hung-c"},"do":[{"crush":{"at":"rock-c","r":3.2,"share":0.8,"hero":0.35}},{"set":"fell-c"}]},
