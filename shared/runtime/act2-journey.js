@@ -179,6 +179,7 @@ const verbs={
  crush:(app,v)=>{const e=app.engine,b=e.b;for(const u of [...b.units])if(alive(u)&&!u.honroCivilian&&within(b,u,point(b,v.at),v.r??2.6))e.hurt(u,Math.round(u.maxHp*(hero(u)?v.hero??.3:v.share??.7)),'',false,undefined,undefined,'environment');},
  // The bell of the mountain, as far off as it is: 0 beside it, 1 through rock.
  bell:(app,far)=>{G.HonroMukjongAudio?.toll(app,far);},
+ sound:(app,name)=>{field()?.journeyCue?.(app,name);},
  // A choice the next chapter starts from.
  // A flag that later chapters start with.
  keep:(app,v)=>{const kept=app.profile.honroAct2Kept??={};for(const id of list(v))kept[id]=true;},

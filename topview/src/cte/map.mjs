@@ -697,7 +697,7 @@ function addStructures(rows,mesh,collision,water,cellMeters,claim,attempt,candid
       id,'timber strength must be in [0,1]');
     const style=CAVE_BRIDGE_STYLES[row.style];
     const kind=row.kind==='bridge'?'deck':row.kind;
-    const material=row.style==='granite'?'caveDeckStone':style?(style.rails==='stone'?'caveDeckStone':'caveDeckTimber'):row.kind==='bridge'?'cteDeck':kind;
+    const material=row.style==='granite'?'caveDeckStone':style?(style.stone||style.rails==='stone'?'caveDeckStone':'caveDeckTimber'):row.kind==='bridge'?'cteDeck':kind;
     const treads=[];
     for(let i=0;i<count;i++) {
       const from=len*i/count,to=len*(i+1)/count;

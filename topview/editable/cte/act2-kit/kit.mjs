@@ -16,7 +16,7 @@ import {buildWorldCollision} from '../../../src/world3d-collision.mjs';
 export * as form from './form.mjs';
 const root=fileURLToPath(new URL('../../../../',import.meta.url));
 const {round,lerp,smooth,hash,seedOf,fbm,nearest,curve}=form;
-const bridgeWidth={timber:2.8,seop:2.2,granite:3.1,'cave-timber':3.1,'cave-stone':3,'cave-platform':2.2};
+const bridgeWidth={timber:2.8,seop:2.2,granite:3.1,'cave-timber':3.1,'cave-stone':3,'cave-slab':1.9,'cave-platform':2.2};
 export const bodyRadius={hound:.2844,stag:.3378,boar:.3644,crow:.2933};
 
 export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed=20261225+stage,cave=false,environment={},mapId,out,campaign:extra={}}){
@@ -28,7 +28,7 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
   const plan={seed,play,grid:{...grid,cell},masses:[],trails:[],shelves:[],forms:[],caves:[],chasms:[],streams:[],pools:[],ponds:[],
     galleries:[],tunnels:[],bridges:[],pads:[],mounds:[],touches:[],grain:cave?{relief:0,swell:.9,rib:1.5,bed:.8,layer:2.4,dip:[.05,.03]}:{relief:8,swell:3.2,rib:1.25,bed:.62,layer:3.1,dip:[.03,.02]}};
   const crags=[],autoCrags=[],raw=[],props=[],wild=[],hangs=[],locations=[],routes=[],painters=[],structures=[],missing=[];
-  const story={anchors:{},actorSites:{},spawnSites:{},placements:{},triggerRadii:{},rest:null};
+  const story={anchors:{},actorSites:{},spawnSites:{},placements:{},triggerRadii:{},veils:[],rest:null};
   let land;
   const dirty=()=>{if(land)throw Error('높이를 읽은 뒤에는 지형을 바꿀 수 없습니다. ground()를 뒤로 옮기세요.');};
   const settleLand=()=>land??=sculpt(plan);
@@ -96,6 +96,8 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
     place(id,anchor=id){story.placements[id]=anchor;return k;},
     actor(id,at,{on,...o}={}){story.actorSites[id]={at,on,...o};return k;},
     spawn(id,at,{on,...o}={}){story.spawnSites[id]={at,on,...o};return k;},
+    /** Water falling along a line: what is shot through it is pulled down, until `until` is set. */
+    veil(id,a,b,{z,half=1.6,pull=60,until}={}){story.veils.push({id,a,b,z,half,pull,...(until&&{until})});return k;},
     trigger(id,radius){story.triggerRadii[id]=radius;return k;},
     location(id,label,[x,y],[w,h]=[4,4]){locations.push({id,name:label,note:'',rect:{x:round(x-w/2),y:round(y-h/2),width:w,height:h}});return k;},
     /** A dry, level camp outside the play bounds. */
@@ -260,7 +262,7 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
     return {...old,...extra,schemaVersion:1,stage,mapId,
       anchors:Object.fromEntries(Object.entries(story.anchors).map(([id,row])=>{if(typeof row==='string')return [id,row];const {at,on,...o}=row;return [id,{...o,...bind(at,on)}];})),
       placements:{'p-archer':'start',...story.placements},actorSites:sites(story.actorSites),spawnSites:sites(story.spawnSites),
-      waveSites:{...old.waveSites,...extra.waveSites},triggerRadii:story.triggerRadii,...(rest&&{rest:{...old.rest,...rest,z}})};
+      waveSites:{...old.waveSites,...extra.waveSites},triggerRadii:story.triggerRadii,...(story.veils.length&&{veils:story.veils}),...(rest&&{rest:{...old.rest,...rest,z}})};
   }
   return k;
 }

@@ -159,13 +159,14 @@ export function sculpt(plan){
     }
   }
   // The deep: walls that go on falling out of sight.
-  const deep=new Float64Array(n).fill(99);
+  const deep=new Float64Array(n).fill(99),held=new Uint8Array(n);
   for(const a of plan.chasms){
     const edge=footprint(a.shape,a.soft);
     a.edge=(x,y)=>edge(x,y)+(fbm(x*.10,y*.10,3,seed+81)-.5)*a.rough*2+(ridged(x*.27,y*.27,2,seed+83)-.5)*a.rough*.55;
     for(let k=0;k<n;k++){
       const x=X(k%nx),y=Y((k/nx)|0),guard=tread[k]>.35?smooth(way[k],-.2,1.2):1,d=a.edge(x,y);deep[k]=Math.min(deep[k],d);
       if(d>=0)continue;
+      if(guard<.9)held[k]=1; // a shelf or a trail stands over the drop
       const t=-d/a.run,beds=(fbm(x*.07,y*.07,2,seed+85)-.5)*.3,s=clamp(t+beds*smooth(t,.1,.5));
       z[k]-=guard*a.fall*(.16*smooth(s,0,.10)+.30*smooth(s,.14,.42)+.54*smooth(s,.5,1));
     }
@@ -231,6 +232,7 @@ export function sculpt(plan){
   const voids=Array(w*h).fill(false);
   if(plan.chasms.length)for(let j=0;j<h;j++)for(let i=0;i<w;i++){
     const x=X(i+.5),y=Y(j+.5);
+    const k=j*nx+i;if(held[k]||held[k+1]||held[k+nx]||held[k+nx+1])continue;
     voids[j*w+i]=plan.chasms.some(a=>a.open&&a.edge(x,y)<-a.run-cell*.5);
   }
   return Object.assign(land,{z,raw,way,wet,deep,tread,voids,pools,trails,shelves,streams,nx,ny,X,Y,cell,w,h,ox,oy,notes,at:height,sample:at,
