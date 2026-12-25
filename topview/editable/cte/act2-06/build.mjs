@@ -1,9 +1,9 @@
-// 16장 · 심연의 부처. The stairs end at a drop. Across it a face stands in the
+// 16장 · 벼랑의 부처. The stairs end at a drop. Across it a face stands in the
 // dark; its knees, its hands and its shoulder are floors one can stand on.
 import {chapter,form} from '../act2-kit/kit.mjs';
 const {smooth,lerp}=form;
 
-const k=chapter({stage:16,title:'심연의 부처',size:[112,116],play:[8,18,104,98],cave:true});
+const k=chapter({stage:16,title:'벼랑의 부처',size:[112,116],play:[8,18,104,98],cave:true});
 
 k.cave('abyss',{floor:0,wall:46,shape:[{line:[[30,44,20],[56,46,26],[82,48,18]]},{line:[[26,74,15],[54,80,17],[76,72,14]]},{line:[[86,44,11],[93,56,8]]}],soft:5,roof:null});
 

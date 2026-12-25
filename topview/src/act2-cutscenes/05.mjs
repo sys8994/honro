@@ -33,7 +33,6 @@ export default [
   ]},
   {id:'15-3',source:'15.events.summit',beats:[
     {at:0,shot:shot([summit],1,{cut:true,view:open}),gate:4.5},
-    {at:1,shot:shot([knight,archer],1.02,{near:9,cut:true})},
     {at:3,shot:shot([summit],1,{cut:true,view:under}),gate:2.4},
   ]},
   {id:'15-4',source:'15.events.ungaek',beats:[

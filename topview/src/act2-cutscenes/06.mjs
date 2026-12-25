@@ -41,7 +41,8 @@ export default [
   {id:'16-5',source:'16.beats.record',beats:[
     {at:0,shot:shot([record],1,{cut:true,view:page}),gate:2},
     {at:1,shot:shot([archer],1.24,{near:6,cut:true}),acts:[act(archer,record,'inspect')]},
-    {at:2,shot:shot([knight,nosung],1.08,{near:8,cut:true})},
+    // Whoever reads it aloud may be standing under the eaves: seen from the yard.
+    {at:2,shot:shot([record],1,{cut:true,view:hall})},
     {at:4,shot:shot([record],1,{cut:true,view:hall}),gate:3.2},
     {at:5,shot:shot([mage],1.34,{near:6,cut:true}),acts:[act(mage,record,'inspect')],gate:4},
   ]},

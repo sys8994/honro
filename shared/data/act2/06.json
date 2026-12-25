@@ -19,7 +19,7 @@
     {"id":"npc-nosung","name":"노승","hp":200,"h":90,"r":19,"protect":true,"traits":{"tvStance":"Kneel"}}
   ],
   "rules": [
-    {"id":"gaze-first","when":{"any":[{"flag":"eye-west"},{"flag":"eye-east"}]},"do":[{"say":"gaze"}]},
+    {"id":"gaze-first","now":true,"when":{"any":[{"flag":"eye-west"},{"flag":"eye-east"}]},"do":[{"say":"gaze"}]},
     {"id":"gaze-west","each":true,"when":{"flag":"eye-west"},"do":[{"heal":{"at":"gaze-west","r":4,"hp":0.08,"focus":0.2}},{"reveal":{"at":"gaze-west","r":6,"rounds":1}}]},
     {"id":"gaze-east","each":true,"when":{"flag":"eye-east"},"do":[{"heal":{"at":"gaze-east","r":4,"hp":0.08,"focus":0.2}},{"reveal":{"at":"gaze-east","r":6,"rounds":1}}]},
     {"id":"called","when":{"done":"jeja"},"do":[{"spawn":"from-abyss"}]}
