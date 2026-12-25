@@ -6,7 +6,7 @@
     "topview/generated/act1-title-markup.2a48b7d77e4deb71.mjs",
     "topview/generated/core.b3cb170bc2e87bfe.mjs",
     "topview/generated/ordered-common-3.73fd419bc071330d.mjs",
-    "topview/generated/act1-campaign-rules.13a54cda28005018.mjs",
+    "topview/generated/act1-campaign-rules.1c4506710946a112.mjs",
     "topview/generated/chapter.b68ab87ea61bd6d2.mjs",
     "topview/generated/ordered-common-13.18912232d15940aa.mjs",
     "web/runtime/party-alias.f1e4421ebc670267.js",
@@ -135,8 +135,8 @@
     },
     "2": {
       "mapId": "act1-02-cte2",
-      "elevationRevision": "cte1-2220faf7ca2fb144",
-      "bindingRevision": "cte-act1-0d2a6c9cdefd8f20"
+      "elevationRevision": "cte1-160bc8e580ba2b46",
+      "bindingRevision": "cte-act1-0e0e3cf734a7e583"
     },
     "3": {
       "mapId": "act1-03-seonangnaru-v4",
@@ -2252,9 +2252,9 @@
       "sha256": "73fd419bc071330ddfd9f79468c3b93dce8827a953b139a6b023b3130f683bf0"
     },
     {
-      "path": "topview/generated/act1-campaign-rules.13a54cda28005018.mjs",
-      "bytes": 747238,
-      "sha256": "13a54cda2800501877f967964924a99a33c934c7fd34e9198e4e79fbc4d1693b"
+      "path": "topview/generated/act1-campaign-rules.1c4506710946a112.mjs",
+      "bytes": 747297,
+      "sha256": "1c4506710946a112e47f77ca02212769568faca61c99f1cffb7aabd0a8d44cf6"
     },
     {
       "path": "topview/generated/chapter.b68ab87ea61bd6d2.mjs",

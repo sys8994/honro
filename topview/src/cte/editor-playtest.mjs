@@ -1,3 +1,4 @@
+import {campaign as registry} from './campaign-pilot.mjs';
 import {buildCtePacket,cteRevisionPayload,loadCteMap,serializeCteMap} from './map.mjs';
 import {cteActor} from './editor-actors.mjs';
 import {compileRestMetadata,placeMapRest} from '../rest-layout.mjs';
@@ -22,7 +23,7 @@ export function reportCtePlaytest(state,error) {
 }
 
 async function loadRestManifest(stage){
-  const path=`../../editable/cte/act1-${String(stage).padStart(2,'0')}/campaign.json`;
+  const path=`../../editable/cte/${registry.entry(stage).folder}/campaign.json`;
   const response=await fetch(new URL(path,import.meta.url));
   if(!response.ok)throw Error('이 지도의 캠페인 배치 원천을 불러올 수 없습니다.');
   return response.json();
@@ -30,7 +31,7 @@ async function loadRestManifest(stage){
 
 let sourceIndex;
 export async function readEditorCampaign(stage,readManifest=loadRestManifest) {
-  if(!Number.isInteger(stage)||stage<1||stage>10)throw Error('연결된 1막 장 번호와 전장 ID를 확인하세요.');
+  if(!registry.has(stage))throw Error('연결된 1막 장 번호와 전장 ID를 확인하세요.');
   sourceIndex??=fetch(new URL('../../generated/cte-editor-quest-sources.json',import.meta.url))
     .then(response=>{
       if(!response.ok)throw Error('제작용 캠페인 원천을 불러올 수 없습니다. 정식 빌드를 실행하세요.');
@@ -61,8 +62,8 @@ export async function loadCteEditorField(catalog,input=sessionStorage.getItem(pa
   // Explicit terrain practice keeps the editor's original custom scenario.
   // Linked maps with a rest marker also retain its independent layout check.
   const stage=packet.campaign?.stage;
-  if(Number.isInteger(stage)&&stage>=1&&stage<=10&&
-    source.locations.some(row=>row.id===`rest-site-act1-${String(stage).padStart(2,'0')}`)){
+  if(registry.has(stage)&&
+    source.locations.some(row=>row.id===`rest-site-${registry.entry(stage).folder}`)){
     const manifest=await readManifest(stage);
     if(manifest.mapId===source.mapId){
       const rest=compileRestMetadata(stage,source.locations,manifest,packet.placements);

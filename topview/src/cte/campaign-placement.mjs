@@ -1,3 +1,4 @@
+import {campaign as registry} from './campaign-pilot.mjs';
 import {checkBehaviors} from '../monster-behavior.mjs';
 import {cteRuntimeMap} from './map.mjs';
 import {buildWorldCollision} from '../world3d-collision.mjs';
@@ -15,7 +16,7 @@ const SITE_MARKERS=new Set(['npc','ally','target','site','boss']);
 export function cteCampaignMap(packet,manifest,index) {
   const map=cteRuntimeMap(packet),{stage}=map.meta;
   const bad=(id,message)=>{throw Error(`CTE ${stage}장 ${id} · ${message}`);};
-  if(manifest?.schemaVersion!==1||manifest.stage!==stage||manifest.mapId!==packet.cte.mapId||!Number.isInteger(stage)||stage<1||stage>10)
+  if(manifest?.schemaVersion!==1||manifest.stage!==stage||manifest.mapId!==packet.cte.mapId||!registry.has(stage))
     bad('manifest','캠페인 배치 판본과 전장 ID가 다릅니다.');
   if(!manifest.anchors||!manifest.placements||!manifest.actorSites||!manifest.spawnSites||
     (stage===2&&!Array.isArray(manifest.convoy)))bad('manifest','배치 소켓과 호송 경유점을 확인하세요.');

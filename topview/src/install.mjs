@@ -1,3 +1,4 @@
+import {fieldPreview} from './rebirth/options.mjs';
 import {assignment} from './monster-behavior.mjs';
 import {activeTargets,traceQuestGlyph,questDisplayColor} from './field-signals.mjs';
 import {bindQuestPlan,observeQuestFeedback,recallQuest,canRecallQuest,hasQuestPlan,questStartsDialogue,questArrival,questWitnessReceipt,currentQuest,questSnapshot,selectQuest} from './cte/quest-guidance.mjs';
@@ -26,7 +27,7 @@ import {prepareMap3, projectBattle,map3SpawnActions} from './campaign-field.mjs'
 import {installChapterMotion} from './chapter-motion.mjs';
 import {bowPlane,actorBody} from './body.mjs';
 import {perspectiveAmount,minimapFootprint} from './perspective.mjs';
-import {CTE_CAMPAIGN,cteCampaignStages,cteCampaignPacketPath,matchesCteCampaignSave} from './cte/campaign-pilot.mjs';
+import {campaign,cteCampaignPacketPath,matchesCteCampaignSave} from './cte/campaign-pilot.mjs';
 import {updateTavernAudio} from './ui2-rest-audio.mjs';
 
 const G=globalThis, product=G.HonroTopview;
@@ -178,13 +179,13 @@ function bitmap(path,id){
   return bitmaps.get(path);
 }
 const fieldKey=(id,version)=>id+':'+version;
-const campaignField=id=>!product.cteEditorTest&&cteCampaignStages.includes(id);
-const defaultVersion=()=>editorTestVersion??CTE_CAMPAIGN;
+const campaignField=id=>!product.cteEditorTest&&campaign.has(id);
+const defaultVersion=id=>editorTestVersion??campaign.entry(id).campaign;
 const practiceVersion='practice';
 // A title/next-stage hint retains at most one compressed blob. A real
 // request streams directly if there was no hint and decodes only once.
 function campaignPacket(id,hint=false){
-  const prepared=loaded.get(fieldKey(id,CTE_CAMPAIGN));
+  const prepared=loaded.get(fieldKey(id,campaign.entry(id).campaign));
   if(prepared)return Promise.resolve(prepared.packet);
   const path=cteCampaignPacketPath(id);
   let row=campaignPackets.get(id);
@@ -210,12 +211,12 @@ async function loadField(id,version=defaultVersion(id),prefetch=false){
     destination=key;
     // Retire cold CPU packets before decoding the next large preview map.
     // Keep the requested field and any live rest/battle owner for handoff.
-    if(/^(rebirth-r3|genesis-g0)-/.test(document.documentElement.dataset.honroPreview))trimFields(0);
+    if(fieldPreview(document.documentElement.dataset.honroPreview))trimFields(0);
   }
   if(loaded.has(key))return loaded.get(key);
   if(loading.has(key))return loading.get(key);
   const promise=(async()=>{
-    const campaignCte=version===CTE_CAMPAIGN&&campaignField(id);
+    const campaignCte=campaignField(id)&&version===campaign.entry(id).campaign;
     const editorTest=version===editorTestVersion&&product.cteEditorTest;
     const practice=version===practiceVersion&&id===1;
     if(!campaignCte&&!editorTest&&!practice)throw Error('지원하지 않는 전장 요청입니다.');
@@ -300,8 +301,8 @@ product.openMapRest=async(id,host,classes,isCurrent)=>{
 product.prepareField=id=>loadField(id,defaultVersion(id),true);
 product.prefetchNextField=app=>{
   const b=app.engine?.b,id=Number(b?.honroStage);
-  if(!b||b.phase!=='won'||b.honroJourneyReplay||app.training||app.customMap||!inAct(id)||id>=10)return;
-  const next=G.HonroSplitCampaign?.active(b)&&!b.honroSplit.finished?b.honroSplit.nextStage:id+1;
+  if(!b||b.phase!=='won'||b.honroJourneyReplay||app.training||app.customMap||!campaign.has(id))return;
+  const next=G.HonroSplitCampaign?.active(b)&&!b.honroSplit.finished?b.honroSplit.nextStage:campaign.next(id);
   if(!campaignField(next)||!product.campaignRests?.[next]||loaded.has(fieldKey(next,defaultVersion(next))))return;
   setTimeout(()=>(G.requestIdleCallback??(f=>f()))(()=>{
     performance.mark('honro-next-field-prefetch',{detail:{stage:next}});
@@ -397,7 +398,7 @@ G.HonroTerrain.place=function(b,u,options){
 const top=G.HonroWorld.top;
 G.HonroWorld.top=function(b,x,y,...args){return b.honroTopview?(Number.isFinite(y)?y:space.point(map.meta.stage>1?'start':'cart-wave').y):top.call(this,b,x,y,...args);};
 const loader=G.HonroCampaignLoader;
-const inAct=id=>Number.isInteger(id)&&id>=1&&id<=10;
+
 const readStage=id=>Promise.all([campaignPacket(id),loader.ensureStage(id)]);
 product.resolveTitleRoute=async(app,kind)=>{
   const p=app.profile,b=p.honroBattle;
@@ -415,7 +416,7 @@ product.resolveTitleRoute=async(app,kind)=>{
     ?stills.prepareTitleStill(ending):G.HonroActEndings.preload(app,ending.stage)?.ready};
   const battle=kind==='continue'?b:null;
   const id=battle?.honroStage??rest.titleRestStage(app);
-  if(!inAct(id))return {};
+  if(!campaign.has(id))return {};
   return {id,kind:battle?'campaign':'rest',prepare:async()=>{
     if(battle){
       await Promise.all([loadField(id,defaultVersion(id)),loader.ensureStage(id)]);
@@ -433,15 +434,16 @@ product.prefetchOpeningRest=app=>{
   import('./rebirth/index.mjs').then(rebirth=>rebirth.warmRebirth()).catch(()=>{});
 };
 const journey=G.HonroJourneyContent, nativeNext=journey.next;
-journey.next=profile=>{const q=nativeNext(profile);return q&&inAct(q.stageId)?q:null;};
+journey.next=profile=>{const q=nativeNext(profile);return q&&campaign.has(q.stageId)?q:null;};
 G.HonroCampaignLoader={...loader,has(id,mode){
-  return !!(inAct(id)&&(mode!=='practice'||G.HonroTraining)&&loaded.get(fieldKey(id,mode==='practice'?practiceVersion:defaultVersion(id)))?.Scene.actorsReady&&loader.has(id));
+  return !!(campaign.has(id)&&(mode!=='practice'||G.HonroTraining)&&loaded.get(fieldKey(id,mode==='practice'?practiceVersion:defaultVersion(id)))?.Scene.actorsReady&&loader.has(id));
 },
   prewarmNext(id){
-    if(id<10){loader.prewarmNext(id);campaignPacket(id+1,true).catch(()=>{});}
+    const next=campaign.next(id);
+    if(next!==undefined){loader.prewarmNext(id);campaignPacket(next,true).catch(()=>{});}
   },
   hasBattleArt(b){
-    return loaded.get(fieldKey(b.honroStage,defaultVersion()))?.Scene.hasSavedActors(b);
+    return loaded.get(fieldKey(b.honroStage,defaultVersion(b.honroStage)))?.Scene.hasSavedActors(b);
   },
   async ensureBattleArt(b){
     G.HonroApp?.audio?.skills?.prepareScenery?.();
@@ -450,7 +452,7 @@ G.HonroCampaignLoader={...loader,has(id,mode){
   },
   async ensureStage(id,mode){
     G.HonroApp?.audio?.skills?.prepareScenery?.();
-    if(!inAct(id))throw Error('탑뷰 1막의 마지막 장은 소단 — 놓지 못한 밤입니다.');
+    if(!campaign.has(id))throw Error('탑뷰 1막의 마지막 장은 소단 — 놓지 못한 밤입니다.');
     const entry=G.HonroApp?.sceneEntry;
     try{
       await Promise.all([loadField(id,mode==='practice'?practiceVersion:defaultVersion(id)).then(chapter=>{
@@ -465,7 +467,7 @@ installChapterMotion(product);
 installCutsceneDirector(product);
 function prepare(b,stage,spatial) {
   if(b.honroTopview){
-    if(b.honroTopview!==1||!inAct(b.honroStage))throw Error('알 수 없는 탑뷰 지도 판본');
+    if(b.honroTopview!==1||!campaign.has(b.honroStage))throw Error('알 수 없는 탑뷰 지도 판본');
     return;
   }
   if(map.meta.cteCampaign&&b.mode==='campaign'){
@@ -795,13 +797,13 @@ product.configure=function(App) {
     this.scene?.disposeFieldInput?.();
     this.audio?.skills?.cancelQuest();
     const version=b.tvCteEditorTest?editorTestVersion
-      :b.mode==='practice'?practiceVersion:defaultVersion();
+      :b.mode==='practice'?practiceVersion:defaultVersion(b.honroStage);
     const chapter=selectField(b.honroStage,version);
-    if(version===CTE_CAMPAIGN&&!opts?.freshReport&&!matchesCteCampaignSave(b,chapter))
+    if(campaignField(b.honroStage)&&version===defaultVersion(b.honroStage)&&!opts?.freshReport&&!matchesCteCampaignSave(b,chapter))
       return this.discardBattle();
     if(chapter.elevationRevision)b.tvElevationRevision=chapter.elevationRevision;
     if(chapter.map.meta.cteCampaign){
-      b.tvCteCampaign=CTE_CAMPAIGN;b.tvCteMapId=chapter.packet.cte.mapId;
+      b.tvCteCampaign=campaign.entry(b.honroStage).campaign;b.tvCteMapId=chapter.packet.cte.mapId;
       b.tvCteBindingRevision=chapter.packet.campaign.bindingRevision;
       bindQuestPlan(b,chapter.packet.campaign.questPlan,opts?.freshReport===true);
     }
@@ -843,13 +845,13 @@ product.configure=function(App) {
   };
   P.launch=function(id=1,training=false,skill=null){
     if(product.cteEditorTest)return this.retry();
-    if(!inAct(id)||training&&id!==1){this.notify('탑뷰 1막은 소단의 동쪽 외문까지 이어집니다.');return;}
+    if(!campaign.has(id)||training&&id!==1){this.notify('탑뷰 1막은 소단의 동쪽 외문까지 이어집니다.');return;}
     if(G.HonroCampaignEntry.defer(this,id,()=>this.launch(id,training,skill),null,training?'practice':'campaign'))return;
     return launch.call(this,id,training,skill);
   };
   P.launchCteEditorTest=async function(){
     const id=editorTestRuntime.cteEditorStage();
-    if(!inAct(id))throw Error('연결된 1막 장 번호와 전장 ID를 확인하세요.');
+    if(!campaign.has(id))throw Error('연결된 1막 장 번호와 전장 ID를 확인하세요.');
     const entry=beginScene(this,()=>this===G.HonroApp,{id});
     try{
       const [chapter]=await Promise.all([loadField(id,editorTestVersion),loader.ensureStage(id)]);
