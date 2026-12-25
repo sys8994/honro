@@ -70,7 +70,8 @@ if(binding&&!hs.sodanCoop)add('binding',binding.id,binding.x+binding.w/2,binding
   }
   case'overwatch':complete=!!obj&&(b.honroTopview?G.HonroTopview.atExit(b,obj,b.honroMapAnchors.exit):obj.x>=exitX);summary=`상여 엄호 · 적 ${foes.length}명${pending?' / 뒤따르는 기척 있음':''}`;kinds=['objective','exit'];break;
   case'ledger':if(hs.ledger){const w=withdrawal=G.HonroTopview?.ledgerWithdrawal?.(b)||{inside:0,total:heroes.length,threats:foes};complete=w.total>0&&w.inside===w.total&&!w.threats.length;summary=`장부를 지켜 휘겸 곁으로 철수 · ${w.inside}/${w.total}명${w.threats.length?' · 추격 적 '+w.threats.length+'명':''}`;if(!ruleOnly&&w.actor)add('exit','ledger-rally',w.actor.x,w.actor.y-w.actor.h/2,'휘겸 · 철수 지점',{unitId:w.actor.id,arrivalRadius:w.radius});kinds=['exit'];break;}complete=false;summary=b.units.some(u=>u.honroMidboss&&!u.dead)?'나루장승을 경계하며 움막의 장부 찾기':'나루 움막의 장부를 찾기';kinds=hs.ledger?[]:b.honroAct1SiteRevision===1?['interact']:['interact','midboss'];break;
-  case'defend':{const rounds=Math.max(1,(st.holdRounds||6)-1);complete=b.round>=rounds+1;summary=`피란민 통로 보호 · ${Math.min(rounds,b.round-1)}/${rounds}턴`;kinds=['objective'];break;}
+  case'defend':{const walk=G.HonroTopview?.refuge?.(b);if(walk){complete=walk.safe===walk.total;summary=`피란민 대피 · ${walk.safe}/${walk.total}명`;kinds=walk.inside?['objective']:[];break;}
+   const rounds=Math.max(1,(st.holdRounds||6)-1);complete=b.round>=rounds+1;summary=`피란민 통로 보호 · ${Math.min(rounds,b.round-1)}/${rounds}턴`;kinds=['objective'];break;}
   case'seals':complete=!left.length;summary=left.length?(st.id===5?(hs.ritual?.active?'물틈이 열렸다 · 고리쇠 내구도 '+durability(left[0]):'담허로 받이진에 접근 · 의식 한 번 시작'):'받이진을 지키며 절벽 틈 고리쇠 파괴'):'고리쇠 파괴 완료 · 물길 안정화';kinds=left.length?(st.id===5&&!hs.ritual?.active?['interact']:['seal']):[];break;
   case'rescue':{const mid=b.units.find(u=>u.honroMidboss&&!u.dead);const engine=G.HonroApp?.engine;
    litterArrived=!!hs.rescued&&!!obj&&(b.honroTopview?
@@ -94,7 +95,9 @@ if(binding&&!hs.sodanCoop)add('binding',binding.id,binding.x+binding.w/2,binding
 }
 function protectedActors(b,st){
  const protectedUnits=[],objective=b.units.find(u=>u.id==='objective');
- if(objective)protectedUnits.push({unit:objective,lost:!!objective.dead});
+ // A gate is lost only with somebody still behind it.
+ const walk=G.HonroTopview?.refuge?.(b);
+ if(objective&&(!walk||walk.inside))protectedUnits.push({unit:objective,lost:!!objective.dead});
  if(st?.objective==='ledger'&&b.tvCteCampaign){
   const unit=G.HonroTopview.ledgerAlly(b);
   protectedUnits.push({unit,lost:!unit});
@@ -135,7 +138,7 @@ const briefings={
  1:[],
  2:[['설오','행렬이 저 아래 길을 통과할 때까지 높은 놈부터 끊겠습니다.',{focus:'objective'}]],
  3:[['담허','장부는 움막 안에 있겠지. 먼저 길에 붙은 것부터 떼어내세.']],
- 4:[['휘겸','피란민이 나올 때마다 내가 문 앞에서 맞겠소. 그 길로 몰리는 놈들을 막아주시오.',{focus:'objective'}]],
+ 4:[],
  5:[],
  6:[['휘겸','운반대는 내가 붙들겠소. 앞길을 열어주시오.',{focus:'objective'}]],
  7:[['안내','주민 곁으로 이동한 뒤 구조하세요.',{kind:'guide'}]],
@@ -144,7 +147,7 @@ const briefings={
  10:[]
 };
 function lines(app){const fallback=app.engine.heroesAlive()[0]?.name||'설오';return(briefings[app.stage.id]||[]).map(([who,text,meta])=>[app.canSpeak(who)?who:fallback,text,meta]);}
-const guides={1:'고개 끝의 도착 지점으로 이동하세요. 적을 모두 처치할 필요는 없습니다.',2:'상여가 도착 지점에 닿도록 앞길을 엄호하세요. 길에서 떨어진 적은 남아도 됩니다.',3:'장부 곁에서 장부를 확인하세요. 확보 후 한 턴 동안 일행을 지키며 철수합니다.',4:'피란민이 빠져나가는 여덟 턴 동안 문을 지키세요. 남은 적 수와 관계없이 대피가 끝나면 완료됩니다.',5:'담허로 물길진에 들어가 물길을 비트세요. 진을 유지하는 동안 주박목을 파괴하고, 적 행동이 두 번 끝날 때까지 일행을 보호하세요.',6:'운반대에 접근하고 교각귀를 제압한 뒤 도착 지점까지 호송하세요.',7:'세 주민 곁에서 구조하세요. 가까운 위협이 구조를 막을 수 있습니다. 모두 구한 뒤 적 행동이 두 번 끝날 때까지 주민을 보호하세요.',8:'결박을 끊고 빈 상여 본체를 제압하세요. 한 턴 동안 원혼을 수습하면 주변 적이 남아도 완료됩니다.',9:'두 받이진을 설치한 뒤 두 턴 동안 유지하세요. 진을 준비하고 생존하는 것이 목표입니다.',10:'두 받이진을 활성화하고 ‘소단의 주박’으로 표시된 대상을 공격하세요. 협력 전의 공격은 소단을 쓰러뜨리지 않고 주박을 약화시킵니다. 협력이 시작되면 소단을 향한 공격을 멈추세요. 소단은 혼매듭을 붙들어 이동·공격할 수 없습니다. 밀려드는 적을 막으며 최소 여섯 차례의 적 턴이 끝날 때까지 소단을 보호하세요. 여섯 턴 뒤 동행 셋을 동쪽 외문 너머로 이동시키세요. 소단은 스스로 따라옵니다. 네 사람이 모두 문을 통과해야 완료됩니다.'};
+const guides={1:'고개 끝의 도착 지점으로 이동하세요. 적을 모두 처치할 필요는 없습니다.',2:'상여가 도착 지점에 닿도록 앞길을 엄호하세요. 길에서 떨어진 적은 남아도 됩니다.',3:'장부 곁에서 장부를 확인하세요. 확보 후 한 턴 동안 일행을 지키며 철수합니다.',4:'문을 나온 피란민은 스스로 화톳불까지 걷고, 적이 가까우면 멈춥니다. 문 안에 사람이 남아 있는 동안 북문이 무너지지 않게 하세요.',5:'담허로 물길진에 들어가 물길을 비트세요. 진을 유지하는 동안 주박목을 파괴하고, 적 행동이 두 번 끝날 때까지 일행을 보호하세요.',6:'운반대에 접근하고 교각귀를 제압한 뒤 도착 지점까지 호송하세요.',7:'세 주민 곁에서 구조하세요. 가까운 위협이 구조를 막을 수 있습니다. 모두 구한 뒤 적 행동이 두 번 끝날 때까지 주민을 보호하세요.',8:'결박을 끊고 빈 상여 본체를 제압하세요. 한 턴 동안 원혼을 수습하면 주변 적이 남아도 완료됩니다.',9:'두 받이진을 설치한 뒤 두 턴 동안 유지하세요. 진을 준비하고 생존하는 것이 목표입니다.',10:'두 받이진을 활성화하고 ‘소단의 주박’으로 표시된 대상을 공격하세요. 협력 전의 공격은 소단을 쓰러뜨리지 않고 주박을 약화시킵니다. 협력이 시작되면 소단을 향한 공격을 멈추세요. 소단은 혼매듭을 붙들어 이동·공격할 수 없습니다. 밀려드는 적을 막으며 최소 여섯 차례의 적 턴이 끝날 때까지 소단을 보호하세요. 여섯 턴 뒤 동행 셋을 동쪽 외문 너머로 이동시키세요. 소단은 스스로 따라옵니다. 네 사람이 모두 문을 통과해야 완료됩니다.'};
 // Saved historical/custom maps may intentionally lack the new recovery root.
 function guideFor(app){const b=app.engine?.b;if(G.HonroStage5Waterfall?.active(b))return G.HonroStage5Waterfall.guide;
  if(b&&requiresWoodcutter(b))return '나무꾼의 증언을 들은 뒤 고개 끝 능선까지 이동하세요.';let text=guides[app.stage.id];

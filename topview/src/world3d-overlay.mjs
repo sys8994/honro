@@ -502,7 +502,7 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
   ui.save();ui.globalAlpha*=healthAlpha;
   for(const entry of scene.cutscene?[]:actors.values()){
     const {u,body,renderFoot}=entry;
-    if(u.dead||u.hp<=0||u.honroVisualOnly||!e.playerSpiritVisible(u))continue;
+    if(u.dead||u.hp<=0||u.honroVisualOnly||u.honroSheltered||!e.playerSpiritVisible(u))continue;
     const head=scene.screenXYZ({x:renderFoot.x,y:renderFoot.z,z:renderFoot.y+(body.size+6)/40});
     if(head.depth<=.1||head.x<-35||head.x>lens.w+35||head.y<-10||head.y>lens.h)continue;
     if(!(scene.questActorVisibility?.get(u.id)??scene.actorVisible(entry)))continue;

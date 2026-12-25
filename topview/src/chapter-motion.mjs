@@ -1,5 +1,6 @@
 import {center} from './terrain.mjs';
 import {standClear} from './cte/standing-room.mjs';
+import {installRefuge} from './cte/refuge.mjs';
 
 const alive=u=>u&&!u.dead&&u.hp>0;
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -69,6 +70,8 @@ export function installChapterMotion(product){
       break;
     }return traveled;
   }
+  product.follow=follow;
+  installRefuge(product);
   const origin=(e,u)=>e.b?.tvCteCampaign&&e.walkOrigin?e.walkOrigin(u):center(u);
   const metre=e=>e.combat3d?.scale??e.b?.tvCteScale??150;
   // Where the front handles are: ahead of the litter, toward whoever holds
@@ -370,8 +373,15 @@ export function installChapterMotion(product){
     return {x:(x-origin[0])*unitsPerMeter,y:(y-origin[1])*unitsPerMeter};
   };
   // Between two pictures people change places without being seen to.
-  product.storyPlace=(app,u,to,look)=>{
-    const e=app.engine,dest=product.space.free(to,u.r),ground=dest&&product.space.surface({x:dest.x,y:dest.y});
+  // `top`: on whatever stands there (a deck), not beside it.
+  product.storyPlace=(app,u,to,look,top=false)=>{
+    const e=app.engine;
+    if(top){
+      if(!e.placeWorldActor?.(u,{xyz:e.combat3d.toWorld(to.x,to.y)},true))return false;
+      if(look)e.face(u,look.x-to.x,look.y-to.y);
+      return true;
+    }
+    const dest=product.space.free(to,u.r),ground=dest&&product.space.surface({x:dest.x,y:dest.y});
     if(!ground)return false;
     const at={x:dest.x,y:dest.y+u.h/2,z:ground.z,surfaceId:ground.surfaceId};
     Object.assign(u,{x:at.x,y:at.y,vx:0,vy:0,moving:0,tvCteSupport:{...dest,z:ground.z,surfaceId:ground.surfaceId}});

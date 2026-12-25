@@ -2,6 +2,7 @@ import {carryRebirth,closeBowGrip,outlineActor,rebirthModel,rebirthPeople} from 
 import {HumanFace,faceMood} from './human-face.mjs';
 import {BeastBreath,BeastPresence,dressBeast} from './rebirth/m1/beasts.mjs';
 import {beastFiles,beastManifest,beastModel,beastSpecies} from './rebirth/m1/bestiary.mjs';
+import {dressFolk,folk,folkManifest,poseFolk} from './rebirth/act1/folk.mjs';
 import {applyShadowPolicy,dynamicShadowLayer} from './world3d-shadow.mjs';
 import {casterDraw,staffSkill,staffCastOrigin,staffReach} from './caster-motion.mjs';
 import {firstPersonHold,firstPersonHoldFrame} from './first-person-hold.mjs';
@@ -63,6 +64,7 @@ export function battleModels(packet,party){
   for(const table of [manifest.actorSites,manifest.spawnSites]){
     for(const [id,{kind,role}] of Object.entries(table)){
       if(kind==='site')continue;
+      if(manifest.refuge?.people[id]){models.add(manifest.refuge.people[id].body);continue;}
       const species=['ally','target','boss','npc'].includes(kind)?undefined:kind;
       models.add(displayModel({id,honroType:species,role},stage));
     }
@@ -90,6 +92,7 @@ const staticModels=new Set(['refuge_gate','field_stretcher','binding_wood','bind
 const wardrobe={2:{'ally-bokman':'bokman'},6:{'ally-ropeguard':'nowi'},
   7:{'resident-1':'deoksu','resident-3':'chilbok'}};
 function displayModel(unit,stage){
+  if(unit.folk)return unit.folk;
   const cast=wardrobe[stage];
   if(cast&&!unit.tvCteActorModel&&!unit.partyKind&&!unit.honroObjectiveTarget&&Object.hasOwn(cast,unit.id))
     return cast[unit.id];
@@ -168,12 +171,23 @@ async function readLibrary(base,art,cast){
   if(!response.ok)throw Error('3D world character manifest '+response.status);
   const manifest=await response.json();
   beastManifest(manifest);
+  folkManifest(manifest);
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), models=new Map(), pending=new Map();
   const stats={hits:0,misses:0,decoded:0};
   function load(kind){
     if(!Object.hasOwn(manifest,kind))return Promise.reject(Error('Unknown world actor '+kind));
     if(pending.has(kind)){stats.hits++;return pending.get(kind);}
     stats.misses++;
+    if(folk[kind]){
+      // Dressed from the bodies that are there already.
+      const {from,walk=from}=folk[kind];
+      const task=Promise.all([load(from),load(walk)]).then(([body,gait])=>{
+        const model=dressFolk({scene:cloneSkeleton(body.scene),animations:[...body.animations]},kind,gait);
+        model.clips=new Map(model.animations.map(clip=>[clip.name,clip]));
+        models.set(kind,model);return model;
+      }).catch(error=>{pending.delete(kind);throw error;});
+      pending.set(kind,task);return task;
+    }
     const root=staticModels.has(kind)?new URL('assets/world3d/act1/',base):assets;
     let reborn=cast?.has(kind);
     const resource=new URL((kind==='funeral_bier'?'funeral-bier':beastSpecies(kind))+'.glb',root);
@@ -1169,7 +1183,7 @@ class WorldActors extends ActorMotion {
           layers.stride={phase:subject.phase,meters,floor};
         }else entry.walkLock=null;
         if(acting)layers.gestures=[{name:acting.pose,weight:acting.weight,rest:blocking.rest},
-          ...(blocking.carried??[]).map(k=>({name:k.pose,weight:k.weight,rest:(k.rest??0)*k.weight}))];
+          ...(blocking.carried??[]).map(k=>({name:k.pose,weight:k.weight,rest:(k.rest??0)*k.weight,seated:k.seated}))];
         else if(subject.balance)layers.gestures=[{weight:0,rest:subject.compression,additive:subject.balance}];
         const sockets=actorGeometry(u,b.honroStage).sockets;
         const action=hpx?.action;
@@ -1212,6 +1226,8 @@ class WorldActors extends ActorMotion {
           entry.beast.attend(entry,seconds,{aware,on:hunting&&aware?this.quarry(b,entry):null,dt,clip:subject.clip,at:entry.stagger*.7,reduced});
           entry.beast.pose(entry,seconds,entry.sample,reduced);
         }
+        if(folk[kind])poseFolk(entry,{state:subject.physical||acting?.stride!=null?null:u.tvRefuge?.at,seconds,
+          stride:subject.clip==='Walk'?subject.phase:null});
         if(kind==='sodan'&&u.side===0)this.sodanToolFrame(entry,u,subject,inputPose&&u===preparing&&!acting,
           charging?chargePower:null,chargeSkill,dt,seconds,scene);
         if(resolveLens&&u===chargeActor){

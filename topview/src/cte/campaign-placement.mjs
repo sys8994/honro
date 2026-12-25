@@ -1,5 +1,6 @@
 import {campaign as registry} from './campaign-pilot.mjs';
 import {checkBehaviors} from '../monster-behavior.mjs';
+import {readRefuge} from './refuge.mjs';
 import {cteRuntimeMap} from './map.mjs';
 import {buildWorldCollision} from '../world3d-collision.mjs';
 
@@ -106,9 +107,10 @@ export function cteCampaignMap(packet,manifest,index) {
     anchor(id);
     if(!Number.isFinite(radius)||radius<=0||radius>8)bad(id,'이벤트 반경을 미터로 지정하세요.');
   }
+  const refuge=readRefuge(manifest,{anchor,bad});
   const questDestination=manifest.questDestination;
   if(questDestination)anchor(questDestination.id);
   return {...map,behaviors:manifest.behaviors,questDestination,meta:{...map.meta,cteCampaign:true},anchors,placements:{...manifest.placements},
-    actorSites:readSites(manifest.actorSites),spawnSites:readSites(manifest.spawnSites),convoy,waveSites,crossingMarkers,
+    actorSites:readSites(manifest.actorSites),spawnSites:readSites(manifest.spawnSites),convoy,waveSites,crossingMarkers,...(refuge&&{refuge}),
     campaignPlacement:{...campaign,triggerRadii,eventRounds:manifest.eventRounds??{}}};
 }

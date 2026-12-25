@@ -99,6 +99,7 @@ export const MONSTER_KINDS:Readonly<Record<string,MonsterKind>>=Object.freeze({
   // Allied NPCs share the same growth curve. M3: bases of the Act 1 allies were raised so that the
   // slower HP growth (.30 -> .20) keeps their HP at the levels they appear (e.g. 협력 소단 L11 1100).
   'ally-guard':ally('동맹 경비',624,1.164,BLADE),'ally-porter':ally('동맹 짐꾼',352,.841,BLADE),'ally-healer':ally('동맹 치유',295,.439,RITE),
+  'ally-refugee':ally('피란민',240,.1,BLADE),
   'ally-scout':ally('동맹 척후',469,.905,BLADE),'ally-archer':ally('동맹 궁수',469,.905,BLADE),'ally-ritualist':ally('동맹 의례',469,.83,RITE),
   'ally-daoist':ally('동맹 도사',558,1.17,DAOIST),'ally-medium':ally('동맹 무당',152,.67,MEDIUM),
   'npc-damheo':ally('담허',401,.988,DAOIST),'npc-hwigyeom':ally('휘겸',706,1.272,BLADE),'npc-sodan':ally('소단',367,.778,MEDIUM)
