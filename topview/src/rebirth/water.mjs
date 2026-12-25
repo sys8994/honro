@@ -114,7 +114,13 @@ const foam=falls=>`
   // Clear over the stones, tea-dark in the pools.
   // Even where it is calm, drawn-out threads of froth show which way it goes.
   rbFoam=max(rbFoam,smoothstep(.585,.68,lace)*smoothstep(.42,.66,waterNoise(vRbAt.xz*.8+3.))*.42*smoothstep(.03,.09,rbDepth)*(1.-rbSteep));
-  vec3 body=mix(${falls?'vec3(.016,.023,.020),vec3(.004,.009,.010)':'rbShallow,rbDeep'},smoothstep(.05,.75,rbDepth));
+${falls?'':`  // Near the eye froth is a mesh of bubbles, not a white patch.
+  float rbNear=1.-smoothstep(.010,.040,length(fwidth(vRbAt.xz)));
+  if(rbNear*rbFoam>.01){
+    float mesh=waterNoise(vRbAt.xz*23.+vec2(rbT*.9,-rbT*.6))*.55+waterNoise(vRbAt.xz*53.-vec2(rbT*.8,rbT*1.1))*.45;
+    rbFoam*=mix(1.,.30+.80*smoothstep(.30,.68,mesh+.20*rbFoam),rbNear);
+  }
+`}  vec3 body=mix(${falls?'vec3(.016,.023,.020),vec3(.004,.009,.010)':'rbShallow,rbDeep'},smoothstep(.05,.75,rbDepth));
   float clear=1.-exp(-rbDepth*6.5);
   diffuseColor.rgb=mix(body,vec3(.30,.335,.34),rbFoam);
   float rbEdge=smoothstep(0.,.10,rbShore+rbDepth*1.8)*(1.-rbOwn);

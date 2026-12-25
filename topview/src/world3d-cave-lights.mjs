@@ -102,8 +102,10 @@ const V=THREE.Vector3;
 const flameColor=new THREE.Color(0xffae62),emberColor=new THREE.Color(0xff7438),cinderColor=new THREE.Color(0xff4219);
 const lamps={
   stone_lantern:[.20,6.6,4.25],'tavern-eave-lantern':[.13,8.4,4.8],
-  'pine-torch':[.38,7.1,4.4],'cave-oil-lamp':[.13,2.6,3.8],
+  'pine-torch':[.38,15,8],'cave-oil-lamp':[.13,2.6,3.8],
   'cave-candle':[.08,1.1,2],'cave-work-lamp':[.16,3.6,3.8],
+  // Its flames are drawn by rebirth/act1/hearths.mjs.
+  watch_fire:[0,22,10],
   // Dark until the battle lights it: the level comes from rebirth/m1.
   'pass-lamp':[.15,15,8.2],
 };
@@ -112,7 +114,7 @@ function fixture(p,i){
   const stone=asset==='stone_lantern',eave=asset==='tavern-eave-lantern';
   const kept=asset==='pass-lamp';
   const at=kept?new V(x,z+1.45*scale,y):stone?new V(x,z+.871*1.26*scale,y).add(new V(.0,0,.113*scale).applyAxisAngle(new V(0,1,0),rotation)):
-    eave?new V(x,z+.18*scale,y):asset==='pine-torch'?new V(x,z+1.54*scale,y):caveFlamePosition(p);
+    eave?new V(x,z+.18*scale,y):asset==='pine-torch'?new V(x,z+1.54*scale,y):asset==='watch_fire'?new V(x,z+.66*scale,y):caveFlamePosition(p);
   const light=at.clone();
   if(eave)light.add(new V(.0,-.13,.38).applyAxisAngle(new V(0,1,0),rotation));
   return {id:p.id,kept,parent:p.mount?.parent,at,light,style:lamps[asset],steady:p.visual?.practicalLight,phase:i*2.4,scale};
@@ -227,7 +229,7 @@ export function cavePracticalLights(world,renderer){
         const k=kept?levelOf?.(id)??0:steady?1:Math.min(1,gain*1.35);
         if(k<=0)continue;
         light(origin,k*power,reach,time,phase);
-        if(k>.04&&at.distanceToSquared(camera.position)<=80**2&&visible(at))
+        if(h&&k>.04&&at.distanceToSquared(camera.position)<=80**2&&visible(at))
           display.flame(at,h*scale*Math.sqrt(k),time,phase);
       }
       for(const f of scenery?.heat.values()??b?.fires??[]){

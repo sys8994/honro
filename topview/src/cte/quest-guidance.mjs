@@ -47,6 +47,7 @@ export function questArrival(b){
 const collected=(b,step,result,source)=>({source,done:!!source?.collected});
 const readFacts=Object.freeze({
   dialogue:(b,step,result,source)=>({source,done:b.honroState.completedStory?.[step.eventCompletion]===true}),
+  follow:(b,step,result,source)=>({source,done:!!b.honroState.flags['event:'+step.ref.id]}),
   arrival:(b,step,result,source)=>({source,done:result.objectiveReady}),
   collect:(b,step,result,source)=>({source,done:!!source?.collected||!!b.honroState.ledger}),
   install:collected,
@@ -58,6 +59,8 @@ const readFacts=Object.freeze({
   escort:(b,step,result,source)=>({source,done:step.bearer?!!result.litterArrived:result.objectiveReady}),
   roundGuard:(b,step,result,source)=>({source,done:result.objectiveReady||b.round>step.count,
     progress:counter(b.round-1,step.count,'라운드')}),
+  refuge:(b,step,result,source)=>{const walk=G.HonroTopview.refuge(b);
+    return {source,walk,done:!walk||walk.safe>=walk.total,progress:counter(walk?.safe??0,step.count,'대피')};},
   wait:(b,step,result)=>({done:result.complete,progress:counter(result.settlementProgress??0,result.settleRounds||step.count,'적 행동 종료'),
     threats:result.objectiveReady&&!result.complete?G.HonroTopview.pressingNear?.(b)??undefined:undefined}),
   cooperation:b=>({done:!!b.honroState.sodanCoop}),
@@ -110,6 +113,15 @@ function present(b,step,f,group,app,candidates){
       const pace=(b.honroState.carriagePauseUntilRound??-1)>=b.round?'paused':e&&G.HonroTopview.convoyPace(e);
       detail=pace==='paused'?'상여가 멈춰 있습니다.':pace==='threat'?'가까운 위협으로 상여가 천천히 이동합니다.':'상여의 종착지 · '+step.destinationName;
     }
+  }
+  if(type==='refuge'&&f.walk){
+    const {inside,held}=f.walk;
+    // The gate is worth holding only while somebody is still behind it.
+    if(!inside)marks.shift();
+    detail=held.length?koreanParticle(held.length===1?held[0].name:'피란민 '+held.length+'명','이','가')+' 적 때문에 멈췄습니다.':
+      inside?'문 안에 '+inside+'명이 남아 있습니다.':'모두 문을 나와 화톳불로 걷고 있습니다.';
+    for(const u of held)add(u.id,u,'rescue',u.name,{unit:u});
+    if(inside&&alive(actor)){const hp=targetHp(actor,'체력');detail+=' · 북문 '+hp.unit+' '+hp.value+'/'+hp.max;}
   }
   if(type==='evacuation'){
     detail=f.threats?.length?'어귀 가까이 적 '+f.threats.length+'명이 남아 있습니다.':'소단은 뒤따라옵니다.';
@@ -176,7 +188,7 @@ export function currentQuest(b,result,app,candidates){
   for(const phase of bound.plan){
     group=phase.map(step=>({step,facts:facts(b,step,result)}));
     for(const {step,facts} of group)if(facts.done){done.add(step.id);past.push({id:step.id,text:step.title,done:true});}
-    available=group.filter(({step,facts})=>!facts.done&&(!step.after||done.has(step.after)));
+    available=group.filter(({step,facts})=>!facts.done&&(!step.after||done.has(step.after))&&(!step.seen||b.honroState.flags?.['event:'+step.seen]));
     if(available.length)break;
   }
   if(!available.length)return {title:result.complete?'목표 완료':'완료 처리 중',targets:[],choices:[],past,conditions:[]};

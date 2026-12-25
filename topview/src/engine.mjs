@@ -156,7 +156,7 @@ export function spatialEngine(C,space,projection,world) {
       // The three households are separate encounters. A captive can take damage,
       // but cannot activate the encounter before the party comes to rescue them.
       const separateHouseholds=(b.tvCteCampaign||b.tvMap3)&&b.honroStage===7;
-      return b.units.filter(v=>!v.dead&&v.hp>0&&(v.side===0||v.honroAlly||v.id==='objective')&&
+      return b.units.filter(v=>!v.dead&&v.hp>0&&(v.side===0||v.honroAlly||v.id==='objective')&&!v.honroSheltered&&
         (!separateHouseholds||!v.honroCivilian));
     }
     refreshActivation(){

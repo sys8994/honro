@@ -332,7 +332,7 @@ export function createGround(packet,art,opening=true,land=null){
     rbArea:{value:new THREE.Vector4(ox,oy,1/W,1/H)},rbYard:{value:new THREE.Vector3(yard?.x??ox-20,yard?.y??oy-20,8)}};
   const material=kind=>{
     const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:0,side:kind==='rock'?THREE.DoubleSide:THREE.FrontSide});
-    m.name='REBIRTH '+kind;m.userData.rbSolid=true;
+    m.name='REBIRTH '+kind;m.userData.rbSolid=true;m.vertexColors=kind==='deck';
     m.customProgramCacheKey=()=>'rebirth-ground-'+kind;
     m.onBeforeCompile=shader=>groundShader(shader,uniforms,kind);
     return m;
@@ -436,7 +436,8 @@ function groundShader(shader,uniforms,kind){
       rbN=normalize(vRbNormal)*(gl_FrontFacing?1.:-1.);
       rbDx=dFdx(vRbWorld);rbDy=dFdy(vRbWorld);
       vec2 at=(vRbWorld.xz-rbArea.xy)*rbArea.zw;
-      vec4 mask=texture2D(rbMask,at);
+      // Earth carried on to a bridge knows its own middle and rim: the map below is water.
+      vec4 mask=${kind==='deck'?'vec4(vColor.r,0.,0.,vColor.g)':'texture2D(rbMask,at)'};
       float outside=max(max(-at.x,at.x-1.),max(-at.y,at.y-1.));
       float inMap=1.-smoothstep(0.,.02,outside);
       mask=mix(vec4(0.,0.,0.,.82),mask,inMap);
@@ -457,7 +458,7 @@ function groundShader(shader,uniforms,kind){
       float turf=smoothstep(.40,.62,broad*.62+mid*.30+(mask.a-.62)*.42);
       float soil=mask.r,bank=smoothstep(.12,.75,mask.b),bare=max(mask.g*.96,smoothstep(.25,.46,slope+(broad-.5)*.24));
       float leafy=smoothstep(.30,.52,broad*.5+mid*.5),grassy=turf*.92,above=max(bank,bare);
-      vec4 lane=mix(vec4(1.,.5,.5,0.),texture2D(rbLane,at),inMap);
+      vec4 lane=${kind==='deck'?'vec4(vColor.b,.5,.5,0.)':'mix(vec4(1.,.5,.5,0.),texture2D(rbLane,at),inMap)'};
       float cart=lane.a,walk=max(0.,lane.r*${laneReach.toFixed(2)}+mix((mid-.5)*.95+(broad-.5)*.30,(mid-.5)*.16,cart));
       rbStack=vec4(0.,0.,0.,.5);rbTilt=vec3(0.);rbRough=.95;
       if(max(soil,above)<=rbFull){
@@ -519,6 +520,7 @@ function groundShader(shader,uniforms,kind){
       rbStack.rgb*=mix(vec3(.64,.67,.72),vec3(1.12,1.04,.92),smoothstep(.28,.72,broad))*mix(.80,1.14,smoothstep(.25,.75,mid));
       diffuseColor.rgb*=rbStack.rgb;
     }`)
+    .replace('#include <color_fragment>',kind==='deck'?'':'#include <color_fragment>')
     .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(rbRough+(.5-rbStack.a)*.12,.05,1.);')
     .replace('#include <normal_fragment_maps>',`
       normal=normalize(mat3(viewMatrix)*normalize(rbN+rbTilt));`)

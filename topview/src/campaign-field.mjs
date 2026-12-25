@@ -2,6 +2,7 @@ import {assignment} from './monster-behavior.mjs';
 import {riverLocations} from './river-chapters.mjs';
 import {center} from './terrain.mjs';
 import {placeLamps} from './rebirth/m1/pass-rules.mjs';
+import {addRefugees} from './cte/refuge.mjs';
 
 const G=globalThis;
 
@@ -69,6 +70,13 @@ export function prepareMap3(b,space,stage){
     b.units.push(u);
   }
   G.HonroMonsterRoster?.prepareField?.(b);
+  if(space.map.refuge){
+    addRefugees(b,space.map,G.HonroWorld.ally);
+    b.honroMarkers=b.honroMarkers.filter(m=>m.type!=='hauntHabitat');
+    // What is said when fear stops them, when the first have sat down, and once everybody is out.
+    for(const [id,after] of [['refuge-held','refuge-halt'],['refuge-first','refuge-safe'],['refuge-last','refuge-out']])b.honroEvents.push({id,when:{after},action:null,text:'',lines:[],once:true});
+  }
+  if(space.map.approach)b.honroEvents.push({id:space.map.approach.event,when:{},action:null,text:'',lines:[],once:true});
   if(b.honroStage===1){
     for(const [id,key] of Object.entries({shrine:'witness',lookout:'more',woodcutter:'witness'})){
       b.honroMapAnchors[id]??={};
@@ -124,6 +132,22 @@ function projectMap3Events(b,space){
       if(event.id==='midboss-stage3-seen')event.when={region:region(event.id,'midboss-stage3',1750)};
       if(event.id==='transfer')event.when={region:region(event.id,'ledger',900)};
     }
+    if(event.id===map.approach?.event)event.when={any:[map.approach.anchor,...(map.approach.also??[])]
+      .map(id=>({region:region(event.id,id,map.approach.radius*campaign.unitsPerMeter)}))};
+    // Down there nothing looks at people who keep still. What comes, comes once the
+    // litter is on its way: from behind, then over the climb, then down it.
+    if(b.honroStage===6){
+      const reached={'midboss-stage6-seen':'haul-2','bridge-crows':'haul-5','bridge-boars':'haul-10'}[event.id];
+      if(reached){
+        const leg=map.convoy.findIndex(waypoint=>near(waypoint,space.point(reached))<.01);
+        if(leg<0)throw Error('Missing litter waypoint '+reached);
+        event.when={rescued:true,progress:leg};
+        // One post among others until somebody comes close, or the way leads past it.
+        if(event.id==='midboss-stage6-seen')event.when={any:[{region:region(event.id,'midboss-stage6',900)},event.when]};
+      }
+    }
+    // The crows come over the lip of the fall at whoever has crossed the water.
+    if(b.honroStage===5&&event.id==='pine-flight-warning')event.when={region:region(event.id,'shoreShot',900)};
     if(Number.isInteger(campaign.eventRounds?.[event.id]))event.when={round:campaign.eventRounds[event.id],...(event.when.after?{after:event.when.after}:null)};
     const socket=b.honroStage===1&&event.id==='cart'?'cart-wave':event.id;
     const actions=map3SpawnActions(space,socket);
@@ -208,6 +232,8 @@ export function projectBattle(b,space){
     if(!dest)throw Error(map.meta.title+' · 배치할 발점 없음 '+u.id);
     Object.assign(u,{x:dest.x,y:dest.y+u.h/2,spawnX:dest.x,spawnY:dest.y+u.h/2,vx:0,vy:0,tvHeading:{x:u.side===1?-1:1,y:0}});
     if(authored?.heading){u.tvHeading={...authored.heading};u.facing=u.tvHeading.x<0?-1:1;}
+    if(authored?.gaze)u.tvGaze={...authored.gaze};
+    if(authored?.name)u.name=authored.name;
     const ground=space.surface({x:dest.x,y:dest.y,surfaceId:p.surfaceId});
     if(ground&&!flying)u.tvCteSupport={...dest,z:ground.z,surfaceId:ground.surfaceId};
     if(flying&&Number.isFinite(authored?.airZ))u.tvCteAirZ=authored.airZ;

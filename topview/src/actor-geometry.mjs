@@ -14,10 +14,10 @@ const namedModels={
 const aliases={
   human:'possessed',possessedArcher:'possessed',villager:'village_woman',
   villager_woman:'village_woman',civilian:'field_stretcher',gate:'refuge_gate',bier:'empty_bier',
-  ally:'woodcutter',porter:'baeksan',medium:'medium',resident:'village_woman',beast:'hound',
+  ally:'woodcutter',porter:'baeksan',medium:'medium',resident:'village_woman',refugee:'village_woman',beast:'hound',
 };
 const aliasProfiles={possessedArcher:'possessed',villager:'villager',villager_woman:'villager',
-  civilian:'villager',gate:'fixed',bier:'empty_bier',ally:'human',porter:'porter',resident:'villager'};
+  civilian:'villager',gate:'fixed',bier:'empty_bier',ally:'human',porter:'porter',resident:'villager',refugee:'villager'};
 const profileModels={
   human:'possessed',possessedGuard:'possessed',gateMaster:'warden',archerMaster:'possessed',
   archiveFiend:'shade',kilnFiend:'mourner',resonance:'ghost',echo:'ghost',bellCluster:'ghost',

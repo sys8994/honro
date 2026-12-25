@@ -649,7 +649,7 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
       continue;
     }
     // A rebuilt footbridge brings its own boards: its deck stays for picking only.
-    if(key==='cteDeck'&&rebirth?.bridges?.size){
+    if((key==='cteDeck'||key==='caveDeckStone')&&rebirth?.bridges?.size){
       const rest=rebirth.otherDecks(geometry);
       applyShadowPolicy(mesh,'none');mesh.updateMatrixWorld();
       if(localGround&&indexed)ground.push(mesh);

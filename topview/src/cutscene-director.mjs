@@ -1,4 +1,4 @@
-import {act1Cutscenes,villageThreadRoofs} from './act1-cutscenes.mjs';
+import {act1Cutscenes} from './act1-cutscenes.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {fieldZoom} from './perspective.mjs';
 import {center} from './terrain.mjs';
@@ -47,9 +47,7 @@ function target(engine,ref,context,shot=false){
       const p=engine.combat3d.waterfall?.target;
       return p&&{world:{...p,z:p.z+1.1}};
     }
-    const roof=at==='villageThread'&&space&&villageThreadRoofs(space.map)[0];
-    const object=roof&&space.map.objects.find(o=>o.id===roof);
-    const p=object?{x:object.x*space.cell,y:object.y*space.cell}:markerId?b.honroMarkers?.find(m=>m.id===markerId):
+    const p=markerId?b.honroMarkers?.find(m=>m.id===markerId):
       at==='$gate'?G.HonroSodanWithdrawal.gate(b):
       space?.map.anchors[at]&&space.point(at);
     if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y))return {...p,
@@ -89,8 +87,8 @@ function block(engine,action,context){
   const {u,world}=actor,to=aim?.world;
   const angle=to&&distance(to,world)>.04?Math.atan2(to.x-world.x,to.y-world.y):null;
   const step=localStep(engine,u,world,to,action.step);
-  const {pose,clip,rest,hold,loop}=action;
-  return {id:u.id,angle,step,pose,clip,rest,hold,loop};
+  const {pose,clip,rest,seated,hold,loop}=action;
+  return {id:u.id,angle,step,pose,clip,rest,seated,hold,loop};
 }
 
 function direction(a,b){return Math.atan2(Math.sin(b-a),Math.cos(b-a));}
@@ -159,11 +157,11 @@ export class Director {
     if(!revisited)for(const action of beat?.acts||[]){
       const resolved=block(app.engine,action,this.context);
       if(resolved){
-        const {id,pose,clip,rest,hold,loop}=resolved,kept=this.kept.get(id);
+        const {id,pose,clip,rest,seated,hold,loop}=resolved,kept=this.kept.get(id);
         resolved.before=this.headings.get(id);
         this.actors.set(id,resolved);
         if(resolved.angle!=null)this.headings.set(id,resolved.angle);
-        if(hold)this.kept.set(id,{pose,clip,rest,loop,from:this.clock,past:kept&&{...kept,until:this.clock,past:null}});
+        if(hold)this.kept.set(id,{pose,clip,rest,seated,loop,from:this.clock,past:kept&&{...kept,until:this.clock,past:null}});
         else if(kept&&(pose||clip))kept.until??=this.clock;
       }
     }

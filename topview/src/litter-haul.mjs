@@ -1,5 +1,5 @@
-import {applyShadowPolicy} from './world3d-shadow.mjs';
 import {THREE} from '../characters/world-api.mjs';
+import {createPatient} from './rebirth/act1/patient.mjs';
 
 // Stage 6 litter (2026-12-16). Its hauler stands between the front shafts,
 // hands low at his sides; the litter hangs from those hands and its back
@@ -27,35 +27,13 @@ function gripPose(rig){
   return l.add(rig.getObjectByName('handR').getWorldPosition(V)).multiplyScalar(.5);
 }
 
-// The wounded villager under a quilt, head bandaged on the pillow. A few
-// plain shapes read at tactical distance; shared, never per-frame.
-let woundedParts=null;
-function woundedFigure(){
-  woundedParts??=(()=>{
-    const mat=(color,roughness=.92)=>new THREE.MeshStandardMaterial({color,roughness,metalness:0});
-    return {quilt:new THREE.CapsuleGeometry(.2,1.0,4,10),fold:new THREE.CylinderGeometry(.215,.215,.18,12,1),
-      head:new THREE.SphereGeometry(.105,14,10),hair:new THREE.SphereGeometry(.112,14,8,0,Math.PI*2,0,Math.PI*.55),
-      band:new THREE.TorusGeometry(.104,.026,6,16),
-      quiltMat:mat(0x4f5a66),foldMat:mat(0xcfc7b1),skin:mat(0xb58a6c,.8),hairMat:mat(0x1d1a18),bandMat:mat(0xe9e3d2)};
-  })();
-  const P=woundedParts,group=new THREE.Group();group.name='litter-wounded';
-  const add=(geometry,material,at,rotation=[0,0,0],scale=[1,1,1])=>{
-    const mesh=new THREE.Mesh(geometry,material);mesh.position.set(...at);mesh.rotation.set(...rotation);mesh.scale.set(...scale);
-    applyShadowPolicy(mesh);group.add(mesh);return mesh;
-  };
-  add(P.quilt,P.quiltMat,[0,.5,-.16],[Math.PI/2,0,0],[1.05,1,.55]);
-  add(P.fold,P.foldMat,[0,.505,.45],[Math.PI/2,0,0],[1.06,1,.62]);
-  add(P.head,P.skin,[0,.56,.7],[0,0,0],[1,.92,1.05]);
-  add(P.hair,P.hairMat,[0,.565,.725],[1.2,0,0]);
-  add(P.band,P.bandMat,[0,.585,.69],[1.3,0,0]);
-  group.userData.litterWounded=true;
-  return group;
-}
-
-export function poseLitterHaul(entries,b){
+// Whose body the wounded has (rebirth/act1/folk.mjs); battleModels loads it with the litter.
+export const CARRIED='folk-carried';
+export function poseLitterHaul(entries,b,models,seconds){
   if(b?.honroStage!==6)return;
   const litter=entries.get('objective');
-  if(litter?.kind==='field_stretcher'&&!litter.wounded){litter.wounded=woundedFigure();litter.root.add(litter.wounded);}
+  if(litter?.kind==='field_stretcher'&&!litter.wounded&&models?.has(CARRIED)){litter.wounded=createPatient(models.get(CARRIED));litter.root.add(litter.wounded);}
+  litter?.wounded?.userData.breathe(seconds);
   const id=b.honroState?.rescued&&b.honroState.litterHauler;
   const car=entries.get('objective'),unit=b.units.find(u=>u.id==='objective');
   const holder=id&&entries.get(id),hauler=id&&b.units.find(u=>u.id===id);

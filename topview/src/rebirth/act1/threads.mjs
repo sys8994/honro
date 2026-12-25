@@ -5,8 +5,9 @@ import {wind} from '../foliage.mjs';
 // hangs in its own weight, shivers without any wind, and from far away it still
 // reads as one line. Map metres: [east, south, height].
 // row: {a, b, sag, group, knots:[0..1], bells:[0..1]}
-// `pull(group,{slack,shiver,length})`: metres let out, metres of trembling, how
-// much of the cord is still there (counted from `a`).
+// `pull(group,{slack,shiver,length,drift,from})`: metres let out, metres of
+// trembling, how much of the cord is still there (counted from `a`), and how far
+// what it is tied to has moved: `drift` (a Vector3) carries end `b`, or `a`.
 const SIDES=5,GROUPS=8,RED=[.46,.013,.014],BRONZE=[.27,.17,.062];
 export function createThreads(rows,{radius=.0058}={}){
   const at=[],out=[],cord=[],tint=[],index=[];
@@ -39,16 +40,17 @@ export function createThreads(rows,{radius=.0058}={}){
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(at,3));geometry.setAttribute('normal',new THREE.Float32BufferAttribute(out,3));
   geometry.setAttribute('_cord',new THREE.Float32BufferAttribute(cord,4));geometry.setAttribute('color',new THREE.Float32BufferAttribute(tint,3));geometry.setIndex(index);
-  const pulls=Array.from({length:GROUPS},()=>new THREE.Vector4(0,.0035,1,0)),line={value:.0006};
+  const pulls=Array.from({length:GROUPS},()=>new THREE.Vector4(0,.0035,1,0)),moved=Array.from({length:GROUPS},()=>new THREE.Vector4()),line={value:.0006};
   const material=new THREE.MeshStandardMaterial({name:'RB_red_cord',vertexColors:true,roughness:.86,metalness:0});
   material.userData.rbDressed=true;material.customProgramCacheKey=()=>'rebirth-red-cord';
   material.onBeforeCompile=shader=>{
-    Object.assign(shader.uniforms,wind,{rbPull:{value:pulls},rbLine:line});
-    shader.vertexShader=`attribute vec4 _cord;uniform vec4 rbPull[${GROUPS}];uniform float rbLine;uniform vec4 rbWind;varying vec3 vCord;\n`+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+    Object.assign(shader.uniforms,wind,{rbPull:{value:pulls},rbMoved:{value:moved},rbLine:line});
+    shader.vertexShader=`attribute vec4 _cord;uniform vec4 rbPull[${GROUPS}],rbMoved[${GROUPS}];uniform float rbLine;uniform vec4 rbWind;varying vec3 vCord;\n`+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
       {
         vec4 pull=rbPull[int(_cord.w+.5)];
         float bow=4.*_cord.x*(1.-_cord.x),t=rbWind.z,beat=.5+.5*sin(t*.83+_cord.w*2.1+_cord.x*3.);
-        transformed.y-=pull.x*bow;
+        vec4 moved=rbMoved[int(_cord.w+.5)];
+        transformed.y-=pull.x*bow;transformed+=moved.xyz*mix(_cord.x,1.-_cord.x,moved.w);
         transformed+=vec3(sin(t*31.+_cord.y*9.),cos(t*27.+_cord.y*7.3),sin(t*23.+_cord.y*8.1))*pull.y*(.25+bow)*beat*step(.002,_cord.x*(1.-_cord.x));
         transformed.xz+=rbWind.xy*rbWind.w*bow*.03*sin(t*1.7+_cord.y*.6);
         float away=length((modelViewMatrix*vec4(transformed,1.)).xyz),wide=clamp(rbLine*away/_cord.z,1.,3.8);
@@ -63,7 +65,7 @@ export function createThreads(rows,{radius=.0058}={}){
   mesh.name='REBIRTH red cord';mesh.frustumCulled=false;mesh.raycast=()=>{};mesh.matrixAutoUpdate=false;mesh.receiveShadow=true;
   return {
     mesh,
-    pull(group,{slack,shiver,length}={}){const p=pulls[group];if(slack!==undefined)p.x=slack;if(shiver!==undefined)p.y=shiver;if(length!==undefined)p.z=length;},
+    pull(group,{slack,shiver,length,drift,from='b'}={}){const p=pulls[group];if(drift)moved[group].set(drift.x,drift.y,drift.z,from==='a'?1:0);if(slack!==undefined)p.x=slack;if(shiver!==undefined)p.y=shiver;if(length!==undefined)p.z=length;},
     // Never thinner than about a pixel and a half on this screen.
     update(camera,pixels){line.value=.72*2*Math.tan(camera.fov*Math.PI/360)/Math.max(1,pixels);},
     dispose(){geometry.dispose();material.dispose();},

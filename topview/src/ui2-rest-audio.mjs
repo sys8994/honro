@@ -6,7 +6,8 @@ const steps=[1,2,3,4,5].map(n=>'step-'+n);
 const safe={evening:.19,canopy:.022,fire:.18};
 const ominous={evening:0,canopy:.31,fire:0};
 const woodland=['branch','gust','sparse-cricket','gust'];
-const waterfall={asset:'river',gain:.21,radius:30};
+// A great fall carries far past the rocks that hide it, but only its low part does.
+const waterfall={asset:'river',gain:.21,radius:30,reach:95,carried:.7};
 const departureCues=[['crossing',.13,'gust',.17]];
 const recordings=[...tavernFiles,'songbird','cascade'];
 // Rest and movement use the same weather. Exposed ridges leave space for wind,
@@ -53,16 +54,21 @@ function samples(audio,ids){
   for(const id of ids)void sample(audio,id);
   return decoded.get(audio.context);
 }
-function voice(audio,buffer,volume,{loop=false,rate=1,pan=0,spatial=false}={}){
+// Hertz let through, from behind a mountain (0) to in front of the water (1).
+const muffledAt=open=>430*40**open;
+function voice(audio,buffer,volume,{loop=false,rate=1,pan=0,spatial=false,muffled=false}={}){
   const {context,master}=audio,source=context.createBufferSource(),gain=context.createGain();
   const stereo=(pan||spatial)&&context.createStereoPanner?context.createStereoPanner():null;
+  const filter=muffled?context.createBiquadFilter?.():undefined;
   source.buffer=buffer;source.loop=loop;source.playbackRate.value=rate;
-  gain.gain.value=volume;source.connect(gain);
+  gain.gain.value=volume;
+  if(filter){filter.type='lowpass';filter.Q.value=.3;filter.frequency.value=muffledAt(0);source.connect(filter);filter.connect(gain);}
+  else source.connect(gain);
   if(stereo){stereo.pan.value=pan;gain.connect(stereo);stereo.connect(master);}
   else gain.connect(master);
   source.start();
-  return {source,gain,stereo,stop(){try{source.stop();}catch{}},disconnect(){
-    source.disconnect();gain.disconnect();stereo?.disconnect();
+  return {source,gain,stereo,filter,stop(){try{source.stop();}catch{}},disconnect(){
+    source.disconnect();filter?.disconnect();gain.disconnect();stereo?.disconnect();
   }};
 }
 function session(app){
@@ -345,7 +351,7 @@ export function waterEmitter(packet,collision){
     const surface=packet.cte.volumeSurfaceId;
     const roof=packet.cte.volumeRegion&&collision?
       (x,y)=>collision.support(x,y,Infinity,f=>f.landable&&f.surfaceId===surface)?.z:undefined;
-    return {...fall,cells,roof,asset:'cascade',level:regions[stage]?.flow,radius:waterfall.radius};
+    return {...fall,cells,roof,asset:'cascade',level:regions[stage]?.flow,radius:waterfall.radius,reach:waterfall.reach};
   }
   const water=packet.surfaces?.water;
   if(!packet.hydrology?.reaches?.length||!water?.length)return;
@@ -372,7 +378,12 @@ export function waterMix(source,aim,camera){
       peak=Math.max(peak,w);total+=w*w;
       pan+=w*w*(x*basis[0]+y*basis[2])/Math.max(3,d);
     }
-    return {gain:source.level*peak*(1-.38*cave),pan:clamp(pan/(total||1),-.75,.75)*(1-.3*cave),cave};
+    let open=1;
+    if(source.reach){
+      const x=source.x-aim.x,y=source.y-aim.z,d=Math.hypot(x,y,source.z-aim.y),far=waterfall.carried*(1-smooth(source.radius*.5,source.reach,d));
+      if(far>peak){open=peak/far;pan+=far*far*(x*basis[0]+y*basis[2])/Math.max(3,d);total+=far*far;peak=far;}
+    }
+    return {gain:source.level*peak*(1-.38*cave),pan:clamp(pan/(total||1),-.75,.75)*(1-.3*cave),cave,open};
   }
   // Three.js Y is HPX Z. Listener follows the view focus, not camera height.
   const dx=source.x-aim.x,dy=source.y-aim.z,dz=source.z-aim.y,d=Math.hypot(dx,dy,dz);
@@ -394,10 +405,11 @@ export function createWaterAmbience(source){
       // Decode can only populate the shared cache. A fresh, audible update owns start.
       const asset=source.asset??waterfall.asset,buffer=samples(audio,[asset]).get(asset);
       if(!buffer)return;
-      current=voice(audio,buffer,0,{loop:true,rate:source.rate,pan:mix.pan,spatial:true});
+      current=voice(audio,buffer,0,{loop:true,rate:source.rate,pan:mix.pan,spatial:true,muffled:!!source.reach});
       current.source.onended=current.disconnect;current.goal=0;
     }
     fade(current,mix.gain,.15);
+    current.filter?.frequency.setTargetAtTime(muffledAt(mix.open),audio.context.currentTime,.2);
     current.stereo?.pan.setTargetAtTime(mix.pan,audio.context.currentTime,.07);
   }};
 }
@@ -425,11 +437,12 @@ export function travelSound(entry,m,model,strike){
   if(Math.floor(prev/stride)!==Math.floor(m.gait/stride))return {strike:Math.floor(m.gait/stride)};
 }
 export function actorFoley(app,entry,m,u,model,strike,camera){
-  // A rig strike can arrive between two simulation ticks.
-  const lead=u.id===app.engine.active?.id;
-  const cue=(lead||u.side===0&&!u.summoned)&&!m?.slip&&!m?.flying?
+  // A rig strike can arrive between two simulation ticks. In a talk nobody
+  // is the player's own, and only those who walk through it are heard.
+  const strolling=!!app.dialogue&&!!entry.strolling,lead=!app.dialogue&&u.id===app.engine.active?.id;
+  const cue=(strolling||lead||u.side===0&&!u.summoned)&&!m?.slip&&!m?.flying?
     Number.isInteger(strike)&&{strike}:travelSound(entry,m,model,strike);
-  if(!cue||app.dialogue||app.done||app.modal?.classList.contains('open')||document.hidden)return;
+  if(!cue||app.dialogue&&!strolling||app.done||app.modal?.classList.contains('open')||document.hidden)return;
   const at=entry.root.position,ear=app.scene?.soundFocus??camera?.position;
   const dx=ear?at.x-ear.x:0,dz=ear?at.z-ear.z:0,d=Math.hypot(dx,dz);
   if(!lead&&d>24)return;

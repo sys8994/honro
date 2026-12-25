@@ -47,27 +47,34 @@ const afterglow={...evening,sun:c(.74,.70,.92),strength:4.6,direction:polar(-150
 
 // 04 · Before the north gate at cock-crow: frost, smoke of fires burnt low, then a pale sun.
 const watchNight={...summit,strength:5.0,fill:2.6,environment:2.1,direction:polar(-70,36),fogShape:[.017,.16,0,.0021],farWood:[20,56,.72,.34],hollow:[-6,1,0,1]};
-const frost={...evening,sun:c(.70,.80,1),strength:4.7,direction:polar(-34,27),skySun:polar(-20,.8),
-  sky:c(.27,.38,.56),ground:c(.17,.20,.23),fill:3.9,environment:2.9,
-  zenith:c(.018,.042,.108),middle:c(.105,.140,.215),rim:c(.30,.27,.30),glow:c(.48,.31,.25),ember:c(.62,.27,.16),
-  cloudLit:c(.42,.36,.42),cloudShade:c(.080,.094,.142),starlight:.24,
-  fogColor:c(.112,.142,.190),fogGlow:c(.40,.35,.35),fogShape:[.017,.16,0,.0024],fogPhase:[.62,.50,6],
-  farWood:[26,62,.30,.16],shaft:c(.12,.13,.15),ridgeSun:c(1.0,.78,.78),ridgeSky:c(.25,.31,.43),
-  shadowsTint:c(-.005,.002,.011),lightsTint:c(.008,.004,-.004),saturation:1.08,exposure:1.76,outline:c(1.2,1.6,1.9)};
+const frost={...evening,sun:c(.60,.76,1),strength:4.3,direction:polar(-34,27),skySun:polar(-20,.8),
+  sky:c(.23,.37,.60),ground:c(.14,.18,.22),fill:3.5,environment:2.6,
+  zenith:c(.010,.028,.092),middle:c(.050,.092,.185),rim:c(.245,.245,.295),glow:c(.64,.38,.24),ember:c(.92,.35,.15),
+  cloudLit:c(.36,.30,.35),cloudShade:c(.044,.062,.112),starlight:.30,
+  fogColor:c(.066,.098,.156),fogGlow:c(.36,.29,.28),fogShape:[.012,.16,0,.0019],fogPhase:[.62,.50,8],
+  farWood:[26,62,.34,.14],shaft:c(.10,.12,.15),ridgeSun:c(.86,.66,.66),ridgeSky:c(.20,.28,.44),
+  shadowsTint:c(-.006,.001,.013),lightsTint:c(.008,.004,-.004),saturation:1.10,exposure:1.78,outline:c(1.2,1.6,1.9)};
 const paleSun={...sunrise,sun:c(1,.72,.50),strength:6.4,direction:polar(-32,18),fill:2.9,
   sky:c(.38,.48,.64),rim:c(.60,.47,.40),fogColor:c(.235,.260,.305),fogGlow:c(.86,.60,.42),fogShape:[.012,.15,0,.0017],hollow:[-6,1,0,1],saturation:1.06,exposure:1.36};
 const villageMorning={...goldMist,direction:polar(-38,28),hollow:[-6,1,0,1],fogShape:[.0082,.14,0,.0012]};
 
-// 05 · Sun in the spray.
-const spray={...morning};
-const sprayHigh={...morning,direction:polar(38,42),skySun:polar(38,42),sun:c(1,.90,.72),strength:7.4,exposure:1.05};
+// 05 · Sun in the spray: clear morning, cold shade under the rock, mist still lying on the water.
+const spray={...morning,sun:c(1,.89,.72),strength:7.3,direction:polar(24,27),skySun:polar(22,20),
+  sky:c(.38,.58,.84),ground:c(.20,.27,.26),fill:2.6,environment:2.45,
+  zenith:c(.054,.165,.375),middle:c(.22,.40,.59),rim:c(.66,.72,.74),glow:c(1.02,.86,.62),ember:c(1.10,.76,.46),
+  cloudLit:c(1.86,1.62,1.36),cloudShade:c(.29,.37,.46),
+  fogColor:c(.225,.350,.425),fogGlow:c(.86,.77,.58),fogShape:[.0076,.13,0,.0011],fogPhase:[.68,.52,6],
+  hollow:[1.5,1.9,.022,2.4],shaft:c(.35,.31,.23),ridgeSun:c(4.0,3.3,2.4),ridgeSky:c(.39,.54,.75),ridgeHaze:[.00029,.72,.70,0],
+  shadowsTint:c(-.008,.003,.014),lightsTint:c(.006,.003,-.006),saturation:1.10,contrast:1.18,exposure:1.14,outline:c(.64,.72,.74)};
+const sprayHigh={...spray,sun:c(1,.93,.80),strength:7.7,direction:polar(40,44),skySun:polar(40,40),fill:2.35,
+  sky:c(.42,.62,.84),fogColor:c(.245,.385,.455),fogGlow:c(.74,.72,.60),fogShape:[.0052,.12,0,.0008],hollow:[.9,1.6,.012,2.4],shaft:c(.28,.27,.21),exposure:1.06};
 
 // 06 · Noon over the gorge: the widest sky of the act.
-const highDay={...daylight,sun:c(1,.93,.80),strength:7.6,direction:polar(-58,56),skySun:polar(-58,56),
-  sky:c(.42,.62,.80),ground:c(.30,.29,.23),fill:2.2,environment:2.3,
+const highDay={...daylight,sun:c(1,.92,.78),strength:10.2,direction:polar(-52,50),skySun:polar(-52,50),
+  sky:c(.40,.62,.84),ground:c(.30,.28,.21),fill:1.75,environment:1.85,
   zenith:c(.050,.165,.385),middle:c(.23,.42,.60),rim:c(.60,.72,.76),cloudLit:c(2.0,1.92,1.80),cloudShade:c(.34,.42,.50),
-  cloudShape:[.46,.78,.34],fogColor:c(.27,.41,.50),fogGlow:c(.62,.66,.62),fogShape:[.0044,.06,-20,.00066],fogPhase:[.58,.26,8],
-  hollow:[-34,9,.018,6],ridgeSun:c(3.6,3.3,2.8),ridgeSky:c(.42,.60,.78),ridgeHaze:[.00026,.72,.62,0],exposure:1.02,contrast:1.18,saturation:1.08};
+  cloudShape:[.40,.80,.34],fogColor:c(.25,.40,.51),fogGlow:c(.62,.66,.62),fogShape:[.0030,.06,-20,.00050],fogPhase:[.58,.26,8],
+  hollow:[-34,9,.018,6],ridgeSun:c(3.6,3.3,2.8),ridgeSky:c(.42,.60,.78),ridgeHaze:[.00026,.72,.62,0],exposure:1.0,contrast:1.20,saturation:1.14};
 const windDay={...highDay,sun:c(1,.88,.70),direction:polar(-112,50),skySun:polar(-112,50),cloudShape:[.55,.86,.38],rim:c(.66,.70,.68),exposure:1.05};
 
 // 07 · A hill village in the last sun, hearth smoke over the terraces.

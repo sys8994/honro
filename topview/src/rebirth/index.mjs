@@ -25,7 +25,9 @@ import {createHour} from './m1/hour.mjs';
 import {createPlaceSound,writeLoops} from './m1/place-sound.mjs';
 import {beyondPainted,createVista} from './m1/vista.mjs';
 import {createFalls} from './m1/falls.mjs';
+import {createFalls as createLateFalls} from './act1/falls.mjs';
 import {createHero,loadHero,openHero,otherDecks,ownedBridges} from './m1/hero.mjs';
+import {createSpans} from './act1/spans.mjs';
 import {withHero} from './m1/hero-layout.mjs';
 import {PASS} from './m1/pass.mjs';
 
@@ -72,9 +74,13 @@ export async function openRebirth(packet){
   const props=createArtSet([...sets,pieces?.kit??kit?.models],ground,packet.placements,{drape:kit?.drape,sculpts:land?.sculpts});
   const tavern=createTavern(inn,props,look);
   if(tavern)for(const id of innPlacements)if(!/lantern/.test(id)||props.tiers('eave_lantern'))props.hidden.add(id);
+  // Where the river leaves the map it goes on; no curtain of water hangs there.
+  const gone=new Set(opening?[]:packet.hydrology?.outlets?.filter(o=>!o.to).map(o=>o.id));
+  const falls=opening?null:createLateFalls(packet.falls?.filter(f=>!gone.has(f.id)),look);
   // What lives in this place: path lamps and log chutes, or a chapter's own scene.
-  const pass=opening?createPassArt(packet,props,look,ground):holdScene(scene,{packet,props,look,ground,land});
+  const pass=opening?createPassArt(packet,props,look,ground):holdScene(scene,{packet,props,look,ground,land,falls,kit,wind:own?.wind??1});
   if(opening)writeLoops();
+  const spans=kit&&createSpans(packet,ground,kit.binder);
   const air=createAir(look);
   let wood=null;
   (inn||sets[3]).scene.traverse(o=>{if(!wood&&o.isMesh&&o.material.name==='RB_wood_old'&&o.material.normalMap)wood=o.material;});
@@ -113,8 +119,7 @@ export async function openRebirth(packet){
       finish(finish){const shaped=ground.shape(finish.ground);ground.paint(finish);return {...finish,ground:shaped};},
       material:key=>key==='cteGround'?ground.material('ground'):key==='bodyRock'||key==='cliff'||(!opening&&key==='cteSteep')?ground.material('rock'):key==='water'?waterMaterial(opening?PASS.falls:null,land?.plunges,land?.water):null,
       current:geometry=>runRiver(geometry,land?.rivers),
-      // Where the river leaves the map it goes on; no curtain of water hangs there.
-      falls:list=>{const gone=opening?[]:packet.hydrology?.outlets?.filter(o=>!o.to).map(o=>o.id);return gone?.length?list?.filter(f=>!gone.includes(f.id)):list;},
+      falls:list=>list?.filter(f=>!gone.has(f.id)&&!falls?.owns(f)),
       rock:opening&&(positions=>sculptRock(positions,(x,z)=>beyond(x,z)?.5:.06,(x,z)=>beyond(x,z)?1.6:.42)),
       dress(group,spatial,meshes){
         const t0=performance.now();
@@ -133,18 +138,20 @@ export async function openRebirth(packet){
         if(kit)group.add(kit.group);
         if(land?.walls)group.add((facing=createFacing(land.walls,props,ground)).group);
         if(opening)group.add((vista=createVista(ground,look,art.crowns,tavern?.lamps)).group,createFalls(PASS.falls,ground,look).group);
+        if(falls)group.add(falls.group);
+        if(spans)group.add(spans.group);
         if(tavern)group.add(tavern.group);
         if(pieces){hero=createHero(pieces,{ground,look,pass:PASS,packet,props});group.add(hero.group);rebirth.hero=hero;}
         rebirth.buildMs=performance.now()-t0;meshes.push(ring);
       },
-      bridges:pieces?ownedBridges(packet):null,otherDecks:opening?geometry=>otherDecks(packet,geometry):null, // drawn by m1/hero-span.mjs
+      bridges:pieces?ownedBridges(packet):spans?.owned,otherDecks:geometry=>otherDecks(packet,geometry,spans?.owned), // drawn by m1/hero-span.mjs and act1/spans.mjs
       timber:wood&&(material=>timberMaterial(material,wood)),
       textures:ground.textures,
     },
     sky:world=>createRebirthSky(world,art,look),
     dispose(){
       pass?.dispose();hero?.dispose();vista?.dispose();
-      cover?.dispose();air.dispose();facing?.dispose();props.dispose();kit?.dispose();tavern?.dispose?.();
+      cover?.dispose();air.dispose();facing?.dispose();falls?.dispose();spans?.dispose();props.dispose();kit?.dispose();tavern?.dispose?.();
       if(globalThis.__rb?.rebirth===rebirth)delete globalThis.__rb;
     },
     sound:opening?createPlaceSound:null,
@@ -213,7 +220,7 @@ export async function openRebirth(packet){
           wind.rbWind.value.z=humanClock.hmTime.value=time;if(own)wind.rbWind.value.w=rebirth.breeze;tavern?.update(time,camera.position);
           cover?.update(camera);forest?.update?.(camera);air.update(camera);hero?.update(clock,camera,above);vista?.update(clock,camera,pass?.air());
           environment.blend(Math.max(0,night));
-          pipeline.shadowLight=sun;
+          pipeline.shadowLight=sun;if(sun)falls?.light(sun.color,sun.intensity,lampPoint.copy(sun.position).sub(sun.target.position));
           // From above, the air between lens and ground is not scenery: clear it
           // and let the light gather where the player is looking.
           camera.getWorldDirection(lampPoint);

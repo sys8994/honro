@@ -71,9 +71,7 @@ export function fireDisplay(group){
         gl_Position=projectionMatrix*c;
       }`,
     fragmentShader:`varying vec2 at;
-      void main(){gl_FragColor=sRGBTransferEOTF(vec4(.73,.26,.038,.38*pow(max(0.,1.-length(at)),2.8)));
-        #include <colorspace_fragment>
-      }`
+      void main(){gl_FragColor=vec4(.78,.34,.105,.34*pow(max(0.,1.-length(at)),2.8));}`
   }),96);
   halo.frustumCulled=false;halo.raycast=()=>{};halo.count=0;group.add(halo);owned.push(halo);
   function begin(){for(const mesh of owned)mesh.count=0;}

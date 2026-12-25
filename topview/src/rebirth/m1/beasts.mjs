@@ -267,7 +267,7 @@ export class BeastPresence{
   // before it; then the head comes up and stays on him. `aware` is the field's
   // own answer, `on` his place (world point), `tug` the seconds since the
   // harness bell rang for the one that has it in its teeth.
-  attend(entry,time,{aware,on,dt,clip='Idle',tug,at=0,reduced=false}){
+  attend(entry,time,{aware,on,high=.26,dt,clip='Idle',tug,at=0,reduced=false}){
     if(aware&&!this.aware)this.found=this.mind?time+at:time;
     this.aware=aware;
     const up=aware&&time>=this.found,quiet=clip==='Idle';
@@ -281,7 +281,7 @@ export class BeastPresence{
       const off=turned(Math.atan2(dx,dz),rotation.y),behind=smoothstep(Math.abs(off),2.2,2.9);
       const rise=Math.atan2(on.y-position.y-this.nature.muzzle[1]*scale.y,Math.max(1,Math.hypot(dx,dz)));
       mind.turn=ease(mind.turn,clamp(off,-reach,reach)*(1-behind),6);
-      mind.lift=ease(mind.lift,clamp(rise,-.32,.26),6);
+      mind.lift=ease(mind.lift,clamp(rise,-.32,high),6);
     }
     this.tug=tug;
   }
