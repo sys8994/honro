@@ -19,7 +19,7 @@ const poses={
   // Both arms about something too thick for them.
   embrace:{torso:[.05,0,0],head:[-.06,0,0],to:{armL:[-1.46,0,.72],foreL:[-.22,0,-.24],armR:[-1.46,0,-.72],foreR:[-.22,0,.24]}},
   // A hand over the brow against the light.
-  shade:{torso:[.02,0,0],head:[.10,0,0],to:{armR:[-1.22,0,-.06],foreR:[-2.06,0,.52]}},
+  shade:{torso:[.02,0,0],head:[.10,0,0],to:{armR:[-1.85,0,-.25],foreR:[-1.6,0,.8]}},
   bowLow:{torso:[.10,0,.09],head:[.18,0,0],leftArm:[.26,0,-.08]},
   resolve:{torso:[-.08,0,-.11],head:[-.13,.06,0],rightArm:[-.13,0,-.12]},
   bowHead:{torso:[.32,0,0],head:[.30,0,0],leftArm:[.15,0,-.10],rightArm:[.09,0,.08]},

@@ -8,7 +8,7 @@ const leave={anchor:start,eye:[7.4,-1.6,1.7],look:[-3.4,2.6,1],fov:48,to:{eye:[6
 const light={anchor:turn,eye:[-7,2.4,2],look:[20,.6,3.6],fov:52,to:{eye:[-3,1.6,2],look:[20,.4,3.8],fov:46},over:12};
 const under={anchor:mouth,eye:[-7.4,2.2,1.5],look:[13.6,-2.6,5.6],fov:62,to:{eye:[-2.6,1.6,1.5],look:[13.6,-2.8,7],fov:58},over:12};
 // They come out with a hand over their eyes; the dark is behind them.
-const back={anchor:mouth,eye:[8.8,3,1.8],look:[-5,-.4,.2],fov:50,to:{eye:[6.6,2.3,1.6],look:[-5,-.4,-.1],fov:44},over:9};
+const back={anchor:mouth,eye:[7.2,2.5,1.7],look:[-5,-.4,0],fov:48,to:{eye:[5.2,1.9,1.55],look:[-5,-.4,-.1],fov:44},over:9};
 const dazzled=[mason,son,okbun,child,mansu,pupil].map(who=>act(who,out,'shade',0,{hold:true}));
 // Nothing of the house is left but what was stone.
 const site={anchor:anchor('trace-hearth'),eye:[-5.6,-5.4,2.7],look:[1.4,2.6,.4],fov:48,to:{eye:[-4.4,-4.4,2.3],look:[1.2,2.6,.4],fov:44},over:10};
