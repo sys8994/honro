@@ -28,7 +28,7 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
   const plan={seed,play,grid:{...grid,cell},masses:[],trails:[],shelves:[],forms:[],caves:[],chasms:[],streams:[],pools:[],ponds:[],
     galleries:[],tunnels:[],bridges:[],pads:[],mounds:[],touches:[],grain:cave?{relief:0,swell:.9,rib:1.5,bed:.8,layer:2.4,dip:[.05,.03]}:{relief:8,swell:3.2,rib:1.25,bed:.62,layer:3.1,dip:[.03,.02]}};
   const crags=[],autoCrags=[],raw=[],props=[],wild=[],hangs=[],locations=[],routes=[],painters=[],structures=[],missing=[],stood=[];
-  const story={anchors:{},actorSites:{},spawnSites:{},placements:{},triggerRadii:{},veils:[],rest:null};
+  const story={anchors:{},actorSites:{},spawnSites:{},placements:{},triggerRadii:{},veils:[],bends:[],rest:null};
   let land;
   const dirty=()=>{if(land)throw Error('높이를 읽은 뒤에는 지형을 바꿀 수 없습니다. ground()를 뒤로 옮기세요.');};
   const settleLand=()=>land??=sculpt(plan);
@@ -85,7 +85,7 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
     /** A thing in two states at one place: before the flag, and after it. */
     twin(id,[before,after],at,{flag=id,...o}={}){k.prop(id,before,at,{...o,state:{flag,is:false}});return k.prop(id+'-after',after,at,{...o,state:{flag,is:true}});},
     /** One great work in parts, all on the same origin at height z: {name:[asset,{flag,is}?]}. The first part carries the id. `stand`: its tops are floors for sites that give a z. */
-    work(id,at,z,parts,{stand,...o}={}){if(stand)stood.push(...Object.keys(parts).map((name,i)=>(i?name:id)+'/solid/'));Object.entries(parts).forEach(([name,[asset,state,more]],i)=>k.prop(i?name:id,asset,at,{...o,...more,pad:false,airborne:true,z:round(z+.01),part:id,...(state&&{state})}));return k;},
+    work(id,at,z,parts,{stand,...o}={}){if(stand)stood.push(...Object.keys(parts).map((name,i)=>(i?name:id)+'/solid/'));Object.entries(parts).forEach(([name,[asset,state,more]],i)=>k.prop(i?name:id,asset,at,{...o,...more,pad:false,airborne:true,z:round(z+.01+(more?.lift??0)),part:id,...(state&&{state})}));return k;},
     /** One thing on the wall or ceiling face nearest to [x,y,z]. */
     mount(id,asset,at,o={}){if(!doodads[asset]){missing.push(`${asset} (${id})`);return k;}hangs.push({id,asset,at,reach:4,...o});return k;},
     /** Many: {of, count, scale, on:bodyId, where(x,y,z)->0..1}. */
@@ -97,6 +97,8 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
     actor(id,at,{on,...o}={}){story.actorSites[id]={at,on,...o};return k;},
     spawn(id,at,{on,...o}={}){story.spawnSites[id]={at,on,...o};return k;},
     /** Water falling along a line: what is shot through it is pulled down, until `until` is set. */
+    /** A place that draws shots toward it. `vanish:{skill,r,z}` takes the first such shot, once, and pays it back. */
+    bend(id,at,{r=12,z=[0,12],pull=40,vanish}={}){story.bends.push({id,at,r,z,pull});if(vanish)story.vanish={at,z,...vanish};return k;},
     veil(id,a,b,{z,half=1.6,pull=60,until}={}){story.veils.push({id,a,b,z,half,pull,...(until&&{until})});return k;},
     trigger(id,radius){story.triggerRadii[id]=radius;return k;},
     location(id,label,[x,y],[w,h]=[4,4]){locations.push({id,name:label,note:'',rect:{x:round(x-w/2),y:round(y-h/2),width:w,height:h}});return k;},
@@ -262,7 +264,7 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
     return {...old,...extra,schemaVersion:1,stage,mapId,
       anchors:Object.fromEntries(Object.entries(story.anchors).map(([id,row])=>{if(typeof row==='string')return [id,row];const {at,on,...o}=row;return [id,{...o,...bind(at,on)}];})),
       placements:{'p-archer':'start',...story.placements},actorSites:sites(story.actorSites),spawnSites:sites(story.spawnSites),
-      waveSites:{...old.waveSites,...extra.waveSites},triggerRadii:story.triggerRadii,...(story.veils.length&&{veils:story.veils}),...(rest&&{rest:{...old.rest,...rest,z}})};
+      waveSites:{...old.waveSites,...extra.waveSites},triggerRadii:story.triggerRadii,...(story.veils.length&&{veils:story.veils}),...(story.bends.length&&{bends:story.bends}),...(story.vanish&&{vanish:story.vanish}),...(rest&&{rest:{...old.rest,...rest,z}})};
   }
   return k;
 }

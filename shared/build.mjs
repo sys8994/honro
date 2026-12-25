@@ -148,6 +148,7 @@ export const modelFiles=[
   "quest-targets",
   "story-canon-v1",
   "bell-anomaly",
+  "act2-vanish",
   "evidence-quests",
   "stage2-layered-road",
   "player-turn-order",

@@ -63,7 +63,7 @@ export function createWorldCombat(map,packet,index){
   // rounded to 10 μm. Resolve contact at a shared edge within that precision.
   const collision=index??buildWorldCollision(packet,map.meta.map3 ? .00002 : 0);
   const xy=worldCoordinates(map,packet,collision);
-  const result={...xy,collision,veils:packet.campaign?.manifest?.veils??[],support:collision.support,waterfall:packet.falls?.find(fall=>fall.target),step:HPX_STEP,
+  const result={...xy,collision,veils:packet.campaign?.manifest?.veils??[],bends:packet.campaign?.manifest?.bends??[],support:collision.support,waterfall:packet.falls?.find(fall=>fall.target),step:HPX_STEP,
     ...(packet.cte?{cte:packet.cte,movement:createCteMovement(packet,collision),placements:packet.placements}:null)};
   if(packet.cte?.solidSceneryVersion)result.scenery=createSceneryField(packet,result);
   // Path lamps and log chutes of the first pass; null on every other map.
@@ -165,7 +165,7 @@ function sweepGroundEnvelope(a,b,{x,y,low,high,radius},padding){
 
 
 export function withWorldCombat(Base,C,space,world){
-  const {scale,toWorld,toLegacy,collision,support,veils=[]}=world;
+  const {scale,toWorld,toLegacy,collision,support,veils=[],bends=[]}=world;
   const walls=new Map(),policies=new WeakMap(),descendants=new WeakMap();
   const primary=s=>{
     if(!s)return null;
@@ -948,6 +948,12 @@ export function withWorldCombat(Base,C,space,world){
         if(at.z<veil.z[0]||at.z>veil.z[1])continue;
         const t=clamp(((at.x-ax)*dx+(at.y-ay)*dy)/(dx*dx+dy*dy),0,1);
         if(flat(at.x-ax-dx*t,at.y-ay-dy*t)<=veil.half)acceleration.z-=veil.pull;
+      }
+      // An empty bell draws in what flies past it.
+      if(bends.length&&p.xyz&&!p.body)for(const bend of bends){
+        const at=p.xyz,dx=bend.at[0]-at.x,dy=bend.at[1]-at.y,far=flat(dx,dy);
+        if(far>=bend.r||far<.01||at.z<bend.z[0]||at.z>bend.z[1])continue;
+        const pull=bend.pull*(1-far/bend.r)/far;acceleration.x+=dx*pull;acceleration.y+=dy*pull;
       }
       return {acceleration,drag};
     }
