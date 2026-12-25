@@ -3,6 +3,8 @@ import {THREE} from '../../characters/world-api.mjs';
 // Leaves, needles and grass: wind, light through thin blades, crown occlusion.
 // Vertex colour carries R occlusion, G sway, B hue.
 export const wind={rbWind:{value:new THREE.Vector4(.82,.57,0,1)}}; // direction, time, strength
+// Where grass is young while the hills around it are bleached: x, y, radius, 1/soft.
+export const spring={rbSpring:{value:new THREE.Vector4(0,0,-1e4,1)}};
 
 export const backlight=`
 #include <lights_physical_pars_fragment>
@@ -26,7 +28,7 @@ export function foliageMaterial(material,{sway=.10,thin=vec(1.25,1.15,.62),tint=
   material.customProgramCacheKey=()=>`${previous}|rb-${key}-${fade>0}`;
   material.onBeforeCompile=function(shader,renderer){
     onBeforeCompile?.call(this,shader,renderer);
-    Object.assign(shader.uniforms,wind,uniforms);
+    Object.assign(shader.uniforms,wind,uniforms,blade?spring:null);
     shader.vertexShader=`attribute vec3 color;varying vec3 vRbLeaf;varying float vRbShade;varying vec2 vRbField;uniform vec4 rbWind;uniform float rbSway,rbFade;\n`+shader.vertexShader
       .replace('#include <begin_vertex>',`#include <begin_vertex>
         vRbLeaf=color;
@@ -48,7 +50,7 @@ export function foliageMaterial(material,{sway=.10,thin=vec(1.25,1.15,.62),tint=
           vRbField=root.xz;
           vRbShade=fract(sin(dot(floor(root.xz*3.),vec2(12.9898,78.233)))*43758.5453);
         }`);
-    shader.fragmentShader=`varying vec3 vRbLeaf;varying float vRbShade;varying vec2 vRbField;uniform vec3 rbTint;\n#define RB_THIN vec3(${thin.map(v=>v.toFixed(3))})\n`+shader.fragmentShader
+    shader.fragmentShader=`varying vec3 vRbLeaf;varying float vRbShade;varying vec2 vRbField;uniform vec3 rbTint;${blade?'uniform vec4 rbSpring;':''}\n#define RB_THIN vec3(${thin.map(v=>v.toFixed(3))})\n`+shader.fragmentShader
       .replace('#include <lights_physical_pars_fragment>',backlight)
       .replace('#include <map_fragment>',blade?`
         {
@@ -61,6 +63,13 @@ export function foliageMaterial(material,{sway=.10,thin=vec(1.25,1.15,.62),tint=
           float ripe=dry*dry*(3.-2.*dry);
           // Far blades are thinner than a pixel: they settle into the tone of the meadow.
           diffuseColor.rgb=mix(mix(fresh,straw,ripe),mix(vec3(.084,.082,.034),vec3(.140,.112,.052),ripe),smoothstep(9.,30.,length(vViewPosition))*.68)*rbTint;
+          float young=clamp((rbSpring.z-distance(f,rbSpring.xy))*rbSpring.w,0.,1.);
+          if(young>0.){
+            // New blades: deep at the root, lit yellow-green at the tip, in slow drifts.
+            vec3 root_=mix(vec3(.030,.072,.016),vec3(.052,.092,.018),drift),tip_=mix(vec3(.112,.205,.034),vec3(.205,.262,.052),drift*.7+vRbLeaf.b*.3);
+            vec3 blade_=mix(root_,tip_,smoothstep(.25,1.,vRbLeaf.r));
+            diffuseColor.rgb=mix(diffuseColor.rgb,mix(blade_,mix(vec3(.066,.124,.026),vec3(.112,.160,.034),drift),smoothstep(9.,30.,length(vViewPosition))*.6),young);
+          }
         }`:`#include <map_fragment>
         diffuseColor.rgb*=rbTint*mix(vec3(.84,.92,.96),vec3(1.16,1.05,.86),vRbLeaf.b*.6+vRbShade*.4);`)
       // A mip chain thins alpha with distance. Widen the cut instead of losing the crown.

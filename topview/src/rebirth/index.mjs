@@ -135,7 +135,7 @@ export async function openRebirth(packet){
           for(const k of [...coverModels.keys()])if(k.startsWith('fernlet'))coverModels.delete(k);
           ferns.forEach((f,i)=>coverModels.set('fernlet_v'+(i+1),[f[1],f[2]].map(parts=>parts.map(({geometry,material})=>({geometry:geometry.clone().scale(.42,.42,.42),material})))));
         }
-        if(on('cover'))cover=createCover(coverModels,ground,dressed,spatial);
+        if(on('cover'))cover=createCover(coverModels,ground,dressed,spatial,{spring:traits?.spring});
         if(on('woods'))forest=createForest(sets[0],sets[2],ground,dressed);
         for(const part of [ring,air.group,cover?.group,forest?.group])if(part)group.add(part);
         if(chapter)pass.dress(group,spatial);
