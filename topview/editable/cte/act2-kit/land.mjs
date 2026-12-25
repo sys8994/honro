@@ -132,6 +132,28 @@ export function sculpt(plan){
     const a=t.line[i-1],b=t.line[i],grade=Math.atan2(Math.abs(b[2]-a[2]),Math.hypot(b[0]-a[0],b[1]-a[1]))*57.3;
     if(grade>31){notes.push(`길 ${t.id} 경사 ${grade.toFixed(0)}도 (${b[0].toFixed(1)}, ${b[1].toFixed(1)})`);break;}
   }
+  // A cave floor was never levelled by anyone: roof falls lie on it as tilted
+  // slabs, water has left rims and hollows, and paths only pick their way over.
+  if(plan.caves.length&&plan.grain.broken){
+    const g=plan.grain.broken,src=Float64Array.from(z);
+    const calm=(x,y)=>{let c=1;for(const s of shelves)if(s.exact)c=Math.min(c,smooth(shelfEdge(s,x,y),.6,3));
+      for(const p of plan.calm)c=Math.min(c,smooth(Math.hypot(x-p[0],y-p[1]),p[2],p[2]+2));
+      for(const b of plan.bridges)for(const e of [b.start,b.end])c=Math.min(c,smooth(Math.hypot(x-e[0],y-e[1]),2,4.5));return c;};
+    for(let k=0;k<n;k++){
+      if(land.cave[k]>1.5)continue;
+      const x=X(k%nx),y=Y((k/nx)|0),c=calm(x,y);if(!c)continue;
+      const off=Math.max(smooth(way[k],-.2,2.6),.5*smooth(-way[k],2.6,7)),lean=1-smooth(slopeOf(src,k),.22,.5)*(1-off)*.75,rim=1-smooth(land.cave[k],-1.5,1.5);
+      // The nearest slab and how close its neighbour is.
+      const u=x/4.3+(fbm(x*.09,y*.09,2,seed+91)-.5)*1.6,v=y/3.7+(fbm(x*.09+5,y*.09,2,seed+92)-.5)*1.6;let d1=9,d2=9,id=0,ox1=0,oy1=0;
+      for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const a=Math.floor(u)+i,b=Math.floor(v)+j,px=a+noise(a*7.3+.5,b*3.1+.5,seed+93),py=b+noise(a*2.9+.5,b*8.7+.5,seed+94),d=Math.hypot(px-u,py-v);if(d<d1){d2=d1;d1=d;id=a*131+b*17;ox1=u-px;oy1=v-py;}else if(d<d2)d2=d;}
+      const face=q=>noise(id*.731+q*9.1,q*3.7+.3,seed+95)-.5,slab=(face(1)*1.05+(ox1*face(2)+oy1*face(3))*1.5)*smooth(d2-d1,.02,lerp(.62,.22,off)),crack=-.22*(1-smooth(d2-d1,.0,.13));
+      const roll=(fbm(x*.095,y*.095,3,seed+96)-.5)*2.3+(fbm(x*.26,y*.26,2,seed+97)-.5)*.7;
+      // Off the way it heaps up and falls away: lumps to hide behind, hollows to drop into.
+      const heap=smooth(ridged(x*.085,y*.085,3,seed+98),.60,.95)*2.4-smooth(fbm(x*.10,y*.10,2,seed+99),.60,.80)*1.3;
+      const t=(src[k]+roll*.5+x*.02)/.52,rimstone=(Math.floor(t)+smooth(t-Math.floor(t),.62,.95)-t)*.52*smooth(fbm(x*.05,y*.05,2,seed+100),.50,.62);
+      z[k]+=g*c*lean*rim*(roll*lerp(.62,1,off)+slab*lerp(.42,1.05,off)+crack*off+heap*off+rimstone*lerp(.5,1,off));
+    }
+  }
   for(const [mx,my,r,rise] of plan.mounds)each([mx,my,mx,my],r*2.6,(x,y,k)=>{const d=Math.hypot(x-mx,y-my)+(fbm(x*.6,y*.6,2,seed+45)-.5)*r*.9;z[k]+=rise*(1-smooth(d,r*.7,r*2.3))*smooth(way[k],-.2,1.2);});
   // Ground under a set object: one small level place at the height the hill has there.
   for(const {at:[px,py],r} of plan.pads){

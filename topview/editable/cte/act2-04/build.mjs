@@ -5,7 +5,8 @@ import {chapter,form} from '../act2-kit/kit.mjs';
 const k=chapter({stage:14,title:'가만한 등잔',size:[106,106],play:[7,12,100,95],cave:true});
 
 k.cave('hollow',{floor:0,wall:30,shape:[{line:[[28,72,17],[54,70,20],[82,68,16]]},{line:[[28,46,15],[56,42,16],[80,44,15]]},{line:[[26,28,13],[56,25,13],[82,28,13]]}],
-  roof:{spring:22,crown:35,skylights:[{at:[60.4,76.4],r:3.2,long:1.25}],columns:[[90,52,2.2]],teeth:30}});
+  roof:{neck:5,hall:9.4,skylights:[{at:[60.4,76.4],r:3,long:1.25}],domes:[[57,71,17,16]],
+    press:[{line:[[20,58],[28,54],[38,54]],half:2.6,clear:5},{line:[[72,56],[84,54],[92,58]],half:2.6,clear:5},{at:[47,34],r:4.4,clear:7}],columns:[[90,52,1.7]],teeth:36,pillars:5}});
 
 // The three streets.
 k.shelf('yard',[54,67,0],{r:12.5,lip:4}).shelf('low-west',[27,68,1.2],{r:6,lip:3}).shelf('low-east',[82,66,1.4],{r:6,lip:3});
@@ -14,7 +15,7 @@ k.shelf('top-west',[33,27.4,12.8],{shape:[{line:[[28,27,6.4],[39,26,6]]}],lip:1.
 k.trail('entry',[[80,87,-.2],[74,81,-.1],[66,76,0]],{half:2.2});
 k.trail('low-road-w',[[44,68,0],[34,69,.8],[28,69,1.2]],{half:1.9}).trail('low-road-e',[[66,67,0],[74,67,.8],[81,67,1.4]],{half:1.9});
 k.trail('stair-west',[[30,63.6,1.2],[21,60,3],[20.6,53,4.8],[27,48,6.2]],{half:1.6,shoulder:1.8,paved:true});
-k.trail('stair-mid',[[46,60.6,.2],[51,57.6,2],[57,55,4.2],[62.4,50.4,6.2]],{half:1.6,shoulder:1.8,paved:true});
+k.trail('stair-mid',[[45.6,60.4,.2],[47.6,56,1.9],[53.4,53,4],[60.4,50.6,6.2]],{half:1.6,shoulder:1.8,paved:true});
 k.trail('mid-way',[[42,46.6,6.2],[51,47.4,6.2],[61,47,6.2]],{half:1.7,shoulder:1.8});
 k.trail('stair-up-west',[[31,42.6,6.2],[23,40,8.4],[20.6,34,10.6],[26,29,12.8]],{half:1.5,shoulder:1.8,paved:true});
 k.trail('stair-up-east',[[77,41.8,6.2],[85,39,8.4],[87.6,33.4,10.4],[83,29,12.2]],{half:1.5,shoulder:1.8,paved:true});
@@ -27,7 +28,7 @@ k.trail('rock-way',[[24,28,12.8],[17,25,14.4],[13.6,19,16.2]],{half:1.6,shoulder
 // Older than the temple: two pairs of cradles cut for something enormous.
 k.touch((x,y,z)=>{let d=9;for(const a of [47.2,51.4])for(const b of [69.4,75.6])d=Math.min(d,Math.max(Math.abs(x-a)-.95,Math.abs(y-b)-2.5));return d<.9?z-.42*(1-form.smooth(d,-.3,.9)):z;});
 k.pond('mirror',{shape:[[66,72.6,4.2],[71,74.4,3]],level:-.22,depth:1});
-k.crag('yard-tooth',[37,76],[2.6,2.2,3]).crag('street-tooth',[50,40],[3,2.6,7],{kind:'spire'}).crag('east-tooth',[92,72],[2.6,2.4,6],{kind:'spire'});
+k.crag('yard-tooth',[37,76],[2.6,2.2,3]).crag('street-tooth',[45,37.6],[2.6,2.2,5.6],{kind:'spire'}).crag('east-tooth',[92,72],[2.6,2.4,6],{kind:'spire'});
 
 // Houses with somebody at home, and houses with something.
 const S=[0,40];
@@ -45,10 +46,10 @@ k.scree({density:.6}).cover().cavern({density:.7}).fungi({density:.5});
 
 k.anchors({start:[78.4,85.4],'lamp-house':[54.6,66],'npc-gilchan':[31.6,28],'npc-okbun':[69.6,46.8],'npc-mansu':[25.8,68.2],'npc-child':[70.9,47],
   'seat-gilchan':[51.6,65.2],'seat-okbun':[58.2,66.2],'seat-mansu':[54,68.8],'exit-low':[95.2,48],'exit-high':[14.4,20.4],out:'exit-low',exit:'exit-low',
-  'door-a':[82,66.2],'door-b':[36.4,46.2],'door-c':[74.8,28.6],'door-d':[81.8,28.2],'trace-well':[44,61.8],'trace-lamps':[61.8,67.4],'trace-steps':[55.6,55.6]});
+  'door-a':[82,66.2],'door-b':[36.4,46.2],'door-c':[74.8,28.6],'door-d':[81.8,28.2],'trace-well':[44,61.8],'trace-lamps':[61.8,67.4],'trace-steps':[53.4,53]});
 k.actor('npc-gilchan','npc-gilchan',{kind:'npc',role:'gilchan',look:[40,34]}).actor('npc-okbun','npc-okbun',{kind:'npc',role:'okbun',look:[60,56]}).actor('npc-mansu','npc-mansu',{kind:'npc',role:'mansu',look:[40,70]}).actor('npc-child','npc-child',{kind:'npc',role:'child',look:[60,56]});
 k.actor('gilchan-spirit',[35,30.6],{kind:'ghost',level:11,role:'A1',look:[31,28]}).actor('okbun-spirit',[66,49],{kind:'mourner',level:11,role:'B1',look:[69,47]}).actor('mansu-spirit',[29.8,70.6],{kind:'ghost',level:11,role:'C1',look:[26,68]});
-k.actor('street-fire',[50,47.2],{kind:'dokkaebibul',level:11,role:'B2',look:[56,56]}).actor('yard-hound',[62,58.6],{kind:'hound',level:11,role:'C2',look:[70,76]}).actor('top-warden',[66,28.2],{kind:'warden',level:11,role:'A2',look:[56,30]});
+k.actor('street-fire',[50,47.2],{kind:'dokkaebibul',level:11,role:'B2',look:[56,56]}).actor('yard-hound',[61.4,69.6],{kind:'hound',level:11,role:'C2',look:[70,76]}).actor('top-warden',[66,28.2],{kind:'warden',level:11,role:'A2',look:[56,30]});
 k.spawn('cold-a/0',[79.6,65],{kind:'dokkaebibul',level:11,role:'S1'}).spawn('cold-a/1',[85.2,66.4],{kind:'dokkaebibul',level:11,role:'S1'});
 k.spawn('cold-b/0',[39.6,46.6],{kind:'shade',level:11,role:'S2'}).spawn('cold-b/1',[33.4,46.8],{kind:'dokkaebibul',level:11,role:'S2'});
 k.spawn('cold-c/0',[70.8,28.6],{kind:'mourner',level:11,role:'S3'}).spawn('cold-c/1',[78.4,28.8],{kind:'dokkaebibul',level:11,role:'S3'});

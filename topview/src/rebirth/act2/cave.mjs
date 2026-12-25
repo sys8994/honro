@@ -264,6 +264,8 @@ function stoneShader(shader,uniforms,outdoor,moving){
 
       // The lamps are low: overhead the walls and the roof go back into the dark.
       rbHigh=1.-(1.-sky_)*rbGloom.z*smoothstep(rbGloom.x,rbGloom.y,at.y-max(high,rbFloorOf(at.xz+rbN.xz*2.2)));
+      // What light there is comes back off the wet floor onto the rock just above it.
+      rbHigh*=1.+(1.-sky_)*1.7*smoothstep(.15,.85,-rbN.y)*(1.-smoothstep(5.,15.,at.y-rbFloorOf(at.xz)));
 
       // Green only where the day reaches.
       float day=${outdoor?'1.':'max(sky_,1.*step(.5,rbGreen.z))*max(sky_,1.-smoothstep(rbGreen.z-rbGreen.w,rbGreen.z+rbGreen.w,distance(at.xz,rbGreen.xy)+(broad.r-.5)*4.))'};

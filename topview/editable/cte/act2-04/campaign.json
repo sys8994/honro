@@ -6,47 +6,47 @@
   "start": {
    "xy": [78.4, 85.4],
    "surfaceId": "ground",
-   "heightRange": [-0.57, 0.23]
+   "heightRange": [-0.55, 0.25]
   },
   "lamp-house": {
    "xy": [54.6, 66],
    "surfaceId": "ground",
-   "heightRange": [-0.4, 0.4]
+   "heightRange": [-0.37, 0.43]
   },
   "npc-gilchan": {
    "xy": [31.6, 28],
    "surfaceId": "ground",
-   "heightRange": [12.4, 13.2]
+   "heightRange": [12.43, 13.23]
   },
   "npc-okbun": {
    "xy": [69.6, 46.8],
    "surfaceId": "ground",
-   "heightRange": [5.8, 6.6]
+   "heightRange": [6.17, 6.97]
   },
   "npc-mansu": {
    "xy": [25.8, 68.2],
    "surfaceId": "ground",
-   "heightRange": [0.84, 1.64]
+   "heightRange": [0.76, 1.56]
   },
   "npc-child": {
    "xy": [70.9, 47],
    "surfaceId": "ground",
-   "heightRange": [5.8, 6.6]
+   "heightRange": [6.06, 6.86]
   },
   "seat-gilchan": {
    "xy": [51.6, 65.2],
    "surfaceId": "ground",
-   "heightRange": [-0.42, 0.38]
+   "heightRange": [-0.4, 0.4]
   },
   "seat-okbun": {
    "xy": [58.2, 66.2],
    "surfaceId": "ground",
-   "heightRange": [-0.4, 0.4]
+   "heightRange": [-0.39, 0.41]
   },
   "seat-mansu": {
    "xy": [54, 68.8],
    "surfaceId": "ground",
-   "heightRange": [-0.4, 0.4]
+   "heightRange": [-0.41, 0.39]
   },
   "exit-low": {
    "xy": [95.2, 48],
@@ -63,42 +63,42 @@
   "door-a": {
    "xy": [82, 66.2],
    "surfaceId": "ground",
-   "heightRange": [1, 1.8]
+   "heightRange": [0.8, 1.6]
   },
   "door-b": {
    "xy": [36.4, 46.2],
    "surfaceId": "ground",
-   "heightRange": [5.8, 6.6]
+   "heightRange": [5.84, 6.64]
   },
   "door-c": {
    "xy": [74.8, 28.6],
    "surfaceId": "ground",
-   "heightRange": [11.8, 12.6]
+   "heightRange": [11.71, 12.51]
   },
   "door-d": {
    "xy": [81.8, 28.2],
    "surfaceId": "ground",
-   "heightRange": [11.8, 12.6]
+   "heightRange": [11.96, 12.76]
   },
   "trace-well": {
    "xy": [44, 61.8],
    "surfaceId": "ground",
-   "heightRange": [-0.25, 0.55]
+   "heightRange": [-0.55, 0.25]
   },
   "trace-lamps": {
    "xy": [61.8, 67.4],
    "surfaceId": "ground",
-   "heightRange": [-0.36, 0.44]
+   "heightRange": [-0.32, 0.48]
   },
   "trace-steps": {
-   "xy": [55.6, 55.6],
+   "xy": [53.4, 53],
    "surfaceId": "ground",
-   "heightRange": [-0.4, 0.4]
+   "heightRange": [2.99, 3.79]
   },
   "skylight": {
    "xy": [60.4, 76.4],
    "surfaceId": "ground",
-   "heightRange": [-0.38, 0.42]
+   "heightRange": [-0.28, 0.52]
   }
  },
  "placements": {
@@ -137,7 +137,7 @@
    "site": {
     "xy": [35, 30.6],
     "surfaceId": "ground",
-    "heightRange": [12.4, 13.2]
+    "heightRange": [12.48, 13.28]
    }
   },
   "okbun-spirit": {
@@ -148,7 +148,7 @@
    "site": {
     "xy": [66, 49],
     "surfaceId": "ground",
-    "heightRange": [5.8, 6.6]
+    "heightRange": [5.79, 6.59]
    }
   },
   "mansu-spirit": {
@@ -159,7 +159,7 @@
    "site": {
     "xy": [29.8, 70.6],
     "surfaceId": "ground",
-    "heightRange": [0.78, 1.58]
+    "heightRange": [0.81, 1.61]
    }
   },
   "street-fire": {
@@ -170,7 +170,7 @@
    "site": {
     "xy": [50, 47.2],
     "surfaceId": "ground",
-    "heightRange": [5.8, 6.6]
+    "heightRange": [5.79, 6.59]
    }
   },
   "yard-hound": {
@@ -179,9 +179,9 @@
    "role": "C2",
    "look": [70, 76],
    "site": {
-    "xy": [62, 58.6],
+    "xy": [61.4, 69.6],
     "surfaceId": "ground",
-    "heightRange": [-0.37, 0.43]
+    "heightRange": [-0.35, 0.45]
    }
   },
   "top-warden": {
@@ -192,7 +192,7 @@
    "site": {
     "xy": [66, 28.2],
     "surfaceId": "ground",
-    "heightRange": [11.8, 12.6]
+    "heightRange": [11.81, 12.61]
    }
   }
  },
@@ -204,7 +204,7 @@
    "site": {
     "xy": [79.6, 65],
     "surfaceId": "ground",
-    "heightRange": [1, 1.8]
+    "heightRange": [0.87, 1.67]
    }
   },
   "cold-a/1": {
@@ -214,7 +214,7 @@
    "site": {
     "xy": [85.2, 66.4],
     "surfaceId": "ground",
-    "heightRange": [1, 1.8]
+    "heightRange": [0.96, 1.76]
    }
   },
   "cold-b/0": {
@@ -224,7 +224,7 @@
    "site": {
     "xy": [39.6, 46.6],
     "surfaceId": "ground",
-    "heightRange": [5.8, 6.6]
+    "heightRange": [5.79, 6.59]
    }
   },
   "cold-b/1": {
@@ -234,7 +234,7 @@
    "site": {
     "xy": [33.4, 46.8],
     "surfaceId": "ground",
-    "heightRange": [5.8, 6.6]
+    "heightRange": [5.81, 6.61]
    }
   },
   "cold-c/0": {
@@ -244,7 +244,7 @@
    "site": {
     "xy": [70.8, 28.6],
     "surfaceId": "ground",
-    "heightRange": [11.8, 12.6]
+    "heightRange": [11.77, 12.57]
    }
   },
   "cold-c/1": {
@@ -254,7 +254,7 @@
    "site": {
     "xy": [78.4, 28.8],
     "surfaceId": "ground",
-    "heightRange": [11.8, 12.6]
+    "heightRange": [11.81, 12.61]
    }
   },
   "from-temple/0": {
@@ -264,7 +264,7 @@
    "site": {
     "xy": [55, 25],
     "surfaceId": "ground",
-    "heightRange": [12.8, 13.6]
+    "heightRange": [12.81, 13.61]
    }
   },
   "from-temple/1": {
@@ -274,7 +274,7 @@
    "site": {
     "xy": [57.6, 27],
     "surfaceId": "ground",
-    "heightRange": [12.41, 13.21]
+    "heightRange": [12.42, 13.22]
    }
   },
   "from-temple/2": {
@@ -284,7 +284,7 @@
    "site": {
     "xy": [57, 48],
     "surfaceId": "ground",
-    "heightRange": [5.78, 6.58]
+    "heightRange": [5.8, 6.6]
    }
   }
  },

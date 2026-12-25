@@ -6,22 +6,22 @@
   "start": {
    "xy": [22, 123],
    "surfaceId": "ground",
-   "heightRange": [1, 1.8]
+   "heightRange": [1.02, 1.82]
   },
   "start-high": {
    "xy": [18.4, 104],
    "surfaceId": "ground",
-   "heightRange": [5.47, 6.27]
+   "heightRange": [5.46, 6.26]
   },
   "sluice": {
    "xy": [80.4, 98],
    "surfaceId": "ground",
-   "heightRange": [1.8, 2.6]
+   "heightRange": [1.91, 2.71]
   },
   "narrow-foot": {
    "xy": [84.4, 94],
    "surfaceId": "ground",
-   "heightRange": [1.83, 2.63]
+   "heightRange": [1.9, 2.7]
   },
   "passage": {
    "xy": [85.6, 60],
@@ -61,7 +61,7 @@
   "scratches": {
    "xy": [88, 108.6],
    "surfaceId": "ground",
-   "heightRange": [-0.16, 0.64]
+   "heightRange": [-0.12, 0.68]
   },
   "out": {
    "xy": [91.6, 122.6],
@@ -125,7 +125,7 @@
    "site": {
     "xy": [62, 117.6],
     "surfaceId": "ground",
-    "heightRange": [0.46, 1.26]
+    "heightRange": [0.45, 1.25]
    }
   },
   "pipe-bat": {
@@ -147,7 +147,7 @@
    "site": {
     "xy": [79.6, 101.6],
     "surfaceId": "ground",
-    "heightRange": [1.8, 2.6]
+    "heightRange": [1.79, 2.59]
    }
   },
   "yard-picks": {
@@ -158,7 +158,7 @@
    "site": {
     "xy": [75.4, 103.4],
     "surfaceId": "ground",
-    "heightRange": [1.8, 2.6]
+    "heightRange": [1.76, 2.56]
    }
   }
  },
@@ -170,7 +170,7 @@
    "site": {
     "xy": [79, 103.6],
     "surfaceId": "ground",
-    "heightRange": [1.8, 2.6]
+    "heightRange": [1.79, 2.59]
    }
   },
   "from-water/1": {
@@ -180,7 +180,7 @@
    "site": {
     "xy": [88, 99],
     "surfaceId": "ground",
-    "heightRange": [1.8, 2.6]
+    "heightRange": [1.81, 2.61]
    }
   },
   "from-water/2": {

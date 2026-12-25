@@ -41,7 +41,7 @@ export function inspect({map,packet,manifest,routes=[],log=console.log}){
     const p=spots[id];if(!p)continue;
     const depth=first.move.waterDepth(p);if(depth>.45)bad(`${id}: 물속 ${depth.toFixed(2)} m`);
     const eye=tacticalEye(first.packet,first.collision,p,{roofs});
-    if(eye.arm<11||eye.pitch>62)short.push(`${id} ${eye.arm} m/${eye.pitch}도`);
+    if(eye.arm<8||eye.pitch>62)short.push(`${id} ${eye.arm} m/${eye.pitch}도`);
   }
   if(short.length)log('전술 화면이 좁은 자리:',short.join(', '));
   const lines=[];

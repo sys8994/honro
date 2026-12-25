@@ -1,6 +1,7 @@
 // Everything the height field cannot say: roofs, columns, galleries, tunnels
 // and the crags that break through the ground.
 import {clamp,lerp,smooth,round,hash,seedOf,noise,fbm,ridged,smin,curve,nearest,footprint} from './form.mjs';
+import {vaultOf} from './vault.mjs';
 import {meshTerrainBody,shellVertex} from '../../../src/cte/terrain-sculpt.mjs';
 
 const r2=v=>Math.round(v*100)/100;
@@ -31,10 +32,18 @@ function shell(id,parts,extra={}){
     base:{shape:'shell',center,half,...(one?parts[0]:{parts})},...extra};
 }
 
+/** (x,y) -> least height of anything overhead: clear over the held ground and `reach` beyond, then sloping away. */
+export function guardOf(ways,held,land,reach=1.9,fall=2.6){
+  const {w,h,ox,oy,cell,nx,z}=land,top=new Float32Array(w*h).fill(-Infinity),r=Math.ceil(reach/cell)+4,rows=[];
+  for(let b=-r;b<=r;b++)for(let a=-r;a<=r;a++)rows.push([a,b,Math.max(0,Math.hypot(a,b)*cell-reach)*fall]);
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){if(!ways[j*w+i])continue;const k=j*nx+i,m=Math.min(Math.max(z[k],z[k+1],z[k+nx],z[k+nx+1]),Math.min(z[k],z[k+1],z[k+nx],z[k+nx+1])+(held[j*w+i]?99:1.4))+2.5; // not up the face beside a way
+    for(const [a,b,down] of rows){const u=i+a,v=j+b;if(u>=0&&v>=0&&u<w&&v<h&&m-down>top[v*w+u])top[v*w+u]=m-down;}}
+  return (x,y)=>{const i=Math.floor((x-ox)/cell),j=Math.floor((y-oy)/cell);return i<0||j<0||i>=w||j>=h?-Infinity:top[j*w+i];};
+}
 /** The vault over one cave, with its skylights, teeth and columns. */
-export function roofOf(cave,land,seed){
-  const o=cave.roof,floor=cave.floor,{cell:gc,w,h,ox,oy}=land,bodies=[],s0=seed+seedOf(cave.id)%9973;
-  const bound=[ox+gc*1.5,oy+gc*1.5,ox+(w-1.5)*gc,oy+(h-1.5)*gc],top=floor+o.crown+o.thick;
+export function roofOf(cave,land,seed,plan,guard=()=>-Infinity){
+  const o=cave.roof,{cell:gc,w,h,ox,oy}=land,bodies=[],s0=seed+seedOf(cave.id)%9973;
+  const bound=[ox+gc*1.5,oy+gc*1.5,ox+(w-1.5)*gc,oy+(h-1.5)*gc];
   let box=[Infinity,Infinity,-Infinity,-Infinity];
   for(let j=0;j<=h;j+=2)for(let i=0;i<=w;i+=2){const x=ox+i*gc,y=oy+j*gc;if(cave.edge(x,y)<o.rim)box=[Math.min(box[0],x),Math.min(box[1],y),Math.max(box[2],x),Math.max(box[3],y)];}
   box=[Math.max(bound[0],box[0]-3),Math.max(bound[1],box[1]-3),Math.min(bound[2],box[2]+3),Math.min(bound[3],box[3]+3)];
@@ -43,25 +52,19 @@ export function roofOf(cave,land,seed){
   const mouth=o.open?footprint(o.open,3):null;
   const lights=o.skylights.map((l,i)=>({...l,edge:(x,y)=>{const a=Math.atan2(y-l.at[1],x-l.at[0]);
     return Math.hypot((x-l.at[0])/(l.long??1),y-l.at[1])-l.r*(1+.34*(fbm(Math.cos(a)*1.7+i*7,Math.sin(a)*1.7+3,3,s0+3)-.5)*2);}}));
-  const span=o.crown-o.spring;
-  const under=(x,y)=>{
-    const e=-cave.edge(x,y);
-    if(e<0)return floor+o.spring+e*3.2;
-    const t=clamp(e/o.arc),dome=Math.sqrt(1-(1-t)**2),grow=smooth(e,.5,7);
-    let z=o.spring+span*dome;
-    z+=grow*((fbm(x*.042,y*.042,3,s0+11)-.5)*span*.95-(ridged(x*.085,y*.10,3,s0+13)**3)*o.ribs*1.7-(ridged(x*.24,y*.21,2,s0+17)**2)*o.ribs*.55+(fbm(x*.33,y*.33,2,s0+19)-.5)*1.1);
-    const u=(z+fbm(x*.05,y*.05,2,s0+23)*4)/2.3,step=(Math.floor(u)+smooth(u-Math.floor(u),.3,.7)-u)*2.3;
-    z+=grow*step*.75;
-    for(const l of lights){const d=l.edge(x,y);if(d<9)z+=(1-smooth(d,0,9))*2.2;}
-    return floor+Math.min(o.crown+o.thick-1.2,Math.max(z,o.spring*.72));
-  };
+  const vault=vaultOf(cave,land,plan,box,s0),level=vault.ground.level;
+  const under=(x,y)=>{let z=vault.under(x,y);for(const l of lights){const d=l.edge(x,y);if(d<6)z+=(1-smooth(d,0,6))*2.4;}return Math.max(z,guard(x,y));};
+  let top=-Infinity;for(let y=box[1];y<=box[3];y+=o.cell)for(let x=box[0];x<=box[2];x+=o.cell)if(cave.edge(x,y)<0)top=Math.max(top,under(x,y));
+  top+=o.thick;if(process.env.VAULT)console.log(cave.id,'천장 꼭대기',top.toFixed(1));
   cave.ceiling=(x,y)=>lights.some(l=>l.edge(x,y)<=0)||mouth&&mouth(x,y)<=0||cave.edge(x,y)>o.rim?Infinity:under(x,y);
   const flags={overhead:true,visualMaterial:o.material,environmentZone:'cave'};
   const solid=clip=>(x,y)=>{
     const e=-cave.edge(x,y);
     if(e<-o.rim||clip&&!clip(x,y))return null;
-    let z=under(x,y),over=top+(fbm(x*.09,y*.09,2,s0+29)-.5)*1.6;
-    if(mouth){const d=mouth(x,y);if(d<=0)return null;over=Math.min(over,z+.5+d*2.2);}
+    let z=under(x,y),over=Math.max(z+1.2,top+(fbm(x*.09,y*.09,2,s0+29)-.5)*1.6);
+    if(mouth){const d=mouth(x,y);if(d<=0)return null;over=Math.min(over,z+.8+d*1.5);}
+    // Inside the wall the plate thins out from below: no face as tall as the hall at its rim.
+    if(e<0)z=lerp(z,Math.max(z,over-2),smooth(-e,.9,o.rim*.92));
     for(const l of lights){const d=l.edge(x,y);if(d<=0)return null;z=lerp(over-.25,z,smooth(d,-.4,1.7));}
     return [z,over];
   };
@@ -75,16 +78,23 @@ export function roofOf(cave,land,seed){
     placed.push([x,y]);const family=1+Math.floor(hash(i,4,s0)*3.4);
     for(let q=0;q<=family;q++){
       const a=hash(i,q+10,s0)*6.283,off=q?1.1+hash(i,q+20,s0)*1.7:0,cx=x+Math.cos(a)*off,cy=y+Math.sin(a)*off,r=(q?.45+hash(i,q+30,s0)*.5:.9+hash(i,5,s0)*.9),zc=under(cx,cy)+.35;
-      const room=zc-floor-(e>6?o.lens:o.spring*.55),len=Math.min(room,r*(q?3.1:3.6)*(1+hash(i,q+40,s0)*.7));
+      const trod=land.sample(land.way,cx,cy),room=zc-Math.max(land.at(cx,cy),trod<2?level(cx,cy):-99)-(trod<2?3.2:trod<4?2.4:1.1),len=Math.min(room,r*(q?3.1:3.6)*(1+hash(i,q+40,s0)*.7));
       if(len<1.2)continue;
       const lobe=(px,py)=>{const b=Math.atan2(py-cy,px-cx);return r*(.82+.36*noise(Math.cos(b)*1.6+9,Math.sin(b)*1.6+i,s0));};
-      parts.push(lattice([cx-r*1.35,cy-r*1.35,cx+r*1.35,cy+r*1.35],Math.max(.3,r2(r/4.2)),s0+i*7+q,(px,py)=>{const d=Math.hypot(px-cx,py-cy)/lobe(px,py);return d>=1?null:[zc-len*(.12+.88*Math.pow(1-d,1.25)),zc+1.4];}));
+      parts.push(lattice([cx-r*1.35,cy-r*1.35,cx+r*1.35,cy+r*1.35],Math.max(.3,r2(r/4.2)),s0+i*7+q,(px,py)=>{const d=Math.hypot(px-cx,py-cy)/lobe(px,py);return d>=1?null:[Math.max(guard(px,py),zc-len*(.12+.88*Math.pow(1-d,1.25))),zc+1.4];}));
     }
   }
-  for(const [cx,cy,r=1.5] of o.columns){
+  // Where a drop has fallen long enough the ceiling and the floor have met.
+  const columns=[...o.columns];
+  for(let i=0,made=0;i<o.pillars*40&&made<o.pillars;i++){
+    const x=lerp(box[0],box[2],hash(i,51,s0)),y=lerp(box[1],box[3],hash(i,52,s0)),r=.55+.6*hash(i,53,s0),trod=land.sample(land.way,x,y);
+    if(-cave.plan(x,y)<2.5||trod<r*2.5+1.3||land.sample(land.wet,x,y)<1.5||land.sample(land.deep,x,y)<3||columns.some(([a,b])=>Math.hypot(a-x,b-y)<9)||!(cave.ceiling(x,y)-land.at(x,y)<13)||plan.pads.some(p=>Math.hypot(p.at[0]-x,p.at[1]-y)<p.r+r*2.6)||o.keep(x,y,r*2.6))continue;
+    columns.push([x,y,r]);made++;
+  }
+  for(const [cx,cy,r=1.5] of columns){
     const zc=cave.ceiling(cx,cy);if(!Number.isFinite(zc))throw Error(`석주 (${cx}, ${cy}) 위에 천장이 없습니다.`);
     // Two or three stems grown together, fluted by the water that built them.
-    const ground=land.at(cx,cy)-1.5,wide=r*2.5,key=Math.round(cx*31+cy*7),turn=hash(key,1,s0)*6.283;
+    const ground=land.at(cx,cy)-1.5,wide=r*clamp(1.3+(zc-ground)/14,1.6,2.5),key=Math.round(cx*31+cy*7),turn=hash(key,1,s0)*6.283;
     const stems=[[0,0,r]];for(const [i,size,far] of [[1,.62,1.12],[2,.46,1.2]])stems.push([Math.cos(turn+i*2.3)*r*far,Math.sin(turn+i*2.3)*r*far,r*size*(.8+.4*hash(key,i+4,s0))]);
     const reach=(px,py)=>{let d=Infinity;
       for(const [i,[a,b,q]] of stems.entries()){const dx=px-cx-a,dy=py-cy-b,w=Math.atan2(dy,dx),flute=1+.30*(fbm(Math.cos(w)*1.3+cx+i*3,Math.sin(w)*1.3+cy,2,s0+5)-.5)*2+.15*(ridged(Math.cos(w)*3.1+i,Math.sin(w)*3.1+cy,2,s0+6)-.5)*2;d=smin(d,Math.hypot(dx,dy)-q*flute,r*.35);}
@@ -92,7 +102,7 @@ export function roofOf(cave,land,seed){
     parts.push(lattice([cx-wide*1.35,cy-wide*1.35,cx+wide*1.35,cy+wide*1.35],Math.max(.36,r2(r/4.6)),s0+key,(px,py)=>{
       const d=reach(px,py),up=clamp(d/(wide-r));
       if(d>=wide-r)return null;
-      return [d<=0?ground:lerp(ground+3+2*noise(px*.8,py*.8,s0),zc,Math.pow(up,.36)),zc+1.6];}));
+      return [Math.max(guard(px,py),d<=0?ground:lerp(ground+3+2*noise(px*.8,py*.8,s0),zc,Math.pow(up,.36))),zc+1.6];}));
   }
   for(let i=0;i<parts.length;i+=60)bodies.push(shell(cave.id+'-teeth'+(i?i/60:''),parts.slice(i,i+60),flags));
   return bodies;

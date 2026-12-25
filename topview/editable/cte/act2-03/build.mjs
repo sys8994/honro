@@ -5,7 +5,8 @@ import {chapter,form} from '../act2-kit/kit.mjs';
 const k=chapter({stage:13,title:'매달린 돌',size:[108,112],play:[8,14,100,98],cave:true});
 
 k.cave('sink',{floor:0,wall:27,shape:[[56,60,27],{line:[[28,72,15],[26,50,14],[40,42,13],[60,40,12],[82,44,13],[86,60,12]]},{line:[[17.4,70,6],[17.6,54,6]]},{line:[[60,42,11],[60,33.6,9.4]]},{line:[[60,29.6,5],[60,20,5.4]]}],
-  roof:{spring:19,crown:36,skylights:[{at:[60,57],r:12.5,long:1.3}],teeth:26}});
+  roof:{neck:4.4,hall:8.6,skylights:[{at:[60,57],r:5,long:1.3}],domes:[[59,56,15,18],[29,48,8,17]],
+    press:[{line:[[40,68],[43,58],[45,46]],half:2.8,clear:4.4},{line:[[74,72],[80,62],[78,48]],half:2.6,clear:4.8},{line:[[52,43],[66,43]],half:2,clear:6}],teeth:40,pillars:7}});
 
 // Down from the rim by the west wall, round to the ledge the hoist hangs from.
 k.trail('stair',[[20,84,17.6],[15.6,76,16.4],[16,67,14.7]],{half:1.8,shoulder:2.4});
@@ -14,7 +15,8 @@ k.shelf('hoist-ledge',[29,41,13],{shape:[{line:[[23.4,41,5],[35.6,40.4,5]]}],lip
 k.trail('west-wall',[[36.6,39.4,13],[42.6,37.6,11],[47,41.6,8.4],[44.4,48.4,5.6],[38.6,54.6,2.6],[40,62,.4]],{half:1.7,shoulder:2});
 k.bridge('wall-planks',[16.6,66,14.7],[17.3,57.3,14.7],{style:'cave-timber',width:2.4});
 // The working level comes out halfway up the other wall.
-k.trail('work-road',[[96,47,11],[90,48.6,10.6],[91,55,8.6],[92,64,5.6],[86,71,2.8],[76,72,.4]],{half:1.8,shoulder:2.2});
+k.trail('work-road',[[96,47,11],[90,48.6,10.6],[91,55,8.6],[92,64,5.6],[86,71,2.8],[76,71,.6],[69,65.4,.5],[62,58,.1]],{half:1.8,shoulder:2.2});
+k.trail('foot-way',[[29.4,52.4,.4],[34.6,56.6,.9],[41,60.6,.5],[48,58,0]],{half:1.6,shoulder:2}).trail('mid-way',[[56,54,.1],[58.6,46,.3],[60,38,0]],{half:1.8,shoulder:2});
 k.shelf('overlook',[84.6,47.6,10.6],{r:4.4,lip:1.6});
 
 k.shelf('floor',[56,58,0],{r:14,lip:7}).shelf('sill',[60,36,0],{half:[9.6,5.4],lip:1.4});
@@ -34,7 +36,7 @@ k.work('hoist',[29,42.4],13,{hoist:['act2-hoist'],'hoist-axle':['act2-hoist-axle
 
 
 k.mount('gate-lamp','cave-work-lamp',[52.6,33.4,3]).mount('gate-lamp-b','cave-work-lamp',[70,33.4,3]).mount('ledge-lamp','cave-work-lamp',[25,36.4,15]).mount('stair-lamp','cave-work-lamp',[13.6,78,18.4]);
-k.prop('lunch','act2-tools',[24.2,41.6],{yaw:30,pad:false}).prop('foot-crate','cargo_crate',[33.4,54.6],{yaw:20}).prop('foot-prop','act2-prop-post',[24.6,53.6],{yaw:12}).prop('sill-stone','cut-log',[70.6,38.6],{yaw:70});
+k.prop('lunch','act2-tools',[24.2,41.6],{yaw:30,pad:false}).prop('foot-crate','cargo_crate',[33.4,54.6],{yaw:20}).prop('foot-prop','act2-prop-post',[32.4,51.2],{yaw:12}).prop('sill-stone','cut-log',[70.6,38.6],{yaw:70});
 k.hang({on:'sink-roof',count:26});
 k.scree().cover().cavern().fungi({density:.6});
 

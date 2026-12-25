@@ -27,7 +27,7 @@ export default {
   profile:'act2-05',
   palette:[{...cavern,
     sun:c(.46,.84,.92),strength:1.7,direction:polar(-38,56),skySun:polar(-38,56),
-    sky:c(.22,.46,.50),ground:c(.08,.13,.13),fill:.70,environment:.95,
+    sky:c(.24,.46,.51),ground:c(.13,.17,.165),fill:.88,environment:1.05,
     middle:c(.010,.024,.027),rim:c(.022,.062,.066),glow:c(.12,.30,.31),ember:c(.026,.030,.022),earth:c(.012,.034,.035),
     fogColor:c(.012,.040,.043),fogGlow:c(.040,.085,.080),hollow:[-1,4,.02,2],
     shadowsTint:c(-.007,.006,.009),outline:c(1.2,2.0,2.0)},

@@ -27,12 +27,14 @@ export default {
   profile:'act2-06',
   palette:[{...shaftlit,
     sun:c(1,.955,.86),strength:9.6,direction:polar(112,47),skySun:polar(112,47),
-    sky:c(.24,.33,.45),ground:c(.17,.135,.11),fill:1.45,environment:1.35,
+    sky:c(.24,.33,.45),ground:c(.20,.16,.13),fill:1.8,environment:1.6,
     zenith:c(.002,.003,.005),middle:c(.005,.008,.012),rim:c(.006,.009,.014),glow:c(.010,.014,.020),
     fogColor:c(.007,.012,.019),fogGlow:c(.050,.055,.058),fogShape:[.0075,.075,-2,.0017],hollow:[-3,8,.05,2],
     shaft:c(.34,.33,.29),exposure:1.86}],
   traits:{underground:true,rock:'granite',sun:true,lamp:{power:2.1,reach:1.7}},
-  dress(ctx){createSkylight(ctx,{aim:face,radius:9.5,height:62,lid:150,fringe:0,bounce:.5,motes:90});gaze=[createGaze(ctx,'west'),createGaze(ctx,'east')].filter(Boolean);},
+  dress(ctx){createSkylight(ctx,{aim:face,radius:9.5,height:62,lid:150,fringe:0,bounce:.5,motes:90});
+    // Seen from under the hole: only the white of a day nobody can reach.
+    const day=ctx.mesh(new THREE.CircleGeometry(16,48).rotateX(Math.PI/2),ctx.own(new THREE.MeshBasicMaterial({color:new THREE.Color(.62,.72,.80),fog:false})),{role:'none'});day.position.set(45.6,41.5,39);day.castShadow=false;gaze=[createGaze(ctx,'west'),createGaze(ctx,'east')].filter(Boolean);},
   update(){for(const f of gaze??[])f();},
   dispose(){gaze=null;endBeam();},
 };

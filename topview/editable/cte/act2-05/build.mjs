@@ -10,7 +10,7 @@ const k=chapter({stage:15,title:'거꾸로 흐르는 물',size:[112,146],play:[8
 
 // The works fill the south of the map.
 k.cave('works',{floor:0,wall:27,shape:[{line:[[24,122,13],[50,116,18],[80,116,16]]},{line:[[30,99,12],[56,96,14],[82,99,13]]},{line:[[84.6,92,4],[87,82,2.7],[86.4,77,2.6]]}],soft:4,
-  roof:{spring:17,crown:29,skylights:[],open:[{line:[[74,46,12],[86,58,12]]}],columns:[[56,98.4,1.6]],teeth:28}});
+  roof:{neck:4.2,hall:8,domes:[[34,106,11,15],[84,100,7,11]],press:[{line:[[60,86],[58,104],[56,128]],half:3.2,clear:4.6}],open:[{line:[[74,46,12],[86,58,12]]}],columns:[[56,98.4,1.6]],teeth:34,pillars:5}});
 // The mountain stands to the east and south of the terrace, and nothing else does.
 k.form((x,y,z)=>{
   const west=68+8*smooth(y,36,46)*(1-smooth(y,60,68)),m=Math.max(smooth(x+(fbm(x*.05,y*.05,3,15)-.5)*7,west,west+8),smooth(y+(fbm(x*.06,y*.06,3,16)-.5)*7,66,77));

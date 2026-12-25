@@ -5,7 +5,10 @@ const {smooth,lerp}=form;
 
 const k=chapter({stage:16,title:'벼랑의 부처',size:[112,116],play:[8,18,104,98],cave:true});
 
-k.cave('abyss',{floor:0,wall:46,shape:[{line:[[30,44,20],[56,46,26],[82,48,18]]},{line:[[26,74,15],[54,80,17],[76,72,14]]},{line:[[86,44,11],[93,56,8]]}],soft:5,roof:null});
+k.cave('abyss',{floor:0,wall:46,shape:[{line:[[30,44,20],[56,46,26],[82,48,18]]},{line:[[26,74,15],[54,80,17],[76,72,14]]},{line:[[86,44,11],[93,56,8]]}],soft:5,
+  // It hangs low over the stairs and the ledges. Out over the deep it lets go, and rises to his brow.
+  roof:{neck:4.8,hall:9,domes:[[54,78,11,12.5],[53,61,17,20],[52,38,24,32],[82,47,11,12]],press:[{line:[[20,66],[22,56]],half:3,clear:4.6},{line:[[82,72],[86,64]],half:3,clear:5.4},{at:[44,82],r:4,clear:4.6}],skylights:[{at:[46,38],r:10.6}],teeth:40,pillars:3}});
+k.calm([68,31.4,8.5],[59,29,3],[50,29.3,3],[90,55,8]);
 
 k.shelf('court',[53,41,0],{shape:[{line:[[24,41,6.2],[52,40.8,6.4],[79,41,6.2]]}],lip:1.6}).shelf('temple-foot',[94,58,-.25],{shape:[{line:[[93.8,56.6,3.4],[93.8,61,3.4]]}],lip:1.6});
 k.shelf('knee-rock',[68,32,6.72],{shape:[{polygon:[[57.6,27.7],[62.8,27.7],[63.4,30.3],[75,29.6],[76,33],[70,33.4],[62.4,32.8],[60.2,31.8],[59.6,30.3],[57.6,30.3]]}],soft:.4,lip:1.2});
