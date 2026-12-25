@@ -1,5 +1,5 @@
 // Writes one chapter's map and campaign file from its plan, then its packet.
-//   node tools/rebirth/map-c/build.mjs 2
+//   node tools/rebirth/map-c/build.mjs 2 [--map] [--anyway: write it even where someone would stand on a slope]
 import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {fbm,nearest} from './land.mjs';
@@ -12,7 +12,8 @@ const stage=+process.argv[2],id=String(stage).padStart(2,'0'),root=fileURLToPath
 const read=file=>JSON.parse(fs.readFileSync(file));
 const doodads=read(root+'topview/editable/terrain/doodads.json'),before={map:read(folder+'final.hmap.json'),campaign:read(folder+'campaign.json')};
 const plan=(await import(`./plans/${id}.mjs`)).default(before);
-const {land,play,story}=plan,{grid,cell,w,h,nx}=land,[ox,oy]=grid.origin,round=(v,n=3)=>+v.toFixed(n),t0=performance.now();
+// `base`: a map this one is laid over (base.mjs). Its cliffs, voids and wet rock stay where the plan gives its ground back.
+const {land,play,story,base}=plan,{grid,cell,w,h,nx}=land,[ox,oy]=grid.origin,round=(v,n=3)=>+v.toFixed(n),t0=performance.now();
 const cellOf=(x,y)=>[Math.floor((x-ox)/cell),Math.floor((y-oy)/cell)];
 
 const materials=[],voids=new Array(w*h).fill(false);
@@ -22,16 +23,17 @@ for(let j=0;j<h;j++)for(let i=0;i<w;i++){
   if(slope+n*10>42||wet<1.1)m='rock';
   if(q.d<.62&&wet>.5)m='path';
   else if(m!=='rock'&&(q.d<(q.row?.[3]??0)*.62||land.flats.some(f=>Math.hypot(x-f[0],y-f[1])+(fbm(x*.4,y*.4,2,3)-.5)*3<f[3]*.62)))m='dirt';
-  materials.push(plan.paint?.(x,y,m,{slope,wet,way:q.d,n})??m);
-  if(plan.empty?.(x,y,land.at(x,y)))voids[j*w+i]=true;
+  materials.push(base&&land.held(x,y)>.6?base.terrain.materials[j*w+i]:plan.paint?.(x,y,m,{slope,wet,way:q.d,n})??m);
+  if(base?base.terrain.voidMask[j*w+i]:plan.empty?.(x,y,land.at(x,y)))voids[j*w+i]=true;
 }
 const structures=[...land.bridges.map(b=>({id:b.id,kind:'bridge',style:b.style,...(b.strength!==undefined&&{strength:b.strength}),start:b.start.map(v=>round(v)),end:b.end.map(v=>round(v)),width:b.width,deckLift:b.deckLift})),...plan.structures??[]];
 const {campaign,spots}=story(land,before);
-const source={...before.map,
+const wetRock=base&&Object.fromEntries(Object.entries(base.terrain.visualMaterials??{}).filter(([k])=>land.held(ox+(k%w+.5)*cell,oy+(((k/w)|0)+.5)*cell)>.6));
+const source={...before.map,...base&&{campaign:base.campaign},
   grid,playBounds:play,environment:{...before.map.environment,...plan.environment},
-  terrain:{surfaceId:'ground',surfaceSeed:plan.seed??20261225,heights:Array.from(land.z,v=>round(v)),materials,voidMask:voids,cliffEdges:[],splitVertices:[]},
+  terrain:{surfaceId:'ground',surfaceSeed:plan.seed??20261225,cliffEdges:[],splitVertices:[],...base&&{...base.terrain,visualMaterials:wetRock},heights:Array.from(land.z,v=>round(v,base?4:3)),materials,voidMask:voids},
   terrainBodies:[...plan.crags(land).map(row=>crag(land,'c'+id,row)),...plan.bodies?.(land)??[]],
-  water:Object.values(land.pools),structures,entities:[],
+  water:[...plan.water??[],...Object.values(land.pools)],structures,entities:[],
   locations:[...spots.map(s=>({id:s.id,name:s.name,note:(s.note?s.note+'\n':'')+`XY ${s.at[0].toFixed(2)}, ${s.at[1].toFixed(2)} · Z ${land.at(...s.at).toFixed(2)} m · ground`,rect:{x:round(s.at[0]-s.r),y:round(s.at[1]-s.r),width:round(s.r*2),height:round(s.r*2)}})),
     ...before.map.locations.filter(l=>/^rest-/.test(l.id)).map(l=>plan.restSpot?.(l)??l)]};
 if(plan.hydrology)source.hydrology={mode:'auto',autoBasins:false,flowVersion:2,limitFlowHead:true,...plan.hydrology};
@@ -46,10 +48,10 @@ const pointOf=v=>{while(typeof v==='string')v=campaign.anchors[v];return v?.xy??
 const stands=[...Object.values(campaign.anchors),...Object.values(campaign.actorSites),...Object.values(campaign.spawnSites??{})].map(v=>pointOf(v?.site??v)).filter(Array.isArray);
 for(const [x,y] of stands)for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++)if(Math.hypot(i,j)<2.3)mark(...cellOf(x+i*.5,y+j*.5));
 for(const [name,v] of [...Object.entries(campaign.anchors),...Object.entries(campaign.actorSites),...Object.entries(campaign.spawnSites??{})]){
-  const p=pointOf(v?.site??v);if(!Array.isArray(p)||typeof v==='string')continue;
+  const p=pointOf(v?.site??v);if(!Array.isArray(p)||typeof v==='string'||plan.aimed?.includes(name))continue;
   const tilt=Math.max(...[[0,0],[.35,0],[-.35,0],[0,.35],[0,-.35]].map(([a,b])=>land.degrees(p[0]+a,p[1]+b)));if(tilt>31){console.log('! steep',name,p.join(','),Math.round(tilt)+'°');process.exitCode=2;}
 }
-if(process.exitCode)process.exit();
+if(process.exitCode&&!process.argv.includes('--anyway'))process.exit();
 if(source.water.length){
   const flowing=resolveCteHydrology(source);
   for(const d of flowing.diagnostics??[])console.log('! water',d.id,d.code);
@@ -60,6 +62,8 @@ if(source.water.length){
 }
 for(const b of structures)if(b.start)for(const [x,y] of [b.start,b.end])for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const [a,c]=cellOf(x,y);mark(a+i,c+j);}
 const made=[...plan.props(land,before)].map(e=>({kind:'doodad',surfaceId:'ground',rotation:0,scale:1,...e}));
+// What grew on the old mountain goes on growing there.
+if(base)made.push(...base.entities.filter(e=>e.kind==='doodad'&&land.held(e.x,e.y)>.96&&(plan.oldThings?.(e)??true)).map(e=>({...e,loose:true})));
 for(const e of made){const r=(reach[e.asset]??1)*(e.scale??1)*.8+.2;if(e.surfaceId!=='ground')continue;for(let y=e.y-r;y<=e.y+r;y+=cell/2)for(let x=e.x-r;x<=e.x+r;x+=cell/2)if(Math.hypot(x-e.x,y-e.y)<=r+cell*.4)mark(...cellOf(x,y));}
 const roofAt=(i,j)=>Math.min(land.z[j*nx+i],land.z[j*nx+i+1],land.z[j*nx+nx+i],land.z[j*nx+nx+i+1]);
 const over=(f,visit)=>{const xs=f.map(p=>p[0]),ys=f.map(p=>p[1]);
@@ -123,4 +127,5 @@ fs.mkdirSync(root+'topview/src/rebirth/act1/lands',{recursive:true});
 fs.writeFileSync(root+`topview/src/rebirth/act1/lands/${id}.mjs`,`// Written by tools/rebirth/map-c. World metres: x east, y south.
 export default ${JSON.stringify(scene,null,1).replace(/\[\s+([^\[\]{}]*?)\s+\]/g,(_,s)=>'['+s.replace(/\s+/g,'')+']')};
 `);
-if(!process.argv.includes('--map')){const {buildCteCampaign}=await import('../../../topview/tools/build-cte-campaign.mjs');const made=await buildCteCampaign(stage);console.log(made.elevationRevision,made.bindingRevision);}
+if(!process.argv.includes('--map')){const {buildCteCampaign}=await import('../../../topview/tools/build-cte-campaign.mjs');const made=await buildCteCampaign(stage);console.log(made.elevationRevision,made.bindingRevision);
+  const {afoot}=await import('./afoot.mjs');if(!await afoot(stage))console.log('every way can be walked');}

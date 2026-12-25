@@ -123,15 +123,40 @@ export function createLand({grid,seed=1}){
       for(let pass=0;pass<2;pass++){const src=Float64Array.from(z);
         for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const k=j*nx+i;if(trail[k]<1.2)continue;
           const m=(src[k-1]+src[k+1]+src[k-nx]+src[k+nx])/4,e=src[k]-m;if(Math.abs(e)>limit)z[k]=src[k]-(e-Math.sign(e)*limit)*.8;}}
+      return land.footing();
+    },
+    // The game judges a step by the triangle under it (35 degrees at most). Along a
+    // trodden line no triangle a foot can touch may be steeper than `most`: what is too
+    // steep is handed on to its neighbours until the whole line can be climbed. Bridge
+    // heads, shores and ground that was kept from elsewhere stay as they are.
+    footing({most=.61,foot=.5,passes=900}={}){
+      const reach=cell*.71,hold=[],fast=new Uint8Array(nx*ny);
+      for(const {start,end,width} of bridges){
+        const L=Math.hypot(end[0]-start[0],end[1]-start[1]),u=[(end[0]-start[0])/L,(end[1]-start[1])/L];
+        for(const [e,sgn] of [[start,-1],[end,1]])each((x,y,k)=>{const dx=x-e[0],dy=y-e[1],a=(dx*u[0]+dy*u[1])*sgn;if(a>-1.2&&a<1.4&&Math.abs(dx*-u[1]+dy*u[0])<width/2+.9)fast[k]=1;});
+      }
+      for(const p of Object.values(pools))for(const [i,j] of p.cells)for(const k of [0,1,nx,nx+1])fast[j*nx+i+k]=1;
+      if(kept.length)each((x,y,k)=>{if(trail[k]<4&&guard(x,y)>.02)fast[k]=1;});
+      for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+        const x=ox+(i+.5)*cell,y=oy+(j+.5)*cell;if(at(x,y,trail)>4)continue;
+        if(trails.some(l=>{const q=nearest(l,x,y);return q.d<Math.max(foot,q.row[3]*.6)+reach;}))hold.push(j*nx+i);
+      }
+      // Every corner of a cell with the two beside it: whichever way the cell is split, both halves are among them.
+      const corners=[[0,1,nx],[1,-1,nx],[nx,1,-nx],[nx+1,-1,-nx]],give=(k,a,b)=>{
+        const da=z[k+a]-z[k],db=z[k+b]-z[k],s=Math.hypot(da,db);if(s<=most*cell)return 0;
+        const g=[-(da+db)/s,da/s,db/s],free=[k,k+a,k+b].map(v=>fast[v]?0:1),sum=free.reduce((t,f,i)=>t+f*g[i]**2,0);if(!sum)return 0;
+        const c=(s-most*cell*.9995)/sum;[k,k+a,k+b].forEach((v,i)=>{z[v]-=free[i]*g[i]*c;});return s-most*cell;};
+      for(let pass=0;pass<passes;pass++){let over=0;if(!(pass&1))hold.reverse();for(const k of hold)for(const [c,a,b] of corners)over=Math.max(over,give(k+c,a,b));if(over<.008)break;}
       return land;
     },
     // Both heads of a bridge on level sills, nothing rising into its deck.
-    bridge({id,start,end,width,z:level,style='timber',strength,lift=.025,ramp=4.6,low=.42}){
+    bridge({id,start,end,width,z:level,style='timber',strength,lift=.025,ramp=4.6,low=.42,skirt:banked=true}){
       const L=Math.hypot(end[0]-start[0],end[1]-start[1]),u=[(end[0]-start[0])/L,(end[1]-start[1])/L];bridges.push({id,start,end,width,style,strength,deckLift:lift});
       for(const [e,sgn] of [[start,-1],[end,1]])each((x,y,k)=>{
         const dx=x-e[0],dy=y-e[1],a=(dx*u[0]+dy*u[1])*sgn,c=Math.abs(dx*-u[1]+dy*u[0]);
         const d=Math.hypot(Math.max(0,a-2.6,-1.1-a),Math.max(0,c-width/2-1.1));
         if(!d){z[k]=level;return;}
+        if(!banked)return; // a deck between two cliffs has no bank under its heads
         // The bank runs down from the sill into the water; no wall stands there.
         const skirt=level-d*1.05+(fbm(x*.7,y*.7,2,seed+81)-.5)*.5;
         if(z[k]<skirt)z[k]=skirt;
@@ -182,7 +207,7 @@ export function createLand({grid,seed=1}){
       pools[id]={id,level,flow,seed:{x:point[0],y:point[1]},cells:[...cells].sort((a,b)=>a-b).map(k=>[k%w,(k/w)|0])};return land;
     },
     // What was here before and stays has the last word.
-    settle(){each((x,y,k)=>{for(const {sample,hold} of kept){const q=hold(x,y);if(q>0)z[k]=lerp(z[k],sample(x,y),q);}});return land;},
+    settle(){each((x,y,k)=>{for(const {sample,hold} of kept){const q=hold(x,y);if(q>0)z[k]=lerp(z[k],sample(x,y),q);}});return land.footing();},
     held:guard,
     // Metres to the nearest walked line and to open water.
     wayAt:(x,y)=>trails.reduce((b,l)=>{const n=nearest(l,x,y);return n.d<b.d?n:b;},{d:Infinity}),
