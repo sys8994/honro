@@ -7,8 +7,9 @@ import {createCtePlacementIndex} from './cte/movement.mjs';
 const groups={
   tree:['pine_a','pine_b','naru-pine'],foliage:['fern','mountain-grass','shrub'],
   stone:['rock_small','schist','cave-fallen-rock'],outcrop:['rock_large','erratic','bedrock','bedrock-slab','washstones','terrace_wall','rim-schist','cave-stone-house','cave-stone-column','cave-stalagmite','stone-offering-altar','altar'],
-  // The pass (rebirth/m1): a roped stack any arrow lets go, and the path lamps nothing breaks.
-  logpile:['log-pile'],lantern:['pass-lamp'],
+  // The pass (rebirth/m1): a roped stack any arrow lets go, and the path lamps
+  // nothing breaks. A fire in a ring of stones is as low and as lasting.
+  logpile:['log-pile'],lantern:['pass-lamp','watch_fire'],
   plank:['cargo_crate','cargo','cut-log','stump'],logs:['firewood-stack','deadfall'],pottery:['cave-jar'],
   sack:['cargo_basket','cargo_sack'],lamp:['stone_lantern'],cairn:['seonang-cairn'],
   house:['hut','shed','cave-lean-house'],stockade:['palisade'],timber:['lookout','pier','grain_cart','broken_pier','tavern-daybed','cave-timber-gateway','bell_rack','well','ruin_gate'],

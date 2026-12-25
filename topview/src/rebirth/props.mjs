@@ -16,7 +16,7 @@ const families={
   'jangseung-worn':['jangseung'],'seonang-cairn':['seonang_cairn'],shrine:['shrine'],stone_lantern:['stone_lantern'],ruin_gate:['ruin_gate'],
   grain_cart:['grain_cart'],deadfall:['deadfall'],ritual_rope:['ritual_rope'],'cut-log':['cut_log'],cargo_basket:['cargo_basket'],
   cargo_crate:['cargo_crate'],cargo_sack:['cargo_sack'],'firewood-stack':['firewood'],'tavern-eave-lantern':['eave_lantern'],
-  'pass-lamp':['pass_lamp'],'log-pile':['log_pile'],
+  'pass-lamp':['pass_lamp'],'log-pile':['log_pile'],watch_fire:['campfire'],
   'soul-knot-rust':['soul_knot_rust'],'soul-knot-wine':['soul_knot_wine'],'soul-knot-violet':['soul_knot_violet'],
   // m1: solid pieces of the pass kit (rebirth/m1/hero-layout.mjs).
   ...Object.fromEntries(['seonang_dol','dangjip','pass_cairn_v1','pass_cairn_v2','chop_block','wood_rick_v1','wood_rick_v2','jige','lean_to','cart_wreck'].map(name=>[name,[name]])),
