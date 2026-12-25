@@ -3,9 +3,9 @@ import {act,actor,anchor,archer,knight,mage,occultist,shot,spot,walk} from './ki
 const start=anchor('start'),gap=anchor('bell-gap'),ledge=anchor('safe-ledge'),line=anchor('signal');
 const keeper=actor('npc-yuheon'),a=actor('npc-trapped-a'),b=actor('npc-trapped-b'),c=actor('npc-trapped-c'),bell=spot(60,58,1.2);
 // The bell is never shown as large as it is until somebody stands beside it.
-const hall={anchor:start,eye:[-2.4,3.4,4.2],look:[40,-12,-6.4],fov:60,to:{eye:[1.4,1.6,3.2],look:[40,-12,-7],fov:46},over:14};
-const man={anchor:keeper,eye:[-6,9.6,1.2],look:[4,-10,5.2],fov:56,to:{eye:[-4.8,7.8,1.3],look:[3.4,-10,4.6],fov:50},over:12};
-const lip={anchor:gap,eye:[1.4,6.8,1.1],look:[-.4,-4,1.5],fov:46,to:{eye:[.8,4.6,.9],look:[-.4,-4,1.2],fov:40},over:9};
+const hall={anchor:start,eye:[13.4,-2,-1.6],look:[39,-11,-5.4],fov:64,to:{eye:[20.8,-4.6,-4.9],look:[39.6,-11,-4.6],fov:56},over:14};
+const man={anchor:keeper,eye:[-8.6,8.6,1.3],look:[4.4,-10,5.6],fov:58,to:{eye:[-7,7,1.4],look:[3.8,-10,5],fov:52},over:12};
+const lip={anchor:gap,eye:[1.8,6.6,1.7],look:[-.4,-4,1.1],fov:46,to:{eye:[1.2,4.4,1.5],look:[-.4,-4,.8],fov:42},over:9};
 const lifted={anchor:bell,eye:[-15,19,4.4],look:[1,-2,5.4],fov:56,to:{eye:[-12.6,16.8,2.6],look:[1,-2,4.6],fov:52},over:9};
 const cords={anchor:bell,eye:[14,17,2.4],look:[-5,-4,7.6],fov:58,to:{eye:[12.6,15.6,2.6],look:[-5,-4,8.4],fov:54},over:7};
 const light={anchor:ledge,eye:[-4,5,1.8],look:[8,-7,1.6],fov:52,to:{eye:[-3.4,4.2,1.7],look:[8,-7,1.2],fov:46},over:9};

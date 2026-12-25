@@ -3,8 +3,8 @@
 export const bell=[60,58];
 export function hall(k){
   k.cave('hall',{floor:0,wall:34,shape:[[60,58,38],{line:[[20,66,12],[22,46,12]]},{line:[[92,50,14],[90,74,14]]}],soft:6,
-    // The rock opened for the bell and nothing else: over the ways round it one could touch the ceiling with a pole.
-    roof:{neck:4.8,hall:8.6,domes:[[56,60,25,19.5]],press:[{line:[[52,24],[62,25],[70,26]],half:3,clear:4.8},{line:[[22,46],[28,38]],half:3,clear:5},{line:[[90,42],[93,52]],half:2.8,clear:4.8},{line:[[30,80],[36,84]],half:2.6,clear:4.8}],teeth:44,pillars:5}});
+    // The rock opened for the bell, and once more over the ledge, by itself: over the ways round it one could touch the ceiling with a pole.
+    roof:{neck:4.8,hall:8.6,domes:[[56,60,25,19.5]],skylights:[{at:[44,79],r:2.7,long:1.5}],press:[{line:[[52,24],[62,25],[70,26]],half:3,clear:4.8},{line:[[22,46],[28,38]],half:3,clear:5},{line:[[90,42],[93,52]],half:2.8,clear:4.8},{line:[[30,80],[36,84]],half:2.6,clear:4.8}],teeth:44,pillars:5}});
 
   // The half spiral: in at the west wall, over the north, down by the east.
   k.shelf('entry',[19,68,12],{r:4.6,lip:1.8});

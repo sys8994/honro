@@ -44,7 +44,7 @@ function createBell(ctx){
 // hall stops holding its breath.
 const hung={...cavern,
   sun:c(.56,.86,.80),strength:2.6,direction:polar(-128,58),skySun:polar(-128,58),
-  sky:c(.20,.34,.35),ground:c(.13,.13,.115),fill:1.05,environment:1.3,
+  sky:c(.20,.34,.35),ground:c(.13,.13,.115),fill:1.35,environment:1.6,
   zenith:c(.002,.004,.004),middle:c(.005,.010,.010),rim:c(.008,.016,.016),glow:c(.012,.022,.021),ember:c(.020,.018,.009),earth:c(.018,.026,.022),
   fogColor:c(.008,.018,.018),fogGlow:c(.045,.080,.060),fogShape:[.0075,.07,0,.0024],hollow:[-6,9,.04,2],
   shadowsTint:c(-.006,.006,.004),outline:c(1.4,2.0,1.7)};
@@ -55,8 +55,11 @@ export default {
     fogColor:c(.018,.026,.023),fogGlow:c(.13,.11,.075),
     exposure:1.66,shadowsTint:c(-.003,.004,.004),lightsTint:c(.012,.004,-.008)}],
   blend:(b,app,ctx)=>ctx.flag('bell',b)==='raised'?1:0,
-  traits:{underground:true,rock:'verdigris',damp:[0,5],lamp:{power:2.2,reach:1.8},moving:['bell','frame-axle','frame-ropes']},
-  dress(ctx){play=createBell(ctx);},
+  traits:{underground:true,rock:'verdigris',damp:[0,5],sun:true,lamp:{power:2.2,reach:1.8},moving:['bell','frame-axle','frame-ropes']},
+  dress(ctx){play=createBell(ctx);
+    // Day comes in over the ledge and finds the shoulder of the bronze; behind it, what the wet wall gives back.
+    ctx.light({at:ctx.at(48.6,73.4,10.4),color:0xb9d8cb,intensity:380,reach:34,flicker:0,halo:0});
+    ctx.light({at:ctx.at(71,49.6,11.6),color:0x7fa79c,intensity:120,reach:24,flicker:0,halo:0});},
   update(ctx,b){play?.(b);},
   dispose(){play=null;},
 };

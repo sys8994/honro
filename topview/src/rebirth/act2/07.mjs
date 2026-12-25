@@ -39,8 +39,8 @@ function createHearth(ctx){
 export default {
   profile:'act2-07',
   palette:[{...cavern,
-    sun:c(.55,.66,.92),strength:1.25,direction:polar(-118,60),skySun:polar(-118,60),
-    sky:c(.24,.28,.38),ground:c(.30,.17,.10),fill:1.6,environment:1.6,
+    sun:c(.55,.66,.92),strength:1.5,direction:polar(-118,60),skySun:polar(-118,60),
+    sky:c(.24,.28,.38),ground:c(.30,.17,.10),fill:2.1,environment:2,
     zenith:c(.003,.003,.005),middle:c(.006,.006,.009),rim:c(.014,.010,.010),glow:c(.016,.012,.012),ember:c(.20,.062,.018),earth:c(.050,.025,.016),
     fogColor:c(.013,.012,.016),fogGlow:c(.10,.045,.022),fogShape:[.0075,.07,0,.0030],hollow:[-6,10,.045,3],
     halo:1.5,exposure:1.72,lightsTint:c(.018,.003,-.012),outline:c(1.7,1.5,1.4)}],

@@ -7,7 +7,7 @@
     "topview/generated/core.5d5de0fc0fdfb16a.mjs",
     "topview/generated/ordered-common-3.73fd419bc071330d.mjs",
     "topview/generated/act1-campaign-rules.832bd6acbb7135ed.mjs",
-    "topview/generated/chapter.6aafca392d0808f0.mjs",
+    "topview/generated/chapter.234c7b40c5b73cc9.mjs",
     "topview/generated/ordered-common-13.18912232d15940aa.mjs",
     "web/runtime/party-alias.f1e4421ebc670267.js",
     "topview/generated/ordered-common-14.7da650d6c2be4805.mjs",
@@ -20,7 +20,7 @@
     "topview/src/install.mjs",
     "topview/generated/native-main.e4fc64a0352ba00f.mjs"
   ],
-  "project": "topview/generated/act1-project.b7f5a2675c253087.json",
+  "project": "topview/generated/act1-project.20b3e3761e0abcc2.json",
   "optional": [
     "topview/generated/act1-training.2e90c3b3e0e92702.mjs"
   ],
@@ -173,6 +173,22 @@
       "journalRole": "journal",
       "maintenanceRole": "campfire",
       "practice": true
+    },
+    "17": {
+      "locationId": "rest-act2-07",
+      "type": "rest",
+      "departureMode": "direct",
+      "journalRole": "journal",
+      "maintenanceRole": "campfire",
+      "practice": true
+    },
+    "18": {
+      "locationId": "rest-act2-08",
+      "type": "rest",
+      "departureMode": "direct",
+      "journalRole": "journal",
+      "maintenanceRole": "campfire",
+      "practice": true
     }
   },
   "campaignRevisions": {
@@ -255,6 +271,16 @@
       "mapId": "act2-06-g2",
       "elevationRevision": "cte1-3ef54b2e3ea3884a",
       "bindingRevision": "cte-act2-3ee37e5d8388cf48"
+    },
+    "17": {
+      "mapId": "act2-07-g2",
+      "elevationRevision": "cte1-eedfc62141313cc7",
+      "bindingRevision": "cte-act2-4f4faccb19551877"
+    },
+    "18": {
+      "mapId": "act2-08-g2",
+      "elevationRevision": "cte1-d0b3222495a0d0c9",
+      "bindingRevision": "cte-act2-3452199c4e27a630"
     }
   },
   "publishedGenerations": [
@@ -1617,9 +1643,9 @@
       "sha256": "832bd6acbb7135edfd1cd11445e1b2ff7e4e3286cdda08a4cf2070739381773b"
     },
     {
-      "path": "topview/generated/chapter.6aafca392d0808f0.mjs",
+      "path": "topview/generated/chapter.234c7b40c5b73cc9.mjs",
       "bytes": 434,
-      "sha256": "6aafca392d0808f0a4c1d478663639d10c81b4558d712e50c7f84e88142bb26b"
+      "sha256": "234c7b40c5b73cc936a159addca261ca9045031b1d20a33f2a6131716b67dd18"
     },
     {
       "path": "topview/generated/ordered-common-13.18912232d15940aa.mjs",
@@ -1672,9 +1698,9 @@
       "sha256": "2e90c3b3e0e9270236a9ef219b16d83175cf229061763d51b5b3252a06c3d207"
     },
     {
-      "path": "topview/generated/act1-project.b7f5a2675c253087.json",
-      "bytes": 7389,
-      "sha256": "b7f5a2675c2530878598a72dd0d4c7bfff9b2018a367d7dbb194adbc8da6fccf"
+      "path": "topview/generated/act1-project.20b3e3761e0abcc2.json",
+      "bytes": 8043,
+      "sha256": "20b3e3761e0abcc23806cc3a24c39ac647d5459ac100f62ff8b57f6204027fde"
     },
     {
       "path": "topview/generated/act1-narrative.84629f4ca87a8297.json",
