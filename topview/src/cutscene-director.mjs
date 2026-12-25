@@ -153,10 +153,11 @@ export class Director {
     this.index=index;this.motionTime=0;this.lastTick=null;this.subtitles=subtitles;
     this.pending=null;
     this.actors.clear();
-    if(!revisited&&!app.storyHistoryOpen&&(beat?.sound||beat?.foley)&&this.dialogue?.cutsceneSound!==index){
+    if(!revisited&&!app.storyHistoryOpen&&(beat?.sound||beat?.foley||beat?.bell!=null)&&this.dialogue?.cutsceneSound!==index){
       this.dialogue.cutsceneSound=index;
       if(beat.sound)app.audio?.play(beat.sound);
-      else app.audio?.skills?.ui?.(beat.foley);
+      if(beat.bell!=null)globalThis.HonroMukjongAudio?.toll(app,beat.bell);
+      if(beat.foley)app.audio?.skills?.ui?.(beat.foley);
     }
     if(!revisited)for(const action of beat?.acts||[]){
       const resolved=block(app.engine,action,this.context);

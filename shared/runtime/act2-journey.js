@@ -169,7 +169,8 @@ const verbs={
   if(group.length)state(b).veil={kind:v.veil||'mist',at:b.round,n:(state(b).veil?.n||0)+1};ctx.warped=true;},
  mark:(app,v)=>{const m=marker(app.engine.b,v.id);if(m)m.collected=!!v.collected;},
  heal:(app,v)=>{const e=app.engine;for(const u of heroes(e.b)){u.hp=Math.min(u.maxHp,u.hp+Math.round(u.maxHp*(v.hp||0)));u.focus=Math.min(u.maxFocus,u.focus+Math.round(u.maxFocus*(v.focus||0)));}},
- sound:(app,v)=>app.engine.emit('sound',{name:'journey',cue:v}),
+ // The bell of the mountain, as far off as it is: 0 beside it, 1 through rock.
+ bell:(app,far)=>{G.HonroMukjongAudio?.toll(app,far);},
  // A choice the next chapter starts from.
  remember:(app,v)=>{(app.profile.honroAct2Ways??={})[app.engine.b.honroStage]=v;}
 };
