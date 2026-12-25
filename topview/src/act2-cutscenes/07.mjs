@@ -3,8 +3,8 @@ import {act,actor,anchor,archer,knight,mage,occultist,shot,spot} from './kit.mjs
 const start=anchor('start'),seat=anchor('repair'),pit=anchor('axle'),out=anchor('out');
 const mason=actor('npc-seokgong'),son=actor('npc-gilchan'),drum=spot(54,42.4,2.4);
 // The frame first, whole, with nothing under it; then how small a man stands by it.
-const works={anchor:start,eye:[5,3,6.4],look:[30,-46,2],fov:58,to:{eye:[8.6,-1,5.4],look:[29,-46,4],fov:50},over:12};
-const down={anchor:pit,eye:[-8,13,10.5],look:[2,-1.6,-.6],fov:50,to:{eye:[-6.6,10.8,8],look:[1.8,-1.4,-.4],fov:44},over:9};
+const works={anchor:start,eye:[19,-9.4,1.5],look:[28,-46,4.6],fov:62,to:{eye:[21.6,-12.4,1.3],look:[27.6,-46,6],fov:54},over:12};
+const down={anchor:pit,eye:[3.4,9.2,10.4],look:[.8,-1.4,-.4],fov:52,to:{eye:[3,7.8,8.6],look:[1,-1.4,-.4],fov:46},over:9};
 const hung={anchor:anchor('rock-b'),eye:[-9.4,12.6,2.6],look:[1,-3,6.4],fov:56,to:{eye:[-8,11,2.4],look:[.8,-3,7.2],fov:50},over:8};
 const cloth={anchor:pit,eye:[4.2,3.6,1.5],look:[.6,-1.4,.3],fov:42,to:{eye:[3.2,2.6,1.2],look:[.8,-1.4,.3],fov:38},over:8};
 const wheel={anchor:drum,eye:[17,14.6,3.2],look:[-1,-2,10.4],fov:58,to:{eye:[14.6,13,3.4],look:[0,-2,12],fov:52},over:11};
