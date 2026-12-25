@@ -26,6 +26,7 @@ import {PASS} from './m1/pass.mjs';
 import {act2Chapter,act2Stage} from './act2/index.mjs';
 import {createChapter,loadChapter} from './act2/runtime.mjs';
 import {createStone} from './act2/cave.mjs';
+import {beam} from './act2/beam.mjs';
 
 // The exact CTE release is the opt-in boundary, including the separate
 // practice packet. Do not infer an opening from the presence of a rest route.
@@ -68,7 +69,7 @@ export async function openRebirth(packet){
   const traits=chapter?{ring:true,woods:true,cover:true,leaves:true,clouds:true,...(chapter.traits.underground&&{ring:false,woods:false,cover:false,leaves:false,clouds:false}),...chapter.traits}:null;
   const ready=warmed??loadAssets(!traits||traits.woods||traits.cover||traits.flora);warmed=null;
   const [[art,groundArt,coverModels,...sets],inn,lantern,heroAssets,chapterAssets]=await Promise.all([ready,
-    opening&&loadModels('tavern/tavern_set.glb'),opening&&loadModels('tavern/lantern.glb'),opening&&loadHero(),chapter&&loadChapter(chapter)]);
+    opening&&loadModels('tavern/tavern_set.glb'),opening&&loadModels('tavern/lantern.glb'),opening&&loadHero(),chapter&&loadChapter(chapter,packet)]);
   if(lantern)sets.push(lantern);
   const pieces=opening?openHero(heroAssets,inn,sets):null;
   const dressed=pieces?withHero(packet,PASS):packet;
@@ -134,7 +135,7 @@ export async function openRebirth(packet){
           for(const k of [...coverModels.keys()])if(k.startsWith('fernlet'))coverModels.delete(k);
           ferns.forEach((f,i)=>coverModels.set('fernlet_v'+(i+1),[f[1],f[2]].map(parts=>parts.map(({geometry,material})=>({geometry:geometry.clone().scale(.42,.42,.42),material})))));
         }
-        if(on('cover'))cover=createCover(coverModels,ground,dressed,spatial);
+        if(on('cover'))cover=createCover(coverModels,ground,dressed,spatial,{spring:traits?.spring});
         if(on('woods'))forest=createForest(sets[0],sets[2],ground,dressed);
         for(const part of [ring,air.group,cover?.group,forest?.group])if(part)group.add(part);
         if(chapter)pass.dress(group,spatial);
@@ -207,6 +208,7 @@ export async function openRebirth(packet){
           outline.rbRim.value.setRGB(...look.light('outline',arrival));
           shadow.intensity=look.mix('shadow',arrival);
           // Turned round, the radius says that no day exists past the edge of this shadow map.
+          if(chapter)beam.light=sun;
           if(chapter)shadow.radius=(look.mix('soft',arrival)||1.05)*(look.closed(arrival)>.5?-1:1);
           pipeline.beyond=shadow.radius<0?2:1;
           const {grade,compose}=pipeline;

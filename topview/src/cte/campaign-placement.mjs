@@ -110,7 +110,7 @@ export function cteCampaignMap(packet,manifest,index) {
   }
   const questDestination=manifest.questDestination;
   if(questDestination)anchor(questDestination.id);
-  return {...map,behaviors:manifest.behaviors,questDestination,meta:{...map.meta,cteCampaign:true},anchors,placements:{...manifest.placements},
+  return {...map,behaviors:manifest.behaviors,vanish:manifest.vanish,questDestination,meta:{...map.meta,cteCampaign:true},anchors,placements:{...manifest.placements},
     actorSites:readSites(manifest.actorSites),spawnSites:readSites(manifest.spawnSites),convoy,waveSites,crossingMarkers,
     campaignPlacement:{...campaign,triggerRadii,eventRounds:manifest.eventRounds??{}}};
 }

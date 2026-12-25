@@ -5,7 +5,8 @@ import {fogGLSL} from '../pipeline.mjs';
 // 운해. Noon above a sea of cloud, with granite standing in it.
 //   const sea=createCloudSea(ctx,{at,level,facing,peaks,amount})
 // at      anchor or [x,y]: where the view was composed from
-// level   height of the cloud's calm surface, in map metres
+// level   height of the cloud's calm surface, in map metres; else `drop` below the terrace
+// swell   how high it heaps, soft how sharp its edge is against clear air
 // facing  bearing of the open view in degrees (0 east, 90 south, -90 north)
 // amount  ()=>0..1, how much of this world is in the air right now
 // The cloud is marched after the film has its depth, so it lies softly against
@@ -49,8 +50,8 @@ function peakMaterial(uniforms){
       float round_=vRock.x,up=vAt.y;
       if(round_<-8.){
         float bright=clamp(dot(n,sunDir)*.55+.40,0.,1.);
-        vec3 p=mix(peakInk*.55,peakPine*2.1,bright);
-        float rise=smoothstep(level+9.,level-2.,up);
+        vec3 p=mix(peakPine*.42,peakPine*2.5,bright);
+        float rise=smoothstep(level+2.,level-7.,up);
         gl_FragColor=vec4(mix(p,peakAir,clamp(air+(1.-air)*rise*.8,0.,1.)),.12);return;
       }
       // Long plumb lines: they start together on a ledge and thin out on the way down.
@@ -66,11 +67,11 @@ function peakMaterial(uniforms){
       float turn_=1.-abs(dot(n,toEye));
       c=mix(c,peakInk,smoothstep(.55,.98,turn_)*.55);
       // Pines hold on wherever rock lies back.
-      float shelf=smoothstep(.10,.55,n.y+(brush-.5)*.85+(line-.5)*.25);
+      float shelf=smoothstep(.02,.40,n.y+(brush-.5)*1.05+(line-.5)*.30+smoothstep(level+2.,level+30.,up)*.10);
       float dots=smoothstep(.40,.58,texture2D(cloudMap,vec2(round_*.11,up*.13)+seed).g+(brush-.5)*.3);
       c=mix(c,peakPine*mix(.7,1.7,lit*.6+line*.4),shelf*dots*.92);
       // The foot was left unpainted.
-      float foot=smoothstep(level+17.,level-3.,up+(brush-.5)*9.+(fold-.5)*6.);
+      float foot=smoothstep(level+5.,level-8.,up+(brush-.5)*5.+(fold-.5)*3.);
       c=mix(c,peakAir,clamp(air+(1.-air)*foot*.80,0.,1.));
       gl_FragColor=vec4(c,.12);
     }`});
@@ -81,8 +82,8 @@ function peakMaterial(uniforms){
 function spire(out,{x,z,base,top,r,seed,air,squat=0,pines=3},rng){
   const rounds=28,rows=20,high=top-base,start=out.position.length/3,T=Math.PI*2;
   const sides=5+Math.floor(rng(seed,6)*4),phase=rng(seed,1)*T,oval=.60+.40*rng(seed,2),turn=rng(seed,3)*3.14,lean=[(rng(seed,4)-.5)*.13,(rng(seed,5)-.5)*.13];
-  const cap=.10+.10*rng(seed,7),slim=.20+.24*rng(seed,8),tilt=rng(seed,9)*T;
-  const ledges=Array.from({length:5},(_,i)=>({v:.34+.60*rng(seed,10+i),cut:.10+.24*rng(seed,20+i),side:rng(seed,30+i)*T,open:.4+1.4*rng(seed,40+i)}));
+  const cap=.15+.16*rng(seed,7),slim=.10+.20*rng(seed,8),tilt=rng(seed,9)*T;
+  const ledges=Array.from({length:4},(_,i)=>({v:.30+.55*rng(seed,10+i),cut:.05+.17*rng(seed,20+i),side:rng(seed,30+i)*T,open:.4+1.4*rng(seed,40+i)}));
   const cos=Math.cos(turn),sin=Math.sin(turn);
   const P=(i,j)=>{
     const v=j/rows,a=i/rounds*T,f=((a+phase)%(T/sides)+T/sides)%(T/sides)-T/sides/2;
@@ -129,7 +130,7 @@ const marchPass=uniforms=>({uniforms,fragment:`
 precision highp float;
 varying vec2 uv0;
 uniform sampler2D scene,cloudMap;uniform mat4 viewToWorld;
-uniform vec3 cloudLit,cloudShade,peakAir,seaGlow;uniform vec4 rbWind;
+uniform vec3 cloudLit,cloudShade,seaFar,seaGlow;uniform vec4 rbWind;
 uniform vec4 sea; // level, swell, softness, amount
 uniform vec3 home;// centre and radius of the terrace the cloud keeps from
 LENS
@@ -139,7 +140,8 @@ float billow(vec2 p,float lod){
   float a=textureLod(cloudMap,(p+d*.7)*.00185+.13,max(1.,lod-4.)).g,b=textureLod(cloudMap,mat2(.83,.56,-.56,.83)*(p+d)*.0061+.47,max(1.5,lod-2.3)).g;
   float c=textureLod(cloudMap,mat2(.6,-.8,.8,.6)*(p+d*1.7)*.0185,max(1.,lod-.7)).g,e=textureLod(cloudMap,(p+d*2.6)*.053+.7,max(1.,lod+.8)).g;
   // Cloud folds over itself: round above, creased where two swells meet.
-  float s=(a-.5)*1.5+(1.-abs(b*2.-1.))*.62+(c-.45)*.50+(e-.5)*.17;
+  float heap=1.-abs(b*2.-1.),puff=1.-abs(c*2.-1.);
+  float s=(a-.5)*1.35+heap*(2.-heap)*.66+(puff*(2.-puff)-.62)*.34+(e-.5)*.15;
   return sea.x+sea.y*(s-.40);
 }
 void main(){
@@ -177,36 +179,37 @@ void main(){
   float lit=clamp(.60+(here-near_)*.30+(here-wide)*.095,0.,1.);
   float crest=clamp((here-sea.x)/(sea.y*1.6)+.5,0.,1.);
   lit=mix(lit,crest,.42);
-  lit=smoothstep(.16,.80,lit);
+  lit=smoothstep(.20,.94,lit);
   // Light goes into cloud and comes out blue; toward the sun its edges burn white.
   vec3 c=mix(cloudShade,cloudLit,lit);
   float ahead=pow(max(0.,dot(normalize(unit.xz),sun)),4.)*exp(unit.y*2.2);
   c+=seaGlow*ahead*(.25+.75*crest);
-  c=mix(c,peakAir,1.-exp(-pow(t/330.,1.35)));
+  // Far off the folds close up into one bright floor. It never takes the colour of the sky.
+  c=mix(c,seaFar,1.-exp(-pow(t/520.,1.5)));
   float a=min(1.,sum)*sea.w;
   gl_FragColor=vec4(mix(color.rgb,c,a),1.);
 }`});
 
-export function createCloudSea(ctx,{at='cloudsea',level,facing=-90,peaks=folding,swell=3.4,soft=1.5,keep=16,amount=()=>1,seed=15}={}){
+export function createCloudSea(ctx,{at='cloudsea',level,facing=-90,peaks=folding,swell=6.2,soft=.75,keep=15,drop=14,air=.62,amount=()=>1,seed=15}={}){
   const {look,rng}=ctx,spot=Array.isArray(at)?{x:at[0],y:at[1],z:ctx.land(at[0],at[1])}:typeof at==='string'?ctx.anchor(at):at;
   if(!spot)return null;
-  const eye=spot.z+1.7;level??=spot.z-8;
+  const eye=spot.z+1.7;level??=spot.z-drop;
   const group=new THREE.Group();group.name='cloud sea';ctx.group.add(group);
   const sky=look.sky,color=(...v)=>({value:new THREE.Color(...v)});
   const shared={sunDir:look.fog.sunDir,cloudMap:sky.cloudMap,
-    peakLit:color(.86,.845,.79),peakShade:color(.155,.215,.295),peakInk:color(.030,.048,.070),peakPine:color(.022,.045,.036),peakAir:color(.72,.84,.93),level:{value:level}};
+    peakLit:color(1.02,.90,.72),peakShade:color(.215,.285,.400),peakInk:color(.075,.090,.120),peakPine:color(.050,.112,.034),peakAir:color(.52,.74,1.02),level:{value:level}};
   const out={position:[],normal:[],rock:[],index:[]};
   peaks.forEach((p,k)=>{
     const b=(p.a+facing)*rad,cx=spot.x+Math.cos(b)*p.d*.90,cz=spot.y+Math.sin(b)*p.d*.90,side=[-Math.sin(b),Math.cos(b)],away=[Math.cos(b),Math.sin(b)];
     const scale=p.r/9;
     // A body of columns shoulder to shoulder, highest a little off the middle.
-    const wide=p.r*(p.low?1.1:1.75),lead=(rng(seed+k,50)-.5)*.5,base=level-13,count=p.n*2+3;
+    const wide=p.r*(p.low?1.1:1.75),lead=(rng(seed+k,50)-.5)*.5,base=level-20,count=Math.round(p.n*1.3)+2;
     for(let i=0;i<=count;i++){
       const s=seed*1000+k*60+i,u=i?(i/count*2-1)*1.05+(rng(s,52)-.5)*.16:lead,deep=(rng(s,53)-.5)*p.r*1.5;
       const x=cx+side[0]*u*wide+away[0]*deep,z=cz+side[1]*u*wide+away[1]*deep,off=Math.abs(u-lead);
       const share=i?Math.max(.10,(1-Math.pow(off/1.35,1.25)*.86)*(.70+.30*rng(s,54))-(deep<0?.10:0)):1;
       if(Math.hypot(x-spot.x,z-spot.y)>176)continue;
-      spire(out,{x,z,base,top:level-1+(eye+p.h-level+1)*share,r:p.r*(i?.22+.30*rng(s,55)**1.6:.46)*(p.low?1.5:1),seed:s,air:Math.min(.93,p.air+(deep>0?.05:-.01)),squat:p.low?.7:.25,pines:p.air<.5?2+Math.floor(rng(s,56)*2.6):1},rng);
+      spire(out,{x,z,base,top:level-1+(eye+p.h-level+1)*share,r:p.r*(i?.34+.34*rng(s,55)**1.4:.58)*(p.low?1.5:1),seed:s,air:Math.min(.93,p.air*air+(deep>0?.05:-.01)),squat:p.low?.7:.25,pines:p.air<.5?4+Math.floor(rng(s,56)*4):2},rng);
     }
   });
   const g=new THREE.BufferGeometry();
@@ -215,7 +218,7 @@ export function createCloudSea(ctx,{at='cloudsea',level,facing=-90,peaks=folding
   const mesh=ctx.mesh(g,ctx.own(peakMaterial(shared)),{role:'none',parent:group});
   mesh.name='ink peaks';mesh.raycast=()=>{};mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;
   const sea={value:new THREE.Vector4(level,swell,soft,0)};
-  ctx.pass.veil={...marchPass({cloudMap:sky.cloudMap,cloudLit:sky.cloudLit,cloudShade:sky.cloudShade,peakAir:shared.peakAir,seaGlow:color(.55,.50,.40),
+  ctx.pass.veil={...marchPass({cloudMap:sky.cloudMap,cloudLit:sky.cloudLit,cloudShade:sky.cloudShade,seaFar:color(1.95,2.12,2.34),seaGlow:color(.75,.66,.46),
     ...wind,...look.fog,sea,home:{value:new THREE.Vector3(spot.x,spot.y,keep)}}),on:()=>sea.value.w>.004};
   const api={group,level,uniforms:{...shared,sea},update(){sea.value.w=THREE.MathUtils.clamp(amount(ctx),0,1);group.visible=sea.value.w>.004;}};
   api.update();

@@ -1,5 +1,6 @@
 import {THREE,GLTFLoader,MeshoptDecoder} from '../../../characters/world-api.mjs';
 import {applyShadowPolicy,invalidateStaticShadows} from '../../world3d-shadow.mjs';
+import {loadPropVariant} from '../../world3d-object-art.mjs';
 import {seeded} from '../ground.mjs';
 import {dressMaterial} from '../props.mjs';
 
@@ -7,13 +8,14 @@ import {dressMaterial} from '../props.mjs';
 // things that move. It reads the battle and never changes it.
 const V=THREE.Vector3,clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
 const loader=()=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-const folder=new URL('../../../assets/rebirth/act2/',import.meta.url);
+const folder=new URL('../../../assets/rebirth/act2/',import.meta.url),propFolder=new URL('../../../assets/world3d/props/',import.meta.url);
 
 /** Files a chapter names in `assets:{gate:'places/x.glb'}` arrive before its scene is built. */
-export async function loadChapter(chapter){
-  const rows=Object.entries(chapter.assets??{});
-  const found=await Promise.all(rows.map(([,file])=>loader().loadAsync(new URL(file,folder).href)));
-  return new Map(rows.map(([key],i)=>[key,found[i].scene]));
+export async function loadChapter(chapter,packet){
+  const rows=Object.entries(chapter.assets??{}),moving=(packet?.placements??[]).filter(p=>chapter.traits?.moving?.includes(p.id));
+  const [found,parts]=await Promise.all([Promise.all(rows.map(([,file])=>loader().loadAsync(new URL(file,folder).href))),
+    Promise.all(moving.map(p=>loadPropVariant(p.visual.act1Model.model,propFolder)))]);
+  return new Map([...rows.map(([key],i)=>[key,found[i].scene]),...moving.map((p,i)=>[`moving:${p.id}`,parts[i]])]);
 }
 
 export function createChapter(chapter,{packet,look,ground,props,stone,assets=new Map(),textures}){
@@ -32,6 +34,7 @@ export function createChapter(chapter,{packet,look,ground,props,stone,assets=new
     });
     return root;
   };
+  for(const id of traits.moving??[])props.hidden.add(id);
   const ctx={
     packet,look,ground,props,stone,group,still,traits,
     /** World metres (map x, y, height) as a scene point. */
@@ -62,6 +65,17 @@ export function createChapter(chapter,{packet,look,ground,props,stone,assets=new
     },
     /** A named asset of this chapter, ready to place. */
     prop(key,role){const root=assets.get(key);return root?dressed(root.clone(true),role):null;},
+    /** A placed thing this chapter moves by itself. Name it in `traits.moving`: the
+        map keeps its place and its collision, this group is what one sees. */
+    moving(id){
+      const p=placed.get(id),parts=assets.get(`moving:${id}`);if(!p||!parts)return null;
+      const root=new THREE.Group();root.name=id;root.position.set(p.x,p.z,p.y);root.rotation.y=p.rotation??0;root.scale.setScalar(p.scale??1);
+      for(const part of parts){
+        const m=new THREE.Mesh(part.geometry,own(part.material.clone()));dressMaterial(m.material);applyShadowPolicy(m,'surface');
+        part.matrixWorld.decompose(m.position,m.quaternion,m.scale);root.add(m);
+      }
+      group.add(root);return root;
+    },
     /** Any other file under assets/rebirth/act2/. Resolves to a dressed group, or null once the map is gone. */
     async loadProp(file,role){const {scene}=await loader().loadAsync(new URL(file,folder).href);dressed(scene,role);return disposed?null:scene;},
     /** The journey's memory of one thing. */
@@ -80,10 +94,16 @@ export function createChapter(chapter,{packet,look,ground,props,stone,assets=new
       const row={at:at.isVector3?at.clone():ctx.at(...at),color:new THREE.Color(color),intensity,reach,flicker,halo,phase:lights.length*2.4};
       lights.push(row);return row;
     },
-    /** Where the hero stands, or what an authored shot looks from. */
+    /** The place in view: where an authored shot or an aiming eye stands, or the
+        ground a tactical view is set on. Light follows this, whoever walks there. */
     eye(b=battle,app){
-      const shot=app?.scene?.cutscene?.mediumPose?.position;
+      const scene=app?.scene,shot=scene?.cutscene?.mediumPose?.position,lens=ctx.camera;
       if(shot)return {x:shot.x,y:shot.z,z:shot.y};
+      if(scene&&lens){
+        const arm=scene.artilleryPose||scene.artilleryTransition?0:scene.lens?.distance??16;
+        probe.copy(lens.position).addScaledVector(lens.getWorldDirection(direction),arm);
+        return {x:probe.x,y:probe.z,z:probe.y};
+      }
       return b?.units?.find(u=>u.id==='p-archer')?.hpx?.position??null;
     },
     /** 0 at (or before) `a`, 1 at (or past) `b`, along the straight line between two anchors or points. */
@@ -96,7 +116,7 @@ export function createChapter(chapter,{packet,look,ground,props,stone,assets=new
     near(p,[x,y,radius,soft=4]){const d=p?Math.hypot(p.x-x,p.y-y):Infinity;return clamp(1-(d-radius)/soft);},
   };
   const halos=[];
-  let last=null;
+  let last=null,seen=null;
   const probe=new V(),direction=new V();
   const pass={
     ctx,group,still,lights,
@@ -116,7 +136,9 @@ export function createChapter(chapter,{packet,look,ground,props,stone,assets=new
       const now=b.session??b.honroSession??b,fresh=now!==last;
       if(fresh){last=now;session=(session??0)+1;}
       const target=clamp(Number(chapter.blend?.(b,app,ctx))||0);
-      if(fresh||!dt&&!app)mood=target;
+      // A cut to another place arrives in that place's light.
+      const cut=camera&&seen&&camera.position.distanceToSquared(seen)>196;if(camera)(seen??=new V()).copy(camera.position);
+      if(fresh||cut||!dt&&!app)mood=target;
       else if(target!==mood)mood=Math.abs(target-mood)<.004?target:mood+(target-mood)*(1-Math.exp(-dt*1.9));
       chapter.update?.(ctx,b,dt);
     },

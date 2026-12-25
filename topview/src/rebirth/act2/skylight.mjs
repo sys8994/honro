@@ -1,5 +1,6 @@
 import {THREE} from '../../../characters/world-api.mjs';
 import {wind} from '../foliage.mjs';
+import {beam} from './beam.mjs';
 
 // The edge of the real hole over a point: how far the open air goes, per bearing.
 function holeOf(ctx,x,y,reach=18){
@@ -22,13 +23,16 @@ function holeOf(ctx,x,y,reach=18){
 //   createSkylight(ctx,{at:'skylight'})        anchor (or [x,y]) anywhere under the hole
 // The hole itself is read from the roof of the map. A hall without a modelled
 // roof gives `radius` and `height`, and borrows an unseen roof `lid` metres wide.
-export function createSkylight(ctx,{at='skylight',radius,height,lid=60,fringe=1,bounce=1,motes=110,color=0xffe9c8}={}){
-  const {look,rng}=ctx,spot=Array.isArray(at)?{x:at[0],y:at[1]}:typeof at==='string'?ctx.anchor(at):at;
+// `aim` [x,y,z] instead of `at`: the hole goes wherever its light must come from to
+// fall there, on a wall as well as on a floor. It stays in the look (`endBeam`).
+export function createSkylight(ctx,{at='skylight',radius,height,lid=60,fringe=1,bounce=1,motes=110,color=0xffe9c8,aim}={}){
+  const {look,rng}=ctx,key=look.key(0),spot=aim?{x:aim[0]+key.x/key.y*(height-aim[2]),y:aim[1]+key.z/key.y*(height-aim[2])}:Array.isArray(at)?{x:at[0],y:at[1]}:typeof at==='string'?ctx.anchor(at):at;
   if(!spot)return null;
   const {x,y}=spot,sun=look.key(0),hole=radius?null:holeOf(ctx,x,y);
   if(!radius&&!hole)return null;
-  const z=hole?.z??height,base=ctx.land(x,y,z-3),fall=z-base,size=hole?.size??radius;
-  const edge=hole?.edge??(a=>radius*(1+.20*Math.sin(a*2+1.3)+.10*Math.sin(a*5+.4)+.06*Math.sin(a*9+2.1)));
+  const z=hole?.z??height,base=aim?aim[2]:ctx.land(x,y,z-3),fall=z-base,size=hole?.size??radius;
+  if(aim){beam.at.set(aim[0],aim[2],aim[1]);beam.radius=radius;}
+  const edge=hole?.edge??(aim?()=>radius:a=>radius*(1+.20*Math.sin(a*2+1.3)+.10*Math.sin(a*5+.4)+.06*Math.sin(a*9+2.1)));
   // Where the middle of the column lands.
   const foot=new THREE.Vector3(x-sun.x/sun.y*fall,base,y-sun.z/sun.y*fall),top=new THREE.Vector3(x,z,y);
   const group=new THREE.Group();group.name='skylight';ctx.still.add(group);
@@ -38,6 +42,10 @@ export function createSkylight(ctx,{at='skylight',radius,height,lid=60,fringe=1,
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(index);g.computeVertexNormals();
     const m=ctx.own(new THREE.MeshBasicMaterial({side:THREE.DoubleSide,colorWrite:false,depthWrite:false}));
     const o=ctx.mesh(g,m,{parent:group});o.position.copy(top);o.receiveShadow=false;o.frustumCulled=false;o.name='skylight lid';
+    // A roof far above the box the shadow map looks through still shuts the light out.
+    const deep=ctx.own(new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide}));
+    deep.onBeforeCompile=shader=>{shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n\tgl_Position.z=max(gl_Position.z,-.9995*gl_Position.w);');};
+    o.customDepthMaterial=deep;
   }
   if(fringe){
     // Roots, vine and hanging leaves round the lip: their shadows break the
@@ -84,3 +92,6 @@ export function createSkylight(ctx,{at='skylight',radius,height,lid=60,fringe=1,
   const back=bounce?ctx.light({at:foot.clone().add(new THREE.Vector3(0,2.6+size*.35,0)),color,intensity:bounce*size*4.2,reach:size*2.6+9,flicker:0,halo:0}):null;
   return {group,foot,top,back,size};
 }
+
+/** A look that aimed its day at a wall lets it go when it leaves. */
+export const endBeam=()=>{beam.radius=0;};

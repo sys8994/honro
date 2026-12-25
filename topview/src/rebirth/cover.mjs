@@ -35,7 +35,8 @@ export function loadModels(name){
 
 // Low plants and litter for everywhere a player or camera comes close. Fixed
 // instance buffers are refilled from per-cell rows as the view moves.
-export function createCover(models,ground,packet,spatial){
+/** `spring:{at:[x,y],radius}`: nothing has fallen there yet, and nothing is dead. */
+export function createCover(models,ground,packet,spatial,{spring}={}){
   const group=new THREE.Group();group.name='REBIRTH cover';
   const kinds=[...models.keys()].filter(k=>models.get(k)[0]&&!k.startsWith('grass_'));
   const blades=grassKinds.flatMap(k=>[k+'_0',k+'_1',k+'_2']);
@@ -57,6 +58,7 @@ export function createCover(models,ground,packet,spatial){
   let count=0;
   function put(kind,x,y,size,yaw,h,tilt=.8){
     if(!kind)return;
+    if(spring&&/^(leaves|needles|twigs|mushroom|stump|log|fernlet)/.test(kind)&&Math.hypot(x-spring.at[0],y-spring.at[1])<spring.radius)return;
     ground.normalAt(x,y,n);
     lean.setFromUnitVectors(up,n.lerp(up,1-tilt).normalize());
     q.setFromAxisAngle(up,yaw).premultiply(lean);
