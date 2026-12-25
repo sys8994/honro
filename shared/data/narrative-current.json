@@ -1770,29 +1770,111 @@
     "6": {
       "story": [
         [
+          "서술",
+          "",
+          {
+            "rowId": "6.story:over-the-gorge",
+            "kind": "narration",
+            "silent": 4.6
+          }
+        ],
+        [
+          "서술",
+          "",
+          {
+            "rowId": "6.story:he-is-back",
+            "kind": "narration",
+            "silent": 3.6,
+            "direction": [
+              {
+                "type": "place",
+                "actor": "p-knight",
+                "to": {
+                  "site": [
+                    28.9,
+                    81.2
+                  ]
+                },
+                "look": {
+                  "site": [
+                    44,
+                    66
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    24.4,
+                    88.6
+                  ]
+                },
+                "look": {
+                  "site": [
+                    28,
+                    82
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-mage",
+                "to": {
+                  "site": [
+                    23.2,
+                    90.4
+                  ]
+                },
+                "look": {
+                  "site": [
+                    27,
+                    83
+                  ]
+                }
+              },
+              {
+                "type": "move",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    27.2,
+                    83.0
+                  ]
+                },
+                "speed": 186,
+                "duration": 3400,
+                "focus": false
+              },
+              {
+                "type": "move",
+                "actor": "p-mage",
+                "to": {
+                  "site": [
+                    25.4,
+                    84.6
+                  ]
+                },
+                "speed": 182,
+                "duration": 3400,
+                "focus": false
+              }
+            ]
+          }
+        ],
+        [
           "휘겸",
-          "저기 다리 아래에 흰 붕대 흔드는 게 보이시오? 아까 내려가 봤는데, 덤벼드는 놈들을 베면서 혼자 운반대까지 끌고 올라올 수가 없었소.",
+          "들것을 찾았소. 다리 밑 자갈밭에서 밤을 새웠다 하오. 혼자 두 번 내려갔다가 두 번 다 밀려 올라왔소.",
           {
             "focus": "objective",
             "rowId": "6.story:bd387f40bb",
-            "direction": [
-              {
-                "type": "look",
-                "actor": "knight",
-                "at": {
-                  "actor": "objective"
-                },
-                "pose": "point",
-                "camera": false,
-                "duration": 650
-              }
-            ],
             "portraitExpression": "emotion.concern"
           }
         ],
         [
           "설오",
-          "앞길은 저희가 뚫겠습니다. 폭포에서 보았던 붉은 실도 저 다리 기둥을 타고 이어져 있군요.",
+          "건너편이 바로 저긴데, 다리가 내려앉았군요.",
           {
             "rowId": "6.story:851d01769d",
             "portraitExpression": "emotion.resolve"
@@ -1800,15 +1882,14 @@
         ],
         [
           "휘겸",
-          "서쪽 길에서도 짐승들이 저 붉은 줄 곁으로만 꾸역꾸역 몰려들더군. 사람을 업어 나르고 돌아서면 어느새 또 기어 나왔소.",
+          "내려앉은 게 아니오. 받치던 기둥이 내 눈앞에서 걸어 나갔소. 저 아래 어디서 기둥인 척하고 있을 게요.",
           {
-            "rowId": "6.story:3a4e795093",
-            "portraitExpression": "emotion.concern"
+            "rowId": "6.story:it-walked-away"
           }
         ],
         [
           "담허",
-          "원혼들이 줄을 타고 계속 내려오는 게야. 실 끝이 닿은 마을 안쪽을 살펴봐야겠네.",
+          "장승이 걷더니, 이젠 기둥까지 걷는구먼.",
           {
             "rowId": "6.story:6d5598f0bd",
             "portraitExpression": "base"
@@ -1816,100 +1897,398 @@
         ],
         [
           "휘겸",
-          "안쪽 길은 나도 함께 가겠소. 우선 저 아래 다친 사람들부터 쉼터로 올려놓읍시다.",
+          "처음엔 보자마자 덤비더니, 방금은 나를 쳐다보지도 않더이다. 다들 위만 보고 섰다가, 들것에 손을 대니 그제야 한꺼번에 돌아보는 거요.",
+          {
+            "rowId": "6.story:3a4e795093",
+            "portraitExpression": "emotion.concern"
+          }
+        ],
+        [
+          "설오",
+          "붉은 줄입니다. 폭포에서 넘어온 줄이 저 다리로 건너가는데, 한 가닥만 밑으로 늘어져 있습니다.",
+          {
+            "rowId": "6.story:one-strand"
+          }
+        ],
+        [
+          "휘겸",
+          "쉼터는 건너편 벼랑길 위요. 들것을 메면 손이 묶이고, 오르는 내내 등이 비오.",
           {
             "rowId": "6.story:e53723b6e5",
-            "direction": [
-              {
-                "type": "move",
-                "actor": "knight",
-                "towards": {
-                  "actor": "objective"
-                },
-                "distance": 48,
-                "duration": 950,
-                "focus": false
-              },
-              {
-                "type": "look",
-                "actor": "mage",
-                "at": {
-                  "actor": "objective"
-                },
-                "pose": "listen",
-                "camera": false,
-                "duration": 650
-              }
-            ],
             "portraitExpression": "emotion.resolve"
           }
         ],
         [
           "설오",
-          "위쪽 사선은 제가 잡겠습니다. 두 분은 운반대 곁을 맡아 주십시오!",
+          "그 벼랑길이 이쪽 능선에서 다 보입니다. 위에 모인 놈들만 떼어 내면, 한 사람은 남아서 엄호해도 되겠습니다.",
           {
             "rowId": "6.story:0df0096bb5",
             "portraitExpression": "emotion.resolve"
+          }
+        ],
+        [
+          "휘겸",
+          "서두릅시다. 흰 천을 흔들던 팔이 아까부터 안 보이오.",
+          {
+            "rowId": "6.story:no-more-waving"
           }
         ]
       ],
       "outro": [
         [
-          "휘겸",
-          "운반대는 쉼터 안으로 무사히 들여보냈소. 이제 돌당골에 남은 주민들을 찾읍시다. 저 붉은 잎 당산나무가 보이시오? 그 아래 돌축대를 따라 집들이 이어져 있소.",
+          "서술",
+          "",
           {
-            "rowId": "6.outro:30e1feb276",
-            "portraitExpression": "emotion.relief"
+            "rowId": "6.outro:over-the-top",
+            "kind": "narration",
+            "silent": 4.4,
+            "direction": [
+              {
+                "type": "place",
+                "actor": "objective",
+                "to": {
+                  "site": [
+                    74.7,
+                    48.4
+                  ]
+                },
+                "look": {
+                  "site": [
+                    75.2,
+                    44.4
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "ally-ropeguard",
+                "to": {
+                  "site": [
+                    74.9,
+                    46.9
+                  ]
+                },
+                "look": {
+                  "site": [
+                    75.6,
+                    42
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-knight",
+                "to": {
+                  "site": [
+                    73.2,
+                    48.0
+                  ]
+                },
+                "look": {
+                  "site": [
+                    75,
+                    45
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    72.3,
+                    45.4
+                  ]
+                },
+                "look": {
+                  "site": [
+                    75,
+                    45.6
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-mage",
+                "to": {
+                  "site": [
+                    73.6,
+                    44.0
+                  ]
+                },
+                "look": {
+                  "site": [
+                    75,
+                    46.4
+                  ]
+                }
+              }
+            ]
           }
         ],
         [
-          "설오",
-          "다리 기둥을 지나온 붉은 실도 저 안쪽 집들로 들어가고 있습니다.",
+          "노위",
+          "여기서부터는 내리막입니다. 쉼터 연기도 보이고요. 이제 저희끼리 가겠습니다.",
           {
-            "rowId": "6.outro:688a0f646c",
-            "portraitExpression": "base"
+            "rowId": "6.outro:downhill-from-here"
+          }
+        ],
+        [
+          "노위",
+          "저…… 아까 웬 처녀가 저 위를 건너뛰었습니다. 세 번 물러섰다가 네 번째에 뛰더군요.",
+          {
+            "rowId": "6.outro:she-jumped"
           }
         ],
         [
           "담허",
-          "안에 남은 주민들이 있다면 저 줄을 누가 매 놓았는지도 알 테지.",
+          "혼자던가?",
+          {
+            "rowId": "6.outro:alone"
+          }
+        ],
+        [
+          "노위",
+          "예. 건너고도 한참을 주저앉아 있다가, 저희를 내려다보고는 줄 한 가닥을 이리로 늘어뜨렸습니다. 그 뒤로 저놈들이 그것만 쳐다보더군요.",
+          {
+            "rowId": "6.outro:one-strand-for-us"
+          }
+        ],
+        [
+          "담허",
+          "……그냥 지나가도 됐을 것을.",
           {
             "rowId": "6.outro:314b522066",
             "portraitExpression": "base"
           }
         ],
         [
+          "노위",
+          "만나시거든 고맙다고 좀 전해 주십시오. 부를 새도 없이 가 버려서요.",
+          {
+            "rowId": "6.outro:tell-her"
+          }
+        ],
+        [
+          "서술",
+          "",
+          {
+            "rowId": "6.outro:he-sits-down",
+            "kind": "narration",
+            "silent": 4.2,
+            "direction": [
+              {
+                "type": "place",
+                "actor": "objective",
+                "to": {
+                  "site": [
+                    99.4,
+                    60.4
+                  ]
+                },
+                "look": {
+                  "site": [
+                    103,
+                    58
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "ally-ropeguard",
+                "to": {
+                  "site": [
+                    100.8,
+                    59.6
+                  ]
+                },
+                "look": {
+                  "site": [
+                    104,
+                    57
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-knight",
+                "to": {
+                  "site": [
+                    65.9,
+                    43.1
+                  ]
+                },
+                "look": {
+                  "site": [
+                    58,
+                    41
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    67.2,
+                    42.2
+                  ]
+                },
+                "look": {
+                  "site": [
+                    65.9,
+                    43.1
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-mage",
+                "to": {
+                  "site": [
+                    68.8,
+                    44.6
+                  ]
+                },
+                "look": {
+                  "site": [
+                    64,
+                    42
+                  ]
+                }
+              }
+            ]
+          }
+        ],
+        [
+          "설오",
+          "춘례 씨가 세 개 싸 줬습니다. 아침에 그냥 내려가셨길래요.",
+          {
+            "rowId": "6.outro:688a0f646c",
+            "portraitExpression": "base"
+          }
+        ],
+        [
           "휘겸",
-          "아까 문 안쪽에서 사람 소리치는 걸 들었소. 제 손발이 멋대로 움직인다며 가까이 오지 말라고 울부짖더군.",
+          "……이걸 여태 들고 다녔소?",
+          {
+            "rowId": "6.outro:all-this-way"
+          }
+        ],
+        [
+          "설오",
+          "폭포에서 조금 젖었습니다.",
+          {
+            "rowId": "6.outro:a-little-wet"
+          }
+        ],
+        [
+          "서술",
+          "",
+          {
+            "rowId": "6.outro:he-eats",
+            "kind": "narration",
+            "silent": 3.6
+          }
+        ],
+        [
+          "휘겸",
+          "……춘례 어른은 소금을 참 후하게 치시오.",
+          {
+            "rowId": "6.outro:salt"
+          }
+        ],
+        [
+          "휘겸",
+          "돌당골에서는 아직 한 사람도 못 나왔소. 새벽엔 문 안쪽에서 누가 소리를 칩디다. 제 손발이 말을 안 듣는다고, 가까이 오지 말라고.",
           {
             "rowId": "6.outro:848b4fbf84",
             "portraitExpression": "emotion.concern"
           }
         ],
         [
+          "담허",
+          "말을 한다면 정신은 붙어 있는 게야. 활부터 당기지는 말게.",
+          {
+            "rowId": "6.outro:4f248ebae4",
+            "portraitExpression": "emotion.resolve"
+          }
+        ],
+        [
           "설오",
-          "아직 정신을 잃지 않고 살아 있다는 뜻이군요. 활부터 겨누지 않고 말부터 걸어 보겠습니다.",
+          "예. 먼저 부르겠습니다.",
           {
             "rowId": "6.outro:fa43f7a12a",
             "portraitExpression": "emotion.resolve"
           }
         ],
         [
-          "담허",
-          "그래야지. 산 사람 몸에 붙은 혼만 떼어내야 하니, 설오 자네도 시위부터 당기지 말게.",
+          "휘겸",
+          "등성이 하나 넘으면 돌당골이오. 문은 판돌 어른께 맡기고 왔으니, 나도 가겠소.",
           {
-            "rowId": "6.outro:4f248ebae4",
-            "portraitExpression": "emotion.resolve"
+            "rowId": "6.outro:30e1feb276",
+            "portraitExpression": "emotion.relief"
+          }
+        ],
+        [
+          "서술",
+          "",
+          {
+            "rowId": "6.outro:three-of-them",
+            "kind": "narration",
+            "silent": 4.8,
+            "direction": [
+              {
+                "type": "move",
+                "actor": "p-knight",
+                "to": {
+                  "site": [
+                    71.0,
+                    39.6
+                  ]
+                },
+                "speed": 186,
+                "duration": 4600,
+                "focus": false
+              },
+              {
+                "type": "move",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    71.8,
+                    41.0
+                  ]
+                },
+                "speed": 182,
+                "duration": 4600,
+                "focus": false
+              },
+              {
+                "type": "move",
+                "actor": "p-mage",
+                "to": {
+                  "site": [
+                    72.6,
+                    42.4
+                  ]
+                },
+                "speed": 176,
+                "duration": 4600,
+                "focus": false
+              }
+            ]
           }
         ]
       ],
       "storyFollowups": [],
       "narration": [
-        "피란민을 쉼터에 맡긴 휘겸이 나무다리로 돌아왔다. 늦게 출발한 부상자 운반대가 아래에 남아 있었다."
+        "나무다리는 깊은 협곡의 두 벽을 잇고 있었다. 첫 칸이 내려앉은 뒤로 건너편은 눈앞에 있으면서도 먼 곳이 되었다."
       ],
-      "storySummary": "휘겸과 함께 부상자 운반대를 북문 쉼터까지 무사히 데려왔다. 휘겸도 앞으로의 조사에 동행하기로 했다. 돌당골에는 제 몸을 가누지 못하는 살아 있는 주민들이 남아 있다.",
-      "goal": "부상자 운반대를 북문 쉼터까지 호송",
-      "narrationArt": "bridge"
+      "storySummary": "협곡 바닥에 갇혀 있던 들것을 동쪽 벼랑길 위 다리목까지 데려왔다. 줄잡이 노위는 웬 처녀가 끊긴 다리를 뛰어 건넌 뒤 붉은 실 한 가닥을 자갈밭으로 늘어뜨려 주었다고 했다. 설오는 남겨 둔 주먹밥을 휘겸에게 건넸고, 휘겸은 돌당골까지 함께 가기로 했다. 그곳에는 제 손발을 가누지 못하는 주민들이 아직 남아 있다.",
+      "goal": "부상자 들것을 북문 쉼터까지 호송",
+      "narrationArt": "bridge",
+      "guide": "들것에 다가서면 노위가 앞채를 잡고, 들것은 앞장선 일행을 따라 벼랑길을 오릅니다. 다리 밑에 모인 것들은 들것이 들리거나 누구 하나라도 공격받기 전까지 움직이지 않습니다. 협곡은 바닥으로도, 북쪽 바위 위로도 건널 수 있습니다. 벼랑길이 좁아 밀려난 쪽은 떨어집니다. 교각귀를 제압하고 들것이 동쪽 다리목에 닿으면 완료됩니다."
     },
     "7": {
       "story": [
@@ -7786,52 +8165,58 @@
     "6.events.midboss-stage6-seen": [
       [
         "휘겸",
-        "다리 기둥이 통째로 움직이오! 교각귀요, 운반대가 깔리기 전에 앞을 막으시오!",
+        "저기요! 돌다리 끝에 선 기둥, 저게 그놈이오!",
         {
           "storyId": "act1-v6:event-6-midboss-stage6-seen",
-          "storyTitle": "끊어진 나무다리 · 운반대를 막은 교각귀",
+          "storyTitle": "끊어진 나무다리 · 길목에 선 기둥",
           "delivery": "dialogue",
-          "rowId": "6.events.midboss-stage6-seen:61c2a544f3",
-          "portraitExpression": "emotion.concern"
+          "rowId": "6.events.midboss-stage6-seen:61c2a544f3"
         }
       ]
     ],
     "6.events.bridge-crows": [
       [
-        "휘겸",
-        "까마귀 떼가 다친 사람들을 노리오! 위쪽 하늘을 털어 주시오!",
+        "설오",
+        "머리 위에서 내려옵니다! 들것부터 낮추십시오!",
         {
           "storyId": "act1-v6:event-6-bridge-crows",
-          "storyTitle": "끊어진 나무다리 · 운반대 위의 새들",
+          "storyTitle": "끊어진 나무다리 · 들것 위의 새들",
           "delivery": "dialogue",
-          "rowId": "6.events.bridge-crows:e67c5525e0",
-          "portraitExpression": "emotion.concern"
+          "rowId": "6.events.bridge-crows:e67c5525e0"
         }
       ]
     ],
     "6.events.bridge-boars": [
       [
-        "설오",
-        "교각 뒤에서 멧돼지가 치받고 나옵니다!",
+        "휘겸",
+        "앞에서 멧돼지가 내려오오! 길이 좁으니 들것을 벽 쪽으로 붙이시오!",
         {
           "storyId": "act1-v6:event-6-bridge-boars",
-          "storyTitle": "끊어진 나무다리 · 기둥 아래의 기척",
+          "storyTitle": "끊어진 나무다리 · 벼랑길을 막은 짐승",
           "delivery": "dialogue",
-          "rowId": "6.events.bridge-boars:c17abeb9b0",
-          "portraitExpression": "emotion.concern"
+          "rowId": "6.events.bridge-boars:c17abeb9b0"
         }
       ]
     ],
     "6.events.pursuit": [
       [
-        "휘겸",
-        "운반대가 뒤따라 올라오오! 간격이 벌어지지 않게 보폭을 맞추시오!",
+        "노위",
+        "돌아봅니다! 저놈들, 이쪽을 돌아봐요!",
         {
           "storyId": "act1-v6:event-6-pursuit",
-          "storyTitle": "끊어진 나무다리 · 뒤처진 사람들과 함께",
+          "storyTitle": "끊어진 나무다리 · 들것을 들자",
           "delivery": "dialogue",
-          "rowId": "6.events.pursuit:26e6502652",
-          "portraitExpression": "base"
+          "rowId": "6.events.pursuit:they-turn"
+        }
+      ],
+      [
+        "휘겸",
+        "위쪽 비탈에서도 내려오오! 들것을 앞세우고 갑시다!",
+        {
+          "storyId": "act1-v6:event-6-pursuit",
+          "storyTitle": "끊어진 나무다리 · 들것을 들자",
+          "delivery": "dialogue",
+          "rowId": "6.events.pursuit:26e6502652"
         }
       ]
     ],
@@ -8991,6 +9376,38 @@
           "rowId": "5.trace-persimmon:he-will-not-mind"
         }
       ]
+    ],
+    "6.trace-edge": [
+      [
+        "설오",
+        "젖은 발자국입니다. 작습니다. 세 번 물러섰다가…… 마지막 하나만 앞이 깊이 패었습니다.",
+        {
+          "rowId": "6.trace-edge:three-times"
+        }
+      ],
+      [
+        "담허",
+        "이 틈을 뛰어 건넜단 말인가.",
+        {
+          "rowId": "6.trace-edge:barefoot"
+        }
+      ]
+    ],
+    "6.trace-knot": [
+      [
+        "설오",
+        "여기까지는 매듭이 가지런한데, 이것만 손이 떨린 것처럼 삐뚤어졌습니다.",
+        {
+          "rowId": "6.trace-knot:her-hands"
+        }
+      ],
+      [
+        "담허",
+        "뛰고 나서 바로 묶었으면 그럴 만하지.",
+        {
+          "rowId": "6.trace-knot:no-wonder"
+        }
+      ]
     ]
   },
   "arrivals": {
@@ -9122,8 +9539,8 @@
     ],
     "6": [
       [
-        "서술",
-        "피란민을 쉼터에 맡긴 휘겸이 나무다리로 돌아왔다. 늦게 출발한 부상자 운반대가 아래에 남아 있었다.",
+        "설오",
+        "줄이 골짜기를 건너갑니다. 바람이 세니 불은 작게 피우겠습니다.",
         {
           "storyId": "rest-interlude-v1-6",
           "storyTitle": "끊어진 나무다리",
@@ -9139,8 +9556,7 @@
             ],
             "padding": 80,
             "maxScale": 0.8
-          },
-          "kind": "narration"
+          }
         }
       ]
     ],
@@ -9876,7 +10292,7 @@
       "archer": [
         [
           "설오",
-          "다리 아래에 부상자들이 묶여 있다면 지체할 수 없어. 서둘러 내려가자.",
+          "남겨 둔 주먹밥이 조금 젖었습니다. 폭포 옆을 지나올 때요. ……말씀은 드려야겠지요?",
           {
             "storyId": "rest-optional-v1-6-archer",
             "storyTitle": "나무다리 위 길목 · 설오",
@@ -9889,7 +10305,7 @@
       "mage": [
         [
           "담허",
-          "폭포 뒤 주박목을 부쉈는데도 옆 줄이 더 죄어들었지. 마을 안쪽에 큰 매듭이 남아 있는 게야.",
+          "방울 소리가 통 안 들리는군. 쉬지도 않고 걷는 모양이야. 발도 덜 말랐을 텐데.",
           {
             "storyId": "rest-optional-v1-6-mage",
             "storyTitle": "나무다리 위 길목 · 담허",
@@ -9902,7 +10318,7 @@
       "knight": [
         [
           "휘겸",
-          "쉼터에 먼저 들어간 피란민들이 눈이 빠져라 이 운반대만 기다리고 있소.",
+          "들것에 누운 이가 나루에서 배를 붙들어 매던 사람이오. 그 손 덕에 다들 탔는데, 정작 자기는 다리를 다쳤소.",
           {
             "storyId": "rest-optional-v1-6-knight",
             "storyTitle": "나무다리 위 길목 · 휘겸",
@@ -9913,7 +10329,7 @@
         ],
         [
           "설오",
-          "많이 다친 분들입니까?",
+          "아래까지 얼마나 걸립니까?",
           {
             "storyId": "rest-optional-v1-6-knight",
             "storyTitle": "나무다리 위 길목 · 휘겸",
@@ -9924,7 +10340,7 @@
         ],
         [
           "휘겸",
-          "다리를 다쳐 제 발로 걷지 못하는 이들이오. 다리 아래 골짜기까지 내려가서 끌어 올려야 하오.",
+          "내려가는 건 잠깐이오. 올라오는 게 문제지.",
           {
             "storyId": "rest-optional-v1-6-knight",
             "storyTitle": "나무다리 위 길목 · 휘겸",
@@ -11691,7 +12107,7 @@
       "layer": "surface",
       "variant": "river",
       "restName": "폭포 아래 바위턱",
-      "restDescription": "춘례가 가리킨 붉은 실은 폭포 뒤 동굴로 이어졌다.",
+      "restDescription": "붉은 줄은 물소리가 나는 골짜기 위쪽으로 이어졌다.",
       "map": [
         570,
         440
@@ -11705,7 +12121,7 @@
       "layer": "surface",
       "variant": "cliff",
       "restName": "나무다리 위 길목",
-      "restDescription": "피란민을 쉼터에 맡긴 휘겸이 나무다리로 돌아왔다. 늦게 출발한 부상자 운반대가 아래에 남아 있었다.",
+      "restDescription": "줄을 따라 능선에 오르자 깊은 협곡 너머로 끊어진 나무다리가 보였다.",
       "map": [
         890,
         590

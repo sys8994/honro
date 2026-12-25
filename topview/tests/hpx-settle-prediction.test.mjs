@@ -13,6 +13,7 @@ import {terrainSpace} from '../src/terrain.mjs';
 // held each turn boundary until the settle deadline, ~1 min per round.
 // On a gentle slope the body entered a stick-slip micro creep that never met
 // the quiet test nor the 6s wedged stall. Settle prediction rests it.
+// The spots below lie on today's gorge: the wooded west slope, and the rim above the way down.
 const C=vm.runInThisContext((await buildCore({topview:true}))+'\nHONRO_CORE;');
 globalThis.HonroTopview={world3d:true};
 const native={HONRO_CORE:C,HONRO_PROGRESSION:JSON.parse(await readFile('game/config/progression.json','utf8'))};
@@ -37,7 +38,7 @@ function strike(x,y,mag){
 }
 
 test('a struck 교각귀 creeping on the act1-06 slope rests by prediction and releases the turn',()=>{
-  const {b,e,W,u,body,events}=strike(52,12,9);
+  const {b,e,W,u,body,events}=strike(20,35,9);
   let t=0,lastBusy=0;
   for(;t<20;t+=dt){e.tick(dt);if(W.bodyBusy(u))lastBusy=t;}
   assert.ok(lastBusy<5,`busy until ${lastBusy.toFixed(2)}s`);
@@ -55,7 +56,7 @@ test('a struck 교각귀 creeping on the act1-06 slope rests by prediction and r
 });
 
 test('settle prediction does not cut real motion short: a long tumble still finishes on the ground',()=>{
-  const {e,W,u}=strike(28,4,4);
+  const {e,W,u}=strike(35.6,67.5,4);
   const start={...u.hpx.position};
   let t=0,lastBusy=0;
   for(;t<20;t+=dt){e.tick(dt);if(W.bodyBusy(u))lastBusy=t;}

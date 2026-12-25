@@ -58,6 +58,20 @@ const makers={
     }
     return join(parts);
   },
+  // 주먹밥: pressed by a hand that was in a hurry, in an oak leaf that has gone limp.
+  riceball:()=>{
+    const g=new THREE.IcosahedronGeometry(.047,4),p=g.attributes.position;
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i),y=p.getY(i),z=p.getZ(i),grain=Math.sin(x*640+z*210)*Math.sin(y*590-x*180)*Math.sin(z*610+y*150),k=1+.030*grain+.06*Math.sin(x*48+1)*Math.cos(z*41);
+      p.setXYZ(i,x*k*1.06,y*k*(y<0?.62:.86),z*k);
+    }
+    g.computeVertexNormals();
+    const leaf=new THREE.CircleGeometry(.082,18).rotateX(-Math.PI/2),q=leaf.attributes.position;
+    for(let i=0;i<q.count;i++){const x=q.getX(i),z=q.getZ(i),r=Math.hypot(x,z)/.082,a=Math.atan2(z,x);q.setXYZ(i,x*(1+.10*Math.sin(a*6)*r),-.030+.046*r*r+.006*Math.sin(a*6+1)*r,z*.78*(1+.08*Math.sin(a*6+2)*r));}
+    leaf.computeVertexNormals();
+    const under=leaf.clone();under.index.array.reverse();under.computeVertexNormals();
+    return join([paint(g,(x,y)=>[.80,.78,.71].map(v=>v*(.86+2.2*Math.max(-.03,y)))),paint(leaf,(x,y,z)=>{const vein=Math.abs(z)<.003?1.35:1;return [.125*vein,.150*vein,.058*vein];}),paint(under,()=>[.17,.19,.10])]);
+  },
 };
 export function createKeepsake(kind,{at,turn=0,tilt=[0,0],scale=1}){
   const geometry=makers[kind](),material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.88,metalness:0});

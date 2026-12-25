@@ -70,11 +70,11 @@ const sprayHigh={...spray,sun:c(1,.93,.80),strength:7.7,direction:polar(40,44),s
   sky:c(.42,.62,.84),fogColor:c(.245,.385,.455),fogGlow:c(.74,.72,.60),fogShape:[.0052,.12,0,.0008],hollow:[.9,1.6,.012,2.4],shaft:c(.28,.27,.21),exposure:1.06};
 
 // 06 · Noon over the gorge: the widest sky of the act.
-const highDay={...daylight,sun:c(1,.93,.80),strength:7.6,direction:polar(-58,56),skySun:polar(-58,56),
-  sky:c(.42,.62,.80),ground:c(.30,.29,.23),fill:2.2,environment:2.3,
+const highDay={...daylight,sun:c(1,.92,.78),strength:10.2,direction:polar(-52,50),skySun:polar(-52,50),
+  sky:c(.40,.62,.84),ground:c(.30,.28,.21),fill:1.75,environment:1.85,
   zenith:c(.050,.165,.385),middle:c(.23,.42,.60),rim:c(.60,.72,.76),cloudLit:c(2.0,1.92,1.80),cloudShade:c(.34,.42,.50),
-  cloudShape:[.46,.78,.34],fogColor:c(.27,.41,.50),fogGlow:c(.62,.66,.62),fogShape:[.0044,.06,-20,.00066],fogPhase:[.58,.26,8],
-  hollow:[-34,9,.018,6],ridgeSun:c(3.6,3.3,2.8),ridgeSky:c(.42,.60,.78),ridgeHaze:[.00026,.72,.62,0],exposure:1.02,contrast:1.18,saturation:1.08};
+  cloudShape:[.40,.80,.34],fogColor:c(.25,.40,.51),fogGlow:c(.62,.66,.62),fogShape:[.0030,.06,-20,.00050],fogPhase:[.58,.26,8],
+  hollow:[-34,9,.018,6],ridgeSun:c(3.6,3.3,2.8),ridgeSky:c(.42,.60,.78),ridgeHaze:[.00026,.72,.62,0],exposure:1.0,contrast:1.20,saturation:1.14};
 const windDay={...highDay,sun:c(1,.88,.70),direction:polar(-112,50),skySun:polar(-112,50),cloudShape:[.55,.86,.38],rim:c(.66,.70,.68),exposure:1.05};
 
 // 07 · A hill village in the last sun, hearth smoke over the terraces.

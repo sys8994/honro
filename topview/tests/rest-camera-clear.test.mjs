@@ -121,14 +121,17 @@ test('a fully blocked rest keeps its first equal fallback and a complete public 
   assert.equal(result.score,result.blocked.length*100);
 });
 
-test('the audit sees the pine crown that hid the party at chapter 6',async()=>{
+test('the audit sees a pine crown that hides the party where collision reports a clear line',async()=>{
   const data=await packet(6),spatial=createWorldCombat(cteCampaignMap(data,data.campaign.manifest),data);
-  const layout=placeMapRest(data,spatial,['archer','mage','knight']);
-  // The 2026-12-15 lens: collision reported it clear, the crown filled the frame.
-  const old={eye:[-12.7306,56.6237,5.8130],target:[-5.65,58,3.0441],fov:38};
-  const result=restViewAudit(layout,lens(old,1.6),1.6);
+  const layout=placeMapRest(data,spatial,['archer','mage','knight']),fire=layout.campfire;
+  // As on 2026-12-15: a lens just behind the camp's nearest pine, its trunk beside the line and its crown across it.
+  const pine=data.placements.filter(row=>row.asset==='pine_a').sort((a,b)=>Math.hypot(a.x-fire.x,a.y-fire.y)-Math.hypot(b.x-fire.x,b.y-fire.y))[0];
+  const d=Math.hypot(pine.x-fire.x,pine.y-fire.y),[dx,dy]=[(pine.x-fire.x)/d,(pine.y-fire.y)/d];
+  const eye=[pine.x+dx*3-dy*.9,pine.y+dy*3+dx*.9,pine.z+3.6],lensThere={eye,target:[fire.x,fire.y,fire.z+.6],fov:38};
+  assert.equal(layout.sweep({x:eye[0],y:eye[1],z:eye[2]},{x:fire.x,y:fire.y,z:fire.z+.6}),false);
+  const result=restViewAudit(layout,lens(lensThere,1.6),1.6);
   assert(!result.clear);
-  assert(result.blocked.some(row=>row.by==='draft-veg--9-32'),describe(result));
+  assert(result.cover>.3&&result.covering.includes(pine.id),describe(result));
 });
 
 test('scenery volumes follow the drawn pine, not its trunk collider',()=>{
