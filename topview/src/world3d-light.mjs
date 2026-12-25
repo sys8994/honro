@@ -113,7 +113,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
   const nearFocus=new THREE.Vector3();
   const shadowRight=new THREE.Vector3(),shadowUp=new THREE.Vector3(),shadowCenter=new THREE.Vector3(),shadowHalf=new THREE.Vector3();
   const up=new THREE.Vector3(0,1,0);
-  let centerHeight=0,shadowExtent=0,lastRestDepth=-Infinity,projectionRevision=0;
+  let middleHeight=0,shadowExtent=0,lastRestDepth=-Infinity,projectionRevision=0;
   let lightDistance=1, minutes, profile, lastSky, lastBlend, lastClimb, lastWeather, lastEntry, lastTavern;
   const footprintMatrix=new THREE.Matrix4(),footprintDirection=new THREE.Vector3();
   let footprintCamera,footprintExtent;
@@ -121,6 +121,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     if(footprintCamera===camera&&footprintMatrix.equals(camera.matrixWorld)&&footprintDirection.equals(direction))return footprintExtent;
     footprintCamera=camera;footprintMatrix.copy(camera.matrixWorld);footprintDirection.copy(direction);
     camera.getWorldDirection(viewDirection);
+    const centerHeight=film?.focusHeight?.(camera)??middleHeight;
     const depth=THREE.MathUtils.clamp((camera.position.y-centerHeight)/Math.max(.38,-viewDirection.y),5,56);
     nearFocus.copy(camera.position).addScaledVector(viewDirection,depth);
     nearFocus.x=Math.round(nearFocus.x/4)*4;nearFocus.z=Math.round(nearFocus.z/4)*4;
@@ -161,7 +162,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     const bounds=new THREE.Box3().setFromObject(landscape).expandByObject(props);
     const sphere=bounds.getBoundingSphere(new THREE.Sphere());
     const extent=still?.shadow.extent??sphere.radius+1;
-    centerHeight=(bounds.min.y+bounds.max.y)*.5;
+    middleHeight=(bounds.min.y+bounds.max.y)*.5;
     if(still)sun.target.position.fromArray(still.shadow.center);
     else sun.target.position.copy(sphere.center);
     lightDistance=extent*2;
@@ -523,7 +524,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       }
       caveLamps.update(authoredPlacements,camera,{battle,time,gain:fixtureGain,
         actors:film?scene?.actors3d?.entries:null,
-        kept:rebirth?.pass?.level,scenery:scene?.scenery,field:scene?.scenery?.field,skip:!!(scene?.tavernV3||still)});
+        kept:rebirth?.pass?.level,scale:rebirth?.pass?.lampScale,lights:rebirth?.pass?.lights,scenery:scene?.scenery,field:scene?.scenery?.field,skip:!!(scene?.tavernV3||still)});
       scene?.scenery?.prepareFragments?.(renderer,camera,world);
       if(scene?.prepareEffects?.(battle)===false)return false;
       // Three's linear fog uses eye-space depth. Preserve the authored range
@@ -558,7 +559,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       const drawScene=()=>caveLamps.render(()=>renderer.render(world,camera));
       // The film pass adds distance itself, from depth.
       if(film){world.fog.near=1e6;world.fog.far=2e6;}
-      const drawWorld=film?()=>film.render(drawScene,camera,{sun,time:reduced?0:time+(scene?.airTime??0),clock:time+(scene?.airTime??0),spirit:!!scene?.spiritViewing,above:battle&&!scene?.mapRest&&!scene?.artilleryPose&&!scene?.cutscene?.mediumPose?focus:null}):drawScene;
+      const drawWorld=film?()=>film.render(drawScene,camera,{sun,time:reduced?0:time+(scene?.airTime??0),clock:time+(scene?.airTime??0),spirit:!!scene?.spiritViewing,lamps:caveLamps.burning,above:battle&&!scene?.mapRest&&!scene?.artilleryPose&&!scene?.cutscene?.mediumPose?focus:null}):drawScene;
       if(casting)renderer.info.reset();
       if(warmWhile)return Promise.resolve().then(async()=>{
         if(!warmWhile())return;

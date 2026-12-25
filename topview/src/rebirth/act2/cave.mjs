@@ -1,0 +1,250 @@
+import {THREE} from '../../../characters/world-api.mjs';
+import {layerGLSL,layerVertex} from '../ground.mjs';
+
+// Rock seen by lamp light: large weathered masses, bedding, joints and stains
+// first, the photographed grain last. One material covers floor, wall and roof,
+// so a hall is one body of stone. Everything is read from world space.
+
+// Colours are linear albedo. `bed`: thickness in metres, dip along x and z,
+// relief in metres. `joint`: relief, block size. `sheen`: how much water sits on it.
+const c=(...v)=>v;
+export const stones={
+  granite:{pale:c(.215,.205,.190),deep:c(.066,.066,.070),seam:c(.185,.125,.075),stain:c(.030,.033,.034),silt:c(.150,.128,.100),
+    bed:[3.6,.16,-.10,.05],joint:[.20,3.1],mass:.95,streak:.55,sheen:.35,moss:0},
+  limestone:{pale:c(.300,.285,.248),deep:c(.082,.084,.086),seam:c(.255,.170,.092),stain:c(.040,.043,.043),silt:c(.200,.172,.128),
+    bed:[1.45,.10,.06,.17],joint:[.09,4.6],mass:.75,streak:.70,sheen:.45,moss:0},
+  wet:{pale:c(.190,.215,.205),deep:c(.040,.052,.054),seam:c(.150,.140,.098),stain:c(.016,.024,.025),silt:c(.105,.108,.090),
+    bed:[2.1,-.07,.12,.12],joint:[.11,3.9],mass:1.0,streak:1,sheen:1,moss:0},
+  // Smoke of a hundred years of forges.
+  soot:{pale:c(.165,.140,.122),deep:c(.034,.031,.031),seam:c(.190,.092,.050),stain:c(.012,.011,.011),silt:c(.105,.082,.064),
+    bed:[2.6,.12,.16,.11],joint:[.19,2.7],mass:1.05,streak:.8,sheen:.25,moss:0},
+  // Bronze has bled into the stone.
+  verdigris:{pale:c(.180,.205,.180),deep:c(.040,.052,.050),seam:c(.075,.165,.130),stain:c(.020,.040,.036),silt:c(.112,.112,.092),
+    bed:[2.4,.05,-.09,.13],joint:[.13,4.2],mass:1.05,streak:.9,sheen:.7,moss:0},
+};
+
+// One tile of rock noise: R broad forms, G distance to the nearest joint,
+// B a second field, A grain. Built once a page; every map uploads its own copy.
+const N=64;let volume;
+export function rockVolume(){
+  if(volume)return volume;
+  const data=new Uint8Array(N*N*N*4),random=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};
+  const fields=[[4,4,11],[6,3,29],[14,2,47]].map(([base,octaves,salt])=>{
+    const sum=new Float32Array(N*N*N);let total=0;
+    for(let o=0,a=1,n=base;o<octaves;o++,a*=.5,n*=2){
+      if(n>N)break;
+      const next=random(salt*7919+o*104729),lattice=Float32Array.from({length:n*n*n},next);
+      const cell=Array.from({length:N},(_,i)=>{const x=i*n/N,k=Math.floor(x),f=x-k;return [k%n,(k+1)%n,f*f*f*(f*(f*6-15)+10)];});
+      total+=a;
+      for(let z=0,at=0;z<N;z++){const [z0,z1,w]=cell[z];
+        for(let y=0;y<N;y++){const [y0,y1,v]=cell[y],p=(z0*n+y0)*n,q=(z0*n+y1)*n,r=(z1*n+y0)*n,s=(z1*n+y1)*n;
+          for(let x=0;x<N;x++,at++){const [x0,x1,u]=cell[x];
+            const e=lattice[p+x0]+(lattice[p+x1]-lattice[p+x0])*u,f=lattice[q+x0]+(lattice[q+x1]-lattice[q+x0])*u;
+            const g=lattice[r+x0]+(lattice[r+x1]-lattice[r+x0])*u,h=lattice[s+x0]+(lattice[s+x1]-lattice[s+x0])*u;
+            const i=e+(f-e)*v,j=g+(h-g)*v;sum[at]+=(i+(j-i)*w)*a;
+          }
+        }
+      }
+    }
+    // Stretch the middle of the bell curve over the byte.
+    for(let i=0;i<sum.length;i++)sum[i]=(sum[i]/total-.5)*1.9+.5;
+    return sum;
+  });
+  const cells=5,next=random(90001),seeds=Array.from({length:cells**3},()=>[next(),next(),next()]);
+  for(let z=0,at=0;z<N;z++)for(let y=0;y<N;y++)for(let x=0;x<N;x++,at++){
+    const px=x*cells/N,py=y*cells/N,pz=z*cells/N,cx=px|0,cy=py|0,cz=pz|0;let a=9,b=9;
+    for(let k=-1;k<2;k++)for(let j=-1;j<2;j++)for(let i=-1;i<2;i++){
+      const s=seeds[(((cz+k+cells)%cells)*cells+(cy+j+cells)%cells)*cells+(cx+i+cells)%cells];
+      const d=(cx+i+s[0]-px)**2+(cy+j+s[1]-py)**2+(cz+k+s[2]-pz)**2;
+      if(d<a){b=a;a=d;}else if(d<b)b=d;
+    }
+    const o=at*4,byte=v=>Math.max(0,Math.min(255,v*255));
+    data[o]=byte(fields[0][at]);data[o+1]=byte((Math.sqrt(b)-Math.sqrt(a))*1.25);data[o+2]=byte(fields[1][at]);data[o+3]=byte(fields[2][at]);
+  }
+  return volume=data;
+}
+
+// The height of the floors people walk on, whatever they are made of. Walls
+// find their own foot in it, floors their own edge.
+export function floorField(packet,step=.4){
+  const {origin:[ox,oy],width,height,cellMeters:cell}=packet.cte.grid,W=width*cell,H=height*cell,nx=Math.round(W/step)+1,ny=Math.round(H/step)+1;
+  const top=new Float32Array(nx*ny).fill(-Infinity);let low=Infinity;
+  for(const {landable,points} of packet.collision?.surfaces??[]){
+    if(!landable)continue;
+    for(let i=0;i<points.length;i+=9){
+      const p=points,ax=(p[i]-ox)/step,ay=(p[i+1]-oy)/step,bx=(p[i+3]-ox)/step,by=(p[i+4]-oy)/step,cx=(p[i+6]-ox)/step,cy=(p[i+7]-oy)/step;
+      const det=(bx-ax)*(cy-ay)-(cx-ax)*(by-ay);if(Math.abs(det)<1e-9)continue;
+      const x0=Math.max(0,Math.ceil(Math.min(ax,bx,cx)-1e-4)),x1=Math.min(nx-1,Math.floor(Math.max(ax,bx,cx)+1e-4)),y0=Math.max(0,Math.ceil(Math.min(ay,by,cy)-1e-4)),y1=Math.min(ny-1,Math.floor(Math.max(ay,by,cy)+1e-4));
+      for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+        const u=((x-ax)*(cy-ay)-(cx-ax)*(y-ay))/det,v=((bx-ax)*(y-ay)-(x-ax)*(by-ay))/det;
+        if(u<-1e-3||v<-1e-3||u+v>1.001)continue;
+        const h=p[i+2]+u*(p[i+5]-p[i+2])+v*(p[i+8]-p[i+2]),k=y*nx+x;
+        if(h>top[k])top[k]=h;
+        if(h<low)low=h;
+      }
+    }
+  }
+  if(low===Infinity)low=0;
+  const half=new Uint16Array(top.length);
+  for(let i=0;i<top.length;i++){if(top[i]===-Infinity)top[i]=low-24;half[i]=THREE.DataUtils.toHalfFloat(top[i]);}
+  const texture=new THREE.DataTexture(half,nx,ny,THREE.RedFormat,THREE.HalfFloatType);
+  texture.minFilter=texture.magFilter=THREE.LinearFilter;texture.needsUpdate=true;
+  const height_=(x,y)=>{
+    const i=Math.round((x-ox)/step),j=Math.round((y-oy)/step);
+    return i<0||j<0||i>=nx||j>=ny?low-24:top[j*nx+i];
+  };
+  return {texture,low,height:height_,area:new THREE.Vector4(ox,oy,1/((nx-1)*step),1/((ny-1)*step))};
+}
+
+export function createStone(ground,packet,traits){
+  const preset=stones[traits.rock]??stones[traits.rock?.from]??stones.granite,s={...preset,...(typeof traits.rock==='object'?traits.rock:null)};
+  const field=floorField(packet);
+  const tile=new THREE.Data3DTexture(rockVolume(),N,N,N);
+  tile.format=THREE.RGBAFormat;tile.type=THREE.UnsignedByteType;tile.wrapS=tile.wrapT=tile.wrapR=THREE.RepeatWrapping;
+  tile.minFilter=THREE.LinearMipmapLinearFilter;tile.magFilter=THREE.LinearFilter;tile.generateMipmaps=true;tile.unpackAlignment=1;tile.needsUpdate=true;
+  const v3=a=>({value:new THREE.Vector3(...a)}),v4=(...a)=>({value:new THREE.Vector4(...a)});
+  const uniforms={...ground.uniforms,rbVolume:{value:tile},rbFoot:{value:field.texture},rbFootArea:{value:field.area},
+    rbPale:v3(s.pale),rbDeep:v3(s.deep),rbSeam:v3(s.seam),rbStain:v3(s.stain),rbSilt:v3(s.silt),
+    rbBed:v4(...s.bed),rbJoint:v4(s.joint[0],1/(5*s.joint[1]),s.mass,s.streak),
+    // Absolute height below which every wall sweats, how softly, and the film everywhere.
+    rbDamp:v4(traits.damp?.[0]??-1e3,1/(traits.damp?.[1]??3),s.sheen,Number(!!traits.underground)),
+    // Rock above these heights was cut open for the lens: it fades into the dark.
+    rbShell:v4(traits.shell?.[0]??1e4,traits.shell?.[1]??1.1e4,0,0),rbVoid:v3(traits.dark??[.004,.006,.009]),
+    // Where daylight falls things grow: centre x, y, radius, softness.
+    rbGreen:v4(...(traits.green??[0,0,0,1])),rbMoss:v4(...(s.mossColor??[.052,.060,.022]),s.moss)};
+  const outdoor=!traits.underground;
+  // `moving`: read from the thing itself, so its veins travel with it.
+  const material=({moving=false}={})=>{
+    const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:0,side:THREE.DoubleSide});
+    m.name='REBIRTH stone';if(!moving)m.userData.rbSolid=true;
+    m.customProgramCacheKey=()=>'rebirth-stone-'+outdoor+moving;
+    m.onBeforeCompile=shader=>stoneShader(shader,uniforms,outdoor,moving);
+    return m;
+  };
+  return {material,shared:material(),uniforms,field,textures:[tile,field.texture],dispose(){tile.dispose();field.texture.dispose();}};
+}
+
+function stoneShader(shader,uniforms,outdoor,moving){
+  Object.assign(shader.uniforms,uniforms);
+  shader.vertexShader=layerVertex(shader.vertexShader);
+  if(moving)shader.vertexShader='varying mat3 vRbTurn;\n'+shader.vertexShader
+    .replace('vRbWorld=(modelMatrix*vec4(transformed,1.)).xyz;','vRbWorld=transformed;vRbTurn=mat3(viewMatrix*modelMatrix);')
+    .replace('vRbNormal=normalize(mat3(modelMatrix)*objectNormal);','vRbNormal=normalize(objectNormal);');
+  shader.fragmentShader=`${moving?'varying mat3 vRbTurn;':''}${layerGLSL}
+    uniform mediump sampler3D rbVolume;uniform sampler2D rbFoot;
+    uniform vec4 rbFootArea,rbBed,rbJoint,rbDamp,rbShell,rbGreen,rbMoss;
+    uniform vec3 rbPale,rbDeep,rbSeam,rbStain,rbSilt,rbVoid;
+    float rbSteep,rbFloorAt;
+    float rbFloorOf(vec2 p){return ${moving?'-99.':'texture2D(rbFoot,(p-rbFootArea.xy)*rbFootArea.zw).r'};}
+    // How far the stone stands out here, in metres; its hardness and its joints.
+    float rbRelief(vec3 p,out float hard,out float joint){
+      vec4 slow=texture(rbVolume,p*.0205+.13);
+      vec3 q=p+(vec3(slow.r,slow.b,slow.a)-.5)*3.4;
+      float s=(q.y+q.x*rbBed.y+q.z*rbBed.z)/rbBed.x;
+      float bed=texture(rbVolume,vec3(q.x*.0045+.31,s/6.,q.z*.0045+.77)).b,thin=texture(rbVolume,vec3(q.x*.011+.6,s*.61,q.z*.011)).b;
+      hard=smoothstep(.34,.60,bed)*.74+smoothstep(.30,.70,thin)*.26;
+      vec4 block=texture(rbVolume,q*rbJoint.y*vec3(1.,.62,1.)+.41),mass=texture(rbVolume,p*vec3(.058,.046,.058)+.07);
+      joint=smoothstep(.015,.17,block.g);
+      return (hard-.5)*rbBed.w*rbSteep+(joint+smoothstep(0.,.8,block.g)*.8-1.)*rbJoint.x+((mass.r-.5)*1.05+(block.b-.5)*.32)*rbJoint.z*mix(.30,1.,rbSteep);
+    }
+  `+shader.fragmentShader
+    .replace('#include <map_fragment>',`
+    float rbWet=0.,rbShade=1.;
+    {
+      rbN=normalize(vRbNormal)*(gl_FrontFacing?1.:-1.);
+      rbDx=dFdx(vRbWorld);rbDy=dFdy(vRbWorld);
+      vec3 at=vRbWorld;float eye=${moving?'length(vViewPosition)':'length(at-cameraPosition)'},far_=smoothstep(5.,26.,eye);
+      rbSteep=1.-smoothstep(.62,.94,abs(rbN.y));
+      vec2 inMap=(at.xz-rbArea.xy)*rbArea.zw;
+      vec4 mask=${moving?'vec4(0.)':'texture2D(rbMask,inMap)*step(max(abs(inMap.x-.5),abs(inMap.y-.5)),.5)'};
+
+      // Form.
+      float hard,joint,a,b,e=.16+.010*eye;
+      float relief=rbRelief(at,hard,joint);
+      vec3 slope=vec3(rbRelief(at+vec3(e,0.,0.),a,b),rbRelief(at+vec3(0.,e,0.),a,b),rbRelief(at+vec3(0.,0.,e),a,b));
+      slope=(slope-relief)/e;slope-=rbN*dot(slope,rbN);
+      slope/=1.+.55*length(slope);
+      vec4 broad=texture(rbVolume,at*.0305+.5),fine=texture(rbVolume,at*.21);
+      vec4 run=texture(rbVolume,vec3(at.x*.15,at.y*.011,at.z*.15)+.2);
+
+      // Grain of the photographed stone, as a ratio to its own mean.
+      Patch grain=rbSides(4.,.36,1.),large=rbSides(4.,.082,.8);
+      vec3 rub=mix(vec3(1.),grain.c.rgb*6.1,.62)*mix(vec3(1.),large.c.rgb*6.1,.42);
+
+      float hollow_=smoothstep(-.62,.34,relief/(.35+rbJoint.z*.5));
+      float value=clamp(.06+hard*.34*rbSteep+.17*(1.-rbSteep)+(broad.r-.32)*1.05+(hollow_-.5)*.42,0.,1.);
+      vec3 tone=mix(rbDeep,rbPale,value);
+      // Iron and ochre follow a few beds, never the whole wall.
+      tone=mix(tone,rbSeam*mix(.5,1.15,value),smoothstep(.56,.74,broad.b*.62+(1.-hard)*.30*rbSteep+fine.r*.12)*.55);
+      // Water has run down the same lines for ages.
+      float streak=rbSteep*rbJoint.w*smoothstep(.50,.72,run.b*.7+run.a*.2+fine.b*.14);
+      tone=mix(tone,rbStain,streak*.72);
+      tone=mix(tone,rbPale*1.16,rbSteep*rbJoint.w*.42*smoothstep(.60,.76,run.r*.72+fine.a*.26)*(1.-streak));
+      tone*=mix(.42,1.,joint)*mix(.62,1.10,hollow_);
+      rbStack=vec4(tone*rub,grain.c.a);rbTilt=grain.n*.62+large.n*.45;rbRough=.90-.10*streak;
+
+      // Floors: what fell and what the water left, worn where feet go.
+      float flat_=smoothstep(.62,.88,rbN.y+(fine.r-.5)*.16);
+      float high=rbFloorOf(at.xz);
+      if(flat_>.01){
+        float still=smoothstep(.30,.62,broad.b*.55+(1.-hollow_)*.38+mask.r*.42+(fine.b-.5)*.16);
+        Patch silt=rbTop(3.,.34,.55,far_*.5),grit=rbTop(6.,.44,1.,far_*.4);
+        vec3 bare=tone*rub*mix(.92,1.20,mask.r);
+        vec3 fill=rbSilt*mix(.66,1.18,smoothstep(.25,.75,broad.r*.6+fine.r*.4));
+        vec4 ground_=mix(vec4(fill*mix(vec3(1.),grit.c.rgb*8.,.7),grit.c.a),vec4(fill*mix(vec3(1.),silt.c.rgb*4.2,.55),silt.c.a),smoothstep(.36,.62,fine.b*.5+mask.r*.6));
+        vec3 lean=mix(grit.n,silt.n,.5);
+        rbStack=mix(rbStack,mix(vec4(bare,grain.c.a),ground_,still),flat_);
+        rbTilt=mix(rbTilt,mix(grain.n*.5,lean,still),flat_);
+        rbRough=mix(rbRough,.93,flat_);
+        // The brink is worn pale: the end of a floor must be read before a foot finds it.
+        float d=.50,drop=max(max(high-rbFloorOf(at.xz+vec2(d,0.)),high-rbFloorOf(at.xz-vec2(d,0.))),max(high-rbFloorOf(at.xz+vec2(0.,d)),high-rbFloorOf(at.xz-vec2(0.,d))));
+        float brink=smoothstep(.55,2.1,drop+(fine.r-.5)*.8)*flat_*step(abs(at.y-high),1.2);
+        rbStack.rgb=mix(rbStack.rgb,rbPale*mix(.80,1.35,fine.r)*rub,brink*.62);
+      }
+      // The same worn lip, seen from below.
+      float above_=rbFloorOf(at.xz-rbN.xz*.75)-at.y;
+      float lip=rbSteep*(1.-smoothstep(.05,.75,abs(above_)+(fine.r-.5)*.3));
+      rbStack.rgb=mix(rbStack.rgb,rbPale*mix(.8,1.3,fine.r)*rub,lip*.5);
+
+      // Damp: at the foot of every wall, below the water line, along the runs.
+      float foot=at.y-rbFloorOf(at.xz+rbN.xz*.9),rag=(fine.b-.5)*1.5+(run.b-.5)*2.2;
+      float low=foot<-.6?0.:(1.-smoothstep(.15,2.7,foot+rag))*rbSteep;
+      float sweat=1.-smoothstep(0.,1.,(at.y-rbDamp.x)*rbDamp.y+rag*.22);
+      float pit=flat_*smoothstep(.56,.72,(1.-hollow_)*.50+broad.b*.32+(fine.b-.4)*.4);
+      float film=clamp(max(max(low*.85,sweat*.9),max(streak*.8,pit))*(.35+.65*rbDamp.z)+rbDamp.z*.20*smoothstep(.4,.7,broad.a),0.,1.);
+      film=max(film,mask.b*.95);
+      rbWet=film;
+      rbStack.rgb*=mix(1.,.50,film);
+      rbRough=mix(rbRough,mix(.44,.30,rbDamp.z),film*smoothstep(.18,.62,film+(grain.c.a-.5)*.5));
+      float pool=pit*smoothstep(.62,.95,pit)*rbDamp.z*smoothstep(.90,.985,rbN.y);
+      rbRough=mix(rbRough,.09,pool);rbStack.rgb*=1.-.55*pool;rbTilt*=1.-.92*pool;slope*=1.-.9*pool*flat_;
+      // Dirt lies in the crease between wall and floor.
+      rbShade=mix(1.,.58,rbSteep*(1.-smoothstep(0.,.55,abs(foot)+(fine.r-.5)*.3)));
+
+      // Green only where the day reaches.
+      float day=${outdoor?'1.':'1.-smoothstep(rbGreen.z-rbGreen.w,rbGreen.z+rbGreen.w,distance(at.xz,rbGreen.xy)+(broad.r-.5)*4.)'};
+      float moss=day*max(rbMoss.w,${outdoor?'0.':'.8'})*smoothstep(.40,.66,rbN.y*.42+broad.r*.36+(1.-hollow_)*.16+fine.b*.14+rbWet*.10);
+      if(moss>.02){
+        Patch cushion=rbSides(5.,.27,.9);
+        float tuft=smoothstep(.2,.8,moss+(cushion.c.a-.5)*.5);
+        rbStack=mix(rbStack,vec4(rbMoss.rgb*mix(.55,1.5,cushion.c.a),cushion.c.a),tuft*.9);rbTilt=mix(rbTilt,cushion.n,tuft);rbRough=mix(rbRough,.95,tuft);
+        slope*=1.-.45*tuft;
+      }
+      rbTilt-=slope*1.05;
+      rbOpen=mix(.55,1.,hollow_)*mix(.72,1.,joint)*rbShade;
+      diffuseColor.rgb*=rbStack.rgb;
+    }`)
+    .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(rbRough+(.5-rbStack.a)*.10*(1.-rbWet),.05,1.);')
+    .replace('#include <normal_fragment_maps>',`
+      normal=normalize(${moving?'vRbTurn':'mat3(viewMatrix)'}*normalize(rbN+rbTilt));`)
+    .replace('#include <aomap_fragment>',`
+      float rbCavity=mix(.55,1.,smoothstep(.0,.55,rbStack.a))*mix(.40,1.,rbOpen);
+      reflectedLight.indirectDiffuse*=rbCavity;
+      reflectedLight.indirectSpecular*=rbCavity;
+      reflectedLight.directDiffuse*=mix(.72,1.,rbShade);
+      float rbGlint=max(reflectedLight.directSpecular.r,max(reflectedLight.directSpecular.g,reflectedLight.directSpecular.b));
+      reflectedLight.directSpecular/=1.+rbGlint*1.6;`)
+    .replace('#include <dithering_fragment>',`
+      float rbCut=${moving?'0.':'smoothstep(rbShell.x,rbShell.y,vRbWorld.y+(texture(rbVolume,vRbWorld*.05).r-.5)*3.)'};
+      gl_FragColor=vec4(mix(gl_FragColor.rgb,rbVoid,rbCut),mix(.7,0.,rbCut));`);
+}

@@ -1,0 +1,46 @@
+import {daylight,dusk,polar} from '../look.mjs';
+
+// The dark of act 2 has a colour of its own. Every hall starts from one of
+// these and says only what is different about it.
+const c=(...v)=>v;
+export {polar};
+
+// Under the ground. The key is what little light comes down from above; the
+// lamps carry the picture. `closed` 1: no sky at all.
+export const cavern={
+  ...dusk,closed:1,halo:1,pool:.38,clearAbove:[.30,.20],shaftShape:[44,.0,0],
+  sun:c(.58,.78,1),strength:1.5,direction:polar(-62,66),shadow:.85,
+  sky:c(.30,.44,.56),ground:c(.14,.13,.13),fill:.95,environment:1.15,
+  zenith:c(.010,.017,.022),middle:c(.012,.020,.027),rim:c(.030,.050,.060),glow:c(.16,.24,.30),ember:c(.050,.026,.012),
+  cloudLit:c(.02,.02,.02),cloudShade:c(.01,.01,.01),sunDisk:c(0,0,0),skySun:polar(-62,66),
+  cloudShape:[.2,0,0],starlight:0,moonlight:0,
+  earth:c(.026,.027,.028),woods:c(.024,.036,.042),
+  fogColor:c(.018,.033,.041),fogGlow:c(.050,.070,.075),fogShape:[.010,.10,0,.0042],fogPhase:[.45,.35,9],
+  farWood:[60,120,0,0],hollow:[-4,5,0,2],shaft:c(0,0,0),
+  ridgeHaze:[.0003,.7,.8,0],
+  exposure:1.72,saturation:1.10,contrast:1.20,vignette:.36,bloom:.13,
+  shadowsTint:c(-.004,.003,.008),lightsTint:c(.010,.003,-.007),aoTint:c(.34,.40,.46),outline:c(1.5,1.9,2.1),
+};
+
+// A hall whose roof has fallen in: one hard column of day, cold bounce around it.
+export const shaftlit={
+  ...cavern,
+  sun:c(1,.93,.80),strength:7.4,direction:polar(-64,71),shadow:1,skySun:polar(-64,71),
+  sky:c(.34,.50,.60),ground:c(.24,.22,.19),fill:1.25,environment:1.5,
+  zenith:c(1.6,1.75,1.75),middle:c(.022,.036,.044),rim:c(.040,.062,.070),glow:c(.42,.50,.50),
+  fogColor:c(.026,.044,.050),fogGlow:c(.16,.17,.15),fogShape:[.012,.08,0,.0046],
+  shaft:c(.42,.42,.36),exposure:1.62,
+};
+
+// The world outside, on the days act 2 touches it.
+export const forestMorning={
+  ...daylight,halo:0,pool:.5,
+  sun:c(1,.88,.68),strength:6.4,direction:polar(38,34),skySun:polar(38,34),shadow:.94,
+  sky:c(.36,.60,.76),ground:c(.20,.27,.22),fill:2.25,environment:2.05,
+  zenith:c(.070,.185,.36),middle:c(.24,.42,.57),rim:c(.56,.70,.72),glow:c(.82,.82,.66),
+  earth:c(.062,.066,.050),woods:c(.036,.062,.050),
+  fogColor:c(.190,.335,.385),fogGlow:c(.70,.70,.54),fogShape:[.0085,.13,0,.0011],fogPhase:[.62,.40,6],
+  shaft:c(.40,.39,.29),ridgeSky:c(.34,.55,.66),
+  exposure:1.16,saturation:1.09,contrast:1.18,vignette:.31,bloom:.08,
+  shadowsTint:c(-.007,.004,.012),lightsTint:c(.008,.005,-.008),aoTint:c(.40,.48,.52),outline:c(.70,.82,.80),
+};

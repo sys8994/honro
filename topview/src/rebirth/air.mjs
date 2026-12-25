@@ -4,7 +4,7 @@ import {wind} from './foliage.mjs';
 
 // What the evening air carries: slow leaves and lit dust in a box that wraps
 // around the lens, so a handful of instances fills the whole walk.
-export function createAir(look){
+export function createAir(look,{leaves:falling=true}={}){
   const group=new THREE.Group(),owned=[];group.name='REBIRTH air';
   const eye={value:new THREE.Vector3()},span={value:new THREE.Vector3(18,8,18)};
   const drift=`uniform vec4 rbWind;uniform vec3 eye,span;
@@ -15,7 +15,7 @@ export function createAir(look){
       return eye+mod(p-eye,span)-span*.5;
     }`;
   const seeds=(count,salt)=>{const a=new Float32Array(count*4);for(let i=0;i<a.length;i++)a[i]=seeded(i,salt,401);return new THREE.InstancedBufferAttribute(a,4);};
-  {
+  if(falling){
     const g=new THREE.InstancedBufferGeometry();
     g.setAttribute('position',new THREE.Float32BufferAttribute([0,-1,0, .52,-.25,.10, .40,.45,.05, 0,1,0, -.40,.45,.05, -.52,-.25,.10],3));
     g.setIndex([0,1,5, 1,2,5, 5,2,4, 2,3,4]);g.setAttribute('seed',seeds(34,3));g.instanceCount=34;

@@ -3,7 +3,7 @@ import {THREE} from '../../characters/world-api.mjs';
 // Scene-linear light for one evening: the last sun over the yard, embers along
 // the western ridge at the first bend, a dark wood, then the moon on the pass.
 const c=(r,g,b)=>[r,g,b];
-const polar=(azimuth,altitude)=>{const a=azimuth*Math.PI/180,h=altitude*Math.PI/180;return [Math.cos(a)*Math.cos(h),Math.sin(h),Math.sin(a)*Math.cos(h)];};
+export const polar=(azimuth,altitude)=>{const a=azimuth*Math.PI/180,h=altitude*Math.PI/180;return [Math.cos(a)*Math.cos(h),Math.sin(h),Math.sin(a)*Math.cos(h)];};
 export const dusk={
   // key light
   sun:c(1,.60,.32),strength:7.2,direction:polar(-158,15.5),shadow:1,
@@ -74,7 +74,7 @@ const colors=['zenith','middle','rim','glow','ember','cloudLit','cloudShade','su
 
 // Linear lighting endpoints. The authored story clock chooses the phase.
 // Static daylight needs only one filtered sky, regardless of map size.
-const daylight={
+export const daylight={
   ...dusk,
   sun:c(1,.91,.74),strength:6.5,direction:polar(-43,49),shadow:.91,
   sky:c(.46,.64,.75),ground:c(.31,.30,.21),fill:2.45,environment:2.35,
@@ -86,7 +86,7 @@ const daylight={
   exposure:1.07,saturation:1.08,contrast:1.15,vignette:.29,bloom:.072,
   shadowsTint:c(-.005,.003,.008),lightsTint:c(.006,.004,-.008),aoTint:c(.46,.49,.50),outline:c(.66,.74,.72),
 };
-const moonlight={
+export const moonlight={
   ...nightfall,sun:c(.49,.71,.98),direction:polar(-121,42),strength:5.3,
   sky:c(.23,.38,.51),ground:c(.13,.17,.16),fill:4.3,environment:2.9,
   zenith:c(.012,.032,.082),middle:c(.042,.090,.136),rim:c(.129,.203,.238),glow:c(.25,.23,.21),
@@ -107,7 +107,7 @@ const evening={...moonlight,sun:c(.84,.75,.85),strength:4.7,direction:polar(-132
 // The night before that. 설오 comes over the pass under its moon and camps here
 // beside a fire; the violet above is the first light he sets out in.
 const overnight={...summit,strength:5.4,fill:1.8,fogShape:evening.fogShape,farWood:evening.farWood,hollow:evening.hollow};
-const morning={...daylight,direction:polar(48,32),skySun:polar(48,32),
+export const morning={...daylight,direction:polar(48,32),skySun:polar(48,32),
   sun:c(1,.86,.63),strength:7.1,sky:c(.40,.65,.76),ground:c(.22,.31,.24),
   fogColor:c(.213,.386,.425),fogGlow:c(.75,.72,.54),fogShape:[.006,.16,0,.00086],
   shaft:c(.295,.28,.203),ridgeSky:c(.36,.59,.67),shadowsTint:c(-.006,.006,.009)};
@@ -115,8 +115,10 @@ const afternoon={...daylight,sun:c(1,.79,.56),direction:polar(-54,31),skySun:pol
   rim:c(.72,.57,.43),cloudLit:c(1.8,1.42,1.19),fogColor:c(.30,.36,.42),fogShape:[.0048,.135,0,.00078],
   sky:c(.48,.60,.74),earth:c(.115,.083,.056),strength:7,contrast:1.19,exposure:1.14};
 const palettes={inn:moods,evening:[evening,overnight],morning:[morning],day:[afternoon],vigil:[moonlight,dawn]};
-export function createLook(profile='inn'){
-  const [dusk,nightfall=dusk]=palettes[profile];
+// `own`: the one or two moods of a chapter that keeps its light in its own file
+// (rebirth/act2). `mood` then says how far the second one has come.
+export function createLook(profile='inn',own=null){
+  const [dusk,nightfall=dusk]=own??palettes[profile];
   const moods=profile==='inn'?palettes.inn:[dusk,nightfall];
   function phase(arrival,minutes){
     if(profile==='inn')return arrival;
@@ -125,11 +127,11 @@ export function createLook(profile='inn'){
   }
   const v3=(...a)=>({value:new THREE.Vector3(...a)}),color=()=>({value:new THREE.Color()});
   const sky=Object.fromEntries(colors.map(k=>[k,color()]));
-  Object.assign(sky,{skySun:v3(0,1,0),cloudShape:{value:new THREE.Vector4()},starlight:{value:0},moonlight:{value:0},moonAt:v3(...polar(-64,21)),cloudMap:{value:null},ridgeHaze:{value:new THREE.Vector4()}});
+  Object.assign(sky,{closed:{value:0},skySun:v3(0,1,0),cloudShape:{value:new THREE.Vector4()},starlight:{value:0},moonlight:{value:0},moonAt:v3(...polar(-64,21)),cloudMap:{value:null},ridgeHaze:{value:new THREE.Vector4()}});
   const fog={fogColor:color(),fogGlow:color(),fogSun:color(),sunDir:v3(0,1,0),fogShape:{value:new THREE.Vector4()},fogPhase:v3(),farWood:{value:new THREE.Vector4()},hollow:{value:new THREE.Vector4()}};
   // One evening on a line: 0 the yard, 1 the first bend, 2 the dark wood, 3 the pass.
   const span=(k,t)=>{const i=Math.min(moods.length-2,Math.max(0,Math.floor(t)));return [moods[i][k]??0,moods[i+1][k]??0,Math.min(1,Math.max(0,t-i))];};
-  const mix=(k,t)=>{const [a,b,f]=span(k,t);return Array.isArray(a)?a.map((v,i)=>v+(b[i]-v)*f):a+(b-a)*f;};
+  const mix=(k,t)=>{const [a,b,f]=span(k,t);return Array.isArray(a)&&Array.isArray(b)?a.map((v,i)=>v+(b[i]-v)*f):Array.isArray(a)||Array.isArray(b)?a||b:a+(b-a)*f;};
   // Directions travel over the sphere; colours cross in log space so neither
   // end of the walk goes grey in the middle.
   const direction=(k,t)=>{const [a,b,f]=span(k,t);return new THREE.Vector3(...a).lerp(new THREE.Vector3(...b),f).normalize();};
@@ -145,6 +147,7 @@ export function createLook(profile='inn'){
     const drift=sky.cloudShape.value.z;
     const [cover,density,high]=mix('cloudShape',t);sky.cloudShape.value.set(cover,density,drift,high);
     sky.starlight.value=mix('starlight',t);sky.moonlight.value=mix('moonlight',t);
+    sky.closed.value=mix('closed',t);
     sky.ridgeHaze.value.fromArray(mix('ridgeHaze',t));
     fog.fogColor.value.setRGB(...light('fogColor',t));fog.fogGlow.value.setRGB(...light('fogGlow',t));
     fog.fogShape.value.fromArray(mix('fogShape',t));fog.fogPhase.value.fromArray(mix('fogPhase',t));

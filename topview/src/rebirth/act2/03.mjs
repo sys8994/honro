@@ -1,0 +1,8 @@
+import {shaftlit} from './palettes.mjs';
+
+// 13장. 함몰지. Forty metres down, one column of day on wet limestone.
+export default {
+  profile:'act2-03',
+  palette:[{...shaftlit}],
+  traits:{underground:true,rock:'limestone',damp:[2,6],sun:true},
+};

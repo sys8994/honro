@@ -123,7 +123,7 @@ function fixture(p,i){
 export function cavePracticalLights(world,renderer){
   let sources,fixtures=[],display,lit=0;
   const group=new THREE.Group();group.name='Practical lights';
-  const slots=[];
+  const slots=[],burning=[];
   const textureLimit=supportsPracticalTexture?(renderer?.capabilities?.maxTextureSize??0):0;
   let rowsTexture,packed=false,nativeCount=0;
   const lightEye=new V();
@@ -181,6 +181,7 @@ export function cavePracticalLights(world,renderer){
     if(dirty)rowsTexture.needsUpdate=true;
   }
   return {
+    burning, // the fixtures' own lights this frame, for the air around them
     dispose(){display?.dispose();rowsTexture?.dispose();group.removeFromParent();},
     prepareFixtures(draws){if(fixtures.length)display?.prepareFixtures(draws);},
     render(draw){
@@ -193,18 +194,19 @@ export function cavePracticalLights(world,renderer){
     stats:()=>({lights:lit,tongues:display?.count??0,fixtures:fixtures.length,motes:display?.motes??0,smoke:display?.smoke??0,
       slots:slots.length,textureBytes:rowsTexture?.image.data.byteLength??0}),
     update(rows,camera,frame){
-      const {battle:b,time=0,gain=1,skip=false,field,scenery,kept:levelOf}=frame??{};
+      // `scale`: how far a chapter's lamps carry. `lights`: lamps of its own scenery.
+      const {battle:b,time=0,gain=1,skip=false,field,scenery,kept:levelOf,scale:carry,lights:own}=frame??{};
       if(!frame||rows!==sources){
         fixtures=Array.from(rows).filter(p=>lamps[p.asset]&&!p.invalid).map(fixture);
         sources=rows;
       }
       const previousLit=lit;
-      lit=0;
+      lit=burning.length=0;
       let attached;
       if(frame?.actors)for(const entry of frame.actors.values()){
         if(entry.attachedLights&&entry.root.visible)(attached??=[]).push(...entry.attachedLights);
       }
-      if(skip||!attached&&!fixtures.length&&!b?.fires?.length&&!b?.embers?.length&&!scenery?.heat.size&&!scenery?.cinders.length){
+      if(skip||!attached&&!own?.length&&!fixtures.length&&!b?.fires?.length&&!b?.embers?.length&&!scenery?.heat.size&&!scenery?.cinders.length){
         group.removeFromParent();
         for(let i=0;i<previousLit;i++)slots[i].intensity=0;
         display?.begin();display?.end();
@@ -222,11 +224,14 @@ export function cavePracticalLights(world,renderer){
       if(attached)for(const lamp of attached){
         light(lamp.getWorldPosition(fireAt),lamp.intensity,lamp.distance,time,null,lamp.color);
       }
+      if(own)for(const l of own)light(l.at,l.intensity*(1+l.flicker*(.065*Math.sin(time*5+l.phase)+.042*Math.sin(time*10.3+l.phase))),l.reach,time,null,l.color);
       for(const {id,kept,parent,at,light:origin,style:[h,power,reach],phase,steady,scale} of fixtures){
         if(field?.broken.has(id)||field?.broken.has(parent)||field?.absent.has(id)||field?.absent.has(parent))continue;
         const k=kept?levelOf?.(id)??0:steady?1:Math.min(1,gain*1.35);
         if(k<=0)continue;
-        light(origin,k*power,reach,time,phase);
+        const from=lit;
+        light(origin,k*power*(carry?.power??1),reach*(carry?.reach??1),time,phase);
+        if(lit>from)burning.push(slots[from]);
         if(k>.04&&at.distanceToSquared(camera.position)<=80**2&&visible(at))
           display.flame(at,h*scale*Math.sqrt(k),time,phase);
       }
