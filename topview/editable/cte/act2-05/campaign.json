@@ -29,29 +29,29 @@
    "heightRange": [9.18, 9.98]
   },
   "cloudsea": {
-   "xy": [46, 36.4],
+   "xy": [43.4, 37],
    "surfaceId": "ground",
-   "heightRange": [12.16, 12.96]
+   "heightRange": [12.11, 12.91]
   },
   "summit": {
-   "xy": [52, 36.6],
+   "xy": [56.6, 37.4],
    "surfaceId": "ground",
-   "heightRange": [12.1, 12.9]
+   "heightRange": [12.11, 12.91]
   },
   "ungaek": {
-   "xy": [36.4, 34.6],
-   "surfaceId": "ground",
-   "heightRange": [12.1, 12.9]
-  },
-  "ungaek-seat": {
-   "xy": [36.2, 32.6],
-   "surfaceId": "ground",
-   "heightRange": [12.1, 12.9]
-  },
-  "wheel": {
-   "xy": [27.2, 24.6],
+   "xy": [27.8, 38.9],
    "surfaceId": "ground",
    "heightRange": [13, 13.8]
+  },
+  "ungaek-seat": {
+   "xy": [23.4, 39.5],
+   "surfaceId": "pavilion/solid/2",
+   "heightRange": [13.9, 14.7]
+  },
+  "wheel": {
+   "xy": [23, 26],
+   "surfaceId": "ground",
+   "heightRange": [16.4, 17.2]
   },
   "cave-mouth": {
    "xy": [71, 41.6],
@@ -80,9 +80,9 @@
    "heightRange": [7, 7.8]
   },
   "trace-pond": {
-   "xy": [44.4, 35.2],
+   "xy": [42.6, 34.6],
    "surfaceId": "ground",
-   "heightRange": [12.19, 12.99]
+   "heightRange": [12.11, 12.91]
   }
  },
  "placements": {
@@ -92,7 +92,7 @@
   "npc-ungaek": {
    "kind": "npc",
    "role": "ungaek",
-   "look": [37.4, 33.2],
+   "look": [29.4, 39],
    "site": "ungaek-seat"
   },
   "great-wheel": {
@@ -125,7 +125,7 @@
    "site": {
     "xy": [62, 117.6],
     "surfaceId": "ground",
-    "heightRange": [0.44, 1.24]
+    "heightRange": [0.46, 1.26]
    }
   },
   "pipe-bat": {
@@ -136,7 +136,7 @@
    "site": {
     "xy": [59.6, 90.6],
     "surfaceId": "ground",
-    "heightRange": [4.28, 5.08]
+    "heightRange": [4.27, 5.07]
    }
   },
   "yard-warden": {
@@ -158,7 +158,7 @@
    "site": {
     "xy": [75.4, 103.4],
     "surfaceId": "ground",
-    "heightRange": [1.76, 2.56]
+    "heightRange": [1.8, 2.6]
    }
   }
  },
@@ -170,7 +170,7 @@
    "site": {
     "xy": [79, 103.6],
     "surfaceId": "ground",
-    "heightRange": [1.79, 2.59]
+    "heightRange": [1.8, 2.6]
    }
   },
   "from-water/1": {
@@ -190,7 +190,7 @@
    "site": {
     "xy": [71.4, 108.6],
     "surfaceId": "ground",
-    "heightRange": [1.02, 1.82]
+    "heightRange": [1.03, 1.83]
    }
   }
  },

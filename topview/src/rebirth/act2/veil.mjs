@@ -9,7 +9,7 @@ float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}`;
 
 /** rows: [{a:[x,y],b:[x,y],z:[foot,top]}], amount(ctx) 1 while it runs. */
-export function createVeils(ctx,{rows=ctx.packet.campaign?.manifest?.veils??[],amount=()=>1,lit=0xbfe6e6,shade=0x1d4a50,glow=1}={}){
+export function createVeils(ctx,{rows=ctx.packet.campaign?.manifest?.veils??[],amount=()=>1,lit=0xbfe6e6,shade=0x1d4a50,glow=1,body:thick=1}={}){
   if(!rows.length)return null;
   const group=new THREE.Group();group.name='falling water';ctx.group.add(group);
   const run={value:1},tone={value:new THREE.Color(lit).multiplyScalar(.55*glow)},deep={value:new THREE.Color(shade)};
@@ -38,11 +38,11 @@ export function createVeils(ctx,{rows=ctx.packet.campaign?.manifest?.veils??[],a
           float band=vn(vec2(s*.55,3.+d*.03)),open=smoothstep(.16,.52,band+.18*sin(s*.31));
           float edge=smoothstep(0.,1.3,vUv.x)*smoothstep(0.,1.3,L-vUv.x)*smoothstep(0.,.8,d)${up?'*smoothstep(H,H*.45,d)':''};
           float body=smoothstep(.34,.86,thread);
-          float a=edge*open*mix(.10,.62,body)*${[.62,.85,.62][layer]}*run*smoothstep(.8,3.2,vFar);
+          float a=edge*open*mix(.10,.62,body)*${([.62,.85,.62][layer]*thick).toFixed(2)}*run*smoothstep(.8,3.2,vFar);
           // When it stops, it stops from the top.
           a*=smoothstep(0.,.25,run-(1.-d/H)*.72);
           vec3 c=mix(deep,tone,body*body)+tone*.8*${up?'smoothstep(1.6,0.,d)':'smoothstep(H-1.6,H,d)'}*vn(vec2(s*4.,t*3.));
-          gl_FragColor=vec4(c,a);
+          gl_FragColor=vec4(c,min(1.,a));
           if(a<.004)discard;
         }`),{role:'none',parent:group});
       o.renderOrder=6+layer;o.name='falling water';o.frustumCulled=false;o.raycast=()=>{};

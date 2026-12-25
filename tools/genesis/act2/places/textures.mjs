@@ -3,7 +3,7 @@
 // The few pictures the act 2 places need beyond those of props/props.glb.
 // Stone, thatch, bark, jar glaze, needles and moss are resized from pictures the
 // repository already holds (their sources: topview/assets/rebirth/SOURCES.md);
-// iron, the sealed plate and window paper are drawn here.
+// iron, the sealed plate, window paper, leaves and flowers are drawn here.
 import {createRequire} from 'node:module';
 import {mkdirSync,statSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
@@ -93,6 +93,16 @@ if(wanted('paper')){
   const raw=b=>sharp(b,{raw:{width:N,height:N,channels:3}});await save('paper_c',raw(C),84);await save('paper_e',raw(E),86);
 }
 
+// Drawn sprays: empty pixels take the colour of their neighbourhood, so no dark rim when small.
+async function sprays(name,out,limit=110){
+  const svg=Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024">${out.join('')}</svg>`),{data,info}=await sharp(svg).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+  const flat=Buffer.alloc(info.width*info.height*3);for(let i=0;i<info.width*info.height;i++){const a=data[i*4+3]/255;for(let c=0;c<3;c++)flat[i*3+c]=data[i*4+c]*a;}
+  const mask=Buffer.alloc(info.width*info.height);for(let i=0;i<mask.length;i++)mask[i]=data[i*4+3];
+  const raw={raw:{width:info.width,height:info.height,channels:3}},one={raw:{width:info.width,height:info.height,channels:1}};
+  const wide=await sharp(flat,raw).blur(14).raw().toBuffer(),under=await sharp(mask,one).blur(14).toColourspace('b-w').raw().toBuffer();
+  for(let i=0;i<mask.length;i++){const a=mask[i]/255,w=Math.max(1,under[i])/255;for(let c=0;c<3;c++)data[i*4+c]=Math.min(255,data[i*4+c]*(a>.02?1:0)*a+(1-a)*Math.min(limit,wide[i*3+c]/w));}
+  await save(name,sharp(data,{raw:{width:info.width,height:info.height,channels:4}}),84,{alphaQuality:88});
+}
 // ------------------------------------------------------------ leaves, drawn
 // Upper half: four hanging strands of willow. Lower half: eight thin sprays of an
 // old broadleaf tree late in the year. 1024², colour bled under the alpha.
@@ -113,12 +123,50 @@ if(wanted('leaf_c')){
       line(Array.from({length:6},(_,i)=>tw(i/5)),1.7,hsl(28,20,22));
       for(let u=.16,s2=1;u<=1.02;u+=r(.12,.17)){s2=-s2;if(q()>full)continue;const p=tw(u),old=q();leaf(p[0],p[1],a+s2*r(.45,.95),r(22,32),r(6.5,9),old<.5?r(58,76):old<.86?r(38,52):r(20,30),r(24,40),r(24,40));}}
   }
-  const svg=Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024">${out.join('')}</svg>`),{data,info}=await sharp(svg).ensureAlpha().raw().toBuffer({resolveWithObject:true});
-  // Empty pixels take the colour of their neighbourhood, so no dark rim when small.
-  const flat=Buffer.alloc(info.width*info.height*3);for(let i=0;i<info.width*info.height;i++){const a=data[i*4+3]/255;for(let c=0;c<3;c++)flat[i*3+c]=data[i*4+c]*a;}
-  const mask=Buffer.alloc(info.width*info.height);for(let i=0;i<mask.length;i++)mask[i]=data[i*4+3];
-  const raw={raw:{width:info.width,height:info.height,channels:3}},one={raw:{width:info.width,height:info.height,channels:1}};
-  const wide=await sharp(flat,raw).blur(14).raw().toBuffer(),under=await sharp(mask,one).blur(14).toColourspace('b-w').raw().toBuffer();
-  for(let i=0;i<mask.length;i++){const a=mask[i]/255,w=Math.max(1,under[i])/255;for(let c=0;c<3;c++)data[i*4+c]=Math.min(255,data[i*4+c]*(a>.02?1:0)*a+(1-a)*Math.min(110,wide[i*3+c]/w));}
-  await save('leaf_c',sharp(data,{raw:{width:info.width,height:info.height,channels:4}}),84,{alphaQuality:88});
+  await sprays('leaf_c',out);
+}
+// What grows above the clouds. Upper half: two sprays of mountain cherry in full
+// flower. Then four of young maple; then azalea twice, white asters, wild iris.
+if(wanted('garden_c')){
+  let seed=20261517;const q=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;},r=(a,b)=>a+(b-a)*q();
+  const hsl=(h,s,l)=>`hsl(${((h%360)+360).toFixed(1)%360} ${s.toFixed(1)}% ${l.toFixed(1)}%)`,out=[],n1=v=>v.toFixed(1);
+  const line=(pts,w,c)=>out.push(`<path d="M${pts.map(p=>p.map(n1).join(' ')).join('L')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`);
+  const leaf=(x,y,a,l,w,h,s,v)=>{const c=Math.cos(a),d=Math.sin(a),P=(t,o)=>`${n1(x+c*l*t-d*w*o)} ${n1(y+d*l*t+c*w*o)}`;
+    out.push(`<path d="M${P(0,0)}Q${P(.4,1)} ${P(1,0)}L${P(0,0)}" fill="${hsl(h,s,v*1.12)}"/><path d="M${P(0,0)}Q${P(.4,-1)} ${P(1,0)}L${P(0,0)}" fill="${hsl(h-3,s,v*.86)}"/>`);};
+  // Five petals, seen a little from one side.
+  const flower=(x,y,R,{turn=q()*6.28,tilt=r(.62,1),axis=q()*6.28,petal,heart,notch=.16,wide=.62,n=5,stamens=0,dust})=>{
+    const ca=Math.cos(axis),sa=Math.sin(axis),at=(a,d)=>{const u=Math.cos(a)*d,v=Math.sin(a)*d*tilt;return [x+(u*ca-v*sa)*R,y+(u*sa+v*ca)*R];},w=6.283/n*wide;
+    for(let i=0;i<n;i++){const a=turn+i/n*6.283,[p0,p1,p2,p3,p4,p5,p6]=[at(a,.04),at(a-w*.95,.55),at(a-w*.62,1.02),at(a,1-notch),at(a+w*.62,1.02),at(a+w*.95,.55),at(a,.62)],s=p=>p.map(n1).join(' ');
+      out.push(`<path d="M${s(p0)}Q${s(p1)} ${s(p2)}L${s(p3)}L${s(p4)}Q${s(p5)} ${s(p0)}Z" fill="${petal(i)}" stroke="${heart(.55)}" stroke-width="${n1(R*.022)}" stroke-opacity=".5"/>`);
+      const [h0,h1,h2]=[at(a-w*.5,.40),at(a,.60),at(a+w*.5,.40)];out.push(`<path d="M${s(p0)}L${s(h0)}Q${s(h1)} ${s(h2)}Z" fill="${heart(1)}" fill-opacity=".62"/>`);}
+    for(let i=0;i<stamens;i++){const a=q()*6.28,p=at(a,r(.20,.42));line([at(0,0),p],R*.028,heart(.8));out.push(`<circle cx="${n1(p[0])}" cy="${n1(p[1])}" r="${n1(R*.045)}" fill="${dust}"/>`);}
+  };
+  for(let k=0;k<2;k++){
+    const ox=k*512,root=[ox+256,500],main=t=>[root[0]+Math.sin(t*3+k)*26*t,root[1]-t*440],spots=[];
+    line(Array.from({length:12},(_,i)=>main(i/11)),8,hsl(14,22,22));let side=1;
+    for(let t=.10;t<1;t+=r(.075,.11)){side=-side;const b=main(t),a=-Math.PI/2+side*r(.75,1.15),l=(1-Math.abs(t-.48)*1.05)*r(170,215),tw=u=>[b[0]+Math.cos(a+u*.3*side)*l*u,b[1]+Math.sin(a+u*.3*side)*l*u];
+      line(Array.from({length:6},(_,i)=>tw(i/5)),3.4,hsl(14,22,24));for(let u=.2;u<=1.04;u+=r(.13,.19)){const p=tw(u);for(let j=0;j<3;j++)spots.push([p[0]+r(-26,26),p[1]+r(-26,26)]);}}
+    for(let j=0;j<10;j++)spots.push([ox+256+r(-60,60),r(40,150)]);
+    // Bronze young leaves come with the flowers.
+    for(const [x,y] of spots)if(q()<.20)leaf(x,y,r(0,6.28),r(34,52),r(9,13),r(16,34),r(38,52),r(38,50));
+    for(const [x,y] of spots){const cx=Math.max(ox+34,Math.min(ox+478,x)),cy=Math.max(34,Math.min(480,y)),pale=r(88,95),blush=r(336,350);
+      flower(cx,cy,r(23,33),{petal:i=>hsl(blush,r(50,74),pale-3.5+r(-4,2)),heart:v=>hsl(blush-8,58,79-10*v),stamens:7,dust:hsl(44,82,62)});}
+  }
+  for(let k=0;k<4;k++){
+    const ox=k*256,oy=512,root=[ox+128,oy+250],main=t=>[root[0]+Math.sin(t*3+k*2)*12*t,root[1]-t*226];line(Array.from({length:8},(_,i)=>main(i/7)),3,hsl(20,26,30));
+    const spots=[];for(let t=.14,side=1;t<=1.01;t+=r(.09,.13)){side=-side;const b=main(t),a=-Math.PI/2+side*r(.8,1.2),l=(1-Math.abs(t-.5)*1.1)*r(78,104),tw=u=>[b[0]+Math.cos(a)*l*u,b[1]+Math.sin(a)*l*u];line([b,tw(1)],1.6,hsl(20,28,34));for(let u=.3;u<=1.05;u+=.34)spots.push([...tw(u),a]);}
+    for(const [x0,y0,a] of spots){const x=Math.max(ox+24,Math.min(ox+232,x0)),y=Math.max(oy+24,Math.min(oy+236,y0)),R=r(21,29),turn=a+r(-.5,.5),h=q()<.06?r(24,40):r(72,94),v=r(40,56);
+      // Seven narrow lobes, the middle one longest.
+      for(let i=-3;i<=3;i++)leaf(x,y,turn+i*.52,R*(1-Math.abs(i)*.16),R*.20,h+i,r(46,58),v+r(-4,4));}
+  }
+  for(let k=0;k<2;k++){
+    const ox=k*256,oy=768,spots=[];for(let i=0;i<5;i++){const a=-Math.PI/2+(i-2)*.36+r(-.08,.08),l=r(150,205),tip=[ox+128+Math.cos(a)*l*.62,oy+250+Math.sin(a)*l];line([[ox+128,oy+252],[ox+128+Math.cos(a)*l*.25,oy+250+Math.sin(a)*l*.5],tip],3,hsl(18,24,28));for(let j=0;j<7;j++)spots.push([tip[0]+r(-46,46),tip[1]+r(-30,58)]);}
+    for(const [x,y] of spots)leaf(Math.max(ox+20,Math.min(ox+236,x)),Math.max(oy+20,y),r(-3,.2),r(24,38),r(7,10),r(84,104),r(38,50),r(30,42));
+    for(const [x,y] of spots)if(q()<.86){const h=r(322,334);flower(Math.max(ox+28,Math.min(ox+228,x)),Math.max(oy+28,Math.min(oy+226,y)),r(19,27),{notch:-.06,wide:.60,petal:()=>hsl(h,r(46,60),r(64,75)),heart:v=>hsl(h-4,56,64-13*v),stamens:5,dust:hsl(330,40,40)});}
+  }
+  {const ox=512,oy=768;for(let i=0;i<11;i++){const x=ox+128+r(-34,34),top=[ox+r(30,226),oy+r(30,120)],bend=[(x+top[0])/2+r(-14,14),oy+180];line([[x,oy+254],bend,top],2.6,hsl(92,34,32));for(let j=0;j<4;j++)leaf(lerp(x,bend[0],j/4),oy+250-j*22,r(-2.8,-.3),r(20,34),r(4,7),r(84,100),40,r(30,42));
+    flower(...top,r(17,24),{n:13,wide:.52,notch:-.05,petal:()=>hsl(300,r(4,16),r(92,97)),heart:v=>hsl(52,70,74),stamens:0});out.push(`<ellipse cx="${n1(top[0])}" cy="${n1(top[1])}" rx="6.4" ry="5.6" fill="${hsl(46,88,56)}"/>`);}}
+  {const ox=768,oy=768;for(let i=0;i<13;i++)leaf(ox+128+r(-50,50),oy+254,-Math.PI/2+r(-.42,.42),r(110,215),r(7,11),r(92,112),r(30,42),r(30,42));
+    for(let i=0;i<7;i++){const x=ox+r(40,216),y=oy+r(36,110),b=[ox+128+r(-20,20),oy+252];line([b,[(b[0]+x)/2,oy+170],[x,y+16]],3,hsl(98,32,34));flower(x,y,r(24,30),{n:3,wide:.50,notch:-.18,turn:1.57+r(-.2,.2),tilt:.86,axis:0,petal:()=>hsl(r(252,266),r(48,62),r(58,68)),heart:v=>hsl(48,74,72)});flower(x,y-6,r(13,17),{n:3,wide:.36,notch:-.2,turn:-1.57,tilt:1,axis:0,petal:()=>hsl(262,56,r(70,78)),heart:v=>hsl(258,50,62)});}}
+  await sprays('garden_c',out,205);
 }

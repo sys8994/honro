@@ -1,48 +1,83 @@
-// 15장 운상정 · one open roof, one pine, a stone over the gap and a little water.
+// 15장 운상정 · a tiled pavilion, one pine, a stone over the gap and a little water.
 import {add,beam,block,boulder,clamp,coil,cord,cross,curve,dot,dress,fbm,fibre,frame,hoop,lathe,leafCard,lerp,len,lighten,mix,Model,moss,mul,noise,pole,range,Rays,rng,rock,rope,round,sheet,smooth,stoneTint,sub,sweep,TAU,turner,unit,woods} from './lib.mjs';
 import {limb,plates,rod,shoots,skin} from './wood.mjs';
 import {mass} from './works.mjs';
 
 // ------------------------------------------------------------------ 정자
-// Six posts on field stones, a low floor, a thatch gone the colour of rock.
+// A six-sided pavilion as any Korean valley has one: a granite base, red posts,
+// a raised floor with its rail, green beams, and a grey tiled roof whose corners
+// lift. The entrance looks along +Z.
+const pigment=(m,[r,g,b],wear=.16)=>{for(const p of m.parts.values())for(let i=0;i<p.position.length;i+=3){
+  const [x,y,z]=p.position.slice(i,i+3),l=(p.color[i]+p.color[i+1]+p.color[i+2])/3,old=wear*smooth(noise(x*2.1+7,y*3,z*2.1)*.6+noise(x*9,y*6,z*9)*.4,.50,.80);
+  [r,g,b].forEach((c,k)=>p.color[i+k]=lerp(c*(.45+.62*l),l*.95,old));}return m;};
+const red=[1.28,.42,.27],green=[.42,.86,.64],ochre=[1.42,1.02,.50];
 export function pavilion(){
-  const body=new Model(),roof=new Model(),q=rng(1550),R=1.82,F=.46,E=2.42,at=(i,r,y)=>{const a=(i+.5)/6*TAU;return [Math.cos(a)*r,y,Math.sin(a)*r];};
+  const body=new Model(),reds=new Model(),greens=new Model(),golds=new Model(),roof=new Model(),q=rng(1550);
+  const R=2.02,B=.30,F=.86,E=3.02,side=TAU/6,at=(i,r,y)=>{const a=i*side;return [Math.cos(a)*r,y,Math.sin(a)*r];},half=Math.PI/6;
+  // Base: cut granite kerbs round a paved floor, one step in front.
   for(let i=0;i<6;i++){
-    const p=at(i,R,0);block(body,q,[p[0],.06,p[2]],[.25,.15,.24],{yaw:q()*3,bevel:.34,chips:6,rough:.05,n:[2,2,2],moss:.35,dark:.95});
-    // Posts keep the bend they grew with.
-    const w=[q.in(-.045,.045),0,q.in(-.045,.045)];pole(body,q,[add(p,[0,.17,0]),add(add(at(i,R,1.25),w),[0,0,0]),at(i,R-.03,E+.06)],.098,.082,{kind:'grey',sides:12,step:.28,knots:.14,dark:q.in(.86,1.0)});
+    const a=at(i,2.62,0),b=at(i+1,2.62,0),mid=mix(a,b,.5),l=len(sub(b,a)),yaw=-Math.atan2(b[2]-a[2],b[0]-a[0]);
+    for(const s of [-1,1])block(body,q,add(add(mid,unit(sub(b,a)),s*l*.25),unit([mid[0],0,mid[2]]),-.20).map((v,k)=>k===1?.10:v),[l*.25-.006,.20,.20],{yaw,bevel:.12,chips:3,rough:.012,n:[5,2,2],moss:.12,dark:1.18});
+    for(const [r,k] of [[1.62,.5],[.70,.5]]){const c=[Math.cos((i+k)*side)*r,.20,Math.sin((i+k)*side)*r];block(body,q,c,[.46,.09,r>1?.72:.42],{yaw:-((i+k)*side),bevel:.10,chips:2,rough:.012,n:[2,1,2],moss:.10,dark:1.08});}
+    const p=at(i,R,B+.09);lathe(body,'A2_stone',[p[0],B-.02,p[2]],[[.27,0],[.275,.10],[.23,.19],[.175,.205]],{sides:14,wobble:.03,seed:i,uv:(u,j)=>[u*1.2+i*.3,j*.14],tint:stoneTint(q,{moss:.05,dark:1.2})});
+    // Post, straight and round.
+    pole(reds,q,[at(i,R,B+.17),at(i,R,1.6),at(i,R,E)],.118,.104,{kind:'brown',sides:14,step:.7,knots:.02,dark:.95});
   }
-  // Plate, tie beams, floor frame.
+  block(body,q,[0,.085,2.84],[.62,.115,.25],{bevel:.16,chips:3,rough:.02,n:[4,1,2],moss:.2,dark:1.1});block(body,q,[0,.50,2.03],[.46,.10,.22],{bevel:.14,chips:3,rough:.015,n:[3,1,2],moss:.06,dark:1.14});block(body,q,[0,.33,2.05],[.38,.10,.18],{bevel:.2,n:[2,1,1],dark:.9});
+  const edge=(i,r,y)=>[at(i,r,y),at(i+1,r,y)],cut=(m,i,r,y,w,h,o={})=>{const [a,b]=edge(i,r,y),d=unit(sub(b,a));beam(m,q,add(a,d,-(o.past??0)),add(b,d,o.past??0),w,h,{kind:'brown',warp:.0015,step:.7,hewn:.006,bevel:.10,...o});};
   for(let i=0;i<6;i++){
-    const a=at(i,R-.03,E),b=at(i+1,R-.03,E),d=unit(sub(b,a));beam(body,q,add(a,d,-.24),add(b,d,.24),.13,.17,{kind:'grey',dark:.84,step:.5,hewn:.04,bevel:.14});
-    const c=at(i,R,F-.10),e=at(i+1,R,F-.10);beam(body,q,c,e,.13,.17,{kind:'grey',dark:.80,step:.5,hewn:.03,bevel:.12});
-    // One brace each side, pegged; no carving anywhere.
-    for(const [s,k] of [[a,d],[b,mul(d,-1)]])beam(body,q,add(add(s,[0,-.42,0]),k,.06),add(add(s,[0,-.05,0]),k,.42),.065,.075,{kind:'grey',dark:.8});
+    // Floor frame, head beam, plate; between them a small carved strut.
+    cut(reds,i,R,F-.13,.15,.24,{dark:.9});cut(greens,i,R,E-.30,.13,.25,{dark:1});cut(greens,i,R,E+.03,.24,.11,{dark:1.05,past:.16});
+    const [a,b]=edge(i,R,E-.10),d=unit(sub(b,a)),l=len(sub(b,a));for(const t of [.33,.67]){const p=add(a,d,l*t);block(golds,q,p,[.115,.075,.055],{name:'A2_wood',scale:.5,yaw:-Math.atan2(d[2],d[0]),bevel:.45,rough:0,chips:0,n:[2,1,1],tint:()=>[.9,.9,.9]});}
+    // Wing brackets: one tongue out under the eave, one along each beam.
+    const o=unit(at(i,1,0)),p=at(i,R,E-.02);for(const [len_,y,h] of [[.46,-.16,.13],[.34,-.32,.12]]){beam(greens,q,add([p[0],E+y,p[2]],o,-.10),add([p[0],E+y+.05,p[2]],o,len_),.085,h,{kind:'brown',step:.3,hewn:0,bevel:.2,taper:.62});}
+    for(const [s,e] of [[a,d],[b,mul(d,-1)]])beam(greens,q,add([s[0],E-.47,s[2]],e,.05),add([s[0],E-.455,s[2]],e,.52),.07,.13,{kind:'brown',step:.3,hewn:0,bevel:.2,taper:.5});
+    // Rail with its bowed brackets, open in front.
+    if(i===1)continue;
+    const [ra,rb]=edge(i,R+.02,F),rd=unit(sub(rb,ra)),rl=len(sub(rb,ra)),out=unit(add(ra,rb)),n=5;
+    const along=(t,y,off=0)=>add(add([ra[0],F+y,ra[2]],rd,rl*t),out,off);
+    beam(reds,q,along(.05,.10,.02),along(.95,.10,.02),.05,.17,{kind:'brown',step:.7,hewn:0,dark:.9});beam(reds,q,along(.05,.21,.03),along(.95,.21,.03),.10,.05,{kind:'brown',step:.7,hewn:0});
+    pole(reds,q,[along(-.03,.52,.17),along(1.03,.52,.17)],.036,.036,{kind:'brown',sides:8,knots:.02,step:.8});
+    for(let k=0;k<=n;k++){const t=lerp(.07,.93,k/n),path=[along(t,.02,.055),along(t,.20,.115),along(t,.34,.060),along(t,.49,.17)];sweep(greens,'A2_wood',curve(path,.13),{up:rd,ring:[[-1,-1],[1,-1],[1,1],[-1,1]],soft:false,size:s=>[.018,.034+.012*Math.sin(s*9)],uv:(u,l2)=>[.4+u*.1,l2*.6+k],tint:()=>[.85,.85,.85]});}
   }
-  for(const z of [-.75,0,.75])beam(body,q,[-Math.sqrt(R*R*.98-z*z)*.98,F-.12,z],[Math.sqrt(R*R*.98-z*z)*.98,F-.12,z],.12,.13,{kind:'grey',dark:.7,step:.8});
-  {const n=13,H=R*Math.cos(Math.PI/6)+.07,span=z=>{const t=Math.abs(z);return Math.min(R*.965,(R*1.0-t*Math.tan(Math.PI/6))*1.0);};let z=-H;for(let i=0;i<n;i++){const w=2*H/n,c=z+w/2,l=span(Math.max(0,Math.abs(c)-w*.3))+.05;beam(body,q,[-l+q.in(-.02,.02),F+.012*(noise(i*1.7,2,2)-.5)*2,c],[l+q.in(-.02,.02),F+.012*(noise(i*1.7,5,2)-.5)*2,c],w*.972,.052,{kind:i%4===1?'brown':'grey',dark:q.in(.92,1.12),step:.5,hewn:.02,bevel:.10});z+=w;}}
-  // Rafters round the hexagon, meeting at a king post.
-  const apex=[0,4.10,0];pole(body,q,[[0,3.0,0],[0,4.2,0]],.10,.085,{kind:'grey',sides:8,dark:.7});
-  for(let i=0;i<30;i++){const a=(i+.5)/30*TAU,hx=Math.cos(Math.PI/6)/Math.cos(((a/TAU*6+.5+30)%1-.5)*TAU/6),r=lerp(1,hx,.72)*2.52;pole(body,q,[add(apex,[Math.cos(a)*.12,-.10,Math.sin(a)*.12]),[Math.cos(a)*r,E-.12+.0,Math.sin(a)*r]],.046,.040,{kind:'grey',sides:6,dark:.66,step:1.2});}
-  // Thatch. Rounded hexagon; three visible layings; eave a hand thick, drooping.
-  const NU=66,rowsT=[0,.05,.12,.20,.28,.335,.345,.42,.50,.58,.655,.665,.74,.82,.90,.965,1.0],top=4.72,seed=q()*30;
-  const form=(a,t)=>{const k=((a/TAU*6+.5+60)%1-.5)*TAU/6,hx=Math.cos(Math.PI/6)/Math.cos(k),R1=2.88*lerp(1,hx/.93,.62*t),r=.05+R1*t**.93*1.0,step=(t>.34?-.075:0)+(t>.66?-.075:0),y=top-2.05*t**1.10-.10*Math.sin(t*Math.PI)-.10*smooth(t,.88,1)+.045*Math.cos(k*6)*t*t;
-    const n=.10*(fbm(Math.cos(a)*r*1.5+seed,y*1.2,Math.sin(a)*r*1.5,3)-.5)*Math.min(1,t*4);return [Math.cos(a)*r,y+step+n,Math.sin(a)*r];};
-  const tint=(a,t,p,n)=>{const g=noise(p[0]*2.2+seed,p[1]*2,p[2]*2.2),f=noise(p[0]*11,p[1]*6,p[2]*11),lay=t>.665?(t-.665)/.335:t>.345?(t-.345)/.32:t/.335,v=(.66+.34*g+.16*(f-.5))*lerp(.92,.60,smooth(lay,.35,1)),c=[v*.93,v*.93,v*.90];return mix(c,[v*.44,v*.56,v*.24],.62*smooth(g+(f-.5)*.4-(n[2]>0?.10:0),.52,.80)*smooth(t,.1,.5));};
-  const rows=rowsT.map((t,j)=>range(NU+1,i=>{const a=i/NU*TAU,p=form(a,t),u=form(a+.01,t),d=form(a,Math.min(1,t+.02)),e=form(a,Math.max(0,t-.02));let n=unit(cross(sub(u,p),sub(e,d)));if(n[1]<0)n=mul(n,-1);return roof.vertex('A2_thatch',p,n,[i/NU*9,t*2.1+seed],tint(a,t,p,n));}));
-  for(let j=0;j<rows.length-1;j++)for(let i=0;i<NU;i++)roof.face('A2_thatch',rows[j][i],rows[j][i+1],rows[j+1][i+1],rows[j+1][i]);
-  // Cut edge and the underside running back to the plate.
-  const under=[[1,.0,0],[1.0,-.13,.0],[.985,-.235,.01],[.93,-.265,.04],[.60,-.23,.0],[.10,-.40,0]],lows=under.map(([k,dy],j)=>range(NU+1,i=>{const a=i/NU*TAU,p=form(a,Math.min(1,Math.max(.02,k))),y=p[1]+dy+(j===1||j===2?.035*(noise(i*.9,j,seed)-.5)*2:0),r=j===1?1.008+.012*(noise(i*1.7,3,seed)-.5):1,o=[Math.cos(a),0,Math.sin(a)],n=j<2?unit(add(o,[0,-.1,0])):j<3?unit(add(o,[0,-1,0])):[0,-1,0],v=j<3?(.60+.5*noise(i*1.3,j,2)):.34;return roof.vertex('A2_thatch',[p[0]*r,y,p[2]*r],n,[i/NU*9,2.1+seed+j*.12],[v*.95,v*.92,v*.84]);}));
-  for(let j=0;j<lows.length-1;j++)for(let i=0;i<NU;i++)roof.face('A2_thatch',lows[j][i],lows[j][i+1],lows[j+1][i+1],lows[j+1][i]);
-  // Straw lines that hold it, and the bound knot on top.
-  const skinAt=(a,t,o=.022)=>add(form(a,t),[Math.cos(a)*o*.6,o,Math.sin(a)*o*.6]);
-  for(const t of [.31,.93])rope(roof,q,range(91,i=>skinAt(i/90*TAU,t,.024)),.015,{strands:1,sides:4,step:.25,dark:.92});
-  for(let i=0;i<6;i++){const a=(i+.62)/6*TAU;rope(roof,q,range(25,k=>skinAt(a+.05*Math.sin(k/3+i),lerp(.05,.995,k/24),.022)),.013,{strands:1,sides:4,step:.3,dark:.95});}
-  lathe(roof,'A2_thatch',[0,top-.16,0],[[.34,-.06],[.30,.10],[.20,.24],[.125,.33],[.15,.42],[.21,.52],[.16,.60],[.001,.63]],{sides:14,wobble:.16,seed:3,uv:(u,i)=>[u*1.6,i*.13],tint:p=>{const v=.62+.4*noise(p[0]*9,p[1]*9,p[2]*9);return [v*.95,v*.92,v*.86];}});rope(roof,q,coil([0,top+.13,0],[0,top+.21,0],.145,3,12),.017,{strands:1,sides:4});
-  // Step stone, straw mats worn at one side, a gourd hung on a post.
-  block(body,q,[0,.10,R+.34],[.44,.16,.24],{yaw:.06,bevel:.3,chips:6,rough:.05,n:[3,2,2],moss:.4});
-  for(const [x,z,y] of [[-.72,.10,.2],[.74,-.06,-.15]]){const P=(r,a,h)=>[x+Math.cos(a)*r,F+.028+h,z+Math.sin(a)*r];rope(body,q,range(101,i=>{const a=i/20*TAU;return P(.035+i/100*.235,a,.012);}),.027,{strands:1,sides:4,step:.12,dark:.95});}
-  {const p=at(4,R,1.62);cord(body,q,[add(p,[.10,.20,.02]),add(p,[.125,.05,.03])],.006);lathe(body,'A2_ceramic',add(p,[.13,-.25,.03]),[[.001,0],[.055,.012],[.075,.07],[.055,.13],[.028,.165],[.040,.205],[.036,.245],[.014,.285],[.012,.31]],{sides:12,uv:u=>[u*.4,.62],tint:()=>[1.05,.88,.58]});}
+  // Boards, all one way.
+  {const n=15,H=R*Math.cos(half)-.02;for(let i=0;i<n;i++){const w=2*H/n,z=-H+w*(i+.5),l=R-Math.abs(Math.abs(z)-w*.2)*Math.tan(half)-.05;beam(body,q,[-l,F-.02,z],[l,F-.02,z],w-.006,.055,{kind:'brown',dark:q.in(.92,1.12),step:1.2,hewn:.004,bevel:.05,warp:.001,up:[0,1,0]});}}
+  // ---- Roof. Straight to the middle of each side, longer and higher at the corners.
+  const Re=3.42,top=5.18,eave=E+.10,fold=a=>{const k=((a/side%1)+1.5)%1-.5;return clamp(Math.abs(k)*2);}, // 0 at a corner, 1 mid side
+    hex=a=>{const k=((((a/side)%1)+1)%1-.5)*side;return Math.cos(half)/Math.cos(k);},
+    reachAt=a=>Re*hex(a)*(1+.045*(1-fold(a))**2.2),
+    high=(a,t)=>{t=Math.max(0,t);const lift=(1-fold(a))**2.6;return eave+(top-eave)*(.50*(1-t)+.50*Math.max(0,1-t)**2.3)+.40*lift*t**3.2;},
+    P=(a,t,o=0)=>{const r=.10+(reachAt(a)-.10)*t;return [Math.cos(a)*r,high(a,t)+o,Math.sin(a)*r];};
+  const slate=(p,v=1)=>{const g=noise(p[0]*1.7,p[1]*2.2,p[2]*1.7),f=noise(p[0]*8,p[1]*8,p[2]*8),c=v*(.72+.40*g+.16*(f-.5));return [c*.60,c*.655,c*.72];};
+  const NU=48,NV=7,skinOf=(mat,o,tint,flip)=>{const id=range(NV+1,j=>range(NU+1,i=>{const a=i/NU*TAU,t=j/NV,p=P(a,t,o),e=.02,u=sub(P(a+e,t),P(a-e,t)),v=sub(P(a,Math.min(1,t+e)),P(a,Math.max(0,t-e)));let n=unit(cross(v,u));if(n[1]<0!==flip)n=mul(n,-1);return roof.vertex(mat,p,n,[p[0]*.6,p[2]*.6],tint(p));}));
+    for(let j=0;j<NV;j++)for(let i=0;i<NU;i++){const c=[id[j][i],id[j][i+1],id[j+1][i+1],id[j+1][i]];roof.face(mat,...(flip?c:c.reverse()));}};
+  skinOf('A2_tile',.0,p=>slate(p,.50),false);skinOf('A2_wood',-.13,()=>[.62,.30,.20],true);
+  // Edge board under the tiles.
+  {const ring=range(NU+1,i=>P(i/NU*TAU,.985,-.085));sweep(reds,'A2_wood',ring,{up:[0,1,0],ring:[[-1,-1],[1,-1],[1,1],[-1,1]],soft:false,size:()=>[.028,.058],uv:(u,l)=>[.42+u*.05,l*.5],tint:()=>[.95,.95,.95]});}
+  // Rafters: round, their ends green with a pale ring.
+  for(let i=0;i<42;i++){const a=(i+.5)/42*TAU,c=Math.round(a/side)*side,k=1-fold(a),fan=lerp(a,c,.10*k),from=P(fan,.30,-.22),to=P(a,.955,-.20);pole(reds,q,[from,mix(from,to,.5).map((v,j)=>j===1?P(lerp(fan,a,.5),.63,-.205)[1]:v),to],.050,.046,{kind:'brown',sides:6,knots:0,step:1.4,dark:.9,caps:false});
+    const d=unit(sub(to,from));pole(greens,q,[add(to,d,-.16),add(to,d,.012)],.052,.049,{kind:'brown',sides:6,knots:0,step:1});}
+  // Round tiles, in straight courses down each of the six faces.
+  const rows=17,gap=Re*1.02/rows,arc=[[1,-.25],[.86,.45],[.5,.87],[0,1],[-.5,.87],[-.86,.45],[-1,-.25]];
+  for(let s=0;s<6;s++){
+    const mid=(s+.5)*side,ux=[-Math.sin(mid),Math.cos(mid)],uz=[Math.cos(mid),Math.sin(mid)];
+    for(let r=0;r<rows;r++){
+      const x=(r-(rows-1)/2)*gap,low=Math.abs(x)/Math.tan(half)+.10,end=(()=>{let z=2;for(let k=0;k<14;k++){const a=Math.atan2(uz[1]*z+ux[1]*x,uz[0]*z+ux[0]*x);z*=reachAt(a)*1.012/Math.hypot(uz[0]*z+ux[0]*x,uz[1]*z+ux[1]*x);}return z;})();
+      if(end-low<.10)continue;const n=Math.max(2,Math.ceil((end-low)/.55)),v=q.in(.86,1.14);
+      const line=range(n+1,j=>{const z=lerp(low,end,j/n),X=uz[0]*z+ux[0]*x,Z=uz[1]*z+ux[1]*x,a=Math.atan2(Z,X),t=(Math.hypot(X,Z)-.10)/(reachAt(a)-.10);return [X,high(a,t)+.018,Z];});
+      sweep(roof,'A2_tile',line,{up:[0,1,0],ring:arc,soft:true,size:()=>[.062,.070],uv:(u,l)=>[u*.5+r*.37,l*.7+r*.21],tint:(t,j,p)=>{const step=(t*(end-low)/.30)%1;return slate(p,v*(1.02-.30*smooth(step,.82,.98)));},caps:{name:'A2_tile',cell:[.5,.5,.06,.06],tint:[.74,.78,.82]}});
+    }
+    // Hip ridge: a course of flat tiles, a round one on top, lifted at its end.
+    const a=s*side,hip=range(9,j=>{const t=lerp(.05,.985,j/8);return P(a,t,.075+.10*t**6);});
+    sweep(roof,'A2_tile',hip,{up:[0,1,0],ring:[[-1,-1],[1,-1],[1,1],[-1,1]],soft:false,size:()=>[.085,.085],uv:(u,l)=>[u,l*.8],tint:(t,j,p)=>slate(p,.72+.2*(j%2)),caps:{name:'A2_tile',cell:[.5,.5,.06,.06],tint:[.62,.66,.70]}});
+    sweep(roof,'A2_tile',hip.map(p=>add(p,[0,.105,0])),{up:[0,1,0],ring:arc,soft:true,size:()=>[.075,.075],uv:(u,l)=>[u*.5,l*.8],tint:(t,j,p)=>slate(p,1.02),caps:{name:'A2_tile',cell:[.5,.5,.06,.06],tint:[.74,.78,.82]}});
+  }
+  // The jar finial that closes the point.
+  lathe(roof,'A2_tile',[0,top-.20,0],[[.40,-.05],[.36,.10],[.25,.20],[.23,.25],[.30,.29],[.30,.33],[.20,.37],[.155,.42],[.20,.50],[.235,.60],[.21,.71],[.13,.79],[.085,.83],[.12,.87],[.125,.93],[.075,1.01],[.028,1.08],[.001,1.10]],{sides:18,uv:(u,i)=>[u*1.2,i*.07],tint:p=>slate(p,1.0)});
+  body.add(pigment(reds,red)).add(pigment(greens,green,.22)).add(pigment(golds,ochre));
+  // Two mats, and a gourd on the post behind.
+  for(const [x,z] of [[-.62,-.10],[.64,-.06]]){const Q=(r,a,h)=>[x+Math.cos(a)*r,F+.022+h,z+Math.sin(a)*r];rope(body,q,range(101,i=>{const a=i/20*TAU;return Q(.035+i/100*.235,a,.012);}),.027,{strands:1,sides:4,step:.12,dark:1.05});}
+  {const p=at(4,R,1.92);cord(body,q,[add(p,[.10,.20,.10]),add(p,[.12,.05,.13])],.006);lathe(body,'A2_ceramic',add(p,[.12,-.25,.14]),[[.001,0],[.055,.012],[.075,.07],[.055,.13],[.028,.165],[.040,.205],[.036,.245],[.014,.285],[.012,.31]],{sides:12,uv:(u,i)=>[u*.4,.2+i*.02],tint:()=>[1.05,.86,.55]});}
   return {body,roof};
 }
 // ------------------------------------------------------------- 구름 소나무

@@ -12,7 +12,7 @@ const [deps,...rest]=process.argv.slice(2),want=rest.filter(a=>!a.startsWith('--
 const root=fileURLToPath(new URL('../../../../',import.meta.url)),out=root+'topview/assets/rebirth/act2/places/',raw=root+'_local/genesis/places/';
 mkdirSync(raw,{recursive:true});mkdirSync(out,{recursive:true});
 if(!rest.includes('--catalog')||want.length){
-  const props={};for(const file of ['forest','works','village','summit','passage','after'])Object.assign(props,(await import('./'+file+'.mjs').catch(e=>{if(e.code!=='ERR_MODULE_NOT_FOUND')throw e;return {default:{}};})).default);
+  const props={};for(const file of ['forest','works','village','summit','garden','passage','after'])Object.assign(props,(await import('./'+file+'.mjs').catch(e=>{if(e.code!=='ERR_MODULE_NOT_FOUND')throw e;return {default:{}};})).default);
   for(const [name,prop] of Object.entries(props)){
     if(want.length&&!want.includes(name))continue;
     const t=Date.now(),parts=prop.make(),{ratios,errors,...how}=prop.bake??{};
