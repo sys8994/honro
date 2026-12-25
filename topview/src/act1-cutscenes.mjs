@@ -7,7 +7,8 @@ const damheo=A('npc-damheo'), hwigyeom=A('npc-hwigyeom'), chunrye=A('npc-chunrye
 const boss=A('boss'), sodan=A('npc-sodan'), exit=P('exit'), west=M('receiver-west'), east=M('receiver-east');
 const gate=P('gate'), ledger=P('ledger'), stretcher=A('objective'), outer=P('sodan-binding');
 const ridge=P('ridge'), ritual=M('receiver-5'), cleat=A('cliff-cleat'), window=P('$window');
-// `more`: {clip,rest,loop} for the whole body, `hold` keeps it over the next lines.
+// `more`: {clip,rest,loop} for the whole body (`rest` sinks into a crouch, with
+// `seated` onto an edge of that height), `hold` keeps it over the next lines.
 const act=(actor,towards,pose,step=0,more)=>({actor,towards,pose,step,...more});
 const shot=(at,zoom,options={})=>({at,zoom,...options});
 // Anchor each opening view to its actual ground. Keep the subject above
@@ -68,7 +69,29 @@ const theirWarden={eye:[46.7,45.4,6.0],look:[49.3,44.9,6.1],fov:33,put:[.66,.28]
 const emptyRoom={eye:[47.7,47.5,6.0],look:[45.7,45.6,5.95],fov:34,put:[.66,.28],to:{eye:[47.6,47.4,6.0],look:[45.7,45.6,5.95],fov:33},over:9};
 const untilMorning={eye:[45.4,49.2,6.3],look:[48.6,45.9,5.7],fov:42,put:[.60,.32],to:{eye:[45.6,49.0,6.3],look:[49.4,45.6,5.7],fov:40},over:8};
 const lightOnTheRoad={eye:[50.4,50.2,6.9],look:[70.5,42.0,7.0],fov:36,to:{eye:[50.0,50.4,7.2],look:[71.5,41.6,7.3],fov:35},over:7};
-const pass={anchor:gate,eye:[1,18,3.5],look:[0,-2,3.4],fov:61};
+// 04 · the gate between the two rocks, and the eight who come out of it
+const upTheRoad={eye:[45.0,67.4,7.9],look:[51.4,37,12.4],fov:40,to:{eye:[45.7,65.0,8.3],look:[51.6,36,12.5],fov:38},over:7};
+const allNight={eye:[49.6,49.9,9.75],look:[51.2,45.8,10.0],fov:34,put:[.66,.29],to:{eye:[49.65,49.8,9.75],look:[51.2,45.8,10.0],fov:33},over:9};
+const inTheLane={eye:[48.8,52.8,9.8],look:[51.9,27,11.0],fov:32,put:[.44,.36],to:{eye:[49.0,52.4,9.8],look:[51.9,27,11.0],fov:30},over:8};
+const eightLeft={eye:[51.0,38.8,10.35],look:[54.0,32.9,10.75],fov:32,put:[.66,.28],to:{eye:[51.1,38.6,10.35],look:[54.0,32.9,10.75],fov:31},over:9};
+const creekBed={eye:[45.6,41.0,12.4],look:[31,42,5.4],fov:46,to:{eye:[45.4,40.4,12.4],look:[23,31,7.0],fov:42},over:8};
+const theirEyes={eye:[52.2,36.6,10.4],look:[54.0,32.9,10.78],fov:28,put:[.64,.28],to:{eye:[52.3,36.4,10.4],look:[54.0,32.9,10.78],fov:27},over:9};
+const doNotStrike={eye:[49.4,49.0,9.5],look:[48.0,52.0,9.35],fov:34,put:[.66,.28],to:{eye:[49.3,49.1,9.5],look:[48.0,52.0,9.35],fov:33},over:9};
+const onTheDeck={rest:.8,seated:true,hold:true};
+const farFire={eye:[53.2,45.6,11.6],look:[56.6,68.6,6.9],fov:34,put:[.60,.40],to:{eye:[53.3,46.4,11.4],look:[56.6,68.6,6.9],fov:32},over:8};
+const roundTheFire={eye:[58.6,77.0,9.0],look:[55.0,52,10.6],fov:44,to:{eye:[58.3,76.2,8.8],look:[55.0,52,10.7],fov:42},over:7};
+const allEight={eye:[53.0,68.0,8.15],look:[58.2,72.4,7.9],fov:34,put:[.64,.27],to:{eye:[53.1,68.1,8.15],look:[58.2,72.4,7.9],fov:33},over:9};
+const stillMissing={eye:[57.6,65.9,8.0],look:[54.4,65.2,7.85],fov:36,put:[.66,.28],to:{eye:[57.4,65.9,8.0],look:[52.6,64.8,7.6],fov:34},over:8};
+const besideHim={eye:[62.0,65.4,7.95],look:[59.8,67.6,7.45],fov:32,put:[.62,.31],to:{eye:[61.8,65.6,7.9],look:[59.8,67.6,7.45],fov:31},over:9};
+const heRemembers={eye:[61.7,65.3,7.75],look:[60.4,67.9,7.45],fov:30,put:[.56,.31],to:{eye:[61.6,65.5,7.75],look:[60.4,67.9,7.45],fov:29},over:11};
+const theSameGate={eye:[60.9,71.9,8.5],look:[58.6,60,8.1],fov:38,to:{eye:[60.7,71.5,8.5],look:[57.9,56,8.9],fov:35},over:6};
+const herOwnEaves={eye:[59.6,45.0,9.75],look:[61.9,42.3,10.1],fov:38,put:[.64,.36],to:{eye:[59.7,44.9,9.75],look:[61.9,42.3,10.1],fov:37},over:9};
+const drawnTight={eye:[60.6,43.0,9.95],look:[59.4,39.4,11.1],fov:42,to:{eye:[60.3,42.7,9.95],look:[53.6,27.4,14.2],fov:40},over:4.0};
+const towardTheFall={eye:[55.8,39.5,9.8],look:[57.4,42.4,10.15],fov:32,put:[.64,.28],to:{eye:[55.9,39.6,9.8],look:[57.4,42.4,10.15],fov:31},over:9};
+const sameLine={eye:[59.7,41.7,10.0],look:[61.9,42.3,10.05],fov:34,put:[.66,.28],to:{eye:[59.8,41.7,10.0],look:[61.9,42.3,10.05],fov:33},over:9};
+const beforeItGives={eye:[60.0,41.7,9.95],look:[58.7,43.6,10.0],fov:36,put:[.64,.28],to:{eye:[59.9,41.8,9.95],look:[58.7,43.6,10.0],fov:35},over:9};
+const warmHere={eye:[59.5,69.0,7.35],look:[56.5,67.95,6.9],fov:33,put:[.55,.35],to:{eye:[59.3,69.0,7.3],look:[56.5,67.95,6.9],fov:31},over:7};
+const inByTheGate={eye:[50.7,45.4,9.9],look:[52.2,27,12.4],fov:40,to:{eye:[50.8,44.6,9.9],look:[52.2,27,12.6],fov:38},over:7};
 const cascade={anchor:P('shoreShot'),eye:[29,33,38.3],look:[-20,-55,22.3],fov:71};
 const emptyYard={anchor:P('bier'),eye:[-2,13,2.5],look:[0,0,1.4],fov:55};
 const courtyard={anchor:P('ritual'),eye:[-7,43,10],look:[2,-8,8.2],fov:61};
@@ -80,12 +103,6 @@ const rescue=(id,place,gesture,towards)=>({stage:7,source:`interaction.rescue.${
       acts:[act(A('$actor'),A(`resident-${id}`),'reach',.55),act(A(`resident-${id}`),A('$actor'),'recover')],gate:1.45},
     {at:1,acts:[act(A(`resident-${id}`),towards,gesture)],gate:.85}
   ]});
-
-// 04-2 uses the same roofs for pointing, framing and the visible thread.
-// The CTE village and the legacy field have different placement IDs.
-export function villageThreadRoofs(map){
-  return map.meta?.cte?['stage-4-prop-3','stage-4-prop-4']:['hut-90','hut-91'];
-}
 
 export const act1Cutscenes={
   '01-1':{stage:1,source:'1.events.cart',reinforcement:true,when:(b,_,meta)=>!!meta.reinforcementIds?.length,beats:[
@@ -173,15 +190,31 @@ export const act1Cutscenes={
     {at:5,shot:shot([P('cargo')],1,{cut:true,view:lightOnTheRoad})}
   ]},
   '04-1':{stage:4,source:'4.story',beats:[
-    {at:0,shot:shot([gate,hwigyeom,P('cartChoke')],.96,{near:18,view:pass}),acts:[act(hwigyeom,P('cartChoke'),'guard',.75)],gate:1.2},
-    {at:2,acts:[act(hwigyeom,gate,'point')]},
-    {at:3,shot:shot([chunrye,gate],1.10,{near:11,cut:true,track:true}),acts:[act(chunrye,gate,'beckon')],gate:1.05},
-    {at:5,shot:shot([mage,hero,gate],1,{near:13,cut:true}),acts:[act(mage,gate,'staffSet')]}
+    {at:0,shot:shot([gate],1,{cut:true,view:upTheRoad})},
+    {at:1,shot:shot([hwigyeom,gate],1,{cut:true,view:allNight}),acts:[act(hwigyeom,hero,'testify')]},
+    {at:2,shot:shot([gate],1,{cut:true,view:inTheLane}),acts:[act(hero,gate,'point')]},
+    {at:3,shot:shot([chunrye,gate],1,{cut:true,view:eightLeft}),acts:[act(chunrye,hero,'beckon')],gate:.8},
+    {at:4,shot:shot([P('leftLane')],1,{cut:true,view:creekBed}),acts:[act(hwigyeom,P('leftLane'),'point')],gate:1.1},
+    {at:5,shot:shot([chunrye],1,{cut:true,view:theirEyes}),acts:[act(chunrye,hero,'testify')],gate:.7},
+    {at:6,shot:shot([mage],1,{cut:true,view:doNotStrike}),acts:[act(mage,hero,'staffSet')]},
+    {at:7,shot:shot([P('refuge-fire')],1,{cut:true,view:farFire}),gate:1.0}
   ]},
   '04-2':{stage:4,source:'4.outro',when:b=>b.phase==='won',beats:[
-    {at:0,shot:shot([gate,hwigyeom],1.05,{near:14}),acts:[act(hwigyeom,gate,'resolve',.65)],gate:.85},
-    {at:1,shot:shot([P('villageThread'),chunrye,gate],1.05,{near:14}),acts:[act(chunrye,P('villageThread'),'point')],gate:1.0},
-    {at:3,shot:shot([exit],.91,{cut:true}),acts:[act(hero,exit,'resolve')]}
+    {at:0,shot:shot([P('refuge-fire'),gate],1,{cut:true,view:roundTheFire})},
+    {at:1,shot:shot([chunrye],1,{cut:true,view:allEight}),acts:[act(chunrye,P('refuge-fire'),'testify')],gate:.7},
+    {at:2,shot:shot([hwigyeom],1,{cut:true,view:stillMissing}),acts:[act(hwigyeom,P('refuge-5'),'point')]},
+    {at:3,shot:shot([hero,A('refugee-7')],1,{cut:true,view:besideHim}),acts:[act(hero,gate,'testify',0,onTheDeck)],gate:.9},
+    {at:4,shot:shot([A('refugee-7')],1,{cut:true,view:heRemembers}),gate:1.0},
+    {at:5,shot:shot([hero,gate],1,{cut:true,view:theSameGate}),acts:[act(hero,gate,'bowHead',0,onTheDeck)]},
+    {at:6,shot:shot([chunrye],1,{cut:true,view:herOwnEaves}),acts:[act(chunrye,{site:[59.4,42.8]},'point'),act(hero,chunrye,'guard')],gate:.9},
+    {at:7,shot:shot([gate],1,{cut:true,view:drawnTight}),acts:[act(chunrye,gate,'beckon')]},
+    {at:8,shot:shot([mage],1,{cut:true,view:towardTheFall}),acts:[act(mage,gate,'point')]},
+    {at:9,shot:shot([chunrye],1,{cut:true,view:sameLine}),acts:[act(chunrye,hero,'testify')]},
+    {at:10,shot:shot([hero],1,{cut:true,view:beforeItGives}),acts:[act(hero,gate,'resolve')]},
+    {at:11,shot:shot([gate],1,{cut:true,view:inByTheGate})}
+  ]},
+  '04-3':{stage:4,source:'4.events.refuge-first',beats:[
+    {at:0,shot:shot([P('refuge-fire')],1,{cut:true,view:warmHere}),gate:.7}
   ]},
   '05-1':{stage:5,source:'5.story',story:['act1-v6:entry-5'],beats:[
     {at:0,shot:shot([P('waterfallFoot'),P('shotGap'),P('basin')],.78,{near:19,view:cascade}),acts:[act(hero,cleat,'guard')],gate:1.15},

@@ -1,5 +1,4 @@
 import {applyShadowPolicy} from './world3d-shadow.mjs';
-import {villageThreadRoofs} from './act1-cutscenes.mjs';
 import {THREE,GLTFLoader} from '../characters/world-api.mjs';
 
 export const withdrawalGateId='ruin_gate-617';
@@ -75,12 +74,11 @@ export function createCutsceneArt(world,map,terrain,props,gateModel,cutawayMater
     const disc=new THREE.Mesh(sealGeometry,sealMaterial);
     disc.visible=false;group.add(disc);return disc;
   });
-  const threads=Array.from({length:[3,4,5,7,8,9,10].includes(stage)?2:0},()=>addThread(group,material));
+  const threads=Array.from({length:[3,5,7,8,9,10].includes(stage)?2:0},()=>addThread(group,material));
   const anchor=(id,lift=0)=>{
     const at=map.anchors[id];return at&&terrain.position(at.x*map.cell,at.y*map.cell,lift,new THREE.Vector3());
   };
   const landmark=(id,lift)=>props.get(id)?.transform.at.clone().add(new THREE.Vector3(0,lift,0));
-  const [leftRoof,rightRoof]=villageThreadRoofs(map);
   const sacred=map.objects.find(o=>o.act1Model?.threadKnot);
   const pose=sacred&&props.get(sacred.id)?.transform;
   const tree=pose?new THREE.Vector3(...sacred.act1Model.threadKnot)
@@ -121,10 +119,6 @@ export function createCutsceneArt(world,map,terrain,props,gateModel,cutawayMater
         const side=xyz(p.x-2.3,p.y-1.2,p.z+1.7);
         drawThread(threads[0],beam,side,.06+Math.min(.6,t*.33));
         drawThread(threads[1],beam,xyz(p.x+2.1,p.y-2.3,p.z+1.8),Math.max(.045,.45-t*.27));
-      }
-      if(id==='04-2'&&d.index>=1&&d.index<=2){
-        const left=landmark(leftRoof,1.85),right=landmark(rightRoof,1.65);
-        if(left&&right)drawThread(threads[0],left,right,.32,.05*Math.sin(t*8)*Math.exp(-t*.85));
       }
       if(stage===7&&t<1.65){
         const resident='resident-'+id.at(-1),from=handOf(scene.actors3d.entries,resident);

@@ -5,7 +5,7 @@ import {gunzipSync} from 'node:zlib';
 import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
 import {parseModel} from '../../tools/character-pipeline/face-lite-glb.mjs';
 import {THREE} from '../characters/world-api.mjs';
-import {act1Cutscenes,villageThreadRoofs} from '../src/act1-cutscenes.mjs';
+import {act1Cutscenes} from '../src/act1-cutscenes.mjs';
 import {Director,sampleCutsceneActor} from '../src/cutscene-director.mjs';
 import {restoreCutscenePose,setCutscenePose} from '../src/cutscene-poses.mjs';
 
@@ -15,7 +15,7 @@ const json=async path=>JSON.parse(await load(path));
 test('all 30 cards resolve authored map focus sites and existing narrative rows',async()=>{
   const catalogue=await json('../../shared/data/narrative-current.json');
   const cards=Object.entries(act1Cutscenes),missing=[];
-  assert.equal(cards.length,30);
+  assert.equal(cards.length,31);
   for(const [id,card] of cards){
     assert.equal(card.stage,Number(id.slice(0,2)));
     const packet=JSON.parse(gunzipSync(await load(`../data/cte-act1-${id.slice(0,2)}-world3d.json.gz`)));
@@ -27,11 +27,7 @@ test('all 30 cards resolve authored map focus sites and existing narrative rows'
       if(i)assert.ok(beat.at>card.beats[i-1].at,id);
       const refs=[...(beat.shot?.at||[]),...(beat.next?.at||[]),...(beat.acts||[]).map(action=>action.towards)];
       for(const ref of refs.filter(ref=>ref.anchor&&!ref.anchor.startsWith('$'))){
-        if(ref.anchor==='villageThread'){
-          const roofs=villageThreadRoofs(map).map(key=>map.objects.find(o=>o.id===key));
-          assert.deepEqual(roofs.map(o=>o?.asset),['hut','shed'],'04-2 requires both actual roofs');
-          assert(roofs[0].x<map.anchors['npc-chunrye'].x&&roofs[1].x>map.anchors['npc-chunrye'].x);
-        }else if(!map.anchors[ref.anchor])missing.push(`${id}/${ref.anchor}`);
+        if(!map.anchors[ref.anchor])missing.push(`${id}/${ref.anchor}`);
       }
     }
   }

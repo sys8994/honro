@@ -5,8 +5,9 @@ import {hash,curve} from './land.mjs';
 const seedOf=text=>{let h=2166136261;for(const c of text)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;};
 // {id,at:[x,y],half:[x,y,z],kind:'wall'|'shelf'|'spire',lean,yaw,rise,step,z}: `rise` lifts the middle of the
 // mass above the ground under it, in half heights; `z` sets it outright.
-export function crag(land,chapter,{id,at:[x,y],half:[hx,hy,hz],kind='wall',lean=0,yaw=0,rise=-.1,step,z}){
-  const center=[x,y,+(z??land.at(x,y)+hz*rise).toFixed(2)],half=[hx,hy,hz],pad=[hx*.42+1.1,hy*.42+1.1,hz*.24+1.1],seed=seedOf(chapter+'-'+id);
+// `form` names a shape that was chosen by eye; without it the id decides.
+export function crag(land,chapter,{id,form,at:[x,y],half:[hx,hy,hz],kind='wall',lean=0,yaw=0,rise=-.1,step,z}){
+  const center=[x,y,+(z??land.at(x,y)+hz*rise).toFixed(2)],half=[hx,hy,hz],pad=[hx*.42+1.1,hy*.42+1.1,hz*.24+1.1],seed=seedOf(form??chapter+'-'+id);
   return {version:1,id:'crag-'+id,step:step??Math.max(.5,Math.min(1.4,Math.cbrt(hx*hy*hz)*.19)),embed:true,ops:[],
     domain:[-1,1].map(s=>center.map((v,i)=>+(v+s*(half[i]+pad[i]+.017)).toFixed(3))),
     base:{shape:'island',center,half,seed,variation:.85,outcrop:{kind,lean}},

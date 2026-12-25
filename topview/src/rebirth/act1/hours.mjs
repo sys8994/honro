@@ -47,13 +47,13 @@ const afterglow={...evening,sun:c(.74,.70,.92),strength:4.6,direction:polar(-150
 
 // 04 · Before the north gate at cock-crow: frost, smoke of fires burnt low, then a pale sun.
 const watchNight={...summit,strength:5.0,fill:2.6,environment:2.1,direction:polar(-70,36),fogShape:[.017,.16,0,.0021],farWood:[20,56,.72,.34],hollow:[-6,1,0,1]};
-const frost={...evening,sun:c(.70,.80,1),strength:4.7,direction:polar(-34,27),skySun:polar(-20,.8),
-  sky:c(.27,.38,.56),ground:c(.17,.20,.23),fill:3.9,environment:2.9,
-  zenith:c(.018,.042,.108),middle:c(.105,.140,.215),rim:c(.30,.27,.30),glow:c(.48,.31,.25),ember:c(.62,.27,.16),
-  cloudLit:c(.42,.36,.42),cloudShade:c(.080,.094,.142),starlight:.24,
-  fogColor:c(.112,.142,.190),fogGlow:c(.40,.35,.35),fogShape:[.017,.16,0,.0024],fogPhase:[.62,.50,6],
-  farWood:[26,62,.30,.16],shaft:c(.12,.13,.15),ridgeSun:c(1.0,.78,.78),ridgeSky:c(.25,.31,.43),
-  shadowsTint:c(-.005,.002,.011),lightsTint:c(.008,.004,-.004),saturation:1.08,exposure:1.76,outline:c(1.2,1.6,1.9)};
+const frost={...evening,sun:c(.60,.76,1),strength:4.3,direction:polar(-34,27),skySun:polar(-20,.8),
+  sky:c(.23,.37,.60),ground:c(.14,.18,.22),fill:3.5,environment:2.6,
+  zenith:c(.010,.028,.092),middle:c(.050,.092,.185),rim:c(.245,.245,.295),glow:c(.64,.38,.24),ember:c(.92,.35,.15),
+  cloudLit:c(.36,.30,.35),cloudShade:c(.044,.062,.112),starlight:.30,
+  fogColor:c(.066,.098,.156),fogGlow:c(.36,.29,.28),fogShape:[.012,.16,0,.0019],fogPhase:[.62,.50,8],
+  farWood:[26,62,.34,.14],shaft:c(.10,.12,.15),ridgeSun:c(.86,.66,.66),ridgeSky:c(.20,.28,.44),
+  shadowsTint:c(-.006,.001,.013),lightsTint:c(.008,.004,-.004),saturation:1.10,exposure:1.78,outline:c(1.2,1.6,1.9)};
 const paleSun={...sunrise,sun:c(1,.72,.50),strength:6.4,direction:polar(-32,18),fill:2.9,
   sky:c(.38,.48,.64),rim:c(.60,.47,.40),fogColor:c(.235,.260,.305),fogGlow:c(.86,.60,.42),fogShape:[.012,.15,0,.0017],hollow:[-6,1,0,1],saturation:1.06,exposure:1.36};
 const villageMorning={...goldMist,direction:polar(-38,28),hollow:[-6,1,0,1],fogShape:[.0082,.14,0,.0012]};
