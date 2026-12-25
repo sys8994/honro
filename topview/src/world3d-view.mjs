@@ -20,7 +20,7 @@ import {placeMapRest} from './rest-layout.mjs';
 import {createWorldSky,prepareForestCanopy} from './world3d-sky.mjs';
 
 import {CameraImpacts} from './world3d-camera-impact.mjs';
-import {createCameraCutaway,tacticalCutawayTarget,layeredCameraFloor,observedLayer,openSky,structuralTerrain,structureBetween,tacticalArmReach,tacticalClearTilt} from './world3d-camera-cutaway.mjs';
+import {createCameraCutaway,tacticalCutawayTarget,layeredCameraFloor,observedLayer,openSky,overheadRoofs,structuralTerrain,structureBetween,tacticalArmReach,tacticalClearTilt} from './world3d-camera-cutaway.mjs';
 import {WorldProjectiles} from './world3d-projectiles.mjs';
 import {artQLanternSocket,bridgeLantern} from './world3d-artq-light.mjs';
 import {addAct1Connectors} from './world3d-connector-trim.mjs';
@@ -261,6 +261,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   // the eye itself is free and continuous with the last eye; otherwise, and
   // wherever no tilt clears (a cave roof), the arm is shortened as before.
   const armLift=.35,armMaxPitch=80*rad,observedHeadroom=2;
+  // On a map with a cave roof every height counts as a roof, not only 8 m.
+  const roofs=overheadRoofs(packet,spatial?.collision),skyReach=roofs?400:8;
   function setView(cx,cy,zoom,w,h,yaw,pitch,focusZ,lens=camera,look=aim,collide=true,hold=Infinity,previous=null,floorZ=undefined,shownTilt=undefined,overRoof=false) {
     const focus=projection.inverse(cx,cy);
     look.copy(terrain.position(focus.x,focus.y));
@@ -284,7 +286,10 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         return {x:look.x+Math.sin(yaw)*run,y:look.z+Math.cos(yaw)*run,z:look.y+Math.sin(p)*distance};
       };
       const reaches=new Map(),reachAt=p=>{
-        if(!reaches.has(p))reaches.set(p,tacticalArmReach(c,start,endAt(p)));
+        if(!reaches.has(p)){
+          const end=endAt(p),reach=tacticalArmReach(c,start,end);
+          reaches.set(p,reach===null||!roofs?reach:Math.min(reach,roofs.reach(start,end)));
+        }
         return reaches.get(p);
       };
       const requested=pitch;
@@ -293,7 +298,11 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       pitch=tilt;
       let end=endAt(pitch),reach=reachAt(pitch);
       const along=s=>({x:start.x+(end.x-start.x)*s,y:start.y+(end.y-start.y)*s,z:start.z+(end.z-start.z)*s});
-      const free=eye=>!c.solidAt(eye,structuralTerrain)&&!(previous&&structureBetween(c,previous,eye));
+      // Under a roof the first eye must see its focus: beyond the wall lies
+      // another chamber, or the upper side of the rock.
+      const covered=!!roofs?.under(start);
+      const free=eye=>!c.solidAt(eye,structuralTerrain)&&!(previous&&structureBetween(c,previous,eye))&&
+        !(roofs&&(covered&&!previous||roofs.reach(start,eye)<1));
       if(reach!==null&&reach<1&&need!==null&&need>pitch&&!free(along(1))){
         // The easing tilt would put the eye in rock: take the clear tilt now.
         pitch=need;end=endAt(pitch);reach=1;
@@ -302,7 +311,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       // valid only in free space reached without crossing structure from
       // the last shown eye; otherwise the caller cuts to the target layer.
       let t=reach??1;
-      if(reach!==null&&reach<1&&(need!==null||overRoof||openSky(c,start))){
+      if(reach!==null&&reach<1&&(need!==null||overRoof||openSky(c,start,skyReach))){
         // A ridge, lip or leaning wall beside the line, with open sky over the
         // focus: the eye keeps its distance while it is itself free and has
         // not passed through rock since the last frame. A roof over the focus
@@ -367,7 +376,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     // it. An eye already under a roof (inside a cave) keeps its floor, and a
     // surface picked with the cursor is honoured (CAM-P0). A floor under less
     // headroom than a standing body is never a place to look at.
-    const outside=!picked&&!!eye&&!!c&&openSky(c,eye);
+    const outside=!picked&&!!eye&&!!c&&openSky(c,eye,skyReach);
     const spansAt=(x,y)=>{
       const all=c?.supportSpans?.(x,y)??[],open=all.filter(span=>!(span.ceilingZ-span.z<observedHeadroom));
       const spans=open.length?open:all,sky=outside?spans.filter(span=>!Number.isFinite(span.ceilingZ)):[];

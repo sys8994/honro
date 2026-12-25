@@ -148,6 +148,57 @@ export function tacticalClearTilt(reachAt,requested,max=80*Math.PI/180){
 // over a gap). A leaning spire or an arch high overhead is not a roof.
 export const openSky=(collision,point,height=8)=>!structureBetween(collision,point,{...point,z:point.z+height});
 
+// Terrain bodies marked `overhead` are the roof of a cave. The tactical eye of
+// a focus below one stays below it, also through a skylight: `reach` is the
+// share of an arm that does not rise past the roof's upper side, and `under`
+// tells whether that rock hangs over a point. null on a map without a roof.
+export function overheadRoofs(packet,collision,margin=.6){
+  const ids=new Set(packet?.cte?.overheadBodyIds??[]);
+  if(!ids.size||!collision)return null;
+  const roofs=new Map();
+  for(const {id,points} of packet.collision.surfaces){
+    if(!ids.has(id))continue;
+    if(!roofs.has(id))roofs.set(id,{box:[Infinity,Infinity,-Infinity,-Infinity],crown:[],top:Infinity});
+    const {box,crown}=roofs.get(id);
+    for(let i=0;i<points.length;i+=9){
+      const [ax,ay,az,bx,by,bz,cx,cy,cz]=[0,1,2,3,4,5,6,7,8].map(k=>points[i+k]);
+      box[0]=Math.min(box[0],ax,bx,cx);box[1]=Math.min(box[1],ay,by,cy);
+      box[2]=Math.max(box[2],ax,bx,cx);box[3]=Math.max(box[3],ay,by,cy);
+      const nx=(by-ay)*(cz-az)-(bz-az)*(cy-ay),ny=(bz-az)*(cx-ax)-(bx-ax)*(cz-az),nz=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);
+      if(nz>.7*Math.hypot(nx,ny,nz))crown.push([(az+bz+cz)/3,nz]);
+    }
+  }
+  for(const roof of roofs.values()){
+    // Slivers around a skylight do not lower the whole roof.
+    roof.crown.sort((a,b)=>a[0]-b[0]);
+    let left=.05*roof.crown.reduce((sum,[,area])=>sum+area,0);
+    for(const [z,area] of roof.crown){roof.top=z;if((left-=area)<=0)break;}
+  }
+  const hangs=f=>f.kind==='terrainBody'&&ids.has(f.id);
+  return {
+    under:p=>collision.occluded(p,{...p,z:p.z+400},0,hangs),
+    reach(start,end){
+      let reach=1;
+      const dx=end.x-start.x,dy=end.y-start.y,dz=end.z-start.z;
+      for(const {box,top} of roofs.values()){
+        const level=top-margin;
+        if(!Number.isFinite(level)||start.z>=level||end.z<=level)continue;
+        let from=(level-start.z)/dz,to=1;
+        for(const [a,d,lo,hi] of [[start.x,dx,box[0],box[2]],[start.y,dy,box[1],box[3]]]){
+          if(Math.abs(d)<1e-9){if(a<lo||a>hi)to=-1;continue;}
+          const s=(lo-a)/d,t=(hi-a)/d;
+          from=Math.max(from,Math.min(s,t));to=Math.min(to,Math.max(s,t));
+        }
+        // From beneath the roof the eye may not leave past its rim above it either.
+        const beneath=start.x>=box[0]&&start.x<=box[2]&&start.y>=box[1]&&start.y<=box[3];
+        if(beneath)reach=Math.min(reach,(level-start.z)/dz);
+        else if(from<to)reach=Math.min(reach,Math.max(0,from));
+      }
+      return reach;
+    },
+  };
+}
+
 // Whether structural terrain lies between two points, in either direction
 // (closed bodies collide one-sided).
 export function structureBetween(collision,a,b){
