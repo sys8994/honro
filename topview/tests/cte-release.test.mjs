@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {gunzipSync} from 'node:zlib';
 import {test} from 'node:test';
-import {CTE_CAMPAIGN,cteCampaignPacketPath,cteCampaignStages,matchesCteCampaignPacket} from '../src/cte/campaign-pilot.mjs';
+import {campaign,cteCampaignPacketPath,cteCampaignStages,matchesCteCampaignPacket} from '../src/cte/campaign-pilot.mjs';
 import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
 import {cteRuntimeMap,serializeCteMap} from '../src/cte/map.mjs';
 import {compileRestMetadata,departureLength,placeMapRest,sampleDeparture} from '../src/rest-layout.mjs';
@@ -163,7 +163,7 @@ test('the narrow event lens keeps Seolo and authored targets in the frame',async
 test('all chapters require their exact live terrain and deployment revisions',async()=>{
   for(const id of cteCampaignStages){
     const data=await packet(id);
-    const b={honroStage:id,tvCteCampaign:CTE_CAMPAIGN,tvCteMapId:data.cte.mapId,
+    const b={honroStage:id,tvCteCampaign:campaign.entry(id).campaign,tvCteMapId:data.cte.mapId,
       tvElevationRevision:data.elevationRevision,tvCteBindingRevision:data.campaign.bindingRevision};
     assert(matchesCteCampaignPacket(b,data));
     for(const k of Object.keys(b))assert(!matchesCteCampaignPacket({...b,[k]:'stale'},data),id+' '+k);

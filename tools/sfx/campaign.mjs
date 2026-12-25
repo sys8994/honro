@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile,readdir} from 'node:fs/promises';
 import {gunzipSync} from 'node:zlib';
-import {cteCampaignStages,cteCampaignPacketPath} from '../../topview/src/cte/campaign-pilot.mjs';
+import {campaign as registry,cteCampaignStages,cteCampaignPacketPath} from '../../topview/src/cte/campaign-pilot.mjs';
 import {actorIdentity} from '../../topview/src/actor-geometry.mjs';
 import {actorPhysicalProfile,hpxMaterials} from '../../topview/src/hpx-parameters.mjs';
 import {act1Cutscenes} from '../../topview/src/act1-cutscenes.mjs';
@@ -39,7 +39,7 @@ export async function campaign({C,add,section,general,trace}){
   const native=await read('topview/generated/native.json'),project=await read(native.project);
   assert.equal(project.stages.length,cteCampaignStages.length);
   const chapters=await readdir('topview/data');
-  assert.deepEqual(chapters.filter(f=>/^cte-act1-\d+-world3d\.json\.gz$/.test(f)).sort(),
+  assert.deepEqual(chapters.filter(f=>registry.stages.some(n=>registry.entry(n).packet==='data/'+f)).sort(),
     cteCampaignStages.map(n=>cteCampaignPacketPath(n).slice(5)));
   function actor(u,stage,role,kind,ids=[]){
     const {model,physicalProfile,airborneOrdinary}=actorIdentity(u,stage);
@@ -68,7 +68,7 @@ export async function campaign({C,add,section,general,trace}){
     const packet=JSON.parse(gunzipSync(await readFile('topview/'+cteCampaignPacketPath(stage))));
     const {manifest:m}=packet.campaign,tag=String(stage).padStart(2,'0'),target=tag+' '+chapter.name;
     assert.equal(m.stage,stage);
-    const source=await read('topview/editable/cte/act1-'+tag+'/campaign.json');
+    const source=await read('topview/editable/cte/'+registry.entry(stage).folder+'/campaign.json');
     for(const k of ['actorSites','spawnSites','waveSites'])assert.deepEqual(m[k],source[k],'recompile '+target+' '+k);
     const counts={},indices=new Set(),roster=[];
     for(const record of chapter.units){

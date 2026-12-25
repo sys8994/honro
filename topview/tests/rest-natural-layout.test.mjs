@@ -8,7 +8,7 @@ import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
 import {advanceRest,restGesture,restIdle,restSeats} from '../src/rest-idle.mjs';
 import {placeMapRest,restCameraPose,visibleWatchPath} from '../src/rest-layout.mjs';
 import {tavernSeatPose} from '../src/cutscene-poses.mjs';
-import {matchesCteCampaignPacket,CTE_CAMPAIGN} from '../src/cte/campaign-pilot.mjs';
+import {matchesCteCampaignPacket,campaign} from '../src/cte/campaign-pilot.mjs';
 
 const packet=async id=>JSON.parse(gunzipSync(await readFile(new URL(`../data/cte-act1-${String(id).padStart(2,'0')}-world3d.json.gz`,import.meta.url))));
 
@@ -86,7 +86,7 @@ test('V4 is unchanged and new rests meet terrain, cast, visibility and snapshot 
     assert.deepEqual([...layout.actors.keys()],cast);
     assert.equal(layout.practice,null);
     const [tvElevationRevision,tvCteBindingRevision]=versions[id];
-    const previous={honroStage:id,tvCteCampaign:CTE_CAMPAIGN,tvCteMapId:data.cte.mapId,tvElevationRevision,tvCteBindingRevision};
+    const previous={honroStage:id,tvCteCampaign:campaign.entry(id).campaign,tvCteMapId:data.cte.mapId,tvElevationRevision,tvCteBindingRevision};
     assert.equal(matchesCteCampaignPacket(previous,data),false,'pre-morphology battle needs a chapter restart');
     assert.ok(matchesCteCampaignPacket({...previous,tvElevationRevision:data.elevationRevision,
       tvCteBindingRevision:data.campaign.bindingRevision},data));

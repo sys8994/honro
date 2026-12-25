@@ -1,3 +1,4 @@
+import {authored} from '../src/cte/campaign-pilot.mjs';
 import timeline from '../../shared/data/timeline.json' with {type:'json'};
 import {nightHours,furnishEnvironment} from '../editor/environment-layout.mjs';
 // Stage remake through the composition pipeline (preset → composed draft → game edits).
@@ -60,7 +61,7 @@ async function legacySource(folder,dry){
 }
 
 export async function composeStage(stage,{dry=false}={}){
-  const tag=String(stage).padStart(2,'0'),folder=new URL(`editable/cte/act1-${tag}/`,root);
+  const tag=String(stage).padStart(2,'0'),folder=new URL(`editable/cte/${authored.entry(stage).folder}/`,root);
   const recipe=await read(new URL('composition.json',folder));
   if(recipe.worldcraft||recipe.composition.worldcraft||recipe.composition.kits||recipe.composition.bodies?.length)
     throw Error('입체 지형은 --worldcraft PLAN OUT [RECEIPT]로 조합하세요.');
@@ -98,7 +99,7 @@ export async function composeStage(stage,{dry=false}={}){
   // A shared geography (09 = 10 terrain) must also seat the partner stage's rows and sites.
   const partner=recipe.shareWith?{tag:String(recipe.shareWith).padStart(2,'0')}:null;
   if(partner){
-    partner.folder=new URL(`editable/cte/act1-${partner.tag}/`,root);
+    partner.folder=new URL(`editable/cte/${authored.entry(recipe.shareWith).folder}/`,root);
     partner.map=extendGrid(await legacySource(partner.folder,dry),recipe.extend);
     partner.campaign=await read(new URL('campaign.json',partner.folder));
     // Never silently copy one chapter's objects over independent edits on the other side.

@@ -2,7 +2,7 @@ import {readFile} from 'node:fs/promises';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {gzipSync,gunzipSync} from 'node:zlib';
 import {writeGenerated} from '../../shared/write-generated.mjs';
-import {cteCampaignPacketPath,cteCampaignStages} from '../src/cte/campaign-pilot.mjs';
+import {authored,cteCampaignStages} from '../src/cte/campaign-pilot.mjs';
 import {cteRevisionPayload,serializeCteMap} from '../src/cte/map.mjs';
 import {bindCampaignPacket} from '../src/cte/campaign-packet.mjs';
 import {buildQuestPlan} from '../src/cte/campaign-quest.mjs';
@@ -10,8 +10,8 @@ import {compileFile} from './cte-map-cli.mjs';
 import {bindingRevision,campaignFolder,campaignSource,digest,editorQuestSource} from './cte-campaign-source.mjs';
 
 export async function buildCteCampaign(stage){
-  if(!cteCampaignStages.includes(stage))throw Error('CTE 1막 장은 1~10입니다.');
-  const target=new URL('../'+cteCampaignPacketPath(stage),import.meta.url);
+  if(!authored.has(stage))throw Error(`CTE 장은 ${authored.stages[0]}~${authored.stages.at(-1)}입니다.`);
+  const target=new URL('../'+authored.entry(stage).packet,import.meta.url);
   const packet=await compileFile(new URL('final.hmap.json',campaignFolder(stage)),undefined,{expectedStage:stage});
   await writeGenerated(fileURLToPath(target),gzipSync(JSON.stringify(packet)+'\n',{level:6}));
   return {stage,elevationRevision:packet.elevationRevision,bindingRevision:packet.campaign.bindingRevision,
@@ -19,7 +19,7 @@ export async function buildCteCampaign(stage){
 }
 
 export async function validatedCteCampaign(stage,editorSources){
-  const path=cteCampaignPacketPath(stage),target=new URL('../'+path,import.meta.url);
+  const path=authored.entry(stage).packet,target=new URL('../'+path,import.meta.url);
   const [bytes,{manifest,rules},hmap]=await Promise.all([
     readFile(target),campaignSource(stage),readFile(new URL('final.hmap.json',campaignFolder(stage)),'utf8').then(JSON.parse)
   ]);

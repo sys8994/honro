@@ -1,4 +1,4 @@
-import {campaign as registry} from './campaign-pilot.mjs';
+import {authored as registry} from './campaign-pilot.mjs';
 import {checkBehaviors} from '../monster-behavior.mjs';
 import {cteRuntimeMap} from './map.mjs';
 import {buildWorldCollision} from '../world3d-collision.mjs';

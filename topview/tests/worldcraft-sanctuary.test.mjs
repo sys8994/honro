@@ -6,7 +6,7 @@ import vm from 'node:vm';
 import {buildCore} from '../../game/engine/build.mjs';
 import {readGlb} from '../../tools/character-pipeline/face-lite-glb.mjs';
 import {propLods} from '../src/world3d-prop-lods.mjs';
-import {cteCampaignPacketPath,matchesCteCampaignPacket,CTE_CAMPAIGN} from '../src/cte/campaign-pilot.mjs';
+import {cteCampaignPacketPath,matchesCteCampaignPacket,campaign} from '../src/cte/campaign-pilot.mjs';
 import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
 import {createWorldCombat} from '../src/world3d-combat.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
@@ -66,7 +66,7 @@ test('the real yard admits the ritual, blocks arrows at wood and lets Sodan with
     hero.y+=hero.h/2;
     const b=C.createBattle(1,C.defaults(),'practice');
     Object.assign(b,{mode:'campaign',honroTopview:1,honroStage:stage,tvCteMapId:packet.cte.mapId,
-      tvCteCampaign:CTE_CAMPAIGN,tvElevationRevision:packet.elevationRevision,tvCteBindingRevision:packet.campaign.bindingRevision,
+      tvCteCampaign:campaign.entry(stage).campaign,tvElevationRevision:packet.elevationRevision,tvCteBindingRevision:packet.campaign.bindingRevision,
       width:space.width,height:space.height,active:hero.id,side:0,phase:'aim',units:[hero],wind:0,physics:C.makePhysics()});
     const resume=state=>JSON.parse(JSON.stringify(state));
     const saved=resume(b);
