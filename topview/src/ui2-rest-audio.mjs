@@ -25,7 +25,8 @@ const regions={
   12:{canopy:.034,accent:['gust'],gain:.047,rate:.74,wait:33,flow:.052},
   13:{canopy:.058,accent:['gust','branch'],gain:.072,rate:.79,wait:23,flow:.081},
   14:{canopy:.009,accent:['gust'],gain:.029,rate:.61,wait:41,flow:.066},
-  15:{canopy:.013,accent:['gust'],gain:.041,rate:.69,wait:37,flow:.187},
+  // `open`: the wind above the clouds, by how far the hero has come out into it.
+  15:{canopy:.013,open:.16,accent:['gust'],gain:.041,rate:.69,wait:37,flow:.187},
   16:{canopy:.012,accent:['gust'],gain:.044,rate:.53,wait:44,flow:.048},
   17:{canopy:.019,accent:['gust'],gain:.052,rate:.57,wait:36,flow:.059},
   18:{canopy:.011,accent:['gust'],gain:.037,rate:.48,wait:49,flow:.043},
@@ -166,6 +167,32 @@ export function footContact(app,actor,stepIndex,pan=0,gain=1,motion,model='',lea
   }
 }
 
+// Small sounds nothing was recorded for. A stone set down on a board; water
+// finding its way out, deep in the rock.
+const pieces={
+  stone:{gain:.34,seconds:.5,at:(t,noise)=>(Math.sin(t*2*Math.PI*1840)*Math.exp(-t*95)*.6+Math.sin(t*2*Math.PI*2910)*Math.exp(-t*140)*.35+Math.sin(t*2*Math.PI*412)*Math.exp(-t*38)*.45+noise*Math.exp(-t*420)*.5)},
+  drain:{gain:.42,seconds:6.5,low:.018,at:(t,noise)=>noise*Math.min(1,t/1.6)*Math.max(0,1-Math.max(0,t-2.6)/3.9)*(1+.35*Math.sin(t*5.1)+.2*Math.sin(t*8.7+1))*5},
+  hush:{gain:.30,seconds:1.8,low:.05,at:(t,noise)=>noise*Math.exp(-Math.pow((t-.55)/.34,2))*2.6*(t<.62?1:Math.exp(-(t-.62)*22))},
+};
+export function placeCue(app,name,pan=0){
+  const piece=pieces[name],context=app.audio?.context;
+  if(!piece||!context||context.state!=='running')return false;
+  if(!decoded.has(context)){decoded.set(context,new Map());decoding.set(context,new Map());}
+  const bank=decoded.get(context),id='synth:'+name;
+  if(!bank.has(id)){
+    const rate=context.sampleRate,buffer=context.createBuffer(1,Math.ceil(piece.seconds*rate),rate),pcm=buffer.getChannelData(0);
+    let seed=90121,slow=0;
+    for(let i=0;i<pcm.length;i++){
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      const white=seed/2147483648-1;
+      slow+=(white-slow)*(piece.low??1);
+      pcm[i]=clamp(piece.at(i/rate,slow),-1,1);
+    }
+    bank.set(id,buffer);
+  }
+  return oneShot(app,id,piece.gain,pan);
+}
+
 export function tavernSpatialCue(app,source,emitter,listener,camera,volume){
   const dx=emitter.x-listener.x,dy=emitter.y-listener.y;
   const distance=Math.hypot(dx,dy,emitter.z-listener.z);
@@ -189,7 +216,8 @@ export function updateTavernAudio(app,{stage=0,campfire=false,distance=0,boundar
     if(silent||battle&&app.done||document.hidden){
       clearBeds(s);stopShort(s);s.next=now+delay;
     }else{
-      const {canopy,evening=0,branch,accent,rate,gain}=region,level=hush?.32:battle?1:.58;
+      const {evening=0,branch,accent,rate,gain}=region,level=hush?.32:battle?1:.58;
+      const canopy=region.canopy+((region.open??region.canopy)-region.canopy)*clamp(battle?globalThis.HonroAct2Open??0:0);
       if(hush&&!s.hush)stopShort(s);
       s.hush=!!hush;
       bedMix(app,s,{canopy:canopy*level,evening:evening*level,fire:campfire?.113:0},now,
@@ -359,6 +387,12 @@ export function waterEmitter(packet,collision){
       (x,y)=>collision.support(x,y,Infinity,f=>f.landable&&f.surfaceId===surface)?.z:undefined;
     return {...fall,cells,roof,asset:'cascade',level:regions[stage]?.flow,radius:waterfall.radius};
   }
+  // Water that falls through the air of a hall, until something stops it.
+  const veils=packet.campaign?.manifest?.veils;
+  if(veils?.length){
+    const cells=veils.flatMap(v=>[.2,.5,.8].map(t=>({x:v.a[0]+(v.b[0]-v.a[0])*t,y:v.a[1]+(v.b[1]-v.a[1])*t,z:v.z[0],until:v.until})));
+    return {id:'veils',asset:'cascade',level:regions[stage]?.flow,radius:44,inside:1,cells};
+  }
   const water=packet.surfaces?.water;
   if(!packet.hydrology?.reaches?.length||!water?.length)return;
   const cells=new Map();
@@ -379,7 +413,9 @@ export function waterMix(source,aim,camera){
   if(source.cells){
     const basis=camera.matrixWorld.elements;
     let peak=0,pan=0,total=0;
+    const flags=globalThis.HonroApp?.engine?.b?.honroJourney?.flags;
     for(const c of source.cells){
+      if(c.until&&flags?.[c.until])continue;
       const x=c.x-aim.x,y=c.y-aim.z,d=Math.hypot(x,y,c.z-aim.y),w=1-smooth(3,source.radius??19,d);
       peak=Math.max(peak,w);total+=w*w;
       pan+=w*w*(x*basis[0]+y*basis[2])/Math.max(3,d);

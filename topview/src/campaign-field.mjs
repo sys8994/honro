@@ -174,7 +174,10 @@ export function projectBattle(b,space){
   }
   const placed=[],groupCount=new Map();
   function seat(u,hidden=false){
-    const authored=map.actorSites?.[u.id],key=map.placements[u.id];let p=guardSites.get(u.id)||pointFor(u.id,u.x,u.y);
+    const authored=map.actorSites?.[u.id];
+    // Whoever the party has by now, it sets out together from one place.
+    const key=map.placements[u.id]??(b.honroJourney&&u.side===0&&map.anchors.start&&'start');
+    let p=guardSites.get(u.id)||(key?space.point(key):pointFor(u.id,u.x,u.y));
     if(authored&&!guardSites.has(u.id))p={x:authored.x*map.cell,y:authored.y*map.cell,
       z:authored.z,surfaceId:authored.surfaceId};
     else if(key){
@@ -189,6 +192,8 @@ export function projectBattle(b,space){
         G.HONRO_CORE.flightClear({b:{...b,terrain:[],units:placed}},u,{x:q.x,y:q.y+u.h*.5}));
     }:undefined;
     const dest=fixedSeal?space.point('cleat'):space.free(p,u.r,flying,placed,accept)||
+      // On rough ground, as near to the meeting place as there is room.
+      (key==='start'&&!map.placements[u.id]&&space.free(space.point(key),u.r,false,placed))||
       (!accept&&space.landing(p,u.r,flying,placed));
     if(!dest)throw Error(map.meta.title+' · 배치할 발점 없음 '+u.id);
     Object.assign(u,{x:dest.x,y:dest.y+u.h/2,spawnX:dest.x,spawnY:dest.y+u.h/2,vx:0,vy:0,tvHeading:{x:u.side===1?-1:1,y:0}});

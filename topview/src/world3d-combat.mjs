@@ -63,7 +63,7 @@ export function createWorldCombat(map,packet,index){
   // rounded to 10 μm. Resolve contact at a shared edge within that precision.
   const collision=index??buildWorldCollision(packet,map.meta.map3 ? .00002 : 0);
   const xy=worldCoordinates(map,packet,collision);
-  const result={...xy,collision,support:collision.support,waterfall:packet.falls?.find(fall=>fall.target),step:HPX_STEP,
+  const result={...xy,collision,veils:packet.campaign?.manifest?.veils??[],support:collision.support,waterfall:packet.falls?.find(fall=>fall.target),step:HPX_STEP,
     ...(packet.cte?{cte:packet.cte,movement:createCteMovement(packet,collision),placements:packet.placements}:null)};
   if(packet.cte?.solidSceneryVersion)result.scenery=createSceneryField(packet,result);
   // Path lamps and log chutes of the first pass; null on every other map.
@@ -165,7 +165,7 @@ function sweepGroundEnvelope(a,b,{x,y,low,high,radius},padding){
 
 
 export function withWorldCombat(Base,C,space,world){
-  const {scale,toWorld,toLegacy,collision,support}=world;
+  const {scale,toWorld,toLegacy,collision,support,veils=[]}=world;
   const walls=new Map(),policies=new WeakMap(),descendants=new WeakMap();
   const primary=s=>{
     if(!s)return null;
@@ -941,6 +941,14 @@ export function withWorldCombat(Base,C,space,world){
       const stillStraight=p.turnStraight>0;
       const acceleration={x:stillStraight?0:(forces.x+drag*env.flow.x)/scale,
         y:stillStraight?0:(forces.y+drag*env.flow.y)/scale,z:-(policy?.gravity??9.81)*reduced};
+      // Falling water takes down what is shot through it. People wade through.
+      if(veils.length&&p.xyz&&!p.body)for(const veil of veils){
+        if(this.b.honroJourney?.flags?.[veil.until])continue;
+        const [ax,ay]=veil.a,dx=veil.b[0]-ax,dy=veil.b[1]-ay,at=p.xyz;
+        if(at.z<veil.z[0]||at.z>veil.z[1])continue;
+        const t=clamp(((at.x-ax)*dx+(at.y-ay)*dy)/(dx*dx+dy*dy),0,1);
+        if(flat(at.x-ax-dx*t,at.y-ay-dy*t)<=veil.half)acceleration.z-=veil.pull;
+      }
       return {acceleration,drag};
     }
     initializeFlight(p,u,s,angle,power,altitudeOffset=0){
