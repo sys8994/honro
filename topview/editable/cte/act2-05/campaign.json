@@ -1,0 +1,233 @@
+{
+ "schemaVersion": 1,
+ "stage": 15,
+ "mapId": "act2-05-g2",
+ "anchors": {
+  "start": {
+   "xy": [22, 123],
+   "surfaceId": "ground",
+   "heightRange": [1, 1.8]
+  },
+  "start-high": {
+   "xy": [18.4, 104],
+   "surfaceId": "ground",
+   "heightRange": [5.47, 6.27]
+  },
+  "sluice": {
+   "xy": [80.4, 98],
+   "surfaceId": "ground",
+   "heightRange": [1.8, 2.6]
+  },
+  "narrow-foot": {
+   "xy": [84.4, 94],
+   "surfaceId": "ground",
+   "heightRange": [1.83, 2.63]
+  },
+  "passage": {
+   "xy": [85.6, 60],
+   "surfaceId": "ground",
+   "heightRange": [9.18, 9.98]
+  },
+  "cloudsea": {
+   "xy": [46, 36.4],
+   "surfaceId": "ground",
+   "heightRange": [12.16, 12.96]
+  },
+  "summit": {
+   "xy": [52, 36.6],
+   "surfaceId": "ground",
+   "heightRange": [12.1, 12.9]
+  },
+  "ungaek": {
+   "xy": [36.4, 34.6],
+   "surfaceId": "ground",
+   "heightRange": [12.1, 12.9]
+  },
+  "ungaek-seat": {
+   "xy": [36.2, 32.6],
+   "surfaceId": "ground",
+   "heightRange": [12.1, 12.9]
+  },
+  "wheel": {
+   "xy": [27.2, 24.6],
+   "surfaceId": "ground",
+   "heightRange": [13, 13.8]
+  },
+  "cave-mouth": {
+   "xy": [71, 41.6],
+   "surfaceId": "ground",
+   "heightRange": [12.1, 12.9]
+  },
+  "scratches": {
+   "xy": [88, 108.6],
+   "surfaceId": "ground",
+   "heightRange": [-0.16, 0.64]
+  },
+  "out": {
+   "xy": [91.6, 122.6],
+   "surfaceId": "ground",
+   "heightRange": [6, 6.8]
+  },
+  "exit": "out",
+  "trace-axle-hole": {
+   "xy": [76.4, 96.4],
+   "surfaceId": "ground",
+   "heightRange": [1.8, 2.6]
+  },
+  "trace-old-hoist": {
+   "xy": [36, 94.4],
+   "surfaceId": "ground",
+   "heightRange": [7, 7.8]
+  },
+  "trace-pond": {
+   "xy": [44.4, 35.2],
+   "surfaceId": "ground",
+   "heightRange": [12.19, 12.99]
+  }
+ },
+ "placements": {
+  "p-archer": "start"
+ },
+ "actorSites": {
+  "npc-ungaek": {
+   "kind": "npc",
+   "role": "ungaek",
+   "look": [37.4, 33.2],
+   "site": "ungaek-seat"
+  },
+  "great-wheel": {
+   "kind": "waterwheel",
+   "level": 12,
+   "role": "B1",
+   "look": [50, 104],
+   "site": {
+    "xy": [36.4, 100.4],
+    "surfaceId": "ground",
+    "heightRange": [6.99, 7.79]
+   }
+  },
+  "quay-lantern": {
+   "kind": "lantern",
+   "level": 12,
+   "role": "A1",
+   "look": [40, 123],
+   "site": {
+    "xy": [56.6, 121.6],
+    "surfaceId": "ground",
+    "heightRange": [0.35, 1.15]
+   }
+  },
+  "quay-shade": {
+   "kind": "shade",
+   "level": 12,
+   "role": "A1",
+   "look": [44, 122],
+   "site": {
+    "xy": [62, 117.6],
+    "surfaceId": "ground",
+    "heightRange": [0.44, 1.24]
+   }
+  },
+  "pipe-bat": {
+   "kind": "bat",
+   "level": 12,
+   "role": "B2",
+   "look": [40, 95],
+   "site": {
+    "xy": [59.6, 90.6],
+    "surfaceId": "ground",
+    "heightRange": [4.28, 5.08]
+   }
+  },
+  "yard-warden": {
+   "kind": "warden",
+   "level": 12,
+   "role": "C1",
+   "look": [60, 116],
+   "site": {
+    "xy": [79.6, 101.6],
+    "surfaceId": "ground",
+    "heightRange": [1.8, 2.6]
+   }
+  },
+  "yard-picks": {
+   "kind": "picks",
+   "level": 12,
+   "role": "C1",
+   "look": [60, 118],
+   "site": {
+    "xy": [75.4, 103.4],
+    "surfaceId": "ground",
+    "heightRange": [1.76, 2.56]
+   }
+  }
+ },
+ "spawnSites": {
+  "from-water/0": {
+   "kind": "shade",
+   "level": 12,
+   "role": "S1",
+   "site": {
+    "xy": [79, 103.6],
+    "surfaceId": "ground",
+    "heightRange": [1.79, 2.59]
+   }
+  },
+  "from-water/1": {
+   "kind": "shade",
+   "level": 12,
+   "role": "S1",
+   "site": {
+    "xy": [88, 99],
+    "surfaceId": "ground",
+    "heightRange": [1.8, 2.6]
+   }
+  },
+  "from-water/2": {
+   "kind": "mourner",
+   "level": 12,
+   "role": "S1",
+   "site": {
+    "xy": [71.4, 108.6],
+    "surfaceId": "ground",
+    "heightRange": [1.02, 1.82]
+   }
+  }
+ },
+ "waveSites": {},
+ "triggerRadii": {},
+ "rest": {
+  "locationId": "rest-act2-05",
+  "center": [102, 142],
+  "z": 2
+ },
+ "veils": [
+  {
+   "id": "fall-west",
+   "a": [45.6, 103],
+   "b": [45.6, 127],
+   "z": [-1.6, 24],
+   "half": 1.6,
+   "pull": 60,
+   "until": "drained"
+  },
+  {
+   "id": "fall-east",
+   "a": [67.4, 92],
+   "b": [71.4, 122],
+   "z": [-0.8, 24],
+   "half": 1.6,
+   "pull": 60,
+   "until": "drained"
+  },
+  {
+   "id": "climbing",
+   "a": [28.4, 107.6],
+   "b": [41.6, 106.6],
+   "z": [-0.6, 10.5],
+   "half": 1.3,
+   "pull": -46,
+   "until": "drained"
+  }
+ ]
+}

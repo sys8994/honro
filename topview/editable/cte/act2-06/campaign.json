@@ -1,0 +1,216 @@
+{
+ "schemaVersion": 1,
+ "stage": 16,
+ "mapId": "act2-06-g2",
+ "anchors": {
+  "start": {
+   "xy": [55.6, 85],
+   "surfaceId": "ground",
+   "heightRange": [3.6, 4.4]
+  },
+  "npc-jeja": {
+   "xy": [58.8, 28.8],
+   "surfaceId": "ground",
+   "heightRange": [6.31, 7.11]
+  },
+  "npc-nosung": {
+   "xy": [60.4, 29.2],
+   "surfaceId": "ground",
+   "heightRange": [6.32, 7.12]
+  },
+  "hall-porch": {
+   "xy": [87.8, 46.6],
+   "surfaceId": "ground",
+   "heightRange": [3.18, 3.98]
+  },
+  "record": {
+   "xy": [88.5, 49.4],
+   "surfaceId": "ground",
+   "heightRange": [3.19, 3.99]
+  },
+  "out": {
+   "xy": [98, 36],
+   "surfaceId": "ground",
+   "heightRange": [-0.39, 0.41]
+  },
+  "exit": "out",
+  "eye-west": {
+   "xy": [37.6, 36.6],
+   "surfaceId": "ground",
+   "heightRange": [-0.39, 0.41]
+  },
+  "eye-east": {
+   "xy": [62.8, 36.4],
+   "surfaceId": "ground",
+   "heightRange": [-0.22, 0.58]
+  },
+  "gaze-west": {
+   "xy": [31, 42],
+   "surfaceId": "ground",
+   "heightRange": [-0.4, 0.4]
+  },
+  "gaze-east": {
+   "xy": [68, 61],
+   "surfaceId": "ground",
+   "heightRange": [2, 2.8]
+  },
+  "skylight": {
+   "xy": [52, 44],
+   "surfaceId": "ground",
+   "heightRange": [-0.41, 0.39]
+  },
+  "knee-top": {
+   "xy": [68, 32],
+   "surfaceId": "ground",
+   "heightRange": [6.31, 7.11]
+  },
+  "trace-hand": {
+   "xy": [50, 29.3],
+   "surfaceId": "buddha/solid/7",
+   "heightRange": [7.46, 8.26]
+  },
+  "trace-chain": {
+   "xy": [92.4, 41.6],
+   "surfaceId": "ground",
+   "heightRange": [-0.4, 0.4]
+  },
+  "trace-bowls": {
+   "xy": [89.4, 47.8],
+   "surfaceId": "ground",
+   "heightRange": [3.18, 3.98]
+  }
+ },
+ "placements": {
+  "p-archer": "start"
+ },
+ "actorSites": {
+  "npc-jeja": {
+   "kind": "npc",
+   "role": "jeja",
+   "look": [60.4, 29.2],
+   "site": "npc-jeja"
+  },
+  "npc-nosung": {
+   "kind": "npc",
+   "role": "nosung",
+   "look": [58.8, 28.8],
+   "site": "npc-nosung"
+  },
+  "jeja-spirit": {
+   "kind": "mourner",
+   "level": 12,
+   "role": "B1",
+   "look": [60, 50],
+   "site": {
+    "xy": [56, 38.6],
+    "surfaceId": "ground",
+    "heightRange": [-0.4, 0.4]
+   }
+  },
+  "lantern-west": {
+   "kind": "stoneLantern",
+   "level": 12,
+   "role": "C1",
+   "look": [41, 60],
+   "site": {
+    "xy": [41, 42],
+    "surfaceId": "ground",
+    "heightRange": [-0.4, 0.4]
+   }
+  },
+  "lantern-east": {
+   "kind": "stoneLantern",
+   "level": 12,
+   "role": "C1",
+   "look": [70, 60],
+   "site": {
+    "xy": [74.6, 42.6],
+    "surfaceId": "ground",
+    "heightRange": [-0.4, 0.4]
+   }
+  },
+  "ledge-warden": {
+   "kind": "warden",
+   "level": 12,
+   "role": "A1",
+   "look": [24, 78],
+   "site": {
+    "xy": [17.4, 60.6],
+    "surfaceId": "ground",
+    "heightRange": [1.01, 1.81]
+   }
+  },
+  "court-shade": {
+   "kind": "shade",
+   "level": 12,
+   "role": "A1",
+   "look": [20, 48],
+   "site": {
+    "xy": [31.6, 39],
+    "surfaceId": "ground",
+    "heightRange": [-0.4, 0.4]
+   }
+  },
+  "deep-bat": {
+   "kind": "bat",
+   "level": 12,
+   "role": "B2",
+   "look": [56, 80],
+   "site": {
+    "xy": [66.6, 60],
+    "surfaceId": "ground",
+    "heightRange": [2, 2.8]
+   }
+  },
+  "stair-bat": {
+   "kind": "bat",
+   "level": 12,
+   "role": "B2",
+   "look": [60, 80],
+   "site": {
+    "xy": [80, 46],
+    "surfaceId": "ground",
+    "heightRange": [-0.4, 0.4]
+   }
+  }
+ },
+ "spawnSites": {
+  "from-abyss/0": {
+   "kind": "geuseundae",
+   "level": 12,
+   "role": "S1",
+   "site": {
+    "xy": [52, 45],
+    "surfaceId": "ground",
+    "heightRange": [-0.41, 0.39]
+   }
+  },
+  "from-abyss/1": {
+   "kind": "ghost",
+   "level": 12,
+   "role": "S1",
+   "site": {
+    "xy": [79, 45.6],
+    "surfaceId": "ground",
+    "heightRange": [-0.4, 0.4]
+   }
+  },
+  "from-abyss/2": {
+   "kind": "ghost",
+   "level": 12,
+   "role": "S1",
+   "site": {
+    "xy": [37, 45],
+    "surfaceId": "ground",
+    "heightRange": [-0.4, 0.4]
+   }
+  }
+ },
+ "waveSites": {},
+ "triggerRadii": {},
+ "rest": {
+  "locationId": "rest-act2-06",
+  "center": [60, 107],
+  "z": 9
+ }
+}
