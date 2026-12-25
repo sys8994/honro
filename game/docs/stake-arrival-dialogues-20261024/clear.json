@@ -1,9 +1,0 @@
-{
-  "actualAppClear": [
-    25,
-    27
-  ],
-  "rewardExact": true,
-  "repeatedCheckNoDuplicate": true,
-  "scope": "Per-landing/exit checkpoint fixture, production App/Engine; not normal route/combat clear."
-}

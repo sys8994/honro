@@ -3,7 +3,7 @@ import {startDss} from './dss-startup.mjs';
 
 const cteEditorTest=document.documentElement.hasAttribute('data-honro-editor-playtest');
 const ui3b=!cteEditorTest;
-const storageKey=key=>cteEditorTest?`honro-cte-editor-test:${key}`:key;
+const storageKey=key=>cteEditorTest?`honro-cte-editor-test:${key}`:`honro-genesis-g2:${key}`;
 const profileKey=storageKey('honro-topview-1-profile-v6');
 const previousProfileKey=storageKey('honro-topview-1-profile-v1');
 const canvasFonts=new Map();

@@ -1,7 +1,0 @@
-{
-  "version": 1,
-  "stageId": 31,
-  "legacyUnapprovedCommit": "cc33f68a",
-  "legacyUnapprovedSha256": "883cb69ced0ab2291a96f61300b115cd1a5c7609b00aa9ff4782e2f13104f18d",
-  "note": "Restored from exact published cc33f68a stage and referenced assets; source parts SHA-256 801df923ce89d8747f337f0b71e2ae38c604a8efbd6250d56e885b931af9f1b5. Historical published baseline only; NOT new visual/gameplay acceptance. Never update to pass a changed map."
-}

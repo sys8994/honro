@@ -1,1 +1,0 @@
-import{loadData,loadProject}from"./load-data.36ebfa6c4287ef7a.js";globalThis.HONRO_STAGE11_COMPACT_DATA=await loadData("web/data/HONRO_STAGE11_COMPACT_DATA.26f2f3822b9e8f6a.json",[],{svgSources:false});
