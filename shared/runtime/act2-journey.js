@@ -62,6 +62,7 @@ function test(b,c){
   case'count':if((s.counts[v[0]]||0)<v[1])return false;break;
   case'near':if(!near(b,c))return false;break;
   case'clear':if(b.units.some(u=>foe(u)&&u.awake!==false&&within(b,u,point(b,v),c.r??6)))return false;break;
+  case'within':{const u=unit(b,v[0]);if(!alive(u)||!within(b,u,point(b,v[1]),v[2]??4))return false;break;}
   case'any':if(!v.some(q=>test(b,q)))return false;break;
   case'all':if(!v.every(q=>test(b,q)))return false;break;
   case'not':if(test(b,v))return false;break;
@@ -168,10 +169,14 @@ const verbs={
   for(const u of group)field()?.journeyPlace?.(e,u,v.to,v.keep&&point(b,v.keep));
   if(group.length)state(b).veil={kind:v.veil||'mist',at:b.round,n:(state(b).veil?.n||0)+1};ctx.warped=true;},
  mark:(app,v)=>{const m=marker(app.engine.b,v.id);if(m)m.collected=!!v.collected;},
- heal:(app,v)=>{const e=app.engine;for(const u of heroes(e.b)){u.hp=Math.min(u.maxHp,u.hp+Math.round(u.maxHp*(v.hp||0)));u.focus=Math.min(u.maxFocus,u.focus+Math.round(u.maxFocus*(v.focus||0)));}},
+ heal:(app,v)=>{const e=app.engine;for(const u of heroes(e.b).filter(u=>!v.at||within(e.b,u,point(e.b,v.at),v.r??3))){u.hp=Math.min(u.maxHp,u.hp+Math.round(u.maxHp*(v.hp||0)));u.focus=Math.min(u.maxFocus,u.focus+Math.round(u.maxFocus*(v.focus||0)));}},
+ // What was hanging falls on whoever stands there, friend or foe.
+ crush:(app,v)=>{const e=app.engine,b=e.b;for(const u of [...b.units])if(alive(u)&&!u.honroCivilian&&within(b,u,point(b,v.at),v.r??2.6))e.hurt(u,Math.round(u.maxHp*(hero(u)?v.hero??.3:v.share??.7)),'',false,undefined,undefined,'environment');},
  // The bell of the mountain, as far off as it is: 0 beside it, 1 through rock.
  bell:(app,far)=>{G.HonroMukjongAudio?.toll(app,far);},
  // A choice the next chapter starts from.
+ // A flag that later chapters start with.
+ keep:(app,v)=>{const kept=app.profile.honroAct2Kept??={};for(const id of list(v))kept[id]=true;},
  remember:(app,v)=>{(app.profile.honroAct2Ways??={})[app.engine.b.honroStage]=v;}
 };
 const b0=app=>{app.engine.b.sceneVersion=(app.engine.b.sceneVersion||0)+1;};

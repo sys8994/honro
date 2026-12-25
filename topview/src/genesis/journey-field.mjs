@@ -93,7 +93,9 @@ export function projectJourney(b,space){
   }
   G.HonroAct2Journey.prepareFresh(b);
   // The way out of the last chapter is the way into this one.
-  const way=G.HonroAct2Journey.spec(b).entry?.[G.HonroApp?.profile?.honroAct2Ways?.[b.honroStage-1]];
+  const taken=G.HonroApp?.profile?.honroAct2Ways?.[b.honroStage-1],way=G.HonroAct2Journey.spec(b).entry?.[taken];
+  if(taken)G.HonroAct2Journey.flag(b,'way',taken);
+  for(const id of Object.keys(G.HonroApp?.profile?.honroAct2Kept??{}))G.HonroAct2Journey.flag(b,id);
   if(way&&anchors[way]){
     const start=space.point('start');
     for(const u of b.units.filter(u=>u.side===0)){

@@ -1,0 +1,105 @@
+{
+  "stage": 18,
+  "name": "묵종",
+  "steps": [
+    {"id":"signal","kind":"interact","label":"인양 신호줄","title":"종을 들어 올린다","verb":"세 번 당기기","guarded":4,
+     "effects":[{"set":"turning"}]},
+    {"id":"lift","kind":"hold","label":"감기는 사슬","title":"종이 들릴 때까지","rounds":2,"at":"signal","radius":99,"while":{"clear":"signal","r":4},"or":{"broken":["cord-west","cord-east","cord-north"]},
+     "effects":[{"set":{"bell":"raised"}},{"enter":{"units":["npc-trapped-a","npc-trapped-b","npc-trapped-c"],"at":"bell-gap"}},{"walk":{"units":["npc-trapped-a","npc-trapped-b","npc-trapped-c"],"to":"safe-ledge","speed":1.5}}]},
+    {"id":"people","kind":"escort","label":"빛이 드는 바위턱","title":"갇힌 사람들","units":["npc-trapped-a","npc-trapped-b","npc-trapped-c"],"at":"safe-ledge","radius":6,"parallelGroup":"raised"},
+    {"id":"keeper","kind":"defeat","label":"종지기","title":"줄을 당기는 손","target":"npc-yuheon","parallelGroup":"raised"},
+    {"id":"chock","kind":"interact","label":"종 받침","title":"종을 다시 앉힌다","verb":"받침 살피기",
+     "effects":[{"unset":"ringing"}]}
+  ],
+  "uses": [],
+  "traces": {},
+  "units": [
+    {"id":"npc-trapped-a","name":"갇힌 사람","hp":240,"h":94,"r":20,"protect":true,"offstage":true},
+    {"id":"npc-trapped-b","name":"갇힌 사람","hp":220,"h":90,"r":19,"protect":true,"offstage":true},
+    {"id":"npc-trapped-c","name":"갇힌 사람","hp":240,"h":94,"r":20,"protect":true,"offstage":true}
+  ],
+  "rules": [
+    {"id":"first-cord","now":true,"when":{"any":[{"broken":"cord-west"},{"broken":"cord-east"},{"broken":"cord-north"}]},"do":[{"say":"cord"}]},
+    {"id":"vanished","when":{"flag":"vanished"},"do":[{"keep":"vanished"},{"say":"vanished"}]},
+    {"id":"crew","when":{"done":"signal"},"do":[{"spawn":"crew"}]},
+    {"id":"ringing","when":{"is":["bell","raised"]},"do":[{"set":"ringing"},{"spawn":"echo-a"},{"say":"ringing"}]},
+    {"id":"echo","when":{"since":["ringing",3]},"do":[{"spawn":"echo-b"}]},
+    {"id":"strike","each":true,"when":{"all":[{"flag":"ringing"},{"not":{"done":"chock"}}]},"do":[{"bell":0.12}]},
+    {"id":"quiet","now":true,"when":{"all":[{"done":"keeper"},{"done":"people"}]},"do":[{"dispel":["echo-a","echo-b"]}]}
+  ],
+  "lost": "갇혀 있던 사람을 잃었습니다.",
+  "contract": {},
+  "narrative": {
+    "goal": "종을 들어 올려 갇힌 사람들을 꺼낸다",
+    "guide": "",
+    "storySummary": "인양틀이 묵종을 들어 올리자 새로 갇혔던 세 사람이 걸어 나왔다. 들린 종은 다시 울기 시작했다. 안쪽 괴임돌을 빼야만 종이 내려앉았고, 종지기 유헌이 말없이 그 안으로 들어갔다. 종은 받침에 앉았고, 안에서는 두드리는 소리가 나지 않았다.",
+    "narration": ["종은 산만 한 어둠 속에 앉아 있었다. 녹이 슨 겉면에 숟가락과 문고리와 솥뚜껑의 모양이 남아 있었다."],
+    "failure": [["소단","아직 두드리고 있어요. 저 소리가 나는 동안은…… 안 늦었어요.",{"portraitExpression":"emotion.concern"}]],
+    "story": [
+      ["설오","당신이 종지기입니까."],
+      ["종지기","축을 끼웠더군."],
+      ["휘겸","안에 산 사람이 있소. 두드리는 소리가 여기까지 들리오.",{"direction":"look:knight/guard"}],
+      ["종지기","들린다. 늘 들었다."],
+      ["종지기","비면 운다. 울면 산 아래가 전부 걸어 올라온다. 셋이면 한 달은 잔다."],
+      ["소단","그걸 셌어요?",{"direction":"look:occultist/guard"}],
+      ["종지기","아무도 안 세니까."]
+    ],
+    "events": {
+      "cord": [
+        ["서술","검은 줄 하나가 끊어졌다. 종이 한 뼘 기울었다."],
+        ["종지기","손대지 마라."]
+      ],
+      "ringing": [
+        ["서술","들린 종이 울기 시작했다. 치는 사람은 없었다."],
+        ["담허","속이 비었으니 채우려 드는 게야. 오래 들어 두면 안 되네!"]
+      ],
+      "vanished": [
+        ["서술","화살이 종 앞에서 휘었다. 그리고 떨어지지 않았다."],
+        ["설오","……박히는 소리가 안 났습니다."]
+      ],
+      "trace-pots": [
+        ["소단","이거 우리 집에도 있던 솥뚜껑이에요. 똑같이 생긴 거."]
+      ],
+      "trace-inside": [
+        ["서술","종 안쪽 벽은 사람 손이 닿는 높이까지 반들반들했다."]
+      ]
+    },
+    "beats": {
+      "signal": [
+        ["서술","줄을 세 번 당겼다. 벽 너머에서 망치 소리가 세 번 돌아왔다."],
+        ["설오","감습니다!"]
+      ],
+      "lift": [
+        ["서술","종이 들렸다. 사람 하나가 엎드려 나올 만큼."],
+        ["갇힌 사람","빛이다. 진짜 빛이야."],
+        ["휘겸","이쪽이오! 고개 숙이고, 뒤돌아보지 마시오!"]
+      ],
+      "lift:or": [
+        ["서술","마지막 줄이 끊어지자 종이 제 무게를 잃은 것처럼 떠올랐다."],
+        ["갇힌 사람","빛이다. 진짜 빛이야."],
+        ["휘겸","이쪽이오! 고개 숙이고, 뒤돌아보지 마시오!"]
+      ],
+      "keeper": [
+        ["서술","종지기의 손가락에서 검은 줄이 하나씩 풀렸다. 손가락은 펴지지 않았다."],
+        ["종지기","놓으면…… 운다."],
+        ["설오","벌써 울고 있습니다."]
+      ],
+      "chock": [
+        ["담허","받침 안쪽에 돌을 괴어 놨네. 저걸 빼야 종이 앉아."],
+        ["휘겸","안에서 빼야 하는 돌이오. 뺀 사람은 못 나오오."],
+        ["서술","아무도 말하지 않았다."],
+        ["서술","종지기가 일어섰다. 묻지 않았고, 대답을 기다리지도 않았다."],
+        ["설오","……유헌이라고 들었습니다. 이름이."],
+        ["서술","그는 잠깐 섰다가, 허리를 숙이고 종 안으로 들어갔다."],
+        ["서술","돌이 빠졌다. 종이 내려앉았다. 산이 낮게 한 번 울고, 그쳤다."],
+        ["서술","안에서는 두드리는 소리가 나지 않았다."]
+      ]
+    },
+    "outro": [
+      ["소단","……안 두드려요."],
+      ["담허","그래."],
+      ["갇힌 사람","우리가 두드릴 때마다, 저쪽에서도 두드렸소. 누가 듣고 있다고. 그게 저 사람이었나."],
+      ["서술","대답하는 사람은 없었다."]
+    ]
+  }
+}

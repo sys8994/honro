@@ -1,0 +1,86 @@
+{
+  "stage": 16,
+  "name": "벼랑의 부처",
+  "steps": [
+    {"id":"jeja","kind":"rescue","label":"붙들린 제자","title":"무릎 위의 두 스님","target":"npc-jeja","spirit":"jeja-spirit",
+     "verb":{"occultist":"혼 떼어내기","any":"노승과 함께 붙들기"},
+     "effects":[{"stance":{"units":["npc-jeja","npc-nosung"]}},{"walk":{"units":["npc-jeja","npc-nosung"],"to":"hall-porch","speed":0.95}}]},
+    {"id":"testimony","kind":"escort","label":"법당 툇마루","title":"법당 툇마루","units":["npc-jeja","npc-nosung"],"at":"hall-porch","radius":4.5},
+    {"id":"record","kind":"interact","label":"옛 장부","title":"종을 들인 기록","verb":"장부 펴기","free":true},
+    {"id":"out","kind":"reach","label":"작업장 문","title":"법당 뒤 작업장","radius":3.4}
+  ],
+  "uses": [
+    {"id":"eye-west","label":"왼눈의 등","verb":"불 붙이기","free":true,"when":{"not":{"flag":"eye-west"}},"do":[{"set":"eye-west"}]},
+    {"id":"eye-east","label":"오른눈의 등","verb":"불 붙이기","free":true,"when":{"not":{"flag":"eye-east"}},"do":[{"set":"eye-east"}]}
+  ],
+  "traces": {},
+  "units": [
+    {"id":"npc-jeja","name":"제자","hp":220,"h":92,"r":19,"protect":true,"traits":{"tvStance":"Kneel"}},
+    {"id":"npc-nosung","name":"노승","hp":200,"h":90,"r":19,"protect":true,"traits":{"tvStance":"Kneel"}}
+  ],
+  "rules": [
+    {"id":"gaze-first","when":{"any":[{"flag":"eye-west"},{"flag":"eye-east"}]},"do":[{"say":"gaze"}]},
+    {"id":"gaze-west","each":true,"when":{"flag":"eye-west"},"do":[{"heal":{"at":"gaze-west","r":4,"hp":0.08,"focus":0.2}},{"reveal":{"at":"gaze-west","r":6,"rounds":1}}]},
+    {"id":"gaze-east","each":true,"when":{"flag":"eye-east"},"do":[{"heal":{"at":"gaze-east","r":4,"hp":0.08,"focus":0.2}},{"reveal":{"at":"gaze-east","r":6,"rounds":1}}]},
+    {"id":"called","when":{"done":"jeja"},"do":[{"spawn":"from-abyss"}]}
+  ],
+  "lost": "스님을 잃었습니다.",
+  "contract": {},
+  "narrative": {
+    "goal": "두 스님을 구하고 종이 들어온 날의 일을 듣는다",
+    "guide": "",
+    "storySummary": "벼랑의 부처 무릎에서 노승과 제자 명선을 구했다. 종이 내려앉던 날 안에는 스무 명 남짓이 갇혔고, 사흘 동안 살아서 벽을 두드렸다. 종지기는 멀쩡한 인양틀에서 축을 뽑아 감췄다. 열흘 전에 들어왔다는 종의 기록에는 칠십 년 전 날짜가 적혀 있었다.",
+    "narration": ["돌계단이 끝난 곳에는 바닥이 없었다. 맞은편 어둠 속에 얼굴이 하나 떠 있었다."],
+    "failure": [["소단","부처님 무릎이 넓어서 다행이에요. ……떨어질 뻔했어요.",{"portraitExpression":"emotion.concern"}]],
+    "story": [
+      ["설오","……저게 전부 바위입니까."],
+      ["휘겸","무릎 위에 사람이 있소. 둘이오.",{"direction":"look:knight/point"}],
+      ["노승","제 이름을 써 주어도 남의 이름을 대오. 얘야, 여기 봐라. 네 이름이다."],
+      ["소단","스님, 손 놓지 마세요! 거기까지 갈게요!",{"direction":"look:occultist/reach"}]
+    ],
+    "events": {
+      "gaze": [
+        ["서술","눈 속의 등에 불이 들어왔다. 부처의 눈길이 발아래 한 곳에 떨어졌다."],
+        ["담허","깎은 사람이 자리를 정해 두었군. 저기 서면 숨이 고르겠네."]
+      ],
+      "trace-hand": [
+        ["설오","손바닥이 반들반들합니다. 오래 앉았다 간 사람들이 있었군요."]
+      ],
+      "trace-chain": [
+        ["휘겸","검은 줄이오. 종을 재울 때 당긴다던."]
+      ],
+      "trace-bowls": [
+        ["소단","물그릇이 스무 개예요. 벽 쪽으로 놓여 있어요. 갖다주려고 했나 봐요."]
+      ]
+    },
+    "beats": {
+      "jeja": [
+        ["제자","스님…… 손목이 아픕니다."],
+        ["노승","네 이름부터 말해 보아라."],
+        ["제자","명선입니다."],
+        ["서술","노승은 제자의 손바닥에서 먹을 닦아 주었다. 소매가 까매지도록."]
+      ],
+      "testimony": [
+        ["제자","종이 내려앉던 날, 안에 사람들이 있었습니다. 스무 명쯤."],
+        ["제자","사흘을 두드렸습니다. 물 한 모금만 달라고."],
+        ["설오","사흘이면 들어 올릴 수 있었겠군요."],
+        ["제자","인양틀은 멀쩡했습니다. 종지기가 축을 뽑아 감췄을 뿐입니다."],
+        ["제자","……저는 들었습니다. 듣고만 있었습니다."],
+        ["휘겸","축은 어디 있소."],
+        ["노승","법당 뒤가 작업장이오. 거기 깊은 데 던졌을 거요."]
+      ],
+      "record": [
+        ["기록","대종을 산으로 옮긴다. 치지 말 것. 옮긴 뒤에 길을 지운다."],
+        ["설오","연호가…… 칠십 년 전입니다."],
+        ["휘겸","열흘 전에 들어왔다 하지 않았소."],
+        ["노승","열흘이오. 짐꾼들 물을 이 아이가 떠다 주었소."],
+        ["서술","아무도 대답하지 못했다."],
+        ["서술","담허는 장부 끝의 문양을 오래 보았다. 아무 말도 하지 않았다.",{"direction":"look:mage/lower-bow"}]
+      ]
+    },
+    "outro": [
+      ["설오","선생님."],
+      ["담허","가세. 축부터 찾아야지."]
+    ]
+  }
+}
