@@ -101,7 +101,7 @@ void main(){
       vec3 q=eye+dir*t;
       float density=exp(-max(0.,(q.y-shaft.z)*shaft.y));
       vec4 s=shadowMatrix*vec4(q,1.);s.xyz/=s.w;
-      float open=1.;
+      float open=shaft.w>1.5?0.:1.;
       if(all(greaterThan(s.xy,vec2(0.)))&&all(lessThan(s.xy,vec2(1.)))&&s.z<1.)
         open=step(s.z-.0012,unpackDepth(textureLod(shadowMap,s.xy,0.)));
       light+=open*density;
@@ -365,7 +365,7 @@ export function createPipeline(renderer,fog){
     vignette:.35,spirit:0,shadowsTint:new THREE.Vector3(),lightsTint:new THREE.Vector3(),aspect:1.78});
   const finish=material(finishPass,{source:ldr.texture,texel:common.texel,sharpness:.32,seed:0});
   const size=new THREE.Vector2();
-  let width=0,height=0,shadowLight=null,frame=0;
+  let width=0,height=0,shadowLight=null,frame=0,beyond=1;
   const cost={calls:0};
   function resize(){
     renderer.getDrawingBufferSize(size);
@@ -395,7 +395,7 @@ export function createPipeline(renderer,fog){
     common.clip.shared.value.set(cam.near,cam.far);
     common.viewToWorld.shared.value.copy(cam.matrixWorld);
     const map=shadowLight?.castShadow?shadowLight.shadow.map?.texture:null;
-    half.uniforms.shaft.value.w=map&&(compose.uniforms.shaftColor.value.r+compose.uniforms.shaftColor.value.b)>0?1:0;
+    half.uniforms.shaft.value.w=map&&(compose.uniforms.shaftColor.value.r+compose.uniforms.shaftColor.value.b)>0?beyond:0;
     half.uniforms.shadowMap.value=map??blank;
     if(map)half.uniforms.shadowMatrix.value.copy(shadowLight.shadow.matrix);
     pass(half,halfA);
@@ -441,6 +441,8 @@ export function createPipeline(renderer,fog){
   return {
     warm,compose:compose.uniforms,half:half.uniforms,grade:grade.uniforms,finish:finish.uniforms,down:down.uniforms,
     set shadowLight(light){shadowLight=light;},
+    // What lies past the shadow map: 1 open day, 2 the inside of a mountain.
+    set beyond(kind){beyond=kind;},
     // `draw` renders the world into the bound target.
     render(draw,cam,drawOver){
       resize();

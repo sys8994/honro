@@ -12,7 +12,7 @@ export const overWater={blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFac
 export function waterMaterial(falls=null,cascade=false){
   const material=new THREE.MeshStandardMaterial({color:0xffffff,roughness:falls ? .2 : .09,metalness:0,transparent:true,depthWrite:false,...(falls?overWater:{})});
   material.name='REBIRTH water';
-  material.customProgramCacheKey=()=>falls?'rebirth-water-m1':cascade?'rebirth-water-cascade':'rebirth-water';
+  material.customProgramCacheKey=()=>falls?'rebirth-water-m1':cascade?'rebirth-water-cascade'+(cascade===true?'':cascade):'rebirth-water';
   const uniforms=falls?{rbFall:{value:new THREE.Vector4(falls.lip[0],falls.lip[1],falls.foot[0],falls.foot[1])},rbFoot:{value:falls.foot[2]}}:{};
   material.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,wind,uniforms);
@@ -121,7 +121,7 @@ const riverFoam=cascade=>`
   // At the base of a cascade both impact and speed can saturate.
   // Break the white sheet with the same advected eddies as the spray.
   ${cascade?`
-  rbFoam*=mix(.035,1.,smoothstep(.41,.65,lace*.64+veins*.36));
+  rbFoam*=mix(.035,1.,smoothstep(.41,.65,lace*.64+veins*.36))*${(+cascade).toFixed(2)};
   body=mix(vec3(.024,.064,.061),vec3(.005,.027,.031),smoothstep(.05,.75,rbDepth));`:''}
   float clear=1.-exp(-rbDepth*4.2);
   diffuseColor.rgb=mix(body,vec3(.62,.67,.66),rbFoam);
@@ -130,7 +130,7 @@ const riverFoam=cascade=>`
 // Still water under the ground: black where it is deep, and every lamp on the
 // shore lies in it as a long broken thread. `deep`, `shallow`: linear colour;
 // `clear`: metres one can see down; `mirror`: strength of the threads.
-export function caveWater({deep=[.0035,.0085,.0095],shallow=[.020,.040,.038],clear=1.1,mirror=1,swell=1}={}){
+export function caveWater({deep=[.0035,.0085,.0095],shallow=[.0085,.021,.022],clear=1.1,mirror=1,swell=1}={}){
   const material=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.09,metalness:0,transparent:true,depthWrite:false,...overWater});
   material.name='REBIRTH cave water';
   material.customProgramCacheKey=()=>'rebirth-water-cave';
@@ -150,15 +150,15 @@ export function caveWater({deep=[.0035,.0085,.0095],shallow=[.020,.040,.038],cle
         return mix(rbWave((at-velocity*b*span)*2.3+5.3),rbWave((at-velocity*a*span)*2.3),w);
       }\n`+shader.fragmentShader
       .replace('#include <map_fragment>',`
-        float rbT=rbWind.z,rbDepth=vRbWater.x,rbShore=clamp(vRbWater.y,0.,1.),rbSpeed=length(vRbFlow.xy),rbRough=clamp(vRbFlow.w,0.,1.),rbHit=clamp(vRbWater.z,0.,1.);
+        float rbT=rbWind.z,rbDepth=vRbWater.x,rbShore=clamp(vRbWater.y,0.,1.),rbSpeed=length(vRbFlow.xy),rbRough=clamp(vRbFlow.w,0.,1.);
         vec2 rbMove=vRbFlow.xy+vec2(.030*sin(rbT*.19)+.03,.024);
-        float e=.07,rbSwell=(.045+.34*smoothstep(0.,1.4,rbSpeed)+.38*rbRough+.42*rbHit)*rbStill.z;
+        float e=.07,rbSwell=(.045+.34*smoothstep(0.,1.4,rbSpeed)+.38*rbRough)*rbStill.z;
         float h0=rbRipple(vRbAt.xz,rbMove,rbT),hx=rbRipple(vRbAt.xz+vec2(e,0.),rbMove,rbT),hz=rbRipple(vRbAt.xz+vec2(0.,e),rbMove,rbT);
         vec2 rbTilt=vec2(h0-hx,h0-hz)/e*rbSwell*.30;
         rbTilt/=1.+length(vRbAt-cameraPosition)*.03;
         float lace=rbRipple(vRbAt.xz*2.6+11.,rbMove*2.6,rbT),veins=rbRipple(vRbAt.xz*vec2(5.1,4.7)-3.,rbMove*5.,rbT);
         float rim=(1.-smoothstep(.0,.16,rbShore))*smoothstep(.05,.5,rbSpeed);
-        float rbFoam=smoothstep(.58,.80,lace*.62+veins*.38+rbRough*.40+rbHit*.42+rim*.16)*clamp(rbRough*1.15+rbHit*1.2+rim*.75+smoothstep(1.,2.4,rbSpeed)*.4,0.,1.)*mix(.2,1.,smoothstep(.38,.65,lace));
+        float rbFoam=smoothstep(.58,.80,lace*.62+veins*.38+rbRough*.40+rim*.16)*clamp(rbRough*1.15+rim*.75+smoothstep(1.,2.4,rbSpeed)*.4,0.,1.)*mix(.2,1.,smoothstep(.38,.65,lace));
         float clear=1.-exp(-rbDepth*2.6*rbStill.x);
         diffuseColor.rgb=mix(mix(rbShallow,rbDeep,smoothstep(.0,1.6,rbDepth*rbStill.x)),vec3(.46,.52,.52),rbFoam);
         diffuseColor.a=max(mix(.30,.985,clear)*smoothstep(0.,.10,rbShore+rbDepth*.6),rbFoam*.9);`)
@@ -183,6 +183,8 @@ export function caveWater({deep=[.0035,.0085,.0095],shallow=[.020,.040,.038],cle
           }
           #endif
           float facing=pow(1.-saturate(dot(eye,up)),2.2);
+          // What the hall gives back is mostly dark, and it breaks where the swell turns.
+          reflectedLight.indirectSpecular*=(.12+.75*facing)*mix(.45,1.35,smoothstep(.30,.70,rbRipple(vRbAt.xz*.42,rbMove*.4,rbT)))*rbStill.y;
           reflectedLight.directSpecular=reflectedLight.directSpecular*.35+sheet*(.10+.90*facing)*mix(.22,1.,thread)*.42*rbStill.y*(1.-rbFoam);
         }`)
       .replace('#include <opaque_fragment>',`

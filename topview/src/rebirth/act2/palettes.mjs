@@ -9,8 +9,9 @@ export {polar};
 // lamps carry the picture. `closed` 1: no sky at all.
 export const cavern={
   ...dusk,closed:1,halo:1,pool:.38,clearAbove:[.30,.20],shaftShape:[44,.0,0],
+  soft:4.5,
   sun:c(.58,.78,1),strength:1.5,direction:polar(-62,66),shadow:.85,
-  sky:c(.30,.44,.56),ground:c(.14,.13,.13),fill:.95,environment:1.15,
+  sky:c(.22,.38,.52),ground:c(.12,.12,.13),fill:.60,environment:.80,
   zenith:c(.010,.017,.022),middle:c(.012,.020,.027),rim:c(.030,.050,.060),glow:c(.16,.24,.30),ember:c(.050,.026,.012),
   cloudLit:c(.02,.02,.02),cloudShade:c(.01,.01,.01),sunDisk:c(0,0,0),skySun:polar(-62,66),
   cloudShape:[.2,0,0],starlight:0,moonlight:0,
@@ -26,10 +27,10 @@ export const cavern={
 export const shaftlit={
   ...cavern,
   sun:c(1,.93,.80),strength:7.4,direction:polar(-64,71),shadow:1,skySun:polar(-64,71),
-  sky:c(.34,.50,.60),ground:c(.24,.22,.19),fill:1.25,environment:1.5,
+  sky:c(.22,.40,.52),ground:c(.17,.16,.15),fill:.62,environment:.80,
   zenith:c(1.6,1.75,1.75),middle:c(.022,.036,.044),rim:c(.040,.062,.070),glow:c(.42,.50,.50),
   fogColor:c(.026,.044,.050),fogGlow:c(.16,.17,.15),fogShape:[.012,.08,0,.0046],
-  shaft:c(.42,.42,.36),exposure:1.62,
+  shaft:c(2.3,2.35,2.1),soft:3.2,exposure:1.62,
 };
 
 // The world outside, on the days act 2 touches it.

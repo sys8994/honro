@@ -5,13 +5,21 @@ import {layerGLSL,layerVertex} from '../ground.mjs';
 // first, the photographed grain last. One material covers floor, wall and roof,
 // so a hall is one body of stone. Everything is read from world space.
 
+// Under a mountain there is no day beyond the reach of the shadow map. The sign
+// of the filter radius carries that; a positive one reads as it always did.
+{
+  const chunk=THREE.ShaderChunk,from=chunk.shadowmap_pars_fragment;
+  chunk.shadowmap_pars_fragment=from.replace('float shadow = 1.0;','float shadow = step( 0.0, shadowRadius );');
+  if(chunk.shadowmap_pars_fragment===from)throw Error('closed halls: shadow filter not found');
+}
+
 // Colours are linear albedo. `bed`: thickness in metres, dip along x and z,
 // relief in metres. `joint`: relief, block size. `sheen`: how much water sits on it.
 const c=(...v)=>v;
 export const stones={
   granite:{pale:c(.215,.205,.190),deep:c(.066,.066,.070),seam:c(.185,.125,.075),stain:c(.030,.033,.034),silt:c(.150,.128,.100),
     bed:[3.6,.16,-.10,.05],joint:[.20,3.1],mass:.95,streak:.55,sheen:.35,moss:0},
-  limestone:{pale:c(.300,.285,.248),deep:c(.082,.084,.086),seam:c(.255,.170,.092),stain:c(.040,.043,.043),silt:c(.200,.172,.128),
+  limestone:{pale:c(.300,.285,.248),deep:c(.082,.084,.086),seam:c(.255,.170,.092),stain:c(.040,.043,.043),silt:c(.215,.198,.170),
     bed:[1.45,.10,.06,.17],joint:[.09,4.6],mass:.75,streak:.70,sheen:.45,moss:0},
   wet:{pale:c(.190,.215,.205),deep:c(.040,.052,.054),seam:c(.150,.140,.098),stain:c(.016,.024,.025),silt:c(.105,.108,.090),
     bed:[2.1,-.07,.12,.12],joint:[.11,3.9],mass:1.0,streak:1,sheen:1,moss:0},
@@ -24,12 +32,12 @@ export const stones={
 };
 
 // One tile of rock noise: R broad forms, G distance to the nearest joint,
-// B a second field, A grain. Built once a page; every map uploads its own copy.
+// B a second field, A the tone of that block. Built once a page; every map uploads its own copy.
 const N=64;let volume;
 export function rockVolume(){
   if(volume)return volume;
   const data=new Uint8Array(N*N*N*4),random=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};
-  const fields=[[4,4,11],[6,3,29],[14,2,47]].map(([base,octaves,salt])=>{
+  const fields=[[4,4,11],[6,3,29]].map(([base,octaves,salt])=>{
     const sum=new Float32Array(N*N*N);let total=0;
     for(let o=0,a=1,n=base;o<octaves;o++,a*=.5,n*=2){
       if(n>N)break;
@@ -52,14 +60,14 @@ export function rockVolume(){
   });
   const cells=5,next=random(90001),seeds=Array.from({length:cells**3},()=>[next(),next(),next()]);
   for(let z=0,at=0;z<N;z++)for(let y=0;y<N;y++)for(let x=0;x<N;x++,at++){
-    const px=x*cells/N,py=y*cells/N,pz=z*cells/N,cx=px|0,cy=py|0,cz=pz|0;let a=9,b=9;
+    const px=x*cells/N,py=y*cells/N,pz=z*cells/N,cx=px|0,cy=py|0,cz=pz|0;let a=9,b=9,own=0;
     for(let k=-1;k<2;k++)for(let j=-1;j<2;j++)for(let i=-1;i<2;i++){
-      const s=seeds[(((cz+k+cells)%cells)*cells+(cy+j+cells)%cells)*cells+(cx+i+cells)%cells];
+      const id=(((cz+k+cells)%cells)*cells+(cy+j+cells)%cells)*cells+(cx+i+cells)%cells,s=seeds[id];
       const d=(cx+i+s[0]-px)**2+(cy+j+s[1]-py)**2+(cz+k+s[2]-pz)**2;
-      if(d<a){b=a;a=d;}else if(d<b)b=d;
+      if(d<a){b=a;a=d;own=id;}else if(d<b)b=d;
     }
     const o=at*4,byte=v=>Math.max(0,Math.min(255,v*255));
-    data[o]=byte(fields[0][at]);data[o+1]=byte((Math.sqrt(b)-Math.sqrt(a))*1.25);data[o+2]=byte(fields[1][at]);data[o+3]=byte(fields[2][at]);
+    data[o]=byte(fields[0][at]);data[o+1]=byte((Math.sqrt(b)-Math.sqrt(a))*1.25);data[o+2]=byte(fields[1][at]);data[o+3]=byte(own*37%125/124);
   }
   return volume=data;
 }
@@ -110,6 +118,8 @@ export function createStone(ground,packet,traits){
     rbDamp:v4(traits.damp?.[0]??-1e3,1/(traits.damp?.[1]??3),s.sheen,Number(!!traits.underground)),
     // Rock above these heights was cut open for the lens: it fades into the dark.
     rbShell:v4(traits.shell?.[0]??1e4,traits.shell?.[1]??1.1e4,0,0),rbVoid:v3(traits.dark??[.004,.006,.009]),
+    // Height over the floor where the walls begin to leave the light, where they have left it, how far.
+    rbGloom:v4(...(traits.gloom??(traits.underground?[4,17,.72]:[0,1,0]))),
     // Where daylight falls things grow: centre x, y, radius, softness.
     rbGreen:v4(...(traits.green??[0,0,0,1])),rbMoss:v4(...(s.mossColor??[.052,.060,.022]),s.moss)};
   const outdoor=!traits.underground;
@@ -132,24 +142,29 @@ function stoneShader(shader,uniforms,outdoor,moving){
     .replace('vRbNormal=normalize(mat3(modelMatrix)*objectNormal);','vRbNormal=normalize(objectNormal);');
   shader.fragmentShader=`${moving?'varying mat3 vRbTurn;':''}${layerGLSL}
     uniform mediump sampler3D rbVolume;uniform sampler2D rbFoot;
-    uniform vec4 rbFootArea,rbBed,rbJoint,rbDamp,rbShell,rbGreen,rbMoss;
+    uniform vec4 rbFootArea,rbBed,rbJoint,rbDamp,rbShell,rbGreen,rbMoss,rbGloom;
     uniform vec3 rbPale,rbDeep,rbSeam,rbStain,rbSilt,rbVoid;
-    float rbSteep,rbFloorAt;
+    float rbSteep,rbBlock;
     float rbFloorOf(vec2 p){return ${moving?'-99.':'texture2D(rbFoot,(p-rbFootArea.xy)*rbFootArea.zw).r'};}
     // How far the stone stands out here, in metres; its hardness and its joints.
     float rbRelief(vec3 p,out float hard,out float joint){
       vec4 slow=texture(rbVolume,p*.0205+.13);
-      vec3 q=p+(vec3(slow.r,slow.b,slow.a)-.5)*3.4;
+      vec4 stir=texture(rbVolume,p*.105+.6);
+      vec3 q=p+(vec3(slow.r,slow.b,slow.r*.6+slow.b*.4)-.5)*3.4+(vec3(stir.b,stir.r,1.-stir.b)-.5)*.75;
       float s=(q.y+q.x*rbBed.y+q.z*rbBed.z)/rbBed.x;
       float bed=texture(rbVolume,vec3(q.x*.0045+.31,s/6.,q.z*.0045+.77)).b,thin=texture(rbVolume,vec3(q.x*.011+.6,s*.61,q.z*.011)).b;
       hard=smoothstep(.34,.60,bed)*.74+smoothstep(.30,.70,thin)*.26;
-      vec4 block=texture(rbVolume,q*rbJoint.y*vec3(1.,.62,1.)+.41),mass=texture(rbVolume,p*vec3(.058,.046,.058)+.07);
-      joint=smoothstep(.015,.17,block.g);
-      return (hard-.5)*rbBed.w*rbSteep+(joint+smoothstep(0.,.8,block.g)*.8-1.)*rbJoint.x+((mass.r-.5)*1.05+(block.b-.5)*.32)*rbJoint.z*mix(.30,1.,rbSteep);
+      vec4 block=texture(rbVolume,(q+q.yzx*.21)*rbJoint.y*vec3(1.22,.62,.70)+.41),mass=texture(rbVolume,p*vec3(.058,.046,.058)+.07);
+      // Cracks close and open again along their length.
+      joint=mix(1.,smoothstep(.008,.095,block.g),mix(.62*smoothstep(.42,.66,stir.r*.5+slow.b*.5),1.,rbSteep));
+      rbBlock=block.a;
+      // Every block has settled a little its own way: faces, not dunes.
+      vec3 lean=vec3(block.a-.5,0.,abs(block.a-.5)*1.8-.42);
+      return dot(q,lean)*.11*(1.-rbSteep)*joint+(hard-.5)*rbBed.w*rbSteep+((joint-1.)*.7+(smoothstep(0.,.75,block.g)-.5)*mix(.35,1.,rbSteep))*rbJoint.x+((mass.r-.5)*1.05+(block.b-.5)*.32)*rbJoint.z*mix(.30,1.,rbSteep);
     }
   `+shader.fragmentShader
     .replace('#include <map_fragment>',`
-    float rbWet=0.,rbShade=1.;
+    float rbWet=0.,rbShade=1.,rbHigh=1.;
     {
       rbN=normalize(vRbNormal)*(gl_FrontFacing?1.:-1.);
       rbDx=dFdx(vRbWorld);rbDy=dFdy(vRbWorld);
@@ -160,7 +175,7 @@ function stoneShader(shader,uniforms,outdoor,moving){
 
       // Form.
       float hard,joint,a,b,e=.16+.010*eye;
-      float relief=rbRelief(at,hard,joint);
+      float relief=rbRelief(at,hard,joint),own=rbBlock;
       vec3 slope=vec3(rbRelief(at+vec3(e,0.,0.),a,b),rbRelief(at+vec3(0.,e,0.),a,b),rbRelief(at+vec3(0.,0.,e),a,b));
       slope=(slope-relief)/e;slope-=rbN*dot(slope,rbN);
       slope/=1.+.55*length(slope);
@@ -168,18 +183,21 @@ function stoneShader(shader,uniforms,outdoor,moving){
       vec4 run=texture(rbVolume,vec3(at.x*.15,at.y*.011,at.z*.15)+.2);
 
       // Grain of the photographed stone, as a ratio to its own mean.
-      Patch grain=rbSides(4.,.36,1.),large=rbSides(4.,.082,.8);
-      vec3 rub=mix(vec3(1.),grain.c.rgb*6.1,.62)*mix(vec3(1.),large.c.rgb*6.1,.42);
+      // Two scales take turns, so no crack of the photograph comes back in rows.
+      Patch grain=rbSides(4.,.36,1.),other=rbSides(4.,.213,1.),large=rbSides(4.,.047,.8);
+      float turn_=smoothstep(.38,.60,texture(rbVolume,at*.043+.27).b);
+      grain.c=mix(grain.c,other.c,turn_);grain.n=mix(grain.n,other.n,turn_);
+      vec3 rub=mix(vec3(1.),clamp(grain.c.rgb*6.1,.50,1.7),.60)*mix(vec3(1.),clamp(large.c.rgb*6.1,.55,1.6),.34);
 
       float hollow_=smoothstep(-.62,.34,relief/(.35+rbJoint.z*.5));
-      float value=clamp(.06+hard*.34*rbSteep+.17*(1.-rbSteep)+(broad.r-.32)*1.05+(hollow_-.5)*.42,0.,1.);
+      float value=clamp(.06+hard*.34*rbSteep+.17*(1.-rbSteep)+(broad.r-.32)*1.05+(hollow_-.5)*.42+(own-.5)*.26,0.,1.);
       vec3 tone=mix(rbDeep,rbPale,value);
       // Iron and ochre follow a few beds, never the whole wall.
       tone=mix(tone,rbSeam*mix(.5,1.15,value),smoothstep(.56,.74,broad.b*.62+(1.-hard)*.30*rbSteep+fine.r*.12)*.55);
       // Water has run down the same lines for ages.
-      float streak=rbSteep*rbJoint.w*smoothstep(.50,.72,run.b*.7+run.a*.2+fine.b*.14);
+      float streak=rbSteep*rbJoint.w*smoothstep(.50,.72,run.b*.7+run.b*.2+fine.b*.14);
       tone=mix(tone,rbStain,streak*.72);
-      tone=mix(tone,rbPale*1.16,rbSteep*rbJoint.w*.42*smoothstep(.60,.76,run.r*.72+fine.a*.26)*(1.-streak));
+      tone=mix(tone,rbPale*1.16,rbSteep*rbJoint.w*.42*smoothstep(.60,.76,run.r*.72+fine.r*.26)*(1.-streak));
       tone*=mix(.42,1.,joint)*mix(.62,1.10,hollow_);
       rbStack=vec4(tone*rub,grain.c.a);rbTilt=grain.n*.62+large.n*.45;rbRough=.90-.10*streak;
 
@@ -187,9 +205,9 @@ function stoneShader(shader,uniforms,outdoor,moving){
       float flat_=smoothstep(.62,.88,rbN.y+(fine.r-.5)*.16);
       float high=rbFloorOf(at.xz);
       if(flat_>.01){
-        float still=smoothstep(.30,.62,broad.b*.55+(1.-hollow_)*.38+mask.r*.42+(fine.b-.5)*.16);
+        float still=smoothstep(.40,.64,broad.b*.62+(1.-hollow_)*.42+mask.r*.30+(fine.b-.5)*.22+(1.-joint)*.35-(own-.5)*.24);
         Patch silt=rbTop(3.,.34,.55,far_*.5),grit=rbTop(6.,.44,1.,far_*.4);
-        vec3 bare=tone*rub*mix(.92,1.20,mask.r);
+        vec3 bare=mix(tone,rbPale,.18)*rub*mix(.92,1.20,mask.r);
         vec3 fill=rbSilt*mix(.66,1.18,smoothstep(.25,.75,broad.r*.6+fine.r*.4));
         vec4 ground_=mix(vec4(fill*mix(vec3(1.),grit.c.rgb*8.,.7),grit.c.a),vec4(fill*mix(vec3(1.),silt.c.rgb*4.2,.55),silt.c.a),smoothstep(.36,.62,fine.b*.5+mask.r*.6));
         vec3 lean=mix(grit.n,silt.n,.5);
@@ -211,7 +229,7 @@ function stoneShader(shader,uniforms,outdoor,moving){
       float low=foot<-.6?0.:(1.-smoothstep(.15,2.7,foot+rag))*rbSteep;
       float sweat=1.-smoothstep(0.,1.,(at.y-rbDamp.x)*rbDamp.y+rag*.22);
       float pit=flat_*smoothstep(.56,.72,(1.-hollow_)*.50+broad.b*.32+(fine.b-.4)*.4);
-      float film=clamp(max(max(low*.85,sweat*.9),max(streak*.8,pit))*(.35+.65*rbDamp.z)+rbDamp.z*.20*smoothstep(.4,.7,broad.a),0.,1.);
+      float film=clamp(max(max(low*.85,sweat*.9),max(streak*.8,pit))*(.35+.65*rbDamp.z)+rbDamp.z*.20*smoothstep(.4,.7,broad.b),0.,1.);
       film=max(film,mask.b*.95);
       rbWet=film;
       rbStack.rgb*=mix(1.,.50,film);
@@ -220,6 +238,9 @@ function stoneShader(shader,uniforms,outdoor,moving){
       rbRough=mix(rbRough,.09,pool);rbStack.rgb*=1.-.55*pool;rbTilt*=1.-.92*pool;slope*=1.-.9*pool*flat_;
       // Dirt lies in the crease between wall and floor.
       rbShade=mix(1.,.58,rbSteep*(1.-smoothstep(0.,.55,abs(foot)+(fine.r-.5)*.3)));
+
+      // The lamps are low: overhead the walls and the roof go back into the dark.
+      rbHigh=1.-rbGloom.z*smoothstep(rbGloom.x,rbGloom.y,at.y-max(high,rbFloorOf(at.xz+rbN.xz*2.2)));
 
       // Green only where the day reaches.
       float day=${outdoor?'1.':'1.-smoothstep(rbGreen.z-rbGreen.w,rbGreen.z+rbGreen.w,distance(at.xz,rbGreen.xy)+(broad.r-.5)*4.)'};
@@ -239,7 +260,7 @@ function stoneShader(shader,uniforms,outdoor,moving){
       normal=normalize(${moving?'vRbTurn':'mat3(viewMatrix)'}*normalize(rbN+rbTilt));`)
     .replace('#include <aomap_fragment>',`
       float rbCavity=mix(.55,1.,smoothstep(.0,.55,rbStack.a))*mix(.40,1.,rbOpen);
-      reflectedLight.indirectDiffuse*=rbCavity;
+      reflectedLight.indirectDiffuse*=rbCavity*rbHigh;
       reflectedLight.indirectSpecular*=rbCavity;
       reflectedLight.directDiffuse*=mix(.72,1.,rbShade);
       float rbGlint=max(reflectedLight.directSpecular.r,max(reflectedLight.directSpecular.g,reflectedLight.directSpecular.b));

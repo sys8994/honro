@@ -47,8 +47,8 @@ export function createChapter(chapter,{packet,look,ground,props,stone,assets=new
       let row=manifest?.anchors?.[id]??manifest?.actorSites?.[id]?.site??id;
       for(let i=0;typeof row==='string'&&i<6;i++){const next=manifest?.anchors?.[row];if(!next)break;row=next;}
       if(typeof row==='string'){const p=placed.get(row);return p?{x:p.x,y:p.y,z:p.z}:null;}
-      const [x,y,z]=Array.isArray(row)?row:row.xy,range=row.heightRange;
-      return {x,y,z:Number.isFinite(z)?z:ctx.land(x,y,range?range[1]+.5:Infinity,row.surfaceId)};
+      const [x,y,z]=Array.isArray(row)?row:row.xy??row.at,range=row.heightRange;
+      return {...(Array.isArray(row)?null:row),x,y,z:Number.isFinite(z)?z:ctx.land(x,y,range?range[1]+.5:Infinity,row.surfaceId)};
     },
     /** World stone, wood and iron for things built in code. */
     materials:{
