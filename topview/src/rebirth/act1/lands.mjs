@@ -1,6 +1,6 @@
 // What the ground of a chapter remembers: the lines people walk, which of them
 // carts use, and the course of its river. Written with the map (tools/rebirth/map-c).
-const files={'act1-02':()=>import('./lands/02.mjs')};
+const files={'act1-02':()=>import('./lands/02.mjs'),'act1-03':()=>import('./lands/03.mjs')};
 export const openLand=profile=>files[profile]?.().then(m=>m.default)??null;
 
 // The compiled pools lie still. Along the line of the river they move with it:

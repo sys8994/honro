@@ -48,6 +48,26 @@ const acrossBier={eye:[46.6,19.6,4.0],look:[46.9,12.3,3.55],fov:38,put:[.67,.27]
 const tooLate={eye:[47.0,14.7,3.85],look:[44.75,12.9,3.8],fov:30,put:[.64,.27],to:{eye:[46.9,14.6,3.85],look:[44.75,12.9,3.8],fov:28},over:8};
 const stillness={eye:[46.95,20.6,4.2],look:[46.95,11,3.4],fov:38,to:{eye:[46.95,21.6,4.5],look:[46.95,10,3.6],fov:40},over:8};
 const goingDown={eye:[42.6,15.4,5.2],look:[47.2,6.4,3.1],fov:46,put:[.54,.52],to:{eye:[42.8,14.8,5.6],look:[47.4,4.2,3.2],fov:43},over:8};
+// Chapter 3: the bend of the river in low sun, a supper nobody came back to,
+// and a swordsman on the lane who has met too many that only walked like men.
+const emptyFerry={eye:[6.4,31.9,12.6],look:[40,57,1.8],fov:50,to:{eye:[7.4,32.6,12.2],look:[42,57.6,1.6],fov:47},over:7};
+const warmTable={eye:[50.9,43.8,5.95],look:[48.6,56,2.6],fov:52,to:{eye:[50.6,44.3,5.8],look:[48.2,57,2.7],fov:48},over:7};
+const swordOut={eye:[12.8,36.1,10.55],look:[17.4,38.2,9.5],fov:36,put:[.64,.29],to:{eye:[13.0,36.2,10.5],look:[17.4,38.2,9.5],fov:34},over:8};
+const livingMen={eye:[15.3,37.7,10.7],look:[10.6,35.3,11.0],fov:40,put:[.66,.29],to:{eye:[15.1,37.6,10.7],look:[10.6,35.3,11.0],fov:38},over:9};
+const hisSword={eye:[14.2,35.8,10.4],look:[17.4,38.2,9.55],fov:32,put:[.66,.28],to:{eye:[14.3,35.9,10.4],look:[17.4,38.2,9.55],fov:31},over:9};
+const herErrand={eye:[14.0,36.7,10.65],look:[11.2,34.4,11.05],fov:32,put:[.66,.28],to:{eye:[13.9,36.6,10.65],look:[11.2,34.4,11.05],fov:31},over:9};
+const upTheBank={eye:[13.3,35.9,10.4],look:[52,43.5,4.9],fov:46,put:[.50,.33],to:{eye:[13.5,36.0,10.3],look:[54,43.0,5.0],fov:43},over:10};
+const hisCircle={eye:[12.7,38.6,10.6],look:[10.0,36.2,11.1],fov:34,put:[.66,.28],to:{eye:[12.6,38.5,10.6],look:[10.0,36.2,11.1],fov:33},over:9};
+const theyStare={eye:[21.2,45.6,8.4],look:[30.4,57.4,2.4],fov:20,put:[.60,.30],to:{eye:[21.4,45.9,8.3],look:[30.4,57.4,2.4],fov:15},over:14};
+const outOfTheWater={eye:[51.8,67.4,1.35],look:[47.2,62.4,3.5],fov:46,to:{eye:[51.4,67.2,1.3],look:[47.2,61.6,3.7],fov:44},over:6};
+const hisLedger={pair:[A('$actor'),ledger],toward:{site:[60.4,38.8]},eye:[-.75,3.3,2.25],look:[-.35,0,1.3],fov:38,put:[.63,.29],to:{eye:[-.5,3.1,2.2],look:[-.35,0,1.3],fov:36},over:9};
+const redCord={eye:[63.2,43.1,5.85],look:[60.2,40.6,6.7],fov:42,put:[.60,.27],to:{eye:[63.0,42.9,5.85],look:[60.2,40.6,6.7],fov:39},over:10};
+const redRiver={eye:[57.2,42.4,7.5],look:[20,64,.6],fov:42,to:{eye:[56.6,42.8,7.2],look:[19,64,.8],fov:39},over:7};
+const sameInn={eye:[49.7,49.0,6.0],look:[47.6,46.9,5.95],fov:32,put:[.66,.28],to:{eye:[49.6,48.9,6.0],look:[47.6,46.9,5.95],fov:31},over:9};
+const theirWarden={eye:[46.7,45.4,6.0],look:[49.3,44.9,6.1],fov:33,put:[.66,.28],to:{eye:[46.8,45.4,6.0],look:[49.3,44.9,6.1],fov:32},over:10};
+const emptyRoom={eye:[47.7,47.5,6.0],look:[45.7,45.6,5.95],fov:34,put:[.66,.28],to:{eye:[47.6,47.4,6.0],look:[45.7,45.6,5.95],fov:33},over:9};
+const untilMorning={eye:[45.4,49.2,6.3],look:[48.6,45.9,5.7],fov:42,put:[.60,.32],to:{eye:[45.6,49.0,6.3],look:[49.4,45.6,5.7],fov:40},over:8};
+const lightOnTheRoad={eye:[50.4,50.2,6.9],look:[70.5,42.0,7.0],fov:36,to:{eye:[50.0,50.4,7.2],look:[71.5,41.6,7.3],fov:35},over:7};
 const pass={anchor:gate,eye:[1,18,3.5],look:[0,-2,3.4],fov:61};
 const cascade={anchor:P('shoreShot'),eye:[29,33,38.3],look:[-20,-55,22.3],fov:71};
 const emptyYard={anchor:P('bier'),eye:[-2,13,2.5],look:[0,0,1.4],fov:55};
@@ -128,15 +148,29 @@ export const act1Cutscenes={
     {at:21,shot:shot([exit],1,{cut:true,view:goingDown}),acts:[act(yeonsil,hero,'bowLow')]}
   ]},
   '03-1':{stage:3,source:'3.story',beats:[
-    {at:-1,shot:shot([hwigyeom,P('pier')],1.04,{near:12,track:true})},
-    {at:0,shot:shot([hwigyeom,A('midboss-stage3'),P('ferry')],.85,{near:18}),acts:[act(hwigyeom,A('midboss-stage3'),'guard')],gate:1.05},
-    {at:1,shot:shot([hero,mage],1.02,{near:11,cut:true}),acts:[act(hero,hwigyeom,'bowLow'),act(mage,P('ferry'),'guard')]},
-    {at:3,shot:shot([ledger,P('roof')],.89,{near:17,cut:true}),acts:[act(hwigyeom,ledger,'point')]}
+    {at:0,shot:shot([hero,P('ferry')],1,{cut:true,view:emptyFerry}),acts:[act(hwigyeom,hero,'guard',0,{hold:true})]},
+    {at:1,shot:shot([P('ferry')],1,{cut:true,view:warmTable})},
+    {at:2,shot:shot([hwigyeom,hero],1,{cut:true,view:swordOut}),acts:[act(hwigyeom,hero,'guard',.3,{hold:true}),act(hero,hwigyeom,undefined)],gate:.8},
+    {at:3,shot:shot([mage,hwigyeom],1,{cut:true,view:livingMen}),acts:[act(mage,hwigyeom,'staffSet')]},
+    {at:4,shot:shot([hwigyeom,hero],1,{cut:true,view:hisSword}),acts:[act(hwigyeom,hero,'release')],gate:.8},
+    {at:5,shot:shot([hero,hwigyeom],1,{cut:true,view:herErrand}),acts:[act(hero,hwigyeom,'bowLow')],gate:.7},
+    {at:6,shot:shot([hwigyeom,ledger],1,{cut:true,view:upTheBank}),acts:[act(hwigyeom,ledger,'point')],gate:.8},
+    {at:7,shot:shot([mage,hwigyeom],1,{cut:true,view:hisCircle}),acts:[act(mage,hwigyeom,'staffSet')]},
+    {at:8,shot:shot([P('south-bank')],1,{cut:true,view:theyStare})},
+    {at:10,shot:shot([A('midboss-stage3')],1,{cut:true,view:outOfTheWater})}
   ]},
   '03-2':{stage:3,source:'interaction.ledger',related:{'3.events.transfer':20},beats:[
-    {foley:'page',at:0,shot:shot([ledger,A('$actor')],1.23,{near:8}),acts:[act(A('$actor'),ledger,'inspect',.64)],gate:1.6},
+    {foley:'page',at:0,shot:shot([ledger,A('$actor')],1.23,{near:8,view:hisLedger}),acts:[act(A('$actor'),ledger,'inspect',.64)],gate:1.6},
     {at:1,acts:[act(hero,ledger,'bowLow')]},
-    {at:20,shot:shot([ledger,P('roof')],1.03,{near:14}),acts:[act(hero,ledger,'point'),act(mage,ledger,'inspect')],gate:1.25}
+    {at:20,shot:shot([ledger],1.03,{near:14,cut:true,view:redCord}),acts:[act(hero,{site:[60.6,40]}),act(mage,{site:[60.6,40]})],gate:1.25}
+  ]},
+  '03-3':{stage:3,source:'3.outro',when:b=>b.phase==='won',beats:[
+    {at:0,shot:shot([P('ferry')],1,{cut:true,view:redRiver})},
+    {at:1,shot:shot([hero,hwigyeom],1,{cut:true,view:sameInn}),acts:[act(hero,hwigyeom,'testify')]},
+    {at:2,shot:shot([hwigyeom,hero],1,{cut:true,view:theirWarden}),acts:[act(hwigyeom,hero,'testify')],gate:.7},
+    {at:3,shot:shot([mage,ledger],1,{cut:true,view:emptyRoom}),acts:[act(mage,ledger,'point')]},
+    {at:4,shot:shot([hero,hwigyeom],1,{cut:true,view:untilMorning}),acts:[act(hero,hwigyeom,'bowLow')],gate:.7},
+    {at:5,shot:shot([P('cargo')],1,{cut:true,view:lightOnTheRoad})}
   ]},
   '04-1':{stage:4,source:'4.story',beats:[
     {at:0,shot:shot([gate,hwigyeom,P('cartChoke')],.96,{near:18,view:pass}),acts:[act(hwigyeom,P('cartChoke'),'guard',.75)],gate:1.2},

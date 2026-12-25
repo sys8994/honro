@@ -531,49 +531,90 @@
     "3": {
       "story": [
         [
+          "서술",
+          "",
+          {
+            "rowId": "3.story:empty-ferry",
+            "kind": "narration",
+            "silent": 5.0,
+            "direction": [
+              {
+                "type": "place",
+                "actor": "npc-hwigyeom",
+                "to": {
+                  "site": [
+                    21.6,
+                    46.0
+                  ]
+                },
+                "look": {
+                  "site": [
+                    17,
+                    39
+                  ]
+                }
+              },
+              {
+                "type": "move",
+                "actor": "npc-hwigyeom",
+                "to": {
+                  "site": [
+                    17.4,
+                    38.2
+                  ]
+                },
+                "speed": 215,
+                "duration": 4800,
+                "focus": false
+              }
+            ]
+          }
+        ],
+        [
+          "서술",
+          "",
+          {
+            "rowId": "3.story:warm-table",
+            "kind": "narration",
+            "silent": 4.2
+          }
+        ],
+        [
           "휘겸",
-          "거기 멈추시오! 강물에서 기어 나온 저 장승이 산 사람을 덮치고 있소!",
+          "거기 멈추시오! 고개를 들고 눈을 보이시오.",
           {
             "rowId": "3.story:fe6c012dc8",
+            "portraitExpression": "action.guard",
             "direction": [
               {
-                "type": "look",
+                "type": "place",
                 "actor": "npc-hwigyeom",
-                "at": {
-                  "actor": "archer"
+                "to": {
+                  "site": [
+                    17.4,
+                    38.2
+                  ]
                 },
-                "pose": "guard",
-                "camera": true,
-                "scale": 0.8,
-                "duration": 650
+                "look": {
+                  "site": [
+                    11.4,
+                    35.0
+                  ]
+                }
               }
-            ],
-            "portraitExpression": "action.guard"
+            ]
           }
         ],
         [
-          "설오",
-          "나루터에 미처 못 피한 사람들이 남았습니까?",
+          "담허",
+          "산 사람일세. 칼부터 거두게나.",
           {
-            "rowId": "3.story:91f93b791d",
-            "direction": [
-              {
-                "type": "look",
-                "actor": "archer",
-                "at": {
-                  "actor": "npc-hwigyeom"
-                },
-                "pose": "guard",
-                "camera": false,
-                "duration": 650
-              }
-            ],
-            "portraitExpression": "emotion.concern"
+            "rowId": "3.story:swords-down"
           }
         ],
         [
           "휘겸",
-          "걸을 만한 사람들은 방금 마을 문으로 올려보냈소. 서쪽 길에서 데려온 피란민들인데, 저 장승 때문에 발이 묶였군. 나는 휘겸이라 하오.",
+          "실례했소. 홀린 이들도 걸음새만은 멀쩡해서 그렇소. 나는 휘겸이라 하오. 피란민들은 방금 북문으로 올려보냈소.",
           {
             "rowId": "3.story:ce64d39d19",
             "portraitExpression": "base"
@@ -581,7 +622,7 @@
         ],
         [
           "설오",
-          "설오입니다. 저 물가 움막에 홍만 어르신이 남기신 장부가 있다고 해서 찾으러 왔습니다.",
+          "설오입니다. 홍만 어르신이 남기신 장부를 찾으러 왔습니다.",
           {
             "focus": "interact",
             "rowId": "3.story:4e10a70d31",
@@ -590,22 +631,9 @@
         ],
         [
           "휘겸",
-          "홍만 어르신…… 끝내 가셨단 소식은 들었소. 장승은 내가 붙들어 매겠으니, 그 틈에 움막을 살펴보시오.",
+          "홍만 어르신…… 끝내 가셨단 소식은 들었소. 움막은 축대 위, 처마에 붉은 실이 걸린 집이오. 장승은 내가 계단 머리에서 막고 있을 테니, 장부를 찾거든 그리로 오시오.",
           {
             "rowId": "3.story:10fbd7a262",
-            "direction": [
-              {
-                "type": "look",
-                "actor": "npc-hwigyeom",
-                "at": {
-                  "actor": "midboss-stage3"
-                },
-                "pose": "guard",
-                "camera": true,
-                "scale": 0.8,
-                "duration": 650
-              }
-            ],
             "portraitExpression": "action.guard"
           }
         ],
@@ -614,26 +642,125 @@
           "나는 담허라 하네. 장승이 부서질 때 튀어나오는 혼은 내 진으로 받겠네.",
           {
             "rowId": "3.story:ea32a6108b",
+            "portraitExpression": "emotion.resolve"
+          }
+        ],
+        [
+          "설오",
+          "물가에 선 저 사람들은…… 배를 기다리는 겁니까?",
+          {
+            "rowId": "3.story:91f93b791d",
+            "portraitExpression": "emotion.concern"
+          }
+        ],
+        [
+          "휘겸",
+          "아침부터 저러고 서 있소. 불러도 모르다가, 가까이 가면 그제야 돌아본다오.",
+          {
+            "rowId": "3.story:who-stands-there"
+          }
+        ],
+        [
+          "서술",
+          "",
+          {
+            "rowId": "3.story:into-the-village",
+            "kind": "narration",
+            "silent": 3.8,
             "direction": [
               {
-                "type": "look",
-                "actor": "mage",
-                "at": {
-                  "actor": "npc-hwigyeom"
+                "type": "move",
+                "actor": "npc-hwigyeom",
+                "to": {
+                  "site": [
+                    24.2,
+                    37.4
+                  ]
                 },
-                "pose": "listen",
-                "camera": false,
-                "duration": 650
+                "speed": 260,
+                "duration": 3600,
+                "focus": false
+              },
+              {
+                "type": "move",
+                "actor": "midboss-stage3",
+                "to": {
+                  "site": [
+                    47.2,
+                    61.8
+                  ]
+                },
+                "speed": 95,
+                "duration": 3600,
+                "focus": false
               }
-            ],
-            "portraitExpression": "emotion.resolve"
+            ]
           }
         ]
       ],
       "outro": [
         [
+          "서술",
+          "",
+          {
+            "rowId": "3.outro:red-river",
+            "kind": "narration",
+            "silent": 4.6,
+            "direction": [
+              {
+                "type": "place",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    47.6,
+                    46.9
+                  ]
+                },
+                "look": {
+                  "site": [
+                    36,
+                    70
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-mage",
+                "to": {
+                  "site": [
+                    45.7,
+                    45.6
+                  ]
+                },
+                "look": {
+                  "site": [
+                    36,
+                    70
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "npc-hwigyeom",
+                "to": {
+                  "site": [
+                    49.3,
+                    44.9
+                  ]
+                },
+                "look": {
+                  "site": [
+                    47.6,
+                    46.9
+                  ]
+                }
+              }
+            ]
+          }
+        ],
+        [
           "설오",
-          "연목 주막에서 하룻밤을 묵고, 이튿날 북문으로 나갔다…… 행선지가 적혀 있습니다!",
+          "열세 사람이 연목 주막에서 하룻밤을 묵고, 이튿날 북문으로 나갔습니다. 제가 묵었던 그 주막입니다.",
           {
             "rowId": "3.outro:af6562fb14",
             "portraitExpression": "emotion.relief"
@@ -641,18 +768,112 @@
         ],
         [
           "휘겸",
-          "북문이라면 나도 가던 길이오. 다만 날이 저물었소. 밤에 산길로 오르는 건 위험하니 동이 트는 대로 오시오. 나는 먼저 가서 피란민 곁을 지키겠소.",
+          "북문이라면 나도 가던 길이오. 다만 날이 저물었으니 두 분은 동이 트거든 올라오시오. 나는 피란민들 곁을 오래 비울 수가 없소.",
           {
             "rowId": "3.outro:0314ed40ef",
             "portraitExpression": "base"
           }
         ],
         [
+          "담허",
+          "주인 떠난 방에 불이나 지펴 드리세. 오늘 밤은 거기서 묵고.",
+          {
+            "rowId": "3.outro:his-room"
+          }
+        ],
+        [
           "설오",
-          "날이 밝는 대로 뒤따라가겠습니다. 문 앞에서 뵙겠습니다.",
+          "날이 밝는 대로 뒤따르겠습니다. 문 앞에서 뵙겠습니다.",
           {
             "rowId": "3.outro:eafc19f63c",
-            "portraitExpression": "base"
+            "portraitExpression": "base",
+            "direction": [
+              {
+                "type": "move",
+                "actor": "npc-hwigyeom",
+                "to": {
+                  "site": [
+                    57.4,
+                    43.8
+                  ]
+                },
+                "speed": 170,
+                "duration": 5200,
+                "focus": false
+              }
+            ]
+          }
+        ],
+        [
+          "서술",
+          "",
+          {
+            "rowId": "3.outro:up-the-road",
+            "kind": "narration",
+            "silent": 5.2,
+            "direction": [
+              {
+                "type": "place",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    61.6,
+                    42.6
+                  ]
+                },
+                "look": {
+                  "site": [
+                    74,
+                    45
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-mage",
+                "to": {
+                  "site": [
+                    59.4,
+                    41.6
+                  ]
+                },
+                "look": {
+                  "site": [
+                    60.6,
+                    39
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "npc-hwigyeom",
+                "to": {
+                  "site": [
+                    70.4,
+                    45.0
+                  ]
+                },
+                "look": {
+                  "site": [
+                    80,
+                    44
+                  ]
+                }
+              },
+              {
+                "type": "move",
+                "actor": "npc-hwigyeom",
+                "to": {
+                  "site": [
+                    79.2,
+                    45.0
+                  ]
+                },
+                "speed": 190,
+                "duration": 5200,
+                "focus": false
+              }
+            ]
           }
         ]
       ],
@@ -660,7 +881,7 @@
         [
           [
             "설오",
-            "저 장승을 부수면, 안에 든 것도 아까 짐승들처럼 다른 데로 옮겨붙습니까?",
+            "저 장승을 부수면 안에 든 것은 어디로 갑니까?",
             {
               "rowId": "3.storyFollowups.0:9e31a9824a",
               "portraitExpression": "base"
@@ -668,70 +889,20 @@
           ],
           [
             "담허",
-            "그럴 테지. 갈 길을 잃고 떠돌다 나무기둥에 엉겨 붙은 원혼이야.",
+            "갈 길 잃은 혼이니 또 빈 몸을 찾겠지. 그건 내가 받을 테니, 자넨 장부부터 챙기게.",
             {
               "rowId": "3.storyFollowups.0:d9ea8224c5",
-              "portraitExpression": "base"
-            }
-          ],
-          [
-            "설오",
-            "산 짐승만이 아니라 깎아 세운 나무까지 그릇이 되는군요.",
-            {
-              "rowId": "3.storyFollowups.0:e40b654576",
-              "portraitExpression": "base"
-            }
-          ],
-          [
-            "담허",
-            "사람 몸이든 짐승이든 묵은 물건이든 가리지 않네. 장승이 넘어져도 끝난 게 아니니 잘 봐 두게.",
-            {
-              "rowId": "3.storyFollowups.0:5477d09bab",
-              "portraitExpression": "base"
-            }
-          ]
-        ],
-        [
-          [
-            "설오",
-            "장승에서 혼이 빠져나오면 어르신 쪽으로 몰면 됩니까?",
-            {
-              "rowId": "3.storyFollowups.1:d38f5c327c",
-              "portraitExpression": "base"
-            }
-          ],
-          [
-            "담허",
-            "그래, 바닥에 받이진을 펴 두었네. 저 원 안으로 끌어들이면 산 사람한테는 못 붙을 걸세.",
-            {
-              "rowId": "3.storyFollowups.1:0b5f1c8959",
-              "portraitExpression": "base"
-            }
-          ],
-          [
-            "설오",
-            "알겠습니다. 나무가 갈라지는 대로 신호하십시오.",
-            {
-              "rowId": "3.storyFollowups.1:ee10d2aad1",
-              "portraitExpression": "base"
-            }
-          ],
-          [
-            "담허",
-            "움막 안쪽도 조심하게. 싸우다 장부까지 물에 처박히면 큰일이니.",
-            {
-              "rowId": "3.storyFollowups.1:07174989a6",
               "portraitExpression": "base"
             }
           ]
         ]
       ],
       "narration": [
-        "홍만은 이미 세상을 떠났다. 설오와 담허는 연실이 일러 준 서낭나루의 움막으로 장부를 찾으러 왔다."
+        "홍만의 움막은 서낭나루 축대 위에 있다. 나루에는 배를 부르는 사람도, 노를 젓는 사람도 없다."
       ],
       "storySummary": "서낭나루에서 찾은 홍만의 장부에는 북쪽 산사람 열셋, 그중 아이 둘이 적혀 있었다. 연목 주막에서 하룻밤을 묵은 뒤 북문으로 향했다는 기록이다. 피란민을 지키던 무사 휘겸은 북문으로 먼저 떠났다.",
-      "guide": "움막의 기록함에서 홍만의 장부를 챙기세요. 홍만이 남긴 행선지를 동행과 확인합니다.",
-      "goal": "서낭나루의 홍만 움막에서 장부 회수",
+      "guide": "축대 위 움막에서 홍만의 장부를 찾아 휘겸이 지키는 계단 머리로 돌아갑니다. 나루장승은 물가를 등지고 있습니다. 앞은 단단하고 등은 갈라졌으니, 나무다리나 자갈섬으로 돌아가면 등이 보입니다.",
+      "goal": "홍만의 장부를 찾아 휘겸에게 돌아가기",
       "narrationArt": "ferry"
     },
     "4": {
@@ -6977,7 +7148,7 @@
     "3.events.midboss-stage3-seen": [
       [
         "휘겸",
-        "저 장승이오! 움막 쪽으로 기어 올라오지 못하게 화살로 견제해 주시오!",
+        "앞은 통나무라 날이 박히질 않소! 등이 썩어 갈라졌으니, 물가로 돌아가서 치시오!",
         {
           "storyId": "act1-v6:event-3-midboss-stage3-seen",
           "storyTitle": "나루의 남은 장부 · 침수된 나루장승",
@@ -6990,7 +7161,7 @@
     "3.events.dock-beasts": [
       [
         "설오",
-        "움막 뒤 물가에서 짐승이 뛰쳐나왔다. 장부를 챙기고 길을 비키자.",
+        "축대 아래에서 짐승들이 올라옵니다. 휘겸 나리가 계신 계단으로 돌아가겠습니다.",
         {
           "storyId": "act1-v6:event-3-dock-beasts",
           "storyTitle": "나루의 남은 장부 · 움막으로 가는 길",
@@ -7003,7 +7174,7 @@
     "3.events.transfer": [
       [
         "설오",
-        "움막 처마 밑에 매단 붉은 실이 떨립니다. 저 줄에도 혼이 걸려 있는 겁니까?",
+        "처마에 걸린 붉은 실이 바람도 없이 떨립니다. 저 줄에도 혼이 걸려 있는 겁니까?",
         {
           "focus": "interact",
           "storyId": "act1-v6:event-3-transfer",
@@ -7028,7 +7199,7 @@
       ],
       [
         "담허",
-        "그래, 사람한테 덮치지 못하게 누군가 매듭으로 묶어 둔 게야. 누가 걸었는지 알기 전엔 손대지 말게. 끊어지면 받을 진도 더 있어야 해.",
+        "그래, 사람한테 덮치지 못하게 누군가 매듭으로 묶어 둔 게야. 누가 걸었는지 알기 전엔 손대지 말게.",
         {
           "storyId": "act1-v6:event-3-transfer",
           "storyTitle": "나루의 남은 장부 · 몸과 그릇",
@@ -7555,7 +7726,7 @@
     "interaction.ledger": [
       [
         "기록",
-        "북쪽 산사람 열셋 · 아이 둘 포함\n연목 주막에서 하룻밤 → 다음 날 북문",
+        "긴 금 열하나, 짧은 금 둘.\n연목 주막에서 하룻밤 → 다음 날 북문",
         {
           "kind": "document",
           "documentId": "hongman-ledger",
@@ -7570,7 +7741,7 @@
       ],
       [
         "설오",
-        "열셋, 아이 둘… 맞습니다. 우리 마을 사람들입니다.",
+        "짧은 금 둘은 아이들입니다. 모두 열셋…… 맞습니다. 우리 마을 사람들입니다.",
         {
           "storyId": "act1-v6:ledger",
           "storyTitle": "홍만의 장부",
@@ -8067,6 +8238,38 @@
           "portraitExpression": "emotion.concern"
         }
       ]
+    ],
+    "3.trace-socket": [
+      [
+        "설오",
+        "구덩이 흙이 아직 젖어 있습니다. 통째로 끌린 자국이 물가까지 이어집니다.",
+        {
+          "rowId": "3.trace-socket:mud"
+        }
+      ],
+      [
+        "담허",
+        "셋이 지키던 나루에 둘만 남았구먼.",
+        {
+          "rowId": "3.trace-socket:two"
+        }
+      ]
+    ],
+    "3.trace-supper": [
+      [
+        "설오",
+        "국에 아직 온기가 있습니다. 숟가락을 놓고 그대로 뛰쳐나갔군요.",
+        {
+          "rowId": "3.trace-supper:warm"
+        }
+      ],
+      [
+        "담허",
+        "살아서 나갔으면 됐네. 그릇이야 또 씻으면 되지.",
+        {
+          "rowId": "3.trace-supper:bowls"
+        }
+      ]
     ]
   },
   "arrivals": {
@@ -8127,7 +8330,7 @@
     "3": [
       [
         "서술",
-        "연목 사람들이 서낭나루라 부르는 물가에 닿았다. 길손이 천을 묶어 두던 둑 너머로 홍만의 움막이 보였다.",
+        "해가 기울 무렵, 강이 마을을 감아 도는 서낭나루에 닿았다. 연실이 일러 준 홍만의 움막은 저 축대 위 어딘가에 있다.",
         {
           "storyId": "rest-interlude-v1-3",
           "storyTitle": "나루의 남은 장부",

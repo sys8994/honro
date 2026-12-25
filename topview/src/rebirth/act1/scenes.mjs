@@ -3,6 +3,7 @@
 // and draws or sounds; it never decides anything in it.
 const files={
   'act1-02':()=>import('./scenes/02.mjs'),
+  'act1-03':()=>import('./scenes/03.mjs'),
 };
 
 // The same hook the pass above the inn uses (m1/pass-art.mjs).
