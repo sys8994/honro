@@ -236,7 +236,15 @@ function mountAim3dSettings(app){
       const note=document.createElement('p');
       note.className='menu-note';
       note.textContent='현장형은 포격 시점에서 패드로 이동하고 전장을 끌어 조준합니다. 전술 버튼으로 전술 조망을 오갑니다.';
-      area.append(note);
+      const pan=document.createElement('div');
+      pan.className='setting';
+      pan.innerHTML='<label for="honro-direct-pan">패닝 방향 반전</label><input id="honro-direct-pan" type="checkbox">';
+      const flip=pan.lastElementChild;
+      flip.checked=settings.directPanInvert===true;
+      flip.onchange=()=>app.setViewPreference('directPanInvert',flip.checked);
+      pan.hidden=style.value!=='direct';
+      style.addEventListener('change',()=>{pan.hidden=style.value!=='direct';});
+      area.append(note,pan);
     }
     style.onchange=()=>{
       app.cancelInput();

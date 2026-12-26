@@ -315,6 +315,11 @@
         settings(page='root') { G.HonroMenuUI.settings(this,page); }
         setViewPreference(key,value) {
             this.profile.settings[key]=value;
+            // Mid-turn, only the preference joins the last committed player turn.
+            if(this.checkpoint&&!this.customMap&&!this.practiceProfile&&!G.HONRO_EMBEDDED&&!G.HonroTopview?.cteEditorTest){
+                this.checkpoint.settings[key]=value;
+                this.writeProfile(this.checkpoint);return;
+            }
             this.persist();
         }
         setDebugDisplay(key,enabled) {
@@ -1324,14 +1329,7 @@
                     const value=G.HonroProfileStore.controlScale(k,v);
                     const output=this.modal.querySelector(`[data-volume-for="${k}"]`);
                     if(output)output.textContent=Math.round(value*100)+'%';
-                    if(k==='desktopHud'||k==='touchHud'){
-                        G.HonroTopview.applyHudScale(this,k,value);
-                        // Persist just this preference on the last committed player turn.
-                        if(this.checkpoint&&!this.customMap&&!this.practiceProfile){
-                            this.profile.settings[k]=this.checkpoint.settings[k]=value;
-                            this.writeProfile(this.checkpoint);return;
-                        }
-                    }
+                    if(k==='desktopHud'||k==='touchHud')G.HonroTopview.applyHudScale(this,k,value);
                     this.setViewPreference(k,value);return;
                 }
                 if (k === 'speed' || k === 'playerSpeed')

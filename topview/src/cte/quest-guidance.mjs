@@ -1,4 +1,4 @@
-import {questGlyphs,questRoles,koreanParticle} from './quest-progress.mjs';
+import {questGlyphs,questRoles,koreanParticle,journeyCondition} from './quest-progress.mjs';
 import {QuestFeedback,questFeedbackLevel} from './quest-feedback.mjs';
 
 const G=globalThis;
@@ -13,7 +13,15 @@ const battleActor=(b,id)=>b.units.find(u=>u.id===id);
 const counter=(value,max,unit)=>({value:Math.max(0,Math.min(value,max)),max,unit});
 const targetHp=(u,unit)=>counter(Math.ceil(u.hp),Math.ceil(u.maxHp||u.hp),unit);
 
-export function bindQuestPlan(b,plan,fresh=false){if(plan)plans.set(b,{plan,fresh});}
+export function bindQuestPlan(b,plan,fresh=false){
+  if(!plan)return;
+  const steps=G.HonroAct2Journey?.active(b)?G.HonroAct2Journey.steps(b):[];
+  const told=row=>{
+    const step=row.type==='journey'&&!row.condition&&steps.find(s=>s.id===row.id);
+    return step?{...row,condition:journeyCondition(step)}:row;
+  };
+  plans.set(b,{plan:plan.map(phase=>phase.map(told)),fresh});
+}
 export const hasQuestPlan=b=>plans.has(b);
 export function questStartsDialogue(b,id){
   const step=plans.get(b)?.plan[0].find(row=>row.type==='dialogue');
