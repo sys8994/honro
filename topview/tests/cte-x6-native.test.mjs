@@ -100,22 +100,12 @@ test('X6 native aim preview and the live projectile stop on the same rock; the f
   }
 });
 
-test('X6 tactical arm stops before embedded rock and the cave roof; structural rock is never opened',async()=>{
-  const {tacticalCutawayTarget,tacticalArmReach}=await import('../src/world3d-camera-cutaway.mjs');
-  // Camera position is Three.js space: x, height, y.
-  const eye=(p,rise)=>({x:p.x,y:p.z+rise,z:p.y+5});
-  // CAMERA_BOUNDS 2026-12-14: rock between eye and actor stays opaque.
-  assert.equal(tacticalCutawayTarget(world.collision,eye(underArch,22),underArch,1.75,.24),null,'actor under the arch');
-  assert.equal(tacticalCutawayTarget(world.collision,eye(chamber,24),chamber,1.75,.24),null,'actor in the cave');
-  assert.equal(tacticalCutawayTarget(world.collision,eye(archTop,12),archTop,1.75,.24),null,'actor on top of the arch is in plain view');
-  for(const [label,p,rise,open] of [['under the arch',underArch,22,false],['in the cave',chamber,24,false],['on the arch',archTop,12,true]]){
+test('X6 tactical arm keeps its length under rock, and only what is hidden asks for the sight window',async()=>{
+  const {sightHidden,tacticalArmReach}=await import('../src/world3d-camera-cutaway.mjs');
+  for(const [label,p,rise,hidden] of [['under the arch',underArch,22,true],['in the cave',chamber,24,true],['on the arch',archTop,12,false]]){
     const start={...p,z:p.z+.35},end={x:p.x,y:p.y+5,z:p.z+rise};
-    const t=tacticalArmReach(world.collision,start,end);
-    const at={x:start.x+(end.x-start.x)*t,y:start.y+(end.y-start.y)*t,z:start.z+(end.z-start.z)*t};
-    if(open)assert.equal(t,1,label);
-    else assert.ok(t<1,label+' arm is shortened');
-    assert.equal(world.collision.solidAt(at),false,label+' eye in free space');
-    assert.equal(world.collision.occluded(start,at,0,f=>f.kind!=='water'),false,label+' sees its focus');
+    assert.equal(tacticalArmReach(world.collision,start,end),1,label);
+    assert.equal(sightHidden(world.collision,end,[{...p,z:p.z+1}]),hidden,label);
   }
 });
 
@@ -139,8 +129,6 @@ test('06 native engine uses the full campaign field: under and over the arch, bo
   const restore=state=>JSON.parse(JSON.stringify(state));
   const save=restore(b),resumed=new Engine(save,()=>{});
   assert.ok(gap(resumed.actorWorld(resumed.unit(hero.id)),low)<.005);
-  const {tacticalArmReach}=await import('../src/world3d-camera-cutaway.mjs');
-  assert.ok(tacticalArmReach(index,{...low,z:low.z+.35},{x:49.8,y:17.4,z:30})<1,'the arm stays under the arch');
   const pitch=80,power=.8,skill='A01',hp=foe.hp;
   const prediction=e.predict(hero,C.SKILLS[skill],0,power,undefined,true,false,pitch);
   let hit;

@@ -5,19 +5,27 @@ const edge=.32;
 const fadeTime=.16;
 const {lerp,smoothstep}=THREE.MathUtils;
 
-// Ground, cliffs and closed terrain bodies. The tactical arm stops at them
-// and the tactical mask never opens them, on screen or for picking
-// (CAMERA_BOUNDS 2026-12-14). Rear aim and chase keep their local mask.
+// Ground, cliffs and closed terrain bodies. The mask round an actor never opens
+// them in the tactical view. The sight window (TERRAIN-PLAY 2026-12-26) opens
+// rock bodies, the earth only where one looks out from inside it, and props that
+// hang or stand overhead. Rear aim and chase keep their local mask. Physics knows none of it.
 const STRUCTURAL=new Set(['terrainBody','ground','valley','cliff','bank','ramp','stairs','riser','riverbed']);
 export const structuralTerrain=face=>STRUCTURAL.has(face.kind);
+const bodyRock=face=>face.kind==='terrainBody';
+const earthen=face=>structuralTerrain(face)&&!bodyRock(face);
+const roleOf=face=>bodyRock(face)?'rock':structuralTerrain(face)?'earth':'prop';
+// Half axes of the sight window in shares of the half screen: what lies outside
+// stays rock, so a cave keeps its walls and its ceiling round the view.
+const sightTime=.2,oval=[.90,.94],hanging=2.4;
 
 // `clean` opens the shoulder corridor completely with a narrow rim, for a frame
 // sharp enough to show the remaining dots as noise.
 export function createCameraCutaway({clean=false}={}){
   const eye=new THREE.Vector3(),axis=new THREE.Vector3();
-  const shape=new THREE.Vector4(); // corridor length, near width, protected floor, fade strength
-  const rear=new THREE.Vector4(); // XZ rear direction, plane through actor, tactical end width (0 = aim)
-  const uniforms={cutEye:{value:eye},cutAxis:{value:axis},cutShape:{value:shape},cutRear:{value:rear}};
+  const shape=new THREE.Vector4(0,0,0,0); // corridor length, near width, protected floor, fade strength
+  const rear=new THREE.Vector4(0,0,0,0); // XZ rear direction, plane through actor, tactical end width (0 = aim)
+  const sight=new THREE.Vector4(),clip=new THREE.Matrix4(),seen=new THREE.Vector4(); // floor, depth of the look point, strength
+  const uniforms={cutEye:{value:eye},cutAxis:{value:axis},cutShape:{value:shape},cutRear:{value:rear},cutSight:{value:sight},cutClip:{value:clip}};
   let strength=0,nearWidth=.72;
 
   function update(position,target,progress,inside,dt,reducedMotion){
@@ -44,10 +52,25 @@ export function createCameraCutaway({clean=false}={}){
     shape.set(length,tactical?.48:nearWidth,target.floor,strength);
   }
 
-  // `structural` is a collision face or a flag for a structural surface.
-  function faded(x,y,z,structural=false){
+  // `window`: {floor,depth,hidden} of the look point, or null for another lens.
+  function look(camera,window,dt,reducedMotion){
+    const step=reducedMotion?1:dt/sightTime;
+    sight.z+=THREE.MathUtils.clamp((window?.hidden?1:0)-sight.z,-step,step);
+    if(window){sight.x=window.floor;sight.y=window.depth;}
+    clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+  }
+  function sighted(x,y,z,role,back){
+    if(!(sight.z>.5)||y<=sight.x+(role==='prop'?hanging:.26)||role==='earth'&&!back)return false;
+    seen.set(x,y,z,1).applyMatrix4(clip);
+    return seen.w>0&&seen.w<sight.y-.35&&Math.hypot(seen.x/seen.w/oval[0],seen.y/seen.w/oval[1])<sight.z*.96;
+  }
+
+  // `role` is a collision face or 'rock', 'earth', 'prop'; `back` a surface seen from behind.
+  function faded(x,y,z,role='prop',back=false){
+    if(typeof role==='object')role=roleOf(role);
+    if(sighted(x,y,z,role,back))return true;
     if(!shape.w||y<=shape.z)return false;
-    if(rear.w&&(typeof structural==='object'?STRUCTURAL.has(structural?.kind):structural))return false;
+    if(rear.w&&role!=='prop')return false;
     const dx=x-eye.x,dy=y-eye.y,dz=z-eye.z;
     const along=dx*axis.x+dy*axis.y+dz*axis.z;
     const behind=x*rear.x+z*rear.y-rear.z;
@@ -59,16 +82,17 @@ export function createCameraCutaway({clean=false}={}){
     return (1-coverage)*shape.w*mask>.40;
   }
 
-  function install(material,structural=false){
+  function install(material,role='prop'){
+    const structural=role!=='prop';
     const compile=material.onBeforeCompile;
     const key=material.customProgramCacheKey();
-    material.customProgramCacheKey=()=>`${key}|camera-cutaway${structural?'|structural':''}${clean?'|clean':''}`;
+    material.customProgramCacheKey=()=>`${key}|camera-cutaway|${role}${clean?'|clean':''}`;
     material.onBeforeCompile=function(shader,renderer){
       compile.call(this,shader,renderer);
       Object.assign(shader.uniforms,uniforms);
-      shader.vertexShader=`varying vec3 vCutWorld; uniform vec4 cutShape;\n${shader.vertexShader}`.replace('#include <project_vertex>',`
+      shader.vertexShader=`varying vec3 vCutWorld; uniform vec4 cutShape,cutSight;\n${shader.vertexShader}`.replace('#include <project_vertex>',`
         vCutWorld=vec3(0.0);
-        if(cutShape.w>0.0){
+        if(cutShape.w>0.0||cutSight.z>0.0){
           vec4 cutWorld=vec4(transformed,1.0);
           #ifdef USE_BATCHING
             cutWorld=batchingMatrix*cutWorld;
@@ -81,12 +105,20 @@ export function createCameraCutaway({clean=false}={}){
         #include <project_vertex>`);
       shader.fragmentShader=`${structural?'#define CUT_STRUCTURAL\n':''}varying vec3 vCutWorld;
         uniform vec3 cutEye,cutAxis;
-        uniform vec4 cutShape,cutRear;
+        uniform vec4 cutShape,cutRear,cutSight;
+        uniform mat4 cutClip;
         ${shader.fragmentShader}`.replace('#include <alphatest_fragment>',`
         #include <alphatest_fragment>
+        float cutGrain=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
+        if(cutSight.z>0.0 && vCutWorld.y>cutSight.x+${role==='prop'?hanging.toFixed(2):'.12'}${role==='earth'?' && !gl_FrontFacing':''}){
+          vec4 seen=cutClip*vec4(vCutWorld,1.0);
+          float open=(1.0-smoothstep(cutSight.z*.93,cutSight.z,length(seen.xy/seen.w/vec2(${oval}))))*
+            (1.0-smoothstep(cutSight.y-.6,cutSight.y-.1,seen.w))${role==='prop'?'':'*smoothstep(cutSight.x+.12,cutSight.x+.4,vCutWorld.y)'};
+          if(open>cutGrain+.001)discard;
+        }
         bool cutOpen=cutShape.w>0.0 && vCutWorld.y>cutShape.z;
         #ifdef CUT_STRUCTURAL
-          // The tactical mask (cutRear.w>0) never opens structural terrain.
+          // The mask round an actor (cutRear.w>0) never opens structural terrain.
           cutOpen=cutOpen && cutRear.w<=0.0;
         #endif
         if(cutOpen){
@@ -99,40 +131,34 @@ export function createCameraCutaway({clean=false}={}){
             float mask=(1.0-smoothstep(radius-${clean?'(cutRear.w>0.0?'+edge+':.15)':edge},radius,distanceToAxis))*
               (cutRear.w>0.0?1.0:smoothstep(0.0,.26,behind))*smoothstep(cutShape.z,cutShape.z+.25,vCutWorld.y);
             // Fixed screen coverage, shared by all layers so opacity doesn't stack.
-            float threshold=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
-            if(threshold>1.0-${clean?`(cutRear.w>0.0?${1-coverage}:1.0)`:1-coverage}*cutShape.w*mask)discard;
+            if(cutGrain>1.0-${clean?`(cutRear.w>0.0?${1-coverage}:1.0)`:1-coverage}*cutShape.w*mask)discard;
           }
         }`);
     };
   }
 
-  return {update,faded,install,get tactical(){return rear.w>0&&shape.w>0;},get active(){return shape.w>0;}};
+  return {update,look,faded,install,get tactical(){return rear.w>0&&shape.w>0||sight.z>0;},get active(){return shape.w>0||sight.z>0;},get window(){return sight.z;}};
 }
 
 
-// Physical tactical arm (CAMERA_BOUNDS 2026-12-14): the fraction of the arm
-// from the focus (start) to the requested eye (end) that a small sphere can
-// travel through free space before structural terrain. Simulation XYZ.
-// A focus inside rock has no arm: null, and the caller decides.
+// The share of the arm from the look point (start) to the wanted eye (end) that
+// a small sphere travels before the earth itself. Rock bodies do not hold the
+// arm: the sight window opens them. Simulation XYZ.
 export function tacticalArmReach(collision,start,end,radius=.2){
   if(!collision?.sweep)return 1;
-  if(collision.solidAt(start,structuralTerrain))return null;
-  // Beside a steep slope or a wall the sphere grazes the face it slides
-  // along; a real obstacle across the arm stops a thinner sphere (still wider
-  // than the near plane) almost as early. Only a grazing contact lets the
-  // thin sphere go clearly further, and then it measures the arm (CAM-P0).
-  let hit=collision.sweep(start,end,radius,structuralTerrain);
+  // Beside a steep slope the sphere grazes the face it slides along; only a
+  // grazing contact lets a thinner sphere go clearly further.
+  let hit=collision.sweep(start,end,radius,earthen);
   if(hit&&radius>.1){
     const length=Math.hypot(end.x-start.x,end.y-start.y,end.z-start.z);
-    const thin=collision.sweep(start,end,.1,structuralTerrain);
+    const thin=collision.sweep(start,end,.1,earthen);
     if(!thin||(thin.t-hit.t)*length>1)hit=thin;
   }
   return hit?Math.max(0,hit.t-.01):1;
 }
 
-// CAM-P0 (2026-12-15): the least pitch from `requested` up to `max` whose
-// whole arm is free (`reachAt(pitch)===1`): coarse 6 degree steps, then
-// halving. null when no tilt clears it (a roof, a leaning wall).
+// The least pitch from `requested` up to `max` whose whole arm is free: coarse
+// 6 degree steps, then halving. null when no tilt up to there clears it.
 export function tacticalClearTilt(reachAt,requested,max=80*Math.PI/180){
   if(reachAt(requested)===1)return requested;
   let low=requested,clear=null;
@@ -144,88 +170,24 @@ export function tacticalClearTilt(reachAt,requested,max=80*Math.PI/180){
   return clear;
 }
 
-// Under the rock of a cave (`roofs.under`) no tilt upwards clears the arm. The
-// eye goes the other way: it hangs low and looks along beneath the ceiling, at
-// `rest` where the arm is free and lower where the rock comes down. With a wall
-// close behind it climbs that wall as far as the ceiling lets it. Returns the
-// pitch with the longest arm, preferring the one nearest to `rest`.
-export const roofRest=30*Math.PI/180,roofLeast=15*Math.PI/180;
-export function tacticalRoofTilt(reachAt,requested,rest=roofRest,least=roofLeast){
-  const top=Math.min(requested,rest);let best=top,most=-1;
-  for(let p=top;p>=least-1e-6;p-=(top-least)/5||1){
-    const reach=reachAt(p);
-    if(reach===null)return top;
-    if(reach>most+.06){most=reach;best=p;}
-    if(reach===1)return best;
-  }
-  if(most<.45)for(let p=top+.12;p<1.31;p+=.12){const reach=reachAt(p)??0;if(reach>most+.06){most=reach;best=p;}}
-  return best;
-}
-
-// No structural roof within `height` above this point (a cave, a rock lip
-// over a gap). A leaning spire or an arch high overhead is not a roof.
+// No structural roof within `height` above this point (a cave, a rock lip over a gap).
 export const openSky=(collision,point,height=8)=>!structureBetween(collision,point,{...point,z:point.z+height});
 
-// Terrain bodies marked `overhead` are the roof of a cave. The tactical eye of
-// a focus below one stays below it, also through a skylight: `reach` is the
-// share of an arm that does not rise past the roof's upper side, `under` tells
-// whether that rock hangs over a point and `within` counts a skylight as cave. null on a map without a roof.
-export function overheadRoofs(packet,collision,margin=.6){
-  const ids=new Set(packet?.cte?.overheadBodyIds??[]);
-  if(!ids.size||!collision)return null;
-  const roofs=new Map();
-  for(const {id,points} of packet.collision.surfaces){
-    if(!ids.has(id))continue;
-    if(!roofs.has(id))roofs.set(id,{box:[Infinity,Infinity,-Infinity,-Infinity],crown:[],top:Infinity});
-    const {box,crown}=roofs.get(id);
-    for(let i=0;i<points.length;i+=9){
-      const [ax,ay,az,bx,by,bz,cx,cy,cz]=[0,1,2,3,4,5,6,7,8].map(k=>points[i+k]);
-      box[0]=Math.min(box[0],ax,bx,cx);box[1]=Math.min(box[1],ay,by,cy);
-      box[2]=Math.max(box[2],ax,bx,cx);box[3]=Math.max(box[3],ay,by,cy);
-      const nx=(by-ay)*(cz-az)-(bz-az)*(cy-ay),ny=(bz-az)*(cx-ax)-(bx-ax)*(cz-az),nz=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);
-      if(nz>.7*Math.hypot(nx,ny,nz))crown.push([(az+bz+cz)/3,nz]);
-    }
+// Does rock hide the played ground? The eye inside rock or earth, rock before
+// the look point or the actor, or before two of the four sides round them.
+export function sightHidden(collision,eye,points,reach=2.2){
+  if(!collision?.occluded)return false;
+  const hidden=p=>collision.occluded(eye,p,0,bodyRock)||collision.occluded(p,eye,0,structuralTerrain);
+  if(collision.solidAt(eye,structuralTerrain)||points.some(hidden))return true;
+  // Under a built roof that also hides the actor: a pavilion, a hut.
+  const body=points[1],built=f=>f.kind==='prop';
+  if(body&&collision.sweep(body,{...body,z:body.z+7},0,f=>built(f)&&f.n.z<0)&&collision.occluded(eye,body,0,built))return true;
+  const [q]=points;let n=0;
+  for(const [x,y] of [[reach,0],[-reach,0],[0,reach],[0,-reach]]){
+    const p={x:q.x+x,y:q.y+y,z:q.z};
+    if(!collision.solidAt(p,structuralTerrain)&&hidden(p)&&++n>1)return true;
   }
-  for(const roof of roofs.values()){
-    // Slivers around a skylight do not lower the whole roof.
-    roof.crown.sort((a,b)=>a[0]-b[0]);
-    let left=.05*roof.crown.reduce((sum,[,area])=>sum+area,0);
-    for(const [z,area] of roof.crown){roof.top=z;if((left-=area)<=0)break;}
-  }
-  // What hangs from a roof ends inside its rock: it goes up as far as the roof does.
-  const rows=[...roofs.values()],tops=rows.map(({box:[a,b,c,d]})=>Math.max(...rows.filter(r=>r.top<Infinity&&r.box[0]<=c&&r.box[2]>=a&&r.box[1]<=d&&r.box[3]>=b).map(r=>r.top)));
-  rows.forEach((r,i)=>{if(r.top<Infinity)r.top=tops[i];});
-  const hangs=f=>f.kind==='terrainBody'&&ids.has(f.id);
-  return {
-    under:p=>collision.occluded(p,{...p,z:p.z+400},0,hangs),
-    // Below a skylight one is still in the cave: rock most of the way round counts.
-    within(p){
-      const rock=(x,y)=>this.under({...p,x:p.x+x,y:p.y+y});
-      if(rock(0,0))return true;
-      if(!rows.some(({box:[a,b,c,d],top})=>p.x>a&&p.x<c&&p.y>b&&p.y<d&&p.z<top))return false;
-      let n=0;for(let i=0;i<8;i++)n+=rock(Math.cos(i*Math.PI/4)*9,Math.sin(i*Math.PI/4)*9);
-      return n>5;
-    },
-    reach(start,end){
-      let reach=1;
-      const dx=end.x-start.x,dy=end.y-start.y,dz=end.z-start.z;
-      for(const {box,top} of roofs.values()){
-        const level=top-margin;
-        if(!Number.isFinite(level)||start.z>=level||end.z<=level)continue;
-        let from=(level-start.z)/dz,to=1;
-        for(const [a,d,lo,hi] of [[start.x,dx,box[0],box[2]],[start.y,dy,box[1],box[3]]]){
-          if(Math.abs(d)<1e-9){if(a<lo||a>hi)to=-1;continue;}
-          const s=(lo-a)/d,t=(hi-a)/d;
-          from=Math.max(from,Math.min(s,t));to=Math.min(to,Math.max(s,t));
-        }
-        // From beneath the roof the eye may not leave past its rim above it either.
-        const beneath=start.x>=box[0]&&start.x<=box[2]&&start.y>=box[1]&&start.y<=box[3];
-        if(beneath)reach=Math.min(reach,(level-start.z)/dz);
-        else if(from<to)reach=Math.min(reach,Math.max(0,from));
-      }
-      return reach;
-    },
-  };
+  return false;
 }
 
 // Whether structural terrain lies between two points, in either direction
@@ -244,15 +206,15 @@ export function observedLayer(spans,reference){
 
 // Gate the shared mask by actual physical eye-to-body intersection. Only the
 // visual mask/picking consult it; the collision packet is never modified.
-// Structural rock between the eye and the actor is a real occlusion: the
-// tactical mask opens only props, decks and foliage. Needles are in no
+// Earth between the eye and the actor is a real occlusion and rock is the sight
+// window's: this mask opens only props, decks and foliage. Needles are in no
 // collision packet; `veiled(eye,body)` answers for them where a map can tell.
 export function tacticalCutawayTarget(collision,position,foot,height,radius,veiled){
   if(!collision||!foot||!Number.isFinite(height)||height<=0)return null;
   const eye={x:position.x,y:position.z,z:position.y};
   const center={...foot,z:foot.z+height*.6};
   if(!collision.occluded(eye,center,0,f=>f.kind!=='water')&&!veiled?.(eye,center))return null;
-  if(collision.occluded(eye,center,0,structuralTerrain))return null;
+  if(collision.occluded(eye,center,0,earthen))return null;
   return {point:new THREE.Vector3(center.x,center.z,center.y),floor:foot.z+.035,
     tactical:true,width:Math.max(.68,Math.min(1.25,Math.hypot(radius||.28,height*.52)+.2))};
 }

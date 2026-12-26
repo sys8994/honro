@@ -63,7 +63,7 @@ export function createWorldCombat(map,packet,index){
   // rounded to 10 μm. Resolve contact at a shared edge within that precision.
   const collision=index??buildWorldCollision(packet,map.meta.map3 ? .00002 : 0);
   const xy=worldCoordinates(map,packet,collision);
-  const result={...xy,collision,veils:packet.campaign?.manifest?.veils??[],bends:packet.campaign?.manifest?.bends??[],support:collision.support,waterfall:packet.falls?.find(fall=>fall.target),step:HPX_STEP,
+  const result={...xy,anchors:map.anchors,cell:map.cell,collision,veils:packet.campaign?.manifest?.veils??[],bends:packet.campaign?.manifest?.bends??[],support:collision.support,waterfall:packet.falls?.find(fall=>fall.target),step:HPX_STEP,
     ...(packet.cte?{cte:packet.cte,movement:createCteMovement(packet,collision),placements:packet.placements}:null)};
   if(packet.cte?.solidSceneryVersion)result.scenery=createSceneryField(packet,result);
   // Path lamps and log chutes of the first pass; null on every other map.

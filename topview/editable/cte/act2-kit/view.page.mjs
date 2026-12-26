@@ -32,16 +32,16 @@ export async function open(look,flags={}){
   const [report,,canopy]=await Promise.all([
     buildWorldProps(map,props,terrain,finish,null,{shadows:true,animatedMounts:true,dynamicGroup:dynamic,artSet:rebirth?.props}),
     terrain.ready,prepareForestCanopy()]);
-  const cutaway=cut.createCameraCutaway({clean:!!rebirth}),structural=new Set(),materials=new Set();
+  const cutaway=cut.createCameraCutaway({clean:!!rebirth}),roles=new Map(),materials=new Set();
   const openable=new Set(['water','cteDeck','caveDeckTimber','caveDeckStone','bridgeSupport']);
   landscape.traverse(o=>{
     if(!o.isMesh)return;
     if(o.userData.terrain!=='water'&&o.material.isMeshStandardMaterial)materials.add(o.material);
-    if(o.userData.terrain&&!openable.has(o.userData.terrain))structural.add(o.material);
+    if(o.userData.terrain&&!openable.has(o.userData.terrain))roles.set(o.material,o.userData.terrain==='bodyRock'?'rock':'earth');
   });
   report.installCutaway?.(cutaway.install);
-  const depth=rebirth?.terrain.prepass(landscape,cutaway,structural);
-  for(const m of materials)if(!depth?.has(m))cutaway.install(m,structural.has(m));
+  const depth=rebirth?.terrain.prepass(landscape,cutaway,roles);
+  for(const m of materials)if(!depth?.has(m))cutaway.install(m,roles.get(m));
   const canvas=document.createElement('canvas');document.body.append(canvas);
   const renderer=new THREE.WebGLRenderer({canvas,antialias:!rebirth,preserveDrawingBuffer:true,alpha:true});
   renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -74,16 +74,16 @@ export function shoot({at,z,surfaceId,mode='tactical',yaw=0,pitch,zoom=1,eye,tar
   const lens=new THREE.PerspectiveCamera(fov??(mode==='tactical'?38:50),w/h,.08,260),note={};
   let focus=null;
   if(mode==='tactical'){
-    const shot=tacticalEye(packet,collision,foot,{yaw,pitch,distance:(h>=w?23:16.3)/zoom});
+    const shot=tacticalEye(collision,foot,{yaw,pitch,distance:(h>=w?23:16.3)/zoom});
     focus=new THREE.Vector3(shot.focus.x,shot.focus.z,shot.focus.y);
     lens.position.set(shot.eye.x,shot.eye.z,shot.eye.y);lens.lookAt(focus);
-    Object.assign(note,{arm:shot.arm,wanted:+shot.wanted.toFixed(1),pitch:shot.pitch});
+    Object.assign(note,{pitch:shot.pitch,hidden:shot.hidden});
   }else if(eye){
     lens.position.set(eye[0],eye[2],eye[1]);lens.lookAt(target[0],target[2],target[1]);
   }else{ // eye level, just behind the shoulder
     const turn=yaw*rad,p=(pitch??4)*rad,back=mode==='far'?9:3.4,side=.5;
     const head={x:foot.x+Math.cos(turn)*side,y:foot.y-Math.sin(turn)*side,z:foot.z+1.75},behind={x:head.x+Math.sin(turn)*back,y:head.y+Math.cos(turn)*back,z:head.z-.2+back*Math.sin(p)};
-    const t=cut.tacticalArmReach(collision,head,behind)??0;
+    const t=Math.max(0,(collision.sweep(head,behind,.2,cut.structuralTerrain)?.t??1.01)-.01);
     lens.position.set(head.x+(behind.x-head.x)*t,head.z+(behind.z-head.z)*t,head.y+(behind.y-head.y)*t);
     lens.lookAt(foot.x-Math.sin(turn)*20,foot.z+1.5-20*Math.tan(p),foot.y-Math.cos(turn)*20);
   }
@@ -92,6 +92,7 @@ export function shoot({at,z,surfaceId,mode='tactical',yaw=0,pitch,zoom=1,eye,tar
   if(rebirth&&Number.isFinite(late))rebirth.late=late;
   const target3=focus&&foot?cut.tacticalCutawayTarget(collision,lens.position,foot,1.72,.3,rebirth?.props.veiled):null;
   cutaway.update(lens.position,target3,1,0,1,true);
+  cutaway.look(lens,focus?{floor:foot.z,depth:lens.position.distanceTo(focus),hidden:note.hidden}:null,1,true);
   report.updateCamera?.(lens,h);
   terrain.update(time,false);
   world.updateMatrixWorld(true);

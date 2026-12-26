@@ -2,6 +2,8 @@ import {captureMotionTick} from './motion-presentation.mjs';
 import {actorPhysicalProfile,fixedMovementObstacle,frictionAt,HPX_GRAVITY,HPX_REVISION,HPX_MOTOR_RESPONSE} from './hpx-parameters.mjs';
 import {advanceBodyPlan,applyBodyImpulse,bodyPlanOffset,contactImpulse,finishBodyStep,groundMotorMargin,HPX_TOI_EPSILON as toiEpsilon,impactDamage,impactSupport,canJumpBody,jumpBody,makeBody,nearbySupport,planBody,staticBodyContact,supportContactImpulse} from './hpx-body.mjs';
 import {playBoundaryExit} from './cte/movement.mjs';
+import {createFooting} from './hpx-footing.mjs';
+import {createRefuge} from './hpx-refuge.mjs';
 import {chooseDeathPose,corpseHeading,deathTurnSeconds,partyIdentity,actorIdentity} from './actor-geometry.mjs';
 
 const point=(x,y,z=0)=>({x,y,z});
@@ -202,6 +204,19 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     const maximum=Math.max(0,start?excess(start):0)+.001*HPX_GRAVITY;
     return floor=>excess(floor)>maximum;
   }
+  const footing=createFooting({support,deep:floor=>isDeep(floor),
+    sweep:(shape,from,to)=>sweepActor(shape,from,to),
+    solid:(a,b)=>engine.sweepTerrain(a,b,0,solid)});
+  // One answer per loaded map, worked out in the idle time of the first turns.
+  function refuge(){
+    if(world.reachable===undefined){
+      const at=Object.values(world.cte&&world.anchors||{}).filter(a=>Number.isFinite(a?.x)&&Number.isFinite(a?.y))
+        .map(a=>({...world.toWorldXY(a.x*world.cell,a.y*world.cell),z:a.z}));
+      if(!at.length)for(const u of engine.b.units)if(!u.dead&&!absent(u)&&!flightActive(u))at.push({...(u.hpx?.safe??u.hpx?.position??engine.authoredActorWorld(u))});
+      world.reachable=world.cte&&at.length?createRefuge(world,at):null;
+    }
+    return world.reachable;
+  }
   const write=(u,body)=>{
     const loc=toLegacy(body.position,body.ground??true);
     if(loc.surfaceId)u.tvCteSupport=loc;
@@ -261,7 +276,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
   function place(u,position,teleport=false,afoot=false) {
     const body=get(u),{gait=0,stroll=0}=motionEvents.get(u)??{};
     motionEvents.set(u,{gait,stroll:stroll+(afoot?speed(delta(position,body.position)):0)});
-    body.position={...position};
+    body.position={...position};delete body.step;
     const floor=support(position.x,position.y,position.z+.005);
     body.ground=floor&&Math.abs(floor.z-position.z)<=.005?floor:null;
     if(body.ground)body.safe={...position};
@@ -513,6 +528,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
   }
   function* prepareRows(dt,split){
     let count=0;
+    if(!engine.previewing)refuge()?.work(1);
     captureMotionTick(engine,tick,motionSeconds);
     motionSeconds+=dt;
     tick++;
@@ -605,7 +621,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
           target.y=Math.min(bounds[3],Math.max(bounds[1],target.y));
         }
       }
-      const moving=prop.invMass&&(input||braking||pull||body.recoil>0||body.quiet<.25||rate>.001||!body.ground&&(!target||speed(delta(start,target))>.04));
+      const moving=prop.invMass&&(input||body.step||braking||pull||body.recoil>0||body.quiet<.25||rate>.001||!body.ground&&(!target||speed(delta(start,target))>.04));
       const shape=engine.actorShape(u,start,false,false,identity);
       shape.origin=start;
       const geometry={support,contactMaterial:wetContact,sweep:(from,to)=>sweepActor(shape,from,to)};
@@ -622,7 +638,12 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       const row={u,body,prop,shape,geometry,start,moving,extent,velocity:body.velocity,input,target,braking,path:0,
         wasGrounded:!!body.ground,startGround:body.ground,previous:{x:u.x,y:u.y},obstacle,forced,external:forceSource,falling};
       if(moving){
-        row.climbed=input&&!forceSource&&!target&&stepEntrance(body,shape,prop,input.velocity,dt);
+        if(body.step&&(forceSource||target||u.dead))delete body.step;
+        row.climbed=!!body.step&&footing.advance(body,dt)||input&&!forceSource&&!target&&stepEntrance(body,shape,prop,input.velocity,dt);
+        // Routes are planned over level supports. Only a hand on the stick or
+        // the keys decides to take a stair.
+        if(!row.climbed&&input&&!input.waypoint&&!input.free&&controlledGroundActor&&!forceSource&&
+          (body.step=footing.stride(body,shape,input.velocity,dt)??undefined))row.climbed=footing.advance(body,dt);
         const wish=pull?delta(pull.at,start):forceSource?undefined:input?.velocity;
         // At rest a living actor can support itself. Only the existing gait
         // owner may brake motion; unowned momentum remains passive.
@@ -647,6 +668,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       if(split&&++count%12===0)yield;
       const {u,body,prop,start,velocity,moving,input,target,geometry,options,climbed,path}=row;
       if(moving&&!climbed){
+        if(options?.groundDrive&&row.wasGrounded&&!row.external&&!u.jumping&&!body.recoil)footing.hold(body,row.shape,start,dt);
         finishBodyStep(body,prop,geometry,dt,start,velocity,{...options,path});
         settleMotion(row,rows,dt);
       }
@@ -658,20 +680,17 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
         row.startGround&&!isDeep(row.startGround)){
         body.position={...start};body.ground=row.startGround;body.velocity=point(0,0,0);deep=false;
       }
-      const voided=body.position.z<lowest;
+      const astray=!u.dead&&prop.invMass&&!prop.flight&&!target&&strayed(row);
+      const voided=body.position.z<lowest||astray;
       if(prop.invMass&&(voided||deep&&!u.dead)){
         environmentFailure(u,body,voided?'void':'water');
         if(voided&&u.dead){body.quiet=.25;body.velocity=point(0,0);body.removed=true;}
         else if(!u.dead){
-          body.position={...body.safe??engine.authoredActorWorld(u)};body.velocity=point(0,0);
-          // Back on their feet where they last stood. Dropped there loose, a
-          // body on a steep bank slides into the same water again without end.
-          const {x,y,z}=body.position,floor=support(x,y,z+.005);
-          body.ground=floor&&Math.abs(floor.z-z)<=.005?floor:null;
-          body.recoil=0;body.pull=null;delete body.cause;
+          returnToFooting(u,body);
         }
       }
-      if(body.ground&&!deep&&body.quiet>=.25&&(!body.safe||body.safe.x!==body.position.x||
+      if(!row.climbed&&!astray)unhang(row,dt);
+      if(body.ground&&!deep&&body.quiet>=.25&&!(body.safe&&body.safe.z-body.position.z>=1.2&&refuge()&&!(world.reachable.ready&&world.reachable.holds(body.position)))&&(!body.safe||body.safe.x!==body.position.x||
         body.safe.y!==body.position.y||body.safe.z!==body.position.z))body.safe={...body.position};
       if(body.ground&&!body.recoil&&!body.pull&&(body.quiet>=.25||body.passive)&&!u.dead)
         delete body.cause;
@@ -787,6 +806,55 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       }
       saveMotion(u);
     }
+  }
+
+  function returnToFooting(u,body){
+    body.position={...body.safe??engine.authoredActorWorld(u)};body.velocity=point(0,0);
+    // Back on their feet where they last stood. Dropped there loose, a
+    // body on a steep bank slides into the same water again without end.
+    const {x,y,z}=body.position,floor=support(x,y,z+.005);
+    body.ground=floor&&Math.abs(floor.z-z)<=.005?floor:null;
+    body.recoil=0;body.pull=null;body.hang=0;delete body.cause;delete body.step;
+    u.jumping=false;
+  }
+  // Fallen out of the chapter: so deep that only a floor nothing leads back
+  // from lies below, or, for whoever is played, already at rest on one.
+  function strayed({u,body,shape}){
+    const from=body.safe;
+    if(!from)return false;
+    const drop=from.z-body.position.z,played=u.side===0&&!u.summoned&&!!partyIdentity(u);
+    const settled=played&&body.ground&&body.quiet>=.25;
+    if(drop<8&&!settled)return false;
+    const places=refuge();
+    if(!places?.ready||places.holds(body.position))return false;
+    // An older record may have kept the bottom itself as the last footing.
+    if(!places.holds(from)){
+      if(!settled)return false;
+      const size={bodyHeight:shape.high-shape.origin.z+shape.radius,bodyRadius:shape.radius};
+      const at=places.nearest(body.position,q=>{
+        const floor=support(q.x,q.y,q.z+.05);
+        return floor&&!isDeep(floor)&&(!world.movement?.canStand||world.movement.canStand(floor,shape.radius,undefined,true,undefined,false,size));
+      });
+      if(!at)return false;
+      body.safe=at;
+    }
+    return true;
+  }
+  // Rounded shoulders can rest on two rocks with air under the sole. Legs find
+  // the nearest foothold; where there is none, one climbs back to the last.
+  function unhang(row,dt){
+    const {u,body,prop,shape,target,start}=row;
+    if(body.ground||u.dead||!prop.invMass||target||body.pull||body.shift||body.recoil>0||body.rush||u.airborne||
+      speed(delta(body.position,start))>.2*dt){body.hang=0;return;}
+    body.hang=(body.hang??0)+dt;
+    if(body.hang<.2)return;
+    body.hang=0;
+    const size={bodyHeight:shape.high-shape.origin.z+shape.radius,bodyRadius:shape.radius};
+    const step=footing.foothold(body,shape,floor=>!world.movement?.canStand||world.movement.canStand(floor,shape.radius,undefined,true,undefined,false,size));
+    body.velocity=point(0,0);body.quiet=0;body.landing=true;
+    body.recovery=step?'foothold':'last-footing';
+    if(step){body.step=step;return;}
+    const {jumping}=u;returnToFooting(u,body);u.jumping=jumping;
   }
 
   const isDeep=floor=>!!floor&&world.movement?.waterDepthLimit!==undefined&&
@@ -1155,6 +1223,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     const body=get(u),prop=profile(u);
     const cost=jumpCost(u)+(edge?.stride??0);
     if(u.moveLeft<cost||!jumpBody(body,prop))return false;
+    delete body.step;
     const receipt=motion(u);
     receipt.airAt=motionSeconds;delete receipt.fallAt;delete receipt.land;
     receipt.jumpCause=body.cause;
@@ -1238,6 +1307,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     const b=u.hpx;
     if(!b||b.removed)return false;
     if(b.pull||b.shift)return true;
+    if(b.step)return true;
     const deciding=engine.b.phase==='enemy'&&(engine.enemyDeciding?.(u)??u.id===engine.b.active)||
       engine.b.phase==='ally'&&engine.groupAction?.(u)?.state==='ready';
     if(deciding&&b.locomoting&&b.recoil===0&&!b.cause&&(b.ground||b.target&&!u.dead))return false;
@@ -1403,6 +1473,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
         body.deathPose=deathPose(u,body,j);
         delete body.deathPosePending;
       }
+      delete body.step;
       applyBodyImpulse(body,profile(u),j,cause);
       if(body.velocity!==before){
         const receipt=motionEvents.get(u)??{};

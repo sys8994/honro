@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {cameraArm,rearArtilleryEye} from '../src/world3d-view.mjs';
-import {createCameraCutaway,tacticalCutawayTarget,layeredCameraFloor,observedLayer,openSky,structuralTerrain,structureBetween,tacticalArmReach,tacticalClearTilt,tacticalRoofTilt,roofRest,roofLeast} from '../src/world3d-camera-cutaway.mjs';
+import {createCameraCutaway,tacticalCutawayTarget,layeredCameraFloor,observedLayer,openSky,sightHidden,structureBetween,tacticalArmReach,tacticalClearTilt} from '../src/world3d-camera-cutaway.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {artilleryCameraPitch,cameraSeesBody,actingFieldUnit,actingMarkerAnchor,unitAt} from '../src/tactical-camera.mjs';
 import {followField} from '../src/field-camera.mjs';
@@ -430,23 +430,23 @@ test('an entry shot acknowledges actual displayed coverage and yields to manual 
 });
 
 test('tactical cutaway is gated by actual occlusion, independent of aim range, and does not change physics',()=>{
-  // A canopy or roof prop opens locally; structural rock never does (CAMERA_BOUNDS 2026-12-14).
+  // A canopy or roof prop opens round the actor; rock is the sight window's.
   const flat=(z,kind='prop')=>({id:'roof',kind,landable:false,points:[0,0,z,10,0,z,0,10,z,10,0,z,10,10,z,0,10,z]});
   const eye=new THREE.Vector3(1,11,1),foot={x:5,y:5,z:0},height=2;
   const clear=field([floor,flat(14)]),blocked=field([floor,flat(5)]);
   assert.equal(tacticalCutawayTarget(clear,eye,foot,height,.3),null);
-  assert.equal(tacticalCutawayTarget(field([floor,flat(5,'terrainBody')]),eye,foot,height,.3),null);
+  assert.equal(tacticalCutawayTarget(field([floor,flat(5,'ground')]),eye,foot,height,.3),null);
   const target=tacticalCutawayTarget(blocked,eye,foot,height,.3);
   assert.ok(target&&eye.distanceTo(target.point)>10.5);
-  // Needles stand in no collision packet. A map that knows them opens the same mask, and rock still does not.
+  // Needles stand in no collision packet. A map that knows them opens the same mask, and the earth still does not.
   assert.deepEqual(tacticalCutawayTarget(clear,eye,foot,height,.3,(from,to)=>from.z===11&&Math.abs(to.z-1.2)<1e-9),target);
   assert.equal(tacticalCutawayTarget(clear,eye,foot,height,.3,()=>false),null);
-  assert.equal(tacticalCutawayTarget(field([floor,flat(5,'terrainBody')]),eye,foot,height,.3,()=>true),null);
+  assert.equal(tacticalCutawayTarget(field([floor,flat(5,'ground')]),eye,foot,height,.3,()=>true),null);
   const mask=createCameraCutaway();mask.update(eye,target,1,0,.2,false);
   const hit=blocked.sweep({x:1,y:1,z:11},{x:5,y:5,z:1.2});
   assert.ok(hit);assert.ok(mask.faded(hit.point.x,hit.point.z,hit.point.y));
   // TCR-Q P1-02: the same mask never opens structural terrain, for drawing or picking.
-  assert.equal(mask.faded(hit.point.x,hit.point.z,hit.point.y,true),false);
+  assert.equal(mask.faded(hit.point.x,hit.point.z,hit.point.y,'rock'),false);
   for(const kind of ['terrainBody','ground','cliff','bank'])assert.equal(mask.faded(hit.point.x,hit.point.z,hit.point.y,{kind}),false);
   for(const kind of ['prop','deck','bridgeTrim'])assert.equal(mask.faded(hit.point.x,hit.point.z,hit.point.y,{kind}),true);
   assert.equal(mask.faded(9,5,9),false);
@@ -468,7 +468,7 @@ test('a free-space tactical eye below an actual compiled cave roof retains the l
   assert.ok(Math.abs(layeredCameraFloor(c,inside.x,inside.y,inside.z).z-spans.at(-1).z)<1e-6);
 });
 
-test('the tactical arm stops under a real compiled cave roof and the focus keeps the observed layer',async()=>{
+test('a real compiled cave: the focus keeps the observed layer, and the arm its length',async()=>{
   const {buildCtePacket}=await import('../src/cte/map.mjs');
   const {createCteX3CaveLab}=await import('../editor/terrain-x3-labs.mjs');
   const c=buildWorldCollision(buildCtePacket(createCteX3CaveLab()));
@@ -479,53 +479,54 @@ test('the tactical arm stops under a real compiled cave roof and the focus keeps
   assert.equal(observedLayer(spans,top+3),top);
   assert.equal(observedLayer(spans,undefined),top);
   assert.equal(observedLayer([],low),undefined);
-  // From the cave floor, a 44 degree arm into the hill (away from the mouth) stops before the roof.
   const start={x:10,y:7.5,z:low+.35},d=30,p=44*Math.PI/180;
-  const end={x:10,y:7.5+Math.cos(p)*d,z:low+Math.sin(p)*d};
-  const t=tacticalArmReach(c,start,end);
-  assert.ok(t>0&&t<1);
-  const eye={x:start.x+(end.x-start.x)*t,y:start.y+(end.y-start.y)*t,z:start.z+(end.z-start.z)*t};
-  assert.ok(eye.z<top,'the eye stays inside the cave');
-  assert.equal(c.solidAt(eye),false);
-  assert.equal(c.occluded(start,eye,0,f=>f.kind!=='water'),false,'focus to eye is free');
-  // From the roof top the same arm is open.
-  const roof={x:10,y:7.5,z:top+.35};
-  assert.equal(tacticalArmReach(c,roof,{...end,z:top+Math.sin(p)*d}),1);
-  // TCR-Q P1-01: a focus blending between layers gets no bypass. In free
-  // space it is swept like any other focus; inside rock it has no arm at all
-  // and the view keeps a valid eye or cuts to the target layer.
-  for(let z=low+.35;z<top+.35;z+=.25){
-    const focus={x:10,y:7.5,z},far={...end,z:z+Math.sin(p)*d},reach=tacticalArmReach(c,focus,far);
-    if(c.solidAt(focus,structuralTerrain)){assert.equal(reach,null,'a focus in rock has no arm');continue;}
-    const at={x:focus.x+(far.x-focus.x)*reach,y:focus.y+(far.y-focus.y)*reach,z:focus.z+(far.z-focus.z)*reach};
-    assert.equal(c.solidAt(at,structuralTerrain),false,'the eye of a free focus is never inside rock');
-    assert.equal(c.occluded(focus,at,0,structuralTerrain),false,'the eye is reached through free space');
-  }
+  const end={x:10,y:7.5+Math.cos(p)*d,z:low+Math.sin(p)*d},roof={x:10,y:7.5,z:top+.35};
+  assert.equal(tacticalArmReach(c,start,end),1);
+  assert.equal(sightHidden(c,end,[start]),true,'the hill over the cave floor opens');
+  assert.equal(sightHidden(c,{...end,z:top+Math.sin(p)*d},[roof]),false,'nothing opens for someone on top of it');
   assert.equal(structureBetween(c,start,roof),true,'cave floor and roof top are separate layers');
   assert.equal(structureBetween(c,start,{...start,z:start.z+1}),false);
-  // Water and props never shorten the arm.
-  const pond={id:'pond',kind:'water',landable:false,points:[0,0,3,10,0,3,0,10,3,10,0,3,10,10,3,0,10,3]};
-  // A ceiling faces down, toward the arm coming up from the focus.
-  const canopy={id:'tree',kind:'prop',landable:false,points:[0,0,3,0,10,3,10,0,3,10,0,3,0,10,3,10,10,3]};
-  assert.equal(tacticalArmReach(field([floor,pond,canopy]),{x:5,y:5,z:.35},{x:5,y:1,z:8}),1);
-  assert.ok(tacticalArmReach(field([floor,{...canopy,kind:'terrainBody'}]),{x:5,y:5,z:.35},{x:5,y:1,z:8})<.5);
+  // Water, props and rock never shorten the arm; the earth itself does.
+  const canopy=kind=>({id:'lid',kind,landable:false,points:[0,0,3,0,10,3,10,0,3,10,0,3,0,10,3,10,10,3]});
+  for(const kind of ['water','prop','terrainBody'])assert.equal(tacticalArmReach(field([floor,canopy(kind)]),{x:5,y:5,z:.35},{x:5,y:1,z:8}),1,kind);
+  assert.ok(tacticalArmReach(field([floor,canopy('ground')]),{x:5,y:5,z:.35},{x:5,y:1,z:8})<.5);
 });
 
-test('structural terrain materials keep the rear mask but skip the tactical mask in the shader',()=>{
-  const mask=createCameraCutaway(),compiled=structural=>{
+test('the sight window opens rock before the look point, inside its oval, and nothing else',()=>{
+  const camera=new THREE.PerspectiveCamera(38,16/9,.1,200);
+  camera.position.set(5,9,12);camera.lookAt(5,0,3);camera.updateMatrixWorld();
+  const mask=createCameraCutaway(),depth=camera.position.distanceTo(new THREE.Vector3(5,0,3)),view=hidden=>({floor:0,depth,hidden});
+  mask.look(camera,view(false),1,true);assert.equal(mask.active,false);
+  mask.look(camera,view(true),.1,false);assert.equal(mask.window,.5,'it opens over a fifth of a second');
+  mask.look(camera,view(true),1,true);assert.equal(mask.tactical,true);
+  const rock={kind:'terrainBody'};
+  assert.equal(mask.faded(5,4,7,rock),true,'rock between the eye and the floor');
+  assert.equal(mask.faded(5,.1,3.5,rock),false,'the floor one stands on stays');
+  assert.equal(mask.faded(5,2,0,rock),false,'the wall behind stays');
+  assert.equal(mask.faded(10,4,7,rock),false,'the walls round the view stay');
+  assert.equal(mask.faded(5,4,7,{kind:'ground'}),false,'a slope is never opened from outside');
+  assert.equal(mask.faded(5,4,7,'earth',true),true,'only for an eye that is in it');
+  assert.equal(mask.faded(5,4,7,{kind:'prop'}),true,'what hangs overhead opens too');
+  assert.equal(mask.faded(5,1.5,4,{kind:'prop'}),false,'what stands beside one does not');
+  mask.look(camera,null,1,true);assert.equal(mask.active,false);
+});
+
+test('rock and earth keep the rear mask but skip the actor mask in the shader, and open by their role',()=>{
+  const mask=createCameraCutaway(),compiled=role=>{
     const material=new THREE.MeshStandardMaterial();
-    mask.install(material,structural);
+    mask.install(material,role);
     const shader={uniforms:{},vertexShader:'#include <project_vertex>',fragmentShader:'#include <alphatest_fragment>'};
     material.onBeforeCompile(shader);
     return {key:material.customProgramCacheKey(),fragment:shader.fragmentShader};
   };
-  const rock=compiled(true),prop=compiled(false);
-  assert.notEqual(rock.key,prop.key);
+  const rock=compiled('rock'),earth=compiled('earth'),prop=compiled('prop');
+  assert.equal(new Set([rock.key,earth.key,prop.key]).size,3);
+  assert.match(earth.fragment,/!gl_FrontFacing/);assert.doesNotMatch(rock.fragment,/gl_FrontFacing/);
   assert.match(rock.fragment,/#define CUT_STRUCTURAL[\s\S]*cutOpen=cutOpen && cutRear\.w<=0\.0/);
   assert.doesNotMatch(prop.fragment,/#define CUT_STRUCTURAL/);
 });
 
-test('CAM-P0: terrain behind a slope tilts the arm at full distance; only a roof shortens it',()=>{
+test('terrain behind a slope tilts the arm at full distance; a roof asks for nothing',()=>{
   const rad=Math.PI/180,d=12,yaw=0;
   // A ridge 4 m behind the focus (toward the eye), 6 m high, facing the arm.
   const ridge={id:'ridge',kind:'ground',landable:false,points:[0,4,0,10,4,0,0,4,6,10,4,0,10,4,6,0,4,6]};
@@ -538,10 +539,11 @@ test('CAM-P0: terrain behind a slope tilts the arm at full distance; only a roof
   assert.equal(reachAt(tilt),1);
   assert.ok(tilt-Math.atan2(6-.35,2)<4*rad,'the least clearing tilt, not a jump to the top');
   assert.equal(openSky(open,start),true);
-  // Under a roof no tilt clears: the caller shortens the arm as in a cave.
+  // No tilt within reach: the caller keeps the pitch it was asked for.
+  assert.equal(tacticalClearTilt(reachAt,42*rad,46*rad),null);
   const roof={id:'roof',kind:'terrainBody',landable:false,points:[0,0,3,0,10,3,10,0,3,10,0,3,0,10,3,10,10,3]};
   const cave=field([floor,roof]);
-  assert.equal(tacticalClearTilt(p=>tacticalArmReach(cave,start,endAt(p)),42*rad),null);
+  assert.equal(tacticalClearTilt(p=>tacticalArmReach(cave,start,endAt(p)),42*rad),42*rad);
   assert.equal(openSky(cave,start),false);
 });
 
@@ -558,16 +560,4 @@ test('the view of a result belongs to whoever was hit, or to nobody when the pla
   assert.equal(unitAt(e,middle(near)),near);
   assert.equal(unitAt(e,middle(far)),far);
   assert.equal(unitAt(e,{x:400,y:900}),undefined);
-});
-
-test('under a roof the arm lies down as far as it must, and climbs only a wall close behind',()=>{
-  const deg=v=>v*Math.PI/180;
-  assert.equal(tacticalRoofTilt(()=>1,deg(42)),roofRest);
-  // A ceiling that lets nothing steeper than 20 degrees through.
-  const low=tacticalRoofTilt(p=>p<=deg(20)?1:.4,deg(42));
-  assert.ok(low<=deg(20)&&low>=roofLeast);
-  // A wall right behind, a ceiling some metres up.
-  assert.ok(tacticalRoofTilt(p=>Math.min(1,.05+Math.max(0,p-deg(30))*.7),deg(42))>deg(60));
-  // A focus inside rock keeps the pitch at rest.
-  assert.equal(tacticalRoofTilt(()=>null,deg(42)),roofRest);
 });
