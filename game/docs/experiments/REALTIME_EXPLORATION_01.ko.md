@@ -1,6 +1,6 @@
 # 혼로 실시간 탐험 1단계 · 운상정
 
-2026-12-27 개정 · `experiment/realtime-exploration` · 2막 5장(전역 15)
+2026-12-27 개정 · `experiment/realtime-exploration` · 2막 5장(전역 15) · [1단계 결과](REALTIME_EXPLORATION_01_REPORT.ko.md)
 
 ## 이번 실험에서 내릴 결정
 

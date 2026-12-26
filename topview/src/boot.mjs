@@ -2,8 +2,11 @@ import {campaign} from './cte/campaign-pilot.mjs';
 import {startDss} from './dss-startup.mjs';
 
 const cteEditorTest=document.documentElement.hasAttribute('data-honro-editor-playtest');
+// Realtime exploration experiment: its own page and its own storage.
+const exploration=document.documentElement.hasAttribute('data-honro-explore');
+const preview=cteEditorTest||exploration;
 const ui3b=!cteEditorTest;
-const storageKey=key=>cteEditorTest?`honro-cte-editor-test:${key}`:key;
+const storageKey=key=>cteEditorTest?`honro-cte-editor-test:${key}`:exploration?`honro-exploration:${key}`:key;
 const profileKey=storageKey('honro-topview-1-profile-v6');
 const previousProfileKey=storageKey('honro-topview-1-profile-v1');
 const canvasFonts=new Map();
@@ -22,14 +25,14 @@ function canvasFont(role,fallback,weight=500){
   }
   return canvasFonts.get(key);
 }
-globalThis.HonroTopview={campaign,cteEditorTest,cteCampaign:!cteEditorTest,world3d:true,ui3b,profileKey,previousProfileKey,storageKey,canvasFont};
+globalThis.HonroTopview={campaign,cteEditorTest,exploration,cteCampaign:!cteEditorTest,world3d:true,ui3b,profileKey,previousProfileKey,storageKey,canvasFont};
 let startup;
 try {
-  if(!cteEditorTest&&(!location.pathname.endsWith('/')||location.search)){
+  if(!preview&&(!location.pathname.endsWith('/')||location.search)){
     document.getElementById('app').textContent='혼로는 정식 게임 주소에서 실행할 수 있습니다.';
     throw Error('Invalid HONRO entry address');
   }
-  if(!cteEditorTest&&document.documentElement.dataset.dssPacket){
+  if(!preview&&document.documentElement.dataset.dssPacket){
     startup=startDss(globalThis.HonroTopview);
     await startup.firstFrame;
     performance.mark('honro-game-background-start');
@@ -44,6 +47,7 @@ try {
   if(ui3b)uiStyles.push('topview/ui3b.css','topview/panel-art.css');
   if(startup)uiStyles.push('topview/style.css');
   uiStyles.push('topview/ui4.css','topview/armory.css');
+  if(exploration)uiStyles.push('topview/exploration.css');
   const css=[...styles,...uiStyles].map(file=>new Promise((resolve,reject)=>{
     const link=document.createElement('link');link.rel='stylesheet';link.href=new URL(file,document.baseURI);
     if(startup)link.fetchPriority='low';
@@ -61,11 +65,11 @@ try {
   urls.slice(0,startup?4:urls.length).forEach(preload);
   if(!startup)document.head.append(document.querySelector('link[href="topview/style.css"]'));
   const ui=import('./ui-shell.mjs');
-  await Promise.all([...css,ui,cteEditorTest&&globalThis.HonroStartup.firstPaint()]);
+  await Promise.all([...css,ui,preview&&globalThis.HonroStartup.firstPaint()]);
   if(!startup)globalThis.HonroStartup.progress('소리와 이야기 준비');
   for(const [i,url] of urls.entries()){
-    if(cteEditorTest&&url.pathname.includes('/core.'))globalThis.HonroStartup.progress('전투 규칙 준비');
-    if(cteEditorTest&&url.pathname.endsWith('/install.mjs'))globalThis.HonroStartup.progress('여정 연결');
+    if(preview&&url.pathname.includes('/core.'))globalThis.HonroStartup.progress('전투 규칙 준비');
+    if(preview&&url.pathname.endsWith('/install.mjs'))globalThis.HonroStartup.progress('여정 연결');
     if(startup){
       preload(urls[i+4]);
       await new Promise(resolve=>setTimeout(resolve,0));
@@ -75,6 +79,7 @@ try {
   }
   await globalThis.HONRO_APP_READY;
   if(cteEditorTest)await globalThis.HonroApp.launchCteEditorTest();
+  else if(exploration)await globalThis.HonroApp.launchExploration();
   else performance.mark('honro-game-background-ready');
 } catch(error) {
   console.error(error);

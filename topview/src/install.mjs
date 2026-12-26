@@ -148,7 +148,8 @@ product.prepareTrainingActor=app=>{
   app.scene.selectionChanged=true;
   readyBattle(app,true);
 };
-product.suspendFrame=app=>suspendFrame(app)||holdScene(app);
+const explore=product.exploration?await import('./exploration-play.mjs'):null;
+product.suspendFrame=app=>suspendFrame(app)||holdScene(app)||!!explore?.exploreFrame(app);
 let destination;
 function trimFields(limit=2){
   for(const [key,chapter] of loaded){
@@ -716,6 +717,7 @@ product.configure=function(App) {
     return result;
   };
   P.showTitle=function(...args){
+    if(explore)return;
     if(product.cteEditorTest){
       if(this.customMap||this.screen==='battle')this.exitCteEditorTest();
       return;
@@ -813,14 +815,15 @@ product.configure=function(App) {
     b.honroTerrainBounds={...bounds};
     b.honroCamera={...b.honroCamera,focusBounds:chapter.packet?.cte?localBounds(chapter.packet.cameraBounds):{...bounds}};
     const continuous=!!this.tavernHudEntry;
-    const result=mount.call(this,b,opts);bindField(this);
+    const result=mount.call(this,b,opts);if(!explore)bindField(this);
     readyBattle(this,continuous);
+    if(explore)explore.bindExploration(this);
     // FACE-START: look along the road on deployment, and once more when the
     // opening lines end (a story step can leave a companion facing its walk).
     // The inn walk hands over its exact heading and tactical camera on
     // this same stack. Neither mount nor the next HUD tick should compute
     // a second route to the quest marker and turn the player back.
-    if(!continuous&&opts?.freshReport&&this.engine?.b===b&&!this.training){
+    if(!explore&&!continuous&&opts?.freshReport&&this.engine?.b===b&&!this.training){
       const opening={b,directions:new WeakMap()};
       try{faceDeployment(this,questSnapshot(this,[]),opening.directions);}catch(error){console.warn('FACE-START',error);}
       this.tvFaceStart=opening;
@@ -859,6 +862,16 @@ product.configure=function(App) {
       entry.cancel();
       throw error;
     }
+  };
+  P.launchExploration=async function(){
+    const id=explore.exploreStage,entry=beginScene(this,()=>this===G.HonroApp,{id});
+    try{
+      const [chapter]=await Promise.all([loadField(id),loader.ensureStage(id)]);
+      if(!entry.current())return;
+      await chapter.Scene.prepareActors(null,explore.exploreCast);
+      if(!entry.current())return;
+      return entry.transfer(()=>explore.launchExploration(this,chapter));
+    }catch(error){entry.cancel();throw error;}
   };
   P.exitCteEditorTest=function(){
     this.stopBattle();
@@ -1546,7 +1559,7 @@ function bindField(app){
   }
 }
 const held=new Set(),dirs={KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
-for(const type of ['keydown','keyup'])window.addEventListener(type,ev=>{
+if(!explore)for(const type of ['keydown','keyup'])window.addEventListener(type,ev=>{
   const editing=ev.target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])');
   const app=G.HonroApp;
   if(ev.code==='Escape'&&type==='keydown'&&!editing&&G.HonroApp?.screen==='battle'&&G.HonroApp.scene?.escapeFpsAim?.()){

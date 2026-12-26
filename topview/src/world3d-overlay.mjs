@@ -69,6 +69,7 @@ export class WorldMarks {
       mesh.removeFromParent();mesh.geometry.dispose();mesh.material.dispose();
     }
   }
+  hide(){for(const mesh of [this.ink,this.facing,this.turnOutline,this.turnHighlight,this.speakerHighlight])mesh.visible=false;}
   updateFacing(scene,e){
     const mark=this.facing,active=e.active;
     mark.visible=false;

@@ -171,7 +171,8 @@ export async function refreshGameData(previous){
   return {manifest,changed:true};
 }
 // The first paint and the running app share the title template and wordmark.
-async function titleShell(manifest, base, editorPlaytest=false, dssPacket) {
+// `preview`: a page that opens straight into a field, `playtest` or `explore`.
+async function titleShell(manifest, base, preview, dssPacket) {
   const packet = manifest.files.find(f => /^web\/data\/HONRO_TITLE_ART\.[a-f0-9]+\.json$/.test(f.path));
   const assets = JSON.parse(await read(packet.path));
   const art = Object.fromEntries(Object.entries(assets).map(([key,value]) => [key,value.$honroAsset]));
@@ -179,15 +180,15 @@ async function titleShell(manifest, base, editorPlaytest=false, dssPacket) {
   vm.runInContext(await read('game/vendor/ui/fa.js'),context);
   vm.runInContext(await read('shared/runtime/title-markup.js'),context);
   const brand={logo:art.logo,hanja:art.hanja,loading:true};
-  const markup = context.HonroTitleMarkup.render(editorPlaytest
+  const markup = context.HonroTitleMarkup.render(preview
     ?{...brand,scene:context.HonroTitleMarkup.scene(art),settingsIcon:context.HonroFA.icon('gear','',19)}
     :{...brand,dss:true});
   const body = (await read('game/templates/body.html')).replace('<!--HONRO_STARTUP_TITLE-->',markup);
   const images=[['logo',''],['hanja','']];
-  if(editorPlaytest)images.unshift(['landscape','(orientation: landscape)'],['portrait','(orientation: portrait)']);
+  if(preview)images.unshift(['landscape','(orientation: landscape)'],['portrait','(orientation: portrait)']);
   const preloads=images.map(([key,media])=>`<link rel="preload" as="image" href="${art[key]}"${media?` media="${media}"`:''} fetchpriority="high">`).join('');
-  const entry=editorPlaytest?'data-honro-editor-playtest':`data-ui3b data-dss-packet="${dssPacket}"`;
-  const initialLinks=editorPlaytest?'<link rel="stylesheet" href="topview/style.css">'
+  const entry=preview?{playtest:'data-honro-editor-playtest',explore:'data-honro-explore data-ui3b'}[preview]:`data-ui3b data-dss-packet="${dssPacket}"`;
+  const initialLinks=preview?'<link rel="stylesheet" href="topview/style.css">'
     :`<link rel="preload" as="fetch" href="${dssPacket}" crossorigin><link rel="modulepreload" href="topview/src/dss-player.mjs">`;
   return `<!doctype html>
 <html lang="ko" ${entry}><head><meta charset="utf-8"><base href="${base}"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101b20"><title>혼로 · HONRO</title><link rel="icon" href="data:,"><style>${await read('game/src/title-runtime.css')}${await read('game/src/title.css')}</style>${preloads}${initialLinks}</head>${body}<script>${await read('shared/runtime/startup-shell.js')}</script><script type="module" src="topview/src/boot.mjs"></script></body></html>
@@ -368,9 +369,10 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${projec
     ...(previous.publishedGenerations?{publishedGenerations:previous.publishedGenerations}:{}),
     ...(previous.expiredFiles?{expiredFiles:previous.expiredFiles}:{})};
   await writeGenerated(path.join(out,'native.json'),JSON.stringify(metadata,null,2)+'\n');
-  const publicHtml = await titleShell(manifest,'./',false,await buildDssScenery());
+  const publicHtml = await titleShell(manifest,'./',null,await buildDssScenery());
   await writeGenerated(path.join(root,'index.html'),publicHtml);
-  await writeGenerated(path.join(here,'editor/playtest.html'),await titleShell(manifest,'../../',true));
+  await writeGenerated(path.join(here,'editor/playtest.html'),await titleShell(manifest,'../../','playtest'));
+  await writeGenerated(path.join(root,'experiments/realtime-exploration.html'),await titleShell(manifest,'../','explore'));
   // Only attested publication dates consume protected release slots. Unpublished
   // outputs from the preceding build can expire without refreshing those dates.
   execFileSync(process.execPath,[path.join(root,'tools/release/retain-published-web.mjs'),'--native','--recorded','--prune'],{cwd:root,stdio:'inherit'});

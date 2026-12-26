@@ -27,6 +27,14 @@ export function captureMotionTick(engine,tick,time){
   }
 }
 
+// The interval on screen belongs to the body, whoever is in it.
+export function passMotion(engine,from,to){
+  const frame=history.get(engine),row=frame?.get(from);
+  if(!frame)return;
+  frame.delete(from);
+  if(row)frame.set(to,row);else frame.delete(to);
+}
+
 export function motionPresentation(engine){
   let frame=history.get(engine);
   if(!frame){frame=new WeakMap();history.set(engine,frame);}

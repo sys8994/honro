@@ -172,6 +172,16 @@ export class ActorMotion {
     this.motions=new WeakMap();
   }
 
+  // The same step, leap or landing goes on in another person: party gaits
+  // share their clip names and phases. What a weapon was doing stays behind.
+  passState(from,to){
+    const state=this.playerState.get(from);
+    if(!state)return;
+    for(const key of Object.keys(state))if(key.startsWith('sword'))delete state[key];
+    this.playerState.delete(from);
+    this.playerState.set(to,state);
+  }
+
   locomotion(kind){
     const authored=this.manifest[kind].locomotion;
     return authored?.version===1&&authored.strideM>0&&authored.start?.travelM>0&&

@@ -8,6 +8,8 @@
 
 **[GENESIS E0 · 혼로의 철학과 정체성](genesis/essence/E0_PHILOSOPHY.ko.md)** · 2026-12-24 디렉터 확정. 포격과 전술적 자유, 세계의 정서와 동행의 여정, 일반 스테이지 검수 범위의 상위 기준. 분야별 세부 결정은 해당 정본에서 관리한다.
 
+**[실시간 탐험 실험 1단계](experiments/REALTIME_EXPLORATION_01.ko.md)** · [결과](experiments/REALTIME_EXPLORATION_01_REPORT.ko.md) · 실험 브랜치 한정. 본편 규칙을 바꾸지 않는다
+
 ## 현행 정본
 
 | 분야 | 결정별 정본 | 구현 대조 지점 |
