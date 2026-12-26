@@ -170,7 +170,7 @@ function skillDetail(app, id, choosing) {
   </article>
   <footer>${budget(app.profile.heroes[app.cls], app.cls)}
     ${G.HonroRestJourney?.canPractice(app) ? button('practice', '체험', `data-skill="${id}"`, `class="armory-plain" ${label('기예 체험')}`) : ''}
-    ${state.basic || state.passive ? '' : '<button type="button" class="armory-mastery" disabled>통달</button>'}
+    ${state.basic ? '' : '<button type="button" class="armory-mastery" disabled>통달</button>'}
     ${button('equip', equip[0], `data-skill="${id}"`, `class="armory-action${equip[0] === '장착' ? ' bright' : ''}" ${equip[1] ? 'disabled' : ''}`)}
   </footer>`;
 }

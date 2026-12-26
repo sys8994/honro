@@ -447,7 +447,7 @@
 .armory-training > :first-child { margin-inline-end: auto; }
 .armory-training b { color: var(--gold); font-weight: 650; white-space: nowrap; }
 .honro #app .armory .armory-training button { block-size: 38px; padding-inline: 11px; border: 1px solid #98744566; color: #d9c5a0; font-size: .92em; white-space: nowrap; }
-.honro #app .armory .debug-level-control { margin: 0 0 1em; padding: 10px; border: 1px dashed #8c7450; background: none; color: var(--pale); font: 400 .9em/1.6 var(--text); }
+.honro #app .armory .debug-level-control { margin: 0 0 1em; padding: 10px; border: 1px dashed #8c7450; color: var(--pale); font: 400 .9em/1.6 var(--text); }
 
 /* Equipment. */
 .armory-worn { display: grid; gap: .7em; margin-inline: 7%; padding-block: 1.2em 1.4em; border-block-start: 1px solid var(--edge); }
