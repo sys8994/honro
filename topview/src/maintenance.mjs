@@ -36,7 +36,7 @@ function heroState(app, cls = app.cls) {
 
 function heading(app, hero) {
   const C = core(), cls = app.cls, active = app.campTab;
-  const roster = pilot() && !app.ui2Rest?.controls?.people?.size ? G.HonroRestJourney.restPeople(app).filter(row => !row.guest) : [];
+  const roster = pilot() ? G.HonroRestJourney.restPeople(app).filter(row => !row.guest) : [];
   return `<div class="maintenance-context">
     <span class="maintenance-portrait" aria-hidden="true">${G.HonroPortraits.markup(cls, 'icon', 'maintenance')}</span>
     <div class="maintenance-identity"><h2>${esc(name(cls))}</h2>
