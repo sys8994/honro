@@ -40,7 +40,24 @@ function bell(rig,clips){
   }
 }
 
+// The fingers that hold the string also hold the arrow on its way to and
+// from it: closed from the frame it is in the hand to the quiver.
+function arrowHand(clips){
+  const find=name=>clips.find(c=>c.name===name),hold=find('Hold'),idle=find('Idle');
+  const a=new THREE.Quaternion(),b=new THREE.Quaternion();
+  for(const [name,closed] of [['Draw',t=>THREE.MathUtils.smoothstep(t,.02,.14)],['Cancel',t=>1-THREE.MathUtils.smoothstep(t,.93,1)]]){
+    const clip=find(name),times=sampleTimes(clip,1/30);
+    for(const track of hold.tracks){
+      if(!/^(thumb|index|middle|ring|pinky)_0[123]_r\.quaternion$/.test(track.name))continue;
+      const open=idle.tracks.find(t=>t.name===track.name);
+      a.fromArray(open.values);b.fromArray(track.values);
+      setTrack(clip,track.name.split('.')[0],'quaternion',times,times.flatMap(time=>a.clone().slerp(b,closed(time/clip.duration)).toArray()));
+    }
+  }
+}
+
 export function fingers(kind,model){
+  if(kind==='seolo')arrowHand(model.animations);
   if(kind==='sodan'){
     bell(model.scene,model.animations);
     // The bell stays in her left hand. Some source keys close the four

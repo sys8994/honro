@@ -14,7 +14,10 @@
 //                                                          rest 1 turns it as it hung at the clip's first key
 //     carry:{Held:'l'},                                    props (children of Root) that ride a hand
 //     grip:{side:'r',tool:'Sword',point:'SwordGrip',toward:'SwordTip',from,to,ramp}
-//                                                          the hand closes on a tool that keeps its shipped path
+//                                                          the hand closes on a tool that keeps its shipped path;
+//                                                          a list gives each hand its own (sword, scabbard). `depth`: how
+//                                                          far the handle's axis lies off the palm; `resting`: the hand
+//                                                          takes the turn that lets the elbow hang
 //   }
 //
 // `at` is the wrist from the shoulder in the chest's own axes, in arm
@@ -164,7 +167,7 @@ export function compose(kind,rig,clip,score={},{step=1/60,stay=1,only=null,staff
       space:keys.find(([,v])=>v.space)?.[1].space??'chest'};
   }
   const carry={...defaults[kind],...score.carry};
-  const grip=score.grip&&{...score.grip,fist:fist(rig,score.grip.side),tool:node(score.grip.tool),handles:[],tools:[],fingers:[],weights:[]};
+  const grips=[score.grip??[]].flat().map(grip=>({...grip,fist:fist(rig,grip.side,grip.depth?{depth:grip.depth}:{}),tool:node(grip.tool),handles:[],tools:[],fingers:[],weights:[]}));
   const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
   const frames=chains.map(()=>[]),parents=chains.map(()=>[]),ends=chains.map(()=>[]);
   const record={pelvis:[],spine:[[],[],[]],neck:[],head:[],props:body.props.map(()=>[])};
@@ -198,7 +201,7 @@ export function compose(kind,rig,clip,score={},{step=1/60,stay=1,only=null,staff
     const baseShoulder={l:node('upperarm_l').getWorldPosition(V()),r:node('upperarm_r').getWorldPosition(V())};
     const props=body.props.map(prop=>({p:prop.getWorldPosition(V()),q:prop.getWorldQuaternion(Q())}));
     const rootQ=root.getWorldQuaternion(Q());
-    if(grip){
+    for(const grip of grips){
       const point=node(grip.point).getWorldPosition(V()),{from,to,ramp=.12}=grip;
       grip.handles.push({point,axis:node(grip.toward).getWorldPosition(V()).sub(point).normalize(),rot:grip.tool.getWorldQuaternion(Q())});
       grip.tools.push({p:grip.tool.getWorldPosition(V()),q:grip.tool.getWorldQuaternion(Q())});
@@ -308,9 +311,9 @@ export function compose(kind,rig,clip,score={},{step=1/60,stay=1,only=null,staff
   pose.done();
   if(bow)bow.guide(clip,times,frames[chains.findIndex(l=>l.kind==='arm'&&l.side==='l')]);
   if(staff)staff(clip,times,frames[chains.findIndex(l=>l.kind==='arm'&&l.side==='l')]);
-  if(grip){
-    const index=chains.findIndex(l=>l.kind==='arm'&&l.side===grip.side),hands=gripHand(chains[index],grip.fist,frames[index],grip.handles,lead?.hands?.[grip.side]??null,
-      meet?.hands?.[grip.side]?{index:meetIndex,rot:meet.hands[grip.side]}:null);
+  for(const grip of grips){
+    const index=chains.findIndex(l=>l.kind==='arm'&&l.side===grip.side),hands=gripHand(chains[index],grip.fist,frames[index],grip.handles,grip.weights[0]>.5?lead?.hands?.[grip.side]??null:null,
+      meet?.hands?.[grip.side]?{index:meetIndex,rot:meet.hands[grip.side]}:null,grip.resting);
     frames[index].forEach((frame,f)=>{
       const w=grip.weights[f];
       frame.end.lerp(hands[f].end,w);frame.endRot.slerp(hands[f].endRot,w);
@@ -370,7 +373,7 @@ export function compose(kind,rig,clip,score={},{step=1/60,stay=1,only=null,staff
   }
   if(spineKeys)body.spine.forEach((bone,i)=>setTrack(clip,bone.name,'quaternion',times,quats(record.spine[i])));
   if(headKeys){setTrack(clip,'neck_01','quaternion',times,quats(record.neck));setTrack(clip,'head','quaternion',times,quats(record.head));}
-  if(grip){
+  for(const grip of grips){
     const index=chains.findIndex(l=>l.kind==='arm'&&l.side===grip.side),solved=solvedBy[`arm_${grip.side}`];
     if(solved){
       const positions=[],rotations=[];

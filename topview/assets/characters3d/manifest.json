@@ -970,7 +970,7 @@
     },
     "motion": {
       "pack": "seolo.motion.bin",
-      "sha256": "dc106392c7b3a0427212bb8d00dd774029c5db57f4acd7e2e38f3afcb417affc",
+      "sha256": "638c975cceb1a920dd01cb91d36c600107868042af1b377da4e67418002be2fd",
       "clips": {
         "Death": 1.1666666269302368,
         "Hurt": 0.4583333432674408,
@@ -3589,7 +3589,7 @@
     "variant": "hwigyeom-char-final-polish",
     "motion": {
       "pack": "hwigyeom.motion.bin",
-      "sha256": "053cddc883e5c38be49c9c64ba7c9776baf824f0f4a15241e79f42266d04d3b9",
+      "sha256": "8ceab929b0ee7912f4189316408d8a46f4f51621b0bd78386affe02eb085caad",
       "clips": {
         "Slash": 0.5833333134651184,
         "BackSlash": 0.5,

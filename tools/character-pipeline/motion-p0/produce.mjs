@@ -1,6 +1,7 @@
 // Every shipped hero clip through its score (if it has one), the
 // anatomical re-solve, and the joins between clips played back to back.
-import {compose,poseAt,setTrack} from './compose.mjs';
+import {THREE} from '../../../topview/characters/world-api.mjs';
+import {compose,poseAt,sampleTimes,setTrack} from './compose.mjs';
 import {joinEnd,joinStart,tailFrom} from './continuity.mjs';
 import {regrip,staffReference,bowReference} from './regrip.mjs';
 import {fingers} from './fingers.mjs';
@@ -37,6 +38,32 @@ export const leads={
 export const tails={
   hwigyeom:Object.fromEntries(['Recover','RecoverLeft','WaveRecover','RushRecover'].map(name=>[name,['Draw',.5,1.5]]))
 };
+// The scabbard leaves the belt only while the blade passes its mouth: clip →
+// [out, back] phases, from its place and to it. The draw and the recovery
+// left it a hand's breadth out in the air for the whole charge.
+const scabbardOut={Draw:[0,0,.74,.94],WaveDraw:[0,0,.74,.94],RushDraw:[0,0,.70,.90],
+  Recover:[.2,.46,1,1],RecoverLeft:[.2,.46,1,1],WaveRecover:[.2,.46,1,1],RushRecover:[.2,.46,1,1],
+  Slash:null,BackSlash:null,Spin:null,Wave:null,Rush:null,Dive:null,RushLand:null};
+function beltScabbard(rig,clips){
+  // At the belt it has its bind pose, which the strokes without a track show.
+  const sheath=rig.getObjectByName('Sheath'),smooth=THREE.MathUtils.smoothstep;
+  const rest={position:sheath.position.toArray(),quaternion:sheath.quaternion.toArray()};
+  for(const [name,span] of Object.entries(scabbardOut)){
+    const clip=clips.get(name),times=sampleTimes(clip,1/60);
+    for(const property of ['position','quaternion']){
+      const track=clip.tracks.find(t=>t.name==='Sheath.'+property),width=rest[property].length;
+      if(!track)continue;
+      if(!span){setTrack(clip,'Sheath',property,[0],rest[property]);continue;}
+      const read=track.createInterpolant(),[from,out,back,to]=span;
+      setTrack(clip,'Sheath',property,times,times.flatMap(time=>{
+        const t=time/clip.duration,value=Array.from(read.evaluate(time));
+        const w=(out>from?smooth(t,from,out):1)*(to>back?1-smooth(t,back,to):1);
+        if(width===4)return new THREE.Quaternion(...rest[property]).slerp(new THREE.Quaternion(...value),w).toArray();
+        return value.map((v,i)=>rest[property][i]+(v-rest[property][i])*w);
+      }));
+    }
+  }
+}
 // A preparation rises into the cast's contact pose, so whatever the cast's
 // score holds at contact is reached, eased in, by the end of the preparation.
 function rising(score,phase,from=.3){
@@ -118,6 +145,7 @@ export function produce(kind,model,only=null,casts={},marks={}){
   };
   posture(kind,model.scene,clips,only);
   if(regrips[kind])regrip(model.scene,clips,regrips[kind]);
+  if(kind==='hwigyeom')beltScabbard(model.scene,clips);
   if(kind==='seolo')bow=bowReference(model.scene,clips);
   for(const clip of model.animations)if(!only||only.includes(clip.name))run(clip.name);
   posture(kind,model.scene,clips,only,'head');

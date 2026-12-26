@@ -597,9 +597,10 @@ class WorldActors extends ActorMotion {
     const impact=subject.physical&&['JumpStart','LandSoft','LandHard'].includes(clip.name);
     const raisingBow=entry.kind==='seolo'&&clip.name==='Draw'&&layers.aim&&prev?.clip==='Idle';
     // Cancel ends with her hand at the quiver; it comes down to her side in
-    // this transition, a half turn of the arm (.13 s whipped it down).
+    // this transition, a half turn of the arm (.13 s whipped it down, .34 still
+    // fell a hand's length a frame).
     const loweringArm=entry.kind==='seolo'&&clip.name==='Idle'&&prev?.clip==='Cancel';
-    const duration=raisingBow?.24:loweringArm?.34:impact?.045:clip.name==='Release'?.06:
+    const duration=raisingBow?.24:loweringArm?.46:impact?.045:clip.name==='Release'?.06:
       clip.name==='Hurt'||clip.name==='Death'?.08:entry.sword?.075:.13;
     const tick=clip.name==='Idle'&&!subject.active?Math.floor(seconds*18+entry.stagger):null;
     const phase=subject.posePhase??subject.phase;

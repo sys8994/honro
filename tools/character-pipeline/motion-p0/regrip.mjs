@@ -141,6 +141,7 @@ export function bowReference(rig,clips){
   lowered.at(cancel.duration);
   const rest=hand.getWorldQuaternion(Q()),low=rest.clone().invert().multiply(bow.getWorldQuaternion(Q()));
   lowered.done();
+  const shaft=arrowReference(rig);
   const target=(name,t)=>name==='Draw'?THREE.MathUtils.smoothstep(t,.04,.68):1-THREE.MathUtils.smoothstep(t,.25,.83);
   return {
     guide(clip,times,frames){
@@ -167,6 +168,50 @@ export function bowReference(rig,clips){
       setTrack(clip,bow.name,'position',times,positions);
       setTrack(clip,bow.name,'quaternion',times,rotations);
       setTrack(clip,nock.name,'position',times,strings);
+      if(sweep)shaft(clip,times);
     }
+  };
+}
+
+// The arrow while the runtime is not holding it on the string: its nock in
+// the drawing fingers from where the clip shows it. The source left it on
+// the bow, half a metre from the hand that was bringing it. `ways` are the
+// directions its point takes, [left, up, forward] of the chest; 'bow' is
+// the line from the fingers to the arrow shelf, where the string has it.
+const carried={
+  Draw:{from:0,to:.53,ways:[[0,[-.10,-.55,.85]],[.24,[-.10,-.45,.90]],[.50,'bow'],[1,'bow']]},
+  Cancel:{from:.5,to:1,ways:[[0,'bow'],[.53,'bow'],[.68,[-.50,-.15,.85]],[.78,[-.80,-.55,.20]],[.88,[-.05,-1,-.10]],[.94,[.46,-.89,.05]],[1,[.46,-.89,.05]]]}
+};
+function arrowReference(rig){
+  const V=()=>new THREE.Vector3(),node=name=>rig.getObjectByName(name);
+  const arrow=node('Arrow'),tail=node('SeoloArrowNock'),tip=node('SeoloArrowTip'),pinch=node('SeoloDrawContact'),shelf=node('SeoloBowShelf'),chest=node('spine_03');
+  rig.updateWorldMatrix(true,true);
+  const along=tip.position.clone().sub(tail.position).normalize(),upright=chest.getWorldQuaternion(Q()).invert();
+  return (clip,times)=>{
+    const {from,to,ways}=carried[clip.name],pose=poser(rig,clip),positions=[],rotations=[];
+    let last=null;
+    for(const time of times){
+      pose.at(time);
+      const t=time/clip.duration;
+      if(t<from||t>to){
+        positions.push(...arrow.position.toArray());last=arrow.quaternion.clone();rotations.push(...last.toArray());continue;
+      }
+      const at=pinch.getWorldPosition(V()),turn=chest.getWorldQuaternion(Q()).multiply(upright);
+      const way=value=>value==='bow'?shelf.getWorldPosition(V()).sub(at).normalize():V().fromArray(value).normalize().applyQuaternion(turn);
+      let k=0;while(k<ways.length-2&&t>ways[k+1][0])k++;
+      const a=way(ways[k][1]),b=way(ways[k+1][1]),u=THREE.MathUtils.smoothstep(t,ways[k][0],ways[k+1][0]);
+      const direction=a.clone().applyQuaternion(Q().slerp(Q().setFromUnitVectors(a,b),u));
+      const now=arrow.getWorldQuaternion(Q()),shaft=along.clone().applyQuaternion(last?arrow.parent.getWorldQuaternion(Q()).multiply(last):now);
+      // Least turn from the frame before, so the vanes do not spin.
+      const world=Q().setFromUnitVectors(shaft,direction).multiply(last?arrow.parent.getWorldQuaternion(Q()).multiply(last):now);
+      const local=arrow.parent.getWorldQuaternion(Q()).invert().multiply(world).normalize();
+      if(last&&last.dot(local)<0)local.set(-local.x,-local.y,-local.z,-local.w);
+      last=local;rotations.push(...local.toArray());
+      // Drawn at full size by the runtime; the clip's own scale is not used.
+      positions.push(...arrow.parent.worldToLocal(at.clone().sub(tail.position.clone().applyQuaternion(world))).toArray());
+    }
+    pose.done();
+    setTrack(clip,arrow.name,'position',times,positions);
+    setTrack(clip,arrow.name,'quaternion',times,rotations);
   };
 }

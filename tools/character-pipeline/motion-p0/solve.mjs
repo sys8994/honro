@@ -223,7 +223,7 @@ const steps=72;
 const restingWidth=26,sourceElbow=.18;
 // Least strain over every elbow (knee) position for one wrist (ankle) pose;
 // a pose out of reach costs its shortfall.
-export function poseCost(limb,base,root,end,endRot,mid=null){
+export function poseCost(limb,base,root,end,endRot,mid=null,resting=false){
   const [l1,l2]=limb.lengths,line=end.clone().sub(root),dist=line.length(),w=line.clone().normalize();
   const most=(l1+l2)*.9995,least=Math.sqrt(l1*l1+l2*l2-2*l1*l2*Math.cos((180-limb.fold)*rad));
   const reach=clamp(dist,least,most),miss=Math.abs(dist-reach);
@@ -233,10 +233,16 @@ export function poseCost(limb,base,root,end,endRot,mid=null){
   // The elbow the clip was authored with: a hand turn that only works with
   // the elbow somewhere else (out in front of the chest, say) costs that swing.
   let side=null,weight=0;
-  if(mid){
+  if(mid&&!resting){
     side=mid.clone().sub(root);side.addScaledVector(w,-side.dot(w));
     weight=clamp(side.length()/(.25*l1),0,1);
     if(weight>0)side.normalize();
+  }
+  // `resting`: an elbow lifted off its rest costs the grip what it costs the solve.
+  let rest=null,ease=0;
+  if(resting){
+    rest=restingElbow(limb,base,w);rest.addScaledVector(w,-rest.dot(w));
+    ease=clamp(rest.length()/.35,0,1);rest.normalize();
   }
   let low=Infinity;
   for(let k=0;k<steps;k+=2){
@@ -248,6 +254,7 @@ export function poseCost(limb,base,root,end,endRot,mid=null){
     if(weight>=.5&&off>60)continue;
     let c=cost(limb,strain(limb,base,root,centre.clone().addScaledVector(dir,r),target,endRot));
     if(weight>0)c+=weight*(off/45)**2;
+    if(ease>0)c+=ease*(Math.acos(clamp(dir.dot(rest),-1,1))*deg/restingWidth)**2;
     if(c<low)low=c;
   }
   // A hand drawn in close to its own shoulder leaves the elbow nowhere

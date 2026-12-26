@@ -54,7 +54,7 @@ export const fistPose=(grip,amount=1)=>grip.curl.map(({bone,axis,rest,angle})=>
 // solve frames (base, root). Returns per frame {end, endRot}.
 // lead: hand rotation the previous clip ended with.
 // meet: {index, rot}: the hand turn another clip holds from that frame on.
-export function gripHand(limb,grip,frames,handles,lead=null,meet=null){
+export function gripHand(limb,grip,frames,handles,lead=null,meet=null,resting=false){
   const hold=(square,axis,point,slant)=>{
     const c=Math.cos(slant*Math.PI/180),s=Math.sin(slant*Math.PI/180);
     const forward=square.clone().multiplyScalar(c).addScaledVector(axis,s),knuckles=axis.clone().multiplyScalar(-c).addScaledVector(square,s);
@@ -80,7 +80,7 @@ export function gripHand(limb,grip,frames,handles,lead=null,meet=null){
       let low=null;
       for(const [slant,price] of slants){
         const {end,endRot}=hold(square,axis,point,slant);
-        const cost=poseCost(limb,frame.base,frame.root,end,endRot,frame.mid)+price;
+        const cost=poseCost(limb,frame.base,frame.root,end,endRot,frame.mid,resting)+price;
         if(!low||cost<low.cost)low={end,endRot,cost,slant,square};
       }
       states.push(low);
