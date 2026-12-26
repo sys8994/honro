@@ -80,8 +80,11 @@ export function renderMaintenance(app, cls) {
   app.prepareDebugCamp();
   const crew = roster(app);
   if (!crew.includes(cls)) cls = crew[0];
-  if (app.cls !== cls && app.maintenance.heroes[app.cls]) app.maintenance.heroes[app.cls].choosing = false;
-  if (app.cls !== cls) app.maintenance.confirm = null;
+  if (app.cls !== cls) {
+    // Nothing half-asked follows to another hero.
+    if (app.maintenance.heroes[app.cls]) app.maintenance.heroes[app.cls].choosing = false;
+    app.maintenance.confirm = app.equipmentTransferId = null;
+  }
   app.cls = cls;
   if (entering && kinds[app.equipmentFilter]) heroState(app).kind = app.equipmentFilter;
   app.equipmentFilter = null;
