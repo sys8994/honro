@@ -21,7 +21,13 @@ const MONSTER_SKILLS={
  HWD01:{id:'HWD01',cls:'knight',name:'장승못',tag:'장승 · 목편',desc:'묵직한 나무못을 날린다.',cost:0,damage:73,radius:34,mode:'honroWoodSpike',icon:'break',color:'#a08e67',speed:.82,wind:.42,terrain:.85,gravity:1.05},
  HWD02:{id:'HWD02',cls:'knight',name:'터줏바람',enemyEffectDesc:'고정 범위와 밀림 방향을 예고한다. 범위 밖으로 이동하거나 준비 중 장승을 직접 공격해 차단. 명중 시 지형에 막히는 안전한 거리만 밀리며 이미 바뀐 위치는 정화약으로 되돌리지 않는다.',tag:'장승 · 밀침',desc:'나무틈에서 터지는 압력파.',cost:0,damage:59,radius:100,mode:'honroWardGust',icon:'push',color:'#8f997d',speed:.76,wind:.28,terrain:.25,gravity:.30},
  HMO01:{id:'HMO01',cls:'knight',name:'곡소리',tag:'상두꾼 · 충격파',desc:'목 없는 몸에서 검은 울림이 퍼진다.',cost:0,damage:58,radius:92,mode:'honroMournerWail',icon:'resonance',color:'#9f7978',speed:.80,wind:.20,terrain:.25,gravity:.24},
- HMO02:{id:'HMO02',cls:'knight',name:'상여추',tag:'상두꾼 · 중량',desc:'상여 장식의 무거운 파편을 던진다.',cost:0,damage:72,radius:52,mode:'honroBierWeight',icon:'slam',color:'#8e7762',speed:.70,wind:.48,terrain:1.15,gravity:1.30}
+ HMO02:{id:'HMO02',cls:'knight',name:'상여추',tag:'상두꾼 · 중량',desc:'상여 장식의 무거운 파편을 던진다.',cost:0,damage:72,radius:52,mode:'honroBierWeight',icon:'slam',color:'#8e7762',speed:.70,wind:.48,terrain:1.15,gravity:1.30},
+ H2PICK:{id:'H2PICK',cls:'knight',name:'곡괭이 찍기',tag:'곡괭이귀 · 근접',desc:'한 걸음 내딛으며 곡괭이를 내리찍는다. 앞의 무른 바위는 떨어져 나간다.',cost:0,damage:70,radius:46,mode:'beastPick',icon:'break',color:'#8b8b6d',speed:1,wind:0,terrain:0},
+ H2CART:{id:'H2CART',cls:'knight',name:'곧은 돌진',tag:'들린 수레 · 질량',desc:'예고한 방향으로 곧게 내달린다. 길에 있는 것은 제 편이라도 받히고, 벽에 부딪히면 멈춘다.',cost:0,damage:72,radius:28,mode:'beastRoll',icon:'break',color:'#8d7b62',speed:1,wind:0,terrain:0},
+ H2WATER:{id:'H2WATER',cls:'knight',name:'무거운 구름',tag:'들린 수차 · 질량',desc:'예고한 방향으로 굴러와 무게로 밀어낸다. 옆의 굴대를 맞으면 멈춘다.',cost:0,damage:74,radius:28,mode:'beastRoll',icon:'break',color:'#77806f',speed:1,wind:0,terrain:0},
+ H2STONE:{id:'H2STONE',cls:'occultist',name:'느린 불씨',tag:'석등귀 · 곡사',desc:'불씨 하나를 높이 던진다. 떨어진 자리의 마른 것은 한동안 탄다.',cost:0,damage:62,radius:78,mode:'honroSoulFlame',icon:'flame',color:'#c98f55',speed:.7,wind:.12,terrain:.10,gravity:.55},
+ H2RESONANCE:{id:'H2RESONANCE',cls:'occultist',name:'밀어내는 울림',tag:'울림 · 파동',desc:'둘레의 모든 것을 바깥으로 밀어낸다.',cost:0,damage:46,radius:66,mode:'beastToll',icon:'resonance',color:'#a88f5f',speed:1,wind:0,terrain:0},
+ H2KEEPER:{id:'H2KEEPER',cls:'occultist',name:'검은 줄',tag:'종지기 · 견인',desc:'줄에 닿은 것을 제 쪽으로 끌어당긴다.',cost:0,damage:54,radius:20,mode:'honroBlackCord',icon:'bind',color:'#4a4350',speed:.95,wind:.06,terrain:.05,gravity:.34}
 };
 // Authored damage is final: the player-skill score normalization never rescales a monster skill.
 for(const skill of Object.values(MONSTER_SKILLS))Object.assign(skill,{authoredDamage:true,damageSpread:C.damageSpread(skill),enemyOnly:true,existenceAttack:C.attackForSkill(skill)});
@@ -29,7 +35,8 @@ Object.assign(C.SKILLS,MONSTER_SKILLS);
 // MONSTER-CORE: presentation, skills and stats come from the one kind canon.
 // Later-act presentation rows may extend this table, but cannot spawn until they have a canon kind.
 const ARCHETYPES=Object.fromEntries(Object.entries(C.MONSTER_KINDS).filter(([,k])=>k.side==='hostile')
- .map(([id,k])=>[id,({name:k.name,role:k.role,look:k.look,cls:k.cls,skills:k.skills,h:k.h,r:k.r,flying:!!k.flying,variant:k.variant,intent:k.intent,species:!!k.species})]));
+ .map(([id,k])=>[id,({name:k.name,role:k.role,look:k.look,cls:k.cls,skills:k.skills,h:k.h,r:k.r,flying:!!k.flying,variant:k.variant,intent:k.intent,species:!!k.species,
+  move:k.move??550,walk:k.walk??290,living:!!k.living,effect:k.effect})]));
 
 function top(b,x,reference,support){return G.HonroMapEngine.surfaceY(b.terrain,x,reference,support)?.y??b.height-150;}
 // MONSTER-CORE M3.1: the one kind application, shared by construction and authored identity changes.
@@ -41,6 +48,9 @@ function applyKind(b,u,key,level,label){
  Object.assign(u,{name:label||def.name,honroType:def.look,honroVariant:def.variant||key,cls:def.cls,role:def.role,loadout:[...def.skills],intent:def.intent});
  if(def.species)Object.assign(u,{honroMonsterSpecies:key,honroMonsterPattern:key});
  else if(C.MONSTER_KINDS[u.honroMonsterSpecies]){delete u.honroMonsterSpecies;delete u.honroMonsterPattern;}
+ if(def.effect){u.honroMonsterEffectSkill=def.effect;b.honroMonsterEffectsRevision=1;}
+ // A living person is brought down, never killed: one hit point stays and the fight simply leaves them.
+ if(def.living)Object.assign(u,{honroNonlethal:true,honroAct2Boss:true,actionPolicy:'solo'});
  C.applyMonsterStats(u,key,level);G.HonroProgression.enemyXP(b,u);C.migrateEnemySkills(u);
  return u;
 }
@@ -49,7 +59,7 @@ function applyKind(b,u,key,level,label){
 function createEnemy(b,{kind,level,x,y,elite=false,index=0,absolute=false,group=0}){
  const def=ARCHETYPES[kind];if(!def)throw Error('MONSTER-CORE: unknown monster kind '+kind);
  const u=C.makeUnit(def.cls,1,x,y??top(b,x),{id:'foe-'+index,h:def.h,r:def.r,fixed:def.flying,elite:!!elite,awake:false,aggroUntil:0,group,
-  maxFocus:110+level*4,focus:110+level*4,regen:22,moveLeft:550,maxMove:550,walkSpeed:290,xpBudget:0,xpGranted:0});
+  maxFocus:110+level*4,focus:110+level*4,regen:22,moveLeft:def.move,maxMove:def.move,walkSpeed:def.walk,xpBudget:0,xpGranted:0});
  if(def.flying&&!absolute)u.y-=170+(index%3)*85;
  u.spawnX=u.x;u.spawnY=u.y;
  applyKind(b,u,kind,level);

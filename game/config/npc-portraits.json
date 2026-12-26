@@ -2508,6 +2508,85 @@
     "58|a6-c08-boss": {
       "speaker": "대도사",
       "asset": "daedosa"
+    },
+    "11|npc-resident-11": {
+      "speaker": "주민",
+      "asset": "refugee"
+    },
+    "13|npc-seokgong": {
+      "speaker": "석공",
+      "asset": "man_elder"
+    },
+    "17|npc-seokgong": {
+      "speaker": "석공",
+      "asset": "man_elder"
+    },
+    "20|npc-seokgong": {
+      "speaker": "석공",
+      "asset": "man_elder"
+    },
+    "14|npc-gilchan": {
+      "speaker": "길찬",
+      "asset": "worker_young"
+    },
+    "17|npc-gilchan": {
+      "speaker": "길찬",
+      "asset": "worker_young"
+    },
+    "19|npc-gilchan": {
+      "speaker": "길찬",
+      "asset": "worker_young"
+    },
+    "20|npc-gilchan": {
+      "speaker": "길찬",
+      "asset": "worker_young"
+    },
+    "14|npc-okbun": {
+      "speaker": "옥분",
+      "asset": "woman_mature"
+    },
+    "19|npc-okbun": {
+      "speaker": "옥분",
+      "asset": "woman_mature"
+    },
+    "20|npc-okbun": {
+      "speaker": "옥분",
+      "asset": "woman_mature"
+    },
+    "14|npc-mansu": {
+      "speaker": "만수",
+      "asset": "worker_mature"
+    },
+    "19|npc-mansu": {
+      "speaker": "만수",
+      "asset": "worker_mature"
+    },
+    "20|npc-mansu": {
+      "speaker": "만수",
+      "asset": "worker_mature"
+    },
+    "16|npc-nosung": {
+      "speaker": "노승",
+      "asset": "monk_elder"
+    },
+    "20|npc-nosung": {
+      "speaker": "노승",
+      "asset": "monk_elder"
+    },
+    "16|npc-jeja": {
+      "speaker": "제자",
+      "asset": "monk_young"
+    },
+    "20|npc-jeja": {
+      "speaker": "제자",
+      "asset": "monk_young"
+    },
+    "18|npc-yuheon": {
+      "speaker": "종지기",
+      "asset": "keeper_ritual",
+      "aliases": [
+        "유헌"
+      ]
     }
   },
   "named": {
@@ -2527,7 +2606,10 @@
     "주막주인": "man_elder",
     "월이": "woman_mature",
     "칠복": "man_elder",
-    "종지기": "keeper_ritual"
+    "종지기": "keeper_ritual",
+    "옥분": "woman_mature",
+    "만수": "worker_mature",
+    "제자": "monk_young"
   },
   "withoutPortraitRows": [
     "27.void.sceneLines:bf44ea480c",

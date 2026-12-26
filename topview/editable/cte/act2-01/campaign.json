@@ -1,0 +1,449 @@
+{
+ "schemaVersion": 1,
+ "stage": 11,
+ "mapId": "act2-01-g2",
+ "anchors": {
+  "start": {
+   "xy": [58, 104],
+   "surfaceId": "ground",
+   "heightRange": [8.8, 9.6]
+  },
+  "exit": "falls-top",
+  "knot-west": {
+   "xy": [25.2, 65],
+   "surfaceId": "ground",
+   "heightRange": [7.6, 8.4]
+  },
+  "knot-ford": {
+   "xy": [50.8, 60.6],
+   "surfaceId": "ground",
+   "heightRange": [5.39, 6.19]
+  },
+  "knot-falls": {
+   "xy": [66.8, 39.4],
+   "surfaceId": "ground",
+   "heightRange": [13, 13.8]
+  },
+  "resident": {
+   "xy": [60.6, 37.6],
+   "surfaceId": "ground",
+   "heightRange": [7.35, 8.15]
+  },
+  "slab-ford": {
+   "xy": [33.2, 68.9],
+   "surfaceId": "ground",
+   "heightRange": [4.32, 5.12]
+  },
+  "falls-top": {
+   "xy": [59.6, 14.6],
+   "surfaceId": "ground",
+   "heightRange": [18.48, 19.28]
+  },
+  "shelter-seat": {
+   "xy": [71, 74],
+   "surfaceId": "ground",
+   "heightRange": [7.2, 8]
+  },
+  "trace-shelter": {
+   "xy": [73.4, 76.8],
+   "surfaceId": "ground",
+   "heightRange": [7.2, 8]
+  },
+  "trace-shoes": {
+   "xy": [60.8, 41],
+   "surfaceId": "ground",
+   "heightRange": [7.34, 8.14]
+  },
+  "trace-post": {
+   "xy": [54.4, 107],
+   "surfaceId": "ground",
+   "heightRange": [8.82, 9.62]
+  },
+  "trace-cliff": {
+   "xy": [70.6, 32.6],
+   "surfaceId": "ground",
+   "heightRange": [14.38, 15.18]
+  },
+  "ledge-roost": {
+   "xy": [68.4, 40.6],
+   "surfaceId": "ground",
+   "heightRange": [13, 13.8]
+  },
+  "lee": {
+   "xy": [66.2, 29.4],
+   "surfaceId": "ground",
+   "heightRange": [7.83, 8.63]
+  },
+  "glade": {
+   "xy": [15.8, 76.8],
+   "surfaceId": "ground",
+   "heightRange": [10.4, 11.2]
+  }
+ },
+ "placements": {
+  "p-archer": "start"
+ },
+ "actorSites": {
+  "npc-resident-11": {
+   "kind": "npc",
+   "role": "resident",
+   "look": [53, 26],
+   "site": {
+    "xy": [59.5, 36.6],
+    "surfaceId": "ground",
+    "heightRange": [7.35, 8.15]
+   }
+  },
+  "caller": {
+   "kind": "ghost",
+   "level": 10,
+   "role": "caller",
+   "name": "부르는 혼",
+   "look": [59.5, 36.6],
+   "site": {
+    "xy": [61.4, 34.8],
+    "surfaceId": "ground",
+    "heightRange": [7.36, 8.16]
+   }
+  },
+  "bar-boar": {
+   "kind": "boar",
+   "level": 10,
+   "role": "F1",
+   "look": [52, 84],
+   "site": {
+    "xy": [53.5, 70],
+    "surfaceId": "ground",
+    "heightRange": [5.56, 6.36]
+   }
+  },
+  "bar-hound": {
+   "kind": "hound",
+   "level": 10,
+   "role": "F1",
+   "look": [52, 70],
+   "site": {
+    "xy": [56, 56],
+    "surfaceId": "ground",
+    "heightRange": [6.87, 7.67]
+   }
+  },
+  "bar-hound-b": {
+   "kind": "hound",
+   "level": 10,
+   "role": "F1",
+   "look": [50, 78],
+   "site": {
+    "xy": [49.6, 64.6],
+    "surfaceId": "ground",
+    "heightRange": [5.51, 6.31]
+   }
+  },
+  "slab-hound-a": {
+   "kind": "hound",
+   "level": 10,
+   "role": "W1",
+   "look": [40, 80],
+   "site": {
+    "xy": [27.4, 67.2],
+    "surfaceId": "ground",
+    "heightRange": [7.59, 8.39]
+   }
+  },
+  "slab-hound-b": {
+   "kind": "hound",
+   "level": 10,
+   "role": "W1",
+   "look": [36, 78],
+   "site": {
+    "xy": [25.5, 67.6],
+    "surfaceId": "ground",
+    "heightRange": [7.6, 8.4]
+   }
+  },
+  "slab-hound-c": {
+   "kind": "hound",
+   "level": 10,
+   "role": "W1",
+   "look": [42, 74],
+   "site": {
+    "xy": [28.6, 64.8],
+    "surfaceId": "ground",
+    "heightRange": [7.6, 8.4]
+   }
+  },
+  "west-shade": {
+   "kind": "warden",
+   "level": 10,
+   "role": "W2",
+   "look": [30, 70],
+   "site": {
+    "xy": [23.5, 57.5],
+    "surfaceId": "ground",
+    "heightRange": [9.21, 10.01]
+   }
+  },
+  "west-ghost": {
+   "kind": "ghost",
+   "level": 10,
+   "role": "W2",
+   "look": [30, 64],
+   "site": {
+    "xy": [24.6, 49.5],
+    "surfaceId": "ground",
+    "heightRange": [11.45, 12.25]
+   }
+  },
+  "refuge-stag": {
+   "kind": "stag",
+   "level": 10,
+   "role": "E1",
+   "look": [68, 82],
+   "site": {
+    "xy": [72, 70],
+    "surfaceId": "ground",
+    "heightRange": [7.2, 8]
+   }
+  },
+  "refuge-stag-b": {
+   "kind": "stag",
+   "level": 10,
+   "role": "E1",
+   "look": [66, 80],
+   "site": {
+    "xy": [74.6, 70.4],
+    "surfaceId": "ground",
+    "heightRange": [7.2, 8]
+   }
+  },
+  "ledge-crow": {
+   "kind": "crow",
+   "level": 10,
+   "role": "E2",
+   "look": [60, 60],
+   "site": {
+    "xy": [70.5, 43],
+    "surfaceId": "ground",
+    "heightRange": [12.57, 13.37]
+   }
+  },
+  "ledge-crow-b": {
+   "kind": "crow",
+   "level": 10,
+   "role": "E2",
+   "look": [58, 56],
+   "site": {
+    "xy": [66.4, 39.8],
+    "surfaceId": "ground",
+    "heightRange": [13, 13.8]
+   }
+  },
+  "stair-boar": {
+   "kind": "boar",
+   "level": 10,
+   "role": "E2",
+   "look": [74, 70],
+   "site": {
+    "xy": [76.8, 58.6],
+    "surfaceId": "ground",
+    "heightRange": [9.97, 10.77]
+   }
+  },
+  "top-crow": {
+   "kind": "crow",
+   "level": 10,
+   "role": "E3",
+   "look": [56, 34],
+   "site": {
+    "xy": [60, 19.5],
+    "surfaceId": "ground",
+    "heightRange": [18.6, 19.4]
+   }
+  },
+  "top-warden": {
+   "kind": "warden",
+   "level": 10,
+   "role": "E3",
+   "look": [68, 30],
+   "site": {
+    "xy": [63.6, 17],
+    "surfaceId": "ground",
+    "heightRange": [18.5, 19.3]
+   }
+  },
+  "top-warden-b": {
+   "kind": "warden",
+   "level": 10,
+   "role": "E3",
+   "look": [48, 20],
+   "site": {
+    "xy": [56.6, 15.6],
+    "surfaceId": "ground",
+    "heightRange": [17.58, 18.38]
+   }
+  },
+  "top-ghost": {
+   "kind": "ghost",
+   "level": 10,
+   "role": "E3",
+   "look": [42, 26],
+   "site": {
+    "xy": [47.4, 14.6],
+    "surfaceId": "ground",
+    "heightRange": [18.5, 19.3]
+   }
+  }
+ },
+ "spawnSites": {
+  "cut-west/0": {
+   "kind": "shade",
+   "level": 10,
+   "role": "K1",
+   "site": {
+    "xy": [22.4, 66.2],
+    "surfaceId": "ground",
+    "heightRange": [7.6, 8.4]
+   }
+  },
+  "cut-west/1": {
+   "kind": "ghost",
+   "level": 10,
+   "role": "K1",
+   "site": {
+    "xy": [27.6, 62],
+    "surfaceId": "ground",
+    "heightRange": [7.6, 8.4]
+   }
+  },
+  "cut-west/2": {
+   "kind": "shade",
+   "level": 10,
+   "role": "K1",
+   "site": {
+    "xy": [28.8, 66.6],
+    "surfaceId": "ground",
+    "heightRange": [7.58, 8.38]
+   }
+  },
+  "cut-ford/0": {
+   "kind": "shade",
+   "level": 10,
+   "role": "K2",
+   "site": {
+    "xy": [53.4, 61.2],
+    "surfaceId": "ground",
+    "heightRange": [6.03, 6.83]
+   }
+  },
+  "cut-ford/1": {
+   "kind": "ghost",
+   "level": 10,
+   "role": "K2",
+   "site": {
+    "xy": [52, 63],
+    "surfaceId": "ground",
+    "heightRange": [5.81, 6.61]
+   }
+  },
+  "cut-ford/2": {
+   "kind": "shade",
+   "level": 10,
+   "role": "K2",
+   "site": {
+    "xy": [48, 61.2],
+    "surfaceId": "ground",
+    "heightRange": [5.3, 6.1]
+   }
+  },
+  "cut-falls/0": {
+   "kind": "shade",
+   "level": 10,
+   "role": "K3",
+   "site": {
+    "xy": [68.6, 37.6],
+    "surfaceId": "ground",
+    "heightRange": [13, 13.8]
+   }
+  },
+  "cut-falls/1": {
+   "kind": "ghost",
+   "level": 10,
+   "role": "K3",
+   "site": {
+    "xy": [68.8, 41.6],
+    "surfaceId": "ground",
+    "heightRange": [13, 13.8]
+   }
+  },
+  "cut-falls/2": {
+   "kind": "shade",
+   "level": 10,
+   "role": "K3",
+   "site": {
+    "xy": [65.4, 38.6],
+    "surfaceId": "ground",
+    "heightRange": [12.98, 13.78]
+   }
+  }
+ },
+ "waveSites": {},
+ "triggerRadii": {},
+ "rest": {
+  "locationId": "rest-act2-01",
+  "center": [70, 129.1],
+  "z": 12
+ },
+ "behaviors": {
+  "slab-hound-a": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 15,
+   "after": "hunt",
+   "alarm": "slab"
+  },
+  "slab-hound-b": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 15,
+   "after": "hunt",
+   "alarm": "slab"
+  },
+  "slab-hound-c": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 15,
+   "after": "hunt",
+   "alarm": "slab"
+  },
+  "west-shade": {
+   "mission": "defend",
+   "anchor": "knot-west",
+   "radius": 9
+  },
+  "west-ghost": {
+   "mission": "defend",
+   "anchor": "knot-west",
+   "radius": 11
+  },
+  "ledge-crow": {
+   "mission": "defend",
+   "anchor": "ledge-roost",
+   "radius": 14
+  },
+  "ledge-crow-b": {
+   "mission": "defend",
+   "anchor": "ledge-roost",
+   "radius": 14
+  },
+  "top-warden": {
+   "mission": "defend",
+   "anchor": "falls-top",
+   "radius": 8
+  },
+  "top-warden-b": {
+   "mission": "defend",
+   "anchor": "falls-top",
+   "radius": 8
+  }
+ }
+}

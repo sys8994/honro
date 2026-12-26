@@ -555,8 +555,9 @@ test('authored monster registration preserves zero spread, player casts, saved f
   const native=JSON.parse(await readFile(new URL('../generated/native.json',import.meta.url),'utf8'));
   const project=JSON.parse(await readFile(new URL('../../'+native.project,import.meta.url),'utf8'));
   const packets=await Promise.all(project.stages.map(async file=>JSON.parse(await readFile(new URL('../../'+file,import.meta.url),'utf8'))));
-  const monsters=Object.values(C.SKILLS).filter(s=>/^H/.test(s.id)&&!s.id.startsWith('HBM'));
-  assert.equal(monsters.length,16);
+  // Bodies that strike with themselves release no projectile: act2-enemies.test.mjs.
+  const monsters=Object.values(C.SKILLS).filter(s=>/^H/.test(s.id)&&!/^beast/.test(s.mode));
+  assert.equal(monsters.length,18);
   assert.equal(Object.values(C.SKILLS).filter(s=>!s.passive&&!s.enemyOnly).length,64,'NPC registration does not add player techniques');
   for(const row of players)assert.deepEqual(launch(fixture(row.id,{saved:copy(row.initial)})),row.before,'Player phase, damage, roll and launch remain unchanged');
   const evidence=[];

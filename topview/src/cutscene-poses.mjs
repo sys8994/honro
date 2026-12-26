@@ -13,6 +13,13 @@ const poses={
   beckon:{torso:[.14,-.15,0],head:[-.17,.16,0],rightArm:[-.36,0,-.29],rightElbow:[-.49,0,0]},
   testify:{torso:[.10,.17,0],head:[-.14,-.08,.04],leftArm:[-.30,.17,.20],leftElbow:[-.29,0,0]},
   point:{torso:[-.03,-.18,0],head:[-.12,0,0],rightArm:[-.74,-.18,-.33],rightElbow:[-.16,0,0]},
+  // The whole arm out from the shoulder: that way, far off. However the hands
+  // were folded, the townsfolk's arm goes all the way to these angles.
+  pointFar:{torso:[-.03,-.14,0],head:[-.10,0,0],to:{armR:[-1.38,0,-.10],foreR:[-.14,0,0]}},
+  // Both arms about something too thick for them.
+  embrace:{torso:[.05,0,0],head:[-.06,0,0],to:{armL:[-1.46,0,.72],foreL:[-.22,0,-.24],armR:[-1.46,0,-.72],foreR:[-.22,0,.24]}},
+  // A hand over the brow against the light.
+  shade:{torso:[.02,0,0],head:[.10,0,0],to:{armR:[-1.85,0,-.25],foreR:[-1.6,0,.8]}},
   bowLow:{torso:[.10,0,.09],head:[.18,0,0],leftArm:[.26,0,-.08]},
   resolve:{torso:[-.08,0,-.11],head:[-.13,.06,0],rightArm:[-.13,0,-.12]},
   bowHead:{torso:[.32,0,0],head:[.30,0,0],leftArm:[.15,0,-.10],rightArm:[.09,0,.08]},
@@ -630,6 +637,8 @@ export function setCutscenePose(entry,name,weight,rest=0,seated=false,additive,s
       bone.rotateZ((key==='leftArm'?1:-1)*1.35*additive.stretch);
       bone.rotateX(-.47*additive.stretch);
     }
+    const whole=weight>0&&rotations?.to?.[bone?.name];
+    if(whole){keep(entry,bone);bone.quaternion.slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(...whole)),weight);continue;}
     const gesture=weight>0&&rotations?.[key],detail=additive?.[key];
     if(!bone||!gesture&&!detail)continue;
     keep(entry,bone);

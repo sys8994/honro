@@ -28,11 +28,6 @@ const placements={
  8:[['s8-17','lantern','bierRepair','시종 꼭두']],
  9:[['foe-11','ghost','dokkaebibul',null,'well-fires'],['foe-11-cluster','ghost','dokkaebibul',null,'well-fires'],['foe-9','hound','dokkaebibul',null,'well-fires']],
  10:[['boss','human','sodanOmen']],
- 12:[['sq-b2','picks','eoduksini']],
- 13:[['a2-enemy-19','picks','device','석문 곡괭이']],
- 15:[['a2-enemy-3','waterwheel','device','배수로 수차']],
- 16:[['tm-hall-echo','monkVessel','sonmalmyeong']],
- 17:[['ws-service-captain','stoneLantern','device','인양로 석등']],
  21:[['a3-21-gate-watch-1','possessedGuard','vanguard','성문 봉쇄 전위']],
  22:[['v22-a3','possessedGuard','dueoksini'],['v22-f5','possessedArcher','marksman','문서고 지휘 사수']],
  23:[['s23-A-1','possessedGuard','vanguard','하역 경비 전위']],
@@ -47,7 +42,7 @@ const placements={
 const preserved=new Set([19,31,34,36,39,40]);
 const kinds={
  boar:'boar',stag:'stag',shade:'HSH02',warden:'HWD02',mourner:'mourner',lantern:'lantern',
- picks:'pick',minecart:'cart',resonance:'resonance',possessedGuard:'shield',
+ possessedGuard:'shield',
 };
 const strong=new Set(['stag','HSH02','HWD02','mulgwishin','sonmalmyeong','gaekgwi','geuseunsae','naruWarden','bridgeWarden','vanguard','pursuer']);
 const variants=['giant','burning','cursed','hungry','captain'];
@@ -100,7 +95,7 @@ function applyIdentity(b,u,pattern,label,cluster){
 }
 function variantHash(s){let hash=0;for(const ch of s)hash=(Math.imul(31,hash)+ch.charCodeAt(0))|0;return hash>>>0;}
 function decorateElites(b,units){
- const candidates=units.filter(u=>u.elite&&!bespoke(u)&&!u.boss&&!u.honroMidboss&&!u.honroFinalBoss&&!u.honroMonsterSpecies&&u.honroType!=='hoist'&&kind(u)!=='monkVessel');
+ const candidates=units.filter(u=>u.elite&&!bespoke(u)&&!u.boss&&!u.honroMidboss&&!u.honroFinalBoss&&!u.honroMonsterSpecies);
  const spared=[];
  for(const u of candidates){
   spared.push(u);
@@ -124,6 +119,7 @@ function prepareFresh(b){
 // Map3 rebuilds the population from campaign sockets *after* the legacy
 // chapter was compiled. Match identities on the final field population.
 function prepareField(b){
+ adoptSpecies(b);
  if(b.honroMonsterReworkRevision!==REVISION)return;
  const rows=b.honroStage===4?[['foe-2-cluster','hound','geuseundae']]:
   b.honroStage===9?['eco-receiver-east-watch','foe-8-cluster','foe-9'].map(id=>[id,'mourner','dokkaebibul',null,'receiver-fires']):

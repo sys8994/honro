@@ -154,6 +154,8 @@ export function sceneryMotion(scene,spatial,props,boundaries){
   function prepare(hit){
     const r=field.lookup(hit.id)??{...hit.point,...hit,scale:1,height:.5,radius:.2};
     const source=props.instance(r.id),random=noise(r.id),p=root(r),family=r.family;
+    // What was hung breaks where it lands.
+    if(r.drop)p.y-=r.drop;
     const h=source?.size.y||r.height;
     const color=new T.Color(tint[r.material]),part=source?.tiers[0][0];
     const attr=part?.model.geometry.attributes.color;
@@ -172,7 +174,7 @@ export function sceneryMotion(scene,spatial,props,boundaries){
     if(charred)color.multiply(new T.Color(.14,.099,.083));
     const fall=damage?.fall;
     const split=fall&&Math.hypot(fall.length,fall.rise)<h*.65;
-    const duration=fall?1.06+random()*.26+Math.min(.25,h*.026):hit.destroy?
+    const duration=r.drop?Math.sqrt(r.drop/4.9)*.82:fall?1.06+random()*.26+Math.min(.25,h*.026):hit.destroy?
       (r.material==='rock'?.38:.49)+random()*.13:.77+random()*.48;
     return {...hit,r,p,color,h,fall,split,charred,duration,age:0,seed:random(),yaw:fall?.yaw??hit.yaw};
   }
@@ -186,7 +188,7 @@ export function sceneryMotion(scene,spatial,props,boundaries){
     return p;
   }
   function remains(a,t=1){
-    if(a.r.family==='logpile')return;
+    if(a.r.family==='logpile'||a.r.family==='shade')return;
     const pool=t===1?rubble:moving;
     const {p,r,color:c,yaw,fall}=a,{family:f,scale:s}=r,random=noise(r.id);
     const pale=new T.Color(a.charred?0x4a3427:0xa48155).lerp(c,.35);
@@ -236,7 +238,7 @@ export function sceneryMotion(scene,spatial,props,boundaries){
       if(roof===rafters)rafters.flush();
     }
     const rock=r.material==='rock',stone=f==='fieldstone',stake=f==='stockade',brush=f==='brush';
-    const n=stone?9:rock?6:f==='pottery'?7:brush?10:5;
+    const n=stone||f==='hung'?9:rock?6:f==='pottery'?7:brush?10:5;
     const path=r.segment,along=path?Math.atan2(path.b[1]-path.a[1],path.b[0]-path.a[0]):yaw;
     const size=path?.48:clamp(r.radius,.32,.97);
     for(let i=0;i<n;i++){
@@ -285,6 +287,11 @@ export function sceneryMotion(scene,spatial,props,boundaries){
         1+(clamp(reach/h,.65,1)-1)*crush,1-crush*(.32+.32*(1-reach/h))),true);
     }else if(f==='house'){
       paint(r,hinge(p.clone().addScaledVector(up,h*.72),yaw,t*.115,-t*.085));
+    }else if(f==='shade'){
+      paint(r,hinge(p,yaw,0,.5*t,1+.25*t,1-t*.999),true,t===1);
+    }else if(f==='hung'){
+      const down=Math.min(1,t/.86);
+      paint(r,hinge(p,yaw,.05*down,-r.drop*down*down),true,t===1);
     }else if(f==='sack'){
       paint(r,hinge(p,yaw,t*1.19,.113*t,1-.38*t,1-.42*t),true);
     }else{
@@ -300,6 +307,7 @@ export function sceneryMotion(scene,spatial,props,boundaries){
   }
   function spray(a,land){
     const {family:f,material,point,color,p,yaw,h,fall}=a;
+    if(f==='shade')return a.destroy&&!land&&wash(a.r);
     const foliage=f==='foliage',tree=f==='tree',rock=material==='rock',heavy=rock||material==='pottery';
     const origin=land?(fall?at(p,yaw,fall.length*.74,fall.rise*.74):p):root(point);
     const random=noise(a.id+(land?'/bed':'/hit')+yaw);
@@ -382,7 +390,32 @@ export function sceneryMotion(scene,spatial,props,boundaries){
     }
     if(gain>.04&&dt)player?.scenery?.('quench',gain,seed);
   }
+  // A likeness goes the way ink goes in water.
+  function wash(r){
+    const random=noise(r.id+'/wash');
+    for(let i=0;i<16&&bits.length<120;i++){
+      const y=random()*2*pi,out=(r.radius??.6)*(.3+random());
+      bits.push({pos:new T.Vector3(r.x+Math.cos(y)*out,r.z+random()*2.4,r.y+Math.sin(y)*out),
+        c:new T.Color(0xdfe5e3).multiplyScalar(.82+.2*random()),y,d:.5+random(),k:.4,leaf:false,dust:true,heavy:false,
+        kind:'dust',age:0,vz:.6,life:.9+random()*.9,floor:r.z-1});
+    }
+  }
+  // What the chapter has put up or taken away is simply there, or not.
+  const shown=new Map();
+  function dress(){
+    let changed=false;
+    const live=shown.size>0;
+    for(const row of field.staged){
+      const {id}=row,off=field.absent.has(id);
+      if((shown.get(id)??false)===off&&live)continue;
+      if(live&&off&&id.startsWith('shade-')&&!active.has(id))wash(row);
+      shown.set(id,off);props.pose(id,null,false,false,false,off);changed=true;
+    }
+    if(changed)props.flushMotion();
+  }
   function clear(){
+    shown.clear();
+    for(const {id} of field.staged)props.pose(id,null);
     for(const a of active.values()){paint(a.r,null);motion(a.r,false);}
     for(const id of settled)paint(field.lookup(id),null);
     for(const id of stains)stain(id,0);
@@ -423,7 +456,7 @@ export function sceneryMotion(scene,spatial,props,boundaries){
     }
   }
   function update(b,dt,camera,audio){
-    bind(b);eye=camera.position;player=audio;
+    bind(b);dress();eye=camera.position;player=audio;
     if(room){
       const c=Math.cos(room.rotation),s=Math.sin(room.rotation);
       // Separate entry and exit thresholds keep a footstep on the sill stable.

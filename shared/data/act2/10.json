@@ -1,0 +1,106 @@
+{
+  "stage": 20,
+  "name": "돌아가는 길",
+  "steps": [
+    {"id":"midway","kind":"escort","label":"물 고인 쉼터","title":"사람들을 데리고 나간다","units":["npc-seokgong","npc-gilchan","npc-okbun","npc-child","npc-mansu","npc-jeja"],"at":"way-2","radius":7},
+    {"id":"mouth","kind":"escort","label":"굴 어귀","title":"굴 밖으로","units":["npc-seokgong","npc-gilchan","npc-okbun","npc-child","npc-mansu","npc-jeja"],"at":"way-4","radius":8,
+     "effects":[{"gather":{"units":["npc-seokgong","npc-gilchan","npc-okbun","npc-child","npc-mansu","npc-jeja"],"to":"way-4"}}]},
+    {"id":"tree","kind":"interact","label":"굵은 나무","title":"주막이 있던 자리","verb":"다가가기","free":true,
+     "effects":[{"gather":{"units":["npc-okbun","npc-child","npc-mansu","npc-jeja"],"to":"tree-side"}},{"gather":{"units":["npc-seokgong"],"to":"trunk-west"}},{"gather":{"units":["npc-gilchan"],"to":"trunk-east"}}]},
+    {"id":"out","kind":"reach","label":"읍성으로 가는 길","title":"읍성으로","radius":3.8}
+  ],
+  "uses": [
+    {"id":"arrow","label":"나무에 박힌 깃","verb":"만져 보기","free":true,"when":{"all":[{"done":"tree"},{"flag":"vanished"}]},"do":[{"set":"arrow-found"},{"say":"arrow"}]}
+  ],
+  "traces": {},
+  "units": [
+    {"id":"npc-seokgong","name":"석공","hp":320,"h":92,"r":20,"protect":true},
+    {"id":"npc-gilchan","name":"길찬","hp":340,"h":94,"r":20,"protect":true},
+    {"id":"npc-okbun","name":"옥분","hp":300,"h":90,"r":19,"protect":true},
+    {"id":"npc-child","name":"달이","hp":260,"h":66,"r":15,"protect":true},
+    {"id":"npc-mansu","name":"만수","hp":320,"h":94,"r":20,"protect":true},
+    {"id":"npc-jeja","name":"명선","hp":300,"h":92,"r":19,"protect":true}
+  ],
+  "rules": [
+    {"id":"walk-1","when":{"all":[{"near":"way-1","r":7},{"clear":"way-1","r":9}]},"do":[{"walk":{"units":["npc-gilchan","npc-seokgong","npc-okbun","npc-child","npc-mansu","npc-jeja"],"to":"way-1","speed":1.3}}]},
+    {"id":"walk-2","when":{"all":[{"flag":"walked-1"},{"near":"way-2","r":7},{"clear":"way-2","r":9}]},"do":[{"walk":{"units":["npc-gilchan","npc-seokgong","npc-okbun","npc-child","npc-mansu","npc-jeja"],"to":"way-2","speed":1.3}}]},
+    {"id":"walk-3","when":{"all":[{"done":"midway"},{"near":"way-3","r":7},{"clear":"way-3","r":9}]},"do":[{"walk":{"units":["npc-gilchan","npc-seokgong","npc-okbun","npc-child","npc-mansu","npc-jeja"],"to":"way-3","speed":1.3}}]},
+    {"id":"walk-4","when":{"all":[{"flag":"walked-3"},{"near":"way-4","r":8},{"clear":"way-4","r":10}]},"do":[{"walk":{"units":["npc-gilchan","npc-seokgong","npc-okbun","npc-child","npc-mansu","npc-jeja"],"to":"way-4","speed":1.3}}]},
+    {"id":"arrived-1","when":{"within":["npc-seokgong","way-1",6]},"do":[{"set":"walked-1"},{"spawn":"behind"}]},
+    {"id":"arrived-3","when":{"within":["npc-seokgong","way-3",6]},"do":[{"set":"walked-3"},{"spawn":"mouth"}]},
+    {"id":"birds","when":{"done":"midway"},"do":[{"say":"birds"}]},
+    {"id":"free","now":true,"when":{"done":"mouth"},"do":[{"free":["npc-seokgong","npc-gilchan","npc-okbun","npc-child","npc-mansu","npc-jeja"]},{"walk":{"units":["npc-seokgong","npc-gilchan","npc-okbun","npc-child","npc-mansu","npc-jeja"],"to":"tree-side","speed":1.1}}]}
+  ],
+  "lost": "함께 나오던 사람을 잃었습니다.",
+  "contract": {},
+  "narrative": {
+  "rest":{
+   "arrival":[["서술","굴 앞쪽에서 바람이 들어왔다. 흙냄새가 섞여 있었다."],["길찬","풀 냄새예요."],["석공","열흘 만이구나. 장날도 지났겠다."]],
+   "camp":[["서술","소단이 등잔을 든 채 졸았다. 휘겸이 기름이 쏟아지지 않게 손을 받쳤다."],["설오","깨울까요."],["휘겸","두시오. 팔은 아직 멀쩡하오."]],
+   "talk":{
+    "archer":[["설오","달이 신발 끈이 자꾸 풀리길래 매듭을 가르쳐 줬습니다. 저보다 잘 묶더군요."]],
+    "mage":[["담허","찾아오겠다고 했지, 그 오래된 이들한테. 이 나이에 약속이 하나 늘었네."]],
+    "knight":[["휘겸","사람이 여섯, 짐이 넷이오. 앞뒤로 하나씩 서면 되오. 뛸 일이 생기면 업고 뛰겠소."]],
+    "occultist":[["소단","밖에 나가면 뭐부터 하실 거예요? 저는 신발 벗고 풀 밟을 거예요."]]
+   }
+  },
+    "goal": "산 사람들을 산 밖으로 데리고 나간다",
+    "guide": "",
+    "storySummary": "여섯 사람이 제 발로 산을 걸어 나왔다. 석공이 기억하는 주막은 없었고, 그 자리의 나무는 두 사람이 안아도 손이 닿지 않았다. 안에서는 열흘, 밖에서는 칠십 년이었다. 종을 옮긴 장부를 찾아 일행은 강변 읍성으로 향했다.",
+    "narration": ["앞쪽에서 바람이 들어왔다. 흙냄새가 났다."],
+    "failure": [["설오","거의 다 왔습니다. 저 앞이 밝습니다. 다시 갑시다.",{"portraitExpression":"emotion.concern"}]],
+    "story": [
+      ["휘겸","앞에 숨은 것들이 있소. 길을 비워 놓고 부릅시다."],
+      ["소단","제가 앞에 설게요."],
+      ["서술","소단은 등잔을 들고 먼저 걸어 나갔다.",{"direction":"look:occultist/guard"}],
+      ["달이","저 언니 따라가면 돼요?"],
+      ["옥분","그래. 불빛 보고."]
+    ],
+    "events": {
+      "birds": [
+        ["만수","……새요?"],
+        ["명선","새입니다."],
+        ["서술","다들 잠깐 걸음을 멈췄다."]
+      ],
+      "arrow": [
+        ["서술","나무껍질 사이로 낡은 깃이 나와 있었다. 살은 나무가 자라면서 통째로 품었다."],
+        ["설오","이 매듭은…… 제가 묶은 겁니다. 어제."],
+        ["담허","칠십 년은 묵은 나무일세."],
+        ["서술","설오는 깃을 뽑지 않았다."]
+      ],
+      "trace-shoes": [
+        ["소단","두 짝 다 찍혔어요, 발자국."]
+      ],
+      "trace-hearth": [
+        ["석공","여기가 부뚜막이오. 국밥이 짰지."]
+      ]
+    },
+    "beats": {
+      "midway": [
+        ["길찬","아버지, 짐 이리 주세요."],
+        ["석공","네 손에 망치도 있잖으냐."],
+        ["길찬","양손이잖아요."]
+      ],
+      "mouth": [
+        ["서술","굴을 나온 사람들이 손으로 눈을 가렸다. 새벽이었다."],
+        ["옥분","……하늘이 이렇게 컸나."]
+      ],
+      "tree": [
+        ["석공","여기 주막이 있었소. 외상을 지고 올라왔는데."],
+        ["길찬","이 나무, 아버지가 지게 걸던 그 나무 아니에요?"],
+        ["서술","두 사람이 팔을 둘렀다. 손끝이 닿지 않았다."],
+        ["휘겸","장부가 맞았소. 열흘 전도 맞고, 칠십 년 전도 맞고."],
+        ["만수","그럼 바깥에는…… 우리 아는 사람이."],
+        ["서술","아무도 뒷말을 잇지 않았다. 아이가 주막 자리에 앉아 짚신 끈을 다시 맸다."],
+        ["달이","그럼 우리끼리 알면 되잖아요."]
+      ]
+    },
+    "outro": [
+      ["담허","안의 때가 멎었던 게야. 종이 붙든 건 혼만이 아니었네."],
+      ["소단","저문골 분들은 얼마나 오래 있었던 걸까요."],
+      ["휘겸","봉인을 찍고 옮긴 짐이오. 읍성 문서고에 이름이 있을 거요."],
+      ["석공","우리도 읍성으로 가겠소. 돌 쪼는 데는 어디나 있을 테니."],
+      ["설오","가시지요. 해 떠 있을 때."]
+    ]
+  }
+}

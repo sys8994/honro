@@ -321,6 +321,8 @@ export function installChapterMotion(product){
     if(u?.fixed&&product.space.routeSteps)follow(e,u,goal,0,true);
   };
   product.sodanWalk=(e,u,goal,dt)=>{follow(e,u,goal,310*dt,!!e.b.tvCteCampaign);};
+  // Someone of the chapter goes their own way at their own pace.
+  product.walkTo=(e,u,goal,budget)=>follow(e,u,goal,budget,!!e.b.tvCteCampaign);
   // PACE 2 (1-10): "우리 뒤에 붙으시오". Sodan walks behind the companion
   // closest to the rally, on her own body and route, and stops a few metres
   // short of them. She heads for the rally itself only once that companion

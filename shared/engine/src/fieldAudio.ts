@@ -7,7 +7,10 @@ export const cue=(asset:string,gain:number,rate=1,tail?:number,hz?:number):Field
 // Model identity comes from the same actor receipt as the renderer. No allegiance.
 export function surfaceOf(model=''){
   if(/^summon_/.test(model))return 'spirit';
-  if(/binding|bier|gate|stretcher|post|wooden|stake|plank|support|^wood$|wetWood/i.test(model))return 'wood';
+  if(model==='stoneLantern')return 'stone';
+  if(model==='resonance')return 'spirit';
+  if(model==='picks')return 'bone';
+  if(/binding|bier|gate|minecart|waterwheel|stretcher|post|wooden|stake|plank|support|^wood$|wetWood/i.test(model))return 'wood';
   if(/warden|knight|hwigyeom|steel|metal|baeksan|guard/.test(model))return 'steel';
   if(/summon|ghost|shade|spirit|lantern|echo|wraith/.test(model))return 'spirit';
   if(/mourner|bone|skull/.test(model))return 'bone';
@@ -17,7 +20,7 @@ export function surfaceOf(model=''){
 }
 export const IMPACTS={
   wood:cue('timber',.82,.90,.25),steel:cue('sword_parry',.62,.87,.30,5700),
-  spirit:cue('spirit_hit',.49,.83,.54,2600),bone:cue('shale',.91,1.19,.26),
+  stone:cue('shale',.88,.72,.34,3600),spirit:cue('spirit_hit',.49,.83,.54,2600),bone:cue('shale',.91,1.19,.26),
   hide:cue('enemy_hit',.58,.86,.31,1680),wing:cue('fold',.57,1.18,.19),
   flesh:cue('enemy_hit',.69,1,.36)
 };
@@ -42,10 +45,15 @@ export const VOICES={
   wood:[cue('timber',.4,.84),cue('enemy_clatter',.52,.95,.38),cue('shale',.29,.8,.21),cue('enemy_clatter',.59,.69,.7)],
   bone:[cue('shale',.48,.73,.39),cue('enemy_clatter',.42,1.21,.3),cue('gasp',.24,.78,.29),cue('shale',.79,.62,.68)],
   shade:[cue('gasp',.35,.76,.36),cue('spirit_hit',.53,.78,.52),cue('spirit_depart',.25,1.23,.21),cue('spirit_depart',.45,.78,.55)],
+  // Ground stone and a low ember; a struck lip of bronze that never rings clear.
+  stone:[cue('scrape',.52,.66,.52,2100),cue('fire_hit',.42,.84,.44),cue('shale',.36,.70,.24),cue('shale',.88,.56,.74)],
+  bronze:[cue('sword_parry',.22,.46,.70,900),cue('sword_parry',.46,.54,.80,1300),cue('spirit_depart',.22,.92,.26),cue('sword_parry',.40,.40,.95,760)],
   lantern:[cue('talisman',.26,1.14,.27),cue('fire_hit',.36,1.21,.39),cue('fold',.27),cue('spirit_depart',.46,1.13,.38)]
 };
 export function voiceOf(model:string){
   if(/hound|bat|boar|crow|stag/.test(model)&&Object.hasOwnProperty.call(VOICES,model))return model as keyof typeof VOICES;
+  if(model==='stoneLantern')return 'stone';
+  if(model==='resonance')return 'bronze';
   if(/lantern/.test(model))return 'lantern';
   if(/sodan|damheo|eater/.test(model))return 'shade';
   if(model==='possessed')return 'bone';

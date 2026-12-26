@@ -10,12 +10,13 @@ export interface KeeperZone {serial:number;kind:RitualKind;phase:'warning'|'acti
 export interface KeeperRitual {version:1;owner:string;next:number;serial:number;playerActions:number;suppressed:number;zone?:KeeperZone;cast?:{elapsed:number};}
 const OWNER='act2-keeper',kinds:RitualKind[]=['seal','echo','binding'];
 const state=(b:Battle)=>(b as any).keeperRitual as KeeperRitual|undefined;
-export function keeperEligible(b:Battle,u?:Unit){return !!u&&(b as any).honroStage===18&&!(b as any).honroCustom&&b.mode==='campaign'&&u.id===OWNER&&u.side===1&&!u.dead&&!(u as any).honroSubdued&&u.hp>1;}
+// The Full 3D bell keeper fights through his own kind (monsterPatterns 'keeper').
+export function keeperEligible(b:Battle,u?:Unit){return !!u&&!(b as any).honroTopview&&(b as any).honroStage===18&&!(b as any).honroCustom&&b.mode==='campaign'&&u.id===OWNER&&u.side===1&&!u.dead&&!(u as any).honroSubdued&&u.hp>1;}
 export function keeperBindingReplaced(u:Unit){delete (u as any).keeperBinding;}
 function clearBindings(b:Battle){for(const u of b.units){const own=(u as any).keeperBinding;if(!own)continue;if(u.bound===1)u.bound=0;delete (u as any).keeperBinding;}}
 export function clearKeeperRitual(b:Battle){const r=state(b);if(r){delete r.zone;delete r.cast;r.suppressed=0;}clearBindings(b);}
 export function initializeKeeperRitual(b:Battle){
- if((b as any).honroStage!==18||(b as any).honroCustom||b.mode!=='campaign'){clearKeeperRitual(b);delete (b as any).keeperRitual;return;}
+ if((b as any).honroTopview||(b as any).honroStage!==18||(b as any).honroCustom||b.mode!=='campaign'){clearKeeperRitual(b);delete (b as any).keeperRitual;return;}
  const u=b.units.find(u=>u.id===OWNER);if(!keeperEligible(b,u)||['won','lost'].includes(b.phase)){clearKeeperRitual(b);return;}
  if(state(b)&&!validateKeeperRitual(b)){clearKeeperRitual(b);delete (b as any).keeperRitual;}
  (b as any).keeperRitual??={version:1,owner:OWNER,next:0,serial:0,playerActions:0,suppressed:0};

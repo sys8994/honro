@@ -1,5 +1,6 @@
 import {option,sharedGraphics,textureScale} from './options.mjs';
 import {THREE} from '../../characters/world-api.mjs';
+import {beam,beamGLSL} from './act2/beam.mjs';
 
 // HDR frame for the REBIRTH maps: scene (RGBA16F, optional MSAA) → half-resolution
 // occlusion and light shafts → fog, haze and lamp glow → bloom → grade → canvas.
@@ -40,6 +41,7 @@ precision highp float;
 varying vec2 uv0;
 uniform vec2 texel;           // full resolution
 uniform mat4 viewToWorld,shadowMatrix;
+${beamGLSL}
 uniform highp sampler2D shadowMap;
 uniform vec4 shaft;           // range, height falloff, reference height, enabled
 uniform vec2 occlusion;       // radius, strength
@@ -101,7 +103,7 @@ void main(){
       vec3 q=eye+dir*t;
       float density=exp(-max(0.,(q.y-shaft.z)*shaft.y));
       vec4 s=shadowMatrix*vec4(q,1.);s.xyz/=s.w;
-      float open=1.;
+      float open=shaft.w>1.5?rbBeamAt(s.xy):1.;
       if(all(greaterThan(s.xy,vec2(0.)))&&all(lessThan(s.xy,vec2(1.)))&&s.z<1.)
         open=step(s.z-.0012,unpackDepth(textureLod(shadowMap,s.xy,0.)));
       light+=open*density;
@@ -323,7 +325,9 @@ void main(){
   gl_FragColor=vec4(color,1.);
 }`;
 
-export function createPipeline(renderer,fog){
+// `veil`: weather of one place that has to know the depth of everything in it
+// ({fragment,uniforms,on()}); drawn between the air and the marks over it.
+export function createPipeline(renderer,fog,veil=null){
   const own=[],keep=o=>{own.push(o);return o;};
   const target=(options={})=>keep(new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,format:THREE.RGBAFormat,
     minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false,stencilBuffer:false,generateMipmaps:false,...options}));
@@ -354,18 +358,19 @@ export function createPipeline(renderer,fog){
   const common={depthMap:share(depth),project:share(new THREE.Vector4()),clip:share(new THREE.Vector2()),
     viewToWorld:share(new THREE.Matrix4()),texel:share(new THREE.Vector2())};
   const half=material(halfPass,{...common,shadowMatrix:new THREE.Matrix4(),shadowMap:blank,
-    shaft:new THREE.Vector4(34,.09,-3,0),occlusion:new THREE.Vector2(1.15,1)});
+    shaft:new THREE.Vector4(34,.09,-3,0),occlusion:new THREE.Vector2(1.15,1),rbBeam:beam.value});
   const blur=material(blurPass,{source:null,axis:new THREE.Vector2()});
   const compose=material(composePass,{...common,...Object.fromEntries(Object.entries(fog).map(([k,v])=>[k,{shared:v}])),scene:scene.texture,half_:halfA.texture,halfTexel:new THREE.Vector2(),
     shaftColor:new THREE.Color(0),aoTint:new THREE.Color(.42,.36,.40),aoStrength:.88,poolGain:0,poolAt:new THREE.Vector3(),
     lamps:Array.from({length:lampCount},()=>new THREE.Vector4()),lampColors:Array.from({length:lampCount},()=>new THREE.Color()),lampTotal:0});
+  const spare=veil?target():null,veilPass=veil?material(veil.fragment.replace('LENS',lens),{...common,...Object.fromEntries(Object.entries(veil.uniforms).map(([k,v])=>[k,{shared:v}])),scene:spare.texture}):null;
   const down=material(downPass,{source:null,texel:new THREE.Vector2(),first:0,threshold:new THREE.Vector2(.55,1.1)});
   const up=material(upPass,{source:null,texel:new THREE.Vector2(),gain:1},{blending:THREE.AdditiveBlending,transparent:true});
   const grade=material(gradePass,{source:hdr.texture,bloom:mips[0].texture,exposure:1,bloomGain:.11,saturation:1.2,contrast:1.2,
     vignette:.35,spirit:0,shadowsTint:new THREE.Vector3(),lightsTint:new THREE.Vector3(),aspect:1.78});
   const finish=material(finishPass,{source:ldr.texture,texel:common.texel,sharpness:.32,seed:0});
   const size=new THREE.Vector2();
-  let width=0,height=0,shadowLight=null,frame=0;
+  let width=0,height=0,shadowLight=null,frame=0,beyond=1;
   const cost={calls:0};
   function resize(){
     renderer.getDrawingBufferSize(size);
@@ -395,13 +400,19 @@ export function createPipeline(renderer,fog){
     common.clip.shared.value.set(cam.near,cam.far);
     common.viewToWorld.shared.value.copy(cam.matrixWorld);
     const map=shadowLight?.castShadow?shadowLight.shadow.map?.texture:null;
-    half.uniforms.shaft.value.w=map&&(compose.uniforms.shaftColor.value.r+compose.uniforms.shaftColor.value.b)>0?1:0;
+    half.uniforms.shaft.value.w=map&&(compose.uniforms.shaftColor.value.r+compose.uniforms.shaftColor.value.b)>0?beyond:0;
     half.uniforms.shadowMap.value=map??blank;
     if(map)half.uniforms.shadowMatrix.value.copy(shadowLight.shadow.matrix);
     pass(half,halfA);
     blur.uniforms.source.value=halfA.texture;blur.uniforms.axis.value.set(1/halfA.width,0);pass(blur,halfB);
     blur.uniforms.source.value=halfB.texture;blur.uniforms.axis.value.set(0,1/halfA.height);pass(blur,halfA);
-    pass(compose,hdr);
+    if(veil?.on()){
+      if(spare.width!==width||spare.height!==height)spare.setSize(width,height);
+      pass(compose,spare);pass(veilPass,hdr);
+    }else{
+      if(spare?.width>4)spare.setSize(4,4);
+      pass(compose,hdr);
+    }
     if(drawOver){renderer.setRenderTarget(over);renderer.autoClear=false;drawOver();}
     let from=hdr;
     for(const [i,m] of mips.entries()){
@@ -424,7 +435,7 @@ export function createPipeline(renderer,fog){
     const active=renderer.getRenderTarget();
     try{
       renderer.setRenderTarget(warm);
-      for(const mat of [half,blur,compose,down,up,grade,finish]){
+      for(const mat of [half,blur,compose,...(veilPass?[veilPass]:[]),down,up,grade,finish]){
         if(mat===finish)renderer.setRenderTarget(null);
         quad.material=mat;renderer.compile(stage,camera);
       }
@@ -441,6 +452,8 @@ export function createPipeline(renderer,fog){
   return {
     warm,compose:compose.uniforms,half:half.uniforms,grade:grade.uniforms,finish:finish.uniforms,down:down.uniforms,
     set shadowLight(light){shadowLight=light;},
+    // What lies past the shadow map: 1 open day, 2 the inside of a mountain.
+    set beyond(kind){beyond=kind;},
     // `draw` renders the world into the bound target.
     render(draw,cam,drawOver){
       resize();

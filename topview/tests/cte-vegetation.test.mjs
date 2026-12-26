@@ -21,8 +21,10 @@ test('the scenery registry bakes every solid into the same movement and projecti
     assert.ok(hpxMaterials[spec.physical.material],asset);
     for(const rotation of [0,1.1]){
       const cliff=asset==='rim-schist';
-      const source=cliff?wall():createMap({width:24,height:24,cellMeters:1});
-      source.entities.push(plant(asset,asset,cliff?6:12,cliff?4.53:12,{rotation}));
+      // The landmarks of act 2 are wider than the field that holds a tree.
+      const side=Math.max(24,2*Math.ceil(Math.max(...(spec.act1Model?.solid??[0]).slice(0,2))));
+      const source=cliff?wall():createMap({width:side,height:side,cellMeters:1});
+      source.entities.push(plant(asset,asset,cliff?6:side/2,cliff?4.53:side/2,{rotation}));
       const packet=buildCtePacket(source,catalog),placement=packet.placements[0];
       assert.equal(placement.blocksMovement,true,asset);
       assert.equal(placement.blocksProjectile,true,asset);

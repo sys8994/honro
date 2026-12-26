@@ -80,6 +80,18 @@ vec3 skyLight(vec3 d,bool fine){
 }
 `;
 
+// Under the ground there is no sky: only air that loses itself, and at most one
+// opening overhead. `zenith` is the light in that opening, `middle` the dark
+// above the lamps, `rim` the far air, `glow` what falls from the opening.
+const hollowGLSL=`
+uniform float closed;
+vec3 hollowAir(vec3 d,vec3 far_){
+  vec3 c=mix(far_,rim,smoothstep(-.30,.10,d.y));
+  c=mix(c,middle,smoothstep(.02,.55,d.y));
+  float s=max(0.,dot(d,normalize(skySun)));
+  c+=glow*(pow(s,5.)*.35+pow(s,40.)*.65)*smoothstep(.10,.5,d.y);
+  return mix(c,zenith,smoothstep(.50,.86,d.y));
+}`;
 const vertexShader=`
 varying vec3 worldRay;
 void main(){
@@ -139,7 +151,22 @@ void main(){
   gl_FragColor=vec4(min(mix(low,up,smoothstep(.06,.26,d.y)),vec3(6.)),1.);
 }`;
 
-export function createRebirthSky(world,art,shared){
+// The two shaders of a chapter that goes underground: the same sky while
+// `closed` is 0, nothing of it at 1.
+const hollowSky=source=>source.replace('const float PI=3.14159265;',hollowGLSL+'\nconst float PI=3.14159265;')
+  .replace('  vec3 color=skyLight(d,true);',`  if(closed>.995){gl_FragColor=vec4(hollowAir(d,fogRadiance(d)),1.);return;}
+  vec3 color=skyLight(d,true);`)
+  .replace('  gl_FragColor=vec4(color,1.);',`  if(closed>0.)color=mix(color,hollowAir(d,fogRadiance(d)),closed);
+  gl_FragColor=vec4(color,1.);`);
+const hollowEnvironment=environmentShader.replace('void main(){',hollowGLSL+'\nvoid main(){')
+  .replace('  gl_FragColor=',`  // One side of a hall is always nearer to its light than the other.
+  if(closed>0.){
+    float s=dot(d,normalize(skySun))*.5+.5,w=dot(d,normalize(vec3(-skySun.x,-.55*length(skySun.xz)-.05,-skySun.z)))*.5+.5;
+    vec3 hall=mix(mix(earth,rim,smoothstep(-.75,.05,d.y)),middle,smoothstep(.0,.8,d.y))+glow*pow(s,4.)+ember*pow(w,5.);
+    low=mix(low,hall,closed);up=mix(up,hall,closed);
+  }
+  gl_FragColor=`);
+export function createRebirthSky(world,art,shared,hollow=false){
   const repeat=(image,mips=true)=>{
     const t=new THREE.Texture(image);
     t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.ClampToEdgeWrapping;t.colorSpace=THREE.NoColorSpace;
@@ -151,7 +178,7 @@ export function createRebirthSky(world,art,shared){
   uniforms.mountainMap={value:repeat(art.mountains)};
   uniforms.cloudMap.value=repeat(art.clouds);uniforms.cloudMap.value.wrapT=THREE.RepeatWrapping;
   // createImageBitmap rows run downwards: row 0 is the top of the panorama.
-  const material=new THREE.ShaderMaterial({uniforms,vertexShader,fragmentShader:fragmentShader.replace('1.-(17.-max(elevation,-2.95))/20.','(17.-max(elevation,-2.95))/20.'),
+  const material=new THREE.ShaderMaterial({uniforms,vertexShader,fragmentShader:(hollow?hollowSky(fragmentShader):fragmentShader).replace('1.-(17.-max(elevation,-2.95))/20.','(17.-max(elevation,-2.95))/20.'),
     depthWrite:false,toneMapped:false,fog:false});
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));
@@ -174,12 +201,12 @@ export function createRebirthSky(world,art,shared){
 
 // Image-based light. Each mood is filtered once; the walk out of the yard
 // cross-fades the two filtered maps in place, so no frame pays for a rebuild.
-export function createSkyEnvironment(renderer,shared,moods){
+export function createSkyEnvironment(renderer,shared,moods,hollow=false){
   const generator=new THREE.PMREMGenerator(renderer);
   const box=new THREE.Mesh(new THREE.SphereGeometry(10,48,32),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,toneMapped:false,
     uniforms:{...shared.sky,earth:{value:new THREE.Color()},woods:{value:new THREE.Color()}},
     vertexShader:'varying vec3 worldRay;void main(){worldRay=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:environmentShader}));
+    fragmentShader:hollow?hollowEnvironment:environmentShader}));
   const stage=new THREE.Scene();stage.add(box);
   const filtered=moods.map(({apply,earth,woods})=>{
     apply();

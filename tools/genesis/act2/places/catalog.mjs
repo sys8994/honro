@@ -1,0 +1,112 @@
+// Rows of topview/editable/terrain/doodads.json for the act 2 places: the ground
+// each needs, what stops a body or an arrow, and what that is made of.
+import {readFileSync,writeFileSync} from 'node:fs';
+import {add,boxHull,cross,frame,lerp,mul,range,roundHull,sub,TAU,turner,unit} from './lib.mjs';
+
+const r3=v=>+v.toFixed(3),clean=hull=>hull.map(ring=>ring.map(p=>p.map(r3)));
+// A bar from a to b, w across (level) and h high.
+const bar=(a,b,w,h)=>{const d=unit(sub(b,a)),x=unit(cross(d,Math.abs(d[1])>.9?[0,0,1]:[0,1,0])),z=cross(x,d);return clean([a,b].map(p=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>add(add(p,x,i*w/2),z,j*h/2))));};
+// Round timber or limb: [x,y,z,r] points.
+const limb=(pts,n=6)=>clean(pts.map((p,i)=>{const d=unit(sub(pts[Math.min(pts.length-1,i+1)].slice(0,3),pts[Math.max(0,i-1)].slice(0,3))),x=unit(cross(d,Math.abs(d[2])>.9?[1,0,0]:[0,0,1])),z=cross(x,d);return range(n,k=>{const a=k/n*TAU;return add(add(p.slice(0,3),x,Math.cos(a)*p[3]),z,Math.sin(a)*p[3]);});}));
+// A stone of half extents, turned as it lies.
+const stone=(at,half,turn=[0,0,0],n=8)=>{const r=turner(...turn);return clean([[-.86,.62],[-.25,.95],[.38,.90],[.88,.56]].map(([y,k])=>range(n,i=>{const a=i/n*TAU;return add(at,r([Math.cos(a)*half[0]*k,y*half[1],Math.sin(a)*half[2]*k]));})));};
+const roof=(x0,x1,ridge,eave,front,back,t=.20)=>[[front,1],[-back,-1]].map(([z])=>bar([(x0+x1)/2,eave,z],[(x0+x1)/2,ridge,z*.03],x1-x0,t));
+const px=([x,z,rx,rz])=>[x*40,z*27.5,rx*40,rz*27.5].map(v=>+v.toFixed(1));
+
+const tieStake=limb([[-.60,-.05,.02,.075],[-.665,.62,0,.068],[-.80,1.5,-.06,.05]]),tieStone=stone([.57,.36,0],[.30,.50,.26],[.35,0,-.08]);
+const gateCheek=s=>boxHull(...(s<0?[-2.95,-1.62]:[1.62,2.95]),-.70,.70,-.05,2.95),gatePosts=[-1,1].map(s=>boxHull(...(s<0?[-1.84,-1.58]:[1.58,1.84]),-.40,.40,2.95,5.65)),gateTop=[boxHull(-2.3,2.3,-.40,.40,5.5,6.15)];
+const crossbeams=[-1,1].map(s=>boxHull(-2.42,2.42,s*.47-.13,s*.47+.13,3.20,3.42));
+const box=(w,d,h,x=0,z=0)=>boxHull(x-w/2,x+w/2,z-d/2,z+d/2,0,h);
+const trunkOf=pts=>limb(pts,8);
+
+// id: [이름, model, [너비,깊이,높이], 재질, 충돌, 그 밖]
+export const rows={
+  'act2-knot':['혼매듭','knot',[1.7,.6,1.5],'wood',[tieStake,tieStone,boxHull(-.72,.34,-.06,.07,.42,1.14)],{search:'혼매듭 매듭 무명줄 붉은 실'}],
+  'act2-knot-loose':['거둔 혼매듭','knot-loose',[1.7,.6,1.5],'wood',[tieStake,tieStone],{search:'혼매듭 거둔 줄'}],
+  'act2-outer-gate':['무너진 외문','outer-gate',[6.2,1.2,4.2],'stone',[boxHull(-3.05,-1.40,-.43,.43,-.05,2.3,{top:[.10,0]}),boxHull(1.40,2.25,-.43,.43,-.05,1.95),boxHull(2.25,3.10,-.43,.43,-.05,.95),roundHull(-1.15,0,[[.20,-.05],[.18,3.15]]),roundHull(1.18,0,[[.20,-.05],[.19,1.95]]),bar([-1.62,3.12,0],[1.86,2.13,.05],.30,.30),bar([-2.05,3.80,0],[1.95,2.70,0],1.9,.50),boxHull(-1.02,-.94,-.02,.92,.12,2.2)],{piers:[[-2.2,0,.85,.45],[2.2,0,.85,.45]],landmark:true,search:'외문 문루 폐문'}],
+  'act2-loop-rock':['되돌아오는 바위','loop-rock',[5.4,2.9,3.6],'rock',[stone([1.05,1.02,.05],[1.40,1.15,1.20],[.3,0,.06]),(()=>{const r=turner(-.10,.05,.56);return clean([[-.50,.80],[0,.98],[.48,.84]].map(([y,k])=>[[-1,-.8],[-.4,-1],[.5,-1],[1,-.75],[1,.6],[.4,.98],[-.5,.95],[-1,.6]].map(([x,z])=>add([-.42,2.38,-.08],r([x*2.15*k,y,z*1.02*k])))));})(),stone([-1.72,.42,.35],[.90,.70,.78],[1.1,0,-.1]),stone([2.55,.32,.72],[.58,.44,.52])],{support:true,landmark:true,search:'돌림진 바위'}],
+  'act2-loop-pine':['굽은 마른 소나무','loop-pine',[.9,.9,7.1],'wood',[limb([[0,-.1,0,.40],[.16,.9,.03,.27],[.62,1.75,.06,.25],[1.42,2.35,0,.23],[2.18,2.95,-.1,.21]]),limb([[2.18,2.95,-.1,.21],[2.42,3.85,-.12,.18],[2.02,4.75,-.02,.15],[1.22,5.45,.1,.11],[.52,6.15,.1,.08]]),limb([[1.40,2.33,0,.13],[2.1,2.0,.45,.10],[2.95,2.12,.80,.07]]),limb([[2.25,3.05,-.1,.13],[3.0,3.35,-.45,.09],[3.72,3.3,-.55,.06]])],{landmark:true,search:'고사목 돌림진'}],
+  'act2-loop-cart':['바퀴 빠진 수레','loop-cart',[2.0,2.3,1.3],'wood',[bar([.10,1.13,-1.02],[.0,.62,1.02],1.34,.42),boxHull(-1.02,-.80,-.68,.56,0,1.26),bar([0,.62,1.02],[-.02,.16,2.25],1.10,.12),box(1.0,.6,.42,1.15,.25)],{search:'수레 돌림진'}],
+  'act2-signstone':['길표','signstone',[.95,.60,1.65],'stone',[boxHull(-.42,.44,-.20,.20,-.05,1.62,{top:[.10,.05]})],{search:'길표 돌림진 표석'}],
+  'act2-straw-shoe':['아이 짚신','straw-shoe',[.12,.20,.05],null,null,{search:'짚신'}],
+  'act2-mist-post':['안개 길목 기둥','mist-post',[.36,.36,2.3],'wood',[roundHull(0,0,[[.09,-.05],[.075,2.3]],6)],{search:'안개 말뚝 무명'}],
+  'act2-counterweight':['균형추','counterweight',[1.4,1.3,2.4],'stone',[stone([0,.92,0],[.86,.88,.80],[.4,.1,.05]),roundHull(.01,0,[[.10,1.75],[.05,6.4]],6)],{search:'균형추 추 매단 돌'}],
+  'act2-hung-rock':['매달린 바위','hung-rock',[1.6,1.3,2.4],'stone',[stone([0,.86,0],[.95,.84,.86],[1.1,.12,-.10]),roundHull(.02,0,[[.10,1.75],[.06,6.4]],6)],{search:'매단 바위 사슬'}],
+  'act2-hung-rock-high':['높이 매달린 바위','hung-rock-high',[1.6,1.3,19],'stone',[stone([0,5.46,0],[.95,.84,.86],[1.1,.12,-.10])],{search:'매단 바위 사슬 높은'}],
+  'act2-sluice-gate-closed':['닫힌 수문','sluice-gate-closed',[6.0,1.5,6.1],'wood',[gateCheek(-1),gateCheek(1),...gatePosts,...gateTop,...crossbeams,boxHull(-1.70,1.70,-.20,.20,-.05,3.12)],{landmark:true,search:'수문'}],
+  'act2-sluice-gate-open':['열린 수문','sluice-gate-open',[6.0,1.5,6.1],'wood',[gateCheek(-1),gateCheek(1),...gatePosts,...gateTop,...crossbeams,boxHull(-1.70,1.70,-.20,.20,2.55,5.62)],{piers:[[-2.3,0,.66,.72],[2.3,0,.66,.72]],landmark:true,search:'수문'}],
+  'act2-sluice-wheel':['수문 손바퀴','sluice-wheel',[2.0,1.4,1.95],'wood',[boxHull(-.98,.98,-.72,.50,-.05,.20),boxHull(-.66,.76,-.70,-.12,.20,.95),boxHull(-.46,.46,-.12,.12,.20,1.75),boxHull(-.76,.76,.22,.40,.42,1.94,{top:[.30,0]})],{search:'손바퀴 수문'}],
+  'act2-broken-handle':['부러진 손잡이','broken-handle',[1.1,1.1,1.0],'stone',[boxHull(-.46,.46,-.54,-.12,-.05,1.0)],{search:'손잡이 수문'}],
+  'act2-house-a':['돌너와집 · 낮은 집','house-a',[4.6,3.0,3.1],'stone',[boxHull(-2.18,2.18,-1.52,1.55,-.05,2.0),clean([[2.0,1.45],[2.95,.10]].map(([y,z])=>[[-2.35,y,-z],[2.35,y,-z],[2.35,y,z],[-2.35,y,z]])),...roof(-2.48,2.48,3.08,1.92,1.90,1.74),boxHull(.92,2.12,1.55,2.06,0,.45),roundHull(-1.72,1.87,[[.17,0],[.28,.36],[.20,.66]])],{lit:true,building:true,search:'민가 등잔'}],
+  'act2-house-b':['너와집 · 툇마루 집','house-b',[4.0,4.0,3.2],'stone',[boxHull(-1.96,1.96,-1.55,1.18,-.05,2.05),clean([[2.05,1.0],[2.80,.10]].map(([y,z])=>[[-1.96,y,-z],[1.96,y,-z],[1.96,y,z],[-1.96,y,z]])),...roof(-2.07,2.07,3.08,1.84,2.52,1.76),...[-1.73,1.70].map(x=>roundHull(x,2.20,[[.10,-.05],[.09,1.85]],6)),boxHull(-1.64,.36,1.20,1.92,0,.43),roundHull(1.42,1.5,[[.14,0],[.23,.30],[.17,.55]])],{lit:true,building:true,search:'민가 등잔'}],
+  'act2-house-c':['돌너와집 · 두 층 집','house-c',[3.6,3.0,4.7],'stone',[boxHull(-1.80,1.80,-1.50,1.50,-.05,2.0),boxHull(-1.66,1.66,-1.32,1.68,2.0,3.72),clean([[3.72,1.35],[4.45,.10]].map(([y,z])=>[[-1.60,y,.16-z],[1.60,y,.16-z],[1.60,y,.16+z],[-1.60,y,.16+z]])),...roof(-1.88,1.88,4.60,3.66,1.98,1.72).map(h=>h.map(ring=>ring.map(([x,y,z])=>[x,y,r3(z+.16)])))],{lit:true,building:true,search:'민가 등잔'}],
+  'act2-granary':['곳간','granary',[3.1,2.4,3.0],'wood',[boxHull(-1.46,1.46,-1.10,1.10,-.05,2.10),...roof(-1.64,1.64,2.88,2.08,1.42,1.38),box(.7,.36,.34,0,1.37)],{building:true,search:'곳간 창고'}],
+  'act2-lantern-post':['갈림길 등롱','lantern-post',[.36,.36,2.35],'wood',[roundHull(0,0,[[.09,-.05],[.075,2.32]],6)],{practical:true,search:'등롱 등잔 조명'}],
+  'act2-well':['돌우물','well',[2.2,1.9,1.9],'stone',[roundHull(0,0,[[.90,-.05],[.88,.72]],10),...[-1,1].map(s=>roundHull(s,0,[[.08,-.05],[.075,1.78]],6)),bar([-1.14,1.68,0],[1.18,1.68,0],.14,.14)],{search:'우물 두레박'}],
+  'act2-drying-rack':['시래기 걸대','drying-rack',[2.3,.8,1.7],'wood',[boxHull(-1.12,1.12,-.24,.24,0,1.02),boxHull(-1.12,1.12,-.08,.08,1.02,1.70)],{search:'건조대 시래기'}],
+  'act2-jars':['장독대','jars',[2.5,1.4,1.1],'stone',[boxHull(-1.28,1.28,-.62,.70,-.05,.13),...[[-.72,-.22,.92,1],[.02,-.26,1.02,.95],[.74,-.20,.84,1],[-.34,.26,.54,1],[.38,.24,.60,1.08],[.86,.33,.40,1],[-.86,.32,.34,1.2]].map(([x,z,h,f])=>roundHull(x,z,[[h*.24*f,.12],[h*.43*f,.12+h*.55],[h*.28*f,.12+h*1.06]]))],{search:'장독 항아리'}],
+  'act2-door-shut':['닫힌 돌문','door-shut',[2.4,.9,2.4],'stone',[boxHull(-1.16,1.16,-.28,.24,-.05,2.40)],{search:'문 살문'}],
+  'act2-pavilion':['운상정','pavilion',[5.3,5.3,6.1],'wood',[roundHull(0,0,[[2.58,-.05],[2.58,.29]],6),boxHull(-.62,.62,2.58,3.09,-.05,.20),roundHull(0,0,[[1.98,.30],[1.98,.88]],6),...range(6,i=>{const a=i/6*TAU;return roundHull(Math.cos(a)*2.02,Math.sin(a)*2.02,[[.14,.28],[.11,3.0]],6);}),
+    ...[0,2,3,4,5].map(i=>{const p=k=>[Math.cos(k/6*TAU)*2.05,1.12,Math.sin(k/6*TAU)*2.05];return bar(p(i),p(i+1),.16,.52);}),roundHull(0,0,[[3.45,2.92],[3.50,3.12],[1.75,4.05],[.24,5.20]],12)],{piers:range(6,i=>{const a=i/6*TAU;return [Math.cos(a)*2.02,Math.sin(a)*2.02,.3,.3];}),support:true,building:true,search:'정자 육모정 기와 운상정'}],
+  'act2-cherry':['운상정 산벚나무','cherry-tree',[1.3,1.3,5.6],'wood',[limb([[0,-.1,0,.34],[.16,.75,.04,.26],[.42,1.35,.08,.24],[.62,1.85,.06,.22]]),limb([[.58,1.75,.06,.19],[1.25,2.45,.25,.15],[2.05,3.05,.35,.11]],5),limb([[.50,1.60,.10,.16],[-.25,2.35,.55,.13],[-1.10,2.90,.80,.09]],5)],{search:'산벚 벚꽃 꽃나무'}],
+  'act2-maple':['새잎 단풍나무','maple-tree',[.9,.9,4.3],'wood',[limb([[0,-.1,0,.25],[-.12,.70,.06,.18],[-.02,1.30,.02,.16],[.22,1.90,-.05,.14],[.16,2.55,.02,.11]])],{search:'단풍 새잎'}],
+  'act2-azalea':['철쭉','azalea',[1.3,1.2,.9],null,null,{search:'철쭉 진달래 꽃'}],
+  'act2-asters':['구절초','asters',[1.1,.9,.4],null,null,{search:'구절초 들꽃'}],
+  'act2-irises':['붓꽃','irises',[.9,.8,.5],null,null,{search:'붓꽃 들꽃'}],
+  'act2-lilies':['수련','lilies',[2.0,1.5,.12],null,null,{search:'수련 연못 연잎'}],
+  'act2-cliff-pine-a':['벼랑 소나무 · 기운 것','cliff-pine-a',[1.0,.8,2.4],'wood',[limb([[0,-.1,0,.19],[.28,.62,.04,.16],[.78,.98,.02,.14],[1.18,1.42,-.06,.12],[1.30,2.30,.02,.08]])],{search:'소나무 벼랑 운상정'}],
+  'act2-cliff-pine-b':['벼랑 소나무 · 선 것','cliff-pine-b',[.8,.8,3.1],'wood',[limb([[0,-.1,0,.20],[-.20,.75,.05,.17],[-.10,1.35,.02,.15],[.18,1.90,-.03,.13],[-.04,3.0,.04,.08]])],{search:'소나무 벼랑 운상정'}],
+  'act2-rainbow-bridge':['홍예다리','rainbow-bridge',[8.9,2.3,5.4],'stone',[boxHull(-4.4,-2.8,-1,1,-6,-1.72),boxHull(2.8,4.4,-1,1,-6,-.98),boxHull(-2.8,2.8,-1,1,-2.1,-1.46)],{search:'홍예 무지개 돌다리 운상정'}],
+  'act2-cairn':['돌탑','cairn',[1.0,.9,1.7],'rock',[roundHull(0,0,[[.46,-.05],[.36,.62],[.20,1.15],[.06,1.62]],8)],{search:'돌탑 소원 운상정'}],
+  'act2-cloud-pine':['운해의 소나무','cloud-pine',[4.0,2.5,8.9],'wood',[stone([.55,.18,.10],[1.70,1.0,1.25],[.3,.05,-.10]),stone([-1.25,.02,-.25],[1.10,.78,1.0],[1.2,0,.10]),limb([[-.40,.75,.06,.46],[-.22,1.55,.12,.42],[.42,2.20,.12,.40],[1.22,2.72,-.05,.37],[1.70,3.45,-.18,.34]]),limb([[1.70,3.45,-.18,.34],[1.52,4.30,-.10,.30],[.82,4.95,.08,.26],[.05,5.55,.18,.22],[-.18,6.35,.08,.18],[.22,7.05,-.08,.14]]),limb([[1.55,3.25,-.12,.23],[2.35,3.10,.28,.19],[3.20,3.42,.42,.15],[3.95,3.28,.78,.11]]),limb([[1.46,4.42,-.05,.19],[.70,4.30,.78,.15],[-.25,4.55,1.22,.11]])],{landmark:true,search:'소나무 노송 운상정'}],
+  'act2-slab-bridge':['외나무 돌다리','slab-bridge',[10.8,1.3,5],null,null,{search:'돌다리 석판'}],
+  'act2-baduk':['바둑판','baduk',[.6,.55,.28],'wood',[boxHull(-.23,.23,-.24,.24,0,.26)],{search:'바둑'}],
+  'act2-pond-stone-a':['못가 너럭돌','pond-stone-a',[1.6,1.1,.3],'rock',[stone([0,.05,0],[.90,.24,.60],[.2,.03,.02])],{support:true,search:'못 연못 돌'}],
+  'act2-pond-stone-b':['못가 선돌','pond-stone-b',[1.0,.8,1.1],'rock',[stone([0,.36,0],[.40,.64,.33],[.5,.05,.12]),stone([.42,.05,.20],[.34,.22,.28])],{support:true,search:'못 연못 돌'}],
+  'act2-pond-stone-c':['못가 잔돌','pond-stone-c',[1.8,.9,.3],'rock',[stone([-.55,.02,0],[.38,.19,.31]),stone([.05,.04,.12],[.33,.23,.29]),stone([.58,0,-.04],[.36,.16,.29])],{support:true,search:'못 연못 돌'}],
+  'act2-axle':['인양틀의 축','axle',[2.5,.8,.6],'wood',[bar([-1.25,.36,0],[1.25,.36,0],.42,.42)],{search:'축 인양틀'}],
+  'act2-anvil':['모루','anvil',[1.0,1.2,.8],'metal',[roundHull(0,0,[[.31,-.05],[.27,.74]],8),boxHull(-.47,.37,.55,.88,0,.30)],{search:'모루 작업장'}],
+  'act2-tools':['연장 걸침대','tools',[1.9,.7,.4],'wood',[boxHull(-.88,.88,-.25,.22,0,.36)],{search:'연장 망치 작업장'}],
+  'act2-prop-post':['버팀 기둥','prop-post',[.9,.4,3.0],'wood',[roundHull(0,0,[[.18,-.05],[.16,2.82]],8),boxHull(-.74,.74,-.15,.15,2.82,3.0)],{search:'동발 갱목 버팀목'}],
+  'act2-offerings':['두고 온 것들','offerings',[1.6,1.0,.4],'stone',[boxHull(-.78,.78,-.48,.44,-.05,.15)],{practical:true,search:'제물 밥그릇 망치 놋그릇'}],
+  'act2-old-plate':['금 간 철판','old-plate',[1.7,.8,1.15],'metal',[bar([0,.02,.05],[0,1.12,-.20],1.6,.10),boxHull(-.62,.62,-.52,-.18,0,.40)],{search:'철판 봉인'}],
+  'act2-tavern-ruin':['주막 터','tavern-ruin',[6.0,3.6,.7],'stone',[boxHull(1.22,2.50,-1.05,-.05,-.05,.52,{top:[.15,.10]}),stone([-1.30,.20,-.42],[.44,.32,.34],[.7,0,0])],{piers:[[1.86,-.55,.62,.48],[-1.30,-.42,.40,.32]],landmark:true,search:'주막 터 폐허'}],
+  // Off the road: quiet.mjs.
+  'act2-hideaway':['숨어 살던 자리','hideaway',[3.2,1.6,.5],'wood',[roundHull(1.28,-.42,[[.17,-.02],[.20,.26],[.14,.46]],8),roundHull(.92,.12,[[.44,-.03],[.40,.12]],9)],{search:'짚자리 불자리 피난'}],
+  'act2-tally':['바퀴를 세던 돌탑들','tally',[3.3,1.1,.5],'rock',[[-1.35,.10,.20],[-.72,-.22,.23],[-.05,.02,.19],[.55,-.28,.24],[1.18,-.04,.18]].map(([x,z,k])=>roundHull(x,z,[[k*1.05,-.05],[k*.8,k],[k*.4,k*2.1]],7)),{search:'작은 돌탑 무명'}],
+  'act2-tally-one':['바퀴를 세던 돌탑','tally-one',[.5,.45,.4],'rock',[roundHull(0,0,[[.21,-.05],[.16,.2],[.08,.36]],7)],{search:'작은 돌탑 무명'}],
+  'act2-small-buddhas':['작은 부처들','small-buddhas',[2.7,.7,.8],'stone',[boxHull(-1.32,1.30,-.34,.30,-.05,.62,{top:[.12,.10]})],{search:'부처 석불 작은'}],
+  'act2-small-buddhas-rough':['깎다 만 부처들','small-buddhas-rough',[2.6,.7,.7],'stone',[boxHull(-1.26,1.44,-.28,.26,-.05,.60,{top:[.10,.08]})],{search:'부처 석불 미완'}],
+  'act2-set-table':['넷이 앉던 상','set-table',[1.1,.85,.3],'wood',[boxHull(-.53,.53,-.40,.40,0,.31)],{search:'소반 상 밥그릇 빈집'}],
+  'act2-sent-lamp':['흘려보낸 등잔','sent-lamp',[.34,.20,.13],null,null,{practical:true,search:'등잔 물 유등'}],
+  'act2-sent-lamp-out':['흘려보낸 등잔 (꺼짐)','sent-lamp-out',[.34,.20,.09],null,null,{search:'등잔 물 유등'}],
+  'act2-failed-pins':['부러진 고정쇠들','failed-pins',[1.9,.6,.1],null,null,{search:'고정쇠 핀 석공'}],
+  'act2-bell-rack':['혀를 뺀 종들','bell-rack-mute',[2.1,.65,1.46],'wood',[boxHull(-1.02,1.02,-.12,.24,-.05,.24),boxHull(-.86,.86,-.08,.08,.86,1.40),...[-1,1].map(s=>roundHull(s*.92,0,[[.06,-.05],[.05,1.46]],6))],{search:'작은 종 추 석종'}],
+  'act2-bell-rack-tongued':['작은 종들','bell-rack-tongued',[2.1,.65,1.46],'wood',[boxHull(-1.02,1.02,-.12,.24,-.05,.24),boxHull(-.86,.86,-.08,.08,.86,1.40),...[-1,1].map(s=>roundHull(s*.92,0,[[.06,-.05],[.05,1.46]],6))],{search:'작은 종 추 석종'}],
+  ...Object.fromEntries([['act2-thick-tree','굵은 나무'],['act2-thick-tree-arrow','굵은 나무 · 깃']].map(([id,name])=>[id,[name,id.slice(5),[2.6,2.6,14],'wood',[trunkOf([[0,-.1,0,1.30],[0,.5,0,1.12],[.04,1.2,0,.98],[-.05,2.8,-.08,.98],[-.08,3.5,-.08,.92]]),
+    trunkOf([[-.05,3.2,-.05,.62],[-.85,4.5,.35,.50],[-1.95,5.5,.30,.41],[-2.75,6.9,.85,.33],[-4.05,7.9,.75,.24]]),trunkOf([[0,3.3,-.05,.64],[.45,4.8,-.30,.54],[.25,6.4,-.05,.45],[.95,7.9,-.35,.36],[.70,9.5,0,.27]]),trunkOf([[.10,3.1,.05,.58],[1.25,4.3,.55,.46],[2.45,5.0,.45,.38],[3.45,6.3,.95,.29],[4.75,6.9,.70,.20]]),trunkOf([[-.05,3.2,-.20,.54],[-.40,4.7,-1.25,.42],[-.15,6.1,-2.05,.33],[-.95,7.6,-2.85,.24]]),trunkOf([[.05,3.3,.20,.42],[.35,4.9,1.35,.33],[.05,6.4,2.10,.24]])],{landmark:true,search:'고목 느티 주막 터'}]])),
+  'act2-willow-old':['나루의 버드나무','willow-old',[1.9,1.9,7.2],'wood',[trunkOf([[0,-.1,0,.84],[.05,.6,0,.68],[.10,1.4,.03,.62],[-.08,2.5,.02,.60]]),trunkOf([[-.10,2.2,0,.42],[-.85,3.2,.25,.33],[-1.85,4.2,.20,.25],[-2.75,5.0,.60,.16]]),trunkOf([[-.05,2.3,.02,.44],[.25,3.5,-.20,.35],[.05,4.8,.10,.27],[.70,5.9,-.10,.18]]),trunkOf([[.05,2.1,.05,.38],[1.05,2.9,.45,.29],[2.15,3.7,.50,.22],[3.0,4.7,.95,.14]])],{landmark:true,search:'버드나무 능수버들 나루'}],
+};
+// House windows and lamps burn at full strength; the dark twins have none.
+for(const k of ['a','b','c'])rows['act2-house-'+k+'-dark']=[rows['act2-house-'+k][0]+' (불 꺼짐)','house-'+k+'-dark',...rows['act2-house-'+k].slice(2,5),{building:true,search:'민가 빈집'}];
+for(const k of ['a','b','c'])rows['act2-house-'+k+'-cold']=[rows['act2-house-'+k][0]+' (찬 불)','house-'+k+'-cold',...rows['act2-house-'+k].slice(2,5),{building:true,lit:true,search:'민가 혼불'}];
+const hollow=new Set(['act2-hung-rock','act2-counterweight']);
+
+export function row(id){
+  const [name,model,solid,material,hulls,{support,piers,landmark,building,lit,practical,search}={}]=rows[id],[w,d,h]=solid;
+  const cave=/hideaway|buddhas|table|sent-lamp|pins|bell-rack|house|granary|lantern|well|drying|jars|door|counter|hung|sluice|broken|axle|anvil|tools|prop|offerings|plate/.test(id);
+  return {name,regionTags:cave?['cave']:['mountain'],search,type:building?'building':landmark?'landmark':'ground',
+    width:r3(w*40),height:r3(h*40),rx:r3(w*20),ry:r3(d*13.75),anchor:[.5,.84],movement:!!hulls,projectile:!!hulls,surfaces:['grass','dirt','path','rock'],
+    act1Model:{library:'act2',model,axes:[1,1,1],solid},...(lit||practical?{practicalLight:true}:{}),...(piers?{piers:piers.map(px)}:{}),
+    ...(hulls?{physical:{material,height:Math.min(h,hollow.has(id)?1.8:h),...(support?{support:true}:{})},collisionRings:hulls}:{})};
+}
+// One line for each row at the end of the file, so that other hands' rows stay as
+// they are. Read, changed and written in one breath.
+export function writeCatalog(root){
+  const file=root+'topview/editable/terrain/doodads.json',ids=Object.keys(rows),lines=ids.map(id=>`  ${JSON.stringify(id)}: ${JSON.stringify(row(id))}`);
+  const mine=new RegExp('^  "('+ids.join('|')+')": \\{.*\\},?$'),kept=readFileSync(file,'utf8').trimEnd().split('\n').filter(line=>!mine.test(line));
+  if(kept.pop()!=='}')throw Error('doodads.json: unexpected end');
+  while(kept.at(-1)==='')kept.pop();kept[kept.length-1]=kept.at(-1).replace(/,?$/,',');
+  const text=[...kept,lines.join(',\n'),'}',''].join('\n');JSON.parse(text);writeFileSync(file,text);
+  console.log('doodads.json:',ids.length,'rows');
+}

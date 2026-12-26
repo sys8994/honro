@@ -1,39 +1,6 @@
 (function(G){'use strict';
 const C=G.HONRO_CORE,H=G.HONRO_CONTENT;
 const active=b=>b?.honroStage>=11&&b.honroStage<=20&&!b.honroCustom;
-const skill=(id,name,cls,mode,damage,radius,gravity,extra={})=>({id,name,cls,mode,damage,radius,gravity,cost:0,enemyOnly:true,speed:.82,wind:.15,terrain:.35,color:'#b5bcb3',icon:'resonance',tag:'묵종의 들림',desc:name+' · 동굴의 낮은 사선을 노리는 공격',existenceAttack:C.attackForSkill({id,cls}),...extra});
-Object.assign(C.SKILLS,{
- H2CART:skill('H2CART','철륜 파편','knight','honroWoodSpike',29,45,.25,{terrain:1.1}),
- H2PICK:skill('H2PICK','쪼개는 날','archer','honroEchoNeedle',24,22,.16,{terrain:1.3}),
- H2WATER:skill('H2WATER','역류 물살','mage','honroWardGust',25,78,.12),
- H2STONE:skill('H2STONE','법등의 재','occultist','honroSoulFlame',22,66,.14),
- H2RESONANCE:skill('H2RESONANCE','빈 종의 울림','occultist','honroDeadBreath',24,58,.15),
- H2ECHO:skill('H2ECHO','되돌아온 소리','occultist','honroEchoNeedle',18,28,.10),
- H2HOIST:skill('H2HOIST','인양추','knight','honroBierWeight',34,62,.75,{terrain:1.2}),
- H2KEEPER:skill('H2KEEPER','묵종 공명','occultist','honroMournerWail',32,92,.18)
-});
-const enemy=(name,look,cls,skills,extra={})=>({act2:true,name,look,cls,skills,role:cls==='knight'?'leaper':cls==='archer'?'bow':'fire',h:96,r:26,intent:name, ...extra});
-Object.assign(G.HonroWorld.archetypes,{
- minecart:enemy('들린 운반수레','minecart','knight',['H2CART'],{h:84,r:43,mobile:true}),
- picks:enemy('곡괭이 군집','picks','archer',['H2PICK'],{h:80,r:29}),
- waterwheel:enemy('들린 수차','waterwheel','mage',['H2WATER'],{h:155,r:52,stationary:true}),
- stoneLantern:enemy('석등귀','stoneLantern','occultist',['H2STONE'],{h:138,r:30,stationary:true}),
- resonance:enemy('공명혼','resonance','occultist',['H2RESONANCE'],{h:105,r:26,flying:true,spirit:true}),
- echo:enemy('잔향혼','echo','occultist',['H2ECHO'],{h:86,r:22,flying:true,spirit:true,echo:true}),
- bellCluster:enemy('종울림 군집','bellCluster','occultist',['H2RESONANCE','H2ECHO'],{h:128,r:37,flying:true,spirit:true}),
- hoist:enemy('들린 인양틀','hoist','knight',['H2HOIST'],{h:205,r:60,stationary:true}),
- keeper:enemy('종지기','keeper','occultist',['H2KEEPER','H2RESONANCE'],{h:103,r:25,keeper:true}),
- monkVessel:enemy('승려에게 붙은 혼','resonance','occultist',['H2ECHO'],{h:92,r:23,flying:true,spirit:true})
-});
-function configureEnemy(u,d){
- u.honroAct2=true;
- if(d.stationary)u.fixed=true;
- if(d.mobile){u.walkSpeed=350;G.HONRO_CORE.setMovementBudget(u,750);}
- if(d.spirit){u.spiritHidden=true;u.honroSpirit=true;}
- if(d.echo)u.honroEcho=true;
- if(d.look==='hoist'||d.keeper)u.elite=true;
- if(d.keeper){u.honroNonlethal=true;u.honroAct2Boss=true;}
-}
 function recruit(profile){
  if(!profile.cleared?.[10]||profile.recruited.includes('occultist'))return;
  G.HonroProgression.recruit(profile,{id:10,recruit:'occultist'});
@@ -104,7 +71,9 @@ function completeStep(app,s,actor){const e=app.engine,b=e.b,a=memory(b);if(a.don
  const m=marker(b,s.id);if(m)m.collected=true;G.HonroEvidenceQuests?.onComplete(app,s,actor);
  const lines=(G.HonroObjectiveRevision?.contentFor(b,app.stage)||app.stage).beats?.[s.id];say(app,s.id,lines?.map(([who,text,meta={}])=>[who,text,{...meta,evidenceGoal:s.id}]));if(!lines?.length)app.event(s.label+' · 완료',{kind:'narration',source:'objective:'+s.id});app.dirty=true;
 }
+// Only canon kinds arrive. A wave authored for a retired body is over before it starts.
 function wave(app,key,kind,n=2,siteKey=key,eliteEvery=4){const e=app.engine,b=e.b,a=memory(b);if(a.events[key])return true;
+ if(!G.HonroWorld.archetypes[kind]){a.events[key]=true;return true;}
  const site=marker(b,'wave-'+siteKey)||marker(b,'wave');if(!site)return false;
  const previous=new Set(b.units.map(u=>u.id));
  if(G.HonroAllies.execute(app,{type:'spawn',n,kind,x:site.x,y:site.y,spacing:130,maxDistance:450,source:key})===false)return false;
@@ -145,15 +114,12 @@ function use(app,m){const e=app.engine,b=e.b,a=memory(b),s=readySteps(b).find(q=
  }
  if(!app.checkMission(e))e.finishAction();app.dirty=true;return true;
 }
-function subdue(e,u,source){if(!u?.honroNonlethal||u.hp>1||u.dead||u.honroSubdued)return false;
- G.HonroProgression.defeat(e,u,source);u.honroSubdued=true;u.side=2;u.fixed=true;u.acted=true;u.vx=u.vy=0;u.airborne=false;u.jumping=false;delete u.moveTarget;delete u.aiMove;e.b.queue=e.b.queue.filter(id=>id!==u.id);e.message('종지기를 전투 불능으로 제압했다.');return true;
-}
+const subdue=(e,u,source)=>e.subdue(u,source);
 function attach(app,e){if(!active(e.b))return;
  const manifest=e.manifest.bind(e);e.manifest=function(target,...args){const out=manifest(target,...args);if(target.honroSpirit&&target.manifested)target.formDamageTakenBonus=Math.max(target.formDamageTakenBonus,.92);return out;};
  const damage=e.hurt.bind(e);e.hurt=function(u,amount,...args){
   const source=e.unit(args[0]);
   if(u.honroProtected&&source?.side===0&&!e.projectileDamage(args[2]))return;
-  if(u.honroAct2Boss&&!memory(e.b).done.leak)amount*=.12;
   if(u.honroSubdued)return;
   const out=damage(u,amount,...args);
   subdue(e,u,source);
@@ -239,14 +205,10 @@ function tick(app,dt){const e=app.engine,b=e.b;if(!active(b)||app.dialogue||app.
    if(!G.HonroStage18Short?.active(b)&&plan.bossWave&&boss&&boss.hp<=boss.maxHp*.6&&!a.events['keeper-retaliation'])wave(app,'keeper-retaliation',plan.bossWave.kind,plan.bossWave.count,'wave',plan.bossWave.eliteEvery);
    if(plan.progressWave&&a.escort&&convoy?.x>=4400&&!a.events['convoy-ambush'])wave(app,'convoy-ambush',plan.progressWave.kind,plan.progressWave.count,'hold-convoy',plan.progressWave.eliteEvery);
   }
-  for(const u of b.units.filter(u=>u.honroEcho&&!u.dead&&!u.manifested)){
-   u.honroEchoBorn??=b.round;
-   if(b.round-u.honroEchoBorn>=2&&!u.honroPossessed){const d=G.HonroWorld.archetypes.picks;u.honroPossessed=true;u.name='잔향이 든 곡괭이';u.honroType='picks';u.honroVariant='picks';u.loadout=[...d.skills];u.ranks.H2PICK=1;u.honroSpirit=false;u.spiritHidden=false;u.fixed=false;u.y=G.HonroWorld.top(b,u.x,u.y);e.message('방치된 잔향혼이 작업도구에 들었다.');}
-  }
  }
  G.HonroObjectiveContributions?.observe(b,heroes);
  app.checkMission(e);
 }
 function entry(app,options={}){return [...(options.interlude===false?[]:app.stage.narration).map(text=>['서술',text,{kind:'narration',art:'road'}]),...G.HonroRouteBranches?.entryLines(app.engine?.b)||[],...app.stage.story,G.HonroAct2Content.guide(app.stage.guide)];}
-G.HonroAct2={firstSpiritEncounter,active,configureEnemy,recruit,memory,current,readySteps,retiredSafety,prerequisite,satisfied,subdue,state,eligibility,interactionThreats,use,attach,tick,failure,entry,expose,steps,enemiesFor,visible,revision2,wave};
+G.HonroAct2={firstSpiritEncounter,active,recruit,memory,current,readySteps,retiredSafety,prerequisite,satisfied,subdue,state,eligibility,interactionThreats,use,attach,tick,failure,entry,expose,steps,enemiesFor,visible,revision2,wave};
 })(globalThis);

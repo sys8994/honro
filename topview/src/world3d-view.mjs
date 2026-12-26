@@ -20,7 +20,7 @@ import {placeMapRest} from './rest-layout.mjs';
 import {createWorldSky,prepareForestCanopy} from './world3d-sky.mjs';
 
 import {CameraImpacts} from './world3d-camera-impact.mjs';
-import {createCameraCutaway,tacticalCutawayTarget,layeredCameraFloor,observedLayer,openSky,structuralTerrain,structureBetween,tacticalArmReach,tacticalClearTilt} from './world3d-camera-cutaway.mjs';
+import {createCameraCutaway,tacticalCutawayTarget,layeredCameraFloor,observedLayer,openSky,overheadRoofs,structuralTerrain,structureBetween,tacticalArmReach,tacticalClearTilt,tacticalRoofTilt,roofLeast} from './world3d-camera-cutaway.mjs';
 import {WorldProjectiles} from './world3d-projectiles.mjs';
 import {artQLanternSocket,bridgeLantern} from './world3d-artq-light.mjs';
 import {addAct1Connectors} from './world3d-connector-trim.mjs';
@@ -260,6 +260,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   // the eye itself is free and continuous with the last eye; otherwise, and
   // wherever no tilt clears (a cave roof), the arm is shortened as before.
   const armLift=.35,armMaxPitch=80*rad,observedHeadroom=2;
+  // On a map with a cave roof every height counts as a roof, not only 8 m.
+  const roofs=overheadRoofs(packet,spatial?.collision),skyReach=roofs?400:8;
   function setView(cx,cy,zoom,w,h,yaw,pitch,focusZ,lens=camera,look=aim,collide=true,hold=Infinity,previous=null,floorZ=undefined,shownTilt=undefined,overRoof=false) {
     const focus=projection.inverse(cx,cy);
     look.copy(terrain.position(focus.x,focus.y));
@@ -283,16 +285,23 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         return {x:look.x+Math.sin(yaw)*run,y:look.z+Math.cos(yaw)*run,z:look.y+Math.sin(p)*distance};
       };
       const reaches=new Map(),reachAt=p=>{
-        if(!reaches.has(p))reaches.set(p,tacticalArmReach(c,start,endAt(p)));
+        if(!reaches.has(p)){
+          const end=endAt(p),reach=tacticalArmReach(c,start,end);
+          reaches.set(p,reach===null||!roofs?reach:Math.min(reach,roofs.reach(start,end)));
+        }
         return reaches.get(p);
       };
       const requested=pitch;
-      need=tacticalClearTilt(reachAt,requested,armMaxPitch);
-      const tilt=Number.isFinite(shownTilt)?clamp(shownTilt,requested,armMaxPitch):requested;
+      // Under a roof the first eye must see its focus: beyond the wall lies
+      // another chamber, or the upper side of the rock.
+      const covered=!!roofs?.within(start);
+      need=covered?tacticalRoofTilt(reachAt,requested):tacticalClearTilt(reachAt,requested,armMaxPitch);
+      const tilt=Number.isFinite(shownTilt)?clamp(shownTilt,roofs?Math.min(requested,roofLeast):requested,armMaxPitch):covered?need:requested;
       pitch=tilt;
       let end=endAt(pitch),reach=reachAt(pitch);
       const along=s=>({x:start.x+(end.x-start.x)*s,y:start.y+(end.y-start.y)*s,z:start.z+(end.z-start.z)*s});
-      const free=eye=>!c.solidAt(eye,structuralTerrain)&&!(previous&&structureBetween(c,previous,eye));
+      const free=eye=>!c.solidAt(eye,structuralTerrain)&&!(previous&&structureBetween(c,previous,eye))&&
+        !(roofs&&(covered&&!previous||roofs.reach(start,eye)<1));
       if(reach!==null&&reach<1&&need!==null&&need>pitch&&!free(along(1))){
         // The easing tilt would put the eye in rock: take the clear tilt now.
         pitch=need;end=endAt(pitch);reach=1;
@@ -301,7 +310,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       // valid only in free space reached without crossing structure from
       // the last shown eye; otherwise the caller cuts to the target layer.
       let t=reach??1;
-      if(reach!==null&&reach<1&&(need!==null||overRoof||openSky(c,start))){
+      if(reach!==null&&reach<1&&(need!==null&&!covered||overRoof||openSky(c,start,skyReach))){
         // A ridge, lip or leaning wall beside the line, with open sky over the
         // focus: the eye keeps its distance while it is itself free and has
         // not passed through rock since the last frame. A roof over the focus
@@ -366,7 +375,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     // it. An eye already under a roof (inside a cave) keeps its floor, and a
     // surface picked with the cursor is honoured (CAM-P0). A floor under less
     // headroom than a standing body is never a place to look at.
-    const outside=!picked&&!!eye&&!!c&&openSky(c,eye);
+    const outside=!picked&&!!eye&&!!c&&openSky(c,eye,skyReach);
     const spansAt=(x,y)=>{
       const all=c?.supportSpans?.(x,y)??[],open=all.filter(span=>!(span.ceilingZ-span.z<observedHeadroom));
       const spans=open.length?open:all,sky=outside?spans.filter(span=>!Number.isFinite(span.ceilingZ)):[];
@@ -973,9 +982,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(Number.isFinite(requested)){
         // With no clearing tilt (a roof or a leaning wall) the shown tilt is
         // held rather than eased back into the rock it is clear of.
-        const shown=this.shownTilt??requested,want=this.tiltNeed===null?Math.max(requested,shown):Math.max(requested,this.tiltNeed??requested);
+        const shown=this.shownTilt??requested,want=this.tiltNeed===null?Math.max(requested,shown):this.tiltNeed??requested;
         const next=reduced?want:shown+(want-shown)*-Math.expm1(-dt/(want>shown?.1:.45));
-        this.shownTilt=next>requested+.1*rad||want>requested+.1*rad?next:undefined;
+        this.shownTilt=Math.abs(next-requested)>.1*rad||Math.abs(want-requested)>.1*rad?next:undefined;
       }
     }
     restoreTacticalCamera(){
@@ -1344,7 +1353,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       // in under it. A manual pan keeps a free eye that has not crossed rock:
       // from outside it passes over an arch, inside a cave it stays (CAM-P0).
       const overRoof=!this.cutscene&&this.focusFromActor===false&&!this.focusPicked;
-      let view=setView(cx,cy,k,w,h,viewYaw,requestedPitch,focusZ,camera,aim,!this.cutscene,hold,this.tacticalEye,
+      // A scene without a lens of its own goes in under a roof the same way.
+      let view=setView(cx,cy,k,w,h,viewYaw,requestedPitch,focusZ,camera,aim,!this.cutscene||!!roofs,hold,this.tacticalEye,
         this.cutscene?undefined:this.focusFloor,tilt,overRoof);
       if(view.invalid&&!this.cutscene&&Number.isFinite(this.focusTarget)&&this.focusHeight!==this.focusTarget){
         // Cut to the safe composition on the target layer.
@@ -1578,7 +1588,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           const candidate=dialogueEye(a,b,speaker===0,sign,height*back,height*side);
           for(const rise of [.87,1.04]){
             const eye={...candidate,z:p.z+height*rise};
-            const floor=spatial.support(eye.x,eye.y);
+            const floor=spatial.support(eye.x,eye.y,roofs?eye.z+.3:Infinity);
             if(floor&&floor.z+.3>eye.z||e.sweepTerrain(focus,eye,.19))continue;
             const position=new THREE.Vector3(eye.x,eye.z,eye.y);
             const look=new THREE.Vector3(focus.x,focus.z+height*.06,focus.y);

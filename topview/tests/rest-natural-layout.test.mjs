@@ -6,9 +6,9 @@ import {THREE} from '../characters/world-api.mjs';
 import {createWorldCombat} from '../src/world3d-combat.mjs';
 import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
 import {advanceRest,restGesture,restIdle,restSeats} from '../src/rest-idle.mjs';
-import {placeMapRest,restCameraPose,visibleWatchPath} from '../src/rest-layout.mjs';
+import {compileRestMetadata,placeMapRest,restCameraPose,visibleWatchPath} from '../src/rest-layout.mjs';
 import {tavernSeatPose} from '../src/cutscene-poses.mjs';
-import {matchesCteCampaignPacket,CTE_CAMPAIGN} from '../src/cte/campaign-pilot.mjs';
+import {matchesCteCampaignPacket,campaign} from '../src/cte/campaign-pilot.mjs';
 
 const packet=async id=>JSON.parse(gunzipSync(await readFile(new URL(`../data/cte-act1-${String(id).padStart(2,'0')}-world3d.json.gz`,import.meta.url))));
 
@@ -86,7 +86,7 @@ test('V4 is unchanged and new rests meet terrain, cast, visibility and snapshot 
     assert.deepEqual([...layout.actors.keys()],cast);
     assert.equal(layout.practice,null);
     const [tvElevationRevision,tvCteBindingRevision]=versions[id];
-    const previous={honroStage:id,tvCteCampaign:CTE_CAMPAIGN,tvCteMapId:data.cte.mapId,tvElevationRevision,tvCteBindingRevision};
+    const previous={honroStage:id,tvCteCampaign:campaign.entry(id).campaign,tvCteMapId:data.cte.mapId,tvElevationRevision,tvCteBindingRevision};
     assert.equal(matchesCteCampaignPacket(previous,data),false,'pre-morphology battle needs a chapter restart');
     assert.ok(matchesCteCampaignPacket({...previous,tvElevationRevision:data.elevationRevision,
       tvCteBindingRevision:data.campaign.bindingRevision},data));
@@ -193,4 +193,29 @@ test('tree play requires Sodan standing, a clear route and a playful visit',()=>
   assert.equal(visit(7,false,null).action,'flame');
   assert.notEqual(visit(7,true,tree).action,'tree');
   assert.notEqual(visit(9,false,tree).action,'tree');
+});
+
+test('a camp under a roof stands on its own floor',async()=>{
+  const data=await packet(4),open=createWorldCombat(cteCampaignMap(data,data.campaign.manifest),data);
+  // A long road out climbs far above the camp; a cave camp leaves by its own floor.
+  delete data.campaign.rest.route;
+  const cast=['archer','mage','knight','occultist'],site=placeMapRest(data,open,cast);
+  const z=site.campfire.z,roof=z+7;
+  // Rock over everything, walkable on top: what a cave's upper level looks like.
+  const vaulted=Object.create(open,{support:{value:(x,y,ceiling,accept)=>ceiling>roof?
+    {x,y,z:roof,kind:'terrain',landable:true,surfaceId:'upper'}:open.support(x,y,ceiling,accept)}});
+  assert.throws(()=>placeMapRest(data,vaulted,cast),/No dry, visible/);
+  const {rest:own}=data.campaign,at=extra=>placeMapRest({...data,campaign:{...data.campaign,rest:{...own,...extra}}},vaulted,cast);
+  assert.deepEqual(at({z,surfaceId:site.floor(site.campfire.x,site.campfire.y).surfaceId}).actors,site.actors);
+  assert.throws(()=>at({z,surfaceId:'upper'}),/No dry, visible/);
+});
+
+test('an act 2 camp is found by its own folder and carries its height',()=>{
+  const locations=[{id:'rest-act2-04',name:'돌집 앞마당',rect:{x:0,y:0,width:8,height:8}}];
+  const manifest=rest=>({anchors:{start:[20,4]},rest});
+  const rest=compileRestMetadata(14,locations,manifest({center:[4,4],z:-12.5,surfaceId:'ground'}),[]);
+  assert.deepEqual([rest.id,rest.name,rest.z,rest.surfaceId,rest.stage],['rest-act2-04','돌집 앞마당',-12.5,'ground',14]);
+  assert.throws(()=>compileRestMetadata(14,locations,manifest({center:[4,4],surfaceId:'ground'}),[]),/Invalid rest height/);
+  const moods=Array.from({length:10},(_,i)=>restIdle(0,11+i).mood);
+  assert(moods.every(Boolean)&&new Set(moods).size>3);
 });

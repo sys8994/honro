@@ -370,13 +370,12 @@ export function createGround(packet,art,opening=true,land=null){
     textures:[art.color,art.normal,maskTexture,laneTexture,floor]};
 }
 
-function groundShader(shader,uniforms,kind){
-  Object.assign(shader.uniforms,uniforms);
-  shader.vertexShader='varying vec3 vRbWorld,vRbNormal;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+// Place, footing and the stacked photographs of every rebuilt ground.
+export const layerVertex=source=>'varying vec3 vRbWorld,vRbNormal;\n'+source.replace('#include <project_vertex>',`
     vRbWorld=(modelMatrix*vec4(transformed,1.)).xyz;
     vRbNormal=normalize(mat3(modelMatrix)*objectNormal);
     #include <project_vertex>`);
-  shader.fragmentShader=`
+export const layerGLSL=`
     varying vec3 vRbWorld,vRbNormal;
     uniform mediump sampler2DArray rbLayers,rbNormals;
     uniform sampler2D rbMask,rbLane;
@@ -431,7 +430,11 @@ function groundShader(shader,uniforms,kind){
       float t=a/(a+b);
       rbStack=mix(rbStack,p.c,t);rbTilt=mix(rbTilt,p.n,t);rbRough=mix(rbRough,rough,t);
     }
-  `+shader.fragmentShader
+  `;
+function groundShader(shader,uniforms,kind){
+  Object.assign(shader.uniforms,uniforms);
+  shader.vertexShader=layerVertex(shader.vertexShader);
+  shader.fragmentShader=layerGLSL+shader.fragmentShader
     .replace('#include <map_fragment>',`
     {
       rbN=normalize(vRbNormal)*(gl_FrontFacing?1.:-1.);

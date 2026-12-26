@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {campaign,registerCampaign,CTE_CAMPAIGN,matchesCteCampaignPacket,matchesCteCampaignSave} from '../src/cte/campaign-pilot.mjs';
+import {campaign,authored,registerCampaign,ACT2_PUBLISHED,matchesCteCampaignPacket,matchesCteCampaignSave} from '../src/cte/campaign-pilot.mjs';
 
 test('title preparation and battle restore agree on the published campaign surface and binding',()=>{
-  const battle={honroStage:2,tvCteCampaign:CTE_CAMPAIGN,tvCteMapId:'campaign-river',
+  const battle={honroStage:2,tvCteCampaign:campaign.entry(2).campaign,tvCteMapId:'campaign-river',
     tvElevationRevision:'cte1-example',tvCteBindingRevision:'cte-act1-example'};
   const packet={elevationRevision:battle.tvElevationRevision,cte:{mapId:battle.tvCteMapId},
     campaign:{stage:2,bindingRevision:battle.tvCteBindingRevision}};
@@ -23,10 +23,15 @@ test('catalog, packet and save use global stage IDs even with another chapter 01
   const stage1={stage:1,act:1,chapter:1},stage11={stage:11,act:2,chapter:1};
   const trial=registerCampaign([stage1,stage11]);
   const catalog=(...ids)=>ids.map(stageId=>({metadata:{stageId}}));
-  assert.deepEqual(campaign.stages,[1,2,3,4,5,6,7,8,9,10]);
-  assert.equal(campaign.has(11),false);
-  assert.equal(campaign.next(10),undefined);
-  assert.throws(()=>campaign.entry(11),/등록/);
+  const published=10+ACT2_PUBLISHED,all=Array.from({length:20},(_,i)=>i+1);
+  assert(ACT2_PUBLISHED>=0&&ACT2_PUBLISHED<=10);
+  assert.deepEqual(campaign.stages,all.slice(0,published));
+  assert.deepEqual(authored.stages,all);
+  assert.equal(campaign.has(published+1),false);
+  assert.equal(campaign.next(published),undefined);
+  assert.throws(()=>campaign.entry(published+1),/등록/);
+  assert.deepEqual(authored.entry(20),{stage:20,act:2,chapter:10,folder:'act2-10',campaign:'cte-act2',
+    packet:'data/cte-act2-10-world3d.json.gz'});
   assert.equal(trial.next(1),11);
   assert.equal(trial.next(11),undefined);
   assert.deepEqual(trial.catalogIndices(catalog(11,2,1)),[2,0]);
@@ -44,5 +49,5 @@ test('catalog, packet and save use global stage IDs even with another chapter 01
   assert(trial.matchesRevision(later,11,rev));
   assert(!trial.matchesRevision(later,1,rev));
   assert(!trial.matchesRevision({...first,honroStage:11},11,rev));
-  assert(!campaign.matchesRevision(later,11,rev));
+  assert.equal(campaign.matchesRevision(later,11,rev),ACT2_PUBLISHED>0);
 });

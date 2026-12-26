@@ -33,10 +33,9 @@ const attackRows:[string,ExistenceVector][]=[
  ['HWD02 HBT01 HBT02',mix(.25,.75,0)],
  ['HCW01 HCW02',mix(.85,.15,0)],
  ['HGS01 HGS02 HLN01 HLN02 HSH01 HSH02 HMO01',mix(.04,.20,.76)],
- ['H2CART H2HOIST',mix(.85,.15,0)],
+ ['H2CART H2WATER',mix(.88,.12,0)],
  ['H2PICK',mix(.95,.05,0)],
- ['H2WATER',mix(.12,.88,0)],
- ['H2STONE H2RESONANCE H2ECHO H2KEEPER',mix(0,.20,.80)]
+ ['H2STONE',mix(.10,.60,.30)],['H2RESONANCE',mix(0,.20,.80)],['H2KEEPER',mix(.35,.15,.50)]
 ];
 export const ATTACK_EXISTENCE:Record<string,ExistenceVector>={};
 for(const [ids,value] of attackRows)for(const id of ids.split(' '))ATTACK_EXISTENCE[id]={...value};
@@ -70,10 +69,6 @@ export const MONSTER_EXISTENCE:Record<string,ExistenceVector>={
  fire:mix(.80,1,.60),frost:mix(.80,1,.60),ice:mix(.80,1,.60),storm:mix(.76,1.05,.62),bomber:mix(.76,1.05,.62),
  healer:mix(.83,1,.64),ward:mix(.83,1,.64),archiveFiend:mix(.78,1.02,.72),kilnFiend:mix(.86,1.08,.60),
  medium:mix(.72,1.02,.75),warden:mix(.88,.95,.55),golem:mix(.83,.94,.48),ballista:mix(.92,.80,.38),
- 
- minecart:mix(.98,.72,.45),picks:mix(1,.78,.58),waterwheel:mix(.94,.83,.48),stoneLantern:mix(.65,.95,.82),
- hoist:mix(.98,.78,.44),keeper:mix(.77,1.04,.75),resonance:mix(.08,.40,1.20),echo:mix(.08,.36,1.20),
- bellCluster:mix(.14,.55,1.16),monkVessel:mix(.24,.58,1.10),'possessed-picks':mix(1,.80,.85),
  geuseundae:mix(.88,.75,.80),dokkaebibul:mix(.22,.86,1.14),eoduksini:mix(.24,.50,1.18),
  sonmalmyeong:mix(.30,.64,1.15),gaekgwi:mix(.25,.45,1.18),dueoksini:mix(.87,.91,.55),
  yagwanggwi:mix(.88,.78,.82),mulgwishin:mix(.70,1.02,.86),geuseunsae:mix(.86,.75,.80),muyeo:mix(.75,1.05,.75),
@@ -103,7 +98,6 @@ export function defenseForUnit(u:Unit):ExistenceVector{
  if(u.summonKind)return MONSTER_EXISTENCE['summon-'+u.summonKind]||NEUTRAL_EXISTENCE;
  if(u.monsterKind)return MONSTER_KINDS[u.monsterKind].existence;
  if(equipmentActor(u)&&HERO_EXISTENCE[u.cls])return HERO_EXISTENCE[u.cls];
- if(u.honroPossessed&&u.honroVariant==='picks')return MONSTER_EXISTENCE['possessed-picks'];
  const bird=u.honroVariant||u.honroType;
  if((u.boss||u.honroMidboss)&&['bat','crow'].includes(bird||''))return bird==='bat'?mix(.90,.86,.72):mix(.92,.84,.72);
  if(u.honroType==='dummy'||u.role==='dummy')return NEUTRAL_EXISTENCE;

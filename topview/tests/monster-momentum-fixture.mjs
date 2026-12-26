@@ -19,8 +19,6 @@ export const monsterCases=[
   {id:'HBR01',kind:'human',mass:8,consumer:'registered compatibility attack; non-beast saved/runtimeTemplate loadout; no current default archetype'},
   {id:'HCW01',kind:'crow',mass:5,consumer:'world.js crow archetype'},
   {id:'HWD01',kind:'warden',mass:12,consumer:'world.js warden archetype'},
-  {id:'H2CART',kind:'minecart',mass:9,consumer:'act2.js minecart archetype; outside the current ACT1-only Full 3D entry'},
-  {id:'H2PICK',kind:'picks',mass:6,consumer:'act2.js picks archetype and possessed echo; outside the current ACT1-only Full 3D entry'},
 ];
 const scale=C.COMBAT_UNITS_PER_METER;
 const floor={id:'ground',surfaceId:'ground',kind:'ground',material:'grass',level:0,landable:true,
@@ -63,7 +61,7 @@ export function fixture(row,{wrap=withWorldCombat,saved,defense}={}){
     assert.ok(samples.length,row.id+' requires a real low flight sample');
     const at=samples[Math.floor(samples.length*.55)].xyz;
     for(const [index,cls] of ['knight','mage'].entries())
-      e.worldBodies.place(e.unit('p-'+cls),{x:at.x,y:at.y+index*(row.id==='H2PICK'?.1:.2),z:0},true);
+      e.worldBodies.place(e.unit('p-'+cls),{x:at.x,y:at.y+index*.2,z:0},true);
     owner.aiAim={skill:row.id,angle:0,power:.6,age:C.ENEMY_AIM_TELEGRAPH+.1,target:'p-knight'};
   }
   return {e,b,owner,row};

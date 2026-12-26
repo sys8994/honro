@@ -1,0 +1,96 @@
+{
+  "stage": 11,
+  "name": "외문 아래 피난처",
+  "steps": [
+    {"id":"knot-west","kind":"interact","label":"너럭바위의 혼매듭","title":"혼매듭 셋","parallelGroup":"knots",
+     "verb":{"occultist":"줄 거두기","any":"줄 끊기"},"or":{"broken":"knot-west"},
+     "effects":[{"if":{"by":"occultist","not":{"broken":"knot-west"}},"set":{"cord-west":"gathered"}},{"if":{"is":["cord-west",false]},"set":{"cord-west":"cut"}}]},
+    {"id":"knot-ford","kind":"interact","label":"여울목의 혼매듭","title":"혼매듭 셋","parallelGroup":"knots",
+     "verb":{"occultist":"줄 거두기","any":"줄 끊기"},"or":{"broken":"knot-ford"},
+     "effects":[{"if":{"by":"occultist","not":{"broken":"knot-ford"}},"set":{"cord-ford":"gathered"}},{"if":{"is":["cord-ford",false]},"set":{"cord-ford":"cut"}}]},
+    {"id":"knot-falls","kind":"interact","label":"폭포 옆의 혼매듭","title":"혼매듭 셋","parallelGroup":"knots",
+     "verb":{"occultist":"줄 거두기","any":"줄 끊기"},"or":{"broken":"knot-falls"},
+     "effects":[{"if":{"by":"occultist","not":{"broken":"knot-falls"}},"set":{"cord-falls":"gathered"}},{"if":{"is":["cord-falls",false]},"set":{"cord-falls":"cut"}}]},
+    {"id":"resident","kind":"rescue","label":"물가에 선 사람","title":"물가에 선 사람","target":"npc-resident-11","spirit":"caller",
+     "verb":{"occultist":"혼 떼어내기","any":"붙들기"},
+     "effects":[{"walk":{"units":["npc-resident-11"],"to":"shelter-seat","speed":1.1}}]},
+    {"id":"falls-top","kind":"reach","label":"폭포 위","title":"폭포 위","radius":4.5}
+  ],
+  "uses": [],
+  "traces": {},
+  "units": [
+    {"id":"npc-resident-11","name":"주민","hp":220,"h":96,"r":20,"protect":true}
+  ],
+  "rules": [
+    {"id":"west-wakes","when":{"is":["cord-west","cut"]},"do":[{"spawn":"cut-west"},{"say":"cut"}]},
+    {"id":"ford-wakes","when":{"is":["cord-ford","cut"]},"do":[{"spawn":"cut-ford"},{"if":{"not":{"flag":"told-cut"}},"say":"cut"}]},
+    {"id":"falls-wakes","when":{"is":["cord-falls","cut"]},"do":[{"spawn":"cut-falls"},{"if":{"not":{"flag":"told-cut"}},"say":"cut"}]},
+    {"id":"told","now":true,"when":{"any":[{"is":["cord-west","cut"]},{"is":["cord-ford","cut"]},{"is":["cord-falls","cut"]}]},"do":[{"set":"told-cut"}]},
+    {"id":"first-gathered","when":{"any":[{"is":["cord-west","gathered"]},{"is":["cord-ford","gathered"]},{"is":["cord-falls","gathered"]}]},"do":[{"say":"gathered"}]},
+    {"id":"loosened","when":{"done":["knot-west","knot-ford","knot-falls"]},"do":[{"say":"loosened"},{"wake":"caller"}]}
+  ],
+  "lost": "물가의 사람을 잃었습니다.",
+  "contract": {},
+  "narrative": {
+  "rest":{
+   "arrival":[["서술","외문을 나서자 산이 코앞이었다. 소단은 세 걸음쯤 뒤에서 걸었다."],["휘겸","짐은 그게 전부요?"],["소단","실하고 방울이요. 나머지는 누가 가져가도 상관없는 거예요."]],
+   "camp":[["설오","불 쪽으로 오시지요. 연기는 저쪽으로 갑니다."],["소단","여기서도 따뜻해요."],["서술","설오는 장작 하나를 소단 쪽으로 밀어 넣었다."]],
+   "talk":{
+    "archer":[["설오","깃이 들떠서 다시 묶는 중입니다. 제 매듭은 끝을 두 번 접습니다. 남의 화살하고 섞여도 금방 찾지요."]],
+    "mage":[["담허","밤새 진을 붙들었더니 앉는 것도 일이군. ……자네도 좀 앉게."]],
+    "knight":[["휘겸","외문 안쪽은 아직 사람이 모자라오. 아래 피난처가 비면 다음은 이 문이오."]],
+    "occultist":[["소단","자꾸 손에 힘이 들어가요. 줄은 어제 다 거뒀는데."],["설오","쥐고 있을 것 좀 드릴까요. 활줄 여분이 있습니다."],["소단","……그건 안 당겨요?"],["설오","안 당깁니다."]]
+   }
+  },
+    "goal": "혼매듭 셋을 풀고, 물가의 사람을 데려온다",
+    "guide": "",
+    "storySummary": "동쪽 외문 아래 피난처에서 흰 줄에 끌려가던 주민을 구했다. 폭포 위의 진흙에는 여러 사람의 발자국이 산으로 나 있었고, 장부에도 없는 산속에서 종소리가 들렸다.",
+    "narration": ["연목의 동쪽 외문을 나서자 물소리가 가까워졌다. 피난처에는 불이 하나도 켜져 있지 않았다."],
+    "failure": [["휘겸","이대로 내려가면 우리가 먼저 다치겠소. 물러나 숨부터 고릅시다.",{"portraitExpression":"emotion.concern"}]],
+    "story": [
+      ["설오","물가에 한 사람이 서 있습니다. 불러도 돌아보지 않습니다.",{"direction":"look:archer/point"}],
+      ["소단","줄이 매여 있어요. 흰 줄이 세 가닥."],
+      ["소단","끊으면 묶인 게 튀어나와요. 제가 거두면 조용할 거예요.",{"direction":"look:occultist/point"}],
+      ["설오","말뚝이라면 멀리서도 맞힙니다. 튀어나온 것까지 쏘겠습니다."],
+      ["휘겸","어느 쪽이든 길은 내가 열겠소.",{"direction":"look:knight/guard"}]
+    ],
+    "events": {
+      "cut": [
+        ["서술","끊긴 줄이 물 위로 튀었다. 말뚝 아래에서 수의 자락이 일어섰다."],
+        ["소단","나왔어요!"]
+      ],
+      "gathered": [
+        ["서술","소단은 줄을 거두다가 손을 멈췄다."],
+        ["소단","빨간 실은 매듭 푸는 사람 보라고 넣는 거예요. 아프지 않게 풀라고."],
+        ["담허","배운 사람의 매듭이로군."]
+      ],
+      "loosened": [
+        ["서술","마지막 줄이 느슨해졌다. 물가의 사람이 한 걸음 비틀거렸다."],
+        ["소단","아직 하나 붙어 있어요. 저 사람 등에."]
+      ],
+      "trace-shelter": [["설오","화덕이 식었습니다. 밥은 뜸도 덜 들었고요."]],
+      "trace-shoes": [["설오","신발이 가지런합니다. 벗어 놓고 맨발로 물에 들어갔군요."]],
+      "trace-post": [["설오","연목 장부에는 이 문 뒤가 빈칸이었습니다. 빠뜨린 줄 알았는데."]],
+      "trace-cliff": [["휘겸","이 바위는 사람이 깎은 거요. 아주 오래전에."]]
+    },
+    "beats": {
+      "resident": [
+        ["주민","산 위에서 집사람이 불렀소. 삼 년 전에 묻었는데."],
+        ["주민","아닌 줄 알면서도 발이 가더이다."],
+        ["소단","또 불러도 대답하지 마세요. 그 사람 아니에요."],
+        ["주민","……목소리는 똑같았소."]
+      ],
+      "falls-top": [
+        ["설오","발자국입니다. 여럿이고, 전부 산으로 갑니다. 내려온 자국은 없습니다.",{"direction":"look:archer/inspect"}],
+        ["서술","물소리 너머에서 낮은 종소리가 한 번 건너왔다."],
+        ["담허","이 산에는 절이 없네. 지도에도, 장부에도.",{"direction":"look:mage/lower-bow"}],
+        ["소단","그래도 들렸죠?"]
+      ]
+    },
+    "outro": [
+      ["휘겸","외문 안쪽으로 들어가 계시오. 불부터 피우고."],
+      ["주민","산으로 간 사람들은…… 내가 먼저 봤는데, 안 불렀소. 나도 가고 있었으니까."],
+      ["설오","저희가 부르겠습니다."]
+    ]
+  }
+}

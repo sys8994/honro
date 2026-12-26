@@ -300,7 +300,7 @@ export function worldAimPreview(scene,e,input,paused=false,presentedLaunch){
     ...(e.combat3d.cte?[u.tvCteSupport,u.tvCteAirZ]:[])]);
   // Save time only when the simulator inputs are the same. Moving a cached
   // XY guide would place its XYZ contact on the wrong side of a ledge.
-  const key=JSON.stringify([b.shot,b.round,b.active,b.rng,b.sceneVersion,b.wind,b.physics?.revision,b.honroState?.waterfallSight,e.simulationStep,
+  const key=JSON.stringify([b.shot,b.round,b.active,b.rng,b.sceneVersion,b.wind,b.physics?.revision,b.honroState?.waterfallSight,b.honroJourney?.flags,e.simulationStep,
     actorState,b.fields,b.drafts,b.stakes,b.zones,active.ranks,active.tune,active.equipmentIds,active.equipment,
     skill.id,angle,elevation,targetPower,spec,e.inspectWorldImpact,presentedLaunch?.xyz]);
   if(scene.xyzPreview?.battle!==b||scene.xyzPreview.key!==key){

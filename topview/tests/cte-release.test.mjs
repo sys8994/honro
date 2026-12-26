@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {gunzipSync} from 'node:zlib';
 import {test} from 'node:test';
-import {CTE_CAMPAIGN,cteCampaignPacketPath,cteCampaignStages,matchesCteCampaignPacket} from '../src/cte/campaign-pilot.mjs';
+import {campaign,cteCampaignPacketPath,cteCampaignStages,matchesCteCampaignPacket} from '../src/cte/campaign-pilot.mjs';
 import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
 import {cteRuntimeMap,serializeCteMap} from '../src/cte/map.mjs';
 import {compileRestMetadata,departureLength,placeMapRest,sampleDeparture} from '../src/rest-layout.mjs';
@@ -44,7 +44,7 @@ test('the ordinary campaign ships all ten fields with a rest at each chapter bou
     if([5,6].includes(stage))pilotEvent(map,world);
     assert.equal(map.meta.stage,stage);
     assert.equal(map.meta.cteCampaign,true);
-    const {movement}=world, start=movement.surfaceAt(...data.campaign.manifest.anchors.start);
+    const {movement}=world, at=data.campaign.manifest.anchors.start, start=movement.surfaceAt(...(at.xy??at));
     assert([[2,0],[-2,0],[0,2],[0,-2]].some(([dx,dy])=>
       movement.walk(start,{x:start.x+dx,y:start.y+dy},.26).complete),stage+' initial walking');
     const [x0,y0]=data.cte.grid.origin,units=map.campaignPlacement.unitsPerMeter;
@@ -70,7 +70,7 @@ test('the ordinary campaign ships all ten fields with a rest at each chapter bou
     assert.equal(rest.rest.type,stage===10?'preparation':'rest');
     for(const id of ['journal',stage===10?'supplies':'campfire','departure'])
       assert(!world.movement.withinPlay(rest[id],.22),stage+' '+id+' stays outside combat');
-    if([1,2,10].includes(stage))assert.equal(rest.practice,null);
+    if([1,2,10,19].includes(stage))assert.equal(rest.practice,null);
     else assert(!world.movement.withinPlay(rest.practice,.22),stage+' practice stays outside combat');
     if(stage===1){
       assert(rest.innkeeper&&rest.rest.lamps.length>=2&&rest.rest.lamps.length<=3);
@@ -163,7 +163,7 @@ test('the narrow event lens keeps Seolo and authored targets in the frame',async
 test('all chapters require their exact live terrain and deployment revisions',async()=>{
   for(const id of cteCampaignStages){
     const data=await packet(id);
-    const b={honroStage:id,tvCteCampaign:CTE_CAMPAIGN,tvCteMapId:data.cte.mapId,
+    const b={honroStage:id,tvCteCampaign:campaign.entry(id).campaign,tvCteMapId:data.cte.mapId,
       tvElevationRevision:data.elevationRevision,tvCteBindingRevision:data.campaign.bindingRevision};
     assert(matchesCteCampaignPacket(b,data));
     for(const k of Object.keys(b))assert(!matchesCteCampaignPacket({...b,[k]:'stale'},data),id+' '+k);

@@ -2,6 +2,7 @@ import {animals,partyKinds,bearingKinds} from './actors.mjs';
 import {supportArtByChapter} from './support-art.mjs';
 
 // Includes hidden speakers, chapter objectives, and variants arriving in later waves.
+// Everyone of act 2 is a model: those chapters have no sheets of their own.
 const chapterCast={
   1:'seolo hound crow stag ghost boar bat',
   2:'seolo damheo hound crow boar bat ghost stag funeral_bier',
@@ -37,7 +38,7 @@ export function fieldTextures(map,id){
     else if(o.deck)files.set(o.asset+'-near','props/'+o.asset+'-near.webp');
     else files.set(o.asset,'props/'+o.asset+'.webp');
   }
-  for(const kind of chapterCast[id].split(' ')){
+  for(const kind of chapterCast[id]?.split(' ')??[]){
     const key=partyKinds.includes(kind)?'party-'+kind:animals.includes(kind)?'turns-'+kind:bearingKinds.includes(kind)?'bearing-'+kind:kind;
     const dir=objectiveProps.includes(kind)?'props/':'actors/';
     files.set(key,dir+key+'.webp');

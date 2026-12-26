@@ -127,6 +127,7 @@ export const modelFiles=[
   "authored",
   "act2-content",
   "act2",
+  "act2-journey",
   "act3-content",
   "act3-objectives",
   "objective-revision",
@@ -147,6 +148,7 @@ export const modelFiles=[
   "quest-targets",
   "story-canon-v1",
   "bell-anomaly",
+  "act2-vanish",
   "evidence-quests",
   "stage2-layered-road",
   "player-turn-order",
@@ -171,5 +173,6 @@ export const projectAuthors=[
   "HonroNarrativeCatalogue",
   "HonroAct1ReviewRepairs",
   "HonroP1Placement",
-  "HonroOpeningCompanies"
+  "HonroOpeningCompanies",
+  "HonroAct2Journey"
 ];

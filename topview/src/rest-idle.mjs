@@ -11,7 +11,8 @@ const moods={
   calm:[[80,95,40,65],5,10],journey:[[55,85,20,45],6,12],
   reflective:[[70,55,20,60],8,15],grief:[[80,60,25,80],12,22],guard:[[0,0,0,0],4,9]
 };
-const chapters=['','reflective','journey','reflective','journey','journey','calm','journey','reflective','grief','guard'];
+const chapters=['','reflective','journey','reflective','journey','journey','calm','journey','reflective','grief','guard',
+  'reflective','journey','guard','reflective','journey','reflective','calm','journey','grief','calm'];
 const roles=['archer','mage','knight','occultist'];
 const duration={road:5.5,mark:5.8,flame:6.2,watch:10.4,stroll:10.4,tree:11.6,leaves:5.8,nap:6,fire:5,eat:12};
 // The rice ball the innkeeper packed: what is left of it after each bite.

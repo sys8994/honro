@@ -46,6 +46,10 @@ export function questArrival(b){
 
 const collected=(b,step,result,source)=>({source,done:!!source?.collected});
 const readFacts=Object.freeze({
+  journey:(b,step,result,source)=>{
+    const J=G.HonroAct2Journey,s=J.steps(b).find(q=>q.id===step.id),hold=b.honroState.act2?.holds?.[step.id];
+    return {source,done:!s||J.satisfied(b,s),waiting:!!s&&!J.open(b,s),arrivalRadius:step.reach&&step.reach*112.5,
+      progress:s?.kind==='hold'?counter(hold?.progress??0,s.rounds,'라운드'):undefined};},
   dialogue:(b,step,result,source)=>({source,done:b.honroState.completedStory?.[step.eventCompletion]===true}),
   follow:(b,step,result,source)=>({source,done:!!b.honroState.flags['event:'+step.ref.id]}),
   arrival:(b,step,result,source)=>({source,done:result.objectiveReady}),
@@ -86,8 +90,8 @@ function target(b,id,source,role,label,{unit,destination,primary=false,range,arr
 function present(b,step,f,group,app,candidates){
   const {source}=f,marks=[],add=(...args)=>{const item=target(b,...args);if(item)marks.push(item);};
   const {ref,name,type,id}=step,actor=ref?.kind==='actor'?source:ref?.kind==='object'?battleActor(b,ref.id):
-    type==='rescue'?G.HonroObjectives.interactionTarget(b,source):null;
-  const site=type==='rescue'?actor:source;
+    type==='rescue'?G.HonroObjectives.interactionTarget(b,source):type==='journey'&&step.target?battleActor(b,step.target)??null:null;
+  const site=type==='rescue'?actor:type==='journey'?actor??source:source;
   add(ref?.id,site,step.role,name,{unit:actor,primary:true,
     destination:step.role==='destination',arrivalRadius:f.arrivalRadius,range:type==='dialogue'?source?.radius:undefined});
   if(step.destination)add(step.destination.id,resolve(b,step,step.destination),'destination',step.destinationName,{destination:true});
@@ -190,7 +194,7 @@ export function currentQuest(b,result,app,candidates){
   for(const phase of bound.plan){
     group=phase.map(step=>({step,facts:facts(b,step,result)}));
     for(const {step,facts} of group)if(facts.done){done.add(step.id);past.push({id:step.id,text:step.title,done:true});}
-    available=group.filter(({step,facts})=>!facts.done&&(!step.after||done.has(step.after))&&(!step.seen||b.honroState.flags?.['event:'+step.seen]));
+    available=group.filter(({step,facts})=>!facts.done&&!facts.waiting&&(!step.after||done.has(step.after))&&(!step.seen||b.honroState.flags?.['event:'+step.seen]));
     if(available.length)break;
   }
   if(!available.length)return {title:result.complete?'목표 완료':'완료 처리 중',targets:[],choices:[],past,conditions:[]};

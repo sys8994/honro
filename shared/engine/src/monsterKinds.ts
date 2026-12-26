@@ -16,8 +16,12 @@ export interface HitZoneRule{
   label:string;
   /** Minimum cosine between the target's facing and the direction to the attacker. */
   front?:number;
+  /** Largest |cosine| between facing and attacker: only the two sides count (an axle hub). */
+  flank?:number;
   /** Contact height band, as a fraction of the body height measured from the feet. */
   band?:readonly [number,number];
+  /** A solid contact here throws the body out of step: it loses its next action. */
+  stagger?:true;
   /** Optional per-kind override of the zone's common multiplier. */
   scale?:number;
 }
@@ -42,6 +46,12 @@ export interface MonsterKind{
   moves?:PatternMoves;
   /** Independent species: the kind itself is the unit's AI pattern and species identity (M3.1). */
   species?:true;
+  /** Telegraphed effect skill this kind owns wherever it stands (enemyEffects). */
+  effect?:'HSH02'|'HWD02';
+  /** Ground budget per turn and pace in map units; the common 550 / 290 where absent. */
+  move?:number;walk?:number;
+  /** A living person: named and led like a chapter's head, and brought down alive, never killed. */
+  living?:true;
 }
 export type PatternMoves=Readonly<{lane:string;area:string}&Partial<Record<'knot'|'push'|'tremor'|'wail',string>>>;
 const v=(form:number,qi:number,soul:number):ExistenceVector=>({form,qi,soul});
@@ -91,6 +101,23 @@ export const MONSTER_KINDS:Readonly<Record<string,MonsterKind>>=Object.freeze({
     hp:72,attack:.40,existence:v(.22,.86,1.14),xp:.8,moves:{lane:'HLN01',area:'HLN02'}}),
   muyeo:hostile({name:'점복무녀',species:true,role:'fire',look:'muyeo',cls:'occultist',skills:['LO09','LO10'],h:92,r:21,intent:'동행을 지목하고 동료를 유도한다 · 준비 중 직접 공격으로 끊을 수 있다',
     hp:124,attack:.48,existence:v(.75,1.05,.75),xp:1.4,moves:{lane:'LO09',area:'LO10'}}),
+  // Act 2. The mine's own things. A rolling mass follows the lane it showed and only a wall, a slope or
+  // its own friction stops it; whatever it meets on the way is struck, its own side as well.
+  picks:hostile({name:'곡괭이귀',role:'leaper',look:'picks',variant:'picks',cls:'knight',skills:['H2PICK'],h:96,r:24,intent:'짧게 내딛어 곡괭이를 찍는다',
+    hp:124,attack:.56,existence:v(1,.78,.58),xp:1.05,moves:{lane:'H2PICK',area:'H2PICK'}}),
+  minecart:hostile({name:'들린 수레',species:true,role:'leaper',look:'minecart',cls:'knight',skills:['H2CART'],h:112,r:43,intent:'보고 있는 쪽으로 곧게 내달린다',
+    hp:168,attack:.62,existence:v(.98,.72,.45),xp:1.2,moves:{lane:'H2CART',area:'H2CART'}}),
+  waterwheel:hostile({name:'들린 수차',species:true,role:'leaper',look:'waterwheel',cls:'knight',skills:['H2WATER'],h:236,r:58,intent:'느리게 굴러와 무게로 밀어낸다',move:260,walk:150,
+    hp:220,attack:.66,existence:v(.94,.83,.48),xp:1.9,moves:{lane:'H2WATER',area:'H2WATER'},
+    zones:[{zone:'B',label:'굴대',flank:.75,band:[.34,.66],stagger:true},{zone:'C',label:'젖은 바퀴테'}]}),
+  stoneLantern:hostile({name:'석등귀',species:true,role:'fire',look:'stoneLantern',cls:'occultist',skills:['H2STONE'],h:158,r:32,intent:'불씨를 높이 던진다',move:260,walk:170,
+    hp:190,attack:.50,existence:v(.65,.95,.82),xp:1.5,moves:{lane:'H2STONE',area:'H2STONE'},
+    zones:[{zone:'B',label:'화창',band:[.56,.82]},{zone:'C',label:'돌기둥',band:[0,.5]}]}),
+  resonance:hostile({name:'울림',species:true,role:'leaper',look:'resonance',cls:'occultist',skills:['H2RESONANCE'],h:104,r:22,intent:'둘레의 모든 것을 밀어낸다',
+    hp:78,attack:.30,existence:v(.45,.40,1.20),xp:.9,moves:{lane:'H2RESONANCE',area:'H2RESONANCE'}}),
+  // Chapter 18. A living man who only holds, pulls and shuts off; the fight ends when he can no longer stand.
+  keeper:hostile({name:'종지기 유헌',species:true,living:true,role:'fire',look:'keeper',cls:'occultist',skills:['H2KEEPER','HSH02'],effect:'HSH02',h:104,r:22,intent:'검은 줄로 끌어당기고 길을 막는다',
+    hp:1150,attack:1.75,existence:v(.77,1.04,.75),xp:5,moves:{lane:'H2KEEPER',area:'H2KEEPER',knot:'HSH02'}}),
   // Authored named enemies. Their look and patterns live in their templates.
   naruWarden:boss({name:'침수된 나루장승',skills:['HWD01','HWD02'],hp:550,attack:1.9,existence:v(.88,.95,.55),xp:3.2,rankEvery:3,rankMax:4,zones:[face,timber],moves:WARDEN_MOVES}),
   bridgeWarden:boss({name:'부러진 교각귀',skills:['HWD01','HWD02'],hp:660,attack:2.07,existence:v(.88,.95,.55),xp:3.2,rankEvery:3,rankMax:4,zones:[face,{...timber,scale:.8}],moves:WARDEN_MOVES}),
@@ -110,6 +137,10 @@ export function monsterKind(id:string):MonsterKind{
   if(!kind)throw Error(`MONSTER-CORE: unknown kind ${id}`);
   return kind;
 }
+/** A living person among the hostiles (never killed by the party). */
+export function livingKind(u:Unit){return !!(u.monsterKind&&MONSTER_KINDS[u.monsterKind]?.living);}
+/** Bodies with a stagger zone answer to that place alone: nothing else breaks their step. */
+export function staggerKind(u:Unit){return !!(u.monsterKind&&MONSTER_KINDS[u.monsterKind]?.zones?.some(z=>z.stagger));}
 export function validMonsterLevel(level:unknown):level is number{
   return Number.isInteger(level)&&(level as number)>=1&&(level as number)<=MONSTER_LEVEL_MAX;
 }
@@ -131,7 +162,7 @@ export function applyMonsterStats(u:Unit,id:string,level:number){
 
 export type HitDelivery='direct'|'wave'|'area'|'none';
 export interface HitGeometry{delivery:HitDelivery;/** 0 feet .. 1 crown */height?:number;/** cos(facing, direction to attacker) */front?:number;exposed?:boolean}
-export interface HitZoneResult{zone:HitZone;scale:number;label?:string}
+export interface HitZoneResult{zone:HitZone;scale:number;label?:string;stagger?:boolean}
 const A_ZONE:HitZoneResult=Object.freeze({zone:'A',scale:1});
 /** One zone and one multiplier per damage event.
  * direct contact: A/B/C. directional wave: C only. diffuse area: A (or full-body C). DOT, environment: A. */
@@ -161,8 +192,9 @@ export function hitZoneFor(u:Unit,geometry:HitGeometry):HitZoneResult{
     if(rule.zone==='B'&&geometry.delivery!=='direct')continue;
     if(rule.zone==='C'&&geometry.exposed)continue;
     if(rule.front!==undefined&&!(geometry.front!==undefined&&geometry.front>=rule.front))continue;
+    if(rule.flank!==undefined&&!(geometry.front!==undefined&&Math.abs(geometry.front)<=rule.flank))continue;
     if(rule.band&&!(geometry.height!==undefined&&geometry.height>=rule.band[0]&&geometry.height<=rule.band[1]))continue;
-    return {zone:rule.zone,scale:rule.scale??ZONE_SCALE[rule.zone],label:rule.label};
+    return {zone:rule.zone,scale:rule.scale??ZONE_SCALE[rule.zone],label:rule.label,...(rule.stagger?{stagger:true}:null)};
   }
   return A_ZONE;
 }
