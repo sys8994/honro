@@ -1,4 +1,5 @@
 import {THREE} from '../../../characters/world-api.mjs';
+import {addLight} from '../water.mjs';
 import {createSkylight,endBeam} from './skylight.mjs';
 import {polar,shaftlit} from './palettes.mjs';
 const c=(...v)=>v;
@@ -14,7 +15,7 @@ function createGaze(ctx,side){
   const light={value:0},group=new THREE.Group();group.name='gaze '+side;ctx.group.add(group);
   // The look itself: a cone that is only light, thin at the eye and a mat wide below.
   const cone=new THREE.CylinderGeometry(.16,1.9,long,28,1,true).translate(0,-long/2,0);
-  const air=ctx.own(new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{light,span:{value:long}},
+  const air=ctx.own(new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,...addLight,uniforms:{light,span:{value:long}},
     vertexShader:'varying vec3 vN,vV;varying float vD;uniform float span;void main(){vec4 v=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-v.xyz);vD=-position.y/span;gl_Position=projectionMatrix*v;}',
     fragmentShader:'varying vec3 vN,vV;varying float vD;uniform float light;void main(){float rim=pow(abs(dot(normalize(vN),normalize(vV))),2.8);float a=rim*light*(.010+.045*pow(1.-vD,2.2))*(1.-smoothstep(.9,1.,vD));gl_FragColor=vec4(vec3(1.,.72,.38)*a,1.);}'}));
   const beam=ctx.mesh(cone,air,{role:'none',parent:group});beam.position.copy(from);beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),to.clone().sub(from).normalize());beam.renderOrder=5;beam.frustumCulled=false;

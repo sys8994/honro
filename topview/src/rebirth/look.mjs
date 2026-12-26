@@ -9,17 +9,17 @@ export const dusk={
   sun:c(1,.60,.32),strength:7.2,direction:polar(-158,15.5),shadow:1,
   sky:c(.42,.44,.62),ground:c(.30,.22,.16),fill:1.95,environment:2.5,
   // sky dome
-  zenith:c(.060,.095,.235),middle:c(.235,.215,.330),rim:c(.56,.37,.36),glow:c(1.05,.46,.17),ember:c(1.5,.42,.08),
-  cloudLit:c(1.75,.86,.52),cloudShade:c(.225,.185,.270),sunDisk:c(38,17,6),skySun:polar(-158,8.5),
+  zenith:c(.036,.052,.125),middle:c(.105,.09,.125),rim:c(.3,.17,.14),glow:c(.8,.33,.115),ember:c(1.5,.42,.08),
+  cloudLit:c(1.02,.45,.25),cloudShade:c(.082,.064,.09),sunDisk:c(38,17,6),skySun:polar(-158,8.5),
   cloudShape:[.47,.86,.42],starlight:0,
   earth:c(.075,.052,.034),woods:c(.075,.070,.066),
   // air
-  fogColor:c(.310,.262,.318),fogGlow:c(.74,.42,.26),fogShape:[.0056,.11,-3,.0009],fogPhase:[.74,.72,2.5],
+  fogColor:c(.14,.112,.13),fogGlow:c(.46,.25,.15),fogShape:[.0056,.11,-3,.0009],fogPhase:[.74,.72,2.5],
   farWood:[26,58,0,0],hollow:[-1.5,2.5,0,1.5],
-  shaft:c(.36,.185,.08),
-  ridgeAlbedo:c(.050,.058,.040),ridgeSun:c(5.2,2.7,1.2),ridgeSky:c(.42,.42,.60),ridgeHaze:[.00030,.72,.72,0],
+  shaft:c(.24,.12,.05),
+  ridgeAlbedo:c(.050,.058,.040),ridgeSun:c(2.8,1.4,.6),ridgeSky:c(.23,.22,.31),ridgeHaze:[.00030,.72,.72,0],
   // film
-  exposure:1.33,saturation:1.10,contrast:1.16,vignette:.42,bloom:.10,
+  exposure:1.29,saturation:1.10,contrast:1.16,vignette:.42,bloom:.10,
   shadowsTint:c(.004,.000,.012),lightsTint:c(.012,.004,-.010),aoTint:c(.52,.40,.40),outline:c(.55,.42,.34),
 };
 // The sun is just gone: a burning band low in the west, violet overhead.
@@ -27,15 +27,15 @@ export const ember={
   ...dusk,
   sun:c(1,.54,.31),strength:7.6,direction:polar(-157,18),
   sky:c(.36,.42,.60),ground:c(.28,.20,.15),fill:1.95,environment:2.25,
-  zenith:c(.034,.064,.185),middle:c(.135,.150,.290),rim:c(.40,.27,.33),glow:c(.86,.33,.15),ember:c(1.7,.44,.08),
-  cloudLit:c(1.05,.44,.36),cloudShade:c(.105,.105,.190),sunDisk:c(0,0,0),skySun:polar(-158,3.2),
+  zenith:c(.022,.038,.105),middle:c(.08,.084,.155),rim:c(.26,.165,.185),glow:c(.64,.24,.1),ember:c(1.7,.44,.08),
+  cloudLit:c(.7,.28,.215),cloudShade:c(.058,.056,.098),sunDisk:c(0,0,0),skySun:polar(-158,3.2),
   cloudShape:[.47,.86,.40],starlight:.25,
   earth:c(.046,.040,.036),woods:c(.044,.048,.056),
-  fogColor:c(.140,.155,.225),fogGlow:c(.86,.40,.20),fogShape:[.0085,.13,-2,.0011],fogPhase:[.70,.66,5],
+  fogColor:c(.08,.086,.122),fogGlow:c(.52,.24,.12),fogShape:[.0085,.13,-2,.0011],fogPhase:[.70,.66,5],
   farWood:[26,58,.35,.03],hollow:[-.5,2.5,.010,1.5],
   shaft:c(.22,.13,.12),
-  ridgeAlbedo:c(.050,.058,.045),ridgeSun:c(2.3,1.1,.72),ridgeSky:c(.26,.29,.46),ridgeHaze:[.00032,.71,.76,0],
-  exposure:1.5,saturation:1.18,contrast:1.21,vignette:.40,bloom:.11,
+  ridgeAlbedo:c(.050,.058,.045),ridgeSun:c(1.35,.62,.4),ridgeSky:c(.155,.17,.26),ridgeHaze:[.00032,.71,.76,0],
+  exposure:1.45,saturation:1.18,contrast:1.21,vignette:.40,bloom:.11,
   shadowsTint:c(.000,.001,.010),lightsTint:c(.012,.004,-.009),aoTint:c(.42,.38,.46),outline:c(1.3,1.3,1.4),
 };
 export const nightfall={

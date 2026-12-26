@@ -6,6 +6,7 @@ import {PASS} from './pass.mjs';
 import {hasLamps,keepLamps,lampLit,pileCount,pileShapes,restingLogs} from './pass-rules.mjs';
 import {FLAME,lampPanes,logGeometry,looseParts,sculptPass,tagPoint} from './pass-models.mjs';
 import {createPassSound} from './pass-sound.mjs';
+import {addLight} from '../water.mjs';
 
 const V=THREE.Vector3;
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
@@ -73,7 +74,7 @@ export function createPassArt(packet,props,look,ground){
   cardLook.setUsage(THREE.DynamicDrawUsage);
   rows.forEach((r,i)=>{cardAt.setXYZW(i*2,r.flame.x,r.flame.y,r.flame.z,r.phase);cardAt.setXYZW(i*2+1,r.tag.x,r.tag.y,r.tag.z,r.phase);});
   const haloUniforms={time:{value:0}};
-  const haloMaterial=own(new THREE.ShaderMaterial({uniforms:haloUniforms,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexShader:`
+  const haloMaterial=own(new THREE.ShaderMaterial({uniforms:haloUniforms,transparent:true,depthWrite:false,...addLight,vertexShader:`
     attribute vec4 spot;attribute vec3 look;varying vec2 vAt;varying vec3 vLook;
     void main(){
       vec4 eye=viewMatrix*vec4(spot.xyz,1.);float far=-eye.z;
@@ -110,7 +111,7 @@ export function createPassArt(packet,props,look,ground){
     mote.setAttribute('position',new THREE.BufferAttribute(base,3));mote.setAttribute('seed',new THREE.BufferAttribute(seed,4));mote.setAttribute('who',new THREE.BufferAttribute(who,2));
   }
   const moteUniforms={time:{value:0},px:{value:720},age:{value:new Float32Array(n)},level:{value:new Float32Array(n)}};
-  const moteMaterial=own(new THREE.ShaderMaterial({uniforms:moteUniforms,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexShader:`
+  const moteMaterial=own(new THREE.ShaderMaterial({uniforms:moteUniforms,transparent:true,depthWrite:false,...addLight,vertexShader:`
     uniform float time,px;uniform float age[${n}];uniform float level[${n}];attribute vec4 seed;attribute vec2 who;varying vec3 vHeat;
     void main(){
       int i=int(who.x+.5);float t=age[i],l=level[i];vec3 p=position;float heat=0.,wide=1.;

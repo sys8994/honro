@@ -1,4 +1,5 @@
 import {THREE} from '../../../characters/world-api.mjs';
+import {addLight} from '../water.mjs';
 import {wind} from '../foliage.mjs';
 import {beam} from './beam.mjs';
 
@@ -76,7 +77,7 @@ export function createSkylight(ctx,{at='skylight',radius,height,lid=60,fringe=1,
     for(let i=0;i<seed.length;i++)seed[i]=rng(i,21);
     g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);
     g.setAttribute('seed',new THREE.InstancedBufferAttribute(seed,4));g.instanceCount=motes;
-    const m=ctx.own(new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+    const m=ctx.own(new THREE.ShaderMaterial({transparent:true,depthWrite:false,...addLight,
       uniforms:{...wind,top:{value:top},foot:{value:foot},wide:{value:size*.86},tone:{value:new THREE.Color(color)}},vertexShader:`
       uniform vec4 rbWind;uniform vec3 top,foot;uniform float wide;attribute vec4 seed;varying vec2 vAt;varying float vGain;
       void main(){

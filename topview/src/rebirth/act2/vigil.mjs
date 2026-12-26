@@ -1,4 +1,5 @@
 import {THREE} from '../../../characters/world-api.mjs';
+import {addLight} from '../water.mjs';
 
 // Candles, and the same candles upside down in a film of water. One draw for the
 // flames, one for the wax, one for the reflections, however many there are.
@@ -37,7 +38,7 @@ export function createVigil(ctx,places,{lean=[0,0],size=.3,water}={}){
   const card=new THREE.PlaneGeometry(3,3,1,12).translate(0,.4,0);geometry.setAttribute('position',card.attributes.position);geometry.setIndex(card.index);
   geometry.setAttribute('place',new THREE.InstancedBufferAttribute(place,4));geometry.setAttribute('seed',new THREE.InstancedBufferAttribute(seed,1));
   const draw=(vertexShader,fragmentShader,order)=>{
-    const mesh=new THREE.Mesh(geometry,ctx.own(new THREE.ShaderMaterial({uniforms,vertexShader,fragmentShader,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide})));
+    const mesh=new THREE.Mesh(geometry,ctx.own(new THREE.ShaderMaterial({uniforms,vertexShader,fragmentShader,transparent:true,depthWrite:false,...addLight,side:THREE.DoubleSide})));
     mesh.frustumCulled=false;mesh.renderOrder=order;ctx.group.add(mesh);return mesh;
   };
   draw(`${wind}void main(){vF=position.xy;gl_Position=projectionMatrix*viewMatrix*vec4(flamePoint(position.xy,cameraPosition),1.);}`,

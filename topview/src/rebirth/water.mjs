@@ -10,6 +10,9 @@ import {wind} from './foliage.mjs';
 // The scene's alpha tells the screen-space shade how much a surface takes. It
 // reads the bed below, so the water that covers it takes that away again.
 export const overWater={blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneMinusSrcAlphaFactor};
+// Light added to the picture. The frame's alpha tells how much a surface may be darkened in its creases, and light has no say in that:
+// plain additive blending adds to it over the whole square of a mote.
+export const addLight={blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor};
 const feet=8;
 // Ambient light is measured for the ground. What a river mirrors is the sky itself.
 export const mirror={rbMirror:{value:1}};
