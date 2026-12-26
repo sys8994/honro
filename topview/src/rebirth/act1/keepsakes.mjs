@@ -44,19 +44,41 @@ function sock(){
   }
   return join(parts).applyMatrix4(new THREE.Matrix4().makeRotationX(-Math.PI/2));
 }
+// One dried persimmon on its stick, flattened, creased, with the bloom of its own sugar.
+const dried=(i,x,y)=>{
+  const g=new THREE.SphereGeometry(.031,14,10),p=g.attributes.position;
+  for(let k=0;k<p.count;k++){const a=Math.atan2(p.getZ(k),p.getY(k)),w=1+.05*Math.sin(a*5+i*2)+.03*Math.sin(a*9+i);p.setXYZ(k,p.getX(k)*.50,p.getY(k)*w*.94,p.getZ(k)*w);}
+  g.computeVertexNormals();
+  return paint(placed(g,{at:[x,y,0],turn:[.3*i,0,.10*Math.sin(i*3)]}),(x,y,z)=>{const bloom=.5+.5*Math.sin(x*310+z*170)*Math.sin(y*260-z*90),b=.10+.34*bloom*bloom;return [.33*(1-b)+.62*b,.075*(1-b)+.52*b,.018*(1-b)+.42*b];});
+};
 const makers={
   socks:()=>join([placed(sock(),{turn:[0,.32,0],at:[-.10,0,.05]}),placed(sock(),{turn:[0,-.18,.03],at:[.10,.002,.07]})]),
   // 곶감 한 꼬치: five to a stick, and one of them gone.
   persimmons:()=>{
     const parts=[paint(placed(new THREE.CylinderGeometry(.0028,.0022,.30,6),{turn:[0,0,Math.PI/2],at:[.012,.031,0]}),[.34,.25,.13]),
       paint(placed(new THREE.DodecahedronGeometry(.17,1),{scale:[1.18,.17,.78],at:[0,-.018,0],turn:[0,.4,0]}),(x,y)=>[.105,.10,.093].map(v=>v*(.8+y*5)))];
-    for(let i=0;i<4;i++){
-      const g=new THREE.SphereGeometry(.031,14,10),p=g.attributes.position;
-      for(let k=0;k<p.count;k++){const a=Math.atan2(p.getZ(k),p.getY(k)),w=1+.05*Math.sin(a*5+i*2)+.03*Math.sin(a*9+i);p.setXYZ(k,p.getX(k)*.50,p.getY(k)*w*.94,p.getZ(k)*w);}
-      g.computeVertexNormals();
-      parts.push(paint(placed(g,{at:[-.088+i*.041,.031,0],turn:[.3*i,0,.10*Math.sin(i*3)]}),(x,y,z)=>{const bloom=.5+.5*Math.sin(x*310+z*170)*Math.sin(y*260-z*90),b=.10+.34*bloom*bloom;return [.33*(1-b)+.62*b,.075*(1-b)+.52*b,.018*(1-b)+.42*b];}));
-    }
+    for(let i=0;i<4;i++)parts.push(dried(i,-.088+i*.041,.031));
     return join(parts);
+  },
+  // One whole skewer, held by the end of its stick (x), five and not one gone.
+  skewer:()=>{
+    const parts=[paint(placed(new THREE.CylinderGeometry(.0028,.0022,.33,6),{turn:[0,0,Math.PI/2],at:[.150,0,0]}),[.34,.25,.13])];
+    for(let i=0;i<5;i++)parts.push(dried(i,.085+i*.041,0));
+    return join(parts);
+  },
+  // 국그릇: turned from one piece of wood and dark with use; what is in it is still hot.
+  bowl:()=>{
+    const wall=[[.001,.004],[.034,0],[.036,.010],[.056,.022],[.072,.046],[.078,.066],[.074,.067],[.066,.047],[.001,.046]].map(([x,y])=>new THREE.Vector2(x,y));
+    const g=new THREE.LatheGeometry(wall,26);
+    return paint(g,(x,y,z)=>{const r=Math.hypot(x,z);if(r<.0665&&y>.044)return [.36,.25,.105].map(v=>v*(.86+.25*Math.sin(x*160+1)*Math.sin(z*140)));const grain=.84+.16*Math.sin(y*620+x*40);return [.235,.105,.045].map(v=>v*grain*(y>.064?1.25:1));});
+  },
+  // 팽이: round below, still square where the knife stopped; the shavings lie round it.
+  top:()=>{
+    const wood=[.60,.42,.235],parts=[paint(placed(new THREE.ConeGeometry(.031,.046,10),{turn:[Math.PI,0,0],at:[0,-.022,0]}),wood),paint(placed(new THREE.CylinderGeometry(.031,.031,.018,10),{at:[0,.010,0]}),wood),
+      paint(placed(new THREE.CylinderGeometry(.034,.031,.034,5),{at:[0,.036,0]}),[.44,.30,.17]),paint(placed(new THREE.BoxGeometry(.0016,.012,.010),{at:[.0314,.010,.002]}),[.03,.028,.026])];
+    const body=join(parts).applyMatrix4(new THREE.Matrix4().makeRotationZ(1.12)).applyMatrix4(new THREE.Matrix4().makeTranslation(0,.031,0));
+    const curls=Array.from({length:9},(_,i)=>paint(placed(new THREE.TorusGeometry(.010+.004*Math.sin(i*3),.0016,4,9,3.6+Math.sin(i)),{at:[.075*Math.cos(i*2.4),.004,.075*Math.sin(i*2.4)*(.7+.4*Math.sin(i))],turn:[1.2+i,i*1.7,0],scale:[1,1,2.4]}),[.68,.50,.29]));
+    return join([body,...curls]);
   },
   // 주먹밥: pressed by a hand that was in a hurry, in an oak leaf that has gone limp.
   riceball:()=>{

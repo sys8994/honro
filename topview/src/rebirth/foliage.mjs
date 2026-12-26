@@ -4,6 +4,8 @@ import {THREE} from '../../characters/world-api.mjs';
 // Vertex colour carries R occlusion, G sway, B hue.
 export const wind={rbWind:{value:new THREE.Vector4(.82,.57,0,1)}}; // direction, time, strength
 
+// How many walkers a sown stand can open round at once.
+export const TREADS=14;
 export const backlight=`
 #include <lights_physical_pars_fragment>
 void RE_Direct_Leaf(const in IncidentLight directLight,const in vec3 geometryPosition,const in vec3 geometryNormal,const in vec3 geometryViewDir,const in vec3 geometryClearcoatNormal,const in PhysicalMaterial material,inout ReflectedLight reflectedLight){
@@ -16,7 +18,7 @@ void RE_Direct_Leaf(const in IncidentLight directLight,const in vec3 geometryPos
 #define RE_Direct RE_Direct_Leaf
 `;
 
-export function foliageMaterial(material,{sway=.10,thin=vec(1.25,1.15,.62),tint=null,fade=0,key='leaf',cutoff=.42,blade=false}={}){
+export function foliageMaterial(material,{sway=.10,thin=vec(1.25,1.15,.62),tint=null,fade=0,key='leaf',cutoff=.42,blade=false,coat='',parting=false,uniforms:more=null}={}){
   const {onBeforeCompile}=material,previous=material.customProgramCacheKey();
   material.vertexColors=false;
   material.side=THREE.DoubleSide;material.forceSinglePass=true;
@@ -26,8 +28,8 @@ export function foliageMaterial(material,{sway=.10,thin=vec(1.25,1.15,.62),tint=
   material.customProgramCacheKey=()=>`${previous}|rb-${key}-${fade>0}`;
   material.onBeforeCompile=function(shader,renderer){
     onBeforeCompile?.call(this,shader,renderer);
-    Object.assign(shader.uniforms,wind,uniforms);
-    shader.vertexShader=`attribute vec3 color;varying vec3 vRbLeaf;varying float vRbShade;varying vec2 vRbField;uniform vec4 rbWind;uniform float rbSway,rbFade;\n`+shader.vertexShader
+    Object.assign(shader.uniforms,wind,uniforms,more??{});
+    shader.vertexShader=`attribute vec3 color;varying vec3 vRbLeaf;varying float vRbShade;varying vec2 vRbField;uniform vec4 rbWind;uniform float rbSway,rbFade;${parting?`uniform vec4 rbTread[${TREADS}];`:''}\n`+shader.vertexShader
       .replace('#include <begin_vertex>',`#include <begin_vertex>
         vRbLeaf=color;
         {
@@ -42,6 +44,12 @@ export function foliageMaterial(material,{sway=.10,thin=vec(1.25,1.15,.62),tint=
           vec3 push=vec3(rbWind.x,-.12,rbWind.y)*w*gust+vec3(sin(t*5.3+spot.x*7.+color.b*9.),cos(t*4.7+spot.z*6.),sin(t*6.1+spot.y*7.))*.07;
           float scale=length(place[0].xyz);
           transformed+=transpose(mat3(place))*push*(rbSway*rbWind.w*color.g/max(scale*scale,1e-4));
+          ${parting?`// A sown stand opens round whoever walks through it.
+          for(int i=0;i<${TREADS};i++){
+            vec2 gap=spot.xz-rbTread[i].xy;float away=length(gap),bent=rbTread[i].w*(1.-smoothstep(rbTread[i].z*.55,rbTread[i].z*1.7,away))*smoothstep(.04,.34,transformed.y);
+            transformed+=transpose(mat3(place))*vec3(gap.x,0.,gap.y)*(bent*.24/max(away*scale*scale,1e-3));
+            transformed.y*=1.-.42*bent;
+          }`:''}
           // Low growth ends at its horizon, and lies down where a lens stands in it.
           ${fade>0?`float d=distance(root,cameraPosition);
           transformed*=smoothstep(.55,1.9,d)*(1.-smoothstep(rbFade*.78,rbFade,d));`:''}
@@ -61,6 +69,7 @@ export function foliageMaterial(material,{sway=.10,thin=vec(1.25,1.15,.62),tint=
           float ripe=dry*dry*(3.-2.*dry);
           // Far blades are thinner than a pixel: they settle into the tone of the meadow.
           diffuseColor.rgb=mix(mix(fresh,straw,ripe),mix(vec3(.084,.082,.034),vec3(.140,.112,.052),ripe),smoothstep(9.,30.,length(vViewPosition))*.68)*rbTint;
+          {${coat}}
         }`:`#include <map_fragment>
         diffuseColor.rgb*=rbTint*mix(vec3(.84,.92,.96),vec3(1.16,1.05,.86),vRbLeaf.b*.6+vRbShade*.4);`)
       // A mip chain thins alpha with distance. Widen the cut instead of losing the crown.

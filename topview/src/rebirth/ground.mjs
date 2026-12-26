@@ -1,6 +1,7 @@
 import {THREE} from '../../characters/world-api.mjs';
 import {PASS} from './m1/pass.mjs';
 import {farGround} from './m1/vista.mjs';
+import {sownBy} from './act1/sown.mjs';
 
 const {clamp,lerp,smoothstep}=THREE.MathUtils;
 const layerCount=8,layerSize=1024,laneReach=2.55;
@@ -365,7 +366,7 @@ export function createGround(packet,art,opening=true,land=null){
   }
   return {shape,paint(finish){paint(finish);maskTexture.needsUpdate=true;laneTexture.needsUpdate=true;},floor,material,ring,height:outer,normalAt,lift,uniforms,yard,play,
     bounds:[ox,oy,ox+W,oy+H],soil:(x,y)=>channel(x,y,0),stone:(x,y)=>channel(x,y,1),damp:(x,y)=>channel(x,y,2),open:(x,y)=>channel(x,y,3),
-    free:(x,y)=>x<ox||y<oy||x>ox+W||y>oy+H?1:at(free,x,y),wild:(x,y)=>x<ox||y<oy||x>ox+W||y>oy+H?1:at(wild,x,y),road:(x,y)=>at(routeDistance,x,y),
+    free:(x,y)=>x<ox||y<oy||x>ox+W||y>oy+H?1:at(free,x,y),wild:(x,y)=>x<ox||y<oy||x>ox+W||y>oy+H?1:at(wild,x,y),road:(x,y)=>at(routeDistance,x,y),crop:sownBy(land?.crops,outer),
     textures:[art.color,art.normal,maskTexture,laneTexture,floor]};
 }
 

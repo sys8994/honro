@@ -1,5 +1,6 @@
 import {THREE} from '../../characters/world-api.mjs';
 import {seeded} from './ground.mjs';
+import {addLight} from './water.mjs';
 
 const noise=`
 float rbHash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -30,7 +31,7 @@ function cards(rows){
 
 export function createFlame(own,{width=.62,height=.92,gain=.60}={}){
   const uniforms={time:{value:0},size:{value:new THREE.Vector2(width,height)},lift:{value:0},gain:{value:gain}};
-  const material=own(new THREE.ShaderMaterial({uniforms,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexShader:upright,fragmentShader:`
+  const material=own(new THREE.ShaderMaterial({uniforms,transparent:true,depthWrite:false,...addLight,vertexShader:upright,fragmentShader:`
     uniform float time,gain;varying vec2 vAt;varying float vSeed;${noise}
     void main(){
       float x=vAt.x,y=vAt.y,t=time*1.15+vSeed*13.;
@@ -60,7 +61,7 @@ export function createEmbers(own,count=46){
   g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(count*3),3));
   g.setAttribute('seed',new THREE.BufferAttribute(seed,4));
   const uniforms={time:{value:0},px:{value:720}};
-  const material=own(new THREE.ShaderMaterial({uniforms,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexShader:`
+  const material=own(new THREE.ShaderMaterial({uniforms,transparent:true,depthWrite:false,...addLight,vertexShader:`
     uniform float time,px;attribute vec4 seed;varying float vHeat;
     void main(){
       float life=fract(time*(.10+.16*seed.x)+seed.y),h=life*(1.1+2.6*seed.z);

@@ -1,5 +1,6 @@
 import {THREE} from '../../../characters/world-api.mjs';
 import {carryRebirth,hair,outline,strandLight,wear} from '../people.mjs';
+import {addLight} from '../water.mjs';
 
 // The beasts of the pass. Something left the dead and settled in them: a pale
 // ember behind clouded eyes, a head that is never quite level, breath that
@@ -136,7 +137,7 @@ function sparks(eyes,skeleton){
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(at,3));
   geometry.setAttribute('gaze',new THREE.Float32BufferAttribute(to,3));
-  const material=new THREE.ShaderMaterial({...sparkShader,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+  const material=new THREE.ShaderMaterial({...sparkShader,transparent:true,depthWrite:false,...addLight,
     uniforms:{px:{value:720},glow:{value:0},ember:{value:ember}}});
   const points=new THREE.Points(geometry,material);
   points.name='beast eyes';points.frustumCulled=false;points.raycast=()=>{};points.renderOrder=3;

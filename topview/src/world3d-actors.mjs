@@ -4,6 +4,7 @@ import {BeastBreath,BeastPresence,dressBeast} from './rebirth/m1/beasts.mjs';
 import {beastFiles,beastManifest,beastModel,beastSpecies} from './rebirth/m1/bestiary.mjs';
 import {Regard} from './rebirth/act1/regard.mjs';
 import {dressFolk,folk,folkManifest,poseFolk} from './rebirth/act1/folk.mjs';
+import {lent,lentManifest} from './rebirth/act1/lent.mjs';
 import {applyShadowPolicy,dynamicShadowLayer} from './world3d-shadow.mjs';
 import {casterDraw,staffSkill,staffCastOrigin,staffReach} from './caster-motion.mjs';
 import {firstPersonHold,firstPersonHoldFrame} from './first-person-hold.mjs';
@@ -63,11 +64,11 @@ export function battleModels(packet,party){
   // The same stage rule supplies the party for a new campaign battle.
   const models=new Set(party?.map(cls=>actorIdentity({id:'p-'+cls},stage).model)??heroes);
   for(const table of [manifest.actorSites,manifest.spawnSites]){
-    for(const [id,{kind,role}] of Object.entries(table)){
+    for(const [id,{kind,role,body}] of Object.entries(table)){
       if(kind==='site')continue;
       if(manifest.refuge?.people[id]){models.add(manifest.refuge.people[id].body);continue;}
       const species=['ally','target','boss','npc'].includes(kind)?undefined:kind;
-      models.add(displayModel({id,honroType:species,role},stage));
+      models.add(displayModel({id,folk:body,honroType:species,role},stage));
     }
   }
   // Some native actors (including Bokman and Damheo in chapter 2)
@@ -91,8 +92,7 @@ export function battleModels(packet,party){
 const staticModels=new Set(['refuge_gate','field_stretcher','binding_wood','binding_post','funeral_bier']);
 // Only split shared costumes in the chapters which own those roles. The
 // legacy HPX model and its hit / corpse proxies remain save-compatible.
-const wardrobe={2:{'ally-bokman':'bokman'},6:{'ally-ropeguard':'nowi'},
-  7:{'resident-1':'deoksu','resident-3':'chilbok'}};
+const wardrobe={2:{'ally-bokman':'bokman'},6:{'ally-ropeguard':'nowi'}};
 // What a rite was tied to keeps its own look when a quest makes it a target.
 const posts={5:{'cliff-cleat':'binding_wood'},8:{'bier-knot-0':'binding_post','bier-knot-1':'binding_post'},10:{'sodan-binding':'binding_wood'}};
 function displayModel(unit,stage){
@@ -177,6 +177,7 @@ async function readLibrary(base,art,cast){
   const manifest=await response.json();
   beastManifest(manifest);
   folkManifest(manifest);
+  lentManifest(manifest);
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), models=new Map(), pending=new Map();
   const stats={hits:0,misses:0,decoded:0};
   function load(kind){
@@ -185,12 +186,16 @@ async function readLibrary(base,art,cast){
     stats.misses++;
     if(folk[kind]){
       // Dressed from the bodies that are there already.
-      const {from,walk=from}=folk[kind];
-      const task=Promise.all([load(from),load(walk)]).then(([body,gait])=>{
-        const model=dressFolk({scene:cloneSkeleton(body.scene),animations:[...body.animations]},kind,gait);
+      const {from,walk=from,head}=folk[kind];
+      const task=Promise.all([load(from),load(walk),head&&load(head)]).then(([body,gait,face])=>{
+        const model=dressFolk({scene:cloneSkeleton(body.scene),animations:[...body.animations]},kind,gait,face);
         model.clips=new Map(model.animations.map(clip=>[clip.name,clip]));
         models.set(kind,model);return model;
       }).catch(error=>{pending.delete(kind);throw error;});
+      pending.set(kind,task);return task;
+    }
+    if(lent[kind]){
+      const task=load(lent[kind].from).then(body=>{models.set(kind,body);return body;}).catch(error=>{pending.delete(kind);throw error;});
       pending.set(kind,task);return task;
     }
     const root=staticModels.has(kind)?new URL('assets/world3d/act1/',base):assets;
@@ -334,6 +339,7 @@ class WorldActors extends ActorMotion {
     const model=this.models.get(kind);
     const root=new THREE.Group();
     const rig=staticModels.has(kind)&&this.kit?.unit(kind)||cloneSkeleton(model.scene);
+    const dressed=lent[kind]?.dress(rig,kind,this.kit)&&lent[kind];
     const meshes=[];
     const sourceSkins=kind==='seolo'||model.scene.userData.beast?(model.seoloSkinOrder??=modelSkinOrder(model.scene)):null;
     const actorSkins=sourceSkins&&new Map();
@@ -367,7 +373,7 @@ class WorldActors extends ActorMotion {
     const casterArms=kind==='sodan'||kind==='damheo'?{l:armLimb(rig,'l'),r:armLimb(rig,'r')}:null;
     const animated=!!this.manifest[kind].locomotion||[...model.clips.values()].some(clip=>clip.tracks.length);
     const pose=animated?new MotionPose(rig,true):null;
-    const entry={root,kind,meshes,rig,model,motionPose:pose,
+    const entry={root,kind,meshes,rig,model,dressed,motionPose:pose,
       bindVersion:this.manifest[kind].lightHumanoid?'light1':undefined,
       foot:new THREE.Vector3(),pickBounds:new THREE.Box3(),stagger:[...unit.id].reduce((n,c)=>(n*31+c.charCodeAt(0))%997,0)/997};
     entry.poseNodes=pose?.nodes.filter(node=>node.isBone)??[];
@@ -1251,8 +1257,10 @@ class WorldActors extends ActorMotion {
         if(entry.beast){
           entry.beast.attend(entry,seconds,{aware:!hunting||!!u.awake||!!held,on,high:held?.62:undefined,dt,clip:subject.clip,at:entry.stagger*.7,reduced});
           entry.beast.pose(entry,seconds,entry.sample,reduced);
-        }else if(hunting&&b.tvCteCampaign)Regard.of(entry,kind)?.pose(entry,seconds,{on,high:held?.75:undefined,clip:subject.clip,dt,reduced});
-        if(folk[kind])poseFolk(entry,{state:subject.physical||acting?.stride!=null?null:u.tvRefuge?.at,seconds,
+        }else if(hunting&&b.tvCteCampaign&&(u.awake||!entry.dressed))
+          Regard.of(entry,lent[kind]?.from??kind)?.pose(entry,seconds,{on,high:held?.75:undefined,clip:subject.clip,dt,reduced});
+        entry.dressed?.pose(entry,{dead:!!u.dead,held:!u.awake&&!u.dead&&(u.tvDuty??u.tvBehavior)?.mission==='wait'&&Math.hypot(u.x-u.spawnX,u.y-u.spawnY)<45,clip:subject.clip,dt,seconds,reduced});
+        if(folk[kind])poseFolk(entry,{state:subject.physical||acting?.stride!=null?null:u.tvRefuge?.at??entry.seat,seconds,
           stride:subject.clip==='Walk'?subject.phase:null});
         if(kind==='sodan'&&u.side===0)this.sodanToolFrame(entry,u,subject,inputPose&&u===preparing&&!acting,
           charging?chargePower:null,chargeSkill,dt,seconds,scene);
@@ -1372,7 +1380,8 @@ class WorldActors extends ActorMotion {
     }
     this.beastBreath?.update(seconds,scene.canvas?.height);
     poseLitterHaul(this.entries,b,this.models,seconds);
-    for(const [id,entry] of this.entries)if(!active.has(id)){
+    // Company (rebirth/act1/company.mjs) has a body and no unit.
+    for(const [id,entry] of this.entries)if(!active.has(id)&&!entry.company){
       // Expiry may remove the unit and its body within one simulation tick.
       // Leave just the light in world space, never a cloned actor or a pick.
       if(entry.summonAlive&&!reduced&&entry.root.visible){

@@ -19,7 +19,7 @@ await Promise.all([
 })(),
 (async()=>{globalThis.HONRO_OPEN_STRUCTURES=await loadData("web/data/HONRO_OPEN_STRUCTURES.bd10fa99a7eaab14.json",[],{svgSources:false});
 })(),
-(async()=>{Object.assign(globalThis,await loadData("topview/generated/act1-narrative.00f2f3f629b9e665.json",[],{jsonPool:true}));
+(async()=>{Object.assign(globalThis,await loadData("topview/generated/act1-narrative.f06e183de4562e07.json",[],{jsonPool:true}));
 })(),
 (async()=>{globalThis.HONRO_PORTRAIT_VARIANTS=await loadData("web/data/HONRO_PORTRAIT_VARIANTS.fbd9966fd5d3922a.json",[],{svgSources:false});
 })(),

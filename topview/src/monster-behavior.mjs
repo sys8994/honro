@@ -1,3 +1,5 @@
+import {rouseCompany} from './cte/beat.mjs';
+
 // Intelligence describes search and memory, independent of body and assignment.
 export function temperament(u){
   return u.tvBehavior?.mind??(u.boss||u.honroMidboss||u.id==='boss'?'command':
@@ -178,6 +180,7 @@ export function activateDuties(e,map,allies){
   finaleDuties(e,map,foes);
   siegeWake(e,map,foes);
   gateLeft(b,foes);
+  rouseCompany(e,map,points);
   // Those who are held by something, not by a place, stand as one: strike any
   // of them and it lets go of all.
   const freed=new Set(b.units.filter(u=>u.side===1&&u.tvBehavior?.trigger==='flag'&&u.tvBehavior.alarm&&(u.dead||u.aggroUntil>=b.round)).map(u=>u.tvBehavior.alarm));
@@ -195,6 +198,8 @@ export function activateDuties(e,map,allies){
       if(!active&&!pending(u,b.round)){u.awake=false;continue;}
       s.mission=v.after??'hunt';
       s.until=b.round+1;
+      // The first of a group to stir can be spoken of (`voices` in campaign.json).
+      if(v.alarm&&b.honroState)(b.honroState.flags??={})['event:woke-'+v.alarm]??=true;
     }
     if(s.mission==='defend'){
       const r=(v.radius??8)+(s.alert?4:0);
