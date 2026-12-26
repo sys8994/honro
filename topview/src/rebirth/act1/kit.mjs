@@ -8,13 +8,15 @@ import {outlineActor} from '../people.mjs';
 // The sets bring shapes only; one binder gives them pictures: those the common
 // sets hold already, and a lean set of the tavern's straw, mud and hemp.
 const homes=/^(hut|shed|well|pier|broken_pier|palisade|lookout|boat|net_rack|jar_stand|refuge_gate)/;
+const fields=/^(rice_|scarecrow|jige_load|water_mill|field_lunch|persimmon_)/;
 const quiet=(what,job)=>job.catch(error=>{console.warn('REBIRTH set missing',what,error?.message);return null;});
 
 export async function loadKit(packet){
   const built=(packet.placements??[]).some(p=>homes.test(p.asset))||packet.cte?.mapId==='act1-04-cte3';
-  const [skins,rites,village]=await Promise.all([quiet('skins',loadModels('act1/skins.glb')),quiet('rites',loadModels('act1/rites.glb')),
-    built?quiet('village',loadModels('act1/village.glb')):null]);
-  return skins&&(rites||village)?{skins,sets:[rites,village].filter(Boolean)}:null;
+  const [skins,rites,village,harvest]=await Promise.all([quiet('skins',loadModels('act1/skins.glb')),quiet('rites',loadModels('act1/rites.glb')),
+    built?quiet('village',loadModels('act1/village.glb')):null,
+    (packet.placements??[]).some(p=>fields.test(p.asset))?quiet('harvest',loadModels('act1/harvest.glb')):null]);
+  return skins&&(rites||village)?{skins,sets:[rites,village,harvest].filter(Boolean)}:null;
 }
 
 // `sets` in the order of rebirth/index.mjs. The bound models then stand among
@@ -43,19 +45,47 @@ export function openKit(kit,[pine,shrubs,,props]){
   // What stands or moves as a unit wears its own skins: the rim of light round
   // figures and the tints of a hit must not reach the houses.
   const skins=new Map();
+  function skin(material){
+    if(!skins.has(material)){
+      const own=material.clone();own.onBeforeCompile=material.onBeforeCompile;own.customProgramCacheKey=material.customProgramCacheKey;
+      own.userData={rbDressed:true};skins.set(material,own);owned.push(own);
+    }
+    return skins.get(material);
+  }
   function body(name,tier=0){
     const levels=models.get(name);
     if(!levels)return null;
     const root=new THREE.Group();root.name=name;
     for(const {geometry,material} of levels[Math.min(tier,levels.length-1)]){
-      if(!skins.has(material)){
-        const own=material.clone();own.onBeforeCompile=material.onBeforeCompile;own.customProgramCacheKey=material.customProgramCacheKey;
-        own.userData={rbDressed:true};skins.set(material,own);owned.push(own);
-      }
-      const mesh=new THREE.Mesh(geometry,skins.get(material));mesh.name=material.name;root.add(mesh);
+      const mesh=new THREE.Mesh(geometry,skin(material));mesh.name=material.name;root.add(mesh);
     }
     outlineActor(root);
     return hang(name,root);
+  }
+  // One figure out of rigid pieces that each follow a bone, [[piece, bone index]…]:
+  // one skinned mesh a material, shared by all who look like it.
+  const figures=new Map();
+  function figure(kind,parts){
+    if(figures.has(kind))return figures.get(kind);
+    if(parts.some(([name])=>!models.has(name)))return null;
+    const rows=new Map();
+    for(const [name,bone] of parts)for(const {geometry:g,material} of models.get(name)[0]){
+      const row=rows.get(material)??rows.set(material,{position:[],normal:[],uv:[],color:[],bones:[],weights:[],index:[]}).get(material),base=row.bones.length/4;
+      for(let i=0;i<g.attributes.position.count;i++){
+        for(const [key,size] of [['position',3],['normal',3],['uv',2],['color',3]]){const a=g.attributes[key];for(let k=0;k<size;k++)row[key].push(a?a.getComponent(i,k):key==='color'?1:0);}
+        row.bones.push(bone,0,0,0);row.weights.push(1,0,0,0);
+      }
+      for(let i=0;i<g.index.count;i++)row.index.push(base+g.index.getX(i));
+    }
+    const made=[...rows].map(([material,row])=>{
+      const g=new THREE.BufferGeometry();
+      for(const [key,size] of [['position',3],['normal',3],['uv',2],['color',3]])g.setAttribute(key,new THREE.Float32BufferAttribute(row[key],size));
+      g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(row.bones,4));g.setAttribute('skinWeight',new THREE.Float32BufferAttribute(row.weights,4));g.setIndex(row.index);
+      return {geometry:g,material:skin(material)};
+    });
+    const root=new THREE.Group();for(const {geometry,material} of made)root.add(new THREE.Mesh(geometry,material));outlineActor(root);
+    figures.set(kind,made);owned.push(...made.map(m=>m.geometry));
+    return made;
   }
   // Too few are left to carry the banners: they are lashed to the bier itself
   // and mark from afar where it goes. Its front is +z.
@@ -73,7 +103,7 @@ export function openKit(kit,[pine,shrubs,,props]){
     return root;
   }
   return {
-    models,binder,group,drape,unit,fallen,
+    models,binder,group,drape,unit,body,figure,hang,fallen,
     update(camera,broken){
       for(const [id,one] of strips)one.visible=!broken?.has(id)&&one.position.distanceToSquared(camera.position)<95**2;
     },

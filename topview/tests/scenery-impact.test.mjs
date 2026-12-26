@@ -296,9 +296,10 @@ test('M06 real projectile ignites nearby fuel once and prediction is cold',()=>{
   assert.ok(b.sceneryDamage.some(d=>d.id===first.id&&d.charred));
 });
 
-test('one published hut has a real open doorway and a solid shell including after roof damage',async()=>{
-  const {readFileSync}=await import('node:fs'),{gunzipSync}=await import('node:zlib');
-  const packet=JSON.parse(gunzipSync(readFileSync(new URL('../data/cte-act1-07-world3d.json.gz',import.meta.url))));
+test('a hut marked with a room has a real open doorway and a solid shell including after roof damage',async()=>{
+  const source=createMap({width:20,height:14,cellMeters:1,material:'path'});
+  source.entities.push({kind:'doodad',asset:'hut',id:'room-hut',interior:true,x:9,y:6,rotation:0,scale:1,surfaceId:'ground'});
+  const packet=buildCtePacket(source,catalog);
   const map=cteRuntimeMap(packet),w=createWorldCombat(map,packet),room=w.scenery.room;
   const m=w.movement,spot=(y,x=-.43)=>m.surfaceAt(room.x+x,room.y+y);
   const outside=spot(2.8),inside=spot(0);

@@ -300,7 +300,7 @@ export function createPassArt(packet,props,look,ground){
     update,
     hush(){sound.rumble();},
     resize(height){moteUniforms.px.value=height;},
-    level:id=>rows.find(r=>r.id===id)?.level??0,
+    level:id=>rows.find(r=>r.id===id)?.level,
     // For the volumetric glow of the film pass.
     air:()=>rows.filter(r=>r.level>.02).map(r=>({at:r.flame,light:{color:LIGHT,intensity:24*r.level}})),
     dispose(){for(const o of [halo,sparks,dust,group])o.removeFromParent();for(const o of owned)o.dispose();for(const s of stacks)s.logs.dispose();panes.dispose();sound.dispose();},

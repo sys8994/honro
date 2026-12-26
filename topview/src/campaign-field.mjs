@@ -40,7 +40,7 @@ export function placeBierEntries(b,space){
 }
 // An authored beast may carry its own name and size (산군 사슴). Everything
 // that reads the actor scale follows: model, hit shapes, pick box, body, mass.
-export const siteBody=({name,scale})=>({...(name?{name}:null),...(scale?{tvCteActorScale:scale}:null)});
+export const siteBody=({name,scale,body})=>({...(name?{name}:null),...(scale?{tvCteActorScale:scale}:null),...(body?{folk:body}:null)});
 export function prepareMap3(b,space,stage){
   const {actorSites,spawnSites}=space.map;
   // Materialize the native middle defense wave before binding its Tiled slots.
@@ -49,7 +49,9 @@ export function prepareMap3(b,space,stage){
   const boss=unit=>unit.honroMidboss||unit.honroFinalBoss||unit.id==='boss';
   b.units=b.units.filter(unit=>unit.side!==1||unit.honroObjectiveTarget||boss(unit));
   const enemyIds=new Set(b.units.map(unit=>unit.id));
-  if(b.honroStage===7){
+  const wards=space.map.guards;
+  if(wards)for(const marker of b.honroMarkers)if(marker.rescueGuards)marker.rescueGuards=[...(wards[marker.target]??[])];
+  if(b.honroStage===7&&!wards){
     const assigned=new Set();
     for(const marker of b.honroMarkers.filter(m=>m.rescueGuards?.length)){
       const person=actorSites[marker.target];
@@ -77,6 +79,7 @@ export function prepareMap3(b,space,stage){
     for(const [id,after] of [['refuge-held','refuge-halt'],['refuge-first','refuge-safe'],['refuge-last','refuge-out']])b.honroEvents.push({id,when:{after},action:null,text:'',lines:[],once:true});
   }
   if(space.map.approach)b.honroEvents.push({id:space.map.approach.event,when:{},action:null,text:'',lines:[],once:true});
+  for(const [id,when] of Object.entries(space.map.voices??{}))b.honroEvents.push({id,when:structuredClone(when),action:null,text:'',lines:[],once:true});
   if(b.honroStage===1){
     for(const [id,key] of Object.entries({shrine:'witness',lookout:'more',woodcutter:'witness'})){
       b.honroMapAnchors[id]??={};
@@ -166,7 +169,7 @@ function projectMap3Events(b,space){
 
 export function map3SpawnActions({map,cell},group){
   return Object.entries(map.spawnSites).filter(([id])=>id.startsWith(group+'/')).map(([id,site])=>({
-    type:'spawn',n:1,kind:site.kind,level:site.level,...(site.elite?{elite:true}:null),...(site.name||site.scale?{actor:siteBody(site)}:null),x:site.x*cell,y:site.y*cell,maxDistance:cell,clearance:4,
+    type:'spawn',n:1,kind:site.kind,level:site.level,...(site.elite?{elite:true}:null),...(site.name||site.scale||site.body?{actor:siteBody(site)}:null),x:site.x*cell,y:site.y*cell,maxDistance:cell,clearance:4,
     tvAuthored:true,tvSurface:{z:site.z,surfaceId:site.surfaceId},...(site.heading?{tvHeading:site.heading}:null),
     contributionSource:id
   }));
@@ -198,7 +201,7 @@ export function projectBattle(b,space){
   // Put those same actors on the approach to their resident, within the native
   // rescue challenge. Displacing or stunning the guard still opens the rescue.
   const guardSites=new Map();
-  for(const marker of b.honroMarkers.filter(m=>m.rescueGuards?.length)){
+  if(!map.guards)for(const marker of b.honroMarkers.filter(m=>m.rescueGuards?.length)){
     const origin=space.point(map.placements[marker.target]);
     marker.rescueGuards.forEach((id,i)=>guardSites.set(id,{x:origin.x+[-218,198,84][i%3],y:origin.y+[-43,79,118][i%3]}));
   }

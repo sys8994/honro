@@ -5,7 +5,7 @@ import {THREE} from '../../../characters/world-api.mjs';
 const undyed=[.60,.54,.43],hemp=[.40,.325,.215],indigo=[.075,.115,.185],ash=[.215,.21,.20],moss=[.135,.145,.09],plum=[.185,.085,.105],clay=[.29,.15,.08],ochre=[.40,.265,.10],
   leather=[.075,.045,.025],white=[.70,.66,.57],skin=[.62,.38,.24],soot=[.02,.018,.016],wood=[.20,.12,.06];
 
-// from: whose body · walk: whose gait · coat, hem: the cloth above and below · load: what is carried.
+// from: whose body · walk: whose gait · coat, hem: the cloth above and below (their own without) · load: what is carried.
 export const folk={
   'folk-mother':{from:'village_woman',walk:'village_healer',coat:undyed,hem:indigo,load:'baby',lean:.10},
   'folk-child':{from:'village_woman',walk:'village_healer',coat:ochre,hem:hemp,load:'hug',big:1.2},
@@ -16,6 +16,12 @@ export const folk={
   'folk-hurt':{from:'bokman',walk:'woodcutter',coat:moss,hem:hemp,back:hemp,hair:[.42,.41,.39],load:'sling',lean:.12},
   'folk-carried':{from:'bokman',walk:'woodcutter',coat:hemp,hem:ash,load:'none'},
   'folk-aunt':{from:'village_healer',coat:indigo,hem:undyed,hair:[.03,.025,.02],load:'hug'},
+  // 돌당골: the three who had themselves tied, and two of those who waited behind a door.
+  'folk-deoksu':{from:'deoksu',walk:'woodcutter',load:'none'},
+  'folk-woli':{from:'village_woman',walk:'village_healer',load:'none'},
+  'folk-chilbok':{from:'chilbok',walk:'woodcutter',load:'none',lean:.10},
+  'folk-wife':{from:'village_healer',coat:undyed,hem:plum,hair:[.035,.03,.026],load:'none'},
+  'folk-boy':{from:'bokman',walk:'woodcutter',head:'village_woman',coat:hemp,hem:undyed,plain:true,load:'none',big:1.24},
 };
 export const folkSource=kind=>folk[kind]?.from;
 export function folkManifest(manifest){
@@ -29,7 +35,7 @@ const clamp=THREE.MathUtils.clamp,smooth=THREE.MathUtils.smoothstep;
 const light=(r,g,b)=>.2126*r+.7152*g+.0722*b;
 
 // Which cloth a vertex belongs to follows from the limb it moves with and how light it was.
-function dye(mesh,{coat,hem,hair,back}){
+function dye(mesh,{coat,hem,hair,back,plain}){
   const source=mesh.geometry,g=mesh.geometry=new THREE.BufferGeometry(),color=source.getAttribute('color').clone();
   for(const [name,row] of Object.entries(source.attributes))g.setAttribute(name,name==='color'?color:row);
   g.setIndex(source.index);g.boundingBox=source.boundingBox;g.boundingSphere=source.boundingSphere;
@@ -44,7 +50,7 @@ function dye(mesh,{coat,hem,hair,back}){
     else if(on==='hips'||on==='thigh'||on==='shin')p=l>.36?3:2;
     part[i]=p;sum[p]+=l;n[p]++;
   }
-  const cloth=[null,coat,hem,white,hair,leather,back];
+  const cloth=[null,coat,hem,white,hair,plain?coat:leather,back];
   for(let i=0;i<color.count;i++){
     const p=part[i];if(!p)continue;
     const mean=Math.max(.004,sum[p]/n[p]),k=clamp(light(color.getX(i),color.getY(i),color.getZ(i))/mean,.62,1.34);
@@ -106,15 +112,35 @@ const loads={
   sling:()=>({core:pack({g:new THREE.TorusGeometry(.17,.013,6,28),at:[.045,.36,.075],turn:[.55,.35,-.40],size:[.80,1.12,2.1],of:white})}),
 };
 
-/** `model` is fresh from the loader; `gait` lends its Walk. */
-export function dressFolk(model,kind,gait){
+// The triangles that move with the head, or all the others.
+function parted(mesh,head){
+  const source=mesh.geometry,g=new THREE.BufferGeometry(),joint=source.getAttribute('skinIndex'),weight=source.getAttribute('skinWeight'),at=mesh.skeleton.bones.findIndex(b=>b.name==='head'),index=[];
+  const on=i=>{let w=0;for(let k=0;k<4;k++)if(joint.getComponent(i,k)===at)w+=weight.getComponent(i,k);return w>.5;};
+  for(const [name,row] of Object.entries(source.attributes))g.setAttribute(name,row);
+  for(let i=0;i<source.index.count;i+=3){const t=[0,1,2].map(k=>source.index.getX(i+k));if((t.filter(on).length>1)===head)index.push(...t);}
+  g.setIndex(index);g.boundingBox=source.boundingBox;g.boundingSphere=source.boundingSphere;
+  return g;
+}
+// One neighbour's body under another's face: the same skeleton carries both.
+function lendHead(body,other){
+  const mine=new Map(body.skeleton.bones.map(b=>[b.name,b]));
+  body.geometry=parted(body,false);
+  const head=new THREE.SkinnedMesh(parted(other,true),other.material);
+  head.name='FolkHead';head.castShadow=body.castShadow;head.receiveShadow=body.receiveShadow;
+  body.parent.add(head);head.position.copy(body.position);head.quaternion.copy(body.quaternion);head.scale.copy(body.scale);
+  head.bind(new THREE.Skeleton(other.skeleton.bones.map(b=>mine.get(b.name)),other.skeleton.boneInverses.map(m=>m.clone())),other.bindMatrix);
+}
+
+/** `model` is fresh from the loader; `gait` lends its Walk, `face` its head. */
+export function dressFolk(model,kind,gait,face){
   const look=folk[kind];
   if(gait&&!model.animations.some(clip=>clip.name==='Walk')){
     const walk=gait.animations.find(clip=>clip.name==='Walk');
     if(walk)model.animations.push(walk);
   }
   let body;model.scene.traverse(part=>{if(part.isSkinnedMesh)body??=part;});
-  dye(body,look);
+  if(look.coat)dye(body,look);
+  if(face){let other;face.scene.traverse(part=>{if(part.isSkinnedMesh)other??=part;});lendHead(body,other);}
   if(look.big)model.scene.getObjectByName('head').scale.setScalar(look.big);
   for(const [bone,geometry] of Object.entries(loads[look.load]())){
     const piece=new THREE.Mesh(geometry,body.material);piece.name='FolkLoad-'+bone;piece.castShadow=true;
@@ -136,6 +162,20 @@ export function reach(upper,lower,target,out,a,b,weight){
   q[1].setFromUnitVectors(down,rest);
   upper.quaternion.slerp(q[0],weight);lower.quaternion.slerp(q[1],weight);
   return q[2].copy(q[0]).multiply(q[1]);
+}
+/** Both hands to points of the chest's own space, [x,y,z] in metres (null leaves an arm be). */
+/** The same for places in the world (Vector3), once the body stands where it will be drawn. */
+export function handsAt(entry,left,right,weight=1){
+  entry.root.updateWorldMatrix(true,true);
+  const chest=entry.rig.getObjectByName('core');
+  return handsTo(entry,...[left,right].map(p=>p&&chest.worldToLocal(at.copy(p)).toArray()),weight);
+}
+export function handsTo(entry,left,right,weight=1){
+  const bones=entry.folkBones??=Object.fromEntries(names.map(name=>[name,entry.rig.getObjectByName(name)]));
+  for(const [side,to] of [['L',left],['R',right]])if(to&&weight>0){
+    at.set(...to);out.set(side==='L'?.75:-.75,-.55,-.35);reach(bones['arm'+side],bones['fore'+side],at,out,.277,.262,weight);
+  }
+  return bones;
 }
 const names=['hips','core','head','armL','foreL','armR','foreR','thighL','shinL','bootL','thighR','shinR','bootR'];
 const at=new THREE.Vector3(),out=new THREE.Vector3(),lap=new THREE.Vector3(),flat=new THREE.Quaternion(),level=new THREE.Quaternion(),bowed=new THREE.Quaternion(),across=new THREE.Vector3(1,0,0);

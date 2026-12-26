@@ -7,8 +7,9 @@ import {openLand,runRiver} from './act1/lands.mjs';
 import {holdScene,openScene} from './act1/scenes.mjs';
 import {loadKit,openKit} from './act1/kit.mjs';
 import {createFacing} from './act1/facing.mjs';
+import {createFields} from './act1/crops.mjs';
 import {createGround,loadGroundArt,sculptRock} from './ground.mjs';
-import {createCover,loadModels} from './cover.mjs';
+import {createCover,far,loadModels} from './cover.mjs';
 import {wind} from './foliage.mjs';
 import {createArtSet} from './props.mjs';
 import {createAir} from './air.mjs';
@@ -84,7 +85,7 @@ export async function openRebirth(packet){
   const air=createAir(look);
   let wood=null;
   (inn||sets[3]).scene.traverse(o=>{if(!wood&&o.isMesh&&o.material.name==='RB_wood_old'&&o.material.normalMap)wood=o.material;});
-  let cover,forest,hero,vista,facing;
+  let cover,forest,hero,vista,facing,sowing;
   const [px0,py0,px1,py1]=ground.play,beyond=(x,y)=>x<px0-2||x>px1+2||y<py0-2||y>py1+2;
   const lampPoint=new THREE.Vector3();
   const rebirth={
@@ -137,6 +138,7 @@ export async function openRebirth(packet){
         group.add(ring,air.group,cover.group,forest.group);
         if(kit)group.add(kit.group);
         if(land?.walls)group.add((facing=createFacing(land.walls,props,ground)).group);
+        if(land?.crops)group.add((sowing=createFields(land.crops,ground,far)).group);
         if(opening)group.add((vista=createVista(ground,look,art.crowns,tavern?.lamps)).group,createFalls(PASS.falls,ground,look).group);
         if(falls)group.add(falls.group);
         if(spans)group.add(spans.group);
@@ -151,7 +153,7 @@ export async function openRebirth(packet){
     sky:world=>createRebirthSky(world,art,look),
     dispose(){
       pass?.dispose();hero?.dispose();vista?.dispose();
-      cover?.dispose();air.dispose();facing?.dispose();falls?.dispose();spans?.dispose();props.dispose();kit?.dispose();tavern?.dispose?.();
+      cover?.dispose();air.dispose();facing?.dispose();sowing?.dispose();falls?.dispose();spans?.dispose();props.dispose();kit?.dispose();tavern?.dispose?.();
       if(globalThis.__rb?.rebirth===rebirth)delete globalThis.__rb;
     },
     sound:opening?createPlaceSound:null,
@@ -218,7 +220,7 @@ export async function openRebirth(packet){
         },
         render(draw,camera,{sun,time=0,clock=time,spirit=false,above=null}){
           wind.rbWind.value.z=humanClock.hmTime.value=time;if(own)wind.rbWind.value.w=rebirth.breeze;tavern?.update(time,camera.position);
-          cover?.update(camera);forest?.update?.(camera);air.update(camera);hero?.update(clock,camera,above);vista?.update(clock,camera,pass?.air());
+          cover?.update(camera);forest?.update?.(camera);air.update(camera);hero?.update(clock,camera,above);pass?.view?.(clock,camera,above);vista?.update(clock,camera,pass?.air());
           environment.blend(Math.max(0,night));
           pipeline.shadowLight=sun;if(sun)falls?.light(sun.color,sun.intensity,lampPoint.copy(sun.position).sub(sun.target.position));
           // From above, the air between lens and ground is not scenery: clear it

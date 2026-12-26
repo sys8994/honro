@@ -11,11 +11,13 @@ export const bellSounds={
   toll:['far-toll'],
   // The hand bell rung before a bier: the same bronze, larger and slower.
   bier:['bell-tug-1','bell-walk-2','bell-tug-3'],
+  // No bell at all: the pestle of a mill nobody is minding.
+  pestle:['step-2','step-4','step-1'],
 };
-const rate={bier:[.60,.585]};
+const rate={bier:[.60,.585],pestle:[.40,.43,.41]};
 const files=[...new Set(Object.values(bellSounds).flat())];
 // Loudness beside it, and the metres over which it halves.
-const carry={walk:[.58,11],tug:[.58,13],shake:[.36,11],toll:[.62,38],bier:[.46,19]};
+const carry={walk:[.58,11],tug:[.58,13],shake:[.36,11],toll:[.62,38],bier:[.46,19],pestle:[.95,12]};
 // Recorded alike, they do not carry alike: the brighter a pull, the less of it
 // is left across the valley.
 const lift={'bell-tug-2':1.25,'bell-tug-3':1.9};
@@ -23,7 +25,7 @@ const lift={'bell-tug-2':1.25,'bell-tug-3':1.9};
 // Air takes the edge first: what is left at fifty metres is the ring itself.
 export function throughAir(kind,distance){
   const [level,half]=carry[kind];
-  return {gain:level*half/(half+distance),hz:kind==='toll'?900:2100+8800*Math.exp(-distance/26),
+  return {gain:level*half/(half+distance),hz:kind==='toll'?900:kind==='pestle'?260+900*Math.exp(-distance/18):2100+8800*Math.exp(-distance/26),
     echo:kind==='toll'?0:.30*Math.min(1,distance/45),late:.17+Math.min(.16,distance*.0021)};
 }
 

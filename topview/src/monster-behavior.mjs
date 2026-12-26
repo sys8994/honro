@@ -195,6 +195,8 @@ export function activateDuties(e,map,allies){
       if(!active&&!pending(u,b.round)){u.awake=false;continue;}
       s.mission=v.after??'hunt';
       s.until=b.round+1;
+      // The first of a group to stir can be spoken of (`voices` in campaign.json).
+      if(v.alarm&&b.honroState)(b.honroState.flags??={})['event:woke-'+v.alarm]??=true;
     }
     if(s.mission==='defend'){
       const r=(v.radius??8)+(s.alert?4:0);
