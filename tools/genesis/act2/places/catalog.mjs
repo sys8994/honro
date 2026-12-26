@@ -3,6 +3,7 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {add,boxHull,cross,frame,lerp,mul,range,roundHull,sub,TAU,turner,unit} from './lib.mjs';
 import {arch,archiveHigh,archiveLow,archiveUp,chi,gateHigh,gateLow,gateUp,halls,donSize,ring,wallTop} from './castle.mjs';
+import {rib as vault} from './under.mjs';
 import {hallHulls} from './town.mjs';
 
 const r3=v=>+v.toFixed(3),clean=hull=>hull.map(ring=>ring.map(p=>p.map(r3)));
@@ -144,6 +145,10 @@ rows['act3-maple-red']=['늦가을 단풍','maple-red',...rows['act2-maple'].sli
 rows['act3-plum-tree']=['뒤뜰의 백매','plum-tree',...rows['act2-cherry'].slice(2,5),{landmark:true,search:'매화 백매'}];
 const hollow=new Set(['act2-hung-rock','act2-counterweight']);
 
+{const {span:R,pier:P,rise:H,n,deep,thick}=vault,ring=(d,a)=>[Math.cos(a)*(R+d),P+Math.sin(a)*(H+d)];
+  for(const broken of [false,true]){const hulls=[-1,1].map(s=>boxHull(s<0?-R-thick:R,s<0?-R:R+thick,-deep,deep,-.1,P));
+    for(let i=0;i<n;i++){if(broken&&i>2&&i<9)continue;const a=i/n*Math.PI,b=(i+1)/n*Math.PI,f=[ring(0,a),ring(thick,a),ring(thick,b),ring(0,b)];hulls.push(clean([f.map(([x,y])=>[x,y,-deep]),f.map(([x,y])=>[x,y,deep])]));}
+    rows['act3-ice-arch'+(broken?'-broken':'')]=[broken?'무너진 홍예':'석빙고 홍예','ice-arch'+(broken?'-broken':''),[2*(R+thick),deep*2,P+H+thick],'stone',hulls,{piers:[[-R-thick/2,0,1],[R+thick/2,0,1]],search:'석빙고 홍예 지하'}];}}
 // What is under the town, and what is left after: rows of under.mjs.
 thing('stake','박힌 진목',[.8,.8,1.85],'wood',[boxHull(-.18,.18,-.18,.18,0,1.84)]);
 for(const [id,name,end] of [['flume','나무 홈통',3],['flume-broken','부러진 홈통',.5]])rows['act3-'+id]=[name,id,[6,1.9,3],'wood',[boxHull(-3,end,-.62,.62,-.08,.12),boxHull(-3,end,-.62,-.50,.12,.6),boxHull(-3,end,.50,.62,.12,.6),boxHull(-2.52,-2.28,-.9,.9,-2.4,-.08)],{support:true,search:'물받이 홈통 지하'}];

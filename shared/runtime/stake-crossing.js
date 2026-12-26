@@ -2,7 +2,8 @@
 const clone=x=>structuredClone(x),C=G.HONRO_CORE;
 const crossings=b=>b?.honroMap?.act3?.crossings||[];
 const flexible=b=>(b?.honroMap?.act3?.waterworksRevision||0)>=3;
-const active=b=>!!b&&[25,27].includes(b.honroStage)&&crossings(b).length>0;
+// A chapter told by the journey engine drives its own posts into its own map.
+const active=b=>!!b&&!G.HONRO_ACT2_JOURNEY?.[b.honroStage]&&[25,27].includes(b.honroStage)&&crossings(b).length>0;
 const renewsPair=b=>active(b)&&flexible(b)&&!b.honroCustom;
 const heroes=b=>b.units.filter(u=>u.side===0&&!u.summoned&&!u.enthrall&&['archer','mage'].includes(u.cls));
 const inside=(u,z)=>!!u&&!!z&&u.x>=z.left&&u.x<=z.right&&Math.abs(u.y-z.y)<130;

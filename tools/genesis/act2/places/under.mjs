@@ -37,10 +37,20 @@ const tent=(open=true)=>()=>{const m=new Model(),q=rng(open?2408:2409),L=2.5,W=1
   for(const [z,sgn] of [[-L,1],[L,-1]])for(const s of [-1,1]){if(open&&z>0&&s>0){sheet(m,(u,v)=>V(s*(W*v*(1-.62*u)+W*.62*u*v+.02),H*(1-v)+.06,z+.10+u*.5*v),{nu:4,nv:6,tint:(u,v)=>c(v*3,u*2),scale:[.8,1.8]});continue;}sheet(m,(u,v)=>V(s*W*v*u,H*(1-v)+.06,z+Math.sin(u*5+v*3)*.05),{nu:5,nv:6,tint:(u,v)=>c(v*3+z,u*2),flip:s*sgn>0,scale:[1.4,1.8]});}
   for(const s of [-1,1])for(const z of [-L,0,L]){cord(m,q,[V(s*W*.9,.3,z),V(s*(W+.9),.02,z*1.15)],.012,{sides:4});pole(m,q,[V(s*(W+.92),-.1,z*1.15),V(s*(W+.98),.22,z*1.17)],.028,.02,{sides:5});}return {body:m};};
 // 봉분: turf over somebody, a skirt of stones round it.
-const mound=(seed,r=1.7)=>()=>{const m=new Model(),q=rng(seed),n=22,k=9;
-  sheet(m,(u,v)=>{const a=u*TAU,d=r*Math.sin(v*Math.PI*.5),y=r*.80*Math.cos(v*Math.PI*.5);const w=1+.06*fbm(Math.cos(a)*2,Math.sin(a)*2,seed,2);return V(Math.cos(a)*d*w,y+.12,Math.sin(a)*d*w);},{nu:n,nv:k,name:'A2_moss',tint:(u,v)=>{const g=.40+.42*fbm(u*9,v*5,seed,3);return [g*1.12,g*1.02,g*.72];},scale:[4,2],flip:true});
+const mound=(seed,r=1.7)=>()=>{const m=new Model(),q=rng(seed),k=9;
+  sheet(m,(u,v)=>{const x=(u*2-1)*r*1.04,z=(v*2-1)*r*1.04,d=Math.hypot(x,z)/r;return V(x,.10+(d<1?r*.80*Math.sqrt(1-d*d):-.3)+(d<1?.05*fbm(x*2,z*2,seed,2):0),z);},{nu:k*2,nv:k*2,name:'A2_moss',tint:(u,v)=>{const g=.40+.42*fbm(u*9,v*5,seed,3);return [g*1.12,g*1.02,g*.72];},scale:[2.6,2.6],flip:true});
   for(let i=0;i<15;i++){const a=i/15*TAU;block(m,q,V(Math.cos(a)*r,.10,Math.sin(a)*r),[.30,.17,.17],{yaw:-a+Math.PI/2+q.in(-.1,.1),bevel:.35,dark:granite*q.in(.6,.85)});}return {body:m};};
+// 석빙고의 홍예: one rib of a granite vault. Voussoirs on two piers, a tie of slab over
+// the crown; a row of them carries a hill.
+export const rib={span:4.6,pier:2.0,rise:3.9,n:11,deep:.62,thick:.78};
+const iceArch=(broken=false)=>()=>{const m=new Model(),q=rng(broken?2413:2412),{span:R,pier:P,rise:H,n,deep,thick}=rib;
+  for(const s of [-1,1])for(let k=0;k<3;k++)block(m,q,V(s*(R+thick/2),.33+k*.67,0),[thick/2+q.in(0,.05),.335,deep+q.in(-.03,.04)],{bevel:.09,chips:4,dark:granite*q.in(.72,.92),moss:.35});
+  for(let i=0;i<n;i++){if(broken&&i>2&&i<9)continue;const a=(i+.5)/n*Math.PI,c=Math.cos(a),d=Math.sin(a),x=c*(R+thick/2),y=P+d*(H+thick/2-.1),t=Math.atan2(d*(H+.3)*(R/H),c*R),w=Math.PI*(R+H)/2/n*.52;
+    block(m,q,V(x,y,0),[thick/2,w,deep+q.in(-.03,.03)],{roll:t,bevel:.08,chips:4,dark:granite*q.in(.70,.92),moss:.3});}
+  if(broken)for(const [x,z,r] of [[-2.2,.7,.4],[-3.0,-.5,.9],[-1.3,.1,1.7]])block(m,q,V(x,.32,z),[.40,.34,.58],{yaw:r,roll:.2,bevel:.1,dark:granite*.8});
+  return {body:m};};
 export default {
+  'ice-arch':{make:iceArch(),bake:small},'ice-arch-broken':{make:iceArch(true),bake:small},
   stake:{make:stake,bake:small},flume:{make:flume(),bake:small},'flume-broken':{make:flume(true),bake:small},pallet:{make:pallet(),bake:small},'pallet-bare':{make:pallet(false),bake:small},
   'burnt-house':{make:burnt(2405,[2.8,1.2,2.75,.7,2.8,0,1.6,.9]),bake:small},'burnt-house-b':{make:burnt(2406,[2.8,2.6,1.0,0,2.7,.5,.8,1.9]),bake:small},
   tent:{make:tent(),bake:small},'tent-shut':{make:tent(false),bake:small},mound:{make:mound(2410),bake:small},'mound-low':{make:mound(2411,1.25),bake:small},

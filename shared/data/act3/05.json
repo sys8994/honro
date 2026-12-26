@@ -1,0 +1,547 @@
+{
+ "stage": 25,
+ "name": "물 아래 묶인 이름",
+ "steps": [
+  {
+   "id": "wheel",
+   "kind": "interact",
+   "label": "물받이 물레",
+   "title": "물받이 물레",
+   "at": "wheel",
+   "range": 3.2,
+   "verb": "물레 돌리기",
+   "guarded": 5,
+   "parallelGroup": "ways",
+   "effects": [
+    {
+     "set": "turned"
+    },
+    {
+     "spawn": "from-water"
+    }
+   ]
+  },
+  {
+   "id": "bar",
+   "kind": "interact",
+   "label": "검문실 빗장줄",
+   "title": "검문실의 빗장줄",
+   "at": "bar",
+   "range": 3.2,
+   "verb": "빗장줄 당기기",
+   "guarded": 5,
+   "parallelGroup": "ways",
+   "effects": [
+    {
+     "set": "unbarred"
+    }
+   ]
+  },
+  {
+   "id": "corridor",
+   "kind": "when",
+   "label": "봉인된 석문",
+   "title": "봉인된 석문으로",
+   "at": "corridor",
+   "requiresDone": [
+    "wheel",
+    "bar"
+   ],
+   "when": {
+    "near": "corridor",
+    "r": 6,
+    "who": [
+     "archer",
+     "mage"
+    ]
+   },
+   "effects": [
+    {
+     "set": "open"
+    },
+    {
+     "spawn": "from-hall"
+    }
+   ]
+  },
+  {
+   "id": "out",
+   "kind": "reach",
+   "label": "석문 안쪽",
+   "title": "석문 안으로",
+   "at": "exit",
+   "radius": 3.2,
+   "who": [
+    "archer",
+    "mage"
+   ]
+  }
+ ],
+ "uses": [
+  {
+   "id": "east-a",
+   "label": "박힌 진목",
+   "verb": "진목 짚기",
+   "again": true,
+   "free": true,
+   "range": 3.2,
+   "do": [
+    {
+     "warp": {
+      "from": "east-a",
+      "r": 4.2,
+      "to": "east-b",
+      "veil": "mist"
+     }
+    },
+    {
+     "if": {
+      "not": {
+       "flag": "crossed"
+      }
+     },
+     "say": "crossed"
+    },
+    {
+     "set": "crossed"
+    }
+   ]
+  },
+  {
+   "id": "east-b",
+   "label": "박힌 진목",
+   "verb": "진목 짚기",
+   "again": true,
+   "free": true,
+   "range": 3.2,
+   "do": [
+    {
+     "warp": {
+      "from": "east-b",
+      "r": 4.2,
+      "to": "east-a",
+      "veil": "mist"
+     }
+    },
+    {
+     "if": {
+      "not": {
+       "flag": "crossed"
+      }
+     },
+     "say": "crossed"
+    },
+    {
+     "set": "crossed"
+    }
+   ]
+  },
+  {
+   "id": "gut-a",
+   "label": "박힌 진목",
+   "verb": "진목 짚기",
+   "again": true,
+   "free": true,
+   "range": 3.2,
+   "do": [
+    {
+     "warp": {
+      "from": "gut-a",
+      "r": 4.2,
+      "to": "gut-b",
+      "veil": "mist"
+     }
+    },
+    {
+     "if": {
+      "not": {
+       "flag": "crossed"
+      }
+     },
+     "say": "crossed"
+    },
+    {
+     "set": "crossed"
+    }
+   ]
+  },
+  {
+   "id": "gut-b",
+   "label": "박힌 진목",
+   "verb": "진목 짚기",
+   "again": true,
+   "free": true,
+   "range": 3.2,
+   "do": [
+    {
+     "warp": {
+      "from": "gut-b",
+      "r": 4.2,
+      "to": "gut-a",
+      "veil": "mist"
+     }
+    },
+    {
+     "if": {
+      "not": {
+       "flag": "crossed"
+      }
+     },
+     "say": "crossed"
+    },
+    {
+     "set": "crossed"
+    }
+   ]
+  },
+  {
+   "id": "hall-a",
+   "label": "박힌 진목",
+   "verb": "진목 짚기",
+   "again": true,
+   "free": true,
+   "range": 3.2,
+   "do": [
+    {
+     "warp": {
+      "from": "hall-a",
+      "r": 4.2,
+      "to": "hall-b",
+      "veil": "mist"
+     }
+    },
+    {
+     "if": {
+      "not": {
+       "flag": "crossed"
+      }
+     },
+     "say": "crossed"
+    },
+    {
+     "set": "crossed"
+    }
+   ]
+  },
+  {
+   "id": "hall-b",
+   "label": "박힌 진목",
+   "verb": "진목 짚기",
+   "again": true,
+   "free": true,
+   "range": 3.2,
+   "do": [
+    {
+     "warp": {
+      "from": "hall-b",
+      "r": 4.2,
+      "to": "hall-a",
+      "veil": "mist"
+     }
+    },
+    {
+     "if": {
+      "not": {
+       "flag": "crossed"
+      }
+     },
+     "say": "crossed"
+    },
+    {
+     "set": "crossed"
+    }
+   ]
+  }
+ ],
+ "traces": {},
+ "units": [],
+ "rules": [
+  {
+   "id": "water",
+   "when": {
+    "near": "landing",
+    "r": 26,
+    "is": [
+     "turned",
+     false
+    ]
+   },
+   "do": [
+    {
+     "say": "water"
+    }
+   ]
+  },
+  {
+   "id": "window",
+   "when": {
+    "near": "window",
+    "r": 5
+   },
+   "do": [
+    {
+     "say": "window"
+    }
+   ]
+  },
+  {
+   "id": "households",
+   "when": {
+    "near": "east",
+    "r": 6
+   },
+   "do": [
+    {
+     "say": "households"
+    }
+   ]
+  },
+  {
+   "id": "far-side",
+   "when": {
+    "near": "far",
+    "r": 6
+   },
+   "do": [
+    {
+     "say": "far-side"
+    }
+   ]
+  },
+  {
+   "id": "house",
+   "now": true,
+   "when": {
+    "near": "house",
+    "r": 3.6
+   },
+   "do": [
+    {
+     "say": "house"
+    }
+   ]
+  }
+ ],
+ "contract": {},
+ "narrative": {
+  "rest": {
+   "place": {
+    "restName": "계단 아래 첫 바닥",
+    "restDescription": "계단 삼백 단을 내려왔다. 위쪽의 달빛은 손톱만큼 남았고, 물소리가 등 뒤에서 났다."
+   },
+   "arrival": [
+    [
+     "서술",
+     "계단 삼백 단을 내려왔다. 위쪽의 달빛은 손톱만큼 남았고, 물소리가 등 뒤에서 났다."
+    ],
+    [
+     "설오",
+     "……성 밑에 이런 데가 있었습니까. 물길은 앞에 있는데, 소리는 뒤에서 납니다."
+    ],
+    [
+     "담허",
+     "사람이 판 굴이네. 그런데 사람이 걸으라고 판 길은 아니야."
+    ]
+   ],
+   "camp": [
+    [
+     "서술",
+     "둘이 앉으니 불이 넓었다. 설오는 습관처럼 네 사람 몫의 물을 떴다."
+    ],
+    [
+     "담허",
+     "둘은 위에서 잘하고 있을 걸세."
+    ],
+    [
+     "설오",
+     "압니다. 그래도 떴으니 마시겠습니다."
+    ]
+   ],
+   "talk": {
+    "archer": [
+     [
+      "설오",
+      "물줄기 너머를 쏘면 화살이 옆으로 밀립니다. 밀리는 만큼 비켜 겨누겠습니다."
+     ]
+    ],
+    "mage": [
+     [
+      "담허",
+      "벽마다 진목이 박혀 있더군. 둘씩 짝일세. 하나를 짚으면 다른 하나 앞에 서네. 누가 박았는지는 몰라도 솜씨는 옛것이야."
+     ]
+    ]
+   }
+  },
+  "goal": "물에 잠긴 집하장을 건너 봉인된 석문을 연다",
+  "guide": "",
+  "storySummary": "성 아래에는 물에 잠긴 집하장이 있었다. 그릇과 문고리가 집마다 다른 번호로 묶여 있었다. 물은 옆으로 흘렀고, 물 밑에는 불 켜진 집이 한 채 있었다. 설오와 담허는 봉인된 석문을 열고 더 깊은 집하장으로 들어갔다.",
+  "narration": [
+   "검은 물 위로 등불이 몇 개 떠 있었다. 물줄기 하나가 바닥에 닿지 않고 공중을 건너갔다."
+  ],
+  "failure": [
+   [
+    "담허",
+    "진목까지 물러나게. 짝이 아직 살아 있네.",
+    {
+     "portraitExpression": "emotion.concern"
+    }
+   ]
+  ],
+  "story": [
+   [
+    "설오",
+    "끝이 어둠에 먹혔습니다. 발판도 군데군데 끊겼습니다.",
+    {
+     "direction": "look:archer/point"
+    }
+   ],
+   [
+    "담허",
+    "통로가 눈에 보이는 대로 이어지지 않는군. 박아 둔 진목을 써야겠네.",
+    {
+     "direction": "look:mage/inspect"
+    }
+   ],
+   [
+    "설오",
+    "건너편 높은 데에 석문이 있습니다. 빗장이 걸렸습니다."
+   ],
+   [
+    "담허",
+    "빗장줄은 위쪽 검문실로 가네. 물받이 물레도 돌려야겠어. 저 물이 문을 누르고 있으니."
+   ]
+  ],
+  "events": {
+   "water": [
+    [
+     "설오",
+     "물이 벽을 타고 갑니다. 떨어지지 않고 옆으로 흐릅니다."
+    ],
+    [
+     "담허",
+     "발밑의 돌을 확인하게. 물이 가는 쪽만 보고 걸으면 위험하네."
+    ]
+   ],
+   "window": [
+    [
+     "설오",
+     "여기서는 짐 뒤의 적이 보입니다."
+    ]
+   ],
+   "households": [
+    [
+     "설오",
+     "그릇과 문고리에 같은 번호가 달렸습니다."
+    ],
+    [
+     "담허",
+     "옆의 묶음은 번호가 다르군. 집마다 따로 실었네."
+    ],
+    [
+     "설오",
+     "살림을 통째로 가져왔군요."
+    ]
+   ],
+   "far-side": [
+    [
+     "설오",
+     "이 통로는 아래쪽 길과 이어져 있습니다."
+    ],
+    [
+     "담허",
+     "돌아갈 진목도 남아 있네. 건너온 길은 잃지 않았군."
+    ]
+   ],
+   "crossed": [
+    [
+     "담허",
+     "짝은 맞네. 한 걸음에 건넜어."
+    ],
+    [
+     "설오",
+     "발이 젖지 않았습니다."
+    ]
+   ],
+   "house": [
+    [
+     "서술",
+     "물 밑에 기와집 한 채가 가라앉아 있었다. 창호지 안쪽에 불이 켜져 있었다."
+    ],
+    [
+     "설오",
+     "…누가 켰을까요."
+    ],
+    [
+     "담허",
+     "끄지 않은 걸세. 나올 틈이 없었던 거야."
+    ]
+   ],
+   "trace-tags": [
+    [
+     "설오",
+     "같은 번호가 다섯씩입니다. 숟가락, 그릇, 신발, 전부 다섯입니다."
+    ]
+   ],
+   "trace-jars": [
+    [
+     "담허",
+     "장독이군. 뚜껑을 열지 말게. 여든 해 묵은 장이면 장이 아니야."
+    ]
+   ],
+   "trace-spoons": [
+    [
+     "설오",
+     "숟가락 다섯 개를 한 끈에 묶었습니다. 두 개는 짧습니다."
+    ]
+   ],
+   "trace-shelf": [
+    [
+     "담허",
+     "검문한 날짜만 있고 이름은 없네. 짐으로 센 걸세."
+    ]
+   ]
+  },
+  "beats": {
+   "wheel": [
+    [
+     "설오",
+     "물줄기가 끊겼습니다."
+    ],
+    [
+     "담허",
+     "그 대신 아래 물이 일어나네. 물가에서 떨어지게."
+    ]
+   ],
+   "bar": [
+    [
+     "담허",
+     "줄이 풀렸네. 위에서 쇠 긁히는 소리가 났지?"
+    ],
+    [
+     "설오",
+     "석문 쪽입니다."
+    ]
+   ],
+   "corridor": [
+    [
+     "설오",
+     "안쪽에 더 큰 운반대가 있습니다."
+    ],
+    [
+     "담허",
+     "문이 열린 만큼 저쪽도 나오겠군. 등을 맞대게."
+    ]
+   ]
+  },
+  "outro": [
+   [
+    "설오",
+    "지상으로 오르는 계단은 아직 안 보입니다. 벌써 성 밑을 반은 지나왔을 텐데요."
+   ],
+   [
+    "담허",
+    "운반길을 따라가 보세. 짐을 내보내던 출구가 있을 걸세."
+   ]
+  ]
+ }
+}

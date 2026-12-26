@@ -1,3 +1,4 @@
+import {frost} from './frost.mjs';
 import {THREE} from '../../characters/world-api.mjs';
 
 // Leaves, needles and grass: wind, light through thin blades, crown occlusion.
@@ -30,7 +31,7 @@ export function foliageMaterial(material,{sway=.10,thin=vec(1.25,1.15,.62),tint=
   material.customProgramCacheKey=()=>`${previous}|rb-${key}-${fade>0}`;
   material.onBeforeCompile=function(shader,renderer){
     onBeforeCompile?.call(this,shader,renderer);
-    Object.assign(shader.uniforms,wind,uniforms,blade?spring:null,more??{});
+    Object.assign(shader.uniforms,wind,uniforms,blade?{...spring,...frost}:null,more??{});
     shader.vertexShader=`attribute vec3 color;varying vec3 vRbLeaf;varying float vRbShade;varying vec2 vRbField;uniform vec4 rbWind;uniform float rbSway,rbFade;${parting?`uniform vec4 rbTread[${TREADS}];`:''}\n`+shader.vertexShader
       .replace('#include <begin_vertex>',`#include <begin_vertex>
         vRbLeaf=color;
@@ -58,7 +59,7 @@ export function foliageMaterial(material,{sway=.10,thin=vec(1.25,1.15,.62),tint=
           vRbField=root.xz;
           vRbShade=fract(sin(dot(floor(root.xz*3.),vec2(12.9898,78.233)))*43758.5453);
         }`);
-    shader.fragmentShader=`varying vec3 vRbLeaf;varying float vRbShade;varying vec2 vRbField;uniform vec3 rbTint;${blade?'uniform vec4 rbSpring;':''}\n#define RB_THIN vec3(${thin.map(v=>v.toFixed(3))})\n`+shader.fragmentShader
+    shader.fragmentShader=`varying vec3 vRbLeaf;varying float vRbShade;varying vec2 vRbField;uniform vec3 rbTint;${blade?'uniform vec4 rbSpring;uniform vec4 rbFrost;':''}\n#define RB_THIN vec3(${thin.map(v=>v.toFixed(3))})\n`+shader.fragmentShader
       .replace('#include <lights_physical_pars_fragment>',backlight)
       .replace('#include <map_fragment>',blade?`
         {
@@ -79,6 +80,7 @@ export function foliageMaterial(material,{sway=.10,thin=vec(1.25,1.15,.62),tint=
             diffuseColor.rgb=mix(diffuseColor.rgb,mix(blade_,mix(vec3(.066,.124,.026),vec3(.112,.160,.034),drift),smoothstep(9.,30.,length(vViewPosition))*.6),young);
           }
           {${coat}}
+          diffuseColor.rgb=mix(diffuseColor.rgb,rbFrost.yzw,min(.8,rbFrost.x*1.1)*smoothstep(.45,1.,vRbLeaf.r));
         }`:`#include <map_fragment>
         diffuseColor.rgb*=rbTint*mix(vec3(.84,.92,.96),vec3(1.16,1.05,.86),vRbLeaf.b*.6+vRbShade*.4);`)
       // A mip chain thins alpha with distance. Widen the cut instead of losing the crown.

@@ -1,3 +1,4 @@
+import {frost} from './frost.mjs';
 import {THREE} from '../../characters/world-api.mjs';
 import {PASS} from './m1/pass.mjs';
 import {farGround} from './m1/vista.mjs';
@@ -329,7 +330,7 @@ export function createGround(packet,art,opening=true,land=null){
   const laneTexture=new THREE.DataTexture(lane,lw,lh,THREE.RGBAFormat,THREE.UnsignedByteType);
   laneTexture.minFilter=THREE.LinearMipmapLinearFilter;laneTexture.magFilter=THREE.LinearFilter;laneTexture.generateMipmaps=true;laneTexture.anisotropy=4;
 
-  const uniforms={rbLayers:{value:art.color},rbNormals:{value:art.normal},rbMask:{value:maskTexture},rbLane:{value:laneTexture},
+  const uniforms={...frost,rbLayers:{value:art.color},rbNormals:{value:art.normal},rbMask:{value:maskTexture},rbLane:{value:laneTexture},
     rbArea:{value:new THREE.Vector4(ox,oy,1/W,1/H)},rbYard:{value:new THREE.Vector3(yard?.x??ox-20,yard?.y??oy-20,8)}};
   const material=kind=>{
     const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:0,side:kind==='rock'?THREE.DoubleSide:THREE.FrontSide});
@@ -381,6 +382,7 @@ export const layerGLSL=`
     uniform sampler2D rbMask,rbLane;
     uniform vec4 rbArea;
     uniform vec3 rbYard;
+    uniform vec4 rbFrost;
     vec3 rbN,rbDx,rbDy;float rbOpen,rbRough;
     struct Patch{vec4 c;vec3 n;};
     Patch rbFlat(float layer,vec2 uv,vec2 dx,vec2 dy,vec3 t,vec3 b,float bump){
@@ -522,6 +524,11 @@ function groundShader(shader,uniforms,kind){
       `}
       // Broad drift of tone, so no slope is one flat colour.
       rbStack.rgb*=mix(vec3(.64,.67,.72),vec3(1.12,1.04,.92),smoothstep(.28,.72,broad))*mix(.80,1.14,smoothstep(.25,.75,mid));
+      if(rbFrost.x>0.){
+        // It keeps to the hollows of the grain and leaves where feet go.
+        float lie=smoothstep(1.02-rbFrost.x*.72,1.34-rbFrost.x*.62,broad*.46+mid*.40+rbN.y*.34-rbStack.a*.10)*smoothstep(.55,.86,rbN.y)*(1.-.62*smoothstep(.35,.9,mask.r));
+        rbStack.rgb=mix(rbStack.rgb,rbFrost.yzw*(.86+.28*rbStack.a),lie);rbTilt*=1.-lie*.6;rbRough=mix(rbRough,.92,lie);
+      }
       diffuseColor.rgb*=rbStack.rgb;
     }`)
     .replace('#include <color_fragment>',kind==='deck'?'':'#include <color_fragment>')

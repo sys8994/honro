@@ -49,7 +49,7 @@ export function registerCampaign(rows){
 // An act opens chapter by chapter. Raise this by one when that chapter's packet,
 // rest and data are ready: nothing past it is loaded, listed or entered.
 export const ACT2_PUBLISHED=10;
-export const ACT3_PUBLISHED=4;
+export const ACT3_PUBLISHED=6;
 const act=(number,first)=>Array.from({length:10},(_,i)=>({stage:first+i,act:number,chapter:i+1}));
 const chapters=[...act(1,1),...act(2,11),...act(3,21)],open=[0,10,ACT2_PUBLISHED,ACT3_PUBLISHED];
 // Every chapter with a source folder. Only map tools use this list, so that a

@@ -68,3 +68,16 @@ export const moonWet={
   exposure:1.60,contrast:1.24,ridgeSun:c(.16,.21,.30),ridgeSky:c(.030,.048,.085),
   shadowsTint:c(-.005,.000,.014),lightsTint:c(.004,.004,.002),
 };
+// The deepest hour. No moon; the snow has some light of its own, and the only
+// warm things are lamps, a forge that was never put out, and the sky to the east.
+export const firstSnow={
+  ...blueHour,halo:1.3,pool:1.35,
+  sun:c(.50,.62,.84),strength:1.9,direction:polar(170,50),skySun:polar(74,2),shadow:.70,
+  sky:c(.15,.20,.31),ground:c(.13,.14,.17),fill:1.42,environment:1.15,
+  zenith:c(.010,.014,.026),middle:c(.022,.028,.046),rim:c(.058,.056,.068),glow:c(.46,.16,.055),ember:c(.60,.17,.045),
+  cloudLit:c(.20,.13,.12),cloudShade:c(.024,.028,.042),cloudShape:[.22,.95,.60],
+  earth:c(.030,.032,.040),woods:c(.020,.025,.034),
+  fogColor:c(.030,.036,.052),fogGlow:c(.13,.070,.045),fogShape:[.0078,.12,1,.0013],fogPhase:[.62,.5,3],
+  exposure:1.86,saturation:.98,contrast:1.20,ridgeSun:c(.20,.12,.10),ridgeSky:c(.040,.050,.076),
+  shadowsTint:c(-.002,.000,.010),lightsTint:c(.012,.004,-.008),aoTint:c(.42,.44,.52),outline:c(.96,.96,1.04),
+};
