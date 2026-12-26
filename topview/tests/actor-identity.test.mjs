@@ -51,7 +51,7 @@ test('authored actors and editor aliases resolve without allegiance-based hero g
 });
 
 test('ordinary flight mass and linear visual scale are independent, including enthralled and dead actors',()=>{
-  const masses={bat:20,crow:30,lantern:40,resonance:55,echo:28,bellCluster:105,monkVessel:75,dokkaebibul:40};
+  const masses={bat:20,crow:30,lantern:40,dokkaebibul:40};
   for(const [type,baseMass] of Object.entries(masses)){
     const unit={id:'foe-'+type,side:1,honroType:type,h:80,r:22};
     assert.equal(ordinaryAirborneActor(unit),true,type);

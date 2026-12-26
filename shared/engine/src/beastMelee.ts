@@ -1,11 +1,21 @@
-/** Ground beasts use ordinary paid locomotion and one latched contact, never a projectile. */
+/** Beasts and other contact fighters use ordinary paid locomotion and one latched contact, never a projectile. */
 import type {Engine} from './engine';
 import type {Unit,Skill,Projectile} from './types';
 import {clamp} from './math';
-const IDS:Record<string,string>={hound:'HBM01',boar:'HBM02',stag:'HBM03'};
+/** One row per contact fighter: its skill, reach, the last lunge and its pace (map units), and the act shown. */
+const CONTACT:Record<string,{id:string;reach:number;travel:number;pace:number;act:string}>={
+ hound:{id:'HBM01',reach:24,travel:24,pace:240,act:'깨물기'},
+ boar:{id:'HBM02',reach:28,travel:72,pace:380,act:'돌진'},
+ stag:{id:'HBM03',reach:34,travel:24,pace:240,act:'뿔 받기'},
+ picks:{id:'H2PICK',reach:48,travel:58,pace:430,act:'곡괭이 찍기'},
+ minecart:{id:'H2CART',reach:34,travel:40,pace:300,act:'들이받기'},
+ waterwheel:{id:'H2WATER',reach:34,travel:20,pace:170,act:'밀어내기'},
+ resonance:{id:'H2RESONANCE',reach:66,travel:0,pace:240,act:'울림'},
+};
+const IDS:Record<string,string>=Object.fromEntries(Object.entries(CONTACT).map(([k,row])=>[k,row.id]));
 export function beastKind(u:Unit){const k=u.honroVariant||u.honroType||'';return u.side===1&&!u.boss&&!u.honroMidboss&&!(u as any).honroFinalBoss&&!u.summoned&&IDS[k]&&u.loadout.some(id=>id===IDS[k]||id==='HBR01'||id==='HBR02')?k:undefined;}
-export function beastReach(u:Unit){return beastKind(u)==='stag'?34:beastKind(u)==='boar'?28:24;}
-export function beastTravelCap(u:Unit){return beastKind(u)==='boar'?72:24;}
+export function beastReach(u:Unit){return CONTACT[beastKind(u)||'hound'].reach;}
+export function beastTravelCap(u:Unit){return CONTACT[beastKind(u)||'hound'].travel;}
 export function migrateBeastSkills(u:Unit){
  const k=beastKind(u);if(!k||!u.loadout.some(id=>id==='HBR01'||id==='HBR02'))return;
  const rank=Math.max(1,...u.loadout.map(id=>u.ranks[id]||1));
@@ -46,15 +56,15 @@ export function tickBeasts(e:Engine,dt:number){
     a.lastPosition = { x: u.x, y: u.y };
 }
   const t=e.unit(a.target),active=a.elapsed>=.42&&a.elapsed<.64;
-  if(active&&a.elapsed-dt<.42)e.actorSound(u,'attack',a.skill);
+  if(active&&a.elapsed-dt<.42){e.actorSound(u,'attack',a.skill);e.contactStroke(u,a.skill,a.shot);}
   if(active){
-   u.intent=a.skill==='HBM01'?'깨물기':a.skill==='HBM02'?'돌진':'뿔 받기';
+   const row=CONTACT[beastKind(u)!];u.intent=row.act;
    if(t&&!a.struck&&e.grounded(u)){
     const worldGap=e.spatialBeastGap(u,t);
     const gap=worldGap??((e.b as any).honroTopview?groundGap(u,t):(t.x-u.x)*a.facing);
     const cap=beastTravelCap(u),remaining=Math.min(cap-a.travel,Math.max(0,gap-(worldGap===undefined?u.r+t.r:beastReach(u)*.5)));
     const speed=u.walkSpeed;
-    u.walkSpeed=Math.max(speed,beastKind(u)==='boar'?380:240);
+    u.walkSpeed=Math.max(speed,row.pace);
     // walkTerrain sweeps walls, respects flight reservations, supports and the existing budget.
     if(remaining>0&&u.moveLeft>0){
      const duration=Math.min(dt,remaining/u.walkSpeed);

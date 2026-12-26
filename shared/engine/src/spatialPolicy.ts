@@ -142,10 +142,13 @@ const primary: Record<string, Omit<SpatialPolicy,'drag'>> = {
     HWD02:flight(1,7,3.7,8.9,{gravityScale:.30,terminal:'burst'}),
     HMO01:flight(1,4,3.5,9.2,{gravityScale:.24,terminal:'burst'}),
     HMO02:flight(1,23,4.4,10.9,{gravityScale:1.30,radius:.095,terminal:'burst'}),
+    // A slow ember thrown high: about three seconds in the air, its landing readable from the first one.
+    H2STONE:flight(1,62,4,9.6,{gravityScale:.55,radius:.10,terminal:'burst'}),
+    H2KEEPER:flight(1,8,5,12.4,{gravityScale:.34,radius:.05}),
 };
 
 const noFlight = new Set(['prepare','waveRing','melee','lifeSlash','meleeWide','meleeTurn','meleeCombo',
-    'counterStance','beastBite','beastRam','beastGore']);
+    'counterStance','beastBite','beastRam','beastGore','beastPick','beastRoll','beastToll']);
 // The hidden legacy registry keeps its own modes. In particular LA10 is a mark
 // projectile even though A10 is preparation, and LS08 is a grappling weapon.
 const legacyArrow = new Set(['arrow','pierce','ricochet','triple','push','bind','break','sticky','pull','mark','windArrow','homing']);

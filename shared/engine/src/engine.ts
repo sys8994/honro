@@ -1,7 +1,7 @@
 import {searchBlock, beginSearch} from './searchMove';
 import {CombatStance, grantStanceMovement, completeStanceMovement, movementCapacity, resolveCastSpec, shiftToSoul, usesSightVector, type CastSpec, type StanceCast} from './combatStance';
 import {livePlan, arrival, PRECISION_RADIUS, precise, precisionFactor} from './planarFlight';
-import {finishMonsterPatterns,validateMonsterPatterns,observeMonsterPattern,monsterPatternResponse,monsterTurn,prepareMonsterPattern,monsterActionCompleted,monsterMovementBudget,monsterSkillBlocked,recordMonsterSkill,clearMonsterCondition,monsterRedirect,monsterExposed,monsterHit,monsterPriorityTarget,monsterRound,tickMonsterPatterns,readyMonsterWarning} from './monsterPatterns';
+import {finishMonsterPatterns,validateMonsterPatterns,observeMonsterPattern,monsterPatternResponse,monsterTurn,prepareMonsterPattern,monsterActionCompleted,monsterMovementBudget,monsterSkillBlocked,recordMonsterSkill,clearMonsterCondition,monsterRedirect,monsterExposed,monsterHit,monsterPriorityTarget,monsterRound,tickMonsterPatterns,readyMonsterWarning,type MonsterWindup} from './monsterPatterns';
 import {enemyEffectEligible,interruptEnemyEffect,validateEnemyEffects,observeEnemyEffectWarning,offerEnemyEffectResponses,enemyEffectActionCompleted,prepareEnemyEffect,resolveEnemyEffect,enemyEffectDamage,enemyEffectMovementBudget,tickEnemyEffects,clearEnemyEffects,releaseEnemySoftBind} from './enemyEffects';
 import {wreckDamage, damageNearest} from './wreckDamage';
 import {gearCapture, gearHas, gearBody, gearCanPay, gearPay, gearTurn, gearRegen, gearGuard, gearImpulse, gearAlly, gearState, gearCycle, gearStepMove, gearPreservesWood, gearSpreadWeak, gearTravelSpent, gearReturn, gearLandingRetreat, gearPass, gearTactical, gearDefend, gearJumpCost, gearJumpLanding, gearHighGround, gearReserveDiscount} from './equipmentCombat';
@@ -40,7 +40,7 @@ import { skillBalanceFactor } from './balanceModel';
 import { evaluateStageEnd } from './stageRules';
 import type {Battle, Unit, Projectile, Skill, Side, Terrain, Vec, WorldPoint, Zone, Event} from './types';
 import {SKILLS, STAGES, ENEMIES} from './data';
-import {MONSTER_KINDS,hitZoneFor,skillDelivery,type HitGeometry,type HitZoneResult} from './monsterKinds';
+import {MONSTER_KINDS,hitZoneFor,livingKind,skillDelivery,type HitGeometry,type HitZoneResult} from './monsterKinds';
 import {attackForHit,attackForSkill,calculateDamage,configureExistenceDefense,existenceContact,existenceDamageMultiplier,type ExistenceContact} from './existence';
 import {lureStakeFor} from './totemBehavior';
 import {targetOptions, tacticsLevel, smartAim, shotWorth, quickShotSteps, planEnemyLuresSteps, planEnemyMoveSteps, advanceEnemyMove, targetFor, chooseEnemyShotSteps, shotViable, flyingEnemy, knockbackFlyingEnemy, planWaitingFlights, FLY_MOVE_BUDGET} from './enemyAI';
@@ -308,6 +308,16 @@ export abstract class Engine {
             this.emit('level',{cls:u.cls,targetId:u.id,previousLevel:result.before,value:result.after});
             this.emit('sound',{name:'heal'});
         }
+    }
+    /** A living person at the last hit point leaves the fight alive: reward once, no turn, no side. */
+    subdue(u?:Unit,source?:Unit):boolean{
+        const v=u as (Unit&{honroNonlethal?:boolean;honroSubdued?:boolean})|undefined;
+        if(!v?.honroNonlethal||v.hp>1||v.dead||v.honroSubdued)return false;
+        this.rewardKill(v,source);
+        this.clearDisabledActor(v);delete v.honroMonsterWindup;delete v.enemyEffectCast;
+        Object.assign(v,{honroSubdued:true,side:2,fixed:true,acted:true,tvStance:'Kneel'});
+        this.b.queue=this.b.queue.filter(id=>id!==v.id);
+        this.message(`${v.name} 제압`);this.emit('change');return true;
     }
     rewardKill(u: Unit, killer?: Unit) {
         if((this.b as any).honroGrowth){(globalThis as any).HonroProgression.defeat(this,u,killer);return;}
@@ -1260,7 +1270,8 @@ export abstract class Engine {
             }
         }
         if(damageSource==='normal')interruptEnemyEffect(this,u,owner,direct,p,Math.max(0,enemyEffectHpBefore-u.hp)+absorbed);
-        if(damageSource==='normal'||u.dead)monsterHit(this,u,owner,direct,p,Math.max(0,enemyEffectHpBefore-u.hp));
+        if(damageSource==='normal'||u.dead)monsterHit(this,u,owner,direct,p,Math.max(0,enemyEffectHpBefore-u.hp),zone);
+        if(livingKind(u))this.subdue(u,src);
         enemyEffectDamage(this,u,p,Math.max(0,enemyEffectHpBefore-u.hp));
         if(damageSource==='normal'&&direct&&enemyEffectHpBefore>u.hp)gearHighGround(this,u,owner,p);
         tickEnemyEffects(this);
@@ -2317,6 +2328,7 @@ export abstract class Engine {
         if(hpBefore>u.hp)this.presentHpHit(u,hpBefore-u.hp,false);
         u.hurt = .7;
         this.fx('text', u.x, Math.min(this.b.height, u.y - u.h), '#efa797', 18, '−' + fall);
+        if(livingKind(u))this.subdue(u,this.unit(Object.entries(u.damageBy).sort((a,b)=>b[1]-a[1])[0]?.[0]||''));
         if (u.hp === 0) {
             u.dead = true;
             this.clearDisabledActor(u);
@@ -2378,6 +2390,14 @@ export abstract class Engine {
     abstract spatialBeastGap(_u: Unit, _target: Unit): number | undefined;
     abstract worldPatternImpulse(_u: Unit, _source: Unit, _kind: string, _inward: boolean, _existence?: ExistenceContact, _axis?: Vec['xyz']): boolean;
     abstract worldPatternStride(_u: Unit, _dir: number | Vec, _distance: number): number;
+    /** Where a rolling mass let go along this lane comes to rest, or nothing when it cannot reach its mark. */
+    worldChargeEnd?(_u:Unit,_from:Vec,_to:Vec):Vec|undefined;
+    /** Let the body go: from here on it is only mass, speed and friction (monsterCharge pays its hits). */
+    worldCharge?(_u:Unit,_from:Vec,_to:Vec):boolean;
+    /** Push (or pull) every body in a pattern's footprint, whoever it belongs to. */
+    worldPatternSweep?(_u:Unit,_w:MonsterWindup):void;
+    /** A contact fighter's swing reaches its lowest point. */
+    contactStroke(_u:Unit,_skill:string,_shot:number):void{}
     abstract worldEffectPoint(_u: Unit): Vec['xyz'];
     abstract worldEffectLine(_from: NonNullable<Vec['xyz']>, _to: NonNullable<Vec['xyz']>, _lob?: boolean): boolean;
     canExpandMonster?(_u:Unit):boolean;

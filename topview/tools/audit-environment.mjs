@@ -7,7 +7,7 @@ import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {fileURLToPath} from 'node:url';
-import {cteCampaignStages,cteCampaignPacketPath} from '../src/cte/campaign-pilot.mjs';
+import {campaign,cteCampaignStages,cteCampaignPacketPath} from '../src/cte/campaign-pilot.mjs';
 import {BRIDGES,FENCES} from '../src/cte/boundaries.mjs';
 import {boundaryMesh} from '../src/world3d-boundaries.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
@@ -29,7 +29,7 @@ function totals(rows){
 const assets=rows=>rows.filter(e=>e.kind==='doodad').map(({id,asset,interior})=>[id,asset,!!interior]).sort();
 const response={},damage={};
 for(const stage of cteCampaignStages){
-  const source='topview/editable/cte/act1-'+String(stage).padStart(2,'0')+'/final.hmap.json';
+  const source='topview/editable/cte/'+campaign.entry(stage).folder+'/final.hmap.json';
   const file='topview/'+cteCampaignPacketPath(stage),buffer=load(file);
   const p=JSON.parse(gunzipSync(buffer)),map=JSON.parse(load(source)),old=ref&&JSON.parse(load(source,true));
   const rev=manifest.campaignRevisions[stage];

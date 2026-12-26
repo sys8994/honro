@@ -448,6 +448,7 @@
 .journey-chapter span,.journey-chapter small { font-size:.83em;color:#302317 }
 .journey-chapter small { text-align:right }
 .journey-chapter[aria-current] small { color:var(--seal);font-weight:700 }
+.honro #app .journey-list .journey-waiting { margin:0;padding:16px 12px;text-align:center;color:#302317;font:var(--type-body) }
 .honro #app .journey-screen button:focus-visible { outline:2px solid #dfbb7b;outline-offset:-3px }
 .honro #app .journey-list button:focus-visible { outline-color:var(--seal) }
 .honro #app .journey-detail {

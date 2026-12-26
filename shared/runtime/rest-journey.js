@@ -3,6 +3,11 @@ const H=G.HONRO_CONTENT,C=G.HONRO_CORE,clone=x=>JSON.parse(JSON.stringify(x));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const data=()=>G.HonroJourneyContent;
 function state(profile){const old=profile.honroJourney;if(!old||old.version!==1)profile.honroJourney={version:1,talked:{}};const s=profile.honroJourney;s.talked??={};return s;}
+// A build may publish fewer chapters than the campaign holds. Nothing past the
+// last one is listed, visited or entered; a later build goes on from there.
+const registry=()=>G.HonroTopview?.campaign;
+const published=id=>registry()?.has?.(Number(id))??true;
+const lastStage=()=>registry()?.stages?.at(-1)??H.stages.at(-1).id;
 function location(profile){return data().next(profile)||data().ending;}
 function active(profile){return profile.honroBattle||null;}
 const playablePhases=new Set(['aim','flight','enemy','ally','transition','review','summon']);
@@ -11,7 +16,7 @@ function canSuspend(profile,b=active(profile)){
  return hubEnabled()&&typeof b?.session==='string'&&!!b.session&&Array.isArray(b.units)&&hasRest(b.honroStage)
   &&(b===active(profile)?b.phase==='aim'&&!b.honroStory:playablePhases.has(b.phase));
 }
-function currentId(profile){return active(profile)?.honroStage||profile.honroJourney?.restStageId||data().next(profile)?.stageId||H.stages.at(-1).id;}
+function currentId(profile){return active(profile)?.honroStage||profile.honroJourney?.restStageId||data().next(profile)?.stageId||lastStage();}
 const {finalConsonant,towards}=G.HonroActionPrompts;
 function together(name){return name+(finalConsonant(name)?'과':'와');}
 function speakerId(cls){return H.hero[cls]?.name;}
@@ -24,8 +29,8 @@ function optionalLines(app,cls,id=restNext(app)?.stageId??null){const debugPrevi
 const stage=id=>H.stages.find(s=>s.id===Number(id));
 const actOf=id=>stage(id)?.act||1;
 const journal6=app=>G.HonroAct6Journey?.view(app)||null;
-function actOpen(profile,act,debug=false){if(act===6)return G.HonroApp?.profile===profile&&!!journal6(G.HonroApp);const previous=H.stages.filter(s=>(s.act||1)===act-1);return H.stages.some(s=>(s.act||1)===act)&&(debug||act===1||!!profile.cleared[previous.at(-1)?.id]);}
-function actPlaces(act){return data().places.filter(v=>actOf(v.stageId)===act);}
+function actOpen(profile,act,debug=false){if(act===6)return G.HonroApp?.profile===profile&&!!journal6(G.HonroApp);const previous=H.stages.filter(s=>(s.act||1)===act-1);return H.stages.some(s=>(s.act||1)===act&&published(s.id))&&(debug||act===1||!!profile.cleared[previous.at(-1)?.id]);}
+function actPlaces(act){return data().places.filter(v=>actOf(v.stageId)===act&&published(v.stageId));}
 function hasRest(id){return !!data().at(id);}
 function restPolicy(app){return data().restPolicy(restNext(app)?.stageId);}
 function canPractice(app){
@@ -60,7 +65,9 @@ function restPeople(app,id=restNext(app)?.stageId??null){const p=app.profile,b=p
  const map=G.HONRO_PROJECT?.stages.find(m=>Number(m.metadata?.stageId)===Number(id));
  const authored=id>=24&&id<=28?G.HonroSplitCampaign.restRoster(id,version,b):map?.units?map.units.filter(u=>u.team==='player').map(u=>u.kind):map?.playerRoster||G.HonroStageRules?.stageParty(id);
  const units=b?.units?.filter(u=>u.side===0&&!u.summoned&&!u.enthrall);
- return (p.recruited||[]).filter(cls=>H.hero[cls]&&(!authored||authored.includes(cls))&&(!units||units.some(u=>u.cls===cls))).map(cls=>{const u=units?.find(u=>u.cls===cls),v=!u&&id>=24&&id<=28?p.honroSplitCampaign?.vitals?.[cls]:null;return{cls,incapacitated:!canSuspend(p,b)&&!!(u?(u.dead||u.hp<=0):v&&(v.dead||v.hp<=0))};});
+ // Sodan walks with them from the end of act 1 and is not yet one of them.
+ const guest=Number(id)===11&&!b&&!!p.cleared?.[10]&&!(p.recruited||[]).includes('occultist')?[{cls:'occultist',incapacitated:false,guest:true}]:[];
+ return (p.recruited||[]).filter(cls=>H.hero[cls]&&(!authored||authored.includes(cls))&&(!units||units.some(u=>u.cls===cls))).map(cls=>{const u=units?.find(u=>u.cls===cls),v=!u&&id>=24&&id<=28?p.honroSplitCampaign?.vitals?.[cls]:null;return{cls,incapacitated:!canSuspend(p,b)&&!!(u?(u.dead||u.hp<=0):v&&(v.dead||v.hp<=0))};}).concat(guest);
 }
 function restDeparture(app,next){
  if(!next&&!canSuspend(app.profile))return '<button class="rest-next" disabled>다음 여정 준비 중</button>';
@@ -157,7 +164,9 @@ function showRest(app){
  if(!suspended){
   observeGrowth(app,b);
   if(!b)G.HonroProgression.recruitAtEntry(p,next?.stageId||0);
-  G.HonroAct2.recruit(p);G.HonroProgression.repairRecruits(p);
+  // Sodan joins as chapter 11 begins, not at the fire before it.
+  if(next?.stageId!==11)G.HonroAct2.recruit(p);
+  G.HonroProgression.repairRecruits(p);
  }
  app.screen='rest';
  if(!suspended)G.HonroEquipment.observe(app);
@@ -193,7 +202,12 @@ function arrivalConversation(profile,id){
  const terminal=id==null&&profile.cleared[50]?[['담허','날이 밝기 전에는 산문 안에서 쉬세.'],['소단','밖에서 올라오는 소리가 들려요. 종소리는 아니에요.']]:id==null&&profile.cleared[40]?[['휘겸','배는 묶어 두었소. 다친 분들이 내리는 것까지 보고 오리다.'],['설오','저도 부축하겠습니다. 도식 씨가 쉴 자리는 이쪽에 봐 뒀습니다.']]:[];
  const inn=id===1;
  if(inn&&stageArrivalId(1)!==tavernArrival)return[];
- const rows=id==null?terminal:arrivalTalk[id]||[],present=new Set([...(profile.recruited||[]).map(speakerId),...inn?['주모']:[]]);
+ const own=id!=null&&data().camp?.(id);
+ if(own){
+  const heroes=Object.keys(H.hero).map(speakerId),here=new Set(restPeople({profile},id).map(row=>speakerId(row.cls)));
+  return own.filter(([who])=>!heroes.includes(who)||here.has(who));
+ }
+ const rows=id==null?terminal:arrivalTalk[id]||[],present=new Set([...(profile.recruited||[]).map(speakerId),...restPeople({profile},id).filter(row=>row.guest).map(row=>speakerId(row.cls)),...inn?['주모']:[]]);
  if(!rows.length||rows.some(([who])=>!present.has(who)))return[];
  const storyId=`rest-arrival-talk-${id??'end-40'}`;
  return rows.map(([who,text],i)=>[who,text,{kind:'character',storyId,storyTitle:inn?'고개 아래 주막':'모닥불 곁에서',rowId:`${storyId}:${i}`}]);
@@ -221,6 +235,7 @@ function restoreStory(app){if(G.HonroAct23V4ReviewedChapters?.restoreRest(app))r
  let lines;if(saved.id===tavernArrival)lines=tavernLines;else if(saved.kind==='map')lines=prelude(saved.completed);else if(saved.kind==='optional')lines=optionalLines(app,saved.cls,nextStage);else if(saved.kind==='arrival-talk')lines=arrivalConversation(app.profile,nextStage);else lines=arrivalLines(app.profile,nextStage,saved.description===true,saved.evidenceRevision||0);if(!lines?.length){state(app.profile).story=null;return false;}return G.HonroStory.start(app,lines,{id:saved.id,index:saved.index||0,title:restNext(app)?.restName??location(app.profile).restName,after:'rest',restKind:saved.kind,restClass:saved.cls,restCompleted:saved.completed,restDescription:saved.description===true,restEvidenceRevision:saved.evidenceRevision||0});}
 function nextStory(app){if(app.screen!=='rest'||app.dialogue||canSuspend(app.profile))return false;const next=restNext(app);
  if(G.HonroTopview?.campaignRests?.[next?.stageId]&&G.HonroTopview.restReady?.(app)!==true)return false;
+ if(G.HonroProfileStore?.takeDroppedBattle?.(app.profile))app.notify('저장된 전투의 지도가 바뀌어 이 장을 쉼터에서 다시 시작합니다.');
  if(!app.debugMode&&next?.stageId!==data().next(app.profile)?.stageId){const saved=state(app.profile).story;if(saved?.kind!=='optional')return false;return restoreStory(app);}if(restoreStory(app))return true;if(G.HonroAct23V4ReviewedChapters?.rest(app))return true;const p=app.profile,completed=next?next.stageId-1:H.stages.at(-1).id,mapId=`map-story-v${G.HonroStoryContent.version}-${completed}`,mapLines=prelude(completed);
  if(mapLines?.length&&!p.seen[mapId])return G.HonroStory.start(app,mapLines,{id:mapId,index:p.honroMapStory?.id===mapId?p.honroMapStory.index:0,title:next?.restName??location(p).restName,after:'rest',restKind:'map',restCompleted:completed});
  const stageId=next?.stageId??null,id=stageArrivalId(stageId);
@@ -290,10 +305,12 @@ function bookMarkup(app){
  if(G.HonroAct6Journey)acts.add(6);
  const tabs=[...acts].map(n=>`<button data-action="journey-act" data-id="${n}" aria-pressed="${act===n}" ${actOpen(app.profile,n,app.debugMode)?'':'disabled'}>${n}막</button>`).join('');
  const floating=!!bookOverlay(app);
+ // Every published chapter is walked. The record keeps its place for the next build.
+ const waiting=act===actOf(lastStage())&&!!registry()&&!app.debugMode&&!data().next(app.profile)&&!active(app.profile);
  const close=floating?'data-journey-close':G.HonroTopview?.cteCampaign&&!data().next(app.profile)&&!active(app.profile)?'data-action="title"':'data-action="rest"';
  return `<main class="screen journey-screen" ${floating?'role="dialog" aria-modal="true" aria-labelledby="journey-sheet-title"':''}>
   <header class="journey-heading"><h1 id="journey-sheet-title">여정첩</h1><nav class="journey-acts" aria-label="막 선택">${tabs}</nav><button class="journey-close" ${close} aria-label="여정첩 닫기">×</button></header>
-  <section class="journey-list" aria-label="${act}막">${items}</section>
+  <section class="journey-list" aria-label="${act}막">${items}${waiting?'<p class="journey-waiting" role="status">다음 여정 준비 중</p>':''}</section>
   <footer class="journey-detail" aria-live="polite">${chapterActions(app,selected)}</footer></main>`;
 }
 
@@ -353,7 +370,7 @@ function restoreBook(app,book){
 }
 function showBook(app,id,_layer,act){
  if(!app.debugMode&&!app.restDestination&&G.HonroActEndings?.show(app))return;if(app.screen==='battle'&&app.engine)return requestRest(app);
- const d=data(),target=id==='end'?d.ending:d.at(+id)||d.at(app.journeySelection)||d.at(currentId(app.profile))||d.places[0];
+ const d=data(),target=id==='end'?registry()&&d.at(lastStage())||d.ending:d.at(+id)||d.at(app.journeySelection)||d.at(currentId(app.profile))||d.places[0];
  const six=journal6(app);
  act=Number(act)||(six&&!six.debug&&app.screen==='rest'?6:actOf(target.stageId));
  openBookOverlay(app);
@@ -375,7 +392,7 @@ function selectBook(app,id){
  host.querySelector('.journey-detail').innerHTML=chapterActions(app,row);
  button.focus({preventScroll:true});
 }
-function canTravel(app,id){const place=data().at(id);return !!place&&actOpen(app.profile,actOf(id),app.debugMode)&&unlocked(app.profile,place,app.debugMode)&&G.HonroSplitCampaign?.canVisit(app.profile,Number(id),app.debugMode)!==false;}
+function canTravel(app,id){const place=data().at(id);return !!place&&published(id)&&actOpen(app.profile,actOf(id),app.debugMode)&&unlocked(app.profile,place,app.debugMode)&&G.HonroSplitCampaign?.canVisit(app.profile,Number(id),app.debugMode)!==false;}
 function firstTavernDeparture(profile){
  return !active(profile)&&!profile.honroJourney?.chapterOneEntered&&
   !profile.record?.some(row=>row.place===stage(1)?.name);
@@ -491,7 +508,7 @@ function recordOutcome(app,won){
 function resultLabel(app){
  if(app.customMap)return '원래 여정으로 돌아가기';
  if(app.engine?.b.phase==='lost'||app.engine?.b.honroJourneyReplay)return '쉼터로 돌아가기';
- return '다음 쉼터로';
+ return hubEnabled()&&!state(app.profile).restStageId?'여정첩으로':'다음 쉼터로';
 }
 function resultContinue(app){
  if(!app.engine||!app.done)return;

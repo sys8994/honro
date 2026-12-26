@@ -681,6 +681,7 @@ export class WorldProjectiles {
           this.pose.rotateOnAxis(xAxis,Math.PI);
           this.pose.position.sub(this.socketOffset.fromArray(stakePivot).multiplyScalar(this.refined?displayScale.stake:1).applyQuaternion(this.pose.quaternion));
         }
+        if(kind==='coal'){this.color.setHex(0xffffff);gourdPose(p.id,life*.35,this.pose.quaternion);}
         if(kind==='charm'){
           this.color.setHex(0xffffff);
           this.pose.rotateOnAxis(xAxis,.30*Math.sin(life*14+p.id));
@@ -1018,12 +1019,16 @@ export class WorldProjectiles {
       for(const row of this.history.visible(dt)){
         this.ribbons.draw(row,dense,reduced);
         const element=flyPalette[row.skill]?.kind;
-        if(row.profile.kind==='gourd'&&element)drawFlightElement(this,element,row,row.fading===0,reduced);
+        if((row.profile.kind==='gourd'||row.profile.kind==='coal')&&element)drawFlightElement(this,element,row,row.fading===0,reduced);
       }
       this.ribbons.finish();
       for(const id of this.flightHeadings.keys())if(!e.b.projectiles.some(p=>p.id===id))this.flightHeadings.delete(id);
     }
     for (const stake of e.b.stakes ?? []) if ((stake.expires??Infinity)>e.b.round) this.stake(e,stake,selected,time);
+    if(this.ink)for(const u of e.b.units){
+      const screen=u.honroMonsterWindup?.screen;
+      if(screen&&!u.dead)this.ink.cordScreen(screen,reduced?0:time);
+    }
     const marks=this.lodged&&actors?this.lodged.update(e,actors,this.models,this.ink,this.growth,camera):null;
     for (const model of Object.values(this.models)) model.finish();
     const active=Object.values(this.models).filter(model=>model.count>0);

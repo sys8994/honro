@@ -3,14 +3,15 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {gunzipSync} from 'node:zlib';
 import {test} from 'node:test';
+import {campaign} from '../src/cte/campaign-pilot.mjs';
 
 const text=path=>readFile(new URL(path,import.meta.url),'utf8');
 
 test('every chapter packet carries the revision the runtime expects',async()=>{
   const {campaignRevisions}=JSON.parse(await text('../generated/native.json'));
-  assert.equal(Object.keys(campaignRevisions).length,10);
+  assert.deepEqual(Object.keys(campaignRevisions).map(Number),campaign.stages);
   for(const [stage,rev] of Object.entries(campaignRevisions)){
-    const packet=JSON.parse(gunzipSync(await readFile(new URL(`../data/cte-act1-${stage.padStart(2,'0')}-world3d.json.gz`,import.meta.url))));
+    const packet=JSON.parse(gunzipSync(await readFile(new URL('../'+campaign.entry(+stage).packet,import.meta.url))));
     assert.deepEqual({mapId:packet.cte.mapId,elevationRevision:packet.elevationRevision,bindingRevision:packet.campaign.bindingRevision},rev,`stage ${stage}`);
   }
 });

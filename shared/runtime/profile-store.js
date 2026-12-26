@@ -71,6 +71,17 @@ function validTurn(b){
  }
  return true;
 }
+// A chapter whose terrain, placement or encounters were rebuilt cannot hold the
+// turn saved on its previous map, but the journey around that turn is intact.
+function replacedMap(p){
+ const b=p.honroBattle,id=b?.honroStage,rev=G.HonroTopview?.campaignRevisions?.[id];
+ return object(b)&&b.mode==='campaign'&&!b.honroCustom&&b.honroTopview===1&&!!rev&&stage(id)&&id===p.lastStage&&
+  b.tvCteCampaign===G.HonroTopview.campaign.entry(id).campaign&&!p.honroActEnding&&
+  (!G.HonroTopview.campaign.matchesRevision(b,id,rev)||!G.HonroCampaignMapRevision.currentBattle(b));
+}
+// The chapter whose saved turn was dropped while reading this profile.
+const dropped=new WeakMap();
+function takeDroppedBattle(profile){const id=dropped.get(profile)??null;dropped.delete(profile);return id;}
 // Detect partial or edited nested state (including HPX bodies and mission receipts).
 // This is an integrity check, not an authentication mechanism.
 function checksum(text){
@@ -85,8 +96,11 @@ function encode(p){
 function decode(text,{debug=false}={}){
  const p=JSON.parse(text),sum=p.checksum;
  delete p.checksum;
+ const intact=sum===checksum(JSON.stringify(p));
+ const replaced=object(p)&&replacedMap(p)?p.honroBattle.honroStage:null;
+ if(replaced!==null)p.honroBattle=null;
  if(!object(p)||p.game!=='honro'||p.schema!==6||p.version!==2||p.revision!==13||
-   sum!==checksum(JSON.stringify(p))||p.saved!==null||!stage(p.lastStage)||
+   !intact||p.saved!==null||!stage(p.lastStage)||
    !roster(p.heroes)||!object(p.settings)||!object(p.seen)||!object(p.cleared)||!object(p.honroFlags)||
    !Array.isArray(p.record)||!Array.isArray(p.recruited)||!p.recruited.includes('archer')||
    !p.recruited.every(cls=>ROSTER.includes(cls))||!ROSTER.every(cls=>Array.isArray(p.loadouts?.[cls])&&
@@ -94,11 +108,17 @@ function decode(text,{debug=false}={}){
    p.honroJourney&&(p.honroJourney.version!==1||!object(p.honroJourney.talked)||
      p.honroJourney.restStageId!=null&&!stage(p.honroJourney.restStageId)||
      p.honroJourney.story&&!stage(p.honroJourney.story.stageId))||
-   p.honroActEnding&&(p.honroActEnding.stage!==10||!p.cleared[10]||!counter(p.honroActEnding.index))||
+   p.honroActEnding&&(!stage(p.honroActEnding.stage)||p.honroActEnding.stage%10||
+     !p.cleared[p.honroActEnding.stage]||!counter(p.honroActEnding.index))||
    p.honroBattle!=null&&(!validTurn(p.honroBattle)||p.honroActEnding||p.honroBattle.honroStage!==p.lastStage))
    throw Error('Invalid campaign profile');
  G.HonroEquipment.validateProfile(p,{debug});
  for(const key of ['desktopHud','touchHud'])p.settings[key]=controlScale(key,p.settings[key]);
+ if(replaced!==null){
+  const journey=p.honroJourney??={version:1,talked:{}};
+  journey.restStageId=journey.stageId=replaced;
+  dropped.set(p,replaced);
+ }
  return p;
 }
 function remove(key){try{G.localStorage.removeItem(key);}catch{}}
@@ -166,5 +186,5 @@ function create({debug=false,seed=debug?()=>G.HonroEquipment.debug(fresh()):fres
   saveFailureMessage(){return (lastWriteError?.code==='quota'?'브라우저 저장 공간이 부족합니다. ':'')+'기록을 저장하지 못했습니다. 현재 여정은 이 화면에서 계속할 수 있습니다.';}
  };
 }
-G.HonroProfileStore={create,fresh,encode,decode,validTurn,controlRanges,controlScale};
+G.HonroProfileStore={create,fresh,encode,decode,validTurn,takeDroppedBattle,controlRanges,controlScale};
 })(globalThis);

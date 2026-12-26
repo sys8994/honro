@@ -22,6 +22,7 @@ function updateSettlement(b,st,ready){
 // point. Keep the original marker for collection/progress writes and saved maps.
 function interactionTarget(b,m){
  if(G.HonroAct3?.active(b)&&m?.action==='act3')return G.HonroAct3.interactionTarget(b,m);
+ if(m?.action==='act2'&&G.HonroAct2Journey?.active(b))return G.HonroAct2Journey.target(b,m);
  if(m?.action!=='rescue')return m;
  if(m.collected||!b?.honroMarkers?.includes(m))return null;
  const u=b.units?.find(u=>u.id===m.target);

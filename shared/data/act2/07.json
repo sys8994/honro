@@ -1,0 +1,104 @@
+{
+  "stage": 17,
+  "name": "빠진 축",
+  "steps": [
+    {"id":"axle","kind":"interact","label":"버려진 축","title":"감춰진 축",
+     "verb":{"knight":"축 메기","any":"축 끌어올리기"},"effort":{"knight":1,"any":2},
+     "effects":[{"walk":{"units":["npc-seokgong"],"to":"work-mason","speed":1.1}},{"walk":{"units":["npc-gilchan"],"to":"work-gilchan","speed":1.4}}]},
+    {"id":"repair","kind":"hold","label":"인양틀의 축 자리","title":"축을 다시 끼운다","rounds":3,"radius":6,
+     "while":{"all":[{"within":["npc-seokgong","work-mason",2.2]},{"clear":"work-mason","r":5}]},"contest":5,
+     "start":[{"stance":{"units":["npc-seokgong","npc-gilchan"],"is":"Hammer"}},{"spawn":"hammer-sound"}],
+     "effects":[{"set":"turning"},{"stance":{"units":["npc-seokgong","npc-gilchan"]}},{"free":["npc-seokgong","npc-gilchan"]}]},
+    {"id":"out","kind":"reach","label":"공동으로 내려가는 문","title":"벽 너머로","radius":3.4}
+  ],
+  "uses": [],
+  "traces": {},
+  "units": [
+    {"id":"npc-seokgong","name":"석공","hp":320,"h":92,"r":20,"protect":true},
+    {"id":"npc-gilchan","name":"길찬","hp":340,"h":94,"r":20,"protect":true}
+  ],
+  "rules": [
+    {"id":"carry","now":true,"when":{"done":"axle"},"do":[{"set":"carried"}]},
+    {"id":"rock-a","now":true,"when":{"broken":"hung-a"},"do":[{"crush":{"at":"rock-a","r":3.2,"share":0.8,"hero":0.35}},{"set":"fell-a"}]},
+    {"id":"rock-b","now":true,"when":{"broken":"hung-b"},"do":[{"crush":{"at":"rock-b","r":3.2,"share":0.8,"hero":0.35}},{"set":"fell-b"}]},
+    {"id":"rock-c","now":true,"when":{"broken":"hung-c"},"do":[{"crush":{"at":"rock-c","r":3.2,"share":0.8,"hero":0.35}},{"set":"fell-c"}]},
+    {"id":"second-wave","when":{"since":["carried",3]},"do":[{"spawn":"over-bridge"}]},
+    {"id":"stopped","when":{"all":[{"flag":"carried"},{"not":{"done":"repair"}},{"not":{"clear":"work-mason","r":5}}]},"do":[{"if":{"not":{"flag":"told-stop"}},"say":"stopped"},{"set":"told-stop"}]}
+  ],
+  "lost": "축을 끼울 사람을 잃었습니다.",
+  "contract": {},
+  "narrative": {
+  "rest":{
+   "place":{"restName":"법당 뒤 작업굴","restDescription":"명선은 스님의 손을 놓지 않았다. 이번에는 스님이 붙들린 쪽이었다."},
+   "arrival":[["서술","명선은 스님의 손을 놓지 않았다. 이번에는 스님이 붙들린 쪽이었다."],["휘겸","마을에 기별을 보냈소. 석공 부자가 올라오는 중이오."],["설오","손은 괜찮답니까."],["휘겸","다 나았다고 하더군. 아들은 아니라고 하고."]],
+   "camp":[["설오","선생님, 아까 그 문양 말입니다."],["담허","내가 배운 책에 있던 것이네."],["설오","무슨 뜻입니까."],["담허","물었더니 스승이 책을 덮더군."]],
+   "talk":{
+    "archer":[["설오","축 하나 끼우는 일입니다. 반나절이면 됐을 걸, 사흘을 뒀습니다."]],
+    "mage":[["담허","둘 다 거짓말은 안 했네. 스님은 열흘 전에 짐꾼을 봤고, 장부는 칠십 년 전에 적혔어. 그러니 잠이 안 오지."]],
+    "knight":[["휘겸","명선의 말은 그대로 적어 두었소. 본인이 읽고 두 군데를 고쳤소. 듣고만 있었다는 말은 빼지 말라 하더이다."]],
+    "occultist":[["소단","부처님 눈 밑에 서 있으니까 조용했어요. 붙어 다니던 소리도, 제 소리도."]]
+   }
+  },
+    "goal": "감춰진 축을 찾아 인양틀에 끼운다",
+    "guide": "",
+    "storySummary": "작업장 구덩이에서 종지기가 던져 둔 축을 찾았다. 석공과 길찬이 끼우자 인양틀은 아무 탈 없이 돌았다. 사흘 전에도 돌았을 것이다. 벽 너머에서 누군가 세 번 두드렸다.",
+    "narration": ["작업장에는 연장이 가지런히 걸려 있었다. 마지막으로 쓴 사람이 닦아 놓은 그대로였다."],
+    "failure": [["휘겸","축보다 사람이 먼저요. 두 분을 데리고 물러납시다.",{"portraitExpression":"emotion.concern"}]],
+    "story": [
+      ["석공","손은 다 나았소. 내가 만든 틀이오. 내가 고치겠소."],
+      ["길찬","아버지, 다 안 나으셨잖아요."],
+      ["석공","그럼 네가 반 해라."],
+      ["휘겸","축은 저 아래 구덩이에 있을 거요. 멀리 던질 물건이 아니니.",{"direction":"look:knight/point"}],
+      ["담허","머리 위를 보게. 매달린 돌은 누구 편도 아닐세.",{"direction":"look:mage/point"}]
+    ],
+    "events": {
+      "stopped": [
+        ["서술","망치 소리가 멎었다."],
+        ["길찬","아버지, 고개 숙이세요!"]
+      ],
+      "axle-again": [
+        ["설오","무겁습니다. 한 번만 더 당기면 나옵니다."]
+      ],
+      "trace-tools": [
+        ["길찬","아버지 연장은 이 자리, 제 건 그 옆. 안 바뀌었네요."]
+      ],
+      "trace-log": [
+        ["기록","첫째 날, 두드림. 둘째 날, 두드림. 셋째 날, 낮까지 두드림."],
+        ["소단","……세고 있었던 거예요? 옆에서?"]
+      ],
+      "trace-plate": [
+        ["담허","청동판이로군. 울림을 나눠 받는 그릇일세. 하나에 몇 사람분인지 새겨 놨어."]
+      ]
+    },
+    "beats": {
+      "axle": [
+        ["서술","축은 부러진 데 하나 없었다. 기름 먹인 천으로 싸여 있었다."],
+        ["휘겸","버린 게 아니오. 다시 쓰려고 둔 거지."],
+        ["석공","……사람 꺼낼 때 말고, 다른 때 쓰려고."]
+      ],
+      "repair:start": [
+        ["석공","길찬아, 반대쪽 받쳐라. 내가 셋을 세마."],
+        ["휘겸","망치 소리를 듣고 올 거요. 저희가 막겠소."]
+      ],
+      "repair:1": [
+        ["서술","쐐기 하나가 제자리에 들어갔다."],
+        ["석공","이만큼이오. 고작 이만큼."]
+      ],
+      "repair:2": [
+        ["서술","벽 너머에서 누군가 두드렸다. 세 번. 쉬었다가, 다시 세 번."],
+        ["길찬","……산 사람이에요."],
+        ["소단","네. 지금, 살아 있어요."]
+      ],
+      "repair": [
+        ["서술","인양틀이 돌았다. 톱니는 하나도 헛돌지 않았다."],
+        ["석공","돌아갈 줄 알았소."],
+        ["석공","사흘 동안 저 소리를 들으면서…… 고장 났다는 말을 믿었소. 내가 만든 걸."],
+        ["서술","길찬이 아버지의 손에서 망치를 받아 들었다."]
+      ]
+    },
+    "outro": [
+      ["휘겸","문을 여시오. 이번에는 늦지 않겠소."],
+      ["석공","우리는 여기서 틀을 돌리겠소. 신호하면, 감아올리리다."]
+    ]
+  }
+}

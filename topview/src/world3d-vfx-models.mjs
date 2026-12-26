@@ -47,8 +47,18 @@ export function elementalModels(refined){
   const shard=new THREE.ConeGeometry(.064,.19,4).translate(0,.015,0);
   const ember=new THREE.OctahedronGeometry(.042,0);
   const metal=new THREE.OctahedronGeometry(.058,0).scale(.62,1.55,.51);
+  // A lump of coal the size of a fist: charred faces, the fire only in some of them.
+  const coal=new THREE.IcosahedronGeometry(.135,0).toNonIndexed().scale(1,.86,.93),heat=new THREE.Color();
+  const paint=[],faces=[0xffc06a,0x3a1a12,0xe0692c,0x4b2016,0x2a1512,0xf08a3c,0x35180f];
+  for(let i=0;i<coal.attributes.position.count;i++){heat.setHex(faces[Math.floor(i/3)*3%7]).toArray(paint,i*3);}
+  coal.setAttribute('color',new THREE.Float32BufferAttribute(paint,3));
+  // The weight at the end of the bell keeper's cord.
+  const plumb=new THREE.LatheGeometry([[0,.13],[.022,.12],[.026,.075],[.052,.02],[.056,-.045],[.040,-.075],[0,-.08]]
+    .map(([r,y])=>new THREE.Vector2(r,y)).reverse(),8);
   return {
     flame:[flightFlame(refined)],
+    coal:[piece(coal,new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false}),false,'none')],
+    plumb:[piece(plumb,new THREE.MeshStandardMaterial({color:0x2c2621,roughness:.62,metalness:.35}))],
     ember:[piece(ember,glow(0xd38541,colors.fire[1],.62),false,'none')],
     frost:[piece(shard,glow(0xa8c2ca,colors.frost[1],.70))],
     fragment:[piece(metal,new THREE.MeshStandardMaterial({color:0xeee0c9,roughness:.69}),true)]
@@ -92,6 +102,7 @@ export function drawFlightElement(draw,kind,row,live,reduced){
     pose.scale.setScalar(s*(profile.size??1));pose.updateMatrix();draw.models[asset].add(pose.matrix,tint);
   };
   const socketAt=q=>{
+    if(profile.kind==='coal')return place(q,vector);
     gourdPose(id,q.t,rotation);
     return vector.copy(socket).multiplyScalar(draw.refined?displayScale.gourd:1).applyQuaternion(rotation).add(place(q,forward));
   };

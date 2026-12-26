@@ -52,7 +52,7 @@ function placeVariant(b,u){
  return v;
 }
 const ROLE_MID={warden:5.5,vanguard:5.5,marksman:4.5,pursuer:4.2,shade:4.0};
-const NOT=new Set(['bat','crow','lantern','ghost','dokkaebibul','hound','human','muyeo','sonmalmyeong','gaekgwi','yagwanggwi','picks','minecart','resonance']);
+const NOT=new Set(['bat','crow','lantern','ghost','dokkaebibul','hound','human','muyeo','sonmalmyeong','gaekgwi','yagwanggwi','picks','minecart','waterwheel','stoneLantern','resonance','keeper']);
 const disabled=()=>G.HONRO_MONSTER_SCALE_DISABLED===true;
 const OFF_STAGES=new Set(); // per-stage switch (stage ids) for measurement or rollback
 const alive=u=>u&&!u.dead&&u.hp>0;

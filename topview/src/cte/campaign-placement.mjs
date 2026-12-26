@@ -1,9 +1,10 @@
-import {campaign as registry} from './campaign-pilot.mjs';
+import {authored as registry} from './campaign-pilot.mjs';
 import {checkBehaviors} from '../monster-behavior.mjs';
 import {readRefuge} from './refuge.mjs';
 import {readBeats} from './beat.mjs';
 import {cteRuntimeMap} from './map.mjs';
 import {buildWorldCollision} from '../world3d-collision.mjs';
+import {stances} from '../resting-stance.mjs';
 
 const escortEvents=['road-pressure','sniper-seen','right-cliff','last-flight'];
 const pointIn=([x,y],[left,top,right,bottom])=>x>=left&&x<=right&&y>=top&&y<=bottom;
@@ -50,7 +51,7 @@ export function cteCampaignMap(packet,manifest,index) {
   for(const id of required)anchor(id);
   if(!manifest.placements['p-archer'])bad('p-archer','설오 출발 소켓이 없습니다.');
   for(const id of Object.values(manifest.placements))anchor(id);
-  const readSites=rows=>Object.fromEntries(Object.entries(rows).map(([id,{site,look,kind,role,elite,level,name,scale,body,altitudeAt,airOffset=1.8}])=>{
+  const readSites=rows=>Object.fromEntries(Object.entries(rows).map(([id,{site,look,kind,role,elite,level,name,scale,body,altitudeAt,airOffset=1.8,stance}])=>{
     if(typeof role!=='string'||!role||kind!==undefined&&typeof kind!=='string')
       bad(id,'기존 배우의 종류와 그룹 ID를 지정하세요.');
     // MONSTER-CORE: every monster site authors its own level (elite = one level higher).
@@ -59,6 +60,7 @@ export function cteCampaignMap(packet,manifest,index) {
     // A named beast may be larger than its kind: body, mass and hit shapes grow with the model.
     if(name!==undefined&&(typeof name!=='string'||!name.trim()))bad(id,'이름을 확인하세요.');
     if(scale!==undefined&&!(monster&&Number.isFinite(scale)&&scale>=.7&&scale<=1.6))bad(id,'몬스터 배율(0.7~1.6)을 확인하세요.');
+    if(stance!==undefined&&(monster||!stances.has(stance)))bad(id,`사람의 자세를 ${[...stances].join(', ')} 가운데서 지정하세요.`);
     if(altitudeAt&&(!Number.isFinite(airOffset)||airOffset<.5||airOffset>8))bad(id,'비행 높이 오프셋을 확인하세요.');
     const at=authored(site,id);
     // What it has its mind on when the battle opens: the body starts out facing that.
@@ -71,7 +73,7 @@ export function cteCampaignMap(packet,manifest,index) {
       if(!(away*m>=.3))bad(id,'바라보는 곳을 자리에서 떨어진 월드 XY로 지정하세요.');
       heading={x:dx/away,y:dy/away};
     }
-    return [id,{...at,kind,role,...(heading?{heading}:null),...(gaze?{gaze}:null),...(elite?{elite}:null),...(monster?{level}:null),...(name?{name}:null),...(scale?{scale}:null),...(body?{body}:null),...(altitudeAt?{airZ:anchor(altitudeAt).z+airOffset}:null)}];
+    return [id,{...at,kind,role,...(heading?{heading}:null),...(gaze?{gaze}:null),...(elite?{elite}:null),...(monster?{level}:null),...(name?{name}:null),...(scale?{scale}:null),...(body?{body}:null),...(stance?{stance}:null),...(altitudeAt?{airZ:anchor(altitudeAt).z+airOffset}:null)}];
   }));
   const legacy=({x,y,z,surfaceId})=>({x:x*map.cell,y:y*map.cell,z,surfaceId});
   const convoy=(manifest.convoy??[]).map((site,index)=>legacy(authored(site,`convoy/${index}`)));
@@ -135,7 +137,7 @@ export function cteCampaignMap(packet,manifest,index) {
   }
   const questDestination=manifest.questDestination;
   if(questDestination)anchor(questDestination.id);
-  return {...map,behaviors:manifest.behaviors,questDestination,meta:{...map.meta,cteCampaign:true},anchors,placements:{...manifest.placements},
+  return {...map,behaviors:manifest.behaviors,vanish:manifest.vanish,questDestination,meta:{...map.meta,cteCampaign:true},anchors,placements:{...manifest.placements},
     actorSites:readSites(manifest.actorSites),spawnSites:readSites(manifest.spawnSites),convoy,waveSites,crossingMarkers,...(refuge&&{refuge}),...(approach&&{approach}),...(guards&&{guards}),...(voices&&{voices}),...(beats&&{beats}),
     campaignPlacement:{...campaign,triggerRadii,eventRounds:manifest.eventRounds??{}}};
 }

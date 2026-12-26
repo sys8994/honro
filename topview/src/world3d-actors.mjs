@@ -18,6 +18,7 @@ import {THREE,GLTFLoader,cloneSkeleton,MeshoptDecoder} from '../characters/world
 import {convoyLanterns} from './convoy-lanterns.mjs';
 import {CARRIED,poseLitterHaul} from './litter-haul.mjs';
 import {ActorMotion,isGaitClip,playable,visualHeading} from './character-motion.mjs';
+import {personalDelay,seatedTalk,stanceClip,stances} from './resting-stance.mjs';
 import {hwigyeomAimPose,hwigyeomReturnPhase,hwigyeomDraw,hwigyeomWeaponOwner,isHwigyeomWave} from './hwigyeom-motion.mjs';
 import {actorBody} from './body.mjs';
 import {actorGeometry,actorIdentity,actorVisualScale,deathGroundOffset,refugeGateGeometry} from './actor-geometry.mjs';
@@ -92,7 +93,7 @@ export function battleModels(packet,party){
 const staticModels=new Set(['refuge_gate','field_stretcher','binding_wood','binding_post','funeral_bier']);
 // Only split shared costumes in the chapters which own those roles. The
 // legacy HPX model and its hit / corpse proxies remain save-compatible.
-const wardrobe={2:{'ally-bokman':'bokman'},6:{'ally-ropeguard':'nowi'}};
+const wardrobe={2:{'ally-bokman':'bokman'},6:{'ally-ropeguard':'nowi'},20:{'npc-child':'npc_child_shod'}};
 // What a rite was tied to keeps its own look when a quest makes it a target.
 const posts={5:{'cliff-cleat':'binding_wood'},8:{'bier-knot-0':'binding_post','bier-knot-1':'binding_post'},10:{'sodan-binding':'binding_wood'}};
 function displayModel(unit,stage){
@@ -107,7 +108,7 @@ function displayModel(unit,stage){
 export function modelKind(unit,battle){
   return displayModel(unit,battle.honroStage);
 }
-const loop=name=>name==='Idle'||name==='Walk'||name==='Run'||name==='AirLoop'||name==='RestIdle'||name==='Talk';
+const loop=name=>name==='Idle'||name==='Walk'||name==='Run'||name==='AirLoop'||name==='RestIdle'||name==='Talk'||stances.has(name)||seatedTalk.has(name);
 const aimDrawStart={seolo:.61,damheo:.80,hwigyeom:.80,sodan:.80};
 
 // Concealed spirits must never reveal target information. A visible spirit's
@@ -116,6 +117,7 @@ export function actorFeedbackStyle(u,e,scene,forecast){
   const spirit=u.spiritHidden&&!scene?.cutscene;
   if(spirit&&!e.playerSpiritVisible(u))return 'concealed';
   if(u.dead)return null;
+  if(u.tvSoul)return 'soul';
   const sightSpirit=!scene?.cutscene&&scene?.spiritViewing&&u.side===1&&
     (spirit||['ghost','shade','lantern'].includes(u.honroType));
   // 연혈's life cost puts the caster in the forecast. Painted as a predicted
@@ -491,6 +493,18 @@ class WorldActors extends ActorMotion {
 
   restorePose(entry){entry.motionPose?.restore();}
 
+  // Wheels turn by the ground that passes under them, whoever moves the body.
+  rollWheels(entry,kind){
+    const spec=this.manifest[kind].rolling;
+    if(!spec)return;
+    const {position,rotation,scale}=entry.root,last=entry.rolled??={x:position.x,z:position.z,angle:0};
+    const dx=position.x-last.x,dz=position.z-last.z;
+    if(Math.hypot(dx,dz)<1.5)last.angle=(last.angle+(dx*Math.sin(rotation.y)+dz*Math.cos(rotation.y))/(spec.radius*scale.x))%(Math.PI*2);
+    last.x=position.x;last.z=position.z;
+    entry.wheels??=spec.bones.map(name=>entry.rig.getObjectByName(name));
+    for(const wheel of entry.wheels)wheel?.rotateX(last.angle);
+  }
+
   // The position this renderer shows for the current display fraction. A
   // camera that follows the authoritative 30 Hz position instead moves in
   // steps against the interpolated body it is looking at.
@@ -706,13 +720,19 @@ class WorldActors extends ActorMotion {
     if(entry.feedback===style)return;
     entry.feedback=style;
     // Spirit intensity varies with each actor's position.
-    const cache=style==='spirit'||style==='sightSpirit'||style==='remnant'
+    const cache=style==='spirit'||style==='sightSpirit'||style==='remnant'||style==='soul'
       ?((entry.pulses??={})[style]??=new Map()):this.feedbackMaterials[style];
     const styledMaterial=material=>{
       if(!cache.has(material)){
         const variant=carryRebirth(material,material.clone());
         if(style==='remnant'){
           variant.transparent=true;
+        }else if(style==='soul'){
+          // Someone who has already died and is still standing here. Paler than
+          // the living, and a little of what is behind shows through.
+          variant.color?.lerp(new THREE.Color('#aebfc6'),.5);
+          variant.emissive?.set('#5d7480');variant.emissiveIntensity=.42;
+          variant.transparent=true;variant.opacity=(variant.opacity??1)*.7;
         }else if(['concealed','spirit','sightSpirit','spiritForecast','sightSpiritForecast'].includes(style)){
           const sight=style==='sightSpirit'||style==='sightSpiritForecast';
           const predicted=style==='spiritForecast'||style==='sightSpiritForecast';
@@ -1125,7 +1145,8 @@ class WorldActors extends ActorMotion {
       const blocking=!u.dead&&scene?.cutscene?.actor(u.id);
       let acting;
       if(blocking){
-        acting=sampleCutsceneActor(blocking.state,blocking.time,entry.root.rotation.y);
+        const seat=entry.root.rotation.y;
+        acting=sampleCutsceneActor(blocking.state,blocking.time,seat);
         entry.root.rotation.y=acting.yaw;
         if(acting.offset){
           const {x,y}=acting.offset;
@@ -1149,8 +1170,11 @@ class WorldActors extends ActorMotion {
             const phase=own.time/clips[own.clip];
             subject={clip:own.clip,active:true,phase:own.loop?phase%1:Math.min(.999,phase)};
           }else{
-            const clip=scene.cutscene.speakerId===u.id&&clips.Talk?'Talk':'Idle';
-            subject={clip,active:true,phase:(now/clips[clip])%1};
+            const talking=scene.cutscene.speakerId===u.id,stance=stanceClip(u,clips,talking);
+            const clip=stance??(talking&&clips.Talk?'Talk':'Idle');
+            // Someone who sits or kneels neither turns on the spot nor makes a standing gesture.
+            if(stance){acting.weight=0;entry.root.rotation.y=seat;}
+            subject={clip,active:true,phase:((now+(stance?personalDelay(u.id):0))/clips[clip])%1};
           }
         }
       }
@@ -1171,7 +1195,7 @@ class WorldActors extends ActorMotion {
       // Retain its normal pose only within the light's footprint, and submit it
       // exclusively to the depth pass when outside the color camera.
       const shadowOnly=!inView&&!!scene.shadowAffects?.(this.cullBounds,camera);
-      entry.root.visible=inView||shadowOnly;
+      entry.root.visible=(inView||shadowOnly)&&!scene.cutscene?.gone?.has(u.id);
       if(!entry.root.visible){
         if(entry.idleContact)entry.idleContact.surface=null;
         this.restorePose(entry);
@@ -1251,6 +1275,7 @@ class WorldActors extends ActorMotion {
           if(lowReady)layers.lowReady=1;
         }
         strike=this.setPose(entry,subject,now,layers);
+        this.rollWheels(entry,kind);
         // Until something wakes it, a thing that is held looks at what holds it.
         const hunting=u.side===1&&!acting,held=hunting&&!u.awake&&u.tvGaze?(this.heldPoint??=new THREE.Vector3()).set(u.tvGaze.x,u.tvGaze.z,u.tvGaze.y):null;
         const on=held??(hunting&&u.awake?this.quarry(b,entry):null);
@@ -1381,7 +1406,17 @@ class WorldActors extends ActorMotion {
     this.beastBreath?.update(seconds,scene.canvas?.height);
     poseLitterHaul(this.entries,b,this.models,seconds);
     // Company (rebirth/act1/company.mjs) has a body and no unit.
-    for(const [id,entry] of this.entries)if(!active.has(id)&&!entry.company){
+    for(const [id,entry] of this.entries)if(!active.has(id)&&!entry.ambient&&!entry.company){
+      // A soul that has been let go thins out where it stood.
+      if(entry.feedback==='soul'&&!reduced&&entry.root.visible){
+        if(entry.parted===undefined){
+          entry.parted=seconds;
+          const fx=createDeparture(this.group,'release','#d8d2b4');
+          fx.object.position.copy(entry.root.position);fx.object.scale.copy(entry.root.scale);fx.at=clock;this.departures.add(fx);
+        }
+        const left=1-(seconds-entry.parted)/2.6;
+        if(left>0){for(const material of entry.pulses.soul.values()){material.userData.whole??=material.opacity;material.opacity=material.userData.whole*left*left;}continue;}
+      }
       // Expiry may remove the unit and its body within one simulation tick.
       // Leave just the light in world space, never a cloned actor or a pick.
       if(entry.summonAlive&&!reduced&&entry.root.visible){

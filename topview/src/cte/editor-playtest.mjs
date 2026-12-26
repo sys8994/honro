@@ -1,4 +1,4 @@
-import {campaign as registry} from './campaign-pilot.mjs';
+import {authored as registry} from './campaign-pilot.mjs';
 import {buildCtePacket,cteRevisionPayload,loadCteMap,serializeCteMap} from './map.mjs';
 import {cteActor} from './editor-actors.mjs';
 import {compileRestMetadata,placeMapRest} from '../rest-layout.mjs';
@@ -31,7 +31,7 @@ async function loadRestManifest(stage){
 
 let sourceIndex;
 export async function readEditorCampaign(stage,readManifest=loadRestManifest) {
-  if(!registry.has(stage))throw Error('연결된 1막 장 번호와 전장 ID를 확인하세요.');
+  if(!registry.has(stage))throw Error('연결된 막과 장 번호, 전장 ID를 확인하세요.');
   sourceIndex??=fetch(new URL('../../generated/cte-editor-quest-sources.json',import.meta.url))
     .then(response=>{
       if(!response.ok)throw Error('제작용 캠페인 원천을 불러올 수 없습니다. 정식 빌드를 실행하세요.');

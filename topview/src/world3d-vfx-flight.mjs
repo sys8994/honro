@@ -27,7 +27,8 @@ export const flightProfiles={
   O01:veil(2,.43,2),O02:veil(1.8,.25),O03:veil(1.8,.27),O04:veil(1.5,.18),
   O05:veil(2,.34,2),O06:paper,O07:paper,O08:{...paper,tau:.38},O09:{...paper,tau:.38},O10:paper,
   O11:{...paper,tau:.40},O12:veil(1.6,.23),O13:veil(.45,.16,0),O14:veil(.45,.20,0),
-  O15:veil(.40,.16,0),O16:veil(1.6,.245)
+  O15:veil(.40,.16,0),O16:veil(1.6,.245),
+  H2STONE:make('coal',.62,.15,.46,0xa85a38),H2KEEPER:make('plumb',.75,.085,.92,0x14100f)
 };
 const noFlight=new Set(['waveRing','skyWait','microWait','ironEmitter','microEmitter','scope','concentrate']);
 const spiritChild=veil(1.5,.22);
@@ -55,7 +56,7 @@ export function flightProfile(p,enabled=true){
 }
 export const flyPalette={
   M02:{kind:'frost',binding:0x91afad}, M04:{kind:'storm',binding:0x627d9b}, M05:{kind:'storm',binding:0x627d9b},
-  M06:{kind:'fire',binding:0xa9583d}, M13:{kind:'fire',binding:0xa9583d}
+  M06:{kind:'fire',binding:0xa9583d}, M13:{kind:'fire',binding:0xa9583d}, H2STONE:{kind:'fire'}
 };
 export {arrowForm} from './world3d-vfx-scale.mjs';
 export const traceKey=(p,part)=>part===undefined?p.id:`${p.id}:${part}`;

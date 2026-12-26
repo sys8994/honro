@@ -106,6 +106,32 @@ function objectivePhases(stage, field, settlementRounds, protectionTurns) {
   }
 }
 
+// Act 2 authors its own steps. The plan keeps their order, words and places;
+// whether one is done is asked of the journey itself.
+const journeyRole={interact:'object',rescue:'rescue',hold:'protect',reach:'destination',escort:'protect',destroy:'destructible',defeat:'hostile',clear:'hostile',when:'object'};
+export function journeyQuestPlan(steps,placed,prefix){
+  const fail=(id,message)=>{throw Error(prefix+' / '+id+' · '+message);};
+  const phases=[];
+  let group;
+  for(const s of steps){
+    if(s.optional)continue;
+    const role=s.role??journeyRole[s.kind],title=s.title??s.label,sited=s.kind!=='clear'&&!s.nowhere;
+    if(!role||!questRoles[role])fail(s.id,'미등록 목표 유형 '+s.kind);
+    if(!title?.trim())fail(s.id,'공개 이름이 필요합니다.');
+    const sites=[s.at??[]].flat();
+    if(sited&&!sites.length&&!placed(s.id)&&!placed(s.target))fail(s.id,'지지면이 있는 소켓이 필요합니다.');
+    for(const id of sites)if(!placed(id))fail(s.id,'지지면이 있는 소켓이 필요합니다: '+id);
+    if(s.kind==='hold'&&!(s.rounds>0))fail(s.id,'양의 실제 진행 수치가 필요합니다.');
+    const row={id:s.id,type:'journey',ref:sited?{kind:'marker',id:s.id}:undefined,title,condition:s.hint??'',
+      role,feedbackRole:role,name:s.label,input:['interact','rescue'].includes(s.kind)?s.verb??'살피기':undefined,
+      requiredClass:s.requiredClass,target:s.target,reach:['reach','escort'].includes(s.kind)?s.radius??3.2:undefined};
+    if(s.parallelGroup&&s.parallelGroup===group)phases.at(-1).push(row);else phases.push([row]);
+    group=s.parallelGroup;
+  }
+  if(!phases.length)fail('progress','진행 단계가 없습니다.');
+  return phases;
+}
+
 /** Resolve a typed condition against the sources that actually own placement. */
 export function compileQuestPlan(phases, field, prefix='캠페인 목표', canRead) {
   const seen=new Set();

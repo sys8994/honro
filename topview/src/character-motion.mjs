@@ -4,6 +4,7 @@ import {poseOf} from './actors.mjs';
 import {center} from './terrain.mjs';
 import {actorBaseScale,actorIdentity,corpseHeading} from './actor-geometry.mjs';
 import {hwigyeomAction,hwigyeomSpinFollow} from './hwigyeom-motion.mjs';
+import {personalDelay,stanceClip} from './resting-stance.mjs';
 
 const kinds={archer:'seolo',mage:'damheo',knight:'hwigyeom',occultist:'sodan'};
 const speed={seolo:2.71,damheo:2.45,hwigyeom:2.70,sodan:2.68};
@@ -416,17 +417,18 @@ export class ActorMotion {
     const heading=visualHeading(u,warning,motion,-1);
     const h=projection.forward(heading.x,heading.y);
     const bearing=-Math.atan2(h.x,h.y)/(Math.PI/4);
-    const hpx=world?.hpx,pose=world?.strolling&&!u.dead?'walk':poseOf(u,false,active===u.id,hpx);
+    // The story moves a body itself, so HPX reports no gait for it.
+    const hpx=world?.hpx,staged=!u.dead&&!!hpx&&u.honroScenePose?.kind==='move',pose=staged||world?.strolling&&!u.dead?'walk':poseOf(u,false,active===u.id,hpx);
     const family=this.manifest[kind].creatureFamily;
     const flight=hpx?.flying&&(hpx.locomoting||hpx.command?.controlled&&hpx.command.achieved>0);
     const launch=this.launches.get(u.id);
     const recentlyFired=launch&&launch.age<(clips.Attack??0);
-    const walking=pose==='walk'&&world?.hpx?.ground&&!world.hpx.locomoting&&!world.strolling;
+    const walking=!staged&&pose==='walk'&&world?.hpx?.ground&&!world.hpx.locomoting&&!world.strolling;
     const wanted=pose==='dead'||pose==='hurt'?pose:warning?'prepare':recentlyFired?'attack':
       flight?'walk':walking||u.summoned&&(pose==='attack'||pose==='recover')?'idle':pose;
     const struck=u.beastAction?.struck;
     const phaseAt=(clip,elapsed)=>Math.max(0,Math.min(1,elapsed/(clips[clip]??1)));
-    const last=this.playerState.get(u.id),stride=world?.gait??hpx?.gait??u.tvStride??0;
+    const last=this.playerState.get(u.id),stride=staged?(u.tvStride??0)/112.5:world?.gait??hpx?.gait??u.tvStride??0;
     // HPX gait is world travel. A scaled light rig also has a scaled step.
     const scale=this.manifest[kind].lightHumanoid||family==='quadruped'?actorBaseScale(u):1;
     const distance=(last?.distance??0)+Math.max(0,stride-(last?.stride??stride))*(hpx?1:Math.hypot(h.x,h.y/.5)/40)/scale;
@@ -439,13 +441,25 @@ export class ActorMotion {
       state.echoAt=launch?seconds-launch.age:last?.echoAt;
     }
     this.playerState.set(u.id,state);
-    const physical=physicalPose(u,state.physical,clips,motion,world);
+    // A mass thrown at its lane by its own impulse is attacking, not reeling from a blow.
+    const charging=!u.dead&&u.honroMonsterState?.charge;
+    const physical=charging?null:physicalPose(u,state.physical,clips,motion,world);
     if(physical)return {id:u.id,kind,...physical,physical:true,active:u.id===active};
+    if(charging){
+      state.chargeAt??=seconds;
+      const since=seconds-state.chargeAt;
+      return since<clips.Attack?{id:u.id,kind,clip:'Attack',phase:since/clips.Attack,yaw:yaw(bearing),active:active===u.id}:
+        {id:u.id,kind,clip:'Walk',phase:wrap(since/clips.Walk),yaw:yaw(bearing),active:active===u.id};
+    }
+    delete state.chargeAt;
     const t=seconds-state.at;
     const lag=world?.time===undefined?0:hpx.time-world.time;
     const beastAge=Math.max(0,(u.beastAction?.elapsed??0)-lag);
-    let clip='Idle',phase=wrap((seconds+(u.id.length%7)*.19)/clips.Idle);
+    const stance=stanceClip(u,clips);
+    let clip=stance??'Idle',phase=wrap((seconds+(u.id.length%7)*.19+(stance?personalDelay(u.id):0))/clips[clip]);
     if(wanted==='walk'){
+      // Whoever sat, worked or wept has got up. A new stance is set again by the story.
+      if(u.tvStance)u.tvStance=null;
       clip='Walk';phase=flight?wrap(seconds/clips.Walk):wrap(distance/(this.manifest[kind].strideM??.7));
     }else if(wanted==='prepare'){
       clip='Prepare';
@@ -457,7 +471,7 @@ export class ActorMotion {
       phase=u.beastAction?Math.max(struck ? .49 : 0,Math.min(1,(beastAge-.42)/.22)):phaseAt(clip,recentlyFired?launch.age-lag:t);
     }else if(wanted==='recover'){
       clip='Recover';phase=u.beastAction?clamp((beastAge-.64)/.42,0,1):phaseAt(clip,t);
-    }else if(wanted==='hurt'||wanted==='dead'){
+    }else if(wanted==='dead'||wanted==='hurt'&&!stance){
       clip=wanted==='hurt'?'Hurt':'Death';phase=phaseAt(clip,t);
     }
     if(!warning&&wanted!=='hurt'&&wanted!=='dead'){

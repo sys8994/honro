@@ -58,7 +58,7 @@ function directed(app,lines,options){
  const d=G.HonroStoryDirection?.build(app,lines,options);if(!d)return{lines,options};
  if(G.HonroTopview?.cutscenes?.authored(app,lines,options)){
   // A card owns the picture; who comes, goes and where they stand stays with the row.
-  const kept=step=>step.reveal||['move','place','field-evidence'].includes(step.type);
+  const kept=step=>step.reveal||step.card||['move','place','field-evidence'].includes(step.type);
   d.head=d.head.filter(kept);
   if(app.engine.b.honroStage===1)for(const step of d.head)if(step.reveal)step.caption='나무꾼이 바위 밑 그늘에서 몸을 내민다.';
   d.cues=d.cues.map((steps,i)=>G.HonroTopview.cutscenes.authored(app,[lines[i]],options)?
@@ -110,7 +110,9 @@ function move(app,s,step,dt,skip){
  if(u.airborne||u.jumping||Math.abs(u.vy||0)>3)return 'actor-airborne';
  if(b.honroTopview&&G.HonroTopview.storyWalk){
   const target=s.results[s.cursor]?.target||{...to};s.results[s.cursor]??={target};
-  return G.HonroTopview.storyWalk(app,u,target,dt,skip,step.speed||440);
+  const reached=G.HonroTopview.storyWalk(app,u,target,dt,skip,step.speed||440);
+  if(reached)delete u.honroScenePose;else u.honroScenePose={kind:'move',time:(s.elapsed+dt*1000)/1000};
+  return reached;
  }
  const distance=to.x-u.x,max=step.maxDistance||800;
  if(Math.abs(distance)>max)return 'route-too-long';
@@ -142,7 +144,7 @@ function apply(app,s,step,skip=false,dt=0){
   return true;
  }
  if(step.type==='field-evidence'){G.HonroEvidenceQuests?.animateField(app,step,skip?1:Math.min(1,(s.elapsed+dt*1000)/(step.duration||1)));return skip||s.elapsed+dt*1000>=(step.duration||0);}
- if(step.type==='move'){const status=move(app,s,step,dt,skip);if(status){s.results[key]={...s.results[key],status};return true;}return skip||s.elapsed>Math.max(3000,(step.duration||600)*3);}
+ if(step.type==='move'){const late=step.card&&s.elapsed>step.duration*3;const status=move(app,s,step,dt,skip||late);if(late&&!status)return true;if(status){s.results[key]={...s.results[key],status};return true;}return skip||s.elapsed>Math.max(3000,(step.duration||600)*3);}
  if(step.type==='look'&&step.actor){const u=actor(b,step.actor),p=point(b,step.at,s.context);if(alive(u)){if(p&&p.x!==u.x){const facing=Math.sign(p.x-u.x);if(facing!==u.facing&&Number.isFinite(u.angle))u.angle=180-u.angle;u.facing=facing;}if(step.pose)u.honroScenePose={kind:step.pose,time:(s.elapsed+dt*1000)/1000};}}
  return skip||s.elapsed+dt*1000>=(step.duration||0);
 }

@@ -30,6 +30,18 @@ test('battle preload resolves authored guests, waves and training separately',as
     if(stage===3)assert.ok(list.includes('ferry_warden')&&list.includes('bat'));
     if(stage===5)assert.ok(list.includes('shade'));
   }
+  for(let stage=11;stage<=20;stage++){
+    const path='../editable/cte/act2-'+String(stage-10).padStart(2,'0')+'/campaign.json';
+    const manifest=await json(path).catch(error=>{if(error.code==='ENOENT')return null;throw error;});
+    if(!manifest)continue;
+    const list=battleModels({campaign:{manifest,stage}});
+    for(const kind of list)assert.ok(catalog[beastSpecies(kind)],`${stage}: ${kind}`);
+    for(const [id,{role,stance}] of Object.entries(manifest.actorSites))if(/^(?:npc|cave-resident)-/.test(id)){
+      const model=modelKind({id,role},{honroStage:stage});
+      if(stance)assert.ok(catalog[model].clips[stance],`${stage}: ${id} has no ${stance}`);
+      assert.ok(list.includes(model)&&catalog[model].npc,`${stage}: ${id} is drawn as ${model}`);
+    }
+  }
   const practice=battleModels({campaign:{mode:'practice',stage:1}});
   for(const kind of ['summon_host','shade','warden','lantern','sodan'])assert.ok(practice.includes(kind));
   assert.deepEqual(battleModels({editorActors:[{actor:{model:'crow'}}]}),['crow']);

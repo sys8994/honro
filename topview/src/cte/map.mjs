@@ -697,7 +697,7 @@ function addStructures(rows,mesh,collision,water,cellMeters,claim,attempt,candid
       id,'timber strength must be in [0,1]');
     const style=CAVE_BRIDGE_STYLES[row.style];
     const kind=row.kind==='bridge'?'deck':row.kind;
-    const material=row.style==='granite'?'caveDeckStone':style?(style.rails==='stone'?'caveDeckStone':'caveDeckTimber'):row.kind==='bridge'?'cteDeck':kind;
+    const material=row.style==='granite'?'caveDeckStone':style?(style.stone||style.rails==='stone'?'caveDeckStone':'caveDeckTimber'):row.kind==='bridge'?'cteDeck':kind;
     const treads=[];
     for(let i=0;i<count;i++) {
       const from=len*i/count,to=len*(i+1)/count;
@@ -926,10 +926,16 @@ function resolveCteSupport({vegetationPose,terrainPose,projectileHull,blockingHe
     ...(prop?{visual:doodadVisual(prop,scale,row)}:{}),...(foundations?{foundations}:{})};
 }
 
+// A closed and an open door, a hung and a seated bell: `state:{flag,is}` rows
+// of one flag with different values never stand at the same time.
+const stateValues=({is=true})=>Array.isArray(is)?is:[is];
+export const exclusiveStates=(a,b)=>!!a?.state&&!!b?.state&&a.state.flag===b.state.flag&&
+  !stateValues(a.state).some(v=>stateValues(b.state).includes(v));
+
 export function validatePlacementOverlap(placed,others) {
   const {id,x,y}=placed;
   for(const other of others)
-    if(other.id!==id)check(!placementsConflict(placed,other),
+    if(other.id!==id&&!exclusiveStates(placed,other))check(!placementsConflict(placed,other),
       id,`footprint overlaps ${other.id} at (${x}, ${y})`);
   return placed;
 }
@@ -1306,6 +1312,8 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache,adaptiveSta
     if(macro){macroFaces+=faces.length;check(macroFaces<=220000,body.id,'macro terrain triangle budget exceeded; reduce density or size');}
     check(body.embed===undefined||body.embed===true,body.id,'embed must be true or omitted');
     check(body.scenic===undefined||body.scenic===true&&!body.embed,body.id,'scenic must be true (and not embedded) or omitted');
+    // A cave roof: drawn, solid to shots and bodies, and nothing ever stands on it.
+    check(body.overhead===undefined||body.overhead===true&&body.embed===true,body.id,'overhead must be true (and embedded) or omitted');
     if(body.scenic){
       // WORLDCRAFT scenery: visible far rock beyond the collision grid. Keeping it
       // outside the terrain bounds means nothing can walk into or shoot through it.
@@ -1367,7 +1375,7 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache,adaptiveSta
         body.id,'terrain body overlaps the ritual grotto');
       const [a,b,c]=face;
       const up=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])>EPS;
-      mesh.triangle('terrainBody',body.id,body.id,up,face,'rock',null,body.id+'/body/'+i);
+      mesh.triangle('terrainBody',body.id,body.id,up&&!body.overhead,face,'rock',null,body.id+'/body/'+i);
     }
   }
   const cliffs=addCliffs(geometry,mesh);
@@ -1476,6 +1484,7 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache,adaptiveSta
       ...(patches.length>1?{volumeRegions:patches.map(({volume,samples,seamEdges})=>({id:volume.id,cells:volume.cells,samples,seamEdges}))}:{})}:
       bodies.some(b=>!b.scenic)?{terrainBodyIds:bodies.filter(b=>!b.scenic).map(b=>b.id)}:{}),
     ...(bodies.some(b=>b.embed)?{embeddedBodyIds:bodies.filter(b=>b.embed).map(b=>b.id)}:{}),
+    ...(bodies.some(b=>b.overhead)?{overheadBodyIds:bodies.filter(b=>b.overhead).map(b=>b.id)}:{}),
     ...(depthPolicy?{waterDepthLimit:WATER_DEPTH_LIMIT,deepWater}:{})};
   const hasStructuralFaces=terrainCollision&&(links.length||falls.length);
   const collision=!terrainCollision?cachedDraft(memo,'terrainCollision',terrainInputs,()=>collisionFor(mesh,bounds,grid)):

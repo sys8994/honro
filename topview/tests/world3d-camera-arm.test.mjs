@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {cameraArm,rearArtilleryEye} from '../src/world3d-view.mjs';
-import {createCameraCutaway,tacticalCutawayTarget,layeredCameraFloor,observedLayer,openSky,structuralTerrain,structureBetween,tacticalArmReach,tacticalClearTilt} from '../src/world3d-camera-cutaway.mjs';
+import {createCameraCutaway,tacticalCutawayTarget,layeredCameraFloor,observedLayer,openSky,structuralTerrain,structureBetween,tacticalArmReach,tacticalClearTilt,tacticalRoofTilt,roofRest,roofLeast} from '../src/world3d-camera-cutaway.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {artilleryCameraPitch,cameraSeesBody,actingFieldUnit,actingMarkerAnchor,unitAt} from '../src/tactical-camera.mjs';
 import {followField} from '../src/field-camera.mjs';
@@ -558,4 +558,16 @@ test('the view of a result belongs to whoever was hit, or to nobody when the pla
   assert.equal(unitAt(e,middle(near)),near);
   assert.equal(unitAt(e,middle(far)),far);
   assert.equal(unitAt(e,{x:400,y:900}),undefined);
+});
+
+test('under a roof the arm lies down as far as it must, and climbs only a wall close behind',()=>{
+  const deg=v=>v*Math.PI/180;
+  assert.equal(tacticalRoofTilt(()=>1,deg(42)),roofRest);
+  // A ceiling that lets nothing steeper than 20 degrees through.
+  const low=tacticalRoofTilt(p=>p<=deg(20)?1:.4,deg(42));
+  assert.ok(low<=deg(20)&&low>=roofLeast);
+  // A wall right behind, a ceiling some metres up.
+  assert.ok(tacticalRoofTilt(p=>Math.min(1,.05+Math.max(0,p-deg(30))*.7),deg(42))>deg(60));
+  // A focus inside rock keeps the pitch at rest.
+  assert.equal(tacticalRoofTilt(()=>null,deg(42)),roofRest);
 });

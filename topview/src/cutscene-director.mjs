@@ -1,4 +1,5 @@
 import {act1Cutscenes} from './act1-cutscenes.mjs';
+import {act2Cutscenes} from './act2-cutscenes.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {fieldZoom} from './perspective.mjs';
 import {center} from './terrain.mjs';
@@ -8,12 +9,15 @@ const clamp=value=>Math.max(0,Math.min(1,value));
 const ease=value=>{const t=clamp(value);return t*t*(3-2*t);};
 const living=unit=>unit&&!unit.dead&&unit.hp>0;
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-const cards=Object.entries(act1Cutscenes).map(([id,card])=>({...card,id}));
 const byStage=new Map();
-for(const card of cards){
+export function addCard(card){
   if(!byStage.has(card.stage))byStage.set(card.stage,[]);
   byStage.get(card.stage).push(card);
 }
+for(const [id,card] of Object.entries({...act1Cutscenes,...act2Cutscenes}))addCard({...card,id});
+// The state of the act-2 journey: a bare flag is on, `is` names one state.
+const flagged=(b,{flag,is})=>{const value=b.honroJourney?.flags?.[flag]??false;return is===undefined?!!value:value===is;};
+const holds=(when,b,options,meta)=>!when||(typeof when==='function'?when(b,options,meta):flagged(b,when));
 const specific=(meta,source)=>source&&meta.rowId?.startsWith(source+':');
 const owns=(card,meta={})=>specific(meta,card.source)||card.extra?.includes(meta.rowId)||
   Object.keys(card.related||{}).some(source=>specific(meta,source))||card.story?.includes(meta.storyId);
@@ -24,12 +28,13 @@ function cardFor(b,stage,line,options){
   if(canonical&&(!canonical.source||!meta.rowId||owns(canonical,meta)))return canonical;
   return candidate.find(card=>{
     const nativeSource=options.after==='entry'?`${stage}.story`:options.after==='outcome'?`${stage}.outro`:null;
-    return (owns(card,meta)||card.source&&card.source===nativeSource)&&(!card.when||card.when(b,options,meta));
+    return (owns(card,meta)||card.source&&card.source===nativeSource)&&holds(card.when,b,options,meta);
   });
 }
 
 function target(engine,ref,context,shot=false){
   if(!ref)return null;
+  if(Array.isArray(ref.at))return {world:{x:ref.at[0],y:ref.at[1],z:ref.at[2]}};
   const b=engine.b,id=ref.actor?.startsWith('$')?context[ref.actor.slice(1)]:ref.actor;
   if(id){
     const u=engine.unit(id)||b.honroConvoyActors?.find(unit=>unit.id===id)||
@@ -47,11 +52,16 @@ function target(engine,ref,context,shot=false){
       const p=engine.combat3d.waterfall?.target;
       return p&&{world:{...p,z:p.z+1.1}};
     }
-    const p=markerId?b.honroMarkers?.find(m=>m.id===markerId):
+    let p=markerId?b.honroMarkers?.find(m=>m.id===markerId):
       at==='$gate'?G.HonroSodanWithdrawal.gate(b):
       space?.map.anchors[at]&&space.point(at);
-    if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y))return {...p,
-      world:engine.combat3d.toWorld(p.x,p.y,0,p.surfaceId??p.support,Number.isFinite(p.z)?p.z+.003:Infinity)};
+    // The floor the card names, where another lies over or under the anchor.
+    if(p&&(ref.surfaceId||Number.isFinite(ref.z)))
+      p=space.surface({x:p.x,y:p.y,...(ref.surfaceId&&{surfaceId:ref.surfaceId}),...(Number.isFinite(ref.z)&&{z:ref.z+.5})})??p;
+    if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y)){
+      const world=engine.combat3d.toWorld(p.x,p.y,0,p.surfaceId??p.support,Number.isFinite(p.z)?p.z+.003:Infinity);
+      return {...p,world:ref.lift?{...world,z:world.z+ref.lift}:world};
+    }
   }
   return null;
 }
@@ -87,8 +97,8 @@ function block(engine,action,context){
   const {u,world}=actor,to=aim?.world;
   const angle=to&&distance(to,world)>.04?Math.atan2(to.x-world.x,to.y-world.y):null;
   const step=localStep(engine,u,world,to,action.step);
-  const {pose,clip,rest,seated,hold,loop}=action;
-  return {id:u.id,angle,step,pose,clip,rest,seated,hold,loop};
+  const {pose,clip,rest,seated,hold,still,loop}=action;
+  return {id:u.id,angle,step,pose,clip,rest,seated,hold,still,loop};
 }
 
 function direction(a,b){return Math.atan2(Math.sin(b-a),Math.cos(b-a));}
@@ -103,7 +113,7 @@ export function sampleCutsceneActor(block,time,baseAngle){
     if(time>=1.24){heading+=Math.PI*ease((time-1.24)/.34)*(1-ease((time-2.15)/.32));progress=1-ease((time-1.56)/.62);walk=1-progress;}
     else {progress=ease((time-.40)/.58);walk=progress;}
   }
-  const weight=ease((time-(step ? .82 : .19))/.42)*(1-ease((time-(step ? 1.32 : 1.10))/.4));
+  const weight=ease((time-(step ? .82 : .19))/.42)*(block.still?1:1-ease((time-(step ? 1.32 : 1.10))/.4));
   return {yaw:baseAngle+direction(baseAngle,heading)*turning,pose,weight,
     offset:step&&{x:step.dx*progress,y:step.dy*progress},
     stride:step&&progress>0&&progress<1?walk*step.travel:null};
@@ -147,10 +157,13 @@ export class Director {
     this.index=index;this.motionTime=0;this.lastTick=null;this.subtitles=subtitles;
     this.pending=null;
     this.actors.clear();
-    if(!revisited&&!app.storyHistoryOpen&&(beat?.sound||beat?.foley)&&this.dialogue?.cutsceneSound!==index){
+    // Whoever has left by this line is not in its picture.
+    this.gone=new Set(card.beats.filter(b=>b.at<=index).flatMap(b=>(b.gone??[]).map(ref=>ref.actor)));
+    if(!revisited&&!app.storyHistoryOpen&&(beat?.sound||beat?.foley||beat?.bell!=null)&&this.dialogue?.cutsceneSound!==index){
       this.dialogue.cutsceneSound=index;
       if(beat.sound)app.audio?.play(beat.sound);
-      else app.audio?.skills?.ui?.(beat.foley);
+      if(beat.bell!=null)globalThis.HonroMukjongAudio?.toll(app,beat.bell);
+      if(beat.foley)app.audio?.skills?.ui?.(beat.foley);
     }
     // Whoever this line sets down somewhere stands there before anyone turns.
     if(!revisited)G.HonroStoryStaging?.lineStart?.(app);
@@ -165,7 +178,7 @@ export class Director {
         else if(kept&&(pose||clip))kept.until??=this.clock;
       }
     }
-    this.gate=revisited?0:beat?.gate??0;
+    this.gate=revisited?0:beat?.gate??0;this.until=revisited?null:beat?.until;
     // A wordless row holds its picture that long and goes on by itself.
     this.silent=row?.silent??0;
     this.cueShot=!revisited&&beat?.next?{at:beat.after,shot:beat.next}:null;
@@ -202,12 +215,18 @@ export class Director {
     // never comes to rest, and is left in mid-stride for the rest of the talk.
     if(this.dialogue)this.scene.motionTime=(this.scene.motionTime??0)+dt;
     if(this.cueShot&&this.motionTime>=this.cueShot.at){this.setShot(this.cueShot.shot);this.cueShot=null;}
-    if(this.pending&&this.motionTime>=this.gate&&!this.ownerMoving()){const next=this.pending;this.pending=null;next();}
+    if(this.pending&&this.settled()){const next=this.pending;this.pending=null;next();}
     else if(this.silent&&this.motionTime>=this.silent&&!this.ownerMoving()){this.silent=0;G.HonroStory.next(this.app);}
   }
 
+  // The words wait for the picture, never for good.
+  settled(){
+    return this.motionTime>=this.gate&&!this.ownerMoving()&&
+      (!this.until||this.motionTime>=(this.until.max??5)||flagged(this.app.engine.b,this.until));
+  }
+
   ready(next){
-    if(this.motionTime>=this.gate&&!this.ownerMoving())return true;
+    if(this.settled())return true;
     this.pending=next;return false;
   }
 
@@ -270,7 +289,7 @@ export class Director {
     const away=(mid.x-far.x)*-x.y+(mid.y-far.y)*x.x<0?-1:1;
     for(const side of [away,-away]){
       const at=([along,back,up])=>({x:mid.x+x.x*along-x.y*back*side*room,y:mid.y+x.y*along+x.x*back*side*room,z:mid.z+up});
-      const lens=at(eye),floor=engine.combat3d.support(lens.x,lens.y,lens.z+2);
+      const lens=at(eye),floor=engine.combat3d.support(lens.x,lens.y,lens.z+2,this.card.stage>10?face=>face.landable:undefined);
       if(floor&&floor.z+.5>lens.z||engine.sweepTerrain({...mid,z:mid.z+1.3},lens,.2))continue;
       return p=>{const q=at(p);return new THREE.Vector3(q.x,q.z,q.y);};
     }
@@ -371,6 +390,15 @@ export function installCutsceneDirector(product){
       if(!enabled(app))return false;
       const b=app.engine.b;
       return lines.some(line=>cardFor(b,b.honroStage,line,options));
+    },
+    // The steps an act-2 card gives its people on this line. They run as cues of
+    // the story, so a skip or a saved battle finds them where they were going.
+    steps(app,lines,index,options){
+      if(!enabled(app))return [];
+      const b=app.engine.b,card=cardFor(b,b.honroStage,lines[index],options);
+      if(!card?.beats.some(beat=>beat.walk)||!owns(card,lines[index][2]))return [];
+      const at=bibleIndex(card,{...options,lines,index});
+      return card.beats.find(beat=>beat.at===at)?.walk??[];
     },
     display(app,row,controls,{stage=false}={}){
       if(!enabled(app))return false;

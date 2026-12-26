@@ -7,7 +7,7 @@ import {buildCtePacket} from '../src/cte/map.mjs';
 import {compareA4,directory} from './cte-a4-versions.mjs';
 import {featureChains} from '../src/cte/adaptive-features.mjs';
 import {streamSeed} from '../src/cte/fall-flow.mjs';
-import {matchesCteCampaignPacket,CTE_CAMPAIGN} from '../src/cte/campaign-pilot.mjs';
+import {matchesCteCampaignPacket,campaign} from '../src/cte/campaign-pilot.mjs';
 import {loadCteEditorField} from '../src/cte/editor-playtest.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {hash} from './fixtures/cte-a-metrics.mjs';
@@ -161,7 +161,7 @@ for(const stage of selected.length?selected:chapters){
   assert.deepEqual(p.cte.voidMask,a.cte.voidMask);
   assert.deepEqual(p.hydrology?.diagnostics,a.hydrology?.diagnostics);
   assert.deepEqual(p.cte.links,a.cte.links);
-  const saved=data=>({tvCteCampaign:CTE_CAMPAIGN,honroStage:+stage,tvCteMapId:data.cte.mapId,
+  const saved=data=>({tvCteCampaign:campaign.entry(+stage).campaign,honroStage:+stage,tvCteMapId:data.cte.mapId,
     tvElevationRevision:data.elevationRevision,tvCteBindingRevision:data.campaign.bindingRevision});
   assert.ok(matchesCteCampaignPacket(saved(p),p)&&!matchesCteCampaignPacket(saved(a),p));
   for(const [k,positions] of Object.entries(p.surfaces))assert.equal(p.surfaceFields[k].length,positions.length/3*4);

@@ -10,6 +10,10 @@ const groups={
   // The pass (rebirth/m1): a roped stack any arrow lets go, and the path lamps
   // nothing breaks. A fire in a ring of stones is as low and as lasting.
   logpile:['log-pile'],lantern:['pass-lamp','watch_fire'],
+  // Act 2: a spirit cord on its stake.
+  knot:['act2-knot'],
+  // Stone that somebody hung up and left: the rope is what gives.
+  hung:['act2-hung-rock-high','act2-stone-gate-weight'],
   plank:['cargo_crate','cargo','cut-log','stump'],logs:['firewood-stack','deadfall','rice_rick'],brush:['rice_stook','scarecrow','jige_load'],pottery:['cave-jar'],
   sack:['cargo_basket','cargo_sack'],lamp:['stone_lantern'],cairn:['seonang-cairn'],
   house:['hut','shed','cave-lean-house','water_mill'],stockade:['palisade'],timber:['lookout','pier','grain_cart','broken_pier','tavern-daybed','cave-timber-gateway','bell_rack','well','ruin_gate'],
@@ -18,13 +22,15 @@ const groups={
   ritual:['shrine','ritual_rope','funeral_flags','sacred-zelkova','ancient-guardtree','guardtree']
 };
 const families=new Map(Object.entries(groups).flatMap(([k,list])=>list.map(id=>[id,k])));
-const strength={tree:182,brush:48,stockade:145,fieldstone:232,stone:222,plank:96,logpile:24,logs:107,
+const strength={tree:182,brush:48,stockade:145,fieldstone:232,stone:222,plank:96,logpile:24,knot:24,hung:24,shade:6,logs:107,
   pottery:43,sack:61,lamp:205,cairn:137,house:244};
-const stone=new Set(['stone','outcrop','lamp','lantern','cairn','granite','fieldstone']);
+const stone=new Set(['hung','stone','outcrop','lamp','lantern','cairn','granite','fieldstone']);
 const material=family=>stone.has(family)?'rock':family==='pottery'||family==='ceramic'?'pottery':
-  ['foliage','sack','brush','seop','ornament'].includes(family)?'brush':'wood';
+  ['foliage','sack','brush','seop','ornament','shade'].includes(family)?'brush':'wood';
 const fixed=/^(rest-|v4-|grove-vow-|ledger-|tavern-)|^(seonang|landing-stone-lantern)$/;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+// Where the stone hangs, in the model: across, forward, height of its foot, girth, tall.
+const aloft={'act2-hung-rock-high':[0,0,4.65,.95,1.8],'act2-stone-gate-weight':[5.55,-.85,7.35,.9,3]};
 const norm=v=>Math.hypot(v.x,v.y,v.z);
 const direction=(v,r,p)=>Math.atan2(v.y||r.y-p.y,v.x||r.x-p.x);
 const base=(id,family,x,y,z,radius,height,scale,protectedSite)=>({
@@ -37,11 +43,12 @@ export function sceneryRows(packet){
   const mounted=new Set((packet.placements??[]).filter(p=>p.mount?.parent&&p.asset!=='tavern-eave-lantern').map(p=>p.mount.parent));
   for(const r of packet.placements??[]){
     if(r.kind!=='doodad')continue;
-    const family=families.get(r.asset)??(r.asset.startsWith('jangseung-')?'timber':null);
+    // `shade-…` only looks like the thing it copies: any touch undoes it.
+    const family=r.id.startsWith('shade-')?'shade':families.get(r.asset)??(r.asset.startsWith('jangseung-')?'timber':null);
     if(!family)continue;
     const size=r.scale??1;
-    const protect=mounted.has(r.id)||fixed.test(r.id)||stage===5&&['lamp','cairn'].includes(family)||
-      stage===8&&family==='house'||family==='stone'&&(r.radius>1.18||size>1.5);
+    const protect=family!=='shade'&&(mounted.has(r.id)||fixed.test(r.id)||stage===5&&['lamp','cairn'].includes(family)||
+      stage===8&&family==='house'||family==='stone'&&(r.radius>1.18||size>1.5));
     const height=family==='tree'?5:family==='house'?3:family==='foliage'?.58:family==='lamp'?1.05:
       family==='ornament'||family==='ceramic'?.28:1.12;
     const radius=family==='tree'?.22*size:Math.max(.14,r.radius??.25);
@@ -49,6 +56,10 @@ export function sceneryRows(packet){
     if(family==='tree')row.height=5.09*((r.visual?.height??197.86*size)/197.86)+(r.trunkExtension??0);
     row.rotation=r.rotation??0;
     row.asset=r.asset;row.tone=r.variation?.parameters?.tint??0;
+    if(family==='hung'){
+      const [side,front,foot,girth,tall]=aloft[r.asset],a=row.rotation,c=Math.cos(a),s=Math.sin(a);
+      Object.assign(row,{x:r.x+(side*c+front*s)*size,y:r.y+(front*c-side*s)*size,z:r.z+foot*size,radius:girth*size,height:tall*size,drop:foot*size});
+    }
     rows.push(row);
   }
   for(const f of packet.cte?.fences??[])for(const [i,seg] of f.segments.entries()){
@@ -99,6 +110,10 @@ export function createSceneryField(packet,world){
   const {collision,movement}=world;
   let index;
   const bridges=new Map(),broken=new Map();
+  // Things the chapter puts up or takes away: `state:{flag,is}` on a placement.
+  const staged=(packet.placements??[]).filter(p=>p.state),absent=new Set();
+  const away=battle=>staged.filter(({state:{flag,is=true}})=>
+    ![is].flat().includes(battle?.honroJourney?.flags?.[flag]??false)).map(p=>p.id);
   bridgeRows(packet,bridges);
   const decks=[...new Set(bridges.values())];
   const receipts=new WeakMap();
@@ -124,10 +139,12 @@ export function createSceneryField(packet,world){
     return row.family!=='house'&&collision.removeProp(row.id);
   }
   function restore(battle){
-    const changes=battle?.sceneryDamage??[];
-    if(broken.size===changes.length&&changes.every(r=>broken.get(r.id)===r))return;
-    broken.clear();
+    const changes=battle?.sceneryDamage??[],gone=away(battle);
+    if(broken.size===changes.length&&changes.every(r=>broken.get(r.id)===r)&&
+      absent.size===gone.length&&gone.every(id=>absent.has(id)))return;
+    broken.clear();absent.clear();
     let refresh=collision.resetProps();
+    for(const id of gone){absent.add(id);refresh=collision.removeProp(id)||refresh;}
     for(const damage of changes){
       const {id,yaw}=damage;
       const row=lookup(id);
@@ -159,13 +176,21 @@ export function createSceneryField(packet,world){
       if(lost.size)b.occultTraps=b.occultTraps?.filter(t=>!lost.has(t.id));
     }
   }
+  // The chapter turned a flag: swap what stands there, and let go of anyone it held.
+  function stage(engine){
+    if(!staged.length||engine.previewing)return;
+    const gone=away(engine.b),lost=gone.filter(id=>!absent.has(id));
+    if(!lost.length&&gone.length===absent.size)return;
+    restore(engine.b);
+    detach(engine,staged.filter(p=>lost.includes(p.id)).map(({x,y,radius=1})=>({x,y,radius})));
+  }
   function deliver(engine,hits,cause){
     const removed=[];
     const paths=new Map(),events=[];
     // Do not turn a blast radius into a cut across an entire switchback.
     for(const hit of hits.sort((a,b)=>b.j-a.j)){
       const {row,j,yaw,point}=hit,{id,family,path,limit}=row;
-      if((broken.has(id)&&family!=='house')||j<(family==='foliage'?1.2:6))continue;
+      if(absent.has(id)||(broken.has(id)&&family!=='house')||j<(family==='foliage'?1.2:6))continue;
       let destroy=j>=limit&&!broken.has(id);
       if(destroy&&path){
         const first=paths.get(path);
@@ -280,8 +305,8 @@ export function createSceneryField(packet,world){
       hits.push({row,j,point,yaw:direction(v,row,xyz)});
     }
     deliver(engine,hits,p);
-    if(!shock&&!band&&(p.skill==='M06'||p.skill==='M13'))fire.ignite(engine,xyz,radius,true);
+    if(!shock&&!band&&(p.skill==='M06'||p.skill==='M13'||p.skill==='H2STONE'))fire.ignite(engine,xyz,radius,true);
   }
   const room=packet.placements?.find(p=>p.interior&&p.asset==='hut');
-  return {room,fire,lookup,restore,contact,strike,burst,broken};
+  return {room,fire,lookup,restore,stage,contact,strike,burst,broken,staged,absent};
 }

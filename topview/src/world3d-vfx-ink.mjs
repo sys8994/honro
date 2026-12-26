@@ -17,6 +17,7 @@ const rimPoint=(at,r,a,lift=0)=>({x:at.x+Math.cos(a)*r,y:at.y+Math.sin(a)*r,z:at
 const cross=(a,b)=>({x:a.y*b.z-a.z*b.y,y:a.z*b.x-a.x*b.z,z:a.x*b.y-a.y*b.x});
 const ease=t=>1-(1-sat(t))**3;
 const blood=new THREE.Color(0xd2675b),bloodPale=new THREE.Color(0xf1c8bd);
+const cordInk=new THREE.Color(0x120e0d),cordWear=new THREE.Color(0x7b6951);
 const ricochetBeat=count=>Math.min(.20,.85/Math.max(1,count-1));
 function drawTime(shape){
   if(shape.propagate)return wavePlan(shape).duration;
@@ -190,19 +191,39 @@ export class WorldInk{
 
   // 견인참: a sword-qi hook closes behind the target, then ink cords run back
   // along the reversed blade path and draw taut, reeling toward 휘겸.
-  hook({at,axis,length,radius,rank=1,blood:bleed},age,growth=base,reduced=false){
+  // Cords hung in a throw's way. Each cut leaves fewer of them and slacker.
+  cordScreen({x,y,z,nx,ny,half,height,cut=0},time){
+    const top=z+height,count=9;
+    const at=(s,h,out=0)=>({x:x-ny*s+nx*out,y:y+nx*s+ny*out,z:h});
+    const sag=s=>top-.16*(1-(s/half)**2)*(1+cut);
+    const rail=Array.from({length:13},(_,i)=>{const s=(i/6-1)*half;return at(s,sag(s));});
+    this.line(rail,.070,.94,cordInk,false);
+    this.line(rail,.018,.50,cordWear,false);
+    for(let i=0;i<count;i++){
+      if(cut&&i%3===1)continue;
+      const s=((i+.5)/count*2-1)*half*.94,from=sag(s),drop=(from-z)*(.80+.17*Math.sin(i*4.1+1));
+      const points=Array.from({length:7},(_,j)=>{
+        const t=j/6,sway=t*t*(.05+.05*cut)*Math.sin(time*1.7+i*1.9);
+        return at(s+.03*Math.sin(i*2.3+t*5),from-drop*t,sway);
+      });
+      this.line(points,.052,.92,cordInk,false);
+      this.line(points,.014,.42,cordWear,false);
+    }
+  }
+
+  hook({at,axis,length,radius,rank=1,blood:bleed,cord},age,growth=base,reduced=false){
     const up={x:0,y:0,z:1};
     let side=cross(axis,up),n=Math.hypot(side.x,side.y,side.z);
     if(n<1e-4){side={x:1,y:0,z:0};n=1;}
     side={x:side.x/n,y:side.y/n,z:side.z/n};
     const lift=cross(side,axis);
-    const edge=bleed?bloodPale:white,wash=bleed?blood:ink;
+    const edge=cord?cordInk:bleed?bloodPale:white,wash=cord?cordInk:bleed?blood:ink;
     const fade=1-sat((age-.30)/.34),energy=Math.min(1.1,fade**1.25*growth.glow);
     const width=growth.width*(1+.05*(rank-1));
     const along=(s,o=0,l=0)=>add(add(add(at,axis,s),side,o),lift,l);
     // Hook: a crescent sweeping round the far side of the target in .12 s.
     const close=reduced?1:ease(age/.12),r=radius*1.3,back=add(at,axis,-radius*.12);
-    if(close>0){
+    if(close>0&&!cord){
       const arc=Array.from({length:15},(_,i)=>{
         const th=(i/14-.5)*2*1.95*close;
         return add(add(add(back,axis,-Math.cos(th)*r),side,Math.sin(th)*r),lift,.18*r*Math.sin(th)+.10*r*Math.cos(th));
@@ -212,7 +233,7 @@ export class WorldInk{
     }
     // Bite: a short crossed nick at contact as the hook closes.
     const bite=sat((age-.08)/.05)*(1-sat((age-.26)/.16));
-    if(bite>0)for(const k of [-1,1])
+    if(bite>0&&!cord)for(const k of [-1,1])
       this.line([along(-.04,-k*radius*.42,radius*.30),along(.03,k*radius*.38,-radius*.26)],.034*width,bite*.92*fade,edge);
     // Reel cords: heads race toward the caster, tails follow and the slack straightens.
     const head=length*(reduced?1:ease((age-.03)/.17)),tail=length*ease((age-.20)/.30);
@@ -224,10 +245,10 @@ export class WorldInk{
         const s=tail+(head-tail)*j/11,k=s/Math.max(length,1e-6),slack=.075*(1-taut)*Math.sin(k*9+phase-age*22);
         return along(s,o*(1-.72*k)+slack,l*(1-k)+slack*.5);
       });
-      this.line(pts,(i===1?.052:.034)*width,Math.min(1,energy*(i===1?.98:.72)),i===1?edge:wash,true,f=>.35+.65*(1-f)**.6);
+      this.line(pts,(i===1?.052:.034)*width*(cord?1.7:1),Math.min(1,energy*(i===1?.98:.72)),i===1?edge:wash,true,f=>.35+.65*(1-f)**.6);
     }
     // Speed dashes and a faint wash band along the pull axis.
-    if(head>.05){
+    if(head>.05&&!cord){
       const band=Math.min(.18,energy*.15),w=radius*.38;
       this.quad(along(tail,-w),along(tail,w),along(head,w*.25),along(head,-w*.25),wash,band,band,band*.2,band*.2);
       if(!reduced)for(let i=0;i<4;i++){

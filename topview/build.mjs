@@ -5,6 +5,7 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 import {modelFiles,projectAuthors,gameData,imageGameData,restTypes} from '../shared/build.mjs';
 import {packJson,unpackJson} from '../shared/json-pool.mjs';
+import {act2Chapters,act2Plans,applyAct2Contracts,applyAct2Narrative} from '../shared/act2-data.mjs';
 import {writeGenerated} from '../shared/write-generated.mjs';
 import {planWebAssetRetention,validateAsset} from '../shared/web-retention.mjs';
 import {compileCampaignStills} from '../shared/campaign-stills/build.mjs';
@@ -253,7 +254,7 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${projec
   };
   const packets=['HONRO_BGM_TRACKS','HONRO_BGM_METADATA','HONRO_BGM_STAGES','HONRO_SKILL_ICON_MANIFEST',
     'HONRO_EQUIPMENT_ICONS','HONRO_PROGRESSION','HONRO_NARRATIVE_V0','HONRO_OPEN_STRUCTURES','narrative-data',
-    'HONRO_PORTRAIT_VARIANTS','HONRO_REST_BACKDROPS','HONRO_SKILL_AUDIO'];
+    'HONRO_PORTRAIT_VARIANTS','HONRO_REST_BACKDROPS','HONRO_SKILL_AUDIO','HONRO_MUKJONG_AUDIO'];
   const packetBodies=await Promise.all([gameArt,...packets.map(original)].map(read));
   // Inline the tiny native registration wrappers. Data URLs, asset hydration,
   // checksums and decoding still belong to the exact published native loader.
@@ -265,8 +266,10 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${projec
   const narrativePath=narrativeLoader.match(/loadData\("(web\/data\/narrative-data\.[a-f0-9]+\.json)"/)?.[1];
   if(!narrativePath)throw Error('Missing published narrative pool');
   const narrative=unpackJson(JSON.parse(await read(narrativePath)));
-  narrative.HONRO_STAGE_CONTRACTS=JSON.parse(await read('shared/data/stage-contracts.json'));
-  narrative.HONRO_NARRATIVE_CATALOGUE=JSON.parse(await read('shared/data/narrative-current.json'));
+  const act2=await act2Chapters();
+  narrative.HONRO_STAGE_CONTRACTS=applyAct2Contracts(JSON.parse(await read('shared/data/stage-contracts.json')),act2);
+  narrative.HONRO_NARRATIVE_CATALOGUE=applyAct2Narrative(JSON.parse(await read('shared/data/narrative-current.json')),act2);
+  narrative.HONRO_ACT2_JOURNEY=act2Plans(act2);
   const nativeNarrative=await emit('act1-narrative',JSON.stringify(packJson(narrative)),'json');
   const registrations=packetBodies.map(body=>'(async()=>{'+body.slice(header[0].length).replace(narrativePath,nativeNarrative)+'})()');
   const timeline=JSON.stringify(JSON.parse(await read('shared/data/timeline.json')));
@@ -323,7 +326,7 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${projec
   });
   const story=await adaptPublished('act1-story','ordered-game-23',{
     HonroStory:'story',HonroStoryBarks:'story-barks',HonroInteractions:'interactions',
-    HonroCampaignStills:'campaign-stills',HonroActEndings:'act-endings',HonroAct23V4FieldTalk:'act23-v4-field-talk'
+    HonroCampaignStills:'campaign-stills',HonroMukjongAudio:'mukjong-audio',HonroActEndings:'act-endings',HonroAct23V4FieldTalk:'act23-v4-field-talk'
   });
   const menu=await adaptPublished('act1-menu','ordered-game-24',{
     HonroJourneyArt:'journey-art',HonroJourneyImages:null,HonroRestJourney:'rest-journey',

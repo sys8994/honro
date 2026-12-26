@@ -253,9 +253,15 @@ export function createWorldPropBatches(group,art,options={}){
     }
     return profiles.get(key);
   }
+  let places;
   function fallbackFor(key,terrain){
     if(!legacy.has(key)){
       const task=(async()=>{
+        // What people left standing in act 2 keeps its own shelf of shapes.
+        if(key.startsWith('act2:')){
+          places??=import('./rebirth/act2/places.mjs').then(m=>m.createPlaces(options.artSet?.models??null));
+          return (await places).tiers(key.slice(5).split('@')[0]);
+        }
         if(key.startsWith('act1:')||key.startsWith('props:')){
           const [library,name]=key.split(':');
           const [file,tint]=name.split('@');
@@ -333,6 +339,7 @@ export function createWorldPropBatches(group,art,options={}){
       disposed=true;
       releaseMaterials();
       owned.clear();
+      places?.then(shelf=>shelf.dispose()).catch(()=>{});
     },
   });
   controller.preload=asset=>profileFor(asset);
