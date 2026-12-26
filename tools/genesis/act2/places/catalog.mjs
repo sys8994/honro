@@ -2,6 +2,8 @@
 // each needs, what stops a body or an arrow, and what that is made of.
 import {readFileSync,writeFileSync} from 'node:fs';
 import {add,boxHull,cross,frame,lerp,mul,range,roundHull,sub,TAU,turner,unit} from './lib.mjs';
+import {arch,archiveHigh,archiveLow,archiveUp,halls,wallTop} from './castle.mjs';
+import {hallHulls} from './town.mjs';
 
 const r3=v=>+v.toFixed(3),clean=hull=>hull.map(ring=>ring.map(p=>p.map(r3)));
 // A bar from a to b, w across (level) and h high.
@@ -90,11 +92,48 @@ export const rows={
 // House windows and lamps burn at full strength; the dark twins have none.
 for(const k of ['a','b','c'])rows['act2-house-'+k+'-dark']=[rows['act2-house-'+k][0]+' (불 꺼짐)','house-'+k+'-dark',...rows['act2-house-'+k].slice(2,5),{building:true,search:'민가 빈집'}];
 for(const k of ['a','b','c'])rows['act2-house-'+k+'-cold']=[rows['act2-house-'+k][0]+' (찬 불)','house-'+k+'-cold',...rows['act2-house-'+k].slice(2,5),{building:true,lit:true,search:'민가 혼불'}];
+// ---------------------------------------------------------------- 3막 · 읍성
+const town={building:true,search:'읍성 기와'},yes={support:true},raise=(hulls,y)=>hulls.map(h=>h.map(ring=>ring.map(([a,b,c])=>[a,r3(b+y),c]))),tools={boxHull,roundHull,bar};
+const gauge=n=>{const h=halls[n],W=(Array.isArray(h.w)?h.w.reduce((a,b)=>a+b,0):h.w*h.bays.length)+1.24;return [r3(W),r3(h.depth+1.24),r3((h.base??.42)+(h.sill??.42)+(h.H??2.55)+(h.rise??1.55)+.5)];};
+const housed=(id,name,n,more={})=>['act3-'+id,[name,id,gauge(n),'wood',hallHulls(halls[n],tools),{...town,...yes,...more}]];
+Object.assign(rows,Object.fromEntries([
+  housed('tile-house','기와집 · 세 칸','tile-house',{lit:true}),housed('tile-house-b','기와집 · 네 칸','tile-house-b',{lit:true}),housed('shop','가겟집','shop'),housed('storehouse','관창','storehouse'),
+  housed('office','동헌','office',{lit:true,landmark:true}),housed('shrine-hall','사당','shrine-hall'),housed('watch-room','수직방','watch-room',{lit:true}),housed('airing-hall','누각 · 트인 대청','airing-hall',{landmark:true}),
+]));
+for(const [id,name] of [['tile-house','기와집 · 세 칸'],['tile-house-b','기와집 · 네 칸'],['office','동헌'],['watch-room','수직방']])for(const [k,word,lit] of [['dark','불 꺼짐',false],['cold','찬 불',true]])rows[`act3-${id}-${k}`]=[`${name} (${word})`,`${id}-${k}`,...rows['act3-'+id].slice(2,5),{...town,...yes,...(lit?{lit}:{})}];
+{const low=archiveLow,W=low.w*3+1.24,D=low.depth+1.24,row=[ [r3(W),r3(D),9],'wood',[...hallHulls(low,tools),...raise(hallHulls(archiveHigh,tools).slice(1),archiveUp)]];
+  rows['act3-archive']=['문서고','archive',...row,{...town,...yes,lit:true,landmark:true,search:'문서고 읍성'}];rows['act3-archive-dark']=['문서고 (불 꺼짐)','archive-dark',...row,{...town,...yes,landmark:true,search:'문서고 읍성'}];}
+rows['act3-workshop']=['불탄 공방','workshop',[9,5.6,5.3],'wood',[boxHull(-4.52,4.52,-2.82,2.82,-.12,.34),...[-3.9,-1.3,1.3,3.9].flatMap(x=>[2.2,-2.2].map(z=>roundHull(x,z,[[.13,.34],[.13,3.1]],6))),boxHull(-3.9,1.3,-2.3,-2.1,.34,3.1),boxHull(-4.0,-3.8,-2.2,2.2,.34,3.1),clean([[[-4.9,3.0,3.2],[0,3.0,3.2],[0,4.7,0],[-4.9,4.7,0]],[[-4.9,3.25,3.2],[0,3.25,3.2],[0,5.05,0],[-4.9,5.05,0]]]),clean([[[-4.9,3.0,-3.2],[0,3.0,-3.2],[0,4.7,0],[-4.9,4.7,0]],[[-4.9,3.25,-3.2],[0,3.25,-3.2],[0,5.05,0],[-4.9,5.05,0]]])],{...town,...yes,search:'공방 불탄 대장간'}];
+const T=wallTop,merlons=[-1.5,1.5].map(c=>boxHull(c-1.16,c+1.16,1.10,1.60,T,T+1.28));
+for(const id of ['town-wall','town-wall-b'])rows['act3-'+id]=[id==='town-wall'?'성벽':'성벽 · 다른 돌',id,[6,3.2,6],'stone',[boxHull(-3,3,-1.5,1.6,-.6,T),boxHull(-3,3,1.10,1.58,T,T+.42),...merlons],{...yes,landmark:true,search:'읍성 성벽 성가퀴'}];
+rows['act3-town-wall-broken']=['무너진 성벽','town-wall-broken',[6,3.4,4.8],'stone',[boxHull(-3,-2.2,-1.5,1.6,-.6,T-.2),boxHull(-2.2,-1.3,-1.5,1.6,-.6,3.1),boxHull(-1.3,2.0,-1.5,1.6,-.6,1.45),boxHull(2.0,2.5,-1.5,1.6,-.6,2.6),boxHull(2.5,3,-1.5,1.6,-.6,T-.6)],{...yes,search:'읍성 성벽 무너진'}];
+rows['act3-wall-stair']=['성벽 계단','wall-stair',[8.4,1.9,5],'stone',[clean([[[-4.2,-.4,-.92],[4.2,-.4,-.92],[4.2,-.4,.92],[-4.2,-.4,.92]],[[-4.2,T,-.92],[4.2,.06,-.92],[4.2,.06,.92],[-4.2,T,.92]]])],{...yes,search:'읍성 성벽 계단'}];
+{const {half:A,wide:W,deep:D}=arch,tower=raise(hallHulls({bays:['open','open','open'],w:[2.1,2.7,2.1],depth:4.2,hip:1.8,rise:2.0,over:1.35,base:.16,sill:.05,H:2.75,back:'open',sides:'open',floor:false},tools),T-.02),R=.95,X=3.45,Z=2.1,F=T+.14;
+  rows['act3-town-gate']=['진서문','town-gate',[10.4,7.2,10.4],'stone',[...[-1,1].map(s=>boxHull(...(s<0?[-W,-A]:[A,W]),-D,D,-.5,T)),...[-1,1].map(s=>boxHull(...(s<0?[-A,-1.35]:[1.35,A]),-D,D,3.25,T)),boxHull(-1.35,1.35,-D,D,3.98,T),
+    boxHull(-W,W,D-.44,D-.02,T,T+1.1),boxHull(-W,W,-D+.02,-D+.44,T,T+.56),...tower,...[[-X,X,Z-.05,Z+.05],[X-.05,X+.05,-Z,Z],[-X-.05,-X+.05,-Z,Z],[1.2,X,-Z-.05,-Z+.05],[-X,-1.2,-Z-.05,-Z+.05]].map(b=>boxHull(...b,F,F+.8))],{...yes,landmark:true,building:true,piers:[[-3.7,0,1.5,3.5],[3.7,0,1.5,3.5]],search:'읍성 성문 문루 홍예'}];}
+for(const [id,h] of [['yard-wall',1.72],['yard-wall-b',1.62]])rows['act3-'+id]=[id==='yard-wall'?'기와 담장':'기와 담장 · 낮은 것',id,[3,1.1,h+.6],'stone',[boxHull(-1.5,1.5,-.24,.24,-.05,h),clean([[[-1.55,h,-.52],[1.55,h,-.52],[1.55,h,.52],[-1.55,h,.52]],[[-1.55,h+.42,-.10],[1.55,h+.42,-.10],[1.55,h+.42,.10],[-1.55,h+.42,.10]]])],{search:'담장 읍성'}];
+rows['act3-tall-gate']=['솟을대문','tall-gate',[4.2,2.4,5.1],'wood',[boxHull(-1.60,-1.30,-.90,.90,0,3.4),boxHull(1.30,1.60,-.90,.90,0,3.4),boxHull(-1.6,1.6,-.75,.75,3.05,3.6),clean([[[-2.3,3.4,-1.6],[2.3,3.4,-1.6],[2.3,3.4,1.6],[-2.3,3.4,1.6]],[[-2.3,4.6,-.1],[2.3,4.6,-.1],[2.3,4.6,.1],[-2.3,4.6,.1]]])],{building:true,piers:[[-1.45,0,.2,.9],[1.45,0,.2,.9]],search:'대문 읍성'}];
+const thing=(id,name,size,material,hulls,more={})=>{rows['act3-'+id]=[name,id,size,material,hulls,{search:'읍성 '+name,...more}];};
+thing('load-cart','짐 실은 수레',[2,4.2,2],'wood',[boxHull(-.62,.62,-1.4,1.05,.60,1.80),boxHull(-.95,.95,-.80,.60,0,1.40)]);
+thing('fallen-cart','엎어진 수레',[3.4,4.2,1.8],'wood',[boxHull(.10,.95,-1.4,1.05,0,1.45),boxHull(-1.45,-.40,-.95,1.1,0,.52)]);
+thing('goods-a','짐더미',[2,1.4,1.6],'wood',[boxHull(-.85,1.05,-.58,.72,0,1.0,{top:[.25,.1]}),boxHull(-.35,.45,-.35,.4,1.0,1.5)],yes);thing('goods-b','짐 몇 덩이',[2,1.4,.6],'wood',[boxHull(-.9,1.05,-.6,.8,0,.52)],yes);
+thing('tag-rack','명패 걸이',[2.3,.7,1.9],'wood',[boxHull(-1.1,1.1,-.06,.10,0,1.86)]);thing('spoons','숟가락 꾸러미',[1.7,.3,1.6],'wood',[boxHull(-.75,-.65,-.05,.05,0,1.5),boxHull(.65,.75,-.05,.05,0,1.5)]);
+for(const [id,name] of [['bookshelf','책장'],['bookshelf-b','성긴 책장']])thing(id,name,[2,.55,2.15],'wood',[boxHull(-1,1,-.26,.28,0,2.15)]);thing('bookshelf-fallen','쓰러진 책장',[2.8,3,1.2],'wood',[clean([[[-1,0,-1.35],[1,0,-1.35],[1,0,.75],[-1,0,.75]],[[-1,1.2,-1.3],[1,1.2,-1.3],[1,.45,.72],[-1,.45,.72]]])]);
+thing('airing-books','볕에 내놓은 책',[2.5,1.7,.1],null,null);thing('desk','서안과 등잔',[1.6,.6,.9],'wood',[boxHull(-.5,.5,-.18,.18,0,.40)],{practical:true});
+thing('banner','봉문군의 옛 깃발',[1.4,.3,4.4],'wood',[roundHull(0,0,[[.06,-.1],[.04,4.2]],6)]);thing('banner-torn','찢긴 옛 깃발',[1.4,.3,4.4],'wood',[roundHull(0,0,[[.06,-.1],[.04,4.2]],6)]);
+thing('barricade','거마',[2.9,1.5,1.4],'wood',[clean([[[-1.4,0,-.62],[1.4,0,-.62],[1.4,0,.62],[-1.4,0,.62]],[[-1.4,1.25,-.5],[1.4,1.25,-.5],[1.4,1.25,.5],[-1.4,1.25,.5]]])]);thing('brazier','화톳대',[.75,.75,1.5],'metal',[roundHull(0,0,[[.32,0],[.18,.5],[.36,1.0]],8)],{practical:true});thing('spear-rack','창 걸이',[2.5,.7,2.6],'wood',[boxHull(-.9,.9,-.08,.08,0,1.25)]);
+thing('stone-man','문인석',[.8,.7,1.95],'stone',[roundHull(0,0,[[.35,0],[.33,1.35],[.20,1.9]],8)]);thing('tomb-table','상석',[1.6,.9,.55],'stone',[boxHull(-.78,.78,-.44,.44,0,.51)]);thing('tomb-post','망주석',[.55,.55,1.8],'stone',[roundHull(0,0,[[.26,0],[.15,.3],[.13,1.7]],8)]);
+thing('stele','비석',[1.05,.7,1.95],'stone',[boxHull(-.52,.52,-.34,.34,0,.31),boxHull(-.31,.31,-.11,.11,.31,1.8)]);thing('stele-scratched','이름을 긁어낸 비석',[1.05,.7,1.95],'stone',[boxHull(-.52,.52,-.34,.34,0,.31),boxHull(-.31,.31,-.11,.11,.31,1.8)]);
+thing('forge','화덕과 풀무',[3.4,1.3,1.8],'stone',[boxHull(-.9,.9,-.62,.6,0,.86),boxHull(-.78,.78,-.55,.12,.86,1.8),boxHull(1.0,2.05,-.38,.18,.1,.7)],{practical:true});thing('bell-mould','붓다 만 종틀',[2.9,2.9,2.1],'metal',[boxHull(-1.45,1.45,-1.45,1.45,-.1,.14),roundHull(0,0,[[1.05,.14],[.9,1.4],[.45,2.0]],10)],{landmark:true});
+thing('sotdae-a','솟대',[.4,.8,4.7],'wood',[roundHull(0,0,[[.055,-.2],[.03,4.4]],6)]);thing('sotdae-b','솟대 · 낮은 것',[.4,.8,4.0],'wood',[roundHull(0,0,[[.055,-.2],[.03,3.7]],6)]);thing('sotdae-small','작은 솟대',[.3,.5,2.3],'wood',[roundHull(0,0,[[.04,-.2],[.02,2.1]],6)]);
+thing('ferry','나루의 거룻배',[2.5,8.4,1.2],'wood',[boxHull(-1.0,1.0,-3.0,3.0,-.05,.17),boxHull(-1.25,-1.05,-3.1,3.1,0,.72),boxHull(1.05,1.25,-3.1,3.1,0,.72)],yes);
+thing('crane','잠든 두루미',[.4,.9,1.45],null,null);thing('soban','한 사람의 밥상',[.5,.5,.3],null,null);thing('bowl-tree','그릇에서 자란 나무',[.6,.6,2.5],'wood',[roundHull(0,0,[[.27,0],[.05,.4],[.03,2.1]],6)]);thing('paper-lamp','종이 등롱',[.7,.4,2.1],'wood',[roundHull(0,0,[[.10,0],[.045,.2],[.04,2.0]],6)],{practical:true});
+rows['act3-plum-tree']=['뒤뜰의 백매','plum-tree',...rows['act2-cherry'].slice(2,5),{landmark:true,search:'매화 백매'}];
 const hollow=new Set(['act2-hung-rock','act2-counterweight']);
 
 export function row(id){
   const [name,model,solid,material,hulls,{support,piers,landmark,building,lit,practical,search}={}]=rows[id],[w,d,h]=solid;
-  const cave=/hideaway|buddhas|table|sent-lamp|pins|bell-rack|house|granary|lantern|well|drying|jars|door|counter|hung|sluice|broken|axle|anvil|tools|prop|offerings|plate/.test(id);
+  const cave=id.startsWith('act2-')&&/hideaway|buddhas|table|sent-lamp|pins|bell-rack|house|granary|lantern|well|drying|jars|door|counter|hung|sluice|broken|axle|anvil|tools|prop|offerings|plate/.test(id);
   return {name,regionTags:cave?['cave']:['mountain'],search,type:building?'building':landmark?'landmark':'ground',
     width:r3(w*40),height:r3(h*40),rx:r3(w*20),ry:r3(d*13.75),anchor:[.5,.84],movement:!!hulls,projectile:!!hulls,surfaces:['grass','dirt','path','rock'],
     act1Model:{library:'act2',model,axes:[1,1,1],solid},...(lit||practical?{practicalLight:true}:{}),...(piers?{piers:piers.map(px)}:{}),
