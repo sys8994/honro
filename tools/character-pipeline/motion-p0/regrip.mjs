@@ -235,7 +235,7 @@ export function bowReference(rig,clips){
 // directions its point takes, [left, up, forward] of the chest; 'bow' is
 // the line from the fingers to the arrow shelf, where the string has it.
 const carried={
-  Draw:{from:0,to:.53,ways:[[0,[-.10,-.55,.85]],[.24,[-.10,-.45,.90]],[.50,'bow'],[1,'bow']]},
+  Draw:{from:0,to:1,ways:[[0,[-.10,-.55,.85]],[.24,[-.10,-.45,.90]],[.50,'bow'],[1,'bow']]},
   Cancel:{from:.5,to:1,ways:[[0,'bow'],[.53,'bow'],[.68,[-.50,-.15,.85]],[.78,[-.80,-.55,.20]],[.88,[-.05,-1,-.10]],[.94,[.46,-.89,.05]],[1,[.46,-.89,.05]]]}
 };
 function arrowReference(rig){
