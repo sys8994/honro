@@ -4,7 +4,7 @@ import {hash,fbm,smooth,nearest} from './land.mjs';
 const r3=v=>+v.toFixed(3);
 export const reach={pine_a:.55,pine_b:.55,'naru-pine':.6,rock_large:1.5,rock_small:.8,schist:1.0,bedrock:1.6,'bedrock-slab':1.5,erratic:1.5,washstones:.9,shrub:.6,fern:.5,'mountain-grass':.4,deadfall:1.6,stump:.5,
   hut:3.2,shed:3.6,'grain_cart':1.9,terrace_wall:1.7,palisade:1.9,'jangseung-worn':.6,'jangseung-quiet':.6,'jangseung-watch':.6,'seonang-cairn':1.1,stone_lantern:.7,'pass-lamp':.9,'firewood-stack':1.2,'cut-log':.8,
-  pier:1.6,broken_pier:1.8,well:1.4,funeral_flags:.8,'ancient-guardtree':5,'sacred-zelkova':14,dangsan:3.2,shrine:3.4,ruin_gate:3,lookout:2.4,altar:1.5,'stone-offering-altar':1.1,bell_rack:1.8,
+  pier:1.6,broken_pier:1.8,well:1.4,funeral_flags:.8,'ancient-guardtree':5,'sacred-zelkova':14,dangsan:3.2,ginkgo:4.2,shrine:3.4,ruin_gate:3,lookout:2.4,altar:1.5,'stone-offering-altar':1.1,bell_rack:1.8,
   pass_cairn_v1:.9,pass_cairn_v2:.8,seonang_dol:2.3,dangjip:2.2,lean_to:2.2,cart_wreck:2.4,wood_rick_v1:1.5,wood_rick_v2:1.2,jige:.7,chop_block:.7,'pine-torch':.5,cargo:1.3,cargo_crate:.8,cargo_basket:.6,cargo_sack:.5};
 export const pineKind=(seed,strong=.49)=>({trunkExtension:r3(2.1+hash(seed,3)*.9),variation:{version:1,seed,strength:strong,profile:'red-pine',parameters:{bend:r3(hash(seed,11)*2-1),crown:r3(hash(seed,12)*2-1),spread:r3(hash(seed,13)*2-1),tint:r3(hash(seed,14)*2-1)}}});
 const stones=new Set(['rock_small','rock_large','schist','erratic','bedrock']);

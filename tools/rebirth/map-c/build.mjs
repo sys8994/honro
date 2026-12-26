@@ -12,8 +12,9 @@ const stage=+process.argv[2],id=String(stage).padStart(2,'0'),root=fileURLToPath
 const read=file=>JSON.parse(fs.readFileSync(file));
 const doodads=read(root+'topview/editable/terrain/doodads.json'),before={map:read(folder+'final.hmap.json'),campaign:read(folder+'campaign.json')};
 const plan=(await import(`./plans/${id}.mjs`)).default(before);
+// `tag`: whose stones and trees these are, where two chapters stand on one land.
 // `base`: a map this one is laid over (base.mjs). Its cliffs, voids and wet rock stay where the plan gives its ground back.
-const {land,play,story,base}=plan,{grid,cell,w,h,nx}=land,[ox,oy]=grid.origin,round=(v,n=3)=>+v.toFixed(n),t0=performance.now();
+const {land,play,story,base}=plan,{grid,cell,w,h,nx}=land,[ox,oy]=grid.origin,round=(v,n=3)=>+v.toFixed(n),tag=plan.tag??'c'+id,t0=performance.now();
 const cellOf=(x,y)=>[Math.floor((x-ox)/cell),Math.floor((y-oy)/cell)];
 
 const materials=[],voids=new Array(w*h).fill(false);
@@ -32,7 +33,7 @@ const wetRock=base&&Object.fromEntries(Object.entries(base.terrain.visualMateria
 const source={...before.map,...base&&{campaign:base.campaign},
   grid,playBounds:play,environment:{...before.map.environment,...plan.environment},
   terrain:{surfaceId:'ground',surfaceSeed:plan.seed??20261225,cliffEdges:[],splitVertices:[],...base&&{...base.terrain,visualMaterials:wetRock},heights:Array.from(land.z,v=>round(v,base?4:3)),materials,voidMask:voids},
-  terrainBodies:[...plan.crags(land).map(row=>({...crag(land,'c'+id,row),...(row.fixed&&{fixed:true})})),...plan.bodies?.(land)??[]],
+  terrainBodies:[...plan.crags(land).map(row=>({...crag(land,tag,row),...(row.fixed&&{fixed:true})})),...plan.bodies?.(land)??[]],
   water:[...plan.water??[],...Object.values(land.pools)],structures,entities:[],
   locations:[...spots.map(s=>({id:s.id,name:s.name,note:(s.note?s.note+'\n':'')+`XY ${s.at[0].toFixed(2)}, ${s.at[1].toFixed(2)} · Z ${land.at(...s.at).toFixed(2)} m · ground`,rect:{x:round(s.at[0]-s.r),y:round(s.at[1]-s.r),width:round(s.r*2),height:round(s.r*2)}})),
     ...before.map.locations.filter(l=>/^rest-/.test(l.id)).map(l=>plan.restSpot?.(l)??l)]};
@@ -43,9 +44,9 @@ if(plan.fences)source.fences=plan.fences;
 const held=new Uint8Array(w*h),mark=(i,j)=>{if(i>=0&&j>=0&&i<w&&j<h)held[j*w+i]=1;};
 materials.forEach((m,k)=>{if(m==='path')held[k]=1;});
 for(const {rect:q} of source.locations)if(q.width<9)for(let j=Math.floor((q.y-oy)/cell);j<=(q.y+q.height-oy)/cell;j++)for(let i=Math.floor((q.x-ox)/cell);i<=(q.x+q.width-ox)/cell;i++)mark(i,j);
-// Whoever stands somewhere needs a metre of level ground, clear of stone.
+// Whoever stands somewhere needs a metre of level ground, clear of stone. `stands`: others who will, in a chapter that shares this land.
 const pointOf=v=>{while(typeof v==='string')v=campaign.anchors[v];return v?.xy??v;};
-const stands=[...Object.values(campaign.anchors),...Object.values(campaign.actorSites),...Object.values(campaign.spawnSites??{})].map(v=>pointOf(v?.site??v)).filter(Array.isArray);
+const stands=[...Object.values(campaign.anchors),...Object.values(campaign.actorSites),...Object.values(campaign.spawnSites??{}),...plan.stands??[]].map(v=>pointOf(v?.site??v)).filter(Array.isArray);
 for(const [x,y] of stands)for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++)if(Math.hypot(i,j)<2.3)mark(...cellOf(x+i*.5,y+j*.5));
 for(const [name,v] of [...Object.entries(campaign.anchors),...Object.entries(campaign.actorSites),...Object.entries(campaign.spawnSites??{})]){
   const p=pointOf(v?.site??v);if(!Array.isArray(p)||typeof v==='string'||plan.aimed?.includes(name))continue;
@@ -89,7 +90,7 @@ const stone=new Uint8Array(w*h);
 for(const body of source.terrainBodies)for(const f of meshTerrainBody(body)){const hi=Math.max(...f.map(p=>p[2]));over(f,(k,i,j)=>{if(hi>roofAt(i,j)-.1)stone[k]=1;});}
 const onRock=(x,y,r)=>{const [i0,j0]=cellOf(x-r,y-r),[i1,j1]=cellOf(x+r,y+r);for(let j=Math.max(0,j0);j<=Math.min(h-1,j1);j++)for(let i=Math.max(0,i0);i<=Math.min(w-1,i1);i++)if(stone[j*w+i])return true;return false;};
 const units=before.map.entities.filter(e=>e.kind==='unit'&&e.team==='player').map(e=>{const [x,y]=pointOf(campaign.placements[e.id]??'start');return {...e,x,y};});
-const wild=plan.wood?plant(land,{chapter:'c'+id,made,spots:[...spots.map(s=>[...s.at,s.r+.35]),...stands.map(p=>[...p,1.15]),...plan.keepClear??[]],onRock,rule:plan.wood,play}):[];
+const wild=plan.wood?plant(land,{chapter:tag,made,spots:[...spots.map(s=>[...s.at,s.r+.35]),...stands.map(p=>[...p,1.15]),...plan.keepClear??[]],onRock,rule:plan.wood,play:plan.plantPlay??play}):[];
 source.entities=[...units,...made,...wild];
 const fixed=new Set([...units,...made].filter(e=>!e.loose).map(e=>e.id)),dropped=[];
 for(const e of source.entities)delete e.loose;

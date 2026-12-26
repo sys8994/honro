@@ -82,7 +82,7 @@ if(binding&&!hs.sodanCoop)add('binding',binding.id,binding.x+binding.w/2,binding
    complete=litterArrived&&!mid;summary=mid?'부러진 교각귀를 제압해 호송로 확보':hs.rescued?'부상자 들것을 쉼터까지 호송':'부상자 들것에 접근';kinds=mid?['midboss']:hs.rescued?['objective','exit']:['objective'];break;}
   case'rescue3':complete=(hs.rescuedCount||0)>=3;summary=`들린 주민 구조 · ${hs.rescuedCount||0}/3${foes.length?' · 주변 위협 '+foes.length+'명':''}`;kinds=(hs.rescuedCount||0)<3?['interact']:[];break;
   case'bierboss':complete=!left.length&&!!boss?.dead;summary=left.length?`빈 상여의 결박부터 파괴 · ${seals.length-left.length}/${seals.length}`:boss&&!boss.dead?'빈 상여 본체 제압':'빈 상여 제압 완료 · 원혼 수습';kinds=left.length?['seal']:boss&&!boss.dead?['boss']:[];break;
-  case'prepare':complete=(hs.receivers||0)>=2;summary=`주민 대피 후 받이진 준비 · ${hs.receivers||0}/2${foes.length?' · 위협 '+foes.length+'명':''}`;kinds=(hs.receivers||0)<2?['interact']:[];break;
+  case'prepare':complete=(hs.receivers||0)>=2;summary=`받이진 준비 · ${hs.receivers||0}/2${foes.length?' · 위협 '+foes.length+'명':''}`;kinds=(hs.receivers||0)<2?['interact']:[];break;
   case'sodan':complete=G.HonroSodanWithdrawal.complete(b);summary=!hs.sodanCoop?(binding?'바깥 주박을 약화하기':'소단의 주박을 비살상으로 낮추고 두 받이진 활성화'):`소단 보호 · 혼매듭 ${hs.coopHold||0}/6턴 · 적 ${foes.length}명`;kinds=!hs.sodanCoop?(binding?['binding']:['boss','interact']):['boss'];if(!ruleOnly&&G.HonroSodanWithdrawal.ready(b)){const W=G.HonroSodanWithdrawal,exit=W.destination(b),at=W.standing(b,exit),count=at.inside,near=at.threats.length;add('exit',exit.id,exit.x,exit.y,`${exit.label} · 대피 ${count}/4`);summary=complete?'네 사람 모두 동쪽 외문으로 대피 완료':`${exit.label} 돌파 ${count}/4${near?' · 가까운 적 '+near+'명':''} · 소단은 뒤따라옵니다`;kinds=['exit','boss'];}break;
   default:complete=!foes.length;
  }

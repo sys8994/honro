@@ -7,8 +7,14 @@ import {layOn} from './hero-ground.mjs';
 // The sacred zelkova of the crest: wood in three tiers, a crown of instanced
 // sprays, straw rope, old cloth, and leaves that never stop coming down.
 const {Color,Matrix4,Quaternion,Vector3,Vector4,MathUtils:{clamp,smoothstep}}=THREE;
-const step=[25,58]; // metres to the middle and the far tier
-const cellSize=[.25,682/2048],centre=new Vector3(.2,6.4,-.1);
+const cellSize=[.25,682/2048];
+// The figures there are. `step`: metres to the middle and the far tier; `foot`:
+// from where to where the wood settles on the ground, out from the axis and up;
+// `open`: how high a limb must be to make way for a lens above the player.
+const figures={
+  zelkova:{glb:'pass/dangsan.glb',rows:'pass/dangsan-leaves.bin',leaf:'pass/zelkova_leaf',step:[25,58],centre:[.2,6.4,-.1],bound:[.2,8.4,0,13.4],heart:5,foot:[.7,1.9,1.7],open:[3.1,4.4],thin:[1.55,.95,.42],sway:.085},
+  ginkgo:{glb:'act1/ginkgo.glb',rows:'act1/ginkgo-leaves.bin',limbs:'act1/ginkgo-limbs.json',leaf:'act1/ginkgo_leaf',step:[46,88],centre:[0,12.5,0],bound:[0,15.5,0,23],heart:12,foot:[1.5,3.4,2.2],open:[5.0,6.6],thin:[1.45,1.16,.34],sway:.06},
+};
 const phone=()=>typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches;
 
 // Whatever stands between a high lens and the ground round the player opens
@@ -49,12 +55,12 @@ export function clothMaterial(binder,focus=null){
   return cloth;
 }
 
-export async function loadTree(){
-  const base='../../../assets/rebirth/pass/',url=n=>new URL(base+n,import.meta.url).href;
+export async function loadTree(kind='zelkova'){
+  const figure=figures[kind],base='../../../assets/rebirth/',url=n=>new URL(base+n,import.meta.url).href;
   const texture=async(name,srgb)=>{const t=await new THREE.TextureLoader().loadAsync(url(name));t.flipY=false;t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=8;return t;};
   const {loadModels}=await import('../cover.mjs');
-  const [models,rows,map,normalMap]=await Promise.all([loadModels('pass/dangsan.glb'),fetch(url('dangsan-leaves.bin')).then(r=>{if(!r.ok)throw Error('leaves '+r.status);return r.arrayBuffer();}),texture('zelkova_leaf.webp',true),texture('zelkova_leaf_n.webp',false)]);
-  return {models,rows:new Int16Array(rows),map,normalMap};
+  const [models,rows,map,normalMap]=await Promise.all([loadModels(figure.glb),fetch(url(figure.rows)).then(r=>{if(!r.ok)throw Error('leaves '+r.status);return r.arrayBuffer();}),texture(figure.leaf+'.webp',true),texture(figure.leaf+'_n.webp',false)]);
+  return {models,rows:new Int16Array(rows),map,normalMap,figure,kind,limbs:figure.limbs?await fetch(url(figure.limbs)).then(r=>r.json()):[]};
 }
 
 // A spray of leaf, cupped and drooping a little; foot at the origin, tip up.
@@ -75,11 +81,12 @@ function card(columns,lines,grow=1){
 // Another village's tree is the same wood in another build: `scale` its size,
 // `tone` the year its leaves turned in, `share` how much of them still hangs.
 // `plain`: a tree nobody ever prayed to, without stones, straw rope and cloth; it may stand beside the other.
-export function createTree({models,rows,map,normalMap},{binder,look,ground,at,yaw=0,scale=1,tone=[1,1,1],share=1,plain=false}){
-  const group=new THREE.Group(),owned=[],own=r=>{owned.push(r);return r;};group.name='REBIRTH sacred tree';
+// `litter:false`: nothing has fallen yet, and nothing falls.
+export function createTree({models,rows,map,normalMap,figure,kind},{binder,look,ground,at,yaw=0,scale=1,tone=[1,1,1],share=1,plain=false,litter=true}){
+  const {step}=figure,centre=new Vector3(...figure.centre),group=new THREE.Group(),owned=[],own=r=>{owned.push(r);return r;};group.name='REBIRTH sacred tree';
   const foot=ground.height(at[0],at[1]);
   group.position.set(at[0],foot,at[1]);group.rotation.y=yaw;group.scale.setScalar(scale);group.updateMatrixWorld(true);
-  const uniforms={crownFocus:{value:new Vector4()}},small=phone();
+  const uniforms={crownFocus:{value:new Vector4()},crownOpen:{value:new THREE.Vector2(...figure.open)}},small=phone();
   const patch=(material,key,change)=>{
     const inner=material.onBeforeCompile,was=material.customProgramCacheKey();
     material.customProgramCacheKey=()=>was+'|'+key;
@@ -93,13 +100,13 @@ export function createTree({models,rows,map,normalMap},{binder,look,ground,at,ya
     if(skins.has(name))return skins.get(name);
     let m=own(binder.material(name).clone());m.userData={rbDressed:true};
     if(name==='HR_strip'||name==='HR_cloth')m.side=THREE.DoubleSide;
-    if(name==='HR_bark'||name==='HR_twig'){
+    if(!m.side&&name!=='HR_rock'){
       const base=binder.material(name);m.onBeforeCompile=base.onBeforeCompile;m.customProgramCacheKey=base.customProgramCacheKey;
-      patch(m,'crown-wood',shader=>{
+      patch(m,'crown-wood-'+kind,shader=>{
         shader.vertexShader='varying vec3 vCrown;varying float vRise;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvCrown=(modelMatrix*vec4(transformed,1.)).xyz;vRise=position.y;');
-        shader.fragmentShader='varying vec3 vCrown;varying float vRise;\n'+veilPars+shader.fragmentShader.replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
+        shader.fragmentShader='varying vec3 vCrown;varying float vRise;uniform vec2 crownOpen;\n'+veilPars+shader.fragmentShader.replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
           {
-            float open=crownVeil(vCrown)*smoothstep(3.1,4.4,vRise);
+            float open=crownVeil(vCrown)*smoothstep(crownOpen.x,crownOpen.y,vRise);
             if(open>0.&&fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))<open*1.02)discard;
           }`);
       });
@@ -112,9 +119,9 @@ export function createTree({models,rows,map,normalMap},{binder,look,ground,at,ya
     if(settled.has(geometry))return geometry;
     const g=geometry,p=g.getAttribute('position');settled.add(g);
     for(let i=0;i<p.count;i++){
-      const y=p.getY(i);if(y>1.7)continue;
+      const y=p.getY(i);if(y>figure.foot[2])continue;
       v.fromBufferAttribute(p,i);const r=Math.hypot(v.x,v.z);v.applyMatrix4(group.matrixWorld);
-      const d=clamp(ground.height(v.x,v.z)-foot,-1.3,1.3)*(1-smoothstep(y,.45,1.7))*smoothstep(r,.7,1.9);
+      const d=clamp(ground.height(v.x,v.z)-foot,-1.3,1.3)*(1-smoothstep(y,.45,figure.foot[2]))*smoothstep(r,figure.foot[0],figure.foot[1]);
       p.setY(i,y+d/scale);
     }
     p.needsUpdate=true;g.computeBoundingSphere();return g;
@@ -151,10 +158,10 @@ export function createTree({models,rows,map,normalMap},{binder,look,ground,at,ya
     #ifdef USE_NORMALMAP
       vNormalMapUv=vMapUv;
     #endif`);
-  const leaf=own(new THREE.MeshStandardMaterial({name:'RB_foliage_zelkova',map,normalMap,roughness:.72,metalness:0}));
+  const leaf=own(new THREE.MeshStandardMaterial({name:'RB_foliage_'+kind,map,normalMap,roughness:.72,metalness:0}));
   leaf.normalScale.set(.75,-.75);leaf.userData.rbDressed=true;
-  foliageMaterial(leaf,{sway:.085,thin:[1.55,.95,.42],cutoff:.40,key:'zelkova'});
-  patch(leaf,'crown-leaf',shader=>{
+  foliageMaterial(leaf,{sway:figure.sway,thin:figure.thin,cutoff:.40,key:kind});
+  patch(leaf,'crown-leaf-'+kind,shader=>{
     shader.vertexShader='attribute vec2 leafCell;\n'+veilPars+cellUv(shader.vertexShader)
       .replace('#include <defaultnormal_vertex>',`#include <defaultnormal_vertex>
         {
@@ -172,11 +179,11 @@ export function createTree({models,rows,map,normalMap},{binder,look,ground,at,ya
   const leafDepth=own(new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map,alphaTest:.45,side:THREE.DoubleSide}));
   leafDepth.customProgramCacheKey=()=>'crown-depth';
   leafDepth.onBeforeCompile=shader=>{shader.vertexShader='attribute vec2 leafCell;\n'+cellUv(shader.vertexShader);};
-  const sprays=(geometry,share,name)=>{
+  const crowns=[],sprays=(geometry,share,name)=>{
     geometry.setAttribute('leafCell',cells);own(geometry);
     const m=finish(new THREE.InstancedMesh(geometry,leaf,0),name);
-    m.instanceMatrix=places;m.instanceColor=tints;m.count=Math.round(count*share);m.castShadow=false;m.receiveShadow=true;
-    m.boundingSphere=new THREE.Sphere(new Vector3(.2,8.4,0),13.4);group.add(m);return m;
+    m.instanceMatrix=places;m.instanceColor=tints;m.count=Math.round(count*share);m.castShadow=false;m.receiveShadow=true;m.userData.share=share;crowns.push(m);
+    m.boundingSphere=new THREE.Sphere(new Vector3(...figure.bound),figure.bound[3]);group.add(m);return m;
   };
   const thin=(small?.62:1)*share,stout=small?1.18:1;
   tiers[0].push(sprays(card(2,small?2:4,stout),thin,'crown'));
@@ -194,18 +201,18 @@ export function createTree({models,rows,map,normalMap},{binder,look,ground,at,ya
   // -------------------------------------------------------------- litter
   const bed=own(new THREE.MeshStandardMaterial({name:'RB_foliage_zelkova_bed',map,normalMap,roughness:.9,metalness:0}));
   bed.color.setRGB(...tone);bed.normalScale.set(.6,-.6);bed.userData.rbDressed=true;foliageMaterial(bed,{sway:0,thin:[.3,.2,.1],cutoff:.36,key:'zelkova-bed'});
-  const carpet=(()=>{
+  const carpet=litter?(()=>{
     const spots=[],beds=small?30:52;
     for(let k=0;k<beds;k++){
       const a=k*2.39996+1.1*seeded(k,1,71),r=1.5+7.4*((k+.5)/beds)**.72*(.7+.6*seeded(k,2,71));v.set(Math.cos(a)*r-.6,0,Math.sin(a)*r+.5).applyMatrix4(group.matrixWorld);
       spots.push({x:v.x,y:v.z,size:1.5+1.0*seeded(k,3,71),spin:seeded(k,4,71)*6.2832,tone:.72+.5*seeded(k,5,71),hue:seeded(k,6,71)});
     }
     const m=finish(new THREE.Mesh(own(layOn(ground,spots,[.5,2*cellSize[1],.75,2*cellSize[1]+.25])),bed),'fallen leaves');m.receiveShadow=true;return m;
-  })();
-  tiers[0].push(carpet);tiers[1].push(carpet);
+  })():null;
+  if(carpet){tiers[0].push(carpet);tiers[1].push(carpet);}
 
   // ------------------------------------------------------- falling leaves
-  const fall=(()=>{
+  const fall=litter?(()=>{
     const total=small?46:96,g=own(new THREE.InstancedBufferGeometry()),seed=new Float32Array(total*4);
     for(let i=0;i<seed.length;i++)seed[i]=seeded(i,9,433);
     g.setAttribute('position',new THREE.Float32BufferAttribute([-.5,-.5,.08,.5,-.5,.08,.5,.5,-.02,-.5,.5,-.02],3));g.setAttribute('uv',new THREE.Float32BufferAttribute([0,1,1,1,1,0,0,0],2));g.setIndex([0,1,2,0,2,3]);
@@ -230,16 +237,16 @@ export function createTree({models,rows,map,normalMap},{binder,look,ground,at,ya
       }`,fragmentShader:`varying vec2 vAt;varying float vLight;uniform sampler2D leaf;uniform vec3 air,glow,tone;
       void main(){vec4 c=texture2D(leaf,vAt);if(c.a<.4)discard;gl_FragColor=vec4(c.rgb*tone*(air*2.6+glow*1.5)*vLight,1.);}`}));
     const leaves=finish(new THREE.Mesh(g,m),'falling leaves');leaves.frustumCulled=false;group.add(leaves);return leaves;
-  })();
+  })():null;
 
-  const heart=new Vector3(centre.x,5,centre.z).applyMatrix4(group.matrixWorld),shown=new Set(),lens=new Vector3(Infinity,0,0);let level=-1,veil=0,last=0;
+  const heart=new Vector3(centre.x,figure.heart,centre.z).applyMatrix4(group.matrixWorld),shown=new Set(),lens=new Vector3(Infinity,0,0);let level=-1,veil=0,last=0;
   function show(next){
     level=next;const on=new Set(tiers[next]);
     for(const list of tiers)for(const m of list)m.visible=on.has(m);
   }
   show(0);
   return {
-    group,carpet,heart,uniforms,leaf:{map,normalMap,material:bed},get level(){return level;},
+    group,carpet,heart,uniforms,leaf:{map,normalMap,material:bed,cell:[.125,.125,.75,2*cellSize[1]]},get level(){return level;},
     // `above`: where the player stands when the tactical lens looks down.
     update(time,camera,above){
       const d=camera.position.distanceTo(heart),bias=small?.72:1,slack=1.6;
@@ -252,8 +259,12 @@ export function createTree({models,rows,map,normalMap},{binder,look,ground,at,ya
       const cut=!(lens.distanceToSquared(camera.position)<16);lens.copy(camera.position);
       veil=cut?want:clamp(veil+clamp(want-veil,-dt*3.2,dt*3.2),0,1);
       if(above)uniforms.crownFocus.value.set(above.x,above.y,above.z,veil);else uniforms.crownFocus.value.w=veil;
-      fall.visible=d<62;
+      if(fall)fall.visible=d<62;
     },
+    // From how low down the wood opens to a high lens: to the roots, for whoever has gone round behind it.
+    part(v){const [a,z]=figure.open;uniforms.crownOpen.value.set(a+(.55-a)*v,z+(1.5-z)*v);},
+    // How much of the crown still hangs, 0..1 of what was there.
+    hang(left){for(const m of crowns)m.count=Math.round(count*m.userData.share*left);},
     shadowsReady(){if(group.parent)invalidateStaticShadows(group.parent);},
     stats:()=>({level,triangles:tiers[level].reduce((s,m)=>s+(m.geometry.index.count/3)*(m.isInstancedMesh?m.count:1),0)}),
     dispose(){for(const r of owned)r.dispose();map.dispose();normalMap.dispose();for(const levels of models.values())for(const parts of levels)for(const p of parts??[])p.geometry.dispose();},

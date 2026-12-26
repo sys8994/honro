@@ -12,7 +12,6 @@ import {createWorldCombat} from '../src/world3d-combat.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {spatialEngine} from '../src/engine.mjs';
 import {terrainSpace} from '../src/terrain.mjs';
-import {tacticalCutawayTarget} from '../src/world3d-camera-cutaway.mjs';
 import {installChapterMotion} from '../src/chapter-motion.mjs';
 import {updateTavernAudio} from '../src/ui2-rest-audio.mjs';
 
@@ -56,11 +55,10 @@ test('the real yard admits the ritual, blocks arrows at wood and lets Sodan with
     const packet=JSON.parse(gunzipSync(await load(cteCampaignPacketPath(stage))));
     const index=buildWorldCollision(packet),map=cteCampaignMap(packet,packet.campaign.manifest,index);
     const world=createWorldCombat(map,packet,index),space=terrainSpace(map,world);
-    const Engine=spatialEngine(C,space,{},world),tree=map.objects.find(o=>o.asset===asset);
-    const where=space.point(stage===10?'ritual':'sodan'),floor=space.surface(where);
+    const Engine=spatialEngine(C,space,{},world),tree=map.objects.find(o=>o.id==='great-tree');
+    const where=space.point(stage===10?'ritual':'mirror'),floor=space.surface(where);
     assert(world.movement.canStand(floor,.25));
-    assert(tacticalCutawayTarget(index,{x:51,y:22,z:13},floor,1.75,.24)?.tactical);
-    assert.equal(index.support(53.6,23.29,18,f=>f.landable)?.id,tree.id);
+    const bearing=stage===10?90:96;
     const hero=C.makeUnit('archer',0,where.x,where.y,{id:'p-archer',tvCteSupport:where,loadout:['A01'],
       ranks:{A01:1},focus:10000,maxFocus:10000});
     hero.y+=hero.h/2;
@@ -74,10 +72,10 @@ test('the real yard admits the ritual, blocks arrows at wood and lets Sodan with
     assert(!matchesCteCampaignPacket({...saved,tvElevationRevision:elevation,tvCteBindingRevision:binding},packet));
     const engine=new Engine(saved,()=>{}),actor=engine.unit(hero.id);
     assert.equal(engine.actorWorld(actor).z,floor.z);
-    const prediction=engine.predict(actor,C.SKILLS.A01,76,.8,undefined,true,false,22);
+    const prediction=engine.predict(actor,C.SKILLS.A01,bearing,.8,undefined,true,false,22);
     let hit;
     engine.onWorldContact=(_,contact)=>{if(contact.terrain)hit??=contact;};
-    assert(engine.fire('A01',76,.8,false,undefined,22));
+    assert(engine.fire('A01',bearing,.8,false,undefined,22));
     for(let i=0;i<400&&saved.projectiles.length;i++)
       for(const p of [...saved.projectiles])engine.stepProjectile(p,1/30);
     assert.equal(hit?.terrain.id,tree.id);

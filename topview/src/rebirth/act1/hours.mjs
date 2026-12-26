@@ -104,8 +104,11 @@ const windless={...moonlight,sun:c(.62,.78,1),strength:6.8,direction:polar(-112,
   farWood:[18,52,.86,.44],shaft:c(.070,.100,.150),saturation:1.02,contrast:1.24,exposure:1.80,outline:c(1.8,2.4,2.9)};
 
 // 10 · The same yard from within, until day comes over the outer gate.
-const vigil={...moonlight};
-const vigilDawn={...dawn,hollow:[-6,1,0,1]};
+const vigil={...windless,sun:c(.56,.72,1),strength:5.9,direction:polar(-66,36),fill:2.7,environment:2.0,starlight:1.1,
+  cloudShape:[.30,.62,.12],fogColor:c(.026,.044,.074),fogGlow:c(.13,.18,.27),fogShape:[.011,.17,0,.0013]};
+const vigilDawn={...vigil,sun:c(1,.80,.68),strength:3.6,direction:polar(16,13),skySun:polar(16,1),moonlight:0,starlight:.22,
+  sky:c(.34,.42,.58),ground:c(.17,.17,.18),fill:3.5,environment:2.4,zenith:c(.045,.080,.165),middle:c(.135,.175,.270),rim:c(.40,.345,.36),glow:c(.42,.25,.18),ember:c(.52,.21,.10),
+  fogColor:c(.105,.125,.165),fogGlow:c(.34,.28,.28),fogShape:[.012,.16,0,.0014],saturation:.98,contrast:1.16,exposure:1.66};
 
 const day=1440;
 export const hours={
@@ -118,5 +121,5 @@ export const hours={
   'act1-07':{clock:[[990,terraceGold],[1062,terraceRed],[1110,hearths]],wind:.7},
   'act1-08':{clock:[[1180,blueHour],[1214,roadNight],[1260,roadMoon]],wind:.8},
   'act1-09':{clock:[[1290,windless]],wind:0},
-  'act1-10':{clock:[[1380,vigil],[day+267,vigil],[day+345,vigilDawn]],wind:.12},
+  'act1-10':{clock:[[1380,vigil],[day+267,vigil],[day+345,vigilDawn]],wind:1},
 };

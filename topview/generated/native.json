@@ -1,12 +1,12 @@
 {
   "modules": [
-    "topview/generated/act1-data.4ebc9c7c02684646.mjs",
+    "topview/generated/act1-data.ef2f49ea2c7aeecb.mjs",
     "topview/generated/act1-title-brand.333f5091fdf6647b.mjs",
     "topview/generated/ordered-common-1.4aa3636d44c32197.mjs",
     "topview/generated/act1-title-markup.2a48b7d77e4deb71.mjs",
     "topview/generated/core.8c822db99cf04822.mjs",
     "topview/generated/ordered-common-3.73fd419bc071330d.mjs",
-    "topview/generated/act1-campaign-rules.de6b7fc101f5485b.mjs",
+    "topview/generated/act1-campaign-rules.8f804812f8880ec0.mjs",
     "topview/generated/chapter.a64c583c9c5f6940.mjs",
     "topview/generated/ordered-common-13.18912232d15940aa.mjs",
     "web/runtime/party-alias.f1e4421ebc670267.js",
@@ -14,7 +14,7 @@
     "topview/generated/act1-presentation.3f7bf62caa610c7d.mjs",
     "topview/generated/act1-camp.ddfce8e23c2c0478.mjs",
     "topview/generated/act1-stage-rules.116ddd23369d435c.mjs",
-    "topview/generated/act1-story.750e8c9169c36cd4.mjs",
+    "topview/generated/act1-story.3b7ab8f6c499a3c5.mjs",
     "topview/generated/act1-menu.2c25d45a0a5eb2e4.mjs",
     "topview/generated/act1-optional.95c43e566021cde8.mjs",
     "topview/src/install.mjs",
@@ -250,13 +250,13 @@
     },
     "9": {
       "mapId": "act1-09-cte3",
-      "elevationRevision": "cte1-47ef6ad0b934e768",
-      "bindingRevision": "cte-act1-4eff848ac4692ddd"
+      "elevationRevision": "cte1-17cc990ef176e0ad",
+      "bindingRevision": "cte-act1-94706e4ee3831c68"
     },
     "10": {
       "mapId": "act1-10-cte3",
-      "elevationRevision": "cte1-3afd77c04cb165f1",
-      "bindingRevision": "cte-act1-acc83c9de6624958"
+      "elevationRevision": "cte1-55bf14042012df7d",
+      "bindingRevision": "cte-act1-dd980f292d27a75b"
     },
     "11": {
       "mapId": "act2-01-g2",
@@ -1509,134 +1509,14 @@
         }
       ],
       "graphSha256": "f005429a28f1385b9c700b466dc1d64a70ec5fae3941c0bbdc41c74701ab66ec"
-    },
-    {
-      "evidence": "https://api.github.com/repos/sys8994/honro/pages/builds/1481245164",
-      "publicationOrder": 0,
-      "publishedAt": "2026-12-19T07:11:19Z",
-      "publishedAtPrecision": "instant",
-      "sourceSha": "fc7bb5190f984489b07c13ffffc2b1ceafd0b4d9",
-      "files": [
-        {
-          "path": "topview/generated/act1-data.74373f7ebb497014.mjs",
-          "bytes": 14476,
-          "sha256": "74373f7ebb4970143c4dec275cc112eab76dd228f9d58be6f923d47c4675e41b"
-        },
-        {
-          "path": "topview/generated/act1-title-brand.333f5091fdf6647b.mjs",
-          "bytes": 122,
-          "sha256": "333f5091fdf6647b3a6ec4e6b9ad3c85fb5dca8f02cb5997d1213ab022234e55"
-        },
-        {
-          "path": "topview/generated/ordered-common-1.4aa3636d44c32197.mjs",
-          "bytes": 1758,
-          "sha256": "4aa3636d44c3219748ff3008da8b076ce7cb66e4b8291cba2c5d931229881376"
-        },
-        {
-          "path": "topview/generated/act1-title-markup.21cdceb4706aa4d1.mjs",
-          "bytes": 7647,
-          "sha256": "21cdceb4706aa4d113181bd737062a4c7f9469dffa3b4eb1bdd284d5c35b1aa1"
-        },
-        {
-          "path": "topview/generated/core.b315e9d85fd26654.mjs",
-          "bytes": 801835,
-          "sha256": "b315e9d85fd26654b67f0495d4e4b1ca0c0f4260ea780f8dfe0273cb0560c4cf"
-        },
-        {
-          "path": "topview/generated/ordered-common-3.73fd419bc071330d.mjs",
-          "bytes": 115065,
-          "sha256": "73fd419bc071330ddfd9f79468c3b93dce8827a953b139a6b023b3130f683bf0"
-        },
-        {
-          "path": "topview/generated/act1-campaign-rules.7ac6d0bcf975d8a5.mjs",
-          "bytes": 745034,
-          "sha256": "7ac6d0bcf975d8a50002afe341c60eddeccc6fd74d0b53cf9dc56fbdb2270073"
-        },
-        {
-          "path": "topview/generated/chapter.b68ab87ea61bd6d2.mjs",
-          "bytes": 417,
-          "sha256": "b68ab87ea61bd6d271e6a6569f9e319f3894c1f96edf53d3d3a46a55e4a58837"
-        },
-        {
-          "path": "topview/generated/ordered-common-13.18912232d15940aa.mjs",
-          "bytes": 21226,
-          "sha256": "18912232d15940aa680d6a0fd933fe32576889cceb181f1b54deca5b00e70523"
-        },
-        {
-          "path": "topview/generated/ordered-common-14.7da650d6c2be4805.mjs",
-          "bytes": 22316,
-          "sha256": "7da650d6c2be48056d15cf63063dc12ebfa30e7e2127ae692ff1caf52066db0c"
-        },
-        {
-          "path": "topview/generated/act1-presentation.e338ad4af5294821.mjs",
-          "bytes": 26044,
-          "sha256": "e338ad4af5294821344b80f76eafd8c8910a458b14725a29c221b2763ee9d8bb"
-        },
-        {
-          "path": "topview/generated/act1-camp.dffcff3f46bf482a.mjs",
-          "bytes": 67915,
-          "sha256": "dffcff3f46bf482a3c2dcce76e6f6f2a54084d297dbf3301b9f6117cae837ac7"
-        },
-        {
-          "path": "topview/generated/act1-stage-rules.116ddd23369d435c.mjs",
-          "bytes": 3239,
-          "sha256": "116ddd23369d435c7d425535cc316a2a355493e926f15b44b985cb6531882483"
-        },
-        {
-          "path": "topview/generated/act1-story.09decc22b0d42fee.mjs",
-          "bytes": 138043,
-          "sha256": "09decc22b0d42feee49381899bd5892d344e9e9fdda551708bca8150dd1a17f0"
-        },
-        {
-          "path": "topview/generated/act1-menu.f01ff1c9658d58a2.mjs",
-          "bytes": 178123,
-          "sha256": "f01ff1c9658d58a24bf7798ec050b5b533b9e628b437ee4af8684ead111b035f"
-        },
-        {
-          "path": "topview/generated/act1-optional.548864835e88410e.mjs",
-          "bytes": 1150,
-          "sha256": "548864835e88410e4f7f3413ebfc8ce41fccd59903c4f83c5bd0a982897675a3"
-        },
-        {
-          "path": "topview/generated/native-main.9d302ef5e8ece6d0.mjs",
-          "bytes": 117256,
-          "sha256": "9d302ef5e8ece6d00d876a215b1538ed2c1d56392b2e7fcfa80b70d786d4337b"
-        },
-        {
-          "path": "topview/generated/act1-training.f27d88a487a2330a.mjs",
-          "bytes": 13508,
-          "sha256": "f27d88a487a2330ae03de48c8271456e3449c966acbe9076e305b159fc5235e9"
-        },
-        {
-          "path": "topview/generated/act1-project.d01e0ca1e9b34e8b.json",
-          "bytes": 5378,
-          "sha256": "d01e0ca1e9b34e8b9f49c80c8d3afb5e67e851dd15e851b477c445b5ab2f3d64"
-        },
-        {
-          "path": "topview/generated/act1-narrative.284f812831e8db4f.json",
-          "bytes": 446842,
-          "sha256": "284f812831e8db4f6537747229fa9d30272ffc4e953b3c895f9e197fbb67dbe3"
-        },
-        {
-          "path": "topview/generated/campaign-loader.5c71e5fe8e15bc4f.mjs",
-          "bytes": 15099,
-          "sha256": "5c71e5fe8e15bc4f89bcb38890d40fa90415f85d82f4d13c57ea1d5e3d67656c"
-        },
-        {
-          "path": "topview/data/dss-title-naru.a273020d3a183f39.json.gz",
-          "bytes": 345788,
-          "sha256": "de5f7e28fd119f00dfbab5b370458ba25dc0e1bdc89198cecb0e6163f1e6b417"
-        }
-      ],
-      "graphSha256": "8808e8c2b439b247aa25e5b44fcf284695ea96180f13dec4798fba80e5c2d344"
     }
   ],
   "expiredFiles": [],
   "files": [
     {
-      "path": "topview/generated/act1-data.4ebc9c7c02684646.mjs",
+      "path": "topview/generated/act1-data.ef2f49ea2c7aeecb.mjs",
       "bytes": 15423,
-      "sha256": "4ebc9c7c02684646df3ddf276b0254c2fd71b3f0456030ca3bfd02b162b141d5"
+      "sha256": "ef2f49ea2c7aeecb3ecbee0588387dc8e19bd707ef90607d2c189b67b913a656"
     },
     {
       "path": "topview/generated/act1-title-brand.333f5091fdf6647b.mjs",
@@ -1664,9 +1544,9 @@
       "sha256": "73fd419bc071330ddfd9f79468c3b93dce8827a953b139a6b023b3130f683bf0"
     },
     {
-      "path": "topview/generated/act1-campaign-rules.de6b7fc101f5485b.mjs",
-      "bytes": 771030,
-      "sha256": "de6b7fc101f5485b387c2682d9a9d5481874e72d6d73b5fc09fad17ba237aa61"
+      "path": "topview/generated/act1-campaign-rules.8f804812f8880ec0.mjs",
+      "bytes": 768622,
+      "sha256": "8f804812f8880ec02e17bd39c4c8f0dfaa8fc21e70121bf2b4abbd4f44607e3b"
     },
     {
       "path": "topview/generated/chapter.a64c583c9c5f6940.mjs",
@@ -1699,9 +1579,9 @@
       "sha256": "116ddd23369d435c7d425535cc316a2a355493e926f15b44b985cb6531882483"
     },
     {
-      "path": "topview/generated/act1-story.750e8c9169c36cd4.mjs",
-      "bytes": 142617,
-      "sha256": "750e8c9169c36cd4cdb934451d8504764aa302dda3be398b09b77ddade67cc15"
+      "path": "topview/generated/act1-story.3b7ab8f6c499a3c5.mjs",
+      "bytes": 142625,
+      "sha256": "3b7ab8f6c499a3c5219bfe1aa8f044aa0d3b0feadf379bb398975c3f389c4727"
     },
     {
       "path": "topview/generated/act1-menu.2c25d45a0a5eb2e4.mjs",
@@ -1729,9 +1609,9 @@
       "sha256": "2f1df064079585875d4a5e04dd0fff1fd4b02a2c5fccd95ee71911319a441aa1"
     },
     {
-      "path": "topview/generated/act1-narrative.796192772bdcdea9.json",
-      "bytes": 521052,
-      "sha256": "796192772bdcdea9c11380c1e2327f239d98c2a623d51f999c52f8b026199e5b"
+      "path": "topview/generated/act1-narrative.3ce1b4a39b1814e7.json",
+      "bytes": 527078,
+      "sha256": "3ce1b4a39b1814e7bf982b8b788a525dc02a18e83a344891c87c8ff83b286cd6"
     },
     {
       "path": "topview/generated/campaign-loader.5c71e5fe8e15bc4f.mjs",

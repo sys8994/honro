@@ -130,8 +130,11 @@ export function cteCampaignMap(packet,manifest,index) {
     if(!manifest.actorSites[id]||!Array.isArray(rows)||rows.some(v=>!manifest.actorSites[v]?.level))bad(id,'붙잡힌 사람과 곁을 지키는 몬스터 배치를 지정하세요.');
   // What is said on the way when something has happened: event id -> its condition.
   const voices=manifest.voices;
-  for(const [id,when] of Object.entries(voices??{}))
+  // `near`: [anchor, metres] rows, any of which a hero has to come to.
+  for(const [id,when] of Object.entries(voices??{})){
     if(!/^[a-z][a-z0-9-]*$/.test(id)||!when||typeof when!=='object'||!Object.keys(when).length)bad(id,'말이 나올 사건 ID와 조건을 지정하세요.');
+    for(const [at,metres] of when.near??[]){anchor(at);if(!(metres>0&&metres<=30))bad(id,'말이 나올 자리와 30 m 이하의 반경을 지정하세요.');}
+  }
   const questDestination=manifest.questDestination;
   if(questDestination)anchor(questDestination.id);
   return {...map,behaviors:manifest.behaviors,vanish:manifest.vanish,questDestination,meta:{...map.meta,cteCampaign:true},anchors,placements:{...manifest.placements},

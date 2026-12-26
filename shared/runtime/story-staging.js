@@ -204,22 +204,8 @@ function skipMotion(app){const s=active(app);if(!s||s.complete)return false;adva
 function finish(app,natural=false){const s=active(app);if(!s)return false;if(s.waitForDialogue){s.waitForDialogue=false;s.complete=false;app.stagingLastTime=null;if(natural){G.HonroStory.draw(app);G.HonroStory.save(app);return true;}}advance(app,0,true);
  if(s.cues){const index=app.dialogue.index;lineEnd(app);for(let i=index+1;i<s.cues.length;i++){app.dialogue.index=i;lineStart(app,true);}app.dialogue.index=index;}
  settle(app,s);state(app.engine.b).once[s.id]='done';app.stagingLastTime=null;}
-register({id:ID,stage:9,title:'한쪽 줄이 느슨해질 때',steps:[
- {type:'fx',sound:'sodanBell',at:{marker:'$trigger'},effect:'ring',color:'#b8c999',duration:300,caption:'첫 받이진으로 붉은 실에 붙잡힌 원혼 일부가 옮겨 간다. 위쪽에서 방울이 짧게 울린다.'},
- {type:'look',at:{anchor:'sodan'},duration:550,caption:'방울 소리가 난 사당 문간으로 시선이 향한다.'},
- {type:'move',actor:'npc-sodan',reveal:true,to:{anchor:'sodan',dx:-76},duration:950,caption:'붉은 실에 손이 감긴 소단이 매듭을 붙든 채 문턱으로 나온다.'},
- {type:'look',actor:'npc-sodan',at:{marker:'$trigger'},pose:'hold-bell',duration:450,caption:'방울 소리가 멎는다. 소단은 줄을 놓지 않은 채 아래를 살핀다.'},
- {type:'dialogue',lines:G.HonroNarrativeCatalogue.rows('9.sodan-first-receiver')}
-]});
-// Stage 10 owns the upper-yard tree. On stage 9, show the same Sodan body
-// retreating along the supported approach toward its real exit, never imply
-// that this short walk reaches the tree or moves between maps. Keep the outro.
-register({id:'act1-sodan-upper-yard-departure-v1',stage:9,on:'outcome',position:'after',freshOnly:true,title:'윗마당으로 물러서다',steps:[
- {type:'look',actor:'npc-sodan',at:{anchor:'exit'},pose:'hold-bell',camera:true,scale:1.15,screenRight:190,duration:600,caption:'소단은 붉은 실을 놓지 않은 채 사당 안쪽으로 몸을 돌린다.'},
- {type:'move',actor:'npc-sodan',to:{anchor:'exit',dx:120},focus:false,duration:2100,caption:'소단이 윗마당 나무로 이어지는 길을 향해 물러난다.'},
- {type:'look',actor:'npc-sodan',at:{anchor:'exit',dx:120},camera:false,duration:950,caption:'소단이 향한 길은 윗마당의 나무로 이어진다. 일행은 소단과 거리를 두고 뒤따를 준비를 한다.'},
- {type:'dialogue'}
-]});
+// Its rows carry who comes and when.
+register({id:ID,stage:9,title:'한쪽 줄이 느슨해질 때',steps:[{type:'dialogue',lines:G.HonroNarrativeCatalogue.rows('9.sodan-first-receiver')}]});
 // The approved split uses the existing Act 3 outro verbatim, then takes only
 // short supported steps toward the two authored routes. No roster/carry edits.
 register({id:'act3-split-departure-v1',stage:24,on:'outcome',position:'after',requireSplit:true,title:'기록을 나누어 찾다',steps:[

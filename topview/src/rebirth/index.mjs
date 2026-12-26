@@ -134,7 +134,7 @@ export async function openRebirth(packet){
       },
       finish(finish){const shaped=ground.shape(finish.ground);ground.paint(finish);return {...finish,ground:shaped};},
       material:key=>stone&&(key==='bodyRock'||key==='cliff'||key==='cteSteep'||traits.underground&&traits.floor!=='ground'&&key==='cteGround')?stone.shared:
-        traits?.underground&&key==='water'?caveWater(traits.water||undefined):key==='cteGround'?ground.material('ground'):key==='bodyRock'||key==='cliff'||(!opening&&key==='cteSteep')?ground.material('rock'):key==='water'?waterMaterial(opening?PASS.falls:null,land?.plunges,land?.water??traits?.water):null,
+        traits?.underground&&key==='water'?caveWater(traits.water||undefined):key==='cteGround'?ground.material('ground'):key==='bodyRock'||key==='cliff'||(!opening&&key==='cteSteep')?ground.material('rock'):key==='water'?waterMaterial(opening?PASS.falls:null,land?.plunges,{...(land?.water??traits?.water),glass:pass?.glass}):null,
       current:geometry=>runRiver(geometry,land?.rivers),
       falls:list=>list?.filter(f=>!gone.has(f.id)&&!falls?.owns(f)),
       rock:opening&&(positions=>sculptRock(positions,(x,z)=>beyond(x,z)?.5:.06,(x,z)=>beyond(x,z)?1.6:.42)),
@@ -150,11 +150,12 @@ export async function openRebirth(packet){
           for(const k of [...coverModels.keys()])if(k.startsWith('fernlet'))coverModels.delete(k);
           ferns.forEach((f,i)=>coverModels.set('fernlet_v'+(i+1),[f[1],f[2]].map(parts=>parts.map(({geometry,material})=>({geometry:geometry.clone().scale(.42,.42,.42),material})))));
         }
+        ground.still=land?.mere;
         if(on('cover'))cover=createCover(coverModels,ground,dressed,spatial,{spring:traits?.spring});
         if(on('woods'))forest=createForest(sets[0],sets[2],ground,dressed);
         for(const part of [ring,air.group,cover?.group,forest?.group,kit?.group])if(part)group.add(part);
         if(chapter)pass.dress(group,spatial);
-        if(land?.walls)group.add((facing=createFacing(land.walls,props,ground)).group);
+        if(land?.walls)group.add((facing=createFacing(land.walls,props,ground,land.stone)).group);
         if(land?.crops)group.add((sowing=createFields(land.crops,ground,far)).group);
         if(opening)group.add((vista=createVista(ground,look,art.crowns,tavern?.lamps)).group,createFalls(PASS.falls,ground,look).group);
         if(falls)group.add(falls.group);

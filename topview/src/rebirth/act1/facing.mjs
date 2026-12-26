@@ -4,11 +4,12 @@ import {THREE} from '../../../characters/world-api.mjs';
 // map's own; the stones lean on it and carry nothing. `walls` comes from the
 // map tool: [east, south, height of the foot, turn, length, rise, run].
 const WIDE=2.6,COURSE=.55,names=['drywall_v1','drywall_v2','drywall_v3'];
-export function createFacing(walls,props,ground){
+// `tone`: paler where the stone is old and dry with lichen.
+export function createFacing(walls,props,ground,tone=0){
   const group=new THREE.Group();group.name='REBIRTH dry stone';
   const kinds=names.map(n=>props.tiers(n)).filter(Boolean);
   if(!walls?.length||!kinds.length)return {group,dispose(){}};
-  const rows=kinds.map(()=>[]),at=new THREE.Vector3(),turn=new THREE.Quaternion(),lean=new THREE.Quaternion(),size=new THREE.Vector3(),up=new THREE.Vector3(0,1,0),side=new THREE.Vector3(1,0,0);
+  const rows=kinds.map(()=>[]),at=new THREE.Vector3(),turn=new THREE.Quaternion(),lean=new THREE.Quaternion(),size=new THREE.Vector3(),up=new THREE.Vector3(0,1,0),side=new THREE.Vector3(1,0,0),shade=new THREE.Color();
   walls.forEach(([x,y,z,yaw,length,rise,run],n)=>{
     const courses=Math.max(1,Math.round(rise/.86)),high=rise/courses,back=Math.min(run/rise,.8);
     for(let c=0;c<courses;c++){
@@ -24,7 +25,7 @@ export function createFacing(walls,props,ground){
     if(!rows[k].length)return;
     for(const {model,material} of levels[1]??levels[0]){
       const mesh=new THREE.InstancedMesh(model.geometry,material,rows[k].length);
-      rows[k].forEach((m,i)=>mesh.setMatrixAt(i,m));
+      rows[k].forEach((m,i)=>{mesh.setMatrixAt(i,m);if(tone)mesh.setColorAt(i,shade.setScalar(tone*(.82+.36*((i*.618+k*.37)%1))));});
       mesh.name='dry stone';mesh.castShadow=mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;mesh.raycast=()=>{};mesh.computeBoundingSphere();group.add(mesh);
     }
   });
