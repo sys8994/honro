@@ -166,7 +166,7 @@ export function produce(kind,model,only=null,casts={},marks={}){
       for(let i=0;i<track.values.length;i+=4)
         q.fromArray(track.values,i).slerp(panel.quaternion,-.13).multiply(lift).normalize().toArray(track.values,i);
     }
-    fingers(kind,model);
+    fingers(kind,model,bow?.hooked);
     support(kind,model);
   }
   return reports;

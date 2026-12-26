@@ -11,6 +11,7 @@
 // is the full half turn where they meet a carrying clip, none at the aim).
 import {THREE} from '../../../topview/characters/world-api.mjs';
 import {poser,sampleTimes,setTrack} from './compose.mjs';
+import {fist} from './grip.mjs';
 
 const Q=()=>new THREE.Quaternion();
 
@@ -126,6 +127,40 @@ export function staffReference(rig,clips){
   };
 }
 
+// The draw hand on the string. The contact its launch position is measured
+// from lay 4 cm above the first knuckle, so the bow was drawn by a string
+// passing over an open hand. The contact becomes the crease of the hooked
+// fingers and the hand moves until that crease is where the contact was: the
+// nock, the arrow and the recorded launch stay where they are.
+export function stringHand(rig,clips){
+  const hand=rig.getObjectByName('hand_r'),contact=rig.getObjectByName('SeoloDrawContact');
+  const grip=fist(rig,'r'),share={index:[.52,.95,.75],middle:[.55,.98,.8],ring:[.6,1,.8],pinky:[.7,1,.8],thumb:[.5,.4,.5]};
+  const hooked=grip.curl.map(({bone,axis,rest,angle})=>{
+    const [,finger,n]=/^(\w+)_0(\d)_r$/.exec(bone.name);
+    return [bone,rest.clone().multiply(Q().setFromAxisAngle(axis,angle*share[finger][n-1]*Math.PI/180))];
+  });
+  const held=poser(rig,clips.get('Hold'));
+  held.at(0);
+  const was=hand.worldToLocal(contact.getWorldPosition(new THREE.Vector3()));
+  // It hangs from a finger, so it is placed with the fingers hooked.
+  hooked.forEach(([bone,q])=>bone.quaternion.copy(q));
+  rig.updateWorldMatrix(true,true);
+  const crease=new THREE.Vector3();
+  for(const name of ['index_02_r','index_03_r','middle_02_r','middle_03_r'])crease.addScaledVector(rig.getObjectByName(name).getWorldPosition(new THREE.Vector3()),.25);
+  crease.copy(hand.worldToLocal(crease)).addScaledVector(grip.forward,-.011);
+  const shift=was.sub(crease);
+  contact.position.copy(contact.parent.worldToLocal(hand.localToWorld(crease)));
+  held.done();
+  const scale=hand.getWorldScale(new THREE.Vector3()).x;
+  for(const clip of clips.values())if(clip.tracks.length)setTrack(clip,contact.name,'position',[0],contact.position.toArray());
+  // How far the hand has hold of the string, by clip phase.
+  const on={Draw:t=>THREE.MathUtils.smoothstep(t,.30,.52),Hold:()=>1,Cancel:t=>1-THREE.MathUtils.smoothstep(t,.52,.62),Release:t=>1-THREE.MathUtils.smoothstep(t,.2,.6)};
+  return {hooked,place(clip,times,frames){
+    const weight=on[clip.name];
+    if(weight)frames.forEach((f,i)=>f.end.add(shift.clone().multiplyScalar(scale*weight(times[i]/clip.duration)).applyQuaternion(f.endRot)));
+  }};
+}
+
 // Give the bow hand the short path from the carried pose to its aim.
 // The retarget first rolled the wrist away from the target, then caught
 // up by spinning through it. Keep the original reach and the actual
@@ -141,9 +176,11 @@ export function bowReference(rig,clips){
   lowered.at(cancel.duration);
   const rest=hand.getWorldQuaternion(Q()),low=rest.clone().invert().multiply(bow.getWorldQuaternion(Q()));
   lowered.done();
-  const shaft=arrowReference(rig);
+  const shaft=arrowReference(rig),string=stringHand(rig,clips);
   const target=(name,t)=>name==='Draw'?THREE.MathUtils.smoothstep(t,.04,.68):1-THREE.MathUtils.smoothstep(t,.25,.83);
   return {
+    hooked:string.hooked,
+    draw:string.place,
     guide(clip,times,frames){
       if(clip.name!=='Draw'&&clip.name!=='Cancel')return;
       frames.forEach((f,i)=>{

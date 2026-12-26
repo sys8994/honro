@@ -1076,7 +1076,10 @@ class WorldActors extends ActorMotion {
         entry.drawFrame=null;
         const stationary=grounded&&!subject.physical&&(subject.clip==='Idle'||(archery||sword)&&subject.clip.startsWith('Turn'));
         if(entry.chargeDraw>0&&stationary&&!scene.reducedMotion?.matches&&e.canAct()){
-          const cancel=archery&&entry.seoloArrowHeld&&entry.model.clips.get('Cancel');
+          // Before the arrow is on the string there is no contact to begin
+          // from: the raise goes back the way it came.
+          const unwinding=archery&&entry.chargeDraw<seoloDrawPhase(0)-1e-6&&entry.sample?.clip!=='Cancel';
+          const cancel=archery&&!unwinding&&entry.seoloArrowHeld&&entry.model.clips.get('Cancel');
           // Cancel has its own contact sequence. A partial draw still
           // begins at its held contact, never halfway back to the quiver.
           const cancelPhase=cancel&&entry.sample?.clip==='Cancel'?entry.sample.phase+dt/cancel.duration:0;
@@ -1095,6 +1098,9 @@ class WorldActors extends ActorMotion {
               pull:entry.seoloPull,release:null,cancel:subject.phase,
               showArrow:subject.phase<.945,launch:entry.seoloAnchor,
               lockWeight:entry.seoloAnchor&&!entry.seoloAnchor.obstructed?1-THREE.MathUtils.smoothstep(subject.phase,0,.34):0};
+            else if(unwinding)aim={axis:entry.seoloDirection,weight:seoloAimWeight(entry.chargeDraw),pull:0,release:null,
+              carry:entry.chargeDraw<.53,showArrow:entry.chargeDraw>=.14,launch:entry.seoloAnchor,
+              lockWeight:entry.seoloAnchor?THREE.MathUtils.smoothstep(entry.chargeDraw/seoloDrawPhase(0),.58,1):0};
           }
         }else entry.chargeDraw=0;
         // A stroke's windup starts where the charge left the body: Spin's

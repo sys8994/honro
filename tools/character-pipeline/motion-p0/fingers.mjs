@@ -41,23 +41,25 @@ function bell(rig,clips){
 }
 
 // The fingers that hold the string also hold the arrow on its way to and
-// from it: closed from the frame it is in the hand to the quiver.
-function arrowHand(clips){
-  const find=name=>clips.find(c=>c.name===name),hold=find('Hold'),idle=find('Idle');
-  const a=new THREE.Quaternion(),b=new THREE.Quaternion();
-  for(const [name,closed] of [['Draw',t=>THREE.MathUtils.smoothstep(t,.02,.14)],['Cancel',t=>1-THREE.MathUtils.smoothstep(t,.93,1)]]){
-    const clip=find(name),times=sampleTimes(clip,1/30);
-    for(const track of hold.tracks){
-      if(!/^(thumb|index|middle|ring|pinky)_0[123]_r\.quaternion$/.test(track.name))continue;
-      const open=idle.tracks.find(t=>t.name===track.name);
-      a.fromArray(open.values);b.fromArray(track.values);
-      setTrack(clip,track.name.split('.')[0],'quaternion',times,times.flatMap(time=>a.clone().slerp(b,closed(time/clip.duration)).toArray()));
+// from it: closed from the frame it is in the hand to the quiver. Loosed,
+// they open into the hand the release was keyed with.
+function arrowHand(clips,hooked){
+  const find=name=>clips.find(c=>c.name===name),idle=find('Idle'),smooth=THREE.MathUtils.smoothstep;
+  const closed={Hold:()=>1,Draw:t=>smooth(t,.02,.14),Cancel:t=>1-smooth(t,.93,1),Release:t=>1-smooth(t,0,.14)};
+  const a=new THREE.Quaternion();
+  for(const [name,weight] of Object.entries(closed)){
+    const clip=find(name),times=name==='Hold'?[0]:sampleTimes(clip,1/60);
+    for(const [bone,q] of hooked){
+      const channel=`${bone.name}.quaternion`,own=name==='Release'&&clip.tracks.find(t=>t.name===channel);
+      const open=(own||idle.tracks.find(t=>t.name===channel)).createInterpolant();
+      const values=times.flatMap(time=>a.fromArray(open.evaluate(own?time:0)).slerp(q,weight(time/clip.duration)).toArray());
+      setTrack(clip,bone.name,'quaternion',times,values);
     }
   }
 }
 
-export function fingers(kind,model){
-  if(kind==='seolo')arrowHand(model.animations);
+export function fingers(kind,model,hooked){
+  if(kind==='seolo')arrowHand(model.animations,hooked);
   if(kind==='sodan'){
     bell(model.scene,model.animations);
     // The bell stays in her left hand. Some source keys close the four

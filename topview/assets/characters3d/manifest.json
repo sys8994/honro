@@ -970,7 +970,7 @@
     },
     "motion": {
       "pack": "seolo.motion.bin",
-      "sha256": "638c975cceb1a920dd01cb91d36c600107868042af1b377da4e67418002be2fd",
+      "sha256": "ea6a0b6791ab5b572809c407ad4ab803f2657047dac543c8b897e8e1c947b6be",
       "clips": {
         "Death": 1.1666666269302368,
         "Hurt": 0.4583333432674408,

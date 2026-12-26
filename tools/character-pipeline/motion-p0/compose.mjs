@@ -9,6 +9,7 @@
 //     head:  [[phase,{pitch,yaw,roll,w}]],                 head against chest, absolute
 //     arms:{l:[[phase,{at:[out,up,fwd],point,palm,w,add,elbow,space,world}]],r:[…]},
 //                                                          bend (1) how far the elbow leaves its rest for `elbow`;
+//                                                          lead 1 lets the elbow go to `elbow` where w leaves the hand shipped;
 //                                                          world 1 pins the shipped wrist in the world while the chest is re-authored;
 //                                                          free 1 lets the hand settle on its forearm instead of its shipped turn;
 //                                                          rest 1 turns it as it hung at the clip's first key
@@ -163,7 +164,7 @@ export function compose(kind,rig,clip,score={},{step=1/60,stay=1,only=null,staff
   const armKeys={};
   for(const s of ['l','r'])if(score.arms?.[s]){
     const keys=score.arms[s];
-    armKeys[s]={...channels(keys,[['at',3],['point',3],['palm',3],['w',1,keys.some(([,v])=>v.at)?1:0],['add',3],['elbow',3],['bend',1,1],['world',1,0],['free',1,0],['rest',1,0]]),
+    armKeys[s]={...channels(keys,[['at',3],['point',3],['palm',3],['w',1,keys.some(([,v])=>v.at)?1:0],['add',3],['elbow',3],['bend',1,1],['lead',1,0],['world',1,0],['free',1,0],['rest',1,0]]),
       space:keys.find(([,v])=>v.space)?.[1].space??'chest'};
   }
   const carry={...defaults[kind],...score.carry};
@@ -289,7 +290,7 @@ export function compose(kind,rig,clip,score={},{step=1/60,stay=1,only=null,staff
           // `elbow` names the side the elbow is held to while the hand is authored.
           if(keys.elbow){
             const line=end.clone().sub(origin).normalize();
-            elbow=restingElbow(limb,chestQ,line).lerp(toWorld(keys.elbow(phase)).normalize(),(keys.at?w:1)*Math.max(0,Math.min(1,keys.bend(phase))));
+            elbow=restingElbow(limb,chestQ,line).lerp(toWorld(keys.elbow(phase)).normalize(),(keys.at?Math.max(w,keys.lead(phase)):1)*Math.max(0,Math.min(1,keys.bend(phase))));
           }
         }
         if(hang?.side===limb.side){
@@ -309,7 +310,11 @@ export function compose(kind,rig,clip,score={},{step=1/60,stay=1,only=null,staff
     propBase.push({props,rootQ,rootP:root.getWorldPosition(V()),hands:{l:base[chains.findIndex(l=>l.kind==='arm'&&l.side==='l')],r:base[chains.findIndex(l=>l.kind==='arm'&&l.side==='r')]},phase});
   });
   pose.done();
-  if(bow)bow.guide(clip,times,frames[chains.findIndex(l=>l.kind==='arm'&&l.side==='l')]);
+  if(bow){
+    bow.guide(clip,times,frames[chains.findIndex(l=>l.kind==='arm'&&l.side==='l')]);
+    // Once: the pass after a join reads hands that are already in place.
+    if(authored)bow.draw(clip,times,frames[chains.findIndex(l=>l.kind==='arm'&&l.side==='r')]);
+  }
   if(staff)staff(clip,times,frames[chains.findIndex(l=>l.kind==='arm'&&l.side==='l')]);
   for(const grip of grips){
     const index=chains.findIndex(l=>l.kind==='arm'&&l.side===grip.side),hands=gripHand(chains[index],grip.fist,frames[index],grip.handles,grip.weights[0]>.5?lead?.hands?.[grip.side]??null:null,
