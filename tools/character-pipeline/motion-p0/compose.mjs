@@ -19,6 +19,9 @@
 //                                                          rest 1 turns it as it hung at the clip's first key
 //     travel:{l:{of:[from,to],keys:[[phase,share]]}},      the shipped arm keeps its path over that stretch of the clip but covers it on this timing
 //     steps:{l:[from,to,lift]},                            the foot goes to where the clip ends in one step, `lift` (arm lengths) off the ground
+//     staff:{pivot,keys:[[phase,{at:[left,up,fwd],pitch,roll,w}]]},
+//                                                          Damheo's staff from where it stands in Idle: its foot or fork (`pivot`)
+//                                                          moved by `at` metres, the top tipped forward and outward; the hand follows
 //     carry:{Held:'l'},                                    props (children of Root) that ride a hand
 //     grip:{side:'r',tool:'Sword',point:'SwordGrip',toward:'SwordTip',from,to,ramp}
 //                                                          the hand closes on a tool that keeps its shipped path;
@@ -99,7 +102,7 @@ export function spline(keys){
 }
 // One spline per field over keys [[phase,{field:value|[..]}]]; a field
 // missing from a key is simply not keyed there.
-function channels(keys,fields){
+export function channels(keys,fields){
   const out={};
   for(const [field,size,initial] of fields){
     const rows=keys.filter(([,value])=>value[field]!==undefined);
@@ -389,7 +392,7 @@ export function compose(kind,rig,clip,score={},{step=1/60,stay=1,only=null,staff
     // Once: the pass after a join reads hands that are already in place.
     if(authored)bow.draw(clip,times,frames[chains.findIndex(l=>l.kind==='arm'&&l.side==='r')]);
   }
-  if(staff)staff(clip,times,frames[chains.findIndex(l=>l.kind==='arm'&&l.side==='l')]);
+  if(staff)staff(clip,times,frames[chains.findIndex(l=>l.kind==='arm'&&l.side==='l')],score.staff);
   for(const grip of grips){
     const index=chains.findIndex(l=>l.kind==='arm'&&l.side===grip.side),hands=gripHand(chains[index],grip.fist,frames[index],grip.handles,grip.weights[0]>.5?lead?.hands?.[grip.side]??null:null,
       meet?.hands?.[grip.side]?{index:meetIndex,rot:meet.hands[grip.side]}:null,grip.resting);

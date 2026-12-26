@@ -26,7 +26,9 @@ function gait(kind,name){
         // on a chest leaning into a jog that lifted the elbow to the shoulder.
         // Jogging, the hand passes the hip and the elbow stays open.
         const back=1-Math.min(1,Math.max(0,(ahead+.08)/.88));
-        high-=.24*back;ahead=.23+.48*ahead;
+        high-=.24*back;
+        // Damheo's other hand carries the staff: this one does the swinging.
+        ahead=kind==='damheo'?.10+.86*ahead:.23+.48*ahead;
       }
       // Shorter swing for a loaded arm. Leave clearance outside the skirt.
       return {at:[kind==='damheo'?.29:.21,high,ahead],
@@ -35,7 +37,7 @@ function gait(kind,name){
     return stop?[[0,target(phase)],[.32,{...target(phase+.07),w:amount*.68}],[.87,{w:0,free:0}]]:
       keys(rows)((r,i)=>target(i/16));
   };
-  const arms={r:arm(false,kind==='damheo'?.69:.84)};
+  const arms={r:arm(false,kind==='damheo'&&!run?.69:.84)};
   // A tool quiets its arm, Sodan's bell least of all.
   const carried={hwigyeom:.52,seolo:run?.55:.32,sodan:run?.64:.32}[kind];
   if(carried)arms.l=arm(true,carried);

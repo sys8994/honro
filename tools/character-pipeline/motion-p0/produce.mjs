@@ -5,6 +5,7 @@ import {compose,poseAt,sampleTimes,setTrack} from './compose.mjs';
 import {joinEnd,joinStart,tailFrom} from './continuity.mjs';
 import {regrip,staffReference,bowReference} from './regrip.mjs';
 import {fingers} from './fingers.mjs';
+import {hangGourd} from './gourd.mjs';
 import {support} from './support.mjs';
 import {hangFrom,swing} from './hang.mjs';
 import {adaptation} from './scores/adapt.mjs';
@@ -20,6 +21,9 @@ export const seams={
   damheo:{Draw:'Cast',WaveDraw:'WaveCast',GourdDraw:'GourdThrow',PlantDraw:'Plant',StakeDraw:'StakeThrow'},
   sodan:{Draw:'BellRite',SpiritDraw:'Spirit',CurseDraw:'Curse',SummonDraw:'Summon',WardDraw:'Ward'}
 };
+// Where in the cast clip a preparation ends, when it is not the cast phase
+// itself: a throw is held cocked, and the release is the arm coming forward.
+export const cocks={damheo:{GourdThrow:.461,StakeThrow:.461}};
 // A tool held one way in every clip (regrip.mjs).
 export const regrips={
   seolo:{tool:'Bow',hand:'hand_l',axis:[0,0,1],as:{clip:'Hold',phase:0}}
@@ -109,6 +113,11 @@ export function produce(kind,model,only=null,casts={},marks={}){
   const staff=kind==='damheo'?staffReference(model.scene,clips):null;
   const idle=clips.get('Idle').clone();
   const hung=hangs[kind]&&{...hangs[kind],...hangFrom(model.scene,idle,hangs[kind])};
+  // What a hero's own score leaves out of an adapted clip stays adapted.
+  const score=(name,clip)=>{
+    const adapted=adaptation(kind,clip,idle);
+    return mine[name]?{...adapted,...mine[name]}:adapted;
+  };
   const run=name=>{
     if(done.has(name))return;
     done.add(name);
@@ -125,17 +134,17 @@ export function produce(kind,model,only=null,casts={},marks={}){
       clip.tracks=clip.tracks.filter(t=>!body.test(t.name)).concat(
         idle.tracks.filter(t=>body.test(t.name)).map(t=>t.clone().scale(clip.duration/idle.duration)));
     }
-    const phase=casts[cast]?.phase;
+    const phase=cocks[kind]?.[cast]??casts[cast]?.phase;
     if(cast&&!Number.isFinite(phase))throw Error(`No cast phase for ${kind}/${cast}`);
     // A clip that follows another starts its limbs where that one left them.
     const prior=before&&reports[before],start=prior?{normals:Object.fromEntries(prior.map(r=>[r.limb,r.endNormal])),
       hands:Object.fromEntries(prior.filter(r=>r.kind==='arm').map(r=>[r.side,r.endRot]))}:null;
-    const release=casts[name]&&mine[name]?.pinRelease!==false?{socket:casts[name].socket,phase:casts[name].phase}:null,options={staff,bow,release,hang:hung&&(/^(Rest|Sit|Death)/.test(name)?{...hung,drop:0}:hung),lead:start,marks:marks[name]?[marks[name].phase]:[]};
+    const release=casts[name]&&mine[name]?.pinRelease!==false?{socket:casts[name].socket,phase:casts[name].phase}:null,options={staff,bow,release,hang:hung&&(/^(Rest|Sit|Death)/.test(name)?{...hung,drop:0}:hung),lead:start,marks:[marks[name]?.phase,cocks[kind]?.[name]]};
     const other=tail&&clips.get(tail[0]),turned=tail&&(1-tail[1])*tail[2]*other.duration;
     if(tail)options.meet={phase:tail[1],...poseAt(model.scene,other,turned)};
     // A preparation ends in the pose the cast is cut to: same elbow side and hand turn, not only the same wrist.
     if(cast&&clips.get(cast))options.meet={phase:1,...poseAt(model.scene,clips.get(cast),clips.get(cast).duration*phase)};
-    reports[name]=compose(kind,model.scene,clip,mine[name]??adaptation(kind,clip,idle)??(cast?rising(mine[cast],phase):{}),options);
+    reports[name]=compose(kind,model.scene,clip,score(name,clip)??(cast?rising(mine[cast],phase):{}),options);
     if(cast&&clips.get(cast))joinEnd(clip,clips.get(cast),clips.get(cast).duration*phase,.3,model.scene);
     if(before&&clips.get(before))joinStart(clip,clips.get(before),lead[name][1],model.scene);
     // A join blends joint turns; the limbs are solved once more on the joined keys.
@@ -143,6 +152,9 @@ export function produce(kind,model,only=null,casts={},marks={}){
       const {grip,carry}=mine[name]??{};
       reports[name]=compose(kind,model.scene,clip,{...(grip&&{grip}),...(carry&&{carry})},{...options,hang:hung&&{...hung,free:0,drop:0}});
     }
+    // Cut to from the middle of a swing, the re-solve still rolls the arm a few degrees:
+    // the poses already agree, so the joints take the rest.
+    if(cocks[kind]?.[cast]&&clips.get(cast))joinEnd(clip,clips.get(cast),clips.get(cast).duration*phase,.3);
     bow?.attach(clip);
     if(tail)tailFrom(clip,other,tail[1],tail[2]);
   };
@@ -170,6 +182,7 @@ export function produce(kind,model,only=null,casts={},marks={}){
         q.fromArray(track.values,i).slerp(panel.quaternion,-.13).multiply(lift).normalize().toArray(track.values,i);
     }
     if(hung)swing(model.scene,model.animations,hung,{casts,preparations:Object.keys(prep)});
+    if(kind==='damheo')hangGourd(model,casts,cocks.damheo.GourdThrow);
     fingers(kind,model,bow?.hooked);
     support(kind,model);
   }

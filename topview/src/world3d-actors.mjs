@@ -1137,12 +1137,6 @@ class WorldActors extends ActorMotion {
           entry.seoloArrowHeld=false;
         }
       }
-      if(kind==='damheo'&&!inputPose&&motion?.name==='WaveCast'&&subject.clip==='WaveCast'){
-        const geometry=actorGeometry(u,b.honroStage),release=geometry.sockets.casts.WaveCast.phase;
-        const rest=THREE.MathUtils.smoothstep(subject.phase,release,1);
-        staffPose=staffCastOrigin(geometry,1-rest);
-        subject={...subject,blend:{name:'Idle',phase:0,amount:rest}};
-      }
       if(aim?.axis)yaw=Math.atan2(aim.axis.x,aim.axis.z);
       else if(subject.swordRelease)yaw=Math.atan2(subject.swordRelease.axis.x,subject.swordRelease.axis.y);
       else if(Number.isFinite(subject.visualYaw)&&!(direct&&preparing===u))yaw=subject.visualYaw;
@@ -1244,7 +1238,13 @@ class WorldActors extends ActorMotion {
         }else entry.walkLock=null;
         if(acting)layers.gestures=[{name:acting.pose,weight:acting.weight,rest:blocking.rest},
           ...(blocking.carried??[]).map(k=>({name:k.pose,weight:k.weight,rest:(k.rest??0)*k.weight,seated:k.seated}))];
-        else if(subject.balance)layers.gestures=[{weight:0,rest:subject.compression,additive:subject.balance}];
+        else if(subject.balance)layers.gestures=[{weight:0,rest:subject.compression,additive:kind==='damheo'&&grounded?{...subject.balance,planted:true}:subject.balance}];
+        else if(kind==='damheo'&&inputPose&&!charge.focus&&!scene.reducedMotion?.matches){
+          // A held charge breathes; the fork and the launch point stay put.
+          const breath=entry.breath??=[{weight:0,additive:{torso:[0,0,0],head:[0,0,0]}}],swell=Math.sin(now*2.1);
+          breath[0].additive.torso[0]=.016*swell;breath[0].additive.head[0]=-.011*swell;
+          layers.gestures=breath;
+        }
         const sockets=actorGeometry(u,b.honroStage).sockets;
         const action=hpx?.action;
         const swordContact=sword&&subject.swordDeadline===0&&action&&action.tick===hpx.tick&&

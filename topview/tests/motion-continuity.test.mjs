@@ -6,6 +6,7 @@ import {restGesture} from '../src/rest-idle.mjs';
 import {setCutscenePose,restoreCutscenePose,tavernSeatPose,tavernStandPose} from '../src/cutscene-poses.mjs';
 import {MotionPose} from '../src/motion-pose.mjs';
 import {loadActor} from '../../tools/motion-audit/clips.mjs';
+import {cocks} from '../../tools/character-pipeline/motion-p0/produce.mjs';
 
 // Heroes are loaded as the game loads them: the GLB with its motion pack
 // (motion-pack.mjs). `source` is the GLB's own animation, the retarget
@@ -89,7 +90,10 @@ test('Damheo raises the gourd straight to the cocked pose and releases from the 
   mixer.setTime(clip.duration*cast.phase);rig.updateWorldMatrix(true,true);
   const mouth=at(rig,cast.socket),origin=new THREE.Vector3().fromArray(cast.origin);
   assert.ok(mouth.distanceTo(origin)<.002,`release socket moved ${(mouth.distanceTo(origin)*100).toFixed(2)} cm`);
-  // The charge ends in the arm pose the throw starts from.
+  // The charge ends cocked, a little before the launch in the throw itself
+  // (produce.mjs `cocks`), and the cut to the launch stays a short one.
+  const launched=at(rig,'hand_r');
+  mixer.setTime(clip.duration*cocks.damheo.GourdThrow);rig.updateWorldMatrix(true,true);
   const arm=['clavicle_r','upperarm_r','lowerarm_r','hand_r'],thrown=arm.map(name=>rig.getObjectByName(name).quaternion.clone());
   const held=await load('damheo'),draw=new THREE.AnimationMixer(held.scene),charged=held.clips.get('GourdDraw');
   draw.clipAction(charged).play();
@@ -102,6 +106,8 @@ test('Damheo raises the gourd straight to the cocked pose and releases from the 
     const gap=THREE.MathUtils.radToDeg(held.scene.getObjectByName(name).quaternion.angleTo(thrown[n]));
     assert.ok(gap<3,`${name} turns ${gap.toFixed(1)}° between the held charge and the throw`);
   }
+  const cut=at(held.scene,'hand_r').distanceTo(launched);
+  assert.ok(cut<.2,`the hand jumps ${(cut*100).toFixed(1)} cm at the launch`);
   assert.ok(lifted<.02,`the elbow rises ${(lifted*100).toFixed(1)} cm above both hand and shoulder during the charge`);
 });
 

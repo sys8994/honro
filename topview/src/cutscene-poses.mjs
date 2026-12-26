@@ -666,7 +666,16 @@ export function setCutscenePose(entry,name,weight,rest=0,seated=false,additive,s
     seatHand(entry,seat,support,weight,'r',additive?.palmTilt,additive?.reach);
     if(seat.bothHands)seatHand(entry,seat,support,entry.kind==='hwigyeom'?weight:0,'l');
   }
-  if(grip){
+  if(grip&&additive?.planted){
+    // He leans on a staff that stands: the hand stays on it, not it on the hand.
+    const arm=holder.parent.parent,elbow=holder.parent;
+    for(const bone of [arm,elbow,holder])keep(entry,bone);
+    arm.updateWorldMatrix(true,true);tool.updateWorldMatrix(true,false);
+    const held=tool.matrixWorld.clone().multiply(grip.invert());
+    placeWrist(arm,elbow,holder,new THREE.Vector3().setFromMatrixPosition(held));
+    holder.quaternion.copy(rotation(elbow).invert().multiply(new THREE.Quaternion().setFromRotationMatrix(held)));
+    holder.updateWorldMatrix(false,true);
+  }else if(grip){
     keep(entry,tool);holder.updateWorldMatrix(true,false);
     tool.parent.updateWorldMatrix(true,false);
     grip.premultiply(holder.matrixWorld).premultiply(tool.parent.matrixWorld.clone().invert());

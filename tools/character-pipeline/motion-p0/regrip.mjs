@@ -10,7 +10,7 @@
 // turn about the line, against the hand, is taken out frame by frame (it
 // is the full half turn where they meet a carrying clip, none at the aim).
 import {THREE} from '../../../topview/characters/world-api.mjs';
-import {poser,sampleTimes,setTrack} from './compose.mjs';
+import {channels,poser,sampleTimes,setTrack} from './compose.mjs';
 import {fist} from './grip.mjs';
 
 const Q=()=>new THREE.Quaternion();
@@ -71,24 +71,40 @@ export function staffReference(rig,clips){
   const to=new THREE.Vector3(-.46,.04,.89).normalize().applyQuaternion(into);
   const closed=Q().setFromUnitVectors(from,to).multiply(thumb.quaternion);
   const fingers=hand.getObjectsByProperty('isBone',true).filter(b=>b!==hand).map(b=>[b.name,(b===thumb?closed:b.quaternion).toArray()]);
+  const stands=staff.getWorldQuaternion(Q()),footing=Object.fromEntries(['StaffFoot','StaffFork'].map(name=>{
+    const node=rig.getObjectByName(name);
+    return [name,{at:node.getWorldPosition(new THREE.Vector3()),local:node.position.clone()}];
+  }));
   idle.done();
-  const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+  const V=(x,y,z)=>new THREE.Vector3(x,y,z),rad=Math.PI/180;
+  const tipped=(pitch,roll=0)=>Q().setFromAxisAngle(V(1,0,0),pitch*rad).multiply(Q().setFromAxisAngle(V(0,0,1),-roll*rad)).multiply(stands);
   const smooth=THREE.MathUtils.smoothstep;
-  return (clip,times,frames)=>{
-    // The cast has its own IK reaching the fork marker at draw and release.
-    if(clip.name==='WaveDraw'||clip.name==='WaveCast')return;
+  return (clip,times,frames,score)=>{
+    const keyed=score&&channels(score.keys,[['at',3,[0,0,0]],['pitch',1,0],['roll',1,0],['w',1,1]]),pivot=footing[score?.pivot??'StaffFoot'];
     const pose=poser(rig,clip),positions=[],rotations=[];
     const run=clip.name==='Run',stop=clip.name.startsWith('RunStop');
-    const lower=clip.name==='PlantDraw',plant=clip.name==='Plant',death=clip.name==='Death';
+    const walk=clip.name==='Walk',lower=clip.name==='PlantDraw',plant=clip.name==='Plant',death=clip.name==='Death';
     for(const [i,time] of times.entries()){
       pose.at(time);
       const t=time/clip.duration,arm=frames[i];
       const at=staff.getWorldPosition(V()),rot=staff.getWorldQuaternion(Q());
       if(run||stop){
-        // Preserve the swing, but keep the shaft clear of the running legs.
-        const w=run?1:1-smooth(t,0,1);
-        at.x+=(.395-at.x)*w;
-        at.z+=(.328-.7*at.z)*w;
+        // Carried at the trail: off the ground and slanted back outside the
+        // running legs, swinging a little with the arm.
+        const w=run?1:1-smooth(t,0,.9),swing=at.z-.27;
+        at.lerp(V(.400,at.y-.075,.185-.32*swing),w);
+        rot.slerp(tipped(39-18*swing,-3),w);
+      }
+      if(keyed){
+        const w=keyed.w(t),want=tipped(keyed.pitch(t),keyed.roll(t));
+        at.lerp(V(...keyed.at(t)).add(pivot.at).sub(pivot.local.clone().applyQuaternion(want)),w);
+        rot.slerp(want,w);
+      }
+      // The game sets the staff down from .94 of the walk (staffContacts):
+      // the swing has brought it to the ground by then.
+      if(walk){
+        const tip=V(0,0,0).copy(footing.StaffFoot.local).applyQuaternion(rot).add(at);
+        at.y-=Math.max(0,tip.y-footing.StaffFoot.at.y)*smooth(t,.76,.94);
       }
       const down=plant?smooth(t,0,.24)*(1-smooth(t,.70,1)):lower?smooth(t,.2,.84):0;
       if(plant||lower){
@@ -113,13 +129,16 @@ export function staffReference(rig,clips){
           // start, swing and braking so crossfades retain the grip.
           arm.mid.copy(arm.root).add(V(.138,-.15,-.108));
           arm.hold=.65;
+          // Carried at the trail the hand is low and near the ribs, where two
+          // elbow sides cost alike: name one, so the loop closes on itself.
+          if(run||stop)arm.elbow=V(.55,-.45,-.7).normalize();
         }
       }
       positions.push(...staff.parent.worldToLocal(at).toArray());
       rotations.push(...staff.parent.getWorldQuaternion(Q()).invert().multiply(rot).toArray());
     }
     pose.done();
-    if(plant||lower||run||stop||death){
+    if(plant||lower||run||stop||death||walk||keyed){
       setTrack(clip,staff.name,'position',times,positions);
       setTrack(clip,staff.name,'quaternion',times,rotations);
     }
