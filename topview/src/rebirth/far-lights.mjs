@@ -1,5 +1,6 @@
 import {THREE} from '../../characters/world-api.mjs';
 import {wind} from './foliage.mjs';
+import {addLight} from './water.mjs';
 
 const {lerp,smoothstep}=THREE.MathUtils;
 
@@ -15,7 +16,7 @@ export function createFarLights(lights,ground){
   const spot=new THREE.InstancedBufferAttribute(new Float32Array(lights.length*4),4),kind=new THREE.InstancedBufferAttribute(new Float32Array(lights.map(l=>l.kind)),1);
   beacon.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));beacon.setIndex([0,1,2,0,2,3]);
   beacon.setAttribute('spot',spot);beacon.setAttribute('kind',kind);beacon.instanceCount=lights.length;spot.setUsage(THREE.DynamicDrawUsage);
-  const material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:wind,vertexShader:`
+  const material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,...addLight,uniforms:wind,vertexShader:`
     uniform vec4 rbWind;attribute vec4 spot;attribute float kind;varying vec2 vAt;varying vec2 vGain;
     void main(){vec4 v=viewMatrix*vec4(spot.xyz,1.);float far=length(v.xyz),t=rbWind.z;
       vAt=position.xy;vGain=vec2(spot.w*(.92+.05*sin(t*5.1+spot.x)+.03*sin(t*11.7+spot.z)),kind);

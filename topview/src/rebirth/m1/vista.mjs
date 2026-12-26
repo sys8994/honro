@@ -3,6 +3,7 @@ import {wind} from '../foliage.mjs';
 import {fogGLSL} from '../pipeline.mjs';
 import {createFarLights} from '../far-lights.mjs';
 import {PASS} from './pass.mjs';
+import {addLight} from '../water.mjs';
 
 // What is seen beyond the play field, painted in ranks like a folding screen:
 // wooded spurs with mist lying at their feet, and north of the crest a river
@@ -233,7 +234,7 @@ export function createVista(ground,look,crowns,home=[]){
     g.setAttribute('seed',new THREE.InstancedBufferAttribute(new Float32Array(rows.flat()),4));g.instanceCount=count;
     g.boundingSphere=new THREE.Sphere(new THREE.Vector3(way[7].x,way[7].y,way[7].z),42);
     for(const glint of [true,false]){
-      const m=own(new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{...wind,way:{value:way}},vertexShader:`
+      const m=own(new THREE.ShaderMaterial({transparent:true,depthWrite:false,...addLight,uniforms:{...wind,way:{value:way}},vertexShader:`
         uniform vec4 rbWind,way[${points}];attribute vec4 seed;varying vec2 vAt;varying vec2 vGain;
         void main(){
           float t=rbWind.z,s=mod(seed.x+t*.11,${long.toFixed(2)});

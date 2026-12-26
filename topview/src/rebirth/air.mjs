@@ -1,6 +1,7 @@
 import {THREE} from '../../characters/world-api.mjs';
 import {seeded} from './ground.mjs';
 import {wind} from './foliage.mjs';
+import {addLight} from './water.mjs';
 
 // What the evening air carries: slow leaves and lit dust in a box that wraps
 // around the lens, so a handful of instances fills the whole walk.
@@ -40,7 +41,7 @@ export function createAir(look){
     const count=150,g=new THREE.InstancedBufferGeometry();
     g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);
     g.setAttribute('seed',seeds(count,7));g.instanceCount=count;
-    const material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{...wind,eye,span,glow:look.fog.fogGlow,sunDir:look.fog.sunDir},vertexShader:`
+    const material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,...addLight,uniforms:{...wind,eye,span,glow:look.fog.fogGlow,sunDir:look.fog.sunDir},vertexShader:`
       ${drift}attribute vec4 seed;varying vec2 vAt;varying float vGain;uniform vec3 sunDir;
       void main(){
         vec3 at=rbCarry(seed,vec3(rbWind.x*.07,.018,rbWind.y*.07),.22);
