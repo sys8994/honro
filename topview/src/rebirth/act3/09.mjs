@@ -24,7 +24,7 @@ void main(){vec2 p=(vU-.5)*vec2(.26,.30)+vec2(.0,.012);
   float palm=max(max(pad(p,vec2(-.030,.012),vec2(.036,.022),.10),pad(p,vec2(.020,.016),vec2(.038,.022),-.06)),max(pad(p,vec2(.034,-.044),vec2(.030,.046),.42),pad(p,vec2(-.030,-.046),vec2(.027,.048),-.08)));
   m=max(m,palm*.86*show(5.));
   float grain=.42+.58*noise(vec2(p.x*330.,p.y*46.));grain*=.62+.38*noise(p*120.);
-  gl_FragColor=vec4(vec3(.62,.76,.74)*.62,m*grain*.74);
+  gl_FragColor=vec4(vec3(.60,.72,.70)*.52,m*grain*.74);
 }`;
 function createHand(ctx,[x,y,z]){
   const m=ctx.own(new THREE.ShaderMaterial({uniforms:{uT:{value:0}},transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,
