@@ -4,6 +4,10 @@
 
 2026-12-06 검수 책임 개정: [AI 기술 검수와 사용자 플레이 검수](../../AGENTS.md#기술-검수와-사용자-플레이-검수-2026-12-06-개정)를 우선한다. 아래 과거의 영상·실기·미술 잔여 항목은 사용자 플레이 수락이며 객관 기능 결함과 구별한다.
 
+**[GENESIS 운영 원칙과 전 막 제작 순서](genesis/README.md)** · 2026-12-25 [E1~E3 정본](genesis/essence/E1_E3_NOTES.ko.md) · [CRAFT 원칙과 사례](genesis/craft/README.ko.md) · [G1 병행 구현 계획 및 시작 프롬프트](genesis/G1_PLAN.ko.md). [G1-C 1막](genesis/G1_C_PLAN.ko.md)과 [G2 2막 전체 제작·5회 누적 배포](genesis/G2_PLAN.ko.md)를 병행한다. [G1-A2 실기 성능](genesis/G1_A2_PLAN.ko.md)은 별도로 검증한다.
+
+**[GENESIS E0 · 혼로의 철학과 정체성](genesis/essence/E0_PHILOSOPHY.ko.md)** · 2026-12-24 디렉터 확정. 포격과 전술적 자유, 세계의 정서와 동행의 여정, 일반 스테이지 검수 범위의 상위 기준. 분야별 세부 결정은 해당 정본에서 관리한다.
+
 ## 현행 정본
 
 | 분야 | 결정별 정본 | 구현 대조 지점 |
@@ -29,7 +33,10 @@
 
 ## 유효한 후속 기획
 
-- **[REBIRTH — 1막 1장 그래픽 재창작 실험](topview/WORLD_3D_REBIRTH_PLAN.ko.md)** (2026-12-22) · R1에서 주막·산길·설오를 함께 재창작하고 독립 웹 프리뷰로 검증한다. 정식판 적용과 전체 확장은 사용자 평가 후 결정한다.
+- **2026-12-23 · 웹 접근성 유지** — GENESIS 포함 당분간 Three.js 웹 기반. 아래 세 실험은 R2 원천에서 독립적으로 출발하며 프리뷰·저장을 분리한다. 정식 통합은 별도 결정한다.
+  - **[REBIRTH R3](topview/WORLD_3D_REBIRTH_R3_PLAN.ko.md)** · 기존 지도 그대로 02·05·10과 허공터로 그래픽 확장, 01 실기 회귀·초기 지연 개선. [R1·R2 기록](topview/WORLD_3D_REBIRTH_PLAN.ko.md).
+  - **[HUMAN H2](topview/WORLD_3D_HUMAN_H2_PLAN.ko.md)** · 설오 H04 인상 보정과 실제 게임 모션·재현성 검증. [H1 기획](topview/WORLD_3D_HUMAN_H1_PLAN.ko.md).
+  - **[REBIRTH MAP M1](topview/WORLD_3D_REBIRTH_MAP_M1_PLAN.ko.md)** · 1장 주막부터 2장 휴식터 진입까지 독립 재창작. 이 실험의 지도 제작 도구와 방법은 자율 선택.
 
 - **[UI-4 및 UI-4R 구현·검수](topview/WORLD_3D_UI4_REPORT.ko.md)** — [데스크톱 전투 HUD 정본](topview/WORLD_3D_UI4_PLAN.ko.md), [승인 방향의 최종 미술 시안](topview/ui4-art/HONRO_UI4_DESKTOP_TARGET.webp). 기존 HUD 보류 해제: 이미지 기반 소형 독립 그룹, 선택·가용성, 문맥 조작 안내, 조준점 인접 카메라 연동 투영 계기, 컷씬 방향별 슬라이드. 현재 크기·계기 위치·모바일은 [UI-5](topview/WORLD_3D_UI5_PLAN.ko.md)를 따른다.
 
