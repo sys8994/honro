@@ -22,6 +22,7 @@ const ANCHORS={start:[16.6,71.4],'p-archer':[15.6,70.4],'p-mage':[17.4,72.6],exi
 const at=name=>{let v=ANCHORS[name];while(typeof v==='string')v=ANCHORS[v];return v;};
 const foe=(kind,role,x,y,look,more)=>({site:[x,y],kind,role,level:5,...(look&&{look}),...more});
 const FALL=[59.5,35.4];
+export const RILL=curve([[17.9,45.6],[18.0,48.6],[18.4,52.6],[18.7,57.0],[19.4,61.0],[21.0,65.0],[23.6,68.6],[26.8,71.8],[29.0,74.0],[30.8,75.8]],.75);
 const FOES={
   // Drinking where the stream is shallow, their backs to the way up.
   'eco-ravine-approach-hound':foe('hound','E1',37.6,68.2,[38,74]),'s5-entry-ghost':foe('hound','E1',40.2,67.4,[41,73]),'watch-5-low-entry-1-1':foe('hound','E1',34.8,69.4,[36,76]),'watch-5-low-entry-1-2':foe('hound','E1',43.6,65.8,[52,60]),
@@ -34,6 +35,12 @@ const FOES={
   'eco-pine-shoulder-watch':foe('human','E3',31.8,52.2,[34,66]),'watch-5-pine-shot-5-1':foe('human','E3',36.4,51.4,[37,66]),'s5-pine-archer':foe('mourner','E3',41.4,50.6,[42,66]),'watch-5-pine-shot-3-1':foe('mourner','E3',28.2,52.6,[30,66]),
   // Along the far shore and up its ledge.
   'eco-upper-ledge-watch':foe('human','E4',80.6,64.2,FALL),'s5-upper-archer':foe('human','E4',84.6,63.8,FALL),'watch-5-upper-crossfire-2-1':foe('human','E4',90.0,49.0,FALL,{level:6,elite:true}),'s5-upper-crow':foe('crow','E4',88.0,47.8,FALL),
+  // On the gravel over the lip, noses down: whoever crosses to the far shore comes out in front of them.
+  'lip-a':foe('hound','E6',60.8,70.6,[56,71]),'lip-b':foe('hound','E6',63.0,69.4,[57,66]),'lip-c':foe('boar','E6',66.0,69.2,[60,70]),
+  // Where the ledge is narrowest, one behind the other.
+  'narrow-a':foe('boar','E7',91.4,57.2,[88,63]),'narrow-b':foe('hound','E7',91.2,55.2,[88,62]),
+  // High beside the falling water, over the pool.
+  'bench-a':foe('ghost','E5',74.6,35.6,[68,50]),'bench-b':foe('ghost','E5',77.2,36.0,[70,56]),
   'watch-5-cave-mouth-4-1':foe('crow','E5',77.4,35.5,[68,50]),'watch-5-upper-crossfire-2-2':foe('crow','E5',76.0,35.5,[68,50]),
 };
 const NECK=[52,60];
@@ -47,6 +54,9 @@ for(const id of ['eco-waterfall-skirt','s5-cave-ghost','s5-cave-hound','s5-cave-
 for(const id of ['eco-pine-shoulder-watch','watch-5-pine-shot-5-1','s5-pine-archer','watch-5-pine-shot-3-1'])BEHAVIORS[id]=wait('gorge',15);
 for(const id of ['eco-upper-ledge-watch','s5-upper-archer','watch-5-upper-crossfire-2-1','s5-upper-crow'])BEHAVIORS[id]=wait('shoreShot',13);
 for(const id of ['watch-5-cave-mouth-4-1','watch-5-upper-crossfire-2-2'])BEHAVIORS[id]=wait('islet',17);
+for(const id of ['lip-a','lip-b','lip-c'])BEHAVIORS[id]=wait('lip-a',11);
+for(const id of ['narrow-a','narrow-b'])BEHAVIORS[id]=wait('narrow-a',9);
+for(const id of ['bench-a','bench-b'])BEHAVIORS[id]=wait('islet',20);
 
 export default function(){
   const free=(x,y)=>smooth(within(NEW,x,y),0,3.4);
@@ -69,11 +79,13 @@ export default function(){
   const ways={
     road:[[16,101,2.7,1.6],[16,90,2.5,1.7],[16,80.4,2.55,1.5],[17,72.4,2.4,1.7],[25.6,68.6,2.45,1.5],[35,66.4,2.3,1.4],[43.4,64.4,2.0,1.3],[49.0,62.2,1.6,1.3],[52.8,58.8,1.25,1.4],[54.0,55.4,1.2,1.6]],
     shelf:[[23.4,69.6,2.5,1.1],[20.4,63.4,3.5,1.1],[22.4,57.0,4.8,1.1],[26.4,53.0,6.2,1.1],[31.6,50.8,7.2,1.2],[39,49.6,8.2,1.3],[46.4,50.0,8.8,1.5]],
+    // Up along the rill, for anyone who wonders where the red leaves come from.
+    rill:[[20.9,61.4,3.75,.8],[19.9,57.4,4.65,.8],[20.0,53.0,5.55,.8],[19.9,49.6,6.1,.8],[20.3,47.0,6.75,.9],[21.2,45.0,6.95,1.1]],
     shore:[[54.6,70.8,1.4,1.1],[61,69.4,1.35,1.2],[67.6,66.6,1.25,1.3],[75.0,63.0,1.25,1.5],[81,63.8,1.7,1.3],[87.4,63.0,2.6,1.2],[91.6,58.8,3.9,1.1],[91.2,53.8,4.9,1.2],[88.6,49.6,5.1,1.5]],
   };
   const shape=(()=>{const points=[...mass,...Object.values(ways).flatMap(l=>l.filter((_,i)=>i%2===0||l.length<8).map(p=>p.slice(0,3)))];const probe=over(old,{seed:529071,free});probe.plate(points);return probe;})();
   land.set((x,y,z)=>{const f=free(x,y);return f<=0?z:z+(shape.at(x,y)-z)*f;});
-  for(const [name,line] of Object.entries(ways))land.way(line,{name});
+  for(const [name,line] of Object.entries(ways))land.way(line,{name,quiet:name==="rill"});
   // Down to where the pool spills over its lip, and up the other bank; nobody trod it flat.
   land.way([[48.2,63.4,1.6,1.1],[49.8,65.8,.4,1.0],[50.6,68.4,.02,1.0],[51.8,70.6,.35,1.0],[54.2,71.0,1.3,1.1]],{name:'ford',flat:false});
   land.wall([[24,57.4],[30,56.6],[36.4,56.2],[42,57.2],[47.2,59.4]],{lift:3.6,soft:.9,reach:4.6,clear:2.4});
@@ -95,6 +107,12 @@ export default function(){
   land.pool({id:'gorge-run',level:-.36,at:[43,71.8],sill:[33.4,77.8]});
   land.pool({id:'camp-run',level:-.94,at:[31.2,83],sill:[31.6,95]});
   land.settle();
+  // The tarn: a hollow under the west wall that nothing below gives away.
+  const tarn=(x,y)=>{const a=Math.atan2(y-41.4,x-17.4),d=Math.hypot((x-17.4)/5.6,(y-41.4)/3.1);return d+.10*Math.sin(a*3+1)+.05*Math.sin(a*7);};
+  land.set((x,y,z)=>{const d=tarn(x,y),q=1-smooth(d,.94,1.30);if(q<=0)return z;const bed=6.62-1.35*(1-smooth(d,.30,1.02));return z+(Math.min(z,bed)-z)*q;});
+  land.pond({id:'tarn',level:6.5,at:[17.4,41.4],reach:9});
+  // What runs over goes down a groove of its own to the stream.
+  land.set((x,y,z)=>{const n=nearest(RILL,x,y);return z-.17*(1-smooth(n.d,.3,1.2))*smooth(y,45.4,47);});
   // The pool keeps the corner the fall has always dropped into.
   const pool=land.pools['deep-receiver'],row=old.map.water.find(w=>w.id==='deep-receiver'),have=new Set(pool.cells.map(String)),low=(i,j)=>Math.min(...[[0,0],[1,0],[0,1],[1,1]].map(([a,b])=>land.z[(j+b)*land.nx+i+a]))<-.02;
   for(const c of row.cells)if(!have.has(String(c))&&Math.hypot(land.X(c[0])+.5-60,land.Y(c[1])+.5-38)<9&&low(...c))pool.cells.push(c);
@@ -111,6 +129,7 @@ export default function(){
     {id:'rim-b',form:'c04-te7',at:[76.6,75.8],half:[3.6,2.2,4.8],yaw:172,lean:-.04,step:.85},
     {id:'shore-stone',at:[79.4,58.2],half:[2.0,1.6,1.7],kind:'shelf',yaw:30,lean:.05,step:.45},
     {id:'bend-stone',form:'c04-te10',at:[96.4,62.4],half:[2.6,2.2,4.4],yaw:80,lean:.05,step:.7},
+    {id:'tarn-a',at:[15.3,47.4],half:[1.8,1.1,2.1],yaw:12,lean:.06,rise:-.05,step:.46},{id:'tarn-b',at:[23.4,46.4],half:[1.7,1.1,2.4],yaw:-28,lean:-.06,rise:-.05,step:.46},
     {id:'islet-stone',at:[67.4,49.9],half:[1.1,.8,.8],kind:'shelf',yaw:-20,step:.32},
   ];
   // The peaks far down in the drop, seen only from the lens of a hawk, make room for the new
@@ -143,15 +162,18 @@ export default function(){
       if(m==='rock')return m;
       if(slope>33||wet<1.7+n*1.6)return 'rock';
       if(seal<.8)return 'path';
+      // Nobody has worn a path up there: a line in the grass, here and there bare.
+      if(x>12&&x<25&&y<61&&main>3)return nearest(RILL,x,y).d<.6||n>.17?'dirt':'grass';
       // Spray keeps the turf thin round the pool.
       if(wet<4+n*4&&x>49)return n>.06?'dirt':'rock';
       if((m==='path'||m==='dirt')&&main>2&&n>.08)return 'grass';
       return m;
     },
-    keepClear:[[54.0,55.4,3.4],[75,63,2.4],[88.6,49.6,2.6],[46.4,50,2.4],[16,89.7,5.4],[16.6,71.4,3]],
+    keepClear:[[20.0,49.8,1.4],[20.6,46,2.0],[17.6,42,4.6],[54.0,55.4,3.4],[75,63,2.4],[88.6,49.6,2.6],[46.4,50,2.4],[16,89.7,5.4],[16.6,71.4,3]],
     wood:{reach:17,veil:1,step:2.9,
       trees:(x,y,{slope,level,wet,want})=>{
         if(!(within(NEW,x,y)>1.2)||wet<1.4)return 0;
+        if(x>8&&x<30&&y>34&&y<50)return want*(Math.hypot((x-17.6)/7.2,(y-42)/5.4)<1?.15:1.1);
         if(x>49&&x<94&&y>43&&y<71)return want*.05;
         if(y>58&&y<72&&x>13&&x<52)return want*.10;
         if(y>44&&y<58&&x<50)return want*.34;
@@ -160,7 +182,7 @@ export default function(){
       },
       tall:(x,y,level)=>level>6?1:.8,brush:()=>1,
       herb:(x,y,u,{wet})=>wet<4?'fern':u<.6?'mountain-grass':'fern'},
-    scene:()=>({plunges:[[60.8,38.6,1.3,5.4]],water:{shallow:[.020,.046,.040],deep:[.004,.022,.020],open:.55}}),
+    scene:()=>({plunges:[[60.8,38.6,1.3,5.4]],water:{shallow:[.022,.036,.030],deep:[.005,.014,.013],open:.55}}),
     restSpot:l=>l.id==='rest-act1-05'?{...l,name:'폭포 아래 바위턱',rect:{x:10.4,y:83.6,width:13.4,height:13.0}}:l,
     story:()=>({spots:spots(),campaign:{schemaVersion:1,stage:5,mapId:'act1-05-cte3',anchors:ANCHORS,
       placements:{'cliff-cleat':'cleat','p-archer':'p-archer','p-mage':'p-mage'},

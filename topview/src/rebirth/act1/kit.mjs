@@ -104,7 +104,7 @@ export function openKit(kit,[pine,shrubs,,props]){
     return root;
   }
   return {
-    models,binder,group,drape,unit,body,figure,hang,fallen,
+    models,binder,group,drape,unit,body,figure,hang,fallen,wild:shrubs,
     update(camera,broken){
       for(const [id,one] of strips)one.visible=!broken?.has(id)&&one.position.distanceToSquared(camera.position)<95**2;
     },

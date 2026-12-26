@@ -1,6 +1,7 @@
 // What the pass shows beyond its standing models: a lamp catching and burning,
 // the roped stack coming apart, dust, and where the logs came to lie.
 // Reads the battle only; nothing here can change it.
+import {createLookout} from './lookout.mjs';
 import {THREE} from '../../../characters/world-api.mjs';
 import {PASS} from './pass.mjs';
 import {hasLamps,keepLamps,lampLit,pileCount,pileShapes,restingLogs} from './pass-rules.mjs';
@@ -33,6 +34,7 @@ export function createPassArt(packet,props,look,ground){
   const owned=[],own=o=>{owned.push(o);return o;};
   const group=new THREE.Group();group.name='REBIRTH pass';
   const sound=createPassSound();
+  let lookout=null;
   const up=new V(0,1,0),q=new THREE.Quaternion(),m=new THREE.Matrix4(),one=new V(1,1,1),at=new V();
 
   // --- Lamps ---------------------------------------------------------------
@@ -207,7 +209,7 @@ export function createPassArt(packet,props,look,ground){
     const fresh=battle!==b;
     if(fresh){battle=b;puffs.length=0;}
     clock+=dt;
-    haloUniforms.time.value=moteUniforms.time.value=clock;
+    haloUniforms.time.value=moteUniforms.time.value=clock;lookout?.update(clock);
     const active=hasLamps(b);
     let catches=false,news=fresh;
     for(const r of rows){
@@ -295,7 +297,8 @@ export function createPassArt(packet,props,look,ground){
     // Direct children of the world. Marks are drawn over the evening air, and
     // logs belong with the moving shadow casters, not the baked ground.
     mount(world,renderer){
-      world.add(group,halo,sparks,dust);
+      lookout?.dispose();lookout=createLookout(look,ground);
+      world.add(group,halo,sparks,dust,...lookout.meshes);
       moteUniforms.px.value=renderer.domElement.height;
     },
     update,
@@ -304,6 +307,6 @@ export function createPassArt(packet,props,look,ground){
     level:id=>rows.find(r=>r.id===id)?.level,
     // For the volumetric glow of the film pass.
     air:()=>rows.filter(r=>r.level>.02).map(r=>({at:r.flame,light:{color:LIGHT,intensity:24*r.level}})),
-    dispose(){for(const o of [halo,sparks,dust,group])o.removeFromParent();for(const o of owned)o.dispose();for(const s of stacks)s.logs.dispose();panes.dispose();sound.dispose();},
+    dispose(){for(const o of [halo,sparks,dust,group])o.removeFromParent();for(const o of owned)o.dispose();for(const s of stacks)s.logs.dispose();panes.dispose();sound.dispose();lookout?.dispose();},
   };
 }

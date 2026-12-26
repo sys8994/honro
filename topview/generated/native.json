@@ -210,38 +210,38 @@
   "campaignRevisions": {
     "1": {
       "mapId": "act1-01-cte2",
-      "elevationRevision": "cte1-21dc59fcd9b7c7d4",
-      "bindingRevision": "cte-act1-ab70ed8106279852"
+      "elevationRevision": "cte1-c1045efb3c2077f3",
+      "bindingRevision": "cte-act1-204f37d4f971d2c7"
     },
     "2": {
       "mapId": "act1-02-cte2",
-      "elevationRevision": "cte1-016bda3f7a3646d6",
-      "bindingRevision": "cte-act1-ee462d9ca3cfc473"
+      "elevationRevision": "cte1-354aeea61a29bd82",
+      "bindingRevision": "cte-act1-e723fea72d6e725f"
     },
     "3": {
       "mapId": "act1-03-seonangnaru-v4",
-      "elevationRevision": "cte1-207cb8f53bd8e582",
-      "bindingRevision": "cte-act1-1e280be80b3821ce"
+      "elevationRevision": "cte1-31a151fd75732ac0",
+      "bindingRevision": "cte-act1-61ba6fb4d6024d83"
     },
     "4": {
       "mapId": "act1-04-cte3",
-      "elevationRevision": "cte1-98868ef6402aae32",
-      "bindingRevision": "cte-act1-a7b6381a0d4248a4"
+      "elevationRevision": "cte1-83962d0f2dc57d69",
+      "bindingRevision": "cte-act1-f4d2684fdba3ec92"
     },
     "5": {
       "mapId": "act1-05-cte3",
-      "elevationRevision": "cte1-2a619f82c1f63c27",
-      "bindingRevision": "cte-act1-b1c0e3bf6dfe3416"
+      "elevationRevision": "cte1-cb476c25f138fe4b",
+      "bindingRevision": "cte-act1-967092e8aa0f952f"
     },
     "6": {
       "mapId": "act1-06-cte3",
-      "elevationRevision": "cte1-4eca2b39306a827a",
-      "bindingRevision": "cte-act1-87297456bd8ef065"
+      "elevationRevision": "cte1-faea9a24422bd504",
+      "bindingRevision": "cte-act1-3aec276071d0d2b2"
     },
     "7": {
       "mapId": "act1-07-cte3",
-      "elevationRevision": "cte1-1a6fe45e16655f81",
-      "bindingRevision": "cte-act1-843496d85dbd6ac3"
+      "elevationRevision": "cte1-bef8d595a428e965",
+      "bindingRevision": "cte-act1-ebfa36a517d8811d"
     },
     "8": {
       "mapId": "act1-08-cte3",

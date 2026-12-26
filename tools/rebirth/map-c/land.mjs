@@ -73,8 +73,8 @@ export function createLand({grid,seed=1}){
       });return land;
     },
     // Where people walk. Registered first, so the hills are weathered around it, then trodden level by `tread`.
-    way(points,{name,flat=true,cart=false}={}){
-      const line=curve(points.map(p=>[p[0],p[1],p[2],p[3]??1.4]),.75);line.name=name;line.flat=flat;line.cart=cart;trails.push(line);
+    way(points,{name,flat=true,cart=false,quiet=false}={}){
+      const line=curve(points.map(p=>[p[0],p[1],p[2],p[3]??1.4]),.75);line.name=name;line.flat=flat;line.cart=cart;line.quiet=quiet;trails.push(line);
       each((x,y,k)=>{trail[k]=Math.min(trail[k],nearest(line,x,y).d);});return land;
     },
     clearing(x,y,level,r,{firm=.72}={}){flats.push([x,y,level,r,firm]);each((a,b,k)=>{trail[k]=Math.min(trail[k],Math.max(0,Math.hypot(a-x,b-y)-r*.8));});return land;},

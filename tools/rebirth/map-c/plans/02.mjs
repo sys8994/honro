@@ -26,6 +26,10 @@ const FOES={
   'foe-3':foe('hound','E2',23.6,45.4,[27,43]),'foe-3-cluster':foe('stag','E2',22.6,41.8,[40,46]),
   'foe-5':foe('hound','E3',57.2,75.0,[60.5,82]),'foe-5-cluster':foe('hound','E3',59.4,73.4,[61,81]),'eco-bier-terrace-hound':foe('hound','E3',61.8,74.6,[61.5,84]),'foe-2':foe('boar','E3',56.2,78.6,[60,84]),
   'foe-2-cluster':foe('ghost','E4',53.8,59.6,[53.4,56.4]),'foe-4':foe('hound','E4',54.9,55.4,[53.4,56.4]),'foe-4-cluster':foe('hound','E4',54.4,58.0,[53.4,56.4]),'eco-middle-shore-hound':foe('hound','E4',52.6,54.4,[53.4,56.4]),
+  // Down at the water inside the loop, all four with their backs to the pool: seen whole from the brow.
+  'eco-drink-a':foe('hound','E6',44.2,76.4,[46.6,77.6]),'eco-drink-b':foe('hound','E6',43.0,78.2,[41.0,79.4]),'eco-drink-c':foe('hound','E6',44.6,78.6,[43.4,80.6]),'eco-drink-d':foe('hound','E6',42.6,76.6,[40.4,76.0]),
+  // On the hillside above the road, over the lip of the wall: what comes down on the bier from there comes down steeply.
+  'eco-slope-a':foe('boar','E7',69.2,73.6,[62,75]),'eco-slope-b':foe('hound','E7',68.0,76.6,[61,79]),'eco-slope-c':foe('hound','E7',70.2,70.4,[62,71]),'eco-slope-d':foe('boar','E7',65.8,55.8,[56,58]),
   'foe-1':foe('crow','E5',36.4,81.8,null,{altitudeAt:'archerPerch',airOffset:1.8}),'foe-1-cluster':foe('crow','E5',47.2,39.4),
 };
 const WAVES={
@@ -36,7 +40,8 @@ const WAVES={
 };
 const wait=(anchor,radius)=>({mission:'wait',trigger:'approach',anchor,radius,after:'hunt'});
 const BEHAVIORS={'foe-0':wait('foe-0',9),'foe-0-cluster':wait('foe-0',9),'eco-west-pine-hound':wait('foe-0',9),'foe-3':wait('foe-3',12),'foe-3-cluster':wait('foe-3',12),
-  'foe-2-cluster':wait('rightBasin',13),'foe-4':wait('rightBasin',13),'foe-4-cluster':wait('rightBasin',13),'eco-middle-shore-hound':wait('rightBasin',13)};
+  'foe-2-cluster':wait('rightBasin',13),'foe-4':wait('rightBasin',13),'foe-4-cluster':wait('rightBasin',13),'eco-middle-shore-hound':wait('rightBasin',13),
+  ...Object.fromEntries(['a','b','c','d'].map(k=>['eco-drink-'+k,wait('eco-drink-a',15)])),...Object.fromEntries(['a','b','c'].map(k=>['eco-slope-'+k,wait('road-pressure',11)])),'eco-slope-d':wait('rightBasin',10)};
 
 export default function(before){
   const land=createLand({grid,seed:211});
@@ -63,6 +68,8 @@ export default function(before){
     middle:[[25.0,58.4,13.0,1.4],[27.4,57.0,13.2,1.5]],
     gully:[[23.6,66.8,9.7,1.3],[27.6,66.4,8.2,1.2],[31.8,65.8,5.9,1.2],[35.4,65.0,4.1,1.4],[39.4,63.4,2.9,1.4],[41.8,62.7,2.7,1.5]],
     ford:[[35.4,65.0,4.1,1.2],[37.8,68.0,2.3,1.1],[39.2,70.2,1.4,1.1]],
+    // From the ford one can go on, close under the cliff, past the stone that stands in the water.
+    cove:[[37.8,68.0,2.2,.9],[36.2,69.6,1.7,.8],[34.6,71.3,1.6,.8],[33.4,73.2,1.55,.9],[32.7,75.6,1.6,1.4]],
     ledge:[[24.8,53.0,13.3,1.2],[28.0,50.6,11.0,1.0],[29.6,46.0,8.2,1.0],[31.4,42.0,5.4,1.0],[32.0,39.0,3.85,1.0],[33.4,36.6,2.35,1.0],[34.5,34.2,1.0,1.1]],
     road:[[88,110,7.8,1.9],[80,105.4,5.8,1.9],[73,99,4.4,1.9],[66.2,93,3.7,2.1],[63.4,87.6,3.45,2.0],[60.6,82,3.25,2.0],[58.8,76,3.1,1.9],[57.2,70,3.0,1.9],[55.4,63,2.95,1.8],[53.2,56.4,2.85,1.8],[50.2,49.6,2.95,1.8],[48.4,43.4,2.8,1.8],[46.6,37,2.4,1.8],[44.5,30.5,2.05,1.9],[43.4,24,1.9,1.9],[45,18,1.95,2.0],[47,12,2.25,2.2],[49.6,5,2.6,1.9],[52,-3,2.9,1.9]],
     far:[[52.0,61.8,2.7,1.5],[55.4,63,2.95,1.6]],
@@ -88,6 +95,8 @@ export default function(before){
   land.stream(RIVER,{rough:1.4});
   // Gravel dropped on the inside of the loop, and a spit below the gate.
   land.bar([[42.8,79.8,1.55,1.6],[42.4,77.2,1.5,1.9],[45.0,75.0,1.6,1.6]]).bar([[36.8,41.2,.95,1.1],[36.2,37.6,.95,1.5],[35.2,33.6,.9,1.5]]).bar([[32.0,39.0,3.85,.9],[33.4,36.6,2.35,.9],[34.5,34.2,1.0,1.1]],{soft:1.2}).bar([[52.2,83.6,1.9,1.4],[49.8,87.4,2.0,1.5]]);
+  land.shelf(28.7,72.1,1.0);
+  land.bar([[37.0,68.9,1.9,.8],[36.0,69.8,1.62,.75],[34.8,71.2,1.55,.8],[33.7,72.9,1.52,.9],[32.9,75.0,1.55,1.5],[32.5,77.2,1.6,1.8],[32.7,79.0,1.5,1.2]],{soft:1.0}).bar([[36.5,73.0,1.5,1.9],[36.7,74.6,1.45,1.9]],{soft:.7});
   land.ease();
   land.bridge({id:'willow-bridge',start:[42.2,62.7],end:[51.6,61.7],width:2.18,z:2.7,style:'timber',strength:.188});
   land.bridge({id:'ferry-bridge',start:[26,13.55],end:[36.05,15.15],width:2.25,z:2.05,style:'seop',ramp:4});
@@ -130,6 +139,9 @@ export default function(before){
     ...[[72.6,87.6,.2],[70.2,88.4,.1]].map(([x,y,r],i)=>({id:'field-wall-'+i,asset:'terrace_wall',x,y,rotation:r,scale:1.05,loose:true})),
     ...[['erratic',33.6,81.8,1.2],['rock_large',39.8,86.4,1.1],['erratic',49.4,61.2,.9],['erratic',35.8,31.4,1.1],['rock_large',44.0,57.2,1.0],['rock_large',47.6,94.4,.9],['rock_small',44.8,92.4,1.2],['rock_large',38.2,33.2,.9],['rock_small',35.0,34.8,1.3],['erratic',29.8,24.4,1.2],['rock_large',44.2,46.0,1.0]]
       .map(([asset,x,y,scale],i)=>({id:'river-stone-'+i,asset,x,y,scale,rotation:i*1.7%6.28,slopeAdapt:true,loose:true})),
+    // Somebody's boat, out of sight of the road.
+    {id:'cove-pine',asset:'pine_a',x:28.7,y:72.1,rotation:1.1,scale:1.18},
+    {id:'cove-boat',asset:'boat',x:34.5,y:78.0,rotation:1.30,scale:.92,airborne:true,z:1.2},
     {id:'drift-a',asset:'deadfall',x:44.8,y:80.4,rotation:.9,scale:1.0,loose:true},{id:'drift-b',asset:'deadfall',x:35.0,y:36.0,rotation:2.2,scale:.9,loose:true},
   ];
   const spots=()=>[
@@ -143,7 +155,7 @@ export default function(before){
     land,play:[4,4,84,107],seed:211,crags,props,
     environment:{cameraBounds:[1,1,87,109.4],title:'강 건너 상여길',climate:'pass',tileset:'yeonmok'},
     paint:(x,y,m)=>y>99&&x<40?old.ground(x,y)??m:m,
-    keepClear:[[66.2,93,3.4],[47,12,3.2],[33,108.4,3.4],...convoy.filter(Array.isArray).map(p=>[...p,2.2]),...curve(ways.road,1).map(p=>[p[0],p[1],2.1])],
+    keepClear:[[32.7,75.6,2.4],[34.6,71.3,1.6],[36.2,69.6,1.4],[34.5,78.0,2.2],[66.2,93,3.4],[47,12,3.2],[33,108.4,3.4],...convoy.filter(Array.isArray).map(p=>[...p,2.2]),...curve(ways.road,1).map(p=>[p[0],p[1],2.1])],
     wood:{reach:17,veil:1,step:2.9,
       trees:(x,y,{slope,level,way,want})=>{
         // The valley floor stays open: grass, gravel and a few leaning trees. The woods stand on both walls.

@@ -67,7 +67,7 @@ export function waterMaterial(falls=null,plunges=[],{shallow=[.016,.023,.020],de
           float peak=max(reflectedLight.directSpecular.r,max(reflectedLight.directSpecular.g,reflectedLight.directSpecular.b));
           vec2 aside=normalize(vec2(viewMatrix[0][0],viewMatrix[2][0])),place=vec2(dot(vRbAt.xz,aside),dot(vRbAt.xz,vec2(-aside.y,aside.x)));
           float thread=waterNoise(vec2(place.x*3.1+rbT*.12,place.y*15.-rbT*.75))*.62+waterNoise(vec2(place.x*8.3-rbT*.2,place.y*38.+rbT*1.2))*.38;
-          reflectedLight.directSpecular*=smoothstep(.58,.78,thread+(h0-.5)*.35)*1.15/(1.+peak*1.1);
+          reflectedLight.directSpecular*=smoothstep(.58,.78,thread+(h0-.5)*.35)*1.15/(1.+peak*1.1)*mix(.30,1.,smoothstep(.02,.14,rbSpeed)); // still water has nothing to break it on
         }`)
       .replace('#include <opaque_fragment>',`
         {float facing=1.-saturate(dot(normal,normalize(vViewPosition)));diffuseColor.a=max(diffuseColor.a,(.04+.80*pow(facing,4.5))*rbEdge*(1.-rbSteep));}

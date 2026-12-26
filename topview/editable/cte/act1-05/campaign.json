@@ -362,6 +362,97 @@
         35.4
       ]
     },
+    "lip-a": {
+      "site": [
+        60.8,
+        70.6
+      ],
+      "kind": "hound",
+      "role": "E6",
+      "level": 5,
+      "look": [
+        56,
+        71
+      ]
+    },
+    "lip-b": {
+      "site": [
+        63,
+        69.4
+      ],
+      "kind": "hound",
+      "role": "E6",
+      "level": 5,
+      "look": [
+        57,
+        66
+      ]
+    },
+    "lip-c": {
+      "site": [
+        66,
+        69.2
+      ],
+      "kind": "boar",
+      "role": "E6",
+      "level": 5,
+      "look": [
+        60,
+        70
+      ]
+    },
+    "narrow-a": {
+      "site": [
+        91.4,
+        57.2
+      ],
+      "kind": "boar",
+      "role": "E7",
+      "level": 5,
+      "look": [
+        88,
+        63
+      ]
+    },
+    "narrow-b": {
+      "site": [
+        91.2,
+        55.2
+      ],
+      "kind": "hound",
+      "role": "E7",
+      "level": 5,
+      "look": [
+        88,
+        62
+      ]
+    },
+    "bench-a": {
+      "site": [
+        74.6,
+        35.6
+      ],
+      "kind": "ghost",
+      "role": "E5",
+      "level": 5,
+      "look": [
+        68,
+        50
+      ]
+    },
+    "bench-b": {
+      "site": [
+        77.2,
+        36
+      ],
+      "kind": "ghost",
+      "role": "E5",
+      "level": 5,
+      "look": [
+        70,
+        56
+      ]
+    },
     "watch-5-cave-mouth-4-1": {
       "site": [
         77.4,
@@ -666,6 +757,48 @@
       "trigger": "approach",
       "anchor": "islet",
       "radius": 17
+    },
+    "lip-a": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "lip-a",
+      "radius": 11
+    },
+    "lip-b": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "lip-a",
+      "radius": 11
+    },
+    "lip-c": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "lip-a",
+      "radius": 11
+    },
+    "narrow-a": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "narrow-a",
+      "radius": 9
+    },
+    "narrow-b": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "narrow-a",
+      "radius": 9
+    },
+    "bench-a": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "islet",
+      "radius": 20
+    },
+    "bench-b": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "islet",
+      "radius": 20
     }
   },
   "convoy": [],

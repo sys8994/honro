@@ -12,7 +12,9 @@ export function plant(land,{inn,spots,onRock}){
   for(const xy of [...Object.values(ANCHORS).filter(Array.isArray),...[...Object.values(ACTORS),...Object.values(SPAWNS)].map(a=>a.site).filter(Array.isArray)])taken.push([...xy,1.15]);
   for(const [p,r] of [[TREE.xy,5.2],[SHRINE.xy,3.4],[CAIRN.xy,2.6],[CART.xy,3.0],[CAMP.xy,3.2],...LAMPS.map(l=>[l.xy,1.5]),...LOGS.map(l=>[l.xy,2.6])])taken.push([...p,r]);
   for(const [x,y] of curve(BAR,1))taken.push([x,y,.95]);
-  const route=[...land.climb,land.walk];
+  const route=[...land.climb,land.walk,land.look];
+  // From the ledge down to the lamp nothing may stand in the way.
+  const seen=(x,y)=>y>15&&y<52&&Math.abs(x+22.0)<2.0+(y-15)*.085;
   const way=(x,y)=>route.reduce((b,l)=>{const n=nearest(l,x,y);return n.d<b.d?n:b;},{d:Infinity});
   const chute=(x,y)=>Math.min(...LOGS.map(l=>nearest([l.xy,[l.xy[0]+l.dir[0]*(l.run+5),l.xy[1]+l.dir[1]*(l.run+5)]],x,y).d));
   const clear=(x,y,r)=>!onRock(x,y,r*1.35+.3)&&taken.every(([a,b,c])=>Math.hypot(x-a,y-b)>c+r)&&spots.every(({rect:q})=>q.width>10||x<q.x-r-.1||y<q.y-r-.1||x>q.x+q.width+r+.1||y>q.y+q.height+r+.1);
@@ -45,7 +47,7 @@ export function plant(land,{inn,spots,onRock}){
     const q=way(x,y),near=q.d;
     if(near>17&&!inside(x,y,3)||near>26)continue;
     const home=Math.hypot(x-YARD.x,y-YARD.y);
-    if(home<15)continue;
+    if(home<15||seen(x,y))continue;
     const flat=flats(x,y),slope=Math.atan(land.slopeAt(x,y))*57.3,level=land.at(x,y);
     if(slope>47||water(x,y)<1.5||chute(x,y)<2.5)continue;
     const south=q.row&&y>q.row[1]?1:0;             // camera side of the trail

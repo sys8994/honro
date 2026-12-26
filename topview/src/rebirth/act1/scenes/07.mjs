@@ -2,6 +2,8 @@
 // The mill goes on by itself, one chimney smokes, and from every eave a red cord
 // runs up to the tree behind the shrine. Three of the cords' ends are tied to
 // people: they asked for it.
+// Every man of straw has turned round to the chimney but one, no taller than a
+// child, who looks over the bank on the west side of the high road.
 import {THREE} from '../../../../characters/world-api.mjs';
 import {createPlume} from '../../fire.mjs';
 import {createPackBell} from '../../m1/pack-bell.mjs';
@@ -9,8 +11,10 @@ import {createTree,loadTree} from '../../m1/hero-tree.mjs';
 import {createCompany} from '../company.mjs';
 import {treadCrops} from '../crops.mjs';
 import {handsAt,handsTo} from '../folk.mjs';
+import {scratch,swing} from '../finds.mjs';
 import {createGlow,flicker} from '../glow.mjs';
 import {createKeepsake} from '../keepsakes.mjs';
+import {createShoes} from '../shoes.mjs';
 import {palms,poseSeized,wrists} from '../seized.mjs';
 import {Model,raise} from '../spans.mjs';
 import {createThreads,ties} from '../threads.mjs';
@@ -21,6 +25,9 @@ export async function prepare(){wood=await loadTree();}
 const {smoothstep:smooth,lerp,clamp}=THREE.MathUtils,NEIGHBOURS=['resident-1','resident-2','resident-3'];
 // Red against the pines and the gold, and the reason for the name of the rock above it.
 const TREE={at:[40.2,16.4],yaw:.55,scale:.82,tone:[1.15,.82,.70],share:.85,foot:18.41};
+// Where the children are when they are looked for: a tree with one limb as if made
+// for it, and the evening before one's feet. The game was left at its fourth throw.
+const PLAY={tree:[5.5,42.2],scale:.56,yaw:-1.449,limb:[3.22,3.98],squares:[8.0,49.0]};
 // The last talk, by its rows: her hand, the mat, his hands, the bowl, and what is to be carried on.
 const HOME='07-5',ROWS={hand:3,lift:5,hide:7,bowl:9,gift:15,taken:17};
 // Who has hold of which cord: the neighbour, and which arm of theirs.
@@ -111,11 +118,27 @@ export function createScene({packet,props,look,ground,kit}){
   const around=()=>createCompany([['mother','folk-mother',.35,1.5,'safe'],['child','folk-child',.95,1.42,'safe',.68],['grandmother','folk-grandmother',-.55,1.55,'safe'],['grandfather','folk-grandfather',-1.45,1.6,'safe'],['hurt','folk-carried',2.2,1.7,'safe'],['aunt','folk-aunt',3.0,1.9,undefined]]
     .map(([id,kind,a,r,state,scale=1])=>{const [x,y]=round(a,r);return {id,kind,at:[x,y,ground.height(x,y)],turn:Math.atan2(fire[0]-x,fire[1]-y),state,scale};}));
 
+  // 사방치기: seven squares and a sky, a stone in the fourth.
+  let play=[],oak=null,rope=null;
+  function playground(){
+    const [x,y]=PLAY.tree,h=(a,b)=>ground.height(a,b),game=new Model(),[sx,sy]=PLAY.squares,a=2.72,q=(u,v)=>[sx+Math.cos(a)*u-Math.sin(a)*v,sy+Math.sin(a)*u*-1-Math.cos(a)*v];
+    oak=createTree(wood,{binder,look,ground,at:PLAY.tree,yaw:PLAY.yaw,scale:PLAY.scale,tone:[1.02,.74,.60],share:.62,plain:true});
+    const [reach,up]=PLAY.limb,top=[x,y+reach,h(x,y)+up];
+    rope=swing(kit,raise,{top,spread:.54,down:top[2]-h(x,y+reach)-.50,limb:.27,rise:.16});
+    const w=.44,l=.52,rows=[1,1,2,1,2],lines=[];let v=0;
+    for(const n of rows){lines.push([q(-w*n/2,v),q(w*n/2,v),q(w*n/2,v+l),q(-w*n/2,v+l),q(-w*n/2,v)]);if(n>1)lines.push([q(0,v),q(0,v+l)]);v+=l+.012;}
+    lines.push(Array.from({length:13},(_,i)=>{const t=i/12*Math.PI;return q(-w*Math.cos(t),v+.46*Math.sin(t));}));
+    scratch(game,lines,ground);
+    const drawn=raise(game,binder,'game on the ground'),shoes=createShoes({floor:[{at:[x+.95,y+1.35],turn:2.4,size:.62,age:.7}]},ground,kit);
+    drawn.group.traverse(o=>{o.castShadow=false;});
+    const boy=kit.body('scarecrow_v2')??kit.body('scarecrow_v1');if(boy){boy.scale.setScalar(.56);put(boy,[13.35,52.75,h(13.35,52.75)-.04],Math.atan2(-6,-5));}
+    play=[oak,rope,drawn,shoes];group.add(drawn.group,shoes.group,...rope.group);
+  }
   function build(){
     built=true;
     cords=tieUp();gnawed=bite();group.add(cords.mesh,gnawed.mesh,lamp.mesh);
     if(!kit)return;
-    if(wood){tree=createTree(wood,{binder,look,ground,at:TREE.at,yaw:TREE.yaw,scale:TREE.scale,tone:TREE.tone,share:TREE.share});}
+    if(wood){tree=createTree(wood,{binder,look,ground,at:TREE.at,yaw:TREE.yaw,scale:TREE.scale,tone:TREE.tone,share:TREE.share});playground();}
     const mill=turnOf('mill');
     wheel=kit.body('mill_wheel');beam=kit.body('mill_beam');
     if(wheel)put(wheel,local('mill',2.3,.735,0),mill);if(beam)put(beam,local('mill',.14,.60,.18),mill);
@@ -165,8 +188,8 @@ export function createScene({packet,props,look,ground,kit}){
     // Only now is the ground what it will be.
     mount(world,by){
       renderer=by;if(!built)build();
-      world.add(group);if(tree)world.add(tree.group,tree.carpet);
-      group.updateMatrixWorld(true);tree?.shadowsReady();
+      world.add(group);if(tree)world.add(tree.group,tree.carpet);if(oak)world.add(oak.group,oak.carpet);
+      group.updateMatrixWorld(true);tree?.shadowsReady();oak?.shadowsReady();
     },
     campers:()=>[...new Set(['folk-mother','folk-child','folk-grandmother','folk-grandfather','folk-carried','folk-aunt'])],
     gather(actors,resting){
@@ -246,7 +269,7 @@ export function createScene({packet,props,look,ground,kit}){
       lamp.show(inside,(.55+.45*open)*flicker(clock));
     },
     view(time,camera,above){
-      tree?.update(time,camera,above);smoke.update(time);shelter?.update(time);
+      tree?.update(time,camera,above);oak?.update(time,camera,above);rope?.update(time);smoke.update(time);shelter?.update(time);
       // Water turns the wheel, the wheel lifts the beam, the beam falls. Nobody has put rice in the mortar.
       const turn=time*.62,phase=(turn/Math.PI)%1,rise=phase<.78?smooth(phase,.10,.78):Math.max(0,1-((phase-.78)/.09)**2);
       if(wheel)wheel.children.forEach(part=>{part.rotation.x=turn;});
@@ -258,7 +281,7 @@ export function createScene({packet,props,look,ground,kit}){
     air:()=>lamp.air(),
     hush(){bell.still();},
     dispose(){
-      bell.dispose();for(const o of [cords,gnawed,door,lamp,tree])o?.dispose();group.removeFromParent();tree?.group.removeFromParent();tree?.carpet.removeFromParent();
+      bell.dispose();oak?.group.removeFromParent();oak?.carpet.removeFromParent();for(const o of [cords,gnawed,door,lamp,tree,...play])o?.dispose();group.removeFromParent();tree?.group.removeFromParent();tree?.carpet.removeFromParent();
       for(const o of owned)o.dispose();
     },
   };

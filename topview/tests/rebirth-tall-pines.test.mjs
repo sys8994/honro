@@ -106,7 +106,7 @@ test('whoever stands under a crown is seen through its needles, and nobody else'
     return [art.veiled({x,y:y+back,z:z+up},{x,y,z:z+1.02}),!!tacticalCutawayTarget(collision,eye,foot,1.7,.28,art.veiled)];
   };
   assert.deepEqual(seen(31,38.5),[false,false],'the first stand is open');
-  for(const at of [[28.5,49.5],[30,46.5]]){
+  for(const at of [[8.4,60.8],[9.4,60.6]]){
     assert.deepEqual(seen(...at),[true,true],'the road runs under a crown at '+at);
     assert.equal(seen(...at,3,.6)[0],false,'an eye under the crown sees him');
   }

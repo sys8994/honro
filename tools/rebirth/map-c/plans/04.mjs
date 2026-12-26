@@ -26,6 +26,10 @@ const FOES={
   'eco-gate-south-approach':foe('hound','E2',35.8,75.6,[33,66]),'foe-2-cluster':foe('hound','E2',37.2,78.6,[33,66]),'foe-3':foe('hound','E2',35.4,81.0,[33,66]),'foe-1-cluster':foe('boar','E2',34.2,84.6,[33,66]),'foe-2':foe('boar','E2',36.4,86.0,[33,66]),
   // On the shelf, and in the trees above it.
   'eco-gate-east-lookout':foe('human','E4',84.8,50.4,[72,50]),'foe-5':foe('human','E4',87.0,46.4,[72,50]),'foe-5-cluster':foe('mourner','E4',86.4,54.4,[72,50]),
+  // On the lip of the shelf, over the yard and the way out: they throw from up there, and stand with their toes in the air.
+  'lip-a':foe('ghost','E6',74.0,36.2,[55,46]),'lip-b':foe('ghost','E6',77.0,39.4,[52,50]),'lip-c':foe('mourner','E6',79.6,42.8,[54,50]),
+  // Below the fire, in the dip beside the road.
+  'dip-a':foe('hound','E7',62.4,82.4,[56,72]),'dip-b':foe('hound','E7',64.6,81.0,[57,71]),'dip-c':foe('boar','E7',65.6,83.4,[57,72]),
   'foe-6':foe('crow','E5',90.4,38.0,[60,40]),'foe-6-cluster':foe('crow','E5',92.6,41.6,[60,40]),
 };
 const WAVES={'siege-0/0':foe('hound','R1',21.8,31.6),'siege-0/1':foe('hound','R1',19.2,28.8),'siege-0/2':foe('boar','R1',16.4,23.6),'siege-0/3':foe('boar','R1',15.0,19.6),
@@ -42,7 +46,9 @@ const FOLK={
 };
 const REFUGE={gate:'gate',route:['refuge-1','refuge-2','refuge-3','refuge-4','refuge-5','refuge-6'],fire:'refuge-fire',
   people:Object.fromEntries(Object.entries(FOLK).map(([id,[,body,,,leave,pace,delay,scale]])=>[id,{body,leave,pace,delay,...(scale&&{scale})}]))};
-const BEHAVIORS={'npc-hwigyeom':{mission:'defend',anchor:'guardPost',radius:12}};
+const BEHAVIORS={'npc-hwigyeom':{mission:'defend',anchor:'guardPost',radius:12},
+  ...Object.fromEntries(['lip-a','lip-b','lip-c'].map(id=>[id,{mission:'wait',trigger:'approach',anchor:'refuge-3',radius:7,after:'hunt'}])),
+  ...Object.fromEntries(['dip-a','dip-b','dip-c'].map(id=>[id,{mission:'wait',trigger:'approach',anchor:'refuge-6',radius:8,after:'hunt'}]))};
 // The foot of the gate's platform, and what holds the road up above the creek.
 const BANKS=[[[41.6,34.9],[45.4,35.3],[49.0,35.5]],[[55.0,35.5],[57.6,35.3],[60.2,35.0]],[[43.4,64.2],[43.6,68.4],[46.2,73.2]].reverse()];
 const HOUSES=[[62.6,39.2,2.6],[66.6,57.6,2.7],[45.2,15.4,2.7],[63.2,17.0,2.7],[49.8,5.8,2.7],[62.0,6.8,2.7],[40.6,8.0,2.7],[69.8,10.4,2.7]];
@@ -53,7 +59,7 @@ export default function(){
     // The mountain behind, split by the lane that goes in.
     [0,-4,21],[20,-4,16.5],[34,-2,20],[46,-2,18.4],[66,-2,18],[80,-2,23],[96,-2,26],[110,-2,27],[51,-2,17.0],[60.6,-2,16.4],
     [49.6,6,14.9],[62,7,15.0],[40.6,8,16.2],[69.8,10.4,16.4],[42,15,13.4],[66,16,13.4],[47,21,11.8],[58,21,12.0],[34.6,14,19.0],[36,24,14.8],[28,18,16.0],[27,8,16.8],[6,10,13.6],[22,24,10.8],
-    [72,20,18.6],[84,18,21],[98,16,23.5],[110,18,25],[72,8,19.6],[88,6,24],
+    [72,20,18.4],[84,16,18.6],[78,9,17.4],[98,16,23.5],[110,18,25],[72,8,19.6],[88,6,24],
     // The shelf.
     [68,30.4,16.4],[76,33,16.3],[84,34,17.0],[96,35,19.4],[110,38,21.6],[80,45,14.8],[90,47,16.6],[103,50,18.6],[80.4,57,12.7],[90,60,13.8],[105,64,15.4],[75.6,66.4,10.4],[87,73,11.4],[100,79,12.4],[110,86,12.8],
     // The platform, the yard and the hollow under the shelf.
@@ -67,6 +73,8 @@ export default function(){
   const ways={
     road:[[57,-3,13.8,1.5],[55.4,8,12.2,1.5],[53,17,10.9,1.6],[52,25,9.8,1.7],[52,30.6,9.5,1.9],[51.8,36.4,8.8,2.2],[51.2,42,8.55,2.3],[49.6,48.6,8.1,2.0],[47.3,54.6,7.35,1.8],[46.4,61,6.5,1.8],[47.6,67.6,5.8,1.8],[50.4,74.6,5.2,1.8],[52.2,82.6,4.8,1.8],[52.6,91,4.4,1.8],[52.2,99.6,4.15,1.9],[51.2,107,3.8,1.8],[50,116,3.5,1.8]],
     shelf:[[47.6,67.6,5.8,1.0],[53.0,70.8,6.0,1.0],[58.4,73.8,6.7,1.0],[64.0,74.6,7.7,1.0],[69.8,70.6,9.3,1.0],[72.6,68.4,10.0,1.0],[78.4,64.2,11.5,1.1],[80.6,57.0,12.6,1.2],[78.8,51.2,13.7,1.2],[81.2,45.2,14.8,1.2],[77.4,38.8,15.9,1.4],[71.2,33.8,16.3,1.7]],
+    // Beyond the end of the shelf, between two stones, to where the poles stand.
+    rite:[[72.6,32.4,16.35,1.1],[75.4,30.8,17.0,.9],[77.6,28.4,18.2,.9],[78.8,25.6,17.9,1.0],[79.4,22.4,17.6,1.4]],
     slip:[[79.8,51.4,13.7,1.2],[74.6,51.6,11.5,1.3],[68.6,49.8,8.9,1.4],[62,46.6,8.5,1.5],[56,43.4,8.55,1.6]],
     climb:[[27.6,38.4,5.2,1.3],[32.6,37.6,6.6,1.2],[37.6,37.8,8.0,1.2],[42.6,39.4,8.6,1.4],[48,41.4,8.55,1.6]],
     bend:[[32.6,58.2,4.0,1.3],[36.6,58.8,5.1,1.2],[41.2,59.2,6.1,1.3],[46.4,60.4,6.55,1.5]],
@@ -85,7 +93,7 @@ export default function(){
   land.wall([[74.6,55.6],[73.2,61.0],[68.6,65.6],[62.6,67.4]],{lift:4.4,soft:1.1,reach:4.5});
   land.wall([[14.4,42.0],[13.4,49],[14.0,57],[13.0,64]].reverse(),{lift:3.0,soft:1.2,reach:4});
   land.weather({swell:.7,rib:1.0,bed:.9,hold:12,mask:(x,y)=>x>41&&x<70&&y>31&&y<74?.22:1});
-  land.clearing(51.6,41.0,8.6,6.8,{firm:.5}).clearing(52,31.4,9.5,3.2,{firm:.7}).clearing(71.0,33.6,16.3,2.8).clearing(56.8,69.2,6.35,4.0,{firm:.75}).clearing(49,51.4,7.75,2.8).clearing(52.4,99.6,4.2,5.6,{firm:.3}).clearing(18.4,51.4,9.7,2.8).clearing(53.4,17.4,10.9,2.6);
+  land.clearing(51.6,41.0,8.6,6.8,{firm:.5}).clearing(52,31.4,9.5,3.2,{firm:.7}).clearing(71.0,33.6,16.3,2.8).clearing(79.6,21.6,17.55,4.2,{firm:.45}).clearing(56.8,69.2,6.35,4.0,{firm:.75}).clearing(49,51.4,7.75,2.8).clearing(52.4,99.6,4.2,5.6,{firm:.3}).clearing(18.4,51.4,9.7,2.8).clearing(53.4,17.4,10.9,2.6);
   land.tread();
   for(const [x,y,r] of HOUSES)land.shelf(x,y,r);
   land.stream(CREEK,{rough:1.3});
@@ -106,6 +114,7 @@ export default function(){
     ...band({id:'shelf-foot',line:[[75.2,57.0],[72.4,62.6],[67.0,66.4]],every:5.0,half:[2.6,1.5,3.0],rise:-.12,step:.6}),
     ...band({id:'creek-bank',line:[[40.4,44.6],[39.6,49.8],[39.2,54.0]],every:4.8,half:[2.0,1.2,2.0],rise:-.1,step:.5}),
     ...band({id:'west-hill',line:[[14.0,43.0],[13.0,51.0],[13.4,59.4]],every:7.4,half:[2.8,1.7,2.8],rise:-.12,step:.6}),
+    {id:'rite-a',at:[74.9,26.9],half:[1.7,1.2,2.7],yaw:52,lean:.06,rise:-.05,step:.5},{id:'rite-b',at:[81.0,28.6],half:[1.8,1.2,2.9],yaw:38,lean:-.06,rise:-.05,step:.5},
     {id:'yard-stone',at:[58.6,48.8],half:[1.7,1.3,1.4],kind:'shelf',yaw:24,lean:.04,step:.4},
   ];
   const props=()=>[
@@ -148,10 +157,11 @@ export default function(){
       if((m==='path'||m==='dirt')&&main>2.4&&wet>1&&!(Math.hypot(x-52.4,y-99.6)<6)&&fbm(x*.21+7,y*.21,3,19)+n*.5>.42)return 'grass';
       return m;
     },
-    keepClear:[[52,30,5.4],[52.2,40,5],[56.8,69.2,3.6],[71,33.6,2.6],[52.4,99.6,5.6]],
+    keepClear:[[52,30,5.4],[52.2,40,5],[56.8,69.2,3.6],[71,33.6,2.6],[75.6,30.6,1.5],[78,27.6,1.5],[79.6,21.6,5.6],[52.4,99.6,5.6]],
     wood:{reach:17,veil:1,step:2.9,
       trees:(x,y,{slope,level,way,want})=>{
         if(Math.abs(x-52)<6.5&&y>40&&y<70)return 0;
+        if(Math.hypot((x-81)/12,(y-17)/13)<1||x>80&&x<100&&y>19&&y<31)return 0; // sky behind the poles, and the first sun on them
         if(x>41&&x<72&&y>32&&y<76)return want*.04;
         if(Math.abs(x-52)<7.5&&y>=66)return 0; // the road, seen from the camp to the gate
         if(x>42&&x<66&&y>=76)return y>93?want*.10:want*.14;

@@ -32,6 +32,7 @@ beside['rest-v3-edge-knot-0']=beside['rest-v3-edge-knot-other']=beside['rest-v3-
 inn.entities.push(...inn.moved.map(e=>({...e,x:beside[e.id][0],y:beside[e.id][1]})));
 
 const materials=[],route=[...land.climb,land.walk];
+const worn=(x,y)=>nearest(land.look,x,y).d<.55+.5*noise(x*1.1,y*1.1,7)&&y>9||Math.hypot(x-land.look.at(-1)[0],y-land.look.at(-1)[1])<1.3+.6*noise(x,y,9);
 for(let j=0;j<h;j++)for(let i=0;i<w;i++){
   const x=ox+(i+.5)*cell,y=oy+(j+.5)*cell,k=j*nx+i;
   const slope=Math.atan(land.slopeAt(x,y))*57.3,home=Math.hypot(x-YARD.x,y-YARD.y);
@@ -44,6 +45,7 @@ for(let j=0;j<h;j++)for(let i=0;i<w;i++){
   if(q.d<.62&&bank.d>bank.row[3]+.5&&home>8)m='path';
   else if(m!=='rock'&&(q.d<q.row[3]*.62||clearing||chute<1.25+n))m='dirt';
   else if(chute<1.0&&slope<43)m='dirt';
+  if(worn(x,y))m='dirt';
   materials.push(m);
 }
 const cellOf=(x,y)=>[Math.floor((x-ox)/cell),Math.floor((y-oy)/cell)];
