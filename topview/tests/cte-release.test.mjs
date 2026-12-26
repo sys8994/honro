@@ -70,7 +70,7 @@ test('the ordinary campaign ships all ten fields with a rest at each chapter bou
     assert.equal(rest.rest.type,stage===10?'preparation':'rest');
     for(const id of ['journal',stage===10?'supplies':'campfire','departure'])
       assert(!world.movement.withinPlay(rest[id],.22),stage+' '+id+' stays outside combat');
-    if([1,2,10].includes(stage))assert.equal(rest.practice,null);
+    if([1,2,10,19].includes(stage))assert.equal(rest.practice,null);
     else assert(!world.movement.withinPlay(rest.practice,.22),stage+' practice stays outside combat');
     if(stage===1){
       assert(rest.innkeeper&&rest.rest.lamps.length>=2&&rest.rest.lamps.length<=3);
