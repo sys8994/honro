@@ -19,8 +19,16 @@ function gait(kind,name){
     const up=axis(left?8:6),forward=axis(left?9:7);
     const target=t=>{
       const f=(t+(run?.13:.96))%1;
+      let high=up(f)/565,ahead=(run?.35:.04)+forward(f)/560;
+      if(run){
+        // The donor sprints: its hand folds up beside the ribs behind it, and
+        // on a chest leaning into a jog that lifted the elbow to the shoulder.
+        // Jogging, the hand passes the hip and the elbow stays open.
+        const back=1-Math.min(1,Math.max(0,(ahead+.08)/.88));
+        high-=.24*back;ahead=.23+.48*ahead;
+      }
       // Shorter swing for a loaded arm. Leave clearance outside the skirt.
-      return {at:[kind==='damheo'?.29:.21,up(f)/565,(run?.35:.04)+forward(f)/560],
+      return {at:[kind==='damheo'?.29:.21,high,ahead],
         w:amount,free:amount*.62};
     };
     return stop?[[0,target(phase)],[.32,{...target(phase+.07),w:amount*.68}],[.87,{w:0,free:0}]]:

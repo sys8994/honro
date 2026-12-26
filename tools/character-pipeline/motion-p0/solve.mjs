@@ -111,9 +111,24 @@ export function axialRange(limb,baseWorld,dir){
   return {soft:[soft[0]+a*lift-pole,soft[1]+pole],hard:[hard[0]+b*lift-pole,hard[1]+pole]};
 }
 
+// Where a relaxed elbow lies for a wrist in direction `line` from the
+// shoulder (world). Joint limits alone admit an elbow pressed into the waist
+// with the forearm splayed outward: possible, and wrong to every eye. An arm
+// at rest folds in the vertical plane it hangs or reaches in (behind a
+// hanging arm, under a reaching one), opened a little away from the ribs;
+// lifted out to the side it sinks under its own weight.
+export function restingElbow(limb,baseWorld,line){
+  const inv=baseWorld.clone().invert(),w=line.clone().applyQuaternion(inv);
+  const out=V().crossVectors(limb.up,limb.forward).multiplyScalar(limb.sign);
+  const x=w.dot(out),y=w.dot(limb.up),z=w.dot(limb.forward);
+  const e=V().addScaledVector(out,.3).addScaledVector(limb.up,-z-1.8*x*x).addScaledVector(limb.forward,y-.3*x*x);
+  return e.addScaledVector(w,-e.dot(w)).normalize().applyQuaternion(baseWorld);
+}
+
 // The joint angles a limb pose asks of the body. `mid` is the elbow or
-// knee position, `end`/`endRot` the wrist or ankle.
-export function strain(limb,baseWorld,root,mid,end,endRot){
+// knee position, `end`/`endRot` the wrist or ankle; `free` how far the hand
+// may settle on its forearm from there.
+export function strain(limb,baseWorld,root,mid,end,endRot,free=0){
   const u=mid.clone().sub(root).normalize(),f=end.clone().sub(mid).normalize();
   const line=end.clone().sub(root),w=line.clone().normalize();
   let e=mid.clone().sub(root);e.addScaledVector(w,-e.dot(w));
@@ -136,6 +151,7 @@ export function strain(limb,baseWorld,root,mid,end,endRot){
   if(limb.kind==='arm'&&normal){
     // Forearm as a pure hinge off the upper arm, then what the hand asks.
     const lower=frameTo(limb.local[1].axis,limb.local[1].hinge,f,normal);
+    if(free>0)endRot=endRot.clone().slerp(lower.clone().multiply(limb.end.rel),free);
     const rel=lower.clone().invert().multiply(endRot).multiply(limb.end.rel.clone().invert());
     // rel is the hand's turn from its bind relation, in the forearm frame.
     const axis=limb.local[1].axis,d=rel.x*axis.x+rel.y*axis.y+rel.z*axis.z;
@@ -152,7 +168,7 @@ export function strain(limb,baseWorld,root,mid,end,endRot){
   return out;
 }
 
-function cost(limb,s,free=0){
+function cost(limb,s){
   let c=0,hard=0;
   if(s.turn!==null){
     const soft=over(s.turn,...s.range.soft),h=over(s.turn,...s.range.hard);
@@ -160,14 +176,13 @@ function cost(limb,s,free=0){
     c+=(soft/12)**2;hard+=10*h;
   }
   if(s.back!==undefined){c+=(over(s.back,-180,s.backLimit-15)/10)**2;hard+=10*over(s.back,-180,s.backLimit);}
-  if(limb.kind==='arm'&&s.forearmTurn!==undefined&&free<1){
-    // A hand left free to settle on its forearm asks nothing of the elbow.
-    const k=1-free;
-    c+=k*(over(Math.abs(s.forearmTurn),0,ranges.forearmTurn.soft)/14)**2;// Past its limit the hand turns in the fingers instead (the follower below), so the excess counts up to a point:
+  if(limb.kind==='arm'&&s.forearmTurn!==undefined){
+    c+=(over(Math.abs(s.forearmTurn),0,ranges.forearmTurn.soft)/14)**2;
+    // Past its limit the hand turns in the fingers instead (the follower below), so the excess counts up to a point:
     // an elbow thrown round in two frames to chase a half turn of the hand is the worse answer.
-    hard+=k*Math.min(20,over(Math.abs(s.forearmTurn),0,ranges.forearmTurn.hard));
-    c+=k*(over(Math.abs(s.wristFlex),0,ranges.wristFlex.soft)/14)**2;hard+=k*over(Math.abs(s.wristFlex),0,ranges.wristFlex.hard);
-    c+=k*(over(Math.abs(s.wristSide),0,ranges.wristSide.soft)/12)**2;hard+=k*over(Math.abs(s.wristSide),0,ranges.wristSide.hard);
+    hard+=Math.min(20,over(Math.abs(s.forearmTurn),0,ranges.forearmTurn.hard));
+    c+=(over(Math.abs(s.wristFlex),0,ranges.wristFlex.soft)/14)**2;hard+=over(Math.abs(s.wristFlex),0,ranges.wristFlex.hard);
+    c+=(over(Math.abs(s.wristSide),0,ranges.wristSide.soft)/12)**2;hard+=over(Math.abs(s.wristSide),0,ranges.wristSide.hard);
   }
   if(limb.kind==='leg'&&s.footYaw!==undefined){
     c+=(over(Math.abs(s.footYaw),0,ranges.footYaw.soft)/10)**2;hard+=over(Math.abs(s.footYaw),0,ranges.footYaw.hard);
@@ -203,6 +218,9 @@ function easeHand(limb,frame,mid,end,normal){
 }
 
 const steps=72;
+// Degrees off the resting elbow that cost as much as one soft joint limit
+// passed; share of the pull the source's own elbow keeps.
+const restingWidth=26,sourceElbow=.18;
 // Least strain over every elbow (knee) position for one wrist (ankle) pose;
 // a pose out of reach costs its shortfall.
 export function poseCost(limb,base,root,end,endRot,mid=null){
@@ -262,16 +280,27 @@ export function solveLimb(limb,frames,{stay=1,avoid=null,lead=null,meet=null}={}
     const e1=e.addScaledVector(w,-e.dot(w)).normalize(),e2=V().crossVectors(w,e1);
     const centre=frame.root.clone().addScaledVector(w,a);
     const weight=Math.max(bent,.35);
+    // An arm answers to its resting elbow (or the one its score asks for).
+    // The source's own elbow only colours that: retargeted clips of one actor
+    // disagreed by 110° about the same hanging hand, and the arm turned over
+    // at every change of clip.
+    let rest=null,ease=0;
+    if(limb.kind==='arm'){
+      rest=frame.elbow?.clone()??restingElbow(limb,frame.base,w);
+      rest.addScaledVector(w,-rest.dot(w));
+      ease=clamp(rest.length()/.35,0,1);
+      rest.normalize();
+    }
     const states=[];
     const make=phi=>{
       const dir=e1.clone().multiplyScalar(Math.cos(phi)).addScaledVector(e2,Math.sin(phi));
       const mid=centre.clone().addScaledVector(dir,r),normal=V().crossVectors(dir,w).normalize();
-      const s=strain(limb,frame.base,frame.root,r>1e-5?mid:mid.clone().addScaledVector(dir,1e-4),end,frame.endRot);
+      const s=strain(limb,frame.base,frame.root,r>1e-5?mid:mid.clone().addScaledVector(dir,1e-4),end,frame.endRot,frame.free??0);
       s.normal=normal;
       if(s.turn===null){s.turn=axialTurn(limb,frame.base,w,normal);s.range=axialRange(limb,frame.base,w);}
       const turn=Math.min(phi,2*Math.PI-phi)*deg;
-      let c=cost(limb,s,frame.free??0)+(frame.hold??stay)*weight*(turn/45)**2;
-      if(frame.bias)c+=frame.bias(mid,frame);
+      let c=cost(limb,s)+(frame.hold??stay)*weight*(rest?sourceElbow:1)*(turn/45)**2;
+      if(ease>0)c+=ease*(Math.acos(clamp(dir.dot(rest),-1,1))*deg/restingWidth)**2;
       if(avoid)c+=avoid(mid,frame);
       return {phi,mid,normal,cost:c,strain:s};
     };
