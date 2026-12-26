@@ -10,6 +10,9 @@ const CONTACT:Record<string,{id:string;reach:number;travel:number;pace:number;ac
  picks:{id:'H2PICK',reach:48,travel:58,pace:430,act:'곡괭이 찍기'},
  minecart:{id:'H2CART',reach:34,travel:40,pace:300,act:'들이받기'},
  waterwheel:{id:'H2WATER',reach:34,travel:20,pace:170,act:'밀어내기'},
+ sealGuard:{id:'H3SHIELD',reach:38,travel:46,pace:300,act:'방패로 밀기'},
+ drowned:{id:'H3ROPE',reach:40,travel:36,pace:240,act:'움켜쥐기'},
+ taerok:{id:'H3GLAIVE',reach:96,travel:50,pace:300,act:'언월도'},
  resonance:{id:'H2RESONANCE',reach:66,travel:0,pace:240,act:'울림'},
 };
 const IDS:Record<string,string>=Object.fromEntries(Object.entries(CONTACT).map(([k,row])=>[k,row.id]));

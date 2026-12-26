@@ -52,8 +52,10 @@ export interface MonsterKind{
   move?:number;walk?:number;
   /** A living person: named and led like a chapter's head, and brought down alive, never killed. */
   living?:true;
+  /** A chapter's head that can be killed: it acts alone and its order is not broken by a scratch. */
+  leader?:true;
 }
-export type PatternMoves=Readonly<{lane:string;area:string}&Partial<Record<'knot'|'push'|'tremor'|'wail',string>>>;
+export type PatternMoves=Readonly<{lane:string;area:string}&Partial<Record<'knot'|'push'|'tremor'|'wail'|'order',string>>>;
 const v=(form:number,qi:number,soul:number):ExistenceVector=>({form,qi,soul});
 
 export const MONSTER_GROWTH=Object.freeze({hp:.20,attack:.10});
@@ -118,6 +120,20 @@ export const MONSTER_KINDS:Readonly<Record<string,MonsterKind>>=Object.freeze({
   // Chapter 18. A living man who only holds, pulls and shuts off; the fight ends when he can no longer stand.
   keeper:hostile({name:'종지기 유헌',species:true,living:true,role:'fire',look:'keeper',cls:'occultist',skills:['H2KEEPER','HSH02'],effect:'HSH02',h:104,r:22,intent:'검은 줄로 끌어당기고 길을 막는다',
     hp:1150,attack:1.75,existence:v(.77,1.04,.75),xp:5,moves:{lane:'H2KEEPER',area:'H2KEEPER',knot:'HSH02'}}),
+  // Act 3. The company that shut the valley and never stood down: armour with nobody in it. A shield covers
+  // whatever comes at it from the front until the bearer has rushed and lost his footing.
+  sealGuard:hostile({name:'봉문군 방패',species:true,role:'guard',look:'sealGuard',cls:'knight',skills:['H3SHIELD'],h:112,r:27,intent:'방패로 가리고 섰다가 밀고 들어온다 · 헛친 뒤에는 앞이 빈다',walk:240,
+    hp:176,attack:.56,existence:v(.92,.80,.78),xp:1.35,moves:{lane:'H3SHIELD',area:'H3SHIELD'},zones:[{zone:'C',label:'방패',front:.45,scale:.45}]}),
+  sealArcher:hostile({name:'봉문군 궁수',species:true,role:'bow',look:'sealArcher',cls:'archer',skills:['LA01','LA02'],h:104,r:21,intent:'담 너머로 높이 쏘고 한 걸음 물러선다',
+    hp:104,attack:.52,existence:v(.95,.78,.80),xp:1.1,moves:{lane:'LA01',area:'LA02'}}),
+  ledgerGhost:hostile({name:'장부귀',species:true,role:'fire',look:'ledgerGhost',cls:'occultist',skills:['HSH01','HGS02'],h:100,r:21,intent:'방금 쓴 기예를 받아 적어 막는다',
+    hp:98,attack:.40,existence:v(.55,.95,1.10),xp:1.2,moves:{lane:'HSH01',area:'HGS02'}}),
+  drowned:hostile({name:'물에 묶인 이',species:true,role:'leaper',look:'drowned',cls:'occultist',skills:['H3ROPE'],h:100,r:22,intent:'젖은 줄로 제 쪽에 끌어당긴다',
+    hp:138,attack:.50,existence:v(.80,.90,.95),xp:1.2,moves:{lane:'H3ROPE',area:'H3ROPE'}}),
+  // Chapter 29. The officer who still holds the sluice.
+  taerok:hostile({name:'한태록',species:true,leader:true,role:'guard',look:'taerok',cls:'knight',skills:['H3GLAIVE','LA02'],h:140,r:30,intent:'궁수에게 쏠 자리를 가리킨다 · 활이 끊기면 직접 벤다',
+    hp:1180,attack:1.62,existence:v(.85,.90,.85),xp:5,moves:{lane:'H3GLAIVE',area:'LA02',order:'LA02'},
+    zones:[{zone:'B',label:'빈 투구',front:.1,band:[.80,1]},{zone:'C',label:'가슴받이',front:.35,band:[.30,.80],scale:.75}]}),
   // Authored named enemies. Their look and patterns live in their templates.
   naruWarden:boss({name:'침수된 나루장승',skills:['HWD01','HWD02'],hp:550,attack:1.9,existence:v(.88,.95,.55),xp:3.2,rankEvery:3,rankMax:4,zones:[face,timber],moves:WARDEN_MOVES}),
   bridgeWarden:boss({name:'부러진 교각귀',skills:['HWD01','HWD02'],hp:660,attack:2.07,existence:v(.88,.95,.55),xp:3.2,rankEvery:3,rankMax:4,zones:[face,{...timber,scale:.8}],moves:WARDEN_MOVES}),

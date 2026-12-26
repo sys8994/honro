@@ -26,6 +26,9 @@ const MONSTER_SKILLS={
  H2CART:{id:'H2CART',cls:'knight',name:'곧은 돌진',tag:'들린 수레 · 질량',desc:'예고한 방향으로 곧게 내달린다. 길에 있는 것은 제 편이라도 받히고, 벽에 부딪히면 멈춘다.',cost:0,damage:72,radius:28,mode:'beastRoll',icon:'break',color:'#8d7b62',speed:1,wind:0,terrain:0},
  H2WATER:{id:'H2WATER',cls:'knight',name:'무거운 구름',tag:'들린 수차 · 질량',desc:'예고한 방향으로 굴러와 무게로 밀어낸다. 옆의 굴대를 맞으면 멈춘다.',cost:0,damage:74,radius:28,mode:'beastRoll',icon:'break',color:'#77806f',speed:1,wind:0,terrain:0},
  H2STONE:{id:'H2STONE',cls:'occultist',name:'느린 불씨',tag:'석등귀 · 곡사',desc:'불씨 하나를 높이 던진다. 떨어진 자리의 마른 것은 한동안 탄다.',cost:0,damage:62,radius:78,mode:'honroSoulFlame',icon:'flame',color:'#c98f55',speed:.7,wind:.12,terrain:.10,gravity:.55},
+ H3SHIELD:{id:'H3SHIELD',cls:'knight',name:'방패 밀기',tag:'봉문군 · 근접',desc:'방패를 앞세워 들이받는다. 받힌 것은 밀려난다.',cost:0,damage:66,radius:44,mode:'beastRam',icon:'break',color:'#8c6a48',speed:1,wind:0,terrain:0},
+ H3ROPE:{id:'H3ROPE',cls:'occultist',name:'젖은 줄',tag:'물에 묶인 이 · 견인',desc:'묶여 있던 줄을 던져 제 쪽으로 당긴다.',cost:0,damage:58,radius:40,mode:'beastBite',icon:'bind',color:'#5c6b62',speed:1,wind:0,terrain:0},
+ H3GLAIVE:{id:'H3GLAIVE',cls:'knight',name:'언월도',tag:'한태록 · 근접',desc:'긴 자루를 돌려 앞을 넓게 긋는다.',cost:0,damage:78,radius:70,mode:'beastGore',icon:'break',color:'#9a8a6a',speed:1,wind:0,terrain:0},
  H2RESONANCE:{id:'H2RESONANCE',cls:'occultist',name:'밀어내는 울림',tag:'울림 · 파동',desc:'둘레의 모든 것을 바깥으로 밀어낸다.',cost:0,damage:46,radius:66,mode:'beastToll',icon:'resonance',color:'#a88f5f',speed:1,wind:0,terrain:0},
  H2KEEPER:{id:'H2KEEPER',cls:'occultist',name:'검은 줄',tag:'종지기 · 견인',desc:'줄에 닿은 것을 제 쪽으로 끌어당긴다.',cost:0,damage:54,radius:20,mode:'honroBlackCord',icon:'bind',color:'#4a4350',speed:.95,wind:.06,terrain:.05,gravity:.34}
 };
@@ -36,7 +39,7 @@ Object.assign(C.SKILLS,MONSTER_SKILLS);
 // Later-act presentation rows may extend this table, but cannot spawn until they have a canon kind.
 const ARCHETYPES=Object.fromEntries(Object.entries(C.MONSTER_KINDS).filter(([,k])=>k.side==='hostile')
  .map(([id,k])=>[id,({name:k.name,role:k.role,look:k.look,cls:k.cls,skills:k.skills,h:k.h,r:k.r,flying:!!k.flying,variant:k.variant,intent:k.intent,species:!!k.species,
-  move:k.move??550,walk:k.walk??290,living:!!k.living,effect:k.effect})]));
+  move:k.move??550,walk:k.walk??290,living:!!k.living,leader:!!k.leader,effect:k.effect})]));
 
 function top(b,x,reference,support){return G.HonroMapEngine.surfaceY(b.terrain,x,reference,support)?.y??b.height-150;}
 // MONSTER-CORE M3.1: the one kind application, shared by construction and authored identity changes.
@@ -51,6 +54,7 @@ function applyKind(b,u,key,level,label){
  if(def.effect){u.honroMonsterEffectSkill=def.effect;b.honroMonsterEffectsRevision=1;}
  // A living person is brought down, never killed: one hit point stays and the fight simply leaves them.
  if(def.living)Object.assign(u,{honroNonlethal:true,honroAct2Boss:true,actionPolicy:'solo'});
+ if(def.leader)Object.assign(u,{honroAct2Boss:true,actionPolicy:'solo'});
  C.applyMonsterStats(u,key,level);G.HonroProgression.enemyXP(b,u);C.migrateEnemySkills(u);
  return u;
 }

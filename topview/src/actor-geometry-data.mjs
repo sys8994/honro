@@ -6012,5 +6012,830 @@ export const actorGeometryMetadata={
       }
     },
     "model": "resonance"
+  },
+  "npc_gwakjin": {
+    "version": 1,
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "effectCenter": 0.53,
+    "downAxis": [
+      0.943952,
+      0.330082,
+      0
+    ],
+    "downed": {
+      "groundOffset": -0.000005,
+      "groundOffsets": [
+        0.000004,
+        0.000104,
+        0.000005,
+        0.000752,
+        -0.000005,
+        0.000626,
+        -0.000004,
+        0.00049,
+        0.000005,
+        0.000014,
+        -0.000005
+      ],
+      "parts": [
+        [
+          -0.093763,
+          0.060152,
+          0.339206,
+          0.13
+        ],
+        [
+          0.088253,
+          0.1238,
+          0.363145,
+          0.13
+        ],
+        [
+          0.270268,
+          0.187447,
+          0.387083,
+          0.13
+        ],
+        [
+          0.452284,
+          0.251094,
+          0.411022,
+          0.13
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/npc_gwakjin.glb",
+        "sha256": "c5b8c2cea9f32498ed86363db6b12c61fd33b5a430f5f324fa7436d9f37aed12",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "profile": "woodcutter",
+    "envelope": [
+      0.04,
+      1.76,
+      0.17
+    ],
+    "source": "tools/character-pipeline/act2_npc.py",
+    "asset": "topview/assets/characters3d/npc_gwakjin.glb",
+    "sockets": {
+      "source": "HPX ally action origin"
+    },
+    "legacyAttackProxy": true,
+    "model": "npc_gwakjin"
+  },
+  "npc_soldier": {
+    "version": 1,
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "effectCenter": 0.53,
+    "downAxis": [
+      0.943952,
+      0.330082,
+      0
+    ],
+    "downed": {
+      "groundOffset": -0.000004,
+      "groundOffsets": [
+        0.000004,
+        0.0001,
+        0.000004,
+        0.000727,
+        -0.000005,
+        0.000605,
+        -0.000004,
+        0.000471,
+        0.000005,
+        0.000014,
+        -0.000004
+      ],
+      "parts": [
+        [
+          -0.093763,
+          0.060152,
+          0.339206,
+          0.13
+        ],
+        [
+          0.088253,
+          0.1238,
+          0.363145,
+          0.13
+        ],
+        [
+          0.270268,
+          0.187447,
+          0.387083,
+          0.13
+        ],
+        [
+          0.452284,
+          0.251094,
+          0.411022,
+          0.13
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/npc_soldier.glb",
+        "sha256": "77242dab9e9d6a5bf070b1b3e20fd26935e965b82e8e7253e0d764cbd5b9b65d",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "profile": "woodcutter",
+    "envelope": [
+      0.04,
+      1.7,
+      0.17
+    ],
+    "source": "tools/character-pipeline/act2_npc.py",
+    "asset": "topview/assets/characters3d/npc_soldier.glb",
+    "sockets": {
+      "source": "HPX ally action origin"
+    },
+    "legacyAttackProxy": true,
+    "model": "npc_soldier"
+  },
+  "npc_porter": {
+    "version": 1,
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "effectCenter": 0.53,
+    "downAxis": [
+      0.943952,
+      0.330082,
+      0
+    ],
+    "downed": {
+      "groundOffset": -0.000007,
+      "groundOffsets": [
+        0.000004,
+        0.000099,
+        0.000004,
+        0.000716,
+        -0.000004,
+        0.000595,
+        -0.000021,
+        0.000255,
+        0.000014,
+        0.000015,
+        -0.000007
+      ],
+      "parts": [
+        [
+          -0.093763,
+          0.060152,
+          0.339206,
+          0.13
+        ],
+        [
+          0.088253,
+          0.1238,
+          0.363145,
+          0.13
+        ],
+        [
+          0.270268,
+          0.187447,
+          0.387083,
+          0.13
+        ],
+        [
+          0.452284,
+          0.251094,
+          0.411022,
+          0.13
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/npc_porter.glb",
+        "sha256": "55c0fc547310b6d8b925ea69fba1526db18fc5787c6f474605fc46ebfae0126c",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "profile": "woodcutter",
+    "envelope": [
+      0.04,
+      1.67,
+      0.17
+    ],
+    "source": "tools/character-pipeline/act2_npc.py",
+    "asset": "topview/assets/characters3d/npc_porter.glb",
+    "sockets": {
+      "source": "HPX ally action origin"
+    },
+    "legacyAttackProxy": true,
+    "model": "npc_porter"
+  },
+  "npc_townswoman": {
+    "version": 1,
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "effectCenter": 0.53,
+    "downAxis": [
+      0.972171,
+      0.234271,
+      0
+    ],
+    "downed": {
+      "groundOffset": 0.021557,
+      "groundOffsets": [
+        0.000003,
+        0.000095,
+        0.000003,
+        0.000682,
+        0.00324,
+        0.003033,
+        0.00786,
+        0.007191,
+        0.02157,
+        0.021544,
+        0.021557
+      ],
+      "parts": [
+        [
+          -0.093763,
+          -0.050358,
+          0.348191,
+          0.13
+        ],
+        [
+          0.088253,
+          -0.006497,
+          0.400154,
+          0.13
+        ],
+        [
+          0.270268,
+          0.037365,
+          0.452118,
+          0.13
+        ],
+        [
+          0.452284,
+          0.081226,
+          0.504082,
+          0.13
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/npc_townswoman.glb",
+        "sha256": "ad8d935b858343359a8e47697ee0b4a334d9f1b7c6e8943db28f940ed02530bf",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "profile": "villager",
+    "envelope": [
+      0.04,
+      1.61,
+      0.17
+    ],
+    "source": "tools/character-pipeline/act2_npc.py",
+    "asset": "topview/assets/characters3d/npc_townswoman.glb",
+    "sockets": {
+      "source": "HPX ally action origin"
+    },
+    "legacyAttackProxy": true,
+    "model": "npc_townswoman"
+  },
+  "npc_townsman": {
+    "version": 1,
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "effectCenter": 0.53,
+    "downAxis": [
+      0.943952,
+      0.330082,
+      0
+    ],
+    "downed": {
+      "groundOffset": -0.000003,
+      "groundOffsets": [
+        0.000004,
+        0.000099,
+        0.000004,
+        0.000719,
+        -0.000004,
+        0.000599,
+        -0.000021,
+        0.000235,
+        -0.00003,
+        0.000006,
+        -0.000003
+      ],
+      "parts": [
+        [
+          -0.093763,
+          0.060152,
+          0.339206,
+          0.13
+        ],
+        [
+          0.088253,
+          0.1238,
+          0.363145,
+          0.13
+        ],
+        [
+          0.270268,
+          0.187447,
+          0.387083,
+          0.13
+        ],
+        [
+          0.452284,
+          0.251094,
+          0.411022,
+          0.13
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/npc_townsman.glb",
+        "sha256": "423edf5d9fce7cb4a07f40d7a0f376460d6eab76d814e09867946bb339f9c5c4",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "profile": "villager",
+    "envelope": [
+      0.04,
+      1.68,
+      0.17
+    ],
+    "source": "tools/character-pipeline/act2_npc.py",
+    "asset": "topview/assets/characters3d/npc_townsman.glb",
+    "sockets": {
+      "source": "HPX ally action origin"
+    },
+    "legacyAttackProxy": true,
+    "model": "npc_townsman"
+  },
+  "npc_boatman": {
+    "version": 1,
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "effectCenter": 0.53,
+    "downAxis": [
+      0.943952,
+      0.330082,
+      0
+    ],
+    "downed": {
+      "groundOffset": -0.000003,
+      "groundOffsets": [
+        0.000003,
+        0.000095,
+        0.000004,
+        0.00069,
+        -0.000004,
+        0.000574,
+        -0.00002,
+        0.000225,
+        -0.000028,
+        0.000006,
+        -0.000003
+      ],
+      "parts": [
+        [
+          -0.093763,
+          0.060152,
+          0.339206,
+          0.13
+        ],
+        [
+          0.088253,
+          0.1238,
+          0.363145,
+          0.13
+        ],
+        [
+          0.270268,
+          0.187447,
+          0.387083,
+          0.13
+        ],
+        [
+          0.452284,
+          0.251094,
+          0.411022,
+          0.13
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/npc_boatman.glb",
+        "sha256": "f5a54aa182aeb1c41124fb86a0525dd2ac56a32ccd85da53da7ee0be4de08b22",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "profile": "woodcutter",
+    "envelope": [
+      0.04,
+      1.61,
+      0.17
+    ],
+    "source": "tools/character-pipeline/act2_npc.py",
+    "asset": "topview/assets/characters3d/npc_boatman.glb",
+    "sockets": {
+      "source": "HPX ally action origin"
+    },
+    "legacyAttackProxy": true,
+    "model": "npc_boatman"
+  },
+  "seal_guard": {
+    "version": 1,
+    "profile": "sealGuard",
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "envelope": [
+      0.04,
+      1.9,
+      0.23
+    ],
+    "effectCenter": 0.53,
+    "downAxis": [
+      0.827986,
+      0.560748,
+      0
+    ],
+    "source": "tools/character-pipeline/act3_hostiles.py",
+    "sockets": {
+      "source": "HPX aim origin"
+    },
+    "legacyAttackProxy": true,
+    "asset": "topview/assets/characters3d/seal_guard.glb",
+    "downed": {
+      "groundOffset": 0,
+      "groundOffsets": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "parts": [
+        [
+          -0.093763,
+          -0.122358,
+          0.3552,
+          0.13
+        ],
+        [
+          0.053948,
+          -0.022322,
+          0.393499,
+          0.13
+        ],
+        [
+          0.201659,
+          0.077714,
+          0.431798,
+          0.13
+        ],
+        [
+          0.34937,
+          0.177751,
+          0.470097,
+          0.13
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/seal_guard.glb",
+        "sha256": "9080c524d9cd7705b23e586639acebe95a0522f501c85485d5772a7ca5966ad8",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "model": "seal_guard"
+  },
+  "seal_archer": {
+    "version": 1,
+    "profile": "sealArcher",
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "envelope": [
+      0.04,
+      1.86,
+      0.19
+    ],
+    "effectCenter": 0.53,
+    "downAxis": [
+      0.827986,
+      0.560748,
+      0
+    ],
+    "source": "tools/character-pipeline/act3_hostiles.py",
+    "sockets": {
+      "source": "HPX aim origin"
+    },
+    "legacyAttackProxy": true,
+    "asset": "topview/assets/characters3d/seal_archer.glb",
+    "downed": {
+      "groundOffset": 0,
+      "groundOffsets": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "parts": [
+        [
+          -0.093763,
+          -0.122358,
+          0.3552,
+          0.13
+        ],
+        [
+          0.053948,
+          -0.022322,
+          0.393499,
+          0.13
+        ],
+        [
+          0.201659,
+          0.077714,
+          0.431798,
+          0.13
+        ],
+        [
+          0.34937,
+          0.177751,
+          0.470097,
+          0.13
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/seal_archer.glb",
+        "sha256": "9c114b15ebdac91e77b3dd4fab974522b3434d8e5e555f66468b44e7310cafe3",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "model": "seal_archer"
+  },
+  "taerok": {
+    "version": 1,
+    "profile": "taerok",
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "envelope": [
+      0.04,
+      2.18,
+      0.25
+    ],
+    "effectCenter": 0.53,
+    "downAxis": [
+      0.827986,
+      0.560748,
+      0
+    ],
+    "source": "tools/character-pipeline/act3_hostiles.py",
+    "sockets": {
+      "source": "HPX aim origin"
+    },
+    "legacyAttackProxy": true,
+    "asset": "topview/assets/characters3d/taerok.glb",
+    "downed": {
+      "groundOffset": 0,
+      "groundOffsets": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "parts": [
+        [
+          -0.093763,
+          -0.122358,
+          0.3552,
+          0.13
+        ],
+        [
+          0.053948,
+          -0.022322,
+          0.393499,
+          0.13
+        ],
+        [
+          0.201659,
+          0.077714,
+          0.431798,
+          0.13
+        ],
+        [
+          0.34937,
+          0.177751,
+          0.470097,
+          0.13
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/taerok.glb",
+        "sha256": "388fa1cc014d5fcf0a7582d9e3a7dc4852240f4ab91078e190a4a03d1ed808c3",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "model": "taerok"
+  },
+  "paper_shade": {
+    "version": 1,
+    "profile": "ledgerGhost",
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "envelope": [
+      0.04,
+      1.72,
+      0.17
+    ],
+    "effectCenter": 0.53,
+    "downAxis": [
+      0.827986,
+      0.560748,
+      0
+    ],
+    "source": "tools/character-pipeline/act3_hostiles.py",
+    "sockets": {
+      "source": "HPX aim origin"
+    },
+    "legacyAttackProxy": true,
+    "asset": "topview/assets/characters3d/paper_shade.glb",
+    "downed": {
+      "groundOffset": 0,
+      "groundOffsets": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "parts": [
+        [
+          -0.093763,
+          -0.122358,
+          0.3552,
+          0.13
+        ],
+        [
+          0.053948,
+          -0.022322,
+          0.393499,
+          0.13
+        ],
+        [
+          0.201659,
+          0.077714,
+          0.431798,
+          0.13
+        ],
+        [
+          0.34937,
+          0.177751,
+          0.470097,
+          0.13
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/paper_shade.glb",
+        "sha256": "bf8e85897cfac5a781cdb8c2a0a4f2a51af3ec37c5003ddabaa751abead3ae3d",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "model": "paper_shade"
+  },
+  "drowned": {
+    "version": 1,
+    "profile": "drowned",
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "envelope": [
+      0.04,
+      1.72,
+      0.17
+    ],
+    "effectCenter": 0.53,
+    "downAxis": [
+      0.827986,
+      0.560748,
+      0
+    ],
+    "source": "tools/character-pipeline/act3_hostiles.py",
+    "sockets": {
+      "source": "HPX aim origin"
+    },
+    "legacyAttackProxy": true,
+    "asset": "topview/assets/characters3d/drowned.glb",
+    "downed": {
+      "groundOffset": 0,
+      "groundOffsets": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "parts": [
+        [
+          -0.093763,
+          -0.122358,
+          0.3552,
+          0.13
+        ],
+        [
+          0.053948,
+          -0.022322,
+          0.393499,
+          0.13
+        ],
+        [
+          0.201659,
+          0.077714,
+          0.431798,
+          0.13
+        ],
+        [
+          0.34937,
+          0.177751,
+          0.470097,
+          0.13
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/drowned.glb",
+        "sha256": "967fe5ec723ac42c33ca02cb897040a09eaa41ba182565945c678618f748e48a",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "model": "drowned"
   }
 };

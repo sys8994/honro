@@ -14,12 +14,17 @@ const namedModels={
   'npc-okbun':'npc_okbun','npc-mansu':'npc_mansu','npc-child':'npc_child','npc-nosung':'npc_nosung',
   'npc-jeja':'npc_jeja','npc-yuheon':'npc_yuheon','act2-keeper':'npc_yuheon','npc-ungaek':'npc_ungaek',
   'npc-trapped-a':'npc_cave_woman','npc-trapped-b':'npc_cave_man','npc-trapped-c':'npc_cave_elder',
+  'npc-gwakjin':'npc_gwakjin','npc-boatman':'npc_boatman','npc-taerok':'taerok',
   'soul-brother':'woodcutter','soul-sister':'npc_cave_woman','soul-father':'npc_cave_man',
 };
 // The nameless people of the caves. Their number picks the body, so a row of
 // them is never three of the same: 1 a woman, 2 a man, 3 an elder, and round again.
 const caveResidents=['npc_cave_elder','npc_cave_woman','npc_cave_man'];
+// The walled town's people go by what they are: soldier-1, porter-2, townsman-3, townswoman-4.
+const townsfolk={soldier:'npc_soldier',porter:'npc_porter',townsman:'npc_townsman',townswoman:'npc_townswoman',towngirl:'npc_child_shod',townelder:'npc_cave_elder'};
 function caveResident(id){
+  const town=/^(soldier|porter|townsman|townswoman|towngirl|townelder)-/.exec(id??'')?.[1];
+  if(town)return townsfolk[town];
   const number=/^cave-resident-(?:.*?)(\d+)$/.exec(id??'')?.[1];
   if(number)return caveResidents[number%3];
   return id?.startsWith('cave-resident-')?caveResidents[[...id].reduce((n,c)=>n+c.charCodeAt(0),0)%3]:null;
@@ -35,6 +40,7 @@ const profileModels={
   human:'possessed',possessedGuard:'possessed',gateMaster:'warden',archerMaster:'possessed',
   archiveFiend:'shade',kilnFiend:'mourner',
   keeper:'npc_yuheon',leaper:'possessed',bomber:'possessed',geuseundae:'ghost',
+  sealGuard:'seal_guard',sealArcher:'seal_archer',ledgerGhost:'paper_shade',drowned:'drowned',
   dokkaebibul:'lantern',eoduksini:'ghost',sonmalmyeong:'ghost',gaekgwi:'ghost',dueoksini:'ghost',
   yagwanggwi:'ghost',mulgwishin:'ghost',geuseunsae:'ghost',muyeo:'medium',vanguard:'warden',
   marksman:'possessed',device:'binding',pursuer:'possessed',

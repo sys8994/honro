@@ -10,6 +10,8 @@ export function surfaceOf(model=''){
   if(model==='stoneLantern')return 'stone';
   if(model==='resonance')return 'spirit';
   if(model==='picks')return 'bone';
+  if(/^seal_|^taerok$/.test(model))return 'steel';
+  if(model==='paper_shade')return 'spirit';
   if(/binding|bier|gate|minecart|waterwheel|stretcher|post|wooden|stake|plank|support|^wood$|wetWood/i.test(model))return 'wood';
   if(/warden|knight|hwigyeom|steel|metal|baeksan|guard/.test(model))return 'steel';
   if(/summon|ghost|shade|spirit|lantern|echo|wraith/.test(model))return 'spirit';

@@ -1,4 +1,4 @@
-"""2막 사람들. numpy, scipy, Pillow, fast-simplification 0.2.0.
+"""2막과 3막 사람들. numpy, scipy, Pillow, fast-simplification 0.2.0.
 
     python -B tools/character-pipeline/act2_npc.py [kind ...]
 
@@ -112,6 +112,35 @@ CAST = {
         extra=(),shoe='straw',profile='villager',near='chilbok',
         sit='hug',kneel='lap',weep='fist'),
 }
+# 3막 · 읍성 사람들.
+CAST.update({
+    'npc_gwakjin': dict(scale=1.035,girth=1.12,donor='hwigyeom',jaw=1.12,length=.98,skin=(.95,.91,.88),hand=1.1,
+        coat='33424c',trim='7b3a2b',sleeve='cuff',arm='6b3a30',under='d8cdb8',lower='4a443e',hem=.46,
+        sash='7b3a2b',hair='211b1a',style='topknot',band=None,beard='short',brow=.10,stoop=.03,rest='belt',
+        extra=('jeonrip','sword','plates'),shoe='black',stubble=.45,strike=True,profile='woodcutter',near='bokman',
+        sit='raise',kneel='thigh'),
+    'npc_soldier': dict(scale=1.0,girth=1.02,donor='hwigyeom',jaw=1.02,length=1.0,skin=(1.0,.96,.93),
+        coat='4b5a5c',trim='34403f',sleeve='rolled',arm='b9ad94',under='d8cdb8',lower='7d7362',hem=.58,
+        sash='6b3a30',hair='241d1b',style='topknot',band=None,beard=None,stoop=.05,rest='belt',
+        extra=('jeonrip','sword'),shoe='straw',stubble=.2,strike=True,profile='woodcutter',near='bokman',
+        sit='hug',kneel='thigh'),
+    'npc_porter': dict(scale=.985,girth=1.13,donor='hwigyeom',jaw=1.18,length=.95,skin=(.88,.83,.80),hand=1.18,
+        coat='6d5a43',trim='4a3d30',sleeve='rolled',arm='c4b89e',under='d0c5ae',lower='857a66',hem=.66,
+        sash='5a4a38',hair='2c241f',style='topknot',band='a89a7e',beard='goatee',stoop=.19,rest='belt',
+        extra=('pack',),shoe='straw',stubble=.5,profile='woodcutter',near='bokman',sit='raise',kneel='thigh'),
+    'npc_townswoman': dict(scale=.945,girth=.96,donor='sodan',jaw=1.09,length=1.0,skin=(1.0,.94,.91),
+        coat='8f8a78',trim='5b3f48',sleeve='cuff',arm='8f8a78',under='e2d9c8',lower='4d5866',hem=.07,skirt=True,
+        sash=None,hair='2a2220',style='bun',band=None,beard=None,stoop=.05,rest='clasp',
+        extra=('bib',),shoe='straw',profile='villager',near='village_woman',sit='mound',kneel='lap',weep='cloth'),
+    'npc_townsman': dict(scale=.99,girth=.98,donor='hwigyeom',jaw=1.05,length=1.01,skin=(.98,.94,.92),
+        coat='a59a82',trim='6c604e',sleeve='wide',arm='a59a82',under='ddd3bf',lower='9a907b',hem=.30,
+        sash='5e5648',hair='2b2421',style='topknot',band='4b433b',beard='short',stoop=.07,rest='hang',
+        extra=(),shoe='straw',profile='villager',near='bokman',sit='cross',kneel='thigh',weep='fist'),
+    'npc_boatman': dict(scale=.95,girth=.97,donor='damheo',jaw=1.06,length=.97,skin=(1.08,.98,.92),gaunt=.3,hand=1.15,
+        coat='77705c',trim='544d3f',sleeve='rolled',arm='c0b59c',under='d8cdb6',lower='6a6455',hem=.64,
+        sash='4b4437',hair='8d8780',style='topknot',band='6a7472',beard='long',stoop=.24,rest='belt',
+        extra=('shawl',),shawl='8b7a4e',shoe='straw',profile='woodcutter',near='chilbok',sit='raise',kneel='thigh'),
+})
 # 20장에서 달이는 두 짝을 신고 걷는다.
 CAST['npc_child_shod'] = dict(CAST['npc_child'],shoe='straw')
 
@@ -815,6 +844,61 @@ class Person(Villager):
             self.cord([o+V(.077*sin(a),.40+.077*cos(a),z) for a in np.linspace(0,TAU,12)],.008,'4a4c4e','tool',4)
         self.part = 'body'
 
+    def wear_jeonrip(self):
+        # 전립. 검은 모자에 짧은 붉은 술.
+        self.zone = 'brim'
+        brim = lambda p,a,j:p+np.array([0,(.014*cos(2*a) if j<2 else 0),0])
+        self.rings([(1.645,.225,.235,0,.004,.80),(1.655,.223,.233,0,.004,1.3),(1.672,.122,.138,0,.004,1.1),(1.735,.104,.116,0,0,1),(1.785,.066,.074,0,0,1.1),(1.800,.012,.012,0,0,1.1)],18,'25221f','head',.004,brim)
+        self.zone = 'cloth'
+        self.cord([(.112*sin(a),1.684,.004+.128*cos(a)) for a in np.linspace(0,TAU,17)],.010,'6b2a20','head',4,.6)
+        for i in range(5): self.cord([(0,1.798,0),(.03*sin(i*1.3),1.812,-.03),(.045*sin(i*1.3),1.765,-.095-.01*i),(.03*sin(i),1.71,-.135)],[.005,.010,.010,.002],'7a2a1e','head',4)
+        for s,_ in SIDES: self.cord([(.105*s,1.662,.02),(.086*s,1.55,.060),(.040*s,1.452,.106),(.004*s,1.432,.116)],.0055,'5a2a22','head',4)
+
+    def wear_plates(self):
+        # 전복 위에 덧댄 가죽 조각 갑옷.
+        self.zone = 'cloth'; w = self.width
+        for k,(y,ww,d) in enumerate([(1.075,.176,.146),(1.145,.186,.152),(1.215,.196,.156),(1.285,.196,.148)]):
+            for i in range(9):
+                a = -1.10+2.20*i/8; bone = 'chest' if y>1.12 else 'core'; x,z = sin(a),cos(a)
+                self.cord([(ww*w*x,y-.045,.004+d*z),(ww*w*x*1.02,y+.035,.004+d*z*1.01)],.030,'5a4030' if (i+k)%2 else '4b352a',bone,4,.28)
+        for s,side in SIDES: self.cord([(s*.105*w,1.31,.125),(s*.120*w,1.41,.010),(s*.100*w,1.33,-.115)],.026,'3b2a22','chest',5,.4)
+
+    def wear_sword(self):
+        # 왼 허리의 환도. 칼은 뽑히고 집은 남는다.
+        w = self.width; o = V(.205*w,.985,.045); d = unit(V(.05,-.42,-.90)); self.zone = 'wood'
+        self.cord([o+d*.02,o+d*.30+V(.012,.012,0),o+d*.68+V(.018,.050,0)],[.020,.018,.012],'2c211c','core',6,.6)
+        self.zone = 'cloth'; self.cord([o+V(-.04,.03,.02),o+d*.10],.010,'6b2a20','core',4)
+        self.joint('tool','core',*o); self.part = 'tool'; b = -d
+        self.zone = 'wood'; self.cord([o+b*.015,o+b*.17],.0145,'4a2a20','tool',6)
+        self.zone = 'cloth'; self.cord([o+b*.008+V(-.03,0,0),o+b*.008+V(.03,0,0)],.013,'8a7142','tool',6,.5)
+        self.cord([o+d*.01,o+d*.35+V(.006,.006,0),o+d*.60+V(.010,.022,0),o+d*.66+V(.010,.034,0)],[.014,.013,.011,.002],'8d949a','tool',4,.32)
+        self.part = 'body'; self.edge = d
+
+    def wear_pack(self):
+        # 등짐. 자리에 만 이불과 솥 하나.
+        self.zone = 'cloth'
+        self.oval((0,1.14,-.255),(.185,.20,.125),'8d8266','chest',12); self.oval((.03,1.36,-.225),(.150,.075,.095),'6a7472','chest',10)
+        for y in (1.06,1.22): self.cord([(.19*sin(a),y,-.255+.130*cos(a)) for a in np.linspace(0,TAU,13)],.010,'5b4b34','chest',4)
+        for s,_ in SIDES: self.cord([(s*.10,1.02,-.16),(s*.155,1.10,.03),(s*.135,1.28,.135),(s*.105,1.41,.03),(s*.09,1.34,-.13)],.017,'5b4b34','chest',5,.5)
+
+    def cut(self,clip,t):
+        """칼을 뽑아 오른 어깨 위로 들고, 한 걸음 디뎌 내려 벤다."""
+        up = ease(t) if clip=='Prepare' else 1-ease(t/.40) if clip=='Attack' else 0
+        out = ease(t/.40) if clip=='Attack' else 1-ease(t/.7) if clip=='Recover' else 0
+        f = Frame(self,(0,.872-.025*up-.050*out,-.030*up+.065*out)); s = self.look['stoop']
+        f.set('core',s*.5-.05*up+.16*out,.18*up-.20*out); f.set('chest',s*.5-.06*up+.12*out,.22*up-.24*out); f.set('head',-.02,-.30*up+.32*out)
+        f.leg('L',(.115,.08,.050+.140*out),(.16,0,1)); f.leg('R',(-.115,.08,-.060-.080*out),(-.20,0,1),toe=(-.35,0,1))
+        x = self.shoulder; w = self.width; q = max(0,1-up-out)
+        low,high,far = V(.150*w,1.02,.190),V(-(x+.085),1.500,.080),V(.060,1.020,.500)
+        at = (low*q+high*up+far*out)/(q+up+out); tip = unit(self.edge*q+V(.10,.70,-.72)*up+V(.42,-.40,.86)*out)
+        f.arm('R',at-tip*-.0,(-1,-.35,-.45),unit(V(.75,-.2,.6)*q+V(.30,.35,.85)*up+V(.75,-.15,.65)*out),unit(V(.1,-1,-.2)*q+V(.85,.1,-.4)*up+V(.1,-1,-.1)*out),1.45)
+        f.chest('L',(.205*w,.985+.05*up,.130),(1,-.1,-.6),(-.6,-.6,.3),(-.4,-.2,-1),.9)
+        r,hand = f.at('curlR'); palm = hand+r.apply(V(.030,-.016,0)*self.hand)
+        base = np.c_[unit(np.cross(self.edge,V(0,0,1))),self.edge,np.cross(unit(np.cross(self.edge,V(0,0,1))),self.edge)]; side = unit(np.cross(tip,V(0,0,1)+V(0,.001,0)))
+        aim = np.c_[side,tip,np.cross(side,tip)]; rot = Rotation.from_matrix(aim@base.T)
+        if q<.999: f.props['tool'] = (rot,palm+tip*.085)
+        return f
+
     def wear_cloth(self):
         # 오른손에 쥔 흰 수건.
         h = self.bones['curlR'][1]
@@ -1071,6 +1155,7 @@ class Person(Villager):
         if look.get('fighter'):
             c.pop('SitTalk')
             c.update(Prepare=.70,Attack=.44,Recover=.80)
+        if look.get('strike'): c.update(Prepare=.50,Attack=.40,Recover=.70)
         c.update(Hurt=.68,Death=1.26)
         return c
 
@@ -1376,6 +1461,7 @@ class Person(Villager):
         elif clip=='Weep': f = self.weep(t,look['weep'])
         elif clip=='Bow': f = self.bow(t)
         elif clip=='Hammer': f = self.hammer(t,look['hammer'])
+        elif look.get('strike'): f = self.cut(clip,t)
         else: f = self.ritual(clip,t)
         for side,s in SIDES:
             if clip in ('Walk','Hurt','Death') and 'curl'+s in f.rot:
@@ -1587,7 +1673,7 @@ class Person(Villager):
             materials=[dict(name='Cotton and skin',doubleSided=True,pbrMetallicRoughness=dict(metallicFactor=0,roughnessFactor=.93,baseColorTexture=dict(index=0)))],
             meshes=[dict(primitives=[dict(attributes=attrs,indices=g.data(tri.flatten().astype(np.uint16)),material=0)])])
         self.first = self.pose('Idle',0,axis).ground()
-        if self.look.get('fighter'):
+        if self.look.get('fighter') or self.look.get('strike'):
             self.wound = self.pose('Prepare',1,axis).ground()
             self.spent = self.pose('Attack',1,axis).ground()
         for clip,seconds in self.clips().items():
@@ -1606,6 +1692,7 @@ class Person(Villager):
         r,p = f.at('core')
         base = self.bones['core'][1]
         maul = self.look.get('hammer')=='maul'
+        if self.look.get('strike'): return {'tool':(r,p+r.apply(self.bones['tool'][1]-base))}
         put = lambda q,rot:(r*rot,p+r.apply(V(*q)-base))
         # 머리는 옆으로, 자루 끝은 바닥에 닿게 눕힌다.
         ground = lambda x,z,yaw:(turn(pi/2-.084,yaw,0)*turn(0,pi/2,0),V(x,.052,z))
@@ -1681,7 +1768,7 @@ def register(manifest,kind,model,data):
         geometry['downed'] = dict(near['downed'],parts=[[round(v*model.scale/.95,6) for v in row] for row in near['downed']['parts']])
     manifest[kind] = dict(geometry=geometry,source=SOURCE,glb=asset,glbSha256=hashlib.sha256(data).hexdigest(),
         triangles=len(model.faces),clips=model.clips(),npc=True,strideM=round(model.stride,5))
-    if look.get('fighter'): manifest[kind]['lightHumanoid'] = True
+    if look.get('fighter') or look.get('strike'): manifest[kind]['lightHumanoid'] = True
 
 
 def main():

@@ -39,6 +39,7 @@ const profiles={
   empty_bier:[180,.8,0,4,1],funeral_bier:[120,.85,0,3,1],porter:[85,1.05,.75,5,1],woodcutter:[75,1.05,.75,5,1],
   medium:[60,.9,.65,4,1],villager:[65,.9,.65,4,1],litter:[100,.85,0,3,1],
   fixed:[Infinity,1,0,0,1],minecart:[240,.62,0,4,.95],waterwheel:[900,.52,0,2.6,.9],stoneLantern:[620,1.05,.2,3,.95],picks:[82,1.05,.75,5.5,1],
+  sealGuard:[135,1.25,.6,5.5,.92],sealArcher:[88,1.05,.85,6,1],ledgerGhost:[42,.85,.7,5,1],drowned:[92,1.0,.6,5,1],taerok:[190,1.35,.6,5.5,.9],
   resonance:[55,.85,.4,4,1],keeper:[78,1.10,.8,5,1],leaper:[100,1.15,1.25,7,.95],bomber:[85,1,.85,6,1],
   geuseundae:[100,1.05,.9,7,1],dokkaebibul:[40,.85,0,4,1,3.5,30],eoduksini:[85,1,.6,5,.95],
   sonmalmyeong:[60,.9,.6,5,1],gaekgwi:[55,.9,.7,6,1],dueoksini:[380,1.25,.45,4.5,.9],yagwanggwi:[65,1,1,7,1],
