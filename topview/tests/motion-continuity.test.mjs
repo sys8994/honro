@@ -107,7 +107,7 @@ test('Damheo raises the gourd straight to the cocked pose and releases from the 
     assert.ok(gap<3,`${name} turns ${gap.toFixed(1)}° between the held charge and the throw`);
   }
   const cut=at(held.scene,'hand_r').distanceTo(launched);
-  assert.ok(cut<.2,`the hand jumps ${(cut*100).toFixed(1)} cm at the launch`);
+  assert.ok(cut<.08,`the hand jumps ${(cut*100).toFixed(1)} cm at the launch`);
   assert.ok(lifted<.02,`the elbow rises ${(lifted*100).toFixed(1)} cm above both hand and shoulder during the charge`);
 });
 

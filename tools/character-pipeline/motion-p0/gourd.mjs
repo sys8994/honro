@@ -11,7 +11,7 @@ const smooth=THREE.MathUtils.smoothstep;
 // Phases: the fist takes it between `take`; the new one at the belt shows
 // while the returning hand covers the place. Unseen, it goes home at the
 // hand's own pace: nothing in the clip jumps.
-const plan={GourdDraw:{take:[.32,.42],still:[.62,.88]},GourdThrow:{take:[.08,.15],still:[.24,.38],back:[.80,.90]}};
+const plan={GourdDraw:{take:[.32,.42],still:[.62,.88]},GourdThrow:{take:[.08,.15],still:[.24,.38],back:[.86,.95]}};
 const length=.13; // metres from the neck to the middle of its belly: the pendulum
 
 export function hangGourd(model,casts,seam){

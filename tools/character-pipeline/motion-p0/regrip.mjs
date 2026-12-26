@@ -92,8 +92,8 @@ export function staffReference(rig,clips){
         // Carried at the trail: off the ground and slanted back outside the
         // running legs, swinging a little with the arm.
         const w=run?1:1-smooth(t,0,.9),swing=at.z-.27;
-        at.lerp(V(.400,at.y-.075,.185-.32*swing),w);
-        rot.slerp(tipped(39-18*swing,-3),w);
+        at.lerp(V(.385,at.y-.20,.045-.32*swing),w);
+        rot.slerp(tipped(38-18*swing,-1),w);
       }
       if(keyed){
         const w=keyed.w(t),want=tipped(keyed.pitch(t),keyed.roll(t));
@@ -131,7 +131,7 @@ export function staffReference(rig,clips){
           arm.hold=.65;
           // Carried at the trail the hand is low and near the ribs, where two
           // elbow sides cost alike: name one, so the loop closes on itself.
-          if(run||stop)arm.elbow=V(.55,-.45,-.7).normalize();
+          if(run||stop)arm.elbow=V(.22,-.35,-.9).normalize();
         }
       }
       positions.push(...staff.parent.worldToLocal(at).toArray());

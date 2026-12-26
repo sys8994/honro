@@ -647,7 +647,8 @@ class WorldActors extends ActorMotion {
     for(const gesture of gestures??[]){
       setCutscenePose(entry,gesture.name,gesture.weight,gesture.rest,gesture.seated,gesture.additive,gesture.seat);
     }
-    if(staff)fitStaffContact(entry,subject,staff.sockets,staff.support);
+    if(staff)fitStaffContact(entry,subject,staff.sockets,staff.support,prev&&elapsed>=0&&elapsed<=.25?elapsed:Infinity);
+    else if(entry.staffSole)entry.staffSole.weight=0;
     if(staffCast)poseStaffCast(entry,staffCast);
     if(aim)poseSeoloAim(entry,aim);
     if(bow)bow.rig.place(bow.time,bow.preparation,bow.restTime);
@@ -1246,7 +1247,7 @@ class WorldActors extends ActorMotion {
         else if((kind==='damheo'||archery)&&inputPose&&!charge.focus&&!scene.reducedMotion?.matches){
           // A held charge breathes; the fork and the launch point stay put.
           const breath=entry.breath??=[{weight:0,additive:{torso:[0,0,0],head:[0,0,0]}}],swell=Math.sin(now*2.1);
-          breath[0].additive.torso[0]=.016*swell;breath[0].additive.head[0]=-.011*swell;
+          breath[0].additive.torso[0]=.028*swell;breath[0].additive.head[0]=-.018*swell;
           layers.gestures=breath;
         }
         const sockets=actorGeometry(u,b.honroStage).sockets;
