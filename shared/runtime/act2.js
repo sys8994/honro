@@ -1,6 +1,7 @@
 (function(G){'use strict';
 const C=G.HONRO_CORE,H=G.HONRO_CONTENT;
-const active=b=>b?.honroStage>=11&&b.honroStage<=20&&!b.honroCustom;
+// Every chapter told by the journey engine runs here, whichever act it belongs to.
+const active=b=>!!b&&!b.honroCustom&&(!!b.honroJourney||b.honroStage>=11&&b.honroStage<=20);
 function recruit(profile){
  if(!profile.cleared?.[10]||profile.recruited.includes('occultist'))return;
  G.HonroProgression.recruit(profile,{id:10,recruit:'occultist'});

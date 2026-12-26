@@ -1,10 +1,11 @@
-// Act 2 chapters are authored one file each in shared/data/act2/NN.json.
+// Journey chapters are authored one file each: shared/data/act2/NN.json is stage
+// 10+NN, shared/data/act3/NN.json stage 20+NN.
 // The build and the node tools read them through here, so the same steps,
 // words and stage row reach the battle, the quest plan and the tests.
 import {readFile,readdir} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 
-const folder=new URL('./data/act2/',import.meta.url);
+const acts=[2,3];
 const hash=text=>createHash('sha1').update(text).digest('hex').slice(0,10);
 
 // [speaker,text] is enough to write; the row keeps its own id and a calm face.
@@ -13,16 +14,19 @@ function rows(list,key){
     ...(who==='서술'?{kind:'narration'}:{portraitExpression:'base'}),...meta}]);
 }
 export async function act2Chapters(){
-  const files=(await readdir(folder)).filter(f=>/^\d\d\.json$/.test(f)).sort(),out={};
-  for(const file of files){
-    const chapter=JSON.parse(await readFile(new URL(file,folder),'utf8')),stage=10+Number(file.slice(0,2));
-    if(chapter.stage!==stage)throw Error(`shared/data/act2/${file} · 장 번호가 다릅니다.`);
-    const ids=new Set();
-    for(const {id} of [...chapter.steps,...(chapter.uses||[])]){
-      if(!id||ids.has(id))throw Error(`shared/data/act2/${file} · 목표 ID 누락 또는 중복: ${id}`);
-      ids.add(id);
+  const out={};
+  for(const act of acts){
+    const folder=new URL(`./data/act${act}/`,import.meta.url);
+    for(const file of (await readdir(folder)).filter(f=>/^\d\d\.json$/.test(f)).sort()){
+      const at=`shared/data/act${act}/${file}`,chapter=JSON.parse(await readFile(new URL(file,folder),'utf8')),stage=(act-1)*10+Number(file.slice(0,2));
+      if(chapter.stage!==stage)throw Error(at+' · 장 번호가 다릅니다.');
+      const ids=new Set();
+      for(const {id} of [...chapter.steps,...(chapter.uses||[])]){
+        if(!id||ids.has(id))throw Error(`${at} · 목표 ID 누락 또는 중복: ${id}`);
+        ids.add(id);
+      }
+      out[stage]=chapter;
     }
-    out[stage]=chapter;
   }
   return out;
 }

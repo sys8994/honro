@@ -1,4 +1,4 @@
-// Scene cards of act 2, chapter by chapter, for the same director as act 1.
+// Scene cards of acts 2 and 3, chapter by chapter, for the same director as act 1.
 // Each topview/src/act2-cutscenes/NN.mjs (01 is chapter 11) exports an array;
 // an empty one plays the words over the battle picture. A card belongs to the
 // lines of one place in shared/data/act2/NN.json, named by `source`:
@@ -46,6 +46,7 @@ import c17 from './act2-cutscenes/07.mjs';
 import c18 from './act2-cutscenes/08.mjs';
 import c19 from './act2-cutscenes/09.mjs';
 import c20 from './act2-cutscenes/10.mjs';
+import {act3Cards} from './act3-cutscenes/index.mjs';
 
 const numbers=(list,n)=>Array.isArray(list)&&list.length===n&&list.every(Number.isFinite);
 const refs=beat=>[...[beat.shot,beat.next].filter(Boolean).flatMap(({at,view})=>[...at,...view?.pair??[],...[view?.anchor,view?.toward].filter(Boolean)]),
@@ -77,4 +78,4 @@ function check(cards,stage,row){
   }
 }
 export const act2Cards=[[11,c11],[12,c12],[13,c13],[14,c14],[15,c15],[16,c16],[17,c17],[18,c18],[19,c19],[20,c20]];
-export const act2Cutscenes=sceneCards(act2Cards,error=>console.error(error.message));
+export const act2Cutscenes=sceneCards([...act2Cards,...act3Cards],error=>console.error(error.message));

@@ -5,7 +5,7 @@ const clone=v=>JSON.parse(JSON.stringify(v)),alive=u=>u&&!u.dead&&u.hp>0;
 const active=b=>!b?.honroCustom&&b?.honroRouteSpec?.revision===1;
 const heroes=b=>(b.units||[]).filter(u=>alive(u)&&u.side===0&&!u.summoned&&!u.enthrall);
 const memory=b=>b.honroRouteChoice??={revision:1,selectedRoute:null,sourceRun:b.session};
-const act=b=>b.honroStage>=21?G.HonroAct3:G.HonroAct2;
+const act=b=>b.honroStage>=21&&!b.honroJourney?G.HonroAct3:G.HonroAct2;
 const marker=(b,id)=>(b.honroMarkers||[]).find(m=>m.id===id||m.id==='marker-'+id);
 const done=(b,id)=>!!act(b).memory(b).done[id];
 function scenePending(b,id){const match=l=>(l?.[2]?.storyId||'').endsWith(id),hs=b.honroState||{};
@@ -15,7 +15,7 @@ function commonReady(b){if(!active(b)||(b.honroRouteSpec.common||[]).some(id=>!d
  if(b.honroStage===12&&!G.HonroStage12Quarry?.signSceneDone(b))return false;
  return true;
 }
-function reaches(b,u,m){return !!m&&(b.honroStage>=21?G.HonroAct3.sameFloor(u,m,180):Math.hypot(u.x-m.x,u.y-m.y)<150);}
+function reaches(b,u,m){return !!m&&(b.honroStage>=21&&!b.honroJourney?G.HonroAct3.sameFloor(u,m,180):Math.hypot(u.x-m.x,u.y-m.y)<150);}
 function requirements(b,r){return (r.requiresDone||[]).every(id=>done(b,id))&&(r.defeatIds||[]).every(id=>{const u=b.units.find(q=>q.id===id);return !!u&&(!alive(u)||u.honroSubdued||u.side!==1);})&&(r.requiresTerrainActive||[]).every(id=>{const t=b.terrain.find(t=>t.id===id);return !!t&&!t.broken;})&&(r.requiresTerrainOpen||[]).every(id=>!!b.terrain.find(t=>t.id===id)?.broken);}
 function candidates(b){if(!commonReady(b))return[];const group=heroes(b);return b.honroRouteSpec.routes.filter(r=>requirements(b,r)&&group.some(u=>reaches(b,u,marker(b,r.markerId))));}
 function commit(app,step){const b=app.engine.b;if(!active(b)||step?.kind!=='route')return false;const state=memory(b);if(state.selectedRoute)return true;

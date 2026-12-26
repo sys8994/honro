@@ -2,10 +2,13 @@
 const C=G.HONRO_CORE,clone=x=>structuredClone(x),VERSION=2,ALL=['archer','mage','knight','occultist'];
 const roster=(id,version=VERSION)=>version===1?(id===25?['knight','mage']:id===26?['archer','occultist']:[...ALL]):id===25||id===27?['archer','mage']:id===26?['knight','occultist']:[...ALL];
 const last=s=>s?.version===1?27:28;
-const legacy=(profile,id)=>profile?.honroSplitCampaign?.version===1&&(!profile.honroSplitCampaign.finished&&[25,26,27].includes(id)||profile.honroSplitCampaign.finished&&id===28);
+const legacy=(profile,id)=>!told()&&profile?.honroSplitCampaign?.version===1&&(!profile.honroSplitCampaign.finished&&[25,26,27].includes(id)||profile.honroSplitCampaign.finished&&id===28);
+// Chapters told by the journey engine divide the party by chapter: each road starts rested,
+// and there is no expedition record to carry or to lock.
+const told=()=>!!G.HONRO_ACT2_JOURNEY?.[25];
 const content=(profile,id)=>legacy(profile,id)?G.HONRO_SPLIT_V1?.content.find(s=>s.id===id):null;
 const hero=u=>u.side===0&&!u.summoned&&!u.enthrall&&ALL.includes(u.cls);
-const active=b=>!!b&&!b.honroCustom&&[1,VERSION].includes(b.honroSplit?.version)&&b.honroStage>=24&&b.honroStage<=last(b.honroSplit);
+const active=b=>!!b&&!b.honroCustom&&!b.honroJourney&&[1,VERSION].includes(b.honroSplit?.version)&&b.honroStage>=24&&b.honroStage<=last(b.honroSplit);
 const fields=['shield','bound','mark','markSide','breaks','stun','curseTurns','curseDamage','curseAttack','curseArmor','curseOwner','curseDamageOrigin','honroDotSkill','honroDotReport','honroEarthSkill','honroEarthReport','lastStandUsed','healUsed','nextSummonDiscount','soulRemnants','jucheon','jucheonReady','swordChain','harmony','bladeStored','soulAffinityBonus','soulDefenseBonus','manifested','revealSpiritToParty','formDamageTakenBonus'];
 const clocks=['stunUntil','betrayalUntil','manifestedUntil','soulBonusUntil'];
 const nested={prepared:'expires',slowed:'expires',earthbind:'until',martialGuard:'round',bladeScreen:'round'};
@@ -45,6 +48,7 @@ function prepare(profile,id){
 }
 function initialize(b,profile){
  if(b.honroCustom||b.honroStage<24||b.honroStage>28)return;
+ if(b.honroJourney){const party=roster(b.honroStage);b.units=b.units.filter(u=>!hero(u)||party.includes(u.cls));b.active=b.units.find(hero)?.id||b.active;return;}
  if(b.honroStage===28&&profile.honroSplitCampaign?.version===1&&profile.honroSplitCampaign.finished)return;
  const id=b.honroStage,s=prepare(profile,id);s.stage=id;s.activeRoster=roster(id,s.version);s.nextStage=null;s.finished=false;
  for(const key of Object.keys(s.completed))if(Number(key)>=id)delete s.completed[key];
@@ -86,13 +90,14 @@ function attach(app,e){if(!active(e.b)||e.honroSplitAttached)return;e.honroSplit
 }
 function allPresent(b){return active(b)&&b.honroSplit.activeRoster.every(cls=>b.units.filter(u=>hero(u)&&u.cls===cls&&!u.dead&&u.hp>0).length===1);}
 function failure(b){if(!active(b)||b.honroStage===last(b.honroSplit)||G.HonroStakeCrossing?.active(b)&&G.HonroStakeCrossing.current(b))return null;return allPresent(b)?null:'조사팀 동행이 쓰러졌다. 현재 장의 시작 상태에서 다시 걷자.';}
-function locked(profile){const s=profile.honroSplitCampaign;return [1,VERSION].includes(s?.version)&&!s.finished&&(s.stage>=25||s.nextStage===25);}
+function locked(profile){const s=profile.honroSplitCampaign;return !told()&&[1,VERSION].includes(s?.version)&&!s.finished&&(s.stage>=25||s.nextStage===25);}
 function canVisit(profile,id,debug=false){
  if(debug||!locked(profile))return true;
  const s=profile.honroSplitCampaign;
  return id===s.stage||id===s.nextStage;
 }
 function restRoster(id,version=VERSION,battle){
+ if(told())return roster(id);
  if(id===28&&version===VERSION&&!battle?.honroState?.act3?.done?.['party-reunion'])return roster(27,version);
  return roster(id,version);
 }

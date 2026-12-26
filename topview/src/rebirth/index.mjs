@@ -31,7 +31,7 @@ import {createHero,loadHero,openHero,otherDecks,ownedBridges} from './m1/hero.mj
 import {createSpans} from './act1/spans.mjs';
 import {withHero} from './m1/hero-layout.mjs';
 import {PASS} from './m1/pass.mjs';
-import {act2Chapter,act2Stage} from './act2/index.mjs';
+import {actChapter,actStage} from './act2/index.mjs';
 import {createChapter,loadChapter} from './act2/runtime.mjs';
 import {createStone} from './act2/cave.mjs';
 import {beam} from './act2/beam.mjs';
@@ -43,12 +43,12 @@ export const fields=new Map([
   ...[4,5,6,7,8,9,10].map(n=>'act1-'+String(n).padStart(2,'0')).map(id=>[id+'-cte3',id]),['practice-act1','day'],
 ]);
 const enabled=()=>option('rebirth')!=='0';
-// Act 2 keeps each chapter's light in a file of its own (rebirth/act2/NN.mjs).
+// Acts 2 and 3 keep each chapter's light in a file of its own (rebirth/act2/NN.mjs, act3/NN.mjs).
 // A map tool may lend any of them to another map: fields.set(mapId,'act2-03').
-const chapterOf=mapId=>{const lent=fields.get(mapId);return lent?act2Chapter(lent+'-g2'):act2Chapter(mapId);};
-export const rebirthMap=packet=>enabled()&&(fields.has(packet?.cte?.mapId)||!!act2Chapter(packet?.cte?.mapId));
+const chapterOf=mapId=>{const lent=fields.get(mapId);return actChapter(lent??mapId);};
+export const rebirthMap=packet=>enabled()&&(fields.has(packet?.cte?.mapId)||!!actChapter(packet?.cte?.mapId));
 const castFor=inn=>new Set(Object.keys(rebirthCast).filter(id=>inn||id!=='jumo'));
-export const rebirthStageCast=stage=>enabled()&&(act2Stage(+stage)||[...fields.keys()].some(id=>id.startsWith('act1-'+String(stage).padStart(2,'0')+'-')))?castFor(+stage===1):null;
+export const rebirthStageCast=stage=>enabled()&&(actStage(+stage)||[...fields.keys()].some(id=>id.startsWith('act1-'+String(stage).padStart(2,'0')+'-')))?castFor(+stage===1):null;
 
 const smooth=(x,a,b)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
 // The tall pines bring their shapes only: bark and needles are those of the others.

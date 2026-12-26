@@ -17,6 +17,7 @@ function combatPresentation(b,result,units,action){
  const hint=hostileHint(b,units,action),update=rows=>rows?.map(row=>row.current?{...row,text:hint.text}:row);
  return {...result,summary:hint.text,currentInstruction:hint.text,targets:hint.targets,visibleChecklist:update(result.visibleChecklist)};
 }
+const third=(b,st)=>st.act===3&&!b.honroJourney;
 const heroName=cls=>G.HONRO_CONTENT.hero[cls]?.name||'동행';
 const heroes=b=>b.units.filter(u=>u.side===0&&!u.summoned&&!u.enthrall&&alive(u));
 const action=s=>s.id==='temple-escort'?'호송 대상 도착':s.id==='party-reunion'?'네 사람 집결 후 행동 종료':s.kind==='destroy'?'공격으로 파괴':s.kind==='rescue'?'구조':s.kind==='interact'?'상호작용':s.kind==='hold'?`${s.rounds}회 유지`:s.kind==='clear'?'대상 적을 모두 제압':s.kind==='route'?'동행 1명 출구 도착':s.kind==='escort'?'호송 대상 도착':s.kind==='reach'?s.allHeroes?'생존 동행 전원 도착':'동행 1명 도착':'대상 제압';
@@ -36,7 +37,7 @@ const endings={
 function ending(b,st,list){if(G.HonroObjectives.requiresWoodcutter(b))return '나무꾼의 증언을 듣고 고개 끝 능선에 닿으면 완료';if(b.honroNarrativeRevision===1&&st.id===8)return '결박 둘과 빈 상여를 제압하면 완료';if(b.honroNarrativeRevision===1&&st.id===9)return '받이진 둘이 연결되면 완료';if(endings[st.id])return endings[st.id];const s=list.at(-1);return s?stepText(s,st.id)+'하면 완료':st.goal;}
 function failure(b,st,list,result){const parts=['동행 전원 전투불능'];const protectedUnits=b.units.filter(u=>u.honroProtected||u.id==='objective'||st.id===7&&(b.honroMarkers||[]).some(m=>m.action==='rescue'&&m.target===u.id));
  if(protectedUnits.length)parts.push([...new Set(protectedUnits.map(u=>u.name))].join('·')+' 상실');
- const required=[...new Set(list.filter(s=>!s.optional&&s.requiredClass&&!(st.act===3?G.HonroAct3.satisfied(b,s):result.allTargets?.find(t=>t.id===s.id)?.done)).map(s=>heroName(s.requiredClass)))];
+ const required=[...new Set(list.filter(s=>!s.optional&&s.requiredClass&&!(third(b,st)?G.HonroAct3.satisfied(b,s):result.allTargets?.find(t=>t.id===s.id)?.done)).map(s=>heroName(s.requiredClass)))];
  if(required.length)parts.push('필수 행동 전 '+required.join('·')+' 전투불능');
  if(st.id===5&&G.HonroQuestTargets.records(b).some(t=>t.id==='cliff-cleat'&&!t.broken))parts.push('고리쇠 파괴 전 담허 전투불능');
  if(st.id===10)parts.push('협력 시작 후 소단 전투불능');
@@ -52,12 +53,12 @@ function interactReason(b,st,s,m){const u=b.units.find(u=>u.id===b.active),point
  return s.label;
 }
 function enhance(b,st,result){if(b.honroCustom||G.HonroAct23V4?.active(b))return result;
- const A=st.act===3?G.HonroAct3:st.act===2?G.HonroAct2:null,list=A?.steps(b)||[],s=A?.current(b),checklist=list.map(q=>({id:q.id,text:stepText(q,st.id),done:!!result.allTargets?.find(t=>t.id===q.id)?.done}));
+ const A=third(b,st)?G.HonroAct3:st.act===2||b.honroJourney?G.HonroAct2:null,list=A?.steps(b)||[],s=A?.current(b),checklist=list.map(q=>({id:q.id,text:stepText(q,st.id),done:!!result.allTargets?.find(t=>t.id===q.id)?.done}));
  let summary=result.summary,blockReason='';
  if(list.length){summary=summary.replace(/^(\d+\/\d+) · /,'완료 $1 · ');if(s){const m=A.marker?A.marker(b,s.id):(b.honroMarkers||[]).find(m=>m.id===s.id);
    if(['interact','rescue'].includes(s.kind)&&!s.parallelGroup){blockReason=interactReason(b,st,s,m);if(blockReason)summary+=' · '+blockReason;}
    if(s.kind==='destroy'){const t=G.HonroQuestTargets.records(b).find(t=>t.id===s.id);if(t)summary+=' · 내구도 '+Math.max(0,Math.ceil(t.hp))+'/'+Math.ceil(t.maxHp||t.hp);if(s.requiredClass)summary+=' · '+heroName(s.requiredClass)+'의 공격';}
-   if(s.kind==='hold')summary=summary.replace(/(\d+\/\d+)턴/,st.act===3?'$1 적 턴':'$1라운드');
+   if(s.kind==='hold')summary=summary.replace(/(\d+\/\d+)턴/,third(b,st)?'$1 적 턴':'$1라운드');
    if(s.kind==='escort')summary+=' · 운반자 앞 같은 층에서 가까이 동행';
    if(s.parallelGroup)summary+=s.parallelGroup==='bell-stabilize'?' · 유지와 기본 공격은 동시에 진행':s.parallelGroup==='farewell'?' · 세 만남은 자유 순서 · 혼을 가른 뒤 작별하세요':' · 두 지점 모두 조작하세요';
    if(s.kind==='reach'&&s.allHeroes){const group=heroes(b),inside=group.filter(u=>G.HonroAct3.sameFloor(u,m,s.radius||440)).length;summary+=' · 집결 '+inside+'/'+group.length;if(s.id==='party-reunion')summary+=' · 집결 후 행동 종료';}
@@ -97,23 +98,23 @@ function legacySteps(b,st,r){const h=b.honroState||{},out=[],add=(id,text,done=f
  default:add('current',r.summary,r.complete);
  }return out;
 }
-function holdInstruction(b,st,s,h){const area=st.act===3?'범위':'원',comparison=s.id==='compare-ledgers'&&G.HonroEvidenceQuests?.comparisonState(b);
+function holdInstruction(b,st,s,h){const area=third(b,st)?'범위':'원',comparison=s.id==='compare-ledgers'&&G.HonroEvidenceQuests?.comparisonState(b);
  if(!h?.contested&&comparison?.required&&!comparison.ready){const names=comparison.carriers.map(u=>u.name||heroName(u.cls)).join('·');return comparison.reason==='records'?'기록함을 회수하세요':comparison.reason==='pair'?names+'를 모으세요':names+'를 중앙으로';}
  if(h?.contested)return comparison?.required?'범위 안 적 처치':'표시된 '+area+' 안의 적을 처치하세요';
- if(st.act===3&&h?.progress>=s.rounds&&(h.spawned||0)<(s.wave?.count||0))return comparison?.required?'행동 마쳐 증원 확인':'유지 횟수 완료 · 범위를 지키며 행동을 마쳐 증원 경고를 확인하세요';
- const left=Math.max(0,s.rounds-(h?.progress||0));if(comparison?.required&&h?.guarded)return'수비 '+Math.min(s.rounds,h.progress||0)+'/'+s.rounds;const count=st.act===3?'적 턴 '+left+'회':left+'턴';return h?.guarded?'그 자리에서 '+count+' 더 버티세요':(s.requiredClass?G.HonroActionPrompts.towards(heroName(s.requiredClass))+' ':'')+'표시된 '+area+' 안에서 '+(st.act===3?'적 턴 '+s.rounds+'회':s.rounds+'턴')+' 버티세요';
+ if(third(b,st)&&h?.progress>=s.rounds&&(h.spawned||0)<(s.wave?.count||0))return comparison?.required?'행동 마쳐 증원 확인':'유지 횟수 완료 · 범위를 지키며 행동을 마쳐 증원 경고를 확인하세요';
+ const left=Math.max(0,s.rounds-(h?.progress||0));if(comparison?.required&&h?.guarded)return'수비 '+Math.min(s.rounds,h.progress||0)+'/'+s.rounds;const count=third(b,st)?'적 턴 '+left+'회':left+'턴';return h?.guarded?'그 자리에서 '+count+' 더 버티세요':(s.requiredClass?G.HonroActionPrompts.towards(heroName(s.requiredClass))+' ':'')+'표시된 '+area+' 안에서 '+(third(b,st)?'적 턴 '+s.rounds+'회':s.rounds+'턴')+' 버티세요';
 }
 function progressive(b,st,result,list,current){
  let chosen=current,rows,instruction;
  if(list.length){
-  if(current?.parallelGroup){const active=b.units.find(u=>u.id===b.active),cls=active?.cls,A=st.act===2?G.HonroAct2:G.HonroAct3,ready=A.readySteps?.(b)||list.filter(q=>!result.allTargets?.find(t=>t.id===q.id)?.done),peers=ready.filter(q=>q.parallelGroup===current.parallelGroup),suitable=peers.filter(q=>!q.requiredClass||q.requiredClass===cls||current.parallelGroup==='bell-stabilize'&&cls!=='mage'&&q.kind==='destroy');
+  if(current?.parallelGroup){const active=b.units.find(u=>u.id===b.active),cls=active?.cls,A=third(b,st)?G.HonroAct3:G.HonroAct2,ready=A.readySteps?.(b)||list.filter(q=>!result.allTargets?.find(t=>t.id===q.id)?.done),peers=ready.filter(q=>q.parallelGroup===current.parallelGroup),suitable=peers.filter(q=>!q.requiredClass||q.requiredClass===cls||current.parallelGroup==='bell-stabilize'&&cls!=='mage'&&q.kind==='destroy');
    if(current.parallelGroup==='farewell'){const distance=q=>{const p=(b.honroMarkers||[]).find(m=>m.id===q.id);return p&&active?Math.hypot(p.x-active.x,p.y-active.y):Infinity;};chosen=(suitable.length?suitable:peers).slice().sort((a,c)=>distance(a)-distance(c))[0]||current;}else chosen=suitable[0]||current;}
   rows=list.map(q=>({id:q.id,text:stepText(q,st.id),done:!!result.allTargets?.find(t=>t.id===q.id)?.done}));
   if(chosen){const name=chosen.requiredClass&&!chosen.label.includes(heroName(chosen.requiredClass))?heroName(chosen.requiredClass)+' · ':'';
    instruction=name+chosen.label;
    if(chosen.kind==='rescue')instruction+=' · 구조';
    else if(chosen.kind==='destroy')instruction+=' · 공격';
-   else if(chosen.kind==='hold'){const a=st.act===3?b.honroState?.act3:b.honroState?.act2,h=a?.holds?.[chosen.id];instruction=holdInstruction(b,st,chosen,h);}
+   else if(chosen.kind==='hold'){const a=third(b,st)?b.honroState?.act3:b.honroState?.act2,h=a?.holds?.[chosen.id];instruction=holdInstruction(b,st,chosen,h);}
    else if(chosen.kind==='escort')instruction='운반자 앞에서 출구까지 길을 열어 주세요';
    else if(chosen.kind==='route')instruction=chosen.label;
    else if(chosen.kind==='reach')instruction=chosen.allHeroes?chosen.id==='party-reunion'?'중앙에 네 사람을 모은 뒤 행동을 끝내세요':'살아 있는 동행을 도착 지점에 모으세요':'표시된 도착 지점으로 이동하세요';

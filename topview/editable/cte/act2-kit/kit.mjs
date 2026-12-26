@@ -20,8 +20,8 @@ const bridgeWidth={timber:2.8,seop:2.2,granite:3.1,'cave-timber':3.1,'cave-stone
 export const bodyRadius={hound:.2844,stag:.3378,boar:.3644,crow:.2933};
 
 export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed=20261225+stage,cave=false,environment={},mapId,out,campaign:extra={}}){
-  const name='act2-'+String(stage-10).padStart(2,'0');
-  mapId??=name+'-g2';out??=path.join(root,'topview/editable/cte',name,'final.hmap.json');
+  const act=Math.ceil(stage/10),name=`act${act}-`+String(stage-(act-1)*10).padStart(2,'0');
+  mapId??=name+'-g'+act;out??=path.join(root,'topview/editable/cte',name,'final.hmap.json');
   const grid={width:Math.round(sx/cell),height:Math.round(sy/cell),cellMeters:cell,origin};
   play??=[origin[0]+10,origin[1]+10,origin[0]+sx-10,origin[1]+sy-10];
   const doodads=JSON.parse(fs.readFileSync(path.join(root,'topview/editable/terrain/doodads.json')));
@@ -208,7 +208,7 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
     }
     // Under the open sky the walked lines are worn into the soil, feet first.
     if(!cave&&!option('dry')&&path.basename(out)==='final.hmap.json'){
-      const file=new URL(`../../../src/rebirth/act2/lands/${name.slice(-2)}.mjs`,import.meta.url),ways=land.trails.map(t=>t.line.filter((_,i)=>i%3===0||i===t.line.length-1).map(q=>[+q[0].toFixed(2),+q[1].toFixed(2)]));
+      const file=new URL(`../../../src/rebirth/act${act}/lands/${name.slice(-2)}.mjs`,import.meta.url),ways=land.trails.map(t=>t.line.filter((_,i)=>i%3===0||i===t.line.length-1).map(q=>[+q[0].toFixed(2),+q[1].toFixed(2)]));
       fs.mkdirSync(new URL('.',file),{recursive:true});
       fs.writeFileSync(file,`// Written by topview/editable/cte/act2-kit. World metres: x east, y south.\nexport default ${JSON.stringify({ways,carts:land.trails.flatMap((t,i)=>t.cart?[i]:[])})};\n`);
     }

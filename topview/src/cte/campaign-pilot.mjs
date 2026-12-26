@@ -46,15 +46,16 @@ export function registerCampaign(rows){
   });
 }
 
-// Act 2 opens chapter by chapter. Raise this by one when that chapter's packet,
+// An act opens chapter by chapter. Raise this by one when that chapter's packet,
 // rest and data are ready: nothing past it is loaded, listed or entered.
 export const ACT2_PUBLISHED=10;
+export const ACT3_PUBLISHED=0;
 const act=(number,first)=>Array.from({length:10},(_,i)=>({stage:first+i,act:number,chapter:i+1}));
-const chapters=[...act(1,1),...act(2,11)];
+const chapters=[...act(1,1),...act(2,11),...act(3,21)],open=[0,10,ACT2_PUBLISHED,ACT3_PUBLISHED];
 // Every chapter with a source folder. Only map tools use this list, so that a
 // chapter can be built and looked at before it is published.
 export const authored=registerCampaign(chapters);
-export const campaign=registerCampaign(chapters.filter(row=>row.act===1||row.chapter<=ACT2_PUBLISHED));
+export const campaign=registerCampaign(chapters.filter(row=>row.chapter<=open[row.act]));
 export const cteCampaignStages=campaign.stages;
 export const cteCampaignPacketPath=stage=>campaign.entry(stage).packet;
 

@@ -9,11 +9,13 @@ import c08 from './08.mjs';
 import c09 from './09.mjs';
 import c10 from './10.mjs';
 
-// Light, stone and moving scenery of act 2, one file a chapter. A map finds
-// its own by id: act2-03-g2 is chapter 3 of the act, stage 13 of the game.
-export const act2Chapters=[c01,c02,c03,c04,c05,c06,c07,c08,c09,c10];
-export function act2Chapter(mapId){
-  const n=+(/^act2-(\d\d)-g2/.exec(mapId??'')?.[1]??0);
-  return act2Chapters[n-1]??null;
+import {act3Chapters} from '../act3/index.mjs';
+
+// Light, stone and moving scenery of acts 2 and 3, one file a chapter. A map
+// finds its own by id: act2-03-g2 is chapter 3 of act 2, stage 13 of the game.
+const chapters={2:[c01,c02,c03,c04,c05,c06,c07,c08,c09,c10],3:act3Chapters};
+export function actChapter(mapId){
+  const [,act,n]=/^act([23])-(\d\d)(?:-g\1)?/.exec(mapId??'')??[];
+  return act?chapters[act][n-1]??null:null;
 }
-export const act2Stage=stage=>act2Chapters[stage-11]??null;
+export const actStage=stage=>chapters[Math.ceil(stage/10)]?.[(stage-1)%10]??null;
