@@ -64,3 +64,12 @@
 - **감정** 놓아도 되느냐고 묻는 손.
 - **발견할 수** 같은 마당을 이번에는 안에서 밖으로 지킨다. 09장에서 익힌 높낮이가 거꾸로 쓰인다.
 - **앞뒤와 다름** 실이 풀리면 바람과 벌레 소리가 돌아오고 날이 샌다.
+
+## 다음 막에서도 쓰는 것
+
+- **대사 줄** `shared/data/narrative-current.json`의 줄에 `silent`(초 단위 침묵), `pose`, `to`를 쓴다. 카드의 사람 배치와 카메라는 `topview/src/act1-cutscenes.mjs`의 `act`·`shot`이 맡는다. 같은 `rowId`를 두 번 쓰지 않는다.
+- **짐승의 관심** 지도 계획의 `behaviors:{id:wait(anchor,radius,alarm)}`. 자리를 지키다 보이거나 들리면 움직인다. `near`가 붙은 목소리는 가까이 갔을 때만 들린다.
+- **장면 훅** `mount·update·view·gather·campers·hush·air·stir·prepare·dispose`. 소리, 듣는 이, 타이머는 `dispose`에서 거둔다. `stir()`가 바람의 세기를 정하고 0이면 잎과 풀이 멎는다.
+- **신수와 잎** 줄기와 가지는 `m1/hero-tree.mjs`, 한꺼번에 지는 잎은 `leaf-fall.mjs`, 못에 비친 상은 `mere.mjs`, 손에 쥔 물건은 `hold.mjs`다.
+- **낮의 빛** 한낮에도 하늘 위쪽과 골짜기 바닥에 어둠을 남긴다. 흰 안개로 멀리를 덮지 않는다. 시각별 값은 `hours.mjs`다.
+- **쉼터** 도착 자리에서 불까지 누구와 함께 있든 걸어갈 수 있어야 한다. 출발로의 첫 점은 불과 사람을 가로지르지 않게 둔다.

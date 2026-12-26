@@ -4,7 +4,7 @@
 
 2026-12-06 검수 책임 개정: [AI 기술 검수와 사용자 플레이 검수](../../AGENTS.md#기술-검수와-사용자-플레이-검수-2026-12-06-개정)를 우선한다. 아래 과거의 영상·실기·미술 잔여 항목은 사용자 플레이 수락이며 객관 기능 결함과 구별한다.
 
-**[GENESIS 운영 원칙과 전 막 제작 순서](genesis/README.md)** · 2026-12-25 [E1~E3 정본](genesis/essence/E1_E3_NOTES.ko.md) · [CRAFT 원칙과 사례](genesis/craft/README.ko.md) · [G1 병행 구현 계획 및 시작 프롬프트](genesis/G1_PLAN.ko.md). [G1-C 1막](genesis/G1_C_PLAN.ko.md)과 [G2 2막 전체 제작·5회 누적 배포](genesis/G2_PLAN.ko.md)를 병행한다. [G1-A2 실기 성능](genesis/G1_A2_PLAN.ko.md)은 별도로 검증한다.
+**[GENESIS 운영 원칙과 전 막 제작 순서](genesis/README.md)** · 2026-12-25 [E1~E3 정본](genesis/essence/E1_E3_NOTES.ko.md) · [CRAFT 원칙과 사례](genesis/craft/README.ko.md) · [G1 병행 구현 계획 및 시작 프롬프트](genesis/G1_PLAN.ko.md). [1막 공개와 인계 기록](genesis/G1_C_PLAY.md) · [G1-C 1막](genesis/G1_C_PLAN.ko.md)과 [G2 2막 전체 제작·5회 누적 배포](genesis/G2_PLAN.ko.md)를 병행한다. [G1-A2 실기 성능](genesis/G1_A2_PLAN.ko.md)은 별도로 검증한다.
 
 **[GENESIS E0 · 혼로의 철학과 정체성](genesis/essence/E0_PHILOSOPHY.ko.md)** · 2026-12-24 디렉터 확정. 포격과 전술적 자유, 세계의 정서와 동행의 여정, 일반 스테이지 검수 범위의 상위 기준. 분야별 세부 결정은 해당 정본에서 관리한다.
 
