@@ -98,18 +98,9 @@ fixture='''([id,variant])=>{
     hit('bier-knot-0');hit('bier-knot-1');
     if(id==='08-2'){kill(e.unit('boss'));outro();}
     else {
-      const owner=HonroStage8Bier;
-      for(let i=0;i<40;i++){
-        const route=HonroTopview.bierRoute(a);if(!route.blocked?.length)break;
-        const blocker=e.unit(route.blocked[0].id);if(!blocker)break;
-        const bay=space.free({x:160+i%8*125,y:230+Math.floor(i/8)*240},blocker.r,false,b.units.filter(u=>u!==blocker));
-        if(!bay)break;put(blocker,bay);
-      }
-      owner.transition(a);
-      const m=owner.memory(b);if(m.status!=='announced')throw Error('Missing original warning '+m.status);
-      hs.actorTurnSerial++;m.playerOpportunity={id:hero.id,round:b.round,serial:hs.actorTurnSerial};
-      boundary(()=>owner.transition(a));
-      if(m.status!=='moving')throw Error('Native route did not start: '+JSON.stringify(m.blockers?.slice(0,4)));
+      // Cut loose, it has walked home.
+      e.unit('boss').tvBeat={phase:'done'};boundary(()=>HonroStage8Bier.transition(a));
+      if(HonroStage8Bier.memory(b).status!=='settled')throw Error('The bier is not home');
     }
   }
   if(id==='09-1'||id==='09-2'){

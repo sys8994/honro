@@ -83,16 +83,16 @@ const terraceRed={...redWater,direction:polar(166,16),skySun:polar(169,5),hollow
 const hearths={...afterglow,direction:polar(172,28),hollow:[-6,1,0,1]};
 
 // 08 · The road back with nobody under the bier.
-const blueHour={...evening,sun:c(.56,.70,1),strength:4.6,direction:polar(-142,30),skySun:polar(-158,.4),
+const blueHour={...evening,sun:c(.56,.70,1),strength:4.6,direction:polar(158,24),skySun:polar(160,.4),
   sky:c(.22,.34,.56),ground:c(.14,.17,.21),fill:3.7,environment:2.7,
   zenith:c(.014,.036,.104),middle:c(.058,.100,.186),rim:c(.215,.190,.250),glow:c(.36,.18,.14),ember:c(.58,.18,.08),
   cloudLit:c(.28,.24,.32),cloudShade:c(.050,.066,.112),starlight:.62,
   fogColor:c(.060,.092,.150),fogGlow:c(.24,.23,.30),fogShape:[.015,.15,0,.0021],farWood:[24,58,.60,.26],
   ridgeSun:c(.78,.60,.72),ridgeSky:c(.18,.23,.36),shaft:c(.095,.115,.165),lightsTint:c(.007,.002,-.003),exposure:1.82,outline:c(1.5,2.1,2.5)};
-const roadNight={...moonlight,sun:c(.50,.68,1),strength:4.9,direction:polar(-116,38),fill:3.5,environment:2.4,starlight:1,
+const roadNight={...moonlight,sun:c(.50,.68,1),strength:4.9,direction:polar(16,19),fill:3.5,environment:2.4,starlight:1,
   zenith:c(.009,.024,.070),middle:c(.030,.066,.120),rim:c(.090,.136,.205),glow:c(.12,.11,.13),ember:c(.14,.08,.07),
   fogColor:c(.034,.062,.100),fogGlow:c(.17,.22,.30),fogShape:[.018,.16,0,.0024],farWood:[20,54,.78,.36],exposure:1.86};
-const roadMoon={...roadNight,sun:c(.58,.74,1),strength:6.0,direction:polar(-72,36),moonlight:1,starlight:.9,fogGlow:c(.20,.26,.36)};
+const roadMoon={...roadNight,sun:c(.58,.74,1),strength:6.0,direction:polar(27,27),moonlight:1,starlight:.9,fogGlow:c(.20,.26,.36)};
 
 // 09 · Not a leaf moves. The moon stands over the wall and the shadows keep their places.
 const windless={...moonlight,sun:c(.62,.78,1),strength:6.8,direction:polar(-112,47),fill:2.9,environment:2.1,

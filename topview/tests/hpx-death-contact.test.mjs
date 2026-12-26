@@ -9,7 +9,7 @@ import {createWorldCombat,withWorldCombat} from '../src/world3d-combat.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {createCteMovement} from '../src/cte/movement.mjs';
 import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
-import {cteCampaignPacketPath,CTE_CAMPAIGN} from '../src/cte/campaign-pilot.mjs';
+import {CTE_CAMPAIGN} from '../src/cte/campaign-pilot.mjs';
 import {terrainSpace} from '../src/terrain.mjs';
 import {groundProjection} from '../src/space.mjs';
 import {downedActorShape} from '../src/actor-geometry.mjs';
@@ -19,7 +19,9 @@ const C=vm.runInThisContext((await buildCore({topview:true}))+'\nHONRO_CORE;');
 globalThis.HONRO_CORE=C;
 globalThis.HonroTopview={world3d:true,cteCampaign:true};
 vm.runInThisContext(await readFile(new URL('../../shared/runtime/world.js',import.meta.url),'utf8'));
-const packet=JSON.parse(gunzipSync(await readFile(new URL('../'+cteCampaignPacketPath(8),import.meta.url))));
+// The ground of the frozen contact: 20 by 20 m round one trunk of the chapter 8 that
+// the input was taken from. The chapter itself has another shape by now.
+const packet=JSON.parse(gunzipSync(await readFile(new URL('./fixtures/hpx-death-contact-ground.json.gz',import.meta.url))));
 const map=cteCampaignMap(packet,packet.campaign.manifest),world=createWorldCombat(map,packet),space=terrainSpace(map,world);
 const E=spatialEngine(C,space,groundProjection(space.cell,map.tileWidth,map.tileHeight),world);
 const source={b:C.createBattle(8,C.defaults(),'practice')};source.b.units=source.b.units.filter(u=>u.side===0);

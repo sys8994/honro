@@ -158,19 +158,7 @@
     }
     const left=hitTarget('bier-knot-0');
     check('first knot alone cannot close',left.dead&&!state().complete);
-    const open=HonroTopview.bierRoute(a);result.measurements.initialRoadBlockers=open.blocked||[];
-    // The safe-route control moves live occupants off the center line, preserving
-    // their identities, before testing the same actual full-body sweep and endpoint.
-    for(let i=0;i<40;i++){
-      const route=HonroTopview.bierRoute(a);if(!route.blocked?.length)break;
-      const blocker=actor(route.blocked[0].id);if(!blocker)break;
-      const bay=t.free({x:160+(i%8)*125,y:230+Math.floor(i/8)*240},blocker.r,false,b.units.filter(u=>u!==blocker));
-      if(!bay)break;pose(blocker,bay);
-    }
-    const route=HonroTopview.bierRoute(a);let traveled=0;
-    for(const target of route.points||[]){for(let j=0;j<300;j++){const q=HonroTopview.bierStep(e,boss,target,25);if(q.blocked)break;
-      Object.assign(boss,{x:q.pose.x,y:q.pose.y});traveled+=q.distance;if(dist(boss,target)<.5)break;}}
-    check('bier traverses real courtyard route',traveled>1000&&dist(loc(boss),point('courtyard'))<4,{traveled:Math.round(traveled),blocked:route.blocked,remaining:Math.round(dist(loc(boss),point('courtyard')))});
+    // How it walks, tied and free: beat.test.mjs.
     const right=hitTarget('bier-knot-1');check('boss still required after both knots',right.dead&&!state().complete);
     killControl(boss);check('two broken bindings and defeated boss',state().complete);
   }else if(id===9){

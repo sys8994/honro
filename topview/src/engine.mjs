@@ -5,6 +5,7 @@ import {direction,steerHeading,preciseTurnRate} from './space.mjs';
 import {bowPlane} from './body.mjs';
 import {partyIdentity} from './actor-geometry.mjs';
 import {crowded,standClear} from './cte/standing-room.mjs';
+import {keepBeat,marching,onBeat} from './cte/beat.mjs';
 import {fixedMovementObstacle} from './hpx-parameters.mjs';
 import {migrateMovementBudget} from './movement-budget.mjs';
 import {summonHeading} from './deploy-facing.mjs';
@@ -227,6 +228,7 @@ export function spatialEngine(C,space,projection,world) {
      * keeps an awake monster in the turn however far the party is. */
     missionDriven(foe){
       const round=this.b.round;
+      if(onBeat(space.map,foe))return true;
       if(foe.honroTargetId&&foe.honroTargetUntil>=round){const t=this.unit(foe.honroTargetId);if(t&&!t.dead&&t.hp>0)return true;}
       if(foe.tvDuty?.mission!=='objective')return false;
       const t=foe.tvBehavior?.target&&this.unit(foe.tvBehavior.target);
@@ -397,7 +399,7 @@ export function spatialEngine(C,space,projection,world) {
       const waypoint=u.tvPath?.[0]??u.aiMove?.path[u.aiMove.index]??u.tvEscortPath?.[0];
       const foot=u.tvPath?.length?this.walkOrigin(u):u;
       return motion&&{
-        position:motion.position, command:motion.command, forced:motion.airborne||
+        position:motion.position, command:motion.command, forced:motion.airborne||marching(u)||
           motion.forced&&Math.hypot(motion.velocity.x,motion.velocity.y,motion.velocity.z)>=.35,
         waypoint, distance:waypoint?Math.hypot(waypoint.x-foot.x,waypoint.y-foot.y)/this.combat3d.scale:undefined,
       };
@@ -1105,6 +1107,7 @@ export function spatialEngine(C,space,projection,world) {
       if(u.aiAim&&u.aiAim.age<C.ENEMY_AIM_TELEGRAPH)return;
       if(b.tvCteCampaign&&space.map?.actorSites&&!u.tvDuty)assignDuty(this,u,space.map);
       if(u.tvDuty?.returning&&!u.aiAim)return this.returnHome(u);
+      if(!u.aiAim&&keepBeat(this,u,space.map))return;
       const prior=this.worldAttackPlans.get(u);
       let t=prior?.round===b.round?prior.chosen:null;
       if(!t||t.dead||t.hp<=0||t.eaterCapturedBy||prior.order!==u.honroTargetId){

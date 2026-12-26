@@ -7,9 +7,6 @@ import {THREE} from '../../../characters/world-api.mjs';
 const from='possessed';
 export const straw={'straw-1':1,'straw-2':2};
 export const strawSource=kind=>straw[kind]&&from;
-export function strawManifest(manifest){
-  if(manifest[from])for(const kind of Object.keys(straw))manifest[kind]??={...manifest[from]};
-}
 
 const pieces=n=>[['core','straw_core_'+n],['head','straw_head_'+n],...['L','R'].flatMap(s=>
   [['arm'+s,'straw_arm_'+n],['fore'+s,'straw_fore_'+n],['thigh'+s,'straw_thigh'],['shin'+s,'straw_shin']])];

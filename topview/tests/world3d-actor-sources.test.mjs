@@ -6,12 +6,12 @@ import {applyShadowPolicy,dynamicShadowLayer} from '../src/world3d-shadow.mjs';
 import {battleModels,loadWorldActors,savedModels,modelKind} from '../src/world3d-actors.mjs';
 import {beastSpecies} from '../src/rebirth/m1/bestiary.mjs';
 import {folk,folkManifest} from '../src/rebirth/act1/folk.mjs';
-import {strawManifest} from '../src/rebirth/act1/straw.mjs';
+import {lentManifest} from '../src/rebirth/act1/lent.mjs';
 
 const json=async file=>JSON.parse(await readFile(new URL(file,import.meta.url)));
 test('battle preload resolves authored guests, waves and training separately',async()=>{
   const catalog=await json('../assets/characters3d/manifest.json');
-  folkManifest(catalog);strawManifest(catalog);
+  folkManifest(catalog);lentManifest(catalog);
   for(let stage=1;stage<=10;stage++){
     const manifest=await json('../editable/cte/act1-'+String(stage).padStart(2,'0')+'/campaign.json');
     const list=battleModels({campaign:{manifest,stage}});

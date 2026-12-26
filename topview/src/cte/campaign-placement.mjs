@@ -1,6 +1,7 @@
 import {campaign as registry} from './campaign-pilot.mjs';
 import {checkBehaviors} from '../monster-behavior.mjs';
 import {readRefuge} from './refuge.mjs';
+import {readBeats} from './beat.mjs';
 import {cteRuntimeMap} from './map.mjs';
 import {buildWorldCollision} from '../world3d-collision.mjs';
 
@@ -110,7 +111,7 @@ export function cteCampaignMap(packet,manifest,index) {
     anchor(id);
     if(!Number.isFinite(radius)||radius<=0||radius>8)bad(id,'이벤트 반경을 미터로 지정하세요.');
   }
-  const refuge=readRefuge(manifest,{anchor,bad});
+  const refuge=readRefuge(manifest,{anchor,bad}),beats=readBeats(manifest,{anchor,bad});
   // A place the party has to see before it can know the rest of its errand:
   // the event told there, and what to call the way to it. Whoever comes in by
   // another way (`also`) has seen it just the same.
@@ -132,6 +133,6 @@ export function cteCampaignMap(packet,manifest,index) {
   const questDestination=manifest.questDestination;
   if(questDestination)anchor(questDestination.id);
   return {...map,behaviors:manifest.behaviors,questDestination,meta:{...map.meta,cteCampaign:true},anchors,placements:{...manifest.placements},
-    actorSites:readSites(manifest.actorSites),spawnSites:readSites(manifest.spawnSites),convoy,waveSites,crossingMarkers,...(refuge&&{refuge}),...(approach&&{approach}),...(guards&&{guards}),...(voices&&{voices}),
+    actorSites:readSites(manifest.actorSites),spawnSites:readSites(manifest.spawnSites),convoy,waveSites,crossingMarkers,...(refuge&&{refuge}),...(approach&&{approach}),...(guards&&{guards}),...(voices&&{voices}),...(beats&&{beats}),
     campaignPlacement:{...campaign,triggerRadii,eventRounds:manifest.eventRounds??{}}};
 }

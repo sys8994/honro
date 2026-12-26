@@ -557,6 +557,30 @@ function shed2(){
   step(m,q,[.02,.05,1.60],[.48,.23,.21],.04);return m;
 }
 
+// 상엿집: a house for one bier. Mud to the wind on three sides, the whole front a
+// doorway, two logs on the floor to set it on and nothing else worth stealing.
+// Its two leaves are pieces of their own (`store_door`), hung from the front posts.
+const STORE={X:2.02,D:1.62,F:1.24,B:-1.22,H:2.04,y:.07};
+function shed3(){
+  const m=new Model(),q=rng(7707),{X,D,F,B,H,y:y0}=STORE,zr=.03,ridge=2.98,eave=1.98,fall=z=>ridge-(ridge-eave)*Math.abs(z-zr)/1.84,dark=.78,top=(x,z)=>Math.min(H+.06,fall(z)-.08);
+  terrace(m,q,[-2.26,2.26],[-1.44,1.62],y0,{stone:.12,moss:.6});
+  for(const [a,b,mud] of [[[X,F-.10],[X,B],1.25],[[X,B],[-X,B],1.5],[[-X,B],[-X,F-.10],1.3]])wattle(m,q,a,b,y0,top,{mud,worn:.2});
+  for(const s of [-1,1])for(let i=0;i<8;i++){const w=(F-B)/8,z=B+(i+.5)*w;board(m,[s*(X+.02),H-.02,z],[s*(X+.02),fall(z)-.10,z],w*.95,.05,{q,up:[s,0,0],kind:q()<.4?'grey':'brown',dark:dark*q.in(.85,1.1),segments:1,warp:0});}
+  for(const [x,z] of [[-X,F],[X,F],[-X,B],[X,B]]){log(m,[x,-.05,z],[x,H+.06,z],.115,.098,{q,bark:'HR_heart',sides:9,bend:.012,dark:.78});cobbles(m,q,[[x,.0,z,.25,.13,.23,q()]],{keep:.24});}
+  // The doorway: a sill worn low in the middle, two posts, a head beam black with hands.
+  board(m,[-X,y0+.05,F],[X,y0+.05,F],.17,.13,{q,kind:'brown',dark:.62,segments:4,warp:.012});
+  for(const s of [-1,1]){board(m,[s*D,y0+.08,F],[s*D,H,F],.15,.15,{q,up:[0,0,1],kind:'brown',dark:.72,segments:1,warp:.003});for(let i=0;i<5;i++)board(m,[s*(D+.08+.02),y0+.20+(i+.5)*.34,F],[s*(X-.08),y0+.20+(i+.5)*.34,F],.325,.05,{q,up:[0,0,1],kind:q()<.4?'grey':'brown',dark:dark*q.in(.86,1.1),segments:1,warp:0});}
+  for(const z of [F,B])log(m,[-2.40,H+.10,z],[2.40,H+.11,z],.108,.10,{q,bark:'HR_heart',sides:8,bend:.004,dark:.66});log(m,[-2.42,ridge-.16,zr],[2.42,ridge-.15,zr],.10,.095,{q,bark:'HR_heart',sides:8,bend:.004,dark:.66});
+  for(let i=0;i<8;i++)for(const [z,e] of [[F-.1,1.88],[B+.1,-1.74]]){const x=lerp(-2.26,2.26,i/7)+q.in(-.05,.05);pole(m,[[x,fall(z)-.085,z],[x,fall(e)-.065,e]],.044,.036,{q,sides:6,step:9,dark:.6});}
+  shingles(m,q,{x:[-2.50,2.50],z:[-1.78,1.90],zr,ridge,eave,sag:.07,kinds:['bark'],curl:.28,w:[.34,.56],long:.86,expose:.52,poles:[.22,.56,.88],stones:9,ropes:4,dark:.60});
+  // What it is set down on, and what goes with it: a coil of rope, a rolled mat.
+  for(const x of [-.88,.88])log(m,[x,y0+.07,-.66],[x,y0+.07,.58],.075,.068,{q,sides:7,dark:.72});
+  coil(m,q,[-1.62,y0+.01,-.72],.17,{turns:4});bale(m,q,[1.50,y0+.10,-.86],.08,.86,.105,{dark:.62});
+  for(const [x,z,w] of [[-1.2,.9,.24],[1.3,.7,.22]])litter(m,q,x,z,y0+.02,w,q()*6);
+  step(m,q,[.03,.0,1.72],[.62,.16,.24],.03);return m;
+}
+const storeDoor=()=>leaf(rng(7717),STORE.D-.09,STORE.H-STORE.y-.24,{n:5,kind:'brown',dark:.72,thick:.045,battens:[.14,.50,.86]});
+
 // ----------------------------------------------------------------- waterside
 function well(){
   const m=new Model(),q=rng(7707),n=9,list=[];
@@ -803,6 +827,7 @@ export const models={
   hut_v4:[hut4,{reach:.8,mid:.40}],
   shed_v1:[shed1,{reach:.8,mid:.40}],
   shed_v2:[shed2,{reach:.7,mid:.40}],
+  shed_v3:[shed3,{reach:.8,mid:.40}],store_door:[storeDoor,{mid:.6,far:.4}],
   well:[well,{}],
   pier:[pier,{mid:.45}],
   broken_pier:[brokenPier,{mid:.45}],

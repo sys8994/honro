@@ -10,14 +10,16 @@ const files={
   'act1-05':()=>import('./scenes/05.mjs'),
   'act1-06':()=>import('./scenes/06.mjs'),
   'act1-07':()=>import('./scenes/07.mjs'),
+  'act1-08':()=>import('./scenes/08.mjs'),
 };
 
 // The same hook the pass above the inn uses (m1/pass-art.mjs).
 // `prepare` fetches what a scene brings along; `view` follows the lens itself,
 // with the spot the player stands on when it looks down from above. `gather`
 // hands over whoever draws the actors now, at the camp (`resting`) or in the
-// field; `campers` are the bodies the camp must have before it is shown.
-const nothing={update(){},view(){},gather(){},campers:()=>[],hush(){},mount(){},dispose(){},air:()=>[]};
+// field; `campers` are the bodies the camp must have before it is shown. `stir`
+// is how much of wind, leaves and insects there is, 0..1.
+const nothing={update(){},view(){},gather(){},campers:()=>[],hush(){},mount(){},dispose(){},air:()=>[],stir:()=>1};
 export async function openScene(profile){
   if(!files[profile])return null;
   const own=await files[profile]();
