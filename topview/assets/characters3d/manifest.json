@@ -2187,7 +2187,7 @@
     },
     "motion": {
       "pack": "damheo.motion.bin",
-      "sha256": "2ef7eec6dc88ea407a6d3720ecc08f9314beaa4dcea845ac6b0d74a05af080fc",
+      "sha256": "9f2074ec11f885514df550bb1c93070c1b606648e101007d4a63bc25055249a4",
       "clips": {
         "Cast": 1,
         "WaveCast": 1.1666666269302368,
@@ -3651,7 +3651,7 @@
     "model": "topview/assets/characters3d/sodan.glb",
     "glb": "topview/assets/characters3d/sodan.glb",
     "sha256": "a7d1c5f3f4c8d1263b2464405571879975f64e539225a5519c4d01a985d65984",
-    "glbSha256": "fb70e64fbb9deeaa55aca9170bc342a652e7274e92a6f06f9e68fa7d8e0c9cf0",
+    "glbSha256": "c8ad9773f30858153da6b7e59aff7b9c0e8d5f3f51172b86a3d69094088b2f31",
     "triangles": 24400,
     "clips": {
       "Cancel": 0.4166666567325592,
@@ -4492,7 +4492,7 @@
       "source": "HPX-M authored foot-relative proxy; existing generous attack allowance is independent",
       "sockets": {
         "source": "topview/assets/characters3d/sodan.glb",
-        "sha256": "fb70e64fbb9deeaa55aca9170bc342a652e7274e92a6f06f9e68fa7d8e0c9cf0",
+        "sha256": "c8ad9773f30858153da6b7e59aff7b9c0e8d5f3f51172b86a3d69094088b2f31",
         "axes": "glTF +Y up, +Z forward; metres from actor foot",
         "names": {
           "bellGrip": "BellGrip",
@@ -4809,7 +4809,7 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/sodan.glb",
-          "sha256": "fb70e64fbb9deeaa55aca9170bc342a652e7274e92a6f06f9e68fa7d8e0c9cf0",
+          "sha256": "c8ad9773f30858153da6b7e59aff7b9c0e8d5f3f51172b86a3d69094088b2f31",
           "clip": "Death",
           "phase": 0.999
         }
@@ -4818,7 +4818,7 @@
     "variant": "sodan-char-final-polish",
     "motion": {
       "pack": "sodan.motion.bin",
-      "sha256": "6bff9329a63d140e82086cfcf19675add5531fb3baf0e87b6a250f2410fe415e",
+      "sha256": "bd1ee8940eff56cba6b94cafd65829f23d743b48e7e97ef42b081ffd80d93734",
       "clips": {
         "Cancel": 0.4166666567325592,
         "Recover": 0.4166666567325592,

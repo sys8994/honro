@@ -42,3 +42,5 @@ node topview/tools/build-actor-geometry.mjs --check
 ## 현재 소단 인게임 얼굴 (2026-12-12)
 
 사용자 최신 승인 정본은 `f03-r6/user-face-20261212.json`이다. 기존 R3 피부 원천에서 `finish-sodan-user-20261212.py`로 두상 연결면과 측면 피부색을 수정한 후보를 생성하고 `node tools/character-pipeline/promote-sodan-user-20261212.mjs`로 기존 인게임 모션 및 root 기준과 결합한다. 구판 스크립트로 현재 GLB를 덮어쓰지 않는다. [검수·재현 보고](../../../game/docs/topview/WORLD_3D_HCE_SODAN_USER_SURFACE_20261211.ko.md#2026-12-12-사용자-얼굴-정본-갱신-및-두상-접합피부-톤-보완).
+
+2026-12-26: 달리기와 점프에서 치마를 뚫던 바지 허벅지를 `tools/character-pipeline/slim_trousers.mjs`로 줄였다. 입력은 `fb70e64f…`이며 얼굴·헤어·가중치는 그대로다.

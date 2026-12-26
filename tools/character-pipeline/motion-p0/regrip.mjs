@@ -131,7 +131,7 @@ export function staffReference(rig,clips){
           arm.hold=.65;
           // Carried at the trail the hand is low and near the ribs, where two
           // elbow sides cost alike: name one, so the loop closes on itself.
-          if(run||stop)arm.elbow=V(.22,-.35,-.9).normalize();
+          if(run||stop)arm.elbow=V(.10,-.75,-.65).normalize();
         }
       }
       positions.push(...staff.parent.worldToLocal(at).toArray());

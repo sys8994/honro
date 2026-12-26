@@ -735,8 +735,8 @@
     "derivedSha256": "81ac9c5aa146b8c703e145dcc6b888c09e1c8d32f077fc881f876e6cc18d2ab6",
     "softToneSha256": "2ed729223514a6b33db31023d0a86aad9ad361f98efbffb0d08d188594f609f0",
     "finishAsset": "../assets/characters3d/sodan.glb",
-    "finishSha256": "fb70e64fbb9deeaa55aca9170bc342a652e7274e92a6f06f9e68fa7d8e0c9cf0",
+    "finishSha256": "c8ad9773f30858153da6b7e59aff7b9c0e8d5f3f51172b86a3d69094088b2f31",
     "embeddedNeutral": true,
-    "neutralSha256": "3ccab0e2c3b1a0e171ff581a15a5a96429144f788df9587431f224b9506d9e78"
+    "neutralSha256": "8e32427ed46e2827c5e90cd783e9ddbfc996cc79f24db14800d7beeac9c140fc"
   }
 }

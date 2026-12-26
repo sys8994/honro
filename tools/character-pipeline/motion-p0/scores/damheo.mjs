@@ -77,7 +77,7 @@ const WaveCast={
   pelvis:[[0,{yaw:0,fwd:0,drop:0}],[.13,{yaw:12}],[.25,{yaw:18}],[.35,{fwd:-.04}],[.53,{yaw:18,fwd:-.04,drop:0}],[.63,{yaw:6,fwd:.32,drop:.22}],[.76,{yaw:6,fwd:.28,drop:.18}],[.88,{yaw:3}],[1,{yaw:0,fwd:0,drop:0}]],
   spine:[[0,{w:0,lean:2,twist:0}],[.13,{lean:4,twist:0,w:.8}],[.25,{lean:-4,twist:-6,w:1}],[.53,{lean:-4,twist:-6,w:1}],[.63,{lean:26,twist:-12,w:1}],[.76,{lean:21,twist:-9,w:1}],[1,{lean:2,twist:0,w:0}]],
   head:[[0,{w:0,pitch:0,yaw:0}],[.53,{w:0}],[.63,{w:.8,pitch:-14,yaw:8}],[.76,{w:.8,pitch:-12,yaw:7}],[1,{w:0,pitch:0,yaw:0}]],
-  arms:{r:staffHand([[0,hang],[.25,push],[.53,push],[.64,[.56,-.70,-.30]],[.77,[.48,-.77,-.18]],[1,hang]]),l:planted}
+  arms:{r:staffHand([[0,hang],[.25,push],[.53,push],[.64,[.40,-.88,-.10]],[.77,[.36,-.90,-.04]],[1,hang]]),l:planted}
 };
 // In the air the staff is held as he held it standing, a little lifted, its
 // foot trailing and swung out past the robe, which the jump lifts sideways;
