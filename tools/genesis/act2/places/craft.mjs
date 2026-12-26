@@ -1,7 +1,7 @@
 // 3막 · what the town carried, counted, tied, wrote down and left.
 import {add,beam,bent,block,blockShape,boulder,chain,clamp,coil,cord,cross,curve,dress,fbm,hoop,iron,jar,lathe,len,lerp,mix,Model,moss,mul,noise,pole,range,rng,rope,round,sheet,smooth,stoneTint,sub,sweep,TAU,tone,turner,unit} from './lib.mjs';
 import {ashlar,granite,green,ochre,pigment,red} from './town.mjs';
-import {cherryTree} from './garden.mjs';
+import {cherryTree,mapleTree} from './garden.mjs';
 
 const V=(x,y,z)=>[x,y,z],cloths=[[.62,.58,.50],[.50,.50,.46],[.66,.56,.42],[.42,.46,.50],[.56,.46,.42]];
 // The town's tag: a palm of wood, a hole, a cord, and strokes of ink nobody reads aloud.
@@ -131,6 +131,8 @@ const paperLamp=(hang=false)=>()=>{const m=new Model(),paper=new Model(),q=rng(2
 
 // 백매: the cherry's bones, pruned hard for a hundred years, white in the cold.
 const plum=()=>{const parts=cherryTree();for(const p of Object.values(parts)){const m=p.model??p,g=m.parts.get('A2_petal');if(g)for(let i=0;i<g.color.length;i+=3){const v=Math.min(1,(g.color[i]+g.color[i+1]+g.color[i+2])/2.4);g.color[i]=v*.98;g.color[i+1]=v;g.color[i+2]=v*.97;}}return parts;};
+// 단풍: the same maple in the week before it drops everything.
+const redMaple=()=>{const parts=mapleTree();for(const p of Object.values(parts)){const m=p.model??p,g=m.parts?.get('A2_leaf_garden');if(g){m.parts.delete('A2_leaf_garden');m.parts.set('A3_leaf',g);}}return parts;};
 const small={rays:14,reach:.6};
 export default {
   'load-cart':{make:loadCart,bake:small},'fallen-cart':{make:fallenCart,bake:small},'goods-a':{make:goods(2203,9),bake:small},'goods-b':{make:goods(2204,5),bake:small},
@@ -138,5 +140,5 @@ export default {
   'airing-books':{make:airing(2214),bake:small},desk:{make:desk,bake:small},banner:{make:banner(),bake:small},'banner-torn':{make:banner(true),bake:small},barricade:{make:barricade,bake:small},brazier:{make:brazier,bake:small},'spear-rack':{make:spearRack,bake:small},'fallen-armour':{make:fallenArmour,bake:small},
   'stone-man':{make:stoneMan,bake:small},'tomb-table':{make:tombTable,bake:small},'tomb-post':{make:tombPost,bake:small},stele:{make:stele(),bake:small},'stele-scratched':{make:stele(true),bake:small},
   forge:{make:forge,bake:small},'bell-mould':{make:bellMould,bake:small},'sotdae-a':{make:sotdae(4.4,2250),bake:small},'sotdae-b':{make:sotdae(3.7,2251),bake:small},'sotdae-small':{make:sotdae(2.1,2253,.66),bake:small},
-  ferry:{make:ferry,bake:small},crane:{make:crane,bake:small},'crane-fly':{make:craneFly,bake:small},soban:{make:soban(2260),bake:small},'bowl-tree':{make:bowlTree,bake:small},'paper-lamp':{make:paperLamp(),bake:small},'plum-tree':{make:plum,bake:{reach:.8,ratios:[.42,.13]}},
+  ferry:{make:ferry,bake:small},crane:{make:crane,bake:small},'crane-fly':{make:craneFly,bake:small},soban:{make:soban(2260),bake:small},'bowl-tree':{make:bowlTree,bake:small},'paper-lamp':{make:paperLamp(),bake:small},'maple-red':{make:redMaple,bake:{reach:.7,ratios:[.42,.13]}},'plum-tree':{make:plum,bake:{reach:.8,ratios:[.42,.13]}},
 };

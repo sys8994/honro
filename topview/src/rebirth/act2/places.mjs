@@ -26,7 +26,7 @@ export const variants={
   'sluice-gate-closed':{file:'sluice-gate'},'sluice-gate-open':{file:'sluice-gate',move:{gate:[0,2.55,0]}},
 };
 // Projected size in CSS pixels below which the next tier takes over.
-const steps={'cloud-pine':[520,190],'cherry-tree':[520,190],'maple-tree':[420,160],'thick-tree':[640,220],pavilion:[460,150],'house-a':[460,150],'house-b':[460,150],'house-c':[460,150],'outer-gate':[460,150],'plum-tree':[520,190],
+const steps={'cloud-pine':[520,190],'cherry-tree':[520,190],'maple-tree':[420,160],'maple-red':[420,160],'thick-tree':[640,220],pavilion:[460,150],'house-a':[460,150],'house-b':[460,150],'house-c':[460,150],'outer-gate':[460,150],'plum-tree':[520,190],
   'town-gate':[640,210],archive:[560,190],office:[560,190],...Object.fromEntries(['tile-house','tile-house-b','shop','storehouse','shrine-hall','watch-room','airing-hall','workshop'].map(id=>[id,[480,160]])),
   'town-wall':[420,130],'town-wall-b':[420,130],'wall-stair':[420,130]};
 
@@ -49,6 +49,7 @@ const cotton=[1.22,1.20,1.14],book={
   A2_paper_dark:{own:'paper',plain:true,rough:.92,color:[.52,.52,.55],both:true},
   A2_flame:{flat:[1,.8,.5],emissive:[1,.52,.18],glow:4,rough:1},
   A2_leaf:{own:'leaf',plain:true,leaf:{sway:.10,thin:[.80,.78,.34],cutoff:.36}},
+  A3_leaf:{own:'garden',plain:true,color:[2.7,.30,.50],leaf:{sway:.07,thin:[1.0,.34,.12],cutoff:.36}},
   A2_leaf_garden:{own:'garden',plain:true,leaf:{sway:.075,thin:[1.0,.92,.70],cutoff:.36}},
   A2_tile:{own:'stone',rough:.72},
   A2_mural:{own:'mural',plain:true,rough:.9,both:true},

@@ -19,3 +19,27 @@ export const lowSun={
   exposure:1.24,saturation:1.08,contrast:1.24,vignette:.38,bloom:.09,
   shadowsTint:c(-.002,.001,.012),lightsTint:c(.012,.004,-.009),aoTint:c(.44,.44,.50),outline:c(.70,.64,.60),
 };
+// The hour after sunset: the sky still holds blue, the ground has let it go,
+// and every sheet of paper with a lamp behind it is suddenly bright.
+export const blueHour={
+  ...daylight,halo:1.0,pool:1.15,
+  sun:c(.52,.68,1),strength:2.1,direction:polar(152,36),skySun:polar(196,3),shadow:.86,
+  sky:c(.20,.31,.54),ground:c(.13,.14,.17),fill:1.42,environment:1.3,
+  zenith:c(.012,.026,.066),middle:c(.032,.058,.118),rim:c(.120,.130,.178),glow:c(.36,.19,.13),ember:c(.42,.15,.06),
+  cloudLit:c(.30,.23,.26),cloudShade:c(.026,.036,.062),sunDisk:c(0,0,0),cloudShape:[.36,.86,.40],
+  earth:c(.028,.032,.040),woods:c(.018,.027,.034),
+  fogColor:c(.030,.045,.078),fogGlow:c(.15,.11,.10),fogShape:[.0066,.13,0,.0012],fogPhase:[.6,.4,3],
+  shaft:c(.03,.04,.07),ridgeSun:c(.30,.22,.22),ridgeSky:c(.06,.09,.17),
+  exposure:1.52,saturation:1.06,contrast:1.20,vignette:.40,bloom:.15,
+  shadowsTint:c(-.004,.000,.014),lightsTint:c(.014,.004,-.010),aoTint:c(.40,.43,.54),outline:c(.92,.94,1.05),
+};
+// A stone store: dust, oil light on paper, blue only where the roof has a hole.
+export const store={
+  ...cavern,
+  sun:c(.50,.66,1),strength:1.9,direction:polar(160,62),skySun:polar(160,62),
+  sky:c(.26,.27,.30),ground:c(.19,.155,.115),fill:1.35,environment:1.5,
+  exposure:1.75,
+  middle:c(.016,.015,.014),rim:c(.040,.034,.028),glow:c(.16,.105,.060),ember:c(.05,.03,.012),earth:c(.028,.023,.018),
+  fogColor:c(.026,.022,.019),fogGlow:c(.115,.076,.042),
+  shadowsTint:c(.004,.001,-.003),lightsTint:c(.012,.005,-.009),outline:c(1.5,1.35,1.15),
+};

@@ -128,6 +128,7 @@ thing('forge','화덕과 풀무',[3.4,1.3,1.8],'stone',[boxHull(-.9,.9,-.62,.6,0
 thing('sotdae-a','솟대',[.4,.8,4.7],'wood',[roundHull(0,0,[[.055,-.2],[.03,4.4]],6)]);thing('sotdae-b','솟대 · 낮은 것',[.4,.8,4.0],'wood',[roundHull(0,0,[[.055,-.2],[.03,3.7]],6)]);thing('sotdae-small','작은 솟대',[.3,.5,2.3],'wood',[roundHull(0,0,[[.04,-.2],[.02,2.1]],6)]);
 thing('ferry','나루의 거룻배',[2.5,8.4,1.2],'wood',[boxHull(-1.0,1.0,-3.0,3.0,-.05,.17),boxHull(-1.25,-1.05,-3.1,3.1,0,.72),boxHull(1.05,1.25,-3.1,3.1,0,.72)],yes);
 thing('crane','잠든 두루미',[.4,.9,1.45],null,null);thing('soban','한 사람의 밥상',[.5,.5,.3],null,null);thing('bowl-tree','그릇에서 자란 나무',[.6,.6,2.5],'wood',[roundHull(0,0,[[.27,0],[.05,.4],[.03,2.1]],6)]);thing('paper-lamp','종이 등롱',[.7,.4,2.1],'wood',[roundHull(0,0,[[.10,0],[.045,.2],[.04,2.0]],6)],{practical:true});
+rows['act3-maple-red']=['늦가을 단풍','maple-red',...rows['act2-maple'].slice(2,5),{landmark:true,search:'단풍 가을'}];
 rows['act3-plum-tree']=['뒤뜰의 백매','plum-tree',...rows['act2-cherry'].slice(2,5),{landmark:true,search:'매화 백매'}];
 const hollow=new Set(['act2-hung-rock','act2-counterweight']);
 

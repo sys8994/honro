@@ -1,0 +1,429 @@
+{
+ "behaviors": {
+  "terrace-archer": {
+   "mission": "defend",
+   "anchor": "yard",
+   "radius": 27
+  },
+  "terrace-archer-b": {
+   "mission": "defend",
+   "anchor": "yard",
+   "radius": 27
+  },
+  "terrace-guard": {
+   "mission": "defend",
+   "anchor": "archive-front",
+   "radius": 8
+  },
+  "stair-guard": {
+   "mission": "defend",
+   "anchor": "door",
+   "radius": 7
+  },
+  "stair-ledger": {
+   "mission": "defend",
+   "anchor": "door",
+   "radius": 8
+  },
+  "vault-ledger": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 15,
+   "after": "hunt",
+   "alarm": "vault"
+  },
+  "vault-ledger-b": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 15,
+   "after": "hunt",
+   "alarm": "vault"
+  },
+  "vault-guard": {
+   "mission": "defend",
+   "anchor": "desk",
+   "radius": 9
+  },
+  "vault-guard-b": {
+   "mission": "defend",
+   "anchor": "desk",
+   "radius": 9
+  },
+  "vault-ghost": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 14,
+   "after": "hunt",
+   "alarm": "vault"
+  },
+  "deep-shade": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "deep"
+  },
+  "deep-ledger": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "deep"
+  }
+ },
+ "schemaVersion": 1,
+ "stage": 22,
+ "mapId": "act3-02-g3",
+ "anchors": {
+  "open-sky": {
+   "xy": [58, 13.4],
+   "surfaceId": "ground",
+   "heightRange": [9.6, 10.4]
+  },
+  "start": {
+   "xy": [15, 48],
+   "surfaceId": "ground",
+   "heightRange": [5.6, 6.4]
+  },
+  "yard": {
+   "xy": [50, 44],
+   "surfaceId": "ground",
+   "heightRange": [5.6, 6.4]
+  },
+  "door": {
+   "xy": [75.4, 52],
+   "surfaceId": "ground",
+   "heightRange": [5.6, 6.4]
+  },
+  "desk": {
+   "xy": [50.6, 96.8],
+   "surfaceId": "ground",
+   "heightRange": [-0.4, 0.4]
+  },
+  "archive-front": {
+   "xy": [56, 28],
+   "surfaceId": "ground",
+   "heightRange": [8.8, 9.6]
+  },
+  "exit": {
+   "xy": [107.6, 86.6],
+   "surfaceId": "ground",
+   "heightRange": [1.03, 1.83]
+  },
+  "out": "exit",
+  "garden": {
+   "xy": [94, 29],
+   "surfaceId": "ground",
+   "heightRange": [7.2, 8]
+  },
+  "trace-tags": {
+   "xy": [31.6, 94.4],
+   "surfaceId": "ground",
+   "heightRange": [-0.29, 0.51]
+  },
+  "trace-shelf": {
+   "xy": [65.6, 38.2],
+   "surfaceId": "ground",
+   "heightRange": [5.51, 6.31]
+  },
+  "trace-ruts": {
+   "xy": [97, 90.6],
+   "surfaceId": "ground",
+   "heightRange": [0.13, 0.93]
+  },
+  "trace-table": {
+   "xy": [94.2, 28.4],
+   "surfaceId": "ground",
+   "heightRange": [7.2, 8]
+  },
+  "stairs": {
+   "xy": [76, 72],
+   "surfaceId": "ground",
+   "heightRange": [1.46, 2.26]
+  },
+  "store-foot": {
+   "xy": [76, 86],
+   "surfaceId": "ground",
+   "heightRange": [-0.32, 0.48]
+  },
+  "skylight": {
+   "xy": [50, 95],
+   "surfaceId": "ground",
+   "heightRange": [-0.39, 0.42]
+  }
+ },
+ "placements": {
+  "p-archer": "start"
+ },
+ "actorSites": {
+  "yard-ledger": {
+   "kind": "ledgerGhost",
+   "level": 14,
+   "role": "A1",
+   "look": [24, 47],
+   "site": {
+    "xy": [41, 44],
+    "surfaceId": "ground",
+    "heightRange": [5.6, 6.4]
+   }
+  },
+  "yard-ledger-b": {
+   "kind": "ledgerGhost",
+   "level": 14,
+   "role": "A1",
+   "look": [30, 46],
+   "site": {
+    "xy": [57, 46.4],
+    "surfaceId": "ground",
+    "heightRange": [5.6, 6.4]
+   }
+  },
+  "yard-ledger-c": {
+   "kind": "ledgerGhost",
+   "level": 14,
+   "role": "A2",
+   "look": [40, 46],
+   "site": {
+    "xy": [63, 43.6],
+    "surfaceId": "ground",
+    "heightRange": [5.6, 6.4]
+   }
+  },
+  "yard-ledger-d": {
+   "kind": "ledgerGhost",
+   "level": 14,
+   "role": "A1",
+   "look": [20, 47],
+   "site": {
+    "xy": [34, 49.4],
+    "surfaceId": "ground",
+    "heightRange": [5.6, 6.4]
+   }
+  },
+  "yard-guard": {
+   "kind": "sealGuard",
+   "level": 14,
+   "role": "A2",
+   "look": [40, 46],
+   "site": {
+    "xy": [70, 45.4],
+    "surfaceId": "ground",
+    "heightRange": [5.6, 6.4]
+   }
+  },
+  "yard-guard-b": {
+   "kind": "sealGuard",
+   "level": 14,
+   "role": "A2",
+   "look": [40, 46],
+   "site": {
+    "xy": [67, 49.6],
+    "surfaceId": "ground",
+    "heightRange": [5.6, 6.4]
+   }
+  },
+  "yard-human": {
+   "kind": "human",
+   "level": 14,
+   "role": "A1",
+   "look": [24, 47],
+   "site": {
+    "xy": [46, 45],
+    "surfaceId": "ground",
+    "heightRange": [5.6, 6.4]
+   }
+  },
+  "yard-ghost": {
+   "kind": "ghost",
+   "level": 14,
+   "role": "A1",
+   "look": [30, 47],
+   "site": {
+    "xy": [52, 49.6],
+    "surfaceId": "ground",
+    "heightRange": [5.6, 6.4]
+   }
+  },
+  "terrace-archer": {
+   "kind": "sealArcher",
+   "level": 14,
+   "role": "B1",
+   "look": [38, 46],
+   "site": {
+    "xy": [48, 29.4],
+    "surfaceId": "ground",
+    "heightRange": [8.8, 9.6]
+   }
+  },
+  "terrace-archer-b": {
+   "kind": "sealArcher",
+   "level": 14,
+   "role": "B1",
+   "look": [50, 46],
+   "site": {
+    "xy": [65.6, 29.4],
+    "surfaceId": "ground",
+    "heightRange": [8.8, 9.6]
+   }
+  },
+  "terrace-guard": {
+   "kind": "sealGuard",
+   "level": 14,
+   "role": "B1",
+   "look": [56, 44],
+   "site": {
+    "xy": [56, 30.6],
+    "surfaceId": "ground",
+    "heightRange": [8.8, 9.6]
+   }
+  },
+  "stair-guard": {
+   "kind": "sealGuard",
+   "level": 14,
+   "role": "B2",
+   "look": [66, 46],
+   "site": {
+    "xy": [74.8, 54.6],
+    "surfaceId": "ground",
+    "heightRange": [4.92, 5.72]
+   }
+  },
+  "stair-ledger": {
+   "kind": "ledgerGhost",
+   "level": 14,
+   "role": "B2",
+   "look": [62, 46],
+   "site": {
+    "xy": [78.6, 49.6],
+    "surfaceId": "ground",
+    "heightRange": [5.6, 6.4]
+   }
+  },
+  "vault-ledger": {
+   "kind": "ledgerGhost",
+   "level": 14,
+   "role": "C1",
+   "look": [76, 82],
+   "site": {
+    "xy": [70.6, 93],
+    "surfaceId": "ground",
+    "heightRange": [-0.39, 0.41]
+   }
+  },
+  "vault-ledger-b": {
+   "kind": "ledgerGhost",
+   "level": 14,
+   "role": "C1",
+   "look": [74, 88],
+   "site": {
+    "xy": [58, 96.6],
+    "surfaceId": "ground",
+    "heightRange": [-0.4, 0.4]
+   }
+  },
+  "vault-ghost": {
+   "kind": "ghost",
+   "level": 14,
+   "role": "C1",
+   "look": [76, 84],
+   "site": {
+    "xy": [66, 95],
+    "surfaceId": "ground",
+    "heightRange": [-0.4, 0.4]
+   }
+  },
+  "vault-guard": {
+   "kind": "sealGuard",
+   "level": 14,
+   "role": "C2",
+   "look": [72, 92],
+   "site": {
+    "xy": [54.4, 94.6],
+    "surfaceId": "ground",
+    "heightRange": [-0.38, 0.42]
+   }
+  },
+  "vault-guard-b": {
+   "kind": "sealGuard",
+   "level": 14,
+   "role": "C2",
+   "look": [72, 94],
+   "site": {
+    "xy": [53.6, 99.4],
+    "surfaceId": "ground",
+    "heightRange": [-0.41, 0.39]
+   }
+  },
+  "deep-shade": {
+   "kind": "shade",
+   "level": 14,
+   "role": "C3",
+   "look": [50, 97],
+   "site": {
+    "xy": [36, 95.4],
+    "surfaceId": "ground",
+    "heightRange": [-0.4, 0.4]
+   }
+  },
+  "deep-ledger": {
+   "kind": "ledgerGhost",
+   "level": 14,
+   "role": "C3",
+   "look": [50, 97],
+   "site": {
+    "xy": [38.6, 94],
+    "surfaceId": "ground",
+    "heightRange": [-0.4, 0.4]
+   }
+  }
+ },
+ "spawnSites": {
+  "from-dock/0": {
+   "kind": "sealGuard",
+   "level": 14,
+   "role": "S1",
+   "site": {
+    "xy": [101, 90],
+    "surfaceId": "ground",
+    "heightRange": [0.47, 1.27]
+   }
+  },
+  "from-dock/1": {
+   "kind": "sealArcher",
+   "level": 14,
+   "role": "S1",
+   "site": {
+    "xy": [103.4, 86.4],
+    "surfaceId": "ground",
+    "heightRange": [0.73, 1.53]
+   }
+  },
+  "from-dock/2": {
+   "kind": "ghost",
+   "level": 14,
+   "role": "S1",
+   "site": {
+    "xy": [94, 94],
+    "surfaceId": "ground",
+    "heightRange": [-0.02, 0.78]
+   }
+  },
+  "from-dock/3": {
+   "kind": "human",
+   "level": 14,
+   "role": "S1",
+   "site": {
+    "xy": [98.6, 86.6],
+    "surfaceId": "ground",
+    "heightRange": [0.51, 1.31]
+   }
+  }
+ },
+ "waveSites": {},
+ "triggerRadii": {},
+ "rest": {
+  "locationId": "rest-act3-02",
+  "center": [30, 3.6],
+  "z": 11.6
+ }
+}
