@@ -4,6 +4,8 @@ const start=anchor('start'),gate=anchor('gate-front'),safe=anchor('safe'),armour
 const gwakjin=actor('npc-gwakjin'),pinned=actor('townsman-1'),hidden=actor('townswoman-1'),elder=actor('townelder-1');
 // The road, the wall and the sun behind the shoulder.
 const road={anchor:start,eye:[-3,3.4,3],look:[50,-15,9],fov:52,to:{eye:[-.4,2.4,2.6],look:[50,-15,8.6],fov:44},over:11};
+// From the field: the old one at the foot of the wall, and all that wall above.
+const foot={anchor:anchor('wall-foot'),eye:[-4.4,3.2,1.5],look:[.5,-.5,.75],fov:46,to:{eye:[-3.6,2.7,1.4],look:[.5,-.5,.8],fov:42},over:9};
 // Low on the threshold: a wheel, a man, the dark arch.
 const under={anchor:gate,eye:[-12,5.4,1.5],look:[8,-2,5.4],fov:56,to:{eye:[-9.6,4.2,1.35],look:[8,-2,4.4],fov:50},over:8};
 const closing={anchor:anchor('gate-inner'),eye:[13,-1.2,2.1],look:[-9,.4,2.7],fov:44,to:{eye:[16,-1.6,2.6],look:[-9,.4,3],fov:44},over:9};
@@ -23,7 +25,7 @@ export default [
   ]},
   {id:'21-2',source:'21.beats.pinned',beats:[{at:0,shot:shot([pinned,gwakjin],1.06,{near:9,cut:true}),acts:[act(gwakjin,pinned,'point')],gate:1.2}]},
   {id:'21-3',source:'21.beats.ditch',beats:[{at:0,shot:shot([hidden],1.16,{near:7,cut:true}),gate:1}]},
-  {id:'21-4',source:'21.beats.elder',beats:[{at:0,shot:shot([elder],1.16,{near:7,cut:true}),gate:1}]},
+  {id:'21-4',source:'21.beats.elder',beats:[{at:0,shot:shot([elder],1,{cut:true,view:foot}),gate:1.2}]},
   {id:'21-5',source:'21.beats.inside',beats:[{at:0,shot:shot([safe],1.02,{cut:true}),gate:1.2},{at:1,shot:shot([knight],1.14,{near:8})}]},
   {id:'21-6',source:'21.beats.armour',beats:[
     {at:0,shot:shot([armour],1,{cut:true,view:crest}),acts:[act(archer,armour,'inspect')],gate:1.4},

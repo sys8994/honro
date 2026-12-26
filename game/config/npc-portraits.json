@@ -2609,7 +2609,14 @@
     "종지기": "keeper_ritual",
     "옥분": "woman_mature",
     "만수": "worker_mature",
-    "제자": "monk_young"
+    "제자": "monk_young",
+    "곽진": "gwakjin",
+    "한태록": "hantaerok",
+    "나루 사공": "ferryman",
+    "짐꾼 만식": "worker_young",
+    "덕보": "worker_mature",
+    "성벽 밑의 노인": "man_elder",
+    "도랑에 숨은 사람": "refugee"
   },
   "withoutPortraitRows": [
     "27.void.sceneLines:bf44ea480c",
