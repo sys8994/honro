@@ -147,9 +147,11 @@ test('a chapter manifest places and spawns all six on a registered map; they fig
     spawnSites:Object.fromEntries(kinds.map((kind,i)=>['act2/'+i,{kind,level:11,role:'K1',site:{xy:[12+i*4,70],surfaceId:'ground'}}]))});
   const world=createWorldCombat(map,packet),space=terrainSpace(map,world),b=C.createBattle(1,C.defaults(),'practice');
   Object.assign(b,{honroTopview:1,honroStage:15,practiceCombat:false,side:0,wind:0,projectiles:[],fields:[],drafts:[],zones:[],stakes:[],
-    phase:'aim',honroCounters:{},honroState:{},honroMarkers:[],honroEvents:[],honroMapAnchors:{},units:[]});
+    phase:'aim',honroCounters:{},honroState:{},honroMarkers:[],honroEvents:[],honroMapAnchors:{},honroJourney:true,units:[]});
   const hero=C.makeUnit('knight',0,18*scale,68*scale,{id:'p-knight',hp:30000,maxHp:30000,level:11});hero.y+=hero.h*.5;b.units.push(hero);
   prepareMap3(b,space,{id:15});
+  const traces=b.honroMarkers.filter(m=>m.action==='readSite').map(m=>m.id);
+  assert.ok(traces.length);assert.equal(new Set(traces).size,traces.length,'each trace is there once');
   const foes=b.units.filter(u=>u.side===1);
   assert.deepEqual(foes.map(u=>u.monsterKind),kinds);
   assert.ok(foes.every(u=>u.level===11));

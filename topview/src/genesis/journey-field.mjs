@@ -125,11 +125,7 @@ export function installJourneyField(product){
 }
 
 // Every authored site by name, on its own floor, for conditions, story
-// directions and marks. Traces are whatever the map calls trace-…
-export function prepareJourney(b,space){
-  for(const id of Object.keys(space.map.anchors))if(id.startsWith('trace-')&&!b.honroMarkers.some(m=>m.id===id))
-    b.honroMarkers.push({id,type:'trace',action:'readSite',label:'살펴보기',x:0,y:0});
-}
+// directions and marks.
 export function projectJourney(b,space){
   const anchors=b.honroMapAnchors={};
   for(const id of Object.keys(space.map.anchors))anchors[id]={id,...space.point(id)};

@@ -4,7 +4,7 @@
 
 **정식 배포 원칙 · 2026-12-26**  모든 수정은 최신 master에 안전하게 통합하고 [공식 게임](https://sys8994.github.io/honro/)에 배포한 뒤 확인한다. 이전 기획과 프롬프트의 master·Pages 반영 보류, 별도 승인 대기, 프리뷰에서 종결하는 지시는 이 결정으로 대체한다. [1·2막 추가 디렉션 및 공개 순서](G1_G2_DIRECTION.ko.md)와 [공식 배포 절차](../RELEASE_OPERATION_GUARD.md)를 따른다. 1막과 2막은 병렬로 제작하고 G1-C가 먼저 공개한 뒤 G2가 그 결과를 보존하며 합류한다.
 
-**현재 병행 작업** · [G1-C 1막 02~10장](G1_C_PLAN.ko.md)과 [G2 2막 11~20장](G2_PLAN.ko.md)을 별도 세션에서 제작한다. [G1-A2](G1_A2_PLAN.ko.md)는 실기 검증과 공용 기술을 따로 관리한다. [1막 목록](https://github.com/sys8994/honro/blob/genesis/g1-c/game/docs/genesis/G1_C_PLAY.md) · [2막 목록](https://github.com/sys8994/honro/blob/genesis/g2/game/docs/genesis/G2_PLAY.md)은 각각 첫 배포부터 제공한다.
+**현재 상태** · 1막 01~10장과 2막 11~20장이 공식 게임에서 한 기록으로 이어진다. [1막 공개와 인계 기록](G1_C_PLAY.md) · [2막 진행 기록](G2_PROGRESS.md) · [2막 설계](G2_DESIGN.ko.md). [G1-A2](G1_A2_PLAN.ko.md)는 실기 검증과 공용 기술을 따로 관리한다. 3막은 착수하지 않았다.
 
 **창작은 축적하고 기술은 교체할 수 있게 한다.** 처음 해결하려던 문제는 웹에서 아름답고 자연스러운 혼로를 선명하고 부드럽게 플레이하는 것이다. 이번 세대의 제작 목표는 연목의 첫 여정부터 무명사 결말까지 1~6막 전체다. 엔진 재작성률과 문서 수는 성과가 아니다.
 

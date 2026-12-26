@@ -2,7 +2,7 @@ import {assignment} from './monster-behavior.mjs';
 import {riverLocations} from './river-chapters.mjs';
 import {center} from './terrain.mjs';
 import {placeLamps} from './rebirth/m1/pass-rules.mjs';
-import {prepareJourney,projectJourney} from './genesis/journey-field.mjs';
+import {projectJourney} from './genesis/journey-field.mjs';
 import {addRefugees} from './cte/refuge.mjs';
 
 const G=globalThis;
@@ -73,7 +73,6 @@ export function prepareMap3(b,space,stage){
     b.units.push(u);
   }
   G.HonroMonsterRoster?.prepareField?.(b);
-  if(b.honroJourney)prepareJourney(b,space);
   if(space.map.refuge){
     addRefugees(b,space.map,G.HonroWorld.ally);
     b.honroMarkers=b.honroMarkers.filter(m=>m.type!=='hauntHabitat');
