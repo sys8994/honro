@@ -62,6 +62,17 @@ const brazier=()=>{const m=new Model(),flame=new Model(),q=rng(2226);for(let i=0
 const spearRack=()=>{const m=new Model(),q=rng(2227);for(const x of [-.85,.85]){beam(m,q,V(x,0,0),V(x,1.25,0),.08,.08,{up:[0,0,1],dark:.75});beam(m,q,V(x,.05,-.3),V(x,.05,.3),.09,.08,{});}for(const y of [.45,1.15])beam(m,q,V(-.95,y,0),V(.95,y,0),.06,.07,{dark:.75});for(let i=0;i<7;i++){if(i===3)continue;const x=-.68+i*.225;pole(m,q,[V(x+.02,.02,.20),V(x-.02,2.35,-.10)],.018,.015,{sides:6,dark:.8});const t=V(x-.022,2.35,-.10);iron(m,q,[t,add(t,[0,.12,-.012]),add(t,[0,.30,-.03])],.045,.010,{step:1});}
   // A shield with the old crest worn half away.
   sheet(m,(u,v)=>{const x=(u-.5)*.62;return V(x+1.28,1.18-v*1.12,.10+.10*Math.cos(x*3.4)-v*-.18);},{nu:12,nv:20,name:'A2_wood',scale:[.3,.6],from:[.4,0],tint:(u,v)=>crest(u,v*.9+.02)&&noise(u*9,v*9,2)>.38?[.95,.80,.50]:[.42,.24,.18],flip:false});return {body:m};};
+// 쓰러진 갑옷: a coat of plates with nobody in it, laid out as he fell.
+const fallenArmour=()=>{const m=new Model(),q=rng(2229),lame=[.34,.35,.36];
+  // The coat, sunk in the middle where a body should be.
+  for(let r=0;r<7;r++)for(let i=0;i<8;i++){const a=(i-3.5)/3.5,z=-.42+r*.135,x=a*(.25+.05*Math.sin(r*.5)),y=.10+.10*Math.sqrt(Math.max(0,1-a*a))-.05*Math.sin(r*.55)*(1-a*a);
+    block(m,q,V(x+q.in(-.006,.006),y,z+q.in(-.01,.01)),[.038,.010,.074],{name:'A2_iron',yaw:q.in(-.08,.08),roll:-a*.75,bevel:.3,rough:0,chips:0,n:[1,1,1],faces:12,scale:3,tint:()=>lame.map(c=>c*q.in(.75,1.25))});}
+  for(const s of [-1,1])for(let r=0;r<4;r++)for(let i=0;i<3;i++)block(m,q,V(s*(.36+r*.075),.075-r*.008,-.34+i*.07+r*.05),[.040,.010,.034],{name:'A2_iron',yaw:s*.3,bevel:.3,rough:0,chips:0,n:[1,1,1],faces:12,scale:3,tint:()=>lame.map(c=>c*q.in(.8,1.2))});
+  sheet(m,(u,v)=>V((u-.5)*(.62+.2*v),.022+.03*Math.sin(u*9+v*3)*(1-v),.36+v*.52),{nu:10,nv:5,name:'A2_cloth',scale:[.7,.6],tint:(u,v)=>{const k=.55+.4*noise(u*6,v*6,3);return [.30*k,.20*k,.17*k];},flip:true});
+  // Helmet a little way off, open side toward whoever looks: empty.
+  const tip=turner(.5,-1.15,.2),at=V(.16,.16,-.82);lathe(m,'A2_iron',at,[[.150,0],[.158,.05],[.150,.12],[.110,.20],[.045,.255],[.016,.30],[.012,.40]],{sides:16,tilt:tip,uv:(u,i,[,y])=>[u*2,y*3],tint:()=>lame});lathe(m,'A2_iron',at,[[.142,.004],[.142,.10],[.09,.18],[.001,.21]],{sides:16,tilt:tip,uv:(u,i,[,y])=>[u,y],tint:()=>[.05,.05,.05]});
+  sheet(m,(u,v)=>{const x=(u-.5)*.62;return V(-.86+x,.055+.05*Math.cos(x*3.4),-.15+v*1.1);},{nu:12,nv:20,name:'A2_wood',scale:[.3,.6],from:[.4,0],tint:(u,v)=>crest(u,v*.9+.02)&&noise(u*9,v*9,2)>.30?[.72,.66,.52]:[.34,.22,.18],flip:true});
+  pole(m,q,[V(.62,.03,.9),V(.70,.035,-.5)],.018,.018,{sides:6});pole(m,q,[V(.80,.03,-.62),V(.98,.03,-1.05)],.018,.017,{sides:6});return {body:m};};
 // ------------------------------------------------------------------ 묘역
 const stoneMan=()=>{const m=new Model(),q=rng(2230),t=stoneTint(q,{moss:.35,dark:granite*.95,damp:.2});
   lathe(m,'A2_stone',V(0,-.05,0),[[.34,0],[.35,.25],[.31,.7],[.33,1.05],[.35,1.22],[.29,1.36],[.17,1.43]],{sides:16,wobble:.10,seed:3,uv:(u,i,[,y])=>[u*1.6,y*.6],tint:t});lathe(m,'A2_stone',V(0,1.34,.02),[[.12,0],[.185,.07],[.205,.19],[.19,.30],[.15,.36]],{sides:14,wobble:.06,uv:(u,i,[,y])=>[u,y*.6],tint:t});
@@ -124,7 +135,7 @@ const small={rays:14,reach:.6};
 export default {
   'load-cart':{make:loadCart,bake:small},'fallen-cart':{make:fallenCart,bake:small},'goods-a':{make:goods(2203,9),bake:small},'goods-b':{make:goods(2204,5),bake:small},
   'tag-rack':{make:tagRack,bake:small},spoons:{make:spoons,bake:small},bookshelf:{make:bookshelf(2210),bake:small},'bookshelf-b':{make:bookshelf(2211,{full:.55}),bake:small},'bookshelf-fallen':{make:fallenShelf,bake:small},
-  'airing-books':{make:airing(2214),bake:small},desk:{make:desk,bake:small},banner:{make:banner(),bake:small},'banner-torn':{make:banner(true),bake:small},barricade:{make:barricade,bake:small},brazier:{make:brazier,bake:small},'spear-rack':{make:spearRack,bake:small},
+  'airing-books':{make:airing(2214),bake:small},desk:{make:desk,bake:small},banner:{make:banner(),bake:small},'banner-torn':{make:banner(true),bake:small},barricade:{make:barricade,bake:small},brazier:{make:brazier,bake:small},'spear-rack':{make:spearRack,bake:small},'fallen-armour':{make:fallenArmour,bake:small},
   'stone-man':{make:stoneMan,bake:small},'tomb-table':{make:tombTable,bake:small},'tomb-post':{make:tombPost,bake:small},stele:{make:stele(),bake:small},'stele-scratched':{make:stele(true),bake:small},
   forge:{make:forge,bake:small},'bell-mould':{make:bellMould,bake:small},'sotdae-a':{make:sotdae(4.4,2250),bake:small},'sotdae-b':{make:sotdae(3.7,2251),bake:small},'sotdae-small':{make:sotdae(2.1,2253,.66),bake:small},
   ferry:{make:ferry,bake:small},crane:{make:crane,bake:small},'crane-fly':{make:craneFly,bake:small},soban:{make:soban(2260),bake:small},'bowl-tree':{make:bowlTree,bake:small},'paper-lamp':{make:paperLamp(),bake:small},'plum-tree':{make:plum,bake:{reach:.8,ratios:[.42,.13]}},

@@ -17,7 +17,7 @@ export function atTime(packet,flags={}){
   const value=f=>typeof flags==='boolean'?flags:flags[f]??false;
   const gone=new Set(packet.placements.filter(p=>p.state&&![p.state.is??true].flat().includes(value(p.state.flag))).map(p=>p.id));
   if(!gone.size)return packet;
-  return {...packet,placements:packet.placements.filter(p=>!gone.has(p.id)),collision:{...packet.collision,surfaces:packet.collision.surfaces.filter(s=>s.kind!=='prop'||!gone.has(s.id))}};
+  return {...packet,placements:packet.placements.filter(p=>!gone.has(p.id)),collision:{...packet.collision,surfaces:packet.collision.surfaces.filter(s=>!gone.has(s.id))}};
 }
 export function inspect({map,packet,manifest,routes=[],log=console.log}){
   const problems=[],bad=text=>{problems.push(text);log('! '+text);};

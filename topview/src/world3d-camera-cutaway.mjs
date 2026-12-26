@@ -9,7 +9,8 @@ const {lerp,smoothstep}=THREE.MathUtils;
 // and the tactical mask never opens them, on screen or for picking
 // (CAMERA_BOUNDS 2026-12-14). Rear aim and chase keep their local mask.
 const STRUCTURAL=new Set(['terrainBody','ground','valley','cliff','bank','ramp','stairs','riser','riverbed']);
-export const structuralTerrain=face=>STRUCTURAL.has(face.kind);
+// A wall or a gate one may walk on is still a built thing to the lens.
+export const structuralTerrain=face=>STRUCTURAL.has(face.kind)&&!(face.kind==='terrainBody'&&face.surfaceId?.includes('/solid/'));
 
 // `clean` opens the shoulder corridor completely with a narrow rim, for a frame
 // sharp enough to show the remaining dots as noise.

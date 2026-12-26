@@ -107,7 +107,7 @@ k.hang({on:'hall-roof',count:22}).mount('lamp','cave-work-lamp',[40,30,4]);
 - `crag(id,[x,y],[반x,반y,반z],{kind:'wall'|'spire'|'shelf',yaw,lean,rise})`는 손으로 놓는 바위, `outcrops({count,size,where})`는 급한 면을 찾아 스스로 앉는 바위다.
 - `prop(id,asset,[x,y],{face:[x,y],yaw,scale,axes,tint})`는 땅을 저절로 고른 뒤 세운다. `pad:false`면 고르지 않는다. 갤러리 위에는 `on:'eyrie'`를 준다.
 - `twin(id,[앞,뒤],[x,y],{flag})`는 같은 자리의 두 모습이다. 한 물건만 나타나거나 사라지면 `prop(…,{state:{flag:'bell',is:true}})`.
-- `work(id,[x,y],z,{부분:[자산,상태,{lift}]},{face,stand})`는 여러 부분이 한 축을 나누는 큰 물건이다. 부분마다 움직이거나 깃발에 따라 바뀐다.
+- `work(id,[x,y],z,{부분:[자산,상태,{lift}]},{face,stand})`는 여러 부분이 한 축을 나누는 큰 물건이다. 부분마다 움직이거나 깃발에 따라 바뀐다. 이어 붙인 성벽처럼 서로 맞닿는 여러 `work`는 `{part:'town-wall'}`로 한 몸이라고 적는다. `stand:true`는 뛰어서 설 수 있는 윗면, `floor:true`는 바위처럼 걸어 다니는 바닥(성벽 길, 계단, 선창)이다.
 - `veil(id,…)`은 화살을 끌거나 드는 물막, `bend(id,[x,y],{r,z,pull,vanish})`는 화살이 휘는 둘레다. 전투와 조준선이 같은 값을 읽는다.
 - `mount(id,asset,[x,y,z])`는 가장 가까운 벽이나 천장에, `hang({of,count,on,where})`은 여럿을 단다.
 - `woods brush scree bank cover cavern fungi`에 `{density:.6,where…}`를 준다. 새 배합은 `scatter({id,of:{자산:무게},step,density:(x,y,a)=>0..1,way:[.6,99],slope:[0,38],wet,wall,roofed,limit})`.

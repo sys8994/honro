@@ -214,7 +214,7 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
     const {kind,id,landable,points,level,surfaceId,material,triangleIds}=source;
     const range={source,start:ordinal};
     let footprint;
-    if(kind==='prop'){
+    if(kind==='prop'||kind==='terrainBody'&&surfaceId?.includes('/solid/')){
       footprint=propCells.get(id);
       if(!footprint)propCells.set(id,footprint=new Set());
     }
@@ -563,7 +563,7 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
     for(const k of propCells.get(id)){
       const bucket=expand(cells.get(k));
       if(!originals.has(k))originals.set(k,bucket);
-      cells.set(k,bucket.filter(f=>f.kind!=='prop'||f.id!==id));
+      cells.set(k,bucket.filter(f=>f.kind!=='prop'&&f.kind!=='terrainBody'||f.id!==id));
     }
     shortNeighborhoods.clear();
     return true;

@@ -1,0 +1,492 @@
+{
+ "behaviors": {
+  "gate-guard": {
+   "mission": "defend",
+   "anchor": "gate-front",
+   "radius": 9
+  },
+  "gate-guard-b": {
+   "mission": "defend",
+   "anchor": "gate-front",
+   "radius": 9
+  },
+  "wall-archer": {
+   "mission": "defend",
+   "anchor": "wall-south",
+   "radius": 9
+  },
+  "wall-archer-b": {
+   "mission": "defend",
+   "anchor": "wall-south",
+   "radius": 9
+  },
+  "ditch-ghost": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "ditch"
+  },
+  "ditch-ghost-b": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "ditch"
+  },
+  "ditch-lantern": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "ditch"
+  },
+  "haulcart-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 17,
+   "after": "hunt",
+   "alarm": "market"
+  },
+  "market-guard": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 15,
+   "after": "hunt",
+   "alarm": "market"
+  },
+  "market-ghost": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 15,
+   "after": "hunt",
+   "alarm": "market"
+  }
+ },
+ "schemaVersion": 1,
+ "stage": 21,
+ "mapId": "act3-01-g3",
+ "anchors": {
+  "start": {
+   "xy": [20, 70.4],
+   "surfaceId": "ground",
+   "heightRange": [-0.59, 0.21]
+  },
+  "gate-front": {
+   "xy": [62.4, 58],
+   "surfaceId": "ground",
+   "heightRange": [4.29, 5.09]
+  },
+  "safe": {
+   "xy": [86, 55],
+   "surfaceId": "ground",
+   "heightRange": [4.6, 5.4]
+  },
+  "gate-inner": {
+   "xy": [79, 56],
+   "surfaceId": "ground",
+   "heightRange": [4.6, 5.4]
+  },
+  "exit": {
+   "xy": [124.6, 43],
+   "surfaceId": "ground",
+   "heightRange": [6.83, 7.63]
+  },
+  "out": "exit",
+  "wall-south": {
+   "xy": [72, 70.4],
+   "surfaceId": "wall-s1/solid/0",
+   "heightRange": [9.41, 10.21]
+  },
+  "under-cart": {
+   "xy": [58.8, 57.4],
+   "surfaceId": "ground",
+   "heightRange": [4.13, 4.93]
+  },
+  "ditch-seat": {
+   "xy": [53.6, 80.6],
+   "surfaceId": "ground",
+   "heightRange": [1.5, 2.3]
+  },
+  "wall-foot": {
+   "xy": [64.6, 47],
+   "surfaceId": "ground",
+   "heightRange": [4.6, 5.4]
+  },
+  "armour": {
+   "xy": [90.4, 52.6],
+   "surfaceId": "ground",
+   "heightRange": [4.6, 5.4]
+  },
+  "tower": {
+   "xy": [67.6, 20.6],
+   "surfaceId": "ground",
+   "heightRange": [9.4, 10.2]
+  },
+  "tower-look": {
+   "xy": [62, 19.6],
+   "surfaceId": "ground",
+   "heightRange": [9.35, 10.15]
+  },
+  "trace-dragon": {
+   "xy": [70.4, 56],
+   "surfaceId": "ground",
+   "heightRange": [4.6, 5.4]
+  },
+  "trace-spoons": {
+   "xy": [107.4, 55.8],
+   "surfaceId": "ground",
+   "heightRange": [5.31, 6.11]
+  },
+  "trace-tags": {
+   "xy": [100.8, 50],
+   "surfaceId": "ground",
+   "heightRange": [5.37, 6.17]
+  },
+  "trace-grate": {
+   "xy": [61.6, 82.4],
+   "surfaceId": "ground",
+   "heightRange": [2.78, 3.58]
+  },
+  "stair-foot": {
+   "xy": [74.46, 78.6],
+   "surfaceId": "ground",
+   "heightRange": [4.6, 5.4]
+  },
+  "stair-top": {
+   "xy": [74.42, 68.9],
+   "surfaceId": "stair-s/solid/0",
+   "heightRange": [9.41, 10.21]
+  },
+  "wall-n": {
+   "xy": [72, 40],
+   "surfaceId": "wall-n1/solid/0",
+   "heightRange": [9.41, 10.21]
+  }
+ },
+ "placements": {
+  "p-archer": "start"
+ },
+ "actorSites": {
+  "npc-gwakjin": {
+   "kind": "npc",
+   "role": "officer",
+   "look": [60, 57],
+   "site": "gate-inner"
+  },
+  "soldier-1": {
+   "kind": "npc",
+   "role": "soldier",
+   "look": [60, 56],
+   "site": {
+    "xy": [78.4, 53.4],
+    "surfaceId": "ground",
+    "heightRange": [4.6, 5.4]
+   }
+  },
+  "soldier-2": {
+   "kind": "npc",
+   "role": "soldier",
+   "look": [60, 58],
+   "site": {
+    "xy": [78.4, 58.6],
+    "surfaceId": "ground",
+    "heightRange": [4.6, 5.4]
+   }
+  },
+  "townsman-1": {
+   "kind": "npc",
+   "role": "resident",
+   "look": [46, 62],
+   "site": "under-cart"
+  },
+  "townswoman-1": {
+   "kind": "npc",
+   "role": "resident",
+   "look": [48, 70],
+   "site": "ditch-seat"
+  },
+  "townelder-1": {
+   "kind": "npc",
+   "role": "resident",
+   "look": [56, 52],
+   "site": "wall-foot"
+  },
+  "haulcart-1": {
+   "kind": "minecart",
+   "level": 14,
+   "role": "A1",
+   "look": [30, 67.4],
+   "site": {
+    "xy": [62.6, 58],
+    "surfaceId": "ground",
+    "heightRange": [4.32, 5.12]
+   }
+  },
+  "road-ghost": {
+   "kind": "ghost",
+   "level": 14,
+   "role": "A1",
+   "look": [36, 66],
+   "site": {
+    "xy": [53.6, 55.6],
+    "surfaceId": "ground",
+    "heightRange": [3.26, 4.06]
+   }
+  },
+  "road-human": {
+   "kind": "human",
+   "level": 14,
+   "role": "A1",
+   "look": [32, 66],
+   "site": {
+    "xy": [48.4, 60.4],
+    "surfaceId": "ground",
+    "heightRange": [2.39, 3.19]
+   }
+  },
+  "road-crow": {
+   "kind": "crow",
+   "level": 14,
+   "role": "A1",
+   "look": [28, 66],
+   "site": {
+    "xy": [44, 52],
+    "surfaceId": "ground",
+    "heightRange": [2.96, 3.76]
+   }
+  },
+  "road-crow-b": {
+   "kind": "crow",
+   "level": 14,
+   "role": "A1",
+   "look": [30, 64],
+   "site": {
+    "xy": [47.6, 49.4],
+    "surfaceId": "ground",
+    "heightRange": [3.55, 4.35]
+   }
+  },
+  "gate-guard": {
+   "kind": "sealGuard",
+   "level": 14,
+   "role": "B1",
+   "look": [46, 62],
+   "site": {
+    "xy": [64.6, 54.2],
+    "surfaceId": "ground",
+    "heightRange": [4.59, 5.39]
+   }
+  },
+  "gate-guard-b": {
+   "kind": "sealGuard",
+   "level": 14,
+   "role": "B1",
+   "look": [46, 64],
+   "site": {
+    "xy": [65, 60.4],
+    "surfaceId": "ground",
+    "heightRange": [4.47, 5.27]
+   }
+  },
+  "wall-archer": {
+   "kind": "sealArcher",
+   "level": 14,
+   "role": "B2",
+   "look": [52, 66],
+   "site": {
+    "xy": [72, 67],
+    "surfaceId": "wall-s0/solid/0",
+    "heightRange": [9.41, 10.21]
+   }
+  },
+  "wall-archer-b": {
+   "kind": "sealArcher",
+   "level": 14,
+   "role": "B2",
+   "look": [52, 72],
+   "site": {
+    "xy": [72, 73.4],
+    "surfaceId": "wall-s2/solid/0",
+    "heightRange": [9.41, 10.21]
+   }
+  },
+  "ditch-ghost": {
+   "kind": "shade",
+   "level": 14,
+   "role": "C1",
+   "look": [48, 74],
+   "site": {
+    "xy": [56.4, 83],
+    "surfaceId": "ground",
+    "heightRange": [2.01, 2.81]
+   }
+  },
+  "ditch-ghost-b": {
+   "kind": "ghost",
+   "level": 14,
+   "role": "C1",
+   "look": [46, 72],
+   "site": {
+    "xy": [50.6, 83.4],
+    "surfaceId": "ground",
+    "heightRange": [1.41, 2.21]
+   }
+  },
+  "ditch-lantern": {
+   "kind": "lantern",
+   "level": 14,
+   "role": "C1",
+   "look": [48, 74],
+   "site": {
+    "xy": [59.6, 80.6],
+    "surfaceId": "ground",
+    "heightRange": [2.49, 3.29]
+   }
+  },
+  "field-shade": {
+   "kind": "shade",
+   "level": 14,
+   "role": "C2",
+   "look": [42, 48],
+   "site": {
+    "xy": [57.4, 43.6],
+    "surfaceId": "ground",
+    "heightRange": [4.6, 5.4]
+   }
+  },
+  "field-human": {
+   "kind": "human",
+   "level": 14,
+   "role": "C2",
+   "look": [44, 50],
+   "site": {
+    "xy": [60.6, 46.8],
+    "surfaceId": "ground",
+    "heightRange": [4.57, 5.37]
+   }
+  },
+  "haulcart-2": {
+   "kind": "minecart",
+   "level": 14,
+   "role": "D1",
+   "look": [96, 53],
+   "site": {
+    "xy": [112.6, 48],
+    "surfaceId": "ground",
+    "heightRange": [6.09, 6.89]
+   }
+  },
+  "market-guard": {
+   "kind": "sealGuard",
+   "level": 14,
+   "role": "D1",
+   "look": [92, 56],
+   "site": {
+    "xy": [106.6, 57],
+    "surfaceId": "ground",
+    "heightRange": [5.3, 6.1]
+   }
+  },
+  "market-ghost": {
+   "kind": "ghost",
+   "level": 14,
+   "role": "D1",
+   "look": [90, 58],
+   "site": {
+    "xy": [101.6, 60.6],
+    "surfaceId": "ground",
+    "heightRange": [5.3, 6.1]
+   }
+  }
+ },
+ "spawnSites": {
+  "from-river/0": {
+   "kind": "sealGuard",
+   "level": 14,
+   "role": "S1",
+   "site": {
+    "xy": [27.4, 70.8],
+    "surfaceId": "ground",
+    "heightRange": [-0.13, 0.67]
+   }
+  },
+  "from-river/1": {
+   "kind": "ghost",
+   "level": 14,
+   "role": "S1",
+   "site": {
+    "xy": [30.6, 65],
+    "surfaceId": "ground",
+    "heightRange": [0.33, 1.13]
+   }
+  },
+  "from-river/2": {
+   "kind": "sealArcher",
+   "level": 14,
+   "role": "S1",
+   "site": {
+    "xy": [24.4, 66.4],
+    "surfaceId": "ground",
+    "heightRange": [-0.23, 0.57]
+   }
+  },
+  "from-river/3": {
+   "kind": "shade",
+   "level": 14,
+   "role": "S1",
+   "site": {
+    "xy": [33, 73],
+    "surfaceId": "ground",
+    "heightRange": [0.04, 0.84]
+   }
+  },
+  "from-street/0": {
+   "kind": "sealGuard",
+   "level": 14,
+   "role": "S2",
+   "site": {
+    "xy": [118.4, 42.4],
+    "surfaceId": "ground",
+    "heightRange": [6.81, 7.61]
+   }
+  },
+  "from-street/1": {
+   "kind": "sealGuard",
+   "level": 14,
+   "role": "S2",
+   "site": {
+    "xy": [121, 46.8],
+    "surfaceId": "ground",
+    "heightRange": [6.6, 7.4]
+   }
+  },
+  "from-street/2": {
+   "kind": "sealArcher",
+   "level": 14,
+   "role": "S2",
+   "site": {
+    "xy": [122.6, 41],
+    "surfaceId": "ground",
+    "heightRange": [6.77, 7.57]
+   }
+  },
+  "from-street/3": {
+   "kind": "ghost",
+   "level": 14,
+   "role": "S2",
+   "site": {
+    "xy": [115, 46.6],
+    "surfaceId": "ground",
+    "heightRange": [6.28, 7.08]
+   }
+  }
+ },
+ "waveSites": {},
+ "triggerRadii": {},
+ "rest": {
+  "locationId": "rest-act3-01",
+  "center": [22, 106],
+  "z": -1.4
+ }
+}

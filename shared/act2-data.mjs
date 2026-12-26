@@ -35,7 +35,7 @@ export const act2Plans=chapters=>Object.fromEntries(Object.entries(chapters).map
 export function applyAct2Contracts(contracts,chapters){
   return contracts.map(row=>{
     const own=chapters[row.id];
-    return own?{...row,name:own.name??row.name,steps:own.steps,...own.contract}:row;
+    return own?{...row,name:own.name??row.name,steps:own.steps,objective:'act2',...own.contract}:row;
   });
 }
 export function applyAct2Narrative(catalogue,chapters){

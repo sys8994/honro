@@ -399,7 +399,7 @@ function builder(grotto,bodyStyles=new Map(),cliffStyles=new Map()) {
     }
     group.triangleIds.push(triangleId??`${id}/${kind}/${Number(landable)}/${group.triangleIds.length}`);
     group.points.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]);
-    if (!material||kind==='prop') return;
+    if (!material||kind==='prop'||kind==='terrainBody'&&surfaceId.includes('/solid/')) return;
     // Closed body rock bypasses the heightmap's XY paint/fan lattice.
     const renderKey=kind==='terrainBody'?'bodyRock':material;
     const rendered=surfaces[renderKey]??=[],fields=surfaceFields[renderKey]??=[];
@@ -800,7 +800,7 @@ const sceneryCache=new WeakMap();
 function addScenery(mesh,placed,prop,grid){
   const {material,support}=prop.physical;
   for(const [i,rings] of sceneryHulls(placed,prop,grid).entries())
-    addSceneryHull(mesh,placed,material,rings,i,support===true);
+    addSceneryHull(mesh,placed,material,rings,i,support===true,placed.floor?'terrainBody':'prop');
 }
 function cachedSceneryFaces(placed,prop,grid){
   let faces=sceneryCache.get(placed);
@@ -813,7 +813,9 @@ function cachedSceneryFaces(placed,prop,grid){
   return faces;
 }
 
-function addSceneryHull(mesh,p,material,rings,index,topSupport) {
+// `floor:true` on a placement makes its hulls closed bodies one can walk on, under
+// and against, like the rock: a town wall, a stair, a quay. Their look is the prop's.
+function addSceneryHull(mesh,p,material,rings,index,topSupport,kind='prop') {
   // Keep transformed convex hulls closed with sub-millimetre grid precision.
   rings=rings.map(ring=>ring.map(vertex=>vertex.map(value=>Math.round(value*1e4)/1e4)));
   const id=p.id,surfaceId=`${id}/solid/${index}`,base=rings[0],roof=rings.at(-1),count=base.length;
@@ -821,13 +823,13 @@ function addSceneryHull(mesh,p,material,rings,index,topSupport) {
     const low=rings[i-1],high=rings[i];
     for(let j=0;j<count;j++){
       const k=(j+1)%count;
-      mesh.triangle('prop',id,surfaceId,false,[low[j],low[k],high[k]],material,null,`${surfaceId}/side/${i}/${j}/0`);
-      mesh.triangle('prop',id,surfaceId,false,[low[j],high[k],high[j]],material,null,`${surfaceId}/side/${i}/${j}/1`);
+      mesh.triangle(kind,id,surfaceId,false,[low[j],low[k],high[k]],material,null,`${surfaceId}/side/${i}/${j}/0`);
+      mesh.triangle(kind,id,surfaceId,false,[low[j],high[k],high[j]],material,null,`${surfaceId}/side/${i}/${j}/1`);
     }
   }
   for(let i=1;i<count-1;i++){
-    mesh.triangle('prop',id,surfaceId,topSupport,[roof[0],roof[i],roof[i+1]],material,null,`${surfaceId}/top/${i}`);
-    mesh.triangle('prop',id,surfaceId,false,[base[0],base[i+1],base[i]],material,null,`${surfaceId}/base/${i}`);
+    mesh.triangle(kind,id,surfaceId,topSupport,[roof[0],roof[i],roof[i+1]],material,null,`${surfaceId}/top/${i}`);
+    mesh.triangle(kind,id,surfaceId,false,[base[0],base[i+1],base[i]],material,null,`${surfaceId}/base/${i}`);
   }
 }
 
@@ -921,7 +923,7 @@ function resolveCteSupport({vegetationPose,terrainPose,projectileHull,blockingHe
       });
       check(near,id,`wrong cliff socket height or direction at (${px}, ${py})`);
     }
-  } else check(!collision.solidAt({x:px,y:py,z}),id,'airborne anchor lies inside terrain');
+  } else check(row.floor||!collision.solidAt({x:px,y:py,z}),id,'airborne anchor lies inside terrain');
   return {...row,z,radius,blocksMovement:isSolid,blocksProjectile:isSolid,
     ...(prop?{visual:doodadVisual(prop,scale,row)}:{}),...(foundations?{foundations}:{})};
 }
@@ -1530,6 +1532,9 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache,adaptiveSta
     if(memo)for(const [key,faces] of cachedSceneryFaces(p,prop,grid))mesh.collision.set(key,faces);
     else addScenery(mesh,p,prop,grid);
   }
+  const floors=placements.filter(p=>p.floor&&p.blocksProjectile);
+  if(floors.length)cte.terrainBodyIds=[...cte.terrainBodyIds??[],...floors.map(p=>p.id),
+    ...floors.flatMap(p=>[...mesh.collision.values()].filter(s=>s.id===p.id&&s.kind==='terrainBody'&&s.landable).map(s=>s.surfaceId))];
   const zones=environmentZones([...bodies,...volumes],mesh.collision.values());
   const packet={version:2,cte,metersPerCell:m,bounds,cameraBounds,connectors:[],bridges:[],falls,placements,
     ...(zones.length?{environmentZones:zones}:{}),

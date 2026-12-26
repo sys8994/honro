@@ -6837,5 +6837,101 @@ export const actorGeometryMetadata={
       }
     },
     "model": "drowned"
+  },
+  "haul_cart": {
+    "version": 1,
+    "profile": "minecart",
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "envelope": [
+      0.04,
+      1.4,
+      0.4,
+      0.42
+    ],
+    "effectCenter": 0.66,
+    "downAxis": [
+      1,
+      0,
+      0
+    ],
+    "source": "tools/character-pipeline/act2_rigid.mjs",
+    "sockets": {
+      "source": "HPX aim origin"
+    },
+    "legacyAttackProxy": true,
+    "asset": "topview/assets/characters3d/haul_cart.glb",
+    "downed": {
+      "groundOffset": -0.001106,
+      "groundOffsets": [
+        0,
+        0,
+        0,
+        0,
+        0.000127,
+        0.001002,
+        0.006737,
+        0.017716,
+        0.029869,
+        0.035687,
+        0.028102,
+        0.012517,
+        -0.003025,
+        -0.005091,
+        -0.006344,
+        -0.005327,
+        -0.003696,
+        -0.000685,
+        0.001516,
+        0.001288,
+        0.000339,
+        -0.000976,
+        -0.002266,
+        -0.002694,
+        -0.002365,
+        -0.001682,
+        -0.001087,
+        -0.000906,
+        -0.000925,
+        -0.001003,
+        -0.001111,
+        -0.001217,
+        -0.00126,
+        -0.001225,
+        -0.001169,
+        -0.00112,
+        -0.001106
+      ],
+      "parts": [
+        [
+          0,
+          -0.46,
+          0.36,
+          0.3
+        ],
+        [
+          0,
+          -0.02,
+          0.42,
+          0.32
+        ],
+        [
+          0,
+          0.44,
+          0.36,
+          0.3
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/haul_cart.glb",
+        "sha256": "835dcb4e9b29b4cc2a47a0ac018b0db86ad415134df1d809f7c1f8dbf383c30a",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "model": "haul_cart"
   }
 };

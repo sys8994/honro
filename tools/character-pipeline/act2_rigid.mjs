@@ -13,7 +13,7 @@ const wave=(t,k=1,p=0)=>Math.sin((t*k+p)*TAU),bump=t=>Math.sin(Math.PI*clamp(t))
 const ring=(t,k,d=4)=>Math.sin(t*k*TAU)*Math.exp(-d*t);
 
 /* ------------------------------------------------------------------ cart */
-async function minecart(){
+async function minecart({household=false}={}){
   const sheet=await atlas(1024,[['wood',0,0,512,1024,{saturation:.72,brightness:.74}],['stone',512,0,512,512,{saturation:.5,brightness:.92}],
     ['iron',512,512,512,512,{saturation:.35,gain:[.62,.54,.50],lift:[8,3,0]}]]);
   const g=new Rig('minecart',sheet,41),r=rng(5);
@@ -66,9 +66,19 @@ async function minecart(){
     g.stick(n,'wood',[[x+s*.045,.25-.17,z+.07],[x+s*.045,.25+.17,z-.07]],[.017,.036],{up:[0,0,1],tint:dark.map(v=>v*1.3)});
     g.turn(n,'iron',[[-.075,.052],[.075,.052]],8,{at,axis:'x',tint:rust});
   }
+  // 읍성의 짐수레: what one house owned, wrapped and tied, a wooden tag on each.
+  if(household){
+    const wrap=(x,y,z,s,k,turn)=>{const flat=([a,b,c])=>[a,b,c],h=s*.72,e=.30;
+      g.turn('load','stone',[[y-h*.5,s*.36],[y-h*.40,s*.47],[y,s*.52],[y+h*.40,s*.46],[y+h*.52,s*.20]],12,{at:[x,0,z],phase:turn,faceted:false,tint:[k*1.02,k*.92,k*.74],
+        shape:([px,py,pz])=>flat([x+Math.sign(px-x)*Math.abs((px-x)/(s*.52))**(1-e)*s*.52,py,z+Math.sign(pz-z)*Math.abs((pz-z)/(s*.52))**(1-e)*s*.46])});
+      for(const [ux,uz] of [[1,0],[0,1]])g.cord('load',curve([[x-ux*s*.53,y,z-uz*s*.48],[x-ux*s*.42,y+h*.45,z-uz*s*.38],[x,y+h*.56,z],[x+ux*s*.42,y+h*.45,z+uz*s*.38],[x+ux*s*.53,y,z+uz*s*.48]],.12),.011,{tint:[.36,.30,.21]});
+      g.stick('load','wood',[[x+.02,y+h*.10,z+s*.50],[x+.03,y-h*.26,z+s*.54]],[.032,.006],{up:[0,0,1],tint:[1.6,1.4,1.05]});};
+    for(const [x,y,z,s,k,t] of [[-.20,.90,.34,.42,.95,.1],[.22,.92,.30,.40,.76,.4],[-.22,.92,-.14,.44,.82,.2],[.22,.90,-.20,.42,1.02,.6],[-.02,.90,-.50,.36,.74,.3],[-.04,1.22,.14,.42,.88,.5],[.10,1.20,-.26,.36,.70,.1],[.02,1.47,-.02,.30,.96,.7]])wrap(x,y,z,s,k,t);
+  }else{
   // Ore: dark lumps, shouldered up to the front.
   for(const [x,y,z,s,k] of [[-.20,.93,.30,.25,1],[.20,.95,.18,.27,.82],[-.05,1.05,-.02,.27,1.12],[-.27,.92,-.20,.22,.7],[.25,.90,-.28,.23,.95],[.02,.90,-.45,.22,.8],[.05,.92,.46,.17,1.2],[-.30,.95,.02,.17,1.05]])
     g.lump('load','stone',[x,y,z],[s,s*.82,s],{tint:[.66*k,.64*k,.66*k]});
+  }
   // What drives it: old hauling cord grown through the boards, its end trailing.
   g.cord('core',curve([[.10,.70,.50],[.05,.66,.66],[-.16,.60,.70],[-.36,.55,.62],[-.48,.60,.42],[-.53,.80,.18],[-.44,1.00,.10],[-.20,1.18,.02],[.12,1.20,-.10],[.42,1.04,-.12],[.545,.82,-.20],[.47,.58,-.36],[.40,.48,-.52],[.18,.55,-.68],[0,.62,-.70]],.07),.021);
   g.cord('core',curve([[-.06,.64,.52],[.10,.58,.68],[.30,.66,.70],[.49,.78,.58],[.56,.90,.30],[.44,1.02,.22],[.16,1.17,.20],[-.18,1.08,.36],[-.40,.99,.36],[-.52,.86,.40],[-.46,.60,.50],[-.33,.40,.60]],.07),.017);
@@ -113,7 +123,7 @@ async function minecart(){
     return b;
   };
   return {rig:g,pose,manifest:{creatureFamily:'frame',strideM:.9,rolling:{bones:wheels.map(w=>w[0]),radius:.25}},
-    envelope:[.04,1.08,.40,.42],center:.55,downed:[[0,-.46,.36,.30],[0,-.02,.42,.32],[0,.44,.36,.30]]};
+    envelope:household?[.04,1.40,.40,.42]:[.04,1.08,.40,.42],center:household?.66:.55,downed:[[0,-.46,.36,.30],[0,-.02,.42,.32],[0,.44,.36,.30]]};
 }
 
 /* ----------------------------------------------------------------- wheel */
@@ -258,7 +268,7 @@ async function stoneLantern(){
     envelope:[.04,1.50,.30],center:.98,downed:[[0,0,.20,.20],[.32,0,.24,.20],[.66,.02,.26,.24],[.98,.03,.28,.26]]};
 }
 
-const BUILD={minecart,waterwheel,stoneLantern};
+const BUILD={minecart,waterwheel,stoneLantern,haul_cart:()=>minecart({household:true})};
 const args=process.argv.slice(2),out=args.includes('--out')?args[args.indexOf('--out')+1]:null;
 const kinds=args.filter((a,i)=>BUILD[a]&&args[i-1]!=='--out');
 for(const kind of kinds.length?kinds:Object.keys(BUILD)){
@@ -269,7 +279,7 @@ for(const kind of kinds.length?kinds:Object.keys(BUILD)){
   if(out)continue;
   // One short read-modify-write: the manifest is shared.
   const path=new URL('topview/assets/characters3d/manifest.json',root),all=JSON.parse(readFileSync(path,'utf8'));
-  all[kind]={geometry:{version:1,profile:kind,root:[0,0,0],envelope,effectCenter:center,downAxis:[1,0,0],
+  all[kind]={geometry:{version:1,profile:kind==='haul_cart'?'minecart':kind,root:[0,0,0],envelope,effectCenter:center,downAxis:[1,0,0],
     source:'authored with the model, metres, foot-relative',sockets:{source:'HPX aim origin'},legacyAttackProxy:true,asset,downed:{parts:downed}},
     source:'tools/character-pipeline/act2_rigid.mjs',glb:asset,glbSha256:made.sha256,triangles:made.triangles,clips:CLIPS,...manifest};
   writeFileSync(path,JSON.stringify(all,null,2)+'\n');

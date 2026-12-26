@@ -38,14 +38,14 @@ export function planter({plan,land,doodads,onRock,rects}){
     return {...(vegetationProfile(asset)&&{slopeAdapt:true}),...(loose.has(asset)&&t>0?{zOffset:-round(.27*scale*Math.min(1,t))}:{})};
   };
   let serial=0;
-  function scatter({id='wild'+(++serial),of,step=2.4,density=1,scale=[.8,1.35],way=[.6,99],slope=[0,38],wet=[.6,99],deep=1.6,wall=[-99,99],roofed,margin=4,gap=.15,veil=true,limit=600}){
+  function scatter({id='wild'+(++serial),of,step=2.4,density=1,scale=[.8,1.35],way=[.6,99],slope=[0,38],wet=[.6,99],deep=1.6,wall=[-99,99],roofed,margin=4,gap=.15,veil=true,limit=600,where}){
     const s0=(seed+seedOf(id))%99991,kinds=(Array.isArray(of)?of.map(r=>Array.isArray(r)?r:[r,1]):Object.entries(of)).filter(([name])=>doodads[name]),sum=kinds.reduce((a,[,b])=>a+b,0);
     const {ox,oy,w,h,cell}=land;let count=0;if(!kinds.length)return 0;
     const x0=Math.max(ox+2,px0-margin),x1=Math.min(ox+w*cell-2,px1+margin),y0=Math.max(oy+2,py0-margin),y1=Math.min(oy+h*cell-2,py1+margin);
     for(let j=0;y0+j*step<y1;j++)for(let i=0;x0+i*step<x1;i++){
       if(count>=limit)return count;
       const x=x0+(i+.5+(hash(i,j,s0+1)-.5)*.95)*step,y=y0+(j+.5+(hash(i,j,s0+2)-.5)*.95)*step;
-      if(x>=x1||y>=y1)continue;
+      if(x>=x1||y>=y1||where&&!where(x,y))continue;
       const a=about(x,y),want=typeof density==='function'?density(x,y,a):density;
       if(hash(i,j,s0+3)>want)continue;
       if(a.way<way[0]||a.way>way[1]||a.slope<slope[0]||a.slope>slope[1]||a.wet<wet[0]||a.wet>wet[1]||a.deep<deep||a.wall<wall[0]||a.wall>wall[1]||roofed!==undefined&&a.roofed!==roofed)continue;

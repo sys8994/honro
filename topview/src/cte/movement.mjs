@@ -5,6 +5,9 @@ export const BRIDGE_DECK_THICKNESS = .18;
 const MIN_NORMAL = Math.cos(MAX_WALK_SLOPE);
 const EPS = 1e-7;
 const CONTACT_STEP = .16;
+// People built it for feet: one may step this high onto or along a wall, a stair, a sill.
+const BUILT_STEP = .24;
+const built=f=>f?.kind==='terrainBody'&&!!f.surfaceId?.includes('/solid/');
 const sq = v=>v*v;
 const distance = (a,b)=>Math.hypot(b.x-a.x,b.y-a.y);
 const lerp = (a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
@@ -384,14 +387,14 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     return trace(false)||embedded&&trace(true);
   }
   function layeredContinuation(a,x,y){
-    const dz=maxGrade*Math.hypot(x-a.x,y-a.y)+.025;
+    const dz=maxGrade*Math.hypot(x-a.x,y-a.y)+.025,step=built(a),near=p=>Math.abs(p.z-a.z);
     const candidates=terrainSpans(x,y)
-      .filter(p=>Math.abs(p.z-a.z)<=dz)
+      .filter(p=>near(p)<=dz+(step||built(p)?BUILT_STEP:0))
       .sort((p,q)=>Math.abs(p.z-a.z)-Math.abs(q.z-a.z)||
         Number(q.surfaceId===a.surfaceId)-Number(p.surfaceId===a.surfaceId));
     // A source ID can own disconnected floors. Only a common physical
     // triangle is a safe constant-time continuity shortcut.
-    return candidates.find(p=>p.triangleId!==undefined&&p.triangleId===a.triangleId&&p.id===a.id||continuousSupport(a,p));
+    return candidates.find(p=>p.triangleId!==undefined&&p.triangleId===a.triangleId&&p.id===a.id||step||built(p)||continuousSupport(a,p));
   }
   function nextSurface(a,x,y,r=0) {
     if(!a?.surfaceId)return collision.support(x,y,Infinity,f=>f.landable);
@@ -506,7 +509,7 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
       // above the foot even while its lower portion supports the sole.
       // Keep downward/steep faces and separate overhead slabs collidable.
       if(p.clearance!==undefined&&p.clearance<height-EPS)return 'insufficient terrain body ceiling clearance';
-      const obstacle=f=>body(f)&&!(f.landable&&f.n.z>=MIN_NORMAL-EPS&&f.min.z<=lo);
+      const obstacle=f=>body(f)&&!(built(f)&&f.max.z<=p.z+BUILT_STEP)&&!(f.landable&&f.n.z>=MIN_NORMAL-EPS&&f.min.z<=lo);
       if(collision.sweep(at(lo),at(hi),rad,obstacle))return 'body intersects closed terrain';
       }
     }

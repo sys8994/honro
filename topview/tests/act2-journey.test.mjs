@@ -41,7 +41,7 @@ function read(plan){
       if(verb==='done')done.add(v);
       if(verb==='wake'||verb==='dispel')list(v).forEach(id=>groups.add(id));
       if(verb==='free'||verb==='halt'||verb==='leave')list(v).forEach(id=>units.add(id));
-      if(verb==='walk'||verb==='gather'){list(v.units).forEach(id=>units.add(id));at.add(v.to);}
+      if(verb==='walk'||verb==='gather'){list(v.units).forEach(id=>units.add(id));at.add(v.to);if(v.then)flags.add(v.then);}
       if(verb==='follow'){list(v.units).forEach(id=>units.add(id));units.add(v.to);}
       if(verb==='stance')list(v.units).forEach(id=>units.add(id));
       if(verb==='enter'){list(v.units??v).forEach(id=>units.add(id));if(v.at)at.add(v.at);}

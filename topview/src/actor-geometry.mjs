@@ -21,9 +21,9 @@ const namedModels={
 // them is never three of the same: 1 a woman, 2 a man, 3 an elder, and round again.
 const caveResidents=['npc_cave_elder','npc_cave_woman','npc_cave_man'];
 // The walled town's people go by what they are: soldier-1, porter-2, townsman-3, townswoman-4.
-const townsfolk={soldier:'npc_soldier',porter:'npc_porter',townsman:'npc_townsman',townswoman:'npc_townswoman',towngirl:'npc_child_shod',townelder:'npc_cave_elder'};
+const townsfolk={soldier:'npc_soldier',porter:'npc_porter',townsman:'npc_townsman',townswoman:'npc_townswoman',towngirl:'npc_child_shod',townelder:'npc_cave_elder',haulcart:'haul_cart'};
 function caveResident(id){
-  const town=/^(soldier|porter|townsman|townswoman|towngirl|townelder)-/.exec(id??'')?.[1];
+  const town=/^(soldier|porter|townsman|townswoman|towngirl|townelder|haulcart)-/.exec(id??'')?.[1];
   if(town)return townsfolk[town];
   const number=/^cave-resident-(?:.*?)(\d+)$/.exec(id??'')?.[1];
   if(number)return caveResidents[number%3];

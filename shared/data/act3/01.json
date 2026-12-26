@@ -1,0 +1,82 @@
+{
+ "stage": 21,
+ "name": "성문 아래",
+ "steps": [
+  {"id":"pinned","kind":"rescue","label":"수레에 깔린 사람","title":"문턱에 갇힌 사람들","target":"townsman-1","spirit":"haulcart-1","parallelGroup":"people","verb":{"occultist":"수레에서 혼 떼어내기","any":"수레 밑에서 끌어내기"},"effects":[{"stance":{"units":["townsman-1"]}},{"walk":{"units":["townsman-1"],"to":"safe","speed":0.8}},{"walk":{"units":["npc-gwakjin"],"to":"gate-front","then":"met","speed":1.5}}]},
+  {"id":"ditch","kind":"rescue","label":"도랑에 숨은 사람","title":"문턱에 갇힌 사람들","target":"townswoman-1","spirit":"ditch-ghost","parallelGroup":"people","verb":{"occultist":"혼 떼어내기","any":"손 잡아 주기"},"effects":[{"stance":{"units":["townswoman-1"]}},{"walk":{"units":["townswoman-1"],"to":"safe","speed":1.3}}]},
+  {"id":"elder","kind":"rescue","label":"성벽 밑의 노인","title":"문턱에 갇힌 사람들","target":"townelder-1","spirit":"field-shade","parallelGroup":"people","verb":{"occultist":"혼 떼어내기","any":"부축하기"},"effects":[{"stance":{"units":["townelder-1"]}},{"walk":{"units":["townelder-1"],"to":"safe","speed":1}}]},
+  {"id":"inside","kind":"escort","label":"성문 안","title":"성문 안으로","units":["townsman-1","townswoman-1","townelder-1"],"at":"safe","radius":5,"effects":[{"set":"emptied"},{"gather":{"units":["townsman-1","townswoman-1","townelder-1"],"to":"safe"}}]},
+  {"id":"armour","kind":"interact","label":"쓰러진 갑주","title":"문 안에 쓰러진 갑주","verb":"투구 들추기","range":3.2,"free":true},
+  {"id":"out","kind":"reach","label":"관아로 가는 길","title":"관아 문서고로","at":"out","radius":3.6}
+ ],
+ "uses": [],
+ "traces": {},
+ "units": [
+  {"id":"npc-gwakjin","name":"곽진","hp":999,"h":96,"r":20},
+  {"id":"soldier-1","name":"읍성 병사","hp":999,"h":94,"r":20},
+  {"id":"soldier-2","name":"읍성 병사","hp":999,"h":94,"r":20},
+  {"id":"townsman-1","name":"깔린 사람","hp":300,"h":92,"r":20,"protect":true,"traits":{"tvStance":"Sit"}},
+  {"id":"townswoman-1","name":"도랑에 숨은 사람","hp":280,"h":90,"r":19,"protect":true,"traits":{"tvStance":"Kneel"}},
+  {"id":"townelder-1","name":"성벽 밑의 노인","hp":260,"h":88,"r":19,"protect":true,"traits":{"tvStance":"Sit"}}
+ ],
+ "rules": [
+  {"id":"behind","when":{"any":[{"done":["pinned","ditch"]},{"done":["pinned","elder"]},{"done":["ditch","elder"]},{"round":7}]},"do":[{"spawn":"from-river"},{"say":"behind"}]},
+  {"id":"carried","when":{"flag":"met"},"do":[{"walk":{"units":["npc-gwakjin"],"to":"gate-inner","speed":0.9}}]},
+  {"id":"threshold","when":{"near":"gate-inner","r":5},"do":[{"say":"threshold"}]},
+  {"id":"street","when":{"done":"armour"},"do":[{"wake":["market-guard","haulcart-2","market-ghost"]},{"spawn":"from-street"}]},
+  {"id":"wall-top","now":true,"when":{"near":"wall-south","r":3.4},"do":[{"say":"wall-top"}]},
+  {"id":"tower","now":true,"when":{"near":"tower-look","r":3.6},"do":[{"say":"tower"}]}
+ ],
+ "lost": "성문 앞의 사람을 잃었습니다.",
+ "contract": {},
+ "narrative": {
+  "rest": {
+   "place": {"restName":"읍성 앞 나루터","restDescription":"굴을 나온 사람들은 이레를 걸어 강가에 닿았다. 나루에는 배가 한 척도 없었다."},
+   "arrival": [["서술","굴을 나온 사람들은 이레를 걸어 강가에 닿았다. 나루에는 배가 한 척도 없었다."],["휘겸","저 성에 아는 군관이 있소. 문서고도 있고. 저문골이 어딘지 적힌 데가 있다면 저기요."],["소단","연기가 안 나요. 저녁때인데."]],
+   "camp": [["서술","담허는 베껴 온 표식을 불빛에 비추어 보았다. 저문골, 세 글자였다."],["담허","아는 이가 하나도 없다니. 산 하나 너머인데."],["휘겸","모르는 게 아니라 말을 안 하는 걸 수도 있소."]],
+   "talk": {
+    "archer": [["설오","강바람이 옆에서 붑니다. 성벽 위는 더하겠지요. 거기서 쏘는 쪽도 마찬가지일 겁니다."]],
+    "mage": [["담허","수레 밑을 보게. 사람을 빼내기 전엔 크게 터뜨리지 말고."]],
+    "knight": [["휘겸","곽진이라 하오. 술은 약하고 고집은 세오. 문을 두고 달아날 사람은 아니오."]],
+    "occultist": [["소단","수레에 붙은 혼은 앞밖에 못 봐요. 달리기 시작하면 저도 못 멈춘대요."]]
+   }
+  },
+  "goal": "성문 앞에 갇힌 사람들을 안으로 들인다",
+  "guide": "",
+  "storySummary": "들린 수레와 빈 갑주들이 읍성의 서문을 막고 있었다. 일행은 군관 곽진과 함께 세 사람을 성문 안으로 들였다. 쓰러진 갑주에는 지금의 수비대가 쓰지 않는 옛 문장이 있었다. 옛 수로로 내려간 병사들은 돌아오지 않았다. 관아 문서고에 옛길 지도가 있다고 한다.",
+  "narration": ["해가 성벽에 걸려 있었다. 문은 열려 있는데 아무도 드나들지 않았다."],
+  "failure": [["휘겸","물러서시오. 문은 아직 열려 있소. 길을 다시 잡읍시다.",{"portraitExpression":"emotion.concern"}]],
+  "story": [
+   ["곽진","문턱에 사람이 깔렸다! 수레를 세워라!"],
+   ["휘겸","곽진! 다친 사람을 맡아 주시오.",{"direction":"look:knight/point"}],
+   ["곽진","휘겸? 저 갑주까지 움직이오. 문 안쪽은 내가 지키겠소."],
+   ["설오","바퀴 아래에 사람이 있습니다. 수레 뒤쪽은 비었습니다.",{"direction":"look:archer/point"}],
+   ["소단","도랑에도 있어요. 성벽 밑에도요. 숨을 참고 있어요.",{"direction":"look:occultist/inspect"}]
+  ],
+  "events": {
+   "behind": [["곽진","강 쪽에서 더 온다! 문턱을 비워라, 부상자가 지나간다!"]],
+   "threshold": [["병사","어서 드시오. 문은 못 닫소. 빗장이 안에서 뜯겼소."]],
+   "wall-top": [["설오","여기서는 수레가 내려갈 길이 전부 보입니다."]],
+   "tower": [["서술","해는 강 건너 산에 반쯤 들어가 있었다. 들에는 거두지 않은 벼가 그대로 서 있었다."],["소단","저희 저 산에서 온 거죠."],["휘겸","저 뒤의 뒤요."]],
+   "trace-dragon": [["서술","홍예 천장에 용이 그려져 있었다. 눈 하나는 새로 칠했고, 하나는 칠하다 만 채였다."]],
+   "trace-spoons": [["소단","숟가락이 다섯 개예요. 한 끈에 묶여 있어요."],["휘겸","고물전에서 받은 모양이오. 값은 안 매겼군."]],
+   "trace-tags": [["설오","짐표입니다. 보낸 곳은 적혀 있는데, 받는 곳이 전부 비었습니다."]],
+   "trace-grate": [["담허","쇠살이 안에서 밖으로 휘었네. 물이 민 건 아니야."]]
+  },
+  "beats": {
+   "pinned": [["곽진","지금이다. 다친 사람부터 안으로!"]],
+   "ditch": [["도랑에 숨은 사람","아이들은 다 들어갔어요. 저만 늦었어요."]],
+   "elder": [["성벽 밑의 노인","저 갑옷들, 나 어릴 때도 창고에 있었어. 그때는 가만히 있었지."]],
+   "inside": [["곽진","다 들어왔소?"],["휘겸","그렇소. 이 앞에서는 더 쓰러진 사람이 없소."]],
+   "armour": [
+    ["설오","저 갑주는 안이 비어 있습니다.",{"direction":"look:archer/inspect"}],
+    ["휘겸","빈 갑주가 제 발로 걸었소. 이 문장도 당신 부대 것이오?",{"direction":"look:knight/inspect"}],
+    ["곽진","아니오. 우리 병사들은 저 문장을 쓰지 않소."],
+    ["담허","몸 없이 갑주에 붙어 있었군."],
+    ["곽진","수로에 보낸 병사들도 소식이 끊겼소. 관아 문서고에 옛길 지도가 있소."],
+    ["휘겸","문은 맡기겠소. 아래로 내려갈 길을 찾아보리다."]
+   ]
+  },
+  "outro": [["서술","등 뒤에서 병사들이 문짝에 통나무를 괴었다. 거리에 불이 하나씩 꺼졌다."],["설오","불을 끄는군요."],["휘겸","저들이 불을 보고 오는 걸 아는 거요."]]
+ }
+}

@@ -87,7 +87,7 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
     /** A thing in two states at one place: before the flag, and after it. */
     twin(id,[before,after],at,{flag=id,...o}={}){k.prop(id,before,at,{...o,state:{flag,is:false}});return k.prop(id+'-after',after,at,{...o,state:{flag,is:true}});},
     /** One great work in parts, all on the same origin at height z: {name:[asset,{flag,is}?]}. The first part carries the id. `stand`: its tops are floors for sites that give a z. */
-    work(id,at,z,parts,{stand,calm=3.4,...o}={}){if(!land)plan.calm.push([at[0],at[1],calm]);if(stand)stood.push(...Object.keys(parts).map((name,i)=>(i?name:id)+'/solid/'));Object.entries(parts).forEach(([name,[asset,state,more]],i)=>k.prop(i?name:id,asset,at,{...o,...more,pad:false,airborne:true,z:round(z+.01+(more?.lift??0)),part:id,...(state&&{state})}));return k;},
+    work(id,at,z,parts,{stand,floor,calm=3.4,...o}={}){if(!land)plan.calm.push([at[0],at[1],calm]);if(stand||floor)stood.push(...Object.keys(parts).map((name,i)=>(i?name:id)+'/solid/'));Object.entries(parts).forEach(([name,[asset,state,more]],i)=>k.prop(i?name:id,asset,at,{...o,...more,pad:false,airborne:true,z:round(z+.01+(more?.lift??0)),part:o.part??id,...(floor&&{floor:true}),...(state&&{state})}));return k;},
     /** One thing on the wall or ceiling face nearest to [x,y,z]. */
     mount(id,asset,at,o={}){if(!doodads[asset]){missing.push(`${asset} (${id})`);return k;}hangs.push({id,asset,at,reach:4,...o});return k;},
     /** Many: {of, count, scale, on:bodyId, where(x,y,z)->0..1}. */
