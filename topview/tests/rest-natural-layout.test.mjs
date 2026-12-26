@@ -197,6 +197,8 @@ test('tree play requires Sodan standing, a clear route and a playful visit',()=>
 
 test('a camp under a roof stands on its own floor',async()=>{
   const data=await packet(4),open=createWorldCombat(cteCampaignMap(data,data.campaign.manifest),data);
+  // A long road out climbs far above the camp; a cave camp leaves by its own floor.
+  delete data.campaign.rest.route;
   const cast=['archer','mage','knight','occultist'],site=placeMapRest(data,open,cast);
   const z=site.campfire.z,roof=z+7;
   // Rock over everything, walkable on top: what a cave's upper level looks like.

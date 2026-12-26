@@ -65,10 +65,10 @@ function slabTrim(length,width,datum,quad){
   let last=row(0);
   for(let i=1;i<=n;i++){
     const now=row(i);
-    for(let j=0;j<6;j++)quad('slab-'+i+'-'+j,[last[j],now[j],now[j+1],last[j+1]].toReversed(),'caveTrimStone');
-    // The top beyond the deck, so its edge is stone and not a drawn line.
-    quad('lip-a-'+i,[last[0],datum(length*(i-1)/n,-half+.04,-.004),datum(length*i/n,-half+.04,-.004),now[0]],'caveDeckStone');
-    quad('lip-b-'+i,[datum(length*(i-1)/n,half-.04,-.004),last[6],now[6],datum(length*i/n,half-.04,-.004)],'caveDeckStone');
+    for(let j=0;j<6;j++)quad('slab',[last[j],now[j],now[j+1],last[j+1]].toReversed(),'caveTrimStone');
+    // Closed on top just under the deck: the edge beyond the deck is stone, and
+    // the air below the bridge is outside the rock.
+    quad('slab',[last[0],now[0],now[6],last[6]],'caveDeckStone');
     last=now;
   }
 }

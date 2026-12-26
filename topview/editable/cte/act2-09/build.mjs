@@ -24,6 +24,6 @@ k.anchors({start:[85,67.6],brother:[51.6,66.6],sister:[69.2,67],father:[47.6,51.
 k.actor('npc-mansu','npc-mansu',{kind:'npc',role:'mansu',look:[52.8,64.8]}).actor('npc-okbun','npc-okbun',{kind:'npc',role:'okbun',look:[68,65]}).actor('npc-gilchan','npc-gilchan',{kind:'npc',role:'gilchan',look:[62,68]});
 k.actor('soul-brother','soul-brother',{kind:'npc',role:'soul-brother',look:[50.4,67.8]}).actor('soul-sister','soul-sister',{kind:'npc',role:'soul-sister',look:[70.4,68.2]}).actor('soul-father','soul-father',{kind:'npc',role:'soul-father',look:[56,60]});
 [[57.4,45.2],[60.2,43.4],[63.6,43.8],[66.4,45.6],[61.8,42]].forEach((at,i)=>k.anchor('cave-resident-old-'+(i+1),at).actor('cave-resident-old-'+(i+1),at,{kind:'npc',role:'old-'+(i+1),look:[62,50]}));
-k.rest([14,110,8],{name:'벽 뒤의 통로',size:6});
+k.rest([14,110,8],{name:'벽 뒤의 통로',size:6,practice:false});
 k.walk('start','sister','brother','father','old-soul','mark').walk('mark','start','out').walk('father','bell-side').walk('start','rack');
 await k.build();

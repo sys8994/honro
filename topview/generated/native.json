@@ -1,6 +1,6 @@
 {
   "modules": [
-    "topview/generated/act1-data.aa9f553424238485.mjs",
+    "topview/generated/act1-data.9963824de173fbbe.mjs",
     "topview/generated/act1-title-brand.333f5091fdf6647b.mjs",
     "topview/generated/ordered-common-1.4aa3636d44c32197.mjs",
     "topview/generated/act1-title-markup.2a48b7d77e4deb71.mjs",
@@ -196,7 +196,7 @@
       "departureMode": "direct",
       "journalRole": "journal",
       "maintenanceRole": "campfire",
-      "practice": true
+      "practice": false
     },
     "20": {
       "locationId": "rest-act2-10",
@@ -280,8 +280,8 @@
     },
     "15": {
       "mapId": "act2-05-g2",
-      "elevationRevision": "cte1-a88108b39e0972df",
-      "bindingRevision": "cte-act2-610e1633d5bdc411"
+      "elevationRevision": "cte1-65ba56735fb90784",
+      "bindingRevision": "cte-act2-e823fc2c98d8bece"
     },
     "16": {
       "mapId": "act2-06-g2",
@@ -290,8 +290,8 @@
     },
     "17": {
       "mapId": "act2-07-g2",
-      "elevationRevision": "cte1-2e96baa29c3656ff",
-      "bindingRevision": "cte-act2-675421a1b8feed08"
+      "elevationRevision": "cte1-7de30482273ef8ad",
+      "bindingRevision": "cte-act2-b80bb4484bb19f95"
     },
     "18": {
       "mapId": "act2-08-g2",
@@ -1634,9 +1634,9 @@
   "expiredFiles": [],
   "files": [
     {
-      "path": "topview/generated/act1-data.aa9f553424238485.mjs",
+      "path": "topview/generated/act1-data.9963824de173fbbe.mjs",
       "bytes": 15423,
-      "sha256": "aa9f553424238485d20fb4ee3d2b94d0a9845b8b51bba7c838ad9c15c8aaf927"
+      "sha256": "9963824de173fbbe8563ef12d5bc5c30827e7ec0f4c33de948c0e8999e1ac692"
     },
     {
       "path": "topview/generated/act1-title-brand.333f5091fdf6647b.mjs",
@@ -1729,9 +1729,9 @@
       "sha256": "2f1df064079585875d4a5e04dd0fff1fd4b02a2c5fccd95ee71911319a441aa1"
     },
     {
-      "path": "topview/generated/act1-narrative.5689e1eb9f8ac021.json",
+      "path": "topview/generated/act1-narrative.36c5857891038aee.json",
       "bytes": 514911,
-      "sha256": "5689e1eb9f8ac021c5002143e33b9e063165ec1a4b91761a357daa5eab1f3410"
+      "sha256": "36c5857891038aee788e24b208d22ec94079f2c65522e72dbe8c8496b480f9cf"
     },
     {
       "path": "topview/generated/campaign-loader.5c71e5fe8e15bc4f.mjs",

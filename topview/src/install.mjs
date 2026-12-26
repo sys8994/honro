@@ -1,4 +1,3 @@
-import {fieldPreview} from './rebirth/options.mjs';
 import {assignment} from './monster-behavior.mjs';
 import {activeTargets,traceQuestGlyph,questDisplayColor} from './field-signals.mjs';
 import {bindQuestPlan,observeQuestFeedback,recallQuest,canRecallQuest,hasQuestPlan,questStartsDialogue,questArrival,questWitnessReceipt,currentQuest,questSnapshot,selectQuest} from './cte/quest-guidance.mjs';
@@ -210,9 +209,9 @@ async function loadField(id,version=defaultVersion(id),prefetch=false){
   const key=fieldKey(id,version);
   if(!prefetch){
     destination=key;
-    // Retire cold CPU packets before decoding the next large preview map.
+    // Retire cold CPU packets before decoding the next large map.
     // Keep the requested field and any live rest/battle owner for handoff.
-    if(fieldPreview(document.documentElement.dataset.honroPreview))trimFields(0);
+    trimFields(0);
   }
   if(loaded.has(key))return loaded.get(key);
   if(loading.has(key))return loading.get(key);

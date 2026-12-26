@@ -26,7 +26,7 @@
     {"id":"npc-gilchan","name":"길찬","hp":260,"h":94,"r":20,"protect":true},
     {"id":"npc-okbun","name":"옥분","hp":220,"h":90,"r":19,"protect":true},
     {"id":"npc-mansu","name":"만수","hp":240,"h":94,"r":20,"protect":true},
-    {"id":"npc-child","name":"달이","hp":160,"h":66,"r":15,"protect":true}
+    {"id":"npc-child","name":"달이","hp":220,"h":66,"r":15,"protect":true}
   ],
   "rules": [
     {"id":"cold-a","when":{"flag":"cold-a"},"do":[{"spawn":"cold-a"}]},
