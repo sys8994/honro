@@ -2,7 +2,25 @@
 const $=id=>document.getElementById(id),RANGE=260;
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const automaticKinds=new Set(['evidence','clear','hold','defeat','destroy','reach','escort','route','pacing-event','pacing-secure']);
+// Passive story sites resolve once at the actor boundary. "free" alone
+// also describes deliberate actions such as lighting a lamp.
+function observation(b,m){
+ if(!b?.honroTopview||!m||m.manualOnly)return false;
+ switch(m.action){
+ case 'readSite':case 'ledger':return true;
+ case 'authored':return !m.authoredAction&&(m.lines?.length>0||m.passive===true);
+ case 'act2':{
+  const j=G.HonroAct2Journey;
+  if(!j?.active(b))return false;
+  const row=j.steps(b).find(s=>s.id===m.id)||j.spec(b).uses?.find(s=>s.id===m.id);
+  if(!row||row.effort||row.again||row.kind&&row.kind!=='interact')return false;
+  return row.passive??['말 건네기','축 살피기','받침 살피기','획 짚어 보기','장부 펴기','다가가기','귀 대어 보기','만져 보기'].includes(row.verb);
+ }
+ default:return false;
+ }
+}
 function automaticMarker(b,m){
+ if(observation(b,m))return true;
  if(G.HonroAct23V4Stage29?.active(b)&&['stage29-boss','stage29-cover','stage29-cohort','route-exit','route-upper-exit','route-lower-exit'].includes(m?.id))return true;
  if(G.HonroAct23V4Stage30?.active(b)&&['s30-route-ready','ferry-hold','s30-evacuate','old-road'].includes(m?.id))return true;
  if(!b||!m||!['act2','act3'].includes(m.action))return false;
@@ -62,7 +80,8 @@ function linesFor(app,m){
  const cutsceneContext={marker:m.id,actor:app.engine.active?.id};
  return lines.map(([who,text,meta])=>[who,text,{...meta,cutsceneContext}]);
 }
-function use(app,m){const ok=eligibility(app,m);if(!ok.ok)return false;if(m?.action==='skillGate'){const used=app.engine.useGate();if(used){app.dirty=true;app.updateHUD(true);}refresh(app);return used;}const e=app.engine,b=e.b,hs=b.honroState,u=e.active;
+function use(app,m){const ok=eligibility(app,m);if(!ok.ok)return false;if(m?.action==='skillGate'){const used=app.engine.useGate();if(used){app.dirty=true;app.updateHUD(true);}refresh(app);return used;}return perform(app,m,false);}
+function perform(app,m,automatic){const e=app.engine,b=e.b,hs=b.honroState,u=e.active;
  if(m.action==='act5'){const used=G.HonroAct5.use(app,m);refresh(app);return used;}
  if(m.action==='act3'){const used=G.HonroAct3.use(app,m);refresh(app);return used;}
  if(m.action==='act2'){const used=G.HonroAct2.use(app,m);refresh(app);return used;}
@@ -80,12 +99,12 @@ function use(app,m){const ok=eligibility(app,m);if(!ok.ok)return false;if(m?.act
   Object.assign(u,p,{vx:0,vy:0});delete u.groundContact;delete u.moveTarget;delete u.platformDrop;
   u.moveLeft-=180;e.refreshActivation();app.dirty=true;app.updateHUD(true);refresh(app);return true;
  }
- if(m.action==='authored'){if(m.authoredAction&&G.HonroAllies.execute(app,m.authoredAction)===false)return false;m.collected=true;hs.flags['interact:'+m.id]=true;G.HonroObjectiveContributions?.interact(b,m.id,u);if(m.lines?.length)app.sayLines(m.lines);else app.event(m.label,{kind:'narration',source:'interaction:'+m.id});if(!app.checkMission(e))e.finishAction();app.dirty=true;refresh(app);return true;}
+ if(m.action==='authored'){if(m.authoredAction&&G.HonroAllies.execute(app,m.authoredAction)===false)return false;m.collected=true;hs.flags['interact:'+m.id]=true;G.HonroObjectiveContributions?.interact(b,m.id,u);if(m.lines?.length)app.sayLines(m.lines);else app.event(m.label,{kind:'narration',source:'interaction:'+m.id});if(!automatic&&!app.checkMission(e))e.finishAction();app.dirty=true;refresh(app);return true;}
  if(m.action==='ritual'){hs.ritual={active:true,holderId:u.id};hs.waterfallSight=true;const veil=b.terrain.find(t=>t.id==='waterfall-veil');if(G.HonroStage5Waterfall?.active(b))G.HonroStage5WaterGeometry.setOpen(b,true);else if(veil){veil.broken=true;b.sceneVersion++;}e.fx('ring',m.x,m.y-20,'#a5c9bd',95);const lines=hs.flags['ritual-explained']?[]:linesFor(app,m);hs.flags['ritual-explained']=true;if(lines.length)app.sayLines(lines);if(!lines.length)app.event(waterfallText(b,'담허가 물길진을 유지한다. 낙수 뒤 주박목이 드러났다.'),{kind:'narration',source:'ritual-held'});if(!app.checkMission(e))e.finishAction();app.dirty=true;refresh(app);return true;}
  if(m.action==='rescue'){const target=e.unit(m.target);G.HonroObjectiveContributions?.approach(b,m.id,[u],target,220,!!target&&!e.alive(1).some(v=>Math.abs(v.y-target.y)<=150&&Math.hypot(v.x-target.x,(v.y-target.y)*.75)<=220));}
  m.collected=true;if(m.action==='ledger')hs.ledger=true;if(m.action==='receiver'){hs.receivers=(hs.receivers||0)+1;e.fx('ring',m.x,m.y-20,'#b8c999',65);}if(m.action==='rescue'){hs.rescuedCount=(hs.rescuedCount||0)+1;const target=e.unit(m.target);if(target){target.shield=Math.max(target.shield||0,60);target.fixed=true;target.honroResolved=true;e.fx('ring',target.x,target.y-target.h*.5,'#a7c3ad',60);}}
  G.HonroObjectiveContributions?.interact(b,m.id,u,{rescue:m.action==='rescue'});
- const lines=linesFor(app,m);if(lines.length)app.sayLines(lines);const staged=m.action==='receiver'&&G.HonroStoryStaging?.receiver(app,m);if(!lines.length&&!staged)app.event(m.action==='ledger'?'홍만의 장부를 찾았다.':m.action==='receiver'?'받이진을 세웠다.':'들린 사람에게서 원혼을 떼어냈다.',{kind:'narration',source:'interaction:'+m.id});if(!app.checkMission(e))e.finishAction();app.dirty=true;refresh(app);return true;
+ const lines=linesFor(app,m);if(lines.length)app.sayLines(lines);const staged=m.action==='receiver'&&G.HonroStoryStaging?.receiver(app,m);if(!lines.length&&!staged)app.event(m.action==='ledger'?'홍만의 장부를 찾았다.':m.action==='receiver'?'받이진을 세웠다.':'들린 사람에게서 원혼을 떼어냈다.',{kind:'narration',source:'interaction:'+m.id});if(!automatic&&!app.checkMission(e))e.finishAction();app.dirty=true;refresh(app);return true;
 }
 function refresh(app,near){
  const host=$('context-interact');if(!host)return;
@@ -99,6 +118,32 @@ function refresh(app,near){
  const label=buttonLabel(b,marker);
  host.innerHTML=`<button type="button" ${enabled?'':'disabled'} data-context-interact="${escape(marker.id)}" aria-label="${escape(label)} · ${escape(text)}"><span>${escape(label)}</span><strong>${escape(text)}</strong></button>`;
 }
+function observe(app,u){
+ const e=app.engine,b=e.b,j=G.HonroAct2Journey;
+ if(!u||u.side!==0||u.dead||!(u.hp>0)||u.summoned||u.enthrall||u.honroAlly||u.honroCivilian||
+    u!==e.active||e.previewing||app.done||app.training||!b.honroState||['won','lost','transition'].includes(b.phase))return false;
+ const journey=j?.active(b);
+ let best=null,dist=Infinity;
+ for(const m of b.honroMarkers||[]){
+  if(m.collected||!observation(b,m)||m.requiredClass&&m.requiredClass!==u.cls)continue;
+  const d=reachDistance(b,u,m);
+  if(!(d<=RANGE)||journey&&!j.offered(b,m))continue;
+  if(!G.HonroTopview.atGroundSite(b,u,m,RANGE))continue;
+  if(m.action==='act2'&&!G.HonroAct2.eligibility(app,m).ok)continue;
+  // A quest takes precedence over optional scenery at the same spot.
+  const score=d+(m.action==='readSite'?RANGE+1:0);
+  if(score<dist){dist=score;best=m;}
+ }
+ if(!best)return false;
+ if(best.action!=='act2')return perform(app,best,true);
+ // Journey's synchronous use() owns prerequisite checks, effects and dialogue.
+ // Scope its free-action option to this call, including optional uses.
+ const row=j.steps(b).find(s=>s.id===best.id)||j.spec(b).uses.find(s=>s.id===best.id);
+ const had=Object.hasOwn(row,'free'),previous=row.free;
+ try{row.free=true;return perform(app,best,true);}
+ finally{if(had)row.free=previous;else delete row.free;}
+}
+G.HonroObservation={matches:observation,resolve:observe};
 function mount(app){const battle=app.root.querySelector('.battle');if(!battle||$('context-interact'))return;const el=document.createElement('div');el.id='context-interact';el.className='context-interact';el.hidden=true;battle.appendChild(el);refresh(app);}
 function nearest(app){return candidates(app).find(x=>x.ok)?.marker||null;}
 function key(app,e){

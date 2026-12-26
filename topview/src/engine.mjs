@@ -256,6 +256,13 @@ export function spatialEngine(C,space,projection,world) {
       if(plan)this.worldAttackPlans.set(this.active,plan);
       else this.worldAttackPlans.delete(this.active);
     }
+    // This boundary runs after review/follow-ups, before active changes.
+    completeActor(u){
+      const app=globalThis.HonroApp;
+      const watch=app?.engine===this&&u?.side===0&&!u.acted&&u===this.active;
+      super.completeActor(u);
+      if(watch&&u.acted)globalThis.HonroObservation?.resolve?.(app,u);
+    }
     enemyPosition(u){return this.actorWorld(u);}
     enemyGroupSupport(u){return this.worldBodies?.get(u).ground?.id;}
     finishAction(reviewed=false,u=this.active){
@@ -453,6 +460,14 @@ export function spatialEngine(C,space,projection,world) {
       }else this.keyboardWalker=null;
       super.tick(dt);
       if(scene&&u===this.active){
+        // Free walking has no action boundary. Wait for a short stop.
+        if(this.noncombatWalk()||this.exploring?.()){
+          if(issuedMove||app.charging||u?.tvPath?.length||!app.canInput())this.observeIdle=0;
+          else if((this.observeIdle=(this.observeIdle??0)+dt)>=.3){
+            this.observeIdle=0;
+            globalThis.HonroObservation?.resolve?.(app,u);
+          }
+        }
         const moved=issuedMove&&(u.tvStride??0)>stride+.001;
         if(moved)this.stance.leaveAim(u);
         const driving=issuedMove&&u.moveLeft>0&&(u.hpx?.blocked??0)<=1;
