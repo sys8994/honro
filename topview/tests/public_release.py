@@ -57,7 +57,7 @@ def checked_paths():
         )],
         'topview/assets/characters3d/manifest.json',
         *[f'topview/assets/characters3d/{actor}.glb' for actor in ('seolo', 'hwigyeom', 'damheo', 'sodan')],
-        'topview/maintenance.css', 'topview/panel-art.css', 'topview/style.css',
+        'topview/maintenance.css', 'topview/armory.css', 'topview/panel-art.css', 'topview/style.css',
         'topview/assets/ui3b/joinery-panel.webp',
         'topview/assets/ui3b/journey-hanji.webp',
         *[f'topview/assets/ui3b/woodwork-{role}.webp' for role in ('entry', 'active', 'action', 'heading')],

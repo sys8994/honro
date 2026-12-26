@@ -1,0 +1,733 @@
+/* Camp window. Every panel takes its size from the window, never from its text:
+   only the reading well and the equipment list scroll. */
+.honro #app .armory-screen {
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  box-sizing: border-box;
+  block-size: 100dvh;
+  max-block-size: 100%;
+  min-block-size: 0;
+  padding: max(0px, env(safe-area-inset-top)) max(0px, env(safe-area-inset-right)) max(0px, env(safe-area-inset-bottom)) max(0px, env(safe-area-inset-left));
+  gap: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(#080e0d, #060706);
+}
+/* The evening stays behind, dimmed. */
+.armory-screen > .ui2-rest-view { filter: brightness(.42) saturate(.7); }
+
+.armory {
+  --gold: #ecc483;
+  --bright: #ffe3a6;
+  --edge: #aa875749;
+  --pale: #c4b89f;
+  --ink: #ebe2ca;
+  --gain: #9ed8b3;
+  --loss: #e9a28a;
+  --text: system-ui, "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --wood: url('./assets/ui3b/woodwork-entry.webp');
+  --wood-lit: url('./assets/ui3b/woodwork-action.webp');
+  --wood-active: url('./assets/ui3b/woodwork-active.webp');
+  --socket: url('./assets/ui3b/forged-socket.webp');
+  --roundel: url('./assets/ui3b/bronze-roundel.webp');
+  /* One set of measures per screen shape. */
+  --size: clamp(14px, 1.12vw, 16px);
+  --small: .84em;
+  --head: clamp(56px, 10%, 74px);
+  --person: 29.5%;
+  --gutter: 2%;
+  --lead: clamp(12px, 2.4vh, 22px);
+  --branch: clamp(44px, 9%, 54px);
+  --foot: clamp(56px, 8vh, 70px);
+  --button: 40px;
+  --tree: 24%;
+  --bag: 37%;
+  --inset: clamp(22px, 2.9vw, 44px);
+  --coin: min(6.4vh, 54px);
+  --large: min(12.6vh, 100px);
+  --title: clamp(130px, 27%, 168px);
+  --cell: .62em .5em;
+  --slot: 72px;
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  inline-size: min(96%, 1240px);
+  block-size: min(94%, 810px);
+  display: grid;
+  grid-template: var(--head) minmax(0, 1fr) / minmax(0, 1fr);
+  padding: 12px clamp(22px, 2.6vw, 40px) clamp(20px, 3.4vh, 32px);
+  border: 1px solid transparent;
+  border-image: url('./assets/ui3b/joinery-panel.webp') 64 82 / 18px 22px;
+  background: linear-gradient(#211b12aa, #17161288), url('./assets/ui3b/surface.webp') center / cover, #171612;
+  box-shadow: 0 21px 80px #000b;
+  color: var(--ink);
+  font: 500 var(--size)/1.45 var(--type-serif);
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+}
+.armory *, .armory *::before, .armory *::after { box-sizing: border-box; min-inline-size: 0; }
+:where(.armory) :is(h1, h2, p, ul) { margin: 0; padding: 0; }
+.armory small { font-size: var(--small); color: var(--pale); }
+.honro #app .armory button {
+  min-inline-size: 0;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.honro #app .armory button:is(:disabled, [aria-disabled=true]) { cursor: default; opacity: .46; }
+.honro #app .armory :is(button, .armory-well):focus-visible { outline: 2px solid #fff0af; outline-offset: -2px; }
+.armory button:active:enabled { transform: translateY(1px); }
+@media (hover: hover) {
+  .honro #app .armory button:enabled:not([aria-disabled=true]):hover { filter: brightness(1.2); }
+}
+
+/* Head: pages, companions, departure order. */
+.armory-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: 12px;
+  border-block-end: 1px solid var(--edge);
+}
+.armory-pages, .armory-party { display: flex; align-items: stretch; gap: clamp(4px, 1.1vw, 16px); }
+.honro #app .armory .armory-pages button {
+  min-inline-size: 3.6em;
+  border-block-end: 2px solid transparent;
+  color: #b4a78d;
+  font-size: 1.14em;
+  letter-spacing: .08em;
+}
+.honro #app .armory .armory-pages [aria-selected=true] {
+  border-color: #e7bc72;
+  background: linear-gradient(transparent 40%, #a87a352a);
+  color: var(--bright);
+  font-weight: 800;
+}
+.armory-party { gap: clamp(9px, 1.6vw, 24px); }
+.honro #app .armory .armory-party button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .7em;
+  color: #c1b498;
+}
+.armory-party b { font-weight: 500; }
+.armory-face {
+  flex: none;
+  display: block;
+  inline-size: calc(var(--face, 46px));
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid #826444;
+  border-radius: 50%;
+  background: #231d17;
+  opacity: .76;
+}
+.armory-face canvas { display: block; inline-size: 100% !important; block-size: 100% !important; border: 0 !important; border-radius: 50%; background: none; }
+.honro #app .armory .armory-party [aria-pressed=true] { color: var(--bright); }
+.armory-party [aria-pressed=true] b { font-weight: 800; }
+.armory-party [aria-pressed=true] .armory-face { border: 2px solid #f6ce89; box-shadow: 0 0 14px #ffb44d44; opacity: 1; }
+.armory-party [aria-pressed=true]::after { position: absolute; content: ''; inset: auto 0 -1px; block-size: 2px; background: #edbf70; }
+.armory-tools { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.honro #app .armory .armory-tools button { min-block-size: 44px; padding-inline: 12px; color: #dfcba5; white-space: nowrap; }
+.honro #app .armory .armory-tools .maintenance-close { inline-size: 44px; padding: 0; font: 400 28px/1 var(--type-serif); }
+
+.armory-page {
+  position: relative;
+  min-block-size: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / var(--person) minmax(0, 1fr);
+  gap: var(--gutter);
+  padding-block-start: var(--lead);
+}
+
+/* The person: figure above, what they carry below. */
+.armory-person {
+  min-block-size: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  border: 1px solid var(--edge);
+  background: radial-gradient(ellipse at 50% 30%, #b5945824, transparent 65%), #100f0c66;
+}
+.armory-figure { position: relative; min-block-size: 0; overflow: hidden; }
+.armory-figure img {
+  position: absolute;
+  inset: 6px 0 0;
+  inline-size: 100%;
+  block-size: calc(100% - 6px);
+  object-fit: contain;
+  object-position: 50% 100%;
+  filter: drop-shadow(0 6px 10px #0008);
+  pointer-events: none;
+}
+.armory-figure h1 {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 2.2em .9em .5em;
+  background: linear-gradient(transparent, #12100eca);
+  color: #f6ecd4;
+  font: 700 1.3em/1.3 var(--type-serif);
+  letter-spacing: .12em;
+  text-shadow: 0 2px 4px #000;
+}
+.honro #app .armory .armory-figure button {
+  position: absolute;
+  inset: 8px auto auto 8px;
+  padding: 7px 10px;
+  border: 1px solid #a8774f;
+  background: #1d1510e0;
+  color: #f0c69c;
+  font-size: var(--small);
+}
+.armory-bio { margin-inline: 7%; padding-block: 1.3em 1.6em; border-block-start: 1px solid var(--edge); }
+.armory-bio h2 { display: flex; align-items: baseline; justify-content: space-between; color: #e7c18a; font: 650 1.15em/1.4 var(--type-serif); }
+.armory-bio p { margin-block-start: .7em; min-block-size: 6.8em; color: #d1c5ad; font-size: .94em; line-height: 1.75; }
+
+.armory-kit {
+  display: grid;
+  grid-template: clamp(34px, 6.2vh, 54px) auto var(--foot) / minmax(0, 1fr);
+  justify-items: center;
+  align-items: center;
+  padding-inline: 5%;
+}
+.armory-kit h2 {
+  inline-size: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #dbbd8a;
+  font: 650 .96em/1.3 var(--type-serif);
+  letter-spacing: .06em;
+  white-space: nowrap;
+}
+.armory-kit h2::before, .armory-kit h2::after { content: ''; flex: 1; block-size: 1px; background: var(--edge); }
+.armory-slots {
+  inline-size: 100%;
+  max-inline-size: calc(4 * var(--slot) + 3 * 14px);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(6px, 1vw, 14px);
+}
+.armory-slots button { display: grid; grid-template-rows: auto 1.75em; align-items: end; }
+.armory-slots small { overflow: hidden; line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; }
+.armory-socket, .armory-object {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  background: var(--socket) center / 100% 100% no-repeat;
+}
+.armory-socket { inline-size: 100%; }
+.armory :is(.armory-socket, .armory-object) > :is(.skill-art[data-skill-icon], .equipment-icon) {
+  position: absolute;
+  inset: 9%;
+  inline-size: 82%;
+  block-size: 82%;
+  margin: 0;
+  border: 0;
+  border-radius: 12%;
+  background: none;
+  object-fit: cover;
+}
+.armory :is(.armory-socket, .armory-object) > strong { color: #d0b079; font: 400 24px/1 var(--type-serif); }
+.armory :is(.armory-socket, .armory-object, .armory-coin) > em {
+  position: absolute;
+  inset: auto 0 -1px auto;
+  min-inline-size: 1.7em;
+  padding: 1px .3em;
+  border: 1px solid #ba9051;
+  border-radius: 3px;
+  background: #2b2116;
+  color: #f6dba0;
+  font: 600 11px/1.3 var(--type-serif);
+  text-align: center;
+  white-space: nowrap;
+}
+.armory-slots [aria-pressed=true] .armory-socket, .choosing button:enabled .armory-socket {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+  border-radius: 13%;
+  filter: drop-shadow(0 0 5px #ffaf4166);
+}
+.armory-slots [aria-pressed=true] small { color: #ffdb91; }
+
+.honro #app .armory .armory-action, .honro #modal .armory-action {
+  block-size: var(--button);
+  min-block-size: var(--button);
+  padding-inline: 1em;
+  border: 1px solid transparent;
+  background: var(--wood) center / 100% 100% no-repeat;
+  color: #efdbb2;
+  font: 650 .96em/1.2 var(--type-serif);
+  white-space: nowrap;
+}
+.honro #app .armory .armory-action.bright { border-color: #bd9251; background-image: var(--wood-lit); color: var(--bright); }
+.honro #app .armory .armory-kit .armory-action { inline-size: min(70%, 178px); }
+.honro #app .armory .armory-plain { block-size: var(--button); padding-inline: 12px; border: 1px solid #98744566; color: #d9c08f; white-space: nowrap; }
+
+/* Leaf shared by skills and equipment. */
+.armory-book { min-block-size: 0; display: grid; grid-template: var(--branch) minmax(0, 1fr) / minmax(0, 1fr); }
+.armory-branches { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.armory-branches.pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.honro #app .armory .armory-branches button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .7em;
+  border-block-start: 2px solid #94754e;
+  background: linear-gradient(#271f1680, #110f0ca1), var(--wood) center / 100% 100%;
+  color: #cbbda2;
+  clip-path: polygon(6% 0, 94% 0, 100% 19%, 100% 100%, 0 100%, 0 19%);
+  white-space: nowrap;
+}
+.honro #app .armory .armory-branches [aria-pressed=true] {
+  border-color: var(--gold);
+  background: linear-gradient(#ae803940, #523e1a33), var(--wood-active) center / 100% 100%;
+  color: #ffe5ad;
+  font-weight: 800;
+}
+.armory-mark { flex: none; inline-size: 1.8em; aspect-ratio: 1; position: relative; }
+.armory :is(.armory-mark, .armory-coin) > .skill-art[data-skill-icon] {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid #907047;
+  border-radius: 50%;
+}
+.armory-panel { min-block-size: 0; border: 1px solid var(--edge); background: linear-gradient(130deg, #161411a0, #0d0e0ccc); box-shadow: inset 0 0 28px #0006; }
+.armory-leaf { display: grid; grid-template: minmax(0, 1fr) var(--foot) / var(--tree) minmax(0, 1fr); }
+.armory-gear { grid-template-columns: var(--bag) minmax(0, 1fr); }
+.armory-panel > footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: var(--inset);
+  border-block-start: 1px solid var(--edge);
+  background: #18140fc2;
+  color: #c8bca0;
+}
+.armory-panel > footer > span { margin-inline-end: auto; font-size: .92em; line-height: 1.35; }
+.armory-budget { white-space: nowrap; }
+.armory-budget b { margin-inline-start: 4px; color: var(--gold); font-size: 1.4em; font-weight: 700; }
+.honro #app .armory .armory-panel > footer .armory-action { inline-size: 9.6em; }
+.honro #app .armory .armory-mastery { block-size: var(--button); padding-inline: 1.1em; border: 1px solid #98744566; color: #c9b38c; white-space: nowrap; }
+
+.armory-tree {
+  grid-row: 1 / 3;
+  min-block-size: 0;
+  display: grid;
+  grid-template-rows: repeat(5, minmax(0, 1fr));
+  padding-block: 12px;
+  overflow: hidden;
+  border-inline-end: 1px solid var(--edge);
+  background: #0c0d0b55;
+}
+.honro #app .armory .armory-tree button {
+  --in: clamp(8px, 1.3vw, 20px);
+  position: relative;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  gap: .9em;
+  padding-inline-start: var(--in);
+  text-align: start;
+  white-space: nowrap;
+}
+.armory-tree strong { display: block; font-weight: 600; }
+.armory-coin {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  inline-size: var(--coin);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--roundel) center / 100% no-repeat;
+}
+.armory .armory-coin > .skill-art[data-skill-icon] { inset: 7%; inline-size: 86%; block-size: 86%; border: 0; }
+/* The line runs only where the next skill really needs this one. */
+.armory-tree [data-linked]::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: calc(var(--in) + var(--coin) / 2);
+  block-size: 100%;
+  inline-size: 1px;
+  background: #695234;
+}
+.armory-tree [data-linked][data-state=learned]::before { background: #e3be76; }
+.honro #app .armory .armory-tree [aria-pressed=true] { box-shadow: inset 2px 0 #dbad61; background: linear-gradient(90deg, #bd87303d, transparent); color: var(--bright); }
+.armory-tree [aria-pressed=true] .armory-coin { box-shadow: 0 0 0 1px #201a11, 0 0 0 2px #efca81, 0 0 15px #ffad4633; }
+.honro #app .armory .armory-tree [data-state=locked] { color: #a89f8f; }
+.armory-tree [data-state=locked] .skill-art { filter: grayscale(.85) brightness(.55); }
+.armory-tree [data-state=locked] small { color: #958c7c; }
+.armory-tree [data-state=available] small { color: #94c9ac; }
+
+.armory-detail { min-block-size: 0; display: grid; grid-template-rows: var(--title) minmax(0, 1fr); padding: 0 var(--inset) 8px; }
+.armory-detail > header {
+  display: grid;
+  grid-template: auto auto / var(--large) minmax(0, 1fr) minmax(150px, 46%);
+  align-content: center;
+  align-items: center;
+  gap: .7em clamp(12px, 5%, 30px);
+}
+.armory-coin.large { grid-row: 1 / 3; inline-size: var(--large); box-shadow: 0 3px 19px #000b, 0 0 0 3px #17130e, 0 0 0 4px #7d6237; }
+.armory-name h2 { overflow: hidden; color: #ffe5b2; font: 750 1.5em/1.3 var(--type-serif); letter-spacing: .03em; text-overflow: ellipsis; white-space: nowrap; }
+.armory-name small { display: block; margin-block-start: 2px; color: #d0b98f; white-space: nowrap; }
+.armory-name .locked { color: #ecb383; }
+.armory-detail > header > p { grid-column: 2 / 4; min-block-size: 3em; display: flex; align-items: center; color: #e7c994; line-height: 1.5; }
+.armory-rank { display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px; align-items: center; gap: 8px; }
+.honro #app .armory .armory-rank button { block-size: 40px; background: var(--wood) center / 100% 100%; color: #efdbb2; font: 600 20px/1 var(--type-serif); }
+.honro #app .armory .armory-rank button + div + button { border: 1px solid #bd9251; background-image: var(--wood-lit); color: var(--bright); }
+.armory-rank > div { text-align: center; }
+.armory-rank strong { font-size: .88em; font-weight: 600; white-space: nowrap; }
+.armory-rank > div > span { display: flex; gap: 3px; block-size: 5px; margin-block-start: 5px; }
+.armory-rank i { flex: 1; border: 1px solid #716044; background: #443b30; transform: skew(-15deg); }
+.armory-rank i.on { border-color: #fbd088; background: linear-gradient(#ffdc91, #c78b37); }
+
+/* The well keeps its scrollbar's room and fades at the edge while there is more. */
+.armory-well {
+  min-block-size: 0;
+  position: relative;
+  margin-inline-end: -14px;
+  padding-inline-end: 8px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #9c7a48 transparent;
+  border-block-start: 1px solid var(--edge);
+  mask-image: linear-gradient(#000 calc(100% - var(--armory-more)), #0005);
+}
+@property --armory-more { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@keyframes armory-more { from, 92% { --armory-more: 30px; } to { --armory-more: 0px; } }
+@supports (animation-timeline: scroll()) {
+  .armory-well { animation: armory-more linear both; animation-timeline: scroll(self); }
+}
+.armory-text, .armory-effect { font-family: var(--text); font-weight: 400; line-height: 1.75; }
+.armory-text { min-block-size: 5.6em; padding: 1em .3em; border-block-end: 1px solid var(--edge); color: #cfc8b9; font-size: .96em; }
+.honro #app .armory-table { inline-size: 100%; margin: 0; border-collapse: collapse; table-layout: fixed; font-size: .96em; line-height: 1.4; }
+.armory-table :is(th, td) { padding: var(--cell); border: 0; border-block-end: 1px solid #b4986729; background: none; text-align: end; font-weight: 500; color: var(--ink); }
+.armory-table th:first-child { inline-size: 42%; text-align: start; color: #d4c6af; }
+.armory-table thead th { position: sticky; inset-block-start: 0; z-index: 1; background: #171510; color: #edc685 !important; font-weight: 650; }
+.armory-table .gain { color: var(--gain); font-weight: 650; }
+.armory-table .loss { color: var(--loss); font-weight: 650; }
+.armory-table i { font-style: normal; font-size: .86em; }
+.armory-nature:empty { display: none; }
+.armory-nature { padding: .9em .3em 1.2em; }
+.honro #app .armory-nature :is(.existence-info, .skill-mechanics) { margin: 0; padding: 0; border: 0; background: none; color: #cdc3ae; }
+.honro #app .armory-nature .skill-mechanics { margin-block-start: .7em; font-size: var(--small); }
+
+/* Status. */
+.armory-status { display: grid; grid-template: clamp(70px, 14%, 92px) minmax(0, 1fr) 58px var(--foot) / minmax(0, 1fr); --inset: clamp(22px, 5%, 56px); }
+.armory-status > header { display: flex; align-items: center; justify-content: space-between; padding-inline: var(--inset); }
+.armory-status h2 { color: #f0d2a0; font: 700 1.5em/1.3 var(--type-serif); }
+.armory-xp { inline-size: 42%; color: #cbbaa0; font-size: .9em; text-align: end; }
+.honro #app .armory-xp progress { display: block; appearance: none; inline-size: 100%; block-size: 4px; margin-block-start: 6px; border: 0; border-radius: 0; background: #403829; }
+.armory-xp progress::-webkit-progress-bar { background: #403829; }
+.armory-xp progress::-webkit-progress-value { background: #be9656; }
+.armory-xp progress::-moz-progress-bar { background: #be9656; }
+.armory-status .armory-well { margin-inline: var(--inset) calc(var(--inset) - 14px); }
+.armory-training { display: flex; align-items: center; gap: 8px; padding-inline: var(--inset); border-block-start: 1px solid var(--edge); background: #ae80390a; }
+.armory-training > :first-child { margin-inline-end: auto; }
+.armory-training b { color: var(--gold); font-weight: 650; white-space: nowrap; }
+.honro #app .armory .armory-training button { block-size: 38px; padding-inline: 11px; border: 1px solid #98744566; color: #d9c5a0; font-size: .92em; white-space: nowrap; }
+.honro #app .armory .debug-level-control { margin: 0 0 1em; padding: 10px; border: 1px dashed #8c7450; background: none; color: var(--pale); font: 400 .9em/1.6 var(--text); }
+
+/* Equipment. */
+.armory-worn { display: grid; gap: .7em; margin-inline: 7%; padding-block: 1.2em 1.4em; border-block-start: 1px solid var(--edge); }
+.honro #app .armory .armory-worn button { display: flex; align-items: center; gap: 1em; text-align: start; }
+.armory-worn .armory-object { flex: none; inline-size: min(7.6vh, 60px); }
+.armory-worn small, .armory-worn b { display: block; font-weight: 500; line-height: 1.5; }
+.honro #app .armory .armory-worn [aria-pressed=true] { color: var(--gold); }
+.armory [aria-pressed=true] > .armory-object, .armory .armory-object[aria-pressed=true] { outline: 2px solid #e5be7b; outline-offset: 1px; border-radius: 9px; }
+.armory-bag {
+  grid-row: 1 / 3;
+  min-block-size: 0;
+  padding: clamp(12px, 1.6vw, 22px);
+  padding-inline-end: clamp(6px, .8vw, 12px);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #85653b transparent;
+  border-inline-end: 1px solid var(--edge);
+}
+.armory-bag > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(9px, 1vw, 16px); }
+.honro #app .armory .armory-bag .armory-plain { inline-size: 100%; margin-block-end: 12px; }
+.honro #app .armory .armory-bag .armory-object { background: var(--socket) center / 100% 100% no-repeat; }
+.armory-detail.armory-item > header { grid-template: auto / min(var(--large), 84px) minmax(0, 1fr); }
+.armory-object.large { inline-size: 100%; }
+.armory-item h2 { white-space: normal; }
+.armory .armory-options { display: flex; flex-wrap: wrap; gap: .2em 1.2em; padding: 1em .3em; color: var(--gold); list-style: none; }
+.armory-effect { padding: .9em .3em; border-block: 1px solid var(--edge); font-size: .96em; }
+.armory-effect strong { display: block; color: #ece2cd; font-weight: 600; }
+.armory-effect span { color: #c2b9a7; }
+.armory-item .armory-lore { min-block-size: 0; border: 0; color: #a9a08e; }
+.armory-empty { padding: 3em 1em; color: var(--pale); text-align: center; }
+
+.armory-save {
+  position: absolute;
+  inset: var(--lead) auto auto 0;
+  z-index: 3;
+  inline-size: var(--person);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 8px 6px 12px;
+  border: 1px solid #b5694c;
+  background: #26140ff5;
+  color: #f2c8b7;
+  font-size: .92em;
+}
+.honro #app .armory .armory-save button { min-block-size: 38px; padding-inline: 12px; border: 1px solid #b5694c; white-space: nowrap; }
+
+/* What was just picked up is told over the person, clear of every control. */
+[data-honro-ui] .honro:has(.armory) #equipment-acquired {
+  inset: auto auto max(30px, calc(env(safe-area-inset-bottom) + 24px)) max(24px, calc(50% - 600px));
+  max-inline-size: min(29%, 360px);
+  pointer-events: none;
+}
+
+/* Answers sit just above the buttons that asked. */
+[data-honro-ui] .honro:has(.armory) #notice:not([hidden]) {
+  inset: auto auto calc(env(safe-area-inset-bottom) + 84px) 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.honro:has(.armory) #bgm-now-playing { visibility: hidden; }
+
+/* Choosing what goes in a slot. */
+.honro #modal .armory-picker-dialog, .honro #modal .armory-note-dialog { inline-size: min(460px, 94vw); }
+.armory-choices { display: grid; gap: 6px; margin-block-start: 12px; max-block-size: min(56dvh, 460px); overflow: hidden auto; overscroll-behavior: contain; }
+.honro #modal .armory-choices button { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 14px; inline-size: 100%; min-block-size: 58px; margin: 0; padding: 6px 16px 6px 12px; text-align: start; }
+.armory-choices .armory-coin { inline-size: 44px; display: grid; place-items: center; background: url('./assets/ui3b/bronze-roundel.webp') center / 100% no-repeat; }
+.honro #modal .armory-choices .skill-art[data-skill-icon] { position: absolute; inset: 7%; inline-size: 86%; block-size: 86%; margin: 0; overflow: hidden; border: 0; border-radius: 50%; }
+.armory-choices strong { font-weight: 600; }
+.armory-choices small { color: #c4b89f; }
+.armory-choice-end { display: flex; justify-content: flex-end; margin-block-start: 12px; }
+.honro #modal .armory-action { --button: 42px; }
+
+/* Smaller desktops and tablets on their side. */
+@media (max-width: 990px), (max-height: 690px) {
+  .armory {
+    --head: 52px;
+    --face: 38px;
+    --lead: 10px;
+    --gutter: 1.6%;
+    --size: 14px;
+    --inset: 18px;
+    --title: 128px;
+    --coin: min(5vw, 6.4vh, 46px);
+    --large: min(9vw, 78px);
+    --cell: .52em .3em;
+    --foot: 54px;
+    --button: 38px;
+    inline-size: 100%;
+    block-size: 100%;
+    padding: 6px 17px 14px;
+  }
+  .armory-detail > header { grid-template-columns: var(--large) minmax(0, 1fr) minmax(140px, 48%); }
+}
+/* Phones on their side: the figure is cropped to the face, rows tighten. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .armory {
+    --size: 13px;
+    --head: clamp(38px, 11vh, 46px);
+    --face: 31px;
+    --lead: 5px;
+    --branch: 34px;
+    --foot: 42px;
+    --button: 34px;
+    --title: 88px;
+    --large: 56px;
+    --coin: min(4.4vw, 8.4vh, 34px);
+    --cell: 4px 5px;
+    --person: 30.5%;
+    --slot: 52px;
+    --inset: 14px;
+    padding: 4px 12px 9px;
+  }
+  .armory-party b { display: none; }
+  .honro #app .armory .armory-tools button { min-block-size: 36px; }
+  .honro #app .armory .armory-tools .maintenance-close { inline-size: 40px; font-size: 24px; }
+  .armory-figure img { inset: 0; block-size: 100%; object-fit: cover; object-position: 50% 18%; }
+  .armory-figure h1 { font-size: 1.15em; padding: 1.6em .7em .2em; }
+  .armory-kit { grid-template-rows: 26px auto var(--foot); padding-inline: 4%; }
+  .armory-kit h2 { font-size: 12px; }
+  .armory-slots { gap: 6px; }
+  .armory-slots button { grid-template-rows: auto 16px; }
+  .armory-slots small { font-size: 11px; }
+  .armory-bio { padding-block: 6px 8px; }
+  .armory-bio p { margin-block-start: 3px; min-block-size: 5.9em; font-size: 11.5px; line-height: 1.5; }
+  .armory-status { grid-template-rows: 42px minmax(0, 1fr) 40px var(--foot); --inset: 18px; }
+  .armory-status h2 { font-size: 16px; }
+  .honro #app .armory .armory-training button { block-size: 32px; padding-inline: 9px; font-size: 12px; }
+  .armory-tree { padding-block: 3px; }
+  .honro #app .armory .armory-tree button { --in: 8px; gap: 8px; line-height: 1.3; }
+  .armory-detail { padding-block-end: 2px; }
+  .armory-detail > header { gap: 2px 14px; grid-template-columns: var(--large) minmax(0, 1fr) minmax(136px, 50%); }
+  .armory-name h2 { font-size: 16px; }
+  .armory-name small { margin: 0; }
+  .armory-detail > header > p { min-block-size: 2.8em; line-height: 1.35; }
+  .armory-rank { grid-template-columns: 36px minmax(0, 1fr) 36px; gap: 6px; }
+  .honro #app .armory .armory-rank button { block-size: 34px; }
+  .armory-text { min-block-size: 4.6em; padding: 6px 3px; font-size: 12.5px; line-height: 1.55; }
+  .honro #app .armory .armory-panel > footer .armory-action { inline-size: 8em; }
+  .armory-worn { gap: 5px; padding-block: 7px; }
+  .armory-worn .armory-object { inline-size: 36px; }
+  .armory-worn small, .armory-worn b { font-size: 11.5px; line-height: 1.35; }
+  .armory-detail.armory-item > header { grid-template-columns: 50px minmax(0, 1fr); }
+  .armory-item { grid-template-rows: 66px minmax(0, 1fr); }
+  .armory .armory-options { padding-block: 6px; }
+  .armory-effect { padding: 6px 3px; font-size: 12.5px; line-height: 1.55; }
+  .armory-bag { padding: 9px 4px 9px 9px; }
+  .armory-bag > div { gap: 8px; }
+}
+/* Upright: the person above, the page below. */
+@media (orientation: portrait) and (max-width: 990px) {
+  .armory {
+    --size: 13px;
+    --tiny: 12px;
+    --mini: 11px;
+    --read: 12.5px;
+    --small: 11.5px;
+    --head: 50px;
+    --face: min(8.8vw, 36px);
+    --lead: 8px;
+    --branch: 42px;
+    --foot: 54px;
+    --button: 40px;
+    --title: clamp(112px, 16dvh, 138px);
+    --large: clamp(44px, 13vw, 62px);
+    --coin: min(10.5vw, 5dvh, 44px);
+    --tree: 21%;
+    --bag: 31%;
+    --inset: 14px;
+    --cell: 8px 2px;
+    --slot: 58px;
+    padding: 5px 9px 11px;
+    border-image-width: 10px;
+  }
+  .armory-head { grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px; }
+  .armory-pages { gap: 0; }
+  .honro #app .armory .armory-pages button { min-inline-size: clamp(33px, 9.6vw, 44px); font-size: clamp(12px, 3.5vw, 15px); letter-spacing: 0; }
+  .armory-party { justify-content: center; gap: clamp(2px, 1.2vw, 8px); }
+  .armory-party b { display: none; }
+  .armory-tools { gap: 0; }
+  .honro #app .armory .armory-tools button { padding-inline: 4px; font-size: var(--tiny); line-height: 1.2; }
+  .armory-tools span { display: block; inline-size: 2.1em; white-space: normal; }
+  .honro #app .armory .armory-tools .maintenance-close { inline-size: 36px; font-size: 25px; }
+  .armory-page { grid-template: clamp(116px, 17dvh, 152px) minmax(0, 1fr) / minmax(0, 1fr); gap: 8px; }
+  .armory-person { grid-template: minmax(0, 1fr) / 25% minmax(0, 1fr); }
+  .armory-save { inline-size: 100%; }
+  .armory-figure h1 { padding: 1.6em 0 .3em; font-size: 15px; letter-spacing: .05em; text-align: center; }
+  .honro #app .armory .armory-figure button { inset: 4px auto auto 4px; padding: 5px 6px; }
+  .armory-bio, .armory-worn { align-self: center; margin-inline: 5%; padding: 0; border: 0; }
+  .armory-bio h2 { font-size: 14px; }
+  .armory-bio p { margin-block-start: .3em; min-block-size: 0; font-size: var(--read); line-height: 1.6; }
+  .armory-kit { grid-template: 36px auto / minmax(0, 1fr) 84px; align-content: center; gap: 5px 10px; padding-inline: 4%; }
+  .armory-kit h2 { gap: 6px; font-size: var(--tiny); }
+  .honro #app .armory .armory-kit .armory-action { grid-area: 1 / 2; inline-size: 100%; block-size: 36px; min-block-size: 36px; padding: 0; font-size: var(--tiny); }
+  .armory-slots { grid-area: 2 / 1 / 3 / 3; gap: 8px; max-inline-size: min(100%, 31dvh); }
+  .armory-slots button { grid-template-rows: auto 18px; }
+  .armory-slots small { font-size: var(--mini); }
+  .armory-branches { gap: 3px; }
+  .honro #app .armory .armory-branches button { gap: 4px; font-size: var(--tiny); }
+  .armory-mark { inline-size: 18px; }
+  .honro #app .armory .armory-tree button { flex-direction: column; justify-content: center; gap: 3px; padding: 0; font-size: var(--tiny); line-height: 1.25; text-align: center; }
+  .armory-tree { padding-block: 4px; }
+  .armory-tree small { font-size: var(--mini); }
+  .armory-tree [data-linked]::before { inset: 94% auto auto 50%; block-size: 12%; }
+  .armory-detail > header { grid-template: auto 40px auto / var(--large) minmax(0, 1fr); gap: 3px 12px; }
+  .armory-coin.large { grid-row: 1 / 3; }
+  .armory-name { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; }
+  .armory-name h2 { font-size: 17px; }
+  .armory-name small { margin: 0; font-size: var(--mini); }
+  .armory-detail > header > p { grid-column: 1 / 3; min-block-size: 2.9em; line-height: 1.4; }
+  .armory-text { padding: .7em 0; font-size: var(--read); line-height: 1.65; }
+  .armory-panel > footer { gap: 5px; padding-inline: 8px; }
+  .honro #app .armory .armory-panel > footer .armory-action { inline-size: 7.6em; padding-inline: 4px; font-size: var(--read); }
+  .honro #app .armory :is(.armory-mastery, .armory-plain) { padding-inline: 7px; font-size: var(--tiny); }
+  .armory-panel > footer > span { font-size: var(--tiny); }
+  .armory-status { grid-template-rows: 54px minmax(0, 1fr) 50px var(--foot); --inset: 14px; }
+  .armory-status h2 { font-size: 17px; }
+  .armory-xp { inline-size: 58%; font-size: var(--tiny); }
+  .armory-training { gap: 4px; padding-inline: 10px; }
+  .armory-training b { font-size: var(--read); }
+  .honro #app .armory .armory-training button { block-size: 38px; padding-inline: 5px; font-size: var(--mini); }
+  .armory-worn { gap: 6px; }
+  .armory-worn .armory-object { inline-size: clamp(42px, 6.4dvh, 52px); }
+  .armory-bag { padding: 8px; scrollbar-gutter: auto; scrollbar-width: none; }
+  .armory-bag > div { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .armory-item { grid-template-rows: 82px minmax(0, 1fr); }
+  .armory-detail.armory-item > header { grid-template: auto / 56px minmax(0, 1fr); }
+  .armory-item .armory-name { display: block; }
+  .armory-item h2 { font-size: 15px; }
+}
+@media (max-width: 379px) {
+  .armory { --inset: 11px; }
+  .armory-training { gap: 3px; padding-inline: 8px; }
+  .armory-training b { font-size: 11.5px; }
+  .honro #app .armory .armory-training button { padding-inline: 3px; font-size: 11px; letter-spacing: -.03em; }
+}
+@media (max-width: 359px) {
+  .armory-mark { display: none; }
+}
+@media (orientation: portrait) and (max-height: 690px) {
+  .armory { --branch: 36px; --foot: 48px; --title: 116px; --button: 38px; --large: 46px; }
+  .armory-page { gap: 5px; padding-block-start: 5px; }
+  .armory-detail > header { grid-template-rows: auto 36px auto; gap: 1px 12px; }
+  .armory-detail > header > p { min-block-size: 2.8em; }
+  .honro #app .armory .armory-rank button { block-size: 36px; }
+}
+@media (orientation: portrait) and (min-width: 640px) and (max-width: 990px) {
+  .armory {
+    --size: 16px;
+    --small: 14px;
+    --tiny: 15px;
+    --mini: 13px;
+    --read: 15px;
+    --head: 64px;
+    --face: 46px;
+    --branch: 52px;
+    --foot: 68px;
+    --button: 46px;
+    --title: 170px;
+    --inset: 26px;
+    --large: 84px;
+    --coin: 58px;
+    padding: 14px 24px 26px;
+  }
+  .armory-page { grid-template-rows: clamp(180px, 21dvh, 250px) minmax(0, 1fr); }
+  .armory-slots { max-inline-size: 420px; }
+  .armory-bag > div { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (orientation: landscape) and (max-height: 330px) {
+  .armory { --foot: 38px; --button: 32px; --title: 80px; --large: 48px; --coin: 28px; --branch: 30px; }
+  .armory-kit { grid-template-rows: 20px auto var(--foot); }
+  .armory-slots { max-inline-size: 170px; }
+}
+@media (orientation: landscape) and (max-width: 640px) {
+  .armory { --size: 12px; --inset: 9px; }
+  .honro #app .armory .armory-panel > footer .armory-action { inline-size: 7.4em; padding-inline: 4px; }
+  .honro #app .armory :is(.armory-mastery, .armory-plain) { padding-inline: 7px; }
+  .honro #app .armory .armory-training button { padding-inline: 5px; font-size: 11px; }
+  .armory-detail:not(.armory-item) > header { grid-template-columns: var(--large) minmax(0, 1fr) 120px; gap: 2px 8px; }
+}

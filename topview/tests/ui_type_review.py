@@ -4,29 +4,15 @@ import json
 import os
 from pathlib import Path
 
-from ui3b_review import (
-    check_actions, check_crew, coordinates, debug_rest, open_camp, skill, stable, tab,
-)
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
 
 from ui3a_review import enter_rest, press, record_health, settle_rest, sync_playwright, watch
 
-PC = [(1920, 1080), (1440, 900), (1140, 720)]
-TOUCH = [(390, 844), (390, 700), (333, 592), (844, 390), (667, 333)]
 ROLES = {
     'titleAction': '.honro-title .title-actions button.primary', 'titleNote': '.title-tagline',
     'narrative': '.he-root .he-line,.narration-card p,.act-ending-copy',
     'dialogue': '#story-line,.ui1-cinematic p', 'speaker': '#story-speaker,.ui1-cinematic h2',
     'turn': '#turn-banner strong', 'turnRound': '#turn-banner small',
-    'identity': '.maintenance-identity h2', 'level': '.maintenance-identity span',
-    'budget': '.maintenance-budget strong', 'tab': '.maintenance-tabs [aria-selected=true]',
-    'rank': '.ui3b-medallions .maintenance-tile small', 'skillName': '.ui3b-medallions .maintenance-tile strong',
-    'skillTitle': '.ui3b-detail-head h2', 'summary': '.ui3b-skill-summary', 'skillValue': '.ui3b-skill-values dd',
-    'bagTitle': '.ui3b-inventory h2', 'itemTitle': '.ui3b-item-detail h2',
-    'itemDescription': '.ui3b-item-copy p:last-child', 'itemAction': '.ui3b-item-actions button',
-    'xpTitle': '.ui3b-xp h2', 'xp': '.ui3b-xp span', 'trait': '.ui3b-traits dt', 'traitValue': '.ui3b-traits dd',
-    'gainsTitle': '.ui3b-training-gains h2', 'gainsCopy': '.ui3b-training-gains :is(p,dd)',
-    'debugSelect': '.debug-level-control select', 'debugCopy': '.debug-level-control p',
     'journeyTitle': '.journey-heading h1', 'journeyPlace': '.journey-chapter strong', 'journeyCopy': '.journey-chapter small',
     'menuTitle': '.menu-header h2', 'menuAction': '.menu-row', 'menuDetail': '.menu-row small',
     'practiceTitle': '.training-heading h2,.maintenance-training-dialog h2', 'practiceText': '.training-card-desc',
@@ -67,53 +53,29 @@ def context(browser, width, height, mobile=False):
                             reduced_motion='reduce')
 
 
-def camp(browser, url, out, touch, strict):
-    sizes = TOUCH if touch else PC
-    page = context(browser, *sizes[0], touch)
-    events = watch(page)
-    enter_rest(page, url, touch)
-    debug_rest(page, touch)
-    open_camp(page, touch)
-    result = {}
-    for w, h in sizes:
-        page.set_viewport_size({'width':w, 'height':h})
-        prefix = f'{w}x{h}'
-        tab(page, 'training', touch)
-        page.wait_for_timeout(180)
-        capture(page, out, f'{prefix}-training', result)
-        if strict:
-            check_crew(page)
-            check_actions(page)
-            assert page.locator('.ui3b-training-gains dd').count() == page.evaluate('HONRO_CORE.STAT_KEYS.length')
-            debug = page.locator('.debug-level-control')
-            assert debug.locator('p').evaluate('e=>e.scrollHeight<=e.clientHeight')
-            assert debug.locator('select').evaluate('e=>e.getBoundingClientRect().height>=44')
-            if (w,h) == (390,700):
-                debug.locator('p').scroll_into_view_if_needed()
-                capture(page,out,f'{prefix}-training-debug',result)
-            before = coordinates(page)
-            press(page, '[data-action=invest-stat]', touch)
-            stable(before, coordinates(page), prefix+' invest')
-            press(page, '[data-action=refund-stat]', touch)
-            stable(before, coordinates(page), prefix+' refund')
-        tab(page, 'skills', touch)
-        skill(page, 'A14', touch)
-        capture(page, out, f'{prefix}-skills', result)
-        if strict:
-            check_actions(page)
-            summary = result[f'{prefix}-skills']['summary']
-            assert summary['scroll'][2] == summary['scroll'][3], (prefix, summary)
-            before = coordinates(page)
-            press(page, '[data-action=maintenance-rank][data-id="1"]', touch)
-            stable(before, coordinates(page), prefix+' rank')
-            press(page, '[data-action=maintenance-rank][data-id="-1"]', touch)
-        tab(page, 'equipment', touch)
-        capture(page, out, f'{prefix}-bag', result)
-        press(page, '[data-action=maintenance-equipment-focus]', touch)
-        capture(page, out, f'{prefix}-equipment', result)
-    record_health(page, events)
-    page.close()
-    return {'screens':result, 'health':events}
+def four_person_fixture(page):
+    # No Act I rest includes Sodan. Only extend the disposable debug tab's
+    # pre-load catalog for layout/selection, never a packet or saved party.
+    page.evaluate("""()=>{
+      if(!HonroApp.debugMode)throw Error("Expected isolated debug profile");
+      HonroApp.prepareDebugCamp();
+      const stage=HONRO_PROJECT.stages.find(s=>s.metadata.stageId===9);
+      if(stage.units||!stage.playerRoster)throw Error("Expected chapter catalog");
+      stage.playerRoster=[...HonroApp.profile.recruited];
+    }""")
+
+
+def debug_rest(page, touch=False):
+    for selector in ['.rest-screen-controls [data-action=settings]', '[data-action=settings-page][data-id=records]',
+                     '[data-action=settings-page][data-id=debug]', 'label[for=debug-mode-setting]']:
+        press(page, selector, touch)
+    settle_rest(page, touch)
+    four_person_fixture(page)
+    for selector in ['.rest-screen [data-action=journey-book]', '.journey-chapter[data-id="9"]',
+                     '[data-action=journey-travel][data-id="9"]']:
+        press(page, selector, touch)
+    settle_rest(page, touch)
+    assert page.locator('.ui2-rest .rest-person').count() == 4
 
 
 def story(browser, url, out, strict):
@@ -222,18 +184,6 @@ def zoom(browser, url, out):
         capture(page,out,f'reflow-{scale}-dialogue',rows)
         assert page.locator('[data-action=dialogue-next]').is_visible()
     settle_rest(page,True)
-    open_camp(page,True)
-    tab(page,'training',True)
-    for width,height,scale in [(853,600,1.5),(640,450,2)]:
-        page.set_viewport_size({'width':width,'height':height})
-        capture(page,out,f'reflow-{scale}-camp',rows)
-        debug=page.locator('.debug-level-control p')
-        debug.scroll_into_view_if_needed()
-        assert debug.evaluate("""e=>{
-          const p=e.getBoundingClientRect(), v=e.closest('.ui3b-training-scroll').getBoundingClientRect();
-          return p.top>=v.top-1&&p.bottom<=v.bottom+1;
-        }""")
-    press(page,'[data-action=maintenance-close]',True)
     press(page,'.rest-screen-controls [data-action=settings]',True)
     for width,height,scale in [(853,600,1.5),(640,450,2)]:
         page.set_viewport_size({'width':width,'height':height})
@@ -250,7 +200,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--base', default='http://127.0.0.1:39431')
     parser.add_argument('--out', type=Path, required=True)
-    parser.add_argument('--case', choices=['pc','touch','story','zoom'], required=True)
+    parser.add_argument('--case', choices=['story','zoom'], required=True)
     parser.add_argument('--baseline', action='store_true')
     args = parser.parse_args()
     args.out.mkdir(parents=True,exist_ok=True)
@@ -260,10 +210,8 @@ def main():
         url = args.base.rstrip('/')+'/HONRO.html?ui=3b'
         if args.case == 'story':
             data = story(browser,url,args.out,not args.baseline)
-        elif args.case == 'zoom':
-            data = zoom(browser,url,args.out)
         else:
-            data = camp(browser,url,args.out,args.case=='touch',not args.baseline)
+            data = zoom(browser,url,args.out)
         (args.out/(args.case+'.json')).write_text(json.dumps(data,indent=2,ensure_ascii=False)+'\n')
         browser.close()
 

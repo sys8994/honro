@@ -82,23 +82,15 @@ const skillPresentation={
     rows:()=>[['기본 반경',(G.HONRO_CORE.SKILLS.S05.radius*G.HONRO_CORE.FULL3D_MELEE_AREA_SCALE*173/144/112.5).toFixed(2)+' m'],['전체 각도','360°'],['명중','검날 높이 · 대상당 1회']]}
 };
 product.maintenanceSkillPresentation=skillPresentation;
-const stakeEffect=G.HONRO_CORE.EQUIPMENT_EFFECT_MAP.da_stake;
-const spatialStake={benefit:'반탄파가 지형에 반사할 때마다 왕로와 귀로의 피해가 각각 늘어납니다.',
-  limit:'유효 반사당 +15%p · 최대 +60%p · 비행 거리와 폭 유지'};
-spatialStake.summary=spatialStake.benefit+' '+spatialStake.limit;
-const skyEffect=G.HONRO_CORE.EQUIPMENT_EFFECT_MAP.da_sky;
-const spatialSky={benefit:'천뢰호의 중심축에서 수평으로 가장 가까운 적에게 강한 벼락을 내립니다.',
-  limit:'가장 가까운 적 180% · 나머지 60% · 상부 지형 관통'};
-spatialSky.summary=spatialSky.benefit+' '+spatialSky.limit;
-const majorEquipment=[
+// Every field is spatial, so items read the same in the camp before the first battle.
+for(const [id,benefit,limit] of [
+  ['da_stake','반탄파가 지형에 반사할 때마다 왕로와 귀로의 피해가 각각 늘어납니다.','유효 반사당 +15%p · 최대 +60%p · 비행 거리와 폭 유지'],
+  ['da_sky','천뢰호의 중심축에서 수평으로 가장 가까운 적에게 강한 벼락을 내립니다.','가장 가까운 적 180% · 나머지 60% · 상부 지형 관통'],
   ['hw_takeoff','도약 기예로 다른 Major 층의 지면에 안전하게 착지하면 소비 기력 일부를 돌려받습니다.','도약참·회풍참·파산격·파진연격 · 15% · 라운드당 1회'],
   ['so_land','연결로를 걸어 아래 Major 층에 도착하면 보호막을 얻습니다.','최대 체력 4% · 라운드당 1회 · 중첩 없음'],
   ['co_jump','연결로를 걸어 Major 층을 바꾸면 그 구간에서 소비한 이동력을 일부 돌려받습니다.','실제 소비 이동력 15% · 본인 턴당 1회'],
   ['co_soul','본인 턴에 연결로를 걸어 Major 층을 바꾸고 기예를 쓰면 형과 기의 절반을 혼으로 바꿉니다.','그 외 시전에서는 기존 형→기 변환']
-].map(([id,benefit,limit])=>{
-  const effect=G.HONRO_CORE.EQUIPMENT_EFFECT_MAP[id];
-  return {effect,spatial:{benefit,limit,summary:benefit+' '+limit}};
-});
+])Object.assign(G.HONRO_CORE.EQUIPMENT_EFFECT_MAP[id],{benefit,limit,summary:benefit+' '+limit});
 const base=new URL('../',import.meta.url);
 product.mapEditorUrl=new URL('editor/',base).href;
 product.faceEditorUrl=new URL('face-editor/',base).href;
@@ -276,9 +268,6 @@ function selectField(id,version=defaultVersion(id)){
   skills.A11.desc=spatialDropDescription;
   product.skillPresentation=skillPresentation;
   for(const [id,row] of Object.entries(skillPresentation))Object.assign(skills[id],{name:row.name,desc:row.desc});
-  Object.assign(stakeEffect,spatialStake);
-  Object.assign(skyEffect,spatialSky);
-  for(const row of majorEquipment)Object.assign(row.effect,row.spatial);
   ({map,space}=chapter);Object.assign(product,{space,projection:chapter.projection,Engine:chapter.Engine,Scene:chapter.Scene,spatial:chapter.spatial});
   viewW=map.width*map.tileWidth;viewH=map.height*map.tileHeight;
   miniFrame=minimapFrame(chapter);

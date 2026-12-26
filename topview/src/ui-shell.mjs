@@ -546,33 +546,8 @@ function updateRestView(rest,parent,mode,controls=null){
       button.addEventListener(event,()=>rest.renderer?.refresh());
   }
   rest.controls=controls;
-  if(mode!=='maintenance')for(const button of controls?.people.values()??[])button.removeAttribute('aria-pressed');
   if(rest.renderer)rest.renderer.attach(parent,mode,controls);
   else parent.prepend(rest.view);
-}
-
-function mountMaintenanceRest(layer,rest,cls){
-  if(!rest.controls)return;
-  if(rest.mode!=='maintenance'||rest.parent.parentElement!==layer){
-    const pane=section('ui2-rest maintenance-rest-pane');
-    pane.setAttribute('role','group');
-    pane.setAttribute('aria-label','휴식터 동행');
-    pane.append(rest.controls.targets);
-    layer.classList.add('maintenance-with-rest');
-    layer.prepend(pane);
-    updateRestView(rest,pane,'maintenance',rest.controls);
-  }
-  let changed=false;
-  for(const [person,button] of rest.controls.people){
-    button.disabled=false;button.removeAttribute('aria-disabled');
-    button.dataset.action='hero';
-    button.setAttribute('aria-label',G.HONRO_CONTENT.hero[person].name+' 정비');
-    const selected=String(person===cls);
-    if(button.getAttribute('aria-pressed')===selected)continue;
-    button.setAttribute('aria-pressed',selected);
-    changed=true;
-  }
-  if(changed)rest.renderer?.refresh();
 }
 
 function presentationTransitions(app,hintsFor){
@@ -830,10 +805,9 @@ export function bindUi(product){
         const layer=this.root.querySelector('.camp-screen');
         const rest=this.ui2Rest;
         if(layer&&rest){
-          if(maintenance)mountMaintenanceRest(layer,rest,this.cls);
-          else if(rest.parent!==layer){
-            layer.classList.add('ui2-camp-layer');
-            updateRestView(rest,layer,'camp');
+          if(rest.parent!==layer){
+            if(!maintenance)layer.classList.add('ui2-camp-layer');
+            updateRestView(rest,layer,maintenance?'maintenance':'camp');
           }
         }
         complete(hintsFor(this),'camp');

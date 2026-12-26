@@ -83,7 +83,7 @@
   }
 }
 
-[data-honro-ui] .honro :where(.maintenance-workspace, #modal, .journey-screen) {
+[data-honro-ui] .honro :where(#modal, .journey-screen) {
   --type-panel-title: 500 calc(var(--type-panel-title-size) - 2px)/var(--type-panel-title-line) var(--type-serif);
   --type-section: 500 calc(var(--type-section-size) - 2px)/var(--type-section-line) var(--type-serif);
   --type-value: 500 calc(var(--type-value-size) - 2px)/var(--type-value-line) var(--type-serif);
@@ -122,7 +122,7 @@
     --type-document-enlarged: 400 28px/48px var(--type-serif);
     --type-document-title-enlarged: 500 34px/44px var(--type-serif);
   }
-  [data-honro-ui] .honro :where(.maintenance-workspace, #modal, .journey-screen) {
+  [data-honro-ui] .honro :where(#modal, .journey-screen) {
     --type-panel-title: 600 var(--type-panel-title-size)/var(--type-panel-title-line) var(--type-serif);
     --type-section: 600 var(--type-section-size)/var(--type-section-line) var(--type-serif);
     --type-value: 500 var(--type-value-size)/var(--type-value-line) var(--type-serif);
@@ -206,7 +206,7 @@
   .journey-acts button, .journey-detail > button, .journey-ending-replay,
   .equipment-detail-actions button, .equipment-reward-footer button) { font: var(--type-action); letter-spacing: 0; }
 [data-honro-ui] .honro #modal .dialog > p { font: var(--type-body); }
-[data-honro-ui] .honro #modal .dialog button:not(:is(.icon,.menu-back,.menu-close,.report-close,.ui3b-icon-button,
+[data-honro-ui] .honro #modal .dialog button:not(:is(.icon,.menu-back,.menu-close,.report-close,
   .equipment-detail-close,.training-close,.maintenance-close,.maintenance-order-list button,[data-training-action=close])) {
   font: var(--type-action);
   letter-spacing: 0;
@@ -276,13 +276,11 @@
 [data-ui3b] .honro #app .battle .context-interact strong { font: var(--type-action); }
 [data-ui3b] .honro #app .battle .context-interact span { font: var(--type-label); }
 
-[data-ui3b] .honro :is(.order-dialog, .maintenance-order, .maintenance-training-dialog) :is(p, label, .maintenance-copy) {
+[data-ui3b] .honro :is(.order-dialog, .maintenance-order, .maintenance-training-dialog) :is(p, label) {
   font: var(--type-body);
 }
 [data-ui3b] .honro :is(.debug-ending-acts, .menu-actions, .report-actions) button { font: var(--type-action); }
 [data-ui3b] .honro .report-body small { font: var(--type-label); }
-[data-ui3b] .honro :is(.ui3b-gear, .ui3b-party-dialog) :is(.ui3b-wearer, .ui3b-unique) { font: var(--type-micro); }
-[data-ui3b] .honro .ui3b-party-dialog .ui3b-socket > small { font: var(--type-micro); }
 [data-ui3b] .honro :is(.skill-mechanics, .result-body p, .equipment-unclaimed-copy strong, .training-effects p,
   .stat-invest-gains, .status-popover p, .training-tools p) { font: var(--type-body); }
 [data-ui3b] .honro :is(.effect-heading, .effect-row, .existence-caption, .existence-part, .status-popover li, .stat-invest-character) {

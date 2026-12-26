@@ -5,8 +5,7 @@ import json
 import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from ui3a_review import enter_rest, hold_departure_skip, press, record_health, settle_rest, shot, watch
-from ui3b_review import open_camp, tab
+from ui3a_review import enter_rest, hold_departure_skip, open_camp, press, record_health, settle_rest, shot, tab, watch
 
 parser = argparse.ArgumentParser()
 parser.add_argument("base")
@@ -106,12 +105,12 @@ with sync_playwright() as p:
     )
     open_camp(page, touch)
     tab(page, "equipment", touch)
-    tap('[data-action="maintenance-equipment-slot"][data-id="personal"]:visible')
+    tap('.armory-worn [data-id="personal"]')
     assert page.locator('[data-action=equipment-remove]').is_enabled()
     tap('[data-action=equipment-remove]')
     assert page.evaluate('HonroApp.profile.equipment.equippedByClass.archer.personal') is None
     assert serialized_battle(page) == original_battle
-    tab(page, "training", touch)
+    tab(page, "status", touch)
     tap("[data-action=invest-stat]")
     live = page.evaluate("HonroApp.profile.heroes.archer.statTraining")
     assert live > 0 and saved(page) == old, (live, old, saved(page))

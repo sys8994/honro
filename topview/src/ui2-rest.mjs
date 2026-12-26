@@ -228,7 +228,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
   let controls,mode='rest',raf,disposed=false,mounted=false,force=true,last=0,time=0,frames=0;
   let width=0,height=0,zoom=1,yaw=0,pitch=0,departure,bowTime=0;
   let targetRevision=0;
-  let lastDpr,drawQuality=1,slowFrames=0,stableFrames=0;
+  let lastDpr,drawQuality=1,slowFrames=0;
   let revealTime=0,revealFrame=false,frameTime=0,submitTime=0;
   let speaker,spokenAt=0,entryShaders,guestAttention=0;
   let hostGesture=0,guestGesture=0,hostPoint=0;
@@ -603,7 +603,9 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
     const fullWidth=warming?size.width||innerWidth:view.clientWidth;
     const fullHeight=warming?size.height||innerHeight:view.clientHeight;
     if(!fullWidth||!fullHeight){last=0;return;}
-    if(!warming)raf=requestAnimationFrame(frame);
+    // Behind the camp window the evening is one held picture, drawn again only on resize.
+    const still=mode==='maintenance'&&!departure;
+    if(!warming&&!still)raf=requestAnimationFrame(frame);
     const dpr=warming?size.dpr:devicePixelRatio;
     const hostResized=fullWidth!==width||fullHeight!==height||lastDpr!==dpr;
     const revealing=!warming&&view.hasAttribute('data-entry-reveal');
@@ -612,9 +614,8 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
     // Where no score plays, a menu lowers the evening instead of stopping it.
     const lowered=silent&&!departure&&!warming&&evenings?.unscored&&app.screen==='rest';
     if(!warming&&silent&&tavern&&!lowered)hushTavern();
-    const idle=mode==='maintenance'&&!app.dialogue&&!departure;
     if(!force&&!hostResized&&app.screen==='journey'&&!warming&&!departure){evenings?.leave();homeward?.settle();return;}
-    if(!force&&!hostResized&&!departure&&(now-last<(idle?60:mapView.rebirth?15:33)||!revealing&&!app.dialogue&&reduced.matches&&!evenings?.waiting)){
+    if(!force&&!hostResized&&!departure&&(now-last<(mapView.rebirth?15:33)||!revealing&&!app.dialogue&&reduced.matches&&!evenings?.waiting)){
       // Nothing moves for those who asked for that; the bell is still heard.
       if(evenings&&!warming&&!silent&&last&&now-last>=100){
         const quietly=Math.min((now-last)/1000,.2);
@@ -643,15 +644,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
     if(last&&!departure)bowTime+=presented;
     time+=presented;last=now;
     let qualityChanged=false;
-    if(idle){
-      slowFrames=elapsed>.1?slowFrames+1:0;
-      stableFrames=elapsed>0&&elapsed<.085?stableFrames+1:0;
-      if(slowFrames>=5||stableFrames>=150){
-        const next=slowFrames>=5?Math.max(.65,drawQuality-.2):Math.min(1,drawQuality+.2);
-        qualityChanged=next!==drawQuality;drawQuality=next;
-        slowFrames=stableFrames=0;
-      }
-    }else if(!mapView.rebirth&&tavern?.version>=3&&departure&&!departure.arrived&&drawQuality>.67){
+    if(!mapView.rebirth&&tavern?.version>=3&&departure&&!departure.arrived&&drawQuality>.67){
       slowFrames=elapsed>.07?slowFrames+1:0;
       if(slowFrames===4){
         drawQuality=Math.max(.67,drawQuality*.82);
@@ -681,7 +674,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
     const turn=revealing?(opening||evenings?.kindling)&&!revealFrame?0:Math.min(elapsed,.10):departure?stepClock:presented;
     const evening=evenings&&!warming?evenings.step(turn,camera,{asleep:silent&&!app.dialogue,calm:departure?.sight.now.calm,gust:departure?.beats?.gust}):null;
     if(homeward&&!warming){
-      if(mode==='maintenance')homeward.settle();
+      if(still)homeward.settle();
       homeward.step(turn,camera,time,{asleep:!frames||silent&&!app.dialogue});
       view.toggleAttribute('data-arriving',homeward.waiting||!!app.dialogue);
     }
@@ -818,9 +811,8 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
         }
       }
       showRestLight(actor,camera,t);showMeal(actor);
-      const selected=mode==='maintenance'&&button.getAttribute('aria-pressed')==='true';
       const hover=controls&&(button.matches(':hover,:focus-visible')||talk?.matches(':hover,:focus-visible'));
-      actors.setFeedback(entry,selected?'selected':hover?'hover':null);
+      actors.setFeedback(entry,hover?'hover':null);
       if(controls)anchorPerson(actor);
     }
     if(host){
@@ -984,7 +976,6 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
     markSpeaker(footSpeaker);
     for(const {entry} of active.values())entry.humanFace?.detail(camera,mapView.canvas?.height??h);
     const readyToDraw=performance.now();
-    mapView.idle=idle&&!warming;
     const draw=mapView.render(camera,w,h,time,tavern?look:undefined,walkingFocus,presented,warming,beats,
       departure&&(departure.arrived||departure.walk.crossed('boundary'))?{herd:departure.sight.now.herd,seen:departure.walk.point,tug:evenings?.tale?.sinceRing}:null);
     submitTime=performance.now()-readyToDraw;
@@ -1116,8 +1107,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
     attach(parent,next,restControls){
       resetDeparture();
       if(view.parentNode!==parent)parent.prepend(view);
-      if(next!==mode){drawQuality=1;slowFrames=stableFrames=0;last=0;}
-      if(next==='maintenance'&&mode!==next){zoom=1;yaw=0;pitch=0;}
+      if(next!==mode){drawQuality=1;slowFrames=0;last=0;}
       mode=next;bind(restControls);width=0;force=true;
       if(!mounted){
         mounted=true;last=0;

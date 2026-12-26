@@ -6,8 +6,7 @@ import os
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
-from ui3a_review import enter_rest, hold_departure_skip, press, record_health, settle_rest, watch
-from ui3b_review import open_camp, tab
+from ui3a_review import enter_rest, hold_departure_skip, open_camp, press, record_health, settle_rest, tab, watch
 
 
 def ready(page):
@@ -106,11 +105,11 @@ def check(page, base, out, touch):
     assert stored_battle(page) == saved
     open_camp(page, touch)
     tab(page, "equipment", touch)
-    tap(".ui3b-bag [data-id=itm_se_02]")
+    tap(".armory-bag [data-id=itm_se_02]")
     page.wait_for_function(
-        "document.querySelector('.ui3b-item-visual img')?.naturalWidth>0"
+        "document.querySelector('.armory-item header img')?.naturalWidth>0"
     )
-    item = page.locator(".ui3b-item-visual img").bounding_box()
+    item = page.locator(".armory-item header img").bounding_box()
     page.screenshot(path=out / "equipment-detail.png")
     tap("[data-action=equipment-equip][data-id=itm_se_02]")
     assert page.evaluate("HonroApp.profile.heroes.archer.equipmentIds") == ["itm_se_02"]

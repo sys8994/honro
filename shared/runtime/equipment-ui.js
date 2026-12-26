@@ -30,51 +30,6 @@ function panel(app){const p=app.profile,cls=app.cls,all=compatible(p,cls),filter
  const focusAt=list.indexOf(selected(app)),bag=list.map((id,n)=>bagTile(app,id)+((n%2===1||n===list.length-1)&&Math.floor(n/2)===Math.floor(focusAt/2)&&focusAt>=0?detail(app):'')).join('');
  return `<section class="equipment-panel" aria-label="${esc(name(cls))} 장비"><div class="equipment-heading"><h3>${esc(name(cls))}의 장비</h3></div><div class="equipment-slots">${slot(app,'personal')}${slot(app,'common')}</div>${lock?`<p class="equipment-lock" role="status">${esc(lock)}</p>`:''}<div class="equipment-bag-heading"><h4>보유 물건 <span>${list.length}</span></h4>${filter?'<button data-action="equipment-all">전체 보기</button>':''}</div>${rewardLink(app)}<div class="equipment-inventory" id="equipment-bag">${bag||`<p class="equipment-empty">${filter?'이 칸에 맞는 물건이 없습니다.':'아직 보유한 물건이 없습니다.'}</p>`}</div>${list.length&&!selected(app)?'<p class="equipment-hint">물건을 누르면 장착할 수 있습니다.</p>':''}</section>`;
 }
-function maintenancePanel(app){
- const {profile:p,cls}=app,filter=app.equipmentFilter,lock=lockedReason(app);
- const list=compatible(p,cls).filter(id=>!filter||item(id).slot===filter);
- const id=list.includes(selected(app))?selected(app):null;
- const i=id&&item(id),from=id&&E.wearer(p,id),current=i&&p.equipment.equippedByClass[cls][i.slot];
- const worn=!!id&&current===id,transfer=from&&from!==cls,confirm=transfer&&app.equipmentTransferId===id;
- const slotButton=kind=>{
-  const key=p.equipment.equippedByClass[cls][kind];
-  return `<button type="button" data-action="equipment-slot" data-id="${kind}" aria-pressed="${filter===kind}">
-   <span class="maintenance-slot-icon">${key?icon(key):'+'}</span><span><small>${kind==='personal'?'전용':'공용'}</small>
-   <strong>${key?esc(item(key).name):'빈 칸'}</strong></span></button>`;
- };
- const tile=key=>{
-  const who=E.wearer(p,key);
-  return `<button type="button" class="maintenance-tile" data-action="equipment-inspect" data-id="${key}"
-    aria-pressed="${id===key}" data-state="${who===cls?'worn':''}">
-    <span class="maintenance-tile-icon">${icon(key)}</span><strong>${esc(item(key).name)}</strong>
-    <small>${who?who===cls?'착용 중':esc(name(who))+' 착용':item(key).characterClass?'전용':'공용'}</small></button>`;
- };
- return `<section class="maintenance-equipment" aria-label="${esc(name(cls))} 장비">
-   <div class="maintenance-equipment-slots">${slotButton('personal')}${slotButton('common')}</div>
-   ${lock?`<p role="status">${esc(lock)}</p>`:''}${rewardLink(app)}
-   <div class="maintenance-equipment-grid">
-    <section aria-labelledby="maintenance-inventory-title">
-     <header class="maintenance-row"><h2 id="maintenance-inventory-title">보유 물건 <small>${list.length}</small></h2>
-      ${filter?'<button type="button" data-action="equipment-all">전체 보기</button>':''}</header>
-     <div class="maintenance-bag">${list.map(tile).join('')||`<p>${filter?'이 칸에 맞는 물건이 없습니다.':'아직 보유한 물건이 없습니다.'}</p>`}</div>
-    </section>
-    ${i?`<article class="maintenance-detail" data-equipment-detail aria-labelledby="maintenance-item-title">
-     <header class="maintenance-detail-title">
-      <span class="maintenance-tile-icon">${icon(id)}</span><div><h2 id="maintenance-item-title">${esc(i.name)}</h2>
-      <p>${i.characterClass?'전용':'공용'} · ${i.tier}등급${i.effectCategory==='unique'?' · 고유 효과':''}</p></div></header>
-     <div class="equipment-options">${options(i)}</div>
-     ${i.effectId?`<p>${esc(effectBrief(i))}</p>`:''}
-     ${worn?'<p>착용 중</p>':statsComparison(p,cls,id)}
-     ${transfer?`<p>${esc(name(from))} 착용 중</p>`:current&&!worn?`<p>교체할 장비 · ${esc(item(current).name)}</p>`:''}
-     <div class="equipment-detail-actions maintenance-row">${confirm?`<span>${esc(name(from))}에게서 옮길까요?</span>
-      <button type="button" data-action="equipment-transfer-cancel">취소</button>
-      <button type="button" class="maintenance-primary" data-action="equipment-transfer" data-id="${id}" ${lock?'disabled':''}>이동 확인</button>`:
-      `<button type="button" class="${worn?'':'maintenance-primary'}" data-action="${worn?'equipment-remove':'equipment-equip'}"
-       data-id="${worn?i.slot:id}" ${lock?'disabled':''}>${worn?'장착 해제':transfer?'가져와 장착':'장착'}</button>`}</div>
-     ${i.lore?`<details class="maintenance-more"><summary>물건 이야기</summary><p>${esc(i.lore)}</p></details>`:''}
-    </article>`:'<p class="maintenance-empty">물건을 고르면 효과와 장착 상태를 볼 수 있습니다.</p>'}
-   </div></section>`;
-}
 function closeDetail(app,focus=false){const id=selected(app);app.equipmentSelected=null;app.equipmentTransferId=null;app.root?.querySelector('[data-equipment-detail]')?.remove();for(const tile of app.root?.querySelectorAll('.equipment-bag-item.selected')||[]){tile.classList.remove('selected');tile.setAttribute('aria-pressed','false');}if(focus&&id)app.root.querySelector(`.equipment-bag-item[data-id="${id}"]`)?.focus?.({preventScroll:true});}
 function key(app,e){const tab=e.target?.closest?.('[data-action=equipment-tab]');if(tab&&['ArrowLeft','ArrowRight','Home','End'].includes(e.code)){e.preventDefault();closeDetail(app);app.campTab=['ArrowLeft','Home'].includes(e.code)?'equipment':'skills';app.showCamp();app.root.querySelector('#camp-tab-'+app.campTab)?.focus?.({preventScroll:true});return true;}if(e.code!=='Escape'||app.screen!=='camp'||app.dialogue||app.modal?.classList.contains('open')||!selected(app))return false;e.preventDefault();closeDetail(app,true);return true;}
 function outside(app,e){if(G.HonroMaintenance?.active(app))return;if(app.screen!=='camp'||!selected(app)||app.dialogue||app.modal?.classList.contains('open')||e.target.closest?.('.equipment-detail,.equipment-bag-item,.equipment-worn'))return;closeDetail(app);}
@@ -118,5 +73,5 @@ function handle(app,el){const a=el.dataset.action,id=el.dataset.id;if(!a?.starts
  if(a==='equipment-transfer-cancel'){app.equipmentTransferId=null;render(app);}if(a==='equipment-transfer'&&app.equipmentTransferId===id){if(E.equip(app,app.cls,id,true))refresh(app,`${name(app.cls)} · ${item(id).name} 장착`);}
  if(a==='equipment-remove'){if(E.equip(app,app.cls,null,false,id))refresh(app,'장착을 해제했습니다.');}return true;
 }
-G.HonroEquipmentUI={icon,card:rewardCard,panel,maintenancePanel,open,choice,listChoices,handle,tick,safe,statsComparison,effectBrief,closeDetail,key,outside,prepareCamp,campLayout};
+G.HonroEquipmentUI={icon,card:rewardCard,panel,open,choice,listChoices,handle,tick,safe,statsComparison,effectBrief,closeDetail,key,outside,prepareCamp,campLayout};
 })(globalThis);

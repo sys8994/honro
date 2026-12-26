@@ -102,7 +102,7 @@ def check_tavern(page, context, args, events):
     assert scene.count() == 1
     assert not page.locator('.rest-actions').count()
     press(page, '[data-rest-object=campfire] [data-action=camp]', args.portrait)
-    assert page.locator('.maintenance-workspace').is_visible()
+    assert page.locator('.armory').is_visible()
     press(page, '[data-action=maintenance-close]', args.portrait)
     settle_rest(page, args.portrait)
     assert not page.locator('.rest-person-label').count()
