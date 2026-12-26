@@ -2,7 +2,7 @@
 // a smooth mountain through hand-set points, broken by walls, cut by water,
 // then trodden flat where people have walked for generations.
 import {heroEntities} from '../../../topview/src/rebirth/m1/hero-layout.mjs';
-import {PASS_SET,GRID,YARD,CLIMB,WALK,BRIDGES,STREAM,MASS,WALLS,LOGS,LAMPS,POOLS,BAR} from './plan.mjs';
+import {PASS_SET,GRID,YARD,CLIMB,WALK,LOOK,BRIDGES,STREAM,MASS,WALLS,LOGS,LAMPS,POOLS,BAR} from './plan.mjs';
 
 export const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 export const lerp=(a,b,t)=>a+(b-a)*t;
@@ -61,12 +61,13 @@ export function sculpt(old){
   const walkFrom=WALK.findIndex(c=>c.at.length===3);
   const walk=curve(WALK.slice(walkFrom).map(row));
   const stream=curve(STREAM,.7);
-  const flats=CLIMB.filter(c=>c.flat).map(c=>[...c.at,c.flat]);
+  const look=curve(LOOK.map(row));
+  const flats=[...CLIMB,...LOOK].filter(c=>c.flat).map(c=>[...c.at,c.flat]);
   const chutes=LOGS.map(l=>({...l,line:[l.xy,[l.xy[0]+l.dir[0]*l.run,l.xy[1]+l.dir[1]*l.run]]}));
   const inn=[];for(const [a,r] of [[0,0],[0,9],[1.05,9],[2.1,9],[3.14,9],[4.19,9],[5.24,9]]){const x=YARD.x+Math.cos(a)*r,y=YARD.y+Math.sin(a)*r;inn.push([x,y,old(x,y)]);}
   const body=plate([...MASS,...CLIMB.map(c=>c.at),...WALK.filter(c=>c.at.length===3&&!/undefined/.test(c.at)).map(c=>c.at),...inn]);
   const z=new Float64Array(nx*ny),trail=new Float32Array(nx*ny),water=new Float32Array(nx*ny),chute=new Float32Array(nx*ny).fill(99);
-  const paths=[...climb,walk];
+  const paths=[...climb,walk,look];
   const X=i=>ox+i*cell,Y=j=>oy+j*cell;
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
     const x=X(i),y=Y(j),k=j*nx+i;
@@ -204,5 +205,5 @@ export function sculpt(old){
     pools[p.id]=[...cells].sort((a,b)=>a-b).map(k=>[k%w,(k/w)|0]);
   }
   const at=(x,y)=>{const u=clamp((x-ox)/cell,0,w-1e-6),v=clamp((y-oy)/cell,0,h-1e-6),i=u|0,j=v|0,f=u-i,g=v-j,k=j*nx+i;return lerp(lerp(z[k],z[k+1],f),lerp(z[k+nx],z[k+nx+1],f),g);};
-  return {z,trail,water,chute,pools,at,nx,ny,X,Y,climb,walk,stream,decks,slope:(i,j)=>slope(z,i,j),slopeAt:(x,y)=>Math.hypot(at(x+.5,y)-at(x-.5,y),at(x,y+.5)-at(x,y-.5))};
+  return {z,trail,water,chute,pools,at,nx,ny,X,Y,climb,walk,look,stream,decks,slope:(i,j)=>slope(z,i,j),slopeAt:(x,y)=>Math.hypot(at(x+.5,y)-at(x-.5,y),at(x,y+.5)-at(x,y-.5))};
 }

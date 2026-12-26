@@ -2,10 +2,14 @@
 // one pier that is rock; the rest still stands. A red line comes along the rim,
 // goes over the gap and on across the span, and one strand of it has been let down
 // to the gravel: what gathers under the pier looks at that and at nothing else.
+// Halfway down a tread leaves the path along the wall. It goes to where people left
+// their old shoes before they crossed, for longer than there has been a bridge.
 import {THREE} from '../../../../characters/world-api.mjs';
 import {clothMaterial} from '../../m1/hero-tree.mjs';
 import {createThreads,ties} from '../threads.mjs';
 import {createKeepsake} from '../keepsakes.mjs';
+import {createShoes} from '../shoes.mjs';
+import {stake} from '../finds.mjs';
 import {add,board,lerp,log,Model,raise,rng,rope,round,sweep} from '../spans.mjs';
 
 // The deck as it once ran: [east, south] at the west head, along the bridge, and its boards.
@@ -93,9 +97,20 @@ function prints(){
 }
 
 const GIVEN='06-2',FROM=8,EATEN=12;
+const SHOES={
+  lines:[
+    // By the path: a stake, and one pair on it.
+    {a:[44.16,64.30,9.02],b:[44.36,64.30,9.02],sag:0,pairs:1},
+    {a:[40.7,80.0,10.5],b:[47.3,80.4,10.0],sag:.24,pairs:15,small:[4]},{a:[40.5,81.1,10.8],b:[47.4,81.3,10.2],sag:.30,pairs:17,small:[9,10]},{a:[40.5,82.2,10.6],b:[47.4,82.3,10.1],sag:.22,pairs:16},
+    {a:[40.4,83.3,10.9],b:[47.3,83.4,10.3],sag:.34,pairs:17,small:[2,13]},{a:[40.5,84.5,10.6],b:[47.2,84.4,10.0],sag:.26,pairs:14,small:[7]},
+    {a:[46.1,79.8,9.1],b:[46.2,85.0,9.0],sag:.10,pairs:12,small:[5]},{a:[46.0,80.2,8.55],b:[46.1,84.6,8.5],sag:.08,pairs:10},
+  ],
+  floor:[[45.55,80.6,1.5],[45.6,81.05,1.7],[45.5,81.55,1.45,.62],[45.62,82.0,1.6],[45.5,82.5,1.8],[45.6,83.0,1.5],[45.55,83.6,1.62],[45.4,84.1,1.9,.62],[42.65,80.4,-1.5],[42.6,80.9,-1.4],[42.7,81.5,-1.7],[42.6,82.6,-1.6],[42.75,83.2,-1.5],[44.1,84.75,.05,.6]]
+    .map(([x,y,turn,size=1],i)=>({at:[x,y],turn,size,age:(i*.37)%1})),
+};
 export function createScene({packet,ground,kit}){
   const tie=ties(packet),binder=kit?.binder,feet=prints();
-  let down=null,rungs=null,flag=null;
+  let down=null,rungs=null,flag=null,shoes=null,post=null;
   const west=tie.local('west-post-b',0,2.02,.12),east=tie.local('east-post-b',0,1.96,.12),PIER=[48.9,41.72,15.72],HANG=[49.05,43.25,3.35];
   const cords=createThreads([
     {a:[3,52,24],b:[33.4,42.2,18.0],sag:1.6,group:1,knots:[.4,.8]},{a:[33.4,42.2,18.0],b:west,sag:.34,group:1,knots:[.5]},
@@ -112,13 +127,15 @@ export function createScene({packet,ground,kit}){
     mount(world){
       world.add(cords.mesh,feet.mesh,meal.mesh);
       if(down||!binder?.material('HR_pine')||!binder.material('HR_thatch'))return;
-      const height=(x,y)=>ground.height(x,y);
+      const height=(x,y)=>ground.height(x,y),peg=new Model();
+      shoes=createShoes(SHOES,ground,kit);post=raise(stake(peg,[44.26,64.30,height(44.26,64.30)],{height:.98,thick:.035,lean:[.03,.02]}),binder,'shoe stake');world.add(shoes.group,post.group);
       down=raise(wreck(height),binder,'fallen span');rungs=raise(ladder(),binder,'hanging boards');flag=bandage(binder);
       rungs.group.position.set(...on(3.42,.02,14.62));flag.group.position.set(51.35,height(51.35,46.6),46.6);
       world.add(down.group,rungs.group,flag.group);
     },
     update(battle,dt,camera,app,paused){
       if(!paused)clock+=dt;
+      shoes?.update(clock,camera,1.9);
       const state=battle?.honroState,blow=.55+.45*Math.sin(clock*.31)*Math.sin(clock*.83+1);
       if(rungs){rungs.group.rotation.z=.05+.075*blow*Math.sin(clock*1.35)+.02*Math.sin(clock*3.1);rungs.group.rotation.x=.03*Math.sin(clock*.9);}
       if(flag)flag.group.visible=!state?.rescued;
@@ -131,6 +148,6 @@ export function createScene({packet,ground,kit}){
       const palm=root&&root.userData.rbPalm;meal.mesh.visible=!!palm;
       if(palm){palm.getWorldPosition(hand);meal.mesh.position.copy(hand);}
     },
-    dispose(){for(const o of [down,rungs,flag,feet,meal])o?.dispose();cords.mesh.removeFromParent();cords.dispose();},
+    dispose(){for(const o of [down,rungs,flag,feet,meal,shoes,post])o?.dispose();cords.mesh.removeFromParent();cords.dispose();},
   };
 }

@@ -32,7 +32,7 @@ const wetRock=base&&Object.fromEntries(Object.entries(base.terrain.visualMateria
 const source={...before.map,...base&&{campaign:base.campaign},
   grid,playBounds:play,environment:{...before.map.environment,...plan.environment},
   terrain:{surfaceId:'ground',surfaceSeed:plan.seed??20261225,cliffEdges:[],splitVertices:[],...base&&{...base.terrain,visualMaterials:wetRock},heights:Array.from(land.z,v=>round(v,base?4:3)),materials,voidMask:voids},
-  terrainBodies:[...plan.crags(land).map(row=>crag(land,'c'+id,row)),...plan.bodies?.(land)??[]],
+  terrainBodies:[...plan.crags(land).map(row=>({...crag(land,'c'+id,row),...(row.fixed&&{fixed:true})})),...plan.bodies?.(land)??[]],
   water:[...plan.water??[],...Object.values(land.pools)],structures,entities:[],
   locations:[...spots.map(s=>({id:s.id,name:s.name,note:(s.note?s.note+'\n':'')+`XY ${s.at[0].toFixed(2)}, ${s.at[1].toFixed(2)} · Z ${land.at(...s.at).toFixed(2)} m · ground`,rect:{x:round(s.at[0]-s.r),y:round(s.at[1]-s.r),width:round(s.r*2),height:round(s.r*2)}})),
     ...before.map.locations.filter(l=>/^rest-/.test(l.id)).map(l=>plan.restSpot?.(l)??l)]};
@@ -116,7 +116,7 @@ fs.writeFileSync(folder+'final.hmap.json',JSON.stringify(source)+'\n');
 fs.writeFileSync(folder+'campaign.json',JSON.stringify(campaign,null,2)+'\n');
 // What the renderer draws wear, wheel ruts and wet edges from.
 const thin=line=>line.filter((_,i)=>i%3===0||i===line.length-1),place=p=>p.slice(0,2).map(v=>round(v,2));
-const walked=land.trails.filter(l=>l.flat),pools=Object.values(land.pools);
+const walked=land.trails.filter(l=>l.flat&&!l.quiet),pools=Object.values(land.pools);
 // The same water passes everywhere: quick where the bed is narrow or shallow.
 const pace=([x,y,bed,half])=>{
   let level=bed+.2,near=1.6;for(const p of pools)for(const [i,j] of p.cells){const d=Math.hypot(ox+(i+.5)*cell-x,oy+(j+.5)*cell-y);if(d<near){near=d;level=p.level;}}

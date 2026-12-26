@@ -281,6 +281,110 @@
         56.4
       ]
     },
+    "eco-drink-a": {
+      "site": [
+        44.2,
+        76.4
+      ],
+      "kind": "hound",
+      "role": "E6",
+      "level": 2,
+      "look": [
+        46.6,
+        77.6
+      ]
+    },
+    "eco-drink-b": {
+      "site": [
+        43,
+        78.2
+      ],
+      "kind": "hound",
+      "role": "E6",
+      "level": 2,
+      "look": [
+        41,
+        79.4
+      ]
+    },
+    "eco-drink-c": {
+      "site": [
+        44.6,
+        78.6
+      ],
+      "kind": "hound",
+      "role": "E6",
+      "level": 2,
+      "look": [
+        43.4,
+        80.6
+      ]
+    },
+    "eco-drink-d": {
+      "site": [
+        42.6,
+        76.6
+      ],
+      "kind": "hound",
+      "role": "E6",
+      "level": 2,
+      "look": [
+        40.4,
+        76
+      ]
+    },
+    "eco-slope-a": {
+      "site": [
+        69.2,
+        73.6
+      ],
+      "kind": "boar",
+      "role": "E7",
+      "level": 2,
+      "look": [
+        62,
+        75
+      ]
+    },
+    "eco-slope-b": {
+      "site": [
+        68,
+        76.6
+      ],
+      "kind": "hound",
+      "role": "E7",
+      "level": 2,
+      "look": [
+        61,
+        79
+      ]
+    },
+    "eco-slope-c": {
+      "site": [
+        70.2,
+        70.4
+      ],
+      "kind": "hound",
+      "role": "E7",
+      "level": 2,
+      "look": [
+        62,
+        71
+      ]
+    },
+    "eco-slope-d": {
+      "site": [
+        65.8,
+        55.8
+      ],
+      "kind": "boar",
+      "role": "E7",
+      "level": 2,
+      "look": [
+        56,
+        58
+      ]
+    },
     "foe-1": {
       "site": [
         36.4,
@@ -459,6 +563,62 @@
       "trigger": "approach",
       "anchor": "rightBasin",
       "radius": 13,
+      "after": "hunt"
+    },
+    "eco-drink-a": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "eco-drink-a",
+      "radius": 15,
+      "after": "hunt"
+    },
+    "eco-drink-b": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "eco-drink-a",
+      "radius": 15,
+      "after": "hunt"
+    },
+    "eco-drink-c": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "eco-drink-a",
+      "radius": 15,
+      "after": "hunt"
+    },
+    "eco-drink-d": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "eco-drink-a",
+      "radius": 15,
+      "after": "hunt"
+    },
+    "eco-slope-a": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "road-pressure",
+      "radius": 11,
+      "after": "hunt"
+    },
+    "eco-slope-b": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "road-pressure",
+      "radius": 11,
+      "after": "hunt"
+    },
+    "eco-slope-c": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "road-pressure",
+      "radius": 11,
+      "after": "hunt"
+    },
+    "eco-slope-d": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "rightBasin",
+      "radius": 10,
       "after": "hunt"
     }
   },

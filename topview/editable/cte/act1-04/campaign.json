@@ -335,6 +335,84 @@
         50
       ]
     },
+    "lip-a": {
+      "site": [
+        74,
+        36.2
+      ],
+      "kind": "ghost",
+      "role": "E6",
+      "level": 4,
+      "look": [
+        55,
+        46
+      ]
+    },
+    "lip-b": {
+      "site": [
+        77,
+        39.4
+      ],
+      "kind": "ghost",
+      "role": "E6",
+      "level": 4,
+      "look": [
+        52,
+        50
+      ]
+    },
+    "lip-c": {
+      "site": [
+        79.6,
+        42.8
+      ],
+      "kind": "mourner",
+      "role": "E6",
+      "level": 4,
+      "look": [
+        54,
+        50
+      ]
+    },
+    "dip-a": {
+      "site": [
+        62.4,
+        82.4
+      ],
+      "kind": "hound",
+      "role": "E7",
+      "level": 4,
+      "look": [
+        56,
+        72
+      ]
+    },
+    "dip-b": {
+      "site": [
+        64.6,
+        81
+      ],
+      "kind": "hound",
+      "role": "E7",
+      "level": 4,
+      "look": [
+        57,
+        71
+      ]
+    },
+    "dip-c": {
+      "site": [
+        65.6,
+        83.4
+      ],
+      "kind": "boar",
+      "role": "E7",
+      "level": 4,
+      "look": [
+        57,
+        72
+      ]
+    },
     "foe-6": {
       "site": [
         90.4,
@@ -645,6 +723,48 @@
       "mission": "defend",
       "anchor": "guardPost",
       "radius": 12
+    },
+    "lip-a": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "refuge-3",
+      "radius": 7,
+      "after": "hunt"
+    },
+    "lip-b": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "refuge-3",
+      "radius": 7,
+      "after": "hunt"
+    },
+    "lip-c": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "refuge-3",
+      "radius": 7,
+      "after": "hunt"
+    },
+    "dip-a": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "refuge-6",
+      "radius": 8,
+      "after": "hunt"
+    },
+    "dip-b": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "refuge-6",
+      "radius": 8,
+      "after": "hunt"
+    },
+    "dip-c": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "refuge-6",
+      "radius": 8,
+      "after": "hunt"
     }
   },
   "refuge": {

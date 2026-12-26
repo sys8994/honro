@@ -74,7 +74,8 @@ function card(columns,lines,grow=1){
 
 // Another village's tree is the same wood in another build: `scale` its size,
 // `tone` the year its leaves turned in, `share` how much of them still hangs.
-export function createTree({models,rows,map,normalMap},{binder,look,ground,at,yaw=0,scale=1,tone=[1,1,1],share=1}){
+// `plain`: a tree nobody ever prayed to, without stones, straw rope and cloth; it may stand beside the other.
+export function createTree({models,rows,map,normalMap},{binder,look,ground,at,yaw=0,scale=1,tone=[1,1,1],share=1,plain=false}){
   const group=new THREE.Group(),owned=[],own=r=>{owned.push(r);return r;};group.name='REBIRTH sacred tree';
   const foot=ground.height(at[0],at[1]);
   group.position.set(at[0],foot,at[1]);group.rotation.y=yaw;group.scale.setScalar(scale);group.updateMatrixWorld(true);
@@ -120,17 +121,19 @@ export function createTree({models,rows,map,normalMap},{binder,look,ground,at,ya
   }
   const tiers=[[],[],[]],finish=(mesh,name)=>{mesh.name='REBIRTH tree '+name;mesh.raycast=()=>{};mesh.matrixAutoUpdate=false;mesh.updateMatrixWorld(true);return mesh;};
   const mesh=(geometry,material,name)=>{const m=finish(new THREE.Mesh(geometry,material),name);m.castShadow=false;m.receiveShadow=true;group.add(m);return m;};
-  for(const key of ['wood','rods'])for(const [tier,parts] of (models.get(key)??[]).entries())for(const {geometry,material} of parts??[]){
+  for(const key of ['wood','rods'])for(const [tier,parts] of (models.get(key)??[]).entries())for(const {geometry:shape,material} of parts??[]){
+    if(plain&&material.name==='HR_rock')continue;
+    const geometry=plain&&key==='wood'?own(shape.clone()):shape;
     if(key==='wood')settle(geometry);
     tiers[tier].push(mesh(geometry,skin(material.name),key));
   }
   // The stones and rope serve two tiers; the far one is only a figure.
   for(const m of tiers[0].filter(m=>m.material.name==='HR_rock'))tiers[1].push(m);
-  for(const {geometry,material} of models.get('rope')?.[0]??[])if(material.name!=='HR_strip'){const m=mesh(geometry,skin(material.name),'straw rope');tiers[0].push(m);tiers[1].push(m);}
+  for(const {geometry,material} of plain?[]:models.get('rope')?.[0]??[])if(material.name!=='HR_strip'){const m=mesh(geometry,skin(material.name),'straw rope');tiers[0].push(m);tiers[1].push(m);}
 
   // -------------------------------------------------------------- shadows
   const caster=(geometry,material)=>{const m=finish(new THREE.Mesh(geometry,material),'shade');m.castShadow=true;m.receiveShadow=false;m.layers.set(propShadowLayer);group.add(m);return m;};
-  for(const key of ['wood','rods'])for(const {geometry,material} of models.get(key)?.[1]??[])caster(geometry,skin(material.name));
+  for(const key of ['wood','rods'])for(const {geometry,material} of models.get(key)?.[1]??[])if(!plain||material.name!=='HR_rock')caster(geometry,skin(material.name));
   for(const m of tiers[0].filter(m=>m.material.name==='HR_rock'))caster(m.geometry,m.material);
 
   // --------------------------------------------------------------- crown
@@ -183,10 +186,10 @@ export function createTree({models,rows,map,normalMap},{binder,look,ground,at,ya
 
   // --------------------------------------------------------------- cloth
   const cloth=own(clothMaterial(binder,uniforms));
-  for(const [tier,parts] of (models.get('cloth')??[]).entries())for(const {geometry} of parts??[]){
+  for(const [tier,parts] of (plain?[]:models.get('cloth')??[]).entries())for(const {geometry} of parts??[]){
     const m=mesh(geometry,cloth,'cloth');if(tier)tiers[2].push(m);else{tiers[0].push(m);tiers[1].push(m);}
   }
-  for(const {geometry,material} of models.get('rope')?.[0]??[])if(material.name==='HR_strip'){const m=mesh(geometry,cloth,'paper');tiers[0].push(m);tiers[1].push(m);}
+  for(const {geometry,material} of plain?[]:models.get('rope')?.[0]??[])if(material.name==='HR_strip'){const m=mesh(geometry,cloth,'paper');tiers[0].push(m);tiers[1].push(m);}
 
   // -------------------------------------------------------------- litter
   const bed=own(new THREE.MeshStandardMaterial({name:'RB_foliage_zelkova_bed',map,normalMap,roughness:.9,metalness:0}));

@@ -38,6 +38,12 @@ const FOES={
   'site-7-patrol-2-4':foe('crow','E4',28.6,21.6,[36,30],{altitudeAt:'upperShrine',airOffset:5.6}),'site-7-patrol-3-0':foe('crow','E4',49.4,21.2,[46,31],{altitudeAt:'upperShrine',airOffset:6.0}),
   // The middle yard across the water.
   'site-7-patrol-3-1':foe('hound','E5',77.4,63.4,[78.8,62.0]),'site-7-patrol-3-2':foe('hound','E5',81.4,64.4,[80.2,62.2]),'site-7-patrol-3-3':foe('lantern','E5',74.2,61.8,[79.6,62.8]),'eco-east-yard-watch':straw('E5',72.6,74.4,LIVING,2),
+  // Rooting along the high road, where the wall is on one side and the drop on the other.
+  'high-a':foe('boar','E7',17.4,45.0,[20,48]),'high-b':foe('boar','E7',18.6,41.8,[22,44]),'high-c':foe('hound','E7',21.2,38.0,[24,42]),
+  // In the narrow strip between the field wall and the water, below the mill.
+  'strip-a':foe('ghost','E8',47.5,73.8,[50,84]),'strip-b':foe('ghost','E8',47.6,77.8,[50,86]),'strip-c':foe('mourner','E8',47.0,81.6,[50,88]),
+  // Across the south bridge, in the stubble.
+  'stubble-a':foe('boar','E9',72.8,83.6,[62,88]),'stubble-b':foe('boar','E9',76.4,80.8,[64,86]),'stubble-c':foe('shade','E9',70.4,87.6,[60,90]),
   // On the upper road, where the water comes out of the rock.
   'v04-path-sentinel':foe('mourner','E6',71.0,30.0,[64,40]),'v04-yard-sentinel':foe('shade','E6',75.4,38.0,[70,48],{level:9,elite:true}),
 };
@@ -52,6 +58,7 @@ const BEHAVIORS={
   'site-7-patrol-3-1':keep('resident-2'),'site-7-patrol-3-2':keep('resident-2'),'site-7-patrol-3-3':wait('resident-2',10),
   'site-7-patrol-1-0':wait('turn1',9),'site-7-patrol-1-2':wait('turn1',10),'site-7-patrol-1-5':wait('turn1',11),
   'eco-shrine-verge':wait('upperShrine',7),'site-7-patrol-2-3':wait('upperShrine',7),'site-7-patrol-2-4':wait('upperShrine',10),'site-7-patrol-3-0':wait('upperShrine',10),
+  'high-a':wait('high-a',10),'high-b':wait('high-a',12),'high-c':wait('high-a',14),'strip-a':wait('strip-b',10),'strip-b':wait('strip-b',10),'strip-c':wait('strip-b',12),'stubble-a':wait('stubble-a',11),'stubble-b':wait('stubble-a',13),'stubble-c':wait('stubble-a',11),
   'v04-path-sentinel':wait('hollow',9),'v04-yard-sentinel':wait('hollow',12),
 };
 // A man of straw gets down from his post for whoever comes close enough to touch his sleeve.
@@ -95,23 +102,27 @@ export default function(){
     mill:[[46.2,56.6,6.6,1.0],[43.6,60.2,5.4,1.0],[45.4,64.4,4.0,1.2],[47.6,70.0,3.5,1.0],[47.6,77.6,3.1,1.0],[47.0,84.0,2.9,1.1],[45.0,89.95,3.05,1.2]],
     east:[[58.0,91.4,2.45,1.4],[62.6,87.4,3.5,1.2],[66.8,80.6,5.2,1.1],[71.0,73.6,7.0,1.1],[75.0,67.6,8.5,1.2],[80.0,63.8,9.2,1.6],[80.9,58.4,9.25,1.1],[82.0,53.4,10.2,1.15],[83.2,47.0,12.0,1.2],[79.4,37.8,13.7,1.2],[73.2,28.4,14.3,1.4],[67.4,23.7,14.05,1.4],[70.4,25.6,14.2,1.5]],
     yard:[[63.4,54.2,6.65,1.3],[67.2,57.2,7.4,1.1],[72.6,61.2,8.6,1.1],[80.0,63.8,9.2,1.5]],
+    // Behind the bank on the west side: not a way, only where children run.
+    swing:[[15.3,51.2,14.05,.9],[11.6,51.9,13.95,.9],[8.4,50.4,14.0,.9],[6.9,47.4,14.2,1.1]],
     // Someone keeps the rock swept: a goat's way up to its shoulder.
     rock:[[26.6,31.8,15.5,1.0],[21.4,27.0,16.6,.9],[17.6,20.8,18.3,.9],[18.8,14.8,19.8,.9],[24.6,14.6,21.0,1.4]],
   };
   land.plate([...mass,...['road','ridge','east'].flatMap(k=>ways[k].filter((_,i)=>i%2===0).map(p=>p.slice(0,3))),[24.6,14.6,20.6],[17.6,20.8,18.3]]);
   // The stream has cut the upper road in two.
   land.gorge(CLEFT,{power:.9,rough:.9});
-  for(const [name,line] of Object.entries(ways))land.way(line,{name,flat:name!=='lower'||true});
+  // A long bank west of the high road. It hides what is behind it from everybody who only passes.
+  land.set((x,y,z)=>z+2.0*Math.exp(-(((x-10.6-.5*Math.sin(y*.5))/1.55)**2))*smooth(y,34,38)*(1-smooth(y,48.2,50.6)));
+  for(const [name,line] of Object.entries(ways))land.way(line,{name,quiet:name==='swing'});
   for(const line of BANKS)land.wall(line,{lift:1.9,soft:.55,reach:3.4,ragged:.6,clear:2.2});
   const housed=(x,y)=>Math.max(...YARDS.map(q=>within(q.poly,x,y)));
   for(const poly of FIELDS)land.terraces(poly,{rise:RISE,lip:.42,wander:.55,tilt:.03});
   const tilled=(x,y)=>Math.max(...FIELDS.map(p=>within(p,x,y)));
   land.weather({swell:.75,rib:1.2,bed:1.1,hold:9,mask:(x,y)=>smooth(-Math.max(tilled(x,y),housed(x,y)),-.5,4)*(x>14&&x<92&&y>10&&y<100?.6:1)});
   for(const {to,poly} of YARDS)land.level(poly,to,{soft:.55,ragged:.3});
-  land.clearing(12.2,78.2,10.6,3.0,{firm:.7}).clearing(34.2,86.0,5.4,3.6,{firm:.8}).clearing(80.2,62.8,9.2,4.4,{firm:.8}).clearing(46.2,30.6,15.15,3.0,{firm:.8}).clearing(35.4,26.8,15.5,3.8,{firm:.8}).clearing(48.6,62.2,3.6,2.4,{firm:.8}).clearing(70.4,25.6,14.2,2.6)
+  land.clearing(6.9,45.4,14.25,3.0,{firm:.7}).clearing(12.2,78.2,10.6,3.0,{firm:.7}).clearing(34.2,86.0,5.4,3.6,{firm:.8}).clearing(80.2,62.8,9.2,4.4,{firm:.8}).clearing(46.2,30.6,15.15,3.0,{firm:.8}).clearing(35.4,26.8,15.5,3.8,{firm:.8}).clearing(48.6,62.2,3.6,2.4,{firm:.8}).clearing(70.4,25.6,14.2,2.6)
     .clearing(24.6,14.6,21.0,2.4,{firm:.8}).clearing(-9,80.8,10.35,5.8,{firm:.24});
   land.tread();
-  for(const [x,y,r] of [[22.6,31.0,2.8],[73.6,46.4,2.9],[80.0,45.2,2.6],[TREE[0],TREE[1],2.7]])land.shelf(x,y,r);
+  for(const [x,y,r] of [[22.6,31.0,2.8],[73.6,46.4,2.9],[80.0,45.2,2.6],[TREE[0],TREE[1],2.7],[5.4,42.6,1.7]])land.shelf(x,y,r);
   land.stream(STREAM,{rough:1.0});
   land.bar([[48.6,90.6,2.35,1.2],[50.4,90.9,1.6,1.1]]).bar([[57.6,91.4,2.35,1.2],[55.4,91.2,1.5,1.1]]);
   land.ease();
@@ -199,18 +210,21 @@ export default function(){
   return {
     land,play:[4,4,90,108],seed:707,crags,bodies,props,discharge:2.6,aimed:['site-7-patrol-2-4','site-7-patrol-3-0'],
     environment:{cameraBounds:[1,1,93,106],title:'돌당골',climate:'village',tileset:'yeonmok'},
-    paint:(x,y,m,{slope,wet})=>{
+    paint:(x,y,m,{slope,wet,n})=>{
+      if(Math.hypot(x-7.5,(y-47.6)*.72)<1.75+n*1.5||Math.hypot((x-5.5)*.6,y-45.4)<.7+n*.5)return 'path'; // many small feet
       if(within([[53,51.4],[63.2,52.8],[63.2,55.2],[53,53.9]],x,y)>-.2||within([[48.6,89.6],[57.4,90.4],[57.4,92.4],[48.6,91.5]],x,y)>-.2)return 'path';
       if(m==='path'||m==='rock')return m;
       if(tilled(x,y)>.2&&slope<30)return 'dirt';
       return m;
     },
-    keepClear:[[12.2,78.2,3.6],[34.2,86,6],[80.2,62.8,6],[46.6,30.2,5],[35.4,26.8,6],[24.6,14.6,3.4],[-9,80.8,5.8],[-11.4,85.4,2.6],[-13.2,88.6,2.4],[-14.8,91.6,2.4],[61,25,4],[TREE[0],TREE[1],7],[-8.4,68.4,5.4]],
+    keepClear:[[6.9,45.4,4.4],[8.6,50.4,1.6],[12.2,78.2,3.6],[34.2,86,6],[80.2,62.8,6],[46.6,30.2,5],[35.4,26.8,6],[24.6,14.6,3.4],[-9,80.8,5.8],[-11.4,85.4,2.6],[-13.2,88.6,2.4],[-14.8,91.6,2.4],[61,25,4],[TREE[0],TREE[1],7],[-8.4,68.4,5.4]],
     wood:{reach:16,veil:1,step:2.9,scree:.3,bank:.7,
       // Pines keep to the heights, in stands with light between them; a village cuts the rest for its stoves.
       trees:(x,y,{want,stand})=>{
         const grove=smooth(stand,.50,.62)*.8;
         if(tilled(x,y)>-2.4)return 0;
+        if(x<6.4&&Math.abs(y-46)<7+(6-x)*.35)return grove*.06; // the evening comes in here
+        if(x>8&&x<13&&y>34&&y<49)return want*1.2;
         if(x>-16&&x<8&&y>58&&y<94)return grove*.15;
         if(x<16)return grove*(y>70&&y<92?.3:.85);
         if(y<12)return want*.8;

@@ -305,6 +305,123 @@
         36
       ]
     },
+    "field-a": {
+      "site": [
+        8.6,
+        51.7
+      ],
+      "kind": "boar",
+      "role": "E6",
+      "level": 3,
+      "look": [
+        11,
+        54
+      ]
+    },
+    "field-b": {
+      "site": [
+        12.2,
+        51.4
+      ],
+      "kind": "boar",
+      "role": "E6",
+      "level": 3,
+      "look": [
+        10,
+        54
+      ]
+    },
+    "field-c": {
+      "site": [
+        10.4,
+        56
+      ],
+      "kind": "hound",
+      "role": "E6",
+      "level": 3,
+      "look": [
+        9,
+        53
+      ]
+    },
+    "loft-a": {
+      "site": [
+        51.4,
+        25.4
+      ],
+      "kind": "ghost",
+      "role": "E7",
+      "level": 3,
+      "look": [
+        50,
+        42
+      ]
+    },
+    "loft-b": {
+      "site": [
+        60.6,
+        25.4
+      ],
+      "kind": "ghost",
+      "role": "E7",
+      "level": 3,
+      "look": [
+        60,
+        42
+      ]
+    },
+    "loft-c": {
+      "site": [
+        56.2,
+        24.6
+      ],
+      "kind": "mourner",
+      "role": "E7",
+      "level": 3,
+      "look": [
+        56,
+        34
+      ]
+    },
+    "flat-a": {
+      "site": [
+        58.8,
+        66.4
+      ],
+      "kind": "human",
+      "role": "E8",
+      "level": 3,
+      "look": [
+        60,
+        78
+      ]
+    },
+    "flat-b": {
+      "site": [
+        61.4,
+        66.9
+      ],
+      "kind": "human",
+      "role": "E8",
+      "level": 3,
+      "look": [
+        62,
+        78
+      ]
+    },
+    "flat-c": {
+      "site": [
+        63.4,
+        65.6
+      ],
+      "kind": "mourner",
+      "role": "E8",
+      "level": 3,
+      "look": [
+        66,
+        76
+      ]
+    },
     "midboss-stage3": {
       "role": "boss",
       "site": [
@@ -477,6 +594,69 @@
       "trigger": "approach",
       "anchor": "cargo",
       "radius": 14,
+      "after": "hunt"
+    },
+    "field-a": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "field-a",
+      "radius": 12,
+      "after": "hunt"
+    },
+    "field-b": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "field-a",
+      "radius": 12,
+      "after": "hunt"
+    },
+    "field-c": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "field-a",
+      "radius": 12,
+      "after": "hunt"
+    },
+    "loft-a": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "ledger",
+      "radius": 13,
+      "after": "hunt"
+    },
+    "loft-b": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "ledger",
+      "radius": 13,
+      "after": "hunt"
+    },
+    "loft-c": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "roof",
+      "radius": 10,
+      "after": "hunt"
+    },
+    "flat-a": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "mudflat",
+      "radius": 11,
+      "after": "hunt"
+    },
+    "flat-b": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "mudflat",
+      "radius": 11,
+      "after": "hunt"
+    },
+    "flat-c": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "mudflat",
+      "radius": 11,
       "after": "hunt"
     }
   },

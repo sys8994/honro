@@ -24,6 +24,12 @@ const FOES={
   'site-3-patrol-3-0':foe('hound','E4',66.4,58.2,[67.6,59.6]),'site-3-patrol-3-1':foe('hound','E4',68.6,57.8,[67.6,59.6]),'eco-naru-reeds-hound':foe('hound','E4',69.2,60.2,[67.6,59.6]),'site-3-patrol-3-2':foe('ghost','E4',71.8,56.4,[67.6,59.6]),
   // On the refugees' track, looking after them.
   'site-3-patrol-3-3':foe('human','E5',80.4,42.8,[90,38]),'site-3-patrol-3-4':foe('human','E5',82.6,45.0,[90,38]),'eco-roof-flank':foe('human','E5',81.6,40.2,[90,36]),
+  // In the dry fields under the knoll, noses in the earth: seen from above before they have heard anything.
+  'field-a':foe('boar','E6',8.6,51.7,[11,54]),'field-b':foe('boar','E6',12.2,51.4,[10,54]),'field-c':foe('hound','E6',10.4,56.0,[9,53]),
+  // On the lip of the bluff by the stores, over the roofs: what they throw comes down into the yard, and nothing is behind their heels but air.
+  'loft-a':foe('ghost','E7',51.4,25.4,[50,42]),'loft-b':foe('ghost','E7',60.6,25.4,[60,42]),'loft-c':foe('mourner','E7',56.2,24.6,[56,34]),
+  // Three went on over the shallows and stopped where the river begins.
+  'flat-a':foe('human','E8',58.8,66.4,[60,78]),'flat-b':foe('human','E8',61.4,66.9,[62,78]),'flat-c':foe('mourner','E8',63.4,65.6,[66,76]),
 };
 const WAVES={'dock-beasts/0':foe('hound','R1',74.6,59.2,[60,42]),'dock-beasts/1':foe('hound','R1',76.4,57.8,[60,42]),'dock-beasts/2':foe('crow','R2',69.6,14.6),'dock-beasts/3':foe('bat','R2',71.8,16.2)};
 const wait=(anchor,radius)=>({mission:'wait',trigger:'approach',anchor,radius,after:'hunt'});
@@ -32,7 +38,10 @@ const BEHAVIORS={'npc-hwigyeom':{mission:'defend',anchor:'guardPost',radius:11},
   ...Object.fromEntries(['site-3-patrol-0-0','site-3-patrol-0-1','site-3-patrol-0-2','eco-warehouse-guard'].map(id=>[id,wait('south-bank',11)])),
   ...Object.fromEntries(['site-3-patrol-1-0','site-3-patrol-1-1','site-3-patrol-1-2'].map(id=>[id,wait('site-3-patrol-1-0',11)])),
   ...Object.fromEntries(['site-3-patrol-3-0','site-3-patrol-3-1','eco-naru-reeds-hound','site-3-patrol-3-2'].map(id=>[id,wait('site-3-patrol-3-0',12)])),
-  ...Object.fromEntries(['site-3-patrol-3-3','site-3-patrol-3-4','eco-roof-flank'].map(id=>[id,wait('cargo',14)]))};
+  ...Object.fromEntries(['site-3-patrol-3-3','site-3-patrol-3-4','eco-roof-flank'].map(id=>[id,wait('cargo',14)])),
+  ...Object.fromEntries(['field-a','field-b','field-c'].map(id=>[id,wait('field-a',12)])),
+  'loft-a':wait('ledger',13),'loft-b':wait('ledger',13),'loft-c':wait('roof',10),
+  ...Object.fromEntries(['flat-a','flat-b','flat-c'].map(id=>[id,wait('mudflat',11)]))};
 
 // The village's few dry fields, cut into the slope the road comes round.
 const FIELDS=[[3.6,45.0],[8,45.4],[13,46.6],[17.6,49.6],[17.4,55.4],[11,59.4],[3.6,59.4]];
@@ -86,6 +95,9 @@ export default function(){
   land.tread();
   for(const [x,y,r] of HOUSES)land.shelf(x,y,r);
   land.stream(RIVER,{rough:1.6});
+  // Where the river turns under the rocks it goes round on itself, and leaves there whatever it was given.
+  land.stream([[88.0,71.5,-1.2,2.0,1.6],[88.0,68.6,-.62,1.9,1.4],[87.8,66.7,-.34,1.5,.9]],{rough:.4});
+  land.bar([[76.8,61.0,.8,1.4],[79.4,61.7,.72,1.2],[82.2,62.0,.70,1.05],[84.6,62.3,.74,1.2],[86.8,62.8,.78,1.3],[89.0,63.4,.80,1.5],[90.6,64.8,.76,1.6],[91.2,66.8,.72,1.5]],{soft:1.0}).bar([[83.4,65.0,.85,1.6],[84.6,66.2,.72,1.3]],{soft:.8});
   // Shallows before the landing, the gravel they lead to, and the stone the boats lie at.
   land.bar([[46.6,60.4,.75,2.4],[47.2,64.2,-.14,2.7],[51.2,65.4,-.16,2.0],[55.4,65.8,.42,2.6],[60.2,66.2,.55,2.4],[64.4,65.2,.3,2.0]]);
   land.bar([[38.0,72.2,1.12,2.2],[38.9,73.4,1.12,2.0]],{soft:1.3});
@@ -129,6 +141,7 @@ export default function(){
     {id:'road-post-a',asset:'jangseung-watch',x:95.7,y:24.7,rotation:-.5,scale:1.2},{id:'road-post-b',asset:'jangseung-worn',x:91.2,y:20.8,rotation:.5,scale:1.2},{id:'road-lantern',asset:'stone_lantern',x:96.4,y:28.4,rotation:0,scale:1.1},
     ...[['erratic',16.4,60.2,1.1],['rock_large',24.8,62.6,1.0],['rock_small',29.2,62.2,1.2],['erratic',75.8,62.8,1.0],['rock_large',64.6,68.2,1.0],['rock_small',57.6,68.4,1.2],['erratic',52.2,67.8,.9],['rock_large',36.0,74.8,1.0],['rock_small',41.0,74.8,1.1],['erratic',8.6,63.2,1.2],['rock_large',2.4,66.4,1.1],['rock_large',80.0,64.4,1.1]]
       .map(([asset,x,y,scale],i)=>({id:'river-stone-'+i,asset,x,y,scale,rotation:i*1.7%6.28,slopeAdapt:true,loose:true})),
+    ...[['erratic',83.5,65.0,1.75,.6],['rock_large',84.9,66.2,1.5,2.1],['rock_large',82.6,64.3,1.2,4.0],['erratic',92.6,66.0,1.2,1.4]].map(([asset,x,y,scale,rotation],i)=>({id:'eddy-stone-'+i,asset,x,y,scale,rotation,slopeAdapt:true,loose:true})),
     {id:'drift-a',asset:'deadfall',x:69.4,y:63.2,rotation:.3,scale:1.0,loose:true},{id:'drift-b',asset:'deadfall',x:14.0,y:62.0,rotation:-.4,scale:.9,loose:true},
     {id:'camp-log',asset:'cut-log',x:-10.4,y:35.4,rotation:1.0,scale:1},{id:'camp-post',asset:'jangseung-worn',x:2.6,y:38.9,rotation:-1.6,scale:1.2},
   ];
@@ -140,8 +153,8 @@ export default function(){
   return {
     land,play:[3,4,100,80],seed:307,crags,props,discharge:16,
     environment:{cameraBounds:[-1,0,102,84],title:'서낭나루',climate:'pass',tileset:'yeonmok'},
-    paint:(x,y,m)=>m==='grass'&&x>-10&&x<17.5&&y>44&&y<59&&noise(x*.05+1,land.at(x,y)*.87,9)>.5?'dirt':m,
-    keepClear:[[-6.4,33.4,5.4],[46.4,45,3],[60.2,43,2.6],[47.2,64.4,3.6],[56,65.6,4]],
+    paint:(x,y,m)=>m==='grass'&&x>85.6&&x<93&&y>62.4&&y<69&&land.at(x,y)<1.02?'path':m==='grass'&&x>-10&&x<17.5&&y>44&&y<59&&noise(x*.05+1,land.at(x,y)*.87,9)>.5?'dirt':m,
+    keepClear:[[84.6,62.2,1.5],[88.4,63.2,2.0],[91.0,65.6,2.4],[87.8,66.9,2.4],[-6.4,33.4,5.4],[46.4,45,3],[60.2,43,2.6],[47.2,64.4,3.6],[56,65.6,4]],
     wood:{reach:17,veil:1,step:2.9,
       trees:(x,y,{slope,level,way,want})=>{
         if(y>84)return noise(x*.075+3,y*.09,5)>.46?.85:.06; // groves along the wall across the water

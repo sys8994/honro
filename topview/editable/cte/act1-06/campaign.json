@@ -438,6 +438,136 @@
         46
       ]
     },
+    "span-a": {
+      "site": [
+        65,
+        41.6
+      ],
+      "kind": "lantern",
+      "role": "E6",
+      "level": 7,
+      "look": [
+        41,
+        41
+      ]
+    },
+    "span-b": {
+      "site": [
+        66.8,
+        40.4
+      ],
+      "kind": "mourner",
+      "role": "E6",
+      "level": 7,
+      "look": [
+        41,
+        41
+      ]
+    },
+    "span-c": {
+      "site": [
+        68.2,
+        37.4
+      ],
+      "kind": "mourner",
+      "role": "E6",
+      "level": 7,
+      "look": [
+        41,
+        41
+      ]
+    },
+    "arch-a": {
+      "site": [
+        68.2,
+        20.4
+      ],
+      "kind": "mourner",
+      "role": "E7",
+      "level": 7,
+      "look": [
+        56,
+        16
+      ]
+    },
+    "arch-b": {
+      "site": [
+        69.6,
+        24.6
+      ],
+      "kind": "ghost",
+      "role": "E7",
+      "level": 7,
+      "look": [
+        56,
+        16
+      ]
+    },
+    "arch-c": {
+      "site": [
+        69.8,
+        28.6
+      ],
+      "kind": "boar",
+      "role": "E7",
+      "level": 7,
+      "look": [
+        60,
+        16
+      ]
+    },
+    "upstream-a": {
+      "site": [
+        51.2,
+        74.4
+      ],
+      "kind": "hound",
+      "role": "E8",
+      "level": 7,
+      "look": [
+        56,
+        74
+      ]
+    },
+    "upstream-b": {
+      "site": [
+        50.4,
+        71.6
+      ],
+      "kind": "hound",
+      "role": "E8",
+      "level": 7,
+      "look": [
+        56,
+        72
+      ]
+    },
+    "upstream-c": {
+      "site": [
+        50.8,
+        78.2
+      ],
+      "kind": "boar",
+      "role": "E8",
+      "level": 7,
+      "look": [
+        55,
+        80
+      ]
+    },
+    "upstream-d": {
+      "site": [
+        51.6,
+        81.2
+      ],
+      "kind": "boar",
+      "role": "E8",
+      "level": 7,
+      "look": [
+        56,
+        84
+      ]
+    },
     "eco-west-pillar-crow": {
       "site": [
         47.3,
@@ -801,6 +931,76 @@
       "anchor": "eastTop",
       "radius": 11,
       "alarm": "eastTop"
+    },
+    "span-a": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "westHead",
+      "radius": 4.6,
+      "alarm": "westHead"
+    },
+    "span-b": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "westHead",
+      "radius": 4.6,
+      "alarm": "westHead"
+    },
+    "span-c": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "westHead",
+      "radius": 4.6,
+      "alarm": "westHead"
+    },
+    "arch-a": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "arch-a",
+      "radius": 12,
+      "alarm": "arch-a"
+    },
+    "arch-b": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "arch-a",
+      "radius": 12,
+      "alarm": "arch-a"
+    },
+    "arch-c": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "arch-a",
+      "radius": 12,
+      "alarm": "arch-a"
+    },
+    "upstream-a": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "upstream-a",
+      "radius": 12,
+      "alarm": "upstream-a"
+    },
+    "upstream-b": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "upstream-a",
+      "radius": 12,
+      "alarm": "upstream-a"
+    },
+    "upstream-c": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "upstream-a",
+      "radius": 12,
+      "alarm": "upstream-a"
+    },
+    "upstream-d": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "upstream-a",
+      "radius": 12,
+      "alarm": "upstream-a"
     },
     "eco-west-pillar-crow": {
       "mission": "wait",

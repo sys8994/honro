@@ -198,6 +198,45 @@
         4.5
       ]
     },
+    "eco-chute-boar": {
+      "site": [
+        -17.4,
+        -5.6
+      ],
+      "kind": "boar",
+      "level": 1,
+      "role": "E2",
+      "look": [
+        -16.4,
+        -7
+      ]
+    },
+    "eco-bar-boar": {
+      "site": [
+        12.5,
+        3.2
+      ],
+      "kind": "boar",
+      "level": 1,
+      "role": "E4",
+      "look": [
+        12,
+        1.8
+      ]
+    },
+    "eco-bar-hound": {
+      "site": [
+        12.7,
+        7.4
+      ],
+      "kind": "hound",
+      "level": 1,
+      "role": "E4",
+      "look": [
+        11.8,
+        6.2
+      ]
+    },
     "foe-3": {
       "site": [
         -9.4,
@@ -222,6 +261,32 @@
       "look": [
         -6.2,
         -18
+      ]
+    },
+    "eco-camp-hound-a": {
+      "site": [
+        22.6,
+        -22.4
+      ],
+      "kind": "hound",
+      "level": 1,
+      "role": "E5",
+      "look": [
+        24.6,
+        -21.2
+      ]
+    },
+    "eco-camp-hound-b": {
+      "site": [
+        34.9,
+        -20.4
+      ],
+      "kind": "hound",
+      "level": 1,
+      "role": "E5",
+      "look": [
+        33.2,
+        -20.2
       ]
     }
   },
@@ -321,6 +386,24 @@
       "radius": 18,
       "after": "hunt"
     },
+    "eco-chute-boar": {
+      "mission": "wait",
+      "trigger": "approach",
+      "radius": 12,
+      "after": "hunt"
+    },
+    "eco-bar-boar": {
+      "mission": "wait",
+      "trigger": "approach",
+      "radius": 9,
+      "after": "hunt"
+    },
+    "eco-bar-hound": {
+      "mission": "wait",
+      "trigger": "approach",
+      "radius": 9,
+      "after": "hunt"
+    },
     "foe-3": {
       "mission": "wait",
       "trigger": "approach",
@@ -331,6 +414,18 @@
       "mission": "wait",
       "trigger": "approach",
       "radius": 15,
+      "after": "hunt"
+    },
+    "eco-camp-hound-a": {
+      "mission": "wait",
+      "trigger": "approach",
+      "radius": 11,
+      "after": "hunt"
+    },
+    "eco-camp-hound-b": {
+      "mission": "wait",
+      "trigger": "approach",
+      "radius": 11,
       "after": "hunt"
     }
   },

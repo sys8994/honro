@@ -33,9 +33,19 @@ export const ACTORS={
   'foe-2':foe([-19.9,2.7],'boar','E2',{look:[-20.4,1.4]}),
   'foe-1-cluster':foe([-18.3,-.9],'hound','E2',{look:[-19.7,-1.5]}),
   'watch-1-pine-2-1':foe([-20.9,5.8],'hound','E2',{look:[-21.7,4.5]}),
+  // One has not left the splinters under the stack: whoever lets the logs go
+  // sends them through all of these.
+  'eco-chute-boar':foe([-17.4,-5.6],'boar','E2',{look:[-16.4,-7.0]}),
+  // Down on the gravel, where the drovers' salt went over the rail. They have
+  // no way up but the long one, and no reason to look up.
+  'eco-bar-boar':foe([12.5,3.2],'boar','E4',{look:[12.0,1.8]}),
+  'eco-bar-hound':foe([12.7,7.4],'hound','E4',{look:[11.8,6.2]}),
   // On the dead tree above the falls, over the road.
   'foe-3':foe([-9.4,-19.0],'crow','E3',{look:[-8.3,-17.2]}),
   'foe-3-cluster':foe([-5.0,-19.6],'crow','E3',{look:[-6.2,-18.0]}),
+  // Round the woodcutter's lean-to, one on either side of the way in.
+  'eco-camp-hound-a':foe([22.6,-22.4],'hound','E5',{look:[24.6,-21.2]}),
+  'eco-camp-hound-b':foe([34.9,-20.4],'hound','E5',{look:[33.2,-20.2]}),
 };
 export const SPAWNS={
   // They come across the log bridge, and up out of the gorge.
@@ -55,7 +65,8 @@ export const campaign=()=>({
   anchors:ANCHORS,placements:{'p-archer':'start'},actorSites:ACTORS,spawnSites:SPAWNS,
   behaviors:{
     'foe-2':sleep(18),'foe-1-cluster':sleep(18),'watch-1-pine-2-1':sleep(18),
-    'foe-3':sleep(15),'foe-3-cluster':sleep(15),
+    'eco-chute-boar':sleep(12),'eco-bar-boar':sleep(9),'eco-bar-hound':sleep(9),
+    'foe-3':sleep(15),'foe-3-cluster':sleep(15),'eco-camp-hound-a':sleep(11),'eco-camp-hound-b':sleep(11),
   },
   triggerRadii:{cart:3.2,more:4.2,witness:2.6,ridge:5.6},
   rest:{...old,departure:{version:4,path:WALK.slice(0,-1).map((_,i)=>'v4-trail-'+String(i).padStart(2,'0')),

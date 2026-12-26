@@ -37,6 +37,12 @@ const FOES={
   'eco-lower-bypass-hound':foe('hound','E3',64.6,64.4,[56,52]),'foe-4-cluster':foe('hound','E3',67.4,70.6,[56,56]),'foe-4':foe('stag','E3',74.8,80.6,[66,66]),'foe-5':foe('hound','E3',70.4,77.6,[60,62]),'foe-5-cluster':foe('lantern','E3',76.4,71.6,[62,62]),
   // On the east rim, where the climb comes out.
   'eco-east-wall-watch':foe('human','E4',73.6,56.6,[60,50]),'foe-6':foe('mourner','E4',72.0,48.4,[56,46]),'foe-6-cluster':foe('mourner','E4',70.0,45.6,[56,44],{level:8,elite:true}),'foe-7':foe('lantern','E4',76.4,47.4,[62,52]),'foe-7-cluster':foe('crow','E4',66.2,43.6,[54,46]),
+  // Across from the broken end. They see whoever steps out on the west head, and nobody who goes below.
+  'span-a':foe('lantern','E6',65.0,41.6,[41,41]),'span-b':foe('mourner','E6',66.8,40.4,[41,41]),'span-c':foe('mourner','E6',68.2,37.4,[41,41]),
+  // On the far end of the stone that lies across the gorge.
+  'arch-a':foe('mourner','E7',68.2,20.4,[56,16]),'arch-b':foe('ghost','E7',69.6,24.6,[56,16]),'arch-c':foe('boar','E7',69.8,28.6,[60,16]),
+  // Drinking upstream. From the bed one hardly sees them; from the ledge in the west wall they stand right below.
+  'upstream-a':foe('hound','E8',51.2,74.4,[56,74]),'upstream-b':foe('hound','E8',50.4,71.6,[56,72]),'upstream-c':foe('boar','E8',50.8,78.2,[55,80]),'upstream-d':foe('boar','E8',51.6,81.2,[56,84]),
   // Under the arch and along what is left of the bridge.
   'eco-west-pillar-crow':foe('crow','E5',47.3,39.0,[50,48]),'foe-8':foe('crow','E5',48.8,40.6,[50,48]),'foe-8-cluster':{...foe('crow','E5',0,0,[53,48]),site:{surfaceId:'east-span',xy:[55.4,40.2]}},'foe-9':foe('bat','E5',52.4,19.2,[52,40],{altitudeAt:'supply-spring',airOffset:4.6}),'foe-9-cluster':foe('bat','E5',55.0,17.4,[54,40],{altitudeAt:'supply-spring',airOffset:5.0}),
 };
@@ -48,7 +54,7 @@ const wait=(anchor,radius)=>({mission:'wait',trigger:'approach',anchor,radius,al
 // What looks at the strand lets go of it when the litter is lifted, or when one of them is struck.
 const held=alarm=>({mission:'wait',trigger:'flag',flag:'event:pursuit',alarm});
 const BEHAVIORS={};
-for(const [id,f] of Object.entries(FOES))BEHAVIORS[id]={E1:held('rim'),E2:held('strand'),E3:wait('crossing',5),E4:wait('eastTop',11),E5:wait('stack',5.5)}[f.role];
+for(const [id,f] of Object.entries(FOES))BEHAVIORS[id]={E1:held('rim'),E2:held('strand'),E3:wait('crossing',5),E4:wait('eastTop',11),E5:wait('stack',5.5),E6:wait('westHead',4.6),E7:wait('arch-a',12),E8:wait('upstream-a',12)}[f.role];
 // It stands at the end of the stone bridge like a post that belongs to it.
 BEHAVIORS['midboss-stage6']={mission:'wait',trigger:'flag',flag:'event:midboss-stage6-seen'};
 
@@ -64,6 +70,8 @@ export default function(){
     rim:[[20.4,96.4,16.2,1.7],[23.4,91,15.9,1.4],[26.2,84,15.7,1.7],[29.8,79.6,15.5,1.5],[32.0,73,15.3,1.4],[33.6,66,15.2,1.4],[35.6,59,15.1,1.4],[37.8,51.6,15.0,1.4],[39.6,45.6,15.0,1.5],[41.6,40.4,15.0,1.7]],
     north:[[41.6,40.4,15,1.5],[38.6,34.8,15.2,1.3],[37.4,27.8,15.3,1.2],[38.0,22.4,15.0,1.2],[39.4,18.8,14.8,1.2]],
     down:[[29.8,79.6,15.5,1.4],[33.6,78.4,14.9,1.3],[38.0,73.2,13.2,1.2],[41.8,66,10.2,1.2],[45.4,58,6.6,1.2],[47.7,51.4,3.4,1.3],[49.4,47.6,1.9,1.6]],
+    // A tread along the wall, out of sight of everything: those who were about to cross went this way first.
+    shoes:[[43.7,62.6,8.3,1.0],[45.0,66.4,7.8,.9],[45.1,71.2,7.4,.9],[44.7,76.4,7.5,.9],[44.3,80.0,7.6,1.1],[44.2,82.8,7.6,1.5]],
     bar:[[49.4,47.6,1.85,1.7],[50.6,50.4,1.75,1.6],[51.4,52.6,1.75,1.7]],
     climb:[[59.4,53.9,1.75,1.7],[61.8,56.4,1.95,1.9],[63.8,62.6,3.7,1.7],[66.8,69.4,5.8,1.7],[69.4,75.6,7.7,1.7],[71.6,80.2,9.0,1.9],[74.6,81.6,9.7,2.0],[76.9,78.4,10.5,1.8],[76.6,73.4,11.7,1.6],[75.6,66.8,13.3,1.6],[74.2,60,14.8,1.7],[72.8,54,15.2,1.9],[74.0,48.6,15.1,1.8],[75.6,43.4,15.2,1.9],[81,38.6,16.0,1.7],[88,34.2,17.6,1.6],[96,29.6,19.8,1.5],[105,24,22.2,1.5],[115,18,24.6,1.5]],
     head:[[73.6,49.8,15.1,1.4],[69.0,45.4,14.9,1.4],[64.6,41.4,14.65,1.5],[61.6,40.5,14.6,1.5]],
@@ -78,7 +86,7 @@ export default function(){
   });
   // North of the arch there is no mountain any more.
   land.set((x,y,z)=>{const d=brink(x)+(fbm(x*.21,y*.21,3,74)-.5)*3.4-y;return d<=0?z:lerp(z,-35+(fbm(x*.09,y*.09,3,76)-.5)*11,smooth(Math.pow(clamp(d/6.6),.8),0,1));});
-  for(const [name,line] of Object.entries(ways))land.way(line,{name});
+  for(const [name,line] of Object.entries(ways))land.way(line,{name,quiet:name==='shoes'});
   // Rock steps in the slopes. Heading south the east side stands higher, heading north the west side.
   land.wall([[77.8,53],[79.0,61],[80.4,69],[80.8,77]],{lift:3.6,soft:1.0,reach:4.5});
   land.wall([[67.8,58.6],[70.6,65.6],[73.0,72.0]],{lift:3.0,soft:.8,reach:3.2,clear:1.8});
@@ -90,6 +98,7 @@ export default function(){
     return d<=0?STACK.z:d>1.6?z:Math.max(z,STACK.z-13*smooth(d,-.1,1.6));
   });
   land.clearing(26.4,83.6,15.7,3.2,{firm:.7}).clearing(41.0,41.8,15.0,2.7,{firm:.8}).clearing(49.6,48.2,1.8,3.6,{firm:.8}).clearing(61.0,53.0,1.75,2.8,{firm:.8}).clearing(61.0,48.8,1.8,1.9).clearing(49.2,20.6,1.05,1.3).clearing(74.6,81.0,9.7,2.7,{firm:.7}).clearing(73.6,50.4,15.15,3.4).clearing(75.2,44.2,15.15,3.4).clearing(20.4,96.4,16.2,5.6,{firm:.25});
+  land.clearing(44.2,82.6,7.6,2.3,{firm:.8});
   land.tread();
   land.stream(STREAM,{rough:1.1});
   land.bar([[51.6,49.4,1.72,1.3],[51.8,52.4,1.72,1.4]]).bar([[51.8,47.6,1.74,1.2],[53.2,46.2,1.34,1.2],[54.3,44.6,.86,1.2],[54.8,42.6,.66,1.1]]).bar([[59.8,51.2,1.72,1.2],[59.4,54.0,1.72,1.4]]);
@@ -121,6 +130,8 @@ export default function(){
     ...band({id:'west-face',line:[[45.4,10],[45.8,22],[45.8,34]],every:6.4,half:[3.2,1.7,5.4],rise:-.25,step:.8}),
     ...band({id:'east-face',line:[[62.2,10],[60.8,20],[58.8,33]],every:6.4,half:[3.2,1.7,5.4],rise:-.25,step:.8}),
     ...band({id:'west-scar',line:[[43.0,67],[41.6,74],[40.8,82]],every:6.0,half:[2.7,1.5,2.8],rise:-.12,step:.62}),
+    // The cleft: a slab that stands off from the wall by the length of a man.
+    {id:'cleft-slab',form:'c04-te5',at:[47.5,81.9],half:[3.3,1.5,6.0],yaw:94,lean:-.03,rise:-.1,step:.7},{id:'cleft-door',at:[42.3,78.2],half:[1.2,1.5,3.2],yaw:30,lean:.05,rise:-.1,step:.55},
     ...band({id:'east-scar',line:[[69.0,59.6],[71.4,66.4],[73.2,71.6]],every:5.2,half:[2.4,1.4,2.4],rise:-.12,step:.58}),
     ...band({id:'east-back',line:[[79.2,56],[80.4,64],[81.6,73]],every:6.2,half:[3.0,1.7,3.4],rise:-.12,step:.66}),
   ];
@@ -164,10 +175,11 @@ export default function(){
       const n=fbm(x*.42,y*.42,3,61)-.5,low=x>westFoot(y)-1&&x<eastFoot(y)+1;
       if(x>39.6&&x<61.4&&Math.abs(y-(40.47-(x-40.75)*.063))<1.5&&(x<43.6||x>45.2&&x<51.2||x>59.8))return 'path';  // nothing grows up through the boards
       if(m==='rock'||slope>36)return m;
+      if(Math.hypot(x-44.2,(y-82.2)*.8)<1.9+n*1.4)return 'path';
       if(low&&wet<4.5+n*5)return m==='path'?'path':n>.02?'dirt':'rock';
       return m;
     },
-    keepClear:[[41.6,41,3.6],[48.4,40,3.4],[49.6,48,4.6],[61,51,4.6],[75,44.6,4],[20.4,96.4,5.8],[18.0,101.2,2.6],[16.6,104.0,2.4],[15.2,106.8,2.4],[26.4,83.6,3.4],[62.6,40.6,3]],
+    keepClear:[[44.2,82.6,3.0],[45,72,1.6],[45,67,1.6],[41.6,41,3.6],[48.4,40,3.4],[49.6,48,4.6],[61,51,4.6],[75,44.6,4],[20.4,96.4,5.8],[18.0,101.2,2.6],[16.6,104.0,2.4],[15.2,106.8,2.4],[26.4,83.6,3.4],[62.6,40.6,3]],
     wood:{reach:16,veil:1,step:2.9,
       trees:(x,y,{want})=>{
         if(x>westTop(y)-5.5&&x<eastTop(y)+3.5)return want*.05;      // the edges stay open: that is where one looks from
