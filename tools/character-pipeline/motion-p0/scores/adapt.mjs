@@ -4,6 +4,7 @@
 import curves from './ual.json' with {type:'json'};
 import {spline} from '../compose.mjs';
 import {planted} from './common.mjs';
+import {runScore} from './run.mjs';
 
 const keys=rows=>fn=>rows.map((row,i)=>[i/(rows.length-1),fn(row,i)]);
 const stopPhase=[0,4,8,11,15,19,22,26].map(i=>i/30);
@@ -35,8 +36,8 @@ function gait(kind,name){
       keys(rows)((r,i)=>target(i/16));
   };
   const arms={r:arm(false,kind==='damheo'?.69:.84)};
-  if(kind!=='damheo')arms.l=arm(true,kind==='hwigyeom'?.52:.32);
-  return {arms};
+  if(kind!=='damheo')arms.l=arm(true,kind==='hwigyeom'?.52:kind==='seolo'&&run?.55:.32);
+  return {...(run&&runScore(kind,stop?phase:null)),arms};
 }
 
 // HOLD push_recover_from_stand 38.47–40.25 s and 100STYLE Balance_SW

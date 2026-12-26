@@ -5,6 +5,10 @@
 //
 //   {
 //     pelvis:[[phase,{drop,fwd,side,pitch,yaw,roll}]],    added to the shipped hips (lengths in arm lengths, angles in degrees)
+//                                                          height with level 1: the hips' own height instead, against standing
+//     feet:{l:[[phase,{add}]]}                             added to the shipped ankle (arm lengths), or
+//                                                          at:[out,up,fwd] from the hips over the ground in leg lengths with
+//                                                          pitch (toe down) and w: the ankle itself, in the body's heading
 //     spine: [[phase,{lean,twist,side,w}]],                chest against hips, absolute; w 0 keeps the shipped chest
 //     head:  [[phase,{pitch,yaw,roll,w}]],                 head against chest, absolute
 //     arms:{l:[[phase,{at:[out,up,fwd],point,palm,w,add,elbow,space,world}]],r:[…]},
@@ -126,6 +130,7 @@ function describe(rig){
   return {node,chains,unit,chest:axes(chestInv),hips:axes(pelvisInv),hands,spine,share,
     spineRest:spine.map(bone=>pelvisInv.clone().multiply(bone.getWorldQuaternion(Q()))),
     headRest:chestInv.clone().multiply(R('head')),neckRest:chestInv.clone().multiply(R('neck_01')),
+    standing:{pelvis:P('pelvis').y-P('Root').y,foot:Object.fromEntries(['l','r'].map(s=>[s,{up:P(`foot_${s}`).y-P('Root').y,rot:R(`foot_${s}`)}]))},
     rootRest:R('Root'),props:node('Root').children.filter(child=>child.name!=='pelvis')};
 }
 
@@ -156,11 +161,11 @@ export function compose(kind,rig,clip,score={},{step=1/60,stay=1,only=null,staff
   const meetIndex=meet?times.findIndex(time=>time>=meet.phase*duration-1e-6):-1;
   const pose=poser(rig,clip);
   const pelvis=node('pelvis'),chest=node('spine_03'),head=node('head'),neck=node('neck_01'),root=node('Root');
-  const pelvisKeys=score.pelvis&&channels(score.pelvis,[['drop',1,0],['fwd',1,0],['side',1,0],['pitch',1,0],['yaw',1,0],['roll',1,0]]);
+  const pelvisKeys=score.pelvis&&channels(score.pelvis,[['drop',1,0],['fwd',1,0],['side',1,0],['pitch',1,0],['yaw',1,0],['roll',1,0],['height',1,1],['level',1,0]]);
   const spineKeys=score.spine&&channels(score.spine,[['lean',1,0],['twist',1,0],['side',1,0],['w',1,1]]);
   const headKeys=score.head&&channels(score.head,[['pitch',1,0],['yaw',1,0],['roll',1,0],['w',1,1]]);
   const footKeys={};
-  for(const s of ['l','r'])if(score.feet?.[s])footKeys[s]=channels(score.feet[s],[['add',3]]).add;
+  for(const s of ['l','r'])if(score.feet?.[s])footKeys[s]=channels(score.feet[s],[['add',3],['at',3],['pitch',1,0],['w',1,1]]);
   const armKeys={};
   for(const s of ['l','r'])if(score.arms?.[s]){
     const keys=score.arms[s];
@@ -215,7 +220,10 @@ export function compose(kind,rig,clip,score={},{step=1/60,stay=1,only=null,staff
       const facing=rootQ.clone().multiply(body.rootRest.clone().invert());
       const shift=V(k('side'),-k('drop'),k('fwd')).multiplyScalar(unit).applyQuaternion(facing);
       const turn=Q().setFromEuler(new THREE.Euler(k('pitch')*rad,k('yaw')*rad,k('roll')*rad,'YXZ'));
-      const world=pelvis.getWorldPosition(V()).add(shift),worldQ=facing.clone().multiply(turn).multiply(facing.clone().invert()).multiply(pelvis.getWorldQuaternion(Q()));
+      const world=pelvis.getWorldPosition(V());
+      world.y+=(root.getWorldPosition(V()).y+body.standing.pelvis*k('height')-world.y)*k('level');
+      world.add(shift);
+      const worldQ=facing.clone().multiply(turn).multiply(facing.clone().invert()).multiply(pelvis.getWorldQuaternion(Q()));
       pelvis.position.copy(pelvis.parent.worldToLocal(world));
       pelvis.quaternion.copy(pelvis.parent.getWorldQuaternion(Q()).invert().multiply(worldQ));
       rig.updateWorldMatrix(true,true);
@@ -302,7 +310,18 @@ export function compose(kind,rig,clip,score={},{step=1/60,stay=1,only=null,staff
         handNow[limb.side]={end,endRot,was:base[i]};
       }
       if(limb.kind==='leg'&&footKeys[limb.side]){
-        end.add(V(...footKeys[limb.side](phase)).multiplyScalar(unit));
+        const keys=footKeys[limb.side];
+        if(keys.add)end.add(V(...keys.add(phase)).multiplyScalar(unit));
+        const w=keys.at?keys.w(phase):0;
+        if(w>0){
+          const facing=rootQ.clone().multiply(body.rootRest.clone().invert()),length=limb.lengths[0]+limb.lengths[1];
+          const [out,up,fwd]=keys.at(phase),{up:sole,rot}=body.standing.foot[limb.side],under=pelvis.getWorldPosition(V());
+          under.y=root.getWorldPosition(V()).y+sole;
+          end.lerp(V(out*(limb.side==='l'?1:-1),up,fwd).multiplyScalar(length).applyQuaternion(facing).add(under),w);
+          endRot.slerp(facing.clone().multiply(Q().setFromAxisAngle(V(1,0,0),keys.pitch(phase)*rad)).multiply(rot),w);
+          // The knee leads: the shipped one belongs to another step.
+          mid.lerp(origin.clone().add(end).multiplyScalar(.5).add(V(0,0,.5*length).applyQuaternion(facing)),w);
+        }
       }
       frames[i].push({base:limb.base.getWorldQuaternion(Q()),root:origin,mid,end,endRot,dt:index?time-times[index-1]:1/30,hold,elbow,free});
       parents[i].push(a.parent.getWorldQuaternion(Q()));
