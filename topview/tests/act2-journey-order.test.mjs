@@ -1,0 +1,79 @@
+// The rules of the journey run against a small field: what may be done early,
+// what is said when it may not, and what each step tells.
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {test} from 'node:test';
+import vm from 'node:vm';
+import {act2Chapters,act2Plans} from '../../shared/act2-data.mjs';
+import {bindQuestPlan,currentQuest} from '../src/cte/quest-guidance.mjs';
+import {journeyQuestPlan} from '../src/cte/quest-progress.mjs';
+
+const plans=act2Plans(await act2Chapters());
+const source=await readFile(new URL('../../shared/runtime/act2-journey.js',import.meta.url),'utf8');
+const pick=(o,...keys)=>Object.fromEntries(keys.map(k=>[k,o[k]]));
+
+function field(stage,places,at){
+  const app={stage:{},notices:[],notify(text){this.notices.push(text);},event(){},dirty:false};
+  const g=vm.createContext({console,HONRO_ACT2_JOURNEY:plans,HonroAct2:{memory:b=>b.honroState.act2},
+    HonroTopview:{journeyWithin:(b,u,p,r)=>Math.hypot(u.x-p.x,u.y-p.y)<=r*112.5}});
+  vm.runInContext(source,g);
+  const hero={id:'p-archer',cls:'archer',side:0,hp:1,x:0,y:0};
+  const b={honroStage:stage,round:1,active:hero.id,units:[hero],honroAct2Steps:plans[stage].steps,
+    honroMarkers:Object.entries(places).map(([id,x])=>({id,action:'act2',x:x*112.5,y:0,z:0})),
+    honroState:{act2:{done:{},checkpoints:[],holds:{},events:{}}},
+    honroJourney:{flags:{},at:{},counts:{},fired:{},walks:{},hidden:{}}};
+  app.engine={b,active:hero};
+  return {g,b,app,hero,J:g.HonroAct2Journey,go:x=>{hero.x=x*112.5;}};
+}
+const places={sluice:0,narrow:20,'narrow-foot':20,wheel:100,out:60,ungaek:90,summit:80,passage:40};
+const near=(f,id)=>f.b.honroMarkers.find(m=>m.id===id);
+
+test('15 · the outer handle turns before the sluice was looked at, and closes what it answers',()=>{
+  const f=field(15,places),{J,b}=f;
+  f.go(100);
+  assert.equal(J.offered(b,near(f,'wheel')),true);
+  b.honroState.act2.done.wheel=true;
+  const left=J.steps(b).filter(s=>!J.satisfied(b,s)).map(s=>s.id);
+  assert.deepEqual([...left],['out']);
+});
+
+test('15 · the talk is open from the start and never stands in the way',()=>{
+  const f=field(15,places);
+  assert.equal(f.J.offered(f.b,near(f,'ungaek')),true);
+  assert(!f.J.steps(f.b).some(s=>s.id==='ungaek'));
+});
+
+test('a later work met too soon names what comes first; done or open work does not',()=>{
+  const f=field(16,{jeja:0,testimony:10,record:20,out:30}),{J,b}=f;
+  assert.match(J.ahead(b,'record'),/^먼저 할 일 · .+/);
+  assert.equal(J.ahead(b,'jeja'),null);
+  b.honroState.act2.done.record=true;
+  assert.equal(J.ahead(b,'record'),null);
+});
+
+test('every act 2 step has something to say in the goal card, without entering the packet',()=>{
+  for(const [stage,plan] of Object.entries(plans)){
+    const quest=journeyQuestPlan(plan.steps,()=>true,'t');
+    const f=field(+stage,Object.fromEntries(plan.steps.map((s,i)=>[s.id,i*50])));
+    const before=globalThis.HonroAct2Journey,topview=globalThis.HonroTopview;
+    globalThis.HonroAct2Journey=f.J;globalThis.HonroTopview={arrivalRadius:x=>x};
+    try{
+      bindQuestPlan(f.b,quest);
+      for(const row of quest.flat()){
+        const s=plan.steps.find(q=>q.id===row.id);
+        assert.equal(row.condition,s.hint??'',`${stage} ${s.id}`);
+      }
+      f.b.phase='aim';f.go(999);
+      const shown=currentQuest(f.b,{},null,[]),first=plan.steps.find(s=>!s.optional);
+      if(first.hint||first.kind!=='interact')assert(shown.detail,`${stage} ${first.id} ${JSON.stringify(pick(shown,'id','detail'))}`);
+    }finally{globalThis.HonroAct2Journey=before;globalThis.HonroTopview=topview;}
+  }
+});
+
+test('only the way out speaks of work left behind, and once',()=>{
+  const f=field(15,places),{J,b,app}=f;
+  app.actorBoundary={id:'p-archer'};app.engine.unit=id=>b.units.find(u=>u.id===id);
+  app.sayLines=()=>false;app.event=()=>{};
+  for(const x of [20,60,60]){f.go(x);J.early(app);}
+  assert.deepEqual(app.notices,['먼저 할 일 · 수문의 축 살피기']);
+});

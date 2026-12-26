@@ -1472,7 +1472,8 @@ function bindField(app){
     if(dist(start,p)>(ev.pointerType==='mouse'?5:8))dragged=true;
     if(dragged&&prev.button===0){
       if(aimDrag){
-        const gain=(app.profile.settings.aimTurnScale??1)*.27;
+        const settings=app.profile.settings,flip=prev.type==='touch'&&scene.directView()&&settings.directPanInvert===true;
+        const gain=(settings.aimTurnScale??1)*(flip?-.27:.27);
         adjustAim((p.x-origin.x)*gain,(origin.y-p.y)*gain);
       }else if(scene.panScreen)scene.panScreen(origin,p);
       else{const lens=scene.currentLens(),a=lens.ground(origin.x,origin.y),b=lens.ground(p.x,p.y);scene.pan(a.x-b.x,a.y-b.y,true);}

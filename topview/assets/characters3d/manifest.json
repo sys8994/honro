@@ -143,7 +143,7 @@
         }
       },
       "run": {
-        "strideM": 2.31,
+        "strideM": 2.33,
         "enterMps": 2.12,
         "exitMps": 1.74,
         "stops": [
@@ -223,17 +223,17 @@
           "l": [
             [
               0,
-              0.18,
-              0.025,
-              0.115
+              0.27,
+              0.045,
+              0.14
             ]
           ],
           "r": [
             [
               0.5,
-              0.68,
-              0.525,
-              0.615
+              0.77,
+              0.545,
+              0.64
             ]
           ]
         },
@@ -970,7 +970,7 @@
     },
     "motion": {
       "pack": "seolo.motion.bin",
-      "sha256": "dc106392c7b3a0427212bb8d00dd774029c5db57f4acd7e2e38f3afcb417affc",
+      "sha256": "97e963055dd042479c0b2b1768c4e14286d27959da214cb1c0d6f7bd8260496c",
       "clips": {
         "Death": 1.1666666269302368,
         "Hurt": 0.4583333432674408,
@@ -1019,11 +1019,11 @@
   },
   "damheo": {
     "variant": "damheo-char-final-polish",
-    "source": "art/characters3d/damheo/release-character-opt.json",
+    "source": "art/characters3d/damheo/release-coat-drape.json",
     "model": "topview/assets/characters3d/damheo.glb",
     "glb": "topview/assets/characters3d/damheo.glb",
-    "sha256": "9df457f590f8f5d2c48601989bbf0c338eb38e45d0359804adade2003a8315d2",
-    "glbSha256": "9df457f590f8f5d2c48601989bbf0c338eb38e45d0359804adade2003a8315d2",
+    "sha256": "18c6c0257d1f9735560c8e993427d78be3870abdeb8178b438dbc6d90baaa3b6",
+    "glbSha256": "18c6c0257d1f9735560c8e993427d78be3870abdeb8178b438dbc6d90baaa3b6",
     "triangles": 29834,
     "clips": {
       "Cast": 1,
@@ -1168,7 +1168,7 @@
         "right": "TurnRight"
       },
       "run": {
-        "strideM": 2.18,
+        "strideM": 2.14,
         "enterMps": 2.12,
         "exitMps": 1.74,
         "stops": [
@@ -1307,17 +1307,17 @@
           "l": [
             [
               0,
-              0.18,
-              0.025,
-              0.115
+              0.27,
+              0.045,
+              0.14
             ]
           ],
           "r": [
             [
               0.5,
-              0.68,
-              0.525,
-              0.615
+              0.77,
+              0.545,
+              0.64
             ]
           ]
         },
@@ -1862,7 +1862,7 @@
       "source": "HPX-M authored foot-relative proxy; existing generous attack allowance is independent",
       "sockets": {
         "source": "topview/assets/characters3d/damheo.glb",
-        "sha256": "9df457f590f8f5d2c48601989bbf0c338eb38e45d0359804adade2003a8315d2",
+        "sha256": "18c6c0257d1f9735560c8e993427d78be3870abdeb8178b438dbc6d90baaa3b6",
         "axes": "glTF +Y up, +Z forward; metres from actor foot",
         "names": {
           "staffGrip": "StaffGrip",
@@ -2179,7 +2179,7 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/damheo.glb",
-          "sha256": "9df457f590f8f5d2c48601989bbf0c338eb38e45d0359804adade2003a8315d2",
+          "sha256": "18c6c0257d1f9735560c8e993427d78be3870abdeb8178b438dbc6d90baaa3b6",
           "clip": "Death",
           "phase": 0.999
         }
@@ -2187,7 +2187,7 @@
     },
     "motion": {
       "pack": "damheo.motion.bin",
-      "sha256": "30426bc24414c83a363e6ccf69f3ae6c2b0dacc699f9bcfd507e2fae7d130387",
+      "sha256": "9f2074ec11f885514df550bb1c93070c1b606648e101007d4a63bc25055249a4",
       "clips": {
         "Cast": 1,
         "WaveCast": 1.1666666269302368,
@@ -2245,11 +2245,11 @@
     }
   },
   "hwigyeom": {
-    "source": "art/characters3d/hwigyeom/release-character-opt.json",
+    "source": "art/characters3d/hwigyeom/release-coat-drape.json",
     "model": "topview/assets/characters3d/hwigyeom.glb",
     "glb": "topview/assets/characters3d/hwigyeom.glb",
-    "sha256": "e776a409db1b86542fae09a400c508861503a58bc15cd8c76cd06864d72654c6",
-    "glbSha256": "e776a409db1b86542fae09a400c508861503a58bc15cd8c76cd06864d72654c6",
+    "sha256": "173881b9173df6ea0c42a00243054de2715146f6055a50378e77719383397676",
+    "glbSha256": "173881b9173df6ea0c42a00243054de2715146f6055a50378e77719383397676",
     "clips": {
       "Slash": 0.5833333134651184,
       "BackSlash": 0.5,
@@ -2389,7 +2389,7 @@
         }
       },
       "run": {
-        "strideM": 2.41,
+        "strideM": 2.32,
         "enterMps": 2.12,
         "exitMps": 1.74,
         "stops": [
@@ -2468,17 +2468,17 @@
           "l": [
             [
               0,
-              0.18,
-              0.025,
-              0.115
+              0.27,
+              0.045,
+              0.14
             ]
           ],
           "r": [
             [
               0.5,
-              0.68,
-              0.525,
-              0.615
+              0.77,
+              0.545,
+              0.64
             ]
           ]
         },
@@ -3050,7 +3050,7 @@
       "source": "R1 fitted Hwigyeom body, existing HPX movement envelope and separate attack tolerance",
       "sockets": {
         "source": "topview/assets/characters3d/hwigyeom.glb",
-        "sha256": "e776a409db1b86542fae09a400c508861503a58bc15cd8c76cd06864d72654c6",
+        "sha256": "173881b9173df6ea0c42a00243054de2715146f6055a50378e77719383397676",
         "clip": "Idle",
         "phase": 0,
         "axes": "glTF +Y up, +Z forward; positions in metres relative to actor foot",
@@ -3580,7 +3580,7 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/hwigyeom.glb",
-          "sha256": "e776a409db1b86542fae09a400c508861503a58bc15cd8c76cd06864d72654c6",
+          "sha256": "173881b9173df6ea0c42a00243054de2715146f6055a50378e77719383397676",
           "clip": "Death",
           "phase": 0.999
         }
@@ -3589,7 +3589,7 @@
     "variant": "hwigyeom-char-final-polish",
     "motion": {
       "pack": "hwigyeom.motion.bin",
-      "sha256": "053cddc883e5c38be49c9c64ba7c9776baf824f0f4a15241e79f42266d04d3b9",
+      "sha256": "d31343d17c7e6ac14c999d3f533c8d57701175ec8f5cb82b0f8ecaaf68315fba",
       "clips": {
         "Slash": 0.5833333134651184,
         "BackSlash": 0.5,
@@ -3651,7 +3651,7 @@
     "model": "topview/assets/characters3d/sodan.glb",
     "glb": "topview/assets/characters3d/sodan.glb",
     "sha256": "a7d1c5f3f4c8d1263b2464405571879975f64e539225a5519c4d01a985d65984",
-    "glbSha256": "fb70e64fbb9deeaa55aca9170bc342a652e7274e92a6f06f9e68fa7d8e0c9cf0",
+    "glbSha256": "c8ad9773f30858153da6b7e59aff7b9c0e8d5f3f51172b86a3d69094088b2f31",
     "triangles": 24400,
     "clips": {
       "Cancel": 0.4166666567325592,
@@ -3798,7 +3798,7 @@
         "right": "TurnRight"
       },
       "run": {
-        "strideM": 2.19,
+        "strideM": 2.12,
         "enterMps": 2.12,
         "exitMps": 1.74,
         "stops": [
@@ -3937,17 +3937,17 @@
           "l": [
             [
               0,
-              0.18,
-              0.025,
-              0.115
+              0.27,
+              0.045,
+              0.14
             ]
           ],
           "r": [
             [
               0.5,
-              0.68,
-              0.525,
-              0.615
+              0.77,
+              0.545,
+              0.64
             ]
           ]
         },
@@ -4492,7 +4492,7 @@
       "source": "HPX-M authored foot-relative proxy; existing generous attack allowance is independent",
       "sockets": {
         "source": "topview/assets/characters3d/sodan.glb",
-        "sha256": "fb70e64fbb9deeaa55aca9170bc342a652e7274e92a6f06f9e68fa7d8e0c9cf0",
+        "sha256": "c8ad9773f30858153da6b7e59aff7b9c0e8d5f3f51172b86a3d69094088b2f31",
         "axes": "glTF +Y up, +Z forward; metres from actor foot",
         "names": {
           "bellGrip": "BellGrip",
@@ -4809,7 +4809,7 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/sodan.glb",
-          "sha256": "fb70e64fbb9deeaa55aca9170bc342a652e7274e92a6f06f9e68fa7d8e0c9cf0",
+          "sha256": "c8ad9773f30858153da6b7e59aff7b9c0e8d5f3f51172b86a3d69094088b2f31",
           "clip": "Death",
           "phase": 0.999
         }
@@ -4818,7 +4818,7 @@
     "variant": "sodan-char-final-polish",
     "motion": {
       "pack": "sodan.motion.bin",
-      "sha256": "13836c5c7141964d1d4f9f9fee753e0aaeb18ea29ef036e3708cea3e5ca1e092",
+      "sha256": "bd1ee8940eff56cba6b94cafd65829f23d743b48e7e97ef42b081ffd80d93734",
       "clips": {
         "Cancel": 0.4166666567325592,
         "Recover": 0.4166666567325592,

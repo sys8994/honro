@@ -69,7 +69,14 @@ function outlined(material){
   material.onBeforeCompile=function(shader,renderer){
     previous?.call(this,shader,renderer);
     Object.assign(shader.uniforms,outline);
-    shader.fragmentShader='uniform vec3 rbRim;\n'+shader.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+    // Across a stretched coat panel the smoothed normal passes the edge of
+    // sight before the cloth does. Left behind it, the highlight has no bound
+    // and the panel shone like torn film with a hard border.
+    shader.fragmentShader='uniform vec3 rbRim;\n'+shader.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+      {
+        vec3 sight=normalize(vViewPosition);
+        normal=normalize(normal+sight*max(0.,.16-dot(normal,sight)));
+      }`).replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
       {
         float facing=saturate(dot(normal,normalize(vViewPosition)));
         float above=saturate((vec4(normal,0.)*viewMatrix).y*.65+.35);

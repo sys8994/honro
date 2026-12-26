@@ -293,7 +293,7 @@ export class SodanToolVfx{
     this.object.visible=false;
     this.center=new THREE.Vector3();this.up=new THREE.Vector3(0,1,0);
     this.tmp=new THREE.Vector3();this.tmp2=new THREE.Vector3();this.tmpQ=new THREE.Quaternion();
-    this.bellTurn=new THREE.Quaternion();this.bellBase=null;
+    this.bellTurn=new THREE.Quaternion();this.bellBase=null;this.bellShake=0;
     this.state={weight:0,power:0,release:0,ringClock:0,ringNext:0,ringSlot:0,ringAges:new Float32Array(RINGS).fill(1)};
   }
 
@@ -317,7 +317,7 @@ export class SodanToolVfx{
     // The bell lip moves with the chime. Sample it after that motion so
     // the flame, the trajectory and the release share the same contact.
     const power=s.power,charged=state?.power!=null;
-    this.bellTremble(entry,A,power,charged,reduced?0:dt);
+    this.bellTremble(entry,A,power,charged,!state||release!==null,reduced?0:dt);
     socket.getWorldPosition(this.center);
     // A summoning palm faces down: the knot gathers under and before it.
     // The ghost fire sits over the cupped palm.
@@ -423,12 +423,14 @@ export class SodanToolVfx{
   // The bell is a real object in the hand: charging makes it shake, faster
   // and wider with power. The pose layer rewrites the bone every frame; if a
   // clip leaves it untouched, the previous offset is taken off first.
-  bellTremble(entry,A,power,charged,dt){
+  // Once the spell has left, the shake dies away and the clip's own ring is seen.
+  bellTremble(entry,A,power,charged,released,dt){
     const bell=entry.rig.getObjectByName('Held');
     if(!bell||(A.tool!=='bell'&&A.tool!=='ward')){this.releaseBell(entry);return;}
     if(this.bellBase&&this.bellLast&&bell.quaternion.equals(this.bellLast))bell.quaternion.copy(this.bellBase);
     this.bellBase=bell.quaternion.clone();
-    const amp=(charged?.05+.2*power:.03)*this.state.weight;
+    this.bellShake+=((released?0:charged?.05+.2*power:.03)-this.bellShake)*Math.min(1,dt/.08);
+    const amp=this.bellShake*this.state.weight;
     const freq=charged?4+15*power:1.4;
     // Changing frequency must not retime the entire scene's elapsed time.
     const cycles=this.bellCycles=(this.bellCycles??0)+dt*freq;

@@ -103,13 +103,19 @@ const uses=b=>spec(b).uses||[];
 // What the player may touch now, step or not.
 function offered(b,m){
  const s=steps(b).find(q=>q.id===m.id);
- if(s)return !memory(b).done[s.id]&&readySteps(b).some(q=>q.id===s.id);
+ if(s)return !memory(b).done[s.id]&&(readySteps(b).some(q=>q.id===s.id)||!!s.early&&open(b,s));
  const u=uses(b).find(q=>q.id===m.id);
  return u?test(b,u.when):m.action==='readSite'?test(b,(spec(b).traces||{})[m.id]):true;
 }
+// Someone stands at the work of a later step. What comes before it, or null.
+function ahead(b,id){
+ const all=steps(b),s=current(b),at=all.findIndex(q=>q.id===id);
+ if(!s||at<=all.indexOf(s)||all[at].optional||satisfied(b,all[at])||offered(b,{id}))return null;
+ return '먼저 할 일 · '+(s.title||s.label);
+}
 function eligibility(app,m){
  const b=app.engine.b,u=app.engine.active;
- if(!offered(b,m))return {ok:false,reason:''};
+ if(!offered(b,m))return {ok:false,reason:ahead(b,m.id)||''};
  const s=steps(b).find(q=>q.id===m.id)||uses(b).find(q=>q.id===m.id);
  if(s.requiredClass&&u.cls!==s.requiredClass)return {ok:false,reason:G.HONRO_CONTENT.hero[s.requiredClass].name+' 필요'};
  if(s.kind==='rescue'){
@@ -120,7 +126,8 @@ function eligibility(app,m){
  }
  const guard=b.units.find(v=>foe(v)&&v.awake!==false&&v.id!==s.spirit&&s.guarded&&within(b,v,point(b,m.id),s.guarded));
  if(guard)return {ok:false,reason:guard.name+'부터 물리치세요',blockers:[guard]};
- return {ok:true,reason:m.label};
+ // A deed is offered by what it does, not only by what it is done to.
+ return {ok:true,reason:m.label,actionLabel:G.HonroInteractions?.buttonLabel(b,m)};
 }
 
 // --- Words ---------------------------------------------------------------
@@ -286,6 +293,15 @@ function rules(app){
   if(app.dialogue)return;
  }
 }
+// The way out, reached with work left behind: say so once instead of nothing.
+function early(app){
+ const b=app.engine.b,s=state(b),q=steps(b).filter(v=>!v.optional).at(-1);
+ if(!app.actorBoundary||q?.kind!=='reach'||s.fired['ahead:'+q.id]||!satisfied(b,q))return;
+ const now=current(b);
+ if(!now)return;
+ s.fired['ahead:'+q.id]=b.round||1;
+ app.notify('먼저 할 일 · '+(now.title||now.label));
+}
 // White mist gives everyone back to the place they set out from.
 function mist(app){
  const e=app.engine,b=e.b,m=spec(b).mist,f=field();
@@ -307,6 +323,7 @@ function tick(app,dt){
  if(spec(b).firstSpirit)A.firstSpiritEncounter(app,party);
  mist(app);
  rules(app);
+ early(app);
  for(let guard=0;guard<8;guard++){
   const next=readySteps0(b).find(s=>!a.done[s.id]&&satisfied(b,s));
   if(!next)break;
@@ -358,7 +375,7 @@ function person(row){
 function chapter(st,plan){
  const mine=plan.steps.map(s=>({...s}));
  const marks=[...mine.filter(s=>['interact','rescue','hold','reach','escort','destroy','defeat','when'].includes(s.kind)),...(plan.uses||[])]
-  .map(s=>({id:s.id,type:'act2',action:'act2',x:400,y:400,label:s.label,...(s.requiredClass?{requiredClass:s.requiredClass}:{}),...(s.target?{target:s.target}:{}),...(s.verb?{verb:s.verb}:{})}));
+  .map(s=>({id:s.id,type:'act2',action:'act2',x:400,y:400,label:s.label,...(s.requiredClass?{requiredClass:s.requiredClass}:{}),...(s.target?{target:s.target}:{}),...(s.verb?{verb:s.verb}:{}),...(s.range?{range:s.range*M}:{})}));
  return {...st,name:plan.name||st.name,encounters:[],events:[],objectives:[],routes:[],
   terrains:(st.terrains||[]).filter(t=>!t.properties?.honroSeal&&!t.properties?.honroBinding&&!t.properties?.honroBellRelease),
   units:[...st.units.filter(u=>u.team==='player'),...(plan.units||[]).map(person)],markers:marks,
@@ -397,5 +414,5 @@ for(const [name,own] of Object.entries(mine)){
  const before=A[name];
  A[name]=(...args)=>active(battle(args))?own(...args):before(...args);
 }
-G.HonroAct2Journey={author,active,atOnce,spec,state,test,run,near,within,point,offered,open,target,flag,prepareFresh,satisfied,steps,readySteps,members};
+G.HonroAct2Journey={author,active,atOnce,spec,state,test,run,near,within,point,offered,ahead,early,open,target,flag,prepareFresh,satisfied,steps,readySteps,members};
 })(globalThis);

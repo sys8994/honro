@@ -151,7 +151,16 @@ const beforeCervical=new Map([
     baseAssetHash:'97bbec5dfba91ddafd6f4443b604c698a00ddce6f749181c40ad4029d5e80495',
     basisHash:'6536b7e08515a6392611ac6f10373c3638797d0019e82e9f7274e0b762e401fc'}],
 ]);
-const releases=[beforeCervical,beforeCharacterOpt,beforeNapeSeam,beforePolish,beforeCharFinal];
+// Both long coats hang from the hips behind the legs; faces and controls are unchanged.
+const beforeCoatDrape=new Map([
+  ['18c6c0257d1f9735560c8e993427d78be3870abdeb8178b438dbc6d90baaa3b6',{ // damheo
+    baseAssetHash:'9df457f590f8f5d2c48601989bbf0c338eb38e45d0359804adade2003a8315d2',
+    basisHash:'ff25c489e5ddc5b6e56b9cf327cbc06c1fe9bee79f0d6332b3f5c8012eaa7b1e'}],
+  ['173881b9173df6ea0c42a00243054de2715146f6055a50378e77719383397676',{ // hwigyeom
+    baseAssetHash:'e776a409db1b86542fae09a400c508861503a58bc15cd8c76cd06864d72654c6',
+    basisHash:'692fd9b787527fc7c54b226b03a67772f55172bc019084bb7abac89a9033fcde'}],
+]);
+const releases=[beforeCoatDrape,beforeCervical,beforeCharacterOpt,beforeNapeSeam,beforePolish,beforeCharFinal];
 function previousBases(hash){
   const out=[];
   for(const release of releases){

@@ -10,7 +10,8 @@
 // turn about the line, against the hand, is taken out frame by frame (it
 // is the full half turn where they meet a carrying clip, none at the aim).
 import {THREE} from '../../../topview/characters/world-api.mjs';
-import {poser,sampleTimes,setTrack} from './compose.mjs';
+import {channels,poser,sampleTimes,setTrack} from './compose.mjs';
+import {fist} from './grip.mjs';
 
 const Q=()=>new THREE.Quaternion();
 
@@ -70,24 +71,40 @@ export function staffReference(rig,clips){
   const to=new THREE.Vector3(-.46,.04,.89).normalize().applyQuaternion(into);
   const closed=Q().setFromUnitVectors(from,to).multiply(thumb.quaternion);
   const fingers=hand.getObjectsByProperty('isBone',true).filter(b=>b!==hand).map(b=>[b.name,(b===thumb?closed:b.quaternion).toArray()]);
+  const stands=staff.getWorldQuaternion(Q()),footing=Object.fromEntries(['StaffFoot','StaffFork'].map(name=>{
+    const node=rig.getObjectByName(name);
+    return [name,{at:node.getWorldPosition(new THREE.Vector3()),local:node.position.clone()}];
+  }));
   idle.done();
-  const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+  const V=(x,y,z)=>new THREE.Vector3(x,y,z),rad=Math.PI/180;
+  const tipped=(pitch,roll=0)=>Q().setFromAxisAngle(V(1,0,0),pitch*rad).multiply(Q().setFromAxisAngle(V(0,0,1),-roll*rad)).multiply(stands);
   const smooth=THREE.MathUtils.smoothstep;
-  return (clip,times,frames)=>{
-    // The cast has its own IK reaching the fork marker at draw and release.
-    if(clip.name==='WaveDraw'||clip.name==='WaveCast')return;
+  return (clip,times,frames,score)=>{
+    const keyed=score&&channels(score.keys,[['at',3,[0,0,0]],['pitch',1,0],['roll',1,0],['w',1,1]]),pivot=footing[score?.pivot??'StaffFoot'];
     const pose=poser(rig,clip),positions=[],rotations=[];
     const run=clip.name==='Run',stop=clip.name.startsWith('RunStop');
-    const lower=clip.name==='PlantDraw',plant=clip.name==='Plant',death=clip.name==='Death';
+    const walk=clip.name==='Walk',lower=clip.name==='PlantDraw',plant=clip.name==='Plant',death=clip.name==='Death';
     for(const [i,time] of times.entries()){
       pose.at(time);
       const t=time/clip.duration,arm=frames[i];
       const at=staff.getWorldPosition(V()),rot=staff.getWorldQuaternion(Q());
       if(run||stop){
-        // Preserve the swing, but keep the shaft clear of the running legs.
-        const w=run?1:1-smooth(t,0,1);
-        at.x+=(.395-at.x)*w;
-        at.z+=(.328-.7*at.z)*w;
+        // Carried at the trail: off the ground and slanted back outside the
+        // running legs, swinging a little with the arm.
+        const w=run?1:1-smooth(t,0,.9),swing=at.z-.27;
+        at.lerp(V(.385,at.y-.20,.045-.32*swing),w);
+        rot.slerp(tipped(38-18*swing,-1),w);
+      }
+      if(keyed){
+        const w=keyed.w(t),want=tipped(keyed.pitch(t),keyed.roll(t));
+        at.lerp(V(...keyed.at(t)).add(pivot.at).sub(pivot.local.clone().applyQuaternion(want)),w);
+        rot.slerp(want,w);
+      }
+      // The game sets the staff down from .94 of the walk (staffContacts):
+      // the swing has brought it to the ground by then.
+      if(walk){
+        const tip=V(0,0,0).copy(footing.StaffFoot.local).applyQuaternion(rot).add(at);
+        at.y-=Math.max(0,tip.y-footing.StaffFoot.at.y)*smooth(t,.76,.94);
       }
       const down=plant?smooth(t,0,.24)*(1-smooth(t,.70,1)):lower?smooth(t,.2,.84):0;
       if(plant||lower){
@@ -112,18 +129,55 @@ export function staffReference(rig,clips){
           // start, swing and braking so crossfades retain the grip.
           arm.mid.copy(arm.root).add(V(.138,-.15,-.108));
           arm.hold=.65;
+          // Carried at the trail the hand is low and near the ribs, where two
+          // elbow sides cost alike: name one, so the loop closes on itself.
+          if(run||stop)arm.elbow=V(.10,-.75,-.65).normalize();
         }
       }
       positions.push(...staff.parent.worldToLocal(at).toArray());
       rotations.push(...staff.parent.getWorldQuaternion(Q()).invert().multiply(rot).toArray());
     }
     pose.done();
-    if(plant||lower||run||stop||death){
+    if(plant||lower||run||stop||death||walk||keyed){
       setTrack(clip,staff.name,'position',times,positions);
       setTrack(clip,staff.name,'quaternion',times,rotations);
     }
     if(!death)for(const [name,q] of fingers)setTrack(clip,name,'quaternion',[0,clip.duration],[...q,...q]);
   };
+}
+
+// The draw hand on the string. The contact its launch position is measured
+// from lay 4 cm above the first knuckle, so the bow was drawn by a string
+// passing over an open hand. The contact becomes the crease of the hooked
+// fingers and the hand moves until that crease is where the contact was: the
+// nock, the arrow and the recorded launch stay where they are.
+export function stringHand(rig,clips){
+  const hand=rig.getObjectByName('hand_r'),contact=rig.getObjectByName('SeoloDrawContact');
+  const grip=fist(rig,'r'),share={index:[.52,.95,.75],middle:[.55,.98,.8],ring:[.6,1,.8],pinky:[.7,1,.8],thumb:[.5,.4,.5]};
+  const hooked=grip.curl.map(({bone,axis,rest,angle})=>{
+    const [,finger,n]=/^(\w+)_0(\d)_r$/.exec(bone.name);
+    return [bone,rest.clone().multiply(Q().setFromAxisAngle(axis,angle*share[finger][n-1]*Math.PI/180))];
+  });
+  const held=poser(rig,clips.get('Hold'));
+  held.at(0);
+  const was=hand.worldToLocal(contact.getWorldPosition(new THREE.Vector3()));
+  // It hangs from a finger, so it is placed with the fingers hooked.
+  hooked.forEach(([bone,q])=>bone.quaternion.copy(q));
+  rig.updateWorldMatrix(true,true);
+  const crease=new THREE.Vector3();
+  for(const name of ['index_02_r','index_03_r','middle_02_r','middle_03_r'])crease.addScaledVector(rig.getObjectByName(name).getWorldPosition(new THREE.Vector3()),.25);
+  crease.copy(hand.worldToLocal(crease)).addScaledVector(grip.forward,-.011);
+  const shift=was.sub(crease);
+  contact.position.copy(contact.parent.worldToLocal(hand.localToWorld(crease)));
+  held.done();
+  const scale=hand.getWorldScale(new THREE.Vector3()).x;
+  for(const clip of clips.values())if(clip.tracks.length)setTrack(clip,contact.name,'position',[0],contact.position.toArray());
+  // How far the hand has hold of the string, by clip phase.
+  const on={Draw:t=>THREE.MathUtils.smoothstep(t,.30,.52),Hold:()=>1,Cancel:t=>1-THREE.MathUtils.smoothstep(t,.52,.62),Release:t=>1-THREE.MathUtils.smoothstep(t,.2,.6)};
+  return {hooked,place(clip,times,frames){
+    const weight=on[clip.name];
+    if(weight)frames.forEach((f,i)=>f.end.add(shift.clone().multiplyScalar(scale*weight(times[i]/clip.duration)).applyQuaternion(f.endRot)));
+  }};
 }
 
 // Give the bow hand the short path from the carried pose to its aim.
@@ -141,8 +195,11 @@ export function bowReference(rig,clips){
   lowered.at(cancel.duration);
   const rest=hand.getWorldQuaternion(Q()),low=rest.clone().invert().multiply(bow.getWorldQuaternion(Q()));
   lowered.done();
+  const shaft=arrowReference(rig),string=stringHand(rig,clips);
   const target=(name,t)=>name==='Draw'?THREE.MathUtils.smoothstep(t,.04,.68):1-THREE.MathUtils.smoothstep(t,.25,.83);
   return {
+    hooked:string.hooked,
+    draw:string.place,
     guide(clip,times,frames){
       if(clip.name!=='Draw'&&clip.name!=='Cancel')return;
       frames.forEach((f,i)=>{
@@ -167,6 +224,50 @@ export function bowReference(rig,clips){
       setTrack(clip,bow.name,'position',times,positions);
       setTrack(clip,bow.name,'quaternion',times,rotations);
       setTrack(clip,nock.name,'position',times,strings);
+      if(sweep)shaft(clip,times);
     }
+  };
+}
+
+// The arrow while the runtime is not holding it on the string: its nock in
+// the drawing fingers from where the clip shows it. The source left it on
+// the bow, half a metre from the hand that was bringing it. `ways` are the
+// directions its point takes, [left, up, forward] of the chest; 'bow' is
+// the line from the fingers to the arrow shelf, where the string has it.
+const carried={
+  Draw:{from:0,to:1,ways:[[0,[-.10,-.55,.85]],[.24,[-.10,-.45,.90]],[.50,'bow'],[1,'bow']]},
+  Cancel:{from:.5,to:1,ways:[[0,'bow'],[.53,'bow'],[.68,[-.50,-.15,.85]],[.78,[-.80,-.55,.20]],[.88,[-.05,-1,-.10]],[.94,[.46,-.89,.05]],[1,[.46,-.89,.05]]]}
+};
+function arrowReference(rig){
+  const V=()=>new THREE.Vector3(),node=name=>rig.getObjectByName(name);
+  const arrow=node('Arrow'),tail=node('SeoloArrowNock'),tip=node('SeoloArrowTip'),pinch=node('SeoloDrawContact'),shelf=node('SeoloBowShelf'),chest=node('spine_03');
+  rig.updateWorldMatrix(true,true);
+  const along=tip.position.clone().sub(tail.position).normalize(),upright=chest.getWorldQuaternion(Q()).invert();
+  return (clip,times)=>{
+    const {from,to,ways}=carried[clip.name],pose=poser(rig,clip),positions=[],rotations=[];
+    let last=null;
+    for(const time of times){
+      pose.at(time);
+      const t=time/clip.duration;
+      if(t<from||t>to){
+        positions.push(...arrow.position.toArray());last=arrow.quaternion.clone();rotations.push(...last.toArray());continue;
+      }
+      const at=pinch.getWorldPosition(V()),turn=chest.getWorldQuaternion(Q()).multiply(upright);
+      const way=value=>value==='bow'?shelf.getWorldPosition(V()).sub(at).normalize():V().fromArray(value).normalize().applyQuaternion(turn);
+      let k=0;while(k<ways.length-2&&t>ways[k+1][0])k++;
+      const a=way(ways[k][1]),b=way(ways[k+1][1]),u=THREE.MathUtils.smoothstep(t,ways[k][0],ways[k+1][0]);
+      const direction=a.clone().applyQuaternion(Q().slerp(Q().setFromUnitVectors(a,b),u));
+      const now=arrow.getWorldQuaternion(Q()),shaft=along.clone().applyQuaternion(last?arrow.parent.getWorldQuaternion(Q()).multiply(last):now);
+      // Least turn from the frame before, so the vanes do not spin.
+      const world=Q().setFromUnitVectors(shaft,direction).multiply(last?arrow.parent.getWorldQuaternion(Q()).multiply(last):now);
+      const local=arrow.parent.getWorldQuaternion(Q()).invert().multiply(world).normalize();
+      if(last&&last.dot(local)<0)local.set(-local.x,-local.y,-local.z,-local.w);
+      last=local;rotations.push(...local.toArray());
+      // Drawn at full size by the runtime; the clip's own scale is not used.
+      positions.push(...arrow.parent.worldToLocal(at.clone().sub(tail.position.clone().applyQuaternion(world))).toArray());
+    }
+    pose.done();
+    setTrack(clip,arrow.name,'position',times,positions);
+    setTrack(clip,arrow.name,'quaternion',times,rotations);
   };
 }

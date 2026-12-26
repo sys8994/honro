@@ -1,48 +1,28 @@
-// Local finger channels and the point in the palm that owns the bell.
+// Local finger channels of the hands that hold something.
 import {THREE} from '../../../topview/characters/world-api.mjs';
-import {poser,sampleTimes,setTrack} from './compose.mjs';
+import {sampleTimes,setTrack} from './compose.mjs';
 
-// Held is a child of Root. Interpolating the arm and the bell separately
-// slid the handle up to 17 cm out of the palm before reaching the cast.
-// Keep its authored swing and match the two existing ways she holds it.
-function bell(rig,clips){
-  const hand=rig.getObjectByName('hand_l'),grip=rig.getObjectByName('BellGrip'),held=grip.parent;
-  const reference=name=>{
-    const pose=poser(rig,clips.find(c=>c.name===name));
-    pose.at(0);
-    const local=hand.worldToLocal(grip.getWorldPosition(new THREE.Vector3()));
-    const turn=hand.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(held.getWorldQuaternion(new THREE.Quaternion()));
-    pose.done();
-    return {local,turn};
-  };
-  const standing=reference('Idle'),low=reference('RestIdle');
-  for(const clip of clips){
-    // The bell lip is itself a launch socket on these two casts.
-    if(['BellRite','Ward'].includes(clip.name))continue;
-    const {local,turn}=/^(Rest|Jump|Air|Fall|Land)/.test(clip.name)?low:standing;
-    const times=sampleTimes(clip,1/60),pose=poser(rig,clip),out=[],turns=[];
-    for(const time of times){
-      pose.at(time);
-      // During Death the bell used to swivel through the back of the hand.
-      if(clip.name==='Death'){
-        held.quaternion.copy(held.parent.getWorldQuaternion(new THREE.Quaternion()).invert())
-          .multiply(hand.getWorldQuaternion(new THREE.Quaternion())).multiply(turn);
-        held.updateWorldMatrix(false,true);
-        turns.push(...held.quaternion.toArray());
-      }
-      const point=hand.localToWorld(local.clone());
-      const shift=held.parent.worldToLocal(point).sub(held.parent.worldToLocal(grip.getWorldPosition(new THREE.Vector3())));
-      out.push(...held.position.clone().add(shift).toArray());
+// The fingers that hold the string also hold the arrow on its way to and
+// from it: closed from the frame it is in the hand to the quiver. Loosed,
+// they open into the hand the release was keyed with.
+function arrowHand(clips,hooked){
+  const find=name=>clips.find(c=>c.name===name),idle=find('Idle'),smooth=THREE.MathUtils.smoothstep;
+  const closed={Hold:()=>1,Draw:t=>smooth(t,.02,.14),Cancel:t=>1-smooth(t,.93,1),Release:t=>1-smooth(t,0,.14)};
+  const a=new THREE.Quaternion();
+  for(const [name,weight] of Object.entries(closed)){
+    const clip=find(name),times=name==='Hold'?[0]:sampleTimes(clip,1/60);
+    for(const [bone,q] of hooked){
+      const channel=`${bone.name}.quaternion`,own=name==='Release'&&clip.tracks.find(t=>t.name===channel);
+      const open=(own||idle.tracks.find(t=>t.name===channel)).createInterpolant();
+      const values=times.flatMap(time=>a.fromArray(open.evaluate(own?time:0)).slerp(q,weight(time/clip.duration)).toArray());
+      setTrack(clip,bone.name,'quaternion',times,values);
     }
-    pose.done();
-    setTrack(clip,'Held','position',times,out);
-    if(turns.length)setTrack(clip,'Held','quaternion',times,turns);
   }
 }
 
-export function fingers(kind,model){
+export function fingers(kind,model,hooked){
+  if(kind==='seolo')arrowHand(model.animations,hooked);
   if(kind==='sodan'){
-    bell(model.scene,model.animations);
     // The bell stays in her left hand. Some source keys close the four
     // fingers through the back of it. Retain the same curl as her Idle.
     const idle=model.animations.find(c=>c.name==='Idle');

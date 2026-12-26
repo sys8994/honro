@@ -12,7 +12,7 @@
 
 ## characters/seolo-human.glb
 
-HUMAN H2에서 만든 설오다. 제작 스크립트와 라이선스 전문은 [experiments/human-h2](https://github.com/sys8994/honro/tree/experiment/human-h2-20261223/experiments/human-h2)에 있다. 몸, 옷, 손, 장비는 R1·R2의 것이다.
+HUMAN H2에서 만든 설오다. 제작 스크립트와 라이선스 전문은 [experiments/human-h2](https://github.com/sys8994/honro/tree/experiment/human-h2-20261223/experiments/human-h2)에 있다. 몸, 옷, 손, 장비는 R1·R2의 것이다. 겉옷 소매 끝의 무게는 출고 GLB에서 아래팔 쪽으로 옮겼다(`tools/rebirth/seolo/weights.py`의 `w_robe`와 같은 식). 팔을 들어 굽히면 소매 끝이 팔꿈치 밖으로 뻗지 않고 접힌다.
 
 - 두상: GNM Head v4, Google, Apache License 2.0. 정점을 고쳐 다른 얼굴로 만들었다.
 - 피부 모공과 잔무늬: Infinite, 3D Head Scan by Lee Perry-Smith (www.triplegangers.com 작업 기반), CC BY 3.0. 타일로 재합성했다.

@@ -13,12 +13,28 @@ const drawn=[.93,.24,-.05];
 export default {
   Draw:{arms:{r:[[0,{elbow:drawn,bend:0}],[.45,{bend:0}],[.72,{bend:.62}],[1,{bend:1}]]}},
   Hold:{arms:{r:[[0,{elbow:drawn}],[1,{elbow:drawn}]]}},
-  // Loosed, the hand slides back past the ear, then the arm sinks beside the
-  // chest. (It used to stay out level with the shoulder until Recover.)
-  Release:{arms:{r:[[0,{elbow:drawn,bend:1,add:[0,0,0],free:0}],[.2,{add:[0,0,0],free:0}],[.4,{bend:.3,add:[0,-.11,-.15],free:.4}],
-    [.62,{bend:0,add:[-.14,-.23,-.06]}],[1,{bend:0,add:[-.16,-.29,.10],free:.6}]]}},
-  Recover:{arms:{r:[[0,{add:[-.16,-.29,.10],free:.6}],[.3,{add:[0,0,0],free:.4}],[1,{add:[0,0,0],free:.4}]]}},
-  Cancel:{arms:{r:[[0,{elbow:drawn,bend:1}],[.3,{bend:0}],[1,{bend:0}]]}},
+  // Loosed, the hand slides back along the shaft to the neck behind the
+  // travelling elbow, level with the arrow, then the arm sinks beside the
+  // chest and hangs. The source threw it forward and out, then across the
+  // belly on the way down.
+  Release:{arms:{r:[[0,{w:0,lead:1,at:[-.11,.49,.20],elbow:drawn,bend:1,free:0,point:[-.88,.42,.24],palm:[-.47,-.86,-.21]}],
+    [.17,{w:1,at:[.06,.44,.10],elbow:[.93,.10,-.30],point:[-.88,.40,.22],palm:[-.45,-.86,-.2]}],
+    [.34,{at:[.12,.30,.14],elbow:[.90,-.10,-.42],free:.4,point:[-.78,.48,.40],palm:[-.55,-.80,-.1]}],
+    [.66,{at:[.24,-.10,.24],elbow:[.70,-.45,-.52],free:.6,point:[-.25,.30,.90],palm:[-.8,-.5,.3]}],
+    [1,{at:[.24,-.52,.24],elbow:[.40,-.78,-.50],free:.6,point:[.15,-.30,.92],palm:[-.92,-.35,.1]}]]}},
+  Recover:{arms:{r:[[0,{w:1,lead:1,at:[.24,-.52,.24],elbow:[.40,-.78,-.50],bend:1,free:.6,point:[.15,-.30,.92],palm:[-.92,-.35,.1]}],
+    [.42,{w:1,at:[.20,-.80,.20],elbow:[.32,-.88,-.36],point:[.10,-.72,.66],palm:[-.8,-.45,-.35]}],
+    [1,{w:0,at:[.15,-.91,.07],bend:0,free:.4,point:[.11,-.91,.41],palm:[-.67,-.37,-.65]}]]}},
+  // Let down to .5 (the runtime holds the string until .53), then the arrow
+  // goes round outside the shoulder and down into the quiver behind it. The
+  // source sent an open hand past the ear in a sixth of a second and stopped
+  // there, a hand's length short of the quiver.
+  Cancel:{arms:{r:[[0,{elbow:drawn,bend:1,lead:1,w:0,at:[.10,-.10,.72],free:0}],[.34,{bend:0}],[.5,{w:0,lead:1,at:[.10,-.10,.72],free:0,bend:0}],
+    [.62,{w:1,at:[.34,-.08,.60],free:.9,bend:0,elbow:drawn,point:[-.3,.5,.9],palm:[-.8,-.3,0]}],
+    [.74,{at:[.42,.36,.34],free:.9,bend:.6,elbow:[.7,.1,.6],point:[-.1,1,.1],palm:[-.9,0,.1]}],
+    [.84,{at:[.26,.72,.06],free:.4,bend:1,elbow:[.6,.5,.7],point:[-.2,.35,-1],palm:[-.6,-.7,-.2]}],
+    [.94,{at:[.15,.56,-.12],free:0,elbow:[.55,.6,.7],point:[-.35,-.75,-.7],palm:[-.3,-.6,.75]}],
+    [1,{w:1,at:[.17,.60,-.10],free:.1,bend:1,point:[-.3,-.6,-.8],palm:[-.3,-.7,.6]}]]}},
   Idle:{
     pelvis:[[0,balance],[.43,{...balance,side:.057,roll:2.1,drop:.022,fwd:.017}],[1,balance]],
     spine:[[0,chest],[.51,{...chest,lean:.5,twist:6,side:6}],[1,chest]],

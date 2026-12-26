@@ -264,15 +264,20 @@ export function poseStaffCast(entry,origin){
 
 // The authored grip stays rigid. Only a planted tip resolves to the local
 // support surface; the staff never participates in HPX collision or movement.
-export function fitStaffContact(entry,subject,sockets,support){
+export function fitStaffContact(entry,subject,sockets,support,elapsed=Infinity){
   const window=subject.clip==='Brace'||sockets.staffContacts?.[subject.clip]?.find(([a,b])=>subject.phase>=a&&subject.phase<=b);
-  if(!window||!support)return;
+  // The body can still be settling onto the ground when the contact begins:
+  // taken at once, the staff was pulled down and came back up with it.
+  const sole=entry.staffSole??={weight:elapsed===Infinity?1:0};
+  if(!window){sole.weight=0;return;}
+  sole.weight=Math.min(1,sole.weight+elapsed/.12);
+  if(!support)return;
   const [arm,elbow,hand,staff,tip]=entry.staffRig??=
     ['upperarm_l','lowerarm_l','hand_l','Held',sockets.names.staffFoot].map(name=>entry.rig.getObjectByName(name));
   if(!tip||!staff||!hand)return;
   const at=point(tip),floor=support(at.x,at.z,entry.root.position.y+.22,p=>p.landable&&p.kind!=='water');
   if(!floor||Math.abs(floor.z-at.y)>.22)return;
-  const delta=floor.z+.006-at.y;
+  const delta=(floor.z+.006-at.y)*THREE.MathUtils.smoothstep(sole.weight,0,1);
   if(Math.abs(delta)<.004)return;
   const wrist=point(hand),pole=point(elbow).sub(point(arm));
   const staffAt=point(staff);
@@ -666,7 +671,16 @@ export function setCutscenePose(entry,name,weight,rest=0,seated=false,additive,s
     seatHand(entry,seat,support,weight,'r',additive?.palmTilt,additive?.reach);
     if(seat.bothHands)seatHand(entry,seat,support,entry.kind==='hwigyeom'?weight:0,'l');
   }
-  if(grip){
+  if(grip&&additive?.planted){
+    // He leans on a staff that stands: the hand stays on it, not it on the hand.
+    const arm=holder.parent.parent,elbow=holder.parent;
+    for(const bone of [arm,elbow,holder])keep(entry,bone);
+    arm.updateWorldMatrix(true,true);tool.updateWorldMatrix(true,false);
+    const held=tool.matrixWorld.clone().multiply(grip.invert());
+    placeWrist(arm,elbow,holder,new THREE.Vector3().setFromMatrixPosition(held));
+    holder.quaternion.copy(rotation(elbow).invert().multiply(new THREE.Quaternion().setFromRotationMatrix(held)));
+    holder.updateWorldMatrix(false,true);
+  }else if(grip){
     keep(entry,tool);holder.updateWorldMatrix(true,false);
     tool.parent.updateWorldMatrix(true,false);
     grip.premultiply(holder.matrixWorld).premultiply(tool.parent.matrixWorld.clone().invert());
