@@ -236,7 +236,7 @@ export function projectBattle(b,space){
     Object.assign(u,{x:dest.x,y:dest.y+u.h/2,spawnX:dest.x,spawnY:dest.y+u.h/2,vx:0,vy:0,tvHeading:{x:u.side===1?-1:1,y:0}});
     if(authored?.heading){u.tvHeading={...authored.heading};u.facing=u.tvHeading.x<0?-1:1;}
     if(authored?.gaze)u.tvGaze={...authored.gaze};
-    if(authored?.name)u.name=authored.name;
+    if(authored)Object.assign(u,siteBody({name:authored.name,body:authored.body}));
     const ground=space.surface({x:dest.x,y:dest.y,surfaceId:p.surfaceId});
     if(ground&&!flying)u.tvCteSupport={...dest,z:ground.z,surfaceId:ground.surfaceId};
     if(flying&&Number.isFinite(authored?.airZ))u.tvCteAirZ=authored.airZ;

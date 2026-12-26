@@ -163,13 +163,15 @@ const knot={anchor:P('sodan'),eye:[-1.33,4.74,1.27],look:[.1,-.15,.6],fov:48};
 const rescue=(id,place,far)=>{
   const them=A(`resident-${id}`),who=A('$actor');
   const seen=(eye,look,fov,to)=>({pair:[who,them],toward:far,eye,look,fov,put:[.62,.29],to,over:8});
-  const near=seen([-.55,2.7,1.58],[.35,0,1.30],40,{eye:[-.45,2.5,1.56],look:[.35,0,1.30]}),both=seen([.15,3.3,1.58],[0,0,1.30],40,{eye:[.10,3.0,1.56],look:[0,0,1.30]});
+  // The cords fall and so do the knees: whoever came goes down with them.
+  const falls=seen([.15,3.3,1.52],[0,0,1.22],42,{eye:[.10,3.0,1.20],look:[0,0,.84]}),near=seen([-.55,2.7,1.18],[.32,0,.84],38,{eye:[-.45,2.5,1.16],look:[.32,0,.84]}),both=seen([.15,3.1,1.24],[0,0,.88],41,{eye:[.10,2.9,1.22],look:[0,0,.88]});
+  const kneel={rest:1,hold:true};
   return {stage:7,source:`interaction.rescue.${place}`,story:[`rescue-resident-${id}`],beats:[
-    {foley:'rope',at:0,shot:shot([them,who],1.27,{cut:true,near:6,view:both}),acts:[act(who,them,'reach',.35),act(them,who)],gate:1.2},
-    {at:1,shot:shot([them,who],1.27,{cut:true,near:6,view:near}),acts:[act(who,them,'brace')],gate:.7},
-    {at:2,shot:shot([who,them],1.27,{cut:true,near:6,view:both}),acts:[act(who,them)]},
+    {foley:'rope',at:0,shot:shot([them,who],1.27,{cut:true,near:6,view:falls}),acts:[act(who,them,'reach',.35,kneel),act(them,who)],gate:1.2},
+    {at:1,shot:shot([them,who],1.27,{cut:true,near:6,view:near}),acts:[act(who,them,'brace',0,kneel)],gate:.7},
+    {at:2,shot:shot([who,them],1.27,{cut:true,near:6,view:both}),acts:[act(who,them,undefined,0,kneel)]},
     {at:3,shot:shot([them,who],1.27,{cut:true,near:6,view:near})},
-    {at:4,shot:shot([who,them],1.27,{cut:true,near:6,view:both}),acts:[act(who,them,'bowHead')]}
+    {at:4,shot:shot([who,them],1.27,{cut:true,near:6,view:both}),acts:[act(who,them,'bowHead',0,kneel)]}
   ]};
 };
 
