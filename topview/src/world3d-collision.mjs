@@ -526,11 +526,16 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
         if(face.n.z>EPS)return true;
         continue;
       }
-      const id=(face.kind==='prop'?face.surfaceId??face.id:face.id)+'|'+face.kind;
-      if(!crossings.has(id))crossings.set(id,new Set());
-      crossings.get(id).add(Math.round(hit.t*1e7));
+      if(Math.abs(face.n.z)<=EPS)continue;
+      const id=(face.kind==='prop'?face.surfaceId??face.id:face.id)+'|'+face.kind,t=Math.round(hit.t*1e7);
+      let times=crossings.get(id);
+      if(!times)crossings.set(id,times=new Map());
+      times.set(t,(times.get(t)??0)|(face.n.z>0?1:2));
     }
-    return [...crossings.values()].some(times=>times.size%2===1);
+    // Two faces met at one height are one passage through their common edge.
+    // Where one looks up and the other down the ray only grazes an outline:
+    // whoever stands under the edge of a bough is not inside the tree.
+    return [...crossings.values()].some(times=>[...times.values()].filter(v=>v!==3).length%2===1);
   }
 
   function freeSegments(a,b){
