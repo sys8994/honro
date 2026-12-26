@@ -114,10 +114,10 @@ export const actorGeometryMetadata={
       0.805554,
       0
     ],
-    "source": "art/characters3d/damheo/release-character-opt.json",
+    "source": "art/characters3d/damheo/release-coat-drape.json",
     "sockets": {
       "source": "topview/assets/characters3d/damheo.glb",
-      "sha256": "9df457f590f8f5d2c48601989bbf0c338eb38e45d0359804adade2003a8315d2",
+      "sha256": "18c6c0257d1f9735560c8e993427d78be3870abdeb8178b438dbc6d90baaa3b6",
       "axes": "glTF +Y up, +Z forward; metres from actor foot",
       "names": {
         "staffGrip": "StaffGrip",
@@ -434,7 +434,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/damheo.glb",
-        "sha256": "9df457f590f8f5d2c48601989bbf0c338eb38e45d0359804adade2003a8315d2",
+        "sha256": "18c6c0257d1f9735560c8e993427d78be3870abdeb8178b438dbc6d90baaa3b6",
         "clip": "Death",
         "phase": 0.999
       }
@@ -460,10 +460,10 @@ export const actorGeometryMetadata={
       0.911163,
       0
     ],
-    "source": "art/characters3d/hwigyeom/release-character-opt.json",
+    "source": "art/characters3d/hwigyeom/release-coat-drape.json",
     "sockets": {
       "source": "topview/assets/characters3d/hwigyeom.glb",
-      "sha256": "e776a409db1b86542fae09a400c508861503a58bc15cd8c76cd06864d72654c6",
+      "sha256": "173881b9173df6ea0c42a00243054de2715146f6055a50378e77719383397676",
       "clip": "Idle",
       "phase": 0,
       "axes": "glTF +Y up, +Z forward; positions in metres relative to actor foot",
@@ -993,7 +993,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/hwigyeom.glb",
-        "sha256": "e776a409db1b86542fae09a400c508861503a58bc15cd8c76cd06864d72654c6",
+        "sha256": "173881b9173df6ea0c42a00243054de2715146f6055a50378e77719383397676",
         "clip": "Death",
         "phase": 0.999
       }

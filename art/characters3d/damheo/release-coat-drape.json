@@ -1,0 +1,11 @@
+{
+  "character": "damheo",
+  "inputSha256": "9df457f590f8f5d2c48601989bbf0c338eb38e45d0359804adade2003a8315d2",
+  "previousBasisHash": "ff25c489e5ddc5b6e56b9cf327cbc06c1fe9bee79f0d6332b3f5c8012eaa7b1e",
+  "previousSource": "art/characters3d/damheo/release-character-opt.json",
+  "source": "tools/character-pipeline/drape_coat.mjs",
+  "glb": "topview/assets/characters3d/damheo.glb",
+  "sha256": "18c6c0257d1f9735560c8e993427d78be3870abdeb8178b438dbc6d90baaa3b6",
+  "basisHash": "4142ee098357f2a35276f9c05ff5f52c1bc8bfdf00861985408b0b93153e40a6",
+  "triangles": 29834
+}

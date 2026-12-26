@@ -1019,11 +1019,11 @@
   },
   "damheo": {
     "variant": "damheo-char-final-polish",
-    "source": "art/characters3d/damheo/release-character-opt.json",
+    "source": "art/characters3d/damheo/release-coat-drape.json",
     "model": "topview/assets/characters3d/damheo.glb",
     "glb": "topview/assets/characters3d/damheo.glb",
-    "sha256": "9df457f590f8f5d2c48601989bbf0c338eb38e45d0359804adade2003a8315d2",
-    "glbSha256": "9df457f590f8f5d2c48601989bbf0c338eb38e45d0359804adade2003a8315d2",
+    "sha256": "18c6c0257d1f9735560c8e993427d78be3870abdeb8178b438dbc6d90baaa3b6",
+    "glbSha256": "18c6c0257d1f9735560c8e993427d78be3870abdeb8178b438dbc6d90baaa3b6",
     "triangles": 29834,
     "clips": {
       "Cast": 1,
@@ -1862,7 +1862,7 @@
       "source": "HPX-M authored foot-relative proxy; existing generous attack allowance is independent",
       "sockets": {
         "source": "topview/assets/characters3d/damheo.glb",
-        "sha256": "9df457f590f8f5d2c48601989bbf0c338eb38e45d0359804adade2003a8315d2",
+        "sha256": "18c6c0257d1f9735560c8e993427d78be3870abdeb8178b438dbc6d90baaa3b6",
         "axes": "glTF +Y up, +Z forward; metres from actor foot",
         "names": {
           "staffGrip": "StaffGrip",
@@ -2179,7 +2179,7 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/damheo.glb",
-          "sha256": "9df457f590f8f5d2c48601989bbf0c338eb38e45d0359804adade2003a8315d2",
+          "sha256": "18c6c0257d1f9735560c8e993427d78be3870abdeb8178b438dbc6d90baaa3b6",
           "clip": "Death",
           "phase": 0.999
         }
@@ -2187,7 +2187,7 @@
     },
     "motion": {
       "pack": "damheo.motion.bin",
-      "sha256": "c041a7723fe164617465c9b790a3168d506c738fc5e422946cd77d1150be1d8a",
+      "sha256": "055587292e06c87bd4e8aa5196c5155cacc44a50cfd65cb9425d034e545a0df9",
       "clips": {
         "Cast": 1,
         "WaveCast": 1.1666666269302368,
@@ -2245,11 +2245,11 @@
     }
   },
   "hwigyeom": {
-    "source": "art/characters3d/hwigyeom/release-character-opt.json",
+    "source": "art/characters3d/hwigyeom/release-coat-drape.json",
     "model": "topview/assets/characters3d/hwigyeom.glb",
     "glb": "topview/assets/characters3d/hwigyeom.glb",
-    "sha256": "e776a409db1b86542fae09a400c508861503a58bc15cd8c76cd06864d72654c6",
-    "glbSha256": "e776a409db1b86542fae09a400c508861503a58bc15cd8c76cd06864d72654c6",
+    "sha256": "173881b9173df6ea0c42a00243054de2715146f6055a50378e77719383397676",
+    "glbSha256": "173881b9173df6ea0c42a00243054de2715146f6055a50378e77719383397676",
     "clips": {
       "Slash": 0.5833333134651184,
       "BackSlash": 0.5,
@@ -3050,7 +3050,7 @@
       "source": "R1 fitted Hwigyeom body, existing HPX movement envelope and separate attack tolerance",
       "sockets": {
         "source": "topview/assets/characters3d/hwigyeom.glb",
-        "sha256": "e776a409db1b86542fae09a400c508861503a58bc15cd8c76cd06864d72654c6",
+        "sha256": "173881b9173df6ea0c42a00243054de2715146f6055a50378e77719383397676",
         "clip": "Idle",
         "phase": 0,
         "axes": "glTF +Y up, +Z forward; positions in metres relative to actor foot",
@@ -3580,7 +3580,7 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/hwigyeom.glb",
-          "sha256": "e776a409db1b86542fae09a400c508861503a58bc15cd8c76cd06864d72654c6",
+          "sha256": "173881b9173df6ea0c42a00243054de2715146f6055a50378e77719383397676",
           "clip": "Death",
           "phase": 0.999
         }
@@ -3589,7 +3589,7 @@
     "variant": "hwigyeom-char-final-polish",
     "motion": {
       "pack": "hwigyeom.motion.bin",
-      "sha256": "4106c25f450b1669a32a35ef1123191fb14a8b3b6db94f98ca62b3aa10ba2904",
+      "sha256": "639756ddcd81ba22497b72992f3cf069f941322001df5aaa6e10b1911f8df73c",
       "clips": {
         "Slash": 0.5833333134651184,
         "BackSlash": 0.5,

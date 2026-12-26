@@ -1,0 +1,11 @@
+{
+  "character": "hwigyeom",
+  "inputSha256": "e776a409db1b86542fae09a400c508861503a58bc15cd8c76cd06864d72654c6",
+  "previousBasisHash": "692fd9b787527fc7c54b226b03a67772f55172bc019084bb7abac89a9033fcde",
+  "previousSource": "art/characters3d/hwigyeom/release-character-opt.json",
+  "source": "tools/character-pipeline/drape_coat.mjs",
+  "glb": "topview/assets/characters3d/hwigyeom.glb",
+  "sha256": "173881b9173df6ea0c42a00243054de2715146f6055a50378e77719383397676",
+  "basisHash": "1ad79bee1b03eda78572ce2643709511b30b1a515b7d67a21805cab9bdd2a2a6",
+  "triangles": 34417
+}
