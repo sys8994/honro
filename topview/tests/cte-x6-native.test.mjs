@@ -100,11 +100,10 @@ test('X6 native aim preview and the live projectile stop on the same rock; the f
   }
 });
 
-test('X6 tactical arm keeps its length under rock, and only what is hidden asks for the sight window',async()=>{
-  const {sightHidden,tacticalArmReach}=await import('../src/world3d-camera-cutaway.mjs');
+test('X6 only what rock hides asks for the sight window',async()=>{
+  const {sightHidden}=await import('../src/world3d-camera-cutaway.mjs');
   for(const [label,p,rise,hidden] of [['under the arch',underArch,22,true],['in the cave',chamber,24,true],['on the arch',archTop,12,false]]){
-    const start={...p,z:p.z+.35},end={x:p.x,y:p.y+5,z:p.z+rise};
-    assert.equal(tacticalArmReach(world.collision,start,end),1,label);
+    const end={x:p.x,y:p.y+5,z:p.z+rise};
     assert.equal(sightHidden(world.collision,end,[{...p,z:p.z+1}]),hidden,label);
   }
 });

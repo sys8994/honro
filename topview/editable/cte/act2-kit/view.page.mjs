@@ -11,6 +11,7 @@ import {worldLight} from '../../../src/world3d-light.mjs';
 import {terrainArt} from '../../../src/world3d-surface-art.mjs';
 import {objectArt} from '../../../src/world3d-object-art.mjs';
 import * as cut from '../../../src/world3d-camera-cutaway.mjs';
+import {createLand} from '../../../src/world3d-land.mjs';
 import * as rebirthModule from '../../../src/rebirth/index.mjs';
 import {tacticalEye} from './lens.mjs';
 
@@ -32,13 +33,14 @@ export async function open(look,flags={}){
   const [report,,canopy]=await Promise.all([
     buildWorldProps(map,props,terrain,finish,null,{shadows:true,animatedMounts:true,dynamicGroup:dynamic,artSet:rebirth?.props}),
     terrain.ready,prepareForestCanopy()]);
-  const cutaway=cut.createCameraCutaway({clean:!!rebirth}),roles=new Map(),materials=new Set();
+  const cutaway=cut.createCameraCutaway({clean:!!rebirth,land:createLand(packet,cut.earthen)}),roles=new Map(),materials=new Set();
   const openable=new Set(['water','cteDeck','caveDeckTimber','caveDeckStone','bridgeSupport']);
   landscape.traverse(o=>{
     if(!o.isMesh)return;
     if(o.userData.terrain!=='water'&&o.material.isMeshStandardMaterial)materials.add(o.material);
     if(o.userData.terrain&&!openable.has(o.userData.terrain))roles.set(o.material,o.userData.terrain==='bodyRock'?'rock':'earth');
   });
+  if(cutaway.solid)world.add(cutaway.solid);
   report.installCutaway?.(cutaway.install);
   const depth=rebirth?.terrain.prepass(landscape,cutaway,roles);
   for(const m of materials)if(!depth?.has(m))cutaway.install(m,roles.get(m));
@@ -93,6 +95,7 @@ export function shoot({at,z,surfaceId,mode='tactical',yaw=0,pitch,zoom=1,eye,tar
   const target3=focus&&foot?cut.tacticalCutawayTarget(collision,lens.position,foot,1.72,.3,rebirth?.props.veiled):null;
   cutaway.update(lens.position,target3,1,0,1,true);
   cutaway.look(lens,focus?{floor:foot.z,depth:lens.position.distanceTo(focus),hidden:note.hidden}:null,1,true);
+  if(focus)cutaway.solid?.userData.follow(focus,200);
   report.updateCamera?.(lens,h);
   terrain.update(time,false);
   world.updateMatrixWorld(true);

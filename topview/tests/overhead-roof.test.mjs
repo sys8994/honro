@@ -5,7 +5,7 @@ import {makeTerrainBody} from '../src/cte/terrain-sculpt.mjs';
 import {buildCtePacket,loadCteMap,serializeCteMap} from '../src/cte/map.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {createCteMovement} from '../src/cte/movement.mjs';
-import {openSky,sightHidden,tacticalArmReach} from '../src/world3d-camera-cutaway.mjs';
+import {openSky,sightHidden} from '../src/world3d-camera-cutaway.mjs';
 
 // A hall of 48 x 40 m under 18 m of air, with a skylight cut through its roof.
 function hall(overhead=true){
@@ -53,12 +53,7 @@ test('the flag survives the map file and is refused on anything but embedded roc
   assert.equal(buildWorldCollision(plain).support(14,26,Infinity,f=>f.landable).surfaceId,'roof');
 });
 
-test('a cave roof never shortens the tactical arm: the sight window opens it instead',()=>{
-  const rad=Math.PI/180;
-  for(const [x,y] of [[14,26],[50,40]])for(const pitch of [42,60,80])for(const d of [16,34,60]){
-    const start={x,y,z:.35},end={x,y:y+Math.cos(pitch*rad)*d,z:.35+Math.sin(pitch*rad)*d};
-    assert.equal(tacticalArmReach(collision,start,end),1);
-  }
+test('the sight window opens a cave roof that hides the body',()=>{
   const body={x:14,y:26,z:1};
   assert.equal(sightHidden(collision,{x:14,y:31,z:8},[body]),false,'an eye below the ceiling needs no window');
   assert.equal(sightHidden(collision,{x:14,y:44,z:40},[body]),true,'from above the roof it does');

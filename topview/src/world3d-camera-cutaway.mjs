@@ -7,25 +7,45 @@ const {lerp,smoothstep}=THREE.MathUtils;
 
 // Ground, cliffs and closed terrain bodies. The mask round an actor never opens
 // them in the tactical view. The sight window (TERRAIN-PLAY 2026-12-26) opens
-// rock bodies, the earth only where one looks out from inside it, and props that
+// rock bodies, earth where the played ground lies open behind it, and props that
 // hang or stand overhead. Rear aim and chase keep their local mask. Physics knows none of it.
 const STRUCTURAL=new Set(['terrainBody','ground','valley','cliff','bank','ramp','stairs','riser','riverbed']);
 export const structuralTerrain=face=>STRUCTURAL.has(face.kind);
 const bodyRock=face=>face.kind==='terrainBody';
-const earthen=face=>structuralTerrain(face)&&!bodyRock(face);
+export const earthen=face=>structuralTerrain(face)&&!bodyRock(face);
 const roleOf=face=>bodyRock(face)?'rock':structuralTerrain(face)?'earth':'prop';
 // Half axes of the sight window in shares of the half screen: what lies outside
 // stays rock, so a cave keeps its walls and its ceiling round the view.
 const sightTime=.2,oval=[.90,.94],hanging=2.4;
+// Heights over the played floor at which a line of sight may come out of the
+// earth, and how near to the eye the earth, and what grows on it, dissolves.
+const levels=[.25,.9,1.5,2.1],near=[1,2.5],nearProp=[2,4.5];
+const blank=new THREE.DataTexture(new Uint16Array([THREE.DataUtils.toHalfFloat(9999)]),1,1,THREE.RedFormat,THREE.HalfFloatType);
+blank.needsUpdate=true;
+// How freely the line from the eye through `at` comes out over the played floor.
+const landCode=`uniform sampler2D cutLand;uniform vec4 cutFrame;uniform vec3 cutFrom;
+  float cutTop(vec2 at){return texture2D(cutLand,(at+cutFrame.xy)*cutFrame.zw).r;}
+  float cutFree(vec3 at){
+    vec3 ray=at-cutFrom;float free=0.0;
+    if(ray.y>-1e-3)return 0.0;
+    for(int i=0;i<4;i++){
+      float y=cutSight.x+(i==0?${levels.map((v,i)=>v.toFixed(2)+(i<2?`:i==${i+1}?`:i<3?':':'')).join('')});
+      if(y>at.y-.1)break;
+      free=max(free,smoothstep(0.0,.25,y-cutTop(cutFrom.xz+ray.xz*(y-cutFrom.y)/ray.y)));
+    }
+    return free;
+  }`;
 
 // `clean` opens the shoulder corridor completely with a narrow rim, for a frame
 // sharp enough to show the remaining dots as noise.
-export function createCameraCutaway({clean=false}={}){
+// `land` is the height picture of the earth (world3d-land.mjs).
+export function createCameraCutaway({clean=false,land=null}={}){
   const eye=new THREE.Vector3(),axis=new THREE.Vector3();
   const shape=new THREE.Vector4(0,0,0,0); // corridor length, near width, protected floor, fade strength
   const rear=new THREE.Vector4(0,0,0,0); // XZ rear direction, plane through actor, tactical end width (0 = aim)
-  const sight=new THREE.Vector4(),clip=new THREE.Matrix4(),seen=new THREE.Vector4(); // floor, depth of the look point, strength
-  const uniforms={cutEye:{value:eye},cutAxis:{value:axis},cutShape:{value:shape},cutRear:{value:rear},cutSight:{value:sight},cutClip:{value:clip}};
+  const from=new THREE.Vector3(),sight=new THREE.Vector4(0,0,0,0),clip=new THREE.Matrix4(),seen=new THREE.Vector4(); // floor, depth of the look point, strength, tactical lens
+  const uniforms={cutEye:{value:eye},cutAxis:{value:axis},cutShape:{value:shape},cutRear:{value:rear},cutSight:{value:sight},cutClip:{value:clip},
+    cutLand:{value:land?.texture??blank},cutFrame:{value:land?.frame??new THREE.Vector4()},cutFrom:{value:from}};
   let strength=0,nearWidth=.72;
 
   function update(position,target,progress,inside,dt,reducedMotion){
@@ -57,12 +77,28 @@ export function createCameraCutaway({clean=false}={}){
     const step=reducedMotion?1:dt/sightTime;
     sight.z+=THREE.MathUtils.clamp((window?.hidden?1:0)-sight.z,-step,step);
     if(window){sight.x=window.floor;sight.y=window.depth;}
+    sight.w=window&&land?1:0;
+    from.copy(camera.position);
     clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
   }
+  function free(x,y,z){
+    const dx=x-from.x,dy=y-from.y,dz=z-from.z;
+    if(!land||dy>-1e-3)return false;
+    return levels.some(v=>{
+      const h=sight.x+v,t=(h-from.y)/dy;
+      return h<=y-.1&&h-land.height(from.x+dx*t,from.z+dz*t)>.125;
+    });
+  }
   function sighted(x,y,z,role,back){
-    if(!(sight.z>.5)||y<=sight.x+(role==='prop'?hanging:.26)||role==='earth'&&!back)return false;
+    const [close,clear]=role==='prop'?nearProp:near;
+    if(sight.w&&role!=='rock'&&(role==='earth'&&back||Math.hypot(x-from.x,y-from.y,z-from.z)<(close+clear)/2))return true;
+    if(!(sight.z>.5)||y<=sight.x+(role==='prop'?0:.26))return false;
     seen.set(x,y,z,1).applyMatrix4(clip);
-    return seen.w>0&&seen.w<sight.y-.35&&Math.hypot(seen.x/seen.w/oval[0],seen.y/seen.w/oval[1])<sight.z*.96;
+    if(!(seen.w>0&&seen.w<sight.y-.35&&Math.hypot(seen.x/seen.w/oval[0],seen.y/seen.w/oval[1])<sight.z*.96))return false;
+    if(role==='rock')return true;
+    if(role==='earth')return free(x,y,z);
+    // What stands on earth that opens goes with it.
+    return land&&land.height(x,z)>sight.x+.6?free(x,y,z):y>sight.x+hanging;
   }
 
   // `role` is a collision face or 'rock', 'earth', 'prop'; `back` a surface seen from behind.
@@ -92,7 +128,7 @@ export function createCameraCutaway({clean=false}={}){
       Object.assign(shader.uniforms,uniforms);
       shader.vertexShader=`varying vec3 vCutWorld; uniform vec4 cutShape,cutSight;\n${shader.vertexShader}`.replace('#include <project_vertex>',`
         vCutWorld=vec3(0.0);
-        if(cutShape.w>0.0||cutSight.z>0.0){
+        if(cutShape.w>0.0||cutSight.z>0.0||cutSight.w>0.0){
           vec4 cutWorld=vec4(transformed,1.0);
           #ifdef USE_BATCHING
             cutWorld=batchingMatrix*cutWorld;
@@ -107,13 +143,21 @@ export function createCameraCutaway({clean=false}={}){
         uniform vec3 cutEye,cutAxis;
         uniform vec4 cutShape,cutRear,cutSight;
         uniform mat4 cutClip;
+        ${role==='rock'?'':landCode}
         ${shader.fragmentShader}`.replace('#include <alphatest_fragment>',`
         #include <alphatest_fragment>
         float cutGrain=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
-        if(cutSight.z>0.0 && vCutWorld.y>cutSight.x+${role==='prop'?hanging.toFixed(2):'.12'}${role==='earth'?' && !gl_FrontFacing':''}){
+        ${role==='rock'?'':`if(cutSight.w>0.0){
+          // Seen from inside, earth is no wall; near the eye it dissolves.
+          if(${role==='earth'?'!gl_FrontFacing || ':''}1.0-smoothstep(${(role==='earth'?near:nearProp).map(v=>v.toFixed(1))},distance(vCutWorld,cutFrom))>cutGrain+.001)discard;
+        }`}
+        if(cutSight.z>0.0 && vCutWorld.y>cutSight.x+${role==='prop'?'0.0':'.12'}){
           vec4 seen=cutClip*vec4(vCutWorld,1.0);
           float open=(1.0-smoothstep(cutSight.z*.93,cutSight.z,length(seen.xy/seen.w/vec2(${oval}))))*
-            (1.0-smoothstep(cutSight.y-.6,cutSight.y-.1,seen.w))${role==='prop'?'':'*smoothstep(cutSight.x+.12,cutSight.x+.4,vCutWorld.y)'};
+            (1.0-smoothstep(cutSight.y-.6,cutSight.y-.1,seen.w));
+          ${role==='prop'?`if(open>0.0)open*=cutTop(vCutWorld.xz)>cutSight.x+.6?cutFree(vCutWorld):step(cutSight.x+${hanging.toFixed(2)},vCutWorld.y);`:
+            `open*=smoothstep(cutSight.x+.12,cutSight.x+.4,vCutWorld.y);`}
+          ${role==='earth'?'if(open>0.0)open*=cutFree(vCutWorld);':''}
           if(open>cutGrain+.001)discard;
         }
         bool cutOpen=cutShape.w>0.0 && vCutWorld.y>cutShape.z;
@@ -137,35 +181,44 @@ export function createCameraCutaway({clean=false}={}){
     };
   }
 
-  return {update,look,faded,install,get tactical(){return rear.w>0&&shape.w>0||sight.z>0;},get active(){return shape.w>0||sight.z>0;},get window(){return sight.z;}};
+  return {update,look,faded,install,solid:createSolid(uniforms,sight,land),get tactical(){return rear.w>0&&shape.w>0||sight.z>0||sight.w>0;},get active(){return shape.w>0||sight.z>0||sight.w>0;},get window(){return sight.z;}};
 }
 
 
-// The share of the arm from the look point (start) to the wanted eye (end) that
-// a small sphere travels before the earth itself. Rock bodies do not hold the
-// arm: the sight window opens them. Simulation XYZ.
-export function tacticalArmReach(collision,start,end,radius=.1){
-  const hit=collision?.sweep?.(start,end,radius,earthen);
-  return hit?Math.max(0,hit.t-.01):1;
-}
-
-// The least pitch from `requested` up to `max` whose whole arm is free: coarse
-// 6 degree steps, then halving. null when no tilt up to there clears it.
-export function tacticalClearTilt(reachAt,requested,max=80*Math.PI/180){
-  if(reachAt(requested)===1)return requested;
-  let low=requested,clear=null;
-  for(let p=requested;p<max&&clear===null;){
-    p=Math.min(max,p+6*Math.PI/180);
-    if(reachAt(p)===1)clear=p;else low=p;
-  }
-  if(clear!==null)for(let i=0;i<4;i++){const mid=(low+clear)/2;if(reachAt(mid)===1)clear=mid;else low=mid;}
-  return clear;
+// What stands for the earth while the eye is in it: a dim relief of the hill
+// overhead, laid at the height of the played floor. It keeps the shape of the
+// land readable and never looks like ground to stand on. Drawn only where no
+// line of sight comes out.
+function createSolid(uniforms,sight,used){
+  if(!used)return null;
+  const material=new THREE.MeshBasicMaterial({color:0xffffff,fog:false});
+  material.customProgramCacheKey=()=>'camera-solid';
+  material.onBeforeCompile=shader=>{
+    Object.assign(shader.uniforms,uniforms);
+    shader.vertexShader='varying vec3 vCutWorld;\n'+shader.vertexShader.replace('#include <project_vertex>','vCutWorld=(modelMatrix*vec4(transformed,1.0)).xyz;\n#include <project_vertex>');
+    shader.fragmentShader='varying vec3 vCutWorld;uniform vec4 cutSight;'+landCode+shader.fragmentShader.replace('#include <color_fragment>',`
+      float cutDeep=cutTop(vCutWorld.xz)-vCutWorld.y;
+      if(cutDeep<.02)discard;
+      vec2 e=vec2(.6,0.0),at=vCutWorld.xz;
+      vec3 slope=normalize(vec3(cutTop(at-e.xy)-cutTop(at+e.xy),1.6,cutTop(at-e.yx)-cutTop(at+e.yx)));
+      float lit=max(0.0,dot(slope,normalize(vec3(-.55,.62,.35))));
+      float line=abs(fract(cutDeep*.5+.5)-.5)*2.0,wide=max(fwidth(cutDeep),1e-4);
+      diffuseColor.rgb=vec3(.0022,.0030,.0029)*(.5+1.6*lit)*(1.0+.5*(1.0-smoothstep(0.0,wide*1.6,line))*step(wide,.8))
+        *(1.0+1.6*exp(-cutDeep*1.4));`);
+  };
+  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),material);
+  mesh.name='Inside of the earth';mesh.frustumCulled=false;mesh.visible=false;mesh.raycast=()=>{};mesh.renderOrder=890;
+  mesh.userData.follow=(look,reach)=>{
+    mesh.visible=sight.w>0&&uniforms.cutFrom.value.y-used.height(uniforms.cutFrom.value.x,uniforms.cutFrom.value.z)<near[1];
+    if(mesh.visible){mesh.position.set(look.x,sight.x-.02,look.z);mesh.scale.setScalar(reach);mesh.updateMatrixWorld();}
+  };
+  return mesh;
 }
 
 // No structural roof within `height` above this point (a cave, a rock lip over a gap).
 export const openSky=(collision,point,height=8)=>!structureBetween(collision,point,{...point,z:point.z+height});
 
-// Does rock hide the played ground? The eye inside rock or earth, rock before
+// Does rock or earth hide the played ground? The eye inside it, rock or earth before
 // the look point or the actor, or before two of the four sides round them.
 export function sightHidden(collision,eye,points,reach=2.2){
   if(!collision?.occluded)return false;
@@ -178,6 +231,17 @@ export function sightHidden(collision,eye,points,reach=2.2){
   for(const [x,y] of [[reach,0],[-reach,0],[0,reach],[0,-reach]]){
     const p={x:q.x+x,y:q.y+y,z:q.z};
     if(!collision.solidAt(p,structuralTerrain)&&hidden(p)&&++n>1)return true;
+  }
+  return false;
+}
+
+// Whether the line from a body to the eye brushes along a slope, through the grass
+// and shrubs that stand on it. `land` is the height picture. XYZ points.
+export function sightGrazes(land,eye,body,margin=1){
+  if(!land)return false;
+  for(let i=3;i<14;i++){
+    const t=i/14,x=body.x+(eye.x-body.x)*t,y=body.y+(eye.y-body.y)*t;
+    if(body.z+(eye.z-body.z)*t-land.height(x,y)<margin)return true;
   }
   return false;
 }
