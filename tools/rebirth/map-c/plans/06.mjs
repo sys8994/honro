@@ -131,7 +131,7 @@ export default function(){
     ...band({id:'east-face',line:[[62.2,10],[60.8,20],[58.8,33]],every:6.4,half:[3.2,1.7,5.4],rise:-.25,step:.8}),
     ...band({id:'west-scar',line:[[43.0,67],[41.6,74],[40.8,82]],every:6.0,half:[2.7,1.5,2.8],rise:-.12,step:.62}),
     // The cleft: a slab that stands off from the wall by the length of a man.
-    {id:'cleft-slab',form:'c04-te5',at:[47.5,81.9],half:[3.3,1.5,6.0],yaw:94,lean:-.03,rise:-.1,step:.7},{id:'cleft-door',at:[42.3,78.2],half:[1.2,1.5,3.2],yaw:30,lean:.05,rise:-.1,step:.55},
+    {id:'cleft-slab',form:'c04-te5',at:[47.6,82.4],half:[5.0,1.6,6.9],yaw:93,lean:-.03,rise:0,step:.7},{id:'cleft-door',at:[42.3,78.2],half:[1.2,1.5,3.2],yaw:30,lean:.05,rise:-.1,step:.55},
     ...band({id:'east-scar',line:[[69.0,59.6],[71.4,66.4],[73.2,71.6]],every:5.2,half:[2.4,1.4,2.4],rise:-.12,step:.58}),
     ...band({id:'east-back',line:[[79.2,56],[80.4,64],[81.6,73]],every:6.2,half:[3.0,1.7,3.4],rise:-.12,step:.66}),
   ];
