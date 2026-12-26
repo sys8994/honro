@@ -6,6 +6,7 @@ import {joinEnd,joinStart,tailFrom} from './continuity.mjs';
 import {regrip,staffReference,bowReference} from './regrip.mjs';
 import {fingers} from './fingers.mjs';
 import {support} from './support.mjs';
+import {hangFrom,swing} from './hang.mjs';
 import {adaptation} from './scores/adapt.mjs';
 import {posture} from './posture.mjs';
 import seolo from './scores/seolo.mjs';
@@ -23,8 +24,9 @@ export const seams={
 export const regrips={
   seolo:{tool:'Bow',hand:'hand_l',axis:[0,0,1],as:{clip:'Hold',phase:0}}
 };
-// A prop on a cord, and how far its hand settles on the forearm (compose.mjs).
-export const hangs={sodan:{side:'l',prop:'Held',point:'BellGrip',free:.6,drop:.1}};
+// A prop on a cord, and how far its hand settles on the forearm (compose.mjs,
+// hang.mjs). `lip`: the end that points at the ground.
+export const hangs={sodan:{side:'l',prop:'Held',point:'BellGrip',lip:'BellLip',free:.6,drop:.1}};
 // clip → [clip whose last pose it starts from, share of the clip that eases out of it].
 export const leads={
   hwigyeom:{Recover:['Slash'],RecoverLeft:['BackSlash'],WaveRecover:['Wave'],RushRecover:['RushLand'],
@@ -106,6 +108,7 @@ export function produce(kind,model,only=null,casts={},marks={}){
   let bow;
   const staff=kind==='damheo'?staffReference(model.scene,clips):null;
   const idle=clips.get('Idle').clone();
+  const hung=hangs[kind]&&{...hangs[kind],...hangFrom(model.scene,idle,hangs[kind])};
   const run=name=>{
     if(done.has(name))return;
     done.add(name);
@@ -127,7 +130,7 @@ export function produce(kind,model,only=null,casts={},marks={}){
     // A clip that follows another starts its limbs where that one left them.
     const prior=before&&reports[before],start=prior?{normals:Object.fromEntries(prior.map(r=>[r.limb,r.endNormal])),
       hands:Object.fromEntries(prior.filter(r=>r.kind==='arm').map(r=>[r.side,r.endRot]))}:null;
-    const release=casts[name]&&mine[name]?.pinRelease!==false?{socket:casts[name].socket,phase:casts[name].phase}:null,options={staff,bow,release,hang:hangs[kind]&&(/^(Rest|Sit|Death)/.test(name)?{...hangs[kind],drop:0}:hangs[kind]),lead:start,marks:marks[name]?[marks[name].phase]:[]};
+    const release=casts[name]&&mine[name]?.pinRelease!==false?{socket:casts[name].socket,phase:casts[name].phase}:null,options={staff,bow,release,hang:hung&&(/^(Rest|Sit|Death)/.test(name)?{...hung,drop:0}:hung),lead:start,marks:marks[name]?[marks[name].phase]:[]};
     const other=tail&&clips.get(tail[0]),turned=tail&&(1-tail[1])*tail[2]*other.duration;
     if(tail)options.meet={phase:tail[1],...poseAt(model.scene,other,turned)};
     // A preparation ends in the pose the cast is cut to: same elbow side and hand turn, not only the same wrist.
@@ -138,7 +141,7 @@ export function produce(kind,model,only=null,casts={},marks={}){
     // A join blends joint turns; the limbs are solved once more on the joined keys.
     if(cast||before){
       const {grip,carry}=mine[name]??{};
-      reports[name]=compose(kind,model.scene,clip,{...(grip&&{grip}),...(carry&&{carry})},{...options,hang:hangs[kind]&&{...hangs[kind],free:0,drop:0}});
+      reports[name]=compose(kind,model.scene,clip,{...(grip&&{grip}),...(carry&&{carry})},{...options,hang:hung&&{...hung,free:0,drop:0}});
     }
     bow?.attach(clip);
     if(tail)tailFrom(clip,other,tail[1],tail[2]);
@@ -166,6 +169,7 @@ export function produce(kind,model,only=null,casts={},marks={}){
       for(let i=0;i<track.values.length;i+=4)
         q.fromArray(track.values,i).slerp(panel.quaternion,-.13).multiply(lift).normalize().toArray(track.values,i);
     }
+    if(hung)swing(model.scene,model.animations,hung,{casts,preparations:Object.keys(prep)});
     fingers(kind,model,bow?.hooked);
     support(kind,model);
   }

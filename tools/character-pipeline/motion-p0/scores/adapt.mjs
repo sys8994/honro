@@ -36,7 +36,9 @@ function gait(kind,name){
       keys(rows)((r,i)=>target(i/16));
   };
   const arms={r:arm(false,kind==='damheo'?.69:.84)};
-  if(kind!=='damheo')arms.l=arm(true,kind==='hwigyeom'?.52:kind==='seolo'&&run?.55:.32);
+  // A tool quiets its arm, Sodan's bell least of all.
+  const carried={hwigyeom:.52,seolo:run?.55:.32,sodan:run?.64:.32}[kind];
+  if(carried)arms.l=arm(true,carried);
   return {...(run&&runScore(kind,stop?phase:null)),arms};
 }
 
