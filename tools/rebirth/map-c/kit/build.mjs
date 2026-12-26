@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// node tools/rebirth/map-c/kit/build.mjs <folder with node_modules> [village] [rites] [--fast] [--only=hut,boat] [--out=folder]
+// node tools/rebirth/map-c/kit/build.mjs <folder with node_modules> [village] [rites] [harvest] [--fast] [--only=hut,boat] [--out=folder]
 // The made things of the later chapters. Shapes only: HR_* names take the game's
 // own pictures (topview/src/rebirth/m1/hero-kit.mjs). Same shop as the pass kit.
 import {mkdirSync,statSync,writeFileSync} from 'node:fs';
@@ -12,7 +12,7 @@ const [deps,...rest]=process.argv.slice(2),want=rest.filter(a=>!a.startsWith('--
 const option=k=>rest.find(a=>a.startsWith('--'+k+'='))?.slice(k.length+3),only=option('only')?.split(',');
 const root=fileURLToPath(new URL('../../../../',import.meta.url)),raw=root+'_local/kit/',out=option('out')??(only||fast?raw:root+'topview/assets/rebirth/act1/');
 mkdirSync(raw,{recursive:true});mkdirSync(out,{recursive:true});
-for(const set of want.length?want:['village','rites']){
+for(const set of want.length?want:['village','rites','harvest']){
   const {models}=await import(`./${set}.mjs`),made={};
   // name: [make,{mid,far: share of triangles kept,reach,floor: occlusion,error}]; make() gives a Model or {body,cloth}.
   for(const [name,[make,{mid=.34,far=.09,reach=.5,floor=.14,error=.03}={}]] of Object.entries(models)){

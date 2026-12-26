@@ -78,9 +78,9 @@ const highDay={...daylight,sun:c(1,.92,.78),strength:10.2,direction:polar(-52,50
 const windDay={...highDay,sun:c(1,.88,.70),direction:polar(-112,50),skySun:polar(-112,50),cloudShape:[.55,.86,.38],rim:c(.66,.70,.68),exposure:1.05};
 
 // 07 · A hill village in the last sun, hearth smoke over the terraces.
-const terraceGold={...lowGold,direction:polar(-150,27),skySun:polar(-152,16),strength:7.3,fogShape:[.0058,.11,0,.0010],hollow:[-6,1,0,1]};
-const terraceRed={...redWater,direction:polar(-152,17),skySun:polar(-154,5),hollow:[-6,1,0,1]};
-const hearths={...afterglow,direction:polar(-146,28),hollow:[-6,1,0,1]};
+const terraceGold={...lowGold,direction:polar(163,25),skySun:polar(166,14),strength:7.3,fogShape:[.0058,.11,0,.0010],hollow:[-6,1,0,1]};
+const terraceRed={...redWater,direction:polar(166,16),skySun:polar(169,5),hollow:[-6,1,0,1]};
+const hearths={...afterglow,direction:polar(172,28),hollow:[-6,1,0,1]};
 
 // 08 · The road back with nobody under the bier.
 const blueHour={...evening,sun:c(.56,.70,1),strength:4.6,direction:polar(-142,30),skySun:polar(-158,.4),

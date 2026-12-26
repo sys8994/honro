@@ -1,374 +1,132 @@
 {
-  "actorSites": {
-    "eco-east-yard-watch": {
-      "kind": "human",
-      "level": 8,
-      "role": "E5",
-      "site": [
-        65.0,
-        74.89
-      ]
-    },
-    "eco-lower-yard-watch": {
-      "kind": "human",
-      "level": 8,
-      "role": "E1",
-      "site": [
-        25.85,
-        82.98
-      ]
-    },
-    "eco-shrine-verge": {
-      "kind": "ghost",
-      "level": 8,
-      "role": "E4",
-      "site": [
-        33.42,
-        14.35
-      ]
-    },
-    "eco-stone-lane-watch": {
-      "kind": "human",
-      "level": 8,
-      "role": "E2",
-      "site": [
-        27.18,
-        65.67
-      ]
-    },
-    "eco-upper-house-lintel": {
-      "kind": "mourner",
-      "level": 8,
-      "role": "E3",
-      "site": [
-        30.0,
-        31.31
-      ]
-    },
-    "resident-1": {
-      "kind": "npc",
-      "role": "rescue",
-      "site": [
-        28,
-        84
-      ]
-    },
-    "resident-2": {
-      "kind": "npc",
-      "role": "rescue",
-      "site": [
-        68.5,
-        72
-      ]
-    },
-    "resident-3": {
-      "kind": "npc",
-      "role": "rescue",
-      "site": [
-        31,
-        29
-      ]
-    },
-    "site-7-patrol-0-0": {
-      "kind": "shade",
-      "level": 8,
-      "role": "E1",
-      "site": [
-        27,
-        83
-      ]
-    },
-    "site-7-patrol-0-1": {
-      "kind": "hound",
-      "level": 8,
-      "role": "E1",
-      "site": [
-        27.21,
-        80.605
-      ]
-    },
-    "site-7-patrol-0-2": {
-      "kind": "human",
-      "level": 8,
-      "role": "E1",
-      "site": [
-        25.15,
-        84.7
-      ]
-    },
-    "site-7-patrol-0-3": {
-      "kind": "hound",
-      "level": 8,
-      "role": "E1",
-      "site": [
-        28.791,
-        85.337
-      ]
-    },
-    "site-7-patrol-0-4": {
-      "kind": "human",
-      "level": 8,
-      "role": "E1",
-      "site": [
-        24.87,
-        82.81
-      ]
-    },
-    "site-7-patrol-1-0": {
-      "kind": "ghost",
-      "level": 8,
-      "role": "E2",
-      "site": [
-        28,
-        65
-      ]
-    },
-    "site-7-patrol-1-1": {
-      "kind": "human",
-      "level": 8,
-      "role": "E2",
-      "site": [
-        30.6,
-        67.57
-      ]
-    },
-    "site-7-patrol-1-2": {
-      "kind": "shade",
-      "level": 8,
-      "role": "E2",
-      "site": [
-        25.12,
-        64.96
-      ]
-    },
-    "site-7-patrol-1-3": {
-      "kind": "human",
-      "level": 8,
-      "role": "E2",
-      "site": [
-        26.38,
-        65.98
-      ]
-    },
-    "site-7-patrol-1-4": {
-      "kind": "mourner",
-      "level": 8,
-      "role": "E3",
-      "site": [
-        30.21,
-        27.605
-      ]
-    },
-    "site-7-patrol-1-5": {
-      "kind": "bat",
-      "level": 8,
-      "role": "E2",
-      "site": [
-        28.21,
-        62.605
-      ]
-    },
-    "site-7-patrol-2-0": {
-      "kind": "ghost",
-      "level": 8,
-      "role": "E3",
-      "site": [
-        30,
-        30
-      ]
-    },
-    "site-7-patrol-2-1": {
-      "kind": "human",
-      "level": 8,
-      "role": "E3",
-      "site": [
-        28.31,
-        30.64
-      ]
-    },
-    "site-7-patrol-2-2": {
-      "elite": true,
-      "kind": "mourner",
-      "level": 9,
-      "role": "E3",
-      "site": [
-        31.791,
-        32.337
-      ]
-    },
-    "site-7-patrol-2-3": {
-      "elite": true,
-      "kind": "shade",
-      "level": 9,
-      "role": "E4",
-      "site": [
-        32,
-        13
-      ]
-    },
-    "site-7-patrol-2-4": {
-      "kind": "crow",
-      "level": 8,
-      "role": "E4",
-      "site": [
-        30.746,
-        14.148
-      ]
-    },
-    "site-7-patrol-3-0": {
-      "kind": "crow",
-      "level": 8,
-      "role": "E4",
-      "site": [
-        32.21,
-        10.605
-      ]
-    },
-    "site-7-patrol-3-1": {
-      "kind": "hound",
-      "level": 8,
-      "role": "E5",
-      "site": [
-        66,
-        76
-      ]
-    },
-    "site-7-patrol-3-2": {
-      "kind": "hound",
-      "level": 8,
-      "role": "E5",
-      "site": [
-        64.746,
-        77.148
-      ]
-    },
-    "site-7-patrol-3-3": {
-      "kind": "lantern",
-      "level": 8,
-      "role": "E5",
-      "site": [
-        66.21,
-        73.605
-      ]
-    },
-    "v04-path-sentinel": {
-      "kind": "mourner",
-      "level": 8,
-      "role": "E6",
-      "site": [
-        68.31,
-        42.7
-      ]
-    },
-    "v04-yard-sentinel": {
-      "elite": true,
-      "kind": "shade",
-      "level": 9,
-      "role": "E6",
-      "site": [
-        67.746,
-        44.148
-      ]
-    }
-  },
+  "schemaVersion": 1,
+  "stage": 7,
+  "mapId": "act1-07-cte3",
   "anchors": {
-    "exit": [
-      76.99,
-      14.417
-    ],
-    "hollow": [
-      69.333,
-      43
-    ],
-    "knot1": [
-      28,
-      84
-    ],
-    "p-archer": [
-      10.95,
-      110
-    ],
-    "p-knight": [
-      12,
-      111.5
-    ],
-    "p-mage": [
-      13.05,
-      110
-    ],
-    "resident-1": [
-      28,
-      84
-    ],
-    "resident-2": [
-      68.5,
-      72
-    ],
-    "resident-3": [
-      31,
-      29
-    ],
-    "resident-marker-1": [
-      28,
-      84
-    ],
-    "resident-marker-2": [
-      68.5,
-      72
-    ],
-    "resident-marker-3": [
-      31,
-      29
-    ],
-    "resident1": [
-      28,
-      84
-    ],
-    "resident2": [
-      68.5,
-      72
-    ],
-    "resident3": [
-      31,
-      29
-    ],
     "start": [
       12,
-      110
+      78
     ],
+    "p-archer": [
+      13.4,
+      77.2
+    ],
+    "p-mage": [
+      11.4,
+      79
+    ],
+    "p-knight": [
+      12.8,
+      79.6
+    ],
+    "resident-1": [
+      34,
+      86.4
+    ],
+    "resident-2": [
+      79.6,
+      62.8
+    ],
+    "resident-3": [
+      46.2,
+      30.6
+    ],
+    "resident-marker-1": "resident-1",
+    "resident-marker-2": "resident-2",
+    "resident-marker-3": "resident-3",
+    "resident1": "resident-1",
+    "resident2": "resident-2",
+    "resident3": "resident-3",
+    "knot1": "resident-1",
     "turn1": [
-      31,
-      60
+      38,
+      50
+    ],
+    "hollow": [
+      67.6,
+      23.6
     ],
     "upperShrine": [
-      27,
-      15
+      35.8,
+      27.6
+    ],
+    "exit": [
+      70.4,
+      25.4
+    ],
+    "ledge": [
+      24.6,
+      14.8
+    ],
+    "mill": [
+      48.4,
+      62.6
+    ],
+    "hearth": [
+      83.6,
+      61.8
+    ],
+    "trace-lunch": [
+      37.6,
+      64.2
+    ],
+    "trace-shrine": [
+      33.8,
+      24.4
+    ],
+    "trace-top": [
+      39,
+      85.8
+    ],
+    "supply-well": [
+      78,
+      67.4
+    ],
+    "supply-hearth": [
+      83,
+      60.2
+    ],
+    "supply-jars": [
+      37,
+      81
+    ],
+    "straw-eco-lower-yard-watch": [
+      27.83,
+      91.72
+    ],
+    "straw-site-7-patrol-0-2": [
+      36.6,
+      95.6
+    ],
+    "straw-site-7-patrol-0-4": [
+      27.15,
+      73.84
+    ],
+    "straw-site-7-patrol-1-1": [
+      33.28,
+      66.84
+    ],
+    "straw-site-7-patrol-1-3": [
+      39.27,
+      58.58
+    ],
+    "straw-eco-stone-lane-watch": [
+      29.57,
+      54.36
+    ],
+    "straw-site-7-patrol-2-1": [
+      45.94,
+      41.54
+    ],
+    "straw-eco-east-yard-watch": [
+      72.55,
+      74
     ]
   },
-  "convoy": [],
-  "crossingMarkers": {
-    "site-down-0": {
-      "bridge": "middle-bridge",
-      "reverse": true
-    },
-    "site-down-1": {
-      "bridge": "north-bridge",
-      "reverse": false
-    },
-    "site-stairs-0": {
-      "bridge": "middle-bridge",
-      "reverse": false
-    },
-    "site-stairs-1": {
-      "bridge": "north-bridge",
-      "reverse": true
-    }
-  },
-  "mapId": "act1-07-cte3",
   "placements": {
     "p-archer": "p-archer",
-    "p-knight": "p-knight",
     "p-mage": "p-mage",
+    "p-knight": "p-knight",
     "resident-1": "resident-1",
     "resident-2": "resident-2",
     "resident-3": "resident-3",
@@ -376,130 +134,835 @@
     "resident-marker-2": "resident-marker-2",
     "resident-marker-3": "resident-marker-3"
   },
-  "rest": {
-    "center": [
-      -6,
-      110
-    ],
-    "heading": [
-      1,
-      0
-    ],
-    "locationId": "rest-act1-07"
-  },
-  "schemaVersion": 1,
-  "spawnSites": {
-    "upper-crows/0": {
+  "actorSites": {
+    "site-7-patrol-0-1": {
+      "site": [
+        31.9,
+        87.2
+      ],
       "kind": "hound",
+      "role": "E1",
       "level": 8,
-      "role": "R2",
-      "site": [
-        77.437,
-        21.675
+      "look": [
+        33.2,
+        85.4
       ]
     },
-    "upper-crows/1": {
-      "kind": "mourner",
-      "level": 8,
-      "role": "R2",
+    "site-7-patrol-0-3": {
       "site": [
-        76.525,
-        23.351
-      ]
-    },
-    "upper-crows/2": {
-      "kind": "crow",
-      "level": 8,
-      "role": "R2",
-      "site": [
-        78.247,
-        19.182
-      ]
-    },
-    "upper-crows/3": {
-      "kind": "crow",
-      "level": 8,
-      "role": "R2",
-      "site": [
-        80.107,
-        24.749
-      ]
-    },
-    "yard-hounds/0": {
+        36.4,
+        86.9
+      ],
       "kind": "hound",
+      "role": "E1",
       "level": 8,
-      "role": "R1",
-      "site": [
-        14,
-        85
+      "look": [
+        34.9,
+        85.4
       ]
     },
-    "yard-hounds/1": {
-      "kind": "hound",
-      "level": 8,
-      "role": "R1",
+    "site-7-patrol-0-0": {
       "site": [
-        12.525,
-        86.351
+        39.4,
+        88.6
+      ],
+      "kind": "shade",
+      "role": "E1",
+      "level": 8,
+      "look": [
+        34,
+        86.4
       ]
     },
-    "yard-hounds/2": {
-      "kind": "mourner",
-      "level": 8,
-      "role": "R1",
+    "eco-lower-yard-watch": {
       "site": [
-        13.685,
-        82.507
+        27.83,
+        91.72
+      ],
+      "kind": "human",
+      "role": "E1",
+      "level": 8,
+      "look": [
+        86,
+        58.6
+      ],
+      "name": "들린 허수아비",
+      "body": "straw-1"
+    },
+    "site-7-patrol-0-2": {
+      "site": [
+        36.6,
+        95.6
+      ],
+      "kind": "human",
+      "role": "E1",
+      "level": 8,
+      "look": [
+        86,
+        58.6
+      ],
+      "name": "들린 허수아비",
+      "body": "straw-2"
+    },
+    "site-7-patrol-0-4": {
+      "site": [
+        27.15,
+        73.84
+      ],
+      "kind": "human",
+      "role": "E1",
+      "level": 8,
+      "look": [
+        86,
+        58.6
+      ],
+      "name": "들린 허수아비",
+      "body": "straw-1"
+    },
+    "site-7-patrol-1-1": {
+      "site": [
+        33.28,
+        66.84
+      ],
+      "kind": "human",
+      "role": "E2",
+      "level": 8,
+      "look": [
+        86,
+        58.6
+      ],
+      "name": "들린 허수아비",
+      "body": "straw-2"
+    },
+    "site-7-patrol-1-3": {
+      "site": [
+        39.27,
+        58.58
+      ],
+      "kind": "human",
+      "role": "E2",
+      "level": 8,
+      "look": [
+        86,
+        58.6
+      ],
+      "name": "들린 허수아비",
+      "body": "straw-1"
+    },
+    "eco-stone-lane-watch": {
+      "site": [
+        29.57,
+        54.36
+      ],
+      "kind": "human",
+      "role": "E2",
+      "level": 8,
+      "look": [
+        86,
+        58.6
+      ],
+      "name": "들린 허수아비",
+      "body": "straw-2"
+    },
+    "site-7-patrol-1-0": {
+      "site": [
+        45.57,
+        52.48
+      ],
+      "kind": "ghost",
+      "role": "E2",
+      "level": 8,
+      "look": [
+        52,
+        62
       ]
     },
-    "yard-hounds/3": {
+    "site-7-patrol-1-2": {
+      "site": [
+        45.4,
+        64.6
+      ],
+      "kind": "shade",
+      "role": "E2",
+      "level": 8,
+      "look": [
+        51,
+        60
+      ]
+    },
+    "site-7-patrol-1-5": {
+      "site": [
+        41.6,
+        47
+      ],
       "kind": "bat",
+      "role": "E2",
       "level": 8,
-      "role": "R1",
+      "look": [
+        36,
+        58
+      ],
+      "altitudeAt": "turn1",
+      "airOffset": 4.4
+    },
+    "eco-upper-house-lintel": {
       "site": [
-        16.107,
-        87.749
+        44,
+        33
+      ],
+      "kind": "mourner",
+      "role": "E3",
+      "level": 8,
+      "look": [
+        46.2,
+        30.6
+      ]
+    },
+    "site-7-patrol-2-2": {
+      "site": [
+        48.6,
+        32.8
+      ],
+      "kind": "mourner",
+      "role": "E3",
+      "level": 9,
+      "look": [
+        46.2,
+        30.6
+      ],
+      "elite": true
+    },
+    "site-7-patrol-2-0": {
+      "site": [
+        50.4,
+        29.6
+      ],
+      "kind": "ghost",
+      "role": "E3",
+      "level": 8,
+      "look": [
+        46.2,
+        30.6
+      ]
+    },
+    "site-7-patrol-1-4": {
+      "site": [
+        41,
+        38.6
+      ],
+      "kind": "mourner",
+      "role": "E3",
+      "level": 8,
+      "look": [
+        39,
+        46
+      ]
+    },
+    "site-7-patrol-2-1": {
+      "site": [
+        45.94,
+        41.54
+      ],
+      "kind": "human",
+      "role": "E3",
+      "level": 8,
+      "look": [
+        86,
+        58.6
+      ],
+      "name": "들린 허수아비",
+      "body": "straw-1"
+    },
+    "eco-shrine-verge": {
+      "site": [
+        31,
+        25.6
+      ],
+      "kind": "ghost",
+      "role": "E4",
+      "level": 8,
+      "look": [
+        36,
+        34
+      ]
+    },
+    "site-7-patrol-2-3": {
+      "site": [
+        37.4,
+        22.4
+      ],
+      "kind": "shade",
+      "role": "E4",
+      "level": 9,
+      "look": [
+        36,
+        32
+      ],
+      "elite": true
+    },
+    "site-7-patrol-2-4": {
+      "site": [
+        28.6,
+        21.6
+      ],
+      "kind": "crow",
+      "role": "E4",
+      "level": 8,
+      "look": [
+        36,
+        30
+      ],
+      "altitudeAt": "upperShrine",
+      "airOffset": 5.6
+    },
+    "site-7-patrol-3-0": {
+      "site": [
+        49.4,
+        21.2
+      ],
+      "kind": "crow",
+      "role": "E4",
+      "level": 8,
+      "look": [
+        46,
+        31
+      ],
+      "altitudeAt": "upperShrine",
+      "airOffset": 6
+    },
+    "site-7-patrol-3-1": {
+      "site": [
+        77.4,
+        63.4
+      ],
+      "kind": "hound",
+      "role": "E5",
+      "level": 8,
+      "look": [
+        78.8,
+        62
+      ]
+    },
+    "site-7-patrol-3-2": {
+      "site": [
+        81.4,
+        64.4
+      ],
+      "kind": "hound",
+      "role": "E5",
+      "level": 8,
+      "look": [
+        80.2,
+        62.2
+      ]
+    },
+    "site-7-patrol-3-3": {
+      "site": [
+        74.2,
+        61.8
+      ],
+      "kind": "lantern",
+      "role": "E5",
+      "level": 8,
+      "look": [
+        79.6,
+        62.8
+      ]
+    },
+    "eco-east-yard-watch": {
+      "site": [
+        72.55,
+        74
+      ],
+      "kind": "human",
+      "role": "E5",
+      "level": 8,
+      "look": [
+        86,
+        58.6
+      ],
+      "name": "들린 허수아비",
+      "body": "straw-2"
+    },
+    "v04-path-sentinel": {
+      "site": [
+        71,
+        30
+      ],
+      "kind": "mourner",
+      "role": "E6",
+      "level": 8,
+      "look": [
+        64,
+        40
+      ]
+    },
+    "v04-yard-sentinel": {
+      "site": [
+        76.69,
+        36.22
+      ],
+      "kind": "shade",
+      "role": "E6",
+      "level": 9,
+      "look": [
+        70,
+        48
+      ],
+      "elite": true
+    },
+    "resident-1": {
+      "kind": "npc",
+      "role": "rescue",
+      "site": [
+        34,
+        86.4
+      ],
+      "body": "folk-deoksu",
+      "look": [
+        33,
+        96
+      ]
+    },
+    "resident-2": {
+      "kind": "npc",
+      "role": "rescue",
+      "site": [
+        79.6,
+        62.8
+      ],
+      "body": "folk-woli",
+      "look": [
+        84,
+        59
+      ]
+    },
+    "resident-3": {
+      "kind": "npc",
+      "role": "rescue",
+      "site": [
+        46.2,
+        30.6
+      ],
+      "body": "folk-chilbok",
+      "look": [
+        44,
+        40
       ]
     }
   },
-  "stage": 7,
+  "spawnSites": {
+    "yard-hounds/0": {
+      "site": [
+        40.4,
+        101.45
+      ],
+      "kind": "hound",
+      "role": "R1",
+      "level": 8,
+      "look": [
+        36,
+        88
+      ]
+    },
+    "yard-hounds/1": {
+      "site": [
+        37.6,
+        103.2
+      ],
+      "kind": "hound",
+      "role": "R1",
+      "level": 8,
+      "look": [
+        36,
+        88
+      ]
+    },
+    "yard-hounds/2": {
+      "site": [
+        34.3,
+        102.74
+      ],
+      "kind": "mourner",
+      "role": "R1",
+      "level": 8,
+      "look": [
+        36,
+        88
+      ]
+    },
+    "yard-hounds/3": {
+      "site": [
+        46,
+        103
+      ],
+      "kind": "bat",
+      "role": "R1",
+      "level": 8,
+      "look": [
+        42,
+        88
+      ]
+    },
+    "upper-crows/0": {
+      "site": [
+        74.4,
+        22.2
+      ],
+      "kind": "hound",
+      "role": "R2",
+      "level": 8,
+      "look": [
+        62,
+        26
+      ]
+    },
+    "upper-crows/1": {
+      "site": [
+        74,
+        26.95
+      ],
+      "kind": "mourner",
+      "role": "R2",
+      "level": 8,
+      "look": [
+        62,
+        26
+      ]
+    },
+    "upper-crows/2": {
+      "site": [
+        72.6,
+        18.8
+      ],
+      "kind": "crow",
+      "role": "R2",
+      "level": 8,
+      "look": [
+        56,
+        28
+      ]
+    },
+    "upper-crows/3": {
+      "site": [
+        78.6,
+        20.4
+      ],
+      "kind": "crow",
+      "role": "R2",
+      "level": 8,
+      "look": [
+        56,
+        28
+      ]
+    }
+  },
+  "behaviors": {
+    "site-7-patrol-0-1": {
+      "mission": "defend",
+      "anchor": "resident-1",
+      "radius": 7
+    },
+    "site-7-patrol-0-3": {
+      "mission": "defend",
+      "anchor": "resident-1",
+      "radius": 7
+    },
+    "site-7-patrol-0-0": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "resident-1",
+      "radius": 9,
+      "alarm": "resident-1"
+    },
+    "eco-upper-house-lintel": {
+      "mission": "defend",
+      "anchor": "resident-3",
+      "radius": 7
+    },
+    "site-7-patrol-2-2": {
+      "mission": "defend",
+      "anchor": "resident-3",
+      "radius": 7
+    },
+    "site-7-patrol-2-0": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "resident-3",
+      "radius": 8,
+      "alarm": "resident-3"
+    },
+    "site-7-patrol-1-4": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "resident-3",
+      "radius": 12,
+      "alarm": "resident-3"
+    },
+    "site-7-patrol-3-1": {
+      "mission": "defend",
+      "anchor": "resident-2",
+      "radius": 7
+    },
+    "site-7-patrol-3-2": {
+      "mission": "defend",
+      "anchor": "resident-2",
+      "radius": 7
+    },
+    "site-7-patrol-3-3": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "resident-2",
+      "radius": 10,
+      "alarm": "resident-2"
+    },
+    "site-7-patrol-1-0": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "turn1",
+      "radius": 9,
+      "alarm": "turn1"
+    },
+    "site-7-patrol-1-2": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "turn1",
+      "radius": 10,
+      "alarm": "turn1"
+    },
+    "site-7-patrol-1-5": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "turn1",
+      "radius": 11,
+      "alarm": "turn1"
+    },
+    "eco-shrine-verge": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "upperShrine",
+      "radius": 7,
+      "alarm": "upperShrine"
+    },
+    "site-7-patrol-2-3": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "upperShrine",
+      "radius": 7,
+      "alarm": "upperShrine"
+    },
+    "site-7-patrol-2-4": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "upperShrine",
+      "radius": 10,
+      "alarm": "upperShrine"
+    },
+    "site-7-patrol-3-0": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "upperShrine",
+      "radius": 10,
+      "alarm": "upperShrine"
+    },
+    "v04-path-sentinel": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "hollow",
+      "radius": 9,
+      "alarm": "hollow"
+    },
+    "v04-yard-sentinel": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "hollow",
+      "radius": 12,
+      "alarm": "hollow"
+    },
+    "eco-lower-yard-watch": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "straw-eco-lower-yard-watch",
+      "radius": 6.2,
+      "alarm": "straw"
+    },
+    "site-7-patrol-0-2": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "straw-site-7-patrol-0-2",
+      "radius": 6.2,
+      "alarm": "straw"
+    },
+    "site-7-patrol-0-4": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "straw-site-7-patrol-0-4",
+      "radius": 6.2,
+      "alarm": "straw"
+    },
+    "site-7-patrol-1-1": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "straw-site-7-patrol-1-1",
+      "radius": 6.2,
+      "alarm": "straw"
+    },
+    "site-7-patrol-1-3": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "straw-site-7-patrol-1-3",
+      "radius": 6.2,
+      "alarm": "straw"
+    },
+    "eco-stone-lane-watch": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "straw-eco-stone-lane-watch",
+      "radius": 6.2,
+      "alarm": "straw"
+    },
+    "site-7-patrol-2-1": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "straw-site-7-patrol-2-1",
+      "radius": 6.2,
+      "alarm": "straw"
+    },
+    "eco-east-yard-watch": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "straw-eco-east-yard-watch",
+      "radius": 6.2,
+      "alarm": "straw"
+    }
+  },
   "triggerRadii": {},
-  "waveSites": {
-    "upper-crows": [
-      [
-        77.437,
-        21.675
-      ],
-      [
-        76.525,
-        23.351
-      ],
-      [
-        78.247,
-        19.182
-      ],
-      [
-        80.107,
-        24.749
-      ]
+  "convoy": [],
+  "voices": {
+    "straw-wakes": {
+      "after": "woke-straw"
+    }
+  },
+  "guards": {
+    "resident-1": [
+      "site-7-patrol-0-1",
+      "site-7-patrol-0-3"
     ],
-    "yard-hounds": [
-      [
-        14,
-        85
-      ],
-      [
-        12.525,
-        86.351
-      ],
-      [
-        13.685,
-        82.507
-      ],
-      [
-        16.107,
-        87.749
-      ]
+    "resident-2": [
+      "site-7-patrol-3-1",
+      "site-7-patrol-3-2"
+    ],
+    "resident-3": [
+      "eco-upper-house-lintel",
+      "site-7-patrol-2-2"
     ]
+  },
+  "crossingMarkers": {
+    "site-stairs-0": {
+      "bridge": "middle-bridge",
+      "reverse": false
+    },
+    "site-down-0": {
+      "bridge": "middle-bridge",
+      "reverse": true
+    },
+    "site-stairs-1": {
+      "bridge": "north-bridge",
+      "reverse": true
+    },
+    "site-down-1": {
+      "bridge": "north-bridge",
+      "reverse": false
+    }
+  },
+  "rest": {
+    "type": "rest",
+    "locationId": "rest-act1-07",
+    "center": [
+      -9,
+      80.8
+    ],
+    "heading": [
+      0.48,
+      -0.877
+    ],
+    "sockets": {
+      "campfire": [
+        -9,
+        80.8
+      ],
+      "journal": [
+        -11.3,
+        79.4
+      ],
+      "practice": [
+        -10.97,
+        77.95
+      ],
+      "departure": [
+        -5.16,
+        79.82
+      ]
+    },
+    "arrival": {
+      "stand": [
+        -10.6,
+        82
+      ],
+      "toward": [
+        10,
+        50
+      ]
+    },
+    "camera": {
+      "eye": [
+        -12.4,
+        87,
+        13.3
+      ],
+      "target": [
+        -8.6,
+        80,
+        11
+      ],
+      "fov": 52,
+      "portrait": {
+        "eye": [
+          -14.7,
+          91.2,
+          15.4
+        ],
+        "target": [
+          -8.6,
+          80,
+          10.8
+        ],
+        "fov": 57
+      }
+    },
+    "departure": {
+      "route": [
+        [
+          -10.02,
+          79.4
+        ],
+        [
+          -7.4,
+          78
+        ],
+        [
+          -3,
+          78.8
+        ],
+        [
+          4,
+          78.9
+        ],
+        [
+          12,
+          78
+        ]
+      ]
+    }
   }
 }

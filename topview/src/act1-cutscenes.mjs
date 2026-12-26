@@ -7,6 +7,7 @@ const damheo=A('npc-damheo'), hwigyeom=A('npc-hwigyeom'), chunrye=A('npc-chunrye
 const boss=A('boss'), sodan=A('npc-sodan'), exit=P('exit'), west=M('receiver-west'), east=M('receiver-east');
 const gate=P('gate'), ledger=P('ledger'), stretcher=A('objective'), porter=A('ally-ropeguard'), outer=P('sodan-binding');
 const ridge=P('ridge'), ritual=M('receiver-5'), cleat=A('cliff-cleat'), window=P('$window');
+const doorway={site:[84.17,59.04]}; // the kitchen of the one lit house in 돌당골
 // `more`: {clip,rest,loop} for the whole body (`rest` sinks into a crouch, with
 // `seated` onto an edge of that height), `hold` keeps it over the next lines.
 const act=(actor,towards,pose,step=0,more)=>({actor,towards,pose,step,...more});
@@ -123,16 +124,54 @@ const besideHer={eye:[65.0,69.7,2.6],look:[62.9,70.0,2.6],fov:34,put:[.62,.31],t
 const toHer={eye:[62.05,71.25,3.0],look:[64.88,68.33,2.98],fov:34,put:[.66,.29],to:{eye:[62.2,71.1,3.0],look:[64.88,68.33,2.98],fov:33},over:9};
 const alongTheLine={eye:[61.0,70.8,3.4],look:[84,59,4.6],fov:44,to:{eye:[61.3,70.6,3.4],look:[85,59,4.8],fov:41},over:9};
 const downValley={eye:[88.0,63.8,4.9],look:[98,67.4,6.2],fov:46,to:{eye:[88.6,63.8,5.3],look:[99,67.6,6.2],fov:43},over:7};
+// Chapter 7: harvest time and nobody in the fields. Three neighbours who asked
+// to be tied, and one house where the rest are holding their breath.
+const overTheTerraces={eye:[7.2,84.4,14.4],look:[36,45,12.6],fov:50,to:{eye:[8.8,82.0,13.8],look:[38,37,13.8],fov:47},over:8};
+const leftLunch={eye:[35.4,66.5,8.5],look:[37.6,64.7,7.2],fov:42,put:[.60,.30],to:{eye:[35.7,66.3,8.4],look:[37.6,64.7,7.2],fov:39},over:8};
+const oneChimney={eye:[66.4,73.2,11.4],look:[86,58,12.6],fov:34,put:[.60,.30],to:{eye:[67.4,72.6,11.4],look:[86,58,12.8],fov:32},over:8};
+const upToTheTree={eye:[37,38,18.6],look:[38.8,17,22.6],fov:54,put:[.56,.34],to:{eye:[37.2,36.6,18.6],look:[39,17,23.0],fov:51},over:9};
+const hisHands={eye:[31.0,90.3,7.1],look:[34,86.3,6.75],fov:36,put:[.64,.28],to:{eye:[31.4,89.9,7.0],look:[34,86.3,6.75],fov:33},over:7};
+const theVoice={eye:[15.9,81.0,12.2],look:[12.8,79.6,12.2],fov:34,put:[.65,.28],to:{eye:[15.7,80.9,12.2],look:[12.8,79.6,12.2],fov:32},over:9};
+const callingOut={eye:[16.8,78.3,12.1],look:[13.4,77.2,12.2],fov:34,put:[.66,.28],to:{eye:[16.6,78.2,12.1],look:[13.4,77.2,12.2],fov:32},over:8};
+const theCarpenter={eye:[32.7,89.7,6.9],look:[34,86.4,6.85],fov:32,put:[.66,.27],to:{eye:[32.9,89.4,6.9],look:[34,86.4,6.85],fov:30},over:8};
+const anotherSoul={eye:[13.8,78.55,12.2],look:[11.4,79.0,12.25],fov:38,put:[.66,.28],to:{eye:[13.7,78.55,12.2],look:[11.4,79.0,12.25],fov:36},over:10};
+const inTheirTeeth={eye:[33.1,90.4,6.6],look:[35.7,86.7,6.1],fov:42,put:[.62,.30],to:{eye:[33.3,90.0,6.5],look:[35.7,86.7,6.1],fov:40},over:8};
+const underTheRock={eye:[46.5,36.4,17.3],look:[46.2,30.4,16.5],fov:42,put:[.62,.31]};
+const overTheWater={eye:[75.6,60.0,11.3],look:[79.6,62.8,10.4],fov:42,put:[.62,.30],to:{eye:[75.9,60.2,11.2],look:[79.6,62.8,10.4],fov:40},over:7};
+const strawWalks={eye:[25.0,68.8,10.3],look:[36.0,60.6,8.4],fov:46,put:[.56,.32],to:{eye:[25.7,68.3,10.2],look:[36.0,60.6,8.5],fov:43},over:6};
+const oneLitHouse={eye:[77.0,63.4,11.9],look:[84.7,59.5,10.6],fov:44,to:{eye:[78.1,62.8,11.7],look:[84.7,59.5,10.6],fov:42},over:7};
+const atTheMat={eye:[85.65,61.24,10.65],look:[83.55,59.5,10.45],fov:38,put:[.60,.30],to:{eye:[85.5,61.1,10.62],look:[83.55,59.5,10.45],fov:36},over:8};
+const theDarkBehind={eye:[83.93,61.24,9.85],look:[84.05,59.1,9.72],fov:36,put:[.56,.30],to:{eye:[83.95,61.0,9.82],look:[84.05,59.1,9.72],fov:34},over:7};
+const theHand={eye:[84.3,61.07,10.4],look:[83.95,59.3,10.15],fov:42,put:[.52,.40],to:{eye:[84.25,60.85,10.38],look:[83.95,59.3,10.12],fov:39},over:7};
+const hiddenHands={eye:[84.76,63.86,10.5],look:[84.95,61.7,10.2],fov:42,put:[.52,.42],to:{eye:[84.7,63.6,10.48],look:[84.95,61.7,10.2],fov:40},over:7};
+const bothHands={eye:[83.2,61.5,10.72],look:[85.0,61.69,10.6],fov:54,put:[.62,.34],to:{eye:[83.25,61.5,10.7],look:[85.0,61.69,10.58],fov:51},over:9};
+const theBowl={eye:[83.2,61.5,10.72],look:[85.0,61.69,10.38],fov:50,put:[.5,.46],to:{eye:[83.3,61.5,10.7],look:[85.0,61.69,10.34],fov:44},over:6};
+const whereIsShe={eye:[84.0,64.2,10.75],look:[82.6,61.8,10.8],fov:36,put:[.66,.28],to:{eye:[83.9,64.0,10.75],look:[82.6,61.8,10.8],fov:34},over:9};
+const theLineJumped={eye:[83.5,62.9,10.7],look:[85.9,63.8,10.75],fov:36,put:[.66,.28],to:{eye:[83.7,63.0,10.7],look:[85.9,63.8,10.75],fov:34},over:9};
+const theTwoOfThem={eye:[80.9,64.6,10.75],look:[81.95,61.6,10.65],fov:38,put:[.55,.32],to:{eye:[81.0,64.3,10.75],look:[81.95,61.6,10.65],fov:36},over:7};
+const thatRoad={eye:[82.6,62.9,10.65],look:[85.0,62.1,10.65],fov:36,put:[.66,.28],to:{eye:[82.8,62.8,10.65],look:[85.0,62.1,10.65],fov:34},over:10};
+const oneLight={eye:[82.5,60.6,10.85],look:[80.5,60.1,10.95],fov:38,put:[.66,.28],to:{eye:[82.4,60.6,10.85],look:[80.5,60.1,10.95],fov:36},over:9};
+const somethingToCarry={eye:[82.05,61.12,10.55],look:[84.25,59.6,10.0],fov:48,put:[.50,.40],to:{eye:[82.2,61.0,10.5],look:[84.25,59.6,10.0],fov:45},over:8};
+const notOneEaten={eye:[84.14,59.14,10.3],look:[84.08,60.5,10.42],fov:58,put:[.64,.30],to:{eye:[84.14,59.2,10.3],look:[84.08,60.5,10.42],fov:55},over:7};
+const upTheDusk={eye:[84.4,45.2,15.0],look:[66,31,16.4],fov:48,to:{eye:[84.2,44.6,15.0],look:[66,31,16.8],fov:46},over:9};
 const emptyYard={anchor:P('bier'),eye:[-2,13,2.5],look:[0,0,1.4],fov:55};
 const courtyard={anchor:P('ritual'),eye:[-7,43,10],look:[2,-8,8.2],fov:61};
 const knot={anchor:P('sodan'),eye:[-1.33,4.74,1.27],look:[.1,-.15,.6],fov:48};
 
-const rescue=(id,place,gesture,towards)=>({stage:7,source:`interaction.rescue.${place}`,
-  story:[`rescue-resident-${id}`],beats:[
-    {at:0,shot:shot([A(`resident-${id}`),A('$actor')],1.27,{near:6}),
-      acts:[act(A('$actor'),A(`resident-${id}`),'reach',.55),act(A(`resident-${id}`),A('$actor'),'recover')],gate:1.45},
-    {at:1,acts:[act(A(`resident-${id}`),towards,gesture)],gate:.85}
-  ]});
+// Whoever comes to hold those hands: both of them first, then the face of the
+// one who has just got them back. What is asked after that is asked there too.
+const rescue=(id,place,far)=>{
+  const them=A(`resident-${id}`),who=A('$actor');
+  const seen=(eye,look,fov,to)=>({pair:[who,them],toward:far,eye,look,fov,put:[.62,.29],to,over:8});
+  const near=seen([-.55,2.7,1.58],[.35,0,1.30],40,{eye:[-.45,2.5,1.56],look:[.35,0,1.30]}),both=seen([.15,3.3,1.58],[0,0,1.30],40,{eye:[.10,3.0,1.56],look:[0,0,1.30]});
+  return {stage:7,source:`interaction.rescue.${place}`,story:[`rescue-resident-${id}`],beats:[
+    {foley:'rope',at:0,shot:shot([them,who],1.27,{cut:true,near:6,view:both}),acts:[act(who,them,'reach',.35),act(them,who)],gate:1.2},
+    {at:1,shot:shot([them,who],1.27,{cut:true,near:6,view:near}),acts:[act(who,them,'brace')],gate:.7},
+    {at:2,shot:shot([who,them],1.27,{cut:true,near:6,view:both}),acts:[act(who,them)]},
+    {at:3,shot:shot([them,who],1.27,{cut:true,near:6,view:near})},
+    {at:4,shot:shot([who,them],1.27,{cut:true,near:6,view:both}),acts:[act(who,them,'bowHead')]}
+  ]};
+};
 
 // Chapter 6: a bridge without its first span. What they talk about lies under
 // their feet; the far side is a stone's throw away.
@@ -356,9 +395,44 @@ export const act1Cutscenes={
     {at:16,shot:shot([knight],1,{cut:true,view:heGetsUp}),acts:[act(knight,mage,'recover')]},
     {at:17,shot:shot([exit],1,{cut:true,view:threeOfThem})}
   ]},
-  '07-1':rescue(1,'덕수','recover',A('$actor')),
-  '07-2':rescue(2,'월이','point',P('turn1')),
-  '07-3':rescue(3,'칠복','resolve',A('$actor')),
+  '07-4':{stage:7,source:'7.story',beats:[
+    {at:0,shot:shot([P('start')],1,{cut:true,view:overTheTerraces})},
+    {at:1,shot:shot([P('trace-lunch')],1,{cut:true,view:leftLunch}),gate:.8},
+    {at:2,shot:shot([P('hearth')],1,{cut:true,view:oneChimney}),gate:.8},
+    {at:3,shot:shot([P('upperShrine')],1,{cut:true,view:upToTheTree}),gate:.9},
+    {foley:'rope',at:4,shot:shot([A('resident-1')],1,{cut:true,view:hisHands}),gate:.8},
+    {at:5,shot:shot([knight],1,{cut:true,view:theVoice}),acts:[act(knight,A('resident-1'),'guard')]},
+    {at:6,shot:shot([hero],1,{cut:true,view:callingOut}),acts:[act(hero,A('resident-1'),'beckon')]},
+    {at:7,shot:shot([A('resident-1')],1,{cut:true,view:theCarpenter}),gate:.7},
+    {at:8,shot:shot([mage],1,{cut:true,view:anotherSoul}),acts:[act(mage,hero,'testify'),act(hero,mage)]},
+    {at:9,shot:shot([A('resident-1')],1,{cut:true,view:inTheirTeeth}),gate:.8},
+    {at:10,shot:shot([A('resident-3')],1,{cut:true,view:underTheRock}),after:2.4,next:shot([A('resident-2')],1,{cut:true,view:overTheWater}),acts:[act(hero,A('resident-3'),'point')]}
+  ]},
+  '07-1':rescue(1,'덕수',P('supply-jars')),
+  '07-2':rescue(2,'월이',P('hearth')),
+  '07-3':rescue(3,'칠복',P('trace-shrine')),
+  '07-6':{stage:7,source:'7.events.straw-wakes',beats:[
+    {at:0,shot:shot([P('trace-lunch')],1,{cut:true,view:strawWalks}),gate:1}
+  ]},
+  // Its rows are counted by the scene too: rebirth/act1/scenes/07.mjs `ROWS`.
+  '07-5':{stage:7,source:'7.outro',when:b=>b.phase==='won',beats:[
+    {at:0,shot:shot([A('resident-2')],1,{cut:true,view:oneLitHouse}),acts:[act(A('resident-2'),doorway)]},
+    {at:1,shot:shot([A('resident-2')],1,{cut:true,view:atTheMat})},
+    {at:2,shot:shot([doorway],1,{cut:true,view:theDarkBehind}),gate:.8},
+    {at:3,shot:shot([A('resident-2')],1,{cut:true,view:atTheMat})},
+    {at:5,shot:shot([doorway],1,{cut:true,view:theHand})},
+    {at:7,shot:shot([A('resident-1')],1,{cut:true,view:hiddenHands})},
+    {at:8,shot:shot([A('resident-1')],1,{cut:true,view:bothHands}),gate:.6},
+    {at:9,shot:shot([A('resident-1')],1,{cut:true,view:theBowl})},
+    {at:10,shot:shot([hero],1,{cut:true,view:whereIsShe}),acts:[act(hero,A('resident-3'),'testify')]},
+    {at:11,shot:shot([A('resident-3')],1,{cut:true,view:theLineJumped}),acts:[act(A('resident-3'),hero)]},
+    {at:12,shot:shot([hero,mage],1,{cut:true,view:theTwoOfThem}),acts:[act(hero,mage),act(mage,hero,'bowHead')]},
+    {at:13,shot:shot([A('resident-1')],1,{cut:true,view:thatRoad}),acts:[act(A('resident-1'),hero)]},
+    {at:14,shot:shot([knight],1,{cut:true,view:oneLight}),acts:[act(knight,A('resident-1'),'resolve')]},
+    {at:15,shot:shot([doorway],1,{cut:true,view:somethingToCarry}),acts:[act(hero,doorway,undefined,0,{rest:1,hold:true})]},
+    {at:17,shot:shot([hero],1,{cut:true,view:notOneEaten}),acts:[act(hero,doorway,'reach',0,{rest:1,hold:true})]},
+    {at:18,shot:shot([P('exit')],1,{cut:true,view:upTheDusk})}
+  ]},
   '08-1':{stage:8,source:'8.story',beats:[
     {at:0,shot:shot([boss,P('knotWest'),P('knotEast')],.86,{near:22,view:emptyYard}),acts:[act(hero,boss,'guard')],gate:1},
     {foley:'staff',at:3,acts:[act(mage,boss,'staffSet')]},

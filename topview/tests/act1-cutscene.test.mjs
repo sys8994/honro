@@ -12,10 +12,10 @@ import {restoreCutscenePose,setCutscenePose} from '../src/cutscene-poses.mjs';
 const load=path=>readFile(new URL(path,import.meta.url));
 const json=async path=>JSON.parse(await load(path));
 
-test('all 30 cards resolve authored map focus sites and existing narrative rows',async()=>{
+test('every card resolves authored map focus sites and existing narrative rows',async()=>{
   const catalogue=await json('../../shared/data/narrative-current.json');
   const cards=Object.entries(act1Cutscenes),missing=[];
-  assert.equal(cards.length,35);
+  assert.equal(cards.length,38);
   for(const [id,card] of cards){
     assert.equal(card.stage,Number(id.slice(0,2)));
     const packet=JSON.parse(gunzipSync(await load(`../data/cte-act1-${id.slice(0,2)}-world3d.json.gz`)));

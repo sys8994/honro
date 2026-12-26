@@ -2,7 +2,7 @@
 // carts use, and the course of its river. Written with the map (tools/rebirth/map-c).
 const files={
   'act1-02':()=>import('./lands/02.mjs'),'act1-03':()=>import('./lands/03.mjs'),'act1-04':()=>import('./lands/04.mjs'),
-  'act1-05':()=>import('./lands/05.mjs'),'act1-06':()=>import('./lands/06.mjs'),
+  'act1-05':()=>import('./lands/05.mjs'),'act1-06':()=>import('./lands/06.mjs'),'act1-07':()=>import('./lands/07.mjs'),
 };
 export const openLand=profile=>files[profile]?.().then(m=>m.default)??null;
 

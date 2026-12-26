@@ -5,6 +5,7 @@ import {dress,granite,rock} from '../../map-m1/hero/stones.mjs';
 import {MeshoptSimplifier,log,old,pale,pole,reduce,rope,split,tone} from '../../map-m1/hero/timber.mjs';
 import {dyes,strip} from '../../map-m1/hero/tree-dress.mjs';
 import {sheet} from './rites.mjs';
+import {chopBlock} from '../../map-m1/hero/camp.mjs';
 
 // ------------------------------------------------------------------ the shop
 // Surface through a net of points; it faces du x dv.
@@ -815,4 +816,8 @@ export const models={
   palisade_v2:[()=>palisade(true),{mid:.45}],
   lookout:[lookout,{reach:.7,mid:.42}],
   refuge_gate:[gate,{reach:.7,mid:.42}],
+  // The inn's chopping block, for any yard where wood is worked.
+  block:[()=>{const m=new Model();m.stand(chopBlock(),{scale:1.1});return m;},{reach:.35}],
 };
+// The same hands made what stands on the fields (harvest.mjs).
+export {bar,basket,beam,board,bucket,cobbles,cord,facet,fork,hang,jar,lathe,leaf,litter,on,sheaf,skin,soak,step,terrace,thatch,wattle,wind};

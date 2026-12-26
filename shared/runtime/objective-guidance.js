@@ -87,7 +87,7 @@ function legacySteps(b,st,r){const h=b.honroState||{},out=[],add=(id,text,done=f
  case 7:
   for(const [i,m] of marks.filter(m=>m.action==='rescue').entries()){
    const guards=m.collected?[]:G.HonroObjectives.rescueGuards(b,m);
-   const site=b.honroAct1SiteRevision===1?['아랫골목','중간 마당','당집'][i]:'주민 '+(i+1);
+   const site=b.honroAct1SiteRevision===1?['아랫집','가운데 마당','바위 밑 집'][i]:'주민 '+(i+1);
    add(m.id,site+(guards.length?' 주변 적 '+guards.length+'기 제압':b.honroAct1SiteRevision===1?'의 주민 구조':' 곁에서 구조하세요'),!!m.collected);
   }
   hold('적 행동이 두 번 끝날 때까지 주민들을 지키세요');break;
