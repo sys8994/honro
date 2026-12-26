@@ -16,7 +16,7 @@ export default {
   traits:{rock:{from:'granite',moss:.25},ring:true,woods:true,cover:true,leaves:false,sun:true,lamp:{power:1.7,reach:1.5},water:{open:.5}},
   dress(ctx){
     createFalls(ctx,[-8,-4,0,4,8].map(x=>({x:66+x,half:1.36,from:39.4,y:[45.6,50.4],z:[8.42,2.95]})));
-    const p=ctx.placement?.('stake-mark')??{x:95.6,y:41.2,z:12.6};hand=createHand(ctx,[p.x,p.y+.24,(p.z??12.6)+1.12]);
+    const p=ctx.placement?.('stake-mark')??{x:95.6,y:41.2,z:12.6};hand=createHand(ctx,[p.x,p.y+.40,(p.z??12.6)+.98]);
   },
   update(ctx){
     if(!hand)return;const on=saying(ctx.app);if(!on){hand.at=-1;hand.group.visible=false;return;}

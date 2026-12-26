@@ -31,11 +31,11 @@ k.touch((x,y,z)=>{const a=nearest(dry,x,y),b=nearest(isle,x,y),n=(fbm(x*.3,y*.3,
 k.paint((x,y,q,m)=>q.wet<.4?m:x>72&&y>84?(fbm(x*.12,y*.12,3,7)>.52?'grass':'dirt'):q.slope<24&&y>17&&y<73&&x>18+fbm(y*.13,2,3,5)*9&&x<100+fbm(y*.13,7,3,5)*12?(fbm(x*.09,y*.09,3,9)>.60&&q.way>2.6?'grass':q.way<2.6||y>58?'path':'dirt'):m);
 
 // Storehouses under the town wall.
-for(let i=0;i<9;i++)k.work('wall-'+i,[18+i*6,10.6],TOP+1.2,{part:[i===5?'act3-town-wall-b':'act3-town-wall','static']},{face:[18+i*6,40],part:'town-wall'});
+for(let i=0;i<9;i++)k.work('wall-'+i,[18+i*6,10.6],TOP+1.2,{part:[i===5?'act3-town-wall-b':'act3-town-wall']},{face:[18+i*6,40],part:'town-wall'});
 k.prop('store-a','act3-storehouse',[33,20.6],{face:[33,40]}).prop('store-b','act3-storehouse',[48.6,20.2],{face:[48.6,40]}).prop('store-c','act3-storehouse',[64.4,20.8],{face:[64,40]});
 k.prop('shop','act3-shop',[25,44],{face:[30,50]}).prop('watch','act3-watch-room',[92.6,41],{face:[86,52]}).prop('shed','act3-workshop',[34,58.4],{face:[34,74]}).prop('quay-shop','act3-shop',[79,64],{face:[79,78]});
 k.prop('hoist','cave-hoist',[70.6,70.2],{yaw:0}).prop('boat-keel','act3-ferry',[46,69.6],{yaw:78,scale:.8}).prop('nets','act2-drying-rack',[36,69],{yaw:8});
-k.work('boat-a',[59,79.6],-.42,{hull:['act3-ferry','static']},{face:[50,80],stand:true}).work('ferry',[75,82.6],-.42,{hull:['act3-ferry','static']},{face:[84,84],stand:true});
+k.work('boat-a',[59,79.6],-.14,{hull:['act3-ferry']},{face:[50,80],stand:true}).work('ferry',[75,82.6],-.14,{hull:['act3-ferry']},{face:[84,84],stand:true});
 const goods=[[41,48.6,8],[44.4,47,70],[50,41.4,-12],[74,48.6,24],[79.4,47,80],[62.6,71,10],[66,68.4,40],[53,70.6,-8],[83.4,70.8,12],[100.6,69.4,60],[40,24.6,4],[56.6,25.2,20],[71.6,22,-14]];
 goods.forEach(([x,y,yaw],i)=>k.prop('goods-'+i,i%3===1?'act3-goods-b':'act3-goods-a',[x,y],{yaw}));
 k.prop('cart-a','act3-load-cart',[60.6,43.4],{yaw:70}).prop('cart-b','act3-fallen-cart',[66,48.4],{yaw:-28}).prop('cart-c','act3-load-cart',[106,45],{yaw:-60}).prop('tags','act3-tag-rack',[84,41.4],{face:[80,50]});

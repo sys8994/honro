@@ -1,0 +1,679 @@
+{
+ "stage": 30,
+ "name": "남겨진 길",
+ "steps": [
+  {
+   "id": "pier",
+   "kind": "clear",
+   "label": "선착장",
+   "title": "선착장을 막은 혼 물리치기",
+   "group": [
+    "A1"
+   ],
+   "at": "pier",
+   "effects": [
+    {
+     "walk": {
+      "units": [
+       "townelder-1",
+       "townswoman-1",
+       "towngirl-1",
+       "townsman-1"
+      ],
+      "to": "dock",
+      "speed": 1.6
+     }
+    },
+    {
+     "walk": {
+      "units": [
+       "npc-gwakjin"
+      ],
+      "to": "pier",
+      "speed": 1.8
+     }
+    }
+   ]
+  },
+  {
+   "id": "first",
+   "kind": "when",
+   "label": "첫 배",
+   "title": "첫 배에 네 사람 태우기",
+   "at": "dock",
+   "when": {
+    "all": [
+     {
+      "within": [
+       "townelder-1",
+       "dock",
+       4.6
+      ]
+     },
+     {
+      "within": [
+       "townswoman-1",
+       "dock",
+       4.6
+      ]
+     },
+     {
+      "within": [
+       "towngirl-1",
+       "dock",
+       4.6
+      ]
+     },
+     {
+      "within": [
+       "townsman-1",
+       "dock",
+       4.6
+      ]
+     }
+    ],
+    "clear": "dock",
+    "r": 7
+   },
+   "effects": [
+    {
+     "leave": [
+      "townelder-1",
+      "townswoman-1",
+      "towngirl-1",
+      "townsman-1",
+      "npc-yeonsil"
+     ]
+    },
+    {
+     "set": "away"
+    },
+    {
+     "set": "sailed"
+    },
+    {
+     "spawn": "one"
+    }
+   ]
+  },
+  {
+   "id": "guard",
+   "kind": "when",
+   "label": "나루",
+   "title": "배가 돌아올 때까지 나루 지키기",
+   "at": "pier",
+   "when": {
+    "flag": "back"
+   }
+  },
+  {
+   "id": "second",
+   "kind": "when",
+   "label": "마지막 배",
+   "title": "남은 네 사람 태우기",
+   "at": "dock",
+   "when": {
+    "all": [
+     {
+      "within": [
+       "townelder-2",
+       "dock",
+       4.6
+      ]
+     },
+     {
+      "within": [
+       "townswoman-2",
+       "dock",
+       4.6
+      ]
+     },
+     {
+      "within": [
+       "towngirl-2",
+       "dock",
+       4.6
+      ]
+     },
+     {
+      "within": [
+       "townsman-2",
+       "dock",
+       4.6
+      ]
+     }
+    ],
+    "clear": "dock",
+    "r": 7
+   },
+   "effects": [
+    {
+     "leave": [
+      "townelder-2",
+      "townswoman-2",
+      "towngirl-2",
+      "townsman-2",
+      "npc-yeonsil"
+     ]
+    },
+    {
+     "set": "away"
+    },
+    {
+     "set": "gone-two"
+    }
+   ]
+  },
+  {
+   "id": "last",
+   "kind": "clear",
+   "label": "나루에 남은 적",
+   "title": "나루에 남은 적 물리치기",
+   "group": [
+    "one",
+    "two"
+   ],
+   "at": "pier",
+   "effects": [
+    {
+     "unset": "away"
+    },
+    {
+     "enter": {
+      "units": [
+       "townelder-2",
+       "townswoman-2",
+       "towngirl-2",
+       "townsman-2"
+      ],
+      "at": "far-b"
+     }
+    },
+    {
+     "enter": {
+      "units": [
+       "npc-yeonsil"
+      ],
+      "at": "by-boat"
+     }
+    }
+   ]
+  },
+  {
+   "id": "boatman",
+   "kind": "interact",
+   "label": "나루 사공",
+   "title": "나루 사공에게 열세 사람을 묻기",
+   "at": "ferryman",
+   "range": 4,
+   "verb": "말 걸기"
+  },
+  {
+   "id": "out",
+   "kind": "reach",
+   "label": "서쪽 옛길",
+   "title": "서쪽 옛길 어귀에 모이기",
+   "at": "exit",
+   "radius": 5,
+   "who": [
+    "archer",
+    "mage",
+    "knight",
+    "occultist"
+   ]
+  }
+ ],
+ "uses": [],
+ "traces": {},
+ "units": [
+  {
+   "id": "npc-yeonsil",
+   "name": "연실",
+   "hp": 999,
+   "h": 88,
+   "r": 20
+  },
+  {
+   "id": "npc-gwakjin",
+   "name": "곽진",
+   "hp": 999,
+   "h": 96,
+   "r": 20
+  },
+  {
+   "id": "npc-boatman",
+   "name": "나루 사공",
+   "hp": 999,
+   "h": 92,
+   "r": 20
+  },
+  {
+   "id": "townelder-1",
+   "name": "지팡이 짚은 노인",
+   "hp": 360,
+   "h": 92,
+   "r": 20,
+   "protect": true
+  },
+  {
+   "id": "townswoman-1",
+   "name": "보따리 멘 여인",
+   "hp": 360,
+   "h": 92,
+   "r": 20,
+   "protect": true
+  },
+  {
+   "id": "towngirl-1",
+   "name": "손 잡힌 아이",
+   "hp": 240,
+   "h": 68,
+   "r": 16,
+   "protect": true
+  },
+  {
+   "id": "townsman-1",
+   "name": "다리 다친 사내",
+   "hp": 360,
+   "h": 92,
+   "r": 20,
+   "protect": true
+  },
+  {
+   "id": "townelder-2",
+   "name": "눈 어두운 노인",
+   "hp": 360,
+   "h": 92,
+   "r": 20,
+   "protect": true
+  },
+  {
+   "id": "townswoman-2",
+   "name": "젖먹이 업은 여인",
+   "hp": 360,
+   "h": 92,
+   "r": 20,
+   "protect": true
+  },
+  {
+   "id": "towngirl-2",
+   "name": "빨간 댕기 아이",
+   "hp": 240,
+   "h": 68,
+   "r": 16,
+   "protect": true
+  },
+  {
+   "id": "townsman-2",
+   "name": "나루 일꾼",
+   "hp": 360,
+   "h": 92,
+   "r": 20,
+   "protect": true
+  }
+ ],
+ "rules": [
+  {
+   "id": "landed",
+   "when": {
+    "since": [
+     "sailed",
+     1
+    ]
+   },
+   "do": [
+    {
+     "enter": {
+      "units": [
+       "townelder-1",
+       "townswoman-1",
+       "towngirl-1",
+       "townsman-1"
+      ],
+      "at": "far"
+     }
+    },
+    {
+     "walk": {
+      "units": [
+       "townelder-1",
+       "townswoman-1",
+       "towngirl-1",
+       "townsman-1"
+      ],
+      "to": "far-road",
+      "speed": 1.4
+     }
+    }
+   ]
+  },
+  {
+   "id": "back",
+   "when": {
+    "any": [
+     {
+      "since": [
+       "sailed",
+       3
+      ]
+     },
+     {
+      "gone": "one",
+      "since": [
+       "sailed",
+       1
+      ]
+     }
+    ]
+   },
+   "do": [
+    {
+     "unset": "away"
+    },
+    {
+     "set": "back"
+    },
+    {
+     "enter": {
+      "units": [
+       "npc-yeonsil"
+      ],
+      "at": "by-boat"
+     }
+    },
+    {
+     "walk": {
+      "units": [
+       "townelder-2",
+       "townswoman-2",
+       "towngirl-2",
+       "townsman-2"
+      ],
+      "to": "dock",
+      "speed": 1.6
+     }
+    },
+    {
+     "say": "back"
+    }
+   ]
+  },
+  {
+   "id": "two",
+   "when": {
+    "flag": "back"
+   },
+   "do": [
+    {
+     "spawn": "two"
+    },
+    {
+     "say": "last-danger"
+    }
+   ]
+  },
+  {
+   "id": "bar",
+   "now": true,
+   "when": {
+    "near": "small",
+    "r": 3.4
+   },
+   "do": [
+    {
+     "set": "poles"
+    },
+    {
+     "say": "bar"
+    }
+   ]
+  },
+  {
+   "id": "bridge",
+   "now": true,
+   "when": {
+    "near": "bridge",
+    "r": 3
+   },
+   "do": [
+    {
+     "say": "bridge"
+    }
+   ]
+  }
+ ],
+ "contract": {},
+ "narrative": {
+  "rest": {
+   "place": {
+    "restName": "나루가 내려다보이는 고개",
+    "restDescription": "밤새 서리가 내렸다. 강이 굽이마다 하얗게 김을 올렸다."
+   },
+   "arrival": [
+    [
+     "서술",
+     "밤새 서리가 내렸다. 강이 굽이마다 하얗게 김을 올렸다."
+    ],
+    [
+     "소단",
+     "저기 배가 있어요. 연실 언니 배예요."
+    ],
+    [
+     "휘겸",
+     "곽진이 사람들을 세워 두었군. 여덟이오."
+    ]
+   ],
+   "camp": [
+    [
+     "서술",
+     "담허가 마른 떡을 넷으로 나눴다. 제 몫은 가장 작은 것이었다."
+    ],
+    [
+     "설오",
+     "배 하나로 두 번은 건너야 합니다."
+    ],
+    [
+     "담허",
+     "물이 저렇게 조용한 아침에는 밑을 살펴야 하네."
+    ]
+   ],
+   "talk": {
+    "archer": [
+     [
+      "설오",
+      "건너편에 불빛이 있습니다. 내릴 곳은 있는 모양입니다."
+     ]
+    ],
+    "mage": [
+     [
+      "담허",
+      "저 배다리는 왕이 한 번 건너려고 놓은 것이네. 끝까지 놓지도 못했지."
+     ]
+    ],
+    "knight": [
+     [
+      "휘겸",
+      "먼저 태울 사람은 곽진이 정할 거요. 우리는 물가를 맡읍시다."
+     ]
+    ],
+    "occultist": [
+     [
+      "소단",
+      "강가에 손이 많아요. 물속에요."
+     ]
+    ]
+   }
+  },
+  "goal": "피란민을 두 번에 나누어 강 건너로 보낸다",
+  "guide": "",
+  "storySummary": "연실의 배와 곽진의 호송으로 여덟 사람이 강을 건넜다. 나루 사공은 아이 둘을 포함한 열세 사람이 서쪽 하구로 내려갔다고 말했다. 그 뒤의 소식은 모른다. 넷은 저문골로 이어지는 서쪽 옛길에 들었다.",
+  "narration": [
+   "서리 내린 나루에 배가 한 척 매여 있었다."
+  ],
+  "failure": [
+   [
+    "소단",
+    "물가에서 떨어지세요! 손이 올라와요.",
+    {
+     "portraitExpression": "emotion.concern"
+    }
+   ]
+  ],
+  "story": [
+   [
+    "연실",
+    "이쪽이에요! 아버지 배를 고쳐서 끌고 내려왔어요. 아직 움직일 수 있어요."
+   ],
+   [
+    "곽진",
+    "다친 사람부터 태우겠소. 선착장 앞을 지켜 주시오."
+   ],
+   [
+    "휘겸",
+    "맡기시오. 건너간 사람부터 안전한 데로 보내시오."
+   ]
+  ],
+  "events": {
+   "back": [
+    [
+     "연실",
+     "건너편에 내려드렸어요. 남은 분들도 타세요."
+    ]
+   ],
+   "last-danger": [
+    [
+     "곽진",
+     "뒤처진 사람부터 이리 오시오. 줄을 끊지 마시오!"
+    ],
+    [
+     "설오",
+     "선착장으로 오는 놈은 보입니다. 사람들은 안쪽으로 붙여 주십시오."
+    ]
+   ],
+   "bridge": [
+    [
+     "서술",
+     "배를 나란히 매고 널을 깔아 놓은 다리였다. 강 한가운데 모래섬에서 끊겨 있었다."
+    ]
+   ],
+   "bar": [
+    [
+     "서술",
+     "솟대가 열셋이었다. 둘은 아이 키만 했다."
+    ],
+    [
+     "서술",
+     "새들은 모두 서쪽을 보고 있었다."
+    ],
+    [
+     "설오",
+     "..."
+    ]
+   ],
+   "trace-table": [
+    [
+     "서술",
+     "주막 상에 국밥이 놓인 채 얼어 있었다. 수저는 가지런했다."
+    ]
+   ],
+   "trace-spoons": [
+    [
+     "서술",
+     "짐 꼭대기에 숟가락 다섯이 한 끈에 묶여 있었다. 끈은 새것이었다."
+    ]
+   ],
+   "trace-gate": [
+    [
+     "휘겸",
+     "홍살문이오. 이 앞에서는 임금도 말에서 내렸다 하오."
+    ]
+   ]
+  },
+  "beats": {
+   "pier": [
+    [
+     "연실",
+     "천천히요. 배 한쪽으로 몰리지 마세요."
+    ],
+    [
+     "곽진",
+     "내 팔을 잡으시오. 한 발만 더 디디면 되오."
+    ]
+   ],
+   "first": [
+    [
+     "서술",
+     "배가 물을 밀고 나갔다. 아무도 뒤를 돌아보지 않다가, 아이 하나가 돌아보았다."
+    ],
+    [
+     "소단",
+     "수로에서 또 올라와요. 남은 분들 쪽으로 가고 있어요."
+    ]
+   ],
+   "second": [
+    [
+     "연실",
+     "다 탔어요. 밀어 주세요!"
+    ]
+   ],
+   "last": [
+    [
+     "곽진",
+     "마지막 사람까지 내렸소."
+    ],
+    [
+     "연실",
+     "배 안에도 남은 사람 없어요."
+    ]
+   ],
+   "boatman": [
+    [
+     "설오",
+     "찾는 이들이 있습니다. 열셋이고, 아이가 둘이었습니다. 북문을 지나왔다고 들었습니다."
+    ],
+    [
+     "연실",
+     "아버지 장부에 있던 그분들이에요. 장부를 들고 이 물길을 따라 내려온 것도 그래서예요."
+    ],
+    [
+     "나루 사공",
+     "기억하오. 여기서 서쪽 하구로 내려갔소. 그 뒤 소식은 못 들었소."
+    ],
+    [
+     "나루 사공",
+     "떠나기 전날 솟대를 깎습디다. 하나씩, 제 몫을."
+    ],
+    [
+     "설오",
+     "...고맙습니다."
+    ],
+    [
+     "휘겸",
+     "옛 이송도에도 이 물길이 있소. 하구에서 저문골 옛길로 이어지오."
+    ],
+    [
+     "휘겸",
+     "곽진, 이 사람들을 부탁하오."
+    ],
+    [
+     "곽진",
+     "안전한 곳까지 데려가겠소. 당신들도 몸조심하시오."
+    ]
+   ]
+  },
+  "outro": [
+   [
+    "담허",
+    "저문골에서 무엇을 거두었는지도, 가 보면 더 알 수 있겠네."
+   ],
+   [
+    "설오",
+    "저는 하구로 가겠습니다. 그분들의 소식을 직접 들어야겠습니다."
+   ],
+   [
+    "서술",
+    "소단이 먼저 걸음을 뗐다. 서리 위에 발자국이 넷 났다."
+   ]
+  ]
+ }
+}

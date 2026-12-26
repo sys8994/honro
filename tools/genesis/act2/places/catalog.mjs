@@ -6,6 +6,7 @@ import {arch,archiveHigh,archiveLow,archiveUp,chi,gateHigh,gateLow,gateUp,halls,
 import {rib as vault} from './under.mjs';
 import {hallHulls} from './town.mjs';
 import {leaf,sluice,sluiceHall} from './weir.mjs';
+import {pontoon} from './river.mjs';
 
 const r3=v=>+v.toFixed(3),clean=hull=>hull.map(ring=>ring.map(p=>p.map(r3)));
 // A bar from a to b, w across (level) and h high.
@@ -157,6 +158,10 @@ for(const [id,name,top] of [['pallet','매단 짐',.56],['pallet-bare','매단 �
 for(const [id,name] of [['burnt-house','탄 집'],['burnt-house-b','탄 집 · 다른 것']])rows['act3-'+id]=[name,id,[9.4,5,3],'wood',[boxHull(-4.0,-3.8,-1.95,-1.65,0,2.8),boxHull(1.25,1.45,-1.95,-1.65,0,2.8),boxHull(-3.95,1.4,-1.92,-1.68,2.6,2.85)],{search:'탄 집 폐허'}];
 for(const [id,name] of [['tent','군막'],['tent-shut','닫힌 군막']])rows['act3-'+id]=[name,id,[4.4,5.4,2.7],'wood',[clean([[[-1.9,0,-2.5],[1.9,0,-2.5],[1.9,0,2.5],[-1.9,0,2.5]],[[-.12,2.45,-2.5],[.12,2.45,-2.5],[.12,2.45,2.5],[-.12,2.45,2.5]]])],{search:'군막 진영'}];
 for(const [id,name,y] of [['deck-high','높이 매달린 하역판',3.3],['deck-down','내려앉은 하역판',0]])rows['act3-'+id]=[name,id,[10.6,3,18],'wood',[boxHull(-5.3,5.3,-1.5,1.5,y-.2,y+.04)],{support:true,search:'하역판 매단 다리 지하'}];
+// 30장 · a bridge of boats, the red gate at its end, and a boat full of people.
+{const {length:L,half:W,deck:H}=pontoon;thing('pontoon','배다리 배',[6.1,8.4,2.2],'wood',[boxHull(-L/2,L/2,-W,W,H-.2,H),boxHull(-1.2,1.2,-3.1,3.1,-.05,.72),...[-1,1].map(s=>boxHull(-L/2,L/2,s*(W-.05)-.05,s*(W-.05)+.05,H+.5,H+.78))],{support:true});}
+thing('red-gate','홍살문',[5.1,.8,6.4],'wood',[...[-1,1].map(s=>roundHull(s*2.1,0,[[.2,-.3],[.14,5.6]],8)),boxHull(-2.5,2.5,-.08,.08,4.2,5.4)],{landmark:true});
+thing('rower','노 젓는 사람',[2,2,3],'cloth',[boxHull(-.3,.3,-3.3,-2.7,.3,1.9)]);thing('aboard','배에 앉은 사람들',[2.2,8,2.2],'cloth',[boxHull(-.9,.9,-3,2.6,.1,.95)]);
 thing('cleat','줄 말뚝',[1.7,.6,1.8],'wood',[boxHull(-.85,.85,-.16,.16,0,1.7)]);
 // 29장 · the water gate with a hall on it, and the leaf that is a screen until it is a ramp.
 {const {n,half:A,pitch:P,wide:W,deep:D,spring:R,top:T,deck:H,low}=sluice,at=range(n,i=>(i-(n-1)/2)*P),edges=[-W,...at.flatMap(x=>[x-A,x+A]),W];

@@ -13604,12 +13604,12 @@
       "required": [
         [
           "설오",
-          "찾아낸 기록들은 모두 묶어 챙겼습니다. 오늘은 이 강변에서 숨을 돌리고, 내일 끊긴 옛길을 돌아갈 나루를 찾아보죠.",
+          "기록은 기름종이로 싸서 묶었습니다. 하구까지는 물길을 따라 이틀이라고 합니다. 오늘은 여기서 쉬시지요.",
           {
             "storyId": "rest-interlude-v1-end-30",
             "storyTitle": "강변 쉼터",
             "optional": false,
-            "rowId": "restEnd.30:990cef8809",
+            "rowId": "restEnd.30:e4e4503927",
             "portraitExpression": "base"
           }
         ]
@@ -13618,12 +13618,12 @@
         "archer": [
           [
             "설오",
-            "내 고향 산자락을 스쳐 지나가던 옛길이야. 아직 추적은 끝나지 않았어.",
+            "솟대 둘은 도식 아저씨가 깎으셨을 겁니다. 부리가 늘 왼쪽으로 조금 굽습니다.",
             {
               "storyId": "rest-optional-v1-end-30-archer",
               "storyTitle": "강변 쉼터",
               "optional": true,
-              "rowId": "restEnd.30.archer:0be9f128d2",
+              "rowId": "restEnd.30.archer:53ce90d383",
               "portraitExpression": "emotion.resolve"
             }
           ]
@@ -13631,12 +13631,12 @@
         "mage": [
           [
             "담허",
-            "강 건너 옛길이 어디서부터 막혔는지 물길 따라 먼저 살펴보겠네.",
+            "그 손자국 말일세. 여든 해가 지났는데 어제 짚은 듯했네. 좀 더 생각해 보겠네.",
             {
               "storyId": "rest-optional-v1-end-30-mage",
               "storyTitle": "강변 쉼터",
               "optional": true,
-              "rowId": "restEnd.30.mage:3ad54c3a97",
+              "rowId": "restEnd.30.mage:55c0daf9aa",
               "portraitExpression": "base"
             }
           ]
@@ -13644,12 +13644,12 @@
         "knight": [
           [
             "휘겸",
-            "강바람에 종이가 눅눅해지지 않게 기름종이로 다시 싸매겠소. 이 원본들을 잃어서는 안 되오.",
+            "선조의 이름을 다시 적어 넣었소. 한 줄이오. 그 한 줄에 여든 해가 걸렸소.",
             {
               "storyId": "rest-optional-v1-end-30-knight",
               "storyTitle": "강변 쉼터",
               "optional": true,
-              "rowId": "restEnd.30.knight:4a77b96354",
+              "rowId": "restEnd.30.knight:a9ab4ccefe",
               "portraitExpression": "base"
             }
           ]
@@ -13657,12 +13657,12 @@
         "occultist": [
           [
             "소단",
-            "무명사에 다녀올 때도 이 강줄기는 그대로 알아볼 수 있겠죠?",
+            "연실 언니가 배를 다시 묶고 있어요. 매듭이 아버지 것이랑 똑같대요.",
             {
               "storyId": "rest-optional-v1-end-30-occultist",
               "storyTitle": "강변 쉼터",
               "optional": true,
-              "rowId": "restEnd.30.occultist:8532154d3f",
+              "rowId": "restEnd.30.occultist:35d2adec67",
               "portraitExpression": "emotion.concern"
             }
           ]
@@ -13698,10 +13698,10 @@
       "portraitImage": "shared/assets/endings/act-3-portrait.webp",
       "nextTitle": "제 4막 · 끊긴 옛길",
       "lines": [
-        "지하 수로의 이름표가 지상의 조사 명단과 맞아떨어졌다. 칠십 년 전 저문골에서 죽은 사람들의 기록이었다.",
-        "현장에서 주민을 죽인 대도사가 있었고, 학살을 보고받고도 조사를 가로막은 이들이 있었다.",
-        "거두어들인 시신과 살림은 무명사로 보내졌다. 그곳에서 잠운사로 옮긴 종이 왜 다시 울렸는지는 아직 알 수 없었다.",
-        "옛 운송로는 설오의 고향 곁을 지났다. 끊긴 길 앞에서 일행은 강과 장례길을 살폈다."
+        "관아의 불은 새벽에 꺼졌다. 승인한 자와 죽인 자와 감춘 자의 이름이 따로 적혔다.",
+        "여덟 사람이 강을 건넜다. 수문에서는 이제 물만 떨어졌다.",
+        "열세 사람은 솟대를 하나씩 깎아 세우고 서쪽으로 내려갔다. 그 뒤의 소식은 아무도 몰랐다.",
+        "이송도의 물길은 하구를 지나 저문골로 이어졌다. 일행은 그 길로 들었다."
       ]
     },
     "40": {

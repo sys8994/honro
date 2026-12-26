@@ -22,7 +22,7 @@ export default [
     {at:5,shot:shot([archer],1.16,{near:8,cut:true}),acts:[act(archer,dam,'point')]}]},
   {id:'29-2',source:'29.events.fallen',beats:[{at:0,shot:shot([foot],1,{cut:true,view:drop}),gate:2.2},{at:1,shot:shot([archer],1.16,{near:8,cut:true}),acts:[act(archer,foot,'point')]}]},
   {id:'29-3',source:'29.events.advance',beats:[{at:0,shot:shot([taerok],1.12,{near:8,cut:true}),gate:1.8},{at:1,shot:shot([knight],1.18,{near:7,cut:true}),acts:[act(knight,taerok,'guard')]}]},
-  {id:'29-4',source:'29.beats.taerok',beats:[{at:0,shot:shot([taerok],1.2,{near:7,cut:true}),gate:2},{at:1,shot:shot([gate],1,{cut:true,view:river}),gate:3.4},{at:2,shot:shot([occultist],1.2,{near:7,cut:true}),acts:[act(occultist,gate,'bowHead')],gate:1.4},{at:3,shot:shot([knight],1.24,{near:7,cut:true}),gate:1.4}]},
+  {id:'29-4',source:'29.beats.taerok',beats:[{at:0,shot:shot([gate],1,{cut:true,view:deck}),gate:2.6},{at:1,shot:shot([gate],1,{cut:true,view:river}),gate:3.4},{at:2,shot:shot([occultist],1.2,{near:7,cut:true}),acts:[act(occultist,gate,'bowHead')],gate:1.4},{at:3,shot:shot([knight],1.24,{near:7,cut:true}),gate:1.4}]},
   {id:'29-5',source:'29.beats.mark',beats:[{at:0,shot:shot([mage],1.2,{near:7,cut:true}),acts:[act(mage,mark,'inspect')],gate:1},{at:1,shot:shot([mark],1,{cut:true,view:print}),gate:4.6},{at:2,shot:shot([archer],1.2,{near:7,cut:true})},{at:3,shot:shot([mage],1.26,{near:6,cut:true}),gate:1.4}]},
   {id:'29-6',source:'29.events.sunrise',beats:[{at:0,shot:shot([rise],1,{cut:true,view:dawn}),gate:5.4}]},
   {id:'29-7',source:'29.events.trace-table',beats:[{at:0,shot:shot([table],1,{cut:true,view:one}),gate:3}]},

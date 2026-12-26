@@ -98,10 +98,21 @@ export const bigFire={
 export const goldCrack={
   ...lowSun,halo:.9,pool:.9,
   sun:c(1.0,.70,.38),strength:3.6,direction:polar(-28,11),skySun:polar(-24,4),shadow:.84,
-  sky:c(.30,.36,.44),ground:c(.13,.12,.12),fill:1.35,environment:1.15,
+  sky:c(.30,.36,.44),ground:c(.13,.12,.12),fill:1.9,environment:1.15,
   zenith:c(.070,.082,.104),middle:c(.150,.165,.185),rim:c(.34,.31,.27),glow:c(1.5,.82,.28),ember:c(1.6,.74,.20),
   cloudLit:c(.62,.47,.33),cloudShade:c(.080,.090,.108),cloudShape:[.44,.86,.88],
   earth:c(.060,.064,.070),woods:c(.030,.036,.040),
   fogColor:c(.120,.134,.152),fogGlow:c(.50,.35,.19),fogShape:[.0092,.11,1,.0022],fogPhase:[.70,.7,3],
   exposure:1.56,saturation:.90,contrast:1.12,shadowsTint:c(-.004,.001,.010),lightsTint:c(.014,.005,-.010),
+};
+// The morning after the first hard frost: no wind, a white sun, breath hanging.
+export const silverFrost={
+  ...lowSun,halo:.4,pool:.45,
+  sun:c(1.0,.88,.72),strength:5.4,direction:polar(-38,24),skySun:polar(-34,9),shadow:.80,
+  sky:c(.50,.58,.68),ground:c(.24,.24,.24),fill:1.5,environment:1.2,
+  zenith:c(.20,.29,.40),middle:c(.42,.50,.57),rim:c(.78,.77,.72),glow:c(1.1,.88,.58),ember:c(1.0,.72,.42),
+  cloudLit:c(.92,.88,.82),cloudShade:c(.34,.39,.45),cloudShape:[.34,.62,.92],
+  earth:c(.20,.22,.23),woods:c(.085,.100,.105),
+  fogColor:c(.40,.45,.49),fogGlow:c(.72,.62,.46),fogShape:[.0056,.13,.6,.0020],fogPhase:[.66,.6,3],
+  exposure:1.42,saturation:.88,contrast:1.10,shadowsTint:c(-.004,.002,.012),lightsTint:c(.008,.004,-.006),
 };

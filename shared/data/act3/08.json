@@ -127,7 +127,60 @@
  ],
  "uses": [],
  "traces": {},
- "units": [],
+ "units": [
+  {
+   "id": "npc-gwakjin",
+   "name": "곽진",
+   "hp": 999,
+   "h": 96,
+   "r": 20
+  },
+  {
+   "id": "soldier-1",
+   "name": "읍성 병사",
+   "hp": 999,
+   "h": 94,
+   "r": 20
+  },
+  {
+   "id": "townswoman-1",
+   "name": "그을린 여인",
+   "hp": 340,
+   "h": 92,
+   "r": 20,
+   "protect": true
+  },
+  {
+   "id": "townelder-1",
+   "name": "부축받는 노인",
+   "hp": 300,
+   "h": 92,
+   "r": 20,
+   "protect": true,
+   "traits": {
+    "tvStance": "Sit"
+   }
+  },
+  {
+   "id": "townsman-2",
+   "name": "팔을 데인 사내",
+   "hp": 340,
+   "h": 92,
+   "r": 20,
+   "protect": true
+  },
+  {
+   "id": "townswoman-2",
+   "name": "행각에 숨은 여인",
+   "hp": 320,
+   "h": 92,
+   "r": 20,
+   "protect": true,
+   "traits": {
+    "tvStance": "Kneel"
+   }
+  }
+ ],
  "rules": [
   {
    "id": "burn-w",

@@ -41,7 +41,7 @@ const flume=[[37,42.4],[43,40.6]];for(const [i,[x,y]] of flume.entries())k.work(
 k.prop('goods-a','act3-goods-a',[90.6,60],{yaw:20}).prop('goods-b','act3-goods-b',[101.6,66],{yaw:-30}).prop('goods-c','act3-goods-a',[95.6,75],{yaw:70}).prop('goods-d','act3-goods-b',[64.6,67.4],{yaw:10}).prop('goods-e','act3-goods-a',[56.6,67.6],{yaw:-24}).prop('goods-f','act3-goods-b',[88,41],{yaw:40}).prop('goods-g','act3-goods-a',[44,92],{yaw:8}).prop('goods-h','act3-goods-b',[72,97],{yaw:-12});
 k.prop('tags','act3-tag-rack',[93.6,65.6],{face:[90,74]}).prop('spoons','act3-spoons',[99.6,71.4],{face:[92,74]}).prop('shelf-far','act3-bookshelf-b',[85.6,31.4],{face:[86,44]}).prop('hoist','cave-hoist',[76,91],{yaw:0}).prop('cart','act3-load-cart',[24,96.6],{yaw:80}).prop('kiln-jars','act2-jars',[110.4,92.8],{yaw:20}).prop('last-table','act3-soban',[111.6,97.4]);
 for(const [i,[x,y]] of [[28,90.4],[50,91],[80,95.4],[62.6,61.8],[92,58],[103,62],[97,41.4],[24,49],[50,33.8],[62,24.6],[107.6,92.6]].entries())k.prop('lamp-'+i,i%3?'act2-lantern-post':'act3-paper-lamp',[x,y]);
-k.work('flat-boat',[46,78],-.32,{hull:['act3-ferry','static']},{face:[60,80],stand:true});
+k.work('flat-boat',[46,78],-.32,{hull:['act3-ferry']},{face:[60,80],stand:true});
 k.hang({on:'store-roof',count:16}).scree({density:.4}).cavern({density:.4}).fungi({density:.35});
 
 k.anchors({start:[18,94.4],landing:[84,93],window:[59,67.6],east:[93.6,71.4],gutter:[28,45.6],far:[88,38.6],corridor:[56,26],exit:[56,16],out:'exit',house:[35,83.6],

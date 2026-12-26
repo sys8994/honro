@@ -11,10 +11,11 @@ const loader=()=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const folder=new URL('../../../assets/rebirth/act2/',import.meta.url),propFolder=new URL('../../../assets/world3d/props/',import.meta.url);
 
 /** Files a chapter names in `assets:{gate:'places/x.glb'}` arrive before its scene is built. */
+const placeParts=async id=>{const {scene}=await loader().loadAsync(new URL(`places/${id}.glb`,folder).href),parts=[];scene.updateMatrixWorld(true);scene.traverse(o=>{if(o.isMesh)parts.push(o);});return parts;};
 export async function loadChapter(chapter,packet){
   const rows=Object.entries(chapter.assets??{}),moving=(packet?.placements??[]).filter(p=>chapter.traits?.moving?.includes(p.id));
   const [found,parts]=await Promise.all([Promise.all(rows.map(([,file])=>loader().loadAsync(new URL(file,folder).href))),
-    Promise.all(moving.map(p=>loadPropVariant(p.visual.act1Model.model,propFolder)))]);
+    Promise.all(moving.map(p=>p.visual.act1Model.library==='act2'?placeParts(p.visual.act1Model.model):loadPropVariant(p.visual.act1Model.model,propFolder)))]);
   return new Map([...rows.map(([key],i)=>[key,found[i].scene]),...moving.map((p,i)=>[`moving:${p.id}`,parts[i]])]);
 }
 
