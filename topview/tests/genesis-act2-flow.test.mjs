@@ -6,7 +6,7 @@ import {buildCore} from '../../game/engine/build.mjs';
 import {modelFiles} from '../../shared/build.mjs';
 import {act2Chapters,act2Plans,applyAct2Contracts,applyAct2Narrative} from '../../shared/act2-data.mjs';
 import {registerCampaign,authored} from '../src/cte/campaign-pilot.mjs';
-import {actTwoStart,previewStartKey} from '../src/genesis/act2-start.mjs';
+import {actOneResult} from './fixtures/act1-result.mjs';
 
 const read=path=>readFile(new URL('../../'+path,import.meta.url),'utf8');
 const json=path=>read(path).then(JSON.parse);
@@ -44,14 +44,14 @@ function build(last,data=new Map(),patch=x=>x){
     const names=['HONRO_CORE','HONRO_CONTENT','HonroProgression','HonroNarrativeCatalogue','HonroProfileStore','HonroEquipment','HonroStoryContent'];
     const before=names.map(name=>[name,globalThis[name]]);
     for(const name of names)globalThis[name]=g[name];
-    try{return actTwoStart();}finally{for(const [name,value] of before)globalThis[name]=value;}
+    try{return actOneResult();}finally{for(const [name,value] of before)globalThis[name]=value;}
   };
   return {g,data,start,R:g.HonroRestJourney,S:g.HonroProfileStore,T:g.HonroTitleMarkup};
 }
 const app=(profile,rest={})=>({profile,screen:'title',debugMode:false,training:false,stopBattle(){},close(){},
   updateAudio(){},cancelInput(){},notify(text){(this.notices??=[]).push(text);},persist(){this.saved=(this.saved||0)+1;},...rest});
 
-test('the G2 start is the legal end of act 1, before Sodan joins',()=>{
+test('the lawful end of act 1, before Sodan joins',()=>{
   const {start,S,R,T,g}=build(12),profile=start(),C=g.HONRO_CORE;
   assert.deepEqual([...profile.recruited],['archer','mage','knight']);
   for(const cls of ['archer','mage','knight']){
@@ -62,7 +62,6 @@ test('the G2 start is the legal end of act 1, before Sodan joins',()=>{
     for(const id of profile.loadouts[cls])assert(!id||hero.ranks[id]>0||C.SKILLS[id].passive||id.endsWith('00')||id.endsWith('01'),id);
   }
   assert.deepEqual(Object.keys(profile.cleared).map(Number),[1,2,3,4,5,6,7,8,9,10]);
-  assert.equal(profile[previewStartKey],1);
   assert.equal(profile.record.length,10);
   assert(profile.honroNarrative.some(row=>JSON.stringify(row.lines).includes('열셋')));
   assert(!profile.honroClearReports);

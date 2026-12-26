@@ -204,15 +204,6 @@
         commitTitleRoute(kind,commit) {
             if(!G.HonroTopview?.commitTitleRoute?.(this,kind,commit))return commit();
         }
-        startActTwo() {
-            const start=G.HonroTopview?.actTwo;
-            if(!start||this.screen!=='title')return;
-            this.commitTitleRoute('act2',()=>{
-                const profile=start();
-                profile.settings={...this.profile.settings,debugMode:false};
-                if(this.replaceProfile({ok:true,profile,saved:this.profileStore.save(profile)}))G.HonroRestJourney.requestRest(this);
-            });
-        }
         stopBattle() { this.sceneEntry?.cancel();this.audio?.skills?.stopAll();this.cancelOptionalWork();G.HonroCampaignEntry?.cancel(this); G.HonroAct3Void?.abort(this); G.HonroRestJourney?.stopMotion(this);
           if(this.checkpoint){
               this.checkpoint.settings=this.profile.settings;
@@ -1253,7 +1244,6 @@
                         };
                         if(fromTitle)this.commitTitleRoute('new',commit);else commit();
                     }
-                    else if(type==='act2')this.startActTwo();
                     else if(type==='segment')G.HonroStakeCrossing.retry(this,'출발 상태로 다시 준비합니다.');
                     else if(type==='battle')this.retry();
                     break;
@@ -1280,11 +1270,6 @@
                 case 'newgame':
                     if(this.debugMode)break;
                     G.HonroMenuUI.confirm(this,'newgame',el.closest('.title-actions')?'title':undefined);
-                    break;
-                case 'act2-start':
-                    if(!G.HonroTopview?.actTwo||this.screen!=='title')break;
-                    if(G.HonroTitleMarkup.progress(this.normalProfile,this.normalProfile.honroActEnding).recorded)G.HonroMenuUI.confirm(this,'act2','title');
-                    else this.startActTwo();
                     break;
                 case 'confirm-newgame':
                     // Legacy action must still pass through the visible confirmation.

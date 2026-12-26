@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {actTwoPreview,fieldPreview,sharedGraphics,textureScale} from '../src/rebirth/options.mjs';
+import {fieldPreview,sharedGraphics,textureScale} from '../src/rebirth/options.mjs';
 
 test('Radeon 780M is diagnosed on the active game context without reducing textures',()=>{
   const gl={
@@ -27,13 +27,8 @@ test('texture reduction requires an explicit preview override',t=>{
   assert.equal(textureScale(),.5);
 });
 
-test('only a G2 preview opens on act 2',()=>{
-  for(const id of ['genesis-g2','genesis-g2-12'])assert.equal(actTwoPreview(id),true);
-  for(const id of [undefined,'','genesis-g1','genesis-g20','x-genesis-g2'])assert.equal(actTwoPreview(id),false);
-});
-
-test('field picker and field eviction use the same isolated preview IDs',()=>{
-  for(const id of ['genesis-g2','genesis-g1','genesis-g1-core','genesis-g1-journey','genesis-g0-20261223','rebirth-r3-20261223'])
+test('field picker and field eviction use the same isolated G1 preview IDs',()=>{
+  for(const id of ['genesis-g1','genesis-g1-core','genesis-g1-journey','genesis-g0-20261223','rebirth-r3-20261223'])
     assert.equal(fieldPreview(id),true);
-  for(const id of [undefined,'','genesis-g10','genesis-g20','genesis-g3','x-genesis-g1'])assert.equal(fieldPreview(id),false);
+  for(const id of [undefined,'','genesis-g10','x-genesis-g1'])assert.equal(fieldPreview(id),false);
 });

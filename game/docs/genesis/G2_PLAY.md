@@ -1,6 +1,8 @@
 # G2 플레이 주소
 
-최신: **https://rawcdn.githack.com/sys8994/honro/6860a9cda98ede55dc6d9cc46ece9a91819d1049/** (5차 · 2막 1~10장과 막 결말)
+정식 주소는 https://sys8994.github.io/honro/ 하나다. 아래는 제작 중에 쓴 미리보기이며, 저장이 정식판과 섞이지 않는다.
+
+마지막 미리보기: **https://rawcdn.githack.com/sys8994/honro/6860a9cda98ede55dc6d9cc46ece9a91819d1049/** (5차 · 2막 1~10장과 막 결말)
 
 처음 열면 주소 제공처의 안내 화면이 뜬다. **Open the page**를 누르면 게임이 열린다.
 

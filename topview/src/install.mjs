@@ -1,4 +1,4 @@
-import {actTwoPreview,fieldPreview} from './rebirth/options.mjs';
+import {fieldPreview} from './rebirth/options.mjs';
 import {assignment} from './monster-behavior.mjs';
 import {activeTargets,traceQuestGlyph,questDisplayColor} from './field-signals.mjs';
 import {bindQuestPlan,observeQuestFeedback,recallQuest,canRecallQuest,hasQuestPlan,questStartsDialogue,questArrival,questWitnessReceipt,currentQuest,questSnapshot,selectQuest} from './cte/quest-guidance.mjs';
@@ -35,8 +35,6 @@ const G=globalThis, product=G.HonroTopview;
 Object.assign(product,{hasQuestPlan,questStartsDialogue,questArrival,questWitnessReceipt,currentQuest,questSnapshot,selectQuest});
 product.partyIdentity=partyIdentity;
 const editorTestRuntime=product.cteEditorTest?await import('./cte/editor-playtest.mjs'):null;
-if(actTwoPreview(document.documentElement.dataset.honroPreview)&&campaign.has(11))
-  product.actTwo=(await import('./genesis/act2-start.mjs')).actTwoStart;
 const editorTestVersion=editorTestRuntime?.CTE_EDITOR_TEST;
 // The same descriptions feed the field HUD and the party skill list.
 const skills=G.HONRO_CORE.SKILLS;
@@ -414,7 +412,6 @@ product.resolveTitleRoute=async(app,kind)=>{
     import('./ui2-rest.mjs').catch(()=>{});
     return stills.prepareTitleStill();
   }};
-  if(kind==='act2')return {id:11,kind:'rest',prepare:()=>loadField(11,defaultVersion(11))};
   const ending=G.HonroActEndings.pending(app);
   if(ending)return {prepare:()=>ending.stillsVersion===1
     ?stills.prepareTitleStill(ending):G.HonroActEndings.preload(app,ending.stage)?.ready};

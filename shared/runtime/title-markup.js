@@ -27,9 +27,7 @@ function dssActions({progress,debugMode,splitLocked,loading}){
  const button=(label,action,disabled=false,primary=false)=>`<button type="button"${disabled?' disabled':''}${primary?' class="primary"':''} data-action="${action}"${action==='title-resume-choice'?' aria-haspopup="dialog"':''}>${label}</button>`;
  const newAction=debugMode?'debug-opening':progress?.recorded?'newgame':'rest';
  const resume=progress?.choose?'title-resume-choice':progress?.resume??'rest';
- // A G2 preview begins at act 2. A whole new journey stays in 설정 › 기록·관리.
- const first=G.HonroTopview?.actTwo?['2막 시작','act2-start',false]:['새 여정',newAction,debugMode&&splitLocked];
- return `<nav class="title-actions" aria-label="주 메뉴">${button(first[0],loading?'title-early-new':first[1],first[2],!progress?.recorded)}${button('이어하기',loading?'title-early-resume':resume,!progress?.recorded,!!progress?.recorded)}${button('설정',loading?'title-early-settings':'settings')}</nav>`;
+ return `<nav class="title-actions" aria-label="주 메뉴">${button('새 여정',loading?'title-early-new':newAction,debugMode&&splitLocked,!progress?.recorded)}${button('이어하기',loading?'title-early-resume':resume,!progress?.recorded,!!progress?.recorded)}${button('설정',loading?'title-early-settings':'settings')}</nav>`;
 }
 const inkDefs=`<defs><filter id="honro-title-ink" x="-1%" y="-1%" width="111%" height="102%" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="12 9" numOctaves="3" seed="13" result="weathered"/><feColorMatrix in="weathered" type="matrix" values=".6 0 0 0 .17 .6 0 0 0 .185 .58 0 0 0 .18 0 0 0 0 1"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs>`;
 function render(options){const {scene='',logo='',hanja='',debugMode=false,settingsIcon='',loading=false,dss=false}=options;
@@ -52,7 +50,6 @@ function mount(host,options){
          if(name!=='inert'&&!replacement.hasAttribute(name))button.removeAttribute(name);
        }
        for(const {name,value} of replacement.attributes)button.setAttribute(name,value);
-       if(button.textContent!==replacement.textContent)button.textContent=replacement.textContent;
      });
    }else actionsNode.outerHTML=(options.dss?dssActions:actions)(options);
    if(!options.dss)title.querySelectorAll('.top button[disabled]').forEach(button=>button.disabled=false);
