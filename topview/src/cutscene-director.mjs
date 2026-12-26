@@ -329,10 +329,9 @@ export class Director {
   actor(id){
     if(this.walking(id)){this.headings.delete(id);this.actors.delete(id);this.kept.delete(id);return false;}
     const state=this.actors.get(id),carried=this.carried(id);
-    const rest=this.card.id==='10-3b'&&id==='boss'&&this.index>=3?(this.index===3?ease(this.motionTime/1.14):1):0;
-    if(state)return {state:state.hold?{...state,pose:undefined}:state,time:this.motionTime,rest,carried};
+    if(state)return {state:state.hold?{...state,pose:undefined}:state,time:this.motionTime,rest:0,carried};
     const angle=this.headings.get(id);
-    return (angle!=null||rest>0||carried.length>0)&&{state:{angle,before:angle},time:this.motionTime,rest,carried};
+    return (angle!=null||carried.length>0)&&{state:{angle,before:angle},time:this.motionTime,rest:0,carried};
   }
 }
 

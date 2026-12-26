@@ -12,6 +12,7 @@ const files={
   'act1-07':()=>import('./scenes/07.mjs'),
   'act1-08':()=>import('./scenes/08.mjs'),
   'act1-09':()=>import('./scenes/09.mjs'),
+  'act1-10':()=>import('./scenes/10.mjs'),
 };
 
 // The same hook the pass above the inn uses (m1/pass-art.mjs).

@@ -116,6 +116,10 @@ function projectMap3Events(b,space){
   };
   const escortEvents=new Set(['road-pressure','sniper-seen','right-cliff','last-flight']);
   for(const event of b.honroEvents){
+    if(event.when?.near){
+      const {near:places,...rest}=event.when;
+      event.when={...rest,any:places.map(([id,metres])=>({region:region(event.id,id,metres*campaign.unitsPerMeter)}))};
+    }
     if(b.honroStage===1&&map.anchors[event.id]){
       delete event.when.progress;
       event.when.region=region(event.id,event.id,event.id==='ridge'?220:260);
@@ -151,6 +155,14 @@ function projectMap3Events(b,space){
     }
     // The crows come over the lip of the fall at whoever has crossed the water.
     if(b.honroStage===5&&event.id==='pine-flight-warning')event.when={region:region(event.id,'shoreShot',900)};
+    // What follows them up from the village comes over the south bank once either lot is
+    // reached; the crows come for whoever is out on the water, where nothing covers him.
+    if(b.honroStage===9){
+      if(event.id==='evac-beasts')Object.assign(event,{when:{any:['receiver-west','receiver-east'].map(id=>({region:region(event.id,id,900)}))},
+        warning:'남쪽 둑 너머에서 들린 짐승들이 올라온다.',text:'들린 짐승들이 남쪽 둑을 넘었다.'});
+      if(event.id==='evac-crows')Object.assign(event,{when:{any:[{region:region(event.id,'mirror',1100)},{region:region(event.id,'exit',900)}]},
+        warning:'절벽의 까마귀 떼가 물 위로 내려온다.',text:'까마귀 떼가 물 위로 내려왔다.'});
+    }
     if(Number.isInteger(campaign.eventRounds?.[event.id]))event.when={round:campaign.eventRounds[event.id],...(event.when.after?{after:event.when.after}:null)};
     const socket=b.honroStage===1&&event.id==='cart'?'cart-wave':event.id;
     const actions=map3SpawnActions(space,socket);
@@ -161,9 +173,10 @@ function projectMap3Events(b,space){
     }else event.action={type:'multi',actions};
   }
   if(b.honroStage===10){
-    // The old hounds are part of the bounded finale schedule on this map.
+    // Whoever comes near the post sees what is already on its way over the pass.
     const event=b.honroEvents.find(ev=>ev.id==='sodan-hounds');
-    if(event)event.action=null;
+    if(event)Object.assign(event,{action:null,when:{region:region(event.id,'sodan-binding',1000)},
+      warning:'동쪽 고개에서 들린 짐승들이 넘어온다.',text:'동쪽 고개로 넘어온 짐승들에게는 붉은 줄이 없다.'});
   }
 }
 

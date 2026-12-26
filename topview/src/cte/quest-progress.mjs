@@ -100,7 +100,7 @@ function objectivePhases(stage, field, settlementRounds, protectionTurns) {
       [one('binding','destroy',object('sodan-binding'))],
       [one('cooperation','cooperation',undefined,{name:'소단'})],
       [one('protect','guard',actor('boss'),{count:protectionTurns})],
-      [one('evacuate','evacuation',anchor('withdrawal'),{name:'아랫길 어귀',protect:[actor('boss')],count:4,partyLabel:'동행 셋과 소단이',safe:true})]
+      [one('evacuate','evacuation',anchor('withdrawal'),{name:'고개 어귀',protect:[actor('boss')],count:4,partyLabel:'동행 셋과 소단이',safe:true})]
     ];
     default:throw Error('등록되지 않은 캠페인 목표 유형 '+stage.objective);
   }

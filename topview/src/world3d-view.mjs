@@ -3,7 +3,7 @@ import {createHerd,firstBeasts} from './rebirth/m1/herd.mjs';
 import {sceneryMotion} from './world3d-scenery.mjs';
 import {openRenderer,worldResources,prepareDraws,reflectMaterial,compileView,pendingLinks} from './world3d-renderer.mjs';
 import * as encounterCamera from './encounter-camera.mjs';
-import {createCutsceneArt,loadCutsceneGate,withdrawalGateId} from './cutscene-art.mjs';
+import {createCutsceneArt} from './cutscene-art.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {buildWorldTerrain} from './world3d-terrain.mjs';
 import {buildWorldProps} from './world3d-props.mjs';
@@ -101,18 +101,17 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const finish=objectArt(query);
   const rebirth=await openRebirth(packet);
   const terrain=buildWorldTerrain(map,packet,landscape,art,spatial,undefined,dynamicProps,rebirth?.terrain);
-  const gate=loadCutsceneGate(base,map);
   const fall=waterEmitter(packet,spatial?.collision);
   const departureMeta=packet.campaign?.rest?.departure;
   const tavernTargets=departureMeta?.version===4?departureMeta.targets:null;
   const party=packet.campaign?.manifest?globalThis.HonroStageRules?.stageParty(packet.campaign.stage):null;
   const needed=battleModels(packet,party);
   let battleReady=!packet.campaign?.manifest;
-  const [propsReport,actorLibrary,projectileModels,gateModel,,forest]=await Promise.all([
-    gate.then(model=>buildWorldProps(map,props,terrain,finish,model&&withdrawalGateId,{shadows:true,animatedMounts:true,dynamicGroup:dynamicProps,
-      lanternId:tavernTargets?.lantern.id,artSet:rebirth?.props})),
+  const [propsReport,actorLibrary,projectileModels,,forest]=await Promise.all([
+    buildWorldProps(map,props,terrain,finish,null,{shadows:true,animatedMounts:true,dynamicGroup:dynamicProps,
+      lanternId:tavernTargets?.lantern.id,artSet:rebirth?.props}),
     loadWorldActors(base,finish,battleReady?needed:[],rebirth?.cast),
-    query.get('vfx')==='0'?null:loadFlightModels(),gate,terrain.ready,prepareForestCanopy(),
+    query.get('vfx')==='0'?null:loadFlightModels(),terrain.ready,prepareForestCanopy(),
   ]);
   const styles=map.meta.map3?Object.fromEntries(packet.connectors.map(link=>[link.id,link.finish??'off'])):undefined;
   const trim=!packet.cte&&packet.collision&&(styles||art?.materialFinish)
@@ -724,7 +723,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.actors3d=actorLibrary.create(this.actorGroup,terrain,projection,rebirth?.kit);
       rebirth?.pass?.gather?.(this.actors3d,false);
       this.marks3d=new WorldMarks(world,terrain,spatial);
-      if(map.meta.map3||map.meta.cteCampaign)this.cutsceneArt=createCutsceneArt(world,map,terrain,propsReport.placed,gateModel,propCutawayMaterial);
+      if(map.meta.map3||map.meta.cteCampaign)this.cutsceneArt=createCutsceneArt(world,map,terrain,propsReport.placed);
       this.diagnostics=new WorldBattleDiagnostics(world,packet);
       this.projectiles3d=departingShots??projectiles();
       this.projectiles3d.group.visible=true;

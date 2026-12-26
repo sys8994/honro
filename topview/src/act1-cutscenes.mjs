@@ -177,9 +177,64 @@ const turnedAway={eye:[57.6,14.4,6.9],look:[57.6,5.8,5.9],fov:54,put:[.62,.40],t
 const turnedRound={eye:[60.2,6.2,6.2],look:[57.5,8.4,6.0],fov:36,put:[.66,.28],to:{eye:[60.0,6.4,6.2],look:[57.5,8.4,6.0],fov:34},over:9};
 const whatFor={eye:[57.6,6.6,6.2],look:[59.2,9.9,5.95],fov:34,put:[.66,.28],to:{eye:[57.7,6.8,6.2],look:[59.2,9.9,5.95],fov:33},over:9};
 const oneStepOver={eye:[62.8,9.6,6.6],look:[57.4,5.8,5.8],fov:46,to:{eye:[62.2,10.2,6.7],look:[57.4,5.0,5.9],fov:44},over:10};
-const emptyYard={anchor:P('bier'),eye:[-2,13,2.5],look:[0,0,1.4],fov:55};
-const courtyard={anchor:P('ritual'),eye:[-7,43,10],look:[2,-8,8.2],fov:61};
-const knot={anchor:P('sodan'),eye:[-1.33,4.74,1.27],look:[.1,-.15,.6],fov:48};
+// 09 · the yard without wind
+const overTheRim={eye:[17.2, 92.8, 9.6],look:[33.4, 67, 14.2],fov:46,to:{eye:[18.4, 91.6, 9.7],look:[34.4, 66, 15.0],fov:43},over:6.5};
+const noWind={eye:[28.9, 83.7, 9.4],look:[27.4, 86.8, 9.05],fov:32,put:[.66,.29],to:{eye:[28.9, 83.7, 9.4],look:[27.4, 86.8, 9.05],fov:30},over:8};
+const allToOneTree={eye:[30.6, 85.0, 8.8],look:[44.6, 65.4, 17.6],fov:42,to:{eye:[31.2, 84.4, 8.8],look:[45.4, 64.2, 18.4],fov:39},over:9};
+const whatHeWasTold={eye:[29.0, 84.2, 9.4],look:[26.6, 87.2, 9.0],fov:36,put:[.66,.29],to:{eye:[29.0, 84.2, 9.4],look:[26.6, 87.2, 9.0],fov:34},over:8};
+const halfOfIt={eye:[26.7, 84.9, 9.3],look:[25.2, 87.9, 9.0],fov:34,put:[.66,.29],to:{eye:[26.7, 84.9, 9.3],look:[25.2, 87.9, 9.0],fov:32},over:8};
+const sixOfThem={eye:[25.4, 91.4, 10.4],look:[37.4, 76, 9.8],fov:36,put:[.62,.36],to:{eye:[25.4, 91.4, 10.4],look:[37.4, 76, 9.8],fov:34},over:8};
+const treeInTheWater={eye:[52.8, 62.6, 14.4],look:[54.6, 49.5, 6.4],fov:48,to:{eye:[52.8, 63.2, 14.9],look:[55.6, 40, 22],fov:54},over:6.5};
+const heThought={anchor:hero,eye:[1.3, -2.1, 1.7],look:[0, 0, 1.48],fov:33,put:[.64,.30],to:{eye:[1.3, -2.1, 1.7],look:[0, 0, 1.48],fov:31},over:8};
+const theyLookAtIt={eye:[53.6, 60.4, 14.0],look:[56.6, 46, 12.9],fov:40,put:[.62,.36],to:{eye:[53.6, 60.4, 14.0],look:[56.6, 46, 12.9],fov:38},over:8};
+const leaveThemBe={eye:[52.4, 49.2, 13.4],look:[49.2, 51.8, 13.1],fov:36,put:[.66,.29],to:{eye:[52.4, 49.2, 13.4],look:[49.2, 51.8, 13.1],fov:34},over:8};
+const intoTheRing={anchor:M('$trigger'),eye:[3.0, 4.6, 3.2],look:[0, 0, 0.2],fov:46,to:{eye:[2.6, 4.0, 2.8],look:[0, 0, 0.2],fov:43},over:4.2};
+const outOfTheDark={eye:[41.4, 24.2, 16.0],look:[36.8, 19.2, 16.3],fov:40,to:{eye:[40.6, 23.4, 16.0],look:[37.1, 19.5, 16.3],fov:36},over:4.6};
+const atHerDoor={eye:[39.9, 22.8, 16.4],look:[37.4, 19.8, 16.1],fov:34,put:[.66,.29],to:{eye:[39.9, 22.8, 16.4],look:[37.4, 19.8, 16.1],fov:32},over:8};
+const fromBelow={anchor:hero,eye:[1.5, -2.0, 1.7],look:[0, 0, 1.48],fov:33,put:[.64,.30],to:{eye:[1.5, -2.0, 1.7],look:[0, 0, 1.48],fov:31},over:8};
+const sheAsks={eye:[39.0, 22.5, 16.3],look:[37.4, 19.8, 16.15],fov:29,put:[.66,.29],to:{eye:[39.0, 22.5, 16.3],look:[37.4, 19.8, 16.15],fov:27},over:8};
+const untilYouSay={anchor:mage,eye:[1.5, -2.0, 1.75],look:[0, 0, 1.5],fov:33,put:[.64,.30],to:{eye:[1.5, -2.0, 1.75],look:[0, 0, 1.5],fov:31},over:8};
+const eitherSideOfIt={eye:[53.2, 77.0, 24.5],look:[53.6, 38, 12.5],fov:52,to:{eye:[53.2, 75.0, 23.8],look:[53.6, 38, 12.8],fov:49},over:5.4};
+const theEdgesFirst={eye:[35.2, 23.4, 16.2],look:[33.2, 26.6, 15.95],fov:34,put:[.66,.29],to:{eye:[35.2, 23.4, 16.2],look:[33.2, 26.6, 15.95],fov:32},over:8};
+const stayThere={eye:[35.2, 22.9, 16.4],look:[37.4, 19.8, 16.15],fov:34,put:[.66,.29],to:{eye:[35.2, 22.9, 16.4],look:[37.4, 19.8, 16.15],fov:32},over:8};
+const yourHands={eye:[37.1, 23.8, 15.7],look:[35.4, 26.9, 15.4],fov:32,put:[.66,.29],to:{eye:[37.1, 23.8, 15.7],look:[35.4, 26.9, 15.4],fov:30},over:8};
+const allAtOnce={eye:[35.5, 22.5, 16.5],look:[37.4, 19.8, 16.25],fov:33,put:[.66,.29],to:{eye:[35.5, 22.5, 16.5],look:[37.4, 19.8, 16.25],fov:31},over:8};
+const iDidNotSee={eye:[34.9, 23.6, 16.2],look:[33.2, 26.6, 15.95],fov:30,put:[.66,.29],to:{eye:[34.9, 23.6, 16.2],look:[33.2, 26.6, 15.95],fov:28},over:8};
+const orElse={eye:[34.0, 24.2, 15.4],look:[37.4, 19.8, 16.6],fov:42,put:[.64,.34],to:{eye:[34.0, 24.2, 15.4],look:[37.4, 19.8, 16.6],fov:40},over:8};
+const heldOut={eye:[40.6, 24.6, 16.1],look:[36.9, 22.4, 15.7],fov:40,to:{eye:[40.2, 24.3, 16.0],look:[36.9, 22.4, 15.7],fov:37},over:5};
+const fromTheBoy={eye:[37.8, 22.2, 15.9],look:[36.1, 24.6, 15.2],fov:33,put:[.66,.29],to:{eye:[37.8, 22.2, 15.9],look:[36.1, 24.6, 15.2],fov:31},over:8};
+const sheLooksAtIt={eye:[35.5, 22.5, 16.5],look:[37.4, 19.8, 16.25],fov:30,put:[.66,.29],to:{eye:[35.5, 22.5, 16.5],look:[37.4, 19.8, 16.25],fov:28},over:8};
+const noHands={eye:[35.5, 22.5, 16.5],look:[37.4, 19.8, 16.25],fov:32,put:[.66,.29],to:{eye:[35.5, 22.5, 16.5],look:[37.4, 19.8, 16.25],fov:30},over:8};
+const downToTheWater={eye:[48.0, 31.8, 13.5],look:[41.0, 24.6, 14.8],fov:40,to:{eye:[47.6, 32.2, 13.4],look:[42.2, 26.0, 14.2],fov:38},over:5};
+const overTheWater9={eye:[41.4, 39.6, 13.1],look:[50.4, 38.6, 14.2],fov:50,to:{eye:[42.6, 41.0, 13.2],look:[54.0, 41.4, 15.6],fov:48},over:10.5};
+const theyGoAfterHer={eye:[31.4, 31.4, 16.2],look:[50, 41.5, 13.4],fov:40,put:[.62,.36],to:{eye:[31.4, 31.4, 16.2],look:[50, 41.5, 13.4],fov:38},over:8};
+// 10 · the same water, some hours on
+const fromTheHill={eye:[13.4, 42.6, 21.0],look:[40, 42.6, 15.8],fov:50,to:{eye:[14.8, 42.2, 20.6],look:[50, 43, 15.2],fov:42},over:6.4};
+const roundTheRoot={eye:[46.6, 54.6, 15.4],look:[56.6, 43.2, 13.0],fov:42,put:[.62,.36],to:{eye:[46.6, 54.6, 15.4],look:[56.6, 43.2, 13.0],fov:40},over:8};
+const hisFace={anchor:hero,eye:[1.9, 1.2, 1.7],look:[0, 0, 1.48],fov:33,put:[.64,.30],to:{eye:[1.9, 1.2, 1.7],look:[0, 0, 1.48],fov:31},over:8};
+const oldFace={anchor:mage,eye:[1.9, 1.2, 1.75],look:[0, 0, 1.5],fov:33,put:[.64,.30],to:{eye:[1.9, 1.2, 1.75],look:[0, 0, 1.5],fov:31},over:8};
+const thePost={eye:[74.0, 51.8, 15.4],look:[81.2, 45.6, 13.9],fov:40,put:[.62,.34],to:{eye:[74.0, 51.8, 15.4],look:[81.2, 45.6, 13.9],fov:38},over:8};
+const allTheCords={eye:[53.9, 47.0, 13.7],look:[56.6, 43.4, 13.15],fov:32,put:[.66,.29],to:{eye:[53.9, 47.0, 13.7],look:[56.6, 43.4, 13.15],fov:30},over:8};
+const farBank={eye:[19.6, 43.0, 19.8],look:[80, 47.2, 13.4],fov:25,put:[.62,.36],to:{eye:[19.6, 43.0, 19.8],look:[80, 47.2, 13.4],fov:23},over:8};
+const postDown={eye:[85.0, 51.0, 15.6],look:[80.8, 45.6, 13.6],fov:46,to:{eye:[83.4, 52.4, 16.4],look:[70, 43, 16.5],fov:50},over:4.2};
+const intoTheWest={eye:[31.0, 38.4, 18.0],look:[27, 33.8, 15.8],fov:42,put:[.62,.36],to:{eye:[31.0, 38.4, 18.0],look:[27, 33.8, 15.8],fov:40},over:8};
+const overTheCliff={eye:[69.0, 41.0, 15.6],look:[80, 25.5, 21.4],fov:48,put:[.64,.30],to:{eye:[69.0, 41.0, 15.6],look:[80, 25.5, 21.4],fov:46},over:8};
+const onTheWestBank={eye:[37.6, 44.4, 16.4],look:[29.8, 40.4, 16.6],fov:42,put:[.64,.36],to:{eye:[37.6, 44.4, 16.4],look:[29.8, 40.4, 16.6],fov:40},over:8};
+const sheHears={eye:[59.6, 46.8, 13.7],look:[56.6, 43.4, 13.15],fov:32,put:[.66,.29],to:{eye:[59.6, 46.8, 13.7],look:[56.6, 43.4, 13.15],fov:30},over:8};
+const allTheWater={eye:[50, 64, 27],look:[56, 42, 12.5],fov:54,to:{eye:[50, 64, 27],look:[56, 42, 12.5],fov:52},over:8};
+const lettingGo={eye:[46.8, 55.4, 14.4],look:[56, 41, 15.0],fov:50,to:{eye:[44.6, 59.4, 17.2],look:[56.4, 38.6, 18.6],fov:60},over:9.4};
+const emptyHands={eye:[53.9, 47.0, 13.7],look:[56.6, 43.4, 13.2],fov:32,put:[.66,.29],to:{eye:[53.9, 47.0, 13.7],look:[56.6, 43.4, 13.2],fov:30},over:8};
+const theWayOut={eye:[84.6, 51.0, 16.8],look:[95.8, 48.6, 15.0],fov:42,put:[.62,.36],to:{eye:[84.6, 51.0, 16.8],look:[95.8, 48.6, 15.0],fov:40},over:8};
+const bareTree={eye:[84, 26.5, 22.5],look:[56.5, 38.4, 16.8],fov:44,to:{eye:[84.8, 26.2, 22.8],look:[56.5, 38.4, 17.4],fov:41},over:7.2};
+const outsideTheGate={eye:[111.3, 54.0, 11.35],look:[113.4, 55.4, 11.1],fov:36,put:[.66,.29],to:{eye:[111.3, 54.0, 11.35],look:[113.4, 55.4, 11.1],fov:34},over:8};
+const mayI={eye:[116.0, 59.9, 11.0],look:[114.4, 57.4, 11.05],fov:34,put:[.66,.29],to:{eye:[116.0, 59.9, 11.0],look:[114.4, 57.4, 11.05],fov:32},over:8};
+const stoodWithYou={eye:[114.9, 60.0, 10.9],look:[116.4, 57.6, 10.5],fov:36,put:[.66,.29],to:{eye:[114.9, 60.0, 10.9],look:[116.4, 57.6, 10.5],fov:34},over:8};
+const sitDown={eye:[115.4, 60.4, 11.0],look:[113.2, 58.9, 11.05],fov:34,put:[.66,.29],to:{eye:[115.4, 60.4, 11.0],look:[113.2, 58.9, 11.05],fov:32},over:8};
+const besideHer10={eye:[116.7, 61.0, 11.0],look:[113.9, 58.1, 10.1],fov:42,to:{eye:[116.4, 60.7, 10.8],look:[113.9, 58.1, 10.1],fov:39},over:4.4};
+const fromTheFall={eye:[115.3, 59.95, 10.8],look:[113.2, 58.9, 10.85],fov:36,put:[.66,.29],to:{eye:[115.3, 59.95, 10.8],look:[113.2, 58.9, 10.85],fov:34},over:8};
+const herOwn={eye:[115.75, 59.5, 10.8],look:[114.4, 57.4, 10.85],fov:36,put:[.66,.29],to:{eye:[115.75, 59.5, 10.8],look:[114.4, 57.4, 10.85],fov:34},over:8};
+const oneByOne={eye:[115.4, 59.0, 10.7],look:[114.4, 57.4, 10.5],fov:34,to:{eye:[115.35, 58.9, 10.65],look:[114.4, 57.4, 10.48],fov:30},over:8};
+const oneIsHis={eye:[116.7, 61.0, 11.0],look:[113.9, 58.1, 10.2],fov:42,put:[.62,.36],to:{eye:[118.9, 63.6, 12.8],look:[113.9, 57.0, 10.8],fov:46},over:9};
 
 // Whoever comes to hold those hands: both of them first, then the face of the
 // one who has just got them back. What is asked after that is asked there too.
@@ -431,7 +486,7 @@ export const act1Cutscenes={
     {at:7,shot:shot([A('resident-1')],1,{cut:true,view:theCarpenter}),gate:.7},
     {at:8,shot:shot([mage],1,{cut:true,view:anotherSoul}),acts:[act(mage,hero,'testify'),act(hero,mage)]},
     {at:9,shot:shot([A('resident-1')],1,{cut:true,view:inTheirTeeth}),gate:.8},
-    {at:10,shot:shot([A('resident-3')],1,{cut:true,view:underTheRock}),after:2.4,next:shot([A('resident-2')],1,{cut:true,view:overTheWater}),acts:[act(hero,A('resident-3'),'point')]}
+    {at:10,shot:shot([A('resident-3')],1,{cut:true,view:underTheRock}),after:2.4,next:shot([A('resident-2')],1,{cut:true,view:overTheWater9}),acts:[act(hero,A('resident-3'),'point')]}
   ]},
   '07-1':rescue(1,'덕수',P('supply-jars')),
   '07-2':rescue(2,'월이',P('hearth')),
@@ -490,51 +545,107 @@ export const act1Cutscenes={
     {at:10,shot:shot([mage],1,{cut:true,view:whatFor}),acts:[act(mage,exit)]},
     {at:11,shot:shot([exit],1,{cut:true,view:oneStepOver})}
   ]},
+  '09-3':{stage:9,source:'9.story',beats:[
+    {at:0,shot:shot([P('start')],1,{cut:true,view:overTheRim})},
+    {at:1,shot:shot([hero],1,{cut:true,view:noWind}),acts:[act(hero,P('well'))]},
+    {at:2,shot:shot([P('well')],1,{cut:true,view:allToOneTree})},
+    {at:3,shot:shot([hero],1,{cut:true,view:whatHeWasTold}),acts:[act(hero,mage)]},
+    {at:4,shot:shot([mage],1,{cut:true,view:halfOfIt}),acts:[act(mage,P('well'),'staffSet')]},
+    {at:5,shot:shot([P('well')],1,{cut:true,view:sixOfThem}),acts:[act(knight,P('well'),'point')]}
+  ]},
+  '09-4':{stage:9,source:'9.events.two-trees',beats:[
+    {at:0,shot:shot([P('mirror')],1,{cut:true,view:treeInTheWater})},
+    {at:1,shot:shot([hero],1,{cut:true,view:heThought}),acts:[act(hero,P('exit'))]},
+    {at:2,shot:shot([P('mirror')],1,{cut:true,view:theyLookAtIt})},
+    {at:3,shot:shot([P('mirror')],1,{cut:true,view:leaveThemBe})}
+  ]},
   '09-1':{stage:9,source:'9.sodan-first-receiver',extra:Array.from({length:6},(_,i)=>`sodan-first-receiver.turn-${i}`),staging:'act1-sodan-first-receiver-v1',beats:[
-    {at:-4,shot:shot([M('$trigger')],1.01)},
-    {at:-3,shot:shot([sodan,P('sodan')],1.04,{cut:true,track:true}),gate:.6},
-    {at:-2,shot:shot([sodan,P('sodan')],1.04,{track:true})},
-    {at:-1,acts:[act(sodan,M('$trigger'),'brace')],gate:.85},
-    {at:0,shot:shot([sodan,P('sodan')],1.17,{near:8,view:knot}),acts:[act(sodan,M('$trigger'),'brace')],gate:.85},
-    {at:3,acts:[act(sodan,M('$trigger'),'recover')]}
+    {at:0,shot:shot([M('$trigger')],1,{cut:true,view:intoTheRing})},
+    {at:1,shot:shot([P('sodan')],1,{cut:true,view:outOfTheDark})},
+    {at:2,shot:shot([P('sodan')],1,{cut:true,view:atHerDoor}),acts:[act(sodan,M('$trigger'),'brace')]},
+    {at:3,shot:shot([hero],1,{cut:true,view:fromBelow}),acts:[act(hero,sodan)]},
+    {at:4,shot:shot([P('sodan')],1,{cut:true,view:sheAsks})},
+    {at:5,shot:shot([hero],1,{cut:true,view:fromBelow}),acts:[act(hero,sodan)]},
+    {at:6,shot:shot([P('sodan')],1,{cut:true,view:atHerDoor}),acts:[act(sodan,M('$trigger'),'brace')]},
+    {at:7,shot:shot([mage],1,{cut:true,view:untilYouSay}),acts:[act(mage,sodan,'bowHead')]}
   ]},
-  '09-2':{stage:9,source:'9.outro',staging:'act1-sodan-upper-yard-departure-v1',when:b=>b.phase==='won',beats:[
-    {at:-1,shot:shot([sodan,west,east],.85,{near:25})},
-    {at:0,shot:shot([sodan,west,east],.84,{near:28}),acts:[act(mage,sodan,'staffSet')]},
-    {at:1,shot:shot([sodan,P('sodan')],1.15,{near:11,view:knot}),acts:[act(sodan,west,'recover')],gate:1.15},
-    {at:3,acts:[act(sodan,mage,'brace')]},
-    {at:5,acts:[act(sodan,exit,'brace'),act(hero,sodan,'bowLow')]},
-    {at:20,shot:shot([sodan,exit],.96,{near:17,track:true}),acts:[act(sodan,exit,'guard')]},
-    {at:22,shot:shot([exit,sodan],.89,{near:14}),gate:.9}
+  // Its rows are counted by the scene too: rebirth/act1/scenes/09.mjs `GIFT`.
+  '09-2':{stage:9,source:'9.outro',when:b=>b.phase==='won',beats:[
+    {at:0,shot:shot([P('mirror')],1,{cut:true,view:eitherSideOfIt})},
+    {at:1,shot:shot([mage],1,{cut:true,view:theEdgesFirst}),acts:[act(mage,sodan)]},
+    {at:2,shot:shot([P('sodan')],1,{cut:true,view:stayThere}),acts:[act(sodan,hero,'brace')]},
+    {at:3,shot:shot([hero],1,{cut:true,view:yourHands}),acts:[act(hero,sodan)]},
+    {at:4,shot:shot([P('sodan')],1,{cut:true,view:allAtOnce})},
+    {at:5,shot:shot([mage],1,{cut:true,view:iDidNotSee}),acts:[act(mage,sodan,'bowHead',0,{hold:true})]},
+    {at:6,shot:shot([P('sodan')],1,{cut:true,view:orElse}),acts:[act(sodan,hero,'brace')]},
+    {at:7,shot:shot([P('sodan')],1,{cut:true,view:heldOut})},
+    {at:8,shot:shot([hero],1,{cut:true,view:fromTheBoy}),acts:[act(hero,sodan,'reach',0,{rest:1,hold:true})]},
+    {at:9,shot:shot([P('sodan')],1,{cut:true,view:sheLooksAtIt})},
+    {at:10,shot:shot([P('sodan')],1,{cut:true,view:noHands})},
+    {at:11,shot:shot([hero],1,{cut:true,view:fromTheBoy})},
+    {at:12,shot:shot([P('sodan')],1,{cut:true,view:downToTheWater})},
+    {at:13,shot:shot([sodan],1,{cut:true,view:overTheWater9})},
+    {at:14,shot:shot([knight],1,{cut:true,view:theyGoAfterHer}),acts:[act(knight,P('exit'))]}
   ]},
-  '10-1':{stage:10,source:'10.story',distantDialogue:{pair:[hero,boss],through:3,anchor:P('ritual'),establish:courtyard},when:b=>!b.honroState.sodanCoop,beats:[
-    {at:0,shot:shot([boss,west,east],.83,{near:28,view:courtyard}),acts:[act(hero,boss,'bowLow')],gate:1.0},
-    {at:1,shot:shot([boss,P('ritual')],1.16),acts:[act(boss,hero,'brace')],gate:1.15},
-    {at:4,acts:[act(mage,boss,'staffSet')]},
-    {at:5,shot:shot([outer,P('outerEast')],.91,{near:12,cut:true}),acts:[act(knight,outer,'point')]}
+  '10-1':{stage:10,source:'10.story',when:b=>!b.honroState.sodanCoop,beats:[
+    {at:0,shot:shot([P('start')],1,{cut:true,view:fromTheHill})},
+    {at:1,shot:shot([boss],1,{cut:true,view:roundTheRoot})},
+    {at:2,shot:shot([hero],1,{cut:true,view:hisFace}),acts:[act(hero,boss)]},
+    {at:3,shot:shot([outer],1,{cut:true,view:thePost})},
+    {at:4,shot:shot([boss],1,{cut:true,view:allTheCords}),acts:[act(boss,hero,'brace')]},
+    {at:5,shot:shot([hero],1,{cut:true,view:hisFace}),acts:[act(hero,boss)]},
+    {at:6,shot:shot([outer],1,{cut:true,view:farBank}),acts:[act(knight,outer,'point')]}
   ]},
   '10-2a':{stage:10,source:'10.cooperation',when:b=>b.honroState.sodanBinding?.phase==='offering',beats:[
-    {at:0,shot:shot([outer],1.05),acts:[act(boss,outer,'brace')],after:1.0,next:shot([boss,P('ritual')],1.21,{cut:true}),gate:1.6},
-    {at:2,shot:shot([boss,west,east],.88,{near:28}),acts:[act(mage,west,'staffSet')]},
-    {at:4,shot:shot([boss,P('ritual')],1.16),acts:[act(boss,mage,'recover')],gate:1.2}
+    {at:0,shot:shot([outer],1,{cut:true,view:postDown})},
+    {at:1,shot:shot([boss],1,{cut:true,view:allTheCords}),acts:[act(boss,outer,'brace')]},
+    {at:2,shot:shot([west],1,{cut:true,view:intoTheWest})},
+    {at:3,shot:shot([boss],1,{cut:true,view:allTheCords})},
+    {at:4,shot:shot([hero],1,{cut:true,view:hisFace}),acts:[act(hero,boss)]},
+    {at:5,shot:shot([boss],1,{cut:true,view:allTheCords}),acts:[act(boss,mage,'release')]}
   ]},
   '10-2b':{stage:10,source:'10.cooperationDefense',reinforcement:true,when:b=>b.honroState.sodanCoop&&b.honroState.sodanBreach?.units.length>0,beats:[
-    {at:0,shot:shot([A('$breachEast'),P('eastHall')],.83,{near:18}),acts:[act(knight,P('eastHall'),'guard')],gate:1.45},
-    {at:1,shot:shot([A('$breachWest'),P('westHall')],.84,{near:18,cut:true}),gate:1.10},
-    {at:2,shot:shot([boss,P('ritual')],1.11,{cut:true}),acts:[act(boss,P('eastHall'),'brace')],gate:1.25},
-    {at:4,shot:shot([boss,west,east],.85,{near:24}),acts:[act(hero,P('eastHall'),'guard'),act(mage,boss,'staffSet')]}
+    {at:0,shot:shot([east],1,{cut:true,view:overTheCliff})},
+    {at:1,shot:shot([P('westHall')],1,{cut:true,view:onTheWestBank})},
+    {at:2,shot:shot([boss],1,{cut:true,view:sheHears}),acts:[act(boss,P('eastHall'),'brace')]},
+    {at:3,shot:shot([boss],1,{cut:true,view:allTheCords})},
+    {at:4,shot:shot([hero],1,{cut:true,view:hisFace}),acts:[act(hero,boss)]},
+    {at:5,shot:shot([boss],1,{cut:true,view:allTheWater})}
   ]},
+  '10-4':{stage:10,source:'10.finaleMidpoint',beats:[
+    {at:0,shot:shot([boss],1,{cut:true,view:allTheCords}),acts:[act(boss,P('start'),'brace')]},
+    {at:1,shot:shot([hero],1,{cut:true,view:hisFace}),acts:[act(hero,boss)]},
+    {at:2,shot:shot([boss],1,{cut:true,view:allTheCords})},
+    {at:3,shot:shot([mage],1,{cut:true,view:oldFace}),acts:[act(mage,boss)]}
+  ]},
+  // The scene lets the last cord go, and the leaves, by this card: rebirth/act1/scenes/10.mjs.
   '10-3a':{stage:10,source:'stage10-east-gate-retreat',when:b=>b.honroState.coopHold>=6&&b.honroState.sodanWithdrawal?.phase==='escape',beats:[
-    {at:0,shot:shot([boss,P('ritual')],1.16),acts:[act(boss,exit,'release')],gate:1.55},
-    {at:1,shot:shot([exit,P('eastHall')],.9,{near:18,cut:true}),acts:[act(knight,exit,'point')],gate:1.4}
+    {at:0,shot:shot([boss],1,{cut:true,view:lettingGo}),acts:[act(boss,P('start'),'release')]},
+    {at:1,shot:shot([boss],1,{cut:true,view:emptyHands}),acts:[act(boss,P('start'),'release')]},
+    {at:2,shot:shot([exit],1,{cut:true,view:theWayOut}),acts:[act(knight,exit,'point')]}
   ]},
+  // Its rows are counted by the scene too: `SOCKS`, `GIFT`.
   '10-3b':{stage:10,source:'10.outro',when:b=>b.phase==='won'&&b.honroState.sodanWithdrawal?.phase==='safe',beats:[
-    {at:-1,shot:shot([P('$gate'),exit],.88,{near:16,cut:true})},
-    {at:0,shot:shot([boss,hero,P('$gate')],1.08,{near:13}),acts:[act(boss,P('$gate'),'resolve')],gate:.85},
-    {at:3,shot:shot([boss,hero],1.2,{near:7}),acts:[act(boss,hero,'exhausted'),act(knight,P('$gate'),'guard')],gate:1.25},
-    {at:5,acts:[act(hero,boss,'bowLow'),act(boss,hero,'bowHead')]},
-    {at:9,shot:shot([P('$gate'),P('eastHall')],.88,{near:17,cut:true}),acts:[act(knight,P('eastHall'),'point')]},
-    {at:13,shot:shot([boss,hero,mage],1.17,{near:9,cut:true}),acts:[act(boss,hero,'recover')]},
-    {at:15,acts:[act(boss,hero,'exhausted')],gate:1.6}
+    {at:-1,shot:shot([exit],1,{cut:true,view:bareTree})},
+    {at:0,shot:shot([exit],1,{cut:true,view:bareTree})},
+    {at:1,shot:shot([knight],1,{cut:true,view:outsideTheGate})},
+    {at:2,shot:shot([boss],1,{cut:true,view:mayI}),acts:[act(boss,mage)]},
+    {at:3,shot:shot([mage],1,{cut:true,view:stoodWithYou}),acts:[act(mage,boss)]},
+    {at:4,shot:shot([boss],1,{cut:true,view:mayI}),acts:[act(boss,mage,'exhausted')]},
+    {at:5,shot:shot([hero],1,{cut:true,view:sitDown}),acts:[act(hero,boss)]},
+    {at:6,shot:shot([boss],1,{cut:true,view:besideHer10}),acts:[act(boss,hero,'exhausted',0,{rest:1,hold:true}),act(hero,boss,'reach',0,{rest:1,hold:true})]},
+    {at:7,shot:shot([hero],1,{cut:true,view:fromTheFall})},
+    {at:8,shot:shot([boss],1,{cut:true,view:herOwn})},
+    {at:9,shot:shot([boss],1,{cut:true,view:herOwn}),acts:[act(boss,hero,'bowHead',0,{rest:1,hold:true})]},
+    {at:10,shot:shot([hero],1,{cut:true,view:fromTheFall})},
+    {at:11,shot:shot([boss],1,{cut:true,view:herOwn})},
+    {at:12,shot:shot([knight],1,{cut:true,view:outsideTheGate}),acts:[act(knight,boss)]},
+    {at:13,shot:shot([mage],1,{cut:true,view:stoodWithYou})},
+    {at:14,shot:shot([hero],1,{cut:true,view:fromTheFall})},
+    {at:15,shot:shot([boss],1,{cut:true,view:herOwn})},
+    {at:16,shot:shot([hero],1,{cut:true,view:fromTheFall})},
+    {at:17,shot:shot([boss],1,{cut:true,view:oneByOne})},
+    {at:18,shot:shot([hero],1,{cut:true,view:fromTheFall}),acts:[act(hero,boss,'reach',0,{rest:1,hold:true})]},
+    {at:19,shot:shot([boss],1,{cut:true,view:oneIsHis}),acts:[act(boss,hero,'reach',0,{rest:1,hold:true})]}
   ]}
 };

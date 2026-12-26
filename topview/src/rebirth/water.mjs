@@ -91,7 +91,7 @@ const stirred=count=>`
 const reflected=`
           vec4 seen=rbGlassAt*vec4(vRbAt,1.);
           vec2 pull=(viewMatrix*vec4(rbTilt.x,0.,rbTilt.y,0.)).xy;
-          vec3 glass=texture2D(rbGlass,seen.xy/seen.w+vec2(-pull.x,pull.y)*.42).rgb;
+          vec3 glass=texture2D(rbGlass,seen.xy/seen.w+vec2(pull.x,pull.y)*.42).rgb;
           float along=1.-saturate(dot(normalize(vViewPosition),normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz)));
           reflectedLight.indirectSpecular=glass*mix(.46,.94,pow(along,2.2));reflectedLight.directSpecular*=.12;`;
 

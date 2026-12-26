@@ -46,7 +46,7 @@ export function createMere({level,at,half}){
       lens.lookAt(eye.x+look.x,2*level-eye.y-look.y,eye.z+look.z);
       lens.near=camera.near;lens.far=camera.far;lens.fov=camera.fov;lens.aspect=camera.aspect;lens.layers.mask=camera.layers.mask;
       lens.updateMatrixWorld(true);lens.projectionMatrix.copy(camera.projectionMatrix);lens.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
-      glass.rbGlassAt.value.set(-.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(lens.projectionMatrix).multiply(lens.matrixWorldInverse);
+      glass.rbGlassAt.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(lens.projectionMatrix).multiply(lens.matrixWorldInverse);
       // Nothing below the surface may come between.
       plane.set(new Vector3(0,1,0),-(level-.03)).applyMatrix4(lens.matrixWorldInverse);
       clip.set(plane.normal.x,plane.normal.y,plane.normal.z,plane.constant);

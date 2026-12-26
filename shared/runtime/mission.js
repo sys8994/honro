@@ -11,12 +11,12 @@ const MAP3_FINALE=[
 // cap that silently dropped late waves while far, idle groups survived.
 // The event line names only the groups that actually entered the field.
 const MAP3_FINALE_LINES={
- 'finale-west':'서쪽 받이진 길로 짐승이 의식으로 달려든다.',
- 'finale-east':'동쪽 마당 위로 까마귀가 몰려온다.',
- 'finale-east:3':'박쥐가 동쪽 마당에서 날아든다.',
- 'finale-lower':'동쪽 받이진 쪽에서 새로운 무리가 의식으로 달려든다.',
- 'finale-high':'까마귀 떼가 의식 위로 내려앉으려 한다.',
- 'finale-tail':'동쪽 마당 끝, 아랫길로 내려가는 어귀를 짐승들이 막아섰다.'
+ 'finale-west':'서쪽 둑에서 짐승들이 소단에게 달려든다.',
+ 'finale-east':'동쪽 벼랑 위로 까마귀가 몰려온다.',
+ 'finale-east:3':'동쪽 벼랑에서 박쥐가 날아든다.',
+ 'finale-lower':'남쪽 둑을 넘어 새로운 무리가 달려든다.',
+ 'finale-high':'북쪽 절벽에서 까마귀 떼가 내려온다.',
+ 'finale-tail':'동쪽 고개 어귀를 짐승들이 막아섰다.'
 };
 const waveSlot=u=>u.honroContributionId?.match(/^wave:(.+)\/\d+:\d+$/)?.[1];
 function rush(app,index){
@@ -43,7 +43,7 @@ function rush(app,index){
  app.event(slots.map(slot=>MAP3_FINALE_LINES[slot+':'+due]??MAP3_FINALE_LINES[slot]).filter(Boolean).join(' ')||'새로운 무리가 들어온다.');
  return true;
 }
-function finaleSites(b){const a=b.honroMapAnchors||{},site=(id,key,fraction,label)=>{const p=a[key]||{x:b.width*fraction};return{id,label,x:p.x,y:G.HonroWorld.top(b,p.x,p.y,p.support),support:p.support};};return[site('west','westHall',.33,'서쪽 전각'),site('east','eastHall',.71,'동쪽 전각')];}
+function finaleSites(b){const a=b.honroMapAnchors||{},site=(id,key,fraction,label)=>{const p=a[key]||{x:b.width*fraction};return{id,label,x:p.x,y:G.HonroWorld.top(b,p.x,p.y,p.support),support:p.support};};return[site('west','westHall',.33,'서쪽 둑'),site('east','eastHall',.71,'동쪽 고개')];}
 function ritualPosition(b,sodan){const a=b.honroMapAnchors?.ritual||{x:b.width*.5,y:sodan.spawnY||sodan.y};return G.HonroTerrain.place(b,sodan,{x:a.x,y:G.HonroWorld.top(b,a.x,a.y,a.support),flying:false,maxDistance:160,clearance:12});}
 // The cooperating medium is the authored ally kind at the same level, not a hero build.
 function channeler(b,sodan,position,fraction){sodan.loadout=[...G.HONRO_CORE.monsterKind('npc-sodan').skills];G.HONRO_CORE.applyMonsterStats(sodan,'npc-sodan',sodan.level);

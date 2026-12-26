@@ -10,11 +10,11 @@ function exit(b){const p=b.honroMapAnchors?.exit||(b.honroMarkers||[]).find(m=>m
 // can still act presses them, the road to the 동쪽 외문 is open; the gate and
 // its closing belong to the outro. The gate stays where 09/10 placed it.
 const RALLY_METERS=6;
-function rally(b){const p=b.honroTopview&&b.honroMapAnchors?.withdrawal;return p?{...p,id:'sodan-safe-exit',kind:'exit',label:'아랫길 어귀'}:null;}
+function rally(b){const p=b.honroTopview&&b.honroMapAnchors?.withdrawal;return p?{...p,id:'sodan-safe-exit',kind:'exit',label:'고개 어귀'}:null;}
 function destination(b){return rally(b)||exit(b);}
 function members(b){return partyIds.map(id=>b.units.find(u=>u.id===id)).filter(u=>alive(u)&&!u.airborne&&!u.jumping);}
 function standing(b,goal=destination(b)){
- if(goal.label==='아랫길 어귀'&&G.HonroTopview?.rallyState)return G.HonroTopview.rallyState(b,goal,members(b),RALLY_METERS);
+ if(goal.label==='고개 어귀'&&G.HonroTopview?.rallyState)return G.HonroTopview.rallyState(b,goal,members(b),RALLY_METERS);
  return {inside:progress(b,goal),total:partyIds.length,threats:[]};
 }
 function gate(b,goal=exit(b)){const x=goal.x-125;return{x,y:G.HonroWorld.top(b,x,goal.y,goal.support)};}
@@ -23,9 +23,10 @@ function progress(b,goal=exit(b)){const door=gate(b,goal);return partyIds.filter
 function needsWholeParty(b){return ready(b)&&!['withdrawing','safe'].includes(memory(b)?.phase);}
 function failure(b){return needsWholeParty(b)&&partyIds.some(id=>!alive(b.units.find(u=>u.id===id)))?'동쪽 외문으로 피하기 전에 동행을 잃었다.':null;}
 const escapeLines=[
- ['소단','됐어요! 매듭은 다 풀었어요. 이제 저도 움직일 수 있어요.'],
- ['휘겸','동쪽 외문으로 갑시다. 아랫길 어귀만 뚫으면 문까지 막을 것이 없소. 소단, 우리 뒤에 붙으시오. 네 사람 다 건너오면 내가 문을 닫겠소.']
-].map(([who,text],i)=>[who,text,{kind:'character',storyId:'stage10-east-gate-retreat',rowId:'stage10-east-gate-retreat:'+i,storyTitle:'동쪽 외문으로'}]);
+ ['서술','',{kind:'narration',silent:9.5}],
+ ['소단','……다 풀었어요.',{portraitExpression:'emotion.relief'}],
+ ['휘겸','동쪽 고개로 빠집시다. 고개 어귀만 뚫으면 외문까지 막을 것이 없소. 소단, 우리 뒤에 붙으시오.']
+].map(([who,text,more],i)=>[who,text,{kind:'character',storyId:'stage10-east-gate-retreat',rowId:'stage10-east-gate-retreat:'+i,storyTitle:'동쪽 외문으로',...more}]);
 function memory(b){return b.honroState?.sodanWithdrawal;}
 
 function tick(app,dt=0){const e=app.engine,b=e.b;if(['won','lost'].includes(b.phase))return;
@@ -69,15 +70,6 @@ function complete(b){return !!memory(b)&&memory(b).phase==='safe';}
 // Derive this from the live dialogue so finish/skip/reload never leave a flag behind.
 function worldOutroDialogue(app){const b=app?.engine?.b,d=app?.dialogue;return !!(active(b)&&b.phase==='won'&&memory(b)?.worldOutro===2&&app.screen==='battle'&&d?.after==='outcome'&&d.lines?.[d.index]?.[2]?.camera?.id==='10:safe-exit');}
 function outro(b,lines){if(!active(b)||b.phase!=='won')return lines;
- if(memory(b)?.version>=2){
-  const atGate=[
-   ['소단',/이제.*(?:놔도|놓아도).*돼요/, '문은…… 닫혔어요?'],
-   ['담허',/^(?:그래, 묶여 있던 혼은|천천히 펴보게)/, '닫혔네. 혼은 양옆 진이 받아 갔고. 아까 그 나무가 살아 있는 진목 노릇을 한 게야. 이제 손가락에 힘 빼고 천천히 펴 보게.'],
-   ['휘겸',/^뒤(?:쫓아 오는|따르는) 기척은/, '빗장을 걸었소. 내가 문 곁에 있을 테니 앉아서 숨부터 돌리시오.'],
-   ['휘겸',/^(?:동쪽 외문이오\.|새 무리는 동쪽 외문을 넘어왔소)/, '이 문으로 넘어왔소. 짐승들 발목에 북쪽 산길의 붉은 진흙이 묻어 있었소.']
-  ];
-  lines=lines.map(row=>{const entry=atGate.find(([who,pattern])=>who===row[0]&&pattern.test(row[1]));return entry?[row[0],entry[2],{...row[2],sodanGateLine:true}]:row;});
- }
  if(b.honroNarrativeRevision!==1)return lines;
  // In-flight campaigns own a frozen narrative snapshot. Project only the five
  // approved old phrases into the safe outro; keep its cursor, metadata and all

@@ -28,7 +28,7 @@ function kindOf(o){
 }
 
 // 자리: a rush mat with its corners worn through, and a quilt nobody has folded.
-function bedding(){
+function bedding(folded){
   const m=new Model(),slab=(name,W,L,at,turn,rise,tone,nu=9,nv=14,lift=()=>0)=>{
     const c=Math.cos(turn),s=Math.sin(turn),grid=[];
     for(const back of [0,1])for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){
@@ -39,13 +39,15 @@ function bedding(){
     for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=j*row+i;m.face(name,grid[a],grid[a+row],grid[a+row+1],grid[a+1]);m.face(name,grid[one+a],grid[one+a+1],grid[one+a+row+1],grid[one+a+row]);}
   };
   slab('HR_weave',.86,1.66,[0,0,.012],.06,.016,[.74,.64,.44]);
-  slab('HR_hemp',.80,.94,[.03,.36,.040],.16,.052,[.17,.21,.31],14,16,(u,v)=>.050*Math.max(0,Math.sin(u*4.1+v*2.2))*(1-u*u*.6)+.035*Math.sin(v*6+u*2)**2);
+  // The second night it has been put away.
+  if(folded){for(let k=0;k<3;k++)slab('HR_hemp',.62-.02*k,.44-.02*k,[.02,.52,.030+.052*k],.05+.03*k,.050,[.17,.21,.31],9,8,(u,v)=>.012*Math.sin(u*3+k*2)*(1-v*v));}
+  else slab('HR_hemp',.80,.94,[.03,.36,.040],.16,.052,[.17,.21,.31],14,16,(u,v)=>.050*Math.max(0,Math.sin(u*4.1+v*2.2))*(1-u*u*.6)+.035*Math.sin(v*6+u*2)**2);
   slab('HR_hemp',.76,.20,[.0,-.10,.078],.13,.040,[.62,.58,.50],12,4,(u,v)=>.030*Math.sin(u*5+1)**2);
   return m;
 }
 
 // `night` 9 or 10: what differs between the two is the scene's own affair; here only the places are the same.
-export function createYard({packet,props,look,ground,land,kit},wood,{hands=null}={}){
+export function createYard({packet,props,look,ground,land,kit},wood,{hands=null,folded=false}={}){
   const {local,eave}=ties(packet),anchors=packet.campaign?.manifest?.anchors??{},site=id=>{let v=anchors[id];while(typeof v==='string')v=anchors[v];return v;};
   const group=new THREE.Group(),binder=kit?.binder,mere=createMere(land.mere),spot=packet.placements.find(p=>p.id===ID);group.name='REBIRTH 윗마당';
   const lamp=createGlow({size:[.62,.62],core:.09,power:.42,intensity:5}),souls=Object.keys(SEALS).map(()=>[0,1,2].map(()=>createGlow({size:[.46,.60],color:[.56,.62,.52],core:.05,power:.26,intensity:1.6})));
@@ -95,7 +97,7 @@ export function createYard({packet,props,look,ground,land,kit},wood,{hands=null}
   function sleep(h){
     hollow=new THREE.Group();hollow.name='REBIRTH bed between roots';hollow.position.set(spot.x,0,spot.y);group.add(hollow);
     const put=(o,[x,y],turn=0)=>{o.position.set(x,h(spot.x+x,spot.y+y),y);o.rotation.y=turn;o.traverse(m=>{if(m.isMesh)m.castShadow=m.receiveShadow=true;});hollow.add(o);};
-    if(binder){const bed=raise(bedding(),binder,'bed');owned.push(bed);put(bed.group,BED.mat,BED.turn);}
+    if(binder){const bed=raise(bedding(folded),binder,'bed');owned.push(bed);put(bed.group,BED.mat,BED.turn);}
     // Three days of it, brought up by somebody and not touched. And the other one of a pair.
     for(const [i,at] of BED.bowls.entries()){const bowl=createKeepsake('bowl',{at:[0,0,0]});owned.push(bowl);put(bowl.mesh,at,i*1.9);}
     const sock=createKeepsake('sock',{at:[0,0,0]});owned.push(sock);put(sock.mesh,BED.sock,.7);

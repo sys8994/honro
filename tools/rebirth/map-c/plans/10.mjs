@@ -12,13 +12,13 @@ export const ANCHORS={start:[17.0,40.8],'p-archer':[17.4,40.2],'p-mage':[15.4,41
   'sodan-binding':[81.4,46.4],altar:'sodan-binding',westHall:[31.8,51.6],eastHall:[90.6,46.6],outerEast:[106.4,54.6],
   withdrawal:[95.8,48.8],'withdrawal-block':[88.4,46.4],exit:[114.4,57.6],shore:[52.8,60.2],north:[58,21.2],hollow:[57.3,33.1],view:[102.6,34.8],
   'marker-0':[36.8,57.8],'marker-1':'westHall','marker-2':'shore','marker-3':[77.4,54.2],'marker-4':'eastHall','marker-5':'outerEast','marker-6':'exit',
-  'trace-hollow':[57.4,33.7],'trace-view':[103.4,34.4],
+  'trace-hollow':[56.3,33.4],'trace-view':[103.4,34.4],
   'supply-lamp-west':[29.7,35.0],'supply-lamp-east':[78.2,35.2],'supply-well-yard':[37.9,73.6]};
 export const FOES={
   // On the way down from the hill, between it and the water.
   'foe-0':foe('mourner','E1',30.2,47.8,[24,40]),'foe-0-cluster':foe('mourner','E1',33.6,53.6,[26,42]),'eco-west-hall-approach':foe('mourner','E1',36.0,58.6,[28,46]),'foe-1':foe('ghost','E1',27.4,44.4,[20,40]),
   'eco-west-steps-hound-a':foe('hound','E1',31.0,42.0,[24,38]),'eco-west-steps-hound-b':foe('hound','E1',28.6,49.6,[23,40]),
-  'foe-1-cluster':foe('ghost','E1',54.2,45.2,HER),
+  'foe-1-cluster':foe('ghost','E1',60.8,44.8,HER),
   // Round the post on the far bank.
   'foe-2':foe('human','E2',79.4,49.0,HER,lead),'foe-2-cluster':foe('lantern','E2',83.8,48.4,HER),'foe-3':foe('lantern','E2',82.2,42.6,HER),'eco-altar-flank':foe('lantern','E2',78.8,42.4,HER),'foe-3-cluster':foe('crow','E2',80.0,37.4,HER,{altitudeAt:'receiver-east',airOffset:6.4}),
   'eco-post-warden':foe('warden','E2',84.8,44.4,HER),'eco-post-crow':foe('crow','E2',84.6,38.6,HER,{altitudeAt:'receiver-east',airOffset:7.4}),

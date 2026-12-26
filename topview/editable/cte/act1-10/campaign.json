@@ -93,8 +93,8 @@
     "marker-5": "outerEast",
     "marker-6": "exit",
     "trace-hollow": [
-      57.4,
-      33.7
+      56.3,
+      33.4
     ],
     "trace-view": [
       103.4,
@@ -251,8 +251,8 @@
     },
     "foe-1-cluster": {
       "site": [
-        54.2,
-        45.2
+        60.8,
+        44.8
       ],
       "kind": "ghost",
       "role": "E1",

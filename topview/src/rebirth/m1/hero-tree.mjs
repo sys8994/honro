@@ -100,7 +100,7 @@ export function createTree({models,rows,map,normalMap,figure,kind},{binder,look,
     if(skins.has(name))return skins.get(name);
     let m=own(binder.material(name).clone());m.userData={rbDressed:true};
     if(name==='HR_strip'||name==='HR_cloth')m.side=THREE.DoubleSide;
-    if(name==='HR_bark'||name==='HR_twig'){
+    if(!m.side&&name!=='HR_rock'){
       const base=binder.material(name);m.onBeforeCompile=base.onBeforeCompile;m.customProgramCacheKey=base.customProgramCacheKey;
       patch(m,'crown-wood-'+kind,shader=>{
         shader.vertexShader='varying vec3 vCrown;varying float vRise;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvCrown=(modelMatrix*vec4(transformed,1.)).xyz;vRise=position.y;');
@@ -246,7 +246,7 @@ export function createTree({models,rows,map,normalMap,figure,kind},{binder,look,
   }
   show(0);
   return {
-    group,carpet,heart,uniforms,leaf:{map,normalMap,material:bed},get level(){return level;},
+    group,carpet,heart,uniforms,leaf:{map,normalMap,material:bed,cell:[.125,.125,.75,2*cellSize[1]]},get level(){return level;},
     // `above`: where the player stands when the tactical lens looks down.
     update(time,camera,above){
       const d=camera.position.distanceTo(heart),bias=small?.72:1,slack=1.6;

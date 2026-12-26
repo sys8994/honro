@@ -13,7 +13,7 @@ export const ANCHORS={start:[27.0,87.2],'p-archer':[27.4,86.8],'p-mage':[25.2,87
   mirror:[57.6,52.4],hollow:[57.3,33.1],north:[58.0,21.2],'east-bank':[77.2,54.6],
   // What the old campaign measured its events by.
   'marker-0':[45.0,72.2],'marker-1':[31.8,51.6],'marker-2':'well','marker-3':[41.6,21.8],'marker-4':'receiver-east','marker-5':[77.4,54.2],'marker-6':[70.6,59.2],
-  'trace-hollow':[57.4,33.7],'trace-table':[38.8,18.2],'trace-well':[37.9,73.9],
+  'trace-hollow':[56.3,33.4],'trace-table':[38.8,18.2],'trace-well':[37.9,73.9],
   'supply-lamp-west':[29.7,35.0],'supply-lamp-east':[78.2,35.2],'supply-well-yard':[37.9,73.6]};
 export const FOES={
   // At the well under the rim, and over it, where the road bends in front of them.
@@ -67,10 +67,12 @@ export default function(){
       placements:Object.fromEntries(['p-archer','p-mage','p-knight'].map(k=>[k,k])),
       actorSites:{'npc-sodan':{kind:'npc',role:'shrine',site:at(ANCHORS,'sodan'),look:TREE},'receiver-east':{kind:'site',role:'shrine',site:at(ANCHORS,'receiver-east')},'receiver-west':{kind:'site',role:'shrine',site:at(ANCHORS,'receiver-west')},...FOES},
       spawnSites:WAVES,behaviors:BEHAVIORS,triggerRadii:{},convoy:[],
+      // Over the bank, by whichever side: the first sight of it.
+      voices:{'two-trees':{near:[['lookout',7],['shore',6],['marker-1',6],['marker-6',6]]}},
       waveSites:{'evac-beasts':[0,1,2,3].map(i=>WAVES['evac-beasts/'+i].site),'evac-crows':[0,1,2,3].map(i=>WAVES['evac-crows/'+i].site)},
       rest:{type:'rest',locationId:'rest-act1-09',center:[-3.6,90],heading:[.753,-.658],
-        sockets:{campfire:[-3.6,90],practice:[-4.47,86.65]},arrival:{stand:[-5.54,90.06],toward:TREE},
+        sockets:{campfire:[-3.6,90],practice:[-4.47,86.65],departure:[0.34,90.4]},arrival:{stand:[-7.8,90.6],toward:TREE},
         camera:{eye:[-8.4,94.2,11.4],target:[-2.6,88.9,9.6],fov:48,portrait:{eye:[-12.4,97.8,14.2],target:[-2.2,88.6,9.9],fov:57}},
-        departure:{route:[[-1.92,90.45],[2.6,89.9],[9,89.2],[15,88.6],[21,87.9],[27,87.2]]}}}}),
+        departure:{route:[[-4.08,88.33],[-1.8,87.4],[1.6,88.6],[9,89.2],[15,88.6],[21,87.9],[27,87.2]]}}}}),
   };
 }
