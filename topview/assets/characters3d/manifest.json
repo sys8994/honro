@@ -143,7 +143,7 @@
         }
       },
       "run": {
-        "strideM": 1.8,
+        "strideM": 2.33,
         "enterMps": 2.12,
         "exitMps": 1.74,
         "stops": [
@@ -223,17 +223,17 @@
           "l": [
             [
               0,
-              0.34,
+              0.27,
               0.045,
-              0.17
+              0.14
             ]
           ],
           "r": [
             [
               0.5,
-              0.84,
+              0.77,
               0.545,
-              0.67
+              0.64
             ]
           ]
         },
@@ -970,7 +970,7 @@
     },
     "motion": {
       "pack": "seolo.motion.bin",
-      "sha256": "5de369f475f3e9361e4b74b27cdca8caac009e4623411e89fd931b2bf92b7442",
+      "sha256": "079a1281a3dec5d7f1c48cfc6e7681f2e8074466e4b57b115ebf4f4ec948e4b3",
       "clips": {
         "Death": 1.1666666269302368,
         "Hurt": 0.4583333432674408,
@@ -1168,7 +1168,7 @@
         "right": "TurnRight"
       },
       "run": {
-        "strideM": 1.65,
+        "strideM": 2.14,
         "enterMps": 2.12,
         "exitMps": 1.74,
         "stops": [
@@ -1307,17 +1307,17 @@
           "l": [
             [
               0,
-              0.34,
+              0.27,
               0.045,
-              0.17
+              0.14
             ]
           ],
           "r": [
             [
               0.5,
-              0.84,
+              0.77,
               0.545,
-              0.67
+              0.64
             ]
           ]
         },
@@ -2187,7 +2187,7 @@
     },
     "motion": {
       "pack": "damheo.motion.bin",
-      "sha256": "055587292e06c87bd4e8aa5196c5155cacc44a50cfd65cb9425d034e545a0df9",
+      "sha256": "8d1d639085fd6a621a3545a6cb5ddeb632d3c0db0b0ee6dddc3fea5d630aca61",
       "clips": {
         "Cast": 1,
         "WaveCast": 1.1666666269302368,
@@ -2389,7 +2389,7 @@
         }
       },
       "run": {
-        "strideM": 1.8,
+        "strideM": 2.32,
         "enterMps": 2.12,
         "exitMps": 1.74,
         "stops": [
@@ -2468,17 +2468,17 @@
           "l": [
             [
               0,
-              0.34,
+              0.27,
               0.045,
-              0.17
+              0.14
             ]
           ],
           "r": [
             [
               0.5,
-              0.84,
+              0.77,
               0.545,
-              0.67
+              0.64
             ]
           ]
         },
@@ -3589,7 +3589,7 @@
     "variant": "hwigyeom-char-final-polish",
     "motion": {
       "pack": "hwigyeom.motion.bin",
-      "sha256": "639756ddcd81ba22497b72992f3cf069f941322001df5aaa6e10b1911f8df73c",
+      "sha256": "d6ae9c6738b3d4677ce2b5c0b92541bc23935fd5e9b0da77802f1402c359296b",
       "clips": {
         "Slash": 0.5833333134651184,
         "BackSlash": 0.5,
@@ -3798,7 +3798,7 @@
         "right": "TurnRight"
       },
       "run": {
-        "strideM": 1.55,
+        "strideM": 2.12,
         "enterMps": 2.12,
         "exitMps": 1.74,
         "stops": [
@@ -3937,17 +3937,17 @@
           "l": [
             [
               0,
-              0.34,
+              0.27,
               0.045,
-              0.17
+              0.14
             ]
           ],
           "r": [
             [
               0.5,
-              0.84,
+              0.77,
               0.545,
-              0.67
+              0.64
             ]
           ]
         },
@@ -4818,7 +4818,7 @@
     "variant": "sodan-char-final-polish",
     "motion": {
       "pack": "sodan.motion.bin",
-      "sha256": "b3dbadaed8d49e3da86718b0332b8c603726e5c08b089f646804a461d43c9f71",
+      "sha256": "65cb4429b13d3e511c58c90eb09c1462758f358bef38b5e2f4dfd9e8b65b5497",
       "clips": {
         "Cancel": 0.4166666567325592,
         "Recover": 0.4166666567325592,
