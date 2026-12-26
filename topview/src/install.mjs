@@ -676,7 +676,7 @@ product.configure=function(App) {
     app.audio?.skills?.syncFlight?.(silent||app.done?undefined:b?.projectiles);
     if(silent||app.done){app.scene?.waterAudio?.stop();app.scene?.hushPass?.();}
     updateTavernAudio(app,{stage:!app.training?b?.honroStage:0,battle:true,
-      silent});
+      silent,stir:app.scene?.stirring?.()??1});
   }
   P.updateAudio=function(...args){
     const result=updateAudio.apply(this,args);

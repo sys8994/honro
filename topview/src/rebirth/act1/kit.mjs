@@ -91,11 +91,12 @@ export function openKit(kit,[pine,shrubs,,props]){
   // and mark from afar where it goes. Its front is +z.
   // Posts of a rite are as tall as what an arrow can strike of them.
   const tall={binding_wood:.80,binding_post:1.28},fallen=new Set();
-  const names={funeral_bier:'bier',field_stretcher:'stretcher',refuge_gate:'refuge_gate',binding_wood:'binding_wood',binding_post:'binding_post'};
-  const banners=[['manjang_v2',-.60,1.22,.8,.05,.03],['manjang_v1',.60,-1.26,-.75,-.06,-.04]];
+  const names={funeral_bier:'bier',village_bier:'bier_empty',field_stretcher:'stretcher',refuge_gate:'refuge_gate',binding_wood:'binding_wood',binding_post:'binding_post'};
+  // Of those two one is still there when the frame walks by itself.
+  const banners={funeral_bier:[['manjang_v2',-.60,1.22,.8,.05,.03],['manjang_v1',.60,-1.26,-.75,-.06,-.04]],village_bier:[['manjang_v1',-.58,-1.22,.75,.10,-.07]]};
   function unit(kind){
     const root=names[kind]&&body(names[kind]);
-    if(root&&kind==='funeral_bier')for(const [name,x,z,turn,lean,pitch] of banners){
+    if(root)for(const [name,x,z,turn,lean,pitch] of banners[kind]??[]){
       const one=body(name);if(!one)continue;
       one.position.set(x,.12,z);one.rotation.set(pitch,turn,lean);one.scale.setScalar(.84);root.add(one);
     }

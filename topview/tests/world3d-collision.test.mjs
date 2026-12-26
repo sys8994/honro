@@ -202,3 +202,14 @@ test('diagonal free segments include cell corners without expanding remote obsta
   assert.equal(c.freeSegments(b,a).length,5);
   assert.ok(c.stats.expanded<c.stats.triangles);
 });
+
+test('whoever stands exactly under the outline of a crown is not inside it',()=>{
+  // Two caps meet in the edge y=0: one looks up, the other down, both end at the same height there.
+  const roof={kind:'prop',id:'crown',surfaceId:'crown',landable:false,points:[
+    -1,0,3, 1,0,3, 0,1,4,
+    1,0,3, -1,0,3, 0,1,2.5]};
+  const field=buildWorldCollision({bounds:[-4,-4,4,4],collision:{version:1,surfaces:[roof]}});
+  assert.equal(field.solidAt(point(0,0,1)),false,'under the edge');
+  assert.equal(field.solidAt(point(0,.4,1)),false,'under the crown');
+  assert.equal(field.solidAt(point(0,.4,3)),true,'within it');
+});

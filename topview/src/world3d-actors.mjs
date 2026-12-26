@@ -4,7 +4,7 @@ import {BeastBreath,BeastPresence,dressBeast} from './rebirth/m1/beasts.mjs';
 import {beastFiles,beastManifest,beastModel,beastSpecies} from './rebirth/m1/bestiary.mjs';
 import {Regard} from './rebirth/act1/regard.mjs';
 import {dressFolk,folk,folkManifest,poseFolk} from './rebirth/act1/folk.mjs';
-import {dressStraw,poseStraw,straw,strawManifest,strawSource} from './rebirth/act1/straw.mjs';
+import {lent,lentManifest} from './rebirth/act1/lent.mjs';
 import {applyShadowPolicy,dynamicShadowLayer} from './world3d-shadow.mjs';
 import {casterDraw,staffSkill,staffCastOrigin,staffReach} from './caster-motion.mjs';
 import {firstPersonHold,firstPersonHoldFrame} from './first-person-hold.mjs';
@@ -179,7 +179,7 @@ async function readLibrary(base,art,cast){
   const manifest=await response.json();
   beastManifest(manifest);
   folkManifest(manifest);
-  strawManifest(manifest);
+  lentManifest(manifest);
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), models=new Map(), pending=new Map();
   const stats={hits:0,misses:0,decoded:0};
   function load(kind){
@@ -196,8 +196,8 @@ async function readLibrary(base,art,cast){
       }).catch(error=>{pending.delete(kind);throw error;});
       pending.set(kind,task);return task;
     }
-    if(straw[kind]){
-      const task=load(strawSource(kind)).then(body=>{models.set(kind,body);return body;}).catch(error=>{pending.delete(kind);throw error;});
+    if(lent[kind]){
+      const task=load(lent[kind].from).then(body=>{models.set(kind,body);return body;}).catch(error=>{pending.delete(kind);throw error;});
       pending.set(kind,task);return task;
     }
     const root=staticModels.has(kind)?new URL('assets/world3d/act1/',base):assets;
@@ -341,7 +341,7 @@ class WorldActors extends ActorMotion {
     const model=this.models.get(kind);
     const root=new THREE.Group();
     const rig=staticModels.has(kind)&&this.kit?.unit(kind)||cloneSkeleton(model.scene);
-    const stuffed=straw[kind]&&dressStraw(rig,kind,this.kit);
+    const dressed=lent[kind]?.dress(rig,kind,this.kit)&&lent[kind];
     const meshes=[];
     const sourceSkins=kind==='seolo'||model.scene.userData.beast?(model.seoloSkinOrder??=modelSkinOrder(model.scene)):null;
     const actorSkins=sourceSkins&&new Map();
@@ -375,7 +375,7 @@ class WorldActors extends ActorMotion {
     const casterArms=kind==='sodan'||kind==='damheo'?{l:armLimb(rig,'l'),r:armLimb(rig,'r')}:null;
     const animated=!!this.manifest[kind].locomotion||[...model.clips.values()].some(clip=>clip.tracks.length);
     const pose=animated?new MotionPose(rig,true):null;
-    const entry={root,kind,meshes,rig,model,stuffed,motionPose:pose,
+    const entry={root,kind,meshes,rig,model,dressed,motionPose:pose,
       bindVersion:this.manifest[kind].lightHumanoid?'light1':undefined,
       foot:new THREE.Vector3(),pickBounds:new THREE.Box3(),stagger:[...unit.id].reduce((n,c)=>(n*31+c.charCodeAt(0))%997,0)/997};
     entry.poseNodes=pose?.nodes.filter(node=>node.isBone)??[];
@@ -1282,9 +1282,9 @@ class WorldActors extends ActorMotion {
         if(entry.beast){
           entry.beast.attend(entry,seconds,{aware:!hunting||!!u.awake||!!held,on,high:held?.62:undefined,dt,clip:subject.clip,at:entry.stagger*.7,reduced});
           entry.beast.pose(entry,seconds,entry.sample,reduced);
-        }else if(hunting&&b.tvCteCampaign&&(u.awake||!entry.stuffed))
-          Regard.of(entry,strawSource(kind)??kind)?.pose(entry,seconds,{on,high:held?.75:undefined,clip:subject.clip,dt,reduced});
-        if(entry.stuffed)poseStraw(entry,{held:!u.awake&&!u.dead&&(u.tvDuty??u.tvBehavior)?.mission==='wait'&&Math.hypot(u.x-u.spawnX,u.y-u.spawnY)<45,clip:subject.clip,dt,seconds,reduced});
+        }else if(hunting&&b.tvCteCampaign&&(u.awake||!entry.dressed))
+          Regard.of(entry,lent[kind]?.from??kind)?.pose(entry,seconds,{on,high:held?.75:undefined,clip:subject.clip,dt,reduced});
+        entry.dressed?.pose(entry,{dead:!!u.dead,held:!u.awake&&!u.dead&&(u.tvDuty??u.tvBehavior)?.mission==='wait'&&Math.hypot(u.x-u.spawnX,u.y-u.spawnY)<45,clip:subject.clip,dt,seconds,reduced});
         if(folk[kind])poseFolk(entry,{state:subject.physical||acting?.stride!=null?null:u.tvRefuge?.at??entry.seat,seconds,
           stride:subject.clip==='Walk'?subject.phase:null});
         if(kind==='sodan'&&u.side===0)this.sodanToolFrame(entry,u,subject,inputPose&&u===preparing&&!acting,

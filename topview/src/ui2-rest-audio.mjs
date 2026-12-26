@@ -211,7 +211,7 @@ export function tavernSpatialCue(app,source,emitter,listener,camera,volume){
 
 // Sparse accents never advance the combat RNG.
 function interval(s){s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return s.seed/4294967296;}
-export function updateTavernAudio(app,{stage=0,campfire=false,distance=0,boundary=10.5,boundarySeconds,walking=false,fireDistance=0,climb=0,authoredCues=false,listen=0,battle=false,skipped=false,silent=false,hush=0,gust=0,low=1,now=performance.now()}={}){
+export function updateTavernAudio(app,{stage=0,campfire=false,distance=0,boundary=10.5,boundarySeconds,walking=false,fireDistance=0,climb=0,authoredCues=false,listen=0,battle=false,skipped=false,silent=false,stir=1,hush=0,gust=0,low=1,now=performance.now()}={}){
   const s=session(app);
   if(skipped)stopShort(s);
   const region=regions[stage]??grove[stage];
@@ -224,14 +224,14 @@ export function updateTavernAudio(app,{stage=0,campfire=false,distance=0,boundar
     if(silent||battle&&app.done||document.hidden){
       clearBeds(s);stopShort(s);s.next=now+delay;
     }else{
-      const {evening=0,branch,accent,rate,gain}=region,level=hush?.32:battle?1:.58;
+      const {evening=0,branch,accent,rate,gain}=region,level=(hush?.32:battle?1:.58)*stir;
       const canopy=region.canopy+((region.open??region.canopy)-region.canopy)*clamp(battle?globalThis.HonroAct2Open??0:0);
       if(hush&&!s.hush)stopShort(s);
       s.hush=!!hush;
       bedMix(app,s,{canopy:canopy*level,evening:evening*level,fire:campfire?.113:0},now,
         campfire?['fire',...region.files]:region.files);
       if(now>=s.next){
-        if(!hush&&!skipped){
+        if(!hush&&!skipped&&stir>.4){
           if(branch)oneShot(app,'branch',branch,-.24,.92);
           else oneShot(app,accent[Math.floor(interval(s)*accent.length)],gain,interval(s)-.5,rate);
         }

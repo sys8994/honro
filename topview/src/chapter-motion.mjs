@@ -71,7 +71,7 @@ export function installChapterMotion(product){
       break;
     }return traveled;
   }
-  product.follow=follow;
+  product.follow=follow;product.stride=step;
   installRefuge(product);
   const origin=(e,u)=>e.b?.tvCteCampaign&&e.walkOrigin?e.walkOrigin(u):center(u);
   const metre=e=>e.combat3d?.scale??e.b?.tvCteScale??150;
@@ -361,31 +361,6 @@ export function installChapterMotion(product){
       if(p.surfaceId)u.tvCteSupport={...p};
       Object.assign(u,{vx:0,vy:0});placed.push(u);
     });
-  };
-  product.bierRoute=app=>{
-    const e=app.engine,u=e.unit('boss'),path=[],sites=product.space.map.convoy.slice(1);let a=center(u),len=0;
-    for(const goal of sites){
-      const route=product.space.route(a,goal,u.r);
-      if(!route.length)return {blocked:[{kind:'route',id:'approach',label:'아래뜰로 꺾이는 통로'}]};
-      for(const p of route){
-        // Test narrow swept samples against actual occupants and lingering combat effects.
-        const d=distance(a,p),n=Math.ceil(d/24);
-        for(let i=1;i<=n;i++){
-          const x=a.x+(p.x-a.x)*i/n,y=a.y+(p.y-a.y)*i/n;
-          const blockers=globalThis.HonroStage8Bier.hazards(e.b,u,{x:x-u.r,y:y-u.h/2,w:u.r*2,h:u.h});
-          if(blockers.length)return {blocked:blockers};
-        }
-        path.push({x:p.x,y:p.y+u.h/2});len+=d;a=p;
-      }
-    }
-    return {points:path,distance:len,end:path.at(-1),targetVariant:'central-court',routeVersion:1};
-  };
-  product.bierStep=(e,u,target,budget)=>{
-    const pose={...u,hpx:u.hpx?structuredClone(u.hpx):undefined},p={x:target.x,y:target.y-u.h/2};
-    const moved=step(e,pose,p,budget);
-    if(moved<.001&&distance(center(pose),p)>.15)return {blocked:[{kind:'terrain',id:'road',label:'아래뜰 통로'}]};
-    const blockers=globalThis.HonroStage8Bier.hazards(e.b,u,{x:pose.x-u.r,y:pose.y-pose.h,w:u.r*2,h:pose.h});
-    return blockers.length?{blocked:blockers}:{pose,distance:moved};
   };
   // World metres of the map plan, as the story data writes them.
   product.storySite=([x,y])=>{

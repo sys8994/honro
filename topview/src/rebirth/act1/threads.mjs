@@ -40,6 +40,23 @@ export function createThreads(rows,{radius=.0058}={}){
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(at,3));geometry.setAttribute('normal',new THREE.Float32BufferAttribute(out,3));
   geometry.setAttribute('_cord',new THREE.Float32BufferAttribute(cord,4));geometry.setAttribute('color',new THREE.Float32BufferAttribute(tint,3));geometry.setIndex(index);
+  const {material,pulls,moved,line}=cordSkin();
+  const mesh=new THREE.Mesh(geometry,material);
+  mesh.name='REBIRTH red cord';mesh.frustumCulled=false;mesh.raycast=()=>{};mesh.matrixAutoUpdate=false;mesh.receiveShadow=true;
+  return {
+    mesh,
+    pull(group,change={}){draw(pulls[group],moved[group],change);},
+    // Never thinner than about a pixel and a half on this screen.
+    update(camera,pixels){line.value=thinnest(camera,pixels);},
+    dispose(){geometry.dispose();material.dispose();},
+  };
+}
+const thinnest=(camera,pixels)=>.72*2*Math.tan(camera.fov*Math.PI/360)/Math.max(1,pixels);
+function draw(p,to,{slack,shiver,length,drift,from='b'}){
+  if(drift)to.set(drift.x,drift.y,drift.z,from==='a'?1:0);
+  if(slack!==undefined)p.x=slack;if(shiver!==undefined)p.y=shiver;if(length!==undefined)p.z=length;
+}
+function cordSkin(){
   const pulls=Array.from({length:GROUPS},()=>new THREE.Vector4(0,.0035,1,0)),moved=Array.from({length:GROUPS},()=>new THREE.Vector4()),line={value:.0006};
   const material=new THREE.MeshStandardMaterial({name:'RB_red_cord',vertexColors:true,roughness:.86,metalness:0});
   material.userData.rbDressed=true;material.customProgramCacheKey=()=>'rebirth-red-cord';
@@ -61,14 +78,39 @@ export function createThreads(rows,{radius=.0058}={}){
       .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=mix(.62+.52*abs(sin(vCord.x*210.)),.9,clamp((vCord.z-1.)*1.5,0.,1.));')
       .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vColor*.15;');
   };
-  const mesh=new THREE.Mesh(geometry,material);
-  mesh.name='REBIRTH red cord';mesh.frustumCulled=false;mesh.raycast=()=>{};mesh.matrixAutoUpdate=false;mesh.receiveShadow=true;
+  return {material,pulls,moved,line};
+}
+
+// One cord whose two ends move: it is laid anew along any row of points. What
+// lies between them, the back of a hill or nothing at all, is the caller's.
+export function createTether(most=96,{radius=.0085}={}){
+  const count=most*SIDES,at=new Float32Array(count*3),out=new Float32Array(count*3),cord=new Float32Array(count*4),tint=new Float32Array(count*3),index=[];
+  for(let i=0;i<count;i++){tint.set(RED,i*3);cord[i*4+2]=radius;}
+  for(let i=1;i<most;i++)for(let k=0;k<SIDES;k++){const m=(k+1)%SIDES,a=(i-1)*SIDES,b=i*SIDES;index.push(a+k,b+k,b+m,a+k,b+m,a+m);}
+  const geometry=new THREE.BufferGeometry(),put=(name,data,size)=>{const a=new THREE.BufferAttribute(data,size);a.setUsage(THREE.DynamicDrawUsage);geometry.setAttribute(name,a);return a;};
+  const parts=[put('position',at,3),put('normal',out,3),put('_cord',cord,4)];geometry.setAttribute('color',new THREE.BufferAttribute(tint,3));geometry.setIndex(index);
+  const {material,pulls,moved,line}=cordSkin(),mesh=new THREE.Mesh(geometry,material),v=new THREE.Vector3(),u=new THREE.Vector3(),w=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);
+  mesh.name='REBIRTH tether';mesh.frustumCulled=false;mesh.raycast=()=>{};mesh.matrixAutoUpdate=false;mesh.receiveShadow=true;
   return {
     mesh,
-    pull(group,{slack,shiver,length,drift,from='b'}={}){const p=pulls[group];if(drift)moved[group].set(drift.x,drift.y,drift.z,from==='a'?1:0);if(slack!==undefined)p.x=slack;if(shiver!==undefined)p.y=shiver;if(length!==undefined)p.z=length;},
-    // Never thinner than about a pixel and a half on this screen.
-    update(camera,pixels){line.value=.72*2*Math.tan(camera.fov*Math.PI/360)/Math.max(1,pixels);},
-    dispose(){geometry.dispose();material.dispose();},
+    // `points` in map metres: [east, south, height].
+    lay(points){
+      const n=Math.min(most,points.length),runs=[0];
+      for(let i=1;i<n;i++)runs.push(runs[i-1]+Math.hypot(...points[i].map((k,j)=>k-points[i-1][j])));
+      const whole=runs[n-1]||1;
+      for(let i=0;i<most;i++){
+        const h=Math.min(i,n-1),p=points[h],q=points[Math.min(n-1,h+1)],o=points[Math.max(0,h-1)];
+        v.set(q[0]-o[0],q[2]-o[2],q[1]-o[1]).normalize();u.crossVectors(v,Math.abs(v.y)>.9?w.set(1,0,0):up).normalize();w.crossVectors(u,v);
+        for(let k=0;k<SIDES;k++){
+          const a=k/SIDES*Math.PI*2,x=Math.cos(a),y=Math.sin(a),j=i*SIDES+k;
+          at[j*3]=p[0];at[j*3+1]=p[2];at[j*3+2]=p[1];out[j*3]=u.x*x+w.x*y;out[j*3+1]=u.y*x+w.y*y;out[j*3+2]=u.z*x+w.z*y;cord[j*4]=runs[h]/whole;cord[j*4+1]=runs[h];
+        }
+      }
+      for(const part of parts)part.needsUpdate=true;
+    },
+    pull(change={}){draw(pulls[0],moved[0],change);},
+    update(camera,pixels){line.value=thinnest(camera,pixels);},
+    dispose(){mesh.removeFromParent();geometry.dispose();material.dispose();},
   };
 }
 

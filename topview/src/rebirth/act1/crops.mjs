@@ -1,6 +1,6 @@
 import {THREE} from '../../../characters/world-api.mjs';
 import {seeded} from '../ground.mjs';
-import {foliageMaterial} from '../foliage.mjs';
+import {foliageMaterial,TREADS} from '../foliage.mjs';
 
 // What people have sown (where: sown.mjs). Standing crops are real blades close by (streamed with the grass of cover.mjs)
 // and one rough coat over the field from where a blade is thinner than a pixel.
@@ -73,14 +73,16 @@ const coats={
     vec3 crop=b<.25?stem*(.5+.5*d):b<.75?leaf:mix(vec3(.40,.37,.35),vec3(.74,.71,.68),d)*(.90+.10*ripe);`,
 };
 // Where the walkers are: [x, south, reach, weight]. The stand parts round them.
-const treads={rbTread:{value:Array.from({length:8},()=>new THREE.Vector4())}};
-export function treadCrops(engine,camera){
+const treads={rbTread:{value:Array.from({length:TREADS},()=>new THREE.Vector4())}};
+// `also`: feet no unit stands on, [east, south, reach].
+export function treadCrops(engine,camera,also=[]){
   const rows=treads.rbTread.value,eye=camera?.position,near=[];
   if(eye)for(const u of engine?.b?.units??[]){
     if(u.summonDismissed||u.tvIndoors)continue;
     const at=engine.actorWorld?.(u);
     if(at)near.push([Math.hypot(at.x-eye.x,at.y-eye.z),at,u.dead?.62:.46]);
   }
+  if(eye)for(const [x,y,reach] of also)near.push([Math.hypot(x-eye.x,y-eye.z),{x,y},reach]);
   near.sort((a,b)=>a[0]-b[0]);
   rows.forEach((row,i)=>near[i]?row.set(near[i][1].x,near[i][1].y,near[i][2],1):row.set(0,0,1,0));
 }
@@ -107,11 +109,14 @@ export function createFields(crops,ground,fade){
     const stands=(x,y)=>ground.crop(x,y)?.kind===kind&&ground.road(x,y)>.55&&slopeAt(x,y)<.5;
     const slopeAt=(x,y)=>{const e=.32;return Math.hypot(ground.height(x+e,y)-ground.height(x-e,y),ground.height(x,y+e)-ground.height(x,y-e))/(2*e);};
     const nx=Math.ceil((x1-x0)/step),ny=Math.ceil((y1-y0)/step),full=(i,j)=>i>=0&&j>=0&&i<nx&&j<ny&&stands(x0+(i+.5)*step,y0+(j+.5)*step);
+    const centre=(i,j)=>ground.height(x0+(i+.5)*step,y0+(j+.5)*step),near=(a,b)=>Math.abs(centre(...a)-centre(...b))<.45,joins=new Map();
+    // On a slope the stand is one coat; only a terrace wall parts it.
+    const joined=(i,j)=>{const key=i+','+j;let is=joins.get(key);if(is===undefined){const q=[[i-1,j-1],[i,j-1],[i,j],[i-1,j]];joins.set(key,is=q.every(c=>full(...c))&&q.every((c,k)=>near(c,q[(k+1)%4])));}return is;};
     const vertex=(i,j,top,cx,cy)=>{
-      const key=[i,j,top,cx,cy].join();let id=ids.get(key);
+      const one=top&&joined(i,j),key=one?i+','+j:[i,j,top,cx,cy].join();let id=ids.get(key);
       if(id===undefined){
-        // A corner belongs to its own terrace: the height is taken from inside the cell.
-        const x=x0+i*step,y=y0+j*step,h=ground.height(lerp(x,cx,.35),lerp(y,cy,.35)),rough=(seeded(i,j,211)-.5)*.16;
+        // Elsewhere a corner belongs to its own terrace: the height is taken from inside the cell.
+        const x=x0+i*step,y=y0+j*step,h=one?ground.height(x,y):ground.height(lerp(x,cx,.35),lerp(y,cy,.35)),rough=(seeded(i,j,211)-.5)*.16;
         ids.set(key,id=p.length/3);p.push(x+(seeded(i,j,212)-.5)*.2,h+(top?high*(1+rough):-.05),y+(seeded(i,j,213)-.5)*.2);c.push(top?1:.12,0,.92);
       }
       return id;
@@ -144,9 +149,9 @@ export function createFields(crops,ground,fade){
           float away=distance(vRbAt,cameraPosition),dither=rbSeed(floor(gl_FragCoord.xy));
           if(smoothstep(rbFade*.70,rbFade*.96,away)<=dither)discard;
           vec2 f=vRbAt.xz;
-          float tuft=rbSoft(f*vec2(4.6,3.1))*.55+rbSoft(f*11.)*.45,d=clamp(vRbLeaf.r*(.52+.62*tuft),0.,1.),b=${kind==='buckwheat'?'step(.34,tuft)*.5+.5':'.70+.3*tuft'};
+          float tuft=rbSoft(f*vec2(4.6,3.1))*.55+rbSoft(f*11.)*.45,d=clamp(vRbLeaf.r*(.52+.62*tuft),0.,1.),b=${kind==='buckwheat'?'.5':'.70+.3*tuft'};
           float ripe=clamp(.5+.5*sin(f.x*.23+sin(f.y*.19+1.3)*1.7)*sin(f.y*.21-sin(f.x*.15)*1.4)+(tuft-.5)*.4,0.,1.);
-          ${coats[kind]}diffuseColor.rgb=crop*mix(.46,.70,tuft);
+          ${coats[kind]}${kind==='buckwheat'?'crop=mix(crop,vec3(.62,.59,.56),.16+.44*smoothstep(.22,.80,tuft));':''}diffuseColor.rgb=crop*mix(.46,.70,tuft);
         }`);
     };
     const mesh=new THREE.Mesh(g,m);mesh.name='REBIRTH field '+kind;mesh.receiveShadow=true;mesh.raycast=()=>{};mesh.matrixAutoUpdate=false;

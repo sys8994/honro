@@ -6,6 +6,8 @@ export const wind={rbWind:{value:new THREE.Vector4(.82,.57,0,1)}}; // direction,
 // Where grass is young while the hills around it are bleached: x, y, radius, 1/soft.
 export const spring={rbSpring:{value:new THREE.Vector4(0,0,-1e4,1)}};
 
+// How many walkers a sown stand can open round at once.
+export const TREADS=14;
 export const backlight=`
 #include <lights_physical_pars_fragment>
 void RE_Direct_Leaf(const in IncidentLight directLight,const in vec3 geometryPosition,const in vec3 geometryNormal,const in vec3 geometryViewDir,const in vec3 geometryClearcoatNormal,const in PhysicalMaterial material,inout ReflectedLight reflectedLight){
@@ -29,7 +31,7 @@ export function foliageMaterial(material,{sway=.10,thin=vec(1.25,1.15,.62),tint=
   material.onBeforeCompile=function(shader,renderer){
     onBeforeCompile?.call(this,shader,renderer);
     Object.assign(shader.uniforms,wind,uniforms,blade?spring:null,more??{});
-    shader.vertexShader=`attribute vec3 color;varying vec3 vRbLeaf;varying float vRbShade;varying vec2 vRbField;uniform vec4 rbWind;uniform float rbSway,rbFade;${parting?'uniform vec4 rbTread[8];':''}\n`+shader.vertexShader
+    shader.vertexShader=`attribute vec3 color;varying vec3 vRbLeaf;varying float vRbShade;varying vec2 vRbField;uniform vec4 rbWind;uniform float rbSway,rbFade;${parting?`uniform vec4 rbTread[${TREADS}];`:''}\n`+shader.vertexShader
       .replace('#include <begin_vertex>',`#include <begin_vertex>
         vRbLeaf=color;
         {
@@ -45,7 +47,7 @@ export function foliageMaterial(material,{sway=.10,thin=vec(1.25,1.15,.62),tint=
           float scale=length(place[0].xyz);
           transformed+=transpose(mat3(place))*push*(rbSway*rbWind.w*color.g/max(scale*scale,1e-4));
           ${parting?`// A sown stand opens round whoever walks through it.
-          for(int i=0;i<8;i++){
+          for(int i=0;i<${TREADS};i++){
             vec2 gap=spot.xz-rbTread[i].xy;float away=length(gap),bent=rbTread[i].w*(1.-smoothstep(rbTread[i].z*.55,rbTread[i].z*1.7,away))*smoothstep(.04,.34,transformed.y);
             transformed+=transpose(mat3(place))*vec3(gap.x,0.,gap.y)*(bent*.24/max(away*scale*scale,1e-3));
             transformed.y*=1.-.42*bent;

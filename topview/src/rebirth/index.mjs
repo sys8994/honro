@@ -242,7 +242,7 @@ export async function openRebirth(packet){
           return look.key(arrival).toArray();
         },
         render(draw,camera,{sun,time=0,clock=time,spirit=false,above=null,lamps:burning=[]}){
-          wind.rbWind.value.z=humanClock.hmTime.value=time;if(own)wind.rbWind.value.w=rebirth.breeze;tavern?.update(time,camera.position);
+          wind.rbWind.value.z=humanClock.hmTime.value=time;if(own)wind.rbWind.value.w=rebirth.breeze*(pass?.stir?.()??1);tavern?.update(time,camera.position);
           cover?.update(camera);forest?.update?.(camera);air.update(camera);hero?.update(clock,camera,above);pass?.view?.(clock,camera,above);vista?.update(clock,camera,pass?.air());
           environment.blend(Math.max(0,night));
           pipeline.shadowLight=sun;if(sun)falls?.light(sun.color,sun.intensity,lampPoint.copy(sun.position).sub(sun.target.position));

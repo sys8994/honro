@@ -154,6 +154,29 @@ const oneLight={eye:[82.5,60.6,10.85],look:[80.5,60.1,10.95],fov:38,put:[.66,.28
 const somethingToCarry={eye:[82.05,61.12,10.55],look:[84.25,59.6,10.0],fov:48,put:[.50,.40],to:{eye:[82.2,61.0,10.5],look:[84.25,59.6,10.0],fov:45},over:8};
 const notOneEaten={eye:[84.14,59.14,10.3],look:[84.08,60.5,10.42],fov:58,put:[.64,.30],to:{eye:[84.14,59.2,10.3],look:[84.08,60.5,10.42],fov:55},over:7};
 const upTheDusk={eye:[84.4,45.2,15.0],look:[66,31,16.4],fov:48,to:{eye:[84.2,44.6,15.0],look:[66,31,16.8],fov:46},over:9};
+// Chapter 8: the back of the hill over white flowers, and a bier that nobody carries.
+const nobodyUnderIt={eye:[82.8,41.2,14.0],look:[75.4,27.6,13.3],fov:40,to:{eye:[82.4,40.4,13.9],look:[76.4,27.8,13.4],fov:38},over:8};
+const onlyTheBier={eye:[99.9,70.5,5.9],look:[102.2,73.2,5.35],fov:36,put:[.66,.28],to:{eye:[100.0,70.7,5.9],look:[102.2,73.2,5.35],fov:34},over:8};
+const flowersLieDown={eye:[89.0,33.3,17.0],look:[83.8,30.0,14.3],fov:44,to:{eye:[89.6,33.3,17.2],look:[84.6,30.2,14.5],fov:42},over:4};
+const theSameBanner={eye:[80.2,33.0,14.0],look:[85.0,30.5,15.6],fov:44,put:[.62,.34],to:{eye:[80.6,33.1,14.1],look:[85.2,30.6,15.7],fov:41},over:8};
+const anotherInIt={eye:[105.5,69.9,5.9],look:[104.8,73.4,5.35],fov:36,put:[.66,.28],to:{eye:[105.4,70.1,5.9],look:[104.8,73.4,5.35],fov:34},over:9};
+const postToPost={eye:[94.2,34.6,18.6],look:[79,28.6,14.4],fov:42,put:[.62,.36],to:{eye:[94.9,34.6,18.7],look:[79,28.6,14.6],fov:40},over:8};
+const theEndOfTheCord={eye:[94.2,36.4,18.5],look:[89.4,31.6,16.8],fov:42,to:{eye:[94.4,35.8,18.5],look:[88.4,31.2,16.6],fov:40},over:4.5};
+const herHands={eye:[105.6,70.2,5.8],look:[104.8,73.4,5.30],fov:32,put:[.67,.28],to:{eye:[105.5,70.4,5.8],look:[104.8,73.4,5.30],fov:30},over:10};
+const notThisTime={eye:[100.4,70.3,5.8],look:[102.2,73.2,5.42],fov:32,put:[.66,.28],to:{eye:[100.5,70.5,5.8],look:[102.2,73.2,5.42],fov:30},over:8};
+const theFarEnd={eye:[100.7,74.4,5.9],look:[103.6,75.9,5.45],fov:36,put:[.66,.28],to:{eye:[100.9,74.5,5.9],look:[103.6,75.9,5.45],fov:34},over:8};
+const outOfTheHollow={eye:[57.4,27.4,17.7],look:[52.6,8,12.2],fov:56,to:{eye:[57.5,26.9,17.6],look:[55.6,2,11.6],fov:52},over:5};
+const setDownAtLast={eye:[37.2,70.0,5.2],look:[30.6,65.0,3.9],fov:44,to:{eye:[36.4,69.4,4.9],look:[30.6,65.0,3.9],fov:41},over:6};
+const whoWasIt={eye:[33.9,64.6,4.8],look:[32.6,67.6,4.45],fov:36,put:[.66,.28],to:{eye:[33.8,64.8,4.8],look:[32.6,67.6,4.45],fov:34},over:9};
+const anEmptySeat={eye:[31.6,64.4,4.6],look:[30.0,67.4,4.45],fov:36,put:[.66,.28],to:{eye:[31.5,64.6,4.6],look:[30.0,67.4,4.45],fov:34},over:12};
+const offTheRoad={eye:[31.6,65.2,4.7],look:[34.6,65.6,4.5],fov:38,put:[.66,.28],to:{eye:[31.8,65.2,4.7],look:[34.6,65.6,4.5],fov:36},over:8};
+const betweenThem={eye:[38.0,62.4,4.9],look:[33.0,65.8,3.9],fov:46,to:{eye:[36.6,61.4,4.7],look:[32.0,65.2,3.9],fov:44},over:6};
+const soLight={eye:[31.0,68.0,4.6],look:[33.6,66.3,4.4],fov:42,put:[.62,.30],to:{eye:[31.0,67.8,4.6],look:[33.5,66.3,4.4],fov:40},over:10};
+const shutIn={eye:[31.4,70.6,5.0],look:[26.6,62.4,4.4],fov:44,to:{eye:[31.8,71.4,5.1],look:[26.6,62.4,4.5],fov:44},over:6};
+const turnedAway={eye:[57.6,14.4,6.9],look:[57.6,5.8,5.9],fov:54,put:[.62,.40],to:{eye:[57.6,13.9,6.9],look:[57.6,5.4,6.0],fov:52},over:9};
+const turnedRound={eye:[60.2,6.2,6.2],look:[57.5,8.4,6.0],fov:36,put:[.66,.28],to:{eye:[60.0,6.4,6.2],look:[57.5,8.4,6.0],fov:34},over:9};
+const whatFor={eye:[57.6,6.6,6.2],look:[59.2,9.9,5.95],fov:34,put:[.66,.28],to:{eye:[57.7,6.8,6.2],look:[59.2,9.9,5.95],fov:33},over:9};
+const oneStepOver={eye:[62.8,9.6,6.6],look:[57.4,5.8,5.8],fov:46,to:{eye:[62.2,10.2,6.7],look:[57.4,5.0,5.9],fov:44},over:10};
 const emptyYard={anchor:P('bier'),eye:[-2,13,2.5],look:[0,0,1.4],fov:55};
 const courtyard={anchor:P('ritual'),eye:[-7,43,10],look:[2,-8,8.2],fov:61};
 const knot={anchor:P('sodan'),eye:[-1.33,4.74,1.27],look:[.1,-.15,.6],fov:48};
@@ -435,19 +458,37 @@ export const act1Cutscenes={
     {at:17,shot:shot([hero],1,{cut:true,view:notOneEaten}),acts:[act(hero,doorway,'reach',0,{rest:1,hold:true})]},
     {at:18,shot:shot([P('exit')],1,{cut:true,view:upTheDusk})}
   ]},
+  // Its rows are counted by the scene too: rebirth/act1/scenes/08.mjs `ROWS`.
   '08-1':{stage:8,source:'8.story',beats:[
-    {at:0,shot:shot([boss,P('knotWest'),P('knotEast')],.86,{near:22,view:emptyYard}),acts:[act(hero,boss,'guard')],gate:1},
-    {foley:'staff',at:3,acts:[act(mage,boss,'staffSet')]},
-    {at:4,shot:shot([P('knotWest'),P('knotEast')],.95,{cut:true}),acts:[act(knight,P('knotWest'),'point')]}
+    {at:0,shot:shot([boss],1,{cut:true,view:nobodyUnderIt})},
+    {at:1,shot:shot([hero],1,{cut:true,view:onlyTheBier}),acts:[act(hero,boss,'guard')]},
+    {at:2,shot:shot([boss],1,{cut:true,view:flowersLieDown})},
+    {at:3,shot:shot([boss],1,{cut:true,view:theSameBanner}),gate:.8},
+    {at:4,shot:shot([mage],1,{cut:true,view:anotherInIt}),acts:[act(mage,boss,'testify'),act(hero,mage)]},
+    {foley:'rope',at:5,shot:shot([boss],1,{cut:true,view:postToPost}),gate:.8},
+    {foley:'rope',at:6,shot:shot([P('knotEast')],1,{cut:true,view:theEndOfTheCord})},
+    {at:7,shot:shot([mage],1,{cut:true,view:herHands}),acts:[act(mage,boss,'bowHead')]},
+    {at:8,shot:shot([hero],1,{cut:true,view:notThisTime}),acts:[act(hero,boss,'resolve')]},
+    {foley:'staff',at:9,shot:shot([mage],1,{cut:true,view:herHands}),acts:[act(mage,boss,'staffSet')]},
+    {at:10,shot:shot([knight],1,{cut:true,view:theFarEnd}),acts:[act(knight,P('knotWest'),'point')]}
   ]},
-  '08-M':{stage:8,staging:'stage8-bier-courtyard-v1',beats:[
-    {at:-1,shot:shot([boss,P('courtyard')],.82,{track:true,near:24})},
-    {at:0,shot:shot([boss,P('courtyard')],.82,{track:true,near:24}),gate:1.15},
-    {at:1,shot:shot([boss,P('courtyard')],.93,{near:15}),gate:.8}
+  '08-M':{stage:8,source:'8.events.let-go',beats:[
+    {at:0,shot:shot([boss],1,{cut:true,view:outOfTheHollow})},
+    {at:1,shot:shot([mage],1)},
+    {at:2,shot:shot([boss],1)}
   ]},
   '08-2':{stage:8,source:'8.outro',when:b=>b.phase==='won',beats:[
-    {at:0,shot:shot([{...boss,remains:true},P('courtyard')],.88,{near:18}),acts:[act(hero,boss,'bowLow')],gate:1},
-    {at:2,shot:shot([knight,exit],.9,{near:14,cut:true}),acts:[act(knight,exit,'resolve'),act(mage,exit,'staffSet')]}
+    {at:0,shot:shot([P('courtyard')],1,{cut:true,view:setDownAtLast})},
+    {at:1,shot:shot([hero],1,{cut:true,view:whoWasIt}),acts:[act(hero,mage),act(mage,P('courtyard'),'bowHead',0,{hold:true})]},
+    {at:2,shot:shot([mage],1,{cut:true,view:anEmptySeat})},
+    {at:3,shot:shot([knight],1,{cut:true,view:offTheRoad}),acts:[act(knight,P('courtyard'),'resolve')]},
+    {at:4,shot:shot([P('courtyard')],1,{cut:true,view:betweenThem})},
+    {at:5,shot:shot([hero],1,{cut:true,view:soLight})},
+    {at:7,shot:shot([P('store')],1,{cut:true,view:shutIn}),acts:[act(mage,P('store'),'bowHead',0,{hold:true})]},
+    {at:8,shot:shot([knight],1,{cut:true,view:turnedAway})},
+    {at:9,shot:shot([hero],1,{cut:true,view:turnedRound}),acts:[act(hero,mage)]},
+    {at:10,shot:shot([mage],1,{cut:true,view:whatFor}),acts:[act(mage,exit)]},
+    {at:11,shot:shot([exit],1,{cut:true,view:oneStepOver})}
   ]},
   '09-1':{stage:9,source:'9.sodan-first-receiver',extra:Array.from({length:6},(_,i)=>`sodan-first-receiver.turn-${i}`),staging:'act1-sodan-first-receiver-v1',beats:[
     {at:-4,shot:shot([M('$trigger')],1.01)},

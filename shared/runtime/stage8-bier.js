@@ -64,7 +64,7 @@ function bodyBlockers(e,u,from=u,to=u){const box={x:Math.min(from.x,to.x)-u.r-2,
 function flightBlockers(e,u,from,to){if(!C.flyingEnemy||!C.flightBounds)return[];const box=q=>({left:q.x-u.r-5,right:q.x+u.r+5,head:q.y-u.h-4,feet:q.y+4}),overlap=(a,z)=>Math.max(0,Math.min(a.right,z.right)-Math.max(a.left,z.left))*Math.max(0,Math.min(a.feet,z.feet)-Math.max(a.head,z.head));
  return e.b.units.filter(v=>v.id!==u.id&&alive(v)&&!v.enthrall&&!v.eaterCapturedBy&&C.flyingEnemy(v)).filter(v=>{const r=C.flightBounds(v),before=overlap(box(from),r),after=overlap(box(to),r);return after>1e-6&&!(after<before-1e-6);}).map(v=>({kind:'enemy',id:v.id,label:v.name||'날짐승'}));}
 const temporary=['fixed','moveLeft','walkSpeed','bound','slowed'];
-function walkStep(e,u,target,distance=4,speed=900){if(e.b.honroTopview)return G.HonroTopview.bierStep(e,u,target,distance);const previous={x:u.x,y:u.y},probe={...u,r:u.r,h:u.h},saved=Object.fromEntries(temporary.map(k=>[k,{has:Object.hasOwn(probe,k),value:probe[k]}]));
+function walkStep(e,u,target,distance=4,speed=900){const previous={x:u.x,y:u.y},probe={...u,r:u.r,h:u.h},saved=Object.fromEntries(temporary.map(k=>[k,{has:Object.hasOwn(probe,k),value:probe[k]}]));
  Object.assign(probe,{fixed:false,moveLeft:distance+1,walkSpeed:speed,bound:0,slowed:undefined});
  e.walk(probe,Math.sign(target.x-probe.x),Math.min(distance,Math.abs(target.x-probe.x))/speed,true);
  const blocked=bodyBlockers(e,probe,previous,probe);for(const [k,v]of Object.entries(saved)){if(v.has)probe[k]=v.value;else delete probe[k];}
@@ -88,7 +88,7 @@ function heroesOnRoad(app){const e=app.engine,b=e.b,u=boss(b),mv=spec(b).movemen
  return[...out.values()];
 }
 function withRoadHeroes(app,blocked){if(!blocked?.some(v=>v.kind==='hero'))return blocked;const ids=new Set(blocked.map(v=>v.kind+':'+v.id));return[...blocked,...heroesOnRoad(app).filter(v=>!ids.has('hero:'+v.id))];}
-function chooseRoute(app){if(app.engine.b.honroTopview)return G.HonroTopview.bierRoute(app);const b=app.engine.b,u=boss(b),movement=spec(b).movement||{},destinations=movement.destinations||[],routes=movement.routes||[];let blockers=[];
+function chooseRoute(app){const b=app.engine.b,u=boss(b),movement=spec(b).movement||{},destinations=movement.destinations||[],routes=movement.routes||[];let blockers=[];
  for(const to of destinations){
   // A blocked final body cannot be rescued by a longer approach. Test each
   // exact courtyard endpoint first, without spending thousands of walk steps.
@@ -123,7 +123,7 @@ function cancelScene(app){const b=app.engine.b,m=memory(b),owned=ownedScene(app)
  if(owned)G.HonroStory.draw(app);if(changed){G.HonroStory.save(app);app.dirty=true;}return changed;
 }
 const waveLabels={'stage8-first-seal':'서쪽 창고 산개 3','stage8-settled-crows':'높은 가지 까마귀 3','stage8-low-health':'동쪽 후미 산개 2'};
-const map3WaveLabels={'stage8-first-seal':'서쪽 창고 산개 2 · 상두꾼 2','stage8-settled-crows':'중앙 마당 까마귀 3 · 박쥐 1','stage8-low-health':'동쪽 후미 산개 2 · 상두꾼 2'};
+const map3WaveLabels={'stage8-first-seal':'곳집 뒤 · 산개 2, 상두꾼 2','stage8-settled-crows':'곳집 지붕 위 · 까마귀 3, 박쥐 1','stage8-low-health':'등성이 아랫길 · 산개 2, 상두꾼 2'};
 function noticeText(b){const m=memory(b),parts=[];if(['won','lost'].includes(b.phase))return'';
  if(m.status==='announced')parts.push('상여 → 중앙 아래뜰');else if(m.status==='blocked')parts.push('상여 이동 보류'+(m.blockers?.length?' ('+[...new Set(m.blockers.map(p=>p.label))].slice(0,3).join('·')+')':''));else if(m.status==='moving')parts.push('상여가 중앙 아래뜰로 이동 중');
  for(const source of sources){
@@ -136,7 +136,7 @@ function noticeText(b){const m=memory(b),parts=[];if(['won','lost'].includes(b.p
   }[source];
   parts.push(label+(w.status==='blocked'?' 진입 보류':''));
  }
- return parts.length?parts.join(' · ')+' · 다음 행동 끝에 안전 확인':'';
+ return parts.length?parts.join(' · ')+(b.tvCteCampaign?'':' · 다음 행동 끝에 안전 확인'):'';
 }
 function publishNotice(app){const b=app.engine.b,m=memory(b),text=ended(app)?'':noticeText(b);if(text){if((typeof app.eventText==='string'?app.eventText:m.notice)!==text)app.event(text);m.notice=text;}else if(m.notice){if(app.eventText===m.notice){app.eventText='';app.eventUntil=0;app.dirty=true;}if(b.honroState?.tacticalNotices)b.honroState.tacticalNotices=b.honroState.tacticalNotices.filter(n=>n.text!==m.notice);delete m.notice;}return text;}
 function cleanup(app){const b=app.engine?.b;if(!active(b))return false;
@@ -155,7 +155,7 @@ function warnWave(app,source){const b=app.engine.b,m=memory(b);if(m.warnings[sou
  m.warnings[source]={status:'announced',serial:serial(b),eligibleAfterSerial:serial(b)+1,round:b.round,side:at.side,offered:{},...(G.HonroEncounterDensity?.active(b)&&source==='stage8-low-health'?{entry:clone(at),entryRegion:at.region}: {})};b.honroState.flags['event:'+gate(source)]=true;
  if(b.tvMap3||b.tvCteCampaign){
   const [position]=G.HonroTopview.map3SpawnActions(source),ev=b.honroEvents?.find(q=>q.id===source);
-  if(position&&ev){ev.warning=ev.text=map3WaveLabels[source]+' · 다음 행동에 입구를 살피세요.';ev.entry={x:position.x,y:position.y};}
+  if(position&&ev){ev.warning=ev.text=map3WaveLabels[source];ev.entry={x:position.x,y:position.y};}
  }else if(G.HonroEncounterDensity?.active(b)&&source==='stage8-low-health'){const ev=(b.honroEvents||[]).find(ev=>ev.id===source);if(ev){ev.warning=ev.text=at.label+'에서 산개 한 마리와 혼불이 다가온다. 다음 행동에 그 입구를 살피세요.';ev.entry={x:at.x,y:at.y};}}
  publishNotice(app);app.dirty=true;offer(app);
 }
@@ -163,6 +163,8 @@ function prepareWaves(app){const b=app.engine?.b;if(!active(b)||cleanup(app)||pa
  if(m.sealIdsSeen.length)warnWave(app,sources[0]);if(alive(boss(b))){if(m.completedOnce)warnWave(app,sources[1]);if(boss(b).hp<=boss(b).maxHp*.35)warnWave(app,sources[2]);}
 }
 function transition(app){const b=app.engine?.b;if(!active(b)||cleanup(app))return;const m=memory(b),seals=G.HonroQuestTargets.records(b).filter(t=>t.honroSeal);
+ // On its own map it walks: to and fro while it is tied, then home (topview/src/cte/beat.mjs).
+ if(b.tvCteCampaign){const walk=boss(b)?.tvBeat?.phase;acceptOpportunity(app);if(walk==='home'&&m.status==='anchored'){m.status='homing';app.dirty=true;}if(walk==='done')settle(app);return;}
  // Older generic manual readers could consume the scene without executing the
  // dedicated walk. Resume from the actual saved pose, never mark it arrived.
  if(m.status==='moving'&&!app.dialogue&&!(b.honroState.storyQueue||[]).some(l=>l[2]?.stagingRequest?.id===SCENE)){cancelScene(app);m.status='blocked';m.reason='상여의 길을 다음 안전한 행동 끝에 다시 확인합니다.';}
@@ -178,7 +180,7 @@ function transition(app){const b=app.engine?.b;if(!active(b)||cleanup(app))retur
  const journal=app.profile.honroNarrative||[],journalIndex=journal.findIndex(row=>row.id===SCENE);m.sceneJournal={index:journalIndex<0?journal.length:journalIndex,previous:journalIndex<0?null:clone(journal[journalIndex])};
  if(!G.HonroStoryStaging.request(app,SCENE)){m.status='blocked';m.reason='다음 안전한 행동 끝에 상여의 길을 다시 확인합니다.';return;}app.dirty=true;app.engine.emit?.('save');
 }
-function settle(app){const b=app.engine.b,m=memory(b);if(!alive(boss(b))||m.completedOnce)return false;m.status='settled';m.completedOnce=1;delete m.sceneJournal;m.completedSerial=serial(b);m.completedRound=b.round;m.reason='빈 상여가 중앙 아래뜰에 멎었다.';m.blockers=[];delete boss(b).honroScenePose;app.dirty=true;return true;}
+function settle(app){const b=app.engine.b,m=memory(b);if(!alive(boss(b))||m.completedOnce)return false;m.status='settled';m.completedOnce=1;delete m.sceneJournal;m.completedSerial=serial(b);m.completedRound=b.round;m.reason=b.tvCteCampaign?'빈 상여가 곳집 앞에 멎었다.':'빈 상여가 중앙 아래뜰에 멎었다.';m.blockers=[];delete boss(b).honroScenePose;app.dirty=true;return true;}
 function blockMotion(app,blocks){const b=app.engine.b,m=memory(b);m.status='blocked';m.blockers=blocks;m.reason='상여 이동 보류 · '+[...new Set(blocks.map(p=>p.label))].slice(0,3).join('·')+' · 안전한 다음 행동 끝에 다시 확인합니다.';delete boss(b)?.honroScenePose;cancelScene(app);publishNotice(app);app.dirty=true;app.engine.emit?.('save');}
 function advanceScene(app,dt,skip=false){const e=app.engine,b=e.b,m=memory(b),s=app.dialogue?.staging?.bierMotion||app.dialogue?.staging;if(cleanup(app)||!ownedScene(app)||m.status!=='moving'||s.complete||scenePaused(app))return false;if(!safeMotion(app,true)){blockMotion(app,[{kind:'action',id:'busy',label:'진행 중인 행동'}]);return false;}
  let budget=skip?60000:Math.max(0,dt)*900,changed=false;
@@ -236,7 +238,7 @@ const execute=W.execute;W.execute=function(app,action){return active(app.engine?
 // aggro must not pull it through every early local fight once ineffective remote
 // queues are removed. Any actual hit, local approach or the original two seals
 // engages normal unrestricted AI permanently. Early defeat remains possible.
-function bossGuardReady(e,write=true){const b=e.b,u=boss(b);if(!G.HonroEncounterDensity?.active(b)||b.honroStage8BierBossGuard!==1||!alive(u))return true;const m=memory(b);if(m.bossEngaged)return true;
+function bossGuardReady(e,write=true){const b=e.b,u=boss(b);if(!G.HonroEncounterDensity?.active(b)||b.honroStage8BierBossGuard!==1||b.tvCteCampaign||!alive(u))return true;const m=memory(b);if(m.bossEngaged)return true;
  const seals=G.HonroQuestTargets.records(b).filter(t=>t.honroSeal),approached=e.heroesAlive().some(h=>Math.hypot(h.x-u.x,h.y-u.y)<1450&&Math.abs(h.y-u.y)<900),struck=u.hp<u.maxHp||u.shield>0&&u.hurt>0,freed=seals.length===2&&seals.every(t=>t.broken);
  if(!approached&&!struck&&!freed)return false;if(write)m.bossEngaged={round:b.round,serial:serial(b),reason:struck?'hit':freed?'seals':'approach'};return true;
 }
