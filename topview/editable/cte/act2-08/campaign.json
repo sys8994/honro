@@ -16,7 +16,7 @@
   "bell-gap": {
    "xy": [60, 65.6],
    "surfaceId": "ground",
-   "heightRange": [-0.39, 0.41]
+   "heightRange": [-0.4, 0.4]
   },
   "safe-ledge": {
    "xy": [41.4, 81.2],
@@ -26,7 +26,7 @@
   "chock": {
    "xy": [61.8, 65.4],
    "surfaceId": "ground",
-   "heightRange": [-0.39, 0.41]
+   "heightRange": [-0.4, 0.4]
   },
   "npc-yuheon": {
    "xy": [57, 68],
@@ -36,7 +36,7 @@
   "stands": {
    "xy": [58, 67.2],
    "surfaceId": "ground",
-   "heightRange": [-0.39, 0.41]
+   "heightRange": [-0.4, 0.4]
   },
   "npc-trapped-a": {
    "xy": [59, 65.6],
@@ -46,12 +46,12 @@
   "npc-trapped-b": {
    "xy": [60.4, 66.4],
    "surfaceId": "ground",
-   "heightRange": [-0.39, 0.41]
+   "heightRange": [-0.4, 0.4]
   },
   "npc-trapped-c": {
    "xy": [61.6, 65.4],
    "surfaceId": "ground",
-   "heightRange": [-0.39, 0.41]
+   "heightRange": [-0.4, 0.4]
   },
   "trace-pots": {
    "xy": [56, 65.4],
@@ -72,17 +72,22 @@
   "cord-east-at": {
    "xy": [80, 63],
    "surfaceId": "ground",
-   "heightRange": [-0.42, 0.38]
+   "heightRange": [-0.41, 0.39]
   },
   "cord-north-at": {
    "xy": [60, 26],
    "surfaceId": "ground",
-   "heightRange": [6.48, 7.28]
+   "heightRange": [6.49, 7.29]
   },
   "skylight": {
    "xy": [41.4, 81],
    "surfaceId": "ground",
-   "heightRange": [1.5, 2.3]
+   "heightRange": [1.49, 2.29]
+  },
+  "rack": {
+   "xy": [47.2, 97.6],
+   "surfaceId": "ground",
+   "heightRange": [-1.3, -0.5]
   }
  },
  "placements": {
@@ -119,7 +124,7 @@
    "site": {
     "xy": [30.6, 35.4],
     "surfaceId": "ground",
-    "heightRange": [9.14, 9.94]
+    "heightRange": [9.15, 9.95]
    }
   },
   "gallery-warden": {
@@ -141,7 +146,7 @@
    "site": {
     "xy": [69, 72.4],
     "surfaceId": "ground",
-    "heightRange": [-0.39, 0.41]
+    "heightRange": [-0.37, 0.43]
    }
   },
   "floor-muyeo": {
@@ -163,11 +168,150 @@
    "site": {
     "xy": [84, 64],
     "surfaceId": "ground",
+    "heightRange": [-0.41, 0.39]
+   }
+  },
+  "gallery-shade-b": {
+   "kind": "shade",
+   "level": 14,
+   "role": "A1",
+   "look": [22, 58],
+   "site": {
+    "xy": [33.4, 32.8],
+    "surfaceId": "ground",
+    "heightRange": [8.82, 9.62]
+   }
+  },
+  "gallery-lantern": {
+   "kind": "lantern",
+   "level": 14,
+   "role": "A2",
+   "look": [48, 27],
+   "site": {
+    "xy": [66.4, 25],
+    "surfaceId": "ground",
+    "heightRange": [6.06, 6.86]
+   }
+  },
+  "cord-ghost": {
+   "kind": "ghost",
+   "level": 14,
+   "role": "B2",
+   "look": [40, 62],
+   "site": {
+    "xy": [37.4, 51.6],
+    "surfaceId": "ground",
+    "heightRange": [3, 3.8]
+   }
+  },
+  "cord-ghost-b": {
+   "kind": "ghost",
+   "level": 14,
+   "role": "B2",
+   "look": [40, 64],
+   "site": {
+    "xy": [35.2, 51.4],
+    "surfaceId": "ground",
+    "heightRange": [3, 3.8]
+   }
+  },
+  "floor-picks-b": {
+   "kind": "picks",
+   "level": 14,
+   "role": "B1",
+   "look": [50, 77],
+   "site": {
+    "xy": [66.6, 73.6],
+    "surfaceId": "ground",
+    "heightRange": [-0.39, 0.41]
+   }
+  },
+  "seat-shade": {
+   "kind": "shade",
+   "level": 14,
+   "role": "B3",
+   "look": [46, 78],
+   "site": {
+    "xy": [53.6, 71],
+    "surfaceId": "ground",
     "heightRange": [-0.4, 0.4]
+   }
+  },
+  "seat-shade-b": {
+   "kind": "shade",
+   "level": 14,
+   "role": "B3",
+   "look": [46, 79],
+   "site": {
+    "xy": [57.4, 73.4],
+    "surfaceId": "ground",
+    "heightRange": [-0.4, 0.4]
+   }
+  },
+  "east-warden": {
+   "kind": "warden",
+   "level": 14,
+   "role": "C1",
+   "look": [70, 68],
+   "site": {
+    "xy": [82.4, 65.8],
+    "surfaceId": "ground",
+    "heightRange": [-0.4, 0.4]
+   }
+  },
+  "east-lantern": {
+   "kind": "lantern",
+   "level": 14,
+   "role": "C1",
+   "look": [72, 66],
+   "site": {
+    "xy": [87.6, 61.6],
+    "surfaceId": "ground",
+    "heightRange": [-0.39, 0.41]
    }
   }
  },
  "spawnSites": {
+  "crew/2": {
+   "kind": "lantern",
+   "level": 14,
+   "role": "S1",
+   "site": {
+    "xy": [90.4, 67.4],
+    "surfaceId": "ground",
+    "heightRange": [-0.41, 0.39]
+   }
+  },
+  "crew/3": {
+   "kind": "picks",
+   "level": 14,
+   "role": "S1",
+   "site": {
+    "xy": [86.6, 66.6],
+    "surfaceId": "ground",
+    "heightRange": [-0.4, 0.4]
+   }
+  },
+  "echo-a/2": {
+   "kind": "resonance",
+   "level": 14,
+   "role": "S2",
+   "site": {
+    "xy": [74.4, 56],
+    "surfaceId": "ground",
+    "heightRange": [-0.42, 0.38]
+   }
+  },
+  "echo-b/2": {
+   "kind": "resonance",
+   "level": 14,
+   "role": "S3",
+   "site": {
+    "xy": [70.4, 48.4],
+    "surfaceId": "ground",
+    "heightRange": [-0.39, 0.41]
+   }
+  },
   "crew/0": {
    "kind": "picks",
    "level": 14,
@@ -175,7 +319,7 @@
    "site": {
     "xy": [88, 69],
     "surfaceId": "ground",
-    "heightRange": [-0.4, 0.4]
+    "heightRange": [-0.41, 0.39]
    }
   },
   "crew/1": {
@@ -185,7 +329,7 @@
    "site": {
     "xy": [84.6, 71],
     "surfaceId": "ground",
-    "heightRange": [-0.4, 0.4]
+    "heightRange": [-0.42, 0.38]
    }
   },
   "echo-a/0": {
@@ -215,7 +359,7 @@
    "site": {
     "xy": [52, 69.6],
     "surfaceId": "ground",
-    "heightRange": [-0.4, 0.4]
+    "heightRange": [-0.38, 0.42]
    }
   },
   "echo-b/1": {
@@ -225,7 +369,7 @@
    "site": {
     "xy": [74, 60],
     "surfaceId": "ground",
-    "heightRange": [-0.41, 0.39]
+    "heightRange": [-0.4, 0.4]
    }
   }
  },
@@ -250,5 +394,65 @@
   "locationId": "rest-act2-08",
   "center": [14, 110],
   "z": 8
+ },
+ "behaviors": {
+  "cord-ghost": {
+   "mission": "defend",
+   "anchor": "cord-west-at",
+   "radius": 7
+  },
+  "cord-ghost-b": {
+   "mission": "defend",
+   "anchor": "cord-west-at",
+   "radius": 7
+  },
+  "gallery-warden": {
+   "mission": "defend",
+   "anchor": "cord-north-at",
+   "radius": 8
+  },
+  "gallery-lantern": {
+   "mission": "defend",
+   "anchor": "cord-north-at",
+   "radius": 9
+  },
+  "east-mourner": {
+   "mission": "defend",
+   "anchor": "cord-east-at",
+   "radius": 9
+  },
+  "east-warden": {
+   "mission": "defend",
+   "anchor": "cord-east-at",
+   "radius": 9
+  },
+  "gallery-shade": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 14,
+   "after": "hunt",
+   "alarm": "gallery"
+  },
+  "gallery-shade-b": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 14,
+   "after": "hunt",
+   "alarm": "gallery"
+  },
+  "seat-shade": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "seat"
+  },
+  "seat-shade-b": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "seat"
+  }
  }
 }

@@ -178,6 +178,8 @@ export function footContact(app,actor,stepIndex,pan=0,gain=1,motion,model='',lea
 const pieces={
   stone:{gain:.34,seconds:.5,at:(t,noise)=>(Math.sin(t*2*Math.PI*1840)*Math.exp(-t*95)*.6+Math.sin(t*2*Math.PI*2910)*Math.exp(-t*140)*.35+Math.sin(t*2*Math.PI*412)*Math.exp(-t*38)*.45+noise*Math.exp(-t*420)*.5)},
   drain:{gain:.42,seconds:6.5,low:.018,at:(t,noise)=>noise*Math.min(1,t/1.6)*Math.max(0,1-Math.max(0,t-2.6)/3.9)*(1+.35*Math.sin(t*5.1)+.2*Math.sin(t*8.7+1))*5},
+  // Four small bells that somebody has walked past.
+  bells:{gain:.15,seconds:4.2,at:t=>[[0,1318],[.23,1760],[.41,1568],[.86,1318],[1.34,2093]].reduce((sum,[from,f])=>t<from?sum:sum+Math.exp(-(t-from)*1.9)*(Math.sin((t-from)*2*Math.PI*f)*.5+Math.sin((t-from)*2*Math.PI*f*2.76)*.22*Math.exp(-(t-from)*3)+Math.sin((t-from)*2*Math.PI*f*.5)*.18),0)},
   hush:{gain:.30,seconds:1.8,low:.05,at:(t,noise)=>noise*Math.exp(-Math.pow((t-.55)/.34,2))*2.6*(t<.62?1:Math.exp(-(t-.62)*22))},
 };
 export function placeCue(app,name,pan=0){

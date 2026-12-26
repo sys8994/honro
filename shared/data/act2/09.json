@@ -29,6 +29,7 @@
     {"id":"cave-resident-old-5","name":"남은 혼","hp":100,"h":94,"r":18,"traits":{"tvSoul":true}}
   ],
   "rules": [
+    {"id":"little-bells","now":true,"when":{"near":"rack","r":3.6},"do":[{"sound":"bells"}]},
     {"id":"brother-gone","now":true,"when":{"done":"brother"},"do":[{"leave":["soul-brother"]}]},
     {"id":"sister-gone","now":true,"when":{"done":"sister"},"do":[{"leave":["soul-sister"]}]},
     {"id":"father-gone","now":true,"when":{"done":"father"},"do":[{"leave":["soul-father"]}]},

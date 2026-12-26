@@ -2,9 +2,9 @@
 // so not a stone moves between the fight and the farewell.
 export const bell=[60,58];
 export function hall(k){
-  k.cave('hall',{floor:0,wall:34,shape:[[60,58,38],{line:[[20,66,12],[22,46,12]]},{line:[[92,50,14],[90,74,14]]}],soft:6,
+  k.cave('hall',{floor:0,wall:34,shape:[[60,58,38],{line:[[20,66,12],[22,46,12]]},{line:[[92,50,14],[90,74,14]]},{line:[[49.6,90,3.4],[48.6,94.6,2.6],[47,98.4,5]]}],soft:6,
     // The rock opened for the bell, and once more over the ledge, by itself: over the ways round it one could touch the ceiling with a pole.
-    roof:{neck:4.8,hall:8.6,domes:[[56,60,25,19.5]],skylights:[{at:[44,79],r:2.7,long:1.5}],press:[{line:[[52,24],[62,25],[70,26]],half:3,clear:4.8},{line:[[22,46],[28,38]],half:3,clear:5},{line:[[90,42],[93,52]],half:2.8,clear:4.8},{line:[[30,80],[36,84]],half:2.6,clear:4.8}],teeth:44,pillars:5}});
+    roof:{neck:4.8,hall:8.6,domes:[[56,60,25,19.5],[47,98.2,5,6.6]],skylights:[{at:[44,79],r:2.7,long:1.5}],press:[{line:[[52,24],[62,25],[70,26]],half:3,clear:4.8},{line:[[22,46],[28,38]],half:3,clear:5},{line:[[90,42],[93,52]],half:2.8,clear:4.8},{line:[[30,80],[36,84]],half:2.6,clear:4.8}],teeth:44,pillars:5}});
 
   // The half spiral: in at the west wall, over the north, down by the east.
   k.shelf('entry',[19,68,12],{r:4.6,lip:1.8});
@@ -14,6 +14,10 @@ export function hall(k){
   k.trail('steps',[[20,70,12],[25.6,77.4,9],[32.6,82.6,5.6],[39,83,2]],{half:1.8,shoulder:1.4,paved:true});
   k.shelf('light-ledge',[41,81.6,1.9],{shape:[{line:[[38.6,82.6,3.6],[43.4,80.4,3.6]]}],lip:1.7});
   k.trail('steps-foot',[[44.4,79.6,1.9],[48.4,76.6,.7],[51.6,73.6,0],[55,70.6,0]],{half:1.9,shoulder:1.8,paved:true});
+
+  // Past the foot of the steps the floor goes on into the dark, and there is a gap
+  // one stoops through. What hangs behind it is no bigger than a hand.
+  k.trail('low-way',[[48.4,78,.6],[50.4,84,.1],[49.6,90,-.4],[48.4,94.4,-.8]],{half:1.3,shoulder:1.6}).shelf('low-room',[47,98,-.9],{r:4,lip:1.2});
 
   k.shelf('floor',[60,58,0],{r:19.6,lip:2.4});
   // The village people know this way in.

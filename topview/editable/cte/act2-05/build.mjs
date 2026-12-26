@@ -6,7 +6,12 @@ const {smooth,lerp,clamp,ridged,fbm,curve,nearest}=form;
 const archEnds=[[37.9,36.2,12.5],[29.6,38,13.4]];
 const ridgeLine=curve([[24.6,36,13.4],[24.4,32.6,14.6],[24,29.4,16],[22.8,27.2,16.8]],.6);
 
-const k=chapter({stage:15,title:'거꾸로 흐르는 물',size:[112,146],play:[8,8,104,136],cave:true});
+// The works are held; the way up is not, and nothing ever comes there.
+const wait=(radius,after='hunt',alarm)=>({mission:'wait',trigger:'approach',radius,after,...(alarm&&{alarm})}),keep=(anchor,radius)=>({mission:'defend',anchor,radius});
+const k=chapter({stage:15,title:'거꾸로 흐르는 물',size:[112,146],play:[8,8,104,136],cave:true,campaign:{behaviors:{
+  'fall-shade':wait(13,'hunt','fall'),'fall-shade-b':wait(13,'hunt','fall'),'fall-mourner':wait(13,'hunt','fall'),
+  'pipe-bat':wait(15,'hunt','pipe'),'pipe-bat-b':wait(15,'hunt','pipe'),'pipe-bat-c':wait(15,'hunt','pipe'),
+  'yard-warden':keep('sluice',9),'yard-warden-b':keep('sluice',9),'yard-picks':keep('sluice',11),'yard-picks-b':keep('sluice',11),'ledge-picks':keep('trace-old-hoist',7)}}});
 
 // The works fill the south of the map.
 k.cave('works',{floor:0,wall:27,shape:[{line:[[24,122,13],[50,116,18],[80,116,16]]},{line:[[30,99,12],[56,96,14],[82,99,13]]},{line:[[84.6,92,4],[87,82,2.7],[86.4,77,2.6]]}],soft:4,
@@ -43,7 +48,7 @@ const stands={ // x, y, half width, level
 // Tops nobody walks on: x, y, half width, height, how pointed.
 const needles=[[51.9,28.4,1.5,17.4,.5],[62.8,30.2,2.1,20.6,.7],[67.2,23.6,2.6,27,.8],[57.2,24.6,1.6,14.2,.3],[60.6,19.6,1.9,23.5,.8],[33.2,46.4,1.6,7.4,.2],[21.4,46,2.1,9,.3],[13.4,37.6,2.2,15.6,.5],[10.6,29.6,2.7,22,.7],[32.6,29,1.6,16.8,.5],[47.6,45.8,1.8,7.6,.2],[57.4,46.8,1.7,5.4,.2],[13,48.6,2.5,7,.3],[33,20.6,2.1,24.6,.8],[27.6,17.4,1.7,19.6,.6],[22,55,2.7,4.4,.3],[41,55.6,2.2,3.2,.2],[16.6,31.4,1.3,13.4,.4],[51.6,42.8,1.2,9.6,.3],[37.4,24.8,1.4,18.4,.5]];
 k.chasm('cloud-void',{shape:[{polygon:[[-6,17],[8,15.4],[20,17],[34,14.6],[48,13.4],[58,15],[68.6,17],[71.4,27],[71,36],[74,45],[76,54],[73,62],[62,70],[-6,70]]}],fall:36,run:4.2,rough:1,soft:2.4,
-  except:[...Object.values(stands).map(([x,y,r])=>[x,y,r]),...needles.map(([x,y,r])=>[x,y,r]),[38.6,29.6,3],[47.6,30.4,3.2],{line:[[42.8,30,5.4],[43.6,22,4.6],[44,13,5.6]]},[49.4,25.2,2.9],{line:[[24.6,35,1.9],[24.2,31,1.7],[22.6,27.6,2.2]]},{line:[[21,24,3],[17,16,4]]},{line:[[69,41.4,4],[74,42,4.6]]}]});
+  except:[...Object.values(stands).map(([x,y,r])=>[x,y,r]),...needles.map(([x,y,r])=>[x,y,r]),[38.6,29.6,3],[47.6,30.4,3.2],{line:[[42.8,30,5.4],[43.6,22,4.6],[44,13,5.6]]},[49.4,25.2,2.9],{line:[[40.4,22.4,2.4],[35.4,23,3.2]]},{line:[[24.6,35,1.9],[24.2,31,1.7],[22.6,27.6,2.2]]},{line:[[21,24,3],[17,16,4]]},{line:[[69,41.4,4],[74,42,4.6]]}]});
 const bump=(x,y,a,b,r)=>Math.exp(-((x-a)**2+(y-b)**2)/(r*r));
 k.form((x,y,z)=>{
   if(y>62)return z;
@@ -54,7 +59,7 @@ k.form((x,y,z)=>{
   let h=12.5+g(.16,31)*.5+(t>0?(lerp(t,clamp(step),.62*(1-near)))*crest+(ridged(x*.23,y*.12,2,57)-.4)*3.2*smooth(t,.05,.5):0);
   const wander=g(.42,33)*1.5,rise=(a,b,r,top,soft)=>{h=lerp(h,Math.max(h,top+g(.3,35)*.3),1-smooth(Math.hypot(x-a,y-b)+wander,r,r+soft));};
   for(const [a,b,r,top] of [stands.pavilion,stands.wheel])rise(a,b,r+1.4,top,1);
-  rise(58.8,33.7,2.3,13.5,1.5);rise(49.4,25,2.5,15.4,1.6);rise(43.7,22.9,3.4,15.5,1.1);rise(44,17,4.2,19.2,1);rise(38.2,28.2,1.6,13.9,1.4);
+  rise(58.8,33.7,2.3,13.5,1.5);rise(49.4,25,2.5,15.4,1.6);rise(43.7,22.9,3.4,15.5,1.1);rise(44,17,4.2,19.2,1);rise(38.2,28.2,1.6,13.9,1.4);rise(40,22,1.5,15.4,1);rise(35.2,23.2,2.3,15.5,1);
   // The knife ridge between the pavilion and the wheel.
   const q=nearest(ridgeLine,x,y);if(q.d<4)h=lerp(h,q.row[2],1-smooth(q.d,1.5,3));
   for(const [a,b,r,top,sharp] of needles){const d=Math.hypot(x-a,y-b)+wander*.5;if(d<r+1.8)h=top-sharp*(d/r)**2*r*1.5+(ridged(x*.6,y*.6,2,37)-.5)*sharp*1.6;}
@@ -69,6 +74,8 @@ k.bridge('men-arch',archEnds[0],archEnds[1],{style:'cave-slab'});
 k.trail('knife-ridge',ridgeLine,{half:.85,shoulder:.8,outside:true});
 // A way up beside the water, for whoever wants to see where it comes from.
 k.trail('to-cherry',[[45.8,34.6,12.5],[48.4,31.4,12.9],[49.6,28,14.2],[49.2,25.4,15.4]],{half:.8,shoulder:1,outside:true,paved:true});
+// And past the water, ankle deep along its foot, to a rock nobody built anything on.
+k.trail('behind-fall',[[49.2,25.4,15.4],[47.4,23.6,15.4],[45.6,22.7,15.06],[42.2,22.6,15.06],[39.6,22.6,15.4],[36,23.4,15.5]],{half:.75,shoulder:.8,outside:true,free:true}).shelf('beyond-ledge',[35.8,23.6,15.5],{r:1.7,lip:.9,outside:true});
 k.pond('cloud-pond',{shape:[[42.2,30.6,2.3],[44.6,29.6,2.5],[41,31.6,1.6]],level:12.32,depth:.75,shore:1.4});
 k.pond('spring-pool',{shape:[[44,17.6,2.3]],level:18.9,depth:.8,shore:1.2}).pond('step-pool',{shape:[[43.6,23,1.8]],level:15.2,depth:.6,shore:1});
 // Each basin spills over one worn lip, and the water has eaten the rock below it back.
@@ -78,6 +85,8 @@ k.touch((x,y,z)=>{
     else if(y>top[1]&&y<top[1]+1.6)z=lerp(Math.min(z,foot),z,smooth(c,wide*.5+.5,wide*.5+1.5));};
   lip(18.9,[19.4,20.9],1.7,14.7,44);lip(15.2,[24.2,26.4],2,11.65,43.7);return z;
 });
+for(const way of [[[46.4,22.9,15.06],[42.2,22.6,15.06],[40.4,22.6,15.3]],[[47.8,32.2,12.7],[48.6,30.8,13],[49.3,29.2,13.7],[49.6,27.8,14.4],[49.3,26,15.2],[49.1,25,15.4]]])
+  k.touch((x,y,z)=>{const q=nearest(way,x,y);return q.d<1.5?lerp(q.row[2],z,smooth(q.d,.8,1.5)):z;});
 // Out here there is soil, and turf holds it; only the way is worn.
 k.paint((x,y,q,m)=>x>76||y>58?m:q.slope+q.noise*10>44?'rock':q.core<q.half*.8?'path':'grass');
 // Granite on end among the softer stands.
@@ -105,7 +114,7 @@ k.hang({on:'works-roof',count:22});
 k.scree({density:.5}).cover().cavern({density:.55}).fungi({density:.4});
 
 k.anchors({start:[22,123],'start-high':[18.4,104,6],sluice:[80.4,98],'narrow-foot':[84.4,94],passage:[85.6,60],cloudsea:[43.4,37],summit:[56.6,37.4],ungaek:[27.8,38.9],'ungaek-seat':[23.4,39.5,14.4],wheel:[23,26],'cave-mouth':[71,41.6],scratches:[88,108.6],out:[91.6,122.6],exit:'out',
-  'trace-axle-hole':[76.4,96.4],'trace-old-hoist':[36,94.4],'trace-pond':[42.6,34.6]});
+  'trace-axle-hole':[76.4,96.4],'trace-old-hoist':[36,94.4],'trace-pond':[42.6,34.6],beyond:[35.8,23.6]});
 // Two sheets of falling water hang between the ways in and the sluice.
 k.veil('fall-west',[45.6,103],[45.6,127],{z:[-1.6,24],until:'drained'}).veil('fall-east',[67.4,92],[71.4,122],{z:[-.8,24],until:'drained'});
 // By the great wheel the water climbs: what crosses it is carried up.
@@ -113,6 +122,11 @@ k.veil('climbing',[28.4,107.6],[41.6,106.6],{z:[-.6,10.5],pull:-46,half:1.3,unti
 k.actor('npc-ungaek','ungaek-seat',{kind:'npc',role:'ungaek',look:[29.4,39]});
 k.actor('great-wheel',[36.4,100.4],{kind:'waterwheel',level:12,role:'B1',look:[50,104]}).actor('quay-lantern',[56.6,121.6],{kind:'lantern',level:12,role:'A1',look:[40,123]}).actor('quay-shade',[62,117.6],{kind:'shade',level:12,role:'A1',look:[44,122]});
 k.actor('pipe-bat',[59.6,90.6],{kind:'bat',level:12,role:'B2',look:[40,95]}).actor('yard-warden',[79.6,101.6],{kind:'warden',level:12,role:'C1',look:[60,116]}).actor('yard-picks',[75.4,103.4],{kind:'picks',level:12,role:'C1',look:[60,118]});
+// Under each falling sheet something stands with the water running over it.
+k.actor('quay-shade-b',[58.4,119.6],{kind:'shade',level:12,role:'A1',look:[44,122]}).actor('fall-shade',[47.6,121.4],{kind:'shade',level:12,role:'A2',look:[36,123]}).actor('fall-shade-b',[48.4,125],{kind:'shade',level:12,role:'A2',look:[36,123]}).actor('fall-mourner',[69,115.6],{kind:'mourner',level:12,role:'A3',look:[58,121]});
+k.actor('ledge-picks',[37.6,95.4],{kind:'picks',level:12,role:'B1',look:[24,99]}).actor('pipe-bat-b',[57.4,92.4],{kind:'bat',level:12,role:'B2',look:[40,95]}).actor('pipe-bat-c',[62.4,91.8],{kind:'bat',level:12,role:'B2',look:[40,95]});
+k.actor('yard-warden-b',[77.4,97.6],{kind:'warden',level:12,role:'C1',look:[64,95]}).actor('yard-picks-b',[83,102.6],{kind:'picks',level:12,role:'C1',look:[70,116]}).actor('yard-lantern',[85.6,97.4],{kind:'lantern',level:12,role:'C2',look:[70,112]});
+k.spawn('from-water/3',[90.6,112],{kind:'mourner',level:12,role:'S1'}).spawn('from-water/4',[96.8,115.4],{kind:'shade',level:12,role:'S1'}).spawn('from-water/5',[76,107.6],{kind:'lantern',level:12,role:'S1'});
 k.spawn('from-water/0',[79,103.6],{kind:'shade',level:12,role:'S1'}).spawn('from-water/1',[88,99],{kind:'shade',level:12,role:'S1'}).spawn('from-water/2',[71.4,108.6],{kind:'mourner',level:12,role:'S1'});
 k.rest([102,142,2],{name:'벼랑길 어귀',size:8});
 // The land is finished: from here on heights are only read.
@@ -124,5 +138,5 @@ k.work('go-board',[24.7,39.6],floor+.90,{board:['act2-baduk']},{face:[30.2,39.2]
 {const [[ax,ay,az],[bx,by,bz]]=archEnds;k.prop('rainbow','act2-rainbow-bridge',[(ax+bx)/2,(ay+by)/2],{yaw:Math.atan2(ay-by,bx-ax)*180/Math.PI,pad:false,airborne:true,z:(az+bz)/2+.98});}
 for(const [id,asset,at,,o] of grown)set(id,asset,at,o);
 for(const [i,[x,y]] of [[41.2,32.2],[46,29.4],[42.8,28.6]].entries())k.prop('lilies-'+i,'act2-lilies',[x,y],{yaw:i*80,scale:[1.15,.95,.7][i],pad:false,airborne:true,z:12.33});
-k.walk('start','sluice','narrow-foot','cave-mouth','summit','ungaek','wheel').walk('start-high','sluice').walk('sluice','out');
+k.walk('start','sluice','narrow-foot','cave-mouth','summit','ungaek','wheel').walk('start-high','sluice').walk('sluice','out').walk('summit','beyond');
 await k.build();

@@ -11,22 +11,22 @@
   "way-1": {
    "xy": [32.4, 51.8],
    "surfaceId": "ground",
-   "heightRange": [0.09, 0.89]
+   "heightRange": [0.08, 0.88]
   },
   "way-2": {
    "xy": [45, 51.4],
    "surfaceId": "ground",
-   "heightRange": [0.4, 1.2]
+   "heightRange": [0.41, 1.21]
   },
   "way-3": {
    "xy": [62, 46],
    "surfaceId": "ground",
-   "heightRange": [0.99, 1.79]
+   "heightRange": [0.98, 1.78]
   },
   "way-4": {
    "xy": [83.6, 47],
    "surfaceId": "ground",
-   "heightRange": [1.1, 1.9]
+   "heightRange": [1.09, 1.89]
   },
   "tree": {
    "xy": [97.4, 45.4],
@@ -66,7 +66,7 @@
   "mouth": {
    "xy": [80, 46.8],
    "surfaceId": "ground",
-   "heightRange": [1.08, 1.88]
+   "heightRange": [1.09, 1.89]
   },
   "dawn": {
    "xy": [112, 50],
@@ -86,7 +86,7 @@
   "npc-okbun": {
    "xy": [18.4, 64],
    "surfaceId": "ground",
-   "heightRange": [-0.42, 0.38]
+   "heightRange": [-0.41, 0.39]
   },
   "npc-child": {
    "xy": [19.6, 63.6],
@@ -101,7 +101,7 @@
   "npc-jeja": {
    "xy": [17, 65],
    "surfaceId": "ground",
-   "heightRange": [-0.34, 0.46]
+   "heightRange": [-0.32, 0.48]
   },
   "trace-shoes": {
    "xy": [89, 50],
@@ -112,6 +112,11 @@
    "xy": [105.4, 55],
    "surfaceId": "ground",
    "heightRange": [0.6, 1.4]
+  },
+  "drift": {
+   "xy": [104.6, 76.4],
+   "surfaceId": "ground",
+   "heightRange": [-4.66, -3.86]
   },
   "exit": "out"
  },
@@ -163,7 +168,7 @@
    "site": {
     "xy": [35.6, 47.6],
     "surfaceId": "ground",
-    "heightRange": [0.6, 1.4]
+    "heightRange": [0.59, 1.39]
    }
   },
   "dark-ghost": {
@@ -174,7 +179,7 @@
    "site": {
     "xy": [38.6, 53.6],
     "surfaceId": "ground",
-    "heightRange": [0.35, 1.15]
+    "heightRange": [0.36, 1.16]
    }
   },
   "water-muyeo": {
@@ -207,7 +212,7 @@
    "site": {
     "xy": [66, 49.4],
     "surfaceId": "ground",
-    "heightRange": [1.18, 1.98]
+    "heightRange": [1.2, 2]
    }
   },
   "hall-shade": {
@@ -218,11 +223,86 @@
    "site": {
     "xy": [69.4, 42.4],
     "surfaceId": "ground",
-    "heightRange": [1.2, 2]
+    "heightRange": [1.19, 1.99]
+   }
+  },
+  "dark-shade-b": {
+   "kind": "shade",
+   "level": 14,
+   "role": "A1",
+   "look": [24, 58],
+   "site": {
+    "xy": [38.4, 48.8],
+    "surfaceId": "ground",
+    "heightRange": [0.31, 1.11]
+   }
+  },
+  "water-lantern": {
+   "kind": "lantern",
+   "level": 14,
+   "role": "B1",
+   "look": [38, 52],
+   "site": {
+    "xy": [52.6, 51],
+    "surfaceId": "ground",
+    "heightRange": [0.55, 1.35]
+   }
+  },
+  "ledge-bat-b": {
+   "kind": "bat",
+   "level": 14,
+   "role": "B1",
+   "look": [40, 50],
+   "site": {
+    "xy": [53.4, 39.4],
+    "surfaceId": "ground",
+    "heightRange": [3.95, 4.75]
+   }
+  },
+  "hall-warden-b": {
+   "kind": "warden",
+   "level": 14,
+   "role": "C1",
+   "look": [52, 47],
+   "site": {
+    "xy": [67.4, 44.6],
+    "surfaceId": "ground",
+    "heightRange": [1.19, 1.99]
+   }
+  },
+  "hall-picks": {
+   "kind": "picks",
+   "level": 14,
+   "role": "C1",
+   "look": [56, 48],
+   "site": {
+    "xy": [73, 48.6],
+    "surfaceId": "ground",
+    "heightRange": [1.21, 2.01]
    }
   }
  },
  "spawnSites": {
+  "behind/2": {
+   "kind": "shade",
+   "level": 14,
+   "role": "S1",
+   "site": {
+    "xy": [19.4, 55.4],
+    "surfaceId": "ground",
+    "heightRange": [-0.4, 0.4]
+   }
+  },
+  "mouth/3": {
+   "kind": "hound",
+   "level": 14,
+   "role": "S2",
+   "site": {
+    "xy": [90.2, 43.8],
+    "surfaceId": "ground",
+    "heightRange": [1.3, 2.1]
+   }
+  },
   "behind/0": {
    "kind": "ghost",
    "level": 14,
@@ -250,7 +330,7 @@
    "site": {
     "xy": [86.6, 43.6],
     "surfaceId": "ground",
-    "heightRange": [1.09, 1.89]
+    "heightRange": [1.1, 1.9]
    }
   },
   "mouth/1": {
@@ -260,7 +340,7 @@
    "site": {
     "xy": [87.4, 50.8],
     "surfaceId": "ground",
-    "heightRange": [1.17, 1.97]
+    "heightRange": [1.16, 1.96]
    }
   },
   "mouth/2": {
@@ -280,5 +360,51 @@
   "locationId": "rest-act2-10",
   "center": [10, 92],
   "z": 3
+ },
+ "behaviors": {
+  "dark-shade": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "dark"
+  },
+  "dark-shade-b": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "dark"
+  },
+  "ledge-bat": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 14,
+   "after": "hunt",
+   "alarm": "ledge"
+  },
+  "ledge-bat-b": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 14,
+   "after": "hunt",
+   "alarm": "ledge"
+  },
+  "hall-warden": {
+   "mission": "defend",
+   "anchor": "way-3",
+   "radius": 9
+  },
+  "hall-warden-b": {
+   "mission": "defend",
+   "anchor": "way-3",
+   "radius": 9
+  },
+  "hall-shade": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt"
+  }
  }
 }

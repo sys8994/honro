@@ -41,12 +41,12 @@
   "out": {
    "xy": [97.4, 73.4],
    "surfaceId": "ground",
-   "heightRange": [-1.47, -0.67]
+   "heightRange": [-1.45, -0.65]
   },
   "npc-mansu": {
    "xy": [50.4, 67.8],
    "surfaceId": "ground",
-   "heightRange": [-0.45, 0.35]
+   "heightRange": [-0.48, 0.32]
   },
   "npc-okbun": {
    "xy": [70.4, 68.2],
@@ -71,7 +71,7 @@
   "soul-father": {
    "xy": [46.2, 50.2],
    "surfaceId": "ground",
-   "heightRange": [-0.38, 0.42]
+   "heightRange": [-0.39, 0.41]
   },
   "trace-bowls": {
    "xy": [57, 71],
@@ -87,7 +87,12 @@
   "skylight": {
    "xy": [41.4, 81],
    "surfaceId": "ground",
-   "heightRange": [1.51, 2.31]
+   "heightRange": [1.5, 2.3]
+  },
+  "rack": {
+   "xy": [47.2, 97.6],
+   "surfaceId": "ground",
+   "heightRange": [-1.31, -0.51]
   },
   "cave-resident-old-1": {
    "xy": [57.4, 45.2],
