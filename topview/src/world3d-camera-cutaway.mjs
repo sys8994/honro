@@ -144,16 +144,8 @@ export function createCameraCutaway({clean=false}={}){
 // The share of the arm from the look point (start) to the wanted eye (end) that
 // a small sphere travels before the earth itself. Rock bodies do not hold the
 // arm: the sight window opens them. Simulation XYZ.
-export function tacticalArmReach(collision,start,end,radius=.2){
-  if(!collision?.sweep)return 1;
-  // Beside a steep slope the sphere grazes the face it slides along; only a
-  // grazing contact lets a thinner sphere go clearly further.
-  let hit=collision.sweep(start,end,radius,earthen);
-  if(hit&&radius>.1){
-    const length=Math.hypot(end.x-start.x,end.y-start.y,end.z-start.z);
-    const thin=collision.sweep(start,end,.1,earthen);
-    if(!thin||(thin.t-hit.t)*length>1)hit=thin;
-  }
+export function tacticalArmReach(collision,start,end,radius=.1){
+  const hit=collision?.sweep?.(start,end,radius,earthen);
   return hit?Math.max(0,hit.t-.01):1;
 }
 

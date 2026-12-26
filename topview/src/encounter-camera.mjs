@@ -1,4 +1,4 @@
-import {fieldZoom} from './perspective.mjs';
+import {tacticalZoom} from './perspective.mjs';
 
 const ease=t=>t*t*(3-2*t);
 const shots={PAN:.29,REFRAME:.46,CUT:.15,HOLD:0};
@@ -42,7 +42,7 @@ function choose(scene,points,w,h,{allowCut=true,inside=.95,range}={}){
   const from={x:scene.cx,y:scene.cy,zoom:scene.zoomLevel,z:lens.elevation};
   const check=scene.fieldCoverage(points,.13);
   if(check.coverage>=inside&&!check.occluded)return transition(scene,from,from,'HOLD');
-  const {normal}=fieldZoom(w,h),min=normal*.72;
+  const {normal}=tacticalZoom(w,h),min=normal*.72;
   const view={yaw:scene.viewYaw,pitch:scene.viewPitch,minZoom:range?.min??Math.min(from.zoom,min),field:true};
   const to=scene.frameCutscene(points,range?.max??from.zoom,true,view);
   if(!to)return transition(scene,from,from,'HOLD');
@@ -190,7 +190,7 @@ function unique(points,limit=12){
 }
 
 function zoomRange(scene,w,h){
-  const {normal}=fieldZoom(w,h);
+  const {normal}=tacticalZoom(w,h);
   // The player's own zoom is the closest the automated turn frames, and the
   // value it hands back at the next player turn.
   scene.encounterHome??={zoom:scene.zoomLevel};

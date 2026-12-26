@@ -8,7 +8,7 @@ import {THREE} from '../characters/world-api.mjs';
 import {buildWorldTerrain} from './world3d-terrain.mjs';
 import {buildWorldProps} from './world3d-props.mjs';
 import {battleModels,loadWorldActors,savedModels} from './world3d-actors.mjs';
-import {fieldZoom} from './perspective.mjs';
+import {fieldZoom,tacticalZoom} from './perspective.mjs';
 import {activeTargets,prepareQuestTargets} from './field-signals.mjs';
 import {tickQuestFeedback} from './cte/quest-guidance.mjs';
 import {actorBody,spriteSize} from './body.mjs';
@@ -252,9 +252,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   // Tactical arm (TERRAIN-PLAY 2026-12-26): distance and pitch are the player's
   // and stay so, in the open, under a roof and past a pillar. Rock in the way is
   // opened by the sight window, never answered by a shorter arm. Only the earth
-  // itself, a slope or a bank rising behind the eye, asks for a little more tilt;
+  // itself, a slope or a bank that would hide the body looked at, asks for more tilt;
   // `need` is that tilt, and the scene eases the shown one toward it.
-  const armLift=.35,armMaxPitch=80*rad,armSlack=16*rad,observedHeadroom=2;
+  const armLift=1,armMaxPitch=80*rad,observedHeadroom=2;
   // On a map with a cave roof every height counts as a roof, not only 8 m.
   const skyReach=packet.cte?.overheadBodyIds?.length?400:8;
   function setView(cx,cy,zoom,w,h,yaw,pitch,focusZ,lens=camera,look=aim,collide=true,floorZ=undefined,shownTilt=undefined) {
@@ -277,7 +277,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         const run=Math.cos(p)*distance;
         return tacticalArmReach(spatial.collision,start,{x:look.x+Math.sin(yaw)*run,y:look.z+Math.cos(yaw)*run,z:look.y+Math.sin(p)*distance});
       };
-      need=tacticalClearTilt(reachAt,pitch,Math.min(armMaxPitch,pitch+armSlack))??pitch;
+      need=tacticalClearTilt(reachAt,pitch,armMaxPitch)??pitch;
       pitch=Number.isFinite(shownTilt)?clamp(shownTilt,pitch,armMaxPitch):need;
       place();
     }else{
@@ -294,7 +294,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     }
     // A zoom beyond the normal follow distance looks across the whole map.
     // The far plane grows with it, as the fog offset already does.
-    const normal=h/(2*Math.tan(fov*Math.PI/360)*fieldZoom(w,h).normal*mapPixelsPerMeter);
+    const normal=h/(2*Math.tan(fov*Math.PI/360)*tacticalZoom(w,h).normal*mapPixelsPerMeter);
     lens.far=200+Math.max(0,arm-normal);
     lens.lookAt(look);
     lens.updateProjectionMatrix();
@@ -630,7 +630,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         // `ahead`: how far past the actor it looks, metres; `zoom`: share of the usual one.
         entryLens(foot,w,h,heading={x:1,y:0},{yaw=0,pitch=defaultPitch,ahead=.27,zoom:share=1}={}){
           const point=terrain.legacy(new THREE.Vector3(foot.x,foot.z,foot.y));
-          const axis=projection.forward(1,1),zoom=fieldZoom(w,h).normal*share;
+          const axis=projection.forward(1,1),zoom=tacticalZoom(w,h).normal*share;
           const focus=tacticalActorPoint(point,spriteSize('seolo'),yaw,axis.y,heading,spatial.scale,ahead);
           const p=projection.forward(focus.x,focus.y);
           const cx=clamp(p.x,cameraBounds[0],cameraBounds[2]),cy=clamp(p.y,cameraBounds[1],cameraBounds[3]);
@@ -842,7 +842,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const axis=projection.forward(1,1),focus=tacticalActorPoint(
         spatial.toLegacy(foot,true),actorBody(u).size,this.viewYaw??0,axis.y,heading,spatial.scale,.27);
       const p=projection.forward(focus.x,focus.y),{w,h}=this.size();
-      this.placeCamera(p.x,p.y,zoom??fieldZoom(w,h).normal);
+      this.tacticalUnit=tacticalZoom(w,h).normal;
+      this.placeCamera(p.x,p.y,zoom??this.tacticalUnit);
       this.artilleryTrackingZ=foot.z;
     }
     applyEntryLens(lens,u){
@@ -874,6 +875,10 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     }
     get authoredCamera(){return !!(this.cutscene||this.storyFrame||this.storyFrozen||this.storyTween&&!this.storyTween.released);}
     storyRelease(camera,duration){
+      // The page may have changed its height behind the scene (the HUD of the
+      // entry, a turned phone): the view goes back to its metres, not its pixels.
+      const {w,h}=this.size(),share=tacticalZoom(w,h).normal/(this.tacticalUnit??tacticalZoom(w,h).normal);
+      if(camera&&share!==1)camera={...camera,scale:camera.scale*share};
       if(!camera?.cutscene)return super.storyRelease(camera,duration);
       // The intervening actor turns took place behind Story's input lock.
       // Rebind the saved view to this renderer's current Camera owner.
@@ -889,6 +894,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     // focus, on the layer nearest the height already shown. Rotation alone
     // never changes the layer; empty air keeps the last height.
     settleTacticalFocus(e,dt){
+      if(!this.authoredCamera)this.tacticalUnit=tacticalZoom(this.viewport.w,this.viewport.h).normal;
       if(this.cutscene){this.focusHeight=this.focusTarget=this.focusFloor=this.focusLayer=this.focusPicked=this.shownTilt=this.tiltNeed=undefined;this.focusFromActor=undefined;return;}
       const reduced=this.reducedMotion.matches,shown=this.focusHeight;
       let target=this.manual?undefined:this.artilleryTrackingZ;
@@ -916,11 +922,11 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.focusBlend=Math.max(0,(this.focusBlend??0)-dt);
       const smooth=!reduced&&Number.isFinite(shown)&&(!actor||this.focusBlend>0);
       if(Number.isFinite(target))this.focusHeight=smooth?shown+(target-shown)*-Math.expm1(-dt/.22):target;
-      // Terrain tilt: up within about .1s, back down over about .45s.
+      // Terrain tilt: eased both ways, so that walking past a bump never nods.
       const requested=this.lens?.requestedPitch;
       if(Number.isFinite(requested)){
         const shown=this.shownTilt??requested,want=this.tiltNeed??requested;
-        const next=reduced?want:shown+(want-shown)*-Math.expm1(-dt/(want>shown?.1:.45));
+        const next=reduced?want:shown+(want-shown)*-Math.expm1(-dt/(want>shown?.28:.6));
         this.shownTilt=Math.abs(next-requested)>.1*rad||Math.abs(want-requested)>.1*rad?next:undefined;
       }
     }
@@ -1280,7 +1286,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       // One continuous zoom: the farthest manual zoom out reaches across the
       // map's own extent, never closer than the shared viewport profile.
       const reach=h=>mapReach?h/(2*Math.tan(fov*rad/2)*mapReach*mapPixelsPerMeter):Infinity;
-      const min=Math.min(this.cutscene?.shot?.kind==='establish'?limit.normal*.36:limit.min,reach(view.h));
+      const min=Math.min(this.cutscene?.shot?.kind==='establish'?limit.normal*.36:tacticalZoom(view.w,view.h).min,reach(view.h));
       const zoom=THREE.MathUtils.clamp(want,min,limit.max);
       return {x:THREE.MathUtils.clamp(x,cameraBounds[0],cameraBounds[2]),
         y:THREE.MathUtils.clamp(y,cameraBounds[1],cameraBounds[3]),zoom};
@@ -1734,7 +1740,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(!lens)resolveLens();
       const ui=this.ctx,{d}=this.viewport;
       const {w,h}=lens,pixelRatio=rebirth?Math.min(2,d,Math.sqrt(3700000/(w*h))):Math.min(1.45,d,Math.max(1,Math.sqrt(1750000/(w*h))));
-      const normalDepth=h/(2*Math.tan(fov*rad/2)*fieldZoom(w,h).normal*mapPixelsPerMeter);
+      const normalDepth=h/(2*Math.tan(fov*rad/2)*tacticalZoom(w,h).normal*mapPixelsPerMeter);
       const tactical=!this.priorityCamera&&!this.cutscene&&!this.artilleryPose&&!this.artilleryTransition;
       if(layered&&tactical){
         const owner=this.fieldCameraOwner==='impact-review'&&e.b.reviewFocus&&unitAt(e,e.b.reviewFocus)||actingFieldUnit(e);

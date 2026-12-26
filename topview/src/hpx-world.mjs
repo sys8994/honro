@@ -1,11 +1,12 @@
 import {captureMotionTick} from './motion-presentation.mjs';
 import {actorPhysicalProfile,fixedMovementObstacle,frictionAt,HPX_GRAVITY,HPX_REVISION,HPX_MOTOR_RESPONSE} from './hpx-parameters.mjs';
 import {advanceBodyPlan,applyBodyImpulse,bodyPlanOffset,contactImpulse,finishBodyStep,groundMotorMargin,HPX_TOI_EPSILON as toiEpsilon,impactDamage,impactSupport,canJumpBody,jumpBody,makeBody,nearbySupport,planBody,staticBodyContact,supportContactImpulse} from './hpx-body.mjs';
-import {playBoundaryExit} from './cte/movement.mjs';
+import {MAX_WALK_SLOPE,playBoundaryExit} from './cte/movement.mjs';
 import {createFooting} from './hpx-footing.mjs';
 import {createRefuge} from './hpx-refuge.mjs';
 import {chooseDeathPose,corpseHeading,deathTurnSeconds,partyIdentity,actorIdentity} from './actor-geometry.mjs';
 
+const walkable=Math.cos(MAX_WALK_SLOPE)-1e-7;
 const point=(x,y,z=0)=>({x,y,z});
 const speed=({x,y,z})=>Math.hypot(x,y,z);
 const shift=(a,b,t=1)=>point(a.x+t*b.x,a.y+t*b.y,a.z+t*b.z);
@@ -690,7 +691,8 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
         }
       }
       if(!row.climbed&&!astray)unhang(row,dt);
-      if(body.ground&&!deep&&body.quiet>=.25&&!(body.safe&&body.safe.z-body.position.z>=1.2&&refuge()&&!(world.reachable.ready&&world.reachable.holds(body.position)))&&(!body.safe||body.safe.x!==body.position.x||
+      // Only ground one can walk on is a footing to come back to.
+      if(body.ground&&!deep&&body.quiet>=.25&&(!body.safe||body.ground.normal.z>=walkable)&&!(body.safe&&body.safe.z-body.position.z>=1.2&&refuge()&&!(world.reachable.ready&&world.reachable.holds(body.position)))&&(!body.safe||body.safe.x!==body.position.x||
         body.safe.y!==body.position.y||body.safe.z!==body.position.z))body.safe={...body.position};
       if(body.ground&&!body.recoil&&!body.pull&&(body.quiet>=.25||body.passive)&&!u.dead)
         delete body.cause;
@@ -844,10 +846,12 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
   // the nearest foothold; where there is none, one climbs back to the last.
   function unhang(row,dt){
     const {u,body,prop,shape,target,start}=row;
-    if(body.ground||u.dead||!prop.invMass||target||body.pull||body.shift||body.recoil>0||body.rush||u.airborne||
+    if(u.dead||!prop.invMass||target||body.pull||body.shift||body.recoil>0||body.rush||u.airborne||
       speed(delta(body.position,start))>.2*dt){body.hang=0;return;}
+    // On the ground it is held only when it drives in vain with a solid in its body.
+    if(body.ground&&(!(body.blocked*dt>.25)||footing.pressed(shape,body.position)<=.02)){body.hang=0;return;}
     body.hang=(body.hang??0)+dt;
-    if(body.hang<.2)return;
+    if(body.hang<.2-1e-6)return;
     body.hang=0;
     const size={bodyHeight:shape.high-shape.origin.z+shape.radius,bodyRadius:shape.radius};
     const step=footing.foothold(body,shape,floor=>!world.movement?.canStand||world.movement.canStand(floor,shape.radius,undefined,true,undefined,false,size));
@@ -912,7 +916,8 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     const {u,body,input,geometry,target,path}=row;
     const {time,travel,rate,accel}=body.recent;
     const pending=body.quiet<.25&&(!!body.pull||speed(body.velocity)>.001||!body.ground);
-    if(predictRest(row,dt,body.quiet<.25)){
+    // A hanging body waits for its foothold (unhang), it does not fall asleep.
+    if(!(body.hang>0)&&predictRest(row,dt,body.quiet<.25)){
       settleTracks.delete(body);
       body.velocity=point(0,0,0);
       body.quiet=.25;

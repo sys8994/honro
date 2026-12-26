@@ -1,14 +1,14 @@
 import {followField} from './field-camera.mjs';
 import {center} from './terrain.mjs';
 import {actorBody,bowPlane} from './body.mjs';
-import {fieldZoom} from './perspective.mjs';
+import {tacticalZoom} from './perspective.mjs';
 
 export function groundScene(Base, _space, _images, projection, field) {
   const worldScale=projection.forward(1,1);
   return class FieldScene extends Base {
     constructor(canvas){
       super(canvas);
-      this.zoomLevel=fieldZoom(canvas.clientWidth,canvas.clientHeight).normal;
+      this.zoomLevel=tacticalZoom(canvas.clientWidth,canvas.clientHeight).normal;
       this.groundShapes=[];
       this.reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
     }
@@ -32,7 +32,7 @@ export function groundScene(Base, _space, _images, projection, field) {
     }
     initializeFieldCamera(u){
       const p=u?projection.forward(u.x,center(u).y):{x:field.width/2,y:field.height/2},{w,h}=this.size();
-      this.placeCamera(p.x,p.y-(u?actorBody(u).size*.51:0),fieldZoom(w,h).normal);
+      this.placeCamera(p.x,p.y-(u?actorBody(u).size*.51:0),tacticalZoom(w,h).normal);
     }
     storyActorBounds(u){
       const {size,lift}=actorBody(u),p=center(u);
@@ -54,7 +54,7 @@ export function groundScene(Base, _space, _images, projection, field) {
       this.lastEngine=e;
       const old=this.viewport,b=e.b,{w,h}=this.viewport=this.size(b);
       if(old&&(old.w!==w||old.h!==h)&&!this.storyFrame&&!this.storyTween){
-        this.placeCamera(this.cx,this.cy,this.zoomLevel*fieldZoom(w,h).normal/fieldZoom(old.w,old.h).normal);
+        this.placeCamera(this.cx,this.cy,this.zoomLevel*tacticalZoom(w,h).normal/tacticalZoom(old.w,old.h).normal);
       }
       this.battle=b;this.settleHitFeedback?.(e,paused||this.storyFrozen);
       followField(this,e,dt,projection,w,h);

@@ -15,6 +15,13 @@ export function fieldZoom(w,h){
   const normal=.81+.89*proportion;
   return {normal:normal/tacticalDistanceScale,min:normal*(.56+.12*proportion),max:Math.max(2.15,normal*1.5)};
 }
+// The tactical view of a low screen (a phone held sideways, a small window)
+// stands back at least as far as that of a 620 px high one, about 11 m: the
+// place to fight on is read by its metres, not by the pixels of the figure.
+export function tacticalZoom(w,h){
+  const {normal,min,max}=fieldZoom(w,h),back=Math.min(1,Math.max(1,h)/620);
+  return {normal:normal*back,min:min*back,max};
+}
 export function perspectiveCamera(W,H,w,h,want,x,y,s,minZoom){
   const profile=fieldZoom(w,h),back=1/(1-s),front=1/(1+s);
   const min=Math.max(minZoom??profile.min,w*back/W,h*(front+back)/(2*H));

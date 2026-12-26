@@ -19,8 +19,9 @@ export function createFooting({support,sweep,solid,deep}){
     const top=Math.max(from.z,to.z)+lift,over=point(from.x,from.y,top),above=point(to.x,to.y,top);
     const up=top-from.z>lift*2&&sweep(shape,from,over);
     if(up&&up.normal.z<-.05||sweep(shape,over,above))return false;
-    const down=sweep(shape,above,point(to.x,to.y,to.z+lift*.5));
-    return !down||down.normal.z>.5;
+    // Down to the sole's own height: an edge met before that would stay in the body.
+    const drop=top-to.z-lift*.5,down=sweep(shape,above,point(to.x,to.y,to.z+lift*.5));
+    return !down||down.normal.z>.5&&(1-down.t)*drop<=.02;
   }
 
   /** The next tread, up, down or over a crack, of a body walking along `wish`. */
@@ -95,6 +96,13 @@ export function createFooting({support,sweep,solid,deep}){
     return true;
   }
 
+  /** How deep a standing body is in the solids round it: squeezed between two, no drive frees it. */
+  function pressed(shape,at){
+    let depth=0;
+    for(const [x,y] of [[.002,0],[-.002,0],[0,.002],[0,-.002]])depth=Math.max(depth,sweep(shape,at,point(at.x+x,at.y+y,at.z))?.overlap??0);
+    return depth;
+  }
+
   /** The nearest place a body hanging without support can set its feet. */
   function foothold(body,shape,fits){
     const from=body.position,rows=[];
@@ -107,7 +115,7 @@ export function createFooting({support,sweep,solid,deep}){
     const chest=(shape.high-shape.origin.z)*.6;
     for(const {floor} of rows){
       const to=point(floor.x,floor.y,floor.z);
-      if(!fits(floor))continue;
+      if(!fits(floor)||pressed(shape,to)>.02)continue;
       const a=point(from.x,from.y,from.z+chest),b=point(to.x,to.y,to.z+chest);
       // No wall may stand between the body and its foothold.
       if(!clear(shape,from,to)&&(solid(a,b)||solid(b,a)))continue;
@@ -116,5 +124,5 @@ export function createFooting({support,sweep,solid,deep}){
     }
     return null;
   }
-  return {stride,advance,hold,foothold};
+  return {stride,advance,hold,foothold,pressed};
 }
