@@ -902,6 +902,12 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(target===undefined&&!this.manual&&layered&&e?.active&&this.fieldCameraOwner!=='impact-review'&&
         !this.priorityCamera&&!this.artilleryPose&&!this.artilleryTransition)
         target=this.presentedActorWorld(e,actingFieldUnit(e))?.z;
+      // On its way to an actor still far off, the view keeps to the ground below
+      // it: that actor's height may lie deep inside the hill between them.
+      if(Number.isFinite(target)&&Number.isFinite(shown)&&['player-movement','active-actor','selected-actor','actor-transition','enemy','ally','summon'].includes(this.fieldCameraOwner)){
+        const at=e?.active&&this.presentedActorWorld(e,actingFieldUnit(e));
+        if(at&&Math.hypot(at.x-aim.x,at.y-aim.z)>7)target=undefined;
+      }
       const actor=Number.isFinite(target);
       // The layer reference is the last chosen height, not the blend toward it.
       let floor=target;
