@@ -13,13 +13,14 @@ const drawn=[.93,.24,-.05];
 export default {
   Draw:{arms:{r:[[0,{elbow:drawn,bend:0}],[.45,{bend:0}],[.72,{bend:.62}],[1,{bend:1}]]}},
   Hold:{arms:{r:[[0,{elbow:drawn}],[1,{elbow:drawn}]]}},
-  // Loosed, the hand flies back along the shaft past the ear with the elbow
-  // still high, then the arm sinks beside the chest and hangs. The source
-  // threw it forward and out, then across the belly on the way down.
+  // Loosed, the hand slides back along the shaft to the neck behind the
+  // travelling elbow, level with the arrow, then the arm sinks beside the
+  // chest and hangs. The source threw it forward and out, then across the
+  // belly on the way down.
   Release:{arms:{r:[[0,{w:0,lead:1,at:[-.11,.49,.20],elbow:drawn,bend:1,free:0,point:[-.88,.42,.24],palm:[-.47,-.86,-.21]}],
-    [.17,{w:1,at:[.12,.55,.08],elbow:[.80,.55,-.05],point:[-.76,.62,.20],palm:[-.5,-.8,-.2]}],
-    [.34,{at:[.23,.52,.04],elbow:[.82,.42,-.20],free:.3,point:[-.55,.78,.28],palm:[-.6,-.7,0]}],
-    [.66,{at:[.33,.10,.17],elbow:[.72,-.40,-.50],free:.6,point:[-.10,.55,.80],palm:[-.8,-.5,.3]}],
+    [.17,{w:1,at:[.06,.44,.10],elbow:[.93,.10,-.30],point:[-.88,.40,.22],palm:[-.45,-.86,-.2]}],
+    [.34,{at:[.12,.30,.14],elbow:[.90,-.10,-.42],free:.4,point:[-.78,.48,.40],palm:[-.55,-.80,-.1]}],
+    [.66,{at:[.24,-.10,.24],elbow:[.70,-.45,-.52],free:.6,point:[-.25,.30,.90],palm:[-.8,-.5,.3]}],
     [1,{at:[.24,-.52,.24],elbow:[.40,-.78,-.50],free:.6,point:[.15,-.30,.92],palm:[-.92,-.35,.1]}]]}},
   Recover:{arms:{r:[[0,{w:1,lead:1,at:[.24,-.52,.24],elbow:[.40,-.78,-.50],bend:1,free:.6,point:[.15,-.30,.92],palm:[-.92,-.35,.1]}],
     [.42,{w:1,at:[.20,-.80,.20],elbow:[.32,-.88,-.36],point:[.10,-.72,.66],palm:[-.8,-.45,-.35]}],
