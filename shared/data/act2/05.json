@@ -2,13 +2,18 @@
   "stage": 15,
   "name": "거꾸로 흐르는 물",
   "steps": [
-    {"id":"sluice","kind":"interact","label":"수문의 축","title":"잠긴 수문","verb":"축 살피기","effects":[{"set":"narrow-open"}]},
-    {"id":"wheel","kind":"interact","label":"벼랑의 손잡이","title":"바깥쪽 손잡이","verb":"손잡이 돌리기",
+    {"id":"sluice","kind":"interact","label":"수문의 축","title":"수문의 축 살피기","verb":"축 살피기","range":3.4,
+     "hint":"수문 앞마당에 끊긴 손잡이가 남아 있습니다.","or":{"done":"wheel"},"effects":[{"set":"narrow-open"}]},
+    {"id":"narrow","kind":"reach","label":"바람이 드는 틈","title":"바람이 드는 틈으로","at":"narrow-foot","radius":3.2,
+     "hint":"축이 뻗은 쪽 벽에 난 좁은 틈입니다.","or":{"any":[{"near":"passage","r":14},{"flag":"summit"},{"done":"wheel"}]}},
+    {"id":"wheel","kind":"interact","label":"벼랑의 손잡이","title":"바깥 손잡이 돌리기","verb":"손잡이 돌리기","early":true,"range":3.4,
+     "hint":"틈을 지나 산 밖으로 나가면, 정자 너머 능선 끝에 있습니다.",
      "effects":[{"set":"drained"},{"sound":"drain"}]},
-    {"id":"out","kind":"reach","label":"절 아래 돌계단","title":"절 아래 돌계단","radius":3.4}
+    {"id":"out","kind":"reach","label":"절 아래 돌계단","title":"절 아래 돌계단","radius":3.4,
+     "hint":"수문으로 돌아가 물이 빠진 물길을 지나세요."}
   ],
   "uses": [
-    {"id":"ungaek","label":"바둑 두는 사람","verb":"말 건네기","when":{"done":"sluice"},"do":[{"set":"greeted"},{"say":"ungaek"}]}
+    {"id":"ungaek","label":"바둑 두는 사람","verb":"말 건네기","do":[{"set":"greeted"},{"say":"ungaek"}]}
   ],
   "traces": {},
   "units": [
@@ -18,6 +23,7 @@
   "rules": [
     {"id":"from-high","when":{"is":["way","high"]},"do":[{"say":"from-high"}]},
     {"id":"above","now":true,"when":{"near":"summit","r":5},"do":[{"set":"summit"},{"say":"summit"}]},
+    {"id":"ungaek-on","when":{"all":[{"flag":"greeted"},{"near":"ungaek","r":6},{"not":{"done":"wheel"}}]},"do":[{"say":"ungaek-on"}]},
     {"id":"behind","now":true,"when":{"all":[{"done":"wheel"},{"near":"cave-mouth","r":3.4}]},"do":[{"sound":"stone"},{"say":"stone"}]},
     {"id":"scratches","when":{"all":[{"flag":"drained"},{"near":"scratches","r":6}]},"do":[{"say":"scratches"}]},
     {"id":"from-water","when":{"all":[{"flag":"drained"},{"near":"narrow-foot","r":7}]},"do":[{"spawn":"from-water"}]}
@@ -62,6 +68,9 @@
         ["소단","저 사람은…… 붙은 게 하나도 없어요. 아무것도요."],
         ["서술","판에는 돌이 몇 없었다. 어느 쪽 차례인지는 알 수 없었다."]
       ],
+      "ungaek-on": [
+        ["설오","대답하실 생각은 없는 모양입니다. 저 능선 끝에 손바퀴가 보입니다."]
+      ],
       "stone": [
         ["서술","등 뒤에서 바둑돌 놓는 소리가 한 번 났다."]
       ],
@@ -86,6 +95,9 @@
         ["설오","누가 물에 잠기기를 바랐군요. 이 아래로는 아무도 못 다니게."],
         ["소단","바람이 들어와요. 저 틈으로.",{"direction":"look:occultist/point"}],
         ["설오","축도 저쪽으로 나갑니다. 바깥에 손잡이가 하나 더 있을지 모릅니다."]
+      ],
+      "sluice:or": [
+        ["휘겸","안쪽 손잡이는 볼 것도 없겠소. 이쪽에서 열렸으니."]
       ],
       "wheel": [
         ["서술","녹슨 손잡이는 천천히, 끝까지 돌았다. 산 안쪽 깊은 데서 물 빠지는 소리가 났다."],

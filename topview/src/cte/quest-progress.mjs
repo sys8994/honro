@@ -109,6 +109,19 @@ function objectivePhases(stage, field, settlementRounds, protectionTurns) {
 // Act 2 authors its own steps. The plan keeps their order, words and places;
 // whether one is done is asked of the journey itself.
 const journeyRole={interact:'object',rescue:'rescue',hold:'protect',reach:'destination',escort:'protect',destroy:'destructible',defeat:'hostile',clear:'hostile',when:'object'};
+// What ends a step, when its chapter has no words of its own for it. Read at
+// display, so that rewording it never retires a battle in progress.
+export function journeyCondition(s){
+  switch(s.kind){
+    case 'reach':return types.arrival.condition(s.label,s);
+    case 'defeat':return types.defeat.condition(s.label,s);
+    case 'destroy':return types.destroy.condition(s.label,s);
+    case 'escort':return '함께 가는 사람들이 모두 도착하면 완료됩니다.';
+    case 'hold':return '가까이 온 적을 막으며 라운드를 채우세요.';
+    case 'rescue':return s.spirit?'소단은 바로 혼을 떼어냅니다. 다른 동행은 붙은 혼을 먼저 제압하세요.':types.rescue.condition(s.label,s);
+    default:return '';
+  }
+}
 export function journeyQuestPlan(steps,placed,prefix){
   const fail=(id,message)=>{throw Error(prefix+' / '+id+' · '+message);};
   const phases=[];
