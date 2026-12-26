@@ -20,7 +20,9 @@ function waitForActor(app){const b=app.engine.b;return app.actorBoundary||app.st
 // Where nobody fights there is no turn to wait for.
 function ready(app,meta){if(app.engine.noncombatWalk?.()||G.HonroStage19Farewell?.active(app.engine.b))return true;const b=app.engine.b,u=b.units.find(u=>u.id===meta.waitActor);return (b.honroState.actorTurnSerial||0)>=(meta.afterAction||0)&&(!meta.waitActor||b.round>meta.waitRound||!u||u.acted||u.dead||app.actorBoundary===u.id);}
 // Retire only the old mechanical recovery notice, including queued saves.
-const keepStoryLine=line=>line[2]?.eventSource!=='campfire-kept';
+// A row without words is an authoring fault: name it, and never open a panel on it.
+const worded=line=>{if(line[2]?.silent||typeof line[1]==='string'&&line[1]!=='undefined')return true;console.error('[story] row without words',JSON.stringify(line),new Error().stack);return false;};
+const keepStoryLine=line=>line[2]?.eventSource!=='campfire-kept'&&worded(line);
 function queue(app,lines){const b=app.engine?.b;if(!b)return;const hs=b.honroState;hs.storyQueue??=[];const wait=waitForActor(app);hs.storyQueue.push(...lines.filter(l=>keepStoryLine(l)&&allowed(app,l[0],l[2])).map(([who,text,meta={}])=>[who,text,{...meta,delivery:'dialogue',waitForClear:false,...wait}]));app.dirty=true;if(app.actorBoundary&&!app.dialogue&&!app.modal?.classList.contains('open')&&!app.done&&!['won','lost'].includes(b.phase))drain(app);}
 // Only explicitly authored narrative events use the manual reader. Tactical warnings stay live.
 function event(app,text,options={}){if(options.source==='campfire-kept')return;const hs=app.engine?.b.honroState;if(!hs)return;const source=options.source||'world-event',pending=[...(hs.storyQueue||[]),...(app.dialogue?.lines||[])];if(pending.some(l=>l[1]===text&&l[2]?.eventSource===source))return;hs.narrativeEventSerial=(hs.narrativeEventSerial||0)+1;queue(app,[['서술',text,{kind:'narration',presentation:'inline',eventSource:source,storyId:`event:${app.stage?.id}:${source}:${hs.narrativeEventSerial}`,storyTitle:app.stage?.name||'길 위의 사건'}]]);}

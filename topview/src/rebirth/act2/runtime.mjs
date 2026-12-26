@@ -118,7 +118,7 @@ get landscape(){return landscape;},lights,
     near(p,[x,y,radius,soft=4]){const d=p?Math.hypot(p.x-x,p.y-y):Infinity;return clamp(1-(d-radius)/soft);},
   };
   const halos=[];
-  let last=null,seen=null;
+  let last=null,seen=null,owed=0,viewed=null;
   const probe=new V(),direction=new V();
   const pass={
     ctx,group,still,lights,
@@ -133,6 +133,8 @@ get landscape(){return landscape;},lights,
     },
     mount(world){world.add(group);chapter.mount?.(ctx,world);},
     update(b,dt,camera,app){
+      // The battle's clock stands still while people talk. The place does not.
+      if(app?.dialogue||app?.scene?.cutscene)dt=Math.min(.1,owed);owed=0;
       if(!ready||!b)return;
       battle=b;ctx.dt=dt;ctx.app=app;ctx.camera=camera;time+=dt;
       const now=b.session??b.honroSession??b,fresh=now!==last;
@@ -167,6 +169,7 @@ get landscape(){return landscape;},lights,
       return Number.isFinite(low)?Math.round(Math.max(low,camera.position.y-34)/2)*2:null;
     },
     refreshShadows(){if(landscape)invalidateStaticShadows(landscape);},
+    view(time){owed+=Math.max(0,time-(viewed??time));viewed=time;},
     hush(){chapter.hush?.(ctx);},
     dispose(){
       if(disposed)return;
