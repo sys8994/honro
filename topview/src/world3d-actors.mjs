@@ -12,7 +12,7 @@ import {StanceAura,stanceMotion,poseStanceRegrip} from './stance-presence.mjs';
 import {SodanToolVfx,sodanToolState} from './sodan-tool-vfx.mjs';
 import {sodanSleeveKeep,SodanLensSleeves} from './sodan-first-person.mjs';
 import {sampleCutsceneActor} from './cutscene-director.mjs';
-import {poseSeoloLowReady,seoloCanCarryLow,followSheath,fitStaffContact,poseStaffCast,poseFirstPersonHold,setCutscenePose,steadyWalk,tavernStandPose,tuckRunArm,translateWeaponContact} from './cutscene-poses.mjs';
+import {poseSeoloLowReady,seoloCanCarryLow,followSheath,fitStaffContact,poseStaffCast,poseFirstPersonHold,setCutscenePose,steadyWalk,tavernStandPose,translateWeaponContact} from './cutscene-poses.mjs';
 import {actorFoley} from './ui2-rest-audio.mjs';
 import {THREE,GLTFLoader,cloneSkeleton,MeshoptDecoder} from '../characters/world-api.mjs';
 import {convoyLanterns} from './convoy-lanterns.mjs';
@@ -626,7 +626,6 @@ class WorldActors extends ActorMotion {
     if(contact)strike=applySeoloFootContact(entry,contact.subject,contact.locomotion,contact.time,contact.support);
     else if(stride)strike=steadyWalk(entry,stride);
     if(seat)tavernStandPose(entry,seat.pose,seat.elapsed);
-    if(clip.name==='Run'||entry.runArm>0)tuckRunArm(entry,clip.name==='Run',seconds);
     // The scene's body settle owns pelvis/legs. Gesture and grip layers
     // then consume that pose in the same order across all consumers.
     if(lowReady>0)poseSeoloLowReady(entry,lowReady);

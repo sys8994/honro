@@ -8,6 +8,7 @@
 //     spine: [[phase,{lean,twist,side,w}]],                chest against hips, absolute; w 0 keeps the shipped chest
 //     head:  [[phase,{pitch,yaw,roll,w}]],                 head against chest, absolute
 //     arms:{l:[[phase,{at:[out,up,fwd],point,palm,w,add,elbow,space,world}]],r:[…]},
+//                                                          bend (1) how far the elbow leaves its rest for `elbow`;
 //                                                          world 1 pins the shipped wrist in the world while the chest is re-authored;
 //                                                          free 1 lets the hand settle on its forearm instead of its shipped turn;
 //                                                          rest 1 turns it as it hung at the clip's first key
@@ -23,7 +24,7 @@
 // shipped wrist. Keys are joined with a monotone spline, so a pose held
 // between two equal keys stays still and a peak eases in and out.
 import {THREE} from '../../../topview/characters/world-api.mjs';
-import {limbs,solveLimb} from './solve.mjs';
+import {limbs,restingElbow,solveLimb} from './solve.mjs';
 import {fist,fistPose,gripHand} from './grip.mjs';
 
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Q=()=>new THREE.Quaternion();
@@ -129,14 +130,17 @@ function describe(rig){
 const smoothPin=(away,[full,gone]=[.2,.3])=>{const t=Math.max(0,Math.min(1,(gone-away)/(gone-full)));return t*t*(3-2*t);};
 // Damheo's staff stands on the ground: it keeps its own keys and the hand turns on it.
 const defaults={seolo:{Bow:'l'},damheo:{},sodan:{Held:'l'},hwigyeom:{}};
-// Elbows hang down, a little out and back, unless a key says otherwise.
-const relaxed=[.35,-1,-.3];
 
+// options.hang: {side, prop, point, free, drop}: a prop on a cord (Sodan's bell).
+// It keeps its own attitude and hangs from `point` in the fist, so the hand
+// that carries it settles on its forearm by `free` instead of being bent at
+// the wrist to hold the prop upright. `drop` lowers a hanging hand (arm lengths).
+//
 // options.release: {socket, phase} from the manifest's cast table. The game
 // launches from the recorded socket position, so around that phase the wrist
 // is placed where the socket (on the hand or on a prop the hand carries)
 // stays on its shipped path whatever the hand's final turn.
-export function compose(kind,rig,clip,score={},{step=1/60,stay=1,only=null,staff=null,bow=null,release=null,marks=[],lead=null,meet=null}={}){
+export function compose(kind,rig,clip,score={},{step=1/60,stay=1,only=null,staff=null,bow=null,release=null,marks=[],lead=null,meet=null,hang=null}={}){
   const body=describe(rig),{node,chains,unit}=body;
   const authored=Object.keys(score).length>0;
   const duration=clip.duration,times=sampleTimes(clip,step);
@@ -156,7 +160,7 @@ export function compose(kind,rig,clip,score={},{step=1/60,stay=1,only=null,staff
   const armKeys={};
   for(const s of ['l','r'])if(score.arms?.[s]){
     const keys=score.arms[s];
-    armKeys[s]={...channels(keys,[['at',3],['point',3],['palm',3],['w',1,keys.some(([,v])=>v.at)?1:0],['add',3],['elbow',3],['world',1,0],['free',1,0],['rest',1,0]]),
+    armKeys[s]={...channels(keys,[['at',3],['point',3],['palm',3],['w',1,keys.some(([,v])=>v.at)?1:0],['add',3],['elbow',3],['bend',1,1],['world',1,0],['free',1,0],['rest',1,0]]),
       space:keys.find(([,v])=>v.space)?.[1].space??'chest'};
   }
   const carry={...defaults[kind],...score.carry};
@@ -168,13 +172,15 @@ export function compose(kind,rig,clip,score={},{step=1/60,stay=1,only=null,staff
   // Which arm moves the release socket: its own hand, or the hand carrying its prop.
   let pin=null;
   if(release&&node(release.socket)){
-    const socket=node(release.socket);
+    let socket=node(release.socket);
     let side=null;
     for(let up=socket;up&&!side;up=up.parent){
       const hand=/^hand_([lr])$/.exec(up.name);
       if(hand)side=hand[1];
       else if(carry[up.name])side=[carry[up.name]].flat()[0];
     }
+    // What hangs keeps its attitude, so placing its cord places the socket.
+    if(hang&&side===hang.side&&node(hang.prop).getObjectById(socket.id))socket=node(hang.point);
     if(side)pin={socket,side,limb:chains.findIndex(l=>l.kind==='arm'&&l.side===side),frames:[]};
   }
   times.forEach((time,index)=>{
@@ -242,7 +248,7 @@ export function compose(kind,rig,clip,score={},{step=1/60,stay=1,only=null,staff
     const chestQ=chest.getWorldQuaternion(Q()),handNow={};
     chains.forEach((limb,i)=>{
       const [a]=limb.bones,origin=a.getWorldPosition(V());
-      let end=base[i].end.clone(),endRot=base[i].endRot.clone(),mid=base[i].mid.clone(),hold=stay,bias=null,free=0;
+      let end=base[i].end.clone(),endRot=base[i].endRot.clone(),mid=base[i].mid.clone(),hold=stay,elbow=null,free=0;
       if(limb.kind==='arm'){
         // The shipped hand rides the chest it was keyed against.
         const turn=chestQ.clone().multiply(baseChest.q.clone().invert());
@@ -277,22 +283,24 @@ export function compose(kind,rig,clip,score={},{step=1/60,stay=1,only=null,staff
           // `rest` turns the hand as it hung when the clip began (a bell or gourd hangs plumb again).
           const rest=Math.max(0,Math.min(1,keys.rest(phase)));
           if(rest>0)endRot.slerp(restRot[limb.side],rest);
-          const hint=keys.elbow?keys.elbow(phase):relaxed,want=toWorld(hint).normalize(),weight=hold<1?.5*(1-hold)+.05:.05;
-          bias=(elbow,frame)=>{
-            const line=frame.end.clone().sub(frame.root).normalize(),e=elbow.clone().sub(frame.root);
-            e.addScaledVector(line,-e.dot(line));
-            if(e.lengthSq()<1e-8)return 0;
-            const flat=want.clone().addScaledVector(line,-want.dot(line));
-            if(flat.lengthSq()<1e-6)return 0;
-            return weight*(1-e.normalize().dot(flat.normalize()));
-          };
+          // `elbow` names the side the elbow is held to while the hand is authored.
+          if(keys.elbow){
+            const line=end.clone().sub(origin).normalize();
+            elbow=restingElbow(limb,chestQ,line).lerp(toWorld(keys.elbow(phase)).normalize(),(keys.at?w:1)*Math.max(0,Math.min(1,keys.bend(phase))));
+          }
+        }
+        if(hang?.side===limb.side){
+          free=Math.max(free,hang.free);
+          // Its weight draws the arm down, as far as the hand is not raised.
+          const low=smooth(-end.clone().sub(origin).normalize().dot(body.chest.y.clone().applyQuaternion(chestQ)));
+          end.y-=(hang.drop??0)*unit*low;
         }
         handNow[limb.side]={end,endRot,was:base[i]};
       }
       if(limb.kind==='leg'&&footKeys[limb.side]){
         end.add(V(...footKeys[limb.side](phase)).multiplyScalar(unit));
       }
-      frames[i].push({base:limb.base.getWorldQuaternion(Q()),root:origin,mid,end,endRot,dt:index?time-times[index-1]:1/30,hold,bias,free});
+      frames[i].push({base:limb.base.getWorldQuaternion(Q()),root:origin,mid,end,endRot,dt:index?time-times[index-1]:1/30,hold,elbow,free});
       parents[i].push(a.parent.getWorldQuaternion(Q()));
     });
     propBase.push({props,rootQ,rootP:root.getWorldPosition(V()),hands:{l:base[chains.findIndex(l=>l.kind==='arm'&&l.side==='l')],r:base[chains.findIndex(l=>l.kind==='arm'&&l.side==='r')]},phase});
@@ -390,13 +398,17 @@ export function compose(kind,rig,clip,score={},{step=1/60,stay=1,only=null,staff
     const solved=solvedBy[`arm_${side}`],index=chains.findIndex(l=>l.kind==='arm'&&l.side===side);
     if(!solved)return;
     let changed=false;
-    const positions=[],rotations=[];
+    const positions=[],rotations=[],cord=hang?.prop===prop.name?prop.worldToLocal(node(hang.point).getWorldPosition(V())):null;
     propBase.forEach((frame,f)=>{
       const was=frame.hands[side],now={p:solved[f].end,q:solved[f].endRot??frames[index][f].endRot},shipped=frame.props[p];
       let world=shipped;
       if(frame.phase>=from-1e-6&&frame.phase<=to+1e-6){
         const rel=was.endRot.clone().invert(),offset=shipped.p.clone().sub(was.end).applyQuaternion(rel);
         world={p:offset.applyQuaternion(now.q).add(now.p),q:now.q.clone().multiply(rel.multiply(shipped.q))};
+        if(cord){
+          world.p.add(cord.clone().applyQuaternion(world.q)).sub(cord.clone().applyQuaternion(shipped.q));
+          world.q=shipped.q.clone();
+        }
         if(world.p.distanceTo(shipped.p)>1e-5||Math.abs(world.q.dot(shipped.q))<1-1e-9)changed=true;
       }
       const inv=frame.rootQ.clone().invert();

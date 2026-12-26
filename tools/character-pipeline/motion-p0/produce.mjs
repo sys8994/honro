@@ -22,6 +22,8 @@ export const seams={
 export const regrips={
   seolo:{tool:'Bow',hand:'hand_l',axis:[0,0,1],as:{clip:'Hold',phase:0}}
 };
+// A prop on a cord, and how far its hand settles on the forearm (compose.mjs).
+export const hangs={sodan:{side:'l',prop:'Held',point:'BellGrip',free:.6,drop:.1}};
 // clip → [clip whose last pose it starts from, share of the clip that eases out of it].
 export const leads={
   hwigyeom:{Recover:['Slash'],RecoverLeft:['BackSlash'],WaveRecover:['Wave'],RushRecover:['RushLand'],
@@ -98,7 +100,7 @@ export function produce(kind,model,only=null,casts={},marks={}){
     // A clip that follows another starts its limbs where that one left them.
     const prior=before&&reports[before],start=prior?{normals:Object.fromEntries(prior.map(r=>[r.limb,r.endNormal])),
       hands:Object.fromEntries(prior.filter(r=>r.kind==='arm').map(r=>[r.side,r.endRot]))}:null;
-    const release=casts[name]&&mine[name]?.pinRelease!==false?{socket:casts[name].socket,phase:casts[name].phase}:null,options={staff,bow,release,lead:start,marks:marks[name]?[marks[name].phase]:[]};
+    const release=casts[name]&&mine[name]?.pinRelease!==false?{socket:casts[name].socket,phase:casts[name].phase}:null,options={staff,bow,release,hang:hangs[kind]&&(/^(Rest|Sit|Death)/.test(name)?{...hangs[kind],drop:0}:hangs[kind]),lead:start,marks:marks[name]?[marks[name].phase]:[]};
     const other=tail&&clips.get(tail[0]),turned=tail&&(1-tail[1])*tail[2]*other.duration;
     if(tail)options.meet={phase:tail[1],...poseAt(model.scene,other,turned)};
     // A preparation ends in the pose the cast is cut to: same elbow side and hand turn, not only the same wrist.
@@ -109,7 +111,7 @@ export function produce(kind,model,only=null,casts={},marks={}){
     // A join blends joint turns; the limbs are solved once more on the joined keys.
     if(cast||before){
       const {grip,carry}=mine[name]??{};
-      reports[name]=compose(kind,model.scene,clip,{...(grip&&{grip}),...(carry&&{carry})},options);
+      reports[name]=compose(kind,model.scene,clip,{...(grip&&{grip}),...(carry&&{carry})},{...options,hang:hangs[kind]&&{...hangs[kind],free:0,drop:0}});
     }
     bow?.attach(clip);
     if(tail)tailFrom(clip,other,tail[1],tail[2]);
