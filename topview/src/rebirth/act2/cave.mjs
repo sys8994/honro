@@ -145,7 +145,8 @@ export function createStone(ground,packet,traits){
     m.onBeforeCompile=shader=>stoneShader(shader,uniforms,outdoor,moving);
     return m;
   };
-  return {material,shared:material(),uniforms,field,textures:[tile,field.texture],dispose(){tile.dispose();field.texture.dispose();}};
+  // `body` differs from the earth only in what the sight window may open.
+  return {material,shared:material(),body:material(),uniforms,field,textures:[tile,field.texture],dispose(){tile.dispose();field.texture.dispose();}};
 }
 
 function stoneShader(shader,uniforms,outdoor,moving){

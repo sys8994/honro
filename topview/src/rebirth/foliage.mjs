@@ -91,7 +91,7 @@ export function foliageMaterial(material,{sway=.10,thin=vec(1.25,1.15,.62),tint=
         #ifdef USE_NORMALMAP_TANGENTSPACE
           tbn[2]=normal;
         #endif`)
-      .replace('#include <alphatest_fragment>',blade?'':`
+      .replace('#include <alphatest_fragment>',blade?'#include <alphatest_fragment>':`
         {
           vec2 texels=vMapUv*vec2(textureSize(map,0));
           float level=max(0.,.5*log2(max(dot(dFdx(texels),dFdx(texels)),dot(dFdy(texels),dFdy(texels)))));

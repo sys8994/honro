@@ -6,7 +6,6 @@ import {pathToFileURL} from 'node:url';
 import {cteCampaignMap} from '../../../src/cte/campaign-placement.mjs';
 import {buildWorldCollision} from '../../../src/world3d-collision.mjs';
 import {createCteMovement} from '../../../src/cte/movement.mjs';
-import {overheadRoofs} from '../../../src/world3d-camera-cutaway.mjs';
 import {tacticalEye} from './lens.mjs';
 
 export const limits={triangles:230000,macro:220000,kilobytes:6000,bodies:32,props:900};
@@ -29,7 +28,6 @@ export function inspect({map,packet,manifest,routes=[],log=console.log}){
     return world.move.surfaceAt(x,y,z===undefined?Infinity:z+.45,r.surfaceId);};
   try{cteCampaignMap(packet,manifest,buildWorldCollision(packet,0,{prepareSweeps:false}));}
   catch(e){/판본과 전장 ID/.test(e.message)?log('장 등록 전이라 campaign.json 결속은 건너뜁니다.'):bad(e.message);}
-  const roofs=overheadRoofs(first.packet,first.collision);
   const kinds={...Object.fromEntries(Object.keys(manifest.anchors).map(id=>[id,'']))};
   for(const [id,s] of [...Object.entries(manifest.actorSites),...Object.entries(manifest.spawnSites)])kinds[id]=s.kind??'';
   const short=[];
@@ -40,10 +38,9 @@ export function inspect({map,packet,manifest,routes=[],log=console.log}){
     if(why.every(Boolean))bad(`${id}: ${why[0]}`);
     const p=spots[id];if(!p)continue;
     const depth=first.move.waterDepth(p);if(depth>.45)bad(`${id}: 물속 ${depth.toFixed(2)} m`);
-    const eye=tacticalEye(first.packet,first.collision,p,{roofs});
-    if(eye.arm<8||eye.pitch>62)short.push(`${id} ${eye.arm} m/${eye.pitch}도`);
+    if(tacticalEye(first.collision,p).hidden)short.push(id);
   }
-  if(short.length)log('전술 화면이 좁은 자리:',short.join(', '));
+  if(short.length)log('바위를 열고 보는 자리:',short.join(', '));
   const lines=[];
   for(const ids of routes)for(let i=1;i<ids.length;i++){
     const [a,b]=[ids[i-1],ids[i]];let done=false,note='';

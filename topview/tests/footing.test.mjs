@@ -1,0 +1,69 @@
+// A player on foot: stairs, cracks, corners, falls out of the chapter
+// (HPX body plan, "걷는 발"; TERRAIN-PLAY 2026-12-26). The real packet of stage 15.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {openStage} from '../tools/check-footing.mjs';
+
+const w=await openStage(15),{u,e}=w,walk=(dx,dy,n)=>{let air=0;for(let i=0;i<n;i++){w.step(dx,dy);if(!u.hpx.ground)air++;}return air;};
+const far=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+
+test('the pavilion is climbed and left by plain walking, on the ground all the way',()=>{
+  for(const y of [39.1,39.6,39.9]){
+    w.put(27.8,y,14);walk(0,0,3);
+    assert.equal(walk(-1,0,45),0,'lane '+y);
+    assert.ok(Math.abs(w.pos().z-14.3)<.02&&w.pos().x<25.3,JSON.stringify(w.pos()));
+  }
+  w.put(25,39.6,14.4);walk(1,0,75);
+  assert.ok(w.pos().x>27&&w.pos().z<13.7&&u.hpx.ground);
+});
+
+test('a stair costs its horizontal metres, as level ground does',()=>{
+  const spend=(x,y,z)=>{w.put(x,y,z);const from={...w.pos()},had=u.moveLeft;for(let i=0;i<45;i++){e.walkVector(u,-1,0,1/30);e.stepWorldBodies(1/30);}return (had-u.moveLeft)/far(from,w.pos());};
+  assert.ok(Math.abs(spend(27.8,39.6,14)-spend(30,39.6,14))<4);
+});
+
+test('a riser higher than a stride stays a wall for the feet and is taken by a jump',()=>{
+  w.put(27.4,40.6,13.6);walk(-1,0,60);
+  assert.ok(w.pos().z<13.8);
+  u.moveLeft=900;assert.ok(e.worldBodies.jump(u));
+  walk(-1,-.2,45);walk(0,0,15);
+  assert.ok(u.hpx.ground&&!u.jumping);
+});
+
+test('a body squeezed between two stones walks out of them whichever way it is driven',()=>{
+  for(let k=0;k<8;k++){
+    w.put(25.91,38.96,13.5);walk(0,0,6);
+    const from={...w.pos()},a=k*Math.PI/4;walk(Math.cos(a),Math.sin(a),30);
+    assert.ok(far(from,w.pos())>.2,'heading '+k*45);
+  }
+});
+
+test('a leap into the clouds is a real fall, then costs a quarter and ends on the last footing',()=>{
+  w.put(28.2,39.6,14);walk(0,0,20);
+  for(let i=0;i<600&&!w.world.reachable?.ready;i++)w.step(0,0);
+  const safe={...u.hpx.safe},hp=u.hp;
+  w.place(36.5,38.3,9);
+  let low=Infinity;for(let i=0;i<240;i++){w.step(0,0);low=Math.min(low,w.pos().z);}
+  assert.ok(low<safe.z-7,'it falls for real');
+  assert.ok(far(w.pos(),safe)<.02&&Math.abs(w.pos().z-safe.z)<.02);
+  assert.equal(u.hp,hp-Math.ceil(u.maxHp*.25));
+  assert.ok(u.hpx.ground&&!u.jumping&&!e.bodyBusy?.(u));
+  u.moveLeft=900;assert.ok(e.worldBodies.jump(u));
+  for(let i=0;i<60;i++)w.step(0,0);
+  assert.ok(u.hpx.ground&&!u.jumping,'and jumps and lands again');
+});
+
+test('an older save that kept the bottom of the clouds as its footing is brought back to the chapter',()=>{
+  const p=w.world.support(36.5,42,0);
+  w.place(p.x,p.y,p.z);u.hpx.safe={...w.pos()};
+  for(let i=0;i<60;i++)w.step(0,0);
+  assert.ok(w.world.reachable.holds(w.pos()),JSON.stringify(w.pos()));
+  assert.ok(u.hpx.ground&&!u.jumping);
+});
+
+test('a planned route and a pushed body take no stair of their own accord',()=>{
+  w.put(27.8,39.6,14);
+  e.worldBodies.applyImpulse?.(u,{x:-300,y:0,z:0});
+  for(let i=0;i<20;i++)w.step(0,0);
+  assert.ok(!u.hpx.step);
+});

@@ -112,7 +112,7 @@ export async function openRebirth(packet){
       // Fill depth with the original, undeformed terrain triangles. The same
       // camera corridor and sidedness must be used before and after the cut.
       // The heavy layered surfaces can then run after opaque props and grass.
-      prepass(landscape,cutaway,structural){
+      prepass(landscape,cutaway,roles){
         const passes=new Map(),solids=[];
         landscape.traverse(o=>{
           if(o.isMesh&&!o.isInstancedMesh&&o.material.userData.rbSolid)solids.push(o);
@@ -122,7 +122,7 @@ export async function openRebirth(packet){
           let depth=passes.get(m);
           if(!depth){
             depth=new THREE.MeshBasicMaterial({side:m.side,colorWrite:false,fog:false,toneMapped:false});
-            cutaway.install(depth,structural.has(m));
+            cutaway.install(depth,roles.get(m));
             passes.set(m,depth);
             m.depthFunc=THREE.EqualDepth;m.depthWrite=false;
           }
@@ -135,7 +135,7 @@ export async function openRebirth(packet){
         return passes;
       },
       finish(finish){const shaped=ground.shape(finish.ground);ground.paint(finish);return {...finish,ground:shaped};},
-      material:key=>stone&&(key==='bodyRock'||key==='cliff'||key==='cteSteep'||traits.underground&&traits.floor!=='ground'&&key==='cteGround')?stone.shared:
+      material:key=>stone&&key==='bodyRock'?stone.body:stone&&(key==='cliff'||key==='cteSteep'||traits.underground&&traits.floor!=='ground'&&key==='cteGround')?stone.shared:
         traits?.underground&&key==='water'?caveWater(traits.water||undefined):key==='cteGround'?ground.material('ground'):key==='bodyRock'||key==='cliff'||(!opening&&key==='cteSteep')?ground.material('rock'):key==='water'?waterMaterial(opening?PASS.falls:null,land?.plunges,{...(land?.water??traits?.water),glass:pass?.glass}):null,
       current:geometry=>runRiver(geometry,land?.rivers),
       falls:list=>list?.filter(f=>!gone.has(f.id)&&!falls?.owns(f)),

@@ -280,8 +280,8 @@
     },
     "15": {
       "mapId": "act2-05-g2",
-      "elevationRevision": "cte1-65ba56735fb90784",
-      "bindingRevision": "cte-act2-e823fc2c98d8bece"
+      "elevationRevision": "cte1-62cb216e1e7b4b7c",
+      "bindingRevision": "cte-act2-26f1f46eeb194641"
     },
     "16": {
       "mapId": "act2-06-g2",
@@ -311,11 +311,11 @@
   },
   "publishedGenerations": [
     {
-      "sourceSha": "8ae99712139c930b8951607e54a232563f03555a",
-      "publishedAt": "2026-12-26T11:24:24Z",
+      "sourceSha": "9c1bdc83147decc038c80930b7fff1a701c243ec",
+      "publishedAt": "2026-12-26T12:34:38Z",
       "publishedAtPrecision": "instant",
       "publicationOrder": 0,
-      "evidence": "https://github.com/sys8994/honro/actions/runs/51940454071",
+      "evidence": "https://github.com/sys8994/honro/actions/runs/51948165667",
       "files": [
         {
           "path": "topview/generated/act1-data.683d16b848387c78.mjs",

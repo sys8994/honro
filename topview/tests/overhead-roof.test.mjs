@@ -5,7 +5,7 @@ import {makeTerrainBody} from '../src/cte/terrain-sculpt.mjs';
 import {buildCtePacket,loadCteMap,serializeCteMap} from '../src/cte/map.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {createCteMovement} from '../src/cte/movement.mjs';
-import {openSky,overheadRoofs,tacticalArmReach} from '../src/world3d-camera-cutaway.mjs';
+import {openSky,sightHidden} from '../src/world3d-camera-cutaway.mjs';
 
 // A hall of 48 x 40 m under 18 m of air, with a skylight cut through its roof.
 function hall(overhead=true){
@@ -51,24 +51,14 @@ test('the flag survives the map file and is refused on anything but embedded roc
   const plain=buildCtePacket(hall(false));
   assert.equal(plain.cte.overheadBodyIds,undefined);
   assert.equal(buildWorldCollision(plain).support(14,26,Infinity,f=>f.landable).surfaceId,'roof');
-  assert.equal(overheadRoofs(plain,collision),null);
 });
 
-test('the tactical eye of a focus in the cave never comes out above the roof',()=>{
-  const roofs=overheadRoofs(packet,collision),rad=Math.PI/180;
-  assert.equal(roofs.under({x:14,y:26,z:1}),true);
-  assert.equal(roofs.under({x:40,y:26,z:1}),false);
-  assert.equal(roofs.within({x:14,y:26,z:1}),true);
-  assert.equal(roofs.within({x:2,y:-20,z:1}),false);
-  for(const [x,y] of [[14,26],[40,26],[36.5,26],[50,40]])for(const pitch of [42,60,80])for(const yaw of [0,90,180,270])for(const d of [16,34,60]){
-    const start={x,y,z:.35},end={x:x+Math.sin(yaw*rad)*Math.cos(pitch*rad)*d,y:y+Math.cos(yaw*rad)*Math.cos(pitch*rad)*d,z:.35+Math.sin(pitch*rad)*d};
-    const t=Math.min(tacticalArmReach(collision,start,end),roofs.reach(start,end)),z=start.z+(end.z-start.z)*t;
-    assert.ok(z<=25.41,`${x},${y} pitch ${pitch} yaw ${yaw} d ${d}: eye at ${z}`);
-  }
-  // From outside, the arm stops short of the roof it would look down on.
-  assert.ok(roofs.reach({x:2,y:26,z:20},{x:30,y:26,z:44})<.25);
-  // Someone on a terrace above the roof keeps the open sky.
-  assert.equal(roofs.reach({x:30,y:26,z:27},{x:30,y:40,z:44}),1);
+test('the sight window opens a cave roof that hides the body',()=>{
+  const body={x:14,y:26,z:1};
+  assert.equal(sightHidden(collision,{x:14,y:31,z:8},[body]),false,'an eye below the ceiling needs no window');
+  assert.equal(sightHidden(collision,{x:14,y:44,z:40},[body]),true,'from above the roof it does');
+  assert.equal(sightHidden(collision,{x:14,y:30,z:22},[body]),true,'and from inside the rock');
+  assert.equal(sightHidden(collision,{x:40,y:27,z:60},[{x:40,y:26,z:1}]),false,'through the skylight the floor is in plain view');
   // Eighteen metres up is still a roof here; the usual 8 m test would call it sky.
   assert.equal(openSky(collision,{x:14,y:26,z:.35}),true);
   assert.equal(openSky(collision,{x:14,y:26,z:.35},400),false);
