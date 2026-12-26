@@ -78,6 +78,7 @@ export function installJourneyField(product){
       Object.assign(u,{vx:0,vy:0});
     }
   };
+  const nearestHero=(e,u)=>{const c=center(u),far=h=>Math.hypot(center(h).x-c.x,center(h).y-c.y);return e.heroesAlive().reduce((best,h)=>!best||far(h)<far(best)?h:best,null);};
   product.journeyStep=(app,dt)=>{
     const e=app.engine,b=e.b,s=b.honroJourney;
     e.combat3d?.scenery?.stage?.(e);
@@ -87,8 +88,8 @@ export function installJourneyField(product){
       const u=e.unit(id);
       if(!alive(u)){delete s.walks[id];continue;}
       if(walk.follow){
-        // Behind a neighbour: to where they last were, a few steps at a time.
-        const led=e.unit(walk.follow);
+        // Behind a neighbour, or whichever hero is nearest: to where they last were, a few steps at a time.
+        const led=walk.follow==='party'?nearestHero(e,u):e.unit(walk.follow);
         if(alive(led)){
           const ahead=center(led),here=center(u),gap=Math.hypot(ahead.x-here.x,ahead.y-here.y)/M;
           if(gap<1.7){delete walk.at;walk.still=0;continue;}

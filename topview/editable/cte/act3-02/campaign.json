@@ -78,10 +78,10 @@
   "open-sky": {
    "xy": [58, 13.4],
    "surfaceId": "ground",
-   "heightRange": [9.6, 10.4]
+   "heightRange": [8.9, 9.7]
   },
   "start": {
-   "xy": [15, 48],
+   "xy": [24.6, 47.8],
    "surfaceId": "ground",
    "heightRange": [5.6, 6.4]
   },
@@ -108,7 +108,7 @@
   "exit": {
    "xy": [107.6, 86.6],
    "surfaceId": "ground",
-   "heightRange": [1.03, 1.83]
+   "heightRange": [1.04, 1.84]
   },
   "out": "exit",
   "garden": {
@@ -119,12 +119,12 @@
   "trace-tags": {
    "xy": [31.6, 94.4],
    "surfaceId": "ground",
-   "heightRange": [-0.29, 0.51]
+   "heightRange": [-0.32, 0.48]
   },
   "trace-shelf": {
    "xy": [65.6, 38.2],
    "surfaceId": "ground",
-   "heightRange": [5.51, 6.31]
+   "heightRange": [5.58, 6.38]
   },
   "trace-ruts": {
    "xy": [97, 90.6],
@@ -149,7 +149,7 @@
   "skylight": {
    "xy": [50, 95],
    "surfaceId": "ground",
-   "heightRange": [-0.39, 0.42]
+   "heightRange": [-0.39, 0.41]
   }
  },
  "placements": {
@@ -184,7 +184,7 @@
    "role": "A2",
    "look": [40, 46],
    "site": {
-    "xy": [63, 43.6],
+    "xy": [58.8, 43.6],
     "surfaceId": "ground",
     "heightRange": [5.6, 6.4]
    }
@@ -285,7 +285,7 @@
    "site": {
     "xy": [74.8, 54.6],
     "surfaceId": "ground",
-    "heightRange": [4.92, 5.72]
+    "heightRange": [5.5, 6.3]
    }
   },
   "stair-ledger": {
@@ -351,7 +351,7 @@
    "site": {
     "xy": [53.6, 99.4],
     "surfaceId": "ground",
-    "heightRange": [-0.41, 0.39]
+    "heightRange": [-0.4, 0.4]
    }
   },
   "deep-shade": {
@@ -395,7 +395,7 @@
    "site": {
     "xy": [103.4, 86.4],
     "surfaceId": "ground",
-    "heightRange": [0.73, 1.53]
+    "heightRange": [0.72, 1.52]
    }
   },
   "from-dock/2": {
@@ -405,7 +405,7 @@
    "site": {
     "xy": [94, 94],
     "surfaceId": "ground",
-    "heightRange": [-0.02, 0.78]
+    "heightRange": [-0.01, 0.79]
    }
   },
   "from-dock/3": {
@@ -415,7 +415,7 @@
    "site": {
     "xy": [98.6, 86.6],
     "surfaceId": "ground",
-    "heightRange": [0.51, 1.31]
+    "heightRange": [0.52, 1.32]
    }
   }
  },
@@ -423,7 +423,7 @@
  "triggerRadii": {},
  "rest": {
   "locationId": "rest-act3-02",
-  "center": [30, 3.6],
+  "center": [95, 6.4],
   "z": 11.6
  }
 }

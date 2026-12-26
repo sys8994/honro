@@ -43,3 +43,15 @@ export const store={
   fogColor:c(.026,.022,.019),fogGlow:c(.115,.076,.042),
   shadowsTint:c(.004,.001,-.003),lightsTint:c(.012,.005,-.009),outline:c(1.5,1.35,1.15),
 };
+// Fog off the river at night: a dim teal sheet that every lamp hangs in.
+export const riverMist={
+  ...blueHour,halo:1.25,pool:1.3,
+  sun:c(.46,.66,.86),strength:1.75,direction:polar(206,40),skySun:polar(206,40),shadow:.74,
+  sky:c(.16,.29,.38),ground:c(.10,.13,.14),fill:1.52,environment:1.25,
+  zenith:c(.008,.018,.034),middle:c(.022,.045,.062),rim:c(.066,.110,.128),glow:c(.10,.15,.17),ember:c(.07,.09,.09),
+  cloudLit:c(.12,.17,.20),cloudShade:c(.018,.030,.040),cloudShape:[.30,.92,.55],
+  earth:c(.024,.034,.038),woods:c(.016,.027,.031),
+  fogColor:c(.046,.080,.094),fogGlow:c(.085,.110,.115),fogShape:[.0105,.11,0,.0016],fogPhase:[.4,.5,2.4],
+  exposure:1.86,ridgeSun:c(.10,.15,.17),ridgeSky:c(.045,.080,.098),
+  shadowsTint:c(-.007,.002,.008),lightsTint:c(.010,.004,-.007),aoTint:c(.36,.44,.50),outline:c(.90,.98,1.04),
+};

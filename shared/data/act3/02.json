@@ -10,7 +10,7 @@
  "traces": {},
  "units": [],
  "rules": [
-  {"id":"seen","when":{"any":[{"flag":"spell-shut"},{"near":"yard","r":13}]},"do":[{"say":"seen"}]},
+  {"id":"seen","when":{"near":"yard","r":13},"do":[{"say":"seen"}]},
   {"id":"upper","when":{"near":"archive-front","r":12},"do":[{"say":"upper"}]},
   {"id":"below","when":{"near":"store-foot","r":5},"do":[{"say":"below"}]},
   {"id":"returned","when":{"done":"records"},"do":[{"spawn":"from-dock"},{"wake":["deep-shade","deep-ledger"]},{"say":"returned"}]},

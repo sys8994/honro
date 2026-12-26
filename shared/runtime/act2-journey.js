@@ -173,7 +173,7 @@ const verbs={
  reveal:(app,v)=>A.expose(app.engine.b,app.engine.b.round+(v.rounds||2),v.at&&point(app.engine.b,v.at),(v.r||8)*M),
  // Several who go to one place stand about it, not in one another.
  walk:(app,v)=>{const walks=state(app.engine.b).walks,ids=list(v.units);for(const [k,id] of ids.entries()){walks[id]={to:v.to,...(k?{slot:k}:{}),...(v.then?{then:v.then}:{}),...(v.speed?{speed:v.speed}:{})};}},
- follow:(app,v)=>{const walks=state(app.engine.b).walks;for(const id of list(v.units))walks[id]={follow:v.to,...(v.after?{after:v.after}:{})};},
+ follow:(app,v)=>{const walks=state(app.engine.b).walks;for(const id of list(v.units))walks[id]={follow:v.to,...(v.after?{after:v.after}:{}),...(v.speed?{speed:v.speed}:{})};},
  // Whoever has fallen behind is there when the picture opens.
  gather:(app,v)=>{field()?.journeyGather?.(app.engine,list(v.units),v.to);},
  halt:(app,v)=>{for(const id of list(v))delete state(app.engine.b).walks[id];},

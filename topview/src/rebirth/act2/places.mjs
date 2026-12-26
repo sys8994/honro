@@ -22,13 +22,13 @@ export const variants={
   'sent-lamp-out':{file:'sent-lamp',without:['flame']},
   // The clappers were taken out and laid in a row under the bells they came from.
   'bell-rack-mute':{file:'bell-rack',without:['inside']},'bell-rack-tongued':{file:'bell-rack',without:['tongues']},
-  ...Object.fromEntries(['tile-house','tile-house-b','office','watch-room','archive'].flatMap(id=>[[id+'-dark',{file:id,dark:true}],[id+'-cold',{file:id,cold:true}]])),
+  ...Object.fromEntries(['tile-house','tile-house-b','office','watch-room','archive','row-rooms','great-hall'].flatMap(id=>[[id+'-dark',{file:id,dark:true}],[id+'-cold',{file:id,cold:true}]])),
   'sluice-gate-closed':{file:'sluice-gate'},'sluice-gate-open':{file:'sluice-gate',move:{gate:[0,2.55,0]}},
 };
 // Projected size in CSS pixels below which the next tier takes over.
 const steps={'cloud-pine':[520,190],'cherry-tree':[520,190],'maple-tree':[420,160],'maple-red':[420,160],'thick-tree':[640,220],pavilion:[460,150],'house-a':[460,150],'house-b':[460,150],'house-c':[460,150],'outer-gate':[460,150],'plum-tree':[520,190],
-  'town-gate':[640,210],archive:[560,190],office:[560,190],...Object.fromEntries(['tile-house','tile-house-b','shop','storehouse','shrine-hall','watch-room','airing-hall','workshop'].map(id=>[id,[480,160]])),
-  'town-wall':[420,130],'town-wall-b':[420,130],'wall-stair':[420,130]};
+  'town-gate':[760,250],barbican:[560,170],bastion:[420,130],'hollow-tower':[480,160],'town-wall-plain':[420,130],archive:[560,190],office:[560,190],...Object.fromEntries(['tile-house','tile-house-b','shop','storehouse','shrine-hall','watch-room','airing-hall','workshop','row-shops','row-rooms','cloister','inner-gate','great-hall'].map(id=>[id,[480,160]])),
+  'town-wall':[420,130],'long-wall':[420,130],'town-wall-b':[420,130],'wall-stair':[420,130]};
 
 const cotton=[1.22,1.20,1.14],book={
   A2_stone:{own:'stone',rough:.93,detail:true},
@@ -53,6 +53,8 @@ const cotton=[1.22,1.20,1.14],book={
   A2_leaf_garden:{own:'garden',plain:true,leaf:{sway:.075,thin:[1.0,.92,.70],cutoff:.36}},
   A2_tile:{own:'stone',rough:.72},
   A2_mural:{own:'mural',plain:true,rough:.9,both:true},
+  A3_paint:{own:'dancheong',plain:true,rough:.86},
+  A3_brick:{own:'brick',rough:.95},
   A2_pad:{flat:[1,1,1],rough:.42,both:true},
   A2_petal:{flat:[1,1,1],rough:.62,both:true},
   A2_needles:{own:'needles',from:'RB_foliage_pine',leaf:{sway:.055,thin:[.62,.74,.34],cutoff:.40}},

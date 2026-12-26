@@ -895,8 +895,9 @@ function resolveCteSupport({vegetationPose,terrainPose,projectileHull,blockingHe
     ?movement.surfaceAt(px,py,row.ceiling??Infinity,row.surfaceId):rawSurface;
   const z=row.airborne ? row.z : surface?.z+(row.zOffset??0);
   check(finite(z),id,`invalid support ${row.surfaceId} at (${px}, ${py})`);
-  check(foundations?foundations.flat().every(p=>containsFootprint(limit,p)):
-    containsFootprint(limit,{x:px,y:py},radius),id,
+  // Roofs of a town nobody walks to may stand past the edge of the ground.
+  check(prop?.underfoot&&row.airborne||(foundations?foundations.flat().every(p=>containsFootprint(limit,p)):
+    containsFootprint(limit,{x:px,y:py},radius)),id,
     `footprint is outside ${terrainDomain?'terrain':'play'} bounds at (${px}, ${py})`);
   if(!row.airborne) {
     if(foundations){
@@ -923,9 +924,9 @@ function resolveCteSupport({vegetationPose,terrainPose,projectileHull,blockingHe
       });
       check(near,id,`wrong cliff socket height or direction at (${px}, ${py})`);
     }
-  } else check(row.floor||!collision.solidAt({x:px,y:py,z}),id,'airborne anchor lies inside terrain');
+  } else check(row.floor||prop?.underfoot||!collision.solidAt({x:px,y:py,z}),id,'airborne anchor lies inside terrain');
   return {...row,z,radius,blocksMovement:isSolid,blocksProjectile:isSolid,
-    ...(prop?{visual:doodadVisual(prop,scale,row)}:{}),...(foundations?{foundations}:{})};
+    ...(prop?{visual:doodadVisual(prop,scale,row)}:{}),...(prop?.underfoot?{underfoot:true}:{}),...(foundations?{foundations}:{})};
 }
 
 // A closed and an open door, a hung and a seated bell: `state:{flag,is}` rows

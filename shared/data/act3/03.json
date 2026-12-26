@@ -1,0 +1,75 @@
+{
+ "stage": 23,
+ "name": "사라진 짐",
+ "steps": [
+  {"id":"porter","kind":"rescue","label":"창고 앞의 짐꾼","title":"수레에 몰린 짐꾼","target":"porter-1","spirit":"haulcart-1","parallelGroup":"yard","verb":{"occultist":"수레에서 혼 떼어내기","any":"수레 밀어내기"},"effects":[{"stance":{"units":["porter-1"]}},{"follow":{"units":["porter-1"],"to":"party","speed":1.4}}]},
+  {"id":"parcels","kind":"interact","label":"삼베로 싼 짐","title":"내려놓은 짐","at":"parcels","range":3.2,"verb":"삼베 풀기","guarded":5,"parallelGroup":"yard","effects":[{"spawn":"from-water"}]},
+  {"id":"inlet","kind":"escort","label":"옛 반입구","title":"짐꾼을 데리고 옛 반입구로","units":["porter-1"],"at":"inlet","radius":5.5,"requiresDone":["porter","parcels"],"effects":[{"halt":["porter-1"]}]},
+  {"id":"out","kind":"reach","label":"반입구 안쪽","title":"반입구 안으로","at":"exit","radius":3.4}
+ ],
+ "uses": [],
+ "traces": {},
+ "units": [
+  {"id":"porter-1","name":"짐꾼 만식","hp":320,"h":92,"r":20,"protect":true,"traits":{"tvStance":"Kneel"}}
+ ],
+ "rules": [
+  {"id":"rise-yard","when":{"near":"banner-yard","r":15,"not":{"broken":"banner-yard"}},"do":[{"set":"risen-yard"},{"spawn":"rise-yard"},{"say":"banner"}]},
+  {"id":"rise-yard-again","when":{"gone":"rise-yard","since":["risen-yard",3],"not":{"broken":"banner-yard"}},"do":[{"spawn":"rise-yard-again"},{"say":"banner-again"}]},
+  {"id":"rise-top","when":{"near":"banner-top","r":13,"not":{"broken":"banner-top"}},"do":[{"set":"risen-top"},{"spawn":"rise-top"}]},
+  {"id":"rise-gate","when":{"near":"banner-gate","r":15,"not":{"broken":"banner-gate"}},"do":[{"set":"risen-gate"},{"spawn":"rise-gate"}]},
+  {"id":"snapped","when":{"any":[{"broken":"banner-yard"},{"broken":"banner-top"},{"broken":"banner-gate"}]},"do":[{"say":"snapped"}]},
+  {"id":"cranes","now":true,"when":{"near":"bar","r":7.5},"do":[{"set":"flown"},{"say":"cranes"}]}
+ ],
+ "lost": "짐꾼을 잃었습니다.",
+ "contract": {},
+ "narrative": {
+  "rest": {
+   "place": {"restName":"하역장 위 창고 처마","restDescription":"강에서 안개가 올라와 처마 끝이 보이지 않았다. 아래에서 쇠사슬 소리가 났다."},
+   "arrival": [["서술","강에서 안개가 올라와 처마 끝이 보이지 않았다. 아래에서 쇠사슬 소리가 났다."],["설오","거중기가 움직입니다. 당기는 사람은 없습니다."],["휘겸","배는 다 묶여 있소. 싣는 게 아니라 내리는 거요."]],
+   "camp": [["서술","소단은 주운 빈 짐표를 접어 배를 만들었다. 강에 띄우지는 않았다."],["담허","관에서는 떠난 짐만 적고 돌아온 짐은 안 적지. 어디나 그래."],["휘겸","적는 사람도 있었소. 그런 사람은 오래 못 있었지."]],
+   "talk": {
+    "archer": [["설오","깃대가 셋입니다. 나무라서 부러집니다."]],
+    "mage": [["담허","쓰러진 갑주를 그냥 넘어가지 말게. 깃발이 서 있으면 다시 일어나네. 몸보다 깃대를 먼저 치게."]],
+    "knight": [["휘겸","수레 앞에 서지 마시오. 내리막에서는 나도 못 받소."]],
+    "occultist": [["소단","강바닥에도 있어요. 묶인 채로 서 있어요. 사람이 물가에 오면 올라와요."]]
+   }
+  },
+  "goal": "하역장의 짐이 무엇인지 알아내고 옛 반입구를 찾는다",
+  "guide": "",
+  "storySummary": "하역장에는 옛 짐이 도로 올라와 있었다. 삼베 안에는 사람의 뼈가 있었고, 같은 표찰을 단 놋그릇과 문고리가 옆에 묶여 있었다. 짐꾼 만식은 옛 반입구로 내려간 짐이 다시 올라온 것을 본 사람이 없다고 했다. 반입구는 성 아래로 이어진다.",
+  "narration": ["안개 속에서 등불 셋이 흔들렸다. 짐은 내려져 있는데 부린 사람이 없었다."],
+  "failure": [["휘겸","안개 밖으로 나오시오. 셈은 다시 하면 되오.",{"portraitExpression":"emotion.concern"}]],
+  "story": [
+   ["짐꾼 만식","거기 누구요! 수레가 제멋대로 움직여요!"],
+   ["휘겸","창고 앞이오. 수레 하나가 사람을 몰고 있소.",{"direction":"look:knight/point"}],
+   ["설오","마당에 깃대가 있습니다. 밑에 갑주가 쓰러져 있습니다.",{"direction":"look:archer/point"}],
+   ["담허","봉문군 깃발일세. 저게 서 있는 동안은 쓰러진 게 아니야.",{"direction":"look:mage/inspect"}]
+  ],
+  "events": {
+   "banner": [["소단","일어나요. 깃발이 불러요."]],
+   "banner-again": [["담허","또 서는군. 깃대부터 꺾게."]],
+   "snapped": [["설오","깃대가 부러졌습니다. 갑주가 더 일어나지 않습니다."]],
+   "cranes": [["서술","모래섬에 두루미 셋이 한쪽 다리로 서서 자고 있었다."],["소단","아. 깼다."],["서술","셋은 물을 한 번 보고, 안개 위로 올라갔다."]],
+   "trace-tags": [["휘겸","받는 곳에 전부 같은 글자요. '하(下)'. 아래."]],
+   "trace-bowls": [["소단","소반 하나에 밥그릇이 다섯이에요. 두 개는 작아요."],["설오","누가 차려 놓은 채로 실었습니다."]],
+   "trace-net": [["설오","그물은 새로 기웠습니다. 요즘 사람이 쓰는 물건입니다."]],
+   "trace-keel": [["담허","배 밑바닥에 쇠못 자국일세. 무거운 걸 한쪽에만 실었어."]]
+  },
+  "beats": {
+   "porter": [["짐꾼 만식","살았소. 짐이 밤마다 도로 올라와요. 내린 건 내가 봤는데."],["휘겸","반입구까지만 같이 가 주시오. 그다음은 우리가 하겠소."]],
+   "parcels": [
+    ["설오","삼베 안에 뼈가 있습니다.",{"direction":"look:archer/inspect"}],
+    ["담허","사람을 실었던 짐이군.",{"direction":"look:mage/lower-bow"}],
+    ["설오","옆에는 놋그릇과 문고리입니다. 같은 표찰이 달렸습니다."],
+    ["소단","저문골이라고 적혀 있어요.",{"direction":"look:occultist/inspect"}]
+   ],
+   "inlet": [
+    ["짐꾼 만식","저 뒤가 옛 반입구요… 그 아래로 내려간 짐이 다시 올라온 걸 본 사람은 없소. 이번이 처음이오."],
+    ["휘겸","문이 잠겼군. 이 집 열쇠는 관아가 아니라 우리 집안이 들고 있었소."],
+    ["담허","자네 집안이?"],
+    ["휘겸","가 보면 알 거요."]
+   ]
+  },
+  "outro": [["짐꾼 만식","그 아래 사람들… 이름은 있소?"],["소단","있어요. 적어 뒀어요."],["서술","만식은 삼베 짐 앞에 등을 하나 내려놓고 갔다."]]
+ }
+}

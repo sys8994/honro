@@ -73,7 +73,7 @@ for(const [stage,plan] of Object.entries(plans))test(`${stage} · 자료가 스�
   assert.equal(new Set((plan.rules??[]).map(r=>r.id)).size,(plan.rules??[]).length,'같은 이름의 규칙');
   for(const id of use.done)assert(steps.has(id),'없는 할 일 '+id);
   for(const id of use.says)assert(told.events[id],'없는 대사 '+id);
-  for(const id of use.units)assert(people.has(id)||use.groups.has(id),'없는 사람 '+id);
+  for(const id of use.units)assert(id==='party'||people.has(id)||use.groups.has(id),'없는 사람 '+id);
   // Flags that come from outside the chapter's own data.
   for(const id of use.asked)assert(use.flags.has(id)||['way','vanished','misted'].includes(id),'아무도 켜지 않는 상태 '+id);
   for(const key of Object.keys(told.beats??{}))assert(steps.has(key.split(':')[0]),'갈 곳 없는 대사 '+key);

@@ -64,6 +64,17 @@ export function tiledRoof({roof,frame:wood,ends},q,{W,D,eave,top,hip=0,lift=.34,
   return {height,G,zg};
 }
 
+// -------------------------------------------------------------------- 단청
+// Pictures of dancheong_c.webp: [u0,v0,u1,v1], v from the top. See paint.py.
+export const paints={beam:[0,.004,1,.121],between:[0,.127,1,.248],taegeuk:[.003,.253,.247,.497],goblin:[.253,.253,.497,.497],flower:[.503,.253,.747,.497],boards:[.753,.253,.997,.497],name:[.002,.502,.498,.748],cloud:[.502,.502,.998,.748]};
+// One picture on an upright face from a to b (b to the right of a, seen from outside).
+export function painted(m,a,b,y0,y1,cell,{n=1,shade=1,off=0,rows=1}={}){
+  const d=unit(sub(b,a)),out=[-d[2],0,d[0]],[u0,v0,u1,v1]=cell,P=(t,y)=>{const p=add(lerp3(a,b,t),out,off);return [p[0],y,p[2]];};
+  for(let i=0;i<n;i++)for(let j=0;j<rows;j++){const [t0,t1]=[i/n,(i+1)/n],[ya,yb]=[lerp(y0,y1,j/rows),lerp(y0,y1,(j+1)/rows)],va=lerp(v1,v0,j/rows),vb=lerp(v1,v0,(j+1)/rows);
+    m.face('A3_paint',...[[t0,ya,u0,va],[t1,ya,u1,va],[t1,yb,u1,vb],[t0,yb,u0,vb]].map(([t,y,u,v])=>m.vertex('A3_paint',P(t,y),out,[u,v],[shade,shade,shade])));}
+}
+const lerp3=(a,b,t)=>[lerp(a[0],b[0],t),0,lerp(a[2],b[2],t)];
+
 // -------------------------------------------------------------------- 석축
 // Courses of squared stone between two feet. Big below, small above.
 export function ashlar(m,q,a,b,height,{thick=.34,courses=null,dark=granite,warm=.02,moss:green=.10,batter=.05,size=[.55,1.15],faces=22,damp=null,blind=true,top=null}={}){
@@ -94,6 +105,15 @@ export function hall({seed,bays,w=2.3,depth=3.6,base=.42,sill=.42,H=2.55,hip=1.5
   const ring=(y,ww,h,m,past=.18,o={})=>{for(const z of [Z,-Z])beam(m,q,[-X-past,y,z],[X+past,y,z],ww,h,{kind:'brown',step:1.2,hewn:.008,warp:.002,dark:dk,...o});for(const x of [-X,X])beam(m,q,[x,y,-Z-past],[x,y,Z+past],ww,h,{kind:'brown',step:1.2,hewn:.008,warp:.002,dark:dk,...o});};
   if(floor)ring(F-.10,.15,.20,wood,0);ring(top-.32,.12,.20,trim,.04);ring(top-.04,.20,.18,trim,.30);
   if(colours)for(const x of xs)for(const z of [Z,-Z]){const s=Math.sign(z);for(const [l,y,h] of [[.62,-.05,.14],[.44,-.22,.12]])beam(greens,q,[x,top+y,z-s*.08],[x,top+y+.05,z+s*l],.09,h,{kind:'brown',step:1,hewn:0,bevel:.2,taper:.62});}
+  if(colours){
+    // Every bay's beam is dressed; brackets stand over it, close together.
+    const deepZ=depth>4?2:1,zz=range(deepZ+1,i=>lerp(-Z,Z,i/deepZ)),runs=[...xs.slice(1).map((x,i)=>[[xs[i],0,Z],[x,0,Z]]),...xs.slice(1).map((x,i)=>[[x,0,-Z],[xs[i],0,-Z]]),...zz.slice(1).map((z,i)=>[[X,0,z],[X,0,zz[i]]]),...zz.slice(1).map((z,i)=>[[-X,0,zz[i]],[-X,0,z]])];
+    for(const [a,b] of runs){const L=len(sub(b,a)),d=unit(sub(b,a)),o=[-d[2],0,d[0]],yaw=Math.atan2(o[0],o[2]),k=Math.max(2,Math.round(L/.62));
+      painted(body,add(a,d,.10),add(b,d,-.10),top-.45,top-.19,paints.beam,{off:.075,shade:shade*1.25});painted(body,add(b,d,-.10),add(a,d,.10),top-.45,top-.19,paints.beam,{off:.075,shade:shade*.9});
+      painted(body,a,b,top-.15,top+.07,[0,paints.between[1],Math.min(1,k/8),paints.between[3]],{off:.118,shade:shade*1.2});
+      for(let i=0;i<k;i++){const c=add(a,d,L*(i+.5)/k);for(const [l,y,w] of [[.34,-.02,.20],[.52,.06,.30]]){beam(greens,q,add(c,[0,top+y,0]),add(add(c,[0,top+y+.03,0]),o,l),.075,.085,{kind:'brown',step:2,hewn:0,bevel:.15,taper:.7});}
+        const e=add(add(c,[0,top+.03,0]),o,.36);beam(reds,q,add(e,d,-.17),add(e,d,.17),.06,.06,{kind:'brown',step:2,hewn:0,bevel:.15});}}
+  }
   if(floor){const L=X*2-.16,k=Math.round(depth/.30);for(let i=0;i<k;i++){const z=lerp(-Z+.06,Z-.06,(i+.5)/k);beam(body,q,[-L/2,F-.03,z],[L/2,F-.03,z],(depth-.12)/k-.006,.06,{kind:'brown',dark:q.in(.80,1.0)*shade,step:3,hewn:.004,warp:.001,bevel:.05});}}
   // Walls between posts.
   const panel=(kind,a,b,out)=>{
@@ -101,6 +121,7 @@ export function hall({seed,bays,w=2.3,depth=3.6,base=.42,sill=.42,H=2.55,hip=1.5
     const clay=(y0,y1,hole)=>{for(const s of [1,-1]){const A=P(.09,0,.03*s),B=P(L-.09,0,.03*s);clayPanel(body,q,s>0?A:B,s>0?B:A,y0,y1,mul(out,s),{tint:wall.map(c=>c*shade),soot:.30,hole});}},rail=(y,h=.12)=>beam(wood,q,P(.05,y),P(L-.05,y),.13,h,{kind:'brown',step:2,dark:dk*.95,hewn:.008});
     if(kind==='open')return;
     if(kind==='board'){const k=Math.round(L/.27);for(let i=0;i<k;i++)beam(wood,q,P((i+.5)*L/k,lo-.05),P((i+.5)*L/k,hi+.04),L/k-.008,.05,{up:out,kind:q()<.75?'brown':'grey',dark:q.in(.62,.90)*shade,step:3});for(const t of [.22,.78])beam(wood,q,P(.05,lerp(lo,hi,t),.05),P(L-.05,lerp(lo,hi,t),.05),.09,.10,{kind:'brown',dark:.66*shade,step:3});return;}
+    if(kind==='painted'){const k=Math.max(1,Math.round(L/1.0));painted(body,P(.08,0),P(L-.08,0),lo,hi,paints.boards,{shade:shade*.8});for(let i=0;i<k;i++)painted(body,P(.10+(L-.2)*i/k,0),P(.10+(L-.2)*(i+1)/k-.03,0),lo+.12,hi-.02,(i+Math.round(a[0]+a[2]+9))%2?paints.goblin:paints.taegeuk,{off:.05,shade:shade*1.2});rail(lo+.06,.14);rail(hi,.10);return;}
     if(kind==='slat'){clay(lo,lerp(lo,hi,.52));rail(lerp(lo,hi,.55));const k=Math.round(L/.16);for(let i=1;i<k;i++)beam(wood,q,P(i*L/k,lerp(lo,hi,.57)),P(i*L/k,hi+.02),.05,.05,{up:out,kind:'brown',dark:.72*shade,step:3});return;}
     if(kind==='paper'){const wide=L-.36,leaf=Math.max(2,Math.round(wide/.82)),y0=lo+.16,h=hi-y0-.10;for(let i=0;i<leaf;i++)window(wood,win,q,P(.18+wide*(i+.5)/leaf,y0+h/2,0),yaw,wide/leaf-.14,h-.10,{bars:[3,7],dark:.70*shade,frame:.06});rail(lo+.05,.14);rail(hi,.10);return;}
     if(kind==='door'){clay(hi-.02,top-.30);door(wood,q,P(mid,lo,0),yaw,Math.min(1.5,L-.5),hi-lo-.12,{boards:6,dark:.70*shade,frame:.12});for(const s of [0,1])clay(lo,hi,c=>Math.abs(dot(sub(c,a),d)-mid)<Math.min(1.5,L-.5)/2+.10);return;}

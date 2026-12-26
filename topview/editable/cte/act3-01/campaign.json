@@ -12,7 +12,7 @@
   },
   "wall-archer": {
    "mission": "defend",
-   "anchor": "wall-south",
+   "anchor": "horn",
    "radius": 9
   },
   "wall-archer-b": {
@@ -75,7 +75,7 @@
   "gate-front": {
    "xy": [62.4, 58],
    "surfaceId": "ground",
-   "heightRange": [4.29, 5.09]
+   "heightRange": [4.33, 5.13]
   },
   "safe": {
    "xy": [86, 55],
@@ -90,7 +90,7 @@
   "exit": {
    "xy": [124.6, 43],
    "surfaceId": "ground",
-   "heightRange": [6.83, 7.63]
+   "heightRange": [6.95, 7.75]
   },
   "out": "exit",
   "wall-south": {
@@ -101,7 +101,7 @@
   "under-cart": {
    "xy": [58.8, 57.4],
    "surfaceId": "ground",
-   "heightRange": [4.13, 4.93]
+   "heightRange": [3.67, 4.47]
   },
   "ditch-seat": {
    "xy": [53.6, 80.6],
@@ -109,14 +109,14 @@
    "heightRange": [1.5, 2.3]
   },
   "wall-foot": {
-   "xy": [64.6, 47],
+   "xy": [65.6, 41.6],
    "surfaceId": "ground",
-   "heightRange": [4.6, 5.4]
+   "heightRange": [4.74, 5.54]
   },
   "armour": {
    "xy": [90.4, 52.6],
    "surfaceId": "ground",
-   "heightRange": [4.6, 5.4]
+   "heightRange": [5.03, 5.83]
   },
   "tower": {
    "xy": [67.6, 20.6],
@@ -136,25 +136,25 @@
   "trace-spoons": {
    "xy": [107.4, 55.8],
    "surfaceId": "ground",
-   "heightRange": [5.31, 6.11]
+   "heightRange": [5.54, 6.34]
   },
   "trace-tags": {
-   "xy": [100.8, 50],
+   "xy": [101.2, 51.6],
    "surfaceId": "ground",
-   "heightRange": [5.37, 6.17]
+   "heightRange": [5.12, 5.92]
   },
   "trace-grate": {
    "xy": [61.6, 82.4],
    "surfaceId": "ground",
-   "heightRange": [2.78, 3.58]
+   "heightRange": [2.77, 3.57]
   },
   "stair-foot": {
-   "xy": [74.46, 78.6],
+   "xy": [74.46, 79.4],
    "surfaceId": "ground",
    "heightRange": [4.6, 5.4]
   },
   "stair-top": {
-   "xy": [74.42, 68.9],
+   "xy": [74.42, 69.9],
    "surfaceId": "stair-s/solid/0",
    "heightRange": [9.41, 10.21]
   },
@@ -162,6 +162,16 @@
    "xy": [72, 40],
    "surfaceId": "wall-n1/solid/0",
    "heightRange": [9.41, 10.21]
+  },
+  "horn": {
+   "xy": [62.6, 48.2],
+   "surfaceId": "horn/solid/6",
+   "heightRange": [9.41, 10.21]
+  },
+  "deck": {
+   "xy": [75.6, 56],
+   "surfaceId": "gate/solid/4",
+   "heightRange": [10.61, 11.41]
   }
  },
  "placements": {
@@ -220,7 +230,7 @@
    "site": {
     "xy": [62.6, 58],
     "surfaceId": "ground",
-    "heightRange": [4.32, 5.12]
+    "heightRange": [4.37, 5.17]
    }
   },
   "road-ghost": {
@@ -229,9 +239,9 @@
    "role": "A1",
    "look": [36, 66],
    "site": {
-    "xy": [53.6, 55.6],
+    "xy": [52.6, 56.6],
     "surfaceId": "ground",
-    "heightRange": [3.26, 4.06]
+    "heightRange": [3.01, 3.81]
    }
   },
   "road-human": {
@@ -253,7 +263,7 @@
    "site": {
     "xy": [44, 52],
     "surfaceId": "ground",
-    "heightRange": [2.96, 3.76]
+    "heightRange": [2.91, 3.71]
    }
   },
   "road-crow-b": {
@@ -262,9 +272,9 @@
    "role": "A1",
    "look": [30, 64],
    "site": {
-    "xy": [47.6, 49.4],
+    "xy": [45.4, 46.6],
     "surfaceId": "ground",
-    "heightRange": [3.55, 4.35]
+    "heightRange": [3.86, 4.66]
    }
   },
   "gate-guard": {
@@ -275,7 +285,7 @@
    "site": {
     "xy": [64.6, 54.2],
     "surfaceId": "ground",
-    "heightRange": [4.59, 5.39]
+    "heightRange": [4.57, 5.37]
    }
   },
   "gate-guard-b": {
@@ -286,7 +296,7 @@
    "site": {
     "xy": [65, 60.4],
     "surfaceId": "ground",
-    "heightRange": [4.47, 5.27]
+    "heightRange": [4.49, 5.29]
    }
   },
   "wall-archer": {
@@ -295,8 +305,8 @@
    "role": "B2",
    "look": [52, 66],
    "site": {
-    "xy": [72, 67],
-    "surfaceId": "wall-s0/solid/0",
+    "xy": [60.9, 50.4],
+    "surfaceId": "horn/solid/9",
     "heightRange": [9.41, 10.21]
    }
   },
@@ -306,8 +316,8 @@
    "role": "B2",
    "look": [52, 72],
    "site": {
-    "xy": [72, 73.4],
-    "surfaceId": "wall-s2/solid/0",
+    "xy": [69, 72.4],
+    "surfaceId": "bastion/solid/0",
     "heightRange": [9.41, 10.21]
    }
   },
@@ -319,7 +329,7 @@
    "site": {
     "xy": [56.4, 83],
     "surfaceId": "ground",
-    "heightRange": [2.01, 2.81]
+    "heightRange": [2.05, 2.85]
    }
   },
   "ditch-ghost-b": {
@@ -330,7 +340,7 @@
    "site": {
     "xy": [50.6, 83.4],
     "surfaceId": "ground",
-    "heightRange": [1.41, 2.21]
+    "heightRange": [1.42, 2.22]
    }
   },
   "ditch-lantern": {
@@ -341,7 +351,7 @@
    "site": {
     "xy": [59.6, 80.6],
     "surfaceId": "ground",
-    "heightRange": [2.49, 3.29]
+    "heightRange": [2.46, 3.26]
    }
   },
   "field-shade": {
@@ -350,9 +360,9 @@
    "role": "C2",
    "look": [42, 48],
    "site": {
-    "xy": [57.4, 43.6],
+    "xy": [54.4, 41.6],
     "surfaceId": "ground",
-    "heightRange": [4.6, 5.4]
+    "heightRange": [4.58, 5.38]
    }
   },
   "field-human": {
@@ -361,9 +371,9 @@
    "role": "C2",
    "look": [44, 50],
    "site": {
-    "xy": [60.6, 46.8],
+    "xy": [57.4, 45],
     "surfaceId": "ground",
-    "heightRange": [4.57, 5.37]
+    "heightRange": [4.17, 4.97]
    }
   },
   "haulcart-2": {
@@ -374,7 +384,7 @@
    "site": {
     "xy": [112.6, 48],
     "surfaceId": "ground",
-    "heightRange": [6.09, 6.89]
+    "heightRange": [6.13, 6.93]
    }
   },
   "market-guard": {
@@ -383,9 +393,9 @@
    "role": "D1",
    "look": [92, 56],
    "site": {
-    "xy": [106.6, 57],
+    "xy": [105, 55.4],
     "surfaceId": "ground",
-    "heightRange": [5.3, 6.1]
+    "heightRange": [5.54, 6.34]
    }
   },
   "market-ghost": {
@@ -394,9 +404,9 @@
    "role": "D1",
    "look": [90, 58],
    "site": {
-    "xy": [101.6, 60.6],
+    "xy": [101.6, 57],
     "surfaceId": "ground",
-    "heightRange": [5.3, 6.1]
+    "heightRange": [5.54, 6.34]
    }
   }
  },
@@ -446,9 +456,9 @@
    "level": 14,
    "role": "S2",
    "site": {
-    "xy": [118.4, 42.4],
+    "xy": [117, 45.8],
     "surfaceId": "ground",
-    "heightRange": [6.81, 7.61]
+    "heightRange": [6.35, 7.15]
    }
   },
   "from-street/1": {
@@ -458,7 +468,7 @@
    "site": {
     "xy": [121, 46.8],
     "surfaceId": "ground",
-    "heightRange": [6.6, 7.4]
+    "heightRange": [6.57, 7.37]
    }
   },
   "from-street/2": {
@@ -468,7 +478,7 @@
    "site": {
     "xy": [122.6, 41],
     "surfaceId": "ground",
-    "heightRange": [6.77, 7.57]
+    "heightRange": [6.95, 7.75]
    }
   },
   "from-street/3": {
@@ -478,7 +488,7 @@
    "site": {
     "xy": [115, 46.6],
     "surfaceId": "ground",
-    "heightRange": [6.28, 7.08]
+    "heightRange": [6.11, 6.91]
    }
   }
  },
