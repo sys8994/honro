@@ -109,14 +109,36 @@ const ferry=()=>{const m=new Model(),q=rng(2252),L=4.1,W=1.12,prow=t=>.05+1.0*Ma
   for(const t of [-.98,-.55,0,.55,.98])beam(m,q,add(P(t,-1.12,.58),[0,0,0]),add(P(t,1.12,.58),[0,0,0]),.13,.09,{dark:.78});for(let i=0;i<9;i++)beam(m,q,V(-.95,.13,-1.9+i*.46),V(.95,.13,-1.9+i*.46),.42,.03,{kind:'grey',dark:q.in(.85,1.05),step:2});
   sheet(m,(u,v)=>V((u-.5)*1.5,.17,.2+(v-.5)*1.9),{nu:3,nv:3,name:'A2_straw',scale:[1.2,.37],from:[0,.19],tint:()=>[.72,.70,.6],flip:true});pole(m,q,[V(.5,.7,-L-.2),V(.2,1.05,-L+.3),V(-.1,1.5,-L+1.1)],.035,.045,{sides:7});bundle(m,q,V(.55,.15,-1.5),[.28,.22,.25],{});return {body:m};};
 // 두루미: asleep on one leg, head under the wing; and in the air.
-const white=[1.25,1.27,1.28];const birdBody=(m,q,{fly=false}={})=>{const paint=(p)=>white.map(c=>c*(.82+.24*fbm(p[0]*7,p[1]*9,p[2]*7,2)));
-  if(fly){pole(m,q,[V(0,0,-.42),V(0,.05,-.10),V(0,.04,.22)],.045,.10,{sides:9,step:.08,knots:0,name:'A2_cloth',caps:false});pole(m,q,[V(0,.04,.20),V(0,.07,.55),V(0,.10,.92)],.06,.026,{sides:7,step:.1,knots:0,name:'A2_cloth',caps:false});pole(m,q,[V(0,.10,.90),V(0,.10,1.14)],.030,.004,{sides:5,dark:.45});for(const s of [-1,1])pole(m,q,[V(s*.04,0,-.35),V(s*.05,-.03,-1.05)],.012,.008,{sides:4,dark:.25});return;}
-  const c=V(0,1.02,0);dress(m,'A2_cloth',blockShape(q,[.17,.20,.36],{bevel:.95,rough:.03,chips:0,n:[3,3,4]}),{at:p=>add(c,[p[0],p[1]+.10*p[2]*-.6,p[2]]),direct:n=>n,scale:1.5,tint:paint});
-  for(const s of [-1,1])sheet(m,(u,v)=>V(s*(.165+.03*Math.sin(v*3))*(1-.5*u*u),1.14-.26*u-.10*v,.26-v*.86),{nu:4,nv:6,tint:(u,v)=>v>.72?[.12,.12,.13]:white.map(k=>k*(.86+.12*Math.sin(v*30+u*3))),flip:s>0});
-  pole(m,q,[V(0,1.12,.26),V(.02,1.34,.34),V(.07,1.40,.20),V(.11,1.26,.06)],.075,.050,{sides:7,step:.06,knots:0,name:'A2_cloth',caps:false});
-  pole(m,q,[V(.03,.86,.02),V(.03,.46,.03),V(.03,.01,.0)],.020,.012,{sides:5,dark:.28,step:.3});for(const a of [-.6,0,.6])pole(m,q,[V(.03,.015,0),V(.03+Math.sin(a)*.11,.008,Math.cos(a)*.11)],.009,.004,{sides:4,dark:.28});pole(m,q,[V(-.04,.86,.04),V(-.05,.70,.16),V(-.03,.84,.10)],.018,.011,{sides:5,dark:.28,step:.1});};
-const crane=()=>{const m=new Model();birdBody(m,rng(2255));return {body:m};};
-const craneFly=()=>{const body=new Model(),L=new Model(),R=new Model(),q=rng(2256);birdBody(body,q,{fly:true});for(const [m,s] of [[L,1],[R,-1]])sheet(m,(u,v)=>V(s*(.05+u*1.12),.09+.06*Math.sin(u*2.6),.16-v*(.42-.20*u)-.10*u*u),{nu:12,nv:4,tint:(u,v)=>v>.62||u>.84?[.12,.12,.13]:white,flip:s<0});return {body,wingL:{model:L,at:[.05,.09,0]},wingR:{model:R,at:[-.05,.09,0]}};};
+// 단정학: white all over but for the neck, the long feathers folded over the tail and the bare red crown.
+const white=[1.32,1.35,1.36],soot=[.10,.10,.115],crown=[.95,.13,.09];
+// A skin over ellipses strung on a line: [x,y,z, half width, half height].
+const skinOver=(m,rows,tint,{nu=14,nv=22,name='A2_ceramic',up=[0,1,0]}={})=>{const at=t=>{const f=t*(rows.length-1),i=Math.min(rows.length-2,f|0),k=f-i,g=j=>rows[clamp(j,0,rows.length-1)];return g(i).map((_,n)=>{const [p0,p1,p2,p3]=[g(i-1)[n],g(i)[n],g(i+1)[n],g(i+2)[n]];return .5*(2*p1+(p2-p0)*k+(2*p0-5*p1+4*p2-p3)*k*k+(3*p1-p0-3*p2+p3)*k*k*k);});};
+  sheet(m,(u,v)=>{const c=at(v),e=.02,d=unit(sub(at(Math.min(1,v+e)).slice(0,3),at(Math.max(0,v-e)).slice(0,3))),x=unit(cross(Math.abs(d[1])>.93?[0,0,1]:up,d)),y=cross(d,x),w=u*TAU;return add(add(c.slice(0,3),x,Math.cos(w)*Math.max(.0015,c[3])),y,Math.sin(w)*Math.max(.0015,c[4]));},{nu,nv,name,scale:[.12,.12],tint});};
+const plume=(m,q,a,b,c,w,color,{lift=.012,side=[1,0,0]}={})=>{const line=t=>add(add(mul(a,(1-t)*(1-t)),b,2*t*(1-t)),c,t*t),dark=q.in(.86,1.08);for(const flip of [false,true])sheet(m,(u,v)=>{const k=Math.sin(Math.PI*Math.min(1,.22+v*.78)**.8)*.9+.1;return add(add(line(v),side,(u-.5)*w*k),[0,1,0],(.25-(u-.5)**2)*lift*4);},{nu:2,nv:7,name:'A2_ceramic',scale:[.1,.1],tint:(u,v)=>color.map(n=>n*dark*(.80+.24*Math.abs(u-.5)*2)),flip});};
+const leg=(m,q,pts,r=.011)=>{pole(m,q,pts,r,r*.8,{sides:6,dark:.22,step:.12,knots:0});};
+const toes=(m,q,at)=>{for(const w of [-.55,0,.55,Math.PI])pole(m,q,[add(at,[0,.012,0]),add(at,[Math.sin(w)*.07,.012,Math.cos(w)*.07]),add(at,[Math.sin(w)*.11,.002,Math.cos(w)*.11])],.007,.003,{sides:4,dark:.22,knots:0});};
+const crane=()=>{const m=new Model(),q=rng(2255),soft=(u,v)=>white.map(k=>k*(.84+.20*fbm(u*9,v*7,1,2)));
+  skinOver(m,[[0,1.13,.33,.004,.004],[0,1.10,.30,.085,.10],[0,1.05,.18,.150,.165],[0,1.03,.02,.165,.175],[0,1.03,-.16,.135,.140],[0,1.02,-.32,.075,.078],[0,.985,-.45,.010,.012]],soft);
+  // The folded wing, three courses of feathers a side, and the black ones that hide the tail.
+  for(const s of [-1,1])for(let r=0;r<3;r++)for(let i=0;i<7;i++){const z=.20-i*.075-r*.035,y=1.145-r*.052-i*.007,x=s*(.108+.050*Math.sin((r+.7)*.85)-Math.max(0,i-3)*.012);plume(m,q,V(x,y,z),V(x+s*.020,y-.026,z-.10),V(x*.96,y-.062,z-.20),.062,white.map(k=>k*q.in(.86,.98)),{side:unit([s*.35,1,.1]),lift:.004});}
+  for(let i=0;i<13;i++){const t=i/12*2-1,l=q.in(.86,1.08);plume(m,q,V(t*.085,1.125-Math.abs(t)*.035,-.10),V(t*.135,1.10-Math.abs(t)*.03,-.38*l),V(t*.115,.80+Math.abs(t)*.05,-.60*l),.060,soot,{side:unit([1,-t*.5,0]),lift:.010});}
+  // Neck up, over, and the bill laid down the back between the shoulders.
+  skinOver(m,[[0,1.02,.17,.095,.120],[0,1.11,.275,.074,.086],[0,1.215,.318,.050,.056],[.004,1.335,.310,.036,.038],[.014,1.435,.215,.031,.032],[.030,1.455,.105,.030,.032],[.044,1.405,.010,.031,.034]],(u,v)=>v<.34?soft(u,v):Math.sin(u*TAU)>.55&&v>.62?white:soot.map(k=>k*(1+.5*noise(u*9,v*20,2))));
+  skinOver(m,[[.040,1.415,.040,.014,.014],[.046,1.398,.012,.037,.040],[.056,1.350,-.045,.036,.038],[.064,1.298,-.090,.022,.023],[.068,1.272,-.110,.012,.013]],(u,v)=>v>.18&&v<.62&&Math.sin(u*TAU)>.25?crown:v>.75?soot:white,{nu:10,nv:12});
+  pole(m,q,[V(.066,1.282,-.102),V(.078,1.185,-.180)],.011,.004,{sides:5,dark:.62,knots:0});
+  leg(m,q,[V(.035,.90,.02),V(.034,.76,.025),V(.030,.52,.012)],.017);leg(m,q,[V(.030,.53,.012),V(.030,.27,.026),V(.028,.012,.02)]);toes(m,q,V(.028,0,.02));
+  leg(m,q,[V(-.045,.90,.03),V(-.050,.76,.13)],.016);leg(m,q,[V(-.050,.765,.13),V(-.040,.86,.02)],.010);return {body:m};};
+const craneFly=()=>{const body=new Model(),L=new Model(),R=new Model(),q=rng(2256),soft=(u,v)=>white.map(k=>k*(.84+.20*fbm(u*9,v*7,1,2)));
+  skinOver(body,[[0,.0,.36,.030,.034],[0,.01,.26,.075,.080],[0,0,.06,.118,.118],[0,0,-.16,.100,.092],[0,.01,-.34,.052,.040],[0,.02,-.48,.006,.006]],soft);
+  skinOver(body,[[0,.0,.28,.062,.066],[0,.022,.46,.036,.038],[0,.040,.66,.027,.028],[0,.052,.86,.025,.026],[0,.056,.94,.030,.032],[0,.050,1.02,.020,.021],[0,.046,1.06,.010,.010]],(u,v)=>v<.16?soft(u,v):v>.80&&Math.sin(u*TAU)>.3?crown:v>.72&&Math.sin(u*TAU)>-.2?white:soot);
+  pole(body,q,[V(0,.046,1.04),V(0,.036,1.21)],.011,.004,{sides:5,dark:.62,knots:0});for(const s of [-1,1])leg(body,q,[V(s*.035,-.03,-.24),V(s*.034,-.03,-.62),V(s*.030,-.05,-1.02)],.012);for(let i=0;i<7;i++){const t=(i-3)/3;plume(body,q,V(t*.05,.02,-.28),V(t*.08,.03,-.44),V(t*.12,.0,-.60),.060,white);}
+  for(const [m,s] of [[L,1],[R,-1]]){const arm=u=>[s*u*.98,.05*Math.sin(u*2.4),.15-.05*Math.sin(u*Math.PI)-.10*u*u];
+    skinOver(m,range(6,i=>{const u=i/5,p=arm(u);return [...p,lerp(.050,.018,u),lerp(.030,.010,u)];}),soft,{nu:8,nv:10,up:[0,1,0]});
+    // Covers over quills: black from the body to the wrist, white beyond it and spread like fingers.
+    for(let i=0;i<13;i++){const u=.04+i/12*.62,p=arm(u);plume(m,q,p,add(p,[0,.012,-.20]),add(p,[s*.03*u,-.010,lerp(-.44,-.36,u)]),.090,soot);}
+    for(let i=0;i<16;i++){const u=.02+i/15*.92,p=arm(u);plume(m,q,add(p,[0,.014,.02]),add(p,[0,.034,-.09]),add(p,[s*.01,.018,lerp(-.24,-.17,u)]),.090,white.map(k=>k*q.in(.88,1)));}
+    for(let i=0;i<9;i++){const t=i/8,p=arm(.68+t*.32),w=lerp(.35,1.32,t),l=lerp(.40,.50,Math.sin(t*2.4));plume(m,q,p,add(p,[s*Math.sin(w)*l*.5,.02,-Math.cos(w)*l*.5]),add(p,[s*Math.sin(w)*l,.045*t,-Math.cos(w)*l]),.070,white.map(k=>k*q.in(.86,1)),{side:unit([Math.cos(w)*s,0,Math.sin(w)])});}}
+  return {body,wingL:{model:L,at:[.05,.04,0]},wingR:{model:R,at:[-.05,.04,0]}};};
 // ------------------------------------------------------------------ 집안
 // 소반: a table for one. Bowl, spoon, a dish, set and not eaten.
 const soban=(seed)=>()=>{const m=new Model(),q=rng(seed);lathe(m,'A2_wood',V(0,.24,0),[[.001,0],[.23,0],[.25,.012],[.25,.035],[.235,.035],[.23,.018],[.001,.018]],{sides:12,uv:(u,i,[r])=>[.4+r*.4,u*.5],tint:()=>[.62,.34,.24]});for(let i=0;i<4;i++){const a=i/4*TAU+.78;pole(m,q,[V(Math.cos(a)*.17,.24,Math.sin(a)*.17),V(Math.cos(a)*.21,.12,Math.sin(a)*.21),V(Math.cos(a)*.17,.0,Math.sin(a)*.17)],.018,.014,{sides:5,dark:.6});}

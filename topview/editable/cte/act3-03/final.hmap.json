@@ -1094,10 +1094,6 @@
       "kind": "doodad",
       "rotation": -1.245,
       "scale": 1,
-      "state": {
-        "flag": "flown",
-        "is": false
-      },
       "surfaceId": "ground",
       "x": 86,
       "y": 90.6
@@ -1108,10 +1104,6 @@
       "kind": "doodad",
       "rotation": -2.414,
       "scale": 1,
-      "state": {
-        "flag": "flown",
-        "is": false
-      },
       "surfaceId": "ground",
       "x": 88.2,
       "y": 89.2
@@ -1122,10 +1114,6 @@
       "kind": "doodad",
       "rotation": 0.549,
       "scale": 1,
-      "state": {
-        "flag": "flown",
-        "is": false
-      },
       "surfaceId": "ground",
       "x": 83.4,
       "y": 89.2

@@ -53,7 +53,7 @@ k.prop('lamp-a','act3-paper-lamp',[30.4,41.6]).prop('lamp-b','act3-paper-lamp',[
 // The old intake: an arch in the foot of the hill.
 k.bluff([[103,28],[110.4,27.6]],{lift:6.5,reach:7,soft:1.2,wander:.5}).bluff([[119.6,27.6],[131,30]],{lift:6.5,reach:7,soft:1.2,wander:.5});
 k.prop('intake','act2-stone-gate',[115,25.8],{face:[115,40],scale:.62});
-k.prop('bar-crane-a','act3-crane',[86,90.6],{face:[70,96],state:{flag:'flown',is:false}}).prop('bar-crane-b','act3-crane',[88.2,89.2],{face:[80,80],state:{flag:'flown',is:false}}).prop('bar-crane-c','act3-crane',[83.4,89.2],{face:[90,100],state:{flag:'flown',is:false}});
+k.prop('bar-crane-a','act3-crane',[86,90.6],{face:[70,96]}).prop('bar-crane-b','act3-crane',[88.2,89.2],{face:[80,80]}).prop('bar-crane-c','act3-crane',[83.4,89.2],{face:[90,100]});
 
 // Behind the wall the town goes on; its lamps are the only ones over the fog.
 for(const [i,[x,y,z,yaw]] of [[14,-9,13.2,0],[46,-10,14,0],[78,-10,14.6,0],[-8,24,8.4,90]].entries())k.work('city-'+i,[x,y],z,{part:[i%2?'act3-quarter-b':'act3-quarter-a']},{face:yaw?[x+20,y]:[x,y+20],part:'city'});
