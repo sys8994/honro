@@ -1239,7 +1239,7 @@ class WorldActors extends ActorMotion {
         if(acting)layers.gestures=[{name:acting.pose,weight:acting.weight,rest:blocking.rest},
           ...(blocking.carried??[]).map(k=>({name:k.pose,weight:k.weight,rest:(k.rest??0)*k.weight,seated:k.seated}))];
         else if(subject.balance)layers.gestures=[{weight:0,rest:subject.compression,additive:kind==='damheo'&&grounded?{...subject.balance,planted:true}:subject.balance}];
-        else if(kind==='damheo'&&inputPose&&!charge.focus&&!scene.reducedMotion?.matches){
+        else if((kind==='damheo'||archery)&&inputPose&&!charge.focus&&!scene.reducedMotion?.matches){
           // A held charge breathes; the fork and the launch point stay put.
           const breath=entry.breath??=[{weight:0,additive:{torso:[0,0,0],head:[0,0,0]}}],swell=Math.sin(now*2.1);
           breath[0].additive.torso[0]=.016*swell;breath[0].additive.head[0]=-.011*swell;
