@@ -1002,6 +1002,7 @@ class WorldActors extends ActorMotion {
       worldMotion.strolling=entry.strolling=!!hpx&&Math.abs(worldMotion.clock-entry.strolledAt)<.1;
       worldMotion.velocity=renderAt.velocity;
       worldMotion.flight=sword?this.launches.get(u.id):undefined;
+      worldMotion.fall=sword&&atWorld&&verticalVelocity<0?Math.max(0,atWorld.z-entry.foot.y)/-verticalVelocity:undefined;
       let subject=player?this.player(u,kind,this.projection,now-this.origin,charging,b.active,motion,e.combat3d?.cte?this.terrain.scale:0,
         worldMotion):this.creature(u,kind,this.projection,now-this.origin,b.active,motion,worldMotion);
       const archery=kind==='seolo'&&this.manifest[kind].archery?.version===1;
@@ -1037,6 +1038,8 @@ class WorldActors extends ActorMotion {
           holdCharge=charge.draw;
           entry.chargeDraw=start*ready+(seoloDrawPhase(holdCharge)-start)*drawReady;
         }else{
+          // Aiming again over a recovery or a lowered guard keeps the drawn sword out.
+          if(sword&&!entry.chargeDraw&&entry.sample?.weaponOwner==='hand_r'){entry.chargeDraw=1;entry.drawClip=drawClip;}
           // The clip and the presenting arm share one progress value. Unwind
           // an interrupted charge along that art's own draw, even in focus.
           const target=start*ready+(1-start)*(chargePower??0)*drawReady;
@@ -1102,7 +1105,8 @@ class WorldActors extends ActorMotion {
               carry:entry.chargeDraw<.53,showArrow:entry.chargeDraw>=.14,launch:entry.seoloAnchor,
               lockWeight:entry.seoloAnchor?THREE.MathUtils.smoothstep(entry.chargeDraw/seoloDrawPhase(0),.58,1):0};
           }
-        }else entry.chargeDraw=0;
+        }else entry.chargeDraw=subject.sheathing??0;
+        if(subject.sheathing)entry.drawClip='Draw';
         // A stroke's windup starts where the charge left the body: Spin's
         // charge already coils part of the way to the contact marker.
         const charged=entry.swordCharged;

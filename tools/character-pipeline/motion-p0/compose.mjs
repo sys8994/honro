@@ -27,7 +27,9 @@
 //                                                          the hand closes on a tool that keeps its shipped path;
 //                                                          a list gives each hand its own (sword, scabbard). `depth`: how
 //                                                          far the handle's axis lies off the palm; `resting`: the hand
-//                                                          takes the turn that lets the elbow hang
+//                                                          takes the turn that lets the elbow hang; `at`: a point in the
+//                                                          tool's own frame instead of `point`; `close`: how far the
+//                                                          fingers close (a hand resting on the tool, .5)
 //   }
 //
 // `at` is the wrist from the shoulder in the chest's own axes, in arm
@@ -256,9 +258,13 @@ export function compose(kind,rig,clip,score={},{step=1/60,stay=1,only=null,staff
     const baseShoulder={l:node('upperarm_l').getWorldPosition(V()),r:node('upperarm_r').getWorldPosition(V())};
     const props=body.props.map(prop=>({p:prop.getWorldPosition(V()),q:prop.getWorldQuaternion(Q())}));
     const rootQ=root.getWorldQuaternion(Q());
+    const handle=grip=>{
+      const point=grip.at?grip.tool.localToWorld(V(...grip.at)):node(grip.point).getWorldPosition(V());
+      return {point,axis:node(grip.toward).getWorldPosition(V()).sub(point).normalize(),rot:grip.tool.getWorldQuaternion(Q())};
+    };
     for(const grip of grips){
-      const point=node(grip.point).getWorldPosition(V()),{from,to,ramp=.12}=grip;
-      grip.handles.push({point,axis:node(grip.toward).getWorldPosition(V()).sub(point).normalize(),rot:grip.tool.getWorldQuaternion(Q())});
+      const {from,to,ramp=.12}=grip;
+      grip.handles.push(handle(grip));
       grip.tools.push({p:grip.tool.getWorldPosition(V()),q:grip.tool.getWorldQuaternion(Q())});
       grip.fingers.push(grip.fist.curl.map(({bone})=>bone.quaternion.clone()));
       grip.weights.push((from===undefined?1:smooth((phase-from)/ramp))*(to===undefined?1:smooth((to-phase)/ramp)));
@@ -303,6 +309,8 @@ export function compose(kind,rig,clip,score={},{step=1/60,stay=1,only=null,staff
       head.quaternion.copy(neckWorld.clone().invert().multiply(headWorld));
       rig.updateWorldMatrix(true,true);
     }
+    // A tool worn at the hips goes where the score turned them.
+    if(pelvisKeys)for(const grip of grips)if(grip.tool.parent===pelvis)grip.handles[index]=handle(grip);
     record.pelvis.push({p:pelvis.position.clone(),q:pelvis.quaternion.clone()});
     body.spine.forEach((bone,i)=>record.spine[i].push(bone.quaternion.clone()));
     record.neck.push(neck.quaternion.clone());record.head.push(head.quaternion.clone());
@@ -482,7 +490,7 @@ export function compose(kind,rig,clip,score={},{step=1/60,stay=1,only=null,staff
         setTrack(clip,grip.tool.name,'quaternion',times,quats(rotations));
       }
       const closed=fistPose(grip.fist);
-      closed.forEach(({bone,q},b)=>setTrack(clip,bone.name,'quaternion',times,quats(grip.fingers.map((list,f)=>list[b].clone().slerp(q,grip.weights[f])))));
+      closed.forEach(({bone,q},b)=>setTrack(clip,bone.name,'quaternion',times,quats(grip.fingers.map((list,f)=>list[b].clone().slerp(q,grip.weights[f]*(grip.close??1))))));
     }
   }
   // Props in a hand go where the hand went.

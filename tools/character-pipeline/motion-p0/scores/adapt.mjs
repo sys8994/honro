@@ -7,7 +7,7 @@ import {planted} from './common.mjs';
 import {runScore} from './run.mjs';
 
 const keys=rows=>fn=>rows.map((row,i)=>[i/(rows.length-1),fn(row,i)]);
-const stopPhase=[0,4,8,11,15,19,22,26].map(i=>i/30);
+export const stopPhase=[0,4,8,11,15,19,22,26].map(i=>i/30);
 
 // Match the foot passing under the pelvis, not frame zero of the donor.
 // Sample the same wrist path at the incoming phase of each braking clip.
