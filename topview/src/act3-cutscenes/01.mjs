@@ -3,9 +3,9 @@ import {act,actor,anchor,archer,knight,mage,occultist,shot} from '../act2-cutsce
 const start=anchor('start'),gate=anchor('gate-front'),safe=anchor('safe'),armour=anchor('armour');
 const gwakjin=actor('npc-gwakjin'),pinned=actor('townsman-1'),hidden=actor('townswoman-1'),elder=actor('townelder-1');
 // The road, the wall and the sun behind the shoulder.
-const road={anchor:start,eye:[-3,3.4,3],look:[50,-15,7],fov:52,to:{eye:[-.4,2.4,2.6],look:[50,-15,6],fov:44},over:11};
+const road={anchor:start,eye:[-3,3.4,3],look:[50,-15,9],fov:52,to:{eye:[-.4,2.4,2.6],look:[50,-15,8.6],fov:44},over:11};
 // Low on the threshold: a wheel, a man, the dark arch.
-const under={anchor:gate,eye:[-9,3.2,1.5],look:[6,-2,2.6],fov:50,to:{eye:[-7.6,2.6,1.35],look:[6,-2,2.2],fov:44},over:8};
+const under={anchor:gate,eye:[-12,5.4,1.5],look:[8,-2,5.4],fov:56,to:{eye:[-9.6,4.2,1.35],look:[8,-2,4.4],fov:50},over:8};
 const closing={anchor:anchor('gate-inner'),eye:[13,-1.2,2.1],look:[-9,.4,2.7],fov:44,to:{eye:[16,-1.6,2.6],look:[-9,.4,3],fov:44},over:9};
 const west={anchor:anchor('tower-look'),eye:[3.6,1.6,2.8],look:[-50,38,-6],fov:58,to:{eye:[1.6,1.2,2.5],look:[-50,36,-5],fov:50},over:14};
 const along={anchor:anchor('wall-south'),eye:[.2,5.6,2.4],look:[-16,-14,-3],fov:58,to:{eye:[.2,3.6,2.2],look:[-20,-12,-3],fov:52},over:9};

@@ -55,6 +55,8 @@ k.bluff([[103,28],[110.4,27.6]],{lift:6.5,reach:7,soft:1.2,wander:.5}).bluff([[1
 k.prop('intake','act2-stone-gate',[115,25.8],{face:[115,40],scale:.62});
 k.prop('bar-crane-a','act3-crane',[86,90.6],{face:[70,96],state:{flag:'flown',is:false}}).prop('bar-crane-b','act3-crane',[88.2,89.2],{face:[80,80],state:{flag:'flown',is:false}}).prop('bar-crane-c','act3-crane',[83.4,89.2],{face:[90,100],state:{flag:'flown',is:false}});
 
+// Behind the wall the town goes on; its lamps are the only ones over the fog.
+for(const [i,[x,y,z,yaw]] of [[14,-9,13.2,0],[46,-10,14,0],[78,-10,14.6,0],[-8,24,8.4,90]].entries())k.work('city-'+i,[x,y],z,{part:[i%2?'act3-quarter-b':'act3-quarter-a']},{face:yaw?[x+20,y]:[x,y+20],part:'city'});
 k.scatter({id:'willow',of:{'act2-willow-old':100},step:15,scale:[.8,1.1],slope:[0,26],way:[4,40],limit:5,density:(x,y)=>x>108&&y>52&&y<72||x<20&&y>54&&y<74?.8:0});
 k.scatter({id:'pine',of:{pine_a:55,pine_b:45},step:3.4,scale:[.9,1.4],slope:[0,46],way:[4,60],limit:46,density:(x,y)=>x>86&&y<22||y<8||x>124&&y<62?.6:0});
 k.brush({density:.55,where:(x,y)=>x>74&&y>84||x>100&&y<34||x<22&&y>52||x>108&&y>50});

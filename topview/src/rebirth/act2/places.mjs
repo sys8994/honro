@@ -47,9 +47,11 @@ const cotton=[1.22,1.20,1.14],book={
   // People keep a still flame. This one gutters where there is no draught.
   A2_paper_cold:{own:'paper',maps:'e',plain:true,rough:.92,color:[.62,.74,.84],emissive:[.22,.52,1],glow:1.7,gutter:true,both:true},
   A2_paper_dark:{own:'paper',plain:true,rough:.92,color:[.52,.52,.55],both:true},
+  A3_ink:{flat:[.30,.62,.66],emissive:[.16,.62,.72],glow:1.5,rough:.6},
   A2_flame:{flat:[1,.8,.5],emissive:[1,.52,.18],glow:4,rough:1},
   A2_leaf:{own:'leaf',plain:true,leaf:{sway:.10,thin:[.80,.78,.34],cutoff:.36}},
   A3_leaf:{own:'garden',plain:true,color:[2.7,.30,.50],leaf:{sway:.07,thin:[1.0,.34,.12],cutoff:.36}},
+  A3_blossom:{own:'garden',plain:true,color:[1.30,1.95,1.55],leaf:{sway:.06,thin:[.9,.95,.92],cutoff:.36}},
   A2_leaf_garden:{own:'garden',plain:true,leaf:{sway:.075,thin:[1.0,.92,.70],cutoff:.36}},
   A2_tile:{own:'stone',rough:.72},
   A2_mural:{own:'mural',plain:true,rough:.9,both:true},

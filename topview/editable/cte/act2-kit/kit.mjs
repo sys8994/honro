@@ -101,7 +101,7 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
     /** Water falling along a line: what is shot through it is pulled down, until `until` is set. */
     /** A place that draws shots toward it. `vanish:{skill,r,z}` takes the first such shot, once, and pays it back. */
     bend(id,at,{r=12,z=[0,12],pull=40,vanish}={}){story.bends.push({id,at,r,z,pull});if(vanish)story.vanish={at,z,...vanish};return k;},
-    veil(id,a,b,{z,half=1.6,pull=60,until}={}){story.veils.push({id,a,b,z,half,pull,...(until&&{until})});return k;},
+    veil(id,a,b,{z,half=1.6,pull=60,until,drift}={}){story.veils.push({id,a,b,z,half,pull,...(drift&&{drift}),...(until&&{until})});return k;},
     trigger(id,radius){story.triggerRadii[id]=radius;return k;},
     location(id,label,[x,y],[w,h]=[4,4]){locations.push({id,name:label,note:'',rect:{x:round(x-w/2),y:round(y-h/2),width:w,height:h}});return k;},
     /** The broken floor of a cave is left alone within r of a place. */

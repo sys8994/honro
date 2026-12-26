@@ -21,7 +21,7 @@ k.form((x,y,z)=>{
   const sides=2.6*smooth(x,22,8)*(1-smooth(y,34,46))+1.6*smooth(x,100,114);
   return lerp(north+sides,Math.min(z,14+n*3),smooth(y,60,70));
 });
-k.shelf('yard',[50,44,YARD],{shape:[{line:[[20,46,8.6],[80,46,8.6]]}],lip:1.4,exact:true}).shelf('terrace',[56,25,HIGH],{shape:[{line:[[21,24,9],[76,23.4,8.2]]}],lip:1.4,exact:true});
+k.shelf('yard',[50,44,YARD],{shape:[{line:[[20,46,8.6],[80,46,8.6]]}],lip:1.4,exact:true}).touch((x,y,z)=>Math.abs(x-56)<2.8&&y>31.2&&y<37?Math.min(z,HIGH-.5-Math.max(0,y-31.8)*.58):z).shelf('terrace',[56,25,HIGH],{shape:[{line:[[21,24,9],[76,23.4,8.2]]}],lip:1.4,exact:true});
 k.shelf('garden-seat',[104.6,17,9.4],{r:5.6,lip:3});
 k.shelf('garden',[96,28,7.6],{r:8.4,lip:3});
 k.trail('gate-lane',[[14,48,YARD],[24,47,YARD],[36,46,YARD],[54,44,YARD],[74,46,YARD]],{half:2.4,paved:true});
@@ -43,6 +43,7 @@ k.work('flight',[56,34.9],HIGH-3.6,{stone:['act3-flight']},{face:[56,60],floor:t
 k.work('gate-mid',[64.4,46],YARD-.08,{gate:['act3-inner-gate']},{face:[80,46],floor:true,part:'gate'});
 for(const [i,y] of [35.2,38.2,52.6].entries())k.prop('mid-wall-'+i,'act3-yard-wall'+(i%2?'-b':''),[64.4,y],{yaw:90});
 for(let i=0;i<9;i++)for(const [r,y] of [43.4,47.4].entries())lay(`flags-${i}-${r}`,'act3-paving',25+i*6+r*.4,y,YARD);
+for(let i=0;i<7;i++)for(const [r,y] of [90.6,94.6,98.6].entries())if(r<2||i<5)lay(`flags-v${i}-${r}`,'act3-paving',36+i*6+r*.5,y,0);
 for(let i=0;i<7;i++)lay('flags-t'+i,'act3-paving',38+i*6,27.4,HIGH);
 for(const [i,[x,y,z,yaw]] of [[18,5,12.6,0],[49,3.4,13.4,0],[80,5,12.8,0],[110,4,12.4,0],[-7,18,8.8,90],[-8,50,6.4,90],[118,40,8,90]].entries())lay('city-'+i,i%2?'act3-quarter-b':'act3-quarter-a',x,y,z,yaw);
 for(const [i,[x,y,yaw]] of [[36,41,4],[42,40.4,-3],[48,41.2,2],[69.6,41.6,5],[40,47.6,-4],[46.4,49,3],[60,49.4,-2],[70,49.6,4],[31,49,6]].entries())k.prop('airing-'+i,'act3-airing-books',[x,y],{yaw});

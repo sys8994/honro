@@ -941,13 +941,14 @@ export function withWorldCombat(Base,C,space,world){
       const stillStraight=p.turnStraight>0;
       const acceleration={x:stillStraight?0:(forces.x+drag*env.flow.x)/scale,
         y:stillStraight?0:(forces.y+drag*env.flow.y)/scale,z:-(policy?.gravity??9.81)*reduced};
-      // Falling water takes down what is shot through it. People wade through.
+      // Falling water takes down what is shot through it, water that runs level
+      // carries it along. People wade through.
       if(veils.length&&p.xyz&&!p.body)for(const veil of veils){
         if(this.b.honroJourney?.flags?.[veil.until])continue;
         const [ax,ay]=veil.a,dx=veil.b[0]-ax,dy=veil.b[1]-ay,at=p.xyz;
         if(at.z<veil.z[0]||at.z>veil.z[1])continue;
         const t=clamp(((at.x-ax)*dx+(at.y-ay)*dy)/(dx*dx+dy*dy),0,1);
-        if(flat(at.x-ax-dx*t,at.y-ay-dy*t)<=veil.half)acceleration.z-=veil.pull;
+        if(flat(at.x-ax-dx*t,at.y-ay-dy*t)<=veil.half){acceleration.z-=veil.pull;if(veil.drift){acceleration.x+=veil.drift[0];acceleration.y+=veil.drift[1];}}
       }
       // An empty bell draws in what flies past it.
       if(bends.length&&p.xyz&&!p.body)for(const bend of bends){

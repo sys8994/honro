@@ -6,7 +6,7 @@
 //
 // A condition is an object; all of its keys must hold:
 //   {done:id|[…]} {flag:name|[…]} {is:[flag,value]} {broken:prop|[…]} {gone:unit|group|[…]}
-//   {round:n} {by:class of whoever acts} {count:[name,n]} {near:anchor,r:m,who:any|all|active|class|unit}
+//   {round:n} {by:class of whoever acts} {count:[name,n]} {near:anchor,r:m,who:any|all|active|class|unit|[classes together]}
 //   {clear:anchor,r:m} {alive:unit|[…]} {any:[…]} {all:[…]} {not:{…}}
 // An effect is an object with one verb, see verbs below.
 const A=G.HonroAct2,M=112.5,list=x=>x===undefined?[]:Array.isArray(x)?x:[x],clone=x=>JSON.parse(JSON.stringify(x));
@@ -47,8 +47,11 @@ function who(b,w='any'){
  return one.length?one:[unit(b,w)].filter(alive);
 }
 function near(b,c){
- const places=list(c.near).map(id=>point(b,id)),group=who(b,c.who),r=c.r??3;
+ const places=list(c.near).map(id=>point(b,id)),r=c.r??3;
  const there=u=>places.some(at=>within(b,u,at,r));
+ // Several classes named: those of them still standing go together.
+ if(Array.isArray(c.who)){const pair=heroes(b).filter(u=>c.who.includes(u.cls));return pair.length?pair.every(there):heroes(b).some(there);}
+ const group=who(b,c.who);
  return group.length>0&&(c.who==='all'?group.every(there):group.some(there));
 }
 function test(b,c){
@@ -86,7 +89,7 @@ function satisfied(b,s){
   case'reach':return near(b,{near:s.at||s.id,r:s.radius??3.2,who:s.who});
   case'destroy':return test(b,{broken:s.object||s.id});
   case'defeat':{const u=unit(b,s.target);return !!u&&(!alive(u)||u.honroSubdued);}
-  case'clear':return list(s.group).every(g=>gone(b,g));
+  case'clear':return s.group?list(s.group).every(g=>gone(b,g)):!b.units.some(u=>foe(u)&&within(b,u,point(b,s.at||s.id),s.radius??6));
   case'hold':return (memory(b).holds?.[s.id]?.progress||0)>=s.rounds;
   case'escort':{const walk=list(s.units).map(id=>unit(b,id)).filter(alive);return walk.length>0&&walk.every(u=>within(b,u,point(b,s.at||s.id),s.radius??4));}
   case'when':return test(b,s.when);

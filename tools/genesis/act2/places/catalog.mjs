@@ -144,6 +144,14 @@ rows['act3-maple-red']=['늦가을 단풍','maple-red',...rows['act2-maple'].sli
 rows['act3-plum-tree']=['뒤뜰의 백매','plum-tree',...rows['act2-cherry'].slice(2,5),{landmark:true,search:'매화 백매'}];
 const hollow=new Set(['act2-hung-rock','act2-counterweight']);
 
+// What is under the town, and what is left after: rows of under.mjs.
+thing('stake','박힌 진목',[.8,.8,1.85],'wood',[boxHull(-.18,.18,-.18,.18,0,1.84)]);
+for(const [id,name,end] of [['flume','나무 홈통',3],['flume-broken','부러진 홈통',.5]])rows['act3-'+id]=[name,id,[6,1.9,3],'wood',[boxHull(-3,end,-.62,.62,-.08,.12),boxHull(-3,end,-.62,-.50,.12,.6),boxHull(-3,end,.50,.62,.12,.6),boxHull(-2.52,-2.28,-.9,.9,-2.4,-.08)],{support:true,search:'물받이 홈통 지하'}];
+for(const [id,name,top] of [['pallet','매단 짐',.56],['pallet-bare','매단 빈 짐판',.05]])rows['act3-'+id]=[name,id,[3.2,2.8,9.5],'wood',[boxHull(-1.52,1.52,-1.36,1.36,-.2,.05),...(top>.1?[boxHull(-1.2,1.3,-1.05,-.3,.05,.6)]:[])],{support:true,search:'매단 짐 지하'}];
+for(const [id,name] of [['burnt-house','탄 집'],['burnt-house-b','탄 집 · 다른 것']])rows['act3-'+id]=[name,id,[9.4,5,3],'wood',[boxHull(-4.0,-3.8,-1.95,-1.65,0,2.8),boxHull(1.25,1.45,-1.95,-1.65,0,2.8),boxHull(-3.95,1.4,-1.92,-1.68,2.6,2.85)],{search:'탄 집 폐허'}];
+for(const [id,name] of [['tent','군막'],['tent-shut','닫힌 군막']])rows['act3-'+id]=[name,id,[4.4,5.4,2.7],'wood',[clean([[[-1.9,0,-2.5],[1.9,0,-2.5],[1.9,0,2.5],[-1.9,0,2.5]],[[-.12,2.45,-2.5],[.12,2.45,-2.5],[.12,2.45,2.5],[-.12,2.45,2.5]]])],{search:'군막 진영'}];
+thing('mound','봉분',[3.4,3.4,1.5],'stone',[roundHull(0,0,[[1.7,0],[1.45,.75],[.6,1.42]],10)]);thing('mound-low','작은 봉분',[2.5,2.5,1.1],'stone',[roundHull(0,0,[[1.25,0],[1.05,.55],[.45,1.05]],10)]);
+
 export function row(id){
   const [name,model,solid,material,hulls,{support,piers,landmark,building,lit,practical,search,underfoot}={}]=rows[id],[w,d,h]=solid;
   const cave=id.startsWith('act2-')&&/hideaway|buddhas|table|sent-lamp|pins|bell-rack|house|granary|lantern|well|drying|jars|door|counter|hung|sluice|broken|axle|anvil|tools|prop|offerings|plate/.test(id);

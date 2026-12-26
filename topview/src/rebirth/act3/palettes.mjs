@@ -55,3 +55,16 @@ export const riverMist={
   exposure:1.86,ridgeSun:c(.10,.15,.17),ridgeSky:c(.045,.080,.098),
   shadowsTint:c(-.007,.002,.008),lightsTint:c(.010,.004,-.007),aoTint:c(.36,.44,.50),outline:c(.90,.98,1.04),
 };
+// The rain has gone over. A high hard moon, black tiles still wet, and every
+// hollow in the yards holding a piece of the sky.
+export const moonWet={
+  ...blueHour,halo:1.1,pool:1.25,
+  sun:c(.62,.78,1),strength:3.3,direction:polar(148,44),skySun:polar(148,44),shadow:.96,
+  sky:c(.15,.24,.42),ground:c(.085,.10,.13),fill:1.22,environment:1.55,
+  zenith:c(.006,.014,.036),middle:c(.016,.032,.066),rim:c(.050,.074,.112),glow:c(.10,.14,.22),ember:c(.05,.07,.11),
+  cloudLit:c(.34,.42,.55),cloudShade:c(.014,.022,.038),cloudShape:[.46,.80,.34],sunDisk:c(4.4,5,5.8),
+  earth:c(.018,.024,.032),woods:c(.012,.020,.028),
+  fogColor:c(.018,.030,.052),fogGlow:c(.050,.070,.100),fogShape:[.0046,.15,-1,.0008],fogPhase:[.6,.5,3],
+  exposure:1.60,contrast:1.24,ridgeSun:c(.16,.21,.30),ridgeSky:c(.030,.048,.085),
+  shadowsTint:c(-.005,.000,.014),lightsTint:c(.004,.004,.002),
+};
