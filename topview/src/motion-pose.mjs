@@ -214,7 +214,9 @@ export class MotionPose {
       read(this.nodes,this.alternate??=this.reference.slice());
     }
     this.applyClip(clip,THREE.MathUtils.clamp(phase,0,.999999)*clip.duration);
+    // `only`: the part of the body the other clip has, over legs that walk on.
     if(blend)for(let i=0;i<this.nodes.length;i++){
+      if(blend.only&&!blend.only.has(this.nodes[i]))continue;
       const {position,quaternion,scale}=this.nodes[i],n=i*size;
       position.lerp(this.position.fromArray(this.alternate,n),blend.amount);
       quaternion.slerp(this.rotation.fromArray(this.alternate,n+3),blend.amount);

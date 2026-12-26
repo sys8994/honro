@@ -12,8 +12,9 @@ import {adaptation} from './scores/adapt.mjs';
 import {posture} from './posture.mjs';
 import seolo from './scores/seolo.mjs';
 import damheo from './scores/damheo.mjs';
-import hwigyeom,{scabbardRest} from './scores/hwigyeom.mjs';
+import hwigyeom,{scabbardRest,strikes} from './scores/hwigyeom.mjs';
 import {scabbard} from './scabbard.mjs';
+import {strike} from './blade.mjs';
 import sodan from './scores/sodan.mjs';
 
 export const scores={seolo,damheo,hwigyeom,sodan};
@@ -45,8 +46,9 @@ export const leads={
 export const tails={
   hwigyeom:Object.fromEntries(['Recover','RecoverLeft','WaveRecover','RushRecover'].map(name=>[name,['Draw',.5,1.5]]))
 };
-// A tool at the belt that one hand rests on wherever the clip leaves that hand free.
-const rests={hwigyeom:{clips:/^(Idle|Walk|Run|Start|(?:Run)?Stop\d*|Turn\w+|JumpStart|AirLoop|LandSoft|LandHard|Brace|Stagger|Hurt)$/,grip:scabbardRest}};
+// A tool at the belt that one hand rests on wherever the clip leaves that hand free;
+// `begin`: clips that take the hand over from there, starting in the same turn.
+const rests={hwigyeom:{clips:/^(Idle|Walk|Run|Start|(?:Run)?Stop\d*|Turn\w+|JumpStart|AirLoop|Fall|LandSoft|LandHard|Brace|Stagger|Hurt)$/,grip:scabbardRest,begin:/Draw$/,side:'l'}};
 // A preparation rises into the cast's contact pose, so whatever the cast's
 // score holds at contact is reached, eased in, by the end of the preparation.
 function rising(score,phase,from=.3){
@@ -102,7 +104,9 @@ export function produce(kind,model,only=null,casts={},marks={}){
     if(!clip||!clip.tracks.length)return;
     const cast=prep[name],before=lead[name]?.[0],tail=tails[kind]?.[name];
     if(cast)run(cast);
+    const rest=rests[kind],takes=!before&&rest?.begin.test(name);
     if(before)run(before);
+    if(takes)run('Idle');
     if(tail)run(tail[0]);
     // Reuse the actor's neutral stance for both halves of a standing cast.
     // Keep the art's finger and prop channels, including the paper reveal.
@@ -114,7 +118,7 @@ export function produce(kind,model,only=null,casts={},marks={}){
     const phase=cocks[kind]?.[cast]??casts[cast]?.phase;
     if(cast&&!Number.isFinite(phase))throw Error(`No cast phase for ${kind}/${cast}`);
     // A clip that follows another starts its limbs where that one left them.
-    const prior=before&&reports[before],start=prior?{normals:Object.fromEntries(prior.map(r=>[r.limb,r.endNormal])),
+    const prior=before?reports[before]:takes&&reports.Idle?.filter(r=>r.kind==='arm'&&r.side===rest.side),start=prior?{normals:Object.fromEntries(prior.map(r=>[r.limb,r.endNormal])),
       hands:Object.fromEntries(prior.filter(r=>r.kind==='arm').map(r=>[r.side,r.endRot]))}:null;
     const release=casts[name]&&mine[name]?.pinRelease!==false?{socket:casts[name].socket,phase:casts[name].phase}:null,options={staff,bow,release,hang:hung&&(/^(Rest|Sit|Death)/.test(name)?{...hung,drop:0}:hung),lead:start,marks:[marks[name]?.phase,cocks[kind]?.[name]]};
     const other=tail&&clips.get(tail[0]),turned=tail&&(1-tail[1])*tail[2]*other.duration;
@@ -122,7 +126,7 @@ export function produce(kind,model,only=null,casts={},marks={}){
     // A preparation ends in the pose the cast is cut to: same elbow side and hand turn, not only the same wrist.
     if(cast&&clips.get(cast))options.meet={phase:1,...poseAt(model.scene,clips.get(cast),clips.get(cast).duration*phase)};
     let keyed=score(name,clip)??(cast?rising(mine[cast],phase):{});
-    if(rests[kind]?.clips.test(name))keyed={...keyed,grip:rests[kind].grip};
+    if(rest?.clips.test(name))keyed={...keyed,grip:rest.grip};
     reports[name]=compose(kind,model.scene,clip,keyed,options);
     if(cast&&clips.get(cast))joinEnd(clip,clips.get(cast),clips.get(cast).duration*phase,.3,model.scene);
     if(before&&clips.get(before))joinStart(clip,clips.get(before),lead[name][1],model.scene);
@@ -139,7 +143,7 @@ export function produce(kind,model,only=null,casts={},marks={}){
   };
   posture(kind,model.scene,clips,only);
   if(regrips[kind])regrip(model.scene,clips,regrips[kind]);
-  if(kind==='hwigyeom')scabbard(model.scene,clips);
+  if(kind==='hwigyeom'){scabbard(model.scene,clips);strike(model.scene,clips,strikes);}
   if(kind==='seolo')bow=bowReference(model.scene,clips);
   for(const clip of model.animations)if(!only||only.includes(clip.name))run(clip.name);
   posture(kind,model.scene,clips,only,'head');

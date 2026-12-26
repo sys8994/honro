@@ -29,7 +29,8 @@
 //                                                          far the handle's axis lies off the palm; `resting`: the hand
 //                                                          takes the turn that lets the elbow hang; `at`: a point in the
 //                                                          tool's own frame instead of `point`; `close`: how far the
-//                                                          fingers close (a hand resting on the tool, .5)
+//                                                          fingers close (a hand resting on the tool, .5); `turn`: the
+//                                                          side of the tool the fingers go down, in its own frame
 //   }
 //
 // `at` is the wrist from the shoulder in the chest's own axes, in arm
@@ -403,7 +404,7 @@ export function compose(kind,rig,clip,score={},{step=1/60,stay=1,only=null,staff
   if(staff)staff(clip,times,frames[chains.findIndex(l=>l.kind==='arm'&&l.side==='l')],score.staff);
   for(const grip of grips){
     const index=chains.findIndex(l=>l.kind==='arm'&&l.side===grip.side),hands=gripHand(chains[index],grip.fist,frames[index],grip.handles,grip.weights[0]>.5?lead?.hands?.[grip.side]??null:null,
-      meet?.hands?.[grip.side]?{index:meetIndex,rot:meet.hands[grip.side]}:null,grip.resting);
+      meet?.hands?.[grip.side]?{index:meetIndex,rot:meet.hands[grip.side]}:null,grip.resting,grip.turn);
     frames[index].forEach((frame,f)=>{
       const w=grip.weights[f];
       frame.end.lerp(hands[f].end,w);frame.endRot.slerp(hands[f].endRot,w);

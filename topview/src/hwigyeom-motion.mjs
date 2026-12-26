@@ -33,6 +33,8 @@ export function hwigyeomWeaponOwner(clip,phase){
   return 'SwordStow';
 }
 
+export const hwigyeomWalks=clip=>/^(?:Idle|Start|Walk|Run|(?:Run)?Stop\d*|Turn\w+)$/.test(clip);
+
 // The final tenth may already be in a stroke. Reverse it in clip seconds,
 // using the same phase mapping as the forward draw.
 function drawSegment(draw,phase,skill){
@@ -90,7 +92,7 @@ export function hwigyeomSpinFollow(state,action,seconds,clips,markers){
 }
 
 // Rush pose during flight: rises to .88 by the end of the cut and hangs there.
-const flown=seconds=>hang(.88*settle(seconds/(.53*.88)),seconds-.53*.88,.07);
+const flown=seconds=>hang(.88*settle(seconds/(.53*.88)),seconds-.53*.88,.11);
 // A long flight kept one frame of the clip on screen for a second. Held
 // poses breathe instead: they drift back along the clip and return.
 const hang=(phase,seconds,reach)=>phase-(seconds>0?reach*(.5-.5*Math.cos(seconds*2*Math.PI/hangTime)):0);
@@ -102,8 +104,9 @@ const hangTime=1.7;
 const strokeLead=1/60;
 // A combo's strokes follow each other every .10 s, each arc starting where
 // the last one stopped: the blade swings back and forth without the windup
-// a single cut has. [phase the arc starts at, phase it turns at]
-const comboArc={Slash:[.19,.46],BackSlash:[.25,.53]},comboTurn=.05;
+// a single cut has, out to either side of him, where it shows past his back.
+// [phase the arc starts at, phase it turns at]
+const comboArc={Slash:[.12,.56],BackSlash:[.21,.62]},comboTurn=.05;
 const elapsedPose=(clip,seconds,clips)=>pose(clip,seconds/clips[clip]);
 function recoveryPose(clip,seconds,clips){
   const phase=seconds/clips[clip];
@@ -158,7 +161,13 @@ export function hwigyeomPose(state,u,hpx,clips,sword,{flight,time,fall=Infinity}
   state.dive=undefined;
   if(found?.clip==='Guard'){state.guarding=seconds;state.raised=found.phase;}
   else if(found)state.guarding=undefined;
-  return hwigyeomSpinFollow(state,found,seconds,clips,sword.markers)??guardEnd(state,u,hpx,seconds,clips);
+  const shown=hwigyeomSpinFollow(state,found,seconds,clips,sword.markers)??guardEnd(state,u,hpx,seconds,clips);
+  // How far out the sword is on the draw, for whoever walks off with it.
+  if(shown&&shown.sheathing===undefined){
+    if(shown.clip==='Draw')shown.sheathing=shown.phase;
+    else if(/Recover/.test(shown.clip))shown.sheathing=.75;
+  }
+  return shown;
 }
 
 // The engine records actual contact and release. The GLB provides the pose
@@ -191,7 +200,9 @@ export function hwigyeomAction(u,hpx,clips,sword,flight,time=hpx?.time){
       return {...pose(clip,marker*settle(windup),contact?0:Math.max(0,delay-current.elapsed)),swordWindup:windup,swordMarker:marker};
     }
     if(next){
-      return pose(clip,arc(since),Math.max(0,.10-since));
+      // Between two cuts the wrist turns the edge over, eased, not from one
+      // frame to the next; the hand is exact again (0) on the blow.
+      return pose(clip,arc(since),since<.09?undefined:0);
     }
     if(more)return pose(clip,marker+(comboArc[clip][1]-marker)*settle(since/comboTurn),0);
     // HPX can enter recovery up to a tick early; arrive at rest before it.
@@ -216,7 +227,7 @@ export function hwigyeomAction(u,hpx,clips,sword,flight,time=hpx?.time){
       if(clip==='Dive'){
         // Build the overhead guard during the existing ascent. A manual drop
         // can strike within two HPX ticks, so start it from the guard.
-        const guard=flight?.dived?overhead:hang(overhead*clamp(launched/.15),launched-.15,.06);
+        const guard=flight?.dived?overhead:hang(overhead*clamp(launched/.15),launched-.15,.10);
         return {...pose(clip,guard),diving:true};
       }
       // Keep the landing outside the flight pose, including on a miss.

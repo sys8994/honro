@@ -54,7 +54,8 @@ export const fistPose=(grip,amount=1)=>grip.curl.map(({bone,axis,rest,angle})=>
 // solve frames (base, root). Returns per frame {end, endRot}.
 // lead: hand rotation the previous clip ended with.
 // meet: {index, rot}: the hand turn another clip holds from that frame on.
-export function gripHand(limb,grip,frames,handles,lead=null,meet=null,resting=false){
+// turn: the side of the handle the fingers go down, for a hand that holds it one way in many clips.
+export function gripHand(limb,grip,frames,handles,lead=null,meet=null,resting=false,turn=null){
   const hold=(square,axis,point,slant)=>{
     const c=Math.cos(slant*Math.PI/180),s=Math.sin(slant*Math.PI/180);
     const forward=square.clone().multiplyScalar(c).addScaledVector(axis,s),knuckles=axis.clone().multiplyScalar(-c).addScaledVector(square,s);
@@ -71,6 +72,8 @@ export function gripHand(limb,grip,frames,handles,lead=null,meet=null,resting=fa
       :Math.abs(axis.y)<.9?V().crossVectors(axis,V(0,1,0)).normalize():V().crossVectors(axis,V(1,0,0)).normalize();
     carried=a1;
     const a2=V().crossVectors(axis,a1),states=[];
+    // Where the fingers are asked to lie round the handle, in the tool's own frame.
+    const asked=turn&&V(...turn).applyQuaternion(handles[f].rot);
     for(let k=0;k<steps;k++){
       const angle=k*2*Math.PI/steps,square=a1.clone().multiplyScalar(Math.cos(angle)).addScaledVector(a2,Math.sin(angle));
       // Index finger nearest the tool: the knuckle line runs against the
@@ -80,7 +83,8 @@ export function gripHand(limb,grip,frames,handles,lead=null,meet=null,resting=fa
       let low=null;
       for(const [slant,price] of slants){
         const {end,endRot}=hold(square,axis,point,slant);
-        const cost=poseCost(limb,frame.base,frame.root,end,endRot,frame.mid,resting)+price;
+        const cost=poseCost(limb,frame.base,frame.root,end,endRot,frame.mid,resting)+price
+          +(asked?(asked.angleTo(square)*180/Math.PI/6)**2:0);
         if(!low||cost<low.cost)low={end,endRot,cost,slant,square};
       }
       states.push(low);
