@@ -15,7 +15,7 @@ import {act3Chapters} from '../act3/index.mjs';
 // finds its own by id: act2-03-g2 is chapter 3 of act 2, stage 13 of the game.
 const chapters={2:[c01,c02,c03,c04,c05,c06,c07,c08,c09,c10],3:act3Chapters};
 export function actChapter(mapId){
-  const [,act,n]=/^act([23])-(\d\d)(?:-g\1)?/.exec(mapId??'')??[];
+  const [,act,n]=/^act([23])-(\d\d)(?:-g\1|$)/.exec(mapId??'')??[];
   return act?chapters[act][n-1]??null:null;
 }
 export const actStage=stage=>chapters[Math.ceil(stage/10)]?.[(stage-1)%10]??null;

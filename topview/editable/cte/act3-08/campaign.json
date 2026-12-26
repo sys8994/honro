@@ -517,6 +517,7 @@
  "rest": {
   "locationId": "rest-act3-08",
   "center": [6, 106],
-  "z": 3.601
+  "z": 3.601,
+  "practice": false
  }
 }

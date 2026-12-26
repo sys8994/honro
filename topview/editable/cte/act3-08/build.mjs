@@ -65,6 +65,6 @@ k.actor('mid-guard',[59,76],{kind:'sealGuard',level:17,role:'B1',look:[44,79]}).
 k.actor('main-guard',[60,48],{kind:'sealGuard',level:17,role:'B2',look:[46,52]}).actor('main-guard-b',[73,48],{kind:'sealGuard',level:17,role:'B2',look:[88,52]}).actor('main-archer',[58,32.6],{kind:'sealArcher',level:17,role:'B2',look:[60,54]}).actor('main-archer-b',[75,32.6],{kind:'sealArcher',level:17,role:'B2',look:[74,54]}).actor('main-ledger',[66,33.6],{kind:'ledgerGhost',level:17,role:'B2',look:[66,54]});
 k.spawn('hunt/0',[34,79],{kind:'human',level:17,role:'S1'}).spawn('hunt/1',[22,63],{kind:'ghost',level:17,role:'S1'}).spawn('hunt/2',[30,86],{kind:'shade',level:17,role:'S1'});
 k.spawn('last/0',[45,41],{kind:'ghost',level:17,role:'S2'}).spawn('last/1',[52,45],{kind:'human',level:17,role:'S2'}).spawn('last/2',[84,45],{kind:'shade',level:17,role:'S2'});
-k.rest([6,106,3.6],{name:'관아 서쪽 담 밑',size:6});
+k.rest([6,106,3.6],{practice:false,name:'관아 서쪽 담 밑',size:6});
 k.walk('start','west','screen','mid','court').walk('start-east','sluice','pond','isle').walk('start-east','mid').walk('pond','court','terrace','box').walk('screen','court').walk('court','exit');
 await k.build();

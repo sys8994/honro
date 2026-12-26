@@ -51,6 +51,6 @@ k.actor('mid-lantern',[32,42.4],{kind:'lantern',level:17,role:'B3',look:[44,42]}
 k.actor('top-guard',[95,40],{kind:'sealGuard',level:17,role:'C1',look:[92,47]}).actor('top-archer',[88,34.8],{kind:'sealArcher',level:17,role:'C1',look:[90,47]}).actor('top-mourner',[99.4,35],{kind:'mourner',level:17,role:'C1',look:[104,40]});
 k.spawn('after/0',[34,43.6],{kind:'shade',level:17,role:'S1'}).spawn('after/1',[22.6,42.4],{kind:'ghost',level:17,role:'S1'}).spawn('after/2',[52,43.6],{kind:'human',level:17,role:'S1'});
 k.spawn('last/0',[104,32],{kind:'ghost',level:17,role:'S2'}).spawn('last/1',[90,40],{kind:'human',level:17,role:'S2'}).spawn('last/2',[100,42],{kind:'shade',level:17,role:'S2'});
-k.rest([13,111,8],{name:'석문 안쪽의 빈 하역칸',size:6});
+k.rest([13,111,8],{practice:false,name:'석문 안쪽의 빈 하역칸',size:6});
 k.walk('start','south').walk('start','dock').walk('north','mid','dark').walk('north','top','exit').walk('east','top','tree');
 await k.build();

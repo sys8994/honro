@@ -50,6 +50,6 @@ k.actor('lane-ghost',[36,86.6],{kind:'ghost',level:16,role:'A1',look:[14,87]}).a
 k.actor('grave-lamp',[55.6,45.6],{kind:'stoneLantern',level:16,role:'B1',look:[44,54]}).actor('grave-mourner',[63.4,44.6],{kind:'mourner',level:16,role:'B1',look:[46,52]}).actor('grave-ghost',[57.4,27.4],{kind:'ghost',level:16,role:'B2',look:[74,32]}).actor('grave-shade',[68.4,28],{kind:'shade',level:16,role:'B2',look:[78,34]});
 k.actor('gate-human',[104.4,60.6],{kind:'human',level:16,role:'C1',look:[90,66]}).actor('gate-lantern',[107.6,56],{kind:'lantern',level:16,role:'C1',look:[94,62]});
 k.spawn('late/0',[100,80],{kind:'ghost',level:16,role:'S1'}).spawn('late/1',[92,66.6],{kind:'human',level:16,role:'S1'}).spawn('late/2',[86.4,86.6],{kind:'shade',level:16,role:'S1'}).spawn('late/3',[50,86.6],{kind:'ghost',level:16,role:'S1'});
-k.rest([4,98,2.6],{name:'공방 골목 어귀',size:6});
+k.rest([4,98,2.6],{practice:false,name:'공방 골목 어귀',size:6});
 k.walk('start','lane','shop','chest','rear','exit').walk('shop','hill','top').walk('graves','rear').walk('start','rear');
 await k.build();

@@ -58,6 +58,6 @@ k.spawn('from-hall/0',[52,31.6],{kind:'ghost',level:16,role:'S2'}).spawn('from-h
 // Water that runs level: over the middle of the basin to the east, and low before
 // the stores back to the west.
 k.veil('high-run',[30,52],[86,50],{z:[7.4,10.6],half:1.5,pull:0,drift:[30,0],until:'turned'}).veil('low-run',[88,79],[66,80],{z:[2.4,5],half:1.4,pull:0,drift:[-26,0],until:'turned'});
-k.rest([13,109,3],{name:'계단 아래 첫 바닥',size:6});
+k.rest([13,109,3],{practice:false,name:'계단 아래 첫 바닥',size:6});
 k.walk('start','landing','window').walk('start','gutter','corridor').walk('east','far').walk('start','house').walk('landing','trace-jars').walk('corridor','exit');
 await k.build();
