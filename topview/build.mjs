@@ -271,6 +271,9 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${projec
   narrative.HONRO_NARRATIVE_CATALOGUE=applyAct2Narrative(JSON.parse(await read('shared/data/narrative-current.json')),act2);
   narrative.HONRO_ACT2_JOURNEY=act2Plans(act2);
   const nativeNarrative=await emit('act1-narrative',JSON.stringify(packJson(narrative)),'json');
+  // Who is drawn as whom comes from the source; the published packet only holds the pictures.
+  const {named,actors}=JSON.parse(await read('game/config/npc-portraits.json'));
+  packetBodies[0]+=`\nObject.assign(globalThis.HONRO_NPC_PORTRAITS,${JSON.stringify({named,actors})});`;
   const registrations=packetBodies.map(body=>'(async()=>{'+body.slice(header[0].length).replace(narrativePath,nativeNarrative)+'})()');
   const timeline=JSON.stringify(JSON.parse(await read('shared/data/timeline.json')));
   const portraits=JSON.parse(await read('game/config/story-portraits.json'));

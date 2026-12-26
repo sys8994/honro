@@ -1,12 +1,11 @@
-# 2막 지도 도구
+# 2·3막 지도 도구
 
-장 하나를 스크립트 하나로 적는다. 좌표는 세계 미터다. x는 동쪽, y는 남쪽, z는 위.
+폴더 이름은 처음 만든 막을 따른다. 21~30장은 `act3-01`~`act3-10`에 같은 도구로 짓는다. 장 하나를 스크립트 하나로 적는다. 좌표는 세계 미터다. x는 동쪽, y는 남쪽, z는 위.
 카메라는 늘 남쪽에서 42도로 내려다본다. 걷는 자리의 남쪽 9 m는 비우고, 높은 벽과 산은 북쪽에 세운다.
 
 ## 실행
 
 ```
-cd /home/user/honro-g2
 export NODE_PATH=/opt/node22/lib/node_modules          # 실제 화면을 볼 때만 필요하다
 D=topview/editable/cte/act2-01
 node $D/build.mjs --into /tmp/shots                    # 짓고, 검사하고, form.png까지 약 20~30초
@@ -121,6 +120,15 @@ k.hang({on:'hall-roof',count:22}).mount('lamp','cave-work-lamp',[40,30,4]);
 - `rest([x,y,z],{heading,name,departure})`는 `playBounds` 밖의 8×8 m 마당과 `rest-act2-NN`을 만든다.
 - 그 밖의 열쇠는 `chapter({campaign:{behaviors,…}})`로 준다. `campaign.json`에 손으로 적은 다른 열쇠는 다시 지어도 남는다.
 - `walk('start','hall','exit')`에 적은 길은 실제 이동 규칙으로 걸어 본다. 문이 닫혀 막히면 열린 뒤로도 걸어 본다.
+
+## 성과 집을 지을 때 (3막)
+
+- 여러 `work`를 이어 큰 집과 성벽을 세운다. 걸어 오르는 성벽 길과 계단은 `floor:true`다. `stand:true`만 주면 뛰어올라야 하고 계단처럼 걷지 못한다.
+- 부분의 상태는 깃발 조건으로만 적는다. `'static'` 같은 문자열을 주면 움직이는 물건으로 여긴다.
+- `veil(…,{drift})`는 위로 드는 대신 옆으로 미는 물이다(25장).
+- 두 패로 갈라지는 장은 쉼터에 `practice:false`를 준다. 허공터는 네 사람이 있어야 선다.
+- 진행 파일(`shared/data/act3/NN.json`)에서 효과가 부르는 사람은 모두 `units`에 있어야 한다. `gone`과 `clear`는 지도의 역할 이름이나 `spawn` 이름을 받는다.
+- 장의 빛 모듈에서 스스로 움직이는 물건은 `traits.moving:[id]`로 묶음 그리기에서 빼고 `ctx.moving(id)`로 받는다. 대사와 컷씬이 열린 동안에도 `ctx.time`은 간다.
 
 ## 알림 읽기
 

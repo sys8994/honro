@@ -32,7 +32,19 @@ const regions={
   17:{canopy:.019,accent:['gust'],gain:.052,rate:.57,wait:36,flow:.059},
   18:{canopy:.011,accent:['gust'],gain:.037,rate:.48,wait:49,flow:.043},
   19:{canopy:.006,accent:['gust'],gain:.018,rate:.51,wait:61,flow:.092},
-  20:{canopy:.071,accent:['songbird'],gain:.093,rate:.97,wait:19,flow:.104}
+  20:{canopy:.071,accent:['songbird'],gain:.093,rate:.97,wait:19,flow:.104},
+  // Act 3. One night in a walled town: insects while it is still evening, then
+  // wind over roofs, nothing under the ground, a fire, and birds at the river.
+  21:{canopy:.064,evening:.048,accent:['gust','sparse-cricket'],gain:.079,rate:.88,wait:18,flow:.086},
+  22:{canopy:.022,evening:.081,accent:['sparse-cricket','gust'],gain:.056,rate:.84,wait:26},
+  23:{canopy:.031,evening:.034,accent:['gust','far-animal'],gain:.061,rate:.72,wait:29,flow:.112},
+  24:{canopy:.047,evening:.057,accent:['sparse-cricket','branch'],gain:.058,rate:.9,wait:24,flow:.041},
+  25:{canopy:.007,accent:['gust'],gain:.024,rate:.46,wait:53,flow:.158},
+  26:{canopy:.083,accent:['gust'],gain:.092,rate:.63,wait:17},
+  27:{canopy:.005,accent:['gust'],gain:.021,rate:.42,wait:58,flow:.036},
+  28:{canopy:.058,fire:.148,accent:['gust','branch'],gain:.101,rate:.79,wait:9,flow:.052},
+  29:{canopy:.069,accent:['gust'],gain:.084,rate:.86,wait:21,flow:.173},
+  30:{canopy:.052,accent:['songbird','gust'],gain:.082,rate:.95,wait:15,flow:.121}
 };
 const grove={9:{canopy:.041,evening:.012,branch:.055},10:{canopy:.071,evening:.032,branch:.073}};
 export const ENVIRONMENT_SFX={departureCues,recordings,steps,safe,ominous,woodland,waterfall,grove,regions,rain:{asset:'synth:rain',gain:.24}};
@@ -114,7 +126,7 @@ function oneShot(app,id,gain,pan,rate=1){
 }
 function stopShort(s){for(const v of s.short)v.stop();s.short.clear();}
 for(const region of Object.values({...regions,...grove}))
-  region.files=['canopy',...region.evening?['evening']:[],...region.accent??['branch']];
+  region.files=['canopy',...region.evening?['evening']:[],...region.fire?['fire']:[],...region.accent??['branch']];
 function bedMix(app,s,gains,now,ids=tavernFiles){
   const a=app.audio;
   if(document.hidden||!a?.enabled||a.volume<=0||a.context?.state!=='running'){
@@ -229,11 +241,11 @@ export function updateTavernAudio(app,{stage=0,campfire=false,distance=0,boundar
     if(silent||battle&&app.done||document.hidden){
       clearBeds(s);stopShort(s);s.next=now+delay;
     }else{
-      const {evening=0,branch,accent,rate,gain}=region,level=(hush?.32:battle?1:.58)*stir;
+      const {evening=0,fire=0,branch,accent,rate,gain}=region,level=(hush?.32:battle?1:.58)*stir;
       const canopy=region.canopy+((region.open??region.canopy)-region.canopy)*clamp(battle?globalThis.HonroAct2Open??0:0);
       if(hush&&!s.hush)stopShort(s);
       s.hush=!!hush;
-      bedMix(app,s,{canopy:canopy*level,evening:evening*level,fire:campfire?.113:0},now,
+      bedMix(app,s,{canopy:canopy*level,evening:evening*level,fire:campfire?.113:fire*level},now,
         campfire?['fire',...region.files]:region.files);
       if(now>=s.next){
         if(!hush&&!skipped&&stir>.4){

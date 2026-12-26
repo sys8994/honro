@@ -1,4 +1,4 @@
-// Unattributed landscape verses. Later acts have no campaign route here.
+// Unattributed landscape verses. One set for each act, by place and season.
 const common=[
   '등불 하나로 산을 다 밝힐 수는 없지. 다음 한 걸음이면 충분하네.',
   '내 어릴 적엔 저 고개가 세상 끝인 줄 알았네.',
@@ -45,7 +45,7 @@ const places=[
     '장부의 빈 칸에 붓을 대고 한참이나 먹을 고르는 이가 있다.',
     '저 많은 지붕 아래 오늘 밤 등잔 기름이 얼마나 들겠나.',
     '돌담 너머에서 어린아이가 글 읽는 소리가 들려왔다.',
-    '처마를 따라 눈이 녹는다. 남쪽을 향한 집부터 봄이 온다.',
+    '늦가을 볕이 마당을 건너는 동안 멍석 위 고추가 한 번 뒤집힌다.',
   ],
   [
     '배를 묶었던 줄이 나루의 말뚝에 깊은 골을 냈다.',
