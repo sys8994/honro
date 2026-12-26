@@ -212,6 +212,11 @@ test('water ritual leaves and re-enters the same phase without retiring its targ
   globalThis.HonroTopview={arrivalRadius};
   bindQuestPlan(b,p.campaign.questPlan);
   const show=()=>currentQuest(b,result);
+  // Nobody can know of the seal before the fall has come into sight.
+  b.honroState.flags={};
+  assert.equal(show().id,'approach');
+  assert.equal(show().title,'붉은 실을 따라가기');
+  b.honroState.flags={'event:fall-seen':true};
   assert.equal(show().id,'receiver-5');
   b.honroState.ritual={active:true};
   assert.equal(show().id,'cliff-cleat');
@@ -244,6 +249,18 @@ test('a public automatic dialogue starts on approach while other events wait for
   assert.equal(app.dialogue[0][1],'witness');
   assert.equal(b.honroState.flags['event:witness'],true);
   assert.equal(b.honroState.flags['event:unrelated'],undefined);
+});
+
+test('the rite is begun and kept by one rule for standing on its seal',async()=>{
+  const u=living('p-mage','담허'),m={id:'receiver-5',action:'ritual',x:0,y:0},asked=[];
+  const G={HonroTopview:{atGroundSite:(b,who,at,r)=>{asked.push([who.id,at.id,r]);return who.near;}}};
+  vm.runInNewContext(await read('shared/runtime/interactions.js'),{globalThis:G,document:{addEventListener(){}}});
+  const field={honroTopview:true,tvCteCampaign:'cte-act1'};
+  u.near=true;assert.equal(G.HonroInteractions.onSeal(field,u,m),true);
+  u.near=false;assert.equal(G.HonroInteractions.onSeal(field,u,m),false);
+  assert.ok(asked.every(([who,at,r])=>who==='p-mage'&&at==='receiver-5'&&r===140));
+  for(const file of ['shared/runtime/mission.js','shared/runtime/objective-contributions.js'])
+    assert.match(await read(file),/HonroInteractions\??\.onSeal\(/,file);
 });
 
 test('a maintained ritual is removed from the contextual input choices',async()=>{
@@ -280,18 +297,25 @@ test('the installation gate and guide consume all qualifying blockers',async()=>
 
 test('stage 6 protects the litter regardless of the tracked free-order step',async()=>{
   const p=await packet(6),b=fixture();
-  const car=living('objective','부상자 운반대'),warden=living('midboss-stage6','부러진 교각귀');
+  const car=living('objective','부상자 들것'),warden=living('midboss-stage6','부러진 교각귀');
   b.units=[car,warden];b.honroStage=6;
   const G={HonroTopview:{arrivalRadius}};
   vm.runInNewContext(await read('shared/runtime/objectives.js'),{globalThis:G});
   Object.assign(globalThis,G);bindQuestPlan(b,p.campaign.questPlan);
-  for(const id of ['warden','litter-contact']){
+  const lead=id=>{
     selectQuest(b,id);
     const guide=currentQuest(b,result,{stage:{id:6}});
-    assert.equal(guide.id,id);
-    assert.ok(guide.failure.includes('부상자 운반대 상실'));
+    assert.ok(guide.failure.includes('부상자 들것 상실'));
     assert.deepEqual(guide.stepFailure,[]);
-  }
+    return guide;
+  };
+  // Nobody can be told to break a post that has not moved yet: first the litter,
+  // then its road, and the post only once it has been recognised.
+  assert.equal(lead('warden').id,'litter-contact');
+  b.honroState.rescued=true;
+  assert.equal(lead('warden').id,'litter-escort');
+  b.honroState.flags={'event:midboss-stage6-seen':true};
+  for(const id of ['warden','litter-escort'])assert.equal(lead(id).id,id);
   car.dead=true;
   assert.equal(G.HonroObjectives.protectedActors(b,{id:6})[0].lost,true);
 });

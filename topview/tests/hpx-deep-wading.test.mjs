@@ -45,3 +45,25 @@ test('a voluntary walk stops at the 0.5 m wading limit, while a forced shove sti
     delete u.honroMidboss;u.side=0;
   }
 });
+
+test('whoever is pulled out of deep water stands where they last stood, even on a steep bank',()=>{
+  const W=16,map=createMap({width:W,height:4,cellMeters:.5,initialHeight:0});
+  // Too steep for loose footing (about 33 degrees), gentle enough to walk.
+  for(let y=0;y<=4;y++)for(let x=0;x<=W;x++)map.terrain.heights[y*(W+1)+x]=x<4?0:-(x-4)*.325;
+  const {seed,cells,halves}=previewCteFlood(map,{x:7,y:1},-.9);
+  map.water.push({id:'pool',seed,cells,halves,level:-.9,flow:[0,0]});
+  const packet=buildCtePacket(map),collision=buildWorldCollision(packet),movement=createCteMovement(packet,collision);
+  const start=collision.support(2.6,1,Infinity);
+  const u={id:'npc-yeonsil',side:0,h:100,hp:100,maxHp:100,walkSpeed:2,moveLeft:0};
+  let falls=0;
+  const engine={b:{honroStage:2,round:1,units:[u],projectiles:[]},combat3d:{collision,scale:1,toLegacy:p=>p,movement},authoredActorWorld:()=>({...start}),
+    actorShape:(_u,p)=>({x:p.x,y:p.y,low:p.z+.22,high:p.z+1.28,radius:.22}),
+    sweepTerrain:(...a)=>collision.sweep(...a),face(){},emit(){},fx(){},hurt(unit,amount){falls++;unit.hp-=amount;},landUnit(x){x.jumping=false;}};
+  const bodies=createWorldBodies(engine,{passiveRank:()=>0,gearWallContact(){},gearJumpCost:(_b,_u,c)=>c,equipmentActor:()=>false},engine.combat3d,()=>false,sweepCapsule);
+  for(let t=0;t<30;t++)bodies.advance(1/30);
+  assert.ok(Math.abs(u.hpx.position.x-start.x)<.05,'stands on the bank');
+  u.hpx.velocity={x:5,y:0,z:.6};u.hpx.recoil=1;u.hpx.cause={owner:'x'};u.hpx.quiet=0;
+  for(let t=0;t<600;t++)bodies.advance(1/30);
+  assert.equal(falls,1,'in the water once, not for ever');
+  assert.ok(movement.waterDepth(u.hpx.ground)<=.502&&Math.hypot(u.hpx.velocity.x,u.hpx.velocity.y)<.01,'back on the bank and at rest');
+});

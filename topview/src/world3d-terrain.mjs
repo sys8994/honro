@@ -637,6 +637,7 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
           if(ribbon&&ribbon.length!==count*3)throw Error('3D terrain ribbon field size');
           geometry.setAttribute('waterRibbon',new THREE.Float32BufferAttribute(ribbon??new Float32Array(count*3),3));
           finishPolishedCurrent(geometry,waterReach);
+          rebirth?.current?.(geometry);
         }else finishWaterCurrent(geometry);
       }
       water.push(mesh);
@@ -648,7 +649,7 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
       continue;
     }
     // A rebuilt footbridge brings its own boards: its deck stays for picking only.
-    if(key==='cteDeck'&&rebirth?.bridges?.size){
+    if((key==='cteDeck'||key==='caveDeckStone')&&rebirth?.bridges?.size){
       const rest=rebirth.otherDecks(geometry);
       applyShadowPolicy(mesh,'none');mesh.updateMatrixWorld();
       if(localGround&&indexed)ground.push(mesh);
@@ -678,7 +679,7 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
     meshes.push(...rendered);occlusion.push(...rendered);group.add(...rendered);
   }
   rebirth?.dress(group,spatial,meshes);
-  const updateFalls=addFalls(packet.falls,group,meshes,!!packet.cte,polished);
+  const updateFalls=addFalls(rebirth?.falls?.(packet.falls)??packet.falls,group,meshes,!!packet.cte,polished);
   invalidateStaticShadows(group);
   const ready=Promise.all(pending).then(()=>{
     const stone=materials.textures.get('cc0-granite-color');

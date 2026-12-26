@@ -81,50 +81,43 @@
     "2": {
       "story": [
         [
-          "설오",
-          "강 건너 흰 깃발이 움직인다. 저게 나무꾼이 말한 장례 행렬이군!",
+          "서술",
+          "",
           {
-            "rowId": "2.story:94aef531e1",
+            "rowId": "2.story:bell-below",
+            "kind": "narration",
+            "silent": 4.6,
             "direction": [
               {
-                "type": "look",
-                "actor": "npc-damheo",
-                "at": {
-                  "actor": "archer"
+                "type": "move",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    32.9,
+                    89.0
+                  ]
                 },
-                "pose": "point",
-                "camera": true,
-                "scale": 0.8,
-                "duration": 650
-              },
-              {
-                "type": "look",
-                "actor": "archer",
-                "at": {
-                  "actor": "npc-damheo"
-                },
-                "pose": "listen",
-                "camera": false,
-                "duration": 650
+                "speed": 190,
+                "duration": 2600,
+                "focus": false
               }
-            ],
-            "entryCamera": {
-              "intent": "situation",
-              "targets": [
-                {
-                  "actor": "objective"
-                },
-                {
-                  "actor": "npc-damheo"
-                },
-                {
-                  "actor": "archer"
-                }
-              ],
-              "padding": 70,
-              "maxScale": 0.8,
-              "id": "2.story:94aef531e1"
-            },
+            ]
+          }
+        ],
+        [
+          "서술",
+          "",
+          {
+            "rowId": "2.story:white-banners",
+            "kind": "narration",
+            "silent": 4.4
+          }
+        ],
+        [
+          "설오",
+          "흰 만장이다. 나무꾼이 말한 장례 행렬이 저기 있었군.",
+          {
+            "rowId": "2.story:94aef531e1",
             "portraitExpression": "emotion.resolve"
           }
         ],
@@ -133,43 +126,25 @@
           "활 든 양반! 강 이쪽 상여 보이는가? 물을 스쳐 오는 날짐승부터 좀 떼어 주게!",
           {
             "rowId": "2.story:796d1d7126",
+            "portraitExpression": "emotion.resolve",
             "direction": [
               {
-                "type": "look",
-                "actor": "archer",
-                "at": {
-                  "actor": "objective"
+                "type": "place",
+                "actor": "npc-damheo",
+                "to": {
+                  "site": [
+                    61.6,
+                    90.2
+                  ]
                 },
-                "pose": "guard",
-                "camera": false,
-                "duration": 650
-              },
-              {
-                "type": "look",
-                "at": {
-                  "actor": "archer"
-                },
-                "duration": 650,
-                "scale": 0.8
-              }
-            ],
-            "entryCamera": {
-              "intent": "object-introduction",
-              "shot": "reverse",
-              "reason": "앞의 높이차 조망 뒤 설오의 시선으로 상여와 응답자를 보여 준다. 설오는 초상으로 유지한다.",
-              "targets": [
-                {
-                  "actor": "objective"
-                },
-                {
-                  "actor": "npc-damheo"
+                "look": {
+                  "site": [
+                    33,
+                    89
+                  ]
                 }
-              ],
-              "padding": 65,
-              "maxScale": 0.9,
-              "id": "2.story:796d1d7126"
-            },
-            "portraitExpression": "emotion.resolve"
+              }
+            ]
           }
         ],
         [
@@ -177,23 +152,6 @@
           "담허라 하네. 나는 이 사람들을 나루까지 데려가야 해. 우리 곁에 올 테거든 물로 들지 말고 버들다리를 건너게.",
           {
             "rowId": "2.story:5b09fe72cb",
-            "entryCamera": {
-              "intent": "conversation",
-              "targets": [
-                {
-                  "actor": "archer"
-                },
-                {
-                  "anchor": "safeDescentUpper"
-                },
-                {
-                  "anchor": "safeDescentLower"
-                }
-              ],
-              "padding": 60,
-              "maxScale": 0.9,
-              "id": "2.story:5b09fe72cb"
-            },
             "portraitExpression": "base"
           }
         ],
@@ -202,17 +160,6 @@
           "설오입니다. 새들이 물 위로 나오면 제가 쏘겠습니다. 멈추지 말고 가십시오!",
           {
             "rowId": "2.story:87f53700c1",
-            "entryCamera": {
-              "intent": "portrait",
-              "targets": [
-                {
-                  "actor": "archer"
-                }
-              ],
-              "padding": 40,
-              "maxScale": 1,
-              "id": "2.story:87f53700c1"
-            },
             "portraitExpression": "emotion.resolve"
           }
         ],
@@ -221,47 +168,157 @@
           "쓰러진 짐승 곁은 비워 두게! 죽은 몸에서 빠져나온 혼이 산 사람한테 옮겨붙네!",
           {
             "rowId": "2.story:2eb4b6b436",
-            "entryCamera": {
-              "intent": "object-introduction",
-              "targets": [
-                {
-                  "actor": "objective"
+            "portraitExpression": "emotion.concern",
+            "direction": [
+              {
+                "type": "move",
+                "actor": "npc-damheo",
+                "to": {
+                  "site": [
+                    64.6,
+                    90.9
+                  ]
                 },
-                {
-                  "actor": "npc-damheo"
-                }
-              ],
-              "padding": 65,
-              "maxScale": 0.9,
-              "id": "2.story:2eb4b6b436"
-            },
-            "portraitExpression": "emotion.concern"
+                "speed": 190,
+                "duration": 2600,
+                "focus": false
+              }
+            ]
           }
         ],
         [
           "설오",
-          "고개 위 나무꾼이 봤다는 게 그거였군요. 행렬부터 빠져나가게 길을 여십시오!",
+          "고개 위 나무꾼이 봤다는 게 그거였군요. 행렬부터 보내십시오. 앞길은 제가 열겠습니다!",
           {
             "rowId": "2.story:6dfc334dd4",
-            "entryCamera": {
-              "intent": "portrait",
-              "targets": [
-                {
-                  "actor": "archer"
-                }
-              ],
-              "padding": 40,
-              "maxScale": 1,
-              "id": "2.story:6dfc334dd4"
-            },
             "portraitExpression": "emotion.resolve"
           }
         ]
       ],
       "outro": [
         [
+          "서술",
+          "",
+          {
+            "rowId": "2.outro:set-down",
+            "kind": "narration",
+            "silent": 4.4,
+            "direction": [
+              {
+                "type": "place",
+                "actor": "objective",
+                "to": {
+                  "site": [
+                    47,
+                    12
+                  ]
+                },
+                "look": {
+                  "site": [
+                    57,
+                    12
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "npc-yeonsil",
+                "to": {
+                  "site": [
+                    49.0,
+                    12.4
+                  ]
+                },
+                "look": {
+                  "site": [
+                    47,
+                    12.2
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "npc-damheo",
+                "to": {
+                  "site": [
+                    42.9,
+                    11.5
+                  ]
+                },
+                "look": {
+                  "site": [
+                    45.4,
+                    13
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "ally-bokman",
+                "to": {
+                  "site": [
+                    51.9,
+                    12.5
+                  ]
+                },
+                "look": {
+                  "site": [
+                    47.6,
+                    11.8
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "ally-baeksan",
+                "to": {
+                  "site": [
+                    50.9,
+                    10.0
+                  ]
+                },
+                "look": {
+                  "site": [
+                    47.4,
+                    11.4
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    43.9,
+                    19.6
+                  ]
+                },
+                "look": {
+                  "site": [
+                    45,
+                    13
+                  ]
+                }
+              },
+              {
+                "type": "move",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    44.75,
+                    12.9
+                  ]
+                },
+                "speed": 190,
+                "duration": 3600,
+                "focus": false
+              }
+            ]
+          }
+        ],
+        [
           "담허",
-          "휴, 이만하면 길목은 벗어났네. 강 저편에서 상여 앞을 잘 비워 주었어, 설오.",
+          "휴, 이만하면 길목은 벗어났네. 상여 앞을 잘 비워 주었어, 설오.",
           {
             "rowId": "2.outro:b136377fe4",
             "portraitExpression": "emotion.relief"
@@ -304,29 +361,6 @@
           "아버지, 다 왔어요. 이제 놀라지 말고 편히 가세요…….",
           {
             "rowId": "2.outro:85b28f9e0f",
-            "direction": [
-              {
-                "type": "look",
-                "actor": "npc-yeonsil",
-                "at": {
-                  "actor": "objective"
-                },
-                "pose": "bow",
-                "camera": false,
-                "duration": 650
-              },
-              {
-                "type": "look",
-                "at": {
-                  "between": [
-                    "npc-yeonsil",
-                    "objective"
-                  ]
-                },
-                "duration": 650,
-                "scale": 0.8
-              }
-            ],
             "portraitExpression": "emotion.sorrow"
           }
         ],
@@ -355,35 +389,15 @@
           "……홍만 어르신이십니까?",
           {
             "rowId": "2.outro:b0a67f7109",
-            "direction": [
-              {
-                "type": "look",
-                "actor": "archer",
-                "at": {
-                  "actor": "archer"
-                },
-                "pose": "lower-bow",
-                "camera": false,
-                "duration": 650
-              },
-              {
-                "type": "look",
-                "at": {
-                  "actor": "archer"
-                },
-                "duration": 650,
-                "scale": 0.8
-              }
-            ],
             "portraitExpression": "action.lower_bow"
           }
         ],
         [
           "서술",
-          "설오는 멈춰 선 상여를 바라보다가 쥐고 있던 활을 천천히 내렸다.",
+          "",
           {
             "kind": "narration",
-            "art": "bier",
+            "silent": 4.2,
             "rowId": "2.outro:ae2c6a9290"
           }
         ],
@@ -440,18 +454,6 @@
           "나루엔 나도 함께 내려가겠네.",
           {
             "rowId": "2.outro:d7f36084bf",
-            "direction": [
-              {
-                "type": "look",
-                "actor": "npc-damheo",
-                "at": {
-                  "actor": "archer"
-                },
-                "pose": "listen",
-                "camera": false,
-                "duration": 650
-              }
-            ],
             "portraitExpression": "emotion.resolve"
           }
         ],
@@ -473,68 +475,146 @@
         ],
         [
           "설오",
-          "고맙습니다. 움막이 있는 물가로 내려가시죠.",
+          "고맙습니다. 물가까지는 제가 앞장서겠습니다.",
           {
             "rowId": "2.outro:45a9bdf5d8",
             "portraitExpression": "base"
+          }
+        ],
+        [
+          "서술",
+          "",
+          {
+            "rowId": "2.outro:down-the-road",
+            "kind": "narration",
+            "silent": 4.6,
+            "direction": [
+              {
+                "type": "move",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    47.4,
+                    5.2
+                  ]
+                },
+                "speed": 190,
+                "duration": 4200,
+                "focus": false
+              },
+              {
+                "type": "move",
+                "actor": "npc-damheo",
+                "to": {
+                  "site": [
+                    45.9,
+                    5.6
+                  ]
+                },
+                "speed": 190,
+                "duration": 4600,
+                "focus": false
+              }
+            ]
           }
         ]
       ],
       "storyFollowups": [],
       "narration": [
-        "강 건너 장례 행렬이 멈춰 섰다. 까마귀가 물을 스치며 상여 쪽으로 날아든다."
+        "강 건너 산길에서 요령 소리가 멎었다. 까마귀들이 물 위를 낮게 돈다."
       ],
       "storySummary": "수소문해 찾아온 뱃사공 홍만은 이미 세상을 떠난 뒤였다. 딸 연실에게서 나루 움막에 홍만의 장부가 남아 있다는 말을 들었다. 들림이 급증한 까닭을 조사하는 도사 담허와 함께 나루로 내려간다.",
-      "guide": "상여는 남안을 따라 나루로 갑니다. 설오가 선 북안에서는 물을 건너 사격할 수 있습니다. 산개가 상여를 막으면 강 건너에서 걷어내거나 두 나무다리 중 하나를 건너 곁에서 엄호하세요. 종점에서 남은 습격을 막으세요.",
-      "goal": "강을 따라 상여 엄호 · 여울의 날짐승 저지",
+      "guide": "상여는 강 동쪽 산길을 따라 나루로 갑니다. 설오가 선 서쪽 등성이에서는 강 너머로 쏠 수 있습니다. 짐승이 길을 막으면 상여가 더디게 가니, 등성이에서 걷어내거나 버들다리를 건너 곁에서 지키세요.",
+      "goal": "나루까지 상여 엄호",
       "narrationArt": "cliff"
     },
     "3": {
       "story": [
         [
+          "서술",
+          "",
+          {
+            "rowId": "3.story:empty-ferry",
+            "kind": "narration",
+            "silent": 5.0,
+            "direction": [
+              {
+                "type": "place",
+                "actor": "npc-hwigyeom",
+                "to": {
+                  "site": [
+                    21.6,
+                    46.0
+                  ]
+                },
+                "look": {
+                  "site": [
+                    17,
+                    39
+                  ]
+                }
+              },
+              {
+                "type": "move",
+                "actor": "npc-hwigyeom",
+                "to": {
+                  "site": [
+                    17.4,
+                    38.2
+                  ]
+                },
+                "speed": 190,
+                "duration": 4800,
+                "focus": false
+              }
+            ]
+          }
+        ],
+        [
+          "서술",
+          "",
+          {
+            "rowId": "3.story:warm-table",
+            "kind": "narration",
+            "silent": 4.2
+          }
+        ],
+        [
           "휘겸",
-          "거기 멈추시오! 강물에서 기어 나온 저 장승이 산 사람을 덮치고 있소!",
+          "거기 멈추시오! 고개를 들고 눈을 보이시오.",
           {
             "rowId": "3.story:fe6c012dc8",
+            "portraitExpression": "action.guard",
             "direction": [
               {
-                "type": "look",
+                "type": "place",
                 "actor": "npc-hwigyeom",
-                "at": {
-                  "actor": "archer"
+                "to": {
+                  "site": [
+                    17.4,
+                    38.2
+                  ]
                 },
-                "pose": "guard",
-                "camera": true,
-                "scale": 0.8,
-                "duration": 650
+                "look": {
+                  "site": [
+                    11.4,
+                    35.0
+                  ]
+                }
               }
-            ],
-            "portraitExpression": "action.guard"
+            ]
           }
         ],
         [
-          "설오",
-          "나루터에 미처 못 피한 사람들이 남았습니까?",
+          "담허",
+          "산 사람일세. 칼부터 거두게나.",
           {
-            "rowId": "3.story:91f93b791d",
-            "direction": [
-              {
-                "type": "look",
-                "actor": "archer",
-                "at": {
-                  "actor": "npc-hwigyeom"
-                },
-                "pose": "guard",
-                "camera": false,
-                "duration": 650
-              }
-            ],
-            "portraitExpression": "emotion.concern"
+            "rowId": "3.story:swords-down"
           }
         ],
         [
           "휘겸",
-          "걸을 만한 사람들은 방금 마을 문으로 올려보냈소. 서쪽 길에서 데려온 피란민들인데, 저 장승 때문에 발이 묶였군. 나는 휘겸이라 하오.",
+          "실례했소. 홀린 이들도 걸음새만은 멀쩡해서 그렇소. 나는 휘겸이라 하오. 피란민들은 방금 북문으로 올려보냈소.",
           {
             "rowId": "3.story:ce64d39d19",
             "portraitExpression": "base"
@@ -542,7 +622,7 @@
         ],
         [
           "설오",
-          "설오입니다. 저 물가 움막에 홍만 어르신이 남기신 장부가 있다고 해서 찾으러 왔습니다.",
+          "설오입니다. 홍만 어르신이 남기신 장부를 찾으러 왔습니다.",
           {
             "focus": "interact",
             "rowId": "3.story:4e10a70d31",
@@ -551,22 +631,9 @@
         ],
         [
           "휘겸",
-          "홍만 어르신…… 끝내 가셨단 소식은 들었소. 장승은 내가 붙들어 매겠으니, 그 틈에 움막을 살펴보시오.",
+          "홍만 어르신…… 끝내 가셨단 소식은 들었소. 움막은 축대 위, 처마에 붉은 실이 걸린 집이오. 장승은 내가 계단 머리에서 막고 있을 테니, 장부를 찾거든 그리로 오시오.",
           {
             "rowId": "3.story:10fbd7a262",
-            "direction": [
-              {
-                "type": "look",
-                "actor": "npc-hwigyeom",
-                "at": {
-                  "actor": "midboss-stage3"
-                },
-                "pose": "guard",
-                "camera": true,
-                "scale": 0.8,
-                "duration": 650
-              }
-            ],
             "portraitExpression": "action.guard"
           }
         ],
@@ -575,26 +642,125 @@
           "나는 담허라 하네. 장승이 부서질 때 튀어나오는 혼은 내 진으로 받겠네.",
           {
             "rowId": "3.story:ea32a6108b",
+            "portraitExpression": "emotion.resolve"
+          }
+        ],
+        [
+          "설오",
+          "물가에 선 저 사람들은…… 배를 기다리는 겁니까?",
+          {
+            "rowId": "3.story:91f93b791d",
+            "portraitExpression": "emotion.concern"
+          }
+        ],
+        [
+          "휘겸",
+          "아침부터 저러고 서 있소. 불러도 모르다가, 가까이 가면 그제야 돌아본다오.",
+          {
+            "rowId": "3.story:who-stands-there"
+          }
+        ],
+        [
+          "서술",
+          "",
+          {
+            "rowId": "3.story:into-the-village",
+            "kind": "narration",
+            "silent": 3.8,
             "direction": [
               {
-                "type": "look",
-                "actor": "mage",
-                "at": {
-                  "actor": "npc-hwigyeom"
+                "type": "move",
+                "actor": "npc-hwigyeom",
+                "to": {
+                  "site": [
+                    24.2,
+                    37.4
+                  ]
                 },
-                "pose": "listen",
-                "camera": false,
-                "duration": 650
+                "speed": 260,
+                "duration": 3600,
+                "focus": false
+              },
+              {
+                "type": "move",
+                "actor": "midboss-stage3",
+                "to": {
+                  "site": [
+                    47.2,
+                    61.8
+                  ]
+                },
+                "speed": 95,
+                "duration": 3600,
+                "focus": false
               }
-            ],
-            "portraitExpression": "emotion.resolve"
+            ]
           }
         ]
       ],
       "outro": [
         [
+          "서술",
+          "",
+          {
+            "rowId": "3.outro:red-river",
+            "kind": "narration",
+            "silent": 4.6,
+            "direction": [
+              {
+                "type": "place",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    47.6,
+                    46.9
+                  ]
+                },
+                "look": {
+                  "site": [
+                    36,
+                    70
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-mage",
+                "to": {
+                  "site": [
+                    45.7,
+                    45.6
+                  ]
+                },
+                "look": {
+                  "site": [
+                    36,
+                    70
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "npc-hwigyeom",
+                "to": {
+                  "site": [
+                    49.3,
+                    44.9
+                  ]
+                },
+                "look": {
+                  "site": [
+                    47.6,
+                    46.9
+                  ]
+                }
+              }
+            ]
+          }
+        ],
+        [
           "설오",
-          "연목 주막에서 하룻밤을 묵고, 이튿날 북문으로 나갔다…… 행선지가 적혀 있습니다!",
+          "열세 사람이 연목 주막에서 하룻밤을 묵고, 이튿날 북문으로 나갔습니다. 제가 묵었던 그 주막입니다.",
           {
             "rowId": "3.outro:af6562fb14",
             "portraitExpression": "emotion.relief"
@@ -602,18 +768,112 @@
         ],
         [
           "휘겸",
-          "북문이라면 나도 가던 길이오. 다만 날이 저물었소. 밤에 산길로 오르는 건 위험하니 동이 트는 대로 오시오. 나는 먼저 가서 피란민 곁을 지키겠소.",
+          "북문이라면 나도 가던 길이오. 다만 날이 저물었으니 두 분은 동이 트거든 올라오시오. 나는 피란민들 곁을 오래 비울 수가 없소.",
           {
             "rowId": "3.outro:0314ed40ef",
             "portraitExpression": "base"
           }
         ],
         [
+          "담허",
+          "주인 떠난 방에 불이나 지펴 드리세. 오늘 밤은 거기서 묵고.",
+          {
+            "rowId": "3.outro:his-room"
+          }
+        ],
+        [
           "설오",
-          "날이 밝는 대로 뒤따라가겠습니다. 문 앞에서 뵙겠습니다.",
+          "날이 밝는 대로 뒤따르겠습니다. 문 앞에서 뵙겠습니다.",
           {
             "rowId": "3.outro:eafc19f63c",
-            "portraitExpression": "base"
+            "portraitExpression": "base",
+            "direction": [
+              {
+                "type": "move",
+                "actor": "npc-hwigyeom",
+                "to": {
+                  "site": [
+                    57.4,
+                    43.8
+                  ]
+                },
+                "speed": 170,
+                "duration": 5200,
+                "focus": false
+              }
+            ]
+          }
+        ],
+        [
+          "서술",
+          "",
+          {
+            "rowId": "3.outro:up-the-road",
+            "kind": "narration",
+            "silent": 5.2,
+            "direction": [
+              {
+                "type": "place",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    61.6,
+                    42.6
+                  ]
+                },
+                "look": {
+                  "site": [
+                    74,
+                    45
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-mage",
+                "to": {
+                  "site": [
+                    59.4,
+                    41.6
+                  ]
+                },
+                "look": {
+                  "site": [
+                    60.6,
+                    39
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "npc-hwigyeom",
+                "to": {
+                  "site": [
+                    70.4,
+                    45.0
+                  ]
+                },
+                "look": {
+                  "site": [
+                    80,
+                    44
+                  ]
+                }
+              },
+              {
+                "type": "move",
+                "actor": "npc-hwigyeom",
+                "to": {
+                  "site": [
+                    79.2,
+                    45.0
+                  ]
+                },
+                "speed": 190,
+                "duration": 5200,
+                "focus": false
+              }
+            ]
           }
         ]
       ],
@@ -621,7 +881,7 @@
         [
           [
             "설오",
-            "저 장승을 부수면, 안에 든 것도 아까 짐승들처럼 다른 데로 옮겨붙습니까?",
+            "저 장승을 부수면 안에 든 것은 어디로 갑니까?",
             {
               "rowId": "3.storyFollowups.0:9e31a9824a",
               "portraitExpression": "base"
@@ -629,107 +889,137 @@
           ],
           [
             "담허",
-            "그럴 테지. 갈 길을 잃고 떠돌다 나무기둥에 엉겨 붙은 원혼이야.",
+            "갈 길 잃은 혼이니 또 빈 몸을 찾겠지. 그건 내가 받을 테니, 자넨 장부부터 챙기게.",
             {
               "rowId": "3.storyFollowups.0:d9ea8224c5",
-              "portraitExpression": "base"
-            }
-          ],
-          [
-            "설오",
-            "산 짐승만이 아니라 깎아 세운 나무까지 그릇이 되는군요.",
-            {
-              "rowId": "3.storyFollowups.0:e40b654576",
-              "portraitExpression": "base"
-            }
-          ],
-          [
-            "담허",
-            "사람 몸이든 짐승이든 묵은 물건이든 가리지 않네. 장승이 넘어져도 끝난 게 아니니 잘 봐 두게.",
-            {
-              "rowId": "3.storyFollowups.0:5477d09bab",
-              "portraitExpression": "base"
-            }
-          ]
-        ],
-        [
-          [
-            "설오",
-            "장승에서 혼이 빠져나오면 어르신 쪽으로 몰면 됩니까?",
-            {
-              "rowId": "3.storyFollowups.1:d38f5c327c",
-              "portraitExpression": "base"
-            }
-          ],
-          [
-            "담허",
-            "그래, 바닥에 받이진을 펴 두었네. 저 원 안으로 끌어들이면 산 사람한테는 못 붙을 걸세.",
-            {
-              "rowId": "3.storyFollowups.1:0b5f1c8959",
-              "portraitExpression": "base"
-            }
-          ],
-          [
-            "설오",
-            "알겠습니다. 나무가 갈라지는 대로 신호하십시오.",
-            {
-              "rowId": "3.storyFollowups.1:ee10d2aad1",
-              "portraitExpression": "base"
-            }
-          ],
-          [
-            "담허",
-            "움막 안쪽도 조심하게. 싸우다 장부까지 물에 처박히면 큰일이니.",
-            {
-              "rowId": "3.storyFollowups.1:07174989a6",
               "portraitExpression": "base"
             }
           ]
         ]
       ],
       "narration": [
-        "홍만은 이미 세상을 떠났다. 설오와 담허는 연실이 일러 준 서낭나루의 움막으로 장부를 찾으러 왔다."
+        "홍만의 움막은 서낭나루 축대 위에 있다. 나루에는 배를 부르는 사람도, 노를 젓는 사람도 없다."
       ],
       "storySummary": "서낭나루에서 찾은 홍만의 장부에는 북쪽 산사람 열셋, 그중 아이 둘이 적혀 있었다. 연목 주막에서 하룻밤을 묵은 뒤 북문으로 향했다는 기록이다. 피란민을 지키던 무사 휘겸은 북문으로 먼저 떠났다.",
-      "guide": "움막의 기록함에서 홍만의 장부를 챙기세요. 홍만이 남긴 행선지를 동행과 확인합니다.",
-      "goal": "서낭나루의 홍만 움막에서 장부 회수",
+      "guide": "축대 위 움막에서 홍만의 장부를 찾아 휘겸이 지키는 계단 머리로 돌아갑니다. 나루장승은 물가를 등지고 있습니다. 앞은 단단하고 등은 갈라졌으니, 나무다리나 자갈섬으로 돌아가면 등이 보입니다.",
+      "goal": "홍만의 장부를 찾아 휘겸에게 돌아가기",
       "narrationArt": "ferry"
     },
     "4": {
       "story": [
         [
+          "서술",
+          "",
+          {
+            "rowId": "4.story:up-the-road",
+            "kind": "narration",
+            "silent": 4.8,
+            "direction": [
+              {
+                "type": "place",
+                "actor": "npc-hwigyeom",
+                "to": {
+                  "site": [
+                    51.2,
+                    45.8
+                  ]
+                },
+                "look": {
+                  "site": [
+                    48,
+                    55
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    48.1,
+                    56.2
+                  ]
+                },
+                "look": {
+                  "site": [
+                    49.8,
+                    50.4
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-mage",
+                "to": {
+                  "site": [
+                    46.6,
+                    57.9
+                  ]
+                },
+                "look": {
+                  "site": [
+                    48.0,
+                    52.0
+                  ]
+                }
+              },
+              {
+                "type": "move",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    49.8,
+                    50.4
+                  ]
+                },
+                "speed": 190,
+                "duration": 4700,
+                "focus": false
+              },
+              {
+                "type": "move",
+                "actor": "p-mage",
+                "to": {
+                  "site": [
+                    48.0,
+                    52.0
+                  ]
+                },
+                "speed": 186,
+                "duration": 4700,
+                "focus": false
+              }
+            ]
+          }
+        ],
+        [
           "휘겸",
-          "제때 와 주었구려! 다친 주민들이 아직 북문을 빠져나오는 중이오. 문 앞 길목을 함께 막아주시오!",
+          "제때 와 주었구려. 나루에서 올라온 이들은 밤새 다 지나갔소. 남은 건 이 문 안에 살던 사람들이오.",
           {
             "focus": "objective",
             "rowId": "4.story:28dfea9cf0",
-            "direction": [
-              {
-                "type": "look",
-                "actor": "npc-hwigyeom",
-                "at": {
-                  "anchor": "gate"
-                },
-                "pose": "guard",
-                "camera": true,
-                "scale": 0.8,
-                "duration": 650
-              }
-            ],
             "portraitExpression": "action.guard"
           }
         ],
         [
           "설오",
-          "아까 나루에서 먼저 올려보낸 분들은 무사히 들어왔습니까?",
+          "저 골목에 서 있는 분들입니까?",
           {
             "rowId": "4.story:6f9e659d45",
             "portraitExpression": "emotion.concern"
           }
         ],
         [
+          "춘례",
+          "거기 두 분, 어제 나루에서 같이 싸우셨다면서요! 안에 여덟이 남았어요. 둘씩 내보낼 건데, 할머니도 있고 애도 있어서 뛰라고는 못 해요.",
+          {
+            "rowId": "4.story:85293f79ec",
+            "portraitExpression": "emotion.concern"
+          }
+        ],
+        [
           "휘겸",
-          "그 사람들은 문을 지났소. 지금은 마을 안쪽에 갇혀 있던 주민들이 나오는 중인데, 저 문이 막히면 오도 가도 못하오.",
+          "놈들은 개울 바닥을 타고 올라오오. 저 위 벼랑길로도 내려오고. 문 앞에 서면 둘 다 보이질 않아서 밤새 애를 먹었소.",
           {
             "focus": "objective",
             "rowId": "4.story:d70976045a",
@@ -738,119 +1028,312 @@
         ],
         [
           "춘례",
-          "저는 춘례라고 해요. 저 안쪽 골목에…… 빈집 문짝까지 저절로 덜컥거려요. 멀쩡하던 사람도 제 손발을 못 가누고요!",
-          {
-            "rowId": "4.story:85293f79ec",
-            "portraitExpression": "emotion.concern"
-          }
-        ],
-        [
-          "설오",
-          "저기 다쳐서 나오는 분들도 혼에 들린 겁니까?",
+          "저기…… 쏘더라도 눈은 한번 봐 주세요. 어제까지 같이 장 보던 사람들이에요. 멀쩡하다가 갑자기 제 손발을 못 가누더니 저렇게 됐어요.",
           {
             "rowId": "4.story:fb997c7b72",
-            "direction": [
-              {
-                "type": "look",
-                "actor": "archer",
-                "at": {
-                  "actor": "npc-chunrye"
-                },
-                "pose": "lower-bow",
-                "camera": false,
-                "duration": 650
-              },
-              {
-                "type": "look",
-                "at": {
-                  "actor": "npc-chunrye"
-                },
-                "duration": 650,
-                "scale": 0.8
-              }
-            ],
             "portraitExpression": "action.lower_bow"
           }
         ],
         [
           "담허",
-          "전부 들린 건 아닐세! 불러서 말귀를 알아듣는 사람부터 문밖으로 빼내세.",
+          "쓰러진 뒤엔 손대지 말게. 숨이 붙어 있는지 내가 바로 살피겠네.",
           {
-            "rowId": "4.story:cd9a06c9bb",
+            "rowId": "4.story:5340c6947a",
             "portraitExpression": "emotion.resolve"
           }
         ],
         [
-          "담허",
-          "달려드는 자라도 쓰러진 뒤엔 더 치지 말게! 숨이 붙어 있는지 내가 바로 살피겠네.",
+          "휘겸",
+          "저 아래 화톳불까지만 가면 되오. 문은 내가 붙들고 있겠소!",
           {
-            "rowId": "4.story:5340c6947a",
-            "portraitExpression": "emotion.resolve"
+            "rowId": "4.story:cd9a06c9bb",
+            "portraitExpression": "emotion.resolve",
+            "direction": [
+              {
+                "type": "move",
+                "actor": "npc-hwigyeom",
+                "to": {
+                  "site": [
+                    54.2,
+                    37.4
+                  ]
+                },
+                "speed": 330,
+                "duration": 4200,
+                "focus": false
+              }
+            ]
           }
         ]
       ],
       "outro": [
         [
-          "휘겸",
-          "문 앞까지 나온 사람들은 다 빠져나왔소. 부상자들을 쉼터에 데려다 놓고, 뒤처진 운반대를 찾으러 가야겠소.",
+          "서술",
+          "",
           {
-            "rowId": "4.outro:c1c8fb0def",
-            "portraitExpression": "emotion.relief"
+            "rowId": "4.outro:round-the-fire",
+            "kind": "narration",
+            "silent": 4.8,
+            "direction": [
+              {
+                "type": "place",
+                "actor": "refugee-7",
+                "to": {
+                  "site": [
+                    60.42,
+                    67.95
+                  ]
+                },
+                "look": {
+                  "site": [
+                    52.4,
+                    30
+                  ]
+                },
+                "top": true
+              },
+              {
+                "type": "place",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    58.6,
+                    66.5
+                  ]
+                },
+                "look": {
+                  "site": [
+                    60.2,
+                    68.0
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-mage",
+                "to": {
+                  "site": [
+                    56.9,
+                    66.4
+                  ]
+                },
+                "look": {
+                  "site": [
+                    56.8,
+                    69.4
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "npc-hwigyeom",
+                "to": {
+                  "site": [
+                    54.4,
+                    65.2
+                  ]
+                },
+                "look": {
+                  "site": [
+                    56.8,
+                    69.4
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "npc-chunrye",
+                "to": {
+                  "site": [
+                    60.4,
+                    71.2
+                  ]
+                },
+                "look": {
+                  "site": [
+                    56.8,
+                    69.4
+                  ]
+                }
+              },
+              {
+                "type": "move",
+                "actor": "npc-chunrye",
+                "to": {
+                  "site": [
+                    59.0,
+                    72.6
+                  ]
+                },
+                "speed": 122,
+                "duration": 1500,
+                "focus": false
+              }
+            ]
           }
         ],
         [
           "춘례",
-          "방울 든 처녀가 저 붉은 실을 처마마다 매 준 뒤론 집 안이 잠잠했거든요. 그런데 어젯밤부터 저 줄이 자꾸 산 위쪽으로만 팽팽하게 당겨져요.",
+          "분이 엄마, 분이, 할머니…… 여덟. 다 있어요.",
           {
-            "rowId": "4.outro:55220839b3",
+            "rowId": "4.outro:all-eight"
+          }
+        ],
+        [
+          "휘겸",
+          "나루에서 떠난 들것이 아직 안 보이오. 걸음이 늦어 아래 나무다리로 돌아온댔는데…… 내가 내려가 보리다.",
+          {
+            "rowId": "4.outro:c1c8fb0def",
+            "portraitExpression": "emotion.relief",
             "direction": [
               {
                 "type": "look",
-                "actor": "npc-chunrye",
+                "actor": "npc-hwigyeom",
                 "at": {
-                  "anchor": "gate",
-                  "dx": 335,
-                  "dy": -260,
-                  "storyThread": true
+                  "site": [
+                    50,
+                    64
+                  ]
                 },
-                "pose": "point",
-                "camera": false,
-                "duration": 650
+                "duration": 1700,
+                "camera": false
               },
               {
-                "type": "look",
-                "at": {
-                  "anchor": "gate",
-                  "dx": 100,
-                  "dy": -178,
-                  "storyThread": true
+                "type": "move",
+                "actor": "npc-hwigyeom",
+                "to": {
+                  "site": [
+                    46.8,
+                    63.4
+                  ]
                 },
-                "duration": 650,
-                "scale": 0.8
+                "speed": 190,
+                "duration": 6400,
+                "focus": false
               }
-            ],
-            "portraitExpression": "emotion.concern"
+            ]
+          }
+        ],
+        [
+          "설오",
+          "어르신이 이 문을 지키셨다고 들었습니다. 몇 해 전에 북쪽 산사람 열셋이 나갔습니다. 아이가 둘 있었습니다.",
+          {
+            "rowId": "4.outro:4a638f9404",
+            "portraitExpression": "base",
+            "direction": [
+              {
+                "type": "place",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    59.02,
+                    67.36
+                  ]
+                },
+                "look": {
+                  "site": [
+                    52,
+                    30
+                  ]
+                }
+              }
+            ]
+          }
+        ],
+        [
+          "판돌",
+          "기억하지. 작은애 신이 젖었길래 짚신을 한 켤레 내줬거든. 나간 사람은 문설주에 금을 긋고, 돌아오면 가로로 지우는데…… 그 열셋은 아직 못 지웠네.",
+          {
+            "rowId": "4.outro:he-remembers"
+          }
+        ],
+        [
+          "서술",
+          "",
+          {
+            "rowId": "4.outro:a-low-bow",
+            "kind": "narration",
+            "silent": 3.0
+          }
+        ],
+        [
+          "춘례",
+          "방울 든 처녀가 처마마다 매 준 줄이에요. 그러고는 집 안이 잠잠했거든요. 그런데 어젯밤부터 자꾸 산 위쪽으로만 당겨져요.",
+          {
+            "rowId": "4.outro:55220839b3",
+            "portraitExpression": "emotion.concern",
+            "direction": [
+              {
+                "type": "place",
+                "actor": "npc-chunrye",
+                "to": {
+                  "site": [
+                    61.9,
+                    42.3
+                  ]
+                },
+                "look": {
+                  "site": [
+                    58.7,
+                    43.6
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    58.7,
+                    43.6
+                  ]
+                },
+                "look": {
+                  "site": [
+                    61.9,
+                    42.3
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-mage",
+                "to": {
+                  "site": [
+                    57.4,
+                    42.4
+                  ]
+                },
+                "look": {
+                  "site": [
+                    61.9,
+                    42.3
+                  ]
+                }
+              }
+            ]
+          }
+        ],
+        [
+          "서술",
+          "",
+          {
+            "rowId": "4.outro:it-draws-tight",
+            "kind": "narration",
+            "silent": 4.2
           }
         ],
         [
           "담허",
-          "줄 끝이 폭포 절벽을 향하고 있군. 저 위 어디에 걸려 있는지부터 봐야겠네.",
+          "폭포 쪽이로군. 저 위에서 무언가 줄을 감아 당기고 있네.",
           {
             "rowId": "4.outro:b5b2c7d2f9",
             "portraitExpression": "base"
           }
         ],
         [
-          "설오",
-          "춘례 씨, 몇 해 전 북쪽 산사람들이 묵었다는 마을 주막은 어느 쪽입니까?",
-          {
-            "rowId": "4.outro:4a638f9404",
-            "portraitExpression": "base"
-          }
-        ],
-        [
           "춘례",
-          "주막은 난리가 나면서 벌써 비웠어요. 예전 손님 일까진 모르겠고…… 안쪽 돌당골에는 아직 이웃들이 남아 있어요. 바위 곁 작은 당집 아래로 집들이 모인 곳이에요.",
+          "안쪽 돌당골 집들에도 같은 줄이 걸려 있어요. 바위 곁 작은 당집 아래요. 거기 이웃들은 아직 한 사람도 못 나왔고요.",
           {
             "rowId": "4.outro:31cd448338",
             "portraitExpression": "emotion.concern"
@@ -858,86 +1341,206 @@
         ],
         [
           "설오",
-          "돌당골…… 안쪽 집들로 들어가려면 저 당겨지는 실이 어디에 묶였는지부터 확인해야겠군요.",
+          "그 집들까지 풀리기 전에, 줄이 감긴 데부터 올라가 보겠습니다.",
           {
             "rowId": "4.outro:dd349fecf7",
             "portraitExpression": "base"
+          }
+        ],
+        [
+          "서술",
+          "",
+          {
+            "rowId": "4.outro:in-by-the-same-gate",
+            "kind": "narration",
+            "silent": 5.4,
+            "direction": [
+              {
+                "type": "place",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    52.0,
+                    39.4
+                  ]
+                },
+                "look": {
+                  "site": [
+                    52,
+                    30
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-mage",
+                "to": {
+                  "site": [
+                    50.8,
+                    40.6
+                  ]
+                },
+                "look": {
+                  "site": [
+                    52,
+                    30
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "npc-chunrye",
+                "to": {
+                  "site": [
+                    56.4,
+                    41.6
+                  ]
+                },
+                "look": {
+                  "site": [
+                    52,
+                    31
+                  ]
+                }
+              },
+              {
+                "type": "move",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    52.7,
+                    26.4
+                  ]
+                },
+                "speed": 185,
+                "duration": 5400,
+                "focus": false
+              },
+              {
+                "type": "move",
+                "actor": "p-mage",
+                "to": {
+                  "site": [
+                    51.5,
+                    28.0
+                  ]
+                },
+                "speed": 185,
+                "duration": 5400,
+                "focus": false
+              }
+            ]
           }
         ]
       ],
       "storyFollowups": [],
       "narration": [
-        "날이 밝자마자 왔는데도…… 저기가 북문이군요. 장부에 적힌 행선지인데, 마을 사람들이 다쳐서 쏟아져 나오고 있습니다."
+        "북문은 문바위 두 봉우리 사이에 서 있다. 밤새 사람들이 그 문을 나왔고, 아직 안에 남은 이들이 있다."
       ],
-      "storySummary": "북문에서 피란민이 빠져나올 길목을 지켰다. 주민 춘례는 방울 든 처녀가 붉은 실로 집을 지켰으나 어젯밤부터 폭포 쪽으로 줄이 당겨진다고 말했다. 안쪽 주민에게 가기 전, 폭포 절벽으로 이어진 실을 살피기로 했다.",
-      "goal": "피란민이 빠져나갈 때까지 연목 입구를 방어",
-      "narrationArt": "gate"
+      "storySummary": "북문에 남아 있던 이웃 여덟을 화톳불까지 무사히 보냈다. 문지기 판돌은 몇 해 전 문을 나선 열셋을 기억했다. 돌아오지 않은 금이 문설주에 그대로 남아 있다. 방울 든 처녀가 처마마다 매 준 붉은 실은 어젯밤부터 폭포 쪽으로 당겨진다. 휘겸은 늦어지는 운반대를 찾아 나무다리로 내려갔다.",
+      "goal": "피란민 여덟을 화톳불까지 보내기",
+      "narrationArt": "gate",
+      "guide": "문을 나온 피란민은 둘씩 제 발로 화톳불까지 걷습니다. 적이 가까이 붙으면 그 자리에 주저앉아 움직이지 못합니다. 마지막 사람이 문을 나설 때까지는 북문도 버텨야 합니다. 개울 바닥은 마당에서 보이지 않습니다. 건너편 등성이나 벼랑 선반에 오르면 개울과 문이 함께 내려다보입니다."
     },
     "5": {
       "story": [
         [
+          "서술",
+          "",
+          {
+            "rowId": "5.story:up-the-gorge",
+            "kind": "narration",
+            "silent": 5.0,
+            "direction": [
+              {
+                "type": "place",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    15.66,
+                    77.6
+                  ]
+                },
+                "look": {
+                  "site": [
+                    16.4,
+                    70
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-mage",
+                "to": {
+                  "site": [
+                    17.2,
+                    80.0
+                  ]
+                },
+                "look": {
+                  "site": [
+                    17.2,
+                    72
+                  ]
+                }
+              },
+              {
+                "type": "move",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    15.6,
+                    70.4
+                  ]
+                },
+                "speed": 190,
+                "duration": 4800,
+                "focus": false
+              },
+              {
+                "type": "move",
+                "actor": "p-mage",
+                "to": {
+                  "site": [
+                    17.4,
+                    72.6
+                  ]
+                },
+                "speed": 186,
+                "duration": 4800,
+                "focus": false
+              }
+            ]
+          }
+        ],
+        [
           "설오",
-          "폭포 물줄기 뒤에 동굴이 있습니다. 안쪽 나무기둥에 붉은 실이 감겨 있군요.",
+          "폭포 소리는 바로 앞인데, 물이 떨어지는 자리는 저 바위에 가려 있습니다.",
           {
             "focus": "seal",
             "rowId": "5.story:f790757b48",
-            "entryCamera": {
-              "id": "5.story:f790757b48",
-              "intent": "object-introduction",
-              "targets": [
-                {
-                  "anchor": "cleat"
-                }
-              ],
-              "padding": 80,
-              "maxScale": 0.85
-            },
             "portraitExpression": "base"
           }
         ],
         [
           "담허",
-          "주박목일세. 저 기둥이 아래쪽 실을 죄어 당기고 있어. 마을 집들의 매듭이 풀리기 전에 저 주박목부터 부숴야 하네.",
+          "저 줄을 보게. 처마마다 걸린 걸 한데 모아서 안쪽에서 죄고 있어. 이러다 먼저 끊어지는 건 마을 쪽일세.",
           {
             "focus": "seal",
             "rowId": "5.story:df4ff05899",
-            "direction": [
-              {
-                "type": "look",
-                "at": {
-                  "anchor": "cleat",
-                  "dx": -105,
-                  "dy": -90
-                },
-                "duration": 650,
-                "scale": 0.8
-              }
-            ],
-            "entryCamera": {
-              "id": "5.story:df4ff05899",
-              "intent": "object-introduction",
-              "targets": [
-                {
-                  "marker": "receiver-5"
-                }
-              ],
-              "padding": 80,
-              "maxScale": 0.85
-            },
             "portraitExpression": "base"
           }
         ],
         [
           "설오",
-          "물살이 저리 거세서는 화살이 뚫고 들어가지 못합니다.",
+          "개울에 산개들이 내려와 있습니다. 물소리에 묻혀서 아직 우리를 못 들었습니다.",
           {
-            "rowId": "5.story:f892bb32cb",
-            "portraitExpression": "base"
+            "rowId": "5.story:drinking"
           }
         ],
         [
           "담허",
-          "이 아래 바위에 물길진이 새겨져 있군. 내가 진 안에 서서 낙수를 옆으로 비틀어 놓겠네.",
+          "그럼 여기서부터는 손짓으로 하세. 말해 봐야 다 묻힐 걸세.",
           {
             "focus": "interact",
             "rowId": "5.story:ac5f4c7e20",
@@ -945,47 +1548,71 @@
           }
         ],
         [
-          "담허",
-          "내가 진에서 발을 떼면 물줄기가 바로 쏟아질 걸세. 물틈이 열리는 동안 주박목만 맞히게. 옆에 걸린 다른 줄은 건드리지 말고!",
-          {
-            "rowId": "5.story:26e0569d84",
-            "portraitExpression": "base"
-          }
-        ],
-        [
           "설오",
-          "어르신 곁으로 덤비는 짐승들부터 쏘고 오른쪽 돌턱에 오르겠습니다!",
+          "예?",
           {
             "focus": "seal",
             "rowId": "5.story:6e728711a7",
             "portraitExpression": "emotion.resolve"
           }
+        ],
+        [
+          "서술",
+          "",
+          {
+            "rowId": "5.story:by-hand",
+            "kind": "narration",
+            "silent": 2.6
+          }
         ]
       ],
       "outro": [
         [
-          "설오",
-          "주박목은 부러졌습니다. 그런데 이쪽 줄이 느슨해지자마자 옆으로 뻗은 줄이 더 세게 당겨집니다!",
+          "서술",
+          "",
           {
-            "rowId": "5.outro:e46d66648e",
+            "rowId": "5.outro:after-the-water",
+            "kind": "narration",
+            "silent": 5.0,
             "direction": [
               {
-                "type": "look",
-                "at": {
-                  "anchor": "cleat",
-                  "dx": 100,
-                  "dy": -80
+                "type": "place",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    62.8,
+                    69.9
+                  ]
                 },
-                "duration": 650,
-                "scale": 0.8
+                "look": {
+                  "site": [
+                    61.6,
+                    52
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-mage",
+                "to": {
+                  "site": [
+                    64.9,
+                    68.3
+                  ]
+                },
+                "look": {
+                  "site": [
+                    61.6,
+                    52
+                  ]
+                }
               }
-            ],
-            "portraitExpression": "emotion.concern"
+            ]
           }
         ],
         [
           "담허",
-          "한쪽 장력이 풀리니 다른 매듭으로 힘이 쏠리는군. 줄이 어디로 이어졌는지 따라가 보세.",
+          "마을 쪽 줄은 다 늘어졌네. 처마 밑이 이제 좀 조용하겠어.",
           {
             "rowId": "5.outro:c41dcdde26",
             "portraitExpression": "base"
@@ -993,15 +1620,60 @@
         ],
         [
           "설오",
-          "방금 울린 건 무당 방울 소리지요? 고개 위 나무꾼이 들었다던 큰 종소리와는 다릅니다.",
+          "저 줄은 더 당겨졌습니다. 바람도 없는데 떨고 있어요.",
+          {
+            "rowId": "5.outro:e46d66648e",
+            "portraitExpression": "emotion.concern"
+          }
+        ],
+        [
+          "담허",
+          "여기서 풀린 힘이 저리로 간 게지. ……덜어 준 줄 알았더니, 어디다 더 얹어 놓은 셈이 됐구먼.",
+          {
+            "rowId": "5.outro:laid-on-another"
+          }
+        ],
+        [
+          "설오",
+          "기둥이 부러질 때 방울 소리가 났습니다. 나무꾼이 들었다던 큰 종은 아니에요. 손에 쥐고 흔드는 작은 방울입니다.",
           {
             "rowId": "5.outro:2dbbdb17b7",
             "portraitExpression": "base"
           }
         ],
         [
+          "서술",
+          "",
+          {
+            "rowId": "5.outro:small-socks",
+            "kind": "narration",
+            "silent": 3.4
+          }
+        ],
+        [
           "설오",
-          "당겨진 실이 아래 나무다리 쪽으로 뻗어 있습니다. 휘겸 씨가 운반대를 찾으러 간 방향입니다.",
+          "버선입니다. 빨아서 널어 놓고는 그냥 갔군요. 뒤꿈치를 붉은 실로 기웠습니다.",
+          {
+            "rowId": "5.outro:left-to-dry"
+          }
+        ],
+        [
+          "담허",
+          "젖은 발로 산을 올랐으면 꽤나 시렸겠어.",
+          {
+            "rowId": "5.outro:cold-feet"
+          }
+        ],
+        [
+          "설오",
+          "챙겨 두겠습니다. 만나면 돌려주지요.",
+          {
+            "rowId": "5.outro:give-them-back"
+          }
+        ],
+        [
+          "설오",
+          "줄은 나무다리 쪽으로 내려갑니다. 휘겸 씨가 들것을 찾으러 간 데입니다.",
           {
             "rowId": "5.outro:2517dff3da",
             "portraitExpression": "emotion.concern"
@@ -1009,49 +1681,200 @@
         ],
         [
           "담허",
-          "다친 사람들을 혼자 메고 오긴 버거울 걸세. 어서 다리 쪽으로 내려가세.",
+          "다친 사람을 혼자 메고 오긴 버거울 걸세. 어서 가 보세.",
           {
             "rowId": "5.outro:959c4669b0",
             "portraitExpression": "emotion.concern"
+          }
+        ],
+        [
+          "서술",
+          "",
+          {
+            "rowId": "5.outro:over-the-ledge",
+            "kind": "narration",
+            "silent": 5.2,
+            "direction": [
+              {
+                "type": "place",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    90.8,
+                    64.8
+                  ]
+                },
+                "look": {
+                  "site": [
+                    95,
+                    66
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-mage",
+                "to": {
+                  "site": [
+                    89.2,
+                    65.9
+                  ]
+                },
+                "look": {
+                  "site": [
+                    95,
+                    67
+                  ]
+                }
+              },
+              {
+                "type": "move",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    95.0,
+                    66.1
+                  ]
+                },
+                "speed": 150,
+                "duration": 5000,
+                "focus": false
+              },
+              {
+                "type": "move",
+                "actor": "p-mage",
+                "to": {
+                  "site": [
+                    93.6,
+                    67.0
+                  ]
+                },
+                "speed": 150,
+                "duration": 5000,
+                "focus": false
+              }
+            ]
           }
         ]
       ],
       "storyFollowups": [],
       "narration": [
-        "춘례가 가리킨 붉은 실은 폭포 뒤 동굴로 이어졌다."
+        "붉은 실은 골짜기를 따라 올라갔다. 물소리가 가까워질수록 실은 더 팽팽했다."
       ],
-      "storySummary": "담허가 물길진으로 낙수를 비튼 사이 설오가 동굴 안의 주박목을 쏘아 부쉈다. 그러나 옆으로 이어진 다른 실은 오히려 더 팽팽하게 당겨졌다. 일행은 나무다리의 부상자 운반대를 돕기 위해 내려간다.",
-      "guide": "담허로 물길진 안에 서서 물길 비틀기 버튼을 누르세요. 낙수에 들어간 화살은 빠르게 기세를 잃고 물살과 함께 떨어집니다. 담허가 진에 머무는 동안만 물살이 옆으로 비켜 사격할 틈이 열립니다. 이동·도약으로 진을 벗어나면 낙수가 다시 화살을 쓸어 내립니다. 설오는 오른쪽 돌턱에서 열린 동굴의 주박목을 쏘세요. 이동과 기본 도약으로 사격턱에 오를 수 있습니다. 주박목 파괴 뒤 한 턴 동안 물길을 가라앉히면 완료됩니다.",
-      "goal": "물길을 비틀어 폭포 뒤 동굴의 주박목 파괴",
+      "storySummary": "담허가 물길진에 서서 낙수를 갈라 놓은 사이 설오가 물 건너에서 동굴 안의 주박목을 쏘아 부쉈다. 마을로 이어진 실은 늘어졌지만 옆으로 뻗은 실은 오히려 더 팽팽해졌고, 그때 작은 방울 소리가 났다. 물가 바위에는 누군가 널어 두고 간 버선이 있었다. 두 사람은 실을 따라 나무다리로 내려간다.",
+      "guide": "담허가 물길진에 서 있는 동안 낙수가 갈라지고 뒤쪽 동굴의 주박목이 드러납니다. 담허가 진을 떠나면 물길이 닫힙니다. 물가 이쪽에서는 동굴 안이 바위에 가려 보이지 않습니다. 주박목을 부순 뒤 적 행동이 두 번 끝날 때까지 일행을 보호하세요.",
+      "goal": "붉은 실을 당기는 주박목 파괴",
       "narrationArt": "waterfall",
       "honroWaterfallStory": 1
     },
     "6": {
       "story": [
         [
+          "서술",
+          "",
+          {
+            "rowId": "6.story:over-the-gorge",
+            "kind": "narration",
+            "silent": 4.6
+          }
+        ],
+        [
+          "서술",
+          "",
+          {
+            "rowId": "6.story:he-is-back",
+            "kind": "narration",
+            "silent": 3.6,
+            "direction": [
+              {
+                "type": "place",
+                "actor": "p-knight",
+                "to": {
+                  "site": [
+                    28.9,
+                    81.2
+                  ]
+                },
+                "look": {
+                  "site": [
+                    44,
+                    66
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    24.4,
+                    88.6
+                  ]
+                },
+                "look": {
+                  "site": [
+                    28,
+                    82
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-mage",
+                "to": {
+                  "site": [
+                    23.2,
+                    90.4
+                  ]
+                },
+                "look": {
+                  "site": [
+                    27,
+                    83
+                  ]
+                }
+              },
+              {
+                "type": "move",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    27.2,
+                    83.0
+                  ]
+                },
+                "speed": 186,
+                "duration": 3400,
+                "focus": false
+              },
+              {
+                "type": "move",
+                "actor": "p-mage",
+                "to": {
+                  "site": [
+                    25.4,
+                    84.6
+                  ]
+                },
+                "speed": 182,
+                "duration": 3400,
+                "focus": false
+              }
+            ]
+          }
+        ],
+        [
           "휘겸",
-          "저기 다리 아래에 흰 붕대 흔드는 게 보이시오? 아까 내려가 봤는데, 덤벼드는 놈들을 베면서 혼자 운반대까지 끌고 올라올 수가 없었소.",
+          "들것을 찾았소. 다리 밑 자갈밭에서 밤을 새웠다 하오. 혼자 두 번 내려갔다가 두 번 다 밀려 올라왔소.",
           {
             "focus": "objective",
             "rowId": "6.story:bd387f40bb",
-            "direction": [
-              {
-                "type": "look",
-                "actor": "knight",
-                "at": {
-                  "actor": "objective"
-                },
-                "pose": "point",
-                "camera": false,
-                "duration": 650
-              }
-            ],
             "portraitExpression": "emotion.concern"
           }
         ],
         [
           "설오",
-          "앞길은 저희가 뚫겠습니다. 폭포에서 보았던 붉은 실도 저 다리 기둥을 타고 이어져 있군요.",
+          "건너편이 바로 저긴데, 다리가 내려앉았군요.",
           {
             "rowId": "6.story:851d01769d",
             "portraitExpression": "emotion.resolve"
@@ -1059,15 +1882,14 @@
         ],
         [
           "휘겸",
-          "서쪽 길에서도 짐승들이 저 붉은 줄 곁으로만 꾸역꾸역 몰려들더군. 사람을 업어 나르고 돌아서면 어느새 또 기어 나왔소.",
+          "내려앉은 게 아니오. 받치던 기둥이 내 눈앞에서 걸어 나갔소. 저 아래 어디서 기둥인 척하고 있을 게요.",
           {
-            "rowId": "6.story:3a4e795093",
-            "portraitExpression": "emotion.concern"
+            "rowId": "6.story:it-walked-away"
           }
         ],
         [
           "담허",
-          "원혼들이 줄을 타고 계속 내려오는 게야. 실 끝이 닿은 마을 안쪽을 살펴봐야겠네.",
+          "장승이 걷더니, 이젠 기둥까지 걷는구먼.",
           {
             "rowId": "6.story:6d5598f0bd",
             "portraitExpression": "base"
@@ -1075,246 +1897,958 @@
         ],
         [
           "휘겸",
-          "안쪽 길은 나도 함께 가겠소. 우선 저 아래 다친 사람들부터 쉼터로 올려놓읍시다.",
+          "처음엔 보자마자 덤비더니, 방금은 나를 쳐다보지도 않더이다. 다들 위만 보고 섰다가, 들것에 손을 대니 그제야 한꺼번에 돌아보는 거요.",
+          {
+            "rowId": "6.story:3a4e795093",
+            "portraitExpression": "emotion.concern"
+          }
+        ],
+        [
+          "설오",
+          "붉은 줄입니다. 폭포에서 넘어온 줄이 저 다리로 건너가는데, 한 가닥만 밑으로 늘어져 있습니다.",
+          {
+            "rowId": "6.story:one-strand"
+          }
+        ],
+        [
+          "휘겸",
+          "쉼터는 건너편 벼랑길 위요. 들것을 메면 손이 묶이고, 오르는 내내 등이 비오.",
           {
             "rowId": "6.story:e53723b6e5",
-            "direction": [
-              {
-                "type": "move",
-                "actor": "knight",
-                "towards": {
-                  "actor": "objective"
-                },
-                "distance": 48,
-                "duration": 950,
-                "focus": false
-              },
-              {
-                "type": "look",
-                "actor": "mage",
-                "at": {
-                  "actor": "objective"
-                },
-                "pose": "listen",
-                "camera": false,
-                "duration": 650
-              }
-            ],
             "portraitExpression": "emotion.resolve"
           }
         ],
         [
           "설오",
-          "위쪽 사선은 제가 잡겠습니다. 두 분은 운반대 곁을 맡아 주십시오!",
+          "그 벼랑길이 이쪽 능선에서 다 보입니다. 위에 모인 놈들만 떼어 내면, 한 사람은 남아서 엄호해도 되겠습니다.",
           {
             "rowId": "6.story:0df0096bb5",
             "portraitExpression": "emotion.resolve"
+          }
+        ],
+        [
+          "휘겸",
+          "서두릅시다. 흰 천을 흔들던 팔이 아까부터 안 보이오.",
+          {
+            "rowId": "6.story:no-more-waving"
           }
         ]
       ],
       "outro": [
         [
-          "휘겸",
-          "운반대는 쉼터 안으로 무사히 들여보냈소. 이제 돌당골에 남은 주민들을 찾읍시다. 저 붉은 잎 당산나무가 보이시오? 그 아래 돌축대를 따라 집들이 이어져 있소.",
+          "서술",
+          "",
           {
-            "rowId": "6.outro:30e1feb276",
-            "portraitExpression": "emotion.relief"
+            "rowId": "6.outro:over-the-top",
+            "kind": "narration",
+            "silent": 4.4,
+            "direction": [
+              {
+                "type": "place",
+                "actor": "objective",
+                "to": {
+                  "site": [
+                    74.7,
+                    48.4
+                  ]
+                },
+                "look": {
+                  "site": [
+                    75.2,
+                    44.4
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "ally-ropeguard",
+                "to": {
+                  "site": [
+                    74.9,
+                    46.9
+                  ]
+                },
+                "look": {
+                  "site": [
+                    75.6,
+                    42
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-knight",
+                "to": {
+                  "site": [
+                    73.2,
+                    48.0
+                  ]
+                },
+                "look": {
+                  "site": [
+                    75,
+                    45
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    72.3,
+                    45.4
+                  ]
+                },
+                "look": {
+                  "site": [
+                    75,
+                    45.6
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-mage",
+                "to": {
+                  "site": [
+                    73.6,
+                    44.0
+                  ]
+                },
+                "look": {
+                  "site": [
+                    75,
+                    46.4
+                  ]
+                }
+              }
+            ]
           }
         ],
         [
-          "설오",
-          "다리 기둥을 지나온 붉은 실도 저 안쪽 집들로 들어가고 있습니다.",
+          "노위",
+          "여기서부터는 내리막입니다. 쉼터 연기도 보이고요. 이제 저희끼리 가겠습니다.",
           {
-            "rowId": "6.outro:688a0f646c",
-            "portraitExpression": "base"
+            "rowId": "6.outro:downhill-from-here"
+          }
+        ],
+        [
+          "노위",
+          "저…… 아까 웬 처녀가 저 위를 건너뛰었습니다. 세 번 물러섰다가 네 번째에 뛰더군요.",
+          {
+            "rowId": "6.outro:she-jumped"
           }
         ],
         [
           "담허",
-          "안에 남은 주민들이 있다면 저 줄을 누가 매 놓았는지도 알 테지.",
+          "혼자던가?",
+          {
+            "rowId": "6.outro:alone"
+          }
+        ],
+        [
+          "노위",
+          "예. 건너고도 한참을 주저앉아 있다가, 저희를 내려다보고는 줄 한 가닥을 이리로 늘어뜨렸습니다. 그 뒤로 저놈들이 그것만 쳐다보더군요.",
+          {
+            "rowId": "6.outro:one-strand-for-us"
+          }
+        ],
+        [
+          "담허",
+          "……그냥 지나가도 됐을 것을.",
           {
             "rowId": "6.outro:314b522066",
             "portraitExpression": "base"
           }
         ],
         [
+          "노위",
+          "만나시거든 고맙다고 좀 전해 주십시오. 부를 새도 없이 가 버려서요.",
+          {
+            "rowId": "6.outro:tell-her"
+          }
+        ],
+        [
+          "서술",
+          "",
+          {
+            "rowId": "6.outro:he-sits-down",
+            "kind": "narration",
+            "silent": 4.2,
+            "direction": [
+              {
+                "type": "place",
+                "actor": "objective",
+                "to": {
+                  "site": [
+                    99.4,
+                    60.4
+                  ]
+                },
+                "look": {
+                  "site": [
+                    103,
+                    58
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "ally-ropeguard",
+                "to": {
+                  "site": [
+                    100.8,
+                    59.6
+                  ]
+                },
+                "look": {
+                  "site": [
+                    104,
+                    57
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-knight",
+                "to": {
+                  "site": [
+                    65.9,
+                    43.1
+                  ]
+                },
+                "look": {
+                  "site": [
+                    58,
+                    41
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    67.2,
+                    42.2
+                  ]
+                },
+                "look": {
+                  "site": [
+                    65.9,
+                    43.1
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-mage",
+                "to": {
+                  "site": [
+                    68.8,
+                    44.6
+                  ]
+                },
+                "look": {
+                  "site": [
+                    64,
+                    42
+                  ]
+                }
+              }
+            ]
+          }
+        ],
+        [
+          "설오",
+          "춘례 씨가 세 개 싸 줬습니다. 아침에 그냥 내려가셨길래요.",
+          {
+            "rowId": "6.outro:688a0f646c",
+            "portraitExpression": "base"
+          }
+        ],
+        [
           "휘겸",
-          "아까 문 안쪽에서 사람 소리치는 걸 들었소. 제 손발이 멋대로 움직인다며 가까이 오지 말라고 울부짖더군.",
+          "……이걸 여태 들고 다녔소?",
+          {
+            "rowId": "6.outro:all-this-way"
+          }
+        ],
+        [
+          "설오",
+          "폭포에서 조금 젖었습니다.",
+          {
+            "rowId": "6.outro:a-little-wet"
+          }
+        ],
+        [
+          "서술",
+          "",
+          {
+            "rowId": "6.outro:he-eats",
+            "kind": "narration",
+            "silent": 3.6
+          }
+        ],
+        [
+          "휘겸",
+          "……춘례 어른은 소금을 참 후하게 치시오.",
+          {
+            "rowId": "6.outro:salt"
+          }
+        ],
+        [
+          "휘겸",
+          "돌당골에서는 아직 한 사람도 못 나왔소. 새벽엔 문 안쪽에서 누가 소리를 칩디다. 제 손발이 말을 안 듣는다고, 가까이 오지 말라고.",
           {
             "rowId": "6.outro:848b4fbf84",
             "portraitExpression": "emotion.concern"
           }
         ],
         [
+          "담허",
+          "말을 한다면 정신은 붙어 있는 게야. 활부터 당기지는 말게.",
+          {
+            "rowId": "6.outro:4f248ebae4",
+            "portraitExpression": "emotion.resolve"
+          }
+        ],
+        [
           "설오",
-          "아직 정신을 잃지 않고 살아 있다는 뜻이군요. 활부터 겨누지 않고 말부터 걸어 보겠습니다.",
+          "예. 먼저 부르겠습니다.",
           {
             "rowId": "6.outro:fa43f7a12a",
             "portraitExpression": "emotion.resolve"
           }
         ],
         [
-          "담허",
-          "그래야지. 산 사람 몸에 붙은 혼만 떼어내야 하니, 설오 자네도 시위부터 당기지 말게.",
+          "휘겸",
+          "등성이 하나 넘으면 돌당골이오. 문은 판돌 어른께 맡기고 왔으니, 나도 가겠소.",
           {
-            "rowId": "6.outro:4f248ebae4",
-            "portraitExpression": "emotion.resolve"
+            "rowId": "6.outro:30e1feb276",
+            "portraitExpression": "emotion.relief"
+          }
+        ],
+        [
+          "서술",
+          "",
+          {
+            "rowId": "6.outro:three-of-them",
+            "kind": "narration",
+            "silent": 4.8,
+            "direction": [
+              {
+                "type": "move",
+                "actor": "p-knight",
+                "to": {
+                  "site": [
+                    71.0,
+                    39.6
+                  ]
+                },
+                "speed": 186,
+                "duration": 4600,
+                "focus": false
+              },
+              {
+                "type": "move",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    71.8,
+                    41.0
+                  ]
+                },
+                "speed": 182,
+                "duration": 4600,
+                "focus": false
+              },
+              {
+                "type": "move",
+                "actor": "p-mage",
+                "to": {
+                  "site": [
+                    72.6,
+                    42.4
+                  ]
+                },
+                "speed": 176,
+                "duration": 4600,
+                "focus": false
+              }
+            ]
           }
         ]
       ],
       "storyFollowups": [],
       "narration": [
-        "피란민을 쉼터에 맡긴 휘겸이 나무다리로 돌아왔다. 늦게 출발한 부상자 운반대가 아래에 남아 있었다."
+        "나무다리는 깊은 협곡의 두 벽을 잇고 있었다. 첫 칸이 내려앉은 뒤로 건너편은 눈앞에 있으면서도 먼 곳이 되었다."
       ],
-      "storySummary": "휘겸과 함께 부상자 운반대를 북문 쉼터까지 무사히 데려왔다. 휘겸도 앞으로의 조사에 동행하기로 했다. 돌당골에는 제 몸을 가누지 못하는 살아 있는 주민들이 남아 있다.",
-      "goal": "부상자 운반대를 북문 쉼터까지 호송",
-      "narrationArt": "bridge"
+      "storySummary": "협곡 바닥에 갇혀 있던 들것을 동쪽 벼랑길 위 다리목까지 데려왔다. 줄잡이 노위는 웬 처녀가 끊긴 다리를 뛰어 건넌 뒤 붉은 실 한 가닥을 자갈밭으로 늘어뜨려 주었다고 했다. 설오는 남겨 둔 주먹밥을 휘겸에게 건넸고, 휘겸은 돌당골까지 함께 가기로 했다. 그곳에는 제 손발을 가누지 못하는 주민들이 아직 남아 있다.",
+      "goal": "부상자 들것을 북문 쉼터까지 호송",
+      "narrationArt": "bridge",
+      "guide": "들것에 다가서면 노위가 앞채를 잡고, 들것은 앞장선 일행을 따라 벼랑길을 오릅니다. 다리 밑에 모인 것들은 들것이 들리거나 누구 하나라도 공격받기 전까지 움직이지 않습니다. 협곡은 바닥으로도, 북쪽 바위 위로도 건널 수 있습니다. 벼랑길이 좁아 밀려난 쪽은 떨어집니다. 교각귀를 제압하고 들것이 동쪽 다리목에 닿으면 완료됩니다."
     },
     "7": {
       "story": [
         [
-          "덕수",
-          "가까이 오지 마시오! 내 손이 제멋대로…… 아까도 이 손으로 집사람 목을 죄었단 말이오!",
+          "서술",
+          "",
           {
-            "focus": "interact",
+            "rowId": "7.story:over-the-terraces",
+            "kind": "narration",
+            "silent": 5.0,
+            "direction": [
+              {
+                "type": "place",
+                "actor": "p-knight",
+                "to": {
+                  "site": [
+                    6.4,
+                    78.9
+                  ]
+                },
+                "look": {
+                  "site": [
+                    12,
+                    79
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    5.0,
+                    77.6
+                  ]
+                },
+                "look": {
+                  "site": [
+                    12,
+                    77
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-mage",
+                "to": {
+                  "site": [
+                    4.6,
+                    79.4
+                  ]
+                },
+                "look": {
+                  "site": [
+                    12,
+                    79
+                  ]
+                }
+              },
+              {
+                "type": "move",
+                "actor": "p-knight",
+                "to": {
+                  "site": [
+                    12.8,
+                    79.6
+                  ]
+                },
+                "speed": 170,
+                "duration": 5200,
+                "focus": false
+              },
+              {
+                "type": "move",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    13.4,
+                    77.2
+                  ]
+                },
+                "speed": 172,
+                "duration": 5400,
+                "focus": false
+              },
+              {
+                "type": "move",
+                "actor": "p-mage",
+                "to": {
+                  "site": [
+                    11.4,
+                    79.0
+                  ]
+                },
+                "speed": 150,
+                "duration": 5400,
+                "focus": false
+              }
+            ]
+          }
+        ],
+        [
+          "설오",
+          "벼가 반이나 서 있습니다. 베다 말고 낫까지 두고 갔습니다.",
+          {
+            "rowId": "7.story:half-cut"
+          }
+        ],
+        [
+          "휘겸",
+          "연기는 한 집에서만 나오. 성한 사람은 다 그리로 모인 모양이오.",
+          {
+            "rowId": "7.story:one-chimney"
+          }
+        ],
+        [
+          "담허",
+          "처마마다 줄이 걸렸구먼. 죄다 저 큰 나무로 올라가네.",
+          {
+            "rowId": "7.story:up-to-the-tree"
+          }
+        ],
+        [
+          "덕수",
+          "거기, 더 오지 마시오! 내 손이 말을 안 듣소! 가까이 오면 목부터 잡을 거요!",
+          {
             "rowId": "7.story:73e8a2dac3",
             "portraitExpression": "emotion.concern"
           }
         ],
         [
+          "휘겸",
+          "새벽에 문 안쪽에서 들리던 그 목소리요.",
+          {
+            "rowId": "7.story:the-voice-at-dawn"
+          }
+        ],
+        [
           "설오",
-          "제 목소리 들립니까! 쏘지 않습니다! 그대로 팔만 뻗어 제 손 잡으실 수 있습니까?",
+          "쏘지 않습니다! 성함이 어떻게 되십니까!",
           {
             "rowId": "7.story:bc72173bfa",
-            "direction": [
-              {
-                "type": "look",
-                "actor": "archer",
-                "at": {
-                  "goal": "interact"
-                },
-                "pose": "lower-bow",
-                "camera": false,
-                "duration": 650
-              },
-              {
-                "type": "look",
-                "actor": "mage",
-                "at": {
-                  "goal": "interact"
-                },
-                "pose": "inspect",
-                "camera": false,
-                "duration": 650
-              }
-            ],
-            "portraitExpression": "emotion.concern"
-          }
-        ],
-        [
-          "담허",
-          "몸에 감긴 붉은 줄은 끊지 말게! 팔부터 붙들어 진정시키면 내가 달라붙은 혼을 떼어내겠네.",
-          {
-            "rowId": "7.story:154658711d",
-            "portraitExpression": "emotion.resolve"
-          }
-        ],
-        [
-          "설오",
-          "어르신, 성함이 어떻게 되십니까? 다른 데 보지 말고 제 눈만 보십시오!",
-          {
-            "rowId": "7.story:2172400bc6",
             "portraitExpression": "emotion.concern"
           }
         ],
         [
           "덕수",
-          "덕수요…… 목수 덕수! 이 손이 또 움직이기 전에 제발 좀 붙들어 주시오!",
+          "덕수요, 목수 덕수! 내가 묶어 달라고 했소! 우리 셋 다 그랬소!",
           {
             "rowId": "7.story:3615173ac2",
             "portraitExpression": "emotion.concern"
           }
         ],
         [
+          "담허",
+          "산 사람 몸에 딴 혼이 얹혔네. 곁에 붙어서 떼어 내면 제 손이 돌아올 걸세. 저 줄은 자르지 말게. 지금은 저 줄이 사람을 붙들고 있어.",
+          {
+            "rowId": "7.story:154658711d",
+            "portraitExpression": "emotion.resolve"
+          }
+        ],
+        [
           "휘겸",
-          "뒤로 기어드는 짐승들은 내가 베겠소. 두 분은 어서 저 사람에게 붙으시오!",
+          "산개들이 그 줄을 물어뜯고 있소. 저놈들부터 쫓아야 하오.",
           {
             "rowId": "7.story:7bddd618b6",
-            "direction": [
-              {
-                "type": "move",
-                "actor": "knight",
-                "to": {
-                  "origin": "knight",
-                  "dx": -18
-                },
-                "duration": 850,
-                "focus": false
-              },
-              {
-                "type": "look",
-                "actor": "knight",
-                "at": {
-                  "anchor": "start"
-                },
-                "pose": "guard",
-                "camera": false,
-                "duration": 650
-              }
-            ],
             "portraitExpression": "emotion.resolve"
+          }
+        ],
+        [
+          "설오",
+          "한 분은 바위 밑에, 한 분은 개울 건너 마당에 계십니다. 높이가 다 달라서, 한자리에서는 세 분을 못 살핍니다.",
+          {
+            "rowId": "7.story:three-heights"
           }
         ]
       ],
       "outro": [
         [
-          "덕수",
-          "손가락이…… 내 뜻대로 펴지오. 당산나무 곁에서 버티길 잘했소. 이제 집사람이 있는 쉼터로 가 봐도 되겠소?",
+          "서술",
+          "",
           {
-            "rowId": "7.outro:6137ececb0",
-            "portraitExpression": "emotion.relief"
+            "rowId": "7.outro:one-lit-house",
+            "kind": "narration",
+            "silent": 3.6,
+            "direction": [
+              {
+                "type": "place",
+                "actor": "resident-2",
+                "to": {
+                  "site": [
+                    83.36,
+                    59.51
+                  ]
+                },
+                "look": {
+                  "site": [
+                    84.17,
+                    59.0
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "resident-1",
+                "to": {
+                  "site": [
+                    85.01,
+                    62.13
+                  ]
+                },
+                "look": {
+                  "site": [
+                    84.9,
+                    61.2
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "resident-3",
+                "to": {
+                  "site": [
+                    85.86,
+                    63.78
+                  ]
+                },
+                "look": {
+                  "site": [
+                    84,
+                    60
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    82.59,
+                    61.82
+                  ]
+                },
+                "look": {
+                  "site": [
+                    84.0,
+                    59.4
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-mage",
+                "to": {
+                  "site": [
+                    81.3,
+                    61.39
+                  ]
+                },
+                "look": {
+                  "site": [
+                    84,
+                    59.2
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-knight",
+                "to": {
+                  "site": [
+                    80.51,
+                    60.09
+                  ]
+                },
+                "look": {
+                  "site": [
+                    84,
+                    59.6
+                  ]
+                }
+              }
+            ]
           }
         ],
         [
-          "담허",
-          "몸에 붙었던 혼은 떼어내 진으로 가뒀네. 당산나무 곁에서 붉은 줄이 버텨 줬구먼. 이제 가족들 곁으로 가서 쉬게.",
+          "월이",
+          "막동아, 엄마야. 이제 나와도 돼.",
           {
-            "rowId": "7.outro:353c333372",
-            "portraitExpression": "emotion.relief"
+            "rowId": "7.outro:it-is-me"
+          }
+        ],
+        [
+          "막동",
+          "……엄마가 불러도 열지 말랬잖아.",
+          {
+            "rowId": "7.outro:you-told-me"
+          }
+        ],
+        [
+          "서술",
+          "",
+          {
+            "rowId": "7.outro:her-hand",
+            "kind": "narration",
+            "silent": 3.4
+          }
+        ],
+        [
+          "월이",
+          "그랬지. ……여기 손 있어. 만져 봐.",
+          {
+            "rowId": "7.outro:feel-it"
+          }
+        ],
+        [
+          "서술",
+          "",
+          {
+            "rowId": "7.outro:the-mat-lifts",
+            "kind": "narration",
+            "silent": 4.0
+          }
+        ],
+        [
+          "막동",
+          "……이제 안 떨어.",
+          {
+            "rowId": "7.outro:not-shaking"
+          }
+        ],
+        [
+          "서술",
+          "",
+          {
+            "rowId": "7.outro:he-hides-his-hands",
+            "kind": "narration",
+            "silent": 3.4
+          }
+        ],
+        [
+          "덕수 아내",
+          "국 식어요. 두 손으로 받아요.",
+          {
+            "rowId": "7.outro:with-both-hands"
+          }
+        ],
+        [
+          "서술",
+          "",
+          {
+            "rowId": "7.outro:the-bowl",
+            "kind": "narration",
+            "silent": 3.0
           }
         ],
         [
           "설오",
-          "돌축대 위 집들까지 줄이 이어져 있었군요. 소단이라는 분에게도 다들 무사하시다고 전하겠습니다. 지금 어느 쪽에 있습니까?",
+          "줄을 맨 소단이라는 분은 지금 어디 계십니까?",
           {
             "rowId": "7.outro:a6f37f7b86",
             "portraitExpression": "base"
           }
         ],
         [
+          "칠복",
+          "아침나절에 줄이 크게 한 번 튀었소. 얼굴이 하얘져서는 윗마당으로 뛰어갑디다.",
+          {
+            "rowId": "7.outro:the-line-jumped"
+          }
+        ],
+        [
+          "서술",
+          "",
+          {
+            "rowId": "7.outro:the-two-of-them",
+            "kind": "narration",
+            "silent": 2.8
+          }
+        ],
+        [
           "덕수",
-          "윗마당 사당 쪽으로 올라갔소. 그런데…… 우리가 쉼터로 내려가는 창고 길목에서 웬 빈 상여가 제멋대로 돌아다니오.",
+          "윗마당으로 가려면 창고 앞 등성이로 돌아야 하오. 그런데 간밤부터 그 길로 빈 상여가 다니오. 메는 사람도 없이. 우리도 그래서 못 내려갔소.",
           {
             "rowId": "7.outro:844f32b071",
             "portraitExpression": "emotion.concern"
           }
         ],
         [
+          "휘겸",
+          "오늘 밤은 한 집에서 문 걸고 계시오. 불은 하나만 켜 두고.",
+          {
+            "rowId": "7.outro:one-light"
+          }
+        ],
+        [
+          "서술",
+          "",
+          {
+            "rowId": "7.outro:something-to-carry",
+            "kind": "narration",
+            "silent": 3.4,
+            "direction": [
+              {
+                "type": "place",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    84.08,
+                    60.43
+                  ]
+                },
+                "look": {
+                  "site": [
+                    84.24,
+                    58.94
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "resident-2",
+                "to": {
+                  "site": [
+                    82.28,
+                    59.08
+                  ]
+                },
+                "look": {
+                  "site": [
+                    84.2,
+                    59.1
+                  ]
+                }
+              }
+            ]
+          }
+        ],
+        [
+          "막동",
+          "소단이 누나 만나면 이거 줘요. 아까 누나 거 내가 다 먹었어요.",
+          {
+            "rowId": "7.outro:for-her"
+          }
+        ],
+        [
           "설오",
-          "창고 앞길부터 터 드리겠습니다. 여기서 잠시만 숨을 돌리고 계십시오.",
+          "그래. 하나도 안 빼 먹고 전할게.",
           {
             "rowId": "7.outro:4eed23803a",
             "portraitExpression": "base"
+          }
+        ],
+        [
+          "서술",
+          "",
+          {
+            "rowId": "7.outro:up-the-dusk",
+            "kind": "narration",
+            "silent": 5.2,
+            "direction": [
+              {
+                "type": "place",
+                "actor": "p-knight",
+                "to": {
+                  "site": [
+                    81.6,
+                    40.2
+                  ]
+                },
+                "look": {
+                  "site": [
+                    78,
+                    34
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    82.2,
+                    41.6
+                  ]
+                },
+                "look": {
+                  "site": [
+                    78,
+                    34
+                  ]
+                }
+              },
+              {
+                "type": "place",
+                "actor": "p-mage",
+                "to": {
+                  "site": [
+                    82.5,
+                    43.0
+                  ]
+                },
+                "look": {
+                  "site": [
+                    78,
+                    34
+                  ]
+                }
+              },
+              {
+                "type": "move",
+                "actor": "p-knight",
+                "to": {
+                  "site": [
+                    77.4,
+                    33.4
+                  ]
+                },
+                "speed": 170,
+                "duration": 5600,
+                "focus": false
+              },
+              {
+                "type": "move",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    78.4,
+                    34.6
+                  ]
+                },
+                "speed": 170,
+                "duration": 5600,
+                "focus": false
+              },
+              {
+                "type": "move",
+                "actor": "p-mage",
+                "to": {
+                  "site": [
+                    79.4,
+                    35.8
+                  ]
+                },
+                "speed": 164,
+                "duration": 5600,
+                "focus": false
+              }
+            ]
           }
         ]
       ],
       "storyFollowups": [],
       "narration": [
-        "당산나무 아래 돌축대를 따라 집들이 모인 돌당골에 들었다. 아직 주민 셋이 남아 있었다."
+        "돌당골은 벼를 베다 만 다랑이 위로 집이 몇 채 흩어진 마을이었다. 주민 셋이 제 발로 묶여 있었다."
       ],
-      "storySummary": "돌당골에 남은 주민 셋에게서 붙은 혼을 떼어냈다. 소단은 이들이 가족을 해치지 못하도록 붉은 실로 붙들고 있었다. 구조한 주민들의 귀환로를 가로막은 빈 상여부터 멈추러 간다.",
-      "goal": "돌당골에 남은 주민 셋을 죽이지 않고 구조",
-      "narrationArt": "terrace"
+      "storySummary": "돌당골에 묶여 있던 덕수와 월이, 칠복에게서 혼을 떼어 냈다. 셋은 제 손이 식구를 해칠까 두려워 묶어 달라고 했고, 줄을 맨 사람은 소단이었다. 소단은 아침나절에 줄이 크게 튄 뒤 윗마당으로 뛰어갔다고 했다. 막동이는 소단에게 전해 달라며 곶감 한 꼬치를 내밀었다. 윗마당으로 가는 등성이에는 빈 상여가 혼자 다닌다.",
+      "goal": "돌당골에 묶인 주민 셋을 구조",
+      "narrationArt": "terrace",
+      "guide": "묶인 주민 곁에 서면 붙은 혼을 떼어 낼 수 있습니다. 한 사람을 돕는 데 그 인물의 턴을 씁니다. 줄을 물어뜯는 것들이 곁에 있으면 먼저 쫓아야 합니다. 누구부터 구해도 되고, 빗나간 공격은 주민도 다치게 합니다. 셋을 모두 구한 뒤 적의 차례가 두 번 끝날 때까지 지키면 완료됩니다."
     },
     "8": {
       "story": [
@@ -6888,7 +8422,7 @@
     "2.events.sniper-seen": [
       [
         "설오",
-        "까마귀 떼가 절벽 위로 몰려옵니다!",
+        "까마귀가 물 위를 돌아 이쪽 강둑으로 옵니다!",
         {
           "storyId": "act1-v6:event-2-sniper-seen",
           "storyTitle": "강 건너 상여길 · 머리 위의 까마귀",
@@ -6899,7 +8433,7 @@
       ],
       [
         "담허",
-        "아래 길은 버틸 만하네. 자네 자리부터 지키게!",
+        "상여 앞은 우리가 버틸 만하네. 자네 자리부터 지키게!",
         {
           "storyId": "act1-v6:event-2-sniper-seen",
           "storyTitle": "강 건너 상여길 · 머리 위의 까마귀",
@@ -6912,7 +8446,7 @@
     "2.events.right-cliff": [
       [
         "담허",
-        "맞은편 벼랑에도 나타났네! 상여가 빠져나갈 때까지 위쪽을 눌러 주게!",
+        "나루 쪽에서도 짐승 소리가 나네! 상여가 닿기 전에 저쪽을 맡아 주게!",
         {
           "storyId": "act1-v6:event-2-right-cliff",
           "storyTitle": "강 건너 상여길 · 바뀌는 바람",
@@ -6925,7 +8459,7 @@
     "2.events.last-flight": [
       [
         "설오",
-        "출구가 코앞입니다! 길목을 막은 놈들만 마저 정리하겠습니다!",
+        "나루가 코앞입니다! 길을 막은 놈들은 제가 떼어 놓겠습니다!",
         {
           "storyId": "act1-v6:event-2-last-flight",
           "storyTitle": "강 건너 상여길 · 행렬의 출구",
@@ -6938,7 +8472,7 @@
     "3.events.midboss-stage3-seen": [
       [
         "휘겸",
-        "저 장승이오! 움막 쪽으로 기어 올라오지 못하게 화살로 견제해 주시오!",
+        "앞은 통나무라 날이 박히질 않소! 등이 썩어 갈라졌으니, 물가로 돌아가서 치시오!",
         {
           "storyId": "act1-v6:event-3-midboss-stage3-seen",
           "storyTitle": "나루의 남은 장부 · 침수된 나루장승",
@@ -6951,7 +8485,7 @@
     "3.events.dock-beasts": [
       [
         "설오",
-        "움막 뒤 물가에서 짐승이 뛰쳐나왔다. 장부를 챙기고 길을 비키자.",
+        "축대 아래에서 짐승들이 올라옵니다. 휘겸 나리가 계신 계단으로 돌아가겠습니다.",
         {
           "storyId": "act1-v6:event-3-dock-beasts",
           "storyTitle": "나루의 남은 장부 · 움막으로 가는 길",
@@ -6964,7 +8498,7 @@
     "3.events.transfer": [
       [
         "설오",
-        "움막 처마 밑에 매단 붉은 실이 떨립니다. 저 줄에도 혼이 걸려 있는 겁니까?",
+        "처마에 걸린 붉은 실이 바람도 없이 떨립니다. 저 줄에도 혼이 걸려 있는 겁니까?",
         {
           "focus": "interact",
           "storyId": "act1-v6:event-3-transfer",
@@ -6989,7 +8523,7 @@
       ],
       [
         "담허",
-        "그래, 사람한테 덮치지 못하게 누군가 매듭으로 묶어 둔 게야. 누가 걸었는지 알기 전엔 손대지 말게. 끊어지면 받을 진도 더 있어야 해.",
+        "그래, 사람한테 덮치지 못하게 누군가 매듭으로 묶어 둔 게야. 누가 걸었는지 알기 전엔 손대지 말게.",
         {
           "storyId": "act1-v6:event-3-transfer",
           "storyTitle": "나루의 남은 장부 · 몸과 그릇",
@@ -7002,7 +8536,7 @@
     "4.events.siege-1": [
       [
         "휘겸",
-        "동쪽 숲에서 새 떼가 날아오오! 피란 행렬 위를 덮치지 못하게 쏘아 주시오!",
+        "동쪽 숲에서 까마귀가 떴소! 걷는 사람들 머리 위로 오오!",
         {
           "storyId": "act1-v6:event-4-siege-1",
           "storyTitle": "문 밖에 남은 사람들 · 마지막 피란 행렬",
@@ -7014,8 +8548,17 @@
     ],
     "5.events.bell": [
       [
+        "서술",
+        "",
+        {
+          "rowId": "5.events.bell:it-gives",
+          "kind": "narration",
+          "silent": 5.0
+        }
+      ],
+      [
         "설오",
-        "방울 소리가 났습니다! 이쪽 줄은 풀렸는데 옆 줄이 갑자기 팽팽해집니다!",
+        "기둥은 부러졌습니다! 그런데 저 줄은 왜 더 당겨집니까?",
         {
           "focus": "seal",
           "storyId": "act1-v6:event-5-bell",
@@ -7024,57 +8567,70 @@
           "rowId": "5.events.bell:6257359564",
           "portraitExpression": "emotion.concern"
         }
+      ],
+      [
+        "담허",
+        "힘이 저리로 옮겨 간 걸세. 그 얘기는 나중에 하고, 우선 이쪽부터 정리하세!",
+        {
+          "rowId": "5.events.bell:later"
+        }
       ]
     ],
     "6.events.midboss-stage6-seen": [
       [
         "휘겸",
-        "다리 기둥이 통째로 움직이오! 교각귀요, 운반대가 깔리기 전에 앞을 막으시오!",
+        "저기요! 돌다리 끝에 선 기둥, 저게 그놈이오!",
         {
           "storyId": "act1-v6:event-6-midboss-stage6-seen",
-          "storyTitle": "끊어진 나무다리 · 운반대를 막은 교각귀",
+          "storyTitle": "끊어진 나무다리 · 길목에 선 기둥",
           "delivery": "dialogue",
-          "rowId": "6.events.midboss-stage6-seen:61c2a544f3",
-          "portraitExpression": "emotion.concern"
+          "rowId": "6.events.midboss-stage6-seen:61c2a544f3"
         }
       ]
     ],
     "6.events.bridge-crows": [
       [
-        "휘겸",
-        "까마귀 떼가 다친 사람들을 노리오! 위쪽 하늘을 털어 주시오!",
+        "설오",
+        "머리 위에서 내려옵니다! 들것부터 낮추십시오!",
         {
           "storyId": "act1-v6:event-6-bridge-crows",
-          "storyTitle": "끊어진 나무다리 · 운반대 위의 새들",
+          "storyTitle": "끊어진 나무다리 · 들것 위의 새들",
           "delivery": "dialogue",
-          "rowId": "6.events.bridge-crows:e67c5525e0",
-          "portraitExpression": "emotion.concern"
+          "rowId": "6.events.bridge-crows:e67c5525e0"
         }
       ]
     ],
     "6.events.bridge-boars": [
       [
-        "설오",
-        "교각 뒤에서 멧돼지가 치받고 나옵니다!",
+        "휘겸",
+        "앞에서 멧돼지가 내려오오! 길이 좁으니 들것을 벽 쪽으로 붙이시오!",
         {
           "storyId": "act1-v6:event-6-bridge-boars",
-          "storyTitle": "끊어진 나무다리 · 기둥 아래의 기척",
+          "storyTitle": "끊어진 나무다리 · 벼랑길을 막은 짐승",
           "delivery": "dialogue",
-          "rowId": "6.events.bridge-boars:c17abeb9b0",
-          "portraitExpression": "emotion.concern"
+          "rowId": "6.events.bridge-boars:c17abeb9b0"
         }
       ]
     ],
     "6.events.pursuit": [
       [
-        "휘겸",
-        "운반대가 뒤따라 올라오오! 간격이 벌어지지 않게 보폭을 맞추시오!",
+        "노위",
+        "돌아봅니다! 저놈들, 이쪽을 돌아봐요!",
         {
           "storyId": "act1-v6:event-6-pursuit",
-          "storyTitle": "끊어진 나무다리 · 뒤처진 사람들과 함께",
+          "storyTitle": "끊어진 나무다리 · 들것을 들자",
           "delivery": "dialogue",
-          "rowId": "6.events.pursuit:26e6502652",
-          "portraitExpression": "base"
+          "rowId": "6.events.pursuit:they-turn"
+        }
+      ],
+      [
+        "휘겸",
+        "위쪽 비탈에서도 내려오오! 들것을 앞세우고 갑시다!",
+        {
+          "storyId": "act1-v6:event-6-pursuit",
+          "storyTitle": "끊어진 나무다리 · 들것을 들자",
+          "delivery": "dialogue",
+          "rowId": "6.events.pursuit:26e6502652"
         }
       ]
     ],
@@ -7516,7 +9072,7 @@
     "interaction.ledger": [
       [
         "기록",
-        "북쪽 산사람 열셋 · 아이 둘 포함\n연목 주막에서 하룻밤 → 다음 날 북문",
+        "긴 금 열하나, 짧은 금 둘.\n연목 주막에서 하룻밤 → 다음 날 북문",
         {
           "kind": "document",
           "documentId": "hongman-ledger",
@@ -7531,7 +9087,7 @@
       ],
       [
         "설오",
-        "열셋, 아이 둘… 맞습니다. 우리 마을 사람들입니다.",
+        "짧은 금 둘은 아이들입니다. 모두 열셋…… 맞습니다. 우리 마을 사람들입니다.",
         {
           "storyId": "act1-v6:ledger",
           "storyTitle": "홍만의 장부",
@@ -7580,8 +9136,19 @@
     ],
     "interaction.ritual.currentWaterfall": [
       [
+        "서술",
+        "",
+        {
+          "rowId": "interaction.ritual.currentWaterfall:staff-up",
+          "kind": "narration",
+          "silent": 5.6,
+          "storyId": "act1-v6:ritual-5",
+          "storyTitle": "낙수 사이의 한 틈"
+        }
+      ],
+      [
         "담허",
-        "물길이 돌아간다. 여기서 버티겠네. 쏘게!",
+        "물이 무겁구먼……. 발을 못 떼겠네. 어서 쏘게!",
         {
           "storyId": "act1-v6:ritual-5",
           "storyTitle": "낙수 사이의 한 틈",
@@ -7589,23 +9156,12 @@
           "rowId": "interaction.ritual.currentWaterfall:4d761a7a84",
           "portraitExpression": "action.channel"
         }
-      ],
-      [
-        "설오",
-        "틈이 보입니다. 주박목을 겨누겠습니다.",
-        {
-          "storyId": "act1-v6:ritual-5",
-          "storyTitle": "낙수 사이의 한 틈",
-          "delivery": "dialogue",
-          "rowId": "interaction.ritual.currentWaterfall:b9716cc603",
-          "portraitExpression": "action.aim"
-        }
       ]
     ],
     "4.siege-0.near": [
       [
         "휘겸",
-        "한 무리가 더 몰려오오! 마지막 사람이 빠져나갈 때까지 문 앞을 비우지 맙시다!",
+        "개울 쪽에서 또 올라오오! 문 앞을 비우지 마시오!",
         {
           "focus": "objective",
           "storyId": "act1-v6:event-4-siege-0",
@@ -7619,7 +9175,7 @@
     "4.siege-0.far": [
       [
         "휘겸",
-        "피란문 앞이 비었소! 사람들이 나올 길목을 어서 막아주시오!",
+        "문 앞이 비었소! 개울 쪽에서 또 올라오오!",
         {
           "focus": "objective",
           "storyId": "act1-v6:event-4-siege-0",
@@ -7633,7 +9189,7 @@
     "5.lower-beasts.intactHolding": [
       [
         "설오",
-        "물길진 쪽으로 들린 산개가 뛰어옵니다! 아래는 제가 쏠 테니 물살만 붙들어 주십시오!",
+        "골짜기 아래에서 산개가 올라옵니다! 어르신, 그 자리에 계십시오! 제가 떼어 내겠습니다!",
         {
           "focus": "interact",
           "storyId": "act1-v6:event-5-lower-beasts",
@@ -7647,7 +9203,7 @@
     "5.lower-beasts.intactNotHolding": [
       [
         "설오",
-        "바위길로 들린 산개가 치고 올라옵니다! 진에 닿기 전에 먼저 끊겠습니다!",
+        "골짜기 아래에서 산개가 올라옵니다! 물길진을 내주면 안 됩니다!",
         {
           "focus": "interact",
           "storyId": "act1-v6:event-5-lower-beasts",
@@ -7661,7 +9217,7 @@
     "5.lower-beasts.broken": [
       [
         "설오",
-        "주박목은 끊었습니다! 물길 쪽으로 올라오는 산개들만 마저 막겠습니다!",
+        "산개가 더 올라옵니다! 못가에서 떨어져 계십시오!",
         {
           "focus": "seal",
           "storyId": "act1-v6:event-5-lower-beasts",
@@ -7675,11 +9231,11 @@
     "7.yard-hounds.beforeRescue": [
       [
         "휘겸",
-        "마당으로 산개가 뛰어드오! 내가 막아설 테니 주민 쪽으론 화살을 날리지 마시오!",
+        "개울 아래에서 산개가 더 올라오오! 묶인 사람 앞은 내가 막을 테니, 그쪽으로는 쏘지 마시오!",
         {
           "storyId": "act1-v6:event-7-yard-hounds",
-          "storyTitle": "살아 있는 사람을 꺼내는 법 · 주민에게 다가가기",
           "delivery": "dialogue",
+          "storyTitle": "살아 있는 사람을 꺼내는 법 · 주민에게 다가가기",
           "rowId": "7.yard-hounds.beforeRescue:fc5cffe8d7",
           "portraitExpression": "action.guard"
         }
@@ -7688,11 +9244,11 @@
     "7.yard-hounds.afterRescue": [
       [
         "휘겸",
-        "주민들은 마당을 빠져나갔소! 산개가 뒤를 물지 못하게 길목을 끊겠소!",
+        "개울 아래에서 산개가 더 올라오오! 다들 주저앉아 있으니 곁을 비우지 마시오!",
         {
           "storyId": "act1-v6:event-7-yard-hounds",
-          "storyTitle": "살아 있는 사람을 꺼내는 법 · 주민에게 다가가기",
           "delivery": "dialogue",
+          "storyTitle": "살아 있는 사람을 꺼내는 법 · 주민에게 다가가기",
           "rowId": "7.yard-hounds.afterRescue:00af537f53",
           "portraitExpression": "base"
         }
@@ -7701,11 +9257,11 @@
     "7.upper-crows.beforeRescue": [
       [
         "담허",
-        "지붕 위에서 까마귀들이 덮치네! 묶인 사람들 머리 위부터 털어 주게!",
+        "바위 너머에서 까마귀가 내려오네! 묶인 사람 머리 위부터 지켜 주게!",
         {
           "storyId": "act1-v6:event-7-upper-crows",
-          "storyTitle": "살아 있는 사람을 꺼내는 법 · 구조하는 동안",
           "delivery": "dialogue",
+          "storyTitle": "살아 있는 사람을 꺼내는 법 · 구조하는 동안",
           "rowId": "7.upper-crows.beforeRescue:6b61a445c8",
           "portraitExpression": "base"
         }
@@ -7714,11 +9270,11 @@
     "7.upper-crows.afterRescue": [
       [
         "담허",
-        "사람들은 무사히 물러났네. 날짐승들이 뒤쫓지 못하게 여기서 떨어뜨리세!",
+        "바위 너머에서 까마귀가 내려오네! 이제 막 제 손이 돌아온 사람들일세. 머리 위를 막아 주게!",
         {
           "storyId": "act1-v6:event-7-upper-crows",
-          "storyTitle": "살아 있는 사람을 꺼내는 법 · 구조하는 동안",
           "delivery": "dialogue",
+          "storyTitle": "살아 있는 사람을 꺼내는 법 · 구조하는 동안",
           "rowId": "7.upper-crows.afterRescue:417f1e219e",
           "portraitExpression": "base"
         }
@@ -7928,30 +9484,6 @@
         }
       ]
     ],
-    "interaction.rescue.firstDisclosure": [
-      [
-        "구조한 주민",
-        "방울 든 소단이가 맨 줄이에요. 우리 살리려고요.",
-        {
-          "storyId": "act1-v6:rescue-fixture",
-          "storyTitle": "덕수의 증언",
-          "delivery": "dialogue",
-          "rowId": "interaction.rescue.덕수:92186c43e3",
-          "portraitExpression": "base"
-        }
-      ],
-      [
-        "설오",
-        "무사하시다고 전하겠습니다.",
-        {
-          "storyId": "act1-v6:rescue-fixture",
-          "storyTitle": "덕수의 증언",
-          "delivery": "dialogue",
-          "rowId": "interaction.rescue.덕수:07459b6a40",
-          "portraitExpression": "base"
-        }
-      ]
-    ],
     "1.trace-cart": [
       [
         "설오",
@@ -8028,6 +9560,416 @@
           "portraitExpression": "emotion.concern"
         }
       ]
+    ],
+    "3.trace-socket": [
+      [
+        "설오",
+        "구덩이 흙이 아직 젖어 있습니다. 통째로 끌린 자국이 물가까지 이어집니다.",
+        {
+          "rowId": "3.trace-socket:mud"
+        }
+      ],
+      [
+        "담허",
+        "셋이 지키던 나루에 둘만 남았구먼.",
+        {
+          "rowId": "3.trace-socket:two"
+        }
+      ]
+    ],
+    "3.trace-supper": [
+      [
+        "설오",
+        "국에 아직 온기가 있습니다. 숟가락을 놓고 그대로 뛰쳐나갔군요.",
+        {
+          "rowId": "3.trace-supper:warm"
+        }
+      ],
+      [
+        "담허",
+        "살아서 나갔으면 됐네. 그릇이야 또 씻으면 되지.",
+        {
+          "rowId": "3.trace-supper:bowls"
+        }
+      ]
+    ],
+    "4.events.siege-mid": [
+      [
+        "춘례",
+        "안쪽에서도 와요! 저 사람들…… 우물집 식구들이에요!",
+        {
+          "rowId": "4.events.siege-mid:from-inside"
+        }
+      ]
+    ],
+    "4.events.refuge-held": [
+      [
+        "휘겸",
+        "겁을 먹고 주저앉았소. 곁에 붙은 놈부터 떼어 내야 다시 걷소!",
+        {
+          "rowId": "4.events.refuge-held:sat-down"
+        }
+      ]
+    ],
+    "4.events.refuge-first": [
+      [
+        "분이",
+        "엄마, 여기 따뜻해.",
+        {
+          "rowId": "4.events.refuge-first:warm"
+        }
+      ],
+      [
+        "분이 어머니",
+        "그래. 여기 앉아서 할머니 오시나 보자.",
+        {
+          "rowId": "4.events.refuge-first:wait-for-her"
+        }
+      ]
+    ],
+    "4.events.refuge-last": [
+      [
+        "춘례",
+        "다 나왔어요! 안에 더는 없어요!",
+        {
+          "rowId": "4.events.refuge-last:nobody-left"
+        }
+      ],
+      [
+        "휘겸",
+        "그럼 이 문은 버려도 되오. 걷는 사람들 곁으로 붙읍시다!",
+        {
+          "rowId": "4.events.refuge-last:leave-the-gate"
+        }
+      ]
+    ],
+    "4.trace-posts": [
+      [
+        "설오",
+        "문설주에 금이 빼곡합니다. 거의 다 가로로 지워져 있는데…… 긴 금 열하나와 짧은 금 둘은 그대로 남았습니다.",
+        {
+          "rowId": "4.trace-posts:thirteen"
+        }
+      ],
+      [
+        "담허",
+        "돌아온 사람은 지워 주는 모양이로군.",
+        {
+          "rowId": "4.trace-posts:come-back"
+        }
+      ]
+    ],
+    "4.trace-shoes": [
+      [
+        "설오",
+        "짚신 한 짝이 벗겨져 있습니다. 주우러 돌아올 틈도 없었군요.",
+        {
+          "rowId": "4.trace-shoes:one"
+        }
+      ],
+      [
+        "담허",
+        "발자국은 이어지네. 맨발로라도 걸었으면 됐어.",
+        {
+          "rowId": "4.trace-shoes:barefoot"
+        }
+      ]
+    ],
+    "5.events.fall-seen": [
+      [
+        "서술",
+        "",
+        {
+          "rowId": "5.events.fall-seen:it-opens",
+          "kind": "narration",
+          "silent": 5.2
+        }
+      ],
+      [
+        "설오",
+        "저것들은 왜 물만 보고 서 있습니까?",
+        {
+          "rowId": "5.events.fall-seen:why-the-water"
+        }
+      ],
+      [
+        "담허",
+        "물 뒤를 보는 걸세. 줄이 그리로 들어가지 않나. 저 안에 주박목이 서 있을 게야.",
+        {
+          "rowId": "5.events.fall-seen:behind-it"
+        }
+      ],
+      [
+        "설오",
+        "저 물살이면 화살이 닿기도 전에 떨어집니다.",
+        {
+          "rowId": "5.events.fall-seen:no-arrow"
+        }
+      ],
+      [
+        "담허",
+        "마침 물가에 물길진이 남아 있군. 내가 저 위에 서 있는 동안은 물이 옆으로 비킬 걸세. 발을 떼면 도로 쏟아지고.",
+        {
+          "rowId": "5.events.fall-seen:the-seal"
+        }
+      ],
+      [
+        "설오",
+        "여기서는 바위에 가려 안쪽이 안 보입니다. 저는 물을 건너가 자리를 찾겠습니다.",
+        {
+          "rowId": "5.events.fall-seen:from-over-there"
+        }
+      ],
+      [
+        "담허",
+        "물이 열리면 지팡이를 들겠네. 기둥만 맞히게. 그 옆에 걸린 줄은 건드리지 말고.",
+        {
+          "rowId": "5.events.fall-seen:only-the-post"
+        }
+      ],
+      [
+        "설오",
+        "예. 이번엔 들었습니다.",
+        {
+          "rowId": "5.events.fall-seen:heard-you"
+        }
+      ]
+    ],
+    "5.trace-line": [
+      [
+        "설오",
+        "매듭을 몇 번이나 풀었다가 다시 묶었습니다. 밤새 여기 매달려 있었던 모양입니다.",
+        {
+          "rowId": "5.trace-line:tied-again"
+        }
+      ],
+      [
+        "담허",
+        "급했을 텐데도 마지막 매듭은 제대로 지었군. 배운 솜씨일세.",
+        {
+          "rowId": "5.trace-line:good-hands"
+        }
+      ]
+    ],
+    "5.trace-persimmon": [
+      [
+        "설오",
+        "장승 앞에 곶감 한 꼬치가 놓여 있습니다. 하나는 빼 먹었네요.",
+        {
+          "rowId": "5.trace-persimmon:one-gone"
+        }
+      ],
+      [
+        "담허",
+        "올리기 전에 한 알쯤은 봐주시겠지.",
+        {
+          "rowId": "5.trace-persimmon:he-will-not-mind"
+        }
+      ]
+    ],
+    "6.trace-edge": [
+      [
+        "설오",
+        "젖은 발자국입니다. 작습니다. 세 번 물러섰다가…… 마지막 하나만 앞이 깊이 패었습니다.",
+        {
+          "rowId": "6.trace-edge:three-times"
+        }
+      ],
+      [
+        "담허",
+        "이 틈을 뛰어 건넜단 말인가.",
+        {
+          "rowId": "6.trace-edge:barefoot"
+        }
+      ]
+    ],
+    "6.trace-knot": [
+      [
+        "설오",
+        "여기까지는 매듭이 가지런한데, 이것만 손이 떨린 것처럼 삐뚤어졌습니다.",
+        {
+          "rowId": "6.trace-knot:her-hands"
+        }
+      ],
+      [
+        "담허",
+        "뛰고 나서 바로 묶었으면 그럴 만하지.",
+        {
+          "rowId": "6.trace-knot:no-wonder"
+        }
+      ]
+    ],
+    "7.events.straw-wakes": [
+      [
+        "설오",
+        "허수아비가…… 걸어옵니다!",
+        {
+          "storyId": "act1-v6:event-7-straw-wakes",
+          "delivery": "dialogue",
+          "storyTitle": "살아 있는 사람을 꺼내는 법 · 논둑의 허수아비",
+          "rowId": "7.events.straw-wakes:they-walk"
+        }
+      ],
+      [
+        "담허",
+        "몸 없는 넋이 빈 옷에 든 게야. 속은 짚일세. 마음 놓고 쏘게!",
+        {
+          "storyId": "act1-v6:event-7-straw-wakes",
+          "delivery": "dialogue",
+          "storyTitle": "살아 있는 사람을 꺼내는 법 · 논둑의 허수아비",
+          "rowId": "7.events.straw-wakes:only-straw"
+        }
+      ]
+    ],
+    "interaction.rescue.firstDisclosure.덕수": [
+      [
+        "구조자",
+        "interaction.rescue.whoTied",
+        {
+          "storyId": "act1-v6:rescue-fixture",
+          "storyTitle": "덕수의 증언",
+          "delivery": "dialogue",
+          "rowId": "interaction.rescue.덕수:who-tied-it"
+        }
+      ],
+      [
+        "덕수",
+        "소단이요. 윗마당 사당에서 방울 흔드는 애요. 매듭을 지어 놓고도 손이 떨려서 몇 번을 다시 맵디다.",
+        {
+          "storyId": "act1-v6:rescue-fixture",
+          "storyTitle": "덕수의 증언",
+          "delivery": "dialogue",
+          "rowId": "interaction.rescue.덕수:92186c43e3",
+          "portraitExpression": "base"
+        }
+      ],
+      [
+        "구조자",
+        "interaction.rescue.tellHer",
+        {
+          "storyId": "act1-v6:rescue-fixture",
+          "storyTitle": "덕수의 증언",
+          "delivery": "dialogue",
+          "rowId": "interaction.rescue.덕수:07459b6a40",
+          "portraitExpression": "base"
+        }
+      ]
+    ],
+    "interaction.rescue.firstDisclosure.월이": [
+      [
+        "구조자",
+        "interaction.rescue.whoTied",
+        {
+          "storyId": "act1-v6:rescue-fixture",
+          "storyTitle": "월이의 증언",
+          "delivery": "dialogue",
+          "rowId": "interaction.rescue.월이:who-tied-it"
+        }
+      ],
+      [
+        "월이",
+        "소단이요. 방울 들고 다니는 애 있어요. 묶는 내내 미안하다고만 했어요. 제가 해 달라고 한 건데.",
+        {
+          "storyId": "act1-v6:rescue-fixture",
+          "storyTitle": "월이의 증언",
+          "delivery": "dialogue",
+          "rowId": "interaction.rescue.월이:92186c43e3",
+          "portraitExpression": "base"
+        }
+      ],
+      [
+        "구조자",
+        "interaction.rescue.tellHer",
+        {
+          "storyId": "act1-v6:rescue-fixture",
+          "storyTitle": "월이의 증언",
+          "delivery": "dialogue",
+          "rowId": "interaction.rescue.월이:07459b6a40",
+          "portraitExpression": "base"
+        }
+      ]
+    ],
+    "interaction.rescue.firstDisclosure.칠복": [
+      [
+        "구조자",
+        "interaction.rescue.whoTied",
+        {
+          "storyId": "act1-v6:rescue-fixture",
+          "storyTitle": "칠복의 증언",
+          "delivery": "dialogue",
+          "rowId": "interaction.rescue.칠복:who-tied-it"
+        }
+      ],
+      [
+        "칠복",
+        "그 애요, 소단이. 윗마당 사당 지키는 애지. 줄을 맨손으로 쥐고 있던데, 아프단 말도 안 합디다.",
+        {
+          "storyId": "act1-v6:rescue-fixture",
+          "storyTitle": "칠복의 증언",
+          "delivery": "dialogue",
+          "rowId": "interaction.rescue.칠복:92186c43e3",
+          "portraitExpression": "base"
+        }
+      ],
+      [
+        "구조자",
+        "interaction.rescue.tellHer",
+        {
+          "storyId": "act1-v6:rescue-fixture",
+          "storyTitle": "칠복의 증언",
+          "delivery": "dialogue",
+          "rowId": "interaction.rescue.칠복:07459b6a40",
+          "portraitExpression": "base"
+        }
+      ]
+    ],
+    "7.trace-lunch": [
+      [
+        "설오",
+        "새참을 펴 놓은 채 그대로 일어났습니다. 그릇 하나 안 엎었고요.",
+        {
+          "rowId": "7.trace-lunch:nothing-spilled"
+        }
+      ],
+      [
+        "담허",
+        "허수아비들을 보게. 죄다 집 쪽을 보고 섰어. 새는 논에 앉는데 말일세.",
+        {
+          "rowId": "7.trace-lunch:facing-the-houses"
+        }
+      ]
+    ],
+    "7.trace-shrine": [
+      [
+        "설오",
+        "문턱에 곶감 꼭지가 나란히 놓여 있습니다. 여기 앉아서 바위 밑 집을 지켜본 모양입니다.",
+        {
+          "rowId": "7.trace-shrine:sat-here"
+        }
+      ],
+      [
+        "담허",
+        "줄 끝에 피가 말라붙었구먼. 맨손으로 쥐고 있었던 게야.",
+        {
+          "rowId": "7.trace-shrine:bare-hands"
+        }
+      ]
+    ],
+    "7.trace-top": [
+      [
+        "설오",
+        "깎다 만 팽이입니다. 옆구리에 먹으로 ‘막동’이라고 써 놨습니다.",
+        {
+          "rowId": "7.trace-top:half-carved"
+        }
+      ],
+      [
+        "담허",
+        "제 손이 돌아오거든 마저 깎겠지.",
+        {
+          "rowId": "7.trace-top:his-own-hand"
+        }
+      ]
     ]
   },
   "arrivals": {
@@ -8088,7 +10030,7 @@
     "3": [
       [
         "서술",
-        "연목 사람들이 서낭나루라 부르는 물가에 닿았다. 길손이 천을 묶어 두던 둑 너머로 홍만의 움막이 보였다.",
+        "해가 기울 무렵, 강이 마을을 감아 도는 서낭나루에 닿았다. 연실이 일러 준 홍만의 움막은 저 축대 위 어딘가에 있다.",
         {
           "storyId": "rest-interlude-v1-3",
           "storyTitle": "나루의 남은 장부",
@@ -8113,7 +10055,7 @@
     "4": [
       [
         "설오",
-        "날이 밝자마자 왔는데도…… 저기가 북문이군요. 장부에 적힌 행선지인데, 마을 사람들이 다쳐서 쏟아져 나오고 있습니다.",
+        "바위 사이로 횃불이 둘 보입니다. 저기가 북문이군요. 그 아래 한 사람이 서 있습니다. 밤을 꼬박 새운 모양입니다.",
         {
           "storyId": "rest-interlude-v1-4",
           "storyTitle": "문 밖에 남은 사람들",
@@ -8136,8 +10078,8 @@
     ],
     "5": [
       [
-        "서술",
-        "춘례가 가리킨 붉은 실은 폭포 뒤 동굴로 이어졌다.",
+        "설오",
+        "처마에서부터 따라온 줄이 저 바위 사이로 들어갑니다. 물소리도 거기서 나고요.",
         {
           "storyId": "rest-interlude-v1-5",
           "storyTitle": "폭포 틈의 한 발",
@@ -8153,15 +10095,14 @@
             ],
             "padding": 80,
             "maxScale": 0.8
-          },
-          "kind": "narration"
+          }
         }
       ]
     ],
     "6": [
       [
-        "서술",
-        "피란민을 쉼터에 맡긴 휘겸이 나무다리로 돌아왔다. 늦게 출발한 부상자 운반대가 아래에 남아 있었다.",
+        "설오",
+        "줄이 골짜기를 건너갑니다. 바람이 세니 불은 작게 피우겠습니다.",
         {
           "storyId": "rest-interlude-v1-6",
           "storyTitle": "끊어진 나무다리",
@@ -8177,21 +10118,18 @@
             ],
             "padding": 80,
             "maxScale": 0.8
-          },
-          "kind": "narration"
+          }
         }
       ]
     ],
     "7": [
       [
-        "서술",
-        "돌당골의 집들은 자연 바위와 돌축대 사이에 들어앉아 있었다. 당집 앞 당산나무에 천과 붉은 실이 얽혀 있었다. 골목에 남은 주민 셋 중 한 사람이 가까이 오지 말라고 소리쳤다.",
+        "휘겸",
+        "북문 사람들이 저쪽에 불을 피웠소. 우리도 여기서 잠깐 앉읍시다.",
         {
           "storyId": "rest-interlude-v1-7",
           "storyTitle": "살아 있는 사람을 꺼내는 법",
           "optional": false,
-          "kind": "narration",
-          "presentation": "inline",
           "rowId": "arrival.7:b77a0c3e5d",
           "arrivalCamera": {
             "id": "arrival.7:b77a0c3e5d",
@@ -8867,7 +10805,7 @@
       "mage": [
         [
           "담허",
-          "마을 안 주막은 벌써 비웠다니, 북문으로 빠져나오는 주민들한테 물어보세.",
+          "오래 문을 지킨 이가 있으면 기억할지도 모르지. 나오는 사람들한테 물어보세.",
           {
             "storyId": "rest-optional-v1-4-mage",
             "storyTitle": "북문 바깥 길목 · 담허",
@@ -8884,7 +10822,7 @@
       "archer": [
         [
           "설오",
-          "낙수 소리가 워낙 커서 말소리가 묻히겠습니다. 물길이 열리면 손짓으로 알려주십시오.",
+          "춘례 씨가 주먹밥을 세 개 쌌습니다. 휘겸 씨는 그냥 내려갔고요. ……하나는 남겨 둬야겠습니다.",
           {
             "storyId": "rest-optional-v1-5-archer",
             "storyTitle": "폭포 아래 바위턱 · 설오",
@@ -8897,7 +10835,7 @@
       "mage": [
         [
           "담허",
-          "줄이 끊어질 듯 팽팽하군. 물줄기 뒤에 무엇이 묶였는지 보기 전엔 건드리지 말게.",
+          "머리 위에서 줄이 저리 떨고 있으니 밥이 잘 안 넘어가는군. 자네는 잘 먹는구먼.",
           {
             "storyId": "rest-optional-v1-5-mage",
             "storyTitle": "폭포 아래 바위턱 · 담허",
@@ -8914,7 +10852,7 @@
       "archer": [
         [
           "설오",
-          "다리 아래에 부상자들이 묶여 있다면 지체할 수 없어. 서둘러 내려가자.",
+          "남겨 둔 주먹밥이 조금 젖었습니다. 폭포 옆을 지나올 때요. ……말씀은 드려야겠지요?",
           {
             "storyId": "rest-optional-v1-6-archer",
             "storyTitle": "나무다리 위 길목 · 설오",
@@ -8927,7 +10865,7 @@
       "mage": [
         [
           "담허",
-          "폭포 뒤 주박목을 부쉈는데도 옆 줄이 더 죄어들었지. 마을 안쪽에 큰 매듭이 남아 있는 게야.",
+          "방울 소리가 통 안 들리는군. 쉬지도 않고 걷는 모양이야. 발도 덜 말랐을 텐데.",
           {
             "storyId": "rest-optional-v1-6-mage",
             "storyTitle": "나무다리 위 길목 · 담허",
@@ -8940,7 +10878,7 @@
       "knight": [
         [
           "휘겸",
-          "쉼터에 먼저 들어간 피란민들이 눈이 빠져라 이 운반대만 기다리고 있소.",
+          "들것에 누운 이가 나루에서 배를 붙들어 매던 사람이오. 그 손 덕에 다들 탔는데, 정작 자기는 다리를 다쳤소.",
           {
             "storyId": "rest-optional-v1-6-knight",
             "storyTitle": "나무다리 위 길목 · 휘겸",
@@ -8951,7 +10889,7 @@
         ],
         [
           "설오",
-          "많이 다친 분들입니까?",
+          "아래까지 얼마나 걸립니까?",
           {
             "storyId": "rest-optional-v1-6-knight",
             "storyTitle": "나무다리 위 길목 · 휘겸",
@@ -8962,7 +10900,7 @@
         ],
         [
           "휘겸",
-          "다리를 다쳐 제 발로 걷지 못하는 이들이오. 다리 아래 골짜기까지 내려가서 끌어 올려야 하오.",
+          "내려가는 건 잠깐이오. 올라오는 게 문제지.",
           {
             "storyId": "rest-optional-v1-6-knight",
             "storyTitle": "나무다리 위 길목 · 휘겸",
@@ -8978,7 +10916,7 @@
       "archer": [
         [
           "설오",
-          "운반대 분들이 쉼터에 눕는 건 보고 왔어. 이제 안쪽 집들에 묶여 있다는 사람들을 꺼내야 해.",
+          "분이가 새 짚신을 신고 있습니다. 아침에 한 짝 잃어버린 걸, 판돌 어르신이 그새 삼아 주셨답니다.",
           {
             "storyId": "rest-optional-v1-7-archer",
             "storyTitle": "북문 쉼터 · 설오",
@@ -8991,7 +10929,7 @@
       "mage": [
         [
           "담허",
-          "몸이 뒤틀린다고 다 죽은 시신은 아닐세. 숨이 붙어 있는지 말부터 걸어 보고 움직이세.",
+          "업힌 아기가 나를 빤히 보더니 웃더군. ……울 줄 알았는데.",
           {
             "storyId": "rest-optional-v1-7-mage",
             "storyTitle": "북문 쉼터 · 담허",
@@ -9004,7 +10942,7 @@
       "knight": [
         [
           "휘겸",
-          "어깨가 뻐근하군. 비탈에서 운반대 손잡이를 끄는 게 생각보다 만만치 않았소.",
+          "춘례 어른이 솥째 올려 보냈소. 물은 미리 떠 두시오.",
           {
             "storyId": "rest-optional-v1-7-knight",
             "storyTitle": "북문 쉼터 · 휘겸",
@@ -10729,7 +12667,7 @@
       "layer": "surface",
       "variant": "river",
       "restName": "폭포 아래 바위턱",
-      "restDescription": "춘례가 가리킨 붉은 실은 폭포 뒤 동굴로 이어졌다.",
+      "restDescription": "붉은 줄은 물소리가 나는 골짜기 위쪽으로 이어졌다.",
       "map": [
         570,
         440
@@ -10743,7 +12681,7 @@
       "layer": "surface",
       "variant": "cliff",
       "restName": "나무다리 위 길목",
-      "restDescription": "피란민을 쉼터에 맡긴 휘겸이 나무다리로 돌아왔다. 늦게 출발한 부상자 운반대가 아래에 남아 있었다.",
+      "restDescription": "줄을 따라 능선에 오르자 깊은 협곡 너머로 끊어진 나무다리가 보였다.",
       "map": [
         890,
         590
@@ -10757,7 +12695,7 @@
       "layer": "surface",
       "variant": "forest",
       "restName": "북문 쉼터",
-      "restDescription": "당산나무 아래 돌축대를 따라 집들이 모인 돌당골에 들었다. 아직 주민 셋이 남아 있었다.",
+      "restDescription": "등성이 하나 너머가 돌당골이었다. 북문을 나온 이웃들이 먼저 와 불을 피우고 있었다.",
       "map": [
         990,
         460
@@ -11505,13 +13443,23 @@
     "interaction.rescue.activeActor": {
       "설오": "제 손 잡으십시오. 몸 가누실 때까지만 붙들겠습니다.",
       "담허": "혼을 떼겠네. 손에 힘을 조금 빼보게.",
-      "휘겸": "내가 받치겠소. 천천히 몸을 일으키시오.",
+      "휘겸": "내가 받치겠소. 천천히 팔을 내리시오.",
       "소단": "혼부터 떼어낼게요. 조금만 그대로 있어요."
     },
     "interaction.rescue.testimony": {
-      "덕수": "내 손이 집사람한테 갔소. 소단이가 떼어놓고 날 묶었지.",
-      "월이": "아이부터 내보내줬어요. 내가 정신 차릴 때까지 곁에 있었고요.",
-      "칠복": "날 죽여야 한다는 사람들도 말렸소. 자기가 붙잡겠다고."
+      "덕수": "손가락이…… 펴지오. 새벽에 줄이 한 번 축 늘어지더니, 이 손이 집사람 목으로 갔소. 그래서 묶어 달라고 했소.",
+      "월이": "우리 애가 저 집에 있어요. 제가 불러도 문 열지 말라고 해 뒀어요.",
+      "칠복": "밤을 꼬박 새웠더니 눈이 감깁디다. 잠들면 안 된다고, 곁에 앉아 곶감을 빼 먹으면서 자꾸 말을 시켜 준 애가 있었소."
+    },
+    "interaction.rescue.whoTied": {
+      "설오": "줄은 누가 맸습니까?",
+      "담허": "줄은 누가 맸나?",
+      "휘겸": "줄은 누가 맨 거요?"
+    },
+    "interaction.rescue.tellHer": {
+      "설오": "만나면 무사하시다고 전하겠습니다.",
+      "담허": "만나거든 무사하다고 전하겠네.",
+      "휘겸": "만나면 무사하다고 전하겠소."
     }
   },
   "conditionalSummaries": {

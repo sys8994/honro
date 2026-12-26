@@ -29,10 +29,14 @@ function entry(b){if(!b||b.honroCustom)return null;const s=data()?.stages;return
 function targetMinutes(e,round){
  let s=hm(e.start),z=hm(e.end);if(z<s)z+=1440;const n=Math.max(2,e.endRound||10),f=Math.min(1,Math.max(0,((round||1)-1)/(n-1)));return s+(z-s)*f;
 }
+function closing(e){const s=hm(e.start),z=hm(e.outro);return z<s?z+1440:z;}
 // Smooth the change at a new round; snap on a new battle so loads never flash.
+// `outro` is the hour of the closing scene: it comes with that scene's first
+// picture and stays, however many rounds the fight took.
 function minutes(scene,b){
- const e=entry(b);if(!e||e.clock===false)return null;const target=targetMinutes(e,b.round),now=performance.now(),key=b.honroStage+':'+(b.session??'');
- const st=scene._honroTime;if(!st||st.key!==key){scene._honroTime={key,value:target,at:now};return target;}
+ const e=entry(b);if(!e||e.clock===false)return null;const now=performance.now(),key=b.honroStage+':'+(b.session??''),st=scene._honroTime;
+ const over=!!e.outro&&(st?.key===key&&!!st.over||scene.cutscene?.dialogue?.after==='outcome'),target=over?closing(e):targetMinutes(e,b.round);
+ if(!st||st.key!==key||over&&!st.over){scene._honroTime={key,value:target,at:now,over};return target;}
  const dt=Math.min(.1,Math.max(0,(now-st.at)/1000));st.at=now;st.value+=(target-st.value)*Math.min(1,dt*1.1);if(Math.abs(target-st.value)<.05)st.value=target;return st.value;
 }
 function grade(scene,b){const e=entry(b);if(!e)return null;const p=profile(e.profile||'default');if(e.clock===false)return {g:sample(p,0),e,min:null};const min=minutes(scene,b);return {g:sample(p,min),e,min};}

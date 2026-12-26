@@ -1,302 +1,579 @@
 {
-  "actorSites": {
-    "eco-naru-reeds-hound": {
-      "kind": "hound",
-      "level": 3,
-      "role": "E4",
-      "site": [
-        47.82,
-        49.88
-      ]
-    },
-    "eco-roof-flank": {
-      "kind": "human",
-      "level": 3,
-      "role": "E5",
-      "site": [
-        83.1,
-        28.8
-      ]
-    },
-    "eco-warehouse-guard": {
-      "kind": "mourner",
-      "level": 3,
-      "role": "E1",
-      "site": [
-        27.02,
-        47.85
-      ]
-    },
-    "map3-ferry-crow": {
-      "kind": "crow",
-      "level": 3,
-      "role": "E3",
-      "site": [
-        50.833,
-        18.557
-      ]
-    },
-    "midboss-stage3": {
-      "role": "boss",
-      "site": [
-        42,
-        54
-      ]
-    },
-    "npc-hwigyeom": {
-      "kind": "npc",
-      "role": "narrative",
-      "site": [
-        88,
-        44
-      ]
-    },
-    "site-3-patrol-0-0": {
-      "kind": "mourner",
-      "level": 3,
-      "role": "E1",
-      "site": [
-        25.7,
-        47.45
-      ]
-    },
-    "site-3-patrol-0-1": {
-      "kind": "human",
-      "level": 3,
-      "role": "E1",
-      "site": [
-        28.45,
-        49.7
-      ]
-    },
-    "site-3-patrol-0-2": {
-      "kind": "human",
-      "level": 3,
-      "role": "E1",
-      "site": [
-        29.25,
-        46.5
-      ]
-    },
-    "site-3-patrol-1-0": {
-      "elite": true,
-      "kind": "mourner",
-      "level": 4,
-      "role": "E2",
-      "site": [
-        39,
-        37
-      ]
-    },
-    "site-3-patrol-1-1": {
-      "kind": "mourner",
-      "level": 3,
-      "role": "E2",
-      "site": [
-        34,
-        35
-      ]
-    },
-    "site-3-patrol-1-2": {
-      "kind": "hound",
-      "level": 3,
-      "role": "E2",
-      "site": [
-        42,
-        39
-      ]
-    },
-    "site-3-patrol-2-0": {
-      "kind": "crow",
-      "level": 3,
-      "role": "E3",
-      "site": [
-        56.833,
-        17.557
-      ]
-    },
-    "site-3-patrol-3-0": {
-      "kind": "hound",
-      "level": 3,
-      "role": "E4",
-      "site": [
-        47.2,
-        49.55
-      ]
-    },
-    "site-3-patrol-3-1": {
-      "kind": "hound",
-      "level": 3,
-      "role": "E4",
-      "site": [
-        48.2,
-        50.27
-      ]
-    },
-    "site-3-patrol-3-2": {
-      "kind": "ghost",
-      "level": 3,
-      "role": "E4",
-      "site": [
-        53.3,
-        49.8
-      ]
-    },
-    "site-3-patrol-3-3": {
-      "kind": "human",
-      "level": 3,
-      "role": "E5",
-      "site": [
-        81.44,
-        30.68
-      ]
-    },
-    "site-3-patrol-3-4": {
-      "kind": "human",
-      "level": 3,
-      "role": "E5",
-      "site": [
-        77.87,
-        28.55
-      ]
-    }
-  },
+  "schemaVersion": 1,
+  "stage": 3,
+  "mapId": "act1-03-seonangnaru-v4",
   "anchors": {
-    "cargo": [
-      88,
-      44
+    "start": [
+      11.4,
+      35.4
     ],
-    "dock-beasts": [
-      65,
-      37
+    "p-archer": [
+      11.2,
+      34.4
+    ],
+    "p-mage": [
+      10,
+      36.2
+    ],
+    "npc-hwigyeom": [
+      17.4,
+      38.2
+    ],
+    "guardPost": [
+      46.2,
+      46.2
+    ],
+    "ledger": [
+      60.2,
+      42.2
+    ],
+    "ferry": [
+      47,
+      60.6
+    ],
+    "pier": [
+      38.2,
+      61.4
+    ],
+    "south-bank": [
+      30.4,
+      57.4
+    ],
+    "mudflat": [
+      55.4,
+      65.4
+    ],
+    "roof": [
+      57,
+      24
+    ],
+    "cargo": [
+      84,
+      43.4
     ],
     "exit": [
       94,
-      16
-    ],
-    "ferry": [
-      24,
-      49
-    ],
-    "ledger": [
-      65,
-      37
+      22
     ],
     "midboss-stage3": [
-      42,
-      54
+      47.2,
+      64.6
     ],
-    "mudflat": [
-      48,
-      51
+    "dock-beasts": "ledger",
+    "yard": [
+      34.6,
+      41.2
     ],
-    "npc-hwigyeom": [
-      88,
-      44
+    "steps": [
+      45.4,
+      50.6
     ],
-    "p-archer": [
-      8.533,
-      34
+    "stroke": [
+      42.4,
+      57.6
     ],
-    "p-mage": [
-      10.233,
-      34.9
+    "northRoad": [
+      92.6,
+      33
     ],
-    "pier": [
-      23,
-      55
+    "trace-socket": [
+      14.4,
+      34.6
     ],
-    "roof": [
-      55.833,
-      20.557
+    "trace-supper": [
+      49,
+      44.7
     ],
-    "south-bank": [
-      23,
-      55
+    "supply-well": [
+      52.5,
+      41.6
     ],
-    "start": [
-      9.333,
-      34
+    "supply-jars": [
+      39.6,
+      37.5
     ]
   },
-  "convoy": [],
-  "mapId": "act1-03-seonangnaru-v4",
   "placements": {
     "ledger": "ledger",
     "npc-hwigyeom": "npc-hwigyeom",
     "p-archer": "p-archer",
     "p-mage": "p-mage"
   },
-  "rest": {
-    "center": [
-      -6,
-      34
-    ],
-    "heading": [
-      1,
-      0
-    ],
-    "locationId": "rest-act1-03"
-  },
-  "schemaVersion": 1,
-  "spawnSites": {
-    "dock-beasts/0": {
-      "kind": "hound",
-      "level": 3,
-      "role": "R1",
+  "actorSites": {
+    "site-3-patrol-0-0": {
       "site": [
-        93,
-        53
+        29.4,
+        57
+      ],
+      "kind": "mourner",
+      "role": "E1",
+      "level": 3,
+      "look": [
+        30,
+        70
       ]
     },
-    "dock-beasts/1": {
-      "kind": "hound",
-      "level": 3,
-      "role": "R1",
+    "site-3-patrol-0-1": {
       "site": [
-        91.525,
-        54.351
+        32.6,
+        57.6
+      ],
+      "kind": "human",
+      "role": "E1",
+      "level": 3,
+      "look": [
+        34,
+        70
       ]
     },
-    "dock-beasts/2": {
+    "site-3-patrol-0-2": {
+      "site": [
+        34.6,
+        55.6
+      ],
+      "kind": "human",
+      "role": "E1",
+      "level": 3,
+      "look": [
+        36,
+        68
+      ]
+    },
+    "eco-warehouse-guard": {
+      "site": [
+        26.8,
+        55.8
+      ],
+      "kind": "mourner",
+      "role": "E1",
+      "level": 3,
+      "look": [
+        25,
+        68
+      ]
+    },
+    "site-3-patrol-1-0": {
+      "site": [
+        40.2,
+        40.4
+      ],
+      "kind": "mourner",
+      "role": "E2",
+      "level": 4,
+      "look": [
+        44.6,
+        40.6
+      ],
+      "elite": true
+    },
+    "site-3-patrol-1-1": {
+      "site": [
+        41.6,
+        37.6
+      ],
+      "kind": "mourner",
+      "role": "E2",
+      "level": 3,
+      "look": [
+        44.6,
+        38.8
+      ]
+    },
+    "site-3-patrol-1-2": {
+      "site": [
+        37,
+        40.4
+      ],
+      "kind": "hound",
+      "role": "E2",
+      "level": 3,
+      "look": [
+        42.4,
+        39.6
+      ]
+    },
+    "map3-ferry-crow": {
+      "site": [
+        54.6,
+        20.4
+      ],
       "kind": "crow",
+      "role": "E3",
       "level": 3,
-      "role": "R2",
+      "altitudeAt": "roof",
+      "airOffset": 4.4
+    },
+    "site-3-patrol-2-0": {
       "site": [
-        67,
-        13
+        62.4,
+        22
+      ],
+      "kind": "crow",
+      "role": "E3",
+      "level": 3,
+      "altitudeAt": "roof",
+      "airOffset": 4.6
+    },
+    "site-3-patrol-3-0": {
+      "site": [
+        66.4,
+        58.2
+      ],
+      "kind": "hound",
+      "role": "E4",
+      "level": 3,
+      "look": [
+        67.6,
+        59.6
       ]
     },
-    "dock-beasts/3": {
-      "kind": "bat",
-      "level": 3,
-      "role": "R2",
+    "site-3-patrol-3-1": {
       "site": [
-        65.525,
-        14.351
+        68.6,
+        57.8
+      ],
+      "kind": "hound",
+      "role": "E4",
+      "level": 3,
+      "look": [
+        67.6,
+        59.6
+      ]
+    },
+    "eco-naru-reeds-hound": {
+      "site": [
+        69.2,
+        60.2
+      ],
+      "kind": "hound",
+      "role": "E4",
+      "level": 3,
+      "look": [
+        67.6,
+        59.6
+      ]
+    },
+    "site-3-patrol-3-2": {
+      "site": [
+        71.8,
+        56.4
+      ],
+      "kind": "ghost",
+      "role": "E4",
+      "level": 3,
+      "look": [
+        67.6,
+        59.6
+      ]
+    },
+    "site-3-patrol-3-3": {
+      "site": [
+        80.4,
+        42.8
+      ],
+      "kind": "human",
+      "role": "E5",
+      "level": 3,
+      "look": [
+        90,
+        38
+      ]
+    },
+    "site-3-patrol-3-4": {
+      "site": [
+        82.6,
+        45
+      ],
+      "kind": "human",
+      "role": "E5",
+      "level": 3,
+      "look": [
+        90,
+        38
+      ]
+    },
+    "eco-roof-flank": {
+      "site": [
+        81.6,
+        40.2
+      ],
+      "kind": "human",
+      "role": "E5",
+      "level": 3,
+      "look": [
+        90,
+        36
+      ]
+    },
+    "midboss-stage3": {
+      "role": "boss",
+      "site": [
+        47.2,
+        64.6
+      ],
+      "look": [
+        46,
+        50
+      ]
+    },
+    "npc-hwigyeom": {
+      "kind": "npc",
+      "role": "narrative",
+      "site": [
+        17.4,
+        38.2
+      ],
+      "look": [
+        11.4,
+        35.4
       ]
     }
   },
-  "stage": 3,
-  "triggerRadii": {},
-  "waveSites": {
-    "dock-beasts": [
-      [
-        93,
-        53
+  "spawnSites": {
+    "dock-beasts/0": {
+      "site": [
+        74.6,
+        59.2
       ],
-      [
-        91.525,
-        54.351
-      ],
-      [
-        67,
-        13
-      ],
-      [
-        65.525,
-        14.351
+      "kind": "hound",
+      "role": "R1",
+      "level": 3,
+      "look": [
+        60,
+        42
       ]
-    ]
+    },
+    "dock-beasts/1": {
+      "site": [
+        76.4,
+        57.8
+      ],
+      "kind": "hound",
+      "role": "R1",
+      "level": 3,
+      "look": [
+        60,
+        42
+      ]
+    },
+    "dock-beasts/2": {
+      "site": [
+        69.6,
+        14.6
+      ],
+      "kind": "crow",
+      "role": "R2",
+      "level": 3
+    },
+    "dock-beasts/3": {
+      "site": [
+        71.8,
+        16.2
+      ],
+      "kind": "bat",
+      "role": "R2",
+      "level": 3
+    }
+  },
+  "behaviors": {
+    "npc-hwigyeom": {
+      "mission": "defend",
+      "anchor": "guardPost",
+      "radius": 11
+    },
+    "site-3-patrol-0-0": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "south-bank",
+      "radius": 11,
+      "after": "hunt"
+    },
+    "site-3-patrol-0-1": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "south-bank",
+      "radius": 11,
+      "after": "hunt"
+    },
+    "site-3-patrol-0-2": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "south-bank",
+      "radius": 11,
+      "after": "hunt"
+    },
+    "eco-warehouse-guard": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "south-bank",
+      "radius": 11,
+      "after": "hunt"
+    },
+    "site-3-patrol-1-0": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "site-3-patrol-1-0",
+      "radius": 11,
+      "after": "hunt"
+    },
+    "site-3-patrol-1-1": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "site-3-patrol-1-0",
+      "radius": 11,
+      "after": "hunt"
+    },
+    "site-3-patrol-1-2": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "site-3-patrol-1-0",
+      "radius": 11,
+      "after": "hunt"
+    },
+    "site-3-patrol-3-0": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "site-3-patrol-3-0",
+      "radius": 12,
+      "after": "hunt"
+    },
+    "site-3-patrol-3-1": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "site-3-patrol-3-0",
+      "radius": 12,
+      "after": "hunt"
+    },
+    "eco-naru-reeds-hound": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "site-3-patrol-3-0",
+      "radius": 12,
+      "after": "hunt"
+    },
+    "site-3-patrol-3-2": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "site-3-patrol-3-0",
+      "radius": 12,
+      "after": "hunt"
+    },
+    "site-3-patrol-3-3": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "cargo",
+      "radius": 14,
+      "after": "hunt"
+    },
+    "site-3-patrol-3-4": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "cargo",
+      "radius": 14,
+      "after": "hunt"
+    },
+    "eco-roof-flank": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "cargo",
+      "radius": 14,
+      "after": "hunt"
+    }
+  },
+  "convoy": [],
+  "triggerRadii": {},
+  "rest": {
+    "type": "rest",
+    "locationId": "rest-act1-03",
+    "center": [
+      -6.6,
+      33.2
+    ],
+    "heading": [
+      0.967,
+      0.254
+    ],
+    "sockets": {
+      "campfire": [
+        -6.6,
+        33.2
+      ],
+      "practice": [
+        -4.3,
+        30.6
+      ],
+      "departure": [
+        -4.7,
+        36.7
+      ]
+    },
+    "arrival": {
+      "stand": [
+        -7.8,
+        31.6
+      ],
+      "toward": [
+        40,
+        58
+      ]
+    },
+    "camera": {
+      "eye": [
+        -11,
+        32,
+        13.3
+      ],
+      "target": [
+        -5.4,
+        33.5,
+        12.35
+      ],
+      "fov": 46,
+      "portrait": {
+        "eye": [
+          -18.2,
+          30.4,
+          16.2
+        ],
+        "target": [
+          -5.4,
+          33.5,
+          11.9
+        ],
+        "fov": 57
+      }
+    },
+    "departure": {
+      "route": [
+        [
+          -5.56,
+          31.81
+        ],
+        [
+          -3.9,
+          33.4
+        ],
+        [
+          -3.1,
+          35.8
+        ],
+        [
+          -1.4,
+          38
+        ],
+        [
+          2,
+          37.5
+        ],
+        [
+          6.5,
+          36.1
+        ],
+        [
+          11.4,
+          35.4
+        ]
+      ]
+    }
   }
 }

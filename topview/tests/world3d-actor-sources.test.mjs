@@ -5,10 +5,13 @@ import {GLTFLoader,THREE} from '../characters/world-api.mjs';
 import {applyShadowPolicy,dynamicShadowLayer} from '../src/world3d-shadow.mjs';
 import {battleModels,loadWorldActors,savedModels,modelKind} from '../src/world3d-actors.mjs';
 import {beastSpecies} from '../src/rebirth/m1/bestiary.mjs';
+import {folk,folkManifest} from '../src/rebirth/act1/folk.mjs';
+import {strawManifest} from '../src/rebirth/act1/straw.mjs';
 
 const json=async file=>JSON.parse(await readFile(new URL(file,import.meta.url)));
 test('battle preload resolves authored guests, waves and training separately',async()=>{
   const catalog=await json('../assets/characters3d/manifest.json');
+  folkManifest(catalog);strawManifest(catalog);
   for(let stage=1;stage<=10;stage++){
     const manifest=await json('../editable/cte/act1-'+String(stage).padStart(2,'0')+'/campaign.json');
     const list=battleModels({campaign:{manifest,stage}});
@@ -22,9 +25,10 @@ test('battle preload resolves authored guests, waves and training separately',as
       const cold=battleModels({campaign:{manifest,stage}},['archer']);
       for(const kind of ['bokman','yeonsil','baeksan','damheo'])assert.ok(cold.includes(kind),kind);
     }
-    if([5,8,10].includes(stage))assert.ok(list.includes('binding'));
+    // What a rite is tied to: a whole trunk behind the fall and in the yard, small posts on the bier's road.
+    if([5,8,10].includes(stage))assert.ok(list.includes(stage===8?'binding_post':'binding_wood'));
     if(stage===3)assert.ok(list.includes('ferry_warden')&&list.includes('bat'));
-    if(stage===5)assert.ok(list.includes('binding_wood')&&list.includes('shade'));
+    if(stage===5)assert.ok(list.includes('shade'));
   }
   for(let stage=11;stage<=20;stage++){
     const path='../editable/cte/act2-'+String(stage-10).padStart(2,'0')+'/campaign.json';
@@ -125,13 +129,15 @@ test('Act 1 support cast resolves at placement, reveal and reload, with only rol
   ];
   assert.deepEqual(new Set(cast.slice(0,-1).map(row=>row[1])),new Set(Object.keys(supportArtById)));
   for(const [stage,id,kind,extra,proxy=kind] of cast){
-    const unit={id},battle={honroStage:stage,units:[],honroStaging:{hidden:{[id]:unit}}};
     const packet=await json('../editable/cte/act1-0'+stage+'/campaign.json');
+    // A neighbour may wear the same body in clothes of their own (rebirth/act1/folk.mjs).
+    const own=packet.actorSites[id]?.body,unit={id,...(own&&{folk:own})},battle={honroStage:stage,units:[],honroStaging:{hidden:{[id]:unit}}};
+    if(own)assert.equal(folk[own].from,kind);
     if(id!=='rest-innkeeper'){
       assert.equal(actorIdentity(unit,stage).model,proxy);
-      assert.equal(modelKind(unit,battle),kind);
-      assert.deepEqual(savedModels(battle),[kind]);
-      assert.ok(battleModels({campaign:{manifest:packet,stage}},['archer']).includes(kind),id);
+      assert.equal(modelKind(unit,battle),own??kind);
+      assert.deepEqual(savedModels(battle),[own??kind]);
+      assert.ok(battleModels({campaign:{manifest:packet,stage}},['archer']).includes(own??kind),id);
       assert.deepEqual(manifest[kind].geometry.downed.parts,manifest[proxy].geometry.downed.parts);
     }else assert.ok(packet.rest.hostLocation);
     const m=await loadActor(kind),info=manifest[kind];

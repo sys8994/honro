@@ -65,7 +65,7 @@ test('the woodcutter trigger queues testimony and only a completed reader unlock
   Object.assign(hero,point(witness));
   assert.equal(O.state(b,stages[0]).complete,false);
   assert.doesNotMatch(JSON.stringify([narrative.stages[1].outro,narrative.scenes['1.events.ridge'],narrative.arrivals[2]]),/상여가 보인다|담허|엄호 요청/);
-  assert.match(narrative.stages[2].story[0][1],/저게 나무꾼이 말한 장례 행렬/);
+  assert.match(narrative.stages[2].story.find(row=>row[1])[1],/나무꾼이 말한 장례 행렬/);
   assert(narrative.stages[2].outro.some(row=>row[2]?.revealName?.name==='홍만' || row[1].startsWith('홍만이에요')));
 });
 

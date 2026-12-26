@@ -162,13 +162,13 @@ export function propPost(){
   return {body:m};
 }
 // ---------------------------------------------------------------- 19장
-const bowl=(m,q,at,r,h,{name='A2_brass',tint=[1,1,1],sides=22,tilt=null}={})=>{const t=p=>{const v=.75+.35*noise(p[0]*14,p[1]*14,p[2]*14);return tint.map(c=>c*v);},uv=u=>[u,.58];
+export const bowl=(m,q,at,r,h,{name='A2_brass',tint=[1,1,1],sides=22,tilt=null}={})=>{const t=p=>{const v=.75+.35*noise(p[0]*14,p[1]*14,p[2]*14);return tint.map(c=>c*v);},uv=u=>[u,.58];
   lathe(m,name,at,[[.001,0],[r*.44,0],[r*.46,h*.10],[r*.62,h*.18],[r*.92,h*.55],[r,h],[r*.965,h*1.005]],{sides,tint:t,uv,tilt});lathe(m,name,at,[[r*.965,h*1.005],[r*.88,h*.58],[r*.58,h*.24],[.001,h*.17]],{sides,tint:p=>t(p).map(c=>c*.62),uv,tilt});};
-const candle=(m,flame,q,at,h,r=.021)=>{const wax=()=>[1.25,1.16,.94];
+export const candle=(m,flame,q,at,h,r=.021)=>{const wax=()=>[1.25,1.16,.94];
   lathe(m,'A2_ceramic',at,[[r*1.9,0],[r*1.7,.006],[r*1.06,.012],[r,h*.6],[r*.98,h-.004],[r*.7,h]],{sides:10,uv:(u,i)=>[u*.4,.585],tint:wax,wobble:.10,seed:q()*9});lathe(m,'A2_ceramic',at,[[r*.7,h],[r*.3,h-.006],[.001,h-.007]],{sides:10,uv:u=>[u*.4,.585],tint:wax});
   for(let k=0;k<2;k++){const a=q()*TAU;sweep(m,'A2_ceramic',[add(at,[Math.cos(a)*r*.95,h-.004,Math.sin(a)*r*.95]),add(at,[Math.cos(a)*r*1.07,h*.7,Math.sin(a)*r*1.07]),add(at,[Math.cos(a)*r*1.05,h*q.in(.25,.5),Math.sin(a)*r*1.05])],{ring:round(5),size:t=>lerp(.003,.0055,t),uv:()=>[.2,.585],tint:wax});}
   cord(m,q,[add(at,[0,h-.008,0]),add(at,[.002,h+.014,0])],.0014,{dark:.12,sides:4});const f=add(at,[.002,h+.010,0]);lathe(flame,'A2_flame',f,[[.001,0],[.0052,.010],[.0062,.019],[.0036,.034],[.001,.050]],{sides:7,uv:u=>[u,.5]});};
-const folded=(m,q,at,yaw,w,d,h,tint)=>{const r=turner(yaw),L=2;for(let k=0;k<L;k++){const y=k*h/L,t=h/L,ww=w*(1-.05*k)*q.in(.97,1.03),dd=d*(1-.04*k),s=q()*20;
+export const folded=(m,q,at,yaw,w,d,h,tint)=>{const r=turner(yaw),L=2;for(let k=0;k<L;k++){const y=k*h/L,t=h/L,ww=w*(1-.05*k)*q.in(.97,1.03),dd=d*(1-.04*k),s=q()*20;
     // One fold: a flat tube of cloth, round at the near edge.
     const prof=[[-dd/2,0],[dd/2-t/2,0],[dd/2-t*.12,t*.18],[dd/2,t*.5],[dd/2-t*.12,t*.82],[dd/2-t/2,t],[-dd/2,t*.96]];
     sheet(m,(u,v)=>{const i=v*(prof.length-1),j=Math.min(prof.length-2,i|0),f=i-j,z=lerp(prof[j][0],prof[j+1][0],f),yy=lerp(prof[j][1],prof[j+1][1],f),x=(u-.5)*ww;return add(at,r([x+.006*noise(z*30,s,1),y+yy+(yy>t*.5?.006*(noise(x*22+s,z*22,2)-.5):0)-(yy>t*.5?.10*t*(2*u-1)**4:0),z]));},{nu:8,nv:12,tint:(u,v)=>{const g=.80+.28*noise(u*5+s,v*7,k);return tint.map(c=>c*g);},scale:[ww*7,dd*12],flip:true});}};

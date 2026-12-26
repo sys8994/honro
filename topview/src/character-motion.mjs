@@ -183,7 +183,7 @@ export class ActorMotion {
   groundedPose(u,state,authored,clips,wanted,motion,seconds,travel,world,yaw){
     // A render stall does not advance a stopped or turning actor past the
     // HPX time that the camera will show when the next frame arrives.
-    seconds=world?.time??world?.hpx?.time??seconds;
+    seconds=world?.clock??world?.time??world?.hpx?.time??seconds;
     const dt=seconds-(state.seconds??seconds),height=world?.atWorld?.z;
     const airborne=!world?.hpx&&!!u.airborne,enteredAir=airborne&&!state.airborne;
     const priorVelocity=state.verticalVelocity;
@@ -338,11 +338,13 @@ export class ActorMotion {
 
   // World context is presentation-only: root heading, engine XYZ foot position and
   // vertical velocity (m/s) from an existing airborne body flight when available.
+  // Its `clock` runs on through a talk, `time` is the battle's own.
   player(u,kind,projection,seconds,charging,active,motion,unitsPerMeter=0,world){
-    seconds=world?.time??seconds;
-    const hpx=world?.hpx,clips=this.manifest[kind].clips,pose=poseOf(u,charging,active===u.id,hpx);
+    seconds=world?.clock??world?.time??seconds;
+    const hpx=world?.hpx,clips=this.manifest[kind].clips;
+    const pose=world?.strolling&&!u.dead?'walk':poseOf(u,charging,active===u.id,hpx);
     const warning=u.side===1?(u.honroMonsterWindup??(this.manifest[kind].caster?u.enemyEffectCast:null)):null;
-    const walking=pose==='walk'&&world?.hpx?.ground&&!world.hpx.locomoting;
+    const walking=pose==='walk'&&world?.hpx?.ground&&!world.hpx.locomoting&&!world.strolling;
     const sword=this.manifest[kind].sword;
     const inactiveSword=sword&&hpx&&!u.meleeAction&&(pose==='attack'||pose==='recover');
     const wanted=pose==='dead'||pose==='hurt'?pose:warning?'prepare':walking||inactiveSword?'idle':pose;
@@ -410,18 +412,18 @@ export class ActorMotion {
   }
 
   creature(u,kind,projection,seconds,active,motion,world){
-    seconds=world?.time??seconds;
+    seconds=world?.clock??world?.time??seconds;
     const clips=this.manifest[kind].clips,warning=u.honroMonsterWindup||u.enemyEffectCast;
     const heading=visualHeading(u,warning,motion,-1);
     const h=projection.forward(heading.x,heading.y);
     const bearing=-Math.atan2(h.x,h.y)/(Math.PI/4);
     // The story moves a body itself, so HPX reports no gait for it.
-    const hpx=world?.hpx,staged=!u.dead&&!!hpx&&u.honroScenePose?.kind==='move',pose=staged?'walk':poseOf(u,false,active===u.id,hpx);
+    const hpx=world?.hpx,staged=!u.dead&&!!hpx&&u.honroScenePose?.kind==='move',pose=staged||world?.strolling&&!u.dead?'walk':poseOf(u,false,active===u.id,hpx);
     const family=this.manifest[kind].creatureFamily;
     const flight=hpx?.flying&&(hpx.locomoting||hpx.command?.controlled&&hpx.command.achieved>0);
     const launch=this.launches.get(u.id);
     const recentlyFired=launch&&launch.age<(clips.Attack??0);
-    const walking=!staged&&pose==='walk'&&world?.hpx?.ground&&!world.hpx.locomoting;
+    const walking=!staged&&pose==='walk'&&world?.hpx?.ground&&!world.hpx.locomoting&&!world.strolling;
     const wanted=pose==='dead'||pose==='hurt'?pose:warning?'prepare':recentlyFired?'attack':
       flight?'walk':walking||u.summoned&&(pose==='attack'||pose==='recover')?'idle':pose;
     const struck=u.beastAction?.struck;
@@ -519,7 +521,7 @@ export class ActorMotion {
       return null;
     }
     let name=event.wail&&clips.Wail?'Wail':event.name;
-    if(name==='Attack'&&!clips.Attack)name=event.launch?(clips.Release?'Release':'Skill'):'Cast';
+    if(name==='Attack'&&!clips.Attack)name=event.launch&&clips.Release?'Release':['Skill','Cast','Spirit'].find(own=>clips[own]);
     const duration=clips[name];
     if((event.launch||event.executed)&&!event.acknowledged){
       const rendered=(entry?.clip?.name??entry?.clip)===name&&entry.sampledAt>=event.at&&entry.phase>=.45;

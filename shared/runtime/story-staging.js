@@ -14,10 +14,11 @@ function point(b,p,context={}){
  else if(p.markers){const points=p.markers.map(id=>point(b,{marker:id},context)).filter(Boolean);if(points.length)q={x:points.reduce((n,v)=>n+v.x,0)/points.length,y:points.reduce((n,v)=>n+v.y,0)/points.length,spanX:Math.max(...points.map(v=>v.x))-Math.min(...points.map(v=>v.x)),spanY:Math.max(...points.map(v=>v.y))-Math.min(...points.map(v=>v.y))};}
  else if(p.anchor)q=b.honroMapAnchors?.[p.anchor];
  else if(p.marker)q=b.honroMarkers?.find(m=>m.id===(p.marker==='$trigger'?context.marker:p.marker));
+ else if(p.site)q=G.HonroTopview?.storySite?.(p.site);
  else if(Number.isFinite(p.x)&&Number.isFinite(p.y))q=p;
  return q&&Number.isFinite(q.x)&&Number.isFinite(q.y)?{...q,x:q.x+(p.dx||0),y:q.y+(p.dy||0)}:null;
 }
-function register(d){if(!d?.id||!Array.isArray(d.steps)||d.steps.at(-1)?.type!=='dialogue'||d.steps.slice(0,-1).some(s=>!['move','look','fx','field-evidence'].includes(s.type)))throw Error('A staged scene needs visual steps followed by dialogue');registry.set(d.id,clone(d));}
+function register(d){if(!d?.id||!Array.isArray(d.steps)||d.steps.at(-1)?.type!=='dialogue'||d.steps.slice(0,-1).some(s=>!['move','place','look','fx','field-evidence'].includes(s.type)))throw Error('A staged scene needs visual steps followed by dialogue');registry.set(d.id,clone(d));}
 function list(){return [...registry.values()].map(clone);}
 function describe(id){const d=registry.get(id);return d?clone(d):null;}
 function prepareFresh(b){
@@ -56,7 +57,8 @@ function opening(app,lines,options){
 function directed(app,lines,options){
  const d=G.HonroStoryDirection?.build(app,lines,options);if(!d)return{lines,options};
  if(G.HonroTopview?.cutscenes?.authored(app,lines,options)){
-  const kept=step=>step.reveal||step.card||step.type==='field-evidence';
+  // A card owns the picture; who comes, goes and where they stand stays with the row.
+  const kept=step=>step.reveal||step.card||['move','place','field-evidence'].includes(step.type);
   d.head=d.head.filter(kept);
   if(app.engine.b.honroStage===1)for(const step of d.head)if(step.reveal)step.caption='나무꾼이 바위 밑 그늘에서 몸을 내민다.';
   d.cues=d.cues.map((steps,i)=>G.HonroTopview.cutscenes.authored(app,[lines[i]],options)?
@@ -135,6 +137,11 @@ function apply(app,s,step,skip=false,dt=0){
    // fixed screen distance from the right edge on both wide and narrow views.
    if(Number.isFinite(step.screenRight)&&size&&scale)p.x-=(size.w*.5-Math.min(step.screenRight,size.w*.65))/Math.max(.3,Math.min(1.15,scale));
    s.focus=clone(p);s.focusScale=scale;app.scene.storyFocusPoint?.(p.x,p.y,Math.min(550,step.duration||500),scale);}}
+ }
+ if(step.type==='place'){
+  const u=step.reveal?reveal(b,step.actor):actor(b,step.actor),to=point(b,step.to,s.context);
+  if(alive(u)&&to)G.HonroTopview?.storyPlace?.(app,u,to,point(b,step.look,s.context),step.top);
+  return true;
  }
  if(step.type==='field-evidence'){G.HonroEvidenceQuests?.animateField(app,step,skip?1:Math.min(1,(s.elapsed+dt*1000)/(step.duration||1)));return skip||s.elapsed+dt*1000>=(step.duration||0);}
  if(step.type==='move'){const late=step.card&&s.elapsed>step.duration*3;const status=move(app,s,step,dt,skip||late);if(late&&!status)return true;if(status){s.results[key]={...s.results[key],status};return true;}return skip||s.elapsed>Math.max(3000,(step.duration||600)*3);}

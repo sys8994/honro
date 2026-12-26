@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "Story clock per stage, independent of terrain and combat. start/end are HH:MM; the clock moves from start to end as the round goes from 1 to endRound, then holds. clock:false means no visible time (caves, warped spaces). See game/docs/TIME_OF_DAY_PLAN.md.",
+  "note": "Story clock per stage, independent of terrain and combat. start/end are HH:MM; the clock moves from start to end as the round goes from 1 to endRound, then holds; outro is the hour of the closing scene. clock:false means no visible time (caves, warped spaces). See game/docs/TIME_OF_DAY_PLAN.md.",
   "profiles": {
     "default": {
       "keys": [
@@ -35,24 +35,24 @@
   "stages": {
     "practice": {"day": 1, "start": "16:10", "end": "16:10", "endRound": 8, "profile": "default"},
     "1": {"day": 1, "start": "18:50", "end": "19:15", "endRound": 8, "profile": "yeonmok-night", "moon": "act1", "weather": "fog", "weatherStrength": 0.32},
-    "2": {"day": 1, "start": "19:20", "end": "19:45", "endRound": 8, "profile": "funeral-evening", "moon": "act1", "weather": "fog", "weatherStrength": 0.64},
-    "3": {"day": 1, "start": "19:50", "end": "20:40", "endRound": 8, "profile": "default", "moon": "act1", "weather": "broken-cloud"},
-    "4": {"day": 2, "start": "05:20", "end": "07:00", "endRound": 8, "profile": "default", "moon": "act1", "weather": "fog", "weatherStrength": 0.43},
-    "5": {"day": 2, "start": "08:30", "end": "10:30", "endRound": 8, "profile": "default", "weather": "clear"},
-    "6": {"day": 2, "start": "11:00", "end": "13:30", "endRound": 8, "profile": "default", "weather": "clear"},
-    "7": {"day": 2, "start": "16:30", "end": "18:30", "endRound": 8, "profile": "default", "moon": "act1", "weather": "broken-cloud", "weatherStrength": 0.65},
-    "8": {"day": 2, "start": "19:40", "end": "21:00", "endRound": 8, "profile": "default", "moon": "act1", "weather": "broken-cloud"},
-    "9": {"day": 2, "start": "21:30", "end": "22:40", "endRound": 8, "profile": "default", "moon": "act1", "weather": "clear"},
-    "10": {"day": 2, "start": "23:00", "end": "05:45", "endRound": 12, "profile": "ember-dawn", "moon": "act1", "weather": "broken-cloud", "weatherStrength": 0.42},
-    "11": {"day": 3, "start": "07:30", "end": "09:00", "endRound": 8, "profile": "default"},
-    "12": {"day": 3, "start": "09:30", "end": "12:00", "endRound": 8, "profile": "default"},
-    "13": {"day": 3, "start": "13:30", "end": "15:30", "endRound": 8, "profile": "default"},
+    "2": {"day": 2, "start": "05:10", "end": "06:40", "outro": "06:50", "endRound": 8, "profile": "default", "moon": "act1", "weather": "fog", "weatherStrength": 0.64},
+    "3": {"day": 2, "start": "16:40", "end": "18:50", "outro": "19:05", "endRound": 8, "profile": "default", "moon": "act1", "weather": "broken-cloud"},
+    "4": {"day": 3, "start": "05:20", "end": "07:00", "outro": "07:05", "endRound": 8, "profile": "default", "moon": "act1", "weather": "fog", "weatherStrength": 0.43},
+    "5": {"day": 3, "start": "08:30", "end": "10:30", "outro": "10:40", "endRound": 8, "profile": "default", "weather": "clear"},
+    "6": {"day": 3, "start": "11:00", "end": "13:30", "outro": "13:40", "endRound": 8, "profile": "default", "weather": "clear"},
+    "7": {"day": 3, "start": "16:30", "end": "18:30", "outro": "18:40", "endRound": 8, "profile": "default", "moon": "act1", "weather": "broken-cloud", "weatherStrength": 0.65},
+    "8": {"day": 3, "start": "19:40", "end": "21:00", "outro": "21:10", "endRound": 8, "profile": "default", "moon": "act1", "weather": "broken-cloud"},
+    "9": {"day": 3, "start": "21:30", "end": "22:40", "outro": "22:45", "endRound": 8, "profile": "default", "moon": "act1", "weather": "clear"},
+    "10": {"day": 3, "start": "23:00", "end": "05:45", "outro": "05:50", "endRound": 12, "profile": "ember-dawn", "moon": "act1", "weather": "broken-cloud", "weatherStrength": 0.42},
+    "11": {"day": 4, "start": "07:30", "end": "09:00", "endRound": 8, "profile": "default"},
+    "12": {"day": 4, "start": "09:30", "end": "12:00", "endRound": 8, "profile": "default"},
+    "13": {"day": 4, "start": "13:30", "end": "15:30", "endRound": 8, "profile": "default"},
     "14": {"clock": false, "profile": "cave"},
     "15": {"clock": false, "profile": "cave"},
     "16": {"clock": false, "profile": "cave"},
     "17": {"clock": false, "profile": "cave"},
     "18": {"clock": false, "profile": "cave"},
     "19": {"clock": false, "profile": "cave"},
-    "20": {"day": 4, "start": "05:10", "end": "06:40", "endRound": 8, "profile": "default"}
+    "20": {"day": 5, "start": "05:10", "end": "06:40", "endRound": 8, "profile": "default"}
   }
 }

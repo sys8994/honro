@@ -2,6 +2,9 @@ import {carryRebirth,closeBowGrip,outlineActor,rebirthModel,rebirthPeople} from 
 import {HumanFace,faceMood} from './human-face.mjs';
 import {BeastBreath,BeastPresence,dressBeast} from './rebirth/m1/beasts.mjs';
 import {beastFiles,beastManifest,beastModel,beastSpecies} from './rebirth/m1/bestiary.mjs';
+import {Regard} from './rebirth/act1/regard.mjs';
+import {dressFolk,folk,folkManifest,poseFolk} from './rebirth/act1/folk.mjs';
+import {dressStraw,poseStraw,straw,strawManifest,strawSource} from './rebirth/act1/straw.mjs';
 import {applyShadowPolicy,dynamicShadowLayer} from './world3d-shadow.mjs';
 import {casterDraw,staffSkill,staffCastOrigin,staffReach} from './caster-motion.mjs';
 import {firstPersonHold,firstPersonHoldFrame} from './first-person-hold.mjs';
@@ -13,7 +16,7 @@ import {poseSeoloLowReady,seoloCanCarryLow,followSheath,fitStaffContact,poseStaf
 import {actorFoley} from './ui2-rest-audio.mjs';
 import {THREE,GLTFLoader,cloneSkeleton,MeshoptDecoder} from '../characters/world-api.mjs';
 import {convoyLanterns} from './convoy-lanterns.mjs';
-import {poseLitterHaul} from './litter-haul.mjs';
+import {CARRIED,poseLitterHaul} from './litter-haul.mjs';
 import {ActorMotion,isGaitClip,playable,visualHeading} from './character-motion.mjs';
 import {personalDelay,seatedTalk,stanceClip,stances} from './resting-stance.mjs';
 import {hwigyeomAimPose,hwigyeomReturnPhase,hwigyeomDraw,hwigyeomWeaponOwner,isHwigyeomWave} from './hwigyeom-motion.mjs';
@@ -62,10 +65,11 @@ export function battleModels(packet,party){
   // The same stage rule supplies the party for a new campaign battle.
   const models=new Set(party?.map(cls=>actorIdentity({id:'p-'+cls},stage).model)??heroes);
   for(const table of [manifest.actorSites,manifest.spawnSites]){
-    for(const [id,{kind,role}] of Object.entries(table)){
+    for(const [id,{kind,role,body}] of Object.entries(table)){
       if(kind==='site')continue;
+      if(manifest.refuge?.people[id]){models.add(manifest.refuge.people[id].body);continue;}
       const species=['ally','target','boss','npc'].includes(kind)?undefined:kind;
-      models.add(displayModel({id,honroType:species,role},stage));
+      models.add(displayModel({id,folk:body,honroType:species,role},stage));
     }
   }
   // Some native actors (including Bokman and Damheo in chapter 2)
@@ -73,6 +77,7 @@ export function battleModels(packet,party){
   for(const id of Object.keys(manifest.placements)){
     if(!manifest.actorSites[id]&&!id.includes('-marker-'))models.add(displayModel({id},stage));
   }
+  if(models.has('field_stretcher'))models.add(CARRIED);
   // Quest migration gives breakable scenery an objective actor of its own.
   if(models.has('binding_post')||models.has('binding_wood'))
     models.add(actorIdentity({honroObjectiveTarget:true},stage).model);
@@ -88,9 +93,12 @@ export function battleModels(packet,party){
 const staticModels=new Set(['refuge_gate','field_stretcher','binding_wood','binding_post','funeral_bier']);
 // Only split shared costumes in the chapters which own those roles. The
 // legacy HPX model and its hit / corpse proxies remain save-compatible.
-const wardrobe={2:{'ally-bokman':'bokman'},6:{'ally-ropeguard':'nowi'},
-  7:{'resident-1':'deoksu','resident-3':'chilbok'},20:{'npc-child':'npc_child_shod'}};
+const wardrobe={2:{'ally-bokman':'bokman'},6:{'ally-ropeguard':'nowi'},20:{'npc-child':'npc_child_shod'}};
+// What a rite was tied to keeps its own look when a quest makes it a target.
+const posts={5:{'cliff-cleat':'binding_wood'},8:{'bier-knot-0':'binding_post','bier-knot-1':'binding_post'},10:{'sodan-binding':'binding_wood'}};
 function displayModel(unit,stage){
+  if(unit.folk)return unit.folk;
+  if(unit.honroObjectiveTarget&&posts[stage]?.[unit.id])return posts[stage][unit.id];
   const cast=wardrobe[stage];
   if(cast&&!unit.tvCteActorModel&&!unit.partyKind&&!unit.honroObjectiveTarget&&Object.hasOwn(cast,unit.id))
     return cast[unit.id];
@@ -170,12 +178,28 @@ async function readLibrary(base,art,cast){
   if(!response.ok)throw Error('3D world character manifest '+response.status);
   const manifest=await response.json();
   beastManifest(manifest);
+  folkManifest(manifest);
+  strawManifest(manifest);
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), models=new Map(), pending=new Map();
   const stats={hits:0,misses:0,decoded:0};
   function load(kind){
     if(!Object.hasOwn(manifest,kind))return Promise.reject(Error('Unknown world actor '+kind));
     if(pending.has(kind)){stats.hits++;return pending.get(kind);}
     stats.misses++;
+    if(folk[kind]){
+      // Dressed from the bodies that are there already.
+      const {from,walk=from,head}=folk[kind];
+      const task=Promise.all([load(from),load(walk),head&&load(head)]).then(([body,gait,face])=>{
+        const model=dressFolk({scene:cloneSkeleton(body.scene),animations:[...body.animations]},kind,gait,face);
+        model.clips=new Map(model.animations.map(clip=>[clip.name,clip]));
+        models.set(kind,model);return model;
+      }).catch(error=>{pending.delete(kind);throw error;});
+      pending.set(kind,task);return task;
+    }
+    if(straw[kind]){
+      const task=load(strawSource(kind)).then(body=>{models.set(kind,body);return body;}).catch(error=>{pending.delete(kind);throw error;});
+      pending.set(kind,task);return task;
+    }
     const root=staticModels.has(kind)?new URL('assets/world3d/act1/',base):assets;
     let reborn=cast?.has(kind);
     const resource=new URL((kind==='funeral_bier'?'funeral-bier':beastSpecies(kind))+'.glb',root);
@@ -225,7 +249,7 @@ async function readLibrary(base,art,cast){
     pending.set(kind,task);
     return task;
   }
-  return {models,ensure:load,stats:()=>({...stats,models:[...models.keys()]}),create:(group,terrain,projection)=>new WorldActors(manifest,models,load,group,terrain,projection,!!cast)};
+  return {models,ensure:load,stats:()=>({...stats,models:[...models.keys()]}),create:(group,terrain,projection,kit)=>new WorldActors(manifest,models,load,group,terrain,projection,!!cast,kit)};
 }
 
 // Render-only triangles. The original geometry remains the source for shadows and picking.
@@ -275,9 +299,11 @@ const allyClips={heal:['Aid'],escort:['Escort','Guard','Aid'],'clear-road':['Cle
   guard:['Guard'],sword:['Attack'],'sword-wave':['Attack']};
 
 class WorldActors extends ActorMotion {
-  constructor(manifest,models,load,group,terrain,projection,rebirth){
+  constructor(manifest,models,load,group,terrain,projection,rebirth,kit){
     super(manifest);
     this.rebirth=rebirth;
+    // The map's own art for what has no skeleton: kind -> a new object or null.
+    this.kit=kit;
     Object.assign(this,{models,load,group,terrain,projection});
     this.entries=new Map();
     this.departures=new Set();
@@ -314,7 +340,8 @@ class WorldActors extends ActorMotion {
   createEntry(unit,kind){
     const model=this.models.get(kind);
     const root=new THREE.Group();
-    const rig=cloneSkeleton(model.scene);
+    const rig=staticModels.has(kind)&&this.kit?.unit(kind)||cloneSkeleton(model.scene);
+    const stuffed=straw[kind]&&dressStraw(rig,kind,this.kit);
     const meshes=[];
     const sourceSkins=kind==='seolo'||model.scene.userData.beast?(model.seoloSkinOrder??=modelSkinOrder(model.scene)):null;
     const actorSkins=sourceSkins&&new Map();
@@ -348,7 +375,7 @@ class WorldActors extends ActorMotion {
     const casterArms=kind==='sodan'||kind==='damheo'?{l:armLimb(rig,'l'),r:armLimb(rig,'r')}:null;
     const animated=!!this.manifest[kind].locomotion||[...model.clips.values()].some(clip=>clip.tracks.length);
     const pose=animated?new MotionPose(rig,true):null;
-    const entry={root,kind,meshes,rig,model,motionPose:pose,
+    const entry={root,kind,meshes,rig,model,stuffed,motionPose:pose,
       bindVersion:this.manifest[kind].lightHumanoid?'light1':undefined,
       foot:new THREE.Vector3(),pickBounds:new THREE.Box3(),stagger:[...unit.id].reduce((n,c)=>(n*31+c.charCodeAt(0))%997,0)/997};
     entry.poseNodes=pose?.nodes.filter(node=>node.isBone)??[];
@@ -813,10 +840,16 @@ class WorldActors extends ActorMotion {
     const previous=motionPresentation(e);
     // The declared display clock, rather than the number of draw calls,
     // owns charge/cancel advances. Inputs may still be read at dt=0.
-    dt=this.battle===b&&this.lastDisplay!==undefined?Math.min(dt,Math.max(0,seconds-this.lastDisplay)):dt;
+    const shown=this.battle===b&&this.lastDisplay!==undefined?Math.max(0,seconds-this.lastDisplay):undefined;
+    dt=shown===undefined?dt:Math.min(dt,shown);
     this.lastDisplay=seconds;
     const fresh=this.battle!==b,reduced=scene.reducedMotion?.matches;
     const clock=b.hpxClock?.time??seconds;
+    // The battle's clock stands still under a card and its people do not: the time
+    // a talk has taken is added for whoever breathes, turns or walks through it.
+    if(fresh)this.talked=0;
+    else if(scene.cutscene?.dialogue&&clock===this.battleClock)this.talked+=shown??0;
+    this.battleClock=clock;
     if(fresh){
       this.dispose();
       this.summons=new Set(b.units.filter(u=>u.summoned).map(u=>u.id));
@@ -859,9 +892,20 @@ class WorldActors extends ActorMotion {
       if(!last||shot.age<last.age)this.launches.set(shot.owner,shot);
     }
     const units=resolveLens&&chargeActor&&b.units[0]!==chargeActor?[chargeActor,...b.units.filter(u=>u!==chargeActor)]:b.units;
+    // Beasts that outlived the fight have slipped off before people talk it over.
+    if(b.phase==='won'&&scene?.cutscene?.dialogue?.after==='outcome')this.settled=b;
+    // Nor do they stand among the bodies: only a warden stays where it came down.
+    const talkers=this.settled===b&&b.phase==='won'?b.units.filter(u=>u.side===0&&!u.dead):[];
+    const lens=talkers.length?camera?.position:null,underLens=u=>{
+      const at=lens&&e.actorWorld?.(u);
+      return !!at&&Math.hypot(at.x-lens.x,at.y-lens.z,at.z-lens.y)<7;
+    };
     for(const u of units){
       if(u.eaterCapturedBy||u.honroMonsterState?.mergedInto||u.summonDismissed)continue;
-      if(u.hpx?.removed)continue;
+      // A post that has been brought down lies there in two halves (rebirth/act1/snapped.mjs).
+      if(u.dead&&this.kit?.fallen.has(u.id))continue;
+      if(u.hpx?.removed||this.settled===b&&b.phase==='won'&&u.side===1&&!u.dead)continue;
+      if(talkers.length&&u.side===1&&u.dead&&!u.honroMidboss&&u.id!=='boss'&&(talkers.some(a=>Math.hypot(a.x-u.x,a.y-u.y)<1600)||underLens(u)))continue;
       const kind=modelKind(u,b);
       if(!kind||!this.manifest[kind]&&!staticModels.has(kind))throw Error(`Missing campaign 3D actor for ${u.id} (${kind})`);
       if(!this.models.has(kind)){
@@ -950,8 +994,12 @@ class WorldActors extends ActorMotion {
       worldMotion.atWorld=atWorld;
       worldMotion.verticalVelocity=verticalVelocity;
       worldMotion.hpx=hpx;
-      worldMotion.gait=renderAt.gait;
+      worldMotion.gait=hpx?renderAt.gait+hpx.stroll:renderAt.gait;
       worldMotion.time=renderAt.time;
+      worldMotion.clock=renderAt.time===undefined?undefined:renderAt.time+this.talked;
+      if(hpx?.stroll>(entry.stroll??Infinity))entry.strolledAt=worldMotion.clock;
+      entry.stroll=hpx?.stroll;
+      worldMotion.strolling=entry.strolling=!!hpx&&Math.abs(worldMotion.clock-entry.strolledAt)<.1;
       worldMotion.velocity=renderAt.velocity;
       worldMotion.flight=sword?this.launches.get(u.id):undefined;
       let subject=player?this.player(u,kind,this.projection,now-this.origin,charging,b.active,motion,e.combat3d?.cte?this.terrain.scale:0,
@@ -1114,15 +1162,23 @@ class WorldActors extends ActorMotion {
           const stride=this.strideMeters(kind);
           subject={clip:'Walk',active:true,phase:(acting.stride/stride)%1};
         }else if(!u.dead){
-          const clips=this.manifest[kind].clips;
-          const talking=scene.cutscene.speakerId===u.id,stance=stanceClip(u,clips,talking);
-          const clip=stance??(talking&&clips.Talk?'Talk':'Idle');
-          // Someone who sits or kneels neither turns on the spot nor makes a standing gesture.
-          if(stance){acting.weight=0;entry.root.rotation.y=seat;}
-          subject={clip,active:true,phase:((now+(stance?personalDelay(u.id):0))/clips[clip])%1};
+          const clips=this.manifest[kind].clips,kept=blocking.carried?.[0];
+          // A whole-body act of the card, played once or gone on with.
+          const own=blocking.state.clip?{clip:blocking.state.clip,loop:blocking.state.loop,time:blocking.time}:
+            kept?.clip&&kept.until===undefined?kept:null;
+          if(own&&entry.model.clips.has(own.clip)){
+            const phase=own.time/clips[own.clip];
+            subject={clip:own.clip,active:true,phase:own.loop?phase%1:Math.min(.999,phase)};
+          }else{
+            const talking=scene.cutscene.speakerId===u.id,stance=stanceClip(u,clips,talking);
+            const clip=stance??(talking&&clips.Talk?'Talk':'Idle');
+            // Someone who sits or kneels neither turns on the spot nor makes a standing gesture.
+            if(stance){acting.weight=0;entry.root.rotation.y=seat;}
+            subject={clip,active:true,phase:((now+(stance?personalDelay(u.id):0))/clips[clip])%1};
+          }
         }
       }
-      if(!inputPose&&!acting)subject.motionTime=renderAt.time;
+      if(!inputPose&&!acting)subject.motionTime=worldMotion.clock;
       const family=this.manifest[kind].creatureFamily;
       const downed=actorGeometry(u,b.honroStage).downed;
       if(u.dead&&downed&&subject.clip==='Death'){
@@ -1174,13 +1230,14 @@ class WorldActors extends ActorMotion {
           const planted=archery&&(subject.clip==='Hold'||subject.clip==='Release'||subject.clip==='Draw'&&subject.phase>=.61);
           const walking=isGaitClip(subject.clip)&&grounded;
           const contact=(acting&&!walking)||!supported?{}:{...subject,footContact:planted||walking||subject.footContact};
-          layers.contact={subject:contact,locomotion,time:renderAt.time??seconds,support};
+          layers.contact={subject:contact,locomotion,time:worldMotion.clock??seconds,support};
         }else if(player&&subject.clip==='Walk'&&grounded){
-          const meters=acting?.stride??renderAt.gait??u.tvStride/(e.combat3d?.scale??1);
+          const meters=acting?.stride??worldMotion.gait??u.tvStride/(e.combat3d?.scale??1);
           const floor=(x,y)=>e.combat3d?.support(x,y,entry.root.position.y+.45,p=>p.landable&&p.kind!=='water');
           layers.stride={phase:subject.phase,meters,floor};
         }else entry.walkLock=null;
-        if(acting)layers.gestures=[{name:acting.pose,weight:acting.weight,rest:blocking.rest}];
+        if(acting)layers.gestures=[{name:acting.pose,weight:acting.weight,rest:blocking.rest},
+          ...(blocking.carried??[]).map(k=>({name:k.pose,weight:k.weight,rest:(k.rest??0)*k.weight,seated:k.seated}))];
         else if(subject.balance)layers.gestures=[{weight:0,rest:subject.compression,additive:subject.balance}];
         const sockets=actorGeometry(u,b.honroStage).sockets;
         const action=hpx?.action;
@@ -1219,11 +1276,17 @@ class WorldActors extends ActorMotion {
         }
         strike=this.setPose(entry,subject,now,layers);
         this.rollWheels(entry,kind);
+        // Until something wakes it, a thing that is held looks at what holds it.
+        const hunting=u.side===1&&!acting,held=hunting&&!u.awake&&u.tvGaze?(this.heldPoint??=new THREE.Vector3()).set(u.tvGaze.x,u.tvGaze.z,u.tvGaze.y):null;
+        const on=held??(hunting&&u.awake?this.quarry(b,entry):null);
         if(entry.beast){
-          const hunting=u.side===1&&!acting,aware=!hunting||!!u.awake;
-          entry.beast.attend(entry,seconds,{aware,on:hunting&&aware?this.quarry(b,entry):null,dt,clip:subject.clip,at:entry.stagger*.7,reduced});
+          entry.beast.attend(entry,seconds,{aware:!hunting||!!u.awake||!!held,on,high:held?.62:undefined,dt,clip:subject.clip,at:entry.stagger*.7,reduced});
           entry.beast.pose(entry,seconds,entry.sample,reduced);
-        }
+        }else if(hunting&&b.tvCteCampaign&&(u.awake||!entry.stuffed))
+          Regard.of(entry,strawSource(kind)??kind)?.pose(entry,seconds,{on,high:held?.75:undefined,clip:subject.clip,dt,reduced});
+        if(entry.stuffed)poseStraw(entry,{held:!u.awake&&!u.dead&&(u.tvDuty??u.tvBehavior)?.mission==='wait'&&Math.hypot(u.x-u.spawnX,u.y-u.spawnY)<45,clip:subject.clip,dt,seconds,reduced});
+        if(folk[kind])poseFolk(entry,{state:subject.physical||acting?.stride!=null?null:u.tvRefuge?.at??entry.seat,seconds,
+          stride:subject.clip==='Walk'?subject.phase:null});
         if(kind==='sodan'&&u.side===0)this.sodanToolFrame(entry,u,subject,inputPose&&u===preparing&&!acting,
           charging?chargePower:null,chargeSkill,dt,seconds,scene);
         if(resolveLens&&u===chargeActor){
@@ -1341,8 +1404,9 @@ class WorldActors extends ActorMotion {
       if(inView&&!u.dead)this.visible.set(u.id,{u,body,root:entry.root,foot:entry.foot,renderFoot:entry.root.position});
     }
     this.beastBreath?.update(seconds,scene.canvas?.height);
-    poseLitterHaul(this.entries,b);
-    for(const [id,entry] of this.entries)if(!active.has(id)&&!entry.ambient){
+    poseLitterHaul(this.entries,b,this.models,seconds);
+    // Company (rebirth/act1/company.mjs) has a body and no unit.
+    for(const [id,entry] of this.entries)if(!active.has(id)&&!entry.ambient&&!entry.company){
       // A soul that has been let go thins out where it stood.
       if(entry.feedback==='soul'&&!reduced&&entry.root.visible){
         if(entry.parted===undefined){

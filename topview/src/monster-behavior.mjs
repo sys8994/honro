@@ -19,6 +19,9 @@ export function checkBehaviors(manifest,bad){
   if(rows===undefined)return;
   if(!rows||typeof rows!=='object'||Array.isArray(rows))bad('behaviors','배치별 임무를 지정하세요.');
   const ids=new Set(combatSites(manifest).map(([id])=>id));
+  // A companion may be given a post to keep (shared/runtime/allies.js).
+  const posted=([id,v])=>['npc','ally'].includes(manifest.actorSites?.[id]?.kind)&&v?.mission==='defend'&&v.anchor&&v.radius;
+  for(const row of Object.entries(rows))if(posted(row))ids.add(row[0]);
   for(const [id,v] of Object.entries(rows)){
     if(!ids.has(id)||!v||typeof v!=='object'||Array.isArray(v))bad(id,'전투 배치를 확인하세요.');
     const allowed={mission:missions,mind:minds,after:missions,trigger:triggers};
@@ -86,6 +89,8 @@ export function assignDuty(e,u,map){
   const home={...e.actorWorld(u)};
   const center=anchor?e.combat3d.toWorld(anchor.x*map.cell,anchor.y*map.cell,0,anchor.surfaceId,anchor.z+.01):home;
   u.tvDuty={mission:v.mission,home,center};
+  // The side-view chapters had their wardens roused for good; one that waits is not.
+  if(v.mission==='wait'&&u.aggroUntil>=999){u.awake=false;delete u.aggroUntil;}
 }
 
 // Quest-state duty changes (PACE 1). Evaluated in the same pass that already
@@ -158,6 +163,13 @@ function siegeWake(e,map,foes){
   }
 }
 
+// Once nobody is behind the gate any more it is only a gate. What besieged it
+// goes after the people on the road and those who walk with them.
+function gateLeft(b,foes){
+  if(!b.honroState?.flags?.['event:refuge-out'])return;
+  for(const u of foes)if(u.tvDuty?.mission==='objective'){u.tvDuty.mission='hunt';u.awake=true;u.aggroUntil=Math.max(u.aggroUntil??-1,b.round+3);}
+}
+
 export function activateDuties(e,map,allies){
   const b=e.b,foes=e.actors(1),points=allies.map(v=>e.awarenessPoint(v)),awakened=[];
   const sight=b.honroStage===1?41:22;
@@ -165,6 +177,10 @@ export function activateDuties(e,map,allies){
   ledgerAlarm(e,map,foes);
   finaleDuties(e,map,foes);
   siegeWake(e,map,foes);
+  gateLeft(b,foes);
+  // Those who are held by something, not by a place, stand as one: strike any
+  // of them and it lets go of all.
+  const freed=new Set(b.units.filter(u=>u.side===1&&u.tvBehavior?.trigger==='flag'&&u.tvBehavior.alarm&&(u.dead||u.aggroUntil>=b.round)).map(u=>u.tvBehavior.alarm));
   for(const u of foes){
     if(u.honroObjectiveTarget||u.summoned)continue;
     assignDuty(e,u,map);
@@ -174,11 +190,13 @@ export function activateDuties(e,map,allies){
     const hit=u.aggroUntil>=b.round;
     if(s.mission==='wait'){
       const trigger=v.trigger??'approach';
-      const active=hit||trigger==='flag'&&b.honroState?.flags?.[v.flag]||
+      const active=hit||trigger==='flag'&&(b.honroState?.flags?.[v.flag]||freed.has(v.alarm))||
         trigger==='approach'&&points.some(p=>dist(s.center,p)<=(v.radius??8)&&!e.sweepTerrain(eye,p,.035));
       if(!active&&!pending(u,b.round)){u.awake=false;continue;}
       s.mission=v.after??'hunt';
       s.until=b.round+1;
+      // The first of a group to stir can be spoken of (`voices` in campaign.json).
+      if(v.alarm&&b.honroState)(b.honroState.flags??={})['event:woke-'+v.alarm]??=true;
     }
     if(s.mission==='defend'){
       const r=(v.radius??8)+(s.alert?4:0);
@@ -226,7 +244,7 @@ export function dutyTarget(e,u,fallback){
   const here=e.actorWorld(u),guard=escort?e.actorWorld(anchor):s.mission==='defend'?s.center:here;
   let best=fallback,score=Infinity;
   for(const other of e.b.units){
-    if(other.side===u.side&&!other.enthrall||other.honroCivilian&&s.mission==='defend'||!e.guidanceTarget(u,other))continue;
+    if(other.side===u.side&&!other.enthrall||other.honroCivilian&&s.mission==='defend'||other.honroSheltered||!e.guidanceTarget(u,other))continue;
     const p=e.actorWorld(other),d=dist(here,p);
     const value=d+Math.abs(p.z-here.z)*(v.mind==='instinct'?1.6:.3)+
       (guard===here?0:dist(p,guard)*1.5)-(other===fallback?1.5:0);

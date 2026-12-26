@@ -37,14 +37,16 @@ function interaction(app,m){const b=app.engine.b;if(b.honroCustom)return m.lines
   const key=hs.receivers===1?'interaction.receiver.first':id===10?'interaction.receiver.second.stage10':'interaction.receiver.second';
   return scene('receiver-'+id+'-'+m.id,m.label,C.rows(key),{delivery:'dialogue'});
  }
- if(m.action==='rescue'){const first=!hs.flags['story:sodan-known'];hs.flags['story:sodan-known']=true;const meta=D.rescueMetadata[m.label];if(!meta)return V.interaction(app,m);const who=app.engine.active?.name||'설오',rows=[[who,D.values['interaction.rescue.activeActor'][who],{...meta[0]}],[m.label,D.values['interaction.rescue.testimony'][m.label],{...meta[1]}]];if(first)rows.push(...C.rows('interaction.rescue.firstDisclosure').map(([speaker,text,meta])=>[speaker==='구조한 주민'?m.label:speaker,text,meta]));return scene('rescue-'+m.target,m.label+'의 증언',rows,{delivery:'dialogue'});}
+ if(m.action==='rescue'){const first=!hs.flags['story:sodan-known'];hs.flags['story:sodan-known']=true;const meta=D.rescueMetadata[m.label];if(!meta)return V.interaction(app,m);const who=app.engine.active?.name||'설오',rows=[[who,D.values['interaction.rescue.activeActor'][who],{...meta[0]}],[m.label,D.values['interaction.rescue.testimony'][m.label],{...meta[1]}]];if(first)rows.push(...C.rows('interaction.rescue.firstDisclosure.'+m.label).map(([speaker,text,meta])=>speaker==='구조자'?[who,D.values[text][who]??D.values[text]['설오'],meta]:[speaker,text,meta]));return scene('rescue-'+m.target,m.label+'의 증언',rows,{delivery:'dialogue'});}
  return null;
 }
 const cooperation=b=>b&&!C.active(b)?V.cooperation():C.rows('10.cooperation'),cooperationDefense=b=>b&&!C.active(b)?V.cooperationDefense():C.rows('10.cooperationDefense'),finaleMidpoint=b=>b&&!C.active(b)?V.finaleMidpoint():C.rows('10.finaleMidpoint');
 function resolveDeferred(app,entry){const b=app.engine.b;if(!C.active(b))return (b.honroNarrativeRevision===1?V:G.HonroStoryContentV0).resolveDeferred(app,entry);const id=entry.lines?.[0]?.[2]?.storyId||'',hs=b.honroState;
- if(id.includes('entry-follow-7-')&&(hs.rescuedCount||0)>=3||id.includes('entry-follow-9-')&&(hs.receivers||0)>=2||id.includes('entry-follow-10-')&&hs.sodanCoop)return[];
+ const post=id.includes('entry-follow-3-')&&b.units.find(u=>u.id==='midboss-stage3');
+ if(post&&(post.dead||post.hp<=0)||id.includes('entry-follow-7-')&&(hs.rescuedCount||0)>=3||id.includes('entry-follow-9-')&&(hs.receivers||0)>=2||id.includes('entry-follow-10-')&&hs.sodanCoop)return[];
  const seals=G.HonroQuestTargets.records(b).some(t=>t.honroSeal&&!t.broken);return (entry.lines||[]).filter(r=>r[2]?.onlyWhile!=='sealsIntact'||seals);
 }
-function beforeOutcome(app,lines){return C.active(app.engine?.b)?lines:V.beforeOutcome(app,lines);}
+// Talk on the way is about what still stands there. Once it is over it stays unsaid.
+function beforeOutcome(app,lines){const b=app.engine?.b;return C.active(b)?b.honroStage>10?lines:lines.filter(l=>!l[2]?.storyId?.includes('entry-follow-')):V.beforeOutcome(app,lines);}
 G.HonroStoryContent={version,introductions,mapScenes,outros,summaries,events,ledgerPages,scene,eventLines,interaction,resolveDeferred,beforeOutcome,cooperation,cooperationDefense,finaleMidpoint};
 })(globalThis);

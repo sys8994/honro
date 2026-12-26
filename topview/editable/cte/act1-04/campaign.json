@@ -1,443 +1,821 @@
 {
+  "schemaVersion": 1,
+  "stage": 4,
+  "mapId": "act1-04-cte3",
+  "anchors": {
+    "start": [
+      49,
+      51.6
+    ],
+    "p-archer": [
+      49.8,
+      50.4
+    ],
+    "p-mage": [
+      48,
+      52
+    ],
+    "gate": [
+      52,
+      30
+    ],
+    "objective": "gate",
+    "exit": [
+      53.6,
+      15
+    ],
+    "yard": [
+      51.4,
+      41
+    ],
+    "npc-hwigyeom": [
+      54.2,
+      37.4
+    ],
+    "npc-chunrye": [
+      54,
+      32.9
+    ],
+    "guardPost": [
+      50.8,
+      37.4
+    ],
+    "refuge-1": [
+      52,
+      27
+    ],
+    "refuge-2": [
+      51.7,
+      37.6
+    ],
+    "refuge-3": [
+      50,
+      47.6
+    ],
+    "refuge-4": [
+      47.2,
+      55.4
+    ],
+    "refuge-5": [
+      46.8,
+      62.6
+    ],
+    "refuge-6": [
+      51.4,
+      67.6
+    ],
+    "refuge-fire": [
+      56.8,
+      69.4
+    ],
+    "watch": [
+      71,
+      33.6
+    ],
+    "westVantage": [
+      18.6,
+      50.6
+    ],
+    "leftLane": [
+      33.2,
+      49
+    ],
+    "rightLane": [
+      69.6,
+      50.4
+    ],
+    "cartChoke": [
+      45.2,
+      57.8
+    ],
+    "creekMouth": [
+      42,
+      39.4
+    ],
+    "siege-0": [
+      21.8,
+      31.6
+    ],
+    "siege-1": [
+      92,
+      33
+    ],
+    "siege-mid": [
+      53.4,
+      17
+    ],
+    "trace-posts": [
+      55.6,
+      28.4
+    ],
+    "trace-shoes": [
+      41,
+      64.8
+    ],
+    "supply-fire": [
+      56.8,
+      69.4
+    ],
+    "supply-jars": [
+      64.2,
+      41.6
+    ]
+  },
+  "placements": {
+    "p-archer": "p-archer",
+    "p-mage": "p-mage"
+  },
   "actorSites": {
-    "eco-gate-east-lookout": {
-      "kind": "human",
-      "level": 4,
-      "role": "E4",
-      "site": [
-        74.9,
-        53.2
-      ]
-    },
-    "eco-gate-south-approach": {
-      "kind": "hound",
-      "level": 4,
-      "role": "E2",
-      "site": [
-        20.34,
-        65.04
-      ]
-    },
-    "eco-west-flank-guard": {
-      "kind": "mourner",
-      "level": 4,
-      "role": "E3",
-      "site": [
-        35.42,
-        62.75
-      ]
-    },
     "eco-west-gate-foreguard": {
-      "kind": "hound",
-      "level": 4,
-      "role": "E1",
       "site": [
-        22.4,
-        30.95
+        26,
+        36.8
+      ],
+      "kind": "hound",
+      "role": "E1",
+      "level": 4,
+      "look": [
+        42,
+        39
       ]
     },
     "foe-0": {
-      "kind": "mourner",
-      "level": 4,
-      "role": "E1",
       "site": [
-        23.15,
-        30.6
+        22.6,
+        32
+      ],
+      "kind": "mourner",
+      "role": "E1",
+      "level": 4,
+      "look": [
+        42,
+        39
       ]
     },
     "foe-0-cluster": {
-      "kind": "mourner",
-      "level": 4,
-      "role": "E1",
       "site": [
-        21.4,
-        32.65
+        20.2,
+        29.6
+      ],
+      "kind": "mourner",
+      "role": "E1",
+      "level": 4,
+      "look": [
+        42,
+        39
       ]
     },
     "foe-1": {
-      "elite": true,
+      "site": [
+        17,
+        24.6
+      ],
       "kind": "shade",
-      "level": 5,
       "role": "E1",
-      "site": [
-        23.21,
-        27.605
-      ]
+      "level": 5,
+      "look": [
+        42,
+        39
+      ],
+      "elite": true
     },
-    "foe-1-cluster": {
-      "kind": "boar",
-      "level": 4,
-      "role": "E2",
+    "eco-west-flank-guard": {
       "site": [
-        20.55,
-        65.8
-      ]
-    },
-    "foe-2": {
-      "kind": "boar",
+        32.4,
+        60.6
+      ],
+      "kind": "human",
+      "role": "E3",
       "level": 4,
-      "role": "E2",
-      "site": [
-        19.72,
-        66.14
-      ]
-    },
-    "foe-2-cluster": {
-      "kind": "hound",
-      "level": 4,
-      "role": "E2",
-      "site": [
-        21.15,
-        65.16
-      ]
-    },
-    "foe-3": {
-      "kind": "hound",
-      "level": 4,
-      "role": "E2",
-      "site": [
-        22.05,
-        68.3
+      "look": [
+        45,
+        60
       ]
     },
     "foe-3-cluster": {
-      "kind": "mourner",
-      "level": 4,
-      "role": "E3",
       "site": [
-        34.65,
-        62.48
+        30.6,
+        63.6
+      ],
+      "kind": "human",
+      "role": "E3",
+      "level": 4,
+      "look": [
+        45,
+        60
       ]
     },
     "foe-4": {
-      "kind": "mourner",
-      "level": 4,
-      "role": "E3",
       "site": [
-        33.17,
-        63.16
+        31.4,
+        66.8
+      ],
+      "kind": "mourner",
+      "role": "E3",
+      "level": 4,
+      "look": [
+        45,
+        60
       ]
     },
     "foe-4-cluster": {
-      "kind": "hound",
-      "level": 4,
-      "role": "E3",
       "site": [
-        33.9,
-        61.1
+        34,
+        57.4
+      ],
+      "kind": "hound",
+      "role": "E3",
+      "level": 4,
+      "look": [
+        45,
+        60
+      ]
+    },
+    "eco-gate-south-approach": {
+      "site": [
+        35.8,
+        75.6
+      ],
+      "kind": "hound",
+      "role": "E2",
+      "level": 4,
+      "look": [
+        33,
+        66
+      ]
+    },
+    "foe-2-cluster": {
+      "site": [
+        37.2,
+        78.6
+      ],
+      "kind": "hound",
+      "role": "E2",
+      "level": 4,
+      "look": [
+        33,
+        66
+      ]
+    },
+    "foe-3": {
+      "site": [
+        35.4,
+        81
+      ],
+      "kind": "hound",
+      "role": "E2",
+      "level": 4,
+      "look": [
+        33,
+        66
+      ]
+    },
+    "foe-1-cluster": {
+      "site": [
+        34.2,
+        84.6
+      ],
+      "kind": "boar",
+      "role": "E2",
+      "level": 4,
+      "look": [
+        33,
+        66
+      ]
+    },
+    "foe-2": {
+      "site": [
+        36.4,
+        86
+      ],
+      "kind": "boar",
+      "role": "E2",
+      "level": 4,
+      "look": [
+        33,
+        66
+      ]
+    },
+    "eco-gate-east-lookout": {
+      "site": [
+        84.8,
+        50.4
+      ],
+      "kind": "human",
+      "role": "E4",
+      "level": 4,
+      "look": [
+        72,
+        50
       ]
     },
     "foe-5": {
-      "kind": "human",
-      "level": 4,
-      "role": "E4",
       "site": [
-        73.8,
-        50.2
+        87,
+        46.4
+      ],
+      "kind": "human",
+      "role": "E4",
+      "level": 4,
+      "look": [
+        72,
+        50
       ]
     },
     "foe-5-cluster": {
-      "kind": "human",
-      "level": 4,
-      "role": "E4",
       "site": [
-        70.95,
-        52.9
+        86.4,
+        54.4
+      ],
+      "kind": "mourner",
+      "role": "E4",
+      "level": 4,
+      "look": [
+        72,
+        50
       ]
     },
     "foe-6": {
-      "kind": "crow",
-      "level": 4,
-      "role": "E5",
       "site": [
-        82,
-        34
+        90.4,
+        38
+      ],
+      "kind": "crow",
+      "role": "E5",
+      "level": 4,
+      "look": [
+        60,
+        40
       ]
     },
     "foe-6-cluster": {
-      "kind": "crow",
-      "level": 4,
-      "role": "E5",
       "site": [
-        80.746,
-        35.148
+        92.6,
+        41.6
+      ],
+      "kind": "crow",
+      "role": "E5",
+      "level": 4,
+      "look": [
+        60,
+        40
+      ]
+    },
+    "refugee-1": {
+      "kind": "npc",
+      "role": "refugee",
+      "name": "분이 어머니",
+      "site": [
+        50.9,
+        25.6
+      ],
+      "look": [
+        52,
+        40
+      ]
+    },
+    "refugee-2": {
+      "kind": "npc",
+      "role": "refugee",
+      "name": "분이",
+      "site": [
+        52.6,
+        24.9
+      ],
+      "look": [
+        52,
+        40
+      ]
+    },
+    "refugee-3": {
+      "kind": "npc",
+      "role": "refugee",
+      "name": "물레집 할머니",
+      "site": [
+        51.3,
+        21.8
+      ],
+      "look": [
+        52,
+        40
+      ]
+    },
+    "refugee-4": {
+      "kind": "npc",
+      "role": "refugee",
+      "name": "물레집 딸",
+      "site": [
+        53.1,
+        21
+      ],
+      "look": [
+        52,
+        40
+      ]
+    },
+    "refugee-5": {
+      "kind": "npc",
+      "role": "refugee",
+      "name": "옹기장이 아버지",
+      "site": [
+        52.6,
+        17.9
+      ],
+      "look": [
+        52,
+        40
+      ]
+    },
+    "refugee-6": {
+      "kind": "npc",
+      "role": "refugee",
+      "name": "옹기장이",
+      "site": [
+        54.4,
+        17.2
+      ],
+      "look": [
+        52,
+        40
+      ]
+    },
+    "refugee-7": {
+      "kind": "npc",
+      "role": "refugee",
+      "name": "문지기 판돌",
+      "site": [
+        53.6,
+        14.2
+      ],
+      "look": [
+        52,
+        40
+      ]
+    },
+    "refugee-8": {
+      "kind": "npc",
+      "role": "refugee",
+      "name": "감나무집 댁",
+      "site": [
+        55.3,
+        13.6
+      ],
+      "look": [
+        52,
+        40
       ]
     },
     "npc-chunrye": {
       "kind": "npc",
       "role": "defense",
       "site": [
-        49,
-        14
+        54,
+        32.9
+      ],
+      "look": [
+        52,
+        40
       ]
     },
     "npc-hwigyeom": {
       "kind": "ally",
       "role": "defense",
       "site": [
+        54.2,
+        37.4
+      ],
+      "look": [
         49,
-        35
+        52
       ]
     },
     "objective": {
       "kind": "target",
       "role": "defense",
       "site": [
-        49,
-        31
+        52,
+        30
       ]
     }
   },
-  "anchors": {
-    "cartChoke": [
-      34,
-      65
+  "spawnSites": {
+    "siege-0/0": {
+      "site": [
+        21.8,
+        31.6
+      ],
+      "kind": "hound",
+      "role": "R1",
+      "level": 4
+    },
+    "siege-0/1": {
+      "site": [
+        19.2,
+        28.8
+      ],
+      "kind": "hound",
+      "role": "R1",
+      "level": 4
+    },
+    "siege-0/2": {
+      "site": [
+        16.4,
+        23.6
+      ],
+      "kind": "boar",
+      "role": "R1",
+      "level": 4
+    },
+    "siege-0/3": {
+      "site": [
+        15,
+        19.6
+      ],
+      "kind": "boar",
+      "role": "R1",
+      "level": 4
+    },
+    "siege-mid/0": {
+      "site": [
+        55.4,
+        11.2
+      ],
+      "kind": "human",
+      "role": "R2",
+      "level": 4,
+      "look": [
+        52,
+        30
+      ]
+    },
+    "siege-mid/1": {
+      "site": [
+        53.8,
+        9.4
+      ],
+      "kind": "human",
+      "role": "R2",
+      "level": 4,
+      "look": [
+        52,
+        30
+      ]
+    },
+    "siege-mid/2": {
+      "site": [
+        56.8,
+        9
+      ],
+      "kind": "mourner",
+      "role": "R2",
+      "level": 4,
+      "look": [
+        52,
+        30
+      ]
+    },
+    "siege-mid/3": {
+      "site": [
+        55.4,
+        7.2
+      ],
+      "kind": "human",
+      "role": "R2",
+      "level": 4,
+      "look": [
+        52,
+        30
+      ]
+    },
+    "siege-1/0": {
+      "site": [
+        94,
+        31.4
+      ],
+      "kind": "crow",
+      "role": "R3",
+      "level": 4,
+      "look": [
+        60,
+        40
+      ]
+    },
+    "siege-1/1": {
+      "site": [
+        96,
+        34.6
+      ],
+      "kind": "crow",
+      "role": "R3",
+      "level": 4,
+      "look": [
+        60,
+        40
+      ]
+    },
+    "siege-1/2": {
+      "site": [
+        92,
+        28.6
+      ],
+      "kind": "crow",
+      "role": "R3",
+      "level": 4,
+      "look": [
+        60,
+        40
+      ]
+    },
+    "siege-1/3": {
+      "site": [
+        95,
+        37.6
+      ],
+      "kind": "bat",
+      "role": "R3",
+      "level": 4,
+      "look": [
+        60,
+        40
+      ]
+    }
+  },
+  "behaviors": {
+    "npc-hwigyeom": {
+      "mission": "defend",
+      "anchor": "guardPost",
+      "radius": 12
+    }
+  },
+  "refuge": {
+    "gate": "gate",
+    "route": [
+      "refuge-1",
+      "refuge-2",
+      "refuge-3",
+      "refuge-4",
+      "refuge-5",
+      "refuge-6"
     ],
-    "exit": [
-      49,
-      14
-    ],
-    "gate": [
-      49,
-      31
-    ],
-    "leftLane": [
-      30,
-      50
-    ],
-    "npc-chunrye": [
-      49,
-      14
-    ],
-    "npc-hwigyeom": [
-      49,
-      35
-    ],
-    "objective": [
-      49,
-      31
-    ],
-    "p-archer": [
-      47.95,
-      57
-    ],
-    "p-mage": [
-      50.05,
-      57
-    ],
-    "rightLane": [
-      70,
-      55
-    ],
-    "siege-0": [
-      36,
-      44
-    ],
-    "siege-1": [
-      72,
-      38
-    ],
-    "siege-mid": [
-      58,
-      49
-    ],
-    "start": [
-      49,
-      57
-    ],
-    "watch": [
-      77.833,
-      39.021
-    ],
-    "westVantage": [
-      24,
-      36
-    ]
+    "fire": "refuge-fire",
+    "people": {
+      "refugee-1": {
+        "body": "folk-mother",
+        "leave": 1,
+        "pace": 2.6,
+        "delay": 0
+      },
+      "refugee-2": {
+        "body": "folk-child",
+        "leave": 1,
+        "pace": 2.6,
+        "delay": 0.35,
+        "scale": 0.68
+      },
+      "refugee-3": {
+        "body": "folk-grandmother",
+        "leave": 2,
+        "pace": 2.1,
+        "delay": 0
+      },
+      "refugee-4": {
+        "body": "folk-daughter",
+        "leave": 2,
+        "pace": 2.1,
+        "delay": 0.2
+      },
+      "refugee-5": {
+        "body": "folk-grandfather",
+        "leave": 3,
+        "pace": 2.3,
+        "delay": 0
+      },
+      "refugee-6": {
+        "body": "folk-father",
+        "leave": 3,
+        "pace": 2.3,
+        "delay": 0.45
+      },
+      "refugee-7": {
+        "body": "folk-hurt",
+        "leave": 4,
+        "pace": 2.2,
+        "delay": 0.3
+      },
+      "refugee-8": {
+        "body": "folk-aunt",
+        "leave": 4,
+        "pace": 2.2,
+        "delay": 0
+      }
+    }
   },
   "convoy": [],
-  "mapId": "act1-04-cte3",
-  "placements": {
-    "p-archer": "p-archer",
-    "p-mage": "p-mage"
-  },
+  "triggerRadii": {},
   "rest": {
+    "type": "rest",
+    "locationId": "rest-act1-04",
     "center": [
-      49,
-      87.5
+      52.2,
+      99.6
     ],
     "heading": [
       0,
       -1
     ],
-    "locationId": "rest-act1-04"
-  },
-  "schemaVersion": 1,
-  "spawnSites": {
-    "siege-0/0": {
-      "kind": "hound",
-      "level": 4,
-      "role": "R1",
-      "site": [
-        36,
-        44
+    "sockets": {
+      "campfire": [
+        52.2,
+        99.6
+      ],
+      "practice": [
+        49.1,
+        98.04
+      ],
+      "departure": [
+        55.1,
+        96.9
       ]
     },
-    "siege-0/1": {
-      "kind": "hound",
-      "level": 4,
-      "role": "R1",
-      "site": [
-        34.6,
-        45.7
+    "arrival": {
+      "stand": [
+        50.96,
+        101.1
+      ],
+      "toward": [
+        52,
+        30
       ]
     },
-    "siege-0/2": {
-      "kind": "boar",
-      "level": 4,
-      "role": "R1",
-      "site": [
-        37.4,
-        41.2
-      ]
+    "camera": {
+      "eye": [
+        52.2,
+        104.3,
+        6.4
+      ],
+      "target": [
+        52.2,
+        98.6,
+        5.55
+      ],
+      "fov": 48,
+      "portrait": {
+        "eye": [
+          52.4,
+          111.4,
+          9.2
+        ],
+        "target": [
+          52.2,
+          98.6,
+          5.2
+        ],
+        "fov": 57
+      }
     },
-    "siege-0/3": {
-      "kind": "boar",
-      "level": 4,
-      "role": "R1",
-      "site": [
-        38.1,
-        46.75
-      ]
-    },
-    "siege-1/0": {
-      "kind": "crow",
-      "level": 4,
-      "role": "R3",
-      "site": [
-        72,
-        38
-      ]
-    },
-    "siege-1/1": {
-      "kind": "crow",
-      "level": 4,
-      "role": "R3",
-      "site": [
-        70,
-        38
-      ]
-    },
-    "siege-1/2": {
-      "kind": "crow",
-      "level": 4,
-      "role": "R3",
-      "site": [
-        74,
-        38
-      ]
-    },
-    "siege-1/3": {
-      "kind": "bat",
-      "level": 4,
-      "role": "R3",
-      "site": [
-        71.5,
-        39.5
-      ]
-    },
-    "siege-mid/0": {
-      "kind": "mourner",
-      "level": 4,
-      "role": "R2",
-      "site": [
-        58,
-        49
-      ]
-    },
-    "siege-mid/1": {
-      "kind": "mourner",
-      "level": 4,
-      "role": "R2",
-      "site": [
-        56.6,
-        48
-      ]
-    },
-    "siege-mid/2": {
-      "kind": "hound",
-      "level": 4,
-      "role": "R2",
-      "site": [
-        60.1,
-        51.75
-      ]
-    },
-    "siege-mid/3": {
-      "kind": "hound",
-      "level": 4,
-      "role": "R2",
-      "site": [
-        59.5,
-        49.5
+    "departure": {
+      "route": [
+        [
+          50.59,
+          98.95
+        ],
+        [
+          51.4,
+          97.2
+        ],
+        [
+          52.3,
+          95.2
+        ],
+        [
+          52.6,
+          91
+        ],
+        [
+          52.2,
+          82.6
+        ],
+        [
+          50.4,
+          74.6
+        ],
+        [
+          47.8,
+          68.2
+        ],
+        [
+          46.6,
+          61.4
+        ],
+        [
+          47.6,
+          55.2
+        ],
+        [
+          49,
+          51.6
+        ]
       ]
     }
-  },
-  "stage": 4,
-  "triggerRadii": {},
-  "waveSites": {
-    "siege-0": [
-      [
-        36,
-        44
-      ],
-      [
-        34.6,
-        45.7
-      ],
-      [
-        37.4,
-        41.2
-      ],
-      [
-        38.1,
-        46.75
-      ]
-    ],
-    "siege-1": [
-      [
-        72,
-        38
-      ],
-      [
-        70,
-        38
-      ],
-      [
-        74,
-        38
-      ],
-      [
-        71.5,
-        39.5
-      ]
-    ],
-    "siege-mid": [
-      [
-        58,
-        49
-      ],
-      [
-        56.6,
-        48
-      ],
-      [
-        60.1,
-        51.75
-      ],
-      [
-        59.5,
-        49.5
-      ]
-    ]
   }
 }

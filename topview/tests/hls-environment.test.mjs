@@ -11,7 +11,7 @@ const state=(honroStage,round=1)=>({honroStage,round});
 const reduced={reducedMotion:{matches:true}};
 
 test('HLS uses the existing clock for entry, late rounds, and midnight',()=>{
-  for(const [stage,begin,end] of [[1,1130,1155],[2,1160,1185],[3,1190,1240]]){
+  for(const [stage,begin,end] of [[1,1130,1155],[2,310,400],[3,1000,1130]]){
     const entry=clock.entry(state(stage));
     assert.equal(clock.targetMinutes(entry,1),begin);
     assert.equal(clock.targetMinutes(entry,entry.endRound),end);
@@ -23,13 +23,13 @@ test('HLS uses the existing clock for entry, late rounds, and midnight',()=>{
     assert.notDeepEqual([start.left,start.right,start.mix],[finish.left,finish.right,finish.mix]);
   }
   const ember=state(10,12);
-  assert.equal(clock.clockText(ember),'3일차 05:45');
+  assert.equal(clock.clockText(ember),'4일차 05:45');
   assert.equal(readWorldLook(clock,reduced,ember,null,true).left.backdrop.accent,0xad5c4c);
   const scene={reducedMotion:{matches:false}};
   const battle={...state(2,8),session:'resumed'};
-  assert.equal(readWorldLook(clock,scene,battle,null,true).minutes,1185);
+  assert.equal(readWorldLook(clock,scene,battle,null,true).minutes,400);
   battle.round=1;battle.session='retry';
-  assert.equal(readWorldLook(clock,scene,battle,null,true).minutes,1160);
+  assert.equal(readWorldLook(clock,scene,battle,null,true).minutes,310);
 });
 
 test('twilight, moonrise, phase, set and cave obey the stage sky',()=>{

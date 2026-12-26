@@ -69,11 +69,9 @@ export const summit={
   shadowsTint:c(-.005,.001,.012),lightsTint:c(.000,.002,.004),outline:c(2.0,2.6,3.2),
 };
 const moods=[dusk,ember,nightfall,summit];
-export const moodCount=moods.length;
 const colors=['zenith','middle','rim','glow','ember','cloudLit','cloudShade','sunDisk','ridgeAlbedo','ridgeSun','ridgeSky'];
 
-// Linear lighting endpoints. The authored story clock chooses the phase.
-// Static daylight needs only one filtered sky, regardless of map size.
+// The day, the moon and the first light that the fields beyond the pass start from.
 export const daylight={
   ...dusk,
   sun:c(1,.91,.74),strength:6.5,direction:polar(-43,49),shadow:.91,
@@ -94,19 +92,16 @@ export const moonlight={
   fogShape:[.018,.185,0,.0021],fogPhase:[.60,.46,7],shaft:c(.082,.118,.142),exposure:1.86,
   outline:c(1.4,2.1,2.4),shadowsTint:c(-.006,.002,.007),
 };
-const dawn={...dusk,sun:c(1,.57,.33),direction:polar(22,19),skySun:polar(22,6),
+export const dawn={...dusk,sun:c(1,.57,.33),direction:polar(22,19),skySun:polar(22,6),
   strength:5.6,sky:c(.43,.38,.56),fill:3.2,exposure:1.46,fogColor:c(.26,.195,.24),fogShape:[.013,.15,0,.0016]};
 // Funeral lamps against a violet horizon, cool spray under morning sun,
 // and the low, warmer western light of the open practice valley.
-const evening={...moonlight,sun:c(.84,.75,.85),strength:4.7,direction:polar(-132,26),
+export const evening={...moonlight,sun:c(.84,.75,.85),strength:4.7,direction:polar(-132,26),
   middle:c(.089,.091,.16),rim:c(.27,.18,.16),glow:c(.52,.23,.13),skySun:polar(-132,1),
   cloudLit:c(.38,.27,.25),cloudShade:c(.075,.073,.12),starlight:.32,
   fogColor:c(.084,.092,.135),fogGlow:c(.46,.28,.21),fogShape:[.018,.146,0,.0023],
   ridgeSun:c(1.24,.68,.61),ridgeSky:c(.23,.23,.32),shaft:c(.16,.114,.106),
   shadowsTint:c(-.005,.001,.009),lightsTint:c(.017,.004,-.009),exposure:1.74};
-// The night before that. 설오 comes over the pass under its moon and camps here
-// beside a fire; the violet above is the first light he sets out in.
-const overnight={...summit,strength:5.4,fill:1.8,fogShape:evening.fogShape,farWood:evening.farWood,hollow:evening.hollow};
 export const morning={...daylight,direction:polar(48,32),skySun:polar(48,32),
   sun:c(1,.86,.63),strength:7.1,sky:c(.40,.65,.76),ground:c(.22,.31,.24),
   fogColor:c(.213,.386,.425),fogGlow:c(.75,.72,.54),fogShape:[.006,.16,0,.00086],
@@ -114,16 +109,22 @@ export const morning={...daylight,direction:polar(48,32),skySun:polar(48,32),
 const afternoon={...daylight,sun:c(1,.79,.56),direction:polar(-54,31),skySun:polar(-54,31),
   rim:c(.72,.57,.43),cloudLit:c(1.8,1.42,1.19),fogColor:c(.30,.36,.42),fogShape:[.0048,.135,0,.00078],
   sky:c(.48,.60,.74),earth:c(.115,.083,.056),strength:7,contrast:1.19,exposure:1.14};
-const palettes={inn:moods,evening:[evening,overnight],morning:[morning],day:[afternoon],vigil:[moonlight,dawn]};
+const palettes={inn:moods,day:[afternoon]},turnOfDay=1440;
+// `hours` (act1/hours.mjs) names a field's skies along its story clock, and the
+// one of the camp before it. Without them a field keeps one sky, or walks the inn's.
 // `own`: the one or two moods of a chapter that keeps its light in its own file
-// (rebirth/act2). `mood` then says how far the second one has come.
-export function createLook(profile='inn',own=null){
-  const [dusk,nightfall=dusk]=own??palettes[profile];
-  const moods=profile==='inn'?palettes.inn:[dusk,nightfall];
-  function phase(arrival,minutes){
-    if(profile==='inn')return arrival;
-    if(profile!=='vigil'||minutes==null)return 0;
-    return THREE.MathUtils.smoothstep((minutes+1440)%1440,267,345)*Number((minutes+1440)%1440<720);
+// (act2/NN.mjs), which also says how far the second one has come.
+export function createLook(profile='inn',hours=null,own=null){
+  const clock=hours?.clock.map(([at])=>at),ahead=hours?.rest?1:0;
+  const moods=hours?[...(ahead?[hours.rest]:[]),...hours.clock.map(([,mood])=>mood)]:(own??palettes[profile]).slice(),count=moods.length;
+  if(count===1)moods.push(moods[0]);
+  function phase(arrival,minutes,resting=false){
+    if(!hours)return profile==='inn'?arrival:0;
+    if(resting&&ahead)return 0;
+    if(minutes==null)return ahead;
+    let at=minutes,i=0;while(at<clock[0]-turnOfDay/2)at+=turnOfDay;
+    while(i<clock.length-1&&clock[i+1]<=at)i++;
+    return ahead+i+(i<clock.length-1?THREE.MathUtils.clamp((at-clock[i])/(clock[i+1]-clock[i]),0,1):0);
   }
   const v3=(...a)=>({value:new THREE.Vector3(...a)}),color=()=>({value:new THREE.Color()});
   const sky=Object.fromEntries(colors.map(k=>[k,color()]));
@@ -138,14 +139,16 @@ export function createLook(profile='inn',own=null){
   const light=(k,t)=>{const [a,b,f]=span(k,t);return a.map((v,i)=>{const w=b[i];return v>0&&w>0?Math.exp(Math.log(v)+(Math.log(w)-Math.log(v))*f):v+(w-v)*f;});};
   // The last glow dies in the west before the moon clears the ridge: one key
   // light hands over to the other in the dark instead of wheeling round.
-  const change=moods.length-2,handover=t=>profile!=='inn'||t<=change?-1:Math.min(1,t-change);
-  const key=t=>{const f=handover(t);return f<0?direction('direction',t):new THREE.Vector3(...moods[change+(f<.5?0:1)].direction).normalize();};
-  const strength=t=>{const f=handover(t);return mix('strength',ahead(t))*(f<0?1:Math.min(1,Math.abs(2*f-1)*1.25));};
+  // The two moods of a chapter are two places, not two hours: nothing sets there.
+  const wheels=moods.map((m,i)=>!own&&!!moods[i+1]&&m.direction.reduce((sum,v,q)=>sum+v*moods[i+1].direction[q],0)<.5);
+  const handover=t=>{const i=Math.min(moods.length-2,Math.max(0,Math.floor(t)));return wheels[i]&&t>i?Math.min(1,t-i):-1;};
+  const key=t=>{const f=handover(t);return f<0?direction('direction',t):new THREE.Vector3(...moods[Math.min(moods.length-2,Math.floor(t))+(f<.5?0:1)].direction).normalize();};
+  const strength=t=>{const f=handover(t);return mix('strength',mouth(t))*(f<0?1:Math.min(1,Math.abs(2*f-1)*1.25));};
   // Out of a cave the mouth blazes long before the ground under one's feet is lit.
-  const ahead=t=>{const [a,b,f]=span('closed',t),s=THREE.MathUtils.smoothstep;return a===b?t:t-f+(a>b?s(f,0,.24):s(f,.76,1));};
-  const closed=t=>mix('closed',ahead(t)),outside=/^(zenith|middle|rim|glow|ember|cloudLit|cloudShade|sunDisk)$/;
+  const mouth=t=>{const [a,b,f]=span('closed',t),s=THREE.MathUtils.smoothstep;return a===b?t:t-f+(a>b?s(f,0,.24):s(f,.76,1));};
+  const closed=t=>mix('closed',mouth(t)),outside=/^(zenith|middle|rim|glow|ember|cloudLit|cloudShade|sunDisk)$/;
   function apply(t){
-    for(const k of colors)sky[k].value.setRGB(...light(k,outside.test(k)?ahead(t):t));
+    for(const k of colors)sky[k].value.setRGB(...light(k,outside.test(k)?mouth(t):t));
     sky.skySun.value.copy(direction('skySun',t));
     const drift=sky.cloudShape.value.z;
     const [cover,density,high]=mix('cloudShape',t);sky.cloudShape.value.set(cover,density,drift,high);
@@ -158,5 +161,5 @@ export function createLook(profile='inn',own=null){
     fog.sunDir.value.copy(direction('direction',t));
   }
   apply(0);
-  return {sky,fog,apply,mix,closed,light,direction,key,strength,dusk,nightfall,phase,fixed:dusk===nightfall};
+  return {sky,fog,apply,mix,closed,light,direction,key,strength,phase,count};
 }

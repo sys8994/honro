@@ -211,7 +211,7 @@ export function targetFor(e:Engine,u:Unit):Unit|undefined{
  if(['escort','defend'].includes(e.stage.objective)&&b.mode==='campaign'&&b.round%2===0){
   const obj=e.unit('objective');if(obj&&!obj.dead&&Math.hypot(obj.x-u.x,obj.y-u.y)<1100)return obj;
  }
- const friendlyTargets=(b as any).honroStage?e.b.units.filter(v=>!v.dead&&v.hp>0&&(v.side===0||(v.side===2&&(v as any).honroAlly)||v.id==='objective')):e.actors(0);
+ const friendlyTargets=(b as any).honroStage?e.b.units.filter(v=>!v.dead&&v.hp>0&&(v.side===0||(v.side===2&&(v as any).honroAlly&&!(v as any).honroSheltered)||v.id==='objective')):e.actors(0);
  return friendlyTargets.sort((a,c)=>{
   const priority=(v:Unit)=>{
    const distance=Math.hypot(v.x-u.x,(v.y-u.y)*.82);

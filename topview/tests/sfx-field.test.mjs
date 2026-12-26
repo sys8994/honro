@@ -81,12 +81,12 @@ test('director consumes the staff only on first entry and respects a restored re
   globalThis.HonroTopview=product;
   t.after(()=>delete globalThis.HonroTopview);
   installCutsceneDirector(product);
-  const lines=Array.from({length:6},(_,i)=>['서술','',{rowId:'2.story:'+i}]);
+  const lines=Array.from({length:8},(_,i)=>['서술','',{rowId:'2.story:'+i}]);
   const app={scene:{world3d:true},dialogue:{lines,index:0},audio:{skills:{ui:id=>heard.push(id)}},
     engine:{b:{honroState:{},tvCteCampaign:'cte-act1',honroStage:2,units:[]},unit(){}}};
   const read=i=>{app.dialogue.index=i;product.cutscenes.display(app,lines[i]);};
-  read(4);read(4);read(3);read(4);product.cutscenes.close(app);read(4);
-  app.dialogue={lines};app.storyHistoryOpen=true;read(4);
-  app.dialogue={lines};app.storyHistoryOpen=false;read(3);read(5);
+  read(6);read(6);read(5);read(6);product.cutscenes.close(app);read(6);
+  app.dialogue={lines};app.storyHistoryOpen=true;read(6);
+  app.dialogue={lines};app.storyHistoryOpen=false;read(5);read(7);
   assert.deepEqual(heard,['staff']);
 });

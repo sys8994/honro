@@ -2,9 +2,9 @@ import {add,clamp,curve,lerp,mix,Model,noise,rng,round,smooth,square,sweep,TAU,u
 
 // Long timber that has to meet the ground where it really is: the footbridge
 // over the gorge and the woodcutters' chute.
-const ends=[[.875,.125,.112,.112],[.875,.375,.112,.112],[.875,.875,.112,.112]];
-const grey=(v,moss=0)=>mix([v,v*.985,v*.95],[v*.52,v*.66,v*.30],clamp(moss));
-const strand=(m,points,r,turns,tone)=>{
+export const ends=[[.875,.125,.112,.112],[.875,.375,.112,.112],[.875,.875,.112,.112]];
+export const grey=(v,moss=0)=>mix([v,v*.985,v*.95],[v*.52,v*.66,v*.30],clamp(moss));
+export const strand=(m,points,r,turns,tone)=>{
   const path=curve(points,.10),long=[0];for(let i=1;i<path.length;i++)long.push(long[i-1]+Math.hypot(...path[i].map((v,k)=>v-path[i-1][k])));
   for(const k of [0,1])sweep(m,'HR_thatch',path.map((p,i)=>{const a=-long[i]*turns+k*Math.PI;return [p[0]+Math.cos(a)*r*.5,p[1]+Math.sin(a)*r*.5,p[2]+Math.cos(a+1.3)*r*.35];}),{ring:round(5),size:()=>r*.62,uv:(u,l)=>[u*.3+k*.4+l*.3,l*1.2],tint:t=>{const v=tone*(.85+.25*noise(t*30,k,2));return [v,v*.95,v*.84];}});
 };

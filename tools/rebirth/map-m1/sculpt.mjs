@@ -36,7 +36,7 @@ export function nearest(line,x,y){
   return best;
 }
 // Thin plate through the hand-set points.
-function plate(points){
+export function plate(points){
   const n=points.length,N=n+3,A=Array.from({length:N},()=>new Float64Array(N+1)),phi=r2=>r2<1e-9?0:.5*r2*Math.log(r2);
   for(let i=0;i<n;i++){
     for(let j=0;j<n;j++){const dx=(points[i][0]-points[j][0])/40,dy=(points[i][1]-points[j][1])/40;A[i][j]=phi(dx*dx+dy*dy)+(i===j?.0006:0);}

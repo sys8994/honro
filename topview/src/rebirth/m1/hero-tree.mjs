@@ -27,7 +27,7 @@ const veilPars=`uniform vec4 crownFocus;
 // Old cloth: every strip hangs from its own knot. `focus` lets a crown's
 // strips open with it; without one they only leave the lens.
 export function clothMaterial(binder,focus=null){
-  const cloth=binder.material('HR_hemp').clone(),uniforms=focus??{crownFocus:{value:new Vector4()}};
+  const cloth=binder.material('HR_hemp').clone(),uniforms=focus??{crownFocus:{value:new Vector4(0,0,0,0)}};
   cloth.name='HR_strip';cloth.color.setRGB(1,1,1);cloth.userData={rbDressed:true};cloth.side=THREE.DoubleSide;cloth.roughness=1;
   cloth.customProgramCacheKey=()=>'rebirth-vow-cloth';
   cloth.onBeforeCompile=shader=>{
@@ -72,10 +72,12 @@ function card(columns,lines,grow=1){
   return g;
 }
 
-export function createTree({models,rows,map,normalMap},{binder,look,ground,at,yaw=0}){
+// Another village's tree is the same wood in another build: `scale` its size,
+// `tone` the year its leaves turned in, `share` how much of them still hangs.
+export function createTree({models,rows,map,normalMap},{binder,look,ground,at,yaw=0,scale=1,tone=[1,1,1],share=1}){
   const group=new THREE.Group(),owned=[],own=r=>{owned.push(r);return r;};group.name='REBIRTH sacred tree';
   const foot=ground.height(at[0],at[1]);
-  group.position.set(at[0],foot,at[1]);group.rotation.y=yaw;group.updateMatrixWorld(true);
+  group.position.set(at[0],foot,at[1]);group.rotation.y=yaw;group.scale.setScalar(scale);group.updateMatrixWorld(true);
   const uniforms={crownFocus:{value:new Vector4()}},small=phone();
   const patch=(material,key,change)=>{
     const inner=material.onBeforeCompile,was=material.customProgramCacheKey();
@@ -112,7 +114,7 @@ export function createTree({models,rows,map,normalMap},{binder,look,ground,at,ya
       const y=p.getY(i);if(y>1.7)continue;
       v.fromBufferAttribute(p,i);const r=Math.hypot(v.x,v.z);v.applyMatrix4(group.matrixWorld);
       const d=clamp(ground.height(v.x,v.z)-foot,-1.3,1.3)*(1-smoothstep(y,.45,1.7))*smoothstep(r,.7,1.9);
-      p.setY(i,y+d);
+      p.setY(i,y+d/scale);
     }
     p.needsUpdate=true;g.computeBoundingSphere();return g;
   }
@@ -138,7 +140,7 @@ export function createTree({models,rows,map,normalMap},{binder,look,ground,at,ya
     for(let i=0;i<count;i++){
       const r=rows.subarray(i*12,i*12+12);
       q.set(r[3],r[4],r[5],r[6]).normalize();s.setScalar(r[7]/8192);p.set(r[0]/1000,r[1]/1000,r[2]/1000);
-      m.compose(p,q,s).toArray(places.array,i*16);cells.setXY(i,(r[8]%4)*cellSize[0],(r[8]>>2)*cellSize[1]);tints.setXYZ(i,r[9]/8192,r[10]/8192,r[11]/8192);
+      m.compose(p,q,s).toArray(places.array,i*16);cells.setXY(i,(r[8]%4)*cellSize[0],(r[8]>>2)*cellSize[1]);tints.setXYZ(i,r[9]/8192*tone[0],r[10]/8192*tone[1],r[11]/8192*tone[2]);
     }
   }
   const cellUv=s=>s.replace('#include <uv_vertex>',`#include <uv_vertex>
@@ -173,11 +175,11 @@ export function createTree({models,rows,map,normalMap},{binder,look,ground,at,ya
     m.instanceMatrix=places;m.instanceColor=tints;m.count=Math.round(count*share);m.castShadow=false;m.receiveShadow=true;
     m.boundingSphere=new THREE.Sphere(new Vector3(.2,8.4,0),13.4);group.add(m);return m;
   };
-  const thin=small?.62:1,stout=small?1.18:1;
+  const thin=(small?.62:1)*share,stout=small?1.18:1;
   tiers[0].push(sprays(card(2,small?2:4,stout),thin,'crown'));
   tiers[1].push(sprays(card(2,small?1:2,stout),thin,'crown'));
-  tiers[2].push(sprays(card(1,1,1.36),.52,'crown'));
-  const shade=sprays(card(1,2,1.03),small?.6:1,'crown shade');shade.castShadow=true;shade.receiveShadow=false;shade.layers.set(propShadowLayer);shade.customDepthMaterial=leafDepth;
+  tiers[2].push(sprays(card(1,1,1.36),.52*share,'crown'));
+  const shade=sprays(card(1,2,1.03),(small?.6:1)*share,'crown shade');shade.castShadow=true;shade.receiveShadow=false;shade.layers.set(propShadowLayer);shade.customDepthMaterial=leafDepth;
 
   // --------------------------------------------------------------- cloth
   const cloth=own(clothMaterial(binder,uniforms));
@@ -188,7 +190,7 @@ export function createTree({models,rows,map,normalMap},{binder,look,ground,at,ya
 
   // -------------------------------------------------------------- litter
   const bed=own(new THREE.MeshStandardMaterial({name:'RB_foliage_zelkova_bed',map,normalMap,roughness:.9,metalness:0}));
-  bed.normalScale.set(.6,-.6);bed.userData.rbDressed=true;foliageMaterial(bed,{sway:0,thin:[.3,.2,.1],cutoff:.36,key:'zelkova-bed'});
+  bed.color.setRGB(...tone);bed.normalScale.set(.6,-.6);bed.userData.rbDressed=true;foliageMaterial(bed,{sway:0,thin:[.3,.2,.1],cutoff:.36,key:'zelkova-bed'});
   const carpet=(()=>{
     const spots=[],beds=small?30:52;
     for(let k=0;k<beds;k++){
@@ -205,7 +207,7 @@ export function createTree({models,rows,map,normalMap},{binder,look,ground,at,ya
     for(let i=0;i<seed.length;i++)seed[i]=seeded(i,9,433);
     g.setAttribute('position',new THREE.Float32BufferAttribute([-.5,-.5,.08,.5,-.5,.08,.5,.5,-.02,-.5,.5,-.02],3));g.setAttribute('uv',new THREE.Float32BufferAttribute([0,1,1,1,1,0,0,0],2));g.setIndex([0,1,2,0,2,3]);
     g.setAttribute('seed',new THREE.InstancedBufferAttribute(seed,4));g.instanceCount=total;
-    const m=own(new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{...wind,...uniforms,leaf:{value:map},air:look.fog.fogColor,glow:look.fog.fogGlow,sunDir:look.fog.sunDir},vertexShader:`
+    const m=own(new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{...wind,...uniforms,leaf:{value:map},tone:{value:new Vector3(...tone)},air:look.fog.fogColor,glow:look.fog.fogGlow,sunDir:look.fog.sunDir},vertexShader:`
       ${veilPars}uniform vec4 rbWind;attribute vec4 seed;varying vec2 vAt;varying float vLight;uniform vec3 sunDir;
       void main(){
         float a=seed.x*6.2832,r=sqrt(seed.y)*8.6,top=4.6+7.8*seed.z*(1.-.35*seed.y),pace=.42+.30*seed.w,span=top/pace+4.;
@@ -222,8 +224,8 @@ export function createTree({models,rows,map,normalMap},{binder,look,ground,at,ya
         vec3 n=turn*vec3(0.,0.,1.),look=normalize(world-cameraPosition);
         vLight=.42+.58*abs(dot(n,sunDir))+1.5*pow(max(0.,dot(look,sunDir)),4.);
         gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
-      }`,fragmentShader:`varying vec2 vAt;varying float vLight;uniform sampler2D leaf;uniform vec3 air,glow;
-      void main(){vec4 c=texture2D(leaf,vAt);if(c.a<.4)discard;gl_FragColor=vec4(c.rgb*(air*2.6+glow*1.5)*vLight,1.);}`}));
+      }`,fragmentShader:`varying vec2 vAt;varying float vLight;uniform sampler2D leaf;uniform vec3 air,glow,tone;
+      void main(){vec4 c=texture2D(leaf,vAt);if(c.a<.4)discard;gl_FragColor=vec4(c.rgb*tone*(air*2.6+glow*1.5)*vLight,1.);}`}));
     const leaves=finish(new THREE.Mesh(g,m),'falling leaves');leaves.frustumCulled=false;group.add(leaves);return leaves;
   })();
 

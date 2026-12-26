@@ -50,9 +50,9 @@ export default [
   ]},
   {id:'19-5',source:'19.beats.old-soul',beats:[
     {at:0,shot:shot([old],1,{cut:true,view:crowd}),gate:2},
-    {at:1,shot:shot([past(3)],1.2,{near:6,cut:true}),acts:[act(past(3),spot(30,40,8),'pointFar',0,{hold:true})]},
+    {at:1,shot:shot([past(3)],1.2,{near:6,cut:true}),acts:[act(past(3),spot(30,40,8),'pointFar',0,{still:true})]},
     {at:2,shot:shot([old],1,{cut:true,view:crowd}),gate:2.4,
-      acts:[act(past(1),spot(84,30,6),'pointFar',0,{hold:true}),act(past(2),spot(40,80,2),'pointFar',0,{hold:true}),act(past(3),spot(30,40,8),'pointFar',0,{hold:true}),act(past(4),spot(60,12,20),'pointFar',0,{hold:true}),act(past(5),spot(92,66,0),'pointFar',0,{hold:true})]},
+      acts:[act(past(1),spot(84,30,6),'pointFar',0,{still:true}),act(past(2),spot(40,80,2),'pointFar',0,{still:true}),act(past(3),spot(30,40,8),'pointFar',0,{still:true}),act(past(4),spot(60,12,20),'pointFar',0,{still:true}),act(past(5),spot(92,66,0),'pointFar',0,{still:true})]},
     {at:3,shot:shot([occultist],1.24,{near:6,cut:true})},
     {at:4,shot:shot([mage],1.2,{near:7,cut:true}),acts:[act(mage,old,'inspect')]},
   ]},
@@ -60,7 +60,7 @@ export default [
     {at:0,shot:shot([mark],1,{cut:true,view:letters}),gate:1.6},
     {at:2,shot:shot([knight],1.2,{near:7,cut:true}),acts:[act(knight,mark,'inspect')]},
     {at:3,shot:shot([occultist,old],1.04,{near:9,cut:true}),acts:[act(occultist,old,'reach')]},
-    {at:4,shot:shot([old],1,{cut:true,view:crowd}),gate:3.4,acts:[act(past(1),spot(84,30,6),'pointFar',0,{hold:true}),act(past(4),spot(60,12,20),'pointFar',0,{hold:true})]},
+    {at:4,shot:shot([old],1,{cut:true,view:crowd}),gate:3.4,acts:[act(past(1),spot(84,30,6),'pointFar',0,{still:true}),act(past(4),spot(60,12,20),'pointFar',0,{still:true})]},
   ]},
   {id:'19-7',source:'19.outro',beats:[
     {at:0,shot:shot([mansu],1.2,{near:7,cut:true}),gate:1.4},

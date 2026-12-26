@@ -476,13 +476,14 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(layout.innkeeper)models.push('jumo');
       const beasts=layout.rest.departure?firstBeasts(packet.campaign.manifest,
         (x,y)=>spatial.support(x,y,Infinity,p=>p.landable&&p.kind!=='water')):[];
-      models.push(...beasts.map(row=>row.kind));
+      models.push(...beasts.map(row=>row.kind),...rebirth?.pass?.campers?.()??[]);
       await Promise.all(models.map(kind=>actorLibrary.ensure(kind)));
       if(!isCurrent()||disposed)return null;
       mounted?.releaseWorld(true);restView?.release(true);
       activate();
       const group=new THREE.Group(),sky=createSky();
-      const actors=actorLibrary.create(group,terrain,projection);
+      const actors=actorLibrary.create(group,terrain,projection,rebirth?.kit);
+      rebirth?.pass?.gather?.(actors,true);
       const battle={honroStage:map.meta.stage,round:1};
       // Lamps and logs as the waiting battle left them, or all as first found.
       const waiting=globalThis.HonroApp?.profile?.honroBattle;
@@ -729,7 +730,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.actorGroup=new THREE.Group();
       world.add(this.actorGroup);
       this.sky=createSky();
-      this.actors3d=actorLibrary.create(this.actorGroup,terrain,projection);
+      this.actors3d=actorLibrary.create(this.actorGroup,terrain,projection,rebirth?.kit);
+      rebirth?.pass?.gather?.(this.actors3d,false);
       this.marks3d=new WorldMarks(world,terrain,spatial);
       if(map.meta.map3||map.meta.cteCampaign)this.cutsceneArt=createCutsceneArt(world,map,terrain,propsReport.placed,gateModel,propCutawayMaterial);
       this.diagnostics=new WorldBattleDiagnostics(world,packet);
@@ -1850,6 +1852,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       rebirth?.pass?.update(b,paused?0:effectDt,camera,app,paused);
       propsReport.updateCamera?.(camera,h);
       propsReport.animateMounts?.(time,0,0,this.scenery?.field.broken);
+      rebirth?.kit?.update(camera,this.scenery?.field.broken);
       // The target view changes before the lens has moved. On both legs
       // of the blend keep the whole body until the camera reaches it.
       const subject=this.artilleryPose?.focusActor??(e.canAct()&&this.artilleryTransition?.focusActor);

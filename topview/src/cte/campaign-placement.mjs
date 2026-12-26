@@ -1,5 +1,6 @@
 import {authored as registry} from './campaign-pilot.mjs';
 import {checkBehaviors} from '../monster-behavior.mjs';
+import {readRefuge} from './refuge.mjs';
 import {cteRuntimeMap} from './map.mjs';
 import {buildWorldCollision} from '../world3d-collision.mjs';
 import {stances} from '../resting-stance.mjs';
@@ -49,7 +50,7 @@ export function cteCampaignMap(packet,manifest,index) {
   for(const id of required)anchor(id);
   if(!manifest.placements['p-archer'])bad('p-archer','설오 출발 소켓이 없습니다.');
   for(const id of Object.values(manifest.placements))anchor(id);
-  const readSites=rows=>Object.fromEntries(Object.entries(rows).map(([id,{site,look,kind,role,elite,level,name,scale,altitudeAt,airOffset=1.8,stance}])=>{
+  const readSites=rows=>Object.fromEntries(Object.entries(rows).map(([id,{site,look,kind,role,elite,level,name,scale,body,altitudeAt,airOffset=1.8,stance}])=>{
     if(typeof role!=='string'||!role||kind!==undefined&&typeof kind!=='string')
       bad(id,'기존 배우의 종류와 그룹 ID를 지정하세요.');
     // MONSTER-CORE: every monster site authors its own level (elite = one level higher).
@@ -62,17 +63,20 @@ export function cteCampaignMap(packet,manifest,index) {
     if(altitudeAt&&(!Number.isFinite(airOffset)||airOffset<.5||airOffset>8))bad(id,'비행 높이 오프셋을 확인하세요.');
     const at=authored(site,id);
     // What it has its mind on when the battle opens: the body starts out facing that.
-    let heading;
+    // A third number is a height: the head stays up on that point until it wakes.
+    let heading,gaze;
     if(look!==undefined){
-      const dx=pointPair(look)?(look[0]-ox)/m-at.x:NaN,dy=pointPair(look)?(look[1]-oy)/m-at.y:NaN,away=Math.hypot(dx,dy);
+      const spot=Array.isArray(look)&&look.length===3&&Number.isFinite(look[2])?look.slice(0,2):look;
+      if(spot!==look)gaze={x:look[0],y:look[1],z:look[2]};
+      const dx=pointPair(spot)?(spot[0]-ox)/m-at.x:NaN,dy=pointPair(spot)?(spot[1]-oy)/m-at.y:NaN,away=Math.hypot(dx,dy);
       if(!(away*m>=.3))bad(id,'바라보는 곳을 자리에서 떨어진 월드 XY로 지정하세요.');
       heading={x:dx/away,y:dy/away};
     }
-    return [id,{...at,kind,role,...(heading?{heading}:null),...(elite?{elite}:null),...(monster?{level}:null),...(name?{name}:null),...(scale?{scale}:null),...(stance?{stance}:null),...(altitudeAt?{airZ:anchor(altitudeAt).z+airOffset}:null)}];
+    return [id,{...at,kind,role,...(heading?{heading}:null),...(gaze?{gaze}:null),...(elite?{elite}:null),...(monster?{level}:null),...(name?{name}:null),...(scale?{scale}:null),...(body?{body}:null),...(stance?{stance}:null),...(altitudeAt?{airZ:anchor(altitudeAt).z+airOffset}:null)}];
   }));
   const legacy=({x,y,z,surfaceId})=>({x:x*map.cell,y:y*map.cell,z,surfaceId});
   const convoy=(manifest.convoy??[]).map((site,index)=>legacy(authored(site,`convoy/${index}`)));
-  const campaign={unitsPerMeter:map.cell/m};
+  const campaign={unitsPerMeter:map.cell/m,origin:[ox,oy]};
   const crossings=Object.fromEntries(packet.cte.links.filter(link=>link.kind==='bridge')
     .map(({id,start,end})=>[id,[start,end].map(([x,y])=>legacy({x:(x-ox)/m,y:(y-oy)/m}))]));
   const crossingMarkers=Object.fromEntries(Object.entries(manifest.crossingMarkers??{}).map(([id,{bridge,reverse}])=>{
@@ -101,16 +105,35 @@ export function cteCampaignMap(packet,manifest,index) {
   }
   const triggerRadii=manifest.triggerRadii??{};
   for(const [id,round] of Object.entries(manifest.eventRounds??{})){
-    if(stage!==2||!escortEvents.includes(id)||!Number.isInteger(round)||round<1||round>30)
+    if(stage===2&&!escortEvents.includes(id)||!Number.isInteger(round)||round<1||round>30)
       bad(id,'증원 턴은 1~30의 정수로 지정하세요.');
   }
   for(const [id,radius] of Object.entries(triggerRadii)){
     anchor(id);
     if(!Number.isFinite(radius)||radius<=0||radius>8)bad(id,'이벤트 반경을 미터로 지정하세요.');
   }
+  const refuge=readRefuge(manifest,{anchor,bad});
+  // A place the party has to see before it can know the rest of its errand:
+  // the event told there, and what to call the way to it. Whoever comes in by
+  // another way (`also`) has seen it just the same.
+  const approach=manifest.approach;
+  if(approach){
+    for(const id of [approach.anchor,...(approach.also??[])])anchor(id);
+    if(!/^[a-z][a-z0-9-]*$/.test(approach.event??'')||!approach.name||!approach.note||!(approach.radius>0&&approach.radius<=12))
+      bad('approach','먼저 다가갈 사건 ID, 이름, 안내와 12 m 이하의 반경을 지정하세요.');
+  }
+  // Who holds a captive: only their own keepers have to be drawn off before
+  // anybody can untie him. Any kind of foe may keep watch.
+  const guards=manifest.guards;
+  for(const [id,rows] of Object.entries(guards??{}))
+    if(!manifest.actorSites[id]||!Array.isArray(rows)||rows.some(v=>!manifest.actorSites[v]?.level))bad(id,'붙잡힌 사람과 곁을 지키는 몬스터 배치를 지정하세요.');
+  // What is said on the way when something has happened: event id -> its condition.
+  const voices=manifest.voices;
+  for(const [id,when] of Object.entries(voices??{}))
+    if(!/^[a-z][a-z0-9-]*$/.test(id)||!when||typeof when!=='object'||!Object.keys(when).length)bad(id,'말이 나올 사건 ID와 조건을 지정하세요.');
   const questDestination=manifest.questDestination;
   if(questDestination)anchor(questDestination.id);
   return {...map,behaviors:manifest.behaviors,vanish:manifest.vanish,questDestination,meta:{...map.meta,cteCampaign:true},anchors,placements:{...manifest.placements},
-    actorSites:readSites(manifest.actorSites),spawnSites:readSites(manifest.spawnSites),convoy,waveSites,crossingMarkers,
+    actorSites:readSites(manifest.actorSites),spawnSites:readSites(manifest.spawnSites),convoy,waveSites,crossingMarkers,...(refuge&&{refuge}),...(approach&&{approach}),...(guards&&{guards}),...(voices&&{voices}),
     campaignPlacement:{...campaign,triggerRadii,eventRounds:manifest.eventRounds??{}}};
 }

@@ -26,6 +26,8 @@ const book={
   HR_ash:['props','RB_rock_soot'],
   HR_mud:['inn','RB_plaster_mud'],
   HR_hemp:['inn','RB_cloth_hemp',m=>{m.color.setRGB(.92,.89,.82);m.side=THREE.DoubleSide;}],
+  HR_onggi:['inn','RB_ceramic_onggi'],
+  HR_flame:['inn','RB_cloth_hemp',m=>{m.map=m.normalMap=m.roughnessMap=null;m.color.setRGB(0,0,0);m.emissive.setRGB(3.4,1.5,.42);}],
 };
 const named=set=>{const out=new Map();set?.scene?.traverse(o=>{for(const m of o.isMesh?[].concat(o.material):[])if(!out.has(m.name))out.set(m.name,m);});return out;};
 

@@ -16,8 +16,10 @@ test('P4A: four cataracts step down through their own pools to the ritual basin'
   const levels=Object.fromEntries(source.water.map(w=>[w.id,w.level]));
   assert.deepEqual(['sky-tarn','pot-pool','hanging-pool','upper-pool','deep-receiver'].map(id=>levels[id]),[88,54,26,15,0]);
   const falls=packet.falls.map(f=>f.id);
-  for(const id of ['sky-tarn','pot-pool','hanging-pool','upper-pool','deep-receiver'])
+  for(const id of ['sky-tarn','pot-pool','hanging-pool','upper-pool'])
     assert.ok(falls.some(f=>f.startsWith('flow-'+id+'-')),id);
+  // The basin itself spills on into the gorge one walks up along.
+  assert.ok(packet.hydrology.outlets.some(o=>o.from==='deep-receiver'&&o.to==='gorge-run'));
   assert.ok(falls.includes(packet.campaign.grotto.fallId)&&falls.includes('waterfall-window'));
   assert.deepEqual(packet.hydrology?.diagnostics??[],[]);
 });

@@ -987,6 +987,35 @@ test('a slow display cannot skip an HPX run stop or turn while physical time is 
   assert.ok(stillTurning.visualYaw>0&&stillTurning.visualYaw<Math.PI/2);
 });
 
+test('someone the story walks through a talk takes steps while the battle clock stands still',async()=>{
+  const {e,owner,target}=fixture('A01',{passive:0});
+  const at=u=>e.worldBodies.get(u).position,here={...at(owner)};
+  e.placeWorldActor(owner,{xyz:{...here,x:here.x+.4},afoot:true});
+  near(e.worldBodies.motionState(owner).stroll,.4);
+  e.placeWorldActor(owner,{xyz:here},true);
+  near(e.worldBodies.motionState(owner).stroll,.4);
+  assert.equal(e.worldBodies.motionState(target)?.stroll??0,0);
+
+  const manifest=JSON.parse(await readFile(new URL('../assets/characters3d/manifest.json',import.meta.url),'utf8'));
+  const motion=new ActorMotion(manifest),projection={forward:(x,y)=>({x,y})};
+  const hpx={time:3,tick:90,ground:{},gait:0,velocity:xyz(0,0,0),locomoting:false},u={id:'walker',side:2,tvHeading:{x:0,y:1}};
+  const talk=(seconds,gait,strolling)=>motion.player(u,'seolo',projection,0,false,null,null,112.5,{hpx,time:3,clock:3+seconds,gait,strolling,yaw:0});
+  assert.equal(talk(0,0,false).clip,'Idle');
+  const clips=[];
+  for(let i=1;i<=30;i++)clips.push(talk(i*.05,i*.05*1.7,true).clip);
+  assert.equal(clips[0],'Start');
+  assert.equal(clips.at(-1),'Walk');
+  // She comes to rest and breathes on, still under the same card.
+  assert.match(talk(1.6,30*.05*1.7,false).clip,/^Stop/);
+  const rest=[2.6,2.9].map(t=>talk(t,30*.05*1.7,false));
+  assert.deepEqual(rest.map(r=>r.clip),['Idle','Idle']);
+  assert.notEqual(rest[0].phase,rest[1].phase);
+
+  const beast={id:'beast',side:1,tvHeading:{x:0,y:1}},walk=strolling=>motion.creature(beast,'warden',projection,0,null,null,{hpx,time:3,clock:3,gait:.35,strolling});
+  assert.equal(walk(false).clip,'Idle');
+  assert.equal(walk(true).clip,'Walk');
+});
+
 test('the four authored gaits cross a shared strike and keep cadence tied to paid HPX travel',async()=>{
   const manifest=JSON.parse(await readFile(new URL('../assets/characters3d/manifest.json',import.meta.url),'utf8'));
   const projection={forward:(x,y)=>({x,y})};

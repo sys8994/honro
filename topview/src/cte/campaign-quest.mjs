@@ -10,7 +10,7 @@ export function buildQuestPlan(stage,map,source) {
     return journeyQuestPlan(steps,id=>!!(map.anchors[id]?.surfaceId??map.actorSites[id]?.surfaceId),`CTE ${stage}장 / campaign.json`);
   }
   const socket=id=>map.placements[id]??(map.anchors[id]?id:undefined);
-  const actors=chapter.units.map(u=>({...u,socket:socket(u.id),support:map.actorSites[u.id]?.surfaceId}));
+  const actors=chapter.units.map(u=>({...u,name:map.actorSites[u.id]?.name??u.name,socket:socket(u.id),support:map.actorSites[u.id]?.surfaceId}));
   const markers=chapter.markers.map(m=>({...m,socket:socket(m.id),
     ...(stage===5&&m.action==='ritual'?{actionName:'물길 비틀기',areaName:'물길진',performer:chapter.units.find(u=>u.side===0&&u.cls===ritualClass)?.name??'담허'}:{})}));
   const objects=chapter.terrains.filter(t=>(t.properties?.honroSeal||t.properties?.honroBinding)&&
@@ -61,9 +61,11 @@ export function buildQuestPlan(stage,map,source) {
     }
     case 'bierboss':countSeals(2);break;
   }
-  const field={actors,markers,objects,anchors:map.anchors,labels:{exit:stage===1?'고개 끝 능선':undefined},
-    events:witness?[{id:witness.id,name:actors.find(u=>u.id==='npc-woodcutter').name,socket:witness.id,radius:map.campaignPlacement.triggerRadii.witness??2.4,
-      completion:witnessCompletion}]:[]};
+  const field={actors,markers,objects,anchors:map.anchors,refuge:map.refuge,labels:{exit:stage===1?'고개 끝 능선':undefined},
+    approach:map.approach?.event,
+    events:[...(witness?[{id:witness.id,name:actors.find(u=>u.id==='npc-woodcutter').name,socket:witness.id,radius:map.campaignPlacement.triggerRadii.witness??2.4,
+      completion:witnessCompletion}]:[]),
+      ...(map.approach?[{id:map.approach.event,name:map.approach.name,note:map.approach.note,socket:map.approach.anchor,radius:map.approach.radius,completion:'event:'+map.approach.event}]:[])]};
   let phases;
   try{phases=campaignQuestConditions(map.questDestination?{...contract,destination:map.questDestination}:contract,field,settle,protectionTurns);}
   catch(error){fail(error.message);}

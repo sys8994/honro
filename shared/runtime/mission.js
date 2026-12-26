@@ -120,7 +120,7 @@ function tick(app,dt){
  }
  // Once started, only leaving the array (or losing the holder) releases it.
  // grounded() includes velocity: a small hit used to cancel it before any movement.
- if(st.id===5){const ritual=hs.ritual,veil=G.HonroQuestTargets.records(b).find(t=>t.id==='waterfall-veil'),cleat=G.HonroQuestTargets.records(b).find(t=>t.id==='cliff-cleat'),marker=b.honroMarkers.find(m=>m.id==='receiver-5'),holder=ritual?.holderId?e.unit(ritual.holderId):null;const valid=!!ritual?.active&&!!holder&&!holder.dead&&holder.hp>0&&holder.cls===WATER_RITUAL_CLASS&&!!marker&&Math.abs(holder.x-marker.x)<=125&&Math.abs(holder.y-marker.y)<=80&&(!(b.tvMap3||b.tvCteCampaign)||G.HonroTopview.atGroundSite(b,holder,marker,150));if(cleat?.broken){if(ritual)ritual.active=false;hs.waterfallSight=true;if(veil&&!G.HonroStage5Waterfall?.active(b)&&!veil.broken){veil.broken=true;b.sceneVersion++;}if(marker)marker.collected=true;}else if(valid){hs.waterfallSight=true;if(veil&&!G.HonroStage5Waterfall?.active(b)&&!veil.broken){veil.broken=true;b.sceneVersion++;}}else{if(ritual?.active){ritual.active=false;app.event(G.HonroStage5Waterfall?.active(b)?'담허가 물길진에서 벗어나 물길이 닫혔다.':'담허가 받이진에서 벗어나 물틈이 다시 닫혔다.',{kind:'narration',source:'ritual-released'});}hs.waterfallSight=false;if(veil?.broken&&!G.HonroStage5Waterfall?.active(b)){veil.broken=false;b.sceneVersion++;}}G.HonroStage5WaterGeometry?.setOpen(b,!!hs.waterfallSight);}
+ if(st.id===5){const ritual=hs.ritual,veil=G.HonroQuestTargets.records(b).find(t=>t.id==='waterfall-veil'),cleat=G.HonroQuestTargets.records(b).find(t=>t.id==='cliff-cleat'),marker=b.honroMarkers.find(m=>m.id==='receiver-5'),holder=ritual?.holderId?e.unit(ritual.holderId):null;const valid=!!ritual?.active&&!!holder&&!holder.dead&&holder.hp>0&&holder.cls===WATER_RITUAL_CLASS&&!!marker&&G.HonroInteractions.onSeal(b,holder,marker);if(cleat?.broken){if(ritual)ritual.active=false;hs.waterfallSight=true;if(veil&&!G.HonroStage5Waterfall?.active(b)&&!veil.broken){veil.broken=true;b.sceneVersion++;}if(marker)marker.collected=true;}else if(valid){hs.waterfallSight=true;if(veil&&!G.HonroStage5Waterfall?.active(b)&&!veil.broken){veil.broken=true;b.sceneVersion++;}}else{if(ritual?.active){ritual.active=false;app.event(G.HonroStage5Waterfall?.active(b)?'담허가 물길진에서 벗어나 물길이 닫혔다.':'담허가 받이진에서 벗어나 물틈이 다시 닫혔다.',{kind:'narration',source:'ritual-released'});}hs.waterfallSight=false;if(veil?.broken&&!G.HonroStage5Waterfall?.active(b)){veil.broken=false;b.sceneVersion++;}}G.HonroStage5WaterGeometry?.setOpen(b,!!hs.waterfallSight);}
  const obj=e.unit('objective');
  if(st.objective==='rescue'&&obj&&!obj.dead){
    const contact=u=>b.tvMap3||b.tvCteCampaign?G.HonroTopview.atGroundSite(b,u,{x:obj.x,y:obj.y-obj.h/2},205,obj):Math.hypot(u.x-obj.x,u.y-obj.y)<205;
@@ -128,7 +128,7 @@ function tick(app,dt){
    if(hs.rescuePending&&!hs.rescued){const rescuer=heroes.find(contact);if(rescuer)G.HonroObjectiveContributions?.interact(b,'rescue-carrier',rescuer);hs.rescued=true;
     // Stage 6 (2026-12-16): Nowi takes the front shafts. The litter is hauled, never self-propelled.
     const bearer=b.honroTopview&&st.id===6&&e.unit('ally-ropeguard');
-    if(bearer&&!bearer.dead&&bearer.hp>0){bearer.allyOriginalRole??=bearer.allyRole;bearer.allyRole='porter';app.event('노위가 들것 앞채를 쥐고 일어섰다. 운반대가 일행을 따라 움직인다.',{kind:'narration',source:'refugee-following'});}
+    if(bearer&&!bearer.dead&&bearer.hp>0){bearer.allyOriginalRole??=bearer.allyRole;bearer.allyRole='porter';app.event('노위가 들것 앞채를 쥐고 일어섰다. 이제 들것이 일행을 따라 움직인다.',{kind:'narration',source:'refugee-following'});}
     else app.event('뒤처진 피란민이 일행을 따라오기 시작한다.',{kind:'narration',source:'refugee-following'});}
    if(hs.rescued&&b.honroTopview&&b.phase!=='ally'){G.HonroTopview.guideCarrier(e,obj,heroes,dt);}
    else if(hs.rescued&&b.honroTopview&&st.id===6)G.HonroTopview.towLitter?.(e);
@@ -138,11 +138,13 @@ function tick(app,dt){
    hs.lastRitualRound=b.round;hs.lastRound=b.round;
    if(st.objective==='ritual'){const k=heroes.find(u=>u.cls==='knight'),altar=b.honroMarkers.find(m=>m.type==='shrine');if(k&&altar&&!G.HonroQuestTargets.records(b).some(t=>t.honroSeal&&!t.broken)&&Math.hypot(k.x-altar.x,k.y-altar.y)<330){hs.hold++;app.event(hs.hold>=st.holdRounds?'왕문이 열렸다.':'왕문 의식 · '+hs.hold+'/'+st.holdRounds,hs.hold>=st.holdRounds?{kind:'narration',source:'royal-gate-open'}:{});}}
  }
- const progress=st.objective==='overwatch'?((b.tvMap3||b.tvCteCampaign)?obj?.tvConvoyStep||0:obj?.x||0):st.objective==='escort'?Math.max(lead.x,obj?.x||0):lead.x;
+ // On a road of the map's own, how far one has come is the last of its points gone by.
+ const onRoad=(b.tvMap3||b.tvCteCampaign)&&obj&&!obj.dead;
+ const progress=st.objective==='overwatch'?(b.tvMap3||b.tvCteCampaign?obj?.tvConvoyStep||0:obj?.x||0):st.objective==='rescue'&&onRoad?G.HonroTopview.convoyLeg(e,obj):st.objective==='escort'?Math.max(lead.x,obj?.x||0):lead.x;
  G.HonroEncounters.update(app,dt,{progress,height,broken:G.HonroQuestTargets.records(b).filter(t=>t.honroSeal&&t.broken).length,collected:b.honroMarkers.filter(m=>m.type==='relic'&&m.collected).length});
  reinforceHold(app,boundary);
- // Stage 2: once both scripted waves have arrived, a road with no foe near the bier is clear; ridge stragglers no longer stall the procession.
- const roadClear=st.objective==='overwatch'&&b.honroTopview&&b.tvCteCampaign&&st.id===2&&obj&&['road-pressure','sniper-seen'].every(id=>hs.flags?.['event:'+id])&&!!G.HonroTopview.convoyRoadClear?.(e,obj);
+ // Stage 2: once every scripted wave has arrived, a road with no foe near the bier is clear; ridge stragglers no longer stall the procession.
+ const roadClear=st.objective==='overwatch'&&b.honroTopview&&b.tvCteCampaign&&st.id===2&&obj&&['road-pressure','sniper-seen','last-flight'].every(id=>hs.flags?.['event:'+id])&&!!G.HonroTopview.convoyRoadClear?.(e,obj);
  if(st.objective==='overwatch'&&obj&&!obj.dead&&(roadClear||!e.alive(1).length&&!G.HonroEncounters.pending(b))&&!b.projectiles.length){if(b.honroTopview)G.HonroTopview.escortAdvance(e,obj,dt*(roadClear?320:180));else{obj.x=Math.min(b.honroEscortGoalX,obj.x+dt*180);obj.y=G.HonroWorld.top(b,obj.x,obj.y);}}
  if(st.id===10){finale(app);G.HonroSodanWithdrawal.tick(app,dt);}
  if(st.objective==='arrival'&&G.HonroObjectives.woodcutterHeard(b)){const exit=G.HonroTopview?.questArrival?.(b)||b.honroMarkers.find(m=>m.type==='exit')||b.honroMapAnchors?.exit||{x:b.width-180},atExit=u=>b.honroTopview?G.HonroTopview.atExit(b,u,exit):u.x>=exit.x-120,arrived=heroes.filter(atExit);if(arrived.length)G.HonroObjectiveContributions?.arrive(b,'arrival',[arrived.find(u=>u.id===b.active)||arrived[0]],atExit);}

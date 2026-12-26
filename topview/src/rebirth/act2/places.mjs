@@ -19,6 +19,9 @@ export const variants={
   'thick-tree':{file:'thick-tree',without:['arrow']},'thick-tree-arrow':{file:'thick-tree'},
   // The same stone, high over a path: its foot 4.6 m up, chain to a tall roof.
   'hung-rock-high':{file:'hung-rock',move:{body:[0,4.6,0],chain:[0,13.2,0]},stretch:{chain:3.1}},
+  'sent-lamp-out':{file:'sent-lamp',without:['flame']},
+  // The clappers were taken out and laid in a row under the bells they came from.
+  'bell-rack-mute':{file:'bell-rack',without:['inside']},'bell-rack-tongued':{file:'bell-rack',without:['tongues']},
   'sluice-gate-closed':{file:'sluice-gate'},'sluice-gate-open':{file:'sluice-gate',move:{gate:[0,2.55,0]}},
 };
 // Projected size in CSS pixels below which the next tier takes over.

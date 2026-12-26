@@ -9,7 +9,7 @@ const light={anchor:turn,eye:[-7,2.4,2],look:[20,.6,3.6],fov:52,to:{eye:[-3,1.6,
 const under={anchor:mouth,eye:[-7.4,2.2,1.5],look:[13.6,-2.6,5.6],fov:62,to:{eye:[-2.6,1.6,1.5],look:[13.6,-2.8,7],fov:58},over:12};
 // They come out with a hand over their eyes; the dark is behind them.
 const back={anchor:mouth,eye:[7.2,2.5,1.7],look:[-5,-.4,0],fov:48,to:{eye:[5.2,1.9,1.55],look:[-5,-.4,-.1],fov:44},over:9};
-const dazzled=[mason,son,okbun,child,mansu,pupil].map(who=>act(who,out,'shade',0,{hold:true}));
+const dazzled=[mason,son,okbun,child,mansu,pupil].map(who=>act(who,out,'shade',0,{still:true}));
 // Nothing of the house is left but what was stone.
 const site={anchor:anchor('trace-hearth'),eye:[-5.6,-5.4,2.7],look:[1.4,2.6,.4],fov:48,to:{eye:[-4.4,-4.4,2.3],look:[1.2,2.6,.4],fov:44},over:10};
 const trunk={anchor:tree,eye:[6.4,8.6,1.6],look:[-.6,-3,6.2],fov:62,to:{eye:[5.4,7.4,1.5],look:[-.6,-3,4.4],fov:54},over:11};
@@ -43,7 +43,7 @@ export default [
   {id:'20-5',source:'20.beats.tree',beats:[
     {at:0,shot:shot([mason],1,{cut:true,view:site}),gate:2.4},
     {at:1,shot:shot([son],1,{cut:true,view:trunk}),gate:3},
-    {at:2,shot:shot([tree],1,{cut:true,view:arms}),acts:[act(mason,trunkCore,'embrace',0,{hold:true}),act(son,trunkCore,'embrace',0,{hold:true})],gate:4},
+    {at:2,shot:shot([tree],1,{cut:true,view:arms}),acts:[act(mason,trunkCore,'embrace',0,{still:true}),act(son,trunkCore,'embrace',0,{still:true})],gate:4},
     {at:3,shot:shot([knight],1.24,{near:6,cut:true})},
     {at:4,shot:shot([mansu,pupil],1.18,{near:7,cut:true}),gate:2.4},
     {at:5,shot:shot([mansu],1,{cut:true,view:site}),walk:[walk(child,anchor('trace-hearth'))],gate:5},

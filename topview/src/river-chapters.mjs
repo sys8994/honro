@@ -1,60 +1,30 @@
-// Keep the original row metadata for staging, the journal and saved dialogue cursors.
+// The names two chapters by the water give their places and their field notices.
+// What people say, the goal and the guide are in shared/data/narrative-current.json.
 const river = {
   2:{
     title:'강 건너 상여길',
-    markers:{'marker-0':'북안 능선','marker-1':'남안 상여길','marker-3':'버들다리 너머 운구로','marker-5':'동쪽 여울 둥지'},
-    events:{'procession-seen':'남안의 상여가 나루 쪽으로 움직인다.','sniper-seen':'까마귀 떼가 여울을 가로질러 북안의 설오를 노린다.','right-cliff':'동쪽 여울의 새들이 날개를 펴고 강으로 나선다.'}
+    markers:{'marker-0':'서쪽 등성이','marker-1':'상여길','marker-3':'버들다리 너머 상여길','marker-5':'바위문 아래 여울'},
+    events:{'procession-seen':'강 건너 상여가 나루 쪽으로 움직인다.','sniper-seen':'까마귀 떼가 여울을 가로질러 서쪽 등성이를 노린다.','right-cliff':'나루 쪽 솔숲에서 짐승 소리가 난다.'}
   },
   5:{
     title:'폭포 틈의 한 발',
-    goal:'담허로 물길을 열고 낙수 뒤 주박목 파괴',
-    guide:'담허로 물길진을 유지하며 낙수 뒤 주박목을 파괴하세요. 담허가 진을 떠나면 물길이 닫힙니다. 파괴 뒤 적 행동이 두 번 끝날 때까지 일행을 보호하세요.',
-    story:{
-      3:'서쪽 물굽이에 물길진이 남아 있군. 내가 여기서 낙수를 둘로 갈라 놓겠네.',
-      4:'발을 떼면 물이 다시 합쳐질 걸세. 물길이 열린 동안 주박목을 부숴 주게. 그 옆에 걸린 실은 건드리지 말고!',
-      5:'알겠어요. 낙수가 갈라지면 실은 건드리지 않고 주박목만 부술게요.'},
-    markers:{'marker-3':'맞은편 물굽이','marker-5':'두 낙수 사이의 동굴','habitat-5-1':'서쪽 솔숲 새 둥지'},
-    events:{'pine-flight-warning':'서쪽 솔숲에서 날갯짓이 가까워진다.','pine-flight':'솔숲의 까마귀가 물가로 날아든다.'}
+    markers:{'marker-3':'건너편 물가','marker-5':'폭포 뒤 동굴','habitat-5-1':'서쪽 솔숲 새 둥지'},
+    events:{'lower-beasts-warning':'골짜기 아래에서 개 짖는 소리가 올라온다.','pine-flight-warning':'폭포 위 솔숲에서 날갯짓이 가까워진다.','pine-flight':'까마귀 떼가 폭포를 넘어 내려온다.'}
   }
 };
-function revise(content,id){
-  if(!content)return;
-  const spec=river[id];
-  if(spec.goal)content.goal=spec.goal;
-  if(spec.guide)content.guide=spec.guide;
-  for(const key of ['story','outro'])for(const [index,line] of Object.entries(spec[key]||{})){
-    if(content[key]?.[index])content[key][index][1]=line;
-  }
-  if(id===5&&content.storySummary)content.storySummary=content.storySummary.replace('낙수를 비튼','낙수를 둘로 가른');
-}
 export function installRiverStory(){
   const G=globalThis;
-  for(const [key,spec] of Object.entries(river)){
-    const id=Number(key);
-    revise(G.HonroNarrativeCatalogue.data.stages[id],id);
-    const stage=G.HONRO_CONTENT.stages[id-1];stage.name=spec.title;revise(stage,id);
-  }
-  const catalogue=G.HonroNarrativeCatalogue.data;
-  const eventLines={
-    '2.events.sniper-seen':['까마귀가 물 위를 돌아 이쪽 강둑으로 옵니다!','상여 앞은 우리가 버틸 만하네. 자네 자리부터 지키게!'],
-    '2.events.right-cliff':['동쪽 여울에서도 날갯짓이 들리네! 나루에 닿을 때까지 저쪽을 맡아 주게!'],
-    '5.lower-beasts.intactHolding':['물길진으로 산개가 달려옵니다! 제가 놈들을 쏠 테니 물살만 붙들어 주십시오!'],
-    '5.lower-beasts.intactNotHolding':['물가 길로 산개가 달려옵니다! 진에 닿기 전에 막겠습니다!'],
-    '5.lower-beasts.broken':['주박목은 끊었습니다! 이제 물굽이를 돌아오는 산개만 막겠습니다!']
-  };
-  for(const [key,lines] of Object.entries(eventLines))for(const [i,line] of lines.entries()){
-    const row=catalogue.scenes[key][i];row[1]=line;
-  }
-  G.HonroStage5Waterfall.guide=river[5].guide;
+  for(const [id,spec] of Object.entries(river))G.HONRO_CONTENT.stages[id-1].name=spec.title;
+  G.HonroStage5Waterfall.guide=G.HonroNarrativeCatalogue.data.stages[5].guide;
 }
 export function riverLocations(b,space){
   const id=b.honroStage,spec=river[id];
   if(!spec)return;
-  revise(b.honroNarrativeContent,id);
-  if(b.honroMap?.stage2LayeredRoad)b.honroMap.stage2LayeredRoad.guide=spec.guide;
   for(const m of b.honroMarkers)if(spec.markers[m.id])m.label=spec.markers[m.id];
   for(const ev of b.honroEvents)if(spec.events[ev.id])ev.text=spec.events[ev.id];
   if(id!==5)return;
+  // What an arrow has just done is told before what comes next.
+  b.honroEvents.sort((x,y)=>(y.id==='bell')-(x.id==='bell'));
   if(space.map.meta.map3||space.map.meta.cteCampaign)return; // The same ritual flag drives the XYZ curtain.
   // Closed, the whole front face has current. Open, a single concave contour
   // runs down both sides and joins upstream, behind the visible target.

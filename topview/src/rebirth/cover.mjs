@@ -4,9 +4,11 @@ import {fbm,seeded} from './ground.mjs';
 import {foliageMaterial} from './foliage.mjs';
 import {dressMaterial} from './props.mjs';
 import {grassKinds,grassMaterial,grassPatch} from './grass.mjs';
+import {cropKinds,cropMaterial,cropPatch,isCrop} from './act1/crops.mjs';
 
 const {smoothstep,clamp,lerp}=THREE.MathUtils;
-const near=9,far=52,cell=6,herbs=26;
+export const far=52;
+const near=9,cell=6,herbs=26;
 
 async function slim(root,pictures){
   const sources=new Set();
@@ -39,7 +41,7 @@ export function loadModels(name){
 export function createCover(models,ground,packet,spatial,{spring}={}){
   const group=new THREE.Group();group.name='REBIRTH cover';
   const kinds=[...models.keys()].filter(k=>models.get(k)[0]&&!k.startsWith('grass_'));
-  const blades=grassKinds.flatMap(k=>[k+'_0',k+'_1',k+'_2']);
+  const blades=[...grassKinds,...cropKinds].flatMap(k=>[k+'_0',k+'_1',k+'_2']);
   const pick=(prefix,r)=>{const list=kinds.filter(k=>k.startsWith(prefix));return list[Math.min(list.length-1,(r*list.length)|0)];};
   const cells=new Map(),matrix=new THREE.Matrix4(),q=new THREE.Quaternion(),lean=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0),n=new THREE.Vector3(),scale=new THREE.Vector3(),at=new THREE.Vector3();
   const [px0,py0,px1,py1]=ground.play;
@@ -91,6 +93,15 @@ export function createCover(models,ground,packet,spatial,{spring}={}){
       if(top?.kind!=='ground')continue;
       if(ground.free(x,y)<=0)h=top.z;
     }
+    // Sown ground carries its own rows and nothing else.
+    const sown=field&&n.y>.94&&road>.5&&ground.crop(x,y);
+    if(sown){
+      const cx=x0+(i+.5)*spacing+(r0-.5)*.05,cy=y0+(j+.5)*spacing+(r1-.5)*.05;
+      put(sown.kind+'_'+((r2*3)|0),cx,cy,.90+.22*r3,(r1-.5)*.35+(r2>.5?Math.PI:0),ground.height(cx,cy),.95);
+      continue;
+    }
+    // The banks between two fields are kept mown.
+    const mown=field&&ground.crop(x,y)?.poly!=null;
     // Trodden soil keeps only what the wind has brought.
     const wear=soil*(1-.35*r3),bare=Math.max(stone,steep*.8);
     const lush=clamp((1-wear*1.35)*(1-bare*.9),0,1);
@@ -109,12 +120,12 @@ export function createCover(models,ground,packet,spatial,{spring}={}){
     const growth=lush*(.30+.70*smoothstep(open,.12,.62))*(.35+.95*smoothstep(clump,.30,.58));
     if(brink>.25&&seeded(i,j,112)<brink*.8){
       const outward=seeded(i,j,113);
-      put((outward>.55?'tall_':'meadow_')+((r2*3)|0),x,y,.8+.55*r3,yaw,h,.55);
+      put((mown?'turf_':outward>.55?'tall_':'meadow_')+((r2*3)|0),x,y,mown?.62+.4*r3:.8+.55*r3,yaw,h,.55);
       if(outward<.34)put(pick(outward<.10?'fernlet':outward<.18?'moss':'pebbles',r0),x,y,1+1.1*r3,yaw,h,1);
     }else if(seeded(i,j,109)<growth*1.25){
       const rise=smoothstep(drift,.42,.66)*smoothstep(growth,.35,.85)*(1-.6*damp);
       const step=seeded(i,j,110)*.5+rise;
-      const kind=step>1.18?'tall':step>.52?'meadow':'turf';
+      const kind=mown?(step>1.3?'meadow':'turf'):step>1.18?'tall':step>.52?'meadow':'turf';
       put(kind+'_'+((r2*3)|0),x,y,(.72+.5*r3)*(.7+.3*Math.min(1,growth*1.4)),yaw,h,.9);
     }else if(lush>.30&&seeded(i,j,114)<.24+.38*lush)put('turf_'+((r2*3)|0),x,y,.46+.26*r3,yaw,h,1);
     const litter=seeded(i,j,107),trees=1-open;
@@ -157,7 +168,8 @@ export function createCover(models,ground,packet,spatial,{spring}={}){
     }
     return own;
   };
-  const grass=grassMaterial(far),solids=new Map();
+  const grass=grassMaterial(far),sowings=new Map(),solids=new Map();
+  const sowing=kind=>sowings.get(kind)??sowings.set(kind,cropMaterial(kind,far)).get(kind);
   // Small stones lie in the light of the road; keep them near its own tone.
   const hard=source=>{
     let own=solids.get(source);
@@ -170,8 +182,8 @@ export function createCover(models,ground,packet,spatial,{spring}={}){
   for(const [kind,total] of totals)batches.set(kind,[0,1].map(level=>{
     const blade=blades.includes(kind),wood=!blade&&!/^RB_foliage/.test(models.get(kind)[0][0].material.name),[name,variant]=kind.split('_');
     const capacity=Math.min(total,level?(blade?5200:2200):900);
-    const geometry=blade?grassPatch(name,level,+variant):(models.get(kind)[level]?.[0]??models.get(kind)[0][0]).geometry;
-    const mesh=new THREE.InstancedMesh(geometry,blade?grass:(wood?hard:leafy)(models.get(kind)[0][0].material),capacity);
+    const geometry=isCrop(name)?cropPatch(name,level,+variant):blade?grassPatch(name,level,+variant):(models.get(kind)[level]?.[0]??models.get(kind)[0][0]).geometry;
+    const mesh=new THREE.InstancedMesh(geometry,isCrop(name)?sowing(name):blade?grass:(wood?hard:leafy)(models.get(kind)[0][0].material),capacity);
     streams.set(mesh,{rows:[],used:0,dirty:false});
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.count=0;mesh.visible=false;mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.castShadow=false;mesh.raycast=()=>{};
@@ -225,6 +237,6 @@ export function createCover(models,ground,packet,spatial,{spring}={}){
   }
   return {group,update,stats:()=>({total:count,shown}),dispose(){
     for(const levels of batches.values())for(const mesh of levels){mesh.dispose();mesh.geometry.dispose();}
-    for(const m of leaves.values())m.dispose();grass.dispose();for(const m of solids.values())m.dispose();
+    for(const m of leaves.values())m.dispose();grass.dispose();for(const m of sowings.values())m.dispose();for(const m of solids.values())m.dispose();
   }};
 }

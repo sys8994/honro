@@ -119,28 +119,29 @@ test('X6 tactical arm stops before embedded rock and the cave roof; structural r
   }
 });
 
-test('06 native engine uses the full campaign field, including the actual cave roof and two high banks',async()=>{
+test('06 native engine uses the full campaign field: under and over the arch, both rims and the climb between',async()=>{
   const {gunzipSync}=await import('node:zlib'),{readFile}=await import('node:fs/promises');
   const {cteCampaignMap}=await import('../src/cte/campaign-placement.mjs');
   const {buildWorldCollision}=await import('../src/world3d-collision.mjs');
-  const {tacticalCutawayTarget}=await import('../src/world3d-camera-cutaway.mjs');
   const data=JSON.parse(gunzipSync(await readFile(new URL('../data/cte-act1-06-world3d.json.gz',import.meta.url))));
   const index=buildWorldCollision(data),map=cteCampaignMap(data,data.campaign.manifest,index);
   const world=createWorldCombat(map,data,index),space=terrainSpace(map,world),m=world.movement;
   const Engine=spatialEngine(C,space,{},world),runtime={Engine,space,world};
+  const spot=(name,height)=>m.surfaceAt(...data.campaign.manifest.anchors[name],height);
   assert.equal(world.collision,index);
-  const low=m.surfaceAt(29,26,14),upper=m.surfaceAt(29,26);
+  // The gravel beside the spring, and the back of the rock that spans the gorge above it.
+  const low=m.surfaceAt(49.8,17.2,6),upper=m.surfaceAt(49.8,17.2);
+  assert.ok(upper.surfaceId==='wind-window'&&upper.z-low.z>12);
   const {e,b,hero,foe}=fixture(low,upper,runtime);
-  assert.deepEqual([b.width,b.height],[16425,11250]);
+  assert.deepEqual([b.width,b.height],[12600,14400]);
   Object.assign(b,{mode:'campaign',honroTopview:1,honroStage:6,tvCteMapId:data.cte.mapId,
     tvCteCampaign:'cte-act1',tvElevationRevision:data.elevationRevision,tvCteBindingRevision:data.campaign.bindingRevision});
   const restore=state=>JSON.parse(JSON.stringify(state));
   const save=restore(b),resumed=new Engine(save,()=>{});
   assert.ok(gap(resumed.actorWorld(resumed.unit(hero.id)),low)<.005);
-  assert.equal(tacticalCutawayTarget(index,{x:29,y:32,z:26},low,1.75,.24),null,'the cave roof stays opaque');
   const {tacticalArmReach}=await import('../src/world3d-camera-cutaway.mjs');
-  assert.ok(tacticalArmReach(index,{...low,z:low.z+.35},{x:29,y:32,z:26})<1,'the arm stays under the actual cave roof');
-  const pitch=78,power=.8,skill='A01',hp=foe.hp;
+  assert.ok(tacticalArmReach(index,{...low,z:low.z+.35},{x:49.8,y:17.4,z:30})<1,'the arm stays under the arch');
+  const pitch=80,power=.8,skill='A01',hp=foe.hp;
   const prediction=e.predict(hero,C.SKILLS[skill],0,power,undefined,true,false,pitch);
   let hit;
   e.onWorldContact=(projectile,contact)=>{if(!hit&&contact.terrain)hit=contact;};
@@ -149,10 +150,18 @@ test('06 native engine uses the full campaign field, including the actual cave r
   assert.ok(hit?.xyz&&hit.xyz.z<upper.z&&hit.xyz.z>low.z+1);
   assert.ok(gap(hit.xyz,prediction.firstContact.xyz)<1e-5);
   assert.equal(foe.hp,hp);
-  const bank=fixture(m.surfaceAt(54,23),m.surfaceAt(76,23),runtime);
+
+  // From rim to rim over the arch: nobody has to go down into the gorge for it.
+  for(const [a,z] of [['archWest','archEast'],['archEast','archWest']]){
+    const over=m.route(spot(a),spot(z),.2);
+    assert.ok(over.points?.length&&over.cost<45&&over.points.every(p=>p.z>12),a+' → '+z);
+  }
+  // And from the gravel through the shallows to the spring.
+  assert.ok(m.route(spot('objective'),spot('supply-spring'),.2).points?.length);
+  // The stream lies between these two: the way there leads over the stone bridge.
+  const bank=fixture(spot('climb'),spot('descentFoot'),runtime);
   const {e:ai,foe:u}=bank;
   u.moveLeft=u.maxMove;
-  assert.ok(Math.abs(ai.actorWorld(u).z-ai.actorWorld(bank.hero).z)<.75);
   let guided=false;
   const original=ai.walkRouteSteps;
   ai.walkRouteSteps=function*(...args){guided||=args[5];return yield* original.apply(this,args);};
@@ -163,16 +172,16 @@ test('06 native engine uses the full campaign field, including the actual cave r
 
   // A bounded plan ending inside the motor's arrival radius must not
   // spend successive slices replanning an already reached point.
-  const lip=fixture(m.surfaceAt(54,23),m.surfaceAt(36.739,41.262),runtime);
+  const lip=fixture(spot('archEast'),spot('archWest'),runtime);
   lip.foe.moveLeft=lip.foe.maxMove;
   if(lip.e.beginWorldEnemyMove(lip.foe,lip.hero,1,false)){
     const from=lip.e.walkOrigin(lip.foe),end=lip.foe.tvPath.at(-1);
     assert.ok(Math.hypot(end.x-from.x,end.y-from.y)>3||Math.abs(end.z-from.z)>.06);
   }
 
-  // Check pursuit on two reachable banks with little difference in Z.
-  // Only physical approach matters, not the path selected by the motor.
-  const lower=fixture(m.surfaceAt(46,62),m.surfaceAt(79.25,60.75),runtime);
+  // Pursuit up the ledge road. Only physical approach matters, not the path
+  // selected by the motor.
+  const lower=fixture(spot('climb'),spot('hairpin'),runtime);
   const near=()=>gap(lower.e.actorWorld(lower.foe),lower.e.actorWorld(lower.hero))<3;
   for(let i=0;i<2000&&!near();i++){
     const {e,foe,hero}=lower;
@@ -208,7 +217,7 @@ test('06 native engine uses the full campaign field, including the actual cave r
     product.guideCarrier(convoy,cart,[{x:at.x+(goal.x-at.x)*k,y:at.y+(goal.y-at.y)*k+cart.h/2,h:cart.h}],1/30);
     assert.equal(convoy.b.honroState.litterHauler,'ally-ropeguard');
     widest=Math.max(widest,gapOf());
-    crossed||=cart.tvCteSupport?.surfaceId==='lower-stone-bridge';
+    crossed||=cart.tvCteSupport?.surfaceId==='slab-bridge';
     if(product.litterArrived(convoy,cart))break;
     if(x!==cart.x||y!==cart.y)continue;
     if(!stopped&&Math.hypot(nowi.x-mid.x,nowi.y-nowi.h/2-mid.y)<(LITTER_WARDEN_STOP+.3)*scale){

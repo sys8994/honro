@@ -660,6 +660,7 @@ function cinematic(app,shot){
     cinematicGroups(ui,true);
     host=section('ui1-cinematic story-overlay');host.setAttribute('role','region');host.setAttribute('aria-label','장면 자막');ui.battle.append(host);
   }
+  host.toggleAttribute('data-silent',!!shot.silent);
   const presentation=section('dialogue-presentation');
   const panel=section('story-scene dialogue-scene'),copy=section('story-copy');
   panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');

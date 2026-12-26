@@ -79,10 +79,18 @@ test('the moving bier carries two emissive lamps with actual nearby lights',()=>
   dispose();assert.equal(root.children.length,0);
 });
 
-test('chapter clock advances continuously from twilight through the funeral',async()=>{
+test('chapter clock runs forward through two days and nights without a step back',async()=>{
   const {stages}=JSON.parse(await readFile(new URL('../../shared/data/timeline.json',import.meta.url)));
-  assert.equal(stages[1].start,'18:50');assert.equal(stages[2].start,'19:20');
-  assert(stages[1].end<stages[2].start&&stages[2].end<stages[3].start);
+  assert.equal(stages[1].start,'18:50');assert.equal(stages[2].start,'05:10');
+  const at=(day,time)=>{const [h,m]=time.split(':').map(Number);return day*1440+h*60+m;};
+  let before=0;
+  for(let id=1;id<=10;id++){
+    const {day,start,end,outro}=stages[id],from=at(day,start);
+    let to=at(day,end);if(to<from)to+=1440;
+    assert(from>before&&to>from,`${id}장 시각`);
+    before=to;
+    if(outro){let close=at(day,outro);if(close<from)close+=1440;assert(close>=to,`${id}장 맺음`);before=close;}
+  }
 });
 
 test('rest departure opens a chooser only for a resumable saved battle',async()=>{

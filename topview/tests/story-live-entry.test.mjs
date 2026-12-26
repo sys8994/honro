@@ -154,16 +154,21 @@ test('canonical CTE01 composes one live destination line and enters play without
   assert.equal(g.HonroObjectives.entry(app,{interlude:false}).length,1,'Authoring metadata, not a copied row hash, owns this presentation');
 });
 
-test('2D, other chapters, practice, custom and entries without the live destination retain their guide',()=>{
+test('only 2D, practice and custom fields follow the opening with a guide page',()=>{
   const {g,app,b}=fresh();
-  const expectGuide=()=>{const rows=g.HonroObjectives.entry(app,{interlude:false});assert(rows.some(row=>row[2]?.kind==='guide'));};
-  expectGuide();
-  canonicalCte(g,app);b.mode='practice';app.training=true;expectGuide();
-  b.mode='campaign';app.training=false;b.honroCustom=true;expectGuide();b.honroCustom=false;
-  g.HonroTopview.world3d=false;expectGuide();g.HonroTopview.world3d=true;
-  app.stage={...app.stage,story:[]};expectGuide();
-  const second=fresh(2);
-  assert(second.g.HonroObjectives.entry(second.app,{interlude:false}).some(row=>row[2]?.kind==='guide'));
+  const guided=(h={g,app})=>h.g.HonroObjectives.entry(h.app,{interlude:false}).some(row=>row[2]?.kind==='guide');
+  assert(guided());
+  canonicalCte(g,app);b.mode='practice';app.training=true;assert(guided());
+  b.mode='campaign';app.training=false;b.honroCustom=true;assert(guided());b.honroCustom=false;
+  g.HonroTopview.world3d=false;assert(guided());g.HonroTopview.world3d=true;
+  // On the act's own field the road, the people and the target line say it.
+  assert(!guided());
+  app.stage={...app.stage,story:[]};assert(!guided());
+  const second=fresh(2),story=second.app.stage.story.map(row=>row[2].rowId);
+  assert(guided(second));
+  canonicalCte(second.g,second.app);
+  assert(!guided(second));
+  assert.deepEqual(plain(second.g.HonroObjectives.entry(second.app,{interlude:false}).map(row=>row[2]?.rowId).filter(id=>story.includes(id))),plain(story));
 });
 
 test('a blocking exit reader frames the exit but never writes a battle cursor',()=>{

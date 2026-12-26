@@ -5,7 +5,7 @@ const aiming=new WeakMap();
  * Turn schedule: heroes -> summons -> allied NPCs -> enemies. */
 function attach(app,e){const b=e.b,baseTransition=e.completeTeamTransition.bind(e),baseTick=e.tick.bind(e);
  recoverFixedRescueTargets(e);
- e.completeTeamTransition=function(){if(e.checkEnd())return;const hs=b.honroState;const list=b.units.filter(u=>u.honroAlly&&!u.dead&&u.hp>0&&u.allyRole!=='channeler');if(b.honroStage===2&&list.length&&!list.some(u=>u.allyRole==='porter')){const bearer=list.find(u=>u.allyRole==='guard')||list[0];bearer.allyOriginalRole??=bearer.allyRole;bearer.allyRole='porter';app.event('남은 호위가 상여채를 이어받았다.',{kind:'narration',source:'escort-handoff'});}if(b.side===0&&list.length&&hs.allyDoneRound!==b.round){hs.allyDoneRound=b.round;hs.allyQueue={ids:list.map(u=>u.id),index:0,returnActive:b.active,phase:'begin',elapsed:0,started:false};b.phase='ally';b.turnAge=0;e.emit('save');return;}if(b.side===0&&b.honroStage===2&&!list.length){const car=e.unit('objective'),nearHero=e.heroesAlive().find(u=>car&&Math.hypot(u.x-car.x,u.y-car.y)<820),clear=!e.alive(1).length;if(car&&(nearHero||clear)&&b.honroTopview){G.HonroTopview.escortAdvance(e,car,clear?420:240);}
+ e.completeTeamTransition=function(){if(e.checkEnd())return;const hs=b.honroState;const list=b.units.filter(u=>u.honroAlly&&!u.dead&&u.hp>0&&!resting(b,u));if(b.honroStage===2&&list.length&&!list.some(u=>u.allyRole==='porter')){const bearer=list.find(u=>u.allyRole==='guard')||list[0];bearer.allyOriginalRole??=bearer.allyRole;bearer.allyRole='porter';app.event('남은 호위가 상여채를 이어받았다.',{kind:'narration',source:'escort-handoff'});}if(b.side===0&&list.length&&hs.allyDoneRound!==b.round){hs.allyDoneRound=b.round;hs.allyQueue={ids:list.map(u=>u.id),index:0,returnActive:b.active,phase:'begin',elapsed:0,started:false};b.phase='ally';b.turnAge=0;e.emit('save');return;}if(b.side===0&&b.honroStage===2&&!list.length){const car=e.unit('objective'),nearHero=e.heroesAlive().find(u=>car&&Math.hypot(u.x-car.x,u.y-car.y)<820),clear=!e.alive(1).length;if(car&&(nearHero||clear)&&b.honroTopview){G.HonroTopview.escortAdvance(e,car,clear?420:240);}
 else if(car&&(nearHero||clear)){const block=b.terrain.find(t=>t.honroBlocker&&!t.broken&&t.x>car.x-35&&t.x<car.x+720);const lead=nearHero?.x??car.x+900;car.x=Math.max(car.x,Math.min(car.x+(clear?420:240),lead+180,block?block.x-105:(b.honroEscortGoalX??b.width-180)));car.y=W.top(b,car.x,car.y);}}baseTransition();};
  e.onAllyActorExpire=(u,action)=>{
   if(action.state==='flight')e.expireAutomatedShot(u,action);
@@ -53,10 +53,12 @@ function* safeAllyAimSteps(e,u,skill,target){
 }
 function* allyShot(e,u,skill,targets){for(const target of targets){const aim=yield* safeAllyAimSteps(e,u,skill,target);if(aim)return{aim,targetId:target.id};}return null;}
 function log(e,u,action,target){const b=e.b;b.honroCounters.allyActions++;b.honroState.combatLog.push({round:b.round,actor:u.id,action,target});b.honroState.combatLog=b.honroState.combatLog.slice(-120);}
-function eligible(u){return u?.honroAlly&&!u.dead&&u.hp>0&&!u.eaterCapturedBy&&u.allyRole!=='channeler';}
+// People being led out (topview/src/cte/refuge.mjs) only take a turn while they are on the road.
+const resting=(b,u)=>u.allyRole==='channeler'||u.allyRole==='refugee'&&!!G.HonroTopview?.refugeResting?.(b,u);
+function eligible(b,u){return u?.honroAlly&&!u.dead&&u.hp>0&&!u.eaterCapturedBy&&!resting(b,u);}
 
 function initializeTurn(e,q){
- const b=e.b,pending=q.ids.slice(q.index).map(id=>e.unit(id)).filter(eligible);
+ const b=e.b,pending=q.ids.slice(q.index).map(id=>e.unit(id)).filter(u=>eligible(b,u));
  for(const u of pending)u.actionPolicy??=W.allyActionPolicy?.(u.id)??'group';
  const groups=e.automatedGroups(pending,true);
  q.ids=q.ids.slice(0,q.index).concat(groups.flatMap(g=>g.members));
@@ -108,7 +110,7 @@ function tick(app,e,dt,transition){
  for(let i=0;i<t.actions.length;i++){
   const index=(t.next+i)%t.actions.length,action=t.actions[index],u=e.unit(action.owner);
   if(action.state==='done')continue;
-  if(!eligible(u)&&action.state!=='flight'){finishActor(e,q,u,action);continue;}
+  if(!eligible(b,u)&&action.state!=='flight'){finishActor(e,q,u,action);continue;}
   const state=q.actors[action.owner];
   e.planForActor(u,()=>stepActor(app,e,u,state,action,dt));
   if(e.groupPlanningState(u)==='waiting')waiting??=index;
@@ -131,6 +133,12 @@ function tick(app,e,dt,transition){
 function stepActor(app,e,u,q,action,dt){
  const b=e.b,hs=b.honroState;
  q.elapsed+=dt;
+ if(u.allyRole==='refugee'){
+  if(q.phase==='begin'){q.phase='move';q.elapsed=0;}
+  if(q.phase==='move'&&(G.HonroTopview.refugeTurn(e,u,q,dt)||q.elapsed>8)){q.phase='after';q.elapsed=0;e.cancelAutomatedMotion(u);}
+  if(q.phase==='after'&&q.elapsed>=.2)finishActor(e,hs.allyQueue,u,action);
+  return;
+ }
  // Engine.fireFor emits a save after committing the shot. The role log can
  // still be pending at that save boundary.
  if(action.state==='flight'&&q.phase==='act'){
@@ -141,9 +149,14 @@ function stepActor(app,e,u,q,action,dt){
   q.phase='move';q.elapsed=0;q.started=false;const support=u.allyRole==='daoist'||u.allyRole==='medium';C.setMovementBudget(u,u.allyRole==='guard'?1400:support?1250:1180);u.walkSpeed=u.allyRole==='guard'?700:support?630:560;u.focus=u.maxFocus=180;
   const own=coalition(e),hero=e.heroesAlive().sort((a,c)=>c.x-a.x)[0],car=e.unit('objective'),foes=e.actors(1);
   const escort=u.tvBehavior?.mission==='escort'&&car&&!car.dead;
+  // A guard stays by those he guards. He meets what comes within reach of them,
+  // or of the post he was given, and does not run down the rest of the valley.
+  const within=u.allyRole==='guard'?G.HonroTopview?.guardReach?.(e,u,own):null;
   let nearest,best=Infinity;
   for(const v of foes){
-    if(v.honroMonsterState?.mergedInto)continue;
+    if(v.honroMonsterState?.mergedInto||within&&!within(v))continue;
+    // Companions do not walk off to a pack that has not noticed anybody yet.
+    if(v.tvDuty?.mission==='wait'&&!v.awake)continue;
     const cost=e.usesWorldCombat?e.spatialDistance(u,v)+(escort?e.spatialDistance(car,v)*.6:0):Math.hypot(v.x-u.x,(v.y-u.y)*.8);
     if(cost<best){nearest=v;best=cost;}
   }
@@ -263,7 +276,7 @@ function prepareSpawn(b,st,a,hero){
      const kind=ambush?'crow':a.kind,u=W.createEnemy(b,{kind,level:a.level,x,y,elite:!!a.elite,index:id,absolute:Number.isFinite(a.airY)});
    if(ambush)u.y=y;
    if(a.actor)Object.assign(u,a.actor);   // a named, larger beast of an authored wave
-   if(a.tvAuthored)Object.assign(u,{x:a.x,y:a.y+u.h*.5});
+   if(a.tvAuthored)Object.assign(u,{x:a.x,y:a.y+u.h*.5},a.tvHeading&&{tvHeading:{...a.tvHeading},facing:a.tvHeading.x<0?-1:1});
    const space={...b,units:[...b.units,...list]},flying=!!W.archetypes[kind]?.flying;
    // Authored opt-in: reserve the same full-body air clearance used by flying
    // movement, including one-way branches. Other spawn policies stay unchanged.

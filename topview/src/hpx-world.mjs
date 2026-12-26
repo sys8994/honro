@@ -129,7 +129,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     const airborneProfile=!ground&&!flying?profile(u):null;
     const airborne=!!airborneProfile?.invMass;
     const {jump,land,airAt,fallAt,forceAt,impact,impulse,takeoff,death,placement,action,
-      gait=0,travel=0,gaitTravel=0,slip=false,acceleration,command}=motionEvents.get(u)??{};
+      gait=0,stroll=0,travel=0,gaitTravel=0,slip=false,acceleration,command}=motionEvents.get(u)??{};
     const legacyVoluntary=!jump&&u.jumping&&(!body.cause||body.cause.skill==='jump'&&body.cause.owner===u.id);
     const forced=!!(body.pull||body.shift||body.recoil>0||
       body.cause&&!legacyVoluntary&&body.cause!==motionEvents.get(u)?.jumpCause&&!body.locomoting&&!body.passive&&body.quiet<.25);
@@ -146,6 +146,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     result.heading=freezePoint({...corpseHeading(u,motionSeconds),z:0});
     result.tangent=ground?freezePoint(shift(body.velocity,ground.normal,-dot(body.velocity,ground.normal))):null;
     result.gait=gait;
+    result.stroll=stroll;
     result.travel=travel;
     result.gaitTravel=gaitTravel;
     result.locomoting=!!body.locomoting;
@@ -255,9 +256,11 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     return body;
   }
 
-  function place(u,position,teleport=false) {
-    const body=get(u);
-    motionEvents.set(u,{gait:motionEvents.get(u)?.gait??0});
+  // `afoot`: the story or a convoy walks this body along the ground. The solver
+  // spends none of its turn on that road, but its feet have to cover it.
+  function place(u,position,teleport=false,afoot=false) {
+    const body=get(u),{gait=0,stroll=0}=motionEvents.get(u)??{};
+    motionEvents.set(u,{gait,stroll:stroll+(afoot?speed(delta(position,body.position)):0)});
     body.position={...position};
     const floor=support(position.x,position.y,position.z+.005);
     body.ground=floor&&Math.abs(floor.z-position.z)<=.005?floor:null;
@@ -659,7 +662,14 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       if(prop.invMass&&(voided||deep&&!u.dead)){
         environmentFailure(u,body,voided?'void':'water');
         if(voided&&u.dead){body.quiet=.25;body.velocity=point(0,0);body.removed=true;}
-        else if(!u.dead){body.position={...body.safe??engine.authoredActorWorld(u)};body.velocity=point(0,0);}
+        else if(!u.dead){
+          body.position={...body.safe??engine.authoredActorWorld(u)};body.velocity=point(0,0);
+          // Back on their feet where they last stood. Dropped there loose, a
+          // body on a steep bank slides into the same water again without end.
+          const {x,y,z}=body.position,floor=support(x,y,z+.005);
+          body.ground=floor&&Math.abs(floor.z-z)<=.005?floor:null;
+          body.recoil=0;body.pull=null;delete body.cause;
+        }
       }
       if(body.ground&&!deep&&body.quiet>=.25&&(!body.safe||body.safe.x!==body.position.x||
         body.safe.y!==body.position.y||body.safe.z!==body.position.z))body.safe={...body.position};

@@ -1,0 +1,192 @@
+// 1막 6장 · 끊어진 나무다리. The bridge between two rims has lost its first span, so the
+// other side is a stone's throw away and an hour off: down one wall of the gorge,
+// over the stream, and up the other with somebody's life on two poles.
+import {createLand,clamp,curve,fbm,lerp,nearest,smooth} from '../land.mjs';
+import {band} from '../crag.mjs';
+
+const grid={cellMeters:.8,cell:.8,width:140,height:160,origin:[0,-16]};
+// Where the walls begin and end, by how far south one stands.
+const along=rows=>y=>{const i=Math.max(1,Math.min(rows.length-1,rows.findIndex(r=>r[0]>=y)<0?rows.length-1:rows.findIndex(r=>r[0]>=y))),[a,p]=rows[i-1],[b,q]=rows[i],[c,r]=rows[Math.max(0,i-2)],[d,s]=rows[Math.min(rows.length-1,i+1)],
+  h=b-a,t=clamp((y-a)/h),m=c===a?(q-p)/h:(q-r)/(b-c),n=d===b?(q-p)/h:(s-p)/(d-a);return p*(2*t**3-3*t*t+1)+h*m*(t**3-2*t*t+t)+q*(3*t*t-2*t**3)+h*n*(t**3-t*t);};
+// It opens where the span came down, closes to a throat above it, and lets go of the mountain under the arch.
+const westTop=along([[-16,42],[8,43.4],[16,42.6],[24,44.4],[31,44.8],[37,43.8],[40,43.4],[46,41.2],[52,40.4],[58,39.4],[66,37.4],[74,36.2],[82,35.2],[92,35],[112,36]]);
+const westFoot=along([[-16,47],[8,48],[16,47.2],[24,48.6],[31,47.8],[37,45.8],[40,45.2],[46,45.6],[52,46.8],[58,47.8],[66,48.4],[74,50.4],[82,51.2],[92,52.6],[112,54]]);
+const eastFoot=along([[-16,60],[8,59.6],[16,59.4],[24,57.0],[31,56.4],[37,57.2],[40,57.9],[46,61.4],[52,63.6],[58,62.6],[66,60.8],[74,62.2],[82,64.2],[92,66],[112,68]]);
+const eastTop=along([[-16,65],[8,63.4],[16,61.6],[24,61.0],[31,60],[37,59.4],[40,59.2],[46,64.2],[52,70.6],[58,74.6],[66,76.8],[74,79],[82,80.6],[92,80],[112,80]]);
+const bottom=along([[-16,.3],[12,.7],[26,1.0],[36,1.35],[46,1.8],[56,1.9],[66,2.3],[76,2.7],[86,3.1],[98,3.5],[112,4.0]]);
+// The brink on the north side, where all of this ends in air.
+const brink=along([[0,-4],[16,-2],[30,2.4],[42,4.6],[48,7.4],[58,7.8],[64,5.0],[74,2.2],[88,-1.4],[112,-5]].map(([x,y])=>[x,y]));
+const STREAM=[[60.6,116,2.6,2.8,2.2],[59.4,104,2.35,2.7,2.0],[57.0,94,2.0,2.8,1.8],[55.4,86,1.78,2.6,1.7],[56.0,80,1.66,2.0,1.5],[57.8,74,1.2,2.9,1.6],[57.6,68,1.1,2.6,1.5],[55.8,63.4,1.3,1.9,1.4],[55.2,58.4,.72,2.7,1.3],[55.0,53,.74,2.1,1.2],[56.2,49.4,.98,1.9,1.2],[57.0,45,.56,2.4,1.2],[55.6,39.4,.56,2.1,1.1],[54.0,34,.60,1.9,1.1],[53.6,29.6,.72,1.7,1.1],[54.4,24,.10,2.7,1.2],[54.8,16,.0,2.9,1.3],[54.0,10.8,.04,2.4,1.2],[53.6,7.6,.1,2.3,1.2],[53.6,4,-.6,2.4,1.2]];
+const STACK={x:48.0,y:40,half:[3.0,2.3],z:14.6};
+const ANCHORS={start:[26.4,83.4],'p-archer':[27.6,82.4],'p-mage':[25.2,84.4],'p-knight':[27.0,84.9],exit:[75.0,44.6],'marker-7':'exit',
+  objective:[49.4,47.2],rescue:'objective','ally-ropeguard':[50.5,48.8],'midboss-stage6':[61.4,51.2],pillarNest:'midboss-stage6',
+  westHead:[40.4,41.8],westDeck:[41.4,40.4],stack:[48.2,40.0],midDeck:'stack',eastHead:[63.4,40.9],archWest:[38.4,19.4],archEast:[67.0,16.6],
+  descent:[36.4,75.8],descentFoot:[47.9,51.0],crossing:[60.8,54.2],climb:[63.8,62.6],hairpin:[74.4,81.0],eastTop:[73.4,52.6],
+  'haul-1':[51.2,50.4],'haul-2':[51.4,52.5],'haul-3':[60.0,54.0],'haul-4':[61.8,56.4],'haul-5':[63.8,62.6],'haul-6':[66.8,69.4],'haul-7':[69.4,75.6],'haul-8':[71.6,80.2],'haul-9':[74.6,81.4],'haul-10':[76.8,78.4],'haul-11':[76.6,73.4],'haul-12':[75.6,66.8],'haul-13':[74.2,60.0],'haul-14':[72.8,54.0],
+  'trace-edge':[41.2,42.8],'trace-knot':[47.3,40.7],'supply-spring':[49.4,20.6],'supply-fire':[48.6,45.4]};
+const at=name=>{let v=ANCHORS[name];while(typeof v==='string')v=ANCHORS[v];return v;};
+const foe=(kind,role,x,y,look,more)=>({site:[x,y],kind,role,level:7,...(look&&{look}),...more});
+// The red strand that was let down from the pier: nothing under it looks at anything else.
+const STRAND=[49.05,43.2,8.6];
+const FOES={
+  // On the west rim, over the way down: they too have only the strand in their eyes.
+  'eco-west-ravine-hound':foe('hound','E1',34.6,67.4,STRAND),'foe-0':foe('hound','E1',35.6,63.8,STRAND),'foe-0-cluster':foe('hound','E1',33.6,70.8,STRAND),'foe-1':foe('boar','E1',34.4,60.2,STRAND),'foe-1-cluster':foe('boar','E1',36.6,57.2,STRAND),
+  // Under the line that hangs from the pier. The wounded lie between them and it.
+  'eco-east-approach-guard':foe('mourner','E2',46.8,53.6,STRAND),'foe-2':foe('mourner','E2',50.4,57.0,STRAND),'foe-2-cluster':foe('mourner','E2',51.0,54.8,STRAND,{level:8,elite:true}),'foe-3':foe('hound','E2',52.0,46.4,STRAND),'foe-3-cluster':foe('hound','E2',47.2,49.6,STRAND),
+  // On the way up the other wall.
+  'eco-lower-bypass-hound':foe('hound','E3',64.6,64.4,[56,52]),'foe-4-cluster':foe('hound','E3',67.4,70.6,[56,56]),'foe-4':foe('stag','E3',74.8,80.6,[66,66]),'foe-5':foe('hound','E3',70.4,77.6,[60,62]),'foe-5-cluster':foe('lantern','E3',76.4,71.6,[62,62]),
+  // On the east rim, where the climb comes out.
+  'eco-east-wall-watch':foe('human','E4',73.6,56.6,[60,50]),'foe-6':foe('mourner','E4',72.0,48.4,[56,46]),'foe-6-cluster':foe('mourner','E4',70.0,45.6,[56,44],{level:8,elite:true}),'foe-7':foe('lantern','E4',76.4,47.4,[62,52]),'foe-7-cluster':foe('crow','E4',66.2,43.6,[54,46]),
+  // Under the arch and along what is left of the bridge.
+  'eco-west-pillar-crow':foe('crow','E5',47.3,39.0,[50,48]),'foe-8':foe('crow','E5',48.8,40.6,[50,48]),'foe-8-cluster':{...foe('crow','E5',0,0,[53,48]),site:{surfaceId:'east-span',xy:[55.4,40.2]}},'foe-9':foe('bat','E5',52.4,19.2,[52,40],{altitudeAt:'supply-spring',airOffset:4.6}),'foe-9-cluster':foe('bat','E5',55.0,17.4,[54,40],{altitudeAt:'supply-spring',airOffset:5.0}),
+};
+const WAVES={
+  'pursuit/0':foe('hound','R1',22.5,78.0,[46,58]),'pursuit/1':foe('hound','R1',23.5,72.0,[46,58]),'pursuit/2':foe('mourner','R1',21.0,75.0,[46,58]),
+  'bridge-boars/0':foe('boar','R2',74.6,49.2,[76,70]),'bridge-boars/1':foe('boar','R2',76.6,46.6,[76,70]),'bridge-boars/2':foe('hound','R2',73.0,46.8,[76,70]),
+  'bridge-crows/0':foe('crow','R3',76.4,62.6,[65,65]),'bridge-crows/1':foe('crow','R3',76.0,69.6,[65,65]),'bridge-crows/2':foe('bat','R3',75.8,66.2,[65,65])};
+const wait=(anchor,radius)=>({mission:'wait',trigger:'approach',anchor,radius,alarm:anchor});
+// What looks at the strand lets go of it when the litter is lifted, or when one of them is struck.
+const held=alarm=>({mission:'wait',trigger:'flag',flag:'event:pursuit',alarm});
+const BEHAVIORS={};
+for(const [id,f] of Object.entries(FOES))BEHAVIORS[id]={E1:held('rim'),E2:held('strand'),E3:wait('crossing',5),E4:wait('eastTop',11),E5:wait('stack',5.5)}[f.role];
+// It stands at the end of the stone bridge like a post that belongs to it.
+BEHAVIORS['midboss-stage6']={mission:'wait',trigger:'flag',flag:'event:midboss-stage6-seen'};
+
+export default function(){
+  const land=createLand({grid,seed:606});
+  const mass=[
+    [0,-16,25],[14,-8,23],[28,0,20],[36,5,16.8],[42,8,15.0],[0,14,27],[14,16,21],[26,16,17.6],[35,16,15.2],[42,16,14.6],[0,38,23],[14,34,19.4],[25,34,17],[34,33,15.6],[41,34,15.2],[0,56,20.5],[12,52,18.2],[22,52,16.6],[31,54,15.6],[38,52,15.0],
+    [0,74,19],[10,72,17.4],[20,70,16.4],[28,72,15.6],[35,70,15.1],[6,92,17.4],[12,86,16.9],[16,96,16.3],[26,92,15.8],[34,88,15.3],[0,108,18],[15,108,16.4],[30,108,15.4],[35,100,15.0],[36,112,14.6],
+    [66,6,14.4],[72,2,16.5],[82,-2,20],[96,-6,25],[112,-12,30],[65,16,13.4],[70,15,14.6],[80,16,19],[94,14,23],[112,4,28],[64,28,14.9],[71,28,15.2],[82,26,18.2],[94,38,20.2],[112,32,25],[61,40,14.7],[68,40,14.9],[77,40,15.4],[88,42,17.6],[100,46,20.4],[112,50,23],
+    [72,50,15.2],[80,50,17],[92,56,21],[108,64,25],[77,60,15.4],[84,62,19.5],[96,72,24],[112,80,27],[80,72,16.4],[88,76,21],[82,84,17],[92,90,21.5],[106,96,25],[80,98,16.5],[94,106,20],[112,112,24],[79,112,15.6],
+  ];
+  const ways={
+    rim:[[20.4,96.4,16.2,1.7],[23.4,91,15.9,1.4],[26.2,84,15.7,1.7],[29.8,79.6,15.5,1.5],[32.0,73,15.3,1.4],[33.6,66,15.2,1.4],[35.6,59,15.1,1.4],[37.8,51.6,15.0,1.4],[39.6,45.6,15.0,1.5],[41.6,40.4,15.0,1.7]],
+    north:[[41.6,40.4,15,1.5],[38.6,34.8,15.2,1.3],[37.4,27.8,15.3,1.2],[38.0,22.4,15.0,1.2],[39.4,18.8,14.8,1.2]],
+    down:[[29.8,79.6,15.5,1.4],[33.6,78.4,14.9,1.3],[38.0,73.2,13.2,1.2],[41.8,66,10.2,1.2],[45.4,58,6.6,1.2],[47.7,51.4,3.4,1.3],[49.4,47.6,1.9,1.6]],
+    bar:[[49.4,47.6,1.85,1.7],[50.6,50.4,1.75,1.6],[51.4,52.6,1.75,1.7]],
+    climb:[[59.4,53.9,1.75,1.7],[61.8,56.4,1.95,1.9],[63.8,62.6,3.7,1.7],[66.8,69.4,5.8,1.7],[69.4,75.6,7.7,1.7],[71.6,80.2,9.0,1.9],[74.6,81.6,9.7,2.0],[76.9,78.4,10.5,1.8],[76.6,73.4,11.7,1.6],[75.6,66.8,13.3,1.6],[74.2,60,14.8,1.7],[72.8,54,15.2,1.9],[74.0,48.6,15.1,1.8],[75.6,43.4,15.2,1.9],[81,38.6,16.0,1.7],[88,34.2,17.6,1.6],[96,29.6,19.8,1.5],[105,24,22.2,1.5],[115,18,24.6,1.5]],
+    head:[[73.6,49.8,15.1,1.4],[69.0,45.4,14.9,1.4],[64.6,41.4,14.65,1.5],[61.6,40.5,14.6,1.5]],
+    east:[[64.6,41.4,14.65,1.3],[68.4,35.8,14.9,1.3],[69.6,28.6,14.8,1.2],[68.6,21.6,14.1,1.2],[66.4,16.6,13.5,1.5]],
+  };
+  land.plate([...mass,...['rim','north','east','head'].flatMap(k=>ways[k].filter((_,i)=>i%2===0).map(p=>p.slice(0,3)))]);
+  // The gorge itself. Steep where it is narrow, a slope one can cut a path into where it opens.
+  land.set((x,y,z)=>{
+    const n=(fbm(x*.26,y*.26,3,71)-.5)*2.2,w0=westTop(y)+n*.8,w1=westFoot(y)+n*.5,e1=eastFoot(y)-n*.5,e0=eastTop(y)-n*.8,low=bottom(y)+(fbm(x*.4,y*.4,3,73)-.5)*.5;
+    if(x<=w0||x>=e0)return z;if(x>=w1&&x<=e1)return low;
+    const west=x<w1,wide=west?w1-w0:e0-e1,t=west?(x-w0)/wide:(e0-x)/wide,k=clamp((wide-4.5)/6);return lerp(z,low,lerp(smooth(t,0,1),t,k));
+  });
+  // North of the arch there is no mountain any more.
+  land.set((x,y,z)=>{const d=brink(x)+(fbm(x*.21,y*.21,3,74)-.5)*3.4-y;return d<=0?z:lerp(z,-35+(fbm(x*.09,y*.09,3,76)-.5)*11,smooth(Math.pow(clamp(d/6.6),.8),0,1));});
+  for(const [name,line] of Object.entries(ways))land.way(line,{name});
+  // Rock steps in the slopes. Heading south the east side stands higher, heading north the west side.
+  land.wall([[77.8,53],[79.0,61],[80.4,69],[80.8,77]],{lift:3.6,soft:1.0,reach:4.5});
+  land.wall([[67.8,58.6],[70.6,65.6],[73.0,72.0]],{lift:3.0,soft:.8,reach:3.2,clear:1.8});
+  land.wall([[44.4,63],[42.4,70],[41.0,77],[40.2,84]].reverse(),{lift:3.0,soft:.9,reach:3.6,clear:1.8});
+  land.wall([[29.0,70],[30.8,61],[32.8,52],[34.6,44]].reverse().reverse(),{lift:-2.6,soft:1.0,reach:4.4});
+  land.weather({swell:.7,rib:1.2,bed:1.1,hold:9,mask:(x,y)=>x>westFoot(y)-.5&&x<eastFoot(y)+.5?.2:1});
+  land.set((x,y,z)=>{
+    const d=Math.max(Math.abs(x-STACK.x)-STACK.half[0],Math.abs(y-STACK.y)-STACK.half[1])+(fbm(x*.6,y*.6,2,75)-.5)*.5;
+    return d<=0?STACK.z:d>1.6?z:Math.max(z,STACK.z-13*smooth(d,-.1,1.6));
+  });
+  land.clearing(26.4,83.6,15.7,3.2,{firm:.7}).clearing(41.0,41.8,15.0,2.7,{firm:.8}).clearing(49.6,48.2,1.8,3.6,{firm:.8}).clearing(61.0,53.0,1.75,2.8,{firm:.8}).clearing(61.0,48.8,1.8,1.9).clearing(49.2,20.6,1.05,1.3).clearing(74.6,81.0,9.7,2.7,{firm:.7}).clearing(73.6,50.4,15.15,3.4).clearing(75.2,44.2,15.15,3.4).clearing(20.4,96.4,16.2,5.6,{firm:.25});
+  land.tread();
+  land.stream(STREAM,{rough:1.1});
+  land.bar([[51.6,49.4,1.72,1.3],[51.8,52.4,1.72,1.4]]).bar([[51.8,47.6,1.74,1.2],[53.2,46.2,1.34,1.2],[54.3,44.6,.86,1.2],[54.8,42.6,.66,1.1]]).bar([[59.8,51.2,1.72,1.2],[59.4,54.0,1.72,1.4]]);
+  land.ease();
+  // Between the rim and the pier there is nothing left to catch a foot: a leap wide, and a long way down.
+  land.set((x,y,z)=>x<43.6||x>45.2||Math.abs(y-STACK.y)>4.6?z:Math.min(z,2.9+(fbm(x*.5,y*.5,2,77)-.5)*.8));
+  // Whoever comes down here on his back can still walk out to the wounded.
+  land.set((x,y,z)=>{const p=nearest([[44.4,42.4,2.8],[44.8,44.0,2.55],[46.4,45.9,1.86]],x,y);return p.d<.95?p.row[2]:z;});
+  land.bridge({id:'east-span',start:[49.6,40],end:[60.4,40.5],width:2.3,z:14.6,style:'timber',strength:.3,skirt:false});
+  land.bridge({id:'slab-bridge',start:[52.1,52.6],end:[59.0,53.8],width:2.5,z:1.75,style:'granite',ramp:1.5});
+  land.pool({id:'upper-run',level:2.42,at:[56.6,92],sill:[55.9,80.6]});
+  land.pool({id:'turn-pool',level:1.86,at:[57.7,71],sill:[55.9,63.6]});
+  land.pool({id:'crossing-run',level:1.42,at:[55.1,57],sill:[56.2,49.6]});
+  land.pool({id:'pier-run',level:1.0,at:[56.8,43],sill:[53.7,30.2]});
+  land.pool({id:'arch-pool',level:.62,at:[54.6,18],sill:[53.8,9.6]});
+  land.settle();
+
+  const crags=()=>[
+    // The bridge was hung between the tallest stones on either rim.
+    {id:'tower-west',form:'c04-te7',at:[31.4,31.0],half:[4.8,4.2,17],yaw:20,lean:.04,step:1.3},
+    {id:'tower-west-b',form:'c04-te5',at:[31.2,40.6],half:[3.6,2.8,7.5],yaw:64,lean:-.05,step:.95},
+    {id:'tower-east',form:'c04-te4',at:[77.4,28.4],half:[5.2,4.6,21],yaw:158,lean:.03,step:1.4},
+    {id:'tower-east-b',form:'c04-te10',at:[84.2,48.6],half:[3.8,3.2,9],yaw:140,lean:.04,step:.95},
+    // Where the mountain lets go, it shows its bones.
+    {id:'brink-far-west',form:'c04-te10',at:[33.4,3.0],half:[4.8,2.2,10.5],yaw:14,z:4.6,step:1.05},
+    {id:'brink-west',form:'c04-te5',at:[43.6,5.4],half:[4.4,2.1,9.5],yaw:9,z:3.6,step:1.0},
+    {id:'brink-east',form:'c04-te4',at:[62.4,5.0],half:[4.2,2.1,10],yaw:-12,z:2.4,step:1.0},
+    {id:'brink-far-east',form:'c04-te7',at:[72.6,2.2],half:[5.0,2.3,10.5],yaw:-16,z:4.8,step:1.05},
+    ...band({id:'west-face',line:[[45.4,10],[45.8,22],[45.8,34]],every:6.4,half:[3.2,1.7,5.4],rise:-.25,step:.8}),
+    ...band({id:'east-face',line:[[62.2,10],[60.8,20],[58.8,33]],every:6.4,half:[3.2,1.7,5.4],rise:-.25,step:.8}),
+    ...band({id:'west-scar',line:[[43.0,67],[41.6,74],[40.8,82]],every:6.0,half:[2.7,1.5,2.8],rise:-.12,step:.62}),
+    ...band({id:'east-scar',line:[[69.0,59.6],[71.4,66.4],[73.2,71.6]],every:5.2,half:[2.4,1.4,2.4],rise:-.12,step:.58}),
+    ...band({id:'east-back',line:[[79.2,56],[80.4,64],[81.6,73]],every:6.2,half:[3.0,1.7,3.4],rise:-.12,step:.66}),
+  ];
+  // What the older map had put up behind the gorge, moved with it.
+  const far=(id,x,y,z,hx,hy,hz,yaw,step,lean,kind='spire',seed,ops=[])=>({version:1,id,step,...(kind!=='scenic'&&{embed:true}),ops,
+    domain:[-1,1].map(s=>[x,y,z].map((v,i)=>+(v+s*([hx,hy,hz][i]*(i<2?1.42:1.24)+1.117)).toFixed(3))),base:{shape:'island',center:[x,y,z],half:[hx,hy,hz],seed,variation:.96,outcrop:{kind:kind==='scenic'?'spire':kind,lean}},
+    surfaceProfile:{version:2,kind:'granite-fractured',seed},transform:{offset:[0,0,0],scale:1,yawDeg:yaw},...(kind==='scenic'&&{scenic:true}),fixed:true});
+  // Its back broke once and slid by a step. Weather has filled the step since, so a sure foot gets over.
+  const stroke=(tool,radius,depth,more)=>([x,y,top,r],i)=>({tool,shape:'circle',center:[x,y,tool==='pull'?top-depth:top],direction:[0,0,1],normal:[0,0,1],radius:r??radius,depth,variationMeters:1.4,seed:6100+i+(tool==='pull'?0:50),...more});
+  const worn=[...[[56.9,14.4,15.0],[56.8,16.2,14.95],[56.4,17.8,14.9,1.1],[58.2,15.2,14.85,1.2],[55.0,14.6,15.55],[55.0,16.2,15.5],[54.6,17.6,15.3,1.0],[56.2,15.4,15.25]].map(stroke('pull',1.3,1.1,{softness:.9,randomness:.35})),
+    ...[[56.0,14.9,15.4],[56.0,16.3,15.35],[55.7,17.2,15.2,1.5],[59.3,15.4,14.75,1.8]].map(stroke('smooth',1.9,.83,{softness:1,randomness:0}))];
+  const bodies=()=>[
+    far('wind-window',53.6,16,10.4,17.4,4.4,5.4,4,.83,0,'stone-arch',1286136119,worn),
+    far('hare-ear',30.5,8.6,25,5.2,4.25,18.5,24,1.55,.31,'spire',1643337293),
+    far('blue-crown',86,9.6,33,7.9,6,26,-27,1.83,-.29,'spire',565441096),
+    far('summit-a',30,-52,10,10,11,36,25,4,.28,'scenic',380757283),far('summit-b',63,-66,4,11.5,10.5,30,-24,4,-.15,'scenic',397534902),far('summit-c',95,-50,12,10.5,8.5,38,37,4,-.15,'scenic',414312521),
+  ];
+  const props=()=>[
+    // The west head: what those who could not cross have left standing.
+    {id:'west-post-a',asset:'jangseung-watch',x:37.4,y:42.6,rotation:.5,scale:1.2},{id:'west-post-b',asset:'jangseung-worn',x:41.0,y:45.6,rotation:-.2,scale:1.16},{id:'west-cairn',asset:'seonang-cairn',x:38.6,y:47.0,rotation:.2,scale:1.2},
+    {id:'west-basket',asset:'cargo_basket',x:38.0,y:38.6,rotation:.4,scale:1},{id:'west-sack',asset:'cargo_sack',x:38.8,y:37.9,rotation:1.4,scale:1},
+    // By the stream: a night's fire, and the span that came down.
+    {id:'bar-fire',asset:'watch_fire',x:47.7,y:46.2,rotation:.4,scale:1},{id:'bar-wood',asset:'firewood-stack',x:46.6,y:47.6,rotation:1.35,scale:.8,loose:true},
+    {id:'fallen-b',asset:'cut-log',x:51.8,y:50.0,rotation:.9,scale:.8,loose:true},
+    // The east rim, on the road to the gate.
+    {id:'east-post-a',asset:'jangseung-watch',x:78.6,y:42.6,rotation:-.5,scale:1.2},{id:'east-post-b',asset:'jangseung-quiet',x:72.4,y:41.6,rotation:.3,scale:1.16},{id:'east-lantern',asset:'stone_lantern',x:79.2,y:40.4,rotation:0,scale:1.05},{id:'east-cairn',asset:'seonang-cairn',x:66.6,y:38.4,rotation:.6,scale:1.1},
+    {id:'east-seat',asset:'cut-log',x:66.4,y:43.2,rotation:1.72,scale:.9},
+    {id:'camp-log',asset:'cut-log',x:16.2,y:98.8,rotation:.5,scale:1},
+    ...[['rock_large',56.6,33.4,.9],['erratic',54.2,43.6,.7],['rock_small',57.4,45.8,1.1],['rock_large',57.6,58.6,.9],['erratic',54.4,61.8,.8],['rock_large',54.6,68.4,1.0],['rock_small',59.4,72.4,1.2],['erratic',58.6,78.0,.9],['rock_large',54.0,85.2,1.0],['rock_large',51.6,22.4,.9],['erratic',57.2,18.2,.8]]
+      .map(([asset,x,y,scale],i)=>({id:'stream-stone-'+i,asset,x,y,scale,rotation:i*1.9%6.28,slopeAdapt:true,loose:true})),
+  ];
+  const spots=()=>[
+    ['start','능선 끝','',1.4],['west','끊긴 다리목','첫 칸이 내려앉아 건널 수 없다.',2.0,'westHead'],['litter','다리 아래 자갈밭','들것과 줄잡이가 밤을 샌 자리.',2.2,'objective'],
+    ['crossing','돌다리','',1.8],['climb','동쪽 벼랑길','',1.6],['turn','벼랑길 굽이','협곡 바닥이 발아래로 물러난다.',2.0,'hairpin'],['exit','동쪽 다리목','북문 쉼터로 가는 길.',2.2],
+    ['stack','남은 교각','다리에서 혼자 남은 바위기둥.',1.6],['arch','바람문','바위가 골짜기를 건너지른 자리.',1.3,'archWest'],
+  ].map(([id,name,note,r,anchor])=>({id:'draft-anchor-'+id,name,note,r,at:at(anchor??id)}));
+  return {
+    land,play:[6,4,104,89],seed:606,crags,bodies,props,discharge:3.6,
+    environment:{cameraBounds:[3,3,106,86],title:'끊어진 나무다리',climate:'ravine',tileset:'yeonmok'},
+    paint:(x,y,m,{slope,wet})=>{
+      const n=fbm(x*.42,y*.42,3,61)-.5,low=x>westFoot(y)-1&&x<eastFoot(y)+1;
+      if(x>39.6&&x<61.4&&Math.abs(y-(40.47-(x-40.75)*.063))<1.5&&(x<43.6||x>45.2&&x<51.2||x>59.8))return 'path';  // nothing grows up through the boards
+      if(m==='rock'||slope>36)return m;
+      if(low&&wet<4.5+n*5)return m==='path'?'path':n>.02?'dirt':'rock';
+      return m;
+    },
+    keepClear:[[41.6,41,3.6],[48.4,40,3.4],[49.6,48,4.6],[61,51,4.6],[75,44.6,4],[20.4,96.4,5.8],[18.0,101.2,2.6],[16.6,104.0,2.4],[15.2,106.8,2.4],[26.4,83.6,3.4],[62.6,40.6,3]],
+    wood:{reach:16,veil:1,step:2.9,
+      trees:(x,y,{want})=>{
+        if(x>westTop(y)-5.5&&x<eastTop(y)+3.5)return want*.05;      // the edges stay open: that is where one looks from
+        if(x<30&&x>14&&y>80&&y<104)return want*.10;
+        if(x>70&&x<82&&y>36&&y<56)return want*.10;
+        return want*(x<30||x>84?.8:.42);
+      },
+      tall:(x,y,level)=>level>18?1:.8,brush:()=>1,herb:(x,y,u)=>u<.86?'mountain-grass':'fern'},
+    fences:[],hydrology:{},
+    scene:()=>({water:{shallow:[.030,.044,.040],deep:[.006,.018,.019],open:.7}}),
+    restSpot:l=>l.id==='rest-act1-06'?{...l,name:'나무다리 위 길목',note:'협곡이 처음 내려다보이는 능선. 건너편으로 끊어진 다리가 보인다.',rect:{x:13.4,y:90.0,width:13.8,height:13.0}}:l,
+    story:()=>({spots:spots(),campaign:{schemaVersion:1,stage:6,mapId:'act1-06-cte3',anchors:ANCHORS,
+      placements:{'p-archer':'p-archer','p-knight':'p-knight','p-mage':'p-mage'},
+      actorSites:{...FOES,objective:{kind:'target',role:'rescue',site:at('objective'),name:'부상자 들것'},'ally-ropeguard':{kind:'ally',role:'rescue',site:at('ally-ropeguard'),look:[48,58]},'midboss-stage6':{kind:'boss',role:'rescue',site:at('midboss-stage6'),look:[54,50]},'marker-7':{kind:'site',role:'rescue',site:at('exit')}},
+      spawnSites:WAVES,behaviors:BEHAVIORS,triggerRadii:{},
+      convoy:['objective','haul-1','haul-2',{surfaceId:'slab-bridge',xy:[55.5,53.2]},'haul-3','haul-4','haul-5','haul-6','haul-7','haul-8','haul-9','haul-10','haul-11','haul-12','haul-13','haul-14','exit'],
+      rest:{type:'rest',locationId:'rest-act1-06',center:[20.4,96.6],heading:[.45,-.893],
+        sockets:{campfire:[20.4,96.6],journal:[18.17,95.7],practice:[18.33,93.81],departure:[24.2,95.49]},arrival:{stand:[18.62,97.38],toward:[49,40]},
+        camera:{eye:[18.29,100.8,18.7],target:[20.9,95.6,17.2],fov:49,portrait:{eye:[15.1,107.1,21.4],target:[20.7,96,16.6],fov:57}},
+        departure:{route:[[19.25,95.3],[21.4,93.4],[23.4,91],[25.2,87.4],[26.4,83.4]]}}}}),
+  };
+}

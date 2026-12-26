@@ -141,7 +141,7 @@ test('a chapter manifest places and spawns all six on a registered map; they fig
   const packet=buildCtePacket(JSON.parse(read('topview/editable/cte/act1-05/final.hmap.json')),JSON.parse(read('topview/editable/terrain/doodads.json')));
   const authored=JSON.parse(read('topview/editable/cte/act1-05/campaign.json'));
   const sites=[[11,74],[15,78],[10,80],[20,74],[24,79],[28,75]];
-  const map=cteCampaignMap(packet,{...authored,
+  const map=cteCampaignMap(packet,{...authored,behaviors:undefined,
     actorSites:{...Object.fromEntries(Object.entries(authored.actorSites).filter(([,s])=>!HonroWorld.archetypes[s.kind])),
       ...Object.fromEntries(kinds.map((kind,i)=>['foe-'+kind,{kind,level:11,role:'E'+(i+1),look:[24,68],site:{xy:sites[i],surfaceId:'ground'}}]))},
     spawnSites:Object.fromEntries(kinds.map((kind,i)=>['act2/'+i,{kind,level:11,role:'K1',site:{xy:[12+i*4,70],surfaceId:'ground'}}]))});

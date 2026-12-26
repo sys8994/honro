@@ -91,6 +91,14 @@ html[data-honro-ui]{
 .ui1-cinematic-portrait[hidden]{display:none}
 [data-ui3b] .honro .ui1-cinematic .story-copy h2{font:var(--type-section)}
 .ui1-cinematic-actions:empty{display:none}
+/* A wordless picture keeps only the way past it. */
+[data-ui3b] .honro .ui1-cinematic[data-silent].story-overlay{background:none}
+[data-ui3b] .honro .ui1-cinematic[data-silent].story-overlay .dialogue-presentation{border-color:transparent}
+[data-ui3b] .honro .ui1-cinematic[data-silent].story-overlay .dialogue-presentation > .dialogue-scene{background:none;border-image:none;box-shadow:none}
+[data-ui3b] .honro .ui1-cinematic[data-silent] .story-copy > :is(h2,p){visibility:hidden}
+[data-ui3b] .honro .ui1-cinematic[data-silent] .ui1-cinematic-actions{opacity:.34}
+[data-ui3b] .honro .ui1-cinematic[data-silent] .ui1-cinematic-actions:is(:hover,:has(:focus-visible)){opacity:.8}
+[data-ui3b] .honro:has(.battle[data-ui-cinematic]) #bgm-now-playing{visibility:hidden}
 [data-honro-ui] .honro .ui1-screen-enter{animation:ui1-arrive 160ms ease-out}
 @keyframes ui1-arrive{from{opacity:.76}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){

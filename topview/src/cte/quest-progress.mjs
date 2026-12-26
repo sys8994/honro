@@ -33,6 +33,7 @@ export function koreanParticle(name, closed, open) {
 const types = Object.freeze({
   arrival:{ref:'anchor',role:'destination',title:n=>n+' 도착',condition:()=> '동행 한 사람이 도착 범위에 들어가면 완료됩니다.'},
   dialogue:{ref:'event',role:'witness',title:n=>n+'에게 다가가기',condition:()=> '가까이 가면 대화가 시작됩니다. 끝까지 들으세요.'},
+  follow:{ref:'event',role:'destination',title:n=>koreanParticle(n,'을','를')+' 따라가기',condition:(n,s)=>s.note},
   collect:{ref:'marker',role:'object',title:n=>n+' 확인',condition:n=>n+' 곁에서 확인하세요.',input:'확인',action:'ledger'},
   ritual:{ref:'marker',role:'ritual',title:(n,s)=>n+'에서 '+(s.actionName||'의식 시작'),condition:(n,s)=>s.performer?koreanParticle(s.performer,'이','가')+' '+(s.areaName??n)+'에 들어가야 합니다.':'의식 담당자가 '+n+'에 들어가야 합니다.',input:'의식 시작',action:'ritual'},
   install:{ref:'marker',role:'ritual',title:n=>n+' 설치',condition:()=> '설치할 터 안에 서고 가까운 위협이 없어야 합니다.',input:'설치',action:'receiver'},
@@ -42,6 +43,7 @@ const types = Object.freeze({
   contact:{ref:'actor',role:'rescue',title:n=>n+'에 접근',condition:n=>'동행이 '+n+'에 가까이 가면 접촉이 성립합니다.'},
   escort:{ref:'actor',role:'protect',title:n=>n+' 호송',condition:()=> '호송 대상이 종착지에 도착하면 완료됩니다.'},
   roundGuard:{ref:'actor',role:'protect',title:n=>n+' 방어',condition:n=>koreanParticle(n,'을','를')+' 지킨 채 방어 라운드를 마치세요.'},
+  refuge:{ref:'actor',role:'protect',title:()=>'피란민 대피',condition:()=>'피란민이 모두 화톳불에 닿으면 완료됩니다.'},
   guard:{ref:'actor',role:'protect',title:n=>n+' 보호',condition:n=>koreanParticle(n,'을','를')+' 보호하며 필요한 적 행동 종료 횟수를 채우세요.'},
   wait:{feedbackRole:'protect',title:n=>n||'일행 보호',condition:()=> '가까운 적을 모두 정리하거나, 필요한 적 행동이 끝날 때까지 일행을 보호하세요.'},
   cooperation:{feedbackRole:'witness',title:n=>n+'의 협력 기다리기',condition:()=> '협력하는 대화가 끝나면 이어집니다.'},
@@ -59,6 +61,10 @@ const event = id => ({kind:'event',id});
 /** Adapt the active campaign objective and interaction records. Free-order
  * steps share one phase. A condition in a later phase is still compiled. */
 export function campaignQuestConditions(stage, field, settlementRounds, protectionTurns) {
+  const phases=objectivePhases(stage,field,settlementRounds,protectionTurns);
+  return field.approach?[[{id:'approach',type:'follow',ref:event(field.approach)}],...phases]:phases;
+}
+function objectivePhases(stage, field, settlementRounds, protectionTurns) {
   const byAction=action=>(field.markers??[]).filter(m=>m.action===action);
   const seals=(field.objects??[]).filter(t=>t.seal);
   const one=(id,type,ref,options)=>({id,type,ref,...options});
@@ -78,11 +84,13 @@ export function campaignQuestConditions(stage, field, settlementRounds, protecti
     // Hwigyeom with the pursuit shaken off (no extra settle wait).
     case 'ledger':return [byAction('ledger').map(m=>one(m.id,'collect',marker(m.id))),
       [one('withdraw','withdraw',actor(ledgerAlly),{name:'휘겸'})]];
-    case 'defend':return [[one('protect','roundGuard',actor('objective'),{count:Math.max(1,(stage.holdRounds||6)-1)})]];
+    case 'defend':if(field.refuge)return [[one('refuge','refuge',actor('objective'),{...place(field.refuge.fire,'화톳불'),count:Object.keys(field.refuge.people).length})]];
+      return [[one('protect','roundGuard',actor('objective'),{count:Math.max(1,(stage.holdRounds||6)-1)})]];
     case 'seals':return after([byAction('ritual').map(m=>one(m.id,'ritual',marker(m.id))),breakSeals()]);
+    // Which of the posts down there has walked is found out, not pointed at.
     case 'rescue':return [[
-      one('warden','defeat',actor('midboss-stage6')),
       one('litter-contact','contact',actor('objective')),
+      one('warden','defeat',actor('midboss-stage6'),{after:'litter-contact',seen:'midboss-stage6-seen'}),
       one('litter-escort','escort',actor('objective'),{...place('exit','북문 쉼터'),bearer:actor('ally-ropeguard'),after:'litter-contact'})
     ]];
     case 'rescue3':return after([byAction('rescue').map(m=>one(m.id,'rescue',marker(m.id)))]);
@@ -149,7 +157,7 @@ export function compileQuestPlan(phases, field, prefix='캠페인 목표', canRe
   return phases.map((group,index)=>{
     if(!Array.isArray(group)||!group.length)fail('phase '+(index+1),'필수 하위 단계가 비었습니다.');
     return group.map(step=>{
-      const {id,type,ref,name,destination,bearer,protect,after,count}=step;
+      const {id,type,ref,name,destination,bearer,protect,after,seen:told,count}=step;
       if(typeof id!=='string'||!id||seen.has(id))fail(id,'진행 ID 누락 또는 중복');
       const definition=Object.hasOwn(types,type)?types[type]:null;
       if(!definition||canRead&&!canRead(type))fail(id,'미등록 유형 '+type);
@@ -166,23 +174,24 @@ export function compileQuestPlan(phases, field, prefix='캠페인 목표', canRe
         used.add(key);distinct.set(type,used);
       }
       if(type==='defeat'&&(source.side!==1||source.hp<=0))fail(id,'제압 대상이 적 배우가 아닙니다: '+ref.id);
-      if(['escort','contact','roundGuard'].includes(type)&&!source.honroCivilian)fail(id,'보호할 실제 대상이 필요합니다: '+ref.id);
+      if(['escort','contact','roundGuard','refuge'].includes(type)&&!source.honroCivilian)fail(id,'보호할 실제 대상이 필요합니다: '+ref.id);
       if(type==='ritual'&&!source.requiredClass)fail(id,'판정에 필요한 의식 담당자가 없습니다.');
       if(type==='escort'&&destination?.kind!=='anchor')fail(id,'호송 종착지가 없습니다.');
       if(destination)resolve(destination,id);
       if(bearer)resolve(bearer,id);
       protect?.forEach(r=>resolve(r,id));
       if(after&&!seen.has(after))fail(id,'선행 단계가 없습니다: '+after);
-      if(['roundGuard','guard','wait','evacuation'].includes(type)&&!(Number.isInteger(count)&&count>0))fail(id,'양의 실제 진행 수치가 필요합니다.');
-      const label=(type==='escort'?source.name:name)||(typeof source==='string'?source:source?.name||source?.label);
+      if(told!==undefined&&(typeof told!=='string'||!told))fail(id,'목격 사건 ID를 확인하세요.');
+      if(['roundGuard','refuge','guard','wait','evacuation'].includes(type)&&!(Number.isInteger(count)&&count>0))fail(id,'양의 실제 진행 수치가 필요합니다.');
+      const label=(['escort','refuge'].includes(type)?source.name:name)||(typeof source==='string'?source:source?.name||source?.label);
       if(type!=='wait'&&(typeof label!=='string'||!label.trim()||label==='목표'))fail(id,'공개 이름이 필요합니다.');
       const title=definition.title(label,source??step),condition=definition.condition(label,source??step);
       const feedbackRole=definition.role??definition.feedbackRole;
       if(!title||!condition||!questGlyphs[feedbackRole]?.length||!Object.hasOwn(questRoles,feedbackRole)||(definition.action&&!definition.input))fail(id,'필수 안내 출력이 없습니다.');
       seen.add(id);
       return {id,type,ref,title,condition,role:definition.role,feedbackRole,name:label,
-        input:definition.input,requiredClass:source?.requiredClass,destination,destinationName:type==='escort'?name:undefined,
-        bearer,protect,after,count,target:source?.target,eventCompletion:type==='dialogue'?source.completion:undefined};
+        input:definition.input,requiredClass:source?.requiredClass,destination,destinationName:['escort','refuge'].includes(type)?name:undefined,
+        bearer,protect,after,seen:told,count,target:source?.target,eventCompletion:type==='dialogue'?source.completion:undefined};
     });
   });
 }

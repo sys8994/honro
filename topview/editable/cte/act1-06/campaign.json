@@ -1,537 +1,962 @@
 {
+  "schemaVersion": 1,
+  "stage": 6,
+  "mapId": "act1-06-cte3",
+  "anchors": {
+    "start": [
+      26.4,
+      83.4
+    ],
+    "p-archer": [
+      27.6,
+      82.4
+    ],
+    "p-mage": [
+      25.2,
+      84.4
+    ],
+    "p-knight": [
+      27,
+      84.9
+    ],
+    "exit": [
+      75,
+      44.6
+    ],
+    "marker-7": "exit",
+    "objective": [
+      49.4,
+      47.2
+    ],
+    "rescue": "objective",
+    "ally-ropeguard": [
+      50.5,
+      48.8
+    ],
+    "midboss-stage6": [
+      61.4,
+      51.2
+    ],
+    "pillarNest": "midboss-stage6",
+    "westHead": [
+      40.4,
+      41.8
+    ],
+    "westDeck": [
+      41.4,
+      40.4
+    ],
+    "stack": [
+      48.2,
+      40
+    ],
+    "midDeck": "stack",
+    "eastHead": [
+      63.4,
+      40.9
+    ],
+    "archWest": [
+      38.4,
+      19.4
+    ],
+    "archEast": [
+      67,
+      16.6
+    ],
+    "descent": [
+      36.4,
+      75.8
+    ],
+    "descentFoot": [
+      47.9,
+      51
+    ],
+    "crossing": [
+      60.8,
+      54.2
+    ],
+    "climb": [
+      63.8,
+      62.6
+    ],
+    "hairpin": [
+      74.4,
+      81
+    ],
+    "eastTop": [
+      73.4,
+      52.6
+    ],
+    "haul-1": [
+      51.2,
+      50.4
+    ],
+    "haul-2": [
+      51.4,
+      52.5
+    ],
+    "haul-3": [
+      60,
+      54
+    ],
+    "haul-4": [
+      61.8,
+      56.4
+    ],
+    "haul-5": [
+      63.8,
+      62.6
+    ],
+    "haul-6": [
+      66.8,
+      69.4
+    ],
+    "haul-7": [
+      69.4,
+      75.6
+    ],
+    "haul-8": [
+      71.6,
+      80.2
+    ],
+    "haul-9": [
+      74.6,
+      81.4
+    ],
+    "haul-10": [
+      76.8,
+      78.4
+    ],
+    "haul-11": [
+      76.6,
+      73.4
+    ],
+    "haul-12": [
+      75.6,
+      66.8
+    ],
+    "haul-13": [
+      74.2,
+      60
+    ],
+    "haul-14": [
+      72.8,
+      54
+    ],
+    "trace-edge": [
+      41.2,
+      42.8
+    ],
+    "trace-knot": [
+      47.3,
+      40.7
+    ],
+    "supply-spring": [
+      49.4,
+      20.6
+    ],
+    "supply-fire": [
+      48.6,
+      45.4
+    ]
+  },
+  "placements": {
+    "p-archer": "p-archer",
+    "p-knight": "p-knight",
+    "p-mage": "p-mage"
+  },
   "actorSites": {
+    "eco-west-ravine-hound": {
+      "site": [
+        34.6,
+        67.4
+      ],
+      "kind": "hound",
+      "role": "E1",
+      "level": 7,
+      "look": [
+        49.05,
+        43.2,
+        8.6
+      ]
+    },
+    "foe-0": {
+      "site": [
+        35.6,
+        63.8
+      ],
+      "kind": "hound",
+      "role": "E1",
+      "level": 7,
+      "look": [
+        49.05,
+        43.2,
+        8.6
+      ]
+    },
+    "foe-0-cluster": {
+      "site": [
+        33.6,
+        70.8
+      ],
+      "kind": "hound",
+      "role": "E1",
+      "level": 7,
+      "look": [
+        49.05,
+        43.2,
+        8.6
+      ]
+    },
+    "foe-1": {
+      "site": [
+        34.4,
+        60.2
+      ],
+      "kind": "boar",
+      "role": "E1",
+      "level": 7,
+      "look": [
+        49.05,
+        43.2,
+        8.6
+      ]
+    },
+    "foe-1-cluster": {
+      "site": [
+        36.6,
+        57.2
+      ],
+      "kind": "boar",
+      "role": "E1",
+      "level": 7,
+      "look": [
+        49.05,
+        43.2,
+        8.6
+      ]
+    },
+    "eco-east-approach-guard": {
+      "site": [
+        46.8,
+        53.6
+      ],
+      "kind": "mourner",
+      "role": "E2",
+      "level": 7,
+      "look": [
+        49.05,
+        43.2,
+        8.6
+      ]
+    },
+    "foe-2": {
+      "site": [
+        50.4,
+        57
+      ],
+      "kind": "mourner",
+      "role": "E2",
+      "level": 7,
+      "look": [
+        49.05,
+        43.2,
+        8.6
+      ]
+    },
+    "foe-2-cluster": {
+      "site": [
+        51,
+        54.8
+      ],
+      "kind": "mourner",
+      "role": "E2",
+      "level": 8,
+      "look": [
+        49.05,
+        43.2,
+        8.6
+      ],
+      "elite": true
+    },
+    "foe-3": {
+      "site": [
+        52,
+        46.4
+      ],
+      "kind": "hound",
+      "role": "E2",
+      "level": 7,
+      "look": [
+        49.05,
+        43.2,
+        8.6
+      ]
+    },
+    "foe-3-cluster": {
+      "site": [
+        47.2,
+        49.6
+      ],
+      "kind": "hound",
+      "role": "E2",
+      "level": 7,
+      "look": [
+        49.05,
+        43.2,
+        8.6
+      ]
+    },
+    "eco-lower-bypass-hound": {
+      "site": [
+        64.6,
+        64.4
+      ],
+      "kind": "hound",
+      "role": "E3",
+      "level": 7,
+      "look": [
+        56,
+        52
+      ]
+    },
+    "foe-4-cluster": {
+      "site": [
+        67.4,
+        70.6
+      ],
+      "kind": "hound",
+      "role": "E3",
+      "level": 7,
+      "look": [
+        56,
+        56
+      ]
+    },
+    "foe-4": {
+      "site": [
+        74.8,
+        80.6
+      ],
+      "kind": "stag",
+      "role": "E3",
+      "level": 7,
+      "look": [
+        66,
+        66
+      ]
+    },
+    "foe-5": {
+      "site": [
+        70.4,
+        77.6
+      ],
+      "kind": "hound",
+      "role": "E3",
+      "level": 7,
+      "look": [
+        60,
+        62
+      ]
+    },
+    "foe-5-cluster": {
+      "site": [
+        76.4,
+        71.6
+      ],
+      "kind": "lantern",
+      "role": "E3",
+      "level": 7,
+      "look": [
+        62,
+        62
+      ]
+    },
+    "eco-east-wall-watch": {
+      "site": [
+        73.6,
+        56.6
+      ],
+      "kind": "human",
+      "role": "E4",
+      "level": 7,
+      "look": [
+        60,
+        50
+      ]
+    },
+    "foe-6": {
+      "site": [
+        72,
+        48.4
+      ],
+      "kind": "mourner",
+      "role": "E4",
+      "level": 7,
+      "look": [
+        56,
+        46
+      ]
+    },
+    "foe-6-cluster": {
+      "site": [
+        70,
+        45.6
+      ],
+      "kind": "mourner",
+      "role": "E4",
+      "level": 8,
+      "look": [
+        56,
+        44
+      ],
+      "elite": true
+    },
+    "foe-7": {
+      "site": [
+        76.4,
+        47.4
+      ],
+      "kind": "lantern",
+      "role": "E4",
+      "level": 7,
+      "look": [
+        62,
+        52
+      ]
+    },
+    "foe-7-cluster": {
+      "site": [
+        66.2,
+        43.6
+      ],
+      "kind": "crow",
+      "role": "E4",
+      "level": 7,
+      "look": [
+        54,
+        46
+      ]
+    },
+    "eco-west-pillar-crow": {
+      "site": [
+        47.3,
+        39
+      ],
+      "kind": "crow",
+      "role": "E5",
+      "level": 7,
+      "look": [
+        50,
+        48
+      ]
+    },
+    "foe-8": {
+      "site": [
+        48.8,
+        40.6
+      ],
+      "kind": "crow",
+      "role": "E5",
+      "level": 7,
+      "look": [
+        50,
+        48
+      ]
+    },
+    "foe-8-cluster": {
+      "site": {
+        "surfaceId": "east-span",
+        "xy": [
+          55.4,
+          40.2
+        ]
+      },
+      "kind": "crow",
+      "role": "E5",
+      "level": 7,
+      "look": [
+        53,
+        48
+      ]
+    },
+    "foe-9": {
+      "site": [
+        52.4,
+        19.2
+      ],
+      "kind": "bat",
+      "role": "E5",
+      "level": 7,
+      "look": [
+        52,
+        40
+      ],
+      "altitudeAt": "supply-spring",
+      "airOffset": 4.6
+    },
+    "foe-9-cluster": {
+      "site": [
+        55,
+        17.4
+      ],
+      "kind": "bat",
+      "role": "E5",
+      "level": 7,
+      "look": [
+        54,
+        40
+      ],
+      "altitudeAt": "supply-spring",
+      "airOffset": 5
+    },
+    "objective": {
+      "kind": "target",
+      "role": "rescue",
+      "site": [
+        49.4,
+        47.2
+      ],
+      "name": "부상자 들것"
+    },
     "ally-ropeguard": {
       "kind": "ally",
       "role": "rescue",
       "site": [
-        47.2,
-        62.97
-      ]
-    },
-    "eco-east-approach-guard": {
-      "kind": "mourner",
-      "level": 7,
-      "role": "E2",
-      "site": [
-        89.89,
-        46.54
-      ]
-    },
-    "eco-east-wall-watch": {
-      "kind": "human",
-      "level": 7,
-      "role": "E4",
-      "site": [
-        105.42,
-        33.91
-      ]
-    },
-    "eco-lower-bypass-hound": {
-      "kind": "hound",
-      "level": 7,
-      "role": "E3",
-      "site": [
-        105.45,
-        66.91
-      ]
-    },
-    "eco-west-pillar-crow": {
-      "kind": "crow",
-      "level": 7,
-      "role": "E5",
-      "site": [
-        44.55,
-        29.28
-      ]
-    },
-    "eco-west-ravine-hound": {
-      "kind": "hound",
-      "level": 7,
-      "role": "E1",
-      "site": [
-        31.48,
-        59.48
-      ]
-    },
-    "foe-0": {
-      "kind": "hound",
-      "level": 7,
-      "role": "E1",
-      "site": [
-        32.1,
-        59.1
-      ]
-    },
-    "foe-0-cluster": {
-      "kind": "hound",
-      "level": 7,
-      "role": "E1",
-      "site": [
-        31.25,
-        60.02
-      ]
-    },
-    "foe-1": {
-      "kind": "boar",
-      "level": 7,
-      "role": "E1",
-      "site": [
-        32.1,
-        55.65
-      ]
-    },
-    "foe-1-cluster": {
-      "kind": "boar",
-      "level": 7,
-      "role": "E1",
-      "site": [
-        34.0,
-        61.15
-      ]
-    },
-    "foe-2": {
-      "kind": "mourner",
-      "level": 7,
-      "role": "E2",
-      "site": [
-        88.8,
-        46.2
-      ]
-    },
-    "foe-2-cluster": {
-      "elite": true,
-      "kind": "mourner",
-      "level": 8,
-      "role": "E2",
-      "site": [
-        86.746,
-        47.148
-      ]
-    },
-    "foe-3": {
-      "kind": "hound",
-      "level": 7,
-      "role": "E2",
-      "site": [
-        88.05,
-        43.65
-      ]
-    },
-    "foe-3-cluster": {
-      "kind": "hound",
-      "level": 7,
-      "role": "E2",
-      "site": [
-        90.1,
-        48.7
-      ]
-    },
-    "foe-4": {
-      "kind": "stag",
-      "level": 7,
-      "role": "E3",
-      "site": [
-        106.65,
-        66.95
-      ]
-    },
-    "foe-4-cluster": {
-      "kind": "hound",
-      "level": 7,
-      "role": "E3",
-      "site": [
-        104.8,
-        66.65
-      ]
-    },
-    "foe-5": {
-      "kind": "hound",
-      "level": 7,
-      "role": "E3",
-      "site": [
-        106.2,
-        63.1
-      ]
-    },
-    "foe-5-cluster": {
-      "kind": "lantern",
-      "level": 7,
-      "role": "E3",
-      "site": [
-        107.791,
-        68.337
-      ]
-    },
-    "foe-6": {
-      "kind": "mourner",
-      "level": 7,
-      "role": "E4",
-      "site": [
-        105,
-        32
-      ]
-    },
-    "foe-6-cluster": {
-      "elite": true,
-      "kind": "mourner",
-      "level": 8,
-      "role": "E4",
-      "site": [
-        103.746,
-        33.148
-      ]
-    },
-    "foe-7": {
-      "kind": "lantern",
-      "level": 7,
-      "role": "E4",
-      "site": [
-        104.4,
-        29.85
-      ]
-    },
-    "foe-7-cluster": {
-      "kind": "crow",
-      "level": 7,
-      "role": "E4",
-      "site": [
-        106.791,
-        34.337
-      ]
-    },
-    "foe-8": {
-      "kind": "crow",
-      "level": 7,
-      "role": "E5",
-      "site": [
-        42,
-        30
-      ]
-    },
-    "foe-8-cluster": {
-      "kind": "crow",
-      "level": 7,
-      "role": "E5",
-      "site": [
-        40.746,
-        31.148
-      ]
-    },
-    "foe-9": {
-      "kind": "bat",
-      "level": 7,
-      "role": "E5",
-      "site": [
-        42.21,
-        27.605
-      ]
-    },
-    "foe-9-cluster": {
-      "kind": "bat",
-      "level": 7,
-      "role": "E5",
-      "site": [
-        43.791,
-        32.337
-      ]
-    },
-    "marker-7": {
-      "kind": "site",
-      "role": "rescue",
-      "site": [
-        119,
-        56
+        50.5,
+        48.8
+      ],
+      "look": [
+        48,
+        58
       ]
     },
     "midboss-stage6": {
       "kind": "boss",
       "role": "rescue",
       "site": [
-        99,
-        62
+        61.4,
+        51.2
+      ],
+      "look": [
+        54,
+        50
       ]
     },
-    "objective": {
-      "kind": "target",
+    "marker-7": {
+      "kind": "site",
       "role": "rescue",
       "site": [
-        46,
-        62
+        75,
+        44.6
       ]
     }
   },
-  "anchors": {
-    "ally-ropeguard": [
-      47.2,
-      62.97
-    ],
-    "eastHead": [
-      87,
-      56
-    ],
-    "exit": [
-      119,
-      56
-    ],
-    "marker-7": [
-      119,
-      56
-    ],
-    "midDeck": [
-      53,
-      23
-    ],
-    "midboss-stage6": [
-      99,
-      62
-    ],
-    "objective": [
-      46,
-      62
-    ],
-    "p-archer": [
-      11.95,
-      58
-    ],
-    "p-knight": [
-      13,
-      59.5
-    ],
-    "p-mage": [
-      14.05,
-      58
-    ],
-    "pillarNest": [
-      99,
-      62
-    ],
-    "rescue": [
-      46,
-      62
-    ],
-    "start": [
-      13,
-      58
-    ],
-    "westDeck": [
-      53,
-      23
-    ],
-    "westHead": [
-      39,
-      37.833
-    ]
-  },
-  "convoy": [
-    {
-      "surfaceId": "ground",
-      "xy": [
-        46,
-        62
-      ]
-    },
-    {
-      "surfaceId": "ground",
-      "xy": [
-        51,
-        66
-      ]
-    },
-    {
-      "surfaceId": "ground",
-      "xy": [
-        54.0041,
-        66.0905
-      ]
-    },
-    {
-      "surfaceId": "lower-stone-bridge",
-      "xy": [
-        66,
-        65
-      ]
-    },
-    {
-      "surfaceId": "ground",
-      "xy": [
-        77.9959,
-        63.9095
-      ]
-    },
-    {
-      "surfaceId": "ground",
-      "xy": [
-        80,
-        64
-      ]
-    },
-    {
-      "surfaceId": "ground",
-      "xy": [
-        87,
-        56
-      ]
-    },
-    {
-      "surfaceId": "ground",
-      "xy": [
-        99,
-        62
-      ]
-    },
-    {
-      "surfaceId": "ground",
-      "xy": [
-        119,
-        56
-      ]
-    }
-  ],
-  "mapId": "act1-06-cte3",
-  "placements": {
-    "p-archer": "p-archer",
-    "p-knight": "p-knight",
-    "p-mage": "p-mage"
-  },
-  "rest": {
-    "center": [
-      -6,
-      58
-    ],
-    "heading": [
-      1,
-      0
-    ],
-    "locationId": "rest-act1-06"
-  },
-  "schemaVersion": 1,
   "spawnSites": {
-    "bridge-boars/0": {
-      "kind": "boar",
-      "level": 7,
-      "role": "R2",
-      "site": [
-        115,
-        69
-      ]
-    },
-    "bridge-boars/1": {
-      "kind": "boar",
-      "level": 7,
-      "role": "R2",
-      "site": [
-        113.525,
-        70.351
-      ]
-    },
-    "bridge-boars/2": {
-      "kind": "hound",
-      "level": 7,
-      "role": "R2",
-      "site": [
-        115.247,
-        66.182
-      ]
-    },
-    "bridge-crows/0": {
-      "kind": "crow",
-      "level": 7,
-      "role": "R3",
-      "site": [
-        103,
-        13
-      ]
-    },
-    "bridge-crows/1": {
-      "kind": "crow",
-      "level": 7,
-      "role": "R3",
-      "site": [
-        101.525,
-        14.351
-      ]
-    },
-    "bridge-crows/2": {
-      "kind": "bat",
-      "level": 7,
-      "role": "R3",
-      "site": [
-        103.247,
-        10.182
-      ]
-    },
     "pursuit/0": {
-      "kind": "hound",
-      "level": 7,
-      "role": "R1",
       "site": [
-        26,
-        62
+        22.5,
+        78
+      ],
+      "kind": "hound",
+      "role": "R1",
+      "level": 7,
+      "look": [
+        46,
+        58
       ]
     },
     "pursuit/1": {
-      "kind": "hound",
-      "level": 7,
-      "role": "R1",
       "site": [
-        28,
-        64
+        23.5,
+        72
+      ],
+      "kind": "hound",
+      "role": "R1",
+      "level": 7,
+      "look": [
+        46,
+        58
       ]
     },
     "pursuit/2": {
-      "kind": "mourner",
-      "level": 7,
-      "role": "R1",
       "site": [
-        30,
-        66
+        21,
+        75
+      ],
+      "kind": "mourner",
+      "role": "R1",
+      "level": 7,
+      "look": [
+        46,
+        58
+      ]
+    },
+    "bridge-boars/0": {
+      "site": [
+        74.6,
+        49.2
+      ],
+      "kind": "boar",
+      "role": "R2",
+      "level": 7,
+      "look": [
+        76,
+        70
+      ]
+    },
+    "bridge-boars/1": {
+      "site": [
+        76.6,
+        46.6
+      ],
+      "kind": "boar",
+      "role": "R2",
+      "level": 7,
+      "look": [
+        76,
+        70
+      ]
+    },
+    "bridge-boars/2": {
+      "site": [
+        73,
+        46.8
+      ],
+      "kind": "hound",
+      "role": "R2",
+      "level": 7,
+      "look": [
+        76,
+        70
+      ]
+    },
+    "bridge-crows/0": {
+      "site": [
+        76.4,
+        62.6
+      ],
+      "kind": "crow",
+      "role": "R3",
+      "level": 7,
+      "look": [
+        65,
+        65
+      ]
+    },
+    "bridge-crows/1": {
+      "site": [
+        76,
+        69.6
+      ],
+      "kind": "crow",
+      "role": "R3",
+      "level": 7,
+      "look": [
+        65,
+        65
+      ]
+    },
+    "bridge-crows/2": {
+      "site": [
+        75.8,
+        66.2
+      ],
+      "kind": "bat",
+      "role": "R3",
+      "level": 7,
+      "look": [
+        65,
+        65
       ]
     }
   },
-  "stage": 6,
+  "behaviors": {
+    "eco-west-ravine-hound": {
+      "mission": "wait",
+      "trigger": "flag",
+      "flag": "event:pursuit",
+      "alarm": "rim"
+    },
+    "foe-0": {
+      "mission": "wait",
+      "trigger": "flag",
+      "flag": "event:pursuit",
+      "alarm": "rim"
+    },
+    "foe-0-cluster": {
+      "mission": "wait",
+      "trigger": "flag",
+      "flag": "event:pursuit",
+      "alarm": "rim"
+    },
+    "foe-1": {
+      "mission": "wait",
+      "trigger": "flag",
+      "flag": "event:pursuit",
+      "alarm": "rim"
+    },
+    "foe-1-cluster": {
+      "mission": "wait",
+      "trigger": "flag",
+      "flag": "event:pursuit",
+      "alarm": "rim"
+    },
+    "eco-east-approach-guard": {
+      "mission": "wait",
+      "trigger": "flag",
+      "flag": "event:pursuit",
+      "alarm": "strand"
+    },
+    "foe-2": {
+      "mission": "wait",
+      "trigger": "flag",
+      "flag": "event:pursuit",
+      "alarm": "strand"
+    },
+    "foe-2-cluster": {
+      "mission": "wait",
+      "trigger": "flag",
+      "flag": "event:pursuit",
+      "alarm": "strand"
+    },
+    "foe-3": {
+      "mission": "wait",
+      "trigger": "flag",
+      "flag": "event:pursuit",
+      "alarm": "strand"
+    },
+    "foe-3-cluster": {
+      "mission": "wait",
+      "trigger": "flag",
+      "flag": "event:pursuit",
+      "alarm": "strand"
+    },
+    "eco-lower-bypass-hound": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "crossing",
+      "radius": 5,
+      "alarm": "crossing"
+    },
+    "foe-4-cluster": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "crossing",
+      "radius": 5,
+      "alarm": "crossing"
+    },
+    "foe-4": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "crossing",
+      "radius": 5,
+      "alarm": "crossing"
+    },
+    "foe-5": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "crossing",
+      "radius": 5,
+      "alarm": "crossing"
+    },
+    "foe-5-cluster": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "crossing",
+      "radius": 5,
+      "alarm": "crossing"
+    },
+    "eco-east-wall-watch": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "eastTop",
+      "radius": 11,
+      "alarm": "eastTop"
+    },
+    "foe-6": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "eastTop",
+      "radius": 11,
+      "alarm": "eastTop"
+    },
+    "foe-6-cluster": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "eastTop",
+      "radius": 11,
+      "alarm": "eastTop"
+    },
+    "foe-7": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "eastTop",
+      "radius": 11,
+      "alarm": "eastTop"
+    },
+    "foe-7-cluster": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "eastTop",
+      "radius": 11,
+      "alarm": "eastTop"
+    },
+    "eco-west-pillar-crow": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "stack",
+      "radius": 5.5,
+      "alarm": "stack"
+    },
+    "foe-8": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "stack",
+      "radius": 5.5,
+      "alarm": "stack"
+    },
+    "foe-8-cluster": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "stack",
+      "radius": 5.5,
+      "alarm": "stack"
+    },
+    "foe-9": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "stack",
+      "radius": 5.5,
+      "alarm": "stack"
+    },
+    "foe-9-cluster": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "stack",
+      "radius": 5.5,
+      "alarm": "stack"
+    },
+    "midboss-stage6": {
+      "mission": "wait",
+      "trigger": "flag",
+      "flag": "event:midboss-stage6-seen"
+    }
+  },
   "triggerRadii": {},
-  "waveSites": {
-    "bridge-boars": [
-      [
-        115,
-        69
-      ],
-      [
-        113.525,
-        70.351
-      ],
-      [
-        115.247,
-        66.182
+  "convoy": [
+    "objective",
+    "haul-1",
+    "haul-2",
+    {
+      "surfaceId": "slab-bridge",
+      "xy": [
+        55.5,
+        53.2
       ]
+    },
+    "haul-3",
+    "haul-4",
+    "haul-5",
+    "haul-6",
+    "haul-7",
+    "haul-8",
+    "haul-9",
+    "haul-10",
+    "haul-11",
+    "haul-12",
+    "haul-13",
+    "haul-14",
+    "exit"
+  ],
+  "rest": {
+    "type": "rest",
+    "locationId": "rest-act1-06",
+    "center": [
+      20.4,
+      96.6
     ],
-    "bridge-crows": [
-      [
-        103,
-        13
-      ],
-      [
-        101.525,
-        14.351
-      ],
-      [
-        103.247,
-        10.182
-      ]
+    "heading": [
+      0.45,
+      -0.893
     ],
-    "pursuit": [
-      [
-        26,
-        62
+    "sockets": {
+      "campfire": [
+        20.4,
+        96.6
       ],
-      [
-        28,
-        64
+      "journal": [
+        18.17,
+        95.7
       ],
-      [
-        30,
-        66
+      "practice": [
+        18.33,
+        93.81
+      ],
+      "departure": [
+        24.2,
+        95.49
       ]
-    ]
+    },
+    "arrival": {
+      "stand": [
+        18.62,
+        97.38
+      ],
+      "toward": [
+        49,
+        40
+      ]
+    },
+    "camera": {
+      "eye": [
+        18.29,
+        100.8,
+        18.7
+      ],
+      "target": [
+        20.9,
+        95.6,
+        17.2
+      ],
+      "fov": 49,
+      "portrait": {
+        "eye": [
+          15.1,
+          107.1,
+          21.4
+        ],
+        "target": [
+          20.7,
+          96,
+          16.6
+        ],
+        "fov": 57
+      }
+    },
+    "departure": {
+      "route": [
+        [
+          19.25,
+          95.3
+        ],
+        [
+          21.4,
+          93.4
+        ],
+        [
+          23.4,
+          91
+        ],
+        [
+          25.2,
+          87.4
+        ],
+        [
+          26.4,
+          83.4
+        ]
+      ]
+    }
   }
 }

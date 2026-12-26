@@ -182,29 +182,29 @@ test('scenery excludes projected edges, enclosing faces and contact, including v
   assert.equal(outside([[-2,1,3],[1,-2,1],[-1,-1,1]]),true);
 });
 
-test('shipping 06 compiles the edited solids, embedded seams, open flue and stone deck together',async()=>{
+test('shipping 06 compiles the gorge, its natural bridge and both laid ones together',async()=>{
   const read=async path=>JSON.parse(await readFile(new URL('../editable/'+path,import.meta.url),'utf8'));
   const source=await read('cte/act1-06/final.hmap.json');
   const p=buildCtePacket(source,await read('terrain/doodads.json')),c=buildWorldCollision(p),m=createCteMovement(p,c);
-  assert.ok(p.cte.links.some(l=>l.id==='lower-stone-bridge'&&l.style==='granite'&&l.members.some(m=>m.kind==='rail')));
-  assert.ok(c.support(66,65)?.surfaceId==='lower-stone-bridge');
-  const [bed,arch]=c.supportSpans(64,11,terrain);
-  assert.equal(arch.surfaceId,'wind-window');
-  assert.ok(c.support(64,11,arch.z-5,f=>f.kind==='water').z>bed.z);
+  const link=id=>p.cte.links.find(l=>l.id===id);
+  assert.ok(link('slab-bridge').style==='granite'&&link('slab-bridge').members.some(m=>m.kind==='rail'));
+  assert.equal(link('east-span').style,'timber');
+  assert.equal(c.support(55.5,53.2)?.surfaceId,'slab-bridge');
+  assert.equal(c.support(55,40.2)?.surfaceId,'east-span');
+  const [bed,arch]=c.supportSpans(54,17.6,terrain);
+  assert.equal(bed.surfaceId,'ground');assert.equal(arch.surfaceId,'wind-window');
+  assert.ok(c.support(54,17.6,arch.z-5,f=>f.kind==='water').z>bed.z);
   assert.equal(c.sweep({...bed,z:bed.z+2},arch,.14)?.id,'wind-window');
-  for(const [x0,x1,y] of [[50.5,52.5,12],[73,76,12.5]]){
-    const a=m.surfaceAt(x0,y,16),b=m.surfaceAt(x1,y,16);
-    assert.notEqual(a.surfaceId,b.surfaceId);
-    assert.ok(m.walk(a,b,.24,body).complete&&m.walk(b,a,.24,body).complete,'physical rock contact at '+x0);
+  // From the turf of one rim over the living rock to the turf of the other, both ways.
+  const west=m.surfaceAt(38.4,19.4,18),east=m.surfaceAt(67,16.6,18);
+  for(const [from,to] of [[west,east],[east,west]]){
+    const route=m.route(from,to,.24,body);
+    assert.ok(Number.isFinite(route.cost)&&route.points.every(q=>q.z>12.5),'the rim route stays up');
+    assert.deepEqual([from,...route.points,to].map(q=>q.surfaceId).filter((id,i,all)=>id!==all[i-1]),['ground','wind-window','ground']);
   }
-  const overlap=c.supportSpans(72,11,terrain);
-  assert.deepEqual(overlap.map(s=>s.surfaceId),['wind-window','blue-lip']);
-  assert.equal(c.solidAt({x:72,y:11,z:overlap[0].z+1}),false);
-  const floor=m.surfaceAt(29,26,14);
-  assert.equal(c.sweep({...floor,z:floor.z+1},{...floor,z:floor.z+9},.14)?.id,'breathing-stone');
-  assert.equal(c.sweep({x:28,y:26,z:13.5},{x:28,y:26,z:27},.14),undefined);
-  for(const distant of source.terrainBodies.filter(b=>b.scenic))
-    assert.ok(!p.collision.surfaces.some(s=>s.id===distant.id));
+  const scenic=source.terrainBodies.filter(b=>b.scenic);
+  assert.ok(scenic.length);
+  for(const distant of scenic)assert.ok(!p.collision.surfaces.some(s=>s.id===distant.id));
 });
 
 test('A4 guided traversal reuse replays moving occupancy at the same contacts as a fresh search',()=>{

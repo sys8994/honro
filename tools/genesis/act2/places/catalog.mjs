@@ -71,6 +71,18 @@ export const rows={
   'act2-offerings':['두고 온 것들','offerings',[1.6,1.0,.4],'stone',[boxHull(-.78,.78,-.48,.44,-.05,.15)],{practical:true,search:'제물 밥그릇 망치 놋그릇'}],
   'act2-old-plate':['금 간 철판','old-plate',[1.7,.8,1.15],'metal',[bar([0,.02,.05],[0,1.12,-.20],1.6,.10),boxHull(-.62,.62,-.52,-.18,0,.40)],{search:'철판 봉인'}],
   'act2-tavern-ruin':['주막 터','tavern-ruin',[6.0,3.6,.7],'stone',[boxHull(1.22,2.50,-1.05,-.05,-.05,.52,{top:[.15,.10]}),stone([-1.30,.20,-.42],[.44,.32,.34],[.7,0,0])],{piers:[[1.86,-.55,.62,.48],[-1.30,-.42,.40,.32]],landmark:true,search:'주막 터 폐허'}],
+  // Off the road: quiet.mjs.
+  'act2-hideaway':['숨어 살던 자리','hideaway',[3.2,1.6,.5],'straw',[roundHull(1.28,-.42,[[.17,-.02],[.20,.26],[.14,.46]],8),roundHull(.92,.12,[[.44,-.03],[.40,.12]],9)],{search:'짚자리 불자리 피난'}],
+  'act2-tally':['바퀴를 세던 돌탑들','tally',[3.3,1.1,.5],'rock',[[-1.35,.10,.20],[-.72,-.22,.23],[-.05,.02,.19],[.55,-.28,.24],[1.18,-.04,.18]].map(([x,z,k])=>roundHull(x,z,[[k*1.05,-.05],[k*.8,k],[k*.4,k*2.1]],7)),{search:'작은 돌탑 무명'}],
+  'act2-tally-one':['바퀴를 세던 돌탑','tally-one',[.5,.45,.4],'rock',[roundHull(0,0,[[.21,-.05],[.16,.2],[.08,.36]],7)],{search:'작은 돌탑 무명'}],
+  'act2-small-buddhas':['작은 부처들','small-buddhas',[2.7,.7,.8],'stone',[boxHull(-1.32,1.30,-.34,.30,-.05,.62,{top:[.12,.10]})],{search:'부처 석불 작은'}],
+  'act2-small-buddhas-rough':['깎다 만 부처들','small-buddhas-rough',[2.6,.7,.7],'stone',[boxHull(-1.26,1.44,-.28,.26,-.05,.60,{top:[.10,.08]})],{search:'부처 석불 미완'}],
+  'act2-set-table':['넷이 앉던 상','set-table',[1.1,.85,.3],'wood',[boxHull(-.53,.53,-.40,.40,0,.31)],{search:'소반 상 밥그릇 빈집'}],
+  'act2-sent-lamp':['흘려보낸 등잔','sent-lamp',[.34,.20,.13],null,null,{practical:true,search:'등잔 물 유등'}],
+  'act2-sent-lamp-out':['흘려보낸 등잔 (꺼짐)','sent-lamp-out',[.34,.20,.09],null,null,{search:'등잔 물 유등'}],
+  'act2-failed-pins':['부러진 고정쇠들','failed-pins',[1.9,.6,.1],null,null,{search:'고정쇠 핀 석공'}],
+  'act2-bell-rack':['혀를 뺀 종들','bell-rack-mute',[2.1,.65,1.46],'wood',[boxHull(-1.02,1.02,-.12,.24,-.05,.24),boxHull(-.86,.86,-.08,.08,.86,1.40),...[-1,1].map(s=>roundHull(s*.92,0,[[.06,-.05],[.05,1.46]],6))],{search:'작은 종 추 석종'}],
+  'act2-bell-rack-tongued':['작은 종들','bell-rack-tongued',[2.1,.65,1.46],'wood',[boxHull(-1.02,1.02,-.12,.24,-.05,.24),boxHull(-.86,.86,-.08,.08,.86,1.40),...[-1,1].map(s=>roundHull(s*.92,0,[[.06,-.05],[.05,1.46]],6))],{search:'작은 종 추 석종'}],
   ...Object.fromEntries([['act2-thick-tree','굵은 나무'],['act2-thick-tree-arrow','굵은 나무 · 깃']].map(([id,name])=>[id,[name,id.slice(5),[2.6,2.6,14],'wood',[trunkOf([[0,-.1,0,1.30],[0,.5,0,1.12],[.04,1.2,0,.98],[-.05,2.8,-.08,.98],[-.08,3.5,-.08,.92]]),
     trunkOf([[-.05,3.2,-.05,.62],[-.85,4.5,.35,.50],[-1.95,5.5,.30,.41],[-2.75,6.9,.85,.33],[-4.05,7.9,.75,.24]]),trunkOf([[0,3.3,-.05,.64],[.45,4.8,-.30,.54],[.25,6.4,-.05,.45],[.95,7.9,-.35,.36],[.70,9.5,0,.27]]),trunkOf([[.10,3.1,.05,.58],[1.25,4.3,.55,.46],[2.45,5.0,.45,.38],[3.45,6.3,.95,.29],[4.75,6.9,.70,.20]]),trunkOf([[-.05,3.2,-.20,.54],[-.40,4.7,-1.25,.42],[-.15,6.1,-2.05,.33],[-.95,7.6,-2.85,.24]]),trunkOf([[.05,3.3,.20,.42],[.35,4.9,1.35,.33],[.05,6.4,2.10,.24]])],{landmark:true,search:'고목 느티 주막 터'}]])),
   'act2-willow-old':['나루의 버드나무','willow-old',[1.9,1.9,7.2],'wood',[trunkOf([[0,-.1,0,.84],[.05,.6,0,.68],[.10,1.4,.03,.62],[-.08,2.5,.02,.60]]),trunkOf([[-.10,2.2,0,.42],[-.85,3.2,.25,.33],[-1.85,4.2,.20,.25],[-2.75,5.0,.60,.16]]),trunkOf([[-.05,2.3,.02,.44],[.25,3.5,-.20,.35],[.05,4.8,.10,.27],[.70,5.9,-.10,.18]]),trunkOf([[.05,2.1,.05,.38],[1.05,2.9,.45,.29],[2.15,3.7,.50,.22],[3.0,4.7,.95,.14]])],{landmark:true,search:'버드나무 능수버들 나루'}],
@@ -82,7 +94,7 @@ const hollow=new Set(['act2-hung-rock','act2-counterweight']);
 
 export function row(id){
   const [name,model,solid,material,hulls,{support,piers,landmark,building,lit,practical,search}={}]=rows[id],[w,d,h]=solid;
-  const cave=/house|granary|lantern|well|drying|jars|door|counter|hung|sluice|broken|axle|anvil|tools|prop|offerings|plate/.test(id);
+  const cave=/hideaway|buddhas|table|sent-lamp|pins|bell-rack|house|granary|lantern|well|drying|jars|door|counter|hung|sluice|broken|axle|anvil|tools|prop|offerings|plate/.test(id);
   return {name,regionTags:cave?['cave']:['mountain'],search,type:building?'building':landmark?'landmark':'ground',
     width:r3(w*40),height:r3(h*40),rx:r3(w*20),ry:r3(d*13.75),anchor:[.5,.84],movement:!!hulls,projectile:!!hulls,surfaces:['grass','dirt','path','rock'],
     act1Model:{library:'act2',model,axes:[1,1,1],solid},...(lit||practical?{practicalLight:true}:{}),...(piers?{piers:piers.map(px)}:{}),

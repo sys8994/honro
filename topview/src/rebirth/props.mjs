@@ -16,11 +16,24 @@ const families={
   'jangseung-worn':['jangseung'],'seonang-cairn':['seonang_cairn'],shrine:['shrine'],stone_lantern:['stone_lantern'],ruin_gate:['ruin_gate'],
   grain_cart:['grain_cart'],deadfall:['deadfall'],ritual_rope:['ritual_rope'],'cut-log':['cut_log'],cargo_basket:['cargo_basket'],
   cargo_crate:['cargo_crate'],cargo_sack:['cargo_sack'],'firewood-stack':['firewood'],'tavern-eave-lantern':['eave_lantern'],
-  'pass-lamp':['pass_lamp'],'log-pile':['log_pile'],
+  'pass-lamp':['pass_lamp'],'log-pile':['log_pile'],watch_fire:['campfire'],
   'soul-knot-rust':['soul_knot_rust'],'soul-knot-wine':['soul_knot_wine'],'soul-knot-violet':['soul_knot_violet'],
   // m1: solid pieces of the pass kit (rebirth/m1/hero-layout.mjs).
   ...Object.fromEntries(['seonang_dol','dangjip','pass_cairn_v1','pass_cairn_v2','chop_block','wood_rick_v1','wood_rick_v2','jige','lean_to','cart_wreck'].map(name=>[name,[name]])),
 };
+// The later chapters' own houses, posts and things of the rites (rebirth/act1/
+// kit.mjs). Where that set is not loaded the entries above stand.
+const carved=['jangseung_v1','jangseung_v2','jangseung_v3','jangseung_v4'];
+const villages={
+  hut:['hut_v1','hut_v2','hut_v3','hut_v4'],shed:['shed_v1','shed_v2'],well:['well'],pier:['pier'],broken_pier:['broken_pier'],palisade:['palisade_v1','palisade_v2'],lookout:['lookout'],
+  boat:['boat_v1'],boat_keel:['boat_v2'],net_rack:['net_rack'],jar_stand:['jar_stand'],meal_deck:['meal_deck'],wash_line:['wash_line'],stump:['block'],spirit_cairn:['spirit_cairn'],
+  funeral_flags:['manjang_v2','manjang_v1','manjang_v3'],altar:['offering_altar'],'stone-offering-altar':['offering_altar'],bell_rack:['bell_rack'],
+  'jangseung-quiet':carved,'jangseung-watch':carved,'jangseung-worn':carved,'cave-candle':['candle'],'cave-oil-lamp':['oil_lamp'],'pine-torch':['pine_torch'],
+  rice_stook:['stook_v1','stook_v2','stook_v3'],rice_rick:['rick'],scarecrow:['scarecrow_v1','scarecrow_v2'],jige_load:['jige_load'],water_mill:['mill'],field_lunch:['lunch'],persimmon_tree:['persimmon_v1','persimmon_v2'],
+};
+// Sizes of the old models that the new ones do not share: banners were sold by
+// their base, posts squeezed to two thirds.
+const fitted={funeral_flags:([,y])=>y/4,'jangseung-quiet':([,y])=>y/.83,'jangseung-watch':([,y])=>y/.83,'jangseung-worn':([,y])=>y/.83};
 // A pine whose trunk is raised (trunkExtension) is a tall tree and takes a tall
 // sculpt, drawn at that height; the short ones would stretch into bare poles.
 // Inside a stand the living boughs begin high up, at its edge lower down.
@@ -28,6 +41,9 @@ const tallPines={inside:['pine_tall_v1','pine_tall_v3','pine_tall_v1','pine_tall
 const isPine=asset=>/^pine|^naru-pine/.test(asset),raisedFrom=.8,crowded=5.6;
 // Projected size in CSS pixels below which the next tier takes over.
 const detail={pine:[640,250,70],pine_tall:[720,280,72],shrub:[230,90],fern:[230,90],grassclump:[230,90],eulalia:[260,100],boulder:[330,120,36],slab:[330,120,36],drywall:[420,150],
+  hut:[430,130],shed:[430,130],refuge_gate:[430,130],lookout:[380,120],bier:[380,120],boat:[380,120],pier:[380,120],broken_pier:[380,120],palisade:[340,110],net_rack:[300,100],jar_stand:[300,100],meal_deck:[300,100],wash_line:[300,100],block:[260,90],well:[300,100],
+  jangseung:[330,110],manjang:[420,140],spirit_cairn:[260,90],offering_altar:[240,80],bell_rack:[260,90],binding_wood:[300,100],
+  stook:[260,90],rick:[360,120],scarecrow:[280,90],jige_load:[280,90],mill:[430,130],lunch:[240,80],persimmon:[420,140],
   seonang_dol:[420,140],dangjip:[420,140],pass_cairn:[260,90],cart_wreck:[360,120],lean_to:[380,130],wood_rick:[300,100],pass_lamp:[230,70]};
 const leaves={
   RB_foliage_pine:{sway:.055,thin:[.62,.74,.34],cutoff:.40},RB_foliage_pinecard:{sway:.03,thin:[.5,.6,.3],cutoff:.40},RB_foliage_pinecard_tall:{sway:.03,thin:[.5,.6,.3],cutoff:.40},
@@ -60,7 +76,8 @@ const nothing=(()=>{
   return [[{model,material}]];
 })();
 
-export function createArtSet(libraries,ground,placements=[]){
+// `sculpts` names one sculpt for one placement; `drape` hangs its loose cloth.
+export function createArtSet(libraries,ground,placements=[],{drape,sculpts}={}){
   const hidden=new Set(),pines=placements.filter(p=>isPine(p.asset));
   const neighbours=({x,y})=>pines.reduce((n,p)=>n+(Math.hypot(p.x-x,p.y-y)<crowded),-1);
   const models=new Map();
@@ -69,6 +86,10 @@ export function createArtSet(libraries,ground,placements=[]){
     if(!/^outcrop/.test(name))models.set(name,chisel(levels.filter(Boolean),name.charCodeAt(0)+(+name.at(-1))));
     for(const parts of levels)for(const {material} of parts??[])seatStone(dressMaterial(material),ground);
   }
+  const kin=({asset,modelAsset})=>{
+    for(const key of [asset,modelAsset]){const row=villages[key]?.filter(name=>models.has(name));if(row?.length)return row;}
+    return families[asset]??families[modelAsset];
+  };
   const tiersOf=new Map(),standing=new Map();
   let parted=false;
   function tiers(key){
@@ -93,13 +114,13 @@ export function createArtSet(libraries,ground,placements=[]){
     tiers,models,hidden,get count(){return standing.size;},
     resolve(object,transform){
       if(hidden.has(object.id))return nothing;
-      const asset=object.asset,family=families[asset]??families[object.modelAsset];
+      const asset=object.asset,family=kin(object);
       if(!family)return null;
       const seed=hash(object.id);
       // A roped stack is built from its own log layout, one per placement.
       const own=`${family[0]}@${object.id}`,{x,y,trunkExtension:taller=0}=object.cteAnchor??{};
       const tall=isPine(asset)&&taller/transform.scale[1]>raisedFrom&&tallPines[neighbours({x,y})>2?'inside':'edge'];
-      const key=models.has(own)?own:family[seed%family.length],found=(tall&&tiers(tall[seed%tall.length]))||(tiers(key)??tiers(family[0]));
+      const key=models.has(own)?own:models.has(sculpts?.[object.id])?sculpts[object.id]:family[seed%family.length],found=(tall&&tiers(tall[seed%tall.length]))||(tiers(key)??tiers(family[0]));
       if(!found)return null;
       const rise=Number.isFinite(x)?ground.lift(x,y):0;
       transform.at.y+=rise;
@@ -109,6 +130,8 @@ export function createArtSet(libraries,ground,placements=[]){
         // Shots pass outside .22 m: its faces stay within reach of that line.
         transform.scale=[sx*2.1/2.6,sy*1.5/.55,sz*1.18/.45].map(v=>THREE.MathUtils.clamp(v,.6,1.7));
       }
+      if(fitted[asset]&&villages[asset].includes(key))transform.scale=Array(3).fill(fitted[asset](transform.scale));
+      drape?.(key,object.id,transform);
       standing.set(object.id,{found:isPine(asset)?found:null,rise,transform,taller,row:object.cteAnchor});
       return found;
     },
@@ -149,7 +172,7 @@ export function createArtSet(libraries,ground,placements=[]){
     },
     // Hanging props want plain meshes with a world matrix.
     parts(object){
-      const family=families[object.asset];
+      const family=kin(object);
       const found=family&&tiers(family[0]);
       return found?.[0].map(({model})=>model)??null;
     },

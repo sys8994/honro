@@ -27,7 +27,7 @@ const endings={
  3:'장부 확보 뒤 적 행동을 두 번 버티면 완료',
  4:'피난문을 살려 8라운드를 버티면 완료',
  5:'고리쇠 파괴 뒤 적 행동을 두 번 버티면 완료',
- 6:'교각귀를 제압하고 운반대가 북문 쉼터에 닿으면 완료',
+ 6:'교각귀를 제압하고 들것이 북문 쉼터에 닿으면 완료',
  7:'주민 셋 구조 뒤 적 행동을 두 번 버티며 모두 보호하면 완료',
  8:'결박 둘과 빈 상여를 제압한 뒤 적 행동을 두 번 버티면 완료',
  9:'받이진 둘 설치 뒤 적 행동을 두 번 버티면 완료',
@@ -83,11 +83,11 @@ function legacySteps(b,st,r){const h=b.honroState||{},out=[],add=(id,text,done=f
  case 3:add('ledger','움막의 장부를 확인하세요',!!h.ledger);add('withdraw','장부를 챙겨 휘겸 곁으로 철수하고 근처의 적을 떼어 내세요',r.complete);break;
  case 4:add('protect','피난문을 지키세요 · '+Math.max(0,8-(b.round-1))+'턴 남음',r.complete);break;
  case 5:add('ritual','담허로 받이진 앞에서 의식을 시작하세요',!!h.ritual?.active||!seals.some(t=>!t.broken));add('cleat','표시된 고리쇠를 파괴하세요',!seals.some(t=>!t.broken));hold('적 행동을 두 번 버티며 물길을 지키세요');break;
- case 6:add('midboss','교각귀를 쓰러뜨리세요',!b.units.some(u=>u.honroMidboss&&!u.dead));add('rescue','운반대 가까이 이동하세요',!!h.rescued);add('escort','운반대 앞에서 길을 열어 주세요',r.complete);break;
+ case 6:add('midboss','교각귀를 쓰러뜨리세요',!b.units.some(u=>u.honroMidboss&&!u.dead));add('rescue','들것 가까이 이동하세요',!!h.rescued);add('escort','들것 앞에서 길을 열어 주세요',r.complete);break;
  case 7:
   for(const [i,m] of marks.filter(m=>m.action==='rescue').entries()){
    const guards=m.collected?[]:G.HonroObjectives.rescueGuards(b,m);
-   const site=b.honroAct1SiteRevision===1?['아랫골목','중간 마당','당집'][i]:'주민 '+(i+1);
+   const site=b.honroAct1SiteRevision===1?['아랫집','가운데 마당','바위 밑 집'][i]:'주민 '+(i+1);
    add(m.id,site+(guards.length?' 주변 적 '+guards.length+'기 제압':b.honroAct1SiteRevision===1?'의 주민 구조':' 곁에서 구조하세요'),!!m.collected);
   }
   hold('적 행동이 두 번 끝날 때까지 주민들을 지키세요');break;
