@@ -22,6 +22,16 @@ const flume=(broken=false)=>()=>{const m=new Model(),q=rng(broken?2403:2402),L=3
 const pallet=(load=true)=>()=>{const m=new Model(),q=rng(2404);for(const z of [-1.0,0,1.0])beam(m,q,V(-1.5,-.12,z),V(1.5,-.12,z),.15,.16,{dark:.6});for(let i=0;i<9;i++)beam(m,q,V(-1.36+i*.34,0,-1.35),V(-1.36+i*.34,0,1.35),.32,.07,{kind:i%3?'brown':'grey',dark:q.in(.62,.85)});
   if(load){for(const [x,y,z,a,b,c] of [[-.8,.04,-.7,.40,.28,.36],[.1,.04,-.75,.38,.26,.32],[.9,.04,-.6,.36,.30,.36]])bundle(m,q,V(x,y,z),[a,b,c],{yaw:q.in(-.2,.2)});}
   for(const [x,z] of [[-1.4,-1.2],[1.4,-1.2],[-1.4,1.2],[1.4,1.2]])rope(m,q,[V(x,-.05,z),V(x*.55,1.6,z*.55),V(x*.10,3.3,z*.10)],.026,{strands:2,sides:4,step:.4,dark:.7});rope(m,q,[V(0,3.3,0),V(.02,6.5,0),V(0,9.5,0)],.045,{strands:2,sides:4,step:.6,dark:.6});iron(m,q,[V(-.16,3.3,0),V(0,3.5,0),V(.16,3.3,0)],.06,.05);return {body:m};};
+// 하역판: the long loading floor. Hung high on its ropes it is a load; let down, it lies across.
+const deck=(high)=>()=>{const m=new Model(),q=rng(2420),y=high?3.3:0;for(const z of [-1.15,0,1.15])beam(m,q,V(-5.3,y-.16,z),V(5.3,y-.16,z),.22,.24,{dark:.55});
+  for(let i=0;i<26;i++)beam(m,q,V(-5.2+i*.416,y,-1.5+q.in(-.05,.05)),V(-5.2+i*.416,y,1.5+q.in(-.05,.05)),.39,.08,{kind:i%4?'brown':'grey',dark:q.in(.55,.85)});
+  for(const s of [-1,1])for(const x of [-4.8,-1.6,1.6,4.8])pole(m,q,[V(x,y,s*1.42),V(x,y+.42,s*1.42)],.05,.045,{sides:6,dark:.6});
+  bundle(m,q,V(-3.6,y+.04,-.85),[.40,.28,.36],{yaw:.1});bundle(m,q,V(3.7,y+.04,.85),[.40,.28,.36],{yaw:-.2});
+  for(const s of [-1,1]){const x=s*4.2;for(const z of [-1.3,1.3])rope(m,q,[V(x,y-.05,z),V(x-s*.2,y+(high?1.8:1.4),z*.5),V(x-s*.3,y+3.4,0)],.034,{strands:2,sides:4,step:.6,dark:.7});rope(m,q,[V(x-s*.3,y+3.4,0),V(x-s*.3,y+8,0),V(x-s*.3,18,0)],.05,{strands:2,sides:4,step:.9,dark:.6});}
+  return {body:m};};
+// 빛받이: a cedar grown out of a stack of bowls is bowl-tree; this is the chock the rope is tied to.
+const cleat=()=>{const m=new Model(),q=rng(2421);for(const x of [-.5,.5]){pole(m,q,[V(x,-.2,0),V(x,1.7,0)],.13,.11,{sides:8,dark:.6});block(m,q,V(x,.12,0),[.26,.14,.26],{bevel:.3,dark:granite*.7});}pole(m,q,[V(-.85,1.2,0),V(.85,1.2,0)],.10,.10,{sides:8,dark:.75});
+  for(let k=0;k<5;k++)cord(m,q,Array.from({length:9},(_,i)=>{const a=i/8*TAU;return V(-.24+k*.11,1.2+Math.cos(a)*.15,Math.sin(a)*.15);}),.03,{sides:5});rope(m,q,[V(.2,1.32,-.1),V(.25,5,-1.4),V(.3,11,-3.4)],.045,{strands:2,sides:4,step:.6,dark:.6});return {body:m};};
 // 탄 집: what stands after a roof has come down. Three bays, some of their posts.
 const burnt=(seed,keep)=>()=>{const m=new Model(),q=rng(seed),char={dark:.10,warm:.8,hewn:.12};
   for(let i=0;i<4;i++)for(const z of [-1.8,1.8]){const x=-3.9+i*2.6;block(m,q,V(x,.10,z),[.28,.17,.28],{bevel:.3,dark:granite*.62});const h=keep[(i*2+(z>0?1:0))%keep.length];if(h)pole(m,q,[V(x,.2,z),V(x+q.in(-.05,.05),h,z+q.in(-.06,.06))],.13,h>2.4?.11:.05,{sides:8,step:.25,...char});}
@@ -50,6 +60,7 @@ const iceArch=(broken=false)=>()=>{const m=new Model(),q=rng(broken?2413:2412),{
   if(broken)for(const [x,z,r] of [[-2.2,.7,.4],[-3.0,-.5,.9],[-1.3,.1,1.7]])block(m,q,V(x,.32,z),[.40,.34,.58],{yaw:r,roll:.2,bevel:.1,dark:granite*.8});
   return {body:m};};
 export default {
+  'deck-high':{make:deck(true),bake:small},'deck-down':{make:deck(false),bake:small},cleat:{make:cleat,bake:small},
   'ice-arch':{make:iceArch(),bake:small},'ice-arch-broken':{make:iceArch(true),bake:small},
   stake:{make:stake,bake:small},flume:{make:flume(),bake:small},'flume-broken':{make:flume(true),bake:small},pallet:{make:pallet(),bake:small},'pallet-bare':{make:pallet(false),bake:small},
   'burnt-house':{make:burnt(2405,[2.8,1.2,2.75,.7,2.8,0,1.6,.9]),bake:small},'burnt-house-b':{make:burnt(2406,[2.8,2.6,1.0,0,2.7,.5,.8,1.9]),bake:small},

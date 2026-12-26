@@ -5,4 +5,6 @@ import three from './03.mjs';
 import four from './04.mjs';
 import five from './05.mjs';
 import six from './06.mjs';
-export const act3Chapters=[one,two,three,four,five,six];
+import seven from './07.mjs';
+import eight from './08.mjs';
+export const act3Chapters=[one,two,three,four,five,six,seven,eight];

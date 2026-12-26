@@ -180,6 +180,11 @@ const pieces={
   drain:{gain:.42,seconds:6.5,low:.018,at:(t,noise)=>noise*Math.min(1,t/1.6)*Math.max(0,1-Math.max(0,t-2.6)/3.9)*(1+.35*Math.sin(t*5.1)+.2*Math.sin(t*8.7+1))*5},
   // Four small bells that somebody has walked past.
   bells:{gain:.15,seconds:4.2,at:t=>[[0,1318],[.23,1760],[.41,1568],[.86,1318],[1.34,2093]].reduce((sum,[from,f])=>t<from?sum:sum+Math.exp(-(t-from)*1.9)*(Math.sin((t-from)*2*Math.PI*f)*.5+Math.sin((t-from)*2*Math.PI*f*2.76)*.22*Math.exp(-(t-from)*3)+Math.sin((t-from)*2*Math.PI*f*.5)*.18),0)},
+  // A loading floor let down on stone: the blow, its boards, and the ropes after.
+  boom:{gain:.55,seconds:2.4,low:.10,at:(t,noise)=>Math.sin(t*2*Math.PI*(46+34*Math.exp(-t*14)))*Math.exp(-t*5.5)*.9+noise*(Math.exp(-t*26)*3.2+(t>.12?Math.exp(-(t-.12)*17)*1.6:0))+Math.sin(t*2*Math.PI*171)*Math.exp(-t*12)*.22},
+  // One arrow going by, and one string let go. Nothing answers it.
+  whistle:{gain:.34,seconds:.8,low:.55,at:(t,noise)=>noise*Math.exp(-Math.pow((t-.30)/.10,2))*.8+Math.sin(t*2*Math.PI*(1500-900*t))*Math.exp(-Math.pow((t-.28)/.09,2))*.16},
+  string:{gain:.46,seconds:1.6,at:(t,noise)=>(Math.sin(t*2*Math.PI*148)*.6+Math.sin(t*2*Math.PI*297)*.28+Math.sin(t*2*Math.PI*446)*.12)*Math.exp(-t*6.5)+noise*Math.exp(-t*190)*.4},
   hush:{gain:.30,seconds:1.8,low:.05,at:(t,noise)=>noise*Math.exp(-Math.pow((t-.55)/.34,2))*2.6*(t<.62?1:Math.exp(-(t-.62)*22))},
 };
 export function placeCue(app,name,pan=0){

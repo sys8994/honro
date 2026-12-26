@@ -1,0 +1,445 @@
+{
+ "behaviors": {
+  "pillar-archer": {
+   "mission": "defend",
+   "anchor": "pillar",
+   "radius": 5
+  },
+  "north-guard": {
+   "mission": "defend",
+   "anchor": "north",
+   "radius": 8
+  },
+  "north-guard-b": {
+   "mission": "defend",
+   "anchor": "north",
+   "radius": 8
+  },
+  "north-archer": {
+   "mission": "defend",
+   "anchor": "north",
+   "radius": 11
+  },
+  "dock-drowned": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "dock"
+  },
+  "dock-drowned-b": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "dock"
+  },
+  "dock-ghost": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 14,
+   "after": "hunt",
+   "alarm": "dock"
+  },
+  "east-ledger": {
+   "mission": "defend",
+   "anchor": "east",
+   "radius": 10
+  },
+  "mid-lantern": {
+   "mission": "defend",
+   "anchor": "mid",
+   "radius": 10
+  },
+  "mid-mourner": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "mid"
+  },
+  "top-guard": {
+   "mission": "defend",
+   "anchor": "top",
+   "radius": 10
+  },
+  "top-archer": {
+   "mission": "defend",
+   "anchor": "top",
+   "radius": 12
+  },
+  "top-mourner": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "top"
+  }
+ },
+ "schemaVersion": 1,
+ "stage": 27,
+ "mapId": "act3-07-g3",
+ "anchors": {
+  "start": {
+   "xy": [18, 95],
+   "surfaceId": "ground",
+   "heightRange": [5.6, 6.4]
+  },
+  "south": {
+   "xy": [58, 87],
+   "surfaceId": "ground",
+   "heightRange": [5.6, 6.4]
+  },
+  "pillar": {
+   "xy": [58, 66],
+   "surfaceId": "ground",
+   "heightRange": [5.6, 6.4]
+  },
+  "north": {
+   "xy": [58, 46],
+   "surfaceId": "ground",
+   "heightRange": [5.6, 6.4]
+  },
+  "dock": {
+   "xy": [97, 84],
+   "surfaceId": "ground",
+   "heightRange": [1.61, 2.41]
+  },
+  "east": {
+   "xy": [97, 58],
+   "surfaceId": "ground",
+   "heightRange": [1.6, 2.4]
+  },
+  "mid": {
+   "xy": [29, 41.6],
+   "surfaceId": "ground",
+   "heightRange": [10.6, 11.4]
+  },
+  "dark": {
+   "xy": [17, 65.4],
+   "surfaceId": "ground",
+   "heightRange": [8.6, 9.4]
+  },
+  "top": {
+   "xy": [93, 38],
+   "surfaceId": "ground",
+   "heightRange": [15.6, 16.4]
+  },
+  "exit": {
+   "xy": [110, 24.4],
+   "surfaceId": "ground",
+   "heightRange": [15.61, 16.41]
+  },
+  "out": "exit",
+  "tree": {
+   "xy": [84.8, 40.6],
+   "surfaceId": "ground",
+   "heightRange": [15.6, 16.4]
+  },
+  "cleat-a": {
+   "xy": [53.4, 86],
+   "surfaceId": "ground",
+   "heightRange": [5.64, 6.44]
+  },
+  "cleat-b": {
+   "xy": [62, 64.8],
+   "surfaceId": "ground",
+   "heightRange": [5.6, 6.4]
+  },
+  "cleat-c": {
+   "xy": [91.6, 83.2],
+   "surfaceId": "ground",
+   "heightRange": [1.6, 2.4]
+  },
+  "mid-a": {
+   "xy": [24, 89],
+   "surfaceId": "ground",
+   "heightRange": [5.6, 6.4]
+  },
+  "mid-b": {
+   "xy": [28.4, 43.6],
+   "surfaceId": "ground",
+   "heightRange": [10.6, 11.4]
+  },
+  "over": {
+   "xy": [62, 82.6],
+   "surfaceId": "ground",
+   "heightRange": [5.62, 6.42]
+  },
+  "trace-tags": {
+   "xy": [91.4, 85],
+   "surfaceId": "ground",
+   "heightRange": [1.6, 2.4]
+  },
+  "trace-spoons": {
+   "xy": [66.4, 42.2],
+   "surfaceId": "ground",
+   "heightRange": [5.89, 6.69]
+  },
+  "trace-desk": {
+   "xy": [30.4, 38.2],
+   "surfaceId": "ground",
+   "heightRange": [10.6, 11.4]
+  },
+  "trace-cart": {
+   "xy": [78.4, 93],
+   "surfaceId": "ground",
+   "heightRange": [5.52, 6.32]
+  },
+  "skylight": {
+   "xy": [84.4, 37],
+   "surfaceId": "ground",
+   "heightRange": [15.6, 16.4]
+  }
+ },
+ "placements": {
+  "p-archer": "start"
+ },
+ "actorSites": {
+  "yard-ghost": {
+   "kind": "ghost",
+   "level": 17,
+   "role": "A1",
+   "look": [20, 95],
+   "site": {
+    "xy": [42, 94],
+    "surfaceId": "ground",
+    "heightRange": [5.6, 6.4]
+   }
+  },
+  "yard-cart": {
+   "kind": "minecart",
+   "level": 17,
+   "role": "A1",
+   "look": [20, 95],
+   "site": {
+    "xy": [50, 96.4],
+    "surfaceId": "ground",
+    "heightRange": [5.6, 6.4]
+   }
+  },
+  "yard-shade": {
+   "kind": "shade",
+   "level": 17,
+   "role": "A1",
+   "look": [20, 95],
+   "site": {
+    "xy": [56, 91],
+    "surfaceId": "ground",
+    "heightRange": [5.6, 6.4]
+   }
+  },
+  "pillar-archer": {
+   "kind": "sealArcher",
+   "level": 17,
+   "role": "A2",
+   "look": [58, 88],
+   "site": {
+    "xy": [56, 64.4],
+    "surfaceId": "ground",
+    "heightRange": [5.6, 6.4]
+   }
+  },
+  "dock-drowned": {
+   "kind": "drowned",
+   "level": 17,
+   "role": "B1",
+   "look": [86, 90],
+   "site": {
+    "xy": [95.4, 82],
+    "surfaceId": "ground",
+    "heightRange": [1.6, 2.4]
+   }
+  },
+  "dock-drowned-b": {
+   "kind": "drowned",
+   "level": 17,
+   "role": "B1",
+   "look": [88, 90],
+   "site": {
+    "xy": [102.6, 83],
+    "surfaceId": "ground",
+    "heightRange": [1.6, 2.4]
+   }
+  },
+  "dock-ghost": {
+   "kind": "ghost",
+   "level": 17,
+   "role": "B1",
+   "look": [84, 92],
+   "site": {
+    "xy": [92, 88],
+    "surfaceId": "ground",
+    "heightRange": [1.6, 2.4]
+   }
+  },
+  "east-ledger": {
+   "kind": "ledgerGhost",
+   "level": 17,
+   "role": "B1",
+   "look": [97, 72],
+   "site": {
+    "xy": [99.6, 58.6],
+    "surfaceId": "ground",
+    "heightRange": [1.6, 2.4]
+   }
+  },
+  "north-guard": {
+   "kind": "sealGuard",
+   "level": 17,
+   "role": "B2",
+   "look": [58, 66],
+   "site": {
+    "xy": [55.6, 48.2],
+    "surfaceId": "ground",
+    "heightRange": [5.6, 6.4]
+   }
+  },
+  "north-guard-b": {
+   "kind": "sealGuard",
+   "level": 17,
+   "role": "B2",
+   "look": [58, 66],
+   "site": {
+    "xy": [61.4, 47.6],
+    "surfaceId": "ground",
+    "heightRange": [5.6, 6.4]
+   }
+  },
+  "north-archer": {
+   "kind": "sealArcher",
+   "level": 17,
+   "role": "B2",
+   "look": [58, 66],
+   "site": {
+    "xy": [60, 40.8],
+    "surfaceId": "ground",
+    "heightRange": [5.98, 6.78]
+   }
+  },
+  "mid-lantern": {
+   "kind": "lantern",
+   "level": 17,
+   "role": "B3",
+   "look": [44, 42],
+   "site": {
+    "xy": [32, 42.4],
+    "surfaceId": "ground",
+    "heightRange": [10.6, 11.4]
+   }
+  },
+  "mid-mourner": {
+   "kind": "mourner",
+   "level": 17,
+   "role": "B3",
+   "look": [36, 42],
+   "site": {
+    "xy": [24.4, 40.4],
+    "surfaceId": "ground",
+    "heightRange": [10.6, 11.4]
+   }
+  },
+  "top-guard": {
+   "kind": "sealGuard",
+   "level": 17,
+   "role": "C1",
+   "look": [92, 47],
+   "site": {
+    "xy": [95, 40],
+    "surfaceId": "ground",
+    "heightRange": [15.6, 16.4]
+   }
+  },
+  "top-archer": {
+   "kind": "sealArcher",
+   "level": 17,
+   "role": "C1",
+   "look": [90, 47],
+   "site": {
+    "xy": [88, 34.8],
+    "surfaceId": "ground",
+    "heightRange": [15.6, 16.4]
+   }
+  },
+  "top-mourner": {
+   "kind": "mourner",
+   "level": 17,
+   "role": "C1",
+   "look": [104, 40],
+   "site": {
+    "xy": [99.4, 35],
+    "surfaceId": "ground",
+    "heightRange": [15.6, 16.4]
+   }
+  }
+ },
+ "spawnSites": {
+  "after/0": {
+   "kind": "shade",
+   "level": 17,
+   "role": "S1",
+   "site": {
+    "xy": [34, 43.6],
+    "surfaceId": "ground",
+    "heightRange": [10.6, 11.4]
+   }
+  },
+  "after/1": {
+   "kind": "ghost",
+   "level": 17,
+   "role": "S1",
+   "site": {
+    "xy": [22.6, 42.4],
+    "surfaceId": "ground",
+    "heightRange": [10.6, 11.4]
+   }
+  },
+  "after/2": {
+   "kind": "human",
+   "level": 17,
+   "role": "S1",
+   "site": {
+    "xy": [52, 43.6],
+    "surfaceId": "ground",
+    "heightRange": [5.6, 6.4]
+   }
+  },
+  "last/0": {
+   "kind": "ghost",
+   "level": 17,
+   "role": "S2",
+   "site": {
+    "xy": [104, 32],
+    "surfaceId": "ground",
+    "heightRange": [15.6, 16.4]
+   }
+  },
+  "last/1": {
+   "kind": "human",
+   "level": 17,
+   "role": "S2",
+   "site": {
+    "xy": [90, 40],
+    "surfaceId": "ground",
+    "heightRange": [15.6, 16.4]
+   }
+  },
+  "last/2": {
+   "kind": "shade",
+   "level": 17,
+   "role": "S2",
+   "site": {
+    "xy": [100, 42],
+    "surfaceId": "ground",
+    "heightRange": [15.6, 16.4]
+   }
+  }
+ },
+ "waveSites": {},
+ "triggerRadii": {},
+ "rest": {
+  "locationId": "rest-act3-07",
+  "center": [13, 111],
+  "z": 8
+ }
+}

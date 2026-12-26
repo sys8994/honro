@@ -73,7 +73,7 @@ export function roofOf(cave,land,seed,plan,guard=()=>-Infinity){
   const parts=[],placed=[];
   for(let i=0;i<o.teeth*14&&placed.length<o.teeth;i++){
     const x=lerp(box[0],box[2],hash(i,1,s0)),y=lerp(box[1],box[3],hash(i,2,s0)),e=-cave.edge(x,y);
-    if(e<1.5||placed.some(([a,b])=>Math.hypot(a-x,b-y)<6)||lights.some(l=>l.edge(x,y)<2.5)||mouth&&mouth(x,y)<4)continue;
+    if(e<1.5||placed.some(([a,b])=>Math.hypot(a-x,b-y)<6)||lights.some(l=>l.edge(x,y)<2.5)||mouth&&mouth(x,y)<4||o.bare?.some(([a,b,r])=>Math.hypot(a-x,b-y)<r))continue;
     if(hash(i,3,s0)>.35+.65*(1-smooth(e,4,18)))continue;
     placed.push([x,y]);const family=1+Math.floor(hash(i,4,s0)*3.4);
     for(let q=0;q<=family;q++){

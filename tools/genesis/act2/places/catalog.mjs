@@ -122,7 +122,7 @@ rows['act3-wall-stair']=['성벽 계단','wall-stair',[8.4,1.9,5],'stone',[boxHu
 for(const [id,h,name] of [['revet',3.6,'석축'],['revet-low',1.9,'선창 석축']])rows['act3-'+id]=[name,id,[6,2,h],'stone',[boxHull(-3.02,3.02,-.9,.84,-.6,h)],{...yes,search:'석축 읍성'}];
 rows['act3-long-wall']=['긴 담장','long-wall',[9,1.1,2.9],'stone',[boxHull(-4.5,4.5,-.24,.24,-.05,2.3),clean([[[-4.55,2.3,-.52],[4.55,2.3,-.52],[4.55,2.3,.52],[-4.55,2.3,.52]],[[-4.55,2.72,-.10],[4.55,2.72,-.10],[4.55,2.72,.10],[-4.55,2.72,.10]]])],{search:'담장 읍성'}];
 for(const k of ['a','b'])rows['act3-quarter-'+k]=['먼 집들','quarter-'+k,[31,25,5],null,null,{building:true,underfoot:true,lit:true,search:'먼 집 지붕 도심'}];
-for(const [id,h,run,name] of [['flight',3.6,6.2,'월대 계단'],['flight-low',1.8,3.4,'낮은 돌계단']])rows['act3-'+id]=[name,id,[6.8,run,h],'stone',[clean([[[-3.1,-.6,-run/2],[3.1,-.6,-run/2],[3.1,-.6,run/2],[-3.1,-.6,run/2]],[[-3.1,h,-run/2],[3.1,h,-run/2],[3.1,.02,run/2],[-3.1,.02,run/2]]])],{...yes,search:'계단 돌계단 읍성'}];
+for(const [id,h,run,name] of [['flight',3.6,6.2,'월대 계단'],['flight-low',1.8,3.4,'낮은 돌계단']])rows['act3-'+id]=[name,id,[6.8,run,h],'stone',[clean([[[-3.1,-.6,-run/2],[3.1,-.6,-run/2],[3.1,-.6,run/2],[-3.1,-.6,run/2]],[[-3.1,h,-run/2],[3.1,h,-run/2],[3.1,.02,run/2],[-3.1,.02,run/2]]]),boxHull(-3.1,3.1,-run/2-1.4,-run/2,-.6,h)],{...yes,search:'계단 돌계단 읍성'}];
 for(const [id,name] of [['paving','박석'],['paving-rise','박석 · 오르막']])rows['act3-'+id]=[name,id,[6,4,.1],null,null,{search:'박석 바닥',underfoot:true}];
 for(const [id,h] of [['yard-wall',1.72],['yard-wall-b',1.62]])rows['act3-'+id]=[id==='yard-wall'?'기와 담장':'기와 담장 · 낮은 것',id,[3,1.1,h+.6],'stone',[boxHull(-1.5,1.5,-.24,.24,-.05,h),clean([[[-1.55,h,-.52],[1.55,h,-.52],[1.55,h,.52],[-1.55,h,.52]],[[-1.55,h+.42,-.10],[1.55,h+.42,-.10],[1.55,h+.42,.10],[-1.55,h+.42,.10]]])],{search:'담장 읍성'}];
 rows['act3-tall-gate']=['솟을대문','tall-gate',[4.2,2.4,5.1],'wood',[boxHull(-1.60,-1.30,-.90,.90,0,3.4),boxHull(1.30,1.60,-.90,.90,0,3.4),boxHull(-1.6,1.6,-.75,.75,3.05,3.6),clean([[[-2.3,3.4,-1.6],[2.3,3.4,-1.6],[2.3,3.4,1.6],[-2.3,3.4,1.6]],[[-2.3,4.6,-.1],[2.3,4.6,-.1],[2.3,4.6,.1],[-2.3,4.6,.1]]])],{building:true,piers:[[-1.45,0,.2,.9],[1.45,0,.2,.9]],search:'대문 읍성'}];
@@ -155,6 +155,8 @@ for(const [id,name,end] of [['flume','나무 홈통',3],['flume-broken','부러�
 for(const [id,name,top] of [['pallet','매단 짐',.56],['pallet-bare','매단 빈 짐판',.05]])rows['act3-'+id]=[name,id,[3.2,2.8,9.5],'wood',[boxHull(-1.52,1.52,-1.36,1.36,-.2,.05),...(top>.1?[boxHull(-1.2,1.3,-1.05,-.3,.05,.6)]:[])],{support:true,search:'매단 짐 지하'}];
 for(const [id,name] of [['burnt-house','탄 집'],['burnt-house-b','탄 집 · 다른 것']])rows['act3-'+id]=[name,id,[9.4,5,3],'wood',[boxHull(-4.0,-3.8,-1.95,-1.65,0,2.8),boxHull(1.25,1.45,-1.95,-1.65,0,2.8),boxHull(-3.95,1.4,-1.92,-1.68,2.6,2.85)],{search:'탄 집 폐허'}];
 for(const [id,name] of [['tent','군막'],['tent-shut','닫힌 군막']])rows['act3-'+id]=[name,id,[4.4,5.4,2.7],'wood',[clean([[[-1.9,0,-2.5],[1.9,0,-2.5],[1.9,0,2.5],[-1.9,0,2.5]],[[-.12,2.45,-2.5],[.12,2.45,-2.5],[.12,2.45,2.5],[-.12,2.45,2.5]]])],{search:'군막 진영'}];
+for(const [id,name,y] of [['deck-high','높이 매달린 하역판',3.3],['deck-down','내려앉은 하역판',0]])rows['act3-'+id]=[name,id,[10.6,3,18],'wood',[boxHull(-5.3,5.3,-1.5,1.5,y-.2,y+.04)],{support:true,search:'하역판 매단 다리 지하'}];
+thing('cleat','줄 말뚝',[1.7,.6,1.8],'wood',[boxHull(-.85,.85,-.16,.16,0,1.7)]);
 thing('mound','봉분',[3.4,3.4,1.5],'stone',[roundHull(0,0,[[1.7,0],[1.45,.75],[.6,1.42]],10)]);thing('mound-low','작은 봉분',[2.5,2.5,1.1],'stone',[roundHull(0,0,[[1.25,0],[1.05,.55],[.45,1.05]],10)]);
 
 export function row(id){

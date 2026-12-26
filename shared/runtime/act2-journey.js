@@ -185,6 +185,8 @@ const verbs={
  leave:(app,v)=>{for(const id of list(v)){const b=app.engine.b,u=b.units.find(q=>q.id===id);if(!u)continue;state(b).hidden[id]=u;b.units=b.units.filter(q=>q!==u);b.queue=b.queue.filter(q=>q!==id);delete state(b).walks[id];}b0(app);},
  warp:(app,v,ctx)=>{const e=app.engine,b=e.b,group=v.who==='party'?heroes(b):v.from?heroes(b).filter(u=>within(b,u,point(b,v.from),v.r??3)):[e.active].filter(hero);
   for(const u of group)field()?.journeyPlace?.(e,u,v.to,v.keep&&point(b,v.keep));
+  // The lens goes with whoever acts: it does not keep the distance just crossed.
+  if(app.scene&&group.includes(e.active))app.scene.moveLook={actor:e.active.id,x:0,y:0,z:e.actorWorld?.(e.active)?.z,carryX:0,carryY:0};
   if(group.length)state(b).veil={kind:v.veil||'mist',at:b.round,n:(state(b).veil?.n||0)+1};ctx.warped=true;},
  mark:(app,v)=>{const m=marker(app.engine.b,v.id);if(m)m.collected=!!v.collected;},
  heal:(app,v)=>{const e=app.engine;for(const u of heroes(e.b).filter(u=>!v.at||within(e.b,u,point(e.b,v.at),v.r??3))){u.hp=Math.min(u.maxHp,u.hp+Math.round(u.maxHp*(v.hp||0)));u.focus=Math.min(u.maxFocus,u.focus+Math.round(u.maxFocus*(v.focus||0)));}},
@@ -196,6 +198,8 @@ const verbs={
  // A choice the next chapter starts from.
  // A flag that later chapters start with.
  keep:(app,v)=>{const kept=app.profile.honroAct2Kept??={};for(const id of list(v))kept[id]=true;},
+ // A picture of the archer as he is at this moment, for a chapter much later. Taken once.
+ snapshot:(app,name)=>{const p=app.profile;if(p[name])return;const u=unit(app.engine.b,'p-archer');p[name]=JSON.parse(JSON.stringify({stage:app.engine.b.honroStage,round:app.engine.b.round,hero:p.heroes?.archer??null,equipment:p.equipment?.archer??null,skills:u?.skills??null}));},
  remember:(app,v)=>{(app.profile.honroAct2Ways??={})[app.engine.b.honroStage]=v;}
 };
 const b0=app=>{app.engine.b.sceneVersion=(app.engine.b.sceneVersion||0)+1;};

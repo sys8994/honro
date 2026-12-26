@@ -273,8 +273,8 @@
    "look": [56, 44],
    "site": {
     "xy": [56, 30.6],
-    "surfaceId": "ground",
-    "heightRange": [8.67, 9.47]
+    "surfaceId": "flight/solid/1",
+    "heightRange": [8.81, 9.61]
    }
   },
   "stair-guard": {

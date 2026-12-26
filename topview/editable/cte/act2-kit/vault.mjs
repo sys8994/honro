@@ -12,7 +12,7 @@ export function floorLevel(cave,land,plan,box){
   const put=(x,y,z,weight=1)=>{const i=Math.round((x-x0)/step),j=Math.round((y-y0)/step);if(i<0||j<0||i>=w||j>=h)return;const k=j*w+i,m=weight*Math.exp(clamp((z-cave.floor)*.16,-2,3));sum[k]+=z*m;mass[k]+=m;top[k]=Math.max(top[k],z);};
   // The ways by their own line (between close walls the grid would read the walls), the rest by what lies there.
   for(const t of land.trails)for(const [x,y,z,half] of t.line)if(cave.edge(x,y)<1.5)for(const o of [-.7,0,.7])for(const q of [-.7,0,.7])if(Math.hypot(o,q)*half<=half*.99)put(x+o*half,y+q*half,z,.4);
-  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const x=x0+i*step,y=y0+j*step,z=land.at(x,y);if(cave.edge(x,y)>1.5)continue;
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const x=x0+i*step,y=y0+j*step,z=land.at(x,y);if(cave.edge(x,y)>1.5||z<cave.floor-8)continue; // the roof does not follow a gulf down
     if(land.sample(land.way,x,y)<.2&&land.slopeAt(x,y)<38)put(x,y,z);else if(cave.plan(x,y)<-2&&land.slopeAt(x,y)<42&&land.sample(land.deep,x,y)>1)put(x,y,z,.04);}
   for(const b of plan.bridges){const L=Math.hypot(b.end[0]-b.start[0],b.end[1]-b.start[1]);for(let m=0;m<=L;m+=step*.7){const t=m/L;put(lerp(b.start[0],b.end[0],t),lerp(b.start[1],b.end[1],t),lerp(b.z[0],b.z[1],t));}}
   for(const g of plan.galleries)for(let j=0;j<h;j++)for(let i=0;i<w;i++){const x=x0+i*step,y=y0+j*step;if(g.edge?.(x,y)<0)put(x,y,g.z);}

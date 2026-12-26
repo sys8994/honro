@@ -81,3 +81,16 @@ export const firstSnow={
   exposure:1.86,saturation:.98,contrast:1.20,ridgeSun:c(.20,.12,.10),ridgeSky:c(.040,.050,.076),
   shadowsTint:c(-.002,.000,.010),lightsTint:c(.012,.004,-.008),aoTint:c(.42,.44,.52),outline:c(.96,.96,1.04),
 };
+// The office burning before dawn. The key light is the fire itself, low from the
+// north; the sky has its colour and gives it back.
+export const bigFire={
+  ...blueHour,halo:1.5,pool:1.5,
+  sun:c(1.0,.50,.20),strength:3.3,direction:polar(4,30),skySun:polar(8,3),shadow:.78,
+  sky:c(.22,.20,.27),ground:c(.24,.12,.07),fill:1.45,environment:1.2,
+  zenith:c(.012,.011,.018),middle:c(.044,.026,.030),rim:c(.22,.078,.040),glow:c(1.3,.40,.10),ember:c(1.5,.44,.09),
+  cloudLit:c(.62,.21,.085),cloudShade:c(.030,.022,.028),cloudShape:[.30,.78,.80],
+  earth:c(.034,.026,.026),woods:c(.022,.018,.020),
+  fogColor:c(.062,.036,.034),fogGlow:c(.62,.21,.070),fogShape:[.0115,.10,1,.0022],fogPhase:[.70,.7,4],
+  exposure:1.62,saturation:1.0,contrast:1.20,ridgeSun:c(.52,.20,.09),ridgeSky:c(.058,.046,.058),
+  shadowsTint:c(-.003,-.001,.010),lightsTint:c(.020,.004,-.014),aoTint:c(.46,.40,.42),outline:c(1.06,.98,.92),
+};

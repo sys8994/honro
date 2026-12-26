@@ -166,6 +166,8 @@ const flight=(seed,H,W=2.9,run=6.2)=>()=>{const m=new Model(),q=rng(seed),n=Math
   for(let i=0;i<n;i++){const y=H*(n-i)/n,z=-run/2+run*(i+.5)/n;let x=-W;while(x<W-.01){let w=q.in(1.1,2.0);if(W-x-w<.7)w=W-x;block(m,q,[x+w/2,y-.13,z+.05],[w/2-.005,.13,run/n/2+.10],{bevel:q.in(.10,.18),chips:3,rough:.013,n:[3,1,1],dark:granite*q.in(.84,1.08),warm:q.in(0,.07),moss:i>n*.8?.16:.05});x+=w;}}
   for(const s of [-1,1]){const k=6;for(let i=0;i<k;i++){const t=(i+.5)/k,y=H*(1-t);block(m,q,[s*(W+.24),y*.5-.1,-run/2+run*t],[.23,y*.5+.34,run/k/2-.004],{bevel:.12,chips:3,rough:.02,n:[1,2,2],dark:granite*q.in(.86,1.04),warm:.04,moss:.12});}
     ashlar(m,q,s>0?[W,-.5,-run/2+.3]:[-W,-.5,-run/2+.6],s>0?[W,-.5,-run/2+.6]:[-W,-.5,-run/2+.3],H+.3,{thick:.3,moss:.1});}
+  // The landing it comes up on: two courses let into the terrace.
+  for(const row of [0,1]){let x=-W-.2;while(x<W+.19){let w=q.in(1.2,2.1);if(W+.2-x-w<.7)w=W+.2-x;block(m,q,[x+w/2,H-.125,-run/2-.35-row*.7],[w/2-.005,.13,.345],{bevel:.12,chips:2,rough:.012,n:[2,1,2],dark:granite*q.in(.86,1.04),warm:.05});x+=w;}}
   return {body:m};};
 // 박석: broad worn flags, laid close, no two alike.
 const paving=(seed,rise=0)=>()=>{const m=new Model(),q=rng(seed),rows=5;for(let r=0,z=-2;r<rows;r++){const d=4/rows;let x=-3+(r%2)*.2;while(x<2.7){const w=Math.min(q.in(.75,1.6),3-x),gone=q()<.06;if(!gone)block(m,q,[x+w/2,q.in(-.075,-.05)+rise*(x+w/2),z+d/2+q.in(-.02,.02)],[w/2-.02,.10,d/2-.02],{yaw:q.in(-.02,.02),pitch:q.in(-.010,.010),roll:Math.atan(rise)+q.in(-.006,.006),bevel:q.in(.2,.32),chips:3,rough:.014,n:[2,1,2],dark:granite*q.in(.74,1.04),warm:q.in(0,.08),moss:q.in(.02,.2)});x+=w;}z+=d;}return {body:m};};
