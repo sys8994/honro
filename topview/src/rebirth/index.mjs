@@ -118,7 +118,7 @@ export async function openRebirth(packet){
         return passes;
       },
       finish(finish){const shaped=ground.shape(finish.ground);ground.paint(finish);return {...finish,ground:shaped};},
-      material:key=>key==='cteGround'?ground.material('ground'):key==='bodyRock'||key==='cliff'||(!opening&&key==='cteSteep')?ground.material('rock'):key==='water'?waterMaterial(opening?PASS.falls:null,land?.plunges,land?.water):null,
+      material:key=>key==='cteGround'?ground.material('ground'):key==='bodyRock'||key==='cliff'||(!opening&&key==='cteSteep')?ground.material('rock'):key==='water'?waterMaterial(opening?PASS.falls:null,land?.plunges,{...land?.water,glass:pass?.glass}):null,
       current:geometry=>runRiver(geometry,land?.rivers),
       falls:list=>list?.filter(f=>!gone.has(f.id)&&!falls?.owns(f)),
       rock:opening&&(positions=>sculptRock(positions,(x,z)=>beyond(x,z)?.5:.06,(x,z)=>beyond(x,z)?1.6:.42)),
@@ -133,11 +133,12 @@ export async function openRebirth(packet){
           for(const k of [...coverModels.keys()])if(k.startsWith('fernlet'))coverModels.delete(k);
           ferns.forEach((f,i)=>coverModels.set('fernlet_v'+(i+1),[f[1],f[2]].map(parts=>parts.map(({geometry,material})=>({geometry:geometry.clone().scale(.42,.42,.42),material})))));
         }
+        ground.still=land?.mere;
         cover=createCover(coverModels,ground,dressed,spatial);
         forest=createForest(sets[0],sets[2],ground,dressed);
         group.add(ring,air.group,cover.group,forest.group);
         if(kit)group.add(kit.group);
-        if(land?.walls)group.add((facing=createFacing(land.walls,props,ground)).group);
+        if(land?.walls)group.add((facing=createFacing(land.walls,props,ground,land.stone)).group);
         if(land?.crops)group.add((sowing=createFields(land.crops,ground,far)).group);
         if(opening)group.add((vista=createVista(ground,look,art.crowns,tavern?.lamps)).group,createFalls(PASS.falls,ground,look).group);
         if(falls)group.add(falls.group);

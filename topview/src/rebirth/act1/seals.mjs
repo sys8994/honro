@@ -4,7 +4,8 @@ import {waterNoiseGlsl} from '../../world3d-water-noise.mjs';
 // 진: a round of stone let into the ground, cut with the way something is asked
 // to go. On 물길진 the lines part to both sides; on 받이진 they wind inward. Two
 // hollows worn by those who stood there before show where the feet belong.
-// `lit(v)` lets the cut lines fill, from the feet outward.
+// `lit(v)` lets the cut lines fill, from the feet outward. `drawn(v)`: how far out they
+// have been laid yet; until then it is an old round of stone with two hollows in it.
 const kinds={
   water:{color:[.17,.62,.52],cut:`
     float across=abs(p.x),lane=p.y+across*across*.55;
@@ -30,13 +31,13 @@ export function createSeal({kind='water',at,radius=1.3,turn=0,seed=3},ground){
   }
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(position,3));geometry.setIndex(index);geometry.computeVertexNormals();
-  const uniforms={sealGlow:{value:new THREE.Vector4(...color,0)},sealClock:{value:0},sealRadius:{value:radius}};
+  const uniforms={sealGlow:{value:new THREE.Vector4(...color,0)},sealClock:{value:0},sealRadius:{value:radius},sealDrawn:{value:1}};
   const material=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.93,metalness:0});
   material.userData.rbDressed=true;
   material.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,uniforms);
     shader.vertexShader='varying vec3 vSeal;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSeal=position;');
-    shader.fragmentShader=`varying vec3 vSeal;uniform vec4 sealGlow;uniform float sealClock,sealRadius;
+    shader.fragmentShader=`varying vec3 vSeal;uniform vec4 sealGlow;uniform float sealClock,sealRadius,sealDrawn;
       ${waterNoiseGlsl}
       float foot(vec2 q){q.x+=.16*q.y*q.y*6.;return length(q*vec2(1.,.44+.10*step(0.,q.y)))-.047;}
       float sealCut(vec2 p){
@@ -50,7 +51,7 @@ export function createSeal({kind='water',at,radius=1.3,turn=0,seed=3},ground){
         float sealGrain=waterNoise(vSeal.xz*9.)*.6+waterNoise(vSeal.xz*31.)*.4;
         vec2 sealFeet=vec2(abs(sealAt.x)-.085,sealAt.y)*sealRadius/1.3;
         float sealHollow=1.-smoothstep(-.022,.012,foot(sealFeet));
-        float sealLine=(1.-smoothstep(.0045,.0125+sealSize,sealCut(sealAt)))*(1.-sealHollow)*mix(.55,1.,smoothstep(.25,.55,sealGrain));
+        float sealLine=(1.-smoothstep(.0045,.0125+sealSize,sealCut(sealAt)))*(1.-sealHollow)*mix(.55,1.,smoothstep(.25,.55,sealGrain))*(1.-smoothstep(sealDrawn*1.2-.14,sealDrawn*1.2,length(sealAt)));
         float sealMoss=smoothstep(.52,.80,waterNoise(vSeal.xz*2.3+7.)+.42*smoothstep(.72,1.,length(sealAt))+.10*sealLine-.10*sealHollow);
         diffuseColor.rgb=mix(vec3(.118,.112,.100),vec3(.215,.205,.185),sealGrain);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.050,.066,.026)*(.7+.6*sealGrain),sealMoss*.85);
@@ -68,6 +69,6 @@ export function createSeal({kind='water',at,radius=1.3,turn=0,seed=3},ground){
   material.customProgramCacheKey=()=>'rebirth-seal-'+kind;
   const mesh=new THREE.Mesh(geometry,material);
   mesh.name='REBIRTH seal';mesh.position.set(at[0],at[2],at[1]);mesh.rotation.y=turn;mesh.receiveShadow=true;
-  return {mesh,lit(v,clock){uniforms.sealGlow.value.w=v;uniforms.sealClock.value=clock;},
+  return {mesh,lit(v,clock){uniforms.sealGlow.value.w=v;uniforms.sealClock.value=clock;},drawn(v){uniforms.sealDrawn.value=v;},
     dispose(){mesh.removeFromParent();geometry.dispose();material.dispose();}};
 }

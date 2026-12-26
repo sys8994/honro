@@ -107,10 +107,10 @@ export function dressLimbs(plan,wood){
 }
 
 // Geumjul: three strands laid to the left, tight over the ridges of the trunk.
-export function geumjul(wood,{height=2.34,radius=.052}={}){
-  const m=new Model(),q=rng(88),ring=[],axis=[.24,-.05];
+export function geumjul(wood,{height=2.34,radius=.052,axis=[.24,-.05],from=2.9}={}){
+  const m=new Model(),q=rng(88),ring=[];
   for(let i=0;i<96;i++){
-    const a=i/96*TAU,y=height+.10*Math.sin(a+.6)+.045*Math.sin(a*3+1);let d=2.9;const c=[Math.cos(a),Math.sin(a)];
+    const a=i/96*TAU,y=height+.10*Math.sin(a+.6)+.045*Math.sin(a*3+1);let d=from;const c=[Math.cos(a),Math.sin(a)];
     for(let k=0;k<60&&d>.4;k++){const p=[axis[0]+c[0]*d,y,axis[1]+c[1]*d],e=wood.field.distance(...p,wood.listAt(...p));if(e<.004)break;d-=Math.max(.006,Math.min(.2,e*.8));}
     ring.push([axis[0]+c[0]*d,y,axis[1]+c[1]*d]);
   }

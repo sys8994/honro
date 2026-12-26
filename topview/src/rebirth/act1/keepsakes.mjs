@@ -53,6 +53,7 @@ const dried=(i,x,y)=>{
 };
 const makers={
   socks:()=>join([placed(sock(),{turn:[0,.32,0],at:[-.10,0,.05]}),placed(sock(),{turn:[0,-.18,.03],at:[.10,.002,.07]})]),
+  sock:()=>placed(sock(),{}),
   // 곶감 한 꼬치: five to a stick, and one of them gone.
   persimmons:()=>{
     const parts=[paint(placed(new THREE.CylinderGeometry(.0028,.0022,.30,6),{turn:[0,0,Math.PI/2],at:[.012,.031,0]}),[.34,.25,.13]),

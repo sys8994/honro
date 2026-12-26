@@ -170,13 +170,13 @@
     },
     "9": {
       "mapId": "act1-09-cte3",
-      "elevationRevision": "cte1-47ef6ad0b934e768",
-      "bindingRevision": "cte-act1-4eff848ac4692ddd"
+      "elevationRevision": "cte1-17cc990ef176e0ad",
+      "bindingRevision": "cte-act1-75c890d9e873ce67"
     },
     "10": {
       "mapId": "act1-10-cte3",
-      "elevationRevision": "cte1-3afd77c04cb165f1",
-      "bindingRevision": "cte-act1-acc83c9de6624958"
+      "elevationRevision": "cte1-55bf14042012df7d",
+      "bindingRevision": "cte-act1-d169267a96f9f0eb"
     }
   },
   "publishedGenerations": [

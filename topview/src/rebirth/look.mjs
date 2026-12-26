@@ -133,6 +133,7 @@ export function createLook(profile='inn',hours=null){
   const mix=(k,t)=>{const [a,b,f]=span(k,t);return Array.isArray(a)?a.map((v,i)=>v+(b[i]-v)*f):a+(b-a)*f;};
   // Directions travel over the sphere; colours cross in log space so neither
   // end of the walk goes grey in the middle.
+  const moons=moods.map(m=>m.moonAt??polar(-64,21)),moonTo=new THREE.Vector3();
   const direction=(k,t)=>{const [a,b,f]=span(k,t);return new THREE.Vector3(...a).lerp(new THREE.Vector3(...b),f).normalize();};
   const light=(k,t)=>{const [a,b,f]=span(k,t);return a.map((v,i)=>{const w=b[i];return v>0&&w>0?Math.exp(Math.log(v)+(Math.log(w)-Math.log(v))*f):v+(w-v)*f;});};
   // The last glow dies in the west before the moon clears the ridge: one key
@@ -144,6 +145,7 @@ export function createLook(profile='inn',hours=null){
   function apply(t){
     for(const k of colors)sky[k].value.setRGB(...light(k,t));
     sky.skySun.value.copy(direction('skySun',t));
+    {const i=Math.min(moods.length-2,Math.max(0,Math.floor(t))),f=Math.min(1,Math.max(0,t-i));sky.moonAt.value.set(...moons[i]).lerp(moonTo.set(...moons[i+1]),f).normalize();}
     const drift=sky.cloudShape.value.z;
     const [cover,density,high]=mix('cloudShape',t);sky.cloudShape.value.set(cover,density,drift,high);
     sky.starlight.value=mix('starlight',t);sky.moonlight.value=mix('moonlight',t);
