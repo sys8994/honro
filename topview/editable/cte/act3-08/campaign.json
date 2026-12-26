@@ -77,6 +77,11 @@
  "stage": 28,
  "mapId": "act3-08-g3",
  "anchors": {
+  "part": {
+   "xy": [31.6, 57],
+   "surfaceId": "ground",
+   "heightRange": [4.93, 5.73]
+  },
   "start": {
    "xy": [14, 95],
    "surfaceId": "ground",
@@ -85,7 +90,7 @@
   "start-b": {
    "xy": [12.4, 97],
    "surfaceId": "ground",
-   "heightRange": [3.61, 4.41]
+   "heightRange": [3.6, 4.4]
   },
   "start-east": {
    "xy": [113, 93.6],
@@ -138,7 +143,7 @@
    "heightRange": [8.03, 8.83]
   },
   "gather": {
-   "xy": [60, 54],
+   "xy": [62, 53],
    "surfaceId": "ground",
    "heightRange": [6.6, 7.4]
   },
@@ -166,7 +171,7 @@
   "way-e": {
    "xy": [106, 98],
    "surfaceId": "ground",
-   "heightRange": [4.11, 4.91]
+   "heightRange": [4.37, 5.17]
   },
   "fire-gate": {
    "xy": [66, 67.6],

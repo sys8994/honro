@@ -5,6 +5,7 @@ import {add,boxHull,cross,frame,lerp,mul,range,roundHull,sub,TAU,turner,unit} fr
 import {arch,archiveHigh,archiveLow,archiveUp,chi,gateHigh,gateLow,gateUp,halls,donSize,ring,wallTop} from './castle.mjs';
 import {rib as vault} from './under.mjs';
 import {hallHulls} from './town.mjs';
+import {leaf,sluice,sluiceHall} from './weir.mjs';
 
 const r3=v=>+v.toFixed(3),clean=hull=>hull.map(ring=>ring.map(p=>p.map(r3)));
 // A bar from a to b, w across (level) and h high.
@@ -157,6 +158,12 @@ for(const [id,name] of [['burnt-house','탄 집'],['burnt-house-b','탄 집 · �
 for(const [id,name] of [['tent','군막'],['tent-shut','닫힌 군막']])rows['act3-'+id]=[name,id,[4.4,5.4,2.7],'wood',[clean([[[-1.9,0,-2.5],[1.9,0,-2.5],[1.9,0,2.5],[-1.9,0,2.5]],[[-.12,2.45,-2.5],[.12,2.45,-2.5],[.12,2.45,2.5],[-.12,2.45,2.5]]])],{search:'군막 진영'}];
 for(const [id,name,y] of [['deck-high','높이 매달린 하역판',3.3],['deck-down','내려앉은 하역판',0]])rows['act3-'+id]=[name,id,[10.6,3,18],'wood',[boxHull(-5.3,5.3,-1.5,1.5,y-.2,y+.04)],{support:true,search:'하역판 매단 다리 지하'}];
 thing('cleat','줄 말뚝',[1.7,.6,1.8],'wood',[boxHull(-.85,.85,-.16,.16,0,1.7)]);
+// 29장 · the water gate with a hall on it, and the leaf that is a screen until it is a ramp.
+{const {n,half:A,pitch:P,wide:W,deep:D,spring:R,top:T,deck:H,low}=sluice,at=range(n,i=>(i-(n-1)/2)*P),edges=[-W,...at.flatMap(x=>[x-A,x+A]),W];
+  rows['act3-water-gate']=['화홍 수문','water-gate',[21.2,6.6,12],'stone',[boxHull(-W,W,-D,D+.9,-low,0),...range(edges.length/2,i=>boxHull(edges[i*2],edges[i*2+1],-D,D,0,H)),...at.flatMap(x=>[boxHull(x-A,x-A*.55,-D,D,R+(T-R)*.72,H),boxHull(x+A*.55,x+A,-D,D,R+(T-R)*.72,H),boxHull(x-A*.55,x+A*.55,-D,D,T,H)]),
+    ...[-1,1].map(s=>boxHull(-W,W,s>0?D-.31:-D,s>0?D:-D+.31,H,H+.78)),...raise(hallHulls(sluiceHall,tools),H-.02)],{...yes,landmark:true,building:true,search:'읍성 수문 홍예 화홍문'}];}
+{const {half:B,rise:h,run}=leaf;thing('leaf-up','세워 둔 수문짝',[4.6,.6,11],'wood',[boxHull(-B,B,-run/2-.12,-run/2+.2,h-.1,h+7.1)]);
+  thing('leaf-down','내려앉은 수문짝',[4.6,6.2,3.8],'wood',[clean([[[-B,h-.4,-run/2],[B,h-.4,-run/2],[B,-.3,run/2],[-B,-.3,run/2]],[[-B,h,-run/2],[B,h,-run/2],[B,.03,run/2],[-B,.03,run/2]]]),boxHull(-B,B,-run/2-1.4,-run/2,h-.4,h)],{support:true});}
 thing('mound','봉분',[3.4,3.4,1.5],'stone',[roundHull(0,0,[[1.7,0],[1.45,.75],[.6,1.42]],10)]);thing('mound-low','작은 봉분',[2.5,2.5,1.1],'stone',[roundHull(0,0,[[1.25,0],[1.05,.55],[.45,1.05]],10)]);
 
 export function row(id){

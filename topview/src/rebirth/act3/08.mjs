@@ -12,7 +12,7 @@ export default {
   dress(ctx){
     const H=10.6,row=[];
     // The hall and its roof: this one nobody puts out.
-    for(const [x,y,z,s] of [[58,22,H+6.6,2.4],[66,21,H+8.4,3.0],[74,22.6,H+6.4,2.3],[61,27.6,H+2.6,1.3],[71.4,27.6,H+2.4,1.4]])row.push({at:[x,y,z],size:s,...(s>2&&{smoke:[7,15,.8]})});
+    for(const [x,y,z,s] of [[58,22,H+6.6,2.4],[66,21,H+8.4,3.0],[74,22.6,H+6.4,2.3],[52.6,24,H+4.4,1.6],[79.4,24,H+4.2,1.7]])row.push({at:[x,y,z],size:s,...(s>2&&{smoke:[7,15,.8]})});
     const ring=(x,y,z,on,n=5,r=2.1)=>{for(let i=0;i<n;i++){const a=i/n*6.28+x,q=i?r*(.55+.45*ctx.rng(i,x|0)):0;row.push({at:[x+Math.cos(a)*q,y+Math.sin(a)*q*.8,z],size:i?.62+.4*ctx.rng(i,y|0):1.25,on,embers:i<2,...(!i&&{smoke:[4,8,.5]})});}};
     ring(66,67.6,6,till('water'));ring(66,83,5.4,till('water'));ring(50,53,7,till('screen'));ring(82,53,7,till('screen'));ring(66,45,7,till('water'),4,1.8);
     ring(42.6,78.4,5.4,till('screen','late'));ring(90,79,5.4,till('screen','late'));

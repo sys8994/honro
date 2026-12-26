@@ -14,10 +14,14 @@ export default {
     ash=createFalling(ctx,{count:260,color:0x2a2624,fall:.5,drift:[-.5,.2],size:.042});
     fires=createFires(ctx,[{at:[81,74.6,3.6],size:.7},{at:[25.6,72,4],size:.55},{at:[93.4,75.4,3.7],size:.6,smoke:[5,11,.5]},{at:[36,72.6,4],size:.4,flame:false,smoke:[4,10,.45]},
       // The office, over the roofs to the north-east.
-      {at:[118,-6,8],size:2.6,smoke:[12,26,.9],on:c=>c.follow('office',c.flag('smoke'),6)},{at:[127,-9,8],size:2.1,smoke:[10,22,.8],on:c=>c.follow('office2',c.flag('smoke'),9)}]);
+      {at:[103,-9,10.4],size:3,smoke:[12,26,.9],on:c=>c.follow('office',c.flag('smoke'),1.4)},{at:[112,-11,10.4],size:2.4,smoke:[10,22,.8],on:c=>c.follow('office2',c.flag('smoke'),2.2)}]);
     // The ridge beam over the porch: one end still hangs in the eaves.
     const p=ctx.anchor('beam');
-    beam=ctx.mesh(new THREE.BoxGeometry(5.2,.34,.30),ctx.own(new THREE.MeshStandardMaterial({color:0x17130f,roughness:.95})),{role:'surface'});beam.userData.at=p;
+    const log=new THREE.CylinderGeometry(.17,.14,5.2,9,26).rotateZ(Math.PI/2),q=log.attributes.position,tint=[];
+    // Hewn, burnt through at one end, and still showing its grain where the fire missed.
+    for(let i=0;i<q.count;i++){const x=q.getX(i),a=Math.atan2(q.getZ(i),q.getY(i)),end=Math.max(0,(x-1.5)/1.1),n=ctx.rng(Math.round(x*5),Math.round(a*3)),s=1+.16*(n-.5)-.55*end*(.5+n*.5);q.setXYZ(i,x+(x>2.5?(n-.6)*.5:0),q.getY(i)*s+.05*Math.sin(x*1.3),q.getZ(i)*s);const c=.016+.05*Math.max(0,.75-end-(x+2.6)*.12)*(.4+n);tint.push(c*1.1,c*.94,c*.8);}
+    log.setAttribute('color',new THREE.Float32BufferAttribute(tint,3));log.computeVertexNormals();
+    beam=ctx.mesh(log,ctx.own(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96})),{role:'surface'});beam.userData.at=p;
   },
   update(ctx){if(beam){const p=beam.userData.at,f=ctx.follow('beam',ctx.flag('fell'),.5),k=f*f;beam.position.set(p.x+.2,p.z+3.1*(1-k)+.18,p.y+.1);beam.rotation.set(0,.14+.3*k,(1-k)*.30-.02*k);}
     snow?.update();ash?.update();fires?.update();},

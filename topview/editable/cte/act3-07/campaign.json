@@ -103,7 +103,7 @@
   "dock": {
    "xy": [97, 84],
    "surfaceId": "ground",
-   "heightRange": [1.61, 2.41]
+   "heightRange": [1.6, 2.4]
   },
   "east": {
    "xy": [97, 58],
@@ -187,7 +187,7 @@
    "heightRange": [5.52, 6.32]
   },
   "skylight": {
-   "xy": [84.4, 37],
+   "xy": [84.9, 35.8],
    "surfaceId": "ground",
    "heightRange": [15.6, 16.4]
   }

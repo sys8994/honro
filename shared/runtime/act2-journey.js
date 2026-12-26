@@ -198,6 +198,10 @@ const verbs={
  // A choice the next chapter starts from.
  // A flag that later chapters start with.
  keep:(app,v)=>{const kept=app.profile.honroAct2Kept??={};for(const id of list(v))kept[id]=true;},
+ // On an order, whoever is left of a rank gets behind his shield.
+ brace:(app,v)=>{const b=app.engine.b;for(const g of list(v.units))for(const u of members(b,g))if(alive(u)&&foe(u))u.shield=Math.max(u.shield||0,Math.round(u.maxHp*(v.share??.2)));},
+ // The road is shut for good: what is said is why.
+ lose:(app,v)=>{state(app.engine.b).failed=v;},
  // A picture of the archer as he is at this moment, for a chapter much later. Taken once.
  snapshot:(app,name)=>{const p=app.profile;if(p[name])return;const u=unit(app.engine.b,'p-archer');p[name]=JSON.parse(JSON.stringify({stage:app.engine.b.honroStage,round:app.engine.b.round,hero:p.heroes?.archer??null,equipment:p.equipment?.archer??null,skills:u?.skills??null}));},
  remember:(app,v)=>{(app.profile.honroAct2Ways??={})[app.engine.b.honroStage]=v;}
@@ -357,6 +361,7 @@ function view(b){
   targets:readySteps(b).filter(q=>!q.optional&&!q.nowhere).map(mark),allTargets:all.filter(q=>!q.nowhere).map(mark)};
 }
 function failure(b){
+ if(state(b).failed)return state(b).failed;
  if(b.units.some(u=>u.honroProtected&&!alive(u)))return spec(b).lost||'지키던 사람을 잃었습니다.';
  const need=steps(b).filter(s=>!s.optional&&!memory(b).done[s.id]&&s.requiredClass&&!s.or).map(s=>s.requiredClass);
  for(const cls of new Set(need))if(!heroes(b).some(u=>u.cls===cls))return G.HONRO_CONTENT.hero[cls].name+' 없이는 남은 일을 마칠 수 없습니다.';

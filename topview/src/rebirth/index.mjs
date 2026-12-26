@@ -74,7 +74,6 @@ export async function openRebirth(packet){
   if(!rebirthMap(packet))return null;
   const chapter=chapterOf(packet.cte.mapId),profile=chapter?.profile??fields.get(packet.cte.mapId),opening=profile==='inn';
   const traits=chapter?{ring:true,woods:true,cover:true,leaves:true,clouds:true,...(chapter.traits.underground&&{ring:false,woods:false,cover:false,leaves:false,clouds:false}),...chapter.traits}:null;
-  setFrost(traits?.frost);
   const ready=warmed??loadAssets(!traits||traits.woods||traits.cover||traits.flora);warmed=null;
   const [[art,groundArt,coverModels,...sets],land,scene,made,inn,lantern,heroAssets,chapterAssets]=await Promise.all([ready,chapter?chapter.land?.():openLand(profile),openScene(profile),!opening&&!chapter&&loadKit(packet),
     opening&&loadModels('tavern/tavern_set.glb'),opening&&loadModels('tavern/lantern.glb'),opening&&loadHero(),chapter&&loadChapter(chapter,packet)]);
@@ -245,7 +244,7 @@ export async function openRebirth(packet){
           return look.key(arrival).toArray();
         },
         render(draw,camera,{sun,time=0,clock=time,spirit=false,above=null,lamps:burning=[]}){
-          wind.rbWind.value.z=humanClock.hmTime.value=time;if(own)wind.rbWind.value.w=rebirth.breeze*(pass?.stir?.()??1);tavern?.update(time,camera.position);
+          setFrost(traits?.frost);wind.rbWind.value.z=humanClock.hmTime.value=time;if(own)wind.rbWind.value.w=rebirth.breeze*(pass?.stir?.()??1);tavern?.update(time,camera.position);
           cover?.update(camera);forest?.update?.(camera);air.update(camera);hero?.update(clock,camera,above);pass?.view?.(clock,camera,above);vista?.update(clock,camera,pass?.air());
           environment.blend(Math.max(0,night));
           pipeline.shadowLight=sun;if(sun)falls?.light(sun.color,sun.intensity,lampPoint.copy(sun.position).sub(sun.target.position));

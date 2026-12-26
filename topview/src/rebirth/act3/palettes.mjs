@@ -85,12 +85,23 @@ export const firstSnow={
 // north; the sky has its colour and gives it back.
 export const bigFire={
   ...blueHour,halo:1.5,pool:1.5,
-  sun:c(1.0,.50,.20),strength:3.3,direction:polar(4,30),skySun:polar(8,3),shadow:.78,
-  sky:c(.22,.20,.27),ground:c(.24,.12,.07),fill:1.45,environment:1.2,
-  zenith:c(.012,.011,.018),middle:c(.044,.026,.030),rim:c(.22,.078,.040),glow:c(1.3,.40,.10),ember:c(1.5,.44,.09),
-  cloudLit:c(.62,.21,.085),cloudShade:c(.030,.022,.028),cloudShape:[.30,.78,.80],
+  sun:c(1.0,.55,.27),strength:2.7,direction:polar(4,30),skySun:polar(8,3),shadow:.78,
+  sky:c(.15,.17,.27),ground:c(.17,.09,.06),fill:1.35,environment:1.2,
+  zenith:c(.012,.011,.018),middle:c(.018,.015,.024),rim:c(.105,.036,.024),glow:c(1.3,.40,.10),ember:c(1.5,.44,.09),
+  cloudLit:c(.34,.105,.045),cloudShade:c(.012,.011,.018),cloudShape:[.30,.78,.80],
   earth:c(.034,.026,.026),woods:c(.022,.018,.020),
-  fogColor:c(.062,.036,.034),fogGlow:c(.62,.21,.070),fogShape:[.0115,.10,1,.0022],fogPhase:[.70,.7,4],
-  exposure:1.62,saturation:1.0,contrast:1.20,ridgeSun:c(.52,.20,.09),ridgeSky:c(.058,.046,.058),
+  fogColor:c(.024,.019,.027),fogGlow:c(.36,.115,.040),fogShape:[.0115,.10,1,.0022],fogPhase:[.70,.7,4],
+  exposure:1.62,saturation:.94,contrast:1.20,ridgeSun:c(.52,.20,.09),ridgeSky:c(.058,.046,.058),
   shadowsTint:c(-.003,-.001,.010),lightsTint:c(.020,.004,-.014),aoTint:c(.46,.40,.42),outline:c(1.06,.98,.92),
+};
+// Ash-coloured dawn with one crack of gold low in the east.
+export const goldCrack={
+  ...lowSun,halo:.9,pool:.9,
+  sun:c(1.0,.70,.38),strength:3.6,direction:polar(-28,11),skySun:polar(-24,4),shadow:.84,
+  sky:c(.30,.36,.44),ground:c(.13,.12,.12),fill:1.35,environment:1.15,
+  zenith:c(.070,.082,.104),middle:c(.150,.165,.185),rim:c(.34,.31,.27),glow:c(1.5,.82,.28),ember:c(1.6,.74,.20),
+  cloudLit:c(.62,.47,.33),cloudShade:c(.080,.090,.108),cloudShape:[.44,.86,.88],
+  earth:c(.060,.064,.070),woods:c(.030,.036,.040),
+  fogColor:c(.120,.134,.152),fogGlow:c(.50,.35,.19),fogShape:[.0092,.11,1,.0022],fogPhase:[.70,.7,3],
+  exposure:1.56,saturation:.90,contrast:1.12,shadowsTint:c(-.004,.001,.010),lightsTint:c(.014,.005,-.010),
 };

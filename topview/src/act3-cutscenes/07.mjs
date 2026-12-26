@@ -19,6 +19,7 @@ export default [
     {at:1,shot:shot([mage],1.16,{near:8,cut:true}),acts:[act(mage,south,'inspect')]},
     {at:2,shot:shot([south],1,{cut:true,view:hung}),gate:1.8}]},
   {id:'27-2',source:'27.events.lowered',beats:[{at:0,shot:shot([south],1,{cut:true,view:hung}),gate:2}]},
+  {id:'27-9',source:'27.beats.across',beats:[{at:0,shot:shot([archer,mage],1.1,{near:8,cut:true})},{at:1,shot:shot([mage],1.16,{near:8,cut:true}),acts:[act(mage,dark,'point')]}]},
   {id:'27-3',source:'27.events.tracks',beats:[{at:0,shot:shot([dock],1,{cut:true,view:rows}),gate:1.8},{at:1,shot:shot([mage],1.16,{near:8,cut:true}),acts:[act(mage,dock,'inspect')]}]},
   {id:'27-4',source:'27.events.ledge',beats:[{at:0,shot:shot([mid],1,{cut:true,view:wall}),gate:1.6},{at:1,shot:shot([mage,archer],1.1,{near:8,cut:true})}]},
   {id:'27-void',source:'27.beats.dark',beats:[
@@ -28,4 +29,5 @@ export default [
   {id:'27-5',source:'27.events.back',beats:[{at:0,shot:shot([archer],1.2,{near:7,cut:true}),gate:1.4},{at:1,shot:shot([archer],1.3,{near:6}),gate:1.2},{at:2,shot:shot([mage],1.18,{near:7,cut:true}),gate:1.2},{at:3,shot:shot([archer],1.3,{near:6,cut:true}),acts:[act(archer,dark,'inspect')],gate:1.6}]},
   {id:'27-6',source:'27.events.tree',beats:[{at:0,shot:shot([tree],1,{cut:true,view:seam}),gate:4}]},
   {id:'27-7',source:'27.beats.top',beats:[{at:0,shot:shot([tree],1,{cut:true,view:seam}),gate:2},{at:1,shot:shot([exit],1,{cut:true,view:away}),gate:1.4}]},
+  {id:'27-8',source:'27.outro',beats:[{at:0,shot:shot([exit],1,{cut:true,view:away}),gate:1.4},{at:1,shot:shot([mage,archer],1.12,{near:8,cut:true})}]},
 ];

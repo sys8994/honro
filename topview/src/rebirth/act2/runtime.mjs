@@ -79,6 +79,7 @@ export function createChapter(chapter,{packet,look,ground,props,stone,assets=new
     /** Any other file under assets/rebirth/act2/. Resolves to a dressed group, or null once the map is gone. */
     async loadProp(file,role){const {scene}=await loader().loadAsync(new URL(file,folder).href);dressed(scene,role);return disposed?null:scene;},
     /** The journey's memory of one thing. */
+get landscape(){return landscape;},lights,
     flag:(name,b=battle)=>b?.honroJourney?.flags?.[name]??false,
     /** 0..1 that travels toward `on` over `seconds`. A loaded save finds it already there. */
     follow(key,on,seconds=2){

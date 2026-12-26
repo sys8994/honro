@@ -21,4 +21,5 @@ export default [
   {id:'25-4',source:'25.events.house',beats:[{at:0,shot:shot([house],1,{cut:true,view:drowned}),gate:4}]},
   {id:'25-5',source:'25.beats.wheel',beats:[{at:0,shot:shot([gutter],1,{cut:true,view:run}),gate:3},{at:1,shot:shot([mage],1.14,{near:8,cut:true})}]},
   {id:'25-6',source:'25.beats.corridor',beats:[{at:0,shot:shot([hall],1,{cut:true,view:gate}),gate:1.6},{at:1,shot:shot([mage,archer],1.12,{near:8,cut:true})}]},
+  {id:'25-7',source:'25.outro',beats:[{at:0,shot:shot([hall],1,{cut:true,view:gate}),gate:1.4},{at:1,shot:shot([mage,archer],1.12,{near:8,cut:true}),acts:[act(mage,anchor('exit'),'point')]}]},
 ];
