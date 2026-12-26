@@ -156,7 +156,9 @@ function present(b,step,f,group,app,candidates){
   if(type==='wait'&&step.protect?.length)detail='구조한 주민을 모두 보호하세요.';
 
   let interaction;
-  if(step.input&&source){
+  if(step.input&&source&&G.HonroObservation?.matches?.(b,source)){
+    detail=(app?.engine?.noncombatWalk?.()||app?.engine?.exploring?.())?'가까이 다가가 잠시 멈추세요.':'가까이에서 행동을 마치세요.';
+  }else if(step.input&&source){
     const available=candidates?.find(c=>c.marker===source);
     const selected=candidates?.find(c=>c.ok);
     const guards=type==='rescue'?(available?.blockers??G.HonroObjectives.rescueGuards(b,source)):available?.blockers??[];
