@@ -171,7 +171,7 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
     const guard=guardOf(soft,held,land);
     // The ceiling lifts over what was built under it. `roof:false` on a prop lets the rock close on it.
     plan.tall=props.filter(p=>p.roof!==false).map(p=>({p,s:sizeOf(p.asset,doodads)})).filter(({p,s})=>s.tall*(p.scale??1)>2.2).map(({p,s})=>[p.x,p.y,s.r*(p.scale??1),(p.z??land.at(p.x,p.y))+s.tall*(p.scale??1)+.7]);
-    const shells=[...plan.caves.filter(c=>c.roof).flatMap(c=>roofOf(c,land,seed,plan,guard)),...plan.galleries.map(g=>galleryOf(g,land,seed)),...plan.tunnels.map(t=>tunnelOf(t,land,seed))];
+    const shells=[...plan.caves.filter(c=>c.roof).flatMap(c=>roofOf(c,land,seed,plan,guard)),...plan.galleries.map(g=>galleryOf(g,land,seed)),...plan.tunnels.map(t=>tunnelOf(t,land,seed,guard))];
     const solid=ease(shells.concat(raw),held,land,log),loose=ease(rows.map(c=>cragOf(c,land)),soft,land,log);
     map.terrainBodies=[...solid.bodies,...loose.bodies];
     if(map.terrainBodies.length>32)throw Error(`바위 몸체 ${map.terrainBodies.length}개. 32개까지입니다.`);
@@ -205,6 +205,12 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
       fs.mkdirSync(path.dirname(out),{recursive:true});
       fs.writeFileSync(out,serializeCteMap(map));
       fs.writeFileSync(out.replace(/final\.hmap\.json$|\.hmap\.json$/,m=>m.startsWith('final')?'campaign.json':'.campaign.json'),JSON.stringify(manifest,null,1).replace(/\[\s+([^\[\]{}]*?)\s+\]/g,(_,s)=>'['+s.replace(/\s+/g,' ')+']')+'\n');
+    }
+    // Under the open sky the walked lines are worn into the soil, feet first.
+    if(!cave&&!option('dry')&&path.basename(out)==='final.hmap.json'){
+      const file=new URL(`../../../src/rebirth/act2/lands/${name.slice(-2)}.mjs`,import.meta.url),ways=land.trails.map(t=>t.line.filter((_,i)=>i%3===0||i===t.line.length-1).map(q=>[+q[0].toFixed(2),+q[1].toFixed(2)]));
+      fs.mkdirSync(new URL('.',file),{recursive:true});
+      fs.writeFileSync(file,`// Written by topview/editable/cte/act2-kit. World metres: x east, y south.\nexport default ${JSON.stringify({ways,carts:land.trails.flatMap((t,i)=>t.cart?[i]:[])})};\n`);
     }
     const tmp=option('into')??path.join(process.env.TMPDIR??'/tmp','act2-maps',path.basename(out).startsWith('final')?name:path.basename(out).split('.')[0]);
     if(!option('no-preview')){

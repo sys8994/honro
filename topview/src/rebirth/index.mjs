@@ -74,7 +74,7 @@ export async function openRebirth(packet){
   const chapter=chapterOf(packet.cte.mapId),profile=chapter?.profile??fields.get(packet.cte.mapId),opening=profile==='inn';
   const traits=chapter?{ring:true,woods:true,cover:true,leaves:true,clouds:true,...(chapter.traits.underground&&{ring:false,woods:false,cover:false,leaves:false,clouds:false}),...chapter.traits}:null;
   const ready=warmed??loadAssets(!traits||traits.woods||traits.cover||traits.flora);warmed=null;
-  const [[art,groundArt,coverModels,...sets],land,scene,made,inn,lantern,heroAssets,chapterAssets]=await Promise.all([ready,openLand(profile),openScene(profile),!opening&&!chapter&&loadKit(packet),
+  const [[art,groundArt,coverModels,...sets],land,scene,made,inn,lantern,heroAssets,chapterAssets]=await Promise.all([ready,chapter?chapter.land?.():openLand(profile),openScene(profile),!opening&&!chapter&&loadKit(packet),
     opening&&loadModels('tavern/tavern_set.glb'),opening&&loadModels('tavern/lantern.glb'),opening&&loadHero(),chapter&&loadChapter(chapter,packet)]);
   if(lantern)sets.push(lantern);
   const pieces=opening?openHero(heroAssets,inn,sets):null,kit=made?openKit(made,sets):null;

@@ -13,7 +13,7 @@ export function hideaway(){
   for(let i=0;i<110;i++){const x=-.62+q.in(-.78,.78),z=-.18+q.in(-.52,.52),a=q.in(-.5,.5)+(q()<.2?1.3:0),l=q.in(.20,.42),e=1-Math.max(Math.abs(x+.62)/.86,Math.abs(z+.18)/.60)**3;if(e<.1)continue;const y=.012+.075*e*q.in(.5,1.1);
     cord(m,q,[[x-Math.cos(a)*l,Math.max(.006,y-.03),z-Math.sin(a)*l],[x,y,z],[x+Math.cos(a)*l,Math.max(.006,y-.025),z+Math.sin(a)*l]],q.in(.008,.014),{sides:4,step:.2,tint:[.62,.58,.47],dark:q.in(.62,1)});}
   // The mat over it, one corner turned up, worn through where two backs lay.
-  sheet(m,(u,v)=>{const x=lerp(-1.36,.10,u),z=lerp(-.60,.26,v),dip=Math.exp(-(((u-.5)/.33)**2))*(.5+.5*Math.cos((v-.5)*TAU*2));return [x,.088-.030*dip+.012*noise(x*5,z*5,3)+.16*smooth(u+v,1.72,2),z-.10*smooth(u+v,1.75,2)];},{nu:14,nv:10,name:'A2_straw',tint:(u,v)=>{const g=(.62+.3*noise(u*9,v*7,2))*(1-.3*Math.exp(-(((u-.5)/.3)**2)));return [g,g*.95,g*.80];},scale:[.9,1.4],flip:true});
+  sheet(m,(u,v)=>{const x=lerp(-1.36,.10,u),z=lerp(-.60,.26,v),dip=Math.exp(-(((u-.5)/.33)**2))*(.5+.5*Math.cos((v-.5)*TAU*2));return [x,.088-.030*dip+.012*noise(x*5,z*5,3)+.16*smooth(u+v,1.72,2),z-.10*smooth(u+v,1.75,2)];},{nu:14,nv:10,name:'A2_straw',tint:(u,v)=>{const g=(.62+.3*noise(u*9,v*7,2))*(1-.3*Math.exp(-(((u-.5)/.3)**2)));return [g*1.25,g*.98,g*.66];},scale:[.9,1.4],flip:true});
   folded(m,q,[-1.12,.085,-.36],.22,.36,.24,.085,[.52,.55,.58]);folded(m,q,[-1.10,.085,.02],-.16,.25,.18,.060,[.72,.62,.52]);
   // The fire: nine stones, black inside, half burnt ends pointing in.
   const F=[.92,0,.12];for(let i=0;i<9;i++){const a=i/9*TAU+q.in(-.12,.12);boulder(m,2110+i,add(F,[Math.cos(a)*.36,.05,Math.sin(a)*.34]),[q.in(.09,.14),q.in(.07,.10),q.in(.08,.12)],{moss:.12,dark:.62});}

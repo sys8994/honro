@@ -7,7 +7,7 @@ const c=(...v)=>v;
 // is wide enough for a house, so its light has to be thin to be seen through.
 export default {
   profile:'act2-03',
-  palette:[{...shaftlit,shaft:c(.52,.53,.47),fill:1.15,environment:1.5,sky:c(.27,.44,.55),fogGlow:c(.10,.11,.10),exposure:1.7}],
+  palette:[{...shaftlit,shaft:c(.72,.71,.60),strength:8.6,fill:.82,environment:1.05,sky:c(.21,.36,.47),fogColor:c(.018,.031,.037),fogGlow:c(.10,.11,.10),exposure:1.7,vignette:.42}],
   traits:{underground:true,rock:'limestone',damp:[2,6],sun:true},
   // Anchor `skylight` of campaign.json: a point under the hole in the roof.
   dress(ctx){createSkylight(ctx,{bounce:1.5});},

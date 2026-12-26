@@ -4,15 +4,17 @@ const c=(...v)=>v;
 // 12장. 흰 안개. The ridge stands out of a white sea; every rank behind it is paler.
 export default {
   profile:'act2-02',
+  land:()=>import('./lands/02.mjs').then(m=>m.default),
   palette:[{...forestMorning,
-    sun:c(.94,.97,1),strength:3.1,direction:polar(-28,44),skySun:polar(-28,44),shadow:.86,
-    sky:c(.60,.71,.78),ground:c(.42,.46,.47),fill:3.1,environment:2.2,
-    zenith:c(.40,.50,.57),middle:c(.56,.65,.70),rim:c(.66,.73,.76),glow:c(.30,.31,.29),ember:c(.10,.10,.09),
-    cloudLit:c(.92,.95,.96),cloudShade:c(.56,.62,.66),sunDisk:c(0,0,0),cloudShape:[.75,.30,.10],
-    fogColor:c(.50,.585,.625),fogGlow:c(.74,.76,.74),fogShape:[.0205,.085,0,.0046],fogPhase:[.45,.35,11],
-    farWood:[20,60,0,.18],hollow:[0,7,.075,5],shaft:c(.10,.105,.11),clearAbove:[.55,.45],
-    ridgeSun:c(.8,.85,.9),ridgeSky:c(.62,.70,.76),ridgeHaze:[.0032,.62,.96,0],
-    exposure:1.12,saturation:.94,contrast:1.22,vignette:.24,bloom:.07,
+    // Ink first, paper after: rock and pine are the dark, the mist only parts them.
+    sun:c(.90,.95,1),strength:2.9,direction:polar(-28,40),skySun:polar(-28,40),shadow:.92,
+    sky:c(.42,.52,.60),ground:c(.20,.23,.25),fill:1.72,environment:1.25,
+    zenith:c(.205,.265,.315),middle:c(.330,.400,.445),rim:c(.440,.505,.540),glow:c(.26,.27,.25),ember:c(.06,.06,.055),
+    cloudLit:c(.62,.67,.70),cloudShade:c(.34,.40,.44),sunDisk:c(0,0,0),cloudShape:[.75,.30,.10],
+    fogColor:c(.325,.395,.435),fogGlow:c(.56,.58,.56),fogShape:[.0190,.085,0,.0040],fogPhase:[.45,.35,11],
+    farWood:[20,60,0,.10],hollow:[-1.5,6,.085,5],shaft:c(.10,.105,.11),clearAbove:[.55,.45],
+    ridgeSun:c(.55,.60,.65),ridgeSky:c(.42,.50,.55),ridgeHaze:[.0032,.62,.96,0],
+    exposure:1.16,saturation:.86,contrast:1.36,vignette:.34,bloom:.06,
     shadowsTint:c(-.004,.003,.008),lightsTint:c(-.002,.001,.002),outline:c(.8,.86,.9)}],
   traits:{rock:{from:'granite',moss:.40},ring:true,woods:true,cover:true,leaves:false,sun:false},
 };

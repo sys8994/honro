@@ -127,18 +127,20 @@ export function galleryOf(g,land,seed){
   return shell(g.id,[part],{...(g.material&&{visualMaterial:g.material}),...(g.zone&&{environmentZone:g.zone})});
 }
 /** A lid of rock over a way cut through a ridge. */
-export function tunnelOf(t,land,seed){
-  const s0=seed+seedOf(t.id)%9973,line=curve(t.points.map(([x,y,z])=>[x,y,z]),.8),reach=t.half+3.4;
+export function tunnelOf(t,land,seed,guard=()=>-Infinity){
+  const s0=seed+seedOf(t.id)%9973,line=curve(t.points.map(([x,y,z])=>[x,y,z]),.8),reach=t.half+(t.skirt??3.4);
   const xs=line.map(p=>p[0]),ys=line.map(p=>p[1]),raw=(x,y)=>land.sample(land.raw,x,y);
   const part=lattice([Math.min(...xs)-reach-1,Math.min(...ys)-reach-1,Math.max(...xs)+reach+1,Math.max(...ys)+reach+1],t.cell,s0,(x,y)=>{
     const q=nearest(line,x,y),along=Math.min(q.m,q.total-q.m),d=q.d+(fbm(x*.4,y*.4,2,s0)-.5)*.7;
     const [a,b]=[line[q.i-1],line[q.i]],beyond=q.t<=0&&q.i===1||q.t>=1&&q.i===line.length-1?Math.abs((x-(q.t<=0?a:b)[0])*q.dir[0]+(y-(q.t<=0?a:b)[1])*q.dir[1])/Math.hypot(...q.dir):0;
     if(beyond>.6||d>reach)return null;
     const arch=d<t.half+.9?t.height*Math.sqrt(1-(d/(t.half+.9))**2):-1.5-(d-t.half-.9)*2,rough=(ridged(x*.35,y*.35,2,s0+5)-.5)*.8*smooth(arch,.8,2.5);
-    const hill=raw(x,y),low=q.row[2]+arch+rough,crown=Math.max(hill+.35,q.row[2]+t.height+t.thick*(.6+.8*fbm(x*.16,y*.16,3,s0+9)));
+    const hill=raw(x,y),clear=guard(x,y),low=Math.max(q.row[2]+arch+rough,clear),crown=Math.max(hill+.35,q.row[2]+t.height+t.thick*(.6+.8*fbm(x*.16,y*.16,3,s0+9)));
     // The lintel stands over the way; its shoulders sink back into the hill.
     const high=lerp(crown,Math.min(crown,land.at(x,y)+.3),smooth(d+(fbm(x*.5,y*.5,2,s0+3)-.5)*.8,t.half+.9,t.half+2.5));
-    return [low,lerp(low+.6,high,smooth(along-beyond,-.6,1.2)*(1-smooth(d,reach-1.4,reach)))];
+    // Ground, water or a prop that stands higher than the lid keeps its own sky.
+    if(clear>q.row[2]+t.height+.4)return null;
+    return [low,lerp(low+.6,Math.max(high,low+.6),smooth(along-beyond,-.6,1.2)*(1-smooth(d,reach-1.4,reach)))];
   });
   return shell(t.id,[part],{...(t.overhead&&{overhead:true}),...(t.material&&{visualMaterial:t.material}),...(t.zone&&{environmentZone:t.zone})});
 }
