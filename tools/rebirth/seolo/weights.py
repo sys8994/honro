@@ -36,7 +36,7 @@ def w_robe(p, pat):
     for s, k in ((1, 'l'), (-1, 'r')):
         m = np.sign(pat[:, 0] + 1e-9) == s
         if not m.any(): continue
-        A = np.zeros((m.sum(), NJ)); t = (p[m] * [s, 1, 1] - J('upperarm_l')) @ unit(J('lowerarm_l') - J('upperarm_l')); lo = smoothstep(.185, .30, t) * .30; A[:, JI[f'upperarm_{k}']] = 1 - lo; A[:, JI[f'lowerarm_{k}']] = lo; c = T_[m].copy(); sh = smoothstep(.09, .19, au[m])[:, None] * .45 * smoothstep(1.24, 1.34, p[m][:, 1])[:, None]; C = np.zeros_like(c); C[:, JI[f'clavicle_{k}']] = 1; c = c * (1 - sh) + C * sh; out[m] = c * (1 - arm[m]) + A * arm[m]
+        A = np.zeros((m.sum(), NJ)); t = (p[m] * [s, 1, 1] - J('upperarm_l')) @ unit(J('lowerarm_l') - J('upperarm_l')); lo = smoothstep(.185, .30, t) * .30; h = smoothstep(.263, .353, t); lo = lo * (1 - h) + .8 * h; A[:, JI[f'upperarm_{k}']] = 1 - lo; A[:, JI[f'lowerarm_{k}']] = lo; c = T_[m].copy(); sh = smoothstep(.09, .19, au[m])[:, None] * .45 * smoothstep(1.24, 1.34, p[m][:, 1])[:, None]; C = np.zeros_like(c); C[:, JI[f'clavicle_{k}']] = 1; c = c * (1 - sh) + C * sh; out[m] = c * (1 - arm[m]) + A * arm[m]
     k = smoothstep(1.27, 1.185, p[:, 1])[:, None] * (1 - arm); return norm(out * (1 - k) + waist(p) * k)
 
 
