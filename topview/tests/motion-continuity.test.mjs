@@ -120,7 +120,8 @@ test('free hands retain a relaxed finger cascade while idling, turning and movin
       if(!clip)continue;
       const action=mixer.clipAction(clip).play();
       mixer.setTime(clip.duration*.43);
-      for(const side of id==='hwigyeom'?['r','l']:['r']){
+      // Hwigyeom's left hand holds the scabbard standing and moving; seated it is free.
+      for(const side of id==='hwigyeom'&&/^(RestIdle|Talk|Sit)$/.test(name)?['r','l']:['r']){
         const joint=(digit,k)=>at(scene,digit+'_0'+k+'_'+side);
         const span=joint('index',1).sub(joint('pinky',1));
         const forward=joint('middle',1).sub(at(scene,'hand_'+side));

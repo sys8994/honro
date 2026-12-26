@@ -23,10 +23,11 @@ const cut={grip:[sword,scabbard]};
 // chest turning against the blade: it went to his right while he spun a
 // quarter turn to his left, and the arm trailed behind the shoulder. The
 // hips are given as [phase, shipped turn, turn wanted], + to his left.
-const turned=rows=>rows.map(([t,was,want,pitch=0,roll=0])=>[t,{yaw:want-was,pitch,roll}]);
+// The last pair is the weight going into the cut: hips forward and down.
+const turned=rows=>rows.map(([t,was,want,pitch=0,roll=0,fwd=0,drop=0])=>[t,{yaw:want-was,pitch,roll,fwd,drop}]);
 const slash={...cut,
-  pelvis:turned([[0,-21,-21],[.12,-19,-14],[.3,-8,-8,-5,-3],[.42,4,-14,-7,-7],[.5,22,-18,-6,-9],[.58,44,-22,-7,-8],[.67,61,-25,-10,-5],[.75,71,-26,-11],[.83,78,-27,-11],[.92,84,-27,-11],[1,89,-27,-11]]),
-  spine:[[0,{lean:8,twist:0,w:0}],[.12,{lean:11,twist:8,w:1}],[.3,{lean:15,twist:-4,w:1}],[.5,{lean:14,twist:-16,w:1}],[.7,{lean:11,twist:-21}],[1,{lean:9,twist:-21}]],
+  pelvis:turned([[0,-21,-21],[.12,-19,-10,0,0,-.05],[.3,-8,2,-5,-3,.02,.03],[.42,4,-10,-7,-7,.16,.09],[.5,22,-20,-6,-9,.20,.12],[.58,44,-27,-7,-8,.20,.12],[.67,61,-30,-10,-5,.17,.10],[.75,71,-30,-11,0,.12,.07],[.83,78,-29,-11,0,.07,.04],[.92,84,-28,-11,0,.02,.01],[1,89,-27,-11]]),
+  spine:[[0,{lean:8,twist:0,w:0}],[.12,{lean:11,twist:12,w:1}],[.3,{lean:16,twist:8,w:1}],[.5,{lean:18,twist:-17,w:1}],[.7,{lean:13,twist:-25}],[1,{lean:9,twist:-21}]],
   head:[[0,{w:0}],[.3,{pitch:-8,yaw:12,w:1}],[.6,{pitch:-6,yaw:34}],[1,{pitch:-4,yaw:38}]]};
 const backSlash={...cut,
   pelvis:turned([[0,89,-27,-11],[.08,84,-26,-11],[.17,70,-22,-9],[.25,55,-17,-6],[.33,38,-10,-4],[.42,11,-2,-6],[.5,-12,6,-9],[.58,-20,12,-12],[.67,-25,15,-13],[.75,-29,16,-13],[1,-39,17,-13]]),

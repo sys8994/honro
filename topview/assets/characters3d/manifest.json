@@ -3589,7 +3589,7 @@
     "variant": "hwigyeom-char-final-polish",
     "motion": {
       "pack": "hwigyeom.motion.bin",
-      "sha256": "0fae686843a1bba48e451f14fcba716ea0e307a5e63a97390eede12379174311",
+      "sha256": "d31343d17c7e6ac14c999d3f533c8d57701175ec8f5cb82b0f8ecaaf68315fba",
       "clips": {
         "Slash": 0.5833333134651184,
         "BackSlash": 0.5,

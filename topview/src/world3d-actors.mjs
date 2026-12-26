@@ -298,6 +298,8 @@ function focusCarried(part,kind){
 const allyClips={heal:['Aid'],escort:['Escort','Guard','Aid'],'clear-road':['Clear','Attack'],
   guard:['Guard'],sword:['Attack'],'sword-wave':['Attack']};
 
+// Seconds the arms take from a stroke to the draw when he walks off with the sword out.
+const walkOffBlend=.2;
 class WorldActors extends ActorMotion {
   constructor(manifest,models,load,group,terrain,projection,rebirth,kit){
     super(manifest);
@@ -604,7 +606,7 @@ class WorldActors extends ActorMotion {
     // fell a hand's length a frame).
     const loweringArm=entry.kind==='seolo'&&clip.name==='Idle'&&prev?.clip==='Cancel';
     const duration=raisingBow?.24:loweringArm?.46:impact?.045:clip.name==='Release'?.06:
-      clip.name==='Hurt'||clip.name==='Death'?.08:subject.sheathes?.2:entry.sword?.075:.13;
+      clip.name==='Hurt'||clip.name==='Death'?.08:subject.sheathes?walkOffBlend:entry.sword?.075:.13;
     const tick=clip.name==='Idle'&&!subject.active&&!subject.sheathes?Math.floor(seconds*18+entry.stagger):null;
     const phase=subject.posePhase??subject.phase;
     const weaponOwner=entry.sword&&(subject.sheathes?hwigyeomWeaponOwner(blend.name,blend.phase):hwigyeomWeaponOwner(clip.name,subject.phase));
@@ -1011,7 +1013,7 @@ class WorldActors extends ActorMotion {
         worldMotion):this.creature(u,kind,this.projection,now-this.origin,b.active,motion,worldMotion);
       const archery=kind==='seolo'&&this.manifest[kind].archery?.version===1;
       const projectile=archery&&motion?.projectile;
-      let aim,inputPose=false,holdCharge=0;
+      let aim,inputPose=false,holdCharge=0,sheathesOnFoot=false;
       let staffPose=null;
       const staffInput=kind==='damheo'&&staffSkill(chargeSkill?.id);
       const continuingAim=u===preparing&&player&&!motion&&!warning&&(grounded||hpx?.flying)&&!u.dead&&
@@ -1110,13 +1112,18 @@ class WorldActors extends ActorMotion {
               lockWeight:entry.seoloAnchor?THREE.MathUtils.smoothstep(entry.chargeDraw/seoloDrawPhase(0),.58,1):0};
           }
         }else if(sword&&entry.chargeDraw>0&&grounded&&!subject.physical&&hwigyeomWalks(subject.clip)&&!scene.reducedMotion?.matches){
-          // Walking off with the sword out: the arms put it away on the move.
-          entry.chargeDraw=this.returnDraw(entry,dt);
+          // Walking off with the sword out: the arms put it away on the move,
+          // once they have come to the draw's own pose. Sheathing during that
+          // crossfade took the blade the short way, through the neck and arm.
+          entry.walkedOff??=now;
+          if(now-entry.walkedOff>=walkOffBlend)entry.chargeDraw=this.returnDraw(entry,dt);
+          sheathesOnFoot=true;
           if(entry.chargeDraw>0){
             const {clip:name,phase}=hwigyeomAimPose(entry.drawClip,entry.chargeDraw,entry.swordChargeSkill);
             subject={...subject,sheathes:true,blend:{name,phase,amount:THREE.MathUtils.smoothstep(phase,0,.23)}};
           }
         }else entry.chargeDraw=subject.sheathing??0;
+        if(!sheathesOnFoot)entry.walkedOff=undefined;
         if(subject.sheathing)entry.drawClip='Draw';
         // A stroke's windup starts where the charge left the body: Spin's
         // charge already coils part of the way to the contact marker.

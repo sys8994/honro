@@ -361,6 +361,8 @@ export class ActorMotion {
     state.sword=last?.sword??{};
     const swordAction=sword&&hwigyeomPose(state.sword,u,hpx,clips,this.manifest[kind].geometry.sockets,world,seconds);
     const physical=physicalPose(u,state.physical,clips,motion,world,!!(sword||this.manifest[kind].caster));
+    // A blow ends the sheathing: the sword is not taken out again after it.
+    if(physical?.receipt)state.sword.guarding=undefined;
     const authored=this.locomotion(kind);
     let locomotion;
     if(authored){
