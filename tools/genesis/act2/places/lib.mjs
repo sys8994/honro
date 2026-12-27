@@ -273,8 +273,13 @@ function thin(model,keep){
   }
   return out;
 }
-export function tiers(parts,ratios=[.36,.10],errors=[.035,.12]){
-  return [parts,...ratios.map((k,i)=>Object.fromEntries(Object.entries(parts).map(([n,p])=>{const m=p.model??p,leaves=[...m.parts.keys()].every(name=>/needles|leaf/.test(name));return [n,{model:leaves?thin(m,[.42,.15][i]):reduce(MeshoptSimplifier,m,k,errors[i]),at:p.at}];})))];
+// A wall of many stones thins away stone by stone: each is smaller than the error of a far tier, so all go. `keep` holds
+// that much of the surface, taking a finer error until it does.
+const surface=m=>{let area=0;for(const {position:p,index:ix} of m.parts.values())for(let i=0;i<ix.length;i+=3){const [a,b,c]=[0,1,2].map(k=>p.slice(ix[i+k]*3,ix[i+k]*3+3)),n=cross(sub(b,a),sub(c,a));area+=len(n)/2;}return area;};
+const solid=(m,ratio,error,keep)=>{let out=reduce(MeshoptSimplifier,m,ratio,error);if(!keep)return out;
+  for(const all=surface(m)*keep;surface(out)<all&&error>.004;){error*=.72;ratio=Math.min(.7,ratio*1.12);out=reduce(MeshoptSimplifier,m,ratio,error);}return out;};
+export function tiers(parts,ratios=[.36,.10],errors=[.035,.12],keep=0){
+  return [parts,...ratios.map((k,i)=>Object.fromEntries(Object.entries(parts).map(([n,p])=>{const m=p.model??p,leaves=[...m.parts.keys()].every(name=>/needles|leaf/.test(name));return [n,{model:leaves?thin(m,[.42,.15][i]):solid(m,k,errors[i],keep),at:p.at}];})))];
 }
 // One leaf card: centre, its half axes, picture cell [u0,v0,u1,v1] (v0 at the top).
 // Colour: light that reaches it, how far it sways, its place in the hue range.

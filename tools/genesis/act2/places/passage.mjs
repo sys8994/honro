@@ -109,5 +109,5 @@ export const reduceStone=(m,keep,error=.012)=>reduce(MeshoptSimplifier,m,keep,er
 export default {
   knot:{make:knot,bake:{reach:.5},},
   'knot-loose':{make:knotLoose,bake:{reach:.5}},
-  'outer-gate':{make:outerGate,bake:{reach:1.3,rays:22}},
+  'outer-gate':{make:outerGate,bake:{reach:1.3,rays:22,keep:.8}},
 };

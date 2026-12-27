@@ -48,6 +48,6 @@ const gateLeaf=down=>()=>{
   return {body:m};
 };
 export default {
-  'water-gate':{make:waterGate,bake:{rays:14,reach:1.1,ratios:[.40,.12],errors:[.05,.16]}},
+  'water-gate':{make:waterGate,bake:{rays:14,reach:1.1,ratios:[.40,.12],errors:[.05,.16],keep:.8}},
   'leaf-up':{make:gateLeaf(false),bake:{rays:12,reach:.9}},'leaf-down':{make:gateLeaf(true),bake:{rays:12,reach:.9}},
 };

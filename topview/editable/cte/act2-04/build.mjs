@@ -1,6 +1,7 @@
 // 14장 · 가만한 등잔. Three streets of stone houses, one above another, inside a
 // mountain. People keep a lamp that stands still. What is not a lamp gutters.
 import {chapter,form} from '../act2-kit/kit.mjs';
+import {crust,embank,rimstone} from '../landform/landform.mjs';
 
 // Each house is held by something of its own: on the top street by weight, in the
 // middle by fire on a narrow ledge, below by what lies flat until somebody comes near.
@@ -12,7 +13,7 @@ const k=chapter({stage:14,title:'가만한 등잔',size:[106,106],play:[7,12,100
 
 k.cave('hollow',{floor:0,wall:30,shape:[{line:[[28,72,17],[54,70,20],[82,68,16]]},{line:[[28,46,15],[56,42,16],[80,44,15]]},{line:[[26,28,13],[56,25,13],[82,28,13]]},{line:[[17.6,79,4.4],[16.4,85.6,6]]},{line:[[92,72,4],[91.6,79.6,5.6]]}],
   roof:{neck:5,hall:9.4,skylights:[{at:[60.4,76.4],r:3,long:1.25}],domes:[[57,71,17,16],[16.6,85,6,8.4],[92,79.6,5.4,7.6]],
-    press:[{line:[[20,58],[28,54],[38,54]],half:2.6,clear:5},{line:[[72,56],[84,54],[92,58]],half:2.6,clear:5},{at:[47,34],r:4.4,clear:7}],columns:[[90,52,1.7]],teeth:36,pillars:5}});
+    press:[{line:[[20,58],[28,54],[38,54]],half:2.6,clear:5},{line:[[72,56],[84,54],[92,58]],half:2.6,clear:5},{at:[47,34],r:4.4,clear:7}],columns:[[99,54,1.7]],teeth:36,pillars:5}});
 
 // The three streets.
 k.shelf('yard',[54,67,0],{r:12.5,lip:4}).shelf('low-west',[27,68,1.2],{r:6,lip:3}).shelf('low-east',[82,66,1.4],{r:6,lip:3});
@@ -38,6 +39,34 @@ k.trail('rock-way',[[24,28,12.8],[17,25,14.4],[13.6,19,16.2]],{half:1.6,shoulder
 
 // Older than the temple: two pairs of cradles cut for something enormous.
 k.touch((x,y,z)=>{let d=9;for(const a of [47.2,51.4])for(const b of [69.4,75.6])d=Math.min(d,Math.max(Math.abs(x-a)-.95,Math.abs(y-b)-2.5));return d<.9?z-.42*(1-form.smooth(d,-.3,.9)):z;});
+// People made the slope into ground a house can stand on: a wall, a strip, a wall, as far
+// down as the stones lasted. Below each street two strips; under the top one, one and then rock.
+const banks=[];
+const bank=(id,x0,x1,y,top,{low=false,back=5,ease=1.6,foot}={})=>{const h=low?1.2:2.4;banks.push([id,x0,x1,y,top-h,low]);k.touch(embank([[x0-.4,y-.35,top],[x1+.4,y-.35,top]],{back,ease,front:1.8,foot:foot??top-h}));};
+bank('mid-w',31,43,51.6,6.2,{back:3});
+bank('strip-w',31,43,56.4,3.8,{back:4.2,ease:.4,foot:1.3});
+bank('mid-e',64,80,51.6,6.2,{back:3});
+bank('strip-e',64,80,56.4,3.8,{back:4.2,ease:.4,foot:1.4});
+bank('top-w',27,43,34,12.8,{back:3});
+bank('top-e',68,80,34,12.2,{back:3});
+for(const [id,x0,x1,y,z,low] of banks)for(let i=0,n=Math.round((x1-x0)/4);i<n;i++){const x=x0+2+i*4;if(id==='mid-w'&&i===1||id==='strip-w'&&i===1||id==='mid-e'&&i===2||id==='strip-e'&&i===2)k.work(`bank-${id}-${i}`,[x,y+1.95],z,{stone:['land-field-steps']},{face:[x,y+20],floor:true,part:'bank'});
+  else k.work(`bank-${id}-${i}`,[x,y],z,{stone:['land-field-bank'+(low?'-low':'')+(i%2?'-b':'')]},{face:[x,y+20],floor:true,part:'bank'});}
+// At the foot of the walls the ground runs out level to the yard.
+const {smooth,lerp,fbm}=form,inBox=(x,y,x0,x1,y0,y1,e)=>smooth(x,x0-e,x0)*(1-smooth(x,x1,x1+e))*smooth(y,y0-.1,y0)*(1-smooth(y,y1,y1+e));
+k.touch((x,y,z)=>{const n=(fbm(x*.3,y*.3,2,147)-.5)*.3,e=inBox(x,y,63.6,80.4,57,64,2.2),w=inBox(x,y,30.4,40.6,57,62,1.6)*smooth(Math.hypot(x-42.4,y-60.6),2.2,3.6)*smooth(Math.hypot(x-29.4,y-62.6),1.6,3);
+  if(e)z=lerp(z,lerp(lerp(1.4,.15,smooth(y,58.5,65)),1.25,smooth(x,72.5,77))+n*smooth(y,58,60),e);
+  return w?lerp(z,lerp(1.4,.5,smooth(y,60.8,64)*smooth(x,36,43))+n*smooth(y,60.6,62),w):z;});
+k.touch((x,y,z)=>{const w=inBox(x,y,72.4,75.6,57,61.6,1.4);return w?lerp(z,Math.max(z,1.4),w):z;});
+// The village's water goes over the east side, and has built pans there on its way down,
+// each a jump below the last: a way for whoever will not walk round by the houses.
+const pans=form.footprint([{line:[[82.4,50,2.6],[86.6,52,5.4],[90.4,54,5.6]]}],1.6),fall=(x,y)=>6-7.4*form.clamp((x+(y-52)*.22-81.4)/12.2);
+k.touch((x,y,z,{way})=>{const w=(1-smooth(pans(x,y),-.4,2))*smooth(way,.1,1.4);return w?lerp(z,fall(x,y)-.75,w):z;});
+k.calm([86,53,6],[90,55,4]);
+k.paint((x,y,q,m)=>{const n=q.noise;
+  if(m==='rock-wet')return m;
+  const yard=Math.hypot((x-55.4)/7.4,(y-66.6)/3.2)+n*.5<1||Math.abs(x-54)<11+n*4&&Math.abs(y-67)<1.5+n;
+  const street=Math.abs(y-47.6)<1.7+n&&(x>25&&x<47||x>59&&x<82)||Math.abs(y-29.4)<1.6+n&&(x>25&&x<41||x>66&&x<84)||q.core<q.half*.8&&q.core<1.5&&x<88;
+  return yard||street&&q.slope<30?'slate-weathered':'cave-sediment';});
 k.pond('mirror',{shape:[[66,72.6,4.2],[71,74.4,3]],level:-.22,depth:1});
 k.crag('yard-tooth',[37,76],[2.6,2.2,3]).crag('street-tooth',[45,37.6],[2.6,2.2,5.6],{kind:'spire'}).crag('east-tooth',[92,72],[2.6,2.4,6],{kind:'spire'});
 
@@ -54,6 +83,10 @@ for(const [i,at] of [[72,78.6],[61.4,65],[45,64.4],[33,66],[76,64],[55.6,50],[33
 k.prop('well','act2-well',[42.4,60.6]).prop('rack','act2-drying-rack',[74.6,49.6],{yaw:8}).prop('rack-low','act2-drying-rack',[30.6,71.6],{yaw:-14}).prop('jars-a','act2-jars',[74.6,42.6]).prop('jars-b','act2-jars',[29.4,62.6],{yaw:30}).prop('jars-c','act2-jars',[35,24]).prop('jars-d','act2-jars',[60.6,60.4],{yaw:-20});
 k.prop('tools-gilchan','act2-tools',[34.2,28.4],{yaw:24,pad:false}).prop('tools-mansu','act2-anvil',[29.2,65.6],{yaw:-16});
 
+// The strips are kitchen ground, stores and somewhere to dry things.
+k.prop('strip-jars-w','act2-jars',[32.6,54.2],{yaw:12}).prop('strip-jars-e','act2-jars',[66.4,53.4],{yaw:-8}).prop('strip-rack-w','act2-drying-rack',[41.2,54.8],{yaw:6}).prop('strip-rack-e','act2-drying-rack',[70.4,54.8],{yaw:-4}).prop('strip-lamp','act2-lantern-post',[77.4,53.6],{yaw:30,pad:.7});
+k.prop('dyke-a','land-field-dyke-gap',[34.6,72.6],{yaw:6,pad:2.2}).prop('dyke-b','land-field-dyke',[46.8,71.4],{yaw:-8,pad:2.2});
+k.prop('pan-lamp','act2-lantern-post',[80.4,48.4],{yaw:80,pad:.7}).prop('pan-lamp-b','act2-lantern-post',[90.4,62.6],{yaw:-60,pad:.7});
 k.hang({on:'hollow-roof',count:24});
 k.scree({density:.6}).cover().cavern({density:.7}).fungi({density:.5});
 
@@ -73,6 +106,8 @@ k.spawn('cold-b/0',[39.6,46.6],{kind:'shade',level:11,role:'S2'}).spawn('cold-b/
 k.spawn('cold-c/0',[70.8,28.6],{kind:'mourner',level:11,role:'S3'}).spawn('cold-c/1',[78.4,28.8],{kind:'dokkaebibul',level:11,role:'S3'});
 k.spawn('from-temple/0',[55,25],{kind:'warden',level:11,role:'S4'}).spawn('from-temple/1',[57.6,27],{kind:'picks',level:11,role:'S4'}).spawn('from-temple/2',[57,48],{kind:'lantern',level:11,role:'S4'});
 k.rest([98,100,1],{name:'석문 안쪽 길목',size:8});
+k.body(crust('water-pans',(x,y)=>rimstone(fall,{rise:.98,wander:1.5,reach:.2,lip:.13,face:.28,seed:141})(x,y,fall(x,y)),k.ground,{box:[78,44,95,61.6],material:'limestone-dry',
+  where:(x,y)=>Math.min(1-smooth(pans(x,y),-.8,1.2),smooth(k.land.sample(k.land.way,x,y),.9,2.4))}));
 k.walk('start','lamp-house','npc-mansu','door-b','npc-okbun','door-c','npc-gilchan','exit-high').walk('lamp-house','door-a','exit-low').walk('npc-okbun','door-d').walk('npc-mansu','sunk').walk('door-a','adrift');
 
 await k.build();

@@ -137,19 +137,21 @@ export function createStone(ground,packet,traits){
   Object.assign(uniforms,{rbDay:v4(spot?.[0]??0,spot?.[1]??0,spot?day.radius:-1e4,1/(day?.soft??6)),
     rbDryPale:v3(day?.pale??dry.pale),rbDryDeep:v3(day?.deep??dry.deep),rbDrySilt:v3(day?.silt??dry.silt),rbTurf:v4(...(day?.turf??[0,0,0]),day?.turf?1:0),rbEarth:{value:day?.earth??0}});
   const outdoor=!traits.underground;
+  // `laid`: silt lies where the floor is low and bare rock where it stands up or falls away, and cells
+  // painted as rock or slate (slate-weathered) are flagstones. Without it the floor is what it always was.
   // `moving`: read from the thing itself, so its veins travel with it.
   const material=({moving=false}={})=>{
     const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:0,side:THREE.DoubleSide});
     m.name='REBIRTH stone';if(!moving)m.userData.rbSolid=true;
-    m.customProgramCacheKey=()=>'rebirth-stone-'+outdoor+moving;
-    m.onBeforeCompile=shader=>stoneShader(shader,uniforms,outdoor,moving);
+    m.customProgramCacheKey=()=>'rebirth-stone-'+outdoor+moving+(traits.laid?'-laid':'');
+    m.onBeforeCompile=shader=>stoneShader(shader,uniforms,outdoor,moving,!!traits.laid&&!moving);
     return m;
   };
   // `body` differs from the earth only in what the sight window may open.
   return {material,shared:material(),body:material(),uniforms,field,textures:[tile,field.texture],dispose(){tile.dispose();field.texture.dispose();}};
 }
 
-function stoneShader(shader,uniforms,outdoor,moving){
+function stoneShader(shader,uniforms,outdoor,moving,laid=false){
   Object.assign(shader.uniforms,uniforms);
   shader.vertexShader=layerVertex(shader.vertexShader);
   if(moving)shader.vertexShader='varying mat3 vRbTurn;\n'+shader.vertexShader
@@ -226,7 +228,13 @@ function stoneShader(shader,uniforms,outdoor,moving){
       float flat_=smoothstep(.62,.88,rbN.y+(fine.r-.5)*.16);
       float high=rbFloorOf(at.xz);
       if(flat_>.01){
-        float still=smoothstep(.40,.64,broad.b*.62+(1.-hollow_)*.42+mask.r*.30+(fine.b-.5)*.22+(1.-joint)*.35-(own-.5)*.24);
+        float still=smoothstep(.40,.64,broad.b*.62+(1.-hollow_)*.42+mask.r*.30+(fine.b-.5)*.22+(1.-joint)*.35-(own-.5)*.24);${laid?`
+        // How low this place lies among its neighbours, near and wide.
+        float near_=0.,wide_=0.;for(int i=0;i<4;i++){vec2 o=i==0?vec2(1.,0.):i==1?vec2(-1.,0.):i==2?vec2(0.,1.):vec2(0.,-1.);
+          near_+=clamp(rbFloorOf(at.xz+o*1.1)-high,-.8,.8)*.25;wide_+=clamp(rbFloorOf(at.xz+o.yx*3.1+o*.9)-high,-1.4,1.4)*.25;}
+        float tilt_=1.-smoothstep(.80,.965,abs(normalize(vRbNormal).y));
+        still=smoothstep(.34,.66,.60+near_*1.9+wide_*.55-tilt_*.62+(fine.b-.5)*.34+(broad.b-.5)*.30-(own-.5)*.10+(1.-joint)*.12);
+        tone=mix(tone,mix(deep,pale,.46+(own-.5)*.22+(hollow_-.5)*.25)*mix(.62,1.,joint),.72);`:''}
         // Woodland: soil over all of it, the stone only in the steep places.
         float soil=rbEarth*sky_*smoothstep(.12,.40,fine.b*.4+broad.b*.5+mask.r*.4);still=max(still,soil);slope*=1.-.85*soil*flat_;
         Patch silt=rbTop(3.,.34,.55,far_*.5),grit=rbTop(6.,.44,1.,far_*.4);
@@ -236,7 +244,17 @@ function stoneShader(shader,uniforms,outdoor,moving){
         vec3 lean=mix(grit.n,silt.n,.5);
         rbStack=mix(rbStack,mix(vec4(bare,grain.c.a),ground_,still),flat_);
         rbTilt=mix(rbTilt,mix(grain.n*.5,lean,still),flat_);
-        rbRough=mix(rbRough,.93,flat_);
+        rbRough=mix(rbRough,.93,flat_);${laid?`
+        float laid_=flat_*smoothstep(.36,.60,mask.g+(fine.b-.5)*.34);
+        if(laid_>.01){
+          // Flags of all sizes, set by hand: the nearest stone, and how close the next one is.
+          vec2 fp=at.xz*vec2(.80,1.02)+(vec2(fine.r,fine.b)-.5)*.34,fc=floor(fp),foff=vec2(0.),fid=vec2(0.);float f1=9.,f2=9.;
+          for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=fc+vec2(float(i),float(j)),h=fract(sin(vec2(dot(g,vec2(127.1,311.7)),dot(g,vec2(269.5,183.3))))*43758.5453),d=g+.5+(h-.5)*.72-fp;float l=max(abs(d.x),abs(d.y))*.55+length(d)*.45;if(l<f1){f2=f1;f1=l;fid=h;foff=d;}else if(l<f2)f2=l;}
+          float gap_=smoothstep(.015,.085,f2-f1),lost=step(.93,fid.x);
+          vec3 flag=mix(rbSilt*1.25,pale*.86,.55+.45*fid.y)*mix(.80,1.16,fid.x)*mix(vec3(1.),rub,.85);
+          vec3 fl=mix(rbStack.rgb*mix(.50,.80,fine.r),flag,gap_*(1.-lost));
+          rbStack.rgb=mix(rbStack.rgb,fl,laid_);rbTilt=mix(rbTilt,grain.n*.45+vec3((fid.x-.5)*.10,0.,(fid.y-.5)*.10)+vec3(foff.x,0.,foff.y)*-.55*(1.-smoothstep(.02,.20,f2-f1)),laid_);slope*=1.-.85*laid_;
+        }`:''}
         // Under an open sky soil has gathered between the stones, and grass holds it.
         float sod=rbTurf.w*sky_*flat_*smoothstep(.30,.52,broad.r*.55+broad.b*.35+(fine.b-.5)*.30+.16)*(1.-smoothstep(.36,.62,mask.r+(fine.r-.5)*.30));
         if(sod>.01){rbStack.rgb=mix(rbStack.rgb,rbTurf.rgb*mix(.55,1.45,fine.r)*mix(vec3(1.),silt.c.rgb*4.2,.5),sod);rbTilt=mix(rbTilt,silt.n*.8,sod);slope*=1.-.7*sod;}

@@ -12,12 +12,12 @@ const [deps,...rest]=process.argv.slice(2),want=rest.filter(a=>!a.startsWith('--
 const root=fileURLToPath(new URL('../../../../',import.meta.url)),out=root+'topview/assets/rebirth/act2/places/',raw=root+'_local/genesis/places/';
 mkdirSync(raw,{recursive:true});mkdirSync(out,{recursive:true});
 if(!rest.includes('--catalog')||want.length){
-  const props={};for(const file of ['forest','works','village','summit','garden','passage','after','quiet','castle','craft','under','weir','river','strand','pagoda'])Object.assign(props,(await import('./'+file+'.mjs').catch(e=>{if(e.code!=='ERR_MODULE_NOT_FOUND')throw e;return {default:{}};})).default);
+  const props={};for(const file of ['forest','works','village','summit','garden','passage','after','quiet','castle','craft','under','weir','river','strand','pagoda','landscape'])Object.assign(props,(await import('./'+file+'.mjs').catch(e=>{if(e.code!=='ERR_MODULE_NOT_FOUND')throw e;return {default:{}};})).default);
   for(const [name,prop] of Object.entries(props)){
     if(want.length&&!want.includes(name))continue;
-    const t=Date.now(),parts=prop.make(),{ratios,errors,first,...how}=prop.bake??{};
+    const t=Date.now(),parts=prop.make(),{ratios,errors,first,keep,...how}=prop.bake??{};
     bake(parts,{...how,...(fast?{rays:9}:{})});
-    const levels=tiers(parts,ratios,errors);if(first)levels[0]=tiers(parts,[first[0]],[first[1]])[1];
+    const levels=tiers(parts,ratios,errors,keep);if(first)levels[0]=tiers(parts,[first[0]],[first[1]])[1];
     writePlace(raw+name+'.glb',levels);
     execFileSync(process.execPath,[root+'tools/rebirth/pack-glb.mjs',deps,raw+name+'.glb',out+name+'.glb'],{stdio:['ignore','ignore','inherit']});
     const count=l=>Object.values(l).reduce((n,p)=>n+(p.model??p).triangles,0),[a,b]=Object.values(parts).map(p=>(p.model??p).bounds()).reduce((s,b)=>s?[s[0].map((v,i)=>Math.min(v,b[0][i])),s[1].map((v,i)=>Math.max(v,b[1][i]))]:b,null);

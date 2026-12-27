@@ -1,9 +1,12 @@
 // 21장 · 성문 아래. One straight slope runs from the river to a gate in a stone
 // wall. The wall goes north to south, so that both its sides are always seen.
 import {chapter,form} from '../act2-kit/kit.mjs';
+import {dykes,terrace} from '../landform/landform.mjs';
+import {FIELDS} from '../../../src/rebirth/act3/fields.mjs';
 const {smooth,lerp,fbm}=form;
 
 const wait=(radius,after='hunt',alarm)=>({mission:'wait',trigger:'approach',radius,after,...(alarm&&{alarm})}),keep=(anchor,radius)=>({mission:'defend',anchor,radius});
+const inside=(p,x,y)=>p.reduce((a,[x0,y0],i)=>{const [x1,y1]=p[(i+1)%p.length];return (y0>y)!==(y1>y)&&x<x0+(y-y0)/(y1-y0)*(x1-x0)?!a:a;},false);
 const G=5,W=72,top=G+4.8; // street level, the line of the wall, its walk
 const k=chapter({stage:21,title:'성문 아래',size:[142,112],play:[12,10,130,98],campaign:{behaviors:{
   'gate-guard':keep('gate-front',9),'gate-guard-b':keep('gate-front',9),
@@ -31,11 +34,23 @@ k.shelf('tree-seat',[27,52,1.4],{r:4,lip:3}).shelf('house-f-seat',[97.6,28.6,8.2
 // Level seats for the rows: ends of each line, height.
 for(const [id,x,y,z,l,r] of [['row-a',91.9,46.4,5.5,5.5,3.2],['row-b',109.1,40.9,6.3,5.5,3.2],['row-c',126.2,35.3,7.2,5.5,3.2],['row-e',106,62.4,6,5.5,3.8],['row-d',122.4,53.4,7,5.5,3.2],['house-a',92.2,37.2,6.0,1.4,3.4],['house-b',103.2,33,6.9,2.2,3.2],['store',116.8,26.4,7.9,4.2,3.6],['house-e',120,63.6,6.6,3,3.4]])k.shelf(id+'-seat',[x,y,z],{shape:[{line:[[x-l*.951,y+l*.309,r],[x+l*.951,y-l*.309,r]]}],lip:1.2});
 k.shelf('town-line',[114,21.6,8.4],{shape:[{line:[[97,25.6,1.4],[132,17,1.4]]}],lip:2});
-k.shelf('tower-hill',[W-1,18.4,top],{half:[8.4,6.2],lip:2.6}).shelf('bank-shelf',[52,79.4,1.9],{r:4,lip:2});
+k.shelf('field-shrine-seat',[26.6,33.6,5.3],{r:4.4,lip:3}).shelf('tower-hill',[W-1,18.4,top],{half:[8.4,6.2],lip:2.6}).shelf('bank-shelf',[52,79.4,1.9],{r:4,lip:2});
 k.bluff([[34,44],[44,37],[56,33.4],[66,31]],{lift:2.4,reach:4});
 // Trodden earth inside the wall; grass only where nobody walks.
-k.paint((x,y,q,m)=>x>W+1&&y>36&&y<92&&x<130&&q.slope<20?(fbm(x*.11,y*.11,3,77)>.66&&q.way>9?'grass':q.way<2.6?'path':'dirt'):m);
+k.paint((x,y,q,m)=>x>W+1&&y>36&&y<92&&x<130&&q.slope<20?(fbm(x*.11,y*.11,3,77)>.70&&q.way>9?'grass':q.way<3.4||fbm(x*.16+4,y*.16,3,79)>.46?'path':'dirt'):FIELDS.some(f=>f.kind==='stubble'&&inside(f.poly,x,y))?'dirt':m);
 k.crag('field-rock',[40.6,55.4],[2.6,2.2,2.6],{kind:'shelf'}).crag('road-rock',[50.6,51.4],[2.8,2.4,3.2],{kind:'shelf',yaw:24}).crag('ditch-rock',[45,81],[2.4,2,2.6],{kind:'shelf'});
+
+// The street itself is one plane, gutter to gutter.
+k.touch((x,y,z)=>{const a=((x-86.4)*.951-(y-55.22)*.309)/5.99,s=Math.abs((x-86.4)*.309+(y-55.22)*.951),w=smooth(a,-.6,-.2)*(1-smooth(a,7.3,7.8))*(1-smooth(s,3.2,4));return w>0?lerp(z,G+.10+a*.324,w):z;});
+// Under the wall the slope was made into fields a strip at a time, wherever the ground let a wall stand.
+const off=(x,y,c)=>smooth(c.way,.1,1.6)*smooth(Math.hypot(x-57.6,y-56),3.4,5);
+terrace(k,'field-a',[[30,38.8],[34,38],[38,37.2],[42,36.4],[46,36.4]],{top:5.3,back:3.6,where:off});
+terrace(k,'field-b',[[22,46],[26,46],[30,46]],{top:3.5,tall:2.4,back:4.2,where:off});
+terrace(k,'field-c',[[34,45.2],[38,44.4]],{top:3.5,back:4.2,front:3.4,steps:[0],where:off});
+terrace(k,'field-g',[[44,56.4],[48,55.6]],{top:4.1,back:4,where:off});
+terrace(k,'field-d',[[24,74],[28,74],[32,73.2],[36,73.2]],{top:1.3,back:3.4,steps:[3],where:off});
+terrace(k,'field-e',[[22,85.2],[26,84.4],[30,84.4],[34,83.6],[38,83.6]],{top:.7,back:5.4,miss:[3],where:off});
+terrace(k,'field-f',[[58,74],[62,73.2]],{top:3.9,back:4.6,front:3.4,steps:[0],where:off});
 
 // The wall. Field side west, street side east; its walk is one level all along.
 const west=y=>({face:[W-20,y]}),wall=(id,y,asset='act3-town-wall',z=G)=>k.work(id,[W,y],z,{wall:[asset]},{...west(y),floor:true,part:'town-wall'});
@@ -60,8 +75,11 @@ k.prop('row-e','act3-row-shops',[106,62.4],{yaw:198}).prop('watch','act3-watch-r
 for(const [i,[x,y,yaw]] of [[100,24.6,14],[109,22.4,14],[118,20.2,14],[127,18,14],[112.6,79,4],[121.6,78.4,4],[128,70,-80]].entries())k.prop('town-wall-'+i,'act3-long-wall',[x,y],{yaw});
 for(const [i,[x,y,z,yaw]] of [[112,8,8.8,12],[142,2,9.4,12],[149,28,8.4,18],[148,57,7.6,18],[118,93,6.6,0],[148,88,7,0]].entries())lay('city-'+i,i%2?'act3-quarter-b':'act3-quarter-a',x,y,z,yaw);
 for(let i=0;i<8;i++)lay('flags-'+i,'act3-paving-rise',86.4+i*5.7,55.22-i*1.852,G+.17+i*.324,18);
+for(let i=0;i<8;i++)for(const s of [-1,1])lay('drain-'+(s<0?'n':'s')+i,'land-street-drain-rise',86.4+i*5.7+s*.309*2.66,55.22-i*1.852+s*.951*2.66,G+.14+i*.324,18);
 k.prop('street-spoons','act3-spoons',[108.4,54.2],{face:[104,58]}).prop('street-tags','act3-tag-rack',[101.8,49.2],{face:[101,60]}).prop('street-jars','cave-jar',[104.4,47.2]).prop('street-jars-b','cave-jar',[105.6,46.9],{scale:.8}).prop('street-well','act2-well',[95.6,60.6]).prop('street-cart','act3-load-cart',[97.6,57.4],{yaw:70}).prop('street-lamp','act3-paper-lamp',[100.4,47.8]).prop('street-lamp-b','act3-paper-lamp',[113,49.4]).prop('street-tree','act2-maple',[84.6,69.6]).prop('hill-tree','ginkgo',[90.4,20],{scale:.6});
 for(const [i,[x,y,yaw]] of [[82.6,45,90],[93,71.6,0],[96,73,30]].entries())k.prop('yard-'+i,'act3-yard-wall'+(i%2?'-b':''),[x,y],{yaw});
+for(const [id,asset,at,o] of [['yard-jars-a','act2-jars',[107.6,75.6],{yaw:12}],['yard-jars-b','act2-jars',[88.4,41],{yaw:100}],['yard-logs','cut-log',[88.6,72.8],{yaw:4}],['yard-tree-a','act3-maple-red',[95.8,69.6],{scale:.9}],['yard-tree-b','act3-maple-red',[86.4,74.4],{scale:1}],['yard-rack','act2-drying-rack',[92.4,81.2],{yaw:4}],
+  ['field-stook-b','land-field-stook',[36.4,71.4],{yaw:70}],['field-stook-c','land-field-stook',[32.4,80.4],{yaw:130}],['field-stook-d','land-field-stook',[36.8,79.6],{yaw:210}],['field-stook-e','land-field-stook',[60.4,69.8],{yaw:10}],['field-stook-f','land-field-stook',[58.4,71],{yaw:80}],['field-stook-g','land-field-stook',[31.4,42.6],{yaw:10}],['field-stook-h','land-field-stook',[36.6,42],{yaw:50}],['field-tree','act3-maple-red',[26.4,33.6],{scale:1.25}],['field-cairn','act2-cairn',[29,32.4],{}],['field-man','act3-stone-man',[25.6,36.8],{yaw:20}]])k.prop(id,asset,at,o);
 k.prop('tower-seat','act3-soban',[W-5.4,20.8]).prop('flower-a','act2-asters',[62.2,17.2],{pad:false}).prop('flower-b','act2-asters',[60.4,20.8],{pad:false,scale:.8});
 
 const wood=(id,o)=>k.scatter({id,of:{pine_a:55,pine_b:45},step:3,scale:[.86,1.3],slope:[0,46],wet:[2,99],...o});
@@ -80,8 +98,13 @@ k.actor('wall-archer',[60.9,50.4,top],{kind:'sealArcher',level:14,role:'B2',look
 k.actor('ditch-ghost',[56.4,83],{kind:'shade',level:14,role:'C1',look:[48,74]}).actor('ditch-ghost-b',[50.6,83.4],{kind:'ghost',level:14,role:'C1',look:[46,72]}).actor('ditch-lantern',[59.6,80.6],{kind:'lantern',level:14,role:'C1',look:[48,74]});
 k.actor('field-shade',[54.4,41.6],{kind:'shade',level:14,role:'C2',look:[42,48]}).actor('field-human',[57.4,45],{kind:'human',level:14,role:'C2',look:[44,50]});
 k.actor('haulcart-2',[112.6,48],{kind:'minecart',level:14,role:'D1',look:[96,53]}).actor('market-guard',[105,55.4],{kind:'sealGuard',level:14,role:'D1',look:[92,56]}).actor('market-ghost',[101.6,57],{kind:'ghost',level:14,role:'D1',look:[90,58]});
-k.spawn('from-river/0',[27.4,70.8],{kind:'sealGuard',level:14,role:'S1'}).spawn('from-river/1',[30.6,65],{kind:'ghost',level:14,role:'S1'}).spawn('from-river/2',[24.4,66.4],{kind:'sealArcher',level:14,role:'S1'}).spawn('from-river/3',[33,73],{kind:'shade',level:14,role:'S1'});
+k.spawn('from-river/0',[27.4,70.8],{kind:'sealGuard',level:14,role:'S1'}).spawn('from-river/1',[30.6,65],{kind:'ghost',level:14,role:'S1'}).spawn('from-river/2',[24.4,66.4],{kind:'sealArcher',level:14,role:'S1'}).spawn('from-river/3',[36,68],{kind:'shade',level:14,role:'S1'});
 k.spawn('from-street/0',[117,45.8],{kind:'sealGuard',level:14,role:'S2'}).spawn('from-street/1',[121,46.8],{kind:'sealGuard',level:14,role:'S2'}).spawn('from-street/2',[122.6,41],{kind:'sealArcher',level:14,role:'S2'}).spawn('from-street/3',[115,46.6],{kind:'ghost',level:14,role:'S2'});
 k.rest([22,106,-1.4],{name:'읍성 앞 나루터',size:9});
+// Stones picked out of the fields went to the side of the road; each house keeps its yard
+// behind a fieldstone wall, and what lies between two walls is a lane.
+dykes(k,'dyke',[[24.6,65.2,16,'-b'],[34.2,62.6,17,''],[38.2,61.4,17,'-gap'],[47.4,59.2,18,'-b'],[33.2,70.2,16,'-gap'],[48.4,67.2,-62,''],[53.2,76,-46,'-b']]);
+dykes(k,'yard-dyke',[[88.6,70.4,0,'-gap'],[82.6,72.2,90,'-b'],[99.4,69.6,90,''],[99.4,73.6,90,'-b'],[101.6,78.4,4,''],[105.6,78.6,4,''],[110.6,74.4,90,'-b'],[110.6,70.4,90,''],
+  [86.4,82.6,90,'-b'],[96.4,83.4,90,''],[97.6,41.2,18,''],[86.6,38.6,96,'-b'],[109.8,31.6,98,'']]);
 k.walk('start','under-cart','gate-front','gate-inner','safe','armour','exit').walk('start','ditch-seat','trace-grate').walk('start','wall-foot','tower').walk('safe','tower').walk('safe','stair-foot','stair-top','wall-south','deck','wall-n','horn');
 await k.build();

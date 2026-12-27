@@ -9,6 +9,7 @@ import {leaf,sluice,sluiceHall} from './weir.mjs';
 import {pontoon} from './river.mjs';
 import {flight,gangway,homeboat,plinth,riftSize,portHouse,stagePart,storey,tower,wharf,wreckSize} from './strand.mjs';
 import {boards,landing,post as heartPost,side as tier,stair} from './pagoda.mjs';
+import {stepRun} from './landscape.mjs';
 
 const r3=v=>+v.toFixed(3),clean=hull=>hull.map(ring=>ring.map(p=>p.map(r3)));
 // A bar from a to b, w across (level) and h high.
@@ -230,11 +231,23 @@ thing('mound','봉분',[3.4,3.4,1.5],'stone',[roundHull(0,0,[[1.7,0],[1.45,.75],
     four('tower','망해탑',[14.6,14.8,25.2],'wood',[sq(a+.62,-.2,1.15),sq(a+.1,1.15,5.4),skirt(a+1.75,5.3,b,6.9),sq(b+.1,6.8,9.9),skirt(b+1.6,9.75,c,11.7),sq(c+.1,11.6,14.7),skirt(c+1.45,14.5,c,15.5),skirt(c,14.2,R-.3,Y-.4),sq(R,Y-.42,Y),...[[0,R],[0,-R]].map(([x,z])=>boxHull(-R,R,z-.07,z+.07,Y,Y+.95)),...[R,-R].flatMap(x=>[[-R,-gate],[gate,R]].map(([u,v])=>boxHull(x-.07,x+.07,u,v,Y,Y+.95))),
       ...[-1,1].flatMap(s=>[-1,1].map(t=>roundHull(hx+s*1.7,hz+t*1.7,[[.16,Y],[.15,Y+3.2]],6))),roundHull(hx,hz,[[.75,Y],[.7,Y+2.3]],8),skirt(3.05,Y+3.1,.6,Y+5.7).map(r=>r.map(p=>[p[0]+hx,p[1],p[2]+hz]))],{...yes,landmark:true,building:true,lit:true});}
 }
+// Fieldstone for every act: banks that hold a terrace, the steps in them, the walls of a yard.
+// Held ground is level with the head of its bank. A head that began flush with that ground would be a
+// wall to the walker's foot, so its rim starts .12 under the ground and comes up inside it.
+const rim=(x0,x1,z0,z1)=>[[x0,z0],[x1,z0],[x1,z1],[x0,z1]],bankHull=h=>clean([[-.6,rim(-2,2,-.84,.5)],[h-.12,rim(-2,2,-.84,.5)],[h,rim(-1.6,1.6,-.4,.5)]].map(([y,ring])=>ring.map(([x,z])=>[x,y,z])));
+for(const [id,h] of [['field-bank',2.4],['field-bank-b',2.4],['field-bank-low',1.2],['field-bank-low-b',1.2]])rows['land-'+id]=['막돌 석축',id,[4,1.2,h],'stone',[bankHull(h)],{support:true,search:'석축 막돌 축대 돌'}];
+// The slope runs on under the yard and the head back into the ground it serves: a lip at the foot
+// or a crack behind the top step, however small, stops a walker.
+for(const [id,[h,run]] of Object.entries(stepRun)){const far=run/2+.5,toe=.02-(h-.02)*.5/run;rows['land-'+id]=['막돌 계단',id,[2.9,run,h],'stone',[clean([[[-1.4,-.6,-run/2],[1.4,-.6,-run/2],[1.4,-.6,far],[-1.4,-.6,far]],[[-1.4,h,-run/2],[1.4,h,-run/2],[1.4,toe,far],[-1.4,toe,far]]]),clean([[[-1.4,-.6,-run/2-.6],[1.4,-.6,-run/2-.6],[1.4,-.6,-run/2],[-1.4,-.6,-run/2]],[[-1.4,h-.12,-run/2-.6],[1.4,h-.12,-run/2-.6],[1.4,h,-run/2],[-1.4,h,-run/2]]])],{support:true,search:'계단 돌계단 막돌'}];}
+for(const [id,h,name] of [['field-dyke',1.25,'막돌 담'],['field-dyke-b',1.05,'막돌 담 · 낮은 것']])rows['land-'+id]=[name,id,[4,.6,h],'stone',[boxHull(-2,2,-.25,.25,-.7,h)],{support:true,search:'돌담 담장 막돌'}];
+for(const [id,name] of [['street-drain','돌 도랑'],['street-drain-rise','돌 도랑 · 오르막']])rows['land-'+id]=[name,id,[5.7,1.2,.15],null,null,{search:'도랑 배수로 길가 하수',underfoot:true}];
+rows['land-field-stook']=['볏단 낟가리','field-stook',[1,1,1.15],'wood',[roundHull(0,0,[[.46,0],[.22,1.05]],7)],{search:'볏단 낟가리 밭'}];
+rows['land-field-dyke-gap']=['무너진 막돌 담','field-dyke-gap',[4,2.2,1.2],'stone',[boxHull(-2,-.62,-.25,.25,-.7,1.18),boxHull(1.34,2,-.25,.25,-.7,1.1),boxHull(-.62,1.34,-.25,.25,-.7,.42)],{support:true,search:'돌담 담장 막돌 무너진'}];
 
 export function row(id){
   const [name,model,solid,material,hulls,{support,piers,landmark,building,lit,practical,search,underfoot}={}]=rows[id],[w,d,h]=solid;
-  const cave=id.startsWith('act2-')&&/hideaway|buddhas|table|sent-lamp|pins|bell-rack|house|granary|lantern|well|drying|jars|door|counter|hung|sluice|broken|axle|anvil|tools|prop|offerings|plate/.test(id);
-  return {name,regionTags:cave?['cave']:['mountain'],search,type:building?'building':landmark?'landmark':'ground',
+  const land=id.startsWith('land-'),cave=id.startsWith('act2-')&&/hideaway|buddhas|table|sent-lamp|pins|bell-rack|house|granary|lantern|well|drying|jars|door|counter|hung|sluice|broken|axle|anvil|tools|prop|offerings|plate/.test(id);
+  return {name,regionTags:land?['mountain','cave','village']:cave?['cave']:['mountain'],search,type:building?'building':landmark?'landmark':'ground',
     width:r3(w*40),height:r3(h*40),rx:r3(w*20),ry:r3(d*13.75),anchor:[.5,.84],movement:!!hulls,projectile:!!hulls,surfaces:['grass','dirt','path','rock'],
     act1Model:{library:'act2',model,axes:[1,1,1],solid},...(underfoot?{underfoot}:{}),...(lit||practical?{practicalLight:true}:{}),...(piers?{piers:piers.map(px)}:{}),
     ...(hulls?{physical:{material,height:Math.min(h,hollow.has(id)?1.8:h),...(support?{support:true}:{})},collisionRings:hulls}:{})};
