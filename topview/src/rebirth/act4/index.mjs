@@ -8,4 +8,5 @@ import six from './06.mjs';
 import seven from './07.mjs';
 import eight from './08.mjs';
 import nine from './09.mjs';
-export const act4Chapters=[one,two,three,four,five,six,seven,eight,nine];
+import ten from './10.mjs';
+export const act4Chapters=[one,two,three,four,five,six,seven,eight,nine,ten];

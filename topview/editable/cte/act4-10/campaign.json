@@ -1,0 +1,395 @@
+{
+ "behaviors": {
+  "road-guard": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 14,
+   "after": "hunt",
+   "alarm": "road"
+  },
+  "road-picks": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "road"
+  },
+  "road-archer": {
+   "mission": "defend",
+   "anchor": "road",
+   "radius": 16
+  },
+  "road-hound": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 15,
+   "after": "hunt",
+   "alarm": "road"
+  },
+  "lamp-guard": {
+   "mission": "defend",
+   "anchor": "terrace",
+   "radius": 15
+  },
+  "lamp-guard-b": {
+   "mission": "defend",
+   "anchor": "terrace",
+   "radius": 15
+  },
+  "lamp-archer": {
+   "mission": "defend",
+   "anchor": "terrace",
+   "radius": 18
+  },
+  "lamp-archer-b": {
+   "mission": "defend",
+   "anchor": "terrace",
+   "radius": 18
+  },
+  "lamp-captain": {
+   "mission": "defend",
+   "anchor": "terrace",
+   "radius": 14
+  },
+  "shore-crab": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 11,
+   "after": "hunt"
+  },
+  "shore-crab-b": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 11,
+   "after": "hunt"
+  },
+  "wall-shade": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 11,
+   "after": "hunt"
+  }
+ },
+ "schemaVersion": 1,
+ "stage": 40,
+ "mapId": "act4-10-g4",
+ "anchors": {
+  "start": {
+   "xy": [149, 92],
+   "surfaceId": "ground",
+   "heightRange": [1.4, 2.2]
+  },
+  "fork": {
+   "xy": [143, 92],
+   "surfaceId": "ground",
+   "heightRange": [1.4, 2.2]
+  },
+  "road": {
+   "xy": [127, 66.4],
+   "surfaceId": "ground",
+   "heightRange": [11.6, 12.4]
+  },
+  "terrace": {
+   "xy": [84, 68],
+   "surfaceId": "ground",
+   "heightRange": [7, 7.8]
+  },
+  "names": {
+   "xy": [84, 65.6],
+   "surfaceId": "ground",
+   "heightRange": [7, 7.8]
+  },
+  "door": {
+   "xy": [84, 63.4],
+   "surfaceId": "ground",
+   "heightRange": [7, 7.8]
+  },
+  "strand": {
+   "xy": [84, 90.6],
+   "surfaceId": "ground",
+   "heightRange": [1.4, 2.2]
+  },
+  "landing": {
+   "xy": [51, 94.6],
+   "surfaceId": "ground",
+   "heightRange": [1.1, 1.9]
+  },
+  "pier": {
+   "xy": [51, 104],
+   "surfaceId": "pier-0/solid/0",
+   "heightRange": [1.11, 1.91]
+  },
+  "exit": {
+   "xy": [51, 96.6],
+   "surfaceId": "ground",
+   "heightRange": [1.1, 1.9]
+  },
+  "out": "exit",
+  "boat": {
+   "xy": [48.9, 104],
+   "surfaceId": "ground",
+   "heightRange": [-1.41, -0.61]
+  },
+  "trace-brow": {
+   "xy": [35, 54.6],
+   "surfaceId": "ground",
+   "heightRange": [13.8, 14.6]
+  },
+  "trace-garden": {
+   "xy": [122.6, 45.6],
+   "surfaceId": "ground",
+   "heightRange": [9.6, 10.4]
+  },
+  "trace-ridge": {
+   "xy": [140, 36.4],
+   "surfaceId": "ground",
+   "heightRange": [21.6, 22.4]
+  },
+  "trace-spit": {
+   "xy": [25, 103],
+   "surfaceId": "ground",
+   "heightRange": [1.2, 2]
+  },
+  "trace-bench": {
+   "xy": [97, 62],
+   "surfaceId": "ground",
+   "heightRange": [7, 7.8]
+  },
+  "trace-net": {
+   "xy": [104, 91.6],
+   "surfaceId": "ground",
+   "heightRange": [1.33, 2.13]
+  }
+ },
+ "placements": {
+  "p-archer": "start"
+ },
+ "actorSites": {
+  "road-guard": {
+   "kind": "sealGuard",
+   "level": 24,
+   "role": "A1",
+   "look": [140, 72],
+   "site": {
+    "xy": [130, 67],
+    "surfaceId": "ground",
+    "heightRange": [11.6, 12.4]
+   }
+  },
+  "road-picks": {
+   "kind": "picks",
+   "level": 24,
+   "role": "A1",
+   "look": [140, 72],
+   "site": {
+    "xy": [126, 64.4],
+    "surfaceId": "ground",
+    "heightRange": [11.6, 12.4]
+   }
+  },
+  "road-archer": {
+   "kind": "sealArcher",
+   "level": 24,
+   "role": "A1",
+   "look": [136, 70],
+   "site": {
+    "xy": [122.6, 67.6],
+    "surfaceId": "ground",
+    "heightRange": [11.6, 12.4]
+   }
+  },
+  "road-hound": {
+   "kind": "hound",
+   "level": 24,
+   "role": "A1",
+   "look": [140, 72],
+   "site": {
+    "xy": [133, 66],
+    "surfaceId": "ground",
+    "heightRange": [11.6, 12.4]
+   }
+  },
+  "lamp-captain": {
+   "kind": "sealGuard",
+   "level": 26,
+   "role": "B1",
+   "look": [84, 90],
+   "elite": true,
+   "name": "불 끄러 온 두령",
+   "site": {
+    "xy": [84, 67],
+    "surfaceId": "ground",
+    "heightRange": [7, 7.8]
+   }
+  },
+  "lamp-guard": {
+   "kind": "sealGuard",
+   "level": 25,
+   "role": "B1",
+   "look": [84, 90],
+   "site": {
+    "xy": [78, 69],
+    "surfaceId": "ground",
+    "heightRange": [7, 7.8]
+   }
+  },
+  "lamp-guard-b": {
+   "kind": "sealGuard",
+   "level": 25,
+   "role": "B1",
+   "look": [104, 66],
+   "site": {
+    "xy": [91, 71.4],
+    "surfaceId": "ground",
+    "heightRange": [7, 7.8]
+   }
+  },
+  "lamp-archer": {
+   "kind": "sealArcher",
+   "level": 25,
+   "role": "B1",
+   "look": [84, 90],
+   "site": {
+    "xy": [74.6, 68.6],
+    "surfaceId": "ground",
+    "heightRange": [7, 7.8]
+   }
+  },
+  "lamp-archer-b": {
+   "kind": "sealArcher",
+   "level": 24,
+   "role": "B1",
+   "look": [110, 66],
+   "site": {
+    "xy": [94, 62],
+    "surfaceId": "ground",
+    "heightRange": [7, 7.8]
+   }
+  },
+  "shore-crab": {
+   "kind": "mudCrab",
+   "level": 24,
+   "role": "X1",
+   "look": [136, 94],
+   "site": {
+    "xy": [118, 96],
+    "surfaceId": "ground",
+    "heightRange": [1.2, 2]
+   }
+  },
+  "shore-crab-b": {
+   "kind": "mudCrab",
+   "level": 24,
+   "role": "X1",
+   "look": [130, 94],
+   "site": {
+    "xy": [108, 93],
+    "surfaceId": "ground",
+    "heightRange": [1.29, 2.09]
+   }
+  },
+  "wall-shade": {
+   "kind": "shade",
+   "level": 24,
+   "role": "X2",
+   "look": [50, 90],
+   "site": {
+    "xy": [45, 78.6],
+    "surfaceId": "ground",
+    "heightRange": [4.63, 5.43]
+   }
+  },
+  "npc-dosik": {
+   "role": "NPC",
+   "look": [140, 90],
+   "site": {
+    "xy": [152.6, 90],
+    "surfaceId": "ground",
+    "heightRange": [1.4, 2.2]
+   }
+  },
+  "npc-man": {
+   "role": "NPC",
+   "look": [140, 90],
+   "site": {
+    "xy": [154, 92],
+    "surfaceId": "ground",
+    "heightRange": [1.4, 2.2]
+   }
+  },
+  "npc-yeonsil": {
+   "role": "NPC",
+   "look": [80, 96],
+   "site": {
+    "xy": [52, 92.6],
+    "surfaceId": "ground",
+    "heightRange": [1.09, 1.89]
+   }
+  },
+  "npc-aunt": {
+   "role": "NPC",
+   "look": [80, 96],
+   "site": {
+    "xy": [49, 92.4],
+    "surfaceId": "ground",
+    "heightRange": [1.1, 1.9]
+   }
+  }
+ },
+ "spawnSites": {
+  "late/0": {
+   "kind": "sealGuard",
+   "level": 25,
+   "role": "S1",
+   "site": {
+    "xy": [62, 65.4],
+    "surfaceId": "ground",
+    "heightRange": [7, 7.8]
+   }
+  },
+  "late/1": {
+   "kind": "picks",
+   "level": 25,
+   "role": "S1",
+   "site": {
+    "xy": [104, 65],
+    "surfaceId": "ground",
+    "heightRange": [7, 7.8]
+   }
+  },
+  "late/2": {
+   "kind": "sealArcher",
+   "level": 24,
+   "role": "S1",
+   "site": {
+    "xy": [66, 68],
+    "surfaceId": "ground",
+    "heightRange": [7, 7.8]
+   }
+  },
+  "late/3": {
+   "kind": "sealGuard",
+   "level": 24,
+   "role": "S1",
+   "site": {
+    "xy": [103, 69],
+    "surfaceId": "ground",
+    "heightRange": [7, 7.8]
+   }
+  }
+ },
+ "waveSites": {},
+ "triggerRadii": {},
+ "sea": {
+  "levels": {
+   "low": 0
+  },
+  "start": "low"
+ },
+ "rest": {
+  "locationId": "rest-act4-10",
+  "center": [168, 84],
+  "z": 8.6,
+  "heading": [140, 90]
+ }
+}

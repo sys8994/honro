@@ -2,7 +2,8 @@ import {act,anchor,archer,knight,mage,occultist,shot} from '../act2-cutscenes/ki
 
 const start=anchor('start'),gate=anchor('gate'),door=anchor('door'),tree=anchor('tree'),big=anchor('big'),numbers=anchor('numbers'),west=anchor('west'),view=anchor('view'),exit=anchor('exit');
 const pit=anchor('trace-pit'),graves=anchor('trace-graves'),cellar=anchor('trace-cellar'),behind=anchor('trace-behind'),paddy=anchor('trace-paddy'),wash=anchor('trace-wash'),bier=anchor('trace-bier');
-const whole={anchor:start,eye:[4,8,8],look:[-60,-8,-2],fov:56,to:{eye:[-2,8,6.4],look:[-62,-9,-2],fov:46},over:32};
+const whole={anchor:start,eye:[4,10,8],look:[-64,-52,6],fov:60,to:{eye:[-4,8,6.4],look:[-84,-96,30],fov:50},over:36};
+const foot={anchor:exit,eye:[-3,14,2.6],look:[16,-60,24],fov:60,to:{eye:[-2,11,2.2],look:[18,-60,42],fov:58},over:30};
 const knock={anchor:door,eye:[3.6,4.8,2.2],look:[-.2,-2,.9],fov:46,to:{eye:[2.4,3.9,1.9],look:[-.2,-2.4,.6],fov:40},over:14};
 const crown={anchor:tree,eye:[5,9.4,2.2],look:[-.6,-4,5],fov:58,to:{eye:[3.4,8.6,2],look:[-.6,-4,3.4],fov:50},over:20};
 const posts={anchor:numbers,eye:[2.8,4.6,2.1],look:[-.4,-3,1.5],fov:46,to:{eye:[1.6,3.2,1.8],look:[-.2,-3,1.5],fov:36},over:18};
@@ -19,7 +20,7 @@ const sea={anchor:exit,eye:[4.6,4.4,3],look:[-9,-9,1.8],fov:52,to:{eye:[3,3,2.4]
 export default [
   {id:'36-1',source:'36.story',beats:[{at:-1,shot:shot([start],1,{cut:true,view:whole}),gate:7},{at:0,shot:shot([knight],1.18,{near:7,cut:true}),acts:[act(knight,gate,'pointFar')]},{at:1,shot:shot([archer],1.2,{near:7,cut:true})},{at:2,shot:shot([occultist],1.22,{near:7,cut:true})},{at:3,shot:shot([knight],1.18,{near:8,cut:true})}]},
   {id:'36-2',source:'36.beats.door',beats:[{at:0,shot:shot([door],1,{cut:true,view:knock}),gate:4.4},{at:1,shot:shot([knight],1.24,{near:7,cut:true})},{at:2,shot:shot([archer],1.2,{near:7,cut:true})},{at:3,shot:shot([knight],1.24,{near:7,cut:true}),acts:[act(knight,door,'bowHead')],gate:3},{at:4,shot:shot([door],1,{cut:true,view:knock}),gate:2.6},{at:5,shot:shot([occultist],1.22,{near:7,cut:true})}]},
-  {id:'36-3',source:'36.beats.tree',beats:[{at:0,shot:shot([tree],1,{cut:true,view:crown}),gate:4},{at:1,shot:shot([mage],1.2,{near:7,cut:true}),acts:[act(mage,big,'pointFar')]}]},
+  {id:'36-3',source:'36.beats.tree',beats:[{at:0,shot:shot([tree],1,{cut:true,view:crown}),gate:4},{at:1,shot:shot([archer],1.22,{near:7,cut:true})},{at:2,shot:shot([mage],1.2,{near:7,cut:true}),acts:[act(mage,big,'pointFar')]}]},
   {id:'36-4',source:'36.beats.numbers',beats:[{at:0,shot:shot([numbers],1,{cut:true,view:posts}),gate:4.4},{at:1,shot:shot([knight],1.26,{near:7,cut:true}),acts:[act(knight,numbers,'bowHead')]},{at:2,shot:shot([mage],1.2,{near:7,cut:true})},{at:3,shot:shot([knight],1.24,{near:7,cut:true})},{at:4,shot:shot([west],1,{cut:true,view:road}),gate:3.4}]},
   {id:'36-5',source:'36.events.view',beats:[{at:0,shot:shot([view],1,{cut:true,view:back}),gate:6}]},
   {id:'36-6',source:'36.events.view-dark',beats:[{at:0,shot:shot([view],1,{cut:true,view:back}),gate:5}]},
@@ -30,5 +31,5 @@ export default [
   {id:'36-11',source:'36.events.paddy',beats:[{at:0,shot:shot([paddy],1,{cut:true,view:field}),gate:3.4}]},
   {id:'36-12',source:'36.events.wash',beats:[{at:0,shot:shot([wash],1,{cut:true,view:line}),gate:3.4}]},
   {id:'36-13',source:'36.events.bier',beats:[{at:0,shot:shot([bier],1,{cut:true,view:bierView}),gate:3.4}]},
-  {id:'36-14',source:'36.outro',beats:[{at:0,shot:shot([exit],1,{cut:true,view:sea}),gate:3.6},{at:2,shot:shot([knight],1.2,{near:7,cut:true})}]},
+  {id:'36-14',source:'36.outro',beats:[{at:0,shot:shot([exit],1,{cut:true,view:sea}),gate:3.6},{at:1,shot:shot([exit],1,{cut:true,view:foot}),gate:4.6},{at:2,shot:shot([knight],1.2,{near:7,cut:true})}]},
 ];

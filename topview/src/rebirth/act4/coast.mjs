@@ -124,3 +124,12 @@ export function pagoda(ctx,{at,z=0,size=1,yaw=0,lit=()=>0,rock=null,level=2,glow
   if(rock)rock(group);
   return {group,update(){const v=lit(ctx);for(const {m,i} of panes)m.emissiveIntensity=glow*THREE.MathUtils.clamp(v*9-Math.abs(i-5)*1.5,0,1)*(.86+.14*Math.sin(ctx.time*2.3+i*1.7));},dispose(){gone=true;}};
 }
+
+/** Boats under sail, coming in. rows: [[from x,y],[to x,y]]; each slows as it nears and is where it was after a while. */
+export function sails(ctx,{rows,seconds=140,model='places/fisher-sail.glb'}){
+  const group=new THREE.Group();group.name='sails';ctx.group.add(group);const boats=[];let gone=false;
+  ctx.loadProp(model,'far').then(root=>{if(!root||gone)return;const lods=root.children.filter(o=>/^lod\d$/.test(o.name)).sort((a,b)=>a.name<b.name?-1:1),base=lods[Math.min(1,lods.length-1)]??root;
+    for(const [i,[a,b]] of rows.entries()){const o=new THREE.Group(),h=base.clone(true);h.visible=true;h.traverse(m=>{if(m.isMesh)m.castShadow=m.receiveShadow=false;});o.add(h);o.scale.setScalar(1.25);group.add(o);boats.push({o,a,b,k:i*.13,yaw:Math.atan2(b[0]-a[0],b[1]-a[1])});}
+  }).catch(()=>{});
+  return {group,update(){const t=ctx.time;for(const {o,a,b,k,yaw} of boats){const u=Math.min(1,k*.6+t/seconds),e=1-Math.pow(1-u,1.7),x=a[0]+(b[0]-a[0])*e,y=a[1]+(b[1]-a[1])*e;o.position.set(x,(ctx.sea?.height(x,y)??0)-.12,y);o.rotation.set(.03*Math.sin(t*.8+k*9),yaw,.05*Math.sin(t*.6+k*7));}},dispose(){gone=true;}};
+}

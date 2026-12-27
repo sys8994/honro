@@ -131,3 +131,16 @@ export const daybreak={
   exposure:1.20,saturation:1.18,contrast:1.36,vignette:.26,bloom:.085,
   shadowsTint:c(-.004,.002,.013),lightsTint:c(.014,.003,-.011),aoTint:c(.44,.44,.50),outline:c(.70,.68,.66),
 };
+// The act's one clear morning. Warm on every edge that faces the sea, blue in every fold behind it.
+export const homing={
+  ...morning,halo:.4,pool:.25,
+  sun:c(1,.76,.52),strength:12,direction:polar(38,27),skySun:polar(24,9),shadow:.86,
+  sky:c(.52,.62,.78),ground:c(.26,.22,.17),fill:1.75,environment:1.55,
+  zenith:c(.12,.22,.40),middle:c(.36,.47,.60),rim:c(.90,.74,.56),glow:c(1.1,.74,.42),ember:c(1.1,.60,.30),
+  cloudLit:c(1.7,1.25,.90),cloudShade:c(.36,.38,.46),sunDisk:c(26,17,9),cloudShape:[.42,.66,.52],
+  earth:c(.095,.086,.066),woods:c(.056,.074,.054),
+  fogColor:c(.42,.44,.48),fogGlow:c(.95,.68,.44),fogShape:[.0012,.18,0,.0004],fogPhase:[.66,.55,10],
+  shaft:c(.14,.10,.06),ridgeSun:c(2.2,1.6,1.1),ridgeSky:c(.50,.56,.68),
+  exposure:1.12,saturation:1.16,contrast:1.30,vignette:.22,bloom:.075,
+  shadowsTint:c(-.004,.001,.010),lightsTint:c(.011,.003,-.009),aoTint:c(.48,.47,.50),outline:c(.70,.68,.66),
+};

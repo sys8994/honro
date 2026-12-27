@@ -19,7 +19,7 @@ export default {
   blend(b,app,ctx){return ctx.follow('dawn',ctx.flag('dawn'),9);},
   traits:{village:true,ring:true,woods:true,cover:true,leaves:false,sun:true,lamp:{power:1.4,reach:1.2},moving:['ship-up','ship-down']},
   dress(ctx){
-    createSea(ctx,{deep:[[.007,.026,.034],[.020,.052,.070]],shallow:[[.030,.098,.104],[.075,.165,.165]],foam:[[.50,.58,.60],[1.0,.84,.70]],sun:[[.30,.38,.44],[1.8,1.0,.55]],swell:[.62,.22],chop:[.26,.12],clear:1.1,surf:[1.25,.8],mud:0,seconds:7,slate:{shelf:3.4,pools:.9,moss:.55,face:[.080,.092,.100]}});
+    createSea(ctx,{deep:[[.007,.026,.034],[.020,.052,.070]],shallow:[[.030,.098,.104],[.075,.165,.165]],foam:[[.50,.58,.60],[1.0,.84,.70]],sun:[[.30,.38,.44],[1.8,1.0,.55]],swell:[.62,.22],chop:[.26,.12],clear:1.1,surf:[1.25,.8],mud:0,sand:[.10,.105,.10],seconds:7,slate:{shelf:3.4,pools:.9,moss:.55,face:[.080,.092,.100]}});
     white=spray(ctx,{tint:[.52,.60,.64],points:[[44,92,2],[52,50,2.2],[70,94,1.8],[107,50,2.4],[79,34,2.6],[116,88,2],[34,108,1.8],[122,98,2],[60,40,2],[98,42,2]]});
     wet=rain(ctx,{count:3200,amount:()=>1-ctx.mood*1.05});
     birds=gulls(ctx,{count:12,centres:[[80,56,22,18],[120,40,18,14]]});
