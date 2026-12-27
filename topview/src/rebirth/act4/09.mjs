@@ -23,7 +23,7 @@ export default {
     white=spray(ctx,{tint:[.52,.60,.64],points:[[44,92,2],[52,50,2.2],[70,94,1.8],[107,50,2.4],[79,34,2.6],[116,88,2],[34,108,1.8],[122,98,2],[60,40,2],[98,42,2]]});
     wet=rain(ctx,{count:3200,amount:()=>1-ctx.mood*1.05});
     birds=gulls(ctx,{count:12,centres:[[80,56,22,18],[120,40,18,14]]});
-    tower=farTower(ctx,{at:[-34,-52],size:.5,height:16,yaw:.4,lamp:()=>1});
+    tower=farTower(ctx,{at:[70,-52],size:.85,height:18,long:110,wide:50,yaw:.3,lamp:()=>1});
     ropes=lines.map((r,i)=>rigging(ctx,{ropes:r,nets:nets[i],sway:.22}));
     up=ctx.moving('ship-up');down=ctx.moving('ship-down');fell=null;
     flash=new THREE.HemisphereLight(0xcfe4ff,0x31424c,0);ctx.group.add(flash);

@@ -1,7 +1,7 @@
 // 4막 · what people build where the land stops: a wharf, low houses roped down
 // against the wind, boats, nets, a bamboo grove, and the tower that looks out to sea.
 import {add,beam,block,boulder,clamp,cord,cross,door,dryWall,fbm,hoop,iron,leafCard,len,lerp,mix,Model,mul,noise,pole,range,rng,rope,sheet,smooth,sub,TAU,unit} from './lib.mjs';
-import {granite,hall,pigment,red} from './town.mjs';
+import {ashlar,granite,hall,pigment,red} from './town.mjs';
 import {lifted} from './castle.mjs';
 import {bundle} from './craft.mjs';
 
@@ -140,6 +140,61 @@ const towerOf=()=>{
   return parts;};
 const lathe8=(m,q,x,Y,z)=>{block(m,q,V(x,Y+.24,z),[.62,.14,.62],{bevel:.12,dark:granite*.8});pole(m,q,[V(x,Y+.36,z),V(x,Y+.74,z)],.16,.22,{sides:8,dark:.6});};
 
+// 망해탑, 아홉 층. One storey, stacked nine times and each time smaller: a gallery with its rail, seven bays
+// of wall, and the eave. The names hang along the rail and under the eave on their cords.
+export const storey={half:9,gallery:11.1,H:5.0,rise:7.4,eave:12.2};
+const storeyOf=(seed,{names=1,foot=false}={})=>()=>{
+  const {half:A,gallery:G,H}=storey,q=rng(seed+1);
+  const parts=hall({seed,bays:['slat','paper','slat','door','slat','paper','slat'],w:A*2/7,depth:A*2,over:2.3,hip:5.6,rise:5.6,base:.02,sill:.02,H,colours:true,floor:false,steps:false,plaster:true,lift:.95,shade:.80,back:['slat','paper','slat','door','slat','paper','slat'],sides:['slat','slat'],gone:(x,z)=>Math.max(Math.abs(x),Math.abs(z))<7.2});
+  const body=parts.body,trim=new Model();
+  if(!foot){
+    // 평좌: struts out of the wall below, a frame, boards laid outwards, a rail.
+    for(const s of [-1,1])for(let i=0;i<8;i++){const u=lerp(-A+.6,A-.6,i/7),v=lerp(-G+.4,G-.4,i/7);pole(trim,q,[V(u,-1.5,s*(A-.7)),V(v,-.36,s*(G-.35))],.12,.10,{sides:6,dark:.74,step:2});pole(trim,q,[V(s*(A-.7),-1.5,u),V(s*(G-.35),-.36,v)],.12,.10,{sides:6,dark:.74,step:2});}
+    for(const s of [-1,1]){beam(trim,q,V(-G,-.26,s*(G-.2)),V(G,-.26,s*(G-.2)),.24,.30,{dark:.8,step:2.4});beam(trim,q,V(s*(G-.2),-.26,-G),V(s*(G-.2),-.26,G),.24,.30,{dark:.8,step:2.4});}
+    const n=54,d=2*G/n;for(let i=0;i<n;i++){const z=-G+(i+.5)*d;for(const s of [-1,1]){const inner=Math.abs(z)>A-.05?0:A-.1;if(!inner&&s>0)continue;beam(body,q,V(inner?s*inner:-G-.05,-.05,z),V(inner?s*(G+.05):G+.05,-.05,z),d*.94,.09,{kind:i%3?'grey':'brown',dark:q.in(.60,.92),step:2.6,warp:.002});}}
+    // The south rail is open in the middle and near both ends, where a way comes up or a storm took it.
+    const rail=(P,L,gaps)=>{let a=-L;for(const [u,v] of [...gaps,[L,L]]){if(u-a>.6){const k=Math.max(1,Math.round((u-a)/1.5));for(let i=0;i<=k;i++){const t=lerp(a,u,i/k);beam(body,q,P(t,-.3),P(t,i%2?.86:1.08),.13,.13,{up:[0,0,1],dark:.6});}for(const y of [.40,.80])beam(body,q,P(a,y),P(u,y),.09,.08,{dark:.64,step:2.4});}a=v;}};
+    const E=G-.12;rail((t,y)=>V(t,y,E),E,[[-10.6,-6],[6,10.6]]);rail((t,y)=>V(t,y,-E),E,[]);rail((t,y)=>V(E,y,t),E,[[-1.7,1.7]]);rail((t,y)=>V(-E,y,t),E,[[-1.7,1.7]]);
+    for(let side=0;side<4;side++)for(let i=0;i<44;i++){if(q()>.62*names)continue;const t=lerp(-E+.4,E-.4,(i+.5)/44);if(side===0&&Math.abs(Math.abs(t)-8.3)<2.4||side>1&&Math.abs(t)<1.8)continue;const p=side===0?V(t,.76,E+.05):side===1?V(t,.76,-E-.05):side===2?V(E+.05,.76,t):V(-E-.05,.76,t);tag(body,q,p,.30);}
+  }
+  // Under the eave, where the wind bells were, only the hooks; and more names, in rows, thicker toward the doors.
+  for(const s of [-1,1])for(let i=0;i<40;i++){const t=lerp(-A+.3,A-.3,(i+.5)/40);if(q()<(1-.7*Math.abs(t)/A)*names){tag(body,q,V(t,H-.52,s*(A+.72)),.36);}if(q()<.4*names)tag(body,q,V(s*(A+.72),H-.52,t),.36);}
+  parts.body.add(pigment(trim,red,.3));return parts;};
+// The stone it stands on, two steps of it, and the stair up the middle of each side.
+export const plinth={half:13.4,top:3.0};
+const plinthOf=()=>{const m=new Model(),q=rng(4120),{half:R,top:Y}=plinth;
+  for(const [r,y0,y1,s] of [[R,-1.6,1.5,.95],[R-1.7,1.5,Y,.8]]){for(const [a,b] of [[V(-r,y0,r),V(r,y0,r)],[V(r,y0,r),V(r,y0,-r)],[V(r,y0,-r),V(-r,y0,-r)],[V(-r,y0,-r),V(-r,y0,r)]])ashlar(m,q,a,b,y1-y0,{courses:Math.round((y1-y0)/.62),thick:.5,size:[1.0,2.0],batter:.03,dark:granite*.92,damp:.3,moss:.16});}
+  for(const [r0,r1,y] of [[R-1.9,R,1.5],[8.6,R-1.7,Y]])for(let i=0;i<4;i++){const n=Math.round(2*r1/1.4);for(let k=0;k<n;k++){const t=lerp(-r1,r1,(k+.5)/n),mid=(r0+r1)/2;if(i>1&&Math.abs(t)>r0)continue;const p=i===0?[t,mid]:i===1?[t,-mid]:i===2?[mid,t]:[-mid,t];block(m,q,V(p[0],y-.08,p[1]),i<2?[r1/n-.006,.09,(r1-r0)/2]:[(r1-r0)/2,.09,r1/n-.006],{bevel:.1,chips:2,rough:.015,n:[2,1,3],faces:16,blind:[0,-1,0],dark:granite*q.in(.8,1),moss:.14});}}
+  for(let i=0;i<14;i++){const y=Y*(14-i)/15;block(m,q,V(0,y-.2,R-1.7+.2+i*.42),[2.1,.22,.24],{bevel:.12,chips:3,rough:.015,n:[4,1,1],dark:granite*.95,moss:.12});}
+  return {body:m};};
+// 상륜: the mast over the ninth roof. The rings are wood now; the bronze ones went with the bells.
+const mastOf=()=>{const m=new Model(),q=rng(4121);block(m,q,V(0,.45,0),[1.1,.45,1.1],{bevel:.16,dark:granite*.8});pole(m,q,[V(0,.4,0),V(.04,6,0),V(0,12,0)],.24,.09,{sides:9,dark:.45,step:2});
+  for(let i=0;i<9;i++)hoop(m,q,V(0,2.2+i*.86,0),V(0,1,0),1.10-i*.085,.10,.12,{sides:20});for(let i=0;i<9;i+=2)for(const a of [0,1.571])beam(m,q,V(-Math.cos(a)*(1.1-i*.085),2.2+i*.86,-Math.sin(a)*(1.1-i*.085)),V(Math.cos(a)*(1.1-i*.085),2.2+i*.86,Math.sin(a)*(1.1-i*.085)),.07,.07,{dark:.5});
+  for(const [x,z] of [[1,1],[-1,1],[1,-1],[-1,-1]])cord(m,q,[V(0,10.2,0),V(x*1.5,4.6,z*1.5),V(x*3.3,.2,z*3.3)],.035,{sides:4});return {body:m};};
+// 비계: half a storey of the climb. Boards at a slope a loaded back can take, on poles lashed to poles.
+export const flight={half:1.5,run:7.6,rise:3.7};
+const flightOf=seed=>()=>{const m=new Model(),q=rng(seed),{half:W,run:L,rise:H}=flight,at=t=>V(0,H*t,lerp(-L/2,L/2,t));
+  const n=30;for(let i=0;i<n;i++){const p=at((i+.5)/n);beam(m,q,add(p,V(-W-q.in(.02,.16),-.05,0)),add(p,V(W+q.in(.02,.16),-.05,0)),L/n*.92,.08,{up:unit(V(0,L,-H)),kind:i%4===2?'brown':'grey',dark:q.in(.6,1),step:1.4,warp:.006});if(i%3===1)beam(m,q,add(p,V(-W+.1,.02,0)),add(p,V(W-.1,.02,0)),.07,.05,{dark:.6});}
+  for(const x of [-W+.2,W-.2])pole(m,q,[add(at(-.02),V(x,-.22,0)),add(at(1.02),V(x,-.22,0))],.13,.12,{sides:6,dark:.6,step:1.8});
+  for(const s of [-1,1])for(let i=0;i<4;i++){const p=at((i+.25)/3.5),x=s*(W+.12);pole(m,q,[add(p,V(x-s*q.in(.05,.3),-4.6,q.in(-.2,.2))),add(p,V(x,0,0)),add(p,V(x-s*.05,q.in(1.2,2.5),q.in(-.1,.1)))],.12,.07,{sides:6,dark:q.in(.5,.72),step:2.4,kind:'grey'});if(i)for(const y of [.95,-3.4]){const o=at((i-.75)/3.5);pole(m,q,[add(o,V(x,y,0)),add(p,V(x,y,0))],.055,.05,{sides:5,dark:.62,step:2.4,kind:'grey'});}if(i<3){const o=at((i+1.25)/3.5);pole(m,q,[add(p,V(x,-3.4,0)),add(o,V(x,-.3,0))],.055,.05,{sides:5,dark:.55,step:3});}}
+  for(let i=0;i<4;i++){const p=at((i+.25)/3.5);for(const y of [-3.4])pole(m,q,[add(p,V(-W-.3,y,0)),add(p,V(W+.3,y,0))],.06,.05,{sides:5,dark:.6,step:2.4});}
+  return {body:m};};
+
+// One square of the scaffold: boards, ledgers, and the poles they are lashed to.
+export const stagePart={half:1.7,length:3.3};
+const stageOf=seed=>()=>{const m=new Model(),q=rng(seed),{half:W,length:L}=stagePart;
+  for(let i=0;i<13;i++){const z=-L/2+(i+.5)*L/13;beam(m,q,V(-W-q.in(0,.1),-.05,z),V(W+q.in(0,.1),-.05,z),L/13*.94,.09,{kind:i%5===2?'brown':'grey',dark:q.in(.6,1),step:1.4,warp:.006});}
+  for(const x of [-W+.2,0,W-.2])pole(m,q,[V(x,-.2,-L/2-.1),V(x,-.2,L/2+.1)],.10,.09,{sides:6,dark:.6,step:1.6});
+  for(const [s,t] of [[-1,-1],[1,-1],[-1,1],[1,1]]){const x=s*(W-.08),z=t*(L/2-.1);pole(m,q,[V(x+q.in(-.15,.15),-4.5,z+q.in(-.1,.1)),V(x,-.1,z)],.12,.10,{sides:6,dark:q.in(.5,.72),step:2.4,kind:'grey'});}
+  for(const y of [-3.2]){for(const s of [-1,1]){pole(m,q,[V(-W-.3,y,s*(L/2-.1)),V(W+.3,y,s*(L/2-.1))],.055,.05,{sides:5,dark:.6,step:2.4,kind:'grey'});pole(m,q,[V(s*(W-.08),y+.1,-L/2-.2),V(s*(W-.08),y+.1,L/2+.2)],.055,.05,{sides:5,dark:.6,step:2.4,kind:'grey'});}pole(m,q,[V(-W,y,L/2),V(W,y+3.1,L/2)],.05,.045,{sides:5,dark:.55,step:3});}
+  return {body:m};};
+
+// What the scaffold stands on: nine metres of poles, spliced to the nine above.
+const legsOf=()=>{const m=new Model(),q=rng(4133),{half:W,length:L}=stagePart,H=9;
+  for(const [s,t] of [[-1,-1],[1,-1],[-1,1],[1,1]]){const x=s*(W-.08),z=t*(L/2-.1),a=q.in(-.18,.18);pole(m,q,[V(x+a,-H-.7,z),V(x,-H*.5,z+a),V(x-a,.7,z)],.14,.11,{sides:6,dark:q.in(.5,.72),step:2.6,kind:'grey'});hoop(m,q,V(x-a*.8,.1,z),V(0,1,0),.13,.05,.05,{sides:6});}
+  for(const y of [-2.6,-6.0]){for(const s of [-1,1]){pole(m,q,[V(-W-.4,y,s*(L/2-.1)),V(W+.4,y,s*(L/2-.1))],.06,.05,{sides:5,dark:.6,step:2.4,kind:'grey'});pole(m,q,[V(s*(W-.08),y+.1,-L/2-.3),V(s*(W-.08),y+.1,L/2+.3)],.06,.05,{sides:5,dark:.6,step:2.4,kind:'grey'});}pole(m,q,[V(-W,y-2.8,L/2),V(W,y+2.6,L/2)],.05,.045,{sides:5,dark:.55,step:3});}
+  return {body:m};};
+
 // 구름다리: a gangway in the air. One span, its rails, and either a strut or the long legs of a trestle that has been mended with whatever came ashore.
 export const gangway={half:1.35,length:6.2,legs:17};
 const gangwayOf=(legs=false)=>()=>{const m=new Model(),q=rng(legs?4007:4006),{half:W,length:L,legs:D}=gangway;
@@ -185,6 +240,12 @@ const caveMouth=()=>{const m=new Model(),q=rng(4080),{half:W,high:H,deep:D}=mout
     return V(x+c*off+c*((r-.5)*.5+seam)*k2,Math.max(-.5,h),z+((r-.4)*.62+(b-.5)*.36+seam)*k2);},{nu:25,nv:84,name:'A2_stone',tint:(u,v,p)=>{const n=Math.floor(p[1]*1.55+Math.sin(p[1]*1.7)*.5+p[0]*.08),r=Math.abs(Math.sin(n*12.9898)*43758.5453)%1,k=(.30+.20*r)*(u<.6?1:1-.92*Math.min(1,(u-.6)/.3));return r>.66?[k*1.12,k*.88,k*.62]:[k*.96,k*.92,k*.86];},scale:[2.4,2.4],flip:true});
   sheet(m,(u,v)=>{const [x,y]=mouth(v),r=1.04-1.04*u;return V(x*r,.0+y*r+(1-r)*.6,-.72-.5*u);},{nu:5,nv:30,name:'A2_stone',tint:u=>{const k=.003*(1-u);return [k*.7+.0004,k*.9+.0004,k*1.2+.0005];},scale:[3,3],flip:true});
   for(let i=0;i<5;i++)boulder(m,4130+i,V((i-2)*.95+q.in(-.2,.2),.0,1.3+q.in(-.2,.7)),V(q.in(.25,.5),q.in(.10,.2),q.in(.25,.4)),{level:1,moss:.1,dark:granite*.3});return {body:m};};
+// 그물 매듭: what holds the ship up. Three stakes driven together and wound with every rope there was; wet nets hang off it.
+const netKnot=()=>{const m=new Model(),q=rng(4210);
+  for(const a of [0,2.1,4.3])pole(m,q,[V(Math.cos(a)*.62,-.4,Math.sin(a)*.62),V(Math.cos(a)*.10,1.45,Math.sin(a)*.10),V(-Math.cos(a)*.34,2.75,-Math.sin(a)*.34)],.13,.09,{sides:7,dark:.55,kind:'grey'});
+  for(let k=0;k<13;k++){const y=1.02+k*.075,r=.30+.17*Math.sin(k/12*Math.PI)+q.in(-.02,.03),t=q.in(-.05,.05);rope(m,q,range(13,i=>{const a=i/12*TAU+k;return V(Math.cos(a)*r,y+t*Math.cos(a*1+k)+.03*Math.sin(a*2),Math.sin(a)*r);}),.055,{strands:2,sides:5,step:.12,dark:q.in(.7,1.15)});}
+  for(let i=0;i<7;i++){const a=i/7*TAU+q.in(-.2,.2),l=q.in(1.0,1.7);rope(m,q,[V(Math.cos(a)*.36,1.3,Math.sin(a)*.36),V(Math.cos(a)*.62,.95,Math.sin(a)*.62),V(Math.cos(a)*l*.6,.35,Math.sin(a)*l*.6),V(Math.cos(a+.3)*l,.04,Math.sin(a+.3)*l)],.030,{strands:2,sides:4,step:.14,dark:.8});}
+  net(m,q,(u,v)=>{const a=u*4.4+.4,r=.34+v*(.75+.18*Math.sin(u*11));return V(Math.cos(a)*r,1.35-v*1.28+.08*Math.sin(u*17)*v,Math.sin(a)*r);},{nu:15,nv:9,r:.010,dark:.62});return {body:m};};
 // 바위문: an arch the water left standing. One walks through it, so it has two faces. Three shapes nobody confuses in the dark.
 export const riftSize={a:{W:1.05,H:4.3,T:1.0,lean:.5},b:{W:2.3,H:2.5,T:1.15,lean:-.1},c:{W:1.6,H:3.1,T:.95,lean:0,round:true}};
 const rift=(seed,{W,H,T,lean,round})=>()=>{const m=new Model(),q=rng(seed);
@@ -196,6 +257,7 @@ const rift=(seed,{W,H,T,lean,round})=>()=>{const m=new Model(),q=rng(seed);
   return {body:m};};
 export default {
   'rift-a':{make:rift(4201,riftSize.a),bake:{rays:14,reach:1.4}},'rift-b':{make:rift(4202,riftSize.b),bake:{rays:14,reach:1.4}},'rift-c':{make:rift(4203,riftSize.c),bake:{rays:14,reach:1.4}},
+  'net-knot':{make:netKnot,bake:small},
   'sea-cave':{make:caveMouth,bake:{rays:14,reach:1.6}},
   'tide-weir':{make:weirOf(4070),bake:small},'tide-weir-gap':{make:weirOf(4071,true),bake:small},'knot-mark':{make:knotMark,bake:small},
   'oyster-rack':{make:oysterRack(4100),bake:small},'oyster-rack-b':{make:oysterRack(4101),bake:small},seawall:{make:seawall(4096),bake:small},'seawall-b':{make:seawall(4097),bake:small},
@@ -205,5 +267,6 @@ export default {
   ironless:{make:ironless(false),bake:small},'ironless-down':{make:ironless(true),bake:small},
   'bamboo-a':{make:bamboo(4040),bake:{rays:10,reach:.6}},'bamboo-b':{make:bamboo(4041,{n:5,R:.8,H:[7.4,10]}),bake:{rays:10,reach:.6}},'bamboo-c':{make:bamboo(4042,{n:9,R:1.35,H:[9,12.4],lean:.7}),bake:{rays:10,reach:.6}},
   tablets:{make:tablets(4045),bake:small},'tablets-low':{make:tablets(4046,2,1.8),bake:small},'sea-lamp':{make:seaLamp,bake:small},signal:{make:signal,bake:small},anchor:{make:anchor,bake:small},'salt-pan':{make:saltPan,bake:small},'step-a':{make:stepStone(4060),bake:small},'step-b':{make:stepStone(4061),bake:small},
+  storey:{make:storeyOf(4110),bake:{rays:10,reach:1.8,first:[.42,.008],ratios:[.24,.07],errors:[.07,.16]}},'storey-foot':{make:storeyOf(4111,{foot:true,names:.7}),bake:{rays:10,reach:1.8,first:[.42,.008],ratios:[.24,.07],errors:[.07,.16]}},plinth:{make:plinthOf,bake:broad},mast:{make:mastOf,bake:broad},flight:{make:flightOf(4130),bake:broad},stage:{make:stageOf(4131),bake:broad},'stage-b':{make:stageOf(4132),bake:broad},'stage-legs':{make:legsOf,bake:broad},
   tower:{make:towerOf,bake:{rays:12,reach:1.6,first:[.5,.006],ratios:[.34,.16],errors:[.05,.07]}},
 };

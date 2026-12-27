@@ -131,19 +131,49 @@
    "heightRange": [21.8, 22.6]
   },
   "deck": {
-   "xy": [78.4, 74.4],
-   "surfaceId": "tower/solid/8",
+   "xy": [84.2, 74],
+   "surfaceId": "storey-3/solid/0",
    "heightRange": [21.81, 22.61]
+  },
+  "gallery-w": {
+   "xy": [63.9, 74],
+   "surfaceId": "storey-3/solid/0",
+   "heightRange": [21.81, 22.61]
+  },
+  "scaffold": {
+   "xy": [64.7, 88],
+   "surfaceId": "landing-1/solid/0",
+   "heightRange": [21.81, 22.61]
+  },
+  "fourth": {
+   "xy": [83.3, 86],
+   "surfaceId": "landing-6/solid/0",
+   "heightRange": [29.21, 30.01]
+  },
+  "fourth-in": {
+   "xy": [76, 81.4],
+   "surfaceId": "storey-4/solid/0",
+   "heightRange": [29.21, 30.01]
+  },
+  "fifth": {
+   "xy": [65.5, 86.6],
+   "surfaceId": "landing-11/solid/0",
+   "heightRange": [36.02, 36.82]
   },
   "lamp": {
-   "xy": [74, 71.6],
-   "surfaceId": "tower/solid/8",
-   "heightRange": [21.81, 22.61]
+   "xy": [86.6, 83.2],
+   "surfaceId": "landing-18/solid/0",
+   "heightRange": [42.23, 43.03]
   },
   "rail": {
-   "xy": [70, 77.4],
-   "surfaceId": "tower/solid/8",
-   "heightRange": [21.81, 22.61]
+   "xy": [82.4, 88.2],
+   "surfaceId": "landing-17/solid/0",
+   "heightRange": [42.23, 43.03]
+  },
+  "lamp-fire": {
+   "xy": [87.6, 82.4],
+   "surfaceId": "landing-21/solid/0",
+   "heightRange": [42.23, 43.03]
   },
   "stack": {
    "xy": [44, 72.6],
@@ -167,9 +197,9 @@
   },
   "out": "exit",
   "base": {
-   "xy": [74, 81.4],
+   "xy": [74, 92],
    "surfaceId": "ground",
-   "heightRange": [4.6, 5.4]
+   "heightRange": [1.78, 2.58]
   },
   "quay": {
    "xy": [123, 93.4],
@@ -207,14 +237,14 @@
    "heightRange": [1, 1.8]
   },
   "trace-lee": {
-   "xy": [71, 58.6],
+   "xy": [71, 54.8],
    "surfaceId": "ground",
-   "heightRange": [4.6, 5.4]
+   "heightRange": [1.78, 2.58]
   },
   "trace-nook": {
-   "xy": [54, 58.4],
+   "xy": [54, 57.6],
    "surfaceId": "ground",
-   "heightRange": [10, 10.8]
+   "heightRange": [3, 3.8]
   },
   "trace-north": {
    "xy": [60.4, 36.4],
@@ -222,14 +252,14 @@
    "heightRange": [21.6, 22.4]
   },
   "trace-names": {
-   "xy": [66, 81.6],
+   "xy": [68, 92],
    "surfaceId": "ground",
-   "heightRange": [4.59, 5.4]
+   "heightRange": [1.78, 2.58]
   },
   "trace-shrine": {
    "xy": [44, 70],
    "surfaceId": "ground",
-   "heightRange": [21.67, 22.47]
+   "heightRange": [21.68, 22.48]
   }
  },
  "placements": {
@@ -332,7 +362,7 @@
    "site": {
     "xy": [100.6, 60.6],
     "surfaceId": "ground",
-    "heightRange": [21.79, 22.59]
+    "heightRange": [21.77, 22.57]
    }
   },
   "cape-shade": {
@@ -349,14 +379,14 @@
   "deck-keeper": {
    "kind": "warden",
    "level": 25,
-   "role": "C1",
-   "look": [90, 72],
+   "role": "D1",
+   "look": [80, 90],
    "elite": true,
    "name": "불 꺼진 등지기",
    "site": {
-    "xy": [74, 75.2],
-    "surfaceId": "tower/solid/8",
-    "heightRange": [21.81, 22.61]
+    "xy": [85.4, 85.4],
+    "surfaceId": "landing-19/solid/0",
+    "heightRange": [42.23, 43.03]
    }
   },
   "deck-lantern": {
@@ -365,8 +395,8 @@
    "role": "C1",
    "look": [90, 72],
    "site": {
-    "xy": [69.6, 69],
-    "surfaceId": "tower/solid/8",
+    "xy": [72, 82],
+    "surfaceId": "storey-3/solid/0",
     "heightRange": [21.81, 22.61]
    }
   },
@@ -376,9 +406,31 @@
    "role": "C1",
    "look": [90, 72],
    "site": {
-    "xy": [70.6, 77],
-    "surfaceId": "tower/solid/8",
+    "xy": [64.7, 86.6],
+    "surfaceId": "landing-1/solid/0",
     "heightRange": [21.81, 22.61]
+   }
+  },
+  "climb-ghost": {
+   "kind": "ghost",
+   "level": 23,
+   "role": "C2",
+   "look": [66, 90],
+   "site": {
+    "xy": [83.3, 87.6],
+    "surfaceId": "landing-6/solid/0",
+    "heightRange": [29.21, 30.01]
+   }
+  },
+  "climb-shade": {
+   "kind": "shade",
+   "level": 23,
+   "role": "C2",
+   "look": [84, 86],
+   "site": {
+    "xy": [65.5, 86],
+    "surfaceId": "landing-11/solid/0",
+    "heightRange": [36.02, 36.82]
    }
   },
   "quay-crab": {
@@ -440,11 +492,11 @@
    "kind": "warden",
    "level": 23,
    "role": "X3",
-   "look": [92, 84],
+   "look": [92, 88],
    "site": {
-    "xy": [78, 81.6],
+    "xy": [83, 93],
     "surfaceId": "ground",
-    "heightRange": [4.6, 5.4]
+    "heightRange": [1.78, 2.58]
    }
   },
   "npc-far": {
@@ -495,7 +547,7 @@
    "site": {
     "xy": [24, 83.4],
     "surfaceId": "ground",
-    "heightRange": [1.63, 2.43]
+    "heightRange": [1.64, 2.44]
    }
   },
   "rise/4": {

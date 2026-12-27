@@ -1,3 +1,4 @@
+import {floors,mastFoot,mastScale,scales} from './pagoda-plan.mjs';
 import {THREE} from '../../../characters/world-api.mjs';
 
 // What every coast chapter shares: the tower on its cape, gulls, and things that float.
@@ -22,12 +23,9 @@ export function farTower(ctx,{at,size=.4,height=9,long=34,wide=13,yaw=0,lamp=()=
   for(let j=0;j<nh+nt;j++)for(let i=0;i<na;i++){const a=j*na+i,b=j*na+(i+1)%na;ix.push(a,a+na,b,b,a+na,b+na);}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.setIndex(ix);g.computeVertexNormals();
   const land=new THREE.Mesh(ctx.own(g),ctx.materials.rock);group.add(land);
-  let glow=null;
-  ctx.loadProp('places/tower.glb','far').then(root=>{
-    if(!root)return;const lods=root.children.filter(o=>/^lod\d$/.test(o.name)).sort((a,b)=>a.name<b.name?-1:1);for(const [i,o] of lods.entries())o.visible=i===Math.min(level,lods.length-1);
-    root.scale.setScalar(size);root.position.set(-long*.5*.62,crest(-.62)-.1,0);root.rotation.y=.5-yaw;group.add(root);root.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=false;if(o.material.emissive&&/paper/i.test(o.material.name)){(glow??=[]).push(o.material);}}});
-  }).catch(()=>{});
-  return {group,update(){if(glow)for(const m of glow)m.emissiveIntensity=lamp()*2.4;}};
+  // The tower stands back from the point, on the highest of the cape, and turns the same face to every chapter.
+  const u=-long*.25,t=pagoda(ctx,{at:[at[0]+u*Math.cos(yaw),at[1]-u*Math.sin(yaw)],z:crest(-.50)-1.2*size,size,yaw:.42,lit:lamp,level});
+  return {group,tower:t,update(){t.update();},dispose(){t.dispose();}};
 }
 
 /** Gulls turning over a place. `centres`: [[x,y,z,radius],…]. They beat, glide, and lean into the turn. */
@@ -113,4 +111,16 @@ export function rain(ctx,{count=2600,slant=[.34,.16],amount=()=>1,tint=[.42,.52,
     fragmentShader:'uniform vec3 rC;varying float k;void main(){gl_FragColor=vec4(rC*k*.34,1.);}'}));
   const mesh=new THREE.Mesh(ctx.own(g),m);mesh.name='rain';mesh.frustumCulled=false;mesh.raycast=()=>{};ctx.group.add(mesh);
   return {mesh,update(){u.rT.value=ctx.time%600;u.rA.value=amount();mesh.visible=u.rA.value>.01;}};
+}
+
+/** 망해탑 on the horizon: always up the picture, always the same tower. at:[x,y] on the map, z its foot,
+    size against the real one, lit(ctx):0..1 how much of it has fire, from the lamp floor up and down. */
+export function pagoda(ctx,{at,z=0,size=1,yaw=0,lit=()=>0,rock=null,level=2,glow=2.4}){
+  const group=new THREE.Group();group.name='망해탑';group.position.set(at[0],z,at[1]);group.scale.setScalar(size);group.rotation.y=yaw;ctx.still.add(group);
+  const panes=[],dull=new Map();let gone=false;
+  const part=(root,y,s,i)=>{const lods=root.children.filter(o=>/^lod\d$/.test(o.name)).sort((a,b)=>a.name<b.name?-1:1),o=(lods[Math.min(level,lods.length-1)]??root).clone(true);o.visible=true;o.position.y=y;o.scale.setScalar(s);
+    o.traverse(m=>{if(!m.isMesh)return;m.castShadow=m.receiveShadow=false;m.frustumCulled=true;if(!/paper/i.test(m.material.name)){const far=dull.get(m.material)??ctx.own(m.material.clone());dull.set(m.material,far);far.color?.setRGB(.50,.52,.56);m.material=far;}if(i!==undefined&&/paper/i.test(m.material.name)){m.material=ctx.own(m.material.clone());m.material.emissive?.setRGB(1,.48,.17);m.material.emissiveIntensity=0;panes.push({m:m.material,i});}});group.add(o);};
+  Promise.all(['plinth','storey-foot','storey','mast'].map(n=>ctx.loadProp('places/'+n+'.glb','far'))).then(([a,b,c,d])=>{if(gone||!a||!b||!c||!d)return;part(a,0,1);part(b,floors[0],scales[0],0);for(let i=1;i<9;i++)part(c,floors[i],scales[i],i);part(d,mastFoot,mastScale);}).catch(()=>{});
+  if(rock)rock(group);
+  return {group,update(){const v=lit(ctx);for(const {m,i} of panes)m.emissiveIntensity=glow*THREE.MathUtils.clamp(v*9-Math.abs(i-5)*1.5,0,1)*(.86+.14*Math.sin(ctx.time*2.3+i*1.7));},dispose(){gone=true;}};
 }

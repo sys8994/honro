@@ -10,7 +10,7 @@ export default {
   traits:{ring:true,woods:true,cover:true,leaves:false,sun:true,moving:['berth','skiff']},
   dress(ctx){
     createSea(ctx,{deep:[.040,.098,.104],shallow:[.17,.25,.205],sun:[1.3,1.0,.66],swell:.07,chop:.045,clear:1.3,surf:.5,mud:.85,sand:[.235,.200,.150],dune:[1.6,.62,1.45],seconds:20});
-    far=farTower(ctx,{at:[-24,-44],size:.44,height:11,long:70,wide:19,yaw:-2.5});
+    far=farTower(ctx,{at:[38,-40],size:.30,height:12,long:70,wide:30,yaw:-2.5});
     birds=gulls(ctx,{count:14,centres:[[70,46,11,16],[30,38,9,13],[108,40,8,11]]});
     boats=afloat(ctx,[['berth',{draft:.20,held:()=>false}],['skiff',{draft:.12,floor:-.34,list:.10}]]);boat=boats.boats.find(b=>b.id==='berth');
   },

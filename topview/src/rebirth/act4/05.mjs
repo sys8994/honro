@@ -1,14 +1,16 @@
 import {THREE} from '../../../characters/world-api.mjs';
 import {thicket} from './palettes.mjs';
+import {farTower} from './coast.mjs';
 
 // 35장. Sixteen stools of cane stand among the clearings. One hard knock lays a stool down, away from it.
 const canes=Array.from({length:16},(_,i)=>'cane-'+i),up=new THREE.Vector3(0,1,0),axis=new THREE.Vector3(),turn=new THREE.Quaternion();
 let rows;
+let far;
 export default {
   profile:'act4-05',land:()=>import('./lands/05.mjs').then(m=>m.default),palette:[{...thicket}],
   traits:{village:true,rock:{from:'granite',moss:.6},ring:true,woods:false,cover:true,leaves:true,sun:true,moving:canes,water:{shallow:[.016,.030,.026],deep:[.004,.013,.014],open:.3}},
-  dress(ctx){rows=canes.map(id=>{const root=ctx.moving(id);return root&&{id,root,rest:root.quaternion.clone(),fell:null};}).filter(Boolean);},
-  update(ctx){
+  dress(ctx){far=farTower(ctx,{at:[72,-42],size:.74,height:24,long:110,wide:48,yaw:.4});rows=canes.map(id=>{const root=ctx.moving(id);return root&&{id,root,rest:root.quaternion.clone(),fell:null};}).filter(Boolean);},
+  update(ctx){far?.update();
     const damage=ctx.battle?.sceneryDamage??[];
     for(const row of rows??[]){
       const hit=damage.find(d=>d.id===row.id);
@@ -19,5 +21,5 @@ export default {
       axis.set(Math.cos(hit.yaw),0,Math.sin(hit.yaw)).cross(up).negate().normalize();turn.setFromAxisAngle(axis,a);row.root.quaternion.copy(turn).multiply(row.rest);
     }
   },
-  dispose(){rows=null;},
+  dispose(){far=rows=null;},
 };
