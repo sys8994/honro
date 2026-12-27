@@ -10,6 +10,7 @@ import {pontoon} from './river.mjs';
 import {gangway,homeboat,riftSize,portHouse,wharf,wreckSize} from './strand.mjs';
 import {boards,landing,post as heartPost,side as tier,stair} from './pagoda.mjs';
 import {stepRun} from './landscape.mjs';
+import {kiln} from './dwell.mjs';
 
 const r3=v=>+v.toFixed(3),clean=hull=>hull.map(ring=>ring.map(p=>p.map(r3)));
 // A bar from a to b, w across (level) and h high.
@@ -234,6 +235,30 @@ for(const [id,h,name] of [['field-dyke',1.25,'막돌 담'],['field-dyke-b',1.05,
 for(const [id,name] of [['street-drain','돌 도랑'],['street-drain-rise','돌 도랑 · 오르막']])rows['land-'+id]=[name,id,[5.7,1.2,.15],null,null,{search:'도랑 배수로 길가 하수',underfoot:true}];
 rows['land-field-stook']=['볏단 낟가리','field-stook',[1,1,1.15],'wood',[roundHull(0,0,[[.46,0],[.22,1.05]],7)],{search:'볏단 낟가리 밭'}];
 rows['land-field-dyke-gap']=['무너진 막돌 담','field-dyke-gap',[4,2.2,1.2],'stone',[boxHull(-2,-.62,-.25,.25,-.7,1.18),boxHull(1.34,2,-.25,.25,-.7,1.1),boxHull(-.62,1.34,-.25,.25,-.7,.42)],{support:true,search:'돌담 담장 막돌 무너진'}];
+
+// Where people lived and worked (dwell.mjs). A curved wall is a run of straight ones.
+const arcWall=(R,a0,a1,n,thick,h)=>range(n,i=>{const p=k=>{const a=lerp(a0,a1,k/n);return [Math.cos(a)*R,Math.sin(a)*R];},[a,b]=[p(i),p(i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1]),u=[(b[0]-a[0])/l,(b[1]-a[1])/l],v=[-u[1]*thick/2,u[0]*thick/2],e=.03,ring=[[a[0]-u[0]*e-v[0],a[1]-u[1]*e-v[1]],[b[0]+u[0]*e-v[0],b[1]+u[1]*e-v[1]],[b[0]+u[0]*e+v[0],b[1]+u[1]*e+v[1]],[a[0]-u[0]*e+v[0],a[1]-u[1]*e+v[1]]],top=typeof h==='function'?h((i+.5)/n):h;return clean([-.4,top].map(y=>ring.map(([x,z])=>[x,y,z])));});
+{const {long:L,rise,rooms}=kiln;
+  rows['land-kiln']=['오름가마','kiln',[3.8,9.8,3.2],'stone',[...range(rooms,i=>{const z0=L/2-i*L/rooms,z1=z0-L/rooms,t=(i+.5)/rooms,y=t*rise,w=lerp(1.05,1.55,t),h=lerp(1.15,1.45,t)*.96;return clean([[-.4,w+.28],[y+.24,w+.28],[y+.30,w],[y+.18+h*.72,w*.72],[y+.18+h,w*.26]].map(([a,b])=>[[-b,a,z1],[b,a,z1],[b,a,z0],[-b,a,z0]]));}),boxHull(-.86,.86,L/2-.3,L/2+.3,-.05,1.3),boxHull(-2.1,-1.2,L/2-.2,L/2+1,-.05,.36)],{search:'가마 옹기 도자기 불',landmark:true}];}
+rows['land-hearth-ruin']=['구들 터','hearth-ruin',[6.2,4.2,.45],'stone',[boxHull(-3.08,3.08,-2.08,2.08,-.4,.36),boxHull(3.08,4.0,-1.25,.65,-.2,.44)],{support:true,search:'구들 고래 집터 불탄'}];
+rows['land-chimney']=['굴뚝','chimney',[1.1,1,2.7],'stone',[boxHull(-.5,.5,-.48,.48,-.2,2.25,{top:[.12,.12]}),boxHull(-.56,.56,-.48,.48,2.25,2.68,{top:[0,.4]})],{search:'굴뚝 연기'}];
+rows['land-grave-wall']=['곡장','grave-wall',[9.4,4.4,1.7],'stone',arcWall(4.3,Math.PI*1.06,Math.PI*1.94,11,.56,t=>1.22+.42*Math.sin(t*Math.PI)),{search:'곡장 무덤 담'}];
+rows['land-three-poles']=['정낭 · 걸린 것','three-poles',[3.1,.4,1.2],'wood',[...[-1.32,1.32].map(x=>boxHull(x-.2,x+.2,-.17,.17,-.1,1.16)),...[.34,.66,.98].map(y=>boxHull(-1.5,1.5,-.05,.08,y-.05,y+.05))],{search:'정낭 대문 문'}];
+rows['land-three-poles-down']=['정낭 · 내린 것','three-poles-down',[3.1,.9,1.2],'wood',[-1.32,1.32].map(x=>boxHull(x-.2,x+.2,-.17,.17,-.1,1.16)),{search:'정낭 대문 문'}];
+rows['land-fire-ring']=['불턱','fire-ring',[4.7,4.7,1.1],'stone',arcWall(2.12,Math.PI/2+.40,Math.PI*2.5-.40,14,.44,.96),{search:'불턱 바람막이 화톳불'}];
+rows['land-lamp-tower']=['도대불','lamp-tower',[4.5,4.2,4.2],'stone',[boxHull(-1.76,1.76,-1.76,1.76,-.4,2.40,{top:[.30,.30]}),
+  clean([[[-2.68,-.6,-1.7],[-1.3,-.6,-1.7],[-1.3,-.6,2.85],[-2.68,-.6,2.85]],[[-2.68,2.40,-1.7],[-1.3,2.40,-1.7],[-1.3,-.28,2.85],[-2.68,-.28,2.85]]]),
+  ...[[-.48,-.48],[.48,-.48],[.48,.48],[-.48,.48]].map(([x,z])=>roundHull(x,z,[[.07,2.35],[.06,3.75]],6)),clean([[3.76,.80],[4.18,.06]].map(([y,z])=>[[-.8,y,-z],[.8,y,-z],[.8,y,z],[-.8,y,z]]))],{support:true,landmark:true,search:'도대불 등대 등명대 포구'}];
+rows['land-round-cairn']=['방사탑','round-cairn',[3.5,3.5,3.5],'stone',[roundHull(0,0,[[1.72,-.4],[1.42,1.2],[1.04,2.72]],12),roundHull(.05,0,[[.32,2.7],[.2,3.55]],6)],{landmark:true,search:'방사탑 돌탑 거욱대'}];
+rows['land-millstone']=['연자방아','millstone',[4.5,3.5,2],'stone',[roundHull(0,0,[[1.74,-.4],[1.72,.62]],12),bar([.62,1.29,0],[1.76,1.29,0],1.3,1.3),roundHull(0,0,[[.12,.5],[.1,1.78]],6),bar([-.55,1.29,0],[2.75,1.29,0],.14,.14)],{search:'연자방아 연자매 맷돌'}];
+rows['land-hives']=['통나무 벌통','hives',[3.9,1,1.15],'wood',range(5,i=>roundHull(-1.5+i*.76,0,[[.26,0],[.26,1.0]],7)),{search:'벌통 꿀'}];
+rows['land-wood-rick']=['장작가리','wood-rick',[2.9,1,1.35],'wood',[box(2.8,.8,1.3)],{support:true,search:'장작 땔감'}];
+rows['land-winter-persimmon']=['까치밥 감나무','winter-persimmon',[.6,.6,4.4],'wood',[limb([[0,-.1,0,.2],[.1,1,.03,.16],[.2,1.9,.1,.12]])],{search:'감나무 까치밥 겨울'}];
+rows['land-water-mill']=['물레방아','water-mill',[4,3.6,3.7],'wood',[...[-1.7,.7].flatMap(x=>[-1.2,1.2].map(z=>roundHull(x,z,[[.13,-.05],[.12,2.3]],6))),boxHull(-1.74,.74,-1.27,-1.16,.25,2.2),boxHull(-1.76,-1.64,-1.2,1.2,.25,2.2),roundHull(-.6,.2,[[.64,-.05],[.6,.40]],10),...roof(-2.2,1.15,3.6,2.15,1.75,1.75,.3),boxHull(1.05,1.78,-1.5,1.5,-.4,2.75)],{piers:[[-1.7,-1.2,.2,.2],[.7,-1.2,.2,.2],[-1.7,1.2,.2,.2],[.7,1.2,.2,.2]],building:true,landmark:true,search:'물레방아 수차'}];
+rows['land-wash-line']=['빨랫줄','wash-line',[4.4,.4,1.9],'wood',[-2.12,2.12].map(x=>roundHull(x,0,[[.07,-.05],[.05,1.85]],6)),{search:'빨랫줄 빨래'}];
+rows['land-straw-hut']=['짚 움막','straw-hut',[3.6,2.6,2.1],'wood',[bar([0,.05,-1.4],[0,2.0,.12],3.5,.24),...[-1.5,1.5].map(x=>bar([x,-.05,.85],[x*.96,1.95,.1],.12,.12))],{search:'움막 초막 짚'}];
+rows['land-dolmen']=['고인돌','dolmen',[4.4,3.6,2.4],'stone',[boxHull(-1.26,-.74,-1.1,1.2,-.2,1.6),boxHull(.8,1.3,-1.1,1.2,-.2,1.6),boxHull(-.75,.8,-1.18,-.84,-.2,1.2),boxHull(-2.05,2.1,-1.65,1.7,1.58,2.40,{top:[.2,.2]})],{landmark:true,search:'고인돌 지석묘'}];
+rows['land-trough']=['돌확','trough',[1.5,.7,.52],'stone',[boxHull(-.75,.75,-.36,.36,-.1,.50)],{search:'돌확 수조 물 석조'}];
 
 export function row(id){
   const [name,model,solid,material,hulls,{support,piers,landmark,building,lit,practical,search,underfoot}={}]=rows[id],[w,d,h]=solid;

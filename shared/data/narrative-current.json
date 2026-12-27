@@ -10688,6 +10688,61 @@
         }
       ]
     ],
+    "6.trace-hut": [
+      [
+        "설오",
+        "줄을 꼬다 만 틀입니다. 새 줄이 다리 한 칸 길이쯤 되겠습니다.",
+        {
+          "rowId": "6.trace-hut:half-a-span"
+        }
+      ],
+      [
+        "담허",
+        "줄잡이가 여기 사는구먼. 혼자 다리를 고칠 셈이었어.",
+        {
+          "rowId": "6.trace-hut:by-himself"
+        }
+      ]
+    ],
+    "6.trace-cairns": [
+      [
+        "휘겸",
+        "건너기 전에 돌을 하나씩 올린 것이오. 돌아오면 도로 내리고.",
+        {
+          "rowId": "6.trace-cairns:one-each"
+        }
+      ],
+      [
+        "설오",
+        "...남은 돌이 많습니다.",
+        {
+          "rowId": "6.trace-cairns:still-here"
+        }
+      ]
+    ],
+    "6.trace-mountain": [
+      [
+        "담허",
+        "산신께 올린 밥일세. 호랑이 먹으라고 바깥쪽에 놓았군.",
+        {
+          "rowId": "6.trace-mountain:for-the-tiger"
+        }
+      ],
+      [
+        "설오",
+        "그릇이 비었습니다.",
+        {
+          "rowId": "6.trace-mountain:empty"
+        }
+      ],
+      [
+        "담허",
+        "그럼 이 산에 아직 뭐가 살고는 있는 게지.",
+        {
+          "rowId": "6.trace-mountain:something-lives"
+        }
+      ]
+    ],
     "7.events.straw-wakes": [
       [
         "설오",

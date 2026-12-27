@@ -11,8 +11,8 @@ const k=chapter({stage:14,title:'가만한 등잔',size:[106,106],play:[7,12,100
   'okbun-fire':keep('npc-okbun',7),'okbun-fire-b':keep('npc-okbun',7),
   'mansu-shade':wait(12,'hunt','low'),'mansu-shade-b':wait(12,'hunt','low')}}});
 
-k.cave('hollow',{floor:0,wall:30,shape:[{line:[[28,72,17],[54,70,20],[82,68,16]]},{line:[[28,46,15],[56,42,16],[80,44,15]]},{line:[[26,28,13],[56,25,13],[82,28,13]]},{line:[[17.6,79,4.4],[16.4,85.6,6]]},{line:[[92,72,4],[91.6,79.6,5.6]]}],
-  roof:{neck:5,hall:9.4,skylights:[{at:[60.4,76.4],r:3,long:1.25}],domes:[[57,71,17,16],[16.6,85,6,8.4],[92,79.6,5.4,7.6]],
+k.cave('hollow',{floor:0,wall:30,shape:[{line:[[28,72,17],[54,70,20],[82,68,16]]},{line:[[28,46,15],[56,42,16],[80,44,15]]},{line:[[26,28,13],[56,25,13],[82,28,13]]},{line:[[17.6,79,4.4],[16.4,85.6,6]]},{line:[[92,72,4],[91.6,79.6,5.6]]},{line:[[19,53,3.4],[11.8,49.4,5.4]]},{line:[[85,30,4.4],[93.4,21.8,6]]}],
+  roof:{neck:5,hall:9.4,skylights:[{at:[60.4,76.4],r:3,long:1.25}],domes:[[11.6,49.2,5,8],[93.6,21.6,6,8.4],[57,71,17,16],[16.6,85,6,8.4],[92,79.6,5.4,7.6]],
     press:[{line:[[20,58],[28,54],[38,54]],half:2.6,clear:5},{line:[[72,56],[84,54],[92,58]],half:2.6,clear:5},{at:[47,34],r:4.4,clear:7}],columns:[[99,54,1.7]],teeth:36,pillars:5}});
 
 // The three streets.
@@ -31,6 +31,9 @@ k.trail('top-way',[[61,26.2,12.8],[67,28.2,12.4],[72,28.8,12.2]],{half:1.6,shoul
 k.trail('sunk-way',[[24.6,72.4,1],[20.4,75.6,-.4],[17.6,79.6,-1.8]],{half:1.4,shoulder:1.6,paved:true}).shelf('sunk-court',[16.4,85.4,-2],{r:5,lip:1.6});
 // Where the water leaves the village: a stone to kneel on, and what was sent from it.
 k.trail('adrift-way',[[87.6,69.4,1.2],[91.6,73.4,.3],[92.6,76.6,-.2]],{half:1.3,shoulder:1.5}).shelf('adrift',[92.4,77.6,-.2],{r:2.6,lip:1.2});
+// Off the west stair a cell full of small faces; over the top street the bed where they grow what does not need the sun.
+k.trail('cell-way',[[20.8,53.4,4.8],[16.6,51.8,5.1],[13.4,50.2,5.4]],{half:1.2,shoulder:1.4}).shelf('cell',[11.8,49.2,5.4],{r:4.2,lip:1.4});
+k.trail('bed-way',[[84.4,29.6,12.2],[88.4,27,12],[91.6,23.8,11.8]],{half:1.4,shoulder:1.4}).shelf('bed',[93.6,21.6,11.8],{r:4.8,lip:1.4});
 k.pond('adrift-water',{shape:[[92.6,81.8,2.7],[90.2,82.6,2]],level:-.62,depth:.9});
 k.bridge('high-bridge',[41.4,27,12.8],[50.8,26.4,12.8],{style:'cave-timber',width:2.2});
 // Two ways out: under with the water, or over the rocks.
@@ -85,6 +88,12 @@ k.prop('tools-gilchan','act2-tools',[34.2,28.4],{yaw:24,pad:false}).prop('tools-
 
 // The strips are kitchen ground, stores and somewhere to dry things.
 k.prop('strip-jars-w','act2-jars',[32.6,54.2],{yaw:12}).prop('strip-jars-e','act2-jars',[66.4,53.4],{yaw:-8}).prop('strip-rack-w','act2-drying-rack',[41.2,54.8],{yaw:6}).prop('strip-rack-e','act2-drying-rack',[70.4,54.8],{yaw:-4}).prop('strip-lamp','act2-lantern-post',[77.4,53.6],{yaw:30,pad:.7});
+k.prop('cell-buddhas','act2-small-buddhas',[11.4,46.6],{yaw:0}).prop('cell-rough','act2-small-buddhas-rough',[8.6,49],{yaw:70}).prop('cell-candle','cave-candle',[12.8,48.4],{pad:false}).prop('cell-candle-b','cave-candle',[10,50.6],{pad:false}).prop('cell-tools','act2-tools',[14.4,47],{yaw:-60}).prop('cell-gift','act2-offerings',[11.6,49.6],{yaw:180,pad:false});
+for(const [i,[x,y]] of [[90.6,19.4],[92.4,18.8],[94.2,18.6],[96,19],[90.4,21.4],[94.6,20.8],[96.4,21.2],[97.2,23]].entries())k.prop('bed-fungi-'+i,'cave-fungi',[x,y],{yaw:i*70,scale:[1.4,1.25,1.1][i%3]});
+k.prop('bed-lamp-b','cave-oil-lamp',[92.6,20.4],{pad:false}).prop('bed-jar','cave-jar',[95.6,24.2]).prop('bed-trough','land-trough',[92.4,25],{yaw:30}).prop('bed-lamp','act2-lantern-post',[89.4,24.4],{yaw:40,pad:.7});
+const pan=(x,y)=>rimstone(fall,{rise:.98,wander:1.5,reach:.2,lip:.13,face:.28,seed:141})(x,y,fall(x,y));
+// Down the pans the lamps that did not go out were left where they came to rest.
+for(const [i,[x,y]] of [[82.6,51.4],[85.6,55.2],[88.6,52.2],[91.4,55.4]].entries())k.prop('pan-sent-'+i,'act2-sent-lamp',[x,y],{yaw:i*1.7,scale:1.5,pad:false,airborne:true,z:+(pan(x,y)+.03).toFixed(2)});
 k.prop('dyke-a','land-field-dyke-gap',[34.6,72.6],{yaw:6,pad:2.2}).prop('dyke-b','land-field-dyke',[46.8,71.4],{yaw:-8,pad:2.2});
 k.prop('pan-lamp','act2-lantern-post',[80.4,48.4],{yaw:80,pad:.7}).prop('pan-lamp-b','act2-lantern-post',[90.4,62.6],{yaw:-60,pad:.7});
 k.hang({on:'hollow-roof',count:24});
@@ -92,7 +101,7 @@ k.scree({density:.6}).cover().cavern({density:.7}).fungi({density:.5});
 
 k.anchors({start:[78.4,85.4],'lamp-house':[54.6,66],'npc-gilchan':[31.6,28],'npc-okbun':[69.6,46.8],'npc-mansu':[25.8,68.2],'npc-child':[70.9,47],
   'seat-gilchan':[51.6,65.2],'seat-okbun':[58.2,66.2],'seat-mansu':[54,68.8],'exit-low':[95.2,48],'exit-high':[14.4,20.4],out:'exit-low',exit:'exit-low',
-  'door-a':[82,66.2],'door-b':[36.4,46.2],'door-c':[74.8,28.6],'door-d':[81.8,28.2],'trace-well':[44,61.8],'trace-lamps':[61.8,67.4],'trace-steps':[53.4,53],sunk:[16.8,83.6],adrift:[92.4,76.4]});
+  'door-a':[82,66.2],'door-b':[36.4,46.2],'door-c':[74.8,28.6],'door-d':[81.8,28.2],'trace-well':[44,61.8],'trace-lamps':[61.8,67.4],'trace-steps':[53.4,53],sunk:[16.8,83.6],adrift:[92.4,76.4],'trace-cell':[11.8,50.8],'trace-bed':[92.8,22.4]});
 k.actor('npc-gilchan','npc-gilchan',{kind:'npc',role:'gilchan',look:[40,34]}).actor('npc-okbun','npc-okbun',{kind:'npc',role:'okbun',look:[60,56]}).actor('npc-mansu','npc-mansu',{kind:'npc',role:'mansu',look:[40,70]}).actor('npc-child','npc-child',{kind:'npc',role:'child',look:[60,56]});
 k.actor('gilchan-spirit',[35,30.6],{kind:'ghost',level:11,role:'A1',look:[31,28]}).actor('okbun-spirit',[66,49],{kind:'mourner',level:11,role:'B1',look:[69,47]}).actor('mansu-spirit',[29.8,70.6],{kind:'ghost',level:11,role:'C1',look:[26,68]});
 k.actor('street-fire',[50,47.2],{kind:'dokkaebibul',level:11,role:'B2',look:[56,56]}).actor('yard-hound',[61.4,69.6],{kind:'hound',level:11,role:'C2',look:[70,76]}).actor('top-warden',[66,28.2],{kind:'warden',level:11,role:'A2',look:[56,30]});
@@ -106,8 +115,8 @@ k.spawn('cold-b/0',[39.6,46.6],{kind:'shade',level:11,role:'S2'}).spawn('cold-b/
 k.spawn('cold-c/0',[70.8,28.6],{kind:'mourner',level:11,role:'S3'}).spawn('cold-c/1',[78.4,28.8],{kind:'dokkaebibul',level:11,role:'S3'});
 k.spawn('from-temple/0',[55,25],{kind:'warden',level:11,role:'S4'}).spawn('from-temple/1',[57.6,27],{kind:'picks',level:11,role:'S4'}).spawn('from-temple/2',[57,48],{kind:'lantern',level:11,role:'S4'});
 k.rest([98,100,1],{name:'석문 안쪽 길목',size:8});
-k.body(crust('water-pans',(x,y)=>rimstone(fall,{rise:.98,wander:1.5,reach:.2,lip:.13,face:.28,seed:141})(x,y,fall(x,y)),k.ground,{box:[78,44,95,61.6],material:'limestone-dry',
+k.body(crust('water-pans',pan,k.ground,{box:[78,44,95,61.6],material:'limestone-dry',
   where:(x,y)=>Math.min(1-smooth(pans(x,y),-.8,1.2),smooth(k.land.sample(k.land.way,x,y),.9,2.4))}));
-k.walk('start','lamp-house','npc-mansu','door-b','npc-okbun','door-c','npc-gilchan','exit-high').walk('lamp-house','door-a','exit-low').walk('npc-okbun','door-d').walk('npc-mansu','sunk').walk('door-a','adrift');
+k.walk('start','lamp-house','npc-mansu','door-b','npc-okbun','door-c','npc-gilchan','exit-high').walk('lamp-house','door-a','exit-low').walk('npc-okbun','door-d').walk('npc-mansu','sunk').walk('door-a','adrift').walk('npc-okbun','trace-cell').walk('npc-gilchan','trace-bed');
 
 await k.build();

@@ -246,7 +246,8 @@ export function furnishEnvironment(map,catalog,{plan=map.authoring?.draft?.plan?
         if(!foot.every(Boolean)||Math.abs(foot[0].z-foot[2].z)>1.35)continue;
         const rock=shrine||foot.some(p=>p.material==='rock')||Math.abs(foot[0].z-foot[2].z)>.47;
         const other=map.fences?.find(f=>distanceToLine(f.points,site.x,site.y)<17);
-        const style=guarded?'stockade':rock||!wet&&(other?other.style==='brush':seed%3===0)?'fieldstone':'brush';
+        // Stone round a yard keeps wind and eyes out; before a shrine it only marks where to stop.
+        const style=guarded?'stockade':rock||!wet&&(other?other.style==='brush':seed%3===0)?home?'drystone':'fieldstone':'brush';
         const row={id:'edge-'+site.id,style,points,curve:!guarded,surfaceId:map.terrain.surfaceId};
         let fit;
         try{fit=fitFence(row,collision);}catch{continue;}

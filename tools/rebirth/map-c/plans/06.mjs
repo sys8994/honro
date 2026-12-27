@@ -25,7 +25,7 @@ const ANCHORS={start:[26.4,83.4],'p-archer':[27.6,82.4],'p-mage':[25.2,84.4],'p-
   westHead:[40.4,41.8],westDeck:[41.4,40.4],stack:[48.2,40.0],midDeck:'stack',eastHead:[63.4,40.9],archWest:[38.4,19.4],archEast:[67.0,16.6],
   descent:[36.4,75.8],descentFoot:[47.9,51.0],crossing:[60.8,54.2],climb:[63.8,62.6],hairpin:[74.4,81.0],eastTop:[73.4,52.6],
   'haul-1':[51.2,50.4],'haul-2':[51.4,52.5],'haul-3':[60.0,54.0],'haul-4':[61.8,56.4],'haul-5':[63.8,62.6],'haul-6':[66.8,69.4],'haul-7':[69.4,75.6],'haul-8':[71.6,80.2],'haul-9':[74.6,81.4],'haul-10':[76.8,78.4],'haul-11':[76.6,73.4],'haul-12':[75.6,66.8],'haul-13':[74.2,60.0],'haul-14':[72.8,54.0],
-  'trace-edge':[41.2,42.8],'trace-knot':[47.3,40.7],'supply-spring':[49.4,20.6],'supply-fire':[48.6,45.4]};
+  'trace-edge':[41.2,42.8],'trace-knot':[47.3,40.7],'trace-hut':[13.4,56.4],'trace-cairns':[22.6,33.4],'trace-mountain':[89.2,66.4],'supply-spring':[49.4,20.6],'supply-fire':[48.6,45.4]};
 const at=name=>{let v=ANCHORS[name];while(typeof v==='string')v=ANCHORS[v];return v;};
 const foe=(kind,role,x,y,look,more)=>({site:[x,y],kind,role,level:7,...(look&&{look}),...more});
 // The red strand that was let down from the pier: nothing under it looks at anything else.
@@ -85,9 +85,14 @@ export default function(){
     bar:[[49.4,47.6,1.85,1.7],[50.6,50.4,1.75,1.6],[51.4,52.6,1.75,1.7]],
     climb:[[59.4,53.9,1.75,1.7],[61.8,56.4,1.95,1.9],[63.8,62.6,3.7,1.7],[66.8,69.4,5.8,1.7],[69.4,75.6,7.7,1.7],[71.6,80.2,9.0,1.9],[74.6,81.6,9.7,2.0],[76.9,78.4,10.5,1.8],[76.6,73.4,11.7,1.6],[75.6,66.8,13.3,1.6],[74.2,60,14.8,1.7],[72.8,54,15.2,1.9],[74.0,48.6,15.1,1.8],[75.6,43.4,15.2,1.9],[81,38.6,16.0,1.7],[88,34.2,17.6,1.6],[96,29.6,19.8,1.5],[105,24,22.2,1.5],[115,18,24.6,1.5]],
     head:[[73.6,49.8,15.1,1.4],[69.0,45.4,14.9,1.4],[64.6,41.4,14.65,1.5],[61.6,40.5,14.6,1.5]],
+    // Off the road. The rope-keeper's house on the upper meadow, and from it round behind the tall stones to the arch;
+    // over the road to the gate a shrine to the mountain.
+    house:[[32,73,15.3,1.1],[26.6,69,15.9,1.0],[21.4,63.6,17.3,1.0],[16.8,59.2,18.8,1.0],[13.2,55.6,19.7,1.4]],
+    behind:[[13.2,55.6,19.7,1.2],[15.4,47.6,19.6,1.0],[19.4,40.4,19.0,1.0],[22.6,33.4,18.2,1.2],[25.4,25.6,17.4,1.0],[30.6,19.6,16.2,1.0],[37.6,24,15.2,1.1]],
+    shrine:[[88,34.2,17.6,1.1],[90.6,42,19.2,1.0],[92.6,50,20.9,1.0],[91.2,58,22.0,1.0],[89.4,65,22.4,1.4]],
     east:[[64.6,41.4,14.65,1.3],[68.4,35.8,14.9,1.3],[69.6,28.6,14.8,1.2],[68.6,21.6,14.1,1.2],[66.4,16.6,13.5,1.5]],
   };
-  land.plate([...mass,...['rim','north','east','head'].flatMap(k=>ways[k].filter((_,i)=>i%2===0).map(p=>p.slice(0,3)))]);
+  land.plate([...mass,...['rim','north','east','head','house','behind','shrine'].flatMap(k=>ways[k].filter((_,i)=>i%2===0).map(p=>p.slice(0,3)))]);
   // The gorge itself. Steep where it is narrow, a slope one can cut a path into where it opens.
   land.set((x,y,z)=>{
     const n=(fbm(x*.26,y*.26,3,71)-.5)*2.2,w0=westTop(y)+n*.8,w1=westFoot(y)+n*.5,e1=eastFoot(y)-n*.5,e0=eastTop(y)-n*.8,low=bottom(y)+(fbm(x*.4,y*.4,3,73)-.5)*.5;
@@ -124,7 +129,7 @@ export default function(){
     return d<=0?STACK.z:d>1.6?z:Math.max(z,STACK.z-13*smooth(d,-.1,1.6));
   });
   land.clearing(26.4,83.6,15.7,3.2,{firm:.7}).clearing(41.0,41.8,15.0,2.7,{firm:.8}).clearing(49.6,48.2,1.8,3.6,{firm:.8}).clearing(61.0,53.0,1.75,2.8,{firm:.8}).clearing(61.0,48.8,1.8,1.9).clearing(49.2,20.6,1.05,1.3).clearing(74.6,81.0,9.7,2.7,{firm:.7}).clearing(73.6,50.4,15.15,3.4).clearing(75.2,44.2,15.15,3.4).clearing(20.4,96.4,16.2,5.6,{firm:.25});
-  land.clearing(44.2,82.6,7.6,2.3,{firm:.8});
+  land.clearing(44.2,82.6,7.6,2.3,{firm:.8}).clearing(12.4,53.0,19.7,7.6,{firm:.97}).clearing(22.6,32.4,18.2,4.4,{firm:.9}).clearing(89.8,64.4,22.4,5.6,{firm:.95});
   land.tread();
   land.stream(STREAM,{rough:1.1});
   land.bar([[51.6,49.4,1.72,1.3],[51.8,52.4,1.72,1.4]]).bar([[51.8,47.6,1.74,1.2],[53.2,46.2,1.34,1.2],[54.3,44.6,.86,1.2],[54.8,42.6,.66,1.1]]).bar([[59.8,51.2,1.72,1.2],[59.4,54.0,1.72,1.4]]);
@@ -184,6 +189,11 @@ export default function(){
     {id:'east-post-a',asset:'jangseung-watch',x:78.6,y:42.6,rotation:-.5,scale:1.2},{id:'east-post-b',asset:'jangseung-quiet',x:72.4,y:41.6,rotation:.3,scale:1.16},{id:'east-lantern',asset:'stone_lantern',x:79.2,y:40.4,rotation:0,scale:1.05},{id:'east-cairn',asset:'seonang-cairn',x:66.6,y:38.4,rotation:.6,scale:1.1},
     {id:'east-seat',asset:'cut-log',x:66.4,y:43.2,rotation:1.72,scale:.9},
     {id:'board-pine',asset:'pine_b',x:66.0,y:82.4,rotation:2.1,scale:1.25,slopeAdapt:true,trunkExtension:2.5,variation:{version:1,seed:6099,strength:.49,profile:'red-pine',parameters:{bend:.8,crown:.2,spread:.6,tint:-.1}}},
+    // He keeps the bridge. His house is where he can hear it.
+    {id:'keeper-house',asset:'hut',x:11.6,y:51.4,rotation:0,scale:1},{id:'keeper-jars',asset:'jar_stand',x:16.4,y:52.8,rotation:-.6,scale:1},{id:'keeper-line',asset:'wash_line',x:8.6,y:57.2,rotation:.2,scale:1},{id:'keeper-wood',asset:'firewood-stack',x:16.8,y:56.6,rotation:1.4,scale:.9},{id:'keeper-rack',asset:'net_rack',x:10.6,y:59.0,rotation:.1,scale:1},
+    // One stone for each crossing.
+    ...[[20.2,31.0,1.4],[25.2,30.6,1.35],[24.4,33.6,1.0],[20.0,35.0,1.25],[22.0,28.6,1.4]].map(([x,y,scale],i)=>({id:'crossing-cairn-'+i,asset:'seonang-cairn',x,y,rotation:i*1.7%6.28,scale})),
+    {id:'mountain-shrine',asset:'shrine',x:89.4,y:62.6,rotation:0,scale:1.15},{id:'mountain-altar',asset:'stone-offering-altar',x:89.4,y:64.8,rotation:0,scale:.9},{id:'mountain-lantern',asset:'stone_lantern',x:92.4,y:65.6,rotation:0,scale:1},{id:'mountain-post',asset:'jangseung-worn',x:93.6,y:58.8,rotation:.4,scale:1.1},{id:'mountain-seat',asset:'cut-log',x:86.6,y:66.6,rotation:1.2,scale:.9},
     {id:'camp-log',asset:'cut-log',x:16.2,y:98.8,rotation:.5,scale:1},
     ...[['rock_large',56.6,33.4,.9],['erratic',54.2,43.6,.7],['rock_small',57.4,45.8,1.1],['rock_large',57.6,58.6,.9],['erratic',54.4,61.8,.8],['rock_large',54.6,68.4,1.0],['rock_small',59.4,72.4,1.2],['erratic',58.6,78.0,.9],['rock_large',54.0,85.2,1.0],['rock_large',51.6,22.4,.9],['erratic',57.2,18.2,.8]]
       .map(([asset,x,y,scale],i)=>({id:'stream-stone-'+i,asset,x,y,scale,rotation:i*1.9%6.28,slopeAdapt:true,loose:true})),
@@ -201,9 +211,9 @@ export default function(){
   // Whole stretches have kept their turf.
   const bold=(x,y)=>fbm(x*.075,y*.075,2,617);
   const blocks=()=>[
-    ...stacks('step-west',ground,{box:[8,10,39,96],...BENCH,bed:.95,stand:[.6,4],dip:[.04,-.03],limit:60,where:roomy,from:(x,y)=>x<westTop(y)-2&&(y<40||x<30||y>84)&&grade(x,y)>.34&&bold(x,y)>.38?1:0}),
-    ...stacks('wall-west',ground,{box:[34,54,53,104],...CLIFF,size:[5.6,3.4],vary:.7,bed:1.7,stand:[.9,7.5],dip:[.05,-.03],taper:.05,back:.8,limit:120,where:roomy,from:(x,y)=>!inGorge(x,y)&&grade(x,y)>.4&&bold(x,y)>.38?1:0}),
-    ...stacks('wall-east',ground,{box:[59,12,87,104],...CLIFF,seed:6087,size:[5.2,3.3],vary:.7,bed:1.4,stand:[.9,6.5],dip:[-.04,-.05],taper:.05,back:.8,limit:120,where:roomy,from:(x,y)=>!inGorge(x,y)&&grade(x,y)>.4&&bold(x,y)>(x>82?.52:.43)?1:0}),
+    ...stacks('step-west',ground,{box:[8,10,39,96],...BENCH,cell:.6,bed:.95,stand:[.6,4],dip:[.04,-.03],limit:60,where:roomy,from:(x,y)=>x<westTop(y)-2&&(y<40||x<30||y>84)&&grade(x,y)>.34&&bold(x,y)>.38?1:0}),
+    ...stacks('wall-west',ground,{box:[34,54,53,104],...CLIFF,size:[5.6,3.4],cell:.62,vary:.7,bed:1.7,stand:[.9,7.5],dip:[.05,-.03],taper:.05,back:.8,limit:120,where:roomy,from:(x,y)=>!inGorge(x,y)&&grade(x,y)>.4&&bold(x,y)>.38?1:0}),
+    ...stacks('wall-east',ground,{box:[59,12,87,104],...CLIFF,seed:6087,cell:.62,size:[5.2,3.3],vary:.7,bed:1.4,stand:[.9,6.5],dip:[-.04,-.05],taper:.05,back:.8,limit:120,where:roomy,from:(x,y)=>!inGorge(x,y)&&grade(x,y)>.4&&bold(x,y)>(x>82?.52:.43)?1:0}),
     ...stacks('sheet',ground,{box:[44,58,68,104],...SHEET,extra:[slabStone(ground,BOARD)],bed:.44,stand:[.2,1.8],back:.9,proud:.2,taper:.06,round:1.6,shelf:.2,settle:.16,miss:.2,share:.3,limit:60,where:roomy,from:(x,y)=>grade(x,y)<.62&&land.at(x,y,land.wet)<8.5&&Math.hypot(x-BOARD.at[0],y-BOARD.at[1])>4.2?1:0}),
   ].map(b=>({...b,fixed:true}));
   return {
@@ -217,7 +227,7 @@ export default function(){
       if(low&&wet<4.5+n*5)return m==='path'?'path':n>.02?'dirt':'rock';
       return m;
     },
-    keepClear:[[62.8,84.4,3.4],[60.6,88,2.4],[44.2,82.6,3.0],[45,72,1.6],[45,67,1.6],[41.6,41,3.6],[48.4,40,3.4],[49.6,48,4.6],[61,51,4.6],[75,44.6,4],[20.4,96.4,5.8],[18.0,101.2,2.6],[16.6,104.0,2.4],[15.2,106.8,2.4],[26.4,83.6,3.4],[62.6,40.6,3]],
+    keepClear:[[12.4,54,6],[22.6,33,4],[89.4,65.4,5.4],[62.8,84.4,3.4],[60.6,88,2.4],[44.2,82.6,3.0],[45,72,1.6],[45,67,1.6],[41.6,41,3.6],[48.4,40,3.4],[49.6,48,4.6],[61,51,4.6],[75,44.6,4],[20.4,96.4,5.8],[18.0,101.2,2.6],[16.6,104.0,2.4],[15.2,106.8,2.4],[26.4,83.6,3.4],[62.6,40.6,3]],
     wood:{reach:16,veil:1,step:2.9,
       trees:(x,y,{want})=>{
         if(y>54&&(x>westTop(y)+1&&x<westFoot(y)-1||x>eastFoot(y)+1&&x<eastTop(y)-1))return land.degrees(x,y)<24&&kept(x,y)>.9?.34:0; // one here and there holds a ledge

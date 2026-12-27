@@ -111,7 +111,7 @@
   "wall-foot": {
    "xy": [65.6, 41.6],
    "surfaceId": "ground",
-   "heightRange": [4.76, 5.56]
+   "heightRange": [4.78, 5.58]
   },
   "armour": {
    "xy": [90.4, 52.6],
@@ -126,7 +126,7 @@
   "tower-look": {
    "xy": [62, 19.6],
    "surfaceId": "ground",
-   "heightRange": [9.35, 10.15]
+   "heightRange": [9.36, 10.16]
   },
   "trace-dragon": {
    "xy": [70.4, 56],
@@ -136,7 +136,7 @@
   "trace-spoons": {
    "xy": [107.4, 55.8],
    "surfaceId": "ground",
-   "heightRange": [5.54, 6.34]
+   "heightRange": [5.55, 6.35]
   },
   "trace-tags": {
    "xy": [101.2, 51.6],
@@ -147,6 +147,41 @@
    "xy": [61.6, 82.4],
    "surfaceId": "ground",
    "heightRange": [2.77, 3.57]
+  },
+  "trace-camp": {
+   "xy": [20.6, 62.8],
+   "surfaceId": "ground",
+   "heightRange": [0.09, 0.89]
+  },
+  "camp-side": {
+   "xy": [26, 62.4],
+   "surfaceId": "ground",
+   "heightRange": [0.1, 0.9]
+  },
+  "trace-mill": {
+   "xy": [37.4, 91],
+   "surfaceId": "ground",
+   "heightRange": [-0.06, 0.74]
+  },
+  "trace-crane": {
+   "xy": [16.4, 83],
+   "surfaceId": "ground",
+   "heightRange": [-1.7, -0.9]
+  },
+  "trace-stones": {
+   "xy": [38.4, 26.8],
+   "surfaceId": "ground",
+   "heightRange": [9.4, 10.2]
+  },
+  "trace-altar": {
+   "xy": [104, 15.4],
+   "surfaceId": "ground",
+   "heightRange": [11, 11.8]
+  },
+  "trace-garden": {
+   "xy": [111, 84.8],
+   "surfaceId": "ground",
+   "heightRange": [5.26, 6.06]
   },
   "stair-foot": {
    "xy": [74.46, 79.4],
@@ -285,7 +320,7 @@
    "site": {
     "xy": [64.6, 54.2],
     "surfaceId": "ground",
-    "heightRange": [4.57, 5.37]
+    "heightRange": [4.58, 5.38]
    }
   },
   "gate-guard-b": {
@@ -329,7 +364,7 @@
    "site": {
     "xy": [56.4, 83],
     "surfaceId": "ground",
-    "heightRange": [2.07, 2.87]
+    "heightRange": [2.06, 2.86]
    }
   },
   "ditch-ghost-b": {
@@ -340,7 +375,7 @@
    "site": {
     "xy": [50.6, 83.4],
     "surfaceId": "ground",
-    "heightRange": [1.42, 2.22]
+    "heightRange": [1.45, 2.25]
    }
   },
   "ditch-lantern": {
@@ -373,7 +408,7 @@
    "site": {
     "xy": [57.4, 45],
     "surfaceId": "ground",
-    "heightRange": [4.18, 4.98]
+    "heightRange": [4.19, 4.99]
    }
   },
   "haulcart-2": {
@@ -428,7 +463,7 @@
    "site": {
     "xy": [30.6, 65],
     "surfaceId": "ground",
-    "heightRange": [0.33, 1.13]
+    "heightRange": [0.29, 1.09]
    }
   },
   "from-river/2": {
