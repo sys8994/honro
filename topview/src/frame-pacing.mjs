@@ -3,7 +3,7 @@ import {option} from './rebirth/options.mjs';
 // The title, rest and battle already own their RAFs. Only a successful 3D
 // submission spends a deadline. A missed refresh never creates a backlog.
 let input=0,visibility=0;
-if(typeof window!=='undefined'){
+if(typeof window!=='undefined'&&typeof document!=='undefined'){
   const wake=()=>{input++;};
   for(const type of ['pointerdown','pointermove','pointerup','pointercancel','wheel','keydown','keyup'])
     window.addEventListener(type,wake,{capture:true,passive:true});
@@ -21,7 +21,7 @@ export class FramePacer {
   }
   reset(){
     this.next=this.last=this.quietSince=this.pose=undefined;
-    this.effects=this.visible=this.overlay=0;
+    this.effects=this.visible=this.overlay=this.passive=0;
     this.period=0;
     this.sleeping=false;
     this.visibility=visibility;
@@ -31,7 +31,8 @@ export class FramePacer {
     if(this.visibility!==visibility||now<this.last||now-this.last>250)this.reset();
     if(!quiet||this.input!==input||force)this.quietSince=undefined;
     this.input=input;
-    const asleep=this.settings.idle&&quiet&&!force&&now-(this.quietSince??=now)>=2500;
+    const still=quiet&&!force?now-(this.quietSince??=now):0;
+    const asleep=this.settings.idle&&still>=2500;
     const fps=asleep?20:Math.min(this.settings.fps||Infinity,ceiling||Infinity);
     const period=1000/fps;
     if(period!==this.period){
