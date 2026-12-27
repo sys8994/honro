@@ -96,10 +96,10 @@ export function createCover(models,ground,packet,spatial,{spring}={}){
       if(ground.free(x,y)<=0)h=top.z;
     }
     // Sown ground carries its own rows and nothing else.
-    const sown=field&&n.y>.94&&road>.5&&ground.crop(x,y);
+    let sown=field&&n.y>.94&&road>.5&&ground.crop(x,y);if(sown&&road<(sown.way??.5))sown=null;
     if(sown){
       const cx=x0+(i+.5)*spacing+(r0-.5)*.05,cy=y0+(j+.5)*spacing+(r1-.5)*.05;
-      put(sown.kind+'_'+((r2*3)|0),cx,cy,.90+.22*r3,(r1-.5)*.35+(r2>.5?Math.PI:0),ground.height(cx,cy),.95);
+      put(sown.kind+'_'+((r2*3)|0),cx,cy,(.90+.22*r3)*(sown.high??1),(r1-.5)*.35+(r2>.5?Math.PI:0),ground.height(cx,cy),.95);
       continue;
     }
     // The banks between two fields are kept mown.

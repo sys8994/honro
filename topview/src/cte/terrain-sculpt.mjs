@@ -383,6 +383,37 @@ function shellMesh(body,coordinate){
   ok(faces.length>0,'operation removes entire body');
   return faces;
 }
+// A skin is rock given point by point: closed rings set side by side. A cliff is
+// one ring per joint edge (up its beds, over the crown, down behind the hill),
+// a fallen block a few rings of six. Points are whole centimetres.
+const skinShape=base=>base?.shape==='skin';
+function skinMesh(body,coordinate){
+  const {base,ops}=body,faces=[];
+  ok(/^[a-z0-9][a-z0-9-]*$/.test(body.id)&&body.version===1,'invalid body identity/version');
+  ok(vec(base.center)&&vec(base.half)&&(!ops||!ops.length),'a skin takes no sculpt strokes');
+  ok(Array.isArray(base.parts)&&base.parts.length>0&&base.parts.length<=600,'invalid skin parts');
+  let budget=400000; // lattice faces; courses above a crown fold to nothing
+  for(const {ring,count,wrap,points} of base.parts){
+    ok(Number.isInteger(ring)&&Number.isInteger(count)&&ring>=3&&count>=(wrap?3:2)&&(budget-=ring*count*2)>=0&&
+      Array.isArray(points)&&points.length===ring*count*3&&points.every(Number.isInteger),'invalid skin lattice');
+    const rows=[],own=[];
+    for(let i=0;i<points.length;i+=3)rows.push([points[i]/100,points[i+1]/100,points[i+2]/100].map(coordinate));
+    const at=(u,r)=>rows[u%count*ring+r%ring],same=(a,b)=>a[0]===b[0]&&a[1]===b[1]&&a[2]===b[2];
+    const emit=(a,b,c)=>{if(!same(a,b)&&!same(b,c)&&!same(a,c)&&norm(cross(sub(b,a),sub(c,a)))>1e-7)own.push([a,b,c]);};
+    for(let u=0;u<(wrap?count:count-1);u++)for(let r=0;r<ring;r++){
+      const a=at(u,r),b=at(u+1,r),c=at(u,r+1),d=at(u+1,r+1);
+      if(norm(sub(a,d))<=norm(sub(b,c))){emit(a,b,d);emit(a,d,c);}else{emit(a,b,c);emit(b,d,c);}
+    }
+    if(!wrap)for(const [u,turn] of [[0,1],[count-1,-1]]){
+      const mid=[0,1,2].map(q=>{let sum=0;for(let r=0;r<ring;r++)sum+=at(u,r)[q];return coordinate(sum/ring);});
+      for(let r=0;r<ring;r++)turn>0?emit(mid,at(u,r),at(u,r+1)):emit(mid,at(u,r+1),at(u,r));
+    }
+    let volume=0;for(const [a,b,c] of own)volume+=dot(a,cross(b,c));
+    for(const f of own)faces.push(volume<0?[f[0],f[2],f[1]]:f);
+  }
+  ok(faces.length>0,'operation removes entire body');
+  return faces;
+}
 export function meshTerrainBody(body,{referenceGridForTests=false}={}){
   const coordinate=referenceGridForTests?referenceCoordinate:meshCoordinate;
   if(!body?.transform)return localTerrainMesh(body,coordinate);
@@ -392,6 +423,7 @@ export function meshTerrainBody(body,{referenceGridForTests=false}={}){
 }
 function localTerrainMesh(body,coordinate){
   if(shellShape(body?.base))return shellMesh(body,coordinate);
+  if(skinShape(body?.base))return skinMesh(body,coordinate);
   const cacheKey=macroShape(body?.base)?JSON.stringify([coordinate===meshCoordinate,body]):null;
   if(cacheKey&&macroMeshCache.has(cacheKey)){
     const faces=macroMeshCache.get(cacheKey);macroMeshCache.delete(cacheKey);macroMeshCache.set(cacheKey,faces);

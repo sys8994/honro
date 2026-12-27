@@ -150,8 +150,10 @@ export function terrainBatch(source,geometry,locked,stats,cache){
       else emit(row);
     }
     flush();
-    for(const rows of bodies.values()){
-      simplify(rows,'body',true,emit);
+    // A skin was built with exactly the faces it needs.
+    const built=new Set(source.terrainBodies?.filter(b=>b.base?.shape==='skin').map(b=>b.id));
+    for(const [id,rows] of bodies){
+      if(built.has(id))rows.forEach(emit);else simplify(rows,'body',true,emit);
       flush();
     }
   }

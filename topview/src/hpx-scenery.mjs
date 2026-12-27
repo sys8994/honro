@@ -24,9 +24,9 @@ const groups={
   ritual:['shrine','ritual_rope','funeral_flags','sacred-zelkova','ancient-guardtree','guardtree']
 };
 const families=new Map(Object.entries(groups).flatMap(([k,list])=>list.map(id=>[id,k])));
-const strength={tree:182,bamboo:58,brush:48,stockade:145,fieldstone:232,stone:222,plank:96,logpile:24,knot:24,hung:24,shade:6,logs:107,
+const strength={tree:182,bamboo:58,brush:48,stockade:145,fieldstone:232,drystone:232,stone:222,plank:96,logpile:24,knot:24,hung:24,shade:6,logs:107,
   pottery:43,sack:61,lamp:205,cairn:137,house:244};
-const stone=new Set(['hung','stone','outcrop','lamp','lantern','cairn','granite','fieldstone']);
+const stone=new Set(['hung','stone','outcrop','lamp','lantern','cairn','granite','fieldstone','drystone']);
 const material=family=>stone.has(family)?'rock':family==='pottery'||family==='ceramic'?'pottery':
   ['foliage','sack','brush','seop','ornament','shade'].includes(family)?'brush':'wood';
 const fixed=/^(rest-|v4-|grove-vow-|ledger-|tavern-)|^(seonang|landing-stone-lantern)$/;

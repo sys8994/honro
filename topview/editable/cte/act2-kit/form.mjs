@@ -83,3 +83,29 @@ export function plate(points,stiff=.0006){
   for(let c=N-1;c>=0;c--){let s=A[c][N];for(let k=c+1;k<N;k++)s-=A[c][k]*w[k];w[c]=s/A[c][c];}
   return (x,y)=>{let s=w[n]+w[n+1]*x/40+w[n+2]*y/40;for(let i=0;i<n;i++){const dx=(x-points[i][0])/40,dy=(y-points[i][1])/40;s+=w[i]*phi(dx*dx+dy*dy);}return s;};
 }
+
+/**
+ * Tidal creeks: a main channel that winds, side creeks that wind more, runnels off those.
+ * mains: [{line:[[x,y],...] from the sea inland, half, deep}] ; returns (x,y) -> {d: metres outside the water-worn bed (negative inside), bed: its floor, size: half width there}.
+ */
+export function creeks(mains,{seed=1,wind=5,wave=26,every=13,depth=3,shrink=.56,rise=.045,apart=5,box=[-1e9,-1e9,1e9,1e9]}={}){
+  const pts=[],cell=6,grid=new Map(),key=(i,j)=>i*100003+j;
+  const put=p=>{const k=key(Math.floor(p[0]/cell),Math.floor(p[1]/cell));(grid.get(k)??grid.set(k,[]).get(k)).push(p);pts.push(p);};
+  const around=(x,y,r,f)=>{const n=Math.ceil(r/cell),a=Math.floor(x/cell),b=Math.floor(y/cell);for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++)for(const p of grid.get(key(a+i,b+j))??[])f(p);};
+  let id=0;
+  const lay=(line,half,bed,order,mother=-1)=>{ // a wandering line with everything that runs into it
+    const me=id++,raw=curve(line,1),out=[];let m=0;
+    raw.forEach((p,i)=>{const a=raw[Math.max(0,i-1)],b=raw[Math.min(raw.length-1,i+1)],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;if(i)m+=Math.hypot(p[0]-raw[i-1][0],p[1]-raw[i-1][1]);
+      const t=i/(raw.length-1),swing=order?wind*.55*Math.min(1,m/7):wind*Math.min(1,m/9),w=Math.sin(m/(wave*(order?.42:1))*6.283+me*1.9+Math.sin(m*.05+me)*1.3)*swing+(noise(m*.09,me*3.7,seed)-.5)*swing*1.3;
+      out.push([p[0]-dy/l*w,p[1]+dx/l*w,lerp(half,order?.35:half*.42,t**.8),bed+m*rise*(order?1.9:1),me]);});
+    const kept=[];for(const p of out){if(p[0]<box[0]||p[1]<box[1]||p[0]>box[2]||p[1]>box[3])break;let near=false;if(order&&kept.length>5)around(p[0],p[1],apart,q=>{if(q[4]!==me&&q[4]!==mother&&Math.hypot(q[0]-p[0],q[1]-p[1])<apart+q[2])near=true;});if(near)break;kept.push(p);}
+    kept.forEach(put);
+    if(order>=depth||kept.length<8)return;
+    let next=every*(order?.45:.7)*(.6+hash(me,1,seed)),side=hash(me,2,seed)<.5?1:-1;
+    for(let i=2;i<kept.length-3;i++){if((next-=1)>0)continue;next=every*(order?.62:1)*(.55+.9*hash(me*31+i,3,seed));side=hash(me*31+i,4,seed)<.8?-side:side;
+      const [x,y,h,z]=kept[i],b=kept[i+2],a=kept[i-2],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,turn=side*(.9+.5*hash(me*31+i,5,seed)),c=Math.cos(turn),s=Math.sin(turn),ux=(dx*c-dy*s)/l,uy=(dx*s+dy*c)/l,len=(order?11:24)*(.55+.9*hash(me*31+i,6,seed)),q=side*len*.22;
+      lay([[x,y],[x+ux*len*.5-uy*q,y+uy*len*.5+ux*q],[x+ux*len,y+uy*len]],h*shrink*(.8+.4*hash(me*31+i,7,seed)),z+.08,order+1,me);}
+  };
+  for(const {line,half=3,deep=1.6} of mains)lay(line,half,-deep,0);
+  return (x,y,reach=9)=>{let best={d:99,bed:0,size:0};around(x,y,reach,p=>{const d=Math.hypot(p[0]-x,p[1]-y)-p[2];if(d<best.d)best={d,bed:p[3],size:p[2],order:p[4]};});return best;};
+}

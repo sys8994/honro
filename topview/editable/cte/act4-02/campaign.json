@@ -153,12 +153,12 @@
   "door": {
    "xy": [70, 38.4],
    "surfaceId": "ground",
-   "heightRange": [2.9, 3.7]
+   "heightRange": [2.91, 3.71]
   },
   "inside": {
    "xy": [70, 37.6],
    "surfaceId": "ground",
-   "heightRange": [2.9, 3.7]
+   "heightRange": [2.91, 3.71]
   },
   "well": {
    "xy": [60, 42.6],
@@ -196,6 +196,41 @@
    "surfaceId": "pier-n0/solid/0",
    "heightRange": [1.23, 2.03]
   },
+  "trace-shrine": {
+   "xy": [57, 16.4],
+   "surfaceId": "ground",
+   "heightRange": [14.59, 15.39]
+  },
+  "trace-pools": {
+   "xy": [98, 102.8],
+   "surfaceId": "ground",
+   "heightRange": [0.22, 1.02]
+  },
+  "trace-beach": {
+   "xy": [13, 83],
+   "surfaceId": "ground",
+   "heightRange": [0.8, 1.6]
+  },
+  "trace-head": {
+   "xy": [146, 24.4],
+   "surfaceId": "ground",
+   "heightRange": [12.6, 13.4]
+  },
+  "trace-perch": {
+   "xy": [9, 38],
+   "surfaceId": "ground",
+   "heightRange": [10.2, 11]
+  },
+  "trace-plot": {
+   "xy": [78, 26],
+   "surfaceId": "ground",
+   "heightRange": [7.99, 8.79]
+  },
+  "trace-play": {
+   "xy": [100.4, 39.6],
+   "surfaceId": "ground",
+   "heightRange": [6.06, 6.86]
+  },
   "trace-lamp": {
    "xy": [136.4, 91.4],
    "surfaceId": "ground",
@@ -214,22 +249,22 @@
   "trace-table": {
    "xy": [36, 34.6],
    "surfaceId": "ground",
-   "heightRange": [5.63, 6.43]
+   "heightRange": [5.62, 6.42]
   },
   "basin": {
    "xy": [74, 76],
    "surfaceId": "ground",
-   "heightRange": [-3.19, -2.39]
+   "heightRange": [-3.11, -2.31]
   },
   "offing": {
    "xy": [148, 102],
    "surfaceId": "ground",
-   "heightRange": [0.35, 1.15]
+   "heightRange": [0.21, 1.01]
   },
   "sound": {
    "xy": [44, 57.4],
    "surfaceId": "ground",
-   "heightRange": [1.3, 2.1]
+   "heightRange": [1.31, 2.1]
   }
  },
  "placements": {
@@ -251,7 +286,7 @@
    "site": {
     "xy": [70, 38],
     "surfaceId": "ground",
-    "heightRange": [2.9, 3.7]
+    "heightRange": [2.91, 3.71]
    }
   },
   "mole-drowned": {

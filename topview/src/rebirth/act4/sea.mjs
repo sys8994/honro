@@ -107,7 +107,10 @@ void main(){
   float bfar=braw<1.?eyeDepth(braw)*length(bdir):4000.;
   vec3 floor_=color.rgb;if(bfar>t){floor_=textureLod(scene,bent,0.).rgb;thick=max(.02,bfar-t);}
   vec3 toEye=-unit;float facing=max(0.,dot(n,toEye)),fresnel=.02+.98*pow(1.-facing,5.);
-  float path=min(thick,under*2.6+.4);
+  // At the last of the charted bed the sea is already deep: no seam where the map ends.
+  float rim=mix(1.,smoothstep(.0,.075,min(min(at.x,at.y),min(1.-at.x,1.-at.y))),inside)*inside;
+  rim=mix(1.,rim,open);under=mix(max(under,8.5),under,rim);
+  float path=min(mix(max(thick,24.),thick,rim),under*2.6+.4);
   vec3 keep=exp(-path*vec3(1.9,.72,.62)/seaShape.w);
   float murk=1.-exp(-path*1.05/seaShape.w);
   vec3 sun=normalize(skySun);

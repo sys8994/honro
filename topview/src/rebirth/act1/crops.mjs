@@ -115,14 +115,14 @@ export function createFields(crops,ground,fade){
     if(!rows.length)continue;
     const p=[],c=[],index=[],ids=new Map(),high=tall[kind]*.86;
     const x0=Math.min(...rows.flatMap(r=>r.poly.map(q=>q[0]))),y0=Math.min(...rows.flatMap(r=>r.poly.map(q=>q[1]))),x1=Math.max(...rows.flatMap(r=>r.poly.map(q=>q[0]))),y1=Math.max(...rows.flatMap(r=>r.poly.map(q=>q[1])));
-    const stands=(x,y)=>ground.crop(x,y)?.kind===kind&&ground.road(x,y)>.55&&slopeAt(x,y)<.5;
+    const stands=(x,y)=>{const row=ground.crop(x,y);return row?.kind===kind&&ground.road(x,y)>(row.way??.55)&&slopeAt(x,y)<.5;};
     const slopeAt=(x,y)=>{const e=.32;return Math.hypot(ground.height(x+e,y)-ground.height(x-e,y),ground.height(x,y+e)-ground.height(x,y-e))/(2*e);};
     const nx=Math.ceil((x1-x0)/step),ny=Math.ceil((y1-y0)/step),full=(i,j)=>i>=0&&j>=0&&i<nx&&j<ny&&stands(x0+(i+.5)*step,y0+(j+.5)*step);
     // Reeds stand in tufts with air between them: far off each tuft is a few strokes and their plumes.
     if(kind==='reed')for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
       if(!full(i,j))continue;
       for(let k=0;k<5;k++){
-        const x=x0+(i+seeded(i,j,221+k))*step,y=y0+(j+seeded(i,j,231+k))*step,z=ground.height(x,y)-.05,a=seeded(i,j,241+k)*3.14,h=tall.reed*(.80+.42*seeded(i,j,251+k)),w=.10+.09*seeded(i,j,261+k),lean=(seeded(i,j,271+k)-.3)*.34;
+        const x=x0+(i+seeded(i,j,221+k))*step,y=y0+(j+seeded(i,j,231+k))*step,z=ground.height(x,y)-.05,a=seeded(i,j,241+k)*3.14,h=tall.reed*(ground.crop(x,y)?.high??1)*(.80+.42*seeded(i,j,251+k)),w=.10+.09*seeded(i,j,261+k),lean=(seeded(i,j,271+k)-.3)*.34;
         const cx=Math.cos(a)*w,cy=Math.sin(a)*w,o=p.length/3,lx=lean*.82,ly=lean*.57;
         p.push(x-cx,z,y-cy, x+cx,z,y+cy, x+cx*.7+lx*.6,z+h*.72,y+cy*.7+ly*.6, x-cx*.7+lx*.6,z+h*.72,y-cy*.7+ly*.6, x+lx*.75,z+h*.70,y+ly*.75, x+cx*.42+lx,z+h*.96,y+cy*.42+ly, x+lx*1.7,z+h*1.16,y+ly*1.7, x-cx*.42+lx,z+h*.96,y-cy*.42+ly);
         c.push(.14,0,.35,.14,0,.35,.8,0,.45,.8,0,.45,.7,0,.9,.85,0,1,1,0,1,.85,0,1);index.push(o,o+1,o+2,o,o+2,o+3,o+4,o+5,o+6,o+4,o+6,o+7);

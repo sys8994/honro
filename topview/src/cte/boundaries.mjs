@@ -2,6 +2,7 @@
 export const FENCES=Object.freeze({
   brush:{label:'싸리울',width:.14,height:.94,material:'wood'},
   fieldstone:{label:'자연석 돌담',width:.54,height:.78,material:'stone'},
+  drystone:{label:'돌담',width:.60,height:1.24,material:'stone'},
   stockade:{label:'방어용 목책',width:.26,height:1.86,material:'wood'}
 });
 export const BRIDGES=Object.freeze({

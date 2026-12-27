@@ -26,12 +26,18 @@ export const shoreGLSL=`
       float broad=textureLod(rbLayers,vec3(p.xz*.021,4.),2.).a,mid=textureLod(rbLayers,vec3(p.zx*.093+.4,6.),2.5).a;
       if(rbSlate.w>0.){
         // Bedded stone: lighter and darker courses on the faces; the planed shelf jointed, scoured, full of small pools.
-        float low=1.-smoothstep(rbSlate.x-.4,rbSlate.x+.8,p.y+(mid-.5)*1.1),lies=smoothstep(.74,.92,up);
+        float low=1.-smoothstep(rbSlate.x-.4,rbSlate.x+.8,p.y+(mid-.5)*1.1),lies=smoothstep(.84,.965,up+(mid-.5)*.08);
         if(lies<.99){
-          Patch side=rbSides(4.,.27,1.15);float course=sin(p.y*2.1+mid*3.+(p.x+p.z)*.06)*.5+.5,fine=sin(p.y*7.3+mid*7.)*.5+.5;
-          vec3 stone=rbFace*mix(.42,1.55,side.c.a)*mix(.66,1.22,smoothstep(.25,.75,course))*mix(.88,1.08,fine);
-          float green=smoothstep(.02,.09,rbStack.g-rbStack.b*1.25)*rbSlate.z*(1.-low);
-          rbStack.rgb=mix(rbStack.rgb,stone,(1.-lies)*(1.-green));rbRough=mix(rbRough,mix(.74,.50,low),1.-lies);
+          // Thin beds of one tilt through the whole coast, each its own tone, some of them rusted; dark in the seams and under every lip.
+          Patch side=rbSides(4.,.31,1.2),mass=rbSides(4.,.087,1.);
+          float level=p.y-p.x*.05+p.z*.03+(broad-.5)*1.4+(side.c.a-.5)*.05,bed=level*1.55+sin(level*1.13)*.95+sin(level*.41+1.)*1.7,n=floor(bed),f=bed-n,h=fract(sin(n*12.9898)*43758.5453),h2=fract(sin(n*78.233)*24634.6345),wide=fwidth(bed);
+          float plain=smoothstep(.35,1.4,wide),tone=mix(mix(.66,1.34,h),1.,plain*.75),seam=(1.-smoothstep(.04,.16+wide,min(f,1.-f)*(1.3-h2*.6)))*(1.-plain);
+          float run=textureLod(rbLayers,vec3((p.x-p.z)*.071,p.y*.009,6.),1.5).a,seep=smoothstep(.50,.72,run*.7+broad*.4);
+          vec3 stone=rbFace*mix(.50,1.50,side.c.a)*mix(.62,1.42,mass.c.a)*tone;
+          stone*=mix(vec3(1.),vec3(1.62,1.08,.62),smoothstep(.62,.95,h2)*.55+smoothstep(.52,.70,broad*.6+mass.c.a*.4)*.35);
+          stone*=(1.-.55*seam)*(1.-.42*seep)*mix(.40,1.,smoothstep(-.75,.12,up));
+          float green=smoothstep(.02,.09,rbStack.g-rbStack.b*1.25)*rbSlate.z*(1.-low)*smoothstep(-.1,.5,up);
+          rbStack.rgb=mix(rbStack.rgb,stone,(1.-lies)*(1.-green));rbTilt=mix(rbTilt,side.n+mass.n*.8,(1.-lies)*(1.-green));rbRough=mix(rbRough,mix(.78,.50,max(low,seep*.6)),1.-lies);
         }
         if(low*lies>.01){
           Patch top=rbTop(4.,.23,1.1,.2),wide=rbTop(4.,.075,.8,.2);
@@ -39,8 +45,8 @@ export const shoreGLSL=`
           float cut=smoothstep(.055,.012,min((.5-j.x)*1.6,.5-j.y)),lie=mid*.62+broad*.38-(top.c.a-.5)*.16;
           vec3 stone=rbFace*mix(.50,1.38,top.c.a)*mix(.72,1.28,wide.c.a)*(1.-.62*cut);
           stone=mix(stone,vec3(.052,.060,.022)*mix(.6,1.3,top.c.a),smoothstep(.40,.60,broad*.6+(1.-top.c.a)*.4)*.42);
-          float pool=smoothstep(.575,.600,lie+cut*.02)*rbSlate.y*2.;pool=clamp(pool,0.,1.)*smoothstep(.93,.985,up);
-          float rim=smoothstep(.535,.575,lie)*(1.-pool);stone*=1.-rim*.42;
+          float pool=smoothstep(.612,.632,lie+cut*.02)*rbSlate.y*2.;pool=clamp(pool,0.,1.)*smoothstep(.93,.985,up);
+          float rim=smoothstep(.565,.612,lie)*(1.-pool);stone*=1.-rim*.42;
           stone=mix(stone,vec3(.010,.022,.022)+stone*.14,pool);
           float k=low*lies;rbStack=mix(rbStack,vec4(stone,top.c.a),k);rbTilt=mix(rbTilt,(top.n+wide.n*.7)*(1.-pool),k);rbRough=mix(rbRough,mix(mix(.62,.34,rim),.045,pool),k);
         }

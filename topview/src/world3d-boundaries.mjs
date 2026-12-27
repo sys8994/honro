@@ -87,6 +87,18 @@ export function boundaryMesh(cte,parts,onShadowChange,dynamicGroup,staticGroup,f
           stone(rect(-.018,seam+.024,w,z),h,rng,.65+rng()*.54);
           if(seam<1)stone(rect(seam,1.02-seam,w,z),h*.98,rng,.63+rng()*.58);
         }
+      }else if(style==='drystone'){
+        // Field stones, no mortar: five unequal courses, joints broken, the top ragged and leaning on itself.
+        const base=Math.min(bed(0),bed(1));let z=base;fibre=[0,0,0];const slip=[0,.42,-.16,.30,-.34];
+        for(let i=0;i<5;i++){
+          const h=(i===4?.13+rng()*.17:.235+rng()*.05)+(i?0:-base),w=.295-.024*i-rng()*.02,shift=(rng()-.5)*.05,cut=(i%2?.30:.62)+(rng()-.5)*.24,tilt=(rng()-.5)*.10;
+          const rows=i===4&&rng()<.3?[[.1,.62]]:rng()<.22?[[-.02,1.04]]:[[-.02,cut+.03],[cut,1.02-cut]];
+          // Joints are broken from span to span as well; the two ends stay plumb.
+          for(const q of rows){const a=q[0]+slip[i],b=q[0]+q[1]+slip[i];q[0]=first?Math.max(slip[i]>0&&q===rows[0]?-.02:a,-.02):a;q[1]=(last?Math.min(slip[i]<0&&q===rows.at(-1)?1.02:b,1.02):b)-q[0];if(q[1]<.1)q[1]=.1;}
+          for(const [t,l] of rows){const low=t+tilt*.2,k=.52+rng()*.62;stone([at(low,shift-w*(.88+rng()*.16),z),at(low+l,shift-w*(.88+rng()*.16),z+tilt*.3),at(low+l,shift+w*(.88+rng()*.16),z+tilt*.3),at(low,shift+w*(.88+rng()*.16),z)],h*(.9+rng()*.16),rng,k);}
+          z+=h*.94;
+        }
+        fibre=[0,0,1];
       }else if(style==='stockade'){
         const count=Math.max(1,Math.round(d/.214));
         for(let i=0;i<count;i++){

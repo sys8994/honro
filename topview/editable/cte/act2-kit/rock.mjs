@@ -181,7 +181,7 @@ export function ease(bodies,held,land,log){
     return rows;};
   const stone=new Float32Array(w*h).fill(Infinity),stoneTop=new Float32Array(w*h).fill(-Infinity);
   for(const body of bodies){
-    const shellBody=body.base.shape==='shell';let rows,kept=true;
+    const shellBody=['shell','skin'].includes(body.base.shape);let rows,kept=true;
     for(let tries=0;;tries++){
       rows=cover(body);let px=0,py=0,hit=0,first;
       for(const [k,[lo,hi]] of rows){if(!held[k]||hi<roofAt(k)-.05||lo>floorAt(k)+2.25)continue;first??=k;

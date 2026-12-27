@@ -250,6 +250,14 @@ export function sculpt(plan){
   for(let pass=0;pass<2;pass++){const src=Float64Array.from(z);
     for(let j=1;j<h;j++)for(let i=1;i<w;i++){const k=j*nx+i;if(tread[k]>.05||wet[k]<1.2||keep[k])continue;
       const m=(src[k-1]+src[k+1]+src[k-nx]+src[k+nx])/4,e=src[k]-m,cap=.6*cell/.8;if(Math.abs(e)>cap)z[k]=src[k]-(e-Math.sign(e)*cap)*.8;}}
+  // Under a field wall the ground is made level across, as whoever built it would have done.
+  for(const row of plan.berms??[]){
+    const line=[];for(const [i,b] of row.entries()){if(!i)continue;const a=row[i-1],m=Math.hypot(b[0]-a[0],b[1]-a[1]),c=Math.max(1,Math.ceil(m/.5));for(let j=i===1?0:1;j<=c;j++)line.push([lerp(a[0],b[0],j/c),lerp(a[1],b[1],j/c)]);}
+    const sums=new Map(),level=(x,y)=>{const u=clamp((x-ox)/cell,0,w-1e-6),v=clamp((y-oy)/cell,0,h-1e-6),i=u|0,j=v|0,f=u-i,g=v-j,k=j*nx+i;return lerp(lerp(z[k],z[k+1],f),lerp(z[k+nx],z[k+nx+1],f),g);};
+    let tall=line.map(([x,y])=>level(x,y));for(let pass=0;pass<6;pass++)tall=tall.map((v,i)=>(tall[Math.max(0,i-1)]+v*2+tall[Math.min(tall.length-1,i+1)])/4);
+    line.forEach(([x,y],q)=>each([x,y,x,y],2.4,(a,b,k)=>{const d=Math.hypot(a-x,b-y);if(d>2.2||keep[k]||tread[k]>.05&&way[k]>-.5&&Math.abs(tall[q]-z[k])<.12)return;const old=sums.get(k);if(!old||d<old[0])sums.set(k,[d,tall[q]]);}));
+    for(const [k,[d,t]] of sums)z[k]=lerp(t,z[k],smooth(d,1.05,2.2));
+  }
   for(let k=0;k<n;k++)z[k]=round(z[k]);
 
   function at(field,x,y){const u=clamp((x-ox)/cell,0,w-1e-6),v=clamp((y-oy)/cell,0,h-1e-6),i=u|0,j=v|0,f=u-i,g=v-j,k=j*nx+i;

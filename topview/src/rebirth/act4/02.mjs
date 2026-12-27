@@ -6,10 +6,10 @@ import {afloat,farTower,gulls} from './coast.mjs';
 let far,birds,boats;
 export default {
   profile:'act4-02',land:()=>import('./lands/02.mjs').then(m=>m.default),palette:[{...noon}],
-  traits:{ring:true,woods:true,cover:true,leaves:false,sun:true,moving:['boat-a','boat-b','boat-c','boat-d','boat-e']},
+  traits:{village:true,ring:true,woods:true,cover:true,leaves:false,sun:true,moving:['boat-a','boat-b','boat-c','boat-d','boat-e']},
   dress(ctx){
-    createSea(ctx,{deep:[.012,.105,.135],shallow:[.085,.330,.300],sun:[1.5,1.4,1.2],swell:.10,chop:.085,clear:2.6,surf:.85,mud:.15,sand:[.40,.355,.27],dune:[4.6,.95,.70],seconds:14});
-    far=farTower(ctx,{at:[196,34],size:.46,height:13,long:70,wide:20,yaw:.5});
+    createSea(ctx,{deep:[.012,.105,.135],shallow:[.085,.330,.300],sun:[1.5,1.4,1.2],swell:.10,chop:.085,clear:2.6,surf:.85,mud:.15,sand:[.40,.355,.27],dune:[1.5,.7,.8],seconds:14});
+    far=farTower(ctx,{at:[226,12],size:.46,height:13,long:70,wide:20,yaw:.5});
     birds=gulls(ctx,{count:22,centres:[[74,76,10,17],[128,60,13,15],[66,30,14,14],[40,92,9,12]]});
     boats=afloat(ctx,[['boat-a',{draft:.18,list:.03}],['boat-b',{draft:.14}],['boat-c',{draft:.34,list:-.10}],['boat-d',{draft:.16}],['boat-e',{draft:.20}]]);
   },

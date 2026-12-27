@@ -237,7 +237,7 @@ export function sceneryMotion(scene,spatial,props,boundaries){
       }
       if(roof===rafters)rafters.flush();
     }
-    const rock=r.material==='rock',stone=f==='fieldstone',stake=f==='stockade',brush=f==='brush';
+    const rock=r.material==='rock',stone=f==='fieldstone'||f==='drystone',stake=f==='stockade',brush=f==='brush';
     const n=stone||f==='hung'?9:rock?6:f==='pottery'?7:brush?10:5;
     const path=r.segment,along=path?Math.atan2(path.b[1]-path.a[1],path.b[0]-path.a[0]):yaw;
     const size=path?.48:clamp(r.radius,.32,.97);
@@ -316,7 +316,7 @@ export function sceneryMotion(scene,spatial,props,boundaries){
     if(land)scatterCinders(a,true,origin);
     const power=clamp(a.j/126,.21,1)*(['ornament','ceramic'].includes(f)?.35:1);
     const cue=land?fall?'ground':rock?'roll':'leaves':
-      fall?'trunk':f==='fieldstone'?f:tree||foliage?'leaves':material;
+      fall?'trunk':f==='fieldstone'||f==='drystone'?'fieldstone':tree||foliage?'leaves':material;
     const volume=(a.destroy?.46:foliage?.095:.22)*power*clamp(25/Math.max(1,distance),.2,1);
     player?.scenery?.(cue,volume,random());
     const n=Math.round((a.destroy?14:foliage?2:7)*power);

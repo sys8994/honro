@@ -85,14 +85,14 @@
  "mapId": "act4-01-g4",
  "anchors": {
   "start": {
-   "xy": [139, 85.4],
+   "xy": [143, 87],
    "surfaceId": "ground",
-   "heightRange": [3.8, 4.6]
+   "heightRange": [4.8, 5.6]
   },
   "dike": {
-   "xy": [116, 76],
+   "xy": [118, 77.6],
    "surfaceId": "ground",
-   "heightRange": [1.38, 2.18]
+   "heightRange": [1.45, 2.25]
   },
   "isle": {
    "xy": [91, 68],
@@ -102,12 +102,12 @@
   "bank": {
    "xy": [50, 69],
    "surfaceId": "ground",
-   "heightRange": [3, 3.8]
+   "heightRange": [3.2, 4]
   },
   "bank-low": {
    "xy": [60, 73.4],
    "surfaceId": "ground",
-   "heightRange": [1.2, 2]
+   "heightRange": [1.24, 2.04]
   },
   "landing": {
    "xy": [33, 56],
@@ -120,19 +120,19 @@
    "heightRange": [1.01, 1.81]
   },
   "salt": {
-   "xy": [112.4, 40.6],
+   "xy": [112.4, 38],
    "surfaceId": "ground",
-   "heightRange": [1.2, 2]
+   "heightRange": [1.17, 1.97]
   },
   "knoll": {
-   "xy": [20.6, 79.6],
+   "xy": [20.6, 79.2],
    "surfaceId": "ground",
-   "heightRange": [3.2, 4]
+   "heightRange": [4.2, 5]
   },
   "by-boat": {
    "xy": [34.6, 44.4],
    "surfaceId": "ground",
-   "heightRange": [-2.8, -2]
+   "heightRange": [-1.74, -0.94]
   },
   "exit": {
    "xy": [31, 46.4],
@@ -148,17 +148,42 @@
   "trace-boat": {
    "xy": [95.4, 63.2],
    "surfaceId": "ground",
-   "heightRange": [0.85, 1.65]
+   "heightRange": [0.89, 1.69]
   },
   "trace-salt": {
-   "xy": [110.6, 41.4],
+   "xy": [108, 38],
    "surfaceId": "ground",
    "heightRange": [1.2, 2]
   },
   "trace-tower": {
    "xy": [18.6, 78.4],
    "surfaceId": "ground",
-   "heightRange": [3.2, 4]
+   "heightRange": [4.2, 5]
+  },
+  "trace-grave": {
+   "xy": [74, 30.4],
+   "surfaceId": "ground",
+   "heightRange": [1.5, 2.3]
+  },
+  "trace-spring": {
+   "xy": [104, 107],
+   "surfaceId": "ground",
+   "heightRange": [2, 2.8]
+  },
+  "trace-mill": {
+   "xy": [127.4, 99.4],
+   "surfaceId": "ground",
+   "heightRange": [2.89, 3.69]
+  },
+  "trace-hide": {
+   "xy": [30.6, 105.4],
+   "surfaceId": "ground",
+   "heightRange": [1.5, 2.3]
+  },
+  "trace-west": {
+   "xy": [11, 99],
+   "surfaceId": "ground",
+   "heightRange": [1.22, 2.02]
   },
   "wave": {
    "xy": [40, 58],
@@ -168,7 +193,7 @@
   "offing": {
    "xy": [24, 30],
    "surfaceId": "ground",
-   "heightRange": [-1.66, -0.86]
+   "heightRange": [-3.18, -2.38]
   }
  },
  "placements": {
@@ -179,9 +204,9 @@
    "role": "NPC",
    "look": [110, 74],
    "site": {
-    "xy": [134.6, 82.6],
+    "xy": [139.6, 84],
     "surfaceId": "ground",
-    "heightRange": [3.8, 4.6]
+    "heightRange": [4.8, 5.6]
    }
   },
   "dike-hound": {
@@ -190,9 +215,9 @@
    "role": "A1",
    "look": [126, 80],
    "site": {
-    "xy": [108, 73],
+    "xy": [110, 75],
     "surfaceId": "ground",
-    "heightRange": [1.14, 1.94]
+    "heightRange": [1.15, 1.95]
    }
   },
   "dike-hound-b": {
@@ -201,9 +226,9 @@
    "role": "A1",
    "look": [126, 80],
    "site": {
-    "xy": [103, 75.4],
+    "xy": [105, 73],
     "surfaceId": "ground",
-    "heightRange": [1.02, 1.82]
+    "heightRange": [1.07, 1.87]
    }
   },
   "reed-drowned": {
@@ -212,7 +237,7 @@
    "role": "A1",
    "look": [110, 74],
    "site": {
-    "xy": [95, 70.6],
+    "xy": [96, 70],
     "surfaceId": "ground",
     "heightRange": [1, 1.8]
    }
@@ -223,9 +248,9 @@
    "role": "A1",
    "look": [104, 72],
    "site": {
-    "xy": [86, 66],
+    "xy": [86, 66.6],
     "surfaceId": "ground",
-    "heightRange": [0.94, 1.74]
+    "heightRange": [0.95, 1.75]
    }
   },
   "isle-crow": {
@@ -234,7 +259,7 @@
    "role": "A1",
    "look": [110, 74],
    "site": {
-    "xy": [90, 64.6],
+    "xy": [90, 65],
     "surfaceId": "ground",
     "heightRange": [1, 1.8]
    }
@@ -247,7 +272,7 @@
    "site": {
     "xy": [52, 70],
     "surfaceId": "ground",
-    "heightRange": [3, 3.8]
+    "heightRange": [3.2, 4]
    }
   },
   "bank-human-b": {
@@ -256,9 +281,9 @@
    "role": "B1",
    "look": [80, 72],
    "site": {
-    "xy": [51, 77.6],
+    "xy": [52.4, 77.6],
     "surfaceId": "ground",
-    "heightRange": [3, 3.8]
+    "heightRange": [3.2, 4]
    }
   },
   "bank-shade": {
@@ -267,9 +292,9 @@
    "role": "B1",
    "look": [70, 66],
    "site": {
-    "xy": [48.6, 63.4],
+    "xy": [49, 63.6],
     "surfaceId": "ground",
-    "heightRange": [3, 3.8]
+    "heightRange": [3.2, 4]
    }
   },
   "bank-drowned": {
@@ -278,9 +303,9 @@
    "role": "B1",
    "look": [80, 70],
    "site": {
-    "xy": [60.4, 74.4],
+    "xy": [59.6, 73.8],
     "surfaceId": "ground",
-    "heightRange": [1.11, 1.91]
+    "heightRange": [1.4, 2.2]
    }
   },
   "stage-ghost": {
@@ -300,7 +325,7 @@
    "role": "B2",
    "look": [46, 60],
    "site": {
-    "xy": [36.4, 55],
+    "xy": [36, 55.4],
     "surfaceId": "ground",
     "heightRange": [0.95, 1.75]
    }
@@ -311,7 +336,7 @@
    "role": "X1",
    "look": [108, 52],
    "site": {
-    "xy": [115, 41],
+    "xy": [114, 38],
     "surfaceId": "ground",
     "heightRange": [1.2, 2]
    }
@@ -322,9 +347,9 @@
    "role": "X1",
    "look": [108, 52],
    "site": {
-    "xy": [118, 39.4],
+    "xy": [119, 36.6],
     "surfaceId": "ground",
-    "heightRange": [1.2, 2]
+    "heightRange": [1.18, 1.98]
    }
   }
  },
@@ -334,7 +359,7 @@
    "level": 21,
    "role": "S1",
    "site": {
-    "xy": [25, 57],
+    "xy": [27, 57],
     "surfaceId": "ground",
     "heightRange": [0.95, 1.75]
    }
@@ -344,7 +369,7 @@
    "level": 21,
    "role": "S1",
    "site": {
-    "xy": [41, 54.8],
+    "xy": [39, 57.4],
     "surfaceId": "ground",
     "heightRange": [0.95, 1.75]
    }
@@ -354,9 +379,9 @@
    "level": 21,
    "role": "S1",
    "site": {
-    "xy": [52, 60],
+    "xy": [50, 61.4],
     "surfaceId": "ground",
-    "heightRange": [3, 3.8]
+    "heightRange": [3.2, 4]
    }
   },
   "one/3": {
@@ -364,9 +389,9 @@
    "level": 21,
    "role": "S1",
    "site": {
-    "xy": [52.6, 75],
+    "xy": [53, 76],
     "surfaceId": "ground",
-    "heightRange": [3, 3.8]
+    "heightRange": [3.2, 4]
    }
   },
   "one/4": {
@@ -374,9 +399,9 @@
    "level": 21,
    "role": "S1",
    "site": {
-    "xy": [48, 58.4],
+    "xy": [47.6, 65.4],
     "surfaceId": "ground",
-    "heightRange": [3, 3.8]
+    "heightRange": [3.18, 3.98]
    }
   }
  },
@@ -384,14 +409,14 @@
  "triggerRadii": {},
  "sea": {
   "levels": {
-   "low": 0,
+   "low": -0.5,
    "full": 0.42
   },
   "start": "low"
  },
  "rest": {
   "locationId": "rest-act4-01",
-  "center": [151.4, 93],
-  "z": 6.6
+  "center": [168, 98],
+  "z": 9.6
  }
 }

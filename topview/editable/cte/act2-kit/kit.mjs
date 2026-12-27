@@ -7,6 +7,8 @@ import {fileURLToPath} from 'node:url';
 import * as form from './form.mjs';
 import {sculpt} from './land.mjs';
 import {guardOf,roofOf,galleryOf,tunnelOf,cragOf,outcropsOf,ease} from './rock.mjs';
+import {fencePath} from '../../../src/cte/boundaries.mjs';
+import {cliffsOf,reefsOf,skin} from './cliff.mjs';
 import {planter,sizeOf} from './plant.mjs';
 import {inspect} from './check.mjs';
 import {buildCtePacket,serializeCteMap,resolveCteHydrology,cteTerrainTopology,protectedGround,previewCteFlood} from '../../../src/cte/map.mjs';
@@ -27,7 +29,7 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
   const doodads=JSON.parse(fs.readFileSync(path.join(root,'topview/editable/terrain/doodads.json')));
   const plan={seed,play,grid:{...grid,cell},masses:[],trails:[],shelves:[],forms:[],caves:[],chasms:[],streams:[],pools:[],ponds:[],
     galleries:[],tunnels:[],bridges:[],pads:[],mounds:[],touches:[],calm:[],grain:cave?{relief:0,broken:1,swell:.9,rib:1.5,bed:.8,layer:2.4,dip:[.05,.03]}:{relief:8,swell:3.2,rib:1.25,bed:.62,layer:3.1,dip:[.03,.02]}};
-  const crags=[],autoCrags=[],raw=[],props=[],wild=[],hangs=[],locations=[],routes=[],painters=[],structures=[],missing=[],stood=[];
+  const crags=[],autoCrags=[],walls=[],reefs=[],raw=[],props=[],wild=[],hangs=[],locations=[],routes=[],painters=[],structures=[],missing=[],stood=[],fences=[];
   const story={anchors:{},actorSites:{},spawnSites:{},placements:{},triggerRadii:{},veils:[],bends:[],rest:null};
   let land;
   const dirty=()=>{if(land)throw Error('높이를 읽은 뒤에는 지형을 바꿀 수 없습니다. ground()를 뒤로 옮기세요.');};
@@ -70,7 +72,13 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
       const za=start[2]??(Array.isArray(z)?z[0]:z),zb=end[2]??(Array.isArray(z)?z[1]:z);if(![za,zb].every(Number.isFinite))throw Error(id+': 다리 두 끝의 높이를 적으세요.');
       width??=bridgeWidth[style];plan.bridges.push({id,start:start.slice(0,2),end:end.slice(0,2),z:[za,zb],width});
       structures.push({id,kind:'bridge',style,start:start.slice(0,2),end:end.slice(0,2),width,deckLift:.025,...(style==='timber'&&{strength:.7}),...o});return k;},
+    /** A wall along the ground: 'drystone' (1.24 m), 'fieldstone' (knee high), 'brush'. gaps: metres along it left open. Shots break it. */
+    wall(id,points,{style='drystone',curve=true,gaps=[]}={}){dirty();(plan.berms??=[]).push(form.curve(points,.5));fences.push({id,style,curve,points,gaps,surfaceId:'ground'});return k;},
     crag(id,at,half,o={}){crags.push({id,at,half,...o});return k;},
+    /** Real rock in front of every steep wall found at these heights. See cliff.mjs. */
+    cliffs(id,o){walls.push({id,...o});return k;},
+    /** Low scarps of bedrock through flat ground: {strike, gap, size, where, keep}. See cliff.mjs. */
+    reefs(id,o={}){reefs.push({id,...o});return k;},
     outcrops(o={}){autoCrags.push(o);return k;},
     body(b){raw.push(b);return k;},
     /** Last word on every height: (x,y,z,{way,wet,deep}) -> z. */
@@ -102,6 +110,12 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
     /** A place that draws shots toward it. `vanish:{skill,r,z}` takes the first such shot, once, and pays it back. */
     bend(id,at,{r=12,z=[0,12],pull=40,vanish}={}){story.bends.push({id,at,r,z,pull});if(vanish)story.vanish={at,z,...vanish};return k;},
     veil(id,a,b,{z,half=1.6,pull=60,until,drift}={}){story.veils.push({id,a,b,z,half,pull,...(drift&&{drift}),...(until&&{until})});return k;},
+    /** A web of tidal creeks cut into low ground: see creeks() in form.mjs. `bank`: how far the mud slopes, `levee`: how much higher the ground lies along them. */
+    creeks(id,mains,{bank=2.6,levee=.35,keep=.3,...o}={}){dirty();const web=form.creeks(mains,{seed:seed+seedOf(id)%997,...o});plan.touches.push((x,y,z,q)=>{
+      const n=web(x,y);if(n.d>bank+3||z>4)return z;const off=smooth(q.way,keep*.4,keep+1.1),b=bank*(.35+.4*Math.min(1.6,n.size))+(fbm(x*.33,y*.33,2,seed+401)-.5)*.9;
+      const lip=levee*smooth(n.d,b*.5,b)*(1-smooth(n.d,b,b+3))*Math.min(1,n.size*.5);
+      const cut=n.d<0?n.bed+.18*(1+n.d/Math.max(.3,n.size)):lerp(n.bed+.18,Math.max(z,n.bed+.18),smooth(n.d/b,0,1)**.8);
+      return lerp(z,Math.min(z+lip,n.d<b?cut:z+lip),off);});return k;},
     /** The sea: named levels of its tide (`levels`), the one it starts with, hollows it cannot reach (`dry`:[[x,y,r]]).
      * `open`: bearing of the horizon in degrees (0 east, 90 south) and half its width; land beyond the map sinks there. */
     sea({levels,start=Object.keys(levels)[0],dry,open=[90,90]}){dirty();plan.sea=story.sea={levels,start,...(dry&&{dry})};plan.seaOpen=open;return k;},
@@ -155,9 +169,17 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
     const fixed=props.map(({reach,roof,...e})=>({...e}));
     const start=point(story.placements['p-archer']??'start');
     if(start)fixed.unshift({id:'p-archer',kind:'unit',asset:'seolo',team:'player',x:round(start[0]),y:round(start[1]),surfaceId:'ground',radius:.1867,rotation:0});
+    // A wall stops where the ground will not carry it, and where a way goes through.
+    const lanes=plan.trails.map(t=>({half:t.half??1.4,line:form.curve(t.points,.6)}));
+    for(const f of fences){const {points:pts,sums,length}=fencePath({...f,gaps:[]}),bad=[];
+      for(let m=0;m<=length;m+=.2){let i=1;while(i<pts.length-1&&sums[i]<m)i++;const t=(m-sums[i-1])/(sums[i]-sums[i-1]),a=pts[i-1],b=pts[i],x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,l=Math.hypot(b[0]-a[0],b[1]-a[1]),dx=(b[0]-a[0])/l,dy=(b[1]-a[1])/l,z=land.at(x,y),side=[-.34,.34].map(k=>Math.abs(land.at(x-dy*k,y+dx*k)-z)),on=[-.3,.3].map(k=>Math.abs(land.at(x+dx*k,y+dy*k)-z));
+        if(Math.max(...side)>.22||Math.max(...on)>.27||Math.hypot(Math.max(...side)/.34,Math.max(...on)/.3)>1.1||land.sample(land.wet,x,y)<.4||lanes.some(t=>form.nearest(t.line,x,y).d<t.half+.15))bad.push([Math.max(0,m-.45),Math.min(length,m+.45)]);}
+      const all=[...(f.gaps??[]),...bad].sort((a,b)=>a[0]-b[0]),out=[];for(const g of all){const e=out.at(-1);if(e&&g[0]<=e[1]+.9)e[1]=Math.max(e[1],g[1]);else out.push([...g]);}
+      f.gaps=out.map(g=>g.map(round)).map(([a,b])=>[a<.9?0:a,b>length-.9?Math.floor(length*1000)/1000:b]);const lost=out.reduce((n,g)=>n+g[1]-g[0],0);if(lost>length*.6)log(`담 ${f.id}: ${length.toFixed(1)} m 가운데 ${(length-lost).toFixed(1)} m만 섰습니다`);if(lost>length-1)f.drop=true;}
+    fences.splice(0,Infinity,...fences.filter(f=>!f.drop));
     let map={schemaVersion:1,mapId,grid,playBounds:play,environment:environmentRow,waterPolicy:'depth',
       hydrology:{mode:'auto',autoBasins:false,flowVersion:2,limitFlowHead:true},
-      terrain:materials(),terrainBodies:[],water:[],structures,entities:fixed,locations,campaign:{stage,mode:'campaign'}};
+      terrain:materials(),terrainBodies:[],water:[],structures,...(fences.length&&{fences}),entities:fixed,locations,campaign:{stage,mode:'campaign'}};
     for(const p of plan.pools)map.water.push({id:p.id,level:p.level,flow:p.flow,seed:{x:p.at[0],y:p.at[1]},cells:land.pools[p.id]});
     for(const p of plan.ponds){
       // The flood starts from the deepest place under the pond.
@@ -173,12 +195,14 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
     const rows=[...crags,...autoCrags.flatMap(o=>outcropsOf(o,land,seed))].map(c=>({material:cave?'limestone-dry':undefined,...c}));
     const locked=protectedGround(map,cteTerrainTopology(map),flow,doodads),held=Uint8Array.from(locked,Number),soft=Uint8Array.from(held);
     for(let j=0;j<land.h;j++)for(let i=0;i<land.w;i++)if(land.sample(land.way,land.X(i+.5),land.Y(j+.5))<.35)soft[j*land.w+i]=1;
+    for(const f of fences)for(const [x,y] of form.curve(f.points,.4))for(const [a,b] of [[0,0],[.5,0],[-.5,0],[0,.5],[0,-.5]]){const q=land.w*Math.floor((y+b-land.oy)/land.cell)+Math.floor((x+a-land.ox)/land.cell);if(q>=0&&q<held.length)held[q]=soft[q]=1;}
     // Lowest height rock may hang to over ground that must stay clear, and over every way.
     const guard=guardOf(soft,held,land);
     // The ceiling lifts over what was built under it. `roof:false` on a prop lets the rock close on it.
     plan.tall=props.filter(p=>p.roof!==false).map(p=>({p,s:sizeOf(p.asset,doodads)})).filter(({p,s})=>s.tall*(p.scale??1)>2.2).map(({p,s})=>[p.x,p.y,s.r*(p.scale??1),(p.z??land.at(p.x,p.y))+s.tall*(p.scale??1)+.7]);
     const shells=[...plan.caves.filter(c=>c.roof).flatMap(c=>roofOf(c,land,seed,plan,guard)),...plan.galleries.map(g=>galleryOf(g,land,seed)),...plan.tunnels.map(t=>tunnelOf(t,land,seed,guard))];
-    const solid=ease(shells.concat(raw),held,land,log),loose=ease(rows.map(c=>cragOf(c,land)),soft,land,log);
+    const made=walls.map(o=>cliffsOf(o,land,soft,held,seed,log));plan.fallen=made.flatMap(m=>m.rocks);plan.feet=made.flatMap(m=>m.feet);
+    const solid=ease(shells.concat(raw,made.flatMap(m=>m.bodies),reefs.flatMap(o=>{const parts=reefsOf(o,land,held,seed);if(!parts.length)log(`! ${o.id}: 드러날 바닥이 없습니다.`);return parts.length?[skin(o.id,parts,{})]:[];})),held,land,log),loose=ease(rows.map(c=>cragOf(c,land)),soft,land,log);
     map.terrainBodies=[...solid.bodies,...loose.bodies];
     if(map.terrainBodies.length>32)throw Error(`바위 몸체 ${map.terrainBodies.length}개. 32개까지입니다.`);
     const onRock=(x,y,r)=>solid.onRock(x,y,r)||loose.onRock(x,y,r);

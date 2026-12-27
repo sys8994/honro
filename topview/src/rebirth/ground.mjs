@@ -468,9 +468,10 @@ function groundShader(shader,uniforms,kind){
       Patch rock=rbSides(4.,.34,.9);
       Patch large=rbSides(4.,.085,.8);
       rbStack=vec4(rock.c.rgb*mix(vec3(1.),large.c.rgb*6.2,.55),rock.c.a);rbTilt=rock.n+large.n*.7;rbRough=.88;
-      float ledge=smoothstep(.34,.80,rbN.y+(rock.c.a-.5)*.45+(broad-.5)*.3);
+      if(rbSlate.w>0.)rbStack.rgb=rbFace*mix(.55,1.55,rock.c.a)*mix(.7,1.25,large.c.a);
+      float ledge=smoothstep(.34,.80,rbN.y+(rock.c.a-.5)*.45+(broad-.5)*.3)*mix(1.,smoothstep(.40,.60,mid*.6+broad*.4),rbSlate.w);
       if(ledge*.85>rbEmpty)rbLay(rbTop(5.,.30,.8,far_),ledge*.85,.95);
-      float earth=smoothstep(.80,.97,rbN.y+(rock.c.a-.5)*.2)*smoothstep(.42,.60,mid)*.8;
+      float earth=smoothstep(.80,.97,rbN.y+(rock.c.a-.5)*.2)*smoothstep(.42,.60,mid)*mix(.8,.8*smoothstep(.44,.62,rock.c.a*.5+broad*.5),rbSlate.w);
       if(earth>rbEmpty)rbLay(rbTop(0.,.62,.7,far_),earth,.96);
       rbOpen=1.;
       `:`

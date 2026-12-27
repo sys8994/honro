@@ -174,7 +174,7 @@
   "stack": {
    "xy": [85, 98],
    "surfaceId": "ground",
-   "heightRange": [21.61, 22.41]
+   "heightRange": [21.6, 22.4]
   },
   "trace-beacon": {
    "xy": [86.6, 98],
@@ -184,7 +184,7 @@
   "trace-pool": {
    "xy": [139.6, 76.8],
    "surfaceId": "ground",
-   "heightRange": [1.6, 2.4]
+   "heightRange": [1.59, 2.39]
   },
   "trace-wreck": {
    "xy": [45.6, 68.4],
@@ -209,12 +209,12 @@
   "trace-knot": {
    "xy": [96.4, 71.6],
    "surfaceId": "ground",
-   "heightRange": [2.1, 2.9]
+   "heightRange": [1.88, 2.68]
   },
   "sea": {
-   "xy": [110, 90],
+   "xy": [120, 100],
    "surfaceId": "ground",
-   "heightRange": [-5.03, -4.22]
+   "heightRange": [-6.62, -5.82]
   }
  },
  "placements": {
@@ -229,7 +229,7 @@
    "site": {
     "xy": [127, 65.6],
     "surfaceId": "ground",
-    "heightRange": [2.12, 2.92]
+    "heightRange": [2.1, 2.9]
    }
   },
   "shelf-crab-b": {
@@ -251,7 +251,7 @@
    "site": {
     "xy": [118, 65.4],
     "surfaceId": "ground",
-    "heightRange": [2.1, 2.9]
+    "heightRange": [2.09, 2.89]
    }
   },
   "shelf-crow": {
@@ -262,7 +262,7 @@
    "site": {
     "xy": [131, 69],
     "surfaceId": "ground",
-    "heightRange": [2.05, 2.85]
+    "heightRange": [1.99, 2.79]
    }
   },
   "shelf-crow-b": {
@@ -273,7 +273,7 @@
    "site": {
     "xy": [112, 64.6],
     "surfaceId": "ground",
-    "heightRange": [2.1, 2.9]
+    "heightRange": [2.08, 2.88]
    }
   },
   "ledge-human": {
@@ -317,7 +317,7 @@
    "site": {
     "xy": [103.4, 63],
     "surfaceId": "ground",
-    "heightRange": [2.1, 2.9]
+    "heightRange": [1.92, 2.72]
    }
   },
   "arch-crab": {
@@ -350,7 +350,7 @@
    "site": {
     "xy": [82, 71.4],
     "surfaceId": "ground",
-    "heightRange": [2.1, 2.9]
+    "heightRange": [2.08, 2.88]
    }
   },
   "arch-drowned": {
@@ -361,7 +361,7 @@
    "site": {
     "xy": [78, 69.4],
     "surfaceId": "ground",
-    "heightRange": [2.1, 2.9]
+    "heightRange": [2.08, 2.88]
    }
   },
   "top-crow": {
@@ -467,7 +467,7 @@
    "site": {
     "xy": [53, 62.4],
     "surfaceId": "ground",
-    "heightRange": [2.1, 2.9]
+    "heightRange": [2.11, 2.91]
    }
   },
   "slip/4": {

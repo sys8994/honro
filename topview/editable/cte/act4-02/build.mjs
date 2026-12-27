@@ -9,46 +9,73 @@ const k=chapter({stage:32,title:'빈 포구',size:[164,128],play:[8,10,150,118],
   'yard-guard':keep('yard',14),'yard-human':keep('yard',13),'yard-shade':keep('lane',14),'yard-ghost':keep('yard',14),'slip-human':wait(11),'slip-drowned':wait(11),'slip-lantern':wait(12)}}});
 
 k.sea({levels:{mid:0},start:'mid',open:[48,100]});
-k.mass([[0,0,15],[40,0,20],[82,0,22],[124,0,17],[164,0,5],[0,30,10],[164,30,-2],[0,60,5.6],[30,60,2.4],[134,60,-1.6],[164,58,-3.2],[0,86,2.6],[164,84,-3.4],[74,74,-2.5],[50,74,-2.3],[112,74,-2.7],[0,110,-2],[40,108,-3.2],[90,110,-3.6],[140,110,-3.4],[0,128,-3.6],[80,128,-4],[164,128,-4]]);
+k.mass([[0,0,15],[40,0,20],[82,0,22],[124,0,19],[164,0,16],[0,30,10],[146,14,15],[150,26,13.6],[164,22,10],[160,40,-2.6],[164,32,-1.6],[0,60,5.6],[30,60,2.4],[134,60,-1.6],[164,58,-3.2],[0,86,2.6],[164,84,-3.4],[74,74,-2.5],[50,74,-2.3],[112,74,-2.7],[0,110,-2],[40,108,-3.2],[90,110,-3.6],[140,110,-3.4],[0,128,-3.6],[80,128,-4],[164,128,-4]]);
 k.grain({relief:1.1,swell:.9,rib:.5,bed:.3});
 k.shelf('mole',[134,92,1.6],{shape:[{line:[[137,92,3.6],[112,95,3.2],[84,94.6,3.2],[56,91,3.2],[36,84,3.8]]}],lip:2.4,exact:true});
 k.shelf('west',[24,72,1.8],{shape:[{line:[[33,82,4],[24,73,5.4],[25,62,4.8]]}],lip:5});
 k.shelf('quay',[70,57,1.7],{shape:[{line:[[32,59,4.2],[56,57,4.8],[84,56.6,4.8],[108,58,4]]}],lip:1.9,exact:true});
-k.shelf('yard',[66,38.8,3.3],{half:[14,10],lip:3}).shelf('terrace',[34,35,6],{half:[12,8],lip:3.4}).shelf('upper',[99,30,7],{half:[10.5,8],lip:3.6}).shelf('brow',[122,24,11.6],{r:5.4,lip:5});
+k.shelf('yard',[67.4,38.8,3.3],{half:[15.2,10],lip:3}).shelf('terrace',[31,35,6],{half:[15,8],lip:3.4}).shelf('upper',[98.6,30,7],{half:[11.4,8],lip:3.6}).shelf('pad-l',[76,51.6,2.2],{half:[5.4,3.8],lip:2.4}).shelf('brow',[122,24,11.6],{r:5.4,lip:5});
 k.shelf('slip',[127,50,1.2],{shape:[{line:[[121,48,6],[128,43,7.6],[131,51,5.4]]}],lip:5});
 k.shelf('pad-e',[90,48,2.4],{half:[6.6,4.8],lip:2.6}).shelf('pad-f',[45.4,49.4,2.4],{half:[5.6,4.6],lip:2.6});
+// The headland past the slip, the sacred knoll over the roofs, the rock under the mole, the beach where boats are laid up.
+k.shelf('head',[146,24,13],{r:4.4,lip:5}).shelf('shrine',[58,14.6,15],{shape:[{line:[[53,15,4],[62,14,4.6]]}],lip:4}).shelf('pools',[98,103.4,.62],{shape:[{line:[[88,103,2.6],[98,104,3.6],[108,103,2.6]]}],lip:3}).shelf('beach',[13,82,1.2],{shape:[{line:[[12,76,3],[14,88,3.4]]}],lip:7}).shelf('plot',[78,24.4,8.4],{half:[7,4],lip:3}).shelf('perch',[8.6,37,10.6],{r:2.6,lip:4});
+k.trail('head-way',[[126.4,24.4,11.7],[134,22.6,12.6],[141,23.6,13]],{half:1.2,shoulder:2}).trail('head-down',[[148,27.6,12.8],[150.6,33,8.4],[146.6,38,4.6],[140,42,1.7],[134.6,45.6,1.2]],{half:1.2,shoulder:1.6});
+k.trail('shrine-way',[[32.4,30,6],[33,24.6,8],[40,20,11],[48,16.6,14.4]],{half:1.2,shoulder:1.8}).trail('shrine-plot',[[64.6,16.4,14.8],[73,16.6,12.6],[80,18.6,10.6],[79.6,23,8.6]],{half:1.1,shoulder:1.6}).trail('plot-lane',[[84,27,8.2],[90.4,29.6,7]],{half:1.2,shoulder:1.4});
+k.trail('pool-steps',[[99.6,96,1.6],[99.4,99.6,.9],[99,102,.62]],{half:1.2,shoulder:.8}).trail('beach-way',[[22,76.4,1.8],[17,79,1.3]],{half:1.6}).trail('perch-way',[[14,47,7],[10.6,42.4,9],[9,39.4,10.4]],{half:1.1,shoulder:1.6});
 k.trail('west-way',[[36,84,1.6],[27,74,1.8],[27,64,1.8],[36,59,1.7]],{half:2.6,paved:true});
-k.trail('main-steps',[[66,56,1.7],[66,49,3],[66,45,3.3]],{half:2.8,paved:true}).trail('west-lane',[[56,42,3.3],[48,41,4.7],[42,39.4,6]],{half:1.8,paved:true}).trail('east-lane',[[78,41.4,3.3],[84.4,39,4.9],[91,36,7]],{half:1.8,paved:true});
-k.trail('brow-lane',[[101,32,7],[108,29.6,8.8],[116,26.4,11.2]],{half:1.5}).trail('slip-way',[[107,57.4,1.7],[114,54,1.5],[121,50,1.2]],{half:2}).trail('back-lane',[[99,37,7],[104,43,4.6],[108,50,2.6],[108,55,1.7]],{half:1.5});
+k.trail('main-steps',[[66,56,1.7],[66,49,3],[66,45,3.3]],{half:2.8,paved:true}).trail('west-lane',[[56,42,3.3],[48,41,4.7],[42,39.4,6]],{half:1.8,paved:true}).trail('east-lane',[[78,41.8,3.3],[82,40.6,3.5],[88,38.6,5.6],[93,36,7]],{half:1.8,paved:true});
+k.trail('brow-lane',[[104,31,7],[107,30.6,7.2],[113,28.6,9.2],[119,26,11.4]],{half:1.5}).trail('slip-way',[[107,57.4,1.7],[114,54,1.5],[121,50,1.2]],{half:2}).trail('back-lane',[[99,37,7],[104,43,4.6],[108,50,2.6],[108,55,1.7]],{half:1.5});
 k.trail('leave',[[30,38,6],[22,42,6.4],[14,50,6.8]],{half:2,paved:true}).trail('leave-low',[[24,64,1.8],[19,57,4],[16,51,6.4]],{half:1.8});
 k.paint((x,y,q,m)=>q.z<1.05&&q.slope<30?'dirt':q.slope<24&&q.way<1.2?'path':m==='rock'&&q.slope<34?'grass':m);
 
-// The old crossing: two wharves that no longer meet.
-for(const [i,y] of [87.8,81.4].entries())k.work('pier-s'+i,[74,y],1.55,{deck:[i?'act4-wharf-end':'act4-wharf']},{face:[74,40],floor:true,part:'pier-s'});
-for(const [i,y] of [66,72.4].entries())k.work('pier-n'+i,[74,y],1.62,{deck:[i?'act4-wharf-end':'act4-wharf']},{face:[74,120],floor:true,part:'pier-n'});
-for(const [i,y] of [66.4,72.8].entries())k.work('pier-e'+i,[98,y],1.6,{deck:[i?'act4-wharf-end':'act4-wharf']},{face:[98,120],floor:true,part:'pier-e'});
-for(const [id,a,x,y,to] of [['boat-a','act4-fisher',69.4,79,[66,60]],['boat-b','act4-fisher',102.6,71,[104,50]],['boat-c','act4-fisher',50,67,[70,68]],['boat-d','act4-fisher-sail',88,84,[60,86]],['boat-e','act4-fisher',116,84,[100,80]]])k.work(id,[x,y],.05,{hull:[a]},{part:id,face:to,stand:true});
-k.work('seat-steps-a',[60.4,63.4],.2,{deck:['act4-step-a']},{part:'seat-a',face:[60,40],stand:true});
+k.cliffs('head-rock',{levels:[2.2,6.6,10.6],bed:.86,joint:3.4,bold:1.5,crown:1,talus:.8,gaps:[[150.6,33,4],[146.6,38,4],[140,42,4]],where:(x,y)=>x>132&&y<52,needles:[
+  {at:[159,46],r:3.2,top:6.4,long:1.4,yaw:30},{at:[152.6,50.4],r:2.2,top:3.4,long:1.5,yaw:10},{at:[161,54],r:1.7,top:1.6,long:1.6},{at:[158,37],r:2.4,top:5.2,long:1.3,yaw:-30}]});
+k.reefs('ribs',{strike:12,gap:3.4,size:[.5,.9],where:(x,y)=>y>100&&y<112&&x>30&&x<138||x>134&&y>44&&y<66});
+// Boats lie behind a wall that has been mended every spring: big stone laid wet, both faces.
+{const row=(id,line,face)=>{const pts=form.curve(line,.2);let m=0,n=0;for(let i=1;i<pts.length;i++){m+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);if(m<4.02)continue;m=0;const a=pts[Math.max(0,i-9)],b=pts[Math.min(pts.length-1,i+9)],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);const [x,y]=pts[i];k.work(id+'-'+n,[+x.toFixed(2),+y.toFixed(2)],id==='quay-f'?1.62:1.5,{stone:[n%2?'act4-seawall-b':'act4-seawall']},{part:'seawall',face:[x-dy/l*face*9,y+dx/l*face*9],floor:true,calm:.01});n++;}};
+  row('mole-in',[[132,88],[112,90.8],[84,90.4],[57,86.8],[41,80.2]],1);row('mole-out',[[132,96.6],[112,99.2],[86,98.8],[56,95.2]],-1);row('quay-f',[[36,64],[56,62.9],[84,62.5],[108,63.1]],-1);}
 
+// The old crossing: two wharves that no longer meet.
+for(const [i,y] of [87.8,81.4].entries())k.work('pier-s'+i,[74,y],1.55,{deck:[i?'act4-wharf-end':'act4-wharf']},{face:[74,40],floor:true,part:'seawall'});
+for(const [i,y] of [66,72.4].entries())k.work('pier-n'+i,[74,y],1.62,{deck:[i?'act4-wharf-end':'act4-wharf']},{face:[74,120],floor:true,part:'seawall'});
+for(const [i,y] of [66.4,72.8].entries())k.work('pier-e'+i,[98,y],1.6,{deck:[i?'act4-wharf-end':'act4-wharf']},{face:[98,120],floor:true,part:'seawall'});
+for(const [id,a,x,y,to] of [['boat-a','act4-fisher',69.4,79,[66,60]],['boat-b','act4-fisher',102.6,71,[104,50]],['boat-c','act4-fisher',50,67,[70,68]],['boat-d','act4-fisher-sail',88,84,[60,86]],['boat-e','act4-fisher',116,84,[100,80]]])k.work(id,[x,y],.05,{hull:[a]},{part:id,face:to,stand:true});
+k.work('seat-steps-a',[60.4,65],.2,{deck:['act4-step-a']},{part:'seat-a',face:[60,40],stand:true});
+
+// The town: every yard has its wall, and the walls make the lanes.
+k.wall('yard-w1',[[52.8,33],[52.2,40.6]]).wall('yard-w2',[[52.6,31.2],[64,30.6]],{curve:false}).wall('yard-w3',[[75.6,33],[75.4,38.4]]).wall('yard-w4',[[62.6,46.8],[52.4,46.4],[51.6,44.2]]).wall('yard-w5',[[69.6,46.8],[82,46.4],[86,44]]);
+k.wall('terr-1',[[22,42.4],[31,42.8],[40,42.6]],{gaps:[[8,10.8]]}).wall('terr-2',[[31.6,28],[31.6,36.4]],{curve:false,gaps:[[2,4]]}).wall('terr-3',[[43.4,28.4],[45.8,31],[45.8,36]]).wall('upper-1',[[89.6,37.4],[96,37.6]],{curve:false}).wall('upper-2',[[102,37.4],[109,36.6],[109.4,27]]).wall('upper-3',[[98.4,24.4],[98.2,31]],{curve:false});
+k.wall('plot-1',[[71.4,29],[85,29.2]],{style:'fieldstone',curve:false,gaps:[[6,7.6]]}).wall('plot-2',[[71.2,23],[71.2,28.8]],{style:'fieldstone',curve:false,gaps:[[0,1.6]]}).wall('shrine-1',[[51,18.4],[58,18.8],[65.6,17.8]],{gaps:[[5.6,8.4]]}).wall('low-1',[[84,44.4],[84,51.6],[96,51.8]],{gaps:[[8.2,10.6]]}).wall('low-2',[[40,46],[39.6,53.4],[50.6,53.6]],{gaps:[[9,11.6]]});
+// Kale and radish still in the rows on the plot; the shrine; what children left; whoever laid up boats on the beach.
+k.sow('stubble',{poly:[[72.6,23.6],[84,23.6],[84,28.2],[72.6,28.2]]},{poly:[[23,37.2],[30.6,37.2],[30.6,41.6],[23,41.6]]}).sow('buckwheat',{poly:[[100.6,33.6],[107.6,33.4],[107.8,35.8],[100.6,36.4]]});
+k.prop('shrine-house','shrine',[56,12.6],{face:[57,30]}).prop('shrine-tree','naru-pine',[63,12.4],{scale:1.4}).prop('shrine-stones','spirit_cairn',[51.6,14.4],{}).prop('shrine-pole','jangseung-worn',[46.4,17.2],{face:[40,26]}).prop('shrine-pole-b','jangseung-quiet',[45,18.8],{face:[40,26]}).prop('shrine-gift','act2-offerings',[57,15.6],{yaw:180});
+k.prop('house-h','act4-port-house-b-dark',[106,33],{face:[96,36],scale:.8}).prop('house-j','act4-port-ruin',[45,50],{face:[45,70],scale:.9});
+k.prop('persimmon-a','persimmon_tree',[60.4,39.2]).prop('persimmon-b','persimmon_tree',[41.4,30.4],{scale:.9}).prop('persimmon-c','persimmon_tree',[93.6,31.6],{scale:.85}).prop('wash-a','wash_line',[60.6,41.4],{yaw:80}).prop('wash-b','wash_line',[29.6,34.6],{yaw:4}).prop('wood-a','firewood-stack',[54,43.6],{yaw:90}).prop('wood-b','firewood-stack',[101.6,30.6],{yaw:80}).prop('jar-e','jar_stand',[41.6,34],{yaw:-90}).prop('jar-f','jar_stand',[96.4,48.6],{yaw:-60});
+k.prop('beach-a','boat_keel',[11,79],{yaw:30}).prop('beach-b','boat_keel',[14.6,87.6],{yaw:70}).prop('beach-c','act4-bones',[9.4,90.6],{yaw:-15,scale:.72}).prop('beach-net','net_rack',[17,83.4],{yaw:100}).prop('beach-lamp','act4-sea-lamp',[17.6,77]);
+k.prop('perch-seat','act2-small-buddhas-rough',[7.6,35.6],{face:[14,44]}).prop('perch-pine','act2-cliff-pine-b',[6.4,38.4],{scale:.9}).prop('head-cairn','act2-cairn',[148.6,22.6]).prop('head-signal','act4-signal',[145,21.2]).prop('head-pine','act2-cliff-pine-a',[150.4,24.6],{face:[162,30],scale:1.1}).prop('pool-basket','cargo_basket',[104.4,102.8]).prop('pool-post','act4-knot-mark',[90,102.2],{yaw:20});
+k.prop('play-birds','act3-sotdae-small',[100.6,38.6],{yaw:20}).prop('play-shoe','act2-straw-shoe',[99.4,39],{yaw:60});
+k.scatter({id:'shore',of:{'act2-pond-stone-a':2,'act2-pond-stone-c':2,rock_small:2},step:3.4,scale:[.5,1.2],slope:[0,38],way:[.8,60],limit:60,density:(x,y,a)=>a.z<1.5&&(y>98||x<20||x>120)?.6:0});
+k.scatter({id:'windbreak',of:{'act2-cliff-pine-a':1,'act2-cliff-pine-b':2},step:4.2,scale:[.8,1.2],slope:[0,44],way:[2.6,60],limit:16,density:(x,y,a)=>x<24&&y>44&&y<74&&a.z>1.6||x>132&&a.z>9?.7:0});
+
+k.prop('house-k','act4-port-house-dark',[78.4,36],{face:[74,48],scale:.8}).prop('house-l','act4-port-house-dark',[76.6,51],{face:[78,70],scale:.86}).prop('house-n','act4-port-house-dark',[19,31.6],{face:[24,44],scale:.9});
 // Houses with their doors shut. One of them is not empty.
 k.prop('home','act4-port-house',[70,33.6],{face:[70,60]}).prop('house-a','act4-port-house-dark',[58,35.4],{face:[59,60]}).prop('house-b','act4-port-house-b-dark',[36,30.6],{face:[37,60]}).prop('house-c','act4-port-house-dark',[94,26],{face:[92,60]}).prop('house-d','act4-port-ruin',[102.4,25.4],{face:[100,60]}).prop('house-e','act4-port-house-b-dark',[90,48],{face:[90,80]}).prop('house-g','act4-port-house-dark',[27,31.4],{face:[28,60]});
 k.prop('boathouse','act4-boathouse',[128,43],{face:[127,64]}).prop('new-hull','act4-bones',[128,51.4],{face:[128,80]}).prop('tools','act2-tools',[122.4,47.4],{yaw:40});
-k.prop('well','act2-well',[58,45],{}).prop('jars-a','act2-jars',[76,36],{yaw:20}).prop('jars-b','act2-jars',[63.2,34],{yaw:-30}).prop('jars-c','act2-jars',[21,35],{yaw:60}).prop('rack-a','act4-net-rack',[52,53.6],{yaw:4}).prop('rack-b','act4-net-rack',[92,52.8],{yaw:-3}).prop('rack-c','act4-net-rack',[101,52.6],{yaw:3}).prop('rack-d','act4-net-rack',[120,97],{yaw:-8}).prop('fish','act2-drying-rack',[42,55],{yaw:8});
-k.prop('heap-a','act4-net-heap',[88,59],{yaw:30}).prop('heap-b','act4-net-heap',[106,94],{yaw:80}).prop('anchor-a','act4-anchor',[64.4,60],{yaw:40}).prop('anchor-b','act4-anchor',[92,96],{yaw:-60}).prop('goods-a','act3-goods-a',[80,54.4],{yaw:12}).prop('goods-b','act3-goods-b',[58,55],{yaw:-20});
-k.prop('cloth-a','act2-drying-rack',[104.6,61],{yaw:4}).prop('jars-q','act2-jars',[54.4,60.2],{yaw:50}).prop('heap-c','act4-net-heap',[47,60.6],{yaw:-20}).prop('goods-c','act3-goods-b',[36.4,61.6],{yaw:70}).prop('jars-d','act2-jars',[87,90.6],{yaw:10}).prop('goods-d','act3-goods-a',[124,90.4],{yaw:-30});
+k.prop('well','act2-well',[57.4,43.6],{}).prop('jars-a','act2-jars',[75,41],{yaw:20}).prop('jars-b','act2-jars',[63.2,34],{yaw:-30}).prop('jars-c','act2-jars',[24,40.4],{yaw:60}).prop('rack-a','act4-net-rack',[52,53.6],{yaw:4}).prop('rack-b','act4-net-rack',[92,52.8],{yaw:-3}).prop('rack-c','act4-net-rack',[101,52.6],{yaw:3}).prop('rack-d','act4-net-rack',[121,95.6],{yaw:-8}).prop('fish','act2-drying-rack',[42,55],{yaw:8});
+k.prop('heap-a','act4-net-heap',[88,59],{yaw:30}).prop('heap-b','act4-net-heap',[107,95],{yaw:80}).prop('anchor-a','act4-anchor',[64.4,60],{yaw:40}).prop('anchor-b','act4-anchor',[94,96],{yaw:-60}).prop('goods-a','act3-goods-a',[70.6,54],{yaw:12}).prop('goods-b','act3-goods-b',[58,55],{yaw:-20});
+k.prop('cloth-a','act2-drying-rack',[104.6,61],{yaw:4}).prop('jars-q','act2-jars',[54.4,60.2],{yaw:50}).prop('heap-c','act4-net-heap',[47,60.6],{yaw:-20}).prop('goods-c','act3-goods-b',[36.4,61.6],{yaw:70}).prop('jars-d','act2-jars',[87,93],{yaw:10}).prop('goods-d','act3-goods-a',[124,93.4],{yaw:-30});
 k.prop('mole-lamp','act4-sea-lamp',[139.4,91],{scale:1.5}).prop('quay-lamp','act4-sea-lamp',[70.4,59.6]).prop('yard-tree','naru-pine',[53.6,37.4],{scale:1.15}).prop('brow-pine','act2-cliff-pine-a',[127,20.6],{scale:1.1,face:[150,60]});
 k.prop('small-mound','act3-mound-low',[122.4,22],{}).prop('small-bird','act3-sotdae-small',[124.6,23.4],{face:[150,40]}).prop('shoe','act2-straw-shoe',[121,24],{yaw:30});
 for(const [i,[x,y]] of [[62,30.4],[64.6,29.8],[67.4,29.4],[73,29.2],[76,29.6]].entries())k.prop('bird-'+i,i%2?'act3-sotdae-a':'act3-sotdae-b',[x,y],{face:[150,50]});
 for(const [i,x] of [40,50,60,74,84,94].entries())k.prop('post-'+i,'act3-stake',[x,61],{face:[x,90]});
 for(const [i,[x,y]] of [[129,94.2],[100,97.4],[66,92.6],[47,87.2]].entries())k.prop('mole-post-'+i,'act3-stake',[x,y],{face:[x,120]});
-for(const [i,[x,y,yaw]] of [[50.6,44.4,90],[81,42.6,85],[30.6,42.8,0],[41,43.4,8]].entries())k.prop('wall-'+i,i%2?'act3-yard-wall-b':'act3-yard-wall',[x,y],{yaw});
 for(let i=0;i<9;i++)k.crag('mole-rock-'+i,[44+i*11.6,98.4+Math.sin(i*2.3)*1.1],[1.6+i%3*.3,1.3,1.1],{kind:'shelf',yaw:i*47%180});
 k.scatter({id:'pine',of:{pine_a:50,pine_b:50},step:4.4,scale:[.85,1.35],slope:[0,46],way:[4.4,60],limit:60,density:(x,y,a)=>a.z>8.5?.62:0});
 k.sow('reed',{poly:[[0,64],[22,64],[34,96],[0,110]],between:[.2,1.5],patch:.36});
 k.brush({density:.55}).scree({density:.4});
 
 k.anchors({start:[133,92.6],mole:[112,95],'mole-mid':[92,94.6],'mole-foot':[52,90],west:[25,70],quay:[62,57.4],'quay-east':[96,57.4],yard:[66,42.6],lane:[91.6,35],door:[70,38.4],inside:[70,37.6],well:[60,42.6],slip:[122,51],brow:[121,25.4],terrace:[36,38],exit:[15.6,50],out:'exit',pier:[74,87.6,1.56],'pier-n':[74,66,1.63],
-  'trace-lamp':[136.4,91.4],'trace-hull':[124.6,52],'trace-mound':[121.4,24.6],'trace-table':[36,34.6],basin:[74,76],offing:[148,102],sound:[44,57.4]});
+  'trace-shrine':[57,16.4],'trace-pools':[98,102.8],'trace-beach':[13,83],'trace-head':[146,24.4],'trace-perch':[9,38],'trace-plot':[78,26],'trace-play':[100.4,39.6],'trace-lamp':[136.4,91.4],'trace-hull':[124.6,52],'trace-mound':[121.4,24.6],'trace-table':[36,34.6],basin:[74,76],offing:[148,102],sound:[44,57.4]});
 k.actor('npc-yeonsil',[136,94.6],{role:'NPC',look:[100,80]}).actor('npc-hometown',[70,38],{role:'NPC',look:[70,60]});
 k.actor('mole-drowned',[110,93.4],{kind:'drowned',level:21,role:'A1',look:[134,92]}).actor('mole-drowned-b',[104.6,96],{kind:'drowned',level:21,role:'A1',look:[134,92]}).actor('mole-crow',[92,94.4],{kind:'crow',level:21,role:'A1',look:[134,92]}).actor('mole-human',[84,94.6],{kind:'human',level:21,role:'A1',look:[110,94]}).actor('mole-shade',[56,91],{kind:'shade',level:21,role:'A1',look:[90,94]});
 k.actor('quay-human',[44,57.6],{kind:'human',level:21,role:'B1',look:[26,70]}).actor('quay-human-b',[60,58],{kind:'human',level:22,role:'B1',look:[30,64]}).actor('quay-hound',[51,59],{kind:'hound',level:21,role:'B1',look:[28,68]}).actor('quay-ghost',[90,57],{kind:'ghost',level:21,role:'B1',look:[60,58]}).actor('quay-crow',[80,57.6],{kind:'crow',level:21,role:'B1',look:[60,58]});
@@ -56,5 +83,5 @@ k.actor('yard-guard',[67,41.6],{kind:'human',level:23,role:'C1',look:[66,58],eli
 k.actor('slip-human',[123.4,50],{kind:'human',level:22,role:'X1',look:[112,54]}).actor('slip-drowned',[131.4,54],{kind:'drowned',level:22,role:'X1',look:[116,54]}).actor('slip-lantern',[121,46.4],{kind:'lantern',level:21,role:'X1',look:[112,54]});
 for(const [i,[x,y,kind,l]] of [[36,58,'human',21],[40,60,'hound',21],[104,58,'drowned',22],[99,59.4,'drowned',21],[80,59,'drowned',21],[56,42,'shade',22],[88,56,'ghost',22]].entries())k.spawn('sound/'+i,[x,y],{kind,level:l,role:'S1'});
 k.rest([157.6,96,2.2],{name:'포구 어귀',size:6});
-k.walk('start','mole','mole-foot','west','quay','yard','door').walk('yard','terrace','exit').walk('yard','lane','brow').walk('quay-east','slip').walk('west','exit');
+k.walk('start','mole','mole-foot','west','quay','yard','door').walk('yard','terrace','exit').walk('yard','lane','brow').walk('quay-east','slip').walk('west','exit').walk('terrace','trace-shrine','trace-plot','lane').walk('brow','trace-head','slip').walk('mole-mid','trace-pools').walk('west','trace-beach').walk('exit','trace-perch').walk('lane','trace-play');
 await k.build();

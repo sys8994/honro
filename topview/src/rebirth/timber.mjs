@@ -11,7 +11,8 @@ export function timberMaterial(material,source){
       .replace('#include <begin_vertex>','#include <begin_vertex>\nvRbFibre=fibre;vRbAt=position;vRbFace=normal;');
     shader.fragmentShader=`varying vec3 vRbFibre,vRbAt,vRbFace;\nvec2 rbGrain;vec3 rbAlong,rbAcross;\n${shader.fragmentShader}`
       .replace('#include <map_fragment>',`
-        rbAlong=normalize(vRbFibre);
+        bool rbStone=dot(vRbFibre,vRbFibre)<.2;
+        rbAlong=rbStone?vec3(0.,0.,1.):normalize(vRbFibre);
         vec3 rbFace=normalize(vRbFace);
         bool rbEnd=abs(dot(rbFace,rbAlong))>.8;
         if(rbEnd)rbAlong=normalize(abs(rbFace.y)>.9?vec3(1.,0.,.2):vec3(.1,1.,0.));
@@ -23,7 +24,13 @@ export function timberMaterial(material,source){
         float rbTone=dot(vColor,vec3(.30,.55,.15));
         diffuseColor.rgb*=rbWood*(.62+3.2*rbTone)*mix(vec3(.86,.88,.90),vec3(1.),1.-rbWet)*(rbEnd?.8:1.);
         diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.62,.80,.46),.55*rbWet*smoothstep(.45,.75,texture2D(map,rbGrain.yx*.23+.3).g));`)
-      .replace('#include <color_fragment>','')
+      .replace('#include <color_fragment>',`if(rbStone){
+          vec2 at_=abs(rbFace.y)>.7?vRbAt.xz:vec2(vRbAt.x+vRbAt.z,vRbAt.y*1.3);
+          float big=texture2D(map,at_*.31).g,fine=texture2D(map,at_*1.7+.4).g,spot=texture2D(map,at_*.83+.7).r,tone=dot(vColor,vec3(.30,.55,.15))/.235;
+          vec3 body=mix(vec3(.168,.147,.118),vec3(.240,.206,.158),big)*mix(.62,1.25,fine)*tone;
+          body=mix(body,vec3(.30,.31,.27)*mix(.7,1.2,fine),.42*smoothstep(.50,.66,spot));
+          body=mix(body,vec3(.060,.075,.028)*mix(.6,1.4,fine),(.25+.6*rbWet)*smoothstep(.34,.60,big)*.8);
+          diffuseColor.rgb=body;}`)
       .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(.72,.98,texture2D(roughnessMap,rbGrain).g);')
       .replace('#include <normal_fragment_maps>',`
         vec3 rbBump=texture2D(normalMap,rbGrain).xyz*2.-1.;

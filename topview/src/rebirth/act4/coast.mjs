@@ -8,19 +8,24 @@ const wave=(x,y,s)=>Math.sin(x*1.7+s)*Math.sin(y*1.3-s*.7)+.5*Math.sin(x*3.9-y*2
  * `size` of the tower against the real one (a lens sees 200 m at most: far means small), `lamp` 0..1. */
 export function farTower(ctx,{at,size=.4,height=9,long=34,wide=13,yaw=0,lamp=()=>0,rock=[.105,.105,.10],green=[.075,.085,.055],level=2}){
   const group=new THREE.Group();group.name='far cape';group.position.set(at[0],0,at[1]);group.rotation.y=yaw;ctx.still.add(group);
-  const nx=64,ny=30,p=[],c=[],ix=[],top=(u,v)=>{
-    // The seaward end stands sheer; the landward end runs down into the haze.
-    const along=smooth(u,-1.02,-.86)*(1-.66*smooth(u,-.25,.7))*(1-smooth(u,.62,1.0)),across=1-smooth(Math.abs(v+.1*Math.sin(u*5)),.40,.92),n=wave(u*3.1,v*2.3,at[0]*.1);
-    return -5+(height+5)*Math.pow(along*across,.62)*(1+.10*n*(1-smooth(Math.hypot(u+.62,v*.8),.0,.30)));};
-  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const u=i/nx*2-1,v=j/ny*2-1,h=top(u,v);p.push(u*long*.5+Math.sin(v*4+u*7)*.5,h,v*wide*.5+Math.sin(u*9)*.4);
-    const e=.03,s=Math.hypot(top(u+e,v)-top(u-e,v),top(u,v+e)-top(u,v-e))/(height*e),k=smooth(s,2.6,1.1)*smooth(h,height*.25,height*.6),g=.78+.28*wave(u*21,v*13,2)*.5;for(let a=0;a<3;a++)c.push((rock[a]*(1-k)+green[a]*k)*g);}
-  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i;ix.push(a,a+nx+1,a+1,a+1,a+nx+1,a+nx+2);}
+  // Walls in beds, split by joints, broken into buttresses; a back of grass running down landward.
+  const na=132,nh=26,nt=9,p=[],c=[],ix=[],roll=(i,k=0)=>{const v=Math.sin(i*127.1+k*311.7+at[0])*43758.5453;return v-Math.floor(v);};
+  const crest=u=>-5+(height+5)*Math.pow(1-.66*smooth(u,-.25,.7),.62)*(1-.94*smooth(u,.55,1));
+  const col=[...Array(na)].map((_,i)=>{const a=i/na*6.2832,k=Math.floor(i/4.4+roll(Math.floor(i/11),5)),r=1+.15*wave(Math.cos(a)*3,Math.sin(a)*3,at[1]*.1)+.13*(roll(k,1)-.5);return {a,k,r};});
+  const put=(x,y,z,k,g)=>{p.push(x,y,z);for(let q=0;q<3;q++)c.push((rock[q]*(1-k)+green[q]*k)*g);};
+  for(let j=0;j<=nh+nt;j++)for(const {a,k,r} of col){
+    const cu=Math.cos(a),sv=Math.sin(a),se=Math.sign(cu)*Math.pow(Math.abs(cu),.75),sh=Math.sign(sv)*Math.pow(Math.abs(sv),.8);
+    if(j<=nh){const t=j/nh,top=crest(se*.96),y=-5+(top+5)*t*(1-.05*roll(k,2)),bed=Math.floor((y+se*1.2)*1.7),proud=(roll(bed,3)-.5)*.07+(roll(k*7+bed,4)-.5)*.05,inn=1-.14*Math.pow(t,1.5)+proud;
+      put(se*r*inn*long*.5,y,sh*r*inn*wide*.5,0,(.62+.62*roll(bed,6))*(.72+.4*t)*(roll(k,8)<.16?.6:1));
+    }else{const t=(j-nh)/nt,inn=(1-.14)*(1-t),x=se*r*inn,zz=sh*r*inn,y=crest(x)+.25*wave(x*9,zz*7,3)-(1-t)*.25;put(x*long*.5,y,zz*wide*.5,smooth(t,0,.12),.78+.3*wave(x*21,zz*13,2)*.5);}
+  }
+  for(let j=0;j<nh+nt;j++)for(let i=0;i<na;i++){const a=j*na+i,b=j*na+(i+1)%na;ix.push(a,a+na,b,b,a+na,b+na);}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.setIndex(ix);g.computeVertexNormals();
   const land=new THREE.Mesh(ctx.own(g),ctx.materials.rock);group.add(land);
   let glow=null;
   ctx.loadProp('places/tower.glb','far').then(root=>{
     if(!root)return;const lods=root.children.filter(o=>/^lod\d$/.test(o.name)).sort((a,b)=>a.name<b.name?-1:1);for(const [i,o] of lods.entries())o.visible=i===Math.min(level,lods.length-1);
-    root.scale.setScalar(size);root.position.set(-long*.5*.62,height*.985-.1,0);root.rotation.y=.5-yaw;group.add(root);root.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=false;if(o.material.emissive&&/paper/i.test(o.material.name)){(glow??=[]).push(o.material);}}});
+    root.scale.setScalar(size);root.position.set(-long*.5*.62,crest(-.62)-.1,0);root.rotation.y=.5-yaw;group.add(root);root.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=false;if(o.material.emissive&&/paper/i.test(o.material.name)){(glow??=[]).push(o.material);}}});
   }).catch(()=>{});
   return {group,update(){if(glow)for(const m of glow)m.emissiveIntensity=lamp()*2.4;}};
 }
