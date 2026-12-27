@@ -134,6 +134,17 @@ export const MONSTER_KINDS:Readonly<Record<string,MonsterKind>>=Object.freeze({
   taerok:hostile({name:'한태록',species:true,leader:true,role:'guard',look:'taerok',cls:'knight',skills:['H3GLAIVE','LA02'],h:140,r:30,intent:'궁수에게 쏠 자리를 가리킨다 · 활이 끊기면 직접 벤다',
     hp:1180,attack:1.62,existence:v(.85,.90,.85),xp:5,moves:{lane:'H3GLAIVE',area:'LA02',order:'LA02'},
     zones:[{zone:'B',label:'빈 투구',front:.1,band:[.80,1]},{zone:'C',label:'가슴받이',front:.35,band:[.30,.80],scale:.75}]}),
+  // Act 4. What the tide leaves on the shore and lifts off it again. The crab only ever shoves: where one
+  // stands when it does decides everything. The lamp draws whoever stays under its light.
+  mudCrab:hostile({name:'들린 농게',species:true,role:'leaper',look:'mudCrab',variant:'mudCrab',cls:'knight',skills:['H4CLAW'],h:84,r:36,intent:'큰 집게를 치켜들고 물 쪽으로 밀어붙인다',
+    hp:158,attack:.52,existence:v(.96,.72,.50),xp:1.15,moves:{lane:'H4CLAW',area:'H4CLAW'},
+    zones:[{zone:'C',label:'큰 집게',front:.45,scale:.55},{zone:'B',label:'다리 마디',flank:.70}]}),
+  seaLamp:hostile({name:'물등불',species:true,role:'fire',look:'seaLamp',cls:'occultist',skills:['HLN01','HLN02'],h:88,r:24,flying:true,intent:'빛이 닿은 자리로 끌어모은다',
+    hp:84,attack:.36,existence:v(.50,.66,1.22),xp:.9,moves:{lane:'HLN01',area:'HLN02'}}),
+  // Chapter 39. No creature: a hull and the nets that were never let go.
+  netGhost:hostile({name:'그물귀',species:true,leader:true,role:'guard',look:'netGhost',variant:'netGhost',cls:'knight',skills:['H4BOW','H4NET'],h:210,r:58,intent:'그물을 던져 끌어온다 · 가까우면 뱃머리를 내리찍는다',move:300,walk:120,
+    hp:1420,attack:1.55,existence:v(.86,.92,.90),xp:6,moves:{lane:'H4NET',area:'H4BOW'},
+    zones:[{zone:'B',label:'벌어진 뱃전',flank:.62,band:[.30,.80]},{zone:'C',label:'뱃머리',front:.50,scale:.65}]}),
   // Authored named enemies. Their look and patterns live in their templates.
   naruWarden:boss({name:'침수된 나루장승',skills:['HWD01','HWD02'],hp:550,attack:1.9,existence:v(.88,.95,.55),xp:3.2,rankEvery:3,rankMax:4,zones:[face,timber],moves:WARDEN_MOVES}),
   bridgeWarden:boss({name:'부러진 교각귀',skills:['HWD01','HWD02'],hp:660,attack:2.07,existence:v(.88,.95,.55),xp:3.2,rankEvery:3,rankMax:4,zones:[face,{...timber,scale:.8}],moves:WARDEN_MOVES}),

@@ -29,6 +29,9 @@ const MONSTER_SKILLS={
  H3SHIELD:{id:'H3SHIELD',cls:'knight',name:'방패 밀기',tag:'봉문군 · 근접',desc:'방패를 앞세워 들이받는다. 받힌 것은 밀려난다.',cost:0,damage:66,radius:44,mode:'beastRam',icon:'break',color:'#8c6a48',speed:1,wind:0,terrain:0},
  H3ROPE:{id:'H3ROPE',cls:'occultist',name:'젖은 줄',tag:'물에 묶인 이 · 견인',desc:'묶여 있던 줄을 던져 제 쪽으로 당긴다.',cost:0,damage:58,radius:40,mode:'beastBite',icon:'bind',color:'#5c6b62',speed:1,wind:0,terrain:0},
  H3GLAIVE:{id:'H3GLAIVE',cls:'knight',name:'언월도',tag:'한태록 · 근접',desc:'긴 자루를 돌려 앞을 넓게 긋는다.',cost:0,damage:78,radius:70,mode:'beastGore',icon:'break',color:'#9a8a6a',speed:1,wind:0,terrain:0},
+ H4CLAW:{id:'H4CLAW',cls:'knight',name:'집게 밀기',tag:'들린 농게 · 근접',desc:'큰 집게를 앞세워 밀어붙인다. 받힌 것은 멀리 밀려난다.',cost:0,damage:62,radius:44,mode:'beastRam',icon:'break',color:'#b0683c',speed:1,wind:0,terrain:0},
+ H4NET:{id:'H4NET',cls:'knight',name:'그물 던지기',tag:'그물귀 · 견인',desc:'젖은 그물을 던져 걸린 것을 제 쪽으로 끌어온다.',cost:0,damage:62,radius:60,mode:'beastRam',icon:'bind',color:'#5f7a72',speed:1,wind:0,terrain:0},
+ H4BOW:{id:'H4BOW',cls:'knight',name:'뱃머리 찍기',tag:'그물귀 · 질량',desc:'곤두선 뱃머리를 둘레에 내리찍는다.',cost:0,damage:80,radius:74,mode:'beastRam',icon:'break',color:'#6b5a44',speed:1,wind:0,terrain:0},
  H2RESONANCE:{id:'H2RESONANCE',cls:'occultist',name:'밀어내는 울림',tag:'울림 · 파동',desc:'둘레의 모든 것을 바깥으로 밀어낸다.',cost:0,damage:46,radius:66,mode:'beastToll',icon:'resonance',color:'#a88f5f',speed:1,wind:0,terrain:0},
  H2KEEPER:{id:'H2KEEPER',cls:'occultist',name:'검은 줄',tag:'종지기 · 견인',desc:'줄에 닿은 것을 제 쪽으로 끌어당긴다.',cost:0,damage:54,radius:20,mode:'honroBlackCord',icon:'bind',color:'#4a4350',speed:.95,wind:.06,terrain:.05,gravity:.34}
 };

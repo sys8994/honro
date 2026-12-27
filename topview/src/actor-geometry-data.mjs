@@ -6933,5 +6933,274 @@ export const actorGeometryMetadata={
       }
     },
     "model": "haul_cart"
+  },
+  "mudCrab": {
+    "version": 1,
+    "profile": "mudCrab",
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "envelope": [
+      0.04,
+      0.98,
+      0.46,
+      0.5
+    ],
+    "effectCenter": 0.55,
+    "downAxis": [
+      1,
+      0,
+      0
+    ],
+    "source": "tools/character-pipeline/act4_rigid.mjs",
+    "sockets": {
+      "source": "HPX aim origin"
+    },
+    "legacyAttackProxy": true,
+    "asset": "topview/assets/characters3d/mudCrab.glb",
+    "downed": {
+      "groundOffset": 0.252185,
+      "groundOffsets": [
+        0.001769,
+        0.000055,
+        -0.003403,
+        -0.00447,
+        -0.004295,
+        -0.001217,
+        0.006201,
+        0.017227,
+        0.031865,
+        0.05012,
+        0.073515,
+        0.100595,
+        0.131392,
+        0.165943,
+        0.205075,
+        0.239097,
+        0.252943,
+        0.252418,
+        0.252185,
+        0.252185,
+        0.252185,
+        0.252185,
+        0.252185,
+        0.252185,
+        0.252185,
+        0.252185,
+        0.252185,
+        0.252185,
+        0.252185,
+        0.252185,
+        0.252185,
+        0.252185,
+        0.252185,
+        0.252185,
+        0.252185,
+        0.252185,
+        0.252185
+      ],
+      "parts": [
+        [
+          0,
+          -0.2,
+          0.4,
+          0.26
+        ],
+        [
+          0,
+          0.35,
+          0.44,
+          0.26
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/mudCrab.glb",
+        "sha256": "7f8add249ce4d528b49395ab061ed2c6d93be65f507c88a1ebc0768805e87436",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "model": "mudCrab"
+  },
+  "seaLamp": {
+    "version": 1,
+    "profile": "seaLamp",
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "envelope": [
+      0.55,
+      1.7,
+      0.4
+    ],
+    "effectCenter": 1.24,
+    "downAxis": [
+      1,
+      0,
+      0
+    ],
+    "source": "tools/character-pipeline/act4_rigid.mjs",
+    "sockets": {
+      "source": "HPX aim origin"
+    },
+    "legacyAttackProxy": true,
+    "asset": "topview/assets/characters3d/seaLamp.glb",
+    "downed": {
+      "groundOffset": 0.225272,
+      "groundOffsets": [
+        -0.317251,
+        -0.317302,
+        -0.317304,
+        -0.317021,
+        -0.316539,
+        -0.314496,
+        -0.30504,
+        -0.289121,
+        -0.266887,
+        -0.238758,
+        -0.203008,
+        -0.163085,
+        -0.120066,
+        -0.075196,
+        -0.029058,
+        0.016536,
+        0.059178,
+        0.097455,
+        0.13014,
+        0.156814,
+        0.176201,
+        0.188504,
+        0.198378,
+        0.227675,
+        0.231587,
+        0.231224,
+        0.230787,
+        0.230275,
+        0.229688,
+        0.229054,
+        0.22839,
+        0.227714,
+        0.227061,
+        0.226473,
+        0.225963,
+        0.225553,
+        0.225272
+      ],
+      "parts": [
+        [
+          0,
+          0,
+          0.3,
+          0.22
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/seaLamp.glb",
+        "sha256": "5a92c68541ea8826e9221dd17634624319575b9105521b0d4874351d6674f8b6",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "model": "seaLamp"
+  },
+  "netGhost": {
+    "version": 1,
+    "profile": "netGhost",
+    "root": [
+      0,
+      0,
+      0
+    ],
+    "envelope": [
+      0.04,
+      3.3,
+      0.95,
+      0.8
+    ],
+    "effectCenter": 1.7,
+    "downAxis": [
+      1,
+      0,
+      0
+    ],
+    "source": "tools/character-pipeline/act4_rigid.mjs",
+    "sockets": {
+      "source": "HPX aim origin"
+    },
+    "legacyAttackProxy": true,
+    "asset": "topview/assets/characters3d/netGhost.glb",
+    "downed": {
+      "groundOffset": 2.022503,
+      "groundOffsets": [
+        0.171968,
+        0.171968,
+        0.171968,
+        0.171968,
+        0.171968,
+        0.171968,
+        0.171968,
+        0.171968,
+        0.171968,
+        0.171968,
+        0.171968,
+        0.171968,
+        0.171968,
+        0.171968,
+        0.171968,
+        0.171968,
+        0.171968,
+        0.336863,
+        0.579063,
+        0.866703,
+        1.190572,
+        1.544354,
+        1.845277,
+        2.011437,
+        2.004035,
+        2.008785,
+        2.015568,
+        2.021246,
+        2.024562,
+        2.025511,
+        2.024856,
+        2.023685,
+        2.022799,
+        2.022315,
+        2.022195,
+        2.022312,
+        2.022503
+      ],
+      "parts": [
+        [
+          0,
+          -0.5,
+          0.8,
+          0.45
+        ],
+        [
+          0,
+          0.6,
+          0.75,
+          0.45
+        ],
+        [
+          0,
+          1.7,
+          0.6,
+          0.4
+        ]
+      ],
+      "source": {
+        "asset": "topview/assets/characters3d/netGhost.glb",
+        "sha256": "db82df248a6b66144f9861eaa970434c7b497ea2a5d2b41fee11678bbae7be5d",
+        "clip": "Death",
+        "phase": 0.999
+      }
+    },
+    "model": "netGhost"
   }
 };

@@ -14,7 +14,7 @@ const namedModels={
   'npc-okbun':'npc_okbun','npc-mansu':'npc_mansu','npc-child':'npc_child','npc-nosung':'npc_nosung',
   'npc-jeja':'npc_jeja','npc-yuheon':'npc_yuheon','act2-keeper':'npc_yuheon','npc-ungaek':'npc_ungaek',
   'npc-trapped-a':'npc_cave_woman','npc-trapped-b':'npc_cave_man','npc-trapped-c':'npc_cave_elder',
-  'npc-gwakjin':'npc_gwakjin','npc-boatman':'npc_boatman','npc-taerok':'taerok',
+  'npc-gwakjin':'npc_gwakjin','npc-boatman':'npc_boatman','npc-taerok':'taerok','npc-hometown':'npc_townswoman','npc-dosik':'npc_townsman',
   'soul-brother':'woodcutter','soul-sister':'npc_cave_woman','soul-father':'npc_cave_man',
 };
 // The nameless people of the caves. Their number picks the body, so a row of
