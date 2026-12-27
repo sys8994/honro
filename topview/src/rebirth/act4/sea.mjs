@@ -109,7 +109,7 @@ void main(){
   vec3 toEye=-unit;float facing=max(0.,dot(n,toEye)),fresnel=.02+.98*pow(1.-facing,5.);
   // At the last of the charted bed the sea is already deep: no seam where the map ends.
   float rim=mix(1.,smoothstep(.0,.075,min(min(at.x,at.y),min(1.-at.x,1.-at.y))),inside)*inside;
-  rim=mix(1.,rim,open);under=mix(max(under,8.5),under,rim);
+  rim=mix(1.,rim,max(open,smoothstep(1.4,3.6,under)));under=mix(max(under,8.5),under,rim);
   float path=min(mix(max(thick,24.),thick,rim),under*2.6+.4);
   vec3 keep=exp(-path*vec3(1.9,.72,.62)/seaShape.w);
   float murk=1.-exp(-path*1.05/seaShape.w);
@@ -124,16 +124,16 @@ void main(){
   vec3 r=reflect(unit,n);r.y=abs(r.y);
   vec3 mirror=skyLight(normalize(vec3(r.x,max(.012,r.y),r.z)),false);
   mirror=mix(mirror,fogRadiance(r)*1.2,closed);
-  // Cliffs, towers and lamps stand in the water too.
+  // Cliffs, towers and lamps stand in the water too, torn sideways by the chop and fading with their height.
   if(fresnel>.045&&t<170.){
-    mat4 toView=inverse(viewToWorld);vec3 v=(toView*vec4(p,1.)).xyz,rv=mat3(toView)*r;
+    mat4 toView=inverse(viewToWorld);vec3 v=(toView*vec4(p,1.)).xyz,rv=mat3(toView)*normalize(r+vec3(-unit.z,0.,unit.x)*((N(p.xz*vec2(1.,1.4)+time*.07,.19).g-.5)*.62+(N(p.xz-time*.05,.62).r-.5)*.40+(wave.x-wave.y)*.8)*min(1.,seaShape.z*14.));
     float step_=.6+t*.05,go=step_*(.4+ign(gl_FragCoord.xy));
     for(int i=0;i<14;i++){
       vec3 q=v+rv*go;if(q.z>-.1)break;
       vec2 s=((q.xy/-q.z)*project.xy-project.zw)*.5+.5;
       if(s.x<0.||s.x>1.||s.y<0.||s.y>1.)break;
       float d=textureLod(depthMap,s,0.).r;
-      if(d<1.){float gap=-q.z-eyeDepth(d);if(gap>0.&&gap<step_*2.2+1.){float edge=smoothstep(0.,.10,min(min(s.x,1.-s.x),1.-s.y));mirror=mix(mirror,textureLod(scene,s,0.).rgb,edge*.92);break;}}
+      if(d<1.){float gap=-q.z-eyeDepth(d);if(gap>0.&&gap<step_*2.2+1.){float edge=smoothstep(0.,.10,min(min(s.x,1.-s.x),1.-s.y));mirror=mix(mirror,textureLod(scene,s,0.).rgb,edge*.92*(1.-.7*smoothstep(6.,34.,go)));break;}}
       step_*=1.22;go+=step_;
     }
   }

@@ -14,6 +14,7 @@ const CONTACT:Record<string,{id:string;reach:number;travel:number;pace:number;ac
  drowned:{id:'H3ROPE',reach:40,travel:36,pace:240,act:'움켜쥐기'},
  taerok:{id:'H3GLAIVE',reach:96,travel:50,pace:300,act:'언월도'},
  mudCrab:{id:'H4CLAW',reach:36,travel:44,pace:290,act:'집게로 밀기'},
+ lampKeeper:{id:'H4LADLE',reach:78,travel:30,pace:300,act:'국자 휘두르기'},
  netGhost:{id:'H4BOW',reach:74,travel:24,pace:180,act:'뱃머리 찍기'},
  resonance:{id:'H2RESONANCE',reach:66,travel:0,pace:240,act:'울림'},
 };

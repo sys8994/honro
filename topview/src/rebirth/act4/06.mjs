@@ -9,7 +9,7 @@ let lamps,door;
 let far;
 export default {
   profile:'act4-06',land:()=>import('./lands/06.mjs').then(m=>m.default),palette:[{...bluehour}],
-  traits:{village:true,rock:{from:'granite',moss:.4},ring:true,woods:true,cover:true,leaves:true,sun:false,lamp:{power:1.5,reach:1.2},moving:['gate-door'],water:{shallow:[.018,.036,.046],deep:[.006,.014,.021],open:.3}},
+  traits:{village:true,rock:{from:'granite',moss:.4},ring:true,woods:true,cover:true,leaves:true,sun:false,lamp:{power:1.5,reach:1.2},moving:['gate-door'],water:{shallow:[.026,.036,.034],deep:[.007,.013,.014],open:.10}},
   dress(ctx){far=farTower(ctx,{at:[62,-40],size:.92,height:26,long:120,wide:52,yaw:.4});
     const flame=new THREE.SphereGeometry(.055,8,6);flame.scale(1,1.9,1);const lit=ctx.own(new THREE.MeshBasicMaterial({color:new THREE.Color(9,4.6,1.5)}));
     lamps=LAMPS.map(id=>{const p=ctx.placement('dish-'+id);if(!p)return null;const fire=ctx.mesh(flame,lit,{role:'none'});fire.position.set(p.x,p.z+.20,p.y);fire.visible=false;return {id,fire,light:ctx.light({at:[p.x,p.y,p.z+.75],color:0xffa04e,intensity:0,reach:11,flicker:.5,halo:.9})};}).filter(Boolean);

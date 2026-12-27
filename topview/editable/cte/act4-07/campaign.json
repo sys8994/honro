@@ -558,12 +558,10 @@
    }
   },
   "deck-keeper": {
-   "kind": "warden",
+   "kind": "lampKeeper",
    "level": 25,
    "role": "D1",
    "look": [76, 36],
-   "elite": true,
-   "name": "불 꺼진 등지기",
    "site": {
     "xy": [87, 44],
     "surfaceId": "boards-42/solid/0",

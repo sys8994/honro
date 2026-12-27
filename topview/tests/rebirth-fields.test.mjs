@@ -20,10 +20,11 @@ test('Every map of the first act and its practice field wear the new environment
     const cast=rebirthStageCast(stage);
     assert(cast.has('seolo')&&cast.has('hound')&&!cast.has('jumo'),'chapter '+stage);
   }
-  // The second and third acts wear it too; the fourth has not been reached.
+  // The second, third and fourth acts wear it too; the fifth has not been reached.
   assert(rebirthStageCast(11).has('seolo'));
   assert(rebirthStageCast(21).has('seolo'));
-  assert.equal(rebirthStageCast(31),null);
+  assert(rebirthStageCast(31).has('seolo'));
+  assert.equal(rebirthStageCast(41),null);
 });
 
 test('Light follows the story clock of a chapter, past midnight too, and stands still where it has one hour',()=>{

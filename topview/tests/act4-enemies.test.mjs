@@ -5,7 +5,7 @@ import {actorIdentity} from '../src/actor-geometry.mjs';
 import {CTE_ACTORS} from '../src/cte/editor-actors.mjs';
 import {at,enemyTurn,field,flatGap,manifest} from './enemy-field-fixture.mjs';
 
-const kinds=['mudCrab','seaLamp','netGhost'];
+const kinds=['mudCrab','seaLamp','lampKeeper','netGhost'];
 
 test('the shore: canon rows, own bodies, own clips',()=>{
   for(const kind of kinds){
@@ -35,4 +35,11 @@ test('the lamp and the net draw their catch in; the hull strikes what it has hau
   for(let round=1;round<16&&seen.size<2;round++){enemyTurn(q,round);const w=q.foe.honroMonsterWindup;if(w)seen.add(w.shape);const now=flatGap(at(q,q.foe),at(q,q.hero));drawn=Math.max(drawn,gap-now);gap=now;q.hero.hp=q.hero.maxHp;}
   assert.ok(seen.has('lane')&&seen.has('area'),[...seen].join());
   assert.ok(drawn>.8,'drawn '+drawn);
+});
+
+test('the lamp keeper winds a far hero in and sweeps a near one away, then stands open',()=>{
+  const q=field([['lampKeeper',8,12,24]],{heroes:[['archer',15.2,12]],stage:37}),seen=new Set();let gap=flatGap(at(q,q.foe),at(q,q.hero)),drawn=0,thrown=0,open=false;
+  for(let round=1;round<18&&!(seen.size===2&&open&&thrown>.3);round++){enemyTurn(q,round);const w=q.foe.honroMonsterWindup;if(w)seen.add(w.shape);const now=flatGap(at(q,q.foe),at(q,q.hero));drawn=Math.max(drawn,gap-now);thrown=Math.max(thrown,now-gap);gap=now;
+    open||=(q.foe.honroMonsterState?.exposedUntil??0)>q.b.teamEnds[0]-1;q.hero.hp=q.hero.maxHp;}
+  assert.ok(seen.has('lane')&&seen.has('area'),[...seen].join());assert.ok(drawn>.5,'drawn '+drawn);assert.ok(thrown>.3,'thrown '+thrown);assert.ok(open);
 });

@@ -20,7 +20,7 @@ const monsters=[
   ['stoneLantern','석등귀',32],['resonance','울림',22],['keeper','종지기 유헌',22,false,'npc_yuheon'],
   ['sealGuard','봉문군 방패',27,false,'seal_guard'],['sealArcher','봉문군 궁수',21,false,'seal_archer'],['ledgerGhost','장부귀',21,false,'paper_shade'],
   ['drowned','물에 묶인 이',22],['taerok','한태록',30],
-  ['mudCrab','들린 농게',36],['seaLamp','물등불',24,true],['netGhost','그물귀',58]
+  ['mudCrab','들린 농게',36],['seaLamp','물등불',24,true],['netGhost','그물귀',58],['lampKeeper','불 꺼진 등지기',36]
 ];
 const civilians=[
   ['woodcutter','나무꾼'],['baeksan','백산'],['yeonsil','연실'],

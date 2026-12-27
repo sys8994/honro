@@ -33,6 +33,7 @@ const rules={
  taerok:['언월도를 긋는다',470,128,'lane',.95],
  mudCrab:['집게로 밀어붙인다',340,104,'lane',.90],
  seaLamp:['빛 아래로 끌어모은다',720,150,'area',.62],
+ lampKeeper:['심지를 감아 끌어온다',980,96,'lane',.88],
  netGhost:['그물을 던진다',900,120,'lane',.82],
  naruWarden:['나루장승 진흙 횡쓸기',430,123,'lane',.80],
  bridgeWarden:['교각귀 잔해 낙하',1000,170,'area',.95],
@@ -383,6 +384,10 @@ function technique(e:Engine,u:Unit,k:MonsterPatternKind,t:Unit,origin:Vec,aim:Ve
   const bow=b.units.some(v=>v!==u&&enemy(v)&&v.honroMonsterPattern==='sealArcher'&&e.effectDistance(center(v,e),aim)<1300);
   if(bow&&(near>3.4*scale||s.last!=='order')){shape='area';label='저 자리를 쏘아라';radius=150;move='order';}
   else{if(near>4.3*scale)return;move='sweep';}
+ }else if(k==='lampKeeper'){
+  // The deck has an open well in the middle: what he draws in, he then sweeps outward from where he stands.
+  if(near<=3.1*scale&&e.spatialDefendLink(u,t)){shape='area';label='국자로 쓸어 낸다';radius=3.3*scale;impact=origin;move='tremor';}
+  else if(level>150)return;
  }else if(k==='netGhost'){
   // Out of reach it casts and hauls in; whoever has been hauled in meets the stem coming down.
   if(near<=3.6*scale&&e.spatialDefendLink(u,t)){shape='area';label='뱃머리를 내리찍는다';radius=3.7*scale;impact=origin;move='tremor';}
@@ -568,7 +573,7 @@ export function monsterTurn(e:Engine,u?:Unit){
    const hp=v.hp,contact=e.hurt(v,w.damage*(.67+.33*(1-Math.min(1,d/w.radius))),u.id,false,undefined,w.origin,'normal',...patternBlow(w.attack,w.kind));
    if(v.hp>=hp||!hero(v))continue;
    hit=true;
-   if(w.kind==='mulgwishin'||w.kind==='drowned'||w.kind==='seaLamp'||w.kind==='netGhost'&&w.move!=='tremor')push(e,v,u,w.kind,true,contact);
+   if(w.kind==='mulgwishin'||w.kind==='drowned'||w.kind==='seaLamp'||['netGhost','lampKeeper'].includes(w.kind)&&w.move!=='tremor')push(e,v,u,w.kind,true,contact);
    else if(w.move==='push'||w.move==='wail')push(e,v,u,w.kind,false,contact,w);
    else if(w.move==='tremor'||w.kind==='naruWarden'&&w.move!=='sweep'||['stag','dueoksini','vanguard','sealGuard','taerok','mudCrab'].includes(w.kind))push(e,v,u,w.kind,false,contact);
    if(v!==t)continue;
@@ -591,7 +596,7 @@ export function monsterTurn(e:Engine,u?:Unit){
     damage:w.damage*.18,expires:b.round+1});
   }
   if(w.shape==='mist'&&u.honroMonsterPattern==='lantern')b.honroMonsterMist={point:w.impact,radius:w.radius,until:b.teamEnds[0]+1};
-  if(!hit||u.honroMonsterVariant==='giant'||['dueoksini','device','boar','vanguard','sealGuard','pursuer','geuseundae','mudCrab'].includes(w.kind))recover(e,u,w,rolls(w.kind)?'달린 뒤 균형을 잃었다':undefined,true);
+  if(!hit||u.honroMonsterVariant==='giant'||['dueoksini','device','boar','vanguard','sealGuard','pursuer','geuseundae','mudCrab','lampKeeper'].includes(w.kind))recover(e,u,w,rolls(w.kind)?'달린 뒤 균형을 잃었다':undefined,true);
   else say(e,u,w.label,'release',t.id,w.impact);
  }
  if(w.kind==='marksman'||w.kind==='sealArcher')e.worldPatternStride(u,{x:w.origin.x-w.impact.x,y:w.origin.y-w.impact.y},105);

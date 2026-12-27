@@ -11904,5 +11904,117 @@
     },
     "creatureFamily": "frame",
     "strideM": 0.9
+  },
+  "lampKeeper": {
+    "geometry": {
+      "version": 1,
+      "profile": "lampKeeper",
+      "root": [
+        0,
+        0,
+        0
+      ],
+      "envelope": [
+        0.04,
+        2.3,
+        0.5,
+        0.42
+      ],
+      "effectCenter": 1.25,
+      "downAxis": [
+        1,
+        0,
+        0
+      ],
+      "source": "authored with the model, metres, foot-relative",
+      "sockets": {
+        "source": "HPX aim origin"
+      },
+      "legacyAttackProxy": true,
+      "asset": "topview/assets/characters3d/lampKeeper.glb",
+      "downed": {
+        "groundOffset": 0.66,
+        "groundOffsets": [
+          0.04887,
+          0.053668,
+          0.071228,
+          0.097128,
+          0.128174,
+          0.161767,
+          0.195582,
+          0.227594,
+          0.255848,
+          0.279663,
+          0.298784,
+          0.313277,
+          0.323384,
+          0.328617,
+          0.331018,
+          0.332985,
+          0.335328,
+          0.339683,
+          0.3576,
+          0.379683,
+          0.4051,
+          0.43385,
+          0.465933,
+          0.50135,
+          0.5401,
+          0.583017,
+          0.629267,
+          0.65405,
+          0.66,
+          0.66,
+          0.66,
+          0.66,
+          0.66,
+          0.66,
+          0.66,
+          0.66,
+          0.66
+        ],
+        "parts": [
+          [
+            0,
+            -0.1,
+            0.35,
+            0.4
+          ],
+          [
+            0,
+            0.55,
+            0.4,
+            0.42
+          ],
+          [
+            0,
+            1.15,
+            0.3,
+            0.36
+          ]
+        ],
+        "source": {
+          "asset": "topview/assets/characters3d/lampKeeper.glb",
+          "sha256": "690c23a06a50cb4f1daa405ef1c0a4d63b9df6bfbe57dc0ff4f8f2318f7bd18e",
+          "clip": "Death",
+          "phase": 0.999
+        }
+      }
+    },
+    "source": "tools/character-pipeline/act4_rigid.mjs",
+    "glb": "topview/assets/characters3d/lampKeeper.glb",
+    "glbSha256": "690c23a06a50cb4f1daa405ef1c0a4d63b9df6bfbe57dc0ff4f8f2318f7bd18e",
+    "triangles": 24038,
+    "clips": {
+      "Idle": 2.4,
+      "Walk": 0.8,
+      "Prepare": 0.6,
+      "Attack": 0.36,
+      "Recover": 0.72,
+      "Hurt": 0.47,
+      "Death": 1.2
+    },
+    "creatureFamily": "frame",
+    "strideM": 0.9
   }
 }

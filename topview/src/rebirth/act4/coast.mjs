@@ -13,12 +13,12 @@ export function farTower(ctx,{at,size=.4,height=9,long=34,wide=13,yaw=0,lamp=()=
   // Walls in beds, split by joints, broken into buttresses; a back of grass running down landward.
   const na=132,nh=26,nt=9,p=[],c=[],ix=[],roll=(i,k=0)=>{const v=Math.sin(i*127.1+k*311.7+at[0])*43758.5453;return v-Math.floor(v);};
   const crest=u=>-5+(height+5)*Math.pow(1-.66*smooth(u,-.25,.7),.62)*(1-.94*smooth(u,.55,1));
-  const col=[...Array(na)].map((_,i)=>{const a=i/na*6.2832,k=Math.floor(i/4.4+roll(Math.floor(i/11),5)),r=1+.15*wave(Math.cos(a)*3,Math.sin(a)*3,at[1]*.1)+.13*(roll(k,1)-.5);return {a,k,r};});
+  const col=[...Array(na)].map((_,i)=>{const a=i/na*6.2832,k=Math.floor(i/4.4+roll(Math.floor(i/11),5)),r=1+.15*wave(Math.cos(a)*3,Math.sin(a)*3,at[1]*.1)+.30*(roll(k,1)-.5)-(roll(k,8)<.24?.17:0);return {a,k,r};});
   const put=(x,y,z,k,g)=>{p.push(x,y,z);for(let q=0;q<3;q++)c.push((rock[q]*(1-k)+green[q]*k)*g);};
   for(let j=0;j<=nh+nt;j++)for(const {a,k,r} of col){
     const cu=Math.cos(a),sv=Math.sin(a),se=Math.sign(cu)*Math.pow(Math.abs(cu),.75),sh=Math.sign(sv)*Math.pow(Math.abs(sv),.8);
-    if(j<=nh){const t=j/nh,top=crest(se*.96),y=-5+(top+5)*t*(1-.05*roll(k,2)),bed=Math.floor((y+se*1.2)*1.7),proud=(roll(bed,3)-.5)*.07+(roll(k*7+bed,4)-.5)*.05,inn=1-.14*Math.pow(t,1.5)+proud;
-      put(se*r*inn*long*.5,y,sh*r*inn*wide*.5,0,(.62+.62*roll(bed,6))*(.72+.4*t)*(roll(k,8)<.16?.6:1));
+    if(j<=nh){const t=j/nh,top=crest(se*.96),y=-5+(top+5)*t*(1-.05*roll(k,2)),bed=Math.floor((y+se*1.2)*1.7),proud=(roll(Math.floor(bed/3),3)-.5)*.045+(roll(k*7+bed,4)-.5)*.07-(t>.55+.3*roll(k,9)?.07*roll(k,11):0),inn=1-.14*Math.pow(t,1.5)+proud;
+      put(se*r*inn*long*.5,y,sh*r*inn*wide*.5,0,(.62+.62*roll(bed,6))*(.72+.4*t)*(roll(k,8)<.22?.42:1));
     }else{const t=(j-nh)/nt,inn=(1-.14)*(1-t),x=se*r*inn,zz=sh*r*inn,y=crest(x)+.25*wave(x*9,zz*7,3)-(1-t)*.25;put(x*long*.5,y,zz*wide*.5,smooth(t,0,.12),.78+.3*wave(x*21,zz*13,2)*.5);}
   }
   for(let j=0;j<nh+nt;j++)for(let i=0;i<na;i++){const a=j*na+i,b=j*na+(i+1)%na;ix.push(a,a+na,b,b,a+na,b+na);}

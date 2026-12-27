@@ -25,7 +25,7 @@ foe('nave-stone',[96,66],'stoneLantern',24,'B1',[90,80]);foe('nave-ghost',[80,54
 foe('second-shade',on(2,-10,-22),'shade',23,'C1',[70,30]);foe('second-ghost',on(2,6,-22.6),'ghost',23,'C1',[70,30]);
 foe('third-ledger',on(3,4.8,-4.6),'ledgerGhost',24,'C2',[108,64]);foe('third-ledger-b',on(3,-5,4.6),'ledgerGhost',23,'C2',[108,64]);foe('third-mourner',on(3,20,-10),'mourner',24,'C2',[108,64]);foe('third-lamp',on(3,20,-3),'seaLamp',23,'C2',[108,64]);
 foe('fourth-shade',on(4,6,-18.6),'shade',24,'C3',[108,32]);foe('fifth-warden',on(5,-17,-7),'warden',24,'C4',[72,64]);foe('fifth-lantern',on(5,6,-17.6),'lantern',24,'C4',[72,64]);
-foe('deck-keeper',on(6,-3,-6),'warden',25,'D1',[76,36],{elite:true,name:'불 꺼진 등지기'});foe('deck-lantern',on(6,8,-3),'lantern',24,'D1',[76,36]);foe('deck-lantern-b',on(6,-9,5),'lantern',24,'D1',[76,36]);
+foe('deck-keeper',on(6,-3,-6),'lampKeeper',25,'D1',[76,36]);foe('deck-lantern',on(6,8,-3),'lantern',24,'D1',[76,36]);foe('deck-lantern-b',on(6,-9,5),'lantern',24,'D1',[76,36]);
 foe('cove-crab',[52,132],'mudCrab',23,'X1',[40,126]);foe('cove-drowned',[48,134.4],'drowned',23,'X1',[40,126]);foe('grove-ghost',[46,58],'ghost',23,'X2',[52,72]);
 k.spawn('rise/0',[74,62],{kind:'drowned',level:24,role:'S1'}).spawn('rise/1',[106,64],{kind:'drowned',level:24,role:'S1'}).spawn('rise/2',[100,42],{kind:'drowned',level:23,role:'S1'}).spawn('rise/3',[78,44],{kind:'ghost',level:24,role:'S1'}).spawn('rise/4',[92,66],{kind:'seaLamp',level:23,role:'S1'});
 k.rest([176.6,83.6,22.6],{name:'벼랑길 어귀',size:4.2,heading:[150,92]});

@@ -9,7 +9,7 @@ export function surfaceOf(model=''){
   if(/^summon_/.test(model))return 'spirit';
   if(model==='stoneLantern'||model==='mudCrab')return 'stone';
   if(model==='seaLamp')return 'spirit';
-  if(model==='netGhost')return 'wood';
+  if(model==='netGhost'||model==='lampKeeper')return 'wood';
   if(model==='resonance')return 'spirit';
   if(model==='picks')return 'bone';
   if(/^seal_|^taerok$/.test(model))return 'steel';
