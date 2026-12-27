@@ -47,11 +47,11 @@ k.brush({density:.5});
 
 k.anchors({start:[139,85.4],dike:[116,76],isle:[91,68],bank:[50,69],'bank-low':[60,73.4],landing:[33,56],stage:[31,45,1.42],salt:[112.4,40.6],knoll:[20.6,79.6],'by-boat':[34.6,44.4],exit:[31,46.4,1.42],out:'exit',planks:[84,85],'trace-boat':[95.4,63.2],'trace-salt':[110.6,41.4],'trace-tower':[18.6,78.4],wave:[40,58],offing:[24,30]});
 k.actor('npc-yeonsil',[134.6,82.6],{role:'NPC',look:[110,74]});
-k.actor('dike-hound',[108,73],{kind:'hound',level:18,role:'A1',look:[126,80]}).actor('dike-hound-b',[103,75.4],{kind:'hound',level:18,role:'A1',look:[126,80]}).actor('reed-drowned',[95,70.6],{kind:'drowned',level:19,role:'A1',look:[110,74]}).actor('reed-drowned-b',[86,66],{kind:'drowned',level:18,role:'A1',look:[104,72]}).actor('isle-crow',[90,64.6],{kind:'crow',level:19,role:'A1',look:[110,74]});
-k.actor('bank-human',[52,70],{kind:'human',level:19,role:'B1',look:[80,70]}).actor('bank-human-b',[51,77.6],{kind:'human',level:19,role:'B1',look:[80,72]}).actor('bank-shade',[48.6,63.4],{kind:'shade',level:19,role:'B1',look:[70,66]}).actor('bank-drowned',[60.4,74.4],{kind:'drowned',level:19,role:'B1',look:[80,70]});
-k.actor('stage-ghost',[29,55.6],{kind:'ghost',level:19,role:'B2',look:[46,60]}).actor('stage-drowned',[36.4,55],{kind:'drowned',level:19,role:'B2',look:[46,60]});
-k.actor('salt-drowned',[115,41],{kind:'drowned',level:19,role:'X1',look:[108,52]}).actor('salt-crow',[118,39.4],{kind:'crow',level:19,role:'X1',look:[108,52]});
-k.spawn('one/0',[25,57],{kind:'drowned',level:19,role:'S1'}).spawn('one/1',[41,54.8],{kind:'drowned',level:19,role:'S1'}).spawn('one/2',[52,60],{kind:'human',level:19,role:'S1'}).spawn('one/3',[52.6,75],{kind:'hound',level:19,role:'S1'}).spawn('one/4',[48,58.4],{kind:'hound',level:19,role:'S1'});
+k.actor('dike-hound',[108,73],{kind:'hound',level:20,role:'A1',look:[126,80]}).actor('dike-hound-b',[103,75.4],{kind:'hound',level:20,role:'A1',look:[126,80]}).actor('reed-drowned',[95,70.6],{kind:'drowned',level:21,role:'A1',look:[110,74]}).actor('reed-drowned-b',[86,66],{kind:'drowned',level:20,role:'A1',look:[104,72]}).actor('isle-crow',[90,64.6],{kind:'crow',level:21,role:'A1',look:[110,74]});
+k.actor('bank-human',[52,70],{kind:'human',level:21,role:'B1',look:[80,70]}).actor('bank-human-b',[51,77.6],{kind:'human',level:21,role:'B1',look:[80,72]}).actor('bank-shade',[48.6,63.4],{kind:'shade',level:21,role:'B1',look:[70,66]}).actor('bank-drowned',[60.4,74.4],{kind:'drowned',level:21,role:'B1',look:[80,70]});
+k.actor('stage-ghost',[29,55.6],{kind:'ghost',level:21,role:'B2',look:[46,60]}).actor('stage-drowned',[36.4,55],{kind:'drowned',level:21,role:'B2',look:[46,60]});
+k.actor('salt-drowned',[115,41],{kind:'drowned',level:21,role:'X1',look:[108,52]}).actor('salt-crow',[118,39.4],{kind:'crow',level:21,role:'X1',look:[108,52]});
+k.spawn('one/0',[25,57],{kind:'drowned',level:21,role:'S1'}).spawn('one/1',[41,54.8],{kind:'drowned',level:21,role:'S1'}).spawn('one/2',[52,60],{kind:'human',level:21,role:'S1'}).spawn('one/3',[52.6,75],{kind:'hound',level:21,role:'S1'}).spawn('one/4',[48,58.4],{kind:'hound',level:21,role:'S1'});
 k.rest([151.4,93,6.6],{name:'강이 넓어지는 고개',size:6});
 k.walk('start','dike','isle','bank-low','bank','landing','exit').walk('isle','planks','bank').walk('isle','salt').walk('bank','knoll');
 await k.build();

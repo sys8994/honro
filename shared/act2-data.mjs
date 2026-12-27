@@ -33,18 +33,27 @@ export async function act2Chapters(){
 // Runtime plan without the words; those live in the narrative catalogue.
 export const act2Plans=chapters=>Object.fromEntries(Object.entries(chapters).map(([id,{narrative,contract,...plan}])=>[id,plan]));
 export function applyAct2Contracts(contracts,chapters){
-  return contracts.map(row=>{
+  const rows=contracts.map(row=>{
     const own=chapters[row.id];
     return own?{...row,name:own.name??row.name,steps:own.steps,objective:'act2',...own.contract}:row;
   });
+  // From act 4 on the chapter file is the only owner of its row.
+  for(const [key,own] of Object.entries(chapters)){
+    const id=Number(key);
+    if(rows.some(row=>row.id===id))continue;
+    rows.push({id,act:Math.ceil(id/10),actStage:(id-1)%10+1,name:own.name,place:own.narrative.rest.place.place??own.name,theme:'river',level:Math.min(25,22+Math.floor((id-31)/3)),template:1,enemies:20,requires:[id-1],
+      playableRoster:['archer','mage','knight','occultist'],w:9000,h:4200,map:[0,0],steps:own.steps,objective:'act2',summary:own.narrative.storySummary,...own.contract});
+  }
+  return rows;
 }
 export function applyAct2Narrative(catalogue,chapters){
-  const out={...catalogue,stages:{...catalogue.stages},scenes:{...catalogue.scenes}};
+  const out={...catalogue,stages:{...catalogue.stages},scenes:{...catalogue.scenes},places:[...catalogue.places]};
   for(const [id,{narrative={}}] of Object.entries(chapters)){
     const {story=[],outro=[],beats={},events={},...rest}=narrative;
     out.stages[id]={...catalogue.stages[id],...rest,
       story:rows(story,id+'.story'),outro:rows(outro,id+'.outro'),
       beats:Object.fromEntries(Object.entries(beats).map(([key,list])=>[key,rows(list,`${id}.beats.${key}`)]))};
+    if(!out.places.some(place=>place.stageId===Number(id)))out.places.push({stageId:Number(id),event:chapters[id].name,region:'하구와 저문골',place:chapters[id].name,layer:'city',variant:'river',map:[0,0],...rest.rest.place});
     for(const key of Object.keys(out.scenes))if(key.startsWith(id+'.'))delete out.scenes[key];
     for(const [key,list] of Object.entries(events)){
       const name=key.startsWith('trace-')?`${id}.${key}`:`${id}.events.${key}`;

@@ -1,0 +1,532 @@
+{
+ "behaviors": {
+  "mole-drowned": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "mole"
+  },
+  "mole-drowned-b": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "mole"
+  },
+  "mole-crow": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 17,
+   "after": "hunt",
+   "alarm": "mole"
+  },
+  "mole-human": {
+   "mission": "defend",
+   "anchor": "mole-mid",
+   "radius": 15
+  },
+  "mole-shade": {
+   "mission": "defend",
+   "anchor": "mole-foot",
+   "radius": 15
+  },
+  "quay-human": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 14,
+   "after": "hunt",
+   "alarm": "quay"
+  },
+  "quay-human-b": {
+   "mission": "defend",
+   "anchor": "quay",
+   "radius": 17
+  },
+  "quay-hound": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 15,
+   "after": "hunt",
+   "alarm": "quay"
+  },
+  "quay-ghost": {
+   "mission": "defend",
+   "anchor": "quay-east",
+   "radius": 14
+  },
+  "quay-crow": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 17,
+   "after": "hunt",
+   "alarm": "quay"
+  },
+  "yard-guard": {
+   "mission": "defend",
+   "anchor": "yard",
+   "radius": 14
+  },
+  "yard-human": {
+   "mission": "defend",
+   "anchor": "yard",
+   "radius": 13
+  },
+  "yard-shade": {
+   "mission": "defend",
+   "anchor": "lane",
+   "radius": 14
+  },
+  "yard-ghost": {
+   "mission": "defend",
+   "anchor": "yard",
+   "radius": 14
+  },
+  "slip-human": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 11,
+   "after": "hunt"
+  },
+  "slip-drowned": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 11,
+   "after": "hunt"
+  },
+  "slip-lantern": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt"
+  }
+ },
+ "schemaVersion": 1,
+ "stage": 32,
+ "mapId": "act4-02-g4",
+ "anchors": {
+  "start": {
+   "xy": [133, 92.6],
+   "surfaceId": "ground",
+   "heightRange": [1.2, 2]
+  },
+  "mole": {
+   "xy": [112, 95],
+   "surfaceId": "ground",
+   "heightRange": [1.2, 2]
+  },
+  "mole-mid": {
+   "xy": [92, 94.6],
+   "surfaceId": "ground",
+   "heightRange": [1.2, 2]
+  },
+  "mole-foot": {
+   "xy": [52, 90],
+   "surfaceId": "ground",
+   "heightRange": [1.2, 2]
+  },
+  "west": {
+   "xy": [25, 70],
+   "surfaceId": "ground",
+   "heightRange": [1.4, 2.2]
+  },
+  "quay": {
+   "xy": [62, 57.4],
+   "surfaceId": "ground",
+   "heightRange": [1.3, 2.1]
+  },
+  "quay-east": {
+   "xy": [96, 57.4],
+   "surfaceId": "ground",
+   "heightRange": [1.3, 2.1]
+  },
+  "yard": {
+   "xy": [66, 42.6],
+   "surfaceId": "ground",
+   "heightRange": [2.9, 3.7]
+  },
+  "lane": {
+   "xy": [91.6, 35],
+   "surfaceId": "ground",
+   "heightRange": [6.6, 7.4]
+  },
+  "door": {
+   "xy": [70, 38.4],
+   "surfaceId": "ground",
+   "heightRange": [2.9, 3.7]
+  },
+  "inside": {
+   "xy": [70, 37.6],
+   "surfaceId": "ground",
+   "heightRange": [2.9, 3.7]
+  },
+  "well": {
+   "xy": [60, 42.6],
+   "surfaceId": "ground",
+   "heightRange": [2.9, 3.7]
+  },
+  "slip": {
+   "xy": [122, 51],
+   "surfaceId": "ground",
+   "heightRange": [0.78, 1.58]
+  },
+  "brow": {
+   "xy": [121, 25.4],
+   "surfaceId": "ground",
+   "heightRange": [11.2, 12]
+  },
+  "terrace": {
+   "xy": [36, 38],
+   "surfaceId": "ground",
+   "heightRange": [5.6, 6.4]
+  },
+  "exit": {
+   "xy": [15.6, 50],
+   "surfaceId": "ground",
+   "heightRange": [6.17, 6.97]
+  },
+  "out": "exit",
+  "pier": {
+   "xy": [74, 87.6],
+   "surfaceId": "pier-s0/solid/0",
+   "heightRange": [1.16, 1.96]
+  },
+  "pier-n": {
+   "xy": [74, 66],
+   "surfaceId": "pier-n0/solid/0",
+   "heightRange": [1.23, 2.03]
+  },
+  "trace-lamp": {
+   "xy": [136.4, 91.4],
+   "surfaceId": "ground",
+   "heightRange": [1.2, 2]
+  },
+  "trace-hull": {
+   "xy": [124.6, 52],
+   "surfaceId": "ground",
+   "heightRange": [0.76, 1.56]
+  },
+  "trace-mound": {
+   "xy": [121.4, 24.6],
+   "surfaceId": "ground",
+   "heightRange": [11.2, 12]
+  },
+  "trace-table": {
+   "xy": [36, 34.6],
+   "surfaceId": "ground",
+   "heightRange": [5.63, 6.43]
+  },
+  "basin": {
+   "xy": [74, 76],
+   "surfaceId": "ground",
+   "heightRange": [-3.19, -2.39]
+  },
+  "offing": {
+   "xy": [148, 102],
+   "surfaceId": "ground",
+   "heightRange": [0.35, 1.15]
+  },
+  "sound": {
+   "xy": [44, 57.4],
+   "surfaceId": "ground",
+   "heightRange": [1.3, 2.1]
+  }
+ },
+ "placements": {
+  "p-archer": "start"
+ },
+ "actorSites": {
+  "npc-yeonsil": {
+   "role": "NPC",
+   "look": [100, 80],
+   "site": {
+    "xy": [136, 94.6],
+    "surfaceId": "ground",
+    "heightRange": [1.2, 2]
+   }
+  },
+  "npc-hometown": {
+   "role": "NPC",
+   "look": [70, 60],
+   "site": {
+    "xy": [70, 38],
+    "surfaceId": "ground",
+    "heightRange": [2.9, 3.7]
+   }
+  },
+  "mole-drowned": {
+   "kind": "drowned",
+   "level": 19,
+   "role": "A1",
+   "look": [134, 92],
+   "site": {
+    "xy": [110, 93.4],
+    "surfaceId": "ground",
+    "heightRange": [1.2, 2]
+   }
+  },
+  "mole-drowned-b": {
+   "kind": "drowned",
+   "level": 19,
+   "role": "A1",
+   "look": [134, 92],
+   "site": {
+    "xy": [104.6, 96],
+    "surfaceId": "ground",
+    "heightRange": [1.2, 2]
+   }
+  },
+  "mole-crow": {
+   "kind": "crow",
+   "level": 19,
+   "role": "A1",
+   "look": [134, 92],
+   "site": {
+    "xy": [96, 93.6],
+    "surfaceId": "ground",
+    "heightRange": [1.2, 2]
+   }
+  },
+  "mole-human": {
+   "kind": "human",
+   "level": 19,
+   "role": "A1",
+   "look": [110, 94],
+   "site": {
+    "xy": [84, 94.6],
+    "surfaceId": "ground",
+    "heightRange": [1.2, 2]
+   }
+  },
+  "mole-shade": {
+   "kind": "shade",
+   "level": 19,
+   "role": "A1",
+   "look": [90, 94],
+   "site": {
+    "xy": [56, 91],
+    "surfaceId": "ground",
+    "heightRange": [1.2, 2]
+   }
+  },
+  "quay-human": {
+   "kind": "human",
+   "level": 19,
+   "role": "B1",
+   "look": [26, 70],
+   "site": {
+    "xy": [44, 57.6],
+    "surfaceId": "ground",
+    "heightRange": [1.3, 2.1]
+   }
+  },
+  "quay-human-b": {
+   "kind": "human",
+   "level": 20,
+   "role": "B1",
+   "look": [30, 64],
+   "site": {
+    "xy": [60, 58],
+    "surfaceId": "ground",
+    "heightRange": [1.3, 2.1]
+   }
+  },
+  "quay-hound": {
+   "kind": "hound",
+   "level": 19,
+   "role": "B1",
+   "look": [28, 68],
+   "site": {
+    "xy": [51, 59],
+    "surfaceId": "ground",
+    "heightRange": [1.3, 2.1]
+   }
+  },
+  "quay-ghost": {
+   "kind": "ghost",
+   "level": 19,
+   "role": "B1",
+   "look": [60, 58],
+   "site": {
+    "xy": [90, 57],
+    "surfaceId": "ground",
+    "heightRange": [1.32, 2.12]
+   }
+  },
+  "quay-crow": {
+   "kind": "crow",
+   "level": 19,
+   "role": "B1",
+   "look": [60, 58],
+   "site": {
+    "xy": [80, 57.6],
+    "surfaceId": "ground",
+    "heightRange": [1.3, 2.1]
+   }
+  },
+  "yard-guard": {
+   "kind": "human",
+   "level": 21,
+   "role": "C1",
+   "look": [66, 58],
+   "elite": true,
+   "name": "들린 도사공",
+   "site": {
+    "xy": [67, 41.6],
+    "surfaceId": "ground",
+    "heightRange": [2.9, 3.7]
+   }
+  },
+  "yard-human": {
+   "kind": "human",
+   "level": 19,
+   "role": "C1",
+   "look": [66, 58],
+   "site": {
+    "xy": [58.6, 42],
+    "surfaceId": "ground",
+    "heightRange": [2.9, 3.7]
+   }
+  },
+  "yard-ghost": {
+   "kind": "ghost",
+   "level": 20,
+   "role": "C1",
+   "look": [66, 58],
+   "site": {
+    "xy": [75, 42.6],
+    "surfaceId": "ground",
+    "heightRange": [2.9, 3.7]
+   }
+  },
+  "yard-shade": {
+   "kind": "shade",
+   "level": 20,
+   "role": "C1",
+   "look": [70, 50],
+   "site": {
+    "xy": [91.4, 34],
+    "surfaceId": "ground",
+    "heightRange": [6.6, 7.4]
+   }
+  },
+  "slip-human": {
+   "kind": "human",
+   "level": 20,
+   "role": "X1",
+   "look": [112, 54],
+   "site": {
+    "xy": [123.4, 50],
+    "surfaceId": "ground",
+    "heightRange": [0.77, 1.57]
+   }
+  },
+  "slip-drowned": {
+   "kind": "drowned",
+   "level": 20,
+   "role": "X1",
+   "look": [116, 54],
+   "site": {
+    "xy": [131.4, 54],
+    "surfaceId": "ground",
+    "heightRange": [0.76, 1.56]
+   }
+  },
+  "slip-lantern": {
+   "kind": "lantern",
+   "level": 19,
+   "role": "X1",
+   "look": [112, 54],
+   "site": {
+    "xy": [121, 46.4],
+    "surfaceId": "ground",
+    "heightRange": [0.8, 1.6]
+   }
+  }
+ },
+ "spawnSites": {
+  "sound/0": {
+   "kind": "human",
+   "level": 19,
+   "role": "S1",
+   "site": {
+    "xy": [36, 58],
+    "surfaceId": "ground",
+    "heightRange": [1.3, 2.1]
+   }
+  },
+  "sound/1": {
+   "kind": "hound",
+   "level": 19,
+   "role": "S1",
+   "site": {
+    "xy": [40, 60],
+    "surfaceId": "ground",
+    "heightRange": [1.3, 2.1]
+   }
+  },
+  "sound/2": {
+   "kind": "drowned",
+   "level": 20,
+   "role": "S1",
+   "site": {
+    "xy": [104, 58],
+    "surfaceId": "ground",
+    "heightRange": [1.3, 2.1]
+   }
+  },
+  "sound/3": {
+   "kind": "drowned",
+   "level": 19,
+   "role": "S1",
+   "site": {
+    "xy": [99, 59.4],
+    "surfaceId": "ground",
+    "heightRange": [1.3, 2.1]
+   }
+  },
+  "sound/4": {
+   "kind": "drowned",
+   "level": 19,
+   "role": "S1",
+   "site": {
+    "xy": [80, 59],
+    "surfaceId": "ground",
+    "heightRange": [1.3, 2.1]
+   }
+  },
+  "sound/5": {
+   "kind": "shade",
+   "level": 20,
+   "role": "S1",
+   "site": {
+    "xy": [56, 42],
+    "surfaceId": "ground",
+    "heightRange": [2.9, 3.7]
+   }
+  },
+  "sound/6": {
+   "kind": "ghost",
+   "level": 20,
+   "role": "S1",
+   "site": {
+    "xy": [88, 56],
+    "surfaceId": "ground",
+    "heightRange": [1.3, 2.1]
+   }
+  }
+ },
+ "waveSites": {},
+ "triggerRadii": {},
+ "sea": {
+  "levels": {
+   "mid": 0
+  },
+  "start": "mid"
+ },
+ "rest": {
+  "locationId": "rest-act4-02",
+  "center": [157.6, 96],
+  "z": 2.2
+ }
+}

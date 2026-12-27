@@ -183,22 +183,79 @@
       "entryLevel": 21.35,
       "exitLevel": 22,
       "rewardCurve": "current"
+    },
+    {
+      "id": 31,
+      "act": 4,
+      "entryLevel": 22,
+      "exitLevel": 22.4,
+      "rewardCurve": "current"
+    },
+    {
+      "id": 32,
+      "act": 4,
+      "entryLevel": 22.4,
+      "exitLevel": 22.8,
+      "rewardCurve": "current"
+    },
+    {
+      "id": 33,
+      "act": 4,
+      "entryLevel": 22.8,
+      "exitLevel": 23.2,
+      "rewardCurve": "current"
+    },
+    {
+      "id": 34,
+      "act": 4,
+      "entryLevel": 23.2,
+      "exitLevel": 23.6,
+      "rewardCurve": "current"
+    },
+    {
+      "id": 35,
+      "act": 4,
+      "entryLevel": 23.6,
+      "exitLevel": 23.9,
+      "rewardCurve": "current"
+    },
+    {
+      "id": 36,
+      "act": 4,
+      "entryLevel": 23.9,
+      "exitLevel": 24.2,
+      "rewardCurve": "current"
+    },
+    {
+      "id": 37,
+      "act": 4,
+      "entryLevel": 24.2,
+      "exitLevel": 24.4,
+      "rewardCurve": "current"
+    },
+    {
+      "id": 38,
+      "act": 4,
+      "entryLevel": 24.4,
+      "exitLevel": 24.6,
+      "rewardCurve": "current"
+    },
+    {
+      "id": 39,
+      "act": 4,
+      "entryLevel": 24.6,
+      "exitLevel": 24.8,
+      "rewardCurve": "current"
+    },
+    {
+      "id": 40,
+      "act": 4,
+      "entryLevel": 24.8,
+      "exitLevel": 25,
+      "rewardCurve": "current"
     }
   ],
   "futureActs": [
-    {
-      "act": 4,
-      "stageExitLevels": [
-        23,
-        24,
-        25,
-        25,
-        25,
-        25,
-        25,
-        25
-      ]
-    },
     {
       "act": 5,
       "stageExitLevels": [

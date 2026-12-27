@@ -24,7 +24,7 @@ function restPolicy(id){
 function interlude(id){return own(id)?storyRows(id,'arrival',own(id).arrival,at(id)?.event):clone(D.arrivals[id]||[]);}
 // null: the chapter has no rest of its own and the older conversation applies.
 function camp(id){return own(id)?storyRows(id,'camp',own(id).camp,at(id)?.event):null;}
-function required(profile,id){if(id!=null)return open(profile,id)?interlude(id):[];if(profile?.cleared?.[30])return clone(D.restEndings[30].required);return profile?.cleared?.[20]&&!next(profile)?clone(D.restEndings[20].required):[];}
+function required(profile,id){if(id!=null)return open(profile,id)?interlude(id):[];if(profile?.cleared?.[30]&&!next(profile))return clone((D.restEndings[profile.cleared[40]?40:30]??{required:[]}).required);return profile?.cleared?.[20]&&!next(profile)?clone(D.restEndings[20].required):[];}
 const first={archer:1,mage:3,knight:6,occultist:11};
 function optional(profile,id,cls,{debugPreviewStage=null}={}){if(!profile?.recruited?.includes(cls))return[];if(id!=null){const preview=debugPreviewStage===Number(id)&&!!at(id);if((!open(profile,id)&&!preview)||id<first[cls])return[];const mine=own(id);return mine?storyRows(id,'talk-'+cls,mine.talk?.[cls],at(id)?.restName):clone(D.optional[id]?.[cls]||[]);}const end=profile?.cleared?.[30]?30:profile?.cleared?.[20]&&!next(profile)?20:null;return end?clone(D.restEndings[end]?.optional[cls]||[]):[];}
 G.HonroJourneyContent={version,sources,places,ending,at,next,restPolicy,interludeSources,interlude,camp,required,optional};

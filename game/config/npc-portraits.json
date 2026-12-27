@@ -2616,7 +2616,9 @@
     "짐꾼 만식": "worker_young",
     "덕보": "worker_mature",
     "성벽 밑의 노인": "man_elder",
-    "도랑에 숨은 사람": "refugee"
+    "도랑에 숨은 사람": "refugee",
+    "고향 아주머니": "hometown",
+    "도식": "dosik"
   },
   "withoutPortraitRows": [
     "27.void.sceneLines:bf44ea480c",

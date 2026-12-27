@@ -824,7 +824,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     for(const u of engine.b.units){
       if(absent(u)||u.dead||!profile(u).invMass)continue;
       const body=get(u),from=body.position,shape=engine.actorShape(u,from),{radius}=shape;
-      const size={bodyHeight:shape.high-shape.origin.z+radius,bodyRadius:radius};
+      const size={bodyHeight:shape.high-from.z+radius,bodyRadius:radius};
       const dry=(x,y,z)=>{const f=support(x,y,z);return f&&!isDeep(f)&&(!world.movement?.canStand||world.movement.canStand(f,radius,undefined,false,undefined,false,size))?{x,y,z:f.z}:null;};
       const here=body.safe??from;if(dry(here.x,here.y,here.z+.05))continue;
       let best=null,far=Infinity;

@@ -4,10 +4,13 @@ const H=G.HONRO_CONTENT;
 
 
 const scene=(id,title,lines)=>lines.map(([who,text,meta={}])=>[who,text,{storyId:id,storyTitle:title,...meta}]);
-const chapters=G.HONRO_STAGE_CONTRACTS.slice(20).map(st=>G.HonroNarrativeCatalogue.stage(st)),roster=['archer','mage','knight','occultist'];
+const chapters=G.HONRO_STAGE_CONTRACTS.slice(20,30).map(st=>G.HonroNarrativeCatalogue.stage(st)),roster=['archer','mage','knight','occultist'];
 for(const st of chapters)H.stages.push(st);
 H.acts.push({id:3,name:'지워진 기록',first:21,last:30});
-H.nextAct={id:4,name:'끊긴 옛길',place:'옛 운송로와 장례길',requires:[30],available:false};
+// Act 4 lives in its chapter files (shared/data/act4); only its frame is named here.
+for(const st of G.HONRO_STAGE_CONTRACTS.slice(30))H.stages.push(G.HonroNarrativeCatalogue.stage(st));
+if(H.stages.length>30)H.acts.push({id:4,name:'돌아오는 물',first:31,last:40});
+H.nextAct={id:5,name:'저승이 닿은 산',place:'무명사로 가는 능선',requires:[40],available:false};
 H.version='1.2.0-act3-production';
 // These are irreversibly possessed, dead human bodies, not living officials.
 // Keep bodily collision, martial attacks and the existing human form/qi response.

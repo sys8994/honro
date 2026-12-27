@@ -5,7 +5,7 @@
 //   '11.story'  '11.outro'  '11.beats.<step>'  '11.events.<say>'
 // and only shows them. What happens is decided there, never here.
 //
-//   import {act,actor,anchor,archer,occultist,shot,spot,walk} from './kit.mjs';
+//   import {act,actor,anchor,archer,occultist,shot,spot,walk} from the kit beside them;
 //   const man=actor('npc-resident-11'),fall=anchor('falls-top');
 //   export default [
 //     {id:'11-1',source:'11.beats.resident',beats:[
