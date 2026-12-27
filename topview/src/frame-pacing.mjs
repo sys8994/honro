@@ -1,4 +1,5 @@
-import {option} from './rebirth/options.mjs';
+import {graphics} from './graphics-settings.mjs';
+export {frameOptions} from './graphics-settings.mjs';
 
 // The title, rest and battle already own their RAFs. Only a successful 3D
 // submission spends a deadline. A missed refresh never creates a backlog.
@@ -10,12 +11,8 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'){
   document.addEventListener('visibilitychange',()=>{visibility++;});
 }
 
-export function frameOptions(fps=option('fps'),idle=option('idle')){
-  return {fps:fps==='30'?30:fps==='60'?60:0,idle:idle==='1'};
-}
-
 export class FramePacer {
-  constructor(settings=frameOptions()){
+  constructor(settings=graphics.frames){
     this.settings=settings;
     this.reset();
   }

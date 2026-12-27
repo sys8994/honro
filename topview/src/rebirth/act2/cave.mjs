@@ -1,6 +1,7 @@
 import {THREE} from '../../../characters/world-api.mjs';
 import {beam,beamGLSL} from './beam.mjs';
 import {layerGLSL,layerVertex} from '../ground.mjs';
+import {filterEnvironmentShadow} from '../shadow-filter.mjs';
 
 // Rock seen by lamp light: large weathered masses, bedding, joints and stains
 // first, the photographed grain last. One material covers floor, wall and roof,
@@ -144,7 +145,10 @@ export function createStone(ground,packet,traits){
     const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:0,side:THREE.DoubleSide});
     m.name='REBIRTH stone';if(!moving)m.userData.rbSolid=true;
     m.customProgramCacheKey=()=>'rebirth-stone-'+outdoor+moving+(traits.laid?'-laid':'');
-    m.onBeforeCompile=shader=>stoneShader(shader,uniforms,outdoor,moving,!!traits.laid&&!moving);
+    m.onBeforeCompile=shader=>{
+      filterEnvironmentShadow(shader);
+      stoneShader(shader,uniforms,outdoor,moving,!!traits.laid&&!moving);
+    };
     return m;
   };
   // `body` differs from the earth only in what the sight window may open.

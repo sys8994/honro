@@ -1,5 +1,6 @@
 import {applyShadowPolicy,dynamicShadowLayer,propShadowLayer,invalidateStaticShadows,shadowParticipation} from './world3d-shadow.mjs';
 import {THREE} from '../characters/world-api.mjs';
+import {needleMargin,primeNeedles} from './rebirth/foliage.mjs';
 import {deformVegetationBounds,deformVegetationPoint,deformVegetationProxy,patchVegetationShader} from './world3d-vegetation-deform.mjs';
 
 const sectorMeters=18,beaconMeters=12;
@@ -131,6 +132,9 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
         };
       }
       if(usesCutaway)cutaway(material);
+      if(color&&!ghost&&kind==='pine'&&source.name?.startsWith('RB_foliage_pine')&&source.rbSway){
+        material.needleDepth=primeNeedles(material);
+      }
       if(color&&ghost){
         material.transparent=true;
         material.depthWrite=false;
@@ -190,11 +194,11 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
   }
 
   // An 18 m sector may touch the lens with only a single tree. Trim the
-  // invisible suffix of each rigid bark draw, without shuffling slots or
+  // invisible suffix of each pine draw, without shuffling slots or
   // uploading new matrices. Use the actual pass lens (including reflection
-  // and shake), never the LOD camera. Leave wind, falls and shadows alone.
+  // and shake), never the LOD camera. Enclose gusts, skip falls and shadows.
   const colorFrustum=new THREE.Frustum(),clip=new THREE.Matrix4(),box=new THREE.Box3();
-  function trimBark(renderer,scene,camera){
+  function trimPines(renderer,scene,camera){
     const {objectIds}=this.userData;
     this.fullCount=this.count;
     if(this.count!==objectIds.length||renderer.honroWarmTarget===renderer.getRenderTarget())return;
@@ -202,11 +206,13 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     colorFrustum.setFromProjectionMatrix(clip);
     while(this.count){
       const entry=objects.get(objectIds[this.count-1]);
-      if(!entry||entry.delta||colorFrustum.intersectsBox(box.copy(entry.drawBox).expandByScalar(.01)))break;
+      if(!entry||entry.delta)break;
+      const margin=this.windMargin?needleMargin(this,this.count-1):.01;
+      if(!Number.isFinite(margin)||colorFrustum.intersectsBox(box.copy(entry.drawBox).expandByScalar(margin)))break;
       this.count--;
     }
   }
-  function restoreBark(){this.count=this.fullCount;}
+  function restorePines(){this.count=this.fullCount;}
 
   function allocate(batch,capacity){
     const {model,material}=batch.part;
@@ -230,9 +236,10 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     // Draw needles after those blockers, before the equal-depth soil pass.
     if(!shadow&&material.name?.startsWith('RB_foliage_pine'))mesh.renderOrder=70;
     mesh.userData.objectIds=batch.ids;
-    if(shadows&&!shadow&&!ghost&&kind==='pine'&&material.name?.startsWith('RB_bark_pine')){
-      mesh.onBeforeRender=trimBark;
-      mesh.onAfterRender=restoreBark;
+    if(shadows&&!shadow&&!ghost&&kind==='pine'&&/^RB_(bark|foliage)_pine/.test(material.name)){
+      mesh.windMargin=material.name.startsWith('RB_foliage')?material.rbSway??Infinity:0;
+      mesh.onBeforeRender=trimPines;
+      mesh.onAfterRender=restorePines;
     }
     mesh.boundingBox=batch.bounds;
     mesh.boundingSphere=new THREE.Sphere();
@@ -691,6 +698,7 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
           seen.add(material);
           const variant=renderMaterial(material,kind);
           group.add(new THREE.InstancedMesh(model.geometry,variant,0));
+          if(variant.needleDepth)group.add(new THREE.InstancedMesh(model.geometry,variant.needleDepth,0));
         }
       }
     },

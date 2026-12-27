@@ -1,5 +1,6 @@
 import {shore,shoreGLSL} from './shore.mjs';
 import {frost} from './frost.mjs';
+import {filterEnvironmentShadow} from './shadow-filter.mjs';
 import {THREE} from '../../characters/world-api.mjs';
 import {PASS} from './m1/pass.mjs';
 import {farGround} from './m1/vista.mjs';
@@ -451,6 +452,7 @@ export const layerGLSL=`
     }
   `+shoreGLSL;
 function groundShader(shader,uniforms,kind,clean=0){
+  filterEnvironmentShadow(shader);
   const shed=k=>clean?`*${(1-k*clean).toFixed(3)}`:'';
   Object.assign(shader.uniforms,uniforms);
   shader.vertexShader=layerVertex(shader.vertexShader);

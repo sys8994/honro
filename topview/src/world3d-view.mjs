@@ -1732,7 +1732,11 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           presentedLaunch={unit:owner.id,skill:skill.id,xyz:this.steadyLaunch(e,owner,skill,tool,foot,input),foot};
         }else this.launchHold=this.launchRest=null;
         const beforeGuide=performance.now();
-        prediction=worldAimPreview(this,e,frame,paused,presentedLaunch);
+        // An uncharged preview only feeds the displayed guide and highlights.
+        // Keep the last displayed prediction between paints. Charging still
+        // prepares every release snapshot, including its precise tool socket.
+        prediction=!submit&&aiming&&!charging&&!paused&&b.phase==='aim'&&b.side===0
+          ?this.pred:worldAimPreview(this,e,frame,paused,presentedLaunch);
         guideMs=performance.now()-beforeGuide;
         return prediction?.highlighted??prediction?.affected;
       };

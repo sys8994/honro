@@ -1,9 +1,63 @@
 import {frost} from './frost.mjs';
+import {filterEnvironmentShadow} from './shadow-filter.mjs';
 import {THREE} from '../../characters/world-api.mjs';
 
 // Leaves, needles and grass: wind, light through thin blades, crown occlusion.
 // Vertex colour carries R occlusion, G sway, B hue.
 export const wind={rbWind:{value:new THREE.Vector4(.82,.57,0,1)}}; // direction, time, strength
+const weights=new WeakMap();
+// Bound the wind term after the transpose(place) and forward transform.
+// The squared Frobenius norm bounds both rotations and non-uniform scales.
+export function needleMargin(mesh,slot){
+  const color=mesh.geometry.attributes.color;
+  if(!color||!mesh.matrixWorld.equals(identity))return Infinity;
+  let weight=weights.get(color);
+  if(weight===undefined){
+    weight=0;
+    for(let i=0;i<color.count;i++)weight=Math.max(weight,Math.abs(color.getY(i)));
+    weights.set(color,weight);
+  }
+  const a=mesh.instanceMatrix.array,i=slot*16;
+  const x=a[i]**2+a[i+1]**2+a[i+2]**2;
+  const sum=x+a[i+4]**2+a[i+5]**2+a[i+6]**2+a[i+8]**2+a[i+9]**2+a[i+10]**2;
+  const v=wind.rbWind.value;
+  const push=1.23*Math.hypot(v.x,.12,v.y)+.122;
+  return .01+sum/Math.max(x,1e-4)*push*mesh.windMargin*Math.abs(v.w)*weight;
+}
+const identity=new THREE.Matrix4();
+
+// Dense, overlapping needle cards spend much more time lighting hidden
+// fragments than transforming vertices. Reuse the final colour shader
+// through its alpha and cutaway tests, including wind and trunk deformation.
+// Three calls the material hook after computing this draw's model-view matrix.
+export function primeNeedles(material){
+  const depth=material.clone();
+  depth.colorWrite=false;
+  // Link the exact same program for both draws. Compiling a stripped-down
+  // fragment shader can change varying packing and subpixel alpha coverage.
+  const compile=material.onBeforeCompile,key=material.customProgramCacheKey();
+  depth.customProgramCacheKey=material.customProgramCacheKey=()=>key+'|needle-depth';
+  depth.onBeforeCompile=material.onBeforeCompile=function(shader,renderer){
+    compile.call(this,shader,renderer);
+    shader.uniforms.rbDepthOnly={value:this===depth};
+    shader.fragmentShader='uniform bool rbDepthOnly;\n'+shader.fragmentShader.replace(
+      '#include <roughnessmap_fragment>',
+      'if(rbDepthOnly){gl_FragColor=vec4(0.);return;}\n#include <roughnessmap_fragment>');
+  };
+  material.onBeforeRender=(renderer,scene,camera,geometry,mesh,group)=>{
+    material.depthFunc=depth.depthFunc;
+    if(!mesh.count||!material.depthWrite||material.transparent||scene.overrideMaterial)return;
+    // Keep small projected batches on the single-pass path. The switch
+    // only controls redundant shading, never the geometry or the opacity.
+    const sphere=mesh.boundingSphere;
+    if(sphere&&camera.isPerspectiveCamera&&sphere.center.distanceTo(camera.position)>
+      sphere.radius*camera.projectionMatrix.elements[5]*2.25)return;
+    renderer.renderBufferDirect(camera,scene,geometry,depth,mesh,group);
+    material.depthFunc=THREE.EqualDepth;
+  };
+  material.addEventListener('dispose',()=>depth.dispose());
+  return depth;
+}
 // Where grass is young while the hills around it are bleached: x, y, radius, 1/soft.
 export const spring={rbSpring:{value:new THREE.Vector4(0,0,-1e4,1)}};
 
@@ -27,10 +81,12 @@ export function foliageMaterial(material,{sway=.10,thin=vec(1.25,1.15,.62),tint=
   material.side=THREE.DoubleSide;material.forceSinglePass=true;
   material.transparent=false;material.alphaTest=blade?0:cutoff;material.alphaToCoverage=false;
   material.metalness=0;
+  material.rbSway=sway;
   const uniforms={rbSway:{value:sway},rbFade:{value:fade},rbTint:{value:tint??new THREE.Color(1,1,1)}};
   material.customProgramCacheKey=()=>`${previous}|rb-${key}-${fade>0}`;
   material.onBeforeCompile=function(shader,renderer){
     onBeforeCompile?.call(this,shader,renderer);
+    filterEnvironmentShadow(shader);
     Object.assign(shader.uniforms,wind,uniforms,blade?{...spring,...frost}:null,more??{});
     shader.vertexShader=`attribute vec3 color;varying vec3 vRbLeaf;varying float vRbShade;varying vec2 vRbField;uniform vec4 rbWind;uniform float rbSway,rbFade;${parting?`uniform vec4 rbTread[${TREADS}];`:''}\n`+shader.vertexShader
       .replace('#include <begin_vertex>',`#include <begin_vertex>

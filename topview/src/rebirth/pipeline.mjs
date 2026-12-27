@@ -1,4 +1,5 @@
 import {option,sharedGraphics,textureScale} from './options.mjs';
+import {graphics,detailLevel} from '../graphics-settings.mjs';
 import {THREE} from '../../characters/world-api.mjs';
 import {beam,beamGLSL} from './act2/beam.mjs';
 
@@ -45,6 +46,7 @@ ${beamGLSL}
 uniform highp sampler2D shadowMap;
 uniform vec4 shaft;           // range, height falloff, reference height, enabled
 uniform vec2 occlusion;       // radius, strength
+uniform int rbDetail;
 ${lens}
 const float PI=3.14159265;
 float unpackDepth(vec4 v){return dot(v,vec4(255./256.,(255./256.)/256.,(255./256.)/65536.,1./16777216.));}
@@ -69,8 +71,10 @@ void main(){
     n=normalize(n+v*max(0.,.12-dot(n,v)));
     float reach=min(.17,occlusion.x*project.y*.5/z);
     float sum=0.;
+    int slices=rbDetail==2?2:3,steps=5-rbDetail;
     for(int i=0;i<3;i++){
-      float a=(float(i)+noise)*PI/3.;
+      if(i>=slices)break;
+      float a=(float(i)+noise)*PI/float(slices);
       vec2 w=vec2(cos(a),sin(a)),step2=vec2(w.x*texel.x/texel.y,w.y)*reach;
       vec3 axis=vec3(w,0.),ortho=axis-v*dot(axis,v),side=normalize(cross(ortho,v));
       vec3 flat_=n-side*dot(n,side);
@@ -79,7 +83,8 @@ void main(){
       float c0=cos(gamma+PI*.5),c1=cos(gamma-PI*.5);
       vec2 best=vec2(c1,c0);
       for(int j=0;j<5;j++){
-        float s=(float(j)+.35+.65*fract(noise*7.13+float(i)*.37))/5.;s*=s;
+        if(j>=steps)break;
+        float s=(float(j)+.35+.65*fract(noise*7.13+float(i)*.37))/float(steps);s*=s;
         vec2 o=step2*s;o*=max(1.,(1.5+float(j))/max(1e-3,length(o/texel)));
         vec3 q0=at(home-o)-p,q1=at(home+o)-p;
         float l0=length(q0)+1e-5,l1=length(q1)+1e-5;
@@ -91,15 +96,17 @@ void main(){
       h0=gamma+max(h0-gamma,-PI*.5);h1=gamma+min(h1-gamma,PI*.5);
       sum+=len*.25*((cos(gamma)+2.*h0*sin(gamma)-cos(2.*h0-gamma))+(cos(gamma)+2.*h1*sin(gamma)-cos(2.*h1-gamma)));
     }
-    ao=clamp(sum/3.,0.,1.);
+    ao=clamp(sum/float(slices),0.,1.);
     ao=mix(ao,1.,smoothstep(38.,70.,z));
   }
   float light=0.;
   if(shaft.w>0.){
     vec3 eye=viewToWorld[3].xyz,dir=mat3(viewToWorld)*ray;   // dir is per metre of eye depth
     float stop=min(z,shaft.x),weight=0.;
+    int samples=rbDetail==0?18:rbDetail==1?12:8;
     for(int i=0;i<18;i++){
-      float t=stop*(float(i)+noise)/18.;
+      if(i>=samples)break;
+      float t=stop*(float(i)+noise)/float(samples);
       vec3 q=eye+dir*t;
       float density=exp(-max(0.,(q.y-shaft.z)*shaft.y));
       vec4 s=shadowMatrix*vec4(q,1.);s.xyz/=s.w;
@@ -108,7 +115,7 @@ void main(){
         open=step(s.z-.0012,unpackDepth(textureLod(shadowMap,s.xy,0.)));
       light+=open*density;
     }
-    light=light/18.*stop/shaft.x;
+    light=light/float(samples)*stop/shaft.x;
   }
   gl_FragColor=vec4(ao,light,z,1.);
 }`;
@@ -366,7 +373,7 @@ export function createPipeline(renderer,fog,veil=null){
   const blank=keep(new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1));blank.needsUpdate=true;
   const common={depthMap:share(depth),project:share(new THREE.Vector4()),clip:share(new THREE.Vector2()),
     viewToWorld:share(new THREE.Matrix4()),texel:share(new THREE.Vector2())};
-  const half=material(halfPass,{...common,shadowMatrix:new THREE.Matrix4(),shadowMap:blank,
+  const half=material(halfPass,{...common,rbDetail:{shared:detailLevel},shadowMatrix:new THREE.Matrix4(),shadowMap:blank,
     shaft:new THREE.Vector4(34,.09,-3,0),occlusion:new THREE.Vector2(1.15,1),rbBeam:beam.value});
   const blur=material(blurPass,{source:null,axis:new THREE.Vector2()});
   const compose=material(composePass,{...common,...Object.fromEntries(Object.entries(fog).map(([k,v])=>[k,{shared:v}])),scene:scene.texture,half_:halfA.texture,halfTexel:new THREE.Vector2(),
@@ -480,7 +487,7 @@ export function createPipeline(renderer,fog,veil=null){
         if(calls!==undefined){info.calls=calls;info.triangles=triangles;}
       }
     },
-    stats:()=>({width,height,scale,shared,tex,passes:cost.calls,samples}),
+    stats:()=>({width,height,scale,shared,tex,passes:cost.calls,samples,quality:graphics.quality}),
     release(){
       if(renderer.honroWarmTarget===warm)delete renderer.honroWarmTarget;
       renderer.compile=compile;
