@@ -107,7 +107,7 @@ def prepare(page, url):
     return result
 
 
-def exercise(page, url, route, msaa):
+def exercise(page, url, route, msaa, *, flags='', probe=None):
     ev, wait = page.evaluate, page.wait_for_function
     cdp = page.context.new_cdp_session(page)
     errors = []
@@ -115,10 +115,12 @@ def exercise(page, url, route, msaa):
     page.on('response', lambda r: errors.append([r.status, r.url]) if r.status >= 400 else None)
     page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
     page.set_default_timeout(180000)
-    page.goto(f'{url}#rbscale=1&tex=1&msaa={msaa}', wait_until='domcontentloaded')
+    page.goto(f'{url}#rbscale=1&tex=1&msaa={msaa}{flags}', wait_until='domcontentloaded')
     wait("window.HonroApp?.screen==='title' && document.querySelector('.title-dss')?.dataset.dssPhase==='idle'")
     title_ms = ev('performance.now()')
     ev(PROBE)
+    if probe:
+        ev(probe)
 
     def mark(name):
         ev('name=>g1.mark(name)', name)
@@ -132,8 +134,8 @@ def exercise(page, url, route, msaa):
           return {device,film,width,height,shadowSize,lookMinutes,weather}}""")
         require_device(info['device'])
         film = info['film']
-        if (info['width'], info['height'], info['shadowSize'], film['scale'], film['tex'],
-                film['samples'], film['passes']) != (1860, 1020, 2048, 1, 1, msaa, 17):
+        if (info['width'], info['height'], film['width'], film['height'], info['shadowSize'], film['scale'], film['tex'],
+                film['samples'], film['passes']) != (1860, 1020, 1860, 1020, 2048, 1, 1, msaa, 17):
             raise RuntimeError(f'Unexpected quality: {info}')
         return info
 
@@ -146,7 +148,7 @@ def exercise(page, url, route, msaa):
 
     if route == 'journey':
         mark('new')
-        page.locator('.title-actions [data-action=rest]').click()
+        page.locator('.title-actions [data-action=rest]:enabled').click()
         wait("document.querySelector('#campaign-opening')?.dataset.endingBeat!==undefined || g1.a.screen==='rest'")
         skip = page.locator('#campaign-opening button[aria-label*="건너뛰기"]')
         if skip.count():
@@ -161,6 +163,11 @@ def exercise(page, url, route, msaa):
         mark('rest')
         wait("""()=>{const a=g1.a;if(a.dialogue)HonroStory.finish(a);
           return !a.dialogue&&performance.now()>=(a.journeyInputAfter||0)&&HonroTopview.restReady(a)}""")
+        if probe:
+            mark('innSettle')
+            page.wait_for_timeout(3200)
+            mark('inn')
+            page.wait_for_timeout(5000)
         mark('departure')
         page.locator('.rest-world-object[data-rest-object=departure] [data-action=rest-departure]').click()
         page.wait_for_selector('.ui2-rest-view[data-departing]')
@@ -176,6 +183,15 @@ def exercise(page, url, route, msaa):
     quality = battle(1)
     mark('hud')
     page.wait_for_timeout(1400)
+    if probe:
+        mark('settle')
+        page.wait_for_timeout(3200)
+        mark('idle')
+        page.wait_for_timeout(5000)
+        mark('wake')
+        page.mouse.move(662, 360)
+        page.wait_for_timeout(350)
+        ev('g1.orbit')
     mark('firstZ')
     page.keyboard.press('z')
     wait('g1.a.scene.aimMode()')
@@ -219,6 +235,12 @@ def exercise(page, url, route, msaa):
         for stage in (2, 1, 2):
             ev('stage=>{g1.a.stopBattle();g1.a.launch(stage)}', stage)
             battle(stage)
+            if probe and len(samples) == 1:
+                mark('waterSettle')
+                page.wait_for_timeout(3200)
+                mark('water')
+                page.wait_for_timeout(5000)
+                mark('waterEnd')
             samples.append(snapshot())
     if errors:
         raise RuntimeError(errors)

@@ -1,4 +1,5 @@
 import {option,sharedGraphics,textureScale} from './options.mjs';
+import {graphics,detailLevel} from '../graphics-settings.mjs';
 import {THREE} from '../../characters/world-api.mjs';
 import {beam,beamGLSL} from './act2/beam.mjs';
 
@@ -45,6 +46,7 @@ ${beamGLSL}
 uniform highp sampler2D shadowMap;
 uniform vec4 shaft;           // range, height falloff, reference height, enabled
 uniform vec2 occlusion;       // radius, strength
+uniform int rbDetail;
 ${lens}
 const float PI=3.14159265;
 float unpackDepth(vec4 v){return dot(v,vec4(255./256.,(255./256.)/256.,(255./256.)/65536.,1./16777216.));}
@@ -69,8 +71,10 @@ void main(){
     n=normalize(n+v*max(0.,.12-dot(n,v)));
     float reach=min(.17,occlusion.x*project.y*.5/z);
     float sum=0.;
+    int slices=rbDetail==2?2:3,steps=5-rbDetail;
     for(int i=0;i<3;i++){
-      float a=(float(i)+noise)*PI/3.;
+      if(i>=slices)break;
+      float a=(float(i)+noise)*PI/float(slices);
       vec2 w=vec2(cos(a),sin(a)),step2=vec2(w.x*texel.x/texel.y,w.y)*reach;
       vec3 axis=vec3(w,0.),ortho=axis-v*dot(axis,v),side=normalize(cross(ortho,v));
       vec3 flat_=n-side*dot(n,side);
@@ -79,7 +83,8 @@ void main(){
       float c0=cos(gamma+PI*.5),c1=cos(gamma-PI*.5);
       vec2 best=vec2(c1,c0);
       for(int j=0;j<5;j++){
-        float s=(float(j)+.35+.65*fract(noise*7.13+float(i)*.37))/5.;s*=s;
+        if(j>=steps)break;
+        float s=(float(j)+.35+.65*fract(noise*7.13+float(i)*.37))/float(steps);s*=s;
         vec2 o=step2*s;o*=max(1.,(1.5+float(j))/max(1e-3,length(o/texel)));
         vec3 q0=at(home-o)-p,q1=at(home+o)-p;
         float l0=length(q0)+1e-5,l1=length(q1)+1e-5;
@@ -91,15 +96,17 @@ void main(){
       h0=gamma+max(h0-gamma,-PI*.5);h1=gamma+min(h1-gamma,PI*.5);
       sum+=len*.25*((cos(gamma)+2.*h0*sin(gamma)-cos(2.*h0-gamma))+(cos(gamma)+2.*h1*sin(gamma)-cos(2.*h1-gamma)));
     }
-    ao=clamp(sum/3.,0.,1.);
+    ao=clamp(sum/float(slices),0.,1.);
     ao=mix(ao,1.,smoothstep(38.,70.,z));
   }
   float light=0.;
   if(shaft.w>0.){
     vec3 eye=viewToWorld[3].xyz,dir=mat3(viewToWorld)*ray;   // dir is per metre of eye depth
     float stop=min(z,shaft.x),weight=0.;
+    int samples=rbDetail==0?18:rbDetail==1?12:8;
     for(int i=0;i<18;i++){
-      float t=stop*(float(i)+noise)/18.;
+      if(i>=samples)break;
+      float t=stop*(float(i)+noise)/float(samples);
       vec3 q=eye+dir*t;
       float density=exp(-max(0.,(q.y-shaft.z)*shaft.y));
       vec4 s=shadowMatrix*vec4(q,1.);s.xyz/=s.w;
@@ -108,7 +115,7 @@ void main(){
         open=step(s.z-.0012,unpackDepth(textureLod(shadowMap,s.xy,0.)));
       light+=open*density;
     }
-    light=light/18.*stop/shaft.x;
+    light=light/float(samples)*stop/shaft.x;
   }
   gl_FragColor=vec4(ao,light,z,1.);
 }`;
@@ -117,12 +124,15 @@ const blurPass=`
 precision highp float;
 varying vec2 uv0;
 uniform sampler2D source;
-uniform vec2 axis;
+uniform ivec2 axis;
 void main(){
-  vec4 c=textureLod(source,uv0,0.);
+  // Use exact texels for both passes. The horizontal result shares a
+  // linear-filtered target with bloom after this depth-aware blur.
+  ivec2 p=ivec2(gl_FragCoord.xy),last=textureSize(source,0)-1;
+  vec4 c=texelFetch(source,p,0);
   vec2 sum=c.rg;float weight=1.;
   for(int i=1;i<=3;i++)for(int s=-1;s<=1;s+=2){
-    vec4 q=textureLod(source,uv0+axis*float(i*s),0.);
+    vec4 q=texelFetch(source,clamp(p+axis*(i*s),ivec2(0),last),0);
     float w=exp(-float(i*i)*.13)*exp(-abs(q.b-c.b)*18./(c.b+.6));
     sum+=q.rg*w;weight+=w;
   }
@@ -245,10 +255,16 @@ varying vec2 uv0;
 uniform sampler2D source;
 uniform vec2 texel;
 uniform float gain;
-vec3 tap(float x,float y){return textureLod(source,uv0+vec2(x,y)*texel,0.).rgb;}
+// A bilinear 1:2:1 tent spans four neighbours per axis at fractional
+// source phase f. Pair their weights (1-f,2-f) and (1+f,f). This also
+// handles odd mip sizes, where a fixed half-texel offset is incorrect.
 void main(){
-  vec3 c=tap(0.,0.)*4.+(tap(-1.,0.)+tap(1.,0.)+tap(0.,-1.)+tap(0.,1.))*2.+tap(-1.,-1.)+tap(1.,-1.)+tap(-1.,1.)+tap(1.,1.);
-  gl_FragColor=vec4(c/16.*gain,1.);
+  vec2 p=uv0/texel-.5,f=fract(p),base=floor(p)+.5;
+  vec2 a=3.-2.*f,b=1.+2.*f;
+  vec2 lo=(base-1.+(2.-f)/a)*texel,hi=(base+1.+f/b)*texel;
+  vec3 x=textureLod(source,lo,0.).rgb*a.x+textureLod(source,vec2(hi.x,lo.y),0.).rgb*b.x;
+  vec3 y=textureLod(source,vec2(lo.x,hi.y),0.).rgb*a.x+textureLod(source,hi,0.).rgb*b.x;
+  gl_FragColor=vec4((x*a.y+y*b.y)/16.*gain,1.);
 }`;
 
 const gradePass=`
@@ -339,8 +355,8 @@ export function createPipeline(renderer,fog,veil=null){
   // The same formats at 4×4: shader and pipeline warm-up without touching the live frame.
   const warm=target({depthBuffer:true,samples});
   warm.depthTexture=keep(new THREE.DepthTexture(4,4,THREE.UnsignedIntType));
-  const halfA=target(),halfB=target(),hdr=target(),ldr=target({type:THREE.UnsignedByteType});
-  halfA.texture.minFilter=halfA.texture.magFilter=halfB.texture.minFilter=halfB.texture.magFilter=THREE.NearestFilter;
+  const halfA=target(),hdr=target(),ldr=target({type:THREE.UnsignedByteType});
+  halfA.texture.minFilter=halfA.texture.magFilter=THREE.NearestFilter;
   const mips=Array.from({length:6},()=>target());
   // Aim guides, marks and light effects are drawn over the finished air: the
   // composed picture again, tested against the depth of the scene.
@@ -357,7 +373,7 @@ export function createPipeline(renderer,fog,veil=null){
   const blank=keep(new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1));blank.needsUpdate=true;
   const common={depthMap:share(depth),project:share(new THREE.Vector4()),clip:share(new THREE.Vector2()),
     viewToWorld:share(new THREE.Matrix4()),texel:share(new THREE.Vector2())};
-  const half=material(halfPass,{...common,shadowMatrix:new THREE.Matrix4(),shadowMap:blank,
+  const half=material(halfPass,{...common,rbDetail:{shared:detailLevel},shadowMatrix:new THREE.Matrix4(),shadowMap:blank,
     shaft:new THREE.Vector4(34,.09,-3,0),occlusion:new THREE.Vector2(1.15,1),rbBeam:beam.value});
   const blur=material(blurPass,{source:null,axis:new THREE.Vector2()});
   const compose=material(composePass,{...common,...Object.fromEntries(Object.entries(fog).map(([k,v])=>[k,{shared:v}])),scene:scene.texture,half_:halfA.texture,halfTexel:new THREE.Vector2(),
@@ -380,7 +396,7 @@ export function createPipeline(renderer,fog,veil=null){
     scene.setSize(w,h);hdr.setSize(w,h);over.setSize(w,h);ldr.setSize(w,h);
     for(const t of [scene,hdr,over])renderer.initRenderTarget(t);
     const hw=Math.ceil(w/2),hh=Math.ceil(h/2);
-    halfA.setSize(hw,hh);halfB.setSize(hw,hh);
+    halfA.setSize(hw,hh);
     let mw=hw,mh=hh;
     for(const m of mips){m.setSize(mw,mh);mw=Math.max(2,mw>>1);mh=Math.max(2,mh>>1);}
     common.texel.shared.value.set(1/w,1/h);
@@ -404,8 +420,8 @@ export function createPipeline(renderer,fog,veil=null){
     half.uniforms.shadowMap.value=map??blank;
     if(map)half.uniforms.shadowMatrix.value.copy(shadowLight.shadow.matrix);
     pass(half,halfA);
-    blur.uniforms.source.value=halfA.texture;blur.uniforms.axis.value.set(1/halfA.width,0);pass(blur,halfB);
-    blur.uniforms.source.value=halfB.texture;blur.uniforms.axis.value.set(0,1/halfA.height);pass(blur,halfA);
+    blur.uniforms.source.value=halfA.texture;blur.uniforms.axis.value.set(1,0);pass(blur,mips[0]);
+    blur.uniforms.source.value=mips[0].texture;blur.uniforms.axis.value.set(0,1);pass(blur,halfA);
     if(veil?.on()){
       if(spare.width!==width||spare.height!==height)spare.setSize(width,height);
       pass(compose,spare);pass(veilPass,hdr);
@@ -471,7 +487,7 @@ export function createPipeline(renderer,fog,veil=null){
         if(calls!==undefined){info.calls=calls;info.triangles=triangles;}
       }
     },
-    stats:()=>({width,height,scale,shared,tex,passes:cost.calls,samples}),
+    stats:()=>({width,height,scale,shared,tex,passes:cost.calls,samples,quality:graphics.quality}),
     release(){
       if(renderer.honroWarmTarget===warm)delete renderer.honroWarmTarget;
       renderer.compile=compile;

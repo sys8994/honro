@@ -1,5 +1,6 @@
 import {hudLayout,hudStatus,applyHudScale,aimInstruments,cinematicGroups} from './desktop-hud.mjs';
 import {controlStyle,setControlStyle,touchControls,touchMediaQuery} from './control-style.mjs';
+import {graphics,setGraphics} from './graphics-settings.mjs';
 import {active as maintenanceActive, handleMaintenance, maintenanceKey, renderMaintenance, skillTile} from './maintenance.mjs';
 import {captureRestProfile} from './rest-view-owner.mjs';
 
@@ -218,6 +219,28 @@ function contextual(app,ui,hints){
     return;
   }
   showHint(ui.guide,active?pending:null,hints,mode);
+}
+function mountGraphicsSettings(app){
+  if(app.modalKind!=='settings-dialog'||app.settingsPage!=='screen')return;
+  const body=app.modal.querySelector('.menu-body');
+  if(!body||body.querySelector('#graphics-quality'))return;
+  const area=document.createElement('section');
+  area.className='menu-group';
+  const row=(name,label,choices,value)=>{
+    const line=document.createElement('div'),select=document.createElement('select');
+    line.className='setting';
+    select.id='graphics-'+name;
+    for(const [key,text] of choices)select.add(new Option(text,key));
+    select.value=value;
+    select.onchange=()=>setGraphics(name,select.value);
+    const title=document.createElement('label');
+    title.htmlFor=select.id;title.textContent=label;
+    line.append(title,select);area.append(line);
+  };
+  row('quality','그래픽 품질',[['high','높음'],['medium','중간'],['low','낮음']],graphics.quality);
+  row('fps','최대 프레임',[['30','30 FPS'],['60','60 FPS'],['0','제한 없음']],graphics.frames.fps);
+  row('idle','대기 중 절전',[['1','켜기'],['0','끄기']],graphics.frames.idle?'1':'0');
+  body.prepend(area);
 }
 function mountAim3dSettings(app){
   if(app.modalKind!=='settings-dialog'||!['camera','controls'].includes(app.settingsPage))return;
@@ -813,6 +836,7 @@ export function bindUi(product){
     };
     P.open=function(...args){
       const result=open.apply(this,args);
+      mountGraphicsSettings(this);
       if(aim3d)mountAim3dSettings(this);
       mountGuideSettings(this,hintsFor(this));dressModal(this);return result;
     };

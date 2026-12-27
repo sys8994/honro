@@ -1,3 +1,4 @@
+import {FramePacer,quietBattle} from './frame-pacing.mjs';
 import {openRebirth} from './rebirth/index.mjs';
 import {createHerd,firstBeasts} from './rebirth/m1/herd.mjs';
 import {sceneryMotion} from './world3d-scenery.mjs';
@@ -680,6 +681,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.projectiles3d.group.visible=true;
       departingShots=null;
       this.cameraImpacts=query.get('shake')==='0'?null:new CameraImpacts(query.get('vfx5')!=='0');
+      this.pacer=new FramePacer();
       this.worldStats={device};
       const host=canvas.parentElement;
       host.classList.add('tv-world3d-view');
@@ -1643,13 +1645,13 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         return prop&&prop.distance<=distance?null:unit;
       }finally{caster.far=far;}
     }
-    render(e,dt,selected,power,charging,effectDt=dt,paused=false){
+    render(e,dt,selected,power,charging,effectDt=dt,paused=false,frameAt){
       if(this.worldReleased||this!==mounted||!slot?.gl||slot.gl.isContextLost()||!lighting||document.hidden)return;
       if(this.fieldBatch?.generation===slot.generation&&this.fieldBatch.linking())return;
       if(this.canvas.isConnected&&screen.parentNode!==this.canvas.parentNode)this.canvas.before(screen);
       const now=performance.now(),elapsed=(now-(this.effectFrameAt??now))/1000;
       this.effectFrameAt=now;
-      const visibleDt=paused||document.hidden?0:Math.min(.20,elapsed);
+      let visibleDt=paused||document.hidden?0:Math.min(.20,elapsed);
       this.renderedEngine=e;
       const {b}=e,previous=this.reviewFrame;
       const sameReview=previous?.engine===e&&previous.phase===b.phase&&previous.active===b.active&&previous.shot===b.shot&&
@@ -1680,6 +1682,23 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       }
       this.prepareFrame(e,dt,paused);
       if(!this.artilleryView)this.restoreTacticalCamera();
+      const pacer=this.pacer;
+      const scheduled=frameAt!==undefined&&app?.scene===this&&slot.state==='active'&&!app.sceneEntry;
+      const quiet=scheduled&&(pacer.settings.idle||pacer.settings.fps)&&!paused&&!charging&&sameReview&&quietBattle(this,app,b,now);
+      const submit=pacer.due(frameAt??now,quiet,0,!scheduled||!sameReview||this.selectionChanged);
+      // Keep HPX, camera ownership and visual reviews on the app clock. Only
+      // coalesce passive poses and scenery while the player is thinking.
+      this.motionTime??=0;
+      if(!paused)this.motionTime+=dt;
+      if(!submit&&quiet&&frameAt-pacer.quietSince>=400){
+        this.time+=dt;
+        pacer.effects+=effectDt;pacer.visible+=visibleDt;pacer.passive+=dt;
+        return;
+      }
+      if(!paused){effectDt+=pacer.effects;visibleDt+=pacer.visible;}
+      const tick=dt;
+      if(quiet)dt+=pacer.passive;
+      pacer.effects=pacer.visible=pacer.passive=0;
       const start=performance.now();
       const time=this.reducedMotion.matches?0:this.time;
       this.activeTargets=activeTargets(this,e);
@@ -1696,8 +1715,6 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         direct,directPhase:this.directPhase?.(),directYaw:direct?this.directYaw():null,directPitch:direct?this.directPitch():0,
         stanceCast:charging?app?.spatialCharge?.stanceCast:undefined};
       e.inspectWorldImpact=!!this.viewOptions?.debugWorldImpact;
-      this.motionTime??=0;
-      if(!paused)this.motionTime+=dt;
       const frame=this.actors3d.aimFrame(e,input,this.motionTime,paused?0:dt);
       this.soundFocus=aim;
       // An eye-level lens needs this frame's skeleton. Resolve before culling
@@ -1715,7 +1732,11 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           presentedLaunch={unit:owner.id,skill:skill.id,xyz:this.steadyLaunch(e,owner,skill,tool,foot,input),foot};
         }else this.launchHold=this.launchRest=null;
         const beforeGuide=performance.now();
-        prediction=worldAimPreview(this,e,frame,paused,presentedLaunch);
+        // An uncharged preview only feeds the displayed guide and highlights.
+        // Keep the last displayed prediction between paints. Charging still
+        // prepares every release snapshot, including its precise tool socket.
+        prediction=!submit&&aiming&&!charging&&!paused&&b.phase==='aim'&&b.side===0
+          ?this.pred:worldAimPreview(this,e,frame,paused,presentedLaunch);
         guideMs=performance.now()-beforeGuide;
         return prediction?.highlighted??prediction?.affected;
       };
@@ -1775,63 +1796,81 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       let renderMs;
       this.scenery?.update(b,paused?0:effectDt,camera,app?.audio?.skills);
       rebirth?.pass?.update(b,paused?0:effectDt,camera,app,paused);
-      propsReport.updateCamera?.(camera,h);
-      propsReport.animateMounts?.(time,0,0,this.scenery?.field.broken);
-      rebirth?.kit?.update(camera,this.scenery?.field.broken);
-      // The target view changes before the lens has moved. On both legs
-      // of the blend keep the whole body until the camera reaches it.
-      const subject=this.artilleryPose?.focusActor??(e.canAct()&&this.artilleryTransition?.focusActor);
-      const mask=subject&&(!this.artilleryTransition||
-        this.actors3d.entries.get(subject)?.pickBounds.distanceToPoint(camera.position)<=camera.near);
-      const focusActor=!this.priorityCamera&&!paused&&mask?subject:null;
-      const restoreFocus=this.actors3d.focusView(focusActor,camera);
-      try{
-        // An off-axis projection shifts the world and its canvas labels in
-        // CSS pixels. Viewpoint, zoom, picking and the HUD keep their basis.
-        if(shift){grid[8]-=2*offset.x/w;grid[9]+=2*offset.y/h;}
-        if(lighting.render(camera,actors,this.marks3d,this,e.b,this.sky,time,undefined,fogOffset,this.artilleryPose?.look??aim)===false)return;
-        if(!slot.present())return;
-        if(fall&&app?.scene===this&&app.screen==='battle'&&!app.done&&(!this.cutscene||rebirth?.sound)&&!paused&&
-          !app.training&&!app.modal?.classList.contains('open')){
-          const heard=this.cutscene?.mediumPose?.position??aim;
-          (this.waterAudio??=(rebirth?.sound??createWaterAmbience)(fall)).update(app.audio,heard,camera,rebirth?.sound?
-            {scene:!!this.cutscene,shot:!!e.b.projectiles?.length}:undefined);
-        }else this.waterAudio?.stop();
-        const rain=app?.scene===this&&app.screen==='battle'&&!app.done&&!paused&&!this.cutscene?lighting.rain:0;
-        if(rain>0)(this.rainAudio??=createRainAmbience()).update(app.audio,rain);
-        else this.rainAudio?.stop();
-        this.artilleryDisplay??={position:new THREE.Vector3(),rotation:new THREE.Quaternion(),fov:camera.fov};
-        this.artilleryDisplay.position.copy(camera.position);
-        this.artilleryDisplay.rotation.copy(camera.quaternion);
-        this.artilleryDisplay.fov=camera.fov;
-        this.artilleryDisplay.depth=camera.position.distanceTo(this.artilleryPose?.look??aim);
-        renderMs=performance.now()-start;
-        ui.setTransform(d,0,0,d,0,0);
-        ui.clearRect(0,0,w,h);
-        if(this.spiritViewing)drawSpiritSight(ui,w,h,time);
-        drawWorldOverlay(this,e,ui,lens,projection,actors,selected,power,charging,time,effectDt);
-        drawStanceMark(ui,w,h,this.stanceState,stanceClock,{reduced:this.reducedMotion.matches});
-        if(this.spiritBlink.closed>0)drawEyelids(ui,w,h,this.spiritBlink.closed);
-      }finally{
-        restoreFocus();
-        if(shift){grid[8]=x0;grid[9]=y0;}
+      if(fall&&app?.scene===this&&app.screen==='battle'&&!app.done&&(!this.cutscene||rebirth?.sound)&&!paused&&
+        !app.training&&!app.modal?.classList.contains('open')){
+        const heard=this.cutscene?.mediumPose?.position??aim;
+        (this.waterAudio??=(rebirth?.sound??createWaterAmbience)(fall)).update(app.audio,heard,camera,rebirth?.sound?
+          {scene:!!this.cutscene,shot:!!e.b.projectiles?.length}:undefined);
+      }else this.waterAudio?.stop();
+      const rain=app?.scene===this&&app.screen==='battle'&&!app.done&&!paused&&!this.cutscene?lighting.rain:0;
+      if(rain>0)(this.rainAudio??=createRainAmbience()).update(app.audio,rain);
+      else this.rainAudio?.stop();
+      if(paused)pacer.overlay=0;
+      else pacer.overlay+=effectDt;
+      const advance=()=>{
+        this.time+=tick;
+        this.reviewFrame={engine:e,phase:b.phase,active:b.active,shot:b.shot,summonStage:b.summonTurn?.stage,
+          summonIndex:b.summonTurn?.index,effects:this.projectiles3d.hasMajorEffect(b)};
+      };
+      // A release can land between this tick and the next deadline. Keep
+      // only that tick's draw, not a second simulation or a copied canvas.
+      const paint=()=>{
+        propsReport.updateCamera?.(camera,h);
+        propsReport.animateMounts?.(time,0,0,this.scenery?.field.broken);
+        rebirth?.kit?.update(camera,this.scenery?.field.broken);
+        // The target view changes before the lens has moved. On both legs
+        // of the blend keep the whole body until the camera reaches it.
+        const subject=this.artilleryPose?.focusActor??(e.canAct()&&this.artilleryTransition?.focusActor);
+        const mask=subject&&(!this.artilleryTransition||
+          this.actors3d.entries.get(subject)?.pickBounds.distanceToPoint(camera.position)<=camera.near);
+        const focusActor=!this.priorityCamera&&!paused&&mask?subject:null;
+        const restoreFocus=this.actors3d.focusView(focusActor,camera);
+        try{
+          // An off-axis projection shifts the world and its canvas labels in
+          // CSS pixels. Viewpoint, zoom, picking and the HUD keep their basis.
+          if(shift){grid[8]-=2*offset.x/w;grid[9]+=2*offset.y/h;}
+          if(lighting.render(camera,actors,this.marks3d,this,e.b,this.sky,time,undefined,fogOffset,this.artilleryPose?.look??aim)===false)return;
+          if(!slot.present())return;
+          pacer.presented(frameAt??now);
+          this.artilleryDisplay??={position:new THREE.Vector3(),rotation:new THREE.Quaternion(),fov:camera.fov};
+          this.artilleryDisplay.position.copy(camera.position);
+          this.artilleryDisplay.rotation.copy(camera.quaternion);
+          this.artilleryDisplay.fov=camera.fov;
+          this.artilleryDisplay.depth=camera.position.distanceTo(this.artilleryPose?.look??aim);
+          renderMs=performance.now()-start;
+          ui.setTransform(d,0,0,d,0,0);
+          ui.clearRect(0,0,w,h);
+          if(this.spiritViewing)drawSpiritSight(ui,w,h,time);
+          drawWorldOverlay(this,e,ui,lens,projection,actors,selected,power,charging,time,pacer.overlay);
+          pacer.overlay=0;
+          drawStanceMark(ui,w,h,this.stanceState,stanceClock,{reduced:this.reducedMotion.matches});
+          if(this.spiritBlink.closed>0)drawEyelids(ui,w,h,this.spiritBlink.closed);
+        }finally{
+          restoreFocus();
+          if(shift){grid[8]=x0;grid[9]=y0;}
+        }
+        // A moving camera invalidates the ~2,000-batch diagnostic scan. Only
+        // enumerate it when the diagnostic fields are actually inspected.
+        let report;
+        const propStats=()=>report??=propsReport.stats?.()??propsReport;
+        this.worldStats={device,elevationRevision:packet.elevationRevision,collisionTriangles:spatial.collision.stats.triangles,...renderer.info.render,...renderer.info.memory,...lighting.stats(),actors:actors.size,
+          get props(){return propStats().instances;},get propBatches(){return propStats().batches;},
+          get propTriangles(){return propStats().triangles;},get propAlphaTriangles(){return propStats().alphaTriangles;},
+          get propLod(){return propsReport.stats&&propStats();},environment,connectorTrim:trim?.parts,
+          guideMs,projectileVisualMs,flightVfx:this.projectiles3d.stats,
+          cameraImpact:offset&&{...offset,starts:this.cameraImpacts.starts},
+          width:screen.width,height:screen.height,submitMs:renderMs,frameWorkMs:performance.now()-start};
+        this.presentedGeneration=slot.generation;
+        return presentedLaunch?{...frame,presentedLaunch}:frame;
+      };
+      if(!submit){
+        advance();
+        if(charging)return {pendingPaint:paint};
+        return;
       }
-      // A moving camera invalidates the ~2,000-batch diagnostic scan. Only
-      // enumerate it when the diagnostic fields are actually inspected.
-      let report;
-      const propStats=()=>report??=propsReport.stats?.()??propsReport;
-      this.worldStats={device,elevationRevision:packet.elevationRevision,collisionTriangles:spatial.collision.stats.triangles,...renderer.info.render,...renderer.info.memory,...lighting.stats(),actors:actors.size,
-        get props(){return propStats().instances;},get propBatches(){return propStats().batches;},
-        get propTriangles(){return propStats().triangles;},get propAlphaTriangles(){return propStats().alphaTriangles;},
-        get propLod(){return propsReport.stats&&propStats();},environment,connectorTrim:trim?.parts,
-        guideMs,projectileVisualMs,flightVfx:this.projectiles3d.stats,
-        cameraImpact:offset&&{...offset,starts:this.cameraImpacts.starts},
-        width:screen.width,height:screen.height,submitMs:renderMs,frameWorkMs:performance.now()-start};
-      this.presentedGeneration=slot.generation;
-      this.time+=dt;
-      this.reviewFrame={engine:e,phase:b.phase,active:b.active,shot:b.shot,summonStage:b.summonTurn?.stage,
-        summonIndex:b.summonTurn?.index,effects:this.projectiles3d.hasMajorEffect(b)};
-      return presentedLaunch?{...frame,presentedLaunch}:frame;
+      const shown=paint();
+      if(shown)advance();
+      return shown;
     }
   };
 }

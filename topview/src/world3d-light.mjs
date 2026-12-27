@@ -102,7 +102,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
   renderer.toneMappingExposure=style.exposure;
 
   // HDR frame, sky light and evening looks of a REBIRTH map.
-  const film=still?null:rebirth?.attach(renderer,world)??null;
+  const film=still?null:rebirth?.attach(renderer,world,props)??null;
   const depthSize=film||query.get('artShadow')==='2048'?2048:1024;
   // Share of flat-ground light a shadow removes in clear weather (see useLook).
   const shadowFloor=.36;

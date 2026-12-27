@@ -1,6 +1,9 @@
 # GPO · GENESIS 그래픽 최적화와 전력 관리
 
-2026-12-27 · 디렉터 요청에 따른 2단계 구현 계획 · 구현 및 실기 검증 전  
+2026-12-27 · 디렉터 요청에 따른 2단계 구현 계획
+
+이 문서는 착수 당시의 요구와 비교 절차를 보존한다. 현행 기본값과 제작 기준은 [운영 정본](README.md#그래픽-품질과-전력-관리), 검증된 구현과 한계는 [GPO-1](GPO_1_REPORT.ko.md)과 [GPO-2](GPO_2_REPORT.ko.md)를 따른다.
+
 조사 기준 [master 9a71ef76](https://github.com/sys8994/honro/commit/9a71ef76b3c1ad61bcf52df8d814a20f0002eaa9). 착수 시 최신 원격과 대조한다. [개발 기준](../../../AGENTS.md), [GENESIS 운영 원칙](README.md), [G1-A2 실기 계측](G1_A2_PLAN.ko.md)의 유효한 원칙을 계승한다.
 
 ## 목표와 양보할 수 없는 조건

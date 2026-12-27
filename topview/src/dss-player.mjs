@@ -1,3 +1,4 @@
+import {FramePacer} from './frame-pacing.mjs';
 import {createDssView} from './dss-view.mjs';
 import {createAmbientBed} from './ui2-rest-audio.mjs';
 
@@ -8,10 +9,10 @@ export function playDss({title,card,packet,ready,failed,restored}){
   canvas.dataset.dss=card.id;
   const abort=new AbortController(),{signal}=abort;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let app,ambient,ambience,view,raf=0,seconds=0,previous,frameAt=0,frameCount=0,dirty=true,lost=false,width=0,height=0;
+  let app,ambient,ambience,view,raf=0,seconds=0,previous,frameCount=0,dirty=true,lost=false,width=0,height=0;
   let audioContext,gesture=false,departure,priming=false;
-  let quality=1,slowTime=0,stableTime=0;
-  const resetTiming=()=>{previous=undefined;slowTime=stableTime=0;};
+  const quality=1,pacer=new FramePacer();
+  const resetTiming=()=>{previous=undefined;pacer.reset();};
   const mounted=()=>title.parentNode===root||app?.endingGallery?.debug?.nodes?.includes(title);
   const visible=()=>!document.hidden&&!lost&&title.isConnected&&(!app||app.screen==='title');
   const playing=()=>visible()&&!modal.classList.contains('open');
@@ -53,7 +54,7 @@ export function playDss({title,card,packet,ready,failed,restored}){
   function frame(now){
     raf=0;
     if(!visible())return sync();
-    if(dirty||now-frameAt>=31){
+    if(pacer.due(now,!!app&&!departure&&title.dataset.dssPhase==='idle',30,dirty)){
       const w=host.clientWidth,h=host.clientHeight;
       if(!w||!h)return sync();
       try{
@@ -61,22 +62,12 @@ export function playDss({title,card,packet,ready,failed,restored}){
         const progress=departure?Math.min(1,(now-departure.at)/departure.duration):0;
         if(playing()&&!reduced.matches){
           seconds+=Math.min(.22,elapsed/1000)*(1+progress*.35);
-          // A 30 Hz submission can occasionally wait an extra display tick.
-          // Change resolution only for sustained load or sustained recovery.
-          if(elapsed>0){
-            const sample=Math.min(100,elapsed);
-            slowTime=elapsed>50?slowTime+sample:Math.max(0,slowTime-sample);
-            stableTime=elapsed<=44?stableTime+sample:Math.max(0,stableTime-sample*4);
-            const next=slowTime>=500?Math.max(.70,quality-.15):
-              stableTime>=1800?Math.min(1,quality+.15):quality;
-            if(next!==quality){quality=next;slowTime=stableTime=0;dirty=true;}
-          }
         }
         if(dirty||w!==width||h!==height){view.resize(w,h,quality);width=w;height=h;}
-        previous=now;frameAt=now;
+        previous=now;
         if(!frameCount)return firstFrame();
         view.draw(seconds,reduced.matches?0:Math.max(0,progress));
-        dirty=false;frameCount++;
+        pacer.presented(now);dirty=false;frameCount++;
       }catch(error){return fail(error);}
     }
     if(playing()&&!reduced.matches)raf=requestAnimationFrame(frame);
@@ -85,7 +76,7 @@ export function playDss({title,card,packet,ready,failed,restored}){
   observer.observe(modal,{attributes:true,attributeFilter:['class']});
   size.observe(host);
   listen(document,'visibilitychange',sync);
-  listen(reduced,'change',()=>{resetTiming();if(reduced.matches)quality=1;dirty=true;sync();});
+  listen(reduced,'change',()=>{resetTiming();dirty=true;sync();});
   listen(window,'pagehide',event=>{if(!event.persisted)dispose();else{stopFrame();ambient?.stop();}});
   listen(window,'pageshow',sync);
   function audioGesture(event){
