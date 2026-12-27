@@ -133,7 +133,7 @@
   "trace-brow": {
    "xy": [35, 54.6],
    "surfaceId": "ground",
-   "heightRange": [13.8, 14.6]
+   "heightRange": [13.79, 14.59]
   },
   "trace-garden": {
    "xy": [122.6, 45.6],
@@ -354,7 +354,7 @@
    "site": {
     "xy": [104, 65],
     "surfaceId": "ground",
-    "heightRange": [7, 7.8]
+    "heightRange": [6.99, 7.79]
    }
   },
   "late/2": {

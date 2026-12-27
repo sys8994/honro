@@ -134,8 +134,8 @@ export const daybreak={
 // The act's one clear morning. Warm on every edge that faces the sea, blue in every fold behind it.
 export const homing={
   ...morning,halo:.4,pool:.25,
-  sun:c(1,.76,.52),strength:12,direction:polar(38,27),skySun:polar(24,9),shadow:.86,
-  sky:c(.52,.62,.78),ground:c(.26,.22,.17),fill:1.75,environment:1.55,
+  sun:c(1,.66,.38),strength:13.5,direction:polar(24,20),skySun:polar(-14,7),shadow:.86,
+  sky:c(.52,.62,.78),ground:c(.26,.22,.17),fill:1.35,environment:1.3,
   zenith:c(.12,.22,.40),middle:c(.36,.47,.60),rim:c(.90,.74,.56),glow:c(1.1,.74,.42),ember:c(1.1,.60,.30),
   cloudLit:c(1.7,1.25,.90),cloudShade:c(.36,.38,.46),sunDisk:c(26,17,9),cloudShape:[.42,.66,.52],
   earth:c(.095,.086,.066),woods:c(.056,.074,.054),

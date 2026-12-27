@@ -13668,6 +13668,75 @@
           ]
         ]
       }
+    },
+    "40": {
+      "required": [
+        [
+          "설오",
+          "포구 분들이 탑에 올라가 기름을 채우고 계십니다. 오늘은 여기서 쉬고, 산길은 내일 여쭙시지요.",
+          {
+            "storyId": "rest-interlude-v1-end-40",
+            "storyTitle": "망해탑 선창",
+            "optional": false,
+            "rowId": "restEnd.40:g4",
+            "portraitExpression": "base"
+          }
+        ]
+      ],
+      "optional": {
+        "archer": [
+          [
+            "설오",
+            "돌을 넷 내려놓고도 손이 가벼워지지 않습니다. 큰애 몫이 남아서 그런가 봅니다.",
+            {
+              "storyId": "rest-optional-v1-end-40-archer",
+              "storyTitle": "망해탑 선창",
+              "optional": true,
+              "rowId": "restEnd.40.archer:g4",
+              "portraitExpression": "emotion.concern"
+            }
+          ]
+        ],
+        "mage": [
+          [
+            "담허",
+            "현묵은 바다에는 손을 대지 않았더군. 그 사람이 간 곳은 산일세. 늘 산이었어.",
+            {
+              "storyId": "rest-optional-v1-end-40-mage",
+              "storyTitle": "망해탑 선창",
+              "optional": true,
+              "rowId": "restEnd.40.mage:g4",
+              "portraitExpression": "emotion.concern"
+            }
+          ]
+        ],
+        "knight": [
+          [
+            "휘겸",
+            "이름을 거는 데 한나절이 걸렸소. 거두는 데는 하룻밤이었다 하오.",
+            {
+              "storyId": "rest-optional-v1-end-40-knight",
+              "storyTitle": "망해탑 선창",
+              "optional": true,
+              "rowId": "restEnd.40.knight:g4",
+              "portraitExpression": "base"
+            }
+          ]
+        ],
+        "occultist": [
+          [
+            "소단",
+            "일 다 끝나면 여기 또 오기로 했어요. 약속한 사람은 저 혼자지만, 약속은 약속이에요.",
+            {
+              "storyId": "rest-optional-v1-end-40-occultist",
+              "storyTitle": "망해탑 선창",
+              "optional": true,
+              "rowId": "restEnd.40.occultist:g4",
+              "portraitExpression": "emotion.relief"
+            }
+          ]
+        ]
+      }
     }
   },
   "actEndings": {
@@ -13696,7 +13765,7 @@
     "30": {
       "image": "shared/assets/endings/act-3.webp",
       "portraitImage": "shared/assets/endings/act-3-portrait.webp",
-      "nextTitle": "제 4막 · 끊긴 옛길",
+      "nextTitle": "제 4막 · 돌아오는 물",
       "lines": [
         "관아의 불은 새벽에 꺼졌다. 승인한 자와 죽인 자와 감춘 자의 이름이 따로 적혔다.",
         "여덟 사람이 강을 건넜다. 수문에서는 이제 물만 떨어졌다.",
@@ -13709,9 +13778,9 @@
       "portraitImage": "shared/assets/endings/act-4-portrait.webp",
       "nextTitle": "제 5막 · 저승이 닿은 산",
       "lines": [
-        "다친 이들을 태운 배가 포구에 닿았다. 높은 길로 돌아온 이들도 그곳에서 다시 만났다.",
-        "설오는 포구에서 도식을 다시 만났다. 도식의 큰아이는 아직 돌아오지 않았다.",
-        "도식은 아이를 놓친 곳을 짚었다. 무명사로 가는 능선에서 길이 한 번 접혔다고 했다.",
+        "망해탑의 불이 아침까지 꺼지지 않았다. 떠돌던 배들이 그 불을 보고 돌아왔다.",
+        "저문골 쉰두 집의 이름이 탑에 걸렸다. 읽지 못한 이름은 빈 패로 걸렸다.",
+        "열세 사람의 줄에는 한 줄이 남았다. 도식의 큰아이는 무명사로 가는 산길에서 사라졌다.",
         "담허가 현묵의 진목 표식을 그 옆에 놓았다. 두 길이 같은 산을 향하고 있었다."
       ]
     },

@@ -44,7 +44,19 @@ const regions={
   27:{canopy:.005,accent:['gust'],gain:.021,rate:.42,wait:58,flow:.036},
   28:{canopy:.058,fire:.148,accent:['gust','branch'],gain:.101,rate:.79,wait:9,flow:.052},
   29:{canopy:.069,accent:['gust'],gain:.084,rate:.86,wait:21,flow:.173},
-  30:{canopy:.052,accent:['songbird','gust'],gain:.082,rate:.95,wait:15,flow:.121}
+  30:{canopy:.052,accent:['songbird','gust'],gain:.082,rate:.95,wait:15,flow:.121},
+  // Act 4. The sea is under everything outdoors; it thins behind the cape, stops in
+  // the empty village, and comes back as an echo in the cave before the storm.
+  31:{canopy:.078,accent:['gust','far-animal'],gain:.082,rate:.83,wait:20,flow:.118},
+  32:{canopy:.041,accent:['gust'],gain:.071,rate:.71,wait:22,flow:.132},
+  33:{canopy:.052,accent:['gust'],gain:.094,rate:.92,wait:14,flow:.164},
+  34:{canopy:.071,accent:['gust','songbird'],gain:.112,rate:1.02,wait:12,flow:.176},
+  35:{canopy:.127,accent:['branch','gust'],gain:.081,rate:1.12,wait:17,flow:.031},
+  36:{canopy:.017,accent:['gust'],gain:.039,rate:.58,wait:46},
+  37:{canopy:.094,accent:['gust'],gain:.121,rate:.76,wait:10,flow:.139},
+  38:{canopy:.006,accent:['gust'],gain:.022,rate:.44,wait:57,flow:.149},
+  39:{canopy:.158,accent:['gust'],gain:.147,rate:.66,wait:7,flow:.196},
+  40:{canopy:.054,accent:['songbird','gust'],gain:.084,rate:1.01,wait:14,flow:.127}
 };
 const grove={9:{canopy:.041,evening:.012,branch:.055},10:{canopy:.071,evening:.032,branch:.073}};
 export const ENVIRONMENT_SFX={departureCues,recordings,steps,safe,ominous,woodland,waterfall,grove,regions,rain:{asset:'synth:rain',gain:.24}};
