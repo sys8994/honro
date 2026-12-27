@@ -7,7 +7,7 @@ import {rib as vault} from './under.mjs';
 import {hallHulls} from './town.mjs';
 import {leaf,sluice,sluiceHall} from './weir.mjs';
 import {pontoon} from './river.mjs';
-import {flight,gangway,homeboat,plinth,riftSize,portHouse,stagePart,storey,tower,wharf,wreckSize} from './strand.mjs';
+import {gangway,homeboat,riftSize,portHouse,wharf,wreckSize} from './strand.mjs';
 import {boards,landing,post as heartPost,side as tier,stair} from './pagoda.mjs';
 import {stepRun} from './landscape.mjs';
 
@@ -220,16 +220,7 @@ thing('mound','봉분',[3.4,3.4,1.5],'stone',[roundHull(0,0,[[1.7,0],[1.45,.75],
   four('net-knot','그물 매듭',[1.6,1.6,2.8],'wood',[roundHull(0,0,[[.55,-.1],[.55,1.9],[.3,2.6]],8)],{landmark:true,search:'바다 그물 매듭 돌아오는 물'});
   four('sea-cave','해식굴 어귀',[4.2,5.2,1.4],'stone',[boxHull(-3.7,-2.1,-2.4,1.0,-.2,3.2),boxHull(2.1,3.7,-2.4,1.0,-.2,3.2),boxHull(-3.0,3.0,-2.4,.8,3.35,4.7),boxHull(-2.4,2.4,-3.0,-1.5,-.2,3.6)],{landmark:true});
   for(const id of ['a','b'])four('step-'+id,'노둣돌',[2,1.7,.1],null,null);
-  {const {half:A,gallery:G,H}=storey,sq=(r,y0,y1)=>boxHull(-r,r,-r,r,y0,y1),skirt=(r0,y0,r1,y1)=>clean([[[-r0,y0,-r0],[r0,y0,-r0],[r0,y0,r0],[-r0,y0,r0]],[[-r1,y1,-r1],[r1,y1,-r1],[r1,y1,r1],[-r1,y1,r1]]]),body=[sq(A+.14,-.2,H+.1),skirt(A+2.1,H-.05,A*.90,6.95)],big={...yes,landmark:true,building:true,lit:true},E=G-.12,rail=[...[[-G,-10.6],[-6,6],[10.6,G]].map(([u,v])=>boxHull(u,v,E-.07,E+.07,0,.95)),boxHull(-G,G,-E-.07,-E+.07,0,.95),...[E,-E].flatMap(x=>[[-G,-1.7],[1.7,G]].map(([u,v])=>boxHull(x-.07,x+.07,u,v,0,.95)))];
-    four('storey','망해탑 층',[22.2,22.4,7.4],'wood',[sq(G,-.42,0),...body,...rail],big);
-    four('storey-foot','망해탑 첫 층',[18.4,18.4,7.4],'wood',body,big);
-    const {half:R,top}=plinth;four('plinth','망해탑 기단',[26.8,26.8,3],'stone',[sq(R,-1.6,1.5),sq(R-1.7,1.5,top),clean([[[-2.1,1.4,R-1.8],[2.1,1.4,R-1.8],[2.1,1.4,R+4],[-2.1,1.4,R+4]],[[-2.1,top,R-1.8],[2.1,top,R-1.8],[2.1,top,R-1.6],[-2.1,top,R-1.6]]].map((r,i)=>r.map(([x,y,z])=>[x,i?y:-1.0,z])))],{...yes,landmark:true});
-    four('mast','망해탑 상륜',[2.4,2.4,12],'wood',[roundHull(0,0,[[1.1,0],[1.1,.9]],8),roundHull(0,0,[[1,2],[.4,9.4]],8),roundHull(0,0,[[.2,9.4],[.09,12]],6)],{...yes,landmark:true});
-    const {half:W,run:L,rise:F}=flight,z=L/2;four('flight','망해탑 비계',[3.2,8.2,3.8],'wood',[clean([[[-W,-.4,-z],[W,-.4,-z],[W,F-.4,z],[-W,F-.4,z]],[[-W,0,-z],[W,0,-z],[W,F,z],[-W,F,z]]])],{...yes,landmark:true});
-    const {half:P,length:Q}=stagePart;for(const id of ['stage','stage-b'])four(id,'망해탑 비계 발판',[3.4,3.3,.1],'wood',[boxHull(-P,P,-Q/2,Q/2,-.4,0)],{...yes});four('stage-legs','망해탑 비계 다리',[3.4,3.3,9],null,null);}
-  {const {deck:Y,half:R,house:[hx,hz],gate,low:[a,b,c]}=tower,sq=(r,y0,y1)=>boxHull(-r,r,-r,r,y0,y1),skirt=(r0,y0,r1,y1)=>clean([[[-r0,y0,-r0],[r0,y0,-r0],[r0,y0,r0],[-r0,y0,r0]],[[-r1,y1,-r1],[r1,y1,-r1],[r1,y1,r1],[-r1,y1,r1]]]);
-    four('tower','망해탑',[14.6,14.8,25.2],'wood',[sq(a+.62,-.2,1.15),sq(a+.1,1.15,5.4),skirt(a+1.75,5.3,b,6.9),sq(b+.1,6.8,9.9),skirt(b+1.6,9.75,c,11.7),sq(c+.1,11.6,14.7),skirt(c+1.45,14.5,c,15.5),skirt(c,14.2,R-.3,Y-.4),sq(R,Y-.42,Y),...[[0,R],[0,-R]].map(([x,z])=>boxHull(-R,R,z-.07,z+.07,Y,Y+.95)),...[R,-R].flatMap(x=>[[-R,-gate],[gate,R]].map(([u,v])=>boxHull(x-.07,x+.07,u,v,Y,Y+.95))),
-      ...[-1,1].flatMap(s=>[-1,1].map(t=>roundHull(hx+s*1.7,hz+t*1.7,[[.16,Y],[.15,Y+3.2]],6))),roundHull(hx,hz,[[.75,Y],[.7,Y+2.3]],8),skirt(3.05,Y+3.1,.6,Y+5.7).map(r=>r.map(p=>[p[0]+hx,p[1],p[2]+hz]))],{...yes,landmark:true,building:true,lit:true});}
+  four('mast','망해탑 상륜',[2.4,2.4,12],'wood',[roundHull(0,0,[[1.1,0],[1.1,.9]],8),roundHull(0,0,[[1,2],[.4,9.4]],8),roundHull(0,0,[[.2,9.4],[.09,12]],6)],{...yes,landmark:true});
 }
 // Fieldstone for every act: banks that hold a terrace, the steps in them, the walls of a yard.
 // Held ground is level with the head of its bank. A head that began flush with that ground would be a
