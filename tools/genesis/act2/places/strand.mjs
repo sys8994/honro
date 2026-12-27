@@ -185,7 +185,17 @@ const caveMouth=()=>{const m=new Model(),q=rng(4080),{half:W,high:H,deep:D}=mout
     return V(x+c*off+c*((r-.5)*.5+seam)*k2,Math.max(-.5,h),z+((r-.4)*.62+(b-.5)*.36+seam)*k2);},{nu:25,nv:84,name:'A2_stone',tint:(u,v,p)=>{const n=Math.floor(p[1]*1.55+Math.sin(p[1]*1.7)*.5+p[0]*.08),r=Math.abs(Math.sin(n*12.9898)*43758.5453)%1,k=(.30+.20*r)*(u<.6?1:1-.92*Math.min(1,(u-.6)/.3));return r>.66?[k*1.12,k*.88,k*.62]:[k*.96,k*.92,k*.86];},scale:[2.4,2.4],flip:true});
   sheet(m,(u,v)=>{const [x,y]=mouth(v),r=1.04-1.04*u;return V(x*r,.0+y*r+(1-r)*.6,-.72-.5*u);},{nu:5,nv:30,name:'A2_stone',tint:u=>{const k=.003*(1-u);return [k*.7+.0004,k*.9+.0004,k*1.2+.0005];},scale:[3,3],flip:true});
   for(let i=0;i<5;i++)boulder(m,4130+i,V((i-2)*.95+q.in(-.2,.2),.0,1.3+q.in(-.2,.7)),V(q.in(.25,.5),q.in(.10,.2),q.in(.25,.4)),{level:1,moss:.1,dark:granite*.3});return {body:m};};
+// 바위문: an arch the water left standing. One walks through it, so it has two faces. Three shapes nobody confuses in the dark.
+export const riftSize={a:{W:1.05,H:4.3,T:1.0,lean:.5},b:{W:2.3,H:2.5,T:1.15,lean:-.1},c:{W:1.6,H:3.1,T:.95,lean:0,round:true}};
+const rift=(seed,{W,H,T,lean,round})=>()=>{const m=new Model(),q=rng(seed);
+  const hash=n=>Math.abs(Math.sin(n*12.9898+seed)*43758.5453)%1,path=v=>{const a=(-.03+1.06*v)*Math.PI,c=Math.cos(a),e=Math.sin(a),p=round?1:.62,x=Math.sign(c)*Math.abs(c)**p*(W+T*.62),y=e<0?e*.8:e**(round?.86:p)*(H+T*.5)*(1+.10*Math.sin(c*2.3+seed));return [x*(round?1+.30*Math.sin(Math.max(0,e)*Math.PI*.8):1)+lean*Math.max(0,e)**1.4,y,c,Math.max(0,e)];};
+  sheet(m,(u,v)=>{const [x,y,c,e]=path(v),a=u*Math.PI*2,foot=(1-e)**2,r=T*(1+.75*foot+.16*Math.sin(v*17+seed)),out=Math.cos(a),side=Math.sin(a),sq=1/Math.max(Math.abs(out),Math.abs(side))**.55;
+    const ox=out*r*(out>0?1.35:.72)*sq,oz=side*r*1.12*sq,h=y+e*ox,bed=h*1.7+Math.sin(h*1.3+seed)*.6+x*.10,n=Math.floor(bed),t=bed-n,joint=Math.floor(x*.9+oz*.8+n*.6),k=(hash(n)-.5)*.72+(hash(n*3+joint*7)-.5)*.5+(t<.17?-.26:0)+Math.sin(x*3.1+oz*2.3+h*1.9)*.07;
+    return V(x+c*ox*(1+.2*k)+c*k*.62*(out>0?1:.4),Math.max(-.6,h),oz*(1+.40*k)+Math.sign(side)*k*.40);},{nu:30,nv:76,name:'A2_stone',tint:(u,v,p)=>{const n=Math.floor(p[1]*1.7+Math.sin(p[1]*1.3+seed)*.6+p[0]*.10),r=hash(n),k=.26+.20*r,w=.5+.5*Math.min(1,Math.max(0,p[1])/.6);return r>.7?[k*1.10*w+.05,k*.90*w+.05,k*.68*w+.05]:[k*.92*w+.03,k*.93*w+.05,k*.92*w+.06];},scale:[2.4,2.4],flip:true});
+  for(let i=0;i<7;i++){const s=i%2?1:-1;boulder(m,seed*3+i,V(s*(W+T+q.in(-.1,1.1)),.02,q.in(-1.3,1.3)),V(q.in(.28,.62),q.in(.14,.34),q.in(.28,.5)),{level:1,moss:.1,dark:granite*.34});}
+  return {body:m};};
 export default {
+  'rift-a':{make:rift(4201,riftSize.a),bake:{rays:14,reach:1.4}},'rift-b':{make:rift(4202,riftSize.b),bake:{rays:14,reach:1.4}},'rift-c':{make:rift(4203,riftSize.c),bake:{rays:14,reach:1.4}},
   'sea-cave':{make:caveMouth,bake:{rays:14,reach:1.6}},
   'tide-weir':{make:weirOf(4070),bake:small},'tide-weir-gap':{make:weirOf(4071,true),bake:small},'knot-mark':{make:knotMark,bake:small},
   'oyster-rack':{make:oysterRack(4100),bake:small},'oyster-rack-b':{make:oysterRack(4101),bake:small},seawall:{make:seawall(4096),bake:small},'seawall-b':{make:seawall(4097),bake:small},

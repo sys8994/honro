@@ -50,7 +50,7 @@ export function registerCampaign(rows){
 // rest and data are ready: nothing past it is loaded, listed or entered.
 export const ACT2_PUBLISHED=10;
 export const ACT3_PUBLISHED=10;
-export const ACT4_PUBLISHED=7;
+export const ACT4_PUBLISHED=8;
 const act=(number,first)=>Array.from({length:10},(_,i)=>({stage:first+i,act:number,chapter:i+1}));
 const chapters=[...act(1,1),...act(2,11),...act(3,21),...act(4,31)],open=[0,10,ACT2_PUBLISHED,ACT3_PUBLISHED,ACT4_PUBLISHED];
 // Every chapter with a source folder. Only map tools use this list, so that a

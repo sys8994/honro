@@ -76,3 +76,27 @@ export function spray(ctx,{points,each=54,seconds=7,tint=[.80,.86,.86],away=[0,1
   const mesh=new THREE.Mesh(ctx.own(g),m);mesh.name='spray';mesh.frustumCulled=false;mesh.raycast=()=>{};mesh.castShadow=false;ctx.group.add(mesh);
   return {mesh,update(){time.value=ctx.time;level.value=ctx.sea?.level??0;}};
 }
+
+/** Ropes that hang between points: rows of [[x,y,z],[x,y,z],sag,radius]; and nets hung from them: `nets` rows of
+ * {a:[x,y,z],b:[x,y,z],drop,sag,mesh}. The wind moves them a little; a net at rest never lies flat. */
+export function rigging(ctx,{ropes=[],nets=[],tint=[.115,.095,.070],sway=.10}){
+  const g=[],mat=ctx.own(new THREE.MeshStandardMaterial({color:new THREE.Color(...tint),roughness:.95})),time={value:0};
+  mat.onBeforeCompile=s=>{s.uniforms.rT=time;s.vertexShader=('attribute float aLoose;uniform float rT;\n'+s.vertexShader).replace('#include <begin_vertex>',`vec3 transformed=position;float b=position.x*.21+position.z*.17;transformed+=aLoose*${sway.toFixed(3)}*vec3(sin(rT*.9+b),.35*sin(rT*1.3+b*1.7),cos(rT*.7+b));`);};
+  const tube=(points,loose,r,sides=5)=>{const P=points.map(([x,y,z])=>new THREE.Vector3(x,z,y)),n=P.length,p=[],q=[],l=[],ix=[],up=new THREE.Vector3(0,1,0);
+    for(let i=0;i<n;i++){const d=P[Math.min(n-1,i+1)].clone().sub(P[Math.max(0,i-1)]).normalize(),e=new THREE.Vector3().crossVectors(Math.abs(d.y)>.9?new THREE.Vector3(1,0,0):up,d).normalize(),f=new THREE.Vector3().crossVectors(d,e);
+      for(let k=0;k<sides;k++){const a=k/sides*6.2832,o=e.clone().multiplyScalar(Math.cos(a)).addScaledVector(f,Math.sin(a));p.push(P[i].x+o.x*r,P[i].y+o.y*r,P[i].z+o.z*r);q.push(o.x,o.y,o.z);l.push(loose[i]);}}
+    for(let i=0;i<n-1;i++)for(let k=0;k<sides;k++){const a=i*sides+k,b=i*sides+(k+1)%sides;ix.push(a,b,a+sides,b,b+sides,a+sides);}
+    g.push({p,q,l,ix});};
+  const at=(a,b,t,sag)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t-4*sag*t*(1-t)];
+  for(const [a,b,sag=1,r=.09] of ropes){const n=14;tube([...Array(n+1)].map((_,i)=>at(a,b,i/n,sag)),[...Array(n+1)].map((_,i)=>4*(i/n)*(1-i/n)),r);}
+  for(const [ni,{a,b,drop=5,sag=1,cell=.62,r=.022}] of nets.entries()){
+    const w=Math.hypot(b[0]-a[0],b[1]-a[1]),nx=Math.max(4,Math.round(w/cell)),ny=Math.max(3,Math.round(drop/cell)),side=[-(b[1]-a[1])/w,(b[0]-a[0])/w];
+    const node=(i,j)=>{const t=i/nx,v=j/ny,q=at(a,b,t,sag),bag=Math.sin(v*3.0)*(.5+.4*Math.sin(t*5.1+ni*2))*drop*.12,ragged=1-.36*Math.max(0,Math.sin(t*9.1+ni*3.3))*v;return [q[0]+side[0]*bag,q[1]+side[1]*bag,q[2]-v*drop*ragged*(1-.12*Math.sin(t*7+ni))];};
+    for(let i=0;i<=nx;i++)for(const s of [-1,1]){const pts=[],loose=[];for(let j=0;j<=ny;j++){const k=i+s*(j%2?.5:0)*(1);if(k<0||k>nx)break;pts.push(node(k,j));loose.push(j/ny);}if(pts.length>2)tube(pts,loose,r,3);}
+  }
+  let count=0;for(const x of g)count+=x.l.length;
+  const p=new Float32Array(count*3),q=new Float32Array(count*3),l=new Float32Array(count),ix=[];let o=0;
+  for(const x of g){p.set(x.p,o*3);q.set(x.q,o*3);l.set(x.l,o);for(const i of x.ix)ix.push(i+o);o+=x.l.length;}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(p,3));geo.setAttribute('normal',new THREE.BufferAttribute(q,3));geo.setAttribute('aLoose',new THREE.BufferAttribute(l,1));geo.setIndex(ix);
+  const mesh=ctx.mesh(geo,mat,{role:'none'});mesh.name='rigging';mesh.castShadow=true;mesh.frustumCulled=false;return {mesh,update(){time.value=ctx.time;}};
+}

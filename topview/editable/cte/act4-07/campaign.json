@@ -163,7 +163,7 @@
   "exit": {
    "xy": [17.4, 80],
    "surfaceId": "ground",
-   "heightRange": [1.59, 2.39]
+   "heightRange": [1.6, 2.4]
   },
   "out": "exit",
   "base": {
@@ -229,7 +229,7 @@
   "trace-shrine": {
    "xy": [44, 70],
    "surfaceId": "ground",
-   "heightRange": [21.68, 22.48]
+   "heightRange": [21.67, 22.47]
   }
  },
  "placements": {
@@ -400,7 +400,7 @@
    "site": {
     "xy": [116.6, 93.4],
     "surfaceId": "ground",
-    "heightRange": [1.82, 2.62]
+    "heightRange": [1.81, 2.61]
    }
   },
   "quay-drowned": {
@@ -411,7 +411,7 @@
    "site": {
     "xy": [121.6, 94.6],
     "surfaceId": "ground",
-    "heightRange": [1.81, 2.61]
+    "heightRange": [1.8, 2.6]
    }
   },
   "salt-shade": {

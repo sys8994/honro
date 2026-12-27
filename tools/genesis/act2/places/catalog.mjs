@@ -7,7 +7,7 @@ import {rib as vault} from './under.mjs';
 import {hallHulls} from './town.mjs';
 import {leaf,sluice,sluiceHall} from './weir.mjs';
 import {pontoon} from './river.mjs';
-import {gangway,homeboat,portHouse,tower,wharf,wreckSize} from './strand.mjs';
+import {gangway,homeboat,riftSize,portHouse,tower,wharf,wreckSize} from './strand.mjs';
 
 const r3=v=>+v.toFixed(3),clean=hull=>hull.map(ring=>ring.map(p=>p.map(r3)));
 // A bar from a to b, w across (level) and h high.
@@ -198,6 +198,7 @@ thing('mound','봉분',[3.4,3.4,1.5],'stone',[roundHull(0,0,[[1.7,0],[1.45,.75],
     four('tide-weir','독살',[6.6,2.2,1.3],'stone',cut(4),yes);four('tide-weir-gap','터진 독살',[6.6,2.2,1.3],'stone',[arc(0,.24),arc(.24,.48),arc(.78,1)],yes);four('knot-mark','매듭 표식',[1,.4,1.9],'wood',[roundHull(0,0,[[.07,0],[.06,1.8]],5)],{});}
   for(const id of ['oyster-rack','oyster-rack-b'])four(id,'굴 덕',[4.8,1.3,.9],'wood',[boxHull(-2.3,2.3,-.5,.5,0,.6)]);
   four('seawall','물막이 석축',[4.1,1.4,3],'stone',[boxHull(-2.05,2.05,-.5,.62,-3,.04)],yes);four('seawall-b','물막이 석축',[4.1,1.4,3],'stone',[boxHull(-2.05,2.05,-.5,.62,-3,.04)],yes);
+  for(const [id,name] of [['a','바위문 · 갈라진 틈'],['b','바위문 · 낮은 문'],['c','바위문 · 둥근 문']]){const {W:w,H:h,T:t}=riftSize[id];four('rift-'+id,name,[2*(w+2*t),2*t,h+2*t],'stone',[...[-1,1].map(s=>boxHull(s*(w+t*.95)-t*.72,s*(w+t*.95)+t*.72,-t*.95,t*.95,-.2,h*.92)),boxHull(-(w+t*1.2),w+t*1.2,-t*.85,t*.85,h*.92,h+t*1.3)],{landmark:true,search:'바다 해식굴 바위문'});}
   four('sea-cave','해식굴 어귀',[4.2,5.2,1.4],'stone',[boxHull(-3.7,-2.1,-2.4,1.0,-.2,3.2),boxHull(2.1,3.7,-2.4,1.0,-.2,3.2),boxHull(-3.0,3.0,-2.4,.8,3.35,4.7),boxHull(-2.4,2.4,-3.0,-1.5,-.2,3.6)],{landmark:true});
   for(const id of ['a','b'])four('step-'+id,'노둣돌',[2,1.7,.1],null,null);
   {const {deck:Y,half:R,house:[hx,hz],gate,low:[a,b,c]}=tower,sq=(r,y0,y1)=>boxHull(-r,r,-r,r,y0,y1),skirt=(r0,y0,r1,y1)=>clean([[[-r0,y0,-r0],[r0,y0,-r0],[r0,y0,r0],[-r0,y0,r0]],[[-r1,y1,-r1],[r1,y1,-r1],[r1,y1,r1],[-r1,y1,r1]]]);

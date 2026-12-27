@@ -1,4 +1,5 @@
 import {daylight,dusk,morning,moonlight,polar} from '../look.mjs';
+import {cavern} from '../act2/palettes.mjs';
 const c=(...v)=>v;
 export {polar};
 
@@ -94,4 +95,13 @@ export const moonsea={
   shaft:c(.12,.18,.24),ridgeSun:c(.60,.78,.98),ridgeSky:c(.10,.18,.30),
   exposure:1.70,saturation:1.12,contrast:1.36,vignette:.36,bloom:.14,
   shadowsTint:c(-.005,.001,.011),lightsTint:c(-.001,.001,.004),aoTint:c(.38,.46,.56),outline:c(1.3,1.7,2.1),
+};
+// Under the cape. No lamp: the moon through two holes, and the water, which keeps a light of its own.
+export const grotto={
+  ...cavern,
+  sun:c(.52,.74,1),strength:2.6,direction:polar(-58,62),skySun:polar(-58,62),
+  sky:c(.16,.46,.56),ground:c(.05,.20,.22),fill:1.0,environment:1.0,
+  middle:c(.008,.024,.032),rim:c(.018,.062,.076),glow:c(.12,.30,.36),ember:c(.02,.05,.06),earth:c(.010,.030,.036),
+  fogColor:c(.008,.040,.050),fogGlow:c(.03,.085,.095),fogShape:[.008,.10,0,.0036],hollow:[-1,4,.016,2],
+  exposure:1.74,saturation:1.14,shadowsTint:c(-.007,.004,.011),outline:c(1.2,2.0,2.2),
 };
