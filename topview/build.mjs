@@ -303,13 +303,13 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${projec
     const parts=body.split('await yieldIfNeeded();');
     if(!loader)throw Error('Missing published loader in '+groupName);
     for(const [owner, source] of Object.entries(components)){
-      const assignment=new RegExp('\\bG\\.'+owner+'\\s*=(?!=)');
-      const index=parts.findIndex(part=>assignment.test(part));
+      const assigned=scope=>{const assignment=new RegExp('\\b'+scope+'\\.'+owner+'\\s*=(?!=)');return parts.findIndex(part=>assignment.test(part));};
+      const index=assigned('G')>=0?assigned('G'):assigned('globalThis');
       if(index<0)throw Error('Missing published component '+owner);
       const header=index===0?body.match(/^import[^;]+;/)?.[0]:'';
       if(index===0&&!header)throw Error('Missing component loader '+owner);
       if(source===null){parts[index]=header;continue;}
-      const prefix=source==='campaign-stills'?await compileCampaignStills({root,sharp,emit:async(kind,name,extension,bytes)=>{
+      const publish=async(kind,name,extension,bytes)=>{
         const hash=createHash('sha256').update(bytes).digest('hex').slice(0,16);
         const file=`web/${kind}/${name}.${hash}.${extension}`;
         const dest=path.join(root,file);
@@ -317,7 +317,16 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${projec
         try{present=await fs.readFile(dest);}catch(error){if(error.code!=='ENOENT')throw error;}
         if(!present?.equals(bytes))await writeGenerated(dest,bytes);
         return file;
-      }}):'';
+      };
+      const prefix=source==='campaign-stills'?await compileCampaignStills({root,sharp,emit:publish}):'';
+      if(source==='act-endings-content'){
+        // The published packet carries the endings of its own day; ours come from the catalogue, picture and all.
+        const endings=structuredClone(narrative.HONRO_NARRATIVE_CATALOGUE.actEndings);
+        for(const [id,row] of Object.entries(endings))for(const key of ['image','portraitImage'])
+          row[key]=await publish('graphics',`ending-${id}-${key}`,'webp',await fs.readFile(path.join(root,row[key])));
+        parts[index]=header+(await read(runtime(source))).replace('structuredClone(G.HonroNarrativeCatalogue.data.actEndings)',()=>JSON.stringify(endings))+';';
+        continue;
+      }
       parts[index]=header+prefix+(await read(source.includes('/')?source:runtime(source)))+';';
     }
     return emit(name,parts.join('await yieldIfNeeded();').replace('./'+loader,'../../web/runtime/'+loader));
@@ -329,7 +338,7 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${projec
   });
   const story=await adaptPublished('act1-story','ordered-game-23',{
     HonroStory:'story',HonroStoryBarks:'story-barks',HonroInteractions:'interactions',
-    HonroCampaignStills:'campaign-stills',HonroMukjongAudio:'mukjong-audio',HonroActEndings:'act-endings',HonroAct23V4FieldTalk:'act23-v4-field-talk'
+    HONRO_ACT_ENDINGS:'act-endings-content',HonroCampaignStills:'campaign-stills',HonroMukjongAudio:'mukjong-audio',HonroActEndings:'act-endings',HonroAct23V4FieldTalk:'act23-v4-field-talk'
   });
   const menu=await adaptPublished('act1-menu','ordered-game-24',{
     HonroJourneyArt:'journey-art',HonroJourneyImages:null,HonroRestJourney:'rest-journey',

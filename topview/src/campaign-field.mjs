@@ -11,6 +11,9 @@ const near=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const clone=p=>({x:p.x,y:p.y});
 const limits=(n,a,b)=>Math.max(a,Math.min(b,n));
 
+// The old side-view act 4 ran its own tide, doors and proofs off these marks; a chapter of the journey has its own.
+function dropSideView(b){if(b.honroStage>=31&&b.honroStage<=40)for(const key of Object.keys(b))if(/^honroAct4/.test(key))delete b[key];}
+
 // The opposite roost and the low funeral road now share a planar gorge. Both
 // the actual flying bodies and the announced reinforcements use these bounds.
 export function configureAirspace(b,space){
@@ -198,7 +201,7 @@ export function projectBattle(b,space){
   const campaign=map.campaignPlacement;
   if(!campaign)throw Error('CTE 캠페인 배치가 없습니다.');
   b.width=space.width;b.height=space.height;
-  configureAirspace(b,space);
+  dropSideView(b);configureAirspace(b,space);
   const sites=Object.keys(old).filter(k=>map.anchors[k]).map(k=>({from:old[k],to:space.point(k)}));
   const points=sites.filter((v,i)=>sites.findIndex(w=>near(v.from,w.from)<1)===i);
   function warp(x,y){
@@ -340,5 +343,5 @@ export function projectBattle(b,space){
   if(b.honroStage===9)b.wind=0;
   if(b.honroStage===2)b.honroEscortGoalX=space.point('exit').x;
   if(b.honroJourney)projectJourney(b,space);
-  configureAirspace(b,space);b.sceneVersion++;
+  dropSideView(b);configureAirspace(b,space);b.sceneVersion++;
 }
