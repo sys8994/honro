@@ -47,6 +47,7 @@ import c18 from './act2-cutscenes/08.mjs';
 import c19 from './act2-cutscenes/09.mjs';
 import c20 from './act2-cutscenes/10.mjs';
 import {act3Cards} from './act3-cutscenes/index.mjs';
+import {act4Cards} from './act4-cutscenes/index.mjs';
 
 const numbers=(list,n)=>Array.isArray(list)&&list.length===n&&list.every(Number.isFinite);
 const refs=beat=>[...[beat.shot,beat.next].filter(Boolean).flatMap(({at,view})=>[...at,...view?.pair??[],...[view?.anchor,view?.toward].filter(Boolean)]),
@@ -78,4 +79,4 @@ function check(cards,stage,row){
   }
 }
 export const act2Cards=[[11,c11],[12,c12],[13,c13],[14,c14],[15,c15],[16,c16],[17,c17],[18,c18],[19,c19],[20,c20]];
-export const act2Cutscenes=sceneCards([...act2Cards,...act3Cards],error=>console.error(error.message));
+export const act2Cutscenes=sceneCards([...act2Cards,...act3Cards,...act4Cards],error=>console.error(error.message));

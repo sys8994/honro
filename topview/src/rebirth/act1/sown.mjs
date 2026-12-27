@@ -17,6 +17,8 @@ export function sownBy(crops=[],height=null){
     let found=null,z;
     for(const row of rows)if(x>row.box[0]&&x<row.box[2]&&y>row.box[1]&&y<row.box[3]&&inside(row.poly,x,y)){
       if(row.between){z??=height(x,y);if(z<row.between[0]||z>row.between[1])continue;}
+      // Wild stands have holes in them: `patch` 0..1 is how much of the ground they leave.
+      if(row.patch&&.5+.5*Math.sin(x*.31+Math.sin(y*.23)*1.9)*Math.sin(y*.37-Math.sin(x*.19)*1.6)+.22*Math.sin(x*1.3+y*.9)<row.patch)continue;
       found=row;
     }
     return found?.kind?found:null;

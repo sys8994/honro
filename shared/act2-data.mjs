@@ -1,11 +1,11 @@
 // Journey chapters are authored one file each: shared/data/act2/NN.json is stage
-// 10+NN, shared/data/act3/NN.json stage 20+NN.
+// 10+NN, shared/data/act3/NN.json stage 20+NN, shared/data/act4/NN.json stage 30+NN.
 // The build and the node tools read them through here, so the same steps,
 // words and stage row reach the battle, the quest plan and the tests.
 import {readFile,readdir} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 
-const acts=[2,3];
+const acts=[2,3,4];
 const hash=text=>createHash('sha1').update(text).digest('hex').slice(0,10);
 
 // [speaker,text] is enough to write; the row keeps its own id and a calm face.

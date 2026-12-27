@@ -244,6 +244,8 @@ export function sculpt(plan){
     pools[p.id]=[...cells].sort((a,b)=>a-b).map(c=>[c%w,(c/w)|0]);
   }
   for(const f of plan.touches)for(let k=0;k<n;k++)z[k]=f(X(k%nx),Y((k/nx)|0),z[k],{...context,way:way[k],wet:wet[k],deep:deep[k]});
+  // The shore is where the highest tide stands; nothing is planted under it.
+  if(plan.sea){const top=Math.max(...Object.values(plan.sea.levels));for(let k=0;k<n;k++)if(!plan.sea.dry?.some(([a,b,r])=>Math.hypot(X(k%nx)-a,Y((k/nx)|0)-b)<r))wet[k]=Math.min(wet[k],(z[k]-top)*2.4);}
   // Single-cell spikes read as noise, never as rock.
   for(let pass=0;pass<2;pass++){const src=Float64Array.from(z);
     for(let j=1;j<h;j++)for(let i=1;i<w;i++){const k=j*nx+i;if(tread[k]>.05||wet[k]<1.2||keep[k])continue;

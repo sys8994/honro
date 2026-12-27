@@ -1,0 +1,54 @@
+import {THREE} from '../../../characters/world-api.mjs';
+
+// What every coast chapter shares: the tower on its cape, gulls, and things that float.
+const smooth=(x,a,b)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
+const wave=(x,y,s)=>Math.sin(x*1.7+s)*Math.sin(y*1.3-s*.7)+.5*Math.sin(x*3.9-y*2.7+s*2.1)+.25*Math.sin(x*8.3+y*7.1+s);
+
+/** 망해탑, far off: a cape with the tower on it. `at` its foot, `height` of the cape,
+ * `size` of the tower against the real one (a lens sees 200 m at most: far means small), `lamp` 0..1. */
+export function farTower(ctx,{at,size=.4,height=9,long=34,wide=13,yaw=0,lamp=()=>0,rock=[.105,.105,.10],green=[.075,.085,.055],level=2}){
+  const group=new THREE.Group();group.name='far cape';group.position.set(at[0],0,at[1]);group.rotation.y=yaw;ctx.still.add(group);
+  const nx=64,ny=30,p=[],c=[],ix=[],top=(u,v)=>{
+    // The seaward end stands sheer; the landward end runs down into the haze.
+    const along=smooth(u,-1.02,-.86)*(1-.66*smooth(u,-.25,.7))*(1-smooth(u,.62,1.0)),across=1-smooth(Math.abs(v+.1*Math.sin(u*5)),.40,.92),n=wave(u*3.1,v*2.3,at[0]*.1);
+    return -5+(height+5)*Math.pow(along*across,.62)*(1+.10*n*(1-smooth(Math.hypot(u+.62,v*.8),.0,.30)));};
+  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const u=i/nx*2-1,v=j/ny*2-1,h=top(u,v);p.push(u*long*.5+Math.sin(v*4+u*7)*.5,h,v*wide*.5+Math.sin(u*9)*.4);
+    const e=.03,s=Math.hypot(top(u+e,v)-top(u-e,v),top(u,v+e)-top(u,v-e))/(height*e),k=smooth(s,2.6,1.1)*smooth(h,height*.25,height*.6),g=.78+.28*wave(u*21,v*13,2)*.5;for(let a=0;a<3;a++)c.push((rock[a]*(1-k)+green[a]*k)*g);}
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i;ix.push(a,a+nx+1,a+1,a+1,a+nx+1,a+nx+2);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.setIndex(ix);g.computeVertexNormals();
+  const land=new THREE.Mesh(ctx.own(g),ctx.materials.rock);group.add(land);
+  let glow=null;
+  ctx.loadProp('places/tower.glb','far').then(root=>{
+    if(!root)return;const lods=root.children.filter(o=>/^lod\d$/.test(o.name)).sort((a,b)=>a.name<b.name?-1:1);for(const [i,o] of lods.entries())o.visible=i===Math.min(level,lods.length-1);
+    root.scale.setScalar(size);root.position.set(-long*.5*.62,height*.985-.1,0);root.rotation.y=.5-yaw;group.add(root);root.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=false;if(o.material.emissive&&/paper/i.test(o.material.name)){(glow??=[]).push(o.material);}}});
+  }).catch(()=>{});
+  return {group,update(){if(glow)for(const m of glow)m.emissiveIntensity=lamp()*2.4;}};
+}
+
+/** Gulls turning over a place. `centres`: [[x,y,z,radius],…]. They beat, glide, and lean into the turn. */
+export function gulls(ctx,{count=12,centres,size=.5,speed=1,tint=[.86,.88,.88]}){
+  // body, two inner wings, two outer wings: one small bird, folded in the shader by `aWing`.
+  const p=[],w=[],c=[],tri=(a,b,d,ka,kb,kd,col)=>{for(const [q,k] of [[a,ka],[b,kb],[d,kd]]){p.push(...q);w.push(k);c.push(...col);}},white=[1,1,1],grey=[.52,.56,.60],dark=[.09,.09,.10];
+  tri([0,.02,-.42],[.07,0,.05],[-.07,0,.05],0,0,0,white);tri([.07,0,.05],[0,.01,.44],[-.07,0,.05],0,0,0,white);tri([0,-.06,.0],[.07,0,.05],[0,.02,-.42],0,0,0,grey);
+  for(const s of [-1,1]){tri([s*.05,0,-.13],[s*.05,0,.13],[s*.55,0,-.02],0,0,s*1,grey);tri([s*.55,0,-.20],[s*.05,0,-.13],[s*.55,0,-.02],s*1,0,s*1,white);tri([s*.55,0,-.20],[s*.55,0,-.02],[s*1.08,0,.06],s*1,s*1,s*2,grey);tri([s*.92,0,-.06],[s*.92,0,.02],[s*1.08,0,.06],s*1.7,s*1.7,s*2,dark);}
+  const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('aWing',new THREE.Float32BufferAttribute(w,1));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));
+  const a=new Float32Array(count*4),b=new Float32Array(count*4);
+  for(let i=0;i<count;i++){const [x,y,z,r]=centres[i%centres.length];a.set([x+(ctx.rng(i,1)-.5)*r*.7,z+(ctx.rng(i,2)-.3)*r*.35,y+(ctx.rng(i,3)-.5)*r*.7,r*(.45+.7*ctx.rng(i,4))],i*4);b.set([ctx.rng(i,5)*6.283,(ctx.rng(i,6)<.7?1:-1)*(.75+.5*ctx.rng(i,7)),ctx.rng(i,8)*9,.85+.35*ctx.rng(i,9)],i*4);}
+  g.setAttribute('aRing',new THREE.InstancedBufferAttribute(a,4));g.setAttribute('aRun',new THREE.InstancedBufferAttribute(b,4));g.instanceCount=count;
+  const time={value:0},m=ctx.own(new THREE.MeshBasicMaterial({color:new THREE.Color(...tint),vertexColors:true,side:THREE.DoubleSide}));
+  m.onBeforeCompile=s=>{s.uniforms.gT=time;s.uniforms.gS={value:size};s.vertexShader=('attribute float aWing;attribute vec4 aRing,aRun;uniform float gT,gS;\n'+s.vertexShader).replace('#include <begin_vertex>',`
+    float v=3.6/aRing.w*aRun.y,an=aRun.x+gT*v,beat=smoothstep(.1,.8,sin(gT*.33+aRun.z)),flap=sin(gT*7.5*aRun.w+aRun.z)*beat;
+    vec3 q=position;float k=abs(aWing);q.y+=k*(.10+.20*flap)*min(k,1.)+max(0.,k-1.)*(-.10+.16*sin(gT*7.5*aRun.w+aRun.z-.9)*beat);
+    float lean=-.45*sign(aRun.y)*clamp(9./aRing.w,.3,1.2);q.xy=mat2(cos(lean),sin(lean),-sin(lean),cos(lean))*q.xy;
+    float h=an+(aRun.y>0.?0.:3.14159);q.xz=mat2(cos(h),sin(h),-sin(h),cos(h))*q.xz;
+    vec3 transformed=q*gS*aRun.w+vec3(aRing.x+cos(an)*aRing.w,aRing.y+sin(gT*.4+aRun.z)*1.1,aRing.z+sin(an)*aRing.w*.72);`);};
+  const mesh=new THREE.Mesh(ctx.own(g),m);mesh.name='gulls';mesh.frustumCulled=false;mesh.raycast=()=>{};ctx.group.add(mesh);
+  return {mesh,update(){time.value=ctx.time*speed;}};
+}
+
+/** Boats that ride the surface. Name them in `traits.moving` too. */
+export function afloat(ctx,rows){
+  const boats=rows.map(([id,o={}])=>{const root=ctx.moving(id);return root&&{root,id,phase:root.position.x*.7,yaw:root.rotation.y,z:root.position.y,draft:.16,...o};}).filter(Boolean);
+  return {boats,update(){const t=ctx.time;for(const b of boats){if(b.held?.())continue;const s=b.sway??1,h=ctx.sea?.height(b.root.position.x,b.root.position.z)??b.z;
+    b.root.position.y=Math.max(b.floor??-9,h-b.draft);const lying=b.root.position.y>h-b.draft+.02?0:1;b.root.rotation.set(s*lying*.022*Math.sin(t*.83+b.phase),b.yaw+s*lying*.02*Math.sin(t*.31+b.phase),s*lying*.034*Math.sin(t*1.07+b.phase*1.3)+(lying?0:b.list??0));}}};
+}

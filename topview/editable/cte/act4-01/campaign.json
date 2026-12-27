@@ -1,0 +1,397 @@
+{
+ "behaviors": {
+  "dike-hound": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 15,
+   "after": "hunt",
+   "alarm": "dike"
+  },
+  "dike-hound-b": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 14,
+   "after": "hunt",
+   "alarm": "dike"
+  },
+  "reed-drowned": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 11,
+   "after": "hunt",
+   "alarm": "isle"
+  },
+  "reed-drowned-b": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 11,
+   "after": "hunt",
+   "alarm": "isle"
+  },
+  "isle-crow": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 18,
+   "after": "hunt",
+   "alarm": "isle"
+  },
+  "bank-human": {
+   "mission": "defend",
+   "anchor": "bank",
+   "radius": 16
+  },
+  "bank-human-b": {
+   "mission": "defend",
+   "anchor": "bank",
+   "radius": 16
+  },
+  "bank-drowned": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "bank"
+  },
+  "bank-shade": {
+   "mission": "defend",
+   "anchor": "bank",
+   "radius": 15
+  },
+  "stage-ghost": {
+   "mission": "defend",
+   "anchor": "landing",
+   "radius": 13
+  },
+  "stage-drowned": {
+   "mission": "defend",
+   "anchor": "landing",
+   "radius": 12
+  },
+  "salt-drowned": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 9,
+   "after": "hunt"
+  },
+  "salt-crow": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt"
+  }
+ },
+ "schemaVersion": 1,
+ "stage": 31,
+ "mapId": "act4-01-g4",
+ "anchors": {
+  "start": {
+   "xy": [139, 85.4],
+   "surfaceId": "ground",
+   "heightRange": [3.8, 4.6]
+  },
+  "dike": {
+   "xy": [116, 76],
+   "surfaceId": "ground",
+   "heightRange": [1.38, 2.18]
+  },
+  "isle": {
+   "xy": [91, 68],
+   "surfaceId": "ground",
+   "heightRange": [1, 1.8]
+  },
+  "bank": {
+   "xy": [50, 69],
+   "surfaceId": "ground",
+   "heightRange": [3, 3.8]
+  },
+  "bank-low": {
+   "xy": [60, 73.4],
+   "surfaceId": "ground",
+   "heightRange": [1.2, 2]
+  },
+  "landing": {
+   "xy": [33, 56],
+   "surfaceId": "ground",
+   "heightRange": [0.95, 1.75]
+  },
+  "stage": {
+   "xy": [31, 45],
+   "surfaceId": "stage-1/solid/0",
+   "heightRange": [1.01, 1.81]
+  },
+  "salt": {
+   "xy": [112.4, 40.6],
+   "surfaceId": "ground",
+   "heightRange": [1.2, 2]
+  },
+  "knoll": {
+   "xy": [20.6, 79.6],
+   "surfaceId": "ground",
+   "heightRange": [3.2, 4]
+  },
+  "by-boat": {
+   "xy": [34.6, 44.4],
+   "surfaceId": "ground",
+   "heightRange": [-2.8, -2]
+  },
+  "exit": {
+   "xy": [31, 46.4],
+   "surfaceId": "stage-0/solid/0",
+   "heightRange": [1.01, 1.81]
+  },
+  "out": "exit",
+  "planks": {
+   "xy": [84, 85],
+   "surfaceId": "ground",
+   "heightRange": [0.85, 1.65]
+  },
+  "trace-boat": {
+   "xy": [95.4, 63.2],
+   "surfaceId": "ground",
+   "heightRange": [0.85, 1.65]
+  },
+  "trace-salt": {
+   "xy": [110.6, 41.4],
+   "surfaceId": "ground",
+   "heightRange": [1.2, 2]
+  },
+  "trace-tower": {
+   "xy": [18.6, 78.4],
+   "surfaceId": "ground",
+   "heightRange": [3.2, 4]
+  },
+  "wave": {
+   "xy": [40, 58],
+   "surfaceId": "ground",
+   "heightRange": [0.95, 1.75]
+  },
+  "offing": {
+   "xy": [24, 30],
+   "surfaceId": "ground",
+   "heightRange": [-1.66, -0.86]
+  }
+ },
+ "placements": {
+  "p-archer": "start"
+ },
+ "actorSites": {
+  "npc-yeonsil": {
+   "role": "NPC",
+   "look": [110, 74],
+   "site": {
+    "xy": [134.6, 82.6],
+    "surfaceId": "ground",
+    "heightRange": [3.8, 4.6]
+   }
+  },
+  "dike-hound": {
+   "kind": "hound",
+   "level": 18,
+   "role": "A1",
+   "look": [126, 80],
+   "site": {
+    "xy": [108, 73],
+    "surfaceId": "ground",
+    "heightRange": [1.14, 1.94]
+   }
+  },
+  "dike-hound-b": {
+   "kind": "hound",
+   "level": 18,
+   "role": "A1",
+   "look": [126, 80],
+   "site": {
+    "xy": [103, 75.4],
+    "surfaceId": "ground",
+    "heightRange": [1.02, 1.82]
+   }
+  },
+  "reed-drowned": {
+   "kind": "drowned",
+   "level": 19,
+   "role": "A1",
+   "look": [110, 74],
+   "site": {
+    "xy": [95, 70.6],
+    "surfaceId": "ground",
+    "heightRange": [1, 1.8]
+   }
+  },
+  "reed-drowned-b": {
+   "kind": "drowned",
+   "level": 18,
+   "role": "A1",
+   "look": [104, 72],
+   "site": {
+    "xy": [86, 66],
+    "surfaceId": "ground",
+    "heightRange": [0.94, 1.74]
+   }
+  },
+  "isle-crow": {
+   "kind": "crow",
+   "level": 19,
+   "role": "A1",
+   "look": [110, 74],
+   "site": {
+    "xy": [90, 64.6],
+    "surfaceId": "ground",
+    "heightRange": [1, 1.8]
+   }
+  },
+  "bank-human": {
+   "kind": "human",
+   "level": 19,
+   "role": "B1",
+   "look": [80, 70],
+   "site": {
+    "xy": [52, 70],
+    "surfaceId": "ground",
+    "heightRange": [3, 3.8]
+   }
+  },
+  "bank-human-b": {
+   "kind": "human",
+   "level": 19,
+   "role": "B1",
+   "look": [80, 72],
+   "site": {
+    "xy": [51, 77.6],
+    "surfaceId": "ground",
+    "heightRange": [3, 3.8]
+   }
+  },
+  "bank-shade": {
+   "kind": "shade",
+   "level": 19,
+   "role": "B1",
+   "look": [70, 66],
+   "site": {
+    "xy": [48.6, 63.4],
+    "surfaceId": "ground",
+    "heightRange": [3, 3.8]
+   }
+  },
+  "bank-drowned": {
+   "kind": "drowned",
+   "level": 19,
+   "role": "B1",
+   "look": [80, 70],
+   "site": {
+    "xy": [60.4, 74.4],
+    "surfaceId": "ground",
+    "heightRange": [1.11, 1.91]
+   }
+  },
+  "stage-ghost": {
+   "kind": "ghost",
+   "level": 19,
+   "role": "B2",
+   "look": [46, 60],
+   "site": {
+    "xy": [29, 55.6],
+    "surfaceId": "ground",
+    "heightRange": [0.95, 1.75]
+   }
+  },
+  "stage-drowned": {
+   "kind": "drowned",
+   "level": 19,
+   "role": "B2",
+   "look": [46, 60],
+   "site": {
+    "xy": [36.4, 55],
+    "surfaceId": "ground",
+    "heightRange": [0.95, 1.75]
+   }
+  },
+  "salt-drowned": {
+   "kind": "drowned",
+   "level": 19,
+   "role": "X1",
+   "look": [108, 52],
+   "site": {
+    "xy": [115, 41],
+    "surfaceId": "ground",
+    "heightRange": [1.2, 2]
+   }
+  },
+  "salt-crow": {
+   "kind": "crow",
+   "level": 19,
+   "role": "X1",
+   "look": [108, 52],
+   "site": {
+    "xy": [118, 39.4],
+    "surfaceId": "ground",
+    "heightRange": [1.2, 2]
+   }
+  }
+ },
+ "spawnSites": {
+  "one/0": {
+   "kind": "drowned",
+   "level": 19,
+   "role": "S1",
+   "site": {
+    "xy": [25, 57],
+    "surfaceId": "ground",
+    "heightRange": [0.95, 1.75]
+   }
+  },
+  "one/1": {
+   "kind": "drowned",
+   "level": 19,
+   "role": "S1",
+   "site": {
+    "xy": [41, 54.8],
+    "surfaceId": "ground",
+    "heightRange": [0.95, 1.75]
+   }
+  },
+  "one/2": {
+   "kind": "human",
+   "level": 19,
+   "role": "S1",
+   "site": {
+    "xy": [52, 60],
+    "surfaceId": "ground",
+    "heightRange": [3, 3.8]
+   }
+  },
+  "one/3": {
+   "kind": "hound",
+   "level": 19,
+   "role": "S1",
+   "site": {
+    "xy": [52.6, 75],
+    "surfaceId": "ground",
+    "heightRange": [3, 3.8]
+   }
+  },
+  "one/4": {
+   "kind": "hound",
+   "level": 19,
+   "role": "S1",
+   "site": {
+    "xy": [48, 58.4],
+    "surfaceId": "ground",
+    "heightRange": [3, 3.8]
+   }
+  }
+ },
+ "waveSites": {},
+ "triggerRadii": {},
+ "sea": {
+  "levels": {
+   "low": 0,
+   "full": 0.42
+  },
+  "start": "low"
+ },
+ "rest": {
+  "locationId": "rest-act4-01",
+  "center": [151.4, 93],
+  "z": 6.6
+ }
+}

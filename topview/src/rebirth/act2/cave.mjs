@@ -282,6 +282,7 @@ function stoneShader(shader,uniforms,outdoor,moving){
       }
       rbTilt-=slope*1.05;
       rbOpen=mix(.55,1.,hollow_)*mix(.72,1.,joint)*rbShade;
+      rbTide(vRbWorld,rbN.y);
       diffuseColor.rgb*=rbStack.rgb;
     }`)
     .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(rbRough+(.5-rbStack.a)*.10*(1.-rbWet),.05,1.);')

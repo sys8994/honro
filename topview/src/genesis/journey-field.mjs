@@ -2,6 +2,7 @@
 // walks where, and which props of the map are there at the moment.
 import {center} from '../terrain.mjs';
 import {placeCue} from '../ui2-rest-audio.mjs';
+import {levelOf} from '../cte/sea.mjs';
 
 const M=112.5,G=globalThis;
 let veiled=0;
@@ -79,8 +80,15 @@ export function installJourneyField(product){
     }
   };
   const nearestHero=(e,u)=>{const c=center(u),far=h=>Math.hypot(center(h).x-c.x,center(h).y-c.y);return e.heroesAlive().reduce((best,h)=>!best||far(h)<far(best)?h:best,null);};
+  // Where the sea stands follows the journey. Whoever is caught by it is thrown back to dry ground by the ordinary rule for deep water.
+  const tide=e=>{
+    const world=e.combat3d;if(!world?.sea)return;
+    const level=levelOf(world.sea,e.b.honroJourney.flags);if(level===world.sea.level)return;
+    world.sea.level=level;world.movement.setSea(level);e.worldBodies?.tide?.();
+  };
   product.journeyStep=(app,dt)=>{
     const e=app.engine,b=e.b,s=b.honroJourney;
+    tide(e);
     e.combat3d?.scenery?.stage?.(e);
     if(s.veil&&s.veil.n!==veiled){veiled=s.veil.n;if(dt>0)veil(s.veil.kind);}
     if(!(dt>0)||app.dialogue)return;

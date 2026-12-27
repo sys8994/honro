@@ -5,7 +5,7 @@
 // --mode   tactical (default) | eye | far | free with --eye x,y,z --target x,y,z
 // --yaw 0  --pitch 42  --zoom 1  --size 960x600   --late 0..n
 // --look   act2-03 borrows that chapter's light; act1-05-cte3 a whole field; morning a profile
-// --flags  gate-open,bell-rung   the world after these flags
+// --flags  gate-open,tide=full   the world after these flags
 // --shots  FILE.json  [{"out":"a.png","at":"start",...}]  several stills from one load
 import fs from 'node:fs';
 import http from 'node:http';
@@ -81,5 +81,5 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const [w,h]=(opt.size??'960x600').split('x').map(Number);
   const one={out:rest[1],at:opt.at,mode:opt.mode,yaw:+(opt.yaw??0),zoom:+(opt.zoom??1),w,h,eye:numbers(opt.eye),target:numbers(opt.target),
     ...(opt.pitch&&{pitch:+opt.pitch}),...(opt.late&&{late:+opt.late}),...(opt.fov&&{fov:+opt.fov})};
-  await photograph(packet,campaign,opt.shots?JSON.parse(fs.readFileSync(opt.shots)):[one],{look:opt.look,flags:Object.fromEntries((opt.flags??'').split(',').filter(Boolean).map(f=>[f,true]))});
+  await photograph(packet,campaign,opt.shots?JSON.parse(fs.readFileSync(opt.shots)):[one],{look:opt.look,flags:Object.fromEntries((opt.flags??'').split(',').filter(Boolean).map(f=>f.includes('=')?f.split('='):[f,true]))});
 }

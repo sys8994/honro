@@ -102,6 +102,12 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
     /** A place that draws shots toward it. `vanish:{skill,r,z}` takes the first such shot, once, and pays it back. */
     bend(id,at,{r=12,z=[0,12],pull=40,vanish}={}){story.bends.push({id,at,r,z,pull});if(vanish)story.vanish={at,z,...vanish};return k;},
     veil(id,a,b,{z,half=1.6,pull=60,until,drift}={}){story.veils.push({id,a,b,z,half,pull,...(drift&&{drift}),...(until&&{until})});return k;},
+    /** The sea: named levels of its tide (`levels`), the one it starts with, hollows it cannot reach (`dry`:[[x,y,r]]).
+     * `open`: bearing of the horizon in degrees (0 east, 90 south) and half its width; land beyond the map sinks there. */
+    sea({levels,start=Object.keys(levels)[0],dry,open=[90,90]}){dirty();plan.sea=story.sea={levels,start,...(dry&&{dry})};plan.seaOpen=open;return k;},
+    /** Reeds, rice, buckwheat, stubble standing over a piece of ground. They open round whoever walks through.
+     * A row is a polygon, or {poly,between:[low,high],patch}: only at those heights, with that much left open. */
+    sow(kind,...polys){dirty();(plan.crops??=[]).push(...polys.map(row=>({kind,...(Array.isArray(row)?{poly:row}:row)})));return k;},
     trigger(id,radius){story.triggerRadii[id]=radius;return k;},
     location(id,label,[x,y],[w,h]=[4,4]){locations.push({id,name:label,note:'',rect:{x:round(x-w/2),y:round(y-h/2),width:w,height:h}});return k;},
     /** The broken floor of a cave is left alone within r of a place. */
@@ -210,7 +216,7 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
     if(!cave&&!option('dry')&&path.basename(out)==='final.hmap.json'){
       const file=new URL(`../../../src/rebirth/act${act}/lands/${name.slice(-2)}.mjs`,import.meta.url),ways=land.trails.map(t=>t.line.filter((_,i)=>i%3===0||i===t.line.length-1).map(q=>[+q[0].toFixed(2),+q[1].toFixed(2)]));
       fs.mkdirSync(new URL('.',file),{recursive:true});
-      fs.writeFileSync(file,`// Written by topview/editable/cte/act2-kit. World metres: x east, y south.\nexport default ${JSON.stringify({ways,carts:land.trails.flatMap((t,i)=>t.cart?[i]:[])})};\n`);
+      fs.writeFileSync(file,`// Written by topview/editable/cte/act2-kit. World metres: x east, y south.\nexport default ${JSON.stringify({ways,carts:land.trails.flatMap((t,i)=>t.cart?[i]:[]),...(plan.crops&&{crops:plan.crops}),...(plan.sea&&{sea:{level:plan.sea.levels[plan.sea.start],top:Math.max(...Object.values(plan.sea.levels)),open:plan.seaOpen}})})};\n`);
     }
     const tmp=option('into')??path.join(process.env.TMPDIR??'/tmp','act2-maps',path.basename(out).startsWith('final')?name:path.basename(out).split('.')[0]);
     if(!option('no-preview')){
@@ -280,7 +286,7 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
     return {...old,...extra,schemaVersion:1,stage,mapId,
       anchors:Object.fromEntries(Object.entries(story.anchors).map(([id,row])=>{if(typeof row==='string')return [id,row];const {at,on,...o}=row;return [id,{...o,...bind(at,on)}];})),
       placements:{'p-archer':'start',...story.placements},actorSites:sites(story.actorSites),spawnSites:sites(story.spawnSites),
-      waveSites:{...old.waveSites,...extra.waveSites},triggerRadii:story.triggerRadii,...(story.veils.length&&{veils:story.veils}),...(story.bends.length&&{bends:story.bends}),...(story.vanish&&{vanish:story.vanish}),...(rest&&{rest:{...old.rest,...rest,z}})};
+      waveSites:{...old.waveSites,...extra.waveSites},triggerRadii:story.triggerRadii,...(story.sea&&{sea:story.sea}),...(story.veils.length&&{veils:story.veils}),...(story.bends.length&&{bends:story.bends}),...(story.vanish&&{vanish:story.vanish}),...(rest&&{rest:{...old.rest,...rest,z}})};
   }
   return k;
 }

@@ -1,5 +1,6 @@
 import {THREE} from '../../characters/world-api.mjs';
 import {fogGLSL} from './pipeline.mjs';
+import {seaward} from './shore.mjs';
 
 const asset=name=>new URL('../../assets/rebirth/sky/'+name,import.meta.url).href;
 async function bitmap(name){
@@ -13,7 +14,7 @@ export async function loadSky(){
 }
 
 // The light in the sky, before any ground, ridge or haze in front of it.
-const airGLSL=`
+export const airGLSL=`
 uniform vec3 zenith,middle,rim,glow,ember,cloudLit,cloudShade,sunDisk;
 uniform vec3 skySun;
 uniform vec4 cloudShape;      // coverage, density, drift, high cirrus
@@ -104,7 +105,7 @@ varying vec3 worldRay;
 uniform sampler2D mountainMap;
 uniform vec3 ridgeAlbedo,ridgeSun,ridgeSky;
 uniform vec4 ridgeHaze;       // extinction per metre, power, valley mist, lift
-uniform float spiritSight;
+uniform float spiritSight;uniform vec4 rbSeaward;
 ${airGLSL}${fogGLSL}
 const float PI=3.14159265;
 void main(){
@@ -120,6 +121,7 @@ void main(){
     vec4 m=textureGrad(mountainMap,uv,x*.8,y*.8);
     float far_=textureLod(mountainMap,uv,0.).b*255.;
     float solid=1.-smoothstep(251.,254.,m.b*255.);
+    solid*=1.-rbSeaward.w*smoothstep(rbSeaward.z,min(1.,rbSeaward.z+.42),dot(normalize(d.xz+1e-5),rbSeaward.xy));
     if(solid>0.){
       float metres=exp(5.438+4.1087*min(far_,250.)/250.);
       vec3 land=ridgeAlbedo*(ridgeSky*m.g*1.5+ridgeSun*m.r*1.0);
@@ -174,7 +176,7 @@ export function createRebirthSky(world,art,shared,hollow=false){
     t.anisotropy=4;t.flipY=false;t.needsUpdate=true;
     return t;
   };
-  const uniforms={...shared.sky,...shared.fog,spiritSight:{value:0}};
+  const uniforms={...shared.sky,...shared.fog,...seaward,spiritSight:{value:0}};
   uniforms.mountainMap={value:repeat(art.mountains)};
   uniforms.cloudMap.value=repeat(art.clouds);uniforms.cloudMap.value.wrapT=THREE.RepeatWrapping;
   // createImageBitmap rows run downwards: row 0 is the top of the panorama.

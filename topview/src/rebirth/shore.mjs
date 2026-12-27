@@ -1,0 +1,65 @@
+// What the sea leaves on the land it covers twice a day. Every rebuilt ground
+// and rock shares these uniforms; without a sea they stay at nothing.
+//   rbShore    x the high-water mark, y where the water stands now, z how much of it there is, w how muddy (0 sand, 1 mud)
+//   rbSand     colour of the bed
+//   rbDune     x how high above the high-water mark blown sand lies, y how much of it, z how pale it dries
+//   rbSeaward  bearing of the open horizon (x, z), cosine of half its width, amount: no painted hills stand there
+import {THREE} from '../../characters/world-api.mjs';
+export const shore={rbShore:{value:new THREE.Vector4(0,0,0,0)},rbSand:{value:new THREE.Color()},rbDune:{value:new THREE.Vector4(1,0,0,0)}};
+export const seaward={rbSeaward:{value:new THREE.Vector4(0,1,2,0)}};
+const rad=Math.PI/180;
+export function setShore(row){
+  shore.rbShore.value.set(row?.top??0,row?.level??0,row?1:0,row?.mud??0);
+  shore.rbDune.value.set(...(row?.dune??[1,0,1]),0);
+  if(row?.sand)shore.rbSand.value.setRGB(...row.sand);
+  const [bearing,half]=row?.open??[90,0];
+  seaward.rbSeaward.value.set(Math.cos(bearing*rad),Math.sin(bearing*rad),row?.open?Math.cos(half*rad):2,row?.open?1:0);
+}
+export const shoreGLSL=`
+    uniform vec4 rbShore;uniform vec3 rbSand;uniform vec4 rbDune;
+    // Under the high-water mark: rippled bed where it is flat, dark weed and white shells where it is steep.
+    void rbTide(vec3 p,float up){
+      if(rbShore.z<=0.)return;
+      float broad=textureLod(rbLayers,vec3(p.xz*.021,4.),2.).a,mid=textureLod(rbLayers,vec3(p.zx*.093+.4,6.),2.5).a;
+      float line=p.y-rbShore.x+(mid-.5)*.55+(broad-.5)*.35,under=1.-smoothstep(-.10,.30,line);
+      if(rbDune.y>0.&&under<1.){
+        // Blown sand: whole near the water, then in tongues between the grass, last in the wheel ruts.
+        float tongue=mid*.52+broad*.62+(rbStack.a-.5)*.42-smoothstep(0.,rbDune.x,line)*.62;
+        float lie=smoothstep(.30,.52,tongue)*rbDune.y*smoothstep(.72,.90,up);
+        if(lie>.01){
+          Patch dry=rbTop(6.,.37,.6,.2);vec2 q=p.xz+vec2(broad,mid)*6.;float r=sin(q.y*11.+sin(q.x*1.3)*1.1+mid*5.);
+          rbStack=mix(rbStack,vec4(rbSand*rbDune.z*mix(.70,1.18,dry.c.a)*(1.+r*.05),dry.c.a),lie);rbTilt=mix(rbTilt,dry.n*.6+vec3(0.,0.,r*.10),lie);rbRough=mix(rbRough,.93,lie);
+        }
+      }
+      if(under<=0.)return;
+      float flat_=smoothstep(.80,.95,up+(rbStack.a-.5)*.12),wet=max(.30+.35*rbShore.w,1.-smoothstep(.04,.62,p.y-rbShore.y+(mid-.5)*.35));
+      if(flat_>.01){
+        Patch bed=rbTop(6.,.52,.9,.4),silt=rbTop(3.,.27,.5,.3);
+        float grain=mix(bed.c.a,silt.c.a,.4+.6*rbShore.w),shell=smoothstep(.60,.76,mid*.6+broad*.4)*(1.-rbShore.w*.8);
+        // Ripples the last water drew: they bend round every hollow.
+        vec2 q=p.xz+vec2(broad,mid)*7.;float r=sin(q.y*7.4+sin(q.x*.9)*1.3+mid*6.)*smoothstep(.30,.62,broad);
+        vec3 sand=rbSand*mix(.62,1.22,grain)*(1.+r*.10);
+        sand=mix(sand,bed.c.rgb*vec3(1.25,1.18,1.05),shell*.75);
+        rbStack=mix(rbStack,vec4(sand,grain),under*flat_);
+        rbTilt=mix(rbTilt,mix(silt.n*.7,bed.n,shell)+vec3(0.,0.,r*.16),under*flat_);
+        // Films of water stay in the troughs and hold the sky.
+        float film=smoothstep(.10,-.75,r)*smoothstep(.42,.66,broad*.5+mid*.5+rbShore.w*.12)*(1.-shell);
+        rbRough=mix(rbRough,mix(mix(.72,.40,wet),.10,film*.85),under*flat_);rbTilt*=1.-film*under*flat_*.8;
+        rbStack.rgb*=1.-film*.38*under*flat_;
+      }
+      float steep=under*(1.-flat_);
+      if(steep>.01){
+        Patch weed=rbSides(5.,.46,1.1);
+        float hang=smoothstep(.36,.60,mid*.45+weed.c.a*.4+broad*.25-smoothstep(-.3,-1.7,line)*.05),crust=smoothstep(-.75,-.35,line)*smoothstep(.12,-.15,line)*smoothstep(.40,.58,weed.c.a*.5+mid*.5);
+        vec3 stone=mix(rbStack.rgb*vec3(.50,.50,.52),rbSand*mix(.45,.95,weed.c.a),rbShore.w*.9);hang*=1.-rbShore.w*.6;crust*=1.-rbShore.w;
+        stone=mix(stone,mix(vec3(.030,.036,.018),vec3(.085,.082,.030),weed.c.a),hang*.82*smoothstep(.0,-.55,line));
+        stone=mix(stone,vec3(.40,.38,.33)*mix(.6,1.1,weed.c.a),crust*.62);
+        rbStack.rgb=mix(rbStack.rgb,stone,steep);rbTilt+=weed.n*hang*steep*.5;
+        rbRough=mix(rbRough,mix(.62,.26,wet),steep);
+      }
+      // The strand: what the last tide carried up and let lie.
+      float strand=exp(-pow((line+.10)*5.2,2.))*smoothstep(.36,.58,mid*.6+rbStack.a*.4)*flat_;
+      rbStack.rgb=mix(rbStack.rgb,vec3(.040,.034,.020),strand*.75);
+      rbStack.rgb*=mix(1.,mix(.86,.58,1.-rbShore.w*.5),wet*under*flat_);
+    }
+`;

@@ -1,0 +1,151 @@
+// 4막 · what people build where the land stops: a wharf, low houses roped down
+// against the wind, boats, nets, a bamboo grove, and the tower that looks out to sea.
+import {add,beam,block,boulder,clamp,cord,cross,door,dryWall,fbm,hoop,iron,leafCard,len,lerp,mix,Model,mul,noise,pole,range,rng,rope,sheet,smooth,sub,TAU,unit} from './lib.mjs';
+import {granite,hall,pigment,red} from './town.mjs';
+import {lifted} from './castle.mjs';
+import {bundle} from './craft.mjs';
+
+const V=(x,y,z)=>[x,y,z],small={rays:14,reach:.6},broad={rays:14,reach:1.2,ratios:[.40,.12],errors:[.05,.16]};
+const joined=(a,b)=>{for(const [k,m] of Object.entries(b))if(a[k])a[k].add(m);else a[k]=m;return a;};
+// 선창: piles, two stringers, planks that no longer quite meet. Deck at 0.
+export const wharf={half:1.7,length:6.4};
+const wharfOf=(end=false)=>()=>{const m=new Model(),q=rng(end?4002:4001),{half:W,length:L}=wharf;
+  for(const z of [-2.5,.0,2.5])for(const s of [-1,1]){pole(m,q,[V(s*(W-.10),-4.6,z+q.in(-.1,.1)),V(s*(W-.14),-1,z),V(s*(W-.16),end&&z<-2?.95:s>0&&z===2.5?.82:-.12,z)],.135,.115,{kind:'grey',sides:9,dark:.70,moss:.35});}
+  for(const z of [-2.5,0,2.5]){beam(m,q,V(-W-.12,-.27,z),V(W+.12,-.27,z),.18,.20,{dark:.62});if(z)beam(m,q,V(-W+.1,-2.2,z),V(W-.1,-.6,z),.08,.14,{kind:'grey',dark:.6,moss:.4});}
+  for(const x of [-1.2,0,1.2])beam(m,q,V(x,-.12,-L/2),V(x,-.12,L/2),.17,.14,{dark:.62,step:1.2});
+  for(let i=0;i<19;i++){const z=-L/2+(i+.5)*L/19;beam(m,q,V(-W-q()*.12,-.025,z),V(W+q()*.12,-.025,z+q.in(-.025,.025)),L/19*q.in(.86,.95),.06,{kind:i%4===1?'brown':'grey',dark:q.in(.74,1.06),step:.9,warp:.007});}
+  if(end){for(let k=0;k<4;k++)rope(m,q,range(15,i=>{const a=i/14*TAU;return V(-W+.16+Math.cos(a)*.18,.30+k*.05,-2.5+Math.sin(a)*.18);}),.028,{strands:2,sides:4,step:.12});rope(m,q,[V(-W+.2,.34,-2.4),V(-1.0,.03,-1.9),V(-.6,.03,-1.3),V(-.95,.03,-.9),V(-1.2,.04,-1.4),V(-.8,.05,-1.7)],.028,{strands:2,sides:4,step:.12});}
+  return {body:m};};
+// A hull of the coast: flat bottom, straight strakes, square bow that lifts.
+// t runs -1..1 from stern to bow, s 0..1 from the bottom to the gunwale.
+const hullOf=({L,W,H,sheer=.55,flat=.58})=>{const lift=t=>sheer*Math.max(0,Math.abs(t)-.45)**2*3.3*(t>0?1.35:1),half=(t,s)=>W*lerp(flat,1,s**.8)*(1-.46*Math.max(0,Math.abs(t)-.35)**1.7*1.9*(t>0?1:.62));
+  return {L,W,H,lift,half,at:(t,s,side,out=0)=>V(side*(half(t,s)+out),lift(t)*(1-.25*s)+s*H,t*L)};};
+const plank=(m,q,h,{rows=5,seg=8,gone=null,dark=.8,thick=.07,moss=0}={})=>{const wide=h.H/rows*1.08;
+  for(const side of [-1,1])for(let k=0;k<rows;k++)for(let i=0;i<seg;i++){const a=-1+2*i/seg,b=-1+2*(i+1)/seg;if(gone?.((a+b)/2,(k+.5)/rows,side))continue;const A=h.at(a,(k+.5)/rows,side,k*.012),B=h.at(b,(k+.5)/rows,side,k*.012);
+    beam(m,q,A,B,thick,wide,{up:[0,1,0],kind:(k+i)%3?'brown':'grey',dark:dark*q.in(.82,1.1),step:2,moss,warp:.002});}
+  const n=5;for(let j=0;j<n;j++)for(let i=0;i<seg;i++){const a=-1+2*i/seg,b=-1+2*(i+1)/seg,s=(j+.5)/n*2-1;if(gone?.((a+b)/2,0,s))continue;const p=t=>V(s*h.half(t,0)*.98,h.lift(t)-.02,t*h.L);beam(m,q,p(a),p(b),h.half((a+b)/2,0)*2/n*1.02,thick,{kind:j%2?'brown':'grey',dark:dark*.8,step:2});}
+  for(const [t,e] of [[1,1],[-1,-1]])for(let k=0;k<rows;k++){if(gone?.(t*.97,(k+.5)/rows,0))continue;const s=(k+.5)/rows;beam(m,q,add(h.at(t,s,-1),V(0,0,e*.02)),add(h.at(t,s,1),V(0,0,e*.02)),thick,wide,{up:[0,1,0],dark:dark*q.in(.8,1),step:1});}};
+const ribs=(m,q,h,list,{dark=.6,gone=null,tall=1}={})=>{for(const t of list)for(const side of [-1,1]){const top=gone?.(t,side)??tall;if(top<=0)continue;const pts=[V(0,h.lift(t)+.07,t*h.L),h.at(t,.04,side,-.12),h.at(t,.45*top,side,-.08),h.at(t,top,side,-.06)];pole(m,q,pts,.075*Math.max(1,h.H*.7),.055*Math.max(1,h.H*.7),{sides:6,dark,step:.5,kind:'grey'});}};
+const cloth=(x,y,s)=>{const g=.70+.40*fbm(x*1.9+s,y*1.2,s,3);return [.86*g,.66*g,.44*g];};
+const sail=(m,q,{at,w,h,yaw=0,belly=.34})=>{const c=Math.cos(yaw),d=Math.sin(yaw),P=(x,y,z=0)=>V(at[0]+x*c+z*d,at[1]+y,at[2]-x*d+z*c);
+  sheet(m,(u,v)=>{const x=(u-.28)*w*(1-.10*v),k=Math.sin(u*Math.PI)*belly*(.6+.4*Math.sin(v*Math.PI))+.05*Math.abs(Math.sin(v*18.8));return P(x,h*(1-v),k);},{nu:8,nv:18,tint:(u,v)=>cloth(u*3,v*5,7),scale:[w*.7,h*.7]});
+  for(let i=0;i<=6;i++){const y=h*(1-i/6);pole(m,q,range(7,j=>{const u=j/6;return P((u-.28)*w*(1-.10*i/6)*1.02,y,Math.sin(u*Math.PI)*belly*(.6+.4*Math.sin(i/6*Math.PI))+.03);}),i%6?.022:.04,i%6?.018:.035,{sides:5,step:.6,dark:.8});}};
+// 고깃배: two people and a net. Mast down, sail rolled on it, or the sail up.
+const fisher=(up,seed)=>()=>{const m=new Model(),q=rng(seed),h=hullOf({L:3.7,W:1.28,H:.86});plank(m,q,h,{rows:4,seg:8,dark:.82});ribs(m,q,h,[-.6,-.2,.2,.6]);
+  for(const side of [-1,1])for(let i=0;i<8;i++)beam(m,q,h.at(-1+i/4,1.03,side,.03),h.at(-1+(i+1)/4,1.03,side,.03),.13,.09,{dark:.7,step:2});
+  for(const t of [-.86,-.42,.12,.62,.94]){const y=h.at(t,.78,1)[1];beam(m,q,V(-h.half(t,.8)-.14,y,t*h.L),V(h.half(t,.8)+.14,y,t*h.L),.17,.12,{dark:.68});}
+  for(let i=0;i<7;i++)beam(m,q,V(-.78,.17,-1.35+i*.38),V(.78,.17,-1.35+i*.38),.35,.035,{kind:'grey',dark:q.in(.8,1),step:2});
+  if(up){pole(m,q,[V(0,.05,.45),V(0,3,.40),V(.02,6.3,.28)],.085,.05,{sides:8,dark:.85});sail(m,q,{at:V(0,1.45,.42),w:3.5,h:4.4,yaw:1.05});rope(m,q,[V(.02,6.2,.28),V(.4,3.2,-1.6),V(.9,.95,-2.9)],.012,{strands:1,sides:4,step:.6});}
+  else{pole(m,q,[V(.18,1.02,-3.3),V(.14,1.10,0),V(.10,1.30,3.2)],.07,.05,{sides:7,dark:.85});for(let i=0;i<3;i++)bundle(m,q,V(.16,1.0+i*.02,-1.7+i*1.4),[.17,.13,.74],{});}
+  pole(m,q,[V(-.62,.92,-4.3),V(-.42,1.02,-2.6),V(-.2,1.3,-1.1)],.03,.045,{sides:6});for(let k=0;k<5;k++)cord(m,q,range(13,i=>{const a=i/12*TAU;return V(.35+Math.cos(a)*(.34-k*.03),.24+k*.05,1.5+Math.sin(a)*(.30-k*.02));}),.022,{sides:4,dark:.55});
+  return {body:m};};
+// 고향으로 가는 배: broad enough to walk about in. Deck at .62.
+export const homeboat={L:6.6,W:2.35,H:1.5,deck:.62};
+const home=()=>{const m=new Model(),cloths=new Model(),q=rng(4010),h=hullOf(homeboat);plank(m,q,h,{rows:6,seg:10,dark:.80,thick:.09});
+  for(const side of [-1,1])for(let i=0;i<10;i++)beam(m,q,h.at(-1+i/5,1.03,side,.04),h.at(-1+(i+1)/5,1.03,side,.04),.18,.12,{dark:.66,step:2});
+  for(let i=0;i<27;i++){const z=-5.3+i*.41,w=h.half(z/h.L,.4)-.05;beam(m,q,V(-w,homeboat.deck-.03,z),V(w,homeboat.deck-.03,z),.39,.06,{kind:i%3?'grey':'brown',dark:q.in(.78,1.05),step:2.4});}
+  for(const t of [-.92,.9]){const y=h.at(t,1,1)[1]+.06;beam(m,q,V(-h.half(t,1)-.3,y,t*h.L),V(h.half(t,1)+.3,y,t*h.L),.26,.20,{dark:.6});}
+  pole(m,q,[V(0,.1,1.6),V(0,4,1.5),V(.02,8.6,1.2)],.14,.075,{sides:10,dark:.82});sail(cloths,q,{at:V(0,2.7,1.55),w:5.2,h:5.4,yaw:1.12,belly:.5});rope(m,q,[V(.02,8.4,1.2),V(.9,4.4,-2.2),V(1.7,1.5,-5.0)],.018,{strands:1,sides:4,step:.8});rope(m,q,[V(.02,8.4,1.2),V(-.3,4.6,4.2),V(0,1.9,6.5)],.018,{strands:1,sides:4,step:.8});
+  bundle(m,q,V(-1.35,.62,3.0),[.36,.26,.34],{});bundle(m,q,V(-1.3,.62,2.2),[.30,.22,.28],{});pole(m,q,[V(-1.0,1.55,-7.4),V(-.7,1.7,-5.6),V(-.2,2.0,-3.9)],.045,.06,{sides:7});return {body:m,sail:cloths};};
+// 난파선: a trading hull thrown up on the rocks. Its deck slopes; half its side is ribs.
+export const wreckSize={L:10.4,W:3.7,H:3.5,deck:2.55};
+const wreck=()=>{const m=new Model(),q=rng(4012),h=hullOf({...wreckSize,sheer:1.7}),hole=(t,s,side)=>side>0&&t>-.55&&t<.30&&s>.22+.2*Math.sin(t*9)||side<0&&t<-.55&&s>.4||t<-.84&&s>.25;
+  plank(m,q,h,{rows:9,seg:13,gone:hole,dark:.50,thick:.13,moss:.55});ribs(m,q,h,range(13,i=>-.90+i*.15),{dark:.42,gone:(t,side)=>side>0&&t>-.5&&t<.2?.78+.22*Math.sin(t*23):side<0&&t<-.6?.8:1.02});
+  for(let i=0;i<35;i++){const z=-6.6+i*.44,w=h.half(z/h.L,.72)-.12;if([3,4,11,18,19].includes(i))continue;beam(m,q,V(-w,wreckSize.deck-.05,z),V(i%7===2?w*.55:w,wreckSize.deck-.05+q.in(-.02,.02),z),.41,.10,{kind:i%3?'grey':'brown',dark:q.in(.42,.68),step:2.4,moss:.3});}
+  for(const z of [-6,-3,0,3,6])beam(m,q,V(-h.half(z/h.L,.7),wreckSize.deck-.25,z),V(h.half(z/h.L,.7),wreckSize.deck-.25,z),.24,.26,{dark:.4});
+  pole(m,q,[V(.1,.3,1.8),V(.2,3.6,1.7),V(.7,6.0,1.4)],.24,.20,{sides:10,dark:.45});pole(m,q,[V(.7,5.8,1.5),V(3.6,3.5,.4),V(7.0,.4,-1.2)],.19,.12,{sides:9,dark:.45});
+  for(let k=0;k<4;k++)rope(m,q,[V(.6,5.7,1.4),V(-1.5-k*.4,4.2-k*.2,3.8+k*.6),V(-2.7+k*.5,3.6,6+k*.5)],.03,{strands:1,sides:4,step:.7,dark:.5});return {body:m};};
+// 배의 갈비: what the tide leaves of one after that.
+const bones=()=>{const m=new Model(),q=rng(4013),h=hullOf({L:4.6,W:1.9,H:2.2,sheer:.9});for(let i=0;i<10;i++){const a=-1+i/5,b=a+.2;beam(m,q,V(0,h.lift(a),a*h.L),V(0,h.lift(b),b*h.L),.30,.26,{kind:'grey',dark:.55,step:1,moss:.4});}
+  ribs(m,q,h,range(10,i=>-.86+i*.19),{dark:.58,gone:(t,side)=>.40+.62*noise(t*3+side,side*2,5)});for(let k=0;k<2;k++)for(let i=1;i<6;i++){const a=-1+i/5,b=a+.2;if((i+k)%4===0)continue;beam(m,q,h.at(a,.16+k*.2,-1),h.at(b,.16+k*.2,-1),.08,.28,{dark:.5,moss:.6,step:1});}return {body:m};};
+// A net, hung or thrown: lines both ways over a surface f(u,v).
+const net=(m,q,f,{nu=12,nv=9,r=.007,dark=.6,floats=true}={})=>{for(let i=0;i<=nu;i++)cord(m,q,range(7,j=>f(i/nu,j/6)),r,{sides:3,step:.34,dark});for(let j=0;j<=nv;j++)cord(m,q,range(9,i=>f(i/8,j/nv)),r,{sides:3,step:.34,dark});
+  if(floats)for(let i=0;i<=nu;i+=2){const p=f(i/nu,1);block(m,q,p,[.055,.045,.075],{name:'A2_wood',bevel:.7,chips:0,n:[1,1,1],tint:()=>[.72,.52,.34]});}};
+const netRack=seed=>()=>{const m=new Model(),q=rng(seed);for(const x of [-2.3,0,2.3])for(const s of [-1,1])pole(m,q,[V(x,-.15,s*.62),V(x+q.in(-.05,.05),2.35,-s*.10)],.05,.035,{sides:6,kind:'grey',dark:.85});pole(m,q,[V(-2.8,2.18,0),V(0,2.10,.02),V(2.8,2.2,0)],.045,.04,{sides:7,kind:'grey',dark:.9});
+  net(m,q,(u,v)=>V(lerp(-2.4,1.1,u),2.24-v*1.75+.22*Math.sin(u*9)*v-.12*Math.sin(u*Math.PI*3)*(1-v),.10+.55*v+.10*Math.sin(u*7)));for(let i=0;i<9;i++){const x=1.35+i*.13;pole(m,q,[V(x,2.16,.03),V(x+q.in(-.03,.03),1.86,.05),V(x,1.60,.04)],.035,.012,{sides:5,name:'A2_ceramic',dark:1.2,knots:0,caps:false});}return {body:m};};
+const netHeap=()=>{const m=new Model(),q=rng(4022);const f=(u,v)=>{const x=(u-.5)*2.7,z=(v-.5)*2.0,d=Math.hypot(x/1.35,z/1.0);return V(x*(.9+.1*Math.sin(v*9)),.04+.42*Math.max(0,1-d*d)*(.7+.5*noise(x*2,z*2,3)),z);};net(m,q,f,{nu:15,nv:12,r:.011,floats:false});net(m,q,(u,v)=>add(f(v,u),V(.1,.05,.05)),{nu:10,nv:10,r:.010,dark:.75,floats:false});for(let i=0;i<9;i++)block(m,q,V(q.in(-1.2,1.2),.12+q()*.18,q.in(-.8,.8)),[.07,.05,.09],{name:'A2_wood',yaw:q()*3,bevel:.7,chips:0,n:[1,1,1],tint:()=>[.74,.54,.36]});return {body:m};};
+// 샛지붕: thick grass pulled down over the walls, roped in squares, stones on the rope ends.
+const grassRoof=(m,q,{W,D,eave,rise,at=V(0,0,0),dark=1,stones=true})=>{
+  const top=(x,z)=>{const u=Math.min(1,Math.abs(x)/W),v=Math.min(1,Math.abs(z)/D),e=Math.max(u**3.2,0),r=Math.pow(Math.max(0,1-(v**1.7)),.92);return eave+rise*r*(1-.80*e)-.22*u**6-.10*v**8+.05*fbm(x*1.3,z*1.3,2,2);},S=q()*9;
+  const tint=(u,v)=>{const g=dark*(.62+.46*fbm(u*7+S,v*6,S,3));return [g*1.0,g*.95,g*.82];};
+  sheet(m,(u,v)=>{const x=lerp(-W,W,u),z=lerp(-D,D,v);return add(at,V(x,top(x,z),z));},{nu:22,nv:18,name:'A2_thatch',scale:[W*1.0,D*1.4],tint,flip:false});
+  for(const [a,b] of [[V(-W,0,D),V(W,0,D)],[V(W,0,D),V(W,0,-D)],[V(W,0,-D),V(-W,0,-D)],[V(-W,0,-D),V(-W,0,D)]])sheet(m,(u,v)=>{const p=mix(a,b,u);return add(at,V(p[0]*(1-.09*v),top(p[0],p[2])-.30*v,p[2]*(1-.12*v)));},{nu:20,nv:2,name:'A2_thatch',scale:[4,.3],tint:(u,v)=>tint(u*3,v).map(c=>c*lerp(.72,.34,v)),flip:false});
+  const line=f=>rope(m,q,range(13,i=>add(at,f(i/12))),.020,{strands:1,sides:4,step:.5,dark:.72*dark});
+  const nx=Math.round(W*2/.75),nz=Math.round(D*2/.75);for(let i=1;i<nx;i++){const x=lerp(-W,W,i/nx);line(t=>{const z=lerp(-D*1.01,D*1.01,t);return V(x,top(x,z)+.025,z);});if(stones)for(const s of [-1,1]){cord(m,q,[add(at,V(x,top(x,s*D),s*D*1.01)),add(at,V(x,eave-.62,s*D*.97))],.014,{sides:3,dark:.6});boulder(m,i*7+(s>0?3:90),add(at,V(x,eave-.72,s*D*.97)),V(.12,.13,.10),{level:1,moss:.1,dark:granite*.55});}}
+  for(let i=1;i<nz;i++){const z=lerp(-D,D,i/nz);line(t=>{const x=lerp(-W*1.01,W*1.01,t);return V(x,top(x,z)+.03,z);});}
+  return top;};
+// 바닷가 집: black field stone to the eaves, one low door.
+export const portHouse={W:3.5,D:2.3,eave:2.05,rise:1.45};
+const port=(seed,{dark=1,shed=false,ruin=false,doorless=false,W=portHouse.W,D=portHouse.D,eave=portHouse.eave,rise=portHouse.rise}={})=>()=>{const body=new Model(),roof=new Model(),win=new Model(),q=rng(seed),X=W-.55,Z=D-.5,wall={height:eave+.12,thick:.48,size:[.26,.60],dark:granite*.52*dark,moss:.16,blind:true,faces:13,batter:.04};
+  const head=t=>eave+.12-(ruin?1.25*smooth(noise(t*4+seed,1,2),.35,.75):0),gap=(a,b,h)=>(x,y)=>x>a&&x<b&&y<h;
+  dryWall(body,q,V(-X,0,Z),V(X,0,Z),{...wall,...(ruin&&{top:head}),skip:shed?gap(.45,X*2-.45,9):gap(X-.55,X+.55,1.86)});dryWall(body,q,V(X,0,Z),V(X,0,-Z),{...wall,...(ruin&&{top:head})});dryWall(body,q,V(X,0,-Z),V(-X,0,-Z),{...wall,...(ruin&&{top:head})});dryWall(body,q,V(-X,0,-Z),V(-X,0,Z),{...wall,...(ruin&&{top:head})});
+  if(shed)for(const x of [-X*.4,X*.4])pole(body,q,[V(x,0,Z),V(x,eave,Z)],.12,.10,{sides:8,dark:.6});else{beam(body,q,V(-.85,1.93,Z),V(.85,1.93,Z),.44,.16,{dark:.55*dark});if(!doorless)door(body,q,V(0,.02,Z-.08),0,1.0,1.76,{boards:4,dark:.62*dark,frame:.10});if(!ruin)for(const x of [-X*.62])block(win,q,V(x,1.28,Z+.225),[.26,.20,.02],{name:'A2_paper',bevel:.1,chips:0,n:[1,1,1],rough:0,tint:()=>[1,1,1]});}
+  if(!ruin)grassRoof(roof,q,{W,D,eave,rise,dark});else{for(let i=0;i<6;i++){const x=lerp(-X,X,(i+.5)/6);pole(body,q,[V(x,eave,Z),V(x+q.in(-.1,.1),eave+rise*.8,0)],.05,.04,{sides:5,dark:.4});if(i%2)pole(body,q,[V(x,eave+rise*.8,0),V(x+.2,eave*.4,-Z*.8)],.05,.04,{sides:5,dark:.4});}pole(body,q,[V(-X,eave+rise*.8,0),V(X*.5,eave+rise*.82,0)],.09,.08,{sides:7,dark:.4});}
+  return {body,...(roof.parts.size?{roof}:{}),...(win.parts.size?{window:win}:{})};};
+// 쇠 없는 문: boards held by straw rope only. It leans, or it has fallen.
+const ironless=(down)=>()=>{const m=new Model(),q=rng(4035);const P=down?(x,y,z=0)=>V(x,.07+z,y-.9):(x,y,z=0)=>V(x,y,z);
+  for(let i=0;i<4;i++){const x=-.42+i*.28;beam(m,q,P(x,.02),P(x,1.80),.27,.05,{up:down?[0,1,0]:[0,0,1],dark:q.in(.6,.85),kind:'grey',step:1});}for(const y of [.4,1.35])beam(m,q,P(-.55,y,.05),P(.55,y,.05),.10,.05,{up:down?[0,1,0]:[0,0,1],dark:.6});
+  for(const y of [.4,1.35])for(let k=0;k<3;k++)rope(m,q,range(9,i=>{const a=i/8*TAU;return P(-.55+Math.cos(a)*.07,y+k*.03,Math.sin(a)*.07+.03);}),.012,{strands:2,sides:4,step:.1});return {body:m};};
+// 대: seven or so canes from one root, their heads bent by their own leaves.
+const bamboo=(seed,{n=7,R=1.05,H=[8.6,11.5],lean=1}={})=>()=>{const m=new Model(),leaf=new Model(),q=rng(seed);
+  for(let k=0;k<n;k++){const a=k*2.39996+q()*.6,r=R*Math.sqrt((k+.4)/n),h=q.in(...H)*(k%4===3?.72:1),d=a+q.in(-.7,.7),bend=lean*q.in(.10,.24),foot=V(Math.cos(a)*r,-.1,Math.sin(a)*r),P=t=>add(foot,V(Math.cos(d)*bend*h*t**2.4,h*(t-.06*t**5),Math.sin(d)*bend*h*t**2.4)),r0=q.in(.042,.062),old=q()<.22;
+    const nodes=11,tint=(t,j,p)=>{const u=(t*nodes)%1,ringed=smooth(u,.90,.97)-smooth(u,.97,1)*.4,g=(.80+.3*noise(p[0]*4,p[1]*1.3,p[2]*4));const c=old?[.34,.30,.13]:mix([.115,.205,.075],[.25,.31,.12],smooth(t,.05,.9));return c.map((v,i)=>lerp(v*g,[.42,.46,.36][i],ringed*.55));};
+    const pts=range(13,i=>P(i/12));let path=pts;const s=[];for(let i=0;i<12;i++)s.push(pts[i]);
+    pole(m,q,path,r0,r0*.32,{sides:6,step:h/22,knots:.02,name:'A4_cane',caps:false});{const p=m.part('A4_cane'),from=p.colorDone??0;for(let i=from;i<p.color.length;i+=3){const y=p.position[i+1]/h;const c=tint(clamp(y),0,[p.position[i],p.position[i+1],p.position[i+2]]);p.color[i]=c[0];p.color[i+1]=c[1];p.color[i+2]=c[2];}p.colorDone=p.color.length;}
+    const L=k%2?17:20;for(let i=0;i<L;i++){const t=lerp(.38,1,Math.pow((i+.5)/L,.72)),c=P(t),b=i*2.39996+k,out=V(Math.cos(b),q.in(-.55,.02),Math.sin(b)),size=lerp(.78,.46,t)*q.in(.85,1.2),tip=add(c,unit(out),size*.95),y=unit(sub(c,tip)),x=unit(cross(y,V(q.in(-.5,.5),1,q.in(-.5,.5)))),cell=(q()*4)|0,u=(cell%2)*.5,v=(cell>>1)*.5;
+      leafCard(leaf,'A4_bamboo',add(tip,V(0,-.05,0)),mul(x,size),mul(y,size),[u+.004,v+.004,u+.496,v+.496],{from:add(foot,V(0,h*.62,0)),shade:lerp(.55,1,smooth(t,.35,.95))*q.in(.8,1),sway:.35+.65*t,hue:q(),soft:.72});}}
+  return {body:m,leaves:leaf};};
+// 이름패 걸이: every tablet a person the sea kept. Some are blank on both sides.
+const tablets=(seed,rows=3,W=2.6)=>()=>{const m=new Model(),q=rng(seed);for(const x of [-W/2-.1,W/2+.1])pole(m,q,[V(x,-.2,0),V(x,2.35,0)],.075,.065,{sides:8,dark:.62});for(let r=0;r<rows;r++){const y=2.12-r*.62;pole(m,q,[V(-W/2-.25,y,0),V(W/2+.25,y,0)],.04,.038,{sides:6,dark:.7});
+    const n=Math.round(W/.21);for(let i=0;i<n;i++){if(q()<.10)continue;const x=lerp(-W/2+.08,W/2-.08,i/(n-1)),l=.30+q()*.09,t=q.in(-.05,.05);cord(m,q,[V(x,y+.02,.045),V(x+t*.1,y-.10,.05)],.005,{sides:3});beam(m,q,V(x+t*.1,y-.10,.05),V(x+t,y-.10-l,.05+q.in(-.02,.05)),.13,.018,{up:[0,0,1],kind:q()<.5?'grey':'brown',dark:q.in(.78,1.25),step:1,warp:0});if(q()<.86)for(let k=0;k<3;k++)beam(m,q,V(x+t*.4-.02,y-.17-k*.075,.064),V(x+t*.5+.02,y-.172-k*.075,.064),.030,.004,{up:[0,0,1],dark:.10,step:1,warp:0});}}
+  beam(m,q,V(-W/2-.35,2.42,0),V(W/2+.35,2.42,0),.34,.06,{dark:.6});return {body:m};};
+// 물가 등: a stone post with a shade of paper, for who comes back at night.
+const seaLamp=()=>{const m=new Model(),win=new Model(),q=rng(4050);block(m,q,V(0,.14,0),[.40,.18,.40],{bevel:.25,dark:granite*.7});pole(m,q,[V(0,.2,0),V(.01,1.65,0)],.085,.075,{sides:8,kind:'grey',dark:.8});beam(m,q,V(-.27,1.66,0),V(.27,1.66,0),.54,.06,{dark:.6});for(const x of [-1,1])for(const z of [-1,1])beam(m,q,V(x*.2,1.66,z*.2),V(x*.2,2.16,z*.2),.04,.04,{dark:.6});
+  for(const [x,z] of [[0,1],[1,0],[0,-1],[-1,0]])block(win,q,V(x*.185,1.92,z*.185),[z?.17:.006,.22,z?.006:.17],{name:'A2_paper',bevel:.05,chips:0,rough:0,n:[1,1,1],tint:()=>[1,1,1]});grass:{const e=[[.42,2.14],[.06,2.42]];for(let i=0;i<8;i++){const a=i/8*TAU,b=(i+1)/8*TAU,p=(r,y,t)=>V(Math.cos(t)*r,y,Math.sin(t)*r);const n=unit(V(Math.cos((a+b)/2),1.1,Math.sin((a+b)/2)));m.face('A2_tile',...[p(e[0][0],e[0][1],a),p(e[1][0],e[1][1],a),p(e[1][0],e[1][1],b),p(e[0][0],e[0][1],b)].map(P=>m.vertex('A2_tile',P,n,[P[0],P[2]],[.40,.46,.50])));}}return {body:m,window:win};};
+// 신호 불: a stone ring, a tripod of poles, and the fire people see from the water.
+const signal=()=>{const m=new Model(),fire=new Model(),q=rng(4051);for(let i=0;i<11;i++){const a=i/11*TAU;block(m,q,V(Math.cos(a)*.86,.18,Math.sin(a)*.86),[.27,.22,.19],{yaw:-a+1.57,bevel:.3,dark:granite*.5});}for(let i=0;i<9;i++){const a=i*2.4;pole(m,q,[V(Math.cos(a)*.62,.08,Math.sin(a)*.62),V(Math.cos(a+2.8)*.2,.75+q()*.2,Math.sin(a+2.8)*.2)],.07,.05,{sides:6,dark:.16});}
+  for(let i=0;i<7;i++){const a=i*2.4,x=unit(V(Math.cos(a),0,Math.sin(a))),r=.28,h=q.in(.9,1.5),c=V(Math.cos(a*1.7)*.18,.3,Math.sin(a*1.7)*.18);sheet(fire,(u,v)=>add(add(c,x,(u-.5)*2*r*Math.sin((1-v)**.7*Math.PI*.98+.05)),V(0,h*(1-v),0)),{nu:2,nv:5,name:'A2_flame',tint:(u,v)=>[1,lerp(.65,1,v),lerp(.4,1,v)]});}return {body:m,flame:fire};};
+// 닻: two arms of oak and a stone tied across.
+const anchor=()=>{const m=new Model(),q=rng(4052);pole(m,q,[V(-1.1,.16,0),V(.2,.30,0),V(1.5,.52,.05)],.085,.07,{sides:8,dark:.6});for(const s of [-1,1])pole(m,q,[V(-1.05,.18,0),V(-.75,.35,s*.42),V(-.2,.22,s*.86)],.08,.035,{sides:7,dark:.6});block(m,q,V(.95,.50,0),[.16,.13,.72],{bevel:.3,dark:granite*.6});for(let k=0;k<5;k++)rope(m,q,range(9,i=>{const a=i/8*TAU;return V(.86+k*.045,.47+Math.cos(a)*.20,Math.sin(a)*.19);}),.02,{strands:1,sides:4,step:.1});rope(m,q,[V(1.45,.55,.05),V(1.9,.05,.3),V(1.5,.03,.9),V(.8,.03,.95),V(1.1,.04,1.3)],.026,{strands:2,sides:4,step:.14});return {body:m};};
+// 소금가마: a shallow clay pan over a stone hearth.
+const saltPan=()=>{const m=new Model(),q=rng(4053);for(let i=0;i<13;i++){const a=i/13*TAU;if(i===3)continue;block(m,q,V(Math.cos(a)*1.25,.26,Math.sin(a)*.9),[.30,.28,.22],{yaw:-a+1.57,bevel:.3,dark:granite*.45});}sheet(m,(u,v)=>{const x=(u*2-1)*1.42,z=(v*2-1)*1.05,d=Math.max(Math.abs(u*2-1),Math.abs(v*2-1));return V(x*(d>.98?1.02:1),.56+(d>.85?.20*(d-.85)/.15:0),z);},{nu:10,nv:8,name:'A2_clay',tint:(u,v)=>{const g=fbm(u*6,v*6,3,3);return g>.52?[1.5,1.48,1.42]:[.55,.50,.46];},scale:[2,1.5],flip:true});return {body:m};};
+// 노둣돌: one flat stone a stride across, footed in the mud.
+const stepStone=seed=>()=>{const m=new Model(),q=rng(seed);boulder(m,seed,V(0,-.22,0),V(1.02,.40,.86),{flat:.9,level:3,moss:.05,dark:granite*.62,round:.12});return {body:m};};
+
+// 망해탑. Three storeys under tile, and over the third a broad deck held out on
+// struts, where the lamp is. People carried it up one board at a time.
+export const tower={deck:17.2,half:7.1,house:[0,-3.6],low:[5.25,4.4,3.55]};
+const tag=(m,q,p,l=.34)=>{const t=q.in(-.07,.07);cord(m,q,[p,add(p,V(t*.2,-.14,0))],.006,{sides:3});beam(m,q,add(p,V(t*.2,-.14,0)),add(p,V(t,-.14-l,q.in(-.03,.03))),.14,.02,{up:[0,0,1],kind:q()<.6?'grey':'brown',dark:q.in(.9,1.35),step:1,warp:0});};
+const towerOf=()=>{
+  const [a,b,c]=tower.low,rows=[
+    {seed:4101,bays:['slat','board','door','board','slat'],w:a*2/5,depth:a*2,over:1.75,hip:3.3,rise:4.2,base:1.15,sill:.06,H:4.1,back:'board',sides:'slat',steps:true},
+    {seed:4102,bays:['slat','paper','slat','paper','slat'],w:b*2/5,depth:b*2,over:1.6,hip:2.9,rise:3.6,base:.02,sill:.02,H:3.35,back:'slat',sides:'slat',steps:false},
+    {seed:4103,bays:['slat','paper','slat'],w:c*2/3,depth:c*2,over:1.45,hip:2.5,rise:1.6,base:.02,sill:.02,H:3.1,back:'slat',sides:'slat',steps:false}],up=[0,6.35,11.45];
+  let parts={};rows.forEach((r,i)=>{parts=joined(parts,lifted(hall({colours:true,floor:false,lift:.55,plaster:true,shade:.82,...r}),up[i]));});
+  const body=parts.body,q=rng(4104),{deck:Y,half:R}=tower;
+  // Struts out of the third storey, a frame, and boards.
+  const trim=new Model();for(const s of [-1,1])for(let i=0;i<5;i++){const u=lerp(-c,c,i/4),v=lerp(-R+.5,R-.5,i/4);pole(trim,q,[V(u,Y-3.1,s*c),V(v,Y-.42,s*(R-.5))],.13,.12,{sides:7,dark:.8,step:1.6});pole(trim,q,[V(s*c,Y-3.1,u),V(s*(R-.5),Y-.42,v)],.13,.12,{sides:7,dark:.8,step:1.6});}
+  for(const v of [-R+.2,-R*.5,0,R*.5,R-.2]){beam(trim,q,V(-R,Y-.36,v),V(R,Y-.36,v),.24,.28,{dark:.8,step:2});beam(trim,q,V(v,Y-.20,-R),V(v,Y-.20,R),.20,.16,{dark:.8,step:2});}
+  parts.body.add(pigment(trim,red,.3));
+  for(let i=0;i<34;i++){const z=-R+(i+.5)*2*R/34;beam(body,q,V(-R-.06,Y-.05,z),V(R+.06,Y-.05,z),2*R/34*.95,.09,{kind:i%3?'grey':'brown',dark:q.in(.66,.95),step:2.6,warp:.002});}
+  // Rail, open at nothing: 1.0 high, and names on it all the way round.
+  for(const [A,B] of [[V(-R,0,R),V(R,0,R)],[V(R,0,R),V(R,0,-R)],[V(R,0,-R),V(-R,0,-R)],[V(-R,0,-R),V(-R,0,R)]]){for(let i=0;i<8;i++){const p=mix(A,B,i/8);beam(body,q,V(p[0],Y-.3,p[2]),V(p[0],Y+(i%4?.86:1.10),p[2]),.12,.12,{up:[0,0,1],dark:.62});}for(const y of [.42,.82])beam(body,q,V(A[0],Y+y,A[2]),V(B[0],Y+y,B[2]),.09,.08,{dark:.66,step:2});
+    if(A[2]!==B[2]||A[2]>0)for(let i=0;i<30;i++){if(q()<.18)continue;const p=mix(A,B,(i+.5)/30);tag(body,q,V(p[0]*1.012,Y+.40,p[2]*1.012));}}
+  // The lamp house on the north side: four posts, one roof, and the light.
+  const [hx,hz]=tower.house,lampHouse=lifted(hall({seed:4105,bays:['open'],w:3.4,depth:3.4,over:1.35,hip:2.2,rise:2.5,base:.14,sill:.02,H:3.0,colours:true,floor:false,steps:false,back:'open',sides:'open',lift:.7,plaster:true,shade:.86}),Y,[hx,hz]);parts=joined(parts,lampHouse);
+  const lamp=new Model(),iron_=body;for(let i=0;i<8;i++){const t0=i/8*TAU,t1=(i+1)/8*TAU,p=(t,r,y)=>V(hx+Math.cos(t)*r,Y+y,hz+Math.sin(t)*r),n=unit(V(Math.cos((t0+t1)/2),0,Math.sin((t0+t1)/2)));for(const [r0,y0,r1,y1] of [[.42,.75,.66,1.15],[.66,1.15,.66,1.95],[.66,1.95,.40,2.3]])lamp.face('A2_paper',...[p(t0,r0,y0),p(t0,r1,y1),p(t1,r1,y1),p(t1,r0,y0)].map((v,k)=>lamp.vertex('A2_paper',v,n,[k>1?.9:.1,k%3?.1:.9],[1,1,1])));pole(iron_,q,[p(t0,.44,.72),p(t0,.69,1.15),p(t0,.69,1.95),p(t0,.42,2.33)],.022,.022,{sides:5,dark:.4,knots:0});}
+  lathe8(body,q,hx,Y,hz);parts.lamp=lamp;
+  // 상륜: an iron spire over all of it.
+  const topY=Y+.16+3.1+2.5;pole(body,q,[V(hx,topY-.2,hz),V(hx,topY+2.3,hz)],.07,.03,{sides:7,dark:.3});for(let i=0;i<5;i++)hoop(body,q,V(hx,topY+.55+i*.28,hz),V(0,1,0),.30-i*.045,.05,.05,{sides:12});
+  return parts;};
+const lathe8=(m,q,x,Y,z)=>{block(m,q,V(x,Y+.24,z),[.62,.14,.62],{bevel:.12,dark:granite*.8});pole(m,q,[V(x,Y+.36,z),V(x,Y+.74,z)],.16,.22,{sides:8,dark:.6});};
+
+export default {
+  wharf:{make:wharfOf(),bake:small},'wharf-end':{make:wharfOf(true),bake:small},fisher:{make:fisher(false,4003),bake:small},'fisher-sail':{make:fisher(true,4004),bake:small},homeboat:{make:home,bake:small},wreck:{make:wreck,bake:broad},bones:{make:bones,bake:small},
+  'net-rack':{make:netRack(4020),bake:small},'net-heap':{make:netHeap,bake:small},
+  'port-house':{make:port(4030),bake:broad},'port-house-b':{make:port(4031,{W:4.3,D:2.5,rise:1.6}),bake:broad},boathouse:{make:port(4032,{shed:true,W:5.0,D:3.6,eave:2.6,rise:2.1}),bake:broad},'port-ruin':{make:port(4033,{ruin:true,doorless:true,dark:.9}),bake:broad},'moon-house':{make:port(4034,{doorless:true,dark:.86}),bake:broad},
+  ironless:{make:ironless(false),bake:small},'ironless-down':{make:ironless(true),bake:small},
+  'bamboo-a':{make:bamboo(4040),bake:{rays:10,reach:.6}},'bamboo-b':{make:bamboo(4041,{n:5,R:.8,H:[7.4,10]}),bake:{rays:10,reach:.6}},'bamboo-c':{make:bamboo(4042,{n:9,R:1.35,H:[9,12.4],lean:.7}),bake:{rays:10,reach:.6}},
+  tablets:{make:tablets(4045),bake:small},'tablets-low':{make:tablets(4046,2,1.8),bake:small},'sea-lamp':{make:seaLamp,bake:small},signal:{make:signal,bake:small},anchor:{make:anchor,bake:small},'salt-pan':{make:saltPan,bake:small},'step-a':{make:stepStone(4060),bake:small},'step-b':{make:stepStone(4061),bake:small},
+  tower:{make:towerOf,bake:{rays:12,reach:1.6,first:[.5,.006],ratios:[.34,.16],errors:[.05,.07]}},
+};

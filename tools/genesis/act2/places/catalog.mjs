@@ -7,6 +7,7 @@ import {rib as vault} from './under.mjs';
 import {hallHulls} from './town.mjs';
 import {leaf,sluice,sluiceHall} from './weir.mjs';
 import {pontoon} from './river.mjs';
+import {homeboat,portHouse,tower,wharf,wreckSize} from './strand.mjs';
 
 const r3=v=>+v.toFixed(3),clean=hull=>hull.map(ring=>ring.map(p=>p.map(r3)));
 // A bar from a to b, w across (level) and h high.
@@ -169,6 +170,33 @@ thing('cleat','줄 말뚝',[1.7,.6,1.8],'wood',[boxHull(-.85,.85,-.16,.16,0,1.7)
 {const {half:B,rise:h,run}=leaf;thing('leaf-up','세워 둔 수문짝',[4.6,.6,11],'wood',[boxHull(-B,B,-run/2-.12,-run/2+.2,h-.1,h+7.1)]);
   thing('leaf-down','내려앉은 수문짝',[4.6,6.2,3.8],'wood',[clean([[[-B,h-.4,-run/2],[B,h-.4,-run/2],[B,-.3,run/2],[-B,-.3,run/2]],[[-B,h,-run/2],[B,h,-run/2],[B,.03,run/2],[-B,.03,run/2]]]),boxHull(-B,B,-run/2-1.4,-run/2,h-.4,h)],{support:true});}
 thing('mound','봉분',[3.4,3.4,1.5],'stone',[roundHull(0,0,[[1.7,0],[1.45,.75],[.6,1.42]],10)]);thing('mound-low','작은 봉분',[2.5,2.5,1.1],'stone',[roundHull(0,0,[[1.25,0],[1.05,.55],[.45,1.05]],10)]);
+
+// 4막 · the coast: rows of strand.mjs.
+{const four=(id,name,solid,material,hulls,o={},model=id)=>rows['act4-'+id]=[name,model,solid,material,hulls,{search:'바다 포구 갯가 '+name,...o}],{half:W,length:L}=wharf;
+  const piles=[-2.5,0,2.5].flatMap(z=>[-1,1].map(s=>boxHull(s*(W-.12)-.12,s*(W-.12)+.12,z-.12,z+.12,-4.6,-.16)));
+  four('wharf','선창',[3.4,6.4,.9],'wood',[boxHull(-W,W,-L/2,L/2,-.2,0),...piles],yes);four('wharf-end','선창 끝',[3.4,6.4,1],'wood',[boxHull(-W,W,-L/2,L/2,-.2,0),...piles,...[-1,1].map(s=>boxHull(s*(W-.16)-.12,s*(W-.16)+.12,-2.62,-2.38,0,.95))],yes);
+  for(const [id,name,h] of [['fisher','고깃배',1.4],['fisher-sail','돛 올린 고깃배',6.3]])four(id,name,[2.8,7.8,h],'wood',[boxHull(-1.0,1.0,-3.2,3.2,-.06,.24),boxHull(-1.32,-1.08,-3.3,3.3,.1,.98),boxHull(1.08,1.32,-3.3,3.3,.1,.98)],yes);
+  {const {L:l,W:w,H:h,deck}=homeboat;four('homeboat','돌아가는 배',[4.8,13.4,8.6],'wood',[boxHull(-w+.35,w-.35,-5.4,5.4,-.05,deck),...[-1,1].map(s=>boxHull(s*(w-.12)-.12,s*(w-.12)+.12,-4.4,4.4,.3,h+.06)),roundHull(0,1.5,[[.14,deck],[.10,8.4]],6)],{...yes,landmark:true});}
+  {const {L:l,W:w,H:h,deck}=wreckSize;four('wreck','난파선',[7.6,21,6.2],'wood',[boxHull(-w+.45,w-.45,-6.6,8.4,deck-.3,deck),boxHull(-w*.75,w*.75,-7.5,8.8,-.1,deck-.3),boxHull(-w-.05,-w+.3,-3.6,6.6,deck-.3,h+.05),roundHull(.35,1.7,[[.24,deck],[.2,5.9]],7)],{...yes,landmark:true});}
+  four('bones','배의 갈비',[3.8,9.4,2.4],'wood',[boxHull(-.3,.3,-4.6,4.6,-.1,.3),...range(8,i=>{const z=(-.86+i*.19)*4.6;return [-1,1].map(s=>boxHull(s*1.62-.12,s*1.62+.12,z-.1,z+.1,.2,1.2));}).flat()],{});
+  four('net-rack','그물 말리는 덕',[5.6,1.5,2.4],'wood',[-2.3,0,2.3].map(x=>boxHull(x-.1,x+.1,-.6,.6,0,2.3)));four('net-heap','쌓아 둔 그물',[2.8,2,.5],null,null);
+  const house=(id,name,o={},w=portHouse.W,d=portHouse.D,e=portHouse.eave,r=portHouse.rise)=>four(id,name,[w*2,d*2,e+r],'stone',[boxHull(-w+.3,w-.3,-d+.26,d-.26,-.1,e+.1),clean([[[-w,e-.3,-d],[w,e-.3,-d],[w,e-.3,d],[-w,e-.3,d]],[[-w*.8,e+r,-d*.25],[w*.8,e+r,-d*.25],[w*.8,e+r,d*.25],[-w*.8,e+r,d*.25]]])],{building:true,...o});
+  house('port-house','바닷가 집',{lit:true});house('port-house-b','바닷가 집 · 긴 집',{lit:true},4.3,2.5,2.05,1.6);house('moon-house','문 없는 집',{lit:true});
+  rows['act4-port-house-dark']=[...rows['act4-port-house']];rows['act4-port-house-dark'][0]='바닷가 집 · 빈 집';rows['act4-port-house-dark'][1]='port-house-dark';rows['act4-port-house-dark'][5]={building:true,search:'바다 포구 빈 집'};
+  rows['act4-port-house-b-dark']=[...rows['act4-port-house-b']];rows['act4-port-house-b-dark'][0]='긴 집 · 빈 집';rows['act4-port-house-b-dark'][1]='port-house-b-dark';rows['act4-port-house-b-dark'][5]={building:true,search:'바다 포구 빈 집'};
+  rows['act4-moon-house-dark']=[...rows['act4-moon-house']];rows['act4-moon-house-dark'][0]='문 없는 집 · 빈 집';rows['act4-moon-house-dark'][1]='moon-house-dark';rows['act4-moon-house-dark'][5]={building:true,search:'저문골 빈 집'};
+  {const w=5,d=3.6,e=2.6,r=2.1;four('boathouse','배 곳간',[10,7.2,4.7],'stone',[boxHull(-4.7,-4.2,-3.3,3.3,-.1,e),boxHull(4.2,4.7,-3.3,3.3,-.1,e),boxHull(-4.7,4.7,-3.35,-2.85,-.1,e),...[-1,1].map(s=>roundHull(s*4.45*.4,3.1,[[.13,0],[.11,e]],6)),clean([[[-w,e-.2,-d],[w,e-.2,-d],[w,e-.2,d],[-w,e-.2,d]],[[-w*.8,e+r,-d*.25],[w*.8,e+r,-d*.25],[w*.8,e+r,d*.25],[-w*.8,e+r,d*.25]]])],{building:true});}
+  four('port-ruin','무너진 바닷가 집',[6.5,4.2,3.3],'stone',[boxHull(-3.2,-.55,1.55,2.05,-.1,1.3),boxHull(.55,3.2,1.55,2.05,-.1,1.3),boxHull(-3.2,3.2,-2.05,-1.55,-.1,1.4),boxHull(-3.2,-2.7,-1.8,1.8,-.1,1.4),boxHull(2.7,3.2,-1.8,1.8,-.1,1.4)],{});
+  four('ironless','쇠 없는 문',[1.2,.2,1.8],'wood',[boxHull(-.56,.56,-.06,.08,0,1.8)]);four('ironless-down','넘어진 문짝',[1.2,1.8,.2],null,null);
+  for(const [id,name,r] of [['bamboo-a','대',1.1],['bamboo-b','대 · 성긴',.85],['bamboo-c','대 · 배게 선',1.4]])four(id,name,[r*2,r*2,10],'wood',[roundHull(0,0,[[r*.86,-.1],[r*.8,4.6]],7)],{search:'대나무 대숲'});
+  four('tablets','이름패 걸이',[3.3,.5,2.5],'wood',[boxHull(-1.5,1.5,-.12,.14,.2,2.4)]);four('tablets-low','작은 이름패 걸이',[2.5,.5,2.5],'wood',[boxHull(-1.1,1.1,-.12,.14,.6,2.4)]);
+  four('sea-lamp','물가 등',[.8,.8,2.4],'wood',[roundHull(0,0,[[.38,0],[.12,.4],[.12,2.3]],6)],{lit:true});four('signal','신호 불',[2.1,2.1,1.7],'stone',[roundHull(0,0,[[1.05,0],[.9,.5]],8)],{lit:true,practical:true});
+  four('anchor','나무 닻',[3,2,.7],'wood',[boxHull(-1.1,1.5,-.3,.3,0,.5)]);four('salt-pan','소금가마',[3,2.3,.8],'stone',[roundHull(0,0,[[1.45,0],[1.4,.7]],8,.75)]);
+  for(const id of ['a','b'])four('step-'+id,'노둣돌',[2,1.7,.1],null,null);
+  {const {deck:Y,half:R,house:[hx,hz],low:[a,b,c]}=tower,sq=(r,y0,y1)=>boxHull(-r,r,-r,r,y0,y1),skirt=(r0,y0,r1,y1)=>clean([[[-r0,y0,-r0],[r0,y0,-r0],[r0,y0,r0],[-r0,y0,r0]],[[-r1,y1,-r1],[r1,y1,-r1],[r1,y1,r1],[-r1,y1,r1]]]);
+    four('tower','망해탑',[14.6,14.8,25.2],'wood',[sq(a+.62,-.2,1.15),sq(a+.1,1.15,5.4),skirt(a+1.75,5.3,b,6.9),sq(b+.1,6.8,9.9),skirt(b+1.6,9.75,c,11.7),sq(c+.1,11.6,14.7),skirt(c+1.45,14.5,c,15.5),skirt(c,14.2,R-.3,Y-.4),sq(R,Y-.42,Y),...[[0,R],[0,-R]].map(([x,z])=>boxHull(-R,R,z-.07,z+.07,Y,Y+.95)),...[R,-R].map(x=>boxHull(x-.07,x+.07,-R,R,Y,Y+.95)),
+      ...[-1,1].flatMap(s=>[-1,1].map(t=>roundHull(hx+s*1.7,hz+t*1.7,[[.16,Y],[.15,Y+3.2]],6))),roundHull(hx,hz,[[.75,Y],[.7,Y+2.3]],8),skirt(3.05,Y+3.1,.6,Y+5.7).map(r=>r.map(p=>[p[0]+hx,p[1],p[2]+hz]))],{...yes,landmark:true,building:true,lit:true});}
+}
 
 export function row(id){
   const [name,model,solid,material,hulls,{support,piers,landmark,building,lit,practical,search,underfoot}={}]=rows[id],[w,d,h]=solid;
