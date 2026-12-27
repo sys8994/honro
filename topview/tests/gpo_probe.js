@@ -21,10 +21,9 @@
     seen.add(p);
     const render=p.render,gl=r.getContext(),ext=gl.getExtension('EXT_disjoint_timer_query_webgl2');
     const queries=[];
-    let i=0;
     function sample(row){
       if(!ext)return;
-      if(queries.length && gl.getQueryParameter(queries[0].query,gl.QUERY_RESULT_AVAILABLE)){
+      while(queries.length && gl.getQueryParameter(queries[0].query,gl.QUERY_RESULT_AVAILABLE)){
         if(gl.getParameter(ext.GPU_DISJOINT_EXT)){
           for(const {query} of queries)gl.deleteQuery(query);
           queries.length=0;
@@ -34,7 +33,9 @@
           gl.deleteQuery(query);
         }
       }
-      if(++i%4||queries.length>=8)return;
+      // Sparse periodic samples alias shadow refreshes and alternating work.
+      // Drop an observation instead of waiting on a busy driver.
+      if(queries.length>=12)return;
       const query=gl.createQuery();
       if(!query)return;
       queries.push({query,target:row});
@@ -43,6 +44,8 @@
     }
     p.render=function(...args){
       const row={t:performance.now()},timing=sample(row),draw=r.render;
+      const reset=r.info.autoReset;
+      if(reset){r.info.autoReset=false;r.info.reset();}
       r.render=function(...args){
         const out=draw.apply(this,args);
         if(this.getRenderTarget()===null){
@@ -54,6 +57,7 @@
       try{return render.apply(this,args);}
       finally{
         r.render=draw;
+        r.info.autoReset=reset;
         if(timing)gl.endQuery(ext.TIME_ELAPSED_EXT);
         if(row.calls){
           row.at=performance.now();

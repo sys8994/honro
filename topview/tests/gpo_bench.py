@@ -17,7 +17,9 @@ from genesis_bench import exercise, require_device
 
 ROOT = Path(__file__).resolve().parents[2]
 PROBE = Path(__file__).with_name('gpo_probe.js').read_text(encoding='utf-8')
-CASES = {'A': (0, 0), 'B': (0, 0), 'C60': (60, 0), 'C30': (30, 0), 'D': (30, 1)}
+CASES = {'A': (0, 0), 'B': (0, 0), 'C60': (60, 0), 'C30': (30, 0), 'D': (30, 1),
+         'M': (0, 0), 'L': (0, 0)}
+QUALITY = {'M': 'medium', 'L': 'low'}
 
 
 def describe(values):
@@ -33,7 +35,7 @@ def phases(rows, ticks, marks):
         name, t0, t1 = start['name'], start['t'], end['t']
         if name in ('end', 'waterEnd') or t1 <= t0:
             continue
-        frames = [x for x in rows if t0 <= x['t'] < t1]
+        frames = [x for x in rows if t0 <= x['at'] < t1]
         work = [x for x in ticks if t0 <= x['t'] < t1]
         seconds = (t1-t0)/1000
         dt = [b['at']-a['at'] for a, b in zip(frames, frames[1:])]
@@ -50,6 +52,8 @@ def phases(rows, ticks, marks):
             pipelineMs=describe([x['pipelineMs'] for x in frames]),
             pipelineMsPerSecond=sum(x['pipelineMs'] for x in frames)/seconds,
             gpuSamples=len(gpu), gpuMs=describe(gpu),
+            gpuMsPerSecond=sum(gpu)/seconds if gpu and len(gpu)==len(frames) else None,
+            skippedTicks=sum(not x['paint'] for x in work),
             **{k: describe([x[k] for x in work if x.get(k) is not None])
                for k in ('guideMs', 'projectileVisualMs', 'shadowSubmitMs', 'shadowTriangles', 'frameWorkMs')},
             **{k+'PerSecond': sum(x[k] for x in frames)/seconds for k in ('calls', 'triangles')},
@@ -60,6 +64,11 @@ def phases(rows, ticks, marks):
 class Local(SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
+
+
+class BenchServer(ThreadingHTTPServer):
+    # A cold entry requests dozens of ES modules and textures at once.
+    request_queue_size = 128
 
 
 @contextmanager
@@ -73,7 +82,7 @@ def build(directory, ref):
     try:
         for command in (['ci', '--ignore-scripts'], ['--prefix', 'game', 'ci'], ['run', 'build']):
             subprocess.run([npm, *command], cwd=dest, check=True)
-        with ThreadingHTTPServer(('127.0.0.1', 0), partial(Local, directory=str(dest))) as server:
+        with BenchServer(('127.0.0.1', 0), partial(Local, directory=str(dest))) as server:
             thread = Thread(target=server.serve_forever, daemon=True)
             thread.start()
             try:
@@ -88,7 +97,8 @@ def build(directory, ref):
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('out', type=Path, help='New results directory outside the repository')
-    cli.add_argument('--base', default='61fa6f490c625acd7bfbe9219765e421b199d97c')
+    cli.add_argument('--base', default='97b19b1e9fb1669dabca0cc6dcc63a9c0582b19e')
+    cli.add_argument('--headless', action='store_true', help='Use Chrome headless with hardware GPU checks')
     cli.add_argument('--msaa', type=int, choices=[0, 4], default=0)
     cli.add_argument('--runs', type=int, default=3, help='Reverse case order on even passes')
     cli.add_argument('--route', choices=['journey', 'direct', 'both'], default='both')
@@ -104,7 +114,8 @@ def main():
     with sync_playwright() as pw:
         def chrome(preflight=False):
             no_display = sys.platform == 'linux' and not (os.getenv('DISPLAY') or os.getenv('WAYLAND_DISPLAY'))
-            return pw.chromium.launch(**launch, headless=preflight and no_display, args=['--window-size=1280,800'])
+            return pw.chromium.launch(**launch, headless=args.headless or (preflight and no_display),
+                                      args=['--window-size=1280,800', '--enable-gpu', '--enable-webgl-draft-extensions'])
 
         def check(browser):
             gpu = browser.new_browser_cdp_session().send('SystemInfo.getInfo')['gpu']
@@ -123,13 +134,16 @@ def main():
                     reference = None
                     for case in reversed(CASES) if run % 2 else CASES:
                         fps, idle = CASES[case]
+                        level = QUALITY.get(case, 'high')
                         browser = chrome()
                         try:
                             devices = check(browser)
                             page = browser.new_page(viewport=dict(width=1240, height=680), device_scale_factor=1.5)
                             page.add_init_script('window.__REBIRTH_DEV=true')
                             test = exercise(page, base if case == 'A' else candidate, route, args.msaa,
-                                            flags=f'&fps={fps}&idle={idle}', probe=PROBE)
+                                            flags=f'&fps={fps}&idle={idle}&quality={level}', probe=PROBE)
+                            if case != 'A' and test['quality']['film']['quality'] != level:
+                                raise RuntimeError('Unexpected graphics quality')
                             if case != 'A' and page.evaluate('g1.a.scene.pacer.settings') != dict(fps=fps, idle=bool(idle)):
                                 raise RuntimeError('Unexpected frame controls')
                             meter = page.evaluate('g1.meter()')

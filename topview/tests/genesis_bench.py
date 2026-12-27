@@ -134,8 +134,8 @@ def exercise(page, url, route, msaa, *, flags='', probe=None):
           return {device,film,width,height,shadowSize,lookMinutes,weather}}""")
         require_device(info['device'])
         film = info['film']
-        if (info['width'], info['height'], info['shadowSize'], film['scale'], film['tex'],
-                film['samples'], film['passes']) != (1860, 1020, 2048, 1, 1, msaa, 17):
+        if (info['width'], info['height'], film['width'], film['height'], info['shadowSize'], film['scale'], film['tex'],
+                film['samples'], film['passes']) != (1860, 1020, 1860, 1020, 2048, 1, 1, msaa, 17):
             raise RuntimeError(f'Unexpected quality: {info}')
         return info
 
@@ -148,7 +148,7 @@ def exercise(page, url, route, msaa, *, flags='', probe=None):
 
     if route == 'journey':
         mark('new')
-        page.locator('.title-actions [data-action=rest]').click()
+        page.locator('.title-actions [data-action=rest]:enabled').click()
         wait("document.querySelector('#campaign-opening')?.dataset.endingBeat!==undefined || g1.a.screen==='rest'")
         skip = page.locator('#campaign-opening button[aria-label*="건너뛰기"]')
         if skip.count():
