@@ -20,7 +20,7 @@ k.shelf('lane',[56,87,LANE],{shape:[{line:[[14,87,4.2],[60,87.4,4.6],[104,86,4.4
 k.shelf('shop-yard',[62,69,YARD],{shape:[{line:[[52,69,7],[74,68,7.4]]}],lip:1.8,exact:true}).shelf('west-yard',[30,71,4],{shape:[{line:[[24,71,5.6],[36,71,5.6]]}],lip:2});
 k.shelf('graves-low',[58,43.6,MID],{shape:[{line:[[44,44,6],[72,42.6,6.6]]},{line:[[45,38,5.4],[71,37,5.4]]}],lip:2.4}).shelf('graves-top',[62,24,TOP],{shape:[{line:[[52,24.4,6.6],[74,23.4,6.6]]},[57,14,6]],lip:3}).shelf('rear',[106,58,5],{r:6,lip:3});
 // The brook: down the east side, past the mill, and west behind the lots.
-k.beck('brook',[[124,57,5.2,1.0],[119.4,63,5.2,1.1],[118.4,65.6,3.4,1.6,3,.7],[116.4,72.6,3.4,1.4,2.4],[116,74.8,2.2,1.6,3],[113.4,84,2.2,1.5],[111,93,2.2,1.6],[104,99,1.9,1.7],[92,100.6,1.5,1.7,3.6],[74,99.4,1.5,1.9,3.6],[68,99.6,1.2,2.0,3.6],[46,100.4,1.2,2.1,3.6],[42,100.2,.9,2.0,3.6],[20,99,.9,2.2,3.6],[8,100.6,.6,2.2],[0,102,.6,2.2]],{depth:.5});
+k.beck('brook',[[124,57,5.2,1.0],[119.4,63,5.2,1.1],[118.4,65.6,3.4,1.6,3,.7],[116.4,72.6,3.4,1.4,2.4],[116,74.8,2.2,1.6,3],[113.4,84,2.2,1.5],[111,93,2.2,1.6],[104,99,1.9,1.7],[92,100.6,1.5,1.7,3.6,.38],[74,99.4,1.5,1.9,3.6,.38],[68,99.6,1.2,2.0,3.6,.38],[46,100.4,1.2,2.1,3.6,.38],[42,100.2,.9,2.0,3.6,.38],[20,99,.9,2.2,3.6],[8,100.6,.6,2.2],[0,102,.6,2.2]],{depth:.5});
 k.shelf('potter-lot',[25.6,73,4],{half:[5.6,6],lip:1.8}).shelf('wash',[31,96.4,1.5],{half:[4.2,1.3],lip:1.8}).shelf('bank-east',[84,96.6,2.0],{half:[5,1.5],lip:1.8}).shelf('kiln-yard',[21,62,6.2],{half:[6.4,5.2],lip:2.6}).shelf('nameless',[21,37,10.4],{shape:[{line:[[17,38,5],[25,36,5]]}],lip:3}).shelf('jaesil',[93,36,8.8],{half:[8.4,7],lip:2.8}).shelf('mill',[109.4,73,3.9],{r:4.6,lip:2});
 k.trail('lane-way',[[10,87.4,3],[34,87,LANE],[60,87.4,LANE],[88,86.6,LANE],[104,86,LANE]],{half:2.2,paved:true}).trail('up-shop',[[60,87,LANE],[61,81,3.6],[62,75,YARD]],{half:2.4,shoulder:1.2});
 k.trail('hill-way',[[54,64,YARD],[46,59,6],[42,52,7.8],[46,46,MID]],{half:2,shoulder:1.6}).trail('hill-top',[[70,41,MID],[78,36,10.6],[78,30,12.4],[72,25.6,TOP]],{half:1.9,shoulder:1.6});
@@ -62,9 +62,9 @@ for(const [i,[x,y,a]] of [[92.4,80.4,4],[99.6,80.2,-3]].entries())k.prop('frame-
 k.prop('dye-jars','act2-jars',[101.8,72],{yaw:-60}).prop('dye-line','land-wash-line',[95.4,71],{yaw:4}).prop('dye-kettle','act3-brazier',[95.6,79.6]).prop('dye-well','land-trough',[102.4,77],{yaw:92});
 // Behind the lots: where they washed, and what the water kept.
 k.prop('wash-line','land-wash-line',[35.6,94.4],{yaw:-10}).prop('wash-willow','land-winter-persimmon',[22.6,92],{scale:1.15}).prop('brook-lamp','act3-paper-lamp',[27.4,93]).prop('far-seat','act2-set-table',[56,104.4],{yaw:6}).prop('far-tree','act3-maple-red',[60.6,105.4]).prop('far-stones','act2-tally',[52,105.4],{yaw:8}).prop('bank-boat','act2-old-plate',[82.4,95.8],{yaw:30}).prop('bank-stack','land-wood-rick',[78,96],{yaw:4}).prop('bank-sotdae','act3-sotdae-small',[36.6,104.8]);
-for(const [i,[x,y,s]] of [[33.4,98.5,.8],[34.2,100.4,.8],[35,102.4,.8],[81,98.3,.8],[80.2,100.2,.8],[79.4,102.1,.8]].entries())k.prop('step-'+i,'act4-step-a',[x,y],{yaw:i*50,scale:s,pad:false});
+for(const [i,[x,y,s]] of [[32.0,98.9,.8],[32.8,100.8,.8],[33.6,102.8,.8],[82.4,98.9,.8],[81.6,100.8,.8],[80.8,102.7,.8]].entries())k.prop('step-'+i,'act4-step-a',[x,y],{yaw:i*50,scale:s,pad:false});
 // The mill that blew the bellows.
-k.prop('mill','land-water-mill',[110.8,71.6],{yaw:0}).prop('mill-stone','land-millstone',[106.4,77.6],{yaw:30}).prop('mill-lamp','act3-paper-lamp',[107.4,72]);
+k.prop('mill','land-water-mill',[110.8,71.6],{yaw:0}).prop('mill-stone','land-millstone',[104.4,65],{yaw:30}).prop('mill-lamp','act3-paper-lamp',[107.4,72]);
 // Under the hill.
 k.prop('hole-iron','act3-tag-rack',[41.4,53.4],{yaw:-45,scale:.8,roof:false}).prop('hole-pile','act2-old-plate',[36.8,52.6],{yaw:130,roof:false}).prop('hole-tools','act2-tools',[34,46.4],{yaw:-50,roof:false}).prop('hole-lamp','act3-brazier',[46.8,62.4]);
 // In the pines: nine low mounds, no stone, and one who kept them.

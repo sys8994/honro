@@ -9,7 +9,7 @@
 | 출발과 위협 | P-001~003, 016, 022~024 | 경고한 사람에게 보이는 것, 짐승이 알아차린 것, 조금 전까지 들리던 소리의 변화가 서로 맞는가 |
 | 휴식과 합류 | P-003, 009, 010, 018, 025 | 직전 사건을 겪은 사람이 자기답게 행동하고 곁에 있는 사람이 반응할 여지가 있는가 |
 | 전술·조준·피격 | P-005, 007, 011~014, 019, 020 | 플레이어가 읽은 지형과 첫 접촉, 밀려난 몸과 낙하, 그 결과로 달성한 목표가 이어지는가 |
-| 큰 공간과 실내, 막을 꿰는 지형지물 | P-013, 020, 024, 026, 027 | 누가 드나든 곳인지, 전술 카메라에서 다음 길이 보이는지, 멀리 보이던 것이 가까워지며 무엇을 새로 알려 주는가 |
+| 큰 공간과 실내, 막을 꿰는 지형지물 | P-013, 020, 024, 026~028, [탐험 밀도](EXPLORATION.ko.md) | 누가 드나든 곳인지, 전술 카메라에서 다음 길이 보이는지, 멀리 보이던 것이 가까워지며 무엇을 새로 알려 주는가 |
 | 조작권·저장·전환 | P-004, 006, 008, 015, 017, 021 | 재개해도 행동·입력·음향과 이미 일어난 사건의 의미가 유지되는가 |
 
 ## C1에서 남긴 네 경계의 처리
@@ -25,7 +25,7 @@
 
 ## GENESIS G0-B · C1 혼로 제작 판단과 사례
 
-[장면별 원칙 27개](PRINCIPLES.ko.md) · [사례와 결정 이력 116건](CASES.ko.md) · [풍경 사례](LANDSCAPE_CASES.ko.md) · [ESSENCE 후보](#essence) · [디렉터 판단](#decisions) · [조사 범위와 한계](#scope)
+[장면별 원칙 28개](PRINCIPLES.ko.md) · [사례와 결정 이력 116건](CASES.ko.md) · [풍경 사례](LANDSCAPE_CASES.ko.md) · [탐험 밀도](EXPLORATION.ko.md) · [ESSENCE 후보](#essence) · [디렉터 판단](#decisions) · [조사 범위와 한계](#scope)
 
 [2026-12-23 B0 지침](https://github.com/sys8994/honro/blob/ba590f8626c86e3dc364c49f032030e3fd0cb4fa/game/docs/genesis/GENESIS_G0_B0_CRAFT_C1_PLAN.ko.md) · 기준 [origin/master `ba590f8626c86e3dc364c49f032030e3fd0cb4fa`](https://github.com/sys8994/honro/commit/ba590f8626c86e3dc364c49f032030e3fd0cb4fa) · 독립 연구 `research/genesis-craft-c1-20261223`
 

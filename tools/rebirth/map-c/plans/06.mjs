@@ -211,9 +211,9 @@ export default function(){
   // Whole stretches have kept their turf.
   const bold=(x,y)=>fbm(x*.075,y*.075,2,617);
   const blocks=()=>[
-    ...stacks('step-west',ground,{box:[8,10,39,96],...BENCH,cell:.6,bed:.95,stand:[.6,4],dip:[.04,-.03],limit:60,where:roomy,from:(x,y)=>x<westTop(y)-2&&(y<40||x<30||y>84)&&grade(x,y)>.34&&bold(x,y)>.38?1:0}),
-    ...stacks('wall-west',ground,{box:[34,54,53,104],...CLIFF,size:[5.6,3.4],cell:.62,vary:.7,bed:1.7,stand:[.9,7.5],dip:[.05,-.03],taper:.05,back:.8,limit:120,where:roomy,from:(x,y)=>!inGorge(x,y)&&grade(x,y)>.4&&bold(x,y)>.38?1:0}),
-    ...stacks('wall-east',ground,{box:[59,12,87,104],...CLIFF,seed:6087,cell:.62,size:[5.2,3.3],vary:.7,bed:1.4,stand:[.9,6.5],dip:[-.04,-.05],taper:.05,back:.8,limit:120,where:roomy,from:(x,y)=>!inGorge(x,y)&&grade(x,y)>.4&&bold(x,y)>(x>82?.52:.43)?1:0}),
+    ...stacks('step-west',ground,{box:[8,10,39,96],...BENCH,cell:.74,bed:.95,stand:[.6,4],dip:[.04,-.03],limit:60,where:roomy,from:(x,y)=>x<westTop(y)-2&&(y<40||x<30||y>84)&&grade(x,y)>.34&&bold(x,y)>.38?1:0}),
+    ...stacks('wall-west',ground,{box:[34,54,53,104],...CLIFF,size:[5.6,3.4],cell:.78,vary:.7,bed:1.7,stand:[.9,7.5],dip:[.05,-.03],taper:.05,back:.8,limit:120,where:roomy,from:(x,y)=>!inGorge(x,y)&&grade(x,y)>.4&&bold(x,y)>.38?1:0}),
+    ...stacks('wall-east',ground,{box:[59,12,87,104],...CLIFF,seed:6087,cell:.78,size:[5.2,3.3],vary:.7,bed:1.4,stand:[.9,6.5],dip:[-.04,-.05],taper:.05,back:.8,limit:120,where:roomy,from:(x,y)=>!inGorge(x,y)&&grade(x,y)>.4&&bold(x,y)>(x>82?.52:.43)?1:0}),
     ...stacks('sheet',ground,{box:[44,58,68,104],...SHEET,extra:[slabStone(ground,BOARD)],bed:.44,stand:[.2,1.8],back:.9,proud:.2,taper:.06,round:1.6,shelf:.2,settle:.16,miss:.2,share:.3,limit:60,where:roomy,from:(x,y)=>grade(x,y)<.62&&land.at(x,y,land.wet)<8.5&&Math.hypot(x-BOARD.at[0],y-BOARD.at[1])>4.2?1:0}),
   ].map(b=>({...b,fixed:true}));
   return {

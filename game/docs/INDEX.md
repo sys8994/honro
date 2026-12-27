@@ -4,7 +4,7 @@
 
 2026-12-06 검수 책임 개정: [AI 기술 검수와 사용자 플레이 검수](../../AGENTS.md#기술-검수와-사용자-플레이-검수-2026-12-06-개정)를 우선한다. 아래 과거의 영상·실기·미술 잔여 항목은 사용자 플레이 수락이며 객관 기능 결함과 구별한다.
 
-**[GENESIS 운영 원칙과 전 막 제작 순서](genesis/README.md)** · 2026-12-25 [E1~E3 정본](genesis/essence/E1_E3_NOTES.ko.md) · [CRAFT 원칙과 사례](genesis/craft/README.ko.md) · [LANDSCAPE 기획](genesis/LANDSCAPE_PLAN.ko.md)과 [1단계 보고](genesis/LANDSCAPE_1_REPORT.ko.md) · [G1 병행 구현 계획 및 시작 프롬프트](genesis/G1_PLAN.ko.md). [1막 공개와 인계 기록](genesis/G1_C_PLAY.md) · [G1-C 1막](genesis/G1_C_PLAN.ko.md) · [G2 2막 기획](genesis/G2_PLAN.ko.md)과 [2막 진행·3막 인계](genesis/G2_PROGRESS.md) · [G3 3막 설계](genesis/G3_DESIGN.ko.md)와 [진행 기록](genesis/G3_PROGRESS.md) · [G4 4막 설계](genesis/G4_DESIGN.ko.md)와 [진행 기록](genesis/G4_PROGRESS.md). [G1-A2 실기 성능](genesis/G1_A2_PLAN.ko.md)은 별도로 검증한다.
+**[GENESIS 운영 원칙과 전 막 제작 순서](genesis/README.md)** · 2026-12-25 [E1~E3 정본](genesis/essence/E1_E3_NOTES.ko.md) · [CRAFT 원칙과 사례](genesis/craft/README.ko.md) · [LANDSCAPE 기획](genesis/LANDSCAPE_PLAN.ko.md)과 [1단계 보고](genesis/LANDSCAPE_1_REPORT.ko.md)·[탐험 밀도](genesis/craft/EXPLORATION.ko.md) · [G1 병행 구현 계획 및 시작 프롬프트](genesis/G1_PLAN.ko.md). [1막 공개와 인계 기록](genesis/G1_C_PLAY.md) · [G1-C 1막](genesis/G1_C_PLAN.ko.md) · [G2 2막 기획](genesis/G2_PLAN.ko.md)과 [2막 진행·3막 인계](genesis/G2_PROGRESS.md) · [G3 3막 설계](genesis/G3_DESIGN.ko.md)와 [진행 기록](genesis/G3_PROGRESS.md) · [G4 4막 설계](genesis/G4_DESIGN.ko.md)와 [진행 기록](genesis/G4_PROGRESS.md). [G1-A2 실기 성능](genesis/G1_A2_PLAN.ko.md)은 별도로 검증한다.
 
 **[GENESIS 공통 그래픽 원칙](genesis/README.md#그래픽-품질과-전력-관리)** · [GPO 기획](genesis/GPO_PLAN.ko.md) · [1단계 검토](genesis/GPO_1_REPORT.ko.md) · [통합 구현과 가속 GPU 실측](genesis/GPO_2_REPORT.ko.md)
 

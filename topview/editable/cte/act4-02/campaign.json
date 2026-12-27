@@ -158,7 +158,7 @@
   "inside": {
    "xy": [70, 37.6],
    "surfaceId": "ground",
-   "heightRange": [2.9, 3.7]
+   "heightRange": [2.91, 3.71]
   },
   "well": {
    "xy": [60, 42.6],
@@ -254,7 +254,7 @@
   "basin": {
    "xy": [74, 76],
    "surfaceId": "ground",
-   "heightRange": [-2.66, -1.86]
+   "heightRange": [-2.64, -1.84]
   },
   "trace-grave": {
    "xy": [29.8, 18.4],

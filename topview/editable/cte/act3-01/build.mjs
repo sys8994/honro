@@ -31,11 +31,11 @@ k.trail('hill-lane',[[80,41,G+.3],[86,31,6.6],[84,22.6,8.6],[77,18,top]],{half:1
 
 // Off the road: the ferry bank and its mill under the ditch, the stones older than the town on the field hill,
 // the altar for the dead who have nobody, the garden behind the last wall.
-k.trail('bank-way',[[49,73,1.9],[46.4,81,1.6],[43.4,88,.9],[36,91,.1],[27,90.6,-.9],[18,88,-1.5]],{half:1.3,shoulder:1.8}).trail('river-way',[[18,88,-1.5],[16.4,80,-1.2],[18.6,73,-.5]],{half:1.4,shoulder:1.6});
+k.trail('bank-way',[[49,73,1.9],[46.4,81,1.6],[42,85.4,.9],[37.4,87.6,.5],[33.6,90.6,-.1],[27,90.6,-.9],[18,88,-1.5]],{half:1.3,shoulder:1.8}).trail('river-way',[[18,88,-1.5],[16.4,80,-1.2],[18.6,73,-.5]],{half:1.4,shoulder:1.6});
 k.shelf('mill',[42.6,89.4,.9],{half:[3.6,2.6],lip:2.4}).shelf('landing',[16.6,88,-1.5],{half:[4.6,4],lip:2.4}).shelf('camp',[22.8,59.6,.5],{shape:[{line:[[18.6,59.6,4.6],[29.4,58.4,5]]}],lip:4});
 k.trail('stones-way',[[42,47,4],[37.6,41.4,5.2],[36.8,33.6,7.2],[38,27.6,9]],{half:1.2,shoulder:1.8}).shelf('stones',[40,23.6,9.8],{half:[7,4.6],lip:4}).trail('stones-shrine',[[33.6,25,9.2],[28.6,27.6,7],[27.4,31.4,5.5]],{half:1.1,shoulder:1.6}).trail('stones-hill',[[46.6,24.6,9.8],[52,24,9.4],[56,24.4,8.8]],{half:1.2,shoulder:1.6});
 k.trail('altar-way',[[92.4,20.8,10],[95.8,17.6,10.6],[99,15.6,11.2]],{half:1.2,shoulder:1.6}).shelf('altar',[104,14.6,11.4],{half:[6,3.8],lip:2.6});
-k.trail('garden-way',[[95,71,5.2],[97.8,76,5.3],[98.6,81.6,5.4],[102,85.4,5.4]],{half:1.3,shoulder:1.4}).shelf('garden',[114,88,5.4],{half:[13.4,7.6],lip:1.4});
+k.trail('garden-way',[[97,70.6,5.2],[97.2,76,5.3],[98.6,81.6,5.4],[102,85.4,5.4]],{half:1.3,shoulder:1.4}).shelf('garden',[114,88,5.4],{half:[13.4,7.6],lip:1.4});
 k.pond('garden-pond',{shape:[{line:[[111,89.4,3],[118,89.4,3]]}],level:4.95,depth:.8,shore:.5,flow:[0,0]});
 k.shelf('wall-line',[W,58,G],{shape:[{line:[[W+1.4,31,5],[W+1.4,95,5]]}],lip:2.6});
 k.shelf('gate-yard',[84,56,G],{shape:[{line:[[80,56,8],[88,56,8]]}],lip:3});
@@ -86,7 +86,7 @@ for(const [i,[x,y,z,yaw]] of [[131,7,8.8,12],[142,2,9.4,12],[149,28,8.4,18],[148
 for(let i=0;i<8;i++)lay('flags-'+i,'act3-paving-rise',86.4+i*5.7,55.22-i*1.852,G+.17+i*.324,18);
 for(let i=0;i<8;i++)for(const s of [-1,1])lay('drain-'+(s<0?'n':'s')+i,'land-street-drain-rise',86.4+i*5.7+s*.309*2.66,55.22-i*1.852+s*.951*2.66,G+.14+i*.324,18);
 k.prop('street-spoons','act3-spoons',[108.4,54.2],{face:[104,58]}).prop('street-tags','act3-tag-rack',[101.8,49.2],{face:[101,60]}).prop('street-jars','cave-jar',[104.4,47.2]).prop('street-jars-b','cave-jar',[105.6,46.9],{scale:.8}).prop('street-well','act2-well',[95.6,60.6]).prop('street-cart','act3-load-cart',[97.6,57.4],{yaw:70}).prop('street-lamp','act3-paper-lamp',[100.4,47.8]).prop('street-lamp-b','act3-paper-lamp',[113,49.4]).prop('street-tree','act2-maple',[84.6,69.6]).prop('hill-tree','ginkgo',[90.4,20],{scale:.6});
-for(const [i,[x,y,yaw]] of [[82.6,45,90],[93,71.6,0],[96,73,30]].entries())k.prop('yard-'+i,'act3-yard-wall'+(i%2?'-b':''),[x,y],{yaw});
+for(const [i,[x,y,yaw]] of [[82.6,45,90],[93,71.6,0],[92.8,74.8,30]].entries())k.prop('yard-'+i,'act3-yard-wall'+(i%2?'-b':''),[x,y],{yaw});
 for(const [id,asset,at,o] of [['yard-jars-a','act2-jars',[107.6,75.6],{yaw:12}],['yard-jars-b','act2-jars',[88.4,41],{yaw:100}],['yard-logs','cut-log',[88.6,72.8],{yaw:4}],['yard-tree-a','act3-maple-red',[95.8,69.6],{scale:.9}],['yard-tree-b','act3-maple-red',[86.4,74.4],{scale:1}],['yard-rack','act2-drying-rack',[92.4,81.2],{yaw:4}],
   ['field-stook-b','land-field-stook',[36.4,71.4],{yaw:70}],['field-stook-c','land-field-stook',[32.4,80.4],{yaw:130}],['field-stook-d','land-field-stook',[36.8,79.6],{yaw:210}],['field-stook-e','land-field-stook',[60.4,69.8],{yaw:10}],['field-stook-f','land-field-stook',[58.4,71],{yaw:80}],['field-stook-g','land-field-stook',[31.4,42.6],{yaw:10}],['field-stook-h','land-field-stook',[33.6,41.6],{yaw:50}],['field-tree','act3-maple-red',[26.4,33.6],{scale:1.25}],['field-cairn','act2-cairn',[29,32.4],{}],['field-man','act3-stone-man',[25.6,36.8],{yaw:20}]])k.prop(id,asset,at,o);
 // Outside the shut gate. People have waited here long enough to hang out washing.

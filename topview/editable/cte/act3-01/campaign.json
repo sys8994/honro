@@ -136,7 +136,7 @@
   "trace-spoons": {
    "xy": [107.4, 55.8],
    "surfaceId": "ground",
-   "heightRange": [5.55, 6.35]
+   "heightRange": [5.54, 6.34]
   },
   "trace-tags": {
    "xy": [101.2, 51.6],
@@ -161,7 +161,7 @@
   "trace-mill": {
    "xy": [37.4, 91],
    "surfaceId": "ground",
-   "heightRange": [-0.06, 0.74]
+   "heightRange": [-0.05, 0.75]
   },
   "trace-crane": {
    "xy": [16.4, 83],
@@ -181,7 +181,7 @@
   "trace-garden": {
    "xy": [111, 84.8],
    "surfaceId": "ground",
-   "heightRange": [5.26, 6.06]
+   "heightRange": [5.25, 6.05]
   },
   "stair-foot": {
    "xy": [74.46, 79.4],
@@ -375,7 +375,7 @@
    "site": {
     "xy": [50.6, 83.4],
     "surfaceId": "ground",
-    "heightRange": [1.45, 2.25]
+    "heightRange": [1.46, 2.26]
    }
   },
   "ditch-lantern": {
@@ -430,7 +430,7 @@
    "site": {
     "xy": [105, 55.4],
     "surfaceId": "ground",
-    "heightRange": [5.54, 6.34]
+    "heightRange": [5.53, 6.33]
    }
   },
   "market-ghost": {
@@ -441,7 +441,7 @@
    "site": {
     "xy": [101.6, 57],
     "surfaceId": "ground",
-    "heightRange": [5.54, 6.34]
+    "heightRange": [5.53, 6.33]
    }
   }
  },
