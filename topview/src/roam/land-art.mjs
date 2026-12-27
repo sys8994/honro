@@ -74,6 +74,14 @@ function sacredTree(scene,binder,wood,look){
   const x=-125,z=-171,tree=createTree(wood,{
     binder,look,ground:{height,normalAt},at:[x,z],tone:[.83,.72,.56],litter:false
   });
+  // GENESIS bakes shadow-only proxies on a separate layer. Here the sun
+  // follows the party, so cast from the visible tier with the same leaf mask.
+  const crown=tree.group.getObjectByName('REBIRTH tree crown shade');
+  for(const m of tree.group.children){
+    if(m.name==='REBIRTH tree crown'){
+      m.castShadow=true;m.receiveShadow=false;m.customDepthMaterial=crown.customDepthMaterial;
+    }else if(m.name==='REBIRTH tree wood'||m.name==='REBIRTH tree rods')m.castShadow=true;
+  }
   const leaves=createLeafFall({...tree.leaf,from:{x,z,foot:height(x,z)},floor:height,look,
     tone:[1.1,.87,.53],radius:14,low:7,high:21,drift:[5.3,1.7]});
   scene.add(tree.group,leaves.mesh);

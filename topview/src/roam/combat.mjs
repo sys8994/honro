@@ -1,3 +1,4 @@
+import {flightTerms} from '../inverse-ballistics.mjs';
 import {adjust,openPair,volley,leapArc,fly} from './techniques.mjs';
 import {light} from './watch.mjs';
 import {species,heroes,sites,level,dist,polar,bearing,clamp} from './atlas.mjs';
@@ -129,21 +130,51 @@ export function missiles(g){
   g.zones=g.zones.filter(z=>z.life>0);
 }
 
+// A spirit's shot has a fixed landing point. It uses the same swept terrain
+// contacts as a player round. Staggering the caster breaks the tether.
+function castBolt(e,t){
+  const {f,g}=flightTerms(Math.ceil(t.left/STEP)*STEP,.045);
+  const y=e.y+e.h*.8;
+  return {x:e.x,y,z:e.z,vx:(t.x-e.x)/f,vy:(t.y+.15-y+14*g)/f,vz:(t.z-e.z)/f,
+    age:0,acc:{x:0,y:-14,z:0}};
+}
+function warn(e,p,type){
+  const shot=type.reach>7,slam=e.kind==='warden'||e.kind==='stag_lord';
+  const rush=e.kind==='boar'||e.kind==='hound';
+  const duration=shot?1.32:slam?1.42:rush?1.1:1.02;
+  const at=slam?e:p;
+  return {x:at.x,y:at.y,z:at.z,left:duration,duration,r:slam?type.reach+.75:shot?2.15:1.85,
+    mode:shot?'bolt':slam?'slam':rush?'rush':'claw'};
+}
+function attack(g,e,type){
+  const t=e.intent,p=g.s.p;
+  let blocked=false;
+  if(t.mode==='bolt'&&t.left<=.6){
+    t.bolt??=castBolt(e,t);
+    blocked=!!advance(t.bolt,[]);
+  }
+  t.left-=STEP;e.phase=clamp(1-t.left/t.duration);e.action='aim';
+  if(t.mode==='rush'&&t.left<.34&&dist(e,t)>.58){
+    e.action='run';e.yaw=bearing(e,t);e.speed=Math.min(10,dist(e,t)/STEP);
+  }
+  if(t.left>0&&!blocked)return;
+  const at=t.bolt||t,slam=t.mode==='slam';
+  const heightOk=slam?p.grounded&&Math.abs(p.y-at.y)<1.4:Math.abs(p.y-at.y)<2;
+  if(dist(p,at)<t.r&&heightOk&&clear(at,p,.3,1)&&
+     (t.bolt||dist(e,at)<=type.reach+.5&&clear(e,p)))incoming(g,type.damage*(1+.09*(e.rank-1)),e);
+  g.fx('claw',at,t.r);
+  e.intent=null;e.wait=2.4+(Math.abs(e.home.x)%5)*.15;e.stroke=.55;
+}
+
 // Independent pursuit, tell and recovery clocks. As in realtime-exploration,
 // a shared interval separates successive attacks. Warnings fix a point, never
 // the victim: walking or dodging out of it before impact really works.
 export function pursue(g,e){
-  const s=g.s,p=s.p,dt=STEP,type=species[e.kind],d=dist(p,e),ranged=type.reach>7;
+  const s=g.s,p=s.p,dt=STEP,type=species[e.kind],d=dist(p,e);
   if(e.dead){e.age+=dt;e.phase=clamp(e.age/.9);return;}
   e.hit=Math.max(0,e.hit-dt*4);e.stun-=dt;e.alarm=(e.alarm||0)-dt;e.wait-=dt;e.speed=0;
   if(e.intent){
-    const t=e.intent;
-    t.left-=dt;e.phase=clamp(1-t.left/t.duration);e.action='aim';
-    if(t.left<=0){
-      if(dist(p,t)<t.r&&Math.abs(p.y-t.y)<2&&clear(e,p))incoming(g,type.damage*(1+.09*(e.rank-1)),e);
-      g.fx('claw',t);
-      e.intent=null;e.wait=2.4+(Math.abs(e.home.x)%5)*.15;e.stroke=.55;
-    }
+    attack(g,e,type);
   }else if(e.stroke>0){
     e.stroke-=dt;e.phase=clamp(1-e.stroke/.55);e.action='attack';
   }else if(e.stun>0){e.action='hurt';e.phase=1-clamp(e.stun/.8);}
@@ -158,8 +189,7 @@ export function pursue(g,e){
     e.action='idle';
     if(stalking||range>.75)e.yaw=bearing(e,goal);
     if(!lure&&visible&&d<type.reach&&e.wait<=0&&s.pressure<=0){
-      const duration=ranged?1.32:1.02;
-      e.intent={x:p.x,y:p.y,z:p.z,left:duration,duration,r:ranged?2.15:1.85};
+      e.intent=warn(e,p,type);
       s.pressure=.76;g.fx('warn',e);
     }else if(range>(goal===p?type.reach*.69:.65)){
       e.speed=type.speed*(goal===e.home?.65:1);e.action='run';

@@ -16,6 +16,7 @@ import {Regard} from '../rebirth/act1/regard.mjs';
 import {folk,handsAt,poseFolk} from '../rebirth/act1/folk.mjs';
 import {createPatient} from '../rebirth/act1/patient.mjs';
 import {CARRIED} from '../litter-haul.mjs';
+import {refuges} from './events.mjs';
 import {bowOrigin} from './cast-origin.mjs';
 
 const base=new URL('../../',import.meta.url);
@@ -314,8 +315,16 @@ export async function createCast(scene,height,initialKinds=[]){
     return y<=ceiling?{z:y,landable:true}:null;
   });
   let frame=0,disposed=false;
-  const later=['damheo','boar','crow','yeonsil','hwigyeom','drowned','ghost',
-    'sodan','possessed','shade','warden',CARRIED,'summon_lantern'];
+  // The civilians are dressed on demand by the shared library. Prepare
+  // them before the player reaches a conversation or rings the north bell.
+  const castAhead=[
+    first,['damheo','boar','crow','yeonsil','folk-deoksu','folk-chilbok'],
+    ['hwigyeom','drowned','ghost','folk-aunt'],['village_healer',...refuges],
+    [],['nowi',CARRIED,'possessed'],['folk-boy','folk-woli','shade'],
+    ['warden'],['sodan','summon_lantern']
+  ];
+  const later=castAhead.flat();
+  let previous=-1;
   function prefetch(){
     if(disposed)return;
     while(later.length&&library.models.has(later[0]))later.shift();
@@ -326,8 +335,14 @@ export async function createCast(scene,height,initialKinds=[]){
     if(globalThis.requestIdleCallback)requestIdleCallback(next,{timeout:2000});
     else setTimeout(next,250);
   }
-  function update(entities,dt,time,camera){
+  function update(entities,dt,time,camera,progress=0){
     ++frame;
+    if(previous!==progress){
+      previous=progress;
+      for(const i of [progress,progress+1]){
+        for(const kind of castAhead[i]??[])if(!library.models.has(kind))actors.requestMissing(kind);
+      }
+    }
     if(frame===1)prefetch();
     const screenHeight=globalThis.innerHeight??720;
     camera.updateMatrixWorld();

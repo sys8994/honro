@@ -154,3 +154,28 @@ test('a gate that would place the party past the cliff cannot be used',async()=>
   const before={...s.p};cross(g,0);
   assert.deepEqual(s.p,before);assert.equal(s.gates,undefined);
 });
+test('warnings fix a point — sidestep a rush or bolt, jump a ground shock',()=>{
+  for(const kind of ['boar','ghost','shade','warden','stag_lord']){
+    const ranged=kind==='ghost'||kind==='shade';
+    const slam=kind==='warden'||kind==='stag_lord';
+    for(const dodge of [false,true]){
+      const {g,s}=fixture();
+      s.grace=0;s.enemies=[];
+      const start=spot(0),origin=spot(0,0,ranged?-10:-2.5);
+      Object.assign(s.p,start);
+      g.spawn('probe',origin,kind,1,false);
+      const e=s.enemies[0];e.wait=0;g.refresh();g.tick();
+      assert.equal(e.intent.mode,ranged?'bolt':slam?'slam':'rush');
+      let air=false;
+      for(let k=0;k<90&&e.intent;k++){
+        if(dodge&&slam&&e.intent.left<.28)g.jump();
+        g.tick(dodge&&!slam?{x:1,z:0,sprint:true}:{});
+        air||=!!e.intent?.bolt;
+      }
+      assert.ok(!e.intent);
+      assert.equal(air,ranged);
+      if(kind==='boar')assert.ok(dist(e,origin)>1.5);
+      assert.equal(s.team[0].hp===s.team[0].max,dodge,kind);
+    }
+  }
+});

@@ -153,7 +153,7 @@ function art(scene,kit,cast){
 
 function effects(scene){
   const sphere=new T.SphereGeometry(1,8,6),ring=new T.RingGeometry(.93,1,64),streak=new T.CylinderGeometry(.035,.008,1,6);
-  const pool=new Map(),sparks=[];
+  const pool=new Map(),sparks=[],impacts=[];
   function take(geometry,color,opacity=1){
     const key=geometry.id+':'+color+':'+opacity;
     let batch=pool.get(key);
@@ -176,6 +176,10 @@ function effects(scene){
     const color=({burst:colors[value],claw:0xd44735,depart:0x8fe3ed,free:0xffc057,find:0xfee18b,
       heal:0x93efd5,swap:colors[value],level:0xffc66c,rest:0xf6c167,water:0x83bbeb,splash:0x83bbeb})[kind];
     if(!color)return;
+    if(kind==='burst'||kind==='claw'){
+      const foot=support(pos.x,pos.z,pos.y+.3);
+      impacts.push({color,x:pos.x,y:Math.max(foot,pos.y-.8),z:pos.z,r:pos.radius||value||1,age:0});
+    }
     const rise=['depart','swap','free','heal','find'].includes(kind);
     for(let j=0;j<23;j++){
       const v=vec().randomDirection().multiplyScalar(1+Math.random()*(rise?1:5));
@@ -202,10 +206,27 @@ function effects(scene){
     }
     for(const e of g.near)if(e.intent){
       const t=e.intent;
+      if(t.bolt){
+        const b=t.bolt,axis=vec().set(b.vx,b.vy,b.vz).normalize();
+        draw(take(sphere,0xffd98c),b,0,.105);
+        draw(take(sphere,0xff504a,.5),b,0,.25);
+        draw(take(streak,0xff7653,.85),b,0,2,1.65,axis);
+      }
+      if(t.mode==='slam')for(let k=0;k<40;k++){
+        const a=polar(t,k*Math.PI/20,t.r);
+        draw(take(sphere,0xff7645,.85),{...a,y:support(a.x,a.z,t.y+.85)},.12,.072);
+      }
       draw(take(ring,0xff5a40,.85),t,.1,t.r,t.r);
       draw(take(ring,0xffa067,.64),t,.12,t.r*(1-t.left/t.duration));
     }
     for(const z of g.zones)draw(take(ring,z.bind?0xff5779:0xe9953d,.75),z,.15,z.r);
+    for(let i=impacts.length-1;i>=0;i--){
+      const w=impacts[i];w.age+=dt;
+      const f=w.age/.36;
+      if(f>=1){impacts.splice(i,1);continue;}
+      draw(take(ring,w.color,f>.6?.22:.58),w,.12+.27*f,w.r*(1-(1-f)**2));
+      if(f<.4)draw(take(sphere,w.color,.28),w,.15,Math.min(1.7,w.r)*(.4+f));
+    }
     for(let i=sparks.length-1;i>=0;i--){
       const f=sparks[i];f.age+=dt;
       if(f.age>.85){sparks.splice(i,1);continue;}
@@ -250,7 +271,7 @@ export async function world(canvas,pause,initialKinds=[]){
     terrain.update(time,s.p,s.progress,s.progress>4||s.progress===4&&!!s.quest.flags[0],camera);
     props(g,time);fx.update(g,dt,time);
     sky.update(s,dt,camera,time);
-    cast.update(people,dt,time,camera);
+    cast.update(people,dt,time,camera,s.progress);
     keepsakes.update?.(s,time,cast,people,camera);
     sky.render(camera);
     slot.present();

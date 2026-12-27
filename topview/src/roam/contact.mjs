@@ -37,18 +37,32 @@ export function clear(a,b,raise=1.1,end=raise){
   }
   return true;
 }
+// Rise per horizontal metre. Measure the face under the feet as well as the
+// stride so that creeping or zigzagging cannot turn a sheer wall into stairs.
+const grade=2.6;  // The bank east of the broken bridge reaches 2.55.
+function steep(x,z){
+  const dx=height(x+.25,z)-height(x-.25,z),dz=height(x,z+.25)-height(x,z-.25);
+  return dx*dx+dz*dz>(.5*grade)**2;
+}
 export function walk(p,dx,dz,dt,gravity=19){
-  const was=p.grounded;
+  const was=p.grounded,x0=p.x,z0=p.z;
   function move(x,z){
     if(!inside(x,z))return false;
     const y=support(x,z,p.y+.42);
     if(y>p.y+(was?.42:.09)||column(x,Math.max(p.y,y)+.01,z,.32))return false;
+    // The first board of a bridge or pier is a real, discontinuous step.
+    // A jump can clear the edge of a drop. It cannot use the steep face as
+    // another foothold. 2.25 m covers the full jump even with the wind shoes.
+    const climbing=was?y>p.y:p.y-y<2.25&&y>height(x0,z0);
+    if(climbing&&deck(x,z)?.y!==y&&
+       (was&&y-p.y>grade*Math.hypot(x-x0,z-z0)||steep(x,z)))return false;
     p.x=x;p.z=z;return true;
   }
   if(!move(p.x+dx,p.z+dz)&&!move(p.x+dx,p.z))move(p.x,p.z+dz);
   const floor=support(p.x,p.z,p.y+.42);
   p.vy-=gravity*dt;p.y+=p.vy*dt;
-  p.grounded=p.y<=floor+(was?.25:0);
+  const snap=was?Math.min(.25,grade*Math.hypot(p.x-x0,p.z-z0)):0;
+  p.grounded=p.y<=floor+snap;
   let impact=0;
   if(p.grounded){
     if(!was)impact=Math.max(0,-p.vy-11);

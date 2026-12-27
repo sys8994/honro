@@ -21,11 +21,11 @@ function party(g){
   if(node.dataset.roster!==key){
     node.dataset.roster=key;
     html('party',s.team.slice(0,g.count).map((h,i)=>{
-    const active=s.active===i;
-    const name=heroes[i].name;
-    const face=`<span class="medal" style="background-image:url(${portrait(i)})"><kbd>${i+1}</kbd></span>`;
-    const vitality=`<span class="vitals"><label>${name}<small>${h.hp} / ${h.max}</small></label>${bar(h.hp,h.max)}${bar(Math.floor(h.qi),100,'qi')}</span>`;
-    return `<button aria-label="${name}" data-op="hero${i}" class="${active?'active':''}" ${!h.hp?'disabled':''}>${face}${active?vitality:''}</button>`;
+      const active=s.active===i;
+      const name=heroes[i].name;
+      const face=`<span class="medal" style="background-image:url(${portrait(i)})"><kbd>${i+1}</kbd></span>`;
+      const vitality=`<span class="vitals"><label>${name}<small>${h.hp} / ${h.max}</small></label>${bar(h.hp,h.max)}${bar(Math.floor(h.qi),100,'qi')}</span>`;
+      return `<button aria-label="${name}" data-op="hero${i}" class="${active?'active':''}" ${!h.hp?'disabled':''}>${face}${active?vitality:''}</button>`;
     }).join(''));
   }
   const h=s.team[s.active],v=node.children[s.active].querySelector('.vitals');
@@ -75,7 +75,7 @@ export function hud(g,camera,time,hints,numbers){
     node.style.left=(proj.x+1)*50+'%';node.style.top=(1-proj.y)*50+'%';
   }
   for(const u of g.near)if(!u.dead&&dist(p,u)<22&&(u.alarm>0||s.aim||u.intent))
-    mark(u,u.h+.3,'beast',(u.intent?'！':u.hp<u.max?species[u.kind].name:'')+bar(u.hp,u.max));
+    mark(u,u.h+.3,'beast',(u.intent?(u.intent.mode==='slam'?'도약':u.intent.mode==='rush'?'돌진':u.intent.mode==='bolt'?'혼탄':'！'):u.hp<u.max?species[u.kind].name:'')+bar(u.hp,u.max));
   for(const target of g.targets)if(dist(target,p)<50)
     mark(target,target.h?target.h+.24:2.25+.08*Math.sin(time*2),'target '+target.key);
   for(let i=0;i<finds.length;i++)if(!s.found.includes(i)&&dist(p,finds[i])<10)mark(finds[i],1.4,'find','✧');
@@ -147,6 +147,6 @@ export function folio(g){
    ${s.found.map(n=>button('recall'+n,secrets[n].name)).join('')}</div></div>`;
 }
 export const guideText=`<div class="record"><h3>걸음과 시선</h3><p>WASD 이동 · Shift 달리기 · Space 도약 · Q 회피<br>오른쪽 끌기 또는 방향키로 둘러보고 휠로 거리를 바꿉니다. 위쪽 화살표가 가리키는 쪽이 다음 목적지입니다.</p></div>
-<div class="record"><h3>포격</h3><p>마우스 왼쪽이나 R을 누르면 시간이 느려집니다. 누른 채 끌어 각도를 정하고, 놓아 발사합니다. 오른쪽 클릭으로 취소할 수 있습니다. 붉은 마름모 아래 매듭은 직접 맞혀야 끊어집니다.</p><p>F로 기예를 장전합니다. 푸른 기력은 저절로 찹니다. 적의 붉은 원이 차기 전에 벗어나세요.</p></div>
+<div class="record"><h3>포격</h3><p>마우스 왼쪽이나 R을 누르면 시간이 느려집니다. 누른 채 끌어 각도를 정하고, 놓아 발사합니다. 오른쪽 클릭으로 취소할 수 있습니다. 붉은 마름모 아래 매듭은 직접 맞혀야 끊어집니다.</p><p>F로 기예를 장전합니다. 푸른 기력은 저절로 찹니다. 붉은 원이 차기 전에 벗어나세요. 문지기와 산군 사슴의 강타는 도약으로 넘을 수 있습니다.</p></div>
 <div class="record"><h3>동행과 기록</h3><p>1–4 동행 교체 · E 살피기 · M 지도 · J 여정첩<br>불가에서 일행이 회복합니다. 여정첩에서 기예를 수련하고 장비를 바꿀 수 있습니다. 이 기기의 브라우저에 자동으로 저장됩니다.</p></div>
 <div class="record"><h3>터치</h3><p>왼손으로 걷고, 빈 곳을 끌어 시선을 돌립니다. 포격을 누른 손으로 각도를 바꾸고 놓으세요. 초상을 누르면 동행이 바뀝니다.</p></div>`;

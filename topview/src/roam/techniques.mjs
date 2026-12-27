@@ -47,7 +47,7 @@ export function openPair(g,b,contact){
 }
 export function cross(g,i){
   const s=g.s;
-  if(s.time<s.crossed+.9)return;
+  if(s.crossed!=null&&s.time<s.crossed+.9)return;
   const dest=s.gates[1-i];
   if(!dest||!inside(dest.x,dest.z)){
     delete s.gates;g.note('진목이 무너졌다');return;

@@ -96,7 +96,7 @@ export async function lighting(scene,renderer){
   sun.castShadow=true;
   sun.shadow.mapSize.set(2048,2048);
   Object.assign(sun.shadow,{bias:-.00018,normalBias:.034,radius:1.05});
-  let phase=null,pipe,environment;
+  let phase=null,pipe,environment,journey;
   function rebind(next){
     pipe?.release();environment?.dispose();
     renderer=next;
@@ -125,7 +125,7 @@ export async function lighting(scene,renderer){
     const i=s.progress;
     const elapsed=s.quest?.clock??0;
     const target=stops[i]+(i<10?(stops[i+1]-stops[i]-1)*smoothstep(elapsed,0,50):0);
-    if(phase==null)phase=target;
+    if(journey!==s){journey=s;phase=target;}
     const rate=i===10?.22:.13;
     phase+=clamp(target-phase,-dt*rate,dt*rate);
     apply(phase,scene,pipe,s.p);

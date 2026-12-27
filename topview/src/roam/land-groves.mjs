@@ -18,30 +18,45 @@ function planting(x,y,z,yaw,size,lean){
 
 // One instance stream per primitive at each distance, shared across all
 // sectors. Stable rows do not need to be uploaded on a frame with no changes.
+function colorPrefix(){this.count=this.userData.colorCount;}
+function allCasters(){this.count=this.userData.totalCount;}
+function append(tier,place){
+  const i=tier.count++;
+  if(tier.shown[i]===place)return;
+  tier.shown[i]=place;tier.dirty=true;
+  for(const m of tier.meshes)m.setMatrixAt(i,place);
+}
 function stream(scene,name,levels,capacity,shadow){
   const tiers=levels.map((parts,i)=>{
     const meshes=parts.map(({geometry,material})=>{
       const mesh=new T.InstancedMesh(geometry,dressMaterial(material),capacity);
       mesh.name=name;mesh.matrixAutoUpdate=false;mesh.frustumCulled=false;
       mesh.receiveShadow=true;mesh.castShadow=shadow&&i<2;
+      if(mesh.castShadow){
+        // Three r179 submits shadows independently. Keep the complete count
+        // outside the colour draw, including when the prefix is empty.
+        mesh.onBeforeRender=colorPrefix;
+        mesh.onAfterRender=allCasters;
+      }
       mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.renderOrder=material.alphaTest?2:0;
       scene.add(mesh);return mesh;
     });
-    return {meshes,shown:[],count:0,dirty:false};
+    return {meshes,shown:[],count:0,dirty:false,tail:shadow&&i<2?new Array(capacity):null,hidden:0};
   });
   return {
-    add(place,n){
-      const tier=tiers[Math.min(n,tiers.length-1)],i=tier.count;
-      if(tier.shown[i]!==place){
-        tier.shown[i]=place;tier.dirty=true;
-        for(const m of tier.meshes)m.setMatrixAt(i,place);
-      }
-      tier.count++;
+    add(place,n,visible=true){
+      const tier=tiers[Math.min(n,tiers.length-1)];
+      if(visible)append(tier,place);
+      else if(tier.tail)tier.tail[tier.hidden++]=place;
     },
     flush(){
       for(const tier of tiers){
+        const colorCount=tier.count;
+        for(let i=0;i<tier.hidden;i++)append(tier,tier.tail[i]);
+        tier.hidden=0;
         for(const m of tier.meshes){
           m.visible=tier.count!==0;m.count=tier.count;
+          if(m.castShadow){m.userData.colorCount=colorCount;m.userData.totalCount=tier.count;}
           if(tier.dirty){
             m.instanceMatrix.clearUpdateRanges();m.instanceMatrix.addUpdateRange(0,tier.count*16);
             m.instanceMatrix.needsUpdate=true;
@@ -55,7 +70,8 @@ function stream(scene,name,levels,capacity,shadow){
 
 function patch(i,j,library){
   const rnd=k=>random(i,j,k),x=(i+rnd(33))*.82,z=(j+rnd(37))*.82,y=height(x,z);
-  if(y<-.13||rites.some(o=>(x-o.x)**2+(z-o.z)**2<2.35**2))return;
+  if(y<-.13||(z<-68&&z>-84&&Math.abs(x-138)<6))return;
+  if(rites.some(o=>(x-o.x)**2+(z-o.z)**2<2.35**2))return;
   const r=road(x,z),shallow=y<.44;
   if(r<1.14&&rnd(1)<.88)return;
   const slope=normalAt(x,z,normal).y;
@@ -130,22 +146,29 @@ export function groves(scene,models){
   const all=[];
   for(const [kind,rows] of stands){
     const levels=models.get(kind);
-    all.push({rows,batch:stream(scene,kind,levels,rows.length,true)});
+    const envelope=new T.Box3();
+    for(const parts of levels)for(const {geometry} of parts){
+      if(!geometry.boundingBox)geometry.computeBoundingBox();
+      envelope.union(geometry.boundingBox);
+    }
+    all.push({rows,envelope,batch:stream(scene,kind,levels,rows.length,true)});
   }
-  const view=new T.Matrix4(),frustum=new T.Frustum();
+  const view=new T.Matrix4(),frustum=new T.Frustum(),box=new T.Box3();
   return (eye,camera,reach)=>{
     if(camera){
       camera.updateMatrixWorld();
       view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
       frustum.setFromProjectionMatrix(view);
     }
-    for(const {rows,batch} of all){
+    for(const {rows,batch,envelope} of all){
       for(const {bounds,place,size} of rows){
         const dist=eye.distanceToSquared(bounds.center);
-        // Nearby trees behind the eye can cast shadows into the shot.
+        // Preserve the existing shadow radius. Near the camera test the
+        // transformed asset bounds with extra room for peak wind sway.
         if(dist>reach*reach||camera&&dist>18**2&&!frustum.intersectsSphere(bounds))continue;
+        const visible=!camera||dist>18**2||frustum.intersectsBox(box.copy(envelope).applyMatrix4(place).expandByScalar(.25));
         const d=dist/(size*size);
-        batch.add(place,d<9**2?0:d<19**2?1:d<49**2?2:3);
+        batch.add(place,d<9**2?0:d<19**2?1:d<49**2?2:3,visible);
       }
       batch.flush();
     }
