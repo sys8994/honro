@@ -317,7 +317,7 @@
    "role": "A1",
    "look": [134, 92],
    "site": {
-    "xy": [92, 94.4],
+    "xy": [96, 95],
     "surfaceId": "ground",
     "heightRange": [1.2, 2]
    }

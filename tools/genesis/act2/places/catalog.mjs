@@ -7,7 +7,7 @@ import {rib as vault} from './under.mjs';
 import {hallHulls} from './town.mjs';
 import {leaf,sluice,sluiceHall} from './weir.mjs';
 import {pontoon} from './river.mjs';
-import {homeboat,portHouse,tower,wharf,wreckSize} from './strand.mjs';
+import {gangway,homeboat,portHouse,tower,wharf,wreckSize} from './strand.mjs';
 
 const r3=v=>+v.toFixed(3),clean=hull=>hull.map(ring=>ring.map(p=>p.map(r3)));
 // A bar from a to b, w across (level) and h high.
@@ -174,6 +174,8 @@ thing('mound','봉분',[3.4,3.4,1.5],'stone',[roundHull(0,0,[[1.7,0],[1.45,.75],
 // 4막 · the coast: rows of strand.mjs.
 {const four=(id,name,solid,material,hulls,o={},model=id)=>rows['act4-'+id]=[name,model,solid,material,hulls,{search:'바다 포구 갯가 '+name,...o}],{half:W,length:L}=wharf;
   const piles=[-2.5,0,2.5].flatMap(z=>[-1,1].map(s=>boxHull(s*(W-.12)-.12,s*(W-.12)+.12,z-.12,z+.12,-4.6,-.16)));
+  {const {half:w,length:l,legs}=gangway,deck=[boxHull(-w,w,-l/2-.01,l/2+.01,-.35,0),...[-1,1].map(s=>boxHull(s*w-.06,s*w+.06,-l/2,l/2,0,.95))];four('gangway','구름다리',[2.8,6.3,2.6],'wood',deck,yes);
+   four('gangway-legs','구름다리 · 버팀 다리',[6,6.3,18.4],'wood',[...deck,...[-1,1].flatMap(s=>[-1,1].map(t=>clean([[[s*2.75,-legs,t*2.2],[s*3.05,-legs,t*2.2],[s*3.05,-legs,t*2.5],[s*2.75,-legs,t*2.5]],[[s*1.05,-.4,t*.8],[s*1.35,-.4,t*.8],[s*1.35,-.4,t*1.1],[s*1.05,-.4,t*1.1]]])))],yes);}
   four('wharf','선창',[3.4,6.4,.9],'wood',[boxHull(-W,W,-L/2,L/2,-.2,0),...piles],yes);four('wharf-end','선창 끝',[3.4,6.4,1],'wood',[boxHull(-W,W,-L/2,L/2,-.2,0),...piles,...[-1,1].map(s=>boxHull(s*(W-.16)-.12,s*(W-.16)+.12,-2.62,-2.38,0,.95))],yes);
   for(const [id,name,h] of [['fisher','고깃배',1.4],['fisher-sail','돛 올린 고깃배',6.3]])four(id,name,[2.8,7.8,h],'wood',[boxHull(-1.0,1.0,-3.2,3.2,-.06,.24),boxHull(-1.32,-1.08,-3.3,3.3,.1,.98),boxHull(1.08,1.32,-3.3,3.3,.1,.98)],yes);
   {const {L:l,W:w,H:h,deck}=homeboat;four('homeboat','돌아가는 배',[4.8,13.4,8.6],'wood',[boxHull(-w+.35,w-.35,-5.4,5.4,-.05,deck),...[-1,1].map(s=>boxHull(s*(w-.12)-.12,s*(w-.12)+.12,-4.4,4.4,.3,h+.06)),roundHull(0,1.5,[[.14,deck],[.10,8.4]],6)],{...yes,landmark:true});}
@@ -198,8 +200,8 @@ thing('mound','봉분',[3.4,3.4,1.5],'stone',[roundHull(0,0,[[1.7,0],[1.45,.75],
   four('seawall','물막이 석축',[4.1,1.4,3],'stone',[boxHull(-2.05,2.05,-.5,.62,-3,.04)],yes);four('seawall-b','물막이 석축',[4.1,1.4,3],'stone',[boxHull(-2.05,2.05,-.5,.62,-3,.04)],yes);
   four('sea-cave','해식굴 어귀',[4.2,5.2,1.4],'stone',[boxHull(-3.7,-2.1,-2.4,1.0,-.2,3.2),boxHull(2.1,3.7,-2.4,1.0,-.2,3.2),boxHull(-3.0,3.0,-2.4,.8,3.35,4.7),boxHull(-2.4,2.4,-3.0,-1.5,-.2,3.6)],{landmark:true});
   for(const id of ['a','b'])four('step-'+id,'노둣돌',[2,1.7,.1],null,null);
-  {const {deck:Y,half:R,house:[hx,hz],low:[a,b,c]}=tower,sq=(r,y0,y1)=>boxHull(-r,r,-r,r,y0,y1),skirt=(r0,y0,r1,y1)=>clean([[[-r0,y0,-r0],[r0,y0,-r0],[r0,y0,r0],[-r0,y0,r0]],[[-r1,y1,-r1],[r1,y1,-r1],[r1,y1,r1],[-r1,y1,r1]]]);
-    four('tower','망해탑',[14.6,14.8,25.2],'wood',[sq(a+.62,-.2,1.15),sq(a+.1,1.15,5.4),skirt(a+1.75,5.3,b,6.9),sq(b+.1,6.8,9.9),skirt(b+1.6,9.75,c,11.7),sq(c+.1,11.6,14.7),skirt(c+1.45,14.5,c,15.5),skirt(c,14.2,R-.3,Y-.4),sq(R,Y-.42,Y),...[[0,R],[0,-R]].map(([x,z])=>boxHull(-R,R,z-.07,z+.07,Y,Y+.95)),...[R,-R].map(x=>boxHull(x-.07,x+.07,-R,R,Y,Y+.95)),
+  {const {deck:Y,half:R,house:[hx,hz],gate,low:[a,b,c]}=tower,sq=(r,y0,y1)=>boxHull(-r,r,-r,r,y0,y1),skirt=(r0,y0,r1,y1)=>clean([[[-r0,y0,-r0],[r0,y0,-r0],[r0,y0,r0],[-r0,y0,r0]],[[-r1,y1,-r1],[r1,y1,-r1],[r1,y1,r1],[-r1,y1,r1]]]);
+    four('tower','망해탑',[14.6,14.8,25.2],'wood',[sq(a+.62,-.2,1.15),sq(a+.1,1.15,5.4),skirt(a+1.75,5.3,b,6.9),sq(b+.1,6.8,9.9),skirt(b+1.6,9.75,c,11.7),sq(c+.1,11.6,14.7),skirt(c+1.45,14.5,c,15.5),skirt(c,14.2,R-.3,Y-.4),sq(R,Y-.42,Y),...[[0,R],[0,-R]].map(([x,z])=>boxHull(-R,R,z-.07,z+.07,Y,Y+.95)),...[R,-R].flatMap(x=>[[-R,-gate],[gate,R]].map(([u,v])=>boxHull(x-.07,x+.07,u,v,Y,Y+.95))),
       ...[-1,1].flatMap(s=>[-1,1].map(t=>roundHull(hx+s*1.7,hz+t*1.7,[[.16,Y],[.15,Y+3.2]],6))),roundHull(hx,hz,[[.75,Y],[.7,Y+2.3]],8),skirt(3.05,Y+3.1,.6,Y+5.7).map(r=>r.map(p=>[p[0]+hx,p[1],p[2]+hz]))],{...yes,landmark:true,building:true,lit:true});}
 }
 

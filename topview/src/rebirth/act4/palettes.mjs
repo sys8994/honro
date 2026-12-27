@@ -69,3 +69,29 @@ export const thicket={
   exposure:1.26,saturation:1.05,contrast:1.34,vignette:.36,bloom:.075,
   shadowsTint:c(-.006,.006,.008),lightsTint:c(.004,.008,-.010),aoTint:c(.36,.44,.42),outline:c(.60,.68,.62),
 };
+// The sun is behind the rim. Nothing casts a hard shadow; the blue comes down from above and collects in the bowl.
+export const bluehour={
+  ...moonlight,halo:.9,pool:.5,
+  sun:c(.46,.66,1.0),strength:3.1,direction:polar(168,40),skySun:polar(172,1.5),shadow:.72,
+  sky:c(.20,.38,.74),ground:c(.10,.13,.19),fill:3.7,environment:2.5,
+  zenith:c(.024,.052,.135),middle:c(.085,.135,.235),rim:c(.30,.29,.34),glow:c(.72,.40,.26),ember:c(1.05,.48,.20),
+  cloudLit:c(.50,.36,.38),cloudShade:c(.055,.080,.130),sunDisk:c(0,0,0),cloudShape:[.52,.74,.4],starlight:.35,moonlight:0,
+  earth:c(.050,.056,.062),woods:c(.034,.050,.056),
+  fogColor:c(.045,.098,.195),fogGlow:c(.30,.22,.24),fogShape:[.0075,.16,3,.0015],fogPhase:[.64,.55,8],hollow:[3.2,7,.030,2.6],
+  shaft:c(.10,.13,.20),ridgeSun:c(.70,.60,.70),ridgeSky:c(.16,.23,.38),
+  exposure:1.62,saturation:1.24,contrast:1.36,vignette:.36,bloom:.13,
+  shadowsTint:c(-.004,.001,.012),lightsTint:c(.004,.001,-.002),aoTint:c(.40,.46,.58),outline:c(1.1,1.3,1.7),
+};
+// The moon stands over the sea. Stone is black on one side and silver on the other.
+export const moonsea={
+  ...moonlight,halo:1.0,pool:.55,
+  sun:c(.56,.76,1.0),strength:7.6,direction:polar(142,40),skySun:polar(118,24),shadow:.93,
+  sky:c(.17,.31,.52),ground:c(.08,.11,.13),fill:3.0,environment:2.3,
+  zenith:c(.010,.028,.075),middle:c(.036,.086,.150),rim:c(.115,.200,.260),glow:c(.38,.50,.58),ember:c(.40,.52,.60),
+  cloudLit:c(.42,.52,.62),cloudShade:c(.030,.052,.082),cloudShape:[.55,.76,.38],
+  earth:c(.045,.052,.056),woods:c(.022,.038,.042),
+  fogColor:c(.030,.070,.110),fogGlow:c(.20,.30,.38),fogShape:[.0030,.18,0,.0011],fogPhase:[.64,.62,10],
+  shaft:c(.12,.18,.24),ridgeSun:c(.60,.78,.98),ridgeSky:c(.10,.18,.30),
+  exposure:1.70,saturation:1.12,contrast:1.36,vignette:.36,bloom:.14,
+  shadowsTint:c(-.005,.001,.011),lightsTint:c(-.001,.001,.004),aoTint:c(.38,.46,.56),outline:c(1.3,1.7,2.1),
+};

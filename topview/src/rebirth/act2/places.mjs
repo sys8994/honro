@@ -15,7 +15,7 @@ const folder=new URL('../../../assets/rebirth/act2/places/',import.meta.url),V=T
 // the lamp behind the paper, `cold` lights it with something that is not a lamp,
 // `move` shifts a part (metres).
 export const variants={
-  'house-a-dark':{file:'house-a',dark:true},'house-b-dark':{file:'house-b',dark:true},'house-c-dark':{file:'house-c',dark:true},
+  tower:{file:'tower',beacon:true},'house-a-dark':{file:'house-a',dark:true},'house-b-dark':{file:'house-b',dark:true},'house-c-dark':{file:'house-c',dark:true},
   'house-a-cold':{file:'house-a',cold:true},'house-b-cold':{file:'house-b',cold:true},'house-c-cold':{file:'house-c',cold:true},
   'thick-tree':{file:'thick-tree',without:['arrow']},'thick-tree-arrow':{file:'thick-tree'},
   // The same stone, high over a path: its foot 4.6 m up, chain to a tall roof.
@@ -48,6 +48,7 @@ const cotton=[1.22,1.20,1.14],book={
   A2_paper:{own:'paper',maps:'e',plain:true,rough:.92,emissive:[1,.60,.27],glow:1.9,both:true},
   // People keep a still flame. This one gutters where there is no draught.
   A2_paper_cold:{own:'paper',maps:'e',plain:true,rough:.92,color:[.62,.74,.84],emissive:[.22,.52,1],glow:1.7,gutter:true,both:true},
+  A2_paper_beacon:{own:'paper',maps:'e',plain:true,rough:.92,color:[.66,.66,.68],emissive:[1,.60,.27],glow:0,both:true}, // the chapter lights it
   A2_paper_dark:{own:'paper',plain:true,rough:.92,color:[.52,.52,.55],both:true},
   A3_ink:{flat:[.30,.62,.66],emissive:[.16,.62,.72],glow:1.5,rough:.6},
   A2_flame:{flat:[1,.8,.5],emissive:[1,.52,.18],glow:4,rough:1},
@@ -132,14 +133,14 @@ export function createPlaces(models=null){
     return files.get(name);
   }
   const partOf=o=>{while(o.parent&&!/^lod\d$/.test(o.parent.name))o=o.parent;return o.name.replace(/(_\d+)+$/,'');};
-  const dressed=(name,dark,cold)=>material(name==='A2_paper'&&(dark||cold)?'A2_paper_'+(dark?'dark':'cold'):name);
+  const dressed=(name,dark,cold,beacon)=>material(name==='A2_paper'&&(dark||cold||beacon)?'A2_paper_'+(dark?'dark':cold?'cold':'beacon'):name);
   // Tiers of {model,material} for the instanced prop batches.
   async function tiers(name){
-    const {file:from=name,without=[],dark,cold,move,stretch}=variants[name]??{},levels=await file(from);
+    const {file:from=name,without=[],dark,cold,beacon,move,stretch}=variants[name]??{},levels=await file(from);
     const result=await Promise.all(levels.map(async root=>{
       const parts=[];root.traverse(o=>{if(o.isMesh)parts.push([partOf(o),o]);});
       return Promise.all(parts.filter(([part])=>!without.includes(part)).map(async([part,o],i)=>{
-        const made=await dressed(o.material.name,dark,cold),model=new THREE.Mesh(o.geometry,made);
+        const made=await dressed(o.material.name,dark,cold,beacon),model=new THREE.Mesh(o.geometry,made);
         model.name=`act2 ${name} ${part} ${i}`;model.position.setFromMatrixPosition(o.matrixWorld);
         if(move?.[part])model.position.add(new V(...move[part]));
         if(stretch?.[part])model.scale.y=stretch[part];
@@ -154,14 +155,14 @@ export function createPlaces(models=null){
   // A free-standing copy with its named parts ('body', 'wheel', 'rope', 'window',
   // 'arrow' …) for scenes that move or switch them. Pivots are the part origins.
   async function object(name,{lod=0}={}){
-    const {file:from=name,without=[],dark,cold,move}=variants[name]??{},levels=await file(from),group=new THREE.Group(),rows=[];
+    const {file:from=name,without=[],dark,cold,beacon,move}=variants[name]??{},levels=await file(from),group=new THREE.Group(),rows=[];
     group.name='act2 '+name;
     levels[Math.min(lod,levels.length-1)].traverse(o=>{if(o.isMesh)rows.push([partOf(o),o]);});
     for(const [part,o] of rows){
       if(without.includes(part))continue;
       let node=group.getObjectByName(part);
       if(!node){node=new THREE.Group();node.name=part;node.position.setFromMatrixPosition(o.matrixWorld);if(move?.[part])node.position.add(new V(...move[part]));group.add(node);}
-      const mesh=new THREE.Mesh(o.geometry,await dressed(o.material.name,dark,cold));mesh.castShadow=mesh.receiveShadow=true;node.add(mesh);
+      const mesh=new THREE.Mesh(o.geometry,await dressed(o.material.name,dark,cold,beacon));mesh.castShadow=mesh.receiveShadow=true;node.add(mesh);
     }
     return group;
   }

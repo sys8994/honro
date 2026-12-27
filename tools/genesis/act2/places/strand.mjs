@@ -114,7 +114,7 @@ const stepStone=seed=>()=>{const m=new Model(),q=rng(seed);boulder(m,seed,V(0,-.
 
 // 망해탑. Three storeys under tile, and over the third a broad deck held out on
 // struts, where the lamp is. People carried it up one board at a time.
-export const tower={deck:17.2,half:7.1,house:[0,-3.6],low:[5.25,4.4,3.55]};
+export const tower={deck:17.2,half:7.1,house:[0,-3.6],gate:1.7,low:[5.25,4.4,3.55]};
 const tag=(m,q,p,l=.34)=>{const t=q.in(-.07,.07);cord(m,q,[p,add(p,V(t*.2,-.14,0))],.006,{sides:3});beam(m,q,add(p,V(t*.2,-.14,0)),add(p,V(t,-.14-l,q.in(-.03,.03))),.14,.02,{up:[0,0,1],kind:q()<.6?'grey':'brown',dark:q.in(.9,1.35),step:1,warp:0});};
 const towerOf=()=>{
   const [a,b,c]=tower.low,rows=[
@@ -128,8 +128,8 @@ const towerOf=()=>{
   for(const v of [-R+.2,-R*.5,0,R*.5,R-.2]){beam(trim,q,V(-R,Y-.36,v),V(R,Y-.36,v),.24,.28,{dark:.8,step:2});beam(trim,q,V(v,Y-.20,-R),V(v,Y-.20,R),.20,.16,{dark:.8,step:2});}
   parts.body.add(pigment(trim,red,.3));
   for(let i=0;i<34;i++){const z=-R+(i+.5)*2*R/34;beam(body,q,V(-R-.06,Y-.05,z),V(R+.06,Y-.05,z),2*R/34*.95,.09,{kind:i%3?'grey':'brown',dark:q.in(.66,.95),step:2.6,warp:.002});}
-  // Rail, open at nothing: 1.0 high, and names on it all the way round.
-  for(const [A,B] of [[V(-R,0,R),V(R,0,R)],[V(R,0,R),V(R,0,-R)],[V(R,0,-R),V(-R,0,-R)],[V(-R,0,-R),V(-R,0,R)]]){for(let i=0;i<8;i++){const p=mix(A,B,i/8);beam(body,q,V(p[0],Y-.3,p[2]),V(p[0],Y+(i%4?.86:1.10),p[2]),.12,.12,{up:[0,0,1],dark:.62});}for(const y of [.42,.82])beam(body,q,V(A[0],Y+y,A[2]),V(B[0],Y+y,B[2]),.09,.08,{dark:.66,step:2});
+  // Rail, open where a gangway lands on the east and the west side: 1.0 high, and names on it all the way round.
+  const G=tower.gate;for(const [A,B] of [[V(-R,0,R),V(R,0,R)],[V(R,0,R),V(R,0,G)],[V(R,0,-G),V(R,0,-R)],[V(R,0,-R),V(-R,0,-R)],[V(-R,0,-R),V(-R,0,-G)],[V(-R,0,G),V(-R,0,R)]]){if(Math.abs(A[2])===G)beam(body,q,V(A[0],Y-.3,A[2]),V(A[0],Y+1.1,A[2]),.14,.14,{up:[0,0,1],dark:.62});if(Math.abs(B[2])===G)beam(body,q,V(B[0],Y-.3,B[2]),V(B[0],Y+1.1,B[2]),.14,.14,{up:[0,0,1],dark:.62});for(let i=0;i<8;i++){const p=mix(A,B,i/8);beam(body,q,V(p[0],Y-.3,p[2]),V(p[0],Y+(i%4?.86:1.10),p[2]),.12,.12,{up:[0,0,1],dark:.62});}for(const y of [.42,.82])beam(body,q,V(A[0],Y+y,A[2]),V(B[0],Y+y,B[2]),.09,.08,{dark:.66,step:2});
     if(A[2]!==B[2]||A[2]>0)for(let i=0;i<30;i++){if(q()<.18)continue;const p=mix(A,B,(i+.5)/30);tag(body,q,V(p[0]*1.012,Y+.40,p[2]*1.012));}}
   // The lamp house on the north side: four posts, one roof, and the light.
   const [hx,hz]=tower.house,lampHouse=lifted(hall({seed:4105,bays:['open'],w:3.4,depth:3.4,over:1.35,hip:2.2,rise:2.5,base:.14,sill:.02,H:3.0,colours:true,floor:false,steps:false,back:'open',sides:'open',lift:.7,plaster:true,shade:.86}),Y,[hx,hz]);parts=joined(parts,lampHouse);
@@ -140,6 +140,17 @@ const towerOf=()=>{
   return parts;};
 const lathe8=(m,q,x,Y,z)=>{block(m,q,V(x,Y+.24,z),[.62,.14,.62],{bevel:.12,dark:granite*.8});pole(m,q,[V(x,Y+.36,z),V(x,Y+.74,z)],.16,.22,{sides:8,dark:.6});};
 
+// 구름다리: a gangway in the air. One span, its rails, and either a strut or the long legs of a trestle that has been mended with whatever came ashore.
+export const gangway={half:1.35,length:6.2,legs:17};
+const gangwayOf=(legs=false)=>()=>{const m=new Model(),q=rng(legs?4007:4006),{half:W,length:L,legs:D}=gangway;
+  for(let i=0;i<24;i++){const z=-L/2+(i+.5)*L/24;beam(m,q,V(-W-q.in(.02,.12),-.05,z),V(W+q.in(.02,.12),-.05,z),L/24*.92,.09,{kind:i%4===1?'brown':'grey',dark:q.in(.62,1),step:1.4,warp:.006});}
+  for(const x of [-W+.25,0,W-.25])beam(m,q,V(x,-.22,-L/2),V(x,-.22,L/2),.17,.26,{dark:.62,step:1.6});
+  for(const s of [-1,1]){for(let i=0;i<4;i++){const z=-L/2+.2+i*(L-.4)/3;beam(m,q,V(s*W,-.30,z),V(s*W+q.in(-.03,.03),i%3?.92:1.04,z),.11,.11,{up:[0,0,1],dark:.6});}for(const y of [.46,.86])pole(m,q,[V(s*W,y+q.in(-.03,.03),-L/2-.05),V(s*W+q.in(-.03,.03),y-.03,0),V(s*W,y+q.in(-.03,.03),L/2+.05)],.05,.045,{sides:5,dark:.66,kind:'grey',step:.8});}
+  if(legs)for(const z of [-.9,.9]){const P=(s,t)=>V(s*lerp(W-.15,2.9,t),-.34-t*D,z+Math.sign(z)*t*1.5);
+    for(const s of [-1,1])pole(m,q,[P(s,0),P(s,.5),P(s,1)],.15,.19,{sides:7,dark:.55,step:1.6});
+    for(let i=1;i<5;i++){const t=i/5;beam(m,q,P(-1,t),P(1,t),.15,.10,{up:[0,0,1],dark:.6,step:1.6});if(i<4){beam(m,q,P(-1,t),P(1,t+.2),.11,.07,{up:[0,0,1],dark:.72,step:1.6});rope(m,q,[P(1,t),V(P(1,t)[0]-.2,P(1,t)[1]-.1,P(1,t)[2]+.1)],.03,{strands:2,sides:4,step:.1});}}}
+  else for(const s of [-1,1])pole(m,q,[V(s*(W-.2),-.3,-L/2+.3),V(s*(W-.3),-1.5,0),V(s*(W-.2),-.3,L/2-.3)],.07,.07,{sides:6,dark:.6,step:.9});
+  return {body:m};};
 // 물막이 석축: the face of a mole or a quay, big rubble laid wet, green where the tide reaches. Its top is flush with the origin.
 export const quayFace={L:4.1,H:3.0};
 const seawall=seed=>()=>{const m=new Model(),q=rng(seed),{L,H}=quayFace;
@@ -178,7 +189,7 @@ export default {
   'sea-cave':{make:caveMouth,bake:{rays:14,reach:1.6}},
   'tide-weir':{make:weirOf(4070),bake:small},'tide-weir-gap':{make:weirOf(4071,true),bake:small},'knot-mark':{make:knotMark,bake:small},
   'oyster-rack':{make:oysterRack(4100),bake:small},'oyster-rack-b':{make:oysterRack(4101),bake:small},seawall:{make:seawall(4096),bake:small},'seawall-b':{make:seawall(4097),bake:small},
-  wharf:{make:wharfOf(),bake:small},'wharf-end':{make:wharfOf(true),bake:small},fisher:{make:fisher(false,4003),bake:small},'fisher-sail':{make:fisher(true,4004),bake:small},homeboat:{make:home,bake:small},wreck:{make:wreck,bake:broad},bones:{make:bones,bake:small},
+  wharf:{make:wharfOf(),bake:small},'wharf-end':{make:wharfOf(true),bake:small},gangway:{make:gangwayOf(),bake:small},'gangway-legs':{make:gangwayOf(true),bake:small},fisher:{make:fisher(false,4003),bake:small},'fisher-sail':{make:fisher(true,4004),bake:small},homeboat:{make:home,bake:small},wreck:{make:wreck,bake:broad},bones:{make:bones,bake:small},
   'net-rack':{make:netRack(4020),bake:small},'net-heap':{make:netHeap,bake:small},
   'port-house':{make:port(4030),bake:broad},'port-house-b':{make:port(4031,{W:4.3,D:2.5,rise:1.6}),bake:broad},boathouse:{make:port(4032,{shed:true,W:5.0,D:3.6,eave:2.6,rise:2.1}),bake:broad},'port-ruin':{make:port(4033,{ruin:true,doorless:true,dark:.9}),bake:broad},'moon-house':{make:port(4034,{doorless:true,dark:.86}),bake:broad},
   ironless:{make:ironless(false),bake:small},'ironless-down':{make:ironless(true),bake:small},
