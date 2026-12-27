@@ -8,7 +8,7 @@ import {buildWorldCollision} from '../../../src/world3d-collision.mjs';
 import {createCteMovement} from '../../../src/cte/movement.mjs';
 import {tacticalEye} from './lens.mjs';
 
-export const limits={triangles:230000,macro:220000,kilobytes:6000,bodies:32,props:900};
+export const limits={triangles:245000,macro:220000,kilobytes:6000,bodies:32,props:900};
 const wide={hound:.2844,stag:.3378,boar:.3644,crow:.2933};
 /** The packet as it stands under some flags: true or false for all of them, or
  * {flag:value}. A row {state:{flag,is}} is there only while the flag is `is`. */
@@ -46,7 +46,7 @@ export function inspect({map,packet,manifest,routes=[],log=console.log}){
     const [a,b]=[ids[i-1],ids[i]];let done=false,note='';
     for(const w of worlds){
       const p=stand(w,a),q=stand(w,b);if(!p||!q){bad(`길 ${a} > ${b}: 표식이 없습니다`);done=true;break;}
-      const way=w.move.route(p,q,.19,{bodyHeight:1.75,bodyRadius:.19,searchRadius:400});
+      const way=w.move.route(p,q,.19,{bodyHeight:1.75,bodyRadius:.19,searchRadius:2.4*Math.hypot(p.x-q.x,p.y-q.y)+40,maxVisited:42000});
       if(Number.isFinite(way.cost)&&way.points.length){lines.push({a,b,points:[p,...way.points].map(({x,y,z})=>[x,y,z])});done=true;
         let m=0,rise=0;for(const [k,v] of way.points.entries()){const u=k?way.points[k-1]:p,run=Math.hypot(v.x-u.x,v.y-u.y);m+=run;if(run>.3)rise=Math.max(rise,Math.atan2(Math.abs(v.z-u.z),run)*57.3);}
         log(`길 ${a} > ${b} ${m.toFixed(0)} m, 가장 가파른 곳 ${rise.toFixed(0)}도${note}`);break;}

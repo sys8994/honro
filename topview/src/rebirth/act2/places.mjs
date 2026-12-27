@@ -15,7 +15,7 @@ const folder=new URL('../../../assets/rebirth/act2/places/',import.meta.url),V=T
 // the lamp behind the paper, `cold` lights it with something that is not a lamp,
 // `move` shifts a part (metres).
 export const variants={
-  tower:{file:'tower',beacon:true},storey:{file:'storey',beacon:true},'storey-foot':{file:'storey-foot',beacon:true},'house-a-dark':{file:'house-a',dark:true},'house-b-dark':{file:'house-b',dark:true},'house-c-dark':{file:'house-c',dark:true},
+  tower:{file:'tower',beacon:true},storey:{file:'storey',beacon:true},'storey-foot':{file:'storey-foot',beacon:true},'pg-side':{file:'pg-side',beacon:true},'pg-wall':{file:'pg-wall',beacon:true},'pg-gate':{file:'pg-gate',beacon:true},'house-a-dark':{file:'house-a',dark:true},'house-b-dark':{file:'house-b',dark:true},'house-c-dark':{file:'house-c',dark:true},
   'house-a-cold':{file:'house-a',cold:true},'house-b-cold':{file:'house-b',cold:true},'house-c-cold':{file:'house-c',cold:true},
   'thick-tree':{file:'thick-tree',without:['arrow']},'thick-tree-arrow':{file:'thick-tree'},
   // The same stone, high over a path: its foot 4.6 m up, chain to a tall roof.
@@ -29,7 +29,7 @@ export const variants={
 // Projected size in CSS pixels below which the next tier takes over.
 const steps={'cloud-pine':[520,190],'cherry-tree':[520,190],'maple-tree':[420,160],'maple-red':[420,160],'thick-tree':[640,220],pavilion:[460,150],'house-a':[460,150],'house-b':[460,150],'house-c':[460,150],'outer-gate':[460,150],'plum-tree':[520,190],
   'town-gate':[760,250],'water-gate':[620,210],barbican:[560,170],bastion:[420,130],'hollow-tower':[480,160],'town-wall-plain':[420,130],archive:[560,190],office:[560,190],...Object.fromEntries(['tile-house','tile-house-b','shop','storehouse','shrine-hall','watch-room','airing-hall','workshop','row-shops','row-rooms','cloister','inner-gate','great-hall'].map(id=>[id,[480,160]])),
-  tower:[900,240],storey:[1500,420],'storey-foot':[1500,420],wreck:[620,200],homeboat:[520,170],'port-house':[430,130],'port-house-b':[430,130],boathouse:[460,140],'port-ruin':[400,130],'moon-house':[430,130],'bamboo-a':[300,95],'bamboo-b':[300,95],'bamboo-c':[300,95],
+  tower:[900,240],storey:[1500,420],'storey-foot':[1500,420],'pg-side':[1500,420],'pg-wall':[1500,420],'pg-gate':[1500,420],'pg-open':[1500,420],'pg-cap':[1500,420],'pg-post':[900,300],wreck:[620,200],homeboat:[520,170],'port-house':[430,130],'port-house-b':[430,130],boathouse:[460,140],'port-ruin':[400,130],'moon-house':[430,130],'bamboo-a':[300,95],'bamboo-b':[300,95],'bamboo-c':[300,95],
   'town-wall':[420,130],'long-wall':[420,130],'town-wall-b':[420,130],'wall-stair':[420,130]};
 
 const cotton=[1.22,1.20,1.14],book={

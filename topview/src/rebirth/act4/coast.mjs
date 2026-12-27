@@ -1,4 +1,4 @@
-import {floors,mastFoot,mastScale,scales} from './pagoda-plan.mjs';
+import {floors,mastFoot,mastScale,scales,sidesOf} from './pagoda-plan.mjs';
 import {THREE} from '../../../characters/world-api.mjs';
 
 // What every coast chapter shares: the tower on its cape, gulls, and things that float.
@@ -8,6 +8,7 @@ const wave=(x,y,s)=>Math.sin(x*1.7+s)*Math.sin(y*1.3-s*.7)+.5*Math.sin(x*3.9-y*2
 /** 망해탑, far off: a cape with the tower on it. `at` its foot, `height` of the cape,
  * `size` of the tower against the real one (a lens sees 200 m at most: far means small), `lamp` 0..1. */
 export function farTower(ctx,{at,size=.4,height=9,long=34,wide=13,yaw=0,lamp=()=>0,rock=[.105,.105,.10],green=[.075,.085,.055],level=2}){
+  height*=1.5;size*=.62; // a wall of rock first, and the tower on the edge of it
   const group=new THREE.Group();group.name='far cape';group.position.set(at[0],0,at[1]);group.rotation.y=yaw;ctx.still.add(group);
   // Walls in beds, split by joints, broken into buttresses; a back of grass running down landward.
   const na=132,nh=26,nt=9,p=[],c=[],ix=[],roll=(i,k=0)=>{const v=Math.sin(i*127.1+k*311.7+at[0])*43758.5453;return v-Math.floor(v);};
@@ -118,9 +119,10 @@ export function rain(ctx,{count=2600,slant=[.34,.16],amount=()=>1,tint=[.42,.52,
 export function pagoda(ctx,{at,z=0,size=1,yaw=0,lit=()=>0,rock=null,level=2,glow=2.4}){
   const group=new THREE.Group();group.name='망해탑';group.position.set(at[0],z,at[1]);group.scale.setScalar(size);group.rotation.y=yaw;ctx.still.add(group);
   const panes=[],dull=new Map();let gone=false;
-  const part=(root,y,s,i)=>{const lods=root.children.filter(o=>/^lod\d$/.test(o.name)).sort((a,b)=>a.name<b.name?-1:1),o=(lods[Math.min(level,lods.length-1)]??root).clone(true);o.visible=true;o.position.y=y;o.scale.setScalar(s);
+  const part=(root,y,s,i,turn=0)=>{const lods=root.children.filter(o=>/^lod\d$/.test(o.name)).sort((a,b)=>a.name<b.name?-1:1),o=(lods[Math.min(level,lods.length-1)]??root).clone(true);o.visible=true;o.position.y=y;o.rotation.y=turn;o.scale.setScalar(s);
     o.traverse(m=>{if(!m.isMesh)return;m.castShadow=m.receiveShadow=false;m.frustumCulled=true;if(!/paper/i.test(m.material.name)){const far=dull.get(m.material)??ctx.own(m.material.clone());dull.set(m.material,far);far.color?.setRGB(.50,.52,.56);m.material=far;}if(i!==undefined&&/paper/i.test(m.material.name)){m.material=ctx.own(m.material.clone());m.material.emissive?.setRGB(1,.48,.17);m.material.emissiveIntensity=0;panes.push({m:m.material,i});}});group.add(o);};
-  Promise.all(['plinth','storey-foot','storey','mast'].map(n=>ctx.loadProp('places/'+n+'.glb','far'))).then(([a,b,c,d])=>{if(gone||!a||!b||!c||!d)return;part(a,0,1);part(b,floors[0],scales[0],0);for(let i=1;i<9;i++)part(c,floors[i],scales[i],i);part(d,mastFoot,mastScale);}).catch(()=>{});
+  Promise.all(['pg-side','pg-wall','pg-gate','pg-open','pg-cap','mast'].map(n=>ctx.loadProp('places/'+n+'.glb','far'))).then(([side,wall,gate,open,cap,mast])=>{if(gone||!side||!wall||!gate||!open||!cap||!mast)return;const kinds={side,wall,gate,open};
+    for(let n=1;n<=9;n++)for(const [q,k] of sidesOf(n).entries())part(kinds[k],floors[n-1],scales[n-1],n-1,q*Math.PI/2);part(cap,floors[8],scales[8]);part(mast,mastFoot,mastScale);}).catch(()=>{});
   if(rock)rock(group);
   return {group,update(){const v=lit(ctx);for(const {m,i} of panes)m.emissiveIntensity=glow*THREE.MathUtils.clamp(v*9-Math.abs(i-5)*1.5,0,1)*(.86+.14*Math.sin(ctx.time*2.3+i*1.7));},dispose(){gone=true;}};
 }

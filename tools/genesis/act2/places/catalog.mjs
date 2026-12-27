@@ -8,6 +8,7 @@ import {hallHulls} from './town.mjs';
 import {leaf,sluice,sluiceHall} from './weir.mjs';
 import {pontoon} from './river.mjs';
 import {flight,gangway,homeboat,plinth,riftSize,portHouse,stagePart,storey,tower,wharf,wreckSize} from './strand.mjs';
+import {boards,landing,post as heartPost,side as tier,stair} from './pagoda.mjs';
 
 const r3=v=>+v.toFixed(3),clean=hull=>hull.map(ring=>ring.map(p=>p.map(r3)));
 // A bar from a to b, w across (level) and h high.
@@ -170,6 +171,22 @@ thing('cleat','줄 말뚝',[1.7,.6,1.8],'wood',[boxHull(-.85,.85,-.16,.16,0,1.7)
 {const {half:B,rise:h,run}=leaf;thing('leaf-up','세워 둔 수문짝',[4.6,.6,11],'wood',[boxHull(-B,B,-run/2-.12,-run/2+.2,h-.1,h+7.1)]);
   thing('leaf-down','내려앉은 수문짝',[4.6,6.2,3.8],'wood',[clean([[[-B,h-.4,-run/2],[B,h-.4,-run/2],[B,-.3,run/2],[-B,-.3,run/2]],[[-B,h,-run/2],[B,h,-run/2],[B,.03,run/2],[-B,.03,run/2]]]),boxHull(-B,B,-run/2-1.4,-run/2,h-.4,h)],{support:true});}
 thing('mound','봉분',[3.4,3.4,1.5],'stone',[roundHull(0,0,[[1.7,0],[1.45,.75],[.6,1.42]],10)]);thing('mound-low','작은 봉분',[2.5,2.5,1.1],'stone',[roundHull(0,0,[[1.25,0],[1.05,.55],[.45,1.05]],10)]);
+
+// 망해탑, hollow: rows of pagoda.mjs. The origin of a side is the middle of its storey, at the floor.
+{const pg=(id,name,solid,hulls,o={},model='pg-'+id)=>rows['act4-pg-'+id]=[name,model,solid,'wood',hulls,{...yes,landmark:true,building:true,search:'망해탑 탑 안',...o}],{half:A,inner:I,H,wall:Y,eave:[E,Ey],top:[R,Ry],gaps,gate:[gw,gh]}=tier,
+  quad=(z0,x0,y0,z1,x1,y1,t)=>clean([0,t].map(k=>[[-x0,y0-t+k,z0],[x0,y0-t+k,z0],[x1,y1-t+k,z1],[-x1,y1-t+k,z1]])),roof=quad(R,R,Ry,E,E,Ey+.2,.4),
+  wall=(a,b,y0,y1)=>boxHull(a,b,A-.34,A+.34,y0,y1),floor=quad(I-.12,I+.02,0,A+.3,A+.34,0,.7),
+  rail=(z,L,holes)=>{const out=[];let a=-L;for(const [u,v] of [...holes,[L,L]]){if(u-a>.6)out.push(boxHull(a,u,z-.08,z+.08,-.06,1.05));a=v;}return out;},posts=(lo,hi)=>range(11,i=>roundHull(-A+i*6,A,[[.5,lo],[.42,hi]],6)),size=[2*E,E,H];
+  pg('side','탑 한 면 · 회랑',size,[floor,wall(-A,A,0,Y+.4),roof,...rail(I+.06,I,gaps)]);pg('wall','탑 한 면',size,[wall(-A,A,-.4,Y+.4),roof]);
+  pg('gate','탑 한 면 · 큰 문',size,[wall(-A,-gw,-.4,Y+.4),wall(gw,A,-.4,Y+.4),wall(-gw,gw,gh,Y+.4),roof,...[-1,1].map(s=>boxHull(s*gw-.12,s*gw+.12,A-4.6,A,0,gh))]);
+  pg('open','탑 한 면 · 트인 층',size,[floor,...posts(-.2,Y+.4),roof,...rail(I+.06,I,gaps),...rail(A-.1,A,[])]);
+  pg('cap','탑 꼭대기 지붕',[56,56,26],[clean([[28,16.2],[1.6,25.2]].map(([r,y])=>[[-r,y,-r],[r,y,-r],[r,y,r],[-r,y,r]]))]);
+  pg('post','심주',[5.2,5.2,H],[roundHull(0,0,[[heartPost.r*1.1,-.1],[heartPost.r*1.1,H+.02]],10)]);
+  {const {half:w,run:l,rise:f}=stair,z=l/2;pg('stair','탑 안 계단',[4,l,f+1],[clean([[[-w,-.5,-z],[w,-.5,-z],[w,f-.5,z],[-w,f-.5,z]],[[-w,0,-z],[w,0,-z],[w,f,z],[-w,f,z]]])]);}
+  pg('landing','탑 안 계단참',[4.4,4.4,.5],[boxHull(-landing.half,landing.half,-landing.half,landing.half,-.45,0)]);pg('boards','탑 안 마루',[10,10,.6],[boxHull(-boards.half,boards.half,-boards.half,boards.half,-.6,0)]);
+  for(const [id,name,h] of [['stupa-a','부도',2.9],['stupa-b','작은 부도',2.4],['stupa-c','무너진 부도',1.5]])rows['act4-'+id]=[name,id,[1.7,1.7,h],'stone',[roundHull(0,0,[[.86,-.1],[.66,h*.75],[.3,h]],8)],{search:'부도 돌탑 망해탑'}];
+  for(const [id,name,sz,solid,hulls] of [['wait-bed-a','깔린 이부자리',[2.4,2.2,.5],null,null],['wait-bed-b','붉은 이부자리',[2.4,2.2,.5],null,null],['wait-bed-c','개어 둔 이부자리',[2.4,2.2,.6],null,null],['wait-screen','가림막',[3.5,.5,1.9],'wood',[boxHull(-1.7,1.75,-.06,.36,0,1.85)]],['names-wall','이름 벽',[6,1.3,4.2],'wood',[boxHull(-2.85,2.85,-.14,.14,0,4.2)]],['names-wall-b','빈 데가 많은 이름 벽',[6,1.3,4.2],'wood',[boxHull(-2.85,2.85,-.14,.14,0,4.2)]],['slung-boat','매달린 배',[2.4,7,1.2],'wood',[boxHull(-1.1,1.1,-3.3,3.3,0,.8)]]])rows['act4-'+id]=[name,id,sz,solid,hulls,{search:name+' 망해탑'}];
+  rows['act4-court-lamp']=['돌등','court-lamp',[1.6,1.6,4],'stone',[roundHull(0,0,[[.8,-.1],[.8,.4]],8),roundHull(0,0,[[.3,.4],[.3,2.2]],6),roundHull(0,0,[[.6,2.2],[.75,3.3],[.2,3.9]],8)],{search:'석등 돌등 망해탑'}];}
 
 // 4막 · the coast: rows of strand.mjs.
 {const four=(id,name,solid,material,hulls,o={},model=id)=>rows['act4-'+id]=[name,model,solid,material,hulls,{search:'바다 포구 갯가 '+name,...o}],{half:W,length:L}=wharf;
