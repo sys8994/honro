@@ -11,6 +11,7 @@ import {board,log,rope,raise,Model} from '../rebirth/act1/spans.mjs';
 import {objects,decks,height,random,smooth} from './land.mjs';
 import {surface,normalAt,fallingWater} from './land-surface.mjs';
 import {groves} from './land-groves.mjs';
+import {createThreads} from '../rebirth/act1/threads.mjs';
 import {sculptPass} from '../rebirth/m1/pass-models.mjs';
 
 let catalogue;
@@ -91,8 +92,8 @@ function sacredTree(scene,binder,wood,look){
 // The support and visual deck read the same dimensions. The posts break free
 // on opposite sides, with one handrail trailing down under the crossing.
 function spans(scene,kit){
-  const model=new Model();
   for(const [i,d] of decks.entries()){
+    const model=new Model();
     const {x,z,y,w,l}=d,dir=i===0?-1:1,at=(a,b,h)=>[x+a,y+h,z+(b-l*.5)*dir],pier=i===2;
     for(const side of [-1,1]){
       const foot=side*(w*.5-.12);
@@ -108,12 +109,56 @@ function spans(scene,kit){
       const t=(j+.5)*step,broken=!pier&&(j===n-1||j===n-3),u=w*.5+.06*random(i,j,6);
       board(model,at(-u,t,-.05),at(broken?u*.62:u,t+.013*random(i,j,8),-.055),[0,1,0],j+i*80,{half:step*.48,torn:broken});
     }
+    scene.add(raise(model,kit.binder,pier?'잔교':'끊어진 나무다리').group);
   }
-  const group=raise(model,kit.binder,'끊어진 나무다리와 잔교').group;
-  scene.add(group);
   for(const [x,z,yaw,kind,y] of [[13,115,.23,'boat_v1',0],[29,119,-.54,'boat_v1',.03],[32,106,-.32,'net_rack',height(32,106)]]){
     const actor=kit.body(kind);actor.position.set(x,y,z);actor.rotation.y=yaw;scene.add(actor);
   }
+}
+
+// The ferryman's ledger, the houses and the receiving altars are joined
+// to places in the world. A return after release finds the threads gone.
+function threads(scene,wood){
+  const at=(x,z,h)=>[x,z,height(x,z)+h];
+  const eave=(x,u)=>{
+    const o=objects.find(p=>p.x===x&&/^(shed|hut)/.test(p.kind)),c=Math.cos(o.yaw),s=Math.sin(o.yaw);
+    const a=u*1.62,b=1.92-.16*u*u;
+    return [o.x+(a*c+b*s)*o.size,o.z+(-a*s+b*c)*o.size,o.y+(2.08-.05*u*u)*o.size];
+  };
+  const figures=new Map(wood.limbs.map(s=>[s.name,s.at]));
+  const limb=(name,n)=>{
+    const [x,y,z,r]=figures.get('low-'+name)[n];
+    return [-125+x,-171+z,height(-125,-171)+y-.47*r];
+  };
+  const sets=[];
+  function tie(x,z,release,strings){
+    const rows=strings.map(([a,b,sag=.4],i)=>({a,b,sag,knots:[.12,.54,.92],bells:i%2?[.26,.58]:[.18,.84]}));
+    const cord=createThreads(rows,{radius:.011});
+    scene.add(cord.mesh);sets.push({x,z,release,cord});
+  }
+  tie(13,87,5,[[eave(13,-.91),eave(13,.91),.18],[eave(13,.68),at(17,90,.07),.12]]);
+  tie(127,43,5,[
+    [eave(107,-.84),at(125.4,30,3.1),.59],[at(132.6,30,3.1),eave(149,.74),.74],
+    [eave(149,.72),eave(151,-.58),.34],[eave(107,.24),eave(107,.92),.15],
+  ]);
+  tie(-54,-92,10,[
+    [eave(-68,-.61),eave(-51,.1),.94],[eave(-57,-.5),eave(-68,.9),.69],
+    [eave(-51,.94),eave(-37,.7),.8],[eave(-37,-.73),eave(-60,-.83),.66],
+    [eave(-60,.91),eave(-68,-.78),.9],
+  ]);
+  tie(-125,-168,10,[
+    [limb('s',4),at(-130,-157,.07)],[limb('sw',3),at(-130,-157,.1)],
+    [limb('se',5),at(-110,-157,.07)],[limb('e',4),at(-110,-157,.07)],
+    [limb('w',3),at(-140,-160,2.5),1],[limb('s',3),at(-132,-144,1.22),1],
+    [limb('se',2),at(-107,-152,1.37),1.31],[limb('ne',2),at(-116,-173,1.64),.8],
+    [limb('w',2),at(-137,-158,1.57),1.55],[limb('s',5),limb('se',3),.93],
+  ]);
+  return (view,progress)=>{
+    for(const {x,z,release,cord} of sets){
+      cord.mesh.visible=progress<release&&(view.position.x-x)**2+(view.position.z-z)**2<70**2;
+      if(cord.mesh.visible&&view.fov)cord.update(view,innerHeight);
+    }
+  };
 }
 
 export async function landscape(scene){
@@ -122,12 +167,13 @@ export async function landscape(scene){
   const town=homes(scene,kit),yards=inn(scene,tavern,lamps,look),tree=sacredTree(scene,kit.binder,ginkgo,look);
   const woods=groves(scene,kit.models),falls=fallingWater(scene,look);
   surface(scene,art);spans(scene,kit);
+  const cords=threads(scene,ginkgo);
   const fallback={position:new T.Vector3()};
   return {update(time,player,progress,openFalls=false,camera){
     fallback.position.copy(player);
     const view=camera??fallback,eye=view.position;
     const reach=Math.min(185,scene.fog?.far??(scene.fog?.density?2.15/scene.fog.density:170));
     woods(eye,camera,reach);town(eye);yards(time,eye);
-    tree(time,view,progress);falls(time,openFalls,eye,sun);
+    cords(view,progress);tree(time,view,progress);falls(time,openFalls,eye,sun);
   }};
 }

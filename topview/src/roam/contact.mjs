@@ -1,5 +1,5 @@
 import {height,inside,obstacles,waterLevel,support,deck} from './land.mjs';
-import {clamp,heroes,polar} from './atlas.mjs';
+import {heroes,polar} from './atlas.mjs';
 import {launchOrigin} from './cast-origin.mjs';
 import {integrateWorld} from '../inverse-ballistics.mjs';
 
@@ -90,8 +90,8 @@ export function advance(b,hittable){
     }
     Object.assign(b,{x,y,z});
     if(!hit&&!water&&b.bounces>0){
-      let nx=o&&!o.thickness?x-o.x:height(x-.12,z)-height(x+.12,z);
-      let nz=o&&!o.thickness?z-o.z:height(x,z-.12)-height(x,z+.12);
+      let nx=o?.thickness?0:o?x-o.x:height(x-.12,z)-height(x+.12,z);
+      let nz=o?.thickness?0:o?z-o.z:height(x,z-.12)-height(x,z+.12);
       let ny=o&&!o.thickness?0:.24;
       const n=Math.hypot(nx,ny,nz)||1;nx/=n;ny/=n;nz/=n;
       const d=2*(nx*b.vx+ny*b.vy+nz*b.vz);

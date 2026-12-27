@@ -5,6 +5,7 @@ import {THREE} from '../../characters/world-api.mjs';
 import {loadWorldActors} from '../world3d-actors.mjs';
 import {playable} from '../character-motion.mjs';
 import {seoloAimWeight,seoloDrawPhase,seoloDrawPose} from '../seolo-launch.mjs';
+import {applySeoloFootContact} from '../seolo-foot-contact.mjs';
 import {hwigyeomAimPose,hwigyeomReturnPhase} from '../hwigyeom-motion.mjs';
 import {setBladeGlow} from '../hwigyeom-blade.mjs';
 import {staffCastOrigin,staffReach} from '../caster-motion.mjs';
@@ -12,11 +13,13 @@ import {speechOf} from '../human-face.mjs';
 import {rebirthCast} from '../rebirth/people.mjs';
 import {BeastBreath} from '../rebirth/m1/beasts.mjs';
 import {Regard} from '../rebirth/act1/regard.mjs';
-import {folk,poseFolk} from '../rebirth/act1/folk.mjs';
+import {folk,handsAt,poseFolk} from '../rebirth/act1/folk.mjs';
+import {createPatient} from '../rebirth/act1/patient.mjs';
+import {CARRIED} from '../litter-haul.mjs';
 import {bowOrigin} from './cast-origin.mjs';
 
 const base=new URL('../../',import.meta.url);
-const first=[...playable,'jumo','hound','stag','stag_lord','boar','crow'];
+const first=['seolo','jumo','woodcutter','hound','stag','stag_lord'];
 const skills={seolo:'A01',damheo:'M01',hwigyeom:'S09',sodan:'O01'};
 const {clamp,smoothstep,lerp}=THREE.MathUtils;
 const lerpPoint=p=>new THREE.Vector3(p.x,p.y,p.z);
@@ -130,6 +133,52 @@ function settle(e,phase,geometry){
   e.root.position.y+=dy*e.root.scale.y*(dy<0?smoothstep(phase,0,.35):1);
 }
 
+// The original draw and cast clips are planted. Keep those clips from the
+// pelvis up, including weapon contact. Sample the same character's actual
+// gait on the legs, in the direction of travel. A backward step plays the
+// cycle in reverse, so it never turns the knees away from the torso.
+const axis=new THREE.Vector3(),rot=new THREE.Quaternion(),correction=new THREE.Quaternion();
+function gaitTracks(e,clip){
+  const pelvis=e.rig.getObjectByName('pelvis');
+  const sample=name=>clip.tracks.find(track=>track.name===name+'.quaternion').createInterpolant();
+  const legs=[];
+  for(const side of ['l','r'])for(const part of ['thigh','calf','foot','ball']){
+    const name=part+'_'+side;
+    legs.push({node:e.rig.getObjectByName(name),hip:part==='thigh',track:sample(name)});
+  }
+  return {pelvis,hips:sample('pelvis'),legs};
+}
+function strideDuringCast(e,u,dt,travel,authored,time,support){
+  const moving=(u.action==='aim'||u.action==='shoot')&&u.speed>.15&&u.grounded!==false;
+  if(!moving&&!e.stepWeight)return;
+  e.stepWeight=clamp((e.stepWeight??0)+(moving?1:-1)*dt*7,0,1);
+  if(!e.stepWeight)return;
+  if(moving)e.stepRun=authored.run&&u.speed>authored.run.enterMps;
+  const running=e.stepRun;
+  const clip=e.model.clips.get(running?'Run':'Walk'),cycle=running?authored.run:authored;
+  const key=running?'castRun':'castWalk';
+  const {pelvis,hips,legs}=e[key]??=gaitTracks(e,clip);
+  const delta=u.yaw-(u.face??u.yaw),direction=Math.cos(delta)<0?-1:1;
+  const turn=Math.atan2(Math.sin(delta)*direction,Math.abs(Math.cos(delta)));
+  const yaw=e.stepYaw??0;
+  e.stepYaw=yaw+clamp(clamp(turn,-.92,.92)-yaw,-dt*12,dt*12);
+  e.stepPhase=THREE.MathUtils.euclideanModulo((e.stepPhase??e.stride.walkPhase??0)+direction*travel/cycle.strideM,1);
+  const at=e.stepPhase*clip.duration;
+  axis.set(0,1,0).applyQuaternion(pelvis.parent.getWorldQuaternion(rot).invert());
+  correction.copy(pelvis.quaternion).invert()
+    .multiply(rot.setFromAxisAngle(axis,e.stepYaw)).multiply(rot.fromArray(hips.evaluate(at)));
+  for(const {node,hip,track} of legs){
+    rot.fromArray(track.evaluate(at));
+    if(hip)rot.premultiply(correction);
+    node.quaternion.slerp(rot,e.stepWeight);
+  }
+  // The pelvis already bears this frame's load. Refit the changed legs to
+  // the same support at the same instant, keeping the cast sockets fixed.
+  const lower=e.castContact??={root:e.root,rig:e.rig,motionPose:{transition:true}};
+  lower.seoloFoot=e.seoloFoot;
+  applySeoloFootContact(lower,{clip:clip.name,phase:e.stepPhase,footContact:true},authored,time,support);
+}
+
 function animate(actors,e,u,time,camera,travel,support,screenHeight){
   const {action,kind,lookAt}=u,dt=Math.min(.15,e.elapsed);
   const hero=playable.has(kind),def=actors.manifest[kind];
@@ -145,6 +194,7 @@ function animate(actors,e,u,time,camera,travel,support,screenHeight){
   if(line!==e.line){e.line=line;e.saidAt=time;}
   if(line||lookAt)layers.face={target:lookAt,speech:speechOf(line),spokenAt:e.saidAt};
   actors.setPose(e,pose,time,layers);
+  if(hero)strideDuringCast(e,u,dt,travel,def.locomotion,time,support);
 
   if(e.humanFace)e.humanFace.detail(camera,screenHeight);
   if(e.signature){
@@ -167,21 +217,83 @@ function animate(actors,e,u,time,camera,travel,support,screenHeight){
   e.prior=action;
 }
 
-export async function createCast(scene,height){
-  const library=await loadWorldActors(base,{finish:true},first,new Set(Object.keys(rebirthCast)));
+// Both frames in act1/rites run along local +Z. The two people stand on
+// different ground. Pitch the poles between them, then put all four hands
+// on the actual poles, even if one bearer is outside the camera frustum.
+function bearers(actors,height){
+  let load;
+  function haul(object,t,time){
+    const wounded=t.asset==='field_stretcher';
+    if(wounded){
+      const model=actors.models.get(CARRIED);
+      if(model){
+        if(!object.userData.patient){
+          object.userData.patient=createPatient(model);
+          object.add(object.userData.patient);
+        }
+        object.userData.patient.userData.breathe(time);
+      }else actors.requestMissing(CARRIED);
+    }
+    const sign=wounded?-1:1,span=wounded?1.42:1.60;
+    object.rotation.set(0,sign*Math.PI/2,0,'YXZ');
+    if(t.key!=='escort')return;
+    const front=height(t.x+sign*span,t.z),rear=height(t.x-sign*span,t.z);
+    const y=wounded?.31:.34,x=wounded?.413:.466;
+    const pitch=Math.atan2(rear-front,2*span);
+    object.rotation.x=pitch;
+    object.position.y=(front+rear)*.5+.94-y*Math.cos(pitch)+.013*Math.sin(time*8);
+    object.position.x=t.x-sign*y*Math.sin(pitch);
+    object.updateMatrix();
+    load={object,x,y,span};
+  }
+  const left=new THREE.Vector3(),right=new THREE.Vector3();
+  function hold(){
+    if(!load)return;
+    const {object,x,y,span}=load;
+    for(const id of ['localfront','localrear']){
+      const actor=actors.entries.get(id);
+      if(!actor?.root.visible)continue;
+      const z=id==='localfront'?span:-span;
+      handsAt(actor,left.set(x,y+.052,z).applyMatrix4(object.matrix),right.set(-x,y+.052,z).applyMatrix4(object.matrix));
+    }
+    load=null;
+  }
+  return {haul,hold};
+}
+
+// Keep the title independent of future party members' motion packs. A
+// restored game waits for the whole visible cast and unlocked heroes. Loads
+// requested by a new arrival share the library's pending request.
+export async function createCast(scene,height,initialKinds=[]){
+  const ready=new Set([...first,...initialKinds]);
+  if(ready.has('nowi'))ready.add(CARRIED);
+  const library=await loadWorldActors(base,{finish:true},[...ready],new Set(Object.keys(rebirthCast)));
   const group=new THREE.Group();
   group.name='동행과 길 위의 사람들';
   scene.add(group);
   const actors=library.create(group);
+  const {haul,hold}=bearers(actors,height);
   actors.beastBreath=new BeastBreath(group);
   const frustum=new THREE.Frustum(),view=new THREE.Matrix4(),bounds=new THREE.Sphere();
   const support=height&&(function surface(x,z,ceiling){
     const y=height(x,z);
     return y<=ceiling?{z:y,landable:true}:null;
   });
-  let frame=0;
+  let frame=0,disposed=false;
+  const later=['damheo','boar','crow','yeonsil','hwigyeom','sodan',CARRIED];
+  function prefetch(){
+    if(disposed)return;
+    while(later.length&&library.models.has(later[0]))later.shift();
+    if(!later.length)return;
+    const next=()=>{
+      if(!disposed)library.ensure(later.shift()).then(prefetch,prefetch);
+    };
+    if(globalThis.requestIdleCallback)requestIdleCallback(next,{timeout:2000});
+    else setTimeout(next,250);
+  }
   function update(entities,dt,time,camera){
     ++frame;
+    if(frame===1)prefetch();
     const screenHeight=globalThis.innerHeight??720;
     camera.updateMatrixWorld();
     frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
@@ -221,7 +333,10 @@ export async function createCast(scene,height){
       if(e.signature?.thread?.mesh)e.signature.thread.mesh.visible=false;
       if(e.hidden>2)actors.remove(id,e);
     }
+    hold();
     actors.beastBreath.update(time,screenHeight);
   }
-  return {update,prepare:kinds=>Promise.all(kinds.map(library.ensure)),dispose(){actors.dispose();group.removeFromParent();}};
+  return {update,haul,entry:id=>actors.entries.get(id),prepare:kinds=>Promise.all(kinds.map(library.ensure)),dispose(){
+    disposed=true;actors.dispose();group.removeFromParent();
+  }};
 }

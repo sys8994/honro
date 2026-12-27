@@ -1,7 +1,7 @@
 import {THREE as T} from '../../characters/world-api.mjs';
 import {grassMaterial,grassPatch} from '../rebirth/grass.mjs';
 import {dressMaterial} from '../rebirth/props.mjs';
-import {objects,height,road,noise,random,smooth} from './land.mjs';
+import {objects,rites,height,road,noise,random,smooth} from './land.mjs';
 import {normalAt} from './land-surface.mjs';
 
 const up=new T.Vector3(0,1,0),normal=new T.Vector3(),q=new T.Quaternion(),tilt=new T.Quaternion();
@@ -55,7 +55,7 @@ function stream(scene,name,levels,capacity,shadow){
 
 function patch(i,j,library){
   const rnd=k=>random(i,j,k),x=(i+rnd(33))*.82,z=(j+rnd(37))*.82,y=height(x,z);
-  if(y<-.13)return;
+  if(y<-.13||rites.some(o=>(x-o.x)**2+(z-o.z)**2<2.35**2))return;
   const r=road(x,z),shallow=y<.44;
   if(r<1.14&&rnd(1)<.88)return;
   const slope=normalAt(x,z,normal).y;

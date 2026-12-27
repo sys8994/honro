@@ -1,14 +1,16 @@
+import {localTask,newWatch,visit,homecoming,awaken} from './watch.mjs';
 import {heroes,sites,bands,bearing,dist,clamp,level,polar} from './atlas.mjs';
 import {waterLevel,inside} from './land.mjs';
 import {STEP,clear,walk} from './contact.mjs';
-import {advanceStory,bystanders,finds,fires,interact,newQuest,sceneId,spot,tasks} from './events.mjs';
+import {advanceStory,bystanders,finds,fires,interact,newQuest,spot,tasks} from './events.mjs';
 import {enemy,pursue,incoming,fire,missiles} from './combat.mjs';
 import {chapters,camps,secrets,ending} from './tale.mjs';
 
 export const SAVE='honro:realtime-act1:v1';
 export const relics=[
   ['쇠촉','모든 포격의 위력이 15% 오른다.'],['누비 덧옷','받는 피해가 32% 줄어든다.'],
-  ['솔잎 향낭','기력이 두 배로 빨리 찬다.'],['바람신','걸음과 도약이 가벼워진다.']
+  ['솔잎 향낭','기력이 두 배로 빨리 찬다.'],['바람신','걸음과 도약이 가벼워진다.'],
+  ['야경꾼의 팔찌','포격이 적에게 닿을 때마다 체력을 9 회복한다.']
 ];
 export function readSave(storage){
   for(const key of [SAVE,SAVE+':previous']){
@@ -35,6 +37,7 @@ const inRange=(a,b,r)=>dist(a,b)<=r&&Math.abs(a.y-b.y)<3&&clear(a,b);
 export class Journey {
   constructor({record,storage,emit=()=>{}}={}){
     const s=this.s=record??fresh();
+    s.watch??=newWatch();
     this.storage=storage;this.emit=emit;this.rounds=[];this.zones=[];
     if(!record){
       bands.forEach((group,i)=>group.forEach(([x,z,k,l],j)=>this.spawn(i+'-'+j,spot(i,x,z),k,l)));
@@ -63,8 +66,11 @@ export class Journey {
     const s=this.s,p=s.p;
     this.near=s.enemies.filter(e=>!(e.dead&&e.age>1)&&dist(e,p)<39&&
       (s.progress||s.quest.flags[0]||!e.id.startsWith('0-')));
-    this.targets=tasks(s).sort((a,b)=>dist(p,a)-dist(p,b));
-    this.goal=this.targets[0];
+    const byRange=(a,b)=>dist(p,a)-dist(p,b);
+    const main=tasks(s).sort(byRange),extra=localTask(s).sort(byRange);
+    this.targets=[...main,...extra];
+    this.goal=main[0]??extra[0];
+    this.local=extra[0];
     this.site=sites.reduce((a,b)=>dist(a,p)<dist(b,p)?a:b);
   }
   prompt(){
@@ -72,14 +78,19 @@ export class Journey {
     for(const t of this.targets)if(!['shot','escort'].includes(t.key)&&
        (t.key!=='thread'||s.quest.route>=30)&&inRange(p,t,3.25))return t;
     const i=this.site.id;
-    if(inRange(p,fires[i],2.9))return {...fires[i],index:i,key:'camp',label:'불가에서 쉬기'};
+    if((s.time>3||s.progress||s.quest.started)&&inRange(p,fires[i],2.9))return {...fires[i],index:i,key:'camp',label:'불가에서 쉬기'};
     for(let n=0;n<finds.length;n++)if(!s.found.includes(n)&&inRange(p,finds[n],2.75))
       return {...finds[n],index:n,key:'find',label:'흔적 살피기'};
   }
   use(){
     if(this.paused)return;
     const t=this.prompt();
-    if(t){this.cancel();interact(this,t);this.refresh();}
+    if(t){
+      this.cancel();
+      if(t.key==='rite'||t.key==='homecoming')awaken(this,t);
+      else interact(this,t);
+      this.refresh();
+    }
     else if(this.goal?.key==='shot')this.note('마우스 왼쪽을 누른 채 겨누고 놓기');
   }
   gain(amount){
@@ -138,6 +149,8 @@ export class Journey {
     const d=this.s.dialogue;
     if(!d)return;
     const {part,i,line}=d;
+    if(part==='rite')return visit[i][line];
+    if(part==='homecoming')return homecoming[line];
     return (part==='find'?secrets[i].scene:part==='camp'?camps[i]:part==='ending'?ending:chapters[i][part])[line];
   }
   next(skip=false){
@@ -163,7 +176,7 @@ export class Journey {
     if(i>=10)return;
     this.hush();this.gain(38);
     s.progress++;s.quest=newQuest();this.heal();
-    if(i===0){s.items.push(0);if(s.gear<0)s.gear=0;}
+    if(i===0&&!s.items.includes(0)){s.items.push(0);if(s.gear<0)s.gear=0;}
     this.reward=({0:'쇠촉을 얻었다',1:'담허가 동행한다',5:'휘겸이 동행한다',8:'소단과 함께 진을 지킬 수 있다'})[i];
     this.say('finish',i);this.refresh();this.save();
   }
@@ -186,9 +199,9 @@ export class Journey {
     this.refresh();this.save();
   }
   defeat(reason){this.loss=reason;this.cancel();}
-  retry(){
+  retry(recover=false){
     const s=this.s;
-    delete this.loss;s.falls++;this.heal();
+    delete this.loss;if(!recover)s.falls++;this.heal();
     if(s.progress===9){
       s.quest=newQuest();s.enemies=s.enemies.filter(e=>!e.wave);
     }
@@ -207,8 +220,17 @@ export class Journey {
     const gather=d||this.camp!=null||dist(p,fires[this.site.id])<5;
     if(gather){
       for(let i=0;i<others;i++)if(i!==s.active&&!people.some(u=>u.kind===heroes[i].kind)){
-        const pos=polar(p,p.yaw+(i-1.5)*.95,2.3);
-        const place=spot(this.site.id,pos.x-this.site.x,pos.z-this.site.z);
+        // Near a rock or a wall, free ground can be the very same point for
+        // two travellers. Keep the opening between speakers clear.
+        let place,score=-Infinity;
+        for(let k=0;k<9;k++){
+          const pos=polar(p,p.yaw+(i-1.5)*.95+k*1.75,2.3);
+          const next=spot(this.site.id,pos.x-this.site.x,pos.z-this.site.z);
+          const space=people.reduce((r,u)=>Math.min(r,dist(next,u)),1.1);
+          const merit=space-Math.abs(next.y-p.y)*.22-(clear(p,next)?0:1);
+          if(merit>score){place=next;score=merit;}
+          if(score>.88)break;
+        }
         people.push({...place,id:'party'+i,name:heroes[i].name,kind:heroes[i].kind,yaw:bearing(place,p),action:'idle',speed:0});
       }
     }

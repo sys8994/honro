@@ -2,6 +2,12 @@
 import {sites} from './atlas.mjs';
 
 export const waterLevel=0, radius=224;
+// Clear floor in front of each wayside rite, measured from the road.
+export const rites=[
+  {x:-152,z:22,name:'솔숲의 당집'},
+  {x:-24,z:11,name:'여울의 돌무덤'},
+  {x:61,z:-17,name:'잊힌 종각'},
+];
 const size=radius*2+1, n=size*size;
 const ground=new Float32Array(n),side=new Float32Array(n),tracks=new Float32Array(n).fill(50);
 const clip=t=>Math.max(0,Math.min(1,t));
@@ -31,8 +37,8 @@ const roads=[
    hub(5),[10,-109,15],[-18,-103,12],hub(6),[-91,-68,13],hub(7),[-136,-81,20],[-124,-118,24],hub(8),hub(9)],
   [hub(0),[-161,100,12],[-156,51,8],[-142,17,13],[-151,-20,17],hub(7)],
   [hub(1),[-61,27,2],[-29,8,1.1],[15,-3,3.9],[61,-12,4],[95,-34,2],hub(4)],
-  [hub(6),[-37,-68,10],[-22,-37,6],[-29,8,1.1],[-9,50,2],hub(2)],
-  [hub(5),[49,-144,21],[22,-168,26],[-11,-164,30],hub(9)],
+  [hub(6),[-37,-68,10],[-22,-37,6],[-29,8,1.1],[-9,50,2],[20,81,1.3],hub(2)],
+  [hub(5),[47,-148,21.4],[22,-168,26],[-11,-164,30],hub(9)],
 ];
 const bed=new Float32Array(n),weight=new Float32Array(n);
 for(const line of roads)for(let k=1;k<line.length;k++){
@@ -119,6 +125,9 @@ terrace(-161,130,9,13);
 terrace(129,30,6);
 terrace(-125,-171,4);
 terrace(138,-77,.77,.15);
+terrace(-154,22,3.5);
+terrace(-22,13,3.35);
+terrace(61,-19,3.65);
 export const obstacles=[];
 export const objects=[];
 function put(kind,x,z,size=1,yaw=0,r=0,h=1,dy=0){
@@ -164,15 +173,48 @@ for(const row of [
   ['pass_cairn_v1',-132,-144,1.4,1.3,.62,1],['pass_cairn_v2',-107,-152,2,.1,.57,.8],
   ['stone_lantern',-116,-173,1.2,.24,.26,1.4],['stone_lantern',-137,-158,1.2,-.38,.26,1.4],
   ['jar_stand',16,83,1,.32,.78,1],['boat_v2',6,97,1.2,1.51,.84,.8],
-  ['wood_rick_v2',111,43,1.54,1.31,.68,.75],['hut_v2',111,51,1.25,.84,2.6,3.41],
+  ['wood_rick_v2',111,43,1.54,1.31,.68,.75],['hut_v2',107,48,1.25,.84,2.6,3.41],
   ['shed_v2',149,42,1.37,-1.25,2.38,3],['hut_v1',151,48,1.42,-1.41,2.55,3.4],
   ['persimmon_v2',-53,-103,1.3,.8,.21,3.8],['wash_line',-44,-104,1,-.32,0,2],
-  ['meal_deck',-46,-106,1.2,.38,.87,.69],['shed_v3',-61,-109,1.3,.64,2.46,3],
+  ['meal_deck',-46,-106,1.2,.38,.87,.69],['shed_v3',-57,-111,1.3,.64,2.46,3],
   ['jige_load',-69,-102,1.23,.2,.4,1.3],['jar_stand',-40,-86,1.3,1.2,.74,1.0],
   ['rick',-34,-79,1.18,.26,1.22,2.6],['scarecrow_v1',-39,-71,1.11,-.51,.14,1.7],
   ['cart_wreck',100,48,1.25,.46,1.3,1.5],['fire_ring',-76,-181,1,.14],
   ['jangseung_v1',-158.4,-46.3,1,2.76,.21,2],['spirit_cairn',-46.3,-174.3,1.45,1.3,.5,1.2],
 ])put(...row);
+// Offerings face the logging road, the four-way crossing and the headwaters.
+// Each has a clear approach from the trail and a different silhouette at dusk.
+for(const row of [
+  ['dangjip',-155.6,22,1.32,1.57,1.3,2.5],
+  ['offering_altar',-153.33,22,1.13,1.57,.51,.45],
+  ['stone_lantern',-152.66,23.79,1.09,1.41,.29,1.44],
+  ['stone_lantern',-152.8,20.35,.9,1.7,.29,1.44],
+  ['jangseung_v4',-150.8,19.42,1.3,1.73,.21,2],
+  ['maple_v1',-157.6,19.9,1.37,.8,.23,5,-.13],
+  ['pine_v4',-155.5,25.38,1.46,.69,.23,5,-.13],
+
+  ['spirit_cairn',-22.56,12.4,2.59,-2.22,.41,.81],
+  ['seonang_cairn',-21.17,10.82,1.5,-2.05,.42,.81],
+  ['pass_cairn_v1',-24.23,13.56,1.19,-2.42,.62,1.07],
+  ['pass_cairn_v2',-25.21,14.29,.78,-2.11,.66,.91],
+  ['candle',-23.27,11.35,1.12,-2.32],['candle',-23.61,11.64,.67,-2.42],
+  ['manjang_v1',-22.19,14.6,1.15,-2.26,.08,4.1],
+  ['manjang_v3',-20.47,12.39,.88,-2.64,.08,4.1],
+  ['pine_v5',-19.11,15.62,1.72,-2.67,.23,5,-.13],
+
+  ['ruin_gate',61,-20,1.68,0],['bell_rack',61,-19,2.15,0,0],
+  ['deadfall',57.1,-16.5,1.2,.4,.42,.76],
+  ['cut_log',57.9,-16.77,.85,.56,.24,.44],['cut_log',58.4,-16.9,.75,.52,.21,.44],
+  ['stone_lantern',63.28,-17.42,1.18,-.31,.29,1.44],
+  ['pine_v3',58.75,-21.36,1.8,.36,.23,5,-.13],
+  ['pine_v1',65.7,-19.83,1.64,-.31,.23,5,-.13],
+])put(...row);
+for(const k of [-1,1])obstacles.push(
+  {x:61+k*3.1,z:-20,r:.36,h:3.95},
+  {x:61+k*1.24,z:-19,r:.17,h:2.19},
+);
+obstacles.push({x:61,z:-19,r:.77,h:2.13});
+
 // Only a few saplings root in the rock faces above the pass.
 const fixed=objects.slice();
 for(let i=0;i<116;i++)for(let j=0;j<116;j++){

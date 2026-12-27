@@ -122,7 +122,6 @@ export function surface(scene,art){
   for(const [name,data,n] of [['position',p,3],['normal',waterNormal,3],['terrainField',fields,4],['waterCurrent',current,2],['waterVelocity',velocity,2],['waterShore',shore,1],['waterImpact',impact,1]])attr(g,name,data,n);
   g.setIndex(wet);
   const water=waterMaterial(null,[[138,-75,1.1,3.7],[142,-75,.95,2.6],[134,-75,.9,2.6]],{shallow:[.055,.104,.10],deep:[.009,.043,.047],open:.65});
-  water.blending=T.NormalBlending;
   mesh(scene,g,water,'서낭나루와 여울').renderOrder=3;
   hillsBeyond(scene);
 
@@ -146,24 +145,45 @@ function hillsBeyond(scene){
 }
 
 export function fallingWater(scene,look){
-  // Subdivide the curtain at the opening so that the ritual draws the entire
-  // water column aside in front of the binding post.
-  const rows=[];
-  for(const [u,v] of [[0,3.6],[3.6,10.8],[10.8,14.4]]){
-    const uv=[u,0,u,29,v,0,v,0,u,29,v,29],curtain=[];
-    for(let i=0;i<uv.length;i+=2){
-      const x=uv[i]+130.8,y=29-uv[i+1];
-      curtain.push(x,y,-84.4+9*smooth(0,15,uv[i+1]));
+  // Each stream is measured from its outer edge towards the middle.
+  // Divert only the lower part so the water keeps running above the gap.
+  const sheets=[];
+  for(const side of [-1,1]){
+    const rows=[];
+    for(const [u,v] of [[0,4.1],[4.1,7.4]])for(const [a,b] of [[0,1.6],[1.6,6],[6,18],[18,29]]){
+      const uv=[u,a,u,b,v,a,v,a,u,b,v,b],curtain=[];
+      for(let i=0;i<uv.length;i+=2){
+        const x=138+side*(7.28-uv[i]),y=29-uv[i+1];
+        curtain.push(x,y,-83.4+8.1*smooth(-.3,5,uv[i+1]));
+      }
+      rows.push({auto:true,stream:'폭포 틈',curtain,uv,ritualWindow:u===4.1&&a===18,impacts:[{flow:[0,1],width:v-u}]});
     }
-    rows.push({auto:true,stream:'폭포 틈',curtain,uv,ritualWindow:u===3.6,impacts:[{flow:[0,1],width:v-u}]});
+    const falls=createFalls(rows,look);scene.add(falls.group);
+    // On this 29 m drop the water begins turning much higher than the
+    // original cave lip. It continues accelerating around the opening.
+    const film=falls.group.children.find(o=>o.name==='falls sheets').material;
+    const prepare=film.onBeforeCompile;
+    film.customProgramCacheKey=()=>'roam-falls';
+    film.onBeforeCompile=shader=>{
+      prepare(shader);
+      shader.fragmentShader=shader.fragmentShader
+        .replace('rbGap.z-1.5,rbGap.z+.5,s','rbGap.z-7.,rbGap.z+3.,s+ragged*.75');
+    };
+    // As the current parts, the spray at its former centre dies away.
+    const mist=falls.group.children.find(o=>o.name==='falls mist').material;
+    const retreat=mist.uniforms.retreat={value:0};
+    mist.vertexShader='uniform float retreat;\n'+mist.vertexShader
+      .replace('vCard=position.xy;', 'fade*=mix(.65,.07+.32*smoothstep(2.,5.,abs(at.x-138.)),retreat);vCard=position.xy;');
+    sheets.push({falls,retreat});
   }
-  const falls=createFalls(rows,look);scene.add(falls.group);
-  falls.group.traverse(o=>{if(o.material)o.material.blending=T.NormalBlending;});
   let part=0,last=0;
   return (now,open,eye,sun)=>{
-    falls.light(sun.color,sun.intensity,look.fog.sunDir.value);
-    falls.group.visible=(eye.x-138)**2+(eye.z+78)**2<190**2;
     part+=Math.sign(Number(open)-part)*Math.min(Math.abs(Number(open)-part),Math.max(0,now-last)*2.2);
-    falls.part(part);last=now;
+    for(const {falls,retreat} of sheets){
+      falls.group.visible=(eye.x-138)**2+(eye.z+78)**2<190**2;
+      falls.light(sun.color,sun.intensity,look.fog.sunDir.value);
+      falls.part(part);retreat.value=part;
+    }
+    last=now;
   };
 }

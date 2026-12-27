@@ -1,0 +1,52 @@
+<!doctype html><html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#101817">
+<link rel="icon" href="data:,">
+<title>혼로 · 연목의 밤</title>
+<link rel="stylesheet" href="../game/src/fonts.css">
+<link rel="stylesheet" href="../topview/src/roam/roam.css">
+</head>
+<body>
+<main id="app">
+  <canvas id="valley" aria-label="연목 골짜기"></canvas>
+  <section id="title">
+    <div class="title-art"><img alt="혼로" src="../shared/assets/environment/title/hanja-wordmark.png"><h1>연목의 밤</h1>
+      <nav id="entry"><p role="status" id="loading">고갯길에 등을 켜는 중</p></nav>
+    </div>
+  </section>
+  <section id="play" hidden>
+    <div id="marks"></div>
+    <header id="trail">
+      <div id="location"></div>
+      <div id="goal"></div><div id="wayside"></div>
+    </header>
+    <div id="bearing"><span id="needle">↑</span><span id="distance"></span></div>
+    <nav id="corner"><button data-op="map">지도 <kbd>M</kbd></button><button data-op="book">여정첩 <kbd>J</kbd></button><button data-op="pause" aria-label="멈춤">Ⅱ</button></nav>
+    <div id="party"></div>
+    <div id="attack"></div>
+    <button id="prompt" data-op="use" hidden></button>
+    <div id="charge" hidden><i></i><span></span></div>
+    <div id="hint"></div>
+    <div id="touch"><div id="stick"><i></i></div>
+      <button data-op="jump" class="jump">도약</button><button data-op="roll" class="roll">회피</button>
+      <button data-op="skill" class="skill">기예</button><button id="shoot">포격</button>
+    </div>
+  </section>
+  <section id="scene" hidden><article data-op="next"><p id="voice"></p><p id="dialogue"></p><span aria-hidden="true">⌄</span></article>
+    <button class="skip" data-op="skip">건너뛰기 <kbd>Esc</kbd></button>
+  </section>
+  <section id="panel" hidden></section>
+  <div id="toast" role="status"></div><div id="wound"></div>
+</main>
+<script type="module">
+  import('../topview/src/roam/main.mjs').catch(error=>{
+    console.error(error);
+    const entry=document.getElementById('entry');
+    entry.innerHTML='<p>풍경을 열지 못했습니다.</p><button>다시 시도</button>';
+    entry.querySelector('p').append(' '+error.message);
+    entry.querySelector('button').onclick=()=>location.reload();
+  });
+</script>
+</body></html>

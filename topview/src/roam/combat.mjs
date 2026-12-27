@@ -1,3 +1,4 @@
+import {light} from './watch.mjs';
 import {species,heroes,sites,level,dist,polar,bearing,clamp} from './atlas.mjs';
 import {walk,clear,shoot,advance,guide,STEP} from './contact.mjs';
 import {waterLevel,height} from './land.mjs';
@@ -59,7 +60,12 @@ function burst(g,b,{hit,water,outside}){
   }
   if(b.special&&(b.hero===3||b.hero===0&&!water))g.zones.push({x:b.x,y:b.y,z:b.z,r:b.radius,life:4,tick:0,bind:b.hero===3});
   if(landed||hit?.key)s.hits++;
-  if(hit?.key==='shot')strike(g,b,hit);
+  if(landed&&s.gear===4){
+    const h=s.team[b.hero];
+    if(h.hp>0)h.hp=Math.min(h.max,h.hp+9);
+  }
+  if(hit?.watch!=null)light(g,hit);
+  else if(hit?.key==='shot')strike(g,b,hit);
 }
 export function incoming(g,damage,source){
   const s=g.s,h=s.team[s.active];

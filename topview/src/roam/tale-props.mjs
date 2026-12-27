@@ -6,6 +6,10 @@ import {hat,oar,rope,saucer,shavings,sotdae,strawBoat} from '../rebirth/act1/fin
 import {log,raise} from '../rebirth/act1/spans.mjs';
 import {createShoes} from '../rebirth/act1/shoes.mjs';
 import {createKeepsake} from '../rebirth/act1/keepsakes.mjs';
+import {handsTo} from '../rebirth/act1/folk.mjs';
+import {handOf} from '../rebirth/act1/hold.mjs';
+import {palms} from '../rebirth/act1/seized.mjs';
+import {spot} from './events.mjs';
 import {normalAt} from './land-surface.mjs';
 import {secrets} from './tale.mjs';
 
@@ -29,6 +33,69 @@ function ledge(m,stone){
     tint:t=>[.54+.22*t,.51+.21*t,.48+.19*t],
     caps:{name:stone?'HR_rock':'HR_heart',cell:[.5,.5,.23,.23]},
   });
+}
+
+// A single pair of socks and one skewer follow the hands that carry them.
+// Derive the holder from the saved line, so resuming halfway through a
+// conversation works even when this actor is the selected player.
+function parcels(scene,kit,owned){
+  const bank=spot(4,1.6,-1.1),pass=spot(9,-2.9,3.4);
+  function stone(pos){
+    const m=new Model();ledge(m,true);
+    const art=raise(m,kit.binder,'너럭바위');
+    owned.push(art);art.group.position.copy(pos);scene.add(art.group);
+    return art.group;
+  }
+  const drying=stone(bank),supper=stone(pass);
+  function parcel(name,scale=1){
+    const item=createKeepsake(name,{at:[0,0,0],scale});
+    owned.push(item);scene.add(item.mesh);item.mesh.visible=false;
+    return item.mesh;
+  }
+  const socks=parcel('socks',1.08),gift=parcel('skewer',1.14),rice=parcel('riceball',1.18),left=parcel('persimmons');
+  const hand=new T.Vector3();
+  left.position.copy(pass);left.position.y+=.38;left.rotation.y=.45;
+  let since=0,previous;
+  function update(s,time,cast,people){
+    const d=s.dialogue,{part,i,line}=d??{};
+    const finish=part==='finish',camp=part==='camp',end=part==='ending';
+    if(previous!==d){previous=d;since=time;}
+    drying.visible=drying.position.distanceToSquared(s.p)<28*28;
+    supper.visible=supper.position.distanceToSquared(s.p)<28*28;
+    socks.visible=drying.visible&&(s.progress<=4||finish&&i===4&&line<4);
+    if(socks.visible){
+      socks.rotation.set(0,-.42,0);
+      socks.position.copy(bank);socks.position.y+=.355;socks.position.x-=.055;
+    }
+    left.visible=supper.visible&&s.ended&&(!end||line>=13);
+    gift.visible=rice.visible=false;
+    if(!d||!cast||!people)return;
+    function offer(mesh,kind){
+      const person=people.find(u=>u.kind===kind),actor=person&&cast.entry(person.id);
+      if(!actor?.root.visible)return;
+      if(kind==='folk-boy'){
+        handsTo(actor,null,[-.05,.34,.33],T.MathUtils.smoothstep(time-since,0,.6));
+        const grasp=palms(actor)[1];if(!grasp)return;
+        hand.copy(grasp);
+      }else if(!handOf(actor,0,hand))return;
+      mesh.visible=true;mesh.position.copy(hand);
+      mesh.position.y+=mesh===rice?.048:.018;
+      mesh.rotation.set(mesh===socks?.65:0,-person.yaw+Math.PI/2,mesh===gift?.58:0,'YXZ');
+    }
+    if(finish){
+      if(i===4&&line>=4)offer(socks,'seolo');
+      if(i===6&&line>=8)offer(gift,line<10?'folk-boy':'seolo');
+      if(i===8&&line>=5&&line<=8)offer(gift,'seolo');
+    }else if(camp){
+      if(i===3||i===4)offer(rice,'seolo');
+      if(i===5&&line<=2)offer(rice,line===0?'seolo':'hwigyeom');
+      if(i===6)offer(gift,line<2?'seolo':'hwigyeom');
+    }else if(end){
+      if(line>=1&&line<=4)offer(socks,line<2?'seolo':'sodan');
+      if(line===12)offer(gift,'seolo');
+    }
+  }
+  return update;
 }
 
 export async function placeSecrets(scene,spots,kit){
@@ -86,5 +153,6 @@ export async function placeSecrets(scene,spots,kit){
     const art=raise(m,kit.binder,name);group.add(art.group);owned.push(art);
     roots.push(root);scene.add(root);
   }
-  return {dispose(){for(const root of roots)root.removeFromParent();for(const item of owned)item.dispose();}};
+  const update=parcels(scene,kit,owned);
+  return {update,dispose(){for(const root of roots)root.removeFromParent();for(const item of owned)item.dispose();}};
 }

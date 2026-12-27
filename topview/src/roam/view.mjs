@@ -1,3 +1,4 @@
+import {lanterns} from './watch.mjs';
 import {THREE as T} from '../../characters/world-api.mjs';
 import {openRenderer} from '../world3d-renderer.mjs';
 import {createFlame,createEmbers} from '../rebirth/fire.mjs';
@@ -25,7 +26,7 @@ function cameraRig(camera){
     let yaw=p.yaw,angle=tilt*(1-zoom)-p.pitch*zoom;
     let arm=range+(3.05-range)*zoom;
     let side=.34+zoom*.46;
-    if(title){yaw=.62+Math.sin(time*.068)*.09;angle=.095;arm=5.6;side=-2.1;}
+    if(title){yaw=-.25+Math.sin(time*.068)*.09;angle=.095;arm=5.6;side=-2.1;}
     else if(speaker){
       const other=people.find(u=>u!==speaker&&u.name&&(speaker.id==='hero'||u.id==='hero'));
       const close=other&&dist(speaker,other)<6;
@@ -56,7 +57,7 @@ function cameraRig(camera){
   };
 }
 
-function art(scene,kit){
+function art(scene,kit,cast){
   const stock=new Map(),lights=[new T.PointLight(0xff9945,0,10),new T.PointLight(0xff5e28,0,7)];
   scene.add(...lights);
   function exhibit(key,asset,p,heading=0,size=1){
@@ -79,8 +80,8 @@ function art(scene,kit){
   const post=spot(0,3,-5),lamp=exhibit('lamp','pass_lamp',post);
   const wick=createFlame(o=>o,{width:.23,height:.4});
   wick.mesh.position.y=1.3;lamp.add(wick.mesh);
-  const thread=new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({color:0xde4336}));
-  scene.add(thread);
+  const lanternFire=lanterns.map(()=>createFlame(o=>o,{width:.34,height:.55}));
+  for(const flame of lanternFire)scene.add(flame.mesh);
   return (g,time)=>{
     const s=g.s,p=s.p,q=s.quest;
     for(const obj of stock.values())obj.visible=false;
@@ -99,9 +100,12 @@ function art(scene,kit){
     }
     for(const t of g.targets){
       if(dist(t,p)>54)continue;
-      if(t.asset&&t.key!=='light')exhibit(t.asset+t.index,t.asset,t,t.key==='escort'||t.key==='lift'?1.57:0,
-        t.asset==='jangseung_v1'?2.7:t.asset==='binding_wood'?1.7:1);
-      if(t.key==='shot'){
+      if(t.asset&&t.key!=='light'&&t.watch==null){
+        const obj=exhibit(t.asset+t.index,t.asset,t,0,
+          t.asset==='jangseung_v1'?2.7:t.asset==='binding_wood'?1.7:1);
+        if(t.key==='escort'||t.key==='lift')cast.haul(obj,t,time);
+      }
+      if(t.key==='shot'&&t.watch==null){
         const knot=exhibit('knot'+t.index,'soul_knot_wine',t,time*.3,.85);
         knot.position.y+=t.h*.46;
       }
@@ -113,14 +117,12 @@ function art(scene,kit){
     }else if(lamp.visible&&wick.mesh.visible){
       put(light,post,1.6);light.intensity=14+Math.cos(time*6);
     }
-    thread.visible=s.progress>=8&&s.progress<10&&dist(p,sites[8])<48;
-    if(thread.visible){
-      const points=[];
-      for(let j=0;j<=40;j++){
-        const t=j/40,x=-130+20*t,z=-157-Math.sin(t*Math.PI)*1.15;
-        points.push(new T.Vector3(x,height(x,z)+.5+Math.sin(t*Math.PI)*.5,z));
-      }
-      thread.geometry.setFromPoints(points);
+    for(const [j,t] of lanterns.entries()){
+      const flame=lanternFire[j];
+      const near=dist(p,t)<44;
+      if(near)exhibit('watch'+j,'pass_lamp',t);
+      flame.mesh.visible=near&&s.watch.lit.includes(j);
+      if(flame.mesh.visible){put(flame.mesh,t,1.3);flame.update(time);}
     }
   };
 }
@@ -193,10 +195,10 @@ function effects(scene){
   return {pulse,update};
 }
 
-export async function world(canvas,pause){
+export async function world(canvas,pause,initialKinds=[]){
   const camera=new T.PerspectiveCamera(57,1,.055,1600),scene=new T.Scene(),rig=cameraRig(camera);
   const fx=effects(scene);
-  let sky,last;
+  let sky,last,keepsakes;
   function resize(){
     const width=innerWidth,height=innerHeight;
     camera.aspect=width/height;
@@ -204,15 +206,15 @@ export async function world(canvas,pause){
     slot.renderer.setSize(width,height,false);
   }
   const slot=openRenderer(canvas,'realtime-act1',{
-    pause,dispose(){sky?.dispose();slot.release();},
+    pause,dispose(){keepsakes?.dispose();sky?.dispose();slot.release();},
     rebind(renderer){resize();sky.rebind(renderer);},
     refresh(){if(last)draw(...last);return slot.ready();}
   });
   resize();addEventListener('resize',resize);
-  const [terrain,cast,kit,light]=await Promise.all([landscape(scene),createCast(scene,(x,z)=>support(x,z)),loadVillage(),lighting(scene,slot.renderer)]);
+  const [terrain,cast,kit,light]=await Promise.all([landscape(scene),createCast(scene,(x,z)=>support(x,z),initialKinds),loadVillage(),lighting(scene,slot.renderer)]);
   sky=light;
-  await placeSecrets(scene,finds,kit);
-  const props=art(scene,kit);
+  keepsakes=await placeSecrets(scene,finds,kit);
+  const props=art(scene,kit,cast);
   function draw(g,dt,time,title,range,tilt){
     last=[g,0,time,title,range,tilt];
     const people=g.entities(),s=g.s;
@@ -221,6 +223,7 @@ export async function world(canvas,pause){
     props(g,time);fx.update(g,dt,time);
     sky.update(s,dt,camera,time);
     cast.update(people,dt,time,camera);
+    keepsakes.update?.(s,time,cast,people,camera);
     sky.render(camera);
     slot.present();
   }
