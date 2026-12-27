@@ -400,7 +400,7 @@ export const layerGLSL=`
     uniform vec4 rbArea;
     uniform vec3 rbYard;
     uniform vec4 rbFrost;
-    vec3 rbN,rbDx,rbDy;float rbOpen,rbRough;
+    vec3 rbN,rbDx,rbDy,rbFacing=vec3(0.);float rbOpen,rbRough;
     struct Patch{vec4 c;vec3 n;};
     Patch rbFlat(float layer,vec2 uv,vec2 dx,vec2 dy,vec3 t,vec3 b,float bump){
       Patch p;
@@ -421,7 +421,7 @@ export const layerGLSL=`
       return p;
     }
     Patch rbSides(float layer,float scale,float bump){
-      vec3 w=pow(abs(vRbNormal),vec3(5.));w/=w.x+w.y+w.z;
+      vec3 w=pow(abs(dot(rbFacing,rbFacing)>0.?rbFacing:vRbNormal),vec3(5.));w/=w.x+w.y+w.z;
       vec3 q=vRbWorld*scale,dx=rbDx*scale,dy=rbDy*scale;
       Patch p;p.c=vec4(0.);p.n=vec3(0.);
       if(w.x>.02){Patch a=rbFlat(layer,q.zy,dx.zy,dy.zy,vec3(0,0,1),vec3(0,-1,0),bump);p.c+=a.c*w.x;p.n+=a.n*w.x;}
@@ -459,6 +459,14 @@ function groundShader(shader,uniforms,kind,clean=0){
     {
       rbN=normalize(vRbNormal)*(gl_FrontFacing?1.:-1.);
       rbDx=dFdx(vRbWorld);rbDy=dFdy(vRbWorld);
+      // At the lip of a drop the shared normal looks neither up nor out, and a layer laid along it runs in
+      // streaks over both sides. There the face itself says which way it looks; rbFall: it is the drop.
+      vec3 rbCut=cross(rbDx,rbDy);float rbFall=0.;
+      if(dot(rbCut,rbCut)>0.){
+        rbCut=abs(normalize(rbCut));vec3 lean=abs(rbN);
+        rbFall=smoothstep(.06,.24,lean.y-rbCut.y);
+        rbFacing=mix(lean,rbCut,smoothstep(.04,.16,1.-dot(lean,rbCut)));
+      }
       vec2 at=(vRbWorld.xz-rbArea.xy)*rbArea.zw;
       // Earth carried on to a bridge knows its own middle and rim: the map below is water.
       vec4 mask=${kind==='deck'?'vec4(vColor.r,0.,0.,vColor.g)':'texture2D(rbMask,at)'};
@@ -476,13 +484,15 @@ function groundShader(shader,uniforms,kind,clean=0){
       if(rbSlate.w>0.)rbStack.rgb=rbFace*mix(.55,1.55,rock.c.a)*mix(.7,1.25,large.c.a);
       float ledge=smoothstep(.34,.80,rbN.y+(rock.c.a-.5)*.45+(broad-.5)*.3)*mix(1.,smoothstep(.40,.60,mid*.6+broad*.4),rbSlate.w);
       ${clean?`ledge*=mix(1.,smoothstep(.50,.66,broad*.55+mid*.45),${clean.toFixed(3)});`:''}
+      ledge*=1.-rbFall;
       if(ledge*.85>rbEmpty)rbLay(rbTop(5.,.30,.8,far_),ledge*.85,.95);
       float earth=smoothstep(.80,.97,rbN.y+(rock.c.a-.5)*.2)*smoothstep(.42,.60,mid)*mix(.8,.8*smoothstep(.44,.62,rock.c.a*.5+broad*.5),rbSlate.w)${shed(.62)};
+      earth*=1.-rbFall;
       if(earth>rbEmpty)rbLay(rbTop(0.,.62,.7,far_),earth,.96);
       rbOpen=1.;
       `:`
       float turf=smoothstep(.40,.62,broad*.62+mid*.30+(mask.a-.62)*.42);
-      float soil=mask.r,bank=smoothstep(.12,.75,mask.b),bare=max(mask.g*.96,smoothstep(.25,.46,slope+(broad-.5)*.24));
+      float soil=mask.r,bank=smoothstep(.12,.75,mask.b),bare=max(max(mask.g*.96,rbFall),smoothstep(.25,.46,slope+(broad-.5)*.24));
       float leafy=smoothstep(.30,.52,broad*.5+mid*.5),grassy=turf*.92,above=max(bank,bare);
       vec4 lane=${kind==='deck'?'vec4(vColor.b,.5,.5,0.)':'mix(vec4(1.,.5,.5,0.),texture2D(rbLane,at),inMap)'};
       float cart=lane.a,walk=max(0.,lane.r*${laneReach.toFixed(2)}+mix((mid-.5)*.95+(broad-.5)*.30,(mid-.5)*.16,cart));

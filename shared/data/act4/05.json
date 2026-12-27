@@ -7,6 +7,7 @@
    "kind": "clear",
    "label": "첫 빈터",
    "title": "첫 빈터의 혼 물리치기",
+   "hint": "오르막 끝의 첫 빈터",
    "group": [
     "A1"
    ],

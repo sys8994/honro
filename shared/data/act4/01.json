@@ -7,6 +7,7 @@
    "kind": "clear",
    "label": "갈대섬",
    "title": "갈대섬의 혼 물리치기",
+   "hint": "서쪽 물길 건너",
    "group": [
     "A1"
    ],

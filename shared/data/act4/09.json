@@ -7,6 +7,7 @@
    "kind": "reach",
    "label": "바위턱",
    "title": "그물에 들린 배가 보이는 바위턱에 서기",
+   "hint": "어귀에서 바로 동쪽",
    "at": "look",
    "radius": 4.4,
    "effects": [

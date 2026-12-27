@@ -227,7 +227,7 @@ async function lampKeeper(){
     return b;
   };
   return {rig:g,pose,options:{roughness:.82,keys:{Death:31}},manifest:{creatureFamily:'frame',strideM:.9},
-    envelope:[.04,2.30,.50,.42],center:1.25,downed:[[0,-.1,.35,.40],[0,.55,.40,.42],[0,1.15,.30,.36]]};
+    envelope:[.04,2.30,.50,.42],center:1.25,downed:[[0,-.1,.40,.40],[0,.55,.42,.42],[0,1.15,.36,.36]]};
 }
 
 const BUILD={mudCrab,seaLamp,netGhost,lampKeeper};
