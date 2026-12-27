@@ -111,140 +111,10 @@
  ],
  "rules": [
   {
-   "id": "shrine",
-   "now": true,
-   "when": {
-    "near": "trace-shrine",
-    "r": 3
-   },
-   "do": [
-    {
-     "say": "shrine"
-    }
-   ]
-  },
-  {
-   "id": "pools",
-   "now": true,
-   "when": {
-    "near": "trace-pools",
-    "r": 3
-   },
-   "do": [
-    {
-     "say": "pools"
-    }
-   ]
-  },
-  {
-   "id": "beach",
-   "now": true,
-   "when": {
-    "near": "trace-beach",
-    "r": 3.4
-   },
-   "do": [
-    {
-     "say": "beach"
-    }
-   ]
-  },
-  {
-   "id": "head",
-   "now": true,
-   "when": {
-    "near": "trace-head",
-    "r": 3
-   },
-   "do": [
-    {
-     "say": "head"
-    }
-   ]
-  },
-  {
-   "id": "perch",
-   "now": true,
-   "when": {
-    "near": "trace-perch",
-    "r": 3
-   },
-   "do": [
-    {
-     "say": "perch"
-    }
-   ]
-  },
-  {
-   "id": "plot",
-   "now": true,
-   "when": {
-    "near": "trace-plot",
-    "r": 3
-   },
-   "do": [
-    {
-     "say": "plot"
-    }
-   ]
-  },
-  {
-   "id": "play",
-   "now": true,
-   "when": {
-    "near": "trace-play",
-    "r": 2.6
-   },
-   "do": [
-    {
-     "say": "play"
-    }
-   ]
-  },
-  {
-   "id": "lamp",
-   "now": true,
-   "when": {
-    "near": "trace-lamp",
-    "r": 2.6
-   },
-   "do": [
-    {
-     "say": "lamp"
-    }
-   ]
-  },
-  {
-   "id": "hull",
-   "now": true,
-   "when": {
-    "near": "trace-hull",
-    "r": 3.4
-   },
-   "do": [
-    {
-     "say": "hull"
-    }
-   ]
-  },
-  {
-   "id": "table",
-   "now": true,
-   "when": {
-    "near": "trace-table",
-    "r": 3
-   },
-   "do": [
-    {
-     "say": "table"
-    }
-   ]
-  },
-  {
    "id": "mound",
    "now": true,
    "when": {
-    "near": "trace-mound",
+    "near": "mound",
     "r": 3,
     "not": {
      "done": "four"
@@ -260,7 +130,7 @@
    "id": "mound-after",
    "now": true,
    "when": {
-    "near": "trace-mound",
+    "near": "mound",
     "r": 3,
     "done": "four"
    },
@@ -374,7 +244,7 @@
    ]
   ],
   "events": {
-   "shrine": [
+   "trace-shrine": [
     [
      "서술",
      "지붕 위로 올라선 언덕에 당집이 있었다. 앞에 놓인 그릇마다 물이 찰랑찰랑 차 있었다."
@@ -384,7 +254,7 @@
      "아침마다 갈아 준 물일세. 비운 집이 많아도 이건 거르지 않았어."
     ]
    ],
-   "pools": [
+   "trace-pools": [
     [
      "서술",
      "방파제 바깥으로 너럭바위가 드러나 있었다. 물웅덩이마다 게와 고둥이 갇혀 있었다."
@@ -398,7 +268,7 @@
      "...바구니를 두고 갔습니다. 아이 손에 맞는 크기입니다."
     ]
    ],
-   "beach": [
+   "trace-beach": [
     [
      "서술",
      "엎어 둔 배들 밑에 풀이 자라 있었다. 한 척은 갈비만 남았다."
@@ -408,7 +278,7 @@
      "저 배는 제가 태어나기 전부터 저랬어요. 아무도 못 태우게 해요."
     ]
    ],
-   "head": [
+   "trace-head": [
     [
      "서술",
      "곶 끝에 돌로 쌓은 불자리가 있었다. 재가 아직 검었다."
@@ -418,7 +288,7 @@
      "여기서 배를 불렀겠습니다. 저 탑에서도 보이는 자리입니다."
     ]
    ],
-   "perch": [
+   "trace-perch": [
     [
      "서술",
      "바다를 등진 돌부처 셋이 마을을 내려다보고 있었다."
@@ -428,7 +298,7 @@
      "바다가 아니라 집을 지키라고 세운 것이오."
     ]
    ],
-   "plot": [
+   "trace-plot": [
     [
      "서술",
      "비탈을 깎아 만든 밭에 무가 줄 맞춰 자라고 있었다. 한 줄만 뽑혀 있었다."
@@ -438,7 +308,7 @@
      "한 사람 먹을 만큼이군."
     ]
    ],
-   "play": [
+   "trace-play": [
     [
      "서술",
      "작은 솟대 하나가 담 밑에 꽂혀 있었다. 옆에 짚신 한 짝이 있었다."
@@ -458,7 +328,7 @@
      "...솟대가 있는 집입니다."
     ]
    ],
-   "lamp": [
+   "trace-lamp": [
     [
      "서술",
      "등잔에 새 심지가 꽂혀 있었다. 기름은 가득한데 불을 붙인 자국이 없었다."
@@ -468,7 +338,7 @@
      "돌아올 배가 있다고 믿은 거예요. 켜면 들키니까 못 켰고요."
     ]
    ],
-   "hull": [
+   "trace-hull": [
     [
      "서술",
      "집을 헐어 낸 기둥으로 배를 짓고 있었다. 갈비 안쪽에 앉을 자리를 새긴 금이 열셋, 그중 둘은 폭이 좁았다."
@@ -478,7 +348,7 @@
      "...돌아가려고 하셨습니다. 다 같이."
     ]
    ],
-   "table": [
+   "trace-table": [
     [
      "서술",
      "상에 그릇이 엎어져 있었다. 씻어서 말려 둔 것이었다."

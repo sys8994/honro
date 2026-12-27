@@ -15,12 +15,12 @@ const red={anchor:knot,eye:[2.2,3.2,1.8],look:[1,1.2,.8],fov:46,to:{eye:[1.6,3.8
 const wood={anchor:exit,eye:[7,4.2,3],look:[-14,-2,1.6],fov:50,to:{eye:[4,3.2,2.4],look:[-16,-2,1.6],fov:42},over:18};
 export default [
   {id:'34-1',source:'34.story',beats:[{at:-1,shot:shot([shelf],1,{cut:true,view:gate}),gate:6},{at:0,shot:shot([archer],1.2,{near:7,cut:true}),acts:[act(archer,arch,'pointFar')]},{at:1,shot:shot([knight],1.18,{near:8,cut:true})},{at:2,shot:shot([ledge],1,{cut:true,view:above}),gate:3},{at:3,shot:shot([mage],1.2,{near:7,cut:true})}]},
-  {id:'34-2',source:'34.events.knot',beats:[{at:0,shot:shot([knot],1,{cut:true,view:red}),gate:3}]},
+  {id:'34-2',source:'34.trace-knot',beats:[{at:0,shot:shot([knot],1,{cut:true,view:red}),gate:3}]},
   {id:'34-3',source:'34.beats.arch',beats:[{at:0,shot:shot([slipper],1,{cut:true,view:throughCave}),gate:2.4},{at:1,shot:shot([knight],1.18,{near:8,cut:true})}]},
   {id:'34-4',source:'34.beats.cave',beats:[{at:0,shot:shot([low],1,{cut:true,view:throughCave}),gate:3},{at:1,shot:shot([brow],1,{cut:true,view:elsewhere}),gate:3},{at:2,shot:shot([knight],1.18,{near:7,cut:true})},{at:3,shot:shot([mage],1.22,{near:7,cut:true})},{at:4,shot:shot([occultist],1.2,{near:7,cut:true})}]},
   {id:'34-5',source:'34.events.under',beats:[{at:0,shot:shot([top],1,{cut:true,view:under}),gate:4}]},
-  {id:'34-6',source:'34.events.beacon',beats:[{at:0,shot:shot([beacon],1,{cut:true,view:fire}),gate:4.4}]},
-  {id:'34-7',source:'34.events.pool',beats:[{at:0,shot:shot([pool],1,{cut:true,view:small}),gate:3.6},{at:2,shot:shot([archer],1.24,{near:7,cut:true}),acts:[act(archer,pool,'bowHead')]}]},
-  {id:'34-8',source:'34.events.wreck',beats:[{at:0,shot:shot([wreck],1,{cut:true,view:names}),gate:4}]},
+  {id:'34-6',source:'34.trace-beacon',beats:[{at:0,shot:shot([beacon],1,{cut:true,view:fire}),gate:4.4}]},
+  {id:'34-7',source:'34.trace-pool',beats:[{at:0,shot:shot([pool],1,{cut:true,view:small}),gate:3.6},{at:2,shot:shot([archer],1.24,{near:7,cut:true}),acts:[act(archer,pool,'bowHead')]}]},
+  {id:'34-8',source:'34.trace-wreck',beats:[{at:0,shot:shot([wreck],1,{cut:true,view:names}),gate:4}]},
   {id:'34-9',source:'34.outro',beats:[{at:0,shot:shot([exit],1,{cut:true,view:wood}),gate:3.4},{at:1,shot:shot([occultist],1.2,{near:7,cut:true})}]},
 ];

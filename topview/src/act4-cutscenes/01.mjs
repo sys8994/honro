@@ -14,8 +14,8 @@ export default [
   {id:'31-2',source:'31.events.second-bank',beats:[{at:0,shot:shot([bank],1.1,{near:12,cut:true}),acts:[act(archer,bank,'point')]},{at:1,shot:shot([mage],1.16,{near:8,cut:true}),acts:[act(mage,bank,'point')]}]},
   {id:'31-3',source:'31.beats.bank',beats:[{at:0,shot:shot([stage],1,{cut:true,view:coming}),gate:5},{at:2,shot:shot([knight],1.18,{near:8,cut:true}),acts:[act(knight,landing,'resolve')]}]},
   {id:'31-4',source:'31.beats.landing',beats:[{at:0,shot:shot([yeonsil],1.16,{near:8,cut:true}),acts:[act(yeonsil,exit,'beckon')]},{at:1,shot:shot([archer],1.18,{near:8,cut:true})}]},
-  {id:'31-5',source:'31.events.tower',beats:[{at:0,shot:shot([tower],1,{cut:true,view:cape}),gate:5},{at:1,shot:shot([occultist],1.2,{near:7,cut:true}),acts:[act(occultist,anchor('offing'),'pointFar')]},{at:2,shot:shot([mage],1.2,{near:7,cut:true})}]},
-  {id:'31-6',source:'31.events.salt',beats:[{at:0,shot:shot([salt],1,{cut:true,view:pan}),gate:3}]},
-  {id:'31-7',source:'31.events.keel',beats:[{at:0,shot:shot([keel],1,{cut:true,view:bird}),gate:3.4},{at:1,shot:shot([archer],1.24,{near:7,cut:true}),acts:[act(archer,keel,'bowHead')],gate:1.6}]},
+  {id:'31-5',source:'31.trace-tower',beats:[{at:0,shot:shot([tower],1,{cut:true,view:cape}),gate:5},{at:1,shot:shot([occultist],1.2,{near:7,cut:true}),acts:[act(occultist,anchor('offing'),'pointFar')]},{at:2,shot:shot([mage],1.2,{near:7,cut:true})}]},
+  {id:'31-6',source:'31.trace-salt',beats:[{at:0,shot:shot([salt],1,{cut:true,view:pan}),gate:3}]},
+  {id:'31-7',source:'31.trace-boat',beats:[{at:0,shot:shot([keel],1,{cut:true,view:bird}),gate:3.4},{at:1,shot:shot([archer],1.24,{near:7,cut:true}),acts:[act(archer,keel,'bowHead')],gate:1.6}]},
   {id:'31-8',source:'31.outro',beats:[{at:0,shot:shot([yeonsil],1.14,{near:8,cut:true})},{at:1,shot:shot([exit],1,{cut:true,view:beacon}),gate:4.5},{at:2,shot:shot([exit],1,{cut:true,view:off}),gate:5}]},
 ];

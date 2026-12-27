@@ -241,7 +241,7 @@
    "surfaceId": "ground",
    "heightRange": [0.76, 1.56]
   },
-  "trace-mound": {
+  "mound": {
    "xy": [121.4, 24.6],
    "surfaceId": "ground",
    "heightRange": [11.2, 12]

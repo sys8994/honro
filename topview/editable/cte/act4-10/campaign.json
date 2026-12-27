@@ -165,7 +165,7 @@
    "surfaceId": "ground",
    "heightRange": [46.6, 47.4]
   },
-  "trace-bench": {
+  "bench": {
    "xy": [96.4, 85],
    "surfaceId": "ground",
    "heightRange": [42.81, 43.61]

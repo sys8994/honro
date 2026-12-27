@@ -59,7 +59,7 @@ function read(plan){
     list(s.requiresDone).forEach(id=>done.add(id));
     flags.add(s.id);
   }
-  for(const u of plan.uses??[]){at.add(u.id);condition(u.when);run(u.do);}
+  for(const u of plan.uses??[]){list(u.at??u.id).forEach(id=>at.add(id));condition(u.when);run(u.do);}
   for(const r of plan.rules??[]){condition(r.when);run(r.do);}
   if(plan.mist){at.add(plan.mist.to);condition(plan.mist.until);}
   Object.values(plan.entry??{}).forEach(id=>at.add(id));
