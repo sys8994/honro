@@ -65,7 +65,7 @@ function figure(at,color=0x6f7482){
 }
 
 /** Places the lens as the game's first tactical frame does, or freely. */
-export function shoot({at,z,surfaceId,mode='tactical',yaw=0,pitch,zoom=1,eye,target,fov,w=960,h=600,figures=true,crowd=[],time=4,late}){
+export function shoot({at,z,surfaceId,mode='tactical',yaw=0,pitch,zoom=1,eye,target,fov,w=960,h=600,figures=true,crowd=[],time=4,late,stat}){
   const {collision,renderer,lighting,cutaway,packet,terrain,report,sky,world,rebirth}=scene;
   for(const o of [...world.children])if(o.userData.figure)world.remove(o);
   const support=(x,y,ceiling=Infinity,id)=>collision.support(x,y,ceiling,f=>f.landable&&(!id||f.surfaceId===id));
@@ -90,6 +90,11 @@ export function shoot({at,z,surfaceId,mode='tactical',yaw=0,pitch,zoom=1,eye,tar
     lens.lookAt(foot.x-Math.sin(turn)*20,foot.z+1.5-20*Math.tan(p),foot.y-Math.cos(turn)*20);
   }
   lens.updateProjectionMatrix();lens.updateMatrixWorld();
+  // stat: what the picture is spent on, by name, in triangles.
+  const spent=new Map(),direct=renderer.renderBufferDirect;
+  if(stat)renderer.renderBufferDirect=(camera,view,geometry,material,object,group)=>{
+    const n=(group?Math.min(group.count,geometry.drawRange.count):geometry.index?.count??geometry.attributes.position.count)/3*(object.isInstancedMesh?object.count:geometry.isInstancedBufferGeometry?geometry.instanceCount:1);
+    let name='';for(let o=object;o&&name.length<60;o=o.parent)if(o.name)name+=o.name+' < ';spent.set(name||material.type,(spent.get(name||material.type)??0)+Math.round(n));direct.call(renderer,camera,view,geometry,material,object,group);};
   renderer.setPixelRatio(1);renderer.setSize(w,h,false);
   if(rebirth&&Number.isFinite(late))rebirth.late=late;
   const target3=focus&&foot?cut.tacticalCutawayTarget(collision,lens.position,foot,1.72,.3,rebirth?.props.veiled):null;
@@ -106,6 +111,7 @@ export function shoot({at,z,surfaceId,mode='tactical',yaw=0,pitch,zoom=1,eye,tar
   const stub={reducedMotion:{matches:false},actors3d:{entries:new Map()}};
   const paint=()=>lighting.render(lens,new Map(),null,stub,battle,sky,time,undefined,0,focus);
   paint();paint();
-  return {...note,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,error:renderer.getContext().getError()};
+  renderer.renderBufferDirect=direct;
+  return {...note,...(stat&&{spent:[...spent].sort((a,b)=>b[1]-a[1]).slice(0,+stat>1?+stat:14)}),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,error:renderer.getContext().getError()};
 }
 globalThis.kitView={open,shoot};

@@ -294,6 +294,8 @@ function prepareSpawn(b,st,a,hero){
      const ground=surfaceAt(position.x,position.y);
      u.tvCteSupport={x:position.x,y:position.y-u.h*.5,z:ground.z,surfaceId:ground.surfaceId};
    }
+   // Called up inside a building, it flies in that room and not over the roof.
+   if(authoredSurface&&flying&&G.HonroTopview.space.surface({x:position.x,y:position.y-u.h*.5})?.z-authoredSurface.z>3)u.tvCteAirZ=authoredSurface.z+1.15;
    if(b.tvCteCampaign&&G.HonroTopview?.spawnBehavior){
      u.tvBehavior=G.HonroTopview.spawnBehavior(u,b.honroStage);
      if(u.tvBehavior.mission==='wait'){u.awake=false;delete u.aggroUntil;}

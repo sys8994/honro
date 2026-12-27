@@ -431,9 +431,9 @@
    "level": 24,
    "role": "S2",
    "site": {
-    "xy": [90, 73],
+    "xy": [92.4, 75],
     "surfaceId": "ground",
-    "heightRange": [3.29, 4.09]
+    "heightRange": [3.27, 4.07]
    }
   },
   "wave-b/3": {

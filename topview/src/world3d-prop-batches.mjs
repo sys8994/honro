@@ -2,7 +2,7 @@ import {applyShadowPolicy,dynamicShadowLayer,propShadowLayer,invalidateStaticSha
 import {THREE} from '../characters/world-api.mjs';
 import {deformVegetationBounds,deformVegetationPoint,deformVegetationProxy,patchVegetationShader} from './world3d-vegetation-deform.mjs';
 
-const sectorMeters=18;
+const sectorMeters=18,beaconMeters=12;
 const lodPixels=[120,45,16];
 const hysteresis=.12;
 export {propShadowLayer} from './world3d-shadow.mjs';
@@ -529,7 +529,10 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     for(const sector of sectors.values()){
       if(!frustum.intersectsBox(sector.bounds))continue;
       for(const entry of sector.objects){
-        const tier=projectedTier(entry,frame);
+        // A storey over the camera shares its batch with the one in view. What is
+        // wholly out of the picture is drawn at its plainest until it comes back.
+        const away=entry.tiers.pixels&&Math.max(entry.size.x,entry.size.y,entry.size.z)>beaconMeters&&!frustum.intersectsBox(entry.drawBox);
+        const tier=away?entry.tiers.length-1:projectedTier(entry,frame);
         if(tier===entry.tier)continue;
         entry.visual=changeBatches(entry,entry.tiers[tier],tier,false,entry.visual);
         distribution=undefined;

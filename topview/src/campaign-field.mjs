@@ -14,6 +14,8 @@ const limits=(n,a,b)=>Math.max(a,Math.min(b,n));
 // The opposite roost and the low funeral road now share a planar gorge. Both
 // the actual flying bodies and the announced reinforcements use these bounds.
 export function configureAirspace(b,space){
+  // A region drawn for the old side-on stage means nothing on this ground.
+  if(b.honroMap?.flightRegion&&b.honroStage!==2){b.honroMap={...b.honroMap};delete b.honroMap.flightRegion;}
   if(b.honroStage!==2)return;
   if(space.map.campaignPlacement?.flightRegion){
     (b.honroMap??={}).flightRegion={...space.map.campaignPlacement.flightRegion};
@@ -260,6 +262,11 @@ export function projectBattle(b,space){
     const ground=space.surface({x:dest.x,y:dest.y,surfaceId:p.surfaceId});
     if(ground&&!flying)u.tvCteSupport={...dest,z:ground.z,surfaceId:ground.surfaceId};
     if(flying&&Number.isFinite(authored?.airZ))u.tvCteAirZ=authored.airZ;
+    // Under a roof the air it was given is the air of that room, not the air over the roof.
+    else if(flying&&authored){
+      const top=space.surface({x:dest.x,y:dest.y});
+      if(top&&top.z-authored.z>3)u.tvCteAirZ=authored.z+1.15;
+    }
     if(map.meta.cteCampaign&&(u.side===1&&!u.honroObjectiveTarget||u.honroAlly))
       u.tvBehavior=assignment(u,b.honroStage,map,map.campaignPlacement.unitsPerMeter);
     if(!hidden)placed.push(u);

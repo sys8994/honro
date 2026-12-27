@@ -140,7 +140,7 @@ export function projectJourney(b,space){
   for(const id of Object.keys(space.map.anchors))anchors[id]={id,...space.point(id)};
   for(const m of b.honroMarkers){
     // A step may happen at a place that already has a name: `at`, or its first.
-    const named=G.HonroAct2Journey.spec(b).steps?.find(q=>q.id===m.id)?.at;
+    const spec=G.HonroAct2Journey.spec(b),named=[...spec.steps??[],...spec.uses??[]].find(q=>q.id===m.id)?.at;
     const site=anchors[m.id]??anchors[[named].flat()[0]],person=m.target&&b.units.find(u=>u.id===m.target);
     if(site)Object.assign(m,{...site,id:m.id});
     else if(person)Object.assign(m,person.tvCteSupport??center(person));

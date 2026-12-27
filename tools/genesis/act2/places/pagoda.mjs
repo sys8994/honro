@@ -105,7 +105,7 @@ const slung=()=>{const m=new Model(),q=rng(4258),L=3.4,W=1.1,at=(t,s,side)=>V(si
   for(const t of [-.72,.62])for(const s of [-1,1]){const p=at(t,.95,s);rope(m,q,[p,V(p[0]*.6,4,p[2]),V(0,9.5,p[2]*.9)],.05,{strands:2,sides:4,step:.7});}
   for(let i=0;i<9;i++){const t=-.85+i*.2,p=at(t,.92,i%2?1:-1);beam(m,q,p,V(p[0],p[1]-q.in(.7,1.1),p[2]),.17,.03,{up:[1,0,0],dark:q.in(.9,1.5),step:3});}return {body:m};};
 
-const big={rays:8,reach:3,first:[.62,.02],ratios:[.36,.09],errors:[.02,.12]},mid={rays:12,reach:1.4,ratios:[.34,.10],errors:[.06,.18]};
+const big={rays:8,reach:3,first:[.62,.02],ratios:[.2,.1],errors:[.02,.05]},mid={rays:12,reach:1.4,ratios:[.34,.10],errors:[.06,.18]};
 export default {
   'pg-side':{make:sideOf(4201,{gallery:true}),bake:big},'pg-wall':{make:sideOf(4202),bake:big},'pg-gate':{make:sideOf(4203,{gate:true}),bake:big},'pg-open':{make:sideOf(4204,{open:true}),bake:big},'pg-cap':{make:capOf,bake:big},
   'pg-post':{make:postOf,bake:{...big,first:[.7,.008]}},'pg-stair':{make:stairOf,bake:mid},'pg-landing':{make:landingOf,bake:mid},'pg-boards':{make:boardsOf,bake:mid},

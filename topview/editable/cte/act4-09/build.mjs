@@ -65,7 +65,7 @@ foe('spine-shade',[52,77.6],'drowned',24,'A1',[36,72]);foe('spine-lamp',[57,74.4
 foe('north-crab',[74,43],'mudCrab',24,'X1',[60,44]);foe('north-drowned',[83,43],'drowned',24,'X1',[96,46]);foe('shoal-ghost',[86,93.4],'ghost',24,'X2',[90,82]);
 foe('east-shade',[106,75.6],'drowned',24,'C1',[90,72]);foe('east-lamp',[112,72.6],'seaLamp',24,'C1',[90,72]);foe('reef-drowned',[101,75.4],'drowned',24,'C1',[90,72]);
 k.spawn('wave-a/0',[66,71],{kind:'drowned',level:24,role:'S1'}).spawn('wave-a/1',[48,73],{kind:'drowned',level:24,role:'S1'}).spawn('wave-a/2',[64,76.6],{kind:'mudCrab',level:24,role:'S1'});
-k.spawn('wave-b/0',[96,70],{kind:'drowned',level:24,role:'S2'}).spawn('wave-b/1',[104,78],{kind:'mudCrab',level:24,role:'S2'}).spawn('wave-b/2',[90,73],{kind:'seaLamp',level:24,role:'S2'}).spawn('wave-b/3',[99,66],{kind:'drowned',level:24,role:'S2'});
+k.spawn('wave-b/0',[96,70],{kind:'drowned',level:24,role:'S2'}).spawn('wave-b/1',[104,78],{kind:'mudCrab',level:24,role:'S2'}).spawn('wave-b/2',[92.4,75],{kind:'seaLamp',level:24,role:'S2'}).spawn('wave-b/3',[99,66],{kind:'drowned',level:24,role:'S2'});
 for(const [id,at] of [['npc-dosik',[76.4,58.6]],['npc-sook',[80.4,58.8]],['npc-man',[83,59.4]],['npc-old',[73.6,58]]])k.actor(id,[...at,UP+2.6],{role:'NPC',look:[78,80]});
 k.rest([4,68,7],{name:'굴 앞 바위턱',size:4.6,heading:[40,100]});
 k.walk('start','look','west','cradle','east','safe','exit').walk('west','at-1').walk('east','at-2').walk('west','at-3','east').walk('cradle','at-4','trace-shoal').walk('start','trace-brow').walk('start','trace-bar').walk('safe','trace-hold').walk('safe','trace-east').walk('cradle','side','safe').walk('safe','trace-house');

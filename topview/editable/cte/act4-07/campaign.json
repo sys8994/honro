@@ -266,6 +266,8 @@
    "surfaceId": "storey-5-2/solid/0",
    "heightRange": [105.49, 106.29]
   },
+  "hoist-down": "hoist",
+  "hoist-up": "hoist-in",
   "hoist-in": {
    "xy": [84.6, 42.6],
    "surfaceId": "ground",
