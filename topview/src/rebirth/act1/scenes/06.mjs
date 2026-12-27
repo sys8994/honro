@@ -96,6 +96,28 @@ function prints(){
   return {mesh,dispose(){mesh.removeFromParent();g.dispose();material.dispose();}};
 }
 
+// A board cut into the sheet of rock above the quiet water, and a game nobody came
+// back to. Its stones are what the stream had: quartz and dark schist.
+const BOARD={at:[62.6,84.6],z:4.98,turn:.34,step:.062};
+function game(){
+  const {at:[x,y],z,turn,step}=BOARD,c=Math.cos(turn),s=Math.sin(turn),put=(u,v,h=0)=>[x+u*c-v*s,z+h,y+u*s+v*c],half=9*step,at=[],index=[],group=new THREE.Group();
+  const cut=(a,b,d,e)=>{const from=at.length/3;for(const [u,v] of [[a,b],[d,b],[d,e],[a,e]])at.push(...put(u,v,.012));index.push(from,from+2,from+1,from,from+3,from+2);};
+  for(let i=0;i<19;i++){const p=-half+i*step,w=i%18?.0055:.009;cut(-half,p-w,half,p+w);cut(p-w,-half,p+w,half);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(at,3));g.setIndex(index);g.computeVertexNormals();
+  const groove=new THREE.MeshStandardMaterial({color:new THREE.Color(.020,.019,.017),roughness:1,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});groove.userData.rbDressed=true;
+  const lines=new THREE.Mesh(g,groove);lines.receiveShadow=true;
+  // Black took the corner, white the side; the next stone lies off the board.
+  const rows=['3,3,b 2,5,w 5,2,b 9,2,w 3,9,w 2,3,b 4,5,b 4,6,w 5,5,b 5,6,w 6,5,b 6,6,w 7,4,w 7,5,b 15,3,w 13,2,b 16,5,b 15,5,w 14,4,b 15,15,b 13,15,w 15,12,w 16,13,b 14,13,b 14,12,w 13,13,w 12,16,b 3,15,w 5,15,b 2,13,b 3,13,w 4,13,b 9,9,b 10,8,w 8,10,w 9,15,b 10,12,w 21,10,b 21,11.2,w'].join(' ').split(' ').map(r=>r.split(',')),pebble=new THREE.SphereGeometry(1,9,6),stones=[];
+  for(const [side,color] of [['b',[.030,.033,.037]],['w',[.56,.54,.49]]]){
+    const mine=rows.filter(r=>r[2]===side),m=new THREE.MeshStandardMaterial({color:new THREE.Color(...color),roughness:.62});m.userData.rbDressed=true;
+    const mesh=new THREE.InstancedMesh(pebble,m,mine.length),o=new THREE.Object3D(),q=rng(side==='b'?6063:6064);
+    mine.forEach(([i,j],k)=>{o.position.set(...put(-half+i*step+q.in(-.004,.004),-half+j*step+q.in(-.004,.004),.018));o.rotation.set(0,q.in(0,3),0);o.scale.set(step*.45*q.in(.92,1.05),step*.21,step*.43*q.in(.9,1.05));o.updateMatrix();mesh.setMatrixAt(k,o.matrix);});
+    mesh.castShadow=mesh.receiveShadow=true;stones.push(mesh);
+  }
+  group.add(lines,...stones);for(const mesh of group.children)mesh.raycast=()=>{};
+  return {group,dispose(){group.removeFromParent();g.dispose();groove.dispose();pebble.dispose();for(const mesh of stones){mesh.material.dispose();mesh.dispose();}}};
+}
+
 const GIVEN='06-2',FROM=8,EATEN=12;
 const SHOES={
   lines:[
@@ -108,7 +130,7 @@ const SHOES={
     .map(([x,y,turn,size=1],i)=>({at:[x,y],turn,size,age:(i*.37)%1})),
 };
 export function createScene({packet,ground,kit}){
-  const tie=ties(packet),binder=kit?.binder,feet=prints();
+  const tie=ties(packet),binder=kit?.binder,feet=prints(),board=game();
   let down=null,rungs=null,flag=null,shoes=null,post=null;
   const west=tie.local('west-post-b',0,2.02,.12),east=tie.local('east-post-b',0,1.96,.12),PIER=[48.9,41.72,15.72],HANG=[49.05,43.25,3.35];
   const cords=createThreads([
@@ -124,7 +146,7 @@ export function createScene({packet,ground,kit}){
   return {
     // Only now is the ground what it will be.
     mount(world){
-      world.add(cords.mesh,feet.mesh,meal.mesh);
+      world.add(cords.mesh,feet.mesh,meal.mesh,board.group);
       if(down||!binder?.material('HR_pine')||!binder.material('HR_thatch'))return;
       const height=(x,y)=>ground.height(x,y),peg=new Model();
       shoes=createShoes(SHOES,ground,kit);post=raise(stake(peg,[44.26,64.30,height(44.26,64.30)],{height:.98,thick:.035,lean:[.03,.02]}),binder,'shoe stake');world.add(shoes.group,post.group);
@@ -147,6 +169,6 @@ export function createScene({packet,ground,kit}){
       const palm=root&&root.userData.rbPalm;meal.mesh.visible=!!palm;
       if(palm){palm.getWorldPosition(hand);meal.mesh.position.copy(hand);}
     },
-    dispose(){for(const o of [down,rungs,flag,feet,meal,shoes,post])o?.dispose();cords.mesh.removeFromParent();cords.dispose();},
+    dispose(){for(const o of [down,rungs,flag,feet,meal,shoes,post,board])o?.dispose();cords.mesh.removeFromParent();cords.dispose();},
   };
 }

@@ -38,7 +38,7 @@ function strike(x,y,mag){
 }
 
 test('a struck 교각귀 creeping on the act1-06 slope rests by prediction and releases the turn',()=>{
-  const {b,e,W,u,body,events}=strike(20,35,9);
+  const {b,e,W,u,body,events}=strike(22,36,9);
   let t=0,lastBusy=0;
   for(;t<20;t+=dt){e.tick(dt);if(W.bodyBusy(u))lastBusy=t;}
   assert.ok(lastBusy<5,`busy until ${lastBusy.toFixed(2)}s`);

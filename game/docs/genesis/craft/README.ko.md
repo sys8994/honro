@@ -24,7 +24,7 @@
 
 ## GENESIS G0-B · C1 혼로 제작 판단과 사례
 
-[장면별 원칙 25개](PRINCIPLES.ko.md) · [사례와 결정 이력 110건](CASES.ko.md) · [ESSENCE 후보](#essence) · [디렉터 판단](#decisions) · [조사 범위와 한계](#scope)
+[장면별 원칙 25개](PRINCIPLES.ko.md) · [사례와 결정 이력 110건](CASES.ko.md) · [풍경 사례](LANDSCAPE_CASES.ko.md) · [ESSENCE 후보](#essence) · [디렉터 판단](#decisions) · [조사 범위와 한계](#scope)
 
 [2026-12-23 B0 지침](https://github.com/sys8994/honro/blob/ba590f8626c86e3dc364c49f032030e3fd0cb4fa/game/docs/genesis/GENESIS_G0_B0_CRAFT_C1_PLAN.ko.md) · 기준 [origin/master `ba590f8626c86e3dc364c49f032030e3fd0cb4fa`](https://github.com/sys8994/honro/commit/ba590f8626c86e3dc364c49f032030e3fd0cb4fa) · 독립 연구 `research/genesis-craft-c1-20261223`
 

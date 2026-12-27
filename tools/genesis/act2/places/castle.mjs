@@ -196,21 +196,21 @@ const tallGate=()=>{const parts=hall({seed:2141,bays:['open'],w:2.9,depth:1.5,hi
   for(const s of [-1,1]){const r=turner(s*1.25);for(let i=0;i<4;i++){const o=r([s*-(.16+i*.30),0,0]);beam(b,q,[s*1.32+o[0],.16,-.35+o[2]],[s*1.32+o[0],2.72,-.35+o[2]],.29,.06,{up:r([0,0,1]),kind:'brown',dark:.66,step:1});}}
   beam(b,q,[-1.4,2.86,0],[1.4,2.86,0],.18,.26,{up:[0,1,0],kind:'brown',dark:.7});return parts;};
 
-const quick={rays:14,reach:1.1};
+const quick={rays:14,reach:1.1},far={...quick,keep:.86};
 const town={ratios:[.40,.12],errors:[.05,.16]};
 export default {
   ...Object.fromEntries(Object.keys(halls).map(id=>[id,{make:plain(id),bake:{...quick,...town}}])),
   archive:{make:archive,bake:{...quick,...town}},
   workshop:{make:workshop,bake:{...quick,...town}},
-  'town-wall':{make:()=>wall(),bake:quick},
-  'town-wall-b':{make:()=>wall({seed:2121}),bake:quick},
-  'town-wall-broken':{make:()=>wall({broken:true,seed:2122}),bake:quick},
-  'wall-stair':{make:wallStair,bake:quick},
-  'town-gate':{make:gate,bake:{...quick,...town}},barbican:{make:barbican,bake:quick},bastion:{make:bastion,bake:quick},'hollow-tower':{make:hollowTower,bake:{...quick,...town}},'town-wall-plain':{make:()=>wall({parapet:false,seed:2122}),bake:quick},
-  revet:{make:revet(2150,3.6),bake:quick},'revet-low':{make:revet(2154,1.9,true),bake:quick},paving:{make:paving(2158),bake:quick},'paving-rise':{make:paving(2159,.054),bake:quick},flight:{make:flight(2166,3.6),bake:quick},'flight-low':{make:flight(2168,1.8,2.9,3.4),bake:quick},
+  'town-wall':{make:()=>wall(),bake:far},
+  'town-wall-b':{make:()=>wall({seed:2121}),bake:far},
+  'town-wall-broken':{make:()=>wall({broken:true,seed:2122}),bake:far},
+  'wall-stair':{make:wallStair,bake:far},
+  'town-gate':{make:gate,bake:{...quick,...town,keep:.8}},barbican:{make:barbican,bake:far},bastion:{make:bastion,bake:far},'hollow-tower':{make:hollowTower,bake:{...quick,...town,keep:.8}},'town-wall-plain':{make:()=>wall({parapet:false,seed:2122}),bake:far},
+  revet:{make:revet(2150,3.6),bake:far},'revet-low':{make:revet(2154,1.9,true),bake:far},paving:{make:paving(2158),bake:quick},'paving-rise':{make:paving(2159,.054),bake:quick},flight:{make:flight(2166,3.6),bake:quick},'flight-low':{make:flight(2168,1.8,2.9,3.4),bake:quick},
   ...Object.fromEntries(['row-shops','row-rooms','cloister','inner-gate','great-hall'].map(id=>[id,{make:plain(id),bake:{...quick,...town}}])),
-  'quarter-a':{make:quarter(2170),bake:{rays:9,reach:1.2,ratios:[.6,.4]}},'quarter-b':{make:quarter(2177),bake:{rays:9,reach:1.2,ratios:[.6,.4]}},'long-wall':{make:yardWall(2146,{h:2.3,L:9}),bake:quick},
-  'yard-wall':{make:yardWall(2140),bake:quick},
-  'yard-wall-b':{make:yardWall(2143,{h:1.62}),bake:quick},
+  'quarter-a':{make:quarter(2170),bake:{rays:9,reach:1.2,ratios:[.6,.4]}},'quarter-b':{make:quarter(2177),bake:{rays:9,reach:1.2,ratios:[.6,.4]}},'long-wall':{make:yardWall(2146,{h:2.3,L:9}),bake:far},
+  'yard-wall':{make:yardWall(2140),bake:far},
+  'yard-wall-b':{make:yardWall(2143,{h:1.62}),bake:far},
   'tall-gate':{make:tallGate,bake:quick},
 };

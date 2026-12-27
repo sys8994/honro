@@ -3,6 +3,7 @@
 // over the stream, and up the other with somebody's life on two poles.
 import {createLand,clamp,curve,fbm,lerp,nearest,smooth} from '../land.mjs';
 import {band} from '../crag.mjs';
+import {blockwork,slabStone,stacks} from '../../../../topview/editable/cte/landform/landform.mjs';
 
 const grid={cellMeters:.8,cell:.8,width:140,height:160,origin:[0,-16]};
 // Where the walls begin and end, by how far south one stands.
@@ -17,6 +18,7 @@ const bottom=along([[-16,.3],[12,.7],[26,1.0],[36,1.35],[46,1.8],[56,1.9],[66,2.
 // The brink on the north side, where all of this ends in air.
 const brink=along([[0,-4],[16,-2],[30,2.4],[42,4.6],[48,7.4],[58,7.8],[64,5.0],[74,2.2],[88,-1.4],[112,-5]].map(([x,y])=>[x,y]));
 const STREAM=[[60.6,116,2.6,2.8,2.2],[59.4,104,2.35,2.7,2.0],[57.0,94,2.0,2.8,1.8],[55.4,86,1.78,2.6,1.7],[56.0,80,1.66,2.0,1.5],[57.8,74,1.2,2.9,1.6],[57.6,68,1.1,2.6,1.5],[55.8,63.4,1.3,1.9,1.4],[55.2,58.4,.72,2.7,1.3],[55.0,53,.74,2.1,1.2],[56.2,49.4,.98,1.9,1.2],[57.0,45,.56,2.4,1.2],[55.6,39.4,.56,2.1,1.1],[54.0,34,.60,1.9,1.1],[53.6,29.6,.72,1.7,1.1],[54.4,24,.10,2.7,1.2],[54.8,16,.0,2.9,1.3],[54.0,10.8,.04,2.4,1.2],[53.6,7.6,.1,2.3,1.2],[53.6,4,-.6,2.4,1.2]];
+const STREAM_LINE=curve(STREAM,.8);
 const STACK={x:48.0,y:40,half:[3.0,2.3],z:14.6};
 const ANCHORS={start:[26.4,83.4],'p-archer':[27.6,82.4],'p-mage':[25.2,84.4],'p-knight':[27.0,84.9],exit:[75.0,44.6],'marker-7':'exit',
   objective:[49.4,47.2],rescue:'objective','ally-ropeguard':[50.5,48.8],'midboss-stage6':[61.4,51.2],pillarNest:'midboss-stage6',
@@ -50,6 +52,14 @@ const WAVES={
   'pursuit/0':foe('hound','R1',22.5,78.0,[46,58]),'pursuit/1':foe('hound','R1',23.5,72.0,[46,58]),'pursuit/2':foe('mourner','R1',21.0,75.0,[46,58]),
   'bridge-boars/0':foe('boar','R2',74.6,49.2,[76,70]),'bridge-boars/1':foe('boar','R2',76.6,46.6,[76,70]),'bridge-boars/2':foe('hound','R2',73.0,46.8,[76,70]),
   'bridge-crows/0':foe('crow','R3',76.4,62.6,[65,65]),'bridge-crows/1':foe('crow','R3',76.0,69.6,[65,65]),'bridge-crows/2':foe('bat','R3',75.8,66.2,[65,65])};
+// Granite here breaks along the gorge first and across it second. What it does to
+// the walls it does to the shoulders above them and to the sheets beside the water.
+const JOINT={yaw:81,seed:6061},CLIFF={...JOINT,size:[4.8,3.0],skew:16},BENCH={...JOINT,size:[5.0,3.4],skew:20,seed:6067},SHEET={...JOINT,yaw:66,size:[5.2,3.2],seed:6073};
+const STANDS=[...Object.values(ANCHORS),...Object.values(FOES).map(f=>f.site),...Object.values(WAVES).map(f=>f.site)].filter(Array.isArray);
+// The bridge head with its fallen span, and the cleft with the shoes, are fitted to the ground they have.
+const kept=(x,y)=>Math.min(smooth(Math.max(Math.abs(x-46.2)-6.4,Math.abs(y-41.2)-6.2),0,1.6),smooth(Math.max(Math.abs(x-44.2)-4.6,Math.abs(y-81.6)-4.6),0,1.4));
+// Where the water is quiet somebody cut a board into the rock, and the game was left as it stood (scenes/06.mjs).
+const BOARD={at:[62.8,84.4],half:[2.7,1.9],yaw:70,top:4.98};
 const wait=(anchor,radius)=>({mission:'wait',trigger:'approach',anchor,radius,alarm:anchor});
 // What looks at the strand lets go of it when the litter is lifted, or when one of them is struck.
 const held=alarm=>({mission:'wait',trigger:'flag',flag:'event:pursuit',alarm});
@@ -88,11 +98,27 @@ export default function(){
   land.set((x,y,z)=>{const d=brink(x)+(fbm(x*.21,y*.21,3,74)-.5)*3.4-y;return d<=0?z:lerp(z,-35+(fbm(x*.09,y*.09,3,76)-.5)*11,smooth(Math.pow(clamp(d/6.6),.8),0,1));});
   for(const [name,line] of Object.entries(ways))land.way(line,{name,quiet:name==='shoes'});
   // Rock steps in the slopes. Heading south the east side stands higher, heading north the west side.
-  land.wall([[77.8,53],[79.0,61],[80.4,69],[80.8,77]],{lift:3.6,soft:1.0,reach:4.5});
+  land.wall([[77.8,53],[79.0,61],[80.4,69],[80.8,77]],{lift:5.4,soft:.7,reach:7});
   land.wall([[67.8,58.6],[70.6,65.6],[73.0,72.0]],{lift:3.0,soft:.8,reach:3.2,clear:1.8});
   land.wall([[44.4,63],[42.4,70],[41.0,77],[40.2,84]].reverse(),{lift:3.0,soft:.9,reach:3.6,clear:1.8});
   land.wall([[29.0,70],[30.8,61],[32.8,52],[34.6,44]].reverse().reverse(),{lift:-2.6,soft:1.0,reach:4.4});
+  // The meadow under the rim is two meadows, one a man's height above the other.
+  land.wall([[5,70],[12,74.5],[19.6,72.4],[24.4,66.4],[26.8,57.6],[27.4,48]],{lift:3.4,soft:.7,reach:8,clear:3.4});
+  // Either end of the stone bridge lies in the lee of a step.
+  land.wall([[34.8,37],[33.4,29],[34.2,21],[35.6,12.6]],{lift:3.0,soft:.6,reach:6,clear:2.8}).wall([[72.6,13],[73.8,20],[73.4,29],[72.0,35.4]],{lift:3.2,soft:.6,reach:6,clear:2.8});
+  land.wall([[80.2,38.4],[81.0,44],[79.6,49.4]].reverse(),{lift:-2.6,soft:.6,reach:6,clear:2.8}).wall([[79.4,36],[73.4,36.6],[70.2,34.4]].reverse(),{lift:2.6,soft:.6,reach:6,clear:2.6});
+  // Two knolls the road goes between: the rest and the gorge do not see each other.
+  land.set((x,y,z)=>z+2.7*(1-smooth(Math.hypot((x-17.4)/1.25,y-83.4)+(fbm(x*.3,y*.3,2,621)-.5)*1.6,1.6,5.2))+2.2*(1-smooth(Math.hypot(x-32.6,(y-87.6)/1.2)+(fbm(x*.3,y*.3,2,623)-.5)*1.6,1.2,4.4)));
   land.weather({swell:.7,rib:1.2,bed:1.1,hold:9,mask:(x,y)=>x>westFoot(y)-.5&&x<eastFoot(y)+.5?.2:1});
+  // Where the hill is steep it has come apart: tall blocks in the walls, steps a
+  // man can leap on the shoulders, sheets by the water.
+  const free=(x,y)=>smooth(land.at(x,y,land.trail),2.3,3.7)*smooth(STANDS.reduce((d,p)=>Math.min(d,Math.hypot(x-p[0],y-p[1])),99),1.2,2.5)*kept(x,y);
+  const lay=make=>{const was=Float64Array.from(land.z),grade=Float64Array.from(land.z,(_,k)=>{const x=land.X(k%land.nx),y=land.Y((k/land.nx)|0);return Math.hypot(land.at(x+1.6,y,was)-land.at(x-1.6,y,was),land.at(x,y+1.6,was)-land.at(x,y-1.6,was))/3.2;});
+    return land.set(make((x,y)=>land.at(x,y,was),(x,y)=>land.at(x,y,grade)));};
+  const inGorge=(x,y)=>x>westFoot(y)-1.2&&x<eastFoot(y)+1.2;
+  lay((h,g)=>blockwork(h,{...CLIFF,rise:2.3,dip:[.06,-.05],settle:.34,tilt:.06,cleft:1.5,where:(x,y)=>inGorge(x,y)?0:free(x,y)*smooth(g(x,y),.82,1.1)}));
+  // The floor rises from the stream to the walls; the sheets lie on that.
+  land.set((x,y,z)=>{if(!inGorge(x,y))return z;const q=nearest(STREAM_LINE,x,y);return z+2.1*free(x,y)*smooth(y,57,61)*smooth(q.d-q.row[3],.4,6.4);});
   land.set((x,y,z)=>{
     const d=Math.max(Math.abs(x-STACK.x)-STACK.half[0],Math.abs(y-STACK.y)-STACK.half[1])+(fbm(x*.6,y*.6,2,75)-.5)*.5;
     return d<=0?STACK.z:d>1.6?z:Math.max(z,STACK.z-13*smooth(d,-.1,1.6));
@@ -129,10 +155,8 @@ export default function(){
     {id:'brink-far-east',form:'c04-te7',at:[72.6,2.2],half:[5.0,2.3,10.5],yaw:-16,z:4.8,step:1.05},
     ...band({id:'west-face',line:[[45.4,10],[45.8,22],[45.8,34]],every:6.4,half:[3.2,1.7,5.4],rise:-.25,step:.8}),
     ...band({id:'east-face',line:[[62.2,10],[60.8,20],[58.8,33]],every:6.4,half:[3.2,1.7,5.4],rise:-.25,step:.8}),
-    ...band({id:'west-scar',line:[[43.0,67],[41.6,74],[40.8,82]],every:6.0,half:[2.7,1.5,2.8],rise:-.12,step:.62}),
     // The cleft: a slab that stands off from the wall by the length of a man.
     {id:'cleft-slab',form:'c04-te5',at:[47.6,82.4],half:[5.0,1.6,6.9],yaw:93,lean:-.03,rise:0,step:.7},{id:'cleft-door',at:[42.3,78.2],half:[1.2,1.5,3.2],yaw:30,lean:.05,rise:-.1,step:.55},
-    ...band({id:'east-scar',line:[[69.0,59.6],[71.4,66.4],[73.2,71.6]],every:5.2,half:[2.4,1.4,2.4],rise:-.12,step:.58}),
     ...band({id:'east-back',line:[[79.2,56],[80.4,64],[81.6,73]],every:6.2,half:[3.0,1.7,3.4],rise:-.12,step:.66}),
   ];
   // What the older map had put up behind the gorge, moved with it.
@@ -159,6 +183,7 @@ export default function(){
     // The east rim, on the road to the gate.
     {id:'east-post-a',asset:'jangseung-watch',x:78.6,y:42.6,rotation:-.5,scale:1.2},{id:'east-post-b',asset:'jangseung-quiet',x:72.4,y:41.6,rotation:.3,scale:1.16},{id:'east-lantern',asset:'stone_lantern',x:79.2,y:40.4,rotation:0,scale:1.05},{id:'east-cairn',asset:'seonang-cairn',x:66.6,y:38.4,rotation:.6,scale:1.1},
     {id:'east-seat',asset:'cut-log',x:66.4,y:43.2,rotation:1.72,scale:.9},
+    {id:'board-pine',asset:'pine_b',x:66.0,y:82.4,rotation:2.1,scale:1.25,slopeAdapt:true,trunkExtension:2.5,variation:{version:1,seed:6099,strength:.49,profile:'red-pine',parameters:{bend:.8,crown:.2,spread:.6,tint:-.1}}},
     {id:'camp-log',asset:'cut-log',x:16.2,y:98.8,rotation:.5,scale:1},
     ...[['rock_large',56.6,33.4,.9],['erratic',54.2,43.6,.7],['rock_small',57.4,45.8,1.1],['rock_large',57.6,58.6,.9],['erratic',54.4,61.8,.8],['rock_large',54.6,68.4,1.0],['rock_small',59.4,72.4,1.2],['erratic',58.6,78.0,.9],['rock_large',54.0,85.2,1.0],['rock_large',51.6,22.4,.9],['erratic',57.2,18.2,.8]]
       .map(([asset,x,y,scale],i)=>({id:'stream-stone-'+i,asset,x,y,scale,rotation:i*1.9%6.28,slopeAdapt:true,loose:true})),
@@ -168,8 +193,21 @@ export default function(){
     ['crossing','돌다리','',1.8],['climb','동쪽 벼랑길','',1.6],['turn','벼랑길 굽이','협곡 바닥이 발아래로 물러난다.',2.0,'hairpin'],['exit','동쪽 다리목','북문 쉼터로 가는 길.',2.2],
     ['stack','남은 교각','다리에서 혼자 남은 바위기둥.',1.6],['arch','바람문','바위가 골짜기를 건너지른 자리.',1.3,'archWest'],
   ].map(([id,name,note,r,anchor])=>({id:'draft-anchor-'+id,name,note,r,at:at(anchor??id)}));
+  // Stone that stands out of the slopes, block by block.
+  const pooled=new Set(Object.values(land.pools).flatMap(p=>p.cells).flatMap(([i,j])=>[-1,0,1].flatMap(a=>[-1,0,1].map(b=>(j+b)*land.w+i+a)))),drawn=(x,y)=>pooled.has(Math.floor((y-land.Y(0))/land.cell)*land.w+Math.floor((x-land.X(0))/land.cell));
+  const named=spots(),stood=props().filter(e=>!e.loose);
+  const roomy=(x,y)=>land.at(x,y,land.trail)>2.0&&STANDS.every(p=>Math.hypot(x-p[0],y-p[1])>1.5)&&named.every(q=>Math.abs(x-q.at[0])>q.r+.95||Math.abs(y-q.at[1])>q.r+.95)&&stood.every(p=>Math.hypot(x-p.x,y-p.y)>2.5)&&land.bridges.every(b=>[b.start,b.end].every(e=>Math.hypot(x-e[0],y-e[1])>4.6))&&kept(x,y)>.9&&land.at(x,y,land.wet)>.3&&!drawn(x,y)?1:0;
+  const ground=(x,y)=>land.at(x,y),grade=(x,y)=>Math.hypot(land.at(x+1.6,y)-land.at(x-1.6,y),land.at(x,y+1.6)-land.at(x,y-1.6))/3.2;
+  // Whole stretches have kept their turf.
+  const bold=(x,y)=>fbm(x*.075,y*.075,2,617);
+  const blocks=()=>[
+    ...stacks('step-west',ground,{box:[8,10,39,96],...BENCH,bed:.95,stand:[.6,4],dip:[.04,-.03],limit:60,where:roomy,from:(x,y)=>x<westTop(y)-2&&(y<40||x<30||y>84)&&grade(x,y)>.34&&bold(x,y)>.38?1:0}),
+    ...stacks('wall-west',ground,{box:[34,54,53,104],...CLIFF,size:[5.6,3.4],vary:.7,bed:1.7,stand:[.9,7.5],dip:[.05,-.03],taper:.05,back:.8,limit:120,where:roomy,from:(x,y)=>!inGorge(x,y)&&grade(x,y)>.4&&bold(x,y)>.38?1:0}),
+    ...stacks('wall-east',ground,{box:[59,12,87,104],...CLIFF,seed:6087,size:[5.2,3.3],vary:.7,bed:1.4,stand:[.9,6.5],dip:[-.04,-.05],taper:.05,back:.8,limit:120,where:roomy,from:(x,y)=>!inGorge(x,y)&&grade(x,y)>.4&&bold(x,y)>(x>82?.52:.43)?1:0}),
+    ...stacks('sheet',ground,{box:[44,58,68,104],...SHEET,extra:[slabStone(ground,BOARD)],bed:.44,stand:[.2,1.8],back:.9,proud:.2,taper:.06,round:1.6,shelf:.2,settle:.16,miss:.2,share:.3,limit:60,where:roomy,from:(x,y)=>grade(x,y)<.62&&land.at(x,y,land.wet)<8.5&&Math.hypot(x-BOARD.at[0],y-BOARD.at[1])>4.2?1:0}),
+  ].map(b=>({...b,fixed:true}));
   return {
-    land,play:[6,4,104,89],seed:606,crags,bodies,props,discharge:3.6,
+    land,play:[6,4,104,89],seed:606,crags,bodies:()=>[...bodies(),...blocks()],props,discharge:3.6,
     environment:{cameraBounds:[3,3,106,86],title:'끊어진 나무다리',climate:'ravine',tileset:'yeonmok'},
     paint:(x,y,m,{slope,wet})=>{
       const n=fbm(x*.42,y*.42,3,61)-.5,low=x>westFoot(y)-1&&x<eastFoot(y)+1;
@@ -179,17 +217,18 @@ export default function(){
       if(low&&wet<4.5+n*5)return m==='path'?'path':n>.02?'dirt':'rock';
       return m;
     },
-    keepClear:[[44.2,82.6,3.0],[45,72,1.6],[45,67,1.6],[41.6,41,3.6],[48.4,40,3.4],[49.6,48,4.6],[61,51,4.6],[75,44.6,4],[20.4,96.4,5.8],[18.0,101.2,2.6],[16.6,104.0,2.4],[15.2,106.8,2.4],[26.4,83.6,3.4],[62.6,40.6,3]],
+    keepClear:[[62.8,84.4,3.4],[60.6,88,2.4],[44.2,82.6,3.0],[45,72,1.6],[45,67,1.6],[41.6,41,3.6],[48.4,40,3.4],[49.6,48,4.6],[61,51,4.6],[75,44.6,4],[20.4,96.4,5.8],[18.0,101.2,2.6],[16.6,104.0,2.4],[15.2,106.8,2.4],[26.4,83.6,3.4],[62.6,40.6,3]],
     wood:{reach:16,veil:1,step:2.9,
       trees:(x,y,{want})=>{
-        if(x>westTop(y)-5.5&&x<eastTop(y)+3.5)return want*.05;      // the edges stay open: that is where one looks from
+        if(y>54&&(x>westTop(y)+1&&x<westFoot(y)-1||x>eastFoot(y)+1&&x<eastTop(y)-1))return land.degrees(x,y)<24&&kept(x,y)>.9?.34:0; // one here and there holds a ledge
+        if(x>westTop(y)-5.5&&x<eastTop(y)+3.5)return want*(y>58?.4:.05);      // the edges stay open: that is where one looks from
         if(x<30&&x>14&&y>80&&y<104)return want*.10;
         if(x>70&&x<82&&y>36&&y<56)return want*.10;
         return want*(x<30||x>84?.8:.42);
       },
       tall:(x,y,level)=>level>18?1:.8,brush:()=>1,herb:(x,y,u)=>u<.86?'mountain-grass':'fern'},
     fences:[],hydrology:{},
-    scene:()=>({water:{shallow:[.030,.044,.040],deep:[.006,.018,.019],open:.7}}),
+    scene:()=>({bare:1,water:{shallow:[.030,.044,.040],deep:[.006,.018,.019],open:.7}}),
     restSpot:l=>l.id==='rest-act1-06'?{...l,name:'나무다리 위 길목',note:'협곡이 처음 내려다보이는 능선. 건너편으로 끊어진 다리가 보인다.',rect:{x:13.4,y:90.0,width:13.8,height:13.0}}:l,
     story:()=>({spots:spots(),campaign:{schemaVersion:1,stage:6,mapId:'act1-06-cte3',anchors:ANCHORS,
       placements:{'p-archer':'p-archer','p-knight':'p-knight','p-mage':'p-mage'},

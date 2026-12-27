@@ -196,7 +196,9 @@ export function createGround(packet,art,opening=true,land=null){
         // The footing stays exact; only its shading loses the polygon creases.
         if(n[i+1]<.45)continue;
         normalAt(p[i],p[i+2],normal);
-        const a=lerp(n[i],normal.x,.72),b=lerp(n[i+1],normal.y,.72),c=lerp(n[i+2],normal.z,.72),l=Math.hypot(a,b,c)||1;
+        // Where a land shows its stone, the edge of a step stays an edge.
+        const even=land?.bare?lerp(.24,.72,smoothstep(n[i]*normal.x+n[i+1]*normal.y+n[i+2]*normal.z,.86,.97)):.72;
+        const a=lerp(n[i],normal.x,even),b=lerp(n[i+1],normal.y,even),c=lerp(n[i+2],normal.z,even),l=Math.hypot(a,b,c)||1;
         n[i]=a/l;n[i+1]=b/l;n[i+2]=c/l;
         continue;
       }
@@ -332,11 +334,13 @@ export function createGround(packet,art,opening=true,land=null){
 
   const uniforms={...frost,rbLayers:{value:art.color},rbNormals:{value:art.normal},rbMask:{value:maskTexture},rbLane:{value:laneTexture},
     rbArea:{value:new THREE.Vector4(ox,oy,1/W,1/H)},rbYard:{value:new THREE.Vector3(yard?.x??ox-20,yard?.y??oy-20,8)}};
+  // `bare`: how much of the moss and litter the flat tops of rock have shed, 0..1.
+  const clean=land?.bare??0;
   const material=kind=>{
     const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:0,side:kind==='rock'?THREE.DoubleSide:THREE.FrontSide});
     m.name='REBIRTH '+kind;m.userData.rbSolid=true;m.vertexColors=kind==='deck';
-    m.customProgramCacheKey=()=>'rebirth-ground-'+kind;
-    m.onBeforeCompile=shader=>groundShader(shader,uniforms,kind);
+    m.customProgramCacheKey=()=>'rebirth-ground-'+kind+(clean?'-bare'+clean:'');
+    m.onBeforeCompile=shader=>groundShader(shader,uniforms,kind,clean);
     return m;
   };
   // Ring of ground between the map edge and the painted ranges.
@@ -433,7 +437,8 @@ export const layerGLSL=`
       rbStack=mix(rbStack,p.c,t);rbTilt=mix(rbTilt,p.n,t);rbRough=mix(rbRough,rough,t);
     }
   `;
-function groundShader(shader,uniforms,kind){
+function groundShader(shader,uniforms,kind,clean=0){
+  const shed=k=>clean?`*${(1-k*clean).toFixed(3)}`:'';
   Object.assign(shader.uniforms,uniforms);
   shader.vertexShader=layerVertex(shader.vertexShader);
   shader.fragmentShader=layerGLSL+shader.fragmentShader
@@ -456,8 +461,9 @@ function groundShader(shader,uniforms,kind){
       Patch large=rbSides(4.,.085,.8);
       rbStack=vec4(rock.c.rgb*mix(vec3(1.),large.c.rgb*6.2,.55),rock.c.a);rbTilt=rock.n+large.n*.7;rbRough=.88;
       float ledge=smoothstep(.34,.80,rbN.y+(rock.c.a-.5)*.45+(broad-.5)*.3);
+      ${clean?`ledge*=mix(1.,smoothstep(.50,.66,broad*.55+mid*.45),${clean.toFixed(3)});`:''}
       if(ledge*.85>rbEmpty)rbLay(rbTop(5.,.30,.8,far_),ledge*.85,.95);
-      float earth=smoothstep(.80,.97,rbN.y+(rock.c.a-.5)*.2)*smoothstep(.42,.60,mid)*.8;
+      float earth=smoothstep(.80,.97,rbN.y+(rock.c.a-.5)*.2)*smoothstep(.42,.60,mid)*.8${shed(.62)};
       if(earth>rbEmpty)rbLay(rbTop(0.,.62,.7,far_),earth,.96);
       rbOpen=1.;
       `:`
@@ -510,7 +516,7 @@ function groundShader(shader,uniforms,kind){
         Patch rock=rbSides(4.,.34,1.),large=rbSides(4.,.085,.7);
         rock.c.rgb*=mix(vec3(1.),large.c.rgb*6.2,.5)*vec3(1.06,.94,.76);rock.n+=large.n*.6;
         rbLay(rock,bare,.86);
-        float mossy=bare*smoothstep(.44,.62,broad*.4+mid*.4+rbN.y*.2)*.85,earth=bare*smoothstep(.86,.98,rbN.y+(rock.c.a-.5)*.12)*.75;
+        float mossy=bare*smoothstep(.44,.62,broad*.4+mid*.4+rbN.y*.2)*.85${shed(.5)},earth=bare*smoothstep(.86,.98,rbN.y+(rock.c.a-.5)*.12)*.75${shed(.68)};
         if(mossy>rbEmpty){Patch cushion=rbSides(5.,.27,.9);cushion.c.rgb*=vec3(.86,.78,.60);rbLay(cushion,mossy,.94);}
         if(earth>rbEmpty){Patch base=rbTop(0.,.62,.75,far_);base.c.rgb*=1.32;rbLay(base,earth,.95);}
       }

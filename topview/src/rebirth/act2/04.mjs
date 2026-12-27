@@ -10,5 +10,5 @@ export default {
     ember:c(.17,.080,.030),middle:c(.015,.020,.028),rim:c(.040,.044,.048),
     fogColor:c(.030,.033,.040),fogGlow:c(.10,.062,.038),fogShape:[.009,.07,0,.0036],
     halo:1.3,exposure:1.70,lightsTint:c(.015,.004,-.010)}],
-  traits:{underground:true,rock:'limestone',lamp:{power:2.3,reach:1.9}},
+  traits:{underground:true,laid:true,rock:'limestone',lamp:{power:2.3,reach:1.9}},
 };

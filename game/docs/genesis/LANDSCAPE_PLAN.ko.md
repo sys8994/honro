@@ -1,6 +1,6 @@
 # LANDSCAPE · 1~3막 환경 조형과 탐험
 
-2026-12-27 · 제작 기획 · 작성 기준 [master 540af60](https://github.com/sys8994/honro/commit/540af605c090b8daea93fe0abb30859837d63bad) · 착수 범위는 LANDSCAPE-1
+2026-12-27 · 제작 기획 · 작성 기준 [master 540af60](https://github.com/sys8994/honro/commit/540af605c090b8daea93fe0abb30859837d63bad) · 착수 범위는 LANDSCAPE-1 · **[1단계 완료 보고](LANDSCAPE_1_REPORT.ko.md)**, 2단계는 미착수
 
 **플레이어가 본길을 가다가 풍경 속에서 샛길을 알아보고, 이동력을 써서라도 그 끝까지 가 보고 싶게 만든다.** 멀리서 보던 곳에 다가가면 새로운 길과 풍경이 드러나고, 돌아보면 지나온 장소의 관계가 이해되어야 한다.
 

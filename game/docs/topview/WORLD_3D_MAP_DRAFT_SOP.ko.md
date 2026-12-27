@@ -307,6 +307,8 @@ node "$cli" validate "$out/boards.hmap.json"
 
 ### 9.8 Surface & Geological Refinement
 
+몇 미터에서 수십 미터의 암반, 석축, 판석, 담은 [landform 도구](../../../topview/editable/cte/landform/README.ko.md)로 만든다. 판단 근거는 [풍경 사례](../genesis/craft/LANDSCAPE_CASES.ko.md)에 있다.
+
 **Good Defaults, Intentional Overrides.** 기본 품질은 공용 도구가 책임진다. 작가는 세계의 덩어리와 빛이 걸리는 면, 그 장소만의 예외에 집중한다. 다음 순서는 §9의 지형 조형부터 환경 배치까지에 걸친 작업법이다.
 
 1. **큰 형태를 잡는다.** 먼 능선과 계류는 높이장에 두고 절벽 어깨를 비껴 깎는다. 가까운 암봉은 기울기와 폭, 깊이를 다르게 준다. 암교의 좌우 받침은 높이와 길이를 달리하고 실제 오목한 천장과 맞닿는 사면을 본다. 발아래 먼 봉우리는 `scenic`으로 둔다.

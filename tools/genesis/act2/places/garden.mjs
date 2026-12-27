@@ -109,7 +109,7 @@ function rainbowBridge(){
   return {body:m};
 }
 export default {
-  'rainbow-bridge':{make:rainbowBridge,bake:{reach:.8,ground:false}},
+  'rainbow-bridge':{make:rainbowBridge,bake:{reach:.8,keep:.8,ground:false}},
   'cliff-pine-a':{make:leaning,bake:{reach:.6,ratios:[.42,.12]}},
   'cliff-pine-b':{make:standing,bake:{reach:.6,ratios:[.42,.12]}},
   cairn:{make:cairn,bake:{reach:.35}},
