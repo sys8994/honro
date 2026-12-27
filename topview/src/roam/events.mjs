@@ -72,6 +72,7 @@ export function objective(s,t){
   if(!t)return '고개 너머의 새벽';
   if(t.watch!=null)return '길잡이 등 쏘기';
   if(i===10||!q.started)return t.label;
+  if(i===4&&(!s.team[0].hp||!s.team[1].hp))return '불가에서 일행 회복하기';
   if(t.key==='shot')return (i===4?'설오로 ':'')+t.label+' 쏘기'+(i===7?'  '+f.filter(Boolean).length+'/2':'');
   if(t.key==='lift')return t.label+' 곁에서 출발';
   if(t.key==='escort'){
@@ -94,6 +95,7 @@ export function interact(g,t){
     case 'lift':case 'bell':f[0]=true;g.fx('bell',t);break;
     case 'ledger':g.finish();break;
     case 'water':
+      if(!s.team[0].hp||!s.team[1].hp)return g.note('불가에서 설오와 담허를 회복하자');
       if(s.active!==1)return g.note('2  ·  담허의 지팡이가 필요하다');
       f[0]=true;g.swap(0,true);g.fx('water',t);break;
     case 'free':case 'altar':
@@ -114,8 +116,7 @@ export function strike(g,b,t){
   const {progress:i,quest:q}=g.s;
   if(i===4&&b.hero!==0)return g.note('물길 사이로 설오의 화살을 쏘자');
   q.flags[t.index]=true;g.fx('free',t);
-  if(i===2)g.save();
-  else if(i===7&&q.flags.filter(Boolean).length<2)g.save();
+  if(i===2||i===7&&q.flags.filter(Boolean).length<2){g.refresh();g.save();}
   else g.finish();
 }
 export function advanceStory(g,dt){
@@ -138,14 +139,16 @@ export function advanceStory(g,dt){
     }
     if(g.near.some(e=>e.wave&&!e.dead&&dist(e,centre)<3.5))q.ward-=dt*7;
     if(q.ward<=0)g.defeat('결계가 무너졌다');
-    else if(q.route>=30){g.hush();g.save();}
+    else if(q.route>=30){
+      g.hush();g.heal();g.refresh();g.fx('heal',centre);g.save();
+    }
   }
 }
 
 export function bystanders(s){
   // The next task is already saved while the current witnesses finish speaking.
   const {p,quest:q,dialogue:d}=s,done=d?.part==='finish',i=done?d.i:s.progress;
-  const people=[],talking=done||d?.part==='arrival'||d?.part==='wood';
+  const people=[],talking=done||d?.part==='arrival'||d?.part==='wood'||d?.part==='homecoming';
   const nearby=(site)=>dist(p,sites[site])<52;
   const room=pos=>dist(p,pos)>.92&&people.every(u=>dist(pos,u)>.84);
   function gather(pos){
@@ -174,8 +177,8 @@ export function bystanders(s){
     add('host',pos,i===3?'village_healer':hosts[i],speakers[i],{near:i!==0||d?.part==='arrival'});
   }
   if(i>0&&nearby(0)){
-    add('inn',starts[0],'jumo','주모');
-    add('wood',spot(0,-7.5,1.5),'woodcutter','나무꾼',{toward:starts[0]});
+    add('inn',starts[0],'jumo','주모',{near:true});
+    add('wood',spot(0,-7.5,1.5),'woodcutter','나무꾼',{toward:starts[0],near:true});
   }
   if(i===0&&(q.flags[0]||done))add('wood',spot(0,8,-10),'woodcutter','나무꾼',{near:done});
   if(i===1)add('child',spot(1,-7,4),'yeonsil','연실',{near:true,toward:done?p:sites[1]});
@@ -215,12 +218,24 @@ export function bystanders(s){
   if(i===4&&q.flags[0]&&!done)add('water',spot(4),'damheo','담허',{yaw:0});
   if(i>=6&&nearby(6)){
     if(i>6)add('boy',spot(6,.45,3),'folk-boy','막동',{toward:spot(6,-1,4)});
+    const boy=i===6&&done&&people.find(u=>u.kind==='folk-boy');
     homes.forEach((h,k)=>{
       const bound=i===6&&!done&&!q.flags[k];
-      const toward=k===1&&done?people.find(u=>u.name==='막동')??p:p;
-      const pos=i>6?spot(6,1+k*1.6,4.5):done?spot(6,-3+k*2,4):h;
-      add('home'+k,pos,residentKinds[k],residentNames[k],
-        {near:i===6&&done,toward,state:bound&&!d?'halt':!bound&&!done?'safe':undefined});
+      const close=k===1&&boy&&d.line<5;
+      let pos=i>6?spot(6,1+k*1.6,4.5):done?spot(6,-3+k*2,4):h;
+      if(k===1&&boy){
+        for(const turn of [1.57,-1.57,.78,-.78,2.34,-2.34]){
+          const side=freePoint(polar(boy,bearing(boy,p)+turn,.86));
+          if(room(side)&&dist(side,boy)<.93&&Math.abs(side.y-boy.y)<.11){pos=side;break;}
+        }
+      }
+      const person=add('home'+k,pos,residentKinds[k],residentNames[k],
+        {near:i===6&&done,toward:close?boy:p,state:close||bound&&!d?'halt':!bound&&!done?'safe':undefined});
+      if(close&&person){
+        person.listener=boy.id;boy.listener=person.id;
+        boy.yaw=bearing(boy,person);
+        boy.lookAt={x:person.x,y:person.y+.98,z:person.z};
+      }
     });
   }
   if(i===9&&!done)add('host',starts[8],'sodan','소단',{near:true});

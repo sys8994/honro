@@ -1,5 +1,5 @@
 import {THREE as T} from '../../characters/world-api.mjs';
-import {species,heroes,sites,bearing,dist,level,threshold,clamp} from './atlas.mjs';
+import {techniques,species,heroes,sites,bearing,dist,level,threshold,clamp} from './atlas.mjs';
 import {finds,objective} from './events.mjs';
 import {height,road,inside,waterLevel,rites} from './land.mjs';
 import {chapters,secrets} from './tale.mjs';
@@ -16,13 +16,22 @@ export function stats(s){
 }
 function party(g){
   const s=g.s;
-  html('party',s.team.slice(0,g.count).map((h,i)=>{
+  const node=$('party');
+  const key=[s.active,g.count,...s.team.map(h=>h.hp>0)].join();
+  if(node.dataset.roster!==key){
+    node.dataset.roster=key;
+    html('party',s.team.slice(0,g.count).map((h,i)=>{
     const active=s.active===i;
     const name=heroes[i].name;
     const face=`<span class="medal" style="background-image:url(${portrait(i)})"><kbd>${i+1}</kbd></span>`;
     const vitality=`<span class="vitals"><label>${name}<small>${h.hp} / ${h.max}</small></label>${bar(h.hp,h.max)}${bar(Math.floor(h.qi),100,'qi')}</span>`;
     return `<button aria-label="${name}" data-op="hero${i}" class="${active?'active':''}" ${!h.hp?'disabled':''}>${face}${active?vitality:''}</button>`;
-  }).join(''));
+    }).join(''));
+  }
+  const h=s.team[s.active],v=node.children[s.active].querySelector('.vitals');
+  v.querySelector('small').textContent=h.hp+' / '+h.max;
+  v.querySelector('.bar i').style.width=clamp(h.hp/h.max)*100+'%';
+  v.querySelector('.qi i').style.width=Math.floor(h.qi)+'%';
 }
 const proj=new T.Vector3();
 export function hud(g,camera,time,hints,numbers){
@@ -36,7 +45,7 @@ export function hud(g,camera,time,hints,numbers){
     $('needle').style.transform='rotate('+(bearing(p,t)-p.yaw)+'rad)';
   }
   const prompt=g.prompt();
-  $('prompt').hidden=!prompt;
+  $('prompt').hidden=!prompt||s.aim;
   if(prompt)html('prompt','<kbd>E</kbd> '+prompt.label);
   $('charge').hidden=!s.aim;
   if(s.aim){
@@ -47,8 +56,8 @@ export function hud(g,camera,time,hints,numbers){
     $('charge').querySelector('span').textContent=angle+'°　'+Math.round(s.charge*100)+'%　'+(wind<.1?'무풍':'바람 '+arrow+' '+wind.toFixed(1));
   }
   party(g);
-  const skill=s.special;
-  html('attack',`<strong>${skill?h.skill:h.weapon}</strong>　<kbd>F</kbd> ${skill?'취소':h.skill+' · 35'}<div><kbd>Space</kbd> 도약　 <kbd>Q</kbd> ${s.dodge>0?s.dodge.toFixed(1)+'초':'회피'}</div>`);
+  const skill=s.special,ability=s.team[s.active].alternate?techniques[s.active][0]:h.skill;
+  html('attack',`<strong>${skill?ability:h.weapon}</strong>　<kbd>F</kbd> ${skill?'취소':ability+' · 35'}<div><kbd>Space</kbd> 도약　 <kbd>Q</kbd> ${s.dodge>0?s.dodge.toFixed(1)+'초':'회피'}</div>`);
   const mobile=document.querySelector('#touch .skill');
   mobile.classList.toggle('chosen',skill);
   mobile.textContent=skill?'취소':'기예';
@@ -122,8 +131,10 @@ export function map(g,onPick){
 export function folio(g){
   const s=g.s,n=level(s.xp);
   const people=heroes.slice(0,g.count).map((h,i)=>{
-    const rank=s.team[i].training;
-    return `<div class="record"><div class="pair"><h3>${h.name} · ${h.skill}</h3>${button('train'+i,'수련 '+rank+'/5','',rank>=5||!s.points)}</div><p>${h.tip}</p></div>`;
+    const rank=s.team[i].training,alt=s.team[i].alternate;
+    const [name,description]=techniques[i];
+    const choose=rank?button('change'+i,(alt?h.skill:name)+' 장전'):'첫 수련에 '+name+' 습득';
+    return `<div class="record"><div class="pair"><h3>${h.name} · ${alt?name:h.skill}</h3>${button('train'+i,'수련 '+rank+'/5','',rank>=5||!s.points)}</div><p>${alt?description:h.tip}</p><div class="pair">${choose}</div></div>`;
   }).join('');
   const items=s.items.map(i=>`<div class="record"><div class="pair"><h3>${relics[i][0]}</h3>${button('equip'+i,s.gear===i?'착용 중':'착용',s.gear===i?'chosen':'')}</div><p>${relics[i][1]}</p></div>`).join('');
   const thread=`<div class="record"><h3>밤길에 켜는 등</h3>

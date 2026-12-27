@@ -117,9 +117,9 @@ function op(action){
   else if(action.startsWith('pick')){picked=index;panel('map');}
   else if(action.startsWith('go')){g.travel(index);panel('');g.rest(index);}
   else if(action.startsWith('hero'))g.swap(index);
-  else if(action.startsWith('train')||action.startsWith('equip')){
+  else if(action.startsWith('train')||action.startsWith('equip')||action.startsWith('change')){
     const scroll=$('panel').firstChild.scrollTop;
-    if(action.startsWith('train'))g.train(index);else g.equip(index);
+    if(action.startsWith('train'))g.train(index);else if(action.startsWith('change'))g.change(index);else g.equip(index);
     panel('book');$('panel').firstChild.scrollTop=scroll;
   }else if(action.startsWith('recall')){panel('');g.say('find',index);}
   else if(action==='use')g.use();
@@ -140,12 +140,16 @@ addEventListener('keydown',e=>{
   if(k==='Tab'||k==='Space'||cameraCodes.includes(k))e.preventDefault();
   if(e.repeat)return;
   if(screen){if(k==='Escape'||k==='Tab'||hotkeys[k]===screen)close();return;}
-  if(title){if(k==='Enter')$('entry').querySelector('button')?.click();return;}
+  if(title){
+    if(k==='Enter'){e.preventDefault();$('entry').querySelector('button')?.click();}
+    return;
+  }
   if(g.s.dialogue){
     if(['Space','Enter','KeyE','Escape'].includes(k)){e.preventDefault();op(k==='Escape'?'skip':'next');}
     return;
   }
   if(!live())return;
+  if(k==='Enter')e.preventDefault();
   keys.add(k);
   if(k==='KeyR')g.focus();
   else if(k==='Escape'&&g.s.aim)g.cancel();
@@ -173,6 +177,10 @@ function steer(e){
   $('stick').firstChild.style.transform=`translate(${stick.x*max}px,${-stick.z*max}px)`;
 }
 addEventListener('contextmenu',e=>e.preventDefault());
+// Pointer Events only dispatch pointerdown for the first held mouse button.
+addEventListener('mousedown',e=>{
+  if(e.button===2&&live()&&g.s.aim)g.cancel();
+});
 addEventListener('pointerdown',e=>{
   if(!live()||e.target.closest('[data-op]'))return;
   const thumb=e.target.closest('#stick');

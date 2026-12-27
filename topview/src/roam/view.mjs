@@ -8,13 +8,35 @@ import {lighting} from './sky.mjs';
 import {fires,finds,emptyBier,spot} from './events.mjs';
 import {placeSecrets} from './tale-props.mjs';
 import {bearing,clamp,dist,polar,sites} from './atlas.mjs';
-import {column} from './contact.mjs';
-import {preview} from './combat.mjs';
+import {column,clear} from './contact.mjs';
+import {previews} from './combat.mjs';
 
 const vec=()=>new T.Vector3();
 const up=new T.Vector3(0,1,0);
 const colors=[0xffad50,0x8fefdf,0xd8edff,0xff5361];
 const put=(object,p,y=0)=>object.position.set(p.x,p.y+y,p.z);
+// Test both shoulders. A wide gat can hide a child's face even when the
+// terrain gives the camera a clear line of sight.
+function shoulder(people,speaker,direction,lift){
+  let best=-Infinity,choice;
+  for(const turn of [-.55,.55,-.91,.91,-.22,.22,-1.27,1.27]){
+    const angle=direction+turn,eye={...polar(speaker,angle,-2.8),y:speaker.y+lift+.12};
+    let score=1-Math.abs(Math.abs(turn)-.55)*.4;
+    if(!clear(speaker,eye,lift,0)||column(eye.x,eye.y,eye.z,.15)||eye.y<height(eye.x,eye.z)+.2)score-=6;
+    for(const u of people){
+      if(u===speaker||u.dead)continue;
+      const dx=u.x-speaker.x,dz=u.z-speaker.z;
+      const along=-dx*Math.sin(angle)+dz*Math.cos(angle);
+      if(along<.04||along>3.05)continue;
+      const across=Math.abs(dx*Math.cos(angle)+dz*Math.sin(angle));
+      const space=(u.kind==='hwigyeom'?.81:.48)+.1*(2.8-along);
+      score-=Math.max(0,space-across)*4;
+    }
+    if(score>best){best=score;choice=angle;}
+    if(best===1)break;
+  }
+  return choice;
+}
 function cameraRig(camera){
   let zoom=0,talk=0;
   return (g,people,dt,time,title,range,tilt)=>{
@@ -28,12 +50,13 @@ function cameraRig(camera){
     let side=.34+zoom*.46;
     if(title){yaw=-.25+Math.sin(time*.068)*.09;angle=.095;arm=5.6;side=-2.1;}
     else if(speaker){
-      const other=people.find(u=>u!==speaker&&u.name&&(speaker.id==='hero'||u.id==='hero'));
+      const other=speaker.listener?people.find(u=>u.id===speaker.listener):people.find(u=>u!==speaker&&u.name&&(speaker.id==='hero'||u.id==='hero'));
       const close=other&&dist(speaker,other)<6;
       const direction=close?bearing(other,speaker):speaker.yaw+Math.PI;
-      const delta=direction-.55-yaw;
+      const lift=speaker.listener||speaker.state==='halt'?.90:1.23*(speaker.scale??1);
+      const delta=shoulder(people,speaker,direction,lift)-yaw;
       yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*talk;
-      a.lerp(vec().copy(speaker).addScaledVector(up,1.23),talk);
+      a.lerp(vec().copy(speaker).addScaledVector(up,lift),talk);
       side*=1-talk;angle+=(.04-angle)*talk;arm+=(2.8-arm)*talk;
     }
     const across=new T.Vector3(Math.cos(yaw),0,Math.sin(yaw));
@@ -110,6 +133,7 @@ function art(scene,kit,cast){
         knot.position.y+=t.h*.46;
       }
     }
+    for(const [n,gate] of (s.gates??[]).entries())exhibit('gate'+n,'binding_post',gate,0,.58);
     const light=lights[1],target=g.goal;
     light.intensity=0;
     if(target?.key==='shot'&&dist(p,target)<38){
@@ -162,8 +186,12 @@ function effects(scene){
   function update(g,dt,time){
     for(const m of pool.values())m.count=0;
     const s=g.s;
-    if(s.aim){
-      const path=preview(g),ink=path.contact?.hit?0xfad283:0xd9e7df;
+    for(const gate of s.gates??[]){
+      draw(take(ring,0x65ffe3,.86),gate,.19,1.2);
+      draw(take(ring,0xc7f8d5,.7),gate,.23,.74+.19*Math.sin(time*3));
+    }
+    if(s.aim)for(const path of previews(g)){
+      const ink=path.contact?.hit?0xfad283:0xd9e7df;
       for(const t of path.points)draw(take(sphere,ink,.78),t,0,.031+.002*dist(s.p,t));
       draw(take(sphere,ink,.85),path.at,0,.13);
     }

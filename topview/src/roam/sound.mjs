@@ -46,7 +46,7 @@ function shore(p){
 
 export function soundscape(){
   let ctx,master,fieldBank,state,muted=false,lastMix=-1,nextBird=6,nextBell=1,step=0,foot=0;
-  let previous,holding,charging,heardPacking=false,bellIndex=0;
+  let previous,holding,charging,heardPacking=false,bellIndex=0,reply;
   const buffers=new Map(),voices=new Set(),beds=new Map(),lastCue=new Map();
   function load(){
     fieldBank=ambientSamples({context:ctx},field);
@@ -134,7 +134,7 @@ export function soundscape(){
       stop(holding);stop(charging);holding=charging=null;
     }
     if(kind==='bell'){
-      if(state.progress===3)ring('toll',pos);
+      if(state.progress===3||pos?.watch!=null)ring('toll',pos);
       else ring(state.progress===1?'bier':'shake',pos);
       return;
     }
@@ -190,6 +190,11 @@ export function soundscape(){
     state=s;
     if(!awake())return;
     const now=ctx.currentTime;
+    if(s.dialogue?.part==='homecoming'&&s.dialogue.line===4&&reply!==s.dialogue){
+      reply=s.dialogue;
+      voice('timber',.34,1.42);
+      voice('bell-walk-2',.18,.56);
+    }
     if(lastMix<0)master.gain.setTargetAtTime(.87,now,.05);
     if(now-lastMix>.1){lastMix=now;mix();}
     if(previous!==s.progress){

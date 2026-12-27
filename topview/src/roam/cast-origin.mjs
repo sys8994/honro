@@ -7,10 +7,12 @@ import {seoloLaunchPose} from '../seolo-launch.mjs';
 
 const staff=staffCastOrigin(bodies.damheo);
 const bell=bodies.sodan.sockets.casts.BellRite.origin;
-// G1 lengthens the shipped hwando along the grip–heel axis at load.
+// G1 lengthens the shipped hwando along its local +Y. The heel marker
+// is on the blade edge at x=.021, half the tip's x=.042. Subtract twice
+// its offset to isolate the blade axis without its lateral curvature.
 const {tip,grip,heel}=bodies.hwigyeom.sockets.markers.Wave;
-const extension=(bladeShape.tip-bladeShape.heel)*(bladeShape.length-1)/bladeShape.heel;
-const blade=tip.map((v,i)=>v+extension*(heel[i]-grip[i]));
+const extension=(bladeShape.tip-bladeShape.heel)*(bladeShape.length-1)/(bladeShape.tip-2*bladeShape.heel);
+const blade=tip.map((v,i)=>v+extension*(v-2*heel[i]+grip[i]));
 
 function toWorld(x,y,z,yaw,side,up,forward){
   const c=Math.cos(yaw),s=Math.sin(yaw);

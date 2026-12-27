@@ -6,7 +6,7 @@ import {loadWorldActors} from '../world3d-actors.mjs';
 import {playable} from '../character-motion.mjs';
 import {seoloAimWeight,seoloDrawPhase,seoloDrawPose} from '../seolo-launch.mjs';
 import {applySeoloFootContact} from '../seolo-foot-contact.mjs';
-import {hwigyeomAimPose,hwigyeomReturnPhase} from '../hwigyeom-motion.mjs';
+import {hwigyeomAimPose,hwigyeomPose,hwigyeomReturnPhase} from '../hwigyeom-motion.mjs';
 import {setBladeGlow} from '../hwigyeom-blade.mjs';
 import {staffCastOrigin,staffReach} from '../caster-motion.mjs';
 import {speechOf} from '../human-face.mjs';
@@ -42,16 +42,45 @@ function aimBow(e,u,draw,layers,release=null){
   return {clip:'Draw',phase,...seoloDrawPose(phase)};
 }
 
+// Feed the existing dive's take-off, descending cut and landing from the
+// movement clock. Ground contact alone starts the landing and recovery.
+function dive(e,u,def,time,support){
+  if(!u.leap&&!e.flight)return;
+  if(u.action==='aim'||u.action==='talk'||u.action==='dead'){
+    e.flight=null;return;
+  }
+  if(u.leap&&e.flight?.land)e.flight=null;
+  const flight=e.flight??={takeoff:{at:time}};
+  const {takeoff}=flight;
+  if(!u.leap&&!flight.land)flight.land={at:time};
+  const {land}=flight;
+  const action={skill:'S04',phase:land?'contact':'release',at:(land??takeoff).at};
+  const floor=support?.(u.x,u.z,u.y+.5)?.z??u.y,vy=u.vy??0;
+  const fall=(vy+Math.sqrt(vy*vy+38*Math.max(0,u.y-floor)))/19;
+  const motion={time,action,takeoff,land,rush:!land,ground:!!land,locomoting:u.speed>.15};
+  const pose=hwigyeomPose(flight,u,motion,def.clips,def.geometry.sockets,{time,fall},time);
+  if(!pose)e.flight=null;
+  return pose;
+}
+
 // Start the follow-through at the original cast/contact marker. The interval
 // for returning a drawn sword is independent of how soon the next step starts.
 function heroPose(actors,e,u,time,dt,travel,layers){
-  const {kind,action}=u,phase=clamp(u.phase??0,0,1),air=action==='jump';
+  const {kind,action}=u,phase=clamp(u.phase??0,0,1),air=action==='jump'||!!u.leap;
   const def=actors.manifest[kind],sockets=def.geometry.sockets;
   const moving=action==='run',aiming=action==='aim',firing=action==='shoot'||action==='attack';
   const casting=aiming||firing;
   const step=actors.groundedPose({airborne:air,jumping:air,landing:1},e.stride,def.locomotion,def.clips,
     moving?'walk':'idle',casting||action==='hurt'||action==='dead'||action==='talk',time,travel,
     {atWorld:{z:u.y},verticalVelocity:u.vy},Math.PI-u.yaw);
+  if(kind==='hwigyeom'&&(u.leap||e.flight)){
+    const cut=dive(e,u,def,time,layers.contact.support);
+    if(cut){
+      e.swordPhase=e.recover=undefined;
+      e.raise=0;
+      return cut;
+    }
+  }
   if(aiming){
     e.raise=Math.min(1,(e.raise??0)+dt/.29);
     e.draw=phase;
@@ -63,7 +92,8 @@ function heroPose(actors,e,u,time,dt,travel,layers){
     }
     if(kind==='hwigyeom'){
       e.swordPhase=draw;
-      return hwigyeomAimPose('WaveDraw',draw,skills.hwigyeom);
+      e.leapAim=u.leapAim;
+      return u.leapAim?hwigyeomAimPose('RushDraw',draw,'S04'):hwigyeomAimPose('WaveDraw',draw,skills.hwigyeom);
     }
     return {clip:'Draw',phase:draw};
   }
@@ -83,8 +113,9 @@ function heroPose(actors,e,u,time,dt,travel,layers){
   if(kind==='hwigyeom'&&!air){
     let pose;
     if(e.swordPhase>0){
-      e.swordPhase=hwigyeomReturnPhase('WaveDraw',e.swordPhase,skills.hwigyeom,e.model.clips,dt);
-      pose=hwigyeomAimPose('WaveDraw',e.swordPhase,skills.hwigyeom);
+      const draw=e.leapAim?'RushDraw':'WaveDraw',skill=e.leapAim?'S04':skills.hwigyeom;
+      e.swordPhase=hwigyeomReturnPhase(draw,e.swordPhase,skill,e.model.clips,dt);
+      pose=hwigyeomAimPose(draw,e.swordPhase,skill);
     }else if(e.recover<1){
       e.recover=Math.min(1,e.recover+dt/def.clips.WaveRecover);
       pose={clip:'WaveRecover',phase:e.recover};
@@ -149,7 +180,7 @@ function gaitTracks(e,clip){
   return {pelvis,hips:sample('pelvis'),legs};
 }
 function strideDuringCast(e,u,dt,travel,authored,time,support){
-  const moving=(u.action==='aim'||u.action==='shoot')&&u.speed>.15&&u.grounded!==false;
+  const moving=(u.action==='aim'||u.action==='shoot'||e.flight)&&u.speed>.15&&u.grounded!==false;
   if(!moving&&!e.stepWeight)return;
   e.stepWeight=clamp((e.stepWeight??0)+(moving?1:-1)*dt*7,0,1);
   if(!e.stepWeight)return;
@@ -175,8 +206,10 @@ function strideDuringCast(e,u,dt,travel,authored,time,support){
   // The pelvis already bears this frame's load. Refit the changed legs to
   // the same support at the same instant, keeping the cast sockets fixed.
   const lower=e.castContact??={root:e.root,rig:e.rig,motionPose:{transition:true}};
+  axis.copy(pelvis.position);
   lower.seoloFoot=e.seoloFoot;
   applySeoloFootContact(lower,{clip:clip.name,phase:e.stepPhase,footContact:true},authored,time,support);
+  pelvis.position.copy(axis);
 }
 
 function animate(actors,e,u,time,camera,travel,support,screenHeight){
@@ -187,7 +220,7 @@ function animate(actors,e,u,time,camera,travel,support,screenHeight){
   e.root.rotation.y=pose.visualYaw??Math.PI-u.yaw;
   if(hero){
     pose.active=true;
-    layers.contact.subject={...pose,footContact:action!=='jump'&&action!=='dead'};
+    layers.contact.subject={...pose,footContact:!u.leap&&action!=='jump'&&action!=='dead'};
   }
   if(action==='dead')settle(e,pose.phase,def.geometry);
   const line=action==='talk'?u.line:null;
@@ -199,8 +232,9 @@ function animate(actors,e,u,time,camera,travel,support,screenHeight){
   if(e.humanFace)e.humanFace.detail(camera,screenHeight);
   if(e.signature){
     const aiming=action==='aim',power=aiming?u.phase??0:null;
-    e.signature.update({skill:skills[kind],aiming,power,branch:0,arrow:!!layers.aim?.showArrow,
-      cast:action==='attack'||action==='shoot',wave:kind==='hwigyeom'},dt,time,false);
+    const diving=kind==='hwigyeom'&&(u.leapAim||e.flight);
+    e.signature.update({skill:diving?'S04':skills[kind],aiming,power,branch:0,arrow:!!layers.aim?.showArrow,
+      cast:action==='attack'||action==='shoot',wave:kind==='hwigyeom'&&!diving},dt,time,false);
     if(e.bladeGlow)setBladeGlow(e.bladeGlow,power??0,time);
   }
   if(folk[kind])poseFolk(e,{state:u.state,seconds:time,stride:pose.clip==='Walk'?pose.phase:null});
@@ -280,7 +314,8 @@ export async function createCast(scene,height,initialKinds=[]){
     return y<=ceiling?{z:y,landable:true}:null;
   });
   let frame=0,disposed=false;
-  const later=['damheo','boar','crow','yeonsil','hwigyeom','sodan',CARRIED];
+  const later=['damheo','boar','crow','yeonsil','hwigyeom','drowned','ghost',
+    'sodan','possessed','shade','warden',CARRIED,'summon_lantern'];
   function prefetch(){
     if(disposed)return;
     while(later.length&&library.models.has(later[0]))later.shift();

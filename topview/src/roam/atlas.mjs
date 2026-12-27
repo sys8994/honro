@@ -8,7 +8,7 @@ export const sites = [
 export const heroes = [
   ['seolo','설오','장궁','불화살','멀리 날아가 터지는 불화살로 주변을 태운다.',96,36,38,1.45,6],
   ['damheo','담허','기파','반탄파','바위나 땅에 부딪치면 두 번 튕긴다. 기파가 터질 때 근처 동료의 상처를 돌본다.',90,30,29,3.4,10],
-  ['hwigyeom','휘겸','검기','파진격','발을 내디디며 검풍으로 앞을 휩쓴다. 무거운 적도 벼랑까지 밀어낸다.',135,44,24,2.4,15],
+  ['hwigyeom','휘겸','검기','파진격','검기가 부딪친 곳에서 충격이 퍼진다. 무거운 적도 벼랑까지 밀어낸다.',135,44,24,2.4,15],
   ['sodan','소단','혼불','붉은 실','혼불이 닿은 곳에 실을 펼쳐 다가오는 혼을 붙들고 꿰뚫는다.',86,33,32,3,5]
 ].map(([kind,name,weapon,skill,tip,hp,damage,velocity,blast,force],id)=>({kind,name,weapon,skill,tip,hp,damage,velocity,blast,force,id}));
 
@@ -42,3 +42,11 @@ export const offset=(p,x,z)=>({x:p.x+x,z:p.z+z});
 export const polar=(p,yaw,d)=>offset(p,Math.sin(yaw)*d,-Math.cos(yaw)*d);
 export const level=xp=>Math.min(12,1+Math.floor((Math.sqrt(1+xp/14)-1)*1.5));
 export const threshold=lv=>Math.ceil(14*((lv/1.5+1)**2-1));
+
+// A second technique opens a new use for a weapon at the first training.
+export const techniques=[
+  ['산개사','세 화살을 펼쳐 쏜다. 오래 당길수록 부채꼴이 좁아진다.'],
+  ['축지진목','발밑과 탄착지에 진목을 놓는다. 곁에서 E로 서로 오간다. 물이나 벽에는 세울 수 없다.'],
+  ['파진도약','겨눈 쪽으로 몸을 날려 착지할 때 적을 밀친다. 낙차가 크면 다칠 수 있다.'],
+  ['초혼등','혼불이 닿은 자리에 등불을 불러 여덟 초 동안 적을 끌어당긴다.']
+];

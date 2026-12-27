@@ -77,9 +77,11 @@ function play(t,resume){
     if(!s.aim)return;
     const target=objective?g.goal:nearest();
     if(!target)return g.cancel();
+    if(objective)assert.equal(target.key,'shot');
     const d=dist(p,target);
     p.yaw=bearing(p,target);
     const angle=Math.atan2(target.y+target.h*.5-p.y-1.5+.006*d*d,d);
+    assert(Number.isFinite(angle));
     for(const delta of [0,-.04,.04,-.09,.09,-.18,.18]){
       p.pitch=clamp(angle+delta,-.7,1.2);
       if(preview(g).contact?.hit)break;
@@ -87,6 +89,8 @@ function play(t,resume){
     fired.add(s.active);
     g.release();
     while(g.rounds.length&&!g.paused)tick();
+    // Contact may change the task after the current tick's marker update.
+    if(objective&&!g.paused)tick();
   }
   function knots(n=1){
     const before=g.s.hits;

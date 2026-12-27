@@ -1,3 +1,4 @@
+import {adjust,openPair,volley,leapArc,fly} from './techniques.mjs';
 import {light} from './watch.mjs';
 import {species,heroes,sites,level,dist,polar,bearing,clamp} from './atlas.mjs';
 import {walk,clear,shoot,advance,guide,STEP} from './contact.mjs';
@@ -12,17 +13,30 @@ export function enemy(id,pos,kind,rank,wave){
 }
 export function arrow(g){
   const s=g.s,h=s.team[s.active];
-  return shoot(s.p,s.active,s.charge,s.special,s.wind,1+(level(s.xp)-1)*.07+h.training*.1+(s.gear===0?.15:0));
+  const b=shoot(s.p,s.active,s.charge,s.special,s.wind,1+(level(s.xp)-1)*.07+h.training*.1+(s.gear===0?.15:0));
+  return h.alternate&&s.special?adjust(b,s.p):b;
 }
 const hittable=g=>[...g.targets.filter(t=>t.key==='shot'),...g.near];
-export function preview(g){return guide(arrow(g),hittable(g));}
+export function previews(g){
+  const b=arrow(g);
+  if(b.mastered&&b.hero===2)return [leapArc(b)];
+  const targets=hittable(g);
+  return volley(b).map(round=>guide(round,targets));
+}
+export function preview(g){return previews(g)[0];}
 export function fire(g){
   const s=g.s,h=s.team[s.active];
   if(!s.aim)return;
   s.aim=false;
+  if(h.alternate&&s.special&&[1,2].includes(s.active)&&!s.p.grounded){
+    g.cancel();g.note('발을 디딘 뒤 쓸 수 있다');return;
+  }
   if(s.special)h.qi-=35;
-  const b=arrow(g);g.rounds.push(b);g.fx('release',b,s.active);
-  s.shots++;s.cool=.34;s.special=false;s.charge=0;
+  const b=arrow(g),rounds=volley(b);
+  if(b.mastered&&b.hero===2){s.leap=b;s.p.grounded=false;}
+  else g.rounds.push(...rounds);
+  s.p.face=s.p.yaw;g.fx('release',b,s.active);
+  s.shots+=rounds.length;s.cool=.34;s.special=false;s.charge=0;
 }
 function hurt(g,e,amount,source,force){
   if(e.dead)return;
@@ -45,6 +59,7 @@ function burst(g,b,{hit,water,outside}){
   if(outside)return;
   const s=g.s;
   g.fx(water?'splash':'burst',b,b.hero);
+  if(b.gate)return openPair(g,b,{hit,water});
   let landed=false;
   for(const e of g.near){
     if(e.dead)continue;
@@ -58,7 +73,10 @@ function burst(g,b,{hit,water,outside}){
     for(const h of s.team)if(h.hp>0)h.hp=Math.min(h.max,h.hp+24);
     g.fx('heal',s.p);
   }
-  if(b.special&&(b.hero===3||b.hero===0&&!water))g.zones.push({x:b.x,y:b.y,z:b.z,r:b.radius,life:4,tick:0,bind:b.hero===3});
+  if(b.mastered&&b.hero===3){
+    s.lantern={x:b.x,y:b.y,z:b.z,until:s.time+8};
+  }
+  if(b.special&&!b.mastered&&(b.hero===3||b.hero===0&&!water))g.zones.push({x:b.x,y:b.y,z:b.z,r:b.radius,life:4,tick:0,bind:b.hero===3});
   if(landed||hit?.key)s.hits++;
   if(landed&&s.gear===4){
     const h=s.team[b.hero];
@@ -75,8 +93,21 @@ export function incoming(g,damage,source){
   if(!h.hp){
     const n=s.team.findIndex((v,i)=>i<g.count&&v.hp>0);
     if(n<0)return g.defeat('일행이 쓰러졌다');
-    g.swap(n,true);g.note(heroes[n].name+'의 손으로');s.grace=2;
+    const water=s.progress===4&&s.quest.flags[0];
+    if(water){s.quest.flags[0]=false;g.refresh();}
+    delete s.leap;
+    g.swap(n,true);s.grace=2;
+    g.note(water?'물길이 닫혔다 · 불가에서 일행을 회복하자':heroes[n].name+'의 손으로');
   }
+}
+export function leap(g){
+  const s=g.s,b=s.leap,impact=fly(b);
+  const {x,y,z,vy,grounded}=b;
+  Object.assign(s.p,{x,y,z,vy,grounded,speed:0});
+  if(grounded){
+    delete s.leap;burst(g,b,{water:y<waterLevel});
+  }
+  return impact;
 }
 export function missiles(g){
   const targets=hittable(g);
@@ -121,11 +152,12 @@ export function pursue(g,e){
     const visible=d<15&&clear(e,p);
     if(visible||d<4)e.alarm=5;
     const stalking=e.alarm>0&&dist(e,e.home)<27&&d<24;
-    const goal=protect&&e.wave&&d>4?sites[8]:stalking?p:e.home;
+    const lure=s.lantern&&s.lantern.until>s.time&&dist(e,s.lantern)<12&&clear(e,s.lantern);
+    const goal=lure?s.lantern:protect&&e.wave&&d>4?sites[8]:stalking?p:e.home;
     const range=dist(e,goal);
     e.action='idle';
     if(stalking||range>.75)e.yaw=bearing(e,goal);
-    if(visible&&d<type.reach&&e.wait<=0&&s.pressure<=0){
+    if(!lure&&visible&&d<type.reach&&e.wait<=0&&s.pressure<=0){
       const duration=ranged?1.32:1.02;
       e.intent={x:p.x,y:p.y,z:p.z,left:duration,duration,r:ranged?2.15:1.85};
       s.pressure=.76;g.fx('warn',e);
