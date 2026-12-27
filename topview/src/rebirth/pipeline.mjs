@@ -117,12 +117,15 @@ const blurPass=`
 precision highp float;
 varying vec2 uv0;
 uniform sampler2D source;
-uniform vec2 axis;
+uniform ivec2 axis;
 void main(){
-  vec4 c=textureLod(source,uv0,0.);
+  // Use exact texels for both passes. The horizontal result shares a
+  // linear-filtered target with bloom after this depth-aware blur.
+  ivec2 p=ivec2(gl_FragCoord.xy),last=textureSize(source,0)-1;
+  vec4 c=texelFetch(source,p,0);
   vec2 sum=c.rg;float weight=1.;
   for(int i=1;i<=3;i++)for(int s=-1;s<=1;s+=2){
-    vec4 q=textureLod(source,uv0+axis*float(i*s),0.);
+    vec4 q=texelFetch(source,clamp(p+axis*(i*s),ivec2(0),last),0);
     float w=exp(-float(i*i)*.13)*exp(-abs(q.b-c.b)*18./(c.b+.6));
     sum+=q.rg*w;weight+=w;
   }
@@ -245,10 +248,16 @@ varying vec2 uv0;
 uniform sampler2D source;
 uniform vec2 texel;
 uniform float gain;
-vec3 tap(float x,float y){return textureLod(source,uv0+vec2(x,y)*texel,0.).rgb;}
+// A bilinear 1:2:1 tent spans four neighbours per axis at fractional
+// source phase f. Pair their weights (1-f,2-f) and (1+f,f). This also
+// handles odd mip sizes, where a fixed half-texel offset is incorrect.
 void main(){
-  vec3 c=tap(0.,0.)*4.+(tap(-1.,0.)+tap(1.,0.)+tap(0.,-1.)+tap(0.,1.))*2.+tap(-1.,-1.)+tap(1.,-1.)+tap(-1.,1.)+tap(1.,1.);
-  gl_FragColor=vec4(c/16.*gain,1.);
+  vec2 p=uv0/texel-.5,f=fract(p),base=floor(p)+.5;
+  vec2 a=3.-2.*f,b=1.+2.*f;
+  vec2 lo=(base-1.+(2.-f)/a)*texel,hi=(base+1.+f/b)*texel;
+  vec3 x=textureLod(source,lo,0.).rgb*a.x+textureLod(source,vec2(hi.x,lo.y),0.).rgb*b.x;
+  vec3 y=textureLod(source,vec2(lo.x,hi.y),0.).rgb*a.x+textureLod(source,hi,0.).rgb*b.x;
+  gl_FragColor=vec4((x*a.y+y*b.y)/16.*gain,1.);
 }`;
 
 const gradePass=`
@@ -339,8 +348,8 @@ export function createPipeline(renderer,fog,veil=null){
   // The same formats at 4×4: shader and pipeline warm-up without touching the live frame.
   const warm=target({depthBuffer:true,samples});
   warm.depthTexture=keep(new THREE.DepthTexture(4,4,THREE.UnsignedIntType));
-  const halfA=target(),halfB=target(),hdr=target(),ldr=target({type:THREE.UnsignedByteType});
-  halfA.texture.minFilter=halfA.texture.magFilter=halfB.texture.minFilter=halfB.texture.magFilter=THREE.NearestFilter;
+  const halfA=target(),hdr=target(),ldr=target({type:THREE.UnsignedByteType});
+  halfA.texture.minFilter=halfA.texture.magFilter=THREE.NearestFilter;
   const mips=Array.from({length:6},()=>target());
   // Aim guides, marks and light effects are drawn over the finished air: the
   // composed picture again, tested against the depth of the scene.
@@ -380,7 +389,7 @@ export function createPipeline(renderer,fog,veil=null){
     scene.setSize(w,h);hdr.setSize(w,h);over.setSize(w,h);ldr.setSize(w,h);
     for(const t of [scene,hdr,over])renderer.initRenderTarget(t);
     const hw=Math.ceil(w/2),hh=Math.ceil(h/2);
-    halfA.setSize(hw,hh);halfB.setSize(hw,hh);
+    halfA.setSize(hw,hh);
     let mw=hw,mh=hh;
     for(const m of mips){m.setSize(mw,mh);mw=Math.max(2,mw>>1);mh=Math.max(2,mh>>1);}
     common.texel.shared.value.set(1/w,1/h);
@@ -404,8 +413,8 @@ export function createPipeline(renderer,fog,veil=null){
     half.uniforms.shadowMap.value=map??blank;
     if(map)half.uniforms.shadowMatrix.value.copy(shadowLight.shadow.matrix);
     pass(half,halfA);
-    blur.uniforms.source.value=halfA.texture;blur.uniforms.axis.value.set(1/halfA.width,0);pass(blur,halfB);
-    blur.uniforms.source.value=halfB.texture;blur.uniforms.axis.value.set(0,1/halfA.height);pass(blur,halfA);
+    blur.uniforms.source.value=halfA.texture;blur.uniforms.axis.value.set(1,0);pass(blur,mips[0]);
+    blur.uniforms.source.value=mips[0].texture;blur.uniforms.axis.value.set(0,1);pass(blur,halfA);
     if(veil?.on()){
       if(spare.width!==width||spare.height!==height)spare.setSize(width,height);
       pass(compose,spare);pass(veilPass,hdr);

@@ -38,6 +38,9 @@ export function grassPatch(kind,level,variant){
     const o=start+(steps-1)*2;index.push(o,o+1,o+2);
   }
   const g=new THREE.BufferGeometry();
+  // Every segment is height/steps long. Bound even a fully curled blade
+  // about the root, including the wider base of the distant tier.
+  g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),radius+height[1]+1.4*width[level]);
   g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
   g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));
   g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));

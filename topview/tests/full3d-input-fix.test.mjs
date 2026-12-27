@@ -151,3 +151,49 @@ test('the launch pose uses a single frame before contact without dropping a phys
   assert.deepEqual(order.slice(2),['tick',['draw','review',.04,1/30]]);
   assert.equal(app.lastError,undefined);
 });
+
+test('release between capped paints commits the last charge tick and its exact launch before firing',async()=>{
+  const {FramePacer}=await import('../src/frame-pacing.mjs');
+  for(const fps of [0,30,60]){
+    const {app,engine,key}=fixture('aim'),pacer=new FramePacer({fps,idle:false}),order=[];
+    delete app.renderBattleFrame;
+    app.scene.render=(e,dt,id,power,charging,fx,paused,t)=>{
+      const angle=e.active.angle,shown={skill:{id},angle,elevation:angle/2,power,charging,
+        presentedLaunch:{xyz:{x:angle,y:power,z:2}}};
+      const paint=()=>{order.push(['paint',power]);pacer.presented(t);return shown;};
+      return pacer.due(t,false)?paint():{pendingPaint:paint};
+    };
+    engine.fire=(skill,angle,power,ai,target,elevation,stance,launch)=>{
+      order.push(['fire',angle,power,elevation,launch.xyz]);
+    };
+    key('keydown');
+    for(let i=0;i<=5;i++){
+      app.power=i/10;engine.active.angle=i*2;
+      app.renderBattleFrame(engine,1/120,1/120,false,i*1000/120);
+    }
+    assert.equal(order.length,fps===30?2:fps===60?3:6);
+    engine.active.angle=99; // pointer change after the final tick
+    key('keyup');
+    assert.deepEqual(order.slice(-2),[['paint',.5],['fire',10,.5,5,{x:10,y:.5,z:2}]]);
+    assert.equal(app.spatialCharge,null);
+  }
+});
+
+test('a forced new charge display supersedes a skipped tick, only release replays one',()=>{
+  const {app,engine,key}=fixture('aim');
+  delete app.renderBattleFrame;
+  app.scene.render=(e,dt,id,power,charging,fx,paused,at)=>{
+    const shown={skill:{id},angle:0,elevation:6,power,charging};
+    return at===undefined?shown:{pendingPaint:()=>shown};
+  };
+  key('keydown');
+  app.power=.47;
+  app.renderBattleFrame(engine,.01,.01,false,10);
+  assert.ok(app.spatialCharge.pendingPaint);
+  app.power=.55;
+  app.renderBattleFrame(engine,0,0,false);
+  assert.equal(app.spatialCharge.power,.55);
+  assert.ok(!app.spatialCharge.pendingPaint);
+  key('keyup');
+  assert.equal(app.power,.55);
+});

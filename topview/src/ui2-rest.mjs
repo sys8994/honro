@@ -1,3 +1,4 @@
+import {FramePacer} from './frame-pacing.mjs';
 import {campfireShadow} from './world3d-light.mjs';
 import {createCampfireFlame} from './world3d-artq-effects.mjs';
 import {applyShadowPolicy} from './world3d-shadow.mjs';
@@ -228,7 +229,8 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
   let controls,mode='rest',raf,disposed=false,mounted=false,force=true,last=0,time=0,frames=0;
   let width=0,height=0,zoom=1,yaw=0,pitch=0,departure,bowTime=0;
   let targetRevision=0;
-  let lastDpr,drawQuality=1,slowFrames=0;
+  let lastDpr;
+  const pacer=new FramePacer();
   let revealTime=0,revealFrame=false,frameTime=0,submitTime=0;
   let speaker,spokenAt=0,entryShaders,guestAttention=0;
   let hostGesture=0,guestGesture=0,hostPoint=0;
@@ -253,7 +255,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
   const hushTavern=()=>updateTavernAudio(app,{stage,walking:!!departure&&!departure.arrived,battle:!!departure?.arrived,silent:true});
   const resumeClock=()=>{
     cancelAnimationFrame(raf);raf=0;
-    last=0;force=true;width=0;
+    last=0;force=true;width=0;pacer.reset();
     if(document.hidden||mapView.paused){
       if(tavern||fire)hushTavern();
     }else if(mounted&&!disposed)raf=requestAnimationFrame(frame);
@@ -615,7 +617,11 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
     const lowered=silent&&!departure&&!warming&&evenings?.unscored&&app.screen==='rest';
     if(!warming&&silent&&tavern&&!lowered)hushTavern();
     if(!force&&!hostResized&&app.screen==='journey'&&!warming&&!departure){evenings?.leave();homeward?.settle();return;}
-    if(!force&&!hostResized&&!departure&&(now-last<(mapView.rebirth?15:33)||!revealing&&!app.dialogue&&reduced.matches&&!evenings?.waiting)){
+    const quietRest=mode==='rest'&&!departure&&!revealing&&!app.dialogue&&!app.sceneEntry&&
+      !evenings?.waiting&&!evenings?.kindling&&!evenings?.leaning&&!homeward?.waiting&&homeward?.turned==null&&!idleScene.actor;
+    const submit=pacer.due(now,quietRest,departure?0:mapView.rebirth?60:30,
+      warming||force||hostResized||!last||!frames||still||!!app.sceneEntry);
+    if(!force&&!hostResized&&!departure&&(!submit||!revealing&&!app.dialogue&&reduced.matches&&!evenings?.waiting)){
       // Nothing moves for those who asked for that; the bell is still heard.
       if(evenings&&!warming&&!silent&&last&&now-last>=100){
         const quietly=Math.min((now-last)/1000,.2);
@@ -643,20 +649,11 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
     const presented=departure&&!departure.arrived?stepClock:Math.min(elapsed,.05);
     if(last&&!departure)bowTime+=presented;
     time+=presented;last=now;
-    let qualityChanged=false;
-    if(!mapView.rebirth&&tavern?.version>=3&&departure&&!departure.arrived&&drawQuality>.67){
-      slowFrames=elapsed>.07?slowFrames+1:0;
-      if(slowFrames===4){
-        drawQuality=Math.max(.67,drawQuality*.82);
-        slowFrames=0;
-        qualityChanged=true;
-      }
-    }
-    if(resized||qualityChanged||lastDpr!==dpr){
+    if(resized||lastDpr!==dpr){
       lastDpr=dpr;
       // The rebuilt look scales itself; it starts from the display's own pixels.
       const [most,budget]=mapView.rebirth?[2,3700000]:[1.2,1350000];
-      const scale=drawQuality*Math.min(most,dpr,Math.sqrt(budget/(fullWidth*fullHeight)));
+      const scale=Math.min(most,dpr,Math.sqrt(budget/(fullWidth*fullHeight)));
       const pixelsW=Math.max(1,Math.floor(fullWidth*scale)),pixelsH=Math.max(1,Math.floor(fullHeight*scale));
       if(mapView.canvas.width!==pixelsW||mapView.canvas.height!==pixelsH)mapView.renderer.setSize(pixelsW,pixelsH,false);
     }
@@ -975,6 +972,9 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
     if(departure)expandDepartureProjection(camera,viewport,fullWidth,fullHeight);
     markSpeaker(footSpeaker);
     for(const {entry} of active.values())entry.humanFace?.detail(camera,mapView.canvas?.height??h);
+    // Departure controls, foot contacts, story cues and sound run on every
+    // original tick. Only the picture may wait. Never skip the handoff.
+    if(!submit&&departure&&!departure.arrived)return;
     const readyToDraw=performance.now();
     const draw=mapView.render(camera,w,h,time,tavern?look:undefined,walkingFocus,presented,warming,beats,
       departure&&(departure.arrived||departure.walk.crossed('boundary'))?{herd:departure.sight.now.herd,seen:departure.walk.point,tug:evenings?.tale?.sinceRing}:null);
@@ -982,6 +982,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
     frameTime=elapsed*1000;
     if(warming){last=0;return draw;}
     if(!draw)return;
+    pacer.presented(now);
     if(frames&&!view.dataset.ready&&!app.sceneEntry)view.dataset.ready='true';
     if(revealing){
       if(!revealFrame){revealFrame=true;performance.mark('honro-tavern-first-frame');}
@@ -1107,7 +1108,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
     attach(parent,next,restControls){
       resetDeparture();
       if(view.parentNode!==parent)parent.prepend(view);
-      if(next!==mode){drawQuality=1;slowFrames=0;last=0;}
+      if(next!==mode){pacer.reset();last=0;}
       mode=next;bind(restControls);width=0;force=true;
       if(!mounted){
         mounted=true;last=0;
@@ -1175,7 +1176,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
       // Asked before sitting down, 설오 says what was going to be said.
       if(cls==='archer'&&mode==='rest')homeward?.tell();
     },
-    stats(){return {...mapView.stats(),...mapView.renderer.info.memory,scheduled:!!raf&&!disposed&&!mapView.paused,distance:departure?.walk.distance,width,height,drawQuality,frames,frameTime,submitTime,
+    stats(){return {...mapView.stats(),...mapView.renderer.info.memory,scheduled:!!raf&&!disposed&&!mapView.paused,distance:departure?.walk.distance,width,height,drawQuality:1,frames,frameTime,submitTime,
       revealTime,cameraZoom:camera.zoom,frame:departure?.frame};},
     refresh(){force=true;targetsDirty=true;},
     get zoomLevel(){return zoom;},

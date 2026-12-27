@@ -682,6 +682,7 @@
         releaseCharge() { this.audio?.skills?.stopCharge();if(this.engine?.noncombatWalk()){this.charging=false;this.spatialCharge=null;return;} if (!this.charging)
             return; const shot=this.spatialCharge;
             if(!this.chargeInputValid(shot)){this.cancelInput({keepPan:true});return;}
+            if(shot?.pendingPaint){this.renderBattleFrame(this.engine,0,0,false,undefined,shot.pendingPaint);this.updateChargeDisplay();}
             if(shot&&!shot.rendered&&this.canInput()){
                 // A tap can release before the next animation frame. Paint its
                 // zero-charge trajectory and gauge before using that snapshot.
@@ -745,7 +746,7 @@
             const label=button.querySelector('.fire-label');
             if(label)setText(label,this.charging?Math.round(power*100)+'%':this.flightAction()||'발사');
         }
-        renderBattleFrame(e,dt,effectDt,paused){
+        renderBattleFrame(e,dt,effectDt,paused,frameAt,releasePaint){
             const scene=this.scene,canvas=scene.canvas,now=performance.now();
             if(this.charging&&!this.chargeInputValid())this.cancelInput({keepPan:true,keepFpsLock:true});
             // Only the ordinary pause menu owns a motionless base battlefield.
@@ -755,8 +756,12 @@
                 !(scene.focusUntil>now)&&!(scene.speakerUntil>now)&&dt===0&&effectDt===0&&paused&&
                 G.HonroAuthoredFarArt?.ready(e.b.honroStage,e.b.honroPreviewFar,e.b)&&document.fonts?.status==='loaded'&&!scene.ctx.isContextLost?.();
             const paint=()=>{
-                const shown=scene.render(e,dt,this.selected,this.power,this.charging,effectDt,paused);
+                // On release, present the last logical charge tick, including its
+                // tool socket. Never sample a new direction between input ticks.
+                if(this.spatialCharge?.pendingPaint)this.spatialCharge.pendingPaint=null;
+                const shown=releasePaint?releasePaint():scene.render(e,dt,this.selected,this.power,this.charging,effectDt,paused,frameAt);
                 const shot=this.spatialCharge,u=e.active;
+                if(shot&&shown?.pendingPaint)shot.pendingPaint=shown.pendingPaint;
                 if(shown?.charging&&shot?.engine===e&&shot.actor===u?.id&&shot.skill===shown.skill?.id&&!paused){
                     // A release between frames uses the same input as the guide and HUD on screen.
                     Object.assign(shot,{angle:shown.angle,elevation:shown.elevation,
@@ -1441,7 +1446,7 @@
                     // Behind the result panel the finished battle only idles. Hold its last
                     // frame while CPU assets for the next rest are prepared.
                     if(this.done&&this.modal.classList.contains('open')&&G.HonroTopview?.restPrewarming?.(this)){requestAnimationFrame(t=>this.frame(t));return;}
-                    if(!launching)this.renderBattleFrame(e,this.dialogue||this.modal.classList.contains('open')?0:dt,frozen?0:this.charging?dt:simulated,!!frozen||!!this.done);
+                    if(!launching)this.renderBattleFrame(e,this.dialogue||this.modal.classList.contains('open')?0:dt,frozen?0:this.charging?dt:simulated,!!frozen||!!this.done,now);
                     G.HonroUnitInfo.tick(this);
                     this.uiAge += dt;
                     if (this.uiAge > .11) {

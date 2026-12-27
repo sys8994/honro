@@ -189,6 +189,25 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     return sector;
   }
 
+  // An 18 m sector may touch the lens with only a single tree. Trim the
+  // invisible suffix of each rigid bark draw, without shuffling slots or
+  // uploading new matrices. Use the actual pass lens (including reflection
+  // and shake), never the LOD camera. Leave wind, falls and shadows alone.
+  const colorFrustum=new THREE.Frustum(),clip=new THREE.Matrix4(),box=new THREE.Box3();
+  function trimBark(renderer,scene,camera){
+    const {objectIds}=this.userData;
+    this.fullCount=this.count;
+    if(this.count!==objectIds.length||renderer.honroWarmTarget===renderer.getRenderTarget())return;
+    clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(this.matrixWorld);
+    colorFrustum.setFromProjectionMatrix(clip);
+    while(this.count){
+      const entry=objects.get(objectIds[this.count-1]);
+      if(!entry||entry.delta||colorFrustum.intersectsBox(box.copy(entry.drawBox).expandByScalar(.01)))break;
+      this.count--;
+    }
+  }
+  function restoreBark(){this.count=this.fullCount;}
+
   function allocate(batch,capacity){
     const {model,material}=batch.part;
     const {kind,shadow}=batch;
@@ -211,6 +230,10 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     // Draw needles after those blockers, before the equal-depth soil pass.
     if(!shadow&&material.name?.startsWith('RB_foliage_pine'))mesh.renderOrder=70;
     mesh.userData.objectIds=batch.ids;
+    if(shadows&&!shadow&&!ghost&&kind==='pine'&&material.name?.startsWith('RB_bark_pine')){
+      mesh.onBeforeRender=trimBark;
+      mesh.onAfterRender=restoreBark;
+    }
     mesh.boundingBox=batch.bounds;
     mesh.boundingSphere=new THREE.Sphere();
     if(batch.mesh){

@@ -339,3 +339,30 @@ test('preparing the deployed LOD materials neither changes slots nor allocates i
   assert.ok(sample.children.every(o=>o.isInstancedMesh&&o.instanceMatrix.array.length===0));
   props.dispose();
 });
+
+test('pine colour trims only an invisible suffix for this lens, preserving depth, picking and slots',async()=>{
+  const group=new THREE.Group(),parts=[0,1,2,3].map(i=>[part(i)]);
+  for(const [p] of parts)p.material.name='RB_bark_pine';
+  const props=worldPropBatches(group,(...args)=>({...describe(...args),kind:'pine',tiers:parts,shadow:parts[2]}),{shadows:true});
+  await props.setMap(map([row('a',2),row('b',15)]),{});
+  const mesh=props.instance('a').visual[0].mesh;
+  const camera=new THREE.PerspectiveCamera(45,1,.08,100);
+  const renderer={getRenderTarget:()=>null};
+  const version=mesh.instanceMatrix.version;
+  for(const [x,visible] of [[2,1],[15,2],[-5,0]]){
+    camera.position.set(x,2.5,5);
+    camera.updateMatrixWorld();
+    mesh.onBeforeRender(renderer,group,camera);
+    assert.equal(mesh.count,visible);
+    mesh.onAfterRender(renderer,group,camera);
+    assert.equal(mesh.count,2);
+    assert.deepEqual(mesh.userData.objectIds,['a','b']);
+    assert.equal(mesh.instanceMatrix.version,version);
+  }
+  renderer.honroWarmTarget=null;
+  mesh.onBeforeRender(renderer,group,camera);
+  assert.equal(mesh.count,2);
+  mesh.onAfterRender(renderer,group,camera);
+  assert.equal(props.pick(new THREE.Ray(new THREE.Vector3(15,2.5,10),new THREE.Vector3(0,0,-1)))?.id,'b');
+  props.dispose();
+});

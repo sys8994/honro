@@ -178,7 +178,7 @@ export async function openRebirth(packet){
     },
     sound:opening?createPlaceSound:null,
     // One attachment per live renderer.
-    attach(renderer,world){
+    attach(renderer,world,propBatches){
       const pipeline=createPipeline(renderer,look.fog,pass?.veil);
       pass?.mount(world,renderer);
       if(vista)world.add(vista.far);
@@ -269,12 +269,15 @@ export async function openRebirth(packet){
           pipeline.grade.spirit.value=spirit?1:0;
           // The strongest visible lamps leave a glow in the evening air.
           const lamps=[],charges=[];
-          world.traverseVisible(o=>{
+          const collect=o=>{
             if(o.name==='aim3d-charge')charges.push(o);
             if(!o.isPointLight||o.intensity<=0)return;
             o.getWorldPosition(lampPoint);
             lamps.push({at:lampPoint.clone(),light:o,rank:o.intensity/(4+lampPoint.distanceToSquared(camera.position))});
-          });
+          };
+          // The instanced prop tree holds colour and shadow meshes. Its
+          // practical lights are supplied separately by world3d-light.
+          for(const child of world.children)if(child!==propBatches)child.traverseVisible(collect);
           for(const {at,light} of pass?.air()??[])lamps.push({at,light,rank:light.intensity/(4+at.distanceToSquared(camera.position))});
           // Below ground every lamp stands in damp air.
           const halo=chapter?look.mix('halo',night):0;
