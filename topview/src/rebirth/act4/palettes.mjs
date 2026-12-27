@@ -105,3 +105,29 @@ export const grotto={
   fogColor:c(.008,.040,.050),fogGlow:c(.03,.085,.095),fogShape:[.008,.10,0,.0036],hollow:[-1,4,.016,2],
   exposure:1.74,saturation:1.14,shadowsTint:c(-.007,.004,.011),outline:c(1.2,2.0,2.2),
 };
+// The wind has turned round. No colour is left but the sea's own, and now and then all of it at once.
+export const stormsea={
+  ...dusk,halo:.5,pool:.45,
+  sun:c(.50,.64,.80),strength:4.6,direction:polar(126,38),skySun:polar(-40,3),shadow:.80,
+  sky:c(.26,.38,.48),ground:c(.10,.13,.14),fill:2.5,environment:1.7,
+  zenith:c(.012,.021,.032),middle:c(.045,.070,.090),rim:c(.17,.215,.225),glow:c(.34,.36,.34),ember:c(.42,.36,.28),
+  cloudLit:c(.27,.31,.34),cloudShade:c(.022,.032,.044),sunDisk:c(0,0,0),cloudShape:[.90,.92,.66],starlight:0,
+  earth:c(.052,.060,.062),woods:c(.022,.036,.038),
+  fogColor:c(.060,.092,.110),fogGlow:c(.16,.18,.18),fogShape:[.0050,.18,0,.0011],fogPhase:[.62,.55,9],
+  shaft:c(0,0,0),ridgeSun:c(.60,.70,.80),ridgeSky:c(.12,.18,.23),
+  exposure:1.62,saturation:1.06,contrast:1.42,vignette:.40,bloom:.10,
+  shadowsTint:c(-.006,.001,.010),lightsTint:c(.004,.002,-.003),aoTint:c(.38,.44,.50),outline:c(1.0,1.3,1.5),
+};
+// And then it is over. The sun comes in under the last of the cloud and finds every wet edge.
+export const daybreak={
+  ...morning,halo:.5,pool:.3,
+  sun:c(1,.60,.34),strength:12.5,direction:polar(24,20),skySun:polar(-14,7),shadow:.90,
+  sky:c(.44,.52,.68),ground:c(.24,.19,.16),fill:1.7,environment:1.6,
+  zenith:c(.075,.125,.25),middle:c(.26,.32,.44),rim:c(.88,.62,.44),glow:c(1.35,.76,.36),ember:c(1.5,.62,.24),
+  cloudLit:c(1.7,.98,.62),cloudShade:c(.22,.22,.30),sunDisk:c(36,20,9),cloudShape:[.54,.72,.60],
+  earth:c(.085,.076,.064),woods:c(.050,.062,.050),
+  fogColor:c(.34,.33,.38),fogGlow:c(1.0,.62,.36),fogShape:[.0014,.20,0,.0005],fogPhase:[.68,.6,10],
+  shaft:c(.20,.13,.07),ridgeSun:c(2.6,1.6,.9),ridgeSky:c(.44,.46,.58),
+  exposure:1.20,saturation:1.18,contrast:1.36,vignette:.26,bloom:.085,
+  shadowsTint:c(-.004,.002,.013),lightsTint:c(.014,.003,-.011),aoTint:c(.44,.44,.50),outline:c(.70,.68,.66),
+};

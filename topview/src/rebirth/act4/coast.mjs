@@ -100,3 +100,17 @@ export function rigging(ctx,{ropes=[],nets=[],tint=[.115,.095,.070],sway=.10}){
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(p,3));geo.setAttribute('normal',new THREE.BufferAttribute(q,3));geo.setAttribute('aLoose',new THREE.BufferAttribute(l,1));geo.setIndex(ix);
   const mesh=ctx.mesh(geo,mat,{role:'none'});mesh.name='rigging';mesh.castShadow=true;mesh.frustumCulled=false;return {mesh,update(){time.value=ctx.time;}};
 }
+
+/** Rain driven by the wind, round the lens. `amount` 0..1. */
+export function rain(ctx,{count=2600,slant=[.34,.16],amount=()=>1,tint=[.42,.52,.60]}={}){
+  const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-1,0,0,1,0,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);
+  const at=new Float32Array(count*4);for(let i=0;i<count;i++)at.set([ctx.rng(i,1),ctx.rng(i,2),ctx.rng(i,3),ctx.rng(i,4)],i*4);g.setAttribute('aAt',new THREE.InstancedBufferAttribute(at,4));g.instanceCount=count;
+  const u={rT:{value:0},rA:{value:1},rC:{value:new THREE.Color(...tint)}},m=ctx.own(new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,uniforms:u,
+    vertexShader:`attribute vec4 aAt;uniform float rT,rA;varying float k;
+      void main(){vec3 box=vec3(34.,20.,34.),run=vec3(${slant[0].toFixed(3)},-1.,${slant[1].toFixed(3)}),c=cameraPosition+vec3(0.,-6.,0.);float v=17.+7.*aAt.w;
+        vec3 p=aAt.xyz*box+run*rT*v;p=mod(p-c+box*.5,box)-box*.5+c;vec3 d=normalize(run),side=normalize(cross(d,cameraPosition-p));float far=length(cameraPosition-p);
+        p+=side*position.x*(.0035+.0007*far)-d*position.y*(.55+.5*aAt.w);k=step(aAt.w,rA)*smoothstep(1.2,4.,far)*(1.-smoothstep(13.,18.,far))*(.35+.65*position.y);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+    fragmentShader:'uniform vec3 rC;varying float k;void main(){gl_FragColor=vec4(rC*k*.34,1.);}'}));
+  const mesh=new THREE.Mesh(ctx.own(g),m);mesh.name='rain';mesh.frustumCulled=false;mesh.raycast=()=>{};ctx.group.add(mesh);
+  return {mesh,update(){u.rT.value=ctx.time%600;u.rA.value=amount();mesh.visible=u.rA.value>.01;}};
+}

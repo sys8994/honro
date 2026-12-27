@@ -11,7 +11,7 @@ const groups={
   // nothing breaks. A fire in a ring of stones is as low and as lasting.
   logpile:['log-pile'],lantern:['pass-lamp','watch_fire'],
   // Act 2: a spirit cord on its stake.
-  knot:['act2-knot'],
+  knot:['act2-knot','act4-net-knot'],
   // Stone that somebody hung up and left: the rope is what gives.
   hung:['act2-hung-rock-high','act2-stone-gate-weight'],
   // Act 4: a stool of bamboo. It stops a shot once, and goes over with it.
