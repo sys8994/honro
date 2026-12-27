@@ -1313,7 +1313,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     if(!b||b.removed)return false;
     if(b.pull||b.shift)return true;
     if(b.step)return true;
-    const deciding=engine.b.phase==='enemy'&&(engine.enemyDeciding?.(u)??u.id===engine.b.active)||
+    const deciding=(engine.b.phase==='enemy'||engine.realtime)&&(engine.enemyDeciding?.(u)??u.id===engine.b.active)||
       engine.b.phase==='ally'&&engine.groupAction?.(u)?.state==='ready';
     if(deciding&&b.locomoting&&b.recoil===0&&!b.cause&&(b.ground||b.target&&!u.dead))return false;
     // A rounded body probe can carry load on a hillside while the root sole

@@ -1,0 +1,4 @@
+/* The official battle HUD without the parts that count turns. */
+[data-honro-realtime] .honro #app .battle-screen {
+  & :is(#turn-text, .honro-search, [data-action=search], .meter.movement) {display:none!important}
+}

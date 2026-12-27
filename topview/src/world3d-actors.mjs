@@ -907,7 +907,7 @@ class WorldActors extends ActorMotion {
       return !!at&&Math.hypot(at.x-lens.x,at.y-lens.z,at.z-lens.y)<7;
     };
     for(const u of units){
-      if(u.eaterCapturedBy||u.honroMonsterState?.mergedInto||u.summonDismissed)continue;
+      if(u.eaterCapturedBy&&!e.realtime||u.honroMonsterState?.mergedInto||u.summonDismissed)continue;
       // A post that has been brought down lies there in two halves (rebirth/act1/snapped.mjs).
       if(u.dead&&this.kit?.fallen.has(u.id))continue;
       if(u.hpx?.removed||this.settled===b&&b.phase==='won'&&u.side===1&&!u.dead)continue;
@@ -933,8 +933,8 @@ class WorldActors extends ActorMotion {
         if(u.spiritHidden)this.setFeedback(entry,actorFeedbackStyle(u,e,scene,forecast));
       }
       active.add(u.id);
-      // Away from an exploration, kept ready to step in on the next frame.
-      if(scene?.worldOnly&&u.honroVisualOnly){
+      // Off the field in realtime, kept ready to step in on the next frame.
+      if(u.eaterCapturedBy){
         entry.root.visible=false;
         this.restorePose(entry);
         entry.motionPose?.invalidate();
@@ -1209,8 +1209,6 @@ class WorldActors extends ActorMotion {
           }
         }
       }
-      // Someone resting by the way sits down on the ground where he stands.
-      const resting=!blocking&&!subject.active&&subject.clip==='Idle'?scene?.restingPose?.(u):null;
       if(!inputPose&&!acting)subject.motionTime=worldMotion.clock;
       const family=this.manifest[kind].creatureFamily;
       const downed=actorGeometry(u,b.honroStage).downed;
@@ -1228,10 +1226,7 @@ class WorldActors extends ActorMotion {
       // Retain its normal pose only within the light's footprint, and submit it
       // exclusively to the depth pass when outside the color camera.
       const shadowOnly=!inView&&!!scene.shadowAffects?.(this.cullBounds,camera);
-      // Company walking through the lens itself is not drawn from the inside.
-      const inLens=scene.worldOnly&&u!==e.active&&camera&&
-        Math.hypot(camera.position.x-entry.root.position.x,camera.position.z-entry.root.position.z)<.62&&Math.abs(camera.position.y-entry.root.position.y-1)<1.2;
-      entry.root.visible=(inView||shadowOnly)&&!inLens&&!scene.cutscene?.gone?.has(u.id);
+      entry.root.visible=(inView||shadowOnly)&&!scene.cutscene?.gone?.has(u.id);
       if(!entry.root.visible){
         if(entry.idleContact)entry.idleContact.surface=null;
         this.restorePose(entry);
@@ -1265,7 +1260,7 @@ class WorldActors extends ActorMotion {
         if(locomotion){
           const planted=archery&&(subject.clip==='Hold'||subject.clip==='Release'||subject.clip==='Draw'&&subject.phase>=.61);
           const walking=isGaitClip(subject.clip)&&grounded;
-          const contact=(acting&&!walking)||resting||!supported?{}:{...subject,footContact:planted||walking||subject.footContact};
+          const contact=(acting&&!walking)||!supported?{}:{...subject,footContact:planted||walking||subject.footContact};
           layers.contact={subject:contact,locomotion,time:worldMotion.clock??seconds,support};
         }else if(player&&subject.clip==='Walk'&&grounded){
           const meters=acting?.stride??worldMotion.gait??u.tvStride/(e.combat3d?.scale??1);
@@ -1274,7 +1269,6 @@ class WorldActors extends ActorMotion {
         }else entry.walkLock=null;
         if(acting)layers.gestures=[{name:acting.pose,weight:acting.weight,rest:blocking.rest},
           ...(blocking.carried??[]).map(k=>({name:k.pose,weight:k.weight,rest:(k.rest??0)*k.weight,seated:k.seated}))];
-        else if(resting)layers.gestures=[{weight:0,...resting}];
         else if(subject.balance)layers.gestures=[{weight:0,rest:subject.compression,additive:kind==='damheo'&&grounded?{...subject.balance,planted:true}:subject.balance}];
         else if((kind==='damheo'||archery)&&inputPose&&!charge.focus&&!scene.reducedMotion?.matches){
           // A held charge breathes; the fork and the launch point stay put. An archer holds his breath as he draws.

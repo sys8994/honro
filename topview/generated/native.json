@@ -3,8 +3,8 @@
     "topview/generated/act1-data.683d16b848387c78.mjs",
     "topview/generated/act1-title-brand.333f5091fdf6647b.mjs",
     "topview/generated/ordered-common-1.4aa3636d44c32197.mjs",
-    "topview/generated/act1-title-markup.2a48b7d77e4deb71.mjs",
-    "topview/generated/core.8c822db99cf04822.mjs",
+    "topview/generated/act1-title-markup.7f8593224dc4cafc.mjs",
+    "topview/generated/core.9058b8606d51bbab.mjs",
     "topview/generated/ordered-common-3.73fd419bc071330d.mjs",
     "topview/generated/act1-campaign-rules.03076552874c38ce.mjs",
     "topview/generated/chapter.a64c583c9c5f6940.mjs",
@@ -14,11 +14,11 @@
     "topview/generated/act1-presentation.3f7bf62caa610c7d.mjs",
     "topview/generated/act1-camp.ddfce8e23c2c0478.mjs",
     "topview/generated/act1-stage-rules.116ddd23369d435c.mjs",
-    "topview/generated/act1-story.5b16d6e8e4a30872.mjs",
-    "topview/generated/act1-menu.fe29de8502b1cde6.mjs",
+    "topview/generated/act1-story.1a385e9c61a4f51e.mjs",
+    "topview/generated/act1-menu.49b8eb5b90ba3b8d.mjs",
     "topview/generated/act1-optional.95c43e566021cde8.mjs",
     "topview/src/install.mjs",
-    "topview/generated/native-main.2fd0e4b0c4456229.mjs"
+    "topview/generated/native-main.0ca29deb03a9b5f9.mjs"
   ],
   "project": "topview/generated/act1-project.2f1df06407958587.json",
   "optional": [
@@ -35,7 +35,7 @@
     "web/styles/game-src-guide.abf827374d2391c6.css",
     "web/styles/game-src-skill-presentation.4497822f79ff5793.css",
     "web/styles/game-src-journey.703e8d891b97b484.css",
-    "web/styles/game-src-title.6feb904b14f9e87d.css",
+    "web/styles/game-src-title.06058a22856e08b8.css",
     "web/styles/game-src-fonts.43855b81e6a81ba4.css",
     "web/styles/game-src-act3-void.fff422e530bb3189.css",
     "web/styles/game-src-act-endings.9f0fb63251dea0e6.css",
@@ -2129,14 +2129,14 @@
       "sha256": "4aa3636d44c3219748ff3008da8b076ce7cb66e4b8291cba2c5d931229881376"
     },
     {
-      "path": "topview/generated/act1-title-markup.2a48b7d77e4deb71.mjs",
-      "bytes": 7842,
-      "sha256": "2a48b7d77e4deb714fa87e1955cbf5e077e0d64762909d91ed87bb5fd5ce0fc9"
+      "path": "topview/generated/act1-title-markup.7f8593224dc4cafc.mjs",
+      "bytes": 7391,
+      "sha256": "7f8593224dc4cafc7edfdca40dbf3703a0b0e39310f00f6d02e7db7eda561fc2"
     },
     {
-      "path": "topview/generated/core.8c822db99cf04822.mjs",
-      "bytes": 807738,
-      "sha256": "8c822db99cf048221d0b7eab9ffacded5c9bd0963cdd3ab05ef1d4e3e806451e"
+      "path": "topview/generated/core.9058b8606d51bbab.mjs",
+      "bytes": 807758,
+      "sha256": "9058b8606d51bbabb15da623d6846fb2354b68bb798864928e0cccc0d9a9876b"
     },
     {
       "path": "topview/generated/ordered-common-3.73fd419bc071330d.mjs",
@@ -2179,14 +2179,14 @@
       "sha256": "116ddd23369d435c7d425535cc316a2a355493e926f15b44b985cb6531882483"
     },
     {
-      "path": "topview/generated/act1-story.5b16d6e8e4a30872.mjs",
-      "bytes": 142814,
-      "sha256": "5b16d6e8e4a308720d7f51c8ab559b0743fa81263cbcd3d40241c13ad48f63f1"
+      "path": "topview/generated/act1-story.1a385e9c61a4f51e.mjs",
+      "bytes": 142835,
+      "sha256": "1a385e9c61a4f51e65b78b4079b17a53be06de0b7c75f4bf3096eeaabe5b0d6b"
     },
     {
-      "path": "topview/generated/act1-menu.fe29de8502b1cde6.mjs",
-      "bytes": 135676,
-      "sha256": "fe29de8502b1cde63ea03106dd587987c9995dd09b5f2fbb4f90db5f195b54d9"
+      "path": "topview/generated/act1-menu.49b8eb5b90ba3b8d.mjs",
+      "bytes": 135711,
+      "sha256": "49b8eb5b90ba3b8da0e648a4c7663a33e4a05d8e9a4ad452e1b643605f01acea"
     },
     {
       "path": "topview/generated/act1-optional.95c43e566021cde8.mjs",
@@ -2194,9 +2194,9 @@
       "sha256": "95c43e566021cde8fdef262049a196fd830a75b396332cfe8427c0a63927abf5"
     },
     {
-      "path": "topview/generated/native-main.2fd0e4b0c4456229.mjs",
-      "bytes": 120439,
-      "sha256": "2fd0e4b0c44562293ae4c334f63922d4b6d6f066d9125bad540a091fa260e612"
+      "path": "topview/generated/native-main.0ca29deb03a9b5f9.mjs",
+      "bytes": 120666,
+      "sha256": "0ca29deb03a9b5f9d117e2702e148a306ff35408e42ed1e8171fdd8e24c9719a"
     },
     {
       "path": "topview/generated/act1-training.2e90c3b3e0e92702.mjs",

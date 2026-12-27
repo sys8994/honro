@@ -2,6 +2,8 @@
 
 2026-12-26 · `experiment/realtime-exploration` · [기획](REALTIME_EXPLORATION_01.ko.md)
 
+> 1단계의 플레이 페이지와 탐험 전용 코드는 [2단계 실시간 전투](REALTIME_COMBAT_02.ko.md)로 대체되어 제거했다. 아래는 당시 기록이다.
+
 ## 실행
 
 저장소를 이 브랜치로 받은 뒤 루트에서 실행한다. 설치할 것은 Node뿐이다.

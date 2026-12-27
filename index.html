@@ -21,9 +21,7 @@ body.honro{font:500 14px var(--font-body,serif);color:#d9d1bb}
 .honro #app .honro-title{background:#08121b;isolation:isolate;overflow:hidden}
 .honro-title .title-bg{inset:0;overflow:hidden;background:linear-gradient(160deg,#1b2a34,#08121b 75%);filter:none;pointer-events:none}
 .honro-title .title-bg:before{display:none}
-.honro-title .title-painting,.honro-title .title-painting img{display:block;width:100%;height:100%}
-.honro-title .title-painting img{object-fit:cover;object-position:70% 65%}
-.honro-title .title-painting img[hidden],.honro-title .honro-logo[hidden]{display:none}
+.honro-title .honro-logo[hidden]{display:none}
 .honro-title:after{background:linear-gradient(90deg,#06111b80,transparent 64%),linear-gradient(0deg,#050e16b3,transparent 24%);pointer-events:none}
 /* Overlay controls must not reserve a header strip above the title art. */
 .honro #app .honro-title>.top{position:absolute;inset:0 0 auto;z-index:3;height:auto;min-height:0;padding:max(8px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));border:0;background:transparent;pointer-events:none}
@@ -56,7 +54,6 @@ body.honro{font:500 14px var(--font-body,serif);color:#d9d1bb}
 .honro-title .footer>span:last-child{color:#aeb8ba;letter-spacing:.1em;font-size:10px}
 /* Portrait art reserves its upper third for the mark and middle for controls; ferry stays below. */
 @media(orientation:portrait){
- .honro-title .title-painting img{object-position:center}
  .honro-title:after{background:linear-gradient(0deg,#050e169c,transparent 19%,#07131d20 56%,#07131d24)}
  .honro-title{--title-mark-top:max(15dvh,calc(env(safe-area-inset-top) + 52px))}
  .honro-title .title-main{position:static;align-items:center;width:100%;max-width:none;margin:0;padding:var(--title-mark-top) max(7%,calc(env(safe-area-inset-right) + 16px)) 0 max(7%,calc(env(safe-area-inset-left) + 16px));gap:0}
@@ -108,7 +105,6 @@ body.honro{font:500 14px var(--font-body,serif);color:#d9d1bb}
 [data-startup-progress]{display:block;color:#c4c5b7;font-size:12px;text-align:center;margin-top:8px}.campaign-loading{position:fixed;z-index:10000;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100vw - 32px);padding:12px 18px;border:1px solid #758079;background:#142426;color:#e6e6d8;border-radius:8px;box-shadow:0 6px 24px #0008}.campaign-loading button{padding:7px 12px;margin-left:6px;color:inherit;background:#314441;border:1px solid #839087;border-radius:4px}
 
 /* Short portrait crops keep the ferry and lantern below both resume actions. */
-@media(orientation:portrait) and (max-height:650px){.honro-title .title-painting img{object-position:center top}}
 
 /* DSS leaves a quiet margin for the ink mark and keeps the scene free of world controls. */
 .honro-title.title-dss .title-bg canvas{display:block;width:100%;height:100%;pointer-events:none}
@@ -186,7 +182,7 @@ G.HonroStartup={
  progress(label,done,total){if(ready)return;const actions=host.querySelector('.title-actions');if(!actions)return;let status=actions.querySelector('[data-startup-progress]');if(!status){status=document.createElement('small');status.dataset.startupProgress='';status.setAttribute('role','status');actions.append(status);}status.textContent=label+(total?' '+done+'/'+total:'');},
  ready(){ready=true;document.documentElement.dataset.honroReady='true';},
  failed(){const title=host.querySelector('.honro-title');if(!title)return;title.removeAttribute('aria-busy');title.querySelector('.title-actions').innerHTML='<button type="button" class="primary" data-startup-retry>다시 시도</button>';},
- async firstPaint(){if(G.HONRO_EMBEDDED)return;const images=[...host.querySelectorAll('.title-painting img,.honro-logo')];await Promise.race([Promise.all(images.map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.addEventListener('load',resolve,{once:true});img.addEventListener('error',resolve,{once:true});}))),new Promise(resolve=>setTimeout(resolve,1200))]);await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));}
+ async firstPaint(){if(G.HONRO_EMBEDDED)return;const images=[...host.querySelectorAll('.honro-logo')];await Promise.race([Promise.all(images.map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.addEventListener('load',resolve,{once:true});img.addEventListener('error',resolve,{once:true});}))),new Promise(resolve=>setTimeout(resolve,1200))]);await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));}
 };
 document.addEventListener('click',event=>{const button=event.target.closest?.('[data-startup-start],[data-startup-retry]');if(!button)return;if(button.hasAttribute('data-startup-retry'))location.reload();else if(!ready)button.textContent='준비 중';});
 })(globalThis);

@@ -11,7 +11,7 @@ http.createServer((request,response)=>{
   let name;
   try{name=decodeURIComponent(new URL(request.url,'http://localhost').pathname);}
   catch{response.writeHead(400).end();return;}
-  if(name==='/'){response.writeHead(302,{location:'/experiments/realtime-exploration.html'}).end();return;}
+  if(name==='/'){response.writeHead(302,{location:'/experiments/realtime.html'}).end();return;}
   const file=path.join(root,name),stat=file.startsWith(root+path.sep)&&fs.statSync(file,{throwIfNoEntry:false});
   if(!stat||!stat.isFile()){response.writeHead(404).end();return;}
   // Always the files as they are now; unchanged ones are answered without a body.

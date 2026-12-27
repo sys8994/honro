@@ -393,12 +393,12 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     static hasSavedActors(battle){
       return savedModels(battle).every(kind=>actorLibrary.models.has(kind));
     }
-    static async prepareActors(battle,cast=needed){
+    static async prepareActors(battle){
       // A save can contain recruits, summons or variants outside the
       // current spawn table. Resolve exactly the identities play will use.
       if(battle)await Promise.all(savedModels(battle).map(actorLibrary.ensure));
       if(battleReady)return;
-      await Promise.all(cast.map(actorLibrary.ensure));
+      await Promise.all(needed.map(actorLibrary.ensure));
       if(!disposed)battleReady=true;
     }
     static dispose(){
@@ -1158,7 +1158,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     }
     updateArtilleryCamera(e,dt,frame,shown){
       const priority=this.priorityCamera,previous=this.artilleryPose;
-      const ready=e.canAct(),owner=e.active,reduce=this.reducedMotion.matches;
+      const ready=e.realtime?!!e.active:e.canAct(),owner=e.active,reduce=this.reducedMotion.matches;
       const phase=e.b.phase;
       let attack=this.artilleryAttack;
       if(attack&&(priority||globalThis.HonroAttackCamera?.blocksFocus(this)||e.b.side!==0||
@@ -1750,7 +1750,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(this.canvas.style.cursor!==cursor)this.canvas.style.cursor=cursor;
       prepareQuestTargets(this,e,actors,lens,tactical&&!this.artilleryView,aiming||charging);
       if(this.questFeedback)tickQuestFeedback(this,e,app,performance.now(),{paused,aiming,charging});
-      if(this.worldOnly)this.marks3d.hide();else this.marks3d.update(this,e,actors,time);
+      this.marks3d.update(this,e,actors,time);
       this.diagnostics.update(e,prediction,this.viewOptions);
       const beforeProjectiles=performance.now();
       // A stance turns the guide from the pale class colour into a strong
@@ -1809,9 +1809,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         ui.setTransform(d,0,0,d,0,0);
         ui.clearRect(0,0,w,h);
         if(this.spiritViewing)drawSpiritSight(ui,w,h,time);
-        // An exploration shows people and places, no combat readings.
-        if(!this.worldOnly)drawWorldOverlay(this,e,ui,lens,projection,actors,selected,power,charging,time,effectDt);
-        if(!this.worldOnly)drawStanceMark(ui,w,h,this.stanceState,stanceClock,{reduced:this.reducedMotion.matches});
+        drawWorldOverlay(this,e,ui,lens,projection,actors,selected,power,charging,time,effectDt);
+        drawStanceMark(ui,w,h,this.stanceState,stanceClock,{reduced:this.reducedMotion.matches});
         if(this.spiritBlink.closed>0)drawEyelids(ui,w,h,this.spiritBlink.closed);
       }finally{
         restoreFocus();

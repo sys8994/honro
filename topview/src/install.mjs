@@ -35,6 +35,7 @@ Object.assign(product,{hasQuestPlan,questStartsDialogue,questArrival,questWitnes
 product.partyIdentity=partyIdentity;
 const editorTestRuntime=product.cteEditorTest?await import('./cte/editor-playtest.mjs'):null;
 const editorTestVersion=editorTestRuntime?.CTE_EDITOR_TEST;
+const realtime=product.realtime?await import('./realtime-play.mjs'):null;
 // The same descriptions feed the field HUD and the party skill list.
 const skills=G.HONRO_CORE.SKILLS;
 // CTRL §9: pause after moving before the direct (현장형) view raises the aim (2026-12-16: 1.2→0.5 s).
@@ -148,8 +149,7 @@ product.prepareTrainingActor=app=>{
   app.scene.selectionChanged=true;
   readyBattle(app,true);
 };
-const explore=product.exploration?await import('./exploration-play.mjs'):null;
-product.suspendFrame=app=>suspendFrame(app)||holdScene(app)||!!explore?.exploreFrame(app);
+product.suspendFrame=app=>suspendFrame(app)||holdScene(app);
 let destination;
 function trimFields(limit=2){
   for(const [key,chapter] of loaded){
@@ -717,7 +717,6 @@ product.configure=function(App) {
     return result;
   };
   P.showTitle=function(...args){
-    if(explore)return;
     if(product.cteEditorTest){
       if(this.customMap||this.screen==='battle')this.exitCteEditorTest();
       return;
@@ -815,15 +814,16 @@ product.configure=function(App) {
     b.honroTerrainBounds={...bounds};
     b.honroCamera={...b.honroCamera,focusBounds:chapter.packet?.cte?localBounds(chapter.packet.cameraBounds):{...bounds}};
     const continuous=!!this.tavernHudEntry;
-    const result=mount.call(this,b,opts);if(!explore)bindField(this);
+    const result=mount.call(this,b,opts);
+    realtime?.bindRealtime(this);
+    bindField(this);
     readyBattle(this,continuous);
-    if(explore)explore.bindExploration(this);
     // FACE-START: look along the road on deployment, and once more when the
     // opening lines end (a story step can leave a companion facing its walk).
     // The inn walk hands over its exact heading and tactical camera on
     // this same stack. Neither mount nor the next HUD tick should compute
     // a second route to the quest marker and turn the player back.
-    if(!explore&&!continuous&&opts?.freshReport&&this.engine?.b===b&&!this.training){
+    if(!continuous&&opts?.freshReport&&this.engine?.b===b&&!this.training){
       const opening={b,directions:new WeakMap()};
       try{faceDeployment(this,questSnapshot(this,[]),opening.directions);}catch(error){console.warn('FACE-START',error);}
       this.tvFaceStart=opening;
@@ -863,16 +863,6 @@ product.configure=function(App) {
       throw error;
     }
   };
-  P.launchExploration=async function(){
-    const id=explore.exploreStage,entry=beginScene(this,()=>this===G.HonroApp,{id});
-    try{
-      const [chapter]=await Promise.all([loadField(id),loader.ensureStage(id)]);
-      if(!entry.current())return;
-      await chapter.Scene.prepareActors(null,explore.exploreCast);
-      if(!entry.current())return;
-      return entry.transfer(()=>explore.launchExploration(this,chapter));
-    }catch(error){entry.cancel();throw error;}
-  };
   P.exitCteEditorTest=function(){
     this.stopBattle();
     this.close();
@@ -903,6 +893,7 @@ product.configure=function(App) {
   };
   P.displayAngle=function(u){const a=u.angle*Math.PI/180,v=(this.scene?.directionProjection?.(u,bowPlane)||product.projection).forward(Math.cos(a),-Math.sin(a));return (Math.atan2(v.x,-v.y)*180/Math.PI+360)%360;};
 
+  realtime?.configureRealtime(P,{loadField,loader});
 }
 function bindField(app){
   const scene=app.scene,canvas=scene.canvas,control=product.controls,stick=document.getElementById('joystick');
@@ -990,7 +981,7 @@ function bindField(app){
   scene.firstPersonView=(aiming=scene.aimMode())=>aiming&&!!app.tvFirstPerson;
   const mouseAim=()=>aim3d&&app.profile.settings.aim3dPcAim==='fps'&&!touchControls();
   const fpsAllowed=()=>canvas.isConnected&&app.scene===scene&&!document.hidden&&!scene.uiBlocked()&&
-    !scene.priorityCamera&&(scene.directView()?app.canInput()||
+    !scene.priorityCamera&&(scene.directView()?engine.realtime||app.canInput()||
       engine.active?.jumping&&battle.side===0&&battle.phase==='aim':
       mouseAim()&&!scene.directOverview()&&battle.tvMoveLocked&&app.canInput());
   // Entering the artillery view dismisses the floating target card; the
@@ -1260,7 +1251,7 @@ function bindField(app){
       const player=!ai&&this.active?.side===0&&this.canAct();
       const shot=player?scene.captureArtilleryLaunch?.(this,skillId,angle):null;
       const accepted=fire.call(this,skillId,angle,power,ai,...args);
-      if(accepted&&player){
+      if(accepted&&player&&!this.realtime){
         scene.acceptArtilleryLaunch?.(this,shot);
         releaseFpsAim();
         if(scene.artilleryAttack?.projectile&&app.engine===this&&app.scene===scene)
@@ -1282,6 +1273,11 @@ function bindField(app){
       }
     };
     scene.syncAim3dTurn=()=>{
+      if(engine.realtime){
+        // Nobody's turn: look, footing and hands go on through shots and exchanges.
+        if(lastPlayer!==engine.active){lastPlayer=engine.active;carriedElevation.clear();}
+        return;
+      }
       if(!engine.canAct()){if(!engine.active?.jumping)awaitingPlayer=true;return;}
       const u=engine.active;
       if(!awaitingPlayer&&lastPlayer===u&&lastShot===battle.shot&&lastRound===battle.round)return;
@@ -1334,6 +1330,9 @@ function bindField(app){
     // Held keys and sticks turn the aim once per displayed frame, like the
     // pointer does. The simulation reads the same heading at its next step.
     product.frameAim3d=(host,dt)=>{
+      // Realtime: a button held through the recovery charges the moment it can.
+      if(engine.realtime&&host.engine===engine&&!host.charging&&(mousePress!==null&&scene.mouseAiming()||host.firePointer!=null)&&
+        host.chargeReady())host.beginCharge();
       if(host.engine!==engine||!(dt>0)||!engine.canAct()||!host.canInput())return;
       const keys=product.controls,dx=keys.x,dy=keys.y;
       if(!dx&&!dy||scene.directView?.()||!scene.aimMode?.())return;
@@ -1430,7 +1429,7 @@ function bindField(app){
     const left=mouse&&ev.button===0&&!ev.ctrlKey&&scene.leftPress();
     if(left){
       if(left==='charge'){
-        if(app.beginCharge())mousePress=ev.pointerId;
+        if(app.beginCharge()||engine.realtime)mousePress=ev.pointerId;
       }else if(left==='follow')app.beginCharge();
       else if(left==='lock')requestFpsAim();
       return;
@@ -1559,7 +1558,7 @@ function bindField(app){
   }
 }
 const held=new Set(),dirs={KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
-if(!explore)for(const type of ['keydown','keyup'])window.addEventListener(type,ev=>{
+for(const type of ['keydown','keyup'])window.addEventListener(type,ev=>{
   const editing=ev.target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])');
   const app=G.HonroApp;
   if(ev.code==='Escape'&&type==='keydown'&&!editing&&G.HonroApp?.screen==='battle'&&G.HonroApp.scene?.escapeFpsAim?.()){
@@ -1585,7 +1584,7 @@ if(!explore)for(const type of ['keydown','keyup'])window.addEventListener(type,e
   if(editing&&type==='keydown')return;
   if(!dirs[ev.code])return;
   if(!(type==='keyup'&&held.has(ev.code))&&(G.HonroApp?.screen!=='battle'||G.HonroApp?.dialogue||G.HonroApp?.modal?.classList.contains('open')))return;
-  if(type==='keydown'&&(!G.HonroApp.canInput()||ev.repeat&&!held.has(ev.code)))return;
+  if(type==='keydown'&&(!G.HonroApp.canInput()&&!G.HonroApp.engine?.realtime||ev.repeat&&!held.has(ev.code)))return;
   ev.preventDefault();ev.stopImmediatePropagation();
   if(type==='keydown'){G.HonroApp.scene?.resumeFpsFromKey?.(ev);held.add(ev.code);}else held.delete(ev.code);
   if(!held.size&&G.HonroApp?.engine)G.HonroApp.engine.keyboardWalker=null;
