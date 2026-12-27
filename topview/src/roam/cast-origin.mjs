@@ -1,12 +1,16 @@
 // The live renderer, ballistics and trajectory guide share the shipped contact
 // tables. glTF +Z is the actor's forward direction, north in the valley is -Z.
 import {actorGeometryMetadata as bodies} from '../actor-geometry-data.mjs';
+import {bladeShape} from '../hwigyeom-blade.mjs';
 import {staffCastOrigin} from '../caster-motion.mjs';
 import {seoloLaunchPose} from '../seolo-launch.mjs';
 
 const staff=staffCastOrigin(bodies.damheo);
 const bell=bodies.sodan.sockets.casts.BellRite.origin;
-const blade=bodies.hwigyeom.sockets.markers.Wave.tip;
+// G1 lengthens the shipped hwando along the grip–heel axis at load.
+const {tip,grip,heel}=bodies.hwigyeom.sockets.markers.Wave;
+const extension=(bladeShape.tip-bladeShape.heel)*(bladeShape.length-1)/bladeShape.heel;
+const blade=tip.map((v,i)=>v+extension*(heel[i]-grip[i]));
 
 function toWorld(x,y,z,yaw,side,up,forward){
   const c=Math.cos(yaw),s=Math.sin(yaw);

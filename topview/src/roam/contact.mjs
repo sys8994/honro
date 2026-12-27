@@ -1,4 +1,4 @@
-import {height,inside,obstacles,waterLevel} from './land.mjs';
+import {height,inside,obstacles,waterLevel,support,deck} from './land.mjs';
 import {clamp,heroes,polar} from './atlas.mjs';
 import {launchOrigin} from './cast-origin.mjs';
 import {integrateWorld} from '../inverse-ballistics.mjs';
@@ -16,6 +16,7 @@ for(const o of obstacles){
     }
 }
 export function column(x,y,z,r=0){
+  const floor=deck(x,z);if(floor&&y<floor.y&&y>floor.y-floor.thickness)return floor;
   for(const o of cells.get(key(x,z))||empty){
     if(y<o.base+o.h&&y>o.base-2&&(x-o.x)**2+(z-o.z)**2<(r+o.r)**2)return o;
   }
@@ -40,12 +41,12 @@ export function walk(p,dx,dz,dt,gravity=19){
   const was=p.grounded;
   function move(x,z){
     if(!inside(x,z))return false;
-    const y=height(x,z);
+    const y=support(x,z,p.y+.42);
     if(y>p.y+(was?.42:.09)||column(x,Math.max(p.y,y)+.01,z,.32))return false;
     p.x=x;p.z=z;return true;
   }
   if(!move(p.x+dx,p.z+dz)&&!move(p.x+dx,p.z))move(p.x,p.z+dz);
-  const floor=height(p.x,p.z);
+  const floor=support(p.x,p.z,p.y+.42);
   p.vy-=gravity*dt;p.y+=p.vy*dt;
   p.grounded=p.y<=floor+(was?.25:0);
   let impact=0;
@@ -89,9 +90,9 @@ export function advance(b,hittable){
     }
     Object.assign(b,{x,y,z});
     if(!hit&&!water&&b.bounces>0){
-      let nx=o?x-o.x:height(x-.12,z)-height(x+.12,z);
-      let nz=o?z-o.z:height(x,z-.12)-height(x,z+.12);
-      let ny=o?0:.24;
+      let nx=o&&!o.thickness?x-o.x:height(x-.12,z)-height(x+.12,z);
+      let nz=o&&!o.thickness?z-o.z:height(x,z-.12)-height(x,z+.12);
+      let ny=o&&!o.thickness?0:.24;
       const n=Math.hypot(nx,ny,nz)||1;nx/=n;ny/=n;nz/=n;
       const d=2*(nx*b.vx+ny*b.vy+nz*b.vz);
       b.vx=(b.vx-d*nx)*.84;b.vy=(b.vy-d*ny)*.84;b.vz=(b.vz-d*nz)*.84;

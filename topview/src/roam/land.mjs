@@ -3,7 +3,7 @@ import {sites} from './atlas.mjs';
 
 export const waterLevel=0, radius=224;
 const size=radius*2+1, n=size*size;
-const ground=new Float32Array(n), tracks=new Float32Array(n).fill(50);
+const ground=new Float32Array(n),side=new Float32Array(n),tracks=new Float32Array(n).fill(50);
 const clip=t=>Math.max(0,Math.min(1,t));
 export const smooth=(a,b,t)=>{const k=clip((t-a)/(b-a));return k*k*(3-2*k);};
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -19,6 +19,7 @@ function read(field,x,z){
 }
 export const height=(x,z)=>read(ground,x,z);
 export const road=(x,z)=>read(tracks,x,z);
+export const roadside=(x,z)=>read(side,x,z);
 
 // Roads are earthworks, never constraints on movement. The second and third
 // paths are the old logging trail and a spur that follows the river upstream.
@@ -39,7 +40,7 @@ for(const line of roads)for(let k=1;k<line.length;k++){
   for(let z=Math.min(z0,z1)-44;z<=Math.max(z0,z1)+44;z++)for(let x=Math.min(x0,x1)-44;x<=Math.max(x0,x1)+44;x++){
     if(Math.abs(x)>radius||Math.abs(z)>radius)continue;
     const u=clip(((x-x0)*dx+(z-z0)*dz)/len),d=Math.sqrt((x-x0-u*dx)**2+(z-z0-u*dz)**2),i=index(x,z);
-    if(d<tracks[i])tracks[i]=d;
+    if(d<tracks[i]){tracks[i]=d;side[i]=d*Math.sign((x-x0)*dz-(z-z0)*dx);}
     const f=1/(1+d*d)**2;
     bed[i]+=mix(h0,h1,u)*f;weight[i]+=f;
   }
@@ -93,7 +94,15 @@ function sculpt(x,z){
     y=mix(y,-.31+lip*(29.2+warp*.4),wall*smooth(-67,-75,z)*smooth(-117,-93,z));
   }
   const rim=Math.max(Math.abs(x)-182,z-162,-z-190);
-  return y+grain*.09+smooth(0,53,rim)*(27+55*noise(x*.032,z*.032,99)+warp*2.2);
+  if(rim>0){
+    // Breaks in the outer ranges leave a low skyline across the water
+    // and let the road descend beyond the eastern pass.
+    const cut=Math.max(smooth(104,20,Math.abs(x-21))*smooth(153,174,z),
+      smooth(72,19,Math.abs(x+49))*smooth(-181,-204,z));
+    const fold=noise(x*.012,z*.02,99);
+    y+=smooth(0,54,rim)*(11+62*fold+warp*1.6)*(1-.88*cut);
+  }
+  return y+grain*.09;
 }
 for(let z=-radius;z<=radius;z++)for(let x=-radius;x<=radius;x++)ground[index(x,z)]=sculpt(x,z);
 
@@ -109,6 +118,7 @@ function terrace(x,z,r,target=height(x,z)){
 terrace(-161,130,9,13);
 terrace(129,30,6);
 terrace(-125,-171,4);
+terrace(138,-77,.77,.15);
 export const obstacles=[];
 export const objects=[];
 function put(kind,x,z,size=1,yaw=0,r=0,h=1,dy=0){
@@ -119,12 +129,12 @@ function put(kind,x,z,size=1,yaw=0,r=0,h=1,dy=0){
 }
 for(const row of [
   ['tavern',-161,130,1,1.2,3,4],['shed_v1',-155,149,1.2,2.5,2.6,3],
-  ['shrine',-98,45,1.25,.6,1.3,2],['hut_v4',7,91,1.3,1.3,2.8,4],
+  ['shrine',-98,45,1.25,.6,1.3,2],['hut_v4',13,87,1.3,.89,2.8,4],
   ['lookout',41,93,1.2,-.65,1.9,5],['refuge_gate',129,30,1.45,0,0,6],
   ['lookout',111,31,1.5,.11,1.6,5],['lookout',141,31,1.5,-.1,1.6,5],
   ['hut_v2',-68,-98,1.3,.45,2.8,4],['hut_v3',-51,-109,1.35,-.14,2.8,4],
   ['hut_v1',-37,-91,1.25,-1.6,2.8,4],['hut_v4',-60,-74,1.18,2.8,2.8,4],
-  ['shed_v2',-151,-59,1.7,.99,2.4,3],['shed_v1',-140,-69,1.62,.36,2.4,3],
+  ['shed_v2',-151,-59,1.7,.99,2.4,3],['shed_v1',-146,-70,1.62,.36,2.4,3],
   ['ginkgo',-125,-171,1,0,2.6,21],['shrine',-140,-160,1.7,1.23,1.3,2],
   ['ruin_gate',-45,-188,1.5,-1.5,0,5],
 ])put(...row);
@@ -153,21 +163,57 @@ for(const row of [
   ['jangseung_v3',-118,-71,1.5,-2.6,.18,2],['jangseung_v4',-119,-72,1.6,2.1,.18,2],
   ['pass_cairn_v1',-132,-144,1.4,1.3,.62,1],['pass_cairn_v2',-107,-152,2,.1,.57,.8],
   ['stone_lantern',-116,-173,1.2,.24,.26,1.4],['stone_lantern',-137,-158,1.2,-.38,.26,1.4],
+  ['jar_stand',16,83,1,.32,.78,1],['boat_v2',6,97,1.2,1.51,.84,.8],
+  ['wood_rick_v2',111,43,1.54,1.31,.68,.75],['hut_v2',111,51,1.25,.84,2.6,3.41],
+  ['shed_v2',149,42,1.37,-1.25,2.38,3],['hut_v1',151,48,1.42,-1.41,2.55,3.4],
+  ['persimmon_v2',-53,-103,1.3,.8,.21,3.8],['wash_line',-44,-104,1,-.32,0,2],
+  ['meal_deck',-46,-106,1.2,.38,.87,.69],['shed_v3',-61,-109,1.3,.64,2.46,3],
+  ['jige_load',-69,-102,1.23,.2,.4,1.3],['jar_stand',-40,-86,1.3,1.2,.74,1.0],
+  ['rick',-34,-79,1.18,.26,1.22,2.6],['scarecrow_v1',-39,-71,1.11,-.51,.14,1.7],
   ['cart_wreck',100,48,1.25,.46,1.3,1.5],['fire_ring',-76,-181,1,.14],
+  ['jangseung_v1',-158.4,-46.3,1,2.76,.21,2],['spirit_cairn',-46.3,-174.3,1.45,1.3,.5,1.2],
 ])put(...row);
+// Only a few saplings root in the rock faces above the pass.
 const fixed=objects.slice();
 for(let i=0;i<116;i++)for(let j=0;j<116;j++){
   const p=k=>random(i,j,k),x=(i+p(91)-56)*4,z=(j+p(92)-56)*4,y=height(x,z);
   if(Math.abs(x)>222||Math.abs(z)>222||road(x,z)<3.35||y<.2)continue;
-  if(sites.some(s=>(x-s.x)**2+(z-s.z)**2<13**2)||fixed.some(o=>(x-o.x)**2+(z-o.z)**2<(o.kind==='tavern'?10:4)**2))continue;
+  if((x+125)**2+(z+171)**2<13**2||(z>104&&Math.abs(x-19)<4)||(Math.abs(x-138)<8&&z<-73&&z>-87))continue;
+  if(sites.some(s=>(x-s.x)**2+(z-s.z)**2<13**2))continue;
+  if(fixed.some(o=>(x-o.x)**2+(z-o.z)**2<(o.kind==='tavern'?10:4)**2))continue;
   const rough=Math.hypot(height(x+1,z)-y,height(x,z+1)-y),size=.72+p(63)*.66;
   if(rough<.68&&p(64)<smooth(.23,.78,noise(x*.039,z*.039,5))*.62){
-    const kind=p(60)<.09?'maple_v'+(1+Math.floor(p(48)*2)):'pine_v'+(1+Math.floor(p(79)*5));
+    const kind=p(60)<.12?'maple_v'+(1+Math.floor(p(48)*2)):'pine_v'+(1+Math.floor(p(79)*5));
     put(kind,x,z,size*1.38,p(44)*6.28,.23,5,-.13);
-  }else if(p(78)<.05+.2*smooth(.15,1.3,rough)){
-    put('boulder_v'+(1+Math.floor(p(46)*7)),x,z,size*(rough>.6?2.5:1.32),p(50)*6.28,.85,1.3,-.21);
-  }else continue;
-
+  }else if(rough<1.04&&p(78)<.036+.073*smooth(.15,1.3,rough)){
+    put('boulder_v'+(1+Math.floor(p(46)*7)),x,z,size*(rough>.6?1.9:1.25),p(50)*6.28,.85,1.3,-.21);
+  }
+}
+// The traveller can come around the annex at the inn, but cannot cross
+// the walls. The open yard in front of the paper lamps stays clear.
+for(const [dx,dz,r,h] of [[4.3,2,1.75,2.7],[4.9,2.7,1.35,2.6],[-2.5,0,1,3.3],[-.4,5.9,.7,.76]]){
+  const a=1.2;
+  obstacles.push({x:-161+Math.cos(a)*dx+Math.sin(a)*dz,z:130-Math.sin(a)*dx+Math.cos(a)*dz,r,h});
+}
+for(const k of [-2.52,2.52]){
+  obstacles.push({x:-44+k*Math.cos(-.32),z:-104-k*Math.sin(-.32),r:.09,h:1.87});
 }
 export async function landscape(scene){return (await import('./land-art.mjs')).landscape(scene);}
 export async function loadVillage(){return (await import('./land-art.mjs')).loadVillage();}
+
+// Sagging timber leaves a gap a running traveller can jump. The gorge floor
+// stays accessible, with its own clearance for arrows and travellers below.
+export const decks=[
+  {x:47,z:-130.8,w:2.52,l:7.6,y:20.09,thickness:.52},
+  {x:47,z:-142.8,w:2.52,l:9.6,y:21.16,thickness:.52},
+  {x:19,z:110.28,w:1.85,l:7.36,y:.65,thickness:.21},
+];
+export function deck(x,z){
+  if(z>-126&&z<106)return null;
+  for(const d of decks)if(Math.abs(d.x-x)<=d.w*.5&&Math.abs(d.z-z)<=d.l*.5)return d;
+  return null;
+}
+export function support(x,z,ceiling=Infinity){
+  const ground=height(x,z),d=deck(x,z);
+  return d&&d.y<=ceiling?Math.max(ground,d.y):ground;
+}

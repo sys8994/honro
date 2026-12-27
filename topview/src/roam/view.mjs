@@ -1,0 +1,228 @@
+import {THREE as T} from '../../characters/world-api.mjs';
+import {openRenderer} from '../world3d-renderer.mjs';
+import {createFlame,createEmbers} from '../rebirth/fire.mjs';
+import {landscape,loadVillage,height,support} from './land.mjs';
+import {createCast} from './cast.mjs';
+import {lighting} from './sky.mjs';
+import {fires,finds,emptyBier,spot} from './events.mjs';
+import {placeSecrets} from './tale-props.mjs';
+import {bearing,clamp,dist,polar,sites} from './atlas.mjs';
+import {column} from './contact.mjs';
+import {preview} from './combat.mjs';
+
+const vec=()=>new T.Vector3();
+const up=new T.Vector3(0,1,0);
+const colors=[0xffad50,0x8fefdf,0xd8edff,0xff5361];
+const put=(object,p,y=0)=>object.position.set(p.x,p.y+y,p.z);
+function cameraRig(camera){
+  let zoom=0,talk=0;
+  return (g,people,dt,time,title,range,tilt)=>{
+    const s=g.s,p=s.p,k=1-Math.exp(-dt*11);
+    zoom+=((s.aim?1:0)-zoom)*k;
+    const speaker=g.line&&people.find(u=>u.name===g.line[0]);
+    talk+=((speaker?1:0)-talk)*k;
+    const a=vec().copy(p);a.y+=1.42;
+    let yaw=p.yaw,angle=tilt*(1-zoom)-p.pitch*zoom;
+    let arm=range+(3.05-range)*zoom;
+    let side=.34+zoom*.46;
+    if(title){yaw=.62+Math.sin(time*.068)*.09;angle=.095;arm=5.6;side=-2.1;}
+    else if(speaker){
+      const other=people.find(u=>u!==speaker&&u.name&&(speaker.id==='hero'||u.id==='hero'));
+      const close=other&&dist(speaker,other)<6;
+      const direction=close?bearing(other,speaker):speaker.yaw+Math.PI;
+      const delta=direction-.55-yaw;
+      yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*talk;
+      a.lerp(vec().copy(speaker).addScaledVector(up,1.23),talk);
+      side*=1-talk;angle+=(.04-angle)*talk;arm+=(2.8-arm)*talk;
+    }
+    const across=new T.Vector3(Math.cos(yaw),0,Math.sin(yaw));
+    const sight=new T.Vector3(Math.sin(yaw)*Math.cos(angle),-Math.sin(angle),-Math.cos(yaw)*Math.cos(angle));
+    const wanted=vec().copy(a).addScaledVector(sight,-arm).addScaledVector(across,side);
+    // Pull the camera in before the first obstruction instead of slicing a hill.
+    const pos=vec(),samples=Math.ceil(arm/.16);
+    for(let i=1;i<=samples;i++){
+      pos.lerpVectors(a,wanted,i/samples);
+      if(pos.y<height(pos.x,pos.z)+.2||column(pos.x,pos.y,pos.z,.13)){
+        wanted.lerpVectors(a,wanted,Math.max(.06,(i-1)/samples));break;
+      }
+    }
+    camera.position.copy(wanted);
+    const aim=a.clone().addScaledVector(sight,zoom*10+(1-zoom)*1.7);
+    if(title)aim.addScaledVector(across,-2.9);
+    else aim.addScaledVector(across,side*.7);
+    camera.lookAt(aim);
+    camera.fov=(camera.aspect<.92?70:57)-zoom*11-talk*14;
+    camera.updateProjectionMatrix();camera.updateMatrixWorld();
+  };
+}
+
+function art(scene,kit){
+  const stock=new Map(),lights=[new T.PointLight(0xff9945,0,10),new T.PointLight(0xff5e28,0,7)];
+  scene.add(...lights);
+  function exhibit(key,asset,p,heading=0,size=1){
+    let obj=stock.get(key);
+    if(!obj){
+      obj=kit.unit(asset)??kit.body(asset);
+      if(!obj)throw Error('소품을 찾지 못했습니다 · '+asset);
+      obj.traverse(m=>{if(m.isMesh)m.castShadow=m.receiveShadow=true;});
+      obj.scale.multiplyScalar(size);scene.add(obj);stock.set(key,obj);
+    }
+    obj.visible=true;put(obj,p);obj.rotation.y=heading;
+    return obj;
+  }
+  const torches=fires.map((p,i)=>{
+    const hearth=exhibit('fire'+i,'campfire',p);
+    const flame=createFlame(o=>o),embers=createEmbers(o=>o);
+    flame.mesh.position.y=.16;hearth.add(flame.mesh,embers.mesh);
+    return {hearth,flame,embers,p};
+  });
+  const post=spot(0,3,-5),lamp=exhibit('lamp','pass_lamp',post);
+  const wick=createFlame(o=>o,{width:.23,height:.4});
+  wick.mesh.position.y=1.3;lamp.add(wick.mesh);
+  const thread=new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({color:0xde4336}));
+  scene.add(thread);
+  return (g,time)=>{
+    const s=g.s,p=s.p,q=s.quest;
+    for(const obj of stock.values())obj.visible=false;
+    let near=Infinity;
+    for(const {hearth,p:fire,flame,embers} of torches){
+      const d=dist(p,fire);
+      hearth.visible=d<55;
+      if(!hearth.visible)continue;
+      flame.update(time);embers.update(time);
+      if(d<near){near=d;put(lights[0],fire,.88);}
+    }
+    lights[0].intensity=near<20?28+2*Math.sin(time*10)+Math.cos(time*17):0;
+    lamp.visible=dist(p,post)<55;wick.mesh.visible=s.progress>0||!!q.flags[0];wick.update(time);
+    if(s.progress===7&&q.started&&dist(p,sites[7])<55){
+      const b=emptyBier(s);exhibit('empty','village_bier',b,b.yaw);
+    }
+    for(const t of g.targets){
+      if(dist(t,p)>54)continue;
+      if(t.asset&&t.key!=='light')exhibit(t.asset+t.index,t.asset,t,t.key==='escort'||t.key==='lift'?1.57:0,
+        t.asset==='jangseung_v1'?2.7:t.asset==='binding_wood'?1.7:1);
+      if(t.key==='shot'){
+        const knot=exhibit('knot'+t.index,'soul_knot_wine',t,time*.3,.85);
+        knot.position.y+=t.h*.46;
+      }
+    }
+    const light=lights[1],target=g.goal;
+    light.intensity=0;
+    if(target?.key==='shot'&&dist(p,target)<38){
+      put(light,target,target.h*.6);light.intensity=8+Math.sin(time*4)*2;
+    }else if(lamp.visible&&wick.mesh.visible){
+      put(light,post,1.6);light.intensity=14+Math.cos(time*6);
+    }
+    thread.visible=s.progress>=8&&s.progress<10&&dist(p,sites[8])<48;
+    if(thread.visible){
+      const points=[];
+      for(let j=0;j<=40;j++){
+        const t=j/40,x=-130+20*t,z=-157-Math.sin(t*Math.PI)*1.15;
+        points.push(new T.Vector3(x,height(x,z)+.5+Math.sin(t*Math.PI)*.5,z));
+      }
+      thread.geometry.setFromPoints(points);
+    }
+  };
+}
+
+function effects(scene){
+  const sphere=new T.SphereGeometry(1,8,6),ring=new T.RingGeometry(.93,1,64),streak=new T.CylinderGeometry(.035,.008,1,6);
+  const pool=new Map(),sparks=[];
+  function take(geometry,color,opacity=1){
+    const key=geometry.id+':'+color+':'+opacity;
+    let batch=pool.get(key);
+    if(!batch){
+      const material=new T.MeshBasicMaterial({color,side:T.DoubleSide,transparent:opacity<1,opacity,depthWrite:opacity===1,toneMapped:false});
+      const mesh=new T.InstancedMesh(geometry,material,512);
+      mesh.frustumCulled=false;mesh.count=0;scene.add(mesh);pool.set(key,mesh);batch=mesh;
+    }
+    return batch;
+  }
+  const obj=new T.Object3D();
+  function draw(batch,p,y,r,h=r,axis=null){
+    if(batch.count>=512)return;
+    put(obj,p,y);obj.scale.set(r,h,r);obj.quaternion.identity();
+    if(axis)obj.quaternion.setFromUnitVectors(up,axis);
+    else if(batch.geometry===ring)obj.rotation.x=-Math.PI*.5;
+    obj.updateMatrix();batch.setMatrixAt(batch.count++,obj.matrix);
+  }
+  function pulse({kind,pos,value}){
+    const color=({burst:colors[value],claw:0xd44735,depart:0x8fe3ed,free:0xffc057,find:0xfee18b,
+      heal:0x93efd5,swap:colors[value],level:0xffc66c,rest:0xf6c167,water:0x83bbeb,splash:0x83bbeb})[kind];
+    if(!color)return;
+    const rise=['depart','swap','free','heal','find'].includes(kind);
+    for(let j=0;j<23;j++){
+      const v=vec().randomDirection().multiplyScalar(1+Math.random()*(rise?1:5));
+      v.y=Math.abs(v.y);
+      sparks.push({pos:vec().copy(pos),v,age:0,color,rise});
+    }
+  }
+  function update(g,dt,time){
+    for(const m of pool.values())m.count=0;
+    const s=g.s;
+    if(s.aim){
+      const path=preview(g),ink=path.contact?.hit?0xfad283:0xd9e7df;
+      for(const t of path.points)draw(take(sphere,ink,.78),t,0,.031+.002*dist(s.p,t));
+      draw(take(sphere,ink,.85),path.at,0,.13);
+    }
+    for(const b of g.rounds){
+      const v=new T.Vector3(b.vx,b.vy,b.vz).normalize(),c=colors[b.hero];
+      draw(take(streak,c),b,0,1,1.4,v);
+      draw(take(sphere,c,.65),b,0,b.special?.22:.11);
+    }
+    for(const e of g.near)if(e.intent){
+      const t=e.intent;
+      draw(take(ring,0xff5a40,.85),t,.1,t.r,t.r);
+      draw(take(ring,0xffa067,.64),t,.12,t.r*(1-t.left/t.duration));
+    }
+    for(const z of g.zones)draw(take(ring,z.bind?0xff5779:0xe9953d,.75),z,.15,z.r);
+    for(let i=sparks.length-1;i>=0;i--){
+      const f=sparks[i];f.age+=dt;
+      if(f.age>.85){sparks.splice(i,1);continue;}
+      f.pos.addScaledVector(f.v,dt);if(!f.rise)f.v.y-=9.8*dt;
+      draw(take(sphere,f.color,.85),f.pos,f.rise?.7:0,(.85-f.age)*.07);
+    }
+    if(s.progress===9&&s.quest.started){
+      for(let k=0;k<90;k++){
+        const p=polar(sites[8],k*2*Math.PI/90,12);
+        draw(take(sphere,0xf9c8a4,.8),{...p,y:height(p.x,p.z)},.16+.06*Math.sin(time*2+k),.09);
+      }
+    }
+    for(const m of pool.values()){m.visible=m.count>0;if(m.count)m.instanceMatrix.needsUpdate=true;}
+  }
+  return {pulse,update};
+}
+
+export async function world(canvas,pause){
+  const camera=new T.PerspectiveCamera(57,1,.055,1600),scene=new T.Scene(),rig=cameraRig(camera);
+  const fx=effects(scene);
+  let sky,last;
+  function resize(){
+    const width=innerWidth,height=innerHeight;
+    camera.aspect=width/height;
+    slot.renderer.setPixelRatio(Math.min(2,devicePixelRatio));
+    slot.renderer.setSize(width,height,false);
+  }
+  const slot=openRenderer(canvas,'realtime-act1',{
+    pause,dispose(){sky?.dispose();slot.release();},
+    rebind(renderer){resize();sky.rebind(renderer);},
+    refresh(){if(last)draw(...last);return slot.ready();}
+  });
+  resize();addEventListener('resize',resize);
+  const [terrain,cast,kit,light]=await Promise.all([landscape(scene),createCast(scene,(x,z)=>support(x,z)),loadVillage(),lighting(scene,slot.renderer)]);
+  sky=light;
+  await placeSecrets(scene,finds,kit);
+  const props=art(scene,kit);
+  function draw(g,dt,time,title,range,tilt){
+    last=[g,0,time,title,range,tilt];
+    const people=g.entities(),s=g.s;
+    rig(g,people,dt,time,title,range,tilt);
+    terrain.update(time,s.p,s.progress,s.progress>4||s.progress===4&&!!s.quest.flags[0],camera);
+    props(g,time);fx.update(g,dt,time);
+    sky.update(s,dt,camera,time);
+    cast.update(people,dt,time,camera);
+    sky.render(camera);
+    slot.present();
+  }
+  return {draw,camera,pulse:fx.pulse,ok:()=>slot.state==='active'};
+}

@@ -90,7 +90,7 @@ export function interact(g,t){
       g.say('arrival',i);break;
     case 'ending':s.ended=true;g.say('ending',9);break;
     case 'light':f[0]=true;g.fx('torch',t);break;
-    case 'wood':f[1]=true;g.fx('bell',t);break;
+    case 'wood':f[1]=true;g.fx('bell',t);g.say('wood',i);break;
     case 'lift':case 'bell':f[0]=true;g.fx('bell',t);break;
     case 'ledger':g.finish();break;
     case 'water':
@@ -152,6 +152,7 @@ export function bystanders(s){
   if(i>0)add('inn',starts[0],'jumo','주모');
   if(i===0&&q.flags[0])add('wood',spot(0,8,-10),'woodcutter','나무꾼');
   if(i===1)add('child',spot(1,-7,4),'folk-daughter','연실');
+  if(i===3)add('elder',spot(i,3,-6),'folk-grandfather','판돌');
   if(i===3||i===5)add('guard',spot(i,4,-3),'hwigyeom','휘겸');
   if(i===3&&q.flags[0])refuges.forEach((kind,n)=>{
     add('folk'+n,escort(s,n),kind,'이웃',Math.PI,!q.blocked&&q.route>Math.floor(n/2)*2.8&&q.route<12+Math.floor(n/2)*2.8?1.5:0);
