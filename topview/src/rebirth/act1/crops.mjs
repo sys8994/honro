@@ -5,9 +5,9 @@ import {foliageMaterial,TREADS} from '../foliage.mjs';
 // What people have sown (where: sown.mjs). Standing crops are real blades close by (streamed with the grass of cover.mjs)
 // and one rough coat over the field from where a blade is thinner than a pixel.
 const {clamp,lerp,smoothstep}=THREE.MathUtils;
-export const cropKinds=['rice','stubble','buckwheat','reed'];
+export const cropKinds=['rice','stubble','buckwheat','reed','samphire','sasa'];
 export const isCrop=name=>cropKinds.includes(name);
-const tall={rice:.60,stubble:.09,buckwheat:.52,reed:1.22};
+const tall={rice:.60,stubble:.09,buckwheat:.52,reed:1.22,samphire:.30,sasa:.62};
 
 // Blades of one patch, .40 m square, four hills each. Colour: R depth in the
 // stand, G sway, B what the piece is (rice: leaf 0 → ear 1; buckwheat: stem 0,
@@ -51,6 +51,15 @@ export function cropPatch(kind,level,variant){
       if(!level||r()<.8)blade(ox,oz,{h,width:level?.018:.008,heading:head,lean,droop:.10,steps:level?2:3,hue:0});
       for(let i=0;i<(level?1:4);i++)blade(ox+(r()-.5)*.03,oz+(r()-.5)*.03,{h:h*(.55+.4*r()),width:level?.050:.021,heading:r()*6.283,lean:.10+.30*r(),droop:.9+.9*r(),steps:level?2:4,hue:.30+.25*r(),from:.3});
       if(r()<(level?.75:.62))blade(ox+(r()-.5)*.03,oz,{h:h*1.22,width:level?.012:.004,heading:head+(r()-.5)*.7,lean,droop:.95+.5*r(),steps:level?4:6,hue:t=>t>.72?.84+.16*r():.05,from:.68,fat:level?.060:.040});
+    }else if(kind==='sasa'){
+      // 조릿대: thin canes with a few broad blades at the top, each with a dry pale rim.
+      const h=high*(.6+.65*r()),head=r()*6.283;
+      if(!level)blade(ox,oz,{h:h*.8,width:.005,heading:head,lean:.08+.2*r(),droop:.1,steps:2,hue:0});
+      for(let i=0;i<(level?3:6);i++)blade(ox+(r()-.5)*.05,oz+(r()-.5)*.05,{h:h*(.72+.5*r()),width:level?.040:.024,heading:head+i*1.3+r()*.8,lean:.18+.5*r(),droop:.9+.9*r(),steps:level?2:4,hue:.3+.7*r(),from:.42,fat:level?.052:.034});
+    }else if(kind==='samphire'){
+      // 칠면초: fleshy, jointed, no taller than a hand, and red to the root by autumn.
+      const n=level?4:7,head=r()*6.283,h=high*(.7+.6*r());
+      for(let i=0;i<n;i++)blade(ox+(r()-.5)*.03,oz+(r()-.5)*.03,{h:h*(.6+.45*r()),width:level?.030:.0135,heading:head+i*2.4+r(),lean:.10+.42*r(),droop:-.3+.3*r(),steps:2,hue:.2+.7*r(),from:.6});
     }else if(kind==='stubble'){
       for(let i=0;i<(level?3:9);i++)blade(ox+(r()-.5)*.05,oz+(r()-.5)*.05,{h:high*(.65+.6*r()),width:level?.011:.0048,heading:r()*6.283,lean:r()*.22,droop:.1,steps:1,hue:.55+.45*r()});
       if(!level&&r()<.4)blade(ox,oz+.05,{h:.28,width:.006,heading:r()*6.283,lean:1.48,droop:.06,steps:2,hue:.85});
@@ -78,6 +87,8 @@ const coats={
   reed:`vec3 leaf=mix(vec3(.026,.030,.012),mix(vec3(.165,.150,.060),vec3(.235,.185,.082),ripe),d),cane=mix(vec3(.050,.042,.018),vec3(.225,.165,.070),d);
     vec3 plume=mix(vec3(.14,.098,.066),mix(vec3(.300,.222,.150),vec3(.41,.315,.215),ripe),d);
     vec3 crop=mix(mix(cane,leaf,smoothstep(.12,.3,b)),plume,smoothstep(.62,.84,b));`,
+  sasa:`vec3 crop=mix(vec3(.012,.020,.008),mix(vec3(.060,.092,.030),mix(vec3(.100,.135,.046),vec3(.215,.200,.105),smoothstep(.78,.98,b)),.4+.6*b),d);`,
+  samphire:`vec3 crop=mix(vec3(.050,.010,.012),mix(vec3(.170,.024,.028),mix(vec3(.270,.046,.034),vec3(.220,.085,.040),b),ripe),d);`,
   buckwheat:`vec3 stem=vec3(.120,.030,.026),leaf=mix(vec3(.020,.036,.013),vec3(.070,.104,.034),d);
     vec3 crop=b<.25?stem*(.5+.5*d):b<.75?leaf:mix(vec3(.40,.37,.35),vec3(.74,.71,.68),d)*(.90+.10*ripe);`,
 };
@@ -119,10 +130,11 @@ export function createFields(crops,ground,fade){
     const slopeAt=(x,y)=>{const e=.32;return Math.hypot(ground.height(x+e,y)-ground.height(x-e,y),ground.height(x,y+e)-ground.height(x,y-e))/(2*e);};
     const nx=Math.ceil((x1-x0)/step),ny=Math.ceil((y1-y0)/step),full=(i,j)=>i>=0&&j>=0&&i<nx&&j<ny&&stands(x0+(i+.5)*step,y0+(j+.5)*step);
     // Reeds stand in tufts with air between them: far off each tuft is a few strokes and their plumes.
-    if(kind==='reed')for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+    const tufts=kind==='reed'||kind==='sasa';
+    if(tufts)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
       if(!full(i,j))continue;
       for(let k=0;k<5;k++){
-        const x=x0+(i+seeded(i,j,221+k))*step,y=y0+(j+seeded(i,j,231+k))*step,z=ground.height(x,y)-.05,a=seeded(i,j,241+k)*3.14,h=tall.reed*(ground.crop(x,y)?.high??1)*(.80+.42*seeded(i,j,251+k)),w=.10+.09*seeded(i,j,261+k),lean=(seeded(i,j,271+k)-.3)*.34;
+        const x=x0+(i+seeded(i,j,221+k))*step,y=y0+(j+seeded(i,j,231+k))*step,z=ground.height(x,y)-.05,a=seeded(i,j,241+k)*3.14,h=tall[kind]*(ground.crop(x,y)?.high??1)*(.80+.42*seeded(i,j,251+k)),w=(kind==='sasa'?1.9:1)*(.10+.09*seeded(i,j,261+k)),lean=(seeded(i,j,271+k)-.3)*.34;
         const cx=Math.cos(a)*w,cy=Math.sin(a)*w,o=p.length/3,lx=lean*.82,ly=lean*.57;
         p.push(x-cx,z,y-cy, x+cx,z,y+cy, x+cx*.7+lx*.6,z+h*.72,y+cy*.7+ly*.6, x-cx*.7+lx*.6,z+h*.72,y-cy*.7+ly*.6, x+lx*.75,z+h*.70,y+ly*.75, x+cx*.42+lx,z+h*.96,y+cy*.42+ly, x+lx*1.7,z+h*1.16,y+ly*1.7, x-cx*.42+lx,z+h*.96,y-cy*.42+ly);
         c.push(.14,0,.35,.14,0,.35,.8,0,.45,.8,0,.45,.7,0,.9,.85,0,1,1,0,1,.85,0,1);index.push(o,o+1,o+2,o,o+2,o+3,o+4,o+5,o+6,o+4,o+6,o+7);
@@ -140,7 +152,7 @@ export function createFields(crops,ground,fade){
       }
       return id;
     };
-    if(kind!=='reed')for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+    if(!tufts)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
       if(!full(i,j))continue;
       const cx=x0+(i+.5)*step,cy=y0+(j+.5)*step,here=ground.height(cx,cy);
       const q=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]].map(([a,b])=>vertex(a,b,true,cx,cy));
@@ -153,7 +165,7 @@ export function createFields(crops,ground,fade){
     }
     if(!index.length)continue;
     const g=new THREE.BufferGeometry();
-    g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.setIndex(index);g.computeVertexNormals();if(kind==='reed'){const n=g.attributes.normal;for(let i=0;i<n.count;i++)n.setXYZ(i,n.getX(i)*.25,.95,n.getZ(i)*.25);}
+    g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.setIndex(index);g.computeVertexNormals();if(tufts){const n=g.attributes.normal;for(let i=0;i<n.count;i++)n.setXYZ(i,n.getX(i)*.25,.95,n.getZ(i)*.25);}
     const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.85,metalness:0,side:THREE.DoubleSide});
     m.name='REBIRTH field '+kind;m.userData.rbDressed=true;
     m.customProgramCacheKey=()=>'rb-field-'+kind;
@@ -167,12 +179,12 @@ export function createFields(crops,ground,fade){
         {
           float away=distance(vRbAt,cameraPosition),dither=rbSeed(floor(gl_FragCoord.xy));
           if(smoothstep(rbFade*.70,rbFade*.96,away)<=dither)discard;
-          vec2 f=vRbAt.xz;
-          float tuft=rbSoft(f*vec2(4.6,3.1))*.55+rbSoft(f*11.)*.45,d=clamp(vRbLeaf.r*(.52+.62*tuft),0.,1.),b=${kind==='buckwheat'?'.5':kind==='reed'?'vRbLeaf.b':'.70+.3*tuft'};
+          vec2 f=vRbAt.xz;${kind==='samphire'?'if(rbSoft(f*1.7)*.6+rbSoft(f*4.3)*.4<.40)discard;':''}
+          float tuft=rbSoft(f*vec2(4.6,3.1))*.55+rbSoft(f*11.)*.45,d=clamp(vRbLeaf.r*(.52+.62*tuft),0.,1.),b=${kind==='buckwheat'?'.5':tufts?'vRbLeaf.b':'.70+.3*tuft'};
           float ripe=clamp(.5+.5*sin(f.x*.23+sin(f.y*.19+1.3)*1.7)*sin(f.y*.21-sin(f.x*.15)*1.4)+(tuft-.5)*.4,0.,1.);
-          ${coats[kind]}${kind==='buckwheat'?'crop=mix(crop,vec3(.62,.59,.56),.16+.44*smoothstep(.22,.80,tuft));':''}diffuseColor.rgb=crop*${kind==='reed'?'mix(.72,1.05,tuft)':'mix(.46,.70,tuft)'};
+          ${coats[kind]}${kind==='buckwheat'?'crop=mix(crop,vec3(.62,.59,.56),.16+.44*smoothstep(.22,.80,tuft));':''}diffuseColor.rgb=crop*${kind==='reed'||kind==='samphire'?kind==='reed'?'mix(.72,1.05,tuft)':'mix(.55,.95,tuft)':'mix(.46,.70,tuft)'};
         }`);
-      if(kind==='reed')shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);');
+      if(tufts)shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);');
     };
     const mesh=new THREE.Mesh(g,m);mesh.name='REBIRTH field '+kind;mesh.receiveShadow=true;mesh.raycast=()=>{};mesh.matrixAutoUpdate=false;
     group.add(mesh);made.push(mesh);

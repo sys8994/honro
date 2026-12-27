@@ -59,7 +59,7 @@ export function createCover(models,ground,packet,spatial,{spring}={}){
   };
   let count=0;
   function put(kind,x,y,size,yaw,h,tilt=.8){
-    if(!kind||ground.sea&&h<ground.sea.top+.25&&!/^(reed|pebbles)/.test(kind))return;
+    if(!kind||ground.sea&&h<ground.sea.top+.25&&!/^(reed|samphire|pebbles)/.test(kind))return;
     if(spring&&/^(leaves|needles|twigs|mushroom|stump|log|fernlet)/.test(kind)&&Math.hypot(x-spring.at[0],y-spring.at[1])<spring.radius)return;
     ground.normalAt(x,y,n);
     lean.setFromUnitVectors(up,n.lerp(up,1-tilt).normalize());

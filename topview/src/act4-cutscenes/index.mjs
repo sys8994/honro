@@ -3,4 +3,5 @@ import one from './01.mjs';
 import two from './02.mjs';
 import three from './03.mjs';
 import four from './04.mjs';
-export const act4Cards=[[31,one],[32,two],[33,three],[34,four]];
+import five from './05.mjs';
+export const act4Cards=[[31,one],[32,two],[33,three],[34,four],[35,five]];

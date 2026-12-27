@@ -37,6 +37,7 @@ k.paint((x,y,q,m)=>q.z<.62?'dirt':q.slope<24&&q.way<1.1?'path':q.z<1.2&&fbm(x*.1
 // Reed stands in rings on what the tide leaves dry; where people fight, moor and boil salt it is trodden flat.
 const round=(x,y,a,b=a)=>Array.from({length:14},(_,i)=>{const t=i/14*6.283,w=1+.12*Math.sin(i*2.3+x);return [+(x+Math.cos(t)*a*w).toFixed(1),+(y+Math.sin(t)*b*w).toFixed(1)];});
 k.sow('reed',{poly:[[0,30],[150,20],[150,64],[118,136],[0,136]],between:[.5,2.6],rings:8.5,high:1.25,way:1.3},{poly:[[0,78],[130,86],[128,136],[0,136]],between:[.7,2.2],patch:.34,high:1.5,way:.9});
+k.sow('samphire',{poly:[[60,24],[150,24],[150,60],[60,66]],between:[.44,.9],rings:6,way:.9});
 k.sow(null,{poly:round(91,67.4,11.5,6.4)},{poly:round(33,56,9,5.6)},{poly:round(113,37.4,11,6)},{poly:round(51,69,7,14)},{poly:round(108,74,8,4.4)},{poly:round(62,72.6,9,4)},{poly:round(73,30,6,5)},{poly:round(104.4,107.6,5,4.6)});
 // Where the hill reaches the sea the first rock shows: stumps of it stand off the point, with pines on the largest.
 k.cliffs('point',{levels:[1.6,3.4],min:1.6,steep:30,bold:.7,joint:2.8,talus:1.4,crown:.6,where:(x,y)=>x>126&&y<52,needles:[

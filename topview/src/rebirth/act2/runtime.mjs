@@ -3,6 +3,7 @@ import {applyShadowPolicy,invalidateStaticShadows} from '../../world3d-shadow.mj
 import {loadPropVariant} from '../../world3d-object-art.mjs';
 import {seeded} from '../ground.mjs';
 import {dressMaterial} from '../props.mjs';
+import {createPlaces} from './places.mjs';
 
 // What a chapter of act 2 may own beyond its map: its light, and the few large
 // things that move. It reads the battle and never changes it.
@@ -11,12 +12,14 @@ const loader=()=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const folder=new URL('../../../assets/rebirth/act2/',import.meta.url),propFolder=new URL('../../../assets/world3d/props/',import.meta.url);
 
 /** Files a chapter names in `assets:{gate:'places/x.glb'}` arrive before its scene is built. */
-const placeParts=async id=>{const {scene}=await loader().loadAsync(new URL(`places/${id}.glb`,folder).href),parts=[];scene.updateMatrixWorld(true);scene.traverse(o=>{if(o.isMesh)parts.push(o);});return parts;};
+// A moving thing is one tier of its model in the same materials the still ones wear.
+const placeParts=async(places,id)=>{const root=await places.object(id),parts=[];root.updateMatrixWorld(true);root.traverse(o=>{if(o.isMesh){o.userData.dressed=true;parts.push(o);}});return parts;};
 export async function loadChapter(chapter,packet){
   const rows=Object.entries(chapter.assets??{}),moving=(packet?.placements??[]).filter(p=>chapter.traits?.moving?.includes(p.id));
+  const places=moving.some(p=>p.visual.act1Model.library==='act2')?createPlaces():null;
   const [found,parts]=await Promise.all([Promise.all(rows.map(([,file])=>loader().loadAsync(new URL(file,folder).href))),
-    Promise.all(moving.map(p=>p.visual.act1Model.library==='act2'?placeParts(p.visual.act1Model.model):loadPropVariant(p.visual.act1Model.model,propFolder)))]);
-  return new Map([...rows.map(([key],i)=>[key,found[i].scene]),...moving.map((p,i)=>[`moving:${p.id}`,parts[i]])]);
+    Promise.all(moving.map(p=>p.visual.act1Model.library==='act2'?placeParts(places,p.visual.act1Model.model):loadPropVariant(p.visual.act1Model.model,propFolder)))]);
+  return new Map([...rows.map(([key],i)=>[key,found[i].scene]),...moving.map((p,i)=>[`moving:${p.id}`,parts[i]]),...(places?[['places',places]]:[])]);
 }
 
 export function createChapter(chapter,{packet,look,ground,props,stone,assets=new Map(),textures}){
@@ -25,6 +28,7 @@ export function createChapter(chapter,{packet,look,ground,props,stone,assets=new
   const group=new THREE.Group(),still=new THREE.Group();group.name='act2 scene';still.name='act2 still scene';
   const manifest=packet.campaign?.manifest,placed=new Map((packet.placements??[]).map(p=>[p.id,p]));
   let rock,slab,spatial=null,time=0,session,mood=0,ready=false,battle=null,landscape=null,disposed=false;
+  if(assets.has('places'))owned.add(assets.get('places'));
   const own=o=>{if(disposed)o.dispose?.();else owned.add(o);return o;};
   const dressed=(root,role)=>{
     root.traverse(o=>{
@@ -72,7 +76,7 @@ export function createChapter(chapter,{packet,look,ground,props,stone,assets=new
       const p=placed.get(id),parts=assets.get(`moving:${id}`);if(!p||!parts)return null;
       const root=new THREE.Group();root.name=id;root.position.set(p.x,p.z,p.y);root.rotation.y=p.rotation??0;root.scale.setScalar(p.scale??1);
       for(const part of parts){
-        const m=new THREE.Mesh(part.geometry,own(part.material.clone()));dressMaterial(m.material);applyShadowPolicy(m,'surface');
+        const m=new THREE.Mesh(part.geometry,part.userData.dressed?part.material:own(part.material.clone()));if(!part.userData.dressed)dressMaterial(m.material);applyShadowPolicy(m,'surface');
         part.matrixWorld.decompose(m.position,m.quaternion,m.scale);root.add(m);
       }
       group.add(root);return root;

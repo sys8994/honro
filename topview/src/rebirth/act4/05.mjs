@@ -6,7 +6,7 @@ const canes=Array.from({length:16},(_,i)=>'cane-'+i),up=new THREE.Vector3(0,1,0)
 let rows;
 export default {
   profile:'act4-05',land:()=>import('./lands/05.mjs').then(m=>m.default),palette:[{...thicket}],
-  traits:{rock:{from:'granite',moss:.6},ring:true,woods:false,cover:true,leaves:true,sun:true,moving:canes,water:{shallow:[.016,.030,.026],deep:[.004,.013,.014],open:.3}},
+  traits:{village:true,rock:{from:'granite',moss:.6},ring:true,woods:false,cover:true,leaves:true,sun:true,moving:canes,water:{shallow:[.016,.030,.026],deep:[.004,.013,.014],open:.3}},
   dress(ctx){rows=canes.map(id=>{const root=ctx.moving(id);return root&&{id,root,rest:root.quaternion.clone(),fell:null};}).filter(Boolean);},
   update(ctx){
     const damage=ctx.battle?.sceneryDamage??[];

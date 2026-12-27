@@ -194,6 +194,7 @@ thing('mound','봉분',[3.4,3.4,1.5],'stone',[roundHull(0,0,[[1.7,0],[1.45,.75],
   four('anchor','나무 닻',[3,2,.7],'wood',[boxHull(-1.1,1.5,-.3,.3,0,.5)]);four('salt-pan','소금가마',[3,2.3,.8],'stone',[roundHull(0,0,[[1.45,0],[1.4,.7]],8,.75)]);
   {const arc=(a,b)=>{const at=t=>[(t-.5)*6.6,.55*(1-4*(t-.5)**2)-.275],[x0,z0]=at(a),[x1,z1]=at(b),q=(h,y)=>[[x0,y,z0-h],[x1,y,z1-h],[x1,y,z1+h],[x0,y,z0+h]];return clean([q(.80,-.1),q(.46,1.25)]);},cut=n=>range(n,i=>arc(i/n,(i+1)/n));
     four('tide-weir','독살',[6.6,2.2,1.3],'stone',cut(4),yes);four('tide-weir-gap','터진 독살',[6.6,2.2,1.3],'stone',[arc(0,.24),arc(.24,.48),arc(.78,1)],yes);four('knot-mark','매듭 표식',[1,.4,1.9],'wood',[roundHull(0,0,[[.07,0],[.06,1.8]],5)],{});}
+  for(const id of ['oyster-rack','oyster-rack-b'])four(id,'굴 덕',[4.8,1.3,.9],'wood',[boxHull(-2.3,2.3,-.5,.5,0,.6)]);
   four('seawall','물막이 석축',[4.1,1.4,3],'stone',[boxHull(-2.05,2.05,-.5,.62,-3,.04)],yes);four('seawall-b','물막이 석축',[4.1,1.4,3],'stone',[boxHull(-2.05,2.05,-.5,.62,-3,.04)],yes);
   four('sea-cave','해식굴 어귀',[4.2,5.2,1.4],'stone',[boxHull(-3.7,-2.1,-2.4,1.0,-.2,3.2),boxHull(2.1,3.7,-2.4,1.0,-.2,3.2),boxHull(-3.0,3.0,-2.4,.8,3.35,4.7),boxHull(-2.4,2.4,-3.0,-1.5,-.2,3.6)],{landmark:true});
   for(const id of ['a','b'])four('step-'+id,'노둣돌',[2,1.7,.1],null,null);

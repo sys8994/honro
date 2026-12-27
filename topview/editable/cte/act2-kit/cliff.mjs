@@ -205,13 +205,14 @@ export function cliffsOf(o,land,held,hard,seed,log){
 export function reefsOf({id,strike=20,gap=3.4,size=[.25,.8],where=()=>1,sweep=.35,keep=1.0},land,held,seed){
   const s0=(seed+seedOf(id))%99991,a=strike*Math.PI/180,ux=Math.cos(a),uy=Math.sin(a),vx=-uy,vy=ux,parts=[],R=Math.hypot(land.w,land.h)*land.cell/2,mx=land.ox+land.w*land.cell/2,my=land.oy+land.h*land.cell/2;
   const cellAt=(x,y)=>{const i=Math.floor((x-land.ox)/land.cell),j=Math.floor((y-land.oy)/land.cell);return i<2||j<2||i>=land.w-2||j>=land.h-2?-1:j*land.w+i;};
+  const clear=k=>{for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++)if(held[k+j*land.w+i]!==0)return false;return true;};
   for(let row=-Math.ceil(R/gap);row<=R/gap;row++){
     let run=[];const flush=()=>{if(run.length>3)parts.push(slab(run,row));run=[];};
     const side=row*gap+(hash(row,1,s0)-.5)*gap*.7;
     for(let q=-R;q<=R;q+=.9){
       const bend=(fbm(q*.03+row*.05,row*.11,2,s0)-.5)*2*sweep*14,x=mx+ux*q+vx*(side+bend),y=my+uy*q+vy*(side+bend),k=cellAt(x,y);
       const mass=noise(q*.11,row*1.7,s0+3)*.7+noise(q*.41,row*2.3,s0+5)*.3,high=lerp(...size,smooth(mass,.42,.85))*(.7+.6*hash(row,2,s0));
-      const good=k>=0&&!held[k]&&!held[k+1]&&!held[k-1]&&!held[k+land.w]&&!held[k-land.w]&&mass>.40&&land.slopeAt(x,y)<26&&land.sample(land.way,x,y)>keep&&hash(row*7+Math.floor(q/7),3,s0)<where(x,y,land.at(x,y));
+      const good=k>=0&&clear(k)&&mass>.40&&land.slopeAt(x,y)<26&&land.sample(land.way,x,y)>keep&&hash(row*7+Math.floor(q/7),3,s0)<where(x,y,land.at(x,y));
       if(good&&hash(Math.round(q*10),row,s0+9)>.05)run.push([x,y,land.at(x,y),high]);else flush();
     }
     flush();
