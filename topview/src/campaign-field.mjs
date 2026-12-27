@@ -245,7 +245,7 @@ export function projectBattle(b,space){
     const accept=p.surfaceId?q=>{
       const floor=space.surface({x:q.x,y:q.y,surfaceId:p.surfaceId});
       return floor&&Math.abs(floor.z-p.z)<=.5&&near(q,p)<=map.cell&&(!flying||
-        G.HONRO_CORE.flightClear({b:{...b,terrain:[],units:placed}},u,{x:q.x,y:q.y+u.h*.5}));
+        G.HONRO_CORE.flightClear({b:{...b,width:space.width,height:space.height,terrain:[],units:placed}},u,{x:q.x,y:q.y+u.h*.5}));
     }:undefined;
     const dest=fixedSeal?space.point('cleat'):space.free(p,u.r,flying,placed,accept)||
       // On rough ground, as near to the meeting place as there is room.

@@ -3,24 +3,48 @@
 //   rbShore    x the high-water mark, y where the water stands now, z how much of it there is, w how muddy (0 sand, 1 mud)
 //   rbSand     colour of the bed
 //   rbDune     x how high above the high-water mark blown sand lies, y how much of it, z how pale it dries
+//   rbSlate    a coast of bare stone: x how high the waves have planed a shelf, y how much of it holds pools, z moss left on the faces, w amount
+//   rbFace     colour of that stone
 //   rbSeaward  bearing of the open horizon (x, z), cosine of half its width, amount: no painted hills stand there
 import {THREE} from '../../characters/world-api.mjs';
-export const shore={rbShore:{value:new THREE.Vector4(0,0,0,0)},rbSand:{value:new THREE.Color()},rbDune:{value:new THREE.Vector4(1,0,0,0)}};
+export const shore={rbShore:{value:new THREE.Vector4(0,0,0,0)},rbSand:{value:new THREE.Color()},rbDune:{value:new THREE.Vector4(1,0,0,0)},rbSlate:{value:new THREE.Vector4(0,0,0,0)},rbFace:{value:new THREE.Color()}};
 export const seaward={rbSeaward:{value:new THREE.Vector4(0,1,2,0)}};
 const rad=Math.PI/180;
 export function setShore(row){
   shore.rbShore.value.set(row?.top??0,row?.level??0,row?1:0,row?.mud??0);
   shore.rbDune.value.set(...(row?.dune??[1,0,1]),0);
+  const k=row?.slate;shore.rbSlate.value.set(k?.shelf??0,k?.pools??.5,k?.moss??.35,k?1:0);if(k)shore.rbFace.value.setRGB(...k.face);
   if(row?.sand)shore.rbSand.value.setRGB(...row.sand);
   const [bearing,half]=row?.open??[90,0];
   seaward.rbSeaward.value.set(Math.cos(bearing*rad),Math.sin(bearing*rad),row?.open?Math.cos(half*rad):2,row?.open?1:0);
 }
 export const shoreGLSL=`
-    uniform vec4 rbShore;uniform vec3 rbSand;uniform vec4 rbDune;
+    uniform vec4 rbShore;uniform vec3 rbSand;uniform vec4 rbDune;uniform vec4 rbSlate;uniform vec3 rbFace;
     // Under the high-water mark: rippled bed where it is flat, dark weed and white shells where it is steep.
     void rbTide(vec3 p,float up){
       if(rbShore.z<=0.)return;
       float broad=textureLod(rbLayers,vec3(p.xz*.021,4.),2.).a,mid=textureLod(rbLayers,vec3(p.zx*.093+.4,6.),2.5).a;
+      if(rbSlate.w>0.){
+        // Bedded stone: lighter and darker courses on the faces; the planed shelf jointed, scoured, full of small pools.
+        float low=1.-smoothstep(rbSlate.x-.4,rbSlate.x+.8,p.y+(mid-.5)*1.1),lies=smoothstep(.74,.92,up);
+        if(lies<.99){
+          Patch side=rbSides(4.,.27,1.15);float course=sin(p.y*2.1+mid*3.+(p.x+p.z)*.06)*.5+.5,fine=sin(p.y*7.3+mid*7.)*.5+.5;
+          vec3 stone=rbFace*mix(.42,1.55,side.c.a)*mix(.66,1.22,smoothstep(.25,.75,course))*mix(.88,1.08,fine);
+          float green=smoothstep(.02,.09,rbStack.g-rbStack.b*1.25)*rbSlate.z*(1.-low);
+          rbStack.rgb=mix(rbStack.rgb,stone,(1.-lies)*(1.-green));rbRough=mix(rbRough,mix(.74,.50,low),1.-lies);
+        }
+        if(low*lies>.01){
+          Patch top=rbTop(4.,.23,1.1,.2),wide=rbTop(4.,.075,.8,.2);
+          vec2 q=mat2(.94,.34,-.34,.94)*p.xz+vec2(mid,broad)*2.2;vec2 j=abs(fract(q/vec2(3.1,1.9)+vec2(floor(q.y/1.9)*.37,0.))-.5);
+          float cut=smoothstep(.055,.012,min((.5-j.x)*1.6,.5-j.y)),lie=mid*.62+broad*.38-(top.c.a-.5)*.16;
+          vec3 stone=rbFace*mix(.50,1.38,top.c.a)*mix(.72,1.28,wide.c.a)*(1.-.62*cut);
+          stone=mix(stone,vec3(.052,.060,.022)*mix(.6,1.3,top.c.a),smoothstep(.40,.60,broad*.6+(1.-top.c.a)*.4)*.42);
+          float pool=smoothstep(.575,.600,lie+cut*.02)*rbSlate.y*2.;pool=clamp(pool,0.,1.)*smoothstep(.93,.985,up);
+          float rim=smoothstep(.535,.575,lie)*(1.-pool);stone*=1.-rim*.42;
+          stone=mix(stone,vec3(.010,.022,.022)+stone*.14,pool);
+          float k=low*lies;rbStack=mix(rbStack,vec4(stone,top.c.a),k);rbTilt=mix(rbTilt,(top.n+wide.n*.7)*(1.-pool),k);rbRough=mix(rbRough,mix(mix(.62,.34,rim),.045,pool),k);
+        }
+      }
       float line=p.y-rbShore.x+(mid-.5)*.55+(broad-.5)*.35,under=1.-smoothstep(-.10,.30,line);
       if(rbDune.y>0.&&under<1.){
         // Blown sand: whole near the water, then in tongues between the grass, last in the wheel ruts.
@@ -37,13 +61,13 @@ export const shoreGLSL=`
         Patch bed=rbTop(6.,.52,.9,.4),silt=rbTop(3.,.27,.5,.3);
         float grain=mix(bed.c.a,silt.c.a,.4+.6*rbShore.w),shell=smoothstep(.60,.76,mid*.6+broad*.4)*(1.-rbShore.w*.8);
         // Ripples the last water drew: they bend round every hollow.
-        vec2 q=p.xz+vec2(broad,mid)*7.;float r=sin(q.y*7.4+sin(q.x*.9)*1.3+mid*6.)*smoothstep(.30,.62,broad);
+        vec2 q=p.xz+vec2(broad,mid)*2.6;float r=sin(q.y*7.4+sin(q.x*.9)*1.3+mid*2.)*smoothstep(.30,.62,broad)*(1.-rbShore.w*.45);
         vec3 sand=rbSand*mix(.62,1.22,grain)*(1.+r*.10);
         sand=mix(sand,bed.c.rgb*vec3(1.25,1.18,1.05),shell*.75);
         rbStack=mix(rbStack,vec4(sand,grain),under*flat_);
         rbTilt=mix(rbTilt,mix(silt.n*.7,bed.n,shell)+vec3(0.,0.,r*.16),under*flat_);
         // Films of water stay in the troughs and hold the sky.
-        float film=smoothstep(.10,-.75,r)*smoothstep(.42,.66,broad*.5+mid*.5+rbShore.w*.12)*(1.-shell);
+        float film=smoothstep(.10,-.75,r)*smoothstep(.42,.66,broad*.5+mid*.5+rbShore.w*.12)*(1.-shell)*(1.-rbShore.w*.9);
         rbRough=mix(rbRough,mix(mix(.72,.40,wet),.10,film*.85),under*flat_);rbTilt*=1.-film*under*flat_*.8;
         rbStack.rgb*=1.-film*.38*under*flat_;
       }

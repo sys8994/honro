@@ -1,4 +1,6 @@
 // Scene cards of act 4 (31-40), in the form topview/src/act2-cutscenes.mjs describes.
 import one from './01.mjs';
 import two from './02.mjs';
-export const act4Cards=[[31,one],[32,two]];
+import three from './03.mjs';
+import four from './04.mjs';
+export const act4Cards=[[31,one],[32,two],[33,three],[34,four]];

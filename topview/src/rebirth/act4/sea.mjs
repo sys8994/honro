@@ -14,6 +14,7 @@ import {levelOf} from '../../cte/sea.mjs';
 // dune  [metres above high water, amount, paleness] of the sand the wind has carried inland
 // deep/shallow  colour of deep and of thin water; clear: metres one sees into it
 // swell         height of the long waves, chop: of the short ones; surf 0..1 how much it breaks
+// film          0..1 how much of the bared flats stays under a skin of water
 // Colours and numbers may be given as [mood 0, mood 1, …].
 const passSource=`
 precision highp float;
@@ -22,6 +23,7 @@ uniform sampler2D scene,bedMap;uniform mat4 viewToWorld;uniform vec4 rbWind,rbSe
 uniform vec3 seaDeep,seaShallow,seaFoam,seaSun;
 uniform vec4 seaShape;   // level, swell, chop, clear
 uniform vec4 seaSurf;    // surf, flow of the tide, dry hollows, moonlit glitter
+uniform vec2 seaFilm;   // how much water the ebb leaves standing on the flats, the high-water mark
 uniform vec4 bedArea;uniform vec4 dryAt[4];uniform float closed;
 LENS
 ${airGLSL}
@@ -56,6 +58,24 @@ void main(){
   if(eye.y<level+.12||unit.y>-.0006)return;
   float raw=textureLod(depthMap,uv0,0.).r,far_=raw<1.?eyeDepth(raw)*stretch:4000.;
   float t=(level-eye.y)/unit.y;
+  // The flats the ebb has bared: in every hollow a skin of water, and the sky in it.
+  if(seaFilm.x>0.&&raw<1.&&far_<t){
+    vec3 w=eye+unit*far_;vec2 at=(w.xz-bedArea.xy)*bedArea.zw;
+    if(w.y<seaFilm.y&&min(min(at.x,at.y),min(1.-at.x,1.-at.y))>0.){
+      px=far_*.0013/max(.03,-unit.y);
+      vec2 e=bedArea.zw*1.7;float h=textureLod(bedMap,at,0.).r,l=textureLod(bedMap,at-vec2(e.x,0.),0.).r,r_=textureLod(bedMap,at+vec2(e.x,0.),0.).r,u=textureLod(bedMap,at-vec2(0.,e.y),0.).r,d=textureLod(bedMap,at+vec2(0.,e.y),0.).r;
+      float slope=length(vec2(r_-l,d-u))/3.4,ground=1.-smoothstep(.07,.20,abs(w.y-h));
+      float lies=(l+r_+u+d)*.25-h,skin=lies*8.+(N(w.xz,.031).g-.5)*3.4+(N(w.xz*vec2(1.,2.2),.13).r-.5)*1.5+seaFilm.x*.34-smoothstep(.10,.75,w.y-level)*.9;
+      float film=smoothstep(.06,.17,skin)*ground*(1.-smoothstep(.07,.17,slope))*(1.-smoothstep(seaFilm.y-.35,seaFilm.y,w.y));
+      if(film>.01){
+        vec3 n=normalize(vec3((N(w.xz+time*.05,.33).r-.5)*.05,1.,(N(w.xz-time*.04,.29).g-.5)*.05)),r=reflect(unit,n),sun=normalize(skySun);
+        float f=.24+.76*pow(1.-max(0.,dot(n,-unit)),2.6);
+        vec3 sky_=skyLight(normalize(vec3(r.x,max(.02,r.y),r.z)),false);
+        float road=pow(max(0.,dot(r,sun)),90.)*2.2+pow(max(0.,dot(r,sun)),12.)*.16;
+        gl_FragColor.rgb=mix(color.rgb,color.rgb*.40+sky_*f+seaSun*road,film);
+      }
+    }
+  }
   if(far_<t-1.6)return;
   float open=smoothstep(rbSeaward.z,min(1.,rbSeaward.z+.12),dot(normalize(unit.xz),rbSeaward.xy))*rbSeaward.w;
   // Past the last ground there is sea only where the chapter opens to it.
@@ -130,7 +150,7 @@ void main(){
   float march_=soft_*2.7+time*.50+swash*.55,front=fract(march_/6.2832*1.35);
   float breaker=smoothstep(.70,.97,front)*(1.-smoothstep(.97,1.,front)),wake=smoothstep(.25,.97,front)*(1.-smoothstep(.97,1.,front));
   float foam=shoal*seaSurf.x*(breaker*(.75+.5*grain)+wake*wake*web*.75);
-  foam+=(1.-smoothstep(.0,.10+.10*grain+lap*.8,under))*(.55+.45*web);                      // the lip of the water
+  foam+=(1.-smoothstep(.0,.10+.10*grain+lap*.8,under))*(.55+.45*web)*(1.-seaFilm.x*.80);                      // the lip of the water
   foam+=(1.-smoothstep(.0,.42,thick*-unit.y*1.5))*smoothstep(.35,1.1,bed)*(.35+.65*web)*.9;  // round everything that stands in it
   float crest=smoothstep(.36,.58,wave.z/max(.05,seaShape.y)*.42+(N(p.xz+time*.17,.006).g-.5)*.9);
   foam+=crest*calm*seaSurf.x*(.35*web+.45*smoothstep(.55,.8,grain))*(1.-smoothstep(200.,900.,t));
@@ -157,18 +177,18 @@ function graded(value,colour){
   };
 }
 export function createSea(ctx,{deep=[.012,.060,.072],shallow=[.10,.26,.245],foam=[.86,.90,.90],sun=[1,.9,.72],swell=.20,chop=.05,clear=1.6,surf=1,
-  mud=0,sand=[.34,.29,.21],dune=[2.2,.9,1.25],seconds=16}={}){
+  mud=0,sand=[.34,.29,.21],dune=[2.2,.9,1.25],seconds=16,film=mud>.5?mud:0,slate=null}={}){
   const sea=ctx.packet.campaign?.manifest?.sea;if(!sea)return null;
   const land=ctx.ground.sea,{look}=ctx,start=levelOf(sea),lows=Object.values(sea.levels),low=Math.min(...lows),top=Math.max(...lows);
   const read={deep:graded(deep,true),shallow:graded(shallow,true),foam:graded(foam,true),sun:graded(sun,true),swell:graded(swell),chop:graded(chop),clear:graded(clear),surf:graded(surf)};
   const shape={value:new THREE.Vector4(start,.2,.05,1.6)},surfing={value:new THREE.Vector4(1,0,sea.dry?.length??0,0)};
   const uniforms={...look.sky,...look.fog,...wind,rbSeaward:{value:new THREE.Vector4(0,1,2,0)},
     bedMap:{value:ctx.ground.uniforms.rbFloor?.value??ctx.ground.floor},bedArea:ctx.ground.uniforms.rbArea,
-    seaDeep:{value:new C()},seaShallow:{value:new C()},seaFoam:{value:new C()},seaSun:{value:new C()},seaShape:shape,seaSurf:surfing,
+    seaDeep:{value:new C()},seaShallow:{value:new C()},seaFoam:{value:new C()},seaSun:{value:new C()},seaShape:shape,seaSurf:surfing,seaFilm:{value:new THREE.Vector2(film,top+.3)},
     dryAt:{value:Array.from({length:4},(_,i)=>new THREE.Vector4(...(sea.dry?.[i]??[0,0,-1]),0))}};
   const [bearing,half]=land?.open??[90,90],rad=Math.PI/180;
   uniforms.rbSeaward.value.set(Math.cos(bearing*rad),Math.sin(bearing*rad),Math.cos(half*rad),1);
-  ctx.shore={top,level:start,mud,sand,dune,open:[bearing,half]};
+  ctx.shore={top,level:start,mud,sand,dune,slate,open:[bearing,half]};
   ctx.pass.veil={fragment:passSource,uniforms,on:()=>true};
   let level=start;
   const api={

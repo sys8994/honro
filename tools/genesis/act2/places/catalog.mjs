@@ -192,6 +192,9 @@ thing('mound','봉분',[3.4,3.4,1.5],'stone',[roundHull(0,0,[[1.7,0],[1.45,.75],
   four('tablets','이름패 걸이',[3.3,.5,2.5],'wood',[boxHull(-1.5,1.5,-.12,.14,.2,2.4)]);four('tablets-low','작은 이름패 걸이',[2.5,.5,2.5],'wood',[boxHull(-1.1,1.1,-.12,.14,.6,2.4)]);
   four('sea-lamp','물가 등',[.8,.8,2.4],'wood',[roundHull(0,0,[[.38,0],[.12,.4],[.12,2.3]],6)],{lit:true});four('signal','신호 불',[2.1,2.1,1.7],'stone',[roundHull(0,0,[[1.05,0],[.9,.5]],8)],{lit:true,practical:true});
   four('anchor','나무 닻',[3,2,.7],'wood',[boxHull(-1.1,1.5,-.3,.3,0,.5)]);four('salt-pan','소금가마',[3,2.3,.8],'stone',[roundHull(0,0,[[1.45,0],[1.4,.7]],8,.75)]);
+  {const arc=(a,b)=>{const at=t=>[(t-.5)*6.6,.55*(1-4*(t-.5)**2)-.275],[x0,z0]=at(a),[x1,z1]=at(b),q=(h,y)=>[[x0,y,z0-h],[x1,y,z1-h],[x1,y,z1+h],[x0,y,z0+h]];return clean([q(.80,-.1),q(.46,1.25)]);},cut=n=>range(n,i=>arc(i/n,(i+1)/n));
+    four('tide-weir','독살',[6.6,2.2,1.3],'stone',cut(4),yes);four('tide-weir-gap','터진 독살',[6.6,2.2,1.3],'stone',[arc(0,.24),arc(.24,.48),arc(.78,1)],yes);four('knot-mark','매듭 표식',[1,.4,1.9],'wood',[roundHull(0,0,[[.07,0],[.06,1.8]],5)],{});}
+  four('sea-cave','해식굴 어귀',[4.2,5.2,1.4],'stone',[boxHull(-3.7,-2.1,-2.4,1.0,-.2,3.2),boxHull(2.1,3.7,-2.4,1.0,-.2,3.2),boxHull(-3.0,3.0,-2.4,.8,3.35,4.7),boxHull(-2.4,2.4,-3.0,-1.5,-.2,3.6)],{landmark:true});
   for(const id of ['a','b'])four('step-'+id,'노둣돌',[2,1.7,.1],null,null);
   {const {deck:Y,half:R,house:[hx,hz],low:[a,b,c]}=tower,sq=(r,y0,y1)=>boxHull(-r,r,-r,r,y0,y1),skirt=(r0,y0,r1,y1)=>clean([[[-r0,y0,-r0],[r0,y0,-r0],[r0,y0,r0],[-r0,y0,r0]],[[-r1,y1,-r1],[r1,y1,-r1],[r1,y1,r1],[-r1,y1,r1]]]);
     four('tower','망해탑',[14.6,14.8,25.2],'wood',[sq(a+.62,-.2,1.15),sq(a+.1,1.15,5.4),skirt(a+1.75,5.3,b,6.9),sq(b+.1,6.8,9.9),skirt(b+1.6,9.75,c,11.7),sq(c+.1,11.6,14.7),skirt(c+1.45,14.5,c,15.5),skirt(c,14.2,R-.3,Y-.4),sq(R,Y-.42,Y),...[[0,R],[0,-R]].map(([x,z])=>boxHull(-R,R,z-.07,z+.07,Y,Y+.95)),...[R,-R].map(x=>boxHull(x-.07,x+.07,-R,R,Y,Y+.95)),

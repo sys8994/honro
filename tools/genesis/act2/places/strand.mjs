@@ -140,7 +140,29 @@ const towerOf=()=>{
   return parts;};
 const lathe8=(m,q,x,Y,z)=>{block(m,q,V(x,Y+.24,z),[.62,.14,.62],{bevel:.12,dark:granite*.8});pole(m,q,[V(x,Y+.36,z),V(x,Y+.74,z)],.16,.22,{sides:8,dark:.6});};
 
+// 독살: a low bow of stones across the flats. The tide comes in over it and the fish stay behind.
+export const weir={L:6.6,H:1.25,bow:.55};
+const weirOf=(seed,broken=false)=>()=>{const m=new Model(),q=rng(seed),{L,H,bow}=weir,at=t=>V((t-.5)*L,0,bow*(1-4*(t-.5)**2)-bow*.5);
+  for(let k=0;k<4;k++)for(let i=0,n=[9,10,9,10][k];i<n;i++){const t=(i+.5+(k%2?.0:.0)+q.in(-.12,.12))/n;if(broken&&Math.abs(t-.62)<.15&&k>(Math.abs(t-.62)<.09?0:1))continue;const p=at(t),w=.62-.07*k;for(const side of k<3?[-1,1]:[0])boulder(m,seed*7+k*40+i*2+(side>0),add(p,V(0,.12+k*.31+q.in(-.03,.03),side*w*.55)),V(L/n*.60,.21,(k===3?.54:.38)*q.in(.9,1.12)),{flat:k===3?.8:.5,level:1,round:.16,moss:k<2?.45:.12,dark:granite*[.42,.5,.62,.74][k],yaw:q.in(-.25,.25)});}
+  for(let i=0;i<7;i++){const t=q.in(.05,.95),p=at(t),s=q.sign();boulder(m,seed*9+i,add(p,V(0,.02,s*q.in(.8,1.3))),V(q.in(.2,.42),q.in(.12,.22),q.in(.2,.35)),{level:1,moss:.4,dark:granite*.44});}return {body:m};};
+// 매듭 표식: a stake, a strip of sail tied to it, and a knot only one village ties.
+const knotMark=()=>{const m=new Model(),q=rng(4072);pole(m,q,[V(0,-.4,0),V(.05,.9,0),V(-.02,1.86,.02)],.052,.040,{sides:7,dark:.95,kind:'grey'});for(let k=0;k<6;k++)rope(m,q,range(9,i=>{const a=i/8*TAU;return V(.015+Math.cos(a)*.066,1.40+k*.036,Math.sin(a)*.066);}),.017,{strands:2,sides:4,step:.08,dark:1.5});
+  for(const [x,y,z,l] of [[.07,1.42,.04,.52],[-.05,1.44,.06,.40]])rope(m,q,[V(x*.6,y,z),V(x*2.2,y-l*.3,z+.05),V(x*1.6,y-l,z+.02)],.018,{strands:2,sides:4,step:.08,dark:1.5});
+  sheet(m,(u,v)=>V(.05+u*.62,1.72-.05*u-v*.20-.16*u*u,.02+.07*Math.sin(u*5+v)),{nu:7,nv:2,name:'A2_cloth',tint:()=>[1.25,.52,.34],scale:[.6,.3]});return {body:m};};
+// 해식굴: a mouth the waves have worn, black two steps in.
+export const mouthSize={half:2.15,high:3.5,deep:2.6};
+const caveMouth=()=>{const m=new Model(),q=rng(4080),{half:W,high:H,deep:D}=mouthSize,ring=a=>V(Math.cos(a)*(W+.75),.1+Math.sin(a)*(H+.55),0);
+  // The lip: the wall itself swells round the opening, then breaks inward over the dark.
+  const wob=(x,y,z)=>Math.sin(x*1.9+y*2.7+z)*.5+Math.sin(x*4.3-z*3.1+y*1.7)*.28+Math.sin(y*7.1+x*2.3)*.16+Math.sin(z*6.7+x*8.3+y*5.1)*.12,
+    run=[[2.3,-1.5],[1.7,-.75],[1.15,-.18],[.62,.22],[.22,.34],[0,.12],[-.06,-.45],[-.02,-1.1]],
+    mouth=v=>{const a=(-.04+1.08*v)*Math.PI,c=Math.cos(a),e=Math.sin(a),n=wob(c*2.6,e*2.6,1);return [c*(W+.05+.34*n),Math.max(-.5,e*(H+.42*n)),c,e];};
+  sheet(m,(u,v)=>{const k=u*(run.length-1),i=Math.min(run.length-2,Math.floor(k)),f=k-i,off=run[i][0]*(1-f)+run[i+1][0]*f,z=run[i][1]*(1-f)+run[i+1][1]*f,[x,y,c,e]=mouth(v),n=wob(x*1.7+off,y*1.7,off*2),ledge=Math.abs(((y+off*e)*1.35+n*.2)%1-.5);
+    return V(x+c*off*(1+.22*n),Math.max(-.5,y+e*off*(1+.2*n)),z+(.24*n+.34*(ledge-.25))*Math.min(1,off*1.4+.25));},{nu:21,nv:56,name:'A2_stone',tint:(u,v,p)=>{const k=(.44+.12*Math.sin(p[1]*2.1)+.07*Math.sin(p[1]*7.3))*(u<.6?1:1-.9*Math.min(1,(u-.6)/.3));return [k*.78,k*.98,k*1.22];},scale:[3,8],flip:true});
+  sheet(m,(u,v)=>{const [x,y]=mouth(v),r=1.04-1.04*u;return V(x*r,.0+y*r+(1-r)*.6,-.72-.5*u);},{nu:5,nv:30,name:'A2_stone',tint:u=>{const k=.003*(1-u);return [k*.7+.0004,k*.9+.0004,k*1.2+.0005];},scale:[3,3],flip:true});
+  for(let i=0;i<5;i++)boulder(m,4130+i,V((i-2)*.95+q.in(-.2,.2),.0,1.3+q.in(-.2,.7)),V(q.in(.25,.5),q.in(.10,.2),q.in(.25,.4)),{level:1,moss:.1,dark:granite*.3});return {body:m};};
 export default {
+  'sea-cave':{make:caveMouth,bake:{rays:14,reach:1.6}},
+  'tide-weir':{make:weirOf(4070),bake:small},'tide-weir-gap':{make:weirOf(4071,true),bake:small},'knot-mark':{make:knotMark,bake:small},
   wharf:{make:wharfOf(),bake:small},'wharf-end':{make:wharfOf(true),bake:small},fisher:{make:fisher(false,4003),bake:small},'fisher-sail':{make:fisher(true,4004),bake:small},homeboat:{make:home,bake:small},wreck:{make:wreck,bake:broad},bones:{make:bones,bake:small},
   'net-rack':{make:netRack(4020),bake:small},'net-heap':{make:netHeap,bake:small},
   'port-house':{make:port(4030),bake:broad},'port-house-b':{make:port(4031,{W:4.3,D:2.5,rise:1.6}),bake:broad},boathouse:{make:port(4032,{shed:true,W:5.0,D:3.6,eave:2.6,rise:2.1}),bake:broad},'port-ruin':{make:port(4033,{ruin:true,doorless:true,dark:.9}),bake:broad},'moon-house':{make:port(4034,{doorless:true,dark:.86}),bake:broad},

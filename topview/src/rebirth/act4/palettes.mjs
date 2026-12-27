@@ -30,3 +30,42 @@ export const noon={
   exposure:1.22,saturation:1.20,contrast:1.34,vignette:.18,bloom:.055,
   shadowsTint:c(-.004,.002,.010),lightsTint:c(.006,.004,-.004),aoTint:c(.46,.49,.52),outline:c(.62,.68,.68),
 };
+// Afternoon over a floor the sea has just left: a tall warm sky and the same sky again, lying in the mud.
+export const ebb={
+  ...daylight,halo:.35,pool:.3,
+  sun:c(1,.88,.66),strength:10.2,direction:polar(152,34),skySun:polar(150,30),shadow:.90,
+  sky:c(.46,.60,.76),ground:c(.36,.32,.24),fill:1.85,environment:1.85,
+  zenith:c(.070,.18,.36),middle:c(.27,.44,.58),rim:c(.80,.78,.68),glow:c(1.05,.86,.58),ember:c(1.1,.80,.48),
+  cloudLit:c(1.9,1.70,1.42),cloudShade:c(.42,.46,.50),sunDisk:c(34,28,20),cloudShape:[.44,.74,.62],
+  earth:c(.105,.095,.074),woods:c(.064,.082,.056),
+  fogColor:c(.42,.52,.56),fogGlow:c(.84,.74,.56),fogShape:[.0011,.18,0,.0004],fogPhase:[.64,.45,8],
+  shaft:c(0,0,0),ridgeSun:c(2.7,2.35,1.8),ridgeSky:c(.48,.60,.70),
+  exposure:1.20,saturation:1.18,contrast:1.36,vignette:.20,bloom:.070,
+  shadowsTint:c(-.004,.002,.010),lightsTint:c(.010,.005,-.007),aoTint:c(.46,.48,.50),outline:c(.66,.70,.66),
+};
+// A front has gone through and left a slot of sun under itself: slate sea, slate sky, and one side of every rock on fire.
+export const slate={
+  ...dusk,halo:.3,pool:.3,
+  sun:c(1,.76,.46),strength:11.4,direction:polar(140,24),skySun:polar(152,14),shadow:.94,
+  sky:c(.36,.48,.62),ground:c(.20,.20,.19),fill:1.75,environment:1.7,
+  zenith:c(.045,.075,.115),middle:c(.12,.17,.225),rim:c(.42,.46,.46),glow:c(1.15,.76,.40),ember:c(1.25,.62,.26),
+  cloudLit:c(1.15,.86,.60),cloudShade:c(.13,.16,.20),sunDisk:c(30,20,11),cloudShape:[.72,.80,.55],
+  earth:c(.075,.078,.074),woods:c(.044,.060,.046),
+  fogColor:c(.24,.31,.36),fogGlow:c(.80,.55,.34),fogShape:[.0014,.20,0,.0005],fogPhase:[.68,.6,10],
+  shaft:c(.12,.085,.045),ridgeSun:c(2.4,1.7,1.0),ridgeSky:c(.36,.46,.58),
+  exposure:1.22,saturation:1.16,contrast:1.38,vignette:.30,bloom:.075,
+  shadowsTint:c(-.006,.002,.014),lightsTint:c(.014,.004,-.012),aoTint:c(.40,.44,.50),outline:c(.62,.66,.66),
+};
+// The sun has gone behind the ridge; what light is left comes down between the canes and stays green.
+export const thicket={
+  ...dusk,halo:.4,pool:.45,
+  sun:c(.98,.92,.62),strength:5.6,direction:polar(206,38),skySun:polar(206,16),shadow:.90,
+  sky:c(.30,.46,.46),ground:c(.14,.19,.14),fill:1.7,environment:1.35,
+  zenith:c(.085,.150,.180),middle:c(.200,.300,.310),rim:c(.42,.50,.44),glow:c(.80,.76,.48),ember:c(.9,.74,.42),
+  cloudLit:c(.72,.72,.58),cloudShade:c(.20,.26,.28),sunDisk:c(12,11,7),cloudShape:[.58,.70,.5],
+  earth:c(.066,.062,.042),woods:c(.040,.064,.046),
+  fogColor:c(.150,.235,.225),fogGlow:c(.60,.64,.42),fogShape:[.0105,.13,2,.0016],fogPhase:[.70,.60,8],hollow:[2,8,.030,3],
+  shaft:c(.42,.44,.24),ridgeSun:c(1.4,1.4,.9),ridgeSky:c(.30,.42,.42),
+  exposure:1.26,saturation:1.05,contrast:1.34,vignette:.36,bloom:.075,
+  shadowsTint:c(-.006,.006,.008),lightsTint:c(.004,.008,-.010),aoTint:c(.36,.44,.42),outline:c(.60,.68,.62),
+};

@@ -186,7 +186,7 @@
   },
   "dike-hound": {
    "kind": "hound",
-   "level": 18,
+   "level": 20,
    "role": "A1",
    "look": [126, 80],
    "site": {
@@ -197,7 +197,7 @@
   },
   "dike-hound-b": {
    "kind": "hound",
-   "level": 18,
+   "level": 20,
    "role": "A1",
    "look": [126, 80],
    "site": {
@@ -208,7 +208,7 @@
   },
   "reed-drowned": {
    "kind": "drowned",
-   "level": 19,
+   "level": 21,
    "role": "A1",
    "look": [110, 74],
    "site": {
@@ -219,7 +219,7 @@
   },
   "reed-drowned-b": {
    "kind": "drowned",
-   "level": 18,
+   "level": 20,
    "role": "A1",
    "look": [104, 72],
    "site": {
@@ -230,7 +230,7 @@
   },
   "isle-crow": {
    "kind": "crow",
-   "level": 19,
+   "level": 21,
    "role": "A1",
    "look": [110, 74],
    "site": {
@@ -241,7 +241,7 @@
   },
   "bank-human": {
    "kind": "human",
-   "level": 19,
+   "level": 21,
    "role": "B1",
    "look": [80, 70],
    "site": {
@@ -252,7 +252,7 @@
   },
   "bank-human-b": {
    "kind": "human",
-   "level": 19,
+   "level": 21,
    "role": "B1",
    "look": [80, 72],
    "site": {
@@ -263,7 +263,7 @@
   },
   "bank-shade": {
    "kind": "shade",
-   "level": 19,
+   "level": 21,
    "role": "B1",
    "look": [70, 66],
    "site": {
@@ -274,7 +274,7 @@
   },
   "bank-drowned": {
    "kind": "drowned",
-   "level": 19,
+   "level": 21,
    "role": "B1",
    "look": [80, 70],
    "site": {
@@ -285,7 +285,7 @@
   },
   "stage-ghost": {
    "kind": "ghost",
-   "level": 19,
+   "level": 21,
    "role": "B2",
    "look": [46, 60],
    "site": {
@@ -296,7 +296,7 @@
   },
   "stage-drowned": {
    "kind": "drowned",
-   "level": 19,
+   "level": 21,
    "role": "B2",
    "look": [46, 60],
    "site": {
@@ -307,7 +307,7 @@
   },
   "salt-drowned": {
    "kind": "drowned",
-   "level": 19,
+   "level": 21,
    "role": "X1",
    "look": [108, 52],
    "site": {
@@ -318,7 +318,7 @@
   },
   "salt-crow": {
    "kind": "crow",
-   "level": 19,
+   "level": 21,
    "role": "X1",
    "look": [108, 52],
    "site": {
@@ -331,7 +331,7 @@
  "spawnSites": {
   "one/0": {
    "kind": "drowned",
-   "level": 19,
+   "level": 21,
    "role": "S1",
    "site": {
     "xy": [25, 57],
@@ -341,7 +341,7 @@
   },
   "one/1": {
    "kind": "drowned",
-   "level": 19,
+   "level": 21,
    "role": "S1",
    "site": {
     "xy": [41, 54.8],
@@ -351,7 +351,7 @@
   },
   "one/2": {
    "kind": "human",
-   "level": 19,
+   "level": 21,
    "role": "S1",
    "site": {
     "xy": [52, 60],
@@ -361,7 +361,7 @@
   },
   "one/3": {
    "kind": "hound",
-   "level": 19,
+   "level": 21,
    "role": "S1",
    "site": {
     "xy": [52.6, 75],
@@ -371,7 +371,7 @@
   },
   "one/4": {
    "kind": "hound",
-   "level": 19,
+   "level": 21,
    "role": "S1",
    "site": {
     "xy": [48, 58.4],

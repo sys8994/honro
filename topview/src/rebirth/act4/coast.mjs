@@ -52,3 +52,22 @@ export function afloat(ctx,rows){
   return {boats,update(){const t=ctx.time;for(const b of boats){if(b.held?.())continue;const s=b.sway??1,h=ctx.sea?.height(b.root.position.x,b.root.position.z)??b.z;
     b.root.position.y=Math.max(b.floor??-9,h-b.draft);const lying=b.root.position.y>h-b.draft+.02?0:1;b.root.rotation.set(s*lying*.022*Math.sin(t*.83+b.phase),b.yaw+s*lying*.02*Math.sin(t*.31+b.phase),s*lying*.034*Math.sin(t*1.07+b.phase*1.3)+(lying?0:b.list??0));}}};
 }
+
+/** Where the swell meets rock it stands up white. `points`: [[x,z,reach,phase],…]; reach is how high it is thrown.
+ * Drops keep depth (the sea is drawn over whatever does not), so a burst is many small torn dabs. */
+export function spray(ctx,{points,each=54,seconds=7,tint=[.80,.86,.86],away=[0,1]}){
+  const n=points.length*each,g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);
+  const at=new Float32Array(n*4),go=new Float32Array(n*4);let i=0;
+  for(const [k,[x,z,reach,phase=k*.37]] of points.entries())for(let j=0;j<each;j++,i++){const r=s=>ctx.rng(i,s+20),side=r(1)*2-1;at.set([x+side*1.5,ctx.sea?.level??0,z+(r(2)-.5)*.8,phase+r(3)*.05],i*4);
+    go.set([side*1.5+away[0]*(.4+r(4)),reach*(.35+.65*r(5)*r(5)),(r(6)-.3)*1.2+away[1]*(.5+r(7)*1.2),.05+.17*r(8)*r(8)],i*4);}
+  g.setAttribute('aAt',new THREE.InstancedBufferAttribute(at,4));g.setAttribute('aGo',new THREE.InstancedBufferAttribute(go,4));g.instanceCount=n;
+  const time={value:0},level={value:0},m=ctx.own(new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{t:time,level,tint:{value:new THREE.Color(...tint)}},
+    vertexShader:`attribute vec4 aAt,aGo;uniform float t,level;varying vec2 q;varying float k;
+      void main(){float p=fract(t/${seconds.toFixed(1)}+aAt.w)*4.2;k=clamp(1.-p/1.75,0.,1.);q=position.xy;
+        vec3 w=vec3(aAt.x+aGo.x*p,level-.12+aGo.y*(2.6*p-1.62*p*p),aAt.z+aGo.z*p);
+        vec4 v=viewMatrix*vec4(w,1.);v.xy+=position.xy*aGo.w*(.6+1.5*p)*step(.001,k)*vec2(1.,1.25);gl_Position=projectionMatrix*v;if(k<=0.)gl_Position=vec4(2.,2.,2.,1.);}`,
+    fragmentShader:`uniform vec3 tint;varying vec2 q;varying float k;
+      void main(){float d=length(q),h=fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453);if(d>1.||h>(1.-d*d)*(.25+1.1*k))discard;gl_FragColor=vec4(tint*(.62+.38*k),1.);}`}));
+  const mesh=new THREE.Mesh(ctx.own(g),m);mesh.name='spray';mesh.frustumCulled=false;mesh.raycast=()=>{};mesh.castShadow=false;ctx.group.add(mesh);
+  return {mesh,update(){time.value=ctx.time;level.value=ctx.sea?.level??0;}};
+}
