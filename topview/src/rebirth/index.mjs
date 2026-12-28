@@ -242,7 +242,9 @@ export async function openRebirth(packet){
           hemisphere.intensity=look.mix('fill',arrival);
           world.environmentIntensity=look.mix('environment',arrival);mirror.rbMirror.value=.92/Math.max(.1,world.environmentIntensity);
           fog.color.copy(look.fog.fogColor.value);
-          outline.rbRim.value.setRGB(...look.light('outline',arrival));
+          const rim=outline.rbRim.value.setRGB(...look.light('outline',arrival));
+          const scatter=weather?.id==='fog'?Math.min(.16,.8*weather.mist):0;
+          outline.rbMistLight.value.copy(rim).multiplyScalar(scatter/Math.max(.5,rim.r,rim.g,rim.b));
           shadow.intensity=look.mix('shadow',arrival);
           // Turned round, the radius says that no day exists past the edge of this shadow map.
           if(chapter)beam.light=sun;
