@@ -31,14 +31,14 @@ const steps=[
   ...[1,2,3].map(n=>touch('door'+n,'이웃들의 문을 두드린다',['분이네','할머니 댁','짐꾼네'][n-1],'문 두드리기',{parallelGroup:'doors',effects:say('door'+n,call('door'+n))})),
   win('gatesaved','몰려온 것들에게서 마을을 지킨다','산마을 북문',['door1','door2','door3'],'gate',{effects:say('gatesaved')}),
   come('falls','봉명폭포로 올라간다','봉명폭포',8,{effects:say('falls')}),
-  touch('water','담허와 함께 물길을 연다','물길진','진 열기',{effects:say('water',{enter:['cleat-post']},call('s05'))}),
+  touch('water','담허와 함께 물길을 연다','물길진','진 열기',{effects:say('water',{enter:{units:['cleat-post']}},call('s05'))}),
   {id:'cleat',kind:'defeat',target:'cleat-post',title:'갈라진 물 뒤의 주박목을 부순다',label:'주박목',effects:say('cleat')},
   come('bridge','벼랑 나무다리로 간다','끊어진 나무다리',7,{effects:say('bridge',call('s06','pier'))}),
   {id:'stretcher',kind:'when',title:'들것 곁을 지키며 오른다',label:'다리 위 언덕',when:{all:[{flag:'arrived:litter'},over('pier')]},at:'litter-end',effects:say('stretcher')},
   come('doldang','돌당골로 간다','돌당골',9,{effects:say('doldang')}),
   ...[1,2,3].map(n=>touch('free'+n,'세 사람에게서 혼을 떼어 낸다',['덕수','월이','칠복'][n-1],'혼 떼어 내기',{parallelGroup:'bound',guarded:6,effects:say('free'+n,call('free'+n))})),
   win('doldangsaved','떨어져 나온 혼을 물리친다','돌당골',['free1','free2','free3'],'doldang-yard',{effects:say('doldangsaved')}),
-  come('bierhouse','상엿집 등성이로 돌아간다','상엿집 등성이',9,{effects:say('bierhouse',{enter:['knot-west','knot-east']},call('bier','s08'))}),
+  come('bierhouse','상엿집 등성이로 돌아간다','상엿집 등성이',9,{effects:say('bierhouse',{enter:{units:['knot-west','knot-east']}},call('bier','s08'))}),
   {id:'knotwest',kind:'defeat',target:'knot-west',title:'상여를 맨 말뚝을 부순다',label:'서쪽 말뚝',parallelGroup:'knots'},
   {id:'knoteast',kind:'defeat',target:'knot-east',title:'상여를 맨 말뚝을 부순다',label:'동쪽 말뚝',parallelGroup:'knots'},
   win('biersaved','떠도는 꼭두상여를 멈춘다','꼭두상여',['bier'],'bier-boss',{effects:say('biersaved',{set:'biersaved-near'})}),
@@ -105,7 +105,8 @@ const uses=[
 ];
 for(const id of Object.keys(smalltalk))anchors['talk-'+id]=first(id);
 
-const post={side:1,team:'enemy',honroObjectiveTarget:true,honroCivilian:false,honroNonlethal:false,awake:false};
+// The field clears itself of foes it did not lay out, so a post takes its side when it comes in.
+const post={honroPost:true,honroObjectiveTarget:false,honroCivilian:false,loadout:[],honroNonlethal:false,awake:false};
 export const plan={
   stage:11,name:'연목 골짜기',steps,uses,traces:{},
   units:[
@@ -199,6 +200,7 @@ export class Story {
     if(this.app.dialogue)return;
     const {state,app,field}=this;
     for(const id of Object.keys(state.flags))if(id.startsWith('resting:')){J().flag(this.b,id,false);this.rest(id.slice(8));}
+    for(const u of this.b.units)if(u.honroPost&&u.side!==1)u.side=1;
     this.presence();
     for(const row of CONVOYS)this.convoy(row);
     if(this.flag('call:bier')){
@@ -255,7 +257,7 @@ export class Story {
     if(!u){this.presence(true);return;}
     (this.onway??={})[lead]=true;
     const here=e.actorWorld(u),counts=state.counts,key='leg:'+id;
-    const pressed=b.units.some(v=>{if(v.side!==1||v.dead||v.hp<=0||!v.awake||v.honroObjectiveTarget)return false;const p=e.actorWorld(v);return Math.hypot(p.x-here.x,p.y-here.y)<9;});
+    const pressed=b.units.some(v=>{if(v.side!==1||v.dead||v.hp<=0||!v.awake||v.honroPost)return false;const p=e.actorWorld(v);return Math.hypot(p.x-here.x,p.y-here.y)<9;});
     const far=Math.hypot(this.field.at.x-here.x,this.field.at.y-here.y)>WAIT;
     const next=anchors[`${id}/${counts[key]??0}`];
     if(next&&Math.hypot(next[0]-here.x,next[1]-here.y)<2.6)counts[key]=(counts[key]??0)+1;
@@ -304,8 +306,11 @@ export class Story {
     for(const r of plan.rules)if(J().test(b,r.when))this.state.fired[r.id]=1;
     for(const flag of ['arrived:bier','arrived:litter','knots-cut'])if(k>all.findIndex(s=>s.id===(flag==='arrived:bier'?'shoulder':flag==='arrived:litter'?'stretcher':'knoteast')))this.set(flag);
     for(const v of ['cleat-post','knot-west','knot-east'])if(k>all.findIndex(s=>s.target===v)&&this.state.hidden[v])this.state.hidden[v].hp=0;
-    const at=anchors[id==='open'?'start':id],ahead=anchors[all[Math.max(0,k-1)]?.at??all[Math.max(0,k-1)]?.id]??at,d=Math.hypot(ahead[0]-at[0],ahead[1]-at[1])||1,back=Math.min(16,d);
-    field.putDown({x:at[0]+(ahead[0]-at[0])/d*back,y:at[1]+(ahead[1]-at[1])/d*back});
+    const at=anchors[id==='open'?'start':id],ahead=anchors[all[Math.max(0,k-1)]?.at??all[Math.max(0,k-1)]?.id]??at,d=Math.hypot(ahead[0]-at[0],ahead[1]-at[1])||1,turn=Math.atan2(ahead[1]-at[1],ahead[0]-at[0]);
+    // A dozen steps short of it, on the side one comes from, with dry feet.
+    const e=app.engine,dry=[0,.5,-.5,1,-1,1.6,-1.6,2.4,-2.4,3.1].flatMap(a=>[14,10,6].map(r=>[at[0]+Math.cos(turn+a)*Math.min(r,d),at[1]+Math.sin(turn+a)*Math.min(r,d)]))
+      .find(([x,y])=>{const g=e.combat3d.support(x,y,Infinity,q=>q.landable);return g&&!e.combat3d.movement.standIssue(g,.42)&&e.combat3d.movement.waterDepth(g)<.2;})??at;
+    field.putDown({x:dry[0],y:dry[1]});e.face(field.active,at[0]-dry[0],at[1]-dry[1]);app.scene.lookAhead();
     this.presence(true);app.dirty=true;
   }
 }

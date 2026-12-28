@@ -383,7 +383,7 @@ function drawEffectWarnings(scene,e,ui,lens,occupied){
     const edge=!on&&encounterCamera.encounterEdge(p,lens.w,lens.h,cover,occupied);
     const direction=['동','남동','남','남서','서','북서','북','북동'][(Math.round(bearing*4/Math.PI)+8)%8];
     const name=c.label??globalThis.HONRO_CORE.SKILLS[c.skill].name;
-    const title=c.move==='repair'||c.move==='merge'?name+' · 연결 · 다음 적 턴':name+(wind||lane?' '+direction+'쪽'+(wind?' 밀기':''):'')+' · '+(lane?'폭 '+(2*r).toFixed(1):'반경 '+r.toFixed(1))+(trap&&c.label==='남은 매듭'?'m · 이번 턴':'m · 다음 적 턴');
+    const live=!!e.realtime,title=c.move==='repair'||c.move==='merge'?name+' · 연결'+(live?'':' · 다음 적 턴'):name+(wind||lane?' '+direction+'쪽'+(wind?' 밀기':''):'')+' · '+(lane?'폭 '+(2*r).toFixed(1):'반경 '+r.toFixed(1))+'m'+(live?'':trap&&c.label==='남은 매듭'?' · 이번 턴':' · 다음 적 턴');
     ui.font='bold 12px sans-serif';ui.textAlign='center';
     const half=Math.min(lens.w/2-14,Math.ceil(ui.measureText(title).width/2)+8);
     const x=Math.min(lens.w-half-10,Math.max(half+10,on?p.x:edge?.x??lens.w/2));
@@ -472,7 +472,7 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
       scene.actingMarkerCover={w:lens.w,h:lens.h,at:now,liveCard,notice,seal,rects,small};
     }
   }
-  if(!scene.cutscene&&!scene.storyFrozen&&!['won','lost','transition'].includes(b.phase))for(const u of acting){
+  if(!scene.keepsLens&&!scene.cutscene&&!scene.storyFrozen&&!['won','lost','transition'].includes(b.phase))for(const u of acting){
     const actingEntry=actors.get(u?.id);
     if(!actingEntry||u.dead||u.hp<=0||!e.playerSpiritVisible(u))continue;
     const {renderFoot:p,body}=actingEntry;
@@ -499,10 +499,14 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
     }
   }
   const healthAlpha=scene.hudEntryAt===undefined?1:THREE.MathUtils.clamp((performance.now()-scene.hudEntryAt)/500,0,1);
+  const own=actors.get(e.active?.id)?.renderFoot;
   ui.save();ui.globalAlpha*=healthAlpha;
   for(const entry of scene.cutscene?[]:actors.values()){
     const {u,body,renderFoot}=entry;
     if(u.dead||u.hp<=0||u.honroVisualOnly||u.honroSheltered||!e.playerSpiritVisible(u))continue;
+    // On the open road neighbours are only people, and a beast that has not looked up wears no mark from afar.
+    if(scene.keepsLens&&(u===e.active||u.honroCivilian||!u.awake&&!u.honroPost&&u.hp>=u.maxHp&&
+      own&&Math.hypot(renderFoot.x-own.x,renderFoot.z-own.z)>30))continue;
     const head=scene.screenXYZ({x:renderFoot.x,y:renderFoot.z,z:renderFoot.y+(body.size+6)/40});
     if(head.depth<=.1||head.x<-35||head.x>lens.w+35||head.y<-10||head.y>lens.h)continue;
     if(!(scene.questActorVisibility?.get(u.id)??scene.actorVisible(entry)))continue;

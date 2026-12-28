@@ -67,6 +67,11 @@ export class Field extends Realtime {
     super.tick(base,dt);
     if(this.engine.b.phase==='aim')this.road?.tick(dt);
   }
+  /** A rope post is something to be broken, not somebody who takes a turn. */
+  enlist(){
+    super.enlist();
+    for(const u of this.engine.b.units)if(u.honroPost){u.awake=false;this.turn.actions=this.turn.actions.filter(a=>a.owner!==u.id);}
+  }
   refresh(dt){
     super.refresh(dt);
     const u=this.active,c=this.of(u);

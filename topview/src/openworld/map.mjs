@@ -41,7 +41,13 @@ export function drawRound(app){
   const field=app.realtime,cv=document.getElementById('minimap');
   if(!field?.places||!cv||!app.minimapVisible||!app.scene)return;
   const size=Math.round(Math.min(148*(app.ui1?.scale??1),innerHeight*.24)),dpr=Math.min(2,devicePixelRatio||1);
-  if(cv.width!==size*dpr){cv.width=cv.height=size*dpr;cv.style.setProperty('width',size+'px','important');cv.style.setProperty('height',size+'px','important');}
+  if(cv.width!==size*dpr||cv.height!==size*dpr){
+    cv.width=cv.height=size*dpr;
+    // The frame of the turn battle's map is square and says so twice; this one is round.
+    const on=(node,rules)=>{for(const [key,value] of Object.entries(rules))node.style.setProperty(key,value,'important');};
+    on(cv,{width:size+'px',height:size+'px','max-width':'none','max-height':'none','border-radius':'50%',background:'none','box-shadow':'0 0 0 1px #d8cba466,0 0 0 4px #0c1214a8,0 2px 14px #0008'});
+    on(cv.parentElement,{border:0,'border-image':'none',background:'none','box-shadow':'none',padding:'4px'});
+  }
   const c=cv.getContext('2d'),{x,y}=field.at,k=size/2/AROUND,e=app.engine,yaw=(app.engine.active.angle)*Math.PI/180;
   c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,size,size);c.save();c.beginPath();c.arc(size/2,size/2,size/2-1,0,7);c.clip();
   c.fillStyle='#8d8468';c.fillRect(0,0,size,size);
