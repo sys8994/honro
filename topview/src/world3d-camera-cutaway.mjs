@@ -47,7 +47,9 @@ export function createCameraCutaway({clean=false,land=null}={}){
   const from=new THREE.Vector3(),sight=new THREE.Vector4(0,0,0,0),clip=new THREE.Matrix4(),seen=new THREE.Vector4(); // floor, depth of the look point, strength, tactical lens
   // How far the shoulder corridor may open earth: not at all where the eye looks over it, but for what stands right before the lens.
   const earth={value:1};
-  const uniforms={cutEye:{value:eye},cutEarth:earth,cutAxis:{value:axis},cutShape:{value:shape},cutRear:{value:rear},cutSight:{value:sight},cutClip:{value:clip},
+  // Whether the sight window opens the ground and what stands on it too, or a hung rock alone.
+  const stand={value:1};
+  const uniforms={cutEye:{value:eye},cutEarth:earth,cutStand:stand,cutAxis:{value:axis},cutShape:{value:shape},cutRear:{value:rear},cutSight:{value:sight},cutClip:{value:clip},
     cutLand:{value:land?.texture??blank},cutFrame:{value:land?.frame??new THREE.Vector4()},cutFrom:{value:from}};
   let strength=0,nearWidth=.72;
 
@@ -84,6 +86,7 @@ export function createCameraCutaway({clean=false,land=null}={}){
   // `window`: {floor,depth,hidden} of the look point, or null for another lens.
   function look(camera,window,dt,reducedMotion){
     const step=reducedMotion?1:dt/sightTime;
+    if(window?.hidden){const all=window.hidden==='rock'?0:1;stand.value=sight.z>0?stand.value+THREE.MathUtils.clamp(all-stand.value,-step,step):all;}
     sight.z+=THREE.MathUtils.clamp((window?.hidden?1:0)-sight.z,-step,step);
     if(window){sight.x=window.floor;sight.y=window.depth;}
     sight.w=window&&land?1:0;
@@ -105,6 +108,7 @@ export function createCameraCutaway({clean=false,land=null}={}){
     seen.set(x,y,z,1).applyMatrix4(clip);
     if(!(seen.w>0&&seen.w<sight.y-.35&&Math.hypot(seen.x/seen.w/oval[0],seen.y/seen.w/oval[1])<sight.z*.96))return false;
     if(role==='rock')return true;
+    if(stand.value<.5)return false;
     if(role==='earth')return free(x,y,z);
     // What stands on earth that opens goes with it.
     return land&&land.height(x,z)>sight.x+.6?free(x,y,z):y>sight.x+hanging;
@@ -150,7 +154,7 @@ export function createCameraCutaway({clean=false,land=null}={}){
         #include <project_vertex>`);
       shader.fragmentShader=`${structural?'#define CUT_STRUCTURAL\n':''}varying vec3 vCutWorld;
         uniform vec3 cutEye,cutAxis;uniform float cutEarth;
-        uniform vec4 cutShape,cutRear,cutSight;
+        uniform vec4 cutShape,cutRear,cutSight;uniform float cutStand;
         uniform mat4 cutClip;
         ${role==='rock'?'':landCode}
         ${shader.fragmentShader}`.replace('#include <alphatest_fragment>',`
@@ -166,7 +170,7 @@ export function createCameraCutaway({clean=false,land=null}={}){
             (1.0-smoothstep(cutSight.y-.6,cutSight.y-.1,seen.w));
           ${role==='prop'?`if(open>0.0)open*=cutTop(vCutWorld.xz)>cutSight.x+.6?cutFree(vCutWorld):step(cutSight.x+${hanging.toFixed(2)},vCutWorld.y);`:
             `open*=smoothstep(cutSight.x+.12,cutSight.x+.4,vCutWorld.y);`}
-          ${role==='earth'?'if(open>0.0)open*=cutFree(vCutWorld);':''}
+          ${role==='earth'?'if(open>0.0)open*=cutFree(vCutWorld);':''}${role==='rock'?'':'open*=cutStand;'}
           if(open>cutGrain+.001)discard;
         }
         bool cutOpen=cutShape.w>0.0 && vCutWorld.y>cutShape.z;
@@ -230,7 +234,8 @@ function createSolid(uniforms,sight,used){
 export const openSky=(collision,point,height=8)=>!structureBetween(collision,point,{...point,z:point.z+height});
 
 // Does rock or earth hide the played ground? The eye inside it, rock or earth before
-// the look point or the actor, or before two of the four sides round them.
+// the look point or the actor, or before two of the four sides round them, or a rock
+// before three of eight sides farther out ('rock': the ground and what stands on it stay).
 export function sightHidden(collision,eye,points,reach=2.2){
   if(!collision?.occluded)return false;
   const hidden=p=>collision.occluded(eye,p,0,bodyRock)||collision.occluded(p,eye,0,structuralTerrain);
@@ -242,6 +247,15 @@ export function sightHidden(collision,eye,points,reach=2.2){
   for(const [x,y] of [[reach,0],[-reach,0],[0,reach],[0,-reach]]){
     const p={x:q.x+x,y:q.y+y,z:q.z};
     if(!collision.solidAt(p,structuralTerrain)&&hidden(p)&&++n>1)return true;
+  }
+  // A rock hung before the lens may miss the actor and still fill the picture: three of eight sides farther out,
+  // or two where it hangs in the near half of the way.
+  n=0;
+  for(let i=0;i<8;i++){
+    const a=i*Math.PI/4,p={x:q.x+Math.cos(a)*reach*2,y:q.y+Math.sin(a)*reach*2,z:q.z};
+    if(collision.solidAt(p,structuralTerrain)&&(p.z+=2.6,collision.solidAt(p,structuralTerrain))||!collision.occluded(eye,p,0,bodyRock))continue; // over a bank or a stair
+    n+=collision.occluded(eye,{x:(eye.x+p.x)/2,y:(eye.y+p.y)/2,z:(eye.z+p.z)/2},0,bodyRock)?2:1;
+    if(n>2)return 'rock';
   }
   return false;
 }

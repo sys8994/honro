@@ -46,7 +46,7 @@ k.trail('to-hall',[[95,38,0],[97,42,1.2],[95,46,2.7],[90.6,47.4,3.58]],{half:1.5
 k.trail('cell-way',[[70.2,78.8,3.6],[77,80.6,3.5],[84,79.6,3.1],[90,75.6,2.4],[94.4,70.6,1.7],[97.2,64.4,.7],[97.8,57,.1],[98.4,50.4,.3],[99.2,45.6,.8],[97.4,41.8,1.1]],{half:1.5,shoulder:1.3});
 k.shelf('cell-yard',[94.4,72,1.9],{r:4.8,lip:1.6});
 // One of them went higher, to sit.
-k.trail('seat-way',[[98,73.6,1.9],[102,71,3.4],[103.8,65.4,6.2],[103.8,59.4,9.2],[103,54.4,11.2]],{half:1.15,shoulder:.8,paved:true}).shelf('seat',[101.8,52,11.4],{r:2.1,lip:.9});
+k.trail('seat-way',[[98,73.6,1.9],[102,71,3.4],[103.8,65.4,6.2],[103.8,59.4,9.2],[103,54.4,11.2]],{half:1.3,shoulder:.8,paved:true}).shelf('seat',[102,52,11.4],{r:2.3,lip:.9});
 k.trail('door-way',[[90,42,0],[95,38,0],[99,34,0]],{half:2.2});
 
 k.chasm('deep',{shape:[{polygon:[[39.4,53],[45,49.2],[54,48.4],[66,48.6],[80,49.4],[85.6,51.4],[87.4,54],[87.4,61],[85.4,66],[84.6,70],[77,73.4],[66,74],[58,75],[48,76],[42.6,74],[39,69],[37.4,63],[37.6,57]]}],fall:42,run:4.6,rough:1.6,soft:3});
@@ -58,7 +58,7 @@ k.bridge('south-span',[70,74.6,3.6],[68.6,64.4,2.4],{style:'cave-timber',width:2
 
 // The carvers' stair: out of the room of their first tries, up behind his back, round the edge of
 // his niche and onto his shoulder.
-k.trail('carvers',[[13.4,24,-.6],[10.8,19.6,1.4],[11.6,14.4,3.9],[16,10.8,6.6],[22,10.2,9.5],[26.6,13,12.1],[27,18.4,14.8],[26.2,24,17.4],[27.4,28.6,19.8],[30.8,30,21.4],[34,29.4,22]],{half:1.3,shoulder:.8,paved:true});
+k.trail('carvers',[[13.4,24,-.6],[10.8,19.6,1.4],[11.6,14.4,3.9],[16,10.8,6.6],[22,10.2,9.5],[26.6,13,12.1],[27,18.4,14.8],[26.2,24,17.4],[27.4,28.6,19.8],[30.8,30,21.4],[34,29.4,22]],{half:1.55,shoulder:.8,paved:true});
 k.shelf('ear-ledge',[32.4,29.9,22],{shape:[{line:[[30.6,29.9,1.5],[34.4,29.2,1.7]]}],lip:.6});
 k.gallery('shawl',{shape:[{line:[[33.4,29.2,1.6],[37,27.6,1.5],[39.4,24.8,2.3],[40.6,23.4,2.2]]}],z:22.12,thick:1.4,cell:.5});
 
@@ -68,7 +68,11 @@ k.touch((x,y,z)=>{const d=Math.max(Math.abs(x-50)-20.2,18.6-y,y-26);return d<.8&
 k.touch((x,y,z,{way})=>{const court=Math.min(y-33.4,48.6-y,x-20.5,46-x),room=4.7-Math.hypot(x-15.4,y-27.6);let v=z;
   if(court>-1.2&&y>32)v=Math.min(v,lerp(Math.max(z,0),.05,smooth(court,-1.2,.2)));const lap=Math.min(x-36.4,56-x,34.6-y);if(lap>-.8&&y>18)v=Math.min(v,lerp(Math.max(z,0),0,smooth(lap,-.8,.2)));if(room>-1.2&&y>23.6&&x<20.4)v=Math.min(v,lerp(Math.max(z,-.6),-.55,smooth(room,-1.2,.2)));return v;});
 // The rock the niches are cut in: it stands over the ledge and comes forward on both sides of them.
-k.touch((x,y,z,{way})=>{const u=(x-13.8)*.918-(y-61)*.397,v=(x-13.8)*.397+(y-61)*.918,n=(fbm(x*.4,y*.4,2,61)-.5)*2,mass=smooth(v,-.2,-1.1)*smooth(v,-8,-5)*smooth(Math.abs(u+.6),6.4+n,5),wing=smooth(Math.abs(u),3.2,3.9)*smooth(Math.abs(u),6.8+n,5.4)*smooth(v,1.6+n*.6,.5)*smooth(v,-1.6,-.4),w=Math.max(mass,wing*.75)*smooth(way,.2,1.5);const sill=smooth(v,-2,-1)*smooth(v,3.4,1.8)*smooth(Math.abs(u),4.6,3.8)*smooth(way,-.6,1);if(sill>0&&z>2)z=lerp(z,Math.max(z,5.66),sill);return w>0&&y>50?Math.max(z,lerp(z,12.4+n,w)):z;});
+k.touch((x,y,z,{way})=>{const u=(x-13.8)*.918-(y-61)*.397,v=(x-13.8)*.397+(y-61)*.918,n=(fbm(x*.4,y*.4,2,61)-.5)*2,mass=smooth(v,-1.1,-2.1)*smooth(v,-8,-5)*smooth(Math.abs(u+.6),6.4+n,5),wing=smooth(Math.abs(u),3.2,3.9)*smooth(Math.abs(u),6.8+n,5.4)*smooth(v,1.6+n*.6,.5)*smooth(v,-1.6,-.4),w=Math.max(mass,wing*.75)*smooth(way,.2,1.5);const sill=smooth(v,-.2,.4)*smooth(v,3.4,1.8)*smooth(Math.abs(u),4.6,3.8)*smooth(way,-.6,1);if(sill>0&&z>2)z=lerp(z,Math.max(z,5.66),sill);return w>0&&y>50?Math.max(z,lerp(z,12.4+n,w)):z;});
+// The floor of the court was cut round what was too hard: backs of the old rock left along the brink, and the way between them worn down.
+const backs=[[[56.4,48.4,1.9],[57.4,46.6,1.6],[57.2,44.4,1]],[[41.4,48.2,2],[40,46.6,1.5],[39.4,45.2,.9]],[[65.6,47.8,1.3],[65.2,46,1]],[[31.6,40.4,.9],[33.4,41,1.3],[34.6,42.6,.9]],[[84.6,47.6,1.2],[82.6,48.2,1.4]]].map((l,i)=>[form.curve(l,.5),[1.5,1.35,.95,.8,.9][i]]);
+k.touch((x,y,z,{way})=>{if(y<37||y>49.4||x<28||x>88)return z;let up=0;for(const [l,h] of backs){const q=form.nearest(l,x,y),e=q.d/(q.row[2]*(.85+.5*fbm(x*.7,y*.7,2,33)));up=Math.max(up,h*(1-smooth(e,.45,1.15))*(.75+.5*fbm(x*.9,y*.9,2,34)));}
+  const worn=.24*(1-smooth(Math.abs(y-40.4-Math.sin(x*.16)*1.2),1.1,2.6))*smooth(x,36,42)*(1-smooth(x,66,72));return z-worn*(z>-.5&&z<.5)+up*smooth(way,.1,1);});
 // A pool lies in the court where his face falls into it.
 k.pond('mirror-court',{shape:[{line:[[44.6,43.7,1.2],[47.4,44,1.9],[50,43.3,1.4]]}],level:-.2,depth:.36,shore:1.1});
 // Lime over the brink of the niches' ledge and down into the wet hall, and in front of his west knee over the court.
@@ -89,14 +93,17 @@ k.prop('works-door','cave-timber-gateway',[100.4,32.4],{face:[92,40.8],pad:false
 k.prop('eye-lamp-w','act2-offerings',[36.1,35.4]).prop('eye-lamp-e','act2-offerings',[64.4,35.2]);
 k.prop('bowls','act2-offerings',[90,48.4,3.6],{yaw:80,pad:false}).prop('court-lamp-a','act2-lantern-post',[30,45.4]).prop('court-lamp-b','act2-lantern-post',[80.6,45.6]).prop('south-lamp','act2-lantern-post',[49,79.4]).prop('hall-lamp','act2-lantern-post',[91.2,39.4]).prop('bridge-lamp','act2-lantern-post',[66.6,76.6]).prop('west-lamp','act2-lantern-post',[20.2,70.4]);
 
-k.set('first-a','act2-small-buddhas',[13.4,24.6],{face:[15,31]}).set('first-b','act2-small-buddhas-rough',[17.2,25],{face:[15.4,31]}).set('first-c','act2-small-buddhas-rough',[12.4,28],{face:[17,28]}).set('first-d','act2-small-buddhas-rough',[18.2,28],{face:[13,28]}).set('first-lamp','act2-offerings',[15.4,25.6],{face:[15.4,31]}).set('first-tools','act2-tools',[15.4,30.4],{yaw:80});
+k.set('first-a','act2-small-buddhas',[16.4,23.3],{face:[15,31]}).set('first-b','act2-small-buddhas-rough',[18.7,25.2],{face:[15.4,31]}).set('first-c','act2-small-buddhas-rough',[12.4,28],{face:[17,28]}).set('first-d','act2-small-buddhas-rough',[18.6,28.6],{face:[13,28]}).set('first-lamp','act2-offerings',[15.4,25.6],{face:[15.4,31]}).set('first-tools','act2-tools',[15.4,30.4],{yaw:80});
 // The pilgrims' ledge: whoever could not climb further cut one here.
 k.set('niches','act2-niche-cliff',[13.8,61],{face:[17.6,69.8],z:5.62}).set('niche-lamp','act2-offerings',[13.8,63.4],{face:[16.4,69]});
 k.set('brink-a','act2-tally',[56.4,78.8],{yaw:18}).set('brink-b','act2-tally',[59.6,46.8],{yaw:-8}).prop('brink-stele','act3-stele',[51.6,80.4],{face:[55,86],pad:.7});
 k.prop('ledge-bells','act2-bell-rack',[29.6,81.9],{face:[27,76],pad:1.1}).prop('water-place','land-trough',[74,39.6],{yaw:-30,pad:.9}).set('water-bowls','act2-offerings',[72.2,38.8],{yaw:12});
+// What the hole lets grow: it is the only green in here.
+k.set('day-pine','act2-cliff-pine-a',[40.8,47],{yaw:30}).set('day-fern-a','fern',[43.2,45.6],{scale:1.1}).set('day-fern-b','fern',[52,44.6],{yaw:80}).set('day-fern-c','fern',[42,44.2],{yaw:160,scale:.8}).set('day-fern-d','fern',[55.4,46.8],{yaw:220});
+k.prop('rice-store','act2-granary',[77,77.4],{face:[78.6,84]}).set('store-jar','cave-jar',[74.6,77.6],{});
 k.set('bow-lamp','act2-offerings',[50,68],{face:[50,60]});
 // The wet hall.
-k.set('drip-lamp','act2-offerings',[29.6,60.6],{face:[26,52]}).set('drip-a','cave-stalagmite',[23.4,59.6],{scale:1.5,yaw:40}).set('drip-b','cave-stalagmite',[34,56.8],{scale:1.7,yaw:70}).set('drip-c','cave-stalagmite',[34.6,66.4],{scale:1.2,yaw:200}).set('drip-d','cave-stalagmite',[24.6,65.6],{scale:.9,yaw:100});
+k.set('drip-lamp','act2-offerings',[29.6,60.6],{face:[26,52]}).set('drip-a','cave-stalagmite',[23.4,59.6],{scale:1.5,yaw:40}).set('drip-b','cave-stalagmite',[34,56.8],{scale:1.55,yaw:70}).set('drip-c','cave-stalagmite',[34.6,66.4],{scale:1.2,yaw:200}).set('drip-d','cave-stalagmite',[24.6,65.6],{scale:.9,yaw:100});
 // The monks' yard.
 k.prop('cell-a','cave-lean-house',[90,67.4],{face:[92.4,78]}).prop('cell-b','cave-lean-house',[87.2,73.4],{face:[96,76],scale:1.05}).prop('cell-hearth','land-hearth-ruin',[95.2,77],{yaw:-14}).prop('cell-jars','act2-jars',[93.2,67.6],{yaw:8}).prop('cell-rick','land-wood-rick',[100.6,75.6],{yaw:78}).prop('cell-rack','act2-drying-rack',[99.8,78.2],{yaw:-40}).prop('cell-trough','land-trough',[91.4,79.2],{yaw:30}).prop('cell-lamp','act2-lantern-post',[92.6,70.2],{yaw:30});
 k.set('seat-stupa','act4-stupa-b',[102.6,50.8],{}).set('seat-lamp','cave-candle',[101.2,50.8],{scale:1.3});

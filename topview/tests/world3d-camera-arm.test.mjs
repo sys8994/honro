@@ -585,3 +585,22 @@ test('over the shoulder the inside of a bank is drawn, never the void under it',
   cut.update(eye,null,0,0,1,true);cut.look(camera,null,1,true);cut.solid.userData.follow(point,40);
   assert.equal(cut.solid.visible,false);
 });
+
+test('a rock hung before the lens opens although it misses the actor, one off to the side does not',()=>{
+  // Stand-in collision: a ball of hung rock on the way from the eye.
+  const ball=(cx,cy,cz,r)=>({solidAt:()=>false,sweep:()=>null,occluded:(a,b,_r,accept)=>{
+    if(!accept({kind:'terrainBody',n:{x:0,y:0,z:1}}))return false;
+    const d={x:b.x-a.x,y:b.y-a.y,z:b.z-a.z},l=d.x*d.x+d.y*d.y+d.z*d.z,t=Math.max(0,Math.min(1,((cx-a.x)*d.x+(cy-a.y)*d.y+(cz-a.z)*d.z)/l));
+    return Math.hypot(a.x+d.x*t-cx,a.y+d.y*t-cy,a.z+d.z*t-cz)<r;
+  }});
+  const eye={x:0,y:14,z:14},look={x:0,y:0,z:.9},body={x:0,y:0,z:1};
+  assert.equal(sightHidden(ball(-1.6,9,10,.9),eye,[look,body]),'rock');
+  assert.equal(sightHidden(ball(-7,9,10,.9),eye,[look,body]),false);
+  // The rock opens; a stair before the actor stays whole.
+  const cut=createCameraCutaway({clean:true,land:{texture:new THREE.Texture(),frame:new THREE.Vector4(),height:()=>0}}),camera=new THREE.PerspectiveCamera(50,1,.1,100);
+  camera.position.set(0,14,14);camera.lookAt(0,0,0);camera.updateMatrixWorld();
+  cut.look(camera,{floor:0,depth:19.8,hidden:'rock'},1,true);
+  assert.equal(cut.faded(0,8,8,'rock'),true);assert.equal(cut.faded(0,3,3,'prop'),false);
+  cut.look(camera,{floor:0,depth:19.8,hidden:true},1,true);
+  assert.equal(cut.faded(0,3,3,'prop'),true);
+});

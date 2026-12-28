@@ -11,12 +11,12 @@
   "brother": {
    "xy": [46.8, 71.8],
    "surfaceId": "ground",
-   "heightRange": [-0.05, 0.75]
+   "heightRange": [-0.06, 0.74]
   },
   "sister": {
    "xy": [73.8, 71.2],
    "surfaceId": "ground",
-   "heightRange": [-0.1, 0.7]
+   "heightRange": [-0.11, 0.69]
   },
   "father": {
    "xy": [41.8, 48.8],
@@ -26,7 +26,7 @@
   "old-soul": {
    "xy": [62, 43.4],
    "surfaceId": "ground",
-   "heightRange": [-0.33, 0.47]
+   "heightRange": [-0.32, 0.48]
   },
   "mark": {
    "xy": [66.6, 57.4],
@@ -41,7 +41,7 @@
   "out": {
    "xy": [97.4, 73.4],
    "surfaceId": "ground",
-   "heightRange": [-1.45, -0.65]
+   "heightRange": [-1.46, -0.66]
   },
   "npc-mansu": {
    "xy": [45.6, 73],
@@ -61,12 +61,12 @@
   "soul-brother": {
    "xy": [48, 70],
    "surfaceId": "ground",
-   "heightRange": [-0.12, 0.68]
+   "heightRange": [-0.11, 0.69]
   },
   "soul-sister": {
    "xy": [72.6, 69.2],
    "surfaceId": "ground",
-   "heightRange": [-0.2, 0.6]
+   "heightRange": [-0.19, 0.61]
   },
   "soul-father": {
    "xy": [40.4, 47.6],
@@ -76,7 +76,7 @@
   "trace-bowls": {
    "xy": [57, 71],
    "surfaceId": "ground",
-   "heightRange": [-0.39, 0.41]
+   "heightRange": [-0.38, 0.42]
   },
   "trace-candles": {
    "xy": [74.2, 63.4],
@@ -85,9 +85,9 @@
   },
   "exit": "out",
   "skylight": {
-   "xy": [45.8, 68.8],
+   "xy": [46, 67.8],
    "surfaceId": "ground",
-   "heightRange": [-0.05, 0.75]
+   "heightRange": [-0.13, 0.67]
   },
   "rack": {
    "xy": [47.2, 97.6],
@@ -97,7 +97,7 @@
   "trace-spring": {
    "xy": [102.8, 26.4],
    "surfaceId": "ground",
-   "heightRange": [5.02, 5.82]
+   "heightRange": [5.05, 5.85]
   },
   "trace-sending": {
    "xy": [94, 79.6],
@@ -130,9 +130,9 @@
    "heightRange": [-0.32, 0.48]
   },
   "skylight-2": {
-   "xy": [104.6, 22.8],
+   "xy": [104.2, 22.2],
    "surfaceId": "ground",
-   "heightRange": [5.01, 5.81]
+   "heightRange": [5.06, 5.86]
   }
  },
  "placements": {

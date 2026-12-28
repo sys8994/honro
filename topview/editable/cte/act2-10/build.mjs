@@ -1,57 +1,144 @@
-// 20장 · 돌아가는 길. A cave that grows taller as it nears its end, the end of it,
-// and the wood outside at first light. Everything leans toward the east.
+// 20장 · 돌아가는 길. Three ways lead out of the rock, and a road that nobody has walked for seventy years goes on from there.
+// The middle way is the one the people take: low, then higher at every turn, over the lip of a fallen roof into the light.
+// Above it the roots of the wood come through the ceiling, and that gallery ends in a window high in the cliff.
+// Below it the water goes out by itself, and carries out whatever was set on it.
+// Outside lay an inn on a road, and fields in steps under it down to the brook. The wood has all of it now.
 import {chapter,form} from '../act2-kit/kit.mjs';
-const {smooth,lerp,ridged,fbm}=form;
+import {flowstone,fan} from '../landform/relief.mjs';
+import {blockwork} from '../landform/landform.mjs';
+import {wallrun} from '../landform/town.mjs';
+const {smooth,lerp,ridged,fbm,curve,nearest,hash}=form;
 
 // Nothing holds a place here. It lies along the way, and comes together.
 const wait=(radius,after='hunt',alarm)=>({mission:'wait',trigger:'approach',radius,after,...(alarm&&{alarm})}),keep=(anchor,radius)=>({mission:'defend',anchor,radius});
-const k=chapter({stage:20,title:'돌아가는 길',size:[136,98],play:[8,12,128,86],cave:true,campaign:{behaviors:{
+const k=chapter({stage:20,title:'돌아가는 길',size:[156,122],play:[8,12,146,108],cave:true,campaign:{behaviors:{
   'dark-shade':wait(13,'hunt','dark'),'dark-shade-b':wait(13,'hunt','dark'),'ledge-bat':wait(14,'hunt','ledge'),'ledge-bat-b':wait(14,'hunt','ledge'),
   'hall-warden':keep('way-3',9),'hall-warden-b':keep('way-3',9),'hall-shade':wait(12)}}});
 
-k.cave('way-out',{floor:0,wall:30,lens:8,shape:[[20,60,8],{line:[[24,58,5.4],[33,51.4,6]]},{line:[[42,48.6,10.4],[49,49.4,10]]},{line:[[57,46.6,7.4],[68,46,9.6],[79,46.6,13.4]]}],soft:4,
+k.grain({broken:.8});
+k.cave('way-out',{floor:0,wall:30,lens:8,shape:[[20,60,8],{line:[[24,58,5.4],[33,51.4,6]]},{line:[[42,48.6,10.4],[49,49.4,9]]},{line:[[57,46.6,7.4],[68,45,9.6],[79,46.6,11]]},
+  {line:[[50.6,27.6,6],[60,25.6,6.6]]},{line:[[68,25,3],[82,25.8,3.2]]},{line:[[57,64,3],[63,70,4]]},{line:[[66,72.4,5.6],[72,73,5.6]]},{line:[[78,72.4,5.6],[90,72,5.8]]}],soft:4,
   // Bent low where they start, and a little more room at every turn.
-  roof:{neck:4,hall:7.6,domes:[[46,46,10,11],[70,45.6,10,12],[82,46.6,13,16.5]],press:[{line:[[24,58],[31,53]],half:2.4,clear:3.7},{line:[[55,41],[57,50]],half:2.2,clear:4}],
-    skylights:[],open:[{line:[[88,46,15],[112,46,26]]}],teeth:30,pillars:4,columns:[[52.4,41.6,1.3]]}});
+  roof:{neck:4,hall:7.6,domes:[[46,46,10,11],[69.4,41,11,17.5],[82,46.6,12,15],[55.4,26,7,8.6],[69,73,7,8.4]],press:[{line:[[24,58],[31,53]],half:2.4,clear:3.7},{line:[[55,41],[57,50]],half:2.2,clear:4},{at:[77,25.4],r:4.6,clear:3.8},{line:[[56,61],[61,68]],half:2.6,clear:3.5},{at:[80,71.6],r:4.4,clear:4.6}],
+    skylights:[],open:[{line:[[90,46.6,14],[114,46,28]]},{line:[[93,27.6,7],[104,28,12]]},{line:[[95,72,8],[108,74,16]]}],teeth:34,pillars:4,columns:[[52.4,41.6,1.3]]}});
+
+// The brook, from under the rock to the edge of the land.
+const brook=curve([[86,72,-3.2],[93,74,-3.8],[103.4,80,-4.5],[108.6,87,-5.8],[112,97,-7.6],[113,109,-9],[113,123,-10]],.8);
+const outdoors=(x,y)=>smooth(x+(fbm(x*.07,y*.07,3,31)-.5)*6,80,87);
+// The fields under the inn: how high the hill was before anyone cut it into steps, and the steps.
+const RISE=1.2,hill=(x,y)=>{const q=nearest(brook,x,y);return q.row[2]+.7+.25*Math.max(0,q.d-3)+(fbm(x*.05,y*.05,3,43)-.5)*6*smooth(q.d,3,12);};
+const road=x=>1.4-smooth(x,88,120)*1.1+smooth(x,124,138)*2.2;
+const field=(x,y)=>smooth(road(x)-.1-hill(x,y),-.3,.9)*smooth(y,56,61)*smooth(x,92.5,96)*smooth(nearest(brook,x,y).d,2.8,4.6);
 // Out of the rock: the hill keeps to the north and lets the ground run down.
-const outdoors=(x,y)=>smooth(x+(fbm(x*.07,y*.07,3,31)-.5)*6,79,86);
 k.form((x,y,z,{way})=>{
   const out=outdoors(x,y);if(!out)return z;
-  const north=smooth(y+(fbm(x*.05,y*.05,3,33)-.5)*10,38,16)*(12+ridged(x*.05,y*.05,3,35)*9),front=(1-smooth(x,84,95))*smooth(Math.abs(y-46.6),11,17)*(15+ridged(x*.11,y*.11,3,37)*6);
-  const ground=1.4-smooth(x,88,126)*1.6+(fbm(x*.06,y*.06,4,39)-.5)*2.6-smooth(y,62,84)*5.5;
-  return lerp(z,Math.max(ground+north,front),out);
+  const north=smooth(y+(fbm(x*.05,y*.05,3,33)-.5)*10,39,15)*(11+ridged(x*.05,y*.05,3,35)*9),front=(1-smooth(x+(ridged(x*.1,y*.1,2,45)-.5)*5,85,95))*smooth(Math.abs(y-46.6),10,16)*smooth(Math.abs(y-72.2),4.4,8.4)*(15+ridged(x*.11,y*.11,3,37)*6);
+  const upper=road(x)+north+smooth(x,136,150)*3+smooth(y,60,100)*smooth(x,128,146)*2,a=hill(x,y),t=smooth(y,53,60),low=lerp(upper,-1.2*Math.log(Math.exp(-a/1.2)+Math.exp(-upper/1.2)),t);
+  return lerp(z,Math.max(low+front,front),out);
 });
-const natural=(x,y,q,was)=>outdoors(x,y)<.5?was:q.slope+q.noise*10>40?'rock':q.core<q.half*.62?'dirt':q.way<q.noise*2.4-.1?'dirt':'grass';
+k.dome({at:[116,23],r:[17,10.5],yaw:-8,rise:8,sheets:4,lift:1.5,lean:[0,.05],seed:5,where:(x,y)=>smooth(x,97,102)});
+k.erode({where:(x,y)=>x>92&&y<42?.8:x>138?.8:0,deep:2.4,force:.8});
+// Steps. Earth has slid over the edges, and the edges have crept: no line runs true any more.
+const phase=(x,y)=>(hill(x,y)+3)/RISE,step=u=>{const n=Math.floor(u),t=u-n;return (n+smooth(t,.66,1)+.05*(1-smooth(t,0,.3)))*RISE-3;};
+k.field((z,{nx,X,Y,way})=>{for(let q=0;q<z.length;q++){const x=X(q%nx),y=Y((q/nx)|0);if(x<90||y<54)continue;const w=field(x,y)*smooth(way[q],0,1.6);if(w)z[q]=lerp(z[q],step(phase(x,y)),w);}});
+// Two hundred years of feet and hooves had worn the road below its banks. The banks are still there.
+k.field((z,{nx,X,Y,way})=>{for(let q=0;q<z.length;q++){const x=X(q%nx),y=Y((q/nx)|0);if(x<106||x>146||y<36||y>58)continue;const w=Math.min(way[q],Math.hypot(x-112,y-50)-2),n=fbm(x*.13,y*.13,2,57);z[q]+=smooth(x,107,112)*(.5+1.1*n)*smooth(w,.3,1.8)*(1-smooth(w,3+n*2,6+n*3));}});
+// What came off the roof of the hall, what the water left on its north wall, and what the bats left under the dome.
+const lay=(f,[x0,y0,x1,y1])=>k.field((z,{nx,X,Y,way})=>{for(let q=0;q<z.length;q++){const x=X(q%nx),y=Y((q/nx)|0);if(x>x0&&x<x1&&y>y0&&y<y1)z[q]=f(x,y,z[q],{way:way[q]});}});
+lay(flowstone({line:[[61,34.6,2.2],[62,37.6,3],[63.4,40.6,3.6]],rise:4.4,lobe:1.2,spread:.7,seed:4,keep:.1}),[54,30,70,45]);
+lay(fan({at:[69,40],r:4.6,rise:2.4,to:90,open:330,seed:3,ribs:.2}),[62,34,76,46]);
+lay(fan({at:[53,24.4],r:4.4,rise:2.2,to:90,open:320,seed:6}),[46,18,60,31]);
+lay(blockwork((x,y)=>2.6+smooth(Math.hypot(x-79,y-55),7,0)*2.6,{where:(x,y)=>smooth(Math.hypot((x-79)*.8,y-54.6),5.6,3.6),rise:1.1,yaw:20,size:[3.4,2.4],dip:[.1,.18],settle:.4,tilt:.1,seed:9}),[68,46,90,64]);
+
+const natural=(x,y,q,was)=>{if(outdoors(x,y)<.5)return was;if(k.bare(x,y)>.5)return 'rock';if(q.slope+q.noise*10>42&&field(x,y)<.3)return 'rock';
+  return q.core<q.half*(.25+.4*smooth(fbm(x*.09,y*.09,2,51),.35,.6))?'dirt':'grass';};
 k.paint(natural);
 
-k.shelf('start',[20,60,0],{r:5.6,lip:2}).shelf('rest-by-water',[45,51,.8],{r:6.4,lip:2.4}).shelf('last-hall',[70,46.4,1.6],{r:6,lip:2.4});
-k.trail('road',[[20,60,0],[27,56,.2],[33,51.4,.5],[45,51,.8],[54,47.6,1.1],[62,46,1.4],[72,46.4,1.6],[84,47,1.5]],{half:2.6,shoulder:2});
-k.trail('wood-road',[[84,47,1.5],[92,48.6,1.4],[100,50,1.1],[108,48,.8],[116,44.6,.5],[124,42.4,.2],[132,41,0]],{half:2.1,shoulder:2.6,outside:true});
-k.shelf('threshold',[83.6,47,1.5],{r:5.4,lip:2.4,outside:true}).shelf('tavern',[104.6,57,1],{shape:[{line:[[101,56.6,5],[108,57.4,5]]}],lip:3,outside:true}).shelf('under-tree',[97.6,45,1.4],{r:3.6,lip:2,outside:true}).shelf('road-end',[121,43.2,.3],{r:4.4,lip:2.4,outside:true});
-// Down through the wood behind the tavern the water of the mountain comes out,
-// and with it whatever was set on the water inside.
-k.trail('water-way',[[109.4,61.6,1],[112.4,66,-.8],[110.6,71,-2.7],[106.4,74.8,-4]],{half:1.4,shoulder:2.4,outside:true}).shelf('water-side',[104.6,76,-4.1],{r:3.2,lip:2.2,outside:true});
-k.pond('gathered',{shape:[[103,80.2,3.4],[107.4,80.6,2.6]],level:-4.5,depth:.9});
-// A shelf along the north wall: a longer way, and over everyone's head.
-k.trail('ledge',[[36,49,.6],[38,42.6,2.6],[43.6,39.6,4.2],[51,38.6,4.8],[57,40.6,3.6],[61,43,1.5]],{half:1.4,shoulder:1.3});
+// The people's way.
+k.shelf('start',[20,60,0],{r:5.6,lip:2}).shelf('rest-by-water',[45,51,.8],{r:6,lip:2.4}).shelf('last-hall',[68,46.4,2],{r:5,lip:2.4});
+k.trail('road',[[20,60,0],[27,56,.2],[33,51.4,.5],[45,51,.8],[54,47.6,1.2],[62,46,1.8],[70,46.6,2],[76.4,46.6,3.3],[84,47,2]],{half:2.6,shoulder:2});
+k.trail('wood-road',[[84,47,2],[92,48.6,1.5],[100,50,1.1],[108,48,.8],[116,45.6,.5],[124,45,.7],[131,44.4,2],[137,43.6,2.4],[146,40,1.6],[153,37,1]],{half:2,shoulder:2.2,outside:true});
+k.shelf('threshold',[83.6,47,2],{r:5.2,lip:2.4,outside:true}).shelf('tavern',[104.6,57,1],{shape:[{line:[[101,56.6,5],[108,57.4,5]]}],lip:3,outside:true}).shelf('under-tree',[97.6,45,1.4],{r:3.6,lip:2,outside:true}).shelf('road-end',[135,43.8,2.3],{r:4,lip:2.4,outside:true});
 k.pond('still-water',{shape:[[44,43.4,2.4],[48,43.6,2.2]],level:.42,depth:.8});
 
+// The high way: up the north wall, under the roots, and out of a window in the cliff.
+k.trail('ledge',[[36,49,.6],[38,42.6,2.6],[43.6,39.6,4.2],[51,38.6,4.8],[57,40.6,3.6],[61,43.6,1.9]],{half:1.4,shoulder:1.3});
+k.trail('root-way',[[51,38.6,4.8],[51.4,33.6,5.8],[53.4,29,6.6],[59,27,6.8],[66,25.4,7.4],[73,25,8.4],[79,25.6,9.2],[84.4,27,9.6]],{half:1.5,shoulder:1.2}).shelf('root-room',[57,27.4,6.7],{r:3.4,lip:2.4});
+k.trail('gallery-way',[[70,25.2,8],[70.4,29.4,8.2],[70,33.6,8]],{half:1.2,shoulder:.8}).shelf('gallery-end',[70,34,8],{r:2.1,lip:.9});
+k.shelf('window',[88,27.8,9.6],{r:3,lip:1.4,outside:true});
+k.trail('cliff-way',[[84.4,27,9.6],[88,27.8,9.6],[92.6,30.2,8.4],[97,33.4,6],[101.4,37.4,3.6],[103.4,42,1.8],[103.4,48,1]],{half:1.4,shoulder:1.5,outside:true});
+// Over the bare back above the road, where one sees the fields from.
+k.trail('back-way',[[92.6,30.2,8.4],[98.6,27.6,9.4],[105,25.4,11],[112,25.6,12.2],[119,25.8,11.6],[125.4,28.4,8.8],[129,33.4,5.8],[130.6,39,3.4],[131,44,2]],{half:1.3,shoulder:1.8,outside:true}).shelf('back-top',[113,25.4,12.2],{r:3.2,lip:3,outside:true});
+
+// The low way: with the water, past what came to rest on it.
+k.trail('low-way',[[49.6,54.6,.8],[53.4,59.4,-.2],[58,64.4,-1],[64,69,-1.6],[71,70,-1.8],[78,69.6,-2.2],[86,69.2,-2.9]],{half:1.4,shoulder:1.3});
+k.trail('low-out',[[86,69.2,-2.9],[92,70,-3.2],[97.4,72.2,-3.6],[102,75.6,-4]],{half:1.4,shoulder:1.8,outside:true});
+k.beck('under-water',[[54.6,66,-1.35,.8,1],[60.4,72,-1.35,1.1,1.2],[62,73,-2.05,1.5,1.4],[67,75,-2.05,3.2,1.6],[72,75.4,-2.05,3,1.6],[75.6,74.8,-2.05,1.4,1.4],[77.4,74.2,-2.65,1.1,1.2],[83,73.4,-2.65,1.1,1.4],[84.6,73.2,-3.3,1.3,1.6],[89.6,73.2,-3.3,1.4,2],[91.4,73.8,-3.95,1.4,2],[96,75.8,-3.95,1.4,2],[98.4,77.6,-4.5,2.6,2],[103.4,80.2,-4.5,4,2],[107,82.6,-4.5,2,2],[108.6,85.4,-5.5,1.4,2.4],[110.4,90,-5.5,1.5,2.4],[111.2,92.4,-6.7,1.7,2.4],[112.2,98,-6.7,1.8,2.4],[112.4,101,-7.8,1.6,2.4],[113,109,-7.8,1.8,2.4],[113,112,-9,1.6,2.4],[113,121.4,-9,2,2.4]],{depth:.36,flow:.3});
+
+// Down through the fields: the way the ploughs went, from the inn to the brook, over it, and back up by the west bank.
+k.trail('water-way',[[109.4,61.6,1],[112.4,66,-.8],[110.6,71,-2.7],[106.4,74.8,-4]],{half:1.4,shoulder:2,outside:true}).shelf('water-side',[104.4,76,-4.1],{r:3,lip:2.2,outside:true});
+k.trail('field-way',[[111.4,58,.9],[118,60.6,.2],[124,64.6,-.9],[127.4,71,-1.6],[125.6,78,-2.8],[121.6,83.6,-4],[117.4,88.6,-5],[111,89.8,-5.4],[104.6,89.4,-4.6],[99.8,85,-4],[98.6,80,-4]],{half:1.3,shoulder:1.6,outside:true});
+k.trail('east-way',[[127.4,71,-1.6],[132.4,67,-.4],[134.8,60,1],[135,52,2],[134,44.4,2.3]],{half:1.2,shoulder:1.6,outside:true});
+k.trail('low-fields',[[117.4,88.6,-5],[121.4,94.6,-5.5],[124.6,101,-5.8]],{half:1.2,shoulder:1.6,outside:true});
+k.shelf('house',[130.4,76.4,-1.6],{r:4.6,lip:2,outside:true});
+k.pond('dumbeong',{shape:[[126.4,92,3.2],[130.6,90.6,2.4]],level:-4.2,depth:.42,shore:1.6});
+
+// The stones that held the fields. Where the bank has slid they are gone.
+k.lay(k=>{
+  const grad=(x,y)=>[(phase(x+.4,y)-phase(x-.4,y))/.8,(phase(x,y+.4)-phase(x,y-.4))/.8],put=[];
+  const settle=(x,y,level)=>{for(let i=0;i<6;i++){const [a,b]=grad(x,y),g=a*a+b*b;if(g<1e-4)return null;const d=(phase(x,y)-level)/g;x-=a*Math.max(-2,Math.min(2,d));y-=b*Math.max(-2,Math.min(2,d));}return Math.abs(phase(x,y)-level)<.05?[x,y]:null;};
+  const fit=(x,y)=>x>94&&x<144&&y>60&&y<112&&field(x,y)>.95&&k.land.sample(k.land.way,x,y)>2.7&&k.land.sample(k.land.wet,x,y)>2.2&&k.land.slopeAt(x,y)>19&&Math.hypot(...grad(x,y))<.42;
+  const free=(x,y)=>put.every(p=>Math.hypot(p[0]-x,p[1]-y)>3.75);
+  for(let y=61;y<110;y+=1.7)for(let x=95;x<143;x+=1.7){
+    const level=Math.floor(phase(x,y))+.8,from=settle(x,y,level);if(!from||Math.hypot(from[0]-x,from[1]-y)>1.4||!fit(...from)||!free(...from))continue;
+    for(const side of [1,-1]){let [a,b]=from,first=true;for(let n=0;n<9;n++){
+      if(!(first&&side<0)){if(!fit(a,b)||!free(a,b))break;
+        const [gx,gy]=grad(a,b),l=Math.hypot(gx,gy);put.push([a,b]);
+        if(fbm(a*.09,b*.09,2,61)>.40&&put.length<70)k.work('field-stone-'+put.length,[a,b],(Math.floor(level)+1)*RISE-3-1.2-.06,{stone:['land-field-bank-low'+(put.length%2?'-b':'')]},{yaw:Math.atan2(-gx,-gy)*180/Math.PI,floor:true,part:'field-stone'});}
+      first=false;const [gx,gy]=grad(a,b),l=Math.hypot(gx,gy)||1,next=settle(a-gy/l*3.9*side,b+gx/l*3.9*side,level);if(!next)break;[a,b]=next;}}
+  }
+  globalThis.BANKS=put.length;
+});
+
+// The inn, and the tree its guests hung their packs on.
 k.prop('tavern-site','act2-tavern-ruin',[106,57.6],{face:[98,52]}).prop('thick-tree','act2-thick-tree',[96.8,42.2],{face:[97.4,52],state:{flag:'vanished',is:false}}).prop('thick-tree-after','act2-thick-tree-arrow',[96.8,42.2],{face:[97.4,52],state:{flag:'vanished',is:true}});
-k.prop('road-stone','act2-signstone',[118.6,46.6],{face:[118,56]}).prop('willow','act2-willow-old',[113.4,60.6],{yaw:40});
-k.prop('lamp-a','act2-lantern-post',[24.6,61.4]).prop('lamp-b','act2-lantern-post',[36.4,55]).prop('lamp-c','act2-lantern-post',[52,54]);
-k.prop('jars-left','act2-jars',[17,57],{yaw:30});
+k.prop('inn-millstone','land-millstone',[101.6,60],{yaw:35,scale:.8}).prop('inn-well','act2-well',[111.6,55.4],{yaw:-24});
+wallrun(k,'inn-wall',[[97.6,60.6],[99.6,63],[104.6,64],[107.6,63.2]],{kind:'dyke',gaps:[[102,63.6,3]]});
+wallrun(k,'inn-wall-east',[[114,52.4],[115.6,55.6],[115,58.4]],{kind:'dyke'});
+k.prop('willow','act2-willow-old',[116.6,62.4],{yaw:40});
+// The road after the inn. Two pines stand in the middle of it.
+k.prop('road-pine-a','pine_a',[119.4,44.6],{scale:1.35,yaw:30}).prop('road-pine-b','pine_b',[126.4,46],{scale:1.2,yaw:140}).prop('road-stone','act2-signstone',[131.4,47.4],{face:[126,56]}).prop('pass-cairn','land-round-cairn',[138.6,47],{yaw:20,scale:.9});
+wallrun(k,'road-wall',[[112.6,41.6],[118,40.8],[124,41.4]],{kind:'dyke',gaps:[[121,41,3]]});
+// The house among the fields.
+k.prop('house-hearth','land-hearth-ruin',[130.6,75.6],{yaw:-12}).prop('house-chimney','land-chimney',[133.9,73],{yaw:20}).prop('persimmon','land-winter-persimmon',[126.6,79.8],{yaw:70,scale:1.25}).prop('house-jars','act2-jars',[132.6,79.4],{yaw:50,scale:.8});
+k.prop('back-pine','act2-loop-pine',[111.4,24.4],{yaw:20}).prop('back-cairn','act2-cairn',[115.6,23.6],{yaw:60});
+k.prop('maple-a','act2-maple',[122.4,75.6],{yaw:20,scale:1.2}).prop('maple-b','act2-maple',[98.4,68.4],{yaw:160,scale:1.1}).prop('maple-c','act2-maple',[120,54.6],{yaw:90,scale:1.25});
+k.lay(k=>k.prop('fallen','act2-fallen-pine',[121,87.4],{yaw:100,pad:false,airborne:true,z:k.ground(121,87.4)+.03}));
 
-const clear=(x,y)=>Math.hypot(x-97,y-43)<6.5||Math.hypot((x-105)*.8,y-56.6)<9||y>50&&y<72&&x<118||Math.hypot(x-104.6,y-78.6)<6.4;
+k.prop('lamp-a','act2-lantern-post',[24.6,61.4]).prop('lamp-b','act2-lantern-post',[36.4,55]).prop('lamp-c','act2-lantern-post',[51,49.8]).prop('lamp-root','act2-lantern-post',[59.2,25.6],{pad:.5});
+k.prop('jars-left','act2-jars',[17,57],{yaw:30}).prop('root-bed','act2-hideaway',[52.4,29.4],{yaw:60});
+
+// What was set on the water inside. Some of it is still alight.
+const afloat=[[55.6,67.2,-1.35,1],[59.6,71.4,-1.35,0],[64.6,75.4,-2.05,1],[66.4,73.8,-2.05,0],[67.6,76.6,-2.05,1],[70.4,74.6,-2.05,1],[71.4,77,-2.05,0],[73.8,75.6,-2.05,1],[80.2,73.9,-2.65,0],[87,73.4,-3.3,1],[94,74.6,-3.95,0],[99.6,77.6,-4.5,1],[101.4,79.8,-4.5,1],[102.4,81.2,-4.5,0],[103.6,79.2,-4.5,1],[105.4,80.8,-4.5,0],[104.4,82.4,-4.5,1],[106.6,82,-4.5,1],[100.4,81.6,-4.5,0],[109.8,89,-5.5,0]];
+for(const [i,[x,y,level,lit]] of afloat.entries())k.prop('drift-'+i,lit?'act2-sent-lamp':'act2-sent-lamp-out',[x,y],{yaw:i*67,scale:1.5,pad:false,airborne:true,z:+(level-.04).toFixed(2)});
 k.prop('drift-sign','act2-sent-lamp-out',[111.4,63.6],{yaw:40,scale:1.5});
-for(const [i,[x,y,lit]] of [[102.4,78.8,1],[104.6,79.6,0],[101.4,80.8,0],[106.8,79.6,1],[103.8,81.4,0],[108,81,0],[105.6,80.6,1],[100.8,79.4,0]].entries())k.prop('drift-'+i,lit?'act2-sent-lamp':'act2-sent-lamp-out',[x,y],{yaw:i*67,scale:1.5,pad:false,airborne:true,z:-4.54});
-k.scatter({id:'dawn-wood',of:{pine_a:55,pine_b:45},step:2.9,scale:[.95,1.55],way:[2.2,60],slope:[0,44],limit:130,density:(x,y,a)=>outdoors(x,y)<.9||clear(x,y)?0:y<40?.62:.34});
-k.brush({density:1}).scree({density:.7}).cover().cavern({density:.4});
-k.hang({on:'way-out-roof',count:14});
 
-k.anchors({start:[20.6,59.6],'way-1':[32.4,51.8],'way-2':[45,51.4],'way-3':[62,46],'way-4':[83.6,47],tree:[97.4,45.4],arrow:[95.6,44.8],'tree-side':[100,49.6],'trunk-east':[98.34,42.1],'trunk-west':[96.07,43.56],out:[121,43.2],
+// Roots of the wood overhead.
+k.hang({on:'way-out-roof',of:{'cave-root':1},count:46,scale:[2,3.6],where:(x,y)=>smooth(Math.hypot((x-56.4)*.75,y-26.6),8,4)});
+k.hang({on:'way-out-roof',of:{'cave-root':1},count:14,scale:[1.4,2.4],where:(x,y)=>smooth(Math.abs(x-78),9,4)});
+k.hang({on:'way-out-roof',count:16});
+
+const clear=(x,y)=>Math.hypot(x-97,y-43)<6.5||Math.hypot((x-105)*.8,y-56.6)<8.6||Math.hypot(x-103,y-79)<7||Math.hypot(x-130,y-77)<6.5||Math.hypot(x-128,y-91.6)<5.6||Math.hypot(x-126.6,y-79.8)<4.4||Math.hypot((x-112)*.6,y-26)<5.4;
+k.scatter({id:'dawn-wood',of:{pine_a:55,pine_b:45},step:2.9,scale:[.95,1.55],way:[1.6,60],wet:[1.6,99],slope:[0,46],limit:230,density:(x,y,a)=>outdoors(x,y)<.9||clear(x,y)||k.bare(x,y)>.6?0:y<44?.5:.08+.5*smooth(fbm(x*.07,y*.07,2,63),.44,.6)});
+k.scatter({id:'wood-maple',of:{'act2-maple':1},step:5.4,scale:[.8,1.3],way:[1.6,20],wet:[1.4,99],slope:[0,40],limit:16,density:(x,y)=>outdoors(x,y)<.9||clear(x,y)?0:.22});
+k.scatter({id:'field-grass',of:{'mountain-grass':70,fern:18,shrub:12},step:1.5,scale:[.8,1.4],way:[.3,30],wet:[.3,99],slope:[0,40],veil:false,limit:260,density:(x,y,a)=>field(x,y)>.5||a.wet<3&&x>90?.5*smooth(fbm(x*.16,y*.16,2,65),.40,.62):0});
+k.scatter({id:'pond-iris',of:{'act2-irises':1},step:1.3,scale:[.8,1.2],way:[.2,30],wet:[-.4,1.4],veil:false,limit:16,density:(x,y)=>Math.hypot(x-128.4,y-91.4)<6.4?.6:0});
+k.brush({density:1.1,limit:240}).scree({density:.7}).bank({density:.7}).cover().cavern({density:.5}).fungi({density:.6});
+
+k.anchors({start:[20.6,59.6],'way-1':[32.4,51.8],'way-2':[45,51.4],'way-3':[62,46],'way-4':[83.6,47],tree:[97.4,45.4],arrow:[95.6,44.8],'tree-side':[100,49.6],'trunk-east':[98.34,42.1],'trunk-west':[96.07,43.56],out:[135,43.8],
   passage:[58,46.4],mouth:[80,46.8],dawn:[112,50],
   'npc-seokgong':[17.4,61.8],'npc-gilchan':[16.4,59.6],'npc-okbun':[18.4,64],'npc-child':[19.6,63.6],'npc-mansu':[15.8,62.4],'npc-jeja':[17,65],
-  'trace-shoes':[89,50],'trace-hearth':[105.4,55],drift:[104.6,76.4],exit:'out'});
+  'trace-shoes':[89,50],'trace-hearth':[105.4,55],drift:[104.4,76],'trace-roots':[57,27.4,6.7],'trace-lamps':[66.6,69.8],'trace-house':[126.8,74],'trace-pass':[136.6,45.4],exit:'out'});
 for(const id of ['seokgong','gilchan','okbun','child','mansu','jeja'])k.actor('npc-'+id,'npc-'+id,{kind:'npc',role:id,look:[26,56]});
 k.actor('dark-shade',[35.6,47.6],{kind:'shade',level:14,role:'A1',look:[24,58]}).actor('dark-ghost',[38.6,53.6],{kind:'ghost',level:14,role:'A1',look:[24,58]});
 k.actor('water-muyeo',[49.6,46.6],{kind:'muyeo',level:14,role:'B1',look:[36,52]}).actor('ledge-bat',[51,38.8,4.8],{kind:'bat',level:14,role:'B1',look:[40,50]});
@@ -61,6 +148,6 @@ k.actor('hall-warden-b',[67.4,44.6],{kind:'warden',level:14,role:'C1',look:[52,4
 k.spawn('behind/2',[19.4,55.4],{kind:'shade',level:14,role:'S1'}).spawn('mouth/3',[90.2,43.8],{kind:'hound',level:14,role:'S2'});
 k.spawn('behind/0',[17,58],{kind:'ghost',level:14,role:'S1'}).spawn('behind/1',[22,63.4],{kind:'ghost',level:14,role:'S1'});
 k.spawn('mouth/0',[86.6,43.6],{kind:'hound',level:14,role:'S2'}).spawn('mouth/1',[87.4,50.8],{kind:'hound',level:14,role:'S2'}).spawn('mouth/2',[90.6,47],{kind:'boar',level:14,role:'S2'});
-k.rest([10,92,3],{name:'굴 안쪽',size:6});
-k.walk('start','way-1','way-2','way-3','way-4','tree','out').walk('way-4','tree-side','trace-hearth','drift');
+k.rest([14,114,3],{name:'굴 안쪽',size:6});
+k.walk('trace-roots','trace-pass').walk('drift','trace-house','out').walk('start','way-1','way-2','way-3','way-4','tree','out').walk('way-4','tree-side','trace-hearth','drift');
 await k.build();

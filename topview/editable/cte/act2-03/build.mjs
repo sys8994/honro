@@ -14,8 +14,8 @@ const k=chapter({stage:13,title:'매달린 돌',size:[108,112],play:[8,14,100,98
 k.grain({broken:.55,swell:.5});
 
 const day=[54.6,63],hill=[54.6,64.4];
-k.cave('sink',{floor:0,wall:33,run:4,shape:[[56,60,27],{line:[[29,70,14],[27,50,13],[40,42,13],[60,40,12],[82,44,13],[86,60,12]]},{line:[[17.4,70,6],[17.6,54,6]]},{line:[[60,42,11],[60,33.6,9.4]]},{line:[[60,29.6,5],[60,20,5.4]]},{line:[[85.6,72,3],[87,79,2.6],[86.6,85,5.6]]},{line:[[94,45,6],[93,34,6.5],[95,27,5]]}],
-  roof:{neck:4.4,hall:8.6,thick:3.4,skylights:[{at:day,r:15.6,long:1.16},{at:[92.6,33],r:4.6,long:1.1},{at:[87,84.4],r:2.3,long:1.2},{at:[21,82.6],r:4.6,long:1.2}],domes:[[86.8,84.6,5,10]],teeth:24,pillars:0}});
+k.cave('sink',{floor:0,wall:33,run:4,shape:[[56,60,27],{line:[[29,70,14],[27,50,13],[40,42,13],[60,40,12],[82,44,13],[86,60,12]]},{line:[[17.4,70,6],[17.6,54,6]]},{line:[[60,42,11],[60,33.6,9.4]]},{line:[[60,29.6,5],[60,20,5.4]]},{line:[[85.6,72,3],[87,79,2.6],[86.6,85,5.6]]},{line:[[95.4,50,8],[95,44,7.4],[93,34,6.5],[95,27,5]]}],
+  roof:{neck:4.4,hall:8.6,thick:3.4,skylights:[{at:day,r:15.6,long:1.16},{at:[92.6,33],r:4.6,long:1.1},{at:[87,84.4],r:2.3,long:1.2},{at:[21,82.6],r:4.6,long:1.2}],domes:[[86.8,84.6,5,10]],teeth:24,bare:[[98,48,10],[63,104,12]],pillars:0}});
 
 // ---- ways ----
 // Down from the rim by the west wall, round to the ledge the hoist hangs from.
@@ -67,7 +67,7 @@ const rooms=[
   [[19.6,85,17.4,4.2],[15.8,76,16.4,2.8],[16,67,14.7,2.8],[17,56,14.7,2.8],[18.4,49,13.4,2.8],[22,42,13,4.6],[36,40.4,13,4.6],[42.6,37.8,11,2.6],[47,41.4,8.4,2.4]],
   [[18,79,17,2.4],[22,79.4,16.9,2.6],[24,81,16.7,2.4],[27.6,78.2,16.2,2.4]],
   south.map(([x,y,z])=>[x,y,z,3]),
-  [[95,48,11,4],[90,48.6,10.6,3.4],[91,55,8.6,3],[92,64,5.6,3],[86,71,2.8,2.6]],[[95.4,44,11.2,4.6],[94.6,36,11.6,5.4],[94,28,12.2,4.6]],[[92,36.4,11.5,3.4],[82,37.6,11.2,2.7],[75,36.2,11,2.2]],
+  [[95,48,11,4],[90,48.6,10.6,3.4],[91,55,8.6,3],[92,64,5.6,3],[86,71,2.8,2.6]],[[97,50,11,4.6],[96,43,11.3,4.8],[94.6,36,11.6,5.4],[94,28,12.2,4.6]],[[92,36.4,11.5,3.4],[82,37.6,11.2,2.7],[75,36.2,11,2.2]],
 ].map(r=>({line:curve(r,1)}));
 const beds=[0,3.6,7.8,11.2,15.4,19.4,25.4,34],benches=(x,y)=>beds.map((h,i)=>i?2.9*smooth(fbm(x*.055+i*5.7,y*.055+i*2.3,2,91),.40,.66)+.15:0);
 // Height reached `e` metres back from a floor at z0: riser, bench, riser.
@@ -83,6 +83,8 @@ k.field((z,{nx,ny,X,Y})=>{for(let j=0,q=0;j<ny;j++)for(let i=0;i<nx;i++,q++){
     // Behind whoever walks the south side the rock leans back: the lens hangs there.
     const s=p.d>.1?(y-p.row[1])/p.d:0;e*=1-.62*smooth(s,.35,.9);low=Math.min(low,climb(p.row[2],e+(e>-1?rag*smooth(e,-1,2)*(p.row[2]>6?.5:1):0),wide,x,y));}
   if(low>90)low=climb(0,40,wide,x,y);
+  // Past the edge of every room the mountain closes with its roof.
+  low=Math.max(low,33*smooth(k.plan.caves[0].edge(x,y),2.2,5.4),x<90?33*smooth(y,101,105.6):0);
   z[q]=low+(low<3?(fbm(x*.09,y*.09,3,71)-.5)*.9:0);
 }});
 // What fell: a hill of rock and wood under the hole, steep to the south where the last of it came down.
@@ -92,7 +94,7 @@ k.field((z,{nx,ny,X,Y,way})=>{for(let j=0,q=0;j<ny;j++)for(let i=0;i<nx;i++,q++)
 // Whoever cut the groove also laid a floor before it. What is left of that lies in the silt.
 const causeway=curve([[57.4,53,0],[58.8,46,0],[60,38,0],[60,21,0]],1);
 // Everywhere else silt and rock lie as height has it.
-k.paint((x,y,c)=>{const q=nearest(causeway,x,y);return q.d<2.5+fbm(x*.3,y*.3,2,7)*1.4&&fbm(x*.23,y*.23,3,19)>.40&&c.z<1.2&&y<54?'slate-weathered':'cave-sediment';});
+k.paint((x,y,c)=>{const q=nearest(causeway,x,y);return q.d<2.5+fbm(x*.3,y*.3,2,7)*1.4&&fbm(x*.23,y*.23,3,19)>.40&&c.z<1.2&&y<48.6?'slate-weathered':'cave-sediment';});
 
 // ---- water ----
 k.beck('fall',[[93.6,22.6,12,.8,2.4],[91.6,28,12,.9,2.2],[90.8,31.4,11.5,1,2,.34],[88.6,34,11.5,1,1.8,.34],[86,37.6,11.1,1.3,1.5],[81.6,39.2,11.1,1.6,1.3],

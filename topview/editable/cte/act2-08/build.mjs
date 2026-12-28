@@ -19,10 +19,10 @@ const k=chapter({stage:18,title:'묵종',size:[120,118],play:[9,14,111,104],cave
 
 k.grain({broken:.5});
 // Posts of dripstone from floor to roof, older than anything people brought in here.
-const posts=[[53.4,40.6,1.1],[55.6,35.4,1.5],[64.4,33,1.4],[69.6,36.6,1.1],[71.8,41.8,1.4],[50.2,34.6,.9]],rail=[[45,21.5,.8],[51.6,20.9,.7],[57,19.9,.9]],door=[[24.4,61.6,1],[14.4,66.2,.9]];
+const posts=[[53.4,40.6,1.1],[55.6,35.4,1.5],[64.4,33,1.4],[69.6,36.6,1.1],[71.8,41.8,1.4]],rail=[[45,21.5,.8],[51.6,20.9,.7],[57,19.9,.9]],door=[[86.8,29,1.1],[24.4,61.6,1],[14.4,66.2,.9]];
 k.cave('hall',{floor:0,wall:34,shape:[[60,58,38],{line:[[20,66,12],[22,46,12]]},{line:[[92,50,14],[90,74,14]]},{line:[[49.6,90,3.4],[48.6,94.6,2.6],[47,98.4,5]]},{line:[[96,35,3.4],[100,31,3.2],[104.8,27.4,6.8]]},[26.6,95,3.6]],soft:6,
   roof:{neck:4.8,hall:8.6,domes:[[47,98.2,5,6.6],[104.6,26.6,5.6,11],[88,84,10,12]],skylights:[{at:[44,79],r:2.7,long:1.5},{at:[105.4,25],r:1.5,long:2.6}],columns:[...posts,...rail,...door],
-    press:[{line:[[66,25],[72,26.6],[78,29]],half:2.6,clear:4.8},{line:[[20,52],[23,44]],half:3,clear:5},{line:[[30,80],[36,84]],half:2.6,clear:4.8},{line:[[95,34.4],[99,31]],half:2,clear:3.6},{line:[[16.4,80],[25.4,91.6]],half:1.8,clear:3.8},{line:[[31,98.6],[41,100.4]],half:1.8,clear:3.4}],teeth:40,pillars:2}});
+    press:[{line:[[66,25],[72,26.6],[78,29]],half:2.6,clear:4.8},{line:[[20,52],[23,44]],half:3,clear:5},{line:[[30,80],[36,84]],half:2.6,clear:4.8},{line:[[95,34.4],[99,31]],half:2,clear:3.6},{line:[[16.4,80],[25.4,91.6]],half:1.8,clear:3.8},{line:[[31,98.4],[39.6,98.4]],half:1.8,clear:3.4}],teeth:40,pillars:2}});
 // One vault over the bell and everything that looks at it: from the way in, from the benches, from the ledge above. The kit
 // measures a roof from the floor below it; here the height is given in the open and taken back to that.
 k.lay(k=>{const c=k.plan.caves[0],{level}=floorLevel(c,k.land,k.plan,[4,4,116,114]),put=(x,y,z,r=5.6)=>c.roof.domes.push([x,y,r,z+(noise(x*.11,y*.11,5)-.5)*2-level(x,y)]);
@@ -41,7 +41,7 @@ k.trail('steps',[[20,70,12],[25.6,77.4,9],[32.6,82.6,5.6],[39,83,2]],{half:1.8,s
 k.shelf('light-ledge',[41,81.6,1.9],{shape:[{line:[[38.6,82.6,3.6],[43.4,80.4,3.6]]}],lip:1.7});
 k.trail('steps-foot',[[44.4,79.6,1.9],[48.4,76.6,.7],[51.6,73.6,0],[55,70.6,0]],{half:1.9,shoulder:1.8,paved:true});
 // The third way out of the first ledge: a crack that draws air. Halfway down it is a wall somebody has worn.
-k.trail('slot',[[15.4,74,12.2],[15.8,80,11],[19.8,86.2,8.7],[24.6,91.4,6.2],[28.6,96.6,3.6],[34.4,100.4,1],[41,100.6,-.6],[45,98.8,-.9]],{half:1.15,shoulder:.8});
+k.trail('slot',[[15.4,74,12.2],[15.8,80,11],[19.8,86.2,8.7],[24.6,91.4,6.2],[28.6,96.6,3.6],[34.4,100,1],[40.4,98,-.6],[44.2,96.2,-.9]],{half:1.15,shoulder:.8});
 k.shelf('knock-room',[25.4,94.8,4.8],{shape:[[25.2,94.8,2.6],[27,95,2]],lip:.9});
 k.trail('low-way',[[48.4,78,.6],[50.4,84,.1],[49.6,90,-.4],[48.4,94.4,-.8]],{half:1.3,shoulder:1.6}).shelf('low-room',[47,98,-.9],{r:4,lip:1.2});
 
@@ -54,7 +54,7 @@ k.trail('spring-way',[[92.4,37.4,3.6],[95.6,33.8,4.3],[98.8,30.2,5],[102,27,5.5]
 // From the bell to the pit it came out of, and round the pit both ways.
 k.trail('drag',[[62.2,68.4,-.3],[64,73.4,-.9],[65.8,79.4,-1.4],[66.9,85.4,-2.4]],{half:2,shoulder:.7});
 k.shelf('pit-rim',[67,89.4,.4],{r:8.6,lip:2});
-k.trail('pit-west',[[50.2,85,.1],[55,87.4,.6],[59.6,88.6,.4]],{half:1.4,shoulder:1.4}).trail('pit-east',[[74.6,87,.4],[78.4,86.4,.6],[82,88.6,1.6],[86.6,91,2.9],[92.4,90,4.1],[96.6,86,4],[98.8,80.6,1.8],[97.2,75,-.8]],{half:1.35,shoulder:1.2});
+k.trail('pit-west',[[50.2,85,.1],[55,87.4,.6],[59.6,88.6,.4]],{half:1.4,shoulder:1.4}).trail('pit-east',[[74.6,87,.4],[78.4,86.4,.6],[82,88.6,1.6],[86.6,91,2.9],[92.4,90,4.1],[96.4,86.4,4],[96.6,81.6,2.4],[93.8,77,.6],[90.6,72.4,-.1]],{half:1.35,shoulder:1.2});
 k.shelf('blocks-top',[93.4,89,4.1],{r:3,lip:1.3});
 
 // Black water lies under the gallery where the first builders cut their stone.
@@ -79,8 +79,11 @@ k.touch((x,y,z,{way,deep})=>{const dx=x-60,dy=y-58,r=Math.hypot(dx,dy)+0,a=Math.
   return lerp(z,n+(fbm(x*.4,y*.4,2,63)-.5)*.12,w);});
 
 // The ground under what was dragged: a trough as wide as the bell, from its seat to the pit.
-const pull=form.curve([[62,67.4,.35],[63.2,71,.7],[64.6,76,.95],[66,80.4,1.35]],.5);
-k.touch((x,y,z)=>{if(y<65||y>84||x<56||x>72)return z;const q=form.nearest(pull,x,y);return Math.min(z,lerp(-q.row[2]+(q.d/2.6)**2*.2,z,smooth(q.d,2.3,3)));});
+const pull=form.curve([[62,67.4,.35],[63.2,71,.7],[64.6,76,.95],[65.9,80,1.25],[66.7,84.4,2.2],[66.9,86,2.4]],.5);
+k.touch((x,y,z)=>{if(y<65||y>87||x<56||x>72)return z;const q=form.nearest(pull,x,y);return Math.min(z,lerp(-q.row[2]+(q.d/2.6)**2*.2,z,smooth(q.d,2.3,3)));});
+
+// The wall he wore: it stands up straight, and is no thicker than an arm where the passage runs behind it.
+k.touch((x,y,z)=>{if(x>27||y<92.6||y>102)return z;const d=Math.hypot(x-25.4,(y-95)*.9);return Math.max(z,lerp(z,10.4+(fbm(x*.4,y*.4,2,83)-.5)*2,smooth(d,2.9,3.7)*smooth(x,26,24.6)*smooth(y,92.8,93.8)));});
 
 // The pit: three rings let into the floor, a channel as wide as the bronze was thick, and the core it was poured round, broken off.
 k.touch((x,y,z,{way})=>{const dx=x-pit[0],dy=y-pit[1],r=Math.hypot(dx,dy);if(r>8.8)return z;
@@ -97,7 +100,7 @@ const near=(p,x,y)=>{const u=(x-p.x)*p.c+(y-p.y)*p.s,v=(y-p.y)*p.c-(x-p.x)*p.s;r
 const panAt=(x,y,z)=>{const wx=x+(fbm(x*.34,y*.34,2,201)-.5)*2.6,wy=y+(fbm(x*.34+7,y*.34,2,203)-.5)*2.6;let a,b,da=99,db=99;
   for(const p of pans){const d=near(p,wx,wy);if(d<da){b=a;db=da;a=p;da=d;}else if(d<db){b=p;db=d;}}
   if(da>2.2)return z;const floor=a.level-.30,top=a.level+.09;if(da>.55)return lerp(top,z,smooth(da,1.05,2.2));
-  const t=(db-da)/2,between=db<2.2;if(between&&b.level>a.level)return lerp(b.level+.09,lerp(top,floor,smooth(-da,-.4,.9)),smooth(t,.05,.9));
+  const t=(db-da)/2,between=db<2.2;if(between&&b.level>a.level)return lerp(b.level+.09,lerp(top,floor,smooth(-da,-.4,.9)),smooth(t,.05,1.3));
   return lerp(top,floor,smooth(Math.min(-da+.3,between?t:9),.7,1.7));};
 k.touch((x,y,z,{way})=>x>74&&x<98&&y>36&&y<63?lerp(z,panAt(x,y,z),smooth(way,.05,.9)):z);
 
@@ -137,16 +140,16 @@ k.prop('rack-a','act2-bell-rack',[46.4,100.2,-.9],{face:[47.6,95],pad:false}).pr
 k.lay(k=>{const on=(id,asset,x,y,o={})=>k.prop(id,asset,[x,y],{pad:false,airborne:true,z:k.ground(x,y)+.05,...o});
   on('jars','act2-jars',75.4,91.2,{yaw:40});on('cast-plate-a','act2-old-plate',58.9,91.4,{yaw:70});on('cast-plate-b','act2-old-plate',60.4,94.6,{yaw:20,scale:.8});on('cast-tools','act2-tools',74.2,84.4,{yaw:-60});on('cast-offcuts','act2-cut-offcuts',70.6,95.8,{yaw:10,scale:.8});
   // The benches were cut to a line, a stone's length at a time.
-  for(const [i,[at]] of bench.entries())for(const [j,[a,wide]] of [[-106.5,1],[-82.5,.48],[-58.5,1]].entries()){const t=a*Math.PI/180,x=60+Math.cos(t)*(at-.1),y=58+Math.sin(t)*(at-.1);
+  for(const [i,[at]] of bench.entries())for(const [j,[a,wide]] of [[-106.5,1],[-82.5,.48],[-58.5,1]].entries()){const t=a*Math.PI/180,x=60+Math.cos(t)*(at-.1),y=58+Math.sin(t)*(at-.1),over=k.ground(60+Math.cos(t)*(at+1.6),58+Math.sin(t)*(at+1.6));if(over<(i+1)*1.05-.35)continue;
     k.prop(`bench-${i}-${j}`,'act2-cut-face',[x,y],{face:bell,axes:[at*.0465*wide,.9,.352],pad:false,airborne:true,floor:true,z:i*1.05+.03});}
   // What was left on the benches, and the one lamp that was not blown out.
-  on('wait-bowls','act2-set-table',53,37.2,{yaw:20,z:2.2});on('wait-lamp','act2-sent-lamp',63.2,37.1,{z:2.2,yaw:50,scale:1.4});
+  on('wait-bowls','act2-set-table',54.2,31,{yaw:20});on('wait-lamp','act2-sent-lamp',58.6,42.2,{yaw:50,scale:1.4});
   for(const [i,[x,y,yaw]] of [[61.6,42.6,10],[61.95,42.7,-6],[62.5,42.55,24],[62.8,42.7,8],[63.5,42.8,-30],[63.75,43.05,12],[66.4,36.5,80],[56.4,43.2,-15],[56.75,43.15,4]].entries())on('shoe-'+i,'act2-straw-shoe',x,y,{yaw,scale:1.35});
   // Threes. The ledge is where he slept, and where he kept count.
   on('keeper-bed','act2-hideaway',33.6,20.6,{yaw:12});on('keeper-lamp','act2-sent-lamp',35.6,19.9,{yaw:-20,scale:1.4});
-  for(let r=0;r<7;r++)for(let c=0;c<3;c++)if(r<6||c<1)on(`count-${r}-${c}`,'act2-tally-one',38.4+r*1.0,19.0-r*.12+c*.78-(c===1?.05:0),{yaw:r*50+c*97,scale:1.25-.05*((r*2+c)%4)});
-  on('slot-lamp','act2-sent-lamp',16.7,79.6,{yaw:10,scale:1.3});on('knock-lamp','act2-sent-lamp-out',26.6,93.4,{yaw:30,scale:1.3});on('knock-bowl','act2-offerings',24.6,96.2,{yaw:110});
-  on('roller-a','cut-log',63.3,73.4,{yaw:84});on('roller-b','cut-log',65.6,78.2,{yaw:62});});
+  for(let r=0;r<7;r++)for(let c=0;c<3;c++)if(r<6||c<1)on(`count-${r}-${c}`,'act2-tally-one',37.4+r*1.0,18.7-r*.1+c*.78-(c===1?.05:0),{yaw:r*50+c*97,scale:1.25-.05*((r*2+c)%4)});
+  on('slot-lamp','act2-sent-lamp',16.7,79.6,{yaw:10,scale:1.3});on('knock-lamp','act2-sent-lamp',23.4,94.2,{yaw:30,scale:1.4});on('knock-bowl','act2-offerings',24.2,96.4,{yaw:60});
+  [[62.6,69.6,8],[63.5,71.9,16],[63.9,73.6,10],[64.9,77,20],[65.6,79.4,-12],[69.6,80.6,70]].forEach(([x,y,yaw],i)=>on('roller-'+i,'cut-log',x,y,{yaw,scale:1.25}));});
 k.prop('lamp-pit','act2-lantern-post',[60.6,83.8]).prop('lamp-eyrie','act2-lantern-post',[33.4,22.6,15.2]).prop('lamp-blocks','act2-sent-lamp',[94.8,90.6],{scale:1.5,pad:false});
 k.cavern({density:.6,of:{'cave-stalagmite':60,'cave-fallen-rock':16}});
 

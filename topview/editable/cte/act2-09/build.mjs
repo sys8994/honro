@@ -14,7 +14,7 @@ k.grain({broken:.45});
 // Posts of dripstone, older than the bell. The oldest souls stand between them.
 const posts=[[53.4,40.6,1.1],[55.6,35.4,1.5],[60.2,32.6,1.2],[65.2,33.2,1.7],[69.6,36.6,1.1],[71.8,41.8,1.4],[50.2,34.6,.9],[74.4,35.8,.9]];
 k.cave('hall',{floor:0,wall:34,shape:[[60,58,38],{line:[[20,66,12],[22,46,12]]},{line:[[92,50,14],[90,74,14]]},{line:[[49.6,90,3.4],[48.6,94.6,2.6],[47,98.4,5]]},{line:[[96,35,3.4],[100,31,3.2],[103.8,27,6.8]]},{line:[[88,80,6],[97,84,6],[106,89,5]]}],soft:6,
-  roof:{neck:4.8,hall:8.6,domes:[[56,60,25,19.5],[47,98.2,5,6.6],[104.6,26.6,5.6,11]],skylights:[{at:[45.8,68.4],r:2.7,long:1.5},{at:[104.6,22.8],r:1.5,long:2.6}],columns:posts,
+  roof:{neck:4.8,hall:8.6,domes:[[56,60,25,19.5],[47,98.2,5,6.6],[104.6,26.6,5.6,11]],skylights:[{at:[46,67.8],r:3.3,long:1.5},{at:[104.2,22.2],r:2.3,long:2}],columns:posts,
     press:[{line:[[52,24],[62,25],[70,26]],half:3,clear:4.8},{line:[[22,46],[28,38]],half:3,clear:5},{line:[[30,80],[36,84]],half:2.6,clear:4.8},{line:[[95,34.4],[99,31]],half:2,clear:3.6}],teeth:44,pillars:3}});
 
 // The half spiral: in at the west wall, over the north, down by the east along the pans.
@@ -36,8 +36,8 @@ k.shelf('islet',[41.6,49,.12],{r:3.3,lip:1.4});
 k.trail('village-way',[[84,67,0],[92,70,0],[99,75,-1.4],[108,82,-4]],{half:1.8,shoulder:1,outside:true});
 
 // After the sound: past the ford under the pans, up a crack one has to turn sideways in, to where it comes out of the rock.
-k.trail('spring-way',[[92.4,37.4,3.6],[95.6,33.8,4.3],[98.8,30.2,5],[102,27,5.5]],{half:1.2,shoulder:.9}).shelf('spring-room',[102.6,26,5.5],{r:3.1,lip:1.1});
-k.beck('spring-water',[[105.4,24.6,5.25,1.9,1.6],[105.4,27.6,5.25,1.5,1.2],[104.8,30,5.25,.8,.8],[102.8,33.6,4.4,1,.8],[100,36.2,4.4,1,.8],[98.6,37.8,3.2,1,.8]],{depth:.3,flow:.4});
+k.trail('spring-way',[[92.4,37.4,3.6],[95.6,33.8,4.3],[98.8,30.2,5],[102,27,5.5]],{half:1.2,shoulder:.9}).shelf('spring-room',[102.4,25.4,5.5],{shape:[[102.4,25.8,3],[104,22.4,2]],lip:1.1});
+k.beck('spring-water',[[105.8,25.8,5.25,1.8,1.5],[105.4,27.6,5.25,1.5,1.2],[104.8,30,5.25,.8,.8],[102.8,33.6,4.4,1,.8],[100,36.2,4.4,1,.8],[98.6,37.8,3.2,1,.8]],{depth:.3,flow:.4});
 // And where it goes: over the lip in the south east, beside the people going home. They set their lamps on it.
 k.trail('sending-way',[[94,71,-.2],[95,75,-.7],[94.4,79.4,-.95]],{half:1.3,shoulder:1.2}).shelf('sending-stone',[93.8,80.4,-.95],{r:2.3,lip:1});
 k.beck('leaving',[[88.8,82.8,-1.3,1.7,1],[93.4,84.6,-1.3,2.4,1.2],[96.6,86.2,-1.3,1.1,1],[98,87,-2.8,1.7,1],[103,89.4,-2.8,2,1.2],[105,90.6,-2.8,1.1,1],[106.6,91.6,-5,1.6,1]],{depth:.36,flow:.4});
@@ -56,7 +56,7 @@ const seed=(id,at,shape)=>k.pond(id,{shape,level:W,depth:.5,at});
 seed('still',[36.6,43],[[36.6,43,3]]);
 
 // The pans, each a hand or two below the last. x, y, half width east, south, turn, water.
-const pans=[[89.4,42,2.9,2.3,-20,2.9],[84.6,42.4,2.7,2.3,10,2.4],[90.6,47,2.7,2.5,15,2.1],[85.4,47.2,2.9,2.4,-15,1.7],[80.6,45.6,2.3,2.4,20,1.35],[90.6,52.2,2.6,2.6,0,1.2],[85.2,52.2,3,2.5,-10,.85],[80.8,51.2,2.3,2.6,10,.55],[88.8,56.6,2.9,2,-10,.5],[83,57,2.9,2.4,8,.15],[88.4,61,2.9,1.7,6,.14],[95.8,39.6,2.9,1.9,-24,3.05]].map(([x,y,a,b,turn,level],i)=>({x,y,a,b,c:Math.cos(turn*Math.PI/180),s:Math.sin(turn*Math.PI/180),r:Math.sqrt(a*b),level,i}));
+const pans=[[89.4,42,2.9,2.3,-20,2.9],[84.4,42.7,2.7,2.3,6,2.4],[90.6,47,2.7,2.5,15,2.1],[85.4,47.2,2.9,2.4,-15,1.7],[80.6,45.6,2.3,2.4,20,1.35],[90.6,52.2,2.6,2.6,0,1.2],[85.2,52.2,3,2.5,-10,.85],[80.8,51.2,2.3,2.6,10,.55],[88.8,56.6,2.9,2,-10,.5],[83,57,2.9,2.4,8,.15],[88.2,61.4,2.8,1.9,0,.14],[95.8,39.6,2.9,1.9,-24,3.05]].map(([x,y,a,b,turn,level],i)=>({x,y,a,b,c:Math.cos(turn*Math.PI/180),s:Math.sin(turn*Math.PI/180),r:Math.sqrt(a*b),level,i}));
 const near=(p,x,y)=>{const u=(x-p.x)*p.c+(y-p.y)*p.s,v=(y-p.y)*p.c-(x-p.x)*p.s;return (Math.hypot(u/p.a,v/p.b)-1)*p.r;};
 // Their rims swell and draw in like the edge of a cloth; the lowest rim of all hangs over the lake.
 const panAt=(x,y,z,rim=1)=>{const wx=x+(fbm(x*.34,y*.34,2,201)-.5)*2.6,wy=y+(fbm(x*.34+7,y*.34,2,203)-.5)*2.6;let a,b,da=99,db=99;
@@ -71,12 +71,12 @@ k.touch((x,y,z,{way})=>x>74&&x<100.4&&y>36&&y<63?lerp(z,panAt(x,y,z),Math.max(sm
 for(const p of pans)k.pond('pan-'+p.i,{shape:[[p.x,p.y,1.2]],level:p.level,depth:.3,shore:1,at:[p.x+.05,p.y+.03]});
 
 // The rock on both sides of the brook stands a little over the water.
-k.touch((x,y,z,{way})=>{if(x<93||y>43||y<27.4)return z;let d=99,l=0;for(const [a,b,c,e,level,half] of [[105.4,24.6,104.8,29.6,5.25,1.6],[102.8,33.6,100.2,36,4.4,1]]){const t=clamp(((x-a)*(c-a)+(y-b)*(e-b))/((c-a)**2+(e-b)**2)),q=Math.hypot(x-a-t*(c-a),y-b-t*(e-b))-half;if(q<d){d=q;l=level;}}
+k.touch((x,y,z,{way})=>{if(x<93||y>43||y<27.4)return z;let d=99,l=0;for(const [a,b,c,e,level,half] of [[105.8,25.8,104.8,29.6,5.25,1.6],[102.8,33.6,100.2,36,4.4,1]]){const t=clamp(((x-a)*(c-a)+(y-b)*(e-b))/((c-a)**2+(e-b)**2)),q=Math.hypot(x-a-t*(c-a),y-b-t*(e-b))-half;if(q<d){d=q;l=level;}}
   return d>.25&&d<2.4&&way>.2&&(x>96||y<38.4||y>41)?Math.max(z,l+.3-.1*d):z;});
 
 // The white wall: it ran down from under the west stair long before anybody built one.
-const white=flowstone({line:[[23.4,60.6,2],[27,59.6,2.8],[31,58.4,3.4]],rise:3.6,lobe:1.5,spread:.8,seed:14,keep:.4}),low=flowstone({line:[[33.4,75.4,1.6],[36.6,72.4,2.2],[38.8,69,2.6]],rise:2,lobe:1.1,spread:.6,seed:22,keep:.4});
-k.field((z,{nx,ny,X,Y,way})=>{for(let q=0;q<z.length;q++){const x=X(q%nx),y=Y((q/nx)|0);if(x>18&&x<44&&y>50&&y<80)z[q]=low(x,y,white(x,y,z[q],{way:way[q]}),{way:way[q]});}});
+const white=flowstone({line:[[23.4,60.6,2],[27,59.6,2.8],[31,58.4,3.4]],rise:3.6,lobe:1.5,spread:.8,seed:14,keep:.4}),veil=[flowstone({line:[[43,23.6,1.6],[44.6,28,2.2],[46.4,34,2.8]],rise:2.4,lobe:1.3,spread:.6,seed:31,keep:.3}),flowstone({line:[[71,21.6,1.6],[72.2,27,2.2],[73.6,33.6,2.8]],rise:2.4,lobe:1.3,spread:.6,seed:37,keep:.3})],low=flowstone({line:[[33.4,75.4,1.6],[36.6,72.4,2.2],[38.8,69,2.6]],rise:2,lobe:1.1,spread:.6,seed:22,keep:.4});
+k.field((z,{nx,ny,X,Y,way})=>{for(let q=0;q<z.length;q++){const x=X(q%nx),y=Y((q/nx)|0);if(x>18&&x<44&&y>50&&y<80)z[q]=low(x,y,white(x,y,z[q],{way:way[q]}),{way:way[q]});else if(y>18&&y<40&&x>38&&x<80)for(const f of veil)z[q]=f(x,y,z[q],{way:way[q]});}});
 
 k.calm([60,58,9],[46.6,72.4,3.6],[86,66,4],[74,72,4],[62.4,41,5],[41.6,49,3],[88,50,8],[93.8,80.4,2]);
 k.paint((x,y,q,m)=>{
@@ -86,7 +86,7 @@ k.paint((x,y,q,m)=>{
 k.work('seat',bell,0,{seat:['act2-bell-seat'],frame:['act2-bell-frame'],'frame-axle':['act2-bell-axle'],'frame-ropes':['act2-bell-ropes'],bell:['act2-mukjong',undefined,{lift:1.15}]},{face:[60,90]});
 
 // The brother's: under the one piece of day, among what a man works with.
-k.prop('gift-tools','act2-tools',[44.8,71],{yaw:36}).prop('brother-anvil','act2-anvil',[43.6,74.6],{yaw:-18}).prop('brother-post','act2-prop-post',[48.8,75],{yaw:14}).prop('brother-log','cut-log',[46,75.6],{yaw:70,pad:false});
+k.prop('gift-tools','act2-tools',[44.8,71],{yaw:36}).prop('brother-anvil','act2-anvil',[43.6,74.6],{yaw:-18}).prop('brother-post','act2-prop-post',[48.8,75],{yaw:14}).prop('brother-log','cut-log',[43,71.4],{yaw:100,pad:false});
 // The sister's: a table laid for one more.
 k.prop('gift-jars','act2-jars',[77.8,74.6],{yaw:-24}).prop('sister-table','act2-set-table',[76.4,71.2],{yaw:-14}).prop('sister-basket','cargo_basket',[71,74.8],{pad:false}).prop('sister-hearth','cave-jar',[70.2,72.6],{pad:false});
 // Nobody has brought anything for the third.
@@ -98,17 +98,20 @@ k.prop('cord-west','act2-knot-loose',[50.4,51],{face:[60,58]}).prop('cord-east',
 k.prop('lamp-way','act2-lantern-post',[90.4,71.6]).prop('lamp-entry','act2-lantern-post',[21.6,64.6,12]).prop('lamp-north','act2-lantern-post',[56.8,27]).prop('lamp-steps','act2-lantern-post',[37.8,79.4]);
 k.lay(k=>{for(const [i,[x,y]] of [[91.6,82.8],[93.2,84.8],[95.6,85.4],[84.6,81],[100.6,88.4],[79.6,76.4]].entries())k.prop('sent-'+i,i%3===1?'act2-sent-lamp-out':'act2-sent-lamp',[x,y],{yaw:i*73,scale:1.5,pad:false,airborne:true,z:(x<87?W:x<97?-1.3:-2.8)-.04});});
 // Where it begins somebody has been drawing water.
-k.prop('spring-dipper','act2-old-plate',[103.4,25.2],{yaw:30,scale:.7,pad:false}).prop('spring-jar','cave-jar',[101,24.6],{pad:false});
-for(const [i,[x,y,z]] of [[103.6,23.2,9],[107.4,24.6,9.2],[106.6,22.8,9.6]].entries())k.mount('spring-root-'+i,i%2?'cave-vine':'cave-root',[x,y,z]);
+k.prop('spring-dipper','act2-old-plate',[103.6,24.4],{yaw:30,scale:.7,pad:false}).prop('spring-jar','cave-jar',[101,24.6],{pad:false});
+// Those who built the gallery had their own to look after them, and slept where they could see the water.
+k.prop('north-buddhas','act2-small-buddhas-rough',[60.6,22.4],{face:[60,40]}).prop('west-camp','act2-hideaway',[23,39.8],{face:[34,46]});
+// Set down where one first sees the water.
+k.prop('start-seat','cut-log',[88.8,70],{yaw:14}).prop('start-basket','cargo_basket',[87,70.6],{pad:false}).prop('start-basket-b','cargo_basket',[82.6,70],{yaw:60,pad:false});
 k.prop('sending-basket','cargo_basket',[92.4,79.2],{pad:false});
 
 // Somebody has been in, and put back what makes them ring.
 k.prop('rack-a','act2-bell-rack-tongued',[46.4,100.2,-.9],{face:[47.6,95],pad:false}).prop('rack-b','act2-bell-rack-tongued',[44.8,98.6,-.9],{face:[48,97.6],pad:false}).prop('rack-lamp','act2-sent-lamp',[48.8,99.4,-.9],{yaw:30,scale:1.3,pad:false});
-k.cover().cavern({density:.6,of:{'cave-stalagmite':70,'cave-fallen-rock':14,schist:16}}).fungi({density:.4});
+k.cavern({density:.6,of:{'cave-stalagmite':74,schist:26}}).fungi({density:.4});
 
 k.anchors({start:[85,67.6],brother:[46.8,71.8],sister:[73.8,71.2],father:[41.8,48.8],'old-soul':[62,43.4],mark:[66.6,57.4],'bell-side':[53.6,58.6],out:[97.4,73.4,-1],
   'npc-mansu':[45.6,73],'npc-okbun':[75,72.4],'npc-gilchan':[80.8,68.4],'soul-brother':[48,70],'soul-sister':[72.6,69.2],'soul-father':[40.4,47.6],
-  'trace-bowls':[57,71],'trace-candles':[74.2,63.4],exit:'out',skylight:[45.8,68.8],rack:[47.2,97.6],'trace-spring':[102.8,26.4],'trace-sending':[94,79.6]});
+  'trace-bowls':[57,71],'trace-candles':[74.2,63.4],exit:'out',skylight:[46,67.8],rack:[47.2,97.6],'trace-spring':[102.8,26.4],'trace-sending':[94,79.6]});
 k.actor('npc-mansu','npc-mansu',{kind:'npc',role:'mansu',look:[48,70]}).actor('npc-okbun','npc-okbun',{kind:'npc',role:'okbun',look:[72.6,69.2]}).actor('npc-gilchan','npc-gilchan',{kind:'npc',role:'gilchan',look:[62,68]});
 k.actor('soul-brother','soul-brother',{kind:'npc',role:'soul-brother',look:[45.6,73]}).actor('soul-sister','soul-sister',{kind:'npc',role:'soul-sister',look:[75,72.4]}).actor('soul-father','soul-father',{kind:'npc',role:'soul-father',look:[56,60]});
 [[57.4,42.2],[60.2,40.4],[63.6,40.8],[66.4,42.6],[61.8,38.6]].forEach((at,i)=>k.anchor('cave-resident-old-'+(i+1),at).actor('cave-resident-old-'+(i+1),at,{kind:'npc',role:'old-'+(i+1),look:[62,50]}));

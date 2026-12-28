@@ -1,11 +1,13 @@
 import {THREE} from '../../../characters/world-api.mjs';
 import {cavern,polar} from './palettes.mjs';
+import {createSinter} from './sinter.mjs';
+import {createSkylight} from './skylight.mjs';
 const c=(...v)=>v;
 
 // The bell, the drum over it and the ropes between are one motion: a turn of the
 // drum is a rope's length, and a rope's length is how far the bell is off its seat.
 const axle=14.55,drum=1.035,rise=3,hook=11.55;
-let play;
+let play,sinter;
 const broken=(b,id)=>!!b?.sceneryDamage?.some(d=>d.id===id);
 // Let down again only when the story has said so: the line after the stone is out.
 function height(ctx,b,app){
@@ -55,10 +57,12 @@ export default {
     fogColor:c(.018,.026,.023),fogGlow:c(.13,.11,.075),
     exposure:1.66,shadowsTint:c(-.003,.004,.004),lightsTint:c(.012,.004,-.008)}],
   blend:(b,app,ctx)=>ctx.flag('bell',b)==='raised'?1:0,
-  traits:{underground:true,laid:true,rock:{from:'verdigris',pale:[.222,.226,.196],silt:[.172,.153,.118],mass:.8,mossColor:[.235,.222,.180]},damp:[0,5],
-    // Where the spring used to run: lime, and nothing else as pale in the hall.
-    day:{at:[87,48.6],radius:8,soft:7,pale:[.40,.39,.33],deep:[.12,.115,.09],silt:[.27,.25,.20]},sun:true,lamp:{power:2.2,reach:1.8},moving:['bell','frame-axle','frame-ropes']},
+  traits:{underground:true,laid:true,rock:{from:'verdigris',pale:[.222,.226,.196],silt:[.172,.153,.118],mass:.8},damp:[0,5],
+    day:{at:[87,48.6],radius:8,soft:7,pale:[.40,.39,.33],deep:[.12,.115,.09],silt:[.085,.078,.058]},sun:true,lamp:{power:2.2,reach:1.8},moving:['bell','frame-axle','frame-ropes']},
   dress(ctx){play=createBell(ctx);
+    // What the spring laid down in its time, and has not wetted since.
+    sinter=createSinter(ctx,{runs:[[[88.6,42.4,2.6],[84.4,42.8,2.6],[81,46,2.2],[81.2,51,2.4],[83,56.6,2.6],[88,56,2.6],[90,52,2.4],[90.4,47,2.4],[86,47.6,2.6],[86,52,2.4]],[[104.8,24,3.4],[102.6,33.6,1.8],[99.6,36.6,1.8],[95.6,39.8,2.4]],[[24.6,60.4,2.4],[28,59.2,3.6],[33,58.4,3.2]],[[34,74.4,1.8],[38.8,69.4,2.4]]]});
+    createSkylight(ctx,{at:'skylight'});createSkylight(ctx,{at:'skylight-2',motes:50});
     // Day comes in over the ledge and finds the shoulder of the bronze; behind it, what the wet wall gives back.
     ctx.light({at:ctx.at(48.6,73.4,10.4),color:0xb9d8cb,intensity:380,reach:34,flicker:0,halo:0});
     ctx.light({at:ctx.at(71,49.6,11.6),color:0x7fa79c,intensity:120,reach:24,flicker:0,halo:0});
@@ -67,6 +71,6 @@ export default {
     ctx.light({at:ctx.at(60.4,30.4,12.6),color:0x7fa79c,intensity:130,reach:19,flicker:0,halo:0});
     // Bronze that ran over has bled into the bottom of the pit.
     ctx.light({at:ctx.at(66.6,90.6,3.4),color:0x93bdaa,intensity:38,reach:11,flicker:0,halo:0});},
-  update(ctx,b){play?.(b);},
-  dispose(){play=null;},
+  update(ctx,b){play?.(b);if(sinter?.())sinter=null;},
+  dispose(){play=sinter=null;},
 };

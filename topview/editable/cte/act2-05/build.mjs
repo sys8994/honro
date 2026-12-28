@@ -111,6 +111,7 @@ k.touch((x,y,z)=>{const q=nearest(fordLine,x,y);return q.d<2.2&&q.row[2]<.2?lerp
 // Beds the climbing water has worn for itself (topview/src/rebirth/act2/05.mjs draws it in them).
 const beds=[[[24.8,115.6],[20.4,114.2],[15.2,110.6],[14.6,105.4],[16.6,100.2],[21.4,96.6]],[[60,100.4],[56.6,96],[55.4,92.6],[53.4,88.4],[53.6,84.8]],[[55.4,132.6],[61.6,132.2],[67.6,131.2],[73.4,130]],[[37.8,86],[42,83.6],[48.4,81.4],[54,81.2]]].map(l=>curve(l.map(p=>[...p,0]),.6));
 k.touch((x,y,z)=>{if(y<76)return z;let d=9;for(const l of beds)d=Math.min(d,nearest(l,x,y).d);return d<1.3?z-.2*(1-smooth(d,.3,1.3)):z;});
+k.touch((x,y,z)=>y>129&&x>34&&x<57?Math.max(z,-.5):z);
 // A low rib of rock parts the sump from the quay.
 k.ridge([[31,126.6,2.4,.5],[38,127.6,3,.6],[50,127.6,3.1,.7],[60,126,2.6,.6]],{foot:1.7,broken:.8});
 
@@ -141,7 +142,7 @@ for(const way of [[[46.4,22.9,15.06],[42.2,22.6,15.06],[40.4,22.6,15.3]],[[47.8,
 k.paint((x,y,q,m)=>{if(!(q.inside||y>70))return m;const n=q.noise*2.4;
   const yard=Math.hypot((x-80.4)/7.2,(y-98.6)/4.4)+n*.35<1,quay=q.core<1.5+n*.6&&Math.abs(y-122.4)<2.6&&x>34&&x<58,stair=x>87&&y>109&&q.core<1.4;
   return yard||quay||stair?'slate-weathered':'cave-sediment';});
-k.paint((x,y,q,m)=>x>76||y>58?m:q.slope+q.noise*10>44?'rock':q.core<q.half*.8?'path':'grass');
+k.paint((x,y,q,m)=>x>76||y>58?y<78&&m==='limestone-dry'&&q.slope<32?'dirt':m:q.slope+q.noise*10>44?'rock':q.core<q.half*.8?'path':'grass');
 // Granite on end among the softer stands.
 for(const [id,at,half,z,lean,yaw] of [['peak-back',[36.4,13.8],[2.9,2.4,11],19,.05,12],['peak-side',[53.6,16.6],[2.5,2.2,11],15,-.06,70],['isle-east',[66.2,31.4],[2,1.8,12],6.2,.05,40],['isle-west',[8.4,38.4],[2.8,2.3,14],4.5,.06,10]])k.crag(id,at,half,{kind:'spire',z,lean,yaw});
 
@@ -166,6 +167,10 @@ k.scatter({id:'iris',of:{'act2-irises':1},step:1,scale:[.8,1.2],way:.2,slope:30,
 k.arch('old-mouth',{line:[[31.6,119.2,5.6,.7],[31.8,120.6,6.8,1.1],[31.6,125.6,6.8,1.2],[31.2,128.4,5.4,1]],floor:1.2,opening:4.6,from:.10,to:.76,walk:false});
 // Lamps people send off in the village below. They are meant to go down with the water.
 for(const [i,[x,y,lit]] of [[52.4,83.8],[53.4,84.6,1],[56.4,84.2],[76.6,129],[62.4,130.2],[25,115.2],[92.2,101.4]].entries())k.lay(k=>k.prop('sent-'+i,'act2-sent-lamp'+(lit?'':'-out'),[x,y],{yaw:i*70,scale:1.5,pad:false,airborne:true,z:k.ground(x,y)+.03}));
+for(const [i,[x,y,lean]] of [[90.4,113.6,-.1],[94.4,110.6,.14],[96,117,.05],[99.6,114,-.12]].entries())k.lay(k=>k.prop('drowned-post-'+i,'act2-prop-post',[x,y],{yaw:i*50,pad:false,airborne:true,z:Math.max(...[[0,0],[.4,0],[-.4,0],[0,.4],[0,-.4]].map(([a,b])=>k.ground(x+a,y+b)))+.04}));
+// Posts of the trough that once carried the wheel's water along the ledge to the yard; the trough itself is gone.
+for(const [i,[x,y,yaw]] of [[40.6,92.8,10],[46,90.6,24],[51.6,89.4,8],[63.4,90,-30]].entries())k.prop('trough-post-'+i,'act2-prop-post',[x,y],{yaw,pad:.6});
+k.prop('trough-end','act2-axle',[43.4,91.4],{yaw:-22});
 k.prop('stair-lamp','act2-lantern-post',[94.2,120.8],{pad:.7}).prop('shaft-lamp','act2-lantern-post',[45.6,85.4],{pad:.7}).prop('window-lamp','act2-lantern-post',[77.6,126],{pad:.7}).prop('quay-lamp','act2-lantern-post',[27.4,119.4]).prop('yard-lamp','act2-lantern-post',[78.2,95.4]).prop('ledge-lamp','act2-lantern-post',[28.6,94.4]);
 k.hang({on:'works-roof',count:22});
 k.scree({density:.5}).cover().cavern({density:.55}).fungi({density:.4});

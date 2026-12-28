@@ -43,7 +43,7 @@
   "trace-notches": {
    "xy": [37.4, 92.6],
    "surfaceId": "ground",
-   "heightRange": [7.21, 8.01]
+   "heightRange": [7.22, 8.02]
   },
   "trace-camp": {
    "xy": [62.4, 75.6],
@@ -83,7 +83,7 @@
    "site": {
     "xy": [46, 88.2],
     "surfaceId": "road-bridge",
-    "heightRange": [8.47, 9.27]
+    "heightRange": [8.42, 9.22]
    }
   },
   "road-hound-b": {
@@ -94,7 +94,7 @@
    "site": {
     "xy": [48.6, 87.3],
     "surfaceId": "road-bridge",
-    "heightRange": [8.81, 9.61]
+    "heightRange": [8.77, 9.57]
    }
   },
   "road-boar": {
@@ -105,7 +105,7 @@
    "site": {
     "xy": [59.4, 79.6],
     "surfaceId": "ground",
-    "heightRange": [10.73, 11.53]
+    "heightRange": [10.72, 11.52]
    }
   },
   "road-crow": {
@@ -127,7 +127,7 @@
    "site": {
     "xy": [65.6, 67.4],
     "surfaceId": "ground",
-    "heightRange": [12.03, 12.83]
+    "heightRange": [12.02, 12.82]
    }
   },
   "fold-warden-b": {
@@ -279,7 +279,7 @@
    "site": {
     "xy": [63.4, 70.2],
     "surfaceId": "ground",
-    "heightRange": [12.03, 12.83]
+    "heightRange": [12.02, 12.82]
    }
   },
   "shade-b/1": {

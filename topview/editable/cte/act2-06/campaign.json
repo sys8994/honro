@@ -37,12 +37,12 @@
   "eye-west": {
    "xy": [37.6, 36.6],
    "surfaceId": "ground",
-   "heightRange": [-0.37, 0.43]
+   "heightRange": [-0.35, 0.45]
   },
   "eye-east": {
    "xy": [62.8, 36.4],
    "surfaceId": "ground",
-   "heightRange": [-0.24, 0.56]
+   "heightRange": [-0.23, 0.57]
   },
   "gaze-west": {
    "xy": [31, 42],
@@ -139,7 +139,7 @@
    "site": {
     "xy": [56, 38.6],
     "surfaceId": "ground",
-    "heightRange": [-0.4, 0.4]
+    "heightRange": [-0.44, 0.36]
    }
   },
   "lantern-west": {
@@ -150,7 +150,7 @@
    "site": {
     "xy": [41, 42],
     "surfaceId": "ground",
-    "heightRange": [-0.39, 0.41]
+    "heightRange": [-0.58, 0.22]
    }
   },
   "lantern-east": {
@@ -282,7 +282,7 @@
    "site": {
     "xy": [69.6, 41.4],
     "surfaceId": "ground",
-    "heightRange": [-0.4, 0.4]
+    "heightRange": [-0.42, 0.38]
    }
   },
   "court-mourner": {

@@ -67,12 +67,12 @@
   "cord-west-at": {
    "xy": [38.6, 50.8],
    "surfaceId": "ground",
-   "heightRange": [3, 3.8]
+   "heightRange": [2.99, 3.79]
   },
   "cord-east-at": {
    "xy": [80, 63],
    "surfaceId": "ground",
-   "heightRange": [-0.38, 0.42]
+   "heightRange": [-0.39, 0.41]
   },
   "cord-north-at": {
    "xy": [60, 26],
@@ -107,7 +107,7 @@
   "trace-water": {
    "xy": [102.8, 26.4],
    "surfaceId": "ground",
-   "heightRange": [5.09, 5.89]
+   "heightRange": [5.08, 5.88]
   },
   "blocks": {
    "xy": [93.2, 88.8],
@@ -115,9 +115,9 @@
    "heightRange": [3.7, 4.5]
   },
   "benches": {
-   "xy": [57.4, 31.2],
+   "xy": [59.2, 31.4],
    "surfaceId": "ground",
-   "heightRange": [3.8, 4.6]
+   "heightRange": [3.73, 4.53]
   },
   "skylight-2": {
    "xy": [105.4, 25],
@@ -170,7 +170,7 @@
    "site": {
     "xy": [62.6, 24.4],
     "surfaceId": "ground",
-    "heightRange": [6.39, 7.19]
+    "heightRange": [6.38, 7.18]
    }
   },
   "floor-picks": {
@@ -214,7 +214,7 @@
    "site": {
     "xy": [33.4, 32.8],
     "surfaceId": "ground",
-    "heightRange": [8.82, 9.62]
+    "heightRange": [8.83, 9.63]
    }
   },
   "gallery-lantern": {
@@ -225,7 +225,7 @@
    "site": {
     "xy": [66.4, 25],
     "surfaceId": "ground",
-    "heightRange": [5.96, 6.76]
+    "heightRange": [5.98, 6.78]
    }
   },
   "cord-ghost": {
@@ -302,7 +302,7 @@
    "site": {
     "xy": [87.6, 61.6],
     "surfaceId": "ground",
-    "heightRange": [-0.08, 0.72]
+    "heightRange": [-0.07, 0.73]
    }
   }
  },
@@ -314,7 +314,7 @@
    "site": {
     "xy": [90.4, 67.4],
     "surfaceId": "ground",
-    "heightRange": [-0.41, 0.39]
+    "heightRange": [-0.4, 0.4]
    }
   },
   "crew/3": {
@@ -334,7 +334,7 @@
    "site": {
     "xy": [74.4, 56],
     "surfaceId": "ground",
-    "heightRange": [-0.41, 0.39]
+    "heightRange": [-0.39, 0.41]
    }
   },
   "echo-b/2": {
@@ -344,7 +344,7 @@
    "site": {
     "xy": [70.4, 48.4],
     "surfaceId": "ground",
-    "heightRange": [-0.39, 0.41]
+    "heightRange": [-0.38, 0.42]
    }
   },
   "crew/0": {
@@ -364,7 +364,7 @@
    "site": {
     "xy": [84.6, 71],
     "surfaceId": "ground",
-    "heightRange": [-0.4, 0.4]
+    "heightRange": [-0.39, 0.41]
    }
   },
   "echo-a/0": {
@@ -374,7 +374,7 @@
    "site": {
     "xy": [50.6, 54],
     "surfaceId": "ground",
-    "heightRange": [-0.39, 0.41]
+    "heightRange": [-0.38, 0.42]
    }
   },
   "echo-a/1": {

@@ -50,17 +50,18 @@ export function createBeads(ctx,{spots,amount=()=>1,color=0xcfeeee}={}){
 export function createTidelines(ctx,{box:[x0,y0,x1,y1],levels,where=()=>true,step=.4,color=[.30,.33,.30],wide=.17}){
   const height=groundOf(ctx),nx=Math.round((x1-x0)/step)+1,ny=Math.round((y1-y0)/step)+1,h=new Float32Array(nx*ny),p=[],n=[],tone=[],index=[];
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)h[j*nx+i]=height(x0+i*step,y0+j*step);
-  const put=(a,b,level,gx,gy,s,k)=>{const l=Math.hypot(gx,gy),steep=THREE.MathUtils.smoothstep(l,.8,1.8),dx=-gx/l,dy=-gy/l,up=new THREE.Vector3(dx*s,1,dy*s).normalize();
+  const at=(x,y)=>{const u=THREE.MathUtils.clamp((x-x0)/step,0,nx-1.001),v=THREE.MathUtils.clamp((y-y0)/step,0,ny-1.001),i=u|0,j=v|0,a=u-i,b=v-j,q=j*nx+i;return (h[q]*(1-a)+h[q+1]*a)*(1-b)+(h[q+nx]*(1-a)+h[q+nx+1]*a)*b;};
+  const put=(a,b,level,k)=>{
     // The strip follows the face: from a hand above the line to a hand below it.
-    for(const [x,y] of [a,b])for(const e of [.5,0,-1.4]){const v=wide*k*e,off=.03;p.push(x-dx*v/s+up.x*off,level+v+up.y*off,y-dy*v/s+up.z*off);n.push(up.x,up.y,up.z);
-      const r=Math.sin(x*.41+y*.23+level*5)*.5+Math.sin(x*.19-y*.47+level*3)*.35+Math.sin(x*2.3+y*1.9+level)*.22+Math.sin(x*5.1-y*4.3)*.12;tone.push(...color,e?0:THREE.MathUtils.clamp(.34+r*.6,0,.72)*steep);}
+    for(const [x,y] of [a,b]){const gx=(at(x+.5,y)-at(x-.5,y)),gy=(at(x,y+.5)-at(x,y-.5)),l=Math.max(.3,Math.hypot(gx,gy)),dx=-gx/l,dy=-gy/l,s=Math.min(Math.max(l,.8),6),steep=THREE.MathUtils.smoothstep(l,.8,1.8),up=new THREE.Vector3(dx*s,1,dy*s).normalize();for(const e of [.12,0,-3.2]){const v=wide*k*e,off=.03;p.push(x-dx*v/s+up.x*off,level+v+up.y*off,y-dy*v/s+up.z*off);n.push(up.x,up.y,up.z);
+      const r=Math.sin(x*.41+y*.23+level*5)*.5+Math.sin(x*.19-y*.47+level*3)*.35+Math.sin(x*2.3+y*1.9+level)*.22+Math.sin(x*5.1-y*4.3)*.12;tone.push(...color,e?0:THREE.MathUtils.clamp(.22+r*.5,0,.5)*steep);}}
     const q=p.length/3-6;for(const o of [0,1])index.push(q+o,q+o+1,q+o+3,q+o+1,q+o+4,q+o+3);};
   for(let j=1;j<ny-2;j++)for(let i=1;i<nx-2;i++){
     const q=j*nx+i,a=h[q],b=h[q+1],c=h[q+nx+1],d=h[q+nx],lo=Math.min(a,b,c,d),hi=Math.max(a,b,c,d),x=x0+i*step,y=y0+j*step;
     if(hi-lo<step*.42)continue; // a level floor carries no line
     levels.forEach(([level,k=1])=>{if(level<=lo||level>=hi||!where(x,y))return;const gx=(b+c-a-d)/(2*step),gy=(c+d-a-b)/(2*step),s=Math.hypot(gx,gy);if(s<.8)return;
       const cut=[],side=(u,v,ax,ay,bx,by)=>{if((u<level)!==(v<level)){const t=(level-u)/(v-u);cut.push([x+(ax+(bx-ax)*t)*step,y+(ay+(by-ay)*t)*step]);}};
-      side(a,b,0,0,1,0);side(b,c,1,0,1,1);side(c,d,1,1,0,1);side(d,a,0,1,0,0);if(cut.length===2)put(cut[0],cut[1],level,gx,gy,Math.min(s,6),k);});}
+      side(a,b,0,0,1,0);side(b,c,1,0,1,1);side(c,d,1,1,0,1);side(d,a,0,1,0,0);if(cut.length===2)put(cut[0],cut[1],level,k);});}
   if(!index.length)return null;
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setAttribute('color',new THREE.Float32BufferAttribute(tone,4));g.setIndex(index);
   const m=ctx.own(new THREE.MeshStandardMaterial({vertexColors:true,transparent:true,depthWrite:false,roughness:.8,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
