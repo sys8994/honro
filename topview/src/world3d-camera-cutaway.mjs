@@ -18,7 +18,7 @@ export const earthen=face=>structuralTerrain(face)&&!bodyRock(face);
 const roleOf=face=>bodyRock(face)?'rock':structuralTerrain(face)?'earth':'prop';
 // Half size of the sight window in shares of the half screen: what lies outside
 // stays rock, so a cave keeps its walls and its ceiling round the view.
-const sightTime=.2,frame=[1.02,1.04],lens=[4,8],hanging=2.4;
+const sightTime=.2,frame=[1.02,1.04],lens=[4,8],hanging=2.4,chest=1.5;
 // The rim is a broken edge that belongs to the rock, never a round hole in the
 // picture: it runs near the border of the screen and in and out with the stone.
 // Rock right before the lens is only a black frame, and goes altogether.
@@ -124,8 +124,8 @@ export function createCameraCutaway({clean=false,land=null}={}){
     if(role==='rock')return true;
     if(stand.value<.5)return false;
     if(role==='earth')return free(x,y,z);
-    // What stands on earth that opens goes with it.
-    return land&&land.height(x,z)>sight.x+.6?free(x,land.height(x,z),z):y>sight.x+hanging;
+    // What stands on earth that opens goes with it, all of it, asked at breast height.
+    return land&&land.height(x,z)>sight.x+.6?free(x,land.height(x,z)+chest,z):y>sight.x+hanging;
   }
 
   // `role` is a collision face or 'rock', 'earth', 'prop'; `back` a surface seen from behind.
@@ -184,7 +184,7 @@ export function createCameraCutaway({clean=false,land=null}={}){
           vec4 seen=cutClip*vec4(vCutWorld,1.0);
           float open=(1.0-smoothstep(cutSight.z*.965,cutSight.z,cutReach(vCutWorld,seen.xy/seen.w,seen.w)))*
             (1.0-smoothstep(cutSight.y-.6,cutSight.y-.1,seen.w));
-          ${role==='prop'?`if(open>0.0)open*=cutTop(vCutWorld.xz)>cutSight.x+.6?cutFree(vec3(vCutWorld.x,cutTop(vCutWorld.xz),vCutWorld.z)):step(cutSight.x+${hanging.toFixed(2)},vCutWorld.y);`:
+          ${role==='prop'?`if(open>0.0)open*=cutTop(vCutWorld.xz)>cutSight.x+.6?cutFree(vec3(vCutWorld.x,cutTop(vCutWorld.xz)+${chest.toFixed(1)},vCutWorld.z)):step(cutSight.x+${hanging.toFixed(2)},vCutWorld.y);`:
             `open*=smoothstep(cutSight.x+.12,cutSight.x+.4,vCutWorld.y);`}
           ${role==='earth'?'if(open>0.0)open*=cutFree(vCutWorld);':''}${role==='rock'?'':'open*=cutStand;'}
           if(open*1.01>cutGrain+.001)discard;
@@ -262,9 +262,9 @@ export function sightHidden(collision,eye,points,reach=2.2){
   if(!collision?.occluded)return false;
   const hidden=p=>collision.occluded(eye,p,0,bodyRock)||collision.occluded(p,eye,0,structuralTerrain);
   if(collision.solidAt(eye,structuralTerrain)||points.some(hidden))return true;
-  // Under a built roof that also hides the actor: a pavilion, a hut.
-  const body=points[1],built=f=>f.kind==='prop';
-  if(body&&collision.sweep(body,{...body,z:body.z+7},0,f=>built(f)&&f.n.z<0)&&collision.occluded(eye,body,0,built))return true;
+  // The actor or the eye itself under a built roof, and built things between them: a pavilion, a hut, a tower one walks round.
+  const body=points[1],built=f=>f.kind==='prop'||f.kind==='terrainBody'&&!structuralTerrain(f),roofed=(p,top)=>collision.sweep(p,{...p,z:top},0,f=>built(f)&&f.n.z<0);
+  if(body&&(roofed(body,body.z+7)||roofed(eye,eye.z+10))&&collision.occluded(eye,body,0,built))return true;
   const [q]=points;let n=0;
   for(const [x,y] of [[reach,0],[-reach,0],[0,reach],[0,-reach]]){
     const p={x:q.x+x,y:q.y+y,z:q.z};

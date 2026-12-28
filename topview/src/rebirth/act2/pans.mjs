@@ -8,7 +8,7 @@ import {createRunnels} from './upflow.mjs';
 const cell=.25,sm=(v,a,b)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t);};
 export function createPans(ctx,{pans,edgeOf}){
   const c=ctx.spatial?.collision,ground=(x,y)=>c?.support(x,y,Infinity,f=>f.surfaceId==='ground')?.z??ctx.land(x,y);
-  const rim={p:[],c:[],i:[]},sheet={p:[],d:[],i:[]},spills=[];
+  const rim={p:[],c:[],i:[]},sheet={p:[],d:[],b:[],i:[]},spills=[];
   const wave=(x,y)=>Math.sin(x*1.9+Math.sin(y*1.3)*2)*.5+Math.sin(y*2.7+x*.8)*.3+Math.sin(x*6.1-y*5.3)*.2;
   pans.forEach((row,own)=>{const [level,...rounds]=row;
     let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const [x,y,r] of rounds){x0=Math.min(x0,x-r);y0=Math.min(y0,y-r);x1=Math.max(x1,x+r);y1=Math.max(y1,y+r);}
@@ -20,7 +20,7 @@ export function createPans(ctx,{pans,edgeOf}){
     // The water, to the lip and under the foot of the next higher.
     const id=new Int32Array(nx*ny).fill(-1),vertex=q=>{if(id[q]>=0)return id[q];let x=x0+(q%nx)*cell,y=y0+((q/nx)|0)*cell;const e=d[q];
       if(e>-.05){const [a,b]=slope(d,x,y);x-=a*(e+.05);y-=b*(e+.05);}
-      id[q]=sheet.p.length/3;sheet.p.push(x,level+.014,y);sheet.d.push(Math.min(-Math.min(-.02,e),Math.max(.02,over[q]+.15)));return id[q];};
+      id[q]=sheet.p.length/3;sheet.p.push(x,level+.014,y);sheet.d.push(Math.min(-Math.min(-.02,e),Math.max(.02,over[q]+.15)));sheet.b.push(level-ground(x,y));return id[q];};
     if(!row.dry)for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const q=j*nx+i;for(const t of (i+j)&1?[[q,q+nx,q+1],[q+1,q+nx,q+nx+1]]:[[q,q+nx,q+nx+1],[q,q+nx+1,q+1]])
       if(t.some(v=>d[v]<-.05)&&t.every(v=>d[v]<cell*1.45)&&t.some(v=>over[v]>-.1))sheet.i.push(...t.map(vertex));}
     // Lines through a field where it is nought, a strip laid along each piece. The ends meet: both are worked out from the place alone.
@@ -53,9 +53,9 @@ export function createPans(ctx,{pans,edgeOf}){
   // Milk of lime: clear at the lip, green grey over the depth.
   const m=ctx.own(new THREE.MeshStandardMaterial({color:0xffffff,roughness:.16,metalness:0,transparent:true,depthWrite:false}));
   m.customProgramCacheKey=()=>'rebirth-pan-water';
-  m.onBeforeCompile=s=>{s.vertexShader='attribute float deep;varying float vDeep;varying vec2 vPan;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvDeep=deep;vPan=(modelMatrix*vec4(position,1.)).xz;');
-    s.fragmentShader='varying float vDeep;varying vec2 vPan;\n'+s.fragmentShader.replace('#include <map_fragment>','float bed=sin(vPan.x*2.3+sin(vPan.y*1.7)*1.6)*.5+sin(vPan.y*3.7-vPan.x*1.3+sin(vPan.x*2.9))*.32+sin(vPan.x*7.9+vPan.y*6.1)*.12;float dp=smoothstep(.0,1.25,vDeep+bed*.2*smoothstep(.05,.5,vDeep));diffuseColor=vec4(mix(vec3(.066,.098,.082),vec3(.013,.030,.030),dp),mix(.46,.95,sqrt(dp))*smoothstep(.0,.05,vDeep));').replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directSpecular*=.10;');};
-  const water=ctx.mesh(build(sheet,g=>g.setAttribute('deep',new THREE.Float32BufferAttribute(sheet.d,1))),m,{role:'none'});
+  m.onBeforeCompile=s=>{s.vertexShader='attribute float deep,bank;varying float vDeep,vBank;varying vec2 vPan;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvDeep=deep;vBank=bank;vPan=(modelMatrix*vec4(position,1.)).xz;');
+    s.fragmentShader='varying float vDeep,vBank;varying vec2 vPan;\n'+s.fragmentShader.replace('#include <map_fragment>','float bed=sin(vPan.x*2.3+sin(vPan.y*1.7)*1.6)*.5+sin(vPan.y*3.7-vPan.x*1.3+sin(vPan.x*2.9))*.32+sin(vPan.x*7.9+vPan.y*6.1)*.12;float shoal=vBank+bed*.07,in_=min(vDeep,max(0.,shoal)*4.);float dp=smoothstep(.0,1.25,in_+bed*.2*smoothstep(.05,.5,in_));diffuseColor=vec4(mix(vec3(.066,.098,.082),vec3(.013,.030,.030),dp),mix(.46,.95,sqrt(dp))*smoothstep(.0,.05,vDeep)*smoothstep(-.03,.13,shoal));').replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directSpecular*=.10;');};
+  const water=ctx.mesh(build(sheet,g=>{g.setAttribute('deep',new THREE.Float32BufferAttribute(sheet.d,1));g.setAttribute('bank',new THREE.Float32BufferAttribute(sheet.b,1));}),m,{role:'none'});
   water.name='pan water';water.renderOrder=3;water.castShadow=false;water.receiveShadow=true;water.raycast=()=>{};
   createRunnels(ctx,{lines:spills,lit:0x9db0b0,shade:0x1c2a28});
   return {lip,water};

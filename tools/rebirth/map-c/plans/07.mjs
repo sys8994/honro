@@ -168,7 +168,7 @@ export default function(){
   for(const line of BANKS)land.wall(line,{lift:1.9,soft:.55,reach:3.4,ragged:.6,clear:2.2});
   const housed=(x,y)=>Math.max(...YARDS.map(q=>within(q.poly,x,y)));
   for(const poly of FIELDS)land.terraces(poly,{rise:RISE,lip:.42,wander:.55,tilt:.03});
-  land.terraces(PLOT,{rise:.8,lip:1.8,wander:1.9,tilt:.05});
+  land.terraces(PLOT,{rise:.8,lip:1.4,wander:1.9,tilt:.05});
   land.level(GARDEN,x=>8.6+.3*(x-68),{soft:1.2,ragged:.2});
   const tilled=(x,y)=>Math.max(...FIELDS.map(p=>within(p,x,y)),within(PLOT,x,y),within(GARDEN,x,y));
   land.weather({swell:.75,rib:1.2,bed:1.1,hold:9,mask:(x,y)=>smooth(-Math.max(tilled(x,y),housed(x,y)),-.5,4)*(x>14&&x<92&&y>10&&y<100?.6:1)});

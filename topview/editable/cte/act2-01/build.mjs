@@ -169,7 +169,7 @@ k.touch((x,y,z)=>{if(x<41||x>62||y<25||y>38||z<8)return z;const a=nearest(hollow
 // And it goes down into the water over a few steps' breadth. Dropped within one cell its edge ran in teeth.
 k.ease((x,y,z)=>{if(x<41||x>63||y<25||y>39||z>9.2||z<6)return 0;const a=nearest(hollow,x,y);return a.side>0?smooth(a.d,1.2,2):0;});
 // Below the ford the bed goes down in broken steps, and the west bank of the lower water over a few cells.
-k.touch((x,y,z)=>{const t=((x-41.6)*-8.2+(y-73.4)*-4.6)/88.4,d=(-(x-41.6)*4.6+(y-73.4)*8.2)/9.4;if(t<.02||t>1.02||d<.5||d>4.4||z>4.5)return z;return Math.max(z,4.45-.85*(d-.5)+.8*(noise(x*.8,y*.8,71)-.5));});
+k.touch((x,y,z)=>{const t=((x-41.6)*-8.2+(y-73.4)*-4.6)/88.4,d=(-(x-41.6)*4.6+(y-73.4)*8.2)/9.4;if(t<.02||t>1.02||d<-.4||d>4.4||z>4.7)return z;return Math.max(z,4.71-1.25*Math.max(0,d-2.35)+.6*(noise(x*.8,y*.8,71)-.5)*smooth(d,2.4,3.2));});
 k.ease((x,y,z,{way})=>x>24&&x<33.6&&y>70.6&&y<80&&z<7?smooth(way,.2,1.2):0);
 // A trodden wet hollow over the falls, down to the brink.
 const mire=curve([[59.4,11.2,18.5],[58,13,18.1],[57.1,15.8,18.05],[56.6,18,18.1],[56.3,19.6,18.28],[56.1,21.4,18.24]],.5);

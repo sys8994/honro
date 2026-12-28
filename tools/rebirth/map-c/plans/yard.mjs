@@ -83,13 +83,9 @@ export function yard(){
     .clearing(-3.6,90.0,8.5,5.8,{firm:.3}).clearing(-4.4,41.2,21.8,5.8,{firm:.3});
   land.set((x,y,z)=>RIB(x,y,z,{way:land.at(x,y,land.trail)}));
   land.tread();
-  const {pond,nx}=land,level=(id)=>id==='mirror'||id==='fall-pool';
+  const {pond}=land,level=(id)=>id==='mirror'||id==='fall-pool';
   // The rim of still water is as high as the ground is there, not a step of its own: the edge follows the slope.
-  land.pond=o=>{const was=Float64Array.from(land.z);pond(o);if(!level(o.id))return land;const {z,pools}=land,wet=new Set(pools[o.id].cells.flatMap(([i,j])=>[0,1,nx,nx+1].map(q=>j*nx+i+q)).filter(k=>z[k]<o.level));
-    for(let k=0;k<was.length;k++)if(was[k]<z[k])z[k]=Math.max(was[k],o.level+.014);
-    // The line where they meet is drawn between the corners of the squares: ease the ground on both sides of it, each side staying what it is.
-    const brim=new Set([...wet].flatMap(k=>[-2,-1,0,1,2].flatMap(a=>[-2,-1,0,1,2].map(b=>k+a+b*nx))).filter(k=>Math.abs(z[k]-o.level)<.5));
-    for(let pass=0;pass<4;pass++){const src=Float64Array.from(z);for(const k of brim){let m=0;for(const [q,w] of [[-1,2],[1,2],[-nx,2],[nx,2],[-nx-1,1],[-nx+1,1],[nx-1,1],[nx+1,1]])m+=src[k+q]*w/12;const v=lerp(src[k],m,.6);z[k]=wet.has(k)?Math.min(v,o.level-.021):Math.max(v,o.level+.014);}}return land;};
+  land.pond=o=>{const was=Float64Array.from(land.z);pond(o);if(level(o.id))for(let k=0;k<was.length;k++)if(was[k]<land.z[k])land.z[k]=Math.max(was[k],o.level+.014);return land;};
   // The yard was swept level once. The water found it so, and lies in it no deeper than a shin.
   land.set((x,y,z)=>{
     const m=mere(x,y),r=Math.hypot(x-tx,y-ty)+(fbm(x*.5,y*.5,2,99)-.5)*1.2,ripple=(fbm(x*.35,y*.35,2,95)-.5)*.10;
@@ -110,6 +106,8 @@ export function yard(){
   land.shelf(sx,sy,3.0);for(const [a,b,r] of [[31.0,19.6,1.2],[77.9,34.9,.9],[29.4,35.6,.9],[82.6,31.0,1.1],[87.2,43.6,.9],[87.6,49.4,.9]])land.shelf(a,b,r);land.shelf(...GATE,3.2);
   land.ease();
   land.pond({id:'mirror',level:LEVEL,at:[57,54],flow:[0,0],reach:30});
+  // The round of stone in the east clearing lies level, in both chapters.
+  land.set((x,y,z)=>lerp(13.9,z,smooth(Math.hypot(x-79.8,y-33),1.6,2.3)));
   land.settle();
   const crags=()=>[
     // The cliffs that close the yard to the north.

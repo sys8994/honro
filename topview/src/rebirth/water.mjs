@@ -32,6 +32,8 @@ export function waterMaterial(falls=null,plunges=[],{shallow=[.016,.023,.020],de
       vRbFlow=vec4(waterVelocity,waterCurrent);vRbWater=vec4(max(terrainField.w,0.),waterShore,waterImpact,0.);vRbAt=(modelMatrix*vec4(position,1.)).xyz;vRbUp=mat3(modelMatrix)*normal;`);
     shader.fragmentShader=`uniform vec4 rbWind;${falls?'uniform vec4 rbFall;uniform float rbFoot;':'uniform float rbMirror,rbOpen;uniform vec3 rbShallow,rbDeep;uniform vec4 rbPlunges['+feet+'];'}varying vec4 vRbFlow;varying vec4 vRbWater;varying vec3 vRbAt,vRbUp;${glass?`uniform sampler2D rbGlass;uniform mat4 rbGlassAt;uniform float rbGlassLevel;uniform vec4 rbRings[${glass.rbRings.value.length}];`:''}
       ${waterNoiseGlsl}
+      // Threads of a fall, read along one axis of the world: a direction taken from each face would shear them far from the origin.
+      float rbThreads(float u,float fall){return waterNoise(vec2(u*8.3,fall*.42))*.30+waterNoise(vec2(u*23.,fall*.9))*.40+waterNoise(vec2(u*51.,fall*2.2))*.30;}
       float rbWave(vec2 p){return waterNoise(p)*.66+waterNoise(p*2.7+7.7)*.34;}
       // Height of a patch that travels with the current; two phases hide its reset.
       float rbRipple(vec2 at,vec2 velocity,float t){
@@ -135,10 +137,9 @@ const foam=falls=>`
   rbFoam=max(rbFoam,smoothstep(.70-.42*rbHit,.84-.36*rbHit,churn)*smoothstep(.04,.45,rbHit)*.9);
   // A step in the bed: the film breaks into falling threads.
   if(rbSteep>.01){
-    vec2 across=normalize(vec2(-rbFace.z,rbFace.x)+1e-4);
-    float u=dot(vRbAt.xz,across),fall=vRbAt.y*1.35+rbT*2.6;
-    float threads=waterNoise(vec2(u*8.3,fall*.42))*.30+waterNoise(vec2(u*23.,fall*.9))*.40+waterNoise(vec2(u*51.,fall*2.2))*.30;
-    rbFoam=mix(rbFoam,smoothstep(.50,.70,threads)*.78,rbSteep);
+    float turned=smoothstep(.35,.65,rbFace.x*rbFace.x/(dot(rbFace.xz,rbFace.xz)+1e-5)),fall=vRbAt.y*1.35+rbT*2.6;
+    float threads=mix(rbThreads(vRbAt.x,fall),rbThreads(vRbAt.z,fall),turned);
+    rbFoam=mix(rbFoam,smoothstep(.40,.62,threads)*.80,rbSteep);
   }
   // Clear over the stones, tea-dark in the pools.
   // Even where it is calm, drawn-out threads of froth show which way it goes.
@@ -155,7 +156,7 @@ ${falls?'':`  // Near the eye froth is a mesh of bubbles, not a white patch.
   float rbEdge=smoothstep(0.,.10,rbShore+rbDepth*1.8)*(1.-rbOwn);
 ${falls?'':`  // A running film is thin at its sides and tears there; only standing water lies full against its bank.
   {float film=smoothstep(.22,.55,rbSpeed),torn=waterNoise(vRbAt.xz*3.7+vec2(vRbAt.y*2.1,-rbT*.5))*.7+waterNoise(vRbAt.xz*11.+vec2(rbT*.9,vRbAt.y*5.))*.3;
-   float side=smoothstep(.0,.14,rbShore-torn*mix(.26,.12,rbSteep));rbEdge*=mix(1.,side,film);rbFoam*=mix(1.,smoothstep(.05,.40,rbShore-torn*.2),film*.8*(1.-rbSteep));
+   float side=smoothstep(.0,.14,rbShore-torn*mix(.12,.05,rbSteep));rbEdge*=mix(1.,side,film);rbFoam*=mix(1.,smoothstep(.05,.40,rbShore-torn*.2),film*.8*(1.-rbSteep));
    diffuseColor.rgb=mix(body,vec3(.30,.335,.34),rbFoam);}`}
   diffuseColor.a=max(mix(.42,.96,clear)*(1.-.62*rbSteep),rbFoam*.86)*rbEdge;`;
 // Still water under the ground: black where it is deep, and every lamp on the
@@ -176,6 +177,8 @@ export function caveWater({deep=[.0035,.0085,.0095],shallow=[.0085,.021,.022],cl
       vRbFlow=vec4(waterVelocity,waterCurrent);vRbWater=vec4(max(terrainField.w,0.),waterShore,waterImpact,0.);vRbAt=(modelMatrix*vec4(position,1.)).xyz;vRbUp=mat3(modelMatrix)*normal;`);
     shader.fragmentShader=`uniform vec4 rbWind;uniform vec3 rbDeep,rbShallow,rbStill,rbSkyDeep,rbSkyShallow;uniform vec4 rbSkyPool;varying vec4 vRbFlow;varying vec4 vRbWater;varying vec3 vRbAt,vRbUp;
       ${waterNoiseGlsl}
+      // Threads of a fall, read along one axis of the world: a direction taken from each face would shear them far from the origin.
+      float rbThreads(float u,float fall){return waterNoise(vec2(u*8.3,fall*.42))*.30+waterNoise(vec2(u*23.,fall*.9))*.40+waterNoise(vec2(u*51.,fall*2.2))*.30;}
       float rbWave(vec2 p){return waterNoise(p)*.62+waterNoise(p*2.31+7.7)*.38;}
       float rbRipple(vec2 at,vec2 velocity,float t){
         const float span=2.2;
@@ -195,12 +198,12 @@ export function caveWater({deep=[.0035,.0085,.0095],shallow=[.0085,.021,.022],cl
         // A step in its bed: threads, and an edge that tears.
         ${faceOf}float rbSteep=1.-smoothstep(.70,.96,abs(rbFace.y));
         if(rbSteep>.01){
-          vec2 across=normalize(vec2(-rbFace.z,rbFace.x)+1e-4);float u=dot(vRbAt.xz,across),fall=vRbAt.y*1.35+rbT*2.6;
-          float threads=waterNoise(vec2(u*8.3,fall*.42))*.30+waterNoise(vec2(u*23.,fall*.9))*.40+waterNoise(vec2(u*51.,fall*2.2))*.30;
-          rbFoam=mix(rbFoam,smoothstep(.50,.70,threads)*.78,rbSteep);
+          float turned=smoothstep(.35,.65,rbFace.x*rbFace.x/(dot(rbFace.xz,rbFace.xz)+1e-5)),fall=vRbAt.y*1.35+rbT*2.6;
+          float threads=mix(rbThreads(vRbAt.x,fall),rbThreads(vRbAt.z,fall),turned);
+          rbFoam=mix(rbFoam,smoothstep(.40,.62,threads)*.80,rbSteep);
         }
-        float rbTorn=max(rbSteep,smoothstep(.12,.45,rbRough));rbFoam*=mix(1.,smoothstep(.0,.55,rbShore+(lace-.5)*.5),rbTorn);
-        float rbEdge=smoothstep(0.,mix(.10,.50,rbTorn),rbShore+rbDepth*mix(.6,0.,rbTorn));
+        float rbTorn=max(rbSteep,smoothstep(.12,.45,rbRough));rbFoam*=mix(1.,smoothstep(.0,.40,rbShore+(lace-.4)*.5),rbTorn);
+        float rbEdge=smoothstep(0.,mix(.10,.34,rbTorn),rbShore+rbDepth*mix(.6,0.,rbTorn));
         float clear=1.-exp(-rbDepth*2.6*rbStill.x);
         float rbSky=clamp((rbSkyPool.z-distance(vRbAt.xz,rbSkyPool.xy))*rbSkyPool.w,0.,1.);
         diffuseColor.rgb=mix(mix(mix(rbShallow,rbSkyShallow,rbSky),mix(rbDeep,rbSkyDeep,rbSky),smoothstep(.0,mix(1.6,.62,rbSky),rbDepth*rbStill.x)),mix(vec3(.46,.52,.52),vec3(.80),rbSky),rbFoam);
