@@ -154,7 +154,7 @@ k.prop('gallery-e','act3-burnt-house',[91.4,43.2],{yaw:270});
 wallrun(k,'front-wall',[[43.4,94.8],[60.8,94.8]],{kind:'long'});wallrun(k,'front-wall-e',[[71.2,94.8],[89.4,94.8]],{kind:'long'});
 wallrun(k,'court-w',[[43.4,94.6],[43.2,82]],{kind:'yard'});
 wallrun(k,'court-e',[[89.4,94.6],[89.6,76.6]],{kind:'yard',gaps:[[89.6,87.4,3.2],[89.6,79,4.6]]});
-wallrun(k,'upper-w',[[51,61.9],[60,61.9]],{kind:'yard'});wallrun(k,'upper-e',[[71.6,63.1],[77.4,63.1]],{kind:'yard',part:'step'});wallrun(k,'upper-e4',[[77.4,63.1],[80.3,63.1]],{assets:[['act3-yard-wall-fallen'],3],part:'step'});wallrun(k,'upper-e2',[[92.8,62],[92.6,55.4]],{kind:'yard'});wallrun(k,'upper-e3',[[92.4,48.4],[92.2,48]],{kind:'yard'});
+wallrun(k,'upper-w',[[51,61.9],[60,61.9]],{kind:'yard'});wallrun(k,'upper-e',[[71.6,63.1],[77.4,63.1]],{kind:'yard',part:'step'});wallrun(k,'upper-e4',[[77.4,63.1],[80.3,63.1]],{assets:['act3-yard-wall-fallen'],part:'step'});wallrun(k,'upper-e2',[[92.8,62],[92.6,55.4]],{kind:'yard'});wallrun(k,'upper-e3',[[92.4,48.4],[92.2,48]],{kind:'yard'});
 wallrun(k,'rock-wall',[[44.6,57.4],[41,55.2]],{kind:'yard'});
 for(let i=0;i<5;i++)lay('flags-a'+i,'act3-paving',66,90.4-i*4.3,MID,0);for(let i=0;i<4;i++)lay('flags-c'+i,'act3-paving',66,57.4-i*4.3,MAIN,0);for(const s of [-1,0,1])lay('flags-e'+s,'act3-paving',66+s*6.2,31.2,HALL,0);
 for(const [i,[x,y,yaw,w,d]] of [[59.7,49.6,2,1,1],[72.6,51.4,-1,1.1,1.25],[53.8,48.4,-4,.86,.7],[78.6,48.6,3,.8,.8],[47.4,50.6,5,1,.5],[85.6,50.8,-3,1,.5],[59.8,78.6,-2,1,1.1],[72.4,77.6,2,1,.8],[58.4,82.4,6,.9,.5],[53,79.6,-8,.6,.5],[48.4,79.4,3,.9,.5],[79,75.2,1,1.1,.5],[42.6,43,90,.9,.7]].entries())lay('flags-b'+i,'act3-paving',x,y,x<44?MAIN+.3:y>64?MID:MAIN,yaw,{axes:[w,1,d]});

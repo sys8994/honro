@@ -2717,9 +2717,7 @@
     },
     {
       "airborne": true,
-      "asset": [
-        "act3-yard-wall-fallen"
-      ],
+      "asset": "act3-yard-wall-fallen",
       "floor": true,
       "id": "upper-e4-0",
       "kind": "doodad",

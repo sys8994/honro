@@ -108,6 +108,7 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
       return k;},
     paint(f){painters.push(f);return k;},
     prop(id,asset,at,{yaw=0,face,scale=1,axes,tint,on='ground',pad=true,state,...o}={}){
+      if(typeof asset!=='string')throw Error(`${id}: ${JSON.stringify(asset)} is no name of an asset`);
       if(!doodads[asset]){missing.push(`${asset} (${id})`);return k;}
       const {r,mount}=sizeOf(asset,doodads);if(mount)throw Error(id+': 벽과 천장에 다는 것은 mount()로 놓으세요.');
       const rotation=round(face?Math.atan2(face[0]-at[0],face[1]-at[1]):yaw*Math.PI/180);
