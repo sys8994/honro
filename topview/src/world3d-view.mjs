@@ -720,18 +720,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         const first=renderer.info.programs.length;
         const loading=!batch&&(slot.state==='restoring'||globalThis.HonroApp?.sceneEntry);
         const textures=loading&&rebirth?new Set():null;
-        const queue=textures&&(({material:m})=>{
-          for(const map of [m.map,m.normalMap,m.roughnessMap])if(map?.image?.width>=1024)textures.add(map);
-        });
-        const materials=batch?.materials??this.compileField(draws,queue);
+        const materials=batch?.materials??this.compileField(draws,textures);
         if(loading){
-          // Upload large nearby atlases while the driver is linking, so the
-          // first orbit need not synchronously upload a row of 2K textures.
-          if(textures)props.traverseVisible(o=>{
-            if(!o.isInstancedMesh||!o.layers.test(camera.layers)||!o.boundingBox||
-              o.boundingBox.distanceToPoint(camera.position)>32)return;
-            queue(o);
-          });
           const linking=pendingLinks(renderer,first,textures);
           if(linking?.()){
             this.fieldBatch={materials,draws,generation:slot.generation,linking};
@@ -745,7 +735,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.preparedGeneration=slot.generation;
       this.selectionChanged=false;
     }
-    compileField(draws,queue){
+    compileField(draws,textures){
       // The aim camera can expose more of the deployed cast and current
       // terrain. Compile LOD variants without allocating extra batches.
       const visible=new THREE.Group();
@@ -755,7 +745,14 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       world.traverseVisible(o=>{
         if(o.material&&o.layers.test(camera.layers)&&!o.isSkinnedMesh)visible.children.push(o);
       });
-      rebirth?.prepareScenery(visible,queue);
+      rebirth?.prepareScenery(visible);
+      // Low sight lines reach beyond the opening frustum. Spread uploads
+      // of the same instanced materials over the shader linking frames.
+      if(textures)for(const o of visible.children)if(o.isInstancedMesh){
+        const m=o.material;
+        for(const map of [m.map,m.normalMap,m.roughnessMap,m.aoMap,m.metalnessMap,m.emissiveMap])
+          if(map?.image?.width>=256)textures.add(map);
+      }
       return renderer.compile(visible,camera,world);
     }
     prepareFieldMaterials(draws,materials){
