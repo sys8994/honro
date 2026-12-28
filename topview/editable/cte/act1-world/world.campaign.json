@@ -1,0 +1,13 @@
+{
+ "schemaVersion": 1,
+ "stage": 11,
+ "mapId": "act1-openworld",
+ "anchors": {},
+ "placements": {
+  "p-archer": "start"
+ },
+ "actorSites": {},
+ "spawnSites": {},
+ "waveSites": {},
+ "triggerRadii": {}
+}

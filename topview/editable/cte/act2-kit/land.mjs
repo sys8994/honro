@@ -161,6 +161,8 @@ export function sculpt(plan){
     each([px,py,px,py],r+1.8,(x,y,k)=>{const d=Math.hypot(x-px,y-py);if(d>r+1.7)return;near.push([k,d]);if(d<=r+cell*.4){sum+=z[k];c++;}});
     if(c)for(const [k,d] of near)z[k]=lerp(sum/c,z[k],smooth(d,r+cell*.5,r+1.7));
   }
+  // Ground that was made elsewhere is laid in here: before the water, after the ways.
+  for(const lay of plan.lays??[])lay({z,way,tread,n,nx,ny,X,Y,cell,w,h,ox,oy,trails,shelves});
   // Water cuts.
   const wet=new Float64Array(n).fill(60);
   const streams=plan.streams.map(s=>({...s,line:curve(s.points,.7)}));
@@ -177,7 +179,7 @@ export function sculpt(plan){
     for(let k=0;k<n;k++){
       const x=X(k%nx),y=Y((k/nx)|0),d=p.edge(x,y);wet[k]=Math.min(wet[k],d);
       if(d<0)z[k]=Math.min(z[k],p.level-p.depth*smooth(-d,-.2,p.shore)+(d>-.8?.04:0));
-      else if(d<2.4)z[k]=Math.max(z[k],p.level+.12+.1*d);
+      else if(d<2.4&&!(p.joins&&z[k]<p.level))z[k]=Math.max(z[k],p.level+.12+.1*d);
     }
   }
   // The deep: walls that go on falling out of sight.

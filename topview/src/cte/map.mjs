@@ -123,7 +123,7 @@ export function validateCteBounds(source) {
 export function cteTerrainTopology(source,{ignoreOverrides=false}={}) {
   const {grid, terrain} = source;
   const {width:w,height:h,cellMeters:step,origin} = grid ?? {};
-  check(Number.isInteger(w) && Number.isInteger(h) && w>0 && h>0 && w*h<=65536
+  check(Number.isInteger(w) && Number.isInteger(h) && w>0 && h>0 && w*h<=(source.world?1048576:65536)
     && finite(step) && step>=.4 && step<=8 && pair(origin) && origin.every(v=>Math.abs(v)<=1e6),
     'grid', 'invalid dimensions, origin or cell size');
   check(typeof terrain?.surfaceId === 'string' && terrain.surfaceId, 'terrain.surfaceId', 'required');
@@ -1151,7 +1151,7 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache,adaptiveSta
   check(source.fences===undefined||Array.isArray(source.fences),'fences','expected an array');
   check([water,structures,entities,locations].every(Array.isArray),'source','water, structures, entities and locations must be arrays');
   const bodies=source.terrainBodies??[],volumes=cteVolumeRegions(source);
-  check(Array.isArray(bodies)&&bodies.length<=32,'terrainBodies','expected at most 32 independent terrain bodies');
+  check(Array.isArray(bodies)&&bodies.length<=(source.world?.bodies??32),'terrainBodies','expected at most 32 independent terrain bodies');
   check(volumes.length<=16&&volumes.every(r=>r&&Array.isArray(r.cells)&&r.cells.length===4&&r.cells.every(Number.isInteger)),
     'terrain.volumeSculpt','expected at most 16 bounded local regions');
   if(volumes.length||bodies.length)check(structures.every(s=>['bridge','ramp','stairs'].includes(s.kind)&&pair(s.start)&&pair(s.end)),
@@ -1312,7 +1312,7 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache,adaptiveSta
     const faces=priorBodies?.get(key)??meshTerrainBody(body,{referenceGridForTests});
     editor?.bodies.set(key,faces);
     const macro=['island','cavern'].includes(body.base?.shape);
-    if(macro){macroFaces+=faces.length;check(macroFaces<=220000,body.id,'macro terrain triangle budget exceeded; reduce density or size');}
+    if(macro){macroFaces+=faces.length;check(macroFaces<=(source.world?.faces??220000),body.id,'macro terrain triangle budget exceeded; reduce density or size');}
     check(body.embed===undefined||body.embed===true,body.id,'embed must be true or omitted');
     check(body.scenic===undefined||body.scenic===true&&!body.embed,body.id,'scenic must be true (and not embedded) or omitted');
     // A cave roof: drawn, solid to shots and bodies, and nothing ever stands on it.

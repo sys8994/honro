@@ -31,7 +31,15 @@ export function planter({plan,land,doodads,onRock,rects}){
       wall:cave===null?99:-cave,roofed:plan.caves.some(c=>Number.isFinite(c.ceiling?.(x,y)??Infinity)),
       inside:x>px0&&x<px1&&y>py0&&y<py1};
   };
-  const free=(x,y,r)=>taken.every(([a,b,c])=>Math.hypot(x-a,y-b)>c+r)&&rects.every(q=>x<q.x-r||y<q.y-r||x>q.x+q.width+r||y>q.y+q.height+r);
+  // On a big map only what stands near is asked.
+  const near=new Map(),wide=8;let filed=0,most=0;
+  const crowd=(x,y,r)=>{
+    for(;filed<taken.length;filed++){const t=taken[filed],key=Math.floor(t[0]/wide)+','+Math.floor(t[1]/wide);(near.get(key)??near.set(key,[]).get(key)).push(t);most=Math.max(most,t[2]);}
+    const n=Math.ceil((most+r)/wide),i=Math.floor(x/wide),j=Math.floor(y/wide);
+    for(let b=-n;b<=n;b++)for(let a=-n;a<=n;a++)for(const [p,q,c] of near.get((i+a)+','+(j+b))??[])if(Math.hypot(x-p,y-q)<=c+r)return true;
+    return false;
+  };
+  const free=(x,y,r)=>!crowd(x,y,r)&&rects.every(q=>x<q.x-r||y<q.y-r||x>q.x+q.width+r||y>q.y+q.height+r);
   const pose=(asset,x,y,scale,s)=>{
     if(pines.test(asset))return {slopeAdapt:true,trunkExtension:round(1.6+hash(s,3)*1.2),variation:{version:1,seed:s,strength:.49,profile:'red-pine',parameters:{bend:round(hash(s,11)*2-1),crown:round(hash(s,12)*2-1),spread:round(hash(s,13)*2-1),tint:round(hash(s,14)*2-1)}}};
     const t=(land.slopeAt(x,y)-10)/22;

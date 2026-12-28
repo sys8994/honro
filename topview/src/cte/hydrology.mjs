@@ -1,7 +1,10 @@
 import {area, edgeAt, faceAt, refAt, referenceIndex, seedIndex, segmentRange, waterCells, waterHalfRefs, wetPolygon} from './water.mjs';
 import {collectWaterShore,polishFlowBoundary} from './flow-boundary.mjs';
 
-const EPS=1e-7, MIN_DROP=.12, MAX_POOL_FACES=4096, MAX_BASINS=32, MAX_TRACE=16384;
+const EPS=1e-7, MIN_DROP=.12;
+// A map made of many chapters (`source.world`) holds as many waters as they do together.
+let MAX_POOL_FACES=4096, MAX_BASINS=32, MAX_TRACE=16384;
+const allow=world=>{[MAX_POOL_FACES,MAX_BASINS,MAX_TRACE]=world?[200000,96,400000]:[4096,32,16384];};
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1];
 const cross=(a,b)=>a[0]*b[1]-a[1]*b[0];
@@ -171,7 +174,7 @@ function wetMembership(geometry,graph,row,start,anchor,anchors,owners,report,dra
         continue;
       }
       if(visited.has(next)||spill||edge.cliff||next<0||draining?.has(next)||
-        !enabled&&!anchor.has(next)||!wetPolygon(faceAt(geometry,next),row.level).length)continue;
+        (!enabled||row.bounded)&&!anchor.has(next)||!wetPolygon(faceAt(geometry,next),row.level).length)continue; // bounded: its shore was settled on the map it came from
       distance.set(next,anchor.has(next)?0:distance.get(index)+1);
       visited.add(next);queue.push(next);
     }
@@ -456,6 +459,7 @@ function defaultResult(water=[]) {
 /** Pure compile-time routing. Authoring rows retain their IDs and W. Only
  * the explicit apply action materializes newly proposed receiver basins. */
 export function resolveHydrology(source,geometry) {
+  allow(source.world);
   if(!autoHydrology(source)||!source.water?.length)return defaultResult(source.water);
   const graph=buildGraph(geometry),result=defaultResult(),anchors=new Map(),owners=new Map();
   const reported=new Set(),occupiedIds=new Set([source.terrain.surfaceId,...geometry.edges.keys(),

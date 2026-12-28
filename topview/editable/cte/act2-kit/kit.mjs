@@ -21,7 +21,7 @@ const {round,lerp,smooth,hash,seedOf,fbm,nearest,curve}=form;
 const bridgeWidth={timber:2.8,seop:2.2,granite:3.1,'cave-timber':3.1,'cave-stone':3,'cave-slab':1.9,'cave-platform':2.2};
 export const bodyRadius={hound:.2844,stag:.3378,boar:.3644,crow:.2933};
 
-export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed=20261225+stage,cave=false,environment={},mapId,out,campaign:extra={}}){
+export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed=20261225+stage,cave=false,environment={},mapId,out,campaign:extra={},world=null}){
   const act=Math.ceil(stage/10),name=`act${act}-`+String(stage-(act-1)*10).padStart(2,'0');
   mapId??=name+'-g'+act;out??=path.join(root,'topview/editable/cte',name,'final.hmap.json');
   const grid={width:Math.round(sx/cell),height:Math.round(sy/cell),cellMeters:cell,origin};
@@ -29,6 +29,9 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
   const doodads=JSON.parse(fs.readFileSync(path.join(root,'topview/editable/terrain/doodads.json')));
   const plan={seed,play,grid:{...grid,cell},masses:[],trails:[],shelves:[],forms:[],caves:[],chasms:[],streams:[],pools:[],ponds:[],
     galleries:[],tunnels:[],bridges:[],pads:[],mounds:[],touches:[],calm:[],grain:cave?{relief:0,broken:1,swell:.9,rib:1.5,bed:.8,layer:2.4,dip:[.05,.03]}:{relief:8,swell:3.2,rib:1.25,bed:.62,layer:3.1,dip:[.03,.02]}};
+  // `world`: one map made of many. {bodies: how many rocks it may hold}.
+  if(world)plan.world=world;
+  const stamped={bodies:[],entities:[],water:[],structures:[],fences:[],locations:[]};let volumes=null;
   const crags=[],autoCrags=[],walls=[],reefs=[],raw=[],props=[],wild=[],hangs=[],locations=[],routes=[],painters=[],structures=[],missing=[],stood=[],fences=[];
   const story={anchors:{},actorSites:{},spawnSites:{},placements:{},triggerRadii:{},veils:[],bends:[],rest:null};
   let land;
@@ -81,6 +84,10 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
     reefs(id,o={}){reefs.push({id,...o});return k;},
     outcrops(o={}){autoCrags.push(o);return k;},
     body(b){raw.push(b);return k;},
+    /** Ground made elsewhere: f({z,way,tread,…}) writes heights straight into the field. */
+    lay(f){dirty();(plan.lays??=[]).push(f);return k;},
+    /** Finished parts of another map, already moved to where they belong. Nothing here is eased, thinned or checked again. */
+    stamp(rows){for(const [key,list] of Object.entries(rows))if(key==='volumes')(volumes??=[]).push(...list);else stamped[key].push(...list);return k;},
     /** Last word on every height: (x,y,z,{way,wet,deep}) -> z. */
     touch(f){dirty();plan.touches.push(f);return k;},
     paint(f){painters.push(f);return k;},
@@ -141,10 +148,11 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
 
   const point=at=>typeof at==='string'?point(story.anchors[at]??story.actorSites[at]??story.spawnSites[at]):!at||Array.isArray(at)?at:point(at.at);
   function materials(){
+    if(world)for(const t of land.trails){const xs=t.line.map(p=>p[0]),ys=t.line.map(p=>p[1]);t.box=[Math.min(...xs)-6,Math.min(...ys)-6,Math.max(...xs)+6,Math.max(...ys)+6];}
     const {w,h,ox,oy}=land,terrain={surfaceId:'ground',surfaceSeed:seed%2**31,heights:Array.from(land.z),materials:Array(w*h).fill('grass'),voidMask:land.voids,cliffEdges:[],splitVertices:[]};
     for(let j=0;j<h;j++)for(let i=0;i<w;i++){
       const x=ox+(i+.5)*cell,y=oy+(j+.5)*cell,slope=land.slopeAt(x,y),way=land.sample(land.way,x,y),wet=land.sample(land.wet,x,y),n=fbm(x*.2,y*.2,3,seed+77)-.5;
-      let core=99,half=1.7,paved=false;for(const t of land.trails){const q=nearest(t.line,x,y);if(q.d<core){core=q.d;half=q.row[3];paved=!!t.paved;}}
+      let core=99,half=1.7,paved=false;if(!world||way<3)for(const t of land.trails){if(t.box&&(x<t.box[0]||y<t.box[1]||x>t.box[2]||y>t.box[3]))continue;const q=nearest(t.line,x,y);if(q.d<core){core=q.d;half=q.row[3];paved=!!t.paved;}}
       const inside=land.cave&&land.sample(land.room,x,y)<4,joint=plan.galleries.some(g=>g.edge(x,y)<1.2);
       let m;
       if(inside||cave&&!plan.open)m=slope+n*10>40||way>3.4+n*8?'limestone-dry':'cave-sediment';
@@ -179,7 +187,9 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
     fences.splice(0,Infinity,...fences.filter(f=>!f.drop));
     let map={schemaVersion:1,mapId,grid,playBounds:play,environment:environmentRow,waterPolicy:'depth',
       hydrology:{mode:'auto',autoBasins:false,flowVersion:2,limitFlowHead:true},
-      terrain:materials(),terrainBodies:[],water:[],structures,...(fences.length&&{fences}),entities:fixed,locations,campaign:{stage,mode:'campaign'}};
+      terrain:materials(),terrainBodies:[],water:[...stamped.water],structures:[...structures,...stamped.structures],...((fences.length||stamped.fences.length)&&{fences:[...fences,...stamped.fences]}),entities:fixed,locations:[...locations,...stamped.locations],campaign:{stage,mode:'campaign'},...(world&&{world})};
+    fixed.push(...stamped.entities);
+    if(volumes)map.terrain.volumeSculpt=volumes.length===1?volumes[0]:volumes;
     for(const p of plan.pools)map.water.push({id:p.id,level:p.level,flow:p.flow,seed:{x:p.at[0],y:p.at[1]},cells:land.pools[p.id]});
     for(const p of plan.ponds){
       // The flood starts from the deepest place under the pond.
@@ -203,9 +213,10 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
     const shells=[...plan.caves.filter(c=>c.roof).flatMap(c=>roofOf(c,land,seed,plan,guard)),...plan.galleries.map(g=>galleryOf(g,land,seed)),...plan.tunnels.map(t=>tunnelOf(t,land,seed,guard))];
     const made=walls.map(o=>cliffsOf(o,land,soft,held,seed,log));plan.fallen=made.flatMap(m=>m.rocks);plan.feet=made.flatMap(m=>m.feet);
     const solid=ease(shells.concat(raw,made.flatMap(m=>m.bodies),reefs.flatMap(o=>{const parts=reefsOf(o,land,held,seed);if(!parts.length)log(`! ${o.id}: 드러날 바닥이 없습니다.`);return parts.length?[skin(o.id,parts,{})]:[];})),held,land,log),loose=ease(rows.map(c=>cragOf(c,land)),soft,land,log);
-    map.terrainBodies=[...solid.bodies,...loose.bodies];
-    if(map.terrainBodies.length>32)throw Error(`바위 몸체 ${map.terrainBodies.length}개. 32개까지입니다.`);
-    const onRock=(x,y,r)=>solid.onRock(x,y,r)||loose.onRock(x,y,r);
+    const brought=stamped.bodies.length?ease(stamped.bodies.map(({settle,...b})=>b),held,land,log):{bodies:[],onRock:()=>false};
+    map.terrainBodies=[...brought.bodies,...solid.bodies,...loose.bodies];
+    if(map.terrainBodies.length>(world?.bodies??32))throw Error(`바위 몸체 ${map.terrainBodies.length}개. 32개까지입니다.`);
+    const onRock=(x,y,r)=>solid.onRock(x,y,r)||loose.onRock(x,y,r)||brought.onRock(x,y,r);
     lap(`바위 ${map.terrainBodies.length}`);
     const field=planter({plan,land,doodads,onRock,rects:locations.map(l=>l.rect)});
     for(const p of props)field.taken.push([p.x,p.y,p.reach]);
@@ -213,7 +224,7 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
     for(const t of plan.trails)for(const p of curve(t.points,1))field.taken.push([p[0],p[1],.9]);
     for(const run of wild)run(field);
     map.entities=[...fixed,...field.out];
-    const authored=new Set(fixed.map(e=>e.id));let packet,dropped=0;const reasons={};
+    const authored=new Set(fixed.map(e=>e.id));if(world)for(const e of stamped.entities)authored.delete(e.id);let packet,dropped=0;const reasons={};
     for(let pass=0;pass<5;pass++){
       packet=buildCtePacket(map,doodads,{draft:true});
       for(const d of packet.diagnostics??[])if(!authored.has(d.id)&&d.kind!=='hydrology'){const why=String(d.message).replace(d.id+': ','').replace(/[\d.(),-]+/g,'').slice(0,70);reasons[why]=(reasons[why]??0)+1;}
