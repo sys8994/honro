@@ -93,7 +93,7 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
     /** Rock that is made last, when it is known where people walk: (height,{clear(x,y,r),guard(x,y)}) -> bodies. */
     rock(f){late.push(f);return k;},
     /** landform/relief.mjs as rock of this chapter: posts of basalt, cores of granite, a hole through rock, a brow over a ledge. Ways, water and set places keep free of them. */
-    columns(id,o){return k.rock((h,c)=>columns(id,h,{...o,clear:(x,y)=>c.clear(x,y,(o.size??1.5)*.6)}));},
+    columns(id,o){return k.rock((h,c)=>columns(id,h,{...o,clear:(x,y)=>c.clear(x,y,(o.size??1.5)*.6)&&(o.clear?.(x,y)??true)}));},
     corestones(id,o){return k.rock((h,c)=>corestones(id,h,{...o,clear:(x,y,r)=>c.clear(x,y,r*1.5)&&(o.clear?.(x,y,r)??true)}));},
     arch(id,o){return k.rock((h,c)=>arch(id,h,{...o,guard:c.guard}));},
     shelter(id,o){return k.rock((h,c)=>shelter(id,h,{...o,guard:c.guard}));},

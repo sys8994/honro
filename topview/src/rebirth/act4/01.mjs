@@ -24,6 +24,7 @@ export default {
     glass=createGlasswort(ctx,{beds:GLASSWORT,between:[.42,1.5],seed:31});
     herons=createHerons(HERONS,ctx.ground);ctx.group.add(herons.group);clock=ctx.time;
   },
+  begin(){herons?.settle();},
   update(ctx){
     ctx.sea?.update();far?.update();birds?.update();
     const engine=ctx.app?.engine,dt=Math.min(.1,Math.max(0,ctx.time-clock));clock=ctx.time;
