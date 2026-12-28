@@ -29,8 +29,8 @@ export class FramePacer {
     if(!quiet||this.input!==input||force)this.quietSince=undefined;
     this.input=input;
     const still=quiet&&!force?now-(this.quietSince??=now):0;
-    const asleep=this.settings.idle&&still>=2500;
-    const fps=asleep?20:Math.min(this.settings.fps||Infinity,ceiling||Infinity);
+    const held=ceiling>0&&ceiling<20,asleep=held||this.settings.idle&&still>=2500;
+    const fps=asleep&&!held?20:Math.min(this.settings.fps||Infinity,ceiling||Infinity);
     const period=1000/fps;
     if(period!==this.period){
       // An input or a scripted transition wakes on this very callback.
@@ -39,6 +39,13 @@ export class FramePacer {
     }
     this.sleeping=asleep;
     return force||!period||!(now+.5<this.next);
+  }
+  // The app loop asks before any other work. A refresh that will not be drawn
+  // costs nothing then: the next drawn one advances by the whole interval.
+  // Whoever is held longer than a frame (asleep, or behind a menu) wakes on input.
+  early(now){
+    return !!this.period&&this.next!==undefined&&this.visibility===visibility&&
+      now>=this.last&&now-this.last<=250&&now+.5<this.next&&!(this.sleeping&&this.input!==input);
   }
   presented(now){
     this.last=now;
@@ -59,10 +66,19 @@ export function quietBattle(scene,app,b,now){
     clock.pose={cx,cy,focusHeight,viewYaw,viewPitch,zoomLevel};
     return false;
   }
+  // Held aim rests as well, once its lens has come to a stop. `artilleryDisplay`
+  // is the lens last shown; a breathing hand moves it by less than this.
+  const shown=scene.artilleryDisplay,aiming=!!scene.aimMode?.()||!!scene.directView?.()||!!scene.artilleryView;
+  if(aiming){
+    const held=clock.lens;
+    const still=!!shown&&!!held&&held.position.distanceToSquared(shown.position)<1e-4&&
+      held.rotation.angleTo(shown.rotation)<.002&&Math.abs(held.fov-shown.fov)<.01;
+    if(shown&&!still)clock.lens={position:shown.position.clone(),rotation:shown.rotation.clone(),fov:shown.fov};
+    if(!still)return false;
+  }
   return b.side===0&&b.phase==='aim'&&app.canInput()&&!app.done&&!app.dialogue&&!app.sceneEntry&&
     !app.charging&&!app.keys?.size&&!app.spacePress&&!app.firePointer&&
-    !scene.aimMode?.()&&!scene.directView?.()&&!scene.shakeInput?.()&&
-    !scene.artilleryView&&!scene.artilleryTransition&&!scene.artilleryAttack&&!scene.pendingLaunch&&
+    !scene.shakeInput?.()&&!scene.artilleryTransition&&!scene.artilleryAttack&&!scene.pendingLaunch&&
     !scene.cutscene&&!scene.storyFrame&&!scene.storyTween&&!scene.storyFrozen&&!scene.goalFocus&&
     !scene.priorityCamera&&!scene.editorView&&!scene.groupArrival&&!scene.selectionChanged&&
     !scene.actors3d.pending.size&&!scene.fieldBatch&&!scene.reviewFrame?.effects&&

@@ -1380,6 +1380,7 @@
         }
         frame(now) {
             if(G.HonroTopview?.suspendFrame?.(this))return;
+            if(G.HonroTopview?.skipFrame?.(this,now)){requestAnimationFrame(t=>this.frame(t));return;}
             this.updateAudio();
             if(this.endingGallery?.debug){this.prev=now;requestAnimationFrame(t=>this.frame(t));return;}
             try {

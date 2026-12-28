@@ -159,6 +159,20 @@ function actionButtons(app,d){
   }else if(left==='lock')hint=s.canResumeLock()?'우클릭 잠금':'좌클릭 잠금';
   if(d.context.textContent!==hint)d.context.textContent=hint;
 }
+// The glint of the meters under a frame cap or in a rested scene: the same path
+// as `ui4-flow` in ui4.css, advanced only together with a drawn frame.
+const sway=(seconds,length)=>{const t=1-Math.abs(seconds/length%2-1);return (78*t*t*(3-2*t)-40).toFixed(1)+'%';};
+export function paceMeters(ui,pacer,seconds=performance.now()/1000){
+  const {battle}=ui,paced=!!pacer.period;
+  if(battle.hasAttribute('data-paced')!==paced)battle.toggleAttribute('data-paced',paced);
+  // A pixel of travel takes longer than this. Set on the fills alone: an
+  // inherited value on the whole deck costs a restyle of every button in it.
+  if(!paced||Math.abs(seconds-ui.paced)<.1||
+    ['data-still','data-unavailable','data-ui-cinematic'].some(name=>battle.hasAttribute(name)))return;
+  ui.paced=seconds;
+  id('hp-fill').style.setProperty('--flow',sway(seconds,12));
+  id('mp-fill').style.setProperty('--flow',sway(seconds+10,10));
+}
 export function hudStatus(app,ui,u,hints){
   const d=ui.hud,e=app.engine;
   if(ui.battle.hasAttribute('data-ui-cinematic'))return;

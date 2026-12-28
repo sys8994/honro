@@ -11,7 +11,10 @@ const kinds={
 };
 export const grassKinds=Object.keys(kinds);
 
-export function grassPatch(kind,level,variant){
+// Level 2 stands where level 1 stood, blade for blade: root, height, lean and
+// colour. Only the bend inside a blade is drawn straight, at the same coverage.
+export function grassPatch(kind,tier,variant){
+  const plain=tier===2,level=plain?1:tier;
   const {height,blades,width,radius,curl,dry}=kinds[kind],count=blades[level],steps=level?2:kind==='turf'?2:4;
   const r=k=>seeded(variant*97+level*13,k,kind.length*31+7);
   const p=[],n=[],c=[],index=[];
@@ -34,13 +37,18 @@ export function grassPatch(kind,level,variant){
       }
       const seg=h/steps;px+=dx*Math.sin(angle)*seg;pz+=dz*Math.sin(angle)*seg;py+=Math.cos(angle)*seg;angle+=bend/steps*1.5;
     }
+    if(plain){
+      // The two root corners, spread to keep the area of the bent blade, and its tip.
+      for(const o of [0,3]){p[start*3+o]=x+(p[start*3+o]-x)*1.6;p[start*3+o+2]=z+(p[start*3+o+2]-z)*1.6;}
+      index.push(start,start+1,start+steps*2);continue;
+    }
     for(let s=0;s<steps-1;s++){const o=start+s*2;index.push(o,o+1,o+2,o+1,o+3,o+2);}
     const o=start+(steps-1)*2;index.push(o,o+1,o+2);
   }
   const g=new THREE.BufferGeometry();
   // Every segment is height/steps long. Bound even a fully curled blade
   // about the root, including the wider base of the distant tier.
-  g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),radius+height[1]+1.4*width[level]);
+  g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),radius+height[1]+(plain?2.3:1.4)*width[level]);
   g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
   g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));
   g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));

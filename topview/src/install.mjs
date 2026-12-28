@@ -3,6 +3,7 @@ import {activeTargets,traceQuestGlyph,questDisplayColor} from './field-signals.m
 import {bindQuestPlan,observeQuestFeedback,recallQuest,canRecallQuest,hasQuestPlan,questStartsDialogue,questArrival,questWitnessReceipt,currentQuest,questSnapshot,selectQuest} from './cte/quest-guidance.mjs';
 import {beginScene,holdScene,readyBattle} from './scene-ready.mjs';
 import {rendererStats,suspendFrame} from './world3d-renderer.mjs';
+import {paceMeters} from './desktop-hud.mjs';
 import {controlStyle,touchControls} from './control-style.mjs';
 import {partyIdentity} from './actor-geometry.mjs';
 import {installCutsceneDirector} from './cutscene-director.mjs';
@@ -149,6 +150,13 @@ product.prepareTrainingActor=app=>{
   readyBattle(app,true);
 };
 product.suspendFrame=app=>suspendFrame(app)||holdScene(app);
+// Refreshes between two drawn frames do no work at all. A held charge samples
+// every one for its release, a launch owns the next, and others plan in slices.
+product.skipFrame=(app,now)=>{
+  const scene=app.scene,b=app.engine?.b;
+  return app.screen==='battle'&&!!scene?.pacer&&!!b&&!app.sceneEntry&&!app.charging&&!scene.pendingLaunch&&
+    !scene.selectionChanged&&!['enemy','ally','summon'].includes(b.phase)&&scene.pacer.early(now);
+};
 let destination;
 function trimFields(limit=2){
   for(const [key,chapter] of loaded){
@@ -761,7 +769,9 @@ product.configure=function(App) {
       this.tvFaceStart=null;
       try{faceDeployment(this,questSnapshot(this,[]),opening.directions);}catch(error){console.warn('FACE-START',error);}
     }
+    const pacer=this.scene?.pacer,drawn=pacer?.last;
     const result=renderBattleFrame.apply(this,args);
+    if(pacer&&pacer.last!==drawn&&this.ui1?.hud)paceMeters(this.ui1,pacer);
     mixBattle(this);
     const height=this.scene?.cteHeight,u=this.engine?.active;
     if(height&&u){

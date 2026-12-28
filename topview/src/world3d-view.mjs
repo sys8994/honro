@@ -1688,7 +1688,10 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const pacer=this.pacer;
       const scheduled=frameAt!==undefined&&app?.scene===this&&slot.state==='active'&&!app.sceneEntry;
       const quiet=scheduled&&(pacer.settings.idle||pacer.settings.fps)&&!paused&&!charging&&sameReview&&quietBattle(this,app,b,now);
-      const submit=pacer.due(frameAt??now,quiet,0,!scheduled||!sameReview||this.selectionChanged);
+      // Behind an open menu the battle's clock stands still: every frame would be
+      // the last one again. A few a second still answer a changed setting.
+      const menu=scheduled&&paused&&dt===0&&!app.dialogue&&!app.done&&!this.cutscene&&!!app.modal?.classList.contains('open');
+      const submit=pacer.due(frameAt??now,quiet,menu?5:0,!scheduled||!sameReview||this.selectionChanged);
       // Keep HPX, camera ownership and visual reviews on the app clock. Only
       // coalesce passive poses and scenery while the player is thinking.
       this.motionTime??=0;

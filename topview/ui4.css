@@ -265,6 +265,9 @@
   }
   & .ui4-deck #mp-fill::before {animation-duration:10s;animation-direction:alternate-reverse}
   &:is([data-unavailable],[data-still],[data-ui-cinematic]) .ui4-deck :is(#hp-fill,#mp-fill)::before {animation-play-state:paused}
+  /* Under a frame cap the glint moves with the drawn frames (desktop-hud.mjs). An
+     endless animation would keep the whole screen composing at the panel's rate. */
+  &[data-paced] .ui4-deck :is(#hp-fill,#mp-fill)::before {animation:none;will-change:transform;transform:translateX(var(--flow,-40%))}
   & .player-chip[aria-pressed=true]::before,& #combat-skills .selected::after {animation:ui4-select .22s ease-out}
   & .quest-card:not([data-feedback])::after {
     content:attr(data-goal);position:absolute;left:49px;top:9px;width:max-content;max-width:28vw;
