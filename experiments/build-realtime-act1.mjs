@@ -6,7 +6,9 @@ import {dirname,join,basename} from 'node:path';
 const root=fileURLToPath(new URL('../',import.meta.url)),out=join(root,'_local',process.argv.includes('--candidate')?'act1-candidate':'realtime-act1');
 await mkdir(dirname(out),{recursive:true});
 const work=await mkdtemp(out+'-');
-const include=[
+const bank='web/data/HONRO_SKILL_AUDIO.8038318ebe87f2df.json';
+const assets=Object.values(JSON.parse(await readFile(join(root,bank),'utf8')).assets);
+const include=[bank,...assets.map(a=>a.src.$honroAsset),
   'shared/runtime/world.js','shared/runtime/contribution-xp.js','shared/runtime/progression.js','game/config/progression.json',
   'shared/runtime/quest-targets.js','game/src/fonts.css','shared/assets/fonts/noto-serif-kr','shared/assets/environment/title/hanja-wordmark.png',
   'shared/assets/portraits/approved-v1','shared/assets/sfx','topview/assets/sound/yeonmok',

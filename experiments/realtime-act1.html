@@ -21,10 +21,10 @@
   <section id="play" class="battle tv-field" hidden>
     <div id="marks"></div>
     <header class="battle-head">
-      <button data-action="pause" data-op="pause" aria-label="멈춤"></button>
-      <div class="battle-info"><div class="battle-stage-heading"><span class="battle-chapter">연목</span><b id="location"></b></div>
+      <button data-action="pause" data-op="pause" aria-label="멈춤"><svg viewBox="0 0 16 16" stroke="currentColor" stroke-width="3"><path d="M5 2V14M11 2V14"/></svg></button>
+      <div class="battle-info"><div class="battle-title-row"><div class="battle-stage-heading"><span class="battle-chapter">연목</span><b id="location"></b></div>
         <button data-op="book" id="trail" class="quest-card"><span class="quest-seal">誌</span>
-        <span class="objective"><span id="goal"></span><small id="wayside"></small></span></button>
+        <span class="objective"><span id="goal"></span><small id="wayside"></small></span></button></div>
       </div>
     </header>
     <div id="turn-text"></div>
@@ -38,12 +38,12 @@
     <footer>
       <div id="combat-skills"></div>
       <div class="hud-vitals">
-        <div class="hpmp"><div class="meter hp"><i id="hp-fill"></i><label><span>체력</span><span id="hp-text"></span></label></div></div>
-        <div class="hpmp"><div class="meter mp"><i id="mp-fill"></i><label><span>기력</span><span id="mp-text"></span></label></div></div>
-        <div class="hpmp"><div class="meter movement"><i id="move-fill"></i><label><span id="move-label">이동</span><span id="move-text"></span></label></div></div>
+        <div class="hpmp"><div class="meter hp"><i id="hp-fill"></i><label><span class="vital-name">체력</span><span id="hp-text"></span></label></div></div>
+        <div class="hpmp"><div class="meter mp"><i id="mp-fill"></i><label><span class="vital-name">기력</span><span id="mp-text"></span></label></div></div>
+        <div class="hpmp"><div class="meter movement"><i id="move-fill"></i><label><span class="vital-name" id="move-label">이동</span><span id="move-text"></span></label></div></div>
       </div>
       <div id="combat-status"></div>
-      <div id="stick"><i></i></div>
+      <div id="joystick"><i id="stick-knob"></i><div class="joystick-ring"><i class="axis-h"></i><i class="axis-v"></i></div></div>
       <button id="move-lock" hidden></button><button id="aim3d-view" data-op="overview"><span>조망</span></button>
       <button id="aim-view-toggle" data-op="eye"><span>시점</span></button>
       <button id="jump" data-op="jump"><span>도약</span></button>

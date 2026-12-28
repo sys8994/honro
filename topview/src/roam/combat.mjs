@@ -27,7 +27,7 @@ function beast(world,b,n){
   const key=profile(n.kind),elite=n.kind==='stag_lord';
   const u=globalThis.HonroWorld.createEnemy(b,{kind:key,level:n.rank+Number(elite),x:0,y:0,elite,absolute:true});
   u.id=n.id;u.awake=true;
-  if(elite)u.tvCteActorModel=n.kind;
+  if(elite)u.folk=n.kind;
   u.hp=Math.max(1,Math.round(u.maxHp*n.hp/n.max));
   return at(world,u,n);
 }
@@ -53,15 +53,15 @@ export class FieldBattle {
     const basis=roster(s,world);
     const b=this.b=record??Object.assign(C.createBattle(1,C.defaults(),'practice'),{
       honroTopview:true,active:basis[s.active].id,side:0,phase:'aim',units:basis,
-      projectiles:[],zones:[],stakes:[],fields:[],drafts:[],wind:0,physics:C.makePhysics(),
+      projectiles:[],zones:[],stakes:[],fields:[],drafts:[],wind:0,physics:C.makePhysics({gravity:{x:0,y:0}}),
       enemyTurn:{version:1,groups:[{members:[],solo:false}],cursor:0,actions:[ready(basis[s.active])],next:0,completed:[],review:0},
       nextBeat:s.time+BEAT
     });
     this.party=basis.map(h=>b.units.find(u=>u.id===h.id));
     this.stats(!record);
-    for(const u of this.party)if(u.eaterCapturedBy==="bench")delete u.eaterCapturedBy;
+    for(const u of this.party)if(u.eaterCapturedBy==='bench')delete u.eaterCapturedBy;
     const e=this.e=new Engine(b,v=>this.onEvent(v));
-    for(const u of this.party)if(u!==this.u)u.eaterCapturedBy="bench";
+    for(const u of this.party)if(u!==this.u)u.eaterCapturedBy='bench';
     e.realtime=true;
     e.checkEnd=()=>false;
     e.refreshActivation=()=>{};
@@ -135,7 +135,7 @@ export class FieldBattle {
       let u=e.unit(id);
       if(!u){
         u=at(this.world,C.makeUnit('knight',1,0,0,{id,fixed:true,honroObjectiveTarget:true,awake:true}),t);
-        u.fieldTarget={r:t.r,h:t.h};u.hp=u.maxHp=1000000;
+        u.fieldTarget={r:Math.min(t.r,t.h/2),h:t.h};u.hp=u.maxHp=1000000;
         b.units.push(u);
       }
       e.worldBodies.place(u,xyz(t),true,true);
@@ -147,6 +147,7 @@ export class FieldBattle {
   exchange(i,force){
     const {b,e,u}=this,to=this.party[i];
     if(!force&&(u.meleeAction||u.airborne||u.enthrall||u.carriedBy))return false;
+    if(u.search)delete u.search;
     if(u===to)return true;
     const turn=b.enemyTurn;
     const a=turn.actions.find(a=>a.owner===u.id&&!a.trail);
@@ -184,26 +185,37 @@ export class FieldBattle {
       this.angle();
     }
     if(name==='jump'&&e.jump())g.fx('jump',s.p);
+    if((name==='guard'||name==='search')&&u.search){
+      e.finishAction(true,u);delete u.search;g.note('수색 종료');return;
+    }
     if(name==='guard'){
-      if((u.guardUntil??0)>s.time&&!u.search)return g.note('방어를 가다듬는 중');
-      e.wait();delete u.search;u.guardUntil=s.time+BEAT;
+      if((u.guardUntil??0)>s.time)return g.note('방어를 가다듬는 중');
+      e.wait();u.guardUntil=s.time+BEAT;
       s.cool=.35;g.note('방어 · 대기');
     }
     if(name==='search'){
-      if(u.search){e.finishAction(true,u);delete u.search;return;}
       const msg=e.beginSearch();
       if(msg)g.note(msg);else {u.searchUntil=s.time+BEAT;g.note('수색 · 이동과 도약, 상호작용 가능');}
     }
-    if(name==='gate')return e.useGate();
+    if(name==='gate'){
+      const plan=e.gateResolution();
+      if(!plan.ok)return g.note(plan.reason);
+      if(e.useGate()){
+        Object.assign(s.p,scenePoint(e.actorWorld(u)));
+        g.refresh();g.save();
+      }
+    }
     b.active=u.id;
   }
   followup(){
     const {b,e,u}=this;
-    const p=b.projectiles.find(p=>p.owner===u.id&&['gourdIce','warriorDive'].includes(p.mode)||p.owner===u.id&&p.skill==='A09'&&!p.worldArc);
+    const p=b.projectiles.find(p=>p.owner===u.id&&
+      (p.mode==='gourdIce'&&!p.secondary||p.mode==='warriorDive'&&!p.dived||p.skill==='A09'&&!p.worldArc));
     if(!p)return false;
-    const {phase,shot}=b;b.phase='flight';b.shot=p.shot;
+    const {phase,shot,volley}=b;b.phase='flight';b.shot=p.shot;
+    b.volley=b.enemyTurn.actions.find(a=>a.shot===p.shot)?.volley;
     try{return e.detonateIceGourd()||e.manualDive()||e.turnArrow();}
-    finally{Object.assign(b,{phase,shot});}
+    finally{Object.assign(b,{phase,shot,volley});}
   }
   focus(){
     const {g,u,e,skill}=this,s=g.s;
@@ -236,7 +248,9 @@ export class FieldBattle {
       e.worldBodies.cancelMotion(v);e.stance.clear(v);
     }
     if(relocate){
-      delete u.airborne;e.worldBodies.place(u,xyz(g.s.p),true,true);
+      e.worldBodies.place(u,xyz(g.s.p),true,true);
+      delete u.airborne;delete u.jumping;
+      Object.assign(u.hpx.velocity,{x:0,y:0,z:0});
     }
     this.syncRegion();
   }
@@ -324,6 +338,9 @@ export class FieldBattle {
   step({x=0,z=0,sprint=false}){
     const {g,b,u,e,skill}=this,s=g.s,p=s.p,dt=STEP;
     this.syncRegion();
+    // HPX uses vertical Z gravity. Only authored crosswind acts in the XY plane.
+    b.practiceWind=b.wind=s.progress>=8?0:[3,-4,6,4,-3,9,-6,5][g.site.id]??0;
+    s.wind.x=b.wind;s.wind.z=0;
     if(s.aim){
       s.chargeTime+=dt;
       s.charge=e.chargePower(u,skill,s.chargeTime*.78);
@@ -361,6 +378,10 @@ export class FieldBattle {
     }
     this.mirror();
     if(!alive(u)){
+      if(s.progress===4&&s.quest.flags[0]){
+        s.quest.flags[0]=false;
+        g.note('물길진이 풀렸다. 불가에서 일행을 회복하자');
+      }
       const next=this.party.findIndex((v,i)=>alive(v)&&i<g.count&&!(i===1&&s.progress===4&&s.quest.flags[0]));
       if(next<0)return g.defeat('일행이 모두 쓰러졌다');
       g.swap(next,true);s.grace=2;

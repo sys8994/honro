@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {Journey,readSave} from '../src/roam/game.mjs';
 import {bearing,clamp,dist,sites} from '../src/roam/atlas.mjs';
-import {preview} from '../src/roam/combat.mjs';
+import {STEP} from '../src/roam/contact.mjs';
 import {altars,reply} from '../src/roam/watch.mjs';
 
 // Leave the inn on foot before joining the funeral procession. Follow the
@@ -21,7 +21,7 @@ test('three wayside rites, six lanterns and a return to the inn',t=>{
     assert.ok(!g.paused);
     g.tick(input);
     assert.ok(!g.loss,g.loss);
-    assert.ok(++ticks<60*300,'night watch stalled');
+    assert.ok(++ticks<300/STEP,'night watch stalled');
   }
   function walk(to,r=.26){
     const p=g.s.p,limit=ticks+dist(p,to)*12+72;
@@ -52,17 +52,18 @@ test('three wayside rites, six lanterns and a return to the inn',t=>{
   function shoot(target){
     const s=g.s,p=s.p;
     while(s.cool>0)tick();
-    g.focus();
-    if(s.team[s.active].qi>=35)g.skill();
-    while(s.aim&&s.charge<1)tick();
+    for(let i=0;i<8&&!g.paused;i++)tick();
+    if(g.paused)return;
+    g.skill(0);g.focus();
+    while(s.aim&&s.charge<.8)tick();
     const d=dist(p,target),pitch=Math.atan2(target.y+target.h*.52-p.y-1.5+.005*d*d,d);
     p.yaw=bearing(p,target);
     for(const delta of [0,-.04,.04,-.08,.08,-.14,.14]){
       p.pitch=clamp(pitch+delta,-.7,1.2);
-      if(preview(g).contact?.hit)break;
+      if(g.fight.predict()?.unit)break;
     }
     g.release();
-    while(g.rounds.length&&!g.paused)tick();
+    while(g.fight.b.projectiles.some(v=>v.side===0)&&!g.paused)tick();
     read();
   }
 

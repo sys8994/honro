@@ -39,6 +39,14 @@ function parseRecord(raw){
        s.dialogue&&!Array.isArray(lines(s.dialogue)?.[s.dialogue.line])||
        s.rounds&&!s.rounds.every(b=>knownPoint(b)&&knownPoint(b.acc))||
        s.zones&&!s.zones.every(knownPoint)||s.gates&&!s.gates.every(knownPoint))return;
+    if(s.combat){
+      const b=s.combat;
+      if(!Array.isArray(b.units)||!Array.isArray(b.enemyTurn?.actions)||!Array.isArray(b.projectiles)||
+        !b.projectiles.every(p=>typeof p.owner==='string'&&(!p.xyz||knownPoint(p.xyz)))||
+        s.team.some((h,i)=>!Array.isArray(h.loadout)||h.loadout.length!==4||!h.loadout[h.slot]||
+          !h.loadout.every(id=>spells[i].some(skill=>skill.id===id)&&h.ranks?.[id]>0)||
+          !b.units.some(u=>u.id==='p-'+spells[i][0].cls&&Number.isFinite(u.hp)&&Number.isFinite(u.focus))))return;
+    }
     return s;
   }catch{return;}
 }
@@ -52,9 +60,9 @@ function player(pos,yaw){
 function fresh(){
   const p=player(spot(0,-3,4),-.54);
   return {version:1,time:0,shots:0,hits:0,kills:0,falls:0,p,wind:{x:0,z:0},progress:0,
-    active:0,xp:0,points:0,items:[],gear:-1,team:heroes.map(({hp})=>({hp,max:hp,qi:100,training:0})),
-    quest:newQuest(),visited:[0],found:[],heard:[],enemies:[],pressure:0,grace:1,cool:0,dodge:0,
-    switchTime:0,roll:0,aim:false,special:false,charge:0,ended:false,dialogue:null};
+    active:0,xp:0,points:0,items:[],gear:-1,team:heroes.map(()=>({hp:1,max:1,qi:100,training:0})),
+    quest:newQuest(),visited:[0],found:[],heard:[],enemies:[],pressure:0,grace:1,cool:0,
+    switchTime:0,aim:false,charge:0,ended:false,dialogue:null};
 }
 const inRange=(a,b,r)=>dist(a,b)<=r&&Math.abs(a.y-b.y)<3&&clear(a,b);
 export class Journey {
@@ -64,6 +72,10 @@ export class Journey {
     this.storage=storage;this.emit=emit;const combat=s.combat;
     for(const key of ['combat','rounds','zones','leap','lantern','gates','special','roll','dodge'])delete s[key];
     s.aim=false;s.charge=0;
+    if(record&&!combat){
+      // v1 marks positions and progress. Its pre-HPX projectiles have no shot ledger.
+      for(const n of s.enemies)n.intent=null;
+    }
     if(!record){
       bands.forEach((group,i)=>group.forEach(([x,z,k,l],j)=>this.spawn(i+'-'+j,spot(i,x,z),k,l)));
     }
@@ -146,7 +158,7 @@ export class Journey {
   discover(i){
     const s=this.s;s.found.push(i);this.gain(24);
     const n=[1,2,3,0,2,3,0,1,2,0][i];
-    if(!s.items.includes(n)){s.items.push(n);if(s.gear<0)s.gear=n;this.reward=relics[n][0];}
+    if(!s.items.includes(n)){s.items.push(n);if(s.gear<0){s.gear=n;this.fight.stats();}this.reward=relics[n][0];}
     else{s.points++;this.reward='수련점 +1';}
     this.fx('find',s.p);this.say('find',i);
   }
@@ -201,7 +213,7 @@ export class Journey {
     if(i>=10)return;
     this.hush();this.gain(38);
     s.progress++;s.quest=newQuest();this.heal();
-    if(i===0&&!s.items.includes(0)){s.items.push(0);if(s.gear<0)s.gear=0;}
+    if(i===0&&!s.items.includes(0)){s.items.push(0);if(s.gear<0){s.gear=0;this.fight.stats();}}
     this.reward=({0:'쇠촉을 얻었다',1:'담허가 동행한다',5:'휘겸이 동행한다',8:'소단과 함께 진을 지킬 수 있다'})[i];
     this.say('finish',i);this.refresh();this.save();
   }

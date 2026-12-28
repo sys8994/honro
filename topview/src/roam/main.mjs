@@ -23,14 +23,14 @@ function emit(event){
   if(kind==='note')return note(event.text);
   if(kind==='camp'||kind==='ending')return panel(kind);
   view?.pulse(event);
-  if(kind==='engine')return;
-  audio.play(kind,pos,value);
+  if(kind==='engine')return event.event.type==='sound'&&audio.combat(event.event);
+  audio.play(kind,pos,value,g?.fight);
   if(kind==='hit')numbers.push({pos,value,start:time});
   if(kind==='wound')$('wound').animate([{opacity:1},{opacity:0}],470);
 }
 function releaseInput(){
   keys.clear();touches.clear();stick.x=stick.z=0;
-  if($('stick'))$('stick').firstChild.style.transform='';
+  if($('joystick'))$('joystick').firstChild.style.transform='';
   mouseDown=false;g?.cancel();
 }
 function titleScreen(){
@@ -44,7 +44,7 @@ function start(record){
   title=false;screen='';releaseInput();oldLine=null;last=performance.now();
   g=new Journey({storage,emit,record});
   if(!record)g.save(true);
-  numbers.length=0;lock();
+  numbers.length=0;audio.prepare(g.fight.party);lock();
   if(!storage)note('브라우저 저장소를 사용할 수 없습니다');
   sync();
 }
@@ -128,7 +128,7 @@ function op(action){
     const scroll=$('panel').firstChild.scrollTop;
     const [,id,slot]=action.split('-');
     const open=[...document.querySelectorAll('details[open]')].map(el=>el.id);
-    if(action.startsWith('train'))g.train(index,id);else if(action.startsWith('change'))g.change(index,+slot,id);else g.equip(index);
+    if(action.startsWith('train'))g.train(index,id);else if(action.startsWith('change')){g.change(index,+slot,id);audio.prepare(g.fight.party);}else g.equip(index);
     panel('book');for(const key of open)$(key).open=true;
     $('panel').firstChild.scrollTop=scroll;
   }else if(action.startsWith('recall')){panel('');g.say('find',index);}
@@ -231,7 +231,7 @@ $('app').addEventListener('click',e=>{
   else if(e.target===$('scene'))op('next');
 });
 function look(dx,dy){
-  const p=g.s.p,rate=(g.firstPerson?.00185:.0026)*(g.fight.stance?.sensitivity??1);
+  const p=g.s.p,rate=(.27*Math.PI/180)*(g.fight.stance?.sensitivity??1);
   p.yaw+=dx*rate;
   const limits=g.fight.elevation;
   p.pitch=clamp(p.pitch-dy*rate,-.95,1.2);
@@ -239,14 +239,15 @@ function look(dx,dy){
   tilt=clamp(.22-p.pitch,-.6,1.15);
 }
 function steer(e){
-  const r=$('stick').getBoundingClientRect(),x=e.clientX-r.x-r.width/2,z=r.y+r.height/2-e.clientY;
+  const r=$('joystick').getBoundingClientRect(),x=e.clientX-r.x-r.width/2,z=r.y+r.height/2-e.clientY;
   const max=r.width*.39,scale=Math.max(Math.hypot(x,z),max);
   stick.x=x/scale;stick.z=z/scale;
-  $('stick').firstChild.style.transform=`translate(${stick.x*max}px,${-stick.z*max}px)`;
+  $('joystick').firstChild.style.transform=`translate(${stick.x*max}px,${-stick.z*max}px)`;
 }
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('mousemove',e=>{
   if(!live()||g.overview)return;
+  if(Math.abs(e.movementX)>innerWidth*.42||Math.abs(e.movementY)>innerHeight*.42)return;
   if(document.pointerLockElement===canvas||freeLook&&e.target===canvas)look(e.movementX,e.movementY);
 });
 addEventListener('mousedown',e=>{
@@ -262,7 +263,7 @@ addEventListener('mouseup',e=>{
 });
 addEventListener('pointerdown',e=>{
   if(!live()||e.target.closest('[data-op]'))return;
-  const thumb=e.target.closest('#stick'),shot=e.target.closest('#fire');
+  const thumb=e.target.closest('#joystick'),shot=e.target.closest('#fire');
   if(e.pointerType==='mouse'&&!g.overview&&!thumb&&!shot)return;
   if(g.overview&&shot)return;
   const mode=thumb?'stick':shot?'shot':g.overview?'pan':'look';
@@ -288,7 +289,7 @@ addEventListener('pointermove',e=>{
 function up(e){
   const t=touches.get(e.pointerId);
   if(!t)return;
-  if(t.mode==='stick'){stick.x=stick.z=0;if($('stick'))$('stick').firstChild.style.transform='';}
+  if(t.mode==='stick'){stick.x=stick.z=0;if($('joystick'))$('joystick').firstChild.style.transform='';}
   else if(t.mode==='shot')e.type==='pointercancel'?g.cancel():g.release();
   touches.delete(e.pointerId);
 }
@@ -326,7 +327,7 @@ function frame(now){
         hud(g,view.camera,time,true,numbers);
       }
     }
-    audio.update(title||screen?null:g.s,dt);
+    audio.update(title||screen?null:g.s,dt,g.fight);
     music.update(title?null:g,dt,!!screen);
   }
   requestAnimationFrame(frame);

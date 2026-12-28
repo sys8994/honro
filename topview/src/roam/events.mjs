@@ -137,7 +137,7 @@ export function advanceStory(g,dt){
       for(const [k,[x,z,kind]] of groups[q.waves].entries())g.spawn('wave'+q.waves+'-'+k,spot(8,x,z),kind,5,true);
       q.waves++;g.fx('bell',centre);
     }
-    if(g.near.some(e=>e.wave&&!e.dead&&dist(e,centre)<3.5))q.ward-=dt*7;
+    if(g.near.some(e=>e.wave&&!e.dead&&dist(e,centre)<3.5))q.ward-=dt*5.25;
     if(q.ward<=0)g.defeat('결계가 무너졌다');
     else if(q.route>=30){
       g.hush();g.heal();g.refresh();g.fx('heal',centre);g.save();

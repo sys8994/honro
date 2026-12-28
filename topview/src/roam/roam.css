@@ -20,7 +20,7 @@ kbd{font:600 .76em/1.45 system-ui;display:inline-block;min-width:1.52em;border:1
 #loading:after{content:"";display:block;margin:1.5em auto;width:.58em;height:.58em;border:1px solid var(--gold);animation:wait 2.2s infinite}
 @keyframes wait{0%,100%{transform:rotate(45deg);opacity:.35}50%{transform:rotate(225deg);opacity:1}}
 #play{pointer-events:none;text-shadow:0 1px 3px #000,0 0 7px #000;background:linear-gradient(180deg,#060d1480,transparent 16%,transparent 77%,#040c13a1)}
-#play button,#stick,#touch{pointer-events:auto;text-shadow:inherit}
+#play button,#joystick{pointer-events:auto;text-shadow:inherit}
 #trail,#bearing,#hint,#toast,.skip,#context-interact{position:absolute}
 .record h3:before{content:'◇';margin-right:.55em;color:var(--gold)}
 .skip{background:#0f191cc9;border:1px solid var(--line);backdrop-filter:blur(7px)}
@@ -92,8 +92,6 @@ kbd{font:600 .76em/1.45 system-ui;display:inline-block;min-width:1.52em;border:1
 #context-interact{z-index:7}
 #minimap{width:clamp(118px,12vw,206px);height:auto}
 #play .meter label{display:flex;justify-content:space-between}
-#stick{display:grid;place-items:center;width:6rem;height:6rem;border-radius:50%;background:#0a111288;border:1px solid #f0c78688;touch-action:none}
-#stick i{width:42%;height:42%;border-radius:50%;border:1px solid #e4c789;background:#dfc08855}
 #play #fire{touch-action:none}
 #play .ui4-actions .honro-defend svg{max-height:100%}
 #play .ui4-actions>button,#play .ui4-pad>button{padding:0}
@@ -116,3 +114,11 @@ kbd{font:600 .76em/1.45 system-ui;display:inline-block;min-width:1.52em;border:1
   #trail .objective{white-space:normal;width:46vw}
   #play .battle-head .battle-stage-heading{white-space:nowrap}
 }
+
+#play:not([data-desktop]) #trail{position:relative;inset:auto}
+#play:not([data-desktop]) .objective{top:calc(50% - .8em)}
+#play:not([data-desktop]) .ui4-pad{pointer-events:none}
+#play:not([data-desktop]) #joystick{pointer-events:auto}
+#play[data-desktop] [data-action=pause] svg{width:14px;height:14px}
+#play #bearing{top:calc(var(--edge) + 66px)}
+#play:not([data-desktop]) #bearing{top:calc(var(--edge) + 48px)}

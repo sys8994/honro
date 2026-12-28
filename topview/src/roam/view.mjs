@@ -11,6 +11,8 @@ import {bearing,clamp,dist,polar,sites} from './atlas.mjs';
 import {column,clear} from './contact.mjs';
 import {C,field,scenePoint} from './field.mjs';
 import {WorldProjectiles} from '../world3d-projectiles.mjs';
+import {stanceLook} from '../stance-presence.mjs';
+import {launchBand} from '../actor-geometry.mjs';
 import {worldAimPreview} from '../world3d-overlay.mjs';
 import {loadFlightModels} from '../world3d-vfx-models.mjs';
 
@@ -301,7 +303,13 @@ export async function world(canvas,pause,initialKinds=[]){
       const marks=focus?null:resolve();
       actors.update(e,dt,s.aim,time,stage,camera,marks,frame,focus?resolve:null);
       f.prediction=stage.pred;f.preview=stage.xyzPreview;
-      flights.update(e,stage.pred,stage.pred?.insufficientFocus?'#bd6863':f.stance?.guide??skill.color,dt,time,skill,
+      const stance=f.stance?.id,style=stanceLook(stance),color=C.CLASSES[u.cls].color;
+      const lift=u.cls==='knight'&&skill.branch==='rush'?launchBand.rush:0;
+      const ribbon=stage.pred?.insufficientFocus?null:style?
+        {color:style.guide,core:style.core,width:focus?.045:.07,minAngle:.0065,alpha:.88,flow:true,overArms:focus}:
+        focus?{color,width:.024,minAngle:.0036,alpha:.55,flow:false,overArms:true}:null;
+      flights.guideStyle={stance,lift,ribbon,key:[stance,lift,ribbon?.color,ribbon?.width].join('|')};
+      flights.update(e,stage.pred,stage.pred?.insufficientFocus?'#bd6863':style?.guide??color,dt,time,skill,
         stage.reducedMotion.matches,camera,actors.entries,dt);
     }
     flights.group.visible=fieldView;

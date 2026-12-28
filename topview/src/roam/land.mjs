@@ -112,6 +112,29 @@ function sculpt(x,z){
 }
 for(let z=-radius;z<=radius;z++)for(let x=-radius;x<=radius;x++)ground[index(x,z)]=sculpt(x,z);
 
+// Below the broken span, the old hauling trail rounds both abutments.
+// Keep the bed separate from the upper road where they cross in plan.
+export const gorgePaths=[
+  [[55,-138,1],[72,-141,3.6],[84,-143,6.7],[98,-148,10],[99,-155,12],[83,-158,16],[62,-155,19],[47,-148,21.4]],
+  [[39,-136,1],[25,-134,2.3],[9,-130,6],[0,-122,9.5],[10,-109,15]]
+];
+for(const path of gorgePaths){
+  const cut=new Map();
+  for(let i=1;i<path.length;i++){
+    const [x,z,h]=path[i-1],[a,b,k]=path[i],dx=a-x,dz=b-z;
+    for(let j=Math.min(x,a)-11;j<=Math.max(x,a)+11;j++)for(let l=Math.min(z,b)-11;l<=Math.max(z,b)+11;l++){
+      const t=clip(((j-x)*dx+(l-z)*dz)/(dx*dx+dz*dz)),d=Math.hypot(j-x-t*dx,l-z-t*dz);
+      const id=index(j,l);
+      if(d>11||cut.get(id)?.d<=d)continue;
+      cut.set(id,{d,h:mix(h,k,t),sign:Math.sign((j-x)*dz-(l-z)*dx)});
+    }
+  }
+  for(const [id,{d,h,sign}] of cut){
+    ground[id]=mix(ground[id],h,smooth(11,2.25,d));
+    if(d<tracks[id]){tracks[id]=d;side[id]=sign*d;}
+  }
+}
+
 // Sink the foundations into level terraces. Feather only the surrounding
 // shoulder. A roof never changes the walkable height by itself.
 function terrace(x,z,r,target=height(x,z)){
@@ -121,6 +144,7 @@ function terrace(x,z,r,target=height(x,z)){
     ground[i]=mix(ground[i],target,smooth(r*1.8,r,Math.hypot(a-x,b-z)));
   }
 }
+terrace(19,106,1.6,.72);
 terrace(-161,130,9,13);
 terrace(129,30,6);
 terrace(-125,-171,4);

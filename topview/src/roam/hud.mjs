@@ -19,7 +19,7 @@ export function stats(s){
 }
 const icon=id=>`<span class="skill-art" data-skill-icon="${id}" data-image-state="ready"><img alt="" src="${new URL('../../../shared/assets/skill-icons/v1/'+id+'.webp',import.meta.url)}"></span>`;
 const ui={battle:$('play'),footer:$('play').querySelector('footer'),party:$('hero-switches'),guide:$('hint'),
-  aim3d:{stick:$('stick'),angle:$('aim-angle'),view:$('aim3d-view')}};
+  aim3d:{stick:$('joystick'),angle:$('aim-angle'),view:$('aim3d-view')}};
 globalThis.HonroProfileStore??={controlScale:(_key,n)=>n};
 globalThis.HonroTopview.showLock??=()=>{};
 const app={ui1:ui,modal:$('panel'),profile:{settings:{desktopHud:1,touchHud:1}},
@@ -199,6 +199,6 @@ export function folio(g){
 }
 export const guideText=`<div class="record"><h3>현장형</h3><p>화면을 클릭해 마우스를 고정합니다. 마우스로 둘러보고 우클릭으로 어깨너머와 1인칭을 전환합니다. Esc로 잠금을 풀고 다시 누르면 메뉴를 엽니다.</p>
 <p>WASD 또는 방향키 이동 · Shift 달리기 · Space 도약 · V 조망 · 휠 거리 조절</p></div>
-<div class="record"><h3>포격</h3><p>1–4 기술 선택 · Q 태세 · R 수색 · F 수비 또는 수색 종료<br>멈추면 조준합니다. 왼쪽을 누른 채 마우스로 겨눈 뒤 놓으면 발사합니다. 화살이 날아가는 동안에도 적이 다가옵니다. 도약참과 빙호는 비행 중 좌클릭이나 E로 한 번 더 조작합니다. 붉은 마름모 아래 매듭을 직접 맞혀 끊으세요.</p></div>
+<div class="record"><h3>포격</h3><p>1–4 기술 선택 · Q 태세 · R 수색 · F 수비 또는 수색 종료<br>멈추면 조준합니다. 왼쪽을 누른 채 마우스로 겨눈 뒤 놓으면 발사합니다. 화살이 날아가는 동안에도 적이 다가옵니다. 파산격과 빙호는 비행 중 좌클릭이나 E로 한 번 더 조작합니다. 붉은 마름모 아래 매듭을 직접 맞혀 끊으세요.</p></div>
 <div class="record"><h3>동행과 기록</h3><p>Tab 동료 교체 · E 상호작용 · G 목표 확인 · M 지도 · J 여정첩과 기술 교체<br>불가에서 일행이 회복합니다. 방문한 불가로는 지도를 통해 돌아갑니다. 이 브라우저에 진행이 자동 저장됩니다.</p></div>
 <div class="record"><h3>터치</h3><p>왼손으로 걷고, 빈 곳을 끌어 시선을 돌립니다. 포격을 누른 손으로 각도를 바꾸고 놓으세요. 초상을 누르면 동행이 바뀝니다.</p></div>`;

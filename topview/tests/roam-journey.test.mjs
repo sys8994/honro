@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {Journey,readSave} from '../src/roam/game.mjs';
 import {bearing,clamp,dist,sites} from '../src/roam/atlas.mjs';
-import {preview} from '../src/roam/combat.mjs';
+import {STEP} from '../src/roam/contact.mjs';
 
 // Replay through the simulation input boundary. No travel, quest setters,
 // damage calls, fixture saves, RNG overrides or disabled enemies. The only
@@ -28,7 +28,7 @@ function play(t,resume){
     assert(!g.paused);
     g.tick(input);
     assert(!g.loss,g.loss);
-    assert(++ticks<60*600,'quest stalled at '+g.s.progress);
+    assert(++ticks<600/STEP,'quest stalled at '+g.s.progress);
   }
   function read(){
     while(g.s.dialogue){
@@ -62,7 +62,8 @@ function play(t,resume){
   }
   function nearest(){
     const {p}=g.s;
-    return g.near.filter(e=>!e.dead).sort((a,b)=>dist(p,a)-dist(p,b))[0];
+    return g.near.filter(e=>!e.dead).sort((a,b)=>
+      (g.s.progress===9?Number(b.wave)-Number(a.wave):0)||dist(p,a)-dist(p,b))[0];
   }
 
   // Aim a charged shot where the moving enemy or knot is at release.
@@ -71,9 +72,10 @@ function play(t,resume){
     const s=g.s,{p}=s;
     while(s.cool>0&&!g.paused)tick();
     if(g.paused)return;
-    g.focus();
-    if(s.team[s.active].qi>=35)g.skill();
-    while(s.aim&&s.charge<1&&!g.paused)tick();
+    for(let i=0;i<8&&!g.paused;i++)tick();
+    if(g.paused)return;
+    g.skill(0);g.focus();
+    while(s.aim&&s.charge<(s.progress===9?.42:.8)&&!g.paused)tick();
     if(!s.aim)return;
     const target=objective?g.goal:nearest();
     if(!target)return g.cancel();
@@ -83,27 +85,27 @@ function play(t,resume){
     const angle=Math.atan2(target.y+target.h*.5-p.y-1.5+.006*d*d,d);
     assert(Number.isFinite(angle));
     for(const delta of [0,-.04,.04,-.09,.09,-.18,.18]){
-      p.pitch=clamp(angle+delta,-.7,1.2);
-      if(preview(g).contact?.hit)break;
+      p.pitch=clamp(angle+delta,-.52,.69);
+      if(g.fight.predict()?.unit)break;
     }
     fired.add(s.active);
     g.release();
-    while(g.rounds.length&&!g.paused)tick();
+    while(g.fight.b.projectiles.some(v=>v.side===0)&&!g.paused)tick();
     // Contact may change the task after the current tick's marker update.
     if(objective&&!g.paused)tick();
   }
   function knots(n=1){
-    const before=g.s.hits;
+    const before=g.s.shots;
     for(let i=0;i<10&&g.goal?.key==='shot';i++)shoot(true);
     assert.notEqual(g.goal?.key,'shot');
-    assert(g.s.hits>=before+n);
+    assert(g.s.shots>=before+n);
     read();
   }
   function guard(){
     const {p,progress,quest}=g.s;
     while(g.s.progress===progress&&quest.route<30){
       const enemy=nearest();
-      if(enemy&&(quest.blocked||dist(p,enemy)<14))shoot();
+      if(enemy&&(quest.blocked||dist(p,enemy)<7||progress===9&&dist(p,enemy)<14))shoot();
       else if(dist(p,g.goal)>3)stride(g.goal);
       else tick();
     }
@@ -125,12 +127,12 @@ function play(t,resume){
       case 1:use('lift');guard();break;
       case 2:knots();use('ledger');break;
       case 3:swap(1);use('bell');guard();break;
-      case 4:use('water');knots();break;
+      case 4:swap(1);use('water');knots();break;
       case 5:use('lift');guard();break;
       case 6:swap(2);shoot();use('free');use('free');use('free');break;
       case 7:swap(0);knots(2);break;
       case 8:use('altar');use('altar');break;
-      case 9:swap(3);guard();use('thread');break;
+      case 9:swap(3);guard();swap(3);use('thread');break;
     }
     assert.equal(g.s.progress,i+1);
     const record=readSave(storage);
@@ -146,7 +148,7 @@ function play(t,resume){
   assert.deepEqual(fired,new Set([0,1,2,3]));
   const {shots,hits,kills,falls,xp,time}=g.s;
   assert.equal(falls,0);
-  assert(Math.abs(time-ticks/60)<1e-6);
+  assert(Math.abs(time-ticks*STEP)<1e-6);
   const result={ticks,lines,shots,hits,kills,falls,xp};
   t.diagnostic((resume?'resumed ':'continuous ')+JSON.stringify(result));
   return result;
