@@ -10,6 +10,10 @@ const HELD=.86;              // while a shot is being drawn
 const PATIENCE=[3.2,4.6];    // s: a draw held longer than this gives the time back
 const SPEED={walk:4.7,draw:3.75,run:7.6,chase:5.9}; // metres per real second
 const DEBT=3.2;              // s of heavier steps after a 집중 shot, for the turn it cost
+// A hunt in the open: how much faster than on a turn's walk each kind comes on. Beasts
+// catch a hero who only backs away; a run just keeps ahead of them.
+const HASTE={hound:1.5,boar:1.45,stag:1.5,crow:1.5,bat:1.6,human:1.35,ghost:1.35,shade:1.45,lantern:1.3,dokkaebibul:1.5,
+  geuseundae:1.35,mourner:1.25,drowned:1.25,mudCrab:1.35,muyeo:1.2,sealGuard:1.35,sealArcher:1.25,minecart:1.6,waterwheel:1.3};
 const GATHER=1.1;              // s an enemy stays put after a blow even when left behind
 const GROUND=1.123;           // what the motor loses between the order and the ground
 const WALK=330;               // the build walkSpeed the paces above are written for
@@ -30,6 +34,7 @@ export class Field extends Realtime {
     engine.hurt=(u,amount,...args)=>{
       if(u===this.active&&(this.down||this.cheat?.immortal))return;
       const out=hurt.call(engine,u,amount,...args);
+      if(u.wild&&amount>0)this.rouse(u);
       if(u===this.active&&u.hp<=1&&!this.down&&amount>0)this.fall();
       return out;
     };
@@ -77,6 +82,13 @@ export class Field extends Realtime {
     super.breathe(u,c);
     c.held=struck&&u.side===1?{at:this.time,gap:this.gap(u)}:null;
   }
+  /** Whoever strikes one from afar has struck them all. */
+  rouse(u){
+    const {b}=this.engine;
+    for(const v of b.units)if(v.wild===u.wild&&!v.dead&&!v.honroPost){v.awake=true;v.aggroUntil=Math.max(v.aggroUntil??-1,b.round+3);}
+  }
+  haste(u){return HASTE[u.monsterKind]??1.15;}
+  rearm(u,a,c){super.rearm(u,a,c);u.moveLeft*=this.haste(u);}
   chase(u,c){
     if(!(c.rest>0)){c.held=null;return;}
     const gap=this.gap(u);
@@ -90,7 +102,10 @@ export class Field extends Realtime {
   refresh(dt){
     super.refresh(dt);
     const u=this.active,c=this.of(u);
-    for(const v of this.engine.b.units)if(v.side===1&&!v.dead){const d=this.of(v);if(d.held)this.chase(v,d);}
+    for(const v of this.engine.b.units)if(v.side===1&&!v.dead){
+      const d=this.of(v);if(d.held)this.chase(v,d);
+      if(v.awake)v.walkSpeed*=this.haste(v);
+    }
     this.engine.grounded(u);
     if(u.stanceMoveDebt){delete u.stanceMoveDebt;c.heavy=this.time+DEBT*PLAY;}
     const pace=this.host.charging?SPEED.draw:this.running?(this.hunted?SPEED.chase:SPEED.run):SPEED.walk;
