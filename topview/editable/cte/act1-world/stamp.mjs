@@ -68,10 +68,10 @@ export function parts(s,{drop=()=>false,water=()=>false}={}){
 }
 export const openAll=()=>STAMPS.map(open);
 /** Writes the chapters into the height field: whole inside, let go of slowly outside. */
-export const layer=stamps=>({z,way,X,Y,nx,ny})=>{
+export const layer=stamps=>({z,way,keep,X,Y,nx,ny})=>{
   for(const s of stamps){
     const i0=Math.max(0,Math.floor(s.box[0]/CELL)),i1=Math.min(nx-1,Math.ceil(s.box[2]/CELL)),j0=Math.max(0,Math.floor(s.box[1]/CELL)),j1=Math.min(ny-1,Math.ceil(s.box[3]/CELL));
-    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x=X(i),y=Y(j),t=s.weight(x,y);if(t>0){const k=j*nx+i;z[k]=t>=1?s.height(x,y):lerp(z[k],s.height(x,y),t);if(t>=1)way[k]=Math.min(way[k],0);}}
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x=X(i),y=Y(j),t=s.weight(x,y);if(t>0){const k=j*nx+i;z[k]=t>=1?s.height(x,y):lerp(z[k],s.height(x,y),t);if(t>=.99){way[k]=Math.min(way[k],0);keep[k]=1;}}}
   }
 };
 /** Heights round each chapter, for the land between them to meet. */

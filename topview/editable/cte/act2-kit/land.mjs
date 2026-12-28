@@ -162,7 +162,8 @@ export function sculpt(plan){
     if(c)for(const [k,d] of near)z[k]=lerp(sum/c,z[k],smooth(d,r+cell*.5,r+1.7));
   }
   // Ground that was made elsewhere is laid in here: before the water, after the ways.
-  for(const lay of plan.lays??[])lay({z,way,tread,n,nx,ny,X,Y,cell,w,h,ox,oy,trails,shelves});
+  const keep=new Uint8Array(n);
+  for(const lay of plan.lays??[])lay({z,way,tread,keep,n,nx,ny,X,Y,cell,w,h,ox,oy,trails,shelves});
   // Water cuts.
   const wet=new Float64Array(n).fill(60);
   const streams=plan.streams.map(s=>({...s,line:curve(s.points,.7)}));
@@ -218,7 +219,7 @@ export function sculpt(plan){
     });
   }
   // Every pool of a stream holds its own level: a rim all round, one low sill downstream.
-  const pools={},keep=new Uint8Array(n);
+  const pools={};
   for(const p of plan.pools){
     const stream=streams.find(s=>s.id===p.stream)?.line??streams[0]?.line;
     if(!stream)throw Error('물길이 없는 소: '+p.id);

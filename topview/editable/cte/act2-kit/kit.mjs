@@ -196,12 +196,14 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
       let [x,y]=p.at??[],low=Infinity;
       if(!p.at)for(let q=0;q<land.z.length;q++){const a=land.X(q%land.nx),b=land.Y((q/land.nx)|0);if(land.z[q]<low&&p.edge(a,b)<-.8){low=land.z[q];x=a+.05;y=b+.03;}}
       if(!(land.at(x,y)<p.level)){log(`! 물 ${p.id}: 수위 ${p.level} m보다 낮은 땅이 없습니다.`);continue;}
-      map.water.push({id:p.id,level:p.level,flow:p.flow,seed:{x,y},cells:previewCteFlood(map,{x,y},p.level).cells});
+      const cells=previewCteFlood({...map,water:[],structures:[],entities:[]},{x,y},p.level).cells;if(world)log(`물 ${p.id} ${cells.length}칸`);
+      map.water.push({id:p.id,level:p.level,flow:p.flow,seed:{x,y},cells});
     }
     const flow=resolveCteHydrology(map);
     for(const d of flow.diagnostics??[]){const p=plan.pools.find(p=>p.id===d.id);log('! 물',d.id,d.code,d.message??'',p?`(바닥 ${land.at(...p.at).toFixed(2)}, 수위 ${p.level})`:'');}
     if(flow.outlets?.length)log('물길',flow.outlets.map(o=>o.from+'>'+(o.to??'밖')).join(' '));
-    lap('땅');
+    if(world)for(const w of flow.water)if(w.cells.length>4000)log(`! 물 ${w.id}: ${w.cells.length}칸. 넘친 물인지 보세요.`);
+    lap('땅');if(option('water'))return {map,land,flow};
     const rows=[...crags,...autoCrags.flatMap(o=>outcropsOf(o,land,seed))].map(c=>({material:cave?'limestone-dry':undefined,...c}));
     const locked=protectedGround(map,cteTerrainTopology(map),flow,doodads),held=Uint8Array.from(locked,Number),soft=Uint8Array.from(held);
     for(let j=0;j<land.h;j++)for(let i=0;i<land.w;i++)if(land.sample(land.way,land.X(i+.5),land.Y(j+.5))<.35)soft[j*land.w+i]=1;
@@ -224,12 +226,13 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
     for(const t of plan.trails)for(const p of curve(t.points,1))field.taken.push([p[0],p[1],.9]);
     for(const run of wild)run(field);
     map.entities=[...fixed,...field.out];
-    const authored=new Set(fixed.map(e=>e.id));if(world)for(const e of stamped.entities)authored.delete(e.id);let packet,dropped=0;const reasons={};
+    const authored=new Set(fixed.map(e=>e.id));if(world)for(const e of map.entities)authored.delete(e.id);let packet,dropped=0;const reasons={};
+    const drafts=world?{}:undefined;
     for(let pass=0;pass<5;pass++){
-      packet=buildCtePacket(map,doodads,{draft:true});
+      packet=buildCtePacket(map,doodads,{draft:true,cache:drafts});
       for(const d of packet.diagnostics??[])if(!authored.has(d.id)&&d.kind!=='hydrology'){const why=String(d.message).replace(d.id+': ','').replace(/[\d.(),-]+/g,'').slice(0,70);reasons[why]=(reasons[why]??0)+1;}
       const bad=new Set((packet.diagnostics??[]).map(d=>d.id)),next=map.entities.filter(e=>authored.has(e.id)||!bad.has(e.id));
-      if(next.length===map.entities.length)break;dropped+=map.entities.length-next.length;map.entities=next;
+      if(next.length===map.entities.length)break;if(world)log('뺀 것: '+map.entities.filter(e=>bad.has(e.id)&&!/-\d+$/.test(e.id)||bad.has(e.id)&&props.some(p=>p.id===e.id)).map(e=>e.id+' ('+(packet.diagnostics.find(d=>d.id===e.id)?.message??'').replace(e.id+': ','').slice(0,60)+')').join('\n   '));dropped+=map.entities.length-next.length;map.entities=next;
     }
     const wrong=(packet.diagnostics??[]).filter(d=>d.kind!=='hydrology');
     for(const d of wrong)log('!',d.id,d.message);

@@ -554,7 +554,7 @@ export function* worldTerrainSteps(map,packet,group,art=null,spatial,materialPoo
   const materials=materialPool??terrainMaterials(art);
   const pooled=new Set();
   yield;
-  let finish=packet.cte?cteTerrainFinish(packet):null;
+  let finish=packet.finish??(packet.cte?cteTerrainFinish(packet):null);
   yield;
   if(rebirth)finish=yield* rebirth.finish(finish);
   const polished=packet.hydrology?.flowVersion===2;
@@ -575,7 +575,7 @@ export function* worldTerrainSteps(map,packet,group,art=null,spatial,materialPoo
       :key==='cliff'?packet.surfaceEffects?.cliffVisual:key==='cteSteep'?indexed?.caveCodes:undefined;
     const normals=key==='bodyRock'?rockNormals(positions,codes):indexed?.normals??packet.surfaceNormals?.[key];
     const geometry=rebirth?.rock&&key==='bodyRock'?yield* rebirth.rock(positions):geometryFor(positions,key==='cteSteep'||key==='bodyRock'?'cliff':key,fields,
-      packet.surfaceUVs?.[key],normals,art,indexed?.indices,codes);
+      packet.surfaceUVs?.[key],normals,art,indexed?.indices,packet.finish?undefined:codes);
     const connector=!packet.cte&&art?.materialFinish&&!map.meta.map3&&(packet.elevationRevision?(key==='ramp'):isConnectorSurface(key));
     const rockRamp=connector&&key==='ramp'&&art.rockRamp;
     const waterCurrent=key==='water'?packet.surfaceEffects?.waterCurrent:null;

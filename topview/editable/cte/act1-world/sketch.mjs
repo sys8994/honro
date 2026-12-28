@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import {createRequire} from 'node:module';
 const {createCanvas}=createRequire(new URL('../../../../package.json',import.meta.url))('@napi-rs/canvas');
 export function sketch(land,file,{scale=2,marks=[],water=null}={}){
+  if(process.env.HEIGHTS)for(let y=10;y<land.h*land.cell;y+=20)console.log(String(y).padStart(4)+' '+Array.from({length:32},(_,i)=>land.at(12+i*20,y).toFixed(0).padStart(3)).join(' '));
   const {w,h,z,nx,cell}=land,c=createCanvas(w*scale,h*scale),g=c.getContext('2d'),img=g.createImageData(w*scale,h*scale);
   const stops=[[40,70,60],[90,125,75],[150,150,90],[175,125,85],[225,220,215]],tone=t=>{t=Math.max(0,Math.min(.999,t))*4;const i=t|0,f=t-i;return stops[i].map((v,q)=>v+(stops[i+1][q]-v)*f);};
   for(let j=0;j<h*scale;j++)for(let i=0;i<w*scale;i++){

@@ -1,4 +1,5 @@
 import {through} from './steps.mjs';
+import {openIndex} from './world3d-collision-index.mjs';
 
 const CELL = 4;
 const EPS = 1e-8;
@@ -152,8 +153,11 @@ export function* worldCollisionSteps(packet,supportMargin=0,{prepareSweeps=!pack
   const collision = packet.collision;
   const empty=packet.cte&&collision?.emptyTerrain===true&&Array.isArray(collision.surfaces)&&collision.surfaces.length===0;
   if (collision?.version!==1 || (!collision.surfaces?.length&&!empty)) throw Error('Yeonmok is missing the baked M2 XYZ collision packet');
-  const cells = new Map();
-  const heights = new Map();
+  // One world is too wide to be indexed while somebody waits: its columns come
+  // with the packet (world3d-collision-index.mjs) and open one by one.
+  const baked=collision.index?openIndex(collision):null;
+  const cells = baked?.cells ?? new Map();
+  const heights = baked?.heights ?? new Map();
   // Exact shared vertices, not XY proximity. Only coplanar, upward faces
   // of the same physical source can mark a triangulation-only edge.
   const planar=packet.cte?.terrainBodyIds?.length?new Map():null;
@@ -163,15 +167,16 @@ export function* worldCollisionSteps(packet,supportMargin=0,{prepareSweeps=!pack
   // Campaign packets keep the immutable XYZ and face IDs. Keep ordinal
   // references in untouched cells, expanding each queried face exactly once.
   // Editor/legacy callers may modify their input after indexing.
-  const compact=(immutable||!!packet.campaign?.manifest)&&!!packet.cte&&!prepareSweeps;
-  const count=compact?collision.surfaces.reduce((size,s)=>size+Math.floor(s.points.length/9),0):0;
-  const faces=new Array(count).fill(null),sources=new Array(count),planarBits=new Uint8Array(count);
+  const compact=!!baked||(immutable||!!packet.campaign?.manifest)&&!!packet.cte&&!prepareSweeps;
+  const count=baked?baked.count:compact?collision.surfaces.reduce((size,s)=>size+Math.floor(s.points.length/9),0):0;
+  const faces=new Array(count).fill(null),sources=baked?null:new Array(count),planarBits=baked?.planar??new Uint8Array(count);
+  const sourceOf=baked?.sourceOf??(index=>sources[index]);
   let expanded=0;
   function decodeFace(index){
-    const {source,start}=sources[index];
-    const {points,kind,id,landable,level,surfaceId,material,triangleIds}=source;
+    const {source,start}=sourceOf(index);
+    const {points,kind,id,landable,level,surfaceId,material,triangleIds,falls}=source;
     const local=index-start;
-    const face=createTriangle(points,local*9,kind,id,landable,level,surfaceId,material,triangleIds?.[local],false);
+    const face=createTriangle(points,local*9,kind,id,landable,level,surfaceId,material,triangleIds?.[local]??(baked?(falls?.[local]?'fall/':'t/')+index:undefined),false);
     if(planarBits[index])face.planarEdges=planarBits[index];
     return face;
   }
@@ -203,17 +208,18 @@ export function* worldCollisionSteps(packet,supportMargin=0,{prepareSweeps=!pack
   // The existing column index remains exact; the local X3 mesh has
   // smaller triangles than the authored height cells. Use a smaller
   // bucket only for closed terrain, without changing actual geometry.
-  const pitch=Math.min(CELL,packet.cte?.grid?.cellMeters??CELL,packet.cte?.terrainBodyIds?.length ? .5 : Infinity);
+  const pitch=baked?.pitch??Math.min(CELL,packet.cte?.grid?.cellMeters??CELL,packet.cte?.terrainBodyIds?.length ? .5 : Infinity);
   const [originX,originY]=packet.cte?.grid?.origin??[0,0];
   const trim=!!packet.cte?.adaptiveVersion&&!supportMargin;
-  const key=trim||immutable?ordinalCell:address;
+  const key=baked||trim||immutable?ordinalCell:address;
   const column=x=>Math.floor((x-originX)/pitch);
   const row=y=>Math.floor((y-originY)/pitch);
   let triangles=0, left=Infinity, top=Infinity, right=-Infinity, bottom=-Infinity,minZ=Infinity,bodyMaxZ=-Infinity;
   // Keep the baked packet immutable. A broken solid replaces only its own XY buckets.
   const propCells=new Map(),originals=new Map(),absent=new Set();
   let ordinal=0;
-  for (const source of collision.surfaces) {
+  if(baked)({triangles,left,top,right,bottom,minZ,bodyMaxZ}=baked);
+  for (const source of baked?[]:collision.surfaces) {
     const {kind,id,landable,points,level,surfaceId,material,triangleIds}=source;
     const range={source,start:ordinal};
     let footprint;
@@ -403,7 +409,7 @@ export function* worldCollisionSteps(packet,supportMargin=0,{prepareSweeps=!pack
     if(typeof bucket[0]!=='number')return highest(bucket,x,y,Infinity);
     const candidates=[];
     for(const index of bucket){
-      const {source,start}=sources[index],p=source.points,i=(index-start)*9;
+      const {source,start}=sourceOf(index),p=source.points,i=(index-start)*9;
       if(x<Math.min(p[i],p[i+3],p[i+6])-EPS||x>Math.max(p[i],p[i+3],p[i+6])+EPS||
          y<Math.min(p[i+1],p[i+4],p[i+7])-EPS||y>Math.max(p[i+1],p[i+4],p[i+7])+EPS)continue;
       candidates.push(faces[index]??decodeFace(index));
@@ -562,6 +568,7 @@ export function* worldCollisionSteps(packet,supportMargin=0,{prepareSweeps=!pack
 
   const occluded=(start,end,radius=0,accept)=>sweep(start,end,radius,accept,true)===true;
   function removeProp(id){
+    if(baked&&!propCells.has(id)){const own=baked.footprint(id);if(own)propCells.set(id,own);}
     if(absent.has(id)||!propCells.has(id))return false;
     absent.add(id);
     for(const k of propCells.get(id)){
@@ -579,5 +586,6 @@ export function* worldCollisionSteps(packet,supportMargin=0,{prepareSweeps=!pack
     return true;
   }
   const columnIdentity=(x,y)=>cells.get(key(column(x),row(y)));
-  return {columnIdentity,removed:id=>absent.has(id),removeProp,resetProps,sweep,occluded,support,sampleSupport,supportSpans,solidAt,freeSegments,faces:nearby,bounds:packet.bounds,stats:{triangles,cells:cells.size,minZ,get expanded(){return compact?expanded:triangles;}}};
+  return {columnIdentity,/** Everything the loop above found, for world3d-collision-index.mjs. */
+    index:()=>({cells,heights,planarBits,count,pitch,triangles,left,top,right,bottom,minZ,bodyMaxZ}),removed:id=>absent.has(id),removeProp,resetProps,sweep,occluded,support,sampleSupport,supportSpans,solidAt,freeSegments,faces:nearby,bounds:packet.bounds,stats:{triangles,cells:cells.size,minZ,get expanded(){return compact?expanded:triangles;}}};
 }

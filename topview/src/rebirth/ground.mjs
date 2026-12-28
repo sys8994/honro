@@ -168,7 +168,14 @@ export function createGround(packet,art,opening=true,land=null){
   // Beyond 2m even the largest noise displacement (0.21 * 1.2) leaves
   // the rut outside the 1.55m blend. Distances here only feed that blend.
   const chuteAt=distanceToLines(chutes,2);
+  // A very large land is surveyed and painted by its map tool (openworld/bake.mjs).
+  const {baked}=land??{};
   function* survey(finish){
+    if(baked){
+      raw.set(baked.raw);soft.set(baked.raw);routeDistance.set(baked.road);
+      for(let k=0;k<raw.length;k++)wild[k]=smoothstep(routeDistance[k],3,8);
+      return;
+    }
     raster(finish.positions,finish.indices,raw);
     for(let i=0;i<raw.length;i++)if(raw[i]===-Infinity)raw[i]=raw[i-1]??0;
     // Preserve authored bank edges, overhangs, firing apertures and paths.
@@ -229,6 +236,7 @@ export function createGround(packet,art,opening=true,land=null){
     yield;
     for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)floorHalf[j*nx+i]=THREE.DataUtils.toHalfFloat(inner(ox+(i+.5)*W/nx,oy+(j+.5)*H/ny));
     floor.needsUpdate=true;
+    if(baked)return finish;
     const {positions,normals}=finish,p=positions.slice?.()??Float32Array.from(positions),n=Float32Array.from(normals),normal=new THREE.Vector3();
     for(let i=0;i<p.length;i+=3){
       if(!(i%1536))yield;
@@ -253,8 +261,8 @@ export function createGround(packet,art,opening=true,land=null){
   }
 
   // One world-space paint map: trodden soil, bare rock, damp banks, open sky.
-  const maskStep=.12,mw=Math.round(W/maskStep),mh=Math.round(H/maskStep);
-  const mask=new Uint8Array(mw*mh*4);
+  const maskStep=land?.grain??.12,mw=Math.round(W/maskStep),mh=Math.round(H/maskStep);
+  const mask=baked?.mask??new Uint8Array(mw*mh*4);
   // Where feet and wheels actually go: distance to the walked line, the way
   // across it, and whether carts used it. Ruts are read from this, not painted.
   const laneStep=.24,lw=Math.round(W/laneStep),lh=Math.round(H/laneStep);
@@ -286,6 +294,7 @@ export function createGround(packet,art,opening=true,land=null){
   }
   const channel=(x,y,c)=>{const i=clamp(((x-ox)/maskStep)|0,0,mw-1),j=clamp(((y-oy)/maskStep)|0,0,mh-1);return mask[(j*mw+i)*4+c]/255;};
   function* paint(finish){
+    if(baked)return void(yield* wear());
     const codes=finish.paint,code=(i,j)=>{const k=clamp(j,0,height-1)*width+clamp(i,0,width-1);return codes[k*4];};
     // Smooth cell classes before the noise warp cuts a natural edge into them.
     const soil=new Float32Array(width*height),stone=new Float32Array(width*height);
@@ -416,7 +425,7 @@ export function createGround(packet,art,opening=true,land=null){
     g.setAttribute('normal',new THREE.BufferAttribute(normals,3));g.setIndex(indices);
     return g;
   }
-  return {shape,*paint(finish){yield* paint(finish);maskTexture.needsUpdate=true;laneTexture.needsUpdate=true;},floor,material,ring,height:outer,sea:land?.sea??null,normalAt,lift,uniforms,yard,play,
+  return {fields:{raw,road:routeDistance,mask},shape,*paint(finish){yield* paint(finish);maskTexture.needsUpdate=true;laneTexture.needsUpdate=true;},floor,material,ring,height:outer,sea:land?.sea??null,normalAt,lift,uniforms,yard,play,
     bounds:[ox,oy,ox+W,oy+H],soil:(x,y)=>channel(x,y,0),stone:(x,y)=>channel(x,y,1),damp:(x,y)=>channel(x,y,2),open:(x,y)=>channel(x,y,3),
     free:(x,y)=>x<ox||y<oy||x>ox+W||y>oy+H?1:at(free,x,y),wild:(x,y)=>x<ox||y<oy||x>ox+W||y>oy+H?1:at(wild,x,y),road:(x,y)=>at(routeDistance,x,y),crop:sownBy(land?.crops,outer),
     textures:[art.color,art.normal,maskTexture,laneTexture,floor]};
