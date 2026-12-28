@@ -192,7 +192,7 @@
   "chest": {
    "xy": [78.4, 70.6],
    "surfaceId": "ground",
-   "heightRange": [4.12, 4.92]
+   "heightRange": [4.1, 4.9]
   },
   "hill": {
    "xy": [56, 45],

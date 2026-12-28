@@ -6,7 +6,7 @@ import {createSkylight} from '../act2/skylight.mjs';
 // 27장. Lamps on three floors round a gulf that gives nothing back, one seam of
 // moon in the roof, and for the length of three lines a place with no lamps at all.
 const c=(...v)=>v,night=c(0,0,0);
-const depot={...store,strength:4.6,direction:polar(-80,80),skySun:polar(-80,80),sun:c(.62,.76,.94),sky:c(.13,.17,.23),ground:c(.13,.115,.10),fill:1.15,environment:1.2,exposure:1.9,
+const depot={...store,strength:4.6,direction:polar(-80,80),skySun:polar(-80,80),sun:c(.62,.76,.94),sky:c(.13,.17,.23),ground:c(.13,.115,.10),fill:1.5,environment:1.5,exposure:1.9,
   middle:c(.006,.008,.011),rim:c(.010,.013,.018),glow:c(.05,.06,.07),earth:c(.008,.009,.011),fogColor:c(.008,.010,.014),fogGlow:c(.050,.050,.050),shadowsTint:c(-.003,.000,.006),lightsTint:c(.010,.004,-.007)};
 const nowhere={...depot,halo:0,pool:0,strength:0,fill:.10,environment:.05,sky:c(.10,.12,.16),ground:night,zenith:night,middle:night,rim:night,glow:night,earth:night,fogColor:night,fogGlow:night,fogShape:[.42,.02,0,.0]};
 let gloom,flight,near,world,scene;
@@ -40,7 +40,7 @@ function createArrow(ctx){
 }
 export default {
   profile:'act3-07',palette:[depot,nowhere],
-  traits:{underground:true,rock:{from:'granite'},sun:true,lamp:{power:3.2,reach:2.4},cover:false,water:{open:.3}},
+  traits:{underground:true,laid:true,rock:{from:'granite'},sun:true,lamp:{power:3.2,reach:2.4},cover:false,water:{open:.3}},
   blend:(b,app)=>away(app)?1:0,
   dress(ctx){
     createSkylight(ctx,{at:[84.9,35.8],fringe:.5,bounce:1.1,motes:90,color:0xcfdcf0});

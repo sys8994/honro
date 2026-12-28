@@ -18,7 +18,7 @@ const k=chapter({stage:17,title:'빠진 축',size:[116,110],play:[8,16,108,97],c
 k.grain({broken:.55});
 k.cave('works',{floor:2.4,wall:32,shape:[{line:[[25,85,13],[48,81,14],[72,80,14],[90,82,11]]},{line:[[24,58,13],[58,57,22],[94,58,14]]},{line:[[36,33,11],[58,31,13],[82,32,11.4]]},{line:[[24,44,3.4],[18.4,46.4,2.8],[14.8,43.6,6]]},{line:[[14.6,57,4.6],[13.2,51,3.8]]},[98.6,41,6.6],[90,87.6,8]],soft:5,
   // As low as a mine gets, but for the shaft they cut upward to stand the frame in.
-  roof:{neck:4.6,hall:8.8,domes:[[54,45,15,18.5],[52,62,13,13.5],[70,62,9,12],[40,58,8,13],[14.8,43.6,5.6,6.8],[99,42,8,12],[99,60,8,11]],press:[{line:[[27,66],[34,65],[42,65]],half:2.6,clear:4.8},{line:[[78,28],[82,38],[80,46]],half:2.6,clear:4.8},{line:[[48,84],[52,74]],half:2.4,clear:5},{line:[[27,92],[31,84]],half:2.6,clear:4.4}],teeth:34,pillars:4}});
+  roof:{neck:4.6,hall:8.8,domes:[[54,45,15,18.5],[52,62,13,13.5],[70,62,9,12],[40,58,8,13],[14.8,43.6,5.6,6.8],[99,42,8,12],[99,60,8,11]],press:[{line:[[27,66],[34,65],[42,65]],half:2.6,clear:4.8},{line:[[78,28],[82,38]],half:2.6,clear:4.8},{line:[[48,84],[52,74]],half:2.4,clear:5},{line:[[27,92],[31,84]],half:2.6,clear:4.4}],teeth:34,pillars:4}});
 
 // South bank: the bridgehead between the heaps, and the long way down to the ledge.
 k.trail('arrive',[[21,93,6],[25,88,5.4],[34,83,4.6],[46,81,4.4]],{half:2});
@@ -72,7 +72,7 @@ const face=(x,y)=>{const nook=smooth(Math.abs(x-59.6),7.4,3.4),a=lerp(30.6,26.8,
 const cuts=joints({yaw:-3,size:[3.8,2.5],vary:.42,bend:.5,skew:5,merge:.34,seed:171}),bed=1.25;
 const block=(x,y)=>{const b=cuts(x,y),[cx,cy]=b.center;return 2.4+Math.max(0,Math.round((face(cx,cy)-2.4)/bed+(b.pick(1)-.5)*.9))*bed+(b.pick(2)-.5)*.12;};
 // Tools, tables and beds that stand against the face keep their floor.
-const used=[[75.6,32.6],[83,32.4],[76.6,30.2],[82.8,29.6],[66.4,32.6],[57.2,30.4,3.2],[62.8,30.4],[51.4,31.8],[72.4,31.4],[85.6,31.6],[73.6,29.6]];
+const used=[[43.8,30.5,3.1],[75.6,32.6],[83,32.4],[76.6,30.2],[82.8,29.6],[66.4,32.6],[57.2,30.4,3.2],[62.8,30.4],[51.4,31.8],[72.4,31.4],[85.6,31.6],[73.6,29.6]];
 const quarry=(x,y)=>used.reduce((n,[a,b,c=2])=>Math.min(n,smooth(Math.hypot(x-a,y-b),c,c+.8)),1)*smooth(x,30,33)*smooth(x,90,86)*smooth(y,31.6,30.8)*smooth(y,20.6,21.8);
 k.touch((x,y,z,c)=>{const u=Math.max(1-used.reduce((n,[a,b,c=2])=>Math.min(n,smooth(Math.hypot(x-a,y-b),c,c+1)),1),smooth(y,30.8,31.5)*smooth(y,36,34.6)*smooth(x,35,37)*smooth(x,88,86.6));if(u>0)z=lerp(z,2.4,u);
   const w=quarry(x,y)*smooth(c.way,.15,.7)*smooth(Math.hypot(x-79,y-28.8),2.4,3.2);if(w<=0)return z;const n=(block(x-.25,y-.2)+block(x+.25,y+.2))/2;return lerp(z,Math.min(n,z+6.5),w);});
@@ -95,12 +95,11 @@ k.beck('spring-water',[[103,40.4,2.35,1.4,1.6],[100.6,41.4,2.35,1.7,1.4],[97.7,4
 const cleftLine=curve(cleft,.6);
 k.touch((x,y,z)=>{if(x<84||x>93||y<41||y>49.6)return z;const q=nearest(cleftLine,x,y);return q.d<2.4&&z>q.row[2]?lerp(q.row[2],Math.min(z,2.4),smooth(q.d,1.35,2.4)):z;});
 
+// Level ground carries dust and mud; only the court under the frame was ever paved.
 k.paint((x,y,q,m)=>{
-  if(quarry(x,y)>.5&&q.way>.2)return 'limestone-dry';
-  if(m==='path')return 'cave-sediment';
-  if(m==='slate-weathered')return q.z>3.9&&y>60||x>94||q.z>3?'cave-sediment':m;
-  if(y<48&&x>30&&x<89&&q.z<3)return q.slope<20?'cave-sediment':'limestone-dry';
-  return m;});
+  if(q.wet<1&&q.inside)return 'rock-wet';
+  if(x>46.4&&x<62&&y>39&&y<51&&q.z>1.8)return 'slate-weathered';
+  return q.slope<27?'cave-sediment':'limestone-dry';});
 
 k.work('frame',[54,42.4],2.4,{frame:['act2-bell-frame'],'frame-axle':['act2-bell-axle'],'frame-ropes':['act2-bell-ropes']},{face:[54,70]});
 k.prop('old-pin','act2-axle',[42.6,63.4,-4],{yaw:24,pad:false,state:{flag:'carried',is:false}}).prop('pin-seat','act2-axle',[65.9,45.8],{yaw:88,pad:false,airborne:true,z:2.42,state:{flag:'turning',is:true}});
@@ -108,14 +107,17 @@ k.prop('hung-a','act2-hung-rock-high',[34.6,62.6,-4],{pad:false,roof:false}).pro
 
 // The yard. What is used every day stands where a hand finds it.
 k.crag('hearth',[79,28.8],[1.7,1.3,1.05],{kind:'shelf'});
-k.prop('anvil-a','act2-anvil',[75.6,32.6],{yaw:16}).prop('tools-a','act2-tools',[72.4,31.4],{yaw:8}).prop('tools-b','act2-tools',[83,32.4],{yaw:-24}).prop('works-cart','cave-quarry-cart',[39.6,32.6],{yaw:74}).prop('plate','act2-old-plate',[83.8,42],{face:[76,50]}).prop('spare','log-pile',[51.4,31.8],{yaw:6}).prop('crate-a','cargo_crate',[73.4,29.8],{yaw:22});
+k.prop('anvil-a','act2-anvil',[75.6,32.6],{yaw:16}).prop('tools-a','act2-tools',[72.4,31.4],{yaw:8}).prop('tools-b','act2-tools',[83,32.4],{yaw:-24}).prop('works-cart','cave-quarry-cart',[38.8,32.8],{yaw:74}).prop('plate','act2-old-plate',[83.8,42],{face:[76,50]}).prop('spare','log-pile',[51.4,31.8],{yaw:6}).prop('crate-a','cargo_crate',[73.4,29.8],{yaw:22});
 k.prop('trough','land-trough',[76.6,30.2],{yaw:-30}).prop('ricks','land-wood-rick',[82.8,29.6],{yaw:62}).prop('bench-w','cave-workbench',[66.4,32.6],{yaw:12});
+k.prop('first-scaffold','act2-flow-scaffold',[99.4,34.8],{face:[98.6,46]}).prop('split-stone','act2-wedge-block',[43.8,30.7],{yaw:-7});
 k.prop('mouth-gate','cave-timber-gateway',[92.6,30],{face:[86,38],pad:false}).prop('mouth-end','cave-stone-gate-closed',[97.8,20.6],{face:[96.8,27]});
 k.prop('nook-bed','act2-hideaway',[57.6,30.6],{yaw:4}).prop('nook-jars','act2-jars',[62.8,30.4],{yaw:-10});
 
 k.prop('lamp-start','act2-lantern-post',[30.6,86.4]).prop('lamp-south','act2-lantern-post',[61.4,82.4]).prop('lamp-bridge','act2-lantern-post',[74.8,76]).prop('lamp-ledge','act2-lantern-post',[29,66.2,-4]).prop('lamp-west','act2-lantern-post',[36.6,38.4]).prop('lamp-east','act2-lantern-post',[75.8,42.6]).prop('lamp-frame','act2-lantern-post',[65,34.4]).prop('lamp-brink','act2-lantern-post',[43.6,39]).prop('lamp-mouth','act2-lantern-post',[85.6,31.6]);
-k.prop('lamp-top','act2-lantern-post',[63.6,25.4,11.4],{pad:false}).prop('lamp-under','act2-lantern-post',[56.4,45.4,-10.4],{pad:false}).prop('lamp-pit','act2-lantern-post',[93.6,82.9,-1.4],{pad:false}).prop('lamp-old','act2-lantern-post',[95.2,72.8]).prop('lamp-spring','act2-lantern-post',[95.6,41.6]);
+k.prop('lamp-top','act2-lantern-post',[63.6,25.4,11.4],{pad:false}).prop('lamp-under','act2-lantern-post',[56.4,45.4,-10.4],{pad:false}).prop('lamp-pit','act2-lantern-post',[93.6,82.9,-1.4],{pad:false}).prop('lamp-old','act2-lantern-post',[95.2,72.8]).prop('lamp-cut','act2-lantern-post',[39.4,22.8,7.6],{pad:false}).prop('lamp-spring','act2-lantern-post',[95.6,41.6]);
 k.prop('top-hoist','cave-hoist',[67.4,24.8],{face:[67.6,40],pad:false,airborne:true,z:11.42}).prop('top-crate','cargo_crate',[66.2,22.2,11.4],{yaw:18,pad:false}).prop('top-basket','cargo_basket',[55.2,23.2,11.4],{pad:false}).prop('top-bench','cut-log',[64.6,22.6,11.4],{yaw:80,pad:false});
+// What was going over the edge that day, and what holds the low roof behind it.
+k.prop('spoil-cart','cave-quarry-cart',[53.4,76.6],{yaw:172}).prop('spoil-logs','log-pile',[64.6,82.6],{yaw:14}).prop('roof-post-a','act2-prop-post',[46.4,85],{yaw:20}).prop('roof-post-b','act2-prop-post',[55.4,84.6],{yaw:-14}).prop('spoil-basket','cargo_basket',[78.8,76.6],{yaw:30});
 k.prop('pit-seat','act2-bell-seat',[89.9,86.7,-1.4],{yaw:12,scale:.6});
 k.prop('under-weight','act2-counterweight',[52.2,46.2,-10.4],{yaw:30,pad:false}).prop('under-anchor','cave-hoist-anchor',[55,49,-10.4],{yaw:-12,pad:false});
 
@@ -126,7 +128,7 @@ k.scatter({id:'chips',of:{schist:46,rock_small:40,rock_large:14},step:1.5,scale:
 k.scree({density:.7}).cover().cavern({density:.4});
 
 k.anchors({start:[27,87,5.2],axle:[41,64.8,-4],repair:[64,42.4,2.4],'work-mason':[65.4,40.4],'work-gilchan':[66.4,37.4],out:[89.6,34.2],exit:'out',
-  'rock-a':[34.6,62.6,-4],'rock-b':[70.2,60.6,3.5],'rock-c':[44.6,35,2.4],'trace-tools':[73.6,35],'trace-log':[83.4,34.6],'trace-plate':[82.4,41],pins:[14.6,44.6]});
+  'rock-a':[34.6,62.6,-4],'rock-b':[70.2,60.6,3.5],'rock-c':[44.6,35,2.4],'trace-tools':[73.6,35],'trace-log':[83.4,34.6],'trace-plate':[82.4,41],'trace-scaffold':[98.4,38.4],'trace-seat':[93.6,86.6],pins:[14.6,44.6]});
 k.actor('npc-seokgong','npc-seokgong',{kind:'npc',role:'mason',look:[60,60]}).actor('npc-gilchan','npc-gilchan',{kind:'npc',role:'son',look:[60,60]});
 k.anchors({'npc-seokgong':[50,81.6],'npc-gilchan':[52.4,82.8]});
 k.actor('pier-warden',[69,60.2,3.5],{kind:'warden',level:13,role:'A1',look:[66,80]}).actor('ledge-picks',[33.4,64.4,-4],{kind:'picks',level:13,role:'A1',look:[24,66]});

@@ -170,3 +170,25 @@ if(wanted('garden_c')){
     for(let i=0;i<7;i++){const x=ox+r(40,216),y=oy+r(36,110),b=[ox+128+r(-20,20),oy+252];line([b,[(b[0]+x)/2,oy+170],[x,y+16]],3,hsl(98,32,34));flower(x,y,r(24,30),{n:3,wide:.50,notch:-.18,turn:1.57+r(-.2,.2),tilt:.86,axis:0,petal:()=>hsl(r(252,266),r(48,62),r(58,68)),heart:v=>hsl(48,74,72)});flower(x,y-6,r(13,17),{n:3,wide:.36,notch:-.2,turn:-1.57,tilt:1,axis:0,petal:()=>hsl(262,56,r(70,78)),heart:v=>hsl(258,50,62)});}}
   await sprays('garden_c',out,205);
 }
+// Old plum in the cold: four crooked black twigs, single flowers and round buds
+// set straight on the wood, more air than white.
+if(wanted('plum_c')){
+  let seed=20261228;const q=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;},r=(a,b)=>a+(b-a)*q(),out=[],n1=v=>v.toFixed(1);
+  const line=(pts,w,c)=>out.push(`<path d="M${pts.map(p=>p.map(n1).join(' ')).join('L')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`);
+  const flower=(x,y,R)=>{
+    const turn=q()*6.28,tilt=r(.62,1),axis=q()*6.28,ca=Math.cos(axis),sa=Math.sin(axis),at=(a,d)=>{const u=Math.cos(a)*d,v=Math.sin(a)*d*tilt;return [x+(u*ca-v*sa)*R,y+(u*sa+v*ca)*R];};
+    for(let i=0;i<5;i++){const c=at(turn+i*1.2566,.60),v=r(86,95);out.push(`<ellipse cx="${n1(c[0])}" cy="${n1(c[1])}" rx="${n1(R*.47)}" ry="${n1(R*.47*(.6+.4*tilt))}" transform="rotate(${n1(axis*57.3)} ${n1(c[0])} ${n1(c[1])})" fill="hsl(${n1(r(50,75))} 16% ${n1(v)}%)" stroke="hsl(80 10% 66%)" stroke-width="1"/>`);}
+    out.push(`<circle cx="${n1(x)}" cy="${n1(y)}" r="${n1(R*.20)}" fill="hsl(82 30% 62%)"/>`);
+    for(let i=0;i<9;i++){const a=q()*6.28,p=at(a,r(.30,.56));line([[x,y],p],1.1,'hsl(70 22% 74%)');out.push(`<circle cx="${n1(p[0])}" cy="${n1(p[1])}" r="1.9" fill="hsl(44 66% 58%)"/>`);}
+  };
+  for(let k=0;k<4;k++){
+    const ox=k%2*512,oy=(k>>1)*512,spots=[],keep=([x,y])=>[Math.max(ox+30,Math.min(ox+482,x)),Math.max(oy+30,Math.min(oy+500,y))];
+    const grow=(p,a,l,w,deep)=>{let d=a;const pts=[p],steps=Math.max(3,l/34|0);for(let i=0;i<steps;i++){d+=r(-.34,.34);let to=[p[0]+Math.cos(d)*l/steps,p[1]+Math.sin(d)*l/steps];if(keep(to).some((v,n)=>v!==to[n])){if(i)break;d=Math.atan2(oy+230-p[1],ox+256-p[0]);to=[p[0]+Math.cos(d)*l/steps,p[1]+Math.sin(d)*l/steps];}pts.push(p=to);
+        if(w<8&&q()<.62)spots.push([p[0]+r(-9,9),p[1]+r(-9,9)]);
+        if(deep&&q()<.66)grow(p,d+(q()<.5?-1:1)*r(.6,1.15),l*r(.34,.56),w*.55,deep-1);}
+      line(pts,w,`hsl(18 14% ${n1(r(13,19))}%)`);};
+    grow([ox+256,oy+506],-Math.PI/2+r(-.2,.2),430,8.5,2);
+    for(const [x,y] of spots){const c=q();if(c<.66)flower(...keep([x,y]),r(17,25));else if(c<.9)out.push(`<circle cx="${n1(x)}" cy="${n1(y)}" r="${n1(r(5,8.5))}" fill="hsl(60 14% ${n1(r(76,90))}%)"/><circle cx="${n1(x)}" cy="${n1(y+5)}" r="4" fill="hsl(350 30% 34%)"/>`);}
+  }
+  await sprays('plum_c',out,205);
+}

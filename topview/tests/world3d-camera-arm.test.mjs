@@ -521,6 +521,19 @@ test('rock and earth keep the rear mask but skip the actor mask in the shader, a
   assert.doesNotMatch(prop.fragment,/#define CUT_STRUCTURAL/);
 });
 
+test('the shoulder view keeps the rise behind the actor while the eye looks over it, and opens it from inside',()=>{
+  // Ground falls 1 m in 4 toward the actor at z=0 and stands level behind the eye.
+  const at=(x,y)=>[x,y,Math.max(0,Math.min(1.5,y/4))],points=[];
+  for(let y=-6;y<12;y++)points.push(...at(-9,y),...at(9,y),...at(9,y+1),...at(-9,y),...at(9,y+1),...at(-9,y+1));
+  const land=createLand({collision:{surfaces:[{kind:'ground',points}]}},earthen),target={point:new THREE.Vector3(0,1.5,0),floor:.12,yaw:0};
+  const seen=y=>{
+    const mask=createCameraCutaway({clean:true,land});
+    mask.update(new THREE.Vector3(0,y,4),target,1,0,.2,true);
+    return [mask.faded(0,.8,2.4,'earth'),mask.faded(0,1.6,2.4,'rock'),mask.faded(0,1.6,2.4,'prop')];
+  };
+  assert.deepEqual(seen(2.1),[false,true,true],'the void under the ground stays covered; a rock and a post still open');
+  assert.equal(seen(.6)[0],true,'an eye in the bank still finds the actor');
+});
 test('a slope before the look point opens where the played floor lies free behind it, and only there',()=>{
   // A bank 3 m high on the eye's side of a gully 4 m wide (y 0..4); the look point is in it.
   const quad=(x0,y0,x1,y1,za,zb)=>[x0,y0,za,x1,y0,za,x1,y1,zb,x0,y0,za,x1,y1,zb,x0,y1,zb];

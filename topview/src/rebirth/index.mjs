@@ -100,8 +100,8 @@ export async function openRebirth(packet){
   const spans=kit&&!chapter?createSpans(packet,ground,kit.binder):null; // chapters draw their own bridges
   const air=createAir(look,{leaves:traits?.leaves??true});
   const hollow=!!chapter?.palette.some(mood=>mood.closed);
-  let wood=null;
-  (inn||sets[3]).scene.traverse(o=>{if(!wood&&o.isMesh&&o.material.name==='RB_wood_old'&&o.material.normalMap)wood=o.material;});
+  let wood=null,rock=null;
+  (inn||sets[3]).scene.traverse(o=>{if(!wood&&o.isMesh&&o.material.name==='RB_wood_old'&&o.material.normalMap)wood=o.material;if(!rock&&o.isMesh&&o.material.name==='RB_rock_field'&&o.material.normalMap)rock=o.material;});
   let cover,forest,hero,vista,facing,sowing;
   const [px0,py0,px1,py1]=ground.play,beyond=(x,y)=>x<px0-2||x>px1+2||y<py0-2||y>py1+2;
   const lampPoint=new THREE.Vector3();
@@ -167,7 +167,7 @@ export async function openRebirth(packet){
         rebirth.buildMs=performance.now()-t0;if(ring)meshes.push(ring);
       },
       bridges:pieces?ownedBridges(packet):spans?.owned,otherDecks:chapter?null:geometry=>otherDecks(packet,geometry,spans?.owned), // drawn by m1/hero-span.mjs and act1/spans.mjs
-      timber:wood&&(material=>timberMaterial(material,wood)),
+      timber:wood&&(material=>timberMaterial(material,wood,rock??wood)),
       textures:stone?[...ground.textures,...stone.textures]:ground.textures,
     },
     sky:world=>createRebirthSky(world,art,look,hollow),

@@ -45,7 +45,9 @@ export function createCameraCutaway({clean=false,land=null}={}){
   const shape=new THREE.Vector4(0,0,0,0); // corridor length, near width, protected floor, fade strength
   const rear=new THREE.Vector4(0,0,0,0); // XZ rear direction, plane through actor, tactical end width (0 = aim)
   const from=new THREE.Vector3(),sight=new THREE.Vector4(0,0,0,0),clip=new THREE.Matrix4(),seen=new THREE.Vector4(); // floor, depth of the look point, strength, tactical lens
-  const uniforms={cutEye:{value:eye},cutAxis:{value:axis},cutShape:{value:shape},cutRear:{value:rear},cutSight:{value:sight},cutClip:{value:clip},
+  // How far the shoulder corridor may open earth: not at all where the eye looks over it.
+  const earth={value:1};
+  const uniforms={cutEye:{value:eye},cutEarth:earth,cutAxis:{value:axis},cutShape:{value:shape},cutRear:{value:rear},cutSight:{value:sight},cutClip:{value:clip},
     cutLand:{value:land?.texture??blank},cutFrame:{value:land?.frame??new THREE.Vector4()},cutFrom:{value:from}};
   let strength=0,nearWidth=.72;
 
@@ -53,9 +55,11 @@ export function createCameraCutaway({clean=false,land=null}={}){
     if(!target){
       strength=0;
       nearWidth=.72;
+      earth.value=1;
       shape.w=0;rear.w=0;
       return;
     }
+    const fresh=!shape.w;
     eye.copy(position);
     const focus=target.point;
     const tactical=target.tactical===true;
@@ -71,6 +75,10 @@ export function createCameraCutaway({clean=false,land=null}={}){
     const width=lerp(.72,1.95,inside),widthStep=step*(1.95-.72);
     nearWidth+=THREE.MathUtils.clamp(width-nearWidth,-widthStep,widthStep);
     shape.set(length,tactical?.48:nearWidth,target.floor,strength);
+    // Ground is a skin over nothing. Where the line to the actor runs clear above
+    // it, opening the rise behind him would only show the void beneath.
+    const buried=!land||[0,.15,.3,.45,.6,.75,.9].some(t=>eye.y+axis.y*length*t-land.height(eye.x+axis.x*length*t,eye.z+axis.z*length*t)<.12);
+    earth.value=fresh?+buried:earth.value+THREE.MathUtils.clamp(buried-earth.value,-step,step);
   }
 
   // `window`: {floor,depth,hidden} of the look point, or null for another lens.
@@ -116,7 +124,7 @@ export function createCameraCutaway({clean=false,land=null}={}){
     const distance=Math.hypot(dx-axis.x*along,dy-axis.y*along,dz-axis.z*along);
     const mask=(1-smoothstep(distance,radius-edge,radius))*(rear.w?1:smoothstep(behind,0,.26))*smoothstep(y,shape.z,shape.z+.25);
     // A whole sample region is selectable. The color dither never decides individual clicks.
-    return (1-coverage)*shape.w*mask>.40;
+    return (1-coverage)*shape.w*mask*(role==='earth'?earth.value:1)>.40;
   }
 
   function install(material,role='prop'){
@@ -141,7 +149,7 @@ export function createCameraCutaway({clean=false,land=null}={}){
         }
         #include <project_vertex>`);
       shader.fragmentShader=`${structural?'#define CUT_STRUCTURAL\n':''}varying vec3 vCutWorld;
-        uniform vec3 cutEye,cutAxis;
+        uniform vec3 cutEye,cutAxis;uniform float cutEarth;
         uniform vec4 cutShape,cutRear,cutSight;
         uniform mat4 cutClip;
         ${role==='rock'?'':landCode}
@@ -174,7 +182,7 @@ export function createCameraCutaway({clean=false,land=null}={}){
             float radius=mix(cutShape.y,cutRear.w>0.0?cutRear.w:1.26,along/cutShape.x);
             float distanceToAxis=length(fromEye-cutAxis*along);
             float mask=(1.0-smoothstep(radius-${clean?'(cutRear.w>0.0?'+edge+':.15)':edge},radius,distanceToAxis))*
-              (cutRear.w>0.0?1.0:smoothstep(0.0,.26,behind))*smoothstep(cutShape.z,cutShape.z+.25,vCutWorld.y);
+              (cutRear.w>0.0?1.0:smoothstep(0.0,.26,behind))*smoothstep(cutShape.z,cutShape.z+.25,vCutWorld.y)${role==='earth'?'*cutEarth':''};
             // Fixed screen coverage, shared by all layers so opacity doesn't stack.
             if(cutGrain>1.0-${clean?`(cutRear.w>0.0?${1-coverage}:1.0)`:1-coverage}*cutShape.w*mask)discard;
           }

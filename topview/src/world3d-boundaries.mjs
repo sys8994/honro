@@ -19,6 +19,7 @@ export function boundaryMesh(cte,parts,onShadowChange,dynamicGroup,staticGroup,f
   const vertices=[],colors=[],uv=[],color=new THREE.Color();
   // Direction of the wood fibre per member, for materials that follow it.
   const fibres=[];
+  const none=[0,0,0];
   let grain,fibre=[0,0,1];
   function face(points,tint,k=1){
     color.setHex(tint).multiplyScalar(k);
@@ -56,6 +57,7 @@ export function boundaryMesh(cte,parts,onShadowChange,dynamicGroup,staticGroup,f
   }
   // Rock courses have unequal corner cuts, battered sides and a broken shoulder.
   function stone(ring,h,rng,k=1){
+    const held=fibre;fibre=none; // rock has no grain to follow
     const mid=blend(ring[0],ring[2],.5);
     const rim=ring.flatMap((p,i)=>[blend(p,ring[(i+3)%4],.08+rng()*.21),blend(p,ring[(i+1)%4],.09+rng()*.17)]);
     const inset=(t,z)=>rim.map(p=>shifted(blend(p,mid,t),z));
@@ -63,6 +65,7 @@ export function boundaryMesh(cte,parts,onShadowChange,dynamicGroup,staticGroup,f
     band(low,shoulder,granite,k*.72);band(shoulder,cap,granite,k);
     face(cap,rng()<.14?moss:granite,k*1.1);
     face(low.toReversed(),granite,k*.6);
+    fibre=held;
   }
 
   const spans=new Map(),runs=[];
@@ -89,7 +92,7 @@ export function boundaryMesh(cte,parts,onShadowChange,dynamicGroup,staticGroup,f
         }
       }else if(style==='drystone'){
         // Field stones, no mortar: five unequal courses, joints broken, the top ragged and leaning on itself.
-        const base=Math.min(bed(0),bed(1));let z=base;fibre=[0,0,0];const slip=[0,.42,-.16,.30,-.34];
+        const base=Math.min(bed(0),bed(1));let z=base;const slip=[0,.42,-.16,.30,-.34];
         for(let i=0;i<5;i++){
           const h=(i===4?.13+rng()*.17:.235+rng()*.05)+(i?0:-base),w=.295-.024*i-rng()*.02,shift=(rng()-.5)*.05,cut=(i%2?.30:.62)+(rng()-.5)*.24,tilt=(rng()-.5)*.10;
           const rows=i===4&&rng()<.3?[[.1,.62]]:rng()<.22?[[-.02,1.04]]:[[-.02,cut+.03],[cut,1.02-cut]];
@@ -98,7 +101,6 @@ export function boundaryMesh(cte,parts,onShadowChange,dynamicGroup,staticGroup,f
           for(const [t,l] of rows){const low=t+tilt*.2,k=.52+rng()*.62;stone([at(low,shift-w*(.88+rng()*.16),z),at(low+l,shift-w*(.88+rng()*.16),z+tilt*.3),at(low+l,shift+w*(.88+rng()*.16),z+tilt*.3),at(low,shift+w*(.88+rng()*.16),z)],h*(.9+rng()*.16),rng,k);}
           z+=h*.94;
         }
-        fibre=[0,0,1];
       }else if(style==='stockade'){
         const count=Math.max(1,Math.round(d/.214));
         for(let i=0;i<count;i++){
@@ -142,7 +144,7 @@ export function boundaryMesh(cte,parts,onShadowChange,dynamicGroup,staticGroup,f
     const box=(a,b,u,v,z)=>[at(a,u,z),at(b,u,z),at(b,v,z),at(a,v,z)];
     for(const m of link.members){
       const {kind,t,u,z,l,w,h}=m;
-      fibre=[dir[0],dir[1],0];
+      fibre=rock?none:[dir[0],dir[1],0];
       const bottom=bridgeRing(link,m,false),top=bridgeRing(link,m,true);
       if(rock){
         if(kind==='pier'||kind==='post'){

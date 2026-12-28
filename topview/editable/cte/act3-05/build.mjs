@@ -92,10 +92,10 @@ k.field((z,{nx,ny,X,Y,way})=>{const old=Float64Array.from(z),at=(x,y)=>{const i=
 
 // Flags where they built, silt and rock where they only passed.
 k.paint((x,y,q,m)=>{
-  if(q.slope>31)return 'limestone-dry';
+  if(q.slope>31)return 'cave-sediment';
   const n=q.noise,f=fbm(x*.16+3,y*.16,3,283)-.5;
   // The road by the water is laid; behind it, where goods were dragged, mostly mud.
-  const road=y>89.8&&x<98&&q.z>1.6&&q.z<2.4&&(y<95.6+f*5||Math.hypot(x-19,y-94)<4),low=y>83&&y<90&&x>29&&x<53&&q.z>.2&&f<.12,under=q.z<-5.5&&x<56,store=x>86&&x<104&&y>53&&y<77&&q.z>2.8&&Math.hypot((x-95)/7,(y-65)/9)+f<.8,room=y<41.6&&x>78&&x<102&&q.z>8.2&&q.z<8.7&&f<.1,vault=y<37&&x>42&&x<70&&q.z>12.2&&q.z<12.6&&(Math.abs(x-56)<4.6+f*4||y>31+f*4),isle=isles.some(([a,b,r])=>Math.hypot(x-a,y-b)<r+.6)&&q.z>.4,old=y<70&&y>58&&x>54&&x<71&&q.z>3&&q.z<4&&f>-.06,stair=q.core<q.half*.7&&x<24&&q.z>2;
+  const road=y>89.8&&x<98&&q.z>1.6&&q.z<2.4&&(y<95.6+f*5||Math.hypot(x-19,y-94)<4),low=y>83&&y<90&&x>29&&x<53&&q.z>.2&&f<.12,under=q.z<-5.5&&x<56,store=x>86&&x<104&&y>53&&y<77&&q.z>2.8&&(y<63.4+f*4||Math.abs(x-93+(y-64)*.2)<1.7+f*2),room=y<41.6&&x>78&&x<102&&q.z>8.2&&q.z<8.7&&(y<34.6+f*3||Math.abs(y-37.6)<1.2+f*2&&x>88),vault=y<37&&x>42&&x<70&&q.z>12.2&&q.z<12.6&&(Math.abs(x-56)<4.6+f*4||y>31+f*4),isle=isles.some(([a,b,r])=>Math.hypot(x-a,y-b)<r+.6)&&q.z>.4,old=y<70&&y>58&&x>54&&x<71&&q.z>3&&q.z<4&&f>-.06,stair=q.core<q.half*.7&&x<24&&q.z>2;
   return (road||low||under||store||room||vault||isle||old||stair)&&n<.27?'slate-weathered':'cave-sediment';});
 
 k.bridge('pier-bridge',[58.6,90.4,SOUTH],[60,71.8,PIER],{style:'cave-slab',width:2.8}).bridge('slip-bridge',[64.4,94,SOUTH],[76,94,SOUTH],{style:'cave-slab',width:1.9});
@@ -120,8 +120,8 @@ for(const [i,[x,y]] of [[35.6,46.4],[39.8,50.6]].entries())k.work('flume-'+i,[x,
 k.prop('goods-a','act3-goods-a',[90.6,60],{yaw:20}).prop('goods-b','act3-goods-b',[101.6,66],{yaw:-30}).prop('goods-c','act3-goods-a',[95.6,75],{yaw:70}).prop('goods-d','act3-goods-b',[63.4,68],{yaw:10}).prop('goods-e','act3-goods-a',[56.6,67.6],{yaw:-24}).prop('goods-f','act3-goods-b',[88,41],{yaw:40}).prop('goods-g','act3-goods-a',[45.4,100.2],{yaw:8}).prop('goods-h','act3-sack-stack',[50,100.6],{yaw:-6}).prop('goods-k','act3-goods-b',[80.4,98.4],{yaw:-12});
 k.lay(k=>{for(const [i,[asset,x,y,yaw]] of [['act3-goods-a',79.6,83,24],['act3-sack-stack',88,78.9,-17],['act3-goods-a',88.6,85,70],['act3-goods-b',90.9,84.9,8],['act3-goods-b',95,84.7,30]].entries())k.prop('isle-'+i,asset,[x,y],{yaw,pad:false});});
 k.prop('tags','act3-tag-rack',[93.6,65.6],{face:[90,74]}).prop('spoons','act3-spoons',[99.6,71.4],{face:[92,74]}).prop('shelf-far','act3-bookshelf-b',[85.6,31.4],{face:[86,44]}).prop('hoist','cave-hoist',[76.4,97.6],{yaw:0}).prop('cart','act3-load-cart',[25.6,98],{yaw:80}).prop('kiln-jars','act2-jars',[110.4,92.8],{yaw:20}).prop('kiln-jars-b','act2-jars',[107.4,97.8],{yaw:-50}).prop('last-table','act3-soban',[111.6,97.4]);
-k.lay(k=>{for(const [i,[a,x,y]] of [['act2-sent-lamp',86.6,16.2],['cave-oil-lamp',112.2,82.4]].entries())k.prop('drain-lamp-'+i,a,[x,y],{pad:false,airborne:true,z:k.ground(x,y)+.02});});
-k.prop('bench-tools','act2-tools',[17.6,66.6],{yaw:30,pad:false}).prop('bench-brace','cave-quarry-brace',[22.8,63.2],{yaw:0,pad:false}).prop('ledge-lamp','act2-sent-lamp',[76.4,46.6],{yaw:20,scale:1.5,pad:false}).prop('ledge-lamp-b','act2-sent-lamp-out',[77.4,46.2],{yaw:70,scale:1.5,pad:false}).prop('spring-bowl','act3-soban',[104,21],{pad:false});
+k.lay(k=>{for(const [i,[a,x,y]] of [['act3-goods-b',105.6,78.6],['act2-sent-lamp',86.6,16.2],['cave-oil-lamp',112.2,82.4]].entries())k.prop('drain-lamp-'+i,a,[x,y],{pad:false,airborne:true,z:k.ground(x,y)+.02});});
+k.prop('bench-tools','act2-tools',[17.6,66.6],{yaw:30,pad:false}).prop('ledge-lamp','act2-sent-lamp',[76.4,46.6],{yaw:20,scale:1.5,pad:false}).prop('ledge-lamp-b','act2-sent-lamp-out',[77.4,46.2],{yaw:70,scale:1.5,pad:false}).prop('spring-bowl','act3-soban',[104,21],{pad:false});
 for(const [i,[x,y]] of [[29.4,92.6],[50,91.8],[80,97],[64.4,63.4],[92,58],[103,62],[97,41.4],[24.4,40.2],[50,33.8],[62,24.6],[107.6,92.6],[18,63.6],[101.6,23],[93.4,71.8]].entries())k.prop('lamp-'+i,i%3?'act2-lantern-post':'act3-paper-lamp',[x,y]);
 k.crag('marked-stone',[22.2,66],[1.2,.8,.9],{kind:'shelf'}).crag('fall-a',[37.6,99.6],[2.4,1.7,1.9]).crag('fall-b',[86.4,96.6],[1.9,1.4,1.5]).crag('fall-c',[66.4,65.8],[1.5,1.1,1.1]).crag('fall-d',[57.4,59.8],[1.4,1.2,1.3]);
 k.prop('quay-sacks','act3-sack-bare',[31.4,97],{yaw:20}).prop('quay-door','cave-storage-door',[20.4,99.4],{yaw:10,pad:false}).prop('quay-goods','act3-goods-b',[15.6,97.6],{yaw:60});

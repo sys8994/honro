@@ -22,7 +22,7 @@ k.grain({relief:1.6,swell:1,rib:.7,bed:.4});
 const lane=[[10,87.4,3],[19.6,86.8,LANE],[27,84.4,3.3],[33,84.6,3.4],[40,87.2,LANE],[48.6,89.2,2.8],[55,86.4,3.2],[62,83.8,3.7],[70,83.4,4],[77,86.6,3.7],[83,89,3.2],[91,88.6,LANE],[98,86,LANE],[104,86,LANE]];
 k.erode({where:(x,y)=>smooth(x,50,58)*(1-smooth(x,96,102))*smooth(y,46,50)*(1-smooth(y,59,63))*.9,deep:2.4,force:1.5,spread:.9,least:4});
 // What the hill put in the way: one back in the bend of the lane, one over the brook, one where the last way goes out.
-k.dome({at:[50.6,80.2],r:[6.4,4.2],yaw:18,rise:3,sheets:3,lift:1.1,seed:3}).dome({at:[70.6,94],r:[8.4,4.4],yaw:-10,rise:2.7,sheets:3,lift:1.2,seed:11}).dome({at:[121,49],r:[8,10],yaw:20,rise:4.6,sheets:4,lift:1.4,seed:19});
+k.dome({at:[51.8,80.4],r:[4.8,3.6],yaw:18,rise:3,sheets:3,lift:1.1,seed:3}).dome({at:[70.6,94],r:[8.4,4.4],yaw:-10,rise:2.7,sheets:3,lift:1.2,seed:11}).dome({at:[121,49],r:[8,10],yaw:20,rise:4.6,sheets:4,lift:1.4,seed:19});
 // Shovelled snow: a bank along either side of the lane, broken where somebody goes in.
 k.form((x,y,z,c)=>{if(y<76||y>97||x<8||x>106)return z;const q=nearest(curve(lane,1.2),x,y).d;return z+.75*smooth(q,2,3)*(1-smooth(q,3.4,5.4))*smooth(fbm(x*.17,y*.17,2,31),.42,.62);});
 k.shelf('shop-yard',[62,69,YARD],{shape:[{line:[[52,69,7],[74,68,7.4]]}],lip:1.8,exact:true}).shelf('west-yard',[30,71,4],{shape:[{line:[[24,71,5.6],[36,71,5.6]]}],lip:2});
@@ -36,6 +36,7 @@ k.trail('to-rear',[[78,68,YARD],[88,65,4.8],[98,60,5],[106,58,5]],{half:2.2,shou
 // The gully: off the shoulder of the grave hill, over the scar, under the lane, into the brook.
 k.beck('gully',[[88.8,48.8,9,.7,2.2],[87.6,53.4,8.7,.8,2],[87.2,55.4,4.7,1.7,2.6,.34],[87.8,61,4.7,1.0,1.8,.34],[86.8,63.6,4.3,.8,1.5,.3],[86,71,4.1,.8,1.5,.3],[86.6,72.6,3.5,.8,1.5,.3],[88.4,83,3.2,.8,1.5,.3],[88.6,84.4,2.5,.8,1.4,.3],[88.4,92,2.4,.8,1.4,.3],[88.6,93.4,1.75,1,1.8,.3],[88.8,100.4,1.7,1,1.6,.3]],{depth:.32,flow:.12});
 k.shelf('spring',[85.2,58.4,5.05],{half:[1.3,1.5],lip:1.4}).trail('spring-way',[[84.6,66,4.75],[83.6,62,4.95],[85.2,58.6,5.05]],{half:1.1,shoulder:1}).trail('fall-head',[[77.2,62.2,4.9],[79.4,57,6.2],[81.8,52.6,8],[85,48.6,9.2],[86,45,8.9]],{half:1.2,shoulder:1.2}).trail('behind-shop',[[72.4,68,YARD],[77.2,66.4,4.7],[77,61,5]],{half:1.2,shoulder:1});
+k.shelf('south-top',[70.6,93,5.1],{r:2.5,lip:1.6});
 k.trail('rock-way',[[56.4,83.2,3.6],[54.6,80.6,4.7],[51.6,79.6,5.8]],{half:1.1,shoulder:.6}).trail('south-rock',[[73.6,87.4,3.8],[71.4,90.6,4.6],[70.6,93.6,5.2]],{half:1.1,shoulder:.8});
 // Beyond the brook: four wet plots under snow, and the one house that still has smoke.
 k.shelf('paddy-a',[107,98.6,2.35],{shape:[{line:[[104.4,103,2.4],[110,103.4,2.4]]}],lip:1}).shelf('paddy-b',[116,97.4,2.7],{shape:[{line:[[115.6,95.4,2.2],[116,99.6,2.4]]}],lip:1}).shelf('paddy-c',[117,105,2.15],{shape:[{line:[[115.6,105.4,1.8],[120,105,2.2]]}],lip:1}).shelf('last-house',[97,105.6,2.6],{half:[3.6,2.6],lip:1.6});
@@ -61,8 +62,8 @@ for(const [id,a,at,face] of north)k.prop(id,a,at,{face});
 k.prop('workshop','act3-workshop',[62,65],{face:[62,86]}).prop('shop-store','act3-slate-shed',[72.2,63.2],{yaw:14}).prop('shop-shed','act3-board-shed',[80.8,66],{yaw:-62}).prop('west-house','act3-straw-house-old',[13.4,76.4],{face:[20,96]}).prop('east-house','act3-shop',[97.6,92.8],{face:[90,84]});
 // South side: sheds and low walls, each turned to its own piece of the bend; what lies behind them looks at the water.
 k.prop('tannery','act3-board-shed',[41.4,93],{yaw:-24}).prop('south-lean','act3-lean-to',[59.4,90.6],{yaw:148}).prop('south-house','act3-straw-house-b',[80,94.6],{yaw:28});
-wallrun(k,'south-a',[[32.4,89.4],[37,91.2],[38.2,94.4]],{kind:'low'});wallrun(k,'south-b',[[52.4,92.8],[57,90.8],[63,88.6]],{kind:'low',gaps:[[59.6,89.8,3.6]]});wallrun(k,'south-c',[[75.8,92.8],[74.6,95.8]],{kind:'mud'});
-wallrun(k,'start-s',[[4.6,91.4],[9,90.8]],{kind:'mud'});wallrun(k,'start-t',[[14.6,90.6],[19.2,91.4]],{kind:'mud',assets:['act3-mud-wall-fallen']});
+wallrun(k,'south-a',[[31,89.2],[34,90.4],[36.8,90.4]],{kind:'low'});wallrun(k,'south-b',[[52.4,92.8],[57,90.8],[63,88.6]],{kind:'low',gaps:[[59.6,89.8,3.6]]});wallrun(k,'south-c',[[75.8,92.8],[74.6,95.8]],{kind:'mud'});
+wallrun(k,'start-s',[[4.6,91.4],[9,90.8]],{kind:'mud'});wallrun(k,'start-t',[[14,90.4],[17,91]],{kind:'mud',assets:['act3-mud-wall-fallen']});
 wallrun(k,'rock-wall',[[63.6,79.4],[68.8,78.8],[72.6,80.2]],{kind:'yard'});
 k.prop('forge','act3-forge',[53.4,66.6],{face:[56,80]}).prop('mould','act3-bell-mould',[52,73.4],{yaw:20}).prop('anvil','act2-anvil',[56.4,70.6],{yaw:30}).prop('knobs','act3-tag-rack',[70.6,69],{face:[68,80]}).prop('chest','act3-desk',[79.4,68.6],{face:[78,80]}).prop('goods','act3-goods-b',[69,73.6],{yaw:30}).prop('goods-b','act3-goods-a',[67.2,81.2],{yaw:-10}).prop('cart','act3-fallen-cart',[92.4,84.6],{yaw:60}).prop('well','act2-well',[44.6,90.6]);
 k.prop('lamp-lane','act3-paper-lamp',[18,83.6]).prop('lamp-shop','act3-paper-lamp',[67.6,77.4]).prop('lamp-rear','act2-lantern-post',[109.6,61.6]).prop('lamp-grave','act2-lantern-post',[48,49.4]);
@@ -76,10 +77,10 @@ k.wall('brook-wall',[[42.8,96],[50,95.6],[57,96.2],[62.6,95]],{style:'drystone'}
 // The potter: his kiln climbs the slope behind, and what cracked lies where he threw it.
 k.prop('kiln','land-kiln',[21.4,60.4],{yaw:-8}).prop('wasters','act2-jars',[21,77.2],{yaw:90}).prop('kiln-rick','land-wood-rick',[13.6,60.6],{yaw:84}).prop('kiln-shed','land-straw-hut',[26.4,57.2],{yaw:200}).prop('potter-jars','act2-jars',[23,79.4],{yaw:170}).prop('clay-trough','land-trough',[27.6,76.6],{yaw:20}).prop('potter-tree','land-winter-persimmon',[31.6,68.4]);
 // The joiner: nothing stands but the floor and the chimney.
-k.prop('floor','land-hearth-ruin',[39.6,75.8],{yaw:4}).prop('chimney','land-chimney',[45,73.4]).prop('joiner-logs','act2-tools',[36.6,80],{yaw:12}).prop('joiner-block','act2-anvil',[42.6,78.8]);
+k.prop('floor','land-hearth-ruin',[39.6,75.8],{yaw:4}).prop('chimney','land-chimney',[45,73.4]).prop('joiner-logs','act2-tools',[36.6,80],{yaw:12}).prop('joiner-block','act2-anvil',[40.6,79.4]);
 // The dyer: frames in rows, vats, a line that is still up.
 for(const [i,[x,y,a]] of [[92.4,80.4,4],[99.6,80.2,-3]].entries())k.prop('frame-'+i,'act2-drying-rack',[x,y],{yaw:a});
-k.prop('dye-jars','act2-jars',[101.8,72],{yaw:-60}).prop('dye-line','land-wash-line',[95.4,71],{yaw:4}).prop('dye-kettle','act3-brazier',[95.6,79.6]).prop('dye-well','land-trough',[102.4,77],{yaw:92});
+k.prop('dye-jars','act2-jars',[101.8,72],{yaw:-60}).prop('dye-line','land-wash-line',[97,66.4],{yaw:4}).prop('dye-kettle','act3-brazier',[95.6,79.6]).prop('dye-well','land-trough',[102.4,77],{yaw:92});
 // Behind the lots: where they washed, and what the water kept.
 k.prop('wash-line','land-wash-line',[35.6,94.4],{yaw:-10}).prop('wash-willow','land-winter-persimmon',[22.6,92],{scale:1.15}).prop('brook-lamp','act3-paper-lamp',[27.4,93]).prop('far-seat','act2-set-table',[56,104.4],{yaw:6}).prop('far-tree','act3-maple-red',[60.6,105.4]).prop('far-stones','act2-tally',[52,105.4],{yaw:8}).prop('bank-boat','act2-old-plate',[82.4,95.8],{yaw:30}).prop('bank-stack','land-wood-rick',[78,96],{yaw:4}).prop('bank-sotdae','act3-sotdae-small',[36.6,104.8]);
 for(const [i,[x,y,s]] of [[32.0,98.9,.8],[32.8,100.8,.8],[33.6,102.8,.8],[82.4,98.9,.8],[81.6,100.8,.8],[80.8,102.7,.8]].entries())k.prop('step-'+i,'act4-step-a',[x,y],{yaw:i*50,scale:s,pad:false});
@@ -87,10 +88,10 @@ for(const [i,[x,y,s]] of [[32.0,98.9,.8],[32.8,100.8,.8],[33.6,102.8,.8],[82.4,9
 const ice=(id,kind,x,y,yaw,z,scale=1)=>k.work(id,[x,y],z,{ice:['act3-ice-'+kind]},{yaw,scale,floor:true,part:'ice',calm:.1});
 k.lay(k=>k.prop('gully-fall','act3-ice-fall',[87.2,55.8],{face:[87.2,70],scale:.56,pad:false,airborne:true,z:+(k.ground(87.2,55.8)+.02).toFixed(2)}));ice('mill-jam','jam',117.2,69.4,64,3.3,.6);
 for(const [i,[x,y,yaw,z,kind='sheet',scale=.6]] of [[12.6,99.8,4,.62],[18,99.3,-6,.88,'sheet-b',.7],[22.8,99.2,8,.9],[27.8,99.5,-5,.9],[38,100.2,10,.9],[62,99.8,-4,1.22],[56.6,100,14,1.22,'sheet-b',.7],[68,99.6,6,1.24,'sheet-b',.6],[89.6,100.5,4,1.5]].entries())ice('ice-'+i,kind,x,y,yaw,z,scale);
-k.prop('ice-hole','act2-tally',[14.6,97.6],{yaw:16}).prop('ice-lamp','act3-paper-lamp',[9.8,97.4]).prop('ice-willow','act2-willow-old',[17,103.6]);
+k.prop('ice-hole','act2-tally',[14.8,95.4],{yaw:16}).prop('ice-lamp','act3-paper-lamp',[9.8,97.4]).prop('ice-willow','act2-willow-old',[17,103.6]);
 k.prop('spring-stone','act2-pond-stone-c',[84.2,57.2],{yaw:30}).prop('spring-jar','act2-jars',[83,59.2],{yaw:70,scale:.8}).prop('spring-lamp','act3-paper-lamp',[84.2,60.4]);
 k.prop('back-jars','act2-jars',[74.8,59.2],{yaw:-14}).prop('back-tree','land-winter-persimmon',[81.6,59.6],{scale:1.1});
-k.prop('rock-pine','act2-cliff-pine-a',[48,81.6],{yaw:60}).prop('south-pine','act2-cliff-pine-b',[66.6,95],{yaw:-30}).prop('rock-seat','act3-soban',[70.8,94.4]);
+k.prop('rock-pine','act2-cliff-pine-a',[48,81.6],{yaw:60}).prop('south-pine','act2-cliff-pine-b',[69,93.4],{yaw:-30}).prop('rock-seat','act3-soban',[71.4,93.8]);
 // The last house: a few plots, a stack for each, and a child's sled on the one that froze flat.
 k.prop('last-roof','act3-straw-house-b',[96.8,107],{face:[104,96]}).prop('last-rick','land-wood-rick',[92.4,106],{yaw:70}).prop('last-tree','land-winter-persimmon',[101.4,104.8],{scale:1.2});
 for(const [i,[x,y,s]] of [[106.2,104.2,1],[110.2,103,.9],[117,98.4,1],[115.4,94.6,.85]].entries())k.prop('stook-'+i,'land-field-stook',[x,y],{scale:s,yaw:i*50});

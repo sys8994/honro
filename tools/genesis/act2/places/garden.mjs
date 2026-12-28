@@ -9,7 +9,7 @@ const leafy='A2_leaf_garden',cherry=[[0,0,.5,.5],[.5,0,1,.5]],maple=[0,1,2,3].ma
 const spray=(m,q,at,out,size,cell,{from,shade,sway=.5,hue=q(),soft=.72})=>{const f=unit(add(unit(out),[q.in(-.5,.5),q.in(-.3,.6),q.in(-.5,.5)])),[x,,z]=frame(f,q()*TAU),y=Math.abs(z[1])>Math.abs(x[1])?z:x,w=y===z?x:z;leafCard(m,leafy,at,mul(w,size),mul(y,size*(y[1]<0?-1:1)),cell,{from,shade,sway,hue,soft});};
 const bark=(dark,cool)=>(p,n)=>{const g=noise(p[0]*2.1,p[1]*1.3,p[2]*2.1),band=noise(p[0]*1.5,p[1]*13,p[2]*1.5),v=dark*(.74+.40*g+.18*(band-.5)),m=.55*smooth(.75-p[1]+(g-.5),.05,.8);return mix([v*1.02,v*(1-.04*cool),v*(1-.09*cool)],[v*.50,v*.66,v*.32],m);};
 // Mountain cherry: a leaning trunk that parts low, a wide loose crown lying in clouds.
-export function cherryTree(){
+export function cherryTree(cells=cherry){
   const body=new Model(),leaf=new Model(),q=rng(1571),L=(p,k=.16)=>limb(p,{tiles:2,k});
   const strands=[L([[0,-.5,0,.40],[.02,.10,0,.31],[.16,.75,.04,.245],[.42,1.35,.08,.225],[.62,1.85,.06,.20]],.24)];
   for(const [a,l,r] of [[.3,1.15,.15],[1.6,.95,.13],[2.7,1.1,.15],[4.0,1.0,.13],[5.2,1.1,.14]])strands.push(L([[Math.cos(a)*.10,.45,Math.sin(a)*.10,r],[Math.cos(a)*.32,.12,Math.sin(a)*.32,r*.9],[Math.cos(a+.2)*l*.65,.02,Math.sin(a+.2)*l*.65,r*.5],[Math.cos(a)*l,-.14,Math.sin(a)*l,r*.2]],.14));
@@ -30,7 +30,7 @@ export function cherryTree(){
   const heart=[.4,2.9,0];
   for(const [n,s] of [...twigs,...mains.map(m=>({pts:m.pts.slice(m.pts.length*.55|0)}))].entries()){const many=n<twigs.length?7:12;
     for(let k=0;k<many;k++){const u=lerp(.18,1.02,(k+q())/many),i=Math.min(1,u)*(s.pts.length-1),j=Math.min(s.pts.length-2,i|0),p=add(mix(s.pts[j].slice(0,3),s.pts[j+1].slice(0,3),i-j),[q.in(-.20,.20),q.in(-.08,.22),q.in(-.20,.20)]),out=sub(p,heart);
-      spray(leaf,q,p,out,q.in(.27,.40),cherry[q()*2|0],{from:heart,shade:clamp(.62+.38*smooth(p[1]*.5+len(out)*.5,1.7,3.1)-q()*.10),sway:.35+.4*u});}}
+      spray(leaf,q,p,out,q.in(.27,.40),cells[q()*cells.length|0],{from:heart,shade:clamp(.62+.38*smooth(p[1]*.5+len(out)*.5,1.7,3.1)-q()*.10),sway:.35+.4*u});}}
   return {body,leaves:leaf};
 }
 // Maple in its first green: thin limbs, foliage in level floors with air between.
@@ -113,7 +113,7 @@ export default {
   'cliff-pine-a':{make:leaning,bake:{reach:.6,ratios:[.42,.12]}},
   'cliff-pine-b':{make:standing,bake:{reach:.6,ratios:[.42,.12]}},
   cairn:{make:cairn,bake:{reach:.35}},
-  'cherry-tree':{make:cherryTree,bake:{reach:.8,ratios:[.42,.13]}},
+  'cherry-tree':{make:()=>cherryTree(),bake:{reach:.8,ratios:[.42,.13]}},
   'maple-tree':{make:mapleTree,bake:{reach:.7,ratios:[.42,.13]}},
   azalea:{make:azalea,bake:{reach:.4,ratios:[.42,.13]}},
   asters:{make:drift(1601,aster,17,[.62,.46],[.15,.21])},

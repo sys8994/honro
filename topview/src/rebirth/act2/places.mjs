@@ -54,7 +54,7 @@ const cotton=[1.22,1.20,1.14],book={
   A2_flame:{flat:[1,.8,.5],emissive:[1,.52,.18],glow:4,rough:1},
   A2_leaf:{own:'leaf',plain:true,leaf:{sway:.10,thin:[.80,.78,.34],cutoff:.36}},
   A3_leaf:{own:'garden',plain:true,color:[2.7,.30,.50],leaf:{sway:.07,thin:[1.0,.34,.12],cutoff:.36}},
-  A3_blossom:{own:'garden',plain:true,color:[1.30,1.95,1.55],leaf:{sway:.06,thin:[.9,.95,.92],cutoff:.36}},
+  A3_blossom:{own:'plum',plain:true,color:[.95,.95,.92],leaf:{sway:.06,thin:[.8,.82,.78],cutoff:.36}},
   A2_leaf_garden:{own:'garden',plain:true,leaf:{sway:.075,thin:[1.0,.92,.70],cutoff:.36}},
   A2_tile:{own:'stone',rough:.72},
   A2_mural:{own:'mural',plain:true,rough:.9,both:true},

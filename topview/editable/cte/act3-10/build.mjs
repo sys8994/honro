@@ -16,7 +16,7 @@ const k=chapter({stage:30,title:'남겨진 길',size:[146,120],play:[8,8,138,110
 k.form((x,y0,z)=>{const n=fbm(x*.05,y0*.05,3,71)-.5,y=y0>30?y0:y0-(fbm(x*.075,2.3,3,41)-.47)*13*smooth(y0,13,6)*smooth(x,46,52)-(fbm(x*.31,y0*.2,2,43)-.5)*2.4*smooth(y0,12,8),south=-1.9+3.4*smooth(y,58,70)+2.2*smooth(y,72,80)+3.6*smooth(y,90,103)+4.4*smooth(y,102,118);
   const north=2+7*smooth(y,13,5)*smooth(x,34,14)+11*smooth(y,8.8,5)*smooth(x,30,44)*smooth(x,74,58)+5*smooth(y,8,0)*smooth(x,50,70)*smooth(x,96,86)+(9+3*smooth(x,96,130))*smooth(y,9.6-1.4*smooth(x,100,120),4.6)*smooth(x,88,100)+5*smooth(x,92,114)*smooth(y,16.4,13);
   const west=smooth(x,30,10)*(1.6*smooth(y,66,76)+3.4*smooth(y,84,96)+2.2*smooth(y,96,110))+5*smooth(x,8,-3)*smooth(y,60,72);
-  const east=smooth(x,124,142)*(1.8*smooth(y,70,86)+2*smooth(y,96,112))+4*smooth(x,139,147)*smooth(y,46,66);
+  const east=smooth(x,124,142)*(1.8*smooth(y,70,86)+2*smooth(y,96,112))+4*smooth(x,139,147)*smooth(y,46,66)+2.4*smooth(x,134,139)*smooth(y,60,69);
   return (y<38?north:south+west+east)+n*(y<38?.9:1.3);});
 k.grain({relief:1.2,swell:.7,rib:.7,bed:.4});
 k.erode({deep:3.4,force:1.5,where:(x,y)=>Math.max(.35*smooth(y,11,6),smooth(y,98,106),smooth(x,14,8)*smooth(y,72,80)),beds:{thick:2.2,hard:.3,soft:1,dip:[.05,.02],fold:2}});
@@ -44,18 +44,18 @@ k.trail('to-west',[[50,85,YARD],[45,84,3.3],[39,83,3.3],[34,81,4],[30,80,4.2]],{
 k.trail('to-bridge',[[41,68.8,1.5],[38.6,66.4,1.4]],{half:1.8,shoulder:1.4}).trail('to-brush',[[52,69,QUAY],[49.6,69.6,1.6]],{half:1.8,shoulder:1.2});
 k.trail('far-road',[[88,14,2.2],[96,13.4,3],[104,12.4,4.8],[112,11.6,6.4],[120,10.6,7.6],[128,10.4,8.2],[133,10.2,8.4]],{half:1.5,shoulder:.8});
 // Ways of those who live here. West: the beach under the rock, and over its back.
-k.trail('beach',[[27,76,4.2],[29.6,71,2.4],[28,65,1.2],[21.4,62.4,.9],[13,60.6,.8]],{half:1.3}).trail('beach-east',[[28,65,1.2],[33,65.4,1.2],[38,66,1.4]],{half:1.3}).trail('rock-way',[[17,80.6,4.2],[13.4,79.4,5.2],[10.8,76,7.4],[10.6,72,8.9]],{half:1.1,shoulder:.8}).trail('rock-down',[[10.6,71.6,8.9],[15,69.6,7],[15.6,65.8,5.2],[11.4,65.8,3.5],[9.6,62.6,1.9],[13,60.6,.8]],{half:1,shoulder:.8});
+k.trail('beach',[[29.8,77,4.2],[31.8,71.4,2.6],[29.6,65.6,1.2],[21.4,62.4,.9],[13,60.6,.8]],{half:1.3}).trail('beach-east',[[29.6,65.6,1.2],[33,65.6,1.2],[38,66,1.4]],{half:1.3}).trail('rock-way',[[17,80.6,4.2],[13.4,79.4,5.2],[10.8,76,7.4],[10.6,72,8.9]],{half:1.1,shoulder:.8});
 k.trail('cairns',[[12,92.6,7.9],[9.6,88.4,8.7],[8.6,83.6,9.8]],{half:1.1,shoulder:1});
 // Up through the houses.
-k.trail('brook-lane',[[51,88,3.7],[51.6,93,4.8],[52,97.4,6],[57.6,102.6,6.8],[66,104,7.5],[74,100.4,7.1],[82,101.8,7.5],[90,103.4,7.9],[99,102,7.6],[107,98.6,6.7],[113,93.4,5.5],[117.6,88.6,4.7]],{half:1.25,shoulder:1.2}).trail('steep',[[70.4,90,3.8],[71.2,95,5.5],[73.4,100,7.1]],{half:1.1,shoulder:.9}).trail('steep-b',[[89.4,89.6,3.8],[91.2,94.6,5.6],[89.6,99,7.1],[90,103,7.9]],{half:1.1,shoulder:.9}).trail('to-hill',[[74.6,100.2,7.1],[72.8,104.6,8.3],[75.6,108,9.2],[80,107,9.4]],{half:1.1,shoulder:.9});
-k.trail('brook-up',[[52,97.4,6],[47,100.6,6.2],[41,104,7.2],[36,101,8.6],[35.6,98.4,9]],{half:1,shoulder:.9});
+k.trail('brook-lane',[[51,88,3.7],[51.4,93,4.8],[51.2,97.4,6],[52.8,101.6,6.7],[58,103,6.9],[66,104,7.5],[74,101,7.2],[82,103.2,7.7],[90,103.8,7.9],[99,102,7.6],[107,98.6,6.7],[113,93.4,5.5],[117.6,88.6,4.7]],{half:1.25,shoulder:1.2}).trail('steep',[[70.4,90,3.8],[71.2,95,5.5],[73.6,101,7.2]],{half:1.1,shoulder:.9}).trail('steep-b',[[89.4,89.6,3.8],[91.2,94.6,5.6],[89.6,99,7.1],[90,103,7.9]],{half:1.1,shoulder:.9}).trail('to-hill',[[74.4,101,7.2],[72.8,104.8,8.3],[75.6,108,9.2],[80,107,9.4]],{half:1.1,shoulder:.9});
+k.trail('brook-up',[[51.2,97.4,6],[47,100.6,6.2],[41,104,7.2],[36,101,8.6],[35.6,98.4,9]],{half:1,shoulder:.9});
 // East: over the rock to the still water, round behind it, out on the sand.
-k.trail('to-pavilion',[[121,85.6,4.9],[125.4,79.6,5.2],[128,74.6,6.4]],{half:1.3,shoulder:1}).trail('ice-steps',[[118,82,4.2],[120.6,76,3.6],[119.6,71.6,2.1],[116.6,67.2,.7]],{half:1.2,shoulder:1}).trail('round',[[130.4,73.4,6.4],[134.6,70,4.4],[136.8,64.6,1.7],[137.4,57,1],[134.6,50.4,.8],[126,48.8,.8],[117,51.2,.75],[108,53.2,.65]],{half:1.4,shoulder:1.4}).trail('shore-e',[[94,70,QUAY],[99,68.4,1.1],[104,67.4,.9],[111,66.8,.75],[116.6,67.2,.7]],{half:1.3,shoulder:1.2});
+k.trail('to-pavilion',[[121,85.6,4.9],[125.4,79.6,5.2],[128,74.6,6.4]],{half:1.3,shoulder:1}).trail('ice-steps',[[118,82,4.2],[120.6,76,3.6],[119.6,71.6,2.1],[116.6,67.2,.7]],{half:1.2,shoulder:1}).trail('round',[[130.4,73.4,6.4],[133.4,71.6,5.3],[135.4,68.4,3.8],[135.8,63.6,2],[136.4,58.4,1.1],[136.4,54.6,.9],[134.6,50.4,.8],[126,48.8,.8],[117,51.2,.75],[108,53.2,.65]],{half:1.7,shoulder:2}).trail('shore-e',[[94,70,QUAY],[99,68.4,1.1],[104,67.4,.9],[111,66.8,.75],[116.6,67.2,.7]],{half:1.3,shoulder:1.2});
 // North, for whoever got over: under the rock, by the frozen fall.
 k.trail('north-shore',[[27.7,17.4,1.1],[34,15.6,1.5],[40.6,14,1.9],[46.6,13.4,2],[52.6,14.4,3],[57,15.4,3.6],[62,14.4,2.2]],{half:1.3}).trail('north-west',[[27.7,17.4,1.1],[20,15.4,1.5],[13.4,14,1.9]],{half:1.2});
 
 // ── Water.
-k.pond('river',{shape:[{line:[[-5,37,14],[14,37,14.5],[30,38,16.5],[45,37,18],[60,40.5,17.4],[80,40.4,19.4],[100,36,16.6],[120,31,13.4],[151,26,13]]},{line:[[44,24,5],[47.6,19.6,2.6]]},{line:[[88,22,3],[92,20,2]]},{line:[[97,57.6,2.4],[104,60,4],[112,60,4.9],[122,61,7],[131,59.4,5.2],[132.6,57.4,3]]}],level:0,depth:2,shore:3,flow:[-.20,0]});
+k.pond('river',{shape:[{line:[[-5,37,14],[14,37,14.5],[30,38,16.5],[45,37,18],[60,40.5,17.4],[80,40.4,19.4],[100,36,16.6],[120,31,13.4],[151,26,13]]},{line:[[44,24,5],[47.6,19.6,2.6]]},{line:[[88,22,3],[92,20,2]]},{line:[[97,57.6,2.4],[104,60,4],[112,60,4.9],[122,61,7],[130.4,59.4,4.8],[131.8,57.4,3]]}],level:0,depth:2,shore:3,flow:[-.20,0]});
 k.beck('brook',[[54.6,124,7.4,1,2.4],[52,112,7.4,1.1,2.4],[49.4,108.6,5.4,1.2,2.4],[44.8,99,5.4,1.2,2.2],[44,95.6,3.4,1.6,2.4],[44.6,91,3.4,2.1,2.4],[43.4,87,3.4,1.5,2.2],[42.6,85.4,2.9,1.6,2.6],[42,81,2.9,1.6,2.4],[42.6,78,1.5,1.4,2.4],[45,72,1.5,1.5,2.4],[45.6,68.4,.5,1.6,2.2],[45,60.6,.5,2,3],[44.4,57,-.4,2.2,3]],{depth:.34,flow:.35});
 const isle=[[17,37.2,1.05,4.2],[26,37,1.2,4.8],[35,38.6,1.0,4.2],[43,41.2,.8,2.8],[50,43,.62,2.2],[55,43.6,.4,1.4]],boats=[[37,58.2],[36.1,54],[35.2,49.4],[34.4,45.4],[29,27],[27.76,20.95]],land=[[38.6,67.6,1.5],[37.5,62.4,1.2]];
 const slack=(x,y)=>Math.max(smooth(x,103,107)*smooth(y,50,54),0);
@@ -78,15 +78,15 @@ k.work('boat-old',[91.6,57],-.14,{hull:['act3-ferry']},{face:[60,50],stand:true}
 // 배다리: four boats are still in line, then the bar, then two more, held low in the ice; the seventh went down the river long ago.
 k.bridge('boat-bridge',[37.7,62.4,1.25],[33.7,41.8,1.25],{style:'cave-timber',width:3.2}).bridge('brush-bridge',[50,69.4,1.62],[41,68.8,1.55],{style:'seop'});
 for(const [i,[x,y]] of [[37,58.6],[36.1,54],[35.2,49.4],[34.4,45]].entries())k.work('under-'+i,[x,y],-.15,{hull:['act3-ferry']},{face:[x+20,y+3.9],part:'bridge'});
-for(const [i,[x,y]] of boats.slice(4).entries())k.work('pontoon-n'+i,[x,y],i?-.36:-.64,{hull:['act3-pontoon']},{face:[x+20,y+4.1],floor:true,part:'pontoon'});
+for(const [i,[x,y]] of boats.slice(4).entries())k.work('pontoon-n'+i,[x,y],i?-.52:-.82,{hull:['act3-pontoon']},{face:[x+20,y+4.1],floor:true,part:'pontoon'});
 k.prop('gate-red','act3-red-gate',[38.8,71],{yaw:12});
 
 // ── Ice. What carries one lies a hand above the water.
 const sheet=(id,kind,x,y,yaw,z=.0,scale=1)=>k.work(id,[x,y],z,{ice:['act3-ice-'+kind]},{yaw,...(scale!==1&&{scale}),floor:true,part:'pontoon',calm:.1});
 k.work('ice-field',[119.6,60.6],.0,{ice:['act3-ice-field']},{yaw:3,floor:true,part:'pontoon',calm:.1});
 for(const [i,[x,y,yaw,kind='sheet-b',scale=1]] of [[103.8,61.6,30],[101.4,57.4,-30,'sheet-b',.7]].entries())sheet('ice-e'+i,kind,x,y,yaw,.0,scale);
-for(const [i,[x,y,yaw,z=0]] of [[27.2,30.4,8,.02],[34.4,28.4,-22,-.04],[22.6,26.6,30,-.06]].entries())sheet('jam-'+i,'jam',x,y,yaw,z);
-for(const [i,[x,y,yaw,kind='sheet-b',scale=1]] of [[22.4,22.4,14,'sheet'],[34.8,22.4,-20,'sheet'],[17.6,55.4,6,'sheet'],[23.4,54.4,-12],[10.4,55,30],[26.4,50.6,70,'sheet-b',.8],[45,48.8,20,'sheet'],[52.6,50.4,-15],[40.8,33.6,10],[66.6,57.6,12,'sheet-b',.8],[59.4,57.4,-20],[46.2,25,40,'sheet-b',.7],[58,34.6,15,'sheet-b',.6],[99,52.4,-30],[93.4,46,12,'sheet-b',.55],[104,49.6,24,'sheet-b',.7],[64,29.4,60,'sheet-b',.56]].entries())sheet('ice-w'+i,kind,x,y,yaw,-.02,scale??1);
+for(const [i,[x,y,yaw,z=0]] of [[25.2,30.6,188,.02],[34.4,28.4,-22,-.04],[22.6,26.6,30,-.06]].entries())sheet('jam-'+i,'jam',x,y,yaw,z);
+for(const [i,[x,y,yaw,kind='sheet-b',scale=1]] of [[31.9,30.4,14],[22.4,22.4,14,'sheet'],[34.8,22.4,-20,'sheet'],[17.6,55.4,6,'sheet'],[23.4,54.4,-12],[10.4,55,30],[26.4,50.6,70,'sheet-b',.8],[45,48.8,20,'sheet'],[52.6,50.4,-15],[40.8,33.6,10],[66.6,57.6,12,'sheet-b',.8],[59.4,57.4,-20],[46.2,25,40,'sheet-b',.7],[58,34.6,15,'sheet-b',.6],[99,52.4,-30],[93.4,46,12,'sheet-b',.55],[104,49.6,24,'sheet-b',.7],[64,29.4,60,'sheet-b',.56]].entries())sheet('ice-w'+i,kind,x,y,yaw,-.02,scale??1);
 
 // Thirteen poles. Two of them are small.
 const poles=[[18.6,36.4],[20.8,38.9],[22.4,35.6],[24.2,38.2],[26,34.8],[27.6,37.4],[29.4,34.9],[30.8,38.1],[32.8,35.8],[21.4,41.0],[27.2,40.6]];
@@ -94,7 +94,7 @@ poles.forEach(([x,y],i)=>k.prop('pole-'+i,i%3===1?'act3-sotdae-b':'act3-sotdae-a
 
 // ── The ferry village: a tavern, a warehouse, people's houses with their backs to the hill.
 const doodads=k.doodads,house=(id,asset,at,o={})=>{const [w,d]=doodads[asset].act1Model.solid;return k.prop(id,asset,at,{pad:+((Math.hypot(w,d)/2+.35)*(o.scale??1)).toFixed(2),...o});};
-house('tavern','act3-tile-house',[111.4,73.2],{face:[106,84]});k.work('granary',[60.4,95.4],4.7,{house:['act3-storehouse']},{face:[61.6,60],floor:true});house('house-b','act3-tile-house-b',[80.4,94.8],{face:[78,60]});house('house-c','act3-straw-house',[98.4,94.6],{face:[93,60]});house('house-d','act3-straw-house-b',[107,91.8],{face:[112,60]});
+house('tavern','act3-tile-house',[111.4,73.2],{face:[106,84]});k.work('granary',[60.4,95.4],4.7,{house:['act3-storehouse']},{face:[61.6,60],floor:true});house('house-b','act3-tile-house-b',[80.4,93.8],{face:[78,60]});house('house-c','act3-straw-house',[98.4,94.6],{face:[93,60]});house('house-d','act3-straw-house-b',[107,91.8],{face:[112,60]});
 house('house-e','act3-straw-house-old',[65.4,113.6],{face:[70,80]});house('house-f','act3-bent-house',[97,113.2],{yaw:186});house('watch','act3-slate-shed',[53.6,79.6],{face:[60,88]});house('shop','act3-shop',[111.4,109.4],{face:[104,80]});
 k.work('boathouse',[21.4,69.4],1.5,{shed:['act4-boathouse']},{face:[23,50],scale:.86,floor:true}).prop('pavilion','act2-pavilion',[128.6,71.6],{face:[122,40],scale:.8});k.lay(k=>k.prop('mill','land-water-mill',[47,97],{yaw:96,pad:false,airborne:true,floor:true,z:k.ground(47,97)+.05}));
 k.prop('zelkova','act2-thick-tree',[118.4,78.6],{yaw:40});
@@ -112,7 +112,7 @@ k.prop('cairn-b','act2-cairn',[13.8,95.6]).prop('cairn-c','act2-cairn',[17.4,90.
 // Under the wall, north.
 k.prop('hearth','land-fire-ring',[12.2,13.2],{scale:.7}).prop('offer','act2-offerings',[132.2,11],{yaw:10}).prop('ledge-pine','act2-cliff-pine-a',[125.4,13],{yaw:160});
 k.lay(k=>k.prop('icefall','act3-ice-fall',[46.4,9.9],{face:[47.4,40],pad:false,airborne:true,z:k.ground(46.4,9.9)+.02}));
-lie('hauled-a','act4-fisher',[27,62.2],{yaw:-60});lie('hauled-b','act3-ferry',[33,69.6],{yaw:24,scale:.8});lie('cairn-a','land-round-cairn',[7,81.6]);lie('buddhas','act2-small-buddhas',[135,8.8],{face:[130,40]});lie('heap','act4-net-heap',[33.4,62.6],{yaw:30});
+lie('hauled-a','act4-fisher',[27,62.2],{yaw:-60});lie('hauled-b','act3-ferry',[14.6,63.6],{yaw:76,scale:.8});lie('cairn-a','land-round-cairn',[7,81.6]);lie('buddhas','act2-small-buddhas',[135,8.8],{face:[130,40]});lie('heap','act4-net-heap',[33.4,62.6],{yaw:30});
 // On the still water somebody cut a hole.
 lie('hole-fire','act3-brazier',[119.4,58.6],{z:.08,scale:.6,part:'pontoon'});lie('hole-seat','act3-soban',[118.4,57.6],{z:.09,yaw:30,part:'pontoon'});lie('hole-net','act4-net-heap',[116.6,59.8],{z:.08,yaw:80,scale:.7,part:'pontoon'});
 k.work('boat-ice',[106.2,58.2],.0,{hull:['act3-ferry']},{yaw:62,stand:true,part:'pontoon'});

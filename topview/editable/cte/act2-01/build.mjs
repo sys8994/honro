@@ -143,13 +143,13 @@ wallrun(k,'old-wall-w',[[53.9,113.9],[48.6,115.4],[42.8,115.9],[37.6,114.8],[32,
 wallrun(k,'old-wall-e',[[62.1,113.9],[67.6,115.2],[73.2,115.4],[78.6,114],[84,112.8],[89.6,113.6],[95,115.6]],{kind:'revet',assets:['act3-town-wall-plain'],gaps:[[70.4,115.4,5],[86.8,113.2,6]],sink:.9,part:'old-wall'});
 k.lay(k=>{for(const [id,x,y,yaw] of [['w',45.4,115.7,-6],['e',87,113.2,-8]])k.prop('old-wall-gone-'+id,'act3-town-wall-broken',[x,y],{yaw,pad:false,airborne:true,floor:true,z:k.ground(x,y)-1.4,part:'old-wall'});});
 k.prop('hut-a','hut',[77.5,79.5],{face:[70,74],scale:1.05}).prop('hut-b','hut',[76.4,73],{face:[69,77]}).prop('shed-a','shed',[70.5,83],{face:[72,76]});
-k.prop('refuge-wood','wood_rick_v1',[80,75.6],{face:[73,76]}).prop('refuge-jar','cave-jar',[74.8,81.6]).prop('refuge-jar-b','cave-jar',[75.7,82.3],{scale:.8});
-k.prop('refuge-pot','chop_block',[73.4,75.2]).prop('refuge-jige','jige',[69.4,80.2],{yaw:40}).prop('refuge-line','wash_line',[67.6,73],{yaw:62}).prop('refuge-trough','land-trough',[81.4,79.2],{yaw:-40});
-k.prop('nook-bed','act2-hideaway',[92.4,69.4],{yaw:.05}).prop('nook-jars','jar_stand',[88,69.1],{yaw:4}).prop('nook-basket','cargo_basket',[89.9,68.9],{yaw:.7}).prop('nook-sack','cargo_sack',[93.8,70.4]);
-k.prop('field-lunch','field_lunch',[85.4,52.8]).prop('field-tool','act2-tools',[87.2,53.8],{yaw:70}).prop('field-persimmon','land-winter-persimmon',[90.8,55],{scale:1.15}).prop('side-maple','act2-maple',[86.4,32.8],{scale:1.3}).prop('side-maple-b','act2-maple',[86.4,36.4]);
+k.prop('refuge-wood','wood_rick_v1',[80,75.6],{face:[73,76]}).prop('refuge-jar','cave-jar',[74.8,81.6]).prop('refuge-jar-b','cave-jar',[73.9,80.8],{scale:.8});
+k.prop('refuge-pot','chop_block',[73.4,75.2]).prop('refuge-jige','jige',[69.4,80.2],{yaw:40}).prop('refuge-line','land-wash-line',[67.6,73],{yaw:62}).prop('refuge-trough','land-trough',[81.4,79.2],{yaw:-40});
+k.prop('nook-bed','act2-hideaway',[92.4,69.4],{yaw:.05}).prop('nook-jars','cave-jar',[88,69.1],{yaw:4,scale:.8}).prop('nook-basket','cargo_basket',[89.9,68.9],{yaw:.7}).prop('nook-sack','cargo_sack',[93.8,70.4]);
+k.prop('field-lunch','cargo_basket',[85.4,52.8]).prop('field-tool','act2-tools',[87.2,53.8],{yaw:70}).prop('field-persimmon','land-winter-persimmon',[90.8,55],{scale:1.15}).prop('side-maple','act2-maple',[86.4,32.8],{scale:1.3}).prop('side-maple-b','act2-maple',[86.4,36.4]);
 k.sow('buckwheat',[[84.6,49],[92.2,48.8],[92.8,54],[85.6,54.2]]);
 k.prop('watch-hearth','watch_fire',[32.2,109]).prop('watch-wood','wood_rick_v2',[28.4,109.4],{yaw:12}).prop('watch-pine','act2-cliff-pine-b',[27.4,105.4],{scale:1.5,face:[40,96]});
-k.prop('elder-stone','land-dolmen',[89.6,102.6],{yaw:-20}).prop('elder-tree','act2-thick-tree',[84.6,101.6],{scale:.72}).prop('elder-cairn','act2-cairn',[92.6,100.2]);
+k.prop('elder-stone','land-dolmen',[89.6,102.6],{yaw:-20}).prop('elder-tree','act2-thick-tree',[85.2,102],{scale:.72}).prop('elder-cairn','act2-cairn',[92.6,100.2]);
 k.prop('crown-pine','act2-cliff-pine-a',[27.4,23.6],{face:[40,30],scale:1.4}).prop('crown-cairn','act2-tally',[23.2,27],{yaw:18});
 k.prop('low-cairn','act2-tally-one',[30.4,90.4]).prop('low-cairn-b','act2-tally-one',[31.6,89.8],{scale:1.3}).prop('low-willow','act2-willow-old',[38.6,90.4],{scale:.95}).prop('ford-maple','act2-maple',[53.4,72.4],{scale:1.35}).prop('road-cherry','act2-cherry',[62.8,97.6],{scale:.95});
 k.prop('eyrie-pine','act2-cloud-pine',[82.4,19.6],{scale:.62,face:[70,34]});
@@ -162,7 +162,7 @@ k.prop('lee-sign','cave-jar',[59.6,39.4],{scale:.72,yaw:.6}).prop('lee-bed','act
   .prop('lee-shoe','act2-straw-shoe',[66.4,29],{yaw:.9}).prop('mud-shoe','act2-straw-shoe',[58.8,11.2],{yaw:20}).prop('mud-shoe-b','act2-straw-shoe',[58.4,17.6],{yaw:130});
 k.prop('glade-pine','act2-cliff-pine-a',[13.6,75],{face:[24,78],scale:1.5}).prop('glade-guard','jangseung-quiet',[16.2,74.4],{face:[22,84],scale:.8});
 for(const [i,[x,y,a,z]] of [[13.6,78.2,'act2-azalea',1.15],[12.9,76.7,'act2-azalea',.9],[17.4,73.2,'act2-azalea',.9],[16.4,79,'act2-asters',1.2],[14.8,79.6,'act2-asters',1],[18.2,77,'act2-irises',1],
-  [25.8,27.4,'act2-asters',1],[20.6,26.4,'act2-azalea',.9],[53.4,57.4,'act2-azalea',.9],[56,74.6,'act2-azalea',1.1],[65.4,62.6,'act2-azalea',1]].entries())k.prop('glade-'+i,a,[x,y],{scale:z,yaw:i*1.7,pad:false});
+  [24.6,28,'act2-asters',1],[20.6,26.4,'act2-azalea',.9],[53.4,57.4,'act2-azalea',.9],[56,74.6,'act2-azalea',1.1],[65.4,62.6,'act2-azalea',1]].entries())k.prop('glade-'+i,a,[x,y],{scale:z,yaw:i*1.7,pad:false});
 // The falls stay in sight from the gate: nothing tall stands in that lane.
 const lane=(x,y)=>Math.abs(x-58+(104-y)*.064)<3.2+(104-y)*.05&&y>27;
 const wood=(id,o)=>k.scatter({id,of:{pine_a:55,pine_b:45},step:2.7,scale:[.88,1.5],slope:[0,46],wet:[1.2,99],...o,density:(x,y,a)=>lane(x,y)||k.bare(x,y)>.4?0:o.density(x,y,a)});

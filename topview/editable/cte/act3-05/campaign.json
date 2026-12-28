@@ -199,7 +199,7 @@
   "trace-spring": {
    "xy": [104.6, 22.4],
    "surfaceId": "ground",
-   "heightRange": [7.02, 7.82]
+   "heightRange": [7, 7.8]
   },
   "skylight": {
    "xy": [63.4, 56.4],

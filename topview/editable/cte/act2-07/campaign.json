@@ -64,6 +64,16 @@
    "surfaceId": "ground",
    "heightRange": [2, 2.8]
   },
+  "trace-scaffold": {
+   "xy": [98.4, 38.4],
+   "surfaceId": "ground",
+   "heightRange": [2.67, 3.47]
+  },
+  "trace-seat": {
+   "xy": [93.6, 86.6],
+   "surfaceId": "ground",
+   "heightRange": [-1.8, -1]
+  },
   "pins": {
    "xy": [14.6, 44.6],
    "surfaceId": "ground",
@@ -72,12 +82,12 @@
   "npc-seokgong": {
    "xy": [50, 81.6],
    "surfaceId": "ground",
-   "heightRange": [4.03, 4.83]
+   "heightRange": [4.02, 4.82]
   },
   "npc-gilchan": {
    "xy": [52.4, 82.8],
    "surfaceId": "ground",
-   "heightRange": [4.02, 4.82]
+   "heightRange": [4.03, 4.83]
   }
  },
  "placements": {
@@ -115,7 +125,7 @@
    "site": {
     "xy": [33.4, 64.4],
     "surfaceId": "ground",
-    "heightRange": [-4.41, -3.61]
+    "heightRange": [-4.4, -3.6]
    }
   },
   "gulf-bat": {
@@ -192,7 +202,7 @@
    "site": {
     "xy": [36.4, 64.2],
     "surfaceId": "ground",
-    "heightRange": [-4.4, -3.6]
+    "heightRange": [-4.41, -3.61]
    }
   },
   "ledge-ghost": {
@@ -203,7 +213,7 @@
    "site": {
     "xy": [32.6, 62.2],
     "surfaceId": "ground",
-    "heightRange": [-4.4, -3.6]
+    "heightRange": [-4.41, -3.61]
    }
   },
   "way-shade": {
@@ -281,7 +291,7 @@
    "site": {
     "xy": [88, 35],
     "surfaceId": "ground",
-    "heightRange": [1.99, 2.79]
+    "heightRange": [1.98, 2.78]
    }
   },
   "hammer-sound/4": {
@@ -301,7 +311,7 @@
    "site": {
     "xy": [66, 77.6],
     "surfaceId": "ground",
-    "heightRange": [3.99, 4.79]
+    "heightRange": [3.98, 4.78]
    }
   },
   "over-bridge/3": {
@@ -311,7 +321,7 @@
    "site": {
     "xy": [73.4, 74.6],
     "surfaceId": "ground",
-    "heightRange": [4.02, 4.82]
+    "heightRange": [4.03, 4.83]
    }
   },
   "hammer-sound/0": {
@@ -331,7 +341,7 @@
    "site": {
     "xy": [89, 38.6],
     "surfaceId": "ground",
-    "heightRange": [1.98, 2.78]
+    "heightRange": [1.99, 2.79]
    }
   },
   "hammer-sound/2": {
@@ -361,7 +371,7 @@
    "site": {
     "xy": [71.8, 77],
     "surfaceId": "ground",
-    "heightRange": [4, 4.8]
+    "heightRange": [4.01, 4.81]
    }
   }
  },

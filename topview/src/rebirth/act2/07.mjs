@@ -44,7 +44,9 @@ export default {
     zenith:c(.003,.003,.005),middle:c(.006,.006,.009),rim:c(.014,.010,.010),glow:c(.016,.012,.012),ember:c(.20,.062,.018),earth:c(.050,.025,.016),
     fogColor:c(.013,.012,.016),fogGlow:c(.10,.045,.022),fogShape:[.0075,.07,0,.0030],hollow:[-6,10,.045,3],
     halo:1.5,exposure:1.72,lightsTint:c(.018,.003,-.012),outline:c(1.7,1.5,1.4)}],
-  traits:{underground:true,laid:true,rock:'soot',lamp:{power:2.6,reach:1.9},moving:['frame-axle']},
+  traits:{underground:true,rock:{from:'soot',sheen:.16,mossColor:[.30,.27,.215]},
+    // Lime the spring has laid: the one pale place down here.
+    day:{at:[102,39.6],radius:7,soft:7,pale:[.44,.40,.33],deep:[.13,.105,.078],silt:[.30,.25,.19]},lamp:{power:2.6,reach:1.9},moving:['frame-axle']},
   dress(ctx){const parts=[createDrum(ctx),createHearth(ctx)].filter(Boolean);turn=dt=>{for(const p of parts)p(dt);};},
   update(ctx,b,dt){turn?.(dt);},
   dispose(){turn=null;},
