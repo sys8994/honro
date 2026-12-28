@@ -488,7 +488,7 @@ test('a real compiled cave: the focus keeps the observed layer, and the arm its 
   assert.equal(structureBetween(c,start,{...start,z:start.z+1}),false);
 });
 
-test('the sight window opens rock before the look point, inside its oval, and nothing else',()=>{
+test('the sight window opens rock before the look point, inside its frame, and nothing else',()=>{
   const camera=new THREE.PerspectiveCamera(38,16/9,.1,200);
   camera.position.set(5,9,12);camera.lookAt(5,0,3);camera.updateMatrixWorld();
   const mask=createCameraCutaway(),depth=camera.position.distanceTo(new THREE.Vector3(5,0,3)),view=hidden=>({floor:0,depth,hidden});

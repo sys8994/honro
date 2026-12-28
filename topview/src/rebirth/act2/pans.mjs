@@ -54,7 +54,7 @@ export function createPans(ctx,{pans,edgeOf}){
   const m=ctx.own(new THREE.MeshStandardMaterial({color:0xffffff,roughness:.16,metalness:0,transparent:true,depthWrite:false}));
   m.customProgramCacheKey=()=>'rebirth-pan-water';
   m.onBeforeCompile=s=>{s.vertexShader='attribute float deep;varying float vDeep;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvDeep=deep;');
-    s.fragmentShader='varying float vDeep;\n'+s.fragmentShader.replace('#include <map_fragment>','float dp=smoothstep(.05,1.5,vDeep);diffuseColor=vec4(mix(vec3(.120,.112,.080),vec3(.012,.026,.025),dp),mix(.30,.88,dp));').replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directSpecular*=.10;');};
+    s.fragmentShader='varying float vDeep;\n'+s.fragmentShader.replace('#include <map_fragment>','float dp=smoothstep(.05,1.5,vDeep);diffuseColor=vec4(mix(vec3(.120,.112,.080),vec3(.012,.026,.025),dp),mix(.30,.97,dp));').replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directSpecular*=.10;');};
   const water=ctx.mesh(build(sheet,g=>g.setAttribute('deep',new THREE.Float32BufferAttribute(sheet.d,1))),m,{role:'none'});
   water.name='pan water';water.renderOrder=3;water.castShadow=false;water.receiveShadow=true;water.raycast=()=>{};
   createRunnels(ctx,{lines:spills,lit:0x9db0b0,shade:0x1c2a28});

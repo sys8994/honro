@@ -7,6 +7,7 @@ import {deformVegetationPoint,vegetationCoefficients} from '../world3d-vegetatio
 // Broad leaves and cane shut out more of the ground than needles of the same area.
 const grain=.5,reach=.45,cover=.13,broad=.42,widest=6;
 const leafy=/^A\d_(leaf|blossom|bamboo|needles)/;
+export const isLeaf=name=>/foliage/.test(name)||leafy.test(name);
 export const bearsLeaves=tiers=>!!tiers?.[0]?.some(({material})=>leafy.test(material?.name));
 const point=new THREE.Vector3(),corners=[0,1,2].map(()=>new THREE.Vector3()),side=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);
 const sculpts=new WeakMap();
@@ -16,7 +17,7 @@ const sculpts=new WeakMap();
 function gather(parts){
   const cells=new Map();
   for(const {model:{geometry,matrixWorld},material} of parts){
-    if(!/foliage/.test(material.name)&&!leafy.test(material.name))continue;
+    if(!isLeaf(material.name))continue;
     const {index}=geometry,position=geometry.getAttribute('position'),count=index?.count??position.count;
     for(let i=0;i<count;i+=3){
       const [a,b,c]=corners.map((v,k)=>v.fromBufferAttribute(position,index?index.getX(i+k):i+k).applyMatrix4(matrixWorld));

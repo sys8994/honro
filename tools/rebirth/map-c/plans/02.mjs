@@ -149,7 +149,7 @@ export default function(before){
   // The step from the road down to the ground the river floods.
   land.wall([[53.0,69.6],[55.0,75.6],[57.6,80.2],[59.0,83.0]],{lift:.9,soft:.5,reach:3,ragged:.9,clear:1.8}).wall([[60.2,88.4],[62.0,93.6],[65.4,98.6],[67.6,105]],{lift:1.0,soft:.6,reach:3,ragged:.9,clear:1.8});
   // At the ferry the river cut a bank once, and boats were drawn up under it.
-  land.wall([[56.0,-2],[54.0,2.4],[53.2,6.4],[54.4,9.4],[57.6,11.6]],{lift:1.5,soft:.45,reach:3.2,ragged:.8,clear:1.7});
+  land.wall([[56.0,-2],[54.0,2.4],[53.2,6.4],[54.4,9.4],[57.6,11.6]],{lift:2.1,soft:.4,reach:3.6,ragged:.7,clear:1.4});
   // The dry bed: level, wide, one side low and the other undercut.
   const bed=curve(OLD,.7);
   // The wall over it, in four masses: a buttress with a flat head, a gully that broke through the brow and
@@ -190,6 +190,8 @@ export default function(before){
   // What floods leave across the inside of the bend: ridges of shingle with a channel between them.
   land.set((x,y,z)=>{const d=Math.hypot(x-39.5,y-81)+(fbm(x*.16,y*.16,2,41)-.5)*3,k=smooth(d,8.6,10)*(1-smooth(d,16,18))*smooth(x,45,47)*smooth(land.at(x,y,land.wet),1,2.4)*smooth(y,71,74)*(1-smooth(y,84,87));return z+k*(.38*Math.sin(d*2.0)-.08);});
   land.bar([[45.4,6.2,1.7,1.7],[43.2,4.8,1.2,1.8],[41.0,4.0,.75,1.9],[38.6,3.4,.22,1.8],[36.8,3.0,-.15,1.4]],{soft:1.8});
+  // Below the boats the river drops what it carries: a bar with two mouths in it.
+  land.set((x,y,z)=>{if(y>5||x<20||x>42)return z;const k=smooth(2.7+(fbm(x*.33,7.7,2,81)-.5)*3-y,-.7,.8),gap=Math.max(...[29.2,35.6].map(c=>1-smooth(Math.abs(x-c-y*.25),.7,1.7)));return lerp(z,Math.max(z,.5+(fbm(x*.5,y*.5,2,83)-.5)*.5),k*(1-gap));});
   land.shelf(28.7,72.1,1.0);
   land.bar([[37.0,68.9,1.9,.8],[36.0,69.8,1.62,.75],[34.8,71.2,1.55,.8],[33.7,72.9,1.52,.9],[32.9,75.0,1.55,1.5],[32.5,77.2,1.6,1.8],[32.7,79.0,1.5,1.2]],{soft:1.0}).bar([[36.5,73.0,1.5,1.9],[36.7,74.6,1.45,1.9]],{soft:.7});
   land.ease();
@@ -204,7 +206,7 @@ export default function(before){
   const brook=curve(BROOK,.7),banks=[[77.6,7.1],[73.4,7.0],[71.2,3.7],[65.8,3.6],[63.4,2.7],[56.6,2.6],[50,2.05]];
   land.set((x,y,z)=>{const q=nearest(brook,x,y),half=q.row[3];if(x<54.6||x>84||q.d<half+.9||q.d>half+4.4)return z;const bank=banks.find(b=>q.row[0]>=b[0])?.[1]??0;return Math.max(z,bank-.25*smooth(q.d,half+3,half+4.4));});
   // What stands, stands level.
-  for(const [x,y,r] of [[70.9,68.9,.7],[20.6,9.0,.9],[66.6,79.4,1.7],[78.4,80.7,.8],[67.0,16.6,3.4],[70.4,18.2,1.2],[64.4,22.8,1.7],[70.2,22.8,1.7],[76.4,100.0,.8],[80.6,101.4,.8],[86.3,39.2,1.4],[80.4,39.0,1.2],[84.9,41.6,.6],[78.4,44.6,1.8],[62.8,1.4,1.6],[60.6,10.2,1.6],[63.6,11.6,1.6],[70.4,51.0,.8],[85.0,14.6,.7],[81.8,95.4,1.4],[76.6,93.6,1.6],[60.8,69.6,1.0],[61.9,71.4,.8],...WILLOWS.map(w=>[w[0],w[1],.7+1.2*w[2]])])land.shelf(x,y,r);
+  for(const [x,y,r] of [[70.9,68.9,.7],[20.6,9.0,.9],[66.6,79.4,1.7],[78.4,80.7,.8],[67.0,16.6,3.4],[70.4,18.2,1.2],[64.4,22.8,1.7],[70.2,22.8,1.7],[76.4,100.0,.8],[80.6,101.4,.8],[86.0,38.9,1.3],[80.6,42.4,1.0],[80.4,39.0,1.2],[84.9,41.6,.6],[77.0,31.2,2.0],[62.6,46.8,2.4],[62.8,1.4,1.6],[60.6,10.2,1.6],[63.6,11.6,1.6],[70.4,51.0,.8],[85.0,14.6,.7],[81.8,95.4,1.4],[76.6,93.6,1.6],[60.8,69.6,1.0],[61.9,71.4,.8],...WILLOWS.map(w=>[w[0],w[1],.7+1.2*w[2]])])land.shelf(x,y,r);
   land.level([[4.0,21.8],[4.4,14.4],[9,13.4],[13.0,14.4],[12.6,19.4],[9.4,23]],10.4,{soft:1.1,ragged:.3});
   const still=Float64Array.from(land.z);
   land.pool({id:'mill-pond',on:1,level:6.68,at:[76.2,84.6],sill:[73.6,85.0],flow:[-.3,0]});
@@ -251,7 +253,7 @@ export default function(before){
   ];
   // Loose stone keeps off trodden ground, water, bridge heads and whoever stands somewhere.
   const ground=(x,y)=>land.at(x,y);
-  const BULK={hut:3.6,dangjip:2.8,'land-water-mill':3.4,'act2-granary':2.4,'land-hearth-ruin':4,'act3-mound':2.6,'act3-mound-low':2,'land-millstone':2.8,'act2-willow-old':1.6,'act2-thick-tree':2,boat:3,boat_keel:1.8,net_rack:1.6};
+  const BULK={hut:3.6,dangjip:2.8,'land-water-mill':3.4,'act2-granary':2.4,'land-hearth-ruin':4,'act3-mound':2.6,'act3-mound-low':2,'land-millstone':2.8,'land-dolmen':3.2,'land-straw-hut':2.4,'act2-willow-old':1.6,'act2-thick-tree':2,boat:3,boat_keel:1.8,net_rack:1.6};
   const pooled=new Set(Object.values(land.pools).flatMap(p=>p.cells).map(([i,j])=>j*land.w+i)),dryAt=(x,y)=>!pooled.has(Math.floor(y/land.cell)*land.w+Math.floor(x/land.cell));
   const clear=(x,y,r)=>trail(x,y)>r*1.5+1.35&&STANDS.every(p=>Math.hypot(x-p[0],y-p[1])>r+1.5)&&land.bridges.every(b=>[b.start,b.end].every(e=>Math.hypot(x-e[0],y-e[1])>r+3))&&[[0,0],[r*1.5+.8,0],[-r*1.5-.8,0],[0,r*1.5+.8],[0,-r*1.5-.8],[r+.7,r+.7],[-r-.7,r+.7],[r+.7,-r-.7],[-r-.7,-r-.7]].every(([a,b])=>dryAt(x+a,y+b))&&props().every(e=>e.loose||Math.hypot(x-e.x,y-e.y)>r*1.4+1+(BULK[e.asset]??1.2)*(e.scale??1));
   const run=curve([[7.6,43.4,2.2],[12.6,45.0,2.6],[16.4,45.8,2.4],[19.4,46.6,1.8]],.7);
@@ -281,8 +283,8 @@ export default function(before){
     {id:'road-cairn',asset:'seonang-cairn',x:60.8,y:69.6,rotation:.3,scale:1.15},
     {id:'road-knot',asset:'ritual_rope',x:61.9,y:71.4,rotation:1.5,scale:1.2},
     {id:'ferry-cairn',asset:'seonang-cairn',x:42.6,y:9.4,rotation:0,scale:1.3},
-    {id:'ferry-post-a',asset:'jangseung-worn',x:43.0,y:7.4,rotation:.5,scale:1.2},
-    {id:'ferry-post-b',asset:'jangseung-quiet',x:48.4,y:5.4,rotation:-.6,scale:1.2},
+    {id:'ferry-post-a',asset:'jangseung-worn',x:46.8,y:3.8,rotation:.5,scale:1.2},
+    {id:'ferry-post-b',asset:'jangseung-quiet',x:49.6,y:4.8,rotation:-.6,scale:1.2},
     {id:'ferry-lantern-a',asset:'stone_lantern',x:40.6,y:7.0,rotation:0,scale:1.1},
     {id:'ferry-lantern-b',asset:'stone_lantern',x:50.6,y:10.8,rotation:0,scale:1.1},
     {id:'west-post',asset:'jangseung-worn',x:20.6,y:9.0,rotation:-.4,scale:1.12},
@@ -300,14 +302,19 @@ export default function(before){
     {id:'ruin-a',asset:'land-hearth-ruin',x:56.2,y:18.2,rotation:.18,scale:1},{id:'ruin-chimney',asset:'land-chimney',x:60.4,y:17.4,rotation:.3,scale:1},{id:'ruin-b',asset:'land-hearth-ruin',x:55.0,y:25.8,rotation:-.25,scale:.8},{id:'ruin-persimmon',asset:'land-winter-persimmon',x:59.4,y:15.4,rotation:.4,scale:1.1},
     {id:'ferry-house',asset:'hut',x:67.0,y:16.6,rotation:.12,scale:1},{id:'ferry-jars',asset:'jar_stand',x:70.4,y:18.2,rotation:-.7,scale:1},{id:'ferry-nets',asset:'net_rack',x:64.4,y:22.8,rotation:.1,scale:1},{id:'ferry-slung',asset:'boat_keel',x:70.2,y:22.8,rotation:1.2,scale:1},
     {id:'plot-persimmon',asset:'persimmon_tree',x:85.0,y:14.6,rotation:1,scale:1},
-    ...[[76.0,16.4,.2],[77.4,15.6,1.4],[75.4,14.8,2.2],[84.6,8.0,.6],[85.8,9.4,2]].map(([x,y,rotation],i)=>({id:'plot-stook-'+i,asset:'land-field-stook',x,y,rotation,scale:1})).map(e=>laid(e)),{id:'plot-man',asset:'scarecrow',x:79.6,y:13.6,rotation:2.6,scale:1},
+    ...[[76.0,16.4,.2],[77.4,15.6,1.4],[75.4,14.8,2.2],[84.6,8.0,.6],[85.8,9.4,2],[83.4,6.8,1.1],[78.4,5.8,.3]].map(([x,y,rotation],i)=>({id:'plot-stook-'+i,asset:'land-field-stook',x,y,rotation,scale:1})).map(e=>laid(e)),{id:'plot-man',asset:'scarecrow',x:77.4,y:12.2,rotation:2.6,scale:1},
     // Pots went from here to the boats.
-    {id:'kiln',asset:'land-kiln',x:KILN[0],y:KILN[1],rotation:0,scale:KILN[2]},{id:'kiln-rick',asset:'land-wood-rick',x:86.3,y:39.2,rotation:1.4,scale:1},{id:'kiln-jars',asset:'act2-jars',x:80.4,y:39.0,rotation:1.2,scale:1},{id:'kiln-jar',asset:'cave-jar',x:84.9,y:41.6,rotation:.7,scale:.9},laid({id:'kiln-lean',asset:'lean_to',x:78.4,y:44.6,rotation:.5,scale:1}),
+    {id:'kiln',asset:'land-kiln',x:KILN[0],y:KILN[1],rotation:0,scale:KILN[2]},{id:'kiln-rick',asset:'wood_rick_v1',x:86.0,y:38.9,rotation:1.4,scale:1},{id:'kiln-logs',asset:'firewood-stack',x:80.6,y:42.4,rotation:.3,scale:1},{id:'kiln-jars',asset:'act2-jars',x:80.4,y:39.0,rotation:1.2,scale:1},{id:'kiln-jar',asset:'cave-jar',x:84.9,y:41.6,rotation:.7,scale:.9},laid({id:'kiln-lean',asset:'land-straw-hut',x:77.0,y:31.2,rotation:.25,scale:1}),
     // Under the ferry bank: a flat boat for beasts and biers, a tree people tied to, the end of a wall.
-    {id:'ferry-flat',asset:'act3-ferry',x:35.7,y:5.8,rotation:.12,scale:1,airborne:true,z:.02},{id:'ferry-pier',asset:'pier',x:41.0,y:1.6,rotation:.3,scale:1},{id:'ferry-tree',asset:'act2-thick-tree',x:62.8,y:1.4,rotation:2.1,scale:.72},
+    {id:'ferry-flat',asset:'act3-ferry',x:35.7,y:6.6,rotation:.12,scale:1,airborne:true,z:.02},{id:'ferry-tree',asset:'act2-thick-tree',x:62.8,y:1.4,rotation:2.1,scale:.72},
+    {id:'mouth-pine',asset:'pine_a',x:85.0,y:109.7,rotation:.8,scale:1.15},laid({id:'ferry-jars-out',asset:'act2-jars',x:59.4,y:8.2,rotation:.25,scale:1}),laid({id:'ferry-hauled',asset:'boat',x:58.6,y:1.9,rotation:.35,scale:.9}),
+    // Stones across the river's last reach.
+    ...[[27.0,2.6,1.1],[31.4,2.9,.9],[32.8,2.0,1.4],[38.9,1.7,1.2],[25.4,2.2,1.3]].map(([x,y,scale],i)=>({id:'reach-stone-'+i,asset:i%2?'erratic':'rock_large',x,y,scale,rotation:i*2.1%6.28,slopeAdapt:true,loose:true})),
     laid({id:'ferry-wall-a',asset:'land-field-dyke',x:60.6,y:10.2,rotation:.12,scale:1}),laid({id:'ferry-wall-b',asset:'land-field-dyke-gap',x:63.6,y:11.6,rotation:.35,scale:.9}),
     // Where the way up the hill leaves the ridge.
     laid({id:'gully-cairn',asset:'seonang-cairn',x:18.7,y:78.4,rotation:.5,scale:1.3}),
+    // Older than the bend itself: it stood on the bank when the river still ran here.
+    laid({id:'old-dolmen',asset:'land-dolmen',x:62.6,y:46.8,rotation:.55,scale:1},.12),
     // Left by the last water that came through.
     laid({id:'old-drift',asset:'act2-fallen-pine',x:63.0,y:63.4,rotation:1.25,scale:.58}),laid({id:'pulpit-pine',asset:'act2-cliff-pine-a',x:70.4,y:51.0,rotation:2.4,scale:1.2}),
     // The road's own.
@@ -338,19 +345,24 @@ export default function(before){
       if(x>14&&x<20.4&&y>78&&y<83&&way.d<1.2&&n>-.2)return 'rock';
       if(within(YARD,x,y)>n*2.4)return 'dirt';
       if(Math.hypot(x-73.0,y-71.2)<3.4+n*2)return 'dirt';
+      // What the river rolled lies bare along its old bed, but for islands where the grass has begun.
+      if(slope<26&&q.d<q.row[3]*(1.02+n*.7)&&n>-.24)return 'dirt';
+      if(slope<20&&x>54.6&&x<62.5&&y>1.5&&y<9&&n>-.02||slope<22&&x>38&&x<46&&y<8.4&&n>-.16)return 'dirt';
+      // Under the edge of the wood lie needles.
+      if(m==='grass'&&slope<30&&x>84.4+n*10)return 'dirt';
       // Under the buckwheat and the stubble the soil is turned.
-      if(within(FIELDS,x,y)>.4&&slope<16&&n>.02)return 'dirt';
+      if(within(FIELDS,x,y)>.4&&slope<16&&n>-.10)return 'dirt';
       if(m==='grass'&&slope<26&&nearest(run,x,y).d<nearest(run,x,y).row[2]*(1+n))return 'rock';
       if(m==='grass'&&x>47&&x<58&&y>76&&y<92&&n>.02||m==='grass'&&x>33&&x<43&&y>15&&y<28&&n>-.05)return 'dirt';
       return m;
     },
-    keepClear:[[32.7,75.6,2.4],[34.6,71.3,1.6],[36.2,69.6,1.4],[34.5,78.0,2.2],[66.2,93,3.4],[47,12,3.2],[33,108.4,3.4],...convoy.filter(Array.isArray).map(p=>[...p,2.2]),...curve(ways.road,1).map(p=>[p[0],p[1],2.1]),[9.4,18.8,4.2],[8.4,61.6,3],[70.4,43.4,3.2],[73.0,70.8,4.6],[83.0,39.6,4.4],[71.8,52.6,2.6],[75.4,31.0,1.5],[42,5,3]],
+    keepClear:[[32.7,75.6,2.4],[34.6,71.3,1.6],[36.2,69.6,1.4],[34.5,78.0,2.2],[66.2,93,3.4],[47,12,3.2],[33,108.4,3.4],...convoy.filter(Array.isArray).map(p=>[...p,2.2]),...curve(ways.road,1).map(p=>[p[0],p[1],2.1]),[9.4,18.8,4.2],[8.4,61.6,3],[70.4,43.4,3.2],[73.0,70.8,4.6],[83.0,39.6,4.4],[71.8,52.6,2.6],[75.4,31.0,1.5],[42,5,3],[58.6,1.9,2.4]],
     fences:[],hydrology:{},
-    scene:()=>({crops:[{kind:'reed',poly:[[61.0,100.6],[63.6,99.6],[66.6,102.6],[66.4,106.4],[62.4,107.4],[60.4,104.4]]},{kind:'reed',poly:[[74.6,59.4],[75.4,62],[75.2,66],[73.6,67],[72.0,65.4],[71.4,62.0],[72.4,60]],patch:.3},{kind:'reed',poly:[[65.6,50],[68.8,52.6],[70.6,55.4],[69.0,57.6],[66.4,55.6],[65.2,52.4]],patch:.35},{kind:'reed',poly:[[33.4,16.8],[36.4,17.4],[37.2,20.6],[34.6,20.6]]},{kind:'stubble',poly:FIELDS,between:[8.5,9.3]},{kind:'buckwheat',poly:FIELDS,between:[9.95,10.5],patch:.40},{kind:'buckwheat',poly:FIELDS,between:[11.2,11.7],patch:.56},{kind:'stubble',poly:[[73,4],[80,4],[79.6,15],[73,15]],between:[11.2,11.7]},{kind:'stubble',poly:FIELDS,between:[12.3,13.2]}],
+    scene:()=>({crops:[{kind:'reed',poly:[[61.0,100.6],[63.6,99.6],[66.6,102.6],[66.4,106.4],[62.4,107.4],[60.4,104.4]]},{kind:'reed',poly:[[74.6,59.4],[75.4,62],[75.2,66],[73.6,67],[72.0,65.4],[71.4,62.0],[72.4,60]],patch:.3},{kind:'reed',poly:[[65.6,50],[68.8,52.6],[70.6,55.4],[69.0,57.6],[66.4,55.6],[65.2,52.4]],patch:.35},{kind:'reed',poly:[[24,0],[28,0],[28.4,2.4],[24.6,2.6]],patch:.3},{kind:'reed',poly:[[30.6,0],[34.4,0],[34.6,2.6],[31,2.4]],patch:.2},{kind:'reed',poly:[[33.4,16.8],[36.4,17.4],[37.2,20.6],[34.6,20.6]]},{kind:'stubble',poly:FIELDS,between:[8.5,9.3]},{kind:'buckwheat',poly:FIELDS,between:[9.95,10.5],patch:.40},{kind:'buckwheat',poly:FIELDS,between:[11.2,11.7],patch:.56},{kind:'stubble',poly:[[73,4],[80,4],[79.6,15],[73,15]],between:[11.2,11.7]},{kind:'stubble',poly:FIELDS,between:[12.3,13.2]}],
       walls:[...fieldFacing(land,FIELDS,{steep:.55,low:.6,clear:1.3,every:1.9}),...bankFacing(land,[[56.0,-1],[54.0,2.4],[53.2,6.4],[54.4,9.4],[57.6,11.6]],{steep:.5,low:.6}),...bankFacing(land,[[62.8,24.0],[62.2,19.6],[62.8,14.6]],{steep:.6,low:.6}),...bankFacing(land,[[51.4,17.0],[54.4,14.6]],{steep:.5,low:.5}),...bankFacing(land,[[52.0,27.0],[51.8,23.6]],{steep:.5,low:.5}),...bankFacing(land,[[68.0,84.0],[72.4,83.8]],{steep:.6,low:.6,clear:.6})]}),
     wood:{reach:17,veil:1,step:2.9,
       trees:(x,y,{slope,level,way,want,wet,stand})=>{
-        if(within(YARD,x,y)>-2.5||x>66&&x<78.4&&y>28&&y<41||x>78.4&&x<88&&y>40&&y<48||Math.hypot(x-KILN[0],y-KILN[1])<5||x>47&&x<62&&y<9.5)return 0;
+        if(within(YARD,x,y)>-2.5||x>66&&x<78.4&&y>28&&y<41||x>78.4&&x<88&&y>40&&y<48||Math.hypot(x-KILN[0],y-KILN[1])<5||x>47&&x<62&&y<9.5||x>57&&x<67&&y>27&&y<39)return 0;
         if([LOWER,UPPER,FIELDS].some(p=>within(p,x,y)>-.6)||nearest(bed,x,y).d<nearest(bed,x,y).row[3]+.4)return 0;
         if(back.bare(x,y)>.4||gate.bare(x,y)>.4)return want*.12;
         if(nearest(run,x,y).d<3.2&&x<20)return 0;

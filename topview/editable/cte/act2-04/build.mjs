@@ -59,7 +59,7 @@ k.shelf('kiln-yard',[30.4,79,-.7],{shape:[{line:[[28,79.2,3.5],[33.4,79,3]]}],li
 // What the village drinks: a basin in the rock, the white wall it has laid down, the washing place, and out by the mirror.
 k.pond('cistern',{shape:[[65.8,18.8,2.1],[68.4,18.2,1.5]],level:12.3,depth:.8});
 k.pond('under-pool',{shape:[[98,50,1.7],[97.6,52.4,1.2]],level:-2.05,depth:.6});
-k.pond('wash',{shape:[[53.8,41.7,1.9],[56.2,41.9,1.5]],level:5.95,depth:1,shore:1.3});
+k.pond('wash',{shape:[[52.8,41.7,1.9],[54.8,41.8,1.3]],level:5.95,depth:1,shore:1.3});
 k.beck('out-brook',[[76.8,77,-.62,.8,1.7,.3],[80,78.4,-.62,1,1.7,.3],[84.4,80.6,-.62,.9,1.7,.3],[90,82.4,-.62,1.2,1.7,.4]]);
 
 // Older than the temple: two pairs of cradles cut for something enormous.
@@ -84,24 +84,24 @@ k.touch((x,y,z)=>{const n=(fbm(x*.3,y*.3,2,147)-.5)*.3,e=inBox(x,y,63.6,80.4,57,
 k.touch((x,y,z)=>{const w=inBox(x,y,72.4,75.6,57,61.6,1.4);return w?lerp(z,Math.max(z,1.4),w):z;});
 // Rock that was here before the walls: it comes up through them, and the houses lean on it.
 const knob=(x,y,cx,cy,a,b,yaw=0)=>{const c=Math.cos(yaw),q=Math.sin(yaw),dx=x-cx,dy=y-cy,u=dx*c+dy*q,v=dy*c-dx*q;return 1-smooth(Math.hypot(u/a,v/b)+(fbm(x*.34,y*.34,2,77)-.5)*.5,.35,1);};
-const knobs=[[37,35,2.6,3.4,2.2],[73.8,36.4,2.8,3,1.8,.4],[66.4,57.6,2.6,2.6,1.7],[27.6,48.6+8,3,3,2.4,.5],[25.6,43.6,2.6,2.4,2.6],[38.6,63.8,2,1.6,1.3,.3],[16.6,43,1.9,4.4,3.4,.1],[16.6,35.4,1.7,2.6,1.6,.1],[23.8,36,1.9,2.8,1.9,-.3],[26.6,35.2,2.2,2.2,2.8],[79.2,59.4,1.9,2.4,1.7],[57.6,49.6-9.6,2.2,3,2.2],[23.6,81.4,1.8,2.4,2],[41.6,80,3,3.4,2.2,.4],[62,79.2,2.4,2.6,2.1,-.4],[69.6,81.6,2.2,1.6,1.2,.6]];
+const knobs=[[37,35,2.6,3.4,2.2],[73.8,36.4,2.8,3,1.8,.4],[66.4,57.6,2.6,2.6,1.7],[27.6,48.6+8,3,3,2.4,.5],[25.6,43.6,2.6,2.4,2.6],[38.6,63.8,2,1.6,1.3,.3],[16.6,43,1.9,4.4,3.4,.1],[16.6,35.4,1.7,2.6,1.6,.1],[23.8,36,1.9,2.8,1.9,-.3],[26.6,35.2,2.2,2.2,2.8],[79.2,59.4,1.9,2.4,1.7],[57.6,49.6-9.6,2.2,3,2.2],[23.6,81.4,1.8,2.4,2],[41.6,80,3,3.4,2.2,.4],[43.2,76.8,1.8,1.8,1.8],[62,79.2,2.4,2.6,2.1,-.4],[69.6,81.6,2.2,1.6,1.2,.6]];
 k.touch((x,y,z,{way})=>{let up=0;for(const [cx,cy,a,b,h,yaw] of knobs)if(Math.abs(x-cx)<9&&Math.abs(y-cy)<9)up=Math.max(up,h*knob(x,y,cx,cy,a,b,yaw));return z+up*smooth(way,.2,1.6);});
 // The white wall: the stone the water has let down between the two halves of the village. On the west it still stands as high
 // as the street above; on the east the water has gone over longer and it has come down in low shoulders, one can see over it.
 const white=[flowstone({line:[[90,29.4,1.6],[90.6,35,2]],rise:1.4,lobe:.9,seed:4,keep:.3}),flowstone({line:[[63.6,16,1.6],[65,17.2,1.8]],rise:1.2,lobe:.8,seed:6})];
 k.ease((x,y,z,{way})=>(1-smooth(Math.hypot((x-55.6)/5.2,(y-37)/5),.7,1.1))*smooth(way,.1,1),3);
 const step=(y,rows)=>{for(let i=1;i<rows.length;i++)if(y<rows[i][0])return lerp(rows[i-1][1],rows[i][1],smooth(y,rows[i-1][0],rows[i][0]));return rows.at(-1)[1];};
-k.touch((x,y,z,{way})=>{if(x<49||x>64||y<29.4||y>42.4)return z;
+k.touch((x,y,z,{way})=>{if(x<49||x>64||y<29||y>42.4)return z;
   const n=(fbm(x*.42,y*.42,2,91)-.5),off=smooth(way,.2,1.5),u=x+n*2.2;
-  const tall=step(y+n*1.6,[[30,12.9],[33.4,12.6],[35.4,11.2],[37.4,10.7],[40.6,6]]),low=step(y+n*2,[[29.6,12.8],[32,10.9],[33.6,10.5],[35.4,8.9],[37,8.6],[38.8,7],[39.8,6.8],[41.4,5.9]]);
+  const tall=step(y+n*1.6,[[30,12.9],[33.4,12.6],[35.4,11.2],[37.4,10.7],[40.6,6]]),low=step(y+n*1.6,[[29.4,12.75],[30.9,11.5],[32.2,10.8],[33.6,10.5],[35.4,8.9],[37,8.6],[38.8,7],[39.8,6.8],[41.4,5.9]]);
   const cleft=1-smooth(Math.abs(u-(55.9+(y-34)*.06)),.35,1.25),face=smooth(u,51.2,53)*(1-smooth(u,60.6,62.4)),west=1-smooth(u,55,56.6);
   const h=lerp(low,tall,west)-cleft*1.5*smooth(y,31.4,33.4)*(1-smooth(y,39.4,41));
-  return lerp(z,h,face*off*smooth(y,29.6,31));});
+  return lerp(z,h,face*off*smooth(y,29,30));});
 k.touch((x,y,z,{way})=>{for(const f of white)z=f(x,y,z,{way});return z;});
 // A sill in the rock of the west stair: through it one sees into the dark tube beside it.
 k.touch((x,y,z,{way})=>{const w=(1-smooth(Math.abs(y-38.9),.7,1.7))*(1-smooth(Math.abs(x-16.8),2,3.2))*smooth(way,-.2,.6);return w&&z>9.1?lerp(z,9.1,w):z;});
 // The south-west corner behind the sunk house is rock down to the floor.
-k.touch((x,y,z)=>z+16*smooth(y,88.6,92.4)*(1-smooth(x+(fbm(y*.3,2,2,8)-.5)*2,8.6,12.4)));
+k.touch((x,y,z)=>{const w=smooth(y,89.6,92)*(1-smooth(x+(fbm(y*.3,2,2,8)-.5)*2.4,9.4,12));return w?lerp(z,Math.max(z,3.4+(fbm(x*.5,y*.35,2,21)-.5)*3),w):z;});
 // The cradles go on down the slip as two ruts, and do not stop at the water.
 k.touch((x,y,z)=>{let d=9;for(const a of [47.2,51.4])d=Math.min(d,Math.abs(x-a)-.8);return z-.75*(1-smooth(d,-.2,.7))*smooth(y,77.4,78.6);});
 // Beyond the black water and beyond the east ledge the mountain closes.
@@ -109,10 +109,10 @@ k.touch((x,y,z)=>z+17*Math.max(smooth(y,99.6,103.4)*(1-smooth(x,84,90)),smooth(x
 // The village's water goes over the east side, and has built pans there on its way down,
 // each a jump below the last: a way for whoever will not walk round by the houses.
 const pans=form.footprint([{line:[[82.4,50,2.6],[86.6,52,5.4],[90.4,54,5.6]]}],1.6),fall=(x,y)=>6-7.4*form.clamp((x+(y-52)*.22-81.4)/12.2);
-k.touch((x,y,z,{way})=>{const w=(1-smooth(pans(x,y),-.4,2))*smooth(way,.1,1.4);return w?lerp(z,fall(x,y)-1.15,w):z;});
+k.touch((x,y,z,{way})=>{const w=(1-smooth(pans(x,y),-.4,2))*smooth(way,.1,1.4);return w?lerp(z,Math.max(fall(x,y)-1.15,-.95),w):z;});
 k.calm([86,53,6],[90,55,4],[80.6,81.8,2.4]);
 const plain=[[[48.6,41],[47.4,33],[46.4,27],[44.6,21.4],[39.4,18.8],[30,19]],[[46.6,25],[49.4,21.6]],[[14.2,47],[13.2,43.4],[10.8,39.4],[11.2,35.4],[13.4,30]],[[97,28],[97.2,29],[96.4,34],[91.6,38.2],[87,43.4]],[[72,87.6],[59,86.4],[49.3,85.8],[29,86.8]],[[32.4,76.6],[33.6,81],[33.4,86.4]]].map(l=>curve(l.map(p=>[...p,1]),.8));
-const washEdge=form.footprint([{line:[[53.8,41.7,1.9],[56.2,41.9,1.5]]}],1);
+const washEdge=form.footprint([{line:[[52.8,41.7,1.9],[54.8,41.8,1.3]]}],1);
 k.paint((x,y,q,m)=>{const n=q.noise;
   if(m==='rock-wet')return m;
   if([69.4,75.6].some(b=>Math.abs(y-b)<2.2)&&Math.min(Math.abs(x-47.2),Math.abs(x-51.4))<.9)return 'rock-wet';
@@ -140,18 +140,21 @@ k.prop('tools-gilchan','act2-tools',[34.2,28.4],{yaw:24,pad:false}).prop('tools-
 
 // Doors in the rock on the west stair, and what stands behind the houses.
 k.prop('rock-house-w','cave-lean-house',[16.6,57.4],{yaw:70,scale:1.15}).prop('rock-jars-w','act2-jars',[18,61.4],{yaw:60});
-k.prop('stair-w-lamp','act2-lantern-post',[25,52.8],{yaw:120,pad:.7}).prop('goat-lamp','cave-oil-lamp',[45.6,33.4],{pad:false}).prop('goat-jars','act2-jars',[47.8,18.8],{yaw:-20});
+k.prop('stair-m-lamp','cave-oil-lamp',[49.4,57.6],{pad:false}).prop('stair-w-lamp','act2-lantern-post',[25,52.8],{yaw:120,pad:.7}).prop('goat-lamp','cave-oil-lamp',[45.6,33.4],{pad:false}).prop('goat-jars','act2-jars',[47.8,18.8],{yaw:-20});
 k.prop('rock-house-n','cave-lean-house',[24.6,18.2],{yaw:6,scale:1.2,pad:2.8}).prop('rock-lamp-n','act2-lantern-post',[28,18.8],{yaw:20,pad:.7}).prop('rock-jar-n','cave-jar',[21.8,18.6]).prop('goat-lamp-b','act2-lantern-post',[43.2,18],{yaw:-30,pad:.7});
 k.prop('back-rick','land-wood-rick',[36.6,20.8],{yaw:10}).prop('back-trough','land-trough',[30.4,20.6],{yaw:-16}).prop('back-lamp','act2-lantern-post',[73.6,21.8],{yaw:200,pad:.7}).prop('back-jars','act2-jars',[80.6,21.4],{yaw:170}).prop('cistern-jar','cave-jar',[62.4,23.4]).prop('cistern-lamp','cave-oil-lamp',[67.6,20.8],{pad:false});
-k.prop('wash-lamp','act2-lantern-post',[51.2,45],{yaw:-40,pad:.7}).lay(k=>k.prop('drain-a','land-street-drain',[55.2,47],{yaw:89,tint:'#8d8f8c',pad:false,airborne:true,floor:true,z:6.17}));
-for(const [i,[x,y,a,yaw]] of [[53.2,44.4,'a',8],[55.4,44.7,'a',-6]].entries())k.lay(k=>k.prop('wash-stone-'+i,'act2-pond-stone-'+a,[x,y],{yaw,scale:.8,pad:false,airborne:true,floor:true,z:5.92}));
+k.prop('wash-lamp','act2-lantern-post',[51.2,45],{yaw:-40,pad:.7}).lay(k=>k.prop('drain-a','land-street-drain',[54.8,47],{yaw:89,tint:'#6d716f',pad:false,airborne:true,floor:true,z:6.17}));
+for(const [i,[x,y,a,yaw]] of [[52.4,44.4,'a',8],[54.6,44.5,'a',-6]].entries())k.lay(k=>k.prop('wash-stone-'+i,'act2-pond-stone-'+a,[x,y],{yaw,scale:.8,pad:false,airborne:true,floor:true,z:5.92}));
 k.prop('window-lamp','cave-oil-lamp',[14.6,38],{pad:false}).prop('ledge-lamp','act2-lantern-post',[95.4,35.4],{yaw:80,pad:.7});
+// On the way out over the rocks, what those who left did not take further.
+for(const [i,[x,y,on]] of [[16.4,20.6,1],[15.9,21.5,0],[12.6,20.8,0]].entries())k.lay(k=>k.prop('left-lamp-'+i,on?'act2-sent-lamp':'act2-sent-lamp-out',[x,y],{yaw:i*70,scale:1.5,pad:false,airborne:true,z:+(Math.max(...[-.25,0,.25].flatMap(a=>[-.25,0,.25].map(b=>k.ground(x+a,y+b))))+.02).toFixed(2)}));
 // Where the lamps are made, and the ones that have not been lit yet.
 k.prop('kiln','land-kiln',[28,79.2],{yaw:64,scale:.7}).prop('kiln-rick','land-wood-rick',[36.4,82.6],{yaw:-30}).prop('kiln-bench','cave-workbench',[35.6,78.6],{yaw:-70});
 // They dry in tight rows on the floor out of the way of feet; one row is short, and by the bench are the ones that cracked.
 const dry=[];for(let r=0;r<3;r++)for(let c=0;c<5;c++)if(!(r===1&&c>2))dry.push([29.7+c*.6+r*.08,75.95+r*.42+c*.03,.06*(c%3-1)]);
+dry.push([31.6,76.46,.1,1]);
 dry.push([34.7,77.5,.5],[35.3,77.1,.62],[34.3,77,1.2]);
-k.lay(k=>{for(const [i,[x,y,yaw,up=0]] of dry.entries())k.prop('new-lamp-'+i,'act2-sent-lamp-out',[x,y],{yaw:yaw*57,scale:1.5,pad:false,airborne:true,z:+(k.ground(x,y)+.03+up).toFixed(2)});});
+k.lay(k=>{for(const [i,[x,y,yaw,on]] of dry.entries())k.prop('new-lamp-'+i,on?'act2-sent-lamp':'act2-sent-lamp-out',[x,y],{yaw:yaw*57,scale:1.5,pad:false,airborne:true,z:+(k.ground(x,y)+.03).toFixed(2)});});
 k.prop('new-lamp-lit','cave-oil-lamp',[34.4,78.4],{pad:false});
 // Lamps on the water, over the ruts and past them.
 for(const [i,[x,y,on]] of [[47,91.4,1],[52.2,92.4,1],[44,93.2,0],[56.8,92,1],[49.6,94.6,1],[59.4,93.8,0],[61.4,90.8,1],[64.6,90.7,0]].entries())k.prop('far-lamp-'+i,on?'act2-sent-lamp':'act2-sent-lamp-out',[x,y],{yaw:i*1.1,scale:1.5,pad:false,airborne:true,z:-2.94});
@@ -170,7 +173,7 @@ const pan=(x,y)=>rimstone(fall,{rise:.98,wander:1.5,reach:.2,lip:.13,face:.28,se
 // Down the pans the lamps that did not go out were left where they came to rest.
 for(const [i,[x,y]] of [[82.6,51.4],[85.6,55.2],[88.6,52.2],[91.4,55.4]].entries())k.prop('pan-sent-'+i,'act2-sent-lamp',[x,y],{yaw:i*1.7,scale:1.5,pad:false,airborne:true,z:+(pan(x,y)+.03).toFixed(2)});
 // Along the brow over the kiln, from the rock to where it has come down beside the way.
-wallrun(k,'dyke',[[41,75.6],[38.4,74.2],[35.6,73.7]],{kind:'dyke'});k.lay(k=>k.prop('dyke-end','cave-fallen-rock',[34.1,74],{yaw:40,scale:.55,pad:false,airborne:true,z:+(k.ground(34.1,74)+.02).toFixed(2)}));
+wallrun(k,'dyke',[[42.8,76.4],[40.6,75.2],[38.4,74.2],[35.6,73.7]],{kind:'dyke'});k.lay(k=>k.prop('dyke-end','cave-fallen-rock',[33.9,74],{yaw:40,scale:.75,pad:false,airborne:true,z:+(k.ground(34.1,74)+.02).toFixed(2)}));
 k.prop('pan-lamp','act2-lantern-post',[80.4,48.4],{yaw:80,pad:.7}).prop('pan-lamp-b','act2-lantern-post',[90.4,62.6],{yaw:-60,pad:.7});
 k.hang({on:'hollow-roof',count:24});
 k.scree({density:.6}).cover().cavern({density:.7}).fungi({density:.5});

@@ -101,8 +101,12 @@ k.touch((x,y,z,o)=>{const on=smooth(x,31.4,32.6)*smooth(y,57.8,59.2)*(1-smooth(y
 k.pond('pan-a',{shape:[{line:[[34.7,60.9,.9],[35,62.6,1],[34.7,64.2,.9]]}],level:-6.84,depth:.24,shore:.5});
 // Stairs cut in flights wherever a way that was made by hand climbs steeply: here the bed under them, further down the stones.
 const flights=['stairs','drip-way','carvers','seat-way'].flatMap(id=>{const t=k.plan.trails.find(t=>t.id===id).points;return t.slice(1).flatMap((q,i)=>{let [a,b]=[t[i],q];if(a[2]<b[2])[a,b]=[b,a];
-  const run=Math.hypot(b[0]-a[0],b[1]-a[1]),fall=(a[2]-b[2])/run,x=(a[0]+b[0])/2,y=(a[1]+b[1])/2;return fall<.3||run<3.4||Math.hypot(x-19,y-10.5)<1.4?[]:[{x,y,dx:(b[0]-a[0])/run,dy:(b[1]-a[1])/run,fall,s:Math.min(1,run/4.6),mid:(a[2]+b[2])/2}];});});
-k.touch((x,y,z)=>{for(const f of flights){const u=(x-f.x)*f.dx+(y-f.y)*f.dy,v=Math.abs((x-f.x)*f.dy-(y-f.y)*f.dx),e=Math.max(Math.abs(u)-2*f.s,v-1.5);if(e<1&&Math.abs(z-f.mid)<3)z=lerp(f.mid-f.fall*Math.max(-2*f.s,Math.min(2*f.s,u))-.14*smooth(e,.3,-.3),z,smooth(e,.1,1));}return z;});
+  const run=Math.hypot(b[0]-a[0],b[1]-a[1]),fall=(a[2]-b[2])/run,x=(a[0]+b[0])/2,y=(a[1]+b[1])/2;return fall<.35||run<3.4||Math.hypot(x-19,y-10.5)<1.4?[]:[{x,y,dx:(b[0]-a[0])/run,dy:(b[1]-a[1])/run,fall,s:Math.min(1,run/4.6),mid:(a[2]+b[2])/2}];});});
+// The cave's own swell would leave a step where a flight ends: these ways keep the height they were cut to.
+const cutWays=['stairs','drip-way','carvers','seat-way'].map(id=>k.plan.trails.find(t=>t.id===id).points);
+k.touch((x,y,z)=>{let best=9,h=0;for(const t of cutWays)for(let i=1;i<t.length;i++){const [a,b]=[t[i-1],t[i]],dx=b[0]-a[0],dy=b[1]-a[1],w=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy))),d=Math.hypot(a[0]+dx*w-x,a[1]+dy*w-y);if(d<best&&Math.abs(z-lerp(a[2],b[2],w))<3.4){best=d;h=lerp(a[2],b[2],w);}}
+  if(best>2.6)return z;for(const f of flights){const u=(x-f.x)*f.dx+(y-f.y)*f.dy,v=Math.abs((x-f.x)*f.dy-(y-f.y)*f.dx);h-=.14*smooth(Math.max(Math.abs(u)-2*f.s,v-1.5),.3,-.3)*(Math.abs(h-f.mid)<3?1:0);}
+  return lerp(h,z,smooth(best,1.5,2.6));});
 // Under the west end of the court, back to it, the one before him.
 k.touch((x,y,z)=>{const d=Math.max(Math.abs(x-26)-4.4,Math.abs(y-57)-2);z=d<.9?Math.min(z,lerp(-7.1,z,smooth(d,0,.9))):z;
   // He was never cut free: the rock behind him goes up to the floor of the court, and there his crown lies like a boulder at the edge.
@@ -136,7 +140,7 @@ k.prop('knee-scaffold','act2-flow-scaffold',[84.8,28.3],{face:[82,40],pad:false,
 k.pond('sweet-drip',{shape:[[100.2,55.4,1.3]],level:.02,depth:.3,shore:.8}).set('drip-buddha','act2-small-buddhas',[101.2,56.6],{face:[97,54],scale:.8}).set('drip-candle','cave-candle',[99,57.2],{scale:1.2});
 k.prop('hall-rick','land-wood-rick',[95.7,56.6],{yaw:88,scale:.72,pad:false,airborne:true,floor:true,z:-.1}).prop('hall-flue','land-chimney',[96.2,60.6],{yaw:20,pad:.9});
 // The quarry of the court: a face still standing, a block half split, what was thrown away.
-k.lay(k=>{for(const [id,asset,x,y,o] of [['court-face','act2-cut-face',70.8,37.2,{yaw:4,axes:[.92,.8,.36]}],['court-block','act2-wedge-block',64.2,42.8,{yaw:-34,scale:1.15}],['court-chips','act2-cut-offcuts',60.8,40.6,{yaw:70,scale:.8}],['court-chips-b','act2-cut-offcuts',77.6,41.6,{yaw:190,scale:.7}]])
+k.lay(k=>{for(const [id,asset,x,y,o] of [['court-face','act2-cut-face',70.8,37.2,{yaw:-7,axes:[.92,.8,.36]}],['court-block','act2-wedge-block',64.2,42.8,{yaw:-34,scale:1.15}],['court-chips','act2-cut-offcuts',60.8,40.6,{yaw:70,scale:.8}],['court-chips-b','act2-cut-offcuts',77.6,41.6,{yaw:190,scale:.7}]])
   k.prop(id,asset,[x,y],{pad:false,airborne:true,floor:true,z:k.ground(x,y)+.02,...o});});
 for(const [n,f] of flights.entries())k.prop('flight-'+n,'act2-cut-steps',[f.x,f.y],{face:[f.x+f.dx*20,f.y+f.dy*20],axes:[1.15,f.s,f.fall*2*f.s],pad:false,airborne:true,floor:true,z:+(f.mid-f.fall*2*f.s+.04).toFixed(2)});
 // Their stage, and what lies along the stair behind it.
@@ -155,7 +159,7 @@ k.scree().cover().cavern({density:.5}).fungi({density:.35});
 k.anchors({start:[55.6,85,4.2],'npc-jeja':[58.8,28.8,6.72],'npc-nosung':[60.4,29.2,6.72],'hall-porch':[87.8,46.6,3.6],record:[88.5,49.4,3.6],out:[98,36],exit:'out',
   'eye-west':[37.6,36.6],'eye-east':[62.8,36.4],'gaze-west':[31,42],'gaze-east':[68,61,2.4],skylight:[52,44],
   'knee-top':[68,32,6.72],'trace-hand':[50,29.3,7.9],'trace-chain':[92.4,41.6],'trace-bowls':[89.4,47.8,3.6],first:[15.4,28],
-  'trace-bow':[50.2,70,4.95],'trace-niche':[16.2,64.6,5.6],'trace-first-one':[28,62.4,-6.5],'trace-cell':[94.6,71.6,1.9],'trace-seat':[101.6,52.8,11.4]}).anchor('trace-shoulder',[39.6,25.4,22.12],{on:'shawl'});
+  'trace-bow':[50.2,70,4.95],'trace-niche':[16.2,64.6,5.6],'trace-first-one':[28,62.2,-6.5],'trace-crown':[26.8,53],'trace-cell':[94.6,71.6,1.9],'trace-seat':[101.6,52.8,11.4]}).anchor('trace-shoulder',[39.6,25.4,22.12],{on:'shawl'});
 k.actor('npc-jeja','npc-jeja',{kind:'npc',role:'jeja',look:[60.4,29.2]}).actor('npc-nosung','npc-nosung',{kind:'npc',role:'nosung',look:[58.8,28.8]});
 k.actor('jeja-spirit',[56,38.6],{kind:'mourner',level:12,role:'B1',look:[60,50]});
 k.actor('lantern-west',[41,42],{kind:'stoneLantern',level:12,role:'C1',look:[41,60]}).actor('lantern-east',[74.6,42.6],{kind:'stoneLantern',level:12,role:'C1',look:[70,60]});

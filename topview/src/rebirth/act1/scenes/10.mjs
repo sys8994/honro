@@ -9,6 +9,7 @@ import {createHold,handOf} from '../hold.mjs';
 import {createKeepsake} from '../keepsakes.mjs';
 import {watchPost} from '../snapped.mjs';
 import {createLeafFall,FALL} from '../leaf-fall.mjs';
+import {ties} from '../threads.mjs';
 import {createYard,GROUP} from '../upper-yard.mjs';
 
 let wood=null;
@@ -17,6 +18,7 @@ const {lerp,clamp,smoothstep:smooth}=THREE.MathUtils;
 const LAMPS={'west-lantern':'supply-lamp-west','east-lantern':'supply-lamp-east'},POST=[81.4,46.4];
 const HELD=[['low-sw',3],['low-se',3],['low-s',4],['low-s',3],['low-sw',2],['low-se',2]];
 // The two talks this scene keeps time with, by their rows.
+const ROOFS=[['house-a',2.2,1.5,2.2],['house-b',-.6,1.3,2.1],['house-c',0,1.0,2.0],['house-d',.9,1.3,2.1],['house-e',-1.8,1.5,2.1]],CORDS=[['rim-cairn-a',0],['rim-cairn-b',1],['rim-cairn-b',2],[0,3],[1,3],[1,4],[2,4]];
 const RELEASE='10-3a',LAST='10-3b',SOCKS=6,GIFT=18,FEET=[113.95,58.0];
 
 export function createScene(parts){
@@ -26,6 +28,9 @@ export function createScene(parts){
   const yard=createYard(parts,wood,{folded:true,hands({limb,run}){
     hold=createHold(HELD.map(([n,i],k)=>limb(n,i,.1*(k%3))),(x,y)=>floor(x,y));
     run(limb('low-e',5,.15),[...POST,ground.height(...POST)+1.18],GROUP.hands,{bells:[.86]});run([...POST,ground.height(...POST)+1.05],[90.2,42.6,ground.height(90.2,42.6)+1.7],GROUP.hands);
+    // Over the rim to every house below it, and from one to the next.
+    const {local}=ties(parts.packet),eaves=ROOFS.map(([id,x,z,up])=>local(id,x,up,z));
+    for(const [a,b] of CORDS)run(typeof a==='string'?local(a,0,1.0,0):eaves[a],eaves[b],GROUP.south,{bells:b%2?[.9]:[],k:.03});
   }});
   const post=watchPost(parts.kit,'binding_wood','sodan-binding',{height:.72,length:1.5,toward:[-1,-.3]});
   gift.mesh.visible=socks.mesh.visible=false;

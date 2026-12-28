@@ -13,7 +13,7 @@ import {pineLog} from './act2-03.mjs';
 import {scaffold as flowScaffold,wedge as wedgeBlock,cut as cutFace,steps as cutSteps} from './act2-07.mjs';
 import {niches as nicheCliff,stage as carverStage} from './act2-06.mjs';
 import {falls as rootFalls,floor as innFloor,spineOf as rootSpine} from './act2-10.mjs';
-import {archLimbs,backLimbs} from './act1-10.mjs';
+import {archLimbs,backLimbs,childStems} from './act1-10.mjs';
 import {rib as vault} from './under.mjs';
 import {shut,span,spans,stair as sunkStair} from './act3-05.mjs';
 import {hallHulls} from './town.mjs';
@@ -352,6 +352,7 @@ rows['act2-root-run']=['땅 위로 뻗은 뿌리','root-run',[8,5.6,.5],'wood',n
 
 // 1막 10장 · act1-10.mjs. Under the arch one walks; the other is waist high at most, and dips where one can step over.
 rows['act1-root-arch']=['땅 위로 솟은 큰 뿌리','root-arch',[12.4,3.8,3.9],'wood',archLimbs.flatMap(p=>[limb(p.map(([x,y,z,r])=>[x,y,z,r*.9]),6)]),{search:'나무뿌리 뿌리 고목 아치'}];
+rows['act1-ginkgo-child']=['뿌리에서 난 은행나무','ginkgo-child',[2.4,2.4,5.4],'wood',childStems.slice(0,2).map(p=>limb(p.slice(0,4).map(([x,y,z,r])=>[x,y,z,r*1.05]),6)),{search:'은행나무 어린나무 단풍 가을'}];
 rows['act1-root-back']=['등을 드러낸 뿌리','root-back',[13,4.6,.9],'wood',backLimbs.map((p,i)=>limb((i?p.slice(0,3):p.slice(1,4)).map(([x,y,z,r])=>[x,y,z,r*.88]),6)),{search:'나무뿌리 뿌리 고목'}];
 
 // 25장 · act3-05.mjs.

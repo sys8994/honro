@@ -84,7 +84,7 @@ const DITCH=[[58.6,45.2],[55.8,46.4],[54.2,48.4],[53.2,51.2],[51.3,54.2],[50.2,5
 // What the dry creek keeps under its outer banks: [x, y, r].
 const LEFT=[[36.0,51.6,1.9],[31.6,42.0,1.6]];
 // Lines that few feet have used: grass has most of them back.
-const FAINT=new Set(['crown','graves','graves-in','clay','high','house','brow','head','field','lower']);
+const FAINT=new Set(['crown','graves','graves-in','clay','high','house','brow','head','field','lower','fall']);
 const PADS=[[11.4,71.4,8.5,2.7,6.0,.12],[96.6,81.8,10.6,4.4,3.4,.25],[93.2,44.6,16.3,1.2,1.0,0]];
 const HOUSES=[[62.6,39.2,2.6],[66.6,57.6,2.7],[45.2,15.4,2.7],[63.2,17.0,2.7],[49.8,5.8,2.7],[62.0,6.8,2.7],[40.6,8.0,2.7],[69.8,10.4,2.7]];
 
@@ -122,6 +122,8 @@ export default function(){
     brow:[[73.0,21.4,18.0,1.0],[68.6,20.8,17.9,1.3]],
     // Down the end of the ridge into the head of the creek, where the fall was.
     head:[[34.2,22.0,18.2,1.1],[29.6,18.8,17.2,1.0],[26.6,14.0,15.8,1.0],[23.2,10.6,14.2,1.0],[19.6,12.0,12.5,1.0],[17.6,15.8,10.7,1.0],[15.2,18.2,8.8,1.1],[13.4,15.0,9.6,1.1],[10.2,14.9,10.2,1.2]],
+    // A scramble from under the brow to the lip the water fell from.
+    fall:[[10.4,14.6,10.2,.9],[10.3,13.0,10.3,.8],[8.9,11.2,11.3,.8],[7.0,9.6,12.6,.8],[6.7,7.9,13.4,.8],[6.6,6.4,13.9,1.0]],
     // The west side: over the spurs to two graves, and down to the potter's kiln.
     graves:[[15.2,18.2,8.8,1.0],[13.2,23.6,10.6,1.0],[11.4,30.2,12.4,1.0],[11.0,37.0,12.6,1.0],[14.4,42.0,11.6,1.0],[15.7,46.0,11.7,1.0],[14.6,50.0,12.2,1.0],[11.2,52.0,12.8,1.2]],
     'graves-in':[[19.0,45.6,9.0,1.0],[16.4,43.0,10.2,.9],[13.2,42.6,11.6,1.0]],
@@ -207,8 +209,8 @@ export default function(){
     return q.d>12?z:z+(2.35+n*.8)*end*smooth(q.d+n*.5,2.2,3.3)*(1-smooth(q.d,5.4,11))*smooth(y,73,76)*smooth(others,1.3,3.2)*Math.min(1,...land.flats.map(f=>smooth(Math.hypot(x-f[0],y-f[1])-f[3],.2,2.6)));
   });
   for(const [x,y,r] of SEATS)land.shelf(x,y,r);
-  // Over the brow one can still get up to where the fall began.
-  land.set((x,y,z)=>lerp(13.7-Math.max(0,y-16.8)*.27,z,Math.max(smooth(Math.abs(x-6.2),.8,1.7),smooth(Math.max(16.4-y,y-20.4),0,1.4))));
+  // The potter dug here for as long as the clay was good, and threw what he did not want beside it.
+  land.set((x,y,z)=>{const n=(fbm(x*.5,y*.5,2,93)-.5)*.5,u=(x-8.0)/2.9,v=(y-84.6)/2.0,q=Math.hypot(u,v)+n;return z-1.9*(1-smooth(q,.66,1.06))*smooth(-v,-1.3,.5)+.95*(1-smooth(Math.hypot((x-5.4)/2.3,(y-80.4)/1.6)+n,.2,1.2));});
   // What needs more than a step to stand on: [x, y, height, half east, half south, turn].
   // Where the party rests before the gate, the verge lies nearer the level of the road, and still rolls.
   land.set((x,y,z)=>lerp(lerp(4.3-(y-93)*.018,z,.45)+(fbm(x*.36,y*.36,2,61)-.5)*.5,z,smooth(Math.hypot(Math.max(0,44.8-x,x-59.8),Math.max(0,94.6-y,y-106.6)),.1,4.2)));
@@ -276,7 +278,7 @@ export default function(){
     // Two graves that look at the road.
     {id:'grave-a',asset:'act3-mound-low',x:5.6,y:48.4,rotation:.1,scale:1},{id:'grave-b',asset:'act3-mound-low',x:9.0,y:47.4,rotation:-.1,scale:.9},{id:'grave-table',asset:'stone-offering-altar',x:7.6,y:50.8,rotation:.2,scale:.9},
     // Under the brow somebody has slept more than one night.
-    {id:'brow-jige',asset:'jige',x:9.2,y:13.8,rotation:.9,scale:1},{id:'brow-wood',asset:'firewood-stack',x:9.2,y:16.0,rotation:1.4,scale:.8,loose:true},{id:'brow-basket',asset:'cargo_basket',x:10.8,y:13.4,rotation:.3,scale:.9,loose:true},
+    {id:'brow-jige',asset:'jige',x:11.7,y:15.7,rotation:.9,scale:1,loose:true},{id:'brow-basket',asset:'cargo_basket',x:12.2,y:16.6,rotation:.3,scale:.9,loose:true},
     // Behind the houses.
     {id:'back-persimmon-a',asset:'land-winter-persimmon',x:44.8,y:20.2,rotation:.6,scale:1.05},{id:'back-persimmon-b',asset:'land-winter-persimmon',x:67.2,y:9.0,rotation:2.6,scale:1},{id:'back-jars',asset:'jar_stand',x:58.6,y:14.8,rotation:.3,scale:.9},
     // The house by the water. Its fields went first.
@@ -288,6 +290,7 @@ export default function(){
     {id:'left-load',asset:'jige_load',x:57.0,y:49.6,rotation:2.4,scale:1},{id:'left-basket',asset:'cargo_basket',x:56.2,y:50.2,rotation:.8,scale:.9,loose:true},{id:'left-sack',asset:'cargo_sack',x:55.0,y:51.4,rotation:1.4,scale:.9,loose:true},
     {id:'ditch-log',asset:'deadfall',x:54.0,y:49.0,rotation:1.9,scale:1.5,loose:true},{id:'turn-stone',asset:'rock_small',x:49.6,y:43.3,rotation:.7,scale:.8,loose:true},
     {id:'bank-stone-a',asset:'rock_large',x:43.4,y:67.0,rotation:.8,scale:.9,slopeAdapt:true,loose:true},{id:'bank-stone-b',asset:'rock_small',x:44.5,y:69.8,rotation:2.1,scale:1.1,slopeAdapt:true,loose:true},
+    {id:'clay-basket',asset:'cargo_basket',x:10.0,y:86.6,rotation:.4,scale:1,loose:true},{id:'clay-jars',asset:'act2-jars',x:11.2,y:85.6,rotation:1.9,scale:.8,loose:true},
     {id:'side-pine',asset:'pine_a',x:82.4,y:62.4,rotation:2.2,scale:1.15,slopeAdapt:true,loose:true,...pineKind(7031)},
     ...[['rock_small',104.0,96.8,.9],['rock_small',104.9,97.3,.7],['rock_small',104.4,95.9,.6],['rock_large',108.5,89.0,1.1]].map(([asset,x,y,scale],i)=>({id:'plot-stone-'+i,asset,x,y,scale,rotation:i*2.1,slopeAdapt:true,loose:true})),{id:'plot-hives',asset:'land-hives',x:105.6,y:92.0,rotation:-.5,scale:.9,loose:true},
     // High water keeps this one company.
@@ -356,6 +359,7 @@ export default function(){
       if(Math.hypot((x-50)/1.25,(y-44.2)/2.5)+n<.95)return 'grass';
       for(const line of rills){const g=nearest(line,x,y);if(g.d<g.row[3]*.9+n*1.2&&m!=='path')return 'dirt';}
       if(m!=='path'&&x<50&&nearest(flood,x,y).d<.9+n*1.6)return 'rock';
+      if(Math.hypot((x-8.0)/2.9,(y-84.6)/2.0)+n*.6<1||Math.hypot((x-5.4)/2.3,(y-80.4)/1.6)+n*.6<.8)return 'dirt';
       const p=nearest(tongue,x,y);if(m!=='path'&&p.d<p.row[2]+n*2)return 'rock';
       if(within(PLOT,x,y)>.1||within(GARDEN,x,y)>.1)return 'dirt';
       if(m!=='path'&&nearest(ditch,x,y).d<.7+n)return 'dirt';
@@ -381,9 +385,9 @@ export default function(){
         if(x>40&&x<66&&y<32)return want*(y<12?.5:.14);
         if(x>70&&x<84&&y>31&&y<66)return want*.16;
         if(x>22&&x<41&&y>30&&y<90)return want*.12;
-        if(within(GARDEN,x,y)>-3)return 0;
+        if(within(GARDEN,x,y)>-3||Math.abs(x-8.4)<4.6&&y>80&&y<92)return 0;
         if(x>57&&x<84&&y>89)return want*.3;
-        if(x>33&&x<50&&y>89||x<16&&y>75&&y<93)return want*.12;
+        if(x>33&&x<50&&y>89||x<16&&y>75&&y<93)return want*(x<16?.5:.12);
         const q=nearest(river,x,y);if(q.d<q.row[2]+1.6||bare(x,y)>.5)return 0;
         if(within(FIELD,x,y)>-2)return want*.05;
         if(Math.hypot(x-8.8,(y-54)*.7)<7)return 0;           // the graves have the sun

@@ -2,8 +2,9 @@
 // shows over the rim; from the rim there is a second one, hanging in black water.
 // Two 받이진 have to be laid, one on either side of it, and whoever wants the short
 // way between them has to wade past those who stand in the water and look at the tree.
-import {at,everywhere,foe as someone,wait,yard} from './yard.mjs';
-import {ACTORS as LATER,ANCHORS as THERE} from './10.mjs';
+import {at,dryFall,foe as someone,wait} from './yard.mjs';
+// One mountain, two nights: what lies round the yard is made where the second night is planned.
+import later from './10.mjs';
 
 const foe=(kind,role,x,y,look,more)=>someone(11,kind,role,x,y,look,more),lead={level:12,elite:true};
 const TREE=[56,38],DOOR=[37.4,19.8];
@@ -58,10 +59,13 @@ export const SPOTS=[
   ['receiver-west','서쪽 빈터','',2.3,[27,33.8]],['receiver-east','동쪽 빈터','',2.3,[79.8,33]],['shrine','사당 문간','',2.0,DOOR],['hollow','뿌리 사이','',1.4,[57.3,33.1]],['bank','동쪽 물가','',2.0,[81,46.6]],
   ['pass','문바위 어귀','',2.6,[95.8,48.8]],['view','문바위 위','',1.8,[102.6,34.8]],['gate','동쪽 외문','',2.0,[114.4,57.6]],['hill','서쪽 등성이','물마당이 내려다보이는 언덕.',2.0,[17,40.8]],
 ];
+const REEDS=[[[33.6,40.0],[38.6,39.0],[39.6,46.0],[41.0,51.0],[36.8,52.4],[33.6,48.0]],[[73.6,30.4],[77.6,34.6],[79.2,41.6],[76.4,42.0],[73.6,36.6],[71.6,32.4]]].map((poly,i)=>({kind:'reed',poly,patch:.44+.04*i}));
 export default function(){
-  const {plan,settle}=yard();
-  for(const rows of [...ACTORS,...LATER])settle(rows);
-  return {...plan,play:[5,5,85,99],aimed:ACTORS.flatMap(rows=>Object.keys(rows).filter(id=>rows[id].altitudeAt)),stands:everywhere(...ACTORS,...LATER,ANCHORS,THERE),
+  const plan=dryFall(later()),{scene,land}=plan;
+  // No water runs this night, neither under the bank nor over a sill: every basin has sunk below its lip.
+  for(const [id,pool] of Object.entries(land.pools))if(id.startsWith('under-'))pool.level=+(pool.level-.09).toFixed(3);
+  return {...plan,play:[5,5,88,107],aimed:ACTORS.flatMap(rows=>Object.keys(rows).filter(id=>rows[id].altitudeAt)),
+    scene:l=>{const s=scene(l);return {...s,rivers:[],crops:[...s.crops,...REEDS]};},hydrology:undefined,
     environment:{cameraBounds:[2,2,122,110],title:'바람 없는 마당',climate:'still',look:'afternoon',tileset:'yeonmok'},
     story:()=>({spots:SPOTS.map(([id,name,note,r,p])=>({id:'draft-anchor-'+id,name,note,r,at:p})),campaign:{schemaVersion:1,stage:9,mapId:'act1-09-cte3',anchors:ANCHORS,
       placements:Object.fromEntries(['p-archer','p-mage','p-knight'].map(k=>[k,k])),

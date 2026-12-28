@@ -6,7 +6,7 @@
   "start": {
    "xy": [55.6, 85],
    "surfaceId": "ground",
-   "heightRange": [3.6, 4.4]
+   "heightRange": [3.62, 4.42]
   },
   "npc-jeja": {
    "xy": [58.8, 28.8],
@@ -37,7 +37,7 @@
   "eye-west": {
    "xy": [37.6, 36.6],
    "surfaceId": "ground",
-   "heightRange": [-0.37, 0.43]
+   "heightRange": [-0.36, 0.44]
   },
   "eye-east": {
    "xy": [62.8, 36.4],
@@ -95,9 +95,14 @@
    "heightRange": [5.2, 6]
   },
   "trace-first-one": {
-   "xy": [28, 62.4],
+   "xy": [28, 62.2],
    "surfaceId": "ground",
    "heightRange": [-6.9, -6.1]
+  },
+  "trace-crown": {
+   "xy": [26.8, 53],
+   "surfaceId": "ground",
+   "heightRange": [-0.5, 0.3]
   },
   "trace-cell": {
    "xy": [94.6, 71.6],
@@ -107,7 +112,7 @@
   "trace-seat": {
    "xy": [101.6, 52.8],
    "surfaceId": "ground",
-   "heightRange": [11, 11.8]
+   "heightRange": [10.92, 11.72]
   },
   "trace-shoulder": {
    "xy": [39.6, 25.4],

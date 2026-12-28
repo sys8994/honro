@@ -1,4 +1,5 @@
 import {THREE} from '../characters/world-api.mjs';
+import {isLeaf} from './rebirth/needles.mjs';
 
 const coverage=.20;
 const edge=.32;
@@ -57,7 +58,10 @@ export function createCameraCutaway({clean=false,land=null}={}){
   const earth={value:1};
   // Whether the sight window opens the ground and what stands on it too, or a hung rock alone.
   const stand={value:1};
-  const uniforms={cutEye:{value:eye},cutEarth:earth,cutStand:stand,cutAxis:{value:axis},cutShape:{value:shape},cutRear:{value:rear},cutSight:{value:sight},cutClip:{value:clip},
+  // How much a crown over the actor thins out. Whole tufts go, most round the middle of the view and none at its
+  // border, so a grove stays a grove and has no hole in it.
+  const leaf={value:0};
+  const uniforms={cutLeaf:leaf,cutEye:{value:eye},cutEarth:earth,cutStand:stand,cutAxis:{value:axis},cutShape:{value:shape},cutRear:{value:rear},cutSight:{value:sight},cutClip:{value:clip},
     cutLand:{value:land?.texture??blank},cutFrame:{value:land?.frame??new THREE.Vector4()},cutFrom:{value:from}};
   let strength=0,nearWidth=.72;
 
@@ -65,7 +69,7 @@ export function createCameraCutaway({clean=false,land=null}={}){
     if(!target){
       strength=0;
       nearWidth=.72;
-      earth.value=1;
+      earth.value=1;leaf.value=0;
       shape.w=0;rear.w=0;
       return;
     }
@@ -82,6 +86,7 @@ export function createCameraCutaway({clean=false,land=null}={}){
     const wanted=progress*(tactical?1:1-smoothstep(length,8.5,10.5));
     const step=reducedMotion?1:dt/fadeTime;
     strength+=THREE.MathUtils.clamp(wanted-strength,-step,step);
+    leaf.value+=THREE.MathUtils.clamp((tactical?1:0)-leaf.value,-step,step);
     const width=lerp(.72,1.95,inside),widthStep=step*(1.95-.72);
     nearWidth+=THREE.MathUtils.clamp(width-nearWidth,-widthStep,widthStep);
     shape.set(length,tactical?.48:nearWidth,target.floor,strength);
@@ -140,12 +145,12 @@ export function createCameraCutaway({clean=false,land=null}={}){
   }
 
   function install(material,role='prop'){
-    const structural=role!=='prop';
+    const structural=role!=='prop',leafy=!structural&&isLeaf(material.name);
     // What is painted over this surface opens with it.
     material.userData.cutAs=other=>install(other,role);
     const compile=material.onBeforeCompile;
     const key=material.customProgramCacheKey();
-    material.customProgramCacheKey=()=>`${key}|camera-cutaway|${role}${clean?'|clean':''}`;
+    material.customProgramCacheKey=()=>`${key}|camera-cutaway|${role}${clean?'|clean':''}${leafy?'|leafy':''}`;
     material.onBeforeCompile=function(shader,renderer){
       compile.call(this,shader,renderer);
       Object.assign(shader.uniforms,uniforms);
@@ -164,7 +169,7 @@ export function createCameraCutaway({clean=false,land=null}={}){
         #include <project_vertex>`);
       shader.fragmentShader=`${structural?'#define CUT_STRUCTURAL\n':''}varying vec3 vCutWorld;
         uniform vec3 cutEye,cutAxis;uniform float cutEarth;
-        uniform vec4 cutShape,cutRear,cutSight;uniform float cutStand;
+        uniform vec4 cutShape,cutRear,cutSight;uniform float cutStand,cutLeaf;
         uniform mat4 cutClip;
         ${role==='rock'?'':landCode}${rimCode}
         ${shader.fragmentShader}`.replace('#include <alphatest_fragment>',`
@@ -183,6 +188,12 @@ export function createCameraCutaway({clean=false,land=null}={}){
           ${role==='earth'?'if(open>0.0)open*=cutFree(vCutWorld);':''}${role==='rock'?'':'open*=cutStand;'}
           if(open>cutGrain+.001)discard;
         }
+        ${leafy?`if(cutLeaf>0.0 && vCutWorld.y>cutSight.x+2.0){
+          vec4 seen=cutClip*vec4(vCutWorld,1.0);
+          vec3 tuft=floor(vCutWorld*2.4);
+          float lot=fract(sin(dot(tuft,vec3(12.9898,78.233,37.719)))*43758.5453);
+          if(seen.w<cutSight.y && lot<cutLeaf*.92*(1.0-smoothstep(.3,1.1,length(seen.xy/seen.w))))discard;
+        }`:''}
         bool cutOpen=cutShape.w>0.0 && vCutWorld.y>cutShape.z;
         #ifdef CUT_STRUCTURAL
           // The mask round an actor (cutRear.w>0) never opens structural terrain.
