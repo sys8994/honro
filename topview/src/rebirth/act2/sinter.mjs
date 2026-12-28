@@ -46,9 +46,10 @@ function material(ctx,soft){
       vec3 floor_=mix(vec3(.150,.108,.064),vec3(.335,.285,.205),clamp(slow*.55+mid*.45+(fine-.5)*.3,0.,1.)),pale=vec3(.50,.45,.35);
       vec3 stone=mix(floor_,pale,clamp(rim*.20+(1.-smoothstep(.70,.97,up))*.55,0.,1.));stone*=.74+.30*fine+.16*snN(q*23.);
       diffuseColor.rgb=stone;diffuseColor.a=smoothstep(.12,.72,vSkin+(mid-.5)*.42+(fine-.5)*.16)*.94;${soft?`
-      // Down a wall it runs in strings, over a floor it lies in tongues.
-      float runs=snN(vec2((q.x+q.y*.6)*3.1,vSinter.y*.35+q.x*.2))*.6+snN(vec2((q.x-q.y*.5)*7.3,vSinter.y*.6))*.4,cover=vSkin+(mix(slow*.55+mid*.45,runs,1.-smoothstep(.45,.85,up))-.5)*1.05+(fine-.5)*.14;
-      float white=smoothstep(.52,.86,cover);diffuseColor.rgb=mix(vec3(.105,.062,.030)*(.7+.6*fine),stone,white);diffuseColor.a=smoothstep(.22,.62,cover)*mix(.62,.95,white);`:''}`);
+      // Down a wall it runs in strings, over a floor it lies in tongues. Its edge is a crust: broken small, and gone before the last of the triangles it is drawn on.
+      float grain=(fine-.5)*.34+(snN(q*19.+3.)-.5)*.26*(1.-smoothstep(.02,.07,fwidth(q.x)+fwidth(q.y)));
+      float runs=snN(vec2((q.x+q.y*.6)*3.1,vSinter.y*.35+q.x*.2))*.6+snN(vec2((q.x-q.y*.5)*7.3,vSinter.y*.6))*.4,cover=vSkin+(mix(slow*.55+mid*.45,runs,1.-smoothstep(.45,.85,up))-.5)*1.05+grain;
+      float white=smoothstep(.60,.80,cover);diffuseColor.rgb=mix(vec3(.105,.062,.030)*(.7+.6*fine),stone,white);diffuseColor.a=smoothstep(.28,.52,cover)*mix(.62,.95,white)*smoothstep(.02,.22,vSkin);`:''}`);
   };
   return m;
 }
