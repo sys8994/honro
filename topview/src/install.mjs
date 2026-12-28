@@ -230,8 +230,8 @@ async function loadField(id,version=defaultVersion(id),prefetch=false){
       }
       // Binding and play consume the same immutable indexed packet. Keep
       // the index local to this load so editor revisions cannot share it.
-      const {buildWorldCollision}=await import('./world3d-collision.mjs');
-      collision=buildWorldCollision(packet);
+      const [{worldCollisionSteps},{gently}]=await Promise.all([import('./world3d-collision.mjs'),import('./steps.mjs')]);
+      collision=await gently(worldCollisionSteps(packet));
       m=cteCampaignMap(packet,packet.campaign.manifest,collision);
     }else if(!m){
       const {cteRuntimeMap}=await import('./cte/map.mjs');

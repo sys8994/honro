@@ -62,14 +62,11 @@ test('entry compiles only visible colour meshes, preserving hierarchy and the or
   mesh.add(hidden);
   world.add(mesh,behind,depth,new THREE.PointLight());
   const seen=[];
-  const renderer={info:{programs:[]},extensions:{has:()=>false},compile(group,lens,scene){
+  const renderer={info:{programs:[]},compile(group,lens,scene){
     assert.equal(lens,camera);
     assert.equal(scene,world);
     group.traverse(node=>seen.push(node.id));
   }};
-  assert.equal(compileView(renderer,world,camera),undefined);
-  assert.deepEqual(seen,[]);
-  renderer.extensions.has=()=>true;
   assert.equal(compileView(renderer,world,camera)(),false);
   assert.deepEqual(seen,[mesh.id]);
   assert.equal(mesh.parent,world);

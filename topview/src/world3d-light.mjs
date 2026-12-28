@@ -1,7 +1,7 @@
 import {localEnvironmentLighting} from './world3d-environment-zones.mjs';
 import {cavePracticalLights} from './world3d-cave-lights.mjs';
 import {THREE} from '../characters/world-api.mjs';
-import {compileView} from './world3d-renderer.mjs';
+import {compileView,drained,drawInParts} from './world3d-renderer.mjs';
 import {afternoon,readWorldLook,yeonmokNight} from './world3d-look.mjs';
 import {celestialAt,resolveWeather} from './world3d-weather.mjs';
 import {createEnvironmentParticles} from './world3d-environment-particles.mjs';
@@ -643,9 +643,9 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       if(casting)renderer.info.reset();
       if(warmWhile)return Promise.resolve().then(async()=>{
         if(!warmWhile())return;
-        const linking=compileView(renderer,world,camera,scene?.warmProps);
-        while(warmWhile()&&linking?.())await new Promise(resolve=>setTimeout(resolve,10));
-        if(warmWhile())drawWorld();
+        const linking=compileView(renderer,world,camera,scene?.warmProps,scene?.warmTextures?.());
+        do await drained(renderer);while(warmWhile()&&linking?.());
+        if(warmWhile())await drawInParts(renderer,world,()=>{shadow.needsUpdate=true;drawWorld();},warmWhile);
       });
       if(scene?.spiritViewing){
         naturalSun.copy(sun.color);naturalSky.copy(hemisphere.color);naturalFog.copy(world.fog.color);naturalGround.copy(hemisphere.groundColor);

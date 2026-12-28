@@ -1,5 +1,7 @@
 # GENESIS G1-B · 같은 저녁을 두 번
 
+> 2026-12-28 대체: 하룻밤을 묵는 구성(두 번의 저녁)과 W로 걷는 출발길은 폐기했다. 설오는 주막에 온 그 저녁에 바로 떠나고, 길은 일곱 컷의 자동 진행으로 전장까지 이어지며, 주막 곡은 길의 마지막 등이 꺼질 때 바뀐다. 현재 구성은 [evening.mjs](../../../topview/src/rebirth/m1/evening.mjs)와 [walk.mjs](../../../topview/src/rebirth/m1/walk.mjs)에 있다. 아래 1~5번과 그 시간표는 당시 기록이다.
+
 2026-12-25 · [기획서](https://github.com/sys8994/honro/blob/8e9b1598e38edfc096efe7f2545302ce358bd32c/game/docs/genesis/G1_PLAN.ko.md) · [G1-A 보고](https://github.com/sys8994/honro/blob/genesis/g1-core/game/docs/genesis/G1_A_REPORT.ko.md) · 브랜치 `genesis/g1-journey`
 
 새 여정부터 1막 2장 쉼터까지를 실제 게임으로 만들었다. 원천은 `c6ed6db33b67d152ee0137030b6d6db3f5312c44`에서 분기했다. 전투 규칙, 저장 형식, 전역 그래픽 설정은 바꾸지 않았다. 정식 master, Pages, `genesis/g1-core`도 그대로다.
@@ -127,7 +129,7 @@ python3 -m http.server 8000
 
 `http://127.0.0.1:8000/`을 열고 새 여정을 고른다. 이 원천으로 묶은 실행본은 `preview/genesis-g1-journey` 브랜치에 있고, 새로 받은 사본에서 위 순서로 빌드해 묶은 것과 바이트까지 같다. 저장은 정식판, G0, G1-A와 섞이지 않는다. 산길은 W를 누르고 있으면 끝까지 간다. 전투는 Z 조준, A·D 방향, W·S 높이, Space를 눌렀다 놓아 발사, F 턴 종료다. 처음의 두 저녁은 새 여정에서만 나온다. 2장 쉼터의 귀갓길 장면은 처음 도착한 밤에 한 번 나온다.
 
-연출의 시간은 [two-evenings.mjs](../../../topview/src/rebirth/m1/two-evenings.mjs), [first-sight.mjs](../../../topview/src/rebirth/m1/first-sight.mjs), [road-home.mjs](../../../topview/src/rebirth/m1/road-home.mjs)에 있고 같은 이름의 검사가 순서를 지킨다. 방울은 `node tools/sfx/pack-bell.mjs <원본 녹음>`으로 다시 만든다.
+연출의 시간은 two-evenings.mjs(폐기), [first-sight.mjs](../../../topview/src/rebirth/m1/first-sight.mjs), [road-home.mjs](../../../topview/src/rebirth/m1/road-home.mjs)에 있고 같은 이름의 검사가 순서를 지킨다. 방울은 `node tools/sfx/pack-bell.mjs <원본 녹음>`으로 다시 만든다.
 
 ## 합류할 때
 

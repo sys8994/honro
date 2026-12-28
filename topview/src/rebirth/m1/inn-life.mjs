@@ -2,16 +2,6 @@ import {THREE} from '../../../characters/world-api.mjs';
 
 // Small life for the opening inn: who looks where while they talk, flames that
 // never burn quite still, and a pair of moths that found the eave lantern.
-const {clamp,smoothstep}=THREE.MathUtils;
-
-// A point one can turn the eyes to in that direction without wringing the neck.
-export function gazeAlong(root,head,bearing,out,limit=1.15,rise=.30){
-  const off=Math.atan2(Math.sin(bearing-root.rotation.y),Math.cos(bearing-root.rotation.y)),yaw=root.rotation.y+clamp(off,-limit,limit);
-  head.getWorldPosition(out);
-  out.x+=Math.sin(yaw)*3;out.z+=Math.cos(yaw)*3;out.y+=rise*3;
-  return out;
-}
-
 // Two slow gutters and a quick tremble. Neighbouring lamps never agree.
 export function lampFlame(t,i){
   const slow=Math.sin(t*1.27+i*2.1)*.045+Math.sin(t*2.9+i*4.7)*.03,quick=Math.sin(t*11.3+i)*Math.sin(t*7.1+i*3.3)*.035;

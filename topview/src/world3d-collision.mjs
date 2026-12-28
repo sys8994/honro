@@ -1,3 +1,5 @@
+import {through} from './steps.mjs';
+
 const CELL = 4;
 const EPS = 1e-8;
 const NO_TRIANGLES = [];
@@ -145,7 +147,8 @@ const address=(x,y)=>`${x},${y}`;
 const ordinalCell=(x,y)=>Math.abs(x)<16384&&Math.abs(y)<16384 ? y*32768+x : address(x,y);
 
 /** Whole-stage collision assembled from Tiled-derived XYZ shapes, independent of Three.js. */
-export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packet.cte,immutable=false}={}) {
+export const buildWorldCollision=(...input)=>through(worldCollisionSteps(...input));
+export function* worldCollisionSteps(packet,supportMargin=0,{prepareSweeps=!packet.cte,immutable=false}={}) {
   const collision = packet.collision;
   const empty=packet.cte&&collision?.emptyTerrain===true&&Array.isArray(collision.surfaces)&&collision.surfaces.length===0;
   if (collision?.version!==1 || (!collision.surfaces?.length&&!empty)) throw Error('Yeonmok is missing the baked M2 XYZ collision packet');
@@ -226,6 +229,7 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
       if(!edges)planar.set(source,edges=new Map());
     }
     for (let i=0;i<points.length;i+=9,ordinal++) {
+      if(!(ordinal&511))yield;
       // Compiler indices cover immutable prefixes. No planar adjacency or
       // projected clipping is needed there. Defer expansion until queried.
       let triangle,min,max;

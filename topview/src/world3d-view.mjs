@@ -2,11 +2,12 @@ import {FramePacer,quietBattle} from './frame-pacing.mjs';
 import {openRebirth} from './rebirth/index.mjs';
 import {createHerd,firstBeasts} from './rebirth/m1/herd.mjs';
 import {sceneryMotion} from './world3d-scenery.mjs';
-import {openRenderer,worldResources,prepareDraws,reflectMaterial,compileView,pendingLinks} from './world3d-renderer.mjs';
+import {openRenderer,worldResources,prepareDraws,reflectMaterial,compileView,pendingLinks,drained} from './world3d-renderer.mjs';
 import * as encounterCamera from './encounter-camera.mjs';
 import {createCutsceneArt} from './cutscene-art.mjs';
 import {THREE} from '../characters/world-api.mjs';
-import {buildWorldTerrain} from './world3d-terrain.mjs';
+import {worldTerrainSteps} from './world3d-terrain.mjs';
+import {gently} from './steps.mjs';
 import {buildWorldProps} from './world3d-props.mjs';
 import {battleModels,loadWorldActors,savedModels} from './world3d-actors.mjs';
 import {fieldZoom,tacticalZoom} from './perspective.mjs';
@@ -102,7 +103,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const art=terrainArt(query);
   const finish=objectArt(query);
   const rebirth=await openRebirth(packet);
-  const terrain=buildWorldTerrain(map,packet,landscape,art,spatial,undefined,dynamicProps,rebirth?.terrain);
+  const terrain=await gently(worldTerrainSteps(map,packet,landscape,art,spatial,undefined,dynamicProps,rebirth?.terrain));
   const fall=waterEmitter(packet,spatial?.collision);
   const departureMeta=packet.campaign?.rest?.departure;
   const tavernTargets=departureMeta?.version===4?departureMeta.targets:null;
@@ -430,7 +431,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       // Lamps and logs as the waiting battle left them, or all as first found.
       const waiting=globalThis.HonroApp?.profile?.honroBattle;
       rebirth?.pass?.update(waiting?.honroStage===battle.honroStage?waiting:battle,0,camera);
-      const stillLook={mapRest:true,warmProps:rebirth?propsReport:null,reducedMotion:{matches:true},
+      const stillLook={mapRest:true,warmProps:rebirth?propsReport:null,warmTextures:()=>terrain.uploadTextures(),reducedMotion:{matches:true},
         environmentReduced:matchMedia('(prefers-reduced-motion: reduce)'),tavernV3:layout.rest.departure?.version>=3};
       const walkingFocus={point:new THREE.Vector3(),floor:0,yaw:0};
       const frustum=new THREE.Frustum(),viewProjection=new THREE.Matrix4(),lightReach=new THREE.Sphere();
@@ -531,6 +532,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
             for(const [light,visible] of lights)light.visible=visible;
           }
         },
+        settled:()=>drained(renderer),
         preparing(){
           if(view.released||view.paused)return false;
           if(compiled===slot?.generation&&linking?.())return true;
