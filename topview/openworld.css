@@ -28,4 +28,4 @@
 .road-rest .primary,.road-debug .primary{background:#54452a;border-color:#c9b78a88}
 .road-debug{width:min(560px,94vw);max-height:92vh;overflow:auto}.road-debug label{display:flex;align-items:center;gap:10px;margin:9px 0}.road-debug div{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .road-debug input[type=range]{flex:1}.road-debug select{flex:1;min-height:36px;background:#1f2c30;color:inherit;border:1px solid #c9b78a40;font:inherit}
-.road-armory{position:absolute;inset:0;z-index:50;background:#10191d}
+.honro .road-armory{position:fixed!important;inset:0;width:100vw!important;height:100dvh!important;z-index:60;background:#0e1518}

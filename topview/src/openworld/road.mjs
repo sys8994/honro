@@ -83,7 +83,7 @@ export function openRoad(app,field){
   };
   const openArmory=(tab='status')=>{
     closePanel?.();
-    const host=document.createElement('div');host.className='road-armory';app.root.parentNode.append(host);
+    const host=document.createElement('div');host.className='road-armory';/* the armory's own sheet is written for the page's root */host.id='app';app.root.parentNode.append(host);
     armory={root:app.root,stop:app.stopBattle,host};
     app.profile.heroes=b.heroes;app.maintenanceEntryTab=tab;
     app.root=host;app.stopBattle=()=>{};
@@ -152,7 +152,7 @@ export function openRoad(app,field){
     const {scene}=app,{uiBlocked}=scene;
     scene.keepsLens=true;scene.setArtilleryView(true);
     scene.uiBlocked=()=>uiBlocked()||!!app.roadPanel||!!falling;
-    field.resume?.();field.story.begin(!!field.resume);
+    field.resume?.();field.story.begin(!!field.resume);safe=shelter();app.updateAudio();
     product.minimap=drawRound;
   };
   return {
