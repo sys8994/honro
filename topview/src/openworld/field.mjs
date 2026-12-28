@@ -4,6 +4,7 @@
 // packs that press harder where the land is harsher.
 import {Realtime} from '../realtime.mjs';
 import {rests} from './lands.mjs';
+import {Chase} from './chase.mjs';
 
 const PLAY=1.5;              // simulation seconds per second, as the campaign's own realtime
 const HELD=.86;              // while a shot is being drawn
@@ -14,6 +15,7 @@ const DEBT=3.2;              // s of heavier steps after a 집중 shot, for the 
 // catch a hero who only backs away; a run just keeps ahead of them.
 const HASTE={hound:1.5,boar:1.45,stag:1.5,crow:1.5,bat:1.6,human:1.35,ghost:1.35,shade:1.45,lantern:1.3,dokkaebibul:1.5,
   geuseundae:1.35,mourner:1.25,drowned:1.25,mudCrab:1.35,muyeo:1.2,sealGuard:1.35,sealArcher:1.25,minecart:1.6,waterwheel:1.3};
+const STEPS=2.4;              // m a target may have moved since the shot was worked out
 const GATHER=1.1;              // s an enemy stays put after a blow even when left behind
 const GROUND=1.123;           // what the motor loses between the order and the ground
 const WALK=330;               // the build walkSpeed the paces above are written for
@@ -38,6 +40,38 @@ export class Field extends Realtime {
       if(u===this.active&&u.hp<=1&&!this.down&&amount>0)this.fall();
       return out;
     };
+    this.pursuit=new Chase(engine);
+    const {enemyAction}=engine;
+    engine.enemyAction=u=>{
+      if(u.awake&&u.side===1&&!u.honroPost&&!u.summoned&&!globalThis.HONRO_CORE.flyingEnemy(u)&&!(u.stun>0)&&
+        this.pursuit.drive(u,this.time,this.at,this.strikes(u)*(1-(this.of(u).nearer??0)),engine.simulationStep??1/60))return;
+      const out=enemyAction.call(engine,u),c=this.of(u);
+      // Looking for a better place is worth a second, not a whole fight.
+      if(u.side!==1||engine.worldAttackPlans.get(u)?.phase!=='move')c.seeking=0;
+      else if((c.seeking=(c.seeking??0)+(engine.simulationStep??1/60))>1.2){
+        c.seeking=0;c.nearer=Math.min(.75,(c.nearer??0)+.2);engine.worldAttackPlans.delete(u);delete u.tvPath;engine.worldBodies.cancelMotion(u);
+      }
+      return out;
+    };
+    const {fireFor}=engine;
+    engine.fireFor=(u,skill,angle,power,ai,order,target,...rest)=>{
+      if(ai&&u.side===1&&target===this.active&&!globalThis.HONRO_CORE.beastKind(u))angle=this.lead(u)??angle;
+      if(u.side===1)this.of(u).nearer=0;
+      return fireFor.call(engine,u,skill,angle,power,ai,order,target,...rest);
+    };
+    // No clear shot from here: come closer before looking again.
+    const {onEnemyDecision}=engine;
+    engine.onEnemyDecision=(u,...args)=>{const c=this.of(u);c.nearer=Math.min(.75,(c.nearer??0)+.2);return onEnemyDecision?.call(engine,u,...args);};
+    // A plan made for a hero who has since taken two steps is still a plan.
+    const {worldAttackStale}=engine;
+    engine.worldAttackStale=(u,target,saved)=>{
+      if(target!==this.active)return worldAttackStale.call(engine,u,target,saved);
+      const now=engine.worldAttackInputs(u,target),off=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+      return target.dead||now.environment!==saved.environment||off(now.origin,saved.origin)>.4||off(now.aim,saved.aim)>STEPS;
+    };
+    // People of the valley stand about everywhere; nothing hunts them in place of the hero.
+    const {guidanceTarget}=engine;
+    engine.guidanceTarget=(owner,u,...args)=>!(owner?.side===1&&u?.side===2&&!u.honroAlly)&&guidanceTarget.call(engine,owner,u,...args);
     // A stride that leaves the ground over a stone is still a stride.
     const {canFireSkill,grounded}=engine;
     engine.grounded=u=>{
@@ -74,7 +108,7 @@ export class Field extends Realtime {
 
   tick(base,dt){
     super.tick(base,dt);
-    if(this.engine.b.phase==='aim')this.road?.tick(dt);
+    if(this.engine.b.phase==='aim'){if(this.hunted)this.pursuit.tick(this.time,this.at);this.road?.tick(dt);}
   }
   /** After a blow it stands and gathers itself, but not while its prey walks off. */
   breathe(u,c){
@@ -86,6 +120,15 @@ export class Field extends Realtime {
   rouse(u){
     const {b}=this.engine;
     for(const v of b.units)if(v.wild===u.wild&&!v.dead&&!v.honroPost){v.awake=true;v.aggroUntil=Math.max(v.aggroUntil??-1,b.round+3);}
+  }
+  /** From how near this one begins to think of striking, in metres. */
+  strikes(u){const C=globalThis.HONRO_CORE;return C.beastKind(u)?2.4:Math.min(24,C.preferredRange(u)[1]*(u.cls==='knight'?1.4:3)/this.unit);}
+  /** Where a hero on the move will be: archers and spirits shoot there, some better than others. */
+  lead(u){
+    const at=this.engine.actorWorld(u),to=this.at,v=this.engine.worldBodies.motionState(this.active)?.velocity;
+    if(!v)return null;
+    const flight=clamp(Math.hypot(to.x-at.x,to.y-at.y)/20,.15,1.3)*(.45+this.random()*.7);
+    return -Math.atan2(to.y+v.y*flight-at.y,to.x+v.x*flight-at.x)*180/Math.PI;
   }
   haste(u){return HASTE[u.monsterKind]??1.15;}
   rearm(u,a,c){super.rearm(u,a,c);u.moveLeft*=this.haste(u);}
