@@ -111,6 +111,8 @@ export function sculpt(plan){
     const thick=layer*(.7+.8*fbm(x*.021,y*.021,2,seed+23)),tilt=x*dip[0]+y*dip[1],u=(z[k]+tilt+fbm(x*.06,y*.06,3,seed+21)*7)/thick,step=(Math.floor(u)+smooth(u-Math.floor(u),.28,.72)-u)*thick;
     z[k]+=near*smooth(slopeOf(base,k),.85,1.5)*step*bed*smooth(fbm(x*.07,y*.07,2,seed+24),.36,.6);
   }
+  // Whole-field forms: water that runs over all of it (landform/relief.mjs).
+  for(const f of plan.fields??[])f(z,{nx,ny,cell,X,Y,way,seed,cave:land.cave});
   const raw=Float64Array.from(z);
   // The way itself: level across, worn into the slope.
   const tread=new Float64Array(n);
