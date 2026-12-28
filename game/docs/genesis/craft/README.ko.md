@@ -2,6 +2,8 @@
 
 2026-12-25 · [C1 원본](https://github.com/sys8994/honro/tree/c5fdb4dc2839df2c5dd96d92f7c9f8deaafb922f/game/docs/genesis/craft)의 원칙과 근거를 계승한다. [E0](../essence/E0_PHILOSOPHY.ko.md)와 [E1~E3](../essence/E1_E3_NOTES.ko.md)는 혼로의 방향을, CRAFT는 그 의도가 사람에게 자연스럽게 전달되는지를 다룬다. 아래 조사 기록의 후보와 추론은 일괄 승인되지 않았다.
 
+**모든 품질에 적용하는 상위 원칙** · [P-029 세계의 연속성과 포격 시인성](PRINCIPLES.ko.md#p-029). 디테일을 줄여도 시선에 따라 그림자나 엄폐가 출몰해서는 안 된다. 내부 장면과 출력 해상도를 지키고 실제 움직임 속에서 판단한다.
+
 ## 필요한 순간만 찾아보기
 
 | 만들고 있는 순간 | 먼저 볼 원칙 | 자연스러운지 판단하는 단서 |
@@ -25,7 +27,7 @@
 
 ## GENESIS G0-B · C1 혼로 제작 판단과 사례
 
-[장면별 원칙 28개](PRINCIPLES.ko.md) · [사례와 결정 이력 116건](CASES.ko.md) · [풍경 사례](LANDSCAPE_CASES.ko.md) · [탐험 밀도](EXPLORATION.ko.md) · [ESSENCE 후보](#essence) · [디렉터 판단](#decisions) · [조사 범위와 한계](#scope)
+[장면별 원칙](PRINCIPLES.ko.md) · [사례와 결정 이력 116건](CASES.ko.md) · [풍경 사례](LANDSCAPE_CASES.ko.md) · [탐험 밀도](EXPLORATION.ko.md) · [ESSENCE 후보](#essence) · [디렉터 판단](#decisions) · [조사 범위와 한계](#scope)
 
 [2026-12-23 B0 지침](https://github.com/sys8994/honro/blob/ba590f8626c86e3dc364c49f032030e3fd0cb4fa/game/docs/genesis/GENESIS_G0_B0_CRAFT_C1_PLAN.ko.md) · 기준 [origin/master `ba590f8626c86e3dc364c49f032030e3fd0cb4fa`](https://github.com/sys8994/honro/commit/ba590f8626c86e3dc364c49f032030e3fd0cb4fa) · 독립 연구 `research/genesis-craft-c1-20261223`
 
