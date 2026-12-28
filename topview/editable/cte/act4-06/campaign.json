@@ -187,7 +187,7 @@
   "trace-wash": {
    "xy": [92.6, 111],
    "surfaceId": "ground",
-   "heightRange": [1.47, 2.27]
+   "heightRange": [1.46, 2.26]
   },
   "trace-mill": {
    "xy": [126.4, 111.6],

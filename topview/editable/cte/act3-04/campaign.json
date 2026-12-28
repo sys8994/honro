@@ -222,7 +222,7 @@
    "site": {
     "xy": [55.6, 71],
     "surfaceId": "ground",
-    "heightRange": [4, 4.8]
+    "heightRange": [4.04, 4.84]
    }
   },
   "gate-lantern": {

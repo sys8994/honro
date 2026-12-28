@@ -112,8 +112,10 @@ const passFlow=`
   rbHit=rbPlunge;
   vec2 rbCalm=vec2(.05,.13),rbMove=vRbFlow.xy+rbCalm+normalize(rbFrom-rbLine+1e-3)*rbPlunge*.8;
   float e=.045,rbSwell=.10+.30*smoothstep(0.,1.4,rbSpeed)+.30*rbRough+.55*rbHit;`;
+// A long fall is read from the smoothed slope, so its threads run on from face to face; a low step only from its own face.
+const faceOf=`vec3 rbFace=normalize(cross(dFdx(vRbAt),dFdy(vRbAt)));rbFace*=sign(rbFace.y+1e-6);rbFace=normalize(mix(normalize(vRbUp+vec3(0.,1e-5,0.)),rbFace,.55));`;
 const riverFlow=`
-  vec3 rbFace=normalize(vRbUp+vec3(0.,1e-5,0.));
+  ${faceOf}
   float rbSteep=1.-smoothstep(.52,.86,abs(rbFace.y)),rbOwn=0.,rbPlunge=0.;
   vec2 rbAway=vec2(0.);
   for(int i=0;i<${feet};i++){
@@ -153,7 +155,7 @@ ${falls?'':`  // Near the eye froth is a mesh of bubbles, not a white patch.
   float rbEdge=smoothstep(0.,.10,rbShore+rbDepth*1.8)*(1.-rbOwn);
 ${falls?'':`  // A running film is thin at its sides and tears there; only standing water lies full against its bank.
   {float film=smoothstep(.22,.55,rbSpeed),torn=waterNoise(vRbAt.xz*3.7+vec2(vRbAt.y*2.1,-rbT*.5))*.7+waterNoise(vRbAt.xz*11.+vec2(rbT*.9,vRbAt.y*5.))*.3;
-   float side=smoothstep(.0,.20,rbShore-torn*.26);rbEdge*=mix(1.,side,film);rbFoam*=mix(1.,smoothstep(.05,.40,rbShore-torn*.2),film*.8);
+   float side=smoothstep(.0,.14,rbShore-torn*mix(.26,.12,rbSteep));rbEdge*=mix(1.,side,film);rbFoam*=mix(1.,smoothstep(.05,.40,rbShore-torn*.2),film*.8*(1.-rbSteep));
    diffuseColor.rgb=mix(body,vec3(.30,.335,.34),rbFoam);}`}
   diffuseColor.a=max(mix(.42,.96,clear)*(1.-.62*rbSteep),rbFoam*.86)*rbEdge;`;
 // Still water under the ground: black where it is deep, and every lamp on the
@@ -191,7 +193,7 @@ export function caveWater({deep=[.0035,.0085,.0095],shallow=[.0085,.021,.022],cl
         float rim=(1.-smoothstep(.0,.16,rbShore))*smoothstep(.05,.5,rbSpeed);
         float rbFoam=smoothstep(.58,.80,lace*.62+veins*.38+rbRough*.40+rim*.16)*clamp(rbRough*1.15+rim*.75+smoothstep(1.,2.4,rbSpeed)*.4,0.,1.)*mix(.2,1.,smoothstep(.38,.65,lace));
         // A step in its bed: threads, and an edge that tears.
-        vec3 rbFace=normalize(vRbUp+vec3(0.,1e-5,0.));float rbSteep=1.-smoothstep(.70,.96,abs(rbFace.y));
+        ${faceOf}float rbSteep=1.-smoothstep(.70,.96,abs(rbFace.y));
         if(rbSteep>.01){
           vec2 across=normalize(vec2(-rbFace.z,rbFace.x)+1e-4);float u=dot(vRbAt.xz,across),fall=vRbAt.y*1.35+rbT*2.6;
           float threads=waterNoise(vec2(u*8.3,fall*.42))*.30+waterNoise(vec2(u*23.,fall*.9))*.40+waterNoise(vec2(u*51.,fall*2.2))*.30;

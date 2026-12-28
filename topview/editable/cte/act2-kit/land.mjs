@@ -224,11 +224,13 @@ export function sculpt(plan){
     if(!stream)throw Error('물길이 없는 소: '+p.id);
     const end=nearest(stream,...p.sill),first=nearest(stream,...p.at),stop=end.m,from=first.m,near=new Map();
     const part=k=>{let q=near.get(k);if(!q)near.set(k,q=nearest(stream,X(k%nx),Y((k/nx)|0)));return q;};
+    // A sill stands across its own stream; the bed of another one beside it stays open.
+    const others=streams.filter(s=>s.line!==stream).map(s=>s.line),foreign=k=>others.some(line=>{const o=nearest(line,X(k%nx),Y((k/nx)|0));return o.d<o.row[3]+.4;});
     const reach=[];
     each(boxOf(stream),12,(x,y,k)=>{if(wet[k]>9)return;const q=part(k);if(q.m>from-30&&q.m<stop+5)reach.push(k);});
     for(const k of reach){const q=part(k),m=q.m-stop,half=q.row[3];
       if(m>-2.2&&m<=-.7&&q.d<half)z[k]=Math.min(z[k],p.level-.16);
-      else if(Math.abs(m)<=.7&&q.d-half<=wet[k]+.5)z[k]=q.d<half*.72?p.level-.035:Math.max(z[k],p.level+.10);
+      else if(Math.abs(m)<=.7&&!(q.d>half&&foreign(k)))z[k]=q.d<half*.72?p.level-.035:Math.max(z[k],p.level+.10);
       else if(m>.7&&m<4&&q.d<half+1.6)z[k]=Math.min(z[k],p.level-.18-.16*(m-.7));}
     const start=reach.reduce((b,k)=>Math.hypot(X(k%nx)-p.at[0],Y((k/nx)|0)-p.at[1])<Math.hypot(X(b%nx)-p.at[0],Y((b/nx)|0)-p.at[1])?k:b);
     const allowed=new Set(reach),queue=[start],pool=new Set([start]);

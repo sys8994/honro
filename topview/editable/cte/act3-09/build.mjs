@@ -137,6 +137,8 @@ k.touch((x,y,z)=>{if(x<98.9||x>109||y<61||y>75)return z;let v=z;for(const [a,b,u
 // The lookout looks out: the hill falls away before it, down to the lake.
 k.touch((x,y,z,c)=>{if(x<104||x>121||y<14.5||y>27)return z;const cap=16.2-(120-x)*.44;return z>cap?lerp(z,cap,smooth(c.way,.1,1.6)*smooth(y,15,17.4)*smooth(y,27,23.6)):z;});
 k.touch((x,y,z)=>x>60.4&&x<74&&Math.abs(y-61.7)<1.3?Math.max(z,3.05):z);
+// The bank it leans on stands out of the water, so the river goes over the stones and not round them.
+k.touch((x,y,z)=>x>70&&x<74&&y>60.2&&y<65.4?Math.max(z,lerp(z,3.46+.3*(fbm(x*1.1,y*1.1,2,167)-.5),smooth(x,70,71)*smooth(y,65.4,64.2))):z);
 // Where feet have worn the bank down to the low ford.
 const ford=[[[45,107.8,3.2],[52,107.9,2.9],[55.4,107.8,2.15],[58,107.7,1.74]],[[58,107.7,1.74],[61.4,108,1.74],[63.4,108.5,1.94],[66,110.9,1.94],[69.2,113,2.25],[73.4,112.6,2.55]]].map(l=>form.curve(l,.6));
 k.touch((x,y,z)=>{for(const l of ford){const q=form.nearest(l,x,y);if(q.d<2.4)z=lerp(q.row[2],z,smooth(q.d,1.2,2.4));}return z;});
