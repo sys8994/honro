@@ -47,6 +47,31 @@ test('05 CTE impact strips share one voice, cave attenuation, no late start or t
   delete globalThis.document;
 });
 
+test('a brook is heard all along its bed, on the level and at the pace the scene gives it',async()=>{
+  const {waterEmitter}=await import('../src/ui2-rest-audio.mjs');
+  const {runRiver}=await import('../src/rebirth/act1/lands.mjs');
+  const at=(a,n)=>({count:a.length/n,getX:i=>a[i*n],getZ:i=>a[i*n+2],setX:(i,x)=>{a[i*n]=x;},setXY(){}});
+  for(const id of ['act1-02','act1-03','act1-06','act3-01','act3-03']){
+    const packet=JSON.parse(gunzipSync(await readFile(`topview/data/cte-${id}-world3d.json.gz`)));
+    const water=packet.surfaces.water,pace=Float32Array.from(packet.surfaceEffects.waterCurrent),[x0,y0,x1,y1]=packet.cte.playBounds;
+    if(id.startsWith('act1')){
+      const land=(await import(`../src/rebirth/act1/lands/${id.slice(-2)}.mjs`)).default;
+      runRiver({attributes:{position:at(water,3),waterCurrent:at(pace,2),waterVelocity:at(new Float32Array(pace.length),2)}},land.rivers);
+    }
+    const sound=waterEmitter(packet,undefined,pace);
+    let silent=0,moving=0;
+    for(let i=0;i<water.length;i+=9){
+      if(Math.min(...[0,1,2].map(k=>pace[(i/3+k)*2]))<.3)continue;
+      const [x,z,y]=[0,1,2].map(k=>(water[i+k]+water[i+3+k]+water[i+6+k])/3);
+      if(x<x0||x>x1||y<y0||y>y1)continue;
+      moving++;if(waterMix(sound,{x,y:z,z:y},{matrixWorld:{elements:[1,0,0]}}).gain<sound.level*.1)silent++;
+    }
+    assert(moving>0,id);
+    // A leak a finger wide makes no sound.
+    assert(silent<moving*.01,`${id}: ${silent} of ${moving} moving triangles are silent`);
+  }
+});
+
 test('regional profiles use the actual reach surfaces, not still water or the ritual window',async()=>{
   const {waterEmitter,ENVIRONMENT_SFX:env}=await import('../src/ui2-rest-audio.mjs');
   const audible=[];

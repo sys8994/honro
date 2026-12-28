@@ -104,7 +104,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const finish=objectArt(query);
   const rebirth=await openRebirth(packet);
   const terrain=await gently(worldTerrainSteps(map,packet,landscape,art,spatial,undefined,dynamicProps,rebirth?.terrain));
-  const fall=waterEmitter(packet,spatial?.collision);
+  const fall=waterEmitter(packet,spatial?.collision,terrain.water[0]?.geometry.attributes.waterCurrent?.array);
   const departureMeta=packet.campaign?.rest?.departure;
   const tavernTargets=departureMeta?.version===4?departureMeta.targets:null;
   const party=packet.campaign?.manifest?globalThis.HonroStageRules?.stageParty(packet.campaign.stage):null;

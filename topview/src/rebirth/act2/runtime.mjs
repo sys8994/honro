@@ -150,7 +150,7 @@ get landscape(){return landscape;},lights,
       if(!ready||!b)return;
       battle=b;ctx.dt=dt;ctx.app=app;ctx.camera=camera;time+=dt;
       const now=b.session??b.honroSession??b,fresh=now!==last;
-      if(fresh){last=now;session=(session??0)+1;}
+      if(fresh){last=now;session=(session??0)+1;chapter.begin?.(ctx);}
       const target=clamp(Number(chapter.blend?.(b,app,ctx))||0);
       // A cut to another place arrives in that place's light.
       const cut=camera&&seen&&camera.position.distanceToSquared(seen)>196;if(camera)(seen??=new V()).copy(camera.position);

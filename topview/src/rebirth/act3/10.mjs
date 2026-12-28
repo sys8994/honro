@@ -14,6 +14,7 @@ export default {
     boat=ctx.moving('ferry');gone=false;folk=rower=null;if(!boat)return;const mine=boat;
     for(const [file,keep] of [['aboard',o=>{folk=o;}],['rower',o=>{rower=o;}]])ctx.loadProp(`places/${file}.glb`).then(o=>{if(!o||gone||boat!==mine)return;o.visible=false;mine.add(o);keep(o);}).catch(()=>{});
   },
+  begin(){geese?.settle();},
   update(ctx){
     const engine=ctx.app?.engine,dt=Math.min(.1,Math.max(0,ctx.time-clock));clock=ctx.time;
     geese?.update(dt,ctx.battle&&engine?ctx.battle.units.filter(u=>u.side===0&&u.hp>0).map(u=>engine.actorWorld?.(u)).filter(Boolean):[]);
