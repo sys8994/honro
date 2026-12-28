@@ -1,9 +1,10 @@
 // 3막 · the buildings of the river town, each a line or two of the workshop in town.mjs.
 import {add,beam,block,boulder,clamp,cord,curve,dryWall,fbm,hoop,iron,jar,len,lerp,mix,Model,mul,noise,pole,range,rng,rope,sheet,smooth,stoneTint,sub,sweep,TAU,turner,unit} from './lib.mjs';
+import {covers} from './covers.mjs';
 import {ashlar,granite,green,hall,lime,painted,paints,pigment,red,tiledRoof} from './town.mjs';
 
-export const lifted=(parts,dy,[dx,dz]=[0,0])=>{for(const p of Object.values(parts))for(const g of (p.model??p).parts.values())for(let i=0;i<g.position.length;i+=3){g.position[i]+=dx;g.position[i+1]+=dy;g.position[i+2]+=dz;}return parts;};
-const joined=(a,b)=>{const out={...a};for(const [k,m] of Object.entries(b))if(out[k])out[k].add(m);else out[k]=m;return out;};
+export const lifted=(parts,dy,[dx,dz]=[0,0])=>{for(const p of Object.values(parts))for(const g of [p.model??p,...(p.far??[])].flatMap(m=>[...m.parts.values()]))for(let i=0;i<g.position.length;i+=3){g.position[i]+=dx;g.position[i+1]+=dy;g.position[i+2]+=dz;}return parts;};
+export const joined=(a,b)=>{const out={...a};for(const [k,m] of Object.entries(b))if(!out[k])out[k]=m;else if(m.far){out[k].model.add(m.model);m.far.forEach((f,i)=>out[k].far[i].add(f));}else out[k].add(m);return out;};
 // The numbers of each hall; the catalogue makes its hulls from the same row.
 export const halls={
   'tile-house':{seed:2101,bays:['window','paper','open'],w:2.2,depth:3.4,hip:0,rise:1.35,over:.95,base:.36,sill:.40},
@@ -21,18 +22,16 @@ export const halls={
   'inner-gate':{seed:2163,bays:['open','open','open'],w:[2.6,3.4,2.6],depth:3.8,hip:1.5,rise:2.0,over:1.25,base:.10,sill:.02,H:3.5,colours:true,plaster:true,lift:.5,floor:false,steps:false,back:'open',sides:'plaster'},
   'great-hall':{seed:2164,bays:['paper','paper','door','paper','paper'],w:[2.9,3.1,3.8,3.1,2.9],depth:7.4,hip:2.7,rise:3.3,over:1.8,base:1.5,sill:.10,H:3.9,colours:true,plaster:true,lift:.75,floor:false,back:'plaster',sides:['paper','paper']},
 };
-const plain=id=>()=>hall(halls[id]);
 
 // 문서고: two storeys, the upper one shut. Its lower eave is a skirt of tiles.
 export const archiveLow={seed:2110,bays:['board','door','board'],w:2.7,depth:5.4,hip:2.0,rise:1.15,over:1.1,base:.78,sill:.08,H:3.0,colours:true,floor:false,back:'slat',sides:'slat',lift:.4};
 export const archiveHigh={seed:2111,bays:['slat','paper','slat'],w:2.05,depth:3.5,hip:1.5,rise:1.75,over:1.25,base:.02,sill:.02,H:1.75,colours:true,floor:false,steps:false,back:'slat',sides:'slat',lift:.5,plaster:true};
 export const archiveUp=4.35;
-const archive=()=>joined(hall(archiveLow),lifted(hall(archiveHigh),archiveUp));
 
 // 불탄 공방: half its roof is down, and the timber that stands is charcoal.
 const workshop=()=>{
   const parts=hall({seed:2112,bays:['open','open','open'],w:2.6,depth:4.4,hip:0,rise:1.7,over:1.0,base:.34,sill:.08,H:2.7,floor:false,back:['plaster','board','open'],sides:['plaster','open'],shade:.62,wall:[.66,.62,.56],
-    gone:(x,z)=>x+1.1*Math.sin(z*1.7)+1.6*(fbm(x*.7+3,z*.7,2,3)-.5)*2>.2});
+    cover:covers.workshop.lit,cell:.45});
   const body=parts.body,q=rng(2113);
   // Char: black where fire climbed, grey ash on what faces up.
   for(const g of [body])for(const p of g.parts.values())for(let i=0;i<p.position.length;i+=3){const [x,y,z]=p.position.slice(i,i+3),k=smooth(fbm(x*.8,y*.8,z*.8,3)+.16*(x+1)/4+.06*y,.38,.62),up=Math.max(0,p.normal[i+1]);for(let c=0;c<3;c++)p.color[i+c]=lerp(p.color[i+c],lerp([.13,.115,.11][c],.42,up*.5*noise(x*4,y,z*4)),k*.92);}
@@ -171,46 +170,21 @@ const flight=(seed,H,W=2.9,run=6.2)=>()=>{const m=new Model(),q=rng(seed),n=Math
   return {body:m};};
 // 박석: broad worn flags, laid close, no two alike.
 const paving=(seed,rise=0)=>()=>{const m=new Model(),q=rng(seed),rows=5;for(let r=0,z=-2;r<rows;r++){const d=4/rows;let x=-3+(r%2)*.2;while(x<2.7){const w=Math.min(q.in(.75,1.6),3-x),gone=q()<.06;if(!gone)block(m,q,[x+w/2,q.in(-.075,-.05)+rise*(x+w/2),z+d/2+q.in(-.02,.02)],[w/2-.02,.10,d/2-.02],{yaw:q.in(-.02,.02),pitch:q.in(-.010,.010),roll:Math.atan(rise)+q.in(-.006,.006),bevel:q.in(.2,.32),chips:3,rough:.014,n:[2,1,2],dark:granite*q.in(.74,1.04),warm:q.in(0,.08),moss:q.in(.02,.2)});x+=w;}z+=d;}return {body:m};};
-// 담장: three metres of yard wall under its own little roof.
-// 먼 지붕들: a whole block of the town for where nobody goes. Walls, roofs, a few lamps.
-const quarter=seed=>()=>{const body=new Model(),roof=new Model(),win=new Model(),q=rng(seed),quad=(m,name,pts,n,tint)=>m.face(name,...pts.map((p,i)=>m.vertex(name,p,n,[i&1?.8:.1,i>1?.8:.1],tint)));
-  const house=(x,z,W,D,H,R,turn)=>{const P=(a,y,b)=>turn?[x+b,y,z-a]:[x+a,y,z+b],N=(a,y,b)=>turn?[b,y,-a]:[a,y,b],lit=q()<.55,wall=mul([1.0,1.04,1.0],q.in(.55,.95)),tile=q.in(.62,.92),o=.75;
-    for(const s of [1,-1]){quad(body,'A2_clay',s>0?[P(-W,-1.4,D),P(W,-1.4,D),P(W,H,D),P(-W,H,D)]:[P(W,-1.4,-D),P(-W,-1.4,-D),P(-W,H,-D),P(W,H,-D)],N(0,0,s),wall);quad(body,'A2_clay',s>0?[P(W,-1.4,D),P(W,-1.4,-D),P(W,H+R*.4,-D*.3),P(W,H+R*.4,D*.3)]:[P(-W,-1.4,-D),P(-W,-1.4,D),P(-W,H+R*.4,D*.3),P(-W,H+R*.4,-D*.3)],N(s,0,0),wall);}
-    const prof=[[D+o,H-.22],[D*.5,H+R*.36],[0,H+R]];
-    for(const s of [1,-1])for(let j=0;j<2;j++){const [z0,y0]=prof[j],[z1,y1]=prof[j+1],n=unit(N(0,Math.abs(z0-z1),s*(y1-y0))),k=Math.round(W*2.6);for(let i=0;i<k;i++){const a=lerp(-W-o,W+o,i/k),b=lerp(-W-o,W+o,(i+1)/k),m=(a+b)/2,rise=.08;for(const [u,v,hu,hv] of [[a,m,0,rise],[m,b,rise,0]]){const t=mul([.46,.50,.55],tile*(hu?0.82:1.08));quad(roof,'A2_tile',s>0?[P(u,y0+hu,s*z0),P(v,y0+hv,s*z0),P(v,y1+hv,s*z1),P(u,y1+hu,s*z1)]:[P(v,y0+hv,s*z0),P(u,y0+hu,s*z0),P(u,y1+hu,s*z1),P(v,y1+hv,s*z1)],n,t);}}}
-    {const h=.34;for(const s of [1,-1])quad(roof,'A2_tile',s>0?[P(-W-o,H+R-.1,.16),P(W+o,H+R-.1,.16),P(W+o,H+R+h,.10),P(-W-o,H+R+h,.10)]:[P(W+o,H+R-.1,-.16),P(-W-o,H+R-.1,-.16),P(-W-o,H+R+h,-.10),P(W+o,H+R+h,-.10)],N(0,0,s),[.40,.43,.47]);quad(roof,'A2_tile',[P(-W-o,H+R+h,.10),P(W+o,H+R+h,.10),P(W+o,H+R+h,-.10),P(-W-o,H+R+h,-.10)],[0,1,0],[.52,.56,.60]);}
-    if(lit)for(let i=0,n=1+(q()*2|0);i<n;i++){const a=q.in(-W*.7,W*.7-.8);quad(win,'A2_paper',[P(a,1.0,D+.03),P(a+.8,1.0,D+.03),P(a+.8,H-.5,D+.03),P(a,H-.5,D+.03)],N(0,0,1),[.8,.8,.8]);}};
-  // Courtyard houses: a main wing to the south, one or two at right angles, a wall between neighbours.
-  for(let r=0;r<3;r++)for(let c=0;c<3;c++){const x=-10+c*10+q.in(-.3,.3),z=-8+r*8+q.in(-.25,.25);house(x,z-1.6,q.in(3.5,4.2),q.in(1.5,1.8),q.in(2.6,3),q.in(1.4,1.9),false);if(q()<.85)house(x+(q()<.5?-2.9:2.9),z+1.9,q.in(1.4,1.8),1.2,q.in(2.2,2.5),q.in(1,1.3),true);
-    for(const s of [1,-1])quad(body,'A2_clay',s>0?[[x-4.7,-1,z+3.8],[x+4.7,-1,z+3.8],[x+4.7,1.8,z+3.8],[x-4.7,1.8,z+3.8]]:[[x+4.7,-1,z+3.6],[x-4.7,-1,z+3.6],[x-4.7,1.8,z+3.6],[x+4.7,1.8,z+3.6]],[0,0,s],[.62,.66,.64]);quad(roof,'A2_tile',[[x-4.7,1.86,z+3.95],[x+4.7,1.86,z+3.95],[x+4.7,2.02,z+3.7],[x-4.7,2.02,z+3.7]],unit([0,1,.6]),[.42,.45,.5]);}
-  return {body,roof,...(win.parts.size?{window:win}:{})};};
-const yardWall=(seed,{h=1.72,L=3,half=false}={})=>()=>{const body=new Model(),roof=new Model(),q=rng(seed);
-  dryWall(body,q,[-L/2,0,.24],[L/2,0,.24],{height:.78,thick:.30,size:[.16,.42],moss:.18,dark:1.02,warm:.05,blind:true,faces:22,clay:[.62,.58,.50]});dryWall(body,q,[L/2,0,-.24],[-L/2,0,-.24],{height:.78,thick:.30,size:[.16,.42],moss:.18,dark:1.0,warm:.05,blind:true,faces:22,clay:[.62,.58,.50]});
-  // Earth courses with broken tile laid between them.
-  for(const s of [1,-1]){const n=Math.round(L*2.67),m=5,z=s*.215,ids=range(m+1,j=>range(n+1,i=>{const x=lerp(-L/2,L/2,i/n),y=lerp(.68,h,j/m),k=.86+.26*fbm(x*1.7+seed,y*2,s,3);return body.vertex('A2_clay',[x,y,z+s*.02*(fbm(x*2,y*2,seed,2)-.5)],[0,0,s],[x*.42,y*.42],[1.12*k,1.02*k,.86*k]);}));for(let j=0;j<m;j++)for(let i=0;i<n;i++)body.face('A2_clay',...(s>0?[ids[j][i],ids[j][i+1],ids[j+1][i+1],ids[j+1][i]]:[ids[j][i],ids[j+1][i],ids[j+1][i+1],ids[j][i+1]]));
-    for(const y of [.98,1.24,1.50,1.78,2.06])if(y<h-.1)for(let i=0,k=L*3;i<k;i++)if(q()<.86)block(body,q,[-L/2+(i+.5)*L/k,y+q.in(-.012,.012),z],[L/k*.43,.018,.035],{name:'A2_tile',bevel:.3,rough:0,chips:0,n:[1,1,1],faces:12,tint:()=>[.46,.50,.54]});}
-  tiledRoof({roof,frame:body,ends:null},q,{W:L/2,D:.52,eave:h+.02,top:h+.36,hip:0,lift:0,gap:.30,rafter:9});
-  return {body,roof};};
 // 솟을대문: the gate of a house that once received guests.
-const tallGate=()=>{const parts=hall({seed:2141,bays:['open'],w:2.9,depth:1.5,hip:0,rise:1.0,over:.85,base:.10,sill:.02,H:3.25,floor:false,steps:false,back:'open',sides:'plaster'}),q=rng(2142),b=parts.body;
+const tallGate=()=>{const parts=hall({seed:2141,bays:['open'],w:2.9,depth:1.5,hip:0,rise:1.0,over:.85,base:.10,sill:.02,H:3.25,floor:false,steps:false,back:'open',sides:'plaster',cover:covers['tall-gate'].lit}),q=rng(2142),b=parts.body;
   for(const s of [-1,1]){const r=turner(s*1.25);for(let i=0;i<4;i++){const o=r([s*-(.16+i*.30),0,0]);beam(b,q,[s*1.32+o[0],.16,-.35+o[2]],[s*1.32+o[0],2.72,-.35+o[2]],.29,.06,{up:r([0,0,1]),kind:'brown',dark:.66,step:1});}}
   beam(b,q,[-1.4,2.86,0],[1.4,2.86,0],.18,.26,{up:[0,1,0],kind:'brown',dark:.7});return parts;};
 
 const quick={rays:14,reach:1.1},far={...quick,keep:.86};
 const town={ratios:[.40,.12],errors:[.05,.16]};
 export default {
-  ...Object.fromEntries(Object.keys(halls).map(id=>[id,{make:plain(id),bake:{...quick,...town}}])),
-  archive:{make:archive,bake:{...quick,...town}},
-  workshop:{make:workshop,bake:{...quick,...town}},
+  // The houses themselves stand in houses.mjs, each under its own roof.
+  workshop:{make:workshop,bake:{...quick,...town,floors:{roof:.38}}},
   'town-wall':{make:()=>wall(),bake:far},
   'town-wall-b':{make:()=>wall({seed:2121}),bake:far},
   'town-wall-broken':{make:()=>wall({broken:true,seed:2122}),bake:far},
   'wall-stair':{make:wallStair,bake:far},
   'town-gate':{make:gate,bake:{...quick,...town,keep:.8}},barbican:{make:barbican,bake:far},bastion:{make:bastion,bake:far},'hollow-tower':{make:hollowTower,bake:{...quick,...town,keep:.8}},'town-wall-plain':{make:()=>wall({parapet:false,seed:2122}),bake:far},
   revet:{make:revet(2150,3.6),bake:far},'revet-low':{make:revet(2154,1.9,true),bake:far},paving:{make:paving(2158),bake:quick},'paving-rise':{make:paving(2159,.054),bake:quick},flight:{make:flight(2166,3.6),bake:quick},'flight-low':{make:flight(2168,1.8,2.9,3.4),bake:quick},
-  ...Object.fromEntries(['row-shops','row-rooms','cloister','inner-gate','great-hall'].map(id=>[id,{make:plain(id),bake:{...quick,...town}}])),
-  'quarter-a':{make:quarter(2170),bake:{rays:9,reach:1.2,ratios:[.6,.4]}},'quarter-b':{make:quarter(2177),bake:{rays:9,reach:1.2,ratios:[.6,.4]}},'long-wall':{make:yardWall(2146,{h:2.3,L:9}),bake:far},
-  'yard-wall':{make:yardWall(2140),bake:far},
-  'yard-wall-b':{make:yardWall(2143,{h:1.62}),bake:far},
-  'tall-gate':{make:tallGate,bake:quick},
+  'tall-gate':{make:tallGate,bake:{...quick,floors:{roof:.38}}},
 };

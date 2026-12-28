@@ -89,7 +89,7 @@ export function ashlar(m,q,a,b,height,{thick=.34,courses=null,dark=granite,warm=
 // ---------------------------------------------------------------------- 채
 // bays: ['paper','open',…] along the front, `back` and `sides` one word each.
 // Widths in metres; the floor of every room is F over the ground.
-export function hall({seed,bays,w=2.3,depth=3.6,base=.42,sill=.42,H=2.55,hip=1.5,rise=1.55,over=1.0,colours=false,round:roundPosts=colours,back='plaster',sides='plaster',plaster=false,floor=true,steps=true,glow=true,shade=1,gone=null,extra=null,lift=.34,pitchTop=null,wall=lime}){
+export function hall({seed,bays,w=2.3,depth=3.6,base=.42,sill=.42,H=2.55,hip=1.5,rise=1.55,over=1.0,colours=false,round:roundPosts=colours,back='plaster',sides='plaster',plaster=false,floor=true,steps=true,glow=true,shade=1,gone=null,extra=null,lift=.34,pitchTop=null,wall=lime,cover=null,cell=.22,paper=null}){
   const body=new Model(),reds=new Model(),greens=new Model(),win=new Model(),roof=new Model(),q=rng(seed),wood=colours?reds:body,trim=colours?greens:body,n=bays.length,ws=Array.isArray(w)?w:range(n,()=>w),X=ws.reduce((s,v)=>s+v,0)/2,Z=depth/2,F=base+sill,top=F+H,xs=[-X];for(const v of ws)xs.push(xs.at(-1)+v);
   const dk=.80*shade,sq={up:[0,0,1],kind:'brown',step:1.2,hewn:.01,warp:.002};
   // Base: kerb of cut granite, beaten earth and flags inside.
@@ -118,7 +118,7 @@ export function hall({seed,bays,w=2.3,depth=3.6,base=.42,sill=.42,H=2.55,hip=1.5
   // Walls between posts.
   const panel=(kind,a,b,out)=>{
     const d=unit(sub(b,a)),L=len(sub(b,a)),yaw=Math.atan2(out[0],out[2]),P=(t,y,o=0)=>add([a[0]+d[0]*t,y,a[2]+d[2]*t],out,o),mid=L/2,hi=top-.42,lo=floor?F:base+.04;
-    const clay=(y0,y1,hole)=>{for(const s of [1,-1]){const A=P(.09,0,.03*s),B=P(L-.09,0,.03*s);clayPanel(body,q,s>0?A:B,s>0?B:A,y0,y1,mul(out,s),{tint:wall.map(c=>c*shade),soot:.30,hole});}},rail=(y,h=.12)=>beam(wood,q,P(.05,y),P(L-.05,y),.13,h,{kind:'brown',step:2,dark:dk*.95,hewn:.008});
+    const clay=(y0,y1,hole)=>{for(const s of [1,-1]){const A=P(.09,0,.03*s),B=P(L-.09,0,.03*s);clayPanel(body,q,s>0?A:B,s>0?B:A,y0,y1,mul(out,s),{tint:wall.map(c=>c*shade),soot:.30,hole,cell});}},rail=(y,h=.12)=>beam(wood,q,P(.05,y),P(L-.05,y),.13,h,{kind:'brown',step:2,dark:dk*.95,hewn:.008});
     if(kind==='open')return;
     if(kind==='board'){const k=Math.round(L/.27);for(let i=0;i<k;i++)beam(wood,q,P((i+.5)*L/k,lo-.05),P((i+.5)*L/k,hi+.04),L/k-.008,.05,{up:out,kind:q()<.75?'brown':'grey',dark:q.in(.62,.90)*shade,step:3});for(const t of [.22,.78])beam(wood,q,P(.05,lerp(lo,hi,t),.05),P(L-.05,lerp(lo,hi,t),.05),.09,.10,{kind:'brown',dark:.66*shade,step:3});return;}
     if(kind==='painted'){const k=Math.max(1,Math.round(L/1.0));painted(body,P(.08,0),P(L-.08,0),lo,hi,paints.boards,{shade:shade*.8});for(let i=0;i<k;i++)painted(body,P(.10+(L-.2)*i/k,0),P(.10+(L-.2)*(i+1)/k-.03,0),lo+.12,hi-.02,(i+Math.round(a[0]+a[2]+9))%2?paints.goblin:paints.taegeuk,{off:.05,shade:shade*1.2});rail(lo+.06,.14);rail(hi,.10);return;}
@@ -133,10 +133,13 @@ export function hall({seed,bays,w=2.3,depth=3.6,base=.42,sill=.42,H=2.55,hip=1.5
   for(let i=0;i<n;i++)panel(bays[i],[xs[i],0,Z],[xs[i+1],0,Z],[0,0,1]);
   for(let i=n-1;i>=0;i--)panel(Array.isArray(back)?back[i]:back,[xs[i+1],0,-Z],[xs[i],0,-Z],[0,0,-1]);
   for(let i=0;i<deep;i++){const a=zs[i],b=zs[i+1],[l,r]=Array.isArray(sides)?sides:[sides,sides];panel(r,[X,0,b],[X,0,a],[1,0,0]);panel(l,[-X,0,a],[-X,0,b],[-1,0,0]);}
-  const E=top+.10,shape=tiledRoof({roof,frame:colours?reds:body,ends:colours?greens:null},q,{W:X+over,D:Z+over,eave:E,top:E+rise,hip,lift,gone,plaster,shade});
+  // `cover` lays the roof piece by piece, once for each distance (roofs.mjs, covers.mjs).
+  const E=top+.10,ctx={X,Z,W:X+over,D:Z+over,eave:E,top:E+rise,rise,over,hip,lift,shade,seed,xs,F},far=[],shape=cover?cover(ctx,{roof,frame:colours?reds:body,ends:colours?greens:null},q,0):tiledRoof({roof,frame:colours?reds:body,ends:colours?greens:null},q,{W:X+over,D:Z+over,eave:E,top:E+rise,hip,lift,gone,plaster,shade});
   extra?.({body,reds,greens,win,roof,q,X,Z,F,top,E,xs,base,shape});
+  if(cover)for(const detail of [1,2]){const m=new Model();cover(ctx,{roof:m,frame:new Model(),ends:null},rng(seed+detail),detail);far.push(m);}
   body.add(pigment(reds,red)).add(pigment(greens,green,.24));
-  return {body,roof,...(win.parts.size?{window:win}:{})};
+  if(paper&&win.parts.has('A2_paper')){win.parts.set(paper,win.parts.get('A2_paper'));win.parts.delete('A2_paper');}
+  return {body,roof:cover?{model:roof,far}:roof,...(win.parts.size?{window:win}:{})};
 }
 /** What stops a body and an arrow: base, rooms or posts, two planes of roof. */
 export function hallHulls({bays,w=2.3,depth=3.6,base=.42,sill=.42,H=2.55,rise=1.55,over=1.0,back='plaster',sides='plaster',floor=true,hip=1.5},{boxHull,roundHull,bar}){

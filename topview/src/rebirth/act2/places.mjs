@@ -23,12 +23,12 @@ export const variants={
   'sent-lamp-out':{file:'sent-lamp',without:['flame']},
   // The clappers were taken out and laid in a row under the bells they came from.
   'bell-rack-mute':{file:'bell-rack',without:['inside']},'bell-rack-tongued':{file:'bell-rack',without:['tongues']},
-  ...Object.fromEntries(['tile-house','tile-house-b','office','watch-room','archive','row-rooms','great-hall','port-house','port-house-b','moon-house'].flatMap(id=>[[id+'-dark',{file:id,dark:true}],[id+'-cold',{file:id,cold:true}]])),
+  ...Object.fromEntries(['port-house','port-house-b','moon-house'].flatMap(id=>[[id+'-dark',{file:id,dark:true}],[id+'-cold',{file:id,cold:true}]])),
   'sluice-gate-closed':{file:'sluice-gate'},'sluice-gate-open':{file:'sluice-gate',move:{gate:[0,2.55,0]}},
 };
 // Projected size in CSS pixels below which the next tier takes over.
 const steps={'cloud-pine':[520,190],'cherry-tree':[520,190],'maple-tree':[420,160],'maple-red':[420,160],'thick-tree':[640,220],pavilion:[460,150],'house-a':[460,150],'house-b':[460,150],'house-c':[460,150],'outer-gate':[460,150],'plum-tree':[520,190],
-  'town-gate':[760,250],'water-gate':[620,210],barbican:[560,170],bastion:[420,130],'hollow-tower':[480,160],'town-wall-plain':[420,130],archive:[560,190],office:[560,190],...Object.fromEntries(['tile-house','tile-house-b','shop','storehouse','shrine-hall','watch-room','airing-hall','workshop','row-shops','row-rooms','cloister','inner-gate','great-hall'].map(id=>[id,[480,160]])),
+  'town-gate':[760,250],'water-gate':[620,210],barbican:[560,170],bastion:[420,130],'hollow-tower':[480,160],'town-wall-plain':[420,130],archive:[560,190],office:[560,190],...Object.fromEntries(['tile-house','tile-house-b','shop','storehouse','shrine-hall','watch-room','airing-hall','workshop','row-shops','row-rooms','cloister','inner-gate','great-hall','straw-house','straw-house-b','bent-house','fallen-house','step-shop','board-shed','slate-shed'].map(id=>[id,[480,160]])),
   tower:[900,240],storey:[1500,420],'storey-foot':[1500,420],'pg-side':[1900,620],'pg-wall':[1900,620],'pg-gate':[1500,420],'pg-open':[1500,420],'pg-cap':[1500,420],'pg-post':[900,300],'names-wall':[420,130],'names-wall-b':[420,130],wreck:[620,200],homeboat:[520,170],'port-house':[430,130],'port-house-b':[430,130],boathouse:[460,140],'port-ruin':[400,130],'moon-house':[430,130],'bamboo-a':[300,95],'bamboo-b':[300,95],'bamboo-c':[300,95],
   'town-wall':[420,130],'long-wall':[420,130],'town-wall-b':[420,130],'wall-stair':[420,130]};
 
@@ -148,7 +148,7 @@ export function createPlaces(models=null){
         return {model,material:made};
       }));
     }));
-    result.pixels=steps[from]??[230,75];
+    result.pixels=steps[from]??steps[from.replace(/-(old|chill|worn|fallen|mud)$/,'')]??[230,75];
     result.shadow=result[Math.min(1,result.length-1)];
     return result;
   }

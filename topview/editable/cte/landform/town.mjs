@@ -1,10 +1,11 @@
 // What holds a town together: walls that follow a lane and step with the ground, for an act2-kit chapter.
 // These lay things end to end. Which lane bends where, and what is behind a wall, is written by hand for each place.
-import {curve} from '../act2-kit/form.mjs';
+import {curve,hash,seedOf} from '../act2-kit/form.mjs';
 
-const pieces={yard:[['act3-yard-wall','act3-yard-wall-b'],3],long:[['act3-long-wall'],9],dyke:[['land-field-dyke','land-field-dyke-b'],4],revet:[['act3-revet'],6],'revet-low':[['act3-revet-low'],6]};
+// The first is what the wall is made of; the others are what became of it here and there.
+const pieces={yard:[['act3-yard-wall','act3-yard-wall-worn'],3],low:[['act3-yard-wall-b'],3],mud:[['act3-mud-wall'],3],long:[['act3-long-wall','act3-long-wall-worn'],9],'long-mud':[['act3-long-wall-mud'],9],dyke:[['land-field-dyke','land-field-dyke-b'],4],revet:[['act3-revet'],6],'revet-low':[['act3-revet-low'],6]};
 
-/** One wall along [x,y] points (straight from point to point). kind: yard (roofed, 3 m), long (roofed, 9 m), dyke (dry stone, 4 m).
+/** One wall along [x,y] points (straight from point to point). kind: yard (tiled, 3 m), low (pan tiles only, 3 m), mud (thatched earth, 3 m), long and long-mud (9 m), dyke (dry stone, 4 m).
  * gaps: [[x,y,width],…] left open: a gate, a door, a place where it fell. Pieces shrink a little to meet the corners; each stands at the height of
  * its own ground, so on a slope the roofs go down in steps. It is laid when every landform is in, wherever it is called. */
 export function wallrun(k,id,points,{kind='yard',gaps=[],sink=.12,part='wall',assets}={}){return k.lay(()=>{
@@ -17,7 +18,7 @@ export function wallrun(k,id,points,{kind='yard',gaps=[],sink=.12,part='wall',as
       const many=Math.max(1,Math.round((to-from)/length)),each=(to-from)/many;if(to-from<length*.45)continue;
       for(let q=0;q<many;q++){
         const m=from+(q+.5)*each,x=ax+ux*m,y=ay+uy*m,z=Math.min(...[-.42,0,.42].map(t=>k.ground(x+ux*each*t,y+uy*each*t)));
-        k.prop(`${id}-${n}`,of[(n*7+i)%5===0&&of[1]?1:0],[x,y],{yaw:-Math.atan2(uy,ux)*180/Math.PI,axes:[+(each/length).toFixed(3),1,1],pad:false,airborne:true,floor:true,z:+(z-sink).toFixed(2),part});n++;
+        k.prop(`${id}-${n}`,of[of[1]&&hash(n,i,seedOf(id))<.26?1+(n%(of.length-1)):0],[x,y],{yaw:-Math.atan2(uy,ux)*180/Math.PI,axes:[+(each/length).toFixed(3),1,1],pad:false,airborne:true,floor:true,z:+(z-sink).toFixed(2),part});n++;
       }
     }
   }

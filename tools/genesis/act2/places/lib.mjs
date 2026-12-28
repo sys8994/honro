@@ -204,8 +204,8 @@ export function shingles(m,q,{o,x,s,width,run,row=.46,over=.34,size=[.34,.62],th
 }
 
 // Mud plaster on lath: a panel from a to b, y0..y1, facing n; hollowed by hands.
-export function clayPanel(m,q,a,b,y0,y1,n,{tint=[.86,.86,.86],soot=.35,hole=null}={}){
-  const L=len(sub(b,a)),nu=Math.max(3,Math.round(L/.22)),nv=Math.max(3,Math.round((y1-y0)/.24)),s=q()*30,P=(i,j)=>{const p=mix(a,b,i/nu),y=lerp(y0,y1,j/nv);return add([p[0],y,p[2]],n,.022*(fbm(p[0]*2+s,y*2,p[2]*2,3)-.5));};
+export function clayPanel(m,q,a,b,y0,y1,n,{tint=[.86,.86,.86],soot=.35,hole=null,cell=.22}={}){
+  const L=len(sub(b,a)),nu=Math.max(cell>.3?1:3,Math.round(L/cell)),nv=Math.max(cell>.3?1:3,Math.round((y1-y0)/(cell*1.09))),s=q()*30,P=(i,j)=>{const p=mix(a,b,i/nu),y=lerp(y0,y1,j/nv);return add([p[0],y,p[2]],n,.022*(fbm(p[0]*2+s,y*2,p[2]*2,3)-.5));};
   const ids=range(nv+1,j=>range(nu+1,i=>{const p=P(i,j),c=(x,y)=>P(clamp(x,0,nu),clamp(y,0,nv)),t=sub(c(i+1,j),c(i-1,j)),u=sub(c(i,j+1),c(i,j-1));let k=unit(cross(t,u));if(dot(k,n)<0)k=mul(k,-1);const v=(.86+.26*fbm(p[0]*1.6+s,p[1]*1.6,p[2]*1.6,2))*(1-soot*smooth(1-(p[1]-y0)/(y1-y0),.55,1)*.8);return m.vertex('A2_clay',p,k,[(i/nu*L)*.42+s,p[1]*.42],tint.map(c=>c*v));}));
   for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const c=mix(a,b,(i+.5)/nu),y=lerp(y0,y1,(j+.5)/nv);if(hole?.(c,y))continue;const f=[ids[j][i],ids[j][i+1],ids[j+1][i+1],ids[j+1][i]];const w=dot(cross(sub(b,a),[0,1,0]),n)>0;m.face('A2_clay',...(w?f:f.reverse()));}
 }
@@ -247,9 +247,11 @@ export function moss(m,q,at,rx,rz,height,{thick=.05,n=9,yaw=q()*TAU,dark=1}={}){
 
 // ---------------------------------------------------------------- output
 // parts: {name:Model} or {name:{model,at}}; `at` is the pivot (the model stays in prop space).
-export function bake(parts,{rays=26,reach=.9,floor=.14,ground=true,strength=1,skip=/needles|leaf|paper/}={}){
-  const list=Object.values(parts).map(p=>p.model??p);
-  for(const m of list)bakeAO(m,{rays,reach,floor,ground,strength,against:list.filter(o=>o!==m),skip});
+export function bake(parts,{rays=26,reach=.9,floor=.14,ground=true,strength=1,skip=/needles|leaf|paper/,floors={}}={}){
+  const list=Object.values(parts).map(p=>p.model??p),least=new Map(Object.entries(floors).flatMap(([k,v])=>parts[k]?[parts[k].model??parts[k],...(parts[k].far??[])].map(m=>[m,v]):[]));
+  for(const m of list)bakeAO(m,{rays,reach,floor:least.get(m)??floor,ground,strength,against:list.filter(o=>o!==m),skip});
+  // Tiers laid by hand (`far`) stand in the same shade as the first.
+  for(const p of Object.values(parts))for(const m of p.far??[])bakeAO(m,{rays,reach,floor:least.get(m)??floor,ground,strength,against:list.filter(o=>o!==p.model),skip});
   return parts;
 }
 // Fewer faces for a bare shape, before it is dressed and cut along its charts.
@@ -279,7 +281,7 @@ const surface=m=>{let area=0;for(const {position:p,index:ix} of m.parts.values()
 const solid=(m,ratio,error,keep)=>{let out=reduce(MeshoptSimplifier,m,ratio,error);if(!keep)return out;
   for(const all=surface(m)*keep;surface(out)<all&&error>.004;){error*=.72;ratio=Math.min(.7,ratio*1.12);out=reduce(MeshoptSimplifier,m,ratio,error);}return out;};
 export function tiers(parts,ratios=[.36,.10],errors=[.035,.12],keep=0){
-  return [parts,...ratios.map((k,i)=>Object.fromEntries(Object.entries(parts).map(([n,p])=>{const m=p.model??p,leaves=[...m.parts.keys()].every(name=>/needles|leaf/.test(name));return [n,{model:leaves?thin(m,[.42,.15][i]):solid(m,k,errors[i],keep),at:p.at}];})))];
+  return [parts,...ratios.map((k,i)=>Object.fromEntries(Object.entries(parts).map(([n,p])=>{const m=p.model??p,leaves=[...m.parts.keys()].every(name=>/needles|leaf/.test(name));return [n,{model:p.far?.[i]??(leaves?thin(m,[.42,.15][i]):solid(m,k,errors[i],keep)),at:p.at}];})))];
 }
 // One leaf card: centre, its half axes, picture cell [u0,v0,u1,v1] (v0 at the top).
 // Colour: light that reaches it, how far it sways, its place in the hue range.
