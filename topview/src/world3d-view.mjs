@@ -750,6 +750,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       world.traverseVisible(o=>{
         if(o.material&&o.layers.test(camera.layers)&&!o.isSkinnedMesh)visible.children.push(o);
       });
+      rebirth?.prepareScenery(visible);
       return renderer.compile(visible,camera,world);
     }
     prepareFieldMaterials(draws,materials){

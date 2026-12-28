@@ -1,6 +1,7 @@
 import {shore,shoreGLSL} from './shore.mjs';
 import {frost} from './frost.mjs';
 import {filterEnvironmentShadow} from './shadow-filter.mjs';
+import {detailLevel} from '../graphics-settings.mjs';
 import {THREE} from '../../characters/world-api.mjs';
 import {PASS} from './m1/pass.mjs';
 import {farGround} from './m1/vista.mjs';
@@ -51,13 +52,34 @@ async function groundLayers(){
   return decoding;
 }
 
+const layerFilters=[8,4,1];
+const layerAnisotropy=()=>layerFilters[detailLevel.value];
+
+// Only the opaque terrain's diffuse/normal layers. Keep the original mips,
+// masks and depth. Asking Three to refresh these immutable arrays on a live
+// switch would re-upload 48 MiB and regenerate both mip chains.
+export function updateGroundFilter(renderer,{rbLayers,rbNormals}){
+  const amount=layerAnisotropy();
+  if(rbLayers.value.anisotropy===amount&&rbNormals.value.anisotropy===amount)return;
+  const gl=renderer.getContext();
+  const ext=gl.getExtension('EXT_texture_filter_anisotropic');
+  for(const {value:texture} of [rbLayers,rbNormals]){
+    texture.anisotropy=amount; // first upload, including context restoration
+    const handle=renderer.properties.get(texture).__webglTexture;
+    if(!ext||!handle)continue;
+    renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY,handle);
+    gl.texParameterf(gl.TEXTURE_2D_ARRAY,ext.TEXTURE_MAX_ANISOTROPY_EXT,
+      Math.max(1,Math.min(amount,renderer.capabilities.getMaxAnisotropy())));
+  }
+}
+
 export async function loadGroundArt(){
   const {color,normal}=await groundLayers();
   const texture=(data,format,space)=>{
     const t=new THREE.DataArrayTexture(data,layerSize,layerSize,layerCount);
     t.format=format;t.type=THREE.UnsignedByteType;t.colorSpace=space;
     t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;
-    t.anisotropy=8;t.generateMipmaps=true;t.unpackAlignment=1;t.needsUpdate=true;
+    t.anisotropy=layerAnisotropy();t.generateMipmaps=true;t.unpackAlignment=1;t.needsUpdate=true;
     return t;
   };
   return {color:texture(color,THREE.RGBAFormat,THREE.SRGBColorSpace),normal:texture(normal,THREE.RGFormat,THREE.NoColorSpace)};

@@ -10,7 +10,7 @@ import {holdScene,openScene} from './act1/scenes.mjs';
 import {loadKit,openKit} from './act1/kit.mjs';
 import {createFacing} from './act1/facing.mjs';
 import {createFields} from './act1/crops.mjs';
-import {createGround,loadGroundArt,sculptRock} from './ground.mjs';
+import {createGround,loadGroundArt,sculptRock,updateGroundFilter} from './ground.mjs';
 import {createCover,far,loadModels} from './cover.mjs';
 import {wind} from './foliage.mjs';
 import {createArtSet} from './props.mjs';
@@ -97,7 +97,7 @@ export async function openRebirth(packet){
     chapter?createChapter({...chapter,traits},{packet,look,ground,props,stone,assets:chapterAssets}):
     holdScene(scene,{packet,props,look,ground,land,falls,kit,wind:own?.wind??1});
   if(opening)writeLoops();
-  const spans=kit&&!chapter&&createSpans(packet,ground,kit.binder); // chapters draw their own bridges
+  const spans=kit&&!chapter?createSpans(packet,ground,kit.binder):null; // chapters draw their own bridges
   const air=createAir(look,{leaves:traits?.leaves??true});
   const hollow=!!chapter?.palette.some(mood=>mood.closed);
   let wood=null;
@@ -171,6 +171,16 @@ export async function openRebirth(packet){
       textures:stone?[...ground.textures,...stone.textures]:ground.textures,
     },
     sky:world=>createRebirthSky(world,art,look,hollow),
+    prepareScenery(visible){
+      // The tactical camera can hide whole batches until the first aim.
+      // Lend one mesh per dormant material for linking, without reparenting.
+      const seen=new Set(visible.children.map(o=>o.material));
+      for(const part of [cover,forest,kit])part?.group.traverse(o=>{
+        if(!o.isMesh||seen.has(o.material))return;
+        seen.add(o.material);
+        visible.children.push(o);
+      });
+    },
     dispose(){
       pass?.dispose();hero?.dispose();vista?.dispose();stone?.dispose();
       cover?.dispose();air.dispose();facing?.dispose();sowing?.dispose();falls?.dispose();spans?.dispose();props.dispose();kit?.dispose();tavern?.dispose?.();
@@ -245,6 +255,7 @@ export async function openRebirth(packet){
           return look.key(arrival).toArray();
         },
         render(draw,camera,{sun,time=0,clock=time,spirit=false,above=null,lamps:burning=[]}){
+          updateGroundFilter(renderer,ground.uniforms);
           setFrost(traits?.frost);setShore(pass?.ctx?.shore);wind.rbWind.value.z=humanClock.hmTime.value=time;if(own)wind.rbWind.value.w=rebirth.breeze*(pass?.stir?.()??1);tavern?.update(time,camera.position);
           cover?.update(camera);forest?.update?.(camera);air.update(camera);hero?.update(clock,camera,above);pass?.view?.(clock,camera,above);vista?.update(clock,camera,pass?.air());
           environment.blend(Math.max(0,night));
