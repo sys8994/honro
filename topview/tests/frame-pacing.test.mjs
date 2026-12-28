@@ -45,13 +45,23 @@ test('touch, drag and key input wake immediately, visibility clears pending time
   globalThis.window=globalThis.document={addEventListener(type,handler){events[type]=handler;}};
   try{
     const {FramePacer}=await import('../src/frame-pacing.mjs?events');
-    for(const event of ['pointerdown','pointermove','keydown','visibilitychange']){
+    for(const event of ['pointerdown','pointermove','keydown','visibilitychange','resize','change']){
       const p=new FramePacer({fps:30,idle:true});
       for(let t=0;t<=3000;t+=10)if(p.due(t,true))p.presented(t);
       assert.equal(p.due(3001,true),false);
       events[event]();
       assert.equal(p.due(3002,true),true);
       assert.ok(!p.sleeping);
+      p.presented(3002);
+      assert.equal(p.holdMenu(3003,true),false);
+      assert.ok(p.holdMenu(3503,true));
+      events[event]();
+      assert.equal(p.holdMenu(3504,true),false);
+      assert.ok(p.due(3504,false));
+      assert.equal(p.holdMenu(4005,false),false);
+      p.settings.idle=false;
+      assert.equal(p.holdMenu(4505,true),false);
+      assert.equal(p.holdMenu(5505,true),false);
     }
   }finally{delete globalThis.window;delete globalThis.document;}
 });

@@ -6,7 +6,7 @@ export {frameOptions} from './graphics-settings.mjs';
 let input=0,visibility=0;
 if(typeof window!=='undefined'&&typeof document!=='undefined'){
   const wake=()=>{input++;};
-  for(const type of ['pointerdown','pointermove','pointerup','pointercancel','wheel','keydown','keyup'])
+  for(const type of ['pointerdown','pointermove','pointerup','pointercancel','wheel','keydown','keyup','resize','change'])
     window.addEventListener(type,wake,{capture:true,passive:true});
   document.addEventListener('visibilitychange',()=>{visibility++;});
 }
@@ -21,9 +21,18 @@ export class FramePacer {
     this.effects=this.visible=this.overlay=this.passive=0;
     this.period=0;
     this.sleeping=false;
+    this.held=false;
+    this.menuSince=undefined;
     this.coast=false;
     this.visibility=visibility;
     this.input=input;
+  }
+  // A paused battle has a zero-delta clock. Let the overlay settle, then
+  // retain the composited canvas until the menu, viewport or input changes.
+  holdMenu(now,paused){
+    if(!paused||!this.settings.idle||this.input!==input||this.visibility!==visibility)this.menuSince=undefined;
+    this.held=!!(paused&&this.settings.idle&&now-(this.menuSince??=now)>=500);
+    return this.held;
   }
   due(now,quiet,ceiling=0,force=false){
     if(this.visibility!==visibility||now<this.last||now-this.last>250)this.reset();

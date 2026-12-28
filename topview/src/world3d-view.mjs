@@ -1687,9 +1687,15 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(!this.artilleryView)this.restoreTacticalCamera();
       const pacer=this.pacer;
       const scheduled=frameAt!==undefined&&app?.scene===this&&slot.state==='active'&&!app.sceneEntry;
+      const menu=scheduled&&paused&&!dt&&!charging&&sameReview&&!app.dialogue&&!app.done&&
+        !this.cutscene&&!this.storyFrame&&!this.artilleryTransition&&!this.pendingLaunch&&
+        !this.actors3d.pending.size&&!this.fieldBatch&&app.modal?.classList.contains('open')&&
+        (app.modalKind==='pause-dialog'||app.modalKind==='settings-dialog'||app.modalKind==='settings-help');
+      const resume=pacer.held;
+      if(pacer.holdMenu(frameAt,menu))return;
       const paced=scheduled&&(pacer.settings.idle||pacer.settings.fps)&&!paused&&!charging&&sameReview;
       const quiet=paced&&quietBattle(this,app,b,now);
-      const submit=pacer.due(frameAt??now,quiet,0,!scheduled||!sameReview||this.selectionChanged);
+      const submit=pacer.due(frameAt??now,quiet,0,resume||!scheduled||!sameReview||this.selectionChanged);
       // Keep HPX, camera ownership and visual reviews on the app clock. Only
       // coalesce passive poses and scenery while the player is thinking.
       this.motionTime??=0;
