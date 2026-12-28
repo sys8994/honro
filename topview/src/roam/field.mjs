@@ -1,8 +1,10 @@
 // GENESIS uses horizontal XY, height Z. The renderer and the journey use Y up.
 import progression from '../../../game/config/progression.json' with {type:'json'};
-import {buildWorldCollision} from '../world3d-collision.mjs';
+import {gently,through} from '../steps.mjs';
+import {worldCollisionSteps} from '../world3d-collision.mjs';
 import {createWorldCombat} from '../world3d-combat.mjs';
 import {spatialEngine} from '../engine.mjs';
+import {prepareSkillPresentation} from '../skill-presentation.mjs';
 import {groundProjection} from '../space.mjs';
 import {terrainSpace} from '../terrain.mjs';
 import {height,road,radius,obstacles,objects,decks,waterLevel} from './land.mjs';
@@ -15,12 +17,13 @@ await import('../../../shared/runtime/world.js');
 await import('../../../shared/runtime/contribution-xp.js');
 await import('../../../shared/runtime/progression.js');
 export const C=globalThis.HONRO_CORE;
+prepareSkillPresentation(globalThis,globalThis.HonroTopview)();
 export const xyz=p=>({x:p.x,y:p.z,z:p.y});
 export const scenePoint=p=>({x:p.x,y:p.z,z:p.y});
 
 // Use exactly the visible field's diagonal in every cell. Batches share the
 // same contact surface across material boundaries, including the stream bed.
-function fieldPacket(){
+function* fieldPacket(){
   const n=radius,surfaces=[],grid={origin:[-n,-n],width:2*n,height:2*n,cellMeters:1};
   function face(id,kind,material,landable=true,surfaceId=id){
     const entry={id,kind,surfaceId,material,landable,level:0,points:[]};
@@ -29,6 +32,7 @@ function fieldPacket(){
   const floors=Object.fromEntries(['grass','path','rock','mud','wetRock'].map(m=>[m,face('field-'+m,'ground',m,true,'field')]));
   const water=face('stream','water','wetRock',false);
   for(let j=-n;j<n;j++)for(let i=-n;i<n;i++){
+    if(i===-n)yield;
     const a=height(i,j),b=height(i+1,j),c=height(i,j+1),d=height(i+1,j+1);
     const low=Math.min(a,b,c,d),rise=Math.max(a,b,c,d)-low;
     const p=low<0?floors.mud:low<.18?floors.wetRock:rise>.68?floors.rock:road(i,j)<1.35?floors.path:floors.grass;
@@ -60,13 +64,16 @@ function fieldPacket(){
   return {bounds:[-n,-n,n,n],cte,metersPerCell:1,placements:[],collision:{version:1,surfaces}};
 }
 let cached;
-export function field(){
-  if(cached)return cached;
-  const packet=fieldPacket();
-  const collision=buildWorldCollision(packet,0,{immutable:true});
+function* fieldSteps(){
+  const packet=yield* fieldPacket();
+  const collision=yield* worldCollisionSteps(packet,0,{immutable:true});
   const map={...packet.cte.grid,cell:C.COMBAT_UNITS_PER_METER,tileWidth:64,tileHeight:44,
     objects:[],blockedWater:[],terrain:[],anchors:{},meta:{cte:true}};
   const world=createWorldCombat(map,packet,collision),space=terrainSpace(map,world);
   const Engine=spatialEngine(C,space,groundProjection(map.cell,64,44),world);
   return cached={world,space,Engine,projection:groundProjection(map.cell,64,44)};
 }
+
+// The browser yields to loading frames. Headless replays finish the same work synchronously.
+export const warmField=()=>cached??gently(fieldSteps());
+export const field=()=>cached??through(fieldSteps());

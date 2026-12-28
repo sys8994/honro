@@ -5,9 +5,9 @@ import {height,road,inside,waterLevel,rites} from './land.mjs';
 import {chapters,secrets} from './tale.mjs';
 import {relics} from './game.mjs';
 
-import {spells} from './combat.mjs';
+import {spells,passives} from './combat.mjs';
 import {C} from './field.mjs';
-import {hudLayout,hudStatus} from '../desktop-hud.mjs';
+import {hudLayout,hudStatus,aimInstruments,windDial} from '../desktop-hud.mjs';
 export const $=id=>document.getElementById(id);
 export const button=(op,text,cls='',disabled=false)=>`<button data-op="${op}" class="${cls}" ${disabled?'disabled':''}>${text}</button>`;
 const portrait=i=>new URL('../../../shared/assets/portraits/approved-v1/'+['seoro','damheo','hwigyeom','sodan'][i]+'.webp',import.meta.url).href;
@@ -24,7 +24,12 @@ globalThis.HonroProfileStore??={controlScale:(_key,n)=>n};
 globalThis.HonroTopview.showLock??=()=>{};
 const app={ui1:ui,modal:$('panel'),profile:{settings:{desktopHud:1,touchHud:1}},
   scene:{canvas:$('valley'),controlStyle:()=>'direct',uiBlocked:()=>false,directView:()=>!app.overview,
-    directOverview:()=>app.overview,canEscapeAim:()=>!!document.pointerLockElement,canResumeLock:()=>false,
+    directOverview:()=>app.overview,aimMode:()=>app.scene.artilleryVisible,
+    directionProjection(){return this;},
+    forward(x,y){
+      const m=this.matrix;
+      return {x:m[0]*x+m[8]*y,y:-m[1]*x-m[9]*y};
+    },canEscapeAim:()=>!!document.pointerLockElement,canResumeLock:()=>false,
     leftPress:()=>app.overview?null:app.locked?'charge':'lock'},
   nextHero:()=>app.count>1,canInput:()=>app.engine.canAct(),spaceJumps:()=>true,
   chargeInputValid:()=>true,chargeReady:()=>true,hudSkillPower:()=>app.power};
@@ -41,7 +46,7 @@ function meter(id,value,max,label){
 function deck(g,camera){
   const {s,fight:f}=g,{b,e,u,skill}=f;
   Object.assign(app,{engine:e,charging:s.aim,selected:skill.id,count:g.count,locked:g.locked,tvFirstPerson:g.firstPerson,
-    overview:!!g.overview,power:f.power});
+    overview:!!g.overview,power:f.power,fieldAction:f.flightAction()});
   const chips=s.team.slice(0,g.count).map((h,i)=>`<button data-op="hero${i}" class="player-chip" aria-pressed="${s.active===i}" ${h.hp<=0?'disabled':''} style="--ui-party-hp:${100*h.hp/h.max}%"><img class="portrait" alt="" src="${portrait(i)}"><span><strong>${heroes[i].name}</strong></span></button>`);
   html('hero-switches',chips.join(''));
   html('combat-skills',u.loadout.map((id,i)=>{
@@ -52,7 +57,7 @@ function deck(g,camera){
   $('move-label').textContent=s.aim?'충전':'이동';
   if(s.aim)meter('move',s.charge,1,Math.round(s.charge*100)+'%');
   else meter('move',u.moveLeft,u.maxMove,s.p.speed.toFixed(1)+' m/s');
-  const status=[f.stance?.label,u.search?'수색':'',u.shield?'수비 '+u.shield:'',u.bound?'속박':'',u.stun?'기절':''].filter(Boolean).join(' · ');
+  const status=[f.stance?.label,u.search?'수색':'',u.retreat?'이탈보':'',u.meleeFollow==='ready'?'연격':'',u.shield?'수비 '+u.shield:'',u.bound?'속박':'',u.stun?'기절':''].filter(Boolean).join(' · ');
   html('combat-status',status?`<span class="status-trigger" data-passive>${status}</span>`:'');
   const d=ui.hud;
   d.turn.dataset.side=g.threatened?'enemy':'player';
@@ -62,15 +67,15 @@ function deck(g,camera){
   d.search.setAttribute('aria-pressed',!!u.search);
   d.eye.setAttribute('aria-pressed',!!g.firstPerson);
   d.fire.classList.toggle('charging',s.aim);
+  d.fire.querySelector('span').textContent=s.aim?Math.round(s.charge*100)+'%':app.fieldAction||'발사';
   d.fire.querySelector('.charge-live').setAttribute('stroke-dasharray',s.charge*100+' 100');
   d.fire.querySelector('.charge-history').setAttribute('stroke-dashoffset',-(u.lastPower??0)*100);
-  d.reset.hidden=!g.overview;
-  d.sight.hidden=!g.raised||!f.elevation;
-  d.wind.hidden=true;
+  Object.assign(app.scene,{pred:f.prediction,artilleryVisible:g.raised&&!!f.elevation,matrix:camera.matrixWorldInverse.elements});
+  aimInstruments(app,{aiming:g.raised});
+  if(!d.wind.hidden)windDial(app,u);
   ui.aim3d.angle.textContent=Math.round(f.elevation?.angle??0)+'°';
   d.projectAim({xyzPreview:f.preview,aimHudCamera:()=>camera.matrixWorldInverse.elements});
   hudStatus(app,ui,u,{on:true});
-  ui.battle.toggleAttribute('data-poor-aim',!!f.prediction?.insufficientFocus);
 }
 let mini;
 function minimap(g){
@@ -184,7 +189,8 @@ export function folio(g){
     const u=s.team[i];
     const kit=u.loadout.map((id,j)=>`<div class="pair"><span>${j+1} · ${C.SKILLS[id].name}　${u.ranks[id]}성</span>${button('train-'+id+'-'+i,'수련','',u.ranks[id]>=8||!s.points)}</div>`).join('');
     const skills=spells[i].map(k=>`<div class="art-row">${icon(k.id)}<div><h3>${k.name} · 기력 ${Number(g.fight.e.manaCost(k,g.fight.party[i],0).toFixed(1))}</h3><p>${k.desc}</p>${u.loadout.includes(k.id)?'<small>장전 중</small>':[1,2,3].map(slot=>button('change-'+k.id+'-'+slot+'-'+i,(slot+1)+'번')).join('')}</div></div>`).join('');
-    return `<div class="record"><h3>${h.name}</h3>${kit}<details id="art${i}"><summary>기술 교체 · ${spells[i].length}종</summary>${skills}</details></div>`;
+    const traits=passives[i].map(k=>`<div class="art-row">${icon(k.id)}<div><h3>${k.name} · ${u.ranks[k.id]}성</h3><p>${k.desc}</p>${button('train-'+k.id+'-'+i,'수련','',u.ranks[k.id]>=8||!s.points)}</div></div>`).join('');
+    return `<div class="record"><h3>${h.name}</h3>${kit}<details id="art${i}"><summary>기술 교체 · ${spells[i].length}종</summary>${skills}</details><details id="passive${i}"><summary>지속 기술 · ${passives[i].length}종</summary>${traits}</details></div>`;
   }).join('');
 
   const items=s.items.map(i=>`<div class="record"><div class="pair"><h3>${relics[i][0]}</h3>${button('equip'+i,s.gear===i?'착용 중':'착용',s.gear===i?'chosen':'')}</div><p>${relics[i][1]}</p></div>`).join('');

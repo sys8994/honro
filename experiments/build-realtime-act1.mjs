@@ -25,7 +25,7 @@ const source=await readFile(join(root,'experiments/realtime-act1.html'),'utf8');
 await writeFile(join(work,'index.html'),source.replaceAll('../topview/','./topview/').replaceAll('../shared/','./shared/').replaceAll('../game/','./game/'));
 await writeFile(join(work,'PLAY.txt'),[
   '혼로 · 연목의 밤  |  실시간 1막 독립판',
-  '압축을 모두 푼 뒤 이 폴더에서 Node.js 20 이상으로 실행하세요.',
+  '압축을 모두 푼 뒤 이 폴더에서 Node.js 22 이상으로 실행하세요.',
   'node experiments/serve-act1.mjs',
   '브라우저에서 http://127.0.0.1:8316/ 을 여세요. 게임을 마치면 터미널에서 Ctrl+C로 닫습니다.',
   'WebGL 2와 하드웨어 가속이 필요합니다. index.html을 파일로 열면 모듈과 그림이 차단됩니다.',

@@ -176,3 +176,73 @@ test('loss of a ritual caster leaves a path through the falls and the final thre
   g.tick();assert.equal(s.team[3].hp,s.team[3].max);
   g.swap(3,true);g.use();assert.equal(s.progress,10);
 });
+test('3D technique text, the twenty passive ranks and the archer retreat survive training',()=>{
+  const {g,s,storage}=fixture(),f=g.fight;
+  s.enemies=[];s.points=20;
+  assert.equal(C.SKILLS.A09.name,'월벽시');
+  for(const [i,prefix] of ['A','M','S','O'].entries()){
+    for(let n=1;n<=5;n++){
+      const id=prefix+'P0'+n;
+      g.train(i,id);assert.equal(C.passiveRank(f.party[i],id),1,id);
+    }
+  }
+  assert.equal(s.points,0);
+  const saved=readSave(storage);
+  assert.equal(saved.team[0].ranks.AP03,1);
+  fire(g,0,36);ticks(g,20);
+  assert.ok(f.u.retreat);assert.ok(f.u.moveLeft<f.u.maxMove);
+  g.skill(1);assert.equal(f.skill.id,'A01');
+  f.command('guard');assert.ok(!f.u.retreat);
+});
+test('파진연격 offers a second strike only on landing',()=>{
+  const {g,s}=fixture(),f=g.fight;
+  s.enemies=[];g.swap(2);g.change(2,2,'S13');fire(g,2,36);
+  assert.ok(f.u.airborne);
+  ticks(g,20);
+  assert.equal(f.u.meleeFollow,'ready');assert.equal(f.skill.id,'S00');
+  g.skill(2);assert.equal(f.skill.id,'S00');
+  fire(g,0,12);ticks(g,35);
+  assert.equal(s.shots,2);assert.ok(!f.u.meleeFollow);assert.ok(f.e.canAct());
+});
+test('midair prompts and the actual follow-up share the active shot',()=>{
+  for(const [i,slot,id,action] of [[1,2,'M02','폭발'],[2,1,'S04','급강하']]){
+    const {g,s}=fixture(),f=g.fight;
+    s.enemies=[];g.swap(i);g.change(i,slot,id);
+    fire(g,slot,36);ticks(g,3);
+    assert.equal(f.flightAction(),action);
+    assert.equal(f.b.phase,'aim');
+    if(i===1)g.focus();else g.use();
+    assert.ok(!s.aim);assert.ok(!f.flightAction());
+    ticks(g,7);
+    if(i===1)assert.ok(f.b.projectiles.some(p=>p.mode==='frostChip'));
+    else assert.ok(!f.u.airborne);
+    assert.equal(s.shots,1);
+  }
+});
+test('축지진목 connects two actual impacts and deposits the traveller on the other HPX floor',()=>{
+  const {g,s}=fixture(),f=g.fight;
+  s.enemies=[];s.xp=6000;g.swap(1);f.stats();g.heal();ticks(g,4);
+  fire(g,3,36);ticks(g,60);
+  s.p.yaw=2.6;fire(g,3,28);ticks(g,60);
+  const [from,to]=f.b.stakes.map(stake=>stake.xyz);
+  assert.ok(Math.hypot(from.x-to.x,from.y-to.y)>8);
+  f.e.worldBodies.place(f.u,from,true,true);ticks(g,2);
+  assert.equal(g.prompt()?.key,'gate');g.use();ticks(g,4);
+  assert.ok(s.p.grounded);
+  assert.ok(Math.hypot(s.p.x-to.x,s.p.z-to.y)<.1);
+  assert.equal(f.e.gateResolution().ok,false);
+});
+test('a pre-HPX valley save keeps its journey and rebuilds the native actors',()=>{
+  const {g,s,storage}=fixture(6);
+  s.rounds=[{...s.p,acc:{x:0,y:-9.8,z:0}}];s.quest.started=true;s.xp=128;
+  for(const hero of s.team){
+    delete hero.ranks;delete hero.slot;delete hero.loadout;
+  }
+  storage.setItem(SAVE,JSON.stringify(s));
+  const restored=new Journey({storage,record:readSave(storage)});
+  ticks(restored,6);
+  assert.equal(restored.s.progress,6);assert.equal(restored.s.xp,128);
+  assert.equal(restored.s.quest.started,true);assert.ok(restored.fight.u.hpx);
+  assert.equal(restored.fight.skill.id,'A01');assert.equal(restored.s.rounds,undefined);
+  restored.save();assert.ok(readSave(storage).combat);
+});

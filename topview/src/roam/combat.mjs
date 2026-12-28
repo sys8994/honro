@@ -7,6 +7,7 @@ import {strike} from './events.mjs';
 const classes=['archer','mage','knight','occultist'];
 const initial=[['A01','A02','A05','A04'],['M01','M11','M02','M09'],['S00','S01','S05','S09'],['O01','O02','O04','O12']];
 export const spells=classes.map(cls=>Object.values(C.SKILLS).filter(s=>s.cls===cls&&!s.enemyOnly&&!s.passive));
+export const passives=classes.map(cls=>Object.values(C.SKILLS).filter(s=>s.cls===cls&&s.passive));
 const BEAT=8,rad=Math.PI/180;
 const profile=kind=>({stag_lord:'stag',possessed:'human'})[kind]??kind;
 const ready=u=>({owner:u.id,state:'ready'});
@@ -37,6 +38,7 @@ function roster(s,world){
     h.loadout??=[...initial[i]];
     h.slot??=0;
     h.ranks??=Object.fromEntries(spells[i].map(k=>[k.id,1+h.training]));
+    for(const skill of passives[i])h.ranks[skill.id]??=0;
     const u=C.makeUnit(cls,0,0,0,{id:'p-'+cls,loadout:h.loadout});
     if(i!==s.active)u.eaterCapturedBy='bench';
     return at(world,u,s.p);
@@ -57,6 +59,9 @@ export class FieldBattle {
       enemyTurn:{version:1,groups:[{members:[],solo:false}],cursor:0,actions:[ready(basis[s.active])],next:0,completed:[],review:0},
       nextBeat:s.time+BEAT
     });
+    // The field supplies terrain and opponents. Skirmish rules preserve costs,
+    // conditions and post-cast movement without a campaign turn queue.
+    b.mode='skirmish';
     this.party=basis.map(h=>b.units.find(u=>u.id===h.id));
     this.stats(!record);
     for(const u of this.party)if(u.eaterCapturedBy==='bench')delete u.eaterCapturedBy;
@@ -148,6 +153,7 @@ export class FieldBattle {
     const {b,e,u}=this,to=this.party[i];
     if(!force&&(u.meleeAction||u.airborne||u.enthrall||u.carriedBy))return false;
     if(u.search)delete u.search;
+    delete u.retreat;delete u.meleeFollow;delete u.meleeFollowOrigin;
     if(u===to)return true;
     const turn=b.enemyTurn;
     const a=turn.actions.find(a=>a.owner===u.id&&!a.trail);
@@ -166,7 +172,7 @@ export class FieldBattle {
     return this.elevation?.angle;
   }
   select(i){
-    if(this.u.search||this.u.retreat||!this.h.loadout[i])return;
+    if(this.u.search||this.u.retreat||!this.h.loadout[i]||!this.e.skillAllowed(C.SKILLS[this.h.loadout[i]],this.u))return;
     this.g.cancel();this.h.slot=i;
     this.angle();
     this.g.fx('swap',this.g.s.p,this.g.s.active);
@@ -180,6 +186,7 @@ export class FieldBattle {
   command(name){
     const {e,b,g,u}=this,s=g.s;
     if(!e.canAct()||s.aim||s.cool>0)return;
+    if(u.retreat&&name==='guard'){delete u.retreat;return;}
     if(name==='stance'){
       e.stance.toggle(u);
       this.angle();
@@ -207,19 +214,27 @@ export class FieldBattle {
     }
     b.active=u.id;
   }
-  followup(){
+  flightAction(perform=false){
     const {b,e,u}=this;
     const p=b.projectiles.find(p=>p.owner===u.id&&
       (p.mode==='gourdIce'&&!p.secondary||p.mode==='warriorDive'&&!p.dived||p.skill==='A09'&&!p.worldArc));
     if(!p)return false;
     const {phase,shot,volley}=b;b.phase='flight';b.shot=p.shot;
     b.volley=b.enemyTurn.actions.find(a=>a.shot===p.shot)?.volley;
-    try{return e.detonateIceGourd()||e.manualDive()||e.turnArrow();}
+    try{
+      if(perform)return e.detonateIceGourd()||e.manualDive()||e.turnArrow();
+      if(e.iceGourdReady())return '폭발';
+      if(e.canDive())return '급강하';
+      if(e.canTurnArrow())return '선회';
+      return false;
+    }
     finally{Object.assign(b,{phase,shot,volley});}
   }
+  followup(){return this.flightAction(true);}
   focus(){
     const {g,u,e,skill}=this,s=g.s;
     if(s.aim||this.followup())return;
+    if(u.retreat)return g.note('이탈보 · F로 종료');
     if(u.search)return g.note('R · 수색을 마친 뒤 발사');
     if(s.cool>0||!e.canAct()||!e.grounded(u))return;
     if(!e.canFireSkill(u,skill,0))return g.note(e.cooldownLeft(u,skill.id)>0?'기술 회복 중':'기력이 모자란다');
@@ -244,7 +259,7 @@ export class FieldBattle {
     delete b.summonTurn;delete b.volley;
     b.enemyTurn.actions=[];b.phase='aim';b.active=u.id;
     for(const v of b.units){
-      delete v.meleeAction;delete v.beastAction;delete v.search;delete v.retreat;v.acted=false;
+      delete v.meleeAction;delete v.meleeFollow;delete v.meleeFollowOrigin;delete v.beastAction;delete v.search;delete v.retreat;v.acted=false;
       e.worldBodies.cancelMotion(v);e.stance.clear(v);
     }
     if(relocate){
@@ -270,10 +285,18 @@ export class FieldBattle {
       }
       if(!u||a.state==='ready'||a.volley||u.meleeAction||u.beastAction||u.airborne||u.recover>g.s.time)continue;
       if(a.state==='flight'&&alive(u))e.completeActor(u);
+      if(u.retreat)u.retreatUntil=g.s.time+1.2;
+      if(u.meleeFollow==='landing'&&alive(u)&&u===this.u){
+        u.meleeFollow='ready';u.followUntil=g.s.time+2.5;
+        this.h.slot=0;g.note('파진연격 · 근접 검술로 이어 베기');
+        e.skillSound('follow',u.id,'S13',a.shot);
+      }else if(u.meleeFollow){
+        delete u.meleeFollow;delete u.meleeFollowOrigin;
+      }
       if(flying)t.actions.push({...a,trail:true});
       t.actions.splice(t.actions.indexOf(a),1);
       t.actions.unshift(ready(u));
-      delete u.retreat;u.acted=false;u.moveLeft=u.maxMove;
+      u.acted=false;if(!u.retreat)u.moveLeft=u.maxMove;
     }
     t.completed.length=0;
   }
@@ -346,11 +369,17 @@ export class FieldBattle {
       s.charge=e.chargePower(u,skill,s.chargeTime*.78);
     }
     if(u.search&&s.time>=u.searchUntil){e.finishAction(true,u);delete u.search;}
+    if(u.retreat&&(s.time>u.retreatUntil||u.moveLeft<=0))delete u.retreat;
+    if(u.meleeFollow==='ready'&&!s.aim&&(s.time>u.followUntil||x||z)){
+      delete u.meleeFollow;delete u.meleeFollowOrigin;
+    }
     const moving=(x||z)&&!s.aim&&!u.airborne&&!u.meleeAction&&!(u.stun>0);
     s.idle=moving||!p.grounded?0:(s.idle||0)+dt;
     if(moving){
       e.stance.leaveAim(u);p.face=p.yaw+Math.atan2(x,z);
-      u.walkSpeed=u.fieldSpeed*(sprint?2.3:1.4);u.moveLeft=u.maxMove;
+      const search=u.search?e.movementCapacity(u)/u.maxMove:1;
+      u.walkSpeed=u.fieldSpeed*(sprint?2.3:1.4)*search;
+      if(!u.retreat)u.moveLeft=e.movementCapacity(u);
       e.walkVector(u,Math.sin(p.face),-Math.cos(p.face),dt,undefined,true,true);
     }
     this.angle();

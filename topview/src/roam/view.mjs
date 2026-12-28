@@ -50,7 +50,9 @@ function cameraRig(camera){
     const speaker=g.line&&people.find(u=>u.name===g.line[0]);
     talk+=((speaker?1:0)-talk)*k;
     const a=vec().copy(p);a.y+=1.42;
-    let yaw=p.yaw,angle=tilt*(1-zoom)-(g.fight.elevation?.angle*Math.PI/180||p.pitch)*zoom;
+    const degrees=g.fight.elevation?.angle;
+    const elevation=Number.isFinite(degrees)?degrees*Math.PI/180:p.pitch;
+    let yaw=p.yaw,angle=tilt*(1-zoom)-elevation*zoom;
     let arm=range+(3.05-range)*zoom;
     let side=.34+zoom*.46;
     if(title){yaw=-.25+Math.sin(time*.068)*.09;angle=.095;arm=5.6;side=-2.1;}

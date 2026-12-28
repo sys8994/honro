@@ -1,3 +1,4 @@
+import {warmField} from './field.mjs';
 import {world} from './view.mjs';
 import {Journey,readSave} from './game.mjs';
 import {STEP} from './contact.mjs';
@@ -332,6 +333,7 @@ function frame(now){
   }
   requestAnimationFrame(frame);
 }
+await warmField();
 g=new Journey({emit});
 const record=readSave(storage);
 const first=record?new Journey({record}):g;

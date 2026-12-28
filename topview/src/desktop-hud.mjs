@@ -1,3 +1,4 @@
+import {bowPlane} from './body.mjs';
 import {mountAimInstrument} from './aim-instrument.mjs';
 
 // The same nodes own selection, quest feedback, meters and pointer gestures
@@ -97,6 +98,25 @@ export function applyHudScale(app,key=app.ui1?.desktop?'desktopHud':'touchHud',v
   app.scene.actingMarkerCover=null;
 }
 
+export function windDial(app,u){
+  const G=globalThis,product=G.HonroTopview;
+  const hud=app.ui1?.hud,scene=app.scene,e=app.engine;
+  if(!u||hud&&(app.dialogue||app.done||!app.canInput()||e.noncombatWalk()||scene.directView()||scene.aimMode()))return;
+  const dial=hud?.wind??document.querySelector('.tv-wind');if(!dial)return;
+  const sk=G.HONRO_CORE.SKILLS[app.selected]||G.HONRO_CORE.SKILLS.A01;
+  const muzzle=e.projectileOrigin(u,sk,u.angle,app.charging?app.power:u.lastPower);
+  const v=e.forceSample({...muzzle,wind:sk.wind,gravityScale:sk.gravity??1,skill:sk.id,mode:sk.mode});
+  const screen=(scene?.directionProjection?.(u,bowPlane)||product.projection).forward(v.x,v.y);
+  const strength=Math.round(Math.hypot(v.x,v.y));
+  const angle=(Math.atan2(screen.x,-screen.y)*180/Math.PI+360)%360;
+  const label=strength?['북','북동','동','남동','남','남서','서','북서'][Math.round(angle/45)%8]+' '+strength:'잔잔';
+  const sig=label+'|'+Math.round(angle);
+  if(dial.dataset.reading===sig)return;
+  dial.dataset.reading=sig;dial.dataset.calm=String(!strength);
+  dial.style.setProperty('--bearing',angle+'deg');dial.style.setProperty('--reach',Math.min(1,strength/160).toFixed(2));
+  dial.querySelector('small').textContent=label;dial.setAttribute('aria-label','바람 '+label);
+}
+
 export function aimInstruments(app,state){
   const {battle,hud:d}=app.ui1;
   const {scene,engine:e}=app;
@@ -137,10 +157,10 @@ function actionButtons(app,d){
     buttonState(d.aim,aiming?'전술':'포격','Z',aiming?'조준 해제':'조준');
   }
   buttonState(d.eye,app.tvFirstPerson?'어깨':'1인칭','우클릭',app.tvFirstPerson?'어깨너머':'1인칭');
-  const action=e.b.phase==='flight'&&app.flightAction();
+  const action=app.fieldAction||e.b.phase==='flight'&&app.flightAction();
   // E can still follow up while a camera owns the field click.
-  const follow=e.b.phase==='flight'&&app.flightAction(true);
-  const interact=follow&&!globalThis.HonroInteractions.nearest(app);
+  const follow=app.fieldAction||e.b.phase==='flight'&&app.flightAction(true);
+  const interact=follow&&(!!app.fieldAction||!globalThis.HonroInteractions.nearest(app));
   let key='';
   if(charging){
     if(app.chargeInputValid()&&app.chargeReady(app.hudSkillPower(u,app.selected)))
