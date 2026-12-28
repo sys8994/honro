@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import {chapter,form} from '../act2-kit/kit.mjs';
 import {wallrun} from '../landform/town.mjs';
+import {blockwork} from '../landform/landform.mjs';
 const {smooth,clamp,lerp,fbm,round,curve,nearest,polygonDistance}=form;
 
 const wait=(radius,after='hunt',alarm)=>({mission:'wait',trigger:'approach',radius,after,...(alarm&&{alarm})}),keep=(anchor,radius)=>({mission:'defend',anchor,radius});
@@ -15,13 +16,15 @@ const k=chapter({stage:22,title:'옛 장부',size:[146.4,124],origin:[-24,0],pla
   'vault-ledger':wait(15,'hunt','vault'),'vault-ledger-b':wait(15,'hunt','vault'),'vault-guard':keep('desk',9),'vault-guard-b':keep('desk',9),'vault-ghost':wait(14,'hunt','vault'),
   'deep-shade':wait(13,'hunt','deep'),'deep-ledger':wait(13,'hunt','deep')}}});
 k.plan.open=true;
+// What lies under the sky makes no room in the rock below it.
+const {trail,shelf}=k;k.trail=(id,points,o={})=>trail(id,points,{outside:points.every(p=>p[1]<82),...o});k.shelf=(id,at,o=4)=>shelf(id,at,{outside:at[1]<82,...(typeof o==='number'?{r:o}:o)});
 
 // ---- under the rock ----
 // A hall cut out of the granite, its middle carried by four pillars nobody dared to take. The floor falls to the
 // west, where the water that goes into the crack outside comes out again. In the south wall a loft was left standing.
-k.cave('vault',{floor:0,wall:16,run:3.2,rough:1.3,niches:.6,soft:3,margin:2.6,shape:[{line:[[33,93,8],[52,96.6,12.4],[72,96,11.2]]},{line:[[31,96,6],[33,103.4,6.4]]},{line:[[72,96,8],[90,93,7]]},{line:[[76,83,5],[76,92,6]]},{line:[[71,102,3.4],[82,105.4,3],[92,105,5]]},{line:[[92,104,4],[95,96,4]]}],
-  roof:{neck:5.4,hall:8.2,thick:2.6,domes:[[52,99,14,10.6],[33,101,8,8.6],[92,104.6,6,8.4]],skylights:[{at:[50,95],r:3.4,long:1.3},{at:[92.4,104],r:1.7,long:1.5}],open:[{line:[[-24,20,60],[60,20,60],[124,20,60]]},{line:[[30,60,8],[30.2,83,3]]},{line:[[108,86,7],[124,84,9]]}],
-    columns:[[43,92.4,1.05],[43,101.6,1.05],[61.4,92.4,1.05],[61.4,101.6,1.05],[84.6,99.6,1.5]],teeth:0,pillars:0,ribs:.4,material:'limestone-dry'}});
+k.cave('vault',{floor:0,wall:16,run:3.2,rough:1.3,niches:.6,soft:3,margin:2.6,shape:[{line:[[31.4,94,9.4],[52,96.6,12.4],[72,96,11.2]]},{line:[[29.6,97,7.4],[33,103.8,7.6]]},{line:[[72,96,8],[90,93,7]]},{line:[[76,83,5],[76,92,6]]},{line:[[71,102,3.4],[82,105.4,3],[92,105,5]]},{line:[[92,104,4],[95,96,4]]}],
+  roof:{neck:5.4,hall:8.2,thick:2.6,domes:[[52,99,14,10.6],[33,101,8,8.6],[92,104.6,6,8.4]],skylights:[{at:[50,95],r:3.4,long:1.3},{at:[92.4,104],r:1.7,long:1.5}],open:[{line:[[-24,20,60],[60,20,60],[124,20,60]]},{line:[[30,60,8],[30.4,85.6,3.6]]},{line:[[108,86,7],[124,84,9]]}],
+    columns:[[42.6,92.6,1.05],[43,101.6,1.05],[61.4,92.4,1.05],[61.4,101.6,1.05],[84.6,99.6,1.5]],teeth:0,pillars:0,ribs:.4,material:'limestone-dry'}});
 k.grain({broken:0,swell:.4,rib:.6,bed:.2});
 
 // ---- the hill, the quarter, the whale ----
@@ -33,6 +36,13 @@ k.form((x,y,z)=>lerp(land(x,y),Math.min(z,12.6+(fbm(x*.07,y*.07,3,43)-.5)*4),smo
 k.dome({at:[46,75],r:[27,16],yaw:3,rise:7.4,sheets:5,lift:1.3,seed:23}).dome({at:[11,74],r:[17,12.6],yaw:-14,rise:6.2,sheets:4,lift:1.2,seed:29}).dome({at:[92,75.6],r:[14,11],yaw:12,rise:6.2,sheets:4,lift:1.2,seed:31});
 // Its toe comes in under the archive's wall. They built up to it on both sides and left it.
 k.dome({at:[25.8,54.6],r:[5.6,4],yaw:16,rise:2,sheets:2,lift:.7,seed:37}).dome({at:[11,29.6],r:[3.4,2.4],yaw:60,rise:1.6,sheets:2,lift:.6,seed:47}).dome({at:[107.6,31],r:[5,7],yaw:-20,rise:3.6,sheets:3,lift:1,seed:53});
+// Past the crest the rock goes level: whoever stands on it sees over it. Below, the walls were taken out in blocks:
+// wedge by wedge, a bench at a time, and where they stopped the last benches are still there.
+k.field((z,{nx,ny,X,Y,way,cave})=>{for(let j=0,q=0;j<ny;j++)for(let i=0;i<nx;i++,q++){const x=X(i),y=Y(j);if(y>73)z[q]=Math.min(z[q],lerp(20,12.4+(fbm(x*.09,y*.09,3,45)-.5)*3,smooth(y,73,78.5)));}
+  const was=z.slice(),x0=X(0),y0=Y(0),c=X(1)-X(0),at=(x,y)=>{const u=clamp((x-x0)/c,0,nx-1.01),v=clamp((y-y0)/c,0,ny-1.01),a=u|0,b=v|0,f=u-a,g=v-b,q=b*nx+a;return lerp(lerp(was[q],was[q+1],f),lerp(was[q+nx],was[q+nx+1],f),g);};
+  const cut=blockwork(at,{rise:1.35,size:[3.4,2.3],yaw:7,settle:.42,cleft:.2,tilt:.03,seed:223,soft:.45});
+  for(let j=0,q=0;j<ny;j++)for(let i=0;i<nx;i++,q++){const x=X(i),y=Y(j),w=y>80&&x>24&&cave[q]<7?smooth(way[q],.7,2)*smooth(y,81,84)*smooth(Math.hypot(x-34,(y-104.6)*1.2),3.6,6)*(x<40&&y<92?0:1):0;if(w>.01)z[q]=lerp(z[q],cut(x,y,z[q]),w);}
+return z;});
 k.erode({where:(x,y)=>Math.max(1-smooth(y,12,24),smooth(x,-6,-13))*(x>16&&x<88&&y>9?0:1),deep:2.4,force:1.1,beds:{thick:2,hard:.3}});
 
 k.shelf('yard',[50,44,YARD],{shape:[{line:[[31,46,8.2],[79,46,8.2]]}],lip:1.4,exact:true}).touch((x,y,z)=>Math.abs(x-56)<2.8&&y>31.2&&y<37?Math.min(z,HIGH-.5-Math.max(0,y-31.8)*.58):z).shelf('terrace',[56,25,HIGH],{shape:[{line:[[27,24,9],[77,23.6,8.4]]}],lip:1.4,exact:true});
@@ -63,6 +73,8 @@ k.trail('crack',[[29.6,62.4,2.8],[30.2,66.2,1.9],[31.2,71,1.8],[29.8,75.4,.8],[2
 k.shelf('slab-head',[8.9,57,5],{r:1.9,exact:true,lip:.8});
 k.bridge('road-slab',[7,48.8,5.75],[-1.2,49.2,5.65],{style:'granite',width:2.8}).bridge('paper-slab',[6,40.4,6.2],[-1.8,40.6,6.05],{style:'cave-slab',width:1.7}).bridge('ditch-slab',[8.8,57.8,5],[8.2,65,5.6],{style:'cave-slab',width:1.7});
 k.trail('aisle',[[34,95,0],[52,97,0],[72,96,0]],{half:2.6}).trail('haul',[[74,95,0],[90,93,.2],[101,89,.9],[109,86,1.6]],{half:2.2,shoulder:1.4});
+// Two benches along the north wall, faced with dressed stone: paper was not to stand on the floor.
+k.shelf('bench-w',[52,89,1.2],{half:[6.2,1.5],exact:true,lip:.7}).shelf('bench-e',[67.4,89.2,1.2],{half:[3.4,1.5],exact:true,lip:.7}).trail('bench-ramp',[[41,93.6,0],[43,90.4,.6],[46.4,89.6,1.2]],{half:.9,shoulder:.6}).trail('bench-ramp-e',[[72.6,92,0],[73,90,.5],[70,89.4,1.2]],{half:.9,shoulder:.6});
 // The loft, and the low way round by the copyist's cell.
 k.shelf('loft',[64.4,106.2,2.1],{half:[6.4,1.7],exact:true,lip:.6}).trail('loft-ramp',[[50.6,103.4,0],[54,106.2,.9],[58.4,106.3,2.1]],{half:1,shoulder:.7});
 k.trail('low-way',[[72.6,99,0],[76.4,103.4,-.5],[84,105.6,-1.1],[91.6,104.6,-1.3]],{half:1.1,shoulder:1}).shelf('cell',[92.4,104.4,-1.3],{r:3.2,lip:1}).trail('cell-up',[[93.6,102.4,-1.3],[95.4,97.6,-.3],[95,92.6,.4]],{half:1.1,shoulder:1});
@@ -128,14 +140,16 @@ for(const [i,[x,y,a,s]] of [[104.4,66.2,'a',1],[107.4,67.2,'b',.95],[110.4,68.2,
 P('bamboo-lodged','act4-bamboo-lodged',[104.4,75],{yaw:20});P('bamboo-board','act2-baduk',[107.6,70.6]);P('bamboo-lamp','act3-paper-lamp',[104.2,69]);
 
 // ---- the store ----
-for(const [i,[x,y]] of [[38,90.6],[41,90.4],[47,89.6],[50.4,89.2],[53.8,89.2],[57,89.6],[66,90],[69,90.2]].entries())k.prop('stack-'+i,i%4===3?'act3-bookshelf-b':'act3-bookshelf',[x,y],{pad:false,airborne:true,floor:true,z:0});
-for(const [i,[x,y,yaw]] of [[37.6,99.6,176],[47.4,101.6,184],[66.4,100.6,180],[69.4,101,172]].entries())k.prop('stack-s'+i,i%2?'act3-bookshelf-b':'act3-bookshelf',[x,y],{yaw});
+for(const [i,[x,y,z]] of [[38,90.8,0],[47.2,88.6,1.2],[50,88.5,1.2],[52.8,88.5,1.2],[56,88.6,1.2],[65.6,88.7,1.2],[68.2,88.7,1.2]].entries())k.prop('stack-'+i,i%3===2?'act3-bookshelf-b':'act3-bookshelf',[x,y],{pad:false,airborne:true,floor:true,z});
+for(const [i,[x,y]] of [[49,90.9],[55.2,90.9],[67.4,91.1]].entries())k.work('bench-stone-'+i,[x,y],1.2-1.9,{stone:['act3-revet-low']},{face:[x,120],floor:true,part:'bank'});
+for(const [i,[x,y,yaw]] of [[37.6,99.6,176],[48.6,100.8,184],[66.4,100.6,180],[69.4,101,172]].entries())k.prop('stack-s'+i,i%2?'act3-bookshelf-b':'act3-bookshelf',[x,y],{yaw});
 for(const [i,x] of [61,64.2,67.4].entries())k.prop('loft-'+i,i===1?'act3-bookshelf-b':'act3-bookshelf',[x,107.2]);
-k.prop('stack-fallen','act3-bookshelf-fallen',[64.6,97.6],{yaw:62}).prop('stack-fallen-b','act3-bookshelf-fallen',[36.4,102],{yaw:-28});
-k.prop('desk','act3-desk',[50,94.6],{face:[50,104]}).prop('tags-below','act3-tag-rack',[31.6,92],{face:[36,98]}).prop('goods-below','act3-goods-b',[84,90.4],{yaw:20}).prop('goods-below-b','act3-goods-a',[90,97],{yaw:70}).prop('cart-below','act3-load-cart',[98.4,93.6],{yaw:24});
-k.prop('cell-desk','act3-desk',[93.8,105.6],{yaw:200}).prop('cell-shelf','act3-bookshelf-b',[90.2,106.6]).prop('cell-jar','cave-jar',[95.2,103.6],{scale:.8}).prop('cell-lamp','cave-oil-lamp',[91.4,103.2]);
-k.prop('lamp-below-a','cave-oil-lamp',[79.4,88.4]).prop('lamp-below-b','cave-oil-lamp',[80,97.6]).prop('lamp-below-d','cave-oil-lamp',[46.6,96]).prop('lamp-below-e','cave-oil-lamp',[62.4,99.4]).prop('desk-lamp','act3-paper-lamp',[53,94]).prop('lamp-below-c','cave-oil-lamp',[33.6,97.2]).prop('lamp-loft','cave-oil-lamp',[69.6,106]);
-for(const [i,[x,y]] of [[46.6,97.2],[52.7,97.2],[58.8,97]].entries())lay('stone-'+i,'act3-paving',x,y,0,i-1);
+k.prop('stack-fallen','act3-bookshelf-fallen',[62.6,93],{yaw:62}).prop('stack-fallen-b','act3-bookshelf-fallen',[36,103.4],{yaw:-28,pad:false,airborne:true,floor:true,z:-.42});
+k.prop('desk','act3-desk',[50,94.2],{face:[50,104]}).prop('tags-below','act3-tag-rack',[31.6,92],{face:[36,98]}).prop('drip-jar','cave-jar',[34.8,100.2],{scale:.9}).prop('goods-below','act3-goods-b',[84,90.4],{yaw:20}).prop('goods-below-b','act3-goods-a',[90,97],{yaw:70}).prop('cart-below','act3-load-cart',[98.4,93.6],{yaw:24});
+// Boards over the wet end, and what was not carried up in time.
+k.prop('cell-desk','act3-desk',[93.8,105.6],{yaw:200}).prop('cell-shelf','act3-bookshelf-b',[89.4,102.4],{yaw:28}).prop('cell-jar','cave-jar',[95.2,103.6],{scale:.8}).prop('cell-lamp','cave-oil-lamp',[91.4,103.2]);
+k.prop('lamp-below-a','cave-oil-lamp',[79.4,88.4]).prop('lamp-below-b','cave-oil-lamp',[80,97.6]).prop('lamp-below-d','cave-oil-lamp',[46.6,96]).prop('lamp-below-e','cave-oil-lamp',[62.4,99.4]).prop('desk-lamp','act3-paper-lamp',[53,94]).prop('lamp-below-c','cave-oil-lamp',[33.6,97.2]).prop('lamp-bench','act3-paper-lamp',[58.6,92.2]).prop('lamp-loft','cave-oil-lamp',[69.6,106]);
+for(const [i,[x,y]] of [[40.6,96.6],[46.6,97.2],[52.7,97.2],[58.8,97],[64.9,96.6],[71,96.2]].entries())lay('stone-'+i,'act3-paving',x,y,0,i-1);
 
 // The town beyond, on the hill and across the fields.
 for(const [i,[x,y,z,yaw]] of [[12,-14,17,8],[48,-15,18,180],[86,-13,17,-6],[-42,30,10,90],[-40,62,6,80],[140,36,9,-90]].entries())lay('city-'+i,'act3-quarter-'+'acbdca'[i],x,y,z,yaw);

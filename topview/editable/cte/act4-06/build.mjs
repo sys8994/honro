@@ -113,8 +113,8 @@ const RISE=1.25,pans=(x,y)=>{const f=slopeOf(x,y)/RISE,n=Math.floor(f),t=f-n;ret
 k.touch((x,y,z,c)=>{const w=smooth(edge(PADDY,x,y),0,1.6)*smooth(c.way,.05,.7)*smooth(c.wet,1.2,3.4)*k.plan.pads.reduce((n,p)=>Math.min(n,smooth(Math.hypot(x-p.at[0],y-p.at[1])-p.r,.5,2)),1);return w?lerp(z,pans(x,y),w):z;});
 // Each face is held by stones laid dry along the contour, from one end of the field to the other.
 const contour=n=>{const out=[];for(let x=20;x<=62;x+=.8){let lo=90,hi=117;if(slopeOf(x,hi)>n*RISE||slopeOf(x,lo)<n*RISE)continue;for(let q=0;q<24;q++){const m=(lo+hi)/2;if(slopeOf(x,m)>n*RISE)lo=m;else hi=m;}out.push([+x.toFixed(2),+lo.toFixed(2)]);}return out;};
-k.lay(()=>{for(let n=2;n<6;n++){const l=contour(n).filter(([x,y])=>edge(PADDY,x,y)>-.2);if(l.length<6)continue;const c=curve(l,.4);let at=0;for(let i=1,m=0;i<c.length;i++){m+=Math.hypot(c[i][0]-c[i-1][0],c[i][1]-c[i-1][1]);if(m<3.7)continue;const [ax,ay]=c[at],[bx,by]=c[i],x=(ax+bx)/2,y=(ay+by)/2+.35;at=i;m=0;if(k.plan.trails.some(t=>[[x,y],[ax,ay+.35],[bx,by+.35]].some(([p,q])=>nearest(curve(t.points,.6),p,q).d<t.half+.75))||k.plan.pads.some(p=>Math.hypot(p.at[0]-x,p.at[1]-y)<p.r+.5))continue;
-  k.prop(`terrace-${n}-${i}`,'land-field-dyke'+(i%2?'-b':''),[+x.toFixed(2),+y.toFixed(2)],{yaw:-Math.atan2(by-ay,bx-ax)*57.2958,axes:[.98,1.12,1.1],pad:false,airborne:true,floor:true,z:+(k.ground(x,y-1.1)-1.12).toFixed(2),part:'terrace'});}}});
+k.lay(()=>{for(let n=2;n<6;n++){const l=contour(n).filter(([x,y])=>edge(PADDY,x,y)>-.2);if(l.length<6)continue;const c=curve(l,.4);let at=0,run=[];const lay=()=>{if(run.length>2)for(const f of run)f();run=[];};for(let i=1,m=0;i<c.length;i++){m+=Math.hypot(c[i][0]-c[i-1][0],c[i][1]-c[i-1][1]);if(m<3.7)continue;const [ax,ay]=c[at],[bx,by]=c[i],x=(ax+bx)/2,y=(ay+by)/2+.35;at=i;m=0;if(k.plan.trails.some(t=>[[x,y],[ax,ay+.35],[bx,by+.35]].some(([p,q])=>nearest(curve(t.points,.6),p,q).d<t.half+.75))||k.plan.pads.some(p=>Math.hypot(p.at[0]-x,p.at[1]-y)<p.r+.5)){lay();continue;}
+  run.push(()=>k.prop(`terrace-${n}-${i}`,'land-field-dyke'+(i%2?'-b':''),[+x.toFixed(2),+y.toFixed(2)],{yaw:-Math.atan2(by-ay,bx-ax)*57.2958,axes:[.98,1.12,1.1],pad:false,airborne:true,floor:true,z:+(k.ground(x,y-1.1)-1.12).toFixed(2),part:'terrace'}));}lay();}});
 k.pond('dumbeong',{shape:[[27,87.4,2.6],[30,86.2,2]],level:9.1,depth:.9,shore:1.6});
 // Kitchen plots: [id, middle, how the rows lie, wide, deep, what stands in the rows]. Every scrap between two walls is dug.
 const PLOTS=[['kin-b',[122,95.4],-10,4.4,7.6,'samphire'],['loop',[49.4,77.2],8,7.4,4.8,'sasa'],['orch',[97.4,65.9],4,9,2.8,'rice'],['dome',[102.6,69.9],2,7.6,2.8,'sasa'],['meadow',[78.6,97.6],-14,6.4,4.6,'samphire'],
@@ -125,7 +125,7 @@ for(const [id,[a,b],yaw,w,d,kind] of PLOTS){const t=yaw*Math.PI/180,at=(u,v)=>[+
 // Where people have trodden all their lives nothing grows: round every door, and all of the court under the tree.
 const COURT=[74.6,74.2],trod=(x,y)=>Math.max(1-smooth(Math.hypot((x-COURT[0])*.8,y-COURT[1]),5.2,7),...HOMES.map(([,asset,[a,b],yaw,yard,s=1])=>1-smooth(Math.min(Math.hypot(x-a,y-b)-PADS[asset]*s,...yard.map(([p,q,r])=>Math.hypot(x-p,y-q)-r)),.2,1.5)));
 const FAINT=k.plan.trails.filter(t=>['gorge','gorge-out','pit-in','between','over-e','seop-up','names-n','names-w','bier-up','ridge','back-way','back-graves','behind-way','refuge-way','south-e','shoe-step'].includes(t.id)).map(t=>curve(t.points,1));
-k.pond('pan-a',{shape:[{line:[[35.8,94.3,1.6],[39.6,94.6,1.8],[43.8,95.2,1.5]]}],level:4.96,depth:.28,shore:.7}).pond('pan-b',{shape:[{line:[[33,111.6,1.8],[38,111.8,2],[42.6,112.4,1.7]]}],level:1.26,depth:.28,shore:.7});
+k.pond('pan-a',{shape:[{line:[[35.8,94.3,1.6],[39.6,94.6,1.8],[43.8,95.2,1.5]]}],level:4.96,depth:.28,shore:.7}).pond('pan-b',{shape:[{line:[[33,111.6,1.8],[38,111.8,2],[42.6,112.4,1.7]]}],level:2.34,depth:.28,shore:.7});
 k.paint((x,y,q,m)=>{if(m==='path'&&FAINT.some(l=>nearest(l,x,y).d<1)&&q.wet>.6)m=q.noise>.05?'path':q.noise>-.12?'dirt':'grass';if(edge(PADDY,x,y)>.4&&q.wet>1&&m!=='path')return q.slope>19?'grass':slopeOf(x,y)/RISE%1<.24?'grass':'dirt';if(k.bare(x,y)>.42&&q.way>.5&&q.wet>.2)return 'rock';
   if(q.wet>.8&&q.slope<26){if(inPlot(x,y,.35))return 'dirt';const t=trod(x,y)+q.noise*.7;if(t>.74)return 'path';if(t>.4&&m!=='path')return 'dirt';if(Math.hypot(x-141.4,(y-68.4)*1.15)<5.6+q.noise*3)return 'path';}return q.slope>41?'rock':m;});
 k.cliffs('back',{levels:[20,24,28],bed:1.6,joint:2.9,bold:1.2,crown:1,talus:1.4,steep:44,min:2.8,where:(x,y)=>y<30&&x>60&&x<132||x<16&&y>50&&y<90});
@@ -150,12 +150,12 @@ const YARDS=[
  ['loom','drystone',[[112.2,64.2],[111.4,67.4],[114,69.9],[118.4,70.3],[121,68.2],[121.2,63.6],[121,61]]],
  ['side','fieldstone',[[94.6,54],[93.8,58],[95.2,61.4]]],['side-e','drystone',[[97.4,61.7],[101,62],[103.6,60],[104,56],[102.6,53.4]]],
  ['joined','drystone',[[109.6,44.2],[109.4,48],[111.4,51.4],[115.6,52],[119.6,50.8],[123.2,48.4],[124,45.4]]],
- ['ruin','fieldstone',[[100.6,46],[99.8,50],[102.6,53],[106.8,52.8],[108.8,50.6]]],
+ ['ruin','fieldstone',[[100.6,46],[99.8,50],[102.6,53],[104.2,53.2]]],
  ['herbs','drystone',[[67.4,58.4],[68.4,60.6],[71.6,61.3],[74.4,60.2],[75,57],[74.6,54],[72.4,52]]],
- ['spring','drystone',[[63.4,36.8],[62.2,40],[63.2,44],[66.4,45.4],[69.8,44.2],[71,41.6]]],
+ ['spring','drystone',[[63.4,36.8],[62.2,40],[63.2,44],[66.4,45.4],[67.6,45.2]]],
  ['jars','fieldstone',[[63.6,86.4],[63.6,89.4],[67,90.8],[70.4,89.4],[71.8,86],[70.6,81.8]]],
  ['dog','drystone',[[50.8,85],[50.8,88.6],[53.6,90.9],[58.4,91.4],[61.6,89.4],[61.8,86.6]]],
- ['corner','drystone',[[126.6,92.2],[125.6,95.6],[127,99.2],[131,99.8],[134.4,97.6]]],
+ ['corner','drystone',[[125.6,95],[125.8,97],[127,99.2],[131,99.8],[134.4,97.6]]],
  ['paper','fieldstone',[[126.4,66.6],[129.6,65.4],[133,67],[134,71],[133.4,75.4]]],
  ['kin-d','drystone',[[37,65.4],[36.2,69.4],[34.2,72.6],[34,77],[36.4,79.8]]],
  ['thresh','drystone',[[60.8,99.4],[61.2,103.4],[63.6,107.4],[69,108.4],[74.6,106.8],[77.4,103.4]]],
@@ -164,7 +164,7 @@ const YARDS=[
  ['big-e','drystone',[[94.4,32.6],[97.4,31.8],[99.2,29.4],[98.4,26.2]]],
  ['gate-s','drystone',[[148.4,94],[145,96],[141.6,96.6]]],
 ];
-const DOORS={pots:[113.2,88.6],road:[107.4,100.8],shoes:[96.4,101.6],loom:[116,70.1],'side-e':[104,57.6],joined:[113.4,51.8],ruin:[104.8,53],herbs:[75,56.6],spring:[68.2,44.9],jars:[65,89.9],dog:[56,91.2],corner:[125.8,94.4],'kin-d':[34,75],miller:[137.2,104],bend:[77.9,88],'big-e':[98.6,30.2]};
+const DOORS={pots:[113.2,88.6],road:[107.4,100.8],shoes:[96.4,101.6],loom:[116,70.1],'side-e':[104,57.6],joined:[113.4,51.8],herbs:[75,56.6],jars:[65,89.9],dog:[56,91.2],'kin-d':[34,75],miller:[137.2,104],bend:[77.9,88],'big-e':[98.6,30.2]};
 const gapAt=(style,line,[x,y],w=2)=>{const p=fencePath({id:'gap',style,points:line,curve:true,gaps:[]});let at=0,low=99;for(let i=1;i<p.points.length;i++){const [a,b]=[p.points[i-1],p.points[i]],l=(b[0]-a[0])**2+(b[1]-a[1])**2,t=clamp(((x-a[0])*(b[0]-a[0])+(y-a[1])*(b[1]-a[1]))/l),d=Math.hypot(a[0]+(b[0]-a[0])*t-x,a[1]+(b[1]-a[1])*t-y);if(d<low){low=d;at=p.sums[i-1]+t*Math.sqrt(l);}}return [[+Math.max(0,at-w/2).toFixed(2),+Math.min(p.length-.01,at+w/2).toFixed(2)]];};
 for(const [id,style,line] of YARDS)k.wall('y-'+id,line,{style,...(DOORS[id]&&{gaps:gapAt(style,line,DOORS[id])})});
 // Brushwood round the plots, tied to a wall or a bank at both ends.

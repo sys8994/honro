@@ -173,7 +173,7 @@
   "trace-net": {
    "xy": [41.4, 133],
    "surfaceId": "ground",
-   "heightRange": [1, 1.8]
+   "heightRange": [1.01, 1.81]
   },
   "trace-row": {
    "xy": [93, 30.6],
@@ -188,12 +188,12 @@
   "trace-rock": {
    "xy": [150.2, 137.4],
    "surfaceId": "ground",
-   "heightRange": [0.51, 1.31]
+   "heightRange": [0.52, 1.32]
   },
   "trace-weir": {
    "xy": [24.6, 135],
    "surfaceId": "ground",
-   "heightRange": [-0.13, 0.67]
+   "heightRange": [-0.15, 0.65]
   },
   "trace-look": {
    "xy": [182.8, 47.4],

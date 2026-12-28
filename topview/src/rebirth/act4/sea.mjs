@@ -87,7 +87,11 @@ void main(){
   float seenY=raw<1.?eye.y+unit.y*far_:level-30.;
   float bed=mix(level-seenY,level-textureLod(bedMap,at,0.).r,inside);
   // The map knows the bed only in steps: breakers read it a little blurred.
-  float soft_=mix(bed,level-.25*(textureLod(bedMap,at+vec2(.8,.3)*bedArea.zw,0.).r+textureLod(bedMap,at+vec2(-.3,.8)*bedArea.zw,0.).r+textureLod(bedMap,at-vec2(.8,.3)*bedArea.zw,0.).r+textureLod(bedMap,at+vec2(.3,-.8)*bedArea.zw,0.).r),inside)+(N(p.xz,.09).g-.5)*.5;
+  vec4 near4=vec4(textureLod(bedMap,at+vec2(.8,.3)*bedArea.zw,0.).r,textureLod(bedMap,at+vec2(-.3,.8)*bedArea.zw,0.).r,textureLod(bedMap,at-vec2(.8,.3)*bedArea.zw,0.).r,textureLod(bedMap,at+vec2(.3,-.8)*bedArea.zw,0.).r);
+  // Waves need water to come over: a pool or a narrow gut among rocks lies still, and a level bed turns no breaker.
+  float reachable=0.;for(int i=0;i<8;i++){float a=(float(i)+.5)*.7853982;reachable+=smoothstep(.2,1.1,level-textureLod(bedMap,at+vec2(cos(a),sin(a))*(i%2==0?6.5:10.)*bedArea.zw,0.).r)*.125;}
+  float exposed=mix(1.,smoothstep(.22,.60,reachable),inside),falls_=mix(1.,smoothstep(.03,.16,length(vec2(near4.x-near4.z,near4.y-near4.w))/1.7),inside);
+  float soft_=mix(bed,level-dot(near4,vec4(.25)),inside)+(N(p.xz,.09).g-.5)*.5;
   float calm=smoothstep(.0,2.4,soft_),fine=1.-smoothstep(.05,.42,px);
   vec3 wave=trains(p.xz,fine,time);
   // On the shallows the long waves turn to face the land and stand up.
@@ -152,11 +156,11 @@ void main(){
   float shoal=smoothstep(.02,.22,soft_)*(1.-smoothstep(1.1,2.7,soft_));
   float march_=soft_*2.7+time*.50+swash*.55,front=fract(march_/6.2832*1.35);
   float breaker=smoothstep(.70,.97,front)*(1.-smoothstep(.97,1.,front)),wake=smoothstep(.25,.97,front)*(1.-smoothstep(.97,1.,front));
-  float foam=shoal*seaSurf.x*(breaker*(.75+.5*grain)+wake*wake*web*.75);
-  foam+=(1.-smoothstep(.0,.10+.10*grain+lap*.8,under))*(.55+.45*web)*(1.-seaFilm.x*.80);                      // the lip of the water
-  foam+=(1.-smoothstep(.0,.42,thick*-unit.y*1.5))*smoothstep(.35,1.1,bed)*(.35+.65*web)*.9;  // round everything that stands in it
+  float foam=shoal*seaSurf.x*exposed*falls_*(breaker*(.75+.5*grain)+wake*wake*web*.75);
+  foam+=(1.-smoothstep(.0,.10+.10*grain+lap*.8,under))*(.55+.45*web)*(1.-seaFilm.x*.80)*mix(.30,1.,exposed);                      // the lip of the water
+  foam+=(1.-smoothstep(.0,.42,thick*-unit.y*1.5))*smoothstep(.35,1.1,bed)*(.35+.65*web)*.9*mix(.25,1.,exposed);  // round everything that stands in it
   float crest=smoothstep(.36,.58,wave.z/max(.05,seaShape.y)*.42+(N(p.xz+time*.17,.006).g-.5)*.9);
-  foam+=crest*calm*seaSurf.x*(.35*web+.45*smoothstep(.55,.8,grain))*(1.-smoothstep(200.,900.,t));
+  foam+=crest*calm*seaSurf.x*mix(.1,1.,exposed)*(.35*web+.45*smoothstep(.55,.8,grain))*(1.-smoothstep(200.,900.,t));
   // Old foam lies out in long combed lines.
   foam+=smoothstep(.80,1.,1.-abs(N(p.xz*vec2(1.,2.6)+warpOf(p.xz)+time*.05,.021).b-.5)*7.)*calm*seaSurf.x*(.10+.30*web)*(1.-smoothstep(60.,160.,t));
   c=mix(c,seaFoam*(.72+.5*grain)*(.8+.3*clamp(dot(n,sun),0.,1.)),clamp(foam,0.,.94)*mix(.55,1.,near_));

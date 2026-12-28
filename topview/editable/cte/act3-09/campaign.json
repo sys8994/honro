@@ -79,7 +79,7 @@
   "start": {
    "xy": [13, 99],
    "surfaceId": "ground",
-   "heightRange": [4.07, 4.87]
+   "heightRange": [4.06, 4.86]
   },
   "field": {
    "xy": [53, 79],
@@ -288,7 +288,7 @@
    "site": {
     "xy": [27, 79],
     "surfaceId": "ground",
-    "heightRange": [4.62, 5.42]
+    "heightRange": [4.61, 5.41]
    }
   },
   "stream-drowned": {
@@ -332,7 +332,7 @@
    "site": {
     "xy": [106, 53],
     "surfaceId": "ground",
-    "heightRange": [8.6, 9.4]
+    "heightRange": [8.61, 9.41]
    }
   }
  },

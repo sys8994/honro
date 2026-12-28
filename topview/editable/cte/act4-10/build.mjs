@@ -1,9 +1,10 @@
 // 40장 · 돌아가는 배. The same rock as chapter 37, by daylight: the road along the cliff, the court, the hollow tower
 // with its fire still in, and the keepers' stair down to the boats. People have come to put the lamp out; people are coming home by it.
-import {chapter} from '../act2-kit/kit.mjs';
+import {chapter,form} from '../act2-kit/kit.mjs';
 import {furnish,put} from '../act4-07/rooms.mjs';
 import {T,site} from '../act4-07/site.mjs';
 import {furnishShore,play,shore,size} from './shore.mjs';
+const {lerp,smooth}=form;
 const wait=(radius,after='hunt',alarm)=>({mission:'wait',trigger:'approach',radius,after,...(alarm&&{alarm})}),keep=(anchor,radius)=>({mission:'defend',anchor,radius});
 const k=chapter({stage:40,title:'돌아가는 배',size,play,seed:20261262,campaign:{behaviors:{
   'road-guard':wait(14,'hunt','road'),'road-picks':wait(13,'hunt','road'),'road-archer':keep('road',16),'road-hound':wait(15,'hunt','road'),
@@ -11,8 +12,10 @@ const k=chapter({stage:40,title:'돌아가는 배',size,play,seed:20261262,campa
   'shore-crab':wait(11),'shore-crab-b':wait(11),'wall-shade':wait(11)}}});
 // The head is chapter 37's; what this chapter adds behind and below it is paid for with trees nobody stands near.
 const sprinkle=k.scatter;k.scatter=o=>sprinkle({...o,limit:Math.round(o.limit*(o.id==='pine'?.6:.75))});
+// Nor does its sea floor drop at once, as it may where the tide always stands over it; and its low scarps lie under the beds laid bare here.
+const {touch,reefs}=k;let first=true;k.touch=f=>{if(first){first=false;return touch((x,y,z)=>z<-2?lerp(z,-3.4,smooth(z,-2,-3)):z);}return touch(f);};k.reefs=()=>k;
 const {G}=site(k),[X,Y]=T;
-k.scatter=sprinkle;
+Object.assign(k,{scatter:sprinkle,touch,reefs});
 shore(k);
 furnish(k,G);furnishShore(k);
 k.work('lamp-fire',[X,Y],G(6),{fire:['act4-signal']},{part:'tower',face:[X,150],scale:1.6,calm:.01});

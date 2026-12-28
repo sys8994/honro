@@ -119,7 +119,7 @@
   "far-b": {
    "xy": [84, 15],
    "surfaceId": "ground",
-   "heightRange": [1.79, 2.59]
+   "heightRange": [1.8, 2.6]
   },
   "far-road": {
    "xy": [96, 13.4],
@@ -161,6 +161,21 @@
    "xy": [56, 66],
    "surfaceId": "ground",
    "heightRange": [1.12, 1.92]
+  },
+  "trace-hole": {
+   "xy": [118.7, 59.4],
+   "surfaceId": "ice-field/solid/5",
+   "heightRange": [-0.33, 0.47]
+  },
+  "trace-ledge": {
+   "xy": [131.4, 10.4],
+   "surfaceId": "ground",
+   "heightRange": [7.96, 8.76]
+  },
+  "trace-cairn": {
+   "xy": [9.4, 84.2],
+   "surfaceId": "ground",
+   "heightRange": [9.4, 10.2]
   },
   "trace-table": {
    "xy": [107.4, 81.6],
@@ -344,7 +359,7 @@
    "site": {
     "xy": [86, 82.4],
     "surfaceId": "ground",
-    "heightRange": [3.22, 4.02]
+    "heightRange": [3.2, 4]
    }
   },
   "yard-hound": {
@@ -377,7 +392,7 @@
    "site": {
     "xy": [33, 80],
     "surfaceId": "ground",
-    "heightRange": [3.6, 4.4]
+    "heightRange": [3.71, 4.51]
    }
   },
   "west-archer": {
@@ -388,7 +403,7 @@
    "site": {
     "xy": [25, 82],
     "surfaceId": "ground",
-    "heightRange": [3.8, 4.6]
+    "heightRange": [3.79, 4.59]
    }
   },
   "west-human": {

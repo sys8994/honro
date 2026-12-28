@@ -14,7 +14,7 @@ const k=chapter({stage:30,title:'남겨진 길',size:[146,120],play:[8,8,138,110
 
 // ── The ground. South of the river a bank that gets steeper; west the pass; north the wall the river leans on.
 k.form((x,y0,z)=>{const n=fbm(x*.05,y0*.05,3,71)-.5,y=y0>30?y0:y0-(fbm(x*.075,2.3,3,41)-.47)*13*smooth(y0,13,6)*smooth(x,46,52)-(fbm(x*.31,y0*.2,2,43)-.5)*2.4*smooth(y0,12,8),south=-1.9+3.4*smooth(y,58,70)+2.2*smooth(y,72,80)+3.6*smooth(y,90,103)+4.4*smooth(y,102,118);
-  const north=2+7*smooth(y,13,5)*smooth(x,34,14)+11*smooth(y,8.8,5)*smooth(x,30,44)*smooth(x,74,58)+5*smooth(y,8,0)*smooth(x,50,70)*smooth(x,96,86)+(9+3*smooth(x,96,130))*smooth(y,10.4-2*smooth(x,100,120),2)*smooth(x,88,100)+3.6*smooth(x,92,112)*smooth(y,17,10);
+  const north=2+7*smooth(y,13,5)*smooth(x,34,14)+11*smooth(y,8.8,5)*smooth(x,30,44)*smooth(x,74,58)+5*smooth(y,8,0)*smooth(x,50,70)*smooth(x,96,86)+(9+3*smooth(x,96,130))*smooth(y,9.6-1.4*smooth(x,100,120),4.6)*smooth(x,88,100)+5*smooth(x,92,114)*smooth(y,16.4,13);
   const west=smooth(x,30,10)*(1.6*smooth(y,66,76)+3.4*smooth(y,84,96)+2.2*smooth(y,96,110))+5*smooth(x,8,-3)*smooth(y,60,72);
   const east=smooth(x,124,142)*(1.8*smooth(y,70,86)+2*smooth(y,96,112))+4*smooth(x,139,147)*smooth(y,46,66);
   return (y<38?north:south+west+east)+n*(y<38?.9:1.3);});
@@ -93,7 +93,7 @@ poles.forEach(([x,y],i)=>k.prop('pole-'+i,i%3===1?'act3-sotdae-b':'act3-sotdae-a
 // ── The ferry village: a tavern, a warehouse, people's houses with their backs to the hill.
 const doodads=k.doodads,house=(id,asset,at,o={})=>{const [w,d]=doodads[asset].act1Model.solid;return k.prop(id,asset,at,{pad:+((Math.hypot(w,d)/2+.35)*(o.scale??1)).toFixed(2),...o});};
 house('tavern','act3-tile-house',[111.4,73.2],{face:[106,84]});house('granary','act3-storehouse',[60.4,95.6],{face:[63,60],pad:6.5});house('house-b','act3-tile-house-b',[80.4,94.8],{face:[78,60]});house('house-c','act3-straw-house',[98.4,94.6],{face:[93,60]});house('house-d','act3-straw-house-b',[107,91.8],{face:[112,60]});
-house('house-e','act3-straw-house-old',[62.6,111.4],{face:[70,80]});house('house-f','act3-bent-house',[97,113.2],{yaw:186});house('watch','act3-slate-shed',[53.6,79.6],{face:[60,88]});house('shop','act3-shop',[111.4,109.4],{face:[104,80]});
+house('house-e','act3-straw-house-old',[65.4,113.6],{face:[70,80]});house('house-f','act3-bent-house',[97,113.2],{yaw:186});house('watch','act3-slate-shed',[53.6,79.6],{face:[60,88]});house('shop','act3-shop',[111.4,109.4],{face:[104,80]});
 k.work('boathouse',[21.4,69.4],1.5,{shed:['act4-boathouse']},{face:[23,50],scale:.86,floor:true}).prop('pavilion','act2-pavilion',[128.6,71.6],{face:[122,40],scale:.8});k.lay(k=>k.prop('mill','land-water-mill',[47,97],{yaw:96,pad:false,airborne:true,floor:true,z:k.ground(47,97)+.05}));
 k.prop('zelkova','act2-thick-tree',[118.4,78.6],{yaw:40});
 k.prop('well-low','act2-well',[78.4,81.4]).prop('rick','land-wood-rick',[56.8,83],{yaw:70}).prop('bed-a','tavern-daybed',[104.4,81.4],{yaw:20,scale:1.5}).prop('bed-b','tavern-daybed',[111.6,79.6],{yaw:-15,scale:1.5}).prop('lean','act3-lean-to',[93.6,77.6],{face:[93,84]});
@@ -101,7 +101,7 @@ k.prop('table','act2-set-table',[107.6,80],{yaw:20}).prop('jars','act2-jars',[11
 for(const [i,[x,y,yaw]] of [[70,71.2,10],[64,70.8,40],[80.6,68.4,-14],[53.4,69.4,70],[93.6,72.6,20],[79.6,88.6,40],[54.6,89,10],[94.6,88.6,-30]].entries())k.prop('goods-'+i,['act3-goods-a','act3-goods-b','act3-sack-stack'][i%3],[x,y],{yaw});
 for(const [i,[x,y]] of [[65.4,65.4],[82.6,65]].entries())k.prop('screen-'+i,'act3-barricade',[x,y],{face:[x,20]});
 k.prop('fire-a','act3-brazier',[69.6,67]).prop('fire-b','act3-brazier',[80.6,83]).prop('lamp-a','act2-lantern-post',[72,64.6]).prop('lamp-b','act2-lantern-post',[104.4,77.6]).prop('lamp-c','act3-paper-lamp',[108.8,77.6]).prop('lamp-d','act2-lantern-post',[36,69.6]).prop('lamp-far','act2-lantern-post',[70,12.2]).prop('lamp-far-b','act2-lantern-post',[84,12]);
-k.prop('hut-far','act2-house-a',[78,9.4],{face:[78,30]}).prop('stone-w','act3-stele',[16.6,83],{yaw:-20}).prop('banner-w','act3-banner-torn',[26.4,75.4],{yaw:0}).prop('tent-w','act3-tent',[22.4,77.4],{yaw:20}).prop('spears-w','act3-spear-rack',[27.6,83.6],{yaw:12}).prop('bar-w2','act3-barricade',[34,78.4],{yaw:75}).prop('fire-w','act3-brazier',[31.4,77.6]).prop('armour-w','act3-fallen-armour',[31.4,83.4],{yaw:30});
+k.prop('hut-far','act2-house-a',[78,9.4],{face:[78,30]}).prop('stone-w','act3-stele',[16.6,83],{yaw:-20}).prop('banner-w','act3-banner-torn',[26.4,75.4],{yaw:0}).prop('tent-w','act3-tent',[22.6,79],{yaw:20,scale:.9,pad:3.4}).prop('spears-w','act3-spear-rack',[27.6,83.6],{yaw:12}).prop('bar-w2','act3-barricade',[34,78.4],{yaw:75}).prop('fire-w','act3-brazier',[31.4,77.6]).prop('armour-w','act3-fallen-armour',[31.4,83.4],{yaw:30});
 const lie=(id,asset,[x,y],o={})=>k.lay(k=>k.prop(id,asset,[x,y],{...o,pad:false,airborne:true,z:o.z??+(k.ground(x,y)+.03).toFixed(2)}));
 // Boats out of the water for the winter.
 
@@ -128,16 +128,16 @@ wallrun(k,'w-inn',[[103.6,74.4],[104.8,70.6],[108,69.8]],{kind:'low'});wallrun(k
 // ── What grows.
 k.sow('reed',{patch:.34,poly:[[101,55.4],[108,49.2],[120,45.4],[134,44.6],[137,52],[126,53.6],[112,55]]},{patch:.4,poly:[[39,38.6],[47,40.4],[54,42.2],[48,46],[38,43.6]]},{patch:.4,poly:[[12,33],[22,32.6],[20,36],[13,40]]},{patch:.3,poly:[[8,16],[20,17.6],[25,20.6],[8,22]]},{patch:.4,poly:[[47,58.6],[52,60],[49,65],[46.6,65]]},{patch:.35,poly:[[99,69.8],[106,66.6],[113,67.6],[104,71]]});
 k.sow('stubble',{poly:[[78,86.6],[86.6,87],[87,91],[80,90.6]]},{poly:[[62.4,79.4],[65.4,80.4],[64,82.6],[61,81.4]]},{poly:[[75,103.4],[80.6,103.6],[79,105.6],[76,106]]},{poly:[[33,87.4],[38.4,88],[38,92.6],[32,92.4]]},{poly:[[109.4,96.6],[114.4,95.2],[116,99.4],[110.6,102]]});
-for(const [i,[a,x,y,s,yaw]] of [['act2-willow-old',50.6,74.6,1.05,20],['act2-willow-old',24.6,59.8,.95,140],['act2-willow-old',101.4,72.2,.9,60],['act2-willow-old',54,12.2,.9,10],['land-winter-persimmon',93,101,1.1,0],['act2-willow-old',62.4,76.2,1,200],['persimmon_tree',86.2,79.4,1.1,50],['act2-willow-old',69.6,79,.8,90],['act3-plum-tree',70.2,103.6,.9,60]].entries())k.prop('tree-'+i,a,[x,y],{scale:s,yaw,pad:1.6});
+for(const [i,[a,x,y,s,yaw]] of [['act2-willow-old',50.6,74.6,1.05,20],['act2-willow-old',24.6,59.8,.95,140],['act2-willow-old',101.4,72.2,.9,60],['act2-willow-old',54,12.2,.9,10],['land-winter-persimmon',93,101,1.1,0],['act2-willow-old',62.4,76.2,1,200],['act2-cliff-pine-b',85.8,79,1.2,50],['act2-willow-old',69.6,79,.8,90],['act3-plum-tree',70.2,103.6,.9,60]].entries())k.prop('tree-'+i,a,[x,y],{scale:s,yaw,pad:1.6});
 k.scatter({id:'pine',of:{pine_a:55,pine_b:45},step:3.4,scale:[.9,1.45],slope:[0,46],way:[3.6,60],limit:70,density:(x,y)=>y<7||y>107||x>137&&y>64||x<7&&y>70?.75:x<34&&y>94?.4:0});
 k.scatter({id:'cliffpine',of:{'act2-cliff-pine-a':50,'act2-cliff-pine-b':50},step:3.4,scale:[.8,1.3],slope:[20,60],way:[1,9],limit:16,density:(x,y)=>y<20&&(x>94||x<62)||k.bare(x,y)>.4?.4:0});
-k.brush({density:.6,where:(x,y)=>x<44||x>100||y>88||y<20});k.bank({density:.7});k.cliffs('wall-e',{levels:[4,10.6,14],min:2.4,steep:40,bed:1.5,soft:.12,joint:3.6,bold:1.4,crown:1.1,talus:.7,where:(x,y)=>y<21&&x>93?1:0});
-k.cliffs('wall-w',{levels:[5.4,9],min:2.4,steep:42,bed:1.7,soft:.1,joint:3.2,bold:1.2,crown:1,talus:.8,where:(x,y)=>y<10.4&&x>24&&x<92&&Math.abs(x-46.4)>2.6?1:0});
+k.brush({density:.6,where:(x,y)=>x<44||x>100||y>88||y<20});k.bank({density:.7});k.cliffs('wall-e',{levels:[4,12.4],min:2.2,steep:34,bed:1.7,soft:.12,joint:3.8,bold:1.3,crown:1.1,talus:.6,where:(x,y)=>y<21&&x>97?1:0});
+k.cliffs('wall-w',{levels:[7],min:2.2,steep:34,bed:1.9,soft:.1,joint:3.4,bold:1.2,crown:1,talus:.8,where:(x,y)=>y<10.4&&x>26&&x<92&&Math.abs(x-46.4)>2.4?1:0});
 k.scree({density:.8,where:(x,y)=>y<20||x<20});
 k.shelter('brow',{line:[[5,9.4],[11.4,8.2],[18,9.2]],out:3.3,clear:4.2,thick:2.2,rise:1.6});
 
 k.anchors({start:[122,87],yard:[88,85],crowd:[70,86],'crowd-b':[60,85],pier:[74,66.4],dock:[74.6,58],'by-boat':[75.4,59.6],west:[26,79.6],far:[74,14.4],'far-b':[84,15],'far-road':[96,13.4],bridge:[38.6,66.4],bar:[27,38.8],small:[24.4,39.8],tavern:[107.6,78],exit:[11.6,93],out:'exit','ferryman':[68.6,65],
-  wave:[56,66],'trace-table':[107.4,81.6],'trace-spoons':[68.8,71.4],'trace-gate':[39.4,71.6]});
+  wave:[56,66],'trace-hole':[118.7,59.4,.1],'trace-ledge':[131.4,10.4],'trace-cairn':[9.4,84.2],'trace-table':[107.4,81.6],'trace-spoons':[68.8,71.4],'trace-gate':[39.4,71.6]});
 k.actor('npc-yeonsil',[75,57.6],{role:'NPC',look:[74,80]}).actor('npc-gwakjin',[74,83.4],{role:'NPC',look:[74,60]}).actor('npc-boatman',[70.6,64.6],{role:'NPC',look:[74,72]});
 const folk=[['townselder-1'],['townelder-1',68,84.6],['townswoman-1',69.6,86.4],['towngirl-1',70.9,87],['townsman-1',67,86.8],['townsman-2',63,84.4],['townswoman-2',61.6,86],['towngirl-2',60.4,87.2],['townelder-2',59.4,84.6]].slice(1);
 for(const [id,x,y] of folk)k.actor(id,[x,y],{role:'NPC',look:[74,70]});

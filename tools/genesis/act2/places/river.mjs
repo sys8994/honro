@@ -15,10 +15,14 @@ const pontoonBoat=()=>{const {body}=craft.ferry.make(),m=body,q=rng(3001),{lengt
 // 홍살문: two posts, two rails, a row of red spikes and the three-comma wheel. It keeps nothing out.
 const redGate=()=>{const m=new Model(),q=rng(3002),W=2.1,H=5.6,feet=[];
   for(const s of [-1,1]){pole(m,q,[V(s*W,-.4,0),V(s*W,H*.5,0),V(s*W*.985,H,0)],.17,.13,{sides:12,knots:.05});feet.push(()=>lathe(m,'A2_stone',V(s*W,-.1,0),[[.42,0],[.40,.30],[.30,.42],[.18,.44]],{sides:10,uv:(u,i)=>[u*2,i*.2],tint:()=>[1,1,.96]}));}
-  for(const y of [H-1.25,H-.35])beam(m,q,V(-W-.45,y,0),V(W+.45,y,0),.13,.15,{step:1.2});
-  for(let i=0;i<15;i++){const x=lerp(-W+.2,W-.2,i/14),h=H+.35+.35*(1-Math.abs(i-7)/7);pole(m,q,[V(x,H-1.42,0),V(x,h-.16,0),V(x,h,0)],.030,.010,{sides:6,knots:0});}
+  // The rails stop at the posts and the arrows stand high and close over them: a fence of spikes, not a lintel.
+  for(const y of [H-1.35,H-.45])beam(m,q,V(-W-.24,y,0),V(W+.24,y,0),.14,.16,{step:1.2});
+  for(let i=0;i<13;i++){const x=lerp(-W+.27,W-.27,i/12),h=H+.62+.42*(1-Math.abs(i-6)/6)+q.in(-.02,.02);if(i===10)continue;pole(m,q,[V(x,H-1.62,0),V(x,h-.26,0)],.043,.040,{sides:6,knots:0});lathe(m,'A2_wood',V(x,h-.28,0),[[.036,0],[.075,.05],[.001,.30]],{sides:6,uv:(u,i)=>[u*.3,i*.1],tint:()=>[1,1,1]});}
   pigment(m,red,.34);for(const f of feet)f();
-  const c=V(0,H+.42,.03);lathe(m,'A2_wood',c,[[.001,-.03],[.34,-.03],[.36,0],[.34,.03],[.001,.03]],{sides:22,tilt:turner(0,Math.PI/2),uv:(u,i)=>[u,i*.1],tint:()=>[.78,.60,.34]});
+  // 삼태극 on both faces, faded.
+  const c=V(0,H-.42,0),comma=[[1.05,.30,.20],[.95,.72,.30],[.22,.36,.46]];
+  lathe(m,'A2_wood',c,[[.001,-.13],[.12,-.13],[.24,-.13],[.36,-.13],[.45,-.13],[.50,-.10],[.50,.10],[.45,.13],[.36,.13],[.24,.13],[.12,.13],[.001,.13]],{sides:42,tilt:turner(0,Math.PI/2),uv:(u,i)=>[u*2,i*.1],
+    tint:(p,n,i,u)=>{const r=[0,.12,.24,.36,.45,.5,.5,.45,.36,.24,.12,0][i];return r>.44?[.50,.30,.20]:comma[Math.floor(((u+r*1.15)%1)*3)%3];}});
   return {body:m};};
 // Twelve people in a boat, wrapped against the cold; one stands and steers.
 const cloaks=[[.70,.69,.64],[.36,.40,.46],[.52,.44,.36],[.60,.58,.52],[.30,.34,.33],[.56,.36,.32]];

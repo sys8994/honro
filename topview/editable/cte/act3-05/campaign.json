@@ -199,7 +199,7 @@
   "trace-spring": {
    "xy": [104.6, 22.4],
    "surfaceId": "ground",
-   "heightRange": [7, 7.8]
+   "heightRange": [7.02, 7.82]
   },
   "skylight": {
    "xy": [63.4, 56.4],
@@ -263,7 +263,7 @@
    "site": {
     "xy": [48, 97.4],
     "surfaceId": "ground",
-    "heightRange": [1.91, 2.71]
+    "heightRange": [1.89, 2.69]
    }
   },
   "shore-drowned": {
@@ -318,7 +318,7 @@
    "site": {
     "xy": [31.4, 39.6],
     "surfaceId": "ground",
-    "heightRange": [9.62, 10.42]
+    "heightRange": [9.61, 10.41]
    }
   },
   "gutter-shade": {

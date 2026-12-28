@@ -186,7 +186,7 @@ for(const [id,name] of [['tent','군막'],['tent-shut','닫힌 군막']])rows['a
 for(const [id,name,y] of [['deck-high','높이 매달린 하역판',3.3],['deck-down','내려앉은 하역판',0]])rows['act3-'+id]=[name,id,[10.6,3,18],'wood',[boxHull(-5.3,5.3,-1.5,1.5,y-.2,y+.04)],{support:true,search:'하역판 매단 다리 지하'}];
 // 30장 · a bridge of boats, the red gate at its end, and a boat full of people.
 {const {length:L,half:W,deck:H}=pontoon;thing('pontoon','배다리 배',[6.1,8.4,2.2],'wood',[boxHull(-L/2,L/2,-W,W,H-.2,H),boxHull(-1.2,1.2,-3.1,3.1,-.05,.72),...[-1,1].map(s=>boxHull(-L/2,L/2,s*(W-.05)-.05,s*(W-.05)+.05,H+.5,H+.78))],{support:true});}
-thing('red-gate','홍살문',[5.1,.8,6.4],'wood',[...[-1,1].map(s=>roundHull(s*2.1,0,[[.2,-.3],[.14,5.6]],8)),boxHull(-2.5,2.5,-.08,.08,4.2,5.4)],{landmark:true});
+thing('red-gate','홍살문',[4.8,.8,6.7],'wood',[...[-1,1].map(s=>roundHull(s*2.1,0,[[.2,-.3],[.14,5.6]],8)),boxHull(-2.34,2.34,-.08,.08,4.2,6.2)],{landmark:true});
 thing('cleat','줄 말뚝',[1.7,.6,1.8],'wood',[boxHull(-.85,.85,-.16,.16,0,1.7)]);
 // 29장 · the water gate with a hall on it, and the leaf that is a screen until it is a ramp.
 {const {n,half:A,pitch:P,wide:W,deep:D,spring:R,top:T,deck:H,low}=sluice,at=range(n,i=>(i-(n-1)/2)*P),edges=[-W,...at.flatMap(x=>[x-A,x+A]),W];
