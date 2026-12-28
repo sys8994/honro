@@ -4,7 +4,7 @@ import base64
 import json
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from gpo_replay import aim, boot, focus, previous_renderer, serve, start
+from gpo_replay import SEED, aim, boot, focus, previous_renderer, serve, start
 
 
 def main():
@@ -22,7 +22,7 @@ def main():
                 label = 'old' if previous else 'new'
                 with serve(previous_renderer() if previous else None) as url:
                     b,p=start(pw)
-                    p.add_init_script('let seedGPO=6578;Math.random=()=>((seedGPO=Math.imul(1664525,seedGPO)+1013904223>>>0)/4294967296)')
+                    p.add_init_script(SEED)
                     p.emulate_media(reduced_motion='reduce')
                     boot(p,url,stage,'&quality=low&fps=0&idle=0',probe=False)
                     aim(p)
@@ -35,7 +35,8 @@ def main():
                             (args.out/f'{name}-{i}.png').write_bytes(base64.b64decode(img))
                         (args.out/f'{name}.json').write_text(json.dumps(row),encoding='utf-8')
                         print(name,row['map'],row['sweep'],row['pair'],flush=True)
-                        if row['error'] or (not previous and (row['pair']['changed'] or row['sweep']['moved'] or row['sweep']['bakes'])):
+                        invalid = row['pair']['changed'] or any(row['sweep'][k] for k in ('moved','bakes','lift','liftBakes'))
+                        if row['error'] or (not previous and invalid):
                             raise RuntimeError(name)
                     b.close()
 

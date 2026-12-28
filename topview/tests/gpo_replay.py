@@ -16,8 +16,9 @@ from gpo_bench import BenchServer, Local, PROBE, ROOT, phases
 
 BEFORE = '97b19b1e9fb1669dabca0cc6dcc63a9c0582b19e'
 AFTER = '9d4f5d4cb41f89e0a41f207451612ac9e7908576'
-VERIFIED = 'adc38559671dd62c705639b2221c2fa74d632153'
-GPO2 = '4a4a3a5b320cea3600d63ff99e497b28a59e5321'
+VERIFIED = '548ae18e31f8c8a2a6e151a6dad29ff00d4f7313'
+GPO2 = 'a4b48b10c0ab86ccfd9834802f1595631798aa86'
+SEED = 'let seedGPO=6578;Math.random=()=>((seedGPO=Math.imul(1664525,seedGPO)+1013904223>>>0)/4294967296)'
 CASES = {'A': ('high', 0, 0), 'B': ('high', 0, 0), 'C': ('high', 30, 0),
          'D': ('high', 30, 1), 'E': ('medium', 30, 1), 'F': ('low', 30, 1),
          'K': ('medium', 30, 0), 'N': ('low', 30, 0),
@@ -32,7 +33,7 @@ def previous_renderer():
     # Override only rendering modules in this change, never chapter data.
     files = ('frame-pacing', 'world3d-light', 'world3d-view', 'world3d-actors', 'rebirth/act2/cave',
              'world3d-prop-batches', 'rebirth/act2/runtime', 'rebirth/index',
-             'rebirth/grass', 'rebirth/cover', 'rebirth/pipeline', 'rebirth/shadow-filter')
+             'rebirth/grass', 'rebirth/cover', 'rebirth/pipeline', 'rebirth/shadow-filter', 'rebirth/people')
     paths = ['topview/src/'+name+'.mjs' for name in files]
     changed = git('diff', '--name-only', VERIFIED, '--', *paths).decode().splitlines()
     if changed:
@@ -44,7 +45,9 @@ def original_renderer():
     # Roll back only the GPO delta. Keep the installed LANDSCAPE data, modules,
     # asset hashes and manifest. Refuse to discard another change on these paths.
     paths = git('diff', '--name-only', BEFORE, AFTER, '--', 'topview/src').decode().splitlines()
-    changes = git('diff', '--name-only', VERIFIED, '--', *paths).decode().splitlines()
+    # Legacy A predates the asynchronous field generators. A newer
+    # campaign cannot mix those APIs. Retain the historical guard.
+    changes = git('diff', '--name-only', 'adc38559671dd62c705639b2221c2fa74d632153', '--', *paths).decode().splitlines()
     if changes:
         raise RuntimeError('Review new renderer overlap before using A: '+', '.join(changes))
     overlay = previous_renderer()
@@ -220,7 +223,7 @@ def compare(pw, path, cases, runs, stages, unlocked=False, previous=False, focus
         b,p=start(pw,unlocked=unlocked)
         processes=b.new_browser_cdp_session().send('SystemInfo.getProcessInfo')['processInfo']
         print('GPU process', [v['id'] for v in processes if v['type'].lower()=='gpu'],flush=True)
-        p.add_init_script('let seedGPO=6578;Math.random=()=>((seedGPO=Math.imul(1664525,seedGPO)+1013904223>>>0)/4294967296)')
+        p.add_init_script(SEED)
         session=trace(p)
         try:
             for index,stage in enumerate(stages):
@@ -434,6 +437,7 @@ def device(pw,url,android):
 
 def soak(pw,path,case,seconds,stages,journey=True,previous=False,android=False):
     with serve(previous_renderer() if previous else None) as local,device(pw,local,android) as (b,p,url):
+        p.add_init_script(SEED)
         errors=[]
         p.on('pageerror',lambda error:errors.append(str(error)))
         p.on('console',lambda m:errors.append(m.text[:500]) if m.type=='error' else None)
@@ -480,7 +484,7 @@ def soak(pw,path,case,seconds,stages,journey=True,previous=False,android=False):
 def main():
     cli=argparse.ArgumentParser(description=__doc__)
     cli.add_argument('out',type=Path)
-    cli.add_argument('--cases',default='ABCDEFML')
+    cli.add_argument('--cases',default='BCDEFML')
     cli.add_argument('--runs',type=int,default=3)
     cli.add_argument('--stages',nargs='+',type=int)
     cli.add_argument('--soak',choices=['B','D','N','F'])

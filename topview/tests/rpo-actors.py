@@ -14,7 +14,7 @@ with sync_playwright() as pw:
     for stage in range(1,11):
         result=p.evaluate("""async stage=>{
          const {battleModels,modelKind}=await import('/topview/src/world3d-actors.mjs');
-         const {prepareMap3}=await import('/topview/src/campaign-field.mjs');
+         const {prepareMap3,siteBody}=await import('/topview/src/campaign-field.mjs');
          const {cteCampaignMap}=await import('/topview/src/cte/campaign-placement.mjs');
          const st=HONRO_CONTENT.stages[stage-1],profile=structuredClone(HonroApp.profile);
          await chapterLoader.ensureStage(stage);
@@ -25,8 +25,11 @@ with sync_playwright() as pw:
          const map=cteCampaignMap(packet,packet.campaign.manifest);
          prepareMap3(b,{map,cell:map.cell},st);
          const members=[...b.units,...Object.values(b.honroStaging?.hidden??{})];
+         // Include the authored identities normally bound by projectBattle.
+         for(const u of members)if(map.actorSites[u.id])Object.assign(u,siteBody(map.actorSites[u.id]));
          for(const [id,site] of Object.entries(map.spawnSites))if(HonroWorld.archetypes[site.kind]){
-          const u=HonroWorld.createEnemy(b,{kind:site.kind,level:site.level,x:site.x*map.cell,y:site.y*map.cell,absolute:true});u.id=id;members.push(u)}
+          const u=HonroWorld.createEnemy(b,{kind:site.kind,level:site.level,x:site.x*map.cell,y:site.y*map.cell,absolute:true});
+          Object.assign(u,{id},siteBody(site));members.push(u)}
          const cast=battleModels(packet,profile.recruited);
          const {act1Cutscenes}=await import('/topview/src/act1-cutscenes.mjs');
          const byId=new Map(members.map(u=>[u.id,u])),shots=new Set();

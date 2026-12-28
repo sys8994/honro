@@ -10,9 +10,9 @@ async ({angles,quality})=>{
     vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader:'uniform highp sampler2D map;void main(){float z=texelFetch(map,ivec2(gl_FragCoord.xy),0).r;gl_FragColor=vec4(floor(fract(z*vec3(1.,256.,65536.))*256.)/255.,1.);}'});
   s.add(new T.Mesh(g,m));
-  const pose=view.artilleryPose,origin=pose.position.clone(),look=pose.look.clone(),length=origin.distanceTo(look);
+  const pose=view.artilleryPose,origin=pose.position.clone(),look=pose.look.clone(),length=origin.distanceTo(look),fov=pose.fov;
   const paint=angle=>{
-    pose.look.set(Math.cos(angle),-.14,Math.sin(angle)).normalize().multiplyScalar(length).add(origin);
+    pose.look.set(Math.cos(angle),-.14,Math.sin(angle)).normalize().multiplyScalar(length).add(pose.position);
     a.renderBattleFrame(a.engine,0,0,false);
     return shadow.matrix.clone();
   };
@@ -87,6 +87,21 @@ async ({angles,quality})=>{
       last=now;
     }
     const sweep={steps,moved,bakes:view.worldStats.staticBakes-bakes};
+    // Keep the actor, simulation, sun and yaw fixed across a vertical trip
+    // and a full lens cycle. Include upper floors and the old depth switch.
+    let shifted=0;
+    const start=paint(0),eye=lens.position.clone(),angle=lens.fov;
+    for(let i=1;i<=36;i++){
+      const t=Math.sin(i*Math.PI/36);
+      pose.position.y=origin.y+22*t;
+      pose.fov=fov*(1+.4*t);
+      if(!paint(0).equals(start))shifted++;
+      if(i===18&&(lens.position.distanceTo(eye)<20||Math.abs(lens.fov-angle)<1))
+        throw Error('Height / zoom sweep was not applied');
+    }
+    pose.position.copy(origin);pose.fov=fov;
+    sweep.lift=shifted;
+    sweep.liftBakes=view.worldStats.staticBakes-bakes-sweep.bakes;
     if(!angles){
       let best=-1;
       for(let [lo,hi,base] of candidates){
@@ -109,7 +124,8 @@ async ({angles,quality})=>{
     return {angles,origin:origin.toArray(),sweep,pair,map:[shadow.map.width,shadow.map.height],
       matrices:[A.matrix.elements,B.matrix.elements],frames,error:gl.getError()};
   }finally{
-    pose.look.copy(look);view.updateArtilleryCamera=update;f.render=render;
+    pose.look.copy(look);pose.position.copy(origin);pose.fov=fov;
+    view.updateArtilleryCamera=update;f.render=render;
     target.dispose();g.dispose();m.dispose();
     delete seed.value;seed.value=0;a.frame=native;a.prev=performance.now();
     requestAnimationFrame(t=>a.frame(t));
