@@ -26,7 +26,7 @@ export async function place(id){
     battle.width=space.width;battle.height=space.height;
     const e=new Engine(battle,()=>{});return {e,b:battle,hero:e.unit(hero.id)};
   }
-  return {world,at,stand};
+  return {packet,world,at,stand};
 }
 // Walk with the motor from point to point; hop: leave the ground once on the way.
 export function walk({world,at,stand},points,{hop=false}={}){

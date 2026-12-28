@@ -11,7 +11,7 @@ const boulders=['boulder_v1','boulder_v2','boulder_v3','boulder_v4','boulder_v5'
 const slabs=['slab_v1','slab_v2','slab_v3'];
 const families={
   pine_a:['pine_v1','pine_v2','pine_v3','pine_v4'],pine_b:['pine_v3','pine_v5','pine_v2','pine_v1'],'naru-pine':['pine_v4','pine_v5'],
-  rock_small:boulders,rock_large:boulders,washstones:boulders,erratic:boulders,bedrock:slabs,schist:slabs,terrace_wall:['drywall_v1','drywall_v2','drywall_v3'],
+  rock_small:boulders,rock_large:boulders,washstones:boulders,erratic:boulders,bedrock:slabs,'bedrock-slab':slabs,schist:slabs,terrace_wall:['drywall_v1','drywall_v2','drywall_v3'],
   shrub:['shrub_v1','shrub_v2','shrub_v3'],fern:['fern_v1','fern_v2','fern_v3'],'mountain-grass':['grassclump_v1','eulalia_v1','grassclump_v2','eulalia_v2','grassclump_v3'],
   'jangseung-worn':['jangseung'],'seonang-cairn':['seonang_cairn'],shrine:['shrine'],stone_lantern:['stone_lantern'],ruin_gate:['ruin_gate'],
   grain_cart:['grain_cart'],deadfall:['deadfall'],ritual_rope:['ritual_rope'],'cut-log':['cut_log'],cargo_basket:['cargo_basket'],
@@ -31,6 +31,8 @@ const villages={
   'jangseung-quiet':carved,'jangseung-watch':carved,'jangseung-worn':carved,'cave-candle':['candle'],'cave-oil-lamp':['oil_lamp'],'pine-torch':['pine_torch'],
   rice_stook:['stook_v1','stook_v2','stook_v3'],rice_rick:['rick'],scarecrow:['scarecrow_v1','scarecrow_v2'],jige_load:['jige_load'],water_mill:['mill'],field_lunch:['lunch'],persimmon_tree:['persimmon_v1','persimmon_v2'],
 };
+/** Has a thing of the first editor's set (no prefix of its own chapter) been sculpted anew? */
+export const sculpted=asset=>asset in families||asset in villages;
 // Sizes of the old models that the new ones do not share: banners were sold by
 // their base, posts squeezed to two thirds.
 const fitted={funeral_flags:([,y])=>y/4,'jangseung-quiet':([,y])=>y/.83,'jangseung-watch':([,y])=>y/.83,'jangseung-worn':([,y])=>y/.83};
