@@ -41,11 +41,12 @@ export class JourneyMusic {
   update(g,dt,quiet=false){
     if(this.paused||this.muted)return;
     const s=g?.s;
-    const safe=!s||s.dialogue||g.camp!=null||!g.threatened&&dist(s.p,fires[g.site.id])<5;
-    const rite=s?.progress===9&&s.quest.started&&s.quest.route<30;
-    const danger=g?.threatened||g?.near.some(n=>!n.dead&&dist(n,s.p)<18);
-    this.hold=safe&&!rite?0:danger||rite?4:Math.max(0,this.hold-dt);
-    const target=rite&&!s.dialogue?4:this.hold?this.next:0;
+    const resting=!s||s.dialogue||g.camp!=null;
+    const rite=!resting&&s.progress===9&&s.quest.started&&s.quest.route<30;
+    const safe=resting||!rite&&!g.threatened&&dist(s.p,fires[g.site.id])<5;
+    const danger=!safe&&(rite||g.threatened||g.near.some(n=>!n.dead&&dist(n,s.p)<18));
+    this.hold=safe?0:danger?4:Math.max(0,this.hold-dt);
+    const target=rite?4:this.hold?this.next:0;
     if(target!==this.index){this.index=target;this.play();}
     const active=this.clips[target];
     if(!active||active.paused||active.readyState<2)return;
@@ -58,4 +59,3 @@ export class JourneyMusic {
     }
   }
 }
-

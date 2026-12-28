@@ -22,6 +22,10 @@ test('battle themes cycle, hold at the edge and resume after a safe place or a r
   g.threatened=true;music.update(g,2);assert.equal(music.index,2);
   g.s.progress=9;g.s.quest={started:true,route:1};music.update(g,2);
   assert.equal(music.index,4);
+  g.s.dialogue={part:'arrival'};music.update(g,2);assert.equal(music.index,0);
+  g.s.dialogue=null;music.update(g,2);assert.equal(music.index,4);
+  g.camp=8;music.update(g,2);assert.equal(music.index,0);
+  g.camp=null;music.update(g,2);assert.equal(music.index,4);
   g.s.quest.route=30;g.threatened=false;g.camp=0;music.update(g,2);
   assert.equal(music.index,0);
   music.setMuted(true);music.update(g,2);
