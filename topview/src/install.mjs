@@ -677,8 +677,15 @@ product.configure=function(App) {
   const open=P.open,selectHero=P.selectHero,startTraining=P.startTraining;
   let selectingHero=false;
   P.selectHero=function(...args){
+    const engine=this.engine,previous=engine?.b.active;
     selectingHero=true;
-    try{return selectHero.apply(this,args);}
+    try{
+      const result=selectHero.apply(this,args);
+      // Clear the outgoing unit's controls before the next input can arrive.
+      // Waiting for the next tick would also cancel a fresh aim or charge.
+      if(engine&&engine===this.engine&&engine.b.active!==previous)engine.syncControlTurn?.(this);
+      return result;
+    }
     finally{selectingHero=false;}
   };
   P.open=function(html,kind,...args){

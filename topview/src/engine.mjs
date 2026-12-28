@@ -434,14 +434,18 @@ export function spatialEngine(C,space,projection,world) {
       u.vx=Math.abs(z.x-a.x)<.001?0:u.vx*damp;u.vy=Math.abs(z.y-a.y)<.001?0:u.vy*damp;
       u.x=z.x;u.y=z.y+u.h*.5;u.jumping=false;return true;
     }
+    syncControlTurn(app){
+      const turn=this.b.round+'|'+this.b.active;
+      if(this.controlTurn!==undefined&&this.controlTurn!==turn)
+        app.cancelInput({keepPan:this.b.side===0&&this.b.phase==='aim',keepCamera:true});
+      this.controlTurn=turn;
+      if(this.usesHybridAim)app.scene?.syncAim3dTurn?.();
+    }
     tick(dt=this.simulationStep??C.STEP){
       if(legacyMovement)for(const unit of this.b.units)migrateMovementBudget(unit);
       this.aiClock=(this.aiClock??0)+dt;
       const product=globalThis.HonroTopview,app=globalThis.HonroApp;
-      if(app?.engine===this){const turn=this.b.round+'|'+this.b.active;
-        if(this.controlTurn!==undefined&&this.controlTurn!==turn)app.cancelInput({keepPan:this.b.side===0&&this.b.phase==='aim',keepCamera:true});this.controlTurn=turn;
-        if(this.usesHybridAim)app.scene?.syncAim3dTurn?.();
-      }
+      if(app?.engine===this)this.syncControlTurn(app);
       const scene=app?.engine===this?app.scene:null,u=this.active;
       let issuedMove=false;
       const stride=u?.tvStride??0;
