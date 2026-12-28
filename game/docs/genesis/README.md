@@ -21,6 +21,8 @@
 
 ## 작업을 시작할 때
 
+[세션 인계 · ESSENCE 추출부터 GENESIS 전환과 LANDSCAPE-2까지](HONRO_LANDSCAPE_HANDOFF.ko.md)는 2026-12-28 당시의 결정 배경과 검토 기록이다. 현재 진행 상태는 최신 원격 이력과 대조한다.
+
 [철학 E0](essence/E0_PHILOSOPHY.ko.md)와 [E1~E3 정본](essence/E1_E3_NOTES.ko.md)에서 해당 판단을 확인한다. [개발 정본](../INDEX.md)에서 최신 원문·실제 자산·작동 경로를 찾는다. [CRAFT 적용 안내](craft/README.ko.md)에서 관련 원칙과 사례만 본다. 문서 전수 독해나 승인표 작성을 선행시키지 않는다.
 
 - **LOCK**은 명시적으로 지키기로 한 범위에만 적용한다. 그 경계를 바꿀 때만 사전 결정을 받는다. 과거 승인도 이후 결정으로 바뀐 범위 외에는 유효하다.
