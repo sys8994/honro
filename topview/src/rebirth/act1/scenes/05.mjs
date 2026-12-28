@@ -25,7 +25,9 @@ const MOUTH=[
   {seed:3307,at:[58.52,35.52,12.3],half:[1.9,.78,1.35],yaw:-53.4,kind:'shelf'},
   {seed:9120,at:[58.44,35.62,4.05],half:[1.75,.62,1.05],yaw:-53.4,kind:'shelf'},
 ];
-const RILL=[[17.8,44.0,.30],[17.9,45.6,.26],[18.0,48.6,.24],[18.4,52.6,.26],[18.7,57.0,.24],[19.4,61.0,.28],[21.0,65.0,.26],[23.6,68.6,.30],[26.8,71.8,.32],[29.0,74.0,.34],[30.2,75.4,.40]];
+const RILL=[[17.8,44.0,.30],[17.9,45.6,.26],[18.0,48.6,.24],[18.4,52.6,.26],[18.7,57.0,.24],[19.4,61.0,.28],[21.0,65.0,.26],[23.6,68.6,.30],[26.6,71.6,.32],[28.4,73.4,.34],[30.2,74.7,.40],[31.8,75.4,.52],[33.4,75.8,.70]];
+// And where that water comes from: a pool higher up that nothing below shows, and what it lets down the rock.
+const RUNNEL=[[12.3,27.6,.34],[12.3,29.0,.26],[12.5,30.4,.24],[12.9,32.2,.26],[13.3,34.4,.30],[13.8,36.4,.32],[14.2,37.8,.42],[14.6,39.2,.60]];
 const HERONS=[{at:[14.4,42.0,6.30],face:.7,away:[.20,1],size:1.12},{at:[17.9,39.0,6.32],face:2.5,away:[.42,1],late:.45},{at:[20.6,41.4,6.34],face:-1.9,away:[.70,.85],late:.95,size:.96}];
 // The one red tree there is on this side, and what it lets go.
 const MAPLES=[['maple_v1',11.6,42.6,.2,1.45,[.16,0]],['maple_v2',13.0,38.3,2.2,1.2,[.05,.12]]];
@@ -43,17 +45,17 @@ export function createScene({ground,falls,kit}){
   const seal=createSeal({kind:'water',at:[54.0,55.4,1.20],turn:-.29},ground),bell=createPackBell();
   // It folds over to the side the other line pulls it.
   const peg=watchPost(kit,'binding_wood','cliff-cleat',{height:.72,length:1.5,toward:[1,.06]});
-  let rill=null,herons=null,litter=null,maples=[];
+  let rill=null,runnel=null,herons=null,litter=null,maples=[];
   let part=0,clock=0,loose=0,since=0,told=false,rung=0;
   return {
     mount(world){world.add(mouth.mesh,cords.mesh,lamp.mesh,seal.mesh,socks.mesh,persimmons.mesh);if(peg)world.add(peg.group);
-      rill?.dispose();herons?.dispose();rill=createRill(RILL,ground,{leaves:9});herons=createHerons(HERONS,ground);world.add(rill.group,herons.group);
+      rill?.dispose();runnel?.dispose();herons?.dispose();rill=createRill(RILL,ground,{leaves:9});herons=createHerons(HERONS,ground);runnel=createRill(RUNNEL,ground,{leaves:3});world.add(rill.group,runnel.group,herons.group);
       litter?.dispose();litter=createLitter(FALLEN,ground);for(const t of maples)t.removeFromParent();
       maples=MAPLES.map(([name,x,y,turn,scale,lean])=>sapling(kit,name,{at:[x,y,ground.height(x,y)-.06],turn,scale,lean}));world.add(litter.mesh,...maples);},
     update(battle,dt,camera,app,paused){
       const open=!!battle?.honroState?.waterfallSight,post=battle?.units?.find(u=>u.id==='cliff-cleat'),cut=!!post&&!(post.hp>0);
       peg?.update(app,battle,dt);
-      clock+=dt;rill?.update(clock);
+      clock+=dt;rill?.update(clock);runnel?.update(clock);
       herons?.update(paused?0:dt,clock,battle&&app?.engine?battle.units.filter(u=>u.side===0&&u.hp>0).map(u=>app.engine.actorWorld(u)):[]);
       const scene=app?.scene?.cutscene,card=scene?.card.id;
       if(!cut){since=loose=rung=0;told=false;}

@@ -432,14 +432,19 @@ export function waterEmitter(packet,collision){
   }
   const water=packet.surfaces?.water;
   if(!packet.hydrology?.reaches?.length||!water?.length)return;
-  const cells=new Map();
+  // Only water that moves is heard: a mere beside a brook keeps its silence, and a leak a finger wide is no brook.
+  const cells=new Map(),current=packet.surfaceEffects?.waterCurrent;
   for(let i=0;i<water.length;i+=9){
+    if(current&&Math.max(current[i/3*2],current[i/3*2+2],current[i/3*2+4])<=.12)continue;
     const x=(water[i]+water[i+3]+water[i+6])/3,z=(water[i+1]+water[i+4]+water[i+7])/3,y=(water[i+2]+water[i+5]+water[i+8])/3;
     const key=Math.floor(x/7)+','+Math.floor(y/7);
-    const c=cells.get(key)??{x:0,y:0,z:0,n:0};
+    const c=cells.get(key)??{x:0,y:0,z:0,n:0,area:0};
     c.x+=x;c.y+=y;c.z+=z;c.n++;
+    c.area+=Math.abs((water[i+3]-water[i])*(water[i+7]-water[i+1])-(water[i+6]-water[i])*(water[i+4]-water[i+1]))/2;
     cells.set(key,c);
   }
+  for(const [key,c] of cells)if(c.area<.5)cells.delete(key);
+  if(!cells.size)return;
   for(const c of cells.values()){c.x/=c.n;c.y/=c.n;c.z/=c.n;}
   return {asset:waterfall.asset,level:regions[stage]?.flow??.097,rate:regions[stage]?.rate??1,cells:[...cells.values()]};
 }

@@ -89,5 +89,5 @@ test('regional profiles use the actual reach surfaces, not still water or the ri
       assert.equal(waterMix(sound,{x,y:100,z:y},camera).gain,0);
     }
   }
-  assert.deepEqual(audible,[1,2,3,5,6,7]);
+  assert.deepEqual(audible,[1,2,3,4,5,6,7,10]);
 });

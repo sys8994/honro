@@ -15,7 +15,7 @@ export function createMere({level,at,half}){
   target.texture.name='REBIRTH mere';
   const lens=new THREE.PerspectiveCamera(),held=new Matrix4(),eye=new Vector3(),look=new Vector3(),plane=new Plane(),clip=new Vector4(),q=new Vector4(),size=new THREE.Vector2(),turn=new Quaternion();
   const sphere=new THREE.Sphere(new Vector3(at[0],level,at[1]),Math.max(...half)*1.06),frustum=new THREE.Frustum(),product=new Matrix4();
-  const glass={rbGlass:{value:target.texture},rbGlassAt:{value:new Matrix4()},rbRings:{value:Array.from({length:RINGS},()=>new Vector4(0,0,0,0))}};
+  const glass={rbGlass:{value:target.texture},rbGlassAt:{value:new Matrix4()},rbGlassLevel:{value:level},rbRings:{value:Array.from({length:RINGS},()=>new Vector4(0,0,0,0))}};
   const rings=[],shut=[];let drawn=0,last=-1,stale=true,cost=0;
   return {
     glass,level,

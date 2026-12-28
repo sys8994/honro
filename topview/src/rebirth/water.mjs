@@ -30,7 +30,7 @@ export function waterMaterial(falls=null,plunges=[],{shallow=[.016,.023,.020],de
     shader.vertexShader=`attribute vec4 terrainField;attribute vec2 waterCurrent,waterVelocity;attribute float waterShore,waterImpact;
       varying vec4 vRbFlow;varying vec4 vRbWater;varying vec3 vRbAt;\n`+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
       vRbFlow=vec4(waterVelocity,waterCurrent);vRbWater=vec4(max(terrainField.w,0.),waterShore,waterImpact,0.);vRbAt=(modelMatrix*vec4(position,1.)).xyz;`);
-    shader.fragmentShader=`uniform vec4 rbWind;${falls?'uniform vec4 rbFall;uniform float rbFoot;':'uniform float rbMirror,rbOpen;uniform vec3 rbShallow,rbDeep;uniform vec4 rbPlunges['+feet+'];'}varying vec4 vRbFlow;varying vec4 vRbWater;varying vec3 vRbAt;${glass?`uniform sampler2D rbGlass;uniform mat4 rbGlassAt;uniform vec4 rbRings[${glass.rbRings.value.length}];`:''}
+    shader.fragmentShader=`uniform vec4 rbWind;${falls?'uniform vec4 rbFall;uniform float rbFoot;':'uniform float rbMirror,rbOpen;uniform vec3 rbShallow,rbDeep;uniform vec4 rbPlunges['+feet+'];'}varying vec4 vRbFlow;varying vec4 vRbWater;varying vec3 vRbAt;${glass?`uniform sampler2D rbGlass;uniform mat4 rbGlassAt;uniform float rbGlassLevel;uniform vec4 rbRings[${glass.rbRings.value.length}];`:''}
       ${waterNoiseGlsl}
       float rbWave(vec2 p){return waterNoise(p)*.66+waterNoise(p*2.7+7.7)*.34;}
       // Height of a patch that travels with the current; two phases hide its reset.
@@ -56,7 +56,7 @@ export function waterMaterial(falls=null,plunges=[],{shallow=[.016,.023,.020],de
         vec2 rbTilt=vec2(h0-hx,h0-hz)/e*rbSwell*.30;
         rbTilt/=1.+length(vRbAt-cameraPosition)*.035;
         ${glass?stirred(glass.rbRings.value.length):''}
-        ${foam(falls)}${glass?'rbFoam=0.;diffuseColor.rgb=body;diffuseColor.a=mix(.80,.985,clear)*rbEdge;':''}`);
+        ${foam(falls)}${glass?'if(rbHere>.5){rbFoam=0.;diffuseColor.rgb=body;diffuseColor.a=mix(.80,.985,clear)*rbEdge;}else rbFoam*=smoothstep(.04,.30,rbSpeed);':''}`);
     shader.fragmentShader=shader.fragmentShader
       .replace('#include <normal_fragment_maps>',`
         {vec3 up=normalize((viewMatrix*vec4(rbTilt.x,1.,rbTilt.y,0.)).xyz);normal=normalize(mix(normal,up,.92-.5*rbSteep));}`)
@@ -80,8 +80,10 @@ export function waterMaterial(falls=null,plunges=[],{shallow=[.016,.023,.020],de
 }
 
 // Rings run out from every step taken in it, and lie down again.
+// The picture belongs to one level: other water of the same land (a brook, a field) keeps its own look.
 const stirred=count=>`
-  rbTilt*=.16;
+  float rbHere=1.-step(.12,abs(vRbAt.y-rbGlassLevel));
+  rbTilt*=mix(1.,.16,rbHere);
   for(int i=0;i<${count};i++){
     vec4 q=rbRings[i];if(q.w<.004)continue;
     vec2 d=vRbAt.xz-q.xy;float l=length(d),k=l-q.z*1.15-.10,wide=.28+q.z*.22;
@@ -89,11 +91,12 @@ const stirred=count=>`
   }`;
 // The picture is held a little darker than what it shows, and clearest where the eye looks along the water.
 const reflected=`
+          if(rbHere>.5){
           vec4 seen=rbGlassAt*vec4(vRbAt,1.);
           vec2 pull=(viewMatrix*vec4(rbTilt.x,0.,rbTilt.y,0.)).xy;
           vec3 glass=texture2D(rbGlass,seen.xy/seen.w+vec2(pull.x,pull.y)*.42).rgb;
           float along=1.-saturate(dot(normalize(vViewPosition),normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz)));
-          reflectedLight.indirectSpecular=glass*mix(.46,.94,pow(along,2.2));reflectedLight.directSpecular*=.12;`;
+          reflectedLight.indirectSpecular=glass*mix(.46,.94,pow(along,2.2));reflectedLight.directSpecular*=.12;}else reflectedLight.directSpecular*=smoothstep(.12,.60,rbSpeed);`;
 
 // The pass has its own falling sheets and plunge pool.
 const passFlow=`

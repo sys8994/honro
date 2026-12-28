@@ -171,7 +171,7 @@ export default function(){
     // The knoll with its stones and its posts. One of them has gone down to the water.
     {id:'knoll-cairn',asset:'seonang-cairn',x:16.6,y:33.0,rotation:.2,scale:1.2},{id:'knoll-rope',asset:'ritual_rope',x:15.0,y:31.8,rotation:-.12,scale:1.5},
     {id:'knoll-post-a',asset:'jangseung-quiet',x:12.6,y:38.0,rotation:-.35,scale:1.24},{id:'knoll-socket',asset:'stump',x:15.4,y:34.6,rotation:0,scale:.62},
-    {id:'knoll-altar',asset:'stone-offering-altar',x:12.8,y:33.0,rotation:-.12,scale:1},
+    {id:'knoll-altar',asset:'stone-offering-altar',x:13.7,y:33.3,rotation:-.12,scale:1},
     // Houses along the lane.
     {id:'house-west',asset:'hut',x:34.6,y:36.6,rotation:.10,scale:1},{id:'house-well',asset:'hut',x:44.8,y:39.0,rotation:-.06,scale:1},{id:'house-hongman',asset:'hut',x:60.4,y:38.8,rotation:.04,scale:1.02},{id:'house-east',asset:'hut',x:70.0,y:37.2,rotation:-.18,scale:1},
     {id:'house-low',asset:'hut',x:27.0,y:43.4,rotation:.5,scale:.96},{id:'boat-shed',asset:'shed',x:22.6,y:56.4,rotation:.24,scale:1},
@@ -336,6 +336,7 @@ export default function(){
     ...corestones('bank-stones',ground,{rows:[[70.9,46.8,.8,{long:1.4,tall:.75,yaw:-30}],[72.0,47.4,.5],[69.8,47.9,.4],[53.1,48.7,.45],[55.6,48.8,.5,{long:1.4}],[54.3,48.6,.42],[43.9,49.4,.6],[47.2,49.3,.55]],clear:(x,y,r)=>STANDS.every(p=>Math.hypot(x-p[0],y-p[1])>r+1.6)}),
     // Let go by the bluff.
     ...corestones('bluff-stones',ground,{rows:[[39.0,34.4,1.0,{tall:.7}],[45.4,32.2,1.2,{split:true,yaw:30}],[56.6,32.4,1.1,{tall:.72}],[62.0,32.4,.9],[70.6,35.4,1.3,{tall:.66,yaw:50}]],clear:far3}),
+    ...corestones('slump-stones',ground,{rows:[[63.2,48.7,.5,{long:1.4}],[64.1,48.5,.42],[63.8,49.3,.36]]}),
     ...corestones('knoll-stones',ground,{rows:[[73.0,46.7,.95,{split:true,yaw:40}],[73.9,47.4,.5]]}),
     // On the bare back: one that has stood there on another since before the village.
     ...corestones('back-stones',ground,{rows:[[42.6,8.2,1.55,{tall:.6,long:1.4,yaw:20}],[42.8,8.0,1.05,{on:1.75,tall:.8,long:1.35,yaw:70}],[34.4,7.6,1.3,{split:true,yaw:60}],[45.4,14.2,.9]],clear:far3}),
@@ -383,7 +384,7 @@ export default function(){
       },
       tall:(x,y,level)=>level>9?1:.7,brush:(x,y,{wet})=>wet<7?1.1:1,
       herb:(x,y,u,{wet})=>wet<7?(u<.88?'mountain-grass':'fern'):undefined},
-    scene:()=>({rivers:land.streams.map(l=>l.filter((_,i)=>i%3===0||i===l.length-1).map(([x,y,bed,half])=>[+x.toFixed(2),+y.toFixed(2),+half.toFixed(2),l===land.streams.at(-1)?.42:l===land.streams[0]?.58:l===land.streams[1]?.14:.3])),water:{shallow:[.050,.048,.036],deep:[.016,.026,.026],open:1},crops:[...[[57.4,66.6,50.4],[57.4,66.0,52.0],[47.2,51.8,50.4],[47.6,51.6,52.0],[36.6,42.2,50.4],[37.8,42.0,52.0]].map(([a,b,y])=>({kind:'rice',poly:[[a,y-.45],[b,y-.45],[b,y+.45],[a,y+.45]]})),{kind:'reed',poly:[[52.6,50.2],[56.4,50.2],[56.6,53.0],[52.6,53.2]],patch:.45},{kind:'stubble',poly:FIELDS},{kind:'reed',poly:[[-2,60.6],[6,60.4],[12,59.6],[17.4,58.4],[19.0,61.0],[17,64.2],[10,66.2],[2,66.2],[-3,65]],patch:.18},{kind:'reed',poly:[[8,59.6],[17,56.4],[21.4,59.6],[23.6,63],[18,64.8],[8,67.0],[-2,67],[-2,60]],patch:.3},{kind:'reed',poly:[[63,71],[69,72.8],[74,74.8],[78,75.6],[76.6,72.6],[72.6,70.6],[69,68.4]],patch:.34}],walls:[...dressed(land,BANKS[0]),...dressed(land,BANKS[1],{miss:[[54.3,48.8,1.2],[72.6,46.2,2.3]]}),...EDGES.flatMap(line=>stepped(land,line))]}),
+    scene:()=>({rivers:land.streams.map(l=>l.filter((_,i)=>i%3===0||i===l.length-1).map(([x,y,bed,half])=>[+x.toFixed(2),+y.toFixed(2),+half.toFixed(2),l===land.streams.at(-1)?.42:l===land.streams[0]?.58:l===land.streams[1]?.14:.3])),water:{shallow:[.050,.048,.036],deep:[.016,.026,.026],open:1},crops:[...[[57.4,66.6,50.4],[57.4,66.0,52.0],[47.2,51.8,50.4],[47.6,51.6,52.0],[36.6,42.2,50.4],[37.8,42.0,52.0]].map(([a,b,y])=>({kind:'rice',poly:[[a,y-.45],[b,y-.45],[b,y+.45],[a,y+.45]]})),{kind:'reed',poly:[[52.6,50.2],[56.4,50.2],[56.6,53.0],[52.6,53.2]],patch:.45},{kind:'stubble',poly:FIELDS},{kind:'reed',poly:[[-2,60.6],[6,60.4],[12,59.6],[17.4,58.4],[19.0,61.0],[17,64.2],[10,66.2],[2,66.2],[-3,65]],patch:.18},{kind:'reed',poly:[[8,59.6],[17,56.4],[21.4,59.6],[23.6,63],[18,64.8],[8,67.0],[-2,67],[-2,60]],patch:.3},{kind:'reed',poly:[[63,71],[69,72.8],[74,74.8],[78,75.6],[76.6,72.6],[72.6,70.6],[69,68.4]],patch:.34}],walls:[...dressed(land,BANKS[0]),...dressed(land,BANKS[1],{miss:[[54.3,48.8,1.2],[63.6,48.3,1.1],[72.6,46.2,2.3]]}),...EDGES.flatMap(line=>stepped(land,line))]}),
     restSpot:l=>l.id==='rest-act1-03'?{...l,name:'서낭나루 내려가는 길',note:'나루로 내려가는 길목의 솔밭 둔덕. 강이 마을을 감아 도는 모습이 처음 보인다.',rect:{x:-13.2,y:28.4,width:13.6,height:12.4}}:l,
     story:()=>({spots:spots(),campaign:{schemaVersion:1,stage:3,mapId:'act1-03-seonangnaru-v4',anchors:ANCHORS,
       placements:{ledger:'ledger','npc-hwigyeom':'npc-hwigyeom','p-archer':'p-archer','p-mage':'p-mage'},
