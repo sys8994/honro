@@ -16,7 +16,7 @@ from gpo_bench import BenchServer, Local, PROBE, ROOT, phases
 
 BEFORE = '97b19b1e9fb1669dabca0cc6dcc63a9c0582b19e'
 AFTER = '9d4f5d4cb41f89e0a41f207451612ac9e7908576'
-VERIFIED = '548ae18e31f8c8a2a6e151a6dad29ff00d4f7313'
+VERIFIED = '101f6762faf926decfa821b84390821f446f7dc7'
 GPO2 = 'a4b48b10c0ab86ccfd9834802f1595631798aa86'
 SEED = 'let seedGPO=6578;Math.random=()=>((seedGPO=Math.imul(1664525,seedGPO)+1013904223>>>0)/4294967296)'
 CASES = {'A': ('high', 0, 0), 'B': ('high', 0, 0), 'C': ('high', 30, 0),
@@ -30,8 +30,8 @@ def git(*args):
 
 
 def previous_renderer():
-    # Override only rendering modules in this change, never chapter data.
-    files = ('frame-pacing', 'world3d-light', 'world3d-view', 'world3d-actors', 'rebirth/act2/cave',
+    # Override only changed rendering and input modules, never chapter data.
+    files = ('engine', 'install', 'frame-pacing', 'world3d-light', 'world3d-view', 'world3d-actors', 'rebirth/act2/cave',
              'world3d-prop-batches', 'rebirth/act2/runtime', 'rebirth/index',
              'rebirth/grass', 'rebirth/cover', 'rebirth/pipeline', 'rebirth/shadow-filter', 'rebirth/people')
     paths = ['topview/src/'+name+'.mjs' for name in files]
