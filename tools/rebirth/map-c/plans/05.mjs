@@ -20,6 +20,9 @@ const WATER=[[60.4,37.4,-2.1,3.4,2.4],[64.8,42.6,-2.7,5.6,2.4],[69.6,49.4,-2.5,9
 // The bed is dry now; what it bored is still in it. [x,y,radius,floor]: two that have met, one alone, and the great one that has lost its side.
 const BORES=[[46.9,77.0,1.7,4.95],[50.3,77.5,2.7,4.2],[58.2,80.5,1.9,3.0],[70.2,79.8,3.0,4.7]],RIM=6.95;
 const bore=(x,y)=>BORES.reduce((q,b)=>{const d=Math.hypot(x-b[0],y-b[1])/b[2]+(fbm(x*.45+b[0],y*.45,2,551)-.5)*.22;return d<q.d?{d,b}:q;},{d:99});
+// The runs the last water kept to, from bore to bore and over the edge.
+const RUNS=[[[85.4,74.2],[81.0,75.6],[77.0,75.3],[73.8,76.4]],[[70.0,75.0],[67.2,75.6],[65.4,77.0],[64.4,79.0]],[[58.6,76.9],[57.2,77.4],[55.6,78.4],[53.6,78.9]],[[48.6,80.8],[46.0,80.4],[43.0,81.2],[40.6,81.6]]].map(l=>curve(l,.6));
+const run=(x,y)=>RUNS.reduce((d,l)=>Math.min(d,nearest(l,x,y).d),99);
 // Where the ground ends in the south, and what has broken off it.
 const DROP=[[40.4,140],[40.2,95],[42.4,90.8],[46,87.6],[50.6,89.0],[54.6,87.0],[58.4,87.9],[61.0,86.3],[63.4,86.7],[67,89.1],[71.6,87.2],[76,89.5],[80.4,87.7],[84.6,88.5],[88.6,86.7],[93,86.9],[96.5,85.2],[140,85.2],[140,140]];
 const fallen=(x,y,z)=>{
@@ -197,6 +200,9 @@ export default function(){
   land.pond({id:'tarn',level:6.5,at:[17.4,41.4],reach:9});
   // The bores of the old river: polished rims, sheer sides, a floor of sand.
   land.set((x,y,z)=>{const {d,b}=bore(x,y);if(d>2.3)return z;const rim=lerp(RIM-.6*(1-smooth(d,1.05,1.7)),z,Math.max(smooth(d,1.7,2.3),smooth(y,82.2,83.6)));return d<1.3?Math.min(rim,lerp(b[3]+.1*d,rim,smooth(d,.80,1.3))):rim;});
+  land.set((x,y,z)=>z-.72*(1-smooth(run(x,y),.35,2.1))*smooth(bore(x,y).d,1.15,1.5));
+  // One stands a little over the rim there, and sees the whole of the fall and the pool.
+  land.set((x,y,z)=>{const d=Math.hypot(x-61.3,(y-76.0)*1.3);if(y>74.6)return lerp(Math.max(z,7.35),z,smooth(d,1.0,3.4));return Math.abs(x-61.6)<4.2&&y>72.4?lerp(Math.min(z,y>73.5?6.1:4.0),z,smooth(Math.abs(x-61.6),2.4,4.2)):z;});
   // The wall between the first two is broken down; the great one has lost its side, and opens on the ledge below.
   land.bar([[46.9,77.0,5.0,.8],[48.6,77.2,4.9,.8],[50.3,77.5,4.25,.9]],{soft:.6});
   land.bar([[55.0,79.2,6.9,.9],[53.6,78.9,6.0,.9],[52.2,78.4,5.1,.9],[50.9,77.8,4.3,.9]],{soft:.7});
@@ -287,7 +293,7 @@ export default function(){
   return {
     base:old.map,aimed:['cleat','shotGap','waterfallFoot','basin'],land,play:[5,-52,112,85.7],seed:529071,crags,bodies,props,
     water:old.map.water.filter(w=>w.id!=='deep-receiver'),
-    oldThings:e=>(e.y<44||e.x>96)&&!(e.asset.startsWith('pine')&&Math.hypot(e.x-61,e.y-34)<5),
+    oldThings:e=>(e.y<44||e.x>96)&&!(e.asset.startsWith('pine')&&(Math.hypot(e.x-61,e.y-34)<5||Math.hypot(e.x-13.4,e.y-32.6)<3.4)),
     environment:{title:'폭포 틈의 한 발'},
     paint:(x,y,m,{slope,wet,n})=>{
       const main=nearest(road,x,y).d,seal=Math.hypot(x-54.0,y-55.4)/3.4+n;
@@ -298,7 +304,7 @@ export default function(){
       if(y>84&&x>38&&within(DROP,x,y)>-.6)return n>.16&&slope<30?'grass':'rock';
       if(x>27&&x<38.5&&y>75.6&&y<90)return x>36&&y>80&&n>.02?'grass':'rock';
       if(x>58.5&&x<67&&y>77&&y<84.4)return 'rock';
-      if(x>43&&x<86&&y>74&&y<84){const {d}=bore(x,y);if(d<.8)return 'dirt';if(d<1.9)return 'rock';const c=current(x,y);return c.in>.4&&c.groove>.5&&n>-.12?'dirt':'rock';}
+      if(x>43&&x<86&&y>74&&y<84){const {d}=bore(x,y);if(d<.8||run(x,y)<.8)return 'dirt';if(d<1.9)return 'rock';const c=current(x,y);return c.in>.4&&c.groove>.5&&n>-.12?'dirt':'rock';}
       if(valley(x,y)>.6&&x<17&&faint>.3&&wet<2.4)return 'rock';
       if(faint<.1&&main>2)return n>.02?'grass':'dirt';
       if(slope>33||wet<1.7+n*1.6)return 'rock';
@@ -313,7 +319,7 @@ export default function(){
     keepClear:[[20.0,49.8,1.4],[20.6,46,2.0],[17.6,42,4.6],[54.0,55.4,3.4],[75,63,2.4],[88.6,49.6,2.6],[46.4,50,2.4],[16,89.7,5.4],[16.6,71.4,3]],
     wood:{reach:17,veil:1,step:2.9,
       trees:(x,y,{slope,level,wet,want})=>{
-        if(bareAt(x,y)>.2||faintAt(x,y)<.5)return 0;
+        if(bareAt(x,y)>.2||faintAt(x,y)<.5||Math.hypot(x-13.0,y-35.2)<4.2)return 0;
         if(x>43&&x<86&&y>73)return y>84.4&&y<89?want*.12:0;
         if(y>86&&x>38)return 0;
         if(!(within(NEW,x,y)>1.2)||wet<1.4)return 0;

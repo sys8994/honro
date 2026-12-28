@@ -22,7 +22,7 @@ export async function place(id){
     const make=(cls,side,id,floor,extra={})=>{const loc=world.toLegacy(floor,floor),u=C.makeUnit(cls,side,loc.x,loc.y,{id,...extra});u.y+=u.h*.5;u.tvCteSupport=loc;return u;};
     const hero=make('archer',0,'p-archer',a,{loadout:['A01'],ranks:{A01:1},focus:10000,maxFocus:10000,critChance:0}),foe=make('knight',1,'foe',b,{hp:2000,maxHp:2000,armor:0,awake:true,loadout:['S01']});
     const battle=C.createBattle(1,C.defaults(),'practice');
-    Object.assign(battle,{honroTopview:true,active:hero.id,side:0,phase:'aim',units:[hero,foe],projectiles:[],zones:[],stakes:[],fields:[],drafts:[],wind:0,physics:C.makePhysics()});
+    Object.assign(battle,{honroTopview:true,active:hero.id,side:0,phase:'aim',honroState:{},units:[hero,foe],projectiles:[],zones:[],stakes:[],fields:[],drafts:[],wind:0,physics:C.makePhysics()});
     battle.width=space.width;battle.height=space.height;
     const e=new Engine(battle,()=>{});return {e,b:battle,hero:e.unit(hero.id)};
   }

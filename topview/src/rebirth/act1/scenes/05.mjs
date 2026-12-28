@@ -30,7 +30,7 @@ const RILL=[[17.8,44.0,.30],[17.9,45.6,.26],[18.0,48.6,.24],[18.4,52.6,.26],[18.
 const RUNNEL=[[12.3,27.6,.34],[12.3,29.0,.26],[12.5,30.4,.24],[12.9,32.2,.26],[13.3,34.4,.30],[13.8,36.4,.32],[14.2,37.8,.42],[14.6,39.2,.60]];
 const HERONS=[{at:[14.4,42.0,6.30],face:.7,away:[.20,1],size:1.12},{at:[17.9,39.0,6.32],face:2.5,away:[.42,1],late:.45},{at:[20.6,41.4,6.34],face:-1.9,away:[.70,.85],late:.95,size:.96}];
 // The one red tree there is on this side, and what it lets go.
-const MAPLES=[['maple_v1',11.6,42.6,.2,1.45,[.16,0]],['maple_v2',13.0,38.3,2.2,1.2,[.05,.12]]];
+const MAPLES=[['maple_v1',10.2,44.0,.2,1.45,[.16,0]],['maple_v2',13.0,38.3,2.2,1.2,[.05,.12]]];
 const FALLEN=[{at:[13.6,42.2],radius:3.6,count:420,level:6.5},{at:[14.2,39.4],radius:2.6,count:170,level:6.5},{at:[17.9,43.6],radius:1.5,count:60,level:6.5}];
 export function createScene({ground,falls,kit}){
   const mouth=createLedges(MOUTH,ground,'cave mouth');
@@ -78,6 +78,6 @@ export function createScene({ground,falls,kit}){
     },
     hush(){bell.still();},
     air:()=>lamp.air(),
-    dispose(){rill?.dispose();herons?.dispose();litter?.dispose();for(const t of maples)t.removeFromParent();bell.dispose();seal.dispose();peg?.dispose();socks.dispose();persimmons.dispose();mouth.dispose();cords.mesh.removeFromParent();cords.dispose();lamp.dispose();},
+    dispose(){rill?.dispose();runnel?.dispose();herons?.dispose();litter?.dispose();for(const t of maples)t.removeFromParent();bell.dispose();seal.dispose();peg?.dispose();socks.dispose();persimmons.dispose();mouth.dispose();cords.mesh.removeFromParent();cords.dispose();lamp.dispose();},
   };
 }
