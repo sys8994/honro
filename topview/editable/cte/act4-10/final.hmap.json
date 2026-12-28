@@ -657,7 +657,7 @@
       "surfaceId": "ground",
       "x": 72.31,
       "y": 50,
-      "z": 52.5
+      "z": 52.44
     },
     {
       "airborne": true,
@@ -670,8 +670,8 @@
       "scale": 0.56,
       "surfaceId": "ground",
       "x": 72.21,
-      "y": 28.08,
-      "z": 60.99
+      "y": 28.04,
+      "z": 60.93
     },
     {
       "airborne": true,
@@ -699,7 +699,7 @@
       "surfaceId": "ground",
       "x": 102.784,
       "y": 50.188,
-      "z": 68.99
+      "z": 68.93
     },
     {
       "airborne": true,
@@ -713,7 +713,7 @@
       "surfaceId": "ground",
       "x": 106.544,
       "y": 50.188,
-      "z": 68.98
+      "z": 69.05
     },
     {
       "airborne": true,
@@ -740,8 +740,8 @@
       "scale": 0.56,
       "surfaceId": "ground",
       "x": 102.284,
-      "y": 29.44,
-      "z": 60.99
+      "y": 29.34,
+      "z": 60.93
     },
     {
       "airborne": true,
@@ -754,8 +754,8 @@
       "scale": 0.56,
       "surfaceId": "ground",
       "x": 106.744,
-      "y": 29.44,
-      "z": 76.97
+      "y": 29.34,
+      "z": 76.91
     },
     {
       "airborne": true,
@@ -783,7 +783,7 @@
       "surfaceId": "ground",
       "x": 78.122,
       "y": 50.176,
-      "z": 84.46
+      "z": 84.4
     },
     {
       "airborne": true,
@@ -797,7 +797,7 @@
       "surfaceId": "ground",
       "x": 74.602,
       "y": 50.176,
-      "z": 84.45
+      "z": 84.52
     },
     {
       "airborne": true,
@@ -824,8 +824,8 @@
       "scale": 0.56,
       "surfaceId": "ground",
       "x": 78.622,
-      "y": 30.58,
-      "z": 76.97
+      "y": 30.48,
+      "z": 76.91
     },
     {
       "airborne": true,
@@ -838,8 +838,8 @@
       "scale": 0.56,
       "surfaceId": "ground",
       "x": 74.402,
-      "y": 30.58,
-      "z": 91.93
+      "y": 30.48,
+      "z": 91.87
     },
     {
       "airborne": true,
@@ -867,7 +867,7 @@
       "surfaceId": "ground",
       "x": 100.972,
       "y": 50.164,
-      "z": 98.91
+      "z": 98.85
     },
     {
       "airborne": true,
@@ -881,7 +881,7 @@
       "surfaceId": "ground",
       "x": 104.252,
       "y": 50.164,
-      "z": 98.9
+      "z": 98.97
     },
     {
       "airborne": true,
@@ -908,8 +908,8 @@
       "scale": 0.56,
       "surfaceId": "ground",
       "x": 100.472,
-      "y": 31.72,
-      "z": 91.93
+      "y": 31.62,
+      "z": 91.87
     },
     {
       "airborne": true,
@@ -922,8 +922,8 @@
       "scale": 0.56,
       "surfaceId": "ground",
       "x": 104.452,
-      "y": 31.72,
-      "z": 105.87
+      "y": 31.62,
+      "z": 105.81
     },
     {
       "airborne": true,
@@ -951,7 +951,7 @@
       "surfaceId": "ground",
       "x": 79.934,
       "y": 50.152,
-      "z": 112.34
+      "z": 112.28
     },
     {
       "airborne": true,
@@ -965,7 +965,7 @@
       "surfaceId": "ground",
       "x": 76.894,
       "y": 50.152,
-      "z": 112.33
+      "z": 112.4
     },
     {
       "airborne": true,
@@ -992,8 +992,8 @@
       "scale": 0.56,
       "surfaceId": "ground",
       "x": 80.434,
-      "y": 32.86,
-      "z": 105.87
+      "y": 32.76,
+      "z": 105.81
     },
     {
       "airborne": true,
@@ -1006,8 +1006,8 @@
       "scale": 0.56,
       "surfaceId": "ground",
       "x": 76.694,
-      "y": 32.86,
-      "z": 118.79
+      "y": 32.76,
+      "z": 118.73
     },
     {
       "airborne": true,
@@ -4701,7 +4701,7 @@
       "rotation": 0,
       "scale": 0.7,
       "surfaceId": "ground",
-      "x": 68.2,
+      "x": 68,
       "y": 40.2,
       "z": 91.95
     },
@@ -7412,19 +7412,6 @@
       "floor": true,
       "id": "mat-7",
       "kind": "doodad",
-      "rotation": 1.745,
-      "scale": 1,
-      "surfaceId": "ground",
-      "x": 33.6,
-      "y": 134,
-      "z": 1.42
-    },
-    {
-      "airborne": true,
-      "asset": "act4-wait-bed-b",
-      "floor": true,
-      "id": "mat-8",
-      "kind": "doodad",
       "rotation": -1.396,
       "scale": 1,
       "surfaceId": "ground",
@@ -7434,9 +7421,9 @@
     },
     {
       "airborne": true,
-      "asset": "act4-wait-bed-c",
+      "asset": "act4-wait-bed-b",
       "floor": true,
-      "id": "mat-9",
+      "id": "mat-8",
       "kind": "doodad",
       "rotation": 0.14,
       "scale": 1,

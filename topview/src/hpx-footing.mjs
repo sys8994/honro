@@ -31,21 +31,24 @@ export function createFooting({support,sweep,solid,deep}){
     const from=body.position,limit=stepHeight(shape),reach=Math.max(.05,rate*dt*1.5);
     const heading=(turn=0)=>{const c=Math.cos(turn)/rate,s=Math.sin(turn)/rate;return point(wish.x*c-wish.y*s,wish.x*s+wish.y*c);};
     const at=(way,d)=>support(from.x+way.x*d,from.y+way.y*d,from.z+limit+lift);
-    const tread=(way,start,end,fits)=>{
+    const tread=(way,start,end,fits,climbs=false)=>{
       for(let d=start;d<=end;d+=.05){
         const floor=at(way,d),rise=floor?floor.z-from.z:NaN;
         if(!(Math.abs(rise)<=limit)||!fits(rise)||!footing(floor))continue;
-        const to=point(floor.x,floor.y,floor.z+skin);
-        if(clear(shape,from,to))return {from:{...from},to,rise,time:0,span:Math.max(dt,(d+Math.abs(rise)*.6)/rate),rate};
+        // A round sole rests a little above the point under its middle where the tread itself slopes.
+        const sit=climbs?shape.radius*(1/floor.normal.z-1):0,to=point(floor.x,floor.y,floor.z+skin+sit);
+        if(clear(shape,from,to))return {from:{...from},to,rise:rise+sit,...(sit>skin&&{sit}),time:0,span:Math.max(dt,(d+Math.abs(rise)*.6)/rate),rate};
       }
       return null;
     };
     const way=heading(),hit=sweep(shape,from,point(from.x+way.x*reach,from.y+way.y*reach,from.z));
     if(hit){
-      if(hit.kind==='boundary'||hit.normal.z>.5||hit.normal.x*way.x+hit.normal.y*way.y>-.2)return null;
-      const start=hit.t*reach+.04,up=rise=>rise>.03;
+      // The low lip of a ramp or a stair: rolled onto, it would hold the body with nothing under its sole.
+      const lip=hit.normal.z>.5&&hit.landable===false&&hit.faceNormal?.z<.5;
+      if(hit.kind==='boundary'||hit.normal.z>.5&&!lip||!lip&&hit.normal.x*way.x+hit.normal.y*way.y>-.2)return null;
+      const start=hit.t*reach+.04,up=rise=>rise>(lip?.004:.03);
       // A stair met at a slant: the foot goes to the tread beside it.
-      for(const turn of [0,.45,-.45,.9,-.9]){const step=tread(turn?heading(turn):way,start,start+shape.radius*2+.16,up);if(step)return step;}
+      for(const turn of [0,.45,-.45,.9,-.9]){const step=tread(turn?heading(turn):way,start,start+shape.radius*2+.16,up,true);if(step)return step;}
       return null;
     }
     const next=at(way,reach);
@@ -71,8 +74,8 @@ export function createFooting({support,sweep,solid,deep}){
     const rate=s.rate??0,n=floor?.normal??point(0,0,1),x=(s.to.x-s.from.x)/length*rate,y=(s.to.y-s.from.y)/length*rate;
     body.position={...s.to};
     // What stood there may have broken under the step: then it falls.
-    body.ground=floor&&Math.abs(floor.z-s.to.z)<=.03?floor:null;
-    if(body.ground)body.position.z=floor.z+skin;
+    body.ground=floor&&Math.abs(floor.z+(s.sit??0)-s.to.z)<=.03?floor:null;
+    if(body.ground&&!s.sit)body.position.z=floor.z+skin;
     body.velocity=point(x,y,body.ground?-(x*n.x+y*n.y)/n.z:0);
     delete body.step;
     return true;

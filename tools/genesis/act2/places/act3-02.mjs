@@ -9,7 +9,7 @@ const pale=(u,v,s)=>{const g=1.18+.22*noise(u*6+s,v*7,s);return [g,g*.985,g*.90]
 const vat=()=>{const m=new Model(),q=rng(2241),W=1.12,D=.66,H=.78;
   for(const s of [-1,1])for(let i=0;i<3;i++){beam(m,q,V(-W-.10,.14+i*.25,s*D),V(W+.10,.14+i*.25,s*D),.075,.245,{dark:q.in(.62,.82),step:.8});beam(m,q,V(s*W,.14+i*.25,-D),V(s*W,.14+i*.25,D),.075,.245,{dark:q.in(.62,.82),step:.8});}
   for(const x of [-.72,.72])for(const z of [-.5,.5])block(m,q,V(x,.04,z),[.18,.08,.14],{moss:.3});
-  sheet(m,(u,v)=>V((u-.5)*2*W,H-.17+.004*Math.sin(u*17+v*9),(v-.5)*2*D),{nu:6,nv:4,name:'A2_ceramic',tint:(u,v)=>{const g=.92+.3*noise(u*5,v*4,3);return [g,g*1.02,g*.98];},flip:true});
+  sheet(m,(u,v)=>V((u-.5)*2*W,H-.17+.004*Math.sin(u*17+v*9),(v-.5)*2*D),{nu:6,nv:4,name:'A2_cloth',scale:[.4,.4],tint:(u,v)=>{const g=.52+.22*noise(u*5,v*4,3);return [g*.94,g*1.02,g];},flip:true});
   for(const x of [-.42,.40])pole(m,q,[V(x,H+.05,-D-.16),V(x+.03,H+.05,D+.16)],.035,.032,{sides:6,dark:.8,step:.5});
   // The screen rests aslant on the bars, a sheet half made on it.
   const r=turner(.05,-.16,0),P=(x,y,z)=>add(V(-.02,H+.13,.02),r([x,y,z]));
@@ -29,7 +29,7 @@ const wall=(seed,{L=3.4,gone=.15}={})=>()=>{const m=new Model(),q=rng(seed),H=1.
   sweep(m,'A2_thatch',range(9,i=>{const x=(i/8-.5)*(L+.24);return V(x,H+.03+.05*(noise(x*1.2+seed,2,1)-.5),0);}),{up:[0,1,0],ring:[[.92,-.42],[1,-.10],[.66,.45],[0,1],[-.66,.45],[-1,-.10],[-.92,-.42],[0,-.12]],soft:true,size:()=>[.50,.30],uv:(u,l)=>[l*.5,u*1.5],tint:(t,j)=>{const g=.62+.4*noise(t*9+seed,j*.8,3);return [g,g*.95,g*.80];}});
   for(let i=0;i<4;i++){const x=-L/2+.45+i*(L-.9)/3;cord(m,q,range(5,k=>{const a=-.2+k/4*(Math.PI+.4);return V(x,H+Math.sin(a)*.30+.02,Math.cos(a)*.52);}),.014,{sides:3});}
   const w=.68,h=.50,n=4;for(let row=0;row<2;row++)for(let i=0;i<n;i++){if(q()<gone)continue;const x=(i-(n-1)/2)*(w+.10)+q.in(-.04,.04),y=.74+row*(h+.09)+q.in(-.03,.03),a=q.in(-.035,.035),loose=q()<.42?q.in(.10,.34):q.in(0,.03),side=q.sign(),t=q()*9;
-    sheet(m,(u,v)=>{const p=u-.5,o=(1-v)*h,edge=Math.max(0,(side*p+.5)*(1-v)-.30);return V(x+p*w*(1-edge*.10)+o*a,y+h/2-o+p*a*.6+edge*loose*.35,T+.022+.010*Math.sin(u*8+t)+edge*edge*loose*2.1);},{nu:5,nv:4,name:'A2_cloth',tint:(u,v)=>pale(u,v,t),flip:true});}
+    sheet(m,(u,v)=>{const p=u-.5,o=(1-v)*h,edge=Math.max(0,(side*p+.5)*(1-v)-.30);return V(x+p*w*(1-edge*.10)+o*a,y+h/2-o+p*a*.6+edge*loose*.35,T+.022+.010*Math.sin(u*8+t)+edge*edge*loose*2.1);},{nu:5,nv:4,name:'A2_cloth',tint:(u,v)=>pale(u,v,t)});}
   return {body:m};};
 
 // 책판: blocks of pearwood stood on edge like books, black with old ink; two lie out where somebody was looking for one.

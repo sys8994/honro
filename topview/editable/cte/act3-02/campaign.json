@@ -78,7 +78,7 @@
   "open-sky": {
    "xy": [58, 11.4],
    "surfaceId": "ground",
-   "heightRange": [12.46, 13.26]
+   "heightRange": [12.37, 13.17]
   },
   "start": {
    "xy": [24.6, 47.8],
@@ -108,7 +108,7 @@
   "exit": {
    "xy": [107.6, 86.6],
    "surfaceId": "ground",
-   "heightRange": [1.04, 1.84]
+   "heightRange": [1.03, 1.83]
   },
   "out": "exit",
   "garden": {
@@ -119,7 +119,7 @@
   "trace-tags": {
    "xy": [31.6, 94.4],
    "surfaceId": "ground",
-   "heightRange": [-0.35, 0.45]
+   "heightRange": [-0.33, 0.47]
   },
   "trace-shelf": {
    "xy": [65.6, 38.2],
@@ -129,7 +129,7 @@
   "trace-ruts": {
    "xy": [97, 90.6],
    "surfaceId": "ground",
-   "heightRange": [0.04, 0.84]
+   "heightRange": [0.03, 0.83]
   },
   "trace-table": {
    "xy": [94.2, 28.4],
@@ -149,17 +149,17 @@
   "trace-vat": {
    "xy": [-5.4, 36.6],
    "surfaceId": "ground",
-   "heightRange": [5.8, 6.6]
+   "heightRange": [5.68, 6.48]
   },
   "trace-school": {
    "xy": [53.4, 73.4],
    "surfaceId": "ground",
-   "heightRange": [10.11, 10.91]
+   "heightRange": [10.8, 11.6]
   },
   "trace-blocks": {
    "xy": [97.4, 48.2],
    "surfaceId": "ground",
-   "heightRange": [6.09, 6.89]
+   "heightRange": [6.08, 6.88]
   },
   "trace-cell": {
    "xy": [92.4, 104],

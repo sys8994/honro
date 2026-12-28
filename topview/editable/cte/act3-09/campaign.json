@@ -79,7 +79,7 @@
   "start": {
    "xy": [13, 99],
    "surfaceId": "ground",
-   "heightRange": [4.14, 4.94]
+   "heightRange": [4.07, 4.87]
   },
   "field": {
    "xy": [53, 79],
@@ -94,7 +94,7 @@
   "stream": {
    "xy": [58.6, 75],
    "surfaceId": "ground",
-   "heightRange": [4.65, 5.45]
+   "heightRange": [4.53, 5.33]
   },
   "dam-w": {
    "xy": [44, 43],
@@ -176,17 +176,27 @@
   "trace-table": {
    "xy": [31.2, 76],
    "surfaceId": "ground",
-   "heightRange": [4.6, 5.4]
+   "heightRange": [5.8, 6.6]
   },
   "trace-table-b": {
    "xy": [93.2, 77],
    "surfaceId": "ground",
-   "heightRange": [4.6, 5.4]
+   "heightRange": [4.67, 5.47]
   },
   "trace-stele": {
    "xy": [13.8, 33.6],
    "surfaceId": "ground",
    "heightRange": [15.2, 16]
+  },
+  "trace-drowned": {
+   "xy": [28.6, 25.6],
+   "surfaceId": "ground",
+   "heightRange": [8.13, 8.93]
+  },
+  "trace-arch": {
+   "xy": [62, 41.4],
+   "surfaceId": "water-gate/solid/0",
+   "heightRange": [7.81, 8.61]
   }
  },
  "placements": {
@@ -210,7 +220,7 @@
    "role": "A1",
    "look": [30, 88],
    "site": {
-    "xy": [50, 77],
+    "xy": [50, 78],
     "surfaceId": "ground",
     "heightRange": [4.6, 5.4]
    }
@@ -223,7 +233,7 @@
    "site": {
     "xy": [53, 83],
     "surfaceId": "ground",
-    "heightRange": [4.6, 5.4]
+    "heightRange": [4.64, 5.44]
    }
   },
   "archer-a": {
@@ -256,7 +266,7 @@
    "site": {
     "xy": [33, 79],
     "surfaceId": "ground",
-    "heightRange": [4.6, 5.4]
+    "heightRange": [4.61, 5.41]
    }
   },
   "camp-human-b": {
@@ -267,7 +277,7 @@
    "site": {
     "xy": [41, 87],
     "surfaceId": "ground",
-    "heightRange": [4.6, 5.4]
+    "heightRange": [4.75, 5.55]
    }
   },
   "camp-ghost": {
@@ -278,7 +288,7 @@
    "site": {
     "xy": [27, 79],
     "surfaceId": "ground",
-    "heightRange": [4.59, 5.39]
+    "heightRange": [4.62, 5.42]
    }
   },
   "stream-drowned": {
@@ -287,9 +297,9 @@
    "role": "A2",
    "look": [50, 82],
    "site": {
-    "xy": [58, 71],
+    "xy": [58, 71.8],
     "surfaceId": "ground",
-    "heightRange": [4.62, 5.42]
+    "heightRange": [4.44, 5.24]
    }
   },
   "stream-drowned-b": {
@@ -298,9 +308,9 @@
    "role": "A2",
    "look": [60, 82],
    "site": {
-    "xy": [73.6, 88],
+    "xy": [73.4, 87.6],
     "surfaceId": "ground",
-    "heightRange": [4.72, 5.52]
+    "heightRange": [4.52, 5.32]
    }
   },
   "rear-guard": {
@@ -343,8 +353,8 @@
    "role": "S1",
    "site": {
     "xy": [32.6, 43],
-    "surfaceId": "ground",
-    "heightRange": [12.2, 13]
+    "surfaceId": "slot-bridge",
+    "heightRange": [12.22, 13.03]
    }
   },
   "rear/2": {
@@ -354,7 +364,7 @@
    "site": {
     "xy": [104, 79],
     "surfaceId": "ground",
-    "heightRange": [4.61, 5.41]
+    "heightRange": [4.8, 5.6]
    }
   },
   "rear/3": {
@@ -364,7 +374,7 @@
    "site": {
     "xy": [88, 86],
     "surfaceId": "ground",
-    "heightRange": [4.6, 5.4]
+    "heightRange": [4.61, 5.41]
    }
   }
  },

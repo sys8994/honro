@@ -143,13 +143,16 @@ rooted('knot-a','act4-knot-mark',[146.6,81.9],{yaw:20,r:.3});k.prop('knot-b','ac
 
 // Half the first clearing was cut the last autumn anyone came. The stools are still sharp.
 for(const [i,[x,y,s]] of [[131.8,75.4,1.05],[132.6,73.4,.75],[121.6,73.4,.9],[122.6,70.2,.8],[120.6,68.6,.85],[119,65.2,.9],[130,66.4,1],[118.8,72.6,.9],[129.2,76.4,.9],[133.2,69.6,.95],[131.6,68.2,1.1],[128.6,67,.9],[123.4,74,1.1],[121,76,.95],[122.4,68.2,1.05],[120,66.6,.9],[117,72.4,.85],[124.2,77,.8],[127.4,74.4,.8]].entries())rooted('stool-'+i,'act4-bamboo-cut',[x,y],{yaw:i*71,scale:s,r:.5});
-for(const [i,[x,y,s]] of [[122.8,65.4,1],[125.9,65.2,.92],[135.4,67.6,.95],[120.6,73.8,.9],[17.6,43.6,.95],[17.2,51.6,1.05],[22.6,51.4,.95]].entries())rooted('left-'+i,'act4-bamboo-tall',[x,y],{yaw:i*97,scale:s});
+for(const [i,[x,y,s]] of [[135.4,67.6,.95],[138.2,70,1],[120.6,73.8,.9],[17.6,43.6,.95],[17.2,51.6,1.05],[22.6,51.4,.95]].entries())rooted('left-'+i,'act4-bamboo-tall',[x,y],{yaw:i*97,scale:s});
 
 // The step between the two plots, where its stones still hold.
 k.lay(k=>{for(const [i,[x,y,yaw,w]] of [[123.9,65.6,-68,.8],[124.9,68.4,-62,.7],[125.9,75.4,-74,.8],[126.9,78,-66,.6]].entries())k.prop('baulk-'+i,'land-field-dyke'+(i%2?'':'-b'),[x,y],{yaw,axes:[w,1,1],pad:false,airborne:true,floor:true,part:'canes',z:+(8.02-(i%2)*.12).toFixed(2)});});
 
 // Granite that stayed when the rest rotted, moss to the shoulders.
-k.corestones('cores',{rows:[[61,39.4,1.7],[63.6,38.6,2.1,{split:true,yaw:80}],[67.2,39.6,1.5],[59.2,41.4,1],[88,82.4,1.5],[95.4,84.6,1.3],[88.6,86.6,1.2],[86.4,41,1.4],[87.4,48,1.2],[98.8,55.4,1.1],[98.2,72.4,1.4],[87.4,64.8,1.2],[116,46.4,1.8],[119.4,49.4,1.1],[143.6,48.8,1.8,{long:1.5}],[140.6,51,1.2],[70.6,36.4,1.3],[79.6,36.2,1.7],[77.6,35.4,1.2],[22,41.4,1.7],[30.6,40.6,1.3],[66.4,104.8,1.4],[80,88.6,1.2],[106.4,96.6,1.6,{split:true,long:1.7,yaw:15}],[104.4,98.4,.6],[108,98.6,.7],[119.2,62,.9],[132.2,59,1.2],[67.4,51.6,.9],[30,73,1.1],[63,58.6,.6],[67.7,59.4,.7],[36.9,63.8,.45],[35.9,66.2,.55],[37.6,64.5,.3],[36.5,62.9,.35],[109,106.4,1.2],[137.6,98.6,1.3],[24,96.4,1.5],[20,104,1.1]]});
+// They stand on ground one can reach, so each is put there by hand (`on`), sunk a quarter into it.
+k.corestones('cores',{rows:[[63.6,37,1.7,{split:true,yaw:80}],[117.6,48,1.5],[143.4,48.4,1.6,{long:1.5}]].map(([x,y,r,o])=>[x,y,r,{on:-r*.24,...o}])});
+// Broken blocks: where a wall ends, in the breach, round the old clump, and one that split above the south way.
+for(const [i,[x,y,s,yaw]] of [[119.9,61.7,.8,20],[131.5,59.3,.9,-40],[67.6,51.8,1.3,70],[30,73,1.5,10],[37.2,63.8,.7,50],[35.5,66.7,.8,-20],[62.9,58.6,.8,30],[67.8,59.6,.7,100],[105.9,96.8,1.6,-8],[107.5,97.5,1.5,24],[104.3,98.3,.8,80]].entries())rooted('block-'+i,'cave-fallen-rock',[x,y],{yaw,scale:s,r:.6*s});
 k.corestones('neodeol',{box:[70,24,88,42],where:(x,y)=>smooth(6-Math.abs(x-79-(y-32)*.35),0,3),count:34,size:[.6,1.7],pile:.4});
 
 // ------------------------------------------------------------ the forest

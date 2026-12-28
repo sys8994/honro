@@ -23,11 +23,11 @@ k.cave('store',{floor:0,wall:32,shape:[{line:[[19,93,11],[50,95,11],[78,94,11],[
 
 // The quay, as they cut it: a road two metres over the water, a loading floor above it, a landing below, and one slip let in for boats.
 k.shelf('south',[56,95.4,SOUTH],{shape:[{line:[[18,94.6,5.6],[36,96,5],[56,95.6,5],[70,99.8,2.8],[81,95.6,5],[93,94.4,5.2]]}],lip:1.2,exact:true});
-k.shelf('stage',[41,86.4,.5],{shape:[{line:[[33,86.4,2.9],[49,86.6,2.9]]}],lip:1,exact:true}).shelf('loft',[48,100,3.5],{shape:[{polygon:[[43,98.4],[53.6,98],[54.4,102],[42.6,102.4]]}],lip:1,exact:true});
-k.trail('quay-steps',[[33.6,92,SOUTH],[34.4,89.6,1.2],[35,86.6,.5]],{half:1.8,shoulder:1.2,paved:true}).trail('loft-ramp',[[60,95,SOUTH],[57,99,2.9],[53,100,3.5]],{half:1.4,shoulder:1});
+k.shelf('stage',[41,86.4,.5],{shape:[{line:[[33,86.4,2.9],[49,86.6,2.9]]}],lip:1,exact:true}).shelf('loft',[48,100,3.2],{shape:[{polygon:[[43,98.4],[53.6,98],[54.4,102],[42.6,102.4]]}],lip:1,exact:true});
+k.trail('quay-steps',[[26.2,91.2,SOUTH],[28.4,88.4,1.3],[31.4,86.8,.5]],{half:1.6,shoulder:1,paved:true});
 k.trail('to-kiln',[[96,94.6,SOUTH],[102,95,1.5],[106,95,1.2]],{half:1.8,shoulder:1.6}).shelf('kiln',[110,95,1.2],{r:4.4,lip:1.6});
 
-k.shelf('pier',[60.6,66,PIER],{shape:[[60.4,67,4.8],{line:[[57.6,63,3],[66.6,61,3.4]]}],lip:1.1}).shelf('east',[96,64,EAST],{shape:[{line:[[95,60,8],[97,69,7.2]]}],lip:1.4,exact:true});
+k.shelf('pier',[60.6,66,PIER],{shape:[[60.4,67,4.8],{line:[[57.6,63,3],[66.6,61,3.4]]}],lip:1.1}).shelf('east',[96,64,EAST],{shape:[{line:[[95,60,8],[96.2,70,8]]}],lip:1.4,exact:true});
 k.shelf('far',[90,36,FAR],{shape:[{line:[[84,36,6.2],[96,36,6.2]]},{line:[[88,31,5],[95,31,5]]}],lip:1.3,exact:true}).shelf('gutter',[26,44,GUT],{shape:[{line:[[22,46,6],[31,41,6]]}],lip:1.3,exact:true}).shelf('hall',[56,28,HALL],{shape:[{line:[[49,30,6.4],[63,30,6.4]]},{line:[[56,28,6],[56,16,4.2]]}],lip:1.3,exact:true});
 
 // Up the west side goes the quarry, and with it the stair: past the bench where the last stone was marked and never split.
@@ -38,7 +38,7 @@ k.trail('east-stair',[[100,57,EAST],[106,51,4.6],[106,43,6.6],[99,37.6,FAR]],{ha
 
 // The ways nobody cut for walking. Through the flooded floor among the tied goods; behind the jars, up a drain; down to a ledge
 // at the water; from the check room into the rock where the spring is, and on behind the wall to the hall.
-k.trail('wade',[[83.6,90.6,SOUTH],[83.8,87.4,.4],[84.8,83.4,-.28],[91,81.4,-.28],[97.6,80,.1],[101.6,75.4,1.8],[100.4,70.6,EAST]],{half:1.5,shoulder:1.3});
+k.trail('wade',[[83.6,90.6,SOUTH],[83.8,87.4,.4],[84.8,83.4,-.28],[91,81.6,-.28],[97.6,81.6,-.1],[103,80,.8],[106.4,75.6,2.2],[104,70.6,EAST]],{half:1.5,shoulder:1.3});
 k.tunnel('jar-drain',[[112.6,91.6,1.2],[113.2,85.6,1.5],[112,79.4,2],[108.4,74.8,2.6],[103.6,71.6,EAST]],{half:1.05,height:2.6,thick:2});
 k.trail('ledge-way',[[89,54.6,EAST],[86.6,50.8,1.8],[83.4,48.4,.8],[80,47.4,.55]],{half:1.2,shoulder:1}).shelf('ledge',[78.6,47.2,.55],{shape:[{line:[[76.4,47,2],[80,47.4,2.2]]}],lip:.9});
 k.trail('spring-way',[[95.6,33.6,FAR],[99,30.4,8.2],[102,26.6,7.7],[104.4,23.6,7.4]],{half:1.3,shoulder:1.2}).shelf('spring',[104.6,22,7.4],{r:4.4,lip:1.6});
@@ -46,7 +46,7 @@ k.tunnel('spring-drain',[[100.4,20.4,7.5],[94,17.6,8.4],[86,16.8,9.6],[78,17.8,1
 
 // Black water. Along the quay it stands against cut stone; the rest of its shore the rock made.
 k.pond('black',{shape:[{polygon:[[27,83],[23.8,76],[26,67],[25,59],[31.6,54],[40,52],[45.6,46.4],[54,45],[62,46.4],[67,43],[74,45.4],[79,50.6],[84.6,51.6],[84,58],[80.6,65],[84,71],[86,76],[95,77.4],[99,81.6],[96.4,86.6],[86,87.6],[77,86],[73,87.6],[73,95.6],[67.4,95.6],[67,88],[57,87.8],[54,83],[44,82.8],[36,82.4]]}],level:0,depth:6.4,shore:2,flow:[.03,-.05]});
-k.pond('race',{shape:[{line:[[16.6,40,1],[22.6,37.4,1.1],[28,38,1]]}],level:9.72,depth:.6,shore:.8,flow:[.4,0]});
+k.pond('race',{shape:[{line:[[20,38,1],[24,37.4,1.1],[28.4,38,1]]}],level:9.72,depth:.6,shore:.8,flow:[.4,0]});
 k.pond('spring-pool',{shape:[[107.6,19.4,2.2],[104.8,17.2,1.7]],level:7.12,depth:1.3,shore:1.4,flow:[-.1,.05]});
 
 // The stair they came down goes on down. At its foot a lane, a yard, a house: the floor there is level, and so is the water over it.
@@ -62,10 +62,16 @@ k.touch((x,y,z,q)=>{
   if(s>-.6&&s<15&&t<4.4){const step=lerp(SOUTH,STREET,clamp(s/14.4))-.45;z=t<3.3?s<.3?z:Math.min(z,step)>step-9?step:z:lerp(step,z,smooth(t,3.3,4.4));}
   return z;});
 // Goods were set on dry islands when the first water came.
-const isles=[[79.4,83,1.9,1.5,.95,.2],[87.2,78.6,1.8,1.5,.8,-.3],[89.6,85,2.2,1.4,1.05,.1],[95,83.4,1.5,1.7,.85,.5]];
+const isles=[[79.4,83,1.9,1.5,.95,.2],[88,78.9,2.4,1.5,.8,-.3],[89.6,85,2.2,1.4,1.05,.1],[95,84.6,1.8,1.9,.85,.5]];
 k.touch((x,y,z)=>{for(const [a,b,rx,ry,top,yaw] of isles){const c=Math.cos(yaw),s=Math.sin(yaw),u=(x-a)*c+(y-b)*s,v=-(x-a)*s+(y-b)*c,e=Math.max(Math.abs(u)-rx,Math.abs(v)-ry);if(e<.7)z=lerp(Math.max(z,top),z,smooth(e,.1,.7));}return z;});
+// Two places stand in the water and keep their edges: the crown of the old vault, and a ledge under the cliff.
+const crown=footprint([[60.4,67,5.2],{line:[[57.4,63,3.2],[67,61,3.8]]}],2.4),shelfRock=footprint([{line:[[76.2,47,2],[80,47.4,2.2]]},{line:[[80,47.4,1.6],[84,48.6,1.4]]}],1.6);
+k.touch((x,y,z)=>{const w=(fbm(x*.42,y*.42,3,263)-.5)*1.1,a=crown(x,y),b=shelfRock(x,y);
+  if(a<3.2)z=a<0?lerp(PIER,Math.max(z,PIER),smooth(a,-.8,0)):Math.max(z,lerp(PIER,-6.4,smooth(a+w*smooth(a,0,1),.25,3)**.7));
+  if(b<2.4)z=b<0?(z<.55?.55:z):Math.max(z,lerp(.55,-6.4,smooth(b+w*smooth(b,0,1),.2,2.2)**.7));
+  return z;});
 // What fell from the vault lies in a cone under the hole, out of the water on every side.
-k.touch((x,y,z,q)=>{const d=Math.hypot((x-63.6)/1.15,y-56.6),r=d+(fbm(x*.33,y*.33,3,257)-.5)*2.4;return r<9?Math.max(z,lerp(4.6,-6.4,smooth(r,1.6,9)**.8)*1+ (fbm(x*.7,y*.7,2,259)-.5)*.5*smooth(q.way,0,1)):z;});
+k.touch((x,y,z,q)=>{const d=Math.hypot((x-63.6)/1.15,y-56.6),r=d+(fbm(x*.33,y*.33,3,257)-.5)*2.4;return r<9?Math.max(z,lerp(4.9,-6.4,smooth(r,1.2,9)**.8)+(fbm(x*.7,y*.7,2,259)-.5)*.5*smooth(y,60.4,58.8)):z;});
 
 // Quarry benches: the face went back a block at a time.
 k.field((z,{nx,ny,X,Y,way})=>{const old=Float64Array.from(z),at=(x,y)=>{const i=clamp(Math.round((x-X(0))/.8),0,nx-1),j=clamp(Math.round((y-Y(0))/.8),0,ny-1);return old[j*nx+i];};
@@ -98,16 +104,17 @@ for(const [i,y] of [30.4,26.8,23.2].entries())k.work('rib-'+i,[56,y],HALL,{stone
 k.work('old-rib-0',[63.2,59.4],PIER,{stone:['act3-ice-arch-broken']},{face:[62,90],part:'old-rib'});
 k.prop('moon-tree','act3-maple-red',[63.8,56.6],{pad:false,roof:false});
 for(const [i,[x,z]] of [[43,2],[49,2],[55.2,2],[79.4,2],[91,2]].entries())k.work('quay-'+i,[x,i<3?90.6:88.9],z-1.9,{stone:['act3-revet-low']},{face:[x,60],floor:true,part:'quay'});
+k.work('loft-steps',[55.3,100],SOUTH,{stone:['land-field-steps-low']},{face:[80,100],floor:true,part:'quay'});
 k.twin('hall-gate',['cave-stone-gate-closed','cave-stone-gate-open'],[56,20.6],{face:[56,40],flag:'open'});
 // The race went out over the brink in a wooden trough. The trough is broken. The water has not noticed.
-for(const [i,[x,y]] of [[30.8,46.4],[34.9,50.4]].entries())k.work('flume-'+i,[x,y],GUT+.3-i*.3,{part:['act3-flume'+(i?'-broken':'')]},{face:[x-7,y+7.1],part:'flume'});
-k.prop('goods-a','act3-goods-a',[90.6,60],{yaw:20}).prop('goods-b','act3-goods-b',[101.6,66],{yaw:-30}).prop('goods-c','act3-goods-a',[95.6,75],{yaw:70}).prop('goods-d','act3-goods-b',[64.6,67.4],{yaw:10}).prop('goods-e','act3-goods-a',[56.6,67.6],{yaw:-24}).prop('goods-f','act3-goods-b',[88,41],{yaw:40}).prop('goods-g','act3-goods-a',[45.4,100.2],{yaw:8}).prop('goods-h','act3-sack-stack',[50,100.6],{yaw:-6}).prop('goods-k','act3-goods-b',[80.4,98.4],{yaw:-12});
-k.lay(k=>{for(const [i,[asset,x,y,yaw]] of [['act3-goods-a',79.6,83,24],['act3-sack-stack',87.2,78.6,-14],['act3-goods-a',88.6,85,70],['act3-goods-b',90.9,84.9,8],['act3-goods-b',95,83.6,40]].entries())k.prop('isle-'+i,asset,[x,y],{yaw,pad:false});});
+for(const [i,[x,y]] of [[35.6,46.4],[39.8,50.6]].entries())k.work('flume-'+i,[x,y],GUT+.3-i*.3,{part:['act3-flume'+(i?'-broken':'')]},{face:[x-7,y+7.1],part:'flume'});
+k.prop('goods-a','act3-goods-a',[90.6,60],{yaw:20}).prop('goods-b','act3-goods-b',[101.6,66],{yaw:-30}).prop('goods-c','act3-goods-a',[95.6,75],{yaw:70}).prop('goods-d','act3-goods-b',[63.4,68],{yaw:10}).prop('goods-e','act3-goods-a',[56.6,67.6],{yaw:-24}).prop('goods-f','act3-goods-b',[88,41],{yaw:40}).prop('goods-g','act3-goods-a',[45.4,100.2],{yaw:8}).prop('goods-h','act3-sack-stack',[50,100.6],{yaw:-6}).prop('goods-k','act3-goods-b',[80.4,98.4],{yaw:-12});
+k.lay(k=>{for(const [i,[asset,x,y,yaw]] of [['act3-goods-a',79.6,83,24],['act3-sack-stack',88,78.9,-17],['act3-goods-a',88.6,85,70],['act3-goods-b',90.9,84.9,8],['act3-goods-b',95,84.7,30]].entries())k.prop('isle-'+i,asset,[x,y],{yaw,pad:false});});
 k.prop('tags','act3-tag-rack',[93.6,65.6],{face:[90,74]}).prop('spoons','act3-spoons',[99.6,71.4],{face:[92,74]}).prop('shelf-far','act3-bookshelf-b',[85.6,31.4],{face:[86,44]}).prop('hoist','cave-hoist',[76.4,97.6],{yaw:0}).prop('cart','act3-load-cart',[25.6,98],{yaw:80}).prop('kiln-jars','act2-jars',[110.4,92.8],{yaw:20}).prop('kiln-jars-b','act2-jars',[107.4,97.8],{yaw:-50}).prop('last-table','act3-soban',[111.6,97.4]);
 k.prop('bench-tools','act2-tools',[17.6,66.6],{yaw:30,pad:false}).prop('bench-brace','cave-quarry-brace',[22.8,63.2],{yaw:0,pad:false}).prop('ledge-lamp','act2-sent-lamp',[76.4,46.6],{yaw:20,scale:1.5,pad:false}).prop('ledge-lamp-b','act2-sent-lamp-out',[77.4,46.2],{yaw:70,scale:1.5,pad:false}).prop('spring-bowl','act3-soban',[103.6,20.2],{pad:false});
-for(const [i,[x,y]] of [[29.4,92.6],[50,91.8],[80,97],[62.6,64],[92,58],[103,62],[97,41.4],[24,49],[50,33.8],[62,24.6],[107.6,92.6],[15.8,68],[101.6,23],[92.6,85.9]].entries())k.prop('lamp-'+i,i%3?'act2-lantern-post':'act3-paper-lamp',[x,y]);
+for(const [i,[x,y]] of [[29.4,92.6],[50,91.8],[80,97],[64.4,63.4],[92,58],[103,62],[97,41.4],[24,49],[50,33.8],[62,24.6],[107.6,92.6],[18,63.6],[101.6,23],[93.4,71.8]].entries())k.prop('lamp-'+i,i%3?'act2-lantern-post':'act3-paper-lamp',[x,y]);
 k.work('flat-boat',[70.2,90.6],-.32,{hull:['act3-ferry']},{face:[90,91],stand:true});
-k.hang({on:'store-roof',count:16}).hang({id:'root',of:{'cave-root':1},on:'store-roof',count:22,scale:[1.4,2.6],apart:1,where:(x,y)=>Math.hypot(x-63.4,y-57)<10?1:0}).scree({density:.35}).cavern({density:.5}).fungi({density:.5});
+k.hang({on:'store-roof',count:16}).hang({id:'root',of:{'cave-root':1},on:'store-roof',count:22,scale:[1.2,1.6],apart:1,where:(x,y)=>Math.hypot(x-63.4,y-57)<10?1:0}).scree({density:.35}).cavern({density:.5}).fungi({density:.5});
 
 k.anchors({start:[18,94.4],landing:[84,93],window:[59,67.6],east:[93.6,71.4],gutter:[28,45.6],far:[88,38.6],corridor:[56,26],exit:[56,16],out:'exit',house:[35,83.6],
   'east-a':[84.6,91.8],'east-b':[90.6,71],'gut-a':[57.6,63.8],'gut-b':[29.6,47],'hall-a':[81.6,38.2],'hall-b':[64.4,31],wheel:[27.6,43.6],bar:[92,34.4],'over-water':[60,60.6],
@@ -122,7 +129,7 @@ k.spawn('from-water/0',[36,88],{kind:'drowned',level:16,role:'S1'}).spawn('from-
 k.spawn('from-hall/0',[52,31.6],{kind:'ghost',level:16,role:'S2'}).spawn('from-hall/1',[62,29],{kind:'shade',level:16,role:'S2'}).spawn('from-hall/2',[57,23.4],{kind:'mourner',level:16,role:'S2'});
 // Water that runs level: over the middle of the basin to the east, and low before
 // the stores back to the west.
-k.veil('high-run',[33.6,50.6],[88,49.6],{z:[7.4,10.6],half:1.5,pull:0,drift:[30,0],until:'turned'}).veil('low-run',[88,79],[66,80],{z:[2.4,5],half:1.4,pull:0,drift:[-26,0],until:'turned'});
+k.veil('high-run',[39,51.6],[88,49.6],{z:[7.4,10.6],half:1.5,pull:0,drift:[30,0],until:'turned'}).veil('low-run',[88,79],[66,80],{z:[2.4,5],half:1.4,pull:0,drift:[-26,0],until:'turned'});
 k.rest([13,109,3],{practice:false,name:'계단 아래 첫 바닥',size:6});
 k.walk('start','landing','window').walk('start','gutter','corridor').walk('east','far').walk('start','house').walk('landing','trace-jars').walk('corridor','exit').walk('landing','trace-tags').walk('trace-jars','trace-spoons').walk('trace-spring','hall-b').walk('far','trace-spring').walk('start','trace-bench');
 await k.build();

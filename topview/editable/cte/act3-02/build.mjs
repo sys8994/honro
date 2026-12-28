@@ -20,7 +20,7 @@ k.plan.open=true;
 // A hall cut out of the granite, its middle carried by four pillars nobody dared to take. The floor falls to the
 // west, where the water that goes into the crack outside comes out again. In the south wall a loft was left standing.
 k.cave('vault',{floor:0,wall:16,run:3.2,rough:1.3,niches:.6,soft:3,margin:2.6,shape:[{line:[[33,93,8],[52,96.6,12.4],[72,96,11.2]]},{line:[[31,96,6],[33,103.4,6.4]]},{line:[[72,96,8],[90,93,7]]},{line:[[76,83,5],[76,92,6]]},{line:[[71,102,3.4],[82,105.4,3],[92,105,5]]},{line:[[92,104,4],[95,96,4]]}],
-  roof:{neck:5.4,hall:8.2,domes:[[52,99,14,12.6],[33,101,8,9.4],[92,104.6,6,9]],skylights:[{at:[50,95],r:3.4,long:1.3},{at:[92.4,104],r:1.7,long:1.5}],open:[{line:[[-24,20,60],[60,14,56],[124,20,56]]},{line:[[76,40,14],[76,64,5]]},{line:[[30,60,8],[30.2,83,3]]},{line:[[86,69,8],[112,70,8]]},{line:[[108,86,7],[124,84,9]]}],
+  roof:{neck:5.4,hall:8.2,thick:2.6,domes:[[52,99,14,10.6],[33,101,8,8.6],[92,104.6,6,8.4]],skylights:[{at:[50,95],r:3.4,long:1.3},{at:[92.4,104],r:1.7,long:1.5}],open:[{line:[[-24,20,60],[60,20,60],[124,20,60]]},{line:[[30,60,8],[30.2,83,3]]},{line:[[108,86,7],[124,84,9]]}],
     columns:[[43,92.4,1.05],[43,101.6,1.05],[61.4,92.4,1.05],[61.4,101.6,1.05],[84.6,99.6,1.5]],teeth:0,pillars:0,ribs:.4,material:'limestone-dry'}});
 k.grain({broken:0,swell:.4,rib:.6,bed:.2});
 
@@ -32,33 +32,33 @@ const land=(x,y)=>{const n=fbm(x*.05,y*.05,3,41)-.5,f=(y0,y1)=>smooth(y,y0,y1);
 k.form((x,y,z)=>lerp(land(x,y),Math.min(z,12.6+(fbm(x*.07,y*.07,3,43)-.5)*4),smooth(y,72,80)));
 k.dome({at:[46,75],r:[27,16],yaw:3,rise:7.4,sheets:5,lift:1.3,seed:23}).dome({at:[11,74],r:[17,12.6],yaw:-14,rise:6.2,sheets:4,lift:1.2,seed:29}).dome({at:[92,75.6],r:[14,11],yaw:12,rise:6.2,sheets:4,lift:1.2,seed:31});
 // Its toe comes in under the archive's wall. They built up to it on both sides and left it.
-k.dome({at:[27.4,55.4],r:[5.4,3.6],yaw:16,rise:2,sheets:2,lift:.7,seed:37}).dome({at:[11,29.6],r:[3.4,2.4],yaw:60,rise:1.6,sheets:2,lift:.6,seed:47}).dome({at:[107.6,31],r:[5,7],yaw:-20,rise:3.6,sheets:3,lift:1,seed:53});
+k.dome({at:[25.8,54.6],r:[5.6,4],yaw:16,rise:2,sheets:2,lift:.7,seed:37}).dome({at:[11,29.6],r:[3.4,2.4],yaw:60,rise:1.6,sheets:2,lift:.6,seed:47}).dome({at:[107.6,31],r:[5,7],yaw:-20,rise:3.6,sheets:3,lift:1,seed:53});
 k.erode({where:(x,y)=>Math.max(1-smooth(y,12,24),smooth(x,-6,-13))*(x>16&&x<88&&y>9?0:1),deep:2.4,force:1.1,beds:{thick:2,hard:.3}});
 
-k.shelf('yard',[50,44,YARD],{shape:[{line:[[25,46,8.2],[79,46,8.2]]}],lip:1.4,exact:true}).touch((x,y,z)=>Math.abs(x-56)<2.8&&y>31.2&&y<37?Math.min(z,HIGH-.5-Math.max(0,y-31.8)*.58):z).shelf('terrace',[56,25,HIGH],{shape:[{line:[[27,24,9],[77,23.6,8.4]]}],lip:1.4,exact:true});
+k.shelf('yard',[50,44,YARD],{shape:[{line:[[31,46,8.2],[79,46,8.2]]}],lip:1.4,exact:true}).touch((x,y,z)=>Math.abs(x-56)<2.8&&y>31.2&&y<37?Math.min(z,HIGH-.5-Math.max(0,y-31.8)*.58):z).shelf('terrace',[56,25,HIGH],{shape:[{line:[[27,24,9],[77,23.6,8.4]]}],lip:1.4,exact:true});
 k.shelf('garden-seat',[104.6,17,9.4],{r:5.6,lip:3}).shelf('garden',[96,28,7.6],{r:8.4,lip:3});
 k.trail('gate-lane',[[14,48,YARD],[24,47,YARD],[36,46,YARD],[54,44,YARD],[74,46,YARD]],{half:2.4,paved:true});
 k.trail('down',[[75,48,YARD],[76,56,4.9],[76,66,2.9],[76,76,1.1],[76,83,.2]],{half:2,shoulder:1,outside:true,paved:true});
 k.trail('garden-way',[[78,28,HIGH],[84,27.2,8.9],[92,28,7.6]],{half:1.3,shoulder:1.4}).trail('garden-back',[[92,33,7.6],[88,40,6.8],[80,45,YARD]],{half:1.2,shoulder:1.6});
 // West: out of the gate, up between the brook and the wall, over the hill behind the archive and down to the garden.
 k.trail('west-road',[[14,48,YARD],[8.6,48.6,5.8],[6.6,48.8,5.7]],{half:2,shoulder:1.6}).trail('west-out',[[-1,49.2,5.6],[-7,50,5.7],[-15,51.4,6.4]],{half:1.5,shoulder:1.6});
-k.trail('west-lane',[[9.4,47,5.9],[7.2,41,6.3],[8.4,34.6,7],[6.4,28,8.2],[8.6,21.6,9.9],[13.4,15.4,11.6],[23,11.6,12.4],[38,12.4,12.7],[56,11.2,12.9],[71,12.6,12.6],[83,13,11.8],[91.6,15.6,10.3],[99,18.6,9.4]],{half:1.25,shoulder:1.2});
-k.shelf('paper-yard',[-7.6,36.4,6.1],{shape:[{line:[[-9.4,32.6,3.6],[-7,38.4,4.6],[-6,41.6,3.4]]},{line:[[-9,39,3],[-12.6,41.2,3.4]]}],lip:1.6,exact:true}).trail('paper-way',[[-1.6,40.6,6.05],[-6,39,6.1]],{half:1.2,shoulder:1}).trail('paper-south',[[-6.4,44,6],[-6.8,50,5.7]],{half:1,shoulder:1});
-k.trail('bamboo-way',[[-11,31,6.1],[-11.2,25,8],[-7.2,18.6,10.4],[-7.4,14.2,11.6]],{half:1,shoulder:1.2}).shelf('fall-head',[-7.2,13.4,11.6],{r:2,lip:1.4});
+k.trail('west-lane',[[9.4,47,5.9],[7.2,41,6.3],[8.4,34.6,7],[6.4,28,8.2],[8.6,21.6,9.9],[13.4,15.4,11.6],[23,11.6,12.4],[38,12.8,12.7],[56,12.4,12.8],[71,12.6,12.6],[83,13,11.8],[91.6,15.6,10.3],[99,18.6,9.4]],{half:1.25,shoulder:1.2});
+k.shelf('paper-yard',[-7.6,36.4,6.1],{shape:[{line:[[-9.4,32.6,3.6],[-7,38.4,4.6],[-6,41.6,3.4]]},{line:[[-9,39.6,3],[-13,43,3.8]]}],lip:1.6,exact:true}).trail('paper-way',[[-1.6,40.6,6.05],[-6,39,6.1]],{half:1.2,shoulder:1}).trail('paper-south',[[-6.4,44,6],[-6.8,50,5.7]],{half:1,shoulder:1});
+k.trail('bamboo-way',[[-12,31,6.1],[-12.6,25,8],[-7.2,18.6,10.4],[-7.4,14.2,11.6]],{half:1,shoulder:1.2}).shelf('fall-head',[-7.2,13.4,11.6],{r:2,lip:1.4});
 // South: a lane between wall and ditch; from it steps go up the whale to the school and along its back.
 k.trail('ditch-lane',[[8.6,49,5.7],[9.6,54,5.2],[14,57.4,4.9],[24,58.8,4.8],[36,58.2,4.9],[48,58.6,4.9],[62,58.4,5],[71.6,57.6,4.9],[75.4,57,4.8]],{half:1.1,shoulder:1});
 k.trail('school-steps',[[37,58.4,4.9],[37.6,62,6.4],[41.6,65.4,8.3],[40.6,69.6,10],[44,73,ROCK]],{half:1.1,shoulder:.9}).shelf('school',[51,72,ROCK],{shape:[{line:[[46.4,72.2,4.4],[56.4,71.6,4.6]]},{line:[[48,69.4,4.2],[54.8,69,4.2]]}],lip:1.2,exact:true});
-k.trail('whale-east',[[58,72.4,ROCK],[64.6,70.6,10.8],[71.6,70.4,10.4]],{half:1.2,shoulder:1.4}).bridge('stair-slab',[71.8,70.4,10.4],[80.4,70.2,10.4],{style:'granite',width:2}).trail('whale-end',[[80.6,70.2,10.4],[87,71,10.6],[92.6,67.6,9.2],[96.6,62.4,6.8],[97.4,57.6,5.9]],{half:1.2,shoulder:1.2});
+k.trail('whale-east',[[58,72.4,ROCK],[64.6,70.6,10.8],[71.6,70.4,10.4]],{half:1.2,shoulder:1.4}).bridge('stair-slab',[71.8,70.4,10.4],[80.4,70.2,10.4],{style:'granite',width:2}).trail('whale-end',[[80.6,70.2,10.4],[87,71,10.6],[93.6,68.4,9.2],[97.4,63,6.8],[97.4,57.6,5.9]],{half:1.2,shoulder:1.2});
 k.trail('whale-west',[[41,70.2,10.1],[37.4,73,10.4],[34.2,73.4,10.2]],{half:1.1,shoulder:1}).bridge('crack-slab',[34,73.4,10.2],[27,73,10.2],{style:'cave-slab',width:1.8}).trail('whale-foot',[[26.6,73,10.2],[20,72.6,10.6],[13,71.4,9.8],[8.4,68.4,8.2],[8.2,65,5.6]],{half:1.15,shoulder:1.2}).shelf('pine-seat',[17.6,74.4,10.8],{r:2.6,lip:1.4});
 // East: a lane that goes round the block store and comes home by the garden.
 k.trail('east-lane',[[80,47,YARD],[86.6,45.8,6],[91.6,50,5.8],[98,53,5.6],[103.8,50.8,5.9],[106.4,44.4,6.5],[104.2,37.6,7.2],[100,32.6,7.6]],{half:1.4,shoulder:1.4}).trail('east-down',[[98,53,5.6],[97.4,57.6,5.9]],{half:1.3,shoulder:1.2});
-k.trail('bamboo-room-way',[[97.4,57.6,5.9],[102.4,61.8,6],[105,66.4,6.4],[107,70,6.4]],{half:1,shoulder:1}).shelf('bamboo-room',[106.8,70.6,6.4],{r:2.5,lip:1.2});
+k.trail('bamboo-room-way',[[97.4,57.6,5.9],[98.4,62,6.2],[101.2,68,6.4],[106.6,70.8,6.4]],{half:1,shoulder:1}).shelf('bamboo-room',[106.8,70.6,6.4],{r:2.5,lip:1.2});
 k.shelf('store-yard',[96.6,47.4,6],{half:[5.4,2.4],exact:true,lip:1.4});
 // Each house its own floor in the slope: [x, y, z, reach].
-const yards={paper:[-4.9,27.6,6.6,3.8],'lane-a':[13.4,36.4,6.7,3.9],'lane-b':[12.6,23.4,9.3,3.9],'east-a':[89.4,60.4,5.6,6.4],'east-b':[107,57.4,6,5],'east-c':[112.6,48,6.6,4.6]};
+const yards={paper:[-8,28,6.1,4],'lane-a':[13.4,36.4,6.7,3.9],'lane-b':[12.6,23.4,9.3,3.9],'east-a':[87.6,59.8,5.6,6.4],'east-b':[107,57.4,6,5],'east-c':[112.6,48,6.6,4.6]};
 for(const [id,[x,y,z,r]] of Object.entries(yards))k.shelf('yard-'+id,[x,y,z],{r,exact:true,lip:1.4});
 // The brook. Rows of one level are pools; the hands of the paper-makers held each of them back with stones.
-k.beck('brook',[[-3.6,2,13.4,.9,1.6],[-3.4,8,12.2,1,1.5],[-3.2,13.6,12.2,1.2,1.6],[-2.6,15.8,9.4,1.6,1.6],[-1.4,20.6,9.4,1.5,1.6],[.2,23.6,9.4,1,1.4],[.8,25.8,6.7,1.8,1.6],[1.6,31,6.7,1.6,1.6],[1.4,33.8,6.7,1.1,1.3],[1.4,35.6,5.6,1.7,1.4],[2,42,5.6,1.5,1.4],[2.6,45,5.6,1.1,1.3],[2.9,46.6,5,1.3,1.6],[2.8,51,5,1.4,1.5],[2.6,52.4,4.3,1.9,1.6],[3.6,57,4.3,1.7,1.5],[6,61,4.3,1.1,1.2],[8.6,62,3.7,1.1,1],[15,61.6,3.7,1.2,1],[21.6,61.8,3.7,1,1.1],[23.4,62,3.1,1.1,1],[28.4,62.2,3.1,1.3,1],[30,64.6,3.1,.9,.8],[30.2,66.2,2.1,1,.8],[31.2,71,2.1,1,.8],[30.4,73.8,2.1,.8,.8],[29.8,75.4,1,1,.8],[29.8,80,1,1,.8],[30.4,82.6,1,.8,.8],[30.4,84.4,-.3,1.1,1],[30,88,-.3,1.1,1],[28,92,-.3,1.1,1],[27.2,97,-.3,1.2,1.2],[29.4,101.4,-.3,1.8,1.6],[33.6,104.4,-.3,2.6,1.8],[36.4,105,-.3,1.4,1.4]],{depth:.34,flow:.28});
+k.beck('brook',[[-3.6,2,13.4,.9,1.6],[-3.4,8,12.2,1,1.5],[-3.2,13.6,12.2,1.2,1.6],[-2.6,15.8,8.5,1.6,1.6],[-1.4,20.6,8.5,1.5,1.6],[.2,23.6,8.5,1,1.4],[.8,25.8,5.9,1.8,1.6],[1.6,31,5.9,1.6,1.6],[1.4,33.8,5.9,1.1,1.3],[1.4,35.6,5.2,1.7,1.4],[2,42,5.2,1.5,1.4],[2.6,45,5.2,1.1,1.3],[2.9,46.6,4.7,1.3,1.6],[2.8,51,4.7,1.4,1.5],[2.6,52.4,4.1,1.9,1.6],[3.6,57,4.1,1.7,1.5],[6,61,4.1,1.1,1.2],[8.6,62,3.5,1.1,1],[15,61.6,3.5,1.2,1],[21.6,61.8,3.5,1,1.1],[23.4,62,2.9,1.1,1],[28.4,62.2,2.9,1.3,1],[30,64.6,2.9,.9,.8],[30.2,66.2,2.1,1,.8],[31.2,71,2.1,1,.8],[30.4,73.8,2.1,.8,.8],[29.8,75.4,1,1,.8],[29.8,80,1,1,.8],[30.4,82.6,1,.8,.8],[30.4,84.4,-.3,1.1,1],[30,88,-.3,1.1,1],[28,92,-.3,1.1,1],[27.2,97,-.3,1.2,1.2],[29.4,101.4,-.3,1.8,1.6],[33.6,104.4,-.3,2.6,1.8],[36.4,105,-.3,1.4,1.4]],{depth:.34,flow:.28});
 k.trail('crack',[[29.6,62.4,2.8],[30.2,66.2,1.9],[31.2,71,1.8],[29.8,75.4,.8],[29.9,80,.7],[30.6,84.6,-.2],[32,89.6,0]],{half:1,shoulder:.8,outside:true});
 k.shelf('slab-head',[8.9,57,5],{r:1.9,exact:true,lip:.8});
 k.bridge('road-slab',[7,48.8,5.75],[-1.2,49.2,5.65],{style:'granite',width:2.8}).bridge('paper-slab',[6,40.4,6.2],[-1.8,40.6,6.05],{style:'cave-slab',width:1.7}).bridge('ditch-slab',[8.8,57.8,5],[8.2,65,5.6],{style:'cave-slab',width:1.7});
@@ -82,7 +82,7 @@ k.paint((x,y,q,m)=>{const n=fbm(x*.3,y*.3,2,9)-.5;
 
 // ---- the archive ----
 /** What is rooted stands in the slope as it is; what was built got its own level. */
-const rooted=/tree|willow|pine|maple|cherry|persimmon|plum|bamboo|shoe/;
+const rooted=/tree|willow|pine|maple|cherry|persimmon|plum|bamboo|shoe|paper-wall|vat|baduk/;
 const F={pad:false},P=(id,asset,at,o={})=>rooted.test(asset)?k.lay(()=>k.prop(id,asset,at,{pad:false,airborne:true,floor:true,z:round(k.ground(...at)-.12),...o})):k.prop(id,asset,at,o);
 const lay=(id,asset,x,y,z,yaw=0)=>k.work(id,[x,y],z,{part:[asset]},{face:[x+Math.sin(yaw/57.3)*20,y+Math.cos(yaw/57.3)*20],part:id.split('-')[0]});
 k.prop('archive','act3-archive',[56,19.8],{face:[56,40]}).prop('airing-hall','act3-airing-hall',[39.6,20.4],{face:[39.6,40]}).prop('clerk-row','act3-row-rooms',[74.2,20.2],{face:[74.2,40]}).prop('clerk-house','act3-tile-house-b-dark',[27.6,22.4],{face:[34,40]});
@@ -106,9 +106,11 @@ wallrun(k,'north',[[24,15.4],[42,14.6],[60,14],[78,14.8],[86.4,18],[87,23.6]],{k
 P('gate-tree','act2-thick-tree',[12.6,42.4],{yaw:30});k.prop('tree-altar','act2-offerings',[10.6,44.8],{yaw:20});
 P('vat-a','act3-paper-vat',[-4.4,35.4],{yaw:-62,...F});P('vat-b','act3-paper-vat',[-9.4,38],{yaw:14,...F});
 P('dry-a','act3-paper-wall',[-7.6,32.2],{yaw:-10,...F});P('dry-b','act3-paper-wall-b',[-11.6,34.4],{yaw:52,...F});P('dry-c','act3-paper-wall',[-5,43.4],{yaw:12,...F});
-P('paper-house','act3-straw-house-b',yards.paper.slice(0,2),{yaw:5,...F});P('paper-shed','act3-board-shed',[-12.6,41.6],{yaw:78,...F});P('paper-rick','land-wood-rick',[-9.2,43.6],{yaw:-20});P('paper-lamp','act3-paper-lamp',[-6.2,39.4]);
-P('mulberry-a','act2-maple',[-14,28.4],{yaw:40});P('mulberry-b','act2-cherry',[-14.8,34],{yaw:140,scale:.8});P('wash-willow','act2-willow-old',[-1.6,54.6],{yaw:50});
+P('paper-house','act3-straw-house-b',yards.paper.slice(0,2),{yaw:5,...F});P('paper-shed','act3-slate-shed',[-13,43],{yaw:84,...F});P('paper-rick','land-wood-rick',[-9.2,43.6],{yaw:-20});P('paper-lamp','act3-paper-lamp',[-6.2,39.4]);
+P('mulberry-a','act2-maple',[-14.6,28.4],{yaw:40});P('mulberry-b','act2-cherry',[-14.8,34],{yaw:140,scale:.8});P('wash-willow','act2-willow-old',[-1.6,54.6],{yaw:50});
 P('lane-a','act3-shop',yards['lane-a'].slice(0,2),{yaw:-84,...F});P('lane-b','act3-watch-room-dark',yards['lane-b'].slice(0,2),{yaw:-68,...F});P('lane-c','act3-lean-to',[4.4,18.6],{yaw:64});
+// Two graves of the archive's first keepers, on the hill behind it.
+P('keeper-a','act3-mound',[45,8],{pad:false,airborne:true,floor:true,z:12.9});P('keeper-b','act3-mound-low',[49.4,7.6],{pad:false,airborne:true,floor:true,z:12.9});P('keeper-stele','act3-stele',[48,10.9],{yaw:4});P('keeper-man','act3-stone-man',[42.6,10.2],{yaw:12});P('keeper-tree','act2-cherry',[52.8,8.6],{scale:.9});
 P('fall-seat','act2-baduk',[-7.2,13.4],F);
 
 // ---- the whale ----
@@ -119,21 +121,21 @@ P('seat-pine','act2-cloud-pine',[15,72.8],{yaw:160});
 // ---- the copyists ----
 k.prop('garden-tree','act3-maple-red',[98,25],{scale:1.6}).prop('garden-lamp','act3-paper-lamp',[95,29.2]).prop('garden-table','act3-soban',[93.6,27.4]).prop('garden-house','act3-tile-house-dark',[104.6,17.6],{face:[94,30]}).prop('garden-stone','act3-tomb-table',[99.4,30.4],{yaw:30}).prop('garden-jar','cave-jar',[101.8,27.6],{scale:.7});
 P('block-store','act3-storehouse',[96.8,41.8],{yaw:-6});P('rack-a','act3-block-rack',[92.6,47],{yaw:18});P('rack-b','act3-block-rack',[99.8,47.6],{yaw:-14});P('rack-c','act3-block-rack',[96.6,46],{yaw:-6});P('store-lamp','act3-paper-lamp',[101.8,49.4]);
-P('east-a','act3-bent-house-dark',[89.4,60.4],{yaw:10,...F});P('east-b','act3-tile-house-cold',[107,57.4],{yaw:196,...F});P('east-c','act3-straw-house-old',[112.6,48],{yaw:-76,...F});
+P('east-a','act3-bent-house-dark',[87.6,59.8],{yaw:10,...F});P('east-b','act3-tile-house-cold',[107,57.4],{yaw:196,...F});P('east-c','act3-straw-house-old',[112.6,48],{yaw:-76,...F});
 k.prop('east-well','act2-well',[100.8,56]);P('east-tree','land-winter-persimmon',[93.6,54.6]);P('east-jars','act2-jars',[101,61.4],{yaw:-40});P('east-line','land-wash-line',[107.4,51],{yaw:-60});
-wallrun(k,'east-low',[[82,58.6],[85.4,54.6],[92.4,54.2]],{kind:'low'});wallrun(k,'east-mud',[[109.6,41],[107.6,37],[108,34]],{kind:'mud'});wallrun(k,'east-mud-b',[[104.6,62.6],[111,62.4]],{kind:'mud'});
-for(const [i,[x,y,a,s]] of [[104.2,72.6,'a',1],[109.6,70.4,'b',1],[108.6,73.4,'c',1],[103.4,69.2,'b',.9],[110.4,66.6,'a',.95],[107.8,64.6,'c',.9],[101.6,65.8,'a',.9],[-6.6,22,'a',1],[-10.6,20.4,'b',1],[-13,23.6,'c',1],[-10.4,16.2,'a',.95],[-5.2,17,'c',.9]].entries())P('bamboo-'+i,'act4-bamboo-'+a,[x,y],{yaw:i*47,scale:s});
-P('bamboo-lodged','act4-bamboo-lodged',[102.2,72.4],{yaw:30});P('bamboo-board','act2-baduk',[107.4,71]);P('bamboo-lamp','act3-paper-lamp',[106,68.8]);
+wallrun(k,'east-mud',[[109.6,41],[107.6,37],[108,34]],{kind:'mud'});wallrun(k,'east-mud-b',[[104.4,62.2],[107,62.2]],{kind:'mud'});
+for(const [i,[x,y,a,s]] of [[104.4,66.2,'a',1],[107.4,67.2,'b',.95],[110.4,68.2,'c',1],[109.4,64.4,'c',.9],[111.4,72,'a',.9],[-10.2,9.4,'a',1],[-5.8,8.8,'b',.9],[-13.2,12,'c',1],[-15.4,17,'a',.95]].entries())P('bamboo-'+i,'act4-bamboo-'+a,[x,y],{yaw:i*47,scale:s});
+P('bamboo-lodged','act4-bamboo-lodged',[104.4,75],{yaw:20});P('bamboo-board','act2-baduk',[107.6,70.6]);P('bamboo-lamp','act3-paper-lamp',[104.2,69]);
 
 // ---- the store ----
-for(const [i,[x,y]] of [[38,90.6],[41,90.4],[47,89.6],[50.4,89.2],[53.8,89.2],[57,89.6],[66,90],[69,90.2]].entries())k.prop('stack-'+i,i%4===3?'act3-bookshelf-b':'act3-bookshelf',[x,y]);
+for(const [i,[x,y]] of [[38,90.6],[41,90.4],[47,89.6],[50.4,89.2],[53.8,89.2],[57,89.6],[66,90],[69,90.2]].entries())k.prop('stack-'+i,i%4===3?'act3-bookshelf-b':'act3-bookshelf',[x,y],{pad:false,airborne:true,floor:true,z:0});
 for(const [i,[x,y,yaw]] of [[37.6,99.6,176],[47.4,101.6,184],[66.4,100.6,180],[69.4,101,172]].entries())k.prop('stack-s'+i,i%2?'act3-bookshelf-b':'act3-bookshelf',[x,y],{yaw});
 for(const [i,x] of [61,64.2,67.4].entries())k.prop('loft-'+i,i===1?'act3-bookshelf-b':'act3-bookshelf',[x,107.2]);
 k.prop('stack-fallen','act3-bookshelf-fallen',[64.6,97.6],{yaw:62}).prop('stack-fallen-b','act3-bookshelf-fallen',[36.4,102],{yaw:-28});
 k.prop('desk','act3-desk',[50,94.6],{face:[50,104]}).prop('tags-below','act3-tag-rack',[31.6,92],{face:[36,98]}).prop('goods-below','act3-goods-b',[84,90.4],{yaw:20}).prop('goods-below-b','act3-goods-a',[90,97],{yaw:70}).prop('cart-below','act3-load-cart',[98.4,93.6],{yaw:24});
 k.prop('cell-desk','act3-desk',[93.8,105.6],{yaw:200}).prop('cell-shelf','act3-bookshelf-b',[90.2,106.6]).prop('cell-jar','cave-jar',[95.2,103.6],{scale:.8}).prop('cell-lamp','cave-oil-lamp',[91.4,103.2]);
 k.prop('lamp-below-a','cave-oil-lamp',[79.4,88.4]).prop('lamp-below-b','cave-oil-lamp',[80,97.6]).prop('lamp-below-d','cave-oil-lamp',[46.6,96]).prop('lamp-below-e','cave-oil-lamp',[62.4,99.4]).prop('desk-lamp','act3-paper-lamp',[53,94]).prop('lamp-below-c','cave-oil-lamp',[33.6,97.2]).prop('lamp-loft','cave-oil-lamp',[69.6,106]);
-for(const [i,[x,y]] of [[38,91.6],[44,97],[50,98.4],[56,96.4],[62.4,95.4],[68,94.4],[74,97]].entries())lay('stone-'+i,'act3-paving',x,y,0,i*7-20);
+for(const [i,[x,y]] of [[46.6,97.2],[52.7,97.2],[58.8,97]].entries())lay('stone-'+i,'act3-paving',x,y,0,i-1);
 
 // The town beyond, on the hill and across the fields.
 for(const [i,[x,y,z,yaw]] of [[12,-14,17,8],[48,-15,18,180],[86,-13,17,-6],[-42,30,10,90],[-40,62,6,80],[140,36,9,-90]].entries())lay('city-'+i,'act3-quarter-'+'acbdca'[i],x,y,z,yaw);

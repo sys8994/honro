@@ -10,24 +10,34 @@ export const jamPlates=[ // x,z, half, half, yaw, pitch, roll, top
   [-2.6,-1.5,1.7,1.3,.3,.03,-.05,.20],[.5,-1.7,1.6,1.4,-.5,-.06,.04,.34],[2.9,-1.0,1.3,1.5,.9,.05,.08,.22],[-1.6,1.2,1.8,1.3,-.2,.07,.03,.36],[1.4,1.2,1.7,1.4,.5,-.04,-.07,.26],[-3.6,.4,1.0,1.2,.8,-.03,.06,.14],[3.7,1.5,1.0,.9,-.4,.06,-.03,.16]];
 export const jamShards=[[-.6,-.25,1.15,.95,.4,1.05,.15],[2.1,-.15,.95,.75,-.7,.95,-.2],[-3.0,-2.3,.8,.7,.9,1.15,.1]]; // x,z, long, tall, yaw, pitch, roll
 
-const kindOf=(x,z,s,white)=>{const drift=smooth(fbm(x*.34+s,z*.34,1,3)+white,.50,.60),cloud=smooth(fbm(x*.9+s,z*.9,5,3),.42,.66);return [drift,mix(mix(black,glass,smooth(fbm(x*.22,z*.22+s,7,2),.35,.6)),milk,cloud*.55)];};
+const kindOf=(x,z,s,white)=>{const u=x*.94+z*.34,v=z*.94-x*.34,drift=smooth(fbm(u*.17+s,v*.62,1,4)+.10*(noise(x*2.6+s,z*2.6,3)-.5)+white,.525,.575),cloud=smooth(fbm(x*.9+s,z*.9,5,3),.48,.62);return [drift,mix(mix(black,glass,smooth(fbm(x*.22,z*.22+s,7,2),.35,.6)),milk,cloud*.55)];};
 // One plate: a skin of ice with dark water seen through it, snow blown into drifts, white cracks, a pale broken rim.
-function plate(m,q,ring,{y=.05,thick=.24,white=0,cracks=5,cell=.42,s=q()*40,place=p=>p,turnN=n=>n}={}){
+function plate(m,q,ring,{y=.05,thick=.24,white=0,cracks=5,cell=.42,s=q()*40,from=[0,0],place=p=>p,turnN=n=>n}={}){
   const rad=a=>{let best=9e9;for(let i=0;i<ring.length;i++){const A=ring[i],B=ring[(i+1)%ring.length],d=[Math.cos(a),Math.sin(a)],e=[B[0]-A[0],B[1]-A[1]],k=d[0]*e[1]-d[1]*e[0];if(Math.abs(k)<1e-9)continue;const t=(A[0]*e[1]-A[1]*e[0])/k,u=(A[0]*d[1]-A[1]*d[0])/k;if(t>0&&u>=-1e-6&&u<=1+1e-6)best=Math.min(best,t);}return best;};
-  const size=Math.max(...ring.map(p=>Math.hypot(...p))),R=Math.max(3,Math.round(size/cell)),N=Math.max(14,Math.round(TAU*size/cell/1.5)),ids=[];
-  const edge=range(N,i=>rad(i/N*TAU)*(1-.05*noise(i*.9+s,2,3)));
-  for(let j=0;j<=R;j++)ids.push(range(j?N:1,i=>{const a=i/N*TAU,t=j/R,l=edge[i]*t,x=Math.cos(a)*l,z=Math.sin(a)*l,[drift,ice]=kindOf(x,z,s,white),rim=smooth(t,.86,1),g=.86+.28*noise(x*3+s,z*3,2);
+  const size=Math.max(...ring.map(p=>Math.hypot(...p))),R=Math.max(3,Math.round(size/cell)),angles=[],ids=[];
+  // Every corner is kept; between two corners the edge has broken a little unevenly.
+  {const corner=ring.map(p=>Math.atan2(p[1],p[0])).sort((a,b)=>a-b);corner.forEach((a,i)=>{const b=i+1<corner.length?corner[i+1]:corner[0]+TAU,n=Math.max(1,Math.round((b-a)*size/cell/1.4));for(let k=0;k<n;k++)angles.push([a+(b-a)*k/n,!k]);});}
+  const N=angles.length,edge=angles.map(([a,c],i)=>rad(a+1e-6)*(c?1:1-.045*noise(i*1.7+s,2,3)));
+  for(let j=0;j<=R;j++)ids.push(range(j?N:1,i=>{const a=angles[i][0],t=j/R,l=edge[i]*t,x=Math.cos(a)*l,z=Math.sin(a)*l,[drift,ice]=kindOf(x+from[0],z+from[1],s,white),rim=smooth(t,.86,1),g=.86+.28*noise((x+from[0])*3+s,(z+from[1])*3,2);
     const c=mix(mix(ice,milk,rim*.8),snow,clamp(drift+rim*.25)).map(v=>v*g),lean=(1-drift)*(1-rim*.7),w=noise(x*.7+s,z*.7,8)*TAU;
     return m.vertex(PAD,place(V(x,y+drift*(.03+.05*noise(x*2,z*2,4))*(1-rim)+.012*noise(x*4,z*4,6),z)),turnN(unit(V(Math.cos(w)*.85*lean,1,Math.sin(w)*.85*lean))),[x,z],c);}));
   for(let i=0;i<N;i++)m.face(PAD,ids[0][0],ids[1][(i+1)%N],ids[1][i]);
   for(let j=1;j<R;j++)for(let i=0;i<N;i++){const k=(i+1)%N;m.face(PAD,ids[j][i],ids[j][k],ids[j+1][k],ids[j+1][i]);}
-  const side=range(3,j=>range(N,i=>{const a=i/N*TAU,l=edge[i]*(j===1?1.012:j?.95:1),n=turnN(V(Math.cos(a),.1,Math.sin(a)));return m.vertex(PAD,place(V(Math.cos(a)*l,y-thick*j/2,Math.sin(a)*l)),n,[a,j],mix(milk,[.16,.27,.29],j/2).map(v=>v*(.8+.4*noise(i*.8+s,j,4))));}));
+  const side=range(3,j=>range(N,i=>{const a=angles[i][0],l=edge[i]*(j===1?1.012:j?.95:1),n=turnN(V(Math.cos(a),.1,Math.sin(a)));return m.vertex(PAD,place(V(Math.cos(a)*l,y-thick*j/2,Math.sin(a)*l)),n,[a,j],mix(milk,[.16,.27,.29],j/2).map(v=>v*(.8+.4*noise(i*.8+s,j,4))));}));
   for(let j=0;j<2;j++)for(let i=0;i<N;i++){const k=(i+1)%N;m.face(PAD,side[j][i],side[j][k],side[j+1][k],side[j+1][i]);}
   // Long cracks, and short ones that leave them.
-  const line=(x,z,a,l,w)=>{let L=null;for(let d=0;d<l;d+=.35){const wide=w*(1-d/l*.7),b=a+.8*(noise(d*.7+x,z,9)-.5),nx=-Math.sin(b),nz=Math.cos(b),f=Math.hypot(x,z)<edge[((Math.round(Math.atan2(z,x)/TAU*N)%N)+N)%N]*.97;if(!f)break;
+  const line=(x,z,a,l,w)=>{let L=null;for(let d=0;d<l;d+=.35){const wide=w*(1-d/l*.7),b=a+.8*(noise(d*.7+x,z,9)-.5),nx=-Math.sin(b),nz=Math.cos(b),f=Math.hypot(x,z)<rad(Math.atan2(z,x)+1e-6)*.95;if(!f)break;
       const row=[-1,1].map(k=>m.vertex(PAD,place(V(x+nx*wide*k,y+.022,z+nz*wide*k)),turnN(V(0,1,0)),[d,k],[.66,.74,.78]));if(L)m.face(PAD,L[0],L[1],row[1],row[0]);L=row;x+=Math.cos(b)*.35;z+=Math.sin(b)*.35;}};
   for(let i=0;i<cracks;i++){const a=q()*TAU,x=q.in(-.3,.3)*size,z=q.in(-.3,.3)*size;line(x,z,a,size*1.6,.028);line(x,z,a+Math.PI+q.in(-.3,.3),size*1.6,.024);if(q()<.7)line(x+Math.cos(a)*.7,z+Math.sin(a)*.7,a+q.sign()*.9,size*.6,.014);}
 }
+// The still water behind the sand froze in one night and cracked as it settled: plates that still fit each other.
+const clip=(poly,nx,nz,d)=>{const out=[];for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],da=a[0]*nx+a[1]*nz-d,db=b[0]*nx+b[1]*nz-d;if(da<=0)out.push(a);if(da*db<0){const t=da/(da-db);out.push([lerp(a[0],b[0],t),lerp(a[1],b[1],t)]);}}return out;};
+export const fieldPlates=(()=>{const q=rng(3141),shore=range(18,i=>{const a=i/18*TAU,k=.93+.09*q();return [Math.sign(Math.cos(a))*Math.abs(Math.cos(a))**.8*14.4*k,Math.sign(Math.sin(a))*Math.abs(Math.sin(a))**.9*5.9*k];});
+  const seeds=[];for(let t=0;t<900&&seeds.length<19;t++){const p=[q.in(-14,14),q.in(-6,6)];if((p[0]/14.6)**2+(p[1]/6.2)**2<1&&seeds.every(o=>Math.hypot(o[0]-p[0],(o[1]-p[1])*1.2)>3.5))seeds.push(p);}
+  return seeds.map((p,i)=>{let poly=shore;const w=.05+.09*q();for(const o of seeds){if(o===p)continue;const d=[o[0]-p[0],o[1]-p[1]],l=Math.hypot(...d),nx=d[0]/l,nz=d[1]/l;poly=clip(poly,nx,nz,(p[0]+o[0])/2*nx+(p[1]+o[1])/2*nz-w);}
+    poly=poly.filter((v,j)=>{const o=poly[(j+1)%poly.length];return Math.hypot(v[0]-o[0],v[1]-o[1])>.35;});const c=[0,1].map(k=>poly.reduce((n,v)=>n+v[k],0)/poly.length);
+    return {at:c,top:.03+.05*q(),ring:poly.map(v=>[v[0]-c[0],v[1]-c[1]]),lean:[q.in(-.012,.012),q.in(-.012,.012)],i};}).filter(p=>p.ring.length>2);})();
+const field=()=>{const m=new Model(),q=rng(3143);for(const {at,top,ring,lean,i} of fieldPlates){const t=turner(0,...lean);plate(m,q,ring,{y:0,thick:.22,s:4.7,from:at,white:-.03,cracks:2,cell:.72,place:p=>add(V(at[0],top,at[1]),t(p)),turnN:t});void i;}return {body:m};};
 const one=(id,o)=>()=>{const m=new Model(),q=rng(3100+id.charCodeAt(0));plate(m,q,sheets[id],o);return {body:m};};
 const oval=(a,b,q)=>range(7,i=>{const t=i/7*TAU,k=.86+.16*q();return [Math.cos(t)*a*k,Math.sin(t)*b*k];});
 export const jamRings=(()=>{const q=rng(3121);return jamPlates.map(([,,a,b])=>oval(a,b,q));})();
@@ -56,6 +66,7 @@ const frozen=()=>{const m=new Model(),q=rng(3131),{half:W,tall:H}=fall;
   return {body:m};};
 
 const small={rays:12,reach:.5,ratios:[.42,.14],errors:[.03,.09]};
-export default {'ice-sheet':{make:one('a',{}),bake:small},'ice-sheet-b':{make:one('b',{white:.06,cracks:4}),bake:small},'ice-jam':{make:jam,bake:small},'ice-fall':{make:frozen,bake:small}};
+export default {'ice-field':{make:field,bake:small},'ice-sheet':{make:one('a',{}),bake:small},'ice-sheet-b':{make:one('b',{white:.06,cracks:4}),bake:small},'ice-jam':{make:jam,bake:small},'ice-fall':{make:frozen,bake:small}};
 export const hullOf=(ring,y0,y1,place=p=>p)=>[y0,y1].map(y=>ring.map(([x,z])=>place(V(x*.985,y,z*.985)).map(r2)));
+export const fieldHulls=()=>fieldPlates.map(({at,top,ring})=>hullOf(ring,-.18,top+.01,p=>add(V(at[0],0,at[1]),p)));
 export const jamHulls=()=>[...jamPlates.map(([x,z,,,yaw,pitch,roll,top],i)=>hullOf(jamRings[i],-.30,.01,p=>add(V(x,top,z),turner(yaw,pitch,roll)(p)))),...jamShards.map(([x,z,l,h,yaw,pitch,roll])=>hullOf(range(6,i=>[Math.cos(i/6*TAU)*l*.86,Math.sin(i/6*TAU)*h*.86]),-.10,.10,p=>add(V(x,.50,z),turner(yaw,pitch,roll)(p))))];

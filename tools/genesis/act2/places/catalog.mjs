@@ -8,7 +8,7 @@ import {walls} from './streets.mjs';
 import {arch,archiveHigh,archiveLow,archiveUp,chi,gateHigh,gateLow,gateUp,halls,donSize,ring,wallTop} from './castle.mjs';
 import {culvert,postern} from './act3-01.mjs';
 import {gate as burntGate,ginkgoLimbs,bay as fallenBay} from './act3-08.mjs';
-import {fall as iceFall,hullOf as iceHull,jamHulls,sheets as iceSheets} from './act3-10.mjs';
+import {fall as iceFall,fieldHulls,hullOf as iceHull,jamHulls,sheets as iceSheets} from './act3-10.mjs';
 import {rib as vault} from './under.mjs';
 import {hallHulls} from './town.mjs';
 import {leaf,sluice,sluiceHall} from './weir.mjs';
@@ -317,6 +317,7 @@ rows['act3-ginkgo-burnt']=['반쯤 탄 은행나무','ginkgo-burnt',[2,2,10.6],'
 
 // 30장 · act3-10.mjs.
 for(const [id,ring,size] of [['ice-sheet','a',[9.3,7.7,.3]],['ice-sheet-b','b',[6.8,5.3,.3]]])rows['act3-'+id]=[id.endsWith('b')?'작은 얼음장':'얼음장',id,size,'stone',[iceHull(iceSheets[ring],-.19,.06)],{support:true,search:'강 얼음 얼음장 겨울'}];
+rows['act3-ice-field']=['갈라진 얼음판','ice-field',[29,12,.3],'stone',fieldHulls(),{support:true,search:'강 얼음 겨울 빙판'}];
 rows['act3-ice-jam']=['밀려 쌓인 얼음','ice-jam',[9.4,6.2,1.5],'stone',jamHulls(),{support:true,search:'강 얼음 겨울 유빙'}];
 rows['act3-ice-fall']=['언 폭포','ice-fall',[5.6,2.8,8.6],'stone',[boxHull(-iceFall.half,iceFall.half,-.9,.45,-.1,iceFall.tall-.2,{top:[.4,.3]}),boxHull(-2.1,2.5,.4,1.6,-.1,.55,{top:[.5,.35]})],{landmark:true,search:'빙폭 폭포 얼음 겨울'}];
 

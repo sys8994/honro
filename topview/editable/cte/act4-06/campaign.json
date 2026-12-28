@@ -81,7 +81,7 @@
   "door": {
    "xy": [129.2, 85.4],
    "surfaceId": "ground",
-   "heightRange": [7.04, 7.84]
+   "heightRange": [7.03, 7.83]
   },
   "tree": {
    "xy": [75, 74.8],
@@ -162,7 +162,7 @@
   "lamp-8": {
    "xy": [71.2, 59.4],
    "surfaceId": "ground",
-   "heightRange": [11.43, 12.23]
+   "heightRange": [11.44, 12.24]
   },
   "lamp-9": {
    "xy": [68.6, 87.2],
@@ -187,7 +187,7 @@
   "trace-wash": {
    "xy": [92.6, 111],
    "surfaceId": "ground",
-   "heightRange": [1.47, 2.27]
+   "heightRange": [1.46, 2.26]
   },
   "trace-mill": {
    "xy": [126.4, 111.6],
@@ -197,7 +197,7 @@
   "trace-paddy": {
    "xy": [37.8, 105.4],
    "surfaceId": "ground",
-   "heightRange": [3.15, 3.95]
+   "heightRange": [3.14, 3.94]
   },
   "trace-pit": {
    "xy": [140.6, 69],
@@ -212,7 +212,7 @@
   "trace-bier": {
    "xy": [26.6, 34.6],
    "surfaceId": "ground",
-   "heightRange": [23.99, 24.79]
+   "heightRange": [24, 24.8]
   },
   "trace-behind": {
    "xy": [102.4, 13.8],
@@ -222,7 +222,7 @@
   "trace-cellar": {
    "xy": [55.4, 27],
    "surfaceId": "ground",
-   "heightRange": [17.43, 18.23]
+   "heightRange": [17.42, 18.22]
   },
   "trace-stone": {
    "xy": [146, 90.6],
@@ -232,7 +232,7 @@
   "trace-smithy": {
    "xy": [50.6, 71],
    "surfaceId": "ground",
-   "heightRange": [9.11, 9.91]
+   "heightRange": [9.13, 9.93]
   },
   "trace-names": {
    "xy": [43.6, 50.4],
@@ -257,7 +257,7 @@
    "site": {
     "xy": [137.4, 94],
     "surfaceId": "ground",
-    "heightRange": [7.2, 8]
+    "heightRange": [7.17, 7.97]
    }
   },
   "gate-human": {

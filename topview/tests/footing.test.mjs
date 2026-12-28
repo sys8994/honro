@@ -67,3 +67,12 @@ test('a planned route and a pushed body take no stair of their own accord',()=>{
   for(let i=0;i<20;i++)w.step(0,0);
   assert.ok(!u.hpx.step);
 });
+
+test('a stone flight whose lip stands a finger over the paving is walked up along its whole width',async()=>{
+  const hall=await openStage(28);
+  for(const x of [65,66,67.3]){
+    hall.put(x,44,7.4);for(let i=0;i<3;i++)hall.step(0,0);
+    for(let i=0;i<110;i++)hall.step(0,-1);
+    assert.ok(hall.pos().z>9&&hall.u.hpx.ground,x+': '+JSON.stringify(hall.pos()));
+  }
+});
