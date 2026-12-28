@@ -203,8 +203,20 @@ function stoneShader(shader,uniforms,outdoor,moving,laid=false){
       // Form.
       float hard,joint,a,b,e=.16+.010*eye;
       float relief=rbRelief(at,hard,joint),own=rbBlock;
-      vec3 slope=vec3(rbRelief(at+vec3(e,0.,0.),a,b),rbRelief(at+vec3(0.,e,0.),a,b),rbRelief(at+vec3(0.,0.,e),a,b));
-      slope=(slope-relief)/e;slope-=rbN*dot(slope,rbN);
+      vec3 slope;
+      if(rbDetail==0){
+        slope=vec3(rbRelief(at+vec3(e,0.,0.),a,b),rbRelief(at+vec3(0.,e,0.),a,b),rbRelief(at+vec3(0.,0.,e),a,b));
+        slope=(slope-relief)/e;
+      }else{
+        // Surface gradient on the original rock triangle. Three extra
+        // evaluations of the complete volume are unnecessary for a diffuse
+        // impression of the bedding. Fade singular, edge-on derivatives.
+        vec3 v=cross(rbDy,rbN),u=cross(rbN,rbDx);
+        float det=dot(rbDx,v);
+        slope=(v*dFdx(relief)+u*dFdy(relief))*sign(det)/max(abs(det),1e-7);
+        slope*=rbDetail==1?.65:.42;
+      }
+      slope-=rbN*dot(slope,rbN);
       slope/=1.+.55*length(slope);
       vec4 broad=texture(rbVolume,at*.0305+.5),fine=texture(rbVolume,at*.21);
       vec4 run=texture(rbVolume,vec3(at.x*.15,at.y*.011,at.z*.15)+.2);

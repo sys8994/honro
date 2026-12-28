@@ -1,9 +1,10 @@
 import {textureScale} from './options.mjs';
 import {THREE,GLTFLoader,MeshoptDecoder} from '../../characters/world-api.mjs';
 import {fbm,seeded} from './ground.mjs';
-import {foliageMaterial,wind} from './foliage.mjs';
+import {foliageMaterial,wind,TREADS} from './foliage.mjs';
 import {dressMaterial} from './props.mjs';
 import {grassKinds,grassMaterial,grassPatch} from './grass.mjs';
+import {detailLevel} from '../graphics-settings.mjs';
 import {cropKinds,cropMaterial,cropPatch,isCrop} from './act1/crops.mjs';
 
 const {smoothstep,clamp,lerp}=THREE.MathUtils;
@@ -183,18 +184,21 @@ export function createCover(models,ground,packet,spatial,{spring}={}){
   const batches=new Map(),streams=[];
   for(const [kind,total] of totals)batches.set(kind,[0,1].map(level=>{
     const blade=blades.includes(kind),wood=!blade&&!/^RB_foliage/.test(models.get(kind)[0][0].material.name),[name,variant]=kind.split('_');
-    const capacity=Math.min(total,level?(blade?5200:2200):900);
+    // The distant stream also absorbs near overflow. Never let new cells
+    // entering from one side evict visible roots on the other side.
+    const capacity=level?total:Math.min(total,900);
     const geometry=isCrop(name)?cropPatch(name,level,+variant):blade?grassPatch(name,level,+variant):(models.get(kind)[level]?.[0]??models.get(kind)[0][0]).geometry;
     const mesh=new THREE.InstancedMesh(geometry,isCrop(name)?sowing(name):blade?grass:(wood?hard:leafy)(models.get(kind)[0][0].material),capacity);
     // The fade scales toward the root. Keep the whole root-centred
     // envelope, not just the original (often offset) bounding sphere.
+    if(!geometry.boundingSphere)geometry.computeBoundingSphere();
     const bound=geometry.boundingSphere;
-    const radius=bound&&!isCrop(name)?bound.radius+bound.center.length():Infinity;
+    const radius=bound.radius+bound.center.length();
     const limit=blade?far:/^(moss|needles|twigs|mushroom|pebbles)/.test(kind)?18:herbs;
     // Most instances are inexpensive distant blades. Keep their cell
     // runs intact so a turn does not repack thousands of far matrices.
-    const rows=level||!Number.isFinite(radius)?[]:null;
-    const stream={mesh,limit,radius:radius*1.151,rows,used:0,reserved:0,first:Infinity,last:0};
+    const rows=level||isCrop(name)?[]:null;
+    const stream={mesh,limit,radius:radius*1.151,tread:isCrop(name)?.32*TREADS:0,rows,used:0,reserved:0,first:Infinity,last:0};
     streams.push(stream);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.count=0;mesh.visible=false;mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.castShadow=false;mesh.raycast=()=>{};
@@ -205,13 +209,28 @@ export function createCover(models,ground,packet,spatial,{spring}={}){
   // or Map iterator pairs in the camera's inner loop.
   for(const row of cells.values()){
     const runs=[];
-    for(const [kind,data] of row.rows)runs.push(batches.get(kind),data);
+    row.envelope=row.sphere.radius;
+    const c=row.sphere.center;
+    for(const [kind,data] of row.rows){
+      const levels=batches.get(kind);
+      runs.push(levels,data);
+      const radius=Math.max(levels[0].radius,levels[1].radius);
+      for(let j=0;j<data.length;j+=16){
+        const distance=Math.hypot(data[j+12]-c.x,data[j+13]-c.y,data[j+14]-c.z);
+        const scale=Math.hypot(data[j],data[j+1],data[j+2]);
+        row.envelope=Math.max(row.envelope,distance+radius*scale+levels[0].tread);
+      }
+    }
     row.rows=runs;
   }
   const frustum=new THREE.Frustum(),view=new THREE.Matrix4(),last=new THREE.Matrix4();
   const seen=[],sphere=new THREE.Sphere();
-  let shown=0,windLimit=0;
+  let shown=0,windLimit=0,quality=0;
   function update(camera){
+    if(quality!==detailLevel.value){
+      quality=detailLevel.value;
+      for(const {mesh} of streams)mesh.geometry.userData.detail?.(quality);
+    }
     view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
     // foliage.mjs: |push| < 1.4, sway <= .16, blade weight <= .74/.45,
     // and the root transform's Y/X scale ratio <= 1.15. Include gusts
@@ -222,11 +241,14 @@ export function createCover(models,ground,packet,spatial,{spring}={}){
     last.copy(view);frustum.setFromProjectionMatrix(view);
     for(const stream of streams)stream.mesh.count=stream.reserved=0;
     const eye=camera.position;
-    // Fill near cells first: when a buffer is full, only the horizon thins out.
+    // Reserve close detail in distance order even behind the viewer.
     seen.length=0;
     for(const row of cells.values()){
       const d=row.sphere.center.distanceTo(eye)-row.sphere.radius;
-      if(d<far&&frustum.intersectsSphere(row.sphere)){row.distance=d;seen.push(row);}
+      if(d>=far)continue;
+      sphere.copy(row.sphere);sphere.radius=row.envelope+.55*gust;
+      row.inView=frustum.intersectsSphere(sphere);
+      if(d<near||row.inView){row.distance=d;seen.push(row);}
     }
     seen.sort((a,b)=>a.distance-b.distance);shown=0;
     for(const row of seen){
@@ -240,9 +262,8 @@ export function createCover(models,ground,packet,spatial,{spring}={}){
         // Otherwise a full near tier could silently promote a later row.
         if(stream.reserved+n>stream.mesh.instanceMatrix.count)stream=levels[1];
         const {mesh,radius}=stream,dest=mesh.instanceMatrix.array;
-        n=Math.min(n,mesh.instanceMatrix.count-stream.reserved);
-        if(!n)continue;
         stream.reserved+=n;
+        if(!row.inView)continue;
         if(stream.rows){
           const index=stream.used++,offset=mesh.count*16;
           if(stream.last||stream.rows[index]!==data){
@@ -273,7 +294,7 @@ export function createCover(models,ground,packet,spatial,{spring}={}){
       const {mesh}=stream;
       if(stream.rows){stream.rows.length=stream.used;stream.used=0;}
       shown+=mesh.count;
-      mesh.visible=stream.reserved>0;
+      mesh.visible=mesh.count>0;
       if(!stream.last)continue;
       const attr=mesh.instanceMatrix;
       attr.clearUpdateRanges();attr.addUpdateRange(stream.first,stream.last-stream.first);

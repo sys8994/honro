@@ -26,6 +26,11 @@ export function filterEnvironmentShadow(shader){
     }
   `;
   shader.uniforms.rbDetail=detailLevel;
-  shader.fragmentShader=shader.fragmentShader.replace('#include <shadowmap_pars_fragment>',
-    'uniform int rbDetail;\n'+source.slice(0,start)+kernel+source.slice(end));
+  // Very rough surfaces see an almost diffuse environment. Share the
+  // irradiance lookup, retaining the actual BRDF and sharp wet reflections.
+  const lighting=THREE.ShaderChunk.lights_fragment_maps.replace('radiance += getIBLRadiance',
+    'if(rbDetail>0 && material.roughness>.65)radiance+=iblIrradiance*RECIPROCAL_PI;else radiance += getIBLRadiance');
+  shader.fragmentShader='uniform int rbDetail;\n'+shader.fragmentShader
+    .replace('#include <lights_fragment_maps>',lighting)
+    .replace('#include <shadowmap_pars_fragment>',source.slice(0,start)+kernel+source.slice(end));
 }

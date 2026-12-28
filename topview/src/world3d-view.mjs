@@ -1685,20 +1685,21 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(!this.artilleryView)this.restoreTacticalCamera();
       const pacer=this.pacer;
       const scheduled=frameAt!==undefined&&app?.scene===this&&slot.state==='active'&&!app.sceneEntry;
-      const quiet=scheduled&&(pacer.settings.idle||pacer.settings.fps)&&!paused&&!charging&&sameReview&&quietBattle(this,app,b,now);
+      const paced=scheduled&&(pacer.settings.idle||pacer.settings.fps)&&!paused&&!charging&&sameReview;
+      const quiet=paced&&quietBattle(this,app,b,now);
       const submit=pacer.due(frameAt??now,quiet,0,!scheduled||!sameReview||this.selectionChanged);
       // Keep HPX, camera ownership and visual reviews on the app clock. Only
       // coalesce passive poses and scenery while the player is thinking.
       this.motionTime??=0;
       if(!paused)this.motionTime+=dt;
-      if(!submit&&quiet&&frameAt-pacer.quietSince>=400){
+      if(!submit&&paced&&(pacer.coast||quiet&&frameAt-pacer.quietSince>=400)){
         this.time+=dt;
         pacer.effects+=effectDt;pacer.visible+=visibleDt;pacer.passive+=dt;
         return;
       }
       if(!paused){effectDt+=pacer.effects;visibleDt+=pacer.visible;}
       const tick=dt;
-      if(quiet)dt+=pacer.passive;
+      if(!paused&&sameReview)dt+=pacer.passive;
       pacer.effects=pacer.visible=pacer.passive=0;
       const start=performance.now();
       const time=this.reducedMotion.matches?0:this.time;

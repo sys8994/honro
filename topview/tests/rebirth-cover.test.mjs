@@ -5,6 +5,20 @@ import {createCover} from '../src/rebirth/cover.mjs';
 import {wind} from '../src/rebirth/foliage.mjs';
 import {grassKinds,grassPatch} from '../src/rebirth/grass.mjs';
 
+test('far grass keeps each tip and every rooted plant when the bend is simplified',()=>{
+  for(const kind of grassKinds){
+    const g=grassPatch(kind,1,1),index=g.index.array,full=g.drawRange.count;
+    for(const q of [1,2,0]){
+      g.userData.detail(q);
+      const {start,count}=g.drawRange;
+      assert.equal(count,full*(3-q)/3);
+      const tips=new Set(index.subarray(start,start+count));
+      for(let i=8;i<full;i+=9)assert.ok(tips.has(index[i]));
+    }
+    g.dispose();
+  }
+});
+
 test('both tiers of every blade patch fit the conservative root envelope',()=>{
   const point=new THREE.Vector3();
   for(const kind of grassKinds)for(const tier of [0,1])for(const variant of [0,1,2]){

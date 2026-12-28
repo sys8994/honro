@@ -74,7 +74,7 @@ function selectionShape(parts,kind){
 }
 
 function projectedTier(entry,frame){
-  const last=entry.tier;
+  const last=entry.displayTier??entry.tier;
   if(!frame||entry.tiers.length===1)return 0;
   // Near-plane intersections take the best available tier. The projected bound
   // also accounts for short, wide assets and the editor's top-down projection.
@@ -84,8 +84,12 @@ function projectedTier(entry,frame){
   const vertical=a[1]*extent.x+a[5]*extent.y+a[9]*extent.z;
   const closestDepth=-(e[2]*x+e[6]*y+e[10]*z+e[14])-
     (a[2]*extent.x+a[6]*extent.y+a[10]*extent.z)*.5;
-  const pixels=Math.max(horizontal,vertical)*frame.pixelsPerMeter/
-    (frame.perspective?Math.max(.01,closestDepth):1);
+  // Author-defined detail in perspective must not step when the viewer
+  // merely turns. Use the same projected diameter at every azimuth.
+  const radius=Math.max(extent.x,extent.y,extent.z)*.5;
+  const pixels=frame.perspective&&entry.tiers.pixels
+    ? 2*radius*frame.pixelsPerMeter/Math.max(.01,frame.eye.distanceTo(entry.center)-radius)
+    : Math.max(horizontal,vertical)*frame.pixelsPerMeter/(frame.perspective?Math.max(.01,closestDepth):1);
   // Richer sculpts name their own switch points; the default suits the shipped set.
   const steps=entry.tiers.pixels??lodPixels;
   let tier=last??0;
@@ -495,7 +499,7 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     const entry={id,stamp,sector,tiers,shape,proxies,kind,coefficients,box,drawBox,matrix:pose,inverse:pose.clone().invert(),
       center:box.getCenter(new THREE.Vector3()),size:box.getSize(new THREE.Vector3()),
       tier:old?.tiers===tiers?old.tier:undefined,visual:[],casters:[]};
-    entry.tier=projectedTier(entry,frame);
+    entry.tier=entry.displayTier=projectedTier(entry,frame);
     const sameSector=old?.sector===sector;
     entry.visual=changeBatches(entry,tiers[entry.tier],entry.tier,false,sameSector?old.visual:undefined,old?.matrix);
     if(shadows){
@@ -546,7 +550,8 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     camera.updateMatrixWorld();
     const view=camera.matrixWorldInverse,projection=camera.projectionMatrix;
     if(frame?.height===cssHeight&&frame.view.equals(view)&&frame.projection.equals(projection))return;
-    if(!frame)frame={view:new THREE.Matrix4(),projection:new THREE.Matrix4(),axes:[]};
+    if(!frame)frame={view:new THREE.Matrix4(),projection:new THREE.Matrix4(),axes:[],eye:new THREE.Vector3()};
+    frame.eye.setFromMatrixPosition(camera.matrixWorld);
     frame.view.copy(view);
     // All projected boxes use the same nine absolute rotation coefficients.
     for(let i=0;i<11;i++)frame.axes[i]=Math.abs(view.elements[i]);
@@ -562,7 +567,9 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
         // A storey over the camera shares its batch with the one in view. What is
         // wholly out of the picture is drawn at its plainest until it comes back.
         const away=entry.tiers.pixels&&Math.max(entry.size.x,entry.size.y,entry.size.z)>beaconMeters&&!frustum.intersectsBox(entry.drawBox);
-        const tier=away?entry.tiers.length-1:projectedTier(entry,frame);
+        // An invisible batch's temporary draw tier must not change the
+        // hysteresis threshold on re-entry.
+        const tier=away?entry.tiers.length-1:(entry.displayTier=projectedTier(entry,frame));
         if(tier===entry.tier)continue;
         entry.visual=changeBatches(entry,entry.tiers[tier],tier,false,entry.visual);
         distribution=undefined;

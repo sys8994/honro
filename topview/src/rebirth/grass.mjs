@@ -14,7 +14,7 @@ export const grassKinds=Object.keys(kinds);
 export function grassPatch(kind,level,variant){
   const {height,blades,width,radius,curl,dry}=kinds[kind],count=blades[level],steps=level?2:kind==='turf'?2:4;
   const r=k=>seeded(variant*97+level*13,k,kind.length*31+7);
-  const p=[],n=[],c=[],index=[];
+  const p=[],n=[],c=[],index=[],medium=[],low=[];
   let k=0;
   for(let b=0;b<count;b++){
     const a=r(k++)*6.2832,d=Math.sqrt(r(k++))*radius,x=Math.cos(a)*d,z=Math.sin(a)*d;
@@ -36,15 +36,33 @@ export function grassPatch(kind,level,variant){
     }
     for(let s=0;s<steps-1;s++){const o=start+s*2;index.push(o,o+1,o+2,o+1,o+3,o+2);}
     const o=start+(steps-1)*2;index.push(o,o+1,o+2);
+    if(level){
+      // Far grass only. Collapse the bend to a triangle, keeping the exact
+      // root centre, tip, wind weights and approximate projected leaf area.
+      const flat=p.length/3;
+      for(let side=0;side<2;side++){
+        const i=3*(start+side);
+        p.push(x+1.6*(p[i]-x),p[i+1],z+1.6*(p[i+2]-z));
+        n.push(n[i],n[i+1],n[i+2]);c.push(c[i],c[i+1],c[i+2]);
+      }
+      low.push(flat,flat+1,o+2);
+      if(b%2)medium.push(flat,flat+1,o+2);
+      else medium.push(...index.slice(-9));
+    }
   }
   const g=new THREE.BufferGeometry();
   // Every segment is height/steps long. Bound even a fully curled blade
   // about the root, including the wider base of the distant tier.
-  g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),radius+height[1]+1.4*width[level]);
+  g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),radius+height[1]+(level?2:1.4)*width[level]);
   g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
   g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));
   g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));
-  g.setIndex(index);
+  g.setIndex(index.concat(medium,low));
+  if(level){
+    const ranges=[[0,index.length],[index.length,medium.length],[index.length+medium.length,low.length]];
+    g.userData.detail=q=>g.setDrawRange(...ranges[q]);
+    g.userData.detail(0);
+  }
   return g;
 }
 
