@@ -4,7 +4,7 @@
 import {createLand,clamp,curve,fbm,hash,lerp,nearest,smooth,within} from '../land.mjs';
 import {bankFacing,fieldFacing} from '../fields.mjs';
 import {band} from '../crag.mjs';
-import {arch,corestones,dome,erode} from '../../../../topview/editable/cte/landform/relief.mjs';
+import {corestones,dome,erode} from '../../../../topview/editable/cte/landform/relief.mjs';
 
 // The house with the smoke: every scarecrow of the valley has turned round to it.
 const LIVING=[86,58.6];
@@ -26,11 +26,15 @@ const TREE=[40.2,16.4];
 // great lids on the lower hill. One man, later, cut stone here to sell. He did not finish.
 const CLEFT_SHRINE=[23.4,5.8],STANDING=[7.0,21.4],PIT=[[77.6,13.6],[80,11],[86,10.2],[90.4,12.6],[91.6,19],[87,22],[80.4,21]],PIT_FLOOR=18.7;
 const POOL_FIELD=[8.6,98.6];
-const BACKS=[dome({at:[7.4,17.6],r:[6.6,8.6],yaw:12,rise:2.5,sheets:3,lift:1.3,seed:71,keep:.4}),dome({at:[87.6,30.6],r:[5.2,7.4],yaw:20,rise:1.9,sheets:3,lift:1.1,seed:73,keep:.4})];
+const BACKS=[dome({at:[7.4,17.6],r:[6.6,8.6],yaw:12,rise:2.5,sheets:3,lift:1.3,seed:71,keep:.4}),dome({at:[87.6,30.6],r:[5.2,7.4],yaw:20,rise:1.9,sheets:3,lift:1.1,seed:73,keep:.4}),
+  // The western back goes on north in two lower steps; between the second and the shrine rock one gets through.
+  dome({at:[4.8,8.8],r:[3.6,2.5],yaw:-12,rise:1.7,sheets:2,lift:1.1,seed:79,keep:.4}),dome({at:[4.4,.4],r:[5.2,2.7],yaw:8,rise:2.0,sheets:2,lift:1.2,seed:83,keep:.4}),
+  // Over the terraces, where the field way has to go round; and by the road in, where loads are put down.
+  dome({at:[91.4,95.0],r:[4.3,6.0],yaw:-12,rise:3.0,sheets:3,lift:1.3,seed:89,keep:.4}),dome({at:[2.6,74.3],r:[4.6,1.9],yaw:-6,rise:1.2,sheets:2,lift:.8,seed:97,keep:.4})];
 const bareAt=(x,y)=>Math.max(...BACKS.map(b=>b.bare(x,y)));
 // Lids of stone on small feet: [x,y,r,turn,lean,long].
 const LIDS=[[66.6,104.6,2.5,18,.02,1.35],[73.8,105.4,1.6,70,.06,1.3],[79.6,100.8,2.1,-14,-.05,1.4],[85.0,106.4,1.7,40,.30,1.25],[80.7,89.6,1.5,86,.03,1.35],[61.8,101.2,1.25,120,-.04,1.2]];
-const FAINT=['pool','over','quarry','brow','sledge','lids','ridgeTop','hidden','seam','pond'];
+const FAINT=['pool','over','quarry','brow','sledge','lids','ridgeTop','hidden','seam','pond','back','crown','outlook'];
 const at=name=>{let v=ANCHORS[name];while(typeof v==='string')v=ANCHORS[v];return v;};
 const foe=(kind,role,x,y,look,more)=>({site:[x,y],kind,role,level:8,...(look&&{look}),...more});
 const straw=(role,x,y,look,body,more)=>foe('human',role,x,y,look,{name:'들린 허수아비',body:'straw-'+body,...more});
@@ -84,7 +88,13 @@ const FIELDS=[
 // The plot over the road, poorer ground: every spring it brings up new stones.
 const PLOT=[[4.2,57.4],[10.2,56.6],[10.6,63],[10.0,69.6],[4.4,70.6]];
 // What the empty house on the east bank had for a kitchen garden.
-const GARDEN=[[64.6,41.2],[69.6,39.6],[72.0,42.6],[70.6,50.2],[66.2,51.6]];
+const GARDEN=[[66.2,41.0],[69.4,40.6],[71.4,43.4],[71.0,49.4],[67.8,50.6],[65.7,47.6],[65.2,43.8]];
+// Its one wall: along the lower edge, from bank to bank, down in one place.
+const GARDEN_WALL=[[68.0,40.3],[66.0,41.2],[65.2,43.8],[65.7,47.6],[67.8,50.6],[70.2,50.4]],GARDEN_GAP=[66.4,48.8];
+// What drains the lower field; over it lies ground nobody has planted for years.
+const DITCH=[[20,111.6,3.3,.4,1.0],[28,110.2,2.4,.4,1.0],[34.4,109.0,1.55,.45,1.1],[40,107.7,.85,.55,1.1],[45,106.6,.62,.6,1.1],[50,106.2,.5,.7,1.2],[54,106.8,.1,.8,1.2]];
+// A spring at the foot of a gully over the terraces: the uppermost step is filled from here.
+const SPRING=[89.6,84.4];
 const YARDS=[
   {to:5.4,poly:[[27.4,78.4],[33.4,77.0],[38.4,77.4],[45.6,79.8],[46.2,86.6],[41.0,90.6],[32,90.6],[26.8,87.0]]},
   {to:9.2,poly:[[72.4,54.6],[80,53.8],[87.6,53.8],[91.4,57.2],[91.6,62.6],[88.6,68.2],[80,70.2],[74.4,67.8],[71.4,61]]},
@@ -127,19 +137,27 @@ export default function(){
     // Up to the cutter's floor; round it to the brow; and down the way his stones went.
     quarry:[[76.0,14.6,16.6,1.0],[79.0,16.6,18.2,1.0],[82.6,16.4,PIT_FLOOR,1.2],[84.6,20.0,PIT_FLOOR,1.1]],
     brow:[[74.4,11.2,15.9,.9],[76.4,7.4,17.6,.9],[79.8,5.6,19.4,.9],[84.0,5.6,21.4,.9],[88.0,6.2,23.3,1.2]],
-    sledge:[[84.6,20.0,PIT_FLOOR,1.1],[84.4,25,18.0,1.0],[83.4,30,17.0,1.0],[85.0,34.4,16.4,1.0],[85.7,38,15.2,1.0],[86.0,41.4,14.4,1.0],[86.0,45,13.3,1.0],[83.2,48.6,11.6,1.1]],
+    sledge:[[84.6,20.0,PIT_FLOOR,1.1],[84.4,25,18.0,1.0],[83.4,30,17.0,1.0],[85.0,34.4,16.4,1.0],[86.0,38,15.2,1.0],[86.0,41.4,14.4,1.0],[86.0,45,13.3,1.0],[83.2,48.6,11.6,1.1]],
     // Among the lids, and home by the top of the fields.
-    lids:[[58.0,91.4,2.45,1.1],[60.6,95.6,2.2,1.0],[65.0,99.6,2.7,1.0],[70.6,101.6,4.3,1.0],[76.0,103.0,6.1,1.0],[81.4,104.2,7.8,1.0],[85.6,101.2,9.7,1.0],[87.4,95.6,11.6,.9],[87.4,88,12.6,.9],[87.0,80.6,12.4,.9],[85.2,74.6,10.9,.9],[82.2,69.4,9.25,1.0]],
+    lids:[[58.0,91.4,2.45,1.1],[60.6,95.6,2.2,1.0],[65.0,99.6,2.7,1.0],[70.6,101.6,4.3,1.0],[76.0,103.0,6.1,1.0],[81.4,104.2,7.8,1.0],[85.6,101.2,9.7,1.0],[86.4,95.0,11.5,.9],[86.9,88,12.4,.9],[87.0,80.6,12.4,.9],[85.2,74.6,10.9,.9],[82.2,69.4,9.25,1.0]],
     // West: the back with the stone on it, and down behind the bank to where the children were.
     ridgeTop:[[17.6,20.8,18.3,.9],[13.6,22.4,17.8,.9],[9.8,21.4,18.4,1.0]],
     hidden:[[9.8,21.4,18.4,.9],[8.0,27.0,17.0,.9],[6.2,32.6,16.1,.9],[7.4,38.2,15.0,.9],[8.2,42.4,14.5,.9],[6.9,47.4,14.2,1.0]],
     seam:[[24.6,14.6,21.0,1.0],[24.2,11.4,21.5,.8],[23.6,8.4,22.3,.8],[CLEFT_SHRINE[0],CLEFT_SHRINE[1],22.7,.9]],
+    // Up on the brow over the fields.
+    outlook:[[85.6,101.2,9.7,.9],[88.4,100.4,11.2,.8],[89.8,97.6,12.9,.8],[89.9,95.4,13.9,.9]],
+    // Behind everything: between the shrine rock and the steps of the western back to a corner open to the evening, and home over its crown.
+    back:[[18.8,14.8,19.8,.9],[15.2,12.4,19.2,.8],[11.6,11.2,19.5,.8],[8.8,8.2,19.8,.8],[6.4,5.6,19.6,1.0],[5.2,4.8,19.5,1.1]],
+    crown:[[5.2,4.8,19.5,.9],[5.2,8.4,20.5,.7],[6.8,12.8,21.1,.7],[8.4,17.2,20.4,.7],[9.8,21.4,18.4,.8]],
     // Down to the pond that waters the lowest steps, and back along their banks.
     pond:[[12,78,10.6,1.0],[9.2,83.4,9.7,.9],[6.4,89.4,8.6,.9],[5.4,95.6,7.4,.9],[6.6,101.4,6.8,.9],[10.6,103.8,6.2,.9]],
     bund:[[10.6,103.8,6.2,.9],[17.4,104.2,5.0,.9],[24.4,102.8,4.4,.9],[31.4,104.2,3.1,.9],[38.0,101.6,2.55,.9],[44.4,99.4,1.95,.9],[47.2,95.0,2.2,.9],[47.6,90.4,2.45,.9]],
   };
   land.plate([...mass,...['road','ridge','east'].flatMap(k=>ways[k].filter((_,i)=>i%2===0).map(p=>p.slice(0,3))),[24.6,14.6,20.6],[17.6,20.8,18.3]]);
   for(const back of BACKS)land.set((x,y,z)=>back(x,y,z));
+  // Two spurs come down over the terraces, and between them a gully with a wet foot.
+  land.set((x,y,z)=>z+smooth(x,88.6,95)*(3.4*Math.exp(-(((y-77.2-.35*(95-x))/3.0)**2))+2.8*Math.exp(-(((y-88.6)/2.6)**2))+2.4*Math.exp(-(((y-103.5)/3.2)**2))));
+  land.gorge([[101,74,17.4,.5,3.0],[96.4,78.6,15.0,.5,3.0],[92.6,82.0,12.9,.6,2.6],[90.2,84.2,11.9,1.0,1.7]],{power:.8,rough:1.0});
   // The stream has cut the upper road in two.
   land.gorge(CLEFT,{power:.9,rough:.9});
   // A long bank west of the high road. It hides what is behind it from everybody who only passes.
@@ -149,7 +167,7 @@ export default function(){
   const housed=(x,y)=>Math.max(...YARDS.map(q=>within(q.poly,x,y)));
   for(const poly of FIELDS)land.terraces(poly,{rise:RISE,lip:.42,wander:.55,tilt:.03});
   land.terraces(PLOT,{rise:.8,lip:.34,wander:1.9,tilt:.05});
-  land.terraces(GARDEN,{rise:1.5,lip:.4,wander:.7,tilt:.04});
+  land.level(GARDEN,x=>8.55+.17*(x-68),{soft:.6,ragged:.2});
   const tilled=(x,y)=>Math.max(...FIELDS.map(p=>within(p,x,y)),within(PLOT,x,y),within(GARDEN,x,y));
   land.weather({swell:.75,rib:1.2,bed:1.1,hold:9,mask:(x,y)=>smooth(-Math.max(tilled(x,y),housed(x,y)),-.5,4)*(x>14&&x<92&&y>10&&y<100?.6:1)});
   // Rain has opened the hillsides nobody tills. Roads, yards and whoever stands somewhere keep their ground.
@@ -163,13 +181,15 @@ export default function(){
     if(pit(x,y)<-6)return z;
     const u=Math.floor((x+22.4)/2.4),v=Math.floor((y+6.4)/1.6),d=pit(-22.4+(u+.5)*2.4,-6.4+(v+.5)*1.6)+(hash(u,v,11)-.5)*1.7;
     const step=d>0?PIT_FLOOR:d>-1.5?PIT_FLOOR+1.5+Math.floor(hash(u,v,13)*2)*.7:d>-2.7?PIT_FLOOR+3.6:99;return Math.min(z,step);});
+  land.gorge(DITCH,{power:.8,rough:.7});
+  land.set((x,y,z)=>{const d=Math.hypot((x-SPRING[0])/1.25,(y-SPRING[1])/1.0)+(fbm(x*.6,y*.6,2,647)-.5)*.7;return d>2.2?z:lerp(Math.min(z,11.75),z,smooth(d,.9,2.2));});
   // The pond of the lowest steps, dug by hand and leaking a little.
   land.set((x,y,z)=>{const d=Math.hypot((x-POOL_FIELD[0])/1.75,(y-POOL_FIELD[1])/1.2)+(fbm(x*.5,y*.5,2,641)-.5)*.9;return d>4.2?z:lerp(lerp(z,5.35,1-smooth(d,1.5,2.5)),z,smooth(d,2.5,4.2));});
   land.clearing(6.9,45.4,14.25,3.0,{firm:.7}).clearing(12.2,78.2,10.6,3.0,{firm:.7}).clearing(34.2,86.0,5.4,3.6,{firm:.8}).clearing(80.2,62.8,9.2,4.4,{firm:.8}).clearing(46.2,30.6,15.15,3.0,{firm:.8}).clearing(35.4,26.8,15.5,3.8,{firm:.8}).clearing(48.6,62.2,3.6,2.4,{firm:.8}).clearing(70.4,25.6,14.2,2.6)
     .clearing(24.6,14.6,21.0,2.4,{firm:.8}).clearing(-9,80.8,10.35,5.8,{firm:.24});
  land.clearing(59.4,11.2,10.85,1.9,{firm:.8}).clearing(88.0,6.2,23.3,1.7).clearing(CLEFT_SHRINE[0],CLEFT_SHRINE[1],22.7,1.0,{firm:.8});
   land.tread();
-  for(const [x,y,r] of [[22.6,31.0,2.8],[73.6,46.4,2.9],[80.0,45.2,2.6],[TREE[0],TREE[1],2.7],[5.4,42.6,1.7],...LIDS.map(([x,y,r])=>[x,y,r*.9]),[STANDING[0],STANDING[1],1.2]])land.shelf(x,y,r);
+  for(const [x,y,r] of [[22.6,31.0,2.8],[73.6,46.4,2.9],[80.0,45.2,2.6],[TREE[0],TREE[1],2.7],[5.4,42.6,1.7],...LIDS.map(([x,y,r])=>[x,y,r*.9]),[STANDING[0],STANDING[1],1.2],[87.9,43.8,1.1]])land.shelf(x,y,r);
   land.stream(STREAM,{rough:1.0});
   land.bar([[48.6,90.6,2.35,1.2],[50.4,90.9,1.6,1.1]]).bar([[57.6,91.4,2.35,1.2],[55.4,91.2,1.5,1.1]]);
   land.ease();
@@ -189,6 +209,7 @@ export default function(){
   land.pool({id:'south-run',level:1.62,at:[52.4,85],sill:[53.6,95.4]});
   land.pool({id:'valley-run',level:.86,at:[55.2,103],sill:[57,112.6]});
   land.pond({id:'field-pond',level:6.05,at:POOL_FIELD,reach:7}).pond({id:'pit-water',level:PIT_FLOOR-.22,at:[88.2,14.4],reach:4});
+  land.pond({id:'spring',level:12.02,at:SPRING,reach:2.2}).pond({id:'ditch-water',level:.98,at:[43.4,106.9],reach:4});
   land.settle();
   // What stands in the fields stands in the middle of a step, never on its edge.
   const seat=(x,y,r=.62,most=13)=>{
@@ -219,6 +240,8 @@ export default function(){
   const bodies=()=>[far('summit-a',18,-50,12,12,11,38,25,4,.28,380757283),far('summit-b',62,-58,8,12.5,10.5,34,-24,4,-.15,397534902),far('summit-c',104,-44,14,11.5,9.5,40,37,4,-.15,414312521)];
 
   const ground=(x,y)=>land.at(x,y),clear=(x,y,r)=>land.at(x,y,land.trail)>r+.9;
+  // A stone on a slope lies with it, its upper side in the bank.
+  const bedded=(x,y,r,o={})=>{const gx=(ground(x+1,y)-ground(x-1,y))/2,gy=(ground(x,y+1)-ground(x,y-1))/2;return [x,y,r,{yaw:Math.atan2(gy,gx)*57.3,tip:Math.min(.5,Math.hypot(gx,gy)*.8),sit:.42,...o}];};
   const cores=()=>[
     ...corestones('lids',ground,{rows:LIDS.flatMap(([x,y,r,yaw,tip,long],i)=>{const a=yaw*Math.PI/180,c=Math.cos(a),s=Math.sin(a),put=(u,v)=>[x+(u*c-v*s)*r,y+(u*s+v*c)*r],low=tip>.2;
       return [...[[.72,.42],[-.70,.46],[.66,-.46],[-.74,-.40]].filter((_,k)=>!(low&&k%2)).map(([u,v],k)=>[...put(u,v),.44+.05*(k%3),{tall:1.15,long:1.1,sit:.3,worn:.3}]),[x,y,r,{on:low?.1:.66,tall:.36+.05*(i%2),long,yaw,tip,worn:.05}]];})}),
@@ -231,10 +254,11 @@ export default function(){
     // Either side of the fall, and what came down with it.
     ...corestones('fall',ground,{rows:[[61.4,3.6,1.5,{tall:1.05,long:1.2,yaw:20}],[73.0,6.4,1.4,{split:true,yaw:70,tall:1.1}],[57.4,8.2,1.0,{tall:.7}],]}),
     // Fallen from the rock over the shrine; stones cleared from the upper plot; the last of the eastern back.
-    ...corestones('strays',ground,{clear,rows:[[13.4,17.6,1.3,{long:1.3,tall:.75}],[14.6,19.0,.6],[12.4,10.4,1.9,{split:true,yaw:100}],[10.2,8.6,.9],[4.8,27.6,1.1],[10.8,29.6,.8],
-      [79.4,26.8,1.2,{tall:.7,long:1.4}],[78.0,28.0,.6],[88.6,24.8,1.5,{tall:.9}],[86.6,47.6,.8]]}),
+    ...corestones('strays',ground,{clear,rows:[[13.4,17.6,1.3,{long:1.3,tall:.75}],[14.6,19.0,.6],bedded(4.8,27.6,1.1),bedded(10.8,29.6,.8),
+      bedded(79.4,26.8,1.25,{tall:.8,long:1.4}),bedded(77.2,28.6,.5),bedded(88.6,24.8,1.5,{tall:1}),bedded(86.9,47.8,.8),bedded(91.6,81.0,1.0),bedded(92.6,83.8,.7)]}),
     // A slab off the eastern stone, come to rest across the cutter's road. He went on using the road.
-    arch('leaning-slab',ground,{line:[[83.2,38.0,17.8,1.1],[85.7,37.8,20.0,1.5],[89.4,37.2,22.4,1.9]],floor:15.0,opening:3.0,from:.14,to:.66,rough:.45,cell:.5}),
+...corestones('leaning-slab',ground,{rows:[[85.2,37.7,1.65,{on:17.35-ground(85.2,37.7),long:2.3,tall:.38,yaw:-5,tip:.95,worn:-.35}],
+      bedded(80.9,39.9,.75,{tall:.4,long:1.5,worn:0}),bedded(82.6,40.6,.45,{tall:.5,worn:0}),bedded(82.0,35.4,.6,{tall:.45,long:1.6,worn:0})]}),
   ];
 
   const laid=(x,y)=>({airborne:true,floor:true,z:+(land.at(x,y)-.06).toFixed(2)});
@@ -273,8 +297,11 @@ export default function(){
     {id:'pond-willow',asset:'act2-willow-old',x:13.2,y:94.8,rotation:1.2,scale:.86,...laid(13.2,94.8)},
     // The cutter's floor, as he left it.
     {id:'pit-block',asset:'act2-wedge-block',x:86.0,y:17.4,rotation:.1,scale:.8,...laid(86,17.4)},{id:'pit-chips',asset:'act2-cut-offcuts',x:79.8,y:15.2,rotation:.4,scale:.9,...laid(79.8,15.2)},{id:'pit-tools',asset:'act2-tools',x:83.6,y:15.0,rotation:-.2,scale:1,...laid(83.6,15)},
-    {id:'sledge-block',asset:'act2-wedge-block',x:89.0,y:43.6,rotation:1.3,scale:.6,...laid(89,43.6)},
+    {id:'sledge-block',asset:'act2-wedge-block',x:87.9,y:43.8,rotation:1.3,scale:.6,...laid(87.9,43.8)},
     {id:'lid-pine',asset:'naru-pine',x:88.2,y:104.6,rotation:.6,scale:1.35},
+    {id:'outlook-pine-a',asset:'naru-pine',x:92.4,y:91.6,rotation:2.4,scale:1.2},{id:'outlook-pine-b',asset:'naru-pine',x:93.2,y:97.0,rotation:4.0,scale:1.45},
+    {id:'corner-pine',asset:'naru-pine',x:2.6,y:6.6,rotation:3.4,scale:1.3},{id:'corner-cairn',asset:'seonang-cairn',x:7.2,y:3.4,rotation:.7,scale:.7,...laid(7.2,3.4)},
+    ...planted([[7.4,76.4,1.9]],(x,y,i,[,,rotation])=>({id:'road-load',asset:'jige_load',x,y,rotation,scale:1,loose:true}),.6),{id:'spring-stones',asset:'washstones',x:88.4,y:84.9,scale:.7,rotation:1.4,slopeAdapt:true,loose:true},
     {id:'camp-log',asset:'cut-log',x:-13.6,y:79.4,rotation:.6,scale:1},
     // The north gate's people have a fire of their own a few steps on.
     {id:'shelter-fire',asset:'watch_fire',x:-8.2,y:69.6,rotation:.3,scale:.9},{id:'shelter-roof',asset:'shed',x:-10.6,y:65.6,rotation:.32,scale:.9},{id:'shelter-wood',asset:'firewood-stack',x:-5.4,y:67.4,rotation:-.5,scale:.9},
@@ -286,7 +313,7 @@ export default function(){
   // Which step carries what. Half of the bowl is still standing.
   const crops=[{kind:'rice',poly:FIELDS[0]},{kind:'stubble',poly:FIELDS[0],between:[5.7,7.2]},{kind:'stubble',poly:FIELDS[0],between:[10.7,13.4]},
     {kind:'rice',poly:FIELDS[1]},{kind:'stubble',poly:FIELDS[1],between:[6.9,9.7]},{kind:'rice',poly:FIELDS[2]},{kind:'stubble',poly:FIELDS[2],between:[5.7,7.6]},{kind:'stubble',poly:FIELDS[2],between:[-1,2.6]},
-    {kind:'stubble',poly:PLOT},{kind:'rice',poly:GARDEN,high:.72},{kind:'reed',poly:[[10.4,95.4],[14.6,96.6],[15.0,100.4],[12.6,102.2],[11.4,99.4]],patch:.5},{kind:'reed',poly:[[3.6,97.4],[5.2,97.4],[6.2,100.6],[4.6,102.2],[3,100.6]],patch:.5}];
+    {kind:'stubble',poly:PLOT},{kind:'stubble',poly:GARDEN},{kind:'reed',poly:[[20,113.4],[29,111.7],[36,110.4],[43,108.8],[49,108.2],[50,113],[36,116],[20,117]],patch:.55},{kind:'reed',poly:[[88.6,85.8],[91.4,85.4],[91.8,87.4],[89.2,88.4]],patch:.5},{kind:'reed',poly:[[10.4,95.4],[14.6,96.6],[15.0,100.4],[12.6,102.2],[11.4,99.4]],patch:.5},{kind:'reed',poly:[[3.6,97.4],[5.2,97.4],[6.2,100.6],[4.6,102.2],[3,100.6]],patch:.5}];
   const faint=Object.fromEntries(land.trails.filter(l=>FAINT.includes(l.name)).map(l=>[l.name,l])),old=land.trails.filter(l=>!FAINT.includes(l.name)),worn=(x,y)=>old.some(l=>nearest(l,x,y).d<.62);
   return {
     land,play:[4,4,90,108],seed:707,crags,bodies:()=>[...bodies(),...cores().map(b=>({...b,fixed:true}))],props,discharge:2.6,aimed:['site-7-patrol-2-4','site-7-patrol-3-0'],
@@ -294,9 +321,15 @@ export default function(){
     paint:(x,y,m,{slope,wet,n,way})=>{
       if(Math.hypot(x-7.5,(y-47.6)*.72)<1.75+n*1.5||Math.hypot((x-5.5)*.6,y-45.4)<.7+n*.5)return 'path'; // many small feet
       if(within([[53,51.4],[63.2,52.8],[63.2,55.2],[53,53.9]],x,y)>-.2||within([[48.6,89.6],[57.4,90.4],[57.4,92.4],[48.6,91.5]],x,y)>-.2)return 'path';
-      if(pit(x,y)+n*5>-2.6&&land.at(x,y)<PIT_FLOOR+4.2)return 'rock';
+      const fine=(fbm(x*.8,y*.8,2,661)-.5)*2,sunk=(land.at(x+1.2,y)+land.at(x-1.2,y)+land.at(x,y+1.2)+land.at(x,y-1.2))/4-land.at(x,y);
+      // Rock shows where it is steep and stands out; earth keeps to the joints and the hollows, grass comes in along them.
+      const show=(b,edge)=>{const v=b+fine*.34+(slope-14)*.010-sunk*.5;return v>edge?'rock':v>edge-.13?'dirt':null;};
+      if(pit(x,y)>-3.4&&land.at(x,y)<PIT_FLOOR+4.2){const v=show(smooth(pit(x,y),-3,1.5),.5);if(v)return v;}
+      if(Math.hypot(x-90.2,y-36.8)<3.2)return 'rock';
+      if(within(GARDEN,x,y)<=-.4&&within(GARDEN,x,y)>-3&&x>64)return 'grass';
+      if(Math.hypot(x-SPRING[0],y-SPRING[1])<2.4+n*2)return 'dirt';
       if(Math.max(within(PLOT,x,y),within(GARDEN,x,y))>-.4)return 'dirt';
-      if(bareAt(x,y)>.42)return 'rock';
+      if(bareAt(x,y)>.12){const v=show(bareAt(x,y),.56);if(v)return v;}
       if(Math.hypot(x-23.6,(y-6.6)*.6)<2.6)return 'rock';
       if(Math.hypot(x-64.6,y-9.8)<7&&land.at(x,y)<13)return m==='path'?'dirt':'rock';
       if(m==='path'&&FAINT.some(k=>nearest(faint[k],x,y).d<.62)&&!worn(x,y))return n>.12?'grass':'dirt';
@@ -304,13 +337,14 @@ export default function(){
       if(tilled(x,y)>.2&&slope<30)return 'dirt';
       return m;
     },
-    keepClear:[[6.9,45.4,4.4],[8.6,50.4,1.6],[12.2,78.2,3.6],[34.2,86,6],[80.2,62.8,6],[46.6,30.2,5],[35.4,26.8,6],[24.6,14.6,3.4],[-9,80.8,5.8],[-11.4,85.4,2.6],[-13.2,88.6,2.4],[-14.8,91.6,2.4],[61,25,4],[59.6,11,3.4],[64,10,4.6],[23.4,6,2.6],[7,21.4,4.6],[88,6.2,3.6],[84.6,16.4,6.4],[8.6,98.6,6],...LIDS.map(([x,y,r])=>[x,y,r*1.3+.8]),[TREE[0],TREE[1],7],[-8.4,68.4,5.4]],
+    keepClear:[[6.9,45.4,4.4],[8.6,50.4,1.6],[12.2,78.2,3.6],[34.2,86,6],[80.2,62.8,6],[46.6,30.2,5],[35.4,26.8,6],[24.6,14.6,3.4],[-9,80.8,5.8],[-11.4,85.4,2.6],[-13.2,88.6,2.4],[-14.8,91.6,2.4],[61,25,4],[59.6,11,3.4],[64,10,4.6],[23.4,6,2.6],[7,21.4,4.6],[88,6.2,3.6],[84.6,16.4,6.4],[8.6,98.6,6],[89.6,84.4,2.6],[89.9,95.4,3],[5.6,5,3.6],[85.2,37.8,4.4],...LIDS.map(([x,y,r])=>[x,y,r*1.3+.8]),[TREE[0],TREE[1],7],[-8.4,68.4,5.4]],
     wood:{reach:16,veil:1,step:2.9,scree:.3,bank:.7,
       // Pines keep to the heights, in stands with light between them; a village cuts the rest for its stoves.
       trees:(x,y,{want,stand})=>{
         const grove=smooth(stand,.50,.62)*.8;
         if(tilled(x,y)>-2.4||bareAt(x,y)>.15||pit(x,y)>-3)return 0;
         if(y>97&&x>58)return grove*.10;           // among the lids it stays open
+        if(y>103&&x>20&&x<52)return 0;            // open over the drained field
         if(x>50&&x<72&&y<20)return want*.35;
         if(x<6.4&&Math.abs(y-46)<7+(6-x)*.35)return grove*.06; // the evening comes in here
         if(x>8&&x<13&&y>34&&y<49)return want*1.2;
@@ -323,7 +357,7 @@ export default function(){
       tall:(x,y,level)=>level>17?1:.75,brush:(x,y)=>tilled(x,y)>-.8?0:.9,herb:(x,y,u)=>tilled(x,y)>-.6?null:u<.86?'mountain-grass':'fern'},
     fences:[],hydrology:{},
     scene:()=>({bare:1,water:{shallow:[.040,.044,.034],deep:[.010,.020,.019],open:.8},crops,
-      walls:[...EDGES.flatMap(line=>bankFacing(land,line)),...FIELDS.flatMap(poly=>fieldFacing(land,poly)),...fieldFacing(land,GARDEN,{every:2.6,low:.9})],
+      walls:[...EDGES.flatMap(line=>bankFacing(land,line)),...FIELDS.flatMap(poly=>fieldFacing(land,poly)),...bankFacing(land,GARDEN_WALL,{every:2.2,low:.35}).filter(w=>Math.hypot(w[0]-GARDEN_GAP[0],w[1]-GARDEN_GAP[1])>1.3)],
       sculpts:{'deoksu-house':'hut_v2','deoksu-shop':'shed_v1','neighbour-house':'hut_v1','wol-house':'hut_v4','chil-house':'hut_v3','ridge-house':'hut_v2','east-house':'hut_v3','middle-shed':'shed_v2','east-shed':'shed_v1'}}),
     restSpot:l=>l.id==='rest-act1-07'?{...l,name:'북문 쉼터',note:'돌당골로 넘어가는 고개 바로 아래. 고개 위로 당바위와 붉은 나무 끝이 보인다.',rect:{x:-16.4,y:73.6,width:14.6,height:14.4}}:l,
     story:()=>({spots:spots(),campaign:{schemaVersion:1,stage:7,mapId:'act1-07-cte3',anchors:ANCHORS,

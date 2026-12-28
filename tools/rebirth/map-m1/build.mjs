@@ -7,6 +7,7 @@ import {sculpt,fbm,noise,hash,smooth,nearest,clamp} from './sculpt.mjs';
 import {ROCKS} from './rocks.mjs';
 import {plant} from './plant.mjs';
 import {campaign,units,locations} from './story.mjs';
+import * as offroad from './offroad.mjs';
 import {buildCtePacket,resolveCteHydrology} from '../../../topview/src/cte/map.mjs';
 import {heroEntities} from '../../../topview/src/rebirth/m1/hero-layout.mjs';
 import {meshTerrainBody} from '../../../topview/src/cte/terrain-sculpt.mjs';
@@ -108,6 +109,13 @@ for(const body of source.terrainBodies)for(const f of meshTerrainBody(body)){
     if(i>=0&&j>=0&&i<w&&j<h&&hi>roofAt(i,j)-.1)stone[j*w+i]=1;}
 const onRock=(x,y,r)=>{const [i0,j0]=cellOf(x-r,y-r),[i1,j1]=cellOf(x+r,y+r);for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(stone[j*w+i])return true;return false;};
 source.entities=[...units(land),...made,...inn.entities,...plant(land,{inn:[...inn.entities,...made],spots,doodads,materials,onRock})];
+// The places off the road come last: nothing planted before them may move.
+const touched=offroad.shape(land);offroad.paint(materials,land);
+source.terrain.heights=Array.from(land.z,v=>round(v));
+source.terrainBodies.push(...offroad.stones(land));
+source.entities=source.entities.flatMap(e=>{const to=offroad.moved[e.id];return to===null?[]:to?[{...e,x:to[0],y:to[1]}]:[e];});
+source.entities.push(...offroad.things);
+console.log('off the road',touched.length,'heights');
 const settle=()=>buildCtePacket(source,doodads,{draft:true});
 let packet=settle();
 console.log('rocks',source.terrainBodies.length,'settled in',Math.round(performance.now()-t0),'ms');

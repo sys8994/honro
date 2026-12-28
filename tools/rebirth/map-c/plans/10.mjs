@@ -189,7 +189,7 @@ function outskirts(land){
 const THINGS={
   // Roots.
   'root-gate':['act1-root-arch',14.9,65.6,-.62,1],'root-spring':['act1-root-arch',74.6,66.6,.12,.9],'root-lane':['act1-root-arch',70.3,76.4,.05,.82],
-  'root-a':['act1-root-back',24.6,69.0,.1,1.0],'root-b':['act1-root-back',52.4,75.2,1.2,1],'root-c':['act1-root-back',83.9,66.0,-1.66,1],'root-d':['act1-root-back',15.0,58.0,.2,.95],'root-f':['act1-root-back',14.8,47.2,.02,.8],'root-g':['act1-root-back',38.4,64.4,.05,.95],'root-h':['act1-root-back',28.9,57.8,-.3,.86],
+  'root-a':['act1-root-back',26.9,68.4,.45,.9],'root-b':['act1-root-back',52.4,75.2,1.2,1],'root-c':['act1-root-back',83.9,66.0,-1.66,1],'root-d':['act1-root-back',15.0,58.0,.2,.95],'root-f':['act1-root-back',14.8,47.2,.02,.8],'root-g':['act1-root-back',39.8,64.3,.03,.86],'root-h':['act1-root-back',28.9,57.8,-.3,.86],
   // Hollows with what was carried up to them.
   'bowl-a':['act2-offerings',3.9,63.2,.5,1],'bowl-a-light':['cave-candle',5.4,62.7,0,1],'bowl-b':['act2-small-buddhas-rough',4.4,69.2,.25,1],'bowl-b-light':['cave-candle',3.3,70.6,.5,1],'bowl-c':['stone-offering-altar',10.2,77.4,.15,.9],'bowl-c-light':['cave-candle',11.8,77.6,0,1],'bowl-tree':['act3-bowl-tree',7.6,66.8,.4,1],
   // The spring on the shoulder.
