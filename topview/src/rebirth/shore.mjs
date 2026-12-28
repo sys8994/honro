@@ -42,11 +42,12 @@ export const shoreGLSL=`
         if(low*lies>.01){
           Patch top=rbTop(4.,.23,1.1,.2),wide=rbTop(4.,.075,.8,.2);
           vec2 q=mat2(.94,.34,-.34,.94)*p.xz+vec2(mid,broad)*2.2;vec2 j=abs(fract(q/vec2(3.1,1.9)+vec2(floor(q.y/1.9)*.37,0.))-.5);
-          float cut=smoothstep(.055,.012,min((.5-j.x)*1.6,.5-j.y)),lie=mid*.62+broad*.38-(top.c.a-.5)*.16;
+          float cut=smoothstep(.055,.012,min((.5-j.x)*1.6,.5-j.y)),lie=mid*.60+broad*.36-(top.c.a-.5)*.30+cut*.035+(rbSlate.y-.7)*.12;
           vec3 stone=rbFace*mix(.50,1.38,top.c.a)*mix(.72,1.28,wide.c.a)*(1.-.62*cut);
           stone=mix(stone,vec3(.052,.060,.022)*mix(.6,1.3,top.c.a),smoothstep(.40,.60,broad*.6+(1.-top.c.a)*.4)*.42);
-          float pool=smoothstep(.612,.632,lie+cut*.02)*rbSlate.y*2.;pool=clamp(pool,0.,1.)*smoothstep(.93,.985,up);
-          float rim=smoothstep(.565,.612,lie)*(1.-pool);stone*=1.-rim*.42;
+          // Water stands only where the shelf is level; it gathers along the joints, and the stone round it stays damp.
+          float level=smoothstep(.972,.996,up),pool=smoothstep(.606,.652,lie)*level*step(.01,rbSlate.y);
+          float rim=smoothstep(.50,.62,lie)*mix(.45,1.,level)*(1.-pool);stone*=1.-rim*.40;
           stone=mix(stone,vec3(.010,.022,.022)+stone*.14,pool);
           float k=low*lies;rbStack=mix(rbStack,vec4(stone,top.c.a),k);rbTilt=mix(rbTilt,(top.n+wide.n*.7)*(1.-pool),k);rbRough=mix(rbRough,mix(mix(.62,.34,rim),.045,pool),k);
         }

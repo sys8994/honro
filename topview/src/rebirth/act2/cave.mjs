@@ -230,12 +230,13 @@ function stoneShader(shader,uniforms,outdoor,moving,laid=false){
 
       // Floors: what fell and what the water left, worn where feet go.
       float flat_=smoothstep(.62,.88,rbN.y+(fine.r-.5)*.16);
-      float high=rbFloorOf(at.xz);
+      float high=rbFloorOf(at.xz),lowly=0.;
       if(flat_>.01){
         float still=smoothstep(.40,.64,broad.b*.62+(1.-hollow_)*.42+mask.r*.30+(fine.b-.5)*.22+(1.-joint)*.35-(own-.5)*.24);${laid?`
         // How low this place lies among its neighbours, near and wide.
         float near_=0.,wide_=0.;for(int i=0;i<4;i++){vec2 o=i==0?vec2(1.,0.):i==1?vec2(-1.,0.):i==2?vec2(0.,1.):vec2(0.,-1.);
           near_+=clamp(rbFloorOf(at.xz+o*1.1)-high,-.8,.8)*.25;wide_+=clamp(rbFloorOf(at.xz+o.yx*3.1+o*.9)-high,-1.4,1.4)*.25;}
+        lowly=clamp(near_*1.5+wide_*.45,-.3,.3);
         float tilt_=1.-smoothstep(.80,.965,abs(normalize(vRbNormal).y));
         still=smoothstep(.34,.66,.60+near_*1.9+wide_*.55-tilt_*.62+(fine.b-.5)*.34+(broad.b-.5)*.30-(own-.5)*.10+(1.-joint)*.12);
         tone=mix(tone,mix(deep,pale,.46+(own-.5)*.22+(hollow_-.5)*.25)*mix(.62,1.,joint),.72);`:''}
@@ -276,13 +277,14 @@ function stoneShader(shader,uniforms,outdoor,moving,laid=false){
       float foot=at.y-rbFloorOf(at.xz+rbN.xz*.9),rag=(fine.b-.5)*1.5+(run.b-.5)*2.2;
       float low=foot<-.6?0.:(1.-smoothstep(.15,2.7,foot+rag))*rbSteep;
       float sweat=1.-smoothstep(0.,1.,(at.y-rbDamp.x)*rbDamp.y+rag*.22);
-      float pit=flat_*smoothstep(.56,.72,(1.-hollow_)*.50+broad.b*.32+(fine.b-.4)*.4);
-      float film=clamp(max(max(low*.85,sweat*.9),max(streak*.8,pit))*(.35+.65*rbDamp.z)+rbDamp.z*.20*smoothstep(.4,.7,broad.b),0.,1.)*(1.-.88*sky_);
+      // Seep gathers where the floor truly lies low and thins out over the grain: no block may cut its edge.
+      float pit=flat_*smoothstep(.44,.88,.10+(1.-hollow_)*.14+broad.b*.50+(fine.b-.4)*.42+(.5-grain.c.a)*.20+lowly);
+      float film=clamp(max(max(low*.85,sweat*.9),max(streak*.8,pit*.86))*(.35+.65*rbDamp.z)+rbDamp.z*.20*smoothstep(.4,.7,broad.b),0.,1.)*(1.-.88*sky_);
       film=max(film,mask.b*.95);
       rbWet=film;
       rbStack.rgb*=mix(1.,.50,film);
       rbRough=mix(rbRough,mix(.44,.30,rbDamp.z),film*smoothstep(.18,.62,film+(grain.c.a-.5)*.5));
-      float pool=(1.-sky_)*pit*smoothstep(.62,.95,pit)*rbDamp.z*smoothstep(.90,.985,rbN.y);
+      float pool=(1.-sky_)*pit*smoothstep(.66,1.,pit)*rbDamp.z*smoothstep(.955,.995,rbN.y);
       rbRough=mix(rbRough,.09,pool);rbStack.rgb*=1.-.55*pool;rbTilt*=1.-.92*pool;slope*=1.-.9*pool*flat_;
       // Dirt lies in the crease between wall and floor.
       rbShade=mix(1.,.58,rbSteep*(1.-smoothstep(0.,.55,abs(foot)+(fine.r-.5)*.3)));
