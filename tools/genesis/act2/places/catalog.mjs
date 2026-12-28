@@ -11,6 +11,7 @@ import {gate as burntGate,ginkgoLimbs,bay as fallenBay} from './act3-08.mjs';
 import {fall as iceFall,fieldHulls,hullOf as iceHull,jamHulls,sheets as iceSheets} from './act3-10.mjs';
 import {scaffold as flowScaffold,wedge as wedgeBlock} from './act2-07.mjs';
 import {rib as vault} from './under.mjs';
+import {shut,span,spans,stair as sunkStair} from './act3-05.mjs';
 import {hallHulls} from './town.mjs';
 import {leaf,sluice,sluiceHall} from './weir.mjs';
 import {pontoon} from './river.mjs';
@@ -325,6 +326,11 @@ rows['act3-ice-fall']=['언 폭포','ice-fall',[5.6,2.8,8.6],'stone',[boxHull(-i
 // 17장 · act2-07.mjs.
 {const {xs,z:Z,decks,tall}=flowScaffold;rows['act2-flow-scaffold']=['유석에 잠긴 비계','flow-scaffold',[5.6,3.4,5.6],'stone',[roundHull(1.05,-.1,[[2.3,-.1],[1.55,1.4],[1.2,2.8],[.55,5.2]],8,.8),roundHull(-.75,.2,[[.95,2.0],[.35,3.2]],7),boxHull(-2.8,1.2,-.2,1.6,decks[0]-.1,decks[0]+.14),boxHull(-2.8,-.6,-.2,.85,decks[1]-.1,decks[1]+.14),roundHull(xs[0],Z[1],[[.11,-.1],[.09,tall[0][1]]],6),roundHull(xs[0],Z[0],[[.11,-.1],[.09,tall[0][0]]],6),roundHull(xs[1],Z[1],[[.11,-.1],[.09,tall[1][1]]],6)],{landmark:true,search:'동굴 유석 비계 발판 옛'}];}
 {const {half:X,tall:H,rear:B,front:F}=wedgeBlock;rows['act2-wedge-block']=['쪼개다 만 돌','wedge-block',[3.2,3.6,1.35],'rock',[boxHull(-X,X,-2*B-.04,2*F+.06,-.1,H-.02),boxHull(-1.45,1.0,1.36,2.42,-.05,.34)],{search:'채석 쐐기 정 돌 석공'}];}
+
+// 25장 · act3-05.mjs.
+{const {half:W,rise:h,n,run}=sunkStair,H=h*n,z=run/2;rows['act3-sunk-stair']=['물에 잠긴 돌계단','sunk-stair',[6.8,run,H],'stone',[clean([[[-W-.05,-.7,-z],[W+.05,-.7,-z],[W+.05,-.7,z],[-W-.05,-.7,z]],[[-W-.05,H,-z],[W+.05,H,-z],[W+.05,.02,z],[-W-.05,.02,z]]]),boxHull(-W-.5,W+.5,-z-.66,-z,H-.6,H)],{...yes,search:'계단 돌계단 물 잠긴 선창'}];}
+for(const [id,{fall,legs}] of Object.entries(spans)){const {half:w,long:l,thick:t}=span,ring=(a,b)=>[[-w,a,-l],[w,a,-l],[w,b,l],[-w,b,l]];rows['act3-'+id]=[fall?'널다리 한 칸 · 오르막':'널다리 한 칸',id,[2.9,2*l,fall+.4],'stone',[clean([ring(fall-t,-t),ring(fall,0)]),boxHull(-1.5,1.5,-l-.42,-l+.42,-legs,fall-t)],{...yes,search:'다리 널다리 돌다리 통돌 선창'}];}
+{const {door:D,lintel:[a,b],deep:T}=shut,x=vault.span+.1,arc=[[-x,b],[-x*.8,b+.55],[-x*.5,5.35],[0,5.85],[x*.5,5.35],[x*.8,b+.55],[x,b]];rows['act3-end-wall']=['홍예 막음벽','end-wall',[2*x,1.0,5.9],'stone',[boxHull(-x,-D,-2*T,.04,-.1,b),boxHull(D,x,-2*T,.04,-.1,b),boxHull(-D,D,-2*T,.06,a,b),clean([-2*T,.02].map(z=>[[-x*.86,b,z],[x*.86,b,z],[x*.5,5.3,z],[0,5.8,z],[-x*.5,5.3,z]]))],{piers:[[-3.4,-.3,1.3,.5],[3.4,-.3,1.3,.5]],search:'석빙고 홍예 막음벽 석문 벽'}];}
 
 export function row(id){
   const [name,model,solid,material,hulls,{support,piers,landmark,building,lit,practical,search,underfoot}={}]=rows[id],[w,d,h]=solid;

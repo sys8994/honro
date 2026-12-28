@@ -182,9 +182,9 @@
    "heightRange": [10.6, 11.4]
   },
   "trace-cart": {
-   "xy": [76.4, 93.4],
+   "xy": [73, 93],
    "surfaceId": "ground",
-   "heightRange": [4.99, 5.79]
+   "heightRange": [5.44, 6.24]
   },
   "trace-watch": {
    "xy": [63.8, 25.4],
@@ -194,12 +194,12 @@
   "trace-cells": {
    "xy": [53.4, 51.8],
    "surfaceId": "ground",
-   "heightRange": [-1.41, -0.61]
+   "heightRange": [-1.4, -0.6]
   },
   "skylight": {
    "xy": [84.9, 35.8],
    "surfaceId": "ground",
-   "heightRange": [15.6, 16.4]
+   "heightRange": [15.58, 16.38]
   }
  },
  "placements": {
@@ -357,7 +357,7 @@
    "site": {
     "xy": [95, 40],
     "surfaceId": "ground",
-    "heightRange": [15.6, 16.4]
+    "heightRange": [15.59, 16.39]
    }
   },
   "top-archer": {

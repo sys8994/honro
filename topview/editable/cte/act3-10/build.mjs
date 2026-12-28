@@ -109,6 +109,12 @@ const lie=(id,asset,[x,y],o={})=>k.lay(k=>k.prop(id,asset,[x,y],{...o,pad:false,
 
 // The pass: every one who went over laid a stone.
 k.prop('cairn-b','act2-cairn',[13.8,95.6]).prop('cairn-c','act2-cairn',[17.4,90.6],{scale:.8}).prop('cairn-d','seonang-cairn',[10.8,96.6],{scale:1.4}).prop('pass-pine','act2-cloud-pine',[4.6,93.6],{yaw:120,pad:3}).prop('rock-pine','act2-cliff-pine-b',[7.6,69.4],{yaw:-40,pad:1.2}).prop('hill-pine','act2-cloud-pine',[74.6,112],{yaw:30,scale:.8,pad:2.4});
+// By the pass road: a stubble field and the two who watch it. In the yard, what was being done when people left.
+wallrun(k,'d-road',[[120.4,91.4],[125,92.6],[131.6,91.8],[136,93]],{kind:'dyke',gaps:[[128,92.3,2.4]]});
+k.prop('watch-m','jangseung-watch',[126.4,90.6],{yaw:-10}).prop('watch-f','jangseung-worn',[124.8,90.9],{yaw:14}).prop('stook-a','land-field-stook',[124.6,95.4],{yaw:20}).prop('stook-b','land-field-stook',[128,96.6],{yaw:80,scale:.9}).prop('millstone','land-millstone',[91.8,86.4],{yaw:30,pad:2.5}).prop('sack-open','act3-sack-burst',[88.4,86.8],{yaw:50});
+// Where water comes out of the wall it has frozen on its way down.
+k.lay(k=>[[108.4,9.5,.62],[120.6,8.4,.8],[72,7.2,.5]].forEach(([x,y,scale],i)=>{const z=k.ground(x,y);if(i<2)k.prop('seep-'+i,'act3-ice-fall',[x,y],{face:[x-2+i*5,40],scale,pad:false,airborne:true,z:z+.03});}));
+k.corestones('wall-foot',{rows:[[99.6,9.4,1.3,{long:1.4,yaw:20}],[101.6,8.4,1.8,{split:.12,yaw:70}],[113.4,8.6,1.5,{long:1.3,yaw:-20}],[115.6,7.8,2.2,{yaw:40,split:.1}],[126.6,7.6,1.8,{long:1.4,yaw:10}],[129,7.6,1.2],[34.6,11,1.7,{split:.12,yaw:30}],[37,10.4,1.1],[66,7.4,1.6,{long:1.4}],[88.6,9.4,1.5,{yaw:60}],[41.6,97.6,1.3],[4.6,79.4,1.6]]});
 // Under the wall, north.
 k.prop('hearth','land-fire-ring',[12.2,13.2],{scale:.7}).prop('offer','act2-offerings',[132.2,11],{yaw:10}).prop('ledge-pine','act2-cliff-pine-a',[125.4,13],{yaw:160});
 k.lay(k=>k.prop('icefall','act3-ice-fall',[46.4,9.9],{face:[47.4,40],pad:false,airborne:true,z:k.ground(46.4,9.9)+.02}));
@@ -129,7 +135,7 @@ wallrun(k,'w-inn',[[103.6,74.4],[104.8,70.6],[108,69.8]],{kind:'low'});wallrun(k
 
 // ── What grows.
 k.sow('reed',{patch:.34,poly:[[101,55.4],[108,49.2],[120,45.4],[134,44.6],[137,52],[126,53.6],[112,55]]},{patch:.4,poly:[[39,38.6],[47,40.4],[54,42.2],[48,46],[38,43.6]]},{patch:.4,poly:[[12,33],[22,32.6],[20,36],[13,40]]},{patch:.3,poly:[[8,16],[20,17.6],[25,20.6],[8,22]]},{patch:.4,poly:[[47,58.6],[52,60],[49,65],[46.6,65]]},{patch:.35,poly:[[99,69.8],[106,66.6],[113,67.6],[104,71]]});
-k.sow('stubble',{poly:[[78,86.6],[86.6,87],[87,91],[80,90.6]]},{poly:[[62.4,79.4],[65.4,80.4],[64,82.6],[61,81.4]]},{poly:[[75,103.4],[80.6,103.6],[79,105.6],[76,106]]},{poly:[[33,87.4],[38.4,88],[38,92.6],[32,92.4]]},{poly:[[109.4,96.6],[114.4,95.2],[116,99.4],[110.6,102]]});
+k.sow('stubble',{patch:.2,poly:[[120.6,93],[127,94],[134,93.6],[133,99.4],[121,99.4]]},{poly:[[78,86.6],[86.6,87],[87,91],[80,90.6]]},{poly:[[62.4,79.4],[65.4,80.4],[64,82.6],[61,81.4]]},{poly:[[75,103.4],[80.6,103.6],[79,105.6],[76,106]]},{poly:[[33,87.4],[38.4,88],[38,92.6],[32,92.4]]},{poly:[[109.4,96.6],[114.4,95.2],[116,99.4],[110.6,102]]});
 for(const [i,[a,x,y,s,yaw]] of [['act2-willow-old',50.6,74.6,1.05,20],['act2-willow-old',24.6,59.8,.95,140],['act2-willow-old',101.4,72.2,.9,60],['act2-willow-old',54,12.2,.9,10],['act2-willow-old',67.6,10.4,.8,80],['land-winter-persimmon',93,101,1.1,0],['act2-willow-old',62.4,76.2,1,200],['act2-cliff-pine-b',85.8,79,1.2,50],['act2-willow-old',69.6,79,.8,90]].entries())k.prop('tree-'+i,a,[x,y],{scale:s,yaw,pad:1.6});
 k.scatter({id:'pine',of:{pine_a:55,pine_b:45},step:3.4,scale:[.9,1.45],slope:[0,46],way:[3.6,60],limit:70,density:(x,y)=>y<7||y>107||x>137&&y>64||x<7&&y>70?.75:x<34&&y>94?.4:0});
 k.scatter({id:'cliffpine',of:{'act2-cliff-pine-a':50,'act2-cliff-pine-b':50},step:3.4,scale:[.8,1.3],slope:[20,60],way:[1,9],limit:16,density:(x,y)=>y<20&&(x>94||x<62)||k.bare(x,y)>.4?.4:0});

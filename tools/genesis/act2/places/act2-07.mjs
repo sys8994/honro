@@ -4,11 +4,11 @@ import {add,beam,block,clamp,coil,fbm,iron,lathe,lerp,mix,Model,noise,pole,range
 
 const V=(x,y,z)=>[x,y,z];
 // Lime laid down by running water: [radius,height] from the crown to the foot, each lip hanging over a dry neck.
-const lobes=[[.04,1.03],[.20,1.0],[.30,.93],[.37,.84],[.43,.76],[.45,.70],[.40,.655],[.42,.60],[.50,.52],[.58,.43],[.62,.36],[.63,.315],[.55,.275],[.57,.22],[.67,.15],[.80,.085],[.95,.03],[1.04,-.03]];
+const lobes=[[.03,1.04],[.10,1.0],[.17,.94],[.23,.86],[.31,.78],[.37,.71],[.33,.66],[.38,.60],[.49,.52],[.58,.43],[.62,.36],[.63,.315],[.55,.275],[.57,.22],[.67,.15],[.80,.085],[.95,.03],[1.04,-.03]];
 function flow(m,at,R,H,{seed=1,squash=.8,nu=40,nv=36,arc=[-.12,Math.PI+.12]}={}){
   const row=v=>{const s=v*(lobes.length-1),i=Math.min(lobes.length-2,s|0),t=s-i;return [lerp(lobes[i][0],lobes[i+1][0],t),lerp(lobes[i][1],lobes[i+1][1],t)];};
   sheet(m,(u,v)=>{const a=lerp(arc[0],arc[1],u),[r,y]=row(v),c=Math.cos(a),s=Math.sin(a),lip=smooth(v,.03,.2),
-      side=.74+.56*fbm(c*1.1+seed,s*1.1,y*.9,2),pipe=(.045*Math.sin(a*8+3*noise(a*1.4+seed,y*1.5,0))+.10*(noise(a*2.6+seed*3,y*1.6,0)-.5))*lip,
+      side=.74+.56*fbm(c*1.1+seed,s*1.1,y*.9,2),pipe=(.075*Math.sin(a*8+3*noise(a*1.4+seed,y*1.5,0))+.10*(noise(a*2.6+seed*3,y*1.6,0)-.5))*lip,
       drop=(noise(a*1.5+seed*5,y*1.2,0)-.5)*.30*lip*smooth(y,.04,.25)*smooth(y,1,.8),k=R*r*(side+pipe);
       return add(at,[c*k,Math.max(-.12,(y+(y>.05?drop:0))*H),s*k*squash]);},
     {nu,nv,name:'A2_stone',scale:[R*2.4,H*1.7],flip:false,tint:(u,v,p)=>{const y=row(v)[1],g=noise(p[0]*2.2+seed,p[1]*1.3,p[2]*2.2),neck=[.655,.275].reduce((n,e)=>Math.max(n,smooth(Math.abs(y-e),.05,.01)),0),run=noise(u*26+seed,p[1]*.35,0);

@@ -4,7 +4,7 @@
 // One frame as tall as a pagoda stands on the brink; its pin was wrapped in oilcloth
 // and thrown where nobody looks.
 import {chapter,form} from '../act2-kit/kit.mjs';
-import {slabStone,stacks,joints,rimstone} from '../landform/landform.mjs';
+import {stacks,joints} from '../landform/landform.mjs';
 import {fan,flowstone} from '../landform/relief.mjs';
 const {smooth,lerp,fbm,ridged,hash,clamp,nearest,curve}=form;
 
@@ -18,7 +18,7 @@ const k=chapter({stage:17,title:'빠진 축',size:[116,110],play:[8,16,108,97],c
 k.grain({broken:.55});
 k.cave('works',{floor:2.4,wall:32,shape:[{line:[[25,85,13],[48,81,14],[72,80,14],[90,82,11]]},{line:[[24,58,13],[58,57,22],[94,58,14]]},{line:[[36,33,11],[58,31,13],[82,32,11.4]]},{line:[[24,44,3.4],[18.4,46.4,2.8],[14.8,43.6,6]]},{line:[[14.6,57,4.6],[13.2,51,3.8]]},[98.6,41,6.6],[90,87.6,8]],soft:5,
   // As low as a mine gets, but for the shaft they cut upward to stand the frame in.
-  roof:{neck:4.6,hall:8.8,domes:[[54,45,15,18.5],[52,62,13,13.5],[70,62,9,12],[40,58,8,13],[14.8,43.6,5.6,6.8],[99,42,8,12],[99,60,8,11]],press:[{line:[[27,66],[34,65],[42,65]],half:2.6,clear:4.8},{line:[[78,28],[82,38]],half:2.6,clear:4.8},{line:[[48,84],[52,74]],half:2.4,clear:5},{line:[[27,92],[31,84]],half:2.6,clear:4.4}],teeth:34,pillars:4}});
+  roof:{neck:4.6,hall:8.8,domes:[[54,45,15,18.5],[52,62,13,13.5],[70,62,9,12],[40,58,8,13],[14.8,43.6,5.6,6.8],[99,42,8,12],[100,61,11,13.5],[61,69,10,14]],press:[{line:[[27,66],[34,65],[42,65]],half:2.6,clear:4.8},{line:[[78,28],[82,38]],half:2.6,clear:4.8},{line:[[48,84],[52,74]],half:2.4,clear:5},{line:[[27,92],[31,84]],half:2.6,clear:4.4}],teeth:34,pillars:4}});
 
 // South bank: the bridgehead between the heaps, and the long way down to the ledge.
 k.trail('arrive',[[21,93,6],[25,88,5.4],[34,83,4.6],[46,81,4.4]],{half:2});
@@ -72,10 +72,12 @@ const face=(x,y)=>{const nook=smooth(Math.abs(x-59.6),7.4,3.4),a=lerp(30.6,26.8,
 const cuts=joints({yaw:-3,size:[3.8,2.5],vary:.42,bend:.5,skew:5,merge:.34,seed:171}),bed=1.25;
 const block=(x,y)=>{const b=cuts(x,y),[cx,cy]=b.center;return 2.4+Math.max(0,Math.round((face(cx,cy)-2.4)/bed+(b.pick(1)-.5)*.9))*bed+(b.pick(2)-.5)*.12;};
 // Tools, tables and beds that stand against the face keep their floor.
-const used=[[43.8,30.5,3.1],[75.6,32.6],[83,32.4],[76.6,30.2],[82.8,29.6],[66.4,32.6],[57.2,30.4,3.2],[62.8,30.4],[51.4,31.8],[72.4,31.4],[85.6,31.6],[73.6,29.6]];
+const used=[[43.9,30.8,3.3],[75.6,32.6],[83,32.4],[76.6,30.2],[82.8,29.6],[66.4,32.6],[57.2,30.4,3.2],[62.8,30.4],[51.4,31.8],[72.4,31.4],[85.6,31.6],[73.6,29.6]];
 const quarry=(x,y)=>used.reduce((n,[a,b,c=2])=>Math.min(n,smooth(Math.hypot(x-a,y-b),c,c+.8)),1)*smooth(x,30,33)*smooth(x,90,86)*smooth(y,31.6,30.8)*smooth(y,20.6,21.8);
 k.touch((x,y,z,c)=>{const u=Math.max(1-used.reduce((n,[a,b,c=2])=>Math.min(n,smooth(Math.hypot(x-a,y-b),c,c+1)),1),smooth(y,30.8,31.5)*smooth(y,36,34.6)*smooth(x,35,37)*smooth(x,88,86.6));if(u>0)z=lerp(z,2.4,u);
   const w=quarry(x,y)*smooth(c.way,.15,.7)*smooth(Math.hypot(x-79,y-28.8),2.4,3.2);if(w<=0)return z;const n=(block(x-.25,y-.2)+block(x+.25,y+.2))/2;return lerp(z,Math.min(n,z+6.5),w);});
+// The same courses as squared stone, wherever nobody walks: straight edges, tops one can stand on.
+for(const [id,box,limit] of [['cut-west',[32,24.4,56,31.4],22],['cut-east',[64,24.4,88,31.4],18]])k.rock((h,c)=>stacks(id,h,{box,size:[3.1,1.9],yaw:-3,skew:3,bend:.2,vary:.45,merge:.3,seed:171,bed:1.25,settle:.18,stand:[.5,4.6],round:.14,taper:.015,tilt:.012,gap:.07,miss:.08,shelf:.4,cell:.5,limit,material:'limestone-dry',where:(x,y)=>c.clear(x,y,.45)?1:0}));
 k.calm([58,38,16],[40,35,10],[80,38,10],[54,48,5],[40,25,4],[52,24,4],[62,24,6],[78,23,5],[89.6,86.4,6]);
 
 // Under the drum the brink was cut back by hand: a shaft as wide as the load, square, with a floor.
@@ -109,7 +111,7 @@ k.prop('hung-a','act2-hung-rock-high',[34.6,62.6,-4],{pad:false,roof:false}).pro
 k.crag('hearth',[79,28.8],[1.7,1.3,1.05],{kind:'shelf'});
 k.prop('anvil-a','act2-anvil',[75.6,32.6],{yaw:16}).prop('tools-a','act2-tools',[72.4,31.4],{yaw:8}).prop('tools-b','act2-tools',[83,32.4],{yaw:-24}).prop('works-cart','cave-quarry-cart',[38.8,32.8],{yaw:74}).prop('plate','act2-old-plate',[83.8,42],{face:[76,50]}).prop('spare','log-pile',[51.4,31.8],{yaw:6}).prop('crate-a','cargo_crate',[73.4,29.8],{yaw:22});
 k.prop('trough','land-trough',[76.6,30.2],{yaw:-30}).prop('ricks','land-wood-rick',[82.8,29.6],{yaw:62}).prop('bench-w','cave-workbench',[66.4,32.6],{yaw:12});
-k.prop('first-scaffold','act2-flow-scaffold',[99.4,34.8],{face:[98.6,46]}).prop('split-stone','act2-wedge-block',[43.8,30.7],{yaw:-7});
+k.prop('first-scaffold','act2-flow-scaffold',[99.4,34.8],{face:[98.6,46]}).prop('split-stone','act2-wedge-block',[43.9,31.2],{yaw:-7});
 k.prop('mouth-gate','cave-timber-gateway',[92.6,30],{face:[86,38],pad:false}).prop('mouth-end','cave-stone-gate-closed',[97.8,20.6],{face:[96.8,27]});
 k.prop('nook-bed','act2-hideaway',[57.6,30.6],{yaw:4}).prop('nook-jars','act2-jars',[62.8,30.4],{yaw:-10});
 
@@ -122,7 +124,7 @@ k.prop('pit-seat','act2-bell-seat',[89.9,86.7,-1.4],{yaw:12,scale:.6});
 k.prop('under-weight','act2-counterweight',[52.2,46.2,-10.4],{yaw:30,pad:false}).prop('under-anchor','cave-hoist-anchor',[55,49,-10.4],{yaw:-12,pad:false});
 
 for(const [i,[x,y,f]] of [[11.4,43.6,[16,43.8]],[14.4,41,[14.6,46]],[16.8,41.4,[14.8,46]],[17.6,43.6,[13,44]]].entries())k.prop('pins-'+i,'act2-failed-pins',[x,y,-.8],{face:f,pad:false});
-k.prop('pins-lamp','act2-sent-lamp',[13.6,42.6,-.8],{yaw:20,scale:1.3,pad:false}).prop('pins-tools','act2-tools',[12.2,46.2,-.8],{yaw:-30,pad:false});
+k.prop('pins-lamp','act2-sent-lamp',[13.6,42.6,-.8],{yaw:20,scale:1.3,pad:false}).prop('fall-lamp','act2-sent-lamp',[89.2,55.6,-5],{yaw:40,scale:1.3,pad:false}).prop('crawl-lamp','act2-sent-lamp-out',[12.7,36.2,.1],{yaw:-15,scale:1.3,pad:false}).prop('pins-tools','act2-tools',[12.2,46.2,-.8],{yaw:-30,pad:false});
 
 k.scatter({id:'chips',of:{schist:46,rock_small:40,rock_large:14},step:1.5,scale:[.6,1.15],way:[.5,14],slope:[6,44],limit:110,veil:false,density:(x,y,a)=>y>68&&y<96&&x>30&&x<92?.34:0});
 k.scree({density:.7}).cover().cavern({density:.4});

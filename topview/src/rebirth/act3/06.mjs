@@ -8,7 +8,7 @@ export default {
   profile:'act3-06',
   land:()=>import('./lands/06.mjs').then(m=>m.default),
   palette:[{...firstSnow}],
-  traits:{rock:{from:'granite',moss:.15},ring:true,woods:false,frost:[.42,.52,.56,.64],cover:true,leaves:false,sun:false,lamp:{power:2.8,reach:2.1},water:{open:.4}},
+  traits:{rock:{from:'granite',moss:.15},ring:true,woods:false,frost:[.56,.52,.56,.64],cover:true,leaves:false,sun:false,lamp:{power:2.8,reach:2.1},water:{open:.4}},
   dress(ctx){
     snow=createFalling(ctx,{count:1100,color:0xdfe7f4,fall:.85,drift:[.45,.16]});
     ash=createFalling(ctx,{count:260,color:0x2a2624,fall:.5,drift:[-.5,.2],size:.042});

@@ -82,10 +82,10 @@ export const shoreGLSL=`
       float steep=under*(1.-flat_);
       if(steep>.01){
         Patch weed=rbSides(5.,.46,1.1);
-        float hang=smoothstep(.36,.60,mid*.45+weed.c.a*.4+broad*.25-smoothstep(-.3,-1.7,line)*.05),crust=smoothstep(-.75,-.35,line)*smoothstep(.12,-.15,line)*smoothstep(.40,.58,weed.c.a*.5+mid*.5);
+        float hang=smoothstep(.36,.60,mid*.45+weed.c.a*.4+broad*.25-smoothstep(-.3,-1.7,line)*.05),crust=smoothstep(-.75,-.35,line)*smoothstep(.12,-.15,line)*smoothstep(.46,.66,weed.c.a*.62+mid*.38)*smoothstep(.36,.58,broad);
         vec3 stone=mix(rbStack.rgb*vec3(.50,.50,.52),rbSand*mix(.45,.95,weed.c.a),rbShore.w*.9);hang*=1.-rbShore.w*.6;crust*=1.-rbShore.w;
         stone=mix(stone,mix(vec3(.030,.036,.018),vec3(.085,.082,.030),weed.c.a),hang*.82*smoothstep(.0,-.55,line));
-        stone=mix(stone,vec3(.40,.38,.33)*mix(.6,1.1,weed.c.a),crust*.62);
+        stone=mix(stone,mix(stone*1.5,vec3(.27,.255,.22),.6)*mix(.55,1.15,weed.c.a),crust*.6);
         rbStack.rgb=mix(rbStack.rgb,stone,steep);rbTilt+=weed.n*hang*steep*.5;
         rbRough=mix(rbRough,mix(.62,.26,wet),steep);
       }

@@ -31,8 +31,8 @@ function createHearth(ctx){
   const lump=ctx.own(new THREE.IcosahedronGeometry(.16,0));
   for(let i=0;i<54;i++){const a=ctx.rng(i,1)*Math.PI*2,r=Math.sqrt(ctx.rng(i,2))*.95,m=new THREE.Mesh(lump,coal);
     m.position.set(Math.cos(a)*r*1.1,.04+(1-r)*.24*ctx.rng(i,3)+.03,Math.sin(a)*r*.72);m.rotation.set(ctx.rng(i,4)*6,ctx.rng(i,5)*6,0);m.scale.setScalar(.6+ctx.rng(i,6)*.8);m.scale.y*=.7;group.add(m);}
-  const glow=ctx.light({at:ctx.at(hearth.x,hearth.y+.5,z+1),color:0xff7a30,intensity:120,reach:27,flicker:.35,halo:.5});
-  return dt=>{heat.value+=dt;glow.intensity=112+22*Math.sin(heat.value*.9);};
+  const glow=ctx.light({at:ctx.at(hearth.x,hearth.y+1.9,z+2.5),color:0xff7a30,intensity:100,reach:16,flicker:.35,halo:.5});
+  return dt=>{heat.value+=dt;glow.intensity=94+18*Math.sin(heat.value*.9);};
 }
 
 // 17장. 심연과 불티. Forge light from below on smoked stone.
@@ -44,7 +44,7 @@ export default {
     zenith:c(.003,.003,.005),middle:c(.006,.006,.009),rim:c(.014,.010,.010),glow:c(.016,.012,.012),ember:c(.20,.062,.018),earth:c(.050,.025,.016),
     fogColor:c(.013,.012,.016),fogGlow:c(.10,.045,.022),fogShape:[.0075,.07,0,.0030],hollow:[-6,10,.045,3],
     halo:1.5,exposure:1.72,lightsTint:c(.018,.003,-.012),outline:c(1.7,1.5,1.4)}],
-  traits:{underground:true,rock:{from:'soot',sheen:.16,mossColor:[.30,.27,.215]},
+  traits:{underground:true,rock:{from:'soot',sheen:.12,mass:.8,joint:[.13,2.7],pale:[.178,.156,.137],deep:[.044,.040,.039],seam:[.150,.098,.066],silt:[.128,.106,.086],mossColor:[.30,.27,.215]},
     // Lime the spring has laid: the one pale place down here.
     day:{at:[102,39.6],radius:7,soft:7,pale:[.44,.40,.33],deep:[.13,.105,.078],silt:[.30,.25,.19]},lamp:{power:2.6,reach:1.9},moving:['frame-axle']},
   dress(ctx){const parts=[createDrum(ctx),createHearth(ctx)].filter(Boolean);turn=dt=>{for(const p of parts)p(dt);};},

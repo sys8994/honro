@@ -127,8 +127,8 @@ k.paint((x,y,a,m)=>{
   if(slab(x,y)>.45+a.noise*.6&&a.way>-.6)return 'rock';});
 
 // Stone roofs: over the hollow either side of the water, over the refugees' ledge, and one that jammed.
-k.shelter('lee-brow',{line:[[58,23.6],[61,23.5],[65.4,23.9],[70.6,25.4]],out:4.6,back:1,clear:5.6,rise:1.4,thick:3.4,floor:()=>7.75});
-k.shelter('lee-brow-west',{line:[[41.8,29.6],[44.2,26.4],[48.6,24]],out:3.6,back:1,clear:5.8,rise:1.2,thick:3.4,floor:()=>7.75});
+k.shelter('lee-brow',{line:[[59,23],[62.6,23.4],[66,23.8],[68.2,24.2]],out:4.8,back:.09,clear:4.8,rise:1.1,thick:2.8,floor:()=>7.75});
+k.shelter('lee-brow-west',{line:[[40.2,31.6],[42.4,27.4],[45.4,24.8],[47.6,23.8]],out:3.4,back:.09,clear:4.8,rise:1,thick:2.6,floor:()=>7.75});
 k.shelter('nook-brow',{line:[[85.6,67.7],[90.4,66.9],[95.8,67.9]],out:3.6,back:2.4,clear:3.5,rise:1.1,thick:2.3,floor:()=>10.4});
 k.corestones('stream-cores',{seed:3,rows:[[41,57.4,2.5,{tall:.62}],[43.6,55.4,1.3],[47.6,48.4,1.5],[45,42.4,1.7,{split:true}],[58.6,41.2,1.2],[33.4,76.4,1.7],[31.4,79.2,1.1],[23.4,89.4,1.8],[27.4,88.4,.9],[36.4,87.6,1.5,{split:true}],
   [19.4,97.4,2.3,{tall:1,yaw:70}],[22.6,102.6,2.4,{tall:.95,yaw:40}],[20.6,100,2.3,{on:5.7,tall:.5,long:1.6,yaw:62,tip:.1}],[13.6,99.6,1.9]]});
@@ -139,17 +139,16 @@ k.corestones('south-cores',{seed:21,rows:[[84.6,85.6,2.7,{split:true,yaw:-18,tal
 // Things people made.
 k.prop('outer-gate','act2-outer-gate',[58,113.4],{face:[58,100]});
 // The wall that belonged to it still goes up both hills, where it goes.
-wallrun(k,'old-wall-w',[[53.9,113.9],[48.6,115.4],[42.8,115.9],[37.6,114.8],[32,114],[26.4,115.6],[20.8,118],[14.8,118.6]],{kind:'revet',assets:['act3-town-wall-plain'],gaps:[[45.6,115.6,5],[23.6,116.8,6.4]],sink:.9,part:'old-wall'});
-wallrun(k,'old-wall-e',[[62.1,113.9],[67.6,115.2],[73.2,115.4],[78.6,114],[84,112.8],[89.6,113.6],[95,115.6]],{kind:'revet',assets:['act3-town-wall-plain'],gaps:[[70.4,115.4,5],[86.8,113.2,6]],sink:.9,part:'old-wall'});
-k.lay(k=>{for(const [id,x,y,yaw] of [['w',45.4,115.7,-6],['e',87,113.2,-8]])k.prop('old-wall-gone-'+id,'act3-town-wall-broken',[x,y],{yaw,pad:false,airborne:true,floor:true,z:k.ground(x,y)-1.4,part:'old-wall'});});
+wallrun(k,'old-wall-w',[[53.9,113.9],[48.6,115.4],[42.8,115.9],[37.6,114.8],[32,114],[26.4,115.6],[20.8,118],[14.8,118.6]],{kind:'dyke',gaps:[[45.6,115.6,5],[23.6,116.8,6.4]],part:'old-wall'});
+wallrun(k,'old-wall-e',[[62.1,113.9],[67.6,115.2],[73.2,115.4],[78.6,114],[84,112.8],[89.6,113.6],[95,115.6]],{kind:'dyke',gaps:[[70.4,115.4,5],[86.8,113.2,6]],part:'old-wall'});
 k.prop('hut-a','hut',[77.5,79.5],{face:[70,74],scale:1.05}).prop('hut-b','hut',[76.4,73],{face:[69,77]}).prop('shed-a','shed',[70.5,83],{face:[72,76]});
 k.prop('refuge-wood','wood_rick_v1',[80,75.6],{face:[73,76]}).prop('refuge-jar','cave-jar',[74.8,81.6]).prop('refuge-jar-b','cave-jar',[73.9,80.8],{scale:.8});
-k.prop('refuge-pot','chop_block',[73.4,75.2]).prop('refuge-jige','jige',[69.4,80.2],{yaw:40}).prop('refuge-line','land-wash-line',[67.6,73],{yaw:62}).prop('refuge-trough','land-trough',[81.4,79.2],{yaw:-40});
+k.prop('refuge-pot','chop_block',[73.4,75.2]).prop('refuge-jige','jige',[69.4,80.2],{yaw:40}).prop('refuge-line','land-wash-line',[67.6,73],{yaw:62}).prop('refuge-straw','land-straw-hut',[58.6,77.6],{face:[57,70]}).prop('refuge-rack','act2-drying-rack',[70.6,69.4],{yaw:20}).prop('refuge-trough','land-trough',[81.4,79.2],{yaw:-40});
 k.prop('nook-bed','act2-hideaway',[92.4,69.4],{yaw:.05}).prop('nook-jars','cave-jar',[88,69.1],{yaw:4,scale:.8}).prop('nook-basket','cargo_basket',[89.9,68.9],{yaw:.7}).prop('nook-sack','cargo_sack',[93.8,70.4]);
-k.prop('field-lunch','cargo_basket',[85.4,52.8]).prop('field-tool','act2-tools',[87.2,53.8],{yaw:70}).prop('field-persimmon','land-winter-persimmon',[90.8,55],{scale:1.15}).prop('side-maple','act2-maple',[86.4,32.8],{scale:1.3}).prop('side-maple-b','act2-maple',[86.4,36.4]);
+k.prop('field-lunch','cargo_basket',[85.4,52.8]).prop('field-hives','land-hives',[90.2,51.9],{face:[86,52],scale:.85}).prop('field-tool','act2-tools',[87.2,53.8],{yaw:70}).prop('field-persimmon','land-winter-persimmon',[90.8,55],{scale:1.15}).prop('side-maple','act2-maple',[86.4,32.8],{scale:1.3}).prop('side-maple-b','act2-maple',[86.4,36.4]);
 k.sow('buckwheat',[[84.6,49],[92.2,48.8],[92.8,54],[85.6,54.2]]);
 k.prop('watch-hearth','watch_fire',[32.2,109]).prop('watch-wood','wood_rick_v2',[28.4,109.4],{yaw:12}).prop('watch-pine','act2-cliff-pine-b',[27.4,105.4],{scale:1.5,face:[40,96]});
-k.prop('elder-stone','land-dolmen',[89.6,102.6],{yaw:-20}).prop('elder-tree','act2-thick-tree',[85.2,102],{scale:.72}).prop('elder-cairn','act2-cairn',[92.6,100.2]);
+k.prop('elder-stone','land-dolmen',[90.6,102.8],{yaw:-20,scale:.8}).prop('elder-tree','act2-thick-tree',[85.2,102],{scale:.72}).prop('elder-cairn','act2-cairn',[92.6,100.2]);
 k.prop('crown-pine','act2-cliff-pine-a',[27.4,23.6],{face:[40,30],scale:1.4}).prop('crown-cairn','act2-tally',[23.2,27],{yaw:18});
 k.prop('low-cairn','act2-tally-one',[30.4,90.4]).prop('low-cairn-b','act2-tally-one',[31.6,89.8],{scale:1.3}).prop('low-willow','act2-willow-old',[38.6,90.4],{scale:.95}).prop('ford-maple','act2-maple',[53.4,72.4],{scale:1.35}).prop('road-cherry','act2-cherry',[62.8,97.6],{scale:.95});
 k.prop('eyrie-pine','act2-cloud-pine',[82.4,19.6],{scale:.62,face:[70,34]});
@@ -165,7 +164,7 @@ for(const [i,[x,y,a,z]] of [[13.6,78.2,'act2-azalea',1.15],[12.9,76.7,'act2-azal
   [24.6,28,'act2-asters',1],[20.6,26.4,'act2-azalea',.9],[53.4,57.4,'act2-azalea',.9],[56,74.6,'act2-azalea',1.1],[65.4,62.6,'act2-azalea',1]].entries())k.prop('glade-'+i,a,[x,y],{scale:z,yaw:i*1.7,pad:false});
 // The falls stay in sight from the gate: nothing tall stands in that lane.
 const lane=(x,y)=>Math.abs(x-58+(104-y)*.064)<3.2+(104-y)*.05&&y>27;
-const wood=(id,o)=>k.scatter({id,of:{pine_a:55,pine_b:45},step:2.7,scale:[.88,1.5],slope:[0,46],wet:[1.2,99],...o,density:(x,y,a)=>lane(x,y)||k.bare(x,y)>.4?0:o.density(x,y,a)});
+const wood=(id,o)=>k.scatter({id,of:{pine_a:55,pine_b:45},step:2.7,scale:[.88,1.5],slope:[0,46],wet:[1.2,99],...o,density:(x,y,a)=>lane(x,y)||(x>56&&x<74&&y>25&&y<37)||k.bare(x,y)>.4?0:o.density(x,y,a)});
 wood('grove',{way:[1.4,40],limit:80,density:(x,y)=>y>86?.55*smooth(fbm(x*.09,y*.09,2,17),.42,.56)*Math.min(1,Math.abs(x-58)/16):0});
 wood('pine',{way:[1.3,26],limit:110,density:(x,y)=>y<=86?.8*smooth(fbm(x*.085+4,y*.085-2,3,41),.44,.6)+.02:0});
 k.scatter({id:'wetfoot',of:{'act2-irises':3,'act2-asters':2},step:1.7,scale:[.75,1.15],way:[.4,9],wet:[.3,2],slope:[0,27],limit:46,density:(x,y)=>x>48&&y>30?.5*smooth(fbm(x*.16,y*.16,2,71),.45,.6):0});

@@ -18,7 +18,7 @@ const k=chapter({stage:27,title:'검은 집하장',size:[128,120],play:[8,12,120
   'mid-lantern':keep('mid',10),'mid-mourner':wait(12,'hunt','mid'),'top-guard':keep('top',10),'top-archer':keep('top',12),'top-mourner':wait(12,'hunt','top')}}});
 
 k.cave('depot',{floor:4,wall:36,shape:[{line:[[20,94,12],[56,95,14],[96,90,14]]},{line:[[24,68,16],[58,66,24],[98,70,18]]},{line:[[26,44,14],[60,42,16],[96,42,16]]},{line:[[104,34,9],[110,24,6]]},{line:[[110,58,7],[111,42,8]]}],soft:5,
-  roof:{neck:6,hall:15,domes:[[58,66,34,26],[94,42,14,15]],press:[],teeth:34,bare:[[60,89,10]],pillars:0,skylights:[{at:[84.9,35.8],r:1.7,long:1.5}]}});
+  roof:{neck:6,hall:15,domes:[[58,66,34,26],[94,42,14,15],[79,44,9,17],[62,26,12,10]],press:[],teeth:34,bare:[[60,89,10],[80,45,12]],pillars:0,skylights:[{at:[84.9,35.8],r:1.7,long:1.5}]}});
 k.shelf('south',[46,93,SOUTH],{shape:[{line:[[20,94,7],[46,94,8],[64,92,9]]},{line:[[55.6,83.6,2.6],[62.4,83.6,2.6]]},[29.4,85,4.6]],lip:1.4,exact:true}).shelf('pillar',[58,66,SOUTH],{r:6,lip:.8,exact:true}).shelf('north',[60,43,NORTH],{shape:[{line:[[48,42,6.6],[68,42.8,7]]},{line:[[56,38,5.6],[68,38,5.6]]}],lip:1.4,exact:true});
 k.shelf('dock',[98,87,DOCK],{shape:[{line:[[90,87,7],[104,86,7.4]]},{line:[[94,79,2.2],[100,79,2.2]]}],lip:1.6,exact:true}).shelf('east',[98,57,DOCK],{shape:[{line:[[92,56,5.6],[103,56,5.6]]},{line:[[94.4,63.8,2.2],[99.6,63.8,2.2]]}],lip:1.4,exact:true});
 k.shelf('mid',[28,40,MID],{shape:[{line:[[24,38,7],[32,41,6.6]]},[26,33.4,4.8]],lip:1.3,exact:true}).shelf('window',[16,64,WIN],{r:4.6,lip:1.2,exact:true}).shelf('top',[92,36,TOP],{shape:[{line:[[84,35,6.4],[99,36,7]]},[81.4,37.4,4.6]],lip:1.3,exact:true}).shelf('out',[110,25,TOP],{shape:[[110,25,4.4],[110.6,20.6,3.2]],lip:1.4,exact:true});
@@ -47,8 +47,9 @@ k.trail('to-hollow',[[58,97,SOUTH],[59.6,101,6.4],[64,103.6,6.9]],{half:1.3,shou
 k.beck('road-water',[[33,105,8.2,1.1,1.6],[31.6,102.4,8.2,1.2,1.6],[30.4,99.6,5.78,1.3,1.2],[29.4,93.6,5.78,1.4,1.2],[29.2,87,5.78,1.3,1.2],[29.4,82.6,5.78,1.2,1.2],[29.8,78,-14,1.4,2],[31,73,-14.1,1.4,2]],{depth:.36});
 k.bridge('road-slab',[25.4,94.4,SOUTH],[33.4,94.4,SOUTH],{style:'cave-slab',width:2.2});
 k.beck('light-water',[[82,33,15.8,.9,1],[82.3,37,15.8,.9,1],[82.6,41,15.8,.8,1],[83.4,45,9.9,1,1],[84.4,48.6,9.9,1.1,1],[85,52.4,.95,1.3,1.2],[85.3,55.2,.95,1.4,1.2],[85.6,57.6,.95,1.2,1.2],[86,61.6,-14,1.4,2],[85.8,66,-14.1,1.4,2]],{depth:.34});
+k.pond('drip-pool',{shape:[[13.8,97.8,2]],level:5.86,depth:.34,shore:1.4});
 // The low yard went under. The road goes on down into it.
-k.pond('drowned-yard',{shape:[{polygon:[[104.6,90.6],[106.4,86],[110,83.4],[113.4,85.4],[114.4,91.6],[112,96.8],[106,97.6],[102.8,94.6]]}],level:1.62,depth:1.05,shore:2.6,flow:[-.02,.02]});
+k.pond('drowned-yard',{shape:[{polygon:[[104.6,90.6],[106.4,86],[110,83.4],[113.4,85.4],[114.4,91.6],[112,96.8],[106,97.6],[102.8,94.6]]}],level:1.62,depth:.95,shore:3.6,flow:[-.02,.02]});
 
 // The gulf. It has no floor that a lamp has ever found.
 const run=[[33,67,8],[44,68,10.6],[58,67.6,13.9],[74,67.4,11.6],[97,71.6,5.3],[112,71,5]],keepers=[[curve(tier,.6),1.5],[curve(down,.6),1.5],[curve(low,.6),1.7],[curve(turn,.6),1.2]];
@@ -58,8 +59,10 @@ const deep=(x,y)=>{let d=1e9;for(let i=0;i<run.length-1;i++){const [ax,ay,ar]=ru
 k.touch((x,y,z)=>{const d=deep(x,y);return d<0?Math.min(z,z-(z+24)*smooth(-d,0,2.6)):z;});
 
 // Where a stream goes over, the ground beside it goes over as it did before.
-const upway=curve([[73.4,40.4,NORTH],[77,42.6,7.8],[80,46.2,9.9],[83.6,47.6,10.1],[87.6,47.8,10.1]],.5);
+const stairLine=curve(down,.5),lowLine=curve(low,.5),upway=curve([[73.4,40.4,NORTH],[77,42.6,7.8],[80,46.2,9.9],[83.6,47.6,10.1],[87.6,47.8,10.1]],.5);
 k.touch((x,y,z,{wet})=>{
+  if(x>70&&x<79&&y>47&&y<54.6){const s=nearest(stairLine,x,y);if(s.d<2.2&&z>s.row[2]+.1)return lerp(s.row[2],Math.min(z,6),smooth(s.d,1.5,2.4));}
+  if(x>86.8&&x<93&&y>53&&y<59){const s=nearest(lowLine,x,y);if(s.d<2.6)return lerp(Math.max(s.row[2],1.3),z,smooth(s.d,1.5,2.6));}
   if(wet<1.6||x<70||x>83)return z;const q=nearest(upway,x,y),t=q.row[2];
   if(y>40.2&&y<47.4&&x<80.8){const up=(x-q.row[0])-(y-q.row[1])>0;return up?lerp(t,Math.min(Math.max(z,t),16),smooth(q.d,1.7,3.4)):q.d<1.7?t:lerp(t,Math.min(z,y<44.4?NORTH:9),smooth(q.d,1.7,2.6));}
   if(y>=47.4&&y<50.8&&x>78.2&&z>8)return lerp(t,5,smooth(q.d,1.7,4));return z;});
@@ -83,15 +86,10 @@ k.field((z,{nx,ny,X,Y,way})=>{const old=Float64Array.from(z),at=(x,y)=>old[clamp
 k.touch((x,y,z,{way})=>{const e=Math.hypot((x-79.6)/8.4,(y-85.8)/3);return e<1?Math.max(z,lerp(z,8.6+(ridged(x*.18,y*.2,3,281)-.4)*2.6,smooth(1-e,0,.55)*smooth(way,.05,1.1))):z;});
 
 // Swept stone where they built; silt and bare rock where they only passed.
-k.paint((x,y,q,m)=>{
-  if(m==='rock-wet')return m;
-  if(m==='path'&&q.z>18)return 'limestone-dry';
-  if(m==='path'&&x>43&&x<73&&y>41&&y<55&&(y>44&&y<52||q.z<5.6||q.slope>20))return 'cave-sediment';
-  if(q.slope>34)return y<56&&x<80?'limestone-dry':m;
-  const cut=(y<51&&x>40&&x<76&&q.z>5.6&&q.z<6.4)||(y<48&&q.z>10.7&&q.z<11.3&&x<40)||(y<33&&x>50&&x<70&&q.z>13&&q.z<14)||(y>46&&y<54.2&&x>44&&x<72&&q.z<.2&&q.z>-2),road=y>91.4&&y<96.6&&q.z>1.7&&q.z<6.4&&x<104;
-  if(cut)return q.noise>.2?'slate-weathered':'cave-sediment';
-  if(road)return q.noise>.42?'slate-weathered':'cave-sediment';
-  return q.slope<17?'cave-sediment':m;});
+k.paint((x,y,q)=>{
+  if(q.slope>50)return 'limestone-dry';
+  const cut=(y<51&&x>42&&x<76&&q.z>5.6&&q.z<6.4)||(y<48&&q.z>10.7&&q.z<11.3&&x<40)||(y<29&&x>50&&x<70&&q.z>13&&q.z<14)||(y>46&&y<54.2&&x>44&&x<72&&q.z<.2&&q.z>-2)||(x>84&&x<103&&y>50&&y<62&&q.z<2.4),road=x>20&&x<104&&q.z>1.7&&q.z<6.4&&Math.abs(y-94.6+Math.max(0,x-84)*.3)<1.9+q.noise;
+  return q.slope<34&&(cut&&q.noise>.2||road&&q.noise>.3)?'slate-weathered':'cave-sediment';});
 
 for(const [id,at,flag] of [['deck-a',[58,76.8,SOUTH],'a'],['deck-b',[58,55.2,NORTH],'b'],['deck-c',[97,71.4,DOCK],'c']])
   k.prop(id+'-up','act3-deck-high',at.slice(0,2),{yaw:90,pad:false,airborne:true,z:at[2],state:{flag:'down-'+flag,is:false}}).prop(id,'act3-deck-down',at.slice(0,2),{yaw:90,pad:false,airborne:true,z:at[2],state:{flag:'down-'+flag,is:true}});
@@ -100,17 +98,19 @@ for(const [id,at,face] of [['stake-mid-a',[24,87.4],[24,60]],['stake-mid-b',[29,
 
 k.prop('dock-frame','cave-hoist',[100.6,91],{yaw:270}).prop('north-store','act3-storehouse',[62,37.4],{face:[62,60]}).prop('mid-room','act3-watch-room-cold',[26,34],{face:[27,50]}).prop('hoist-s','cave-hoist',[69,86.6],{yaw:0}).prop('hoist-n','cave-hoist',[48.6,39.6],{yaw:0}).prop('wheel','act2-sluice-wheel',[13.6,63.4],{face:[22,68]});
 for(const [i,[x,y,z]] of [[46,97.6,SOUTH],[58,84.6,SOUTH],[52,88.6,SOUTH],[58,88.6,SOUTH],[58,42.8,NORTH],[64,42.8,NORTH],[97,81,DOCK],[94,85,DOCK],[100,85,DOCK],[97,60.4,DOCK],[90,36,TOP],[96,36,TOP],[90,32,TOP]].entries())k.work('flags-'+i,[x,y],z,{stone:['act3-paving']},{face:[x,y+20],part:'flags'});
-for(const [i,[x,y,yaw,a]] of [[34.4,90,20,'a'],[40,89,-30,'b'],[50.4,99,60,'a'],[66,96,10,'b'],[71.4,95.8,40,'a'],[54.6,68.6,30,'a'],[61.4,69.4,-20,'b'],[53.4,40.6,15,'b'],[73.4,37.4,50,'a'],[54,37.4,-15,'a'],[88,90.6,25,'b'],[106,82.6,-35,'a'],[101,55,20,'b'],[92,53,70,'a'],[84,31.6,15,'b'],[33,37,-20,'a']].entries())k.prop('goods-'+i,'act3-goods-'+a,[x,y],{yaw});
+for(const [i,[x,y,yaw,a]] of [[34.4,90,20,'a'],[40,89,-30,'b'],[50.4,99,60,'a'],[66,96,10,'b'],[71.4,95.8,40,'a'],[54.6,68.6,30,'a'],[61.4,69.4,-20,'b'],[53.4,40.6,15,'b'],[73.4,37.4,50,'a'],[54,37.4,-15,'a'],[88,90.6,25,'b'],[106,82.6,-35,'a'],[101,55,20,'b'],[91.4,54,70,'a'],[84,31.6,15,'b'],[31,32.4,-20,'a']].entries())k.prop('goods-'+i,'act3-goods-'+a,[x,y],{yaw});
 const at=(z,o)=>({pad:false,airborne:true,z:z+.02,...o});
 // In the cells it all still stands as it was counted; the last one the rock has begun to take back.
 k.prop('cell-load','act3-pallet',[48.6,43.8],at(CELL+.1,{yaw:4})).prop('cell-a','act3-sack-stack',[53.4,48.4],at(CELL,{yaw:2})).prop('cell-b','act3-goods-a',[62.2,48.4],at(CELL,{yaw:86})).prop('cell-c','act3-goods-b',[63.8,51],at(CELL,{yaw:84,scale:.8})).prop('cell-d','act3-sack-burst',[66.6,50],at(CELL,{yaw:40})).prop('cell-e','act3-goods-b',[68.2,48],at(CELL,{yaw:-20}));
 k.prop('cell-lamp','act2-lantern-post',[51.2,51.4],at(CELL)).prop('cell-lamp-b','act2-lantern-post',[69,51.2],at(CELL)).prop('well-lamp','act3-paper-lamp',[49.6,47],at(CELL)).prop('tier-lamp','act2-lantern-post',[30.8,57],{pad:false}).prop('stair-lamp','act2-lantern-post',[17,74.8],{pad:false}).prop('low-lamp','act2-lantern-post',[79.8,55.4],{pad:false});
 k.prop('watch-room','act3-watch-room',[60,22.2],{face:[60,60]}).prop('watch-desk','act3-desk',[61.6,26.9],{face:[60,50],pad:false}).prop('watch-tags','act3-tag-rack',[66.2,23.4],{face:[62,40],pad:false}).prop('watch-books','act3-bookshelf-b',[55,22.6],{face:[60,40],pad:false}).prop('watch-lamp','act3-paper-lamp',[55.4,24.6],{pad:false});
+k.prop('east-shed','act3-board-shed',[97,52.8],{face:[97,70]}).prop('east-tags','act3-sack-stack',[90.4,57.4],{yaw:78});
+k.corestones('fallen-roof',{rows:[[40.6,99.6,1.7,{tall:.7}],[43.2,100.8,1],[53.4,95.6,1.05,{tall:.6}],[72.4,98.6,1.5,{tall:.7}],[104.2,79.6,1.4]]});
 k.prop('hollow-bed','act2-hideaway',[67.4,103.8],{yaw:6,pad:false}).prop('hollow-bowls','act3-soban',[64.4,102.6],{pad:false}).prop('hollow-house','cave-lean-house',[69,101],{face:[67,120]}).prop('hollow-jars','act2-jars',[71,104.8],{pad:false,yaw:30}).prop('hollow-wood','act2-tools',[63.4,105.4],{pad:false,yaw:-20}).prop('hollow-lamp','act2-sent-lamp',[70.4,103.4],{pad:false,scale:1.4});
-k.lay(k=>{for(const [id,asset,x,y,o] of [['turn-lamp','act2-sent-lamp',51.4,67.4,{scale:1.5}],['drowned-cart','act3-load-cart',106,90.4,{yaw:72}],['drowned-goods','act3-goods-a',109.4,94,{yaw:30}],['drowned-goods-b','act3-sack-stack',110.4,87.6,{yaw:-24}],['drowned-lamp','act2-lantern-post',108.4,86.4,{}],['eaten-a','act3-goods-a',15,91.4,{yaw:20}],['eaten-b','act3-goods-a',17.6,89.8,{yaw:-34}],['eaten-c','act3-goods-b',13.4,93.6,{yaw:60}],['cut-frame','cave-timber-gateway',75.6,93.9,{yaw:80}],['cut-frame-b','cave-timber-gateway',84,92.6,{yaw:75}],['bite-door','cave-storage-door',109.2,55.4,{yaw:-60}],['bite-load','act3-sack-stack',107,52.8,{yaw:10}],['bite-burst','act3-sack-burst',109.6,58,{yaw:30}]])k.prop(id,asset,[x,y],{...o,pad:false,airborne:true,z:k.ground(x,y)+.06});});
+k.lay(k=>{for(const [id,asset,x,y,o] of [['turn-lamp','act2-sent-lamp',51.4,67.4,{scale:1.5}],['drowned-cart','act3-load-cart',106,90.4,{yaw:72}],['drowned-goods','act3-goods-a',109.4,94,{yaw:30}],['drowned-goods-b','act3-sack-stack',110.4,87.6,{yaw:-24}],['drowned-lamp','act2-lantern-post',108.4,86.4,{}],['drip-a','cave-stalagmite',11.4,96,{scale:1.5}],['drip-b','cave-stalagmite',10.8,98.6,{scale:1.05}],['eaten-a','act3-goods-a',15,91.4,{yaw:20}],['eaten-b','act3-goods-a',17.6,89.8,{yaw:-34}],['eaten-c','act3-goods-b',13.4,93.6,{yaw:60}],['cut-frame','cave-timber-gateway',77.4,94.8,{yaw:72}],['cut-frame-b','cave-timber-gateway',84,92.6,{yaw:75}],['bite-door','cave-storage-door',109.2,55.4,{yaw:-60}],['bite-load','act3-sack-stack',107,52.8,{yaw:10}],['bite-burst','act3-sack-burst',109.6,58,{yaw:30}]])k.prop(id,asset,[x,y],{...o,pad:false,airborne:true,z:k.ground(x,y)+.06});});
 // Loads that were on their way when the word came. Nobody let them down.
 for(const [i,[x,y,z,yaw,bare]] of [[42,76,8.4,12],[45.6,71,5.6,-20,1],[43,64.6,2.8,34],[71,75.4,9.6,-8],[75.6,69,6,26,1],[72.4,62.4,3.4,-30],[36.6,69.6,12,50],[92,69,7.6,16,1],[104,72,5.4,-24]].entries())k.prop('hung-load-'+i,bare?'act3-pallet-bare':'act3-pallet',[x,y],{yaw,pad:false,airborne:true,z});
-k.prop('cart-a','act3-load-cart',[24,98.4],{yaw:80}).prop('cart-b','act3-fallen-cart',[74.6,90.8],{yaw:30}).prop('tags','act3-tag-rack',[91,86.4],{face:[96,78]}).prop('spoons','act3-spoons',[66.6,40.6],{face:[64,50]}).prop('desk','act3-desk',[30.6,36.6],{face:[29,46]}).prop('shelf','act3-bookshelf-fallen',[21,36.4],{face:[26,46]});
+k.prop('cart-a','act3-load-cart',[24,98.4],{yaw:80}).prop('cart-b','act3-fallen-cart',[72.6,90.4],{yaw:30}).prop('tags','act3-tag-rack',[91,86.4],{face:[96,78]}).prop('spoons','act3-spoons',[66.6,40.6],{face:[64,50]}).prop('desk','act3-desk',[30.6,36.6],{face:[29,46]}).prop('shelf','act3-bookshelf-fallen',[21,36.4],{face:[26,46]});
 // One seam of daylight, and what has grown in it.
 k.prop('bowls','act3-bowl-tree',[84.4,38.4],{scale:1.5}).prop('bowls-b','act3-soban',[86.4,40.2]);
 for(const [i,[x,y]] of [[21,90.6],[33.6,96.8],[49.6,91],[65.6,86.4],[55.4,62.8],[54.4,43.4],[70.6,37.8],[91,83.6],[96,79.6],[94,59.4],[24,42.6],[19,60.6],[99,40],[90,30.6],[107,24]].entries())k.prop('lamp-'+i,i%3?'act2-lantern-post':'act3-paper-lamp',[x,y]);
@@ -118,7 +118,7 @@ k.twin('way-out',['cave-stone-gate-closed','cave-stone-gate-open'],[110.6,20.4],
 k.hang({on:'depot-roof',count:18}).scree({density:.35}).cavern({density:.35}).fungi({density:.2});
 
 k.anchors({start:[18,95],south:[58,87],pillar:[58,66],north:[58,46],dock:[97,84],east:[97,58],mid:[29,41.6],dark:[17,65.4],top:[93,38],exit:[110,24.4],out:'exit',tree:[84.8,40.6],'cleat-a':[53.4,86],'cleat-b':[62,64.8],'cleat-c':[91.6,83.2],
-  'mid-a':[24,89],'mid-b':[28.4,43.6],over:[62,82.6],'trace-tags':[91.4,85],'trace-spoons':[66.4,42.2],'trace-desk':[30.4,38.2],'trace-cart':[76.4,93.4],'trace-watch':[63.8,25.4],'trace-cells':[53.4,51.8,CELL]});
+  'mid-a':[24,89],'mid-b':[28.4,43.6],over:[62,82.6],'trace-tags':[91.4,85],'trace-spoons':[66.4,42.2],'trace-desk':[30.4,38.2],'trace-cart':[73,93],'trace-watch':[63.8,25.4],'trace-cells':[53.4,51.8,CELL]});
 k.actor('yard-ghost',[42,94],{kind:'ghost',level:17,role:'A1',look:[20,95]}).actor('yard-cart',[50,96.4],{kind:'minecart',level:17,role:'A1',look:[20,95]}).actor('yard-shade',[56,91],{kind:'shade',level:17,role:'A1',look:[20,95]});
 k.actor('pillar-archer',[56,64.4],{kind:'sealArcher',level:17,role:'A2',look:[58,88]});
 k.actor('dock-drowned',[95.4,82],{kind:'drowned',level:17,role:'B1',look:[86,90]}).actor('dock-drowned-b',[102.6,83],{kind:'drowned',level:17,role:'B1',look:[88,90]}).actor('dock-ghost',[92,88],{kind:'ghost',level:17,role:'B1',look:[84,92]}).actor('east-ledger',[99.6,58.6],{kind:'ledgerGhost',level:17,role:'B1',look:[97,72]});
