@@ -54,6 +54,8 @@ def phases(rows, ticks, marks):
             gpuSamples=len(gpu), gpuMs=describe(gpu),
             gpuMsPerSecond=sum(gpu)/seconds if gpu and len(gpu)==len(frames) else None,
             skippedTicks=sum(not x['paint'] for x in work),
+            bufferBytes=describe([x['bufferBytes'] for x in frames]),
+            bufferBytesPerSecond=sum(x['bufferBytes'] for x in frames)/seconds,
             **{k: describe([x[k] for x in work if x.get(k) is not None])
                for k in ('guideMs', 'projectileVisualMs', 'shadowSubmitMs', 'shadowTriangles', 'frameWorkMs')},
             **{k+'PerSecond': sum(x[k] for x in frames)/seconds for k in ('calls', 'triangles')},

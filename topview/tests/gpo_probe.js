@@ -14,13 +14,34 @@
       ticks.push(tick);
     }
   };
+  const counters=new WeakMap();
+  function bufferCounter(gl){
+    if(counters.has(gl))return counters.get(gl);
+    // Count actual WebGL buffer payloads including THREE's partial ranges,
+    // excluding storage-only allocations, textures and GPU-side copies.
+    let bytes=0;
+    for(const [method,index] of [['bufferData',1],['bufferSubData',2]]){
+      const send=gl[method];
+      gl[method]=function(...args){
+        const data=args[index];
+        if(data?.byteLength){
+          const stride=data.BYTES_PER_ELEMENT||1;
+          bytes+=args[4]?args[4]*stride:data.byteLength-(args[3]||0)*stride;
+        }
+        return send.apply(this,args);
+      };
+    }
+    const consume=()=>{const value=bytes;bytes=0;return value;};
+    counters.set(gl,consume);
+    return consume;
+  }
   // Use the game's own pipeline. Count the completed default-framebuffer
   // pass before pipeline.render restores the world-only counters.
   function attach({renderer:r,attached:{pipeline:p}}){
     if(seen.has(p))return;
     seen.add(p);
     const render=p.render,gl=r.getContext(),ext=gl.getExtension('EXT_disjoint_timer_query_webgl2');
-    const queries=[];
+    const queries=[],consume=bufferCounter(gl);
     function sample(row){
       if(!ext)return;
       while(queries.length && gl.getQueryParameter(queries[0].query,gl.QUERY_RESULT_AVAILABLE)){
@@ -35,7 +56,7 @@
       }
       // Sparse periodic samples alias shadow refreshes and alternating work.
       // Drop an observation instead of waiting on a busy driver.
-      if(queries.length>=12)return;
+      if(queries.length>=64)return;
       const query=gl.createQuery();
       if(!query)return;
       queries.push({query,target:row});
@@ -62,6 +83,7 @@
         if(row.calls){
           row.at=performance.now();
           row.pipelineMs=row.at-row.t;
+          row.bufferBytes=consume();
           Object.assign(row,r.info.memory);
           rows.push(row);
         }
@@ -87,4 +109,9 @@
     }));
   };
   g1.meter=()=>({rows,ticks,marks:g1.marks});
+  g1.drain=()=>{
+    // Leave no history in the tab across long replay cycles and heap checks.
+    g1.frames.length=0;
+    return {rows:rows.splice(0),ticks:ticks.splice(0),marks:g1.marks.splice(0)};
+  };
 }
