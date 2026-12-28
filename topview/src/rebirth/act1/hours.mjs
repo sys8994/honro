@@ -121,5 +121,8 @@ export const hours={
   'act1-07':{clock:[[990,terraceGold],[1062,terraceRed],[1110,hearths]],wind:.7},
   'act1-08':{clock:[[1180,blueHour],[1214,roadNight],[1260,roadMoon]],wind:.8},
   'act1-09':{clock:[[1290,windless]],wind:0},
+  // One day and one night in the whole valley (openworld/clock.mjs moves the hour with the journey).
+  'world':{clock:[[350,sunrise],[420,goldMist],[560,spray],[680,sprayHigh],[760,highDay],[860,windDay],[980,lowGold],[1062,redWater],[1118,afterglow],[1180,blueHour],
+    [1220,roadNight],[1270,roadMoon],[1330,windless],[day+0,vigil],[day+300,vigil],[day+345,vigilDawn],[day+400,goldMist]]},
   'act1-10':{clock:[[1380,vigil],[day+267,vigil],[day+345,vigilDawn]],wind:1},
 };

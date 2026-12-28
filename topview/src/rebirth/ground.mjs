@@ -428,7 +428,7 @@ export function createGround(packet,art,opening=true,land=null){
   return {fields:{raw,road:routeDistance,mask},shape,*paint(finish){yield* paint(finish);maskTexture.needsUpdate=true;laneTexture.needsUpdate=true;},floor,material,ring,height:outer,sea:land?.sea??null,normalAt,lift,uniforms,yard,play,
     bounds:[ox,oy,ox+W,oy+H],soil:(x,y)=>channel(x,y,0),stone:(x,y)=>channel(x,y,1),damp:(x,y)=>channel(x,y,2),open:(x,y)=>channel(x,y,3),
     free:(x,y)=>x<ox||y<oy||x>ox+W||y>oy+H?1:at(free,x,y),wild:(x,y)=>x<ox||y<oy||x>ox+W||y>oy+H?1:at(wild,x,y),road:(x,y)=>at(routeDistance,x,y),crop:sownBy(land?.crops,outer),
-    textures:[art.color,art.normal,maskTexture,laneTexture,floor]};
+    streamed:!!baked,sown:new Set((land?.crops??[]).map(r=>r.kind).filter(Boolean)),textures:[art.color,art.normal,maskTexture,laneTexture,floor]};
 }
 
 // Place, footing and the stacked photographs of every rebuilt ground.

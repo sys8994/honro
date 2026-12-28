@@ -4,8 +4,10 @@ import {startDss} from './dss-startup.mjs';
 const cteEditorTest=document.documentElement.hasAttribute('data-honro-editor-playtest');
 // Realtime combat experiment: the game's own title and battle on a page and a storage of its own.
 const realtime=document.documentElement.hasAttribute('data-honro-realtime');
+// The open world of act 1: the same battle on one map without chapters.
+const openworld=document.documentElement.hasAttribute('data-honro-openworld');
 const ui3b=!cteEditorTest;
-const storageKey=key=>cteEditorTest?`honro-cte-editor-test:${key}`:realtime?`honro-realtime:${key}`:key;
+const storageKey=key=>cteEditorTest?`honro-cte-editor-test:${key}`:openworld?`honro-openworld:${key}`:realtime?`honro-realtime:${key}`:key;
 const profileKey=storageKey('honro-topview-1-profile-v6');
 const previousProfileKey=storageKey('honro-topview-1-profile-v1');
 const canvasFonts=new Map();
@@ -24,7 +26,7 @@ function canvasFont(role,fallback,weight=500){
   }
   return canvasFonts.get(key);
 }
-globalThis.HonroTopview={campaign,cteEditorTest,realtime,cteCampaign:!cteEditorTest,world3d:true,ui3b,profileKey,previousProfileKey,storageKey,canvasFont};
+globalThis.HonroTopview={campaign,cteEditorTest,realtime,openworld,cteCampaign:!cteEditorTest,world3d:true,ui3b,profileKey,previousProfileKey,storageKey,canvasFont};
 let startup;
 try {
   if(!cteEditorTest&&!realtime&&(!location.pathname.endsWith('/')||location.search)){
@@ -47,6 +49,7 @@ try {
   if(startup)uiStyles.push('topview/style.css');
   uiStyles.push('topview/ui4.css','topview/armory.css');
   if(realtime)uiStyles.push('topview/realtime.css');
+  if(openworld)uiStyles.push('topview/openworld.css');
   const css=[...styles,...uiStyles].map(file=>new Promise((resolve,reject)=>{
     const link=document.createElement('link');link.rel='stylesheet';link.href=new URL(file,document.baseURI);
     if(startup)link.fetchPriority='low';

@@ -10,7 +10,7 @@ const phone=()=>typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').
 // `level` the water's height; `at`,`half` the ellipse it fills, map metres.
 // `hide(object,steep)` tells which children of the world and of its scenery stay out of
 // the picture; `steep` when the lens looks down into the water, and sees no banks in it.
-export function createMere({level,at,half}){
+export function createMere({level,at,half,asleep=false}){
   const target=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,format:THREE.RGBAFormat,generateMipmaps:false,depthBuffer:true});
   target.texture.name='REBIRTH mere';
   const lens=new THREE.PerspectiveCamera(),held=new Matrix4(),eye=new Vector3(),look=new Vector3(),plane=new Plane(),clip=new Vector4(),q=new Vector4(),size=new THREE.Vector2(),turn=new Quaternion();
@@ -32,6 +32,7 @@ export function createMere({level,at,half}){
     // Draws the other side of the water for this lens. While neither the lens nor
     // anything in the picture moves (`busy`), the last one will do.
     draw(renderer,world,camera,{hide,before,after,busy=true,time=0}={}){
+      if(asleep)return false;
       product.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(product);
       if(camera.position.y<level+.05||!frustum.intersectsSphere(sphere))return false;
       const moved=!held.equals(product);held.copy(product);

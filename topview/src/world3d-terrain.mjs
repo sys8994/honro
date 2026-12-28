@@ -317,7 +317,7 @@ function geometryFor(positions, key, fields, surfaceUVs, normals, art, indices, 
     geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
     geometry.setAttribute('caveRoughness',new THREE.Float32BufferAttribute(rough,1));
   }
-  if(indices)geometry.setIndex(indices);
+  if(indices)geometry.setIndex(ArrayBuffer.isView(indices)?new THREE.BufferAttribute(new Uint32Array(indices.buffer,indices.byteOffset,indices.length),1):indices);
   if (fields) geometry.setAttribute('terrainField',new THREE.Float32BufferAttribute(fields,4));
   if (normals) geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
   else if(key==='cliff'||key==='bank')toCreasedNormals(geometry,36*Math.PI/180);

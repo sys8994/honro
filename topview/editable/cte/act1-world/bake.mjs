@@ -24,7 +24,16 @@ const land=worldLand(),ground=createGround(packet,{},false,land);
 let finish=cteTerrainFinish(packet);told('땅의 결');
 finish={...finish,ground:through(ground.shape(finish.ground))};told('땅의 빛');
 through(ground.paint(finish));told('땅의 칠');
-const short=list=>Int16Array.from(list,v=>Math.round(Math.max(-1,Math.min(1,v))*32767));
+// A direction in two bytes: folded onto a square (octahedron).
+const short=n=>{
+  const out=new Uint8Array(n.length/3*2);
+  for(let i=0,k=0;i<n.length;i+=3,k+=2){
+    const s=Math.abs(n[i])+Math.abs(n[i+1])+Math.abs(n[i+2])||1;let u=n[i]/s,v=n[i+2]/s;
+    if(n[i+1]<0)[u,v]=[(1-Math.abs(v))*(u<0?-1:1),(1-Math.abs(u))*(v<0?-1:1)];
+    out[k]=Math.round((u+1)*127.5);out[k+1]=Math.round((v+1)*127.5);
+  }
+  return out;
+};
 const part=p=>({positions:p.positions,fields:p.fields,indices:Uint32Array.from(p.indices),normals:short(p.normals)});
 packet.finish={ground:part(finish.ground),steep:part(finish.steep),paint:finish.paint,textureWidth:finish.textureWidth,textureHeight:finish.textureHeight,
   ...(finish.bodyRock&&{bodyRock:finish.bodyRock})};
@@ -42,10 +51,12 @@ delete packet.surfaceEffects.waterBanks;delete packet.surfaceEffects.rockCreases
     fs.writeFileSync(at(`../../../data/openworld/${name}.webp`),await sharp(data,{raw:{width:w,height:h,channels:3}}).webp({quality,smartSubsample:true}).toBuffer());
   told('칠 그림 '+w+'×'+h);
 }
-packet.collision.index=packIndex(buildWorldCollision(packet,0,{prepareSweeps:false}));told('물리 색인');
+packet.collision.index=packIndex(buildWorldCollision(packet,0,{immutable:true,prepareSweeps:false}));packet.collision.index.origin=packet.cte.grid.origin;told('물리 색인');
 packet.elevationRevision='cte1-'+crypto.createHash('sha256').update(JSON.stringify(packet.collision.index.count)+packet.finish.ground.positions.length+Date.now()).digest('hex').slice(0,16);
 const bytes=encodeWorld(packet);told('묶음 '+(bytes.length/1e6).toFixed(1)+' MB');
 const small=zlib.gzipSync(bytes,{level:9});
-// Pages that serve only pictures and scripts still serve this one.
-fs.writeFileSync(at('../../../data/openworld/act1-world.bin'),small);
+const folder=at('../../../data/openworld/'),piece=15e6,parts=Math.ceil(small.length/piece);
+for(const name of fs.readdirSync(folder))if(/^act1-world\.\d+\.bin$/.test(name))fs.unlinkSync(new URL(name,folder));
+for(let i=0;i<parts;i++)fs.writeFileSync(new URL(`act1-world.${i}.bin`,folder),small.subarray(i*piece,(i+1)*piece));
+fs.writeFileSync(new URL('act1-world.json',folder),JSON.stringify({parts,bytes:small.length,revision:packet.elevationRevision})+'\n');
 told('내려받을 크기 '+(small.length/1e6).toFixed(1)+' MB');

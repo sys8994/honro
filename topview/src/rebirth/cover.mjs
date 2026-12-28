@@ -9,7 +9,7 @@ import {cropKinds,cropMaterial,cropPatch,isCrop} from './act1/crops.mjs';
 
 const {smoothstep,clamp,lerp}=THREE.MathUtils;
 export const far=52;
-const near=9,cell=6,herbs=26;
+const near=9,cell=6,herbs=26,keep=far+cell*3;
 
 async function slim(root,pictures){
   const sources=new Set();
@@ -59,7 +59,7 @@ export function* coverSteps(models,ground,packet,spatial,{spring}={}){
     for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++)for(const [sx,sy,r] of buckets.get((i+a)+','+(j+b))??[])if((x-sx)**2+(y-sy)**2<(r+pad)**2)return true;
     return false;
   };
-  let count=0;
+  let count=0,tile=null;
   function put(kind,x,y,size,yaw,h,tilt=.8){
     if(!kind||ground.sea&&h<ground.sea.top+.25&&!/^(reed|samphire|pebbles)/.test(kind))return;
     if(spring&&/^(leaves|needles|twigs|mushroom|stump|log|fernlet)/.test(kind)&&Math.hypot(x-spring.at[0],y-spring.at[1])<spring.radius)return;
@@ -68,7 +68,7 @@ export function* coverSteps(models,ground,packet,spatial,{spring}={}){
     q.setFromAxisAngle(up,yaw).premultiply(lean);
     // What the wind and the trees dropped lies on the soil; everything rooted stands in it.
     matrix.compose(at.set(x,h+(/^(leaves|needles|twigs)/.test(kind)?.006:/^pebbles/.test(kind)?-.016*size:-.012),y),q,scale.set(size,size*(.85+.3*((yaw*7.3)%1)),size));
-    const key=Math.floor(x/cell)+','+Math.floor(y/cell);
+    const key=tile??Math.floor(x/cell)+','+Math.floor(y/cell);
     let row=cells.get(key);
     if(!row)cells.set(key,row={rows:new Map(),sphere:new THREE.Sphere(new THREE.Vector3((Math.floor(x/cell)+.5)*cell,h,(Math.floor(y/cell)+.5)*cell),cell*.82),low:h,high:h});
     row.low=Math.min(row.low,h);row.high=Math.max(row.high,h);
@@ -77,25 +77,24 @@ export function* coverSteps(models,ground,packet,spatial,{spring}={}){
   }
   const spacing=.40,{still}=ground;
   const x0=ground.yard?Math.min(px0,ground.yard.x-16):px0-3,x1=px1+3,y0=py0-3,y1=ground.yard?Math.max(py1,82):py1+3;
-  for(let j=0;j*spacing<y1-y0;j++)for(let i=0;i*spacing<x1-x0;i++){
-    if(!(i&31))yield;
+  function grow(i,j){
     const r0=seeded(i,j,101),r1=seeded(i,j,102),r2=seeded(i,j,103),r3=seeded(i,j,104);
     const x=x0+(i+r0)*spacing,y=y0+(j+r1)*spacing;
     const field=x>px0-3&&y>py0-3&&x<px1+3&&y<py1+3;
     const road=ground.road(x,y),yard=!ground.yard?Infinity:Math.hypot(x-ground.yard.x,y-ground.yard.y);
-    if(!field&&road>10&&yard>15)continue;
+    if(!field&&road>10&&yard>15)return;
     // Nothing grows or lies in water one looks into for what stands above it.
-    if(still&&ground.height(x,y)<still.level+.03&&((x-still.at[0])/still.half[0])**2+((y-still.at[1])/still.half[1])**2<1.12)continue;
+    if(still&&ground.height(x,y)<still.level+.03&&((x-still.at[0])/still.half[0])**2+((y-still.at[1])/still.half[1])**2<1.12)return;
     const soil=ground.soil(x,y),stone=ground.stone(x,y),damp=ground.damp(x,y),open=ground.open(x,y);
     const clump=fbm(x*.33+4,y*.33-8,3,121),drift=fbm(x*.17-6,y*.17+2,3,131);
     ground.normalAt(x,y,n);
-    if(n.y<.5)continue;
+    if(n.y<.5)return;
     const steep=1-smoothstep(n.y,.56,.80);
-    if(blocked(x,y,.05))continue;
+    if(blocked(x,y,.05))return;
     let h=ground.height(x,y);
     if(field){
       const top=spatial.collision.sampleSupport(x,y);
-      if(top?.kind!=='ground')continue;
+      if(top?.kind!=='ground')return;
       if(ground.free(x,y)<=0)h=top.z;
     }
     // Sown ground carries its own rows and nothing else.
@@ -103,7 +102,7 @@ export function* coverSteps(models,ground,packet,spatial,{spring}={}){
     if(sown){
       const cx=x0+(i+.5)*spacing+(r0-.5)*.05,cy=y0+(j+.5)*spacing+(r1-.5)*.05;
       put(sown.kind+'_'+((r2*3)|0),cx,cy,(.90+.22*r3)*(sown.high??1),(r1-.5)*.35+(r2>.5?Math.PI:0),ground.height(cx,cy),.95);
-      continue;
+      return;
     }
     // The banks between two fields are kept mown.
     const mown=field&&ground.crop(x,y)?.poly!=null;
@@ -147,8 +146,8 @@ export function* coverSteps(models,ground,packet,spatial,{spring}={}){
   }
   // Nobody treads close to a boulder: growth stands taller there, and leaves,
   // moss and split stone gather in its lee.
-  for(const [k,p] of (packet.placements??[]).entries()){
-    if(!/^(rock_|schist|bedrock|erratic|washstones)/.test(p.asset))continue;
+  const boulders=[...(packet.placements??[]).entries()].filter(([,p])=>/^(rock_|schist|bedrock|erratic|washstones)/.test(p.asset));
+  function lee([k,p]){
     const wide=(p.radius??.5)*1.22,ring=Math.round(wide*6.283/.24);
     for(let i=0;i<ring;i++){
       const r0=seeded(i,k,141),r1=seeded(i,k,142),r2=seeded(i,k,143),a=(i+r0)/ring*6.283,d=wide+.02+.26*r1*r1,x=p.x+Math.cos(a)*d,y=p.y+Math.sin(a)*d;
@@ -161,10 +160,18 @@ export function* coverSteps(models,ground,packet,spatial,{spring}={}){
       else put(pick('pebbles',r2),x,y,.8+.6*r0,r1*6.283,h,1);
     }
   }
-  yield;
-  for(const row of cells.values()){
+  // One settled cell: its bounds, and its rows as they are copied to the card.
+  function settle(row){
     row.sphere.center.y=(row.low+row.high)/2;row.sphere.radius=Math.hypot(cell*.72,(row.high-row.low)/2+.4);
     for(const [k,v] of row.rows)row.rows.set(k,Float32Array.from(v));
+  }
+  // A land too wide to be planted at once is planted round whoever walks in it.
+  const streamed=!!ground.streamed;
+  if(!streamed){
+    for(let j=0;j*spacing<y1-y0;j++)for(let i=0;i*spacing<x1-x0;i++){if(!(i&31))yield;grow(i,j);}
+    for(const one of boulders)lee(one);
+    yield;
+    for(const row of cells.values())settle(row);
   }
   const leaves=new Map(),leafy=source=>{
     let own=leaves.get(source);
@@ -183,6 +190,7 @@ export function* coverSteps(models,ground,packet,spatial,{spring}={}){
     return own;
   };
   const totals=new Map();
+  if(streamed)for(const kind of [...kinds.filter(k=>/^(fernlet|forb|moss|pebbles|leaves|needles|twigs|mushroom|stump|log)/.test(k)),...blades.filter(k=>!isCrop(k.split('_')[0])||ground.sown?.has(k.split('_')[0]))])totals.set(kind,1e6);
   for(const row of cells.values())for(const [k,v] of row.rows)totals.set(k,(totals.get(k)??0)+v.length/16);
   const batches=new Map(),streams=[];
   for(const [kind,total] of totals)batches.set(kind,[0,1].map(level=>{
@@ -207,10 +215,39 @@ export function* coverSteps(models,ground,packet,spatial,{spring}={}){
   }));
   // Bind each cell to its two existing streams once. No string lookups
   // or Map iterator pairs in the camera's inner loop.
-  for(const row of cells.values()){
+  const bind=row=>{
     const runs=[];
-    for(const [kind,data] of row.rows)runs.push(batches.get(kind),data);
+    for(const [kind,data] of row.rows)if(batches.has(kind))runs.push(batches.get(kind),data);
     row.rows=runs;
+  };
+  for(const row of cells.values())bind(row);
+  const under=new Map();
+  if(streamed)for(const one of boulders){const k=Math.floor(one[1].x/cell)+','+Math.floor(one[1].y/cell);(under.get(k)??under.set(k,[]).get(k)).push(one);}
+  // Plants what has come near, nearest first, a few milliseconds at a time.
+  let planted=null,wanted=[];const bare=new Set();
+  function plant(eye,budget){
+    const ex=eye.x/cell,ey=eye.z/cell;
+    if(!planted||Math.hypot(planted[0]-ex,planted[1]-ey)>.7){
+      planted=[ex,ey];wanted=[];
+      const reach=Math.ceil((far+cell)/cell);
+      for(let b=-reach;b<=reach;b++)for(let a=-reach;a<=reach;a++){
+        const cx=Math.floor(ex)+a,cy=Math.floor(ey)+b,d=Math.hypot(cx+.5-ex,cy+.5-ey)*cell,key=cx+','+cy;
+        if(d<far+cell&&!cells.has(key)&&!bare.has(key))wanted.push([d,cx,cy,key]);
+      }
+      wanted.sort((a,b)=>b[0]-a[0]);
+      for(const [key,row] of cells)if(Math.hypot(row.sphere.center.x-eye.x,row.sphere.center.z-eye.z)>keep)cells.delete(key);
+      if(bare.size>4000)bare.clear();
+    }
+    const began=performance.now();let fresh=false;
+    while(wanted.length&&performance.now()-began<budget){
+      const [,cx,cy,key]=wanted.pop();tile=key;
+      for(let j=Math.ceil((cy*cell-y0)/spacing);j*spacing+y0<(cy+1)*cell;j++)for(let i=Math.ceil((cx*cell-x0)/spacing);i*spacing+x0<(cx+1)*cell;i++)if(i>=0&&j>=0)grow(i,j);
+      for(const one of under.get(key)??[])lee(one);
+      tile=null;const row=cells.get(key);
+      if(!row){bare.add(key);continue;}
+      row.sphere.center.set((cx+.5)*cell,0,(cy+.5)*cell);settle(row);bind(row);fresh=true;
+    }
+    return fresh;
   }
   const frustum=new THREE.Frustum(),view=new THREE.Matrix4(),last=new THREE.Matrix4();
   const seen=[],sphere=new THREE.Sphere();
@@ -221,7 +258,8 @@ export function* coverSteps(models,ground,packet,spatial,{spring}={}){
     // and the root transform's Y/X scale ratio <= 1.15. Include gusts
     // even while the camera stands still. Tread-deformed crops opt out.
     const gust=Math.max(1,Math.ceil(Math.abs(wind.rbWind.value.w)));
-    if(view.equals(last)&&gust<=windLimit)return;
+    const fresh=streamed&&plant(camera.position,planted?3:220);
+    if(view.equals(last)&&gust<=windLimit&&!fresh)return;
     windLimit=gust;
     last.copy(view);frustum.setFromProjectionMatrix(view);
     for(const stream of streams)stream.mesh.count=stream.reserved=0;

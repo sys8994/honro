@@ -42,7 +42,7 @@ import {beam} from './act2/beam.mjs';
 // practice packet. Do not infer an opening from the presence of a rest route.
 export const fields=new Map([
   ['act1-01-cte2','inn'],['act1-02-cte2','act1-02'],['act1-03-seonangnaru-v4','act1-03'],
-  ...[4,5,6,7,8,9,10].map(n=>'act1-'+String(n).padStart(2,'0')).map(id=>[id+'-cte3',id]),['practice-act1','day'],
+  ...[4,5,6,7,8,9,10].map(n=>'act1-'+String(n).padStart(2,'0')).map(id=>[id+'-cte3',id]),['practice-act1','day'],['act1-openworld','world'],
 ]);
 const enabled=()=>option('rebirth')!=='0';
 // Acts 2 and 3 keep each chapter's light in a file of its own (rebirth/act2/NN.mjs, act3/NN.mjs).
@@ -76,7 +76,7 @@ export async function openRebirth(packet){
   const chapter=chapterOf(packet.cte.mapId),profile=chapter?.profile??fields.get(packet.cte.mapId),opening=profile==='inn';
   const traits=chapter?{ring:true,woods:true,cover:true,leaves:true,clouds:true,...(chapter.traits.underground&&{ring:false,woods:false,cover:false,leaves:false,clouds:false}),...chapter.traits}:null;
   const ready=warmed??loadAssets(!traits||traits.woods||traits.cover||traits.flora);warmed=null;
-  const [[art,groundArt,coverModels,...sets],land,scene,made,inn,lantern,heroAssets,chapterAssets]=await Promise.all([ready,chapter?chapter.land?.():openLand(profile),openScene(profile),!opening&&(!chapter||traits?.village)&&loadKit(packet),
+  const [[art,groundArt,coverModels,...sets],land,scene,made,inn,lantern,heroAssets,chapterAssets]=await Promise.all([ready,chapter?chapter.land?.():packet.land??openLand(profile),openScene(profile),!opening&&(!chapter||traits?.village)&&loadKit(packet),
     opening&&loadModels('tavern/tavern_set.glb'),opening&&loadModels('tavern/lantern.glb'),opening&&loadHero(),chapter&&loadChapter(chapter,packet)]);
   if(lantern)sets.push(lantern);
   const pieces=opening?openHero(heroAssets,inn,sets):null,kit=made?openKit(made,sets):null;

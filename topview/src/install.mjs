@@ -35,7 +35,7 @@ Object.assign(product,{hasQuestPlan,questStartsDialogue,questArrival,questWitnes
 product.partyIdentity=partyIdentity;
 const editorTestRuntime=product.cteEditorTest?await import('./cte/editor-playtest.mjs'):null;
 const editorTestVersion=editorTestRuntime?.CTE_EDITOR_TEST;
-const realtime=product.realtime?await import('./realtime-play.mjs'):null;
+const realtime=product.openworld?await import('./openworld/play.mjs'):product.realtime?await import('./realtime-play.mjs'):null;
 // The same descriptions feed the field HUD and the party skill list.
 const skills=G.HONRO_CORE.SKILLS;
 // CTRL §9: pause after moving before the direct (현장형) view raises the aim (2026-12-16: 1.2→0.5 s).
@@ -180,6 +180,10 @@ const practiceVersion='practice';
 function campaignPacket(id,hint=false){
   const prepared=loaded.get(fieldKey(id,campaign.entry(id).campaign));
   if(prepared)return Promise.resolve(prepared.packet);
+  if(product.openworld){
+    if(!campaignPackets.has(id))campaignPackets.set(id,realtime.worldPacket(product).catch(error=>{campaignPackets.delete(id);throw error;}));
+    return campaignPackets.get(id);
+  }
   const path=cteCampaignPacketPath(id);
   let row=campaignPackets.get(id);
   if(!row){
