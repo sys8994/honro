@@ -29,6 +29,7 @@ const stub=(t,u,v,e,x,y)=>{const lean=t*(.86+.26*v-.12*u),q=lean/1.15+(fbm(x*.3,
   return Math.max(body,lerp(t*.46+(fbm(x*.5,y*.5,2,95)-.5)*1.2,-4,smooth(Math.hypot(u+.95,v+.5)-.62+(fbm(x*.4,y*.4,2,97)-.5)*.5,-.1,.45)));};
 /** The road under the tower, and what lies below it. */
 const LEDGE=[[172,85.4,22.6],[160,90,25.4],[149,96.6,30],[139,104,34.6],[130,108.6,38.4],[121,108.6,41.6],[113,103,44]],BAY=[140.8,107.2,34.4,2.7];
+const STRAND=[[52,131.4,1.5],[59,127.6,1.8],[66,125.4,2.1],[74,124,2.2],[82,124.6,1.9],[89.6,125.4,1.9]];
 const SPILL=[[160,79.4,30.85,1.1,1],[160.2,82.2,30.85,.8,1],[160.6,84.3,24.7,1.3,1.1],[160.8,86.2,24.7,1.2,1]];
 /** Its face between the road and the stair from the sea: how far each part stands out (+) or is eaten back (-): [x, half width, how much]. */
 const FACE=[[160.6,4.4,.30],[153.6,1.7,-.34],[147,4.6,.20],[136.6,2.9,.34],[131.6,1.5,-.26]];
@@ -47,7 +48,7 @@ const squared=([x,y,z],[a,b,h],yaw=0,tip=0)=>{const w=yaw*Math.PI/180,c=Math.cos
 const flights=(k,id,line,a,b,gone=[],wide=.94)=>k.lay(()=>{const run=curve(line,.2),rows=[];let m=0;run.forEach((p,i)=>rows.push([p[0],p[1],m+=i?Math.hypot(p[0]-run[i-1][0],p[1]-run[i-1][1]):0]));const at=v=>rows.find(q=>q[2]>=v)??rows.at(-1);
   for(let v=a,i=0,was;v+2.4<b;i++){let p=at(v),q=at(v+2.28);const turn=()=>Math.atan2(q[1]-p[1],q[0]-p[0]),bend=was===undefined?0:Math.abs(turn()-was);if(bend>.03){v+=2*Math.min(bend,1);p=at(v);q=at(v+2.28);}was=turn();const f=k.ground(p[0],p[1]),g=k.ground(q[0],q[1]),[lo,hi,zl,zh]=f<g?[p,q,f,g]:[q,p,g,f],rise=zh-zl;v+=2.3+(i%3===2?.8:.16);
     if(gone.includes(i)||rise<.5)continue;
-    k.prop(id+'-'+i,'land-field-steps-low',[(lo[0]+hi[0])/2,(lo[1]+hi[1])/2],{face:[lo[0]*2-hi[0],lo[1]*2-hi[1]],axes:[+(wide+.12*hash(i,1,a+7)).toFixed(2),+(rise/1.2).toFixed(2),1],pad:false,airborne:true,floor:true,z:+(zl+.03).toFixed(2)});}});
+    k.prop(id+'-'+i,'land-field-steps-low',[(lo[0]+hi[0])/2,(lo[1]+hi[1])/2],{face:[lo[0]*2-hi[0],lo[1]*2-hi[1]],axes:[+(wide+.12*hash(i,1,a+7)).toFixed(2),+(rise/1.2).toFixed(2),1],pad:false,airborne:true,floor:true,z:+(zl-rise/6+.06).toFixed(2)});}});
 export function site(k,o={}){
   k.sea({levels:{low:0},open:[180,152]});
   k.mass([[0,0,41],[0,60,42],[0,110,42],[90,-6,43],[140,0,41],[180,0,33],[180,40,30],[180,76,25.6],[180,110,20],[90,40,45],[90,112,42.6],[58,100,43.4],[40,90,42],[90,150,40],[130,112,37],[40,150,40]]);
@@ -83,14 +84,17 @@ export function site(k,o={}){
     return z;
   });
   k.field(((f=clefts({yaw:72,gap:9,half:.9,deep:2.3,cross:.35,seed:5,floor:-1.4,where:(x,y,z)=>smooth(z,.2,.8)*(1-smooth(z,2.8,3.6))*smooth(y,96,104)}))=>(z,{nx,ny,X,Y,way})=>{for(let j=0,q=0;j<ny;j++)for(let i=0;i<nx;i++,q++)z[q]=f(X(i),Y(j),z[q],{way:way[q]});})());
+  // What stands under the look-out does not reach over the way along the foot: from there one looks up the whole face.
+  k.field(((foot)=>(z,{nx,ny,X,Y})=>{for(let j=0,q=0;j<ny;j++)for(let i=0;i<nx;i++,q++){const x=X(i),y=Y(j);if(x<56||x>79.5||y<120||y>133)continue;const n=nearest(foot,x,y),s=y>n.row[1]?n.d:-n.d,low=2.3+(fbm(x*.3,y*.3,2,321)-.4)*2.4;
+    if(z[q]>low)z[q]=lerp(z[q],low,smooth(s,-3,-1.2)*smooth(x,56,58.6)*(1-smooth(x,77,79.4)));}})(curve(STRAND,.8)));
   // Below the road: a few great buttresses of unequal width, a gully that goes the whole way down, and two beds that carry turf.
-  k.field(((up,low)=>(z,{nx,ny,X,Y,way})=>{for(let j=0,q=0;j<ny;j++)for(let i=0;i<nx;i++,q++){const x=X(i),y=Y(j);if(x<125||x>171||y<87||y>121||way[q]<=0)continue;
+  k.field(((up,low)=>(z,{nx,ny,X,Y,way})=>{for(let j=0,q=0;j<ny;j++)for(let i=0;i<nx;i++,q++){const x=X(i),y=Y(j);if(x<125||x>171||y<87||y>121)continue;
     const a=nearest(up,x,y),b=nearest(low,x,y);if(y<a.row[1]||y>b.row[1]||a.d>16||b.d>16)continue;
-    const du=Math.max(0,Math.min(a.d-2.5,Math.hypot(x-BAY[0],y-BAY[1])-BAY[3])),dl=Math.max(0,b.d-1.9);let v=du/(du+dl+.01);
+    const du=Math.max(0,Math.min(a.d-2.5,Math.hypot(x-BAY[0],y-BAY[1])-BAY[3])),dl=Math.max(0,b.d-1.9);const lip=.55*Math.min(du,1.7);let v=Math.max(0,du-1.4)/(Math.max(0,du-1.4)+dl+.01);
     for(const [c,w,o] of FACE)v-=o*Math.exp(-(((x-c-(y-104)*.25)/w)**2))*smooth(v,0,.25)*(1-smooth(v,.7,1));
     v+=(noise(a.m*.11,3,311)-.5)*.16*smooth(v,.05,.3)*(1-smooth(v,.8,1))+(fbm(x*.2,y*.2,2,313)-.5)*.07;
     const s1=.34+.18*noise(a.m*.07,9,315),e=.48+.16*(noise(a.m*.09,5,317)-.5),p=s1*smooth(v,-.04,e-.08)+.1*smooth(v,e-.1,e+.12)+(.9-s1)*smooth(v,e+.04,1.04);
-    z[q]=lerp(z[q],lerp(a.row[2]-.1,b.row[2],p)+(fbm(x*.3,y*.3,2,319)-.5)*.9*smooth(v,.1,.3)*(1-smooth(v,.85,1)),smooth(way[q],0,1.6)*smooth(x,125,130)*(1-smooth(x,166,171)));}
+    z[q]=lerp(z[q],lerp(a.row[2]-.1-lip,b.row[2]+.7*Math.min(dl,1.6),p)+(fbm(x*.3,y*.3,2,319)-.5)*.9*smooth(v,.1,.3)*(1-smooth(v,.85,1)),smooth(x,125,130)*(1-smooth(x,166,171)));}
   })(curve(LEDGE,.8),curve([[117,122,2],[126,120,2.6],...cut['sea-stair']],.8)));
   // Out of sight under the tide the bottom is one level floor.
   k.touch((x,y,z)=>z<-1.5?lerp(z,-3.4,smooth(z,-1.5,-2.4)):z);
@@ -98,8 +102,8 @@ export function site(k,o={}){
   k.touch((x,y,z)=>x>161&&y>59&&y<61.4?Math.min(z,34.8-(y-59)*.55):x>164&&x<167&&y>31.4&&y<33?Math.min(z,38.4-(y-31)*.3):x>148.2&&x<151&&y>61&&y<63.1?Math.min(z,36.4-(y-60.8)*.5):z);
   // Nor does the pool under the spill lift the road that goes by it.
   k.touch(((road,graves,run)=>(x,y,z)=>{if(x<152||x>177||y<76||y>97||nearest(run,x,y).d<2.1)return z;const a=nearest(road,x,y),b=nearest(graves,x,y);
-    if(a.d<3)return Math.min(z,a.row[2]);if(b.d<2)return Math.min(z,b.row[2]);if(Math.hypot(x-174,y-84.6)<5)return Math.min(z,22.7);
-    return x>165&&y>79&&y<92?Math.min(z,lerp(a.row[2],31,smooth(a.d,3.2,7)*(1-smooth(x,166,169.6)))):z;})(curve(LEDGE,.8),curve([[168.4,64,31.2],[169.6,73,27.4],[171,81,23.6],[172.6,84.6,22.7]],.8),curve(SPILL,.6)));
+    if(a.d<3)return Math.min(z,a.row[2]);if(b.d<2)return Math.min(z,b.row[2]);if(Math.hypot(x-174.4,y-85)<4)return Math.min(z,22.7);
+    return x>165&&y>79&&y<92?Math.min(z,lerp(a.row[2],31,smooth(a.d,3.2,7)*(1-smooth(x,166,169.6)))):z;})(curve(LEDGE,.8),curve([[168.4,64,31.2],[169.6,73,27.2],[171,81,22.9],[172.6,84.6,22.6]],.8),curve(SPILL,.6)));
   // The road along the face of the cliff, half cut, half built; and the stair of the keepers, down to the boats.
   k.trail('ledge',LEDGE,{half:2.1,shoulder:.9,paved:true}).shelf('camp',[174,84.6,22.6],{r:4.6,lip:3});
   // Where the road turns out over the surf; and where the wall stands back and the pool of the quarry comes over its lip.
@@ -121,12 +125,12 @@ export function site(k,o={}){
   k.trail('north',[[37.4,21,45.9],[40,16.2,45.3],[45,12,44.7],[52,10.8,44.3],[60,12.6,44.1],[68,14.4,44.4],[76,12.2,45],[83,9.8,45.2],[91,10.6,44.5],[98,13.6,43.9],[106,14.2,43.9],[113,11.6,44.5],[121,11,44.4],[130,15,43.2],[138,21,42.4],[146,25,41.9]],{half:1.15,shoulder:1.4});
   // East: the spring, the water that runs from it through the quarry, and the empty graves.
   k.trail('spring-way',[[143,66,42.4],[142.4,58,42.4],[143.6,48,42.2],[145.4,38,41.9],[146.6,31,41.8],[146,25,41.9]],{half:1.2,shoulder:2});
-  k.trail('grave-way',[[146,25,41.9],[151,19.6,42],[158,19.4,41.8],[163.4,24.6,40.2],[165.8,32,38],[167,42,35.8],[167.4,54,34.4],[168.4,64,31.2],[169.6,73,27.4],[171,81,23.6]],{half:1.15,shoulder:2}).shelf('graves',[166.6,51,34.8],{shape:[{line:[[167.6,45.6,5],[167.8,54,5]]}],lip:2.2});
+  k.trail('grave-way',[[146,25,41.9],[151,19.6,42],[158,19.4,41.8],[163.4,24.6,40.2],[165.8,32,38],[167,42,35.8],[167.4,54,34.4],[168.4,64,31.2],[169.6,73,27.2],[171,81,22.9]],{half:1.15,shoulder:2}).shelf('graves',[166.6,51,34.8],{shape:[{line:[[167.6,45.6,5],[167.8,54,5]]}],lip:2.2});
   k.trail('quarry-way',[[151.2,92.4,29.4],[150.4,88,30.4],[150.6,82,31.3]],{half:1.4,shoulder:1.2}).shelf('quarry',[151.4,76.6,31.4],{shape:[{polygon:[[146.6,71.6],[155,70],[155.4,82],[148,83]]}],soft:2,lip:.9});
   k.trail('quarry-up',[[149.6,73.4,31.4],[149.8,71,31.6],[149.8,65,34.4],[149.4,59,37.2],[148.4,53,40],[145.4,48.4,42.1]],{half:1.1,shoulder:.8,free:true});
   k.beck('spring',SPRING).pond('quarry-pond',{shape:[{line:[[158.8,67.6,3],[159.6,77.4,3.2]]}],level:30.85,depth:1.4,shore:1.6});
   // Round the foot: from the boats to the slot and on, to come up again at the start of the road.
-  k.trail('strand',[[52,131.4,1.5],[59,127.6,1.8],[66,125.4,2.1],[74,124,2.2],[82,124.6,1.9],[89.6,125.4,1.9]],{half:1.25,shoulder:1.8,free:true});
+  k.trail('strand',STRAND,{half:1.25,shoulder:1.8,free:true});
   k.trail('slip',[[89.2,124.6,1.9],[90.2,118,1.9],[90.8,113.4,2]],{half:1.3,shoulder:.8,paved:true,free:true}).shelf('slip-foot',[89.4,123,1.9],{r:2.7,lip:1.6,free:true}).shelf('slip-head',[91.6,110.4,2],{r:2.3,lip:1,free:true});
   k.bridge('slip-bridge',[92,125.6,1.9],[100.6,126,1.9],{style:'timber'});
   k.trail('strand-e',[[102,126,1.9],[109,124,2.2],[117,122,2],[126,120,2.6],[134,117.4,3.6]],{half:1.25,shoulder:1.8,free:true}).trail('sea-stair',cut['sea-stair'],{half:1.3,shoulder:.8,paved:true,free:true});
@@ -142,7 +146,7 @@ export function site(k,o={}){
   k.rock((h,{clear})=>{const at=(x,y,size,yaw,tip,up=0)=>y<86||clear(x,y,size[0]/2+.2)?squared([x,y,h(x,y)+up],size,yaw,tip):console.log('돌 자리 없음',x,y),rock=(x,y,r,seed,up)=>blockOf(x,y,up??h(x,y),r,seed,{tall:1});
     return [skin('quarried',[
       at(152.8,74,[2.3,1.3,1.1],8),at(152.4,77.6,[2.3,1.3,1.1],4),at(152.6,77.5,[2.2,1.2,1],10,.02,1.08),at(148.2,81.6,[2.2,1.2,1.1],80),at(152.8,82.4,[2,1.2,1],-20,.06),at(148.4,76.4,[1.6,1.1,.9],85),at(152.4,70.6,[3.4,1.8,1.5],2),
-      at(92.7,109.2,[1.5,1.1,.9],20),at(112.6,119.8,[2.2,1.3,1],35,.12,-.1),at(128,124.2,[2.2,1.3,1.1],-20,-.16,-.1),at(157.4,106,[2,1.2,1],50,.08),at(155.4,88.2,[2.4,1.3,1.1],-26,.03),at(146.6,100.6,[1.9,1,.62],-35,.04)].filter(Boolean)),
+      at(92.7,109.2,[1.5,1.1,.9],20),at(112.6,119.8,[2.2,1.3,1],35,.12,-.1),at(128,124.2,[2.2,1.3,1.1],-20,-.16,-.1)].filter(Boolean)),
       // Where the joint goes on into the hill the rock has come down, and one piece never reached the bottom.
       skin('slot-fall',[rock(93.2,106.4,2.3,11),rock(95.8,106.8,1.9,12),rock(94.6,108.6,1.4,13),rock(92.8,105.4,1.7,14,3.6),rock(95.4,105.6,1.5,15,3.2),rock(94.2,111.4,.9,17),rock(94,112.8,4.1,21,21.5),rock(94.6,117.4,3.7,23,31)])];});
   // One rock at three ages: the cliff, the hole the sea has made in it, and what is left when the roof has gone.
@@ -157,7 +161,7 @@ export function site(k,o={}){
   const stand=(id,rows)=>rows.forEach(([asset,x,y,o={}],i)=>k.prop(id+'-'+i,asset,[x,y],{yaw:(i*53)%360,...o}));
   stand('lamp',[['act4-court-lamp',99.4,97.6],['act4-court-lamp',85.2,91.4],['act4-court-lamp',97.6,88.4],['act4-court-lamp',117.6,106.4]]);
   flights(k,'west-step',cut['west-stair'],37,60,[4]);flights(k,'west-step-b',cut['west-stair'],22,34,[1]);flights(k,'keep-step',cut.keepers,41,52,[2],1.1);flights(k,'keep-step-b',cut.keepers,60,79,[4],1.1);flights(k,'sea-step',cut['sea-stair'],1,28,[3,7]);
-  lay('bay',[['act2-cliff-pine-b',137.2,109.2,{yaw:200,scale:1.5}],['act2-cairn',138.8,107.2],['act2-sent-lamp-out',141.6,109],['act4-tablets-low',143.4,108,{yaw:-130}]]);
+  lay('bay',[['act2-cliff-pine-b',138,111,{yaw:200,scale:1.5}],['act2-cairn',138.8,107.2],['act2-sent-lamp-out',141.6,109],['act4-tablets-low',143.4,108,{yaw:-130}]]);
   lay('quarry-mouth',[['act2-lantern-post',149.4,90.4,{yaw:200}],['act2-failed-pins',152.6,92,{yaw:-26}]]);
   lay('wayside',[['act2-small-buddhas-rough',164.4,84.4,{yaw:-14}],['act2-sent-lamp',163,84.8],['act2-irises',158.8,86.2,{yaw:40}],['spirit_cairn',165.6,86.4]]);
   stand('stupa',[['act4-stupa-a',43.4,57.4],['act4-stupa-b',45.4,54.6],['act4-stupa-a',49,56.4],['act4-stupa-c',43,60.4],['act4-stupa-b',50.6,61],['act4-stupa-a',42.6,65.2],['act4-stupa-b',45.6,69.4],['act4-stupa-c',50.6,69.8],['act4-stupa-a',56.4,84.6],['act4-stupa-b',58.4,81.4],['act4-stupa-b',120.4,99.6]]);

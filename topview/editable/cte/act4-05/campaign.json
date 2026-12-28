@@ -177,7 +177,7 @@
   "trace-spring": {
    "xy": [95.2, 43],
    "surfaceId": "ground",
-   "heightRange": [5.27, 6.07]
+   "heightRange": [5.29, 6.09]
   },
   "trace-hide": {
    "xy": [65, 43],
@@ -207,7 +207,7 @@
   "trace-west": {
    "xy": [14, 79.8],
    "surfaceId": "ground",
-   "heightRange": [10.19, 10.99]
+   "heightRange": [10.18, 10.98]
   },
   "trace-mounds": {
    "xy": [133.6, 78.2],

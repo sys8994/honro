@@ -88,14 +88,14 @@ k.touch((x,y,z,q)=>{if(x<60||x>91||y<56||y>84||z>3.4||z<1)return z;const w=smoot
 k.touch((x,y,z,q)=>{const w=smooth(x,57,60)*(1-smooth(x,78,81))*smooth(y,79,82)*(1-smooth(y,91,94));if(w<=0||z>9)return z;const h=hexed(x,y,2.7),t=smooth(q.way,.1,1.1);return lerp(z,Math.round((z+(hash(h[0],h[1],77)-.5)*1.5)/.7)*.7,w*t*off(x,y));});
 // Far side: one bed, tilted, broken across; the wet lies under the break. The climb: the same beds seen from their ends.
 const brink=[[123.4,49.6,0,0],[126.2,52.8,0,0],[127.2,55.8,0,0],[126.2,58.4,0,0],[127.4,61,0,0]];
-k.touch((x,y,z,q)=>{if(x<113||x>136||y<49||y>62||z>7)return z;const [e]=line(brink,x,y),v=y<55.8?(x-123.4)*.82-(y-49.6)*.5:x-126.8-(y-58)*.2,s=Math.sign(v)*e,w=smooth(x,115,118)*(1-smooth(x,131,135))*smooth(y,49.6,52)*(1-smooth(y,57.6+(x<126?3:0),60+(x<126?2:0))),k0=lerp(1.35,.35,smooth(q.way,-.5,.9)),keep=1-smooth(Math.abs(z-4.2),1.6,2.8);
+k.touch((x,y,z,q)=>{if(x<113||x>136||y<49||y>62||z>7)return z;const [e]=line(brink,x,y),v=y<55.8?(x-123.4)*.82-(y-49.6)*.5:x-126.8-(y-58)*.2,s=Math.sign(v)*e,w=smooth(x,115,118)*(1-smooth(x,131,135))*smooth(y,49.6,52)*(1-smooth(y,57.6+(x<126?3:0),60+(x<126?2:0))),k0=lerp(2.7,.35,smooth(q.way,.1,1.4)),keep=1-smooth(Math.abs(z-4.2),1.6,2.8);
   return lerp(z,lerp(4.42+.34*smooth(s,-9,-.5),3.5-.075*Math.max(0,s)-.22*(1-smooth(s,.6,3)),smooth(s,-k0,k0)),w*keep*off(x,y));});
 k.touch((x,y,z,q)=>{const w=smooth(x,26,29)*(1-smooth(x,56,60))*smooth(y,43,45.4)*(1-smooth(y,59,62));if(w<=0||q.way<.3||z>12)return z;const g=(z+x*.05+(ridged(x*.09,y*.09,2,19)-.5)*1.1)/.85;return lerp(z,(Math.floor(g)+smooth(g-Math.floor(g),.72,.97))*.85-x*.05,w*smooth(q.way,.3,1.1)*off(x,y));});
 // The flow stands free of the wall where the long way passes it.
 k.touch((x,y,z,q)=>{const w=smooth(x,57.6,59.4)*(1-smooth(x,68.6,70.4))*smooth(y,40.6,41.6)*(1-smooth(y,44,45));return w>0&&z>9.9?lerp(z,9.9,w):z;});
 // A gutter the tide still comes up: over the room from the landing water to the deep hole, a long step wide.
-const gutter=[[48.4,83.4,-.7,.9],[50.4,87.4,-.36,.6],[49.2,90.4,-.34,.5],[52.2,93.4,-.34,.55],[52.2,97.4,-.36,.6],[50.6,101,-.7,1.1]];
-k.touch((x,y,z,q)=>{const [d,b]=line(gutter,x,y),wide=lerp(4.4,1.8,smooth(q.way,-.4,2));return d<wide&&z<4?Math.min(z,lerp(z,lerp(b,Math.max(z,1.3),Math.max(0,d)/wide),off(x,y))):z;});
+const gutter=[[48.4,83.4,-.7,.9],[50.6,87.4,-.36,.5],[50.8,90.4,-.34,.3],[52.8,93.4,-.34,.5],[52.2,97.4,-.36,.6],[50.6,101,-.7,1.1]];
+k.touch((x,y,z,q)=>{const [d,b]=line(gutter,x,y),wide=lerp(5.2,1.8,smooth(q.way,.2,2.4));return d<wide&&z<4?Math.min(z,lerp(z,lerp(Math.max(b,-.08-.6*smooth(q.way,.1,1.3)),Math.max(z,1.3),Math.max(0,d)/wide),off(x,y))):z;});
 // The shell heap: what was eaten here, for longer than anyone has counted.
 k.touch((x,y,z)=>{const d=Math.hypot((x-33.4)*.8,y-32.6)+(fbm(x*.5,y*.5,2,5)-.5)*.8;return z+1.7*(1-smooth(d,.2,2.7))*off(x,y);});
 // Basalt under the hall and the perch is laid in close joints; the rest is bedded stone.

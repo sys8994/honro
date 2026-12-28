@@ -132,17 +132,21 @@ for(const [i,[x,y,r]] of [[93,73.9,.74],[91.4,73.2,.78],[89.8,72.3,.72],[92.2,95
 let bows=0;const bow=(x,y,to,scale=1)=>rooted('bow-'+bows++,bows%3===1?'act4-bamboo-bow-b':'act4-bamboo-bow-a',[x,y],{face:to,scale});
 for(const [x,y,tx,ty,s] of [[44.6,56.2,41.4,55.6,.95],[38.2,55.4,41.2,54.6,.9],[36.6,52.6,39.4,51.2,.95],[36.6,45.8,36,49,1],[32.6,43.6,32.4,47,1.05],[28.4,42.6,28,46,.95],
   [154.2,55.6,151,55.6,1],[145.4,60,148.6,60.8,1],[151.8,62.6,148.8,62,.95],[154,67,151,67.6,1.05],[148.2,69.6,151.4,70,.95],[156,73.4,152.6,74,.9],[60,43.4,63,42,.85],[66.8,39.4,64,41.6,.85],[151.4,78.8,149,81.6,.95],[143.4,83.4,146,80.6,.9],[24.4,42.8,24,46,1]])bow(x,y,[tx,ty],s);
-for(const [i,[x,y,yaw,s]] of [[118.4,101.6,-32,1],[122.6,107.4,-46,1.1],[127.6,107.8,-24,1],[131.8,105.8,-38,.95],[123,100.8,-20,.8],[111.8,107.8,-18,.8],[133.4,100.6,-34,.85],[134.6,75,196,.8],[63,46.6,28,.8],[86,80.4,-60,.95],[108.4,105,-25,.85],[102.6,103.4,24,.7],[118.8,76.2,10,.6],[57.4,72.6,16,.9]].entries())rooted('lodged-'+i,'act4-bamboo-lodged',[x,y],{yaw,scale:s,r:.3});
+for(const [i,[x,y,yaw,s]] of [[118.4,101.6,-32,1],[122.6,107.4,-46,1.1],[127.6,107.8,-24,1],[131.8,105.8,-38,.95],[123,100.8,-20,.8],[111.8,107.8,-18,.8],[133.4,100.6,-34,.85],[134.6,75,196,.8],[63,46.6,28,.8],[86,80.4,-60,.95],[108.4,105,-25,.85],[102.6,103.4,24,.7],[118.8,76.2,10,.6],[77.4,65.4,14,.75],[57.4,72.6,16,.9]].entries())rooted('lodged-'+i,'act4-bamboo-lodged',[x,y],{yaw,scale:s,r:.3});
+for(const [i,[x,y,kind,s]] of [[74,53.4,'a',1],[76.4,52.8,'c',.95],[79,53,'tall',1],[75.4,50.6,'tall',1.05],[78,50.6,'c',1],[80.8,50.8,'a',.95],[71.8,54.6,'b',1],[13.6,60.8,'c',1.05],[16.2,60.2,'c',1.1],[18.9,60.4,'a',1.05],[14.8,58,'a',1],[17.4,57.9,'c',.95]].entries())rooted('dark-'+i,'act4-bamboo-'+kind,[x,y],{yaw:i*77,scale:s});
 const canes=[];
 const grove=(id,at,kind='a',scale=1)=>{canes.push(id);rooted(id,'act4-bamboo-'+kind,at,{yaw:canes.length*67%360,scale});};
 // Groves that stand between the clearings and stop a shot: sixteen of them, and each can be felled.
-[[113.2,64,'c'],[134.6,71.4,'a'],[119,74,'a'],[110.4,70.6,'c'],[105.6,63.2,'a'],[81.4,59.6,'c'],[65.8,59.1,'tall'],[64,60.6,'tall'],[66.2,61.3,'tall'],[58.4,59.6,'c'],[45.6,67.2,'a'],[46,60.2,'c'],[37.8,61.2,'tall'],[33.4,61.2,'c'],[32.6,69.6,'a'],[66.4,55.2,'a']].forEach(([x,y,kind],i)=>grove('cane-'+i,[x,y],kind,.95+i%3*.08));
+[[113.2,64,'c'],[134.6,71.4,'a'],[113.6,71.8,'a'],[110.4,70.6,'c'],[105.6,63.2,'a'],[81.4,59.6,'c'],[65.8,59.1,'tall'],[64,60.6,'tall'],[66.2,61.3,'tall'],[58.4,59.6,'c'],[45.6,67.2,'a'],[46,60.2,'c'],[37.8,61.2,'tall'],[33.4,61.2,'c'],[33.4,69,'tall'],[66.4,55.2,'a']].forEach(([x,y,kind],i)=>grove('cane-'+i,[x,y],kind,.95+i%3*.08));
 rooted('ruin-cane','act4-bamboo-b',[117.4,87.9],{yaw:40,scale:.9,part:'ruin-house'});k.prop('new-cane','act4-bamboo-b',[74,96.4],{yaw:10,scale:.62});
-rooted('knot-a','act4-knot-mark',[146.6,81.9],{yaw:20,r:.3});k.prop('knot-b','act4-knot-mark',[40.2,58.2],{yaw:-30}).prop('knot-c','act4-knot-mark',[24.6,43],{yaw:10});
+rooted('knot-a','act4-knot-mark',[146.6,81.9],{yaw:20,r:.3});k.prop('knot-b','act4-knot-mark',[40.2,58.2],{yaw:-30}).prop('knot-c','act4-knot-mark',[26,49],{yaw:10});
 
 // Half the first clearing was cut the last autumn anyone came. The stools are still sharp.
-for(const [i,[x,y,s]] of [[131.8,75.4,1.05],[132.6,73.4,.75],[130.4,77.6,.9],[121.6,73.4,.9],[122.6,70.2,.8],[120.6,68.6,.85],[119,65.2,.9],[130,66.4,1],[118.8,72.6,.9],[129.2,76.4,.9],[133.2,69.6,.95],[131.6,68.2,1.1],[128.6,67,.9],[123.4,74,1.1],[121,76,.95],[122.4,68.2,1.05],[120,66.6,.9],[117,72.4,.85],[124.2,77,.8],[127.4,74.4,.8]].entries())rooted('stool-'+i,'act4-bamboo-cut',[x,y],{yaw:i*71,scale:s,r:.5});
-for(const [i,[x,y,s]] of [[122.8,65.4,1],[125.9,65.2,.92],[135.4,67.6,.95],[120.6,73.8,.9],[17.6,43.6,.95],[17.2,51.6,1.05],[22.6,51.4,.95],[20,52.8,1]].entries())rooted('left-'+i,'act4-bamboo-tall',[x,y],{yaw:i*97,scale:s});
+for(const [i,[x,y,s]] of [[131.8,75.4,1.05],[132.6,73.4,.75],[121.6,73.4,.9],[122.6,70.2,.8],[120.6,68.6,.85],[119,65.2,.9],[130,66.4,1],[118.8,72.6,.9],[129.2,76.4,.9],[133.2,69.6,.95],[131.6,68.2,1.1],[128.6,67,.9],[123.4,74,1.1],[121,76,.95],[122.4,68.2,1.05],[120,66.6,.9],[117,72.4,.85],[124.2,77,.8],[127.4,74.4,.8]].entries())rooted('stool-'+i,'act4-bamboo-cut',[x,y],{yaw:i*71,scale:s,r:.5});
+for(const [i,[x,y,s]] of [[122.8,65.4,1],[125.9,65.2,.92],[135.4,67.6,.95],[120.6,73.8,.9],[17.6,43.6,.95],[17.2,51.6,1.05],[22.6,51.4,.95]].entries())rooted('left-'+i,'act4-bamboo-tall',[x,y],{yaw:i*97,scale:s});
+
+// The step between the two plots, where its stones still hold.
+k.lay(k=>{for(const [i,[x,y,yaw,w]] of [[123.9,65.6,-68,.8],[124.9,68.4,-62,.7],[125.9,75.4,-74,.8],[126.9,78,-66,.6]].entries())k.prop('baulk-'+i,'land-field-dyke'+(i%2?'':'-b'),[x,y],{yaw,axes:[w,1,1],pad:false,airborne:true,floor:true,part:'canes',z:+(8.02-(i%2)*.12).toFixed(2)});});
 
 // Granite that stayed when the rest rotted, moss to the shoulders.
 k.corestones('cores',{rows:[[61,39.4,1.7],[63.6,38.6,2.1,{split:true,yaw:80}],[67.2,39.6,1.5],[59.2,41.4,1],[88,82.4,1.5],[95.4,84.6,1.3],[88.6,86.6,1.2],[86.4,41,1.4],[87.4,48,1.2],[98.8,55.4,1.1],[98.2,72.4,1.4],[87.4,64.8,1.2],[116,46.4,1.8],[119.4,49.4,1.1],[143.6,48.8,1.8,{long:1.5}],[140.6,51,1.2],[70.6,36.4,1.3],[79.6,36.2,1.7],[77.6,35.4,1.2],[22,41.4,1.7],[30.6,40.6,1.3],[66.4,104.8,1.4],[80,88.6,1.2],[106.4,96.6,1.6,{split:true,long:1.7,yaw:15}],[104.4,98.4,.6],[108,98.6,.7],[119.2,62,.9],[132.2,59,1.2],[67.4,51.6,.9],[30,73,1.1],[63,58.6,.6],[67.7,59.4,.7],[36.9,63.8,.45],[35.9,66.2,.55],[37.6,64.5,.3],[36.5,62.9,.35],[109,106.4,1.2],[137.6,98.6,1.3],[24,96.4,1.5],[20,104,1.1]]});
@@ -151,19 +155,19 @@ k.corestones('neodeol',{box:[70,24,88,42],where:(x,y)=>smooth(6-Math.abs(x-79-(y
 // ------------------------------------------------------------ the forest
 // Where no cane stands: the open rooms.
 const inside=(poly,x,y)=>{let r=false;for(let a=0,b=poly.length-1;a<poly.length;b=a++){const [p,q]=poly[a],[s,t]=poly[b];if(q>y!==t>y&&x<(s-p)*(y-q)/(t-q)+p)r=!r;}return r;};
-const open=[[[29,94],[44,88],[66,90],[62,100],[59,107],[53,114],[28,114],[26,102]],[[112,99],[136,99],[138,108],[128,113],[114,110]],[[46,82],[54,78],[64,80],[66,88],[60,94],[46,92]],[[39,34],[50,30.6],[60,34],[60,42],[42,43]],[[116,50],[131,50],[134,58],[120,63]],[[86,82],[98,82],[99,95],[86,97]],[[107,84],[129,79],[130,96],[109,98]],[[136,97],[150,97],[149,107],[137,108]]];
+const open=[[[105,56],[114.4,57],[113.4,61.6],[105,60]],[[15,48.5],[30,49],[31,57.5],[15,57.5]],[[29,94],[44,88],[66,90],[62,100],[59,107],[53,114],[28,114],[26,102]],[[112,99],[136,99],[138,108],[128,113],[114,110]],[[46,82],[54,78],[64,80],[66,88],[60,94],[46,92]],[[39,34],[50,30.6],[60,34],[60,42],[42,43]],[[116,50],[131,50],[134,58],[120,63]],[[86,82],[98,82],[99,95],[86,97]],[[107,84],[129,79],[130,96],[109,98]],[[136,97],[150,97],[149,107],[137,108]]];
 const CANES=600,rooted2=(k,id,q)=>{let z=Infinity;for(let n=0;n<7;n++)z=Math.min(z,k.ground(q.x+(n<6?Math.cos(n*1.047)*q.r*.75:0),q.y+(n<6?Math.sin(n*1.047)*q.r*.75:0)));k.prop(id,'act4-bamboo-'+q.kind,[+q.x.toFixed(2),+q.y.toFixed(2)],{yaw:Math.round(q.yaw),scale:+q.scale.toFixed(2),pad:false,airborne:true,floor:true,part:'canes',z:+(z-.06).toFixed(2)});};
-let stand;const height=k=>stand??=(()=>{const l=k.land,rows=[];for(const t of l.trails)t.line.forEach((p,i)=>{if(i%2===0)rows.push([p[0],p[1],p[2],1]);});for(const s of l.shelves)if(s.id!=='rest-act4-05')for(let y=s.at[1]-12;y<s.at[1]+12;y+=2)for(let x=s.at[0]-16;x<s.at[0]+16;x+=2)if(l.sample(l.way,x,y)<-.8)rows.push([x,y,l.at(x,y)]);for(let i=0;i<=8;i++)rows.push([84+i*1.925,62.2+i*.15,9.6]);return rows;})();
+let stand;const height=k=>stand??=(()=>{const l=k.land,rows=[];for(const t of l.trails)t.line.forEach((p,i)=>{if(i%2===0)rows.push([p[0],p[1],p[2],1,/^(gap|rim|hide-way|graves|down|pool)/.test(t.id)]);});for(const s of l.shelves)if(s.id!=='rest-act4-05')for(let y=s.at[1]-12;y<s.at[1]+12;y+=2)for(let x=s.at[0]-16;x<s.at[0]+16;x+=2)if(l.sample(l.way,x,y)<-.8&&!l.trails.some(t=>nearest(t.line,x,y).d<t.half))rows.push([x,y,l.at(x,y),0,Math.hypot(x-64.4,y-42.6)<4]);for(let i=0;i<=8;i++)rows.push([84+i*1.925,62.2+i*.15,9.6]);return rows;})();
 // The lens looks from the south, 42 degrees down: heads of cane may not come between it and anyone on a way. An old cane carries its head
 // so high that it may stand close before one: then only its stems cross the picture.
 const heads={low:[3.2,9.4,13.6],tall:[6.4,11.6,13]};
-const hides=(x,y,z,kind='low')=>{const [from,to,room]=heads[kind];return height(k).some(([a,b,c,walked])=>{const d=y-b;if(d<.4||d>15||Math.abs(x-a)>(walked?1.7:3))return false;const line=c+1+d*.9;return line>z+from&&line<z+(walked?to:room);});};
+const hides=(x,y,z,kind='low',wood=false)=>{const [from,to,room]=heads[kind];return height(k).some(([a,b,c,walked,byway])=>{const d=y-b;if(wood&&byway||d<.4||d>15||Math.abs(x-a)>(walked?1.7:3))return false;const line=c+1+d*.9;return line>z+from&&line<z+(walked?to:room);});};
 // Farther off the forest has a grain: it followed the strips of the old fields downhill, and between two strands one looks far in.
-const strand=(x,y)=>{const u=(x+3.2*Math.sin(y*.075)+2.4*fbm(x*.05,y*.05,2,71))/8.6;return u-Math.floor(u)<.46;};
-// Where it stands close in spite of that: behind the rooms, so that each has a dark side to the north.
-const thick=[[[71.5,46],[80,42],[82,50],[77,55],[72.8,55]],[[22,49],[36,51],[37,57],[30,59],[20,60]],[[103,52],[106,53.6],[116,54.6],[115.6,61],[104,57]],[[118,58],[137,58],[143,66],[140,70],[134,66],[118,65]],[[56,46],[68,46.6],[68,54],[50,55]]];
+const strand=(x,y)=>{if(y>98&&Math.abs(x-92)<6.5)return false;const u=(x+3.2*Math.sin(y*.075)+2.4*fbm(x*.05,y*.05,2,71))/8.6;return u-Math.floor(u)<.46;};
+// Where it stands close in spite of that, over the byways too: behind the rooms, so that each has a dark side to the north.
+const thick=[[[71.5,46],[80,42],[82,50],[77,55],[72.8,55]],[[103,52],[106,53.6],[116,54.6],[115.6,61],[104,57]],[[118,58],[137,58],[143,66],[140,70],[134,66],[118,65]],[[56,46],[68,46.6],[68,54],[50,55]]];
 // Lanes with cane set tight on both hands: [line, half, rows on the north or right, rows on the other].
-const lanes=[[[[115,68.7],[108,66],[102.6,64.3]],1.7,3,2],[[[82.8,62.1],[79,61.2],[75.8,60.4]],1.6,3,2],[[[30,66.1],[14,69.2]],3.4,3,2],[[[12,64],[11.4,74]],-1,2,1],[[[150.8,52],[151,55],[148.4,61.4],[151,68],[152,72.6]],1.2,2,2]].map(([l,...o])=>[curve(l,.5),...o]);
+const lanes=[[[[115,68.7],[108,66],[102.6,64.3]],1.7,2,2],[[[82.8,62.1],[79,61.2],[75.8,60.4]],1.6,3,2],[[[30,66.1],[14,69.2]],3.4,2,1],[[[12,64],[11.4,74]],-1,2,1],[[[150.8,52],[151,55],[148.4,61.4],[151,68],[152,72.6]],1.2,2,2]].map(([l,...o])=>[curve(l,.5),...o]);
 // The tower is seen from the granite back between two shoulders of forest.
 const seaward=(x,y)=>{const dx=x-133.6,dy=y-36.4,m=-dx*.617-dy*.787;return m>0&&Math.abs(dx*.787-dy*.617)<4.4+m*.06;};
 const ring=(x,y)=>Math.hypot(x-74,(y-97.4)*1.06);
@@ -178,8 +182,8 @@ k.lay(k=>{const l=k.land,rows=[],at=(f,x,y)=>l.sample(f,x,y),clear=(x,y,r)=>set.
       if(at(l.wet,x,y)<1||l.slopeAt(x,y)>58||l.trails.some(t=>nearest(t.line,x,y).d<t.half+r+.1)||!clear(x,y,r)||rows.some(q=>Math.hypot(q.x-x,q.y-y)<(q.r+r)*.92))continue;rows.push({x,y,r,kind,scale,yaw:h(5)*360,tag:'lane',far:-9});}}
   plant('dead',2.15,(x,y,way,h)=>{const r=ring(x,y);return r>6&&r<14.4?['flowered',.82+.3*h(4),.97]:null;});
   plant('bamboo',2.6,(x,y,way,h)=>{if(open.some(p=>inside(p,x,y))||k.bare(x,y)>.35||ring(x,y)<14.6||seaward(x,y)||x<14&&y>34&&y<59.4)return null;
-    if(way>5.5&&!strand(x,y)&&!thick.some(p=>inside(p,x,y)))return null;const z=l.at(x,y),low=!hides(x,y,z),high=!hides(x,y,z,'tall');if(!low&&!high)return null;
-    return [high&&(!low||way>5.5&&h(7)<.6||h(7)<.3)?'tall':h(8)<.42?'a':h(8)<.58?'b':'c',.88+.3*h(4),way<14?.96:.8];});
+    const wood=thick.some(p=>inside(p,x,y));if(way>5.5&&!strand(x,y)&&!wood)return null;const z=l.at(x,y),low=!hides(x,y,z),high=!hides(x,y,z,'tall',wood);if(!low&&!high)return null;
+    return [high&&(!low||way>5.5&&h(7)<.6||h(7)<.3)?'tall':h(8)<.42?'a':h(8)<.58?'b':'c',.88+.3*h(4),y>108?.6:way<14?.96:.8];});
   rows.sort((a,b)=>a.far-b.far);console.log('대',rows.length,rows.filter(q=>q.tag==='dead').length);rows.slice(0,CANES).forEach((q,i)=>rooted2(k,`${q.tag}-${i}`,q));});
 const all=[[8,16],[156,16],[156,116],[8,116]];
 k.sow('sasa',{poly:all,between:[-9,60],patch:.42,high:1.2,way:1.4});

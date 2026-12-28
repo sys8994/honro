@@ -77,7 +77,7 @@
   "start": {
    "xy": [168, 86.4],
    "surfaceId": "ground",
-   "heightRange": [22.78, 23.58]
+   "heightRange": [23.29, 24.09]
   },
   "fork": {
    "xy": [149, 96.6],
@@ -112,7 +112,7 @@
   "landing": {
    "xy": [46, 132],
    "surfaceId": "ground",
-   "heightRange": [1.07, 1.87]
+   "heightRange": [1, 1.8]
   },
   "pier": {
    "xy": [46, 139],
@@ -120,9 +120,9 @@
    "heightRange": [1.01, 1.81]
   },
   "exit": {
-   "xy": [48, 131.4],
+   "xy": [48, 132.8],
    "surfaceId": "ground",
-   "heightRange": [1.46, 2.26]
+   "heightRange": [1, 1.8]
   },
   "out": "exit",
   "boat": {
@@ -173,7 +173,7 @@
   "trace-net": {
    "xy": [41.4, 133],
    "surfaceId": "ground",
-   "heightRange": [1.11, 1.91]
+   "heightRange": [1, 1.8]
   },
   "trace-row": {
    "xy": [93, 30.6],
@@ -340,7 +340,7 @@
    "site": {
     "xy": [41, 133],
     "surfaceId": "ground",
-    "heightRange": [1.08, 1.88]
+    "heightRange": [1, 1.8]
    }
   },
   "wall-shade": {
@@ -378,7 +378,7 @@
    "site": {
     "xy": [43.6, 133.6],
     "surfaceId": "ground",
-    "heightRange": [1.03, 1.83]
+    "heightRange": [1, 1.8]
    }
   },
   "npc-aunt": {
@@ -387,7 +387,7 @@
    "site": {
     "xy": [49, 134],
     "surfaceId": "ground",
-    "heightRange": [1.01, 1.81]
+    "heightRange": [1, 1.8]
    }
   }
  },

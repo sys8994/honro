@@ -76,6 +76,9 @@ export function shore(k){
   k.trail('hollow-way',[[67,125.6,2.1],[66.8,123.6,1.3],[66.2,121.8,.8]],{half:1,shoulder:1,free:true}).trail('ring-way',[[122.6,122.2,2.3],[122,120,2],[121,118,1.6]],{half:1,shoulder:1,free:true}).shelf('ring-floor',[118.6,117.2,1.5],{r:2.6,lip:1.2,free:true});
   // Out of the foot of the granite, across the road, and over the edge.
   k.beck('neck',[[181.8,63.6,30,1.2,2],[183,67,30,1,2],[184.4,70.4,27.6,.9,2],[185.4,73.6,27.6,.9,2],[186.4,76.4,24.35,1.2,2,.26],[187.2,80.2,24.35,1.2,2,.26],[187.8,84,21.6,.9,2],[188.2,88.4,21.6,.9,2],[188.4,92,18.6,1,2],[188.4,96,18.6,1,2],[187.4,103.6,1.4,1.9,1.6,.7],[186.4,108.4,1.4,1.9,1.6,.7],[185.4,111.6,-.5,1,1.6],[184.4,114.8,-.5,1,1.6],[182.6,118,-1.2,1.2,1.4]],{depth:.4});
+  // The sills of its pools stop at their own banks, short of the way that comes down from the graves.
+  const graves=curve([[168.4,64,32],[168.4,66,30.9],[168.6,69,29.4],[169.1,73,27.3],[169.8,77,24.85],[170.2,79,23.7],[170.8,80.5,22.95],[171,84,22.6]],.4);
+  k.touch((x,y,z)=>{if(x<164||x>175||y<66||y>83)return z;const q=nearest(graves,x,y);return Math.min(z,q.row[2]+.15+Math.max(0,q.d-1.6)*1.1);});
   k.shelf('spring',[185.6,65.4,30.3],{r:1.9,lip:1.6}).trail('spring-side',[[190.4,65,29.8],[187.6,65.2,30.2],[185.6,65.4,30.3]],{half:1,shoulder:1.4});
   k.erode({steps:22,where:(x,y)=>smooth(x,178,184)*smooth(y,14,24)*(1-smooth(y,90,98)),deep:2.6,force:.8,least:9,spread:1.7,clear:1.6});
   k.dome({at:[181.6,52],r:[8.4,11],yaw:12,rise:4.6,sheets:4,lift:1.7,seed:41,where:(x,y)=>smooth(x,172.6,176)});
@@ -92,9 +95,9 @@ export function furnishShore(k){
   const stand=(id,rows)=>rows.forEach(([asset,x,y,o={}],i)=>k.prop(id+'-'+i,asset,[x,y],{yaw:(i*53)%360,...o}));
   // The hurt are laid along the lee of the landing, heads to the rock.
   const bed=['act4-wait-bed-a','act4-wait-bed-c','act4-wait-bed-b'];
-  lay('mat',[[33.2,127.4,14],[30.2,127.8,-8],[27.2,128.6,6],[24.4,130.2,-24],[52.6,133.2,-86],[52.4,135.8,-94],[30.6,131.4,70],[33.2,132.6,100],[41.6,136,-80],[49.8,132,8]].map(([x,y,yaw],i)=>[bed[(i*2+1)%3],x,y,{yaw}]));
+  lay('mat',[[33.2,127.4,14],[30.2,127.8,-8],[27.2,128.6,6],[24.4,130.2,-24],[52.6,133.2,-86],[52.4,135.8,-94],[30.6,131.4,70],[33.6,134,100],[41.6,136,-80],[49.8,132,8]].map(([x,y,yaw],i)=>[bed[(i*2+1)%3],x,y,{yaw}]));
   lay('shoes',[[33.4,129,10],[30.4,129.4,-20],[27.6,130.2,30],[25.6,131.6,-40],[50.8,133.4,0],[50.6,135.8,25]].map(([x,y,yaw])=>['act2-straw-shoe',x,y,{yaw}]));
-  lay('camp',[['watch_fire',37.4,128.4],['act2-jars',35.8,126.4,{yaw:20,scale:.8}],['act2-set-table',29,129.8,{yaw:30}],['firewood-stack',39.4,126,{yaw:-10}],['land-wash-line',28.4,125.4,{yaw:4}],['act2-lantern-post',36,133.8,{yaw:170}],['watch_fire',50.2,135.2,{scale:.8}],['act4-wait-screen',30.4,134.6,{yaw:20}],['act2-lantern-post',43.4,139.4,{yaw:200}],['cargo_basket',46.6,130.4],['act3-goods-b',56,136.2,{yaw:-30}]]);
+  lay('camp',[['watch_fire',33.4,130.2,{scale:.8}],['act2-jars',34.8,123.4,{yaw:20,scale:.8}],['act2-set-table',29,129.8,{yaw:30}],['firewood-stack',31.6,124.8,{yaw:-10}],['land-wash-line',28.4,125.4,{yaw:4}],['act2-lantern-post',36,133.8,{yaw:170}],['watch_fire',50.2,135.2,{scale:.8}],['act4-wait-screen',30.4,134.6,{yaw:20}],['act2-lantern-post',43.4,139.4,{yaw:200}],['cargo_basket',46.6,130.4],['act3-goods-b',56,136.2,{yaw:-30}]]);
   // Flat-bottomed boats: when the water goes they simply sit down.
   lay('aground',[['act4-fisher',38.6,143.4,{yaw:24}],['act4-fisher-sail',29.6,146,{yaw:-16}],['act4-homeboat',67.6,142.4,{yaw:72}],['act4-fisher',126.4,136.6,{yaw:-34}],['act4-fisher',154,140.4,{yaw:-60,scale:.9}],['act4-fisher',198,122.6,{yaw:84}],['act4-anchor',42.6,147,{yaw:200,scale:.8}],['act4-anchor',72,146.6,{yaw:300}],['act4-anchor',118.4,146,{yaw:20}]]);
   const steps=curve(STEPS,.2),nodu=[];let gone=0,last=-9;

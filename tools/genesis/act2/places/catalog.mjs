@@ -8,6 +8,7 @@ import {walls} from './streets.mjs';
 import {arch,archiveHigh,archiveLow,archiveUp,chi,gateHigh,gateLow,gateUp,halls,donSize,ring,wallTop} from './castle.mjs';
 import {culvert,postern} from './act3-01.mjs';
 import {gate as burntGate,ginkgoLimbs,bay as fallenBay} from './act3-08.mjs';
+import {fall as iceFall,hullOf as iceHull,jamHulls,sheets as iceSheets} from './act3-10.mjs';
 import {rib as vault} from './under.mjs';
 import {hallHulls} from './town.mjs';
 import {leaf,sluice,sluiceHall} from './weir.mjs';
@@ -300,6 +301,10 @@ rows["act4-name-rock"]=["이름을 쪼은 바위","name-rock",[6.4,3.6,3.2],"roc
 {const {half:w,top:h}=postern;rows['act3-wall-postern']=['성벽 · 암문','wall-postern',[6,3.2,4.8],'stone',[boxHull(-3.02,-w,-1.52,1.6,-.6,T),boxHull(w,3.02,-1.52,1.6,-.6,T),boxHull(-w,w,-1.52,1.6,h,T)],{...yes,search:'읍성 성벽 암문 작은 문'}];}
 {const {half:w,pier:p,sole:s,top:h}=culvert,e=p/2+2*w;rows['act3-wall-culvert']=['성벽 · 수구','wall-culvert',[6,3.2,4.8],'stone',[boxHull(-3.02,-e,-1.52,1.6,s,T),boxHull(e,3.02,-1.52,1.6,s,T),boxHull(-e,e,-1.52,1.6,h,T),boxHull(-p/2,p/2,-1.52,1.6,s,h),boxHull(p/2,e,1.05,1.15,s,h)],{...yes,search:'읍성 성벽 수구 물구멍 쇠살'}];}
 
+// 22장 · act3-02.mjs.
+rows['act3-paper-vat']=['종이 뜨는 통','paper-vat',[3.6,1.7,2.1],'wood',[boxHull(-1.22,1.22,-.72,.72,0,.80),boxHull(1.28,2.18,-.45,.45,0,.72)],{search:'읍성 한지 지통 종이 발 물통'}];
+for(const [id,name] of [['paper-wall','종이 말리는 담'],['paper-wall-b','종이 떨어진 담']])rows['act3-'+id]=[name,id,[3.4,.9,2.2],'stone',[boxHull(-1.70,1.70,-.30,.30,0,2.12)],{search:'읍성 한지 건조 담 벽 종이'}];
+rows['act3-block-rack']=['책판 시렁','block-rack',[2.55,.8,1.95],'wood',[boxHull(-1.26,1.26,-.36,.36,0,1.94)],{search:'읍성 책판 목판 시렁 선반'}];
 // 23장 · act3-03.mjs.
 rows['act3-sack-stack']=['볏섬 더미','sack-stack',[3.4,1.2,1.45],'wood',[boxHull(-1.64,1.64,-.52,.52,0,.56),boxHull(-1.38,1.38,-.52,.52,.56,.99),boxHull(-1.10,1.44,-.46,.60,.99,1.40)],{...yes,search:'읍성 볏섬 가마니 짐 더미'}];
 rows['act3-sack-burst']=['터진 볏섬','sack-burst',[1.2,.8,.5],'wood',[boxHull(-.50,.46,-.34,.34,0,.42)],{search:'읍성 볏섬 가마니 터진 짐'}];
@@ -309,6 +314,11 @@ rows['act3-sack-bare']=['빈 짐자리','sack-bare',[3.4,1.3,.12],null,null,{sea
 rows['act3-ginkgo-burnt']=['반쯤 탄 은행나무','ginkgo-burnt',[2,2,10.6],'wood',[trunkOf(ginkgoLimbs[0].slice(0,4)),...ginkgoLimbs.slice(1).map(p=>limb(p.slice(0,5)))],{landmark:true,search:'은행나무 고목 탄 나무 불'}];
 {const {half:H,deep:D,posts}=fallenBay;rows['act3-fallen-bay']=['내려앉은 행각 한 칸','fallen-bay',[4.8,3.6,1.6],'wood',[boxHull(-1.9,1.8,-1.55,1.75,-.05,1.0,{top:[.3,1.15]}),...posts.filter(p=>p[2]>.6).map(([a,b,h])=>roundHull(a*H,b*D,[[.24,-.05],[.15,h]],6))],{search:'관아 행각 무너진 지붕 탄 기와 불'}];}
 {const {half:H,deep:D,way:W}=burntGate;rows['act3-gate-burnt']=['타다 남은 안문','gate-burnt',[9.4,3.8,3.8],'wood',[...[[-H,-1,2.2],[-W,1,3.3],[-W,-1,3.4],[W,1,3.5],[W,-1,3.5],[H,1,3.4],[H,-1,3.4]].map(([x,s,h])=>roundHull(x,s*D,[[.24,-.05],[.17,h]],6)),boxHull(-5.0,-2.1,-1.5,1.7,-.05,.62,{top:[.6,.5]}),bar([-1.8,3.1,.9],[-4.9,.3,-.2],.26,.3),...[-1,1].map(s=>boxHull(W-.2,H+.5,s*D-.12,s*D+.12,3.25,3.57)),boxHull(-W-.4,W+.2,-D-.12,-D+.12,3.18,3.52),boxHull(W+.1,H-.2,-D-.06,-D+.10,.05,2.2)],{landmark:true,search:'탄 문 안문 관아 불'}];}
+
+// 30장 · act3-10.mjs.
+for(const [id,ring,size] of [['ice-sheet','a',[9.3,7.7,.3]],['ice-sheet-b','b',[6.8,5.3,.3]]])rows['act3-'+id]=[id.endsWith('b')?'작은 얼음장':'얼음장',id,size,'stone',[iceHull(iceSheets[ring],-.19,.06)],{support:true,search:'강 얼음 얼음장 겨울'}];
+rows['act3-ice-jam']=['밀려 쌓인 얼음','ice-jam',[9.4,6.2,1.5],'stone',jamHulls(),{support:true,search:'강 얼음 겨울 유빙'}];
+rows['act3-ice-fall']=['언 폭포','ice-fall',[5.6,2.8,8.6],'stone',[boxHull(-iceFall.half,iceFall.half,-.9,.45,-.1,iceFall.tall-.2,{top:[.4,.3]}),boxHull(-2.1,2.5,.4,1.6,-.1,.55,{top:[.5,.35]})],{landmark:true,search:'빙폭 폭포 얼음 겨울'}];
 
 export function row(id){
   const [name,model,solid,material,hulls,{support,piers,landmark,building,lit,practical,search,underfoot}={}]=rows[id],[w,d,h]=solid;

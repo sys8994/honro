@@ -7,7 +7,7 @@ const FLAT=[[16.6,121.6],[20,118.8],[31,119.4],[36,123],[36.4,129],[31,131.4],[2
 const POOLS=[[22.6,126.6,3.3,1.5,-24],[29.2,128,2.7,1.2,-14],[28.4,122.8,3.4,1.5,8],[20,121.8,1.6,1.1,30],[33.4,125,1.5,1,60],[106.6,127.8,2.6,1.1,12],[62.6,130.8,2.2,1,-10],[54,137.2,2,1,0]];
 const CAVES=[{at:[119,117],r:[6.4,5.2],floor:1.5}];
 /** West of the slip the sea has taken a bite out of the cliff and left a pool in it, with two shelves at its back. */
-const NOTCH=[66.2,122.2,4.3,1.6];
+const NOTCH=[66.2,122,4.4,1.9];
 /** The landing: a bench of rock under the cliff for the house, and the slip the boats are drawn up. */
 const BENCH=[[38,124.8],[53.6,125],[52,128.8],[48.6,131.3],[45,131.7],[41.8,131.7],[38.4,131.1],[37.7,128]],SLIP=[42.6,134.2,2.3];
 export function foot(k){
@@ -20,8 +20,8 @@ export function foot(k){
     for(const [a,b,p,s,turn] of POOLS){const w=turn*.01745,u=((x-a)*Math.cos(w)+(y-b)*Math.sin(w))/p,v=((y-b)*Math.cos(w)-(x-a)*Math.sin(w))/s,d=Math.hypot(u,v)+(fbm(x*.5,y*.5,2,307)-.5)*.6;if(d<1.5)z[q]=lerp(z[q],Math.min(z[q],lerp(-1,z[q],smooth(d,.5,1.35))),clear);}
     for(const {at:[a,b],r:[p,s],floor} of CAVES){const c=Math.hypot((x-a)/p,(y-b)/s)+(fbm(x*.3,y*.3,2,239)-.5)*.36;if(c<1.25)z[q]=Math.min(z[q],lerp(z[q],lerp(floor+(fbm(x*.5,y*.5,2,241)-.5)*.3,z[q],smooth(c,.92,1.22)),y>b+2?clear:1));}
     if(x>57&&x<76&&y>114&&y<127&&z[q]>-1){const [a,b,p,s]=NOTCH,u=(x-a)/p,wob=(fbm(x*.32,y*.32,2,321)-.5),d=Math.hypot(u,(y-b)/s)+wob*.3,back=y+u*u*2.2+wob*1.6;
-      const shelf=.38+.75*(1-smooth(back,120.1,120.5))+.7*(1-smooth(back,119,119.4)),in_=(1-smooth(Math.abs(u)+wob*.25,1.02,1.32))*smooth(back,118,118.8);
-      z[q]=lerp(z[q],Math.min(z[q],lerp(-1,shelf,smooth(d,.35,1.12))),in_*(y>b+1.4?clear:1));}
+      const shelf=.38+.75*(1-smooth(back,120.1,120.5))+.7*(1-smooth(back,119,119.4)),in_=(1-smooth(Math.abs(u)+wob*.25,1.02,1.32))*smooth(back,118,118.8)*smooth(y,117.8,118.6);
+      z[q]=lerp(z[q],Math.min(z[q],lerp(-1.9,shelf,smooth(d,.5,1.1))),in_*(y>b+1.4?clear:1));}
   }});
   const bench=footprint([{polygon:BENCH}],.6);
   k.touch((x,y,z)=>{if(x<36||x>57||y<123||y>146)return z;const e=bench(x,y)+(noise(x*.5,y*.5,331)-.5)*.3-.15,[a,b,w]=SLIP;
@@ -37,6 +37,6 @@ export function foot(k){
   // A ring of stones out of the wind, where the women who dive came up to get warm.
   lay('ring',[['land-fire-ring',117.4,116.6,{yaw:180,scale:.8}],['firewood-stack',122.2,115.8,{yaw:-30,scale:.8}],['act2-drying-rack',113.4,117,{yaw:60}],['cargo_basket',121.4,118.4],['cargo_basket',122.6,118],['act2-sent-lamp',121,115.6]]);
   lay('slip-side',[['act2-pond-stone-a',39.9,135.4,{scale:1.1}],['act2-pond-stone-b',39.7,137.6,{scale:1.4}],['act2-pond-stone-b',46.2,136.4,{scale:1.2,yaw:80}],['act2-pond-stone-c',46.4,138.4,{scale:1.3}]]);
-  lay('hollow-west',[['act2-sent-lamp',68.4,120.4],['act2-offerings',66,119.9,{yaw:8}],['act2-straw-shoe',64.6,120.2,{yaw:30}]]);
+  lay('hollow-west',[['act2-sent-lamp',68.4,120.4],['act2-offerings',65.6,120.3,{yaw:8}],['act2-straw-shoe',64.6,120.2,{yaw:30}]]);
   lay('pulled-up',[['act4-fisher',43.2,139.4,{yaw:7,z:-.35}],['cut-log',42.2,134.9,{yaw:84}],['act4-anchor',48.6,136.4,{yaw:200,scale:.8}],['act4-knot-mark',33.4,133.8,{yaw:20}],['cargo_basket',26.6,130.8]]);
 }

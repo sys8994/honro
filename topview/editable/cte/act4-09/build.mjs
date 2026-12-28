@@ -51,9 +51,9 @@ const along=m=>{const i=Math.max(1,crest.findIndex(p=>p[3]>=m)),a=crest[i-1],b=c
 k.form((x,y,z)=>{const n=nearest(crest,x,y),e=-n.side*n.d,end=smooth(Math.min(n.m,n.total-n.m),-.5,3);if(n.d>13||e<-9)return z;
   const w=end;if(e<0){const pool=1-smooth(Math.hypot((x-33.6)/5.2,(y-91)/3)+(fbm(x*.3,y*.3,2,5)-.5)*.4,.55,1.15);const h=3.5-1.5*smooth(-e,.8,3.4);return lerp(z,lerp(Math.min(Math.max(z,h),z>3.6?z:h),-.28,pool),w*(1-smooth(-e,5,9)));}
   const u=e/3.1+(fbm(x*.16,y*.16,2,8)-.5)*.8,f=u-Math.floor(u),h=3.6-e*.36+(smooth(f,0,.62)*(1-smooth(f,.70,1))-.4)*.34;return lerp(z,Math.max(z>4?z:-2.8,h),w*(1-smooth(e,9,13)));});
-// Over the hold the hill stands up once more before it breaks off; on the climb two noses of rock push the way aside.
+// Over the hold the hill stands up once more before it breaks off (low in the east: the dawn is seen from there); on the climb two noses of rock push the way aside.
 const lump=(x,y,a,b,rx,ry,seed)=>1-smooth(Math.hypot((x-a)/rx,(y-b)/ry)+(fbm(x*.24,y*.24,3,seed)-.5)*.5,.62,1.02);
-k.form((x,y,z,c)=>{const e=lump(x,y,143.6,75.2,10,4.8,71)*smooth(c.way,.4,1.8);return e>0?lerp(z,Math.max(z,11.5+(fbm(x*.3,y*.3,2,72)-.5)*1.2),e):z;});
+k.form((x,y,z,c)=>{const e=lump(x,y,143.6,75.2,10,4.8,71)*smooth(c.way,.4,1.8);return e>0?lerp(z,Math.max(z,11.5-2.9*smooth(x,141.6,145.6)+(fbm(x*.3,y*.3,2,72)-.5)*1.2),e):z;});
 k.form((x,y,z,c)=>{for(const [a,b,rx,ry,up] of [[19.6,56,3.4,2.6,3.4],[24.6,47.6,2.8,2.6,3.6],[31.8,51.4,2,2.4,1.6]])z+=up*lump(x,y,a,b,rx,ry,a|0)*smooth(c.way,.2,1.2);return z;});
 // 돌살. A bay the ebb used to leave full of fish.
 const bay=(x,y)=>Math.hypot((x-59)/7.8,(y-31)/6)+(fbm(x*.2,y*.2,2,55)-.5)*.35;

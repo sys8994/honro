@@ -208,7 +208,7 @@
   "trace-altar": {
    "xy": [136, 65.6],
    "surfaceId": "ground",
-   "heightRange": [5.11, 5.91]
+   "heightRange": [5.1, 5.9]
   },
   "trace-hearth": {
    "xy": [76, 70.4],
@@ -248,7 +248,7 @@
   "trace-mast": {
    "xy": [145.4, 61.8],
    "surfaceId": "ground",
-   "heightRange": [3.57, 4.37]
+   "heightRange": [3.56, 4.36]
   },
   "net-look": {
    "xy": [105.4, 98.8],
@@ -288,7 +288,7 @@
    "site": {
     "xy": [42, 97.6],
     "surfaceId": "ground",
-    "heightRange": [0.88, 1.68]
+    "heightRange": [0.9, 1.7]
    }
   },
   "tide-crab-b": {
@@ -310,7 +310,7 @@
    "site": {
     "xy": [49.6, 95],
     "surfaceId": "ground",
-    "heightRange": [0.92, 1.72]
+    "heightRange": [0.9, 1.7]
    }
   },
   "tide-lamp": {
@@ -442,7 +442,7 @@
    "site": {
     "xy": [120.6, 63],
     "surfaceId": "ground",
-    "heightRange": [3.98, 4.78]
+    "heightRange": [4.01, 4.81]
    }
   },
   "npc-dosik": {
@@ -510,7 +510,7 @@
    "site": {
     "xy": [136, 50.6],
     "surfaceId": "ground",
-    "heightRange": [1.24, 2.04]
+    "heightRange": [1.25, 2.05]
    }
   },
   "last/3": {

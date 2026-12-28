@@ -23,7 +23,7 @@ for(const [i,y] of [138.6,144.9].entries())k.work('pier-'+i,[46,y],1.4,{deck:[i?
 k.prop('home-boat','act4-homeboat',[54,144.4],{yaw:176,pad:false,airborne:true,z:-1.28});
 
 const on=(s,x,y)=>[+(X+x).toFixed(2),+(Y+y).toFixed(2),G(s)];
-k.anchors({start:[168,86.4],fork:[149,96.6],road:[127,108.6],terrace:[97,95],door:[90,85],names:[88,66],desk:[82,67.6],landing:[46,132],pier:[46,139,1.4],exit:[48,131.4],out:'exit',boat:[46,143.6,1.4],
+k.anchors({start:[168,86.4],fork:[149,96.6],road:[127,108.6],terrace:[97,95],door:[90,85],names:[88,66],desk:[82,67.6],landing:[46,132],pier:[46,139,1.4],exit:[48,132.8],out:'exit',boat:[46,143.6,1.4],
   'hoist-in':[84.6,42.6],'lift-third':on(3,-6,-5.6),hoist:on(5,-1,-17.6),rail:on(6,2,8.6),
   'trace-point':[77,110.4],'trace-hall':[136,69.6],'trace-grove':[47,63.4],'bench':[96.4,85],'trace-net':[41.4,133],'trace-row':on(4,3,-19.4),'trace-high':on(6,2,8.6),'trace-rock':[150.2,137.4],'trace-weir':[24.6,135],'trace-look':[182.8,47.4],'trace-graves':[167.2,57.4],col:[195,49.4],cove:[188.8,118.6]});
 const foe=(id,at,kind,level,role,look,o={})=>k.actor(id,at,{kind,level,role,look,...o});

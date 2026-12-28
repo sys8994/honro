@@ -281,7 +281,7 @@
   "far-rock": {
    "xy": [150, 136],
    "surfaceId": "ground",
-   "heightRange": [0.25, 1.05]
+   "heightRange": [0.26, 1.06]
   },
   "trace-grove": {
    "xy": [47, 63.4],
