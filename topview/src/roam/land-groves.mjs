@@ -20,11 +20,15 @@ function planting(x,y,z,yaw,size,lean){
 // sectors. Stable rows do not need to be uploaded on a frame with no changes.
 function colorPrefix(){this.count=this.userData.colorCount;}
 function allCasters(){this.count=this.userData.totalCount;}
+const white=new T.Color(0xffffff),burnt=new T.Color(.21,.16,.12);
 function append(tier,place){
   const i=tier.count++;
   if(tier.shown[i]===place)return;
   tier.shown[i]=place;tier.dirty=true;
-  for(const m of tier.meshes)m.setMatrixAt(i,place);
+  for(const m of tier.meshes){
+    m.setMatrixAt(i,place);
+    if(place.charred||m.instanceColor)m.setColorAt(i,place.charred?burnt:white);
+  }
 }
 function stream(scene,name,levels,capacity,shadow){
   const tiers=levels.map((parts,i)=>{
@@ -60,6 +64,7 @@ function stream(scene,name,levels,capacity,shadow){
           if(tier.dirty){
             m.instanceMatrix.clearUpdateRanges();m.instanceMatrix.addUpdateRange(0,tier.count*16);
             m.instanceMatrix.needsUpdate=true;
+            if(m.instanceColor)m.instanceColor.needsUpdate=true;
           }
         }
         tier.count=0;tier.dirty=false;
@@ -78,7 +83,8 @@ function patch(i,j,library){
   if(slope<.67)return;
   const drift=noise(x*.12,z*.12,18),p=rnd(90);
   let kind,size=.72+rnd(16)*.52;
-  if(shallow){
+  if(y>36&&rnd(6)<.43)kind='pebbles_v1';
+  else if(shallow||z>186&&y<1.2&&r>3){
     if(p<.52)kind='eulalia_v1';
     else if(p<.65)kind='pebbles_v1';
   }else if(r<1.4){
@@ -133,15 +139,23 @@ function understory(scene,models){
   };
 }
 
-export function groves(scene,models){
+export function groves(scene,models,placements){
   const leaves=understory(scene,models),stands=new Map();
-  for(const {x,y,z,kind,size,yaw} of objects){
+  for(const {x,y,z,kind,size,yaw,id} of objects){
     if(!/^(pine_v|maple_v|boulder)/.test(kind))continue;
     if(!stands.has(kind))stands.set(kind,[]);
     const rock=kind.startsWith('boulder'),r=(rock?1.45:4.7)*size;
     const bounds=new T.Sphere(new T.Vector3(x,y+(rock?.5:2.8)*size,z),r);
     const place=planting(x,y,z,yaw,size,rock?.8:.12);
-    stands.get(kind).push({bounds,place,size:size*(rock?.51:1)});
+    const row={bounds,place,size:size*(rock?.51:1)};
+    stands.get(kind).push(row);
+    placements.set(id,{size:{y:(rock?1.3:5.09)*size},tiers:[[]],
+      transform(delta,hidden,charred){
+        row.hidden=hidden;
+        row.place=delta?new T.Matrix4().multiplyMatrices(delta,place):charred?place.clone():place;
+        row.place.charred=charred;
+      }});
+
   }
   const all=[];
   for(const [kind,rows] of stands){
@@ -161,7 +175,8 @@ export function groves(scene,models){
       frustum.setFromProjectionMatrix(view);
     }
     for(const {rows,batch,envelope} of all){
-      for(const {bounds,place,size} of rows){
+      for(const {bounds,place,size,hidden} of rows){
+        if(hidden)continue;
         const dist=eye.distanceToSquared(bounds.center);
         // Preserve the existing shadow radius. Near the camera test the
         // transformed asset bounds with extra room for peak wind sway.

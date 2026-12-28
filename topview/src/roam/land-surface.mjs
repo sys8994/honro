@@ -61,6 +61,12 @@ function soilMaterial(art){
           float moss=rock*smoothstep(.38,.64,drift*.64+field.z*.25+rbN.y*.21);
           if(moss>rbEmpty)rbLay(rbSides(5.,.28,.9),moss,.98);
         }
+        float cold=smoothstep(31.,60.,vRbWorld.y+drift*6.)*(1.-dirt*.68);
+        float clay=smoothstep(160.,269.,vRbWorld.x)*(1.-wet);
+        float salt=smoothstep(168.,242.,vRbWorld.z)*(1.-smoothstep(.4,3.,vRbWorld.y))*(1.-wet);
+        rbStack.rgb*=mix(vec3(1.),vec3(1.22,.91,.73),clay);
+        rbStack.rgb*=mix(vec3(1.),vec3(1.42,1.38,1.22),salt);
+        rbStack.rgb=mix(rbStack.rgb,vec3(.29,.33,.36)*(.58+drift),cold*rbN.y*.62);
         diffuseColor.rgb*=rbStack.rgb*field.y*mix(vec3(.8,.84,.90),vec3(1.12,1.09,1.0),field.z);`)
       .replace('#include <normal_fragment_maps>','normal=normalize(mat3(viewMatrix)*normalize(rbN+rbTilt));')
       .replace('#include <roughnessmap_fragment>','float roughnessFactor=rbRough;')
@@ -98,8 +104,9 @@ export function surface(scene,art){
   const width=56,step=width+1,indices=[];
   for(let b=0;b<width;b++)for(let a=0;a<width;a++)faces(indices,b*step+a,step);
   const index=new T.Uint16BufferAttribute(indices,1);
-  const p=[],fields=[],current=[],velocity=[],shore=[],impact=[],wet=[],waterNormal=[];
+  const water=waterMaterial(null,[[138,-75,1.1,3.7],[142,-75,.95,2.6],[134,-75,.9,2.6]],{shallow:[.055,.104,.10],deep:[.009,.043,.047],open:.65});
   for(let z0=-radius;z0<radius;z0+=width)for(let x0=-radius;x0<radius;x0+=width){
+    const p=[],fields=[],current=[],velocity=[],shore=[],impact=[],wet=[],waterNormal=[];
     const g=new T.BufferGeometry(),pos=[],norm=[],paint=[];
     for(let b=0;b<=width;b++)for(let a=0;a<=width;a++){
       const x=x0+a,z=z0+b,y=height(x,z);
@@ -117,12 +124,14 @@ export function surface(scene,art){
     }
     attr(g,'position',pos,3);attr(g,'normal',norm,3);attr(g,'marks',paint,4);g.setIndex(index);
     const tile=mesh(scene,g,material,'고갯길');tile.renderOrder=4;
+    // Cull distant arms of the delta as independently as the ground tiles.
+    if(wet.length){
+      const delta=new T.BufferGeometry();
+      for(const [name,data,n] of [['position',p,3],['normal',waterNormal,3],['terrainField',fields,4],['waterCurrent',current,2],['waterVelocity',velocity,2],['waterShore',shore,1],['waterImpact',impact,1]])attr(delta,name,data,n);
+      delta.setIndex(wet);
+      mesh(scene,delta,water,'서낭나루와 여울').renderOrder=3;
+    }
   }
-  const g=new T.BufferGeometry();
-  for(const [name,data,n] of [['position',p,3],['normal',waterNormal,3],['terrainField',fields,4],['waterCurrent',current,2],['waterVelocity',velocity,2],['waterShore',shore,1],['waterImpact',impact,1]])attr(g,name,data,n);
-  g.setIndex(wet);
-  const water=waterMaterial(null,[[138,-75,1.1,3.7],[142,-75,.95,2.6],[134,-75,.9,2.6]],{shallow:[.055,.104,.10],deep:[.009,.043,.047],open:.65});
-  mesh(scene,g,water,'서낭나루와 여울').renderOrder=3;
   hillsBeyond(scene);
 
 }

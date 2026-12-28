@@ -24,10 +24,13 @@ function signals(t){
   return pair;
 }
 export const roadsides=trails.map(t=>({...t,y:height(t.x,t.z),trail:t.index,key:'trail',label:t.name+' 살피기',
-  lamps:signals(t),drop:t.end&&{...freePoint({x:t.end[0],z:t.end[1]}),key:'deliver',trail:t.index,label:'짐 내려놓기'}}));
+  lamps:signals(t),marker:freePoint({x:t.x-1.8,z:t.z+1.35}),drop:t.end&&{...freePoint({x:t.end[0],z:t.end[1]}),key:'deliver',trail:t.index,label:'짐 내려놓기'}}));
+const range=roadsides.find(t=>t.job==='range');
 const guards=(s,t)=>s.enemies.filter(n=>!n.dead&&n.guard===t.index);
 function actions(s,t){
   const w=s.trails,i=t.index;
+  if(t===range&&w.done.includes(i)&&!w.replay)return [{...t,key:'practice',
+    label:'다시 쏘기'+(w.best?' · 최고 '+w.best+'발':'')}];
   if(w.delivery?.index===i)return [{...t.drop,label:'짐 내려놓기 · '+Math.ceil(Math.max(0,w.delivery.until-s.time))+'초'}];
   if(!w.started.includes(i))return [t];
   if(t.lamps.length){
@@ -44,10 +47,15 @@ function actions(s,t){
 export function trailTasks(s){
   const w=s.trails,p=s.p;
   const nearby=roadsides.filter(t=>!w.done.includes(t.index)&&(w.pin===t.index||w.delivery?.index===t.index||dist(t,p)<42));
+  if(w.done.includes(range.index)&&(w.replay||dist(p,range)<3))nearby.push(range);
   return nearby.flatMap(t=>actions(s,t)).sort((a,b)=>dist(a,p)-dist(b,p));
 }
 export function tickTrails(g){
   const {s}=g,w=s.trails;
+  if(w.replay&&dist(range,s.p)>12){
+    w.replay=false;if(w.pin===range.index)w.pin=null;
+    for(const l of range.lamps)if(!w.lit.includes(l.index))w.lit.push(l.index);
+  }
   if(w.delivery&&s.time>=w.delivery.until){
     w.delivery=null;g.note('짐을 출발지에 맡겼다. 다시 나를 수 있다.');
   }
@@ -57,6 +65,14 @@ export function tickTrails(g){
 }
 function finish(g,t){
   const w=g.s.trails,i=t.index;
+  if(t===range){
+    const shots=g.s.shots-(w.firstShot??0);
+    w.best=Math.min(w.best??Infinity,Math.max(1,shots));
+    if(w.replay){
+      w.pin=null;w.replay=false;
+      g.note('세 등 명중 · '+shots+'발  /  최고 '+w.best+'발');g.save();return;
+    }
+  }
   if(w.done.includes(i))return;
   w.done.push(i);if(w.pin===i)w.pin=null;
   if(w.delivery?.index===i)w.delivery=null;
@@ -69,7 +85,13 @@ export function work(g,t){
   const {s}=g,w=s.trails,k=roadsides[t.trail],i=k.index;
   if(t.key==='deliver')return finish(g,k);
   w.pin=i;
+  if(t.key==='practice'){
+    w.replay=true;w.firstShot=s.shots;
+    w.lit=w.lit.filter(n=>!k.lamps.some(l=>l.index===n));
+    g.heal();g.save();return;
+  }
   if(!w.started.includes(i)){
+    if(k===range)w.firstShot=s.shots;
     w.started.push(i);g.say('trail',i);g.save();return;
   }
   if(k.job==='run'){

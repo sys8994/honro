@@ -103,6 +103,16 @@ function sculpt(x,z){
     const lip=smooth(-78,-83,z+warp*.2);
     y=mix(y,-.31+lip*(29.2+warp*.4),wall*smooth(-67,-75,z)*smooth(-117,-93,z));
   }
+  // Tidal creeks leave the raised causeways intact. The mouths spread
+  // into two basins under the fishing piers, with shallow wading margins.
+  if(z>183&&Math.abs(x)<237){
+    const creek=Math.abs(z-282-19*Math.sin(xx*.035)-warp);
+    const inlet=Math.abs(x+34+38*Math.sin(zz*.043));
+    const marsh=Math.max(smooth(26,9,creek),smooth(35,9,inlet)*smooth(238,301,z),
+      smooth(214,191,z)*smooth(82,39,Math.abs(xx-18)),smooth(320,347,zz));
+    const bank=smooth(237,155,Math.abs(x))*smooth(183,202,z)*smooth(4,13,d);
+    y=mix(y,-1.5+.2*warp+.72*fracture,marsh*bank);
+  }
   const rim=Math.max(Math.abs(x),Math.abs(z))-335;
   if(rim>0){
     // Breaks in the outer ranges leave a low skyline across the water
@@ -165,13 +175,36 @@ terrace(138,-77,.77,.15);
 terrace(-154,22,3.5);
 terrace(-22,13,3.35);
 terrace(61,-19,3.65);
+const piers=[{x:-54,z:339,y:1.04,l:14,w:2.4,thickness:.28},
+  {x:119,z:240,y:1.42,l:15,w:2.16,thickness:.28}];
+for(const {x,z,y,l} of piers){
+  const foot=z-l/2;
+  for(let i=-17;i<=17;i++)for(let j=-6;j<=l+9;j++){
+    const k=index(x+i,Math.floor(foot)+j);
+    const edge=smooth(17,7,Math.abs(i))*smooth(-6,-2,j)*smooth(l+9,l,j);
+    ground[k]=mix(ground[k],mix(y-.08,-2.1,smooth(1,8,j)),edge);
+  }
+}
 export const obstacles=[];
 export const objects=[];
+// Map the visible family to the GENESIS placement vocabulary. The same
+// placement ID is stored on the render instance, collision and save receipt.
+function sceneryAsset(kind){
+  if(/^(pine_v|maple_v)/.test(kind))return 'pine_a';
+  if(kind.startsWith('boulder'))return 'rock_small';
+  if(kind.startsWith('persimmon'))return 'persimmon_tree';
+  if(/^(shed|hut|scarecrow)/.test(kind))return kind.split('_')[0];
+  if(kind.startsWith('stook'))return 'rice_stook';
+  if(kind.startsWith('wood_rick'))return 'firewood-stack';
+  if(kind.startsWith('pass_cairn')||kind==='spirit_cairn')return 'seonang-cairn';
+  return ({cut_log:'cut-log',rick:'rice_rick',jar_stand:'cave-jar'})[kind]??kind;
+}
 function put(kind,x,z,size=1,yaw=0,r=0,h=1,dy=0){
   if(/^(shed|hut|lookout|shrine|ruin_gate)/.test(kind))terrace(x,z,r*size+.4);
   const y=height(x,z)+dy;
-  objects.push({kind,x,y,z,size,yaw});
-  if(r)obstacles.push({x,z,r:r*size,h:h*size+dy});
+  const id='valley-'+kind+'-'+x.toFixed(3)+'-'+z.toFixed(3);
+  objects.push({kind,x,y,z,size,yaw,id});
+  if(r)obstacles.push({x,z,r:r*size,h:h*size+dy,id,size,yaw,asset:sceneryAsset(kind)});
 }
 for(const row of [
   ['tavern',-161,130,1,1.2,3,4],['shed_v1',-155,149,1.2,2.5,2.6,3],
@@ -288,6 +321,7 @@ export const decks=[
   {x:47,z:-130.8,w:2.52,l:7.6,y:20.09,thickness:.52},
   {x:47,z:-142.8,w:2.52,l:9.6,y:21.16,thickness:.52},
   {x:19,z:110.28,w:1.85,l:7.36,y:.65,thickness:.21},
+  ...piers,
 ];
 export function deck(x,z){
   if(z>-126&&z<106)return null;

@@ -14,9 +14,14 @@ for(const o of obstacles){
       cells.get(k).push(solid);
     }
 }
+// The valley and native HPX share the live removal set. LOS checks for
+// NPCs, deliveries and arches must change the same tick a trunk falls.
+let removed;
+export function useCollision(collision){removed=collision.removed;}
 export function column(x,y,z,r=0){
   const floor=deck(x,z);if(floor&&y<floor.y&&y>floor.y-floor.thickness)return floor;
   for(const o of cells.get(key(x,z))||empty){
+    if(o.id&&removed?.(o.id))continue;
     if(y<o.base+o.h&&y>o.base-2&&(x-o.x)**2+(z-o.z)**2<(r+o.r)**2)return o;
   }
 }

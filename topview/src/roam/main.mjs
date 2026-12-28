@@ -54,7 +54,10 @@ function start(record){
 }
 function sync(){
   const speaking=!!g.s.dialogue;
-  if(speaking||screen||title)unlockMouse();
+  // Keep an acquired lock through in-world dialogue. Exiting and immediately
+  // requesting it again can consume the first shot after a conversation.
+  if(screen||title)unlockMouse();
+  if(speaking&&g.line!==oldLine)releaseInput();
   $('panel').hidden=!screen;
   $('title').hidden=!title;
   $('play').hidden=title||speaking||!!screen;
@@ -170,7 +173,7 @@ function op(action){
   else if(action.startsWith('road')){g.waypoint(index);panel('');}
   else if(action.startsWith('pick')){picked=index;panel('map');}
   else if(action.startsWith('go')){g.travel(index);panel('');g.rest(index);}
-  else if(action.startsWith('hero'))g.swap(index);
+  else if(action.startsWith('hero')){g.swap(index);lock();}
   else if(action.startsWith('train')||action.startsWith('equip')||action.startsWith('change')){
     const scroll=$('panel').firstChild.scrollTop;
     const [,id,slot]=action.split('-');
@@ -188,7 +191,7 @@ function op(action){
   else if(action==='cycle')g.cycle();
   else if(action==='goal')note(objective(g.s,g.goal));
   else if(action==='flat')g.s.p.pitch=0;
-  else if(action.startsWith('slot')){g.skill(index);if(g.overview)overview();}
+  else if(action.startsWith('slot')){g.skill(index);if(g.overview)overview();else lock();}
   else if(['stance','search','guard'].includes(action))g.fight.command(action);
   else panel(action);
   sync();
@@ -223,7 +226,7 @@ document.addEventListener('pointerlockchange',()=>{
   asking=false;
   freeLook=false;
   const captured=document.pointerLockElement===canvas;
-  if(captured&&(!live()||g.overview))return unlockMouse();
+  if(captured&&(screen||title||g.overview))return unlockMouse();
   if(!captured&&g.locked){
     mouseDown=false;releaseInput();ignoreEscape=performance.now()+180;
   }
@@ -244,10 +247,10 @@ function eye(){
   lock();
 }
 addEventListener('keydown',e=>{
-  if(e.target.tagName==='SELECT'&&e.code!=='Escape')return;
+  if(e.target.matches?.('select,input')&&e.code!=='Escape')return;
   if(e.metaKey||e.ctrlKey||e.altKey||screen==='loading')return;
   const k=e.code;
-  if(['Tab','Space','F1','F2',...cameraCodes].includes(k))e.preventDefault();
+  if(['F1','F2'].includes(k)||!screen&&['Tab','Space',...cameraCodes].includes(k))e.preventDefault();
   if(e.repeat)return;
   if(screen){if(k==='Escape'||hotkeys[k]===screen)close();return;}
   if(title){
@@ -322,6 +325,9 @@ addEventListener('mousemove',e=>{
   if(document.pointerLockElement===canvas||freeLook&&e.target===canvas)look(e.movementX,e.movementY);
 });
 addEventListener('mousedown',e=>{
+  if(g?.s.dialogue&&!screen&&!title&&e.button===0&&document.pointerLockElement===canvas){
+    e.preventDefault();op('next');return;
+  }
   if(!live()||e.target!==canvas||g.overview)return;
   e.preventDefault();audio.unlock();music.unlock();
   if(e.button===2)return g.locked?eye():lock();
@@ -420,6 +426,6 @@ g=new Journey({emit});
 const record=readSave(storage);
 const first=record?new Journey({record}):g;
 const initialKinds=new Set([...heroes.slice(0,first.count).map(h=>h.kind),...first.entities().map(e=>e.kind)]);
-view=await world($('valley'),suspend,[...initialKinds]);
+view=await world($('valley'),suspend,[...initialKinds],audio.effects);
 view.draw(g,.016,0,true,range,tilt);
 titleScreen();requestAnimationFrame(frame);

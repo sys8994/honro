@@ -7,7 +7,7 @@ import {spatialEngine} from '../engine.mjs';
 import {prepareSkillPresentation} from '../skill-presentation.mjs';
 import {groundProjection} from '../space.mjs';
 import {terrainSpace} from '../terrain.mjs';
-import {height,road,radius,limit,obstacles,objects,decks,waterLevel} from './land.mjs';
+import {height,road,radius,limit,obstacles,decks,waterLevel} from './land.mjs';
 
 globalThis.HonroTopview??={world3d:true};
 globalThis.HONRO_PROGRESSION=progression;
@@ -48,9 +48,9 @@ function* fieldPacket(){
     if(low<=waterLevel)water.push(i,j,0,i+1,j,0,i,j+1,0,i+1,j+1,0,i,j+1,0,i+1,j,0);
   }
   for(const m of surfaces)m.points=new Float32Array(m.points);
-  function prism(id,ring,base,top,material){
+  function prism(id,ring,base,top,material,placement=false){
     const sides=face(id,'prop',material,false);
-    const cap=face(id,'ground',material);
+    const cap=face(id,placement?'prop':'ground',material);
     for(let j=0;j<ring.length;j++){
       const a=ring[j],b=ring[(j+1)%ring.length];
       sides.push(...a,base,...b,base,...b,top,...b,top,...a,top,...a,base);
@@ -62,14 +62,15 @@ function* fieldPacket(){
   }
   decks.forEach(({x,y,z,w,l,thickness},i)=>prism('deck'+i,
     [[x-w/2,z-l/2],[x+w/2,z-l/2],[x+w/2,z+l/2],[x-w/2,z+l/2]],y-thickness,y,'wood'));
-  const model=new Map(objects.map(o=>[[o.x,o.z].join(),o.kind]));
-  obstacles.forEach(({x,z,r,h},i)=>{
-    const base=height(x,z),kind=model.get([x,z].join())||'';
+  const placements=[];
+  obstacles.forEach(({x,z,r,h,id,asset,size,yaw},i)=>{
+    const base=height(x,z);
+    if(id)placements.push({id,kind:'doodad',asset,x,y:z,z:base,radius:r,scale:size,rotation:yaw});
     const ring=Array.from({length:8},(_,k)=>[x+Math.cos(k*Math.PI/4)*r,z+Math.sin(k*Math.PI/4)*r]);
-    prism('solid'+i,ring,base-1.5,base+h,/rock|boulder|stone/.test(kind)?'rock':'wood');
+    prism(id??'solid'+i,ring,base-1.5,base+h,/rock|cairn|stone/.test(asset)?'rock':'wood',!!id);
   });
-  const cte={grid,voidMask:new Uint8Array(grid.width*grid.height),playBounds:[-limit,-limit,limit,limit],links:[],cliffs:[],terrainSurfaceId:'field',waterDepthLimit:.85,adaptiveVersion:1};
-  return {bounds:[-n,-n,n,n],cte,metersPerCell:1,placements:[],collision:{version:1,surfaces}};
+  const cte={grid,solidSceneryVersion:1,voidMask:new Uint8Array(grid.width*grid.height),playBounds:[-limit,-limit,limit,limit],links:[],cliffs:[],terrainSurfaceId:'field',waterDepthLimit:.85,adaptiveVersion:1};
+  return {bounds:[-n,-n,n,n],cte,metersPerCell:1,placements,collision:{version:1,surfaces}};
 }
 let cached;
 function* fieldSteps(){

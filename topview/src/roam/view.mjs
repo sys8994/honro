@@ -1,3 +1,4 @@
+import {sceneryMotion} from '../world3d-scenery.mjs';
 import {roadsides} from './trails.mjs';
 import {directActorPose,focusActorPose,steadyLaunch,sightAnchor,spatialEffect} from '../direct-field.mjs';
 import {artilleryCameraPitch} from '../tactical-camera.mjs';
@@ -137,9 +138,14 @@ function art(scene,kit,cast){
     }
     for(const t of roadsides){
       if(dist(t,p)>88)continue;
-      if(s.trails.done.includes(t.index))exhibit('trail'+t.index,'campfire',t);
-      else if(dist(t,p)<52)exhibit('trailStart'+t.index,'offering_altar',t,0,.86);
-      for(const l of t.lamps)if(s.trails.lit.includes(l.index))exhibit('lit'+l.index,'pass_lamp',l);
+      if(s.trails.done.includes(t.index))exhibit('trail'+t.index,'campfire',t.marker);
+      else if(dist(t,p)<52)exhibit('trailStart'+t.index,'offering_altar',t.marker,0,.86);
+      for(const l of t.lamps)if(s.trails.lit.includes(l.index)){
+        // Retire each hit target to the cairn beside its lane. No decorative
+        // lamp should appear between the archer and the next live target.
+        const pos=t.job==='range'?{...l,z:l.z+3.15}:l;
+        exhibit('lit'+l.index,'pass_lamp',pos);
+      }
     }
     for(const t of g.targets){
       if(dist(t,p)>(t.trail!=null?86:54))continue;
@@ -239,10 +245,10 @@ function effects(scene){
   return {pulse,update};
 }
 
-export async function world(canvas,pause,initialKinds=[]){
+export async function world(canvas,pause,initialKinds=[],effectsAudio){
   const camera=new T.PerspectiveCamera(57,1,.055,1600),scene=new T.Scene(),rig=cameraRig(camera);
   const fx=effects(scene);
-  let sky,last,keepsakes;
+  let sky,last,keepsakes,scenery;
   function resize(){
     const width=innerWidth,height=innerHeight;
     camera.aspect=width/height;
@@ -250,7 +256,7 @@ export async function world(canvas,pause,initialKinds=[]){
     slot.renderer.setSize(width,height,false);
   }
   const slot=openRenderer(canvas,'realtime-act1',{
-    pause,dispose(){keepsakes?.dispose();sky?.dispose();slot.release();},
+    pause,dispose(){scenery?.dispose();keepsakes?.dispose();sky?.dispose();slot.release();},
     rebind(renderer){resize();sky.rebind(renderer);},
     refresh(){if(last)draw(...last);return slot.ready();}
   });
@@ -258,6 +264,7 @@ export async function world(canvas,pause,initialKinds=[]){
   const [terrain,cast,kit,light,models]=await Promise.all([
     landscape(scene),createCast(scene,(x,z)=>support(x,z),initialKinds),loadVillage(),lighting(scene,slot.renderer),loadFlightModels()]);
   sky=light;
+  scenery=sceneryMotion(scene,field().world,terrain.props);
   const group=new T.Group();scene.add(group);
   const actors=cast.library.create(group,field().world,field().projection);
   const flights=new WorldProjectiles(scene,field().world,field().world.scale,models);
@@ -280,6 +287,9 @@ export async function world(canvas,pause,initialKinds=[]){
       const hit=e.sweepTerrain({x:base.x,y:base.z,z:base.y},{x:pose.position.x,y:pose.position.z,z:pose.position.y},.25);
       if(hit&&arm>.01)pose.position.lerpVectors(base,pose.position,Math.max(.03,(hit.t??1)-.12/arm));
     }
+    if(camera.position.distanceTo(pose.position)>12){
+      stage.blend=null;stage.view=null;
+    }
     if(pose.view!==stage.view&&!stage.reducedMotion.matches&&stage.view&&stage.view!=='focus'&&pose.view!=='focus'){
       stage.blend={pos:camera.position.clone(),q:camera.quaternion.clone(),time:now};
     }
@@ -300,6 +310,7 @@ export async function world(canvas,pause,initialKinds=[]){
     if(message.kind!=='engine')return fx.pulse(message);
     const {event,engine}=message;
     if(event.type!=='fx'||!engine||event.damage>0&&event.targetId)return;
+    if(event.name==='sceneryImpact')return scenery.react(engine.b,event.hits);
     if(event.name==='hpxImpulse')return impacts.recordImpulse(event,engine.b);
     const receipt=spatialEffect(event,engine,engine.combat3d);
     impacts.record(receipt,engine.b);
@@ -331,7 +342,7 @@ export async function world(canvas,pause,initialKinds=[]){
       f.angle();
       Object.assign(stage,{focus,aiming,viewport:{w:innerWidth,h:innerHeight}});
       const power=f.power;
-      const input={skill,power,charging:s.aim,angle:u.angle,elevation:f.elevation?.angle,fallbackSkill:C.SKILLS.A01,
+      const input={skill,power,charging:s.aim,pressAge:s.chargeTime,angle:u.angle,elevation:f.elevation?.angle,fallbackSkill:C.SKILLS.A01,
         guidePower:e.canAfford(skill,u,power)?power:0,aiming,focus,direct:!g.overview,directPhase:aiming?'aim':'move',
         shoulder:s.controls?.shoulder,directYaw:-s.p.yaw,directPitch:s.p.viewPitch??0,stanceCast:s.aim?f.cast:undefined};
       const frame=actors.aimFrame(e,input,time,dt);
@@ -357,6 +368,7 @@ export async function world(canvas,pause,initialKinds=[]){
         stage.reducedMotion.matches,camera,actors.entries,dt);
     }
     flights.group.visible=fieldView;
+    scenery.update(b,fieldView?dt:0,camera,effectsAudio);
     terrain.update(time,s.p,s.progress,s.progress>4||s.progress===4&&!!s.quest.flags[0],camera);
     props(g,time);fx.update(g,dt,time);
     sky.update(s,dt,camera,time);

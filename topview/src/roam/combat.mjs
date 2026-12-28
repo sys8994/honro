@@ -3,7 +3,7 @@ import {C,field,scenePoint,xyz} from './field.mjs';
 import {signal} from './trails.mjs';
 import {light} from './watch.mjs';
 import {species,level,dist,bearing,clamp,sites} from './atlas.mjs';
-import {clear,STEP} from './contact.mjs';
+import {clear,STEP,useCollision} from './contact.mjs';
 import {strike} from './events.mjs';
 
 const classes=['archer','mage','knight','occultist'];
@@ -54,7 +54,7 @@ export class FieldBattle {
   constructor(g,record){
     this.g=g;
     const s=g.s,{world,Engine}=field();
-    this.world=world;
+    this.world=world;useCollision(world.collision);
     const basis=roster(s,world);
     const b=this.b=record??Object.assign(C.createBattle(1,C.defaults(),'practice'),{
       honroTopview:true,active:basis[s.active].id,side:0,phase:'aim',units:basis,

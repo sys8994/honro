@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Journey,readSave,SAVE} from '../src/roam/game.mjs';
 import {roadsides} from '../src/roam/trails.mjs';
-import {height,inside,radius} from '../src/roam/land.mjs';
+import {height,inside,radius,obstacles,decks} from '../src/roam/land.mjs';
 import {wildlife} from '../src/roam/packs.mjs';
 import {column,clear} from '../src/roam/contact.mjs';
-import {dist} from '../src/roam/atlas.mjs';
+import {dist,bearing} from '../src/roam/atlas.mjs';
 import {spells,passives} from '../src/roam/combat.mjs';
 
 const store=()=>{const m=new Map();return {getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};};
@@ -97,7 +97,14 @@ test('shooting from a single mark rings all three bells at 20, 40 and 60 metres,
     if(i===1){g.save();g=new Journey({record:readSave(g.storage),storage:g.storage});}
   }
   assert.ok(g.s.trails.done.includes(8));assert.equal(g.s.points,1+Math.floor((Math.sqrt(1+g.s.xp/14)-1)*1.5));
-  assert.equal(g.s.shots,3);
+  assert.equal(g.s.shots,3);g.next(true);g.tick();
+  const xp=g.s.xp;
+  assert.equal(g.s.trails.best,3);assert.equal(g.prompt().key,'practice');
+  g.use();
+  for(const pitch of [6.4,16.9,31.6]){
+    g.s.p.pitch=pitch*Math.PI/180;g.focus();ticks(g,75);g.release();ticks(g,130);
+  }
+  assert.equal(g.s.trails.replay,false);assert.equal(g.s.xp,xp);assert.equal(g.s.shots,6);
 });
 test('a living target at 60 m participates in prediction, flight and HPX damage',()=>{
   const g=range(),f=g.fight,s=g.s;
@@ -130,4 +137,66 @@ test('delivery expires on the simulation clock, can be retried and pays only onc
   assert.equal(s.trails.delivery,null);assert.ok(s.trails.done.includes(t.index));
   g.next(true);const xp=s.xp;g.waypoint(t.index);g.use();
   assert.equal(s.xp,xp);assert.ok(dist(t,s.p)<1);
+});
+test('a native impulse opens the trunk in HPX, visibility and a restored save',()=>{
+  const storage=store(),events=[];
+  const g=new Journey({storage,emit:v=>events.push(v)});
+  const {world,e}=g.fight,c=world.collision;
+  const {x,z,id}=obstacles.find(o=>o.asset==='pine_a'&&Math.hypot(o.x+151,o.z-130)<30);
+  const y=height(x,z);
+  const ray=()=>c.sweep({x:x-1.2,y:z,z:y+1},{x:x+1.2,y:z,z:y+1},0);
+  assert.equal(ray().id,id);
+  assert.equal(column(x,y+.4,z).id,id);
+  world.scenery.contact(e,ray(),{x:650,y:0,z:0},{skill:'M13',shot:1,owner:e.active.id});
+  assert.ok(c.removed(id));assert.ok(!column(x,y+.4,z));assert.ok(!ray());
+  assert.ok(events.some(t=>t.event?.name==='sceneryImpact'&&t.event.hits.some(hit=>hit.id===id&&hit.destroy)));
+  g.save();
+  new Journey();
+  assert.equal(ray().id,id);
+  const restored=new Journey({record:readSave(storage)});
+  assert.ok(restored.fight.world.scenery.broken.get(id).fall);
+  assert.ok(!column(x,y+.4,z));assert.ok(!ray());
+  new Journey();
+});
+test('each trail interaction can be entered from its anchored approach, including every guard contract',()=>{
+  const g=range(),s=g.s;
+  const ids=new Set();
+  for(const t of roadsides){
+    Object.assign(s.p,{x:t.x,y:t.y,z:t.z});g.refresh();g.fight.reset(true);
+    assert.equal(g.prompt()?.trail,t.index,t.name);g.use();
+    assert.equal(g.s.dialogue?.part,'trail',t.name);
+    g.next(true);g.refresh();
+    assert.equal(g.goal.trail,t.index,t.name);ids.add(t.index);
+    if(t.job==='guard')assert.equal(g.goal.key,'hunt');
+    if(t.job==='lamp'||t.job==='range')assert.equal(g.goal.key,'shot');
+    if(t.job==='take'){
+      g.use();assert.ok(s.trails.done.includes(t.index));g.next(true);
+    }
+  }
+  assert.equal(ids.size,32);
+});
+test('the two new tidal piers support walking from the bank to deep water',()=>{
+  const g=range(),s=g.s;
+  for(const deck of decks.slice(3)){
+    const {x,z,y,l}=deck;
+    const start=z-l/2-1;
+    Object.assign(s.p,{x,z:start,y:height(x,start),yaw:Math.PI});
+    g.refresh();g.fight.reset(true);s.grace=100;
+    for(let i=0;i<120&&s.p.z<z+l/2-1;i++)g.tick({z:1,sprint:true});
+    assert.ok(s.p.z>=z+l/2-1,JSON.stringify(s.p));
+    assert.ok(height(x,s.p.z)<-.85);assert.ok(Math.abs(s.p.y-y)<.05);
+  }
+});
+test('leave the inn and take the southern road to the archery lane without unlocking a chapter',()=>{
+  const g=new Journey(),s=g.s;
+  for(const [x,z] of [[-158,142],[-184,144],[-217,187],[-202,228],[-180,263],[-131,232],[-89,238],[-46,260]]){
+    const to={x,z};
+    for(let i=0;i<360&&dist(s.p,to)>1.8;i++){
+      s.p.yaw=bearing(s.p,to);g.tick({z:1,sprint:true});
+    }
+    assert.ok(dist(s.p,to)<1.8,JSON.stringify({x,z,stopped:s.p}));
+  }
+  assert.equal(g.prompt()?.label,'버들 활터 살피기');
+  assert.deepEqual(s.trails.seen,[6,7,8]);
+  assert.equal(s.falls,0);assert.equal(s.progress,0);
 });

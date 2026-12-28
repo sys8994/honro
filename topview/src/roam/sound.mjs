@@ -209,7 +209,7 @@ export function soundscape(){
     }
     footsteps(s.p,dt);
   }
-  return {unlock,setMuted,update,play,combat,prepare:party=>gameplay.skills.prepareParty(party),dispose(){
+  return {unlock,setMuted,update,play,combat,effects:gameplay.skills,prepare:party=>gameplay.skills.prepareParty(party),dispose(){
     quiet();state=null;document.removeEventListener('visibilitychange',visibility);gameplay.dispose();
   }};
 }

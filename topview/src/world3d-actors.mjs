@@ -1022,6 +1022,10 @@ class WorldActors extends ActorMotion {
         inputPose=true;
         const clock=seconds;
         entry.aimPreparationStarted??=clock;
+        // On the continuous field the press clock also advances between
+        // slow paints. The first painted pose must agree with the pull.
+        if(charging&&charge.pressAge>0)
+          entry.aimPreparationStarted=Math.min(entry.aimPreparationStarted,clock-charge.pressAge);
         // STANCE-SHOW: a stance switch moves the weapon (stance-presence.mjs):
         // 담허 puts the tool away and takes it out, the others shift the grip.
         const sw=this.stanceSwitch?.unit===u.id?this.stanceSwitch:null;

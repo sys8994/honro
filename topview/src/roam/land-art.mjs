@@ -26,9 +26,9 @@ async function load(){
 }
 export function loadVillage(){return catalogue??=load();}
 
-function homes(scene,kit){
+function homes(scene,kit,placements){
   const batches=[];
-  for(const {kind,x,y,z,size,yaw} of objects){
+  for(const {kind,x,y,z,size,yaw,id} of objects){
     if(/^(pine_v|maple_v|boulder|ginkgo|tavern)/.test(kind))continue;
     const levels=kit.models.get(kind);
     if(!levels)throw new Error('풍경 모형을 찾을 수 없습니다 · '+kind);
@@ -42,12 +42,30 @@ function homes(scene,kit){
       }
       root.add(group);return group;
     });
-    kit.hang(kind,root);scene.add(root);batches.push({root,lod,large:/^(hut|shed|refuge|lookout|ruin|seonang|shrine|palisade)/.test(kind)});
+    kit.hang(kind,root);scene.add(root);
+    root.updateMatrix();root.matrixAutoUpdate=false;
+    const matrix=root.matrix.clone();
+    const row={root,lod,large:/^(hut|shed|refuge|lookout|ruin|seonang|shrine|palisade)/.test(kind)};
+    batches.push(row);
+    const scorches=new Map();
+    placements.set(id,{size:{y:size},tiers:[[]],
+      transform(delta,hidden,charred){
+        row.hidden=hidden;
+        root.matrix.copy(matrix);if(delta)root.matrix.premultiply(delta);
+        root.matrixWorldNeedsUpdate=true;
+        if(charred&&!scorches.size)root.traverse(m=>{
+          if(!m.isMesh||!m.material?.color)return;
+          const burnt=m.material.clone();
+          burnt.color.multiplyScalar(.26);scorches.set(m,[m.material,burnt]);
+        });
+        for(const [mesh,pair] of scorches)mesh.material=pair[Number(charred)];
+      }});
+
   }
   return eye=>{
-    for(const {root,lod,large} of batches){
+    for(const {root,lod,large,hidden} of batches){
       const d=eye.distanceTo(root.position)/root.scale.x;
-      root.visible=d<(large?125:76);
+      root.visible=!hidden&&d<(large?125:76);
       if(!root.visible)continue;
       const level=Math.min(lod.length-1,d<(large?24:14)?0:d<54?1:2);
       for(let i=0;i<lod.length;i++)lod[i].visible=i===level;
@@ -102,12 +120,12 @@ function sacredTree(scene,binder,wood,look){
 function spans(scene,kit){
   for(const [i,d] of decks.entries()){
     const model=new Model();
-    const {x,z,y,w,l}=d,dir=i===0?-1:1,at=(a,b,h)=>[x+a,y+h,z+(b-l*.5)*dir],pier=i===2;
+    const {x,z,y,w,l}=d,dir=i===0?-1:1,at=(a,b,h)=>[x+a,y+h,z+(b-l*.5)*dir],pier=i>=2;
     for(const side of [-1,1]){
       const foot=side*(w*.5-.12);
       log(model,at(foot*.75,-.35,-.28),at(foot*.75,l+(pier?0:.55),-.32),pier?.12:.19,i+side+3,{torn:[false,!pier]});
-      for(const b of [.52,l-.25]){
-        const p=at(foot,b,0),drop=b<1?-1.3:pier?-1.65:-.44;
+      for(const b of l>10?[.52,l*.36,l*.69,l-.25]:[.52,l-.25]){
+        const p=at(foot,b,0),drop=l>10?-4.1:b<1?-1.3:pier?-1.65:-.44;
         log(model,[p[0],y+drop,p[2]],at(foot,b,pier?.53:.86),.09,i+side+7,{torn:[false,!pier&&b>1]});
       }
       if(!pier)rope(model,[at(foot,.52,.74),at(foot,l*.5,.4),at(foot,l-.25,.7),at(foot,l+.38,-.2),at(foot,l+.5,-3.3)],.028);
@@ -119,7 +137,7 @@ function spans(scene,kit){
     }
     scene.add(raise(model,kit.binder,pier?'잔교':'끊어진 나무다리').group);
   }
-  for(const [x,z,yaw,kind,y] of [[13,115,.23,'boat_v1',0],[29,119,-.54,'boat_v1',.03],[32,106,-.32,'net_rack',height(32,106)]]){
+  for(const [x,z,yaw,kind,y] of [[-57,344,.34,'boat_v1',.02],[-49,346,-.76,'boat_v2',.02],[116,244,.2,'boat_v1',0],[122,245,-.2,'boat_v1',.02],[13,115,.23,'boat_v1',0],[29,119,-.54,'boat_v1',.03],[32,106,-.32,'net_rack',height(32,106)]]){
     const actor=kit.body(kind);actor.position.set(x,y,z);actor.rotation.y=yaw;scene.add(actor);
   }
 }
@@ -172,12 +190,28 @@ function threads(scene,wood){
 export async function landscape(scene){
   const [kit,art,tavern,lamps,ginkgo]=await Promise.all([loadVillage(),
     loadGroundArt(),loadModels('tavern/tavern_set.glb'),loadModels('tavern/lantern.glb'),loadTree('ginkgo')]);
-  const town=homes(scene,kit),yards=inn(scene,tavern,lamps,look),tree=sacredTree(scene,kit.binder,ginkgo,look);
-  const woods=groves(scene,kit.models),falls=fallingWater(scene,look);
+  const placements=new Map();
+  const town=homes(scene,kit,placements),yards=inn(scene,tavern,lamps,look),tree=sacredTree(scene,kit.binder,ginkgo,look);
+  const woods=groves(scene,kit.models,placements),falls=fallingWater(scene,look);
   surface(scene,art);spans(scene,kit);
   const cords=threads(scene,ginkgo);
   const fallback={position:new T.Vector3()};
-  return {update(time,player,progress,openFalls=false,camera){
+  // Native sceneryMotion owns the pivot, impact, debris and settled pose.
+  // Streaming batches consume each new pose when the visible prefix is filled.
+  const props={
+    instance:id=>placements.get(id),
+    pose(id,delta,open,roofOnly,charred,hidden=false){
+      const row=placements.get(id);if(!row)return;
+      row.delta=delta;row.hidden=hidden;row.charred=charred;
+      row.transform(delta,hidden,!!(charred||row.scorched));
+    },
+    scorch(id,family){
+      const row=placements.get(id);if(!row)return;
+      row.scorched=family;row.transform(row.delta,row.hidden,!!(row.charred||family));
+    },
+    flushMotion(){},
+  };
+  return {props,update(time,player,progress,openFalls=false,camera){
     fallback.position.copy(player);
     const view=camera??fallback,eye=view.position;
     const reach=Math.min(185,scene.fog?.far??(scene.fog?.density?2.15/scene.fog.density:170));

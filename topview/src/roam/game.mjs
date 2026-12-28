@@ -85,7 +85,7 @@ function fresh(){
   return {version:1,time:0,shots:0,hits:0,kills:0,falls:0,p,wind:{x:0,z:0},progress:0,
     active:0,xp:0,points:0,items:[],gear:-1,team:heroes.map(()=>({hp:1,max:1,qi:100,training:0})),
     quest:newQuest(),visited:[0],found:[],heard:[],enemies:[],pressure:0,grace:1,cool:0,
-    switchTime:0,aim:false,charge:0,ended:false,dialogue:null};
+    aim:false,charge:0,ended:false,dialogue:null};
 }
 const inRange=(a,b,r)=>dist(a,b)<=r&&Math.abs(a.y-b.y)<3&&clear(a,b);
 export class Journey {
@@ -226,10 +226,10 @@ export class Journey {
   cancel(){this.s.aim=false;this.s.charge=0;this.fight.presented=null;this.fight.chargeAt=undefined;}
   swap(i,force=false){
     const s=this.s;
-    if(i<0||i>=this.count||!s.team[i].hp||!force&&(s.switchTime>0||s.active===i))return;
+    if(i<0||i>=this.count||!s.team[i].hp||!force&&s.active===i)return;
     if(s.progress===4&&s.quest.flags[0]&&i===1&&!force)return this.note('담허는 물길을 붙들고 있다');
     if(!this.fight.exchange(i,force))return;
-    s.active=i;s.switchTime=.8;s.cool=0;this.cancel();this.fx('swap',s.p,i);
+    s.active=i;s.cool=0;this.cancel();this.fx('swap',s.p,i);
   }
   focus(now){if(!this.paused)this.fight.focus(now);}
   skill(i){if(!this.paused)this.fight.select(i);}
@@ -361,7 +361,7 @@ export class Journey {
   tick(input={}){
     if(this.paused)return;
     const s=this.s,p=s.p,dt=STEP;
-    s.time+=dt;s.grace-=dt;s.pressure-=dt;s.cool-=dt;s.switchTime-=dt;
+    s.time+=dt;s.grace-=dt;s.pressure-=dt;s.cool-=dt;
     this.refresh();
     this.fight.step(input);
     if(p.y<waterLevel-.85)return this.defeat('깊은 물에 휩쓸렸다');
