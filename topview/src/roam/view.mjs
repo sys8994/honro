@@ -9,7 +9,10 @@ import {fires,finds,emptyBier,spot} from './events.mjs';
 import {placeSecrets} from './tale-props.mjs';
 import {bearing,clamp,dist,polar,sites} from './atlas.mjs';
 import {column,clear} from './contact.mjs';
-import {previews} from './combat.mjs';
+import {C,field,scenePoint} from './field.mjs';
+import {WorldProjectiles} from '../world3d-projectiles.mjs';
+import {worldAimPreview} from '../world3d-overlay.mjs';
+import {loadFlightModels} from '../world3d-vfx-models.mjs';
 
 const vec=()=>new T.Vector3();
 const up=new T.Vector3(0,1,0);
@@ -41,15 +44,18 @@ function cameraRig(camera){
   let zoom=0,talk=0;
   return (g,people,dt,time,title,range,tilt)=>{
     const s=g.s,p=s.p,k=1-Math.exp(-dt*11);
-    zoom+=((s.aim?1:0)-zoom)*k;
+    zoom+=((g.raised?1:0)-zoom)*k;
     const speaker=g.line&&people.find(u=>u.name===g.line[0]);
     talk+=((speaker?1:0)-talk)*k;
     const a=vec().copy(p);a.y+=1.42;
-    let yaw=p.yaw,angle=tilt*(1-zoom)-p.pitch*zoom;
+    let yaw=p.yaw,angle=tilt*(1-zoom)-(g.fight.elevation?.angle*Math.PI/180||p.pitch)*zoom;
     let arm=range+(3.05-range)*zoom;
     let side=.34+zoom*.46;
     if(title){yaw=-.25+Math.sin(time*.068)*.09;angle=.095;arm=5.6;side=-2.1;}
-    else if(speaker){
+    else if(g.overview&&!s.dialogue){
+      yaw=g.overview.yaw;angle=g.overview.tilt;arm=g.overview.range;side=0;
+      a.x+=g.overview.x;a.z+=g.overview.z;
+    }else if(speaker){
       const other=speaker.listener?people.find(u=>u.id===speaker.listener):people.find(u=>u!==speaker&&u.name&&(speaker.id==='hero'||u.id==='hero'));
       const close=other&&dist(speaker,other)<6;
       const direction=close?bearing(other,speaker):speaker.yaw+Math.PI;
@@ -133,7 +139,7 @@ function art(scene,kit,cast){
         knot.position.y+=t.h*.46;
       }
     }
-    for(const [n,gate] of (s.gates??[]).entries())exhibit('gate'+n,'binding_post',gate,0,.58);
+
     const light=lights[1],target=g.goal;
     light.intensity=0;
     if(target?.key==='shot'&&dist(p,target)<38){
@@ -190,36 +196,11 @@ function effects(scene){
   function update(g,dt,time){
     for(const m of pool.values())m.count=0;
     const s=g.s;
-    for(const gate of s.gates??[]){
-      draw(take(ring,0x65ffe3,.86),gate,.19,1.2);
-      draw(take(ring,0xc7f8d5,.7),gate,.23,.74+.19*Math.sin(time*3));
-    }
-    if(s.aim)for(const path of previews(g)){
-      const ink=path.contact?.hit?0xfad283:0xd9e7df;
-      for(const t of path.points)draw(take(sphere,ink,.78),t,0,.031+.002*dist(s.p,t));
-      draw(take(sphere,ink,.85),path.at,0,.13);
-    }
-    for(const b of g.rounds){
-      const v=new T.Vector3(b.vx,b.vy,b.vz).normalize(),c=colors[b.hero];
-      draw(take(streak,c),b,0,1,1.4,v);
-      draw(take(sphere,c,.65),b,0,b.special?.22:.11);
-    }
     for(const e of g.near)if(e.intent){
       const t=e.intent;
-      if(t.bolt){
-        const b=t.bolt,axis=vec().set(b.vx,b.vy,b.vz).normalize();
-        draw(take(sphere,0xffd98c),b,0,.105);
-        draw(take(sphere,0xff504a,.5),b,0,.25);
-        draw(take(streak,0xff7653,.85),b,0,2,1.65,axis);
-      }
-      if(t.mode==='slam')for(let k=0;k<40;k++){
-        const a=polar(t,k*Math.PI/20,t.r);
-        draw(take(sphere,0xff7645,.85),{...a,y:support(a.x,a.z,t.y+.85)},.12,.072);
-      }
       draw(take(ring,0xff5a40,.85),t,.1,t.r,t.r);
-      draw(take(ring,0xffa067,.64),t,.12,t.r*(1-t.left/t.duration));
+      draw(take(ring,0xffa067,.64),t,.12,t.r*(1-t.left/t.time));
     }
-    for(const z of g.zones)draw(take(ring,z.bind?0xff5779:0xe9953d,.75),z,.15,z.r);
     for(let i=impacts.length-1;i>=0;i--){
       const w=impacts[i];w.age+=dt;
       const f=w.age/.36;
@@ -260,21 +241,78 @@ export async function world(canvas,pause,initialKinds=[]){
     refresh(){if(last)draw(...last);return slot.ready();}
   });
   resize();addEventListener('resize',resize);
-  const [terrain,cast,kit,light]=await Promise.all([landscape(scene),createCast(scene,(x,z)=>support(x,z),initialKinds),loadVillage(),lighting(scene,slot.renderer)]);
+  const [terrain,cast,kit,light,models]=await Promise.all([
+    landscape(scene),createCast(scene,(x,z)=>support(x,z),initialKinds),loadVillage(),lighting(scene,slot.renderer),loadFlightModels()]);
   sky=light;
+  const group=new T.Group();scene.add(group);
+  const actors=cast.library.create(group,field().world,field().projection);
+  const flights=new WorldProjectiles(scene,field().world,field().world.scale,models);
+  const stage={canvas,reducedMotion:matchMedia('(prefers-reduced-motion:reduce)'),playerCanInput:()=>true,
+    omitActor:u=>!!u.fieldTarget,firstPersonView:()=>stage.focus,aimMode:()=>stage.aiming};
+  let battle;
+  function pulse(message){
+    if(message.kind!=='engine')return fx.pulse(message);
+    const {event,engine}=message;
+    if(event.type==='fx'&&engine&&event.name!=='worldLanding')flights.record(event,engine);
+  }
   keepsakes=await placeSecrets(scene,finds,kit);
   const props=art(scene,kit,cast);
   function draw(g,dt,time,title,range,tilt){
     last=[g,0,time,title,range,tilt];
     const people=g.entities(),s=g.s;
+    const f=g.fight,{e,b,u,skill}=f;
+    if(battle!==b){
+      if(battle)flights.effects.length=0;
+      stage.xyzPreview=null;battle=b;
+    }
+    const fieldView=!title&&!s.dialogue;
+    const aiming=g.raised=fieldView&&!g.overview&&!u.search&&!u.retreat&&(s.aim||s.idle>.5||g.firstPerson);
+    const focus=!!(aiming&&g.firstPerson);
     rig(g,people,dt,time,title,range,tilt);
+    group.visible=fieldView;
+    const travelers=people.filter(v=>v.id!=='hero'&&!e.unit(v.id));
+    cast.update(fieldView?travelers:people,dt,time,camera,s.progress);
+    f.presentedLaunch=null;
+    if(fieldView){
+      f.angle();
+      Object.assign(stage,{focus,aiming,viewport:{w:innerWidth,h:innerHeight}});
+      const power=f.power;
+      const input={skill,power,charging:s.aim,angle:u.angle,elevation:f.elevation?.angle,fallbackSkill:C.SKILLS.A01,
+        guidePower:e.canAfford(skill,u,power)?power:0,aiming,focus,direct:!g.overview,directPhase:aiming?'aim':'move',
+        directYaw:s.p.yaw,directPitch:s.p.pitch,stanceCast:s.aim?f.cast:undefined};
+      const frame=actors.aimFrame(e,input,time,dt);
+      const resolve=()=>{
+        if(focus){
+          const lens=actors.focusLens(u.id)??actors.focusEye(u.id,-s.p.yaw);
+          if(lens){
+            const pitch=(frame.elevation??s.p.pitch*180/Math.PI)*Math.PI/180;
+            const axis=new T.Vector3(Math.sin(s.p.yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(s.p.yaw)*Math.cos(pitch));
+            camera.position.copy(lens);
+            const tool=actors.focusTool(u.id);
+            if(tool)f.presentedLaunch={unit:u.id,skill:skill.id,xyz:tool,foot:e.actorWorld(u)};
+            const start=tool??e.firstPersonSight(u,skill)?.origin;
+            camera.lookAt((start?vec().copy(scenePoint(start)):lens.clone()).addScaledVector(axis,5));
+            camera.fov=camera.aspect<1?65:56;camera.updateProjectionMatrix();camera.updateMatrixWorld();
+          }
+        }
+        const pred=worldAimPreview(stage,e,frame,!aiming,f.presentedLaunch);
+        return pred?.highlighted??pred?.affected;
+      };
+      const marks=focus?null:resolve();
+      actors.update(e,dt,s.aim,time,stage,camera,marks,frame,focus?resolve:null);
+      f.prediction=stage.pred;f.preview=stage.xyzPreview;
+      flights.update(e,stage.pred,stage.pred?.insufficientFocus?'#bd6863':f.stance?.guide??skill.color,dt,time,skill,
+        stage.reducedMotion.matches,camera,actors.entries,dt);
+    }
+    flights.group.visible=fieldView;
     terrain.update(time,s.p,s.progress,s.progress>4||s.progress===4&&!!s.quest.flags[0],camera);
     props(g,time);fx.update(g,dt,time);
     sky.update(s,dt,camera,time);
-    cast.update(people,dt,time,camera,s.progress);
+
     keepsakes.update?.(s,time,cast,people,camera);
-    sky.render(camera);
+    const restore=focus?actors.focusView(u.id,camera):null;
+    try{sky.render(camera);}finally{restore?.();}
     slot.present();
   }
-  return {draw,camera,pulse:fx.pulse,ok:()=>slot.state==='active'};
+  return {draw,camera,pulse,ok:()=>slot.state==='active'};
 }

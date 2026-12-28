@@ -1,16 +1,16 @@
-import {cross} from './techniques.mjs';
+import {FieldBattle,enemy,spells} from './combat.mjs';
 import {localTask,newWatch,visit,homecoming,awaken} from './watch.mjs';
 import {heroes,species,sites,bands,bearing,dist,clamp,level,polar} from './atlas.mjs';
 import {waterLevel,inside} from './land.mjs';
-import {STEP,clear,walk} from './contact.mjs';
+import {STEP,clear} from './contact.mjs';
 import {advanceStory,bystanders,finds,fires,interact,newQuest,spot,tasks} from './events.mjs';
-import {enemy,pursue,incoming,fire,missiles,leap} from './combat.mjs';
+
 import {chapters,camps,secrets,ending} from './tale.mjs';
 
 export const SAVE='honro:realtime-act1:v1';
 export const relics=[
   ['쇠촉','모든 포격의 위력이 15% 오른다.'],['누비 덧옷','받는 피해가 32% 줄어든다.'],
-  ['솔잎 향낭','기력이 두 배로 빨리 찬다.'],['바람신','걸음과 도약이 가벼워진다.'],
+  ['솔잎 향낭','기력이 두 배로 빨리 찬다.'],['바람신','걸음이 가벼워진다.'],
   ['야경꾼의 팔찌','포격이 적에게 닿을 때마다 체력을 9 회복한다.']
 ];
 function lines(d){
@@ -61,12 +61,14 @@ export class Journey {
   constructor({record,storage,emit=()=>{}}={}){
     const s=this.s=record??fresh();
     s.watch??=newWatch();
-    this.storage=storage;this.emit=emit;this.rounds=s.rounds??[];this.zones=s.zones??[];
-    delete s.rounds;delete s.zones;
+    this.storage=storage;this.emit=emit;const combat=s.combat;
+    for(const key of ['combat','rounds','zones','leap','lantern','gates','special','roll','dodge'])delete s[key];
+    s.aim=false;s.charge=0;
     if(!record){
       bands.forEach((group,i)=>group.forEach(([x,z,k,l],j)=>this.spawn(i+'-'+j,spot(i,x,z),k,l)));
     }
     this.refresh();
+    this.fight=new FieldBattle(this,combat);
   }
   get paused(){return !!(this.s.dialogue||this.loss);}
   get count(){const i=this.s.progress;return i>=9?4:i>=6?3:i>=2?2:1;}
@@ -78,7 +80,7 @@ export class Journey {
     if(this.loss||!this.storage)return;
     const s=this.s;
     try{
-      const str=JSON.stringify({...s,rounds:this.rounds,zones:this.zones,aim:false,charge:0,special:false,roll:0,grace:Math.max(1,s.grace)});
+      const str=JSON.stringify({...s,combat:this.fight.b,aim:false,charge:0,grace:Math.max(1,s.grace)});
       const last=this.storage.getItem(SAVE);
       if(!reset&&parseRecord(last))this.storage.setItem(SAVE+':previous',last);
       this.storage.setItem(SAVE,str);
@@ -101,19 +103,18 @@ export class Journey {
     const s=this.s,p=s.p;
     for(const t of this.targets)if(!['shot','escort'].includes(t.key)&&
        (t.key!=='thread'||s.quest.route>=30)&&inRange(p,t,3.25))return t;
-    const gate=s.gates?.findIndex(t=>inRange(p,t,1.7));
-    if(gate>=0)return {...s.gates[gate],key:'gate',index:gate,label:'진목 건너기'};
+    if(this.fight.e.gateCandidate())return {...p,key:'gate',label:'축지진목 건너기'};
     const i=this.site.id;
     if((s.progress||s.quest.started)&&inRange(p,fires[i],2.9))return {...fires[i],index:i,key:'camp',label:'불가에서 쉬기'};
     for(let n=0;n<finds.length;n++)if(!s.found.includes(n)&&inRange(p,finds[n],2.75))
       return {...finds[n],index:n,key:'find',label:'흔적 살피기'};
   }
   use(){
-    if(this.paused||this.s.leap)return;
+    if(this.paused||this.fight.followup())return;
     const t=this.prompt();
     if(t){
       this.cancel();
-      if(t.key==='gate')cross(this,t.index);
+      if(t.key==='gate')this.fight.command('gate');
       else if(t.key==='rite'||t.key==='homecoming')awaken(this,t);
       else interact(this,t);
       this.refresh();
@@ -125,19 +126,23 @@ export class Journey {
     const up=level(s.xp)-before;
     if(up){
       s.points+=up;
-      for(const h of s.team){h.max+=up*7;if(h.hp>0)h.hp=Math.min(h.max,h.hp+up*20);}
+      this.fight.stats();this.fight.mirror();
       this.fx('level',s.p);this.note('경지 '+level(s.xp)+'  ·  수련점 +'+up);
     }
   }
-  train(i){
+  train(i,id=this.s.team[i].loadout[this.s.team[i].slot]){
     const s=this.s,h=s.team[i];
-    if(i<this.count&&h.training<5&&s.points>0){s.points--;h.training++;this.fx('level',s.p);this.save();}
+    if(i<this.count&&h.ranks[id]<8&&s.points>0){
+      s.points--;h.training++;h.ranks[id]++;this.fight.stats();
+      this.fx('level',s.p);this.save();
+    }
   }
-  change(i){
+  change(i,slot,id){
     const h=this.s.team[i];
-    if(h?.training){h.alternate=!h.alternate;this.save();}
+    if(i>=this.count||slot<1||slot>3||h.loadout.includes(id)||!spells[i].some(v=>v.id===id))return;
+    h.loadout[slot]=id;this.fight.stats();this.save();
   }
-  equip(i){if(this.s.items.includes(i)){this.s.gear=i;this.save();}}
+  equip(i){if(this.s.items.includes(i)){this.s.gear=i;this.fight.stats();this.save();}}
   discover(i){
     const s=this.s;s.found.push(i);this.gain(24);
     const n=[1,2,3,0,2,3,0,1,2,0][i];
@@ -145,33 +150,24 @@ export class Journey {
     else{s.points++;this.reward='수련점 +1';}
     this.fx('find',s.p);this.say('find',i);
   }
-  cancel(){this.s.aim=false;this.s.charge=0;this.s.special=false;}
+  cancel(){this.s.aim=false;this.s.charge=0;}
   swap(i,force=false){
     const s=this.s;
-    if(this.s.leap&&!force)return;
     if(i<0||i>=this.count||!s.team[i].hp||!force&&(s.switchTime>0||s.active===i))return;
     if(s.progress===4&&s.quest.flags[0]&&i===1&&!force)return this.note('담허는 물길을 붙들고 있다');
+    if(!this.fight.exchange(i,force))return;
     s.active=i;s.switchTime=.8;s.cool=0;this.cancel();this.fx('swap',s.p,i);
   }
-  focus(){
+  focus(){if(!this.paused)this.fight.focus();}
+  skill(i){if(!this.paused)this.fight.select(i);}
+  release(){if(!this.paused)this.fight.release();}
+  jump(){if(!this.paused)this.fight.command('jump');}
+  cycle(){
     const s=this.s;
-    if(this.paused||s.leap||s.cool>0||s.roll>0)return;
-    s.aim=true;this.fx('charge',s.p,s.active);
-  }
-  skill(){
-    const s=this.s;
-    if(s.team[s.active].qi<35)return this.note('기력이 모자란다');
-    s.special=!s.special;this.fx('swap',s.p,s.active);
-  }
-  release(){if(!this.paused)fire(this);}
-  jump(){
-    const s=this.s,p=s.p;if(!p.grounded||this.paused)return;
-    p.vy=s.gear===3?9.2:7.5;p.grounded=false;this.fx('jump',p);
-  }
-  evade(x,z){
-    const s=this.s;if(s.dodge>0||!s.p.grounded)return;
-    this.cancel();s.dodge=2.2;s.roll=.32;s.grace=.46;
-    s.direction=s.p.yaw+Math.atan2(x,z||(!x?-1:0));this.fx('dodge',s.p);
+    for(let j=1;j<this.count;j++){
+      const i=(s.active+j)%this.count;
+      if(s.team[i].hp&&!(s.progress===4&&s.quest.flags[0]&&i===1))return this.swap(i);
+    }
   }
   say(part,i){
     this.cancel();
@@ -194,7 +190,7 @@ export class Journey {
     }
   }
   hush(){
-    this.rounds.length=0;this.zones.length=0;
+    this.fight.reset();
     for(const e of this.s.enemies){
       if(e.wave){e.dead=true;e.age=1.2;}
       if(!e.dead&&dist(e,this.s.p)<26){e.intent=null;e.wait=4;e.alarm=0;e.stun=3;}
@@ -209,7 +205,7 @@ export class Journey {
     this.reward=({0:'쇠촉을 얻었다',1:'담허가 동행한다',5:'휘겸이 동행한다',8:'소단과 함께 진을 지킬 수 있다'})[i];
     this.say('finish',i);this.refresh();this.save();
   }
-  heal(){for(const h of this.s.team){h.hp=h.max;h.qi=100;}}
+  heal(){this.fight.heal();}
   rest(i){
     const s=this.s;
     if(this.threatened)return this.note('위협을 벗어나야 쉴 수 있다');
@@ -223,10 +219,10 @@ export class Journey {
   travel(i){
     const s=this.s;
     if(!s.visited.includes(i))return;
-    this.cancel();this.rounds=[];this.zones=[];this.camp=null;
-    delete s.leap;
-    s.p=player(spot(i,-3,5),.56);s.grace=4;s.roll=0;
-    this.refresh();this.save();
+    this.cancel();this.camp=null;
+
+    s.p=player(spot(i,-3,5),.56);s.grace=4;
+    this.refresh();this.fight.reset(true);this.save();
   }
   defeat(reason){this.loss=reason;this.cancel();}
   retry(recover=false){
@@ -245,7 +241,7 @@ export class Journey {
     const hero=heroes[s.active],others=this.count;
     const moving=p.speed>.15;
     const action=s.aim?'aim':s.cool>0?'shoot':!p.grounded?'jump':moving?'run':'idle';
-    people.push({...p,id:'hero',leap:!!s.leap,leapAim:!!(s.aim&&s.special&&s.active===2&&s.team[2].alternate),name:hero.name,kind:hero.kind,action,
+    people.push({...p,id:'hero',skill:this.fight.skill.id,leap:!!this.fight.u.airborne,name:hero.name,kind:hero.kind,action,
       yaw:s.aim||s.cool>0?p.yaw:p.face,phase:s.aim?s.charge:clamp(1-s.cool/.34)});
     const gather=d||this.camp!=null||dist(p,fires[this.site.id])<5;
     if(gather){
@@ -277,36 +273,21 @@ export class Journey {
         }
       }
     }
-    if(s.lantern?.until>s.time)people.push({...s.lantern,id:'summoned',kind:'summon_lantern',yaw:0,action:'idle',speed:0});
-    return [...people,...this.near];
+    return [...people,...this.near,...this.fight.summonsOnScreen()];
   }
   tick(input={}){
     if(this.paused)return;
     const s=this.s,p=s.p,dt=STEP;
-    s.time+=dt;s.grace-=dt;s.pressure-=dt;s.cool-=dt;s.dodge-=dt;s.roll-=dt;s.switchTime-=dt;
-    const still=s.progress===8||s.progress===9;
-    s.wind={x:still?0:2.7*Math.sin(s.time*.09+.85),z:still?0:1.2*Math.cos(s.time*.12)};
-    if(s.aim)s.charge=clamp(s.charge+dt*1.55);
-    for(const h of s.team)h.qi=Math.min(100,h.qi+dt*(s.gear===2?14:7));
-    const {x=0,z=0,sprint=false}=input;
-    const magnitude=clamp(Math.hypot(x,z));
-    const speed=s.roll>0?13:magnitude*(s.aim?1.3:sprint?8:4.7)*(s.gear===3?1.18:1);
-    const yaw=s.roll>0?s.direction:p.yaw+Math.atan2(x,z);
-    if(speed)p.face=yaw;
-    const oldX=p.x,oldZ=p.z;
-    const impact=s.leap?leap(this):walk(p,Math.sin(yaw)*speed*dt,-Math.cos(yaw)*speed*dt,dt);
-    p.speed=Math.hypot(p.x-oldX,p.z-oldZ)/dt;
+    s.time+=dt;s.grace-=dt;s.pressure-=dt;s.cool-=dt;s.switchTime-=dt;
+    this.refresh();
+    this.fight.step(input);
     if(p.y<waterLevel-.85)return this.defeat('깊은 물에 휩쓸렸다');
-    if(impact)incoming(this,impact*9,p);
     if(this.paused)return;
     this.refresh();
     const id=this.site.id;
     if(dist(this.site,p)<12&&!s.visited.includes(id)){
       s.visited.push(id);this.note(this.site.name);this.save();
     }
-    this.near.forEach(e=>pursue(this,e));
-    if(this.paused)return;
-    missiles(this);
     if(!this.paused)advanceStory(this,dt);
     if(!this.paused&&p.grounded&&s.time-(this.saved||0)>12&&!this.threatened)this.save();
   }

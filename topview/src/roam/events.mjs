@@ -96,7 +96,7 @@ export function interact(g,t){
     case 'ledger':g.finish();break;
     case 'water':
       if(!s.team[0].hp||!s.team[1].hp)return g.note('불가에서 설오와 담허를 회복하자');
-      if(s.active!==1)return g.note('2  ·  담허의 지팡이가 필요하다');
+      if(s.active!==1)return g.note('Tab  ·  담허의 지팡이가 필요하다');
       f[0]=true;g.swap(0,true);g.fx('water',t);break;
     case 'free':case 'altar':
       f[t.index]=true;g.fx('free',t);
@@ -104,7 +104,7 @@ export function interact(g,t){
       break;
     case 'thread':
       if(q.route<30)return;
-      if(s.active!==3)return g.note('4  ·  소단이 쥐고 있는 실이다');
+      if(s.active!==3)return g.note('Tab  ·  소단이 쥐고 있는 실이다');
       g.finish();break;
     case 'camp':g.rest(t.index);break;
     case 'find':g.discover(t.index);break;

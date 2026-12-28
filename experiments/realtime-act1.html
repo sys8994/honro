@@ -7,8 +7,10 @@
 <title>혼로 · 연목의 밤</title>
 <link rel="stylesheet" href="../game/src/fonts.css">
 <link rel="stylesheet" href="../topview/src/roam/roam.css">
+<link rel="stylesheet" href="../game/src/skill-icons.css">
+<link rel="stylesheet" href="../topview/ui4.css">
 </head>
-<body>
+<body class="honro">
 <main id="app">
   <canvas id="valley" aria-label="연목 골짜기"></canvas>
   <section id="title">
@@ -16,23 +18,41 @@
       <nav id="entry"><p role="status" id="loading">고갯길에 등을 켜는 중</p></nav>
     </div>
   </section>
-  <section id="play" hidden>
+  <section id="play" class="battle tv-field" hidden>
     <div id="marks"></div>
-    <header id="trail">
-      <div id="location"></div>
-      <div id="goal"></div><div id="wayside"></div>
+    <header class="battle-head">
+      <button data-action="pause" data-op="pause" aria-label="멈춤"></button>
+      <div class="battle-info"><div class="battle-stage-heading"><span class="battle-chapter">연목</span><b id="location"></b></div>
+        <button data-op="book" id="trail" class="quest-card"><span class="quest-seal">誌</span>
+        <span class="objective"><span id="goal"></span><small id="wayside"></small></span></button>
+      </div>
     </header>
+    <div id="turn-text"></div>
+    <div id="hero-switches"></div><div id="allied-roster" hidden></div>
+    <button id="minimap-dock" class="minimap-dock" data-op="map" aria-label="지도"><canvas id="minimap" width="340" height="230"></canvas></button>
+    <button id="camera-reset" data-op="center" hidden>시점 복귀</button>
+    <div class="tv-wind"></div>
     <div id="bearing"><span id="needle">↑</span><span id="distance"></span></div>
-    <nav id="corner"><button data-op="map">지도 <kbd>M</kbd></button><button data-op="book">여정첩 <kbd>J</kbd></button><button data-op="pause" aria-label="멈춤">Ⅱ</button></nav>
-    <div id="party"></div>
-    <div id="attack"></div>
-    <button id="prompt" data-op="use" hidden></button>
-    <div id="charge" hidden><i></i><span></span></div>
+    <div id="context-interact" class="context-interact"><button id="prompt" data-op="use" hidden></button></div>
     <div id="hint"></div>
-    <div id="touch"><div id="stick"><i></i></div>
-      <button data-op="jump" class="jump">도약</button><button data-op="roll" class="roll">회피</button>
-      <button data-op="skill" class="skill">기예</button><button id="shoot">포격</button>
-    </div>
+    <footer>
+      <div id="combat-skills"></div>
+      <div class="hud-vitals">
+        <div class="hpmp"><div class="meter hp"><i id="hp-fill"></i><label><span>체력</span><span id="hp-text"></span></label></div></div>
+        <div class="hpmp"><div class="meter mp"><i id="mp-fill"></i><label><span>기력</span><span id="mp-text"></span></label></div></div>
+        <div class="hpmp"><div class="meter movement"><i id="move-fill"></i><label><span id="move-label">이동</span><span id="move-text"></span></label></div></div>
+      </div>
+      <div id="combat-status"></div>
+      <div id="stick"><i></i></div>
+      <button id="move-lock" hidden></button><button id="aim3d-view" data-op="overview"><span>조망</span></button>
+      <button id="aim-view-toggle" data-op="eye"><span>시점</span></button>
+      <button id="jump" data-op="jump"><span>도약</span></button>
+      <button data-action="search" data-op="search" class="honro-search"><span>수색</span></button>
+      <button data-action="defend" data-op="guard" class="honro-defend"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M16 4 26 8 25 18Q23 24 16 28Q8 23 7 18L6 8ZM16 6V26M7 13H25"/></svg><span>수비</span></button>
+      <button id="stance-toggle" data-op="stance"><span>태세</span></button>
+      <button id="fire" aria-label="충전 후 발사"><span>발사</span><svg class="charge-dial" viewBox="0 0 100 100" fill="none"><circle class="charge-track" cx="50" cy="50" r="46"/><circle class="charge-live" cx="50" cy="50" r="46" pathLength="100"/><circle class="charge-history" cx="50" cy="50" r="46" pathLength="100"/></svg></button>
+      <button class="aim3d-elevation" id="aim-angle" data-op="flat"></button>
+    </footer>
   </section>
   <section id="scene" hidden><article data-op="next"><p id="voice"></p><p id="dialogue"></p><span aria-hidden="true">⌄</span></article>
     <button class="skip" data-op="skip">건너뛰기 <kbd>Esc</kbd></button>

@@ -1,207 +1,381 @@
-import {flightTerms} from '../inverse-ballistics.mjs';
-import {adjust,openPair,volley,leapArc,fly} from './techniques.mjs';
+import {C,field,scenePoint,xyz} from './field.mjs';
 import {light} from './watch.mjs';
-import {species,heroes,sites,level,dist,polar,bearing,clamp} from './atlas.mjs';
-import {walk,clear,shoot,advance,guide,STEP} from './contact.mjs';
-import {waterLevel,height} from './land.mjs';
+import {species,level,dist,bearing,clamp,sites} from './atlas.mjs';
+import {clear,STEP} from './contact.mjs';
 import {strike} from './events.mjs';
 
+const classes=['archer','mage','knight','occultist'];
+const initial=[['A01','A02','A05','A04'],['M01','M11','M02','M09'],['S00','S01','S05','S09'],['O01','O02','O04','O12']];
+export const spells=classes.map(cls=>Object.values(C.SKILLS).filter(s=>s.cls===cls&&!s.enemyOnly&&!s.passive));
+const BEAT=8,rad=Math.PI/180;
+const profile=kind=>({stag_lord:'stag',possessed:'human'})[kind]??kind;
+const ready=u=>({owner:u.id,state:'ready'});
+const knotId=(s,t)=>'mark-'+(t.watch!=null?'w':s.progress)+'-'+t.index;
+const alive=u=>u&&!u.dead&&u.hp>0;
 export function enemy(id,pos,kind,rank,wave){
-  const type=species[kind],hp=Math.round(type.hp*(1+(rank-1)*.105));
+  const type=species[kind],hp=type.hp;
   return {...pos,kind,rank,id,hp,max:hp,wave,home:pos,yaw:Math.sin(pos.z)*3,vy:0,grounded:true,
-    wait:1,stun:0,hit:0,kx:0,kz:0,speed:0,h:type.h,r:.38+type.mass*.18,
+    wait:1,stun:0,hit:0,speed:0,h:type.h,r:.38+type.mass*.18,
     scale:type.h>=2.4?1.25:1,action:'idle',phase:0};
 }
-export function arrow(g){
-  const s=g.s,h=s.team[s.active];
-  const b=shoot(s.p,s.active,s.charge,s.special,s.wind,1+(level(s.xp)-1)*.07+h.training*.1+(s.gear===0?.15:0));
-  return h.alternate&&s.special?adjust(b,s.p):b;
+function at(world,u,pos){
+  const l=world.toLegacy(xyz(pos));
+  u.x=u.spawnX=l.x;u.y=u.spawnY=l.y+u.h/2;
+  return u;
 }
-const hittable=g=>[...g.targets.filter(t=>t.key==='shot'),...g.near];
-export function previews(g){
-  const b=arrow(g);
-  if(b.mastered&&b.hero===2)return [leapArc(b)];
-  const targets=hittable(g);
-  return volley(b).map(round=>guide(round,targets));
+function beast(world,b,n){
+  const key=profile(n.kind),elite=n.kind==='stag_lord';
+  const u=globalThis.HonroWorld.createEnemy(b,{kind:key,level:n.rank+Number(elite),x:0,y:0,elite,absolute:true});
+  u.id=n.id;u.awake=true;
+  if(elite)u.tvCteActorModel=n.kind;
+  u.hp=Math.max(1,Math.round(u.maxHp*n.hp/n.max));
+  return at(world,u,n);
 }
-export function preview(g){return previews(g)[0];}
-export function fire(g){
-  const s=g.s,h=s.team[s.active];
-  if(!s.aim)return;
-  s.aim=false;
-  if(h.alternate&&s.special&&[1,2].includes(s.active)&&!s.p.grounded){
-    g.cancel();g.note('발을 디딘 뒤 쓸 수 있다');return;
-  }
-  if(s.special)h.qi-=35;
-  const b=arrow(g),rounds=volley(b);
-  if(b.mastered&&b.hero===2){s.leap=b;s.p.grounded=false;}
-  else g.rounds.push(...rounds);
-  s.p.face=s.p.yaw;g.fx('release',b,s.active);
-  s.shots+=rounds.length;s.cool=.34;s.special=false;s.charge=0;
+function roster(s,world){
+  return classes.map((cls,i)=>{
+    const h=s.team[i];
+    h.loadout??=[...initial[i]];
+    h.slot??=0;
+    h.ranks??=Object.fromEntries(spells[i].map(k=>[k.id,1+h.training]));
+    const u=C.makeUnit(cls,0,0,0,{id:'p-'+cls,loadout:h.loadout});
+    if(i!==s.active)u.eaterCapturedBy='bench';
+    return at(world,u,s.p);
+  });
 }
-function hurt(g,e,amount,source,force){
-  if(e.dead)return;
-  const type=species[e.kind];
-  const a=bearing(source,e),impulse=force/type.mass;
-  e.hp-=Math.round(amount);e.hit=1;
-  g.fx('hit',e,Math.round(amount));
-  if(e.hp<=0){
-    e.hp=0;e.dead=true;e.age=0;e.action='dead';e.intent=null;
-    g.s.kills++;g.gain(7+e.rank*2);g.fx('depart',e);return;
+
+// HPX owns every body and every shot. Only the scheduling of actions and
+// team boundaries changes. A released volley keeps its original shot ledger.
+export class FieldBattle {
+  constructor(g,record){
+    this.g=g;
+    const s=g.s,{world,Engine}=field();
+    this.world=world;
+    const basis=roster(s,world);
+    const b=this.b=record??Object.assign(C.createBattle(1,C.defaults(),'practice'),{
+      honroTopview:true,active:basis[s.active].id,side:0,phase:'aim',units:basis,
+      projectiles:[],zones:[],stakes:[],fields:[],drafts:[],wind:0,physics:C.makePhysics(),
+      enemyTurn:{version:1,groups:[{members:[],solo:false}],cursor:0,actions:[ready(basis[s.active])],next:0,completed:[],review:0},
+      nextBeat:s.time+BEAT
+    });
+    this.party=basis.map(h=>b.units.find(u=>u.id===h.id));
+    this.stats(!record);
+    for(const u of this.party)if(u.eaterCapturedBy==="bench")delete u.eaterCapturedBy;
+    const e=this.e=new Engine(b,v=>this.onEvent(v));
+    for(const u of this.party)if(u!==this.u)u.eaterCapturedBy="bench";
+    e.realtime=true;
+    e.checkEnd=()=>false;
+    e.refreshActivation=()=>{};
+    e.combatEnemies=()=>b.units.filter(u=>u.side===1&&!u.honroObjectiveTarget&&alive(u));
+    this.hits=[];
+    this.targets=new Map();
+    const shape=e.actorShape.bind(e),contact=e.resolveContact.bind(e);
+    e.actorShape=(u,q,...rest)=>{
+      if(!u?.fieldTarget)return shape(u,q,...rest);
+      q??=e.actorWorld(u);
+      const {r,h}=u.fieldTarget;
+      return {x:q.x,y:q.y,low:q.z+r,high:q.z+h-r,footZ:q.z,radius:r};
+    };
+    e.resolveContact=(p,h)=>{
+      if(!e.previewing&&p.side===0&&this.targets.has(h.unit?.id))this.hits.push([p.owner,h.unit.id]);
+      return contact(p,h);
+    };
+    this.syncRegion();
+    this.mirror();
   }
-  if(impulse>5){e.stun=.52;e.intent=null;e.wait=1.2;}
-  if(impulse>0){
-    e.kx=Math.sin(a)*impulse;e.kz=-Math.cos(a)*impulse;
-    if(impulse>9){e.vy=Math.min(6,impulse*.26);e.grounded=false;}
+  get u(){return this.party[this.g.s.active];}
+  get h(){return this.g.s.team[this.g.s.active];}
+  get skill(){return C.SKILLS[this.h.loadout[this.h.slot]];}
+  get stance(){return this.e.stance.current(this.u);}
+  get elevation(){return this.e.aimElevation(this.u,this.skill);}
+  get power(){return this.g.s.aim?this.g.s.charge:this.u.lastPower||1;}
+  stats(first=false){
+    const s=this.g.s;
+    this.party.forEach((u,i)=>{
+      const h=s.team[i],progress=this.b.heroes[u.cls]={...C.freshHero(u.cls),xp:C.xpAtLevel(level(s.xp)),ranks:h.ranks};
+      u.loadout=h.loadout;
+      C.applyHero(u,progress,first);
+      if(first){
+        u.hp=Math.round(u.maxHp*h.hp/h.max);u.dead=!u.hp;
+        u.focus=Math.round(u.maxFocus*h.qi/100);
+      }
+      if(s.gear===0)u.attack*=1.15;
+      if(s.gear===1)u.armor+=.32;
+      if(s.gear===2)u.regen*=2;
+      u.fieldSpeed=u.walkSpeed*(s.gear===3?1.18:1);
+    });
   }
-  e.alarm=8;
-}
-function burst(g,b,{hit,water,outside}){
-  if(outside)return;
-  const s=g.s;
-  g.fx(water?'splash':'burst',b,b.hero);
-  if(b.gate)return openPair(g,b,{hit,water});
-  let landed=false;
-  for(const e of g.near){
-    if(e.dead)continue;
-    const d=Math.hypot(dist(b,e),b.y-e.y-e.h*.48);
-    if(e!==hit&&(d>b.radius||!clear(b,e,.2,e.h*.5)))continue;
-    const power=e===hit?1:1-.6*d/b.radius;
-    hurt(g,e,b.damage*power,e===hit?{x:b.x-b.vx,z:b.z-b.vz}:b,b.push*power);
-    landed=true;
+  mirror(){
+    for(const [i,u] of this.party.entries())Object.assign(this.g.s.team[i],{hp:u.hp,max:u.maxHp,qi:u.focus,capacity:u.maxFocus});
   }
-  if(b.hero===1&&b.special&&dist(s.p,b)<8){
-    for(const h of s.team)if(h.hp>0)h.hp=Math.min(h.max,h.hp+24);
-    g.fx('heal',s.p);
+  onEvent(event){
+    if(event.type==='fx'&&event.name==='text'&&event.damage>0){
+      const n=this.g.near.find(t=>t.id===event.targetId);
+      if(n){
+        this.g.s.hits++;n.hit=1;n.alarm=9;
+        if(this.g.s.gear===4&&alive(this.u))this.u.hp=Math.min(this.u.maxHp,this.u.hp+9);
+      }
+      if(n||event.targetId===this.u.id)this.g.fx('hit',n??this.g.s.p,event.damage);
+    }
+    if(event.type==='fx'||event.type==='sound')this.g.emit({kind:'engine',event,engine:this.e});
   }
-  if(b.mastered&&b.hero===3){
-    s.lantern={x:b.x,y:b.y,z:b.z,until:s.time+8};
+  syncRegion(){
+    const {g,b,e}=this,{s}=g;
+    const wanted=new Map(g.near.filter(n=>!n.dead).map(n=>[n.id,n]));
+    this.targets.clear();
+    for(const t of g.targets)if(t.key==='shot'&&dist(s.p,t)<60)this.targets.set(knotId(s,t),t);
+    const active=new Set(b.projectiles.map(p=>p.owner));
+    b.units=b.units.filter(u=>this.party.includes(u)||u.summoned&&!u.dead||wanted.has(u.id)||this.targets.has(u.id)||active.has(u.id));
+    for(const [id,n] of wanted){
+      if(e.unit(id))continue;
+      const u=beast(this.world,b,n);
+      b.units.push(u);
+      e.worldBodies.get(u);
+    }
+    for(const [id,t] of this.targets){
+      let u=e.unit(id);
+      if(!u){
+        u=at(this.world,C.makeUnit('knight',1,0,0,{id,fixed:true,honroObjectiveTarget:true,awake:true}),t);
+        u.fieldTarget={r:t.r,h:t.h};u.hp=u.maxHp=1000000;
+        b.units.push(u);
+      }
+      e.worldBodies.place(u,xyz(t),true,true);
+    }
+    const turn=b.enemyTurn;
+    turn.actions=turn.actions.filter(a=>e.unit(a.owner)&&(!a.trail||active.has(a.owner)||a.volley));
+    for(const u of [this.u,...e.combatEnemies()])if(!turn.actions.some(a=>a.owner===u.id&&!a.trail))turn.actions.unshift(ready(u));
   }
-  if(b.special&&!b.mastered&&(b.hero===3||b.hero===0&&!water))g.zones.push({x:b.x,y:b.y,z:b.z,r:b.radius,life:4,tick:0,bind:b.hero===3});
-  if(landed||hit?.key)s.hits++;
-  if(landed&&s.gear===4){
-    const h=s.team[b.hero];
-    if(h.hp>0)h.hp=Math.min(h.max,h.hp+9);
+  exchange(i,force){
+    const {b,e,u}=this,to=this.party[i];
+    if(!force&&(u.meleeAction||u.airborne||u.enthrall||u.carriedBy))return false;
+    if(u===to)return true;
+    const turn=b.enemyTurn;
+    const a=turn.actions.find(a=>a.owner===u.id&&!a.trail);
+    if(a?.state==='flight')a.trail=true;
+    else turn.actions=turn.actions.filter(v=>v!==a);
+    delete to.eaterCapturedBy;
+    e.worldBodies.handOver(u,to);
+    delete to.airborne;u.eaterCapturedBy='bench';e.stance.clear(u);
+    turn.actions.unshift(ready(to));to.acted=false;to.moveLeft=to.maxMove;
+    b.active=to.id;return true;
   }
-  if(hit?.watch!=null)light(g,hit);
-  else if(hit?.key==='shot')strike(g,b,hit);
-}
-export function incoming(g,damage,source){
-  const s=g.s,h=s.team[s.active];
-  if(s.grace>0||g.paused)return;
-  const amount=Math.max(1,Math.round(damage*(s.gear===1?.68:1)));
-  h.hp=Math.max(0,h.hp-amount);s.grace=.75;g.fx('wound',s.p,amount);
-  if(!h.hp){
-    const n=s.team.findIndex((v,i)=>i<g.count&&v.hp>0);
-    if(n<0)return g.defeat('일행이 쓰러졌다');
-    const water=s.progress===4&&s.quest.flags[0];
-    if(water){s.quest.flags[0]=false;g.refresh();}
-    delete s.leap;
-    g.swap(n,true);s.grace=2;
-    g.note(water?'물길이 닫혔다 · 불가에서 일행을 회복하자':heroes[n].name+'의 손으로');
+  angle(){
+    const {g,e,u,skill}=this,p=g.s.p;
+    e.face(u,Math.sin(p.yaw),-Math.cos(p.yaw));
+    e.setAimElevation(u,skill,p.pitch/rad);
+    return this.elevation?.angle;
   }
-}
-export function leap(g){
-  const s=g.s,b=s.leap,impact=fly(b);
-  const {x,y,z,vy,grounded}=b;
-  Object.assign(s.p,{x,y,z,vy,grounded,speed:0});
-  if(grounded){
-    delete s.leap;burst(g,b,{water:y<waterLevel});
+  select(i){
+    if(this.u.search||this.u.retreat||!this.h.loadout[i])return;
+    this.g.cancel();this.h.slot=i;
+    this.angle();
+    this.g.fx('swap',this.g.s.p,this.g.s.active);
   }
-  return impact;
-}
-export function missiles(g){
-  const targets=hittable(g);
-  for(const b of [...g.rounds]){
-    const contact=advance(b,targets);
-    if(contact){g.rounds.splice(g.rounds.indexOf(b),1);burst(g,b,contact);}
-    if(g.paused)break;
+  predict(){
+    const {u,e,skill}=this;
+    if(!e.canAct()||u.search||u.retreat||!e.grounded(u))return;
+    const elevation=this.angle();
+    return e.predict(u,skill,u.angle,this.power,undefined,true,false,elevation);
   }
-  for(const z of g.zones){
-    z.life-=STEP;z.tick-=STEP;
-    if(z.tick>0)continue;
-    z.tick=.65;
-    for(const e of g.near){
-      if(e.dead||dist(z,e)>z.r||!clear(z,e,.4))continue;
-      if(z.bind)e.stun=.8;
-      hurt(g,e,z.bind?10:14,z,0);
+  command(name){
+    const {e,b,g,u}=this,s=g.s;
+    if(!e.canAct()||s.aim||s.cool>0)return;
+    if(name==='stance'){
+      e.stance.toggle(u);
+      this.angle();
+    }
+    if(name==='jump'&&e.jump())g.fx('jump',s.p);
+    if(name==='guard'){
+      if((u.guardUntil??0)>s.time&&!u.search)return g.note('방어를 가다듬는 중');
+      e.wait();delete u.search;u.guardUntil=s.time+BEAT;
+      s.cool=.35;g.note('방어 · 대기');
+    }
+    if(name==='search'){
+      if(u.search){e.finishAction(true,u);delete u.search;return;}
+      const msg=e.beginSearch();
+      if(msg)g.note(msg);else {u.searchUntil=s.time+BEAT;g.note('수색 · 이동과 도약, 상호작용 가능');}
+    }
+    if(name==='gate')return e.useGate();
+    b.active=u.id;
+  }
+  followup(){
+    const {b,e,u}=this;
+    const p=b.projectiles.find(p=>p.owner===u.id&&['gourdIce','warriorDive'].includes(p.mode)||p.owner===u.id&&p.skill==='A09'&&!p.worldArc);
+    if(!p)return false;
+    const {phase,shot}=b;b.phase='flight';b.shot=p.shot;
+    try{return e.detonateIceGourd()||e.manualDive()||e.turnArrow();}
+    finally{Object.assign(b,{phase,shot});}
+  }
+  focus(){
+    const {g,u,e,skill}=this,s=g.s;
+    if(s.aim||this.followup())return;
+    if(u.search)return g.note('R · 수색을 마친 뒤 발사');
+    if(s.cool>0||!e.canAct()||!e.grounded(u))return;
+    if(!e.canFireSkill(u,skill,0))return g.note(e.cooldownLeft(u,skill.id)>0?'기술 회복 중':'기력이 모자란다');
+    this.angle();s.aim=true;s.chargeTime=0;s.charge=e.chargePower(u,skill,0);
+    this.cast=e.stance.snapshot(this.b,u,skill);
+    g.fx('charge',s.p,s.active);
+  }
+  release(){
+    const {g,u,e,skill}=this,s=g.s;
+    if(!s.aim)return;
+    const elevation=this.angle();
+    if(e.fire(skill.id,u.angle,s.charge,false,undefined,elevation,this.cast,this.presentedLaunch)){
+      s.p.face=s.p.yaw;g.fx('release',s.p,s.active);s.shots++;s.cool=.4;
+      u.recover=s.time+.4;
+    }else g.note('발사 조건과 기력을 확인하세요');
+    g.cancel();
+  }
+  reset(relocate=false){
+    const {g,b,u,e}=this;
+    for(const key of ['projectiles','zones','stakes','fields','drafts'])b[key]=[];
+    b.units=b.units.filter(v=>!v.summoned&&(!relocate||this.party.includes(v)));
+    delete b.summonTurn;delete b.volley;
+    b.enemyTurn.actions=[];b.phase='aim';b.active=u.id;
+    for(const v of b.units){
+      delete v.meleeAction;delete v.beastAction;delete v.search;delete v.retreat;v.acted=false;
+      e.worldBodies.cancelMotion(v);e.stance.clear(v);
+    }
+    if(relocate){
+      delete u.airborne;e.worldBodies.place(u,xyz(g.s.p),true,true);
+    }
+    this.syncRegion();
+  }
+  heal(){
+    for(const u of this.party){
+      u.dead=false;u.hp=u.maxHp;u.focus=u.maxFocus;u.stun=u.bound=0;
+    }
+    this.mirror();
+  }
+  settle(){
+    const {b,e,g}=this,t=b.enemyTurn;
+    for(const a of [...t.actions]){
+      const u=e.unit(a.owner),flying=b.projectiles.some(p=>p.shot===a.shot);
+      if(a.trail){
+        if(!flying&&!a.volley)t.actions.splice(t.actions.indexOf(a),1);
+        continue;
+      }
+      if(!u||a.state==='ready'||a.volley||u.meleeAction||u.beastAction||u.airborne||u.recover>g.s.time)continue;
+      if(a.state==='flight'&&alive(u))e.completeActor(u);
+      if(flying)t.actions.push({...a,trail:true});
+      t.actions.splice(t.actions.indexOf(a),1);
+      t.actions.unshift(ready(u));
+      delete u.retreat;u.acted=false;u.moveLeft=u.maxMove;
+    }
+    t.completed.length=0;
+  }
+  beat(){
+    const {b,e,g}=this,{enemyTurn,active,turnAge}=b;
+    b.nextBeat=g.s.time+BEAT;
+    const kept=b.units.map(u=>[u,{acted:u.acted,moveLeft:u.moveLeft,focus:u.focus}]);
+    for(const side of [0,1]){b.side=side;e.completeTeamTransition();}
+    b.side=0;b.phase='aim';e.newRound();
+    for(const [u,state] of kept)Object.assign(u,state);
+    Object.assign(b,{turnAge,active,side:0,phase:'aim',enemyTurn});
+  }
+  summons(dt){
+    const {b,e}=this;
+    if(!b.summonTurn&&!b.units.some(u=>(u.summoned||u.enthrall)&&alive(u)&&u.summonActionRound!==b.round))return;
+    const {phase,turnAge,active,reviewDamage}=b;
+    if(!b.summonTurn)e.runSummonTurn();
+    const t=b.summonTurn;
+    if(t){
+      if(t.index>=t.queue.length)delete b.summonTurn;
+      else{b.phase='summon';e.stepSummonTurn(dt);}
+    }
+    Object.assign(b,{phase,turnAge,active,reviewDamage});
+  }
+  pursue(n,dt){
+    const {g,e}=this,s=g.s,p=s.p,v=e.unit(n.id);
+    if(!alive(v)||v.beastAction||v.meleeAction||v.airborne||v.stun>0||v.enthrall)return;
+    const type=species[n.kind],d=dist(n,p);
+    n.wait-=dt;n.stun-=dt;n.alarm=(n.alarm??0)-dt;
+    if(n.stun>0||s.grace>0||d>30)return;
+    if(d<16&&clear(n,p))n.alarm=7;
+    if(!n.wave&&n.alarm<=0)return;
+    const close=['hound','boar','stag','stag_lord','drowned'].includes(n.kind);
+    const canReach=close?e.spatialBeastGap(v,this.u)<(n.kind==='boar'?67:32):d<type.reach+.7;
+    const to=n.wave&&!canReach?sites[8]:p;
+    const yaw=n.yaw=bearing(n,to),dx=Math.sin(yaw),dy=-Math.cos(yaw);
+    e.face(v,dx,dy);
+    if(n.intent){
+      n.intent.left-=dt;
+      n.phase=clamp(1-n.intent.left/n.intent.time);n.action='attack';
+      if(n.intent.left<=0){
+        const {skill,angle,power,elevation}=n.intent;
+        v.acted=false;
+        const prior=e.castElevation;
+        if(Number.isFinite(elevation))e.castElevation={actor:v,skillId:skill,angle:elevation};
+        try{e.fireFor(v,skill,angle,power,true,undefined,this.u);}
+        finally{e.castElevation=prior;}
+        n.turn=(n.turn??0)+1;n.intent=null;n.wait=2.5+Math.abs(Math.sin(n.home.x))*1.6;
+      }
+    }else if(canReach&&clear(n,p)&&n.wait<=0){
+      const time=type.mass>=2?1.2:.85;
+      const skill=v.loadout[(n.turn??0)%v.loadout.length];
+      const aim=close?null:e.worldShotCandidates(v,C.SKILLS[skill],this.u,1,true)[0];
+      n.intent={skill,angle:aim?.angle??v.angle,power:aim?.power??1,elevation:aim?.elevation,
+        r:type.mass>=2?2.2:1.12,time,left:time,x:p.x,y:p.y,z:p.z};n.action='attack';
+      g.fx('warn',n);
+    }else if(!canReach&&dist(n,to)>.25){
+      v.walkSpeed=type.speed*this.world.scale;v.moveLeft=v.maxMove;
+      e.walkVector(v,dx,dy,dt,undefined,true,true);
     }
   }
-  g.zones=g.zones.filter(z=>z.life>0);
-}
-
-// A spirit's shot has a fixed landing point. It uses the same swept terrain
-// contacts as a player round. Staggering the caster breaks the tether.
-function castBolt(e,t){
-  const {f,g}=flightTerms(Math.ceil(t.left/STEP)*STEP,.045);
-  const y=e.y+e.h*.8;
-  return {x:e.x,y,z:e.z,vx:(t.x-e.x)/f,vy:(t.y+.15-y+14*g)/f,vz:(t.z-e.z)/f,
-    age:0,acc:{x:0,y:-14,z:0}};
-}
-function warn(e,p,type){
-  const shot=type.reach>7,slam=e.kind==='warden'||e.kind==='stag_lord';
-  const rush=e.kind==='boar'||e.kind==='hound';
-  const duration=shot?1.32:slam?1.42:rush?1.1:1.02;
-  const at=slam?e:p;
-  return {x:at.x,y:at.y,z:at.z,left:duration,duration,r:slam?type.reach+.75:shot?2.15:1.85,
-    mode:shot?'bolt':slam?'slam':rush?'rush':'claw'};
-}
-function attack(g,e,type){
-  const t=e.intent,p=g.s.p;
-  let blocked=false;
-  if(t.mode==='bolt'&&t.left<=.6){
-    t.bolt??=castBolt(e,t);
-    blocked=!!advance(t.bolt,[]);
-  }
-  t.left-=STEP;e.phase=clamp(1-t.left/t.duration);e.action='aim';
-  if(t.mode==='rush'&&t.left<.34&&dist(e,t)>.58){
-    e.action='run';e.yaw=bearing(e,t);e.speed=Math.min(10,dist(e,t)/STEP);
-  }
-  if(t.left>0&&!blocked)return;
-  const at=t.bolt||t,slam=t.mode==='slam';
-  const heightOk=slam?p.grounded&&Math.abs(p.y-at.y)<1.4:Math.abs(p.y-at.y)<2;
-  if(dist(p,at)<t.r&&heightOk&&clear(at,p,.3,1)&&
-     (t.bolt||dist(e,at)<=type.reach+.5&&clear(e,p)))incoming(g,type.damage*(1+.09*(e.rank-1)),e);
-  g.fx('claw',at,t.r);
-  e.intent=null;e.wait=2.4+(Math.abs(e.home.x)%5)*.15;e.stroke=.55;
-}
-
-// Independent pursuit, tell and recovery clocks. As in realtime-exploration,
-// a shared interval separates successive attacks. Warnings fix a point, never
-// the victim: walking or dodging out of it before impact really works.
-export function pursue(g,e){
-  const s=g.s,p=s.p,dt=STEP,type=species[e.kind],d=dist(p,e);
-  if(e.dead){e.age+=dt;e.phase=clamp(e.age/.9);return;}
-  e.hit=Math.max(0,e.hit-dt*4);e.stun-=dt;e.alarm=(e.alarm||0)-dt;e.wait-=dt;e.speed=0;
-  if(e.intent){
-    attack(g,e,type);
-  }else if(e.stroke>0){
-    e.stroke-=dt;e.phase=clamp(1-e.stroke/.55);e.action='attack';
-  }else if(e.stun>0){e.action='hurt';e.phase=1-clamp(e.stun/.8);}
-  else{
-    const protect=s.progress===9&&s.quest.started&&s.quest.route<30;
-    const visible=d<15&&clear(e,p);
-    if(visible||d<4)e.alarm=5;
-    const stalking=e.alarm>0&&dist(e,e.home)<27&&d<24;
-    const lure=s.lantern&&s.lantern.until>s.time&&dist(e,s.lantern)<12&&clear(e,s.lantern);
-    const goal=lure?s.lantern:protect&&e.wave&&d>4?sites[8]:stalking?p:e.home;
-    const range=dist(e,goal);
-    e.action='idle';
-    if(stalking||range>.75)e.yaw=bearing(e,goal);
-    if(!lure&&visible&&d<type.reach&&e.wait<=0&&s.pressure<=0){
-      e.intent=warn(e,p,type);
-      s.pressure=.76;g.fx('warn',e);
-    }else if(range>(goal===p?type.reach*.69:.65)){
-      e.speed=type.speed*(goal===e.home?.65:1);e.action='run';
-      const front=polar(e,e.yaw,1);
-      if(height(front.x,front.z)<waterLevel-.6||e.stuck>0){
-        e.yaw+=Math.sin(e.home.z)>0?1.2:-1.2;e.stuck-=dt;
+  step({x=0,z=0,sprint=false}){
+    const {g,b,u,e,skill}=this,s=g.s,p=s.p,dt=STEP;
+    this.syncRegion();
+    if(s.aim){
+      s.chargeTime+=dt;
+      s.charge=e.chargePower(u,skill,s.chargeTime*.78);
+    }
+    if(u.search&&s.time>=u.searchUntil){e.finishAction(true,u);delete u.search;}
+    const moving=(x||z)&&!s.aim&&!u.airborne&&!u.meleeAction&&!(u.stun>0);
+    s.idle=moving||!p.grounded?0:(s.idle||0)+dt;
+    if(moving){
+      e.stance.leaveAim(u);p.face=p.yaw+Math.atan2(x,z);
+      u.walkSpeed=u.fieldSpeed*(sprint?2.3:1.4);u.moveLeft=u.maxMove;
+      e.walkVector(u,Math.sin(p.face),-Math.cos(p.face),dt,undefined,true,true);
+    }
+    this.angle();
+    for(const v of this.party)if(alive(v))v.focus=Math.min(v.maxFocus,v.focus+dt*v.regen/BEAT);
+    for(const n of g.near)if(!n.dead)this.pursue(n,dt);
+    e.tick(dt);
+    for(const a of [...b.enemyTurn.actions])if(a.volley)e.stepVolley(dt,a);
+    for(const shot of [...b.projectiles])if(b.projectiles.includes(shot))e.stepProjectile(shot,dt);
+    this.settle();
+    this.summons(dt);
+    if(s.time>=b.nextBeat)this.beat();
+    const pos=scenePoint(e.actorWorld(u));
+    Object.assign(p,{speed:dist(pos,p)/dt,grounded:!!u.hpx.ground,vy:u.hpx.velocity?.z??0},pos);
+    for(const n of g.near){
+      if(n.dead){n.age+=dt;continue;}
+      const v=e.unit(n.id);
+      if(!v)continue;
+      const at=scenePoint(e.actorWorld(v));n.speed=dist(n,at)/dt;
+      Object.assign(n,at,{hp:v.hp,max:v.maxHp,hit:Math.max(0,n.hit-dt*4)});
+      n.action=v.beastAction||v.meleeAction||n.intent?'attack':n.speed>.2?'run':'idle';
+      if(!alive(v)){
+        Object.assign(n,{dead:true,age:0,intent:null,action:'dead'});
+        s.kills++;g.gain(7+n.rank*2);g.fx('depart',n);
       }
     }
+    this.mirror();
+    if(!alive(u)){
+      const next=this.party.findIndex((v,i)=>alive(v)&&i<g.count&&!(i===1&&s.progress===4&&s.quest.flags[0]));
+      if(next<0)return g.defeat('일행이 모두 쓰러졌다');
+      g.swap(next,true);s.grace=2;
+    }
+    const chapter=s.progress;
+    for(const [owner,id] of this.hits.splice(0)){
+      const t=this.targets.get(id);
+      if(!t||s.progress!==chapter)continue;
+      this.targets.delete(id);
+      if(t.watch!=null)light(g,t);
+      else strike(g,{hero:this.party.findIndex(v=>v.id===owner)},t);
+    }
   }
-  const x=e.x,z=e.z;
-  const impact=walk(e,(Math.sin(e.yaw)*e.speed+e.kx)*dt,(-Math.cos(e.yaw)*e.speed+e.kz)*dt,dt);
-  e.kx*=.946;e.kz*=.946;
-  if(e.speed>0&&Math.hypot(e.x-x,e.z-z)<.003)e.stuck=.6;
-  if(e.y<waterLevel-.78||impact>0)hurt(g,e,e.y<waterLevel-.78?e.max:impact*15,e,0);
+  summonsOnScreen(){
+    return this.b.units.filter(u=>u.summoned&&alive(u)).map(u=>({...scenePoint(this.e.actorWorld(u)),
+      id:u.id,kind:'summon_'+u.summonKind,yaw:Math.PI/2-u.angle*rad,action:'idle',speed:0}));
+  }
 }

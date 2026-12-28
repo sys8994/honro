@@ -234,7 +234,7 @@ function animate(actors,e,u,time,camera,travel,support,screenHeight){
   if(e.signature){
     const aiming=action==='aim',power=aiming?u.phase??0:null;
     const diving=kind==='hwigyeom'&&(u.leapAim||e.flight);
-    e.signature.update({skill:diving?'S04':skills[kind],aiming,power,branch:0,arrow:!!layers.aim?.showArrow,
+    e.signature.update({skill:u.skill??(diving?'S04':skills[kind]),aiming,power,branch:0,arrow:!!layers.aim?.showArrow,
       cast:action==='attack'||action==='shoot',wave:kind==='hwigyeom'&&!diving},dt,time,false);
     if(e.bladeGlow)setBladeGlow(e.bladeGlow,power??0,time);
   }
@@ -386,7 +386,7 @@ export async function createCast(scene,height,initialKinds=[]){
     hold();
     actors.beastBreath.update(time,screenHeight);
   }
-  return {update,haul,entry:id=>actors.entries.get(id),prepare:kinds=>Promise.all(kinds.map(library.ensure)),dispose(){
+  return {update,haul,library,entry:id=>actors.entries.get(id),prepare:kinds=>Promise.all(kinds.map(library.ensure)),dispose(){
     disposed=true;actors.dispose();group.removeFromParent();
   }};
 }

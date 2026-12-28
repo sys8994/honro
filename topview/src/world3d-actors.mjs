@@ -907,7 +907,7 @@ class WorldActors extends ActorMotion {
       return !!at&&Math.hypot(at.x-lens.x,at.y-lens.z,at.z-lens.y)<7;
     };
     for(const u of units){
-      if(u.eaterCapturedBy||u.honroMonsterState?.mergedInto||u.summonDismissed)continue;
+      if(u.eaterCapturedBy||u.honroMonsterState?.mergedInto||u.summonDismissed||scene.omitActor?.(u))continue;
       // A post that has been brought down lies there in two halves (rebirth/act1/snapped.mjs).
       if(u.dead&&this.kit?.fallen.has(u.id))continue;
       if(u.hpx?.removed||this.settled===b&&b.phase==='won'&&u.side===1&&!u.dead)continue;
