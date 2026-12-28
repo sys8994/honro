@@ -907,7 +907,7 @@ class WorldActors extends ActorMotion {
       return !!at&&Math.hypot(at.x-lens.x,at.y-lens.z,at.z-lens.y)<7;
     };
     for(const u of units){
-      if(u.eaterCapturedBy||u.honroMonsterState?.mergedInto||u.summonDismissed)continue;
+      if(u.eaterCapturedBy&&!e.realtime||u.honroMonsterState?.mergedInto||u.summonDismissed)continue;
       // A post that has been brought down lies there in two halves (rebirth/act1/snapped.mjs).
       if(u.dead&&this.kit?.fallen.has(u.id))continue;
       if(u.hpx?.removed||this.settled===b&&b.phase==='won'&&u.side===1&&!u.dead)continue;
@@ -933,6 +933,15 @@ class WorldActors extends ActorMotion {
         if(u.spiritHidden)this.setFeedback(entry,actorFeedbackStyle(u,e,scene,forecast));
       }
       active.add(u.id);
+      // Off the field in realtime, kept ready to step in on the next frame.
+      if(u.eaterCapturedBy){
+        entry.root.visible=false;
+        this.restorePose(entry);
+        entry.motionPose?.invalidate();
+        entry.sample=null;
+        this.playerState.delete(u.id);
+        continue;
+      }
       if(u.summoned){
         if(!this.summons.has(u.id)){
           this.summons.add(u.id);

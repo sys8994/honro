@@ -1,4 +1,4 @@
-import {captureMotionTick} from './motion-presentation.mjs';
+import {captureMotionTick,passMotion} from './motion-presentation.mjs';
 import {actorPhysicalProfile,fixedMovementObstacle,frictionAt,HPX_GRAVITY,HPX_REVISION,HPX_MOTOR_RESPONSE} from './hpx-parameters.mjs';
 import {advanceBodyPlan,applyBodyImpulse,bodyPlanOffset,contactImpulse,finishBodyStep,groundMotorMargin,HPX_TOI_EPSILON as toiEpsilon,impactDamage,impactSupport,canJumpBody,jumpBody,makeBody,nearbySupport,planBody,staticBodyContact,supportContactImpulse} from './hpx-body.mjs';
 import {MAX_WALK_SLOPE,playBoundaryExit} from './cte/movement.mjs';
@@ -1329,7 +1329,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     if(!b||b.removed)return false;
     if(b.pull||b.shift)return true;
     if(b.step)return true;
-    const deciding=engine.b.phase==='enemy'&&(engine.enemyDeciding?.(u)??u.id===engine.b.active)||
+    const deciding=(engine.b.phase==='enemy'||engine.realtime)&&(engine.enemyDeciding?.(u)??u.id===engine.b.active)||
       engine.b.phase==='ally'&&engine.groupAction?.(u)?.state==='ready';
     if(deciding&&b.locomoting&&b.recoil===0&&!b.cause&&(b.ground||b.target&&!u.dead))return false;
     // A rounded body probe can carry load on a hillside while the root sole
@@ -1475,7 +1475,29 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     }
   }
 
-  return {get,place,flyTo,tide,advance,advanceSteps,jump,canJump,jumpCost,canOrderMotion,orderMotion,busy,bodyBusy,profile,motionState,routeHazard,pull,shiftTo,safeDrop,safeHop,sweepActor,rushContact,rushPose,landRush,merge,split,
+  // One person steps out of a body and another into it. Where it is, how it
+  // moves, what it stands on and what its feet last did go over whole, so a
+  // run, a stair or a leap goes on through the exchange.
+  const carried=['angle','facing','tvHeading','tvCteSupport','jumping','landing','moving','tvStride'];
+  function handOver(from,to){
+    const body=get(from),state=motion(from);
+    const rename=cause=>cause&&(cause.owner===from.id?Object.assign(cause,{owner:to.id}):cause);
+    rename(body.cause);
+    if(state.jumpCause!==body.cause)rename(state.jumpCause);
+    for(const map of [motionEvents,motorContacts]){
+      if(map.has(from))map.set(to,map.get(from));else map.delete(to);
+      map.delete(from);
+    }
+    const order=intent.get(from.id);
+    intent.delete(from.id);if(order)intent.set(to.id,order);
+    to.hpx=body;delete from.hpx;
+    for(const key of carried)if(from[key]===undefined)delete to[key];else to[key]=from[key];
+    from.jumping=false;from.moving=0;
+    write(to,body);
+    passMotion(engine,from,to);
+  }
+
+  return {get,place,handOver,flyTo,tide,advance,advanceSteps,jump,canJump,jumpCost,canOrderMotion,orderMotion,busy,bodyBusy,profile,motionState,routeHazard,pull,shiftTo,safeDrop,safeHop,sweepActor,rushContact,rushPose,landRush,merge,split,
     cancelMotion(u){
       intent.delete(u.id);
       delete u.tvPath;

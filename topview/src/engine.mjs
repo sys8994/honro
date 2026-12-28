@@ -439,7 +439,7 @@ export function spatialEngine(C,space,projection,world) {
       this.aiClock=(this.aiClock??0)+dt;
       const product=globalThis.HonroTopview,app=globalThis.HonroApp;
       if(app?.engine===this){const turn=this.b.round+'|'+this.b.active;
-        if(this.controlTurn!==undefined&&this.controlTurn!==turn)app.cancelInput({keepPan:this.b.side===0&&this.b.phase==='aim',keepCamera:true});this.controlTurn=turn;
+        if(!this.realtime&&this.controlTurn!==undefined&&this.controlTurn!==turn)app.cancelInput({keepPan:this.b.side===0&&this.b.phase==='aim',keepCamera:true});this.controlTurn=turn;
         if(this.usesHybridAim)app.scene?.syncAim3dTurn?.();
       }
       const scene=app?.engine===this?app.scene:null,u=this.active;

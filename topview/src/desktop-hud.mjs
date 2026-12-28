@@ -164,7 +164,7 @@ export function hudStatus(app,ui,u,hints){
   if(ui.battle.hasAttribute('data-ui-cinematic'))return;
   const active=!document.hidden&&!app.modal.classList.contains('open')&&!app.dialogue&&!app.done;
   ui.battle.toggleAttribute('data-still',!active);
-  feedback(d,u,e.b,active);
+  feedback(d,u,e.b,active,e.realtime?.of(u).firedAt??e.b.shot);
   const blocked=!app.canInput()||!!(u.search||u.retreat);
   ui.battle.toggleAttribute('data-unavailable',blocked);
   ui.battle.toggleAttribute('data-search',!!u.search);
@@ -194,12 +194,12 @@ export function cinematicGroups(ui,leaving,restoreFocus){
   });
 }
 
-function feedback(d,u,b,active){
+function feedback(d,u,b,active,shot){
   const previous=d.previous,hp=Math.max(0,u.hp)/u.maxHp,focus=u.focus/u.maxFocus;
   const ready=!!(u.jucheonReady||u.harmony);
   const turn=d.turn.textContent;
   if(previous&&previous.hp===hp&&previous.focus===focus&&previous.actor===u.id&&
-    previous.ready===ready&&previous.shot===b.shot&&previous.turn===turn)return;
+    previous.ready===ready&&previous.shot===shot&&previous.turn===turn)return;
   if(active&&previous&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
     if(previous.turn!==turn)d.turn.animate([{opacity:.45,scale:'.95'},{opacity:1,scale:'1'}],280);
     if(previous.actor===u.id){
@@ -212,8 +212,8 @@ function feedback(d,u,b,active){
       }
       if(focus<previous.focus)id('mp-fill').animate([{opacity:.5},{opacity:1}],340);
       if(ready&&!previous.ready)d.status.animate([{opacity:.45,scale:'1.1'},{opacity:1,scale:'1'}],240);
-      if(previous.shot!==b.shot&&b.side===0)d.skills.querySelector('.selected')?.animate([{opacity:.5},{opacity:1}],220);
+      if(previous.shot!==shot&&b.side===0)d.skills.querySelector('.selected')?.animate([{opacity:.5},{opacity:1}],220);
     }
   }
-  d.previous={actor:u.id,hp,focus,ready,shot:b.shot,turn};
+  d.previous={actor:u.id,hp,focus,ready,shot,turn};
 }

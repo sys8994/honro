@@ -2,8 +2,10 @@ import {campaign} from './cte/campaign-pilot.mjs';
 import {startDss} from './dss-startup.mjs';
 
 const cteEditorTest=document.documentElement.hasAttribute('data-honro-editor-playtest');
+// Realtime combat experiment: the game's own title and battle on a page and a storage of its own.
+const realtime=document.documentElement.hasAttribute('data-honro-realtime');
 const ui3b=!cteEditorTest;
-const storageKey=key=>cteEditorTest?`honro-cte-editor-test:${key}`:key;
+const storageKey=key=>cteEditorTest?`honro-cte-editor-test:${key}`:realtime?`honro-realtime:${key}`:key;
 const profileKey=storageKey('honro-topview-1-profile-v6');
 const previousProfileKey=storageKey('honro-topview-1-profile-v1');
 const canvasFonts=new Map();
@@ -22,10 +24,10 @@ function canvasFont(role,fallback,weight=500){
   }
   return canvasFonts.get(key);
 }
-globalThis.HonroTopview={campaign,cteEditorTest,cteCampaign:!cteEditorTest,world3d:true,ui3b,profileKey,previousProfileKey,storageKey,canvasFont};
+globalThis.HonroTopview={campaign,cteEditorTest,realtime,cteCampaign:!cteEditorTest,world3d:true,ui3b,profileKey,previousProfileKey,storageKey,canvasFont};
 let startup;
 try {
-  if(!cteEditorTest&&(!location.pathname.endsWith('/')||location.search)){
+  if(!cteEditorTest&&!realtime&&(!location.pathname.endsWith('/')||location.search)){
     document.getElementById('app').textContent='혼로는 정식 게임 주소에서 실행할 수 있습니다.';
     throw Error('Invalid HONRO entry address');
   }
@@ -44,6 +46,7 @@ try {
   if(ui3b)uiStyles.push('topview/ui3b.css','topview/panel-art.css');
   if(startup)uiStyles.push('topview/style.css');
   uiStyles.push('topview/ui4.css','topview/armory.css');
+  if(realtime)uiStyles.push('topview/realtime.css');
   const css=[...styles,...uiStyles].map(file=>new Promise((resolve,reject)=>{
     const link=document.createElement('link');link.rel='stylesheet';link.href=new URL(file,document.baseURI);
     if(startup)link.fetchPriority='low';

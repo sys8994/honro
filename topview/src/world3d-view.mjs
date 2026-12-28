@@ -1163,7 +1163,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     }
     updateArtilleryCamera(e,dt,frame,shown){
       const priority=this.priorityCamera,previous=this.artilleryPose;
-      const ready=e.canAct(),owner=e.active,reduce=this.reducedMotion.matches;
+      const ready=e.realtime?!!e.active:e.canAct(),owner=e.active,reduce=this.reducedMotion.matches;
       const phase=e.b.phase;
       let attack=this.artilleryAttack;
       if(attack&&(priority||globalThis.HonroAttackCamera?.blocksFocus(this)||e.b.side!==0||

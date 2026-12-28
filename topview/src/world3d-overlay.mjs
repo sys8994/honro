@@ -286,7 +286,7 @@ export function worldAimPreview(scene,e,input,paused=false,presentedLaunch){
   const {skill,guidePower:targetPower,angle,elevation,aiming,charging}=input;
   const active=e.active,b=e.b;
   const field=controlledField(scene,e),requested=charging||aiming;
-  if(!active||active.retreat||!skill||skill.passive||paused||scene.cutscene||scene.storyFrozen||!e.canAct()||
+  if(!active||active.retreat||!skill||skill.passive||paused||scene.cutscene||scene.storyFrozen||!(e.realtime?e.canAim():e.canAct())||
     (b.phase!=='aim'||b.side!==0)||
     (field?!scene.playerCanInput()||!requested:!requested&&(e.keyboardWalker===active||active.tvPath?.length))){
     scene.xyzPreview=null;
