@@ -1,6 +1,6 @@
 # GPO-3 · 그림자 안정성과 모바일 전력
 
-2026-12-28 · 구현 전 기획 · [조사 기준 669f9679](https://github.com/sys8994/honro/commit/669f9679c2232c8fc9fd6cde36a97bba51e4508b) · [CRAFT P-029](craft/PRINCIPLES.ko.md#p-029) · [GPO-2 최종 계측](GPO_2_FINAL.ko.md)
+2026-12-28 · 구현 전 기획 · [구현과 계측](GPO_3_REPORT.ko.md) · [조사 기준 669f9679](https://github.com/sys8994/honro/commit/669f9679c2232c8fc9fd6cde36a97bba51e4508b) · [CRAFT P-029](craft/PRINCIPLES.ko.md#p-029) · [GPO-2 최종 계측](GPO_2_FINAL.ko.md)
 
 ## 해결해야 할 두 문제
 
