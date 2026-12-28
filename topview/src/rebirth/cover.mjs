@@ -12,17 +12,50 @@ const {smoothstep,clamp,lerp}=THREE.MathUtils;
 export const far=52;
 const near=9,cell=6,herbs=26;
 
-async function slim(root,pictures){
+function picturesOf(root){
   const sources=new Set();
-  root.traverse(o=>{for(const m of o.isMesh?[].concat(o.material):[])for(const v of Object.values(m))if(v?.isTexture&&v.source?.data?.width>512)sources.add(v.source);});
-  for(const source of sources){
+  root.traverse(o=>{
+    if(o.isMesh)for(const m of [o.material].flat())for(const v of Object.values(m))
+      if(v?.isTexture&&v.source?.data)sources.add(v.source);
+  });
+  return sources;
+}
+// Only at final field eviction. A GL context loss or a rest-to-battle
+// handoff still needs the decoded pictures for the next upload.
+export function releasePictures(sets){
+  if(THREE.Cache.enabled)return;
+  const seen=new Set();
+  for(const set of sets)if(set?.scene)for(const {data} of picturesOf(set.scene)){
+    if(!seen.has(data)){data.close?.();seen.add(data);}
+  }
+}
+async function slim(root,pictures){
+  for(const source of picturesOf(root)){
     const image=source.data;
+    if(image.width<=512)continue;
     source.data=await createImageBitmap(image,{resizeWidth:Math.round(image.width*pictures),resizeHeight:Math.round(image.height*pictures),resizeQuality:'medium',premultiplyAlpha:'none',colorSpaceConversion:'none'});
     source.needsUpdate=true;image.close?.();
   }
 }
+// A burst of embedded image decodes can exhaust the browser's bitmap pool.
+// Retry only failed blobs, one at a time, before Three replaces them with null.
+let retry=Promise.resolve();
 export function loadModels(name){
-  return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('../../assets/rebirth/'+name,import.meta.url).href).then(async gltf=>{
+  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  let failed;
+  loader.register(({textureLoader:images})=>{
+    if(images.isImageBitmapLoader){
+      const read=images.load.bind(images);
+      images.load=(url,ok,progress,error)=>read(url,ok,progress,cause=>{
+        if(!url.startsWith('blob:')||cause?.name==='AbortError')return error(cause);
+        retry=retry.then(()=>new Promise((resolve,reject)=>read(url,resolve,progress,reject)))
+          .then(ok,e=>{failed=e;URL.revokeObjectURL(url);error(e);});
+      });
+    }
+    return {name:'HonroSceneryImages'};
+  });
+  return loader.loadAsync(new URL('../../assets/rebirth/'+name,import.meta.url).href).then(async gltf=>{
+    if(failed){releasePictures([gltf]);throw failed;}
     const pictures=textureScale();
     if(pictures<1)await slim(gltf.scene,pictures);
     const models=new Map();
