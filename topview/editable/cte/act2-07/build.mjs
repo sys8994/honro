@@ -124,7 +124,7 @@ k.prop('pit-seat','act2-bell-seat',[89.9,86.7,-1.4],{yaw:12,scale:.6});
 k.prop('under-weight','act2-counterweight',[52.2,46.2,-10.4],{yaw:30,pad:false}).prop('under-anchor','cave-hoist-anchor',[55,49,-10.4],{yaw:-12,pad:false});
 
 for(const [i,[x,y,f]] of [[11.4,43.6,[16,43.8]],[14.4,41,[14.6,46]],[16.8,41.4,[14.8,46]],[17.6,43.6,[13,44]]].entries())k.prop('pins-'+i,'act2-failed-pins',[x,y,-.8],{face:f,pad:false});
-k.prop('pins-lamp','act2-sent-lamp',[13.6,42.6,-.8],{yaw:20,scale:1.3,pad:false}).prop('fall-lamp','act2-sent-lamp',[89.2,55.6,-5],{yaw:40,scale:1.3,pad:false}).prop('crawl-lamp','act2-sent-lamp-out',[12.7,36.2,.1],{yaw:-15,scale:1.3,pad:false}).prop('pins-tools','act2-tools',[12.2,46.2,-.8],{yaw:-30,pad:false});
+k.prop('pins-lamp','act2-sent-lamp',[13.6,42.6,-.8],{yaw:20,scale:1.3,pad:false}).prop('fall-lamp','act2-sent-lamp',[89.2,55.6,-5],{yaw:40,scale:1.3,pad:false}).prop('crawl-lamp','act2-sent-lamp-out',[11,40.9,-.8],{yaw:-15,scale:1.3,pad:false}).prop('pins-tools','act2-tools',[12.2,46.2,-.8],{yaw:-30,pad:false});
 
 k.scatter({id:'chips',of:{schist:46,rock_small:40,rock_large:14},step:1.5,scale:[.6,1.15],way:[.5,14],slope:[6,44],limit:110,veil:false,density:(x,y,a)=>y>68&&y<96&&x>30&&x<92?.34:0});
 k.scree({density:.7}).cover().cavern({density:.4});

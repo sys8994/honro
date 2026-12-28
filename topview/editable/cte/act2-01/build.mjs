@@ -76,10 +76,10 @@ k.trail('low-way',[[55.8,97,7.4],[48.6,95.8,6.2],[41,93.4,4.9],[34,93.4,3.9],[28
 k.trail('watch-way',[[30.4,108.6,15.7],[38,110,14.7],[45,108.8,12.7],[51.4,106.6,10.4],[56,104.6,9.3]],{half:1.3});
 k.shelf('gravel',[31,92.6,3.8],{r:4,lip:2.4}).shelf('watch',[30.6,107.8,15.8],{r:3.4,lip:1.8});
 // East along the old wall to a stone older than the wall, and down to the huts from behind.
-k.trail('wall-way',[[60.4,106.4,9.5],[67,109.4,11.6],[75,109,14.2],[83,105.4,16.4],[88.6,100.4,17.2],[90.6,93.4,15],[88.4,86.4,11.6],[82,81.4,8.4],[77,80,7.6]],{half:1.3});
+k.trail('wall-way',[[60.4,106.4,9.5],[67,109.4,11.6],[75,109,14.2],[83,105.4,16.4],[88.6,100.4,17.2],[90.6,93.4,14.6],[88.4,86.4,10.6],[85.8,84.2,8.8],[83.4,82.4,7.6],[80.6,80.6,7.6],[77,80,7.6]],{half:1.3});
 k.shelf('elder',[89,101,17.2],{r:4.2,lip:2.4});
 // Between the bank and the stair: a middle way through the cores.
-k.trail('core-way',[[66.4,71.4,7.4],[63.8,65.4,8.2],[66.6,59.4,9.2],[69.6,52.6,10.8],[71.6,47.4,12.5]],{half:1.1});
+k.trail('core-way',[[66.4,71.4,7.4],[63.8,65.4,8.2],[66.6,59.4,9],[68.6,56,8.9],[69.9,52.8,9.9],[70.8,50,11.2],[71.6,47.4,12.5]],{half:1.1});
 // A shelf nobody climbs to: one old pine, flowers, and the gate far below.
 k.trail('glade-way',[[25.6,69.2,7.9],[21.4,71.8,9.2],[17.4,75.4,10.6]],{half:1.2}).shelf('glade',[15.4,77,10.8],{r:3.9,lip:1.6});
 
@@ -118,6 +118,9 @@ let field;k.field(z=>{field=z;});
   return field[Math.round(y/k.plan.grid.cell)*(k.plan.grid.width+1)+Math.round(x/k.plan.grid.cell)];});}
 // Stones across the tail of the ford: ankle-deep.
 k.touch((x,y,z)=>{const t=Math.min(1,Math.max(0,((x-41.6)*-8.2+(y-73.4)*-4.6)/88.4)),d=Math.hypot(x-41.6+8.2*t,y-73.4+4.6*t);return d<1.5?Math.max(z,4.62-.1*Math.max(0,d-.9)):z;});
+// And out of the ford on the west side, up through the slabs.
+const out=curve([[34.8,68.7,4.72],[33.2,69,4.8],[29,71.1,6.75]],.4);
+k.touch((x,y,z)=>{const q=nearest(out,x,y);return q.d<2.2?lerp(q.row[2],z,smooth(q.d,1.1,2.2)):z;});
 k.touch((x,y,z)=>x>41.8&&z<5&&z>4.3?lerp(4.98,z,smooth(ring(x,y,44,76.4,3.6),.7,1.1)):z);
 k.paint((x,y,a,m)=>{
   if(m==='path'||a.deep<0)return;
