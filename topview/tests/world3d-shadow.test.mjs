@@ -8,6 +8,7 @@ import {buildWorldTerrain} from '../src/world3d-terrain.mjs';
 import {buildCtePacket,cteRuntimeMap} from '../src/cte/map.mjs';
 import {createMap} from '../editor/terrain-edit.mjs';
 import {campfireShadow,shadowSkinBounds,worldLight} from '../src/world3d-light.mjs';
+import {ShadowBox,farShadow} from '../src/world3d-far-shadow.mjs';
 import {worldPropBatches} from '../src/world3d-prop-batches.mjs';
 import {worldResources} from '../src/world3d-renderer.mjs';
 
@@ -131,8 +132,18 @@ test('actual light pass bakes static revisions once, composes late dynamic parts
     assert.ok(!passes.at(-1).includes(proxy));
     invalidateStaticShadows(terrain);render();assert.equal(lighting.stats().staticBakes,2);
     invalidateStaticShadows(props);render();assert.equal(lighting.stats().staticBakes,3);
+    assert.equal(lighting.stats().farBakes,1,'breakage reaches the far map after the near one');
+    render();assert.equal(lighting.stats().farBakes,2);assert.equal(lighting.stats().staticBakes,3);
+    assert.equal(farShadow.reach,2048);
+    camera.lookAt(0,20,0);camera.updateMatrixWorld();render(); // level gaze: the box stands around the eye
+    const around=lighting.stats().staticBakes;
+    for(const angle of [30,95,170,280,360]){
+      camera.lookAt(camera.position.x+Math.sin(angle)*9,20,camera.position.z+Math.cos(angle)*9);camera.updateMatrixWorld();render();
+    }
+    assert.equal(lighting.stats().staticBakes,around,'an eye that only turns redraws no scenery');
+    const bakes=around+1;
     camera.position.x+=20;camera.lookAt(20,0,0);camera.updateMatrixWorld();render();
-    assert.equal(lighting.stats().staticBakes,4);assert.equal(camera.layers.mask,mask);
+    assert.equal(lighting.stats().staticBakes,bakes);assert.equal(camera.layers.mask,mask);
     moving.remove(gear);render();assert.ok(!passes.at(-1).includes(gear));
     const complex=applyShadowPolicy(mesh([new T.MeshStandardMaterial(),new T.MeshStandardMaterial({transparent:true,opacity:.3})]));moving.add(complex);
     render();const held=passes.length;render();assert.equal(passes.length,held,'unchanged mixed optical groups must not rebake');
@@ -155,9 +166,9 @@ test('actual light pass bakes static revisions once, composes late dynamic parts
     complex.position.z++;tick(.24);
     assert.equal(lighting.stats().pointUpdates,2);
     tick(.32);assert.equal(lighting.stats().pointUpdates,3,'pending pose survives the throttle');
-    assert.equal(lighting.stats().staticBakes,4);
+    assert.equal(lighting.stats().staticBakes,bakes);
     invalidateStaticShadows(props);tick(.34);
-    assert.equal(lighting.stats().pointBakes,2);assert.equal(lighting.stats().staticBakes,5);
+    assert.equal(lighting.stats().pointBakes,2);assert.equal(lighting.stats().staticBakes,bakes+1);
     let releases=0;
     for(const map of [owned.map,fire.shadow.map])map.addEventListener('dispose',()=>releases++);
     const lights=new T.Group();
@@ -277,4 +288,32 @@ test('the directional pass rejects sphere false positives only for certified cas
   caster.position.x=1.98;caster.updateMatrixWorld();
   assert.equal(frustum.intersectsObject(caster),true);
   assert.equal(rejects(),0);
+});
+
+test('the shadow box waits, then moves by whole texels across the light',()=>{
+  const direction=new T.Vector3(-.65,.93,-.54).normalize();
+  const right=new T.Vector3(0,1,0).cross(direction).normalize(),up=new T.Vector3().crossVectors(direction,right);
+  const box=new ShadowBox(2048),at=new T.Vector3(12.3,1.7,-40.2),texel=54/2048;
+  assert.ok(box.follow(at,27,3,right,up,direction));
+  const first=box.center.clone();
+  // Small steps to and fro, as a hand holds a phone, move nothing.
+  for(let i=0;i<40;i++)assert.ok(!box.follow(at.clone().add(new T.Vector3(Math.sin(i)*2,0,Math.cos(i*1.7)*2)),27,3,right,up,direction));
+  assert.ok(box.center.equals(first));
+  for(let i=1;i<30;i++){
+    const before=box.center.clone(),p=at.clone().addScaledVector(right,i*1.1).addScaledVector(up,-i*.7);
+    box.follow(p,27,3,right,up,direction);
+    const moved=box.center.clone().sub(before);
+    for(const axis of [right,up]){const n=moved.dot(axis)/texel;assert.ok(Math.abs(n-Math.round(n))<1e-6);}
+    assert.ok(Math.abs(p.clone().sub(box.center).dot(right))<=3.02&&Math.abs(p.clone().sub(box.center).dot(up))<=3.02);
+  }
+  const turned=direction.clone().applyAxisAngle(right,.01);
+  assert.ok(box.follow(box.center.clone(),27,3,right,new T.Vector3().crossVectors(turned,right),turned),'a new hour redraws in place');
+});
+
+test('every lit shader can read the far map behind the near one',()=>{
+  assert.equal(farShadow.reach,0,'off until a field draws one');
+  for(const name of ['standard','physical','lambert','phong'])assert.equal(T.ShaderLib[name].uniforms.honroFar.value,farShadow);
+  const chunk=T.ShaderChunk.shadowmap_pars_fragment,near=chunk.slice(chunk.indexOf('float getShadow('),chunk.indexOf('float getPointShadow('));
+  assert.equal(near.split('honroFarShade(').length,2);
+  assert.ok(near.indexOf('honroFarShade(')<near.indexOf('return mix( 1.0, shadow, shadowIntensity )'));
 });

@@ -6,6 +6,7 @@ import {afternoon,readWorldLook,yeonmokNight} from './world3d-look.mjs';
 import {celestialAt,resolveWeather} from './world3d-weather.mjs';
 import {createEnvironmentParticles} from './world3d-environment-particles.mjs';
 import {propShadowLayer,dynamicShadowLayer,refineShadowFrustum} from './world3d-shadow.mjs';
+import {farShadow,ShadowBox} from './world3d-far-shadow.mjs';
 
 const reference={
   sun:0xf5ecd8, strength:2.12, direction:[-15,26,8],
@@ -113,31 +114,41 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
   const nearFocus=new THREE.Vector3();
   const shadowRight=new THREE.Vector3(),shadowUp=new THREE.Vector3(),shadowCenter=new THREE.Vector3(),shadowHalf=new THREE.Vector3();
   const up=new THREE.Vector3(0,1,0);
-  let middleHeight=0,shadowExtent=0,lastRestDepth=-Infinity,projectionRevision=0;
+  let middleHeight=0,lastRestDepth=-Infinity,projectionRevision=0;
   let lightDistance=1, minutes, profile, lastSky, lastBlend, lastClimb, lastWeather, lastEntry, lastTavern;
   const footprintMatrix=new THREE.Matrix4(),footprintDirection=new THREE.Vector3();
-  let footprintCamera,footprintExtent;
+  const nearBox=new ShadowBox(depthSize),farBox=new ShadowBox(2048),farExtent=112;
+  let footprintCamera;
+  // Where the dense shadows belong: the ground a tactical lens looks down on,
+  // or around the eye itself when it looks along the ground. An eye that only
+  // turns keeps the same box.
   function focusDepth(camera){
-    if(footprintCamera===camera&&footprintMatrix.equals(camera.matrixWorld)&&footprintDirection.equals(direction))return footprintExtent;
+    if(footprintCamera===camera&&footprintMatrix.equals(camera.matrixWorld)&&footprintDirection.equals(direction))return nearBox.extent;
     footprintCamera=camera;footprintMatrix.copy(camera.matrixWorld);footprintDirection.copy(direction);
     camera.getWorldDirection(viewDirection);
-    const centerHeight=film?.focusHeight?.(camera)??middleHeight;
-    const depth=THREE.MathUtils.clamp((camera.position.y-centerHeight)/Math.max(.38,-viewDirection.y),5,56);
-    nearFocus.copy(camera.position).addScaledVector(viewDirection,depth);
-    nearFocus.x=Math.round(nearFocus.x/4)*4;nearFocus.z=Math.round(nearFocus.z/4)*4;
-    nearFocus.y=centerHeight;
+    const down=THREE.MathUtils.smoothstep(-viewDirection.y,.2,.42);
+    nearFocus.copy(camera.position);
+    let depth=0;
+    if(down>0){
+      const height=film?.focusHeight?.(camera)??middleHeight;
+      depth=THREE.MathUtils.clamp((camera.position.y-height)/Math.max(.38,-viewDirection.y),5,56)*down;
+      nearFocus.addScaledVector(viewDirection,depth);
+      nearFocus.y=THREE.MathUtils.lerp(camera.position.y,height,down);
+    }
     shadowRight.crossVectors(up,direction).normalize();
     shadowUp.crossVectors(direction,shadowRight);
-    return footprintExtent=depth>32?40:27;
+    const extent=depth>(nearBox.extent===40?30:33)?40:27;
+    nearBox.follow(nearFocus,extent,extent===40?4:3,shadowRight,shadowUp,direction);
+    return extent;
   }
   const overlaps=(axis,limit)=>Math.abs(shadowCenter.dot(axis))<=limit+
     Math.abs(axis.x)*shadowHalf.x+Math.abs(axis.y)*shadowHalf.y+Math.abs(axis.z)*shadowHalf.z;
   function shadowAffects(bounds,camera){
     if(!canonical||still||!sun.castShadow)return false;
     const extent=focusDepth(camera);
-    bounds.getCenter(shadowCenter).sub(nearFocus);
+    bounds.getCenter(shadowCenter).sub(nearBox.center);
     bounds.getSize(shadowHalf).multiplyScalar(.5);
-    // A small margin covers the same frame's celestial update and snapped focus.
+    // A small margin covers the same frame's celestial update.
     return overlaps(shadowRight,extent+1)&&overlaps(shadowUp,extent+1)&&overlaps(direction,extent*2+1);
   }
   let weather=resolveWeather(null,null,false);
@@ -260,6 +271,37 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     project.call(shadow,light);
     copyDepth(backdrop,shadow.map);
   }
+  // Still scenery only, over a wide box. Breakage and a new hour reach it on the
+  // next frame that does not already redraw the near scenery.
+  let farMap,farTerrain,farProps,farWait=0,farBakes=0;
+  const farMatrix=new THREE.Matrix4(),farDirection=new THREE.Vector3(),farCenter=new THREE.Vector3();
+  function bakeFar(lights,camera){
+    const lens=shadow.camera,{left,right,top,bottom,near,far}=lens,{map}=shadow,size=shadow.mapSize.x;
+    const at=sun.position.clone(),target=sun.target.position.clone();
+    try{
+      sun.target.position.copy(farBox.center);
+      sun.position.copy(direction).multiplyScalar(lightDistance).add(farBox.center);
+      sun.updateMatrixWorld();sun.target.updateMatrixWorld();
+      Object.assign(lens,{left:-farExtent,right:farExtent,top:farExtent,bottom:-farExtent,
+        near:Math.max(.2,lightDistance-farExtent*2),far:lightDistance+farExtent*2});
+      lens.updateProjectionMatrix();
+      shadow.map=farMap??null;shadow.mapSize.setScalar(farBox.size);shadow.needsUpdate=true;
+      drawShadow.call(shadowMap,lights,fixed,camera);
+      farMap=shadow.map;
+      // One and a half texels of slack, held along the light.
+      farMatrix.makeTranslation(0,0,-1.5/farBox.size).multiply(shadow.matrix);
+      farDirection.copy(direction);farCenter.copy(farBox.center);
+      farTerrain=landscape.userData.shadowRevision;farProps=props.userData.shadowRevision;
+      farWait=0;farBakes++;
+    }finally{
+      shadow.map=map;shadow.mapSize.setScalar(size);
+      sun.position.copy(at);sun.target.position.copy(target);
+      sun.updateMatrixWorld();sun.target.updateMatrixWorld();
+      Object.assign(lens,{left,right,top,bottom,near,far});lens.updateProjectionMatrix();
+      // The last matrix written must be the near one.
+      shadow.needsUpdate=true;
+    }
+  }
   const skins=new Map();
   let pointBakes=0,pointUpdates=0,pointCalls=0,pointTriangles=0;
   function renderLocal(light,scene,camera,moved){
@@ -323,6 +365,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       const mask=camera.layers.mask;
       const start=performance.now();
       rejectedByShadowBounds();
+      farShadow.reach=0;
       camera.layers.enable(propShadowLayer);
       camera.layers.enable(dynamicShadowLayer);
       const visible=landscape.visible;
@@ -355,6 +398,12 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
             bakedProjection=projectionRevision;
             staticBakes++;
           }
+          if(!still){
+            farBox.follow(nearBox.center,farExtent,32,shadowRight,shadowUp,direction);
+            const stale=!farMap||farCenter.distanceToSquared(farBox.center)>1||farDirection.dot(direction)<.99985||
+              farTerrain!==landscape.userData.shadowRevision||farProps!==props.userData.shadowRevision;
+            if(stale&&(!farMap||!dirty||++farWait>4))bakeFar(lights,camera);
+          }
           camera.layers.disable(propShadowLayer);
           landscape.visible=false;
           shadow.updateMatrices=projectOverScenery;
@@ -369,6 +418,10 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
           }
         }
         drawShadow.call(shadowMap,lights,scene,camera);
+        if(split&&farMap&&lights.includes(sun)){
+          farShadow.map=farMap.texture;farShadow.reach=farBox.size;
+          farShadow.place.copy(shadow.matrix).invert().premultiply(farMatrix);
+        }
       }finally{
         shadow.updateMatrices=project;
         landscape.visible=visible;
@@ -539,9 +592,8 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       split=false;
       if(canonical&&!still&&sun.castShadow){
         const extent=focusDepth(camera);
-        if(shadowExtent!==extent||!nearFocus.equals(sun.target.position)){
-          shadowExtent=extent;
-          sun.target.position.copy(nearFocus);
+        if(shadow.camera.right!==extent||!nearBox.center.equals(sun.target.position)){
+          sun.target.position.copy(nearBox.center);
           projectDepth(extent);
         }
         if(scene?.tavernV3&&!film){
@@ -584,6 +636,8 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     release(){
       if(casting)shadowMap.render=drawShadow;
       film?.release();
+      if(farShadow.map===farMap?.texture)Object.assign(farShadow,{map:null,reach:0});
+      farMap?.dispose();
       lastSky=undefined;
       particles?.dispose();backdrop?.dispose();shadow.dispose();caveLamps.dispose();
       world.remove(hemisphere,sun,sun.target);
@@ -593,7 +647,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       return {calls:calls-shadowCalls,triangles:triangles-shadowTriangles,
         totalCalls:calls,totalTriangles:triangles,shadowCalls,shadowTriangles,
         pointBakes,pointUpdates,pointCalls,pointTriangles,
-        shadowSize:sun.castShadow?depthSize:0,shadowBakes,staticBakes,lastShadowCalls,lastShadowTriangles,shadowSubmitMs,shadowBoundsRejects,
+        shadowSize:sun.castShadow?depthSize:0,shadowBakes,staticBakes,farBakes,lastShadowCalls,lastShadowTriangles,shadowSubmitMs,shadowBoundsRejects,
         practicals:caveLamps.stats(),artPass:pass,lookMinutes:minutes,lookProfile:profile,weather:weather.id,
         rain:weather.particle==='rain'?weather.strength:0,environmentParticles:particles?.count??0,...(film&&{film:film.stats()}),...(artLamp&&{artLamp:artLamp.stats()})};
     },
