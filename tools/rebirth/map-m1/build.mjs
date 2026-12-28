@@ -112,9 +112,9 @@ source.entities=[...units(land),...made,...inn.entities,...plant(land,{inn:[...i
 // The places off the road come last: nothing planted before them may move.
 const touched=offroad.shape(land);offroad.paint(materials,land);
 source.terrain.heights=Array.from(land.z,v=>round(v));
-source.terrainBodies.push(...offroad.stones(land));
 source.entities=source.entities.flatMap(e=>{const to=offroad.moved[e.id];return to===null?[]:to?[{...e,x:to[0],y:to[1]}]:[e];});
 source.entities.push(...offroad.things);
+source.terrainBodies.push(...offroad.bodies());
 console.log('off the road',touched.length,'heights');
 const settle=()=>buildCtePacket(source,doodads,{draft:true});
 let packet=settle();
@@ -123,6 +123,7 @@ const fixed=new Set([...units(land),...made,...inn.entities].map(e=>e.id));
 const dropped=[];
 for(let pass=0;pass<4;pass++){
   const wrong=new Set((packet.diagnostics??[]).map(d=>d.id));
+  for(const d of packet.diagnostics??[])if(/^off-/.test(d.id))console.log('! off the road',d.id,d.message);
   const next=source.entities.filter(e=>!(wrong.has(e.id)&&!fixed.has(e.id)&&!e.keep));
   if(next.length===source.entities.length)break;
   dropped.push(...source.entities.filter(e=>!next.includes(e)).map(e=>e.id));

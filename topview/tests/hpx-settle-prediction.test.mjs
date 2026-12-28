@@ -38,9 +38,9 @@ function strike(x,y,mag){
 }
 
 test('a struck 교각귀 creeping on the act1-06 slope rests by prediction and releases the turn',()=>{
-  // Which of these creeps and which stops dead turns on a few centimetres of ground, so each must let go and one must have crept.
+  // Which of these creeps and which stops dead turns on a few centimetres of ground, so each must let go and one must have crept. Open slopes: among stones the body wedges and says nothing of creep.
   let crept;
-  for(const [x,y] of [[30,54],[10,66]]){
+  for(const [x,y] of [[12,36],[30,84]]){
     const run=strike(x,y,9);
     let t=0,lastBusy=0;
     for(;t<20;t+=dt){run.e.tick(dt);if(run.W.bodyBusy(run.u))lastBusy=t;}

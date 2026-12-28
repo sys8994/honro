@@ -3,6 +3,8 @@
 // Two 받이진 have to be laid, one on either side of it, and whoever wants the short
 // way between them has to wade past those who stand in the water and look at the tree.
 import {at,dryFall,foe as someone,wait} from './yard.mjs';
+import {fbm,hash} from '../land.mjs';
+import {corestones} from '../../../../topview/editable/cte/landform/relief.mjs';
 // One mountain, two nights: what lies round the yard is made where the second night is planned.
 import later from './10.mjs';
 
@@ -62,9 +64,19 @@ export const SPOTS=[
 const REEDS=[[[33.6,40.0],[38.6,39.0],[39.6,46.0],[41.0,51.0],[36.8,52.4],[33.6,48.0]],[[73.6,30.4],[77.6,34.6],[79.2,41.6],[76.4,42.0],[73.6,36.6],[71.6,32.4]]].map((poly,i)=>({kind:'reed',poly,patch:.44+.04*i}));
 export default function(){
   const plan=dryFall(later()),{scene,land}=plan;
-  // No water runs this night, neither under the bank nor over a sill: every basin has sunk below its lip.
-  for(const [id,pool] of Object.entries(land.pools))if(id.startsWith('under-'))pool.level=+(pool.level-.09).toFixed(3);
-  return {...plan,play:[5,5,88,107],aimed:ACTORS.flatMap(rows=>Object.keys(rows).filter(id=>rows[id].altitudeAt)),
+  // No water runs this night, neither under the bank nor over a sill: every basin has sunk below its lip, the lower ones to what lies between the stones.
+  const low=[],silt=new Map();for(const [id,pool] of Object.entries(land.pools))if(id.startsWith('under-')){const deep=+id.slice(6)>2?.25:.12;pool.level=+(pool.level-deep).toFixed(3);
+    // What the brook let fall when it stopped: gravel, with the last of the water between.
+    if(deep>.2)for(const [i,j] of pool.cells)for(const k of [j*land.nx+i,j*land.nx+i+1,(j+1)*land.nx+i,(j+1)*land.nx+i+1])silt.set(k,pool.level);low.push(...pool.cells.map(([i,j])=>[land.X(i+.5),land.Y(j+.5)]));}
+  for(const [k,level] of silt){const x=land.X(k%land.nx),y=land.Y((k/land.nx)|0);land.z[k]=Math.max(land.z[k],level-.13+.30*fbm(x*.42,y*.42,2,151));}
+  for(const [id,{level,seed:{x,y}}] of Object.entries(land.pools))if(id.startsWith('under-')&&[-.4,.4].every(a=>[-.4,.4].every(b=>land.at(x+a,y+b)>level-.03)))delete land.pools[id];
+  const margin=(x,y,by=1.3)=>low.some(([a,b])=>Math.abs(a-x)<by&&Math.abs(b-y)<by);
+  const dry=[...silt.keys()].map(k=>[land.X(k%land.nx),land.Y((k/land.nx)|0)]);
+  // From the north road to the altar under the brow somebody has set a light at every few steps.
+  const lights=[[60.2,18.7],[57.0,16.9],[59.9,15.5]].map(([x,y],i)=>({id:'brow-step-light-'+i,asset:'cave-candle',x,y,rotation:i,scale:1,airborne:true,floor:true,z:+(land.at(x,y)+.02).toFixed(2)}));
+  return {...plan,props:(l,o)=>[...plan.props(l,o),...lights],paint:(x,y,m,o)=>m!=='path'&&margin(x,y)&&o.slope<34?'dirt':plan.paint(x,y,m,o),
+    bodies:l=>[...plan.bodies(l),...corestones('brook-dry',(x,y)=>land.at(x,y),{seed:157,clear:(x,y,r)=>land.waterAt(x,y)>-2&&land.at(x,y,land.trail)>r+.5&&Object.values(land.pools).every(p=>p.cells.every(([i,j])=>Math.hypot(land.X(i+.5)-x,land.Y(j+.5)-y)>r*1.6+.7)),
+      rows:dry.flatMap(([x,y],i)=>hash(i,3,157)<.42?[[x+hash(i,1,157)-.5,y+hash(i,2,157)-.5,.13+.42*hash(i,4,157)**2.4,{ring:4,count:7,sit:.38,worn:1}]]:[])}).map(b=>({...b,fixed:true}))],play:[5,5,88,107],aimed:ACTORS.flatMap(rows=>Object.keys(rows).filter(id=>rows[id].altitudeAt)),
     scene:l=>{const s=scene(l);return {...s,rivers:[],crops:[...s.crops,...REEDS]};},hydrology:undefined,
     environment:{cameraBounds:[2,2,122,110],title:'바람 없는 마당',climate:'still',look:'afternoon',tileset:'yeonmok'},
     story:()=>({spots:SPOTS.map(([id,name,note,r,p])=>({id:'draft-anchor-'+id,name,note,r,at:p})),campaign:{schemaVersion:1,stage:9,mapId:'act1-09-cte3',anchors:ANCHORS,

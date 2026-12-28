@@ -277,7 +277,7 @@ export default {
  "crops": [
   {
    "kind": "sasa",
-   "high": 2.3,
+   "high": 2,
    "poly": [
     [8.4,61.8],
     [10.2,61.95],
@@ -292,8 +292,8 @@ export default {
    ]
   },
   {
-   "kind": "sasa",
-   "high": 2.3,
+   "kind": "rice",
+   "high": 1.9,
    "poly": [
     [8.4,62.75],
     [10.2,62.9],
@@ -309,7 +309,7 @@ export default {
   },
   {
    "kind": "sasa",
-   "high": 2.3,
+   "high": 2,
    "poly": [
     [8.4,63.7],
     [10.2,63.85],
@@ -325,7 +325,7 @@ export default {
   },
   {
    "kind": "sasa",
-   "high": 2.5,
+   "high": 2.15,
    "poly": [
     [9.4,65.61],
     [11.2,65.63],
@@ -340,8 +340,8 @@ export default {
    ]
   },
   {
-   "kind": "sasa",
-   "high": 2.5,
+   "kind": "rice",
+   "high": 1.9,
    "poly": [
     [9.4,66.56],
     [11.2,66.58],
@@ -357,7 +357,7 @@ export default {
   },
   {
    "kind": "sasa",
-   "high": 2.5,
+   "high": 2.15,
    "poly": [
     [9.4,67.51],
     [11.2,67.53],

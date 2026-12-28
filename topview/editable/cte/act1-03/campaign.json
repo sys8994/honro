@@ -307,41 +307,41 @@
     },
     "field-a": {
       "site": [
-        8.9,
-        52.2
+        8.4,
+        49.8
       ],
       "kind": "boar",
       "role": "E6",
       "level": 3,
       "look": [
         11,
-        54
+        52
       ]
     },
     "field-b": {
       "site": [
-        12.2,
-        51.4
+        12,
+        49.9
       ],
       "kind": "boar",
       "role": "E6",
       "level": 3,
       "look": [
         10,
-        54
+        53
       ]
     },
     "field-c": {
       "site": [
-        10.4,
-        56
+        11.4,
+        54
       ],
       "kind": "hound",
       "role": "E6",
       "level": 3,
       "look": [
         9,
-        53
+        51
       ]
     },
     "loft-a": {
