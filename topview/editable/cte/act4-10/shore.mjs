@@ -95,7 +95,7 @@ export function furnishShore(k){
   const stand=(id,rows)=>rows.forEach(([asset,x,y,o={}],i)=>k.prop(id+'-'+i,asset,[x,y],{yaw:(i*53)%360,...o}));
   // The hurt are laid along the lee of the landing, heads to the rock.
   const bed=['act4-wait-bed-a','act4-wait-bed-c','act4-wait-bed-b'];
-  lay('mat',[[33.2,127.4,14],[30.2,127.8,-8],[27.2,128.6,6],[24.4,130.2,-24],[52.6,133.2,-86],[52.4,135.8,-94],[30.6,131.4,70],[33.6,134,100],[41.6,136,-80],[49.8,132,8]].map(([x,y,yaw],i)=>[bed[(i*2+1)%3],x,y,{yaw}]));
+  lay('mat',[[33.2,127.4,14],[30.2,127.8,-8],[27.2,128.6,6],[24.4,130.2,-24],[52.6,133.2,-86],[52.4,135.8,-94],[30.6,131.4,70],[41.6,136,-80],[49.8,132,8]].map(([x,y,yaw],i)=>[bed[(i*2+1)%3],x,y,{yaw}]));
   lay('shoes',[[33.4,129,10],[30.4,129.4,-20],[27.6,130.2,30],[25.6,131.6,-40],[50.8,133.4,0],[50.6,135.8,25]].map(([x,y,yaw])=>['act2-straw-shoe',x,y,{yaw}]));
   lay('camp',[['watch_fire',33.4,130.2,{scale:.8}],['act2-jars',34.8,123.4,{yaw:20,scale:.8}],['act2-set-table',29,129.8,{yaw:30}],['firewood-stack',31.6,124.8,{yaw:-10}],['land-wash-line',28.4,125.4,{yaw:4}],['act2-lantern-post',36,133.8,{yaw:170}],['watch_fire',50.2,135.2,{scale:.8}],['act4-wait-screen',30.4,134.6,{yaw:20}],['act2-lantern-post',43.4,139.4,{yaw:200}],['cargo_basket',46.6,130.4],['act3-goods-b',56,136.2,{yaw:-30}]]);
   // Flat-bottomed boats: when the water goes they simply sit down.

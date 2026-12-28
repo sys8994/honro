@@ -109,7 +109,7 @@
   "west": {
    "xy": [26, 79.6],
    "surfaceId": "ground",
-   "heightRange": [3.79, 4.59]
+   "heightRange": [3.8, 4.6]
   },
   "far": {
    "xy": [74, 14.4],
@@ -144,12 +144,12 @@
   "tavern": {
    "xy": [107.6, 78],
    "surfaceId": "ground",
-   "heightRange": [3.3, 4.1]
+   "heightRange": [2.95, 3.75]
   },
   "exit": {
    "xy": [11.6, 93],
    "surfaceId": "ground",
-   "heightRange": [7.86, 8.66]
+   "heightRange": [7.87, 8.67]
   },
   "out": "exit",
   "ferryman": {
@@ -165,7 +165,7 @@
   "trace-table": {
    "xy": [107.4, 81.6],
    "surfaceId": "ground",
-   "heightRange": [3.43, 4.23]
+   "heightRange": [3.42, 4.22]
   },
   "trace-spoons": {
    "xy": [68.8, 71.4],

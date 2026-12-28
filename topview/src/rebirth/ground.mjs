@@ -565,6 +565,14 @@ function groundShader(shader,uniforms,kind,clean=0){
         rock.c.rgb*=mix(vec3(1.),large.c.rgb*6.2,.5)*vec3(1.06,.94,.76);rock.n+=large.n*.6;
         rbLay(rock,bare,.86);
         float mossy=bare*smoothstep(.44,.62,broad*.4+mid*.4+rbN.y*.2)*.85${shed(.5)},earth=bare*smoothstep(.86,.98,rbN.y+(rock.c.a-.5)*.12)*.75${shed(.68)};
+        // Cushions sit on ledges. A steep face only darkens where water creeps down it: no hard green flakes.
+        float sheer=1.-smoothstep(.64,.90,rbN.y);
+        if(sheer>.01){
+          float run=textureLod(rbLayers,vec3((vRbWorld.x-vRbWorld.z)*.071,vRbWorld.y*.011,6.),1.5).a,film=bare*sheer*smoothstep(.42,.68,broad*.45+mid*.25+run*.34);
+          rbStack.rgb*=mix(1.,mix(.66,1.22,rock.c.a)*mix(.80,1.16,large.c.a),bare*sheer);
+          rbStack.rgb*=mix(vec3(1.),vec3(.52,.58,.36),film*mix(.95,.45,rock.c.a));rbRough=mix(rbRough,.74,film*.6);
+        }
+        mossy*=1.-sheer*.92;
         if(mossy>rbEmpty){Patch cushion=rbSides(5.,.27,.9);cushion.c.rgb*=vec3(.86,.78,.60);rbLay(cushion,mossy,.94);}
         if(earth>rbEmpty){Patch base=rbTop(0.,.62,.75,far_);base.c.rgb*=1.32;rbLay(base,earth,.95);}
       }

@@ -101,9 +101,9 @@ for(const [i,[x,y]] of [[65.4,65.4],[82.6,65]].entries())k.prop('screen-'+i,'act
 k.prop('fire-a','act3-brazier',[69.6,67]).prop('fire-b','act3-brazier',[80.6,83]).prop('lamp-a','act2-lantern-post',[72,64.6]).prop('lamp-b','act2-lantern-post',[104.4,77.6]).prop('lamp-c','act3-paper-lamp',[108.8,77.6]).prop('lamp-d','act2-lantern-post',[36,69.6]).prop('lamp-far','act2-lantern-post',[70,12.2]).prop('lamp-far-b','act2-lantern-post',[84,12]);
 k.prop('hut-far','act2-house-a',[78,9.4],{face:[78,30]}).prop('stone-w','act3-stele',[16.6,83],{yaw:-20}).prop('banner-w','act3-banner-torn',[26.4,75.4],{yaw:0}).prop('armour-w','act3-fallen-armour',[29.6,84.4],{yaw:30});
 // Boats out of the water for the winter.
-k.prop('hauled-a','act4-fisher',[14.6,65.4],{yaw:70}).prop('hauled-b','act3-ferry',[32.6,69.4],{yaw:24,scale:.8});
+k.prop('hauled-a','act4-fisher',[31,60.6],{yaw:-30,pad:4.6}).prop('hauled-b','act3-ferry',[32.6,69.4],{yaw:24,scale:.8});
 // The pass: every one who went over laid a stone.
-k.prop('cairn-a','land-round-cairn',[7.8,93],{pad:2.7}).prop('cairn-b','act2-cairn',[13.8,95.6]).prop('cairn-c','act2-cairn',[17.4,90.6],{scale:.8}).prop('cairn-d','seonang-cairn',[10.8,96.6],{scale:1.4}).prop('pass-pine','act2-cloud-pine',[4.6,93.6],{yaw:120,pad:3}).prop('rock-pine','act2-cliff-pine-b',[7.6,69.4],{yaw:-40,pad:1.2}).prop('hill-pine','act2-cloud-pine',[84.4,104.8],{yaw:30,scale:.8,pad:2.4});
+k.prop('cairn-a','land-round-cairn',[7,81.6],{pad:1.9},{pad:2.7}).prop('cairn-b','act2-cairn',[13.8,95.6]).prop('cairn-c','act2-cairn',[17.4,90.6],{scale:.8}).prop('cairn-d','seonang-cairn',[10.8,96.6],{scale:1.4}).prop('pass-pine','act2-cloud-pine',[4.6,93.6],{yaw:120,pad:3}).prop('rock-pine','act2-cliff-pine-b',[7.6,69.4],{yaw:-40,pad:1.2}).prop('hill-pine','act2-cloud-pine',[84.4,104.8],{yaw:30,scale:.8,pad:2.4});
 // Under the wall, north.
 k.prop('hearth','land-fire-ring',[12.2,13.2],{scale:.7}).prop('buddhas','act2-small-buddhas',[134.4,8.2],{face:[130,40]}).prop('offer','act2-offerings',[132.6,9.4],{yaw:10}).prop('ledge-pine','act2-cliff-pine-a',[125.4,13],{yaw:160});
 k.lay(k=>k.prop('icefall','act3-ice-fall',[46.4,9.9],{face:[47.4,40],pad:false,airborne:true,z:k.ground(46.4,9.9)+.02}));

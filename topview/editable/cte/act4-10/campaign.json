@@ -158,12 +158,12 @@
   "trace-hall": {
    "xy": [136, 69.6],
    "surfaceId": "ground",
-   "heightRange": [42.01, 42.81]
+   "heightRange": [42, 42.8]
   },
   "trace-grove": {
    "xy": [47, 63.4],
    "surfaceId": "ground",
-   "heightRange": [46.61, 47.41]
+   "heightRange": [46.6, 47.4]
   },
   "bench": {
    "xy": [96.4, 85],

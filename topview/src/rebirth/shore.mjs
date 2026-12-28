@@ -5,21 +5,22 @@
 //   rbDune     x how high above the high-water mark blown sand lies, y how much of it, z how pale it dries
 //   rbSlate    a coast of bare stone: x how high the waves have planed a shelf, y how much of it holds pools, z moss left on the faces, w 1 bedded stone, 2 stone that stands in columns: its upright sides show joints, not beds
 //   rbFace     colour of that stone
+//   rbBeds     how plainly its beds show (0 massive rock, 1 banded), how thick they lie (1: about 60 cm), how far they lean and fold
 //   rbSeaward  bearing of the open horizon (x, z), cosine of half its width, amount: no painted hills stand there
 import {THREE} from '../../characters/world-api.mjs';
-export const shore={rbShore:{value:new THREE.Vector4(0,0,0,0)},rbSand:{value:new THREE.Color()},rbDune:{value:new THREE.Vector4(1,0,0,0)},rbSlate:{value:new THREE.Vector4(0,0,0,0)},rbFace:{value:new THREE.Color()}};
+export const shore={rbShore:{value:new THREE.Vector4(0,0,0,0)},rbSand:{value:new THREE.Color()},rbDune:{value:new THREE.Vector4(1,0,0,0)},rbSlate:{value:new THREE.Vector4(0,0,0,0)},rbFace:{value:new THREE.Color()},rbBeds:{value:new THREE.Vector3(1,1,1)}};
 export const seaward={rbSeaward:{value:new THREE.Vector4(0,1,2,0)}};
 const rad=Math.PI/180;
 export function setShore(row){
   shore.rbShore.value.set(row?.top??0,row?.level??0,row?1:0,row?.mud??0);
   shore.rbDune.value.set(...(row?.dune??[1,0,1]),0);
-  const k=row?.slate;shore.rbSlate.value.set(k?.shelf??0,k?.pools??.5,k?.moss??.35,k?(k.posts?2:1):0);if(k)shore.rbFace.value.setRGB(...k.face);
+  const k=row?.slate;shore.rbSlate.value.set(k?.shelf??0,k?.pools??.5,k?.moss??.35,k?(k.posts?2:1):0);if(k){shore.rbFace.value.setRGB(...k.face);shore.rbBeds.value.set(...(k.beds??[1,1,1]));}
   if(row?.sand)shore.rbSand.value.setRGB(...row.sand);
   const [bearing,half]=row?.open??[90,0];
   seaward.rbSeaward.value.set(Math.cos(bearing*rad),Math.sin(bearing*rad),row?.open?Math.cos(half*rad):2,row?.open?1:0);
 }
 export const shoreGLSL=`
-    uniform vec4 rbShore;uniform vec3 rbSand;uniform vec4 rbDune;uniform vec4 rbSlate;uniform vec3 rbFace;
+    uniform vec4 rbShore;uniform vec3 rbSand;uniform vec4 rbDune;uniform vec4 rbSlate;uniform vec3 rbFace;uniform vec3 rbBeds;
     // Under the high-water mark: rippled bed where it is flat, dark weed and white shells where it is steep.
     void rbTide(vec3 p,float up){
       if(rbShore.z<=0.)return;
@@ -30,11 +31,11 @@ export const shoreGLSL=`
         if(lies<.99){
           // Thin beds of one tilt through the whole coast, each its own tone, some of them rusted; dark in the seams and under every lip.
           Patch side=rbSides(4.,.31,1.2),mass=rbSides(4.,.087,1.);
-          float level=p.y-p.x*.05+p.z*.03+(broad-.5)*1.4+(side.c.a-.5)*.05,bed=level*1.55+sin(level*1.13)*.95+sin(level*.41+1.)*1.7,n=floor(bed),f=bed-n,h=fract(sin(n*12.9898)*43758.5453),h2=fract(sin(n*78.233)*24634.6345),wide=fwidth(bed);
-          float upright=step(1.5,rbSlate.w)*(1.-smoothstep(.05,.16,abs(up))),plain=max(smoothstep(.35,1.4,wide),upright),tone=mix(mix(.66,1.34,h),1.,plain*.75),seam=(1.-smoothstep(.04,.16+wide,min(f,1.-f)*(1.3-h2*.6)))*(1.-plain);
+          float level=p.y+(p.z*.03-p.x*.05)*rbBeds.z+(broad-.5)*1.4*rbBeds.z+(side.c.a-.5)*.05,bed=level*1.55/rbBeds.y+sin(level*1.13)*.95+sin(level*.41+1.)*1.7,n=floor(bed),f=bed-n,h=fract(sin(n*12.9898)*43758.5453),h2=fract(sin(n*78.233)*24634.6345),wide=fwidth(bed);
+          float upright=step(1.5,rbSlate.w)*(1.-smoothstep(.05,.16,abs(up))),plain=max(smoothstep(.35,1.4,wide),upright),tone=mix(1.,mix(mix(.66,1.34,h),1.,plain*.75),rbBeds.x),seam=(1.-smoothstep(.04,.16+wide,min(f,1.-f)*(1.3-h2*.6)))*(1.-plain)*rbBeds.x*mix(1.,smoothstep(.34,.60,mass.c.a*.6+broad*.4),.65);
           float run=textureLod(rbLayers,vec3((p.x-p.z)*.071,p.y*.009,6.),1.5).a,seep=smoothstep(.50,.72,run*.7+broad*.4);
           vec3 stone=rbFace*mix(.50,1.50,side.c.a)*mix(.62,1.42,mass.c.a)*tone;
-          stone*=mix(vec3(1.),vec3(1.62,1.08,.62),smoothstep(.62,.95,h2)*.55*(1.-upright)+smoothstep(.52,.70,broad*.6+mass.c.a*.4)*.35);
+          stone*=mix(vec3(1.),vec3(1.62,1.08,.62),smoothstep(.62,.95,h2)*.55*(1.-upright)*rbBeds.x+smoothstep(.52,.70,broad*.6+mass.c.a*.4)*.35);
           stone*=(1.-.55*seam)*(1.-.42*seep)*mix(.40,1.,smoothstep(-.75,.12,up));
           float green=smoothstep(.02,.09,rbStack.g-rbStack.b*1.25)*rbSlate.z*(1.-low)*smoothstep(-.1,.5,up);
           rbStack.rgb=mix(rbStack.rgb,stone,(1.-lies)*(1.-green));rbTilt=mix(rbTilt,side.n+mass.n*.8,(1.-lies)*(1.-green));rbRough=mix(rbRough,mix(.78,.50,max(low,seep*.6)),1.-lies);
