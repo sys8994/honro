@@ -133,7 +133,7 @@
   "skylight": {
    "xy": [60.4, 76.4],
    "surfaceId": "ground",
-   "heightRange": [-0.27, 0.53]
+   "heightRange": [-0.28, 0.52]
   }
  },
  "placements": {
@@ -216,7 +216,7 @@
    "site": {
     "xy": [61.4, 69.6],
     "surfaceId": "ground",
-    "heightRange": [-0.37, 0.43]
+    "heightRange": [-0.35, 0.45]
    }
   },
   "top-warden": {

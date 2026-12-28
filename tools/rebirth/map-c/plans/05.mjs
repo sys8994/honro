@@ -1,15 +1,22 @@
 // 1막 5장 · 폭포 틈의 한 발. The mountain with its four falls stays as it was made.
 // Below it the open meadow becomes the gorge the water cut for itself: a way up
 // beside the stream, a neck between two rocks, and only then the pool and the fall.
-import {curve,fbm,nearest,smooth,within} from '../land.mjs';
-import {band} from '../crag.mjs';
+import {clamp,curve,fbm,lerp,nearest,smooth,within} from '../land.mjs';
 import {base as saved,over} from '../base.mjs';
+import {blockwork} from '../../../../topview/editable/cte/landform/landform.mjs';
+import {corestones,dome,erode,shelter} from '../../../../topview/editable/cte/landform/relief.mjs';
 
 const old=saved(5);
 // Everything inside this line is new ground.
 const NEW=[[7,33],[22,34],[34,33],[43,37],[50,42.5],[55,42.5],[61,41.5],[67,42.5],[74,45],[80,49],[82.5,52],[85.6,49.6],[88.6,47.4],[93.6,47.2],[96.2,53],[98.5,60],[100,67],[97,75],[93,82],[84,85],[70,84.4],[58,86.4],[47,85.4],[41,87.6],[37.4,92],[37,101],[6,101]];
 // From the foot of the fall through the pool, out at the neck and down past the camp.
-const WATER=[[60.4,37.4,-2.1,3.4,2.4],[64.8,42.6,-2.7,5.6,2.4],[69.6,49.4,-2.5,9.2,2.6],[67.2,57.4,-1.6,6.4,2.4],[59.8,64.0,-.9,3.4,2.2],[52.6,67.8,-.55,2.1,1.9],[45.8,70.8,-.85,2.0,2.0],[39.4,73.2,-1.05,2.2,2.1],[33.6,77.4,-1.25,2.2,2.2],[31.0,83.6,-1.65,2.1,2.2],[31.8,91,-2.1,2.2,2.4],[31.2,101,-2.7,2.3,2.4]];
+const WATER=[[60.4,37.4,-2.1,3.4,2.4],[64.8,42.6,-2.7,5.6,2.4],[69.6,49.4,-2.5,9.2,2.6],[67.2,57.4,-1.6,6.4,2.4],[59.8,64.0,-.9,3.4,2.2],[52.6,67.8,-.55,2.1,1.9],[45.8,70.8,-.85,2.0,2.0],[39.4,73.2,-1.05,2.2,2.1],[33.6,77.4,-1.25,2.9,2.0],[32.2,80.0,-1.6,2.7,2.0],[31.2,82.4,-3.2,2.5,2.6],[31.6,89,-3.6,2.5,2.4],[31.6,95,-3.2,2.2,2.4],[31.2,101,-4.0,2.3,2.4]];
+// Before it broke through at the neck the river ran over the hill in the south and off the mountain there.
+// The bed is dry now; what it bored is still in it: [x,y,radius,rim,depth,water below the rim].
+const POTS=[[80.4,78.4,1.9,6.75,1.5,.55],[70.2,80.0,2.5,7.0,2.4],[56.6,81.0,2.0,7.05,1.6,.5],[47.4,78.0,1.5,6.75,1.1,.4],[59.6,87.0,1.9,2.65,1.5,.3]];
+// Bare granite: the rib that hides the cleft in the west, the back the camp leans on, a knob on the shelf.
+const BACKS=[dome({at:[12.0,56.6],r:[10.5,3.5],yaw:88,rise:3.4,sheets:3,lift:1.2,seed:51,keep:.7}),dome({at:[24.4,81.6],r:[8.2,4.4],yaw:104,rise:2.4,sheets:3,lift:1.0,seed:53,keep:.7}),dome({at:[38.8,43.0],r:[5.0,3.3],yaw:-24,rise:2.3,sheets:2,lift:1.0,seed:57,keep:.5})];
+const bareAt=(x,y)=>Math.max(...BACKS.map(b=>b.bare(x,y)));
 const ANCHORS={start:[16.6,71.4],'p-archer':[15.6,70.4],'p-mage':[17.4,72.6],exit:[91.6,49.4],
   // The seal in the rock by the water, and what it opens.
   receiver:[54.0,55.4],'receiver-5':'receiver',ritualWest:[52.0,55.4],ritualEast:[56.0,55.4],
@@ -58,8 +65,30 @@ for(const id of ['lip-a','lip-b','lip-c'])BEHAVIORS[id]=wait('lip-a',11);
 for(const id of ['narrow-a','narrow-b'])BEHAVIORS[id]=wait('narrow-a',9);
 for(const id of ['bench-a','bench-b'])BEHAVIORS[id]=wait('islet',20);
 
+// Ways nobody made: along water, along ledges, up what the rain has opened. [x,y,z,half width]
+const FAINT={
+  // Between the west wall and the rib that split from it, up to the tarn.
+  cleft:[[8.6,73.4,2.7,1.0],[6.9,69.0,2.7,.9],[6.6,63.4,3.0,.8],[7.2,58.0,3.5,.8],[6.5,53.0,4.3,.8],[7.0,48.4,5.5,.8],[8.0,44.4,6.8,.9],[10.4,39.6,6.95,.9]],
+  // From the wood on the shelf into the high valley, along the brow, to where the river leaves the mountain.
+  climb:[[27.0,46.4,8.2,.9],[29.6,42.0,9.6,.9],[29.4,38.0,10.8,.9],[25.6,35.4,12.4,.9],[21.4,33.0,14.2,.9],[20.6,28.8,15.4,1.1]],
+  brow:[[20.6,28.8,15.4,1.0],[26.6,30.2,16.0,.9],[33.0,30.6,16.5,.9],[39.0,30.2,16.5,.9],[44.0,29.0,16.8,1.0],[47.8,27.6,15.7,1.0],[51.0,31.4,15.6,1.2]],
+  down:[[40.4,31.0,16.4,.9],[39.4,35.0,14.6,.9],[36.4,38.6,12.4,.9],[33.8,42.6,10.4,.9],[31.8,47.0,8.4,.9],[31.6,50.8,7.2,.9]],
+  // The cave behind the ledge comes out on a bench beside the fall. From there down into its spray, and home along the water.
+  bench:[[76.6,35.7,6.1,1.1],[74.0,35.1,6.0,1.0],[71.4,34.4,4.6,.9],[69.2,35.2,3.2,.9],[68.2,37.2,1.9,.9],[69.2,39.4,.8,.9]],
+  spray:[[80.8,61.0,1.55,1.0],[83.0,57.2,1.75,.9],[82.8,53.6,1.5,.9],[80.8,50.0,.75,.9],[77.4,45.8,.6,.9],[73.4,41.4,.55,.9],[69.2,39.4,.8,1.1]],
+  // Over the slide from the camp's side, and the river's old bed.
+  slide:[[26.4,74.0,2.5,.9],[30.2,75.6,1.0,.9],[33.2,77.6,-.33,1.0],[36.0,79.4,1.0,.9],[37.8,82.0,2.8,.9],[41.0,81.6,4.4,1.0]],
+  bed:[[41.0,81.6,4.4,1.2],[45.4,80.4,6.0,1.5],[51.0,79.6,6.8,1.7],[57.0,79.0,7.1,1.8],[63.0,79.2,7.1,1.8],[69.0,77.8,6.95,1.6],[75.0,78.6,6.8,1.7],[81.0,76.2,6.6,1.6],[86.4,73.6,5.8,1.2],[85.6,68.4,3.6,1.0],[81.6,64.0,1.75,1.0]],
+  window:[[61.6,79.2,7.1,1.3],[61.2,75.8,7.3,1.5]],
+  // Where the old river went over: down the smooth of it, and along the last ground there is.
+  smooth:[[64.4,79.6,7.05,1.5],[63.2,82.6,5.4,1.6],[61.8,85.4,3.0,1.5]],
+  last:[[37.8,82.0,2.8,.9],[39.4,85.6,2.6,1.0],[46.0,86.2,2.4,1.1],[53.4,86.2,2.45,1.3],[61.8,85.4,3.0,1.2],[69.0,84.6,2.7,1.0],[77.0,85.2,2.75,1.0],[86.0,84.4,2.6,1.0],[92.2,81.0,3.2,.9],[91.0,76.8,5.0,.9],[86.4,73.6,5.8,1.0]],
+};
+const FAINT_LINES=Object.values(FAINT).map(l=>curve(l,.75)),faintAt=(x,y)=>FAINT_LINES.reduce((d,l)=>{const q=nearest(l,x,y);return Math.min(d,q.d-q.row[3]);},99);
+
 export default function(){
-  const free=(x,y)=>smooth(within(NEW,x,y),0,3.4);
+  // `made` is the ground this plan lays; the faint ways also cut into what was there before.
+  const made=(x,y)=>smooth(within(NEW,x,y),0,3.4),cave=(x,y)=>smooth(Math.max(77.6-x,x-94,y-46.4),0,1.4),free=(x,y)=>Math.max(made(x,y),(1-smooth(faintAt(x,y),1.0,3.6))*cave(x,y));
   const land=over(old,{seed:529071,free});
   const mass=[
     // The west wall and the shelf that hangs over the way up.
@@ -71,8 +100,9 @@ export default function(){
     // Under the shelf by the pool.
     [52.0,46.6,2.0],[53,50.6,1.4],[56,48,1.1],[58.4,45.6,.7],[56.6,55,1.05],[57.0,59.4,.9],
     // The low side: a bank, then the rim that keeps the drop out of sight.
-    [25,76.4,2.9],[38,78,3.6],[45,76,4.6],[53,75,4.0],[62,72.6,2.6],[72,70.4,2.3],[81,70,3.0],[90,69,4.6],[97,68,5.0],[96,61,5.6],
-    [41,83,6.0],[49,80.6,8.4],[59,79.8,9.6],[70,78.4,8.8],[80,77.6,7.8],[89,76,6.8],[39,90,3.6],
+    [25,76.4,2.9],[38,78,3.0],[45,75.6,4.6],[53,74.4,4.0],[62,72.6,2.6],[72,70.4,2.3],[81,70,3.0],[90,69,4.6],[97,68,5.0],[96,61,5.6],
+    [45,78,6.6],[50.4,76.6,9.4],[56.4,76.0,9.8],[61.6,75.6,7.4],[66,75.4,9.4],[72,75.2,10.2],[78,74.6,8.8],[89,75.6,6.2],[39,90,2.6],
+    [45,83,6.2],[50.4,82.4,8.0],[57,82.2,8.2],[63,81.4,6.4],[68.4,82.4,8.4],[76,81.6,8.4],[84,79.4,7.8],
     // The far shore and its ledge.
     [58,68,1.5],[80,60.4,1.6],[84,57.4,2.8],[86.4,53.4,4.4],[88,48,5.0],[92.4,49,5.0],[95,51.6,7.6],[95,55.6,6.4],
   ];
@@ -84,14 +114,22 @@ export default function(){
     shore:[[54.6,70.8,1.4,1.1],[61,69.4,1.35,1.2],[67.6,66.6,1.25,1.3],[75.0,63.0,1.25,1.5],[81,63.8,1.7,1.3],[87.4,63.0,2.6,1.2],[91.6,58.8,3.9,1.1],[91.2,53.8,4.9,1.2],[88.6,49.6,5.1,1.5]],
   };
   const shape=(()=>{const points=[...mass,...Object.values(ways).flatMap(l=>l.filter((_,i)=>i%2===0||l.length<8).map(p=>p.slice(0,3)))];const probe=over(old,{seed:529071,free});probe.plate(points);return probe;})();
-  land.set((x,y,z)=>{const f=free(x,y);return f<=0?z:z+(shape.at(x,y)-z)*f;});
+  land.set((x,y,z)=>{const f=made(x,y);return f<=0?z:z+(shape.at(x,y)-z)*f;});
   for(const [name,line] of Object.entries(ways))land.way(line,{name,quiet:name==="rill"});
+  for(const [name,line] of Object.entries(FAINT))land.way(line,{name,quiet:true});
   // Down to where the pool spills over its lip, and up the other bank; nobody trod it flat.
   land.way([[48.2,63.4,1.6,1.1],[49.8,65.8,.4,1.0],[50.6,68.4,.02,1.0],[51.8,70.6,.35,1.0],[54.2,71.0,1.3,1.1]],{name:'ford',flat:false});
   land.wall([[24,57.4],[30,56.6],[36.4,56.2],[42,57.2],[47.2,59.4]],{lift:3.6,soft:.9,reach:4.6,clear:2.4});
   land.wall([[50.0,59.6],[49.2,55.2],[49.0,50.6],[49.6,45.6]],{lift:4.6,soft:.9,reach:3.6,ragged:1.4,clear:2.0});
-  land.weather({swell:.7,rib:1,bed:.9,hold:9,mask:(x,y)=>free(x,y)*(y>84&&x<28?.3:1)});
-  land.clearing(16.6,71.4,2.4,3.6).clearing(54.0,55.4,1.2,3.4,{firm:.85}).clearing(75.0,63.0,1.2,2.6).clearing(88.6,49.6,5.1,2.8).clearing(46.4,50.0,8.8,2.6).clearing(37.4,65.6,2.25,3.2).clearing(16,89.7,2.5,5.6,{firm:.17});
+  land.weather({swell:.7,rib:1,bed:.9,hold:9,mask:(x,y)=>made(x,y)*(y>84&&x<28?.3:1)});
+  const stands=[...Object.values(ANCHORS).filter(Array.isArray),...Object.values(FOES).map(f=>f.site)],stay=(x,y)=>stands.reduce((d,p)=>Math.min(d,Math.hypot(x-p[0],y-p[1])),99);
+  // Rain on whatever slope is left between the ways.
+  erode(land.z,land,{seed:505,deep:3.2,force:1.7,spread:.8,least:4,steps:34,keep:(k,x,y)=>made(x,y)*smooth(land.trail[k],.8,4)*smooth(stay(x,y),2.4,5)*(1-.8*bareAt(x,y))*(y>84&&x<28?0:1)*smooth(Math.hypot(x-17.4,(y-42.4)*1.3),8.5,12)});
+  for(const back of BACKS)land.set((x,y,z)=>lerp(z,back(x,y,z,{way:land.at(x,y,land.trail)}),smooth(stay(x,y),1.7,3.4)));
+  // The walls of the old bed have parted along their joints.
+  {const before=Float64Array.from(land.z),was=(x,y)=>land.at(x,y,before),f=blockwork(was,{rise:1.5,size:[4.6,3.2],yaw:12,seed:5051,dip:[.03,-.04],settle:.3,tilt:.05,cleft:1.2,where:(x,y)=>x>41&&x<88&&y>73&&y<84.5?made(x,y)*smooth(land.at(x,y,land.trail),1.9,3.4):0});land.set((x,y,z)=>f(x,y,z));}
+
+  land.clearing(16.6,71.4,2.4,3.6).clearing(54.0,55.4,1.2,3.4,{firm:.85}).clearing(75.0,63.0,1.2,2.6).clearing(88.6,49.6,5.1,2.8).clearing(46.4,50.0,8.8,2.6).clearing(37.4,65.6,2.25,3.2).clearing(16,89.7,2.5,5.6,{firm:.17}).clearing(36.4,59.6,3.0,2.4).clearing(49.2,85.9,2.45,2.4);
   land.tread();
   land.shelf(63.2,70.5,1.6);
   land.stream(WATER,{rough:1.2,bowl:.34});
@@ -99,18 +137,27 @@ export default function(){
   land.bar([[49.0,63.9,1.50,1.5],[49.8,65.4,.80,1.5],[50.3,66.9,.16,1.5],[50.7,68.6,-.10,1.5],[51.5,70.0,.12,1.5],[52.8,71.0,.72,1.5],[54.4,71.0,1.32,1.4]],{soft:1.3});
   // A stone in the pool, and the shallows one can wade to it.
   land.bar([[74.8,62.6,.95,1.4],[73.6,61.8,.20,1.4],[72.2,60.6,-.26,1.3],[71.2,58.6,-.30,1.3],[70.6,56.6,-.32,1.2],[69.4,53.4,-.26,1.3],[68.8,51.4,.42,1.9]],{soft:1.5});
+  // Wet rock along the foot of the cliff, where the spray falls.
+  land.bar([[68.9,38.9,.8,1.1],[71.6,40.6,.5,1.2],[74.8,42.8,.45,1.2],[77.8,46.0,.5,1.2],[80.6,49.8,.75,1.1]],{soft:1.1});
   land.ease();
   // Turf and roots under the camp; nobody levelled it.
   land.set((x,y,z)=>z+.06*Math.sin(x*1.7+.6)*Math.cos(y*1.5+1)*(1-smooth(Math.hypot(x-16,y-89.7),3.6,5.6)));
   land.settle();
   land.pool({id:'deep-receiver',level:0,at:[66,49],sill:[50.6,68.4]});
   land.pool({id:'gorge-run',level:-.36,at:[43,71.8],sill:[33.4,77.8]});
-  land.pool({id:'camp-run',level:-.94,at:[31.2,83],sill:[31.6,95]});
+  // Below the ford the bed is one tilted sheet of rock; the water slides down it.
+  land.pool({id:'camp-run',level:-2.3,at:[31.2,86],sill:[31.6,95]});
   land.settle();
+  land.set((x,y,z)=>{const u=(y-78.5)/3.6,d=Math.abs(x-32.6+u*1.2);if(u<=0||u>1.25||d>3.6)return z;return lerp(-.42-2.3*u+.02*d*d,z,smooth(d,2.6,3.6));});
+  land.shelf(41.6,62.0,1.2).shelf(37.6,68.0,1.2).shelf(40.6,48.2,1.1);
   // The tarn: a hollow under the west wall that nothing below gives away.
   const tarn=(x,y)=>{const a=Math.atan2(y-41.4,x-17.4),d=Math.hypot((x-17.4)/5.6,(y-41.4)/3.1);return d+.10*Math.sin(a*3+1)+.05*Math.sin(a*7);};
   land.set((x,y,z)=>{const d=tarn(x,y),q=1-smooth(d,.94,1.30);if(q<=0)return z;const bed=6.62-1.35*(1-smooth(d,.30,1.02));return z+(Math.min(z,bed)-z)*q;});
   land.pond({id:'tarn',level:6.5,at:[17.4,41.4],reach:9});
+  // The bores of the old river, and where its last fall struck.
+  for(const [px,py,rad,rim,deep] of POTS)land.set((x,y,z)=>{const d=Math.hypot(x-px,y-py)/rad+(fbm(x*.5+px,y*.5,2,551)-.5)*.3;if(d>1.7)return z;
+    return d<1?rim-.05-deep*(1-d**3.2):lerp(rim,z,smooth(d,1.05,1.7));});
+  POTS.forEach(([x,y,,rim,,dry],i)=>{if(dry)land.pond({id:'bore-'+i,level:+(rim-dry).toFixed(2),at:[x,y],reach:4});});
   // What runs over goes down a groove of its own to the stream.
   land.set((x,y,z)=>{const n=nearest(RILL,x,y);return z-.17*(1-smooth(n.d,.3,1.2))*smooth(y,45.4,47);});
   // The pool keeps the corner the fall has always dropped into.
@@ -122,19 +169,38 @@ export default function(){
     // The neck.
     {id:'neck-north',form:'c04-te5',at:[47.4,57.4],half:[3.4,2.5,5.2],yaw:104,lean:-.04,step:.8},
     {id:'neck-south',form:'c04-te4',at:[45.4,75.8],half:[3.7,2.7,6.0],yaw:168,lean:.04,step:.85},
-    {id:'neck-south-b',form:'c04-te7',at:[51.6,76.6],half:[3.0,2.2,4.4],yaw:20,lean:-.05,step:.75},
-    // What the shelf breaks off in.
-    ...band({id:'shelf-face',line:[[27,57.0],[33.6,56.4],[40.6,57.0]],every:6.2,half:[2.7,1.6,3.3],rise:-.1,step:.62}),
-    {id:'rim-a',form:'c04-te5',at:[62.4,77.6],half:[4.0,2.3,4.6],yaw:6,lean:.05,step:.85},
-    {id:'rim-b',form:'c04-te7',at:[76.6,75.8],half:[3.6,2.2,4.8],yaw:172,lean:-.04,step:.85},
     {id:'shore-stone',at:[79.4,58.2],half:[2.0,1.6,1.7],kind:'shelf',yaw:30,lean:.05,step:.45},
     {id:'bend-stone',form:'c04-te10',at:[96.4,62.4],half:[2.6,2.2,4.4],yaw:80,lean:.05,step:.7},
     {id:'tarn-a',at:[15.3,47.4],half:[1.8,1.1,2.1],yaw:12,lean:.06,rise:-.05,step:.46},{id:'tarn-b',at:[23.4,46.4],half:[1.7,1.1,2.4],yaw:-28,lean:-.06,rise:-.05,step:.46},
     {id:'islet-stone',at:[67.4,49.9],half:[1.1,.8,.8],kind:'shelf',yaw:-20,step:.32},
   ];
+  const ground=(x,y)=>land.at(x,y),clear=(x,y,r)=>land.at(x,y,land.trail)>r+1.0&&stands.every(p=>Math.hypot(x-p[0],y-p[1])>r+1.2);
+  const rocks=()=>[
+    // A dry brow over the way up, and one under the old river's bed at the edge of everything.
+    shelter('dry-brow',ground,{line:[[29.4,57.6],[33.6,57.0],[38.6,56.9],[43.0,57.8]],out:3.9,back:2.0,clear:3.3,rise:1.3,thick:2.3,floor:()=>3.0}),
+    shelter('last-brow',ground,{line:[[45.4,84.2],[49.0,83.6],[52.8,84.0]],out:3.4,back:1.1,clear:3.1,rise:1.2,thick:2.4,floor:()=>2.45}),
+    ...corestones('cores',ground,{rows:[
+      // One that came down the west wall and never reached the ground.
+      [8.0,56.4,2.3,{on:3.0,long:1.45,tall:.72,yaw:8}],[10.4,65.6,1.2],[11.9,64.6,.7],[12.4,75.0,1.4,{long:1.4,tall:.7}],[13.9,76.3,.7],[20.8,78.8,1.1,{split:true,yaw:30}],
+      // On the knob of the shelf, one on another.
+      [38.2,43.4,1.5,{long:1.3,tall:.62,yaw:-20}],[38.4,43.3,1.05,{on:1.75,long:1.35,tall:.7,yaw:40,tip:.10}],[42.6,45.4,.9],
+      // Under the brow, and what has rolled to the road.
+      [29.2,60.2,1.3,{split:true,yaw:50}],[44.4,59.6,.9],
+      // The grindstone still lies in the largest bore.
+      [70.2,80.2,.62,{long:1.1,tall:.85}],[74.4,81.4,1.2,{long:1.4,tall:.7}],[66.4,76.2,1.4,{tall:.9}],[52.6,77.0,1.5,{split:true,yaw:80}],
+      // By the fall, wet through.
+      [73.8,39.6,1.5,{tall:.7}],[76.4,43.2,.9],[78.0,44.0,.6],
+      // Where the wood stands on the far bank.
+      [82.4,68.6,1.7,{split:true,yaw:20}],[89.6,69.8,1.4,{tip:.12}],[90.9,70.9,.8],
+      // Along the camp's side of the slide.
+      [27.4,84.6,1.0],[28.2,79.0,.8],[36.2,85.0,1.1],
+      // In the high valley and at the head of the fall.
+      [15.4,27.4,1.9,{long:1.35,tall:.75,yaw:30}],[15.6,27.2,1.2,{on:2.3,long:1.3,tall:.6,yaw:80,tip:.08}],[17.8,29.0,.8],[43.0,26.2,1.3],[36.0,28.6,1.2]],
+      clear:(x,y,r)=>x<9&&y<60||clear(x,y,r)}),
+  ].map(b=>({...b,fixed:true}));
   // The peaks far down in the drop, seen only from the lens of a hawk, make room for the new
   // rocks; so does a boulder that hung on the bare cliff beside the high fall.
-  const bodies=()=>old.map.terrainBodies.filter(b=>!/^abyss-[a-e]$|^west-knee$/.test(b.id)).map(b=>({...structuredClone(b),fixed:true}));
+  const bodies=()=>old.map.terrainBodies.filter(b=>!/^abyss-[a-e]$|^west-knee$/.test(b.id)).map(b=>({...structuredClone(b),fixed:true})).concat(rocks());
   const props=()=>[
     // What someone set round the seal, and at the edge of the water.
     {id:'seal-offering',asset:'stone-offering-altar',x:51.8,y:56.0,rotation:1.4,scale:.9},{id:'seal-lamp',asset:'cave-oil-lamp',x:55.4,y:53.2,rotation:0,scale:1},{id:'seal-post',asset:'jangseung-worn',x:55.6,y:60.2,rotation:2.6,scale:1.0},
@@ -146,6 +212,9 @@ export default function(){
     {id:'stream-log',asset:'deadfall',x:40.2,y:73.6,rotation:.5,scale:.9,loose:true},{id:'shore-log',asset:'deadfall',x:69.4,y:68.6,rotation:1.2,scale:.95,loose:true},
     // Flat, dry and in the sun: somebody dried her socks here and forgot them.
     {id:'wash-stone',asset:'bedrock',x:63.2,y:70.7,rotation:.12,scale:.86,zOffset:-.24},
+    {id:'last-pine',asset:'act2-cliff-pine-a',x:71.6,y:86.6,rotation:2.6,scale:1.0,airborne:true,floor:true,z:+(land.at(71.6,86.6)-.2).toFixed(2)},
+    // Somebody sat out the rain under the brow.
+    {id:'brow-log',asset:'cut-log',x:34.4,y:59.0,rotation:.2,scale:.8},{id:'last-cairn',asset:'seonang-cairn',x:46.8,y:85.6,rotation:.8,scale:.8},
     {id:'camp-log',asset:'cut-log',x:19.3,y:92.6,rotation:1.9,scale:1},
   ];
   const spots=()=>[
@@ -153,13 +222,20 @@ export default function(){
     ['islet','못 가운데 너럭바위','',1.2,'islet'],['ledge','오른쪽 바위턱','',1.8,'ledge'],['upper-shot','골짜기 위 선반','',1.6,'upperShot'],
   ].map(([id,name,note,r,anchor])=>({id:'draft-anchor-'+id,name,note,r,at:at(anchor??id)}));
   return {
-    base:old.map,aimed:['cleat','shotGap','waterfallFoot','basin'],land,play:[5,-52,112,82],seed:529071,crags,bodies,props,
+    base:old.map,aimed:['cleat','shotGap','waterfallFoot','basin'],land,play:[5,-52,112,87.6],seed:529071,crags,bodies,props,
     water:old.map.water.filter(w=>w.id!=='deep-receiver'),
     oldThings:e=>(e.y<44||e.x>96)&&!(e.asset.startsWith('pine')&&Math.hypot(e.x-61,e.y-34)<5),
     environment:{title:'폭포 틈의 한 발'},
     paint:(x,y,m,{slope,wet,n})=>{
       const main=nearest(road,x,y).d,seal=Math.hypot(x-54.0,y-55.4)/3.4+n;
       if(m==='rock')return m;
+      const faint=faintAt(x,y);
+      if(bareAt(x,y)>.5&&faint>.2)return 'rock';
+      // The old bed is polished; soil has only come back where the wind leaves it.
+      if(x>40&&x<88&&y>74&&y<89&&POTS.some(p=>Math.hypot(x-p[0],y-p[1])<p[2]*1.5))return 'rock';
+      if(x>43&&x<85&&y>74&&y<83&&faint<1.3)return n>.10?'dirt':'rock';
+      if(x>58&&x<67&&y>79&&y<87)return 'rock';
+      if(faint<.1&&main>2)return n>.02?'grass':'dirt';
       if(slope>33||wet<1.7+n*1.6)return 'rock';
       if(seal<.8)return 'path';
       // Nobody has worn a path up there: a line in the grass, here and there bare.
@@ -172,6 +248,8 @@ export default function(){
     keepClear:[[20.0,49.8,1.4],[20.6,46,2.0],[17.6,42,4.6],[54.0,55.4,3.4],[75,63,2.4],[88.6,49.6,2.6],[46.4,50,2.4],[16,89.7,5.4],[16.6,71.4,3]],
     wood:{reach:17,veil:1,step:2.9,
       trees:(x,y,{slope,level,wet,want})=>{
+        if(bareAt(x,y)>.2||faintAt(x,y)<.5)return 0;
+        if(x>42&&x<86&&y>73)return want*(y>83?.10:.16);
         if(!(within(NEW,x,y)>1.2)||wet<1.4)return 0;
         if(x>8&&x<30&&y>34&&y<50)return want*(Math.hypot((x-17.6)/7.2,(y-42)/5.4)<1?.15:1.1);
         if(x>49&&x<94&&y>43&&y<71)return want*.05;
@@ -182,7 +260,7 @@ export default function(){
       },
       tall:(x,y,level)=>level>6?1:.8,brush:()=>1,
       herb:(x,y,u,{wet})=>wet<4?'fern':u<.6?'mountain-grass':'fern'},
-    scene:()=>({plunges:[[60.8,38.6,1.3,5.4]],water:{shallow:[.022,.036,.030],deep:[.005,.014,.013],open:.55}}),
+    scene:()=>({bare:1,plunges:[[60.8,38.6,1.3,5.4]],water:{shallow:[.022,.036,.030],deep:[.005,.014,.013],open:.55}}),
     restSpot:l=>l.id==='rest-act1-05'?{...l,name:'폭포 아래 바위턱',rect:{x:10.4,y:83.6,width:13.4,height:13.0}}:l,
     story:()=>({spots:spots(),campaign:{schemaVersion:1,stage:5,mapId:'act1-05-cte3',anchors:ANCHORS,
       placements:{'cliff-cleat':'cleat','p-archer':'p-archer','p-mage':'p-mage'},

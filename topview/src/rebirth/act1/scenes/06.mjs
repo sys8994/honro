@@ -9,6 +9,7 @@ import {clothMaterial} from '../../m1/hero-tree.mjs';
 import {createThreads,ties} from '../threads.mjs';
 import {createKeepsake} from '../keepsakes.mjs';
 import {createShoes} from '../shoes.mjs';
+import {createRill} from '../rills.mjs';
 import {stake} from '../finds.mjs';
 import {add,board,lerp,log,Model,raise,rng,rope,round,sweep} from '../spans.mjs';
 
@@ -129,6 +130,9 @@ const SHOES={
   floor:[[45.55,80.6,1.5],[45.6,81.05,1.7],[45.5,81.55,1.45,.62],[45.62,82.0,1.6],[45.5,82.5,1.8],[45.6,83.0,1.5],[45.55,83.6,1.62],[45.4,84.1,1.9,.62],[42.65,80.4,-1.5],[42.6,80.9,-1.4],[42.7,81.5,-1.7],[42.6,82.6,-1.6],[42.75,83.2,-1.5],[44.1,84.75,.05,.6]]
     .map(([x,y,turn,size=1],i)=>({at:[x,y],turn,size,age:(i*.37)%1})),
 };
+// What the hemp water has over, across the first road and off the rim; and the whole stream where the last sill lets go of it.
+const RILLS=[{line:[[16.2,78.6,.62],[17.6,79.2,.62],[20.2,80.5,.55],[23.4,80.3,.58],[26.2,79.4,.60],[28.7,80.5,.66],[31.2,82.0,.55],[33.4,83.2,.48],[35.4,84.6,.42],[37.2,86.4,.40]],leaves:7},
+  {line:[[53.8,10.0,.8],[53.8,8.4,.7],[53.9,6.6,.62],[54.1,4.6,.66],[54.2,2.6,.8]],leaves:0}];
 export function createScene({packet,ground,kit}){
   const tie=ties(packet),binder=kit?.binder,feet=prints(),board=game();
   let down=null,rungs=null,flag=null,shoes=null,post=null;
@@ -142,11 +146,12 @@ export function createScene({packet,ground,kit}){
   ]);
   const meal=createKeepsake('riceball',{at:[0,0,0]}),hand=new THREE.Vector3(),gust=new THREE.Vector3();
   meal.mesh.visible=false;
-  let clock=0,freed=null;
+  let clock=0,freed=null,rills=[];
   return {
     // Only now is the ground what it will be.
     mount(world){
       world.add(cords.mesh,feet.mesh,meal.mesh,board.group);
+      for(const r of rills)r.dispose();rills=RILLS.map(r=>createRill(r.line,ground,{leaves:r.leaves}));world.add(...rills.map(r=>r.group));
       if(down||!binder?.material('HR_pine')||!binder.material('HR_thatch'))return;
       const height=(x,y)=>ground.height(x,y),peg=new Model();
       shoes=createShoes(SHOES,ground,kit);post=raise(stake(peg,[44.26,64.30,height(44.26,64.30)],{height:.98,thick:.035,lean:[.03,.02]}),binder,'shoe stake');world.add(shoes.group,post.group);
@@ -163,12 +168,13 @@ export function createScene({packet,ground,kit}){
       gust.set(.34+.30*blow*Math.sin(clock*.95),.05,.10+.12*Math.sin(clock*.7));
       cords.pull(1,{shiver:.003});cords.pull(2,{shiver:.010+.006*blow});cords.pull(3,{shiver:.004,drift:gust});cords.pull(4,{shiver:.004});cords.pull(5,{shiver:.003});
       cords.update(camera,app?.scene?.view?.renderer?.domElement?.height??720);
+      for(const r of rills)r.update(clock);
       // One of three was kept for him.
       const scene=app?.scene?.cutscene,shown=scene?.card.id===GIVEN&&scene.index>=FROM&&scene.index<EATEN,root=shown&&app.scene.actors3d?.entries.get('p-knight')?.root;
       if(root&&freed!==root){freed=root;root.traverse(o=>{if(/hand_?l$/i.test(o.name))root.userData.rbPalm=o;});}
       const palm=root&&root.userData.rbPalm;meal.mesh.visible=!!palm;
       if(palm){palm.getWorldPosition(hand);meal.mesh.position.copy(hand);}
     },
-    dispose(){for(const o of [down,rungs,flag,feet,meal,shoes,post,board])o?.dispose();cords.mesh.removeFromParent();cords.dispose();},
+    dispose(){for(const o of [...rills,down,rungs,flag,feet,meal,shoes,post,board])o?.dispose();cords.mesh.removeFromParent();cords.dispose();},
   };
 }

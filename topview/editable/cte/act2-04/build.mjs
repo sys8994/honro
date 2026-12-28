@@ -16,7 +16,9 @@ const k=chapter({stage:14,title:'가만한 등잔',size:[106,106],play:[7,12,100
 k.cave('hollow',{floor:0,wall:30,shape:[{line:[[28,72,17],[54,70,20],[82,68,16]]},{line:[[28,46,15],[56,42,16],[80,44,15]]},{line:[[26,28,13],[56,25,13],[82,28,13]]},{line:[[17.6,79,4.4],[16.4,85.6,6]]},{line:[[92,72,4],[91.6,79.6,5.6]]},{line:[[19,53,3.4],[11.8,49.4,5.4]]},{line:[[85,30,4.4],[93.4,21.8,6]]},
   {line:[[12,48,3],[10.8,40,2.8],[12.4,33,3],[16,26,4]]},{line:[[94,24,4],[97.4,30,3.4],[95.6,37.6,3.6],[88,44,4]]},{line:[[34,86,6],[50,90,8],[64,88,6],[76,86,6]]}],
   roof:{neck:5,hall:9.4,skylights:[{at:[60.4,76.4],r:3,long:1.25}],domes:[[49,87,8,8.4],[66,19.4,4.6,6.6],[54.6,37,6,12],[11.6,49.2,5,8],[93.6,21.6,6,8.4],[57,71,17,16],[15.4,84.4,8.4,8.6],[92,79.6,5.4,7.6]],
-    press:[{line:[[20,58],[28,54],[38,54]],half:2.6,clear:5},{line:[[72,56],[84,54],[92,58]],half:2.6,clear:5},{at:[47,34],r:4.4,clear:7},{line:[[46,22],[39,18.8],[31,18.8]],half:2.2,clear:3.6},{line:[[68,20],[77,20],[86,21]],half:2.2,clear:3.8},{line:[[11,46],[10.8,40],[12.4,33]],half:2.4,clear:3.4},{line:[[97,29],[97.2,34]],half:2.2,clear:4}],columns:[[99,54,1.7]],teeth:36,pillars:5}});
+    press:[{line:[[20,58],[28,54],[38,54]],half:2.6,clear:5},{line:[[72,56],[84,54],[92,58]],half:2.6,clear:5},{at:[47,34],r:4.4,clear:7},{line:[[46,22],[39,18.8],[31,18.8]],half:2.2,clear:3.6},{line:[[68,20],[77,20],[86,21]],half:2.2,clear:3.8},{line:[[11,46],[10.8,40],[12.4,33]],half:2.4,clear:3.4},{line:[[97,29],[97.2,34]],half:2.2,clear:4}],columns:[[99,54,1.7]],
+    // No stone comes down on the steps through the banks or at their feet.
+    keep:(x,y,r)=>[74,37].some(cx=>Math.abs(x-cx)<1.8+r&&y>47-r&&y<64+r),teeth:36,pillars:5}});
 
 // The three streets.
 k.shelf('yard',[54,67,0],{r:12.5,lip:4}).shelf('low-west',[27,68,1.2],{r:6,lip:3}).shelf('low-east',[82,66,1.4],{r:6,lip:3});
@@ -176,7 +178,7 @@ for(const [i,[x,y]] of [[82.6,51.4],[85.6,55.2],[88.6,52.2],[91.4,55.4]].entries
 wallrun(k,'dyke',[[42.8,76.4],[40.6,75.2],[38.4,74.2],[35.6,73.7]],{kind:'dyke'});k.lay(k=>k.prop('dyke-end','cave-fallen-rock',[33.9,74],{yaw:40,scale:.75,pad:false,airborne:true,z:+(k.ground(34.1,74)+.02).toFixed(2)}));
 k.prop('pan-lamp','act2-lantern-post',[80.4,48.4],{yaw:80,pad:.7}).prop('pan-lamp-b','act2-lantern-post',[90.4,62.6],{yaw:-60,pad:.7});
 k.hang({on:'hollow-roof',count:24});
-k.scree({density:.6}).cover().cavern({density:.7}).fungi({density:.5});
+k.scree({density:.6}).cover().cavern({density:.7,where:(x,y)=>Math.hypot(x-80,y-81.6)>4}).fungi({density:.5});
 
 k.anchors({start:[78.4,85.4],'lamp-house':[54.6,66],'npc-gilchan':[31.6,28],'npc-okbun':[69.6,46.8],'npc-mansu':[25.8,68.2],'npc-child':[70.9,47],
   'seat-gilchan':[51.6,65.2],'seat-okbun':[58.2,66.2],'seat-mansu':[54,68.8],'exit-low':[95.2,48],'exit-high':[14.4,20.4],out:'exit-low',exit:'exit-low',

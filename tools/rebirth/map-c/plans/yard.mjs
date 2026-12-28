@@ -122,7 +122,7 @@ export function yard(){
     {id:'shrine-jars',asset:'jar_stand',x:31.0,y:19.6,rotation:1.0,scale:.8},
     {id:'west-lantern',asset:'stone_lantern',x:29.4,y:35.6,rotation:0,scale:1.05},{id:'east-lantern',asset:'stone_lantern',x:77.9,y:34.9,rotation:0,scale:1.05},{id:'south-lantern-a',asset:'stone_lantern',x:49.8,y:61.6,rotation:0,scale:1.1},{id:'south-lantern-b',asset:'stone_lantern',x:55.8,y:61.8,rotation:0,scale:1.1},
     // From the shrine to the tree there was a way with stones and lights before there was water.
-    ...[[41.9,26.7,.35],[45.0,25.5,.5],[45.7,32.0,.2],[48.9,30.2,.75]].map(([x,y,rotation],i)=>({id:'sunk-lantern-'+i,asset:'stone_lantern',x,y,rotation,scale:i===3?.9:1.0})),
+    ...[[41.9,26.7,.35],[45.0,25.5,.5],[44.7,32.6,.2],[48.5,29.9,.75]].map(([x,y,rotation],i)=>({id:'sunk-lantern-'+i,asset:'stone_lantern',x,y,rotation,scale:i===3?.9:1.0})),
     ...[[43.0,25.2,.75],[44.5,27.6,.6],[45.9,29.7,.8],[47.3,31.7,.68],[48.8,33.6,.72]].map(([x,y,rotation],i)=>({id:'sunk-paving-'+i,asset:'act3-paving',x,y,rotation,scale:.62,loose:true})),
     ...[['act2-pond-stone-a',66.0,54.6,.4],['act2-pond-stone-c',70.9,53.6,1.2],['act2-pond-stone-b',42.0,52.6,2.2],['act2-pond-stone-c',37.6,50.9,.3],['act2-pond-stone-a',65.9,29.0,1.0],['act2-pond-stone-b',74.4,33.2,2.7],['act2-pond-stone-c',76.9,38.6,1.5]].map(([asset,x,y,rotation],i)=>({id:'mere-stone-'+i,asset,x,y,rotation,scale:1.1,loose:true})),
     {id:'yard-well',asset:'well',x:37.2,y:75.0,rotation:.3,scale:1.05},
@@ -177,7 +177,7 @@ export function yard(){
 // 마른 폭포. The water that made this yard came over the cliff here. On these two nights it does not
 // come: the chute stands wet and black, the pool under it holds what it has, and the stones of the bed
 // go down to the mere with nothing between them. Laid over a finished plan of the yard, whoever made the rest of it.
-const FALL={at:[75.8,12.4],floor:[4.7,4.2],level:15.25,pool:{at:[76.4,10.5],r:[3.3,2.6],level:14.95}};
+const FALL={at:[75.8,12.4],floor:[4.7,4.2],level:15.25,pool:{at:[77.2,11.0],r:[3.0,2.5],level:14.95}};
 const BED=[[75.6,13.6,14.85,.9],[74.9,16.6,14.3,1.0],[74.2,19.4,13.7,.9],[72.9,22.2,13.05,.9],[71.6,24.6,12.72,.8],[71.4,26.8,12.25,1.0],[71.6,28.6,11.8,1.1]];
 const FALL_WAYS={
   bed:[[71.0,23.8,13.0,1.1],[72.2,19.8,13.9,.9],[72.0,16.2,14.8,.9],[72.8,13.6,15.2,1.1]],
@@ -192,18 +192,19 @@ export function dryFall(plan){
   // Metres outside the floor of the bowl, and how high its wall stands on that side.
   const out=(x,y)=>{const u=(x-cx)/a,v=(y-cy)/b,r=Math.hypot(u,v),turn=Math.atan2(u,-v),joint=Math.abs(((turn*2.6+.35+40)%1)-.5)*2;return (r-1)*4.4+(fbm(x*.5,y*.5,3,121)-.5)*1.7-1.15*smooth(joint,.25,.7)*smooth(r,.7,1);};
   // The chute comes down out of the north-east corner, where the moon reaches it.
-  const side=.72,chute=(x,y)=>{const u=x-cx,v=y-cy,on=u*Math.sin(side)-v*Math.cos(side),off=u*Math.cos(side)+v*Math.sin(side);return on<1?9:Math.abs(off-.35*Math.sin(on*.7));};
+  const side=1.02,chute=(x,y)=>{const u=x-cx,v=y-cy,on=u*Math.sin(side)-v*Math.cos(side),off=u*Math.cos(side)+v*Math.sin(side);return on<1?9:Math.abs(off-.35*Math.sin(on*.7));};
   land.set((x,y,z)=>{
     if(!near(x,y))return z;
-    const u=x-cx,v=y-cy,turn=Math.abs(Math.atan2(u,-v)),up=1-smooth(turn,1.0,2.15),groove=Math.exp(-((chute(x,y)/1.1)**2)),d=out(x,y)-groove*.9;
+    const u=x-cx,v=y-cy,turn=Math.abs(Math.atan2(u,-v)),up=u<0?1-smooth(turn,1.0,1.7):1-smooth(turn,1.4,2.3),groove=Math.exp(-((chute(x,y)/1.1)**2)),notch=Math.exp(-((chute(x,y)/2.0)**2)),d=out(x,y)-groove*.9;
     if(d<0)return lerp(z,FALL.level+(fbm(x*.7,y*.7,2,123)-.5)*.16,free(x,y)*smooth(-d,0,.3)*(1-smooth(v,3.4,6)));
     const tall=u<0?.86:1,low=4.4*tall,high=10.4*tall+(fbm(x*.22,y*.22,2,125)-.5)*2.4;
     // Two falls and a ledge between them, worn to a slide where the water ran.
-    const wall=FALL.level+low*smooth(d,.0,1.0)+.7*smooth(d,1.0,2.6)+(high-low-.7)*smooth(d,2.6+groove*.3,3.9+groove*.5)+Math.max(0,d-3.9)*.34-groove*2.7*smooth(d,.9,2.8);
-    const hold=up*free(x,y)*(1-smooth(d,9,17));
+    const wall=FALL.level+low*smooth(d,.0,1.0)+.7*smooth(d,1.0,3.0)+(high-low-.7)*smooth(d,3.0+groove*.3,4.3+groove*.5)+Math.max(0,d-4.3)*.34-groove*1.5*smooth(d,.9,2.8)-notch*3.6*smooth(d,3.4,5);
+    const hold=up*free(x,y)*(1-smooth(d,u<0?5:9,u<0?10:17));
     return lerp(z,wall,hold);
   });
   // The bed below it.
+  const slide=(x,y)=>near(x,y)&&chute(x,y)<1.05&&out(x,y)>.2&&out(x,y)<12;
   const bed=curve(BED,.7),bedAt=(x,y)=>nearest(bed,x,y);
   land.set((x,y,z)=>{if(!near(x,y))return z;const q=bedAt(x+(fbm(x*.4,y*.4,2,127)-.5)*1.2,y),d=q.d-q.row[3];return d>1.8?z:Math.min(z,lerp(q.row[2]+(fbm(x*.9,y*.9,2,129)-.5)*.22,z,smooth(d,0,1.8)*smooth(d,0,1.8)))*free(x,y)+z*(1-free(x,y));});
   for(const [name,line] of Object.entries(FALL_WAYS))land.way(line,{name:'fall-'+name,quiet:true});
@@ -212,23 +213,23 @@ export function dryFall(plan){
   const {at:[px,py],r:[pa,pb],level}=FALL.pool;
   land.set((x,y,z)=>{const d=1-Math.hypot((x-px)/pa,(y-py)/pb)+(fbm(x*.5,y*.5,2,131)-.5)*.3;return d<-.12?z:lerp(z,level+.10-.75*smooth(d,-.1,.55),smooth(d,-.12,0)*(1-smooth(z,level+.9,level+1.6)));});
   land.footing();land.pond({id:'fall-pool',level,at:[px,py],reach:5});
-  const inBed=(x,y)=>near(x,y)&&bedAt(x,y).d<1.9,inBowl=(x,y)=>near(x,y)&&y<20&&out(x,y)<7;
+  const inBed=(x,y)=>near(x,y)&&bedAt(x,y).d<1.9,inBowl=(x,y)=>near(x,y)&&y<16.6&&out(x,y)<7;
   const {crags,bodies,props,paint,wood,keepClear}=plan,h=(x,y)=>land.at(x,y);
   const clear=(x,y,r)=>land.at(x,y,land.trail)>r+.55&&Math.hypot((x-px)/(pa+r+1.3),(y-py)/(pb+r+1.3))>1;
   const rocks=()=>corestones('fall-stones',h,{clear,seed:133,rows:[
     // What has come down with it, the largest where it struck.
-    [71.4,11.4,1.0,{tall:.9,long:1.4,yaw:70,split:.3}],[81.3,13.8,.8,{tall:.9}],[74.9,17.2,.7],[76.3,18.6,1.2,{tall:.8,long:1.35,yaw:60}],[74.2,20.6,.62],[73.6,22.3,.8,{long:1.4}],[75.3,20.6,.55]],
+    [71.4,11.4,1.0,{tall:.9,long:1.4,yaw:70,split:.3}],[74.9,17.2,.7],[76.3,18.6,1.2,{tall:.8,long:1.35,yaw:60}],[74.2,20.6,.62],[73.6,22.3,.8,{long:1.4}],[75.3,20.6,.55]],
     box:[69,16.4,78,22.4],where:(x,y)=>Math.max(0,1-Math.max(0,bedAt(x,y).d-.7)*.9),count:60,size:[.24,.7],pile:.25,apart:.8}).map(b=>({...b,fixed:true}));
   const drop=new Set(['yard-stone-6']);
   return {...plan,
     crags:l=>crags(l).filter(c=>!(c.at[0]>62&&c.at[0]<87&&c.at[1]<16)),
     bodies:l=>[...(bodies?.(l)??[]),...rocks()],
     props:(l,o)=>[...props(l,o).filter(e=>!drop.has(e.id)),
-      {id:'fall-trough',asset:'land-trough',x:73.9,y:12.0,rotation:.5,scale:.9,airborne:true,floor:true,z:+(h(73.9,12.0)-.03).toFixed(2)},
-      {id:'fall-bowls',asset:'act2-set-table',x:79.3,y:14.0,rotation:-.5,scale:1,airborne:true,floor:true,z:+(h(79.3,14.0)).toFixed(2)},
-      {id:'fall-light',asset:'cave-candle',x:78.5,y:14.5,rotation:0,scale:1,airborne:true,floor:true,z:+(h(78.5,14.5)+.02).toFixed(2)},
-      {id:'fall-pine',asset:'act2-cliff-pine-a',x:76.2,y:3.4,rotation:2.6,scale:1.2,airborne:true,floor:true,z:+(h(76.2,3.4)-.2).toFixed(2)}],
-    paint:(x,y,m,o)=>m!=='path'&&(inBowl(x,y)&&(o.slope>30)||inBed(x,y)&&bedAt(x,y).d<1.3)?'rock':m!=='path'&&near(x,y)&&Math.hypot(x-75.6,(y-13)*.8)+(fbm(x*.4,y*.4,2,135)-.5)*4<6.4?'dirt':paint(x,y,m,o),
+      {id:'fall-trough',asset:'land-trough',x:74.0,y:12.6,rotation:1.1,scale:.9,airborne:true,floor:true,z:+(h(74.0,12.6)-.03).toFixed(2)},
+      {id:'fall-bowls',asset:'act2-set-table',x:74.3,y:10.2,rotation:-.5,scale:1,airborne:true,floor:true,z:+(h(74.3,10.2)).toFixed(2)},
+      {id:'fall-light',asset:'cave-candle',x:74.9,y:9.5,rotation:0,scale:1,airborne:true,floor:true,z:+(h(74.9,9.5)+.02).toFixed(2)},
+      {id:'fall-pine',asset:'act2-cliff-pine-a',x:79.6,y:4.0,rotation:2.6,scale:1.2,airborne:true,floor:true,z:+(h(79.6,4.0)-.2).toFixed(2)}],
+    paint:(x,y,m,o)=>slide(x,y)?'dirt':m!=='path'&&(inBowl(x,y)&&(o.slope>30)||inBed(x,y)&&bedAt(x,y).d<1.3)?'rock':m!=='path'&&near(x,y)&&Math.hypot(x-75.6,(y-13)*.8)+(fbm(x*.4,y*.4,2,135)-.5)*4<6.4?'dirt':paint(x,y,m,o),
     keepClear:[...keepClear,[px,py,4.6],[74.5,18.5,2.6],[71.4,26,2.4]],
     wood:{...wood,trees:(x,y,o)=>inBed(x,y)||near(x,y)&&y>3&&y<21&&x>70&&x<81.5?0:wood.trees(x,y,o)},
   };

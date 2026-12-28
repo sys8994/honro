@@ -64,13 +64,17 @@ const paths={
   // South along the same shoulder and down between the roots.
   roots:[[11.6,42.2,19.0,1.1],[7.4,46.6,19.5,1.0],[6.8,52.4,18.8,1.0],[9.2,58.0,17.2,1.0],[13.0,63.0,15.5,1.0],[16.6,68.2,13.8,1.1],[20.0,73.6,12.0,1.0],[22.6,79.4,9.9,1.0],[23.6,87.8,7.6,1.1]],
   hollows:[[9.2,58.0,17.2,.9],[6.6,63.6,14.9,1.2],[7.2,70.0,12.9,1.2],[11.8,75.6,11.3,1.2],[17.0,79.0,10.2,.9],[22.6,81.4,9.3,.9]],
+  // Up from the water between two of them, to where the third stands open.
+  between:[[36.4,59.0,12.6,1.0],[32.6,61.7,13.4,1.0],[27.6,62.6,14.2,1.0],[22.0,64.2,14.4,1.0],[17.2,67.0,14.0,1.0]],
   // Through the upper houses, and the lane below them.
   lane:[[27.4,87.4,7.6,1.1],[32.4,91.4,7.1,1.1],[39.2,93.6,7.0,1.3],[46.4,92.0,7.5,1.1],[53.0,93.8,7.1,1.3],[60.0,91.8,7.5,1.2],[66.4,88.0,8.0,1.1],[73.0,89.6,7.0,1.0],[79.4,92.6,5.9,1.0],[88.0,95.4,4.9,1.1],[97.0,98.2,4.5,1.1]],
   low:[[32.4,91.4,7.1,1.0],[35.6,97.4,5.9,1.0],[42.0,102.4,5.2,1.1],[51.6,103.2,5.1,1.1],[61.0,101.6,5.1,1.1],[69.2,97.0,5.8,1.0],[73.0,89.6,7.0,1.0]],
+  // Down through the one break in the bank, to the field nobody has cut.
+  stile:[[53.0,103.2,5.1,1.0],[54.0,105.4,4.5,.9],[55.0,107.4,4.0,1.0]],
   gap:[[46.4,92.0,7.5,1.0],[46.0,86.4,8.6,.9],[42.6,80.6,9.9,1.0],[41.6,77.0,10.9,1.0]],
   // From the water's edge over the bank, along a root, and down.
   rib:[[65.6,61.2,12.45,1.0],[66.6,67.0,13.2,1.0],[67.2,73.2,11.9,.9],[66.8,80.4,9.8,.9],[66.4,88.0,8.0,1.1]],
-  brook:[[72.8,59.0,12.6,1.0],[72.8,64.6,13.2,1.0],[71.8,70.4,12.2,1.2],[74.0,76.2,10.5,.9],[78.4,81.6,8.6,.9],[82.0,87.6,6.8,.9],[88.0,95.4,4.9,1.1]],
+  brook:[[72.8,59.0,12.6,1.0],[69.6,62.6,12.9,1.0],[68.2,66.8,13.0,1.0],[69.0,71.0,12.4,1.0],[72.4,73.0,11.6,1.0],[76.2,76.0,10.4,.9],[78.4,81.6,8.6,.9],[82.0,87.6,6.8,.9],[88.0,95.4,4.9,1.1]],
   // Round the fields.
   fields:[[106.4,54.8,10.6,1.2],[105.0,61.0,9.6,1.0],[105.2,66.6,8.5,1.0],[110.6,71.8,7.0,1.0],[114.6,78.4,5.6,1.0],[115.2,86.0,4.7,1.1],[112.4,92.6,4.4,1.1],[107.4,103.6,4.4,1.0],[99.0,103.6,4.4,1.0],[97.0,98.2,4.5,1.1]],
   dyke:[[105.2,66.6,8.5,.9],[99.0,66.8,9.2,.9],[92.6,71.2,9.3,1.0],[86.0,73.8,9.5,.9],[79.8,72.4,11.1,.9],[73.6,69.0,12.3,1.0]],
@@ -83,13 +87,14 @@ const paths={
 };
 // Where a root runs under the turf, and how high it has lifted it: [x, y, height, half width].
 const SWELLS=[
-  [[36.6,62.6,.8,1.0],[31.0,65.6,1.6,1.2],[25.6,68.8,1.9,1.2],[20.8,68.8,1.5,1.1],[16.0,72.0,1.2,.9],[12.4,71.8,.6,.7]],
-  [[24.0,57.6,.7,.9],[18.6,59.6,1.6,1.2],[13.2,58.2,1.9,1.2],[9.4,62.0,1.6,1.0],[3.4,62.4,1.0,.8],[-3,65,.4,.7]],
+  [[43.6,64.2,.9,.8],[39.8,64.4,1.6,1.1],[35.8,64.7,1.7,1.1],[31.0,65.8,1.8,1.2],[25.6,68.8,1.9,1.2],[20.8,68.8,1.5,1.1],[16.0,72.0,1.2,.9],[12.4,71.8,.6,.7]],
+  [[33.4,59.6,.5,.7],[30.8,58.4,1.4,1.0],[27.6,57.2,2.0,1.2],[23.8,57.8,1.8,1.1],[18.6,59.6,1.6,1.2],[13.2,58.2,1.9,1.2],[9.4,62.0,1.6,1.0],[3.4,62.4,1.0,.8],[-3,65,.4,.7]],
   [[56.0,65.8,.7,1.0],[54.6,71.4,1.6,1.2],[51.2,76.8,1.9,1.2],[50.4,82.6,1.4,1.0],[53.6,86.4,.6,.8]],
   [[62.6,64.4,.7,1.0],[63.4,70.6,1.7,1.2],[61.4,77.0,2.0,1.2],[62.4,81.6,1.2,1.0]],
   [[70.4,64.0,.7,.9],[69.6,69.0,1.5,1.1],[70.6,75.4,1.9,1.2],[73.4,81.2,1.8,1.1],[75.6,86.0,1.3,1.0],[80.6,90.2,1.1,.9],[86.0,91.8,.6,.8]],
   [[81.8,58.2,.7,1.0],[84.8,63.0,1.7,1.2],[84.0,68.6,1.9,1.2],[80.6,75.4,1.4,1.0],[83.0,80.2,.7,.8]],
   [[36.0,72.6,.6,.9],[30.0,77.6,1.4,1.1],[23.8,83.6,.8,.9],[19.4,91.6,1.3,1.1],[21.6,98.4,1.6,1.1],[16.0,103.6,1.0,.9]],
+  [[81.0,90.4,1.0,.9],[80.8,94.8,1.0,.9],[79.2,98.6,1.1,.8],[80.0,101.4,.5,.6]],
   [[19.4,91.6,1.3,1.1],[12.0,93.4,1.4,1.0],[6.4,98.6,1.2,1.0],[1,99,.6,.8]],
   [[86.6,60.6,.6,.9],[93.0,60.8,1.5,1.1],[99.6,58.2,1.0,1.0]],
   [[110.4,60.8,.6,.8],[113.4,66.6,1.5,1.1],[117.6,72.4,1.7,1.1],[118.6,82.0,1.3,1.0],[122,90,.8,.9]],
@@ -100,9 +105,19 @@ const BROOK=[[75.4,68.6,11.45,1.5,1.8],[76.2,70.8,11.45,1.2,1.7],[76.8,72.0,11.4
 const TARN={at:[104.4,97.4],r:[6.8,4.6],level:3.8};
 // Fields that follow the hill, each with its own water in it.
 const along=(t,s)=>[92.6+t*.77-s*.64,70.6+t*.64+s*.77],plot=(level,t0,t1,s0,s1,bow)=>({level,poly:[[t0,s0],[t0+bow*.7,s0*.5],[t0+bow,(s0+s1)/2],[t0+bow*.6,s1*.6],[t0,s1],[t1,s1-.8],[t1+bow*.7,s1*.5],[t1+bow*1.1,(s0+s1)/2],[t1+bow*.6,s0*.6],[t1-.4,s0+1]].map(([t,s])=>along(t,s))});
-const FIELDS=[plot(8.3,1.4,6.0,-6.0,5.6,.9),plot(7.3,7.2,12.0,-7.6,4.8,1.3),plot(6.3,13.2,18.0,-8.4,5.6,1.1),plot(5.35,19.2,23.4,-4.6,5.0,.8)];
+const FIELDS=[plot(8.3,1.4,5.6,-6.0,5.6,.9),plot(7.3,7.8,12.0,-7.6,4.8,1.3),plot(6.3,14.2,18.2,-8.4,5.6,1.1),plot(5.35,20.3,23.5,-4.6,5.0,.8)];
+// The stones that hold one field over the next.
+const STEPS=[[6.7,-6.6,5.6],[13.1,-8,5.6],[19.3,-7,5.6]].map(([t,s0,s1])=>[0,.25,.5,.75,1].map(k=>along(t+1.1*Math.sin(Math.PI*k),lerp(s0,s1,k))));
+// Banks of the houses: behind the lower ones, and under the whole of them where the hill ends in one long field.
+const BACK=[[42.4,96.0],[45.2,94.7],[48.6,94.5],[51.8,95.6]],EDGE=[[33.4,104.4],[37.6,105.2],[43.0,104.9],[49.0,105.4],[55.0,105.2],[60.6,104.2],[65.4,102.6],[70.2,100.9],[74.6,100.2]];
+// Three who lie above the tarn: [x, y, half width, height]. The bank behind them keeps the wind off.
+const GRAVES=[[80.2,102.4,2.2,1.3],[85.0,101.6,2.5,1.65],[89.2,103.7,1.7,.95]],ARM={at:[84.6,102.8],r:[8.0,5.0]};
+// How the water went back to the tarn while the mill still turned, and what keeps the tarn from the low ground south of it.
+const TAIL=[[83.9,87.2],[86.4,90.0],[89.6,92.2],[93.4,94.0],[97.2,95.6],[99.4,96.8]],DAM=[[96.6,105.2],[101,105.9],[106.6,105.7],[111.4,104.4],[114.2,101.4]];
+const SEEP={at:[105,110.8],r:[7.0,2.0],level:2.9};
 // Kitchen plots, dug right up to the walls.
-const PLOTS=[[[34.6,93.6],[38.0,95.4],[40.8,96.0],[41.0,99.6],[38.0,99.8],[36.8,96.8]],[[54.6,92.6],[58.4,92.8],[58.0,94.0],[54.6,94.8]],[[62.8,90.6],[66.0,89.0],[68.0,91.0],[66.6,95.8],[63.0,97.2],[61.8,93.0]],[[48.6,81.6],[52.6,82.6],[52.4,85.2],[48.8,85.0]],[[34,106],[50,106.4],[64,106],[72,100],[77,103],[77,109],[34,109]]];
+const LAST=[[36,106.8],[52.4,106.9],[53.4,108.4],[56.4,108.4],[57.4,106.7],[62,106],[68,104.4],[73.4,102.6],[74.5,112.5],[34,112.5]];
+const PLOTS=[[[34.6,93.6],[38.0,95.4],[40.8,96.0],[41.0,99.6],[38.0,99.8],[36.8,96.8]],[[54.6,92.6],[58.4,92.8],[58.0,94.0],[54.6,94.8]],[[62.8,90.6],[66.0,89.0],[68.0,91.0],[66.6,95.8],[63.0,97.2],[61.8,93.0]],[[48.6,81.6],[52.6,82.6],[52.4,85.2],[48.8,85.0]]];
 const BOWLS=[[4.4,64.0,2.5,1.3],[4.8,70.6,2.7,1.4],[10.6,78.2,2.5,1.2]];
 const YARDS=[[37.6,89.6,7.7,5.6,3.0],[52.6,89.0,7.9,4.6,2.8],[61.6,87.4,8.3,3.4,2.4],[47.6,99.2,5.7,4.6,2.6],[58.8,97.4,5.8,4.6,2.6]];
 const DOME={at:[102.4,18.6],r:[12.6,9.4],yaw:74,rise:3.4,sheets:4,lift:1.5,lean:[.02,0],seed:1012,keep:.5},CAP={at:[9.4,15.6],r:[8.6,6.0],yaw:-24,rise:3.2,sheets:3,lift:1.4,seed:1015,keep:.5};
@@ -110,6 +125,8 @@ const SPRING={at:[18.6,9.0],r:[2.6,1.7],level:23.2},COLD=[108.4,31.4];
 
 // Everything beyond the yard and the roads that lead to it. The yard itself is given back as it was.
 function outskirts(land){
+  const soften=(at,passes)=>{for(let n=0;n<passes;n++){const src=Float64Array.from(land.z);land.set((x,y,z)=>{const k=Math.max(...at.map(([a,b,r])=>1-smooth(Math.hypot(x-a,y-b),r*.6,r*1.3)))*smooth(land.at(x,y,land.trail),1,2);
+    return k<=0?z:lerp(z,(land.at(x+.8,y,src)+land.at(x-.8,y,src)+land.at(x,y+.8,src)+land.at(x,y-.8,src)+z)/5,k);});}};
   const was=Float64Array.from(land.z),old=Float32Array.from(land.trail),roads=(x,y)=>smooth(land.at(x,y,old),2.4,5.2),yardHold=(x,y)=>smooth(wet(x,y),-6.4,-4.2);
   const free=(x,y)=>roads(x,y)*(1-yardHold(x,y)),rocks=[DOME,CAP].map(dome),bare=(x,y)=>Math.max(...rocks.map(f=>f.bare(x,y)));
   for(const [name,line] of Object.entries(paths))land.way(line,{name,quiet:true});
@@ -127,9 +144,22 @@ function outskirts(land){
   for(const [a,b,r,deep] of BOWLS)land.set((x,y,z)=>{const d=Math.hypot(x-a,y-b)+(fbm(x*.5,y*.5,2,1027)-.5)*.9;return d>r+2.6?z:z+(.75*Math.exp(-(((d-r-.9)/.7)**2))-deep*(1-smooth(d,r*.55,r+.5)))*off(x,y,.7,1.7);});
   for(const [a,b,level,p,q] of YARDS)land.set((x,y,z)=>{const d=Math.hypot(Math.max(0,Math.abs(x-a)-p),Math.max(0,Math.abs(y-b)-q));return lerp(level,z,smooth(d,.1,1.7));});
   // Fields: level behind a low bank.
-  land.set((x,y,z)=>{for(const f of FIELDS){const d=within(f.poly,x,y);if(d>-2.3)return d>0?f.level+.2-.46*smooth(d,.1,1.5):lerp(f.level+.2,z,smooth(-d,.5,2.3));}return z;});
+  // The bed goes under slowly, so that the water's edge is drawn by the ground; from one to the next it falls behind a crest.
+  land.set((x,y,z)=>{
+    const near=FIELDS.map(f=>[f.level+.22,-within(f.poly,x,y)]).filter(([,d])=>d<3.4).sort((a,b)=>a[1]-b[1]);if(!near.length)return z;
+    const [[level,d],next]=near;if(d<=0)return level-.5*clamp(-d/1.4);
+    const skirt=lerp(level,z,smooth(d,.5,2.4));if(!next)return skirt;
+    const [up,low]=level>next[0]?[near[0],next]:[next,near[0]],t=up[1]/(up[1]+low[1]);
+    return lerp(lerp(up[0]+.04,low[0],smooth(t,.42,.80)),skirt,smooth(next[1],2.6,3.4));});
   land.tread();
   land.set((x,y,z)=>{const d=1-Math.hypot((x-TARN.at[0])/TARN.r[0],(y-TARN.at[1])/TARN.r[1])+(fbm(x*.22,y*.22,3,1029)-.5)*.45;return d<=-.6?z:d<0?Math.max(z,lerp(TARN.level+.28,z,smooth(-d,.28,.6))):TARN.level+.2-.95*smooth(d,.0,.4);});
+  // Graves are turf and nothing else.
+  land.set((x,y,z)=>{let up=0;for(const [a,b,r,h] of GRAVES){const d=Math.hypot(x-a,y-b)/r;if(d<1)up=Math.max(up,h*Math.pow(1-d*d,.8));}
+    const u=(x-ARM.at[0])/ARM.r[0],v=(y-ARM.at[1])/ARM.r[1],q=Math.abs(Math.hypot(u,v)-1)*5.4,open=smooth(v,-.05,.55);
+    return z+Math.max(up,.95*(1-smooth(q,.35,1.7))*(1-open)*off(x,y,.8,1.9));});
+  land.set((x,y,z)=>{const q=nearest(TAIL,x,y);return z-.8*(1-smooth(q.d+(fbm(x*.6,y*.6,2,1041)-.5)*.5,.35,1.6))*off(x,y,.9,2.0);});
+  land.set((x,y,z)=>{const q=nearest(DAM,x,y),south=y-q.row[1];return z+1.0*(1-smooth(q.d,.5,2.2))*off(x,y,.8,1.8)-(south>0?1.1*smooth(south,1.2,3.4)*(1-smooth(q.d,9,14)):0);});
+  land.set((x,y,z)=>{const d=1-Math.hypot((x-SEEP.at[0])/SEEP.r[0],(y-SEEP.at[1])/SEEP.r[1])+(fbm(x*.25,y*.25,2,1043)-.5)*.4;return d<=-.5?z:d<0?Math.max(z,lerp(SEEP.level+.2,z,smooth(-d,.1,.5))):SEEP.level+.15-.6*smooth(d,0,.5);});
   // A dry floor under the cliff, and the mouth in the foot of the back.
   land.set((x,y,z)=>lerp(14.1,z,smooth(Math.hypot(Math.max(0,Math.abs(x-59)-6),Math.max(0,11.2-y,y-15)),.2,1.5)));
   land.set((x,y,z)=>{const d=Math.hypot(Math.max(0,107.6-x,x-112.4),Math.max(0,Math.abs(y-31.4)-1.0))+(fbm(x*.6,y*.6,2,1033)-.5)*.5;return Math.min(z,lerp(12.5,z,smooth(d,.2,1.5)));});
@@ -137,13 +167,19 @@ function outskirts(land){
   land.stream(BROOK.map(([x,y,level,half,reach])=>[x,y,level-.33,half,reach]),{rough:.5,bowl:.1});
   for(const [x,y,r] of SEATS)land.shelf(x,y,r);
   for(const [x0,y0,level,a,b,turn] of PADS){const c=Math.cos(turn),s=Math.sin(turn);land.set((x,y,z)=>{const u=Math.abs((x-x0)*c-(y-y0)*s),v=Math.abs((x-x0)*s+(y-y0)*c);return lerp(level,z,smooth(Math.hypot(Math.max(0,u-a),Math.max(0,v-b)),.9,3.0));});}
+  land.wall(BACK,{lift:1.35,soft:.5,reach:3.4,ragged:.3,clear:1.9});
+  // Under the houses the hill ends in a step, and below it lie ridges that were ploughed along it.
+  land.set((x,y,z)=>{const q=nearest(EDGE,x,y),[dx,dy]=q.dir,n=Math.hypot(dx,dy)||1,s=((y-q.row[1])*dx-(x-q.row[0])*dy)/n;if(q.d>Math.abs(s)+.6||s<-3||s>12)return z;
+    const side=smooth(x,33.2,36.4)*(1-smooth(x,71.6,74.8)),way=off(x,y,.7,1.9);if(s<=0)return lerp(z,Math.max(z,5.25),smooth(s,-3,-.7)*side*way);
+    return lerp(z,4.05-s*.035+.15*Math.sin(s*2.62+.6*Math.sin(x*.21))*smooth(s,.9,1.8)*way,smooth(s,-.1,.85)*side*Math.max(way,smooth(s,2.2,3)));});
   // On the side where the hill falls away the water has built its own bank.
   land.set((x,y,z)=>{const q=nearest(brook,x,y),d=q.d-q.row[3];return d<.35||d>5?z:Math.max(z,q.row[2]+.3-Math.max(0,d-1.5)*.62);});
+  soften([[87.6,63.4,2.6],[87.4,67.4,2.6],[86.6,71,2.4],[41.4,66.4,2.0]],3);
   land.ease();
   const dry=Float64Array.from(land.z);
   for(let i=0,n=1;i<BROOK.length-2;){let j=i;while(BROOK[j+1]?.[2]===BROOK[i][2])j++;if(j>i){const m=(i+j)/2,a=BROOK[Math.floor(m)],b=BROOK[Math.ceil(m)];land.pool({id:'under-'+n++,level:BROOK[i][2],at:[(a[0]+b[0])/2,(a[1]+b[1])/2],sill:BROOK[j].slice(0,2),on:0,span:14});}i=j+1;}
   land.set((x,y,z)=>{const q=nearest(brook,x,y);return lerp(z,land.at(x,y,dry),smooth(q.d-q.row[3],2.4,4.4));});
-  land.pond({id:'low-tarn',level:TARN.level,at:TARN.at,reach:12});land.pond({id:'shoulder-spring',level:SPRING.level,at:SPRING.at,reach:4});
+  land.pond({id:'south-seep',level:SEEP.level,at:SEEP.at,reach:9});land.pond({id:'low-tarn',level:TARN.level,at:TARN.at,reach:12});land.pond({id:'shoulder-spring',level:SPRING.level,at:SPRING.at,reach:4});
   FIELDS.forEach((f,i)=>{const c=f.poly.reduce(([a,b],p)=>[a+p[0]/f.poly.length,b+p[1]/f.poly.length],[0,0]);land.pond({id:'field-'+i,level:f.level,at:c,reach:16});});
   land.set((x,y,z)=>lerp(z,land.at(x,y,was),yardHold(x,y)));
   land.settle();
@@ -153,7 +189,7 @@ function outskirts(land){
 const THINGS={
   // Roots.
   'root-gate':['act1-root-arch',14.9,65.6,-.62,1],'root-spring':['act1-root-arch',74.6,66.6,.12,.9],'root-lane':['act1-root-arch',70.3,76.4,.05,.82],
-  'root-a':['act1-root-back',27.6,68.0,.5,1.05],'root-b':['act1-root-back',52.4,75.2,1.2,1],'root-c':['act1-root-back',84.6,66.0,-1.5,1],'root-d':['act1-root-back',12.4,57.6,.2,.95],'root-f':['act1-root-back',18.4,46.8,.3,.85],
+  'root-a':['act1-root-back',24.6,69.0,.1,1.0],'root-b':['act1-root-back',52.4,75.2,1.2,1],'root-c':['act1-root-back',83.9,66.0,-1.66,1],'root-d':['act1-root-back',15.0,58.0,.2,.95],'root-f':['act1-root-back',14.8,47.2,.02,.8],'root-g':['act1-root-back',38.4,64.4,.05,.95],'root-h':['act1-root-back',28.9,57.8,-.3,.86],
   // Hollows with what was carried up to them.
   'bowl-a':['act2-offerings',3.9,63.2,.5,1],'bowl-a-light':['cave-candle',5.4,62.7,0,1],'bowl-b':['act2-small-buddhas-rough',4.4,69.2,.25,1],'bowl-b-light':['cave-candle',3.3,70.6,.5,1],'bowl-c':['stone-offering-altar',10.2,77.4,.15,.9],'bowl-c-light':['cave-candle',11.8,77.6,0,1],'bowl-tree':['act3-bowl-tree',7.6,66.8,.4,1],
   // The spring on the shoulder.
@@ -164,14 +200,13 @@ const THINGS={
   'house-a':['act3-straw-house-old',37.4,88.8,.12,.92],'house-b':['act2-house-a-dark',52.9,88.2,-.16,1.1],'house-c':['hut',61.6,86.6,.3,1],'house-d':['act2-house-b-cold',47.2,98.6,.1,1.1],'house-e':['act3-straw-house-old',58.6,96.8,-.22,.86],
   'lean-a':['act3-lean-to',43.0,88.6,-.3,1],'jars-a':['jar_stand',31.5,88.6,.7,.9],'wash-a':['land-wash-line',57.4,90.6,.2,1],'mill-stone':['land-trough',49.6,91.0,.4,1],'wood-a':['land-wood-rick',56.6,86.6,1.5,.9],'jige-a':['jige',41.4,91.8,.8,1],'chop-a':['chop_block',54.2,91.9,.2,1],
   'kaki-a':['persimmon_tree',42.8,96.6,.3,1.15],'kaki-b':['persimmon_tree',63.8,94.4,1.6,1.05],'maple-lane':['act3-maple-red',30.6,95.0,.6,1.1],'plum-low':['land-winter-persimmon',53.6,99.8,2.0,1.1],
-  'wall-b':['land-field-dyke',47.0,95.0,.12,1],'wall-c':['land-field-dyke-b',52.6,96.2,.18,1],'wall-d':['land-field-dyke',65.0,99.4,-.25,1],'wall-f':['land-field-dyke',57.4,83.2,-.2,1],
-  'post-a':['jangseung-quiet',30.0,89.4,2.6,1],'jars-c':['jar_stand',66.0,96.2,-.3,.9],'pots':['cargo_basket',56.0,99.6,.4,1],'hay':['rice_stook',44.2,85.8,.4,1],'press':['wood_rick_v2',50.8,101.2,.1,1],
+  'post-a':['jangseung-quiet',27.8,91.2,2.6,1],'jars-c':['jar_stand',66.0,96.2,-.3,.9],'pots':['cargo_basket',56.0,99.6,.4,1],'hay':['rice_stook',44.2,85.8,.4,1],'press':['wood_rick_v2',50.8,101.2,.1,1],
   // Its children: where a root has come near enough to the light it has sent up a tree of its own.
-...Object.fromEntries([[15.6,95.6,1.15,.4],[21.8,101.2,.95,2.1],[9.4,96.4,.9,1.2],[24.6,95.0,.72,3.0],[13.0,101.8,.75,5.0],[18.4,98.8,.58,.9],[27.6,98.4,.55,2.6],[118.0,77.6,.9,1.7],[97.4,58.4,.6,.2]].map(([x,y,s,t],i)=>['child-'+i,['act1-ginkgo-child',x,y,t,s]])),
+...Object.fromEntries([[15.6,95.6,1.15,.4],[21.8,101.2,.95,2.1],[9.4,96.4,.9,1.2],[24.6,95.0,.72,3.0],[13.0,101.8,.75,5.0],[18.4,98.8,.58,.9],[27.6,98.4,.55,2.6],[118.0,77.6,.9,1.7],[97.4,58.4,.6,.2],[80.5,102.0,1.05,3.6]].map(([x,y,s,t],i)=>['child-'+i,['act1-ginkgo-child',x,y,t,s]])),
   'child-root':['act2-root-run',11.4,91.8,.2,.9],'child-stone':['spirit_cairn',18.4,96.0,.4,1],
   // The mill has stood since the water went thin.
-  'left-cart':['cart_wreck',78.0,97.6,.7,1],'left-sack':['cargo_sack',80.2,96.9,.4,1],'left-basket':['cargo_basket',76.0,99.4,1.4,1],
-  'mill':['land-water-mill',83.0,84.6,-.7,.95],'wall-g':['land-field-dyke',38.0,104.8,.16,1],'wall-h':['land-field-dyke-b',42.0,105.2,.05,1],'wall-i':['land-field-dyke-gap',46.4,105.4,0,1],'wall-j':['land-field-dyke',56.0,105.6,-.06,1],'wall-k':['land-field-dyke-b',60.0,105.0,-.2,1],'low-rick':['rice_rick',65.6,104.4,.3,.9],'low-stook':['rice_stook',67.8,103.4,.3,1],'low-crow':['scarecrow',72.6,102.6,-.4,1],
+  'left-cart':['cart_wreck',76.0,96.2,.7,1],'left-sack':['cargo_sack',74.2,96.6,.4,1],'left-basket':['cargo_basket',77.6,94.6,1.4,1],
+  'mill':['land-water-mill',83.0,84.6,-.7,.95],'low-rick':['rice_rick',65.6,104.4,.3,.9],'low-stook':['rice_stook',67.8,103.4,.3,1],'low-crow':['scarecrow',62.6,107.4,-.4,1.1],'grave-table':['stone-offering-altar',85.2,105.0,0,.75],
   'stool':['tavern-daybed',48.6,89.2,.1,1],
   // The water below the bank, and the fields.
   'spring-light':['cave-candle',78.2,69.6,0,1],'field-hut':['land-straw-hut',97.6,63.4,.5,1],'stook-a':['rice_stook',90.6,69.0,.2,1],'stook-b':['rice_stook',91.8,68.0,1.1,.95],'stook-c':['rice_rick',93.4,65.0,.4,.8],'crow-a':['scarecrow',100.6,75.4,-.6,1],
@@ -188,6 +223,7 @@ const SEATS=Object.values(THINGS).filter(([a])=>/altar|offerings|buddhas|table|j
 const PADS=[['house-a',7.9,4.0,2.4],['house-b',8.3,3.1,2.3],['house-c',8.7,1.9,1.9],['house-d',5.9,3.1,2.3],['house-e',5.9,3.9,2.3],['lean-a',8.0,2.0,1.2],['mill',7.2,1.4,1.2]].map(([id,level,a,b])=>[THINGS[id][1],THINGS[id][2],level,a,b,THINGS[id][3]]);
 // What clings, leans, runs over or stands along a slope lies as the ground does: metres it is let in.
 const LAID={'act1-root-arch':.05,'act1-root-back':.08,'land-field-dyke':.12,'land-field-dyke-b':.12,'land-field-dyke-gap':.12,'act3-mud-wall-fallen':.15,'act2-cloud-pine':.3,'act2-cliff-pine-a':.15,'act2-cliff-pine-b':.15,'cave-candle':0,'act2-small-buddhas-rough':.05,'act2-small-buddhas':.05,'act2-offerings':.02,'land-winter-persimmon':.15,persimmon_tree:.15,'act3-maple-red':.15,'act3-plum-tree':.15,'act2-willow-old':.2,spirit_cairn:.06,'act2-pond-stone-b':.1,'act2-pond-stone-c':.1,'act3-bowl-tree':.1,'cave-jar':.03,cargo_basket:.02,'land-round-cairn':.1,jar_stand:.03,jige:.02,wood_rick_v2:.05,'jangseung-quiet':.1,rice_stook:.05,'tavern-daybed':.02,'land-trough':.04,'land-wood-rick':.05,chop_block:.03,cart_wreck:.05,cargo_sack:.03,'land-water-mill':.1,'act3-sotdae-a':.05,'act3-sotdae-b':.05,'act1-ginkgo-child':.05,'act2-root-run':.02,'rice_rick':.05,'act2-set-table':.02,'land-wash-line':.05,scarecrow:.08};
+const SUNK={'root-c':.22,'root-f':.3,'root-g':.2,'root-h':.2};
 // Cords are tied to these: they stay where they are in both nights.
 const CORDED=new Set(['yard-pine-0','yard-pine-2','yard-pine-5']);
 const gone=new Set(['shrine-jars','yard-stone-1','yard-stone-11','yard-stone-14']);
@@ -200,7 +236,7 @@ export default function(before){
 function night(){
   const {plan,settle}=yard(),{land}=plan,{bare,field,stream,off}=outskirts(land),h=(x,y)=>land.at(x,y);
   for(const rows of [...EARLIER,...ACTORS])settle(rows);
-  const things=()=>[...plan.props().filter(e=>!gone.has(e.id)).map(e=>CORDED.has(e.id)?{...e,loose:false,slopeAdapt:true}:e),...Object.entries(THINGS).map(([id,[asset,x,y,rotation,scale,more]])=>({id,asset,x,y,rotation,scale,...(asset in LAID&&{airborne:true,floor:true,z:+(h(x,y)-LAID[asset]*scale+.02).toFixed(2)}),...more})),
+  const things=()=>[...plan.props().filter(e=>!gone.has(e.id)).map(e=>CORDED.has(e.id)?{...e,loose:false,slopeAdapt:true}:e),...Object.entries(THINGS).map(([id,[asset,x,y,rotation,scale,more]])=>({id,asset,x,y,rotation,scale,...(asset in LAID&&{airborne:true,floor:true,z:+(h(x,y)-(SUNK[id]??LAID[asset])*scale+.02).toFixed(2)}),...more})),
     {id:'shrine-jars',asset:'jar_stand',x:30.9,y:19.8,rotation:1.0,scale:.8,airborne:true,floor:true,z:+(h(30.9,19.8)-.02).toFixed(2)},
     // The wood stands thinner here than on other hills; what does stand has grown towards the light over the yard.
     ...[[30.0,74.6,1.35],[6.2,40.0,1.3],[108.0,45.6,1.2],[90.4,87.6+3,1.1],[71.6,82.8,1.25]].map(([x,y,scale],i)=>({id:'edge-pine-'+i,asset:i%2?'pine_a':'pine_b',x,y,rotation:i*2.3,scale,...pineKind(1040+i*31,.8),loose:true}))];
@@ -216,9 +252,9 @@ function night(){
       [10.8,22.6,1.3,{tall:.9}],[22.6,19.6,1.4,{split:.35,yaw:40}],[21.9,18.6,.8],[15.8,30.6,1.2,{long:1.5}],[20.6,26.8,1.0],[22.6,8.6,1.1],[15.0,8.2,1.3,{tall:.9}],[8.0,21.0,1.5,{tall:1.0}],[6.2,9.6,1.8,{tall:.9,yaw:30}],
       // At the back of each hollow.
       [2.6,62.0,1.5,{tall:1.0,yaw:-30}],[4.6,60.9,1.0,{long:1.5}],[2.6,68.6,1.6,{tall:1.05,yaw:10}],[4.9,67.3,1.0,{tall:.7}],[8.4,76.0,1.4,{tall:.9,yaw:20}],[8.2,79.6,.8],
-      [19.0,62.6,1.1],[24.6,64.6,.8],[27.0,77.4,1.3,{split:.3,yaw:70}],[16.2,84.2,1.1],[9.6,85.6,1.6,{tall:.9,long:1.4}],[11.6,96.6,1.8,{tall:.95,split:.4,yaw:30}],[21.6,95.8,1.0],
+      [19.0,62.6,1.1],[24.4,60.6,.8],[27.0,77.4,1.3,{split:.3,yaw:70}],[16.2,84.2,1.1],[9.6,85.6,1.6,{tall:.9,long:1.4}],[11.6,96.6,1.8,{tall:.95,split:.4,yaw:30}],[21.6,95.8,1.0],
       // Between the houses, too big to move.
-      [48.4,84.2,1.4,{tall:.85,long:1.4}],[34.2,97.2,1.0],[68.8,92.8,1.5,{tall:.9,yaw:-20}],[70.6,93.8,.8],[74.4,100.6,1.6,{tall:.9,split:.35,yaw:60}],[35.4,104.9,1.1],[48.9,105.7,1.2,{long:1.4}],[53.4,105.8,1.0],[62.6,104.5,.9],[82.6,103.4,1.3,{long:1.5}],
+      [48.4,84.2,1.4,{tall:.85,long:1.4}],[34.2,97.2,1.0],[68.8,92.8,1.5,{tall:.9,yaw:-20}],[70.6,93.8,.8],[74.4,100.6,1.6,{tall:.9,split:.35,yaw:60}],[35.4,104.9,1.1],[50.6,105.6,1.25,{long:1.4}],[56.8,105.4,.9],[42.0,96.2,1.0,{long:1.4,yaw:20}],
       // Beside the water.
       [73.4,71.8,1.0,{long:1.5}],[79.4,71.0,.9],
       // East.
@@ -239,6 +275,8 @@ function night(){
     },
     keepClear:[...plan.keepClear,...YARDS.map(([x,y,,p])=>[x,y+2.4,p*.8]),[102,17.4,3],[14.2,15.6,3.4],[17.2,20.4,4.2],[113,31.6,3],[58.6,14,4],...BOWLS.map(([x,y,r])=>[x,y,r+.8])],
     wood:{...rule,trees:(x,y,o)=>{
+      if(x>106&&y>35&&y<66||x>32&&x<76&&y>103.6||x>34&&x<46&&y>68&&y<88)return 0; // the road out, the long field, the first roof
+      if(Math.hypot((x-ARM.at[0])/9,(y-ARM.at[1]-1)/6.4)<1)return 0;
       if(field(x,y)>-2||stream(x,y)<2.4||bare(x,y)>.5)return 0;
       if(x>7&&x<30&&y>90.5&&y<105)return 0; // light for what the roots have sent up
       if(x>28&&x<78&&y>82)return rule.trees(x,y,o)*(y>104?.8:.18);
@@ -246,7 +284,7 @@ function night(){
       if(x>104)return rule.trees(x,y,o)*.3;
       return rule.trees(x,y,o)*(x<24&&y>50?.55:.8);
     }},
-    scene:()=>{const s=plan.scene();return {...s,crops:[{kind:'reed',poly:[[96.6,92.6],[100.2,91.4],[106,92.2],[111.6,95.6],[111.4,100.4],[107.4,102.2],[103.4,102],[98.4,100.4]],patch:.34},...FIELDS.map((f,i)=>({kind:'stubble',poly:f.poly,patch:.25+.1*(i%2)})),{kind:'reed',poly:[[107,99],[112,97],[119,99],[119,107],[108,107]],patch:.38},{kind:'reed',poly:[[106,40],[119,40],[119,55],[112,52],[106.6,48.4]],patch:.42},{kind:'reed',poly:[[108,64],[119,60],[119,74],[112.6,69]],patch:.45},...PLOTS.map(poly=>({kind:'stubble',poly}))]};},
+    scene:()=>{const s=plan.scene();return {...s,crops:[{kind:'reed',poly:[[96.6,92.6],[100.2,91.4],[106,92.2],[111.6,95.6],[111.4,100.4],[107.4,102.2],[103.4,102],[98.4,100.4]],patch:.34},...FIELDS.map((f,i)=>({kind:'stubble',poly:f.poly,patch:.25+.1*(i%2)})),{kind:'reed',poly:[[107,99],[112,97],[119,99],[119,107],[108,107]],patch:.38},{kind:'reed',poly:[[106,40],[119,40],[119,55],[112,52],[106.6,48.4]],patch:.42},{kind:'reed',poly:[[108,64],[119,60],[119,74],[112.6,69]],patch:.45},{kind:'reed',poly:[[98,107.6],[113,106.8],[115,113],[97,113]],patch:.4},{kind:'rice',poly:LAST,patch:.3},...PLOTS.map(poly=>({kind:'stubble',poly}))],walls:[...s.walls,...STEPS.flatMap(l=>bankFacing(land,l,{clear:.9})),...[BACK,EDGE].flatMap(l=>bankFacing(land,l,{clear:1.1}))]};},
     environment:{cameraBounds:[2,2,122,110],title:'소단 — 놓지 못한 밤',climate:'ritual',look:'sunset',tileset:'yeonmok'},
     story:()=>({spots:SPOTS.map(([id,name,note,r,p])=>({id:'draft-anchor-'+id,name,note,r,at:p})),campaign:{schemaVersion:1,stage:10,mapId:'act1-10-cte3',anchors:ANCHORS,
       placements:Object.fromEntries(['p-archer','p-mage','p-knight'].map(k=>[k,k])),
