@@ -171,6 +171,16 @@ export async function openRebirth(packet){
       textures:stone?[...ground.textures,...stone.textures]:ground.textures,
     },
     sky:world=>createRebirthSky(world,art,look,hollow),
+    prepareScenery(visible){
+      // The tactical camera can hide whole batches until the first aim.
+      // Lend one mesh per dormant material for linking, without reparenting.
+      const seen=new Set(visible.children.map(o=>o.material));
+      for(const part of [cover,forest,kit])part?.group.traverse(o=>{
+        if(!o.isMesh||seen.has(o.material))return;
+        seen.add(o.material);
+        visible.children.push(o);
+      });
+    },
     dispose(){
       pass?.dispose();hero?.dispose();vista?.dispose();stone?.dispose();
       cover?.dispose();air.dispose();facing?.dispose();sowing?.dispose();falls?.dispose();spans?.dispose();props.dispose();kit?.dispose();tavern?.dispose?.();
