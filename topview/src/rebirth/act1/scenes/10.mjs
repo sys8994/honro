@@ -32,6 +32,8 @@ export function createScene(parts){
     const {local}=ties(parts.packet),eaves=ROOFS.map(([id,x,z,up])=>local(id,x,up,z));
     for(const [a,b] of CORDS)run(typeof a==='string'?local(a,0,1.0,0):eaves[a],eaves[b],GROUP.south,{bells:b%2?[.9]:[],k:.03});
   }});
+  // The young trees the roots have sent up are of the same kind, and in the same colour tonight.
+  let gilt=0;const gild=()=>{gilt++;world?.traverse(o=>{for(const m of [o.material].flat())if(m?.name==='A2_leaf'){m.color.setRGB(2.9,1.62,.30);gilt=99;}});};
   const post=watchPost(parts.kit,'binding_wood','sodan-binding',{height:.72,length:1.5,toward:[-1,-.3]});
   gift.mesh.visible=socks.mesh.visible=false;
   const ring=(app,camera,kind,vol)=>bell.ring(app,kind,{x:56+9*Math.sin(clock*7.1),y:17+3*Math.sin(clock*3.3),z:38+8*Math.cos(clock*5.3)},camera.position,camera,vol);
@@ -49,6 +51,7 @@ export function createScene(parts){
       const step=paused?0:dt,s=battle.honroState??{},actors=app?.scene?.actors3d?.entries,cut=app?.scene?.cutscene,row=cut?.card.id===LAST?cut.index:-1;
       const gone=(s.coopHold||0)>=6,first=known!==battle;
       if(first){known=battle;slipped=s.coopHold||0;since=gone&&s.sodanWithdrawal?.announced?FALL.ends:-1;bare=-1;broken=s.sodanCoop?1:0;}
+      if(gilt<40)gild();
       clock+=step;bell.prepare(app);post?.update(app,battle,step);
       slipped=Math.min(6,slipped+clamp((s.coopHold||0)-slipped,0,step*.45));broken=clamp(broken+(post?.broken||s.sodanCoop?step*1.6:0),0,1);
       if(gone&&(since>=0||cut?.card.id===RELEASE||s.sodanWithdrawal?.announced))since=Math.max(0,since)+step;

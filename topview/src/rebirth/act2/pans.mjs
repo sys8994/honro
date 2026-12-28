@@ -48,7 +48,7 @@ export function createPans(ctx,{pans,edgeOf}){
       const w=.22+.4*ctx.rng(q,own,62);spills.push([[x-a*.35,y-b*.35,w*.8],[x+a*.35,y+b*.35,w],[x+a*1,y+b*1,w*1.15],[x+a*1.7,y+b*1.7,w*1.2]]);}
   });
   const build=(o,extra)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(o.p,3));extra(g);g.setIndex(o.i);g.computeVertexNormals();return g;};
-  const lip=ctx.mesh(build(rim,g=>g.setAttribute('color',new THREE.Float32BufferAttribute(rim.c,3))),ctx.own(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:0,side:THREE.DoubleSide})),{role:'none'});
+  const lip=ctx.mesh(build(rim,g=>g.setAttribute('color',new THREE.Float32BufferAttribute(rim.c,3))),crust(ctx),{role:'none'});
   lip.name='rims';lip.castShadow=false;lip.receiveShadow=true;lip.raycast=()=>{};
   // Milk of lime: clear at the lip, green grey over the depth.
   const m=ctx.own(new THREE.MeshStandardMaterial({color:0xffffff,roughness:.16,metalness:0,transparent:true,depthWrite:false}));
@@ -59,4 +59,26 @@ export function createPans(ctx,{pans,edgeOf}){
   water.name='pan water';water.renderOrder=3;water.castShadow=false;water.receiveShadow=true;water.raycast=()=>{};
   createRunnels(ctx,{lines:spills,lit:0x9db0b0,shade:0x1c2a28});
   return {lip,water};
+}
+
+// The lip is grown, not poured: a crimped edge, beads of lime along it and thin sheets one behind another on its face.
+function crust(ctx){
+  const m=ctx.own(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:0,side:THREE.DoubleSide}));
+  m.customProgramCacheKey=()=>'rebirth-pan-crust';
+  m.onBeforeCompile=s=>{
+    s.vertexShader='varying vec3 vLip;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLip=(modelMatrix*vec4(position,1.)).xyz;');
+    s.fragmentShader=`varying vec3 vLip;
+      float lpH(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+      float lpN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(lpH(i),lpH(i+vec2(1,0)),f.x),mix(lpH(i+vec2(0,1)),lpH(i+vec2(1,1)),f.x),f.y);}
+      float lpUp(vec3 p){vec2 q=p.xz;float slow=lpN(q*3.1),crimp=1.-abs(2.*lpN(q*9.+slow*2.)-1.),bead=lpN(q*31.+p.y*17.);
+        float sheet=abs(fract(p.y*26.+slow*2.6+crimp*.5)-.5)*2.;return crimp*crimp*.55+bead*.28+sheet*.17;}
+      `+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      float lpHigh=lpUp(vLip),lpFine=1.-smoothstep(.012,.05,fwidth(vLip.x)+fwidth(vLip.z));
+      diffuseColor.rgb*=mix(1.,.50+.95*lpHigh,.35+.65*lpFine);
+      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.80,.62,.42),smoothstep(.55,.82,lpN(vLip.xz*2.3+5.))*.7);`)
+      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+      {vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float det=dot(sx,r1);
+       vec3 grad=sign(det)*(dFdx(lpHigh)*r1+dFdy(lpHigh)*r2)*.030*lpFine;normal=normalize(abs(det)*normal-grad);}`);
+  };
+  return m;
 }

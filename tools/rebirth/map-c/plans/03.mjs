@@ -24,6 +24,8 @@ const CLIFF=[[75.6,54.6],[79.4,57.4],[83.4,59.4],[87.6,60.3],[91.6,61.4],[95.4,6
 const BLUFF=[[36.6,32.2],[40.6,30.6],[45.2,31.2],[49.6,29.4],[53.6,29.0],[57.4,30.6],[62.6,30.2],[67.4,31.8],[73.2,35.6]];
 const spit=curve(SPIT,1);
 const DECK=[[8.6,17.4],[9.2,8.6],[15.4,6.2],[22.0,8.8],[22.6,16.0],[15.4,18.0]];
+const PLOTS=[[[50.4,51.0],[57.2,51.2],[57.0,53.2],[50.6,53.0]],[[58.8,51.2],[65.6,50.6],[66.0,52.0],[59.0,53.2]],[[33.6,50.0],[41.4,50.8],[42.0,53.0],[36.4,52.2]]];
+const HEAP=[15.6,30.2];
 const GROTTO=[52.2,31.4];
 const DOME={at:[39.6,10.6],r:[10.2,6.8],yaw:-8,rise:3.2,sheets:3,lift:1.3,seed:31,keep:.3};
 const ANCHORS={start:[11.4,35.4],'p-archer':[11.2,34.4],'p-mage':[10.0,36.2],'npc-hwigyeom':[17.4,38.2],guardPost:[46.2,46.2],
@@ -70,8 +72,8 @@ const BANKS=[[[29.6,46.6],[34.6,47.8],[40.0,48.4],[43.4,48.6]],[[47.8,48.6],[54.
 const HOUSES=[[34.6,36.6,2.7],[44.8,39.0,2.5],[60.4,38.8,2.7],[70.0,37.2,2.6],[27.0,43.4,3.0],[22.6,56.2,2.9],[53.4,19.4,2.9],[61.4,19.2,2.8],[80.2,6.2,3.2],[15.4,11.2,4.8]];
 
 // Half the ground a thing needs to stand on, metres; and small things that stand on a slope.
-const BULK={hut:3.2,shed:3.4,'act4-bones':4.9,'act3-straw-house-b':3.5,boat:2.6,boat_keel:1.6,net_rack:1.7,'log-pile':1.7,'act2-thick-tree':1.8,'act2-willow-old':1.2,'act2-cloud-pine':2.2,'land-straw-hut':2.0,'seonang-cairn':1.1,seonang_dol:2.2,'act2-cairn':.8,'act2-jars':1.4,'land-field-dyke-b':2.1,jar_stand:1.3,'act2-drying-rack':1.3,'cut-log':.9,'jangseung-worn':.7,'pine-torch':.6,ritual_rope:1.2};
-const SEAT=new Set(['knoll-socket','cliff-pine-a','cliff-pine-b','foot-rope','isle-sotdae-a','isle-sotdae-b','spring-altar','spring-trough','inn-persimmon','inn-lamp','yard-tools','yard-block']);
+const BULK={hut:3.2,shed:3.4,'act4-bones':4.9,'act3-straw-house-b':3.5,boat:2.6,boat_keel:1.6,net_rack:1.7,'log-pile':1.7,'act2-thick-tree':1.8,'act2-willow-old':1.2,'act2-cloud-pine':2.2,'land-straw-hut':2.0,'seonang-cairn':1.1,seonang_dol:2.2,'act2-cairn':.8,'act2-jars':1.4,'land-field-dyke-b':2.1,jar_stand:1.3,bell_rack:1.5,stone_lantern:.8,rice_stook:.7,'act2-drying-rack':1.3,'cut-log':.9,'jangseung-worn':.7,'pine-torch':.6,ritual_rope:1.2};
+const SEAT=new Set(['knoll-socket','cliff-pine-a','cliff-pine-b','foot-rope','isle-sotdae-a','isle-sotdae-b','spring-altar','spring-trough','inn-persimmon','plot-persimmon','inn-lamp','yard-tools','yard-block']);
 
 const FENCES=[{curve:true,id:'edge-ledger-hut',points:[[65.0,45.3],[63.3,45.8],[61.6,46.0]],style:'fieldstone',surfaceId:'ground'},{curve:true,gaps:[],id:'west-yard-screen',points:[[42.1,45.5],[42.4,46.2],[42.0,47.1]],style:'brush',surfaceId:'ground'},{curve:true,gaps:[[1.9,3.45]],id:'store-yard-screen',points:[[28.5,42.4],[30.2,40.8],[33,40.9],[34.5,43.4]],style:'brush',surfaceId:'ground'}];
 
@@ -129,9 +131,9 @@ export default function(){
   const afloat=(lift=0)=>({airborne:true,z:+(WATER+lift).toFixed(2)});
   const props=()=>[
     // The knoll with its stones and its posts. One of them has gone down to the water.
-    {id:'knoll-cairn',asset:'seonang_dol',x:14.0,y:31.0,rotation:.2,scale:1.2},{id:'knoll-rope',asset:'ritual_rope',x:11.0,y:30.2,rotation:.5,scale:1.2},
+    {id:'knoll-cairn',asset:'seonang-cairn',x:12.9,y:32.0,rotation:.2,scale:1.1},{id:'knoll-rope',asset:'ritual_rope',x:11.6,y:30.4,rotation:.5,scale:1.2},
     {id:'knoll-post-a',asset:'jangseung-quiet',x:12.6,y:38.0,rotation:-.35,scale:1.24},{id:'knoll-socket',asset:'stump',x:15.4,y:34.6,rotation:0,scale:.62},
-    {id:'knoll-altar',asset:'stone-offering-altar',x:12.7,y:33.6,rotation:.1,scale:1},
+    {id:'knoll-altar',asset:'stone-offering-altar',x:14.2,y:33.0,rotation:.15,scale:1},
     // Houses along the lane.
     {id:'house-west',asset:'hut',x:34.6,y:36.6,rotation:.10,scale:1},{id:'house-well',asset:'hut',x:44.8,y:39.0,rotation:-.06,scale:1},{id:'house-hongman',asset:'hut',x:60.4,y:38.8,rotation:.04,scale:1.02},{id:'house-east',asset:'hut',x:70.0,y:37.2,rotation:-.18,scale:1},
     {id:'house-low',asset:'hut',x:27.0,y:43.4,rotation:.5,scale:.96},{id:'boat-shed',asset:'shed',x:22.6,y:56.4,rotation:.24,scale:1},
@@ -154,17 +156,20 @@ export default function(){
     ...[['erratic',83.5,65.0,1.75,.6],['rock_large',84.9,66.2,1.5,2.1],['rock_large',82.6,64.3,1.2,4.0],['erratic',92.6,66.0,1.2,1.4]].map(([asset,x,y,scale,rotation],i)=>({id:'eddy-stone-'+i,asset,x,y,scale,rotation,slopeAdapt:true,loose:true})),
     {id:'drift-a',asset:'deadfall',x:69.4,y:63.2,rotation:.3,scale:1.0,loose:true},{id:'drift-b',asset:'deadfall',x:14.0,y:62.0,rotation:-.4,scale:.9,loose:true},
     // The pass: a tree older than the stones under it.
-    {id:'pass-tree',asset:'act2-thick-tree',x:11.4,y:27.6,rotation:.6,scale:.86},{id:'pass-cairn-b',asset:'act2-cairn',x:17.6,y:30.0,rotation:1.7,scale:1},{id:'pass-post',asset:'jangseung-worn',x:4.8,y:26.6,rotation:.9,scale:1.15},
+    {id:'pass-tree',asset:'act2-thick-tree',x:12.0,y:27.6,rotation:.6,scale:.86},{id:'pass-post',asset:'jangseung-worn',x:4.8,y:26.6,rotation:.9,scale:1.15},
     // Up in the wood somebody is building a boat. It has stood in its ribs through one winter already.
     {id:'yard-ribs',asset:'act4-bones',x:15.4,y:10.4,rotation:1.32,scale:.92},{id:'yard-logs-a',asset:'log-pile',x:9.8,y:13.0,rotation:1.2,scale:1.1},{id:'yard-logs-b',asset:'log-pile',x:20.6,y:15.6,rotation:.2,scale:1},{id:'yard-hut',asset:'land-straw-hut',x:22.6,y:9.6,rotation:-.5,scale:1.1},{id:'yard-tools',asset:'act2-tools',x:12.2,y:13.8,rotation:.3,scale:1},{id:'yard-block',asset:'chop_block',x:18.8,y:14.2,rotation:.3,scale:1},{id:'yard-log',asset:'cut-log',x:17.0,y:16.0,rotation:1.4,scale:1},
+    // Whoever wanted the boat from up here rang for it.
+    {id:'edge-bell',asset:'bell_rack',x:56.4,y:11.4,rotation:.1,scale:1},{id:'edge-seat',asset:'cut-log',x:59.0,y:10.8,rotation:1.4,scale:1},{id:'edge-lamp',asset:'stone_lantern',x:53.4,y:11.0,rotation:0,scale:1},
     // The bare back.
     {id:'back-pine',asset:'act2-cloud-pine',x:38.2,y:8.8,rotation:2.4,scale:.62},
     // The inn at the head of the sunken lane. Its door has been shut since the road was.
-    {id:'inn',asset:'act3-straw-house-b',x:80.2,y:6.0,rotation:.08,scale:1.05},{id:'inn-bed',asset:'tavern-daybed',x:78.0,y:9.2,rotation:.1,scale:1.2},{id:'inn-bed-b',asset:'meal_deck',x:83.6,y:10.0,rotation:-.25,scale:1},{id:'inn-jars',asset:'jar_stand',x:75.4,y:7.4,rotation:.9,scale:1},{id:'inn-lamp',asset:'act2-lantern-post',x:85.6,y:9.6,rotation:0,scale:1},{id:'inn-persimmon',asset:'land-winter-persimmon',x:86.0,y:6.0,rotation:1.2,scale:1.25},{id:'inn-wood',asset:'firewood-stack',x:84.2,y:5.4,rotation:1.4,scale:1},
+    {id:'inn',asset:'act3-straw-house-b',x:80.2,y:6.0,rotation:.08,scale:1.05},{id:'inn-bed',asset:'tavern-daybed',x:78.0,y:9.2,rotation:.1,scale:1.2},{id:'inn-bed-b',asset:'meal_deck',x:83.6,y:10.0,rotation:-.25,scale:1},{id:'inn-jars',asset:'jar_stand',x:75.4,y:7.4,rotation:.9,scale:1},{id:'inn-lamp',asset:'act2-lantern-post',x:85.6,y:9.6,rotation:0,scale:1},{id:'inn-persimmon','plot-persimmon',asset:'land-winter-persimmon',x:86.0,y:6.0,rotation:1.2,scale:1.25},{id:'inn-wood',asset:'firewood-stack',x:84.2,y:5.4,rotation:1.4,scale:1},
     // Behind the houses, water comes out of the rock, and all three wells of the village are younger than that.
     {id:'spring-altar',asset:'stone-offering-altar',x:53.8,y:32.0,rotation:-.5,scale:.7},{id:'spring-trough',asset:'land-trough',x:50.4,y:33.0,rotation:.4,scale:1},{id:'spring-candle-a',asset:'cave-candle',x:53.4,y:31.0,rotation:0,scale:1.1,loose:true},{id:'spring-candle-b',asset:'cave-candle',x:54.0,y:31.2,rotation:1,scale:.9,loose:true},
     {id:'behind-persimmon',asset:'persimmon_tree',x:49.0,y:36.6,rotation:.7,scale:1},{id:'behind-rack',asset:'act2-drying-rack',x:56.6,y:36.2,rotation:.1,scale:1},{id:'behind-wood',asset:'firewood-stack',x:63.6,y:36.2,rotation:.1,scale:1},
     {id:'behind-jars',asset:'act2-jars',x:60.4,y:32.8,rotation:.1,scale:1},{id:'behind-dyke-a',asset:'land-field-dyke-b',x:46.0,y:36.2,rotation:-.12,scale:.9},{id:'behind-dyke-b',asset:'land-field-dyke-b',x:53.2,y:36.8,rotation:.1,scale:.9},{id:'behind-trough',asset:'jar_stand',x:43.4,y:32.6,rotation:.3,scale:.9},
+    ...[[52.0,52.2,.3],[54.4,51.9,1.9],[61.4,52.0,3.4],[63.8,51.4,5],[38.4,51.4,1]].map(([x,y,rotation],i)=>({id:'plot-stook-'+i,asset:'rice_stook',x,y,rotation,scale:.95,loose:true})),{id:'plot-persimmon',asset:'land-winter-persimmon',x:57.9,y:51.0,rotation:2.2,scale:.9},
     // The island, the sand and the dead arm.
     {id:'isle-willow-a',asset:'act2-willow-old',x:67.6,y:66.6,rotation:.5,scale:1.05},{id:'isle-willow-b',asset:'act2-willow-old',x:75.6,y:73.0,rotation:2.4,scale:.8},{id:'isle-sotdae-a',asset:'act3-sotdae-a',x:62.8,y:68.8,rotation:.3,scale:1},{id:'isle-sotdae-b',asset:'act3-sotdae-a',x:63.9,y:69.5,rotation:1.0,scale:.84},{id:'isle-drift',asset:'deadfall',x:68.6,y:68.0,rotation:.5,scale:1.2,loose:true},
     {id:'arm-boat',asset:'boat',x:10.4,y:63.0,rotation:2.9,scale:.9,airborne:true,z:.16},{id:'arm-willow',asset:'act2-willow-old',x:20.4,y:61.2,rotation:1.8,scale:.95},{id:'spit-net',asset:'net_rack',x:16.4,y:65.0,rotation:-.35,scale:1},
@@ -173,7 +178,7 @@ export default function(){
     // The niche in the cliff's foot: whoever goes on the water leaves something here.
     {id:'foot-altar',asset:'stone-offering-altar',x:85.0,y:61.5,rotation:0,scale:.8},{id:'foot-rope',asset:'ritual_rope',x:87.0,y:61.9,rotation:.1,scale:1.0},...[[84.2,61.5],[83.9,62.0],[85.9,61.6],[86.1,62.1],[83.3,61.6]].map(([x,y],i)=>({id:'foot-candle-'+i,asset:'cave-candle',x,y,rotation:i,scale:.8+.12*(i%3),loose:true})),
     // Along the cliff way and on the brow.
-    {id:'cliff-pine-a',asset:'act2-cliff-pine-a',x:92.6,y:53.9,rotation:1.2,scale:1.5},{id:'cliff-pine-b',asset:'act2-cliff-pine-b',x:93.6,y:59.6,rotation:2.0,scale:1.4},{id:'brow-pine',asset:'act2-cloud-pine',x:88.2,y:50.6,rotation:.8,scale:.72},{id:'brow-cairn',asset:'act2-cairn',x:92.8,y:50.0,rotation:.4,scale:1},
+    {id:'cliff-pine-a',asset:'act2-cliff-pine-a',x:92.6,y:53.9,rotation:1.2,scale:1.5},{id:'cliff-pine-b',asset:'act2-cliff-pine-b',x:93.6,y:59.6,rotation:2.0,scale:1.4},{id:'brow-pine',asset:'act2-cloud-pine',x:88.2,y:50.6,rotation:.8,scale:.72},{id:'brow-cairn',asset:'act2-cairn',x:92.2,y:51.2,rotation:.4,scale:1},
     {id:'camp-log',asset:'cut-log',x:-10.4,y:35.4,rotation:1.0,scale:1},{id:'camp-post',asset:'jangseung-worn',x:2.6,y:38.9,rotation:-1.6,scale:1.2},
   ];
   const trail=(x,y)=>land.at(x,y,land.trail),lived=(x,y)=>Math.min(1,...HOUSES.map(([a,b,c])=>smooth(Math.hypot(x-a,y-b),c+.6,c+3.4)));
@@ -189,7 +194,7 @@ export default function(){
   land.wall([[43,17.0],[48,15.6],[53,15.0],[58,13.6],[63,14.4],[68,13.8]],{lift:3.4,soft:1.0,reach:4.2,ragged:2.4,clear:1.6});
   land.wall(CLIFF,{lift:3.8,soft:.8,reach:3.4,ragged:1.5,clear:1.5});
   land.wall([[81.6,52.6],[86.4,53.6],[91.4,54.6],[95.4,56.6],[97.6,59.6]],{lift:3.0,soft:.7,reach:3,ragged:1.2,clear:1.3});
-  land.wall([[84,88.4],[72,86.2],[58,86.0],[44,86.0],[30,86.2],[16,87.2],[4,89.8]].reverse(),{lift:-6.4,soft:1.2,reach:5});
+  land.wall([[84,88.4],[72,86.2],[58,86.0],[44,86.0],[30,86.2],[16,87.2],[4,89.8]].reverse(),{lift:-6.4,soft:1.2,reach:5,ragged:4.5});
   land.weather({swell:.7,rib:.9,bed:.6,hold:12,mask:(x,y)=>y>43&&y<63&&x>-13&&x<78?.25:1});
   // Rain on everything nobody uses.
   const wild=(x,y)=>Math.max(1-smooth(y,27,33),smooth(x,78,84),smooth(y,85,88))*lived(x,y)*smooth(Math.hypot(x+6,y-34),9,14);
@@ -203,10 +208,12 @@ export default function(){
   // The river has undercut the cliff where the straw boats land: a floor of sand under a brow.
   land.set((x,y,z)=>{const d=Math.max(Math.abs(x-85-(y-61)*.2)-3.0,59.1+(x-85)*.16-y,y-62.4)+(fbm(x*.6,y*.6,2,39)-.5)*.6;return d<.8?lerp(Math.min(z,.85),z,smooth(d,0,.8)):z;});
   land.terraces(FIELDS,{rise:1.15,lip:.5,wander:.7,tilt:.05});
-  land.clearing(11.4,35.6,9.5,3.8,{firm:.7}).clearing(-6.2,33.6,11.32,5.0,{firm:.22}).clearing(45.4,45.0,4.4,3.2).clearing(60.2,43.0,4.4,3.0).clearing(34.4,41.4,4.9,3.0).clearing(57,23.6,11.0,4.6,{firm:.7}).clearing(84,43.4,6.2,3.4).clearing(42.6,57.4,1.45,3.2).clearing(30.6,56.4,1.5,3.0).clearing(94,22,10.4,3).clearing(13.6,32.6,9.7,3.6,{firm:.6})
+  land.clearing(11.4,35.6,9.5,3.8,{firm:.7}).clearing(-6.2,33.6,11.32,5.0,{firm:.22}).clearing(45.4,45.0,4.4,3.2).clearing(60.2,43.0,4.4,3.0).clearing(34.4,41.4,4.9,3.0).clearing(57,23.6,11.0,4.6,{firm:.7}).clearing(84,43.4,6.2,3.4).clearing(42.6,57.4,1.45,3.2).clearing(30.6,56.4,1.5,3.0).clearing(94,22,10.4,3).clearing(13.6,32.6,9.7,3.6,{firm:.6}).clearing(13.6,29.2,9.9,4.4,{firm:.92})
     .clearing(15.4,11.4,17.1,6.2,{firm:.9}).clearing(80.8,7.8,13.95,5.4,{firm:.9}).clearing(90.4,52.4,12.4,2.4,{firm:.8}).clearing(28.4,30.6,8.7,1.7).clearing(38.2,12.4,19.2,2.0);
   land.tread();
   for(const [x,y,r] of HOUSES)land.shelf(x,y,r);
+  // The heap: every traveller for some hundred years has added one.
+  land.set((x,y,z)=>{const d=Math.hypot(x-HEAP[0],(y-HEAP[1])*1.15)+(fbm(x*.7,y*.7,2,67)-.5)*.5;return z+1.9*Math.pow(Math.max(0,1-d/2.7),.8);});
   // Ways worn down between banks: the old road over the pass, and the lane to the inn.
   for(const [name,a,b,high] of [['old',4,34,1.5],['lane2',9,29,1.7]]){
     const l=land.trails.find(t=>t.name===name).slice(a,b);
@@ -214,6 +221,8 @@ export default function(){
       const others=Math.min(9,...land.trails.filter(t=>t.name!==name).map(t=>nearest(t,x,y).d),...land.flats.map(f=>Math.hypot(x-f[0],y-f[1])-f[3]));
       return z+(high+n*.6)*end*smooth(q.d+n*.45,1.3,2.5)*(1-smooth(q.d,3.4,8))*smooth(others,1.4,3.4);});
   }
+  // Kitchen plots under the terrace: a low bank round each.
+  for(const p of PLOTS)land.set((x,y,z)=>{const d=within(p,x,y);return z+.34*smooth(d,-1.1,-.1)*(1-.75*smooth(d,.1,1))*smooth(trail(x,y),1.9,2.8);});
   land.stream(RIVER,{rough:1.6});
   // The dead arm, and the bar that shuts it in.
   land.stream(SLACK,{rough:.9});
@@ -241,12 +250,12 @@ export default function(){
   for(let i=0,n=1;i<BROOK.length-3;){let j=i;while(BROOK[j+1]?.[2]===BROOK[i][2])j++;if(j>i){const a=BROOK[i],b=BROOK[j];land.pool({id:'brook-'+n++,level:a[2],at:[(a[0]+b[0])/2,(a[1]+b[1])/2],sill:b.slice(0,2),on,span:14});}i=j+1;}
   // A sill holds its water back across the bed, not across the hill beside it.
   land.set((x,y,z)=>{const q=nearest(brook,x,y),d=q.d-q.row[3];return lerp(z,land.at(x,y,dry),smooth(d,1.9,3.4));});
-  // What stands, stands level; [asset's share of ground] from BULK.
-  for(const e of props())if(BULK[e.asset]&&!e.airborne&&!e.loose&&!/^(house|store)/.test(e.id)||SEAT.has(e.id))land.shelf(e.x,e.y,(BULK[e.asset]??.7)*(e.scale??1)+.25);
   // The way along the cliff is as wide as a man with a load on his back.
   {const l=land.trails.find(t=>t.name==='cliffway'),part=l.slice(l.findIndex(p=>p[0]>82),l.findIndex(p=>p[0]>96));
     land.set((x,y,z)=>{const q=nearest(part,x,y);if(q.d>4.2)return z;const north=q.dir[0]*(y-q.row[1])-q.dir[1]*(x-q.row[0])<0,n=(fbm(x*.6,y*.6,2,65)-.5)*.9,end=smooth(Math.min(q.s,part.length-1-q.s)*.75,0,3)*smooth(Math.min(...land.trails.filter(t=>t!==l).map(t=>nearest(t,x,y).d)),1.4,3);
       return north?lerp(z,Math.max(z,q.row[2]+3.3*smooth(q.d+n*.6,1.2,2.2)),end):lerp(z,Math.min(z,q.row[2]-2.4*smooth(q.d+n*.6,1.4,2.6)),end*smooth(land.at(x,y),1.2,2.2));});}
+  // What stands, stands level; [asset's share of ground] from BULK.
+  for(const e of props())if(BULK[e.asset]&&!e.airborne&&!e.loose&&!/^(house|store|knoll|pass-[tc])/.test(e.id)||SEAT.has(e.id))land.shelf(e.x,e.y,(BULK[e.asset]??.7)*(e.scale??1)+.25);
   for(const f of [...Object.values(FOES),...Object.values(WAVES)])if(!['crow','bat'].includes(f.kind)&&land.degrees(...f.site)>22)land.shelf(...f.site,1.7);
   land.pond({id:'dead-arm',level:WATER,at:[9,63.4],reach:18});
   land.pond({id:'spring',level:4.86,at:[GROTTO[0]-.7,GROTTO[1]-.6],reach:1.7});
@@ -260,13 +269,14 @@ export default function(){
   const wetAt=(x,y)=>nearest(brook,x,y).d-nearest(brook,x,y).row[3];
   const far3=(x,y,r)=>clear(x,y,r)&&wetAt(x,y)>r*1.6+.9;
   const bodies=()=>[
+    ...corestones('pass-heap',ground,{box:[HEAP[0]-3,HEAP[1]-3,HEAP[0]+3,HEAP[1]+3],where:(x,y)=>Math.hypot(x-HEAP[0],y-HEAP[1])<2.7?1:0,count:64,size:[.24,.6],pile:.5,apart:.62,clear:(x,y,r)=>Math.hypot(x-14.4,y-34.6)>1.6+r&&Math.hypot(x-12.9,y-32)>.9+r}),
     // Let go by the bluff.
     ...corestones('bluff-stones',ground,{rows:[[39.0,34.4,1.0,{tall:.7}],[45.4,32.2,1.2,{split:true,yaw:30}],[56.6,32.4,1.1,{tall:.72}],[62.0,32.4,.9],[70.6,35.4,1.3,{tall:.66,yaw:50}]],clear:far3}),
     // On the bare back: one that has stood there on another since before the village.
     ...corestones('back-stones',ground,{rows:[[42.6,8.2,1.55,{tall:.6,long:1.4,yaw:20}],[42.8,8.0,1.05,{on:1.75,tall:.8,long:1.35,yaw:70}],[34.4,7.6,1.3,{split:true,yaw:60}],[45.4,14.2,.9]],clear:far3}),
-    ...corestones('brook-stones',ground,{rows:[[22.6,24.2,1.6,{tall:.72}],[28.6,24.6,1.35,{tall:.8,yaw:40}],[22.4,27.6,1.15],[21.8,30.4,.9,{split:true}],[25.6,34.6,.9],[27.2,20.0,.8]],box:[20,9,33,36],count:26,size:[.35,.95],pile:.2,apart:.85,where:(x,y)=>{const d=wetAt(x,y);return d>1.3&&d<3?.9:0;},clear:far3}),
+    ...corestones('brook-stones',ground,{rows:[[22.6,24.2,1.6,{tall:.72}],[28.6,24.6,1.35,{tall:.8,yaw:40}],[22.4,27.6,1.15],[21.8,30.4,.9,{split:true}],[25.6,34.6,.9],[27.2,20.0,.8]],box:[20,9,33,33.4],count:26,size:[.35,.95],pile:.2,apart:.85,where:(x,y)=>{const d=wetAt(x,y);return d>1.3&&d<3?.9:0;},clear:far3}),
     // Down from the cliff, at its foot.
-    ...corestones('foot-stones',ground,{rows:[[80.6,60.0,1.1,{tall:.6,long:1.5,yaw:20}],[98.2,70.8,1.2],[93.8,68.2,.8]],clear}),
+    ...corestones('foot-stones',ground,{rows:[[80.6,60.0,1.1,{tall:.6,long:1.5,yaw:20}],],clear}),
     shelter('foot-brow',ground,{line:[[81.6,58.5],[85.0,59.2],[88.6,59.7]],out:3.2,back:1.4,clear:3.1,rise:1.1,thick:1.5,floor:()=>.8}),
   ].map(b=>({...b,fixed:true}));
   const spots=()=>[
@@ -277,7 +287,7 @@ export default function(){
   return {
     land,play:[3,4,100,80],seed:307,crags,props,discharge:16,bodies,fences:FENCES,hydrology:{},
     environment:{cameraBounds:[-1,0,102,84],title:'서낭나루',climate:'pass',tileset:'yeonmok'},
-    paint:(x,y,m)=>back.bare(x,y)>.5&&m!=='path'?'rock':x>81&&x<89&&y>59&&y<62.6&&land.at(x,y)<1.2?'dirt':nearest(cliff,x,y).d<7&&m==='grass'&&land.degrees(x,y)>30?'rock':m==='grass'&&(nearest(isle,x,y).d<3||nearest(spit,x,y).d<1.7)&&fbm(x*.5,y*.5,2,7)>.42?'path':m==='grass'&&x>85.6&&x<93&&y>62.4&&y<69&&land.at(x,y)<1.02?'path':m==='grass'&&x>-10&&x<17.5&&y>44&&y<59&&noise(x*.05+1,land.at(x,y)*.87,9)>.5?'dirt':m,
+    paint:(x,y,m)=>back.bare(x,y)>.5&&m!=='path'||Math.hypot(x-HEAP[0],y-HEAP[1])<2.3?'rock':x>81&&x<89&&y>59&&y<62.6&&land.at(x,y)<1.2?'dirt':nearest(cliff,x,y).d<7&&m==='grass'&&land.degrees(x,y)>30?'rock':m==='grass'&&(nearest(isle,x,y).d<3||nearest(spit,x,y).d<1.7)&&fbm(x*.5,y*.5,2,7)>.42?'path':m==='grass'&&x>85.6&&x<93&&y>62.4&&y<69&&land.at(x,y)<1.02?'path':m==='grass'&&x>-10&&x<17.5&&y>44&&y<59&&noise(x*.05+1,land.at(x,y)*.87,9)>.5?'dirt':m,
     keepClear:[[15.4,11,6],[81,8,6],[38.2,12.4,3],[43,8,2.5],[52.2,32,3],[28,30.6,2.4],[90.4,52,3],[85,61.6,3],[67,68,3],[84.6,62.2,1.5],[88.4,63.2,2.0],[91.0,65.6,2.4],[87.8,66.9,2.4],[-6.4,33.4,5.4],[46.4,45,3],[60.2,43,2.6],[47.2,64.4,3.6],[56,65.6,4]],
     wood:{reach:17,veil:1,step:2.9,
       trees:(x,y,{slope,level,way,want})=>{
@@ -289,14 +299,14 @@ export default function(){
         if(x>-14&&x<9&&y>38&&y<70)return want*.10; // the camp's view of the water
         if(x>4&&x<30&&y>30&&y<64)return want*.08;
         if(x>28&&x<80&&y>33&&y<64)return want*(y>50?0:.05);
-        if(x>42&&x<72&&y>16&&y<32)return want*.12;
+        if(x>42&&x<72&&y>8.6&&y<32)return want*.10;
         if(within(DECK,x,y)>-1)return 0;
         if(level<2.4)return want*.15;
         return want*.95;
       },
       tall:(x,y,level)=>level>9?1:.7,brush:(x,y,{wet})=>wet<7?1.1:1,
       herb:(x,y,u,{wet})=>wet<7?(u<.88?'mountain-grass':'fern'):undefined},
-    scene:()=>({rivers:land.streams.map(l=>l.filter((_,i)=>i%3===0||i===l.length-1).map(([x,y,bed,half])=>[+x.toFixed(2),+y.toFixed(2),+half.toFixed(2),l===land.streams.at(-1)?.42:l===land.streams[1]?.14:1.1])),water:{shallow:[.050,.048,.036],deep:[.016,.026,.026],open:1},crops:[{kind:'stubble',poly:FIELDS},{kind:'reed',poly:[[-2,60.6],[6,60.4],[12,59.6],[17.4,58.4],[19.0,61.0],[17,64.2],[10,66.2],[2,66.2],[-3,65]],patch:.18},{kind:'reed',poly:[[8,59.6],[17,56.4],[21.4,59.6],[23.6,63],[18,64.8],[8,67.0],[-2,67],[-2,60]],patch:.3},{kind:'reed',poly:[[63,71],[69,72.8],[74,74.8],[78,75.6],[76.6,72.6],[72.6,70.6],[69,68.4]],patch:.34}],walls:[...BANKS.flatMap(line=>bankFacing(land,line)),...fieldFacing(land,FIELDS)]}),
+    scene:()=>({rivers:land.streams.map(l=>l.filter((_,i)=>i%3===0||i===l.length-1).map(([x,y,bed,half])=>[+x.toFixed(2),+y.toFixed(2),+half.toFixed(2),l===land.streams.at(-1)?.42:l===land.streams[0]?.58:l===land.streams[1]?.14:.3])),water:{shallow:[.050,.048,.036],deep:[.016,.026,.026],open:1},crops:[...PLOTS.map(poly=>({kind:'stubble',poly})),{kind:'stubble',poly:FIELDS},{kind:'reed',poly:[[-2,60.6],[6,60.4],[12,59.6],[17.4,58.4],[19.0,61.0],[17,64.2],[10,66.2],[2,66.2],[-3,65]],patch:.18},{kind:'reed',poly:[[8,59.6],[17,56.4],[21.4,59.6],[23.6,63],[18,64.8],[8,67.0],[-2,67],[-2,60]],patch:.3},{kind:'reed',poly:[[63,71],[69,72.8],[74,74.8],[78,75.6],[76.6,72.6],[72.6,70.6],[69,68.4]],patch:.34}],walls:[...BANKS.flatMap(line=>bankFacing(land,line)),...fieldFacing(land,FIELDS)]}),
     restSpot:l=>l.id==='rest-act1-03'?{...l,name:'서낭나루 내려가는 길',note:'나루로 내려가는 길목의 솔밭 둔덕. 강이 마을을 감아 도는 모습이 처음 보인다.',rect:{x:-13.2,y:28.4,width:13.6,height:12.4}}:l,
     story:()=>({spots:spots(),campaign:{schemaVersion:1,stage:3,mapId:'act1-03-seonangnaru-v4',anchors:ANCHORS,
       placements:{ledger:'ledger','npc-hwigyeom':'npc-hwigyeom','p-archer':'p-archer','p-mage':'p-mage'},

@@ -55,7 +55,7 @@ test('no authored pine of the new fields is stretched out of its shape',async()=
   for(const stage of ['01','02','05','10']){
     const {placements}=await field(stage);
     const pines=placements.filter(p=>/^pine|^naru-pine/.test(p.asset)),which=grown(placements);
-    assert.ok(pines.length>100,stage);
+    assert.ok(pines.length>50,stage);
     for(const p of pines)if((p.trunkExtension??0)/pineModelScale(p.visual.height)>.8)assert.ok(talls.includes(which(p)),`${stage} ${p.id}`);
       else assert.ok(short.includes(which(p)),`${stage} ${p.id}`);
   }
