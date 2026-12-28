@@ -6,7 +6,7 @@
 
 **[GENESIS 운영 원칙과 전 막 제작 순서](genesis/README.md)** · 2026-12-25 [E1~E3 정본](genesis/essence/E1_E3_NOTES.ko.md) · [CRAFT 원칙과 사례](genesis/craft/README.ko.md) · [LANDSCAPE 기획](genesis/LANDSCAPE_PLAN.ko.md)과 [1단계 보고](genesis/LANDSCAPE_1_REPORT.ko.md)·[탐험 밀도](genesis/craft/EXPLORATION.ko.md) · [G1 병행 구현 계획 및 시작 프롬프트](genesis/G1_PLAN.ko.md). [1막 공개와 인계 기록](genesis/G1_C_PLAY.md) · [G1-C 1막](genesis/G1_C_PLAN.ko.md) · [G2 2막 기획](genesis/G2_PLAN.ko.md)과 [2막 진행·3막 인계](genesis/G2_PROGRESS.md) · [G3 3막 설계](genesis/G3_DESIGN.ko.md)와 [진행 기록](genesis/G3_PROGRESS.md) · [G4 4막 설계](genesis/G4_DESIGN.ko.md)와 [진행 기록](genesis/G4_PROGRESS.md). [G1-A2 실기 성능](genesis/G1_A2_PLAN.ko.md)은 별도로 검증한다.
 
-**[GENESIS 공통 그래픽 원칙](genesis/README.md#그래픽-품질과-전력-관리)** · [GPO 기획](genesis/GPO_PLAN.ko.md) · [1단계 검토](genesis/GPO_1_REPORT.ko.md) · [통합 구현](genesis/GPO_2_REPORT.ko.md) · [품질별 반복 측정과 종결 검수](genesis/GPO_2_FINAL.ko.md)
+**[GENESIS 공통 그래픽 원칙](genesis/README.md#그래픽-품질과-전력-관리)** · [GPO-3 그림자 안정성과 모바일 전력](genesis/GPO_3_PLAN.ko.md) · [GPO 기획](genesis/GPO_PLAN.ko.md) · [1단계 검토](genesis/GPO_1_REPORT.ko.md) · [통합 구현](genesis/GPO_2_REPORT.ko.md) · [품질별 반복 측정과 종결 검수](genesis/GPO_2_FINAL.ko.md)
 
 **[GENESIS E0 · 혼로의 철학과 정체성](genesis/essence/E0_PHILOSOPHY.ko.md)** · 2026-12-24 디렉터 확정. 포격과 전술적 자유, 세계의 정서와 동행의 여정, 일반 스테이지 검수 범위의 상위 기준. 분야별 세부 결정은 해당 정본에서 관리한다.
 
