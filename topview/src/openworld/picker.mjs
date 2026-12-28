@@ -14,7 +14,7 @@ export function pickHero(app){
     box.className='world-pick';box.setAttribute('aria-label','함께 걸을 사람');
     box.innerHTML='<h2>누구의 길입니까</h2><div class="who">'+heroes.map(cls=>{
       const h=G.HONRO_CONTENT.hero[cls],[tag,text]=lines[cls];
-      return `<button type="button" data-who="${cls}"><span class="face">${G.HonroPortraits?.hero?.(cls)??''}</span><b>${h.name}</b><i>${tag}</i><small>${text}</small></button>`;
+      return `<button type="button" data-who="${cls}"><span class="face">${G.HonroPortraits.markup(cls,'bust','pick-'+cls)}</span><b>${h.name}</b><i>${tag}</i><small>${text}</small></button>`;
     }).join('')+'</div><button type="button" class="back">뒤로</button>';
     const close=value=>{box.remove();removeEventListener('keydown',key,true);done(value);};
     const key=ev=>{if(ev.code==='Escape'){ev.preventDefault();ev.stopImmediatePropagation();close(null);}};
@@ -25,6 +25,7 @@ export function pickHero(app){
     });
     addEventListener('keydown',key,true);
     (app.root.querySelector('.honro-title')??app.root).append(box);
+    app.drawPortraits?.(box);
     box.querySelector('[data-who]').focus();
   });
 }

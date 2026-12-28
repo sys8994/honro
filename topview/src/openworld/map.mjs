@@ -40,7 +40,7 @@ const lamp=(c,x,y,r,on)=>{c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=on?'#f2d493
 export function drawRound(app){
   const field=app.realtime,cv=document.getElementById('minimap');
   if(!field?.places||!cv||!app.minimapVisible||!app.scene)return;
-  const size=Math.round(148*(app.ui1?.scale??1)),dpr=Math.min(2,devicePixelRatio||1);
+  const size=Math.round(Math.min(148*(app.ui1?.scale??1),innerHeight*.24)),dpr=Math.min(2,devicePixelRatio||1);
   if(cv.width!==size*dpr){cv.width=cv.height=size*dpr;cv.style.setProperty('width',size+'px','important');cv.style.setProperty('height',size+'px','important');}
   const c=cv.getContext('2d'),{x,y}=field.at,k=size/2/AROUND,e=app.engine,yaw=(app.engine.active.angle)*Math.PI/180;
   c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,size,size);c.save();c.beginPath();c.arc(size/2,size/2,size/2-1,0,7);c.clip();

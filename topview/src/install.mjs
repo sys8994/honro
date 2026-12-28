@@ -971,6 +971,7 @@ function bindField(app){
   scene.directOverview=()=>style==='direct'&&overview;
   scene.directPitch=()=>viewPitch;
   scene.directYaw=()=>viewYaw;
+  scene.lookAhead=()=>{viewYaw=null;viewPitch=0;};
   scene.directMovement=(x,y,u)=>{
     const yaw=scene.artilleryYaw??viewYaw??(u.angle*Math.PI/180-Math.PI/2),sin=Math.sin(yaw),cos=Math.cos(yaw);
     return {x:cos*x+sin*y,y:-sin*x+cos*y};
@@ -1344,7 +1345,7 @@ function bindField(app){
       product.updateAim3d(engine,engine.active,dt,dx,dy,keys.source);
     };
     product.frameAim3d.engine=engine;
-    scene.nudgeAim=adjustAim;
+    scene.nudgeAim=adjustAim;scene.firing=()=>mousePress!==null;
     scene.syncAim3d();
   }
   showLock();product.showLock=showLock;product.toggleAim=toggle;lock.onclick=toggle;

@@ -10,7 +10,8 @@
 .world-pick small{grid-column:1/-1;padding:0 16px;font-size:13px;line-height:1.65;color:#bcc3ba}
 .honro-title .world-pick .back{border:0;background:none;color:#bcc3ba;padding:12px 20px;min-height:44px}
 @media(max-width:760px){.world-pick .who{grid-template-columns:repeat(2,1fr)}.world-pick .face{height:18vh}.world-pick small{display:none}}
-[data-honro-openworld] #minimap{border-radius:50%;box-shadow:0 0 0 1px #d8cba455,0 2px 14px #0008;background:none}
+html[data-honro-openworld] #minimap-dock#minimap-dock{border:0!important;border-image:none!important;background:none!important;box-shadow:none!important;padding:0!important}
+html[data-honro-openworld] #minimap#minimap{border-radius:50%!important;max-width:none!important;max-height:none!important;box-shadow:0 0 0 1px #d8cba466,0 0 0 4px #0c1214a8,0 2px 14px #0008;background:none}
 .road-sign{position:absolute;z-index:6;left:50%;top:17%;transform:translateX(-50%);text-align:center;pointer-events:none;color:#f3ead2;text-shadow:0 1px 3px #000c,0 0 18px #000a;animation:road-sign 4.2s ease both}
 .road-sign b{display:block;font-size:30px;font-weight:400;letter-spacing:.16em}.road-sign small{font-size:13px;color:#d9cba6}
 @keyframes road-sign{0%{opacity:0}14%,72%{opacity:1}100%{opacity:0}}

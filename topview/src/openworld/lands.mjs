@@ -30,17 +30,17 @@ export const rests=[
   {id:'lone',name:'외딴집',x:143,y:372,r:12},
   {id:'slash',name:'빈 화전마을',x:59,y:218,r:15},
   {id:'old-inn',name:'옛 주막터',x:240,y:176,r:12},
-  {id:'stores',name:'강가 창고 마당',x:246,y:378,r:15,until:'stores-safe'},
-  {id:'village',name:'산마을',x:277,y:243,r:34,until:'gate-saved',town:true},
+  {id:'stores',name:'강가 창고 마당',x:246,y:378,r:15,until:'ledger'},
+  {id:'village',name:'산마을',x:277,y:243,r:34,until:'gatesaved',town:true},
   {id:'market',name:'아랫장터',x:342,y:290,r:25,town:true},
   {id:'hunter',name:'사냥꾼 움막',x:308,y:105,r:12},
   {id:'well',name:'우물집',x:348,y:211,r:12},
   {id:'landing',name:'강가 나루',x:338,y:408,r:12},
-  {id:'doldang',name:'돌당골 세 집',x:452,y:245,r:20,until:'doldang-safe',town:true},
+  {id:'doldang',name:'돌당골 세 집',x:452,y:245,r:20,until:'doldangsaved',town:true},
   {id:'mill',name:'물방앗간',x:452,y:297,r:12},
   {id:'temple',name:'빈 절터',x:512,y:120,r:14},
   {id:'fisher',name:'어부집',x:549,y:413,r:12},
-  {id:'annex',name:'거울못 별채',x:542,y:196,r:18,until:'sodan-met'},
+  {id:'annex',name:'거울못 별채',x:542,y:196,r:18,until:'sodan'},
 ];
 
 // Places worth a detour. Nothing is handed out for finding one; each only has its own thing.

@@ -29,7 +29,14 @@ export class Field extends Realtime {
       if(u===this.active&&u.hp<=1&&!this.down&&amount>0)this.fall();
       return out;
     };
-    const {canFireSkill}=engine;
+    // A stride that leaves the ground over a stone is still a stride.
+    const {canFireSkill,grounded}=engine;
+    engine.grounded=u=>{
+      const on=grounded.call(engine,u);
+      if(u!==this.active)return on;
+      if(on){this.footAt=this.time;return true;}
+      return !u.jumping&&!u.airborne&&!u.dead&&this.time-(this.footAt??-9)<.4;
+    };
     engine.canFireSkill=(u,...args)=>!(u===this.active&&this.running)&&canFireSkill(u,...args);
   }
   get at(){return this.engine.actorWorld(this.active);}
@@ -53,7 +60,7 @@ export class Field extends Realtime {
   keepsStance(){return !this.running;}
   /** Someone awake is after the hero: running away is slower than running about. */
   get hunted(){return this.time<this.quietAt;}
-  get running(){return this.sprint&&!this.host.charging&&!(this.active.bound>0);}
+  get running(){return this.sprint&&!this.host.charging&&!this.host.scene?.firing?.()&&!(this.active.bound>0);}
   playback(){return this.pace;}
 
   tick(base,dt){
@@ -63,6 +70,7 @@ export class Field extends Realtime {
   refresh(dt){
     super.refresh(dt);
     const u=this.active,c=this.of(u);
+    this.engine.grounded(u);
     if(u.stanceMoveDebt){delete u.stanceMoveDebt;c.heavy=this.time+DEBT*PLAY;}
     const pace=this.host.charging?SPEED.draw:this.running?(this.hunted?SPEED.chase:SPEED.run):SPEED.walk;
     // `walk` is what this hero's build and gear give; the pace keeps their differences.

@@ -43,7 +43,7 @@ export function restore(app,field,row){
     if(p.free)u.honroResolved=true;
     e.placeWorldActor(u,{xyz:{x:p.at[0],y:p.at[1],z:p.at[2]}},true);
   }
-  field.wild?.restore(row.wild);field.places?.restore(row.known);
+  field.keptWild=row.wild;field.wild?.restore(row.wild);field.places?.restore(row.known);
   const u=field.active;
   field.putDown({x:row.at[0],y:row.at[1],z:row.at[2]});
   if(Number.isFinite(row.angle))u.angle=row.angle;

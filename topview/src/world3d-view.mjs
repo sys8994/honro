@@ -870,7 +870,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.overlayVisibility.set(u.id,{at:now,key,visible});
       return visible;
     }
-    get authoredCamera(){return !!(this.cutscene||this.storyFrame||this.storyFrozen||this.storyTween&&!this.storyTween.released);}
+    get authoredCamera(){return !!this.cutscene||!this.keepsLens&&!!(this.storyFrame||this.storyFrozen||this.storyTween&&!this.storyTween.released);}
     storyRelease(camera,duration){
       // The page may have changed its height behind the scene (the HUD of the
       // entry, a turned phone): the view goes back to its metres, not its pixels.
@@ -1174,7 +1174,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(!this.artilleryView&&!frame.focus&&!attack&&!previous&&!this.artilleryTransition)return;
       const {direct,focus,shoulder}=frame;
       const airborne=direct&&owner?.jumping&&phase==='aim'&&e.b.side===0&&!this.uiBlocked?.();
-      const ownerAllowed=!direct||!this.uiBlocked?.()&&!globalThis.HonroAttackCamera?.blocksFocus(this);
+      const ownerAllowed=!direct||(this.keepsLens||!this.uiBlocked?.())&&!globalThis.HonroAttackCamera?.blocksFocus(this);
       const canAim=(this.artilleryView||focus)&&!priority&&ownerAllowed&&owner?.side===0&&(ready||airborne);
       let pose=null;
       let duration=.30;

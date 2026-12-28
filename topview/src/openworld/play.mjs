@@ -2,7 +2,7 @@
 // player fights with belongs to the campaign; this file says when and where.
 import {applyRows} from './words.mjs';
 import {WORLD_STAGE,openWorld} from './world.mjs';
-import {anchors,narrative,people,plan} from './story.mjs';
+import {anchors,people,plan,settle,wordsFor} from './story.mjs';
 import {Field} from './field.mjs';
 import {choose,hero,setOut} from './hero.mjs';
 import {pickHero} from './picker.mjs';
@@ -13,7 +13,9 @@ import {openRoad} from './road.mjs';
 
 const G=globalThis,product=G.HonroTopview;
 G.HONRO_ACT2_JOURNEY[WORLD_STAGE]=plan;
-applyRows(G,WORLD_STAGE,plan,narrative);
+const speakAs=cls=>applyRows(G,WORLD_STAGE,plan,wordsFor(cls));
+speakAs(hero());
+const stands=fetch(new URL('../../data/openworld/stands.json',import.meta.url)).then(r=>r.json());
 keepTime(WORLD_STAGE);
 
 const {stageParty}=G.HonroStageRules;
@@ -22,7 +24,7 @@ G.HonroStageRules.stageParty=id=>id===WORLD_STAGE?[hero()]:stageParty(id);
 /** The map as the campaign asks for a chapter of its own. */
 export async function worldPacket(product){
   const progress=(done,total)=>G.HonroApp?.sceneEntry?.progress?.('source',done/total);
-  const [packet,{journeyQuestPlan}]=await Promise.all([openWorld(progress),import('../cte/quest-progress.mjs')]);
+  const [packet,{journeyQuestPlan}]=await Promise.all([openWorld(progress),import('../cte/quest-progress.mjs'),stands.then(settle)]);
   const placements=Object.fromEntries(['archer','mage','knight','occultist'].map(cls=>['p-'+cls,'start']));
   const manifest={schemaVersion:1,stage:WORLD_STAGE,mapId:packet.cte.mapId,anchors,placements,actorSites:people,spawnSites:bestiary};
   packet.campaign={...packet.campaign,stage:WORLD_STAGE,manifest,bindingRevision:'openworld-1',questPlan:journeyQuestPlan(plan.steps,id=>!!(anchors[id]??people[id]),'openworld')};
@@ -65,7 +67,7 @@ export function configureRealtime(P,{loadField,loader}){
     },
     mount(b,options){
       // Whoever was not chosen is somewhere else on this road, as people are.
-      const mine='p-'+hero();
+      const mine='p-'+hero();speakAs(hero());
       b.units=b.units.filter(u=>u.side!==0||u.id===mine);b.queue=(b.queue??[]).filter(id=>!id.startsWith('p-')||id===mine);b.active=mine;
       return mount.call(this,b,options);
     },
@@ -94,6 +96,9 @@ export function configureRealtime(P,{loadField,loader}){
     continue(){goOn(this);},
     retry(){this.realtime?.road?.riseAgain?.();},
   });
+  // Nobody waits for a turn to end before speaking.
+  Object.defineProperty(P,'storyAtOnce',{configurable:true,get:()=>true,set(){}});
+  Object.assign(G.HONRO_CONTENT.stages.find(s=>s.id===WORLD_STAGE),{name:plan.name,act:1});
   G.HonroTitleMarkup.progress=()=>({recorded:!!readSave(),act:1,resume:'continue'});
   Object.assign(G.HonroRestJourney,{startEntry(app){if(!app.realtime?.resume)app.realtime.road.sign('연목고개');},
     requestRest:setForth,resultLabel:()=>'타이틀로',

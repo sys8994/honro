@@ -59,7 +59,7 @@ export function openRoad(app,field){
   const arrive=r=>{
     field.wild.packs.forEach(p=>p.out&&!p.told&&field.wild.release(p));
     field.putDown({x:r.x+(r.dx??1.6),y:r.y+(r.dy??1.8)});
-    field.active.moving=0;app.scene.resetArtilleryTurn?.(true);
+    field.active.moving=0;app.scene.lookAhead?.();
   };
   const whole=()=>{const u=field.active;u.hp=u.maxHp;u.focus=u.maxFocus;u.stun=u.bound=0;u.cooldowns={};delete u.lastStandUsed;delete u.enemySoftBind;};
   field.onFall=()=>{
@@ -111,11 +111,20 @@ export function openRoad(app,field){
     box.innerHTML=`<h2></h2><p>${fresh?'불을 켜 두었다. 지도에서 이곳으로 걸어올 수 있다.':'몸과 숨이 돌아왔다. 길은 저장되었다.'}</p><div><button data-do="armory">기예와 장비를 살핀다</button><button data-do="travel">켜 둔 불을 따라 걷는다</button><button data-do="close" class="primary">길로 나선다</button></div>`;
     box.querySelector('h2').textContent=r.name;
     app.root.append(box);
-    show(()=>box.remove());
+    show(()=>{box.remove();const next=field.afterRest;field.afterRest=null;if(next)queueMicrotask(()=>!closePanel&&!armory&&next());});
     box.addEventListener('click',ev=>{const a=ev.target.closest('[data-do]')?.dataset.do;if(a==='armory')openArmory();else if(a==='travel'){closePanel();map(id);}else if(a==='close'){closePanel();app.scene.relock?.();}});
     box.querySelector('.primary').focus();
   };
   field.rest=rest;
+
+  // ── Talking ────────────────────────────────────────────────────────
+  // The lens stays at the hero's shoulder; the hero turns to whoever speaks.
+  G.HonroStoryFraming={...G.HonroStoryFraming,focus(){
+    const said=app.dialogue?.lines?.[app.dialogue.index]?.[0],u=field.active,a=field.at;
+    const who=said&&b.units.filter(v=>v.name===said&&v!==u).map(v=>({v,p:e.actorWorld(v)})).filter(q=>Math.hypot(q.p.x-a.x,q.p.y-a.y)<16)[0];
+    if(who&&who.v.id!==field.facing){field.facing=who.v.id;e.face(u,who.p.x-a.x,who.p.y-a.y);app.scene.lookAhead();}
+    return true;
+  }};
 
   // ── Keys ───────────────────────────────────────────────────────────
   const controller=new AbortController(),{signal}=controller;
@@ -141,6 +150,7 @@ export function openRoad(app,field){
   const begin=()=>{
     started=true;
     const {scene}=app,{uiBlocked}=scene;
+    scene.keepsLens=true;scene.setArtilleryView(true);
     scene.uiBlocked=()=>uiBlocked()||!!app.roadPanel||!!falling;
     field.resume?.();field.story.begin(!!field.resume);
     product.minimap=drawRound;
