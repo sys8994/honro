@@ -166,7 +166,7 @@ function stoneShader(shader,uniforms,outdoor,moving,laid=false){
     uniform vec4 rbFootArea,rbBed,rbJoint,rbDamp,rbShell,rbGreen,rbMoss,rbGloom,rbDay,rbTurf;
     uniform vec3 rbDryPale,rbDryDeep,rbDrySilt;uniform float rbEarth;
     uniform vec3 rbPale,rbDeep,rbSeam,rbStain,rbSilt,rbVoid;
-    float rbSteep,rbBlock;
+    float rbSteep,rbBlock,rbLean;
     float rbFloorOf(vec2 p){return ${moving?'-99.':'texture2D(rbFoot,(p-rbFootArea.xy)*rbFootArea.zw).r'};}
     // How far the stone stands out here, in metres; its hardness and its joints.
     float rbRelief(vec3 p,out float hard,out float joint){
@@ -184,7 +184,8 @@ function stoneShader(shader,uniforms,outdoor,moving,laid=false){
       rbBlock=block.a;
       // Every block has settled a little its own way: faces, not dunes.
       vec3 lean=vec3(block.a-.5,0.,abs(block.a-.5)*1.8-.42);
-      return dot(q,lean)*.11*(1.-rbSteep)*joint+(hard-.5)*rbBed.w*rbSteep+((joint-1.)*.7+(smoothstep(0.,.75,block.g)-.5)*mix(.35,1.,rbSteep))*rbJoint.x+((mass.r-.5)*1.05+(block.b-.5)*.32)*rbJoint.z*mix(.30,1.,rbSteep);
+      rbLean=dot(q,lean)*.11*(1.-rbSteep)*joint;
+      return rbLean+(hard-.5)*rbBed.w*rbSteep+((joint-1.)*.7+(smoothstep(0.,.75,block.g)-.5)*mix(.35,1.,rbSteep))*rbJoint.x+((mass.r-.5)*1.05+(block.b-.5)*.32)*rbJoint.z*mix(.30,1.,rbSteep);
     }
   `+shader.fragmentShader
     .replace('#include <map_fragment>',`
@@ -202,7 +203,8 @@ function stoneShader(shader,uniforms,outdoor,moving,laid=false){
 
       // Form.
       float hard,joint,a,b,e=.16+.010*eye;
-      float relief=rbRelief(at,hard,joint),own=rbBlock;
+      // The lean of a block shapes its face; it says nothing of how high the block lies.
+      float relief=rbRelief(at,hard,joint),own=rbBlock,lies_=relief-rbLean;
       vec3 slope=vec3(rbRelief(at+vec3(e,0.,0.),a,b),rbRelief(at+vec3(0.,e,0.),a,b),rbRelief(at+vec3(0.,0.,e),a,b));
       slope=(slope-relief)/e;slope-=rbN*dot(slope,rbN);
       slope/=1.+.55*length(slope);
@@ -216,8 +218,8 @@ function stoneShader(shader,uniforms,outdoor,moving,laid=false){
       grain.c=mix(grain.c,other.c,turn_);grain.n=mix(grain.n,other.n,turn_);
       vec3 rub=mix(vec3(1.),clamp(grain.c.rgb*6.1,.50,1.7),.60)*mix(vec3(1.),clamp(large.c.rgb*6.1,.55,1.6),.34);
 
-      float hollow_=smoothstep(-.62,.34,relief/(.35+rbJoint.z*.5));
-      float value=clamp(.06+hard*.34*rbSteep+.17*(1.-rbSteep)+(broad.r-.32)*1.05+(hollow_-.5)*.42+(own-.5)*.26,0.,1.);
+      float hollow_=smoothstep(-.62,.34,lies_/(.35+rbJoint.z*.5));
+      float value=clamp(.06+hard*.34*rbSteep+.17*(1.-rbSteep)+(broad.r-.32)*1.05+(hollow_-.5)*.42+(own-.5)*mix(.12,.26,rbSteep),0.,1.);
       vec3 tone=mix(deep,pale,value);
       // Iron and ochre follow a few beds, never the whole wall.
       tone=mix(tone,rbSeam*mix(.5,1.15,value),smoothstep(.56,.74,broad.b*.62+(1.-hard)*.30*rbSteep+fine.r*.12)*.55);
@@ -232,7 +234,7 @@ function stoneShader(shader,uniforms,outdoor,moving,laid=false){
       float flat_=smoothstep(.62,.88,rbN.y+(fine.r-.5)*.16);
       float high=rbFloorOf(at.xz),lowly=0.;
       if(flat_>.01){
-        float still=smoothstep(.40,.64,broad.b*.62+(1.-hollow_)*.42+mask.r*.30+(fine.b-.5)*.22+(1.-joint)*.35-(own-.5)*.24);${laid?`
+        float still=smoothstep(.36,.74,broad.b*.66+(1.-hollow_)*.30+mask.r*.30+(fine.b-.5)*.40+(grain.c.a-.5)*-.26+(1.-joint)*.22-(own-.5)*.07);${laid?`
         // How low this place lies among its neighbours, near and wide.
         float near_=0.,wide_=0.;for(int i=0;i<4;i++){vec2 o=i==0?vec2(1.,0.):i==1?vec2(-1.,0.):i==2?vec2(0.,1.):vec2(0.,-1.);
           near_+=clamp(rbFloorOf(at.xz+o*1.1)-high,-.8,.8)*.25;wide_+=clamp(rbFloorOf(at.xz+o.yx*3.1+o*.9)-high,-1.4,1.4)*.25;}
