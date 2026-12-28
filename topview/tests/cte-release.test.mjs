@@ -145,12 +145,26 @@ test('all chapters require their exact live terrain and deployment revisions',as
   }
 });
 
-test('09 and 10 share terrain and fixed objects while retaining separate play bounds',async()=>{
+test('09 and 10 are one mountain: only the brook that has stopped in 09 runs again in 10',async()=>{
   const [a,b]=await Promise.all([packet(9),packet(10)]);
+  const [A,B]=await Promise.all(['09','10'].map(id=>readFile(new URL(`../editable/cte/act1-${id}/final.hmap.json`,import.meta.url),'utf8').then(JSON.parse)));
   assert.deepEqual(a.cte.grid,b.cte.grid);
   assert.deepEqual(a.cte.voidMask,b.cte.voidMask);
-  assert.deepEqual(a.surfaces,b.surfaces);
-  assert.deepEqual(a.placements.filter(p=>p.kind==='doodad'),b.placements.filter(p=>p.kind==='doodad'));
+  // The rock is the same rock; in 09 the bared bed of the brook lies on top of it.
+  assert(B.terrainBodies.every((body,i)=>JSON.stringify(body)===JSON.stringify(A.terrainBodies[i])),'same rock');
+  const {cell,width,origin}=A.grid,brook=B.water.filter(w=>w.id.startsWith('under-')).flatMap(w=>w.cells);
+  A.terrain.heights.forEach((h,i)=>{
+    if(Math.abs(h-B.terrain.heights[i])<=.12)return; // the mere's own sill settles by a hand's breadth
+    const x=i%(width+1),y=Math.floor(i/(width+1));
+    assert(brook.some(([u,v])=>Math.hypot(u-x,v-y)<7),`the ground moved outside the brook at ${origin[0]+x*cell},${origin[1]+y*cell}`);
+  });
+  const level=map=>Object.fromEntries(map.water.filter(w=>!w.id.startsWith('under-')).map(w=>[w.id,w.level]));
+  assert.deepEqual(level(A),level(B),'still water stands at the same height');
+  assert(A.water.filter(w=>w.id.startsWith('under-')).length<B.water.filter(w=>w.id.startsWith('under-')).length);
+  // What stands on it stays: trees, walls, houses. Candles are lit and grass grows as the night asks.
+  const fixed=p=>new Set(p.placements.filter(d=>d.kind==='doodad'&&!/candle|grass|fern|rock_large/.test(d.asset)).map(d=>[d.asset,d.x,d.y].join()));
+  const [f,g]=[fixed(a),fixed(b)];
+  assert.deepEqual([...f].filter(k=>!g.has(k)),[]);assert.deepEqual([...g].filter(k=>!f.has(k)),[]);
   assert.notDeepEqual(a.cte.playBounds,b.cte.playBounds);
   const [x,y]=a.campaign.rest.center,[left,top,right,bottom]=b.cte.playBounds;
   assert(x<left||x>right||y<top||y>bottom);

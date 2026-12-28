@@ -23,7 +23,7 @@ const map=objects=>({objects,cell:1});
 test('incremental slots stay stable, compact cleanly and write only touched ranges',async()=>{
   const group=new THREE.Group(),terrain={};
   const props=worldPropBatches(group,describe);
-  const objects=map([row('a',2),row('b',5),row('c',8),row('d',26)]);
+  const objects=map([row('a',2),row('b',5),row('c',8),row('d',44)]);
   await props.setMap(objects,terrain);
   const [first,otherSector]=group.children;
   assert.deepEqual(first.userData.objectIds,['a','b','c']);

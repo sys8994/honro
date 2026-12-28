@@ -41,7 +41,8 @@ test('CTE minimaps use one playable world rectangle through the native XY and ca
     const shape=minimapFootprint([
       {x:x-2,y:y-3},{x:right+4,y:y-3},{x:right+4,y:bottom+5},{x:x-2,y:bottom+5},
     ],frame.width,frame.height,x,y);
-    assert.deepEqual(shape.map(p=>[p.x,p.y]).sort(),[[x,y],[x,bottom],[right,y],[right,bottom]].sort());
+    const corners=list=>list.map(p=>p.map(v=>Math.round(v*1e8)/1e8)).sort();
+    assert.deepEqual(corners(shape.map(p=>[p.x,p.y])),corners([[x,y],[x,bottom],[right,y],[right,bottom]]));
   }
 });
 

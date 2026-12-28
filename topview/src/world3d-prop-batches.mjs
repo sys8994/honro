@@ -8,8 +8,19 @@ const lodPixels=[120,45,16];
 const hysteresis=.12;
 export {propShadowLayer} from './world3d-shadow.mjs';
 
-const getSector=({x,z})=>Math.floor(x/sectorMeters)+':'+Math.floor(z/sectorMeters);
 const triangles=({geometry})=>(geometry.index?.count??geometry.attributes.position.count)/3;
+// Small light things (a wall piece, a tuft, a step) cost more as a draw of their own than as a few triangles
+// beyond the edge of the picture: they gather over a wider square. Heavy crowns and houses keep the close one.
+const lightTriangles=2600,lightMeters=36,sectorByTiers=new WeakMap();
+function sectorSize(tiers){
+  let size=sectorByTiers.get(tiers);
+  if(!size){
+    size=tiers[0].reduce((n,{model})=>n+triangles(model),0)<=lightTriangles?lightMeters:sectorMeters;
+    sectorByTiers.set(tiers,size);
+  }
+  return size;
+}
+const getSector=({x,z},tiers)=>{const m=sectorSize(tiers);return m+':'+Math.floor(x/m)+':'+Math.floor(z/m);};
 const skipRaycast=()=>{};
 const unitSphere=new THREE.Sphere(new THREE.Vector3(),1);
 const coverPart=name=>/^Front|roof|thatch|eaves/i.test(name);
@@ -478,7 +489,7 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     rotation.setFromAxisAngle(up,transform.yaw);
     if(transform.slope)rotation.premultiply(slopeRotation.setFromUnitVectors(up,transform.slope));
     const pose=transform.matrix??new THREE.Matrix4().compose(transform.at,rotation,scale.fromArray(transform.scale));
-    const sector=sectorAt(ghost?'preview':getSector(transform.at));
+    const sector=sectorAt(ghost?'preview':getSector(transform.at,tiers));
     if(old&&old.sector!==sector){
       for(const batch of [...old.visual,...old.casters])removeSlot(batch,id);
       old.sector.objects.delete(old);

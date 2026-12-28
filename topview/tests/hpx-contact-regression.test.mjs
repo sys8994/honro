@@ -356,9 +356,9 @@ test('releasing on the authored 01 grass seam resumes braking at actual recontac
       bodies.orderMotion(u,ground.normal.x,ground.normal.y,1/30,undefined,1);
       bodies.advance(1/30);
       if(u.hpx.ground)continue;
-      // A seam, not a ledge: the bank goes on just below the sole.
-      const p=u.hpx.position,on=world.collision.support(p.x+ground.normal.x*.3,p.y+ground.normal.y*.3,Infinity,f=>f.landable);
-      if(on?.material==='grass'&&on.normal.z>.86&&p.z-on.z<.3)break seek;
+      // A seam, not a ledge or a steeper face: the same bank goes on under the sole and just ahead of it.
+      const p=u.hpx.position,below=d=>world.collision.support(p.x+ground.normal.x*d,p.y+ground.normal.y*d,Infinity,f=>f.landable);
+      if([0,.1,.3].every(d=>below(d)?.material==='grass'&&below(d).normal.z>.86&&p.z-below(d).z<.3))break seek;
       break;
     }
   }
