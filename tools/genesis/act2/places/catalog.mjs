@@ -12,6 +12,7 @@ import {brashHulls,fall as iceFall,fieldHulls,floeHulls,heapHulls,hullOf as iceH
 import {pineLog} from './act2-03.mjs';
 import {scaffold as flowScaffold,wedge as wedgeBlock,cut as cutFace,steps as cutSteps} from './act2-07.mjs';
 import {niches as nicheCliff,stage as carverStage} from './act2-06.mjs';
+import {falls as rootFalls,floor as innFloor,spineOf as rootSpine} from './act2-10.mjs';
 import {rib as vault} from './under.mjs';
 import {shut,span,spans,stair as sunkStair} from './act3-05.mjs';
 import {hallHulls} from './town.mjs';
@@ -342,6 +343,11 @@ rows['act2-cut-offcuts']=['버린 돌토막','cut-offcuts',[3,2.6,1.1],'rock',[r
 
 // 13장 · act2-03.mjs.
 {const {half:L,top:T}=pineLog;rows['act2-fallen-pine']=['산과 함께 내려앉은 소나무','fallen-pine',[13.8,4.2,3.2],'wood',[boxHull(-L-.95,-L+.1,-1.25,1.25,-.1,2.1,{top:[.15,.5]}),boxHull(-L,L-.2,-.5,.5,-.1,T,{top:[0,.02]})],{support:true,search:'쓰러진 소나무 통나무 뿌리 함몰지'}];}
+
+// 20장 · act2-10.mjs. The roots stop a body where they are thick; the floor of the inn is a step up.
+rows['act2-root-fall']=['바닥까지 내려온 뿌리','root-fall',[9,6.8,5.6],'wood',rootFalls.flatMap(f=>{const p=rootSpine(f);return [limb(p.slice(1,5).map(([x,y,z,r])=>[x,y,z,r*.9]),6)];}),{search:'나무뿌리 뿌리 천장 동굴'}];
+rows['act2-root-run']=['땅 위로 뻗은 뿌리','root-run',[8,5.6,.5],'wood',null,{search:'나무뿌리 뿌리 고목'}];
+{const {half:[X,Z],tall:T}=innFloor;rows['act2-inn-floor']=['주막 기단','inn-floor',[2*X+.4,2*Z+.4,2.2],'stone',[boxHull(-X-.2,X-.6,Z-.25,Z+.22,-.2,T-.04),boxHull(-X-.22,-X+.25,-Z,Z,-.2,T-.04),boxHull(X-.22,X+.22,-Z,Z*.4,-.2,T-.04),boxHull(-X,X,-Z-.22,-Z+.25,-.2,T-.04),boxHull(-X+.45,-1.9,-Z+.3,-Z+.75,T,T+1.5,{top:[.1,.03]}),boxHull(-X+.4,-X+.85,-Z+.7,-.6,T,T+1.2,{top:[.03,.1]})],{support:true,search:'주막 기단 섬돌 집터 주춧돌'}];}
 
 // 25장 · act3-05.mjs.
 {const {half:W,rise:h,n,run}=sunkStair,H=h*n,z=run/2;rows['act3-sunk-stair']=['물에 잠긴 돌계단','sunk-stair',[6.8,run,H],'stone',[clean([[[-W-.05,-.7,-z],[W+.05,-.7,-z],[W+.05,-.7,z],[-W-.05,-.7,z]],[[-W-.05,H,-z],[W+.05,H,-z],[W+.05,.02,z],[-W-.05,.02,z]]]),boxHull(-W-.5,W+.5,-z-.66,-z,H-.6,H)],{...yes,search:'계단 돌계단 물 잠긴 선창'}];}

@@ -5,15 +5,17 @@ import {THREE} from '../../../characters/world-api.mjs';
 // changes nothing but its colour.
 //   sinter=createSinter(ctx,{runs:[[[x,y,r],…],…],level}); then sinter(ctx) once a frame until it answers true
 // runs: lines of water, r metres to each side. level: a still water whose shore carries the line.
+// soft: metres over which the skin thins out at the edge of a run, breaking up in runnels down steep rock and turning to
+// wet ochre before it stops. Left out: an even, narrow edge.
 // It is drawn on the triangles of the ground itself, so it can neither float over them nor sink in.
 const sm=(v,p,q)=>{const t=Math.max(0,Math.min(1,(v-p)/(q-p)));return t*t*(3-2*t);};
-export function createSinter(ctx,{runs=[],level,shore=.62,keep=()=>1}){
+export function createSinter(ctx,{runs=[],level,shore=.62,keep=()=>1,soft=0}){
   const box=[1e9,1e9,-1e9,-1e9];for(const [x,y,r] of runs.flat()){box[0]=Math.min(box[0],x-r-2);box[1]=Math.min(box[1],y-r-2);box[2]=Math.max(box[2],x+r+2);box[3]=Math.max(box[3],y+r+2);}
   const off=(x,y)=>{let d=9;for(const line of runs)for(let i=0;i<line.length;i++){const p=line[i],q=line[Math.min(i+1,line.length-1)],u=q[0]-p[0],v=q[1]-p[1],t=Math.max(0,Math.min(1,((x-p[0])*u+(y-p[1])*v)/(u*u+v*v||1)));d=Math.min(d,Math.hypot(x-p[0]-u*t,y-p[1]-v*t)-p[2]-(q[2]-p[2])*t);}return d;};
   const skinAt=(x,z,y)=>{if(x<box[0]||y<box[1]||x>box[2]||y>box[3])return 0;
-    const wave=Math.sin(x*1.1+Math.sin(y*.9)*1.4)*.35+Math.sin(y*1.7+x*.4)*.25,run=1-sm(off(x,y)+wave,-.6,1.1),line=level===undefined?0:shore*Math.exp(-(((z-level-.03)/.06)**2))*(.75+wave*.5);
+    const wave=Math.sin(x*1.1+Math.sin(y*.9)*1.4)*.35+Math.sin(y*1.7+x*.4)*.25,run=1-sm(off(x,y)+wave,-.6-soft*.5,1.1+soft*.5),line=level===undefined?0:shore*Math.exp(-(((z-level-.03)/.06)**2))*(.75+wave*.5);
     return Math.max(run,Math.min(1,line))*keep(x,y);};
-  const m=material(ctx),v=new THREE.Vector3(),group=new THREE.Group();group.name='sinter';let done=false;
+  const m=material(ctx,soft>0),v=new THREE.Vector3(),group=new THREE.Group();group.name='sinter';let done=false;
   return ()=>{
     if(done)return true;const found=[];let root=ctx.group;while(root.parent)root=root.parent;
     root.traverse(o=>{if(o.isMesh&&o.material===ctx.stone?.shared&&o.geometry?.attributes.position)found.push(o);});if(!found.length)return false;
@@ -29,9 +31,9 @@ export function createSinter(ctx,{runs=[],level,shore=.62,keep=()=>1}){
     ctx.group.add(group);return done=true;
   };
 }
-function material(ctx){
+function material(ctx,soft){
   const m=ctx.own(new THREE.MeshStandardMaterial({color:0xffffff,roughness:.42,metalness:0,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
-  m.customProgramCacheKey=()=>'rebirth-sinter';
+  m.customProgramCacheKey=()=>'rebirth-sinter'+(soft?'-soft':'');
   m.onBeforeCompile=s=>{
     s.vertexShader='attribute float skin;varying float vSkin;varying vec3 vSinter;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSkin=skin;vSinter=(modelMatrix*vec4(position,1.)).xyz;');
     s.fragmentShader=`varying float vSkin;varying vec3 vSinter;
@@ -43,7 +45,10 @@ function material(ctx){
       float w=(slow*1.9+mid*.9+vSinter.y*.9)*2.6,l=abs(fract(w)-.5)*2.,wide=fwidth(w)*1.5,rim=(1.-smoothstep(.05,.22+wide,l))*(1.-smoothstep(.4,1.1,wide))*smoothstep(.34,.62,snN(q*1.1+31.));
       vec3 floor_=mix(vec3(.150,.108,.064),vec3(.335,.285,.205),clamp(slow*.55+mid*.45+(fine-.5)*.3,0.,1.)),pale=vec3(.50,.45,.35);
       vec3 stone=mix(floor_,pale,clamp(rim*.20+(1.-smoothstep(.70,.97,up))*.55,0.,1.));stone*=.74+.30*fine+.16*snN(q*23.);
-      diffuseColor.rgb=stone;diffuseColor.a=smoothstep(.12,.72,vSkin+(mid-.5)*.42+(fine-.5)*.16)*.94;`);
+      diffuseColor.rgb=stone;diffuseColor.a=smoothstep(.12,.72,vSkin+(mid-.5)*.42+(fine-.5)*.16)*.94;${soft?`
+      // Down a wall it runs in strings, over a floor it lies in tongues.
+      float runs=snN(vec2((q.x+q.y*.6)*3.1,vSinter.y*.35+q.x*.2))*.6+snN(vec2((q.x-q.y*.5)*7.3,vSinter.y*.6))*.4,cover=vSkin+(mix(slow*.55+mid*.45,runs,1.-smoothstep(.45,.85,up))-.5)*1.05+(fine-.5)*.14;
+      float white=smoothstep(.52,.86,cover);diffuseColor.rgb=mix(vec3(.105,.062,.030)*(.7+.6*fine),stone,white);diffuseColor.a=smoothstep(.22,.62,cover)*mix(.62,.95,white);`:''}`);
   };
   return m;
 }

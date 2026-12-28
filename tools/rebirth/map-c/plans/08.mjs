@@ -94,17 +94,21 @@ const BROW={at:[11.4,41.4],r:[4.6,6.8],yaw:14,rise:2.2,sheets:2,lift:1.1,flat:.8
 const ROAD={at:[83.6,76.0],r:[5.8,3.2],yaw:-8,rise:1.0,sheets:2,lift:1.0,flat:.7,cracks:.5,seed:27,keep:.5};
 // The lee face over the turned posts, west to east: [x, where its foot stands, height of its lip, how far back it leans, how much of a step it has].
 const FACE=[[34,13.6,9.6,6.4,0],[42.4,13.8,9.8,5.4,0],[45.4,14.4,9.6,3.0,.2],[48.2,12.4,10.6,3.4,.8],[51.2,11.9,11.6,3.6,1],[53.2,13.4,10.8,2.4,.6],[54.6,16.2,9.2,1.2,0],[58.2,17.1,10.3,.8,0],[60.8,16.4,9.6,1.0,0],[62.6,14.6,10.2,1.6,.4],[64.8,12.8,9.8,3.4,.9],[68.0,12.2,11.7,3.4,.7],[70.2,13.6,9.2,2.6,1],[73,13.6,9.6,4.6,0],[81,13.2,9.6,6.2,0]];
+// And once more inside the fork where one sets out.
+const FORK={at:[99.4,69.4],r:[4.6,2.9],yaw:-14,rise:.55,sheets:1,lift:1.0,flat:.7,cracks:.4,seed:31,keep:.5};
 const facing=x=>{let i=1;while(i<FACE.length-1&&FACE[i][0]<x)i++;const a=FACE[i-1],b=FACE[i],t=smooth(x,a[0],b[0]);return a.map((v,k)=>lerp(v,b[k],t));};
 // Blocks from the west head down into the hollow: [x, y, half width].
 const BLOCKS=[[11.6,15.0,2.2],[16.4,15.2,1.9],[21.4,13.2,3.2],[27,11.2,3.9],[33,10.8,2.9],[38.6,9.6,1.7]];
 const SILVER=[[106.4,31.4],[106.0,25.0],[107.6,20.4],[112.6,15.4],[118.6,14.6],[120,24],[119.6,34],[114.4,33.4],[110.6,32.4]];
 const MARSH={at:[11.6,80.6],r:[6.2,3.5],level:1.1};
+// The lowest of the old road: water stands under the south stone and does not leave.
+const SINK={at:[67.6,81.4],r:[7.4,2.0],level:1.42};
 const at0=(x,y)=>Math.max(...GRAVES.filter(g=>Math.hypot(x-g[0],y-g[1])<6).map(g=>g[1]+g[2]+1.6));
 const QUIET=new Set(['gap','blocks','rim','ledge','window','dome','silver','brow','gully','shore','link','shrine']);
 
 export default function(){
   const land=createLand({grid,seed:808}),sown=(x,y)=>Math.max(...FIELDS.map(p=>within(p,x,y)));
-  const backs=[DOME,KNOB,BROW,ROAD].map(dome),bare=(x,y)=>Math.max(...backs.map(f=>f.bare(x,y)));
+  const backs=[DOME,KNOB,BROW,ROAD,FORK].map(dome),bare=(x,y)=>Math.max(...backs.map(f=>f.bare(x,y)));
   const blocks=curve(BLOCKS,.8),stony=(x,y)=>{const q=nearest(blocks,x,y);return smooth(q.row[2]+(fbm(x*.3,y*.3,2,31)-.5)*2.4-q.d,-.4,1);};
   const mass=[
     ...CREST.map(r=>r.slice(0,3)),
@@ -176,7 +180,7 @@ export default function(){
   land.set((x,y,z)=>{const d=POND.r+(fbm(x*.24,y*.24,3,85)-.5)*3-Math.hypot(x-POND.at[0],(y-POND.at[1])*.86);return d<=-2.6?z:Math.min(z,lerp(z,-.35,smooth(clamp((d+2.6)/4.0),0,1)));});
   for(const [name,line] of Object.entries(ways))land.way(line,{name,quiet:QUIET.has(name)});
   // Granite comes up through it, water has cut what is soft, and the steep parts have opened along their joints.
-  for(const o of [DOME,KNOB,BROW,ROAD]){const f=dome(o);land.set((x,y,z)=>f(x,y,z,{way:land.at(x,y,land.trail)}));}
+  for(const o of [DOME,KNOB,BROW,ROAD,FORK]){const f=dome(o);land.set((x,y,z)=>f(x,y,z,{way:land.at(x,y,land.trail)}));}
   erode(land.z,land,{seed:8,deep:3.2,force:1.0,spread:1.0,least:5,steps:30,keep:(k,x,y)=>{
     const crest=nearest(CREST,x,y).d,fields=Math.max(sown(x,y),within(YARD,x,y));
     return smooth(land.trail[k],.8,4.6)*smooth(crest,2.6,6)*smooth(-fields,0,3.5)*(1-smooth(bare(x,y),.1,.6))*smooth(-within(HOLLOW,x,y),-1,2.5)*(y>74?.4:1)*smooth(Math.hypot(x-POND.at[0],y-POND.at[1]),POND.r,POND.r+4);}});
@@ -220,12 +224,14 @@ export default function(){
       const back=arm&&y<y0+.6?.95*(1-smooth(Math.abs(d-arm),.35,1.25))*smooth(y0+.6-y,0,1.6):0;return z+hold*Math.max(back,tall*(1-smooth(d,.1,r+.75)));});}
   land.set((x,y,z)=>{const d=1-Math.hypot((x-MARSH.at[0])/MARSH.r[0],(y-MARSH.at[1])/MARSH.r[1])+(fbm(x*.24,y*.24,3,87)-.5)*.5;return d<=-.35?z:Math.min(z,lerp(z,MARSH.level-.8,smooth(d,-.35,.35)*smooth(land.at(x,y,land.trail),1.1,2.6)));});
   land.set((x,y,z)=>{const d=Math.hypot((x-45.6)/1.3,y-13.2);return d>2.6?z:Math.min(z,lerp(3.9,z,smooth(d,.8,2.2)));});
+  land.set((x,y,z)=>{const d=1-Math.hypot((x-SINK.at[0])/SINK.r[0],(y-SINK.at[1])/SINK.r[1])+(fbm(x*.3,y*.3,3,89)-.5)*.5;return d<=-.3?z:Math.min(z,lerp(z,SINK.level-.75,smooth(d,-.3,.3)*smooth(land.at(x,y,land.trail),1.0,1.9)));});
   land.shelf(PINE[0],PINE[1],1.7);
   for(const [x,y,q] of [[24.2,3.2,2.7],[40.6,76.0,2.9],[54,77.8,3.3],[94.6,76.8,.8],[28.4,76.2,1.4],[10.6,14.9,.8],[58.4,43.2,1.1],[55.9,43.2,.8],[60.9,43.2,.8],[58,52.5,1],[96.4,61,2.6],[8.6,4.6,2.1],[115.8,84.8,2.0],[113.8,81,2.9],[111.6,79.6,.8],[33.6,75.4,3.0],[59.6,19.4,.7],[99.6,11,.8]])land.shelf(x,y,q);
   land.ease();
   land.pond({id:'black-pond',level:POND.level,at:POND.at,flow:[0,0],reach:22});
   land.pond({id:'marsh',level:MARSH.level,at:MARSH.at,flow:[0,0],reach:9});
   land.pond({id:'cold-water',level:4.42,at:[45.6,13.2],flow:[0,0],reach:4});
+  land.pond({id:'sunk-water',level:SINK.level,at:SINK.at,flow:[0,0],reach:9});
   land.settle();
   const seat=(x,y,r=.5,most=18)=>{
     for(let d=0;d<4;d+=.2)for(let k=0;k<(d?12:1);k++){
@@ -263,8 +269,8 @@ export default function(){
     // Two stacks that were one rock, and the block that came down between them and stuck.
     ...corestones('stone-gate',h,{rows:tor([
       [42.7,22.2,1.95,10.0,13.9,{long:1.2,yaw:6}],[42.4,22.0,1.75,13.75,16.1,{long:1.3,yaw:-8}],[41.6,21.8,1.35,15.95,17.9,{long:1.15,yaw:24,tip:-.05}],[41.4,21.9,.8,17.75,18.6,{long:1.5,yaw:-15}],
-      [50.0,22.1,1.15,10.4,13.3,{long:1.0,yaw:12}],[49.8,22.0,1.05,13.2,14.9,{long:1.05,yaw:-14,tip:.06}],[49.5,21.9,.95,14.8,16.0,{long:1.1,yaw:20,tip:.08}],
-      [46.7,22.1,1.05,15.75,17.25,{long:3.1,yaw:-3,tip:-.02}]])}),
+      [50.2,22.1,1.35,10.4,13.2,{long:1.05,yaw:12}],[49.9,22.0,1.25,13.0,14.7,{long:1.05,yaw:-14,tip:.06}],[49.7,21.9,1.0,14.5,15.8,{long:1.25,yaw:24}],
+      [46.0,22.1,1.4,15.55,17.6,{long:2.4,yaw:-4,tip:.05}],[44.9,22.0,.95,17.35,18.3,{long:1.6,yaw:16,tip:-.05}]])}),
     shelter('noon-brow',h,{line:[[103.6,39.8],[107.0,39.4],[110.2,39.7]],out:3.3,back:1.0,clear:3.2,rise:1.0,thick:1.7,floor:()=>8.7}),
     // What frames the hollow: on the west a stair of blocks, on the east one rock split from top to foot.
     ...corestones('hollow-heads',h,{rows:tor([
@@ -279,6 +285,8 @@ export default function(){
       [66.6,13.8,1.3,4.0,8.8,{long:1.2,yaw:16}],[69.2,13.9,1.35,4.0,7.4,{long:1.3,yaw:-10}],[68.6,14.8,1.35,7.2,11.0,{long:1.4,yaw:6,tip:-.06}],[70.9,12.4,.7,4.0,6.6,{long:1.4,yaw:40,tip:.4}],
       // Where the lower bank breaks into the road.
       [85.2,75.2,1.35,2.6,6.0,{long:1.35,yaw:-16}],[82.4,75.6,1.5,2.8,5.3,{long:1.45,yaw:8}],[82.0,75.7,.9,5.1,6.1,{long:1.5,yaw:-20}],[79.4,75.4,.95,2.8,4.5,{long:1.4,yaw:24}],
+      // Inside the fork: one great stone, half sunk, with its cap slipped and its children round it.
+      [99.5,70.1,2.05,2.6,6.1,{long:1.4,yaw:-22}],[98.8,69.8,1.35,5.9,7.2,{long:1.4,yaw:10,tip:.09}],[102.1,70.9,.7,3.4,4.9,{long:1.4,yaw:42,tip:.2}],[96.4,71.6,.95,2.8,4.7,{long:1.35,yaw:20}],
       // Wedged over the squeeze.
       [87.4,20.9,1.0,12.4,14.8,{long:1.1,yaw:30}],[87.6,18.7,.95,14.7,16.0,{long:2.7,yaw:78,tip:.03}]])}),
     ...corestones('crest-stones',h,{clear,rows:[
@@ -299,8 +307,10 @@ export default function(){
       ...pile([11.4,42.2,1.5,{tall:.8}],[11.4,42.3,1.25,{tall:.7,long:1.4,yaw:60}]),[9.6,38.2,1.2],[12.6,37.2,1.7,{split:.3,yaw:20}],[2.6,41.0,1.4],[9.2,34.4,1.1],[4.2,36.4,.7],[9.6,30.4,1.3,{long:1.5}],[4.2,29.0,1.6],
       // What came down on the south side and was ploughed round.
       [107.2,45.8,1.0],[116.2,40.2,1.5,{tall:.9}],[118.6,47.8,1.4],[118.9,55.0,1.1,{long:1.5}],[113.8,53.0,.8],[79.6,85.6,1.5,{tall:.9}],[92.0,78.4,1.3,{split:.3}],[84.6,78.9,.9,{long:1.4}],[80.0,79.4,.7],[64.2,75.9,1.05,{tall:.9,yaw:20}],[68.2,75.6,.7],[69.4,64.0,.45],[69.9,65.2,.35],[68.6,65.0,.55],[70.4,66.2,.4],
-      // Inside the fork: one great stone, half sunk, and its children.
-      [100.6,69.0,2.2,{tall:.72,long:1.35,yaw:-24}],[98.0,70.6,.8,{long:1.4}],[102.9,70.8,.6],[99.2,66.6,.7,{tall:.6}],[5.6,.2,1.6,{tall:1.1,split:.4,yaw:20}],[7.9,48.0,.9,{long:1.4}],[8.6,49.6,.6],[44.6,83.6,1.2],[25.6,81.8,1.0,{long:1.5}],[14.4,69.6,.6],[106.6,79.2,1.3,{tall:.9}],[105.0,80.6,.8],[92.4,48.4,1.2],[94.8,51.0,.7],[18.4,53.8,1.0],[20.2,50.6,.7],[19.6,37.0,1.2,{long:1.5}],[84.8,24.0,.9],[18.0,3.8,.9],[30.6,4.2,1.1],[62.6,79.4,.9],[36.6,83.8,1.3,{long:1.5}],[21.6,74.6,.9]]}),
+      [98.2,66.9,.6],
+      // What is left of the kerb of the old road.
+      ...[[70.8,85.6,.5],[72.3,85.4,.38],[74.9,84.6,.55],[76.2,84.8,.4],[77.4,84.5,.45],[80.7,84.5,.36],[82.2,84.6,.6],[83.6,84.4,.42],[86.6,83.5,.5],[87.9,83.2,.4],[60.2,84.3,.5],[61.6,84.9,.42]].map(([x,y,r],i)=>[x,y,r,{long:1.5,tall:.6,yaw:i%3*9-12}]),
+      [5.6,.2,1.6,{tall:1.1,split:.4,yaw:20}],[7.9,48.0,.9,{long:1.4}],[8.6,49.6,.6],[44.6,83.6,1.2],[25.6,81.8,1.0,{long:1.5}],[14.4,69.6,.6],[106.6,79.2,1.3,{tall:.9}],[105.0,80.6,.8],[92.4,48.4,1.2],[94.8,51.0,.7],[18.4,53.8,1.0],[20.2,50.6,.7],[19.6,37.0,1.2,{long:1.5}],[84.8,24.0,.9],[18.0,3.8,.9],[30.6,4.2,1.1],[62.6,79.4,.9],[36.6,83.8,1.3,{long:1.5}],[21.6,74.6,.9]]}),
     ...corestones('blocks',h,{box:[8,5,43,20],where:(x,y)=>stony(x,y)*(x<24?1:.9),count:340,size:[.38,1.5],pile:.6,apart:.62,clear:(x,y,r)=>clear(x,y,r,1.15),seed:808}),
   ].map(b=>({...b,fixed:true}));
   const bodies=()=>[...stones(),far('summit-a',22,-58,10,12,11,36,25,4,.24,380757283),far('summit-b',88,-62,12,13,11,40,-24,4,-.15,397534902),far('summit-c',128,-50,14,11.5,9.5,38,37,4,-.15,414312521)];

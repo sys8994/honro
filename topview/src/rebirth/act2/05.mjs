@@ -20,12 +20,14 @@ let sea,veils,held,cascade,petals,fallen,rising=[];
 // Where the water climbs: from the lake up beside the rock way, from the lake over the pipe, out of the sump along
 // its own tube, up the shell tube to the hole in the roof, and out of the shut channel.
 const runnels=[
-  [[28.8,114.6,1],[24.8,115.6,1],[20.4,114.2,.9],[15.2,110.6,.8],[14.6,105.4,.75],[16.6,100.2,.7],[21.4,96.6,.6]],
+  [[25.6,117.4,.6],[24.4,115.6,.55],[20.4,114.2,.65],[15.2,110.6,.8],[14.6,105.4,.75],[16.6,100.2,.7],[21.4,96.6,.6]],
   [[61.6,105,1.1],[60,100.4,.9],[56.6,96,.8],[55.4,92.6,.8],[53.4,88.4,.7],[53.6,84.8,.7]],
   [[51,131.6,1],[55.4,132.6,.9],[61.6,132.2,.8],[67.6,131.2,.7],[73.4,130,.6],[75.8,127.6,.5]],
   [[36.4,89.6,.6],[37.8,86,.7],[42,83.6,.8],[48.4,81.4,.9],[54,81.2,1.1]],
-  [[92.8,103.2,1.1],[92.6,101.2,.9],[91,98.6,.8],[88.4,94.6,.6],[87,90,.6],[87.4,85,.55],[87.2,79,.5],[86.6,72,.4],[86.4,66,.25]]];
-const levels=[[1.9,1],[3.3,.8],[4.9,1],[7,1.7],[7.35,.6],[9.1,.8],[11.6,1.1]];
+  [[66.8,112.8,.9],[67.8,115.8,.8],[69.6,118.2,.75],[72.2,121,.7],[74,123.6,.6],[75.2,125.6,.5],[76,127.2,.4]],
+  [[65,102.4,.8],[65.6,100.4,.8],[66.4,96.6,.75],[67,92.6,.75],[67.2,88.6,.7],[67.8,84.8,.7],[67.8,83.3,.7]],
+  [[93,98,1.1],[91.8,96.8,1],[89.8,94.4,.9],[88,92,.9],[87.2,88.6,.75],[87.2,84,.65],[87.2,79,.55],[86.6,72,.4],[86.4,66,.25]]];
+const levels=[[1.9,.8],[3.3,.6],[4.9,.7],[7,1],[9.1,.6],[11.6,.8]];
 const falls=[{a:[42.4,26.9],b:[45.2,26.8],z:[12.2,15.36]},{a:[42.8,21.6],b:[45.4,21.5],z:[15.1,19.04]},{a:[42.5,16.2],b:[45.9,16.2],z:[18.8,41]},{a:[56.2,17.6],b:[57.8,17.7],z:[-8,30]}];
 // A level sheet carrying what the pool shader reads: depth, no current, no edge.
 function stillWater(w,h,depth){
@@ -36,8 +38,8 @@ function stillWater(w,h,depth){
 export default {
   profile:'act2-05',
   palette:[{...cavern,
-    exposure:2.05,sun:c(.66,.87,.88),strength:3.3,direction:polar(-38,56),skySun:polar(-38,56),
-    sky:c(.24,.46,.51),ground:c(.13,.17,.165),fill:.70,environment:1.05,
+    exposure:2.05,sun:c(.90,.90,.78),strength:5.6,direction:polar(152,37),skySun:polar(152,37),
+    sky:c(.24,.46,.51),ground:c(.13,.17,.165),fill:.40,environment:.62,
     middle:c(.010,.024,.027),rim:c(.022,.062,.066),glow:c(.12,.30,.31),ember:c(.026,.030,.022),earth:c(.012,.034,.035),
     fogColor:c(.012,.040,.043),fogGlow:c(.040,.085,.080),hollow:[-1,4,.02,2],
     shadowsTint:c(-.007,.006,.009),outline:c(1.2,2.0,2.0)},
@@ -47,7 +49,7 @@ export default {
     const near=ctx.near(eye,[at.x,at.y,terrace.radius,terrace.soft]);
     return ctx.anchor('passage')?Math.min(near,ctx.between(eye,'passage',terrace.at)*2):near;
   },
-  traits:{underground:true,laid:true,rock:{from:'wet',pale:[.385,.370,.315],deep:[.050,.066,.068],silt:[.165,.158,.122],bed:[1.7,0,0,.20],joint:[.05,5.6],streak:.7,sheen:.72},damp:[1.7,1.6],water:{day:{at:garden.at,radius:27,soft:5}},day:{at:terrace.at,radius:39,soft:6,rock:'granite',pale:[.470,.440,.388],deep:[.215,.208,.196],silt:[.450,.392,.300],turf:[.050,.098,.022]},flora:true,cover:true,spring:garden},
+  traits:{underground:true,laid:true,rock:{from:'wet',pale:[.440,.415,.345],deep:[.050,.066,.068],silt:[.165,.158,.122],bed:[1.7,0,0,.20],joint:[.035,5.6],streak:.28,mass:.42,sheen:.62},damp:[2.9,1],water:{day:{at:garden.at,radius:27,soft:5}},day:{at:terrace.at,radius:39,soft:6,rock:'granite',pale:[.470,.440,.388],deep:[.215,.208,.196],silt:[.450,.392,.300],turf:[.050,.098,.022]},flora:true,cover:true,spring:garden},
   dress(ctx){sea=createCloudSea(ctx,{at:terrace.at,facing:180,drop:9.5,amount:({mood})=>(mood-.02)/.2});
     spring.rbSpring.value.set(...garden.at,garden.radius,1/3);
     // From the upper spring into the pond, and out of the pond into nothing.
@@ -60,7 +62,7 @@ export default {
     held.name='held water';held.castShadow=false;held.position.set(94,1.66,103);
     veils=createVeils(ctx,{amount:c=>1-c.follow('falls',c.flag('drained'),4)});
     const amount=c=>1-c.follow('climb',c.flag('drained'),7);
-    rising=[createRunnels(ctx,{lines:runnels,amount}),createBeads(ctx,{amount,spots:[[46,112.6,8,-.15,9,90],[35,107,3,-.1,9,40],[46.4,132.6,3.4,-.2,3.6,30],[54.6,81.6,1.5,10.3,12,70],[92,107,5,1.7,6,36]]})];
+    rising=[createRunnels(ctx,{lines:runnels,amount}),createBeads(ctx,{amount,spots:[[46,112.6,8,-.15,9,90],[35,107,3,-.1,9,40],[46.4,132.6,3.4,-.2,3.6,30],[54.6,81.6,1.5,10.3,12,70],[92,107,5,1.7,6,36],[25.4,117.2,1.2,1.15,3.4,26],[68.6,112,1.8,-.15,6,26],[68,83,1.3,8.93,3,20]]})];
     ctx.light({at:[54.6,81.4,14.4],color:0xcfe6f2,intensity:46,reach:11,flicker:0,halo:0});
     createTidelines(ctx,{box:[9,74,103,135],levels});},
   update(ctx){globalThis.HonroAct2Open=ctx.mood;sea?.update();veils?.update();cascade&&(cascade.group.visible=ctx.mood>.02);petals?.update();fallen?.update();for(const r of rising)r.update();const low=ctx.follow('held',ctx.flag('drained'),6);held.position.set(94,1.66-1.9*low,103);held.visible=low<.995;},

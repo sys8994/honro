@@ -27,7 +27,7 @@
   "weight": {
    "xy": [65.5, 30.7],
    "surfaceId": "ground",
-   "heightRange": [-0.43, 0.37]
+   "heightRange": [-0.45, 0.35]
   },
   "weight-foot": {
    "xy": [65.6, 33.6],
@@ -37,47 +37,47 @@
   "lift-top": {
    "xy": [33.2, 41.2],
    "surfaceId": "ground",
-   "heightRange": [12.59, 13.39]
+   "heightRange": [12.58, 13.38]
   },
   "lift-bottom": {
    "xy": [29.4, 52],
    "surfaceId": "ground",
-   "heightRange": [-0.01, 0.79]
+   "heightRange": [0, 0.8]
   },
   "mason-seat": {
    "xy": [43, 59.6],
    "surfaceId": "ground",
-   "heightRange": [-0.02, 0.78]
+   "heightRange": [-0.01, 0.79]
   },
   "mason-gate": {
    "xy": [56.4, 36.4],
    "surfaceId": "ground",
-   "heightRange": [-0.39, 0.41]
+   "heightRange": [-0.37, 0.43]
   },
   "trace-groove": {
    "xy": [53.6, 34.6],
    "surfaceId": "ground",
-   "heightRange": [-0.38, 0.42]
+   "heightRange": [-0.39, 0.41]
   },
   "trace-lunch": {
    "xy": [22.6, 43.4],
    "surfaceId": "ground",
-   "heightRange": [12.62, 13.42]
+   "heightRange": [12.6, 13.4]
   },
   "trace-tally": {
    "xy": [84, 46],
    "surfaceId": "ground",
-   "heightRange": [10.21, 11.01]
+   "heightRange": [10.2, 11]
   },
   "leaf": {
    "xy": [86.2, 84.6],
    "surfaceId": "ground",
-   "heightRange": [1.96, 2.76]
+   "heightRange": [1.97, 2.77]
   },
   "trace-wood": {
    "xy": [54.8, 64.8],
    "surfaceId": "ground",
-   "heightRange": [6, 6.8]
+   "heightRange": [6.01, 6.81]
   },
   "trace-window": {
    "xy": [48.2, 34.6],
@@ -85,19 +85,19 @@
    "heightRange": [7.4, 8.2]
   },
   "trace-rope": {
-   "xy": [49.4, 88.6],
+   "xy": [49.4, 89.8],
    "surfaceId": "ground",
-   "heightRange": [10.2, 11]
+   "heightRange": [10.15, 10.95]
   },
   "trace-sink": {
    "xy": [35.6, 69.6],
    "surfaceId": "ground",
-   "heightRange": [-0.23, 0.57]
+   "heightRange": [-0.22, 0.58]
   },
   "skylight": {
    "xy": [54.6, 63],
    "surfaceId": "ground",
-   "heightRange": [6.15, 6.95]
+   "heightRange": [6.11, 6.91]
   },
   "skylight-2": {
    "xy": [92.6, 33],
@@ -107,12 +107,12 @@
   "skylight-3": {
    "xy": [87, 84.4],
    "surfaceId": "ground",
-   "heightRange": [1.97, 2.77]
+   "heightRange": [1.98, 2.78]
   },
   "skylight-4": {
    "xy": [21, 82.6],
    "surfaceId": "ground",
-   "heightRange": [16.87, 17.67]
+   "heightRange": [16.86, 17.66]
   }
  },
  "placements": {
@@ -126,7 +126,7 @@
    "site": {
     "xy": [29.6, 49.6],
     "surfaceId": "ground",
-    "heightRange": [-0.02, 0.78]
+    "heightRange": [-0.01, 0.79]
    }
   },
   "rope-spirit": {
@@ -159,7 +159,7 @@
    "site": {
     "xy": [46, 54],
     "surfaceId": "ground",
-    "heightRange": [-0.38, 0.42]
+    "heightRange": [-0.4, 0.4]
    }
   },
   "wall-bat-b": {
@@ -170,7 +170,7 @@
    "site": {
     "xy": [44, 57.4],
     "surfaceId": "ground",
-    "heightRange": [-0.13, 0.67]
+    "heightRange": [-0.12, 0.68]
    }
   },
   "ledge-picks": {
@@ -190,9 +190,9 @@
    "role": "A2",
    "look": [36, 40],
    "site": {
-    "xy": [45.2, 40.2],
+    "xy": [44, 41.2],
     "surfaceId": "ground",
-    "heightRange": [9.79, 10.59]
+    "heightRange": [9.12, 9.92]
    }
   },
   "floor-picks": {
@@ -203,7 +203,7 @@
    "site": {
     "xy": [62, 49],
     "surfaceId": "ground",
-    "heightRange": [-0.39, 0.41]
+    "heightRange": [-0.4, 0.4]
    }
   },
   "floor-picks-b": {
@@ -214,7 +214,7 @@
    "site": {
     "xy": [64.4, 51.4],
     "surfaceId": "ground",
-    "heightRange": [-0.39, 0.41]
+    "heightRange": [-0.38, 0.42]
    }
   },
   "floor-shade": {
@@ -225,7 +225,7 @@
    "site": {
     "xy": [50.4, 52.6],
     "surfaceId": "ground",
-    "heightRange": [-0.39, 0.41]
+    "heightRange": [-0.4, 0.4]
    }
   },
   "floor-shade-b": {
@@ -247,7 +247,7 @@
    "site": {
     "xy": [66.4, 35.4],
     "surfaceId": "ground",
-    "heightRange": [-0.4, 0.4]
+    "heightRange": [-0.39, 0.41]
    }
   },
   "gate-picks-b": {
@@ -269,7 +269,7 @@
    "site": {
     "xy": [67.6, 33.8],
     "surfaceId": "ground",
-    "heightRange": [-0.4, 0.4]
+    "heightRange": [-0.39, 0.41]
    }
   },
   "gate-warden": {
@@ -291,7 +291,7 @@
    "site": {
     "xy": [66, 54],
     "surfaceId": "ground",
-    "heightRange": [-0.38, 0.42]
+    "heightRange": [-0.4, 0.4]
    }
   },
   "high-crow-b": {
@@ -313,7 +313,7 @@
    "site": {
     "xy": [91, 59.4],
     "surfaceId": "ground",
-    "heightRange": [6.78, 7.58]
+    "heightRange": [6.89, 7.69]
    }
   }
  },

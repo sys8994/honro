@@ -42,6 +42,7 @@ k.trail('rib',[[90,56,7.9],[89.4,49.6,6.6],[85,43.6,5.4],[78.4,40.4,7.4],[70.6,3
 k.trail('hollow-way',[[17.6,83,7.4],[22.6,79.4,4],[28.6,75.4,1.2,1],[35.4,77.2,.5,.75],[41,79.6,.1,.6],[44.6,82.4,-.5],[47.6,87.6,-1.4],[48,93.4,-2.4],[47.6,98.8,-2.8]],{half:1.2,shoulder:2,free:true});
 k.trail('maple-way',[[85,43.6,5.4],[81,46.8,3.5],[77.2,50.6,.9],[79,55.6,1.8],[81.4,62,4.9],[81.6,69,7.2],[80.8,75.4,7.9]],{half:1.1,shoulder:1.8});
 k.trail('tarn-way',[[85,43.6,5.4],[88.4,38.6,2.6],[88.6,31.6,-1.4],[85.6,23,-1.7],[78,20.4,-1.7]],{half:1.2,shoulder:2});
+k.trail('gully-way',[[72.6,102.4,-5.2],[74.4,105.4,-5.5],[77,108.4,-6.3],[80.6,108.6,-6]],{half:.9,shoulder:1.8});
 // Out of the white a cut stair comes down to the hole, and on inside its wall to a door.
 const flights=[['road-stair',[80.9,93.4],[73.2,98.8],-.9],['road-stair-low',[76.35,96.55],[73.2,98.8],-2.9],['hole-stair',[66.7,104.5],[58,107.4],-5.2],['hole-stair-low',[61.9,105.9],[57,105.1],-7.2]]
   .map(([id,a,to,top])=>{const l=Math.hypot(to[0]-a[0],to[1]-a[1]);return {id,a,d:[(to[0]-a[0])/l,(to[1]-a[1])/l],top};});
@@ -74,7 +75,8 @@ k.field((z,g)=>{const h=read(z,g),tilt=(x,y)=>Math.hypot(h(x+1,y)-h(x-1,y),h(x,y
   for(let j=0,q=0;j<g.ny;j++)for(let i=0;i<g.nx;i++,q++)z[q]=f(g.X(i),g.Y(j),z[q]);});
 // Each fold carries the same ground too: one low bank behind the rock, one step beside the pine.
 k.touch((x,y,z,q)=>{for(const [cx,cy,cz] of [A,B,C]){const u=x-cx,v=y-cy;if(Math.abs(u)>9||v>-5.4||v<-11)continue;
-  const h=cz+2.3*(1-smooth(Math.hypot((u+2.6)/4.6,(v+8)/2.5),.35,1))+1.1*(1-smooth(Math.hypot((u-4.8)/2.8,(v+7.6)/1.9),.4,1));if(h>cz+.02&&h>z)z=h;}return z;});
+  const h=cz+2.3*(1-smooth(Math.hypot((u+2.6)/4.6,(v+8)/2.5),.35,1))+1.1*(1-smooth(Math.hypot((u-4.8)/2.8,(v+7.6)/1.9),.4,1));if(h>cz+.02&&h>z)z=h;
+  if(u>-1&&u<4.4&&v>-8)z=Math.max(z,cz-.12+.12*(v+5.4));}return z;}); // no pit between the two
 // Where the south-east lies open rain has cut its own gully to the hole, and the wood stands on both its banks.
 const gully=curve([[95,103,-1.6],[89,106.4,-3.4],[82.6,107.4,-5.4],[76.4,110.4,-7.2],[69.6,111,-9]],.6);
 k.touch((x,y,z,q)=>{const m=nearest(gully,x,y);if(m.d>9||x<67||y<99)return z;const w=m.d+1.6*(fbm(x*.28,y*.28,3,63)-.5),bank=m.row[2]+3.4*smooth(w,.7,3.6)*(1-.55*smooth(w,4.6,9));return lerp(z,lerp(bank,z,smooth(m.d,6,9)),smooth(q.way,.3,2.2)*smooth(m.m,0,3)*(1-smooth(m.m,m.total-1.5,m.total)*.0));});
@@ -102,7 +104,8 @@ k.paint((x,y,a,m)=>{
   if(ring(x,y,35.4,70.6,3.6)<1+a.noise)return a.noise>0?'rock':'dirt';});
 // The road goes over on what the water left.
 // Both roots go down under the road with a broken edge; the back is trodden a little hollow, and comes away in sheets toward the brinks.
-const bedded=(body,h,line,shape)=>{for(const part of body.base.parts){const w=part.grid.width+1;part.over.forEach((v,i)=>{if(v<part.under[i])return;const [x,y]=shellVertex(part,i%w,(i/w)|0),q=nearest(line,x,y),to=shape(x,y,q,Math.min(q.m,q.total-q.m),h(x,y),v);
+const bedded=(body,h,line,shape)=>{for(const part of body.base.parts){const w=part.grid.width+1;part.over.forEach((v,i)=>{const [x,y]=shellVertex(part,i%w,(i/w)|0),q=nearest(line,x,y),to=shape(x,y,q,Math.min(q.m,q.total-q.m),h(x,y),v);
+  if(v<part.under[i]){if(v>to){part.under[i]=+(part.under[i]-v+to).toFixed(2);part.over[i]=+to.toFixed(2);}return;} // the rim, where the rock closes
   if(v>to){part.over[i]=+to.toFixed(2);part.under[i]=+Math.min(part.under[i],to-.6).toFixed(2);}});}return body;};
 k.rock(h=>{const [body]=[arch('road-bridge',h,{line:[[40.4,89.9,8.2],[44.4,88.8,8.65],[48.6,87.4,9.2],[52.8,85.5,9.85],[56.4,82.8,10.42]].map((p,i)=>[p[0],p[1],p[2]+.2,[2.2,2.5,2.6,2.5,2.2][i]]),floor:-1.4,opening:7.4,from:.2,to:.82,walk:true,rough:.8,cell:.55,seed:9})].flat();
   return [bedded(body,h,over,(x,y,q,end)=>{const root=smooth(end+1.9*(noise(x*.75,y*.75,41)-.5),.5,2.8),wide=2.05+.9*(noise(x*.42,y*.42,43)-.5)+.3*smooth(end,2,5),out=Math.max(0,q.d-wide);
@@ -112,7 +115,7 @@ const at3=(rows)=>[A,B,C].flatMap(([x,y])=>rows.map(([u,v,r,o])=>[x+u,y+v,r,o]))
 k.corestones('fold-stones',{seed:12,rows:at3([[-5.2,-7.9,1.75,{on:-1.95,long:1.35,tall:.8,yaw:24,tip:.05,seed:3}],[-3,-6.7,.62,{on:-.35,long:1.4,tall:.6,yaw:70,tip:.1,seed:4}],[-6.7,-6.5,.45,{on:-.25,long:1.2,tall:.7,yaw:10,tip:0,seed:5}],[6.6,-7.4,1.25,{on:-.8,long:1.5,tall:.68,yaw:-12,tip:.04,seed:6}]])});
 // Tors: a stack that is seen from everywhere, a rocking stone on the bald back, teeth along the rib.
 k.corestones('tors',{seed:3,rows:[[9.2,40.8,1.7,{on:-.4,tall:.8,long:1.5,yaw:20,worn:1,ring:11,count:16}],[9.3,40.6,1.35,{on:1.95,tall:.85,long:1.3,yaw:75,tip:.1,worn:1,ring:11,count:16}],
-  [8.6,24.6,3.4,{tall:1.15}],[10.6,21,2.6,{tall:1.3}],[6.4,28.4,2.4],
+  [8.6,24.6,3.2,{tall:.95,long:1.35,yaw:35,worn:1,ring:11,count:16}],[10.6,21,2.6,{tall:1.1,worn:1,ring:11,count:16}],[6.4,28.4,2.4],
   [58.2,60.8,2.1,{tall:1,split:true,yaw:30}],[56.2,58.7,.8,{on:-.35,tall:.7}],[55.6,65.8,1.7,{tall:.9}],[50.2,66.4,1.3],
   [77.6,43.4,2.1,{tall:1,split:true,yaw:62}],[74.2,40.8,1.2],[65.8,39.8,1.5,{tall:.8}],[66.2,39.6,1,{on:2,tall:.9}],[57.2,32.6,1.5],
   [79,103.6,2.4,{split:true,yaw:-20,tall:.9}],[82.2,101.4,1.4],[76.4,105.4,1.1],[93.6,62.2,1.5],[86.4,55,1.3]]});
@@ -141,6 +144,8 @@ k.lay(()=>k.prop('hole-door','cave-stone-gate-closed',[56,103,-9.2],{face:[56.2,
 const seat=(id,rows)=>k.rock(h=>corestones(id,h,{seed:61,rows:rows.map(([x,y,r,z,o])=>[x,y,r,{...o,on:z-h(x,y)}])}));
 seat('door-brow',[[55.8,102.7,1.45,-5.95,{long:2.3,tall:.62,yaw:4,tip:.05,worn:.5}],[53.4,103.6,1.25,-9.5,{long:1.1,tall:1.75,yaw:70,tip:0,worn:.5}],[58.7,103.2,1.2,-9.5,{long:1.1,tall:1.8,yaw:100,tip:0,worn:.5}],
   [53.3,104.9,.5,-9.35,{long:1.4,yaw:30}],[54,105.3,.3,-9.3,{}],[52.9,105.6,.36,-9.3,{}]]);
+// One of them has come down over the gully with its roots still on the bank: a way across, and a way under.
+k.work('gully-log',[84.4,106.6],-2.6,{pine:['act2-fallen-pine']},{yaw:82,floor:true,calm:0});
 k.prop('fork-cairn','land-round-cairn',[11.2,68.2]);
 // Set down where the finished ground is most nearly level within a step or two.
 const stand=(id,asset,[x,y],o)=>k.lay(()=>{let best=[9,x,y];for(let r=0;r<=2.1;r+=.3)for(let a=0;a<6.2;a+=.5){const u=x+r*Math.cos(a),v=y+r*Math.sin(a),h=[[.8,0],[-.8,0],[0,.8],[0,-.8],[.4,.4],[-.4,-.4]].map(([p,q])=>k.ground(u+p,v+q)),t=Math.max(...h)-Math.min(...h)+r*.12;if(t<best[0])best=[t,u,v];}k.prop(id,asset,[best[1],best[2]],{...o,pad:false});});
@@ -151,7 +156,7 @@ stand('nose-pine','act2-cliff-pine-a',[50.8,60.4],{face:[44,68],scale:1.15});sta
 k.prop('brow-bed','act2-hideaway',[25.2,103.4],{yaw:-10});
 // The upper mouth: a hollow under the shoulder of the hill, a lintel of the same granite, timbers set in it by those who carried bells.
 k.rock((h,{guard})=>{const [body]=[arch('mouth-brow',h,{guard,line:brow.map(p=>[...p]),floor:21.7,opening:4.1,from:.3,to:.7,rough:.8,cell:.55,seed:15})].flat(),line=curve(brow,.6);
-  return [bedded(body,h,line,(x,y,q,end,g,v)=>{if(guard(x,y)>-1e3)return v;const root=smooth(end+1.2*(noise(x*.8,y*.8,51)-.5),1.3,3.4);return lerp(g-.5,v,root);})];});
+  return [bedded(body,h,line,(x,y,q,end,g,v)=>{if(end<2.6||g>v-1.7&&Math.abs(q.m-q.total/2)>2)return g-.7;if(guard(x,y)>-1e3)return v;const root=smooth(end+1.2*(noise(x*.8,y*.8,51)-.5)*.6,2.5,3.6);return lerp(g-.5,v,root);})];});
 k.lay(()=>k.prop('work-mouth','cave-timber-gateway',mouth(.7,0),{face:mouth(-9,0),pad:false,airborne:true,floor:true,z:21.78}));
 k.prop('work-brace','cave-quarry-brace',[20.4,27.6],{face:[24,33]});
 k.prop('rim-hoist','cave-hoist',[72.4,103],{face:[58,112]}).prop('rim-crate','cargo_crate',[75.4,101.6]).prop('camp-log','cut-log',[34.4,94.4],{yaw:20});

@@ -37,7 +37,7 @@ k.trail('hill-way',[[54,64,YARD],[50.6,58.6,6.4],[48.4,51.4,8.7],[47,46,MID]],{h
 k.trail('to-rear',[[78,68,YARD],[83.4,66.7,4.8]],{half:1.9,shoulder:1.2}).trail('to-rear-b',[[91.2,64.5,4.85],[95.6,62.8,4.8],[100.4,61.2,5],[106,58,5]],{half:1.8,shoulder:1.4}).trail('lane-rear',[[102.4,85.4,LANE],[108,76,3.8],[108,66,4.8],[106,60,5]],{half:2,shoulder:1.6}).trail('ridge-rear',[[76,42,MID],[88,45.4,9.2],[94.6,46.2,9.1],[100,50.6,7],[104,56,5]],{half:1.7,shoulder:1.6}).trail('exit-way',[[106,58,5],[112,52,5.4],[115,47,5.8]],{half:2,shoulder:1.4});
 // The gully: off the shoulder of the grave hill, over the scar, under the lane, into the brook.
 k.beck('gully',[[88.8,48.8,8.7,.8,2.2],[87.4,54.1,8.7,.8,1.6],[87.2,55.3,4.4,1.6,2,.36],[87.8,60,4.4,1.2,1.8,.36],[86.8,71,4.4,1.1,1.6,.36],[87,72.6,3.35,1.1,1.6,.36],[88.4,81.8,3.35,1.1,1.6,.36],[88.6,83.4,2.1,1.1,1.5,.36],[88.8,97.6,2.1,1.1,1.6,.36],[88.8,100.4,1.7,1.2,1.6,.36]],{depth:.36,flow:.12});
-k.shelf('head-rim',[92.2,50.6,9.5],{shape:[{line:[[92.2,48.4,1.2],[91.8,52.6,1.2]]}],lip:1.8}).shelf('spring',[85.2,58.4,5.05],{half:[1.3,1.5],lip:1.4}).trail('spring-way',[[84.6,66,4.75],[83.6,62,4.95],[85.2,58.6,5.05]],{half:1.1,shoulder:1}).trail('fall-head',[[73.6,58.2,5.4],[78.6,56.8,6.5],[81.8,52.6,8],[85,48.6,9.2],[86,45,8.9]],{half:1.2,shoulder:1.2}).trail('behind-shop',[[69.6,70,YARD],[68,66,4.7],[68.4,59.6,5],[73.6,58.2,5.4]],{half:1.2,shoulder:1});
+k.shelf('head-rim',[92.2,50.6,9.5],{shape:[{line:[[92.2,48.4,1.2],[91.8,52.6,1.2]]}],lip:1.8}).shelf('head-rim-w',[85.3,51.8,9.1],{shape:[{line:[[85.6,50.4,.8],[85,53.8,.9]]}],lip:1.2}).shelf('spring',[85.2,58.4,5.05],{half:[1.3,1.5],lip:1.4}).trail('spring-way',[[84.6,66,4.75],[83.6,62,4.95],[85.2,58.6,5.05]],{half:1.1,shoulder:1}).trail('fall-head',[[73.6,58.2,5.4],[78.6,56.8,6.5],[81.8,52.6,8],[85,48.6,9.2],[86,45,8.9]],{half:1.2,shoulder:1.2}).trail('behind-shop',[[69.6,70,YARD],[68,66,4.7],[68.4,59.6,5],[73.6,58.2,5.4]],{half:1.2,shoulder:1});
 k.shelf('south-top',[70.6,93,5.1],{r:2.5,lip:1.6});
 k.trail('rock-way',[[56.4,83.2,3.6],[54.6,80.6,4.7],[51.6,79.6,5.8]],{half:1.1,shoulder:.6}).trail('south-rock',[[73.6,87.4,3.8],[71.4,90.6,4.6],[70.6,93.6,5.2]],{half:1.1,shoulder:.8});
 // Beyond the brook: four wet plots under snow, and the one house that still has smoke.
@@ -50,6 +50,8 @@ k.touch((x,y,z,q)=>{if(x<86||y<94||q.wet<1)return z;for(const [p,floor] of plots
 // South of the brook the old fields go down by a broken step, with stubble under it.
 const step=x=>105.3+3.2*Math.exp(-(((x-56.8)/6.6)**4))+.9*Math.sin(x*.15+1)+1.6*(fbm(x*.09,1,2,3)-.5);
 k.touch((x,y,z,q)=>{if(x<36||x>90||y<103||q.wet<1.4)return z;const e=smooth(x,36,41)*(1-smooth(x,84,90));return z+e*(.3*smooth(y,step(x)-1.6,step(x)-.3)*(q.way>.2)-1.35*smooth(y,step(x),step(x)+1));});
+// The sill of the fall must not run on across the hillside to the west as a dam.
+k.touch((x,y,z)=>x>70&&x<84.4&&y>49.6&&y<56.4?z-Math.max(0,z-6.5-(56.8-y)*.33-(x-78.6)*.03)*(1-smooth(x,83.4,84.4)):z);
 // Two shoulders of the scar the fall is let in between.
 k.touch((x,y,z,q)=>{if(q.wet<.2&&y<54.6)return z;let h=z;for(const [a,b,rx,ry,t] of [[84.7,55.3,1.7,1.5,8.9],[89.9,55.5,1.9,1.9,9],[92,57,1.5,1.2,7],[85.3,53.4,1.1,1.5,8.95]]){const d=Math.hypot((x-a)/rx,(y-b)/ry)+(fbm(x*.6,y*.6,2,8)-.5)*.3;h=Math.max(h,lerp(t,z,smooth(d,.62,1.08)));}return h;});
 k.trail('ice-in',[[12.6,88.6,LANE],[10.8,92.4,2.6],[11,96,1.5],[12.4,98.4,1.1]],{half:1.2,shoulder:1.2}).trail('ice-out',[[104,87,LANE],[105,92,2.5],[104.4,96.4,2.2]],{half:1.1,shoulder:1.2});
@@ -102,7 +104,7 @@ for(const [i,[x,y,s]] of [[31.2,97.7,.8],[81,99.6,.6],[80.2,101,.7]].entries())k
 const ice=(id,kind,x,y,yaw,z,scale=1)=>k.work(id,[x,y],z,{ice:['act3-ice-'+kind]},{yaw,scale,floor:true,part:'ice',calm:.1});
 k.lay(k=>k.prop('gully-fall','act3-ice-fall',[87.2,55.2],{face:[87.2,70],scale:.58,tint:0xa9b7bf,pad:false,airborne:true,floor:true,part:'ice',z:3.55}));ice('mill-jam','jam',117.2,69.4,64,3.3,.6);
 // One sheet from bank to bank, open only where they broke it to wash; then what the brook pushed against its edge; then running water.
-ice('brook-ice','field',23.6,100.2,180,.9);ice('brook-heap','heap',43.4,100.9,4,.98,.82);ice('brook-brash','brash',65,99,14,1.33,.62);ice('head-ice','floe',88.1,50.2,84,8.66,.55);
+ice('brook-ice','field',23.6,100.2,180,.9);ice('brook-heap','heap',43.4,100.9,4,.98,.82);ice('brook-brash','brash',65,99,14,1.33,.62);ice('head-ice','floe',88.1,51,84,8.66,.55);
 k.prop('ice-hole','act2-tally',[7.2,93],{yaw:16,part:'ice'}).prop('ice-lamp','act3-paper-lamp',[8.8,95.2],{part:'ice'}).prop('ice-pine','act2-cliff-pine-b',[5.8,95.2],{yaw:90});
 k.prop('spring-jar','act2-jars',[83,59.2],{yaw:70,scale:.8}).prop('spring-lamp','act3-paper-lamp',[84.2,60.4]);
 k.prop('back-jars','act2-jars',[76,60],{yaw:-14}).prop('back-tree','land-winter-persimmon',[81.6,59.6],{scale:1.1});
@@ -142,9 +144,9 @@ k.prop('stele','act3-stele-scratched',[49.4,28],{face:[54,44]}).prop('hill-table
 // Over the hill, the town: hundreds of roofs, some lamps.
 for(const [i,[x,y,z,yaw,q]] of [[10,-13,5.6,8,'c'],[42,-16,5,-10,'a'],[74,-13.4,5.2,7,'b'],[107,-16,5.8,-12,'d'],[59,-42,3.4,14,'c'],[90,-41,3.4,188,'a'],[142,32,4.8,82,'b'],[142,64,4,100,'c']].entries())k.work('city-'+i,[x,y],z,{part:['act3-quarter-'+q]},{yaw,part:'city'});
 
-k.scatter({id:'pine-dark',of:{pine_a:55,pine_b:45},step:2.9,scale:[.9,1.4],slope:[0,46],way:[1.5,60],limit:48,density:(x,y)=>x<33&&y<56&&y>13&&Math.hypot((x-21)/9.5,(y-36)/5.6)>1&&!(x>12&&x<27&&y>15&&y<31)?.86:0});
+k.scatter({id:'pine-dark',of:{pine_a:55,pine_b:45},step:2.9,scale:[.9,1.4],slope:[0,46],way:[1.5,60],limit:40,density:(x,y)=>x<33&&y<56&&y>13&&Math.hypot((x-21)/9.5,(y-36)/5.6)>1&&!(x>12&&x<27&&y>15&&y<31)?.86:0});
 k.scatter({id:'slope-stone',of:{'act2-pond-stone-a':1,'act2-pond-stone-b':2,'act2-cliff-pine-b':1},step:4,scale:[.7,1.2],slope:[4,44],way:[1.4,60],limit:40,density:(x,y,a)=>y>46&&y<63&&x>44&&x<102?.42:0});
-k.scatter({id:'yard-stone',of:{'act2-pond-stone-a':2,'act2-pond-stone-b':2,'act2-pond-stone-c':2},step:3.2,scale:[.5,1.1],way:[1.2,60],limit:26,density:(x,y,a)=>a.wet<2.6?.55:0});
+k.scatter({id:'yard-stone',of:{'act2-pond-stone-a':2,'act2-pond-stone-b':2,'act2-pond-stone-c':2},step:3.2,scale:[.5,1.1],way:[1.2,60],limit:14,density:(x,y,a)=>a.wet<2.6?.55:0});
 k.scatter({id:'pine',of:{pine_a:55,pine_b:45},step:3.6,scale:[.9,1.5],slope:[0,46],way:[4.4,60],limit:52,density:(x,y)=>y<56&&y>14&&(x>33&&x<38||x>103)&&Math.hypot(x-117,y-17)>5?.62:0});
 k.brush({density:.45,where:(x,y)=>y<60&&y>14});
 

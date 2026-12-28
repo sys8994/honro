@@ -19,7 +19,7 @@ export default {
     ridgeSun:c(.55,.60,.65),ridgeSky:c(.42,.50,.55),ridgeHaze:[.0032,.62,.96,0],
     exposure:1.30,saturation:.86,contrast:1.36,vignette:.34,bloom:.06,
     shadowsTint:c(-.004,.003,.008),lightsTint:c(-.002,.001,.002),outline:c(.8,.86,.9)}],
-  traits:{rock:{from:'granite',moss:.06,silt:c(.205,.190,.150),sheen:0,pale:c(.235,.215,.168),deep:c(.128,.118,.093),stain:c(.060,.060,.052),streak:.55,joint:[.05,1e5],mass:.95,bed:[2.2,.12,-.08,.09]},ring:true,woods:true,cover:true,leaves:false,sun:false},
+  traits:{rock:{from:'granite',moss:.06,silt:c(.158,.150,.120),sheen:0,pale:c(.235,.215,.168),deep:c(.128,.118,.093),stain:c(.060,.060,.052),streak:.55,joint:[.05,1e5],mass:.95,bed:[2.2,.12,-.08,.09]},ring:true,woods:true,cover:true,leaves:false,sun:false},
   dress(ctx){sea=createCloudSea(ctx,{at:[52,62],level:1.7,facing:-60,swell:1.0,soft:1.1,keep:-20,air:1.5,peaks:[],amount:c=>1-c.follow('mist',c.flag('open'),5)});
     // No sun gets into this white: far off it closes up in the colour of the air.
     ctx.pass.veil.uniforms.seaFar.value.setRGB(.50,.575,.615);},
