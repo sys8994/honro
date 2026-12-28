@@ -26,7 +26,7 @@ export const pans=[
   // the ones it has left, where the village comes in and sets its baskets down,
   dried([.1,[86.2,73.4,2.4],[83.3,71.7,1.8],[83.7,74.4,1.3]]),
   // and what goes on past the feet of whoever has just come in, and down beside the people going home.
-  [-.04,[91.2,65.2,1.6],[91.9,67,1.5],[91.8,69,1.55],[91.6,70.8,1.6]],
+  [.06,[91.2,65.2,1.6],[91.9,67,1.5],[91.8,69,1.55],[91.6,70.8,1.6]],
   [-.95,[91.2,73.2,1.6],[91.4,75.2,1.7],[91.2,77.2,1.5],[90.8,79,1.5]]];
 
 /** How far a place is from the edge of the nearest round and of the next nearest of one level; less than nothing inside. */
