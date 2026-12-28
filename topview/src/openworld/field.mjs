@@ -3,6 +3,7 @@
 // move, time that slackens while it is held, a sway that follows the steps, a run, and
 // packs that press harder where the land is harsher.
 import {Realtime} from '../realtime.mjs';
+import {rests} from './lands.mjs';
 
 const PLAY=1.5;              // simulation seconds per second, as the campaign's own realtime
 const HELD=.86;              // while a shot is being drawn
@@ -20,6 +21,8 @@ export class Field extends Realtime {
     this.host=host;this.aimWalk=true;this.pace=PLAY;this.held=0;this.sway={yaw:0,pitch:0,gain:0};
     this.quietAt=0;this.press=1;
     this.unit=engine.combat3d?.scale??112.5;
+    // Out of a hole that leads to no hearth on foot, the hero is helped back up.
+    Object.assign(engine.combat3d,{homes:rests.map(({x,y})=>({x,y})),reachable:undefined});
     // The hero falls and gets up again: the road is never lost, only the way back to it.
     const rules=globalThis.HonroAct5??=new Proxy({},{get:(own,key)=>own[key]??(()=>undefined)}),floor=rules.damageFloor,{hurt}=engine;
     rules.damageFloor=(b,u)=>b===engine.b&&u===this.active&&(u.lastStandUsed||!(u.ranks?.SP05>0))?1:floor?.(b,u)||0;

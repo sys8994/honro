@@ -211,7 +211,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
   // One answer per loaded map, worked out in the idle time of the first turns.
   function refuge(){
     if(world.reachable===undefined){
-      const at=Object.values(world.cte&&world.anchors||{}).filter(a=>Number.isFinite(a?.x)&&Number.isFinite(a?.y))
+      const at=world.homes?[...world.homes]:Object.values(world.cte&&world.anchors||{}).filter(a=>Number.isFinite(a?.x)&&Number.isFinite(a?.y))
         .map(a=>({...world.toWorldXY(a.x*world.cell,a.y*world.cell),z:a.z}));
       if(!at.length)for(const u of engine.b.units)if(!u.dead&&!absent(u)&&!flightActive(u))at.push({...(u.hpx?.safe??u.hpx?.position??engine.authoredActorWorld(u))});
       world.reachable=world.cte&&at.length?createRefuge(world,at):null;

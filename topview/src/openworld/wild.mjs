@@ -5,6 +5,7 @@ import {regionAt} from './lands.mjs';
 
 const G=globalThis;
 const COME=80,GO=104,BACK=900;   // m, m, seconds of play until a cleared place fills again
+const TETHER=[92,24];           // m from its home, m from the hero: a hunt this long and this far behind is given up
 const STRAY=34;                  // m from home at which somebody who has lost the trail goes back
 
 export class Wild {
@@ -85,6 +86,7 @@ export class Wild {
       }
       alive++;
       const q=e.actorWorld(u),near=Math.hypot(q.x-at.x,q.y-at.y);
+      if(!p.call&&d>TETHER[0]&&near>TETHER[1]&&u.awake){u.awake=false;delete u.aggroUntil;}
       if(u.awake&&near<62||u.aggroUntil>=b.round)busy=true;
     }
     const waiting=this.queue.some(q=>q.p===p);
