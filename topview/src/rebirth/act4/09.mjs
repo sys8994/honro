@@ -19,12 +19,16 @@ export default {
   blend(b,app,ctx){return ctx.follow('dawn',ctx.flag('dawn'),9);},
   traits:{village:true,ring:true,woods:true,cover:true,leaves:false,sun:true,lamp:{power:1.4,reach:1.2},moving:['ship-up','ship-down']},
   dress(ctx){
-    createSea(ctx,{deep:[[.007,.026,.034],[.020,.052,.070]],shallow:[[.030,.098,.104],[.075,.165,.165]],foam:[[.50,.58,.60],[1.0,.84,.70]],sun:[[.30,.38,.44],[1.8,1.0,.55]],swell:[.62,.22],chop:[.26,.12],clear:1.1,surf:[1.25,.8],mud:0,sand:[.10,.105,.10],seconds:7,slate:{shelf:3.4,pools:.9,moss:.28,face:[.080,.092,.100]}});
+    createSea(ctx,{deep:[[.007,.026,.034],[.020,.052,.070]],shallow:[[.030,.080,.083],[.075,.165,.165]],foam:[[.50,.58,.60],[1.0,.84,.70]],sun:[[.30,.38,.44],[1.8,1.0,.55]],swell:[.62,.22],chop:[.26,.12],clear:1.1,surf:[1.05,.8],mud:.35,film:0,sand:[.062,.067,.066],seconds:7,slate:{shelf:5.5,pools:0,moss:.28,face:[.060,.066,.070]}});
+    ctx.shore.top=.25; // weed and silt only where the ebb still wets it; above that the reef is bare slate
     white=spray(ctx,{tint:[.52,.60,.64],points:[[42.8,77.4,3],[41.4,63.6,2.4],[56.8,87.6,5.4],[76.8,80,3],[97.6,80,2.8],[125.4,76.6,2.6],[65.6,41,2.2],[93.4,40.6,2.2],[52,51,2.2],[107,47,2.4],[79,32.4,2.8],[72,109,3],[89,106,2.2],[108,103,2.2],[36,107.4,1.3],[113,29.4,2.8]]});
     wet=rain(ctx,{count:3200,amount:()=>1-ctx.mood*1.05});
     birds=gulls(ctx,{count:12,centres:[[80,56,22,18],[120,40,18,14]]});
     tower=farTower(ctx,{at:[70,-52],size:.85,height:18,long:110,wide:50,yaw:.3,lamp:()=>1});
     ropes=lines.map((r,i)=>rigging(ctx,{ropes:r,nets:nets[i],sway:.22}));
+    // Looked down on from above, a rope between the eye and the reef lets the ground be seen through it.
+    for(const {mesh:{material:m}} of ropes){const first=m.onBeforeCompile;m.onBeforeCompile=s=>{first(s);s.fragmentShader=s.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+      float near=mix(1.,10.5,smoothstep(.35,.58,viewMatrix[1][2]));if(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)>smoothstep(near-1.,near+2.5,length(vViewPosition)))discard;`);};}
     up=ctx.moving('ship-up');down=ctx.moving('ship-down');fell=null;
     flash=new THREE.HemisphereLight(0xcfe4ff,0x31424c,0);ctx.group.add(flash);
   },

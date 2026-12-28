@@ -37,9 +37,22 @@ const flowered=(seed,{n=7,R=1.05,H=[7.4,10.8]}={})=>()=>{const m=new Model(),q=r
       const thin=(p0,p1,w,col)=>{const y=unit(sub(p1,p0)),x=unit(cross(y,[.3,.2,1]));const z=cross(x,y);for(const s of [x,z])for(const f of [1,-1]){const nn=mul(cross(s,y),f),ids=[add(p0,s,-w*.35),add(p0,s,w*.35),add(p1,s,w),add(p1,s,-w)].map(p=>m.vertex('A4_cane',p,nn,[0,0],col));m.face('A4_cane',...(f>0?ids:ids.reverse()));}};
       thin(c,tip,.009,[.36*v,.29*v,.16*v]);for(let j=0;j<3;j++){const o=mix(c,tip,.45+j*.27),drop=V(q.in(-.16,.16),-q.in(.22,.48),q.in(-.16,.16));thin(o,add(o,drop),.030,[.62*v,.46*v,.25*v]);}}}
   const p=m.part('A4_cane');p.colorDone=p.color.length;return {body:m};};
+// 키 큰 대: the inside of an old grove. Clean canes to twice a house, and all the leaf at the very top, so that one looks between them.
+const tall=(seed,{n=9,R=1.05,H=[10.6,13.2]}={})=>()=>{const m=new Model(),leaf=new Model(),q=rng(seed);
+  for(let k=0;k<n;k++){const a=k*2.39996+q()*.6,r=R*Math.sqrt((k+.4)/n),h=q.in(...H)*(k%5===3?.8:1),d=a+q.in(-.7,.7),bend=q.in(.03,.13),foot=V(Math.cos(a)*r,-.1,Math.sin(a)*r),P=t=>add(foot,V(Math.cos(d)*bend*h*t**2.6,h*t,Math.sin(d)*bend*h*t**2.6));
+    cane(m,q,range(11,i=>P(i/10)),q.in(.046,.070),q()<.28?old:green,{step:.7,nodes:15,sides:6});leaves(leaf,q,P,{n:k%2?9:11,from:.64,size:[.74,.46],heart:P(.8),down:.5});}
+  return {body:m,leaves:leaf};};
+// 베어 낸 대 그루터기: a stool cut over many autumns, each cane slantwise with one blow, some split since; a few cut ones left lying in it.
+const cut=(seed,{n=17,R=1}={})=>()=>{const m=new Model(),q=rng(seed);
+  for(let k=0;k<n;k++){const a=k*2.39996+q()*.5,r=R*Math.sqrt((k+.4)/n),h=k%5===4?q.in(.9,1.4):q.in(.28,.80),w=q.in(.052,.074),x=Math.cos(a)*r,z=Math.sin(a)*r,tone=q()<.45?old:green;
+    cane(m,q,[V(x,-.1,z),V(x+.01,h*.5,z),V(x+q.in(-.03,.03),h,z)],w,tone,{nodes:2,end:.98,step:.3});
+    const b=q()*TAU,p=m.part('A4_cane'),c=[.46,.41,.25],top=V(x,h,z),ids=range(6,i=>{const t=i/6*TAU;return m.vertex('A4_cane',add(top,V(Math.cos(t)*w,.004+Math.cos(t-b)*w*1.1,Math.sin(t)*w)),unit(V(-Math.cos(b),1,-Math.sin(b))),[0,0],i%2?c:c.map(v=>v*.7));});for(let i=1;i<5;i++)m.face('A4_cane',ids[0],ids[i+1],ids[i]);p.colorDone=p.color.length;}
+  for(let k=0;k<2;k++){const a=.4+q.in(-.12,.12),l=q.in(1.3,1.9),x=q.in(-.2,.2),z=.25+k*.2;cane(m,q,[V(x-Math.cos(a)*l/2,.06+k*.07,z-Math.sin(a)*l/2),V(x,.10+k*.07,z),V(x+Math.cos(a)*l/2,.07+k*.08,z+Math.sin(a)*l/2)],.05,old.map(c=>mul(c,.7)),{nodes:5,end:.8});}
+  return {body:m};};
 const grove={rays:10,reach:.6};
 export default {
   'bamboo-bow-a':{make:bow(4060),bake:grove},'bamboo-bow-b':{make:bow(4067,{n:6,L:[6.4,8.8]}),bake:grove},
   'bamboo-lodged':{make:lodged(4062),bake:grove},
   'bamboo-flowered':{make:flowered(4064),bake:grove},
+  'bamboo-tall':{make:tall(4068),bake:grove},'bamboo-cut':{make:cut(4069),bake:grove},
 };

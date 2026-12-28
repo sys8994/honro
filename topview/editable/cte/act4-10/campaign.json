@@ -112,7 +112,7 @@
   "landing": {
    "xy": [46, 132],
    "surfaceId": "ground",
-   "heightRange": [1.03, 1.83]
+   "heightRange": [1.07, 1.87]
   },
   "pier": {
    "xy": [46, 139],
@@ -122,7 +122,7 @@
   "exit": {
    "xy": [48, 131.4],
    "surfaceId": "ground",
-   "heightRange": [1.08, 1.88]
+   "heightRange": [1.46, 2.26]
   },
   "out": "exit",
   "boat": {
@@ -133,7 +133,7 @@
   "hoist-in": {
    "xy": [84.6, 42.6],
    "surfaceId": "ground",
-   "heightRange": [43.57, 44.37]
+   "heightRange": [43.58, 44.38]
   },
   "lift-third": {
    "xy": [84, 44.4],
@@ -163,7 +163,7 @@
   "trace-grove": {
    "xy": [47, 63.4],
    "surfaceId": "ground",
-   "heightRange": [46.6, 47.4]
+   "heightRange": [46.61, 47.41]
   },
   "bench": {
    "xy": [96.4, 85],
@@ -173,7 +173,7 @@
   "trace-net": {
    "xy": [41.4, 133],
    "surfaceId": "ground",
-   "heightRange": [1.17, 1.97]
+   "heightRange": [1.11, 1.91]
   },
   "trace-row": {
    "xy": [93, 30.6],
@@ -203,7 +203,7 @@
   "trace-graves": {
    "xy": [167.2, 57.4],
    "surfaceId": "ground",
-   "heightRange": [34.4, 35.2]
+   "heightRange": [34.34, 35.14]
   },
   "col": {
    "xy": [195, 49.4],
@@ -329,7 +329,7 @@
    "site": {
     "xy": [52, 132.6],
     "surfaceId": "ground",
-    "heightRange": [1.06, 1.86]
+    "heightRange": [1, 1.8]
    }
   },
   "shore-crab-b": {
@@ -340,7 +340,7 @@
    "site": {
     "xy": [41, 133],
     "surfaceId": "ground",
-    "heightRange": [1.16, 1.96]
+    "heightRange": [1.08, 1.88]
    }
   },
   "wall-shade": {
@@ -378,7 +378,7 @@
    "site": {
     "xy": [43.6, 133.6],
     "surfaceId": "ground",
-    "heightRange": [1.02, 1.82]
+    "heightRange": [1.03, 1.83]
    }
   },
   "npc-aunt": {
@@ -387,7 +387,7 @@
    "site": {
     "xy": [49, 134],
     "surfaceId": "ground",
-    "heightRange": [1.02, 1.82]
+    "heightRange": [1.01, 1.81]
    }
   }
  },
@@ -419,7 +419,7 @@
    "site": {
     "xy": [86.6, 43],
     "surfaceId": "ground",
-    "heightRange": [43.55, 44.35]
+    "heightRange": [43.56, 44.36]
    }
   },
   "late/3": {

@@ -13,7 +13,7 @@ const DEEP=[{line:[[53.8,138.4,1.6],[54,146,3],[55,158,4]]},{line:[[100.2,141.6,
 const RUN=[[131,137.4,1.5],[137,133.8,1.8],[144,132.6,1.7],[151.4,130,1.6],[158,126.4,1.4],[163.6,121.6,1.1]];
 /** Rock the sea has stood back from: [x,y,half width,height,how much longer,turn]. */
 const ROCKS=[[16.4,148.4,2.2,1.6,1.7,-14],[64.4,147.4,2,2.6,1.5,20],[86.6,150,1.8,1.2,1.8,-16],[113.6,147,2.4,2.6,1.6,10],[128,139.6,2,1.9,1.7,-20],[170.4,118.8,2.2,4.4,1.4,-30],[178,117.4,1.6,7.4,1.2,10]];
-const CAVES=[{at:[66.4,120.8],r:[5.8,4.8],floor:.25},{at:[119,117],r:[6.4,5.2],floor:.35}];
+const CAVES=[{at:[66.4,122],r:[5.2,2.9],floor:.8},{at:[119,117],r:[6.4,5.2],floor:1.5}];
 // 독살: a bow of stones that keeps back what the ebb would have taken.
 const WEIR=[[8.8,131.4],[11.4,139.4],[19.8,142.4],[27.8,138.4]];
 
@@ -29,12 +29,14 @@ const SANDS={
   'weir-way':[[15.6,145,-.95],[15.6,141.4,-1.1],[18.4,137.6,-1],[21,134.6,0],[23.4,132,1.2]],
   'sands-mid':[[58.6,128.4,1.7],[60.6,132.6,.6],[63.4,136.4,-.6],[69,136.8,-.8],[74.4,138.4,-.9],[74.8,145.6,-1],[81.4,147.2,-1],[88.6,146,-1],[92.8,139.8,-1],[97.4,132,-1.05],[96.4,126,-1.24],[97.2,121,-1],[97.4,117,-.85],[96.8,113.4,-.7]],
   'slot-out':[[97.6,115.6,-.8],[98.9,118.6,.3],[100.2,121.6,1.3],[102.8,125,1.9]],
-  'sands-east':[[97.8,131,-1],[103,131.2,-.95],[109,130.6,-.85],[115,131.4,-.85],[121,131.8,-.85],[128,131.6,-.85],[133.6,128.4,-.9]],
+  'sands-east':[[97.8,131,-1],[102,132.6,-.95],[107,133.4,-.85],[114,135,-.9],[121,134.8,-.9],[128,131.6,-.85],[133.6,128.4,-.9]],
   'up-again':[[129.6,130.8,-.85],[128.2,126.8,.3],[126,123.4,1.7],[124.6,120.8,2.4]],
-  'boat-way':[[120.6,132,-.85],[121.4,137,-.9],[123,142.6,-1]],
-  'to-the-rock':[[133.6,128.4,-.9],[137.4,130.4,-1.35],[141,132.8,-1.5],[144.8,134.6,-1.15],[147.2,135.8,-.1],[149.4,136.4,.9]],
+  'boat-way':[[120.6,134.8,-.9],[121.4,137,-.9],[123,142.6,-1]],
+  'to-the-rock':[[133.6,128.4,-.9],[137.4,130.4,-1.06],[141,132.8,-1.1],[144.8,134.6,-1.04],[147.2,135.8,-.1],[149.4,136.4,.9]],
   'from-the-rock':[[152,136.4,.9],[154.4,134.2,-.2],[157.4,131,-1.1],[160.4,128.4,-1.4],[164,126.4,-.9],[169.4,125.2,-.85],[175.6,123.6,-.85],[181.4,122.4,-.8],[185.2,121.2,-.1],[188.4,119.2,1]]};
-const PASS=[[178,84.4,22.8],[184,80.4,23.8],[190,76.4,25.2],[194.6,70.6,27.4],[190.4,65,29.8],[189.6,59,31.8],[192.4,53.6,33.8],[195,49.6,34.4],[196.6,43,33],[199.4,35,30.6],[200,26,28],[198.6,14,26.4]];
+// 노두: flat stones laid end to end over the race, for the hours when it runs low. By night there was nothing here but sea.
+const STEPS=[[125.4,122.2],[128,126.6],[130.4,130],[133.6,128.6],[137.4,130.4],[141,132.8],[144.8,134.6],[147,135.7]];
+const PASS=[[178,84.4,23],[183.6,80.6,24.3],[187,78.4,24.2],[190,76.4,25.1],[194.6,70.6,27.4],[190.4,65,29.8],[189.6,59,31.8],[192.4,53.6,33.8],[195,49.6,34.4],[196.6,43,33],[199.4,35,30.6],[200,26,28],[198.6,14,26.4]];
 
 export function shore(k){
   k.sea({levels:{low:LOW,high:HIGH},start:'low',open:[165,140]});
@@ -71,14 +73,15 @@ export function shore(k){
   k.trail('look-way',LOOK,{half:1,shoulder:1.4,free:true}).shelf('look',[182.6,47.6,42],{r:2.6,lip:1.6,free:true});
   for(const [id,line] of Object.entries(SANDS))k.trail(id,line,{half:1.2,shoulder:2.2,free:true});
   k.shelf('answer',[150.2,136.6,.9],{shape:[{line:[[148.4,136.4,1.8],[152,136.6,1.8]]}],lip:2.2,free:true}).shelf('weir-side',[24.6,135.2,.2],{r:1.6,lip:2,free:true});
+  k.trail('hollow-way',[[67,125.6,2.1],[66.8,123.6,1.3],[66.2,121.8,.8]],{half:1,shoulder:1,free:true}).trail('ring-way',[[122.6,122.2,2.3],[122,120,2],[121,118,1.6]],{half:1,shoulder:1,free:true}).shelf('ring-floor',[118.6,117.2,1.5],{r:2.6,lip:1.2,free:true});
   // Out of the foot of the granite, across the road, and over the edge.
-  k.beck('neck',[[181.8,63.6,30,1.2,2],[183,67,30,1,2],[184.4,70.4,27.6,.9,2],[185.4,73.6,27.6,.9,2],[186.4,76.4,24.35,1.2,2,.36],[187.2,80.2,24.35,1.2,2,.36],[187.8,84,21.6,.9,2],[188.2,88.4,21.6,.9,2],[188.4,92,18.6,1,2],[188.4,96,18.6,1,2],[187.4,103.6,1.4,1.9,1.6,.7],[186.4,108.4,1.4,1.9,1.6,.7],[185.4,111.6,-.5,1,1.6],[184.4,114.8,-.5,1,1.6],[182.6,118,-1.2,1.2,1.4]],{depth:.4});
+  k.beck('neck',[[181.8,63.6,30,1.2,2],[183,67,30,1,2],[184.4,70.4,27.6,.9,2],[185.4,73.6,27.6,.9,2],[186.4,76.4,24.35,1.2,2,.26],[187.2,80.2,24.35,1.2,2,.26],[187.8,84,21.6,.9,2],[188.2,88.4,21.6,.9,2],[188.4,92,18.6,1,2],[188.4,96,18.6,1,2],[187.4,103.6,1.4,1.9,1.6,.7],[186.4,108.4,1.4,1.9,1.6,.7],[185.4,111.6,-.5,1,1.6],[184.4,114.8,-.5,1,1.6],[182.6,118,-1.2,1.2,1.4]],{depth:.4});
   k.shelf('spring',[185.6,65.4,30.3],{r:1.9,lip:1.6}).trail('spring-side',[[190.4,65,29.8],[187.6,65.2,30.2],[185.6,65.4,30.3]],{half:1,shoulder:1.4});
   k.erode({steps:22,where:(x,y)=>smooth(x,178,184)*smooth(y,14,24)*(1-smooth(y,90,98)),deep:2.6,force:.8,least:9,spread:1.7,clear:1.6});
   k.dome({at:[181.6,52],r:[8.4,11],yaw:12,rise:4.6,sheets:4,lift:1.7,seed:41,where:(x,y)=>smooth(x,172.6,176)});
   // Brows over what the sea has eaten out.
-  k.shelter('cave-west',{line:[[60.6,119.4],[64,118.2],[68.6,118],[72.4,119.4]],out:5.4,back:.3,clear:5.6,rise:3.2,thick:3.4,rough:1.3,floor:()=>.2});
-  k.shelter('cave-east',{line:[[112.4,115.4],[116.4,114.2],[121.4,114],[125.8,115.2]],out:5.8,back:.3,clear:5.4,rise:3,thick:3.2,rough:1.3,floor:()=>.3});
+  k.shelter('cave-west',{line:[[61.4,121],[64.4,120.2],[68.4,120.2],[71.6,121]],out:3,back:.3,clear:5.6,rise:3.2,thick:3.4,rough:1.3,floor:()=>.6});
+  k.shelter('cave-east',{line:[[112.4,115.4],[116.4,114.2],[121.4,114],[125.8,115.2]],out:4.6,back:.3,clear:5.4,rise:3,thick:3.2,rough:1.3,floor:()=>1.2});
   k.corestones('neck-stones',{rows:[[199.6,51.4,2.6,{yaw:20,tall:1.05,long:1.2}],[201.4,48.6,1.7,{yaw:80,tall:.9}],[190.2,51.4,2.1,{yaw:-20,tall:1.1,long:1.1,split:true}],[178.6,43.8,1.9,{yaw:40,tall:.8}],[179.4,48.6,1.3,{yaw:0,tall:.85}],[180.6,61.4,1.8,{yaw:10,long:1.5,tall:.8}],[185.4,61.6,1.4,{yaw:60}],[192.6,84.6,1.1,{}],[180.4,114.6,1.9,{tall:.7}],[182.6,120.8,.8,{}]]});
   k.shelf('col',[195,49.6,34.4],{r:3,lip:2.4});
 }
@@ -89,22 +92,32 @@ export function furnishShore(k){
   const stand=(id,rows)=>rows.forEach(([asset,x,y,o={}],i)=>k.prop(id+'-'+i,asset,[x,y],{yaw:(i*53)%360,...o}));
   // The hurt are laid along the lee of the landing, heads to the rock.
   const bed=['act4-wait-bed-a','act4-wait-bed-c','act4-wait-bed-b'];
-  lay('mat',[[33.2,127.4,14],[30.2,127.8,-8],[27.2,128.6,6],[24.4,130.2,-24],[52.6,133.2,-86],[52.4,135.8,-94],[30.6,131.4,70],[33.2,132.6,100]].map(([x,y,yaw],i)=>[bed[(i*2+1)%3],x,y,{yaw}]));
+  lay('mat',[[33.2,127.4,14],[30.2,127.8,-8],[27.2,128.6,6],[24.4,130.2,-24],[52.6,133.2,-86],[52.4,135.8,-94],[30.6,131.4,70],[33.2,132.6,100],[41.6,136,-80],[49.8,132,8]].map(([x,y,yaw],i)=>[bed[(i*2+1)%3],x,y,{yaw}]));
   lay('shoes',[[33.4,129,10],[30.4,129.4,-20],[27.6,130.2,30],[25.6,131.6,-40],[50.8,133.4,0],[50.6,135.8,25]].map(([x,y,yaw])=>['act2-straw-shoe',x,y,{yaw}]));
-  lay('camp',[['watch_fire',37.4,128.4],['act2-jars',35.8,126.4,{yaw:20,scale:.8}],['act2-set-table',29,129.8,{yaw:30}],['firewood-stack',39.4,126,{yaw:-10}],['land-wash-line',28.4,125.4,{yaw:4}],['act2-lantern-post',36,133.8,{yaw:170}],['cargo_basket',46.6,130.4],['act3-goods-b',56,136.2,{yaw:-30}]]);
+  lay('camp',[['watch_fire',37.4,128.4],['act2-jars',35.8,126.4,{yaw:20,scale:.8}],['act2-set-table',29,129.8,{yaw:30}],['firewood-stack',39.4,126,{yaw:-10}],['land-wash-line',28.4,125.4,{yaw:4}],['act2-lantern-post',36,133.8,{yaw:170}],['watch_fire',50.2,135.2,{scale:.8}],['act4-wait-screen',30.4,134.6,{yaw:20}],['act2-lantern-post',43.4,139.4,{yaw:200}],['cargo_basket',46.6,130.4],['act3-goods-b',56,136.2,{yaw:-30}]]);
   // Flat-bottomed boats: when the water goes they simply sit down.
-  lay('aground',[['act4-fisher',38.6,143.4,{yaw:24}],['act4-fisher-sail',29.6,146,{yaw:-16}],['act4-homeboat',67.6,142.4,{yaw:72}],['act4-fisher',118.4,139.4,{yaw:-24}],['act4-fisher',154,140.4,{yaw:-60,scale:.9}],['act4-fisher',198,122.6,{yaw:84}],['act4-anchor',42.6,147,{yaw:200,scale:.8}],['act4-anchor',72,146.6,{yaw:300}],['act4-anchor',118.4,146,{yaw:20}]]);
+  lay('aground',[['act4-fisher',38.6,143.4,{yaw:24}],['act4-fisher-sail',29.6,146,{yaw:-16}],['act4-homeboat',67.6,142.4,{yaw:72}],['act4-fisher',126.4,136.6,{yaw:-34}],['act4-fisher',154,140.4,{yaw:-60,scale:.9}],['act4-fisher',198,122.6,{yaw:84}],['act4-anchor',42.6,147,{yaw:200,scale:.8}],['act4-anchor',72,146.6,{yaw:300}],['act4-anchor',118.4,146,{yaw:20}]]);
+  const steps=curve(STEPS,.2),nodu=[];let gone=0,last=-9;
+  for(let i=1;i<steps.length;i++){const [a,b]=steps[i-1],[x,y]=steps[i],n=nodu.length;gone+=Math.hypot(x-a,y-b);if(gone-last<2.16+.3*hash(n,1,405))continue;last=gone;
+    const way=Math.atan2(y-b,x-a),off=(hash(n,3,407)-.5)*.5;nodu.push([n%3===1?'act4-step-b':'act4-step-a',x-Math.sin(way)*off,y+Math.cos(way)*off,{yaw:way*57.3+(hash(n,5,409)-.5)*24+(n%2?180:0),scale:+(.8+.16*hash(n,7,411)).toFixed(2)}]);
+    // Every so often one set on end, to be found by hand when the water is over the rest.
+    if(n%5===3)nodu.push(['act2-pond-stone-b',x-Math.sin(way)*2.1,y+Math.cos(way)*2.1,{yaw:n*47,scale:1.15}]);}
+  lay('nodu',nodu);
+  // One that did not get in, years ago. Only this low a tide gives it back.
+  lay('lost',[['act4-wreck',115.6,130.4,{yaw:94,scale:.84,up:-.5}],['act4-anchor',104.4,130.4,{yaw:60}],['cut-log',125.4,132.6,{yaw:30}]]);
   lay('weir',WEIR.slice(1).map((b,i)=>{const a=WEIR[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]);return [i===1?'act4-tide-weir-gap':'act4-tide-weir',(a[0]+b[0])/2,(a[1]+b[1])/2,{yaw:-Math.atan2(b[1]-a[1],b[0]-a[0])*57.3,axes:[+(L/6.6*.84).toFixed(2),1,1]}];}));
-  lay('catch',[['cargo_basket',26.4,133.4],['act4-net-heap',20.6,133.4,{yaw:30}],['act2-straw-shoe',24.4,134.4,{yaw:60}]]);
+  lay('catch',[['cargo_basket',26.4,133.4],['act4-net-heap',18.6,131.6,{yaw:30}],['act2-straw-shoe',24.4,134.4,{yaw:60}]]);
   // Where the answer came from in the night.
   lay('answer',[['watch_fire',150.6,135.2,{scale:.8}],['act2-hideaway',148.6,136.6,{yaw:60}],['act2-straw-shoe',151.8,137,{yaw:30}],['cut-log',152.6,135.4,{yaw:70,scale:.7}]]);
-  lay('hollow-west',[['act2-small-buddhas-rough',64.6,118,{yaw:6}],['act2-sent-lamp-out',67,118.6],['act2-offerings',68.8,118.4,{yaw:-20}]]);
-  lay('hollow-east',[['act4-bones',118.4,116.4,{yaw:84,scale:.7}],['act4-sea-lamp',113.6,117.6,{yaw:20}]]);
+  lay('hollow-west',[['act2-small-buddhas-rough',64.2,120.8,{yaw:6}],['act2-sent-lamp-out',68.4,120.8],['act2-offerings',69.8,121.4,{yaw:-20}]]);
+  lay('hollow-east',[['watch_fire',117.4,116.8,{scale:.9}],['firewood-stack',122.2,115.8,{yaw:-30,scale:.8}],['act2-drying-rack',113.4,117,{yaw:60}],[bed[0],119.8,114.8,{yaw:8}],['act2-straw-shoe',119,116.4,{yaw:-20}],['cargo_basket',115,119.2]]);
   // An empty grave is not needed any more.
   lay('dug',[['act2-tools',171.6,49.6,{yaw:80,scale:.8}],['act3-mound-low',171.6,46.2,{scale:.6}],['act2-asters',171.6,52]]);
+  // Where the wind comes over the neck nothing stands up but silver grass.
+  k.sow('reed',{poly:[[178,82],[196,80],[212,84],[212,120],[196,112],[188,102],[176,100]],patch:.42,high:.9,way:1.3},{poly:[[169,87.6],[178,86],[184,97],[176,101],[169,96]],patch:.45,high:.8,way:1.2},{poly:[[186,8],[212,8],[212,46],[202,46],[196,36],[186,34]],patch:.5,high:.9,way:1.4});
   // The pass: a heap everyone has added to, two worn posts, and the tree.
   stand('pass',[['act2-thick-tree',189.8,48,{yaw:20,pad:2.4}],['seonang-cairn',198.6,46.4],['jangseung-worn',191.6,56.4,{yaw:20}],['jangseung-quiet',196.4,55.2,{yaw:-10}],['act3-sotdae-a',199.4,54.6,{yaw:-120}]]);
   lay('pass-side',[['act2-offerings',192.4,48,{yaw:20,scale:.8}],['act2-cairn',202,36],['spirit_cairn',197.4,30.4],['act2-cairn',186.4,83.2],['spirit_cairn',177.6,81.2],['act2-lantern-post',181.8,82.8,{yaw:160}],['land-trough',184.4,67.2,{yaw:70}],['act2-offerings',186.4,63.6,{yaw:-10}],['act2-irises',182,69],['act2-asters',188.4,68],['act2-azalea',179.8,66.4],['act2-azalea',188.8,74.2,{yaw:70}],['act2-hideaway',180.8,49.6,{yaw:-60}],['spirit_cairn',184.4,49.8]]);
-  stand('neck-tree',[['act3-maple-red',187.6,62.2,{pad:1.4}],['land-winter-persimmon',190.2,72.4,{pad:1.2}],['act2-maple',194.8,64.2],['act2-cliff-pine-a',180.4,44.6,{yaw:200,pad:1.2}]]);
-  lay('cove',[['act4-net-rack',189.4,122.6,{yaw:20}],['act4-net-heap',188.4,115.4,{yaw:60,scale:.8}],['act2-jars',194,118.6,{scale:.8}]]);
+  stand('neck-tree',[['act3-maple-red',187.6,62.2,{pad:1.4}],['land-winter-persimmon',190.2,72.4,{pad:1.2}],['act2-maple',194.8,64.2],['act2-cliff-pine-b',203.6,89.4,{yaw:60,pad:1.2}],['act2-cliff-pine-a',204.2,101.6,{yaw:40,pad:1.2}],['act2-cliff-pine-a',180.4,44.6,{yaw:200,pad:1.2}]]);
+  lay('cove',[['act4-net-rack',189.4,122.6,{yaw:20}],['act4-net-heap',188.4,115.4,{yaw:60,scale:.8}],['act2-jars',196.6,121,{scale:.8}]]);
 }

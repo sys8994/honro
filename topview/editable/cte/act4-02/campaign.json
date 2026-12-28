@@ -113,7 +113,7 @@
   "mole": {
    "xy": [112, 95],
    "surfaceId": "ground",
-   "heightRange": [1.17, 1.97]
+   "heightRange": [1.15, 1.95]
   },
   "mole-mid": {
    "xy": [92, 94.6],
@@ -123,7 +123,7 @@
   "mole-foot": {
    "xy": [52, 90],
    "surfaceId": "ground",
-   "heightRange": [1.18, 1.98]
+   "heightRange": [1.19, 1.99]
   },
   "west": {
    "xy": [25, 70],
@@ -148,7 +148,7 @@
   "lane": {
    "xy": [91.6, 35],
    "surfaceId": "ground",
-   "heightRange": [6.59, 7.39]
+   "heightRange": [6.6, 7.4]
   },
   "door": {
    "xy": [70, 38.4],
@@ -183,7 +183,7 @@
   "exit": {
    "xy": [15.6, 50],
    "surfaceId": "ground",
-   "heightRange": [6.23, 7.03]
+   "heightRange": [6.22, 7.02]
   },
   "out": "exit",
   "pier": {
@@ -199,12 +199,12 @@
   "trace-shrine": {
    "xy": [57, 16.4],
    "surfaceId": "ground",
-   "heightRange": [14.59, 15.39]
+   "heightRange": [14.6, 15.4]
   },
   "trace-pools": {
    "xy": [98, 102.8],
    "surfaceId": "ground",
-   "heightRange": [0.22, 1.02]
+   "heightRange": [0.2, 1]
   },
   "trace-beach": {
    "xy": [13, 83],
@@ -254,7 +254,7 @@
   "basin": {
    "xy": [74, 76],
    "surfaceId": "ground",
-   "heightRange": [-2.8, -2]
+   "heightRange": [-2.9, -2.1]
   },
   "trace-grave": {
    "xy": [29.8, 18.4],
@@ -304,12 +304,12 @@
   "trace-spring": {
    "xy": [80, 47.6],
    "surfaceId": "ground",
-   "heightRange": [0.5, 1.3]
+   "heightRange": [0.51, 1.31]
   },
   "trace-cleft": {
    "xy": [17, 103.4],
    "surfaceId": "ground",
-   "heightRange": [0.13, 0.93]
+   "heightRange": [0.14, 0.94]
   },
   "trace-watch": {
    "xy": [129.6, 34.2],
@@ -319,12 +319,12 @@
   "trace-notch": {
    "xy": [154.4, 40.4],
    "surfaceId": "ground",
-   "heightRange": [0.44, 1.24]
+   "heightRange": [0.43, 1.23]
   },
   "offing": {
    "xy": [148, 102],
    "surfaceId": "ground",
-   "heightRange": [0.38, 1.18]
+   "heightRange": [0.47, 1.27]
   },
   "sound": {
    "xy": [48, 58.4],
@@ -342,7 +342,7 @@
    "site": {
     "xy": [136, 94.6],
     "surfaceId": "ground",
-    "heightRange": [1.2, 2]
+    "heightRange": [1.19, 1.99]
    }
   },
   "npc-hometown": {
@@ -518,7 +518,7 @@
    "site": {
     "xy": [123.4, 50],
     "surfaceId": "ground",
-    "heightRange": [0.69, 1.49]
+    "heightRange": [0.7, 1.5]
    }
   },
   "slip-drowned": {
@@ -622,7 +622,7 @@
    "site": {
     "xy": [151.6, 51],
     "surfaceId": "ground",
-    "heightRange": [0.54, 1.34]
+    "heightRange": [0.55, 1.35]
    }
   },
   "cove/1": {

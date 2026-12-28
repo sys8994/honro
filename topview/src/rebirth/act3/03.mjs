@@ -6,7 +6,7 @@ const telling=app=>app?.dialogue?.lines?.[app.dialogue.index]?.[2]?.rowId?.start
 const roost=[[86,90.6,.2],[88.2,89.2,1.1],[83.4,89.2,2.0]];
 export default {
   profile:'act3-03',
-  land:()=>import('./lands/03.mjs').then(m=>m.default),
+  land:()=>import('./lands/03.mjs').then(m=>({...m.default,bare:1})),
   palette:[{...riverMist}],
   traits:{moving:['bar-crane-a','bar-crane-b','bar-crane-c'],rock:{from:'granite',moss:.35},ring:true,woods:true,cover:true,leaves:true,sun:false,lamp:{power:2.6,reach:1.8},water:{shallow:[.020,.036,.040],deep:[.005,.012,.016],open:.42}},
   async dress(ctx){

@@ -148,7 +148,7 @@
   "start": {
    "xy": [168, 86.4],
    "surfaceId": "ground",
-   "heightRange": [22.78, 23.58]
+   "heightRange": [23.29, 24.09]
   },
   "ledge": {
    "xy": [149, 96.6],
@@ -271,7 +271,7 @@
   "hoist-in": {
    "xy": [84.6, 42.6],
    "surfaceId": "ground",
-   "heightRange": [43.57, 44.37]
+   "heightRange": [43.58, 44.38]
   },
   "lift-third": {
    "xy": [84, 44.4],
@@ -281,7 +281,7 @@
   "far-rock": {
    "xy": [150, 136],
    "surfaceId": "ground",
-   "heightRange": [0.26, 1.06]
+   "heightRange": [0.25, 1.05]
   },
   "trace-grove": {
    "xy": [47, 63.4],
@@ -301,7 +301,7 @@
   "trace-landing": {
    "xy": [45, 132.6],
    "surfaceId": "ground",
-   "heightRange": [1.05, 1.85]
+   "heightRange": [1.13, 1.93]
   },
   "trace-prow": {
    "xy": [32.6, 23],
@@ -314,9 +314,14 @@
    "heightRange": [35.2, 36]
   },
   "trace-return": {
-   "xy": [12.4, 103.6],
+   "xy": [9.4, 103.8],
    "surfaceId": "ground",
-   "heightRange": [1.8, 2.6]
+   "heightRange": [1.79, 2.59]
+  },
+  "trace-ring": {
+   "xy": [120.4, 118],
+   "surfaceId": "ground",
+   "heightRange": [1.1, 1.9]
   },
   "trace-slip": {
    "xy": [91.2, 111.6],
@@ -331,12 +336,12 @@
   "trace-graves": {
    "xy": [166.4, 54.4],
    "surfaceId": "ground",
-   "heightRange": [34.4, 35.2]
+   "heightRange": [34.44, 35.24]
   },
   "trace-buddha": {
    "xy": [80, 27],
    "surfaceId": "ground",
-   "heightRange": [43.44, 44.24]
+   "heightRange": [43.43, 44.23]
   },
   "trace-desk": {
    "xy": [69, 59.6],
@@ -628,7 +633,7 @@
    "site": {
     "xy": [52, 132],
     "surfaceId": "ground",
-    "heightRange": [1.08, 1.88]
+    "heightRange": [1, 1.8]
    }
   },
   "cove-drowned": {
@@ -692,7 +697,7 @@
    "site": {
     "xy": [78, 44],
     "surfaceId": "ground",
-    "heightRange": [43.74, 44.54]
+    "heightRange": [43.75, 44.55]
    }
   },
   "rise/4": {

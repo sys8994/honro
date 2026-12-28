@@ -5,10 +5,10 @@ import {farTower,gulls,spray} from './coast.mjs';
 // 34장. The sea has been at this headland for as long as there has been a sea.
 let far,birds,white;
 export default {
-  profile:'act4-04',land:()=>import('./lands/04.mjs').then(m=>m.default),palette:[{...slate}],
+  profile:'act4-04',land:()=>import('./lands/04.mjs').then(m=>({...m.default,bare:1})),palette:[{...slate}],
   traits:{ring:true,woods:true,cover:true,leaves:false,sun:true},
   dress(ctx){
-    createSea(ctx,{deep:[.012,.046,.060],shallow:[.050,.165,.158],sun:[1.9,1.3,.72],swell:.30,chop:.10,clear:1.5,surf:1,mud:0,sand:[.18,.175,.165],seconds:9,slate:{shelf:3.4,pools:.8,moss:.95,face:[.078,.088,.100]}});
+    createSea(ctx,{deep:[.012,.046,.060],shallow:[.050,.165,.158],sun:[1.9,1.3,.72],swell:.30,chop:.10,clear:1.5,surf:1,mud:0,sand:[.18,.175,.165],seconds:9,slate:{shelf:2.0,pools:.6,moss:.95,face:[.078,.088,.100]}});
     far=farTower(ctx,{at:[66,-40],size:.60,height:26,long:96,wide:44,yaw:.4});
     birds=gulls(ctx,{count:26,centres:[[86,80,27,13],[60,72,16,14],[120,74,15,16],[115,37,17,6],[85,102,27,8]]});
     white=spray(ctx,{points:[[151,75,2.4],[128,75.4,1.8],[112,74.6,2.2],[99,79,2.6],[76.4,96,3.2],[91,107.6,3.4],[84,108.8,2.8],[66,75.6,7.5],[66,75.6,5,.52],[74,81,2.2],[31,87,2.4],[163,60,3.4],[158,72,2.4],[60.6,102.6,2.6],[109,91.4,2.2],[23,86.4,2.2]]});

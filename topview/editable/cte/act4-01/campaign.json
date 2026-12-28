@@ -92,7 +92,7 @@
   "dike": {
    "xy": [118, 77.6],
    "surfaceId": "ground",
-   "heightRange": [1.48, 2.28]
+   "heightRange": [0.94, 1.74]
   },
   "isle": {
    "xy": [91, 68],
@@ -127,7 +127,7 @@
   "knoll": {
    "xy": [20.6, 79.2],
    "surfaceId": "ground",
-   "heightRange": [4.49, 5.29]
+   "heightRange": [4.5, 5.3]
   },
   "by-boat": {
    "xy": [34.6, 44.4],
@@ -148,7 +148,7 @@
   "trace-boat": {
    "xy": [95.4, 63.2],
    "surfaceId": "ground",
-   "heightRange": [0.87, 1.67]
+   "heightRange": [0.88, 1.68]
   },
   "trace-salt": {
    "xy": [108, 38],
@@ -188,7 +188,7 @@
   "trace-hull": {
    "xy": [49.4, 103.4],
    "surfaceId": "ground",
-   "heightRange": [1.29, 2.08]
+   "heightRange": [1.28, 2.08]
   },
   "trace-pool": {
    "xy": [53.4, 118.2],
@@ -203,12 +203,12 @@
   "trace-dolmen": {
    "xy": [71.6, 112.4],
    "surfaceId": "ground",
-   "heightRange": [4.09, 4.89]
+   "heightRange": [4.08, 4.88]
   },
   "trace-dune": {
    "xy": [146, 40.4],
    "surfaceId": "ground",
-   "heightRange": [0.6, 1.4]
+   "heightRange": [0.59, 1.39]
   },
   "trace-farm": {
    "xy": [147, 121.8],
@@ -233,7 +233,7 @@
   "whale": {
    "xy": [29.6, 119.6],
    "surfaceId": "ground",
-   "heightRange": [3.5, 4.3]
+   "heightRange": [3.48, 4.28]
   },
   "walk-end": {
    "xy": [95.4, 111.7],

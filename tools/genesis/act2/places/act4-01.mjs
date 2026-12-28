@@ -1,6 +1,6 @@
 // 31장 · what stands in the reed marsh and nowhere else: a boat somebody has roofed and lived in,
 // and the planks the reed cutters laid over the mud. Rows: catalog.mjs `act4-marsh-*`.
-import {add,beam,block,cord,fbm,jar,lerp,mix,Model,noise,pole,range,rng,rope,sheet,TAU} from './lib.mjs';
+import {add,beam,block,boulder,cord,fbm,jar,lerp,mix,Model,noise,pole,range,rng,rope,sheet,TAU} from './lib.mjs';
 
 const V=(x,y,z)=>[x,y,z];
 // 널길: one plank wide enough for a man with a load. Deck at 0; the middle sags, some boards are gone.
@@ -49,5 +49,16 @@ const boat=()=>{const m=new Model(),roof=new Model(),q=rng(4111),{L,W,H,floor:F}
   pole(m,q,[V(1.6,1.86,-3.6),V(1.66,1.84,-1),V(1.7,1.72,1.9)],.05,.06,{sides:6,dark:.85});
   return {body:m,roof};};
 
+// 갯벌의 고인돌: one thick weathered stone, nobody squared it. It rides on two low slabs and a wedge; the tide wind has bared its back.
+export const marshDolmen={cap:[2.5,.60,1.76],y:1.80};
+const dolmen=()=>{const m=new Model(),q=rng(4127),{cap,y}=marshDolmen,wind={moss:.05,warm:.30,scale:.34};
+  boulder(m,4135,V(.05,y,.02),cap,{yaw:.10,pitch:.05,roll:-.06,level:3,planes:15,round:.13,rough:.075,flat:.25,dark:.98,...wind});
+  for(const [x,h,r] of [[-1.05,.86,.05],[1.12,.82,-.06]])block(m,q,V(x,h-.22,.04),V(.30,h,1.12),{yaw:q.in(-.06,.06),roll:r,chips:11,rough:.09,bevel:.25,n:[2,4,4],dark:.80,...wind});
+  boulder(m,4151,V(.12,.34,-1.02),V(.74,.62,.20),{yaw:.12,level:2,planes:8,dark:.76,...wind});
+  // What slid off its shoulder long ago, and packing stones at the feet.
+  boulder(m,4157,V(-2.15,.10,1.35),V(.95,.24,.62),{yaw:.7,roll:.12,level:2,planes:9,dark:.9,...wind});
+  for(const [x,z,r] of [[1.7,1.25,.26],[2.0,-.75,.34],[-1.55,-1.15,.24],[.75,1.45,.17]])boulder(m,4160+Math.round(x*7),V(x,r*.25,z),V(r*1.2,r*.75,r),{level:1,planes:7,dark:q.in(.7,.95),...wind});
+  return {body:m};};
+
 const small={ratios:[.40,.13],errors:[.03,.10]};
-export default {'marsh-walk':{make:walk,bake:{...small,rays:12,reach:.5}},'marsh-boat':{make:boat,bake:{first:[.66,.014],ratios:[.40,.12],errors:[.05,.16],rays:14,reach:1}}};
+export default {'marsh-dolmen':{make:dolmen,bake:{...small,rays:16,reach:1.1}},'marsh-walk':{make:walk,bake:{...small,rays:12,reach:.5}},'marsh-boat':{make:boat,bake:{first:[.66,.014],ratios:[.40,.12],errors:[.05,.16],rays:14,reach:1}}};

@@ -9,7 +9,10 @@ const k=chapter({stage:40,title:'돌아가는 배',size,play,seed:20261262,campa
   'road-guard':wait(14,'hunt','road'),'road-picks':wait(13,'hunt','road'),'road-archer':keep('road',16),'road-hound':wait(15,'hunt','road'),
   'lamp-guard':keep('terrace',15),'lamp-guard-b':keep('terrace',15),'lamp-archer':keep('terrace',18),'lamp-archer-b':keep('terrace',18),'lamp-captain':keep('terrace',14),
   'shore-crab':wait(11),'shore-crab-b':wait(11),'wall-shade':wait(11)}}});
+// The head is chapter 37's; what this chapter adds behind and below it is paid for with trees nobody stands near.
+const sprinkle=k.scatter;k.scatter=o=>sprinkle({...o,limit:Math.round(o.limit*(o.id==='pine'?.6:.75))});
 const {G}=site(k),[X,Y]=T;
+k.scatter=sprinkle;
 shore(k);
 furnish(k,G);furnishShore(k);
 k.work('lamp-fire',[X,Y],G(6),{fire:['act4-signal']},{part:'tower',face:[X,150],scale:1.6,calm:.01});

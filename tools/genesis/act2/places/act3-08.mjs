@@ -48,5 +48,19 @@ const burntGate=()=>{const m=new Model(),q=rng(2807),char={dark:.11,warm:.85,hew
   for(let i=0;i<4;i++)pole(m,q,[V(-2.3-i*.6,.25+q()*.5,q.in(-1.6,-.6)),V(-2.4-i*.48,.15+q()*.3,q.in(.6,1.9))],.06,.03,{sides:5,step:.8,...char});
   for(let i=0;i<20;i++){const x=i<15?q.in(-5.1,-2.0):q.in(2.0,4.8),z=q.in(-2.1,2.2);block(m,q,V(x,.05+(i<15?.32*(1-Math.abs(x+3.5)/1.8)*q():0),z),[.24,.03,.17],{yaw:q()*6,pitch:q.in(-.5,.5),roll:q.in(-.5,.5),bevel:.2,chips:0,n:[1,1,1],name:'A2_tile',dark:q.in(.34,.6)});}
   return {body:m};};
+// 내려앉은 행각 한 칸: the roof came down in one piece and broke over its own floor beams; two posts still stand up out of it.
+export const bay={half:2.35,deep:1.65,posts:[[-1,-1,2.5],[1,-1,.85],[-1,1,.42],[1,1,1.55]]};
+const fallenBay=()=>{const m=new Model(),q=rng(2819),char={dark:.11,warm:.85,hewn:.12},{half:H,deep:D,posts}=bay;
+  for(const [a,b,h] of posts){const x=a*H,z=b*D;block(m,q,V(x,.05,z),[.33,.20,.33],{bevel:.14,chips:0,n:[1,1,1],dark:granite*.7});pole(m,q,[V(x,.18,z),V(x+.05*a,h*.6,z+.03),V(x+(h>2?.22:.05),h,z+.06)],.17,h>1?.08:.13,{sides:8,step:.5,...char});}
+  // One face of the roof on each side of the ridge, the south one nearly whole. Rows of round tiles on their bed.
+  const face=(x0,x1,z0,y0,z1,y1,yaw,rows,gone)=>{const c=Math.cos(yaw),s=Math.sin(yaw),at=(x,t,up=0)=>{const z=lerp(z0,z1,t);return V(x*c+z*s,lerp(y0,y1,t)+up,-x*s+z*c);};
+    for(let i=0;i<rows;i++){const x=lerp(x0,x1,(i+.5)/rows),e=1-gone*(.25+.75*q())*(i%3?1:.3),w=(x1-x0)/rows,lift=q.in(-.05,.06);
+      beam(m,q,at(x,0,lift),at(x+q.in(-.05,.05),e,lift),w*.96,.07,{dark:.3,name:'A2_tile',bevel:.2,step:3});
+      pole(m,q,[at(x+w/2,0,.08+lift),at(x+w/2+q.in(-.06,.06),e*q.in(.86,1),.08+lift)],.075,.07,{sides:5,step:3,name:'A2_tile',dark:q.in(.34,.62),knots:0});}};
+  face(-1.75,1.55,-.15,1.02,1.75,.10,.09,9,.35);face(-1.2,1.9,-.35,.90,-1.75,.06,-.12,8,.8);
+  beam(m,q,V(-2.15,.86,-.22),V(1.95,1.10,-.32),.24,.26,char);beam(m,q,V(-2.6,.16,1.2),V(-.9,.42,-1.7),.18,.2,char);beam(m,q,V(.9,.14,2.05),V(2.75,.62,-.5),.17,.2,char);
+  for(const [a,b] of [[[-1.6,.9,-.2],[-2.3,1.75,.55]],[[-.7,.95,-.3],[-.95,1.5,-1.25]],[[.3,.95,-.3],[.55,1.62,.5]],[[1.2,1.0,-.3],[1.75,.12,-1.9]],[[1.6,.9,.1],[2.9,.10,1.1]]])pole(m,q,[a,b],.065,.03,{sides:5,step:.9,...char});
+  for(let i=0;i<18;i++){const a=q()*TAU,r=q.in(1.9,2.9);block(m,q,V(Math.cos(a)*r,.04,Math.sin(a)*r*.8),[.22,.03,.15],{yaw:q()*6,pitch:q.in(-.3,.3),roll:q.in(-.3,.3),bevel:.2,chips:0,n:[1,1,1],name:'A2_tile',dark:q.in(.3,.6)});}
+  return {body:m};};
 void range;
-export default {'ginkgo-burnt':{make:ginkgo,bake:{reach:.9,ratios:[.42,.14],errors:[.03,.09]}},'gate-burnt':{make:burntGate,bake:{rays:14,reach:.6}}};
+export default {'ginkgo-burnt':{make:ginkgo,bake:{reach:.9,ratios:[.42,.14],errors:[.03,.09]}},'gate-burnt':{make:burntGate,bake:{rays:14,reach:.6}},'fallen-bay':{make:fallenBay,bake:{rays:14,reach:.6}}};

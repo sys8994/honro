@@ -141,12 +141,12 @@
    "heightRange": [2.1, 2.9]
   },
   "cave-low": {
-   "xy": [92.4, 68],
+   "xy": [92, 62.8],
    "surfaceId": "ground",
-   "heightRange": [2.09, 2.89]
+   "heightRange": [2.12, 2.92]
   },
   "cave-high": {
-   "xy": [62.8, 51.8],
+   "xy": [64.6, 50],
    "surfaceId": "ground",
    "heightRange": [9.4, 10.2]
   },
@@ -184,7 +184,7 @@
   "trace-pit": {
    "xy": [116.4, 36.6],
    "surfaceId": "ground",
-   "heightRange": [1.28, 2.08]
+   "heightRange": [1.22, 2.02]
   },
   "trace-keeper": {
    "xy": [47, 32],
@@ -216,20 +216,20 @@
    "surfaceId": "ground",
    "heightRange": [2.2, 3]
   },
-  "arch-top": {
-   "xy": [86, 76],
-   "surfaceId": "arch",
-   "heightRange": [21.6, 22.4]
-  },
   "trace-knot": {
    "xy": [96.4, 71.6],
    "surfaceId": "ground",
-   "heightRange": [1.7, 2.5]
+   "heightRange": [1.74, 2.54]
   },
   "sea": {
    "xy": [120, 100],
    "surfaceId": "ground",
-   "heightRange": [-6.61, -5.8]
+   "heightRange": [-6.61, -5.81]
+  },
+  "arch-top": {
+   "xy": [86, 76],
+   "surfaceId": "arch",
+   "heightRange": [20.48, 21.28]
   }
  },
  "placements": {
@@ -255,7 +255,7 @@
    "site": {
     "xy": [121, 62],
     "surfaceId": "ground",
-    "heightRange": [2.1, 2.9]
+    "heightRange": [2.32, 3.12]
    }
   },
   "shelf-drowned": {
@@ -266,7 +266,7 @@
    "site": {
     "xy": [118, 65.4],
     "surfaceId": "ground",
-    "heightRange": [2.09, 2.89]
+    "heightRange": [2.11, 2.91]
    }
   },
   "shelf-crow": {
@@ -277,7 +277,7 @@
    "site": {
     "xy": [131, 69],
     "surfaceId": "ground",
-    "heightRange": [1.98, 2.78]
+    "heightRange": [2.12, 2.92]
    }
   },
   "shelf-crow-b": {
@@ -288,7 +288,7 @@
    "site": {
     "xy": [112, 64.6],
     "surfaceId": "ground",
-    "heightRange": [2.1, 2.9]
+    "heightRange": [1.85, 2.65]
    }
   },
   "ledge-human": {
@@ -343,7 +343,7 @@
    "site": {
     "xy": [93, 70.4],
     "surfaceId": "ground",
-    "heightRange": [2.08, 2.88]
+    "heightRange": [2.22, 3.02]
    }
   },
   "arch-crab-b": {
@@ -353,8 +353,8 @@
    "look": [106, 66],
    "site": {
     "xy": [88.6, 69],
-    "surfaceId": "arch",
-    "heightRange": [21.6, 22.4]
+    "surfaceId": "ground",
+    "heightRange": [2.12, 2.92]
    }
   },
   "arch-warden": {
@@ -365,7 +365,7 @@
    "site": {
     "xy": [82, 71.4],
     "surfaceId": "ground",
-    "heightRange": [2.09, 2.89]
+    "heightRange": [2.35, 3.15]
    }
   },
   "arch-drowned": {
@@ -376,7 +376,7 @@
    "site": {
     "xy": [78, 69.4],
     "surfaceId": "ground",
-    "heightRange": [2.09, 2.89]
+    "heightRange": [2.12, 2.92]
    }
   },
   "top-crow": {
@@ -385,9 +385,9 @@
    "role": "X1",
    "look": [87, 56],
    "site": {
-    "xy": [86.6, 88],
+    "xy": [86, 88],
     "surfaceId": "arch",
-    "heightRange": [21.6, 22.4]
+    "heightRange": [21.2, 22]
    }
   },
   "top-crow-b": {
@@ -440,7 +440,7 @@
    "site": {
     "xy": [95.6, 68],
     "surfaceId": "ground",
-    "heightRange": [2.1, 2.9]
+    "heightRange": [2.38, 3.18]
    }
   }
  },
@@ -482,7 +482,7 @@
    "site": {
     "xy": [58.4, 63.2],
     "surfaceId": "ground",
-    "heightRange": [2.1, 2.9]
+    "heightRange": [2.49, 3.29]
    }
   },
   "slip/4": {
@@ -492,7 +492,7 @@
    "site": {
     "xy": [60, 65],
     "surfaceId": "ground",
-    "heightRange": [2.11, 2.91]
+    "heightRange": [2.07, 2.87]
    }
   }
  },
