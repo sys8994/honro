@@ -94,13 +94,25 @@ const wild=plan.wood?plant(land,{chapter:tag,made,spots:[...spots.map(s=>[...s.a
 source.entities=[...units,...made,...wild];
 const fixed=new Set([...units,...made].filter(e=>!e.loose).map(e=>e.id)),dropped=[];
 for(const e of source.entities)delete e.loose;
+// Of a field of stones only the one that lies on the wrong cell gives way, with what it leans on: a step aside, then five, then it goes.
+const nudged=new Map(),yieldStone=(id,x,y)=>{
+  const body=source.terrainBodies.find(b=>b.id===id),parts=body?.base.parts;if(!(parts?.length>1))return false;
+  const box=p=>{const X=p.points.filter((_,i)=>i%3===0),Y=p.points.filter((_,i)=>i%3===1);return [Math.min(...X)/100,Math.min(...Y)/100,Math.max(...X)/100,Math.max(...Y)/100];},boxes=parts.map(box),meet=(a,b)=>a[0]<b[2]&&b[0]<a[2]&&a[1]<b[3]&&b[1]<a[3];
+  const m=cell*.5+.05,group=new Set(boxes.flatMap((b,i)=>meet(b,[x-m,y-m,x+m,y+m])?[i]:[]));if(!group.size)return false;
+  for(let n=-1;n!==group.size;){n=group.size;for(const i of [...group])boxes.forEach((b,j)=>meet(b,boxes[i])&&group.add(j));}
+  const key=id+Math.min(...group),tries=nudged.get(key)??0;nudged.set(key,tries+1);
+  if(tries>5){console.log('! stone taken out',id,x.toFixed(1),y.toFixed(1));body.base.parts=parts.filter((_,i)=>!group.has(i));return body.base.parts.length>0;}
+  const at=[0,1].map(q=>[...group].reduce((v,i)=>v+(boxes[i][q]+boxes[i][q+2])/2,0)/group.size),l=Math.hypot(at[0]-x,at[1]-y)||1,step=[(at[0]-x)/l*22,(at[1]-y)/l*22];
+  for(const i of group)parts[i]={...parts[i],points:parts[i].points.map((v,q)=>q%3===2?v:Math.round(v+step[q%3]))};
+  return true;
+};
 // A plant whose footing reaches under a rock's skirt gives way; with none there, the rock does.
 const settle=()=>{
   for(let tries=0;;tries++)try{return buildCtePacket(source,doodads,{draft:true});}catch(error){
     const hit=/^(\S+): embedded body .*\(cell (\d+),(\d+)/.exec(error.message);if(!hit||tries>60)throw error;
     const x=ox+(+hit[2]+.5)*cell,y=oy+(+hit[3]+.5)*cell,near=source.entities.filter(e=>!fixed.has(e.id)&&Math.hypot(e.x-x,e.y-y)<(reach[e.asset]??1)*(e.scale??1)+cell*1.5);
     if(near.length){source.entities=source.entities.filter(e=>!near.includes(e));dropped.push(...near.map(e=>e.id));}
-    else{console.log('! rock taken out',hit[1],x.toFixed(1),y.toFixed(1));source.terrainBodies=source.terrainBodies.filter(b=>b.id!==hit[1]);}
+    else if(!yieldStone(hit[1],x,y)){console.log('! rock taken out',hit[1],x.toFixed(1),y.toFixed(1));source.terrainBodies=source.terrainBodies.filter(b=>b.id!==hit[1]);}
   }
 };
 let packet=settle();
