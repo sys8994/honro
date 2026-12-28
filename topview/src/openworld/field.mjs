@@ -10,6 +10,7 @@ const HELD=.86;              // while a shot is being drawn
 const PATIENCE=[3.2,4.6];    // s: a draw held longer than this gives the time back
 const SPEED={walk:4.7,draw:3.75,run:7.6,chase:5.9}; // metres per real second
 const DEBT=3.2;              // s of heavier steps after a 집중 shot, for the turn it cost
+const GATHER=1.1;              // s an enemy stays put after a blow even when left behind
 const GROUND=1.123;           // what the motor loses between the order and the ground
 const WALK=330;               // the build walkSpeed the paces above are written for
 const SWAY={yaw:.24,pitch:.15,step:1.6};
@@ -70,6 +71,17 @@ export class Field extends Realtime {
     super.tick(base,dt);
     if(this.engine.b.phase==='aim')this.road?.tick(dt);
   }
+  /** After a blow it stands and gathers itself, but not while its prey walks off. */
+  breathe(u,c){
+    const struck=c.attacked&&!u.honroMonsterWindup&&!u.enemyEffectCast;
+    super.breathe(u,c);
+    c.held=struck&&u.side===1?{at:this.time,gap:this.gap(u)}:null;
+  }
+  chase(u,c){
+    if(!(c.rest>0)){c.held=null;return;}
+    const gap=this.gap(u);
+    if(this.time-c.held.at>GATHER&&gap>4&&gap>c.held.gap+2.5){c.rest=0;c.held=null;}
+  }
   /** A rope post is something to be broken, not somebody who takes a turn. */
   enlist(){
     super.enlist();
@@ -78,6 +90,7 @@ export class Field extends Realtime {
   refresh(dt){
     super.refresh(dt);
     const u=this.active,c=this.of(u);
+    for(const v of this.engine.b.units)if(v.side===1&&!v.dead){const d=this.of(v);if(d.held)this.chase(v,d);}
     this.engine.grounded(u);
     if(u.stanceMoveDebt){delete u.stanceMoveDebt;c.heavy=this.time+DEBT*PLAY;}
     const pace=this.host.charging?SPEED.draw:this.running?(this.hunted?SPEED.chase:SPEED.run):SPEED.walk;

@@ -73,7 +73,7 @@ function pack(id,members,o={}){
 }
 
 // ── The chapters' own encounters ─────────────────────────────────────
-const levels={1:3,2:4,3:5,4:6,5:7,6:8,7:9,8:10,9:12,10:13};
+const levels={1:2,2:4,3:5,4:6,5:7,6:8,7:9,8:10,9:12,10:13};
 const scripted=/^(boss|objective|bier|knot|seal|sodan)|target/;
 for(let n=1;n<=10;n++){
   const d=JSON.parse(fs.readFileSync(new URL(`../act1-${String(n).padStart(2,'0')}/campaign.json`,import.meta.url)));
@@ -87,9 +87,9 @@ for(let n=1;n<=10;n++){
   const left=new Set(rows);let k=0;
   while(left.size){
     const first=left.values().next().value,group=[first];left.delete(first);
-    for(let g=0;g<group.length&&group.length<8;g++)for(const q of [...left])if(group.length<8&&q.event===first.event&&Math.hypot(q.x-group[g].x,q.y-group[g].y)<8.5){left.delete(q);group.push(q);}
+    for(let g=0;g<group.length&&group.length<8;g++)for(const q of [...left])if(group.length<(n===1?5:8)&&q.event===first.event&&Math.hypot(q.x-group[g].x,q.y-group[g].y)<8.5){left.delete(q);group.push(q);}
     if(group.every(q=>quiet(q.x,q.y,2)))continue;
-    const event=first.event,who=group.map(({s,x,y})=>seat(s.kind,levels[n]+(s.elite?1:0)+(s.level>6&&n===1?3:0),x,y,{elite:s.elite,name:s.name,scale:s.scale},24,3));
+    const event=first.event,who=group.slice(0,n===1&&!first.event?4:8).map(({s,x,y})=>seat(s.kind,levels[n]+(s.elite?1:0)+(s.level>6&&n===1?3:0),x,y,{elite:s.elite,name:s.name,scale:s.scale},24,3));
     // What came later in a chapter comes here when its hour comes.
     pack(`s${String(n).padStart(2,'0')}-${k++}`,who,n===10?{call:'finale'}:event?{call:'s'+String(n).padStart(2,'0')}:{});
   }
