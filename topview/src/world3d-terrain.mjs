@@ -1,3 +1,4 @@
+import {through} from './steps.mjs';
 import {applyShadowPolicy,invalidateStaticShadows} from './world3d-shadow.mjs';
 import {boundaryMesh} from './world3d-boundaries.mjs';
 import {streamSeed} from './cte/fall-flow.mjs';
@@ -525,7 +526,8 @@ function sectorGround(mesh){
 }
 
 /** Adapt the authored projected XY game positions to the M1 XYZ review world. */
-export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool,dynamicGroup,rebirth=null){
+export const buildWorldTerrain=(...input)=>through(worldTerrainSteps(...input));
+export function* worldTerrainSteps(map,packet,group,art=null,spatial,materialPool,dynamicGroup,rebirth=null){
   if(packet.cte){
     if(packet.version!==2||packet.cte.schemaVersion!==1||!map.meta.cte)throw Error('CTE 지형과 물리 패킷 판본이 다릅니다.');
   }else if(packet.version!==1||packet.visualHash!==map.meta.visualHash){
@@ -551,8 +553,10 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
   const localGround=!!packet.campaign?.manifest;
   const materials=materialPool??terrainMaterials(art);
   const pooled=new Set();
+  yield;
   let finish=packet.cte?cteTerrainFinish(packet):null;
-  if(rebirth)finish=rebirth.finish(finish);
+  yield;
+  if(rebirth)finish=yield* rebirth.finish(finish);
   const polished=packet.hydrology?.flowVersion===2;
   const wetBanks=polished?waterBankTexture(packet):null;
   const surfaces=Object.entries(packet.surfaces).filter(([key])=>!finish||!GROUND_MATERIALS.includes(key));
@@ -563,13 +567,14 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
     const walls=key==='bodyRock'?finish?.bodyRock:null;
     const positions=walls?.positions??original;
     if(!positions.length)continue;
+    yield;
     const indexed=key==='cteGround'?finish.ground:key==='cteSteep'?finish.steep:null;
     const fields=walls?.fields??indexed?.fields??packet.surfaceFields?.[key];
     if(key!=='bridgeSupport'&&!fields)throw Error('3D terrain is missing surface fields: '+key);
     const codes=key==='bodyRock'?(packet.surfaceEffects?.bodyVisual?walls?.codes??packet.surfaceEffects.bodyVisual:undefined)
       :key==='cliff'?packet.surfaceEffects?.cliffVisual:key==='cteSteep'?indexed?.caveCodes:undefined;
     const normals=key==='bodyRock'?rockNormals(positions,codes):indexed?.normals??packet.surfaceNormals?.[key];
-    const geometry=rebirth?.rock&&key==='bodyRock'?rebirth.rock(positions):geometryFor(positions,key==='cteSteep'||key==='bodyRock'?'cliff':key,fields,
+    const geometry=rebirth?.rock&&key==='bodyRock'?yield* rebirth.rock(positions):geometryFor(positions,key==='cteSteep'||key==='bodyRock'?'cliff':key,fields,
       packet.surfaceUVs?.[key],normals,art,indexed?.indices,codes);
     const connector=!packet.cte&&art?.materialFinish&&!map.meta.map3&&(packet.elevationRevision?(key==='ramp'):isConnectorSurface(key));
     const rockRamp=connector&&key==='ramp'&&art.rockRamp;
@@ -670,6 +675,7 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
     meshes.push(...rendered);
     group.add(...rendered);
   }
+  yield;
   const paths=localGround?[]:undefined;
   const spans=rebirth?.bridges?.size?{...packet.cte,links:packet.cte.links.filter(l=>!rebirth.bridges.has(l.id))}:packet.cte;
   const boundaries=boundaryMesh(spans,paths,()=>invalidateStaticShadows(group),dynamicGroup,group,!!rebirth?.timber);
@@ -678,7 +684,9 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
     const rendered=paths??[boundaries];
     meshes.push(...rendered);occlusion.push(...rendered);group.add(...rendered);
   }
-  rebirth?.dress(group,spatial,meshes);
+  yield;
+  if(rebirth)yield* rebirth.dress(group,spatial,meshes);
+  yield;
   const updateFalls=addFalls(rebirth?.falls?.(packet.falls)??packet.falls,group,meshes,!!packet.cte,polished);
   invalidateStaticShadows(group);
   const ready=Promise.all(pending).then(()=>{

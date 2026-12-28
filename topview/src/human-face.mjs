@@ -83,7 +83,7 @@ export class HumanFace{
   random(){this.seed=(this.seed*16807)%2147483647;return this.seed/2147483647;}
   static of(entry){
     if(entry.humanFace===undefined){
-      entry.humanFace=entry.model?.scene?.userData?.human?new HumanFace(entry.rig,entry.stagger):null;
+      entry.humanFace=entry.model?.scene?.userData?.human||entry.rig?.getObjectByName('jumo_face')?new HumanFace(entry.rig,entry.stagger):null;
     }
     return entry.humanFace;
   }
@@ -91,14 +91,14 @@ export class HumanFace{
   // `mood`: focus (aim), soft (at ease), raise (attention), down (reading, rest).
   update(time,{target=null,mood={},speech=null,spokenAt=0,still=false}={}){
     const {w,head}=this;
-    if(!head||this.eyes.length<2)return;
+    if(!head||!this.meshes.length&&this.eyes.length<2)return;
     const dt=this.last===null?1:clamp(time-this.last,0,.25);if(this.last!==null&&time<this.last-.5){this.nextDart=this.nextBlink=time;}
     this.last=time;
     const ease=rate=>1-Math.exp(-dt*rate);
     // Where the eyes want to go, in the head's own frame.
     head.getWorldQuaternion(frame);
     let yaw=0,pitch=(mood.down??0)*-13*rad;
-    if(target){
+    if(target&&this.eyes.length===2){
       eyeAt.setFromMatrixPosition(this.eyes[0].matrixWorld).add(aim.setFromMatrixPosition(this.eyes[1].matrixWorld)).multiplyScalar(.5);
       aim.copy(target).sub(eyeAt);
       this.toRest??=this.faceBasis();
@@ -139,7 +139,7 @@ export class HumanFace{
   apply(){
     for(const mesh of this.meshes){
       const {morphTargetDictionary:names,morphTargetInfluences:values}=mesh;
-      for(const k of parts)values[names[k]]=this.w[k];
+      for(const k of parts)if(k in names)values[names[k]]=this.w[k];
     }
     // Both eyes turn about their own centre; their joints carry the bind axes.
     this.toRest??=this.faceBasis();

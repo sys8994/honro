@@ -330,8 +330,8 @@ function placePelvis(entry,at,plant,seat,settle=0,splay=0){
     const bend=Math.sqrt(Math.max(0,foot.thigh**2-projection**2));
     const open=forward.clone();
     if(splay){
-      open.addScaledVector(new THREE.Vector3(i===0?1:-1,0,0).applyQuaternion(facing),(i===0?.30:.36)*splay);
-      foot.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),(i===0?.20:-.26)*splay));
+      open.addScaledVector(new THREE.Vector3(i===0?1:-1,0,0).applyQuaternion(facing),(i===0?.07:.09)*splay);
+      foot.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),(i===0?.09:-.12)*splay));
     }
     const direction=open.addScaledVector(line,-open.dot(line)).normalize();
     const joint=start.clone().addScaledVector(line,projection).addScaledVector(direction,bend);
@@ -379,7 +379,7 @@ export function tavernStandPose(entry,seat,elapsed){
   const standing=point(pelvis);
   const rise=smooth(elapsed,.88,2.06);
   const hip=seat.hip.clone().lerp(standing,rise);
-  // Up on wide boots, then each foot steps under the body in turn.
+  // Up on both boots, then each foot steps under the body in turn.
   const loose=sitsLoose(entry),feet=!loose?seat.feet:looseFeet(seat).map((at,i)=>{
     const step=smooth(elapsed,i===1?1.84:2.18,i===1?2.24:2.58);
     const foot=at.clone().lerp(point(legs[i][2]),step);

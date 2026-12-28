@@ -179,7 +179,7 @@ class Glb:
         if double: m['doubleSided'] = True
         self.materials.append(m); return len(self.materials) - 1
 
-    def primitive(self, p, n, uv, idx, material, W=None, color=None):
+    def primitive(self, p, n, uv, idx, material, W=None, color=None, targets=()):
         at = {'POSITION': self.add(p.astype(np.float32), 'VEC3', 34962, True), 'NORMAL': self.add(n.astype(np.float32), 'VEC3', 34962)}
         at['TEXCOORD_0'] = self.add(uv.astype(np.float32), 'VEC2', 34962)
         if color is not None:
@@ -191,7 +191,9 @@ class Glb:
             at['JOINTS_0'] = self.add(k.astype(np.uint16), 'VEC4', 34962); at['WEIGHTS_0'] = self.add(w.astype(np.float32), 'VEC4', 34962)
         idx = np.asarray(idx).reshape(-1, 1)
         idx = idx.astype(np.uint16 if len(p) < 65535 else np.uint32)
-        return {'attributes': at, 'indices': self.add(idx, 'SCALAR', 34963), 'material': material}
+        out = {'attributes': at, 'indices': self.add(idx, 'SCALAR', 34963), 'material': material}
+        if len(targets): out['targets'] = [{'POSITION': self.add(d.astype(np.float32), 'VEC3', 34962, True)} for d in targets]
+        return out
 
     def save(self, path, nodes, scene_nodes, meshes, skins=None, animations=None):
         j = {'asset': {'version': '2.0', 'generator': 'honro rebirth jumo'}, 'scene': 0, 'scenes': [{'nodes': scene_nodes}], 'nodes': nodes,

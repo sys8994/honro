@@ -52,3 +52,13 @@ export function createCameraPath({keys,height=()=>-Infinity,clearance=1.4,settle
     },
   };
 }
+
+// Turn a level lens at `eye` until `at` lands on that place of the screen.
+export function frameShot(camera,eye,at,[nx,ny],half,aspect){
+  const dx=at.x-eye.x,dy=at.y-eye.y,dz=at.z-eye.z,far=Math.hypot(dx,dy,dz)||1;
+  const rx=nx*half*aspect,ry=ny*half,size=Math.hypot(rx,ry,1);
+  const pitch=Math.asin(clamp(dy/far*size/Math.hypot(ry,1),-1,1))-Math.atan2(ry,1);
+  const back=ry*Math.sin(pitch)-Math.cos(pitch),yaw=Math.atan2(dx,dz)-Math.atan2(rx,back);
+  camera.position.copy(eye);camera.quaternion.setFromEuler(new THREE.Euler(pitch,yaw,0,'YXZ'));
+  camera.fov=Math.atan(half)*360/Math.PI;
+}

@@ -80,7 +80,7 @@ function outlined(material){
       {
         float facing=saturate(dot(normal,normalize(vViewPosition)));
         float above=saturate((vec4(normal,0.)*viewMatrix).y*.65+.35);
-        reflectedLight.directDiffuse+=rbRim*pow(1.-facing,2.4)*above*(diffuseColor.rgb*.8+${/^(RB|HM)_hair/.test(material.name)?'.004':/^(RB|HM)_(skin|eye|cornea|moist)/.test(material.name)?'.02':/^RB_(fur|hang|beasteye)/.test(material.name)?'.006':'.045'});
+        reflectedLight.directDiffuse+=rbRim*pow(1.-facing,2.4)*above*(diffuseColor.rgb*.8+${/^(RB|HM)_hair/.test(material.name)?'.004':/^(RB|HM)_(skin|face|eye|cornea|moist)/.test(material.name)?'.02':/^RB_(fur|hang|beasteye)/.test(material.name)?'.006':'.045'});
       }`);
   };
   return material;
@@ -115,7 +115,7 @@ export function rebirthPeople(scene){
       if(seen.has(material))continue;seen.add(material);
       for(const map of [material.map,material.normalMap,material.roughnessMap])if(map)map.anisotropy=8;
       const {name}=material;
-      if(/^RB_skin/.test(name)){
+      if(/^RB_(skin|face)/.test(name)){
         // Under open shade light travels inside the skin and fills its hollows.
         wear(material,{pars:skin,key:'skin',after:'reflectedLight.indirectDiffuse*=mix(1.5,1.14,smoothstep(.05,.24,dot(material.diffuseColor,vec3(.333))));'});
       }else if(/^RB_hair.*soft$/.test(name)){

@@ -8,15 +8,14 @@ import {createWorldCombat} from '../src/world3d-combat.mjs';
 import {departureLength,placeMapRest,sampleDeparture} from '../src/rest-layout.mjs';
 import {createCameraPath} from '../src/rebirth/m1/camera-path.mjs';
 import {createOpening,openingKeys} from '../src/rebirth/m1/opening.mjs';
-import {createWalk,cueMarks,trailWidth,walkCues,walkLine,walkWords} from '../src/rebirth/m1/walk.mjs';
+import {createWalk,cueMarks,passBegins,scenes,themeLeft,walkCues,walkLine,walkWords} from '../src/rebirth/m1/walk.mjs';
 import {tavernV4Beats} from '../src/tavern-v4-route.mjs';
 
 const packet=JSON.parse(gunzipSync(await readFile(new URL('../'+cteCampaignPacketPath(1),import.meta.url))));
 const world=createWorldCombat(cteCampaignMap(packet,packet.campaign.manifest),packet);
 const rest=placeMapRest(packet,world,['archer']),{route,floor}=rest,cues=rest.rest.departure;
-const width=trailWidth(route,floor,{standable:foot=>world.movement.canStand(foot,.28,undefined,false,undefined,true)});
-const start=options=>createWalk({route,floor,cues,width,...options});
-const frame=1/60,on={x:0,y:1},off={x:0,y:0},back={x:0,y:-1};
+const start=options=>createWalk({route,floor,cues,...options});
+const frame=1/60;
 
 test('a camera path passes its keys at rest and keeps its height over a ridge',()=>{
   const ridge=(x,y)=>12*Math.exp(-((x-20)**2)/18);
@@ -57,77 +56,54 @@ test('the opening lands exactly on the inn and can be waved on without a cut',()
   assert.deepEqual(authored[0].eye,[1,2,30]);assert.deepEqual(authored.at(-1).eye,pose.eye);
 });
 
-test('holding on walks the whole trail, fires every cue once in order and settles on the battle start',()=>{
-  const walk=start(),length=departureLength(route),marks=cueMarks(cues),order=[],lines=[];
-  let seconds=0,held=0,before=walk.point;
+test('the walk goes by itself, at a walking pace, picture by picture to the battle start',()=>{
+  const walk=start(),length=departureLength(route),marks=cueMarks(cues),order=[],lines=[],seen=[walk.scene];
+  let seconds=0,before=walk.point,crossed=0;
   while(!walk.done){
-    assert(seconds<90);
-    const crossed=walkCues.filter(walk.crossed).length,p=walk.step(frame,on);seconds+=frame;
-    for(const key of walkCues.slice(crossed))if(walk.crossed(key)){order.push(key);assert(walk.best>=marks[key]);}
-    const line=walkLine(walk,seconds+3);if(line&&line!==lines.at(-1))lines.push(line);
-    assert(Math.hypot(p.x-before.x,p.y-before.y)<=2.75*frame,'no jump at '+walk.distance);before=p;
-    if(Math.abs(walk.speed)<.05&&walk.distance>.5&&walk.distance<length-.5)held+=frame;
+    assert(seconds<60);
+    const p=walk.step(frame);seconds+=frame;
+    for(const key of walkCues.filter(walk.crossed).slice(crossed)){order.push(key);assert(walk.distance>=marks[key]);crossed++;}
+    const line=walkLine(walk,seconds);if(line&&line!==lines.at(-1))lines.push(line);
+    if(walk.cut){
+      seen.push(walk.scene);
+      assert(walk.travel===0&&walk.gone>0);
+    }else assert(Math.hypot(p.x-before.x,p.y-before.y)<=1.55*frame,'no jump within a picture at '+walk.distance);
+    assert(walk.speed<=1.5&&floor(p.x,p.y)&&Math.abs(floor(p.x,p.y).z-p.z)<1e-6);
+    before=p;
   }
+  assert.deepEqual(seen,scenes.map(row=>row.id));
   assert.deepEqual(order,walkCues);
-  assert(held<1.2,'nothing takes the walk away for long: '+held);
-  const pace=length/seconds;
-  assert(pace>=2.1&&pace<=2.7,'an easy pace: '+pace);
+  assert(seconds>26&&seconds<36,'long enough to see, short enough to like: '+seconds);
   const end=sampleDeparture(route,length,floor);
-  assert.deepEqual([walk.point.x,walk.point.y,walk.point.heading,walk.side,walk.speed],[end.x,end.y,end.heading,0,0]);
-  assert.deepEqual(lines.map(line=>line.id),walkWords.filter(row=>row.cue!=='sight').map(row=>row.id).slice(1),'each line is heard where it belongs');
+  assert.deepEqual([walk.point.x,walk.point.y,walk.point.heading,walk.speed],[end.x,end.y,end.heading,0]);
+  assert.deepEqual(lines.map(line=>line.id),walkWords.filter(row=>row.cue!=='sight').map(row=>row.id),'each line is heard where it belongs');
 });
 
-test('letting go stops her within a step, and a long wait changes nothing',()=>{
+test('each beat happens inside the picture that shows it',()=>{
+  const walk=start(),at={};
+  while(!walk.done){walk.step(frame);for(const key of walkCues)if(walk.crossed(key))at[key]??=[walk.scene,walk.seconds];}
+  assert.equal(at.boundary[0],'lamp');assert.equal(at.presence[0],'call');
+  // Time for the wind to reach the lamp, and for the last of it to be looked at.
+  const lamp=scenes.find(row=>row.id==='lamp');
+  assert(at.boundary[1]>1&&lamp.seconds-at.boundary[1]>passBegins+.5,String(at.boundary));
+  assert(scenes.find(row=>row.id==='call').seconds-at.presence[1]>3.3);
+});
+
+test('the theme of the inn is whole until the last lamp is blown out, and gone before the pass has its own',()=>{
   const walk=start();
-  for(let i=0;i<240;i++)walk.step(frame,on);
-  const at=walk.distance;
-  for(let i=0;i<30;i++)walk.step(frame,off);
-  assert(walk.speed===0&&!walk.going&&walk.distance-at<.35);
-  const stood={...walk.point};
-  for(let i=0;i<60*600;i++)walk.step(frame,off);
-  assert(Math.hypot(walk.point.x-stood.x,walk.point.y-stood.y)<1e-9&&walk.still>590);
-  for(let i=0;i<30;i++)walk.step(frame,on);
-  assert(walk.distance>at+.5);
-});
-
-test('turning back goes a little way, faces that way, and never replays or rewinds a cue',()=>{
-  const walk=start();
-  while(!walk.crossed('boundary'))walk.step(frame,on);
-  const best=walk.best,age=walk.age('boundary');
-  for(let i=0;i<60*12;i++)walk.step(frame,back);
-  assert(best-walk.distance>5&&best-walk.distance<=7.01);
-  assert(Math.cos(walk.facing-walk.heading)<0||walk.still>1.3);
-  assert(walk.age('boundary')>age+11,'the night goes on falling');
-  const {crossing}={crossing:walk.age('boundary')};
-  assert.equal(tavernV4Beats({crossing,listening:walk.age('presence'),sighting:walk.age('silhouette')}).night,1);
-  while(!walk.done)walk.step(frame,on);
-  assert(walkCues.every(walk.crossed));
-});
-
-test('steering keeps to walkable ground and always finds its way on',()=>{
-  for(const push of [t=>({x:1,y:0}),t=>({x:-1,y:.2}),t=>({x:Math.sin(t*1.7),y:.6}),t=>({x:0,y:.4})]){
-    const walk=start();
-    let t=0,lens=walk.heading,widest=0;
-    while(!walk.done){
-      t+=frame;assert(t<220,'it gets there');
-      lens+=Math.atan2(Math.sin(walk.heading-lens),Math.cos(walk.heading-lens))*.04;
-      const p=walk.step(frame,push(t),lens),[left,right]=width(walk.distance);
-      assert(walk.side>=-left-1e-9&&walk.side<=right+1e-9);
-      assert(floor(p.x,p.y)&&Math.abs(floor(p.x,p.y).z-p.z)<1e-6);
-      widest=Math.max(widest,Math.abs(walk.side));
-    }
-    if(push(1).x)assert(widest>.45,'there is room to stray');
-    assert.equal(walk.side,0);
-  }
+  while(!walk.crossed('boundary')){assert.equal(themeLeft(walk.age('boundary')),1);walk.step(frame);}
+  let left=1;
+  while(walk.age('boundary')<passBegins){const now=themeLeft(walk.age('boundary'));assert(now<=left);left=now;walk.step(frame);}
+  assert.equal(left,0);assert.equal(walk.scene,'lamp');
 });
 
 test('waving the walk on ends in the same place with every beat spent',()=>{
   const walked=start(),waved=start();
-  while(!walked.done)walked.step(frame,on);
-  for(let i=0;i<300;i++)waved.step(frame,on);
+  while(!walked.done)walked.step(frame);
+  for(let i=0;i<300;i++)waved.step(frame);
   waved.finish();
   assert.deepEqual(waved.point,walked.point);
-  assert(walkCues.every(waved.crossed)&&walkLine(waved,99)===undefined);
+  assert(waved.done&&!waved.cut&&walkCues.every(waved.crossed)&&walkLine(waved,99)===undefined);
   const beats=tavernV4Beats({crossing:waved.age('boundary'),listening:waved.age('presence'),sighting:waved.age('silhouette')});
   assert.deepEqual([beats.night,beats.lantern,beats.listen,beats.glance],[1,0,0,0]);
 });

@@ -168,7 +168,7 @@ export function createGround(packet,art,opening=true,land=null){
   // Beyond 2m even the largest noise displacement (0.21 * 1.2) leaves
   // the rut outside the 1.55m blend. Distances here only feed that blend.
   const chuteAt=distanceToLines(chutes,2);
-  function survey(finish){
+  function* survey(finish){
     raster(finish.positions,finish.indices,raw);
     for(let i=0;i<raw.length;i++)if(raw[i]===-Infinity)raw[i]=raw[i-1]??0;
     // Preserve authored bank edges, overhangs, firing apertures and paths.
@@ -179,8 +179,11 @@ export function createGround(packet,art,opening=true,land=null){
       else for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=j*nx+i,road=routeDistance[k]=roadAt(ox+i*step,oy+j*step);wild[k]=smoothstep(road,3,8);}
       return;
     }
-    const broad=blur(raw,1.15),near=blur(raw,.95);
+    yield;
+    const broad=blur(raw,1.15);yield;
+    const near=blur(raw,.95);
     for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+      if(!i)yield;
       const x=ox+i*step,y=oy+j*step,k=j*nx+i;
       const road=routeDistance[k]=roadAt(x,y);
       const field=Math.max(play[0]-x,x-play[2],play[1]-y,y-play[3],0);
@@ -220,13 +223,15 @@ export function createGround(packet,art,opening=true,land=null){
   const normalAt=(x,y,target=new THREE.Vector3())=>{
     const e=.5;return target.set(outer(x-e,y)-outer(x+e,y),2*e,outer(x,y-e)-outer(x,y+e)).normalize();
   };
-  function shape(finish){
-    survey(finish);
+  function* shape(finish){
+    yield* survey(finish);
     if(!trodden)return finish;
+    yield;
     for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)floorHalf[j*nx+i]=THREE.DataUtils.toHalfFloat(inner(ox+(i+.5)*W/nx,oy+(j+.5)*H/ny));
     floor.needsUpdate=true;
     const {positions,normals}=finish,p=positions.slice?.()??Float32Array.from(positions),n=Float32Array.from(normals),normal=new THREE.Vector3();
     for(let i=0;i<p.length;i+=3){
+      if(!(i%1536))yield;
       const w=at(free,p[i],p[i+2]);
       if(w<=0){
         // The footing stays exact; only its shading loses the polygon creases.
@@ -254,7 +259,7 @@ export function createGround(packet,art,opening=true,land=null){
   // across it, and whether carts used it. Ruts are read from this, not painted.
   const laneStep=.24,lw=Math.round(W/laneStep),lh=Math.round(H/laneStep);
   const lane=new Uint8Array(lw*lh*4),laneRow=new Float32Array(lw*lh).fill(9);
-  function wear(){
+  function* wear(){
     for(let k=0;k<lane.length;k+=4){lane[k]=255;lane[k+1]=lane[k+2]=128;lane[k+3]=0;}
     // The chute's poles lie in ruts of their own, wherever nobody crosses them.
     for(const line of [...ways,...chutes]){
@@ -263,6 +268,7 @@ export function createGround(packet,art,opening=true,land=null){
       let last=line.length;
       if(line===PASS.route&&bridge)last=line.reduce((best,p,i)=>Math.hypot(p[0]-bridge[0],p[1]-bridge[1])<Math.hypot(line[best][0]-bridge[0],line[best][1]-bridge[1])?i:best,0);
       for(let i=1;i<line.length;i++){
+        yield;
         const [ax,ay]=line[i-1],[bx,by]=line[i],dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy||1,cart=wheels&&(i<=last||poles<1)?1:0;
         const i0=Math.max(0,Math.floor((Math.min(ax,bx)-3.2-ox)/laneStep)),i1=Math.min(lw-1,Math.ceil((Math.max(ax,bx)+3.2-ox)/laneStep));
         const j0=Math.max(0,Math.floor((Math.min(ay,by)-3.2-oy)/laneStep)),j1=Math.min(lh-1,Math.ceil((Math.max(ay,by)+3.2-oy)/laneStep));
@@ -279,7 +285,7 @@ export function createGround(packet,art,opening=true,land=null){
     }
   }
   const channel=(x,y,c)=>{const i=clamp(((x-ox)/maskStep)|0,0,mw-1),j=clamp(((y-oy)/maskStep)|0,0,mh-1);return mask[(j*mw+i)*4+c]/255;};
-  function paint(finish,textureWidth){
+  function* paint(finish){
     const codes=finish.paint,code=(i,j)=>{const k=clamp(j,0,height-1)*width+clamp(i,0,width-1);return codes[k*4];};
     // Smooth cell classes before the noise warp cuts a natural edge into them.
     const soil=new Float32Array(width*height),stone=new Float32Array(width*height);
@@ -301,12 +307,14 @@ export function createGround(packet,art,opening=true,land=null){
       }
       return out;
     };
+    yield;
     const soilSoft=soften(soil),stoneSoft=soften(stone);
     const sample=(field,x,y)=>{const u=clamp((x-ox)/cell-.5,0,width-1.001),v=clamp((y-oy)/cell-.5,0,height-1.001),i=u|0,j=v|0,f=u-i,g=v-j,k=j*width+i;
       return lerp(lerp(field[k],field[k+1],f),lerp(field[k+width],field[k+width+1],f),g);};
     // Water proximity on the coarse grid.
     const wet=new Float32Array(nx*ny).fill(-Infinity);
     if(packet.surfaces.water?.length)raster(packet.surfaces.water,null,wet);
+    yield;
     const damp=new Float32Array(nx*ny);
     // Visit each wet source once. The inverse stencil computes the same
     // maximum; dry cells far from shore need no 9x9 search.
@@ -335,10 +343,12 @@ export function createGround(packet,art,opening=true,land=null){
       else if(/^(jangseung|stone_lantern|seonang|shrine|ruin_gate|grain_cart|cargo|deadfall|cut-log|pass-lamp|log-pile)/.test(p.asset))cast(p.x,p.y,Math.max(.45,(p.radius??.4)*1.8),.45);
       else if(p.room)cast(p.x,p.y,p.radius*1.6,.5,.8);
     }
-    if(trodden)wear();
+    yield;
+    if(trodden)yield* wear();
     // Along water the bed is gravel; bedrock shows only where it is steep.
     const moist=blur(damp,.9);
     for(let j=0;j<mh;j++)for(let i=0;i<mw;i++){
+      if(!(i&127))yield;
       const x=ox+(i+.5)*maskStep,y=oy+(j+.5)*maskStep,k=(j*mw+i)*4;
       const wx=(fbm(x*.55,y*.55,3,61)-.5)*1.25,wy=(fbm(x*.55+9,y*.55,3,67)-.5)*1.25,edge=(fbm(x*2.1,y*2.1,3,71)-.5)*.42;
       if(trodden){
@@ -380,7 +390,7 @@ export function createGround(packet,art,opening=true,land=null){
     return m;
   };
   // Ring of ground between the map edge and the painted ranges.
-  function ring(beyond=()=>false){
+  function* ring(beyond=()=>false){
     const xs=[],ys=[],reach=132;
     const axis=(from,to,list)=>{
       for(let d=reach;d>0;d=d>60?d-7:d>24?d-4:d>8?d-2:d-1)list.push(from-d);
@@ -390,6 +400,7 @@ export function createGround(packet,art,opening=true,land=null){
     axis(ox,ox+W,xs);axis(oy,oy+H,ys);
     const cols=xs.length,positions=new Float32Array(cols*ys.length*3),indices=[];
     for(const [j,y] of ys.entries())for(const [i,x] of xs.entries()){
+      if(!i)yield;
       const k=(j*cols+i)*3,inside=x>ox+1e-4&&x<ox+W-1e-4&&y>oy+1e-4&&y<oy+H-1e-4;
       positions[k]=x;positions[k+1]=inside?0:outer(x,y);positions[k+2]=y;
     }
@@ -401,11 +412,11 @@ export function createGround(packet,art,opening=true,land=null){
     const g=new THREE.BufferGeometry();
     g.setAttribute('position',new THREE.BufferAttribute(positions,3));
     const normals=new Float32Array(positions.length),normal=new THREE.Vector3();
-    for(let i=0;i<positions.length;i+=3){normalAt(positions[i],positions[i+2],normal);normals.set([normal.x,normal.y,normal.z],i);}
+    for(let i=0;i<positions.length;i+=3){if(!(i%768))yield;normalAt(positions[i],positions[i+2],normal);normals.set([normal.x,normal.y,normal.z],i);}
     g.setAttribute('normal',new THREE.BufferAttribute(normals,3));g.setIndex(indices);
     return g;
   }
-  return {shape,paint(finish){paint(finish);maskTexture.needsUpdate=true;laneTexture.needsUpdate=true;},floor,material,ring,height:outer,sea:land?.sea??null,normalAt,lift,uniforms,yard,play,
+  return {shape,*paint(finish){yield* paint(finish);maskTexture.needsUpdate=true;laneTexture.needsUpdate=true;},floor,material,ring,height:outer,sea:land?.sea??null,normalAt,lift,uniforms,yard,play,
     bounds:[ox,oy,ox+W,oy+H],soil:(x,y)=>channel(x,y,0),stone:(x,y)=>channel(x,y,1),damp:(x,y)=>channel(x,y,2),open:(x,y)=>channel(x,y,3),
     free:(x,y)=>x<ox||y<oy||x>ox+W||y>oy+H?1:at(free,x,y),wild:(x,y)=>x<ox||y<oy||x>ox+W||y>oy+H?1:at(wild,x,y),road:(x,y)=>at(routeDistance,x,y),crop:sownBy(land?.crops,outer),
     textures:[art.color,art.normal,maskTexture,laneTexture,floor]};
@@ -604,13 +615,15 @@ function groundShader(shader,uniforms,kind,clean=0){
 
 // Sculpts the coarse collision bodies into weathered granite. The surface
 // moves a few centimetres at most, so arrows still land where stone is seen.
-export function sculptRock(positions,amount=()=>.05,edge=()=>.4){
+export function* sculptRock(positions,amount=()=>.05,edge=()=>.4){
   const triangles=[];
   const p=i=>[positions[i],positions[i+1],positions[i+2]];
   for(let i=0;i<positions.length;i+=9)triangles.push([p(i),p(i+3),p(i+6)]);
   const out=[],middle=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],length=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
   // Split by edge length alone: neighbours always agree, no cracks open.
+  let worked=0;
   while(triangles.length){
+    if(!(++worked&1023))yield;
     const [a,b,c]=triangles.pop(),limit=edge(a[0],a[2]);
     const x=length(a,b)>limit,y=length(b,c)>limit,z=length(c,a)>limit;
     if(!x&&!y&&!z){out.push(a,b,c);continue;}
@@ -625,13 +638,15 @@ export function sculptRock(positions,amount=()=>.05,edge=()=>.4){
   }
   const key=q=>Math.round(q[0]*200)+','+Math.round(q[1]*200)+','+Math.round(q[2]*200);
   const index=new Map(),vertices=[],indices=[];
-  for(const q of out){const k=key(q);let i=index.get(k);if(i===undefined){i=vertices.length;index.set(k,i);vertices.push(q);}indices.push(i);}
+  for(const q of out){if(!(++worked&1023))yield;const k=key(q);let i=index.get(k);if(i===undefined){i=vertices.length;index.set(k,i);vertices.push(q);}indices.push(i);}
+  yield;
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices.flat(),3));
   geometry.setIndex(indices.filter((_,i,all)=>{const t=i-i%3;return all[t]!==all[t+1]&&all[t+1]!==all[t+2]&&all[t]!==all[t+2];}));
   geometry.computeVertexNormals();
   const at=geometry.attributes.position,n=geometry.attributes.normal;
   for(let i=0;i<at.count;i++){
+    if(!(i&255))yield;
     const x=at.getX(i),y=at.getY(i),z=at.getZ(i),a=amount(x,z);
     const plates=Math.abs(2*fbm(x*.9+y*.35,z*.9-y*.55,3,81)-1),grain=fbm(x*3.1+y*1.7,z*3.1-y*2.3,3,85)-.5,crack=Math.max(0,.16-Math.abs(fbm(x*.55+y*.4,z*.55+y*.3,3,91)-.5))/.16;
     const d=a*((plates-.35)*1.5+grain*1.1-crack*1.2);

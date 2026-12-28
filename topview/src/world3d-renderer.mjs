@@ -1,5 +1,6 @@
 // One GPU slot for the game document, including the title. CPU field builders
 // never request it. A detached canvas can still own a live WebGL context.
+import {rest} from './steps.mjs';
 import {THREE} from '../characters/world-api.mjs';
 
 let current,generation=0,blocked,waitingFrame;
@@ -246,10 +247,48 @@ export function worldResources(world,release=false,terrain,models){
 
 // Three r179 reflects programs on first use. Let the driver finish the batch
 // before asking for uniforms, including both sides of transparent materials.
+// Resolves once the driver has done what was sent to it. Asking it anything
+// sooner (a program's log, a limit) holds the page until it has caught up.
+export async function drained(renderer){
+  const gl=renderer?.getContext?.();
+  if(!gl?.fenceSync||document.hidden)return rest();
+  const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0),until=performance.now()+4000;
+  if(!fence)return rest();
+  gl.flush();
+  do await new Promise(resolve=>setTimeout(resolve,4));
+  while(!document.hidden&&!gl.isContextLost()&&gl.getSyncParameter(fence,gl.SYNC_STATUS)!==gl.SIGNALED&&performance.now()<until);
+  gl.deleteSync(fence);
+}
+
+// The first draw of a world sends every buffer and map in it. Here a few
+// surfaces join at a time, and the last of these pictures is the whole one.
+export async function drawInParts(renderer,world,draw,live){
+  const kinds=new Map(),masks=new Map();
+  world.traverseVisible(o=>{
+    if(!o.isMesh||!o.layers.mask||!o.material.isMeshStandardMaterial)return;
+    const rows=kinds.get(o.material)??kinds.set(o.material,[]).get(o.material);
+    rows.push(o);masks.set(o,o.layers.mask);
+  });
+  const show=o=>{if(masks.has(o)){o.layers.mask=masks.get(o);masks.delete(o);}};
+  try{
+    for(const o of masks.keys())o.layers.mask=0;
+    let many=2;
+    for(const waiting=[...kinds.values()];waiting.length;){
+      waiting.splice(0,many).flat().forEach(show);
+      const began=performance.now();
+      draw();
+      many=performance.now()-began>24?Math.max(1,many>>1):many*2;
+      await drained(renderer);
+      if(!live())return;
+    }
+  }finally{[...masks.keys()].forEach(show);}
+  draw();
+}
+
 // The owner polls during entry only. A missing/broken completion signal
 // falls back to normal first use, never to a false "presented" frame.
 export function pendingLinks(renderer,first=0,textures){
-  if(!renderer.extensions?.has('KHR_parallel_shader_compile')||!renderer.info?.programs)return;
+  if(!renderer.info?.programs)return;
   // r179 replaces info (and its program cache) on context restoration
   // even though the WebGLRenderer object itself survives.
   const info=renderer.info,programs=info.programs.slice(first);
@@ -277,15 +316,14 @@ export function pendingLinks(renderer,first=0,textures){
   };
 }
 
-export function compileView(renderer,world,camera,props){
-  if(!renderer.extensions?.has('KHR_parallel_shader_compile'))return;
+export function compileView(renderer,world,camera,props,maps=[]){
   world.updateMatrixWorld();
   camera.updateMatrixWorld();
   const frustum=new THREE.Frustum().setFromProjectionMatrix(
     new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
   // compile() walks hidden descendants too. Select visible leaves and
   // neighbouring LOD programs explicitly, retaining the original lights.
-  const visible=new THREE.Group(),textures=new Set();
+  const visible=new THREE.Group(),textures=new Set(maps);
   props?.prepareLods?.(visible,true);
   visible.traverse=visit=>{
     for(const mesh of visible.children)visit(mesh);

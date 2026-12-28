@@ -298,41 +298,9 @@ html[data-honro-ui]{
 .ui2-rest-view[data-entry-reveal] .ui2-rest-canvas{opacity:0}
 .rest-screen:has(.ui2-rest-view[data-entry-reveal]) :is(.rest-location,.rest-screen-controls,.ui2-rest-targets,.rest-actions){visibility:hidden}
 body:has(.ui2-rest-view[data-entry-reveal]) :is(#equipment-acquired,#bgm-now-playing){visibility:hidden}
-/* One evening, a night and the next evening: only the place is on screen. */
-.rest-screen:has(.ui2-rest-view[data-passing]) :is(.rest-location,.rest-screen-controls,.ui2-rest-targets,.rest-actions){visibility:hidden}
-body:has(.ui2-rest-view:is([data-passing],[data-departing])) :is(#equipment-acquired,#bgm-now-playing){visibility:hidden}
-.ui2-evening-veil{position:absolute;inset:0;z-index:2;background:#000;pointer-events:none}
-.honro #app .ui2-evening-word{
-  position:absolute;inset:0;z-index:3;display:grid;place-content:center;margin:0;pointer-events:none;
-  color:#d9c8a5;font:500 clamp(17px,2.6vmin,26px)/1.6 var(--type-serif);letter-spacing:.24em;text-indent:.24em;
-}
-.ui2-evening-veil[hidden],.honro #app .ui2-evening-word[hidden]{display:none}
+body:has(.ui2-rest-view[data-departing]) :is(#equipment-acquired,#bgm-now-playing){visibility:hidden}
 .ui2-rest-view[data-departing] + .ui2-rest-targets{visibility:hidden}
 .rest-screen:has(.ui2-rest-view[data-departing]) :is(.rest-location,.rest-screen-controls){visibility:hidden}
-.rest-screen:has(.ui2-rest-view[data-departing]) .rest-landscape{touch-action:none;cursor:grab}
-/* The battle's left pad, in the battle's place. */
-.honro #app .ui2-walk-stick{
-  --size:clamp(72px,13vmin,106px);
-  position:absolute;z-index:5;left:max(clamp(6px,1.3vmin,16px),env(safe-area-inset-left));
-  bottom:max(calc(clamp(6px,1.3vmin,16px) + 4px),env(safe-area-inset-bottom));width:var(--size);height:var(--size);
-  border-radius:50%;outline:1px solid #b4925a;background:url(assets/ui3b/rim-lit.webp) center/cover;box-shadow:0 3px 8px #000b;
-  touch-action:none;user-select:none;-webkit-touch-callout:none;pointer-events:auto;
-}
-.honro #app .ui2-walk-stick[hidden]{display:none}
-.honro #app .ui2-walk-stick i{
-  position:absolute;inset:0;margin:auto;width:35%;height:35%;border-radius:50%;pointer-events:none;
-  background:radial-gradient(at 30% 10%,#f3d8a1,#ae7740 23%,#654326 70%,#211810);border:1px solid #dfa867;box-shadow:0 2px 6px #000;
-}
-.honro #app .ui2-walk-stick[data-nudge] i{animation:walk-stick-nudge 2.4s ease-in-out infinite}
-@keyframes walk-stick-nudge{0%,45%,100%{transform:none}65%,80%{transform:translateY(-14px)}}
-@media(prefers-reduced-motion:reduce){.honro #app .ui2-walk-stick[data-nudge] i{animation:none}}
-.honro #app .ui2-walk-hint{
-  position:absolute;z-index:4;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);
-  width:max-content;max-width:calc(100vw - 24px);padding:5px 18px;color:#f1dfbc;pointer-events:none;
-  background:linear-gradient(90deg,transparent,#19140eee 18% 82%,transparent);text-shadow:0 1px 2px #080703;
-}
-.honro #app .ui2-walk-hint[hidden]{display:none}
-.honro #app .ui2-rest-skip[data-quiet]:focus-visible{outline:0;box-shadow:none}
 .honro #app .ui2-rest-skip{
   position:absolute;z-index:4;right:max(12px,env(safe-area-inset-right));
   bottom:max(12px,env(safe-area-inset-bottom));min-height:44px;
@@ -342,10 +310,6 @@ body:has(.ui2-rest-view:is([data-passing],[data-departing])) :is(#equipment-acqu
   margin:0 auto;padding:8px 18px;width:max-content;max-width:calc(100% - 24px);
   background:#181a16df;color:#f3e6cb;text-align:center;border-block:1px solid #8d744a;
   word-break:keep-all;text-wrap:balance;
-}
-/* Held upright, the words stand clear of the pad. */
-@media(max-aspect-ratio:1/1){
-  .honro #app .ui2-walk-stick:not([hidden])~.ui2-rest-caption{bottom:calc(max(clamp(6px,1.3vmin,16px) + 4px,env(safe-area-inset-bottom)) + clamp(72px,13vmin,106px) + 12px)}
 }
 .honro #app .ui2-rest .rest-person{
   position:absolute;left:var(--rest-x,50%);top:var(--rest-y,46%);

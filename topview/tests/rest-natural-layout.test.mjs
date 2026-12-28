@@ -164,7 +164,7 @@ test('chapter posture and action draws respect the story, cast and available rou
         advanceRest(scene,cast,2.1,false,false,null);
         if(!scene.actor)continue;
         const name=scene.action;
-        if(stage===1){assert(!['road','bow'].includes(name));solo.add(name);}
+        if(stage===1)solo.add(name);
         if(stage===8||stage===9)assert(!['stretch','nap','stone','mark','leaves','flame'].includes(name));
         if(stage===10)assert(['scan','listen'].includes(name));
         assert(!scene.path);
@@ -174,7 +174,8 @@ test('chapter posture and action draws respect the story, cast and available rou
     }
   }
   assert.equal(singleSeats.size,2);
-  assert(solo.size>=4&&patterns.size>4);
+  assert.deepEqual([...solo].sort(),['host','shift']);
+  assert(patterns.size>4);
   const empty=restIdle(0,6);
   advanceRest(empty,new Map(),5,false,false,null);
   assert(!empty.actor&&empty.next>5);

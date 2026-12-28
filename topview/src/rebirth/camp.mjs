@@ -27,19 +27,20 @@ export function createCamp(art,look,{lettered=true}={}){
   };
   return {
     // Same contract as the original campfire(): returns its per-frame update.
-    hearth(world,own,foot,scale=1){
+    // `pot`: something stands over it, and the fire is kept low.
+    hearth(world,own,foot,scale=1,{pot=false}={}){
       const hearth=new THREE.Group();
       hearth.position.set(foot.x,foot.z,foot.y);hearth.scale.setScalar(scale);world.add(hearth);
       if(!sculpt('campfire',hearth))return null;
-      const light=new THREE.PointLight(0xff9448,24,9.5,2);
-      light.position.y=.72;hearth.add(light);campfireShadow(light,own);
-      const flame=createFlame(own),embers=createEmbers(own);
+      const light=new THREE.PointLight(pot?0xffb878:0xff9448,24,9.5,2);
+      const strength=pot?8.5:24;light.position.y=pot?.50:.72;hearth.add(light);campfireShadow(light,own);
+      const flame=createFlame(own,pot?{width:.70,height:.50}:{}),embers=createEmbers(own);
       // A thin blue thread from the fire, so the air of the yard has a height.
       const smoke=createPlume(own,look,{width:1.15,height:3.6,strength:.30,speed:.46,lean:.62});
       smoke.mesh.position.y=.55;
       flame.mesh.position.y=.10;hearth.add(flame.mesh,embers.mesh,smoke.mesh);
       return t=>{smoke.update(t);
-        light.intensity=24+Math.sin(t*8)*1.6+Math.sin(t*11+.5)*1.4+Math.sin(t*2.3)*1.2;
+        light.intensity=strength*(1+Math.sin(t*8)*.067+Math.sin(t*11+.5)*.058+Math.sin(t*2.3)*.05);
         flame.update(t);embers.update(t);
       };
     },

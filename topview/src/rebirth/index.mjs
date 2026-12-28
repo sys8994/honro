@@ -11,7 +11,7 @@ import {loadKit,openKit} from './act1/kit.mjs';
 import {createFacing} from './act1/facing.mjs';
 import {createFields} from './act1/crops.mjs';
 import {createGround,loadGroundArt,sculptRock,updateGroundFilter} from './ground.mjs';
-import {createCover,far,loadModels} from './cover.mjs';
+import {coverSteps,far,loadModels} from './cover.mjs';
 import {wind} from './foliage.mjs';
 import {createArtSet} from './props.mjs';
 import {createAir} from './air.mjs';
@@ -134,16 +134,16 @@ export async function openRebirth(packet){
         }
         return passes;
       },
-      finish(finish){const shaped=ground.shape(finish.ground);ground.paint(finish);return {...finish,ground:shaped};},
+      *finish(finish){const shaped=yield* ground.shape(finish.ground);yield* ground.paint(finish);return {...finish,ground:shaped};},
       material:key=>stone&&key==='bodyRock'?stone.body:stone&&(key==='cliff'||key==='cteSteep'||traits.underground&&traits.floor!=='ground'&&key==='cteGround')?stone.shared:
         traits?.underground&&key==='water'?caveWater(traits.water||undefined):key==='cteGround'?ground.material('ground'):key==='bodyRock'||key==='cliff'||(!opening&&key==='cteSteep')?ground.material('rock'):key==='water'?waterMaterial(opening?PASS.falls:null,land?.plunges,{...(land?.water??traits?.water),glass:pass?.glass}):null,
       current:geometry=>runRiver(geometry,land?.rivers),
       falls:list=>list?.filter(f=>!gone.has(f.id)&&!falls?.owns(f)),
       rock:opening&&(positions=>sculptRock(positions,(x,z)=>beyond(x,z)?.5:.06,(x,z)=>beyond(x,z)?1.6:.42)),
-      dress(group,spatial,meshes){
+      *dress(group,spatial,meshes){
         const t0=performance.now();
         const on=part=>!traits||traits[part];
-        const ring=on('ring')?new THREE.Mesh(ground.ring(opening?beyondPainted:undefined),ground.material('ground')):null;
+        const ring=on('ring')?new THREE.Mesh(yield* ground.ring(opening?beyondPainted:undefined),ground.material('ground')):null;
         if(ring){ring.name='REBIRTH outer hills';ring.renderOrder=80;ring.receiveShadow=true;ring.raycast=()=>{};ring.matrixAutoUpdate=false;}
         for(const [k,v] of sets[2]??[])if(/^(pebbles|stepstone)/.test(k))coverModels.set(k,v);
         // Young ferns are the sculpted fern, grown to a third.
@@ -153,16 +153,21 @@ export async function openRebirth(packet){
           ferns.forEach((f,i)=>coverModels.set('fernlet_v'+(i+1),[f[1],f[2]].map(parts=>parts.map(({geometry,material})=>({geometry:geometry.clone().scale(.42,.42,.42),material})))));
         }
         ground.still=land?.mere;
-        if(on('cover'))cover=createCover(coverModels,ground,dressed,spatial,{spring:traits?.spring});
+        if(on('cover'))cover=yield* coverSteps(coverModels,ground,dressed,spatial,{spring:traits?.spring});
+        yield;
         if(on('woods'))forest=createForest(sets[0],sets[2],ground,dressed);
         for(const part of [ring,air.group,cover?.group,forest?.group,kit?.group])if(part)group.add(part);
+        yield;
         if(chapter)pass.dress(group,spatial);
         if(land?.walls)group.add((facing=createFacing(land.walls,props,ground,land.stone)).group);
         if(land?.crops)group.add((sowing=createFields(land.crops,ground,far)).group);
+        yield;
         if(opening)group.add((vista=createVista(ground,look,art.crowns,tavern?.lamps)).group,createFalls(PASS.falls,ground,look).group);
+        yield;
         if(falls)group.add(falls.group);
         if(spans)group.add(spans.group);
         if(tavern)group.add(tavern.group);
+        yield;
         if(pieces){hero=createHero(pieces,{ground,look,pass:PASS,packet,props});group.add(hero.group);rebirth.hero=hero;}
         rebirth.buildMs=performance.now()-t0;if(ring)meshes.push(ring);
       },
@@ -213,7 +218,7 @@ export async function openRebirth(packet){
         }
       };
       const attached={
-        pipeline,climb:opening?createHour():chapter?()=>Math.round(Math.min(1,pass.mood+(rebirth.late??0))*96)/96:()=>rebirth.late??0,
+        pipeline,climb:opening?createHour():chapter?()=>Math.round(Math.min(1,pass.mood)*96)/96:()=>0,
         // Halls lie far above and below one another: the shadow map follows the floor in view.
         focusHeight:chapter?pass.focusHeight:null,
         // Impact shaders run without the world's light/shadow defines.
@@ -227,7 +232,7 @@ export async function openRebirth(packet){
         // Replaces the display-authored light tables. `arrival`: 0 yard, 1 mountain.
         apply(arrival,parts,minutes,weather){
           // The evening at the inn runs on into the night of the pass.
-          arrival=chapter?attached.climb():look.phase(arrival,minutes,parts.resting)+(rebirth.late??0);
+          arrival=chapter?attached.climb():look.phase(arrival,minutes,parts.resting);
           const {sun,hemisphere,fog,shadow}=parts;attached.parts=parts;
           night=arrival;
           look.apply(arrival);

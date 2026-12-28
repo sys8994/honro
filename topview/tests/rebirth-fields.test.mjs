@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {through} from '../src/steps.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {rebirthMap,rebirthStageCast} from '../src/rebirth/index.mjs';
 import {waterMaterial} from '../src/rebirth/water.mjs';
@@ -57,8 +58,8 @@ test('A new field keeps the exact footing, face order, normals and water edge',(
   const water=[-2,0,-2, 2,0,-2, 2,0,2, -2,0,-2, 2,0,2, -2,0,2];
   const ground=createGround({cte:{grid},surfaces:{water}}, {},false);
   const field={positions:[-4,0,-4,4,0,-4,4,0,4,-4,0,4],indices:[0,1,2,0,2,3],normals:[],paint:new Uint8Array(256)};
-  assert.equal(ground.shape(field),field);
-  ground.paint(field);
+  assert.equal(through(ground.shape(field)),field);
+  through(ground.paint(field));
   assert.equal(ground.yard,null);
   assert.equal(ground.lift(2,1),0);
   assert.ok(ground.damp(0,0)>.8);
@@ -66,7 +67,7 @@ test('A new field keeps the exact footing, face order, normals and water edge',(
   assert.ok(ground.normalAt(0,0).y>.99);
   // Worn lanes and ruts are paint: whoever walks there stands where the map says.
   const worn=createGround({cte:{grid},surfaces:{water}},{},false,{ways:[[[-4,1],[4,1]]],carts:[0],rivers:[]});
-  const lane={positions:[...field.positions],indices:[...field.indices],normals:[0,1,0,0,1,0,0,1,0,0,1,0],paint:new Uint8Array(256)},shaped=worn.shape(lane);
+  const lane={positions:[...field.positions],indices:[...field.indices],normals:[0,1,0,0,1,0,0,1,0,0,1,0],paint:new Uint8Array(256)},shaped=through(worn.shape(lane));
   assert.deepEqual([...shaped.positions],field.positions);assert.deepEqual([...shaped.indices],field.indices);
   assert.equal(worn.lift(2,1),0);
 });
