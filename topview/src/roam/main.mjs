@@ -330,9 +330,13 @@ addEventListener('mousedown',e=>{
   }
   if(!live()||e.target!==canvas||g.overview)return;
   e.preventDefault();audio.unlock();music.unlock();
-  if(e.button===2)return g.locked?eye():lock();
+  // Chromium may dispatch the first press after closing the map before
+  // pointerlockchange, even though the canvas already owns the pointer.
+  const acquired=document.pointerLockElement===canvas||freeLook;
+  if(acquired)g.locked=true;
+  if(e.button===2)return acquired||asking?eye():lock();
   if(e.button!==0)return;
-  if(!g.locked)return lock();
+  if(!acquired&&!asking)return lock();
   mouseDown=true;g.focus(performance.now());
 });
 function paintCharge(now){
