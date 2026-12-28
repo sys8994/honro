@@ -176,11 +176,14 @@ export async function openRebirth(packet){
       textures:stone?[...ground.textures,...stone.textures]:ground.textures,
     },
     sky:world=>createRebirthSky(world,art,look,hollow),
-    prepareScenery(visible){
+    prepareScenery(visible,queue){
       // The tactical camera can hide whole batches until the first aim.
       // Lend one mesh per dormant material for linking, without reparenting.
       const seen=new Set(visible.children.map(o=>o.material));
       for(const part of [cover,forest,kit])part?.group.traverse(o=>{
+        // The first low sight line exposes distant outcrops even when
+        // none are in the opening frustum. Use the field's upload budget.
+        if(part===forest&&o.isMesh)queue?.(o);
         if(!o.isMesh||seen.has(o.material))return;
         seen.add(o.material);
         visible.children.push(o);

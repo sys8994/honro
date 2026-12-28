@@ -718,16 +718,19 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(fresh){
         if(!batch)lighting.prepareFixtures(draws);
         const first=renderer.info.programs.length;
-        const materials=batch?.materials??this.compileField(draws);
-        if(!batch&&(slot.state==='restoring'||globalThis.HonroApp?.sceneEntry)){
+        const loading=!batch&&(slot.state==='restoring'||globalThis.HonroApp?.sceneEntry);
+        const textures=loading&&rebirth?new Set():null;
+        const queue=textures&&(({material:m})=>{
+          for(const map of [m.map,m.normalMap,m.roughnessMap])if(map?.image?.width>=1024)textures.add(map);
+        });
+        const materials=batch?.materials??this.compileField(draws,queue);
+        if(loading){
           // Upload large nearby atlases while the driver is linking, so the
           // first orbit need not synchronously upload a row of 2K textures.
-          const textures=rebirth?new Set():null;
           if(textures)props.traverseVisible(o=>{
             if(!o.isInstancedMesh||!o.layers.test(camera.layers)||!o.boundingBox||
               o.boundingBox.distanceToPoint(camera.position)>32)return;
-            const m=o.material;
-            for(const map of [m.map,m.normalMap,m.roughnessMap])if(map?.image?.width>=1024)textures.add(map);
+            queue(o);
           });
           const linking=pendingLinks(renderer,first,textures);
           if(linking?.()){
@@ -742,7 +745,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.preparedGeneration=slot.generation;
       this.selectionChanged=false;
     }
-    compileField(draws){
+    compileField(draws,queue){
       // The aim camera can expose more of the deployed cast and current
       // terrain. Compile LOD variants without allocating extra batches.
       const visible=new THREE.Group();
@@ -752,7 +755,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       world.traverseVisible(o=>{
         if(o.material&&o.layers.test(camera.layers)&&!o.isSkinnedMesh)visible.children.push(o);
       });
-      rebirth?.prepareScenery(visible);
+      rebirth?.prepareScenery(visible,queue);
       return renderer.compile(visible,camera,world);
     }
     prepareFieldMaterials(draws,materials){
@@ -1687,8 +1690,10 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(!this.artilleryView)this.restoreTacticalCamera();
       const pacer=this.pacer;
       const scheduled=frameAt!==undefined&&app?.scene===this&&slot.state==='active'&&!app.sceneEntry;
-      const menu=scheduled&&paused&&!dt&&!charging&&sameReview&&!app.dialogue&&!app.done&&
-        !this.cutscene&&!this.storyFrame&&!this.artilleryTransition&&!this.pendingLaunch&&
+      // Opening a menu may start a return from the sight. Its clock is
+      // frozen at zero too. Resume that blend on the first tick after close.
+      const menu=scheduled&&paused&&!dt&&!effectDt&&!charging&&sameReview&&!app.dialogue&&!app.done&&
+        !this.cutscene&&!this.storyFrame&&!this.storyTween&&!this.storyFrozen&&!this.pendingLaunch&&
         !this.actors3d.pending.size&&!this.fieldBatch&&app.modal?.classList.contains('open')&&
         (app.modalKind==='pause-dialog'||app.modalKind==='settings-dialog'||app.modalKind==='settings-help');
       const resume=pacer.held;
