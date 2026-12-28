@@ -6,6 +6,7 @@ import {afternoon,readWorldLook,yeonmokNight} from './world3d-look.mjs';
 import {celestialAt,resolveWeather} from './world3d-weather.mjs';
 import {createEnvironmentParticles} from './world3d-environment-particles.mjs';
 import {propShadowLayer,dynamicShadowLayer,refineShadowFrustum} from './world3d-shadow.mjs';
+import {fieldSun,sunTiles} from './world3d-sun.mjs';
 
 const reference={
   sun:0xf5ecd8, strength:2.12, direction:[-15,26,8],
@@ -30,11 +31,36 @@ const tavern={
 // Actor skins disable ordinary frustum culling (their bind-pose sphere is
 // stale). A weighted vertex lies inside the union box of all its transformed
 // influences. Bound once per pose, then test the six existing USP frusta.
-const influenceBoxes=new WeakMap();
-const vertex=new THREE.Vector3(),boneBox=new THREE.Box3(),boneMatrix=new THREE.Matrix4();
+const influenceBoxes=new WeakMap(),morphExtents=new WeakMap();
+const vertex=new THREE.Vector3(),boneBox=new THREE.Box3(),boneMatrix=new THREE.Matrix4(),morphPad=new THREE.Vector3();
 export function shadowSkinBounds(part,out){
   const geometry=part.geometry,{position,skinIndex,skinWeight}=geometry.attributes;
-  if(!skinIndex||!skinWeight||geometry.morphAttributes.position?.length)return null;
+  if(!skinIndex||!skinWeight)return null;
+  const morph=geometry.morphAttributes.position;
+  morphPad.setScalar(0);
+  if(morph?.length){
+    const weights=part.morphTargetInfluences;
+    if(weights?.length!==morph.length)return null;
+    let extents=morphExtents.get(geometry);
+    if(!extents){
+      // Morphing precedes skinning. Bound positive and negative deltas
+      // in bind space, then expand each influence before its bone matrix.
+      const base=new THREE.Vector3();
+      extents=morph.map(target=>{
+        const d=new THREE.Vector3();
+        for(let i=0;i<position.count;i++){
+          vertex.fromBufferAttribute(target,i);
+          if(!geometry.morphTargetsRelative)vertex.sub(base.fromBufferAttribute(position,i));
+          d.x=Math.max(d.x,Math.abs(vertex.x));
+          d.y=Math.max(d.y,Math.abs(vertex.y));
+          d.z=Math.max(d.z,Math.abs(vertex.z));
+        }
+        return d;
+      });
+      morphExtents.set(geometry,extents);
+    }
+    for(let i=0;i<weights.length;i++)if(weights[i])morphPad.addScaledVector(extents[i],Math.abs(weights[i]));
+  }
   let boxes=influenceBoxes.get(geometry);
   if(!boxes){
     boxes=[];
@@ -52,7 +78,7 @@ export function shadowSkinBounds(part,out){
   for(let i=0;i<boxes.length;i++)if(boxes[i]){
     boneMatrix.multiplyMatrices(part.matrixWorld,part.bindMatrixInverse)
       .multiply(bones[i].matrixWorld).multiply(boneInverses[i]).multiply(part.bindMatrix);
-    out.union(boneBox.copy(boxes[i]).applyMatrix4(boneMatrix));
+    out.union(boneBox.copy(boxes[i]).expandByVector(morphPad).applyMatrix4(boneMatrix));
   }
   return out.expandByScalar(.01);
 }
@@ -103,7 +129,9 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
 
   // HDR frame, sky light and evening looks of a REBIRTH map.
   const film=still?null:rebirth?.attach(renderer,world,props)??null;
-  const depthSize=film||query.get('artShadow')==='2048'?2048:1024;
+  const depthSize=film?Math.min(2048,renderer.capabilities.maxTextureSize>>1):query.get('artShadow')==='2048'?2048:1024;
+  let tiles;
+  const receivers=new THREE.Frustum(),viewProjection=new THREE.Matrix4();
   // Share of flat-ground light a shadow removes in clear weather (see useLook).
   const shadowFloor=.36;
   const shadow=sun.shadow;
@@ -121,7 +149,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     if(footprintCamera===camera&&footprintMatrix.equals(camera.matrixWorld)&&footprintDirection.equals(direction))return footprintExtent;
     footprintCamera=camera;footprintMatrix.copy(camera.matrixWorld);footprintDirection.copy(direction);
     camera.getWorldDirection(viewDirection);
-    const centerHeight=film?.focusHeight?.(camera)??middleHeight;
+    const centerHeight=middleHeight;
     const depth=THREE.MathUtils.clamp((camera.position.y-centerHeight)/Math.max(.38,-viewDirection.y),5,56);
     nearFocus.copy(camera.position).addScaledVector(viewDirection,depth);
     nearFocus.x=Math.round(nearFocus.x/4)*4;nearFocus.z=Math.round(nearFocus.z/4)*4;
@@ -134,6 +162,17 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     Math.abs(axis.x)*shadowHalf.x+Math.abs(axis.y)*shadowHalf.y+Math.abs(axis.z)*shadowHalf.z;
   function shadowAffects(bounds,camera){
     if(!canonical||still||!sun.castShadow)return false;
+    if(tiles){
+      // A body outside the colour frustum may shade a visible surface.
+      // Reject only if even its extrusion away from the sun stays outside.
+      for(const plane of receivers.planes){
+        const n=plane.normal;
+        if(n.dot(direction)<0)continue;
+        shadowCenter.set(n.x>0?bounds.max.x:bounds.min.x,n.y>0?bounds.max.y:bounds.min.y,n.z>0?bounds.max.z:bounds.min.z);
+        if(plane.distanceToPoint(shadowCenter)<-1)return false;
+      }
+      return true;
+    }
     const extent=focusDepth(camera);
     bounds.getCenter(shadowCenter).sub(nearFocus);
     bounds.getSize(shadowHalf).multiplyScalar(.5);
@@ -166,6 +205,11 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     if(still)sun.target.position.fromArray(still.shadow.center);
     else sun.target.position.copy(sphere.center);
     lightDistance=extent*2;
+    if(canonical&&film){
+      tiles=fieldSun(sun,landscape,props,depthSize);
+      lightDistance=tiles.distance;
+      tiles.align(direction);
+    }
     world.add(sun.target);
     projectDepth(extent);
     shadow.autoUpdate=liveCasters&&!canonical;
@@ -255,10 +299,31 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER,renderer.properties.get(target).__webglFramebuffer);
     }
   }
-  const project=shadow.updateMatrices;
-  function projectOverScenery(light){
-    project.call(shadow,light);
-    copyDepth(backdrop,shadow.map);
+  const originalProject=shadow.updateMatrices;
+  const project=tiles?function(light,index){
+    tiles.project(index);
+    originalProject.call(shadow,light);
+  }:originalProject;
+  shadow.updateMatrices=project;
+  const dynamic=new Map(),bounds=new THREE.Box3();
+  function track(part){
+    if(!part.isMesh||!part.castShadow)return;
+    let box;
+    if(part.isSkinnedMesh)box=shadowSkinBounds(part,bounds);
+    else if(part.shadowCullBox)box=bounds.copy(part.shadowCullBox).applyMatrix4(part.matrixWorld);
+    else if(!part.isInstancedMesh&&!part.customDepthMaterial&&!part.material?.displacementMap){
+      const g=part.geometry;
+      if(!g.boundingBox)g.computeBoundingBox();
+      box=bounds.copy(g.boundingBox).applyMatrix4(part.matrixWorld);
+    }
+    if(!box||box.isEmpty())return;
+    const mask=tiles.casterMask(box);
+    if(mask!==3)dynamic.set(part,mask);
+  }
+  function projectOverScenery(light,index=0){
+    project.call(shadow,light,index);
+    if(!index)copyDepth(backdrop,shadow.map);
+    for(const [part,mask] of dynamic)part.castShadow=!!(mask&(1<<index));
   }
   const skins=new Map();
   let pointBakes=0,pointUpdates=0,pointCalls=0,pointTriangles=0;
@@ -337,12 +402,12 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
           lights=lights.filter(light=>light!==local);
         }
         if(split&&lights.length===1&&lights[0]===sun){
+          const resized=backdrop&&(backdrop.width!==shadow.mapSize.x*(tiles?2:1)||backdrop.height!==shadow.mapSize.y);
           const dirty=!backdrop||terrainRevision!==landscape.userData.shadowRevision||
-            propRevision!==props.userData.shadowRevision||bakedProjection!==projectionRevision||
-            backdrop.width!==shadow.mapSize.x||backdrop.height!==shadow.mapSize.y;
+            propRevision!==props.userData.shadowRevision||bakedProjection!==projectionRevision||resized;
           if(dirty){
             let combined=shadow.map;
-            if(backdrop&&(backdrop.width!==shadow.mapSize.x||backdrop.height!==shadow.mapSize.y)){
+            if(resized){
               backdrop.dispose();backdrop=null;
               combined?.dispose();combined=null;
             }
@@ -359,6 +424,9 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
           landscape.visible=false;
           shadow.updateMatrices=projectOverScenery;
           shadow.needsUpdate=(moved??actorsMoved(scene))||dirty||!shadow.map||shadow.needsUpdate;
+          if(tiles&&shadow.needsUpdate){
+            for(const child of scene.children)if(child!==props&&child!==landscape)child.traverseVisible(track);
+          }
         }else{
           if(split)shadow.needsUpdate=true;
           if(artLamp&&(directPropRevision!==props.userData.shadowRevision||
@@ -370,6 +438,8 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
         }
         drawShadow.call(shadowMap,lights,scene,camera);
       }finally{
+        for(const part of dynamic.keys())part.castShadow=true;
+        dynamic.clear();
         shadow.updateMatrices=project;
         landscape.visible=visible;
         camera.layers.mask=mask;
@@ -508,7 +578,8 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       if(followsClock&&sky){
         useLook(scene,battle,sky);preparedScene=scene;preparedBattle=battle;preparedSky=sky;
       }
-      if(sun.castShadow)focusDepth(camera);
+      if(tiles)receivers.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+      else if(sun.castShadow)focusDepth(camera);
     },
     render(camera, _actors, _marks, scene, battle, sky, time, warmWhile, fogOffset=0,focus=null){
       if(followsClock){
@@ -537,7 +608,16 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       checkPose=(split||!!artLamp)&&time===previousTime;
       previousTime=time;
       split=false;
-      if(canonical&&!still&&sun.castShadow){
+      if(tiles){
+        const engine=scene?.renderedEngine;
+        const foot=engine?.active&&engine.actorWorld(engine.active);
+        if(tiles.align(direction,foot)){
+          projectionRevision++;
+          shadow.needsUpdate=true;
+        }
+        split=sun.castShadow&&props.userData.shadowRevision!==undefined&&!artLamp;
+        if(!split)shadow.needsUpdate=true;
+      }else if(canonical&&!still&&sun.castShadow){
         const extent=focusDepth(camera);
         if(shadowExtent!==extent||!nearFocus.equals(sun.target.position)){
           shadowExtent=extent;
@@ -582,6 +662,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     get rain(){return weather.particle==='rain'?weather.strength:0;},
     releaseParticles(){particles?.dispose();},
     release(){
+      if(tiles)sunTiles.x=0;
       if(casting)shadowMap.render=drawShadow;
       film?.release();
       lastSky=undefined;

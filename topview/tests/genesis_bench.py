@@ -163,19 +163,25 @@ def exercise(page, url, route, msaa, *, flags='', probe=None):
         mark('rest')
         wait("""()=>{const a=g1.a;if(a.dialogue)HonroStory.finish(a);
           return !a.dialogue&&performance.now()>=(a.journeyInputAfter||0)&&HonroTopview.restReady(a)}""")
-        if probe:
+        # The first tavern conversation now starts the walk itself. Its
+        # hidden departure control is detached on arrival at the pass.
+        walking = page.locator('.ui2-rest-view[data-departing]').count() > 0
+        if probe and not walking:
             mark('innSettle')
             page.wait_for_timeout(3200)
             mark('inn')
             page.wait_for_timeout(5000)
         mark('departure')
-        page.locator('.rest-world-object[data-rest-object=departure] [data-action=rest-departure]').click()
-        page.wait_for_selector('.ui2-rest-view[data-departing]')
-        page.keyboard.down('w')
-        try:
+        if walking:
             wait("g1.a.screen==='battle'")
-        finally:
-            page.keyboard.up('w')
+        else:
+            page.locator('.rest-world-object[data-rest-object=departure] [data-action=rest-departure]').click()
+            page.wait_for_selector('.ui2-rest-view[data-departing]')
+            page.keyboard.down('w')
+            try:
+                wait("g1.a.screen==='battle'")
+            finally:
+                page.keyboard.up('w')
     else:
         ev("g1.a.setDebugMode(true)")
         mark('direct')

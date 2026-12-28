@@ -60,7 +60,7 @@ export const strandLight=direct('RE_Direct_Coat',`
 
 // The open sky behind a figure outlines it: people and beasts stay readable
 // from above without lifting the night itself.
-export const outline={rbRim:{value:new THREE.Color(0,0,0)}};
+export const outline={rbRim:{value:new THREE.Color(0,0,0)},rbMistLight:{value:new THREE.Color(0,0,0)}};
 function outlined(material){
   if(!material.isMeshStandardMaterial||material.userData.rebirthRim)return material;
   const previous=material.onBeforeCompile,name=material.customProgramCacheKey();
@@ -72,7 +72,7 @@ function outlined(material){
     // Across a stretched coat panel the smoothed normal passes the edge of
     // sight before the cloth does. Left behind it, the highlight has no bound
     // and the panel shone like torn film with a hard border.
-    shader.fragmentShader='uniform vec3 rbRim;\n'+shader.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+    shader.fragmentShader='uniform vec3 rbRim,rbMistLight;\n'+shader.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
       {
         vec3 sight=normalize(vViewPosition);
         normal=normalize(normal+sight*max(0.,.16-dot(normal,sight)));
@@ -80,6 +80,9 @@ function outlined(material){
       {
         float facing=saturate(dot(normal,normalize(vViewPosition)));
         float above=saturate((vec4(normal,0.)*viewMatrix).y*.65+.35);
+        // Sky scatter on distant figures under canopy. Only the already
+        // visible surface catches it, before the ordinary fog and grade.
+        reflectedLight.directDiffuse+=rbMistLight*smoothstep(30.,62.,length(vViewPosition))*above*(1.-facing*.75);
         reflectedLight.directDiffuse+=rbRim*pow(1.-facing,2.4)*above*(diffuseColor.rgb*.8+${/^(RB|HM)_hair/.test(material.name)?'.004':/^(RB|HM)_(skin|face|eye|cornea|moist)/.test(material.name)?'.02':/^RB_(fur|hang|beasteye)/.test(material.name)?'.006':'.045'});
       }`);
   };

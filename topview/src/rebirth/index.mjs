@@ -11,7 +11,7 @@ import {loadKit,openKit} from './act1/kit.mjs';
 import {createFacing} from './act1/facing.mjs';
 import {createFields} from './act1/crops.mjs';
 import {createGround,loadGroundArt,sculptRock,updateGroundFilter} from './ground.mjs';
-import {coverSteps,far,loadModels} from './cover.mjs';
+import {coverSteps,far,loadModels,releasePictures} from './cover.mjs';
 import {wind} from './foliage.mjs';
 import {createArtSet} from './props.mjs';
 import {createAir} from './air.mjs';
@@ -61,7 +61,7 @@ const loadPines=async()=>{
   return pines;
 };
 // A chapter under the ground leaves the trees and shrubs where they are.
-const loadAssets=(green=true)=>Promise.all([loadSky(),loadGroundArt(),loadModels('ground/cover.glb'),green&&loadPines(),
+const loadAssets=(green=true)=>Promise.all([loadSky(),loadGroundArt(),green&&loadModels('ground/cover.glb'),green&&loadPines(),
   green&&loadModels('flora/shrubs.glb'),...['ground/rocks.glb','props/props.glb'].map(loadModels)]);
 // Only shared assets are requested speculatively. Each map owns its dressed
 // materials and instance buffers. Never attach the inn to an unrelated map.
@@ -145,15 +145,17 @@ export async function openRebirth(packet){
         const on=part=>!traits||traits[part];
         const ring=on('ring')?new THREE.Mesh(yield* ground.ring(opening?beyondPainted:undefined),ground.material('ground')):null;
         if(ring){ring.name='REBIRTH outer hills';ring.renderOrder=80;ring.receiveShadow=true;ring.raycast=()=>{};ring.matrixAutoUpdate=false;}
-        for(const [k,v] of sets[2]??[])if(/^(pebbles|stepstone)/.test(k))coverModels.set(k,v);
-        // Young ferns are the sculpted fern, grown to a third.
-        const ferns=[1,2,3].map(i=>sets[1]?.get('fern_v'+i)).filter(f=>f?.[2]);
-        if(ferns.length){
-          for(const k of [...coverModels.keys()])if(k.startsWith('fernlet'))coverModels.delete(k);
-          ferns.forEach((f,i)=>coverModels.set('fernlet_v'+(i+1),[f[1],f[2]].map(parts=>parts.map(({geometry,material})=>({geometry:geometry.clone().scale(.42,.42,.42),material})))));
-        }
         ground.still=land?.mere;
-        if(on('cover'))cover=yield* coverSteps(coverModels,ground,dressed,spatial,{spring:traits?.spring});
+        if(on('cover')){
+          for(const [k,v] of sets[2]??[])if(/^(pebbles|stepstone)/.test(k))coverModels.set(k,v);
+          // Young ferns are the sculpted fern, grown to a third.
+          const ferns=[1,2,3].map(i=>sets[1]?.get('fern_v'+i)).filter(f=>f?.[2]);
+          if(ferns.length){
+            for(const k of [...coverModels.keys()])if(k.startsWith('fernlet'))coverModels.delete(k);
+            ferns.forEach((f,i)=>coverModels.set('fernlet_v'+(i+1),[f[1],f[2]].map(parts=>parts.map(({geometry,material})=>({geometry:geometry.clone().scale(.42,.42,.42),material})))));
+          }
+          cover=yield* coverSteps(coverModels,ground,dressed,spatial,{spring:traits?.spring});
+        }
         yield;
         if(on('woods'))forest=createForest(sets[0],sets[2],ground,dressed);
         for(const part of [ring,air.group,cover?.group,forest?.group,kit?.group])if(part)group.add(part);
@@ -189,6 +191,8 @@ export async function openRebirth(packet){
     dispose(){
       pass?.dispose();hero?.dispose();vista?.dispose();stone?.dispose();
       cover?.dispose();air.dispose();facing?.dispose();sowing?.dispose();falls?.dispose();spans?.dispose();props.dispose();kit?.dispose();tavern?.dispose?.();
+      releasePictures([coverModels,...sets,inn,made?.skins]);
+      for(const image of [art.mountains,art.clouds,art.crowns])image.close?.();
       if(globalThis.__rb?.rebirth===rebirth)delete globalThis.__rb;
     },
     sound:opening?createPlaceSound:null,
@@ -219,8 +223,6 @@ export async function openRebirth(packet){
       };
       const attached={
         pipeline,climb:opening?createHour():chapter?()=>Math.round(Math.min(1,pass.mood)*96)/96:()=>0,
-        // Halls lie far above and below one another: the shadow map follows the floor in view.
-        focusHeight:chapter?pass.focusHeight:null,
         // Impact shaders run without the world's light/shadow defines.
         // Compile that exact program in the existing parallel-link window.
         compileOverlay(draws,camera){
@@ -241,7 +243,9 @@ export async function openRebirth(packet){
           hemisphere.intensity=look.mix('fill',arrival);
           world.environmentIntensity=look.mix('environment',arrival);mirror.rbMirror.value=.92/Math.max(.1,world.environmentIntensity);
           fog.color.copy(look.fog.fogColor.value);
-          outline.rbRim.value.setRGB(...look.light('outline',arrival));
+          const rim=outline.rbRim.value.setRGB(...look.light('outline',arrival));
+          const scatter=weather?.id==='fog'?Math.min(.16,.8*weather.mist):0;
+          outline.rbMistLight.value.copy(rim).multiplyScalar(scatter/Math.max(.5,rim.r,rim.g,rim.b));
           shadow.intensity=look.mix('shadow',arrival);
           // Turned round, the radius says that no day exists past the edge of this shadow map.
           if(chapter)beam.light=sun;

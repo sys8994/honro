@@ -26,7 +26,7 @@ test('idle is independent of the cap. Missing a frame, waking and resuming never
       const t=i*1000/120;
       if(p.due(t,true)){p.presented(t);if(t>=3000)count++;}
     }
-    assert.equal(count,40);
+    assert.equal(count,30);
     assert.ok(p.sleeping);
     assert.ok(p.due(5000,false));
     p.presented(5000);
@@ -45,13 +45,23 @@ test('touch, drag and key input wake immediately, visibility clears pending time
   globalThis.window=globalThis.document={addEventListener(type,handler){events[type]=handler;}};
   try{
     const {FramePacer}=await import('../src/frame-pacing.mjs?events');
-    for(const event of ['pointerdown','pointermove','keydown','visibilitychange']){
+    for(const event of ['pointerdown','pointermove','keydown','visibilitychange','resize','change']){
       const p=new FramePacer({fps:30,idle:true});
       for(let t=0;t<=3000;t+=10)if(p.due(t,true))p.presented(t);
       assert.equal(p.due(3001,true),false);
       events[event]();
       assert.equal(p.due(3002,true),true);
       assert.ok(!p.sleeping);
+      p.presented(3002);
+      assert.equal(p.holdMenu(3003,true),false);
+      assert.ok(p.holdMenu(3503,true));
+      events[event]();
+      assert.equal(p.holdMenu(3504,true),false);
+      assert.ok(p.due(3504,false));
+      assert.equal(p.holdMenu(4005,false),false);
+      p.settings.idle=false;
+      assert.equal(p.holdMenu(4505,true),false);
+      assert.equal(p.holdMenu(5505,true),false);
     }
   }finally{delete globalThis.window;delete globalThis.document;}
 });
@@ -73,4 +83,23 @@ test('unattended action, presentation and loading are not quiet turns',()=>{
   }
   scene.viewYaw=1;
   assert.equal(quiet(),false);
+});
+
+test('a held sight rests, a turn wakes on the same tick and a charge cannot coalesce',()=>{
+  const p=new FramePacer({fps:30,idle:true});
+  const scene={actors3d:{pending:new Set()},pacer:p,aimMode:()=>true,artilleryPose:{view:'focus'}};
+  const app={canInput:()=>true,engine:{active:{angle:120}},tvFirstPerson:true};
+  const b={phase:'aim',side:0,units:[],projectiles:[]};
+  let count=0;
+  for(let t=0;t<11000;t+=10)if(p.due(t,quietBattle(scene,app,b,t))){
+    if(t>=9000)count++;
+    p.presented(t);
+  }
+  assert.equal(count,24);assert.ok(p.sleeping);
+  app.engine.active.angle+=.01;
+  assert.ok(p.due(11000,quietBattle(scene,app,b,11000)));
+  assert.ok(p.coast&&!p.sleeping);
+  app.charging=true;
+  assert.equal(quietBattle(scene,app,b,11001),false);
+  assert.equal(p.coast,false);
 });

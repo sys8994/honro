@@ -166,20 +166,6 @@ get landscape(){return landscape;},lights,
       if(more)halos.push(...more);
       return halos;
     },
-    // Halls lie many metres under and over one another. The shadow map belongs
-    // to the floor in view, not to the middle of the mountain.
-    focusHeight(camera){
-      const field=stone?.field;
-      camera.getWorldDirection(direction);
-      let low=Infinity;
-      for(let t=3;t<72;t+=1.5){
-        probe.copy(camera.position).addScaledVector(direction,t);
-        const floor=field?field.height(probe.x,probe.z):ground.height(probe.x,probe.z);
-        if(floor>field?.low-20)low=Math.min(low,floor);
-        if(probe.y<=floor+.3)return Math.round(floor/2)*2;
-      }
-      return Number.isFinite(low)?Math.round(Math.max(low,camera.position.y-34)/2)*2:null;
-    },
     refreshShadows(){if(landscape)invalidateStaticShadows(landscape);},
     view(time){owed+=Math.max(0,time-(viewed??time));viewed=time;},
     hush(){chapter.hush?.(ctx);},

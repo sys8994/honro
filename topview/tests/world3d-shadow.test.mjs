@@ -255,6 +255,13 @@ test('point-shadow culling encloses blended skin vertices after independent bone
   }
   geometry.morphAttributes.position=[geometry.attributes.position];
   assert.equal(shadowSkinBounds(part,new T.Box3()),null);
+  geometry.morphTargetsRelative=true;
+  part.updateMorphTargets();
+  for(const weight of [-1,.25,1.1]){
+    part.morphTargetInfluences[0]=weight;
+    const box=shadowSkinBounds(part,new T.Box3());
+    for(let i=0;i<3;i++)assert(box.containsPoint(part.localToWorld(part.getVertexPosition(i,new T.Vector3()))));
+  }
 });
 
 test('the directional pass rejects sphere false positives only for certified caster bounds',()=>{

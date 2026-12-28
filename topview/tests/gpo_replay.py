@@ -1,4 +1,4 @@
-"""Sequential, same-content verification on a built checkout. See GPO_2_FINAL.ko.md."""
+"""Sequential, same-content verification on a built checkout. See GPO_3_REPORT.ko.md."""
 import argparse
 from contextlib import contextmanager
 from functools import partial
@@ -16,9 +16,12 @@ from gpo_bench import BenchServer, Local, PROBE, ROOT, phases
 
 BEFORE = '97b19b1e9fb1669dabca0cc6dcc63a9c0582b19e'
 AFTER = '9d4f5d4cb41f89e0a41f207451612ac9e7908576'
-VERIFIED = '30797f81b32193e4ba0542a66efabdc8166e3b08'
+VERIFIED = '101f6762faf926decfa821b84390821f446f7dc7'
+GPO2 = 'a4b48b10c0ab86ccfd9834802f1595631798aa86'
+SEED = 'let seedGPO=6578;Math.random=()=>((seedGPO=Math.imul(1664525,seedGPO)+1013904223>>>0)/4294967296)'
 CASES = {'A': ('high', 0, 0), 'B': ('high', 0, 0), 'C': ('high', 30, 0),
          'D': ('high', 30, 1), 'E': ('medium', 30, 1), 'F': ('low', 30, 1),
+         'K': ('medium', 30, 0), 'N': ('low', 30, 0),
          'M': ('medium', 0, 0), 'L': ('low', 0, 0)}
 
 
@@ -26,14 +29,28 @@ def git(*args):
     return subprocess.check_output(['git', *args], cwd=ROOT)
 
 
+def previous_renderer():
+    # Override only changed rendering and input modules, never chapter data.
+    files = ('engine', 'install', 'frame-pacing', 'world3d-light', 'world3d-view', 'world3d-actors', 'rebirth/act2/cave',
+             'world3d-prop-batches', 'rebirth/act2/runtime', 'rebirth/index',
+             'rebirth/grass', 'rebirth/cover', 'rebirth/pipeline', 'rebirth/shadow-filter', 'rebirth/people')
+    paths = ['topview/src/'+name+'.mjs' for name in files]
+    changed = git('diff', '--name-only', VERIFIED, '--', *paths).decode().splitlines()
+    if changed:
+        raise RuntimeError('Review rendering changes before using --gpo2: '+', '.join(changed))
+    return {'/'+path: git('show', GPO2+':'+path) for path in paths}
+
+
 def original_renderer():
     # Roll back only the GPO delta. Keep the installed LANDSCAPE data, modules,
     # asset hashes and manifest. Refuse to discard another change on these paths.
     paths = git('diff', '--name-only', BEFORE, AFTER, '--', 'topview/src').decode().splitlines()
-    changes = git('diff', '--name-only', VERIFIED, '--', *paths).decode().splitlines()
+    # Legacy A predates the asynchronous field generators. A newer
+    # campaign cannot mix those APIs. Retain the historical guard.
+    changes = git('diff', '--name-only', 'adc38559671dd62c705639b2221c2fa74d632153', '--', *paths).decode().splitlines()
     if changes:
         raise RuntimeError('Review new renderer overlap before using A: '+', '.join(changes))
-    overlay = {}
+    overlay = previous_renderer()
     for path in paths:
         if git('ls-tree', BEFORE, path):
             overlay['/'+path] = git('show', BEFORE+':'+path)
@@ -178,15 +195,16 @@ def window(p, session, name, action):
     p.wait_for_timeout(240)
     # Wait outside the marks for outstanding GPU queries (including a deep
     # queue when running Chrome without display synchronisation).
-    p.wait_for_function("""()=>{
-      const {rows,marks}=g1.meter(),from=marks[0].t,until=marks.at(-1).t;
-      return rows.every(r=>r.at<from||r.at>=until||r.gpuMs!=null);
-    }""", timeout=4000)
+    if not getattr(p,'no_gpu_timer',False):
+        p.wait_for_function("""()=>{
+          const {rows,marks}=g1.meter(),from=marks[0].t,until=marks.at(-1).t;
+          return rows.every(r=>r.at<from||r.at>=until||r.gpuMs!=null);
+        }""", timeout=4000)
     data = p.evaluate('g1.drain()')
     stats = phases(**data)[name]
     if not stats['submitted']:
         raise RuntimeError('No submitted frames: '+name)
-    if stats['gpuSamples'] != stats['submitted']:
+    if stats['gpuSamples'] != stats['submitted'] and not getattr(p,'no_gpu_timer',False):
         raise RuntimeError(('Incomplete timer window', name, stats['gpuSamples'], stats['submitted']))
     stats.update(cpuPerSecond=work/stats['seconds'], cpuPerSubmit=work/stats['submitted'])
     return stats
@@ -200,9 +218,12 @@ def record(path, row):
           round(s['cpuPerSecond']),round(s['gpuMsPerSecond'] or 0),flush=True)
 
 
-def compare(pw, path, cases, runs, stages, unlocked=False):
-    with serve(original_renderer() if cases==['A'] else None) as url:
+def compare(pw, path, cases, runs, stages, unlocked=False, previous=False, focus_only=False, entry=None):
+    with serve(original_renderer() if cases==['A'] else previous_renderer() if previous else None) as url:
         b,p=start(pw,unlocked=unlocked)
+        processes=b.new_browser_cdp_session().send('SystemInfo.getProcessInfo')['processInfo']
+        print('GPU process', [v['id'] for v in processes if v['type'].lower()=='gpu'],flush=True)
+        p.add_init_script(SEED)
         session=trace(p)
         try:
             for index,stage in enumerate(stages):
@@ -212,22 +233,34 @@ def compare(pw, path, cases, runs, stages, unlocked=False):
                 p.wait_for_timeout(2600)
                 yaw={26:17,32:-178}.get(stage,161)
                 views={}
-                for phase in (('focus',) if unlocked else ('idle','focus','pan')):
+                for phase in (('focus',) if unlocked or focus_only else ('idle','focus','pan')):
                     if phase=='focus':
-                        aim(p)
-                        focus(p)
+                        if entry:
+                            setting(p,entry)
+                            p.wait_for_timeout(900)
+                            for name,act in [('firstAim',aim),('firstZoom',focus)]:
+                                stats=window(p,session,name,lambda:act(p))
+                                record(path.with_suffix('.entry.jsonl'),dict(case=entry,stage=stage,phase=name,
+                                       previous=previous,time=time.time(),stats=stats))
+                        else:
+                            aim(p)
+                            focus(p)
+                    if phase=='pan':
+                        p.evaluate('yaw=>g1.aim(yaw-1,6)',yaw)
+                        p.wait_for_timeout(250)
                     for rep in range(runs):
-                        offset=rep%len(cases)
+                        offset=(rep//2)%len(cases)
                         order=cases[offset:]+cases[:offset]
                         for case in (order if rep%2==0 else order[::-1]):
                             setting(p,case)
                             if phase!='idle':
                                 p.evaluate('yaw=>g1.aim(yaw,6)',yaw)
-                            p.wait_for_timeout(3200 if phase=='idle' and CASES[case][2] else 900)
+                            rest=phase in ('idle','focus') and CASES[case][2]
+                            p.wait_for_timeout(3200 if rest else 900)
                             if case!='A':
                                 q,cap,idle=CASES[case]
                                 status=p.evaluate('()=>{const s=g1.a.scene;return [s.worldStats.film.quality,s.pacer.settings,s.pacer.sleeping]}')
-                                if status!=[q,dict(fps=cap,idle=bool(idle)),bool(idle and phase=='idle')]:
+                                if status!=[q,dict(fps=cap,idle=bool(idle)),bool(rest and (phase=='idle' or not previous))]:
                                     raise RuntimeError((case,phase,status))
                             lens=p.evaluate("""()=>{const s=g1.a.scene.artilleryDisplay;
                               return [s.position.toArray(),s.rotation.toArray(),s.fov]}""")
@@ -248,7 +281,7 @@ def compare(pw, path, cases, runs, stages, unlocked=False):
                                 else:
                                     p.wait_for_timeout(3800)
                             stats=window(p,session,phase,action)
-                            record(path,dict(case=case,stage=stage,phase=phase,rep=rep,info=info,
+                            record(path,dict(case=case,stage=stage,phase=phase,rep=rep,info=info,previous=previous,time=time.time(),
                                              browser=b.version,unlocked=unlocked,lens=lens,stats=stats))
         finally:
             b.close()
@@ -268,7 +301,7 @@ def memory(p, session):
 def play(p,session,path,case,stage,rep,started,info,load_ms):
     def section(name,action):
         stats=window(p,session,name,action)
-        record(path,dict(case=case,stage=stage,phase=name,rep=rep,stats=stats,
+        record(path,dict(case=case,stage=stage,phase=name,rep=rep,stats=stats,time=time.time(),
                          elapsed=time.monotonic()-started,**meta))
         meta.clear()
     ev=p.evaluate
@@ -314,9 +347,10 @@ def play(p,session,path,case,stage,rep,started,info,load_ms):
     section('firstAim',lambda:aim(p))
     section('shoulder',lambda:turn(8000))
     section('firstZoom',lambda:focus(p))
+    section('focus',lambda:p.wait_for_timeout(8000))
     section('pan',lambda:turn(15000))
     def cycle():
-        for key in (('M','L') if case=='B' else ('E','F'))+(case,):
+        for key in {'B':'MLB','D':'EFD','F':'DEF','N':'CKN'}[case]:
             setting(p,key)
             p.wait_for_timeout(1100)
             if ev('g1.a.scene.worldStats.film.quality')!=CASES[key][0]:
@@ -369,16 +403,49 @@ def play(p,session,path,case,stage,rep,started,info,load_ms):
     section('fire',fire)
 
 
-def soak(pw,path,case,seconds,stages,journey=True):
-    with serve() as url:
+@contextmanager
+def device(pw,url,android):
+    if not android:
         b,p=start(pw)
+        try:
+            yield b,p,url
+        finally:
+            b.close()
+        return
+    # Use fresh ports on a single connected device and a separate tab.
+    def adb(*args):
+        return subprocess.check_output(['adb',*args],text=True).strip()
+    if adb('get-state')!='device':
+        raise RuntimeError('An authorised Android device with Chrome open is required')
+    port=adb('forward','tcp:0','localabstract:chrome_devtools_remote')
+    try:
+        http=adb('reverse','tcp:0','tcp:'+url.rstrip('/').split(':')[-1])
+        try:
+            b=pw.chromium.connect_over_cdp('http://127.0.0.1:'+port)
+            p=b.contexts[0].new_page()
+            try:
+                p.set_default_timeout(180000)
+                p.add_init_script('window.__REBIRTH_DEV=true')
+                yield b,p,'http://127.0.0.1:'+http+'/'
+            finally:
+                p.close()
+        finally:
+            adb('reverse','--remove','tcp:'+http)
+    finally:
+        adb('forward','--remove','tcp:'+port)
+
+
+def soak(pw,path,case,seconds,stages,journey=True,previous=False,android=False):
+    with serve(previous_renderer() if previous else None) as local,device(pw,local,android) as (b,p,url):
+        p.add_init_script(SEED)
         errors=[]
         p.on('pageerror',lambda error:errors.append(str(error)))
         p.on('console',lambda m:errors.append(m.text[:500]) if m.type=='error' else None)
-        _,cap,idle=CASES[case]
-        flags=f'&fps={cap}&idle={idle}'
-        processes=b.new_browser_cdp_session().send('SystemInfo.getProcessInfo')['processInfo']
-        print('GPU process', [v['id'] for v in processes if v['type'].lower()=='gpu'],flush=True)
+        quality,cap,idle=CASES[case]
+        flags=f'&fps={cap}&idle={idle}&quality={quality}'
+        if not android:
+            processes=b.new_browser_cdp_session().send('SystemInfo.getProcessInfo')['processInfo']
+            print('GPU process', [v['id'] for v in processes if v['type'].lower()=='gpu'],flush=True)
         started=time.monotonic()
         try:
             if journey:
@@ -397,29 +464,41 @@ def soak(pw,path,case,seconds,stages,journey=True):
                 print('launch',stage,round(ts-started),flush=True)
                 info=launch(p,stage) if rep else boot(p,url,stage,flags)
                 print('ready',stage,round(time.monotonic()-started),flush=True)
+                if android:
+                    print('Battery',stage,subprocess.check_output(['adb','shell','dumpsys','battery'],text=True),flush=True)
                 if not rep:
                     setting(p,case)
+                    if android:
+                        p.no_gpu_timer=p.evaluate("!__rb.renderer.getContext().getExtension('EXT_disjoint_timer_query_webgl2')")
+                        print('Android',info,'no_gpu_timer',p.no_gpu_timer,flush=True)
                 play(p,session,path,case,stage,rep,started,info,1000*(time.monotonic()-ts)-800)
                 if errors:
                     raise RuntimeError(errors)
                 rep+=1
             print('done',rep,time.monotonic()-started,memory(p,session),flush=True)
         finally:
-            b.close()
+            if android:
+                print('Device',subprocess.check_output(['adb','shell','dumpsys','battery'],text=True),flush=True)
 
 
 def main():
     cli=argparse.ArgumentParser(description=__doc__)
     cli.add_argument('out',type=Path)
-    cli.add_argument('--cases',default='ABCDEFML')
+    cli.add_argument('--cases',default='BCDEFML')
     cli.add_argument('--runs',type=int,default=3)
     cli.add_argument('--stages',nargs='+',type=int)
-    cli.add_argument('--soak',choices=['B','D'])
+    cli.add_argument('--soak',choices=['B','D','N','F'])
     cli.add_argument('--seconds',type=int,default=1200)
     cli.add_argument('--skip-journey',action='store_true')
+    cli.add_argument('--android',action='store_true',help='Soak on one authorised USB debugging device with Chrome open')
+    cli.add_argument('--gpo2',action='store_true',help='Load the rendering code before GPO-3')
+    cli.add_argument('--focus-only',action='store_true',help='Only stationary aim, using normal browser refresh and selected game caps')
+    cli.add_argument('--entry-case',choices=list(CASES)[1:],help='Record first sight transitions separately in this setting')
     cli.add_argument('--unlocked',action='store_true',help='Diagnostic focus only, uncapped browser RAF')
     args=cli.parse_args()
-    if args.out.exists() or args.out.with_suffix('.journey.json').exists():
+    if args.android and not args.soak:
+        cli.error('--android requires --soak')
+    if args.out.exists() or any(args.out.with_suffix(s).exists() for s in ['.journey.json','.entry.jsonl']):
         cli.error('Choose a fresh result path')
     if (args.runs<1 or args.seconds<1 or not args.cases or set(args.cases)-CASES.keys()
             or len(set(args.cases))!=len(args.cases)):
@@ -428,13 +507,13 @@ def main():
         cli.error('Use --cases BML or ABML for unlocked focus')
     with sync_playwright() as pw:
         if args.soak:
-            soak(pw,args.out,args.soak,args.seconds,args.stages or [1,26,32,14,37],not args.skip_journey)
+            soak(pw,args.out,args.soak,args.seconds,args.stages or [1,26,32,14,37],not args.skip_journey,args.gpo2,args.android)
         else:
             if 'A' in args.cases:
-                compare(pw,args.out,['A'],args.runs,args.stages or [1],args.unlocked)
+                compare(pw,args.out,['A'],args.runs,args.stages or [1],args.unlocked,focus_only=args.focus_only)
             current=[key for key in args.cases if key!='A']
             if current:
-                compare(pw,args.out,current,args.runs,args.stages or [1],args.unlocked)
+                compare(pw,args.out,current,args.runs,args.stages or [1],args.unlocked,args.gpo2,args.focus_only,args.entry_case)
 
 
 if __name__=='__main__':

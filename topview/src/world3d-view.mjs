@@ -718,17 +718,10 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(fresh){
         if(!batch)lighting.prepareFixtures(draws);
         const first=renderer.info.programs.length;
-        const materials=batch?.materials??this.compileField(draws);
-        if(!batch&&(slot.state==='restoring'||globalThis.HonroApp?.sceneEntry)){
-          // Upload large nearby atlases while the driver is linking, so the
-          // first orbit need not synchronously upload a row of 2K textures.
-          const textures=rebirth?new Set():null;
-          if(textures)props.traverseVisible(o=>{
-            if(!o.isInstancedMesh||!o.layers.test(camera.layers)||!o.boundingBox||
-              o.boundingBox.distanceToPoint(camera.position)>32)return;
-            const m=o.material;
-            for(const map of [m.map,m.normalMap,m.roughnessMap])if(map?.image?.width>=1024)textures.add(map);
-          });
+        const loading=!batch&&(slot.state==='restoring'||globalThis.HonroApp?.sceneEntry);
+        const textures=loading&&rebirth?new Set():null;
+        const materials=batch?.materials??this.compileField(draws,textures);
+        if(loading){
           const linking=pendingLinks(renderer,first,textures);
           if(linking?.()){
             this.fieldBatch={materials,draws,generation:slot.generation,linking};
@@ -742,7 +735,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.preparedGeneration=slot.generation;
       this.selectionChanged=false;
     }
-    compileField(draws){
+    compileField(draws,textures){
       // The aim camera can expose more of the deployed cast and current
       // terrain. Compile LOD variants without allocating extra batches.
       const visible=new THREE.Group();
@@ -753,6 +746,13 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         if(o.material&&o.layers.test(camera.layers)&&!o.isSkinnedMesh)visible.children.push(o);
       });
       rebirth?.prepareScenery(visible);
+      // Low sight lines reach beyond the opening frustum. Spread uploads
+      // of the same instanced materials over the shader linking frames.
+      if(textures)for(const o of visible.children)if(o.isInstancedMesh){
+        const m=o.material;
+        for(const map of [m.map,m.normalMap,m.roughnessMap,m.aoMap,m.metalnessMap,m.emissiveMap])
+          if(map?.image?.width>=256)textures.add(map);
+      }
       return renderer.compile(visible,camera,world);
     }
     prepareFieldMaterials(draws,materials){
@@ -1687,20 +1687,29 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(!this.artilleryView)this.restoreTacticalCamera();
       const pacer=this.pacer;
       const scheduled=frameAt!==undefined&&app?.scene===this&&slot.state==='active'&&!app.sceneEntry;
-      const quiet=scheduled&&(pacer.settings.idle||pacer.settings.fps)&&!paused&&!charging&&sameReview&&quietBattle(this,app,b,now);
-      const submit=pacer.due(frameAt??now,quiet,0,!scheduled||!sameReview||this.selectionChanged);
+      // Opening a menu may start a return from the sight. Its clock is
+      // frozen at zero too. Resume that blend on the first tick after close.
+      const menu=scheduled&&paused&&!dt&&!effectDt&&!charging&&sameReview&&!app.dialogue&&!app.done&&
+        !this.cutscene&&!this.storyFrame&&!this.storyTween&&!this.storyFrozen&&!this.pendingLaunch&&
+        !this.actors3d.pending.size&&!this.fieldBatch&&app.modal?.classList.contains('open')&&
+        (app.modalKind==='pause-dialog'||app.modalKind==='settings-dialog'||app.modalKind==='settings-help');
+      const resume=pacer.held;
+      if(pacer.holdMenu(frameAt,menu))return;
+      const paced=scheduled&&(pacer.settings.idle||pacer.settings.fps)&&!paused&&!charging&&sameReview;
+      const quiet=paced&&quietBattle(this,app,b,now);
+      const submit=pacer.due(frameAt??now,quiet,0,resume||!scheduled||!sameReview||this.selectionChanged);
       // Keep HPX, camera ownership and visual reviews on the app clock. Only
       // coalesce passive poses and scenery while the player is thinking.
       this.motionTime??=0;
       if(!paused)this.motionTime+=dt;
-      if(!submit&&quiet&&frameAt-pacer.quietSince>=400){
+      if(!submit&&paced&&(pacer.coast||quiet&&frameAt-pacer.quietSince>=400)){
         this.time+=dt;
         pacer.effects+=effectDt;pacer.visible+=visibleDt;pacer.passive+=dt;
         return;
       }
       if(!paused){effectDt+=pacer.effects;visibleDt+=pacer.visible;}
       const tick=dt;
-      if(quiet)dt+=pacer.passive;
+      if(!paused&&sameReview)dt+=pacer.passive;
       pacer.effects=pacer.visible=pacer.passive=0;
       const start=performance.now();
       const time=this.reducedMotion.matches?0:this.time;

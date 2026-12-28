@@ -1,9 +1,55 @@
 import {test} from 'node:test';
+import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {THREE} from '../characters/world-api.mjs';
-import {createCover} from '../src/rebirth/cover.mjs';
+import {createCover,loadModels,releasePictures} from '../src/rebirth/cover.mjs';
 import {wind} from '../src/rebirth/foliage.mjs';
 import {grassKinds,grassPatch} from '../src/rebirth/grass.mjs';
+
+test('embedded bitmap recovery is bounded and eviction closes only owned images',async t=>{
+  const native=fetch,images=[];
+  t.mock.method(globalThis,'fetch',(request,...args)=>{
+    const url=request.url??request;
+    return url.startsWith('file:')?readFile(new URL(url)).then(bytes=>new Response(bytes)):native(request,...args);
+  });
+  let failures=3,calls=0;
+  for(const [key,value] of Object.entries({self:globalThis,ProgressEvent:class {},createImageBitmap:async()=>{
+    calls++;
+    if(failures-->0)throw Error('bitmap pressure');
+    const image={width:512,closed:0,close(){this.closed++;}};
+    images.push(image);return image;
+  }})){
+    const old=Object.getOwnPropertyDescriptor(globalThis,key);
+    t.after(()=>old?Object.defineProperty(globalThis,key,old):delete globalThis[key]);
+    Object.defineProperty(globalThis,key,{value,configurable:true});
+  }
+  const first=await loadModels('ground/cover.glb'),count=images.length;
+  assert.ok(count>=3);
+  assert.equal(calls,count+3);
+  const next=await loadModels('ground/cover.glb');
+  releasePictures([first,first]);
+  assert.equal(images.length,2*count);
+  assert.ok(images.every((image,i)=>image.closed===(i<count?1:0)));
+  releasePictures([next]);
+  failures=Infinity;calls=0;
+  t.mock.method(console,'error',message=>assert.match(message,/Couldn't load texture/));
+  await assert.rejects(loadModels('ground/cover.glb'),/bitmap pressure/);
+  assert.equal(calls,2*count);
+});
+
+test('far grass keeps each tip and every rooted plant when the bend is simplified',()=>{
+  for(const kind of grassKinds){
+    const g=grassPatch(kind,1,1),index=g.index.array,full=g.drawRange.count;
+    for(const q of [1,2,0]){
+      g.userData.detail(q);
+      const {start,count}=g.drawRange;
+      assert.equal(count,full*(3-q)/3);
+      const tips=new Set(index.subarray(start,start+count));
+      for(let i=8;i<full;i+=9)assert.ok(tips.has(index[i]));
+    }
+    g.dispose();
+  }
+});
 
 test('both tiers of every blade patch fit the conservative root envelope',()=>{
   const point=new THREE.Vector3();

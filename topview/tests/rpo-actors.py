@@ -14,7 +14,7 @@ with sync_playwright() as pw:
     for stage in range(1,11):
         result=p.evaluate("""async stage=>{
          const {battleModels,modelKind}=await import('/topview/src/world3d-actors.mjs');
-         const {prepareMap3}=await import('/topview/src/campaign-field.mjs');
+         const {prepareMap3,siteBody}=await import('/topview/src/campaign-field.mjs');
          const {cteCampaignMap}=await import('/topview/src/cte/campaign-placement.mjs');
          const st=HONRO_CONTENT.stages[stage-1],profile=structuredClone(HonroApp.profile);
          await chapterLoader.ensureStage(stage);
@@ -25,8 +25,11 @@ with sync_playwright() as pw:
          const map=cteCampaignMap(packet,packet.campaign.manifest);
          prepareMap3(b,{map,cell:map.cell},st);
          const members=[...b.units,...Object.values(b.honroStaging?.hidden??{})];
+         // Include the authored identities normally bound by projectBattle.
+         for(const u of members)if(map.actorSites[u.id])Object.assign(u,siteBody(map.actorSites[u.id]));
          for(const [id,site] of Object.entries(map.spawnSites))if(HonroWorld.archetypes[site.kind]){
-          const u=HonroWorld.createEnemy(b,{kind:site.kind,level:site.level,x:site.x*map.cell,y:site.y*map.cell,absolute:true});u.id=id;members.push(u)}
+          const u=HonroWorld.createEnemy(b,{kind:site.kind,level:site.level,x:site.x*map.cell,y:site.y*map.cell,absolute:true});
+          Object.assign(u,{id},siteBody(site));members.push(u)}
          const cast=battleModels(packet,profile.recruited);
          const {act1Cutscenes}=await import('/topview/src/act1-cutscenes.mjs');
          const byId=new Map(members.map(u=>[u.id,u])),shots=new Set();
@@ -90,10 +93,16 @@ with sync_playwright() as pw:
         a.setFeedback(x,null);a.setFeedback(y,null);
         if(heroes.includes(kind)){
           check(x.signature&&x.signature!==y.signature&&x.eyeBone!==y.eyeBone,kind+' signature');
+          const masks=x.meshes.map(({part})=>[part.layers.mask,part.geometry,part.castShadow]);
           const reset=a.focusView('first',cam),focused=x.meshes.filter(row=>row.focus);
+          x.meshes.forEach(({part,focus},i)=>{
+            if(focus===null)check(!part.layers.isEnabled(0)&&part.layers.isEnabled(8)&&part.geometry===masks[i][1]&&
+              part.castShadow===masks[i][2],kind+' shadow-only focus');
+          });
           check(focused.length,kind+' focus');
           for(const {part} of focused)part.onBeforeRender(null,null,cam);
           reset();
+          check(x.meshes.every(({part},i)=>part.layers.mask===masks[i][0]),kind+' focus masks restored');
           for(const {part,focus} of focused){
             const g=part.geometry,original=y.meshes[x.meshes.findIndex(r=>r.part===part)].part.geometry;
             check(g.drawRange.start===0&&g.drawRange.count===focus.count&&g!==original,kind+' restore');
