@@ -10,7 +10,7 @@ export function createPans(ctx,{pans,edgeOf}){
   const c=ctx.spatial?.collision,ground=(x,y)=>c?.support(x,y,Infinity,f=>f.surfaceId==='ground')?.z??ctx.land(x,y);
   const rim={p:[],c:[],i:[]},sheet={p:[],d:[],i:[]},spills=[];
   const wave=(x,y)=>Math.sin(x*1.9+Math.sin(y*1.3)*2)*.5+Math.sin(y*2.7+x*.8)*.3+Math.sin(x*6.1-y*5.3)*.2;
-  pans.forEach(([level,...rounds],own)=>{
+  pans.forEach((row,own)=>{const [level,...rounds]=row;
     let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const [x,y,r] of rounds){x0=Math.min(x0,x-r);y0=Math.min(y0,y-r);x1=Math.max(x1,x+r);y1=Math.max(y1,y+r);}
     x0-=1.4;y0-=1.4;const nx=Math.ceil((x1+1.4-x0)/cell)+1,ny=Math.ceil((y1+1.4-y0)/cell)+1,d=new Float32Array(nx*ny),seam=new Float32Array(nx*ny),over=new Float32Array(nx*ny);
     for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=x0+i*cell,y=y0+j*cell,q=j*nx+i,[a,b]=edgeOf(own,x,y);d[q]=a;seam[q]=b;
@@ -21,39 +21,42 @@ export function createPans(ctx,{pans,edgeOf}){
     const id=new Int32Array(nx*ny).fill(-1),vertex=q=>{if(id[q]>=0)return id[q];let x=x0+(q%nx)*cell,y=y0+((q/nx)|0)*cell;const e=d[q];
       if(e>-.05){const [a,b]=slope(d,x,y);x-=a*(e+.05);y-=b*(e+.05);}
       id[q]=sheet.p.length/3;sheet.p.push(x,level+.014,y);sheet.d.push(Math.min(-Math.min(-.02,e),Math.max(.02,over[q]+.15)));return id[q];};
-    for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const q=j*nx+i;for(const t of (i+j)&1?[[q,q+nx,q+1],[q+1,q+nx,q+nx+1]]:[[q,q+nx,q+nx+1],[q,q+nx+1,q+1]])
+    if(!row.dry)for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const q=j*nx+i;for(const t of (i+j)&1?[[q,q+nx,q+1],[q+1,q+nx,q+nx+1]]:[[q,q+nx,q+nx+1],[q,q+nx+1,q+1]])
       if(t.some(v=>d[v]<-.05)&&t.every(v=>d[v]<cell*1.45)&&t.some(v=>over[v]>-.1))sheet.i.push(...t.map(vertex));}
     // Lines through a field where it is nought, a strip laid along each piece. The ends meet: both are worked out from the place alone.
     const lines=(f,where,rows,wide)=>{const place=new Map();
       const cross=(q,r)=>{const key=q*4+(r-q===1?0:1),old=place.get(key);if(old!==undefined)return old;const t=f[q]/(f[q]-f[r]),x=x0+((q%nx)+(r-q===1?t:0))*cell,y=y0+(((q/nx)|0)+(r-q===1?0:t))*cell;
-        const k=where(x,y);let n=-1;if(k>0){n=rim.p.length/3;const [a,b]=slope(f,x,y),w=wide*(1+.45*wave(x,y));
-          for(const [s,h,tone] of rows){const px=x+a*s*w,py=y+b*s*w,z=h===null?Math.min(level-.02,ground(px,py)-.03):level+h*k*(1+.3*wave(x+3,y));rim.p.push(px,z,py);const v=tone*(.86+.16*wave(x*1.7,y*1.7));rim.c.push(v,v*.93,v*.76);}}
+        const k=where(x,y);let n=-1;if(k>0){n=rim.p.length/3;const [a,b]=slope(f,x,y),w=wide*Math.max(.45,1+.5*wave(x,y));
+          for(const [s,h,tone] of rows){const px=x+a*s*w,py=y+b*s*w,z=h===null?Math.min(level-.02,ground(px,py)-.03):level+h*k*(1+.3*wave(x+3,y));rim.p.push(px,z,py);const v=tone*(.82+.26*wave(x*1.7+h*9,y*1.7)+.16*wave(x*4.3,y*4.9));rim.c.push(v,v*.90,v*.70);}}
         place.set(key,n);return n;};
       for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const q=j*nx+i,s=[f[q]<0,f[q+1]<0,f[q+nx+1]<0,f[q+nx]<0],cut=[];
         if(s[0]!==s[1])cut.push([q,q+1]);if(s[1]!==s[2])cut.push([q+1,q+nx+1]);if(s[2]!==s[3])cut.push([q+nx,q+nx+1]);if(s[3]!==s[0])cut.push([q,q+nx]);
-        for(let m=0;m+1<cut.length;m+=2){const a=cross(...cut[m]),b=cross(...cut[m+1]);if(a<0||b<0)continue;for(let r=1;r<rows.length;r++)rim.i.push(a+r,a+r-1,b+r,b+r,a+r-1,b+r-1);}}
+        for(let m=0;m+1<cut.length;m+=2){let a=cross(...cut[m]),b=cross(...cut[m+1]);if(a<0||b<0)continue;
+          // All pieces run the same way round, or their faces cancel out where they meet.
+          {const P=rim.p,e=rows.length-1,ux=P[b*3]-P[a*3],uy=P[b*3+2]-P[a*3+2],vx=P[(a+e)*3]-P[a*3],vy=P[(a+e)*3+2]-P[a*3+2];if(ux*vy-uy*vx>0)[a,b]=[b,a];}
+          for(let r=1;r<rows.length;r++)rim.i.push(a+r,a+r-1,b+r,b+r,a+r-1,b+r-1);}}
       return place;};
-    lines(d,(x,y)=>at(over,x,y)>-.05?1:0,[[-1.5,-.10,.30],[-.8,.045,.50],[-.1,.085,.62],[.7,.035,.55],[1.5,null,.36]],.27);
+    lines(d,(x,y)=>at(over,x,y)>-.05?1:0,[[-1.7,-.09,.13],[-.8,.03,.24],[-.1,.07,.36],[.6,.02,.27],[1.7,null,.17]],.2);
     // Two rounds of one level: a seam no wider than a hand, open here and there.
     const half=new Float32Array(nx*ny);
-    rounds.forEach((r,n)=>{for(let m=n+1;m<rounds.length;m++){const s=rounds[m];if(Math.hypot(r[0]-s[0],r[1]-s[1])>r[2]+s[2]-.3)continue;
+    rounds.forEach((r,n)=>{for(let m=n+1;m<rounds.length;m++){const s=rounds[m];if(Math.hypot(r[0]-s[0],r[1]-s[1])>r[2]+s[2]-.3)continue;if(Math.max(r[2],s[2])<1.75)continue;
       for(let q=0;q<nx*ny;q++){const [a]=edgeOf.one(r,x0+(q%nx)*cell,y0+((q/nx)|0)*cell),[b]=edgeOf.one(s,x0+(q%nx)*cell,y0+((q/nx)|0)*cell);half[q]=a-b;}
-      const f=half.slice();lines(f,(x,y)=>{const e=at(d,x,y);return e<-.02&&at(over,x,y)>.05&&at(seam,x,y)-e<.35&&Math.sin(x*.9+y*1.7)+Math.sin(x*2.1-y*.6)>-.75?1:0;},[[-1.5,-.12,.26],[-.6,.02,.42],[0,.045,.52],[.6,.02,.42],[1.5,-.12,.26]],.15);}});
+      const f=half.slice();lines(f,(x,y)=>{const e=at(d,x,y);return e<-.02&&at(over,x,y)>.05&&at(seam,x,y)-e<.35&&Math.sin(x*.9+y*1.7)+Math.sin(x*2.1-y*.6)>-.75?1:0;},[[-1.7,-.12,.11],[-.6,.012,.20],[0,.036,.29],[.6,.012,.20],[1.7,-.12,.11]],.12);}});
     // Where it goes over: the lowest stretches of the lip.
-    for(let q=nx;q<nx*(ny-1);q+=1){const i=q%nx,j=(q/nx)|0;if(i<1||i>nx-2||d[q]>=0||(d[q+1]<0&&d[q+nx]<0&&d[q-1]<0)||over[q]<.8)continue;const x=x0+i*cell,y=y0+j*cell,[a,b]=slope(d,x,y);
-      if(b<-.2&&a<.5||ground(x+a*1.3,y+b*1.3)>level-.3||ctx.rng(q,own,61)>.30||spills.some(s=>Math.hypot(s[0][0]-x,s[0][1]-y)<1.1))continue;
+    if(!row.dry)for(let q=nx;q<nx*(ny-1);q+=1){const i=q%nx,j=(q/nx)|0;if(i<1||i>nx-2||d[q]>=0||(d[q+1]<0&&d[q+nx]<0&&d[q-1]<0)||over[q]<.8)continue;const x=x0+i*cell,y=y0+j*cell,[a,b]=slope(d,x,y);
+      if(b<-.2&&a<.5||ground(x+a*1.3,y+b*1.3)>level-.3||ctx.rng(q,own,61)>.2||spills.some(s=>Math.hypot(s[0][0]-x,s[0][1]-y)<1.1))continue;
       const w=.22+.4*ctx.rng(q,own,62);spills.push([[x-a*.35,y-b*.35,w*.8],[x+a*.35,y+b*.35,w],[x+a*1,y+b*1,w*1.15],[x+a*1.7,y+b*1.7,w*1.2]]);}
   });
   const build=(o,extra)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(o.p,3));extra(g);g.setIndex(o.i);g.computeVertexNormals();return g;};
   const lip=ctx.mesh(build(rim,g=>g.setAttribute('color',new THREE.Float32BufferAttribute(rim.c,3))),ctx.own(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:0,side:THREE.DoubleSide})),{role:'none'});
   lip.name='rims';lip.castShadow=false;lip.receiveShadow=true;lip.raycast=()=>{};
   // Milk of lime: clear at the lip, green grey over the depth.
-  const m=ctx.own(new THREE.MeshStandardMaterial({color:0xffffff,roughness:.07,metalness:0,transparent:true,depthWrite:false}));
+  const m=ctx.own(new THREE.MeshStandardMaterial({color:0xffffff,roughness:.16,metalness:0,transparent:true,depthWrite:false}));
   m.customProgramCacheKey=()=>'rebirth-pan-water';
   m.onBeforeCompile=s=>{s.vertexShader='attribute float deep;varying float vDeep;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvDeep=deep;');
-    s.fragmentShader='varying float vDeep;\n'+s.fragmentShader.replace('#include <map_fragment>','float dp=smoothstep(.05,1.5,vDeep);diffuseColor=vec4(mix(vec3(.17,.165,.12),vec3(.028,.066,.062),dp),mix(.35,.86,dp));');};
+    s.fragmentShader='varying float vDeep;\n'+s.fragmentShader.replace('#include <map_fragment>','float dp=smoothstep(.05,1.5,vDeep);diffuseColor=vec4(mix(vec3(.120,.112,.080),vec3(.012,.026,.025),dp),mix(.30,.88,dp));').replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directSpecular*=.10;');};
   const water=ctx.mesh(build(sheet,g=>g.setAttribute('deep',new THREE.Float32BufferAttribute(sheet.d,1))),m,{role:'none'});
   water.name='pan water';water.renderOrder=3;water.castShadow=false;water.receiveShadow=true;water.raycast=()=>{};
-  createRunnels(ctx,{lines:spills,lit:0xdfe9ea,shade:0x1c2a28});
+  createRunnels(ctx,{lines:spills,lit:0x9db0b0,shade:0x1c2a28});
   return {lip,water};
 }

@@ -52,7 +52,7 @@
   "gaze-east": {
    "xy": [68, 61],
    "surfaceId": "ground",
-   "heightRange": [2, 2.8]
+   "heightRange": [1.98, 2.78]
   },
   "skylight": {
    "xy": [52, 44],
@@ -161,7 +161,7 @@
    "site": {
     "xy": [74.6, 42.6],
     "surfaceId": "ground",
-    "heightRange": [-0.3, 0.5]
+    "heightRange": [-0.29, 0.51]
    }
   },
   "ledge-warden": {
@@ -194,7 +194,7 @@
    "site": {
     "xy": [68, 59.4],
     "surfaceId": "ground",
-    "heightRange": [2, 2.8]
+    "heightRange": [1.99, 2.79]
    }
   },
   "stair-bat": {
@@ -282,7 +282,7 @@
    "site": {
     "xy": [69.6, 41.4],
     "surfaceId": "ground",
-    "heightRange": [-0.4, 0.4]
+    "heightRange": [-0.39, 0.41]
    }
   },
   "court-mourner": {
@@ -326,7 +326,7 @@
    "site": {
     "xy": [62, 45],
     "surfaceId": "ground",
-    "heightRange": [-0.38, 0.42]
+    "heightRange": [-0.4, 0.4]
    }
   },
   "from-abyss/5": {

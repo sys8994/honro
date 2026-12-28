@@ -76,3 +76,29 @@ test('a stone flight whose lip stands a finger over the paving is walked up alon
     assert.ok(hall.pos().z>9&&hall.u.hpx.ground,x+': '+JSON.stringify(hall.pos()));
   }
 });
+
+test('low logs laid across a way are stepped over, both ways, without a jump',async()=>{
+  const trough=await openStage(18),way=[[62,67.4],[63.2,71],[64.1,74.8],[65,77.3],[66,80.4]];
+  for(const line of [way,way.toReversed()]){
+    trough.put(line[0][0],line[0][1],trough.pos().z+3);for(let i=0;i<40;i++)trough.step(0,0);
+    for(const [x,y] of line.slice(1)){
+      for(let i=0;i<150&&Math.hypot(trough.pos().x-x,trough.pos().y-y)>.4;i++){const p=trough.pos(),d=Math.hypot(x-p.x,y-p.y);trough.step((x-p.x)/d,(y-p.y)/d);}
+      assert.ok(Math.hypot(trough.pos().x-x,trough.pos().y-y)<=.4,JSON.stringify([x,y,trough.pos()]));
+    }
+  }
+});
+
+test('a log is not stepped over when it is too high or when the ground is gone behind it',async()=>{
+  const {createFooting,stepHeight}=await import('../src/hpx-footing.mjs'),shape={radius:.187,high:1.55,origin:{z:0}};
+  assert.ok(stepHeight(shape)>.4);
+  // A round log from x=1 to x=1.2, `top` high, on ground that lies at `behind` beyond it.
+  const step=(top,behind)=>{
+    const land=x=>x<1.3?0:behind,support=(x,y,z)=>x>.8&&x<1.4&&top<z?{x,y,z:top,normal:{x:0,y:0,z:1},landable:false}:{x,y,z:land(x),normal:{x:0,y:0,z:1},landable:true};
+    const sweep=(s,a,b)=>{for(let i=1;i<=40;i++){const t=i/40,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t;if(x>.813&&x<1.387&&z<top)return {t,normal:{x:-1,y:0,z:0},faceNormal:{x:-1,y:0,z:0},landable:false,kind:'prop'};}return null;};
+    const feet=createFooting({support,sweep,solid:()=>false,deep:()=>false});
+    return feet.stride({ground:{},position:{x:.78,y:0,z:0}},shape,{x:3,y:0},1/30);
+  };
+  assert.ok(step(.2,0)?.to.x>1.38);
+  assert.equal(step(.6,0),null);
+  assert.equal(step(.2,-2),null);
+});

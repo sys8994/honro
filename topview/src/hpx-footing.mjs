@@ -24,6 +24,24 @@ export function createFooting({support,sweep,solid,deep}){
     return !down||down.normal.z>.5&&(1-down.t)*drop<=.02;
   }
 
+  // Over something low with no foothold on it, a log or a root: up beside it, across, and down on ground of much the same height.
+  function cross(shape,from,way,start,limit,rate,dt){
+    for(let d=start+shape.radius;d<=start+shape.radius*2+limit;d+=.05){
+      const floor=support(from.x+way.x*d,from.y+way.y*d,from.z+limit+lift),rise=floor?floor.z-from.z:NaN;
+      if(!(Math.abs(rise)<=.16)||!footing(floor))continue;
+      const to=point(floor.x,floor.y,floor.z+skin),on=point(to.x+way.x*.3,to.y+way.y*.3,to.z+.12);
+      // Never into the middle of a ring of stones: there has to be room to walk on.
+      if(sweep(shape,point(to.x,to.y,on.z),on))continue;
+      for(const over of [limit*.4,limit*.7,limit]){
+        const top=Math.max(from.z,to.z)+over,up=point(from.x,from.y,top),far=point(to.x,to.y,top);
+        if(sweep(shape,point(from.x,from.y,from.z+lift),up)||sweep(shape,up,far))continue;
+        const drop=top-to.z-lift*.5,down=sweep(shape,far,point(to.x,to.y,to.z+lift*.5));
+        if(!down||down.normal.z>.5&&(1-down.t)*drop<=.02)return {from:{...from},to,rise,over,time:0,span:Math.max(dt,(d+over*.8)/rate),rate};
+      }
+    }
+    return null;
+  }
+
   /** The next tread, up, down or over a crack, of a body walking along `wish`. */
   function stride(body,shape,wish,dt){
     const rate=Math.hypot(wish.x,wish.y);
@@ -49,7 +67,8 @@ export function createFooting({support,sweep,solid,deep}){
       const start=hit.t*reach+.04,up=rise=>rise>(lip?.004:.03);
       // A stair met at a slant: the foot goes to the tread beside it.
       for(const turn of [0,.45,-.45,.9,-.9]){const step=tread(turn?heading(turn):way,start,start+shape.radius*2+.16,up,true);if(step)return step;}
-      return null;
+      // Met at a slant, it is walked along as before.
+      return lip||hit.normal.x*way.x+hit.normal.y*way.y>-.7*Math.hypot(hit.normal.x,hit.normal.y)?null:cross(shape,from,way,start,limit,rate,dt);
     }
     const next=at(way,reach);
     if(next&&next.z>=from.z-Math.max(.09,reach*1.05))return null;
@@ -64,7 +83,7 @@ export function createFooting({support,sweep,solid,deep}){
     s.time=Math.min(s.span,s.time+dt);
     const t=s.time/s.span,across=s.rise>0?smooth((t-.12)/.88):smooth(t/.88),height=s.rise>0?smooth(t/.72):smooth((t-.35)/.65);
     const last=body.position;
-    body.position=point(s.from.x+(s.to.x-s.from.x)*across,s.from.y+(s.to.y-s.from.y)*across,s.from.z+s.rise*height);
+    body.position=point(s.from.x+(s.to.x-s.from.x)*across,s.from.y+(s.to.y-s.from.y)*across,s.from.z+s.rise*height+(s.over??0)*Math.sin(Math.PI*smooth(across)));
     body.quiet=0;body.passive=false;
     if(t<1){
       body.velocity=point((body.position.x-last.x)/dt,(body.position.y-last.y)/dt,(body.position.z-last.z)/dt);

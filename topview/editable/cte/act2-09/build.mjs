@@ -4,7 +4,7 @@
 // round the bell, and leaves beside the way to the village. The people stand on what it left dry.
 import {chapter,form} from '../act2-kit/kit.mjs';
 import {flowstone} from '../landform/relief.mjs';
-import {pans,rankAt,panAt} from '../../../src/rebirth/act2/09-pans.mjs';
+import {pans,rankAt,panAt,away} from '../../../src/rebirth/act2/09-pans.mjs';
 const {smooth,lerp,fbm,footprint,ridged}=form;
 
 const bell=[60,58],W=-.2;
@@ -22,6 +22,8 @@ k.cave('hall',{floor:0,wall:34,shape:[[60,58,38],{line:[[20,66,12],[22,46,12]]},
 // The half spiral: in at the west wall, over the north, down by the east along the pans.
 k.shelf('entry',[19,68,12],{r:4.6,lip:1.8});
 k.trail('gallery',[[12,75,12.6],[19,68,12],[19.6,56,11.4],[24,43,10.4],[33.6,32.6,9.2],[47,26,8],[61,24.4,6.8],[75,27.4,5.6],[84,31.6,4.7],[92,36,3.75],[95.6,39.8,3.05],[96.8,42.8,2.95],[98.2,47.6,1.8],[98.2,53,.9],[97.4,57.6,.4],[96.6,62,.15],[96.2,67,.05],[94.8,71,-.2]],{half:2.1,shoulder:1.5});
+// A bay with the bell in front of it, where the inner wall leans out and the way is narrowest.
+k.shelf('west-bay',[23.4,51.4,11.05],{r:1.9,lip:1.2});
 k.shelf('north-turn',[60,25,6.9],{r:4.4,lip:1.5}).shelf('west-turn',[25,42.4,10.3],{r:4.4,lip:1.6});
 k.trail('steps',[[20,70,12],[25.6,77.4,9],[32.6,82.6,5.6],[39,83,2]],{half:1.8,shoulder:1.4,paved:true});
 k.shelf('light-ledge',[41,81.6,1.9],{shape:[{line:[[38.6,82.6,3.6],[43.4,80.4,3.6]]}],lip:1.7});
@@ -65,18 +67,20 @@ seed('still',[36.6,43],[[36.6,43,3]]);seed('still-east',[77,40.6],[[77,40.6,2]])
 k.touch((x,y,z,{way})=>x>74&&y>14&&y<83?lerp(z,panAt(x,y,z),rankAt(x,y)<0?smooth(way,.05,.9):1):z);
 // One seed of water at the deepest place of every pan that is wide enough to show.
 {const at=(i,j)=>panAt(i*.8,j*.8,99),seen=new Set();let n=0;
-  for(const [rank,[level]] of pans.entries())for(let j=18;j<104;j++)for(let i=94;i<138;i++){if(seen.has(i+','+j)||at(i,j)>level-.02||rankAt(i*.8,j*.8)!==rank)continue;
+  for(const [rank,[level]] of pans.entries())if(!pans[rank].dry)for(let j=18;j<104;j++)for(let i=94;i<138;i++){if(seen.has(i+','+j)||at(i,j)>level-.02||rankAt(i*.8,j*.8)!==rank)continue;
     const own=[[i,j]],id=i+','+j;seen.add(id);for(const [a,b] of own)for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]]){const q=(a+u)+','+(b+v);if(!seen.has(q)&&at(a+u,b+v)<level){seen.add(q);own.push([a+u,b+v]);}}
     const [x,y]=own.reduce((p,q)=>at(...q)<at(...p)?q:p);
     if(process.env.PANS)console.log('pan',level,own.length,(x*.8).toFixed(1),(y*.8).toFixed(1));
     if(own.length>4)k.pond('pan-'+n++,{shape:[[x*.8,y*.8,.5]],level,depth:.3,shore:1,at:[x*.8+.05,y*.8+.03]});}}
 
+k.touch((x,y,z)=>{const d=Math.hypot((x-17.9)/1.7,(y-53.6)/2.6)+(fbm(x*.6,y*.6,2,227)-.5)*.5;return d<1.5?Math.max(z,lerp(14,z,smooth(d,.55,1.35))):z;});
 // The lip the lake goes over.
 k.touch((x,y,z)=>y>71&&y<84.5?Math.max(z,lerp(z,W+.06+(fbm(x*.5,y*.5,2,225)-.5)*.06,1-smooth(Math.abs(x-87.4+(y-78)*.1),.85,1.6))):z);
 // The crack: rock comes in from both sides to the width of one person and the brook, and turns once, so that the pool is heard first.
-const crackWay=footprint([{line:up.slice(1).map(p=>[p[0],p[1],1.05])},{line:pans[0].slice(1).map(([x,y])=>[x,y,.75])},{line:[...pans[2].slice(1),...pans[3].slice(1)].map(([x,y])=>[x,y,1.35])},[104.7,24.8,2.8],[101.9,25,2.8],[103,22.6,1.5]],.6);
-k.touch((x,y,z,{way})=>{if(x<92.6||y>39.4||x>111)return z;const d=crackWay(x,y)+(fbm(x*.45,y*.45,2,221)-.5)*.9;if(d<=.1)return z;
-  const gate=smooth(x+y*.25,103.2,104.6)*smooth(Math.hypot(x-95.6,y-39.6),2.8,4.4),south=smooth(y-(66-.36*x),-6,-1),rise=lerp(4.6,2.5,south);
+const crackWay=footprint([{line:up.slice(1).map(p=>[p[0],p[1],1.05])},{line:pans[0].slice(1).map(([x,y])=>[x,y,.75])},{line:pans.filter(([level])=>level===4.55||level===3.8).flatMap(([,...rounds])=>rounds).map(([x,y])=>[x,y,1.35])},[104.7,24.8,2.8],[101.9,25,2.8],[103,22.6,1.5]],.6);
+const besideGallery=footprint([{line:[[80,29.6,2.1],[84,31.6,2.1],[92,36,2.1],[95.6,39.8,2.1],[96.8,42.8,2.1]]}],.6);
+k.touch((x,y,z,{way})=>{if(x<91.6||y>39.4||x>111)return z;const d=crackWay(x,y)+(fbm(x*.45,y*.45,2,221)-.5)*.9;if(d<=.1)return z;
+  const gate=smooth(besideGallery(x,y),.8,2.6),south=smooth(y-(66-.36*x),-6,-1),rise=lerp(4.6,2.5,south);
   return Math.max(z,lerp(z,lerp(4,5.5,smooth(x,94,102))+rise*smooth(d,.1,1.5)**.7+(ridged(x*.3,y*.3,2,223)-.5)*1.2*smooth(d,.4,1.6),gate));});
 
 // The white wall: it ran down from under the west stair long before anybody built one.
@@ -84,8 +88,6 @@ const white=flowstone({line:[[23.6,61.2,1.3],[25.8,60.4,2],[28.4,58.8,2.5],[31.4
 k.field((z,{nx,ny,X,Y,way})=>{for(let q=0;q<z.length;q++){const x=X(q%nx),y=Y((q/nx)|0);if(x>18&&x<44&&y>50&&y<80)z[q]=low(x,y,white(x,y,z[q],{way:way[q]}),{way:way[q]});else if(y>18&&y<40&&x>38&&x<80)for(const f of veil)z[q]=f(x,y,z[q],{way:way[q]});}});
 
 k.ease((x,y,z,{way})=>x>23&&x<37&&y>53&&y<67?.9*smooth(way,.3,1.6):0,3);
-// A bowl under the gallery wall that fills by the drop.
-k.pond('drip',{shape:[[87.5,30.5,1.1],[88.6,31,.7]],level:4.72,depth:.4,shore:1,at:[87.5,30.5]});
 
 k.calm([91.7,69.6,1.6],[60,58,9],[46.6,72.4,3.6],[86,66,4],[74,72,4],[62.4,41,5],[41.6,49,3],[88,50,8],[93.8,80.4,2]);
 k.paint((x,y,q,m)=>{
@@ -111,16 +113,16 @@ k.lay(k=>{for(const [id,x,y,axes,yaw] of [['father-post',42.2,46.6,[1,1,1.45],40
 // Where it begins somebody has been drawing water.
 k.prop('spring-dipper','act2-old-plate',[102.9,23.6],{yaw:30,scale:.7,pad:false}).prop('spring-jar','cave-jar',[100.6,24],{pad:false});
 // Those who built the gallery had their own to look after them, and slept where they could see the water.
-k.prop('north-buddhas','act2-small-buddhas-rough',[60.6,22.4],{face:[60,40]}).prop('west-camp','act2-hideaway',[23,39.8],{face:[34,46]});
+k.prop('north-buddhas','act2-small-buddhas-rough',[60.6,22.4],{face:[60,40]}).prop('west-seat','cut-log',[23.1,49.7],{yaw:-62}).prop('west-camp','act2-hideaway',[23,39.8],{face:[34,46]});
 // Set down where one first sees the water.
-k.prop('start-seat','cut-log',[88.8,70],{yaw:14}).prop('start-basket','cargo_basket',[87,70.6],{pad:false}).prop('start-basket-b','cargo_basket',[82.6,70],{yaw:60,pad:false});
+k.prop('start-lamp','act2-sent-lamp',[86.6,73.4],{yaw:70,scale:1.4,pad:false}).prop('start-seat','cut-log',[88.8,70],{yaw:14}).prop('start-basket','cargo_basket',[87,70.6],{pad:false}).prop('start-basket-b','cargo_basket',[84.6,72.4],{yaw:60,pad:false});
 // Older than the lamps: stones put one on another at the water's edge, for those whose names nobody here had known either.
-for(const [i,[x,y,q]] of [[56.8,84.8,1],[59,85.5,.7],[61.6,84.7,1.2],[63.4,86.2,.6],[66,85.4,.9],[68.8,84.4,.65],[54.6,84,.6]].entries())k.prop('stones-'+i,'act2-cairn',[x,y],{yaw:i*67,scale:q,pad:.6*q});
+for(const [i,[x,y,q]] of [[57.2,85,.7],[58.9,84.7,.7],[63.4,85,1.2],[66.2,85.8,.6],[68.4,84.6,.6]].entries())k.prop('stones-'+i,'act2-cairn',[x,y],{yaw:i*67,scale:q,pad:.6*q});
 k.prop('sending-basket','cargo_basket',[92.4,79.2],{pad:false});
 
 // Somebody has been in, and put back what makes them ring.
 k.prop('rack-a','act2-bell-rack-tongued',[46.4,100.2,-.9],{face:[47.6,95],pad:false}).prop('rack-b','act2-bell-rack-tongued',[44.8,98.6,-.9],{face:[48,97.6],pad:false}).prop('rack-lamp','act2-sent-lamp',[48.8,99.4,-.9],{yaw:30,scale:1.3,pad:false});
-k.cavern({density:.6,of:{'cave-stalagmite':74,schist:26}}).fungi({density:.4});
+k.cavern({density:.6,of:{'cave-stalagmite':74,schist:26}}).scatter({id:'fungi',of:{'cave-fungi':1},step:1.6,scale:[.7,1.5],way:[.2,99],slope:[0,34],roofed:true,veil:false,limit:70,density:(x,y,a)=>away(x,y)<.4?0:.2*smooth(fbm(x*.16,y*.16,3,k.seed+99),.56,.68)*(a.wet<5||a.wall<4?1:.3)});
 
 k.anchors({start:[85,67.6],brother:[46.8,71.8],sister:[73.8,71.2],father:[41.8,48.8],'old-soul':[62,43.4],mark:[66.6,57.4],'bell-side':[53.6,58.6],out:[97.4,73.4,-1],
   'npc-mansu':[45.6,73],'npc-okbun':[75,72.4],'npc-gilchan':[80.8,68.4],'soul-brother':[48,70],'soul-sister':[72.6,69.2],'soul-father':[40.4,47.6],

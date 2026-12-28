@@ -604,3 +604,18 @@ test('a rock hung before the lens opens although it misses the actor, one off to
   cut.look(camera,{floor:0,depth:19.8,hidden:true},1,true);
   assert.equal(cut.faded(0,3,3,'prop'),true);
 });
+
+test('the sight window fills the picture and its rim is never round',()=>{
+  const mask=createCameraCutaway(),camera=new THREE.PerspectiveCamera(38,16/9,.1,200);
+  camera.position.set(0,12,12);camera.lookAt(0,0,0);camera.updateMatrixWorld();
+  const depth=camera.position.length();
+  mask.look(camera,{floor:0,depth,hidden:true},1,true);
+  const p=new THREE.Vector3(),open=(x,y)=>{p.set(x,y,.985).unproject(camera).sub(camera.position).setLength(6).add(camera.position);return mask.faded(p.x,p.y,p.z,'rock');};
+  // How far it reaches along every ray from the middle, in shares of the half screen.
+  const reach=Array.from({length:64},(_,i)=>{const a=i*Math.PI/32,x=Math.cos(a),y=Math.sin(a),m=Math.max(Math.abs(x),Math.abs(y));let d=0;while(d<1&&open(x/m*d,y/m*d))d+=.01;return {d,round:d*Math.hypot(x/m,y/m)};});
+  assert.ok(reach.every(r=>r.d>.68),'open wherever one plays');
+  const round=reach.map(r=>r.round);
+  assert.ok(Math.max(...round)-Math.min(...round)>.25);
+  let turns=0;for(let i=1;i<63;i++)if((reach[i].d-reach[i-1].d)*(reach[i+1].d-reach[i].d)<0)turns++;
+  assert.ok(turns>4,'in and out with the stone');
+});

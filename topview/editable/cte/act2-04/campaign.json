@@ -103,12 +103,12 @@
   "adrift": {
    "xy": [92.4, 76.4],
    "surfaceId": "ground",
-   "heightRange": [-0.59, 0.21]
+   "heightRange": [-0.58, 0.22]
   },
   "trace-cell": {
    "xy": [11.8, 50.8],
    "surfaceId": "ground",
-   "heightRange": [5.01, 5.81]
+   "heightRange": [5.03, 5.83]
   },
   "trace-bed": {
    "xy": [92.8, 22.4],
@@ -128,7 +128,7 @@
   "trace-white": {
    "xy": [53.6, 44.6],
    "surfaceId": "ground",
-   "heightRange": [6.08, 6.88]
+   "heightRange": [6.11, 6.91]
   },
   "skylight": {
    "xy": [60.4, 76.4],
@@ -304,7 +304,7 @@
    "site": {
     "xy": [33.6, 71.4],
     "surfaceId": "ground",
-    "heightRange": [0.58, 1.38]
+    "heightRange": [0.29, 1.09]
    }
   },
   "mansu-shade-b": {

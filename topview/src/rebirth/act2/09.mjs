@@ -43,21 +43,23 @@ export default {
     for(const [x,y,v,z=1.3] of [[60,70,42],[75.4,70,34],[50.6,55,18],[69.6,53,18],[62,42.6,22],[64.6,80,16]])ctx.light({at:[x,y,z],color:0xffa050,intensity:v,reach:14,flicker:.5,halo:0});
     // What the water has built: the pans, the brook over them, the wall under the west stair, and a line round every shore.
     sinter=createSinter(ctx,{level:W,soft:1.1,keep:(x,y)=>Math.hypot(x-60,y-58)<10?0:1,
-      runs:[...pans.flatMap(([level,...rounds])=>rounds.map(([x,y,r])=>[[x,y,r+(r<1.7&&(level>3.5||level<0)?.35:.95)]])),
+      runs:[...pans.flatMap(([level,...rounds])=>rounds.map(([x,y,r])=>[[x,y,r+(level<.12?-.5:r<1.7&&level>3.5?.1:.8)]])),
         // The white wall under the west stair, in strings, each as long as it has had water.
         [[24.8,61,.3],[27.6,60,.8],[30.6,58.4,1.1]],[[24.6,60.2,.2],[27.4,58.4,.6],[29.6,56,.9]],[[25.4,62,.2],[28.6,62,.6],[31,61.2,.8]],[[34,74.4,.9],[36.6,72.2,1.1],[38.4,69.8,1.4]],
         // Two veils down the north wall; the gallery was cut through them and has been worn bare since.
         [[43.2,20.6,.2],[43.8,23.4,.6],[44.4,25.4,.9]],[[44.8,21.4,.1],[45.4,24,.3]],[[42,21.8,.1],[42.2,24.4,.3]],[[45.4,28.6,.6],[46.2,31.4,1.2],[47.2,34.6,1.9]],
         [[71.2,19.4,.2],[71.6,22,.6],[72,24,1]],[[69.6,20.4,.1],[70,22.8,.35]],[[73.4,20.6,.1],[73.8,23,.4]],[[72.6,29.2,.5],[73.2,31.4,1.1],[74,34,1.8]],
+        // One on the inner wall of the west gallery, over the bay.
+        [[15.8,53.6,.2],[17.4,53.4,.7],[19.2,53,1.2]],[[16.2,55.2,.1],[18.4,55,.5]],[[16.2,51.8,.1],[18.2,51.6,.35]],
         // The drip.
-        [[86.4,25,.1],[87,27.6,.4],[87.6,30.4,1.5]],[[88.6,25.6,.1],[88.6,28.4,.3]],
+        [[86.4,25,.1],[87,27.6,.4],[87.6,30,1]],[[88.6,25.6,.1],[88.6,28.4,.3]],
         [[88.8,82.6,.8],[93.4,84.6,1.4],[98,87,1],[103,89.4,1.4]]]});
     ctx.light({at:[92,41,5.6],color:0x9fc4e6,intensity:26,reach:15,flicker:0,halo:0});ctx.light({at:[84.6,51,4.2],color:0x9fc4e6,intensity:13,reach:12,flicker:0,halo:0});
     createPans(ctx,{pans,edgeOf});
     // The pool at the end of the crack has a light of its own in it, and there is a little farther in than anyone can go.
-    ctx.light({at:[104.6,24.4,7.4],color:0xb4d2f0,intensity:34,reach:9,flicker:0,halo:0});ctx.light({at:[106,18.4,7.2],color:0x9fc4e6,intensity:12,reach:5,flicker:0,halo:0});
+    ctx.light({at:[104.6,24.4,7.4],color:0xb4d2f0,intensity:26,reach:9,flicker:0,halo:0});ctx.light({at:[106,18.4,7.2],color:0x9fc4e6,intensity:12,reach:5,flicker:0,halo:0});
     // Just enough over the third man's rock to find the lamp nobody has lit.
-    ctx.light({at:[42.6,50.6,2.6],color:0x8fb0d0,intensity:6,reach:6.5,flicker:0,halo:0});
+    ctx.light({at:[42.4,48.9,2.2],color:0x8fb0d0,intensity:3.6,reach:6.5,flicker:0,halo:0});
     // Day comes in twice: through the old hole over the ledge, and through the crack the water uses.
     createSkylight(ctx,{at:'skylight'});createSkylight(ctx,{at:'skylight-2',color:0xdfeaff,bounce:1.5,motes:70});
   },

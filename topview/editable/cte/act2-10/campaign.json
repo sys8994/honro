@@ -11,7 +11,7 @@
   "way-1": {
    "xy": [32.4, 51.8],
    "surfaceId": "ground",
-   "heightRange": [0.06, 0.86]
+   "heightRange": [0.08, 0.88]
   },
   "way-2": {
    "xy": [45, 51.4],
@@ -31,7 +31,7 @@
   "tree": {
    "xy": [97.4, 45.4],
    "surfaceId": "ground",
-   "heightRange": [0.98, 1.78]
+   "heightRange": [0.99, 1.79]
   },
   "arrow": {
    "xy": [95.6, 44.8],
@@ -71,7 +71,7 @@
   "dawn": {
    "xy": [112, 50],
    "surfaceId": "ground",
-   "heightRange": [0.16, 0.96]
+   "heightRange": [0.17, 0.97]
   },
   "npc-seokgong": {
    "xy": [17.4, 61.8],
@@ -111,7 +111,7 @@
   "trace-hearth": {
    "xy": [105.4, 55],
    "surfaceId": "ground",
-   "heightRange": [0.6, 1.4]
+   "heightRange": [0.59, 1.39]
   },
   "drift": {
    "xy": [104.4, 76],
@@ -141,7 +141,7 @@
   "trace-graves": {
    "xy": [127.8, 100.4],
    "surfaceId": "ground",
-   "heightRange": [-4.8, -4]
+   "heightRange": [-4.76, -3.96]
   },
   "exit": "out"
  },
@@ -315,7 +315,7 @@
    "site": {
     "xy": [19.4, 55.4],
     "surfaceId": "ground",
-    "heightRange": [-0.4, 0.4]
+    "heightRange": [-0.41, 0.39]
    }
   },
   "mouth/3": {

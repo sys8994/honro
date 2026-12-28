@@ -4,6 +4,8 @@ const hash=(i,j=0,s=0)=>{let h=Math.imul(i|0,374761393)^Math.imul(j|0,668265263)
 const noise=(x,y,s)=>{const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g);return lerp(lerp(hash(i,j,s),hash(i+1,j,s),u),lerp(hash(i,j+1,s),hash(i+1,j+1,s),u),v);};
 function fbm(x,y,octaves=4,s=0){let a=.5,t=0,n=0;for(let k=0;k<octaves;k++){t+=a*noise(x,y,s+k*17);n+=a;a*=.5;x=x*2.03+11.3;y=y*2.03-7.7;}return t/n;}
 
+const dried=row=>Object.assign(row,{dry:true});
+
 // The pans of chapter 19, as the map builds them and as they are drawn. Where the water comes over a brim it slows at
 // the edges and lays down a rim, always bowed downhill: so each level is a gathering of rounds, great and small, and the
 // next lower looks out from under it. A row is one level: height of its water, then x, y, radius of its rounds.
@@ -11,6 +13,8 @@ export const pans=[
   // The brook from the split in the rock down to them,
   [6.05,[106.1,17.4,1.5],[105.9,18.7,1.5],[105.6,20,1.5]],
   [5.25,[105,22.6,1.6],[104.7,24.6,2.3],[104.7,26.4,1.7],[103.9,28,1.5]],
+  // a bowl under the gallery wall that fills by the drop,
+  [4.74,[87.4,30.3,1.7],[88.9,31.3,1.4]],
   [4.55,[102.8,30.2,1.5],[101.6,31.5,1.6],[100.4,32.6,1.5]],
   [3.8,[99.2,33.8,1.5],[98.2,35.2,1.5]],
   [3.05,[97,37.3,1.4],[95.6,39.6,2.3],[93.2,40.9,1.3]],
@@ -19,6 +23,8 @@ export const pans=[
   [1.3,[91,50.4,2.9],[81.2,47.6,2.7],[87.2,50,1.7],[79,44.6,1.2],[84.6,50.3,1],[94.2,50.6,1.2]],
   [.72,[85.4,53.2,4.7],[92.2,54.4,1.9],[79.8,51.2,1.8],[90.5,56.4,1.1],[81,55.4,1.4]],
   [.17,[84,58.6,3.7],[89.4,59.4,3],[87.6,62.9,2.3],[93,58.2,1.3],[80.4,57.8,1.1],[91,62.6,1.3]],
+  // the ones it has left, where the village comes in and sets its baskets down,
+  dried([.1,[86.2,73.4,2.4],[83.3,71.7,1.8],[83.7,74.4,1.3]]),
   // and what goes on past the feet of whoever has just come in, and down beside the people going home.
   [-.3,[91.2,65.2,1.6],[91.9,67,1.5],[91.8,69,1.55],[91.6,70.8,1.6]],
   [-.95,[91.2,73.2,1.6],[91.4,75.2,1.7],[91.2,77.2,1.5],[90.8,79,1.5]]];
@@ -46,6 +52,6 @@ export function panAt(x,y,z){
     if(d<0){own=i;a=d;break;}
     if(d<over){over=d;above=pans[i][0];}}
   if(own<0)return best>1.9?z:lerp(near+.004,z,smooth(best,.05,1.7));
-  const level=pans[own][0],floor=level-.29*(.75+.5*fbm(x*.3,y*.3,2,217)),h=brim(x,y,own)?level+.004:lerp(level,floor,smooth(-a,0,1));
+  const level=pans[own][0],floor=level-(pans[own].dry?.15:.29)*(.75+.5*fbm(x*.3,y*.3,2,217)),h=brim(x,y,own)?level+.004:lerp(level,floor,smooth(-a,0,1));
   return over<1.3?Math.max(h,lerp(above+.004,floor,smooth(over,0,1.15))):h;
 }

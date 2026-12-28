@@ -20,7 +20,7 @@ export default {
     fogColor:c(.155,.205,.31),fogGlow:c(.80,.50,.30),fogShape:[.0065,.10,0,.0007],hollow:[-3,3,.016,3],
     shaft:c(.46,.31,.19),ridgeSun:c(2.4,1.25,.70),ridgeSky:c(.22,.27,.40),exposure:1.28,vignette:.38}],
   blend:(b,app,ctx)=>ctx.between(ctx.eye(b,app),'passage','mouth'),
-  traits:{underground:true,laid:true,rock:'limestone',day:{at:[190,62],radius:110,soft:6,rock:'granite',silt:[.172,.132,.092],turf:[.078,.082,.030],earth:1},woods:true,cover:true,flora:true,ring:true,leaves:true,sun:true},
+  traits:{underground:true,laid:true,rock:'limestone',day:{at:[190,36],radius:110.2,soft:6,rock:'granite',silt:[.172,.132,.092],turf:[.078,.082,.030],earth:1},woods:true,cover:true,flora:true,ring:true,leaves:true,sun:true},
   // Two pairs of small shoes, side by side, going out.
   dress(ctx){const at=ctx.anchor('trace-shoes');if(at)footprints(ctx,[{from:[at.x-3.4,at.y-1.1],to:[at.x+4.6,at.y+.5],small:.72},{from:[at.x-3.2,at.y-.3],to:[at.x+4.8,at.y+1.5],small:.94}],{opacity:.5});},
 };

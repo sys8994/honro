@@ -1,7 +1,8 @@
 import {cavern,polar} from './palettes.mjs';
+import {THREE} from '../../../characters/world-api.mjs';
 import {createSinter} from './sinter.mjs';
 const c=(...v)=>v;
-let sinter;
+let sinter,pans,panGroup;
 
 // 14장. 등잔 마을. Houses stacked up a hollow mountain; people keep the light.
 export default {
@@ -15,10 +16,18 @@ export default {
   traits:{underground:true,laid:true,rock:'limestone',lamp:{power:2.3,reach:1.9}},
   dress(ctx){
     // The water is hard: it has whitened the wall between the two halves of the village, the basin above and the pans.
-    sinter=createSinter(ctx,{runs:[[[57,29.6,1.6],[56,34,2.6],[55.2,39.6,3]],[[63.4,15.6,1.2],[65,17,1.6]],[[83.4,50,1.6],[87,53,3],[90.6,55,3]]]});
-    ctx.light({at:[55.6,41.8,8.4],color:0xffb46a,intensity:10,reach:12,flicker:0,halo:0});
+    sinter=createSinter(ctx,{soft:1.2,runs:[[[53.4,30.6,1.6],[53.4,35,2],[53.4,40,2.2]],[[57.8,30.6,1.4],[58,35,2.2],[57.6,40.4,2.2]],[[63.4,15.6,1.2],[65,17,1.6]],[[83.4,50,1.6],[87,53,3],[90.6,55,3]]]});
+    // The pans themselves are a body of rock of their own.
+    const own=new THREE.Group();ctx.group.add(own);
+    pans=createSinter(Object.create(ctx,{group:{value:own},stone:{get:()=>({shared:ctx.stone?.body})}}),{soft:1.2,runs:[[[82.6,50.4,2.2],[86.6,52.4,4.6],[90.4,54,4.8]]]});
+    panGroup=own;
+    ctx.light({at:[51.8,43.4,8.2],color:0xffb46a,intensity:9,reach:11,flicker:0,halo:0});
     ctx.light({at:[49.4,92,-1.8],color:0xffa050,intensity:12,reach:11,flicker:.2,halo:0});
   },
-  update(){if(sinter?.())sinter=null;},
-  dispose(){sinter=null;},
+  update(){
+    if(sinter?.())sinter=null;
+    // The roof over the pans is not wetted by them.
+    if(pans?.()){pans=null;panGroup.traverse(o=>{if(o.isMesh){o.geometry.computeBoundingBox();if(o.geometry.boundingBox.max.y>9)o.visible=false;}});}
+  },
+  dispose(){sinter=pans=panGroup=null;},
 };

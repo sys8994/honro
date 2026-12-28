@@ -118,13 +118,12 @@ k.trail('east-way',[[126,70.6,-1.6],[132.4,67,-.4],[134.8,60,1],[135,52,2],[134,
 // Lowest of all the fields goes round by the brook. The way keeps to the steps as they lie.
 const low=curve([[117.4,88.6],[121.6,92.6],[124.8,97.4],[125,102],[121.4,104.6],[117.4,104.4]],2).map(([x,y])=>[x,y,Math.min(-4.6,step(phase(x,y)))]);low[0][2]=-5;
 k.trail('low-fields',low,{half:1.5,shoulder:3.4,outside:true});
-k.trail('grave-way',[[121.6,92.6,-4.9],[123.4,96,-4.6],[125.6,98.8,-4.4]],{half:1.2,shoulder:1.8,outside:true}).shelf('graves',[128.4,98.4,-4.4],{r:4,lip:1.8,outside:true});
+k.trail('grave-way',[[121.6,92.6,-4.9],[123.4,96,-4.6],[125.6,98.8,-4.4]],{half:1.2,shoulder:1.8,outside:true}).shelf('graves',[128.4,98.6,-4.4],{shape:[{line:[[126.4,98.4,3.6],[132.6,99.6,4]]}],lip:2.6,outside:true});
 k.trail('brook-west',[[117.4,104.4,low.at(-1)[2]],[114.6,103.8,-7.4],[112.6,103.6,-7.9],[110.2,103,-7.2],[106.6,99.6,-6],[104.2,95,-5],[103.4,90,-4.6]],{half:1.3,shoulder:2.6,outside:true});
 // Two graves at the edge of the last field. Nobody has cut the grass; out of one a pine has grown.
-const graves=[[127,97,2,1.3],[131,98.4,1.9,1.1]];
-k.touch((x,y,z)=>{for(const [a,b,r,h] of graves){const d=Math.hypot(x-a,y-b);z+=h*(1-smooth(d,r*.35,r+.7));}return z;});
+const graves=[[127,97.7,2.3,1.35],[131.4,98.4,2.1,1.15]];
+k.touch((x,y,z,q)=>{z=lerp(z,Math.min(z,-4.02),smooth(Math.hypot((x-128.6)*.7,y-97.2),4.2,2.8)*smooth(q.wet,.1,.9));for(const [a,b,r,h] of graves){const d=Math.hypot(x-a,y-b);z+=h*(1-smooth(d,r*.3,r+.5));}return z;});
 k.ease((x,y,z,q)=>x>122&&x<136&&q.way>.6?smooth(y,99.5,101)*(1-smooth(y,105,107))*.9:0,6);
-k.touch((x,y,z,q)=>x>124&&x<140&&y>99&&y<109?lerp(z,Math.min(z,-4.4-smooth(y,101.5,107)*1.9),smooth(q.way,.2,1.6)*smooth(x,125,127)*(1-smooth(x,135,139))*(1-smooth(y,106,109))):z);
 k.shelf('house',[130.2,76.4,-1.6],{r:5.4,lip:2,outside:true});
 k.pond('dumbeong',{shape:[[126.4,92,3.2],[130.6,90.6,2.4]],level:-4.2,depth:.42,shore:1.6});
 k.ease((x,y,z,q)=>q.way>.4?smooth(x,109,111.5)*(1-smooth(x,118,121))*smooth(y,26.8,28.4)*(1-smooth(y,33,35)):0,6);
@@ -146,10 +145,10 @@ k.lay(k=>{
     const chain=[from];put.push(from);
     for(const side of [1,-1]){let [a,b]=from;for(let i=0;i<14;i++){
       const [gx,gy]=grad(a,b),l=Math.hypot(gx,gy)||1,next=settle(a-gy/l*3*side,b+gx/l*3*side,level);if(!next||!fit(...next)||!free(...next))break;
-      const [hx,hy]=grad(...next);if((gx*hx+gy*hy)/(l*(Math.hypot(hx,hy)||1))<.87)break;
+      const [hx,hy]=grad(...next);if((gx*hx+gy*hy)/(l*(Math.hypot(hx,hy)||1))<.95)break;
       [a,b]=next;put.push(next);side>0?chain.push(next):chain.unshift(next);}}
-    let run=[];const lay=()=>{if(run.length>2&&n<96)run.forEach(([a,b],i)=>{const [gx,gy]=grad(a,b),end=i===0||i===run.length-1,h=hash(n,i,7);n++;
-      k.work('field-stone-'+n,[a,b],(Math.floor(level)+1)*RISE-3-1.2-(end?.5:.10)-h*.09,{stone:['land-field-bank-low'+(h<.4?'-b':'')]},{yaw:Math.atan2(-gx,-gy)*180/Math.PI+(end?(h-.5)*34:(h-.5)*7),axes:[.8,1,1],floor:true,part:'field-stone'});});run=[];};
+    let run=[];const lay=()=>{if(run.length>3&&n<96)run.forEach(([a,b],i)=>{const [gx,gy]=grad(a,b),end=i===0||i===run.length-1,h=hash(n,i,7);n++;
+      k.work('field-stone-'+n,[a,b],(Math.floor(level)+1)*RISE-3-1.2-(end?.5:.10)-h*.09,{stone:['land-field-bank-low'+(h<.4?'-b':'')]},{yaw:Math.atan2(-gx,-gy)*180/Math.PI+(end?(h-.5)*16:(h-.5)*7),axes:[.8,1,1],floor:true,part:'field-stone'});});run=[];};
     chain.forEach((p,i)=>{if(fbm(p[0]*.10,p[1]*.10,2,61)>.34)run.push(p);else lay();});lay();
   }
 });
@@ -162,7 +161,7 @@ k.lay(k=>{for(const [i,[x,y,yaw,scale]] of [[97.6,43.6,14,1],[95.4,43,-52,.9],[9
 k.prop('inn-pine','pine_b',[110.6,52.8],{scale:1.3,yaw:80}).prop('inn-millstone','land-millstone',[97.4,55.4],{yaw:35,scale:.8}).prop('inn-well','act2-well',[112.6,56],{yaw:-24});
 // The yard wall runs out of the bank on the west, along the edge of the field, and comes apart towards the willow.
 wallrun(k,'inn-wall',[[94.6,57.2],[96.4,60.4],[99.4,63.4],[104,65],[107,65]],{kind:'dyke',gaps:[[98.2,62.2,2.6]]});
-k.lay(k=>{for(const [i,[x,y,yaw,sink]] of [[109.2,64.6,8,.45],[114.9,52.2,70,.5]].entries())k.prop('inn-wall-fallen-'+i,'land-field-dyke-gap',[x,y],{yaw,pad:false,airborne:true,floor:true,z:+(k.ground(x,y)-sink).toFixed(2),part:'wall'});});
+k.lay(k=>{for(const [i,[x,y,yaw,sink]] of [[109.2,64.6,8,.45],[114.6,51.7,-62,.3],[110.7,42,14,.35]].entries())k.prop('inn-wall-fallen-'+i,'land-field-dyke-gap',[x,y],{yaw,pad:false,airborne:true,floor:true,z:+(k.ground(x,y)-sink).toFixed(2),part:'wall'});});
 wallrun(k,'inn-wall-east',[[115.6,53.6],[116.6,57.2]],{kind:'dyke'});
 k.prop('willow','act2-willow-old',[116.6,62.4],{yaw:40});
 // The road after the inn. Two pines stand in the middle of it.
@@ -173,7 +172,7 @@ wallrun(k,'lane-wall',[[120.4,48.6],[122.6,51.6],[123.4,55.2],[122,58.4]],{kind:
 k.prop('lane-pine-a','pine_a',[131.6,55.4],{scale:1.3,yaw:210}).prop('lane-pine-b','pine_b',[125.6,57.6],{scale:1.1,yaw:20});
 // The house among the fields.
 k.prop('house-hearth','land-hearth-ruin',[129.8,76.2],{yaw:-12}).prop('house-chimney','land-chimney',[132.6,73.2],{yaw:20}).prop('persimmon','land-winter-persimmon',[136,74.6],{yaw:70,scale:1.25}).prop('house-jars','act2-jars',[134.4,77.6],{yaw:50,scale:.8});
-k.lay(k=>k.prop('grave-pine','pine_a',[131,98.4],{scale:1.15,yaw:60,pad:false,airborne:true,z:k.ground(131,98.4)+.03}));
+k.lay(k=>k.prop('grave-pine','pine_a',[131.4,98.4],{scale:1.15,yaw:60,pad:false,airborne:true,z:k.ground(131.4,98.4)+.03}));
 k.prop('pond-willow','act2-willow-old',[122.4,88.4],{yaw:150,scale:.9});
 k.prop('back-pine','act2-loop-pine',[111.4,24.4],{yaw:20});
 k.prop('maple-a','act3-maple-red',[120.6,76],{yaw:20,scale:1.2}).prop('maple-b','act3-maple-red',[98.4,68.4],{yaw:160,scale:1.1}).prop('maple-c','act3-maple-red',[120,54.6],{yaw:90,scale:1.25});

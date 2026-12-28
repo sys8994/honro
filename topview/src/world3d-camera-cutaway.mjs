@@ -15,9 +15,17 @@ export const structuralTerrain=face=>STRUCTURAL.has(face.kind)&&!(face.kind==='t
 const bodyRock=face=>face.kind==='terrainBody'&&structuralTerrain(face);
 export const earthen=face=>structuralTerrain(face)&&!bodyRock(face);
 const roleOf=face=>bodyRock(face)?'rock':structuralTerrain(face)?'earth':'prop';
-// Half axes of the sight window in shares of the half screen: what lies outside
+// Half size of the sight window in shares of the half screen: what lies outside
 // stays rock, so a cave keeps its walls and its ceiling round the view.
-const sightTime=.2,oval=[.90,.94],hanging=2.4;
+const sightTime=.2,frame=[1.02,1.04],hanging=2.4;
+// The rim is a broken edge that belongs to the rock, never a round hole in the
+// picture: it runs near the border of the screen and in and out with the stone.
+const rim=(x,y,z)=>.1*Math.sin(x*1.9+1.7*Math.sin(y*1.3+z*.7))+.07*Math.sin(z*2.7+1.4*Math.sin(x*2.1-y*1.1))+.045*Math.sin(y*5.3+x*3.1-z*4.3);
+const reachOf=(x,y,z,sx,sy)=>Math.sqrt(Math.hypot((sx/frame[0])**2,(sy/frame[1])**2))+Math.abs(rim(x,y,z));
+const rimCode=`float cutReach(vec3 p,vec2 s){
+    float rim=.1*sin(p.x*1.9+1.7*sin(p.y*1.3+p.z*.7))+.07*sin(p.z*2.7+1.4*sin(p.x*2.1-p.y*1.1))+.045*sin(p.y*5.3+p.x*3.1-p.z*4.3);
+    s/=vec2(${frame.map(v=>v.toFixed(2))});return sqrt(length(s*s))+abs(rim);
+  }`;
 // Heights over the played floor at which a line of sight may come out of the
 // earth, and how near to the eye the earth, and what grows on it, dissolves.
 const levels=[.25,.9,1.5,2.1],near=[1,2.5],nearProp=[2,4.5];
@@ -106,7 +114,7 @@ export function createCameraCutaway({clean=false,land=null}={}){
     if(sight.w&&role!=='rock'&&(role==='earth'&&back||Math.hypot(x-from.x,y-from.y,z-from.z)<(close+clear)/2))return true;
     if(!(sight.z>.5)||y<=sight.x+(role==='prop'?0:.26))return false;
     seen.set(x,y,z,1).applyMatrix4(clip);
-    if(!(seen.w>0&&seen.w<sight.y-.35&&Math.hypot(seen.x/seen.w/oval[0],seen.y/seen.w/oval[1])<sight.z*.96))return false;
+    if(!(seen.w>0&&seen.w<sight.y-.35&&reachOf(x,y,z,seen.x/seen.w,seen.y/seen.w)<sight.z*.98))return false;
     if(role==='rock')return true;
     if(stand.value<.5)return false;
     if(role==='earth')return free(x,y,z);
@@ -158,7 +166,7 @@ export function createCameraCutaway({clean=false,land=null}={}){
         uniform vec3 cutEye,cutAxis;uniform float cutEarth;
         uniform vec4 cutShape,cutRear,cutSight;uniform float cutStand;
         uniform mat4 cutClip;
-        ${role==='rock'?'':landCode}
+        ${role==='rock'?'':landCode}${rimCode}
         ${shader.fragmentShader}`.replace('#include <alphatest_fragment>',`
         #include <alphatest_fragment>
         float cutGrain=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
@@ -168,7 +176,7 @@ export function createCameraCutaway({clean=false,land=null}={}){
         }`}
         if(cutSight.z>0.0 && vCutWorld.y>cutSight.x+${role==='prop'?'0.0':'.12'}){
           vec4 seen=cutClip*vec4(vCutWorld,1.0);
-          float open=(1.0-smoothstep(cutSight.z*.93,cutSight.z,length(seen.xy/seen.w/vec2(${oval}))))*
+          float open=(1.0-smoothstep(cutSight.z*.965,cutSight.z,cutReach(vCutWorld,seen.xy/seen.w)))*
             (1.0-smoothstep(cutSight.y-.6,cutSight.y-.1,seen.w));
           ${role==='prop'?`if(open>0.0)open*=cutTop(vCutWorld.xz)>cutSight.x+.6?cutFree(vCutWorld):step(cutSight.x+${hanging.toFixed(2)},vCutWorld.y);`:
             `open*=smoothstep(cutSight.x+.12,cutSight.x+.4,vCutWorld.y);`}

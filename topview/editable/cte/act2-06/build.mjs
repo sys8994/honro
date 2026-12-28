@@ -58,7 +58,7 @@ k.chasm('deep',{shape:[{polygon:[[39.4,53],[45,49.2],[54,48.4],[66,48.6],[80,49.
 // him cut first, and those who could not cut left what they could.
 k.trail('first-way',[[21.4,40.6,0],[17.2,37.6,-.2],[14.8,33.4,-.5],[15,29.6,-.6]],{half:1.3,shoulder:1.4,paved:true}).shelf('first-room',[15.4,27.2,-.6],{r:4.2,lip:1.6});
 k.shelf('needle',[68,61,2.4],{shape:[{polygon:[[66,55.6],[71,55.4],[71.6,59],[72.2,61.4],[71,65],[70,66],[66.4,65.6],[65.4,62.8],[65.9,60.2],[65.2,58.2]]}],soft:1,lip:1.4});
-k.bridge('south-span',[70,74.6,3.6],[68.6,64.4,2.4],{style:'cave-timber',width:2.4}).bridge('north-span',[68.6,58.2,2.46],[71,48,0],{style:'cave-timber',width:2.4});
+k.bridge('south-span',[70,74.6,3.6],[68.6,64.4,2.4],{style:'cave-timber',width:2.4}).bridge('north-span',[68.6,57.65,2.4],[68.6,47.95,0],{style:'cave-timber',width:2.4});
 
 // The carvers' stair: out of the room of their first tries, up behind his back, round the edge of
 // his niche and onto his shoulder.
@@ -68,8 +68,8 @@ k.gallery('shawl',{shape:[{line:[[33.4,29.2,1.6],[37,27.6,1.5],[39.4,24.8,2.3],[
 
 // The needle: a head of rock, worn round, lower on its west side, and bellying out before it goes down.
 const crown=form.curve([[68.8,57.6,1.5],[69.1,59,2.2],[69.1,61,2.5],[68.7,63.4,2.1],[68.6,65.2,1.7]],.4);
-k.touch((x,y,z)=>{const q=form.nearest(crown,x,y);if(q.d>8)return z;const end=Math.min(Math.hypot(x-68.6,y-58.4),Math.hypot(x-68.6,y-64.4)),n=(fbm(x*.42,y*.42,2,101)-.5)*2.4*smooth(end,1.4,2.6),e=(q.d-q.row[2]+n)*(y<57?2:1);if(end<1.9&&z>1.5&&y>57.3)return y<58?Math.min(z,2.12):z;
-  const west=.75*smooth(68.9-x,1.5,2.3)*smooth(y,57.8,58.8)*(1-smooth(y,62.4,63.6)),top=2.4-west-(e>0?.8*e**2.3:0);return Math.max(q.d<5?-50:z,z<1?z:-50,y<58?Math.min(top,2.12-Math.max(0,57.5-y)*.9):top);});
+k.touch((x,y,z)=>{const q=form.nearest(crown,x,y);if(q.d>11.5)return z;const end=Math.min(Math.hypot(x-68.6,y-58.4),Math.hypot(x-68.6,y-64.4)),n=(fbm(x*.42,y*.42,2,101)-.5)*2.4*smooth(end,1.4,2.6),e=(q.d-q.row[2]+n)*(y<57?2:1);const foot=Math.abs(x-68.6)<2;if(foot&&y>47&&y<49.8)return y<48.2?0:Math.min(z,-.9);if(foot&&y>57.4&&y<59.4)return 2.4;if(end<1.9&&z>1.5&&y>60)return z;
+  const west=.75*smooth(68.9-x,1.5,2.3)*smooth(y,57.8,58.8)*(1-smooth(y,62.4,63.6)),top=2.4-west-(e>0?.8*e**2.3:0);return q.d>8?z:Math.max(q.d<5?-50:z,z<1?z:-50,y<57.4?Math.min(top,1.4-(57.4-y)*.8):top);});
 // He fills his own niche; the wall behind him is his back.
 k.touch((x,y,z)=>{const d=Math.max(Math.abs(x-50)-20.2,18.6-y,y-26);return d<.8&&z>0?z*smooth(d,-.4,.8):z;});
 // What the carvers left standing keeps off the court and out of their room.
@@ -78,7 +78,7 @@ k.touch((x,y,z,{way})=>{const court=Math.min(y-33.4,48.6-y,x-20.5,46-x),room=4.7
 // The rock the niches are cut in: it stands over the ledge and comes forward on both sides of them.
 k.touch((x,y,z,{way})=>{const u=(x-13.1)*.918-(y-61.3)*.397,v=(x-13.1)*.397+(y-61.3)*.918,n=(fbm(x*.4,y*.4,2,61)-.5)*2,mass=smooth(v,-.7,-1.7)*smooth(v,-8,-5)*smooth(Math.abs(u+.2),6.2+n,4.8),wing=smooth(Math.abs(u),2.9,3.6)*smooth(Math.abs(u),6.8+n,5.2)*smooth(v,1.8+n*.6,.5)*smooth(v,-1.8,-.6),w=Math.max(mass,wing*.8)*smooth(way,.1,1.1);const sill=smooth(v,-.2,.4)*smooth(v,3.4,1.8)*smooth(Math.abs(u),4.6,3.8)*smooth(way,-.6,1);if(sill>0&&z>2)z=lerp(z,Math.max(z,5.66),sill);return w>0&&y>50?Math.max(z,lerp(z,12.9+n*1.4-Math.abs(u)*.25,w)):z;});
 // The floor of the court was cut round what was too hard: backs of the old rock left along the brink, and the way between them worn down.
-const backs=[[[56.4,48.4,1.9],[57.4,46.6,1.6],[57.2,44.4,1]],[[41.4,48.2,2],[40,46.6,1.5],[39.4,45.2,.9]],[[65.6,47.8,1.3],[65.2,46,1]],[[31.6,40.4,.9],[33.4,41,1.3],[34.6,42.6,.9]],[[84.6,47.6,1.2],[82.6,48.2,1.4]]].map((l,i)=>[form.curve(l,.5),[1.5,1.35,.95,.8,.9][i]]);
+const backs=[[[56.4,48.4,1.9],[57.4,46.6,1.6],[57.2,44.4,1]],[[41.4,48.2,2],[40,46.6,1.5],[39.4,45.2,.9]],[[63.9,47.9,1.3],[63.7,46.2,1]],[[31.6,40.4,.9],[33.4,41,1.3],[34.6,42.6,.9]],[[84.6,47.6,1.2],[82.6,48.2,1.4]]].map((l,i)=>[form.curve(l,.5),[1.5,1.35,.95,.8,.9][i]]);
 k.touch((x,y,z,{way})=>{if(y<37||y>49.4||x<28||x>88)return z;let up=0;for(const [l,h] of backs){const q=form.nearest(l,x,y),e=q.d/(q.row[2]*(.85+.5*fbm(x*.7,y*.7,2,33)));up=Math.max(up,h*(1-smooth(e,.45,1.15))*(.75+.5*fbm(x*.9,y*.9,2,34)));}
   const worn=.24*(1-smooth(Math.abs(y-40.4-Math.sin(x*.16)*1.2),1.1,2.6))*smooth(x,36,42)*(1-smooth(x,66,72));return z-worn*(z>-.5&&z<.5)+up*smooth(way,.1,1);});
 // The east half is the quarry he came out of: two benches a knee high, running from his foot slantwise to the brink, their
@@ -148,7 +148,7 @@ k.set('ear-tools','act2-tools',[40.8,25.4],{yaw:74,z:22.14}).set('ear-lamp','act
 k.corestones('fallen',{rows:[[37.6,46.8,1.3,{split:.3,long:1.6,yaw:30}],[39.8,47,.7,{yaw:80}],[29.8,46.6,1.1,{long:1.5,yaw:-20,tip:.2}],[37.4,51.6,1.2,{yaw:60,long:1.4}]]});
 // Stone that was laid is laid only where feet were led: the landing, one worn line through the court, the first room.
 // Everything else is the cave's own floor, silt where it is low and bare where it stands up.
-const laid=[[[59,92],[56.6,87.4],[55,85],[52.6,82.4]],[[23,42.4],[31,40.6],[40,40.8],[48,39.8],[56,41.4],[66,43.6],[76,42.6],[86,42.4],[92.4,40.6],[97,36.4]],[[71,47.4],[70.4,43.6]],[[21.4,40.6],[17.2,37.6],[14.8,33.4],[15,27]]].map(l=>form.curve(l.map(p=>[...p,0]),1)),wide=[1.9,1,1,1.3];
+const laid=[[[59,92],[56.6,87.4],[55,85],[52.6,82.4]],[[23,42.4],[31,40.6],[40,40.8],[48,39.8],[56,41.4],[66,43.6],[76,42.6],[86,42.4],[92.4,40.6],[97,36.4]],[[68.6,47.4],[68.8,43.6]],[[21.4,40.6],[17.2,37.6],[14.8,33.4],[15,27]]].map(l=>form.curve(l.map(p=>[...p,0]),1)),wide=[1.9,1,1,1.3];
 k.paint((x,y,q,m)=>{const n=q.noise,on=laid.some((l,i)=>form.nearest(l,x,y).d<wide[i]+n*1.6);if(q.slope>46)return m==='cave-sediment'?'limestone-dry':m==='slate-weathered'?'limestone-dry':m;return on&&q.slope<34?'slate-weathered':'cave-sediment';});
 k.scree().cover().cavern({density:.5}).fungi({density:.35});
 
