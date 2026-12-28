@@ -23,6 +23,7 @@ const yeonmokSightMeters=41,yeonmokPursuitMeters=46;
 // with a clear line, its nearby pack wakes with it, and an awake foe keeps
 // coming from farther out. Distant untouched encounters remain asleep.
 const engagedSightMeters=22,engagedPursuitMeters=30,packAlertMeters=9;
+// An open field may set its own reach: b.honroReach={sight,pursuit} in metres.
 export function spatialEngine(C,space,projection,world) {
   const legacyMovement=typeof C.migrateMovementBudget!=='function';
   const layered=!!world?.cte?.terrainBodyIds?.length;
@@ -217,7 +218,7 @@ export function spatialEngine(C,space,projection,world) {
       }
       if(!this.b.honroTopview)return super.combatEnemies();
       const allies=this.activationAllies();
-      const pursuit=engagedPursuitMeters*(this.combat3d?.scale??112.5);
+      const pursuit=(this.b.honroReach?.pursuit??engagedPursuitMeters)*(this.combat3d?.scale??112.5);
       // The same eligibility as the base engine, with the Full 3D pursuit radius.
       return this.actors(1).filter(foe=>!foe.summoned&&!foe.honroObjectiveTarget&&!foe.honroMonsterState?.mergedInto&&
         !foe.honroMonsterState?.attachedTo&&foe.tvDuty?.mission!=='wait'&&
@@ -466,7 +467,7 @@ export function spatialEngine(C,space,projection,world) {
             const v=steerHeading(prev,want,view,rate*dt/app.playbackSpeed());
             this.face(u,v.x,v.y);
           }
-        }else if(!aiming&&(dx||dy)&&!app.charging){
+        }else if(!aiming&&(dx||dy)&&(!app.charging||this.realtime?.aimWalk)){
           const view=scene.directionProjection?.(u)||projection;
           const raw=direct?scene.directMovement(dx,dy,u):view.inverse(dx,dy);
           const want=direction(raw.x,raw.y),prev=u.tvHeading??{x:Math.cos(u.angle*Math.PI/180),y:-Math.sin(u.angle*Math.PI/180)};
@@ -489,7 +490,7 @@ export function spatialEngine(C,space,projection,world) {
           }
         }
         const moved=issuedMove&&(u.tvStride??0)>stride+.001;
-        if(moved)this.stance.leaveAim(u);
+        if(moved&&!this.realtime?.keepsStance())this.stance.leaveAim(u);
         const driving=issuedMove&&u.moveLeft>0&&(u.hpx?.blocked??0)<=1;
         scene.advanceDirectPhase?.(dt/app.playbackSpeed(),moved,driving);
       }
@@ -525,7 +526,7 @@ export function spatialEngine(C,space,projection,world) {
       const here=this.actorWorld(u);
       // An unrelated party member outside the encounter is not a
       // fallback. Preserve the primary, script and veteran choices above.
-      let nearest=this.b.honroStage===1?yeonmokPursuitMeters:engagedPursuitMeters,other;
+      let nearest=this.b.honroReach?.pursuit??(this.b.honroStage===1?yeonmokPursuitMeters:engagedPursuitMeters),other;
       for(const v of this.b.units){
         if(v===primary||v.id==='objective'||v.side!==0&&!v.honroAlly||!this.guidanceTarget(u,v))continue;
         const d=pursuitDistance(here,this.actorWorld(v));

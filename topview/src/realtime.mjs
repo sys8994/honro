@@ -53,7 +53,7 @@ export class Realtime {
       if(ok){
         const c=this.of(u);
         c.firedAt=this.time;c.attacked=true;
-        if(u.side===1)this.pressure=PRESSURE;
+        if(u.side===1)this.pressure=this.press?PRESSURE*this.press:PRESSURE;
       }
       return ok;
     };
@@ -65,6 +65,10 @@ export class Realtime {
   }
   record(u){return this.turn.actions.find(a=>a.owner===u.id);}
   random(){this.seed=(this.seed*16807)%2147483647;return this.seed/2147483647;}
+
+  // The turn's rule stands here: walking gives up the aim and the stance.
+  keepsAim(){return false;}
+  keepsStance(){return false;}
 
   steady(){
     const u=this.active;

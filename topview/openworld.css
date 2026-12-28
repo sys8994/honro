@@ -1,0 +1,32 @@
+/* The open road: only what this page adds to the campaign's own screens. */
+.world-pick{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;background:#07131ce0;color:#e8e2d0}
+.world-pick h2{margin:0;font-size:26px;font-weight:400;letter-spacing:.12em}
+.world-pick .who{display:grid;grid-template-columns:repeat(4,minmax(0,220px));gap:14px;width:min(960px,94vw)}
+.honro-title .world-pick .who button{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:baseline;text-align:left;padding:0 0 18px;background:#122029;border:1px solid #9fb0a838;color:inherit}
+.honro-title .world-pick .who button:is(:hover,:focus-visible){border-color:#d9c287;background:#1b2c35;outline:0}
+.world-pick .face{grid-column:1/-1;height:min(300px,38vh);overflow:hidden;display:block;border-bottom:1px solid #9fb0a828}
+.world-pick .face canvas,.world-pick .face img{width:100%;height:100%;object-fit:cover;object-position:50% 12%}
+.world-pick b{padding-left:16px;font-size:21px;font-weight:500}.world-pick i{font-style:normal;color:#d0b980;font-size:13px}
+.world-pick small{grid-column:1/-1;padding:0 16px;font-size:13px;line-height:1.65;color:#bcc3ba}
+.honro-title .world-pick .back{border:0;background:none;color:#bcc3ba;padding:12px 20px;min-height:44px}
+@media(max-width:760px){.world-pick .who{grid-template-columns:repeat(2,1fr)}.world-pick .face{height:18vh}.world-pick small{display:none}}
+[data-honro-openworld] #minimap{border-radius:50%;box-shadow:0 0 0 1px #d8cba455,0 2px 14px #0008;background:none}
+.road-sign{position:absolute;z-index:6;left:50%;top:17%;transform:translateX(-50%);text-align:center;pointer-events:none;color:#f3ead2;text-shadow:0 1px 3px #000c,0 0 18px #000a;animation:road-sign 4.2s ease both}
+.road-sign b{display:block;font-size:30px;font-weight:400;letter-spacing:.16em}.road-sign small{font-size:13px;color:#d9cba6}
+@keyframes road-sign{0%{opacity:0}14%,72%{opacity:1}100%{opacity:0}}
+.road-veil{position:absolute;inset:0;z-index:60;display:grid;place-items:center;background:#070b0d;color:#d9cfb6;font-size:19px;letter-spacing:.1em;opacity:0;transition:opacity .65s;pointer-events:none}
+.road-veil[data-on]{opacity:1}
+.world-map{position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#0b0f10e8;color:#d8cdb3;outline:0}
+.world-map .sheet{position:relative;box-shadow:0 8px 40px #000a}.world-map canvas{display:block}.world-map p{margin:0;font-size:13px}
+.world-map .names{position:absolute;inset:0;overflow:hidden}.world-map .names>*{position:absolute;transform:translateX(-50%);white-space:nowrap;color:#2a261f;text-shadow:0 0 3px #efe3c2,0 0 3px #efe3c2,0 0 6px #efe3c2;pointer-events:none}
+.world-map .land{font-size:17px;letter-spacing:.14em;opacity:.8}.world-map .sight{font-size:12px}.world-map .lamp{font-size:13px;font-weight:600}
+.world-map button.lamp{border:0;font-family:inherit;padding:2px 9px;background:#8f3b2c;color:#fbeed0;text-shadow:none;cursor:pointer;pointer-events:auto;min-height:28px}
+.world-map button.lamp:is(:hover,:focus-visible){background:#b5503a;outline:2px solid #f3dfae}
+.road-rest,.road-debug{position:absolute;z-index:42;left:50%;top:50%;transform:translate(-50%,-50%);width:min(430px,92vw);padding:26px 28px;background:#131c1ff5;border:1px solid #c9b78a44;color:#e4dcc6;box-shadow:0 14px 50px #000b}
+.road-rest h2,.road-debug h2{margin:0 0 8px;font-weight:400;font-size:23px;letter-spacing:.08em}.road-rest p{margin:0 0 18px;color:#bfc0b1;line-height:1.7}
+.road-rest div{display:grid;gap:8px}.road-rest button,.road-debug button{min-height:44px;padding:8px 14px;border:1px solid #c9b78a40;background:#1f2c30;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.road-rest button:is(:hover,:focus-visible),.road-debug button:is(:hover,:focus-visible){background:#2c3d41;outline:1px solid #d9c287}
+.road-rest .primary,.road-debug .primary{background:#54452a;border-color:#c9b78a88}
+.road-debug{width:min(560px,94vw);max-height:92vh;overflow:auto}.road-debug label{display:flex;align-items:center;gap:10px;margin:9px 0}.road-debug div{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.road-debug input[type=range]{flex:1}.road-debug select{flex:1;min-height:36px;background:#1f2c30;color:inherit;border:1px solid #c9b78a40;font:inherit}
+.road-armory{position:absolute;inset:0;z-index:50;background:#10191d}

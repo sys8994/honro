@@ -1,0 +1,97 @@
+// The hero alone in an open world, in real time. It keeps every rule of the turn-free
+// battle (../realtime.mjs) and adds what a long road needs: a draw that is held on the
+// move, time that slackens while it is held, a sway that follows the steps, a run, and
+// packs that press harder where the land is harsher.
+import {Realtime} from '../realtime.mjs';
+
+const PLAY=1.5;              // simulation seconds per second, as the campaign's own realtime
+const HELD=.86;              // while a shot is being drawn
+const PATIENCE=[3.2,4.6];    // s: a draw held longer than this gives the time back
+const SPEED={walk:4.7,draw:3.75,run:7.6,chase:5.9}; // metres per real second
+const DEBT=3.2;              // s of heavier steps after a 집중 shot, for the turn it cost
+const GROUND=1.123;           // what the motor loses between the order and the ground
+const WALK=330;               // the build walkSpeed the paces above are written for
+const SWAY={yaw:.24,pitch:.15,step:1.6};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=t=>t*t*(3-2*t);
+
+export class Field extends Realtime {
+  constructor(engine,host,hooks){
+    super(engine,hooks);
+    this.host=host;this.aimWalk=true;this.pace=PLAY;this.held=0;this.sway={yaw:0,pitch:0,gain:0};
+    this.quietAt=0;this.press=1;
+    this.unit=engine.combat3d?.scale??112.5;
+    // The hero falls and gets up again: the road is never lost, only the way back to it.
+    const rules=globalThis.HonroAct5??=new Proxy({},{get:(own,key)=>own[key]??(()=>undefined)}),floor=rules.damageFloor,{hurt}=engine;
+    rules.damageFloor=(b,u)=>b===engine.b&&u===this.active&&(u.lastStandUsed||!(u.ranks?.SP05>0))?1:floor?.(b,u)||0;
+    engine.hurt=(u,amount,...args)=>{
+      if(u===this.active&&(this.down||this.cheat?.immortal))return;
+      const out=hurt.call(engine,u,amount,...args);
+      if(u===this.active&&u.hp<=1&&!this.down&&amount>0)this.fall();
+      return out;
+    };
+    const {canFireSkill}=engine;
+    engine.canFireSkill=(u,...args)=>!(u===this.active&&this.running)&&canFireSkill(u,...args);
+  }
+  get at(){return this.engine.actorWorld(this.active);}
+  measure(){const c=this.of(this.active);c.walk=this.active.walkSpeed;}
+  /** Put the hero down here, on whatever ground is under the point. */
+  putDown({x,y,z}){
+    const e=this.engine,u=this.active,f=e.combat3d.support(x,y,z===undefined?Infinity:z+.8,q=>q.landable)??{x,y,z:z??0};
+    e.placeWorldActor(u,{xyz:{x,y,z:f.z}},true);
+    e.worldBodies.cancelMotion?.(u);Object.assign(u,{vx:0,vy:0});
+    e.b.sceneVersion=(e.b.sceneVersion||0)+1;
+  }
+  forget(u){
+    this.clock.delete(u.id);
+    for(const a of [...this.turn.actions])if(a.owner===u.id)this.drop(a);
+  }
+  fall(){this.down=true;const u=this.active;u.hp=1;u.tvStance='Kneel';u.moving=0;this.onFall?.();}
+  rise(){this.down=false;const u=this.active;delete u.tvStance;u.dead=false;u.acted=false;}
+  steady(){return !this.down&&super.steady();}
+  relieve(){if(!this.down)this.fall();return true;}
+  keepsAim(){const {host}=this;return !this.running&&(host.charging||!!host.tvFirstPerson||!!this.engine.stance.current(this.active));}
+  keepsStance(){return !this.running;}
+  /** Someone awake is after the hero: running away is slower than running about. */
+  get hunted(){return this.time<this.quietAt;}
+  get running(){return this.sprint&&!this.host.charging&&!(this.active.bound>0);}
+  playback(){return this.pace;}
+
+  tick(base,dt){
+    super.tick(base,dt);
+    if(this.engine.b.phase==='aim')this.road?.tick(dt);
+  }
+  refresh(dt){
+    super.refresh(dt);
+    const u=this.active,c=this.of(u);
+    if(u.stanceMoveDebt){delete u.stanceMoveDebt;c.heavy=this.time+DEBT*PLAY;}
+    const pace=this.host.charging?SPEED.draw:this.running?(this.hunted?SPEED.chase:SPEED.run):SPEED.walk;
+    // `walk` is what this hero's build and gear give; the pace keeps their differences.
+    const own=c.walk/WALK;
+    const held=u.bound>0?.45:u.enemySoftBind?u.enemySoftBind.factor??.55:1;
+    u.walkSpeed=pace*own*held*(c.heavy>this.time?.75:1)*this.unit/this.pace*GROUND;
+    if(this.cheat?.focus)u.focus=u.maxFocus;
+    if(!(this.lookAt>this.time)){this.lookAt=this.time+.25;if(!this.cheat?.peace&&this.engine.combatEnemies().some(v=>v.awake&&this.gap(v)<42))this.quietAt=this.time+4;}
+  }
+
+  /** Once per displayed frame, on the player's own clock. */
+  frame(dt,controls){
+    this.road?.frame();
+    const {host}=this,{scene}=host,charging=!!host.charging;
+    this.held=charging?this.held+dt:0;
+    const fighting=charging&&this.hunted;
+    const slack=fighting?1-ease(clamp((this.held-PATIENCE[0])/(PATIENCE[1]-PATIENCE[0]),0,1)):0;
+    const want=PLAY+(HELD-PLAY)*slack;
+    this.pace+=(want-this.pace)*Math.min(1,dt*(want<this.pace?11:7));
+    const state=this.engine.worldBodies.motionState(this.active),v=state?.velocity,speed=v?Math.hypot(v.x,v.y):0;
+    const walking=this.engine.b.phase==='aim'&&scene.aimMode?.()&&(controls.x||controls.y)&&speed>.35;
+    // The legs walk under a steady draw.
+    this.step=clamp((this.step??0)+(walking?dt*7:-dt*6),0,1);
+    scene.aimWalk=this.step>.02?{reverse:controls.y>.3,weight:ease(this.step)}:null;
+    const shake=walking&&charging?clamp(speed*this.pace/3.6,.4,1.25):walking?.55:0;
+    const {sway}=this;sway.gain+=(shake-sway.gain)*Math.min(1,dt*7);
+    const phase=(state?.gait??0)*Math.PI*2/SWAY.step;
+    const yaw=Math.sin(phase)*SWAY.yaw*sway.gain,pitch=Math.sin(2*phase+.35)*SWAY.pitch*sway.gain;
+    if(sway.gain>.01&&scene.nudgeAim)scene.nudgeAim(yaw-sway.yaw,pitch-sway.pitch);
+    sway.yaw=yaw;sway.pitch=pitch;
+  }
+}

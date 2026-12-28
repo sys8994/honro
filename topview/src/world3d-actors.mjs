@@ -623,7 +623,7 @@ class WorldActors extends ActorMotion {
     }
     if(entry.heldArrowMesh)entry.heldArrowMesh.visible=false;
     if(pose&&tick!==null&&tick===entry.tick&&pose.clip===clip&&!pose.transition)pose.restore();
-    else pose?.composeBase(clip,phase,clock,{transition:duration,reset:!prev||elapsed<0||elapsed>.25,exact,loop:loop(clip.name),blend,restart});
+    else pose?.composeBase(clip,phase,clock,{transition:duration,reset:!prev||elapsed<0||elapsed>.25,exact,loop:loop(clip.name),blend,gait:layers.gait,restart});
     // Warden rigs have two articulated roots and a crown. Layer the
     // contact tell over the freshly sampled Prepare pose, never HPX.
     if(subject.tell&&pose&&(entry.kind==='pier_warden'||entry.kind==='ferry_warden')){
@@ -1257,10 +1257,20 @@ class WorldActors extends ActorMotion {
         // HPX can already have landed while the displayed root is still
         // descending. Acquire support on the same clock as the displayed feet.
         const supported=grounded&&!(subject.soleFit&&renderAt.time<hpx?.land?.at);
+        if(scene.aimWalk&&u===chargeActor&&supported&&entry.motionPose){
+          const clip=entry.model.clips.get('Walk');
+          if(clip){
+            const indices=entry.legIndices??=entry.motionPose.nodes.flatMap(({name},i)=>
+              /^(thigh|calf|foot|ball|toe)[_.]/i.test(name)?[i]:[]);
+            const stride=(worldMotion.gait||0)/this.strideMeters(kind)*(scene.aimWalk.reverse?-1:1);
+            layers.gait={indices,clip,phase:stride-Math.floor(stride),amount:scene.aimWalk.weight};
+          }
+        }
         if(locomotion){
           const planted=archery&&(subject.clip==='Hold'||subject.clip==='Release'||subject.clip==='Draw'&&subject.phase>=.61);
           const walking=isGaitClip(subject.clip)&&grounded;
           const contact=(acting&&!walking)||!supported?{}:{...subject,footContact:planted||walking||subject.footContact};
+          if(layers.gait)Object.assign(contact,{clip:'Walk',phase:layers.gait.phase,footContact:true});
           layers.contact={subject:contact,locomotion,time:worldMotion.clock??seconds,support};
         }else if(player&&subject.clip==='Walk'&&grounded){
           const meters=acting?.stride??worldMotion.gait??u.tvStride/(e.combat3d?.scale??1);

@@ -195,7 +195,7 @@ export function startDss(product){
     const alert=setTimeout(()=>{if(owned(task)&&!task.routeReady)status('여정을 준비하고 있습니다.');},1500);
     let timeout;
     try{
-      const deadline=new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('목적지 로딩 시간 초과')),20000);});
+      const deadline=new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('목적지 로딩 시간 초과')),product.openworld?300000:20000);});
       deadline.catch(()=>{});
       const route=await Promise.race([product.resolveTitleRoute(app,task.kind),deadline]);
       if(!owned(task))return unlock(task);

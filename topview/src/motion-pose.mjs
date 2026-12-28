@@ -190,7 +190,7 @@ export class MotionPose {
     }
   }
 
-  composeBase(clip,phase,clock,{transition,exact,reset=false,loop=false,blend,restart=false}){
+  composeBase(clip,phase,clock,{transition,exact,reset=false,loop=false,blend,gait,restart=false}){
     if(!this.nodes.length)return;
     if(reset){this.transition=null;this.previousStep=0;}
     const previous=this.phase;
@@ -213,6 +213,10 @@ export class MotionPose {
       this.applyClip(other,THREE.MathUtils.clamp(blend.phase??phase,0,.999999)*other.duration);
       read(this.nodes,this.alternate??=this.reference.slice());
     }
+    if(gait){
+      this.applyClip(gait.clip,gait.phase*gait.clip.duration);
+      read(this.nodes,this.gaitPose??=this.reference.slice());
+    }
     this.applyClip(clip,THREE.MathUtils.clamp(phase,0,.999999)*clip.duration);
     // `only`: the part of the body the other clip has, over legs that walk on.
     if(blend)for(let i=0;i<this.nodes.length;i++){
@@ -221,6 +225,12 @@ export class MotionPose {
       position.lerp(this.position.fromArray(this.alternate,n),blend.amount);
       quaternion.slerp(this.rotation.fromArray(this.alternate,n+3),blend.amount);
       scale.lerp(this.position.fromArray(this.alternate,n+7),blend.amount);
+    }
+    // Aiming on foot: the draw keeps everything above the hips, the walk has the legs.
+    if(gait)for(const i of gait.indices){
+      const {position,quaternion}=this.nodes[i],n=i*size;
+      position.lerp(this.position.fromArray(this.gaitPose,n),gait.amount);
+      quaternion.slerp(this.rotation.fromArray(this.gaitPose,n+3),gait.amount);
     }
     if(this.transition){
       const {velocity}=this;

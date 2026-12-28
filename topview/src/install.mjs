@@ -266,7 +266,7 @@ async function loadField(id,version=defaultVersion(id),prefetch=false){
 // the player leaves the inn, keeping the opening fly-over free of this work.
 product.prepareMinimap=id=>{
   const chapter=loaded.get(fieldKey(id,defaultVersion(id)));
-  if(chapter)chapter.mini??=minimapGround(chapter);
+  if(chapter)chapter.mini??=product.openworld?document.createElement('canvas'):minimapGround(chapter);
 };
 function selectField(id,version=defaultVersion(id)){
   const chapter=loaded.get(fieldKey(id,version));if(!chapter)throw Error('아직 불러오지 않은 전장 '+id);
@@ -276,7 +276,7 @@ function selectField(id,version=defaultVersion(id)){
   ({map,space}=chapter);Object.assign(product,{space,projection:chapter.projection,Engine:chapter.Engine,Scene:chapter.Scene,spatial:chapter.spatial});
   viewW=map.width*map.tileWidth;viewH=map.height*map.tileHeight;
   miniFrame=minimapFrame(chapter);
-  miniGround=chapter.mini??=minimapGround(chapter);
+  miniGround=chapter.mini??=product.openworld?document.createElement('canvas'):minimapGround(chapter);
   return chapter;
 }
 product.openMapRest=async(id,host,classes,isCurrent)=>{
@@ -996,6 +996,7 @@ function bindField(app){
   function enterAim(){phase='aim';idle=0;closeInspect();}
   scene.advanceDirectPhase=(dt,moved=false,driving=false)=>{
     if(!scene.directView()||engine.noncombatWalk()||scene.uiBlocked()||scene.priorityCamera||battle.side!==0||document.hidden||resumeFps)return;
+    if(moved&&engine.realtime?.keepsAim()){idle=0;if(phase!=='aim'&&engine.canAim())enterAim();return;}
     if(moved||engine.active?.jumping){phase='move';idle=0;return;}
     if(driving){idle=0;return;}
     if(!engine.canAim()||phase==='aim'||app.charging)return;
@@ -1343,6 +1344,7 @@ function bindField(app){
       product.updateAim3d(engine,engine.active,dt,dx,dy,keys.source);
     };
     product.frameAim3d.engine=engine;
+    scene.nudgeAim=adjustAim;
     scene.syncAim3d();
   }
   showLock();product.showLock=showLock;product.toggleAim=toggle;lock.onclick=toggle;
@@ -1411,7 +1413,7 @@ function bindField(app){
     else if(now.span>1&&prior.span>1)scene.zoom(now.span/prior.span,now.x,now.y,true);
   }
   const locked=()=>scene.fpsAimLocked&&document.pointerLockElement===canvas;
-  scene.moveInput=()=>!scene.uiBlocked()&&app.canInput()&&!app.charging&&(scene.directView()||!scene.aimMode())&&
+  scene.moveInput=()=>!scene.uiBlocked()&&app.canInput()&&(!app.charging||engine.realtime?.aimWalk)&&(scene.directView()||!scene.aimMode())&&
     engine.worldBodies.canOrderMotion(engine.active);
   scene.canResumeLock=()=>scene.directView()&&resumeFps&&canRequestLock();
   scene.canRightView=()=>!pointers.size&&(!scene.directView()||locked())&&canAdjust();

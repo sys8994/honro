@@ -174,7 +174,7 @@ function gateLeft(b,foes){
 
 export function activateDuties(e,map,allies){
   const b=e.b,foes=e.actors(1),points=allies.map(v=>e.awarenessPoint(v)),awakened=[];
-  const sight=b.honroStage===1?41:22;
+  const sight=b.honroReach?.sight??(b.honroStage===1?41:22);
   for(const u of foes)if(!u.honroObjectiveTarget&&!u.summoned)assignDuty(e,u,map);
   ledgerAlarm(e,map,foes);
   finaleDuties(e,map,foes);
