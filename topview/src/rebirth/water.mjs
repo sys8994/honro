@@ -156,7 +156,7 @@ ${falls?'':`  // Near the eye froth is a mesh of bubbles, not a white patch.
   float rbEdge=smoothstep(0.,.10,rbShore+rbDepth*1.8)*(1.-rbOwn);
 ${falls?'':`  // A running film is thin at its sides and tears there; only standing water lies full against its bank.
   {float film=smoothstep(.22,.55,rbSpeed),torn=waterNoise(vRbAt.xz*3.7+vec2(vRbAt.y*2.1,-rbT*.5))*.7+waterNoise(vRbAt.xz*11.+vec2(rbT*.9,vRbAt.y*5.))*.3;
-   float side=smoothstep(.0,.14,rbShore-torn*mix(.12,.05,rbSteep));rbEdge*=mix(1.,side,film);rbFoam*=mix(1.,smoothstep(.05,.40,rbShore-torn*.2),film*.8*(1.-rbSteep));
+   float side=smoothstep(.0,.07,rbShore-torn*mix(.05,.02,rbSteep));rbEdge*=mix(1.,.45+.55*side,film);rbFoam*=mix(1.,smoothstep(.0,.16,rbShore-torn*.08),film*.4*(1.-rbSteep));
    diffuseColor.rgb=mix(body,vec3(.30,.335,.34),rbFoam);}`}
   diffuseColor.a=max(mix(.42,.96,clear)*(1.-.62*rbSteep),rbFoam*.86)*rbEdge;`;
 // Still water under the ground: black where it is deep, and every lamp on the
@@ -202,8 +202,8 @@ export function caveWater({deep=[.0035,.0085,.0095],shallow=[.0085,.021,.022],cl
           float threads=mix(rbThreads(vRbAt.x,fall),rbThreads(vRbAt.z,fall),turned);
           rbFoam=mix(rbFoam,smoothstep(.40,.62,threads)*.80,rbSteep);
         }
-        float rbTorn=max(rbSteep,smoothstep(.12,.45,rbRough));rbFoam*=mix(1.,smoothstep(.0,.40,rbShore+(lace-.4)*.5),rbTorn);
-        float rbEdge=smoothstep(0.,mix(.10,.34,rbTorn),rbShore+rbDepth*mix(.6,0.,rbTorn));
+        float rbTorn=max(rbSteep,smoothstep(.12,.45,rbRough));rbFoam*=mix(1.,.35+.65*smoothstep(.0,.20,rbShore+(lace-.4)*.3),rbTorn);
+        float rbEdge=smoothstep(0.,mix(.10,.16,rbTorn),rbShore+rbDepth*.6);
         float clear=1.-exp(-rbDepth*2.6*rbStill.x);
         float rbSky=clamp((rbSkyPool.z-distance(vRbAt.xz,rbSkyPool.xy))*rbSkyPool.w,0.,1.);
         diffuseColor.rgb=mix(mix(mix(rbShallow,rbSkyShallow,rbSky),mix(rbDeep,rbSkyDeep,rbSky),smoothstep(.0,mix(1.6,.62,rbSky),rbDepth*rbStill.x)),mix(vec3(.46,.52,.52),vec3(.80),rbSky),rbFoam);

@@ -18,7 +18,7 @@ export const earthen=face=>structuralTerrain(face)&&!bodyRock(face);
 const roleOf=face=>bodyRock(face)?'rock':structuralTerrain(face)?'earth':'prop';
 // Half size of the sight window in shares of the half screen: what lies outside
 // stays rock, so a cave keeps its walls and its ceiling round the view.
-const sightTime=.2,frame=[1.02,1.04],lens=[4,8],hanging=2.4,tall=1.9;
+const sightTime=.2,frame=[1.02,1.04],lens=[4,8],hanging=2.4,tall=2.5,head=1.9;
 // The rim is a broken edge that belongs to the rock, never a round hole in the
 // picture: it runs near the border of the screen and in and out with the stone.
 // Rock right before the lens is only a black frame, and goes altogether.
@@ -124,9 +124,9 @@ export function createCameraCutaway({clean=false,land=null}={}){
     if(role==='rock')return true;
     if(stand.value<.5)return false;
     if(role==='earth')return free(x,y,z);
-    // What stands on earth that opens goes with it. Steps, lamps and walls are asked at their foot; what is taller
-    // than a man, above his height, where a pole or a crown would stand in the picture.
-    return land&&land.height(x,z)>sight.x+.6?free(x,land.height(x,z)+(y>land.height(x,z)+tall?tall:0),z):y>sight.x+hanging;
+    // What stands on earth that opens goes with it. A lamp, a jar or a tuft is asked once, where it stands, and stays or
+    // goes whole; what is broader, under each of its points. What is taller than a lamp is asked at a man's height, all of it.
+    return land&&land.height(x,z)>sight.x+.6?free(x,land.height(x,z)+(y>land.height(x,z)+tall?head:0),z):y>sight.x+hanging;
   }
 
   // `role` is a collision face or 'rock', 'earth', 'prop'; `back` a surface seen from behind.
@@ -156,20 +156,21 @@ export function createCameraCutaway({clean=false,land=null}={}){
     material.onBeforeCompile=function(shader,renderer){
       compile.call(this,shader,renderer);
       Object.assign(shader.uniforms,uniforms);
-      shader.vertexShader=`varying vec3 vCutWorld; uniform vec4 cutShape,cutSight;\n${shader.vertexShader}`.replace('#include <project_vertex>',`
-        vCutWorld=vec3(0.0);
+      shader.vertexShader=`varying vec3 vCutWorld;${role==='prop'?'attribute float cutTall;varying vec3 vCutFoot;':''} uniform vec4 cutShape,cutSight;\n${shader.vertexShader}`.replace('#include <project_vertex>',`
+        vCutWorld=vec3(0.0);${role==='prop'?'vCutFoot=vec3(0.0);':''}
         if(cutShape.w>0.0||cutSight.z>0.0||cutSight.w>0.0){
-          vec4 cutWorld=vec4(transformed,1.0);
+          vec4 cutWorld=vec4(transformed,1.0),cutRoot=vec4(0.0,0.0,0.0,1.0);
           #ifdef USE_BATCHING
-            cutWorld=batchingMatrix*cutWorld;
+            cutWorld=batchingMatrix*cutWorld;cutRoot=batchingMatrix*cutRoot;
           #endif
           #ifdef USE_INSTANCING
-            cutWorld=instanceMatrix*cutWorld;
+            cutWorld=instanceMatrix*cutWorld;cutRoot=instanceMatrix*cutRoot;
           #endif
           vCutWorld=(modelMatrix*cutWorld).xyz;
+          ${role==='prop'?'vCutFoot=vec3((modelMatrix*cutRoot).xz,cutTall);':''}
         }
         #include <project_vertex>`);
-      shader.fragmentShader=`${structural?'#define CUT_STRUCTURAL\n':''}varying vec3 vCutWorld;
+      shader.fragmentShader=`${structural?'#define CUT_STRUCTURAL\n':''}varying vec3 vCutWorld;${role==='prop'?'varying vec3 vCutFoot;':''}
         uniform vec3 cutEye,cutAxis;uniform float cutEarth;
         uniform vec4 cutShape,cutRear,cutSight;uniform float cutStand,cutLeaf;
         uniform mat4 cutClip;
@@ -185,7 +186,9 @@ export function createCameraCutaway({clean=false,land=null}={}){
           vec4 seen=cutClip*vec4(vCutWorld,1.0);
           float open=(1.0-smoothstep(cutSight.z*.965,cutSight.z,cutReach(vCutWorld,seen.xy/seen.w,seen.w)))*
             (1.0-smoothstep(cutSight.y-.6,cutSight.y-.1,seen.w));
-          ${role==='prop'?`if(open>0.0)open*=cutTop(vCutWorld.xz)>cutSight.x+.6?cutFree(vec3(vCutWorld.x,cutTop(vCutWorld.xz)+(vCutWorld.y>cutTop(vCutWorld.xz)+${tall.toFixed(1)}?${tall.toFixed(1)}:0.0),vCutWorld.z)):step(cutSight.x+${hanging.toFixed(2)},vCutWorld.y);`:
+          ${role==='prop'?`if(open>0.0){
+            vec2 stands=vCutFoot.z>0.0?vCutFoot.xy:vCutWorld.xz;float ground=cutTop(stands);
+            open*=ground>cutSight.x+.6?cutFree(vec3(stands.x,ground+((vCutFoot.z>0.0?vCutFoot.z:vCutWorld.y-ground)>${tall.toFixed(1)}?${head.toFixed(1)}:0.0),stands.y)):step(cutSight.x+${hanging.toFixed(2)},vCutWorld.y);}`:
             `open*=smoothstep(cutSight.x+.12,cutSight.x+.4,vCutWorld.y);`}
           ${role==='earth'?'if(open>0.0)open*=cutFree(vCutWorld);':''}${role==='rock'?'':'open*=cutStand;'}
           if(open*1.01>cutGrain+.001)discard;
