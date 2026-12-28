@@ -30,7 +30,7 @@ export default {
   traits:{underground:true,laid:true,rock:{from:'wet'},lamp:{power:3,reach:2.3},cover:false,water:{shallow:[.010,.034,.038],deep:[.003,.013,.018],clear:12}},
   dress(ctx){under(ctx,[36.4,73.4]);under(ctx,[26.6,83],[5,4]);under(ctx,[26.2,76],[6,4.4]);createSkylight(ctx,{at:'skylight',color:0xb4cdf4,fringe:1.4,motes:90});shaft(ctx,[62.8,60],[63.4,56.4],3.4,25);
     ctx.light({at:new THREE.Vector3(63,7.2,60.4),color:0xa9c8f2,intensity:11,reach:10,flicker:0,halo:0});ctx.light({at:new THREE.Vector3(106.4,10.2,18.8),color:0x86cfd6,intensity:9,reach:9,flicker:0,halo:0});
-    ctx.light({at:new THREE.Vector3(56,10.6,7.4),color:0xb6cfe6,intensity:12,reach:10,flicker:0,halo:0});streams=createStreams(ctx,{amount:c=>1-c.follow('run',c.flag('turned'),5)});},
+    ctx.light({at:new THREE.Vector3(56,10.2,3.2),color:0xb6cfe6,intensity:16,reach:9,flicker:0,halo:0});ctx.light({at:new THREE.Vector3(98.4,10,28.4),color:0x86cfd6,intensity:7,reach:8,flicker:0,halo:0});streams=createStreams(ctx,{amount:c=>1-c.follow('run',c.flag('turned'),5)});},
   update(){streams?.update();},
   dispose(){streams=null;},
 };

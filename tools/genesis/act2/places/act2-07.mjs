@@ -1,5 +1,5 @@
 // 17장 · two things left at the works over the gulf: a block that was being split when the hammering stopped,
-// and the first scaffold, which the water has been closing in ever since. Rows: catalog.mjs.
+// and the first scaffold, which the water has been closing in ever since; and what the face itself is made of. Rows: catalog.mjs.
 import {add,beam,block,clamp,coil,fbm,iron,lathe,lerp,mix,Model,noise,pole,range,rng,rope,sheet,smooth,TAU} from './lib.mjs';
 
 const V=(x,y,z)=>[x,y,z];
@@ -53,5 +53,45 @@ function wedgeBlock(){
   for(let i=0;i<13;i++)block(m,q,V(q.in(-1.7,1.8),.02,q.in(1.2,2.1)*(i%4?1:-.75)),[q.in(.05,.16),q.in(.03,.07),q.in(.05,.12)],{yaw:q()*TAU,bevel:.3,chips:1,n:[1,1,1],moss:0,dark:1.2});
   return {body:m};
 }
+// 잘라 낸 채석면: three courses, straight as the wedges ran. Half of every hole is left along the edges; the top
+// course has given up its end, and the bed lies open. Each course stands a hand behind the one below; few joints, for this
+// is the hill itself and nobody laid it. The foot of the back stands inside the rock.
+export const cut={half:3.2,tall:3,deep:1.1,course:1,back:.22,gone:1.55};
+function cutFace(){
+  const m=new Model(),q=rng(1741),{half:X,deep:D,course:C,back:S,gone}=cut,o={bevel:.05,rough:.010,chips:2,moss:0,scale:.62};
+  const mark=(x,y,z,w,h,lean=0,k=.16)=>sheet(m,(u,v)=>[x+(u-.5)*w+(v-.5)*lean,y+(.5-v)*h,z],{nu:1,nv:1,name:'A2_stone',scale:[w,h],tint:()=>[k,k*.95,k*.9]});
+  [[-X,.55,X],[-X,-1.35,X],[-X,-.35,gone,X]].forEach((cuts,row)=>{
+    for(let i=1;i<cuts.length;i++){const a=cuts[i-1],b=cuts[i],y=row*C,out=q.in(-.04,.04)-row*S,W=D+out;if(row===2&&a===gone){
+        block(m,q,V((a+b)/2,y+.02,-.75),[(b-a)/2,.06,.42],{...o,dark:.72,warm:-.02,n:[1,1,1]});block(m,q,V((a+b)/2,y+C/2,-1.0),[(b-a)/2,C/2,.12],{...o,dark:.5,n:[1,1,1]});
+        for(let k=0;k<4;k++)mark(lerp(a+.2,b-.25,k/3),y+C-.14,-.875,.10,.26);continue;}
+      const top=.60+.05*row;block(m,q,V((a+b)/2,y+C/2-(row?0:.06),out-W/2),[(b-a)/2-(row?0:.004),C/2+(row?-.006:.05),W/2],{...o,dark:top*q.in(.90,1.06),warm:-.02,n:[2,1,1]});
+      // The wedges, a hand apart; then the pick, always from the same shoulder.
+      const n=Math.round((b-a)/.36);if(q()<.8)for(let k=0;k<n;k++)mark(lerp(a+.2,b-.2,k/(n-1))+q.in(-.02,.02),y+C-.16,out+.022,.095,q.in(.18,.27));
+      for(let k=0;k<(b-a)*5;k++)mark(q.in(a+.25,b-.25),y+q.in(.2,.62),out+.018,.022,q.in(.16,.34),q.in(.07,.12),.36);
+    }});
+  return {body:m};
+}
+// 버린 토막: what would not do for a pillar. Square on two sides, and thrown anyhow.
+function offcuts(){
+  const m=new Model(),q=rng(1753),row=(at,h,yaw,pitch=0,roll=0)=>block(m,q,at,h,{yaw,pitch,roll,bevel:.07,rough:.012,chips:2,n:[1,1,1],moss:0,dark:q.in(.66,.94),warm:-.02});
+  row(V(-.35,.30,-.45),[.62,.33,.40],.2,.04,.05);row(V(.62,.26,-.15),[.48,.28,.36],-.5,.08,-.06);row(V(-.55,.22,.52),[.50,.24,.30],.9,-.06,.12);row(V(.25,.20,.78),[.38,.22,.28],-.1,.1,.2);
+  row(V(-.05,.72,-.12),[.46,.24,.30],.6,.35,.22);row(V(.42,.62,.42),[.34,.18,.26],-.9,.42,-.3);row(V(-1.18,.18,-.05),[.34,.20,.24],1.4,.1,.25);row(V(1.22,.17,.52),[.30,.18,.22],.3,.15,-.25);
+  row(V(.1,1.02,-.42),[.30,.16,.22],-.35,-.3,.28);
+  for(let i=0;i<9;i++){const a=i/9*TAU+q.in(-.2,.2),r=q.in(1.35,1.95);block(m,q,V(Math.cos(a)*r,.05,Math.sin(a)*r*.9),[q.in(.08,.19),q.in(.05,.11),q.in(.07,.15)],{yaw:q()*TAU,roll:q.in(-.4,.4),bevel:.2,chips:1,n:[1,1,1],moss:0,dark:.82,faces:40});}
+  return {body:m};
+}
+// 바위에 판 계단: ten steps, each hollowed where the feet go.
+export const steps={half:1.15,n:10,rise:.2,run:.4};
+function cutSteps(){
+  const m=new Model(),q=rng(1759),{half:X,n,rise:h,run:d}=steps,L=n*d/2,rows=[];
+  for(let i=0;i<n;i++)rows.push([L-i*d,i*h-.12],[L-i*d-.02,(i+1)*h-.035],[L-i*d-.07,(i+1)*h],[L-(i+1)*d+.01,(i+1)*h-.006]);rows.push([-L-.35,n*h-.01]);
+  const own=rows.map((_,i)=>hashOf((i/4|0)*7.3));
+  sheet(m,(u,v)=>{const i=Math.round(v*(rows.length-1)),x=(u*2-1),[z,y]=rows[i],s=i/4|0;return [x*X*(1+.05*noise(s*1.7,x*2,0)),y-.055*(1-x*x)**2*(i%4?1:.2)+(noise(x*3+s,s*2.1,1)-.5)*.02,z+(noise(x*2.3,s*3.1,2)-.5)*.07+.03*(1-x*x)];},
+    {nu:8,nv:rows.length-1,name:'A2_stone',scale:[X*2*.62,L*3*.62],tint:(u,v)=>{const i=Math.round(v*(rows.length-1)),k=(i%4===0?.34:i%4===3?.56:.74)*(.92+.16*own[i])*lerp(1,1.12,1-(u*2-1)**2);return [k,k*1.0,k*.99];}});
+  for(const s of [-1,1])sheet(m,(u,v)=>{const i=Math.round(u*(rows.length-1)),[z,y]=rows[i];return [s*X*(1+.02),lerp(y,Math.max(-.3,y-1.1),v),z];},{nu:rows.length-1,nv:1,name:'A2_stone',scale:[L,1],flip:s>0,tint:()=>[.46,.44,.41]});
+  return {body:m};
+}
+const hashOf=x=>{const s=Math.sin(x*127.1+3.7)*43758.5453;return s-Math.floor(s);};
 void clamp;void range;
-export default {'flow-scaffold':{make:flowScaffold,bake:{rays:14,reach:.8}},'wedge-block':{make:wedgeBlock,bake:{rays:16,reach:.5}}};
+export default {'flow-scaffold':{make:flowScaffold,bake:{rays:14,reach:.8}},'wedge-block':{make:wedgeBlock,bake:{rays:16,reach:.5}},
+  'cut-face':{make:cutFace,bake:{rays:12,reach:.5}},'cut-offcuts':{make:offcuts,bake:{rays:14,reach:.6}},'cut-steps':{make:cutSteps,bake:{rays:12,reach:.4}}};

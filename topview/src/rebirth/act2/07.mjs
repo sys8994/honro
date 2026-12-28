@@ -31,8 +31,8 @@ function createHearth(ctx){
   const lump=ctx.own(new THREE.IcosahedronGeometry(.16,0));
   for(let i=0;i<54;i++){const a=ctx.rng(i,1)*Math.PI*2,r=Math.sqrt(ctx.rng(i,2))*.95,m=new THREE.Mesh(lump,coal);
     m.position.set(Math.cos(a)*r*1.1,.04+(1-r)*.24*ctx.rng(i,3)+.03,Math.sin(a)*r*.72);m.rotation.set(ctx.rng(i,4)*6,ctx.rng(i,5)*6,0);m.scale.setScalar(.6+ctx.rng(i,6)*.8);m.scale.y*=.7;group.add(m);}
-  const glow=ctx.light({at:ctx.at(hearth.x,hearth.y+1.9,z+2.5),color:0xff7a30,intensity:100,reach:16,flicker:.35,halo:.5});
-  return dt=>{heat.value+=dt;glow.intensity=94+18*Math.sin(heat.value*.9);};
+  const glow=ctx.light({at:ctx.at(hearth.x,hearth.y+1.9,z+2.5),color:0xff9048,intensity:46,reach:8.5,flicker:.35,halo:.5});
+  return dt=>{heat.value+=dt;glow.intensity=42+8*Math.sin(heat.value*.9);};
 }
 
 // 17장. 심연과 불티. Forge light from below on smoked stone.
@@ -40,11 +40,12 @@ export default {
   profile:'act2-07',
   palette:[{...cavern,
     sun:c(.55,.66,.92),strength:1.5,direction:polar(-118,60),skySun:polar(-118,60),
-    sky:c(.24,.28,.38),ground:c(.30,.17,.10),fill:2.1,environment:2,
+    sky:c(.24,.28,.38),ground:c(.25,.17,.12),fill:2.1,environment:2,
     zenith:c(.003,.003,.005),middle:c(.006,.006,.009),rim:c(.014,.010,.010),glow:c(.016,.012,.012),ember:c(.20,.062,.018),earth:c(.050,.025,.016),
     fogColor:c(.013,.012,.016),fogGlow:c(.10,.045,.022),fogShape:[.0075,.07,0,.0030],hollow:[-6,10,.045,3],
     halo:1.5,exposure:1.72,lightsTint:c(.018,.003,-.012),outline:c(1.7,1.5,1.4)}],
-  traits:{underground:true,rock:{from:'soot',sheen:.12,mass:.8,joint:[.13,2.7],pale:[.178,.156,.137],deep:[.044,.040,.039],seam:[.150,.098,.066],silt:[.128,.106,.086],mossColor:[.30,.27,.215]},
+  traits:{underground:true,laid:true,rock:{from:'soot',sheen:.05,mass:.42,// The stone splits level: that is why they cut here.
+    bed:[1.5,.015,-.02,.15],joint:[.05,5.2],streak:.55,pale:[.182,.166,.150],deep:[.092,.084,.077],seam:[.158,.134,.112],silt:[.176,.157,.137],mossColor:[.30,.27,.215]},
     // Lime the spring has laid: the one pale place down here.
     day:{at:[102,39.6],radius:7,soft:7,pale:[.44,.40,.33],deep:[.13,.105,.078],silt:[.30,.25,.19]},lamp:{power:2.6,reach:1.9},moving:['frame-axle']},
   dress(ctx){const parts=[createDrum(ctx),createHearth(ctx)].filter(Boolean);turn=dt=>{for(const p of parts)p(dt);};},

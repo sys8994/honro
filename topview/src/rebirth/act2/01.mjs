@@ -29,7 +29,8 @@ export default {
   dress(ctx){
     const water=ctx.own(createFalls([leap({x:[53.2,52.8],y:23.1,lip:18.02,foot:7.1,half:[1.55,2]})],ctx.look));
     water.light(new THREE.Color(1,.80,.54),7.4,new THREE.Vector3(...polar(38,29)));ctx.group.add(water.group);
-    footprints(ctx,[{from:[62.6,18.6],to:[56.6,8.6],bend:.5},{from:[60.8,18.4],to:[57.6,8.2],bend:-.4},{from:[59.6,17.6],to:[55.4,8.8],bend:.3,small:.72},
-      {from:[61.6,16.4],to:[58.6,8],bend:.6},{from:[58.8,16.2],to:[54.6,9.4],bend:-.3},{from:[60.4,14.4],to:[56.2,8.4],bend:.2,small:.9}]);
+    // They stood at the brink, left their shoes, and went up through the wet ground.
+    footprints(ctx,[{from:[56.4,21],to:[58.2,9.4],bend:.35},{from:[55.7,20.6],to:[57,10],bend:-.3},{from:[57,20.2],to:[59.6,9.6],bend:.3,small:.72},
+      {from:[56.1,19.6],to:[58.6,8.6],bend:.6},{from:[56.8,18.6],to:[56.4,9.4],bend:-.35},{from:[57.4,17.8],to:[58.9,8.4],bend:.2,small:.9}],{opacity:.8});
   },
 };

@@ -12,7 +12,9 @@ export default {
   dress(ctx){
     snow=createFalling(ctx,{count:1100,color:0xdfe7f4,fall:.85,drift:[.45,.16]});
     ash=createFalling(ctx,{count:260,color:0x2a2624,fall:.5,drift:[-.5,.2],size:.042});
-    fires=createFires(ctx,[{at:[81,74.6,3.6],size:.7},{at:[26,71.4,4.6],size:.55},{at:[93.4,75.4,3.7],size:.6,smoke:[5,11,.5]},{at:[39.6,69.4,4.8],size:.4,flame:false,smoke:[4,10,.45]},
+    fires=createFires(ctx,[{at:[79.6,76.4,4],size:.7},{at:[26,71.4,4.6],size:.55},{at:[95.4,76.8,3.8],size:.6,smoke:[5,11,.5]},{at:[39.6,69.4,4.8],size:.4,flame:false,smoke:[4,10,.45]},
+      // What still burns under a roof: the kiln, and the last house over the brook.
+      {at:[20.4,56,9.2],size:.5,flame:false,smoke:[4,12,.5]},{at:[119.4,89.6,7],size:.4,flame:false,smoke:[3,11,.5]},
       // The office, over the roofs to the north-east.
       {at:[103,-9,10.4],size:3,smoke:[12,26,.9],on:c=>c.follow('office',c.flag('smoke'),1.4)},{at:[112,-11,10.4],size:2.4,smoke:[10,22,.8],on:c=>c.follow('office2',c.flag('smoke'),2.2)}]);
     // The ridge beam over the porch: one end still hangs in the eaves.

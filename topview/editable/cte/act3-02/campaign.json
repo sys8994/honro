@@ -76,9 +76,9 @@
  "mapId": "act3-02-g3",
  "anchors": {
   "open-sky": {
-   "xy": [58, 11.4],
+   "xy": [57.4, 11.2],
    "surfaceId": "ground",
-   "heightRange": [12.37, 13.17]
+   "heightRange": [12.39, 13.19]
   },
   "start": {
    "xy": [24.6, 47.8],
@@ -108,7 +108,7 @@
   "exit": {
    "xy": [107.6, 86.6],
    "surfaceId": "ground",
-   "heightRange": [1.02, 1.82]
+   "heightRange": [1.09, 1.89]
   },
   "out": "exit",
   "garden": {
@@ -119,7 +119,7 @@
   "trace-tags": {
    "xy": [31.6, 94.4],
    "surfaceId": "ground",
-   "heightRange": [-0.35, 0.45]
+   "heightRange": [-0.36, 0.44]
   },
   "trace-shelf": {
    "xy": [65.6, 38.2],
@@ -129,22 +129,22 @@
   "trace-ruts": {
    "xy": [97, 90.6],
    "surfaceId": "ground",
-   "heightRange": [0.1, 0.9]
+   "heightRange": [0.16, 0.96]
   },
   "trace-table": {
-   "xy": [94.2, 28.4],
+   "xy": [97.6, 29.2],
    "surfaceId": "ground",
-   "heightRange": [7.2, 8]
+   "heightRange": [7.41, 8.21]
   },
   "stairs": {
-   "xy": [76, 72],
+   "xy": [76, 72.6],
    "surfaceId": "ground",
-   "heightRange": [1.46, 2.26]
+   "heightRange": [0.9, 1.7]
   },
   "store-foot": {
    "xy": [76, 86],
    "surfaceId": "ground",
-   "heightRange": [-0.22, 0.58]
+   "heightRange": [-0.21, 0.59]
   },
   "trace-vat": {
    "xy": [-5.4, 36.6],
@@ -152,14 +152,14 @@
    "heightRange": [5.68, 6.48]
   },
   "trace-school": {
-   "xy": [53.4, 73.4],
+   "xy": [53.4, 76.2],
    "surfaceId": "ground",
    "heightRange": [10.8, 11.6]
   },
   "trace-blocks": {
    "xy": [97.4, 48.2],
    "surfaceId": "ground",
-   "heightRange": [6.08, 6.88]
+   "heightRange": [6.06, 6.86]
   },
   "trace-cell": {
    "xy": [92.4, 104],
@@ -310,7 +310,7 @@
    "site": {
     "xy": [74.8, 54.6],
     "surfaceId": "ground",
-    "heightRange": [5.49, 6.29]
+    "heightRange": [5.1, 5.9]
    }
   },
   "stair-ledger": {
@@ -332,7 +332,7 @@
    "site": {
     "xy": [70.6, 93],
     "surfaceId": "ground",
-    "heightRange": [-0.35, 0.45]
+    "heightRange": [-0.36, 0.44]
    }
   },
   "vault-ledger-b": {
@@ -376,7 +376,7 @@
    "site": {
     "xy": [53.6, 99.4],
     "surfaceId": "ground",
-    "heightRange": [-0.39, 0.41]
+    "heightRange": [-0.4, 0.4]
    }
   },
   "deep-shade": {
@@ -410,7 +410,7 @@
    "site": {
     "xy": [101, 90],
     "surfaceId": "ground",
-    "heightRange": [0.46, 1.26]
+    "heightRange": [1.06, 1.86]
    }
   },
   "from-dock/1": {
@@ -418,9 +418,9 @@
    "level": 14,
    "role": "S1",
    "site": {
-    "xy": [103.4, 86.4],
+    "xy": [99.8, 84.9],
     "surfaceId": "ground",
-    "heightRange": [0.72, 1.52]
+    "heightRange": [1.6, 2.4]
    }
   },
   "from-dock/2": {
@@ -430,7 +430,7 @@
    "site": {
     "xy": [94, 94],
     "surfaceId": "ground",
-    "heightRange": [-0.09, 0.71]
+    "heightRange": [-0.08, 0.72]
    }
   },
   "from-dock/3": {
@@ -438,9 +438,9 @@
    "level": 14,
    "role": "S1",
    "site": {
-    "xy": [98.4, 88.4],
+    "xy": [97.4, 89.6],
     "surfaceId": "ground",
-    "heightRange": [0.35, 1.15]
+    "heightRange": [0.21, 1.01]
    }
   }
  },

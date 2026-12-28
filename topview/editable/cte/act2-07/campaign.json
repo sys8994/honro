@@ -31,7 +31,7 @@
   "out": {
    "xy": [89.6, 34.2],
    "surfaceId": "ground",
-   "heightRange": [1.95, 2.75]
+   "heightRange": [1.94, 2.74]
   },
   "exit": "out",
   "rock-a": {
@@ -40,7 +40,7 @@
    "heightRange": [-4.4, -3.6]
   },
   "rock-b": {
-   "xy": [70.2, 60.6],
+   "xy": [72.6, 60.4],
    "surfaceId": "ground",
    "heightRange": [3.1, 3.9]
   },
@@ -67,7 +67,7 @@
   "trace-scaffold": {
    "xy": [98.4, 38.4],
    "surfaceId": "ground",
-   "heightRange": [2.67, 3.47]
+   "heightRange": [2.74, 3.54]
   },
   "trace-seat": {
    "xy": [93.6, 86.6],
@@ -87,7 +87,7 @@
   "npc-gilchan": {
    "xy": [52.4, 82.8],
    "surfaceId": "ground",
-   "heightRange": [4.03, 4.83]
+   "heightRange": [4.02, 4.82]
   }
  },
  "placements": {
@@ -112,7 +112,7 @@
    "role": "A1",
    "look": [66, 80],
    "site": {
-    "xy": [69, 60.2],
+    "xy": [71.4, 60.8],
     "surfaceId": "ground",
     "heightRange": [3.1, 3.9]
    }
@@ -178,7 +178,7 @@
    "role": "A2",
    "look": [68, 80],
    "site": {
-    "xy": [71.6, 61.6],
+    "xy": [73.4, 61.8],
     "surfaceId": "ground",
     "heightRange": [3.1, 3.9]
    }
@@ -189,7 +189,7 @@
    "role": "A2",
    "look": [62, 79],
    "site": {
-    "xy": [70.8, 58.6],
+    "xy": [72, 58.8],
     "surfaceId": "ground",
     "heightRange": [3.1, 3.9]
    }
@@ -202,7 +202,7 @@
    "site": {
     "xy": [36.4, 64.2],
     "surfaceId": "ground",
-    "heightRange": [-4.41, -3.61]
+    "heightRange": [-4.4, -3.6]
    }
   },
   "ledge-ghost": {
@@ -291,7 +291,7 @@
    "site": {
     "xy": [88, 35],
     "surfaceId": "ground",
-    "heightRange": [1.98, 2.78]
+    "heightRange": [2.01, 2.81]
    }
   },
   "hammer-sound/4": {
@@ -311,7 +311,7 @@
    "site": {
     "xy": [66, 77.6],
     "surfaceId": "ground",
-    "heightRange": [3.98, 4.78]
+    "heightRange": [3.99, 4.79]
    }
   },
   "over-bridge/3": {
@@ -321,7 +321,7 @@
    "site": {
     "xy": [73.4, 74.6],
     "surfaceId": "ground",
-    "heightRange": [4.03, 4.83]
+    "heightRange": [4.12, 4.92]
    }
   },
   "hammer-sound/0": {
@@ -331,7 +331,7 @@
    "site": {
     "xy": [31.6, 35.4],
     "surfaceId": "ground",
-    "heightRange": [1.99, 2.79]
+    "heightRange": [2, 2.8]
    }
   },
   "hammer-sound/1": {
@@ -361,7 +361,7 @@
    "site": {
     "xy": [68.6, 75.4],
     "surfaceId": "ground",
-    "heightRange": [3.99, 4.79]
+    "heightRange": [3.98, 4.78]
    }
   },
   "over-bridge/1": {
@@ -371,7 +371,7 @@
    "site": {
     "xy": [71.8, 77],
     "surfaceId": "ground",
-    "heightRange": [4.01, 4.81]
+    "heightRange": [4, 4.8]
    }
   }
  },

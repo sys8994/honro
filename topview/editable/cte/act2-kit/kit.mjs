@@ -100,6 +100,12 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
     body(b){raw.push(b);return k;},
     /** Last word on every height: (x,y,z,{way,wet,deep}) -> z. */
     touch(f){dirty();plan.touches.push(f);return k;},
+    /** Lets a drop run out over a few cells. A bank or brow that falls within one cell shows its edge in teeth. where(x,y,z) -> 0..1. */
+    ease(where,passes=4){dirty();const {cell,width}=plan.grid,nx=width+1,row=[],at=(x,y)=>Math.round(y/cell)*nx+Math.round(x/cell);
+      const near=[[0,4],[1,2],[-1,2],[nx,2],[-nx,2],[nx+1,1],[nx-1,1],[1-nx,1],[-nx-1,1]];
+      for(let i=0;i<passes;i++)plan.touches.push((x,y,z)=>row[at(x,y)]=z,(x,y,z)=>{const w=where(x,y,z);if(!(w>0))return z;
+        const n=at(x,y);let sum=0;for(const [d,q] of near)sum+=q*(row[n+d]??z);return z+(sum/16-z)*w;});
+      return k;},
     paint(f){painters.push(f);return k;},
     prop(id,asset,at,{yaw=0,face,scale=1,axes,tint,on='ground',pad=true,state,...o}={}){
       if(!doodads[asset]){missing.push(`${asset} (${id})`);return k;}

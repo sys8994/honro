@@ -17,7 +17,7 @@
   "knot-ford": {
    "xy": [50.8, 60.6],
    "surfaceId": "ground",
-   "heightRange": [5.35, 6.15]
+   "heightRange": [5.38, 6.18]
   },
   "knot-falls": {
    "xy": [66.8, 39.4],
@@ -32,12 +32,12 @@
   "slab-ford": {
    "xy": [33.2, 68.9],
    "surfaceId": "ground",
-   "heightRange": [4.22, 5.02]
+   "heightRange": [4.47, 5.27]
   },
   "falls-top": {
    "xy": [59.6, 14.6],
    "surfaceId": "ground",
-   "heightRange": [18.39, 19.19]
+   "heightRange": [18.19, 18.99]
   },
   "shelter-seat": {
    "xy": [71, 74],
@@ -82,7 +82,7 @@
   "crown": {
    "xy": [24.6, 25.6],
    "surfaceId": "ground",
-   "heightRange": [21.9, 22.7]
+   "heightRange": [21.88, 22.68]
   },
   "trace-nook": {
    "xy": [91, 70.2],
@@ -97,17 +97,22 @@
   "trace-watch": {
    "xy": [31.4, 107],
    "surfaceId": "ground",
-   "heightRange": [15.4, 16.2]
+   "heightRange": [15.35, 16.15]
   },
   "eyrie": {
    "xy": [85.4, 24.8],
    "surfaceId": "ground",
    "heightRange": [20.1, 20.9]
   },
+  "high-ledge": {
+   "xy": [88.6, 13.4],
+   "surfaceId": "ground",
+   "heightRange": [26, 26.8]
+  },
   "elder": {
    "xy": [87.6, 99.8],
    "surfaceId": "ground",
-   "heightRange": [16.79, 17.59]
+   "heightRange": [16.2, 17]
   },
   "gravel": {
    "xy": [30.4, 93],
@@ -126,7 +131,7 @@
    "site": {
     "xy": [59.5, 36.6],
     "surfaceId": "ground",
-    "heightRange": [7.35, 8.15]
+    "heightRange": [7.34, 8.14]
    }
   },
   "caller": {
@@ -215,7 +220,7 @@
    "site": {
     "xy": [23.5, 57.5],
     "surfaceId": "ground",
-    "heightRange": [9.14, 9.94]
+    "heightRange": [9.12, 9.92]
    }
   },
   "west-ghost": {
@@ -226,7 +231,7 @@
    "site": {
     "xy": [24.6, 49.5],
     "surfaceId": "ground",
-    "heightRange": [11.51, 12.31]
+    "heightRange": [11.53, 12.33]
    }
   },
   "refuge-stag": {
@@ -237,7 +242,7 @@
    "site": {
     "xy": [72, 70],
     "surfaceId": "ground",
-    "heightRange": [7.25, 8.05]
+    "heightRange": [7.24, 8.04]
    }
   },
   "refuge-stag-b": {
@@ -259,7 +264,7 @@
    "site": {
     "xy": [70.5, 43],
     "surfaceId": "ground",
-    "heightRange": [12.58, 13.38]
+    "heightRange": [12.57, 13.37]
    }
   },
   "ledge-crow-b": {
@@ -290,9 +295,9 @@
    "role": "E3",
    "look": [56, 34],
    "site": {
-    "xy": [60, 19.5],
+    "xy": [61.4, 17.6],
     "surfaceId": "ground",
-    "heightRange": [18.57, 19.37]
+    "heightRange": [18.5, 19.3]
    }
   },
   "top-warden": {
@@ -314,7 +319,7 @@
    "site": {
     "xy": [56.6, 15.6],
     "surfaceId": "ground",
-    "heightRange": [18.31, 19.11]
+    "heightRange": [17.71, 18.51]
    }
   },
   "top-ghost": {
@@ -387,7 +392,7 @@
    "site": {
     "xy": [48, 61.2],
     "surfaceId": "ground",
-    "heightRange": [5.3, 6.1]
+    "heightRange": [5.28, 6.08]
    }
   },
   "cut-falls/0": {

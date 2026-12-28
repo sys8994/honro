@@ -109,7 +109,7 @@
   "west": {
    "xy": [26, 79.6],
    "surfaceId": "ground",
-   "heightRange": [3.8, 4.6]
+   "heightRange": [3.42, 4.22]
   },
   "far": {
    "xy": [74, 14.4],
@@ -124,7 +124,7 @@
   "far-road": {
    "xy": [96, 13.4],
    "surfaceId": "ground",
-   "heightRange": [2.44, 3.24]
+   "heightRange": [2.42, 3.22]
   },
   "bridge": {
    "xy": [38.6, 66.4],
@@ -144,7 +144,7 @@
   "tavern": {
    "xy": [107.6, 78],
    "surfaceId": "ground",
-   "heightRange": [3.06, 3.86]
+   "heightRange": [3.4, 4.2]
   },
   "exit": {
    "xy": [11.6, 93],
@@ -164,8 +164,8 @@
   },
   "trace-hole": {
    "xy": [118.7, 59.4],
-   "surfaceId": "ice-field/solid/5",
-   "heightRange": [-0.33, 0.47]
+   "surfaceId": "ice-field/solid/14",
+   "heightRange": [-0.34, 0.46]
   },
   "trace-ledge": {
    "xy": [131.4, 10.4],
@@ -180,7 +180,7 @@
   "trace-table": {
    "xy": [107.4, 81.6],
    "surfaceId": "ground",
-   "heightRange": [3.39, 4.19]
+   "heightRange": [3.4, 4.2]
   },
   "trace-spoons": {
    "xy": [68.8, 71.4],
@@ -266,7 +266,7 @@
    "site": {
     "xy": [63, 84.4],
     "surfaceId": "ground",
-    "heightRange": [3.19, 3.99]
+    "heightRange": [3.2, 4]
    }
   },
   "townswoman-2": {
@@ -293,7 +293,7 @@
    "site": {
     "xy": [59.4, 84.6],
     "surfaceId": "ground",
-    "heightRange": [3.16, 3.96]
+    "heightRange": [3.17, 3.97]
    }
   },
   "quay-drowned": {
@@ -370,7 +370,7 @@
    "site": {
     "xy": [96, 88.4],
     "surfaceId": "ground",
-    "heightRange": [3.24, 4.04]
+    "heightRange": [3.2, 4]
    }
   },
   "bar-drowned": {
@@ -392,7 +392,7 @@
    "site": {
     "xy": [33, 80],
     "surfaceId": "ground",
-    "heightRange": [3.71, 4.51]
+    "heightRange": [3.73, 4.53]
    }
   },
   "west-archer": {
@@ -403,7 +403,7 @@
    "site": {
     "xy": [25, 82],
     "surfaceId": "ground",
-    "heightRange": [3.79, 4.59]
+    "heightRange": [3.5, 4.3]
    }
   },
   "west-human": {
@@ -456,7 +456,7 @@
    "site": {
     "xy": [101, 81.6],
     "surfaceId": "ground",
-    "heightRange": [3.21, 4.01]
+    "heightRange": [3.2, 4]
    }
   },
   "one/4": {
@@ -506,7 +506,7 @@
    "site": {
     "xy": [104, 85],
     "surfaceId": "ground",
-    "heightRange": [3.4, 4.2]
+    "heightRange": [3.35, 4.15]
    }
   },
   "two/4": {

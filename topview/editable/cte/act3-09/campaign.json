@@ -181,7 +181,7 @@
   "trace-table-b": {
    "xy": [93.2, 77],
    "surfaceId": "ground",
-   "heightRange": [4.67, 5.47]
+   "heightRange": [5.53, 6.33]
   },
   "trace-stele": {
    "xy": [13.8, 33.6],
@@ -202,6 +202,11 @@
    "xy": [62, 41.4],
    "surfaceId": "water-gate/solid/0",
    "heightRange": [7.81, 8.61]
+  },
+  "trace-lookout": {
+   "xy": [121.4, 19.4],
+   "surfaceId": "ground",
+   "heightRange": [16.8, 17.6]
   }
  },
  "placements": {
@@ -315,7 +320,7 @@
    "site": {
     "xy": [73.4, 87.6],
     "surfaceId": "ground",
-    "heightRange": [4.52, 5.32]
+    "heightRange": [4.56, 5.36]
    }
   },
   "rear-guard": {
@@ -379,7 +384,7 @@
    "site": {
     "xy": [88, 86],
     "surfaceId": "ground",
-    "heightRange": [4.62, 5.42]
+    "heightRange": [4.61, 5.41]
    }
   }
  },

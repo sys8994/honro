@@ -42,7 +42,7 @@ export function tallyOne(){const m=new Model(),q=rng(2240),y=small(m,q,0,0,.20,4
 // Sitting figures as high as a forearm. `done` 1: worn smooth by hands; lower: the
 // chisel stopped earlier, and more of the block is still there.
 const S=4;
-function figure(m,seed,at,h,{done=1,yaw=0,moss=.12,dark=1,lean=0,headless=false,tris=620}={}){
+export function figure(m,seed,at,h,{done=1,yaw=0,moss=.12,dark=1,lean=0,headless=false,tris=620}={}){
   const q=rng(seed),k=S*h,L=(pts,b=.05)=>({pts:curve(pts,.03).map(p=>p.map(v=>v*S)),tiles:1,k:b*S}),both=(f,b)=>[1,-1].map(s=>L(f(s),b)),thick=1+.22*(1-done);
   const strands=[L([[0,.10,-.02,.17],[0,.30,-.02,.165*thick],[0,.48,-.02,.150*thick],[0,.60,-.01,.085*thick]],.06),L([[-.36,.085,.10,.085],[-.20,.10,.20,.10],[0,.095,.23,.095],[.20,.10,.20,.10],[.36,.085,.10,.085]],.05),L([[-.21,.10,-.02,.13],[.21,.10,-.02,.13]],.07),L([[-.185,.515,-.02,.078*thick],[0,.56,-.02,.085],[.185,.515,-.02,.078*thick]],.05),
     ...both(s=>[[s*.215,.50,-.01,.070*thick],[s*.265,.35,.03,.062*thick],[s*.17,.225,.15,.052*thick],[0,.195,.205,.046]],.03)];

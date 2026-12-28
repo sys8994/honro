@@ -12,7 +12,7 @@ const [deps,...rest]=process.argv.slice(2),want=rest.filter(a=>!a.startsWith('--
 const root=fileURLToPath(new URL('../../../../',import.meta.url)),out=root+'topview/assets/rebirth/act2/places/',raw=root+'_local/genesis/places/';
 mkdirSync(raw,{recursive:true});mkdirSync(out,{recursive:true});
 if(!rest.includes('--catalog')||want.length){
-  const props={};for(const file of ['forest','works','village','summit','garden','passage','after','quiet','castle','craft','under','weir','river','strand','pagoda','landscape','dwell','act4-01','houses','streets','act4-05','act4-06','act3-01','act3-02','act3-08','act3-10','act3-03','act2-07','act3-05'])Object.assign(props,(await import('./'+file+'.mjs').catch(e=>{if(e.code!=='ERR_MODULE_NOT_FOUND')throw e;return {default:{}};})).default);
+  const props={};for(const file of ['forest','works','village','summit','garden','passage','after','quiet','castle','craft','under','weir','river','strand','pagoda','landscape','dwell','act4-01','houses','streets','act4-05','act4-06','act3-01','act3-02','act3-08','act3-10','act3-03','act2-07','act2-06','act2-03','act3-05'])Object.assign(props,(await import('./'+file+'.mjs').catch(e=>{if(e.code!=='ERR_MODULE_NOT_FOUND')throw e;return {default:{}};})).default);
   for(const [name,prop] of Object.entries(props)){
     if(want.length&&!want.includes(name))continue;
     const t=Date.now(),parts=prop.make(),{ratios,errors,first,keep,...how}=prop.bake??{};
