@@ -1050,14 +1050,31 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         focus:{point:new THREE.Vector3(base.x,base.z,base.y),floor:foot.z+.12,yaw:facing},
         fov:rearArtilleryFov(pitch),elevation:foot.z};
     }
+    // In realtime the hero runs backward along slopes and walls for minutes, and earth
+    // cut open there shows an empty hollow. The eye rises over a slope behind the hero and
+    // comes in before a wall instead, and only what grows or stands there gives way.
+    clearArm(e,base,eye){
+      const top=t=>land.height(base.x+(eye.x-base.x)*t,base.y+(eye.y-base.y)*t)+t;
+      const crest=t=>Math.max(top(t),top(t*.75),top(t*.5));
+      let share=1;
+      while(share>.36&&crest(share)-base.z-(eye.z-base.z)*share>1.5)share-=.04;
+      const hit=e.sweepTerrain(base,eye,.26,face=>structuralTerrain(face)&&!earthen(face));
+      if(hit)share=Math.min(share,Math.max(.3,hit.t-.04));
+      const lift=clamp(crest(share)-base.z-(eye.z-base.z)*share,0,1.5+(1-share)*.8),now=performance.now();
+      const last=this.armShown,fresh=!last||now-last.at>300,ease=fresh?1:-Math.expm1((last.at-now)/(share<last.share?45:220));
+      const shown=this.armShown={at:now,share:fresh?share:last.share+(share-last.share)*ease,lift:fresh?lift:last.lift+(lift-last.lift)*-Math.expm1((last.at-now)/70)};
+      for(const k of ['x','y','z'])eye[k]=base[k]+(eye[k]-base[k])*shown.share;
+      eye.z+=shown.lift;
+    }
     directActorPose(e,foot,yaw,pitch,phase,shoulder){
       const rear=phase==='move',base={...foot,z:foot.z+1.35};
       const zoom=this.directZoom??1,back=(rear?4.5:3)*zoom,side=rear?0:shoulder==='left'?-.5:.5;
       const eye=cameraEye(base,yaw,Math.cos(pitch)*back,side,Math.sin(pitch)*back);
+      const clear=e.realtime&&land;if(clear)this.clearArm(e,base,eye);
       const position=new THREE.Vector3(eye.x,eye.z,eye.y);
       return {position,kind:'rear',view:rear?'move':'aim',look:artilleryLook(position,foot,yaw,pitch,7.5),
         cutaway:!!e.sweepTerrain(base,eye,.26),fov:50,elevation:foot.z,
-        focus:{point:new THREE.Vector3(base.x,base.z,base.y),floor:foot.z+.12,yaw}};
+        focus:{point:new THREE.Vector3(base.x,base.z,base.y),floor:foot.z+.12,yaw,...clear&&{tactical:true,width:1}}};
     }
     // The guide's start does not ride the charge (2026-12-19). A swinging
     // bell, rising gourd or coiling blade moved the hand-tool socket every

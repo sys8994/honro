@@ -12,9 +12,9 @@ const PATIENCE=[3.2,4.6];    // s: a draw held longer than this gives the time b
 const SPEED={walk:4.7,draw:3.75,run:7.6,chase:5.9}; // metres per real second
 const DEBT=3.2;              // s of heavier steps after a 집중 shot, for the turn it cost
 // A hunt in the open: how much faster than on a turn's walk each kind comes on. Beasts
-// catch a hero who only backs away; a run just keeps ahead of them.
-const HASTE={hound:1.5,boar:1.45,stag:1.5,crow:1.5,bat:1.6,human:1.35,ghost:1.35,shade:1.45,lantern:1.3,dokkaebibul:1.5,
-  geuseundae:1.35,mourner:1.25,drowned:1.25,mudCrab:1.35,muyeo:1.2,sealGuard:1.35,sealArcher:1.25,minecart:1.6,waterwheel:1.3};
+// and men with shields catch a hero who backs away drawing; a run just keeps ahead of them.
+const HASTE={hound:1.55,boar:1.5,stag:1.55,crow:1.5,bat:1.6,human:1.65,ghost:1.6,shade:1.65,lantern:1.45,dokkaebibul:1.6,
+  geuseundae:1.55,mourner:1.45,drowned:1.45,mudCrab:1.55,muyeo:1.4,sealGuard:1.7,sealArcher:1.45,minecart:1.6,waterwheel:1.3};
 const STEPS=2.4;              // m a target may have moved since the shot was worked out
 const GATHER=1.1;              // s an enemy stays put after a blow even when left behind
 const GROUND=1.123;           // what the motor loses between the order and the ground
@@ -130,7 +130,7 @@ export class Field extends Realtime {
     const flight=clamp(Math.hypot(to.x-at.x,to.y-at.y)/20,.15,1.3)*(.45+this.random()*.7);
     return -Math.atan2(to.y+v.y*flight-at.y,to.x+v.x*flight-at.x)*180/Math.PI;
   }
-  haste(u){return HASTE[u.monsterKind]??1.15;}
+  haste(u){return HASTE[u.monsterKind]??1.35;}
   rearm(u,a,c){super.rearm(u,a,c);u.moveLeft*=this.haste(u);}
   chase(u,c){
     if(!(c.rest>0)){c.held=null;return;}
