@@ -70,6 +70,7 @@ export function tasks(s){
 export function objective(s,t){
   const {quest:q,progress:i}=s,f=q.flags;
   if(!t)return '고개 너머의 새벽';
+  if(t.trail!=null)return t.label;
   if(t.watch!=null)return '길잡이 등 쏘기';
   if(i===10||!q.started)return t.label;
   if(i===4&&(!s.team[0].hp||!s.team[1].hp))return '불가에서 일행 회복하기';

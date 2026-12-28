@@ -7,9 +7,10 @@ import {skillCopy} from '../armory-copy.mjs';
 
 // Editing is transactional. Even switching between travellers edits the same
 // draft, leaving health, the current shot and the real save untouched.
-export function workshop(game){
+export function workshop(game,starting=false){
   const draft=game.draft();
   const select=()=>draft.team[draft.active];
+  let practice=false;
   let picked=select().loadout[select().slot];
   function render(){
     const i=draft.active,h=select(),sk=C.SKILLS[picked],n=h.ranks[picked],slot=h.loadout.indexOf(picked);
@@ -45,11 +46,12 @@ export function workshop(game){
       <p>${copy?.[1]??sk.desc}</p>
       <dl>${rows.slice(0,5).map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
       ${panel}</article></div>
-      <footer><span>앞장설 동행　<strong>${heroes[i].name}</strong></span>${button('apply','설정 적용','primary')}</footer>
+      <footer>${starting?`<button data-kit="range" aria-pressed="${practice}">출발지　${practice?'버들 활터':'고갯주막'} ⇄</button>`:''}<span>앞장설 동행　<strong>${heroes[i].name}</strong></span>${button('apply','설정 적용','primary')}</footer>
     </div>`;
   }
   function edit(key){
     const [op,val]=key.split('-'),h=select(),i=draft.active;
+    if(op==='range')practice=!practice;
     if(op==='hero'){draft.active=+val;picked=select().loadout[select().slot];}
     if(op==='level')h.levelOverride=+val;
     if(op==='pick')picked=val;
@@ -63,5 +65,5 @@ export function workshop(game){
     }
     if(op==='pick'&&h.loadout.includes(val))h.slot=h.loadout.indexOf(val);
   }
-  return {render,edit,draft};
+  return {render,edit,draft,get practice(){return practice;}};
 }

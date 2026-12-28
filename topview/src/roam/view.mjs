@@ -1,3 +1,4 @@
+import {roadsides} from './trails.mjs';
 import {directActorPose,focusActorPose,steadyLaunch,sightAnchor,spatialEffect} from '../direct-field.mjs';
 import {artilleryCameraPitch} from '../tactical-camera.mjs';
 import {CameraImpacts} from '../world3d-camera-impact.mjs';
@@ -134,15 +135,21 @@ function art(scene,kit,cast){
     if(s.progress===7&&q.started&&dist(p,sites[7])<55){
       const b=emptyBier(s);exhibit('empty','village_bier',b,b.yaw);
     }
+    for(const t of roadsides){
+      if(dist(t,p)>88)continue;
+      if(s.trails.done.includes(t.index))exhibit('trail'+t.index,'campfire',t);
+      else if(dist(t,p)<52)exhibit('trailStart'+t.index,'offering_altar',t,0,.86);
+      for(const l of t.lamps)if(s.trails.lit.includes(l.index))exhibit('lit'+l.index,'pass_lamp',l);
+    }
     for(const t of g.targets){
-      if(dist(t,p)>54)continue;
+      if(dist(t,p)>(t.trail!=null?86:54))continue;
       if(t.asset&&t.key!=='light'&&t.watch==null){
         const obj=exhibit(t.asset+t.index,t.asset,t,0,
           t.asset==='jangseung_v1'?2.7:t.asset==='binding_wood'?1.7:1);
         if(t.key==='escort'||t.key==='lift')cast.haul(obj,t,time);
       }
       if(t.key==='shot'&&t.watch==null){
-        const knot=exhibit('knot'+t.index,'soul_knot_wine',t,time*.3,.85);
+        const knot=exhibit((t.trail!=null?'signal':'knot')+t.index,'soul_knot_wine',t,time*.3,.85);
         knot.position.y+=t.h*.46;
       }
     }

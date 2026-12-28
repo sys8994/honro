@@ -1,13 +1,14 @@
 import {THREE as T} from '../../characters/world-api.mjs';
 import {species,heroes,sites,bearing,dist,level,threshold,clamp} from './atlas.mjs';
 import {finds,objective} from './events.mjs';
-import {height,road,inside,waterLevel,rites} from './land.mjs';
+import {roadsides} from './trails.mjs';
+import {radius,height,road,inside,waterLevel,rites} from './land.mjs';
 import {chapters,secrets} from './tale.mjs';
 import {relics} from './game.mjs';
 
 import {spells,passives} from './combat.mjs';
 import {C} from './field.mjs';
-import {hudLayout,hudStatus,aimInstruments,windDial} from '../desktop-hud.mjs';
+import {applyHudScale,hudLayout,hudStatus,aimInstruments,windDial} from '../desktop-hud.mjs';
 export const $=id=>document.getElementById(id);
 export const button=(op,text,cls='',disabled=false)=>`<button data-op="${op}" class="${cls}" ${disabled?'disabled':''}>${text}</button>`;
 export const portrait=i=>new URL('../../../shared/assets/portraits/approved-v1/'+['seoro','damheo','hwigyeom','sodan'][i]+'.webp',import.meta.url).href;
@@ -32,27 +33,54 @@ const app={ui1:ui,modal:$('panel'),profile:{settings:{desktopHud:1,touchHud:1}},
     },canEscapeAim:()=>!!document.pointerLockElement,canResumeLock:()=>false,
     leftPress:()=>app.overview?null:app.locked?'charge':'lock'},
   nextHero:()=>app.count>1,canInput:()=>app.engine.canAct(),spaceJumps:()=>true,
-  chargeInputValid:()=>true,chargeReady:()=>true,hudSkillPower:()=>app.power};
+  chargeInputValid:()=>true,chargeReady:()=>true,hudSkillPower:(_u,id)=>app.charging&&app.selected===id?app.power:0};
 export function layout(){
   const desktop=matchMedia('(any-pointer:fine)').matches||!('ontouchstart' in window);
   hudLayout(app,ui,desktop);
 }
 layout();
 window.addEventListener('resize',layout);
+export function setHud(controls){
+  Object.assign(app.profile.settings,{desktopHud:1,touchHud:1},controls);
+  applyHudScale(app);
+}
 function meter(id,value,max,label){
   $(id+'-fill').style.width=clamp(value/max)*100+'%';
-  $(id+'-text').textContent=label??(Math.floor(value)+' / '+Math.floor(max));
+  $(id+'-text').textContent=label??(Math.round(Math.max(0,value))+' / '+Math.round(max));
 }
 function deck(g,camera){
   const {s,fight:f}=g,{b,e,u,skill}=f;
   Object.assign(app,{engine:e,charging:s.aim,selected:skill.id,count:g.count,locked:g.locked,tvFirstPerson:g.firstPerson,
     overview:!!g.overview,power:f.power,fieldAction:f.flightAction()});
-  const chips=s.team.slice(0,g.count).map((h,i)=>`<button data-op="hero${i}" class="player-chip" aria-pressed="${s.active===i}" ${h.hp<=0?'disabled':''} style="--ui-party-hp:${100*h.hp/h.max}%"><img class="portrait" alt="" src="${portrait(i)}"><span><strong>${heroes[i].name}</strong></span></button>`);
+  const chips=s.team.slice(0,g.count).map((h,i)=>`<button data-op="hero${i}" class="player-chip ${s.active===i?'active':''} ${h.hp<=0?'acted':''}" aria-pressed="${s.active===i}" ${h.hp<=0?'disabled':''} style="--ui-party-hp:${100*h.hp/h.max}%"><img class="portrait" alt="" src="${portrait(i)}"><span><strong>${heroes[i].name}</strong></span></button>`);
   html('hero-switches',chips.join(''));
-  html('combat-skills',u.loadout.map((id,i)=>{
-    const k=C.SKILLS[id],cool=e.cooldownLeft(u,id),dim=cool>0||!e.canAfford(k,u,0);
-    return `<button data-op="slot${i}" data-id="${id}" title="${k.name} · ${k.desc}" aria-pressed="${id===skill.id}" data-limited="${cool?'cooldown':dim?'focus':''}" class="skill-button ${id===skill.id?'selected':''} ${dim?'unaffordable':''}">${icon(id)}<span class="skill-name">${k.name}</span><span class="key">${i+1}</span><span class="mana-cost">${cool?'⌛ '+cool:Number(e.manaCost(k,u,0).toFixed(1))||''}</span></button>`;
-  }).join(''));
+  // Same eligibility, presented power, cost and restriction as
+  // shared/runtime/main.js updateSkillButtons. Keep focused buttons alive.
+  const slots=$('combat-skills');
+  u.loadout.forEach((id,i)=>{
+    const k=C.SKILLS[id],cool=e.cooldownLeft(u,id),selected=id===skill.id;
+    const power=selected&&s.aim?(f.presented?.power??0):0;
+    const poor=!e.canAfford(k,u,power),allowed=e.canAct()&&e.selectableSkill(u,k);
+    const cost=Math.round(e.manaCost(k,u,power)*10)/10;
+    const reason=!allowed?e.monsterSkillReason?.(k,u)||(u.meleeFollow==='ready'?'파진연격 · 검술만 가능':''):
+      cool?'재사용 대기 '+cool+'회':poor?'기력 부족':'';
+    let el=slots.children[i];
+    if(!el){el=document.createElement('button');slots.append(el);}
+    const key=[id,selected,allowed,poor,cool,cost,reason].join('/');
+    if(el._state===key)return;
+    if(el.dataset.id!==id){
+      el.innerHTML='<span class="key"></span><span class="mana-cost"></span>'+icon(id)+'<span class="skill-name"></span>';
+      el.lastElementChild.textContent=k.name;
+    }
+    el._state=key;el.className='skill-button'+(selected?' selected':'')+(cool||poor?' unaffordable':'');
+    const tooltip=[k.name,cost?'기력 '+cost:'',reason].filter(Boolean).join(' · ');
+    Object.assign(el.dataset,{id,skill:id,skillKey:id,op:'slot'+i,action:'combat-skill',reason,tooltip,
+      limited:!allowed?'blocked':cool?'cooldown':poor?'focus':''});
+    el.style.setProperty('--skill',k.color);el.disabled=!allowed;el.title=tooltip;
+    el.setAttribute('aria-pressed',selected);el.setAttribute('aria-label',k.name);
+    el.firstElementChild.textContent=allowed?i+1:'';
+    el.children[1].textContent=cool?cool+'회':cost||'';
+  });
   meter('hp',u.hp,u.maxHp);meter('mp',u.focus,u.maxFocus);
   $('move-label').textContent=s.aim?'충전':'이동';
   if(s.aim)meter('move',s.charge,1,Math.round(s.charge*100)+'%');
@@ -78,6 +106,7 @@ function deck(g,camera){
   hudStatus(app,ui,u,{on:true});
 }
 let mini;
+const mapScale=860/(radius*2);
 function minimap(g){
   const canvas=$('minimap'),ctx=canvas.getContext('2d'),p=g.s.p;
   if(!mini){
@@ -85,13 +114,14 @@ function minimap(g){
     reliefPrint(mini.getContext('2d'));
   }
   ctx.fillStyle='#1d2622';ctx.fillRect(0,0,340,230);
-  ctx.drawImage(mini,(p.x+215)*2-85,(p.z+225)*2-57.5,170,115,0,0,340,230);
+  ctx.drawImage(mini,(p.x+radius-42.5)*mapScale,(p.z+radius-28.75)*mapScale,85*mapScale,57.5*mapScale,0,0,340,230);
   ctx.save();ctx.translate(170,115);
   const pin=(q,color,r)=>{
     ctx.beginPath();ctx.arc(4*(q.x-p.x),4*(q.z-p.z),r,0,Math.PI*2);
     ctx.fillStyle=color;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#17150f';ctx.stroke();
   };
   for(const site of sites)pin(site,'#efe9cc',4);
+  for(const t of roadsides)if(dist(t,p)<52)pin(t,g.s.trails.done.includes(t.index)?'#7fd0bc':'#f3ad62',6);
   for(const n of g.near)if(!n.dead)pin(n,'#e4694b',4);
   for(const t of g.targets)pin(t,'#ffd26b',8);
   ctx.rotate(p.yaw);
@@ -103,9 +133,9 @@ function minimap(g){
 const proj=new T.Vector3();
 export function hud(g,camera,time,hints,numbers){
   const s=g.s,p=s.p,h=heroes[s.active],t=g.goal;
-  $('location').textContent=g.site.name;
+  $('location').textContent=g.district?.name??g.site.name;
   $('goal').textContent=objective(s,t);
-  $('wayside').textContent=g.local&&g.local!==t?'등불 · '+(g.local.watch!=null?'길잡이 등 쏘기':g.local.label):'';
+  $('wayside').textContent=g.local&&g.local!==t?(g.local.watch!=null?'등불 · 길잡이 등 쏘기':(s.trails.pin!=null?'본편 · ':'길가 · ')+g.local.label):'';
   $('bearing').hidden=!t;
   if(t){
     $('distance').textContent=Math.round(dist(p,t))+' m';
@@ -119,19 +149,23 @@ export function hud(g,camera,time,hints,numbers){
   $('hint').textContent=s.aim?'':g.overview?'끌기 · 이동　Ctrl + 끌기 · 회전　휠 · 거리　V · 현장':
     ui.desktop&&!g.locked?'화면 클릭 · 마우스 고정':hints&&s.time<22?'WASD 이동　·　우클릭 1인칭　·　1–4 기술　·　J 여정첩':'';
   let count=0;
-  const root=$('marks');
+  const root=$('marks'),labels=[];
   function mark(pos,lift,kind,content=''){
     proj.set(pos.x,pos.y+lift,pos.z).project(camera);
     if(proj.z>1||proj.z<0||Math.abs(proj.x)>1||Math.abs(proj.y)>1)return;
+    if(kind==='beast'){
+      if(labels.some(a=>Math.abs(proj.x-a.x)*innerWidth<183&&Math.abs(proj.y-a.y)*innerHeight<71))return;
+      labels.push({x:proj.x,y:proj.y});
+    }
     let node=root.children[count++];
     if(!node){node=document.createElement('div');root.append(node);}
     node.className='mark '+kind;
     if(node._content!==content){node.innerHTML=content;node._content=content;}
     node.style.left=(proj.x+1)*50+'%';node.style.top=(1-proj.y)*50+'%';
   }
-  for(const u of g.near)if(!u.dead&&dist(p,u)<22&&(u.alarm>0||s.aim||u.intent))
-    mark(u,u.h+.3,'beast',(u.intent?(u.intent.mode==='slam'?'도약':u.intent.mode==='rush'?'돌진':u.intent.mode==='bolt'?'혼탄':'！'):u.hp<u.max?species[u.kind].name:'')+bar(u.hp,u.max));
-  for(const target of g.targets)if(dist(target,p)<50)
+  for(const u of [...g.near].sort((a,b)=>dist(p,a)-dist(p,b)))if(!u.dead&&dist(p,u)<(s.aim?80:22)&&(u.alarm>0||s.aim||u.intent))
+    mark(u,u.h+.3,'beast',(u.intent?(u.intent.mode==='slam'?'도약':u.intent.mode==='rush'?'돌진':u.intent.mode==='bolt'?'혼탄':'！'):u.hp<u.max||s.aim?species[u.kind].name+' · '+u.rank:'')+bar(u.hp,u.max));
+  for(const target of g.targets)if(dist(target,p)<(target.trail!=null?82:50))
     mark(target,target.h?target.h+.24:2.25+.08*Math.sin(time*2),'target '+target.key);
   for(let i=0;i<finds.length;i++)if(!s.found.includes(i)&&dist(p,finds[i])<10)mark(finds[i],1.4,'find','✧');
   for(const n of numbers)if(time-n.start<1)mark(n.pos,1.7+time-n.start,'number',n.value);
@@ -145,7 +179,7 @@ function reliefPrint(ctx){
   const size=ctx.canvas.width;
   relief=ctx.createImageData(size,size);
   for(let j=0;j<size;j++)for(let i=0;i<size;i++){
-    const x=i/2-215,z=j/2-225,h=height(x,z),t=(j*size+i)*4;
+    const x=i/mapScale-radius,z=j/mapScale-radius,h=height(x,z),t=(j*size+i)*4;
     const shade=clamp((height(x+1,z+1)-h)*.18,-.35,.35);
     const grain=Math.sin(i*134.34+j*81.57)*Math.sin(i*.49+j)*.048;
     const wet=h<=waterLevel;
@@ -160,8 +194,8 @@ function reliefPrint(ctx){
 export function map(g,onPick){
   const s=g.s,canvas=$('chart'),ctx=canvas.getContext('2d');
   reliefPrint(ctx);
-  const position=p=>[(p.x+215)*2,(p.z+225)*2];
-  ctx.textAlign='center';ctx.font='700 23px "Honro Serif", serif';ctx.lineWidth=5;
+  const position=p=>[(p.x+radius)*mapScale,(p.z+radius)*mapScale];
+  ctx.textAlign='center';ctx.font='700 17px "Honro Serif", serif';ctx.lineWidth=5;
   function text(word,x,y,color='#ffe8bd'){
     ctx.strokeStyle='#20251f';ctx.strokeText(word,x,y);ctx.fillStyle=color;ctx.fillText(word,x,y);
   }
@@ -170,15 +204,27 @@ export function map(g,onPick){
     const visited=s.visited.includes(site.id);
     const left=x<140?28:x>740?-40:0;
     text(visited?'◆':'◇',x,y+8,visited?'#ffd285':'#dbd8c1');
-    text(site.name,x+left,y-21,visited?'#ffebc6':'#cec9b9');
+    text(site.name,x+left,y-13,visited?'#ffebc6':'#cec9b9');
+  }
+  for(const t of roadsides){
+    const [x,y]=position(t);
+    text(s.trails.done.includes(t.index)?'●':'○',x,y+5,s.trails.pin===t.index?'#ffe98f':'#92e6db');
   }
   for(const a of rites)text('✦',...position(a),'#ffe098');
   for(const n of s.found)text('✧',...position(finds[n]));
   for(const t of g.targets)text('◎',...position(t),'#ff8460');
   ctx.save();ctx.translate(...position(s.p));ctx.rotate(s.p.yaw);text('▲',0,8,'#a2ffff');ctx.restore();
-  canvas.onclick=e=>{
+  const under=e=>{
     const r=canvas.getBoundingClientRect();
-    const p={x:(e.clientX-r.left)*430/r.width-215,z:(e.clientY-r.top)*430/r.height-225};
+    return {x:(e.clientX-r.left)*2*radius/r.width-radius,z:(e.clientY-r.top)*2*radius/r.height-radius};
+  };
+  canvas.onmousemove=e=>{
+    const p=under(e);
+    canvas.title=roadsides.find(t=>dist(t,p)<19)?.name||'';
+  };
+  canvas.onclick=e=>{
+    const p=under(e),trail=roadsides.find(t=>dist(t,p)<19);
+    if(trail)return onPick(10+trail.index);
     const site=sites.find(a=>dist(p,a)<20&&s.visited.includes(a.id));
     if(site)onPick(site.id);
   };
@@ -200,11 +246,12 @@ export function folio(g){
   const journal=chapters.slice(0,s.progress).reverse().map(c=>`<div class="record"><h3>${c.name}</h3><p>${c.journal}</p></div>`).join('');
   return `${button('setup','자유 설정　F2','primary')}<div class="split"><div><h3>경지 ${n}　<small>${s.xp} ${n<12?'/ '+threshold(n):''}</small></h3>
    <p>수련점 ${s.points} · 수련 한 번에 기술이 한 단계 성장합니다. 1번에는 기본기를 둡니다.</p>${people}${items}</div>
-   <div><h3>${s.ended?'동쪽 고개':objective(s,g.goal)}</h3><p>${stats(s)}</p>${thread}${journal}
+   <div><h3>${s.ended?'동쪽 고개':objective(s,g.goal)}</h3><p>${stats(s)}</p>${thread}<details class="record"><summary>길에서 만난 일　${s.trails.done.length} / ${roadsides.length}</summary>
+   ${roadsides.filter(t=>s.trails.seen.includes(t.index)).map(t=>`<h3>${t.name}</h3><p>${s.trails.done.includes(t.index)?t.reply:t.request}</p>`).join('')}</details>${journal}
    ${s.found.map(n=>button('recall'+n,secrets[n].name)).join('')}</div></div>`;
 }
 export const guideText=`<div class="record"><h3>현장형</h3><p>화면을 클릭해 마우스를 고정합니다. 마우스로 둘러보고 우클릭으로 어깨너머와 1인칭을 전환합니다. Esc로 잠금을 풀고 다시 누르면 메뉴를 엽니다.</p>
 <p>WASD 또는 방향키 이동 · Shift 달리기 · Space 도약 · V 조망 · 휠 거리 조절</p></div>
-<div class="record"><h3>포격</h3><p>1–4 기술 선택 · Q 태세 · R 수색 · F 수비 또는 수색 종료<br>멈추면 조준합니다. 왼쪽을 누른 채 마우스로 겨눈 뒤 놓으면 발사합니다. 화살이 날아가는 동안에도 적이 다가옵니다. 파산격과 빙호는 비행 중 좌클릭이나 E로 한 번 더 조작합니다. 붉은 마름모 아래 매듭을 직접 맞혀 끊으세요.</p></div>
-<div class="record"><h3>동행과 기록</h3><p>Tab 동료 교체 · F2 동행별 경지와 기예 자유 설정 · E 상호작용 · G 목표 확인 · M 지도 · J 여정첩과 기술 교체<br>불가에서 일행이 회복합니다. 방문한 불가로는 지도를 통해 돌아갑니다. 이 브라우저에 진행이 자동 저장됩니다.</p></div>
+<div class="record"><h3>포격</h3><p>1–4 기술 선택 · Q 태세 · R 수색 · F 수비 또는 수색 종료<br>멈추거나 왼쪽 버튼을 누르면 조준합니다. 누른 채 걸어도 됩니다. 걸음에 따라 조준점이 조금 흔들립니다. 놓으면 발사합니다. 화살이 날아가는 동안에도 적이 다가옵니다. 파산격과 빙호는 비행 중 좌클릭이나 E로 한 번 더 조작합니다. 붉은 마름모 아래 매듭을 직접 맞혀 끊으세요.</p></div>
+<div class="record"><h3>동행과 기록</h3><p>Tab 동료 교체 · F2 동행별 경지와 기예 자유 설정 · E 상호작용 · G 목표 확인 · M 지도 · J 여정첩과 기술 교체<br>불가에서 일행이 회복합니다. 방문한 불가로는 지도를 통해 돌아갑니다. 지도의 작은 원을 누르면 길가의 일을 안내합니다. 마친 곳은 쉼터가 됩니다. 제목의 자유 설정에서 버들 활터를 출발지로 고를 수 있습니다. 이 브라우저에 진행이 자동 저장됩니다.</p></div>
 <div class="record"><h3>터치</h3><p>왼손으로 걷고, 빈 곳을 끌어 시선을 돌립니다. 포격을 누른 손으로 각도를 바꾸고 놓으세요. 초상을 누르면 동행이 바뀝니다.</p></div>`;

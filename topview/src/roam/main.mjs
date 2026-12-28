@@ -1,3 +1,4 @@
+import {roadsides} from './trails.mjs';
 import {workshop} from './setup.mjs';
 import {warmField} from './field.mjs';
 import {world} from './view.mjs';
@@ -7,7 +8,7 @@ import {clamp,sites,heroes} from './atlas.mjs';
 import {objective} from './events.mjs';
 
 import {soundscape} from './sound.mjs';
-import {$,button,hud,folio,map,guideText,stats} from './hud.mjs';
+import {setHud,$,button,hud,folio,map,guideText,stats} from './hud.mjs';
 
 import {JourneyMusic} from './music.mjs';
 const music=new JourneyMusic();
@@ -45,6 +46,7 @@ function titleScreen(){
 function start(record){
   title=false;screen='';releaseInput();oldLine=null;last=performance.now();
   g=new Journey({storage,emit,record});
+  setHud(g.s.controls);
   if(!record)g.save(true);
   numbers.length=0;audio.prepare(g.fight.party);lock();
   if(!storage)note('브라우저 저장소를 사용할 수 없습니다');
@@ -64,6 +66,10 @@ function sync(){
     $('voice').hidden=!name;
   }
 }
+const ranges=[
+  ['aimTurnScale','조준 감도',25,250],['chargeRateScale','충전 속도',40,160],
+  ['desktopHud','마우스 HUD',80,125],['touchHud','터치 HUD',80,125]
+];
 function panel(name){
   if(screen==='loading')return;
   const s=g.s;
@@ -75,9 +81,16 @@ function panel(name){
   if(name==='pause'){
     heading='잠시 멈춤';
     content=button('close','계속 걷기','primary')+button('setup','자유 설정　F2')+button('map','지도')+button('book','여정첩과 수련')+
-      button('help','조작법')+button('mute',mute?'소리 켜기':'소리 끄기')+button('back','마지막 불가로 돌아가기')+button('exit','저장하고 제목으로');
+      button('help','조작법')+button('controls','현장 설정')+button('mute',mute?'소리 켜기':'소리 끄기')+button('back','마지막 불가로 돌아가기')+button('exit','저장하고 제목으로');
+  }else if(name==='controls'){
+    heading='현장 설정';
+    content=ranges.map(([key,label,lo,hi])=>{
+      const value=Math.round((s.controls?.[key]??1)*100);
+      return `<label class="tune">${label}<input data-tune="${key}" type="range" min="${lo}" max="${hi}" step="5" value="${value}"><output>${value}%</output></label>`;
+    }).join('')+button('shoulder',s.controls?.shoulder==='left'?'왼쪽 어깨':'오른쪽 어깨')+
+      button('defaults','기본값')+button('pause','돌아가기');
   }else if(name==='setup'){
-    if(back!=='setup'&&back!=='restart-kit'){kit=workshop(g);kitBack=back;}
+    if(back!=='setup'&&back!=='restart-kit'){kit=workshop(g,title);kitBack=back;}
     wide=true;heading='동행과 기예';content=kit.render();
   }else if(name==='restart-kit'){
     heading='자유 설정으로 시작';content='<p>이전 여정을 지우고 설정한 동행과 새로 출발할까요?</p>'+button('confirm-kit','새 여정 시작','primary')+button('setup','돌아가기');
@@ -87,14 +100,18 @@ function panel(name){
   }else if(name==='book'){heading='여정첩';wide=true;content=folio(g);}
   else if(name==='map'){
     heading='연목 골짜기';wide=true;
-    const safe=!g.threatened&&!(s.progress===9&&s.quest.started);
+    const safe=!s.trails.delivery&&!g.threatened&&!(s.progress===9&&s.quest.started);
     if(back!=='map')picked=undefined;
+    const side=roadsides[picked-10],done=side&&s.trails.done.includes(side.index);
     content=`<div class="split"><canvas id="chart" width="860" height="860" aria-label="연목 지형도"></canvas>
-    <div><h3>${g.site.name}</h3><p>${objective(s,g.goal)}</p>
-    <p>▲ 내 위치　◎ 목적지　◆ 다녀온 곳　✦ 옛 등불</p>
-    <div class="record"><h3>불가로 이동</h3><p>${safe?'지도나 지명을 눌러 쉴 곳을 고르세요.':'전투 중에는 자리를 옮길 수 없습니다.'}</p>
+    <div><h3>${g.district?.name??g.site.name}</h3><p>${objective(s,g.goal)}</p>
+    <p>▲ 나　◎ 목적지　◆ 불가　✦ 옛 등불<br>○ 길에서 만난 일　● 열린 쉼터　${s.trails.done.length}/${roadsides.length}</p>
+    ${side?`<div class="record"><h3>${side.name}</h3><p>${done?side.reply:side.request}</p>
+      ${done?button('road'+side.index,'쉼터로 이동','primary',!safe):button('pin'+side.index,'이 길 안내','primary')}</div>`:''}
+    ${s.trails.pin!=null?button('unpin','본편 안내로 돌아가기'):''}
+    <div class="record"><h3>불가로 이동</h3><p>${safe?'지도나 지명을 눌러 쉴 곳을 고르세요.':'교전 중이거나 짐을 멘 동안에는 걸어서 이동합니다.'}</p>
     ${s.visited.map(i=>button('pick'+i,sites[i].name,i===picked?'chosen':'',!safe)).join('')}</div>
-    ${picked!=null&&safe?button('go'+picked,sites[picked].name+'에서 쉬기','primary'):''}</div></div>`;
+    ${picked!=null&&picked<10&&safe?button('go'+picked,sites[picked].name+'에서 쉬기','primary'):''}</div></div>`;
   }else if(name==='camp'){
     heading=g.site.name+' 불가';content=`<p>기력과 체력을 모두 회복했다.</p>`+button('book','수련과 장비')+button('map','지도')+button('close','일어서기','primary');
   }else if(name==='loss'){
@@ -126,28 +143,38 @@ function op(action){
   if(!action||screen==='loading')return;
   audio.unlock();music.unlock();
   if(screen||title)audio.play('menu');
-  const index=Number(action.at(-1));
+  const index=Number(action.match(/\d+$/)?.[0]);
   if(action==='close')close();
   else if(action==='apply'||action==='confirm-kit'){
     if(title&&action==='apply'&&readSave(storage))return panel('restart-kit');
     if(title)start();
     const failure=g.configure(kit.draft);
     if(failure)return note(failure);
+    if(kit.practice)g.waypoint(roadsides.find(t=>t.job==='range').index,true);
     audio.prepare(g.fight.party);kit=null;panel('');
   }
   else if(action==='new')readSave(storage)?panel('new'):start();
   else if(action==='restart')start();
   else if(action==='resume')start(readSave(storage));
   else if(action==='exit'){g.save();titleScreen();}
+  else if(action==='shoulder'||action==='defaults'){
+    const c=g.s.controls??={};
+    if(action==='defaults')g.s.controls={};else c.shoulder=c.shoulder==='left'?'right':'left';
+    setHud(g.s.controls);g.save();panel('controls');
+  }
   else if(action==='mute'){mute=!mute;audio.setMuted(mute);music.setMuted(mute);panel('pause');}
   else if(action==='retry'||action==='recover'){g.retry(action==='recover');panel('');}
+  else if(action==='unpin'||action.startsWith('pin')){
+    g.s.trails.pin=action==='unpin'?null:index;g.refresh();g.save();panel('');
+  }
+  else if(action.startsWith('road')){g.waypoint(index);panel('');}
   else if(action.startsWith('pick')){picked=index;panel('map');}
   else if(action.startsWith('go')){g.travel(index);panel('');g.rest(index);}
   else if(action.startsWith('hero'))g.swap(index);
   else if(action.startsWith('train')||action.startsWith('equip')||action.startsWith('change')){
     const scroll=$('panel').firstChild.scrollTop;
     const [,id,slot]=action.split('-');
-    const open=[...document.querySelectorAll('details[open]')].map(el=>el.id);
+    const open=[...document.querySelectorAll('details[id][open]')].map(el=>el.id);
     if(action.startsWith('train'))g.train(index,id);else if(action.startsWith('change')){g.change(index,+slot,id);audio.prepare(g.fight.party);}else g.equip(index);
     panel('book');for(const key of open)$(key).open=true;
     $('panel').firstChild.scrollTop=scroll;
@@ -256,7 +283,15 @@ function editKit(action){
   const focus=action.startsWith('level-')?$('kit-level'):$('panel').querySelector('[data-kit="'+action+'"]');
   focus?.focus({preventScroll:true});
 }
+$('panel').addEventListener('input',e=>{
+  const key=e.target.dataset.tune;
+  if(!key)return;
+  (g.s.controls??={})[key]=+e.target.value/100;
+  e.target.nextElementSibling.value=e.target.value+'%';
+  setHud(g.s.controls);
+});
 $('panel').addEventListener('change',e=>{
+  if(e.target.dataset.tune)g.save();
   if(e.target.id==='kit-level')editKit('level-'+e.target.value);
 });
 $('app').addEventListener('click',e=>{

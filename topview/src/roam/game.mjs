@@ -2,6 +2,8 @@ import {FieldBattle,enemy,spells,initial,passives} from './combat.mjs';
 import {C} from './field.mjs';
 import {localTask,newWatch,visit,homecoming,awaken} from './watch.mjs';
 import {heroes,species,sites,bands,bearing,dist,clamp,level,polar} from './atlas.mjs';
+import {freshTrails,roadsides,tickTrails,trailTasks,work} from './trails.mjs';
+import {settleWildlife} from './packs.mjs';
 import {waterLevel,inside} from './land.mjs';
 import {STEP,clear} from './contact.mjs';
 import {advanceStory,bystanders,finds,fires,interact,newQuest,spot,tasks} from './events.mjs';
@@ -16,6 +18,10 @@ export const relics=[
 ];
 function lines(d){
   const {part,i}=d;
+  if(part==='trail'||part==='reply'){
+    const t=roadsides[i];if(!t)return;
+    return [['',part==='trail'?t.request:t.reply]];
+  }
   if(part==='rite')return visit[i];
   if(part==='homecoming')return homecoming;
   if(part==='find')return secrets[i]?.scene;
@@ -50,6 +56,9 @@ function parseRecord(raw){
        !Array.isArray(s.quest.flags)||!validIndices(s.visited,10)||!s.visited.length||
        !validIndices(s.heard,10)||!validIndices(s.found,10)||!validIndices(s.items,relics.length)||
        s.watch&&(!validIndices(s.watch.seen,3)||!validIndices(s.watch.lit,6))||
+       s.trails&&(!['seen','done','started'].every(k=>validIndices(s.trails[k],roadsides.length))||
+         !validIndices(s.trails.lit,roadsides.length*4)||s.trails.pin!=null&&!roadsides[s.trails.pin]||
+         s.trails.delivery&&(!roadsides[s.trails.delivery.index]?.drop||!Number.isFinite(s.trails.delivery.until)))||
        s.dialogue&&!Array.isArray(lines(s.dialogue)?.[s.dialogue.line])||
        s.rounds&&!s.rounds.every(b=>knownPoint(b)&&knownPoint(b.acc))||
        s.zones&&!s.zones.every(knownPoint)||s.gates&&!s.gates.every(knownPoint))return;
@@ -83,7 +92,10 @@ export class Journey {
   constructor({record,storage,emit=()=>{}}={}){
     const s=this.s=record??fresh();
     s.watch??=newWatch();
-    this.storage=storage;this.emit=emit;const combat=s.combat;
+    this.storage=storage;this.emit=emit;const combat=s.fieldVersion===2?s.combat:null;
+    // A wider grid has a different legacy origin. Keep world-metre positions,
+    // loadouts, resources and quest records, rebuild old projectiles' owners.
+    s.fieldVersion=2;
     for(const key of ['combat','rounds','zones','leap','lantern','gates','special','roll','dodge'])delete s[key];
     s.aim=false;s.charge=0;
     if(record&&!combat){
@@ -92,6 +104,10 @@ export class Journey {
     }
     if(!record){
       bands.forEach((group,i)=>group.forEach(([x,z,k,l],j)=>this.spawn(i+'-'+j,spot(i,x,z),k,l)));
+    }
+    if(!s.trails){
+      s.trails=freshTrails();
+      settleWildlife(this);
     }
     this.refresh();
     this.fight=new FieldBattle(this,combat);
@@ -148,14 +164,16 @@ export class Journey {
     });
     const byRange=(a,b)=>dist(p,a)-dist(p,b);
     const main=tasks(s).sort(byRange),extra=localTask(s).sort(byRange);
-    this.targets=[...main,...extra];
-    this.goal=main[0]??extra[0];
-    this.local=extra[0];
+    const road=trailTasks(s),pin=road.find(q=>q.trail===s.trails.pin);
+    this.targets=[...main,...extra,...road];
+    this.goal=pin??main[0]??extra[0]??road[0];
+    this.local=pin?main[0]:extra[0]??road[0];
+    this.district=roadsides.find(t=>dist(t,p)<36);
     this.site=sites.reduce((a,b)=>dist(a,p)<dist(b,p)?a:b);
   }
   prompt(){
     const s=this.s,p=s.p;
-    for(const t of this.targets)if(!['shot','escort'].includes(t.key)&&
+    for(const t of this.targets)if(!['shot','escort','hunt'].includes(t.key)&&
        (t.key!=='thread'||s.quest.route>=30)&&inRange(p,t,3.25))return t;
     if(this.fight.e.gateCandidate())return {...p,key:'gate',label:'축지진목 건너기'};
     const i=this.site.id;
@@ -168,7 +186,8 @@ export class Journey {
     const t=this.prompt();
     if(t){
       this.cancel();
-      if(t.key==='gate')this.fight.command('gate');
+      if(t.trail!=null)work(this,t);
+      else if(t.key==='gate')this.fight.command('gate');
       else if(t.key==='rite'||t.key==='homecoming')awaken(this,t);
       else interact(this,t);
       this.refresh();
@@ -270,11 +289,16 @@ export class Journey {
     }else this.emit({kind:'camp'});
     this.save();
   }
+  waypoint(i,practice=false){
+    const {s}=this,t=roadsides[i];
+    if(!t||!(s.trails.done.includes(i)||practice&&t.job==='range')||s.trails.delivery||this.threatened||s.progress===9&&s.quest.started)return;
+    this.cancel();this.camp=null;s.p=player({x:t.x,y:t.y,z:t.z},Math.PI/2);
+    s.grace=5;this.refresh();this.fight.reset(true);this.heal();this.save();
+  }
   travel(i){
     const s=this.s;
     if(!s.visited.includes(i))return;
-    this.cancel();this.camp=null;
-
+    this.cancel();this.camp=null;s.trails.delivery=null;
     s.p=player(spot(i,-3,5),.56);s.grace=4;
     this.refresh();this.fight.reset(true);this.save();
   }
@@ -304,13 +328,18 @@ export class Journey {
         // two travellers. Keep the opening between speakers clear.
         let place,score=-Infinity;
         for(let k=0;k<9;k++){
-          const pos=polar(p,(d?p.yaw:0)+(i-1.5)*.95+k*1.75,2.3);
+          // Keep the fire as the centre when the player walks. The northern
+          // opening at the inn is the sight line to the keeper.
+          const pos=d?polar(p,p.yaw+(i-1.5)*.95+k*1.75,2.3):
+            polar(fires[this.site.id],[-1.48,-.99,1.01,1.82][i]+k*1.75,2.9);
           const next=spot(this.site.id,pos.x-this.site.x,pos.z-this.site.z);
-          const space=people.reduce((r,u)=>Math.min(r,dist(next,u)),1.1);
-          const merit=space-Math.abs(next.y-p.y)*.22-(clear(p,next)?0:1);
+          const base=d?p:fires[this.site.id];
+          const space=people.reduce((r,u)=>!d&&u.id==='hero'?r:Math.min(r,dist(next,u)),1.1);
+          const merit=space-Math.abs(next.y-base.y)*.22-(clear(base,next)?0:1);
           if(merit>score){place=next;score=merit;}
           if(score>.88)break;
         }
+        if(!d&&(dist(place,p)<.77||s.aim&&Math.cos(bearing(p,place)-p.yaw)>.88))continue;
         people.push({...place,id:'party'+i,name:heroes[i].name,kind:heroes[i].kind,yaw:bearing(place,p),action:'idle',speed:0});
       }
     }
@@ -337,6 +366,7 @@ export class Journey {
     this.fight.step(input);
     if(p.y<waterLevel-.85)return this.defeat('깊은 물에 휩쓸렸다');
     if(this.paused)return;
+    tickTrails(this);
     this.refresh();
     const id=this.site.id;
     if(dist(this.site,p)<12&&!s.visited.includes(id)){

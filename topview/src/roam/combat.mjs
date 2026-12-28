@@ -1,5 +1,6 @@
 import {artilleryCameraPitch} from '../tactical-camera.mjs';
 import {C,field,scenePoint,xyz} from './field.mjs';
+import {signal} from './trails.mjs';
 import {light} from './watch.mjs';
 import {species,level,dist,bearing,clamp,sites} from './atlas.mjs';
 import {clear,STEP} from './contact.mjs';
@@ -12,7 +13,7 @@ export const passives=classes.map(cls=>Object.values(C.SKILLS).filter(s=>s.cls==
 const BEAT=8,rad=Math.PI/180;
 const profile=kind=>({stag_lord:'stag',possessed:'human'})[kind]??kind;
 const ready=u=>({owner:u.id,state:'ready'});
-const knotId=(s,t)=>'mark-'+(t.watch!=null?'w':s.progress)+'-'+t.index;
+const knotId=(s,t)=>'mark-'+(t.trail!=null?'t':t.watch!=null?'w':s.progress)+'-'+t.index;
 const alive=u=>u&&!u.dead&&u.hp>0;
 export function enemy(id,pos,kind,rank,wave){
   const type=species[kind],hp=type.hp;
@@ -103,7 +104,7 @@ export class FieldBattle {
       C.applyHero(u,progress,first);
       if(first){
         u.hp=Math.round(u.maxHp*h.hp/h.max);u.dead=!u.hp;
-        u.focus=Math.round(u.maxFocus*h.qi/100);
+        u.focus=Math.round(u.maxFocus*h.qi/(h.capacity||100));
       }
       if(s.gear===0)u.attack*=1.15;
       if(s.gear===1)u.armor+=.32;
@@ -353,8 +354,22 @@ export class FieldBattle {
     if(!alive(v)||v.beastAction||v.meleeAction||v.airborne||v.stun>0||v.enthrall)return;
     const type=species[n.kind],d=dist(n,p);
     n.wait-=dt;n.stun-=dt;n.alarm=(n.alarm??0)-dt;
-    if(n.stun>0||s.grace>0||d>30)return;
-    if(d<16&&clear(n,p))n.alarm=7;
+    const lost=n.pack!=null&&dist(n,n.home)>25;
+    if(lost||d>30){
+      n.intent=null;n.alarm=0;
+      if(n.pack!=null&&dist(n,n.home)>1.5){
+        n.yaw=bearing(n,n.home);v.walkSpeed=type.speed*this.world.scale;v.moveLeft=v.maxMove;
+        e.walkVector(v,Math.sin(n.yaw),-Math.cos(n.yaw),dt,undefined,true,true);
+      }
+      return;
+    }
+    if(n.stun>0||s.grace>0)return;
+    if(d<(n.pack==null?16:13)&&clear(n,p)){
+      if(n.pack!=null&&n.alarm<=0)for(const mate of g.near){
+        if(mate.pack===n.pack&&dist(n,mate)<11)mate.alarm=5;
+      }
+      n.alarm=7;
+    }
     if(!n.wave&&n.alarm<=0)return;
     const close=['hound','boar','stag','stag_lord','drowned'].includes(n.kind);
     const canReach=close?e.spatialBeastGap(v,this.u)<(n.kind==='boar'?67:32):d<type.reach+.7;
@@ -377,7 +392,7 @@ export class FieldBattle {
       const time=type.mass>=2?1.2:.85;
       const skill=v.loadout[(n.turn??0)%v.loadout.length];
       const aim=close?null:e.worldShotCandidates(v,C.SKILLS[skill],this.u,1,true)[0];
-      n.intent={skill,angle:aim?.angle??v.angle,power:aim?.power??1,elevation:aim?.elevation,
+      n.intent={skill,mode:close?(type.mass>=2?'slam':'rush'):'bolt',angle:aim?.angle??v.angle,power:aim?.power??1,elevation:aim?.elevation,
         r:type.mass>=2?2.2:1.12,time,left:time,x:p.x,y:p.y,z:p.z};n.action='attack';
       g.fx('warn',n);
     }else if(!canReach&&dist(n,to)>.25){
@@ -446,7 +461,8 @@ export class FieldBattle {
       const t=this.targets.get(id);
       if(!t||s.progress!==chapter)continue;
       this.targets.delete(id);
-      if(t.watch!=null)light(g,t);
+      if(t.trail!=null)signal(g,t);
+      else if(t.watch!=null)light(g,t);
       else strike(g,{hero:this.party.findIndex(v=>v.id===owner)},t);
     }
   }

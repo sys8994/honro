@@ -1,7 +1,9 @@
 // All distances in metres. Each quad is cut SW–NE, both on foot and on screen.
+import {settle} from './hamlets.mjs';
 import {sites} from './atlas.mjs';
 
-export const waterLevel=0, radius=224;
+import {trails,paths,inLane,uplands} from './districts.mjs';
+export const waterLevel=0, radius=392,limit=364;
 // Clear floor in front of each wayside rite, measured from the road.
 export const rites=[
   {x:-152,z:22,name:'솔숲의 당집'},
@@ -15,7 +17,7 @@ export const smooth=(a,b,t)=>{const k=clip((t-a)/(b-a));return k*k*(3-2*k);};
 const mix=(a,b,t)=>a+(b-a)*t;
 const index=(x,z)=>(z+radius)*size+x+radius;
 export function inside(x,z){
-  return Math.abs(x)<198+6*Math.sin(z*.053)&&z>-217+5*Math.sin(x*.04)&&z<188+7*Math.sin(x*.06);
+  return Math.max(Math.abs(x),Math.abs(z))<limit+1;
 }
 function read(field,x,z){
   x=Math.max(-radius,Math.min(radius-.0001,x));z=Math.max(-radius,Math.min(radius-.0001,z));
@@ -32,6 +34,7 @@ export const roadside=(x,z)=>read(side,x,z);
 const grades=[13,1.2,1.35,6,1.65,20,13,17,27,35];
 const hub=i=>[sites[i].x,sites[i].z,grades[i]];
 const roads=[
+  ...paths,
   [hub(0),[-128,109,10],[-115,78,4],hub(1),[-59,63,.3],[-43,72,1.1],[-17,90,2.2],hub(2),
    [56,86,1.5],[90,65,4],hub(3),[133,19,3.8],[129,-24,1.8],hub(4),[110,-78,6],[83,-98,13],
    hub(5),[10,-109,15],[-18,-103,12],hub(6),[-91,-68,13],hub(7),[-136,-81,20],[-124,-118,24],hub(8),hub(9)],
@@ -76,6 +79,7 @@ function sculpt(x,z){
     if(f<3)y+=Math.max(0,Math.exp(-1.5*f)-.0111)*h;
   }
   y+=warp*(1+Math.min(2,y*.06))+grain*.6;
+  y=uplands(x,z,y,noise,warp,smooth,mix);
   y=mix(bed[i]/(weight[i]||1)+.25*warp,y,smooth(3.2,32,d));
   for(let k=0;k<sites.length;k++){
     const dx=x-sites[k].x,dz=z-sites[k].z,dist2=dx*dx+dz*dz;
@@ -83,7 +87,7 @@ function sculpt(x,z){
   }
   // Water follows the valley floor to the ferry and the salt flats.
   const channel=Math.abs(x+50-27*Math.sin(.033*z)-.6*warp);
-  y=mix(y,-1.2+grain*.5,smooth(17,4,channel)*smooth(-60,56,z));
+  y=mix(y,-1.2+grain*.5,smooth(17,4,channel)*smooth(-60,56,z)*smooth(215,175,z));
   const lake=Math.hypot((xx-24)/81,(zz-149)/40);
   y=mix(y,-2.2+grain*.3,smooth(1.24,.76,lake));
   const river=Math.abs(x-128-14*Math.sin(z*.025)-.45*warp);
@@ -99,7 +103,7 @@ function sculpt(x,z){
     const lip=smooth(-78,-83,z+warp*.2);
     y=mix(y,-.31+lip*(29.2+warp*.4),wall*smooth(-67,-75,z)*smooth(-117,-93,z));
   }
-  const rim=Math.max(Math.abs(x)-182,z-162,-z-190);
+  const rim=Math.max(Math.abs(x),Math.abs(z))-335;
   if(rim>0){
     // Breaks in the outer ranges leave a low skyline across the water
     // and let the road descend beyond the eastern pass.
@@ -143,6 +147,15 @@ function terrace(x,z,r,target=height(x,z)){
     const i=index(a,b);
     ground[i]=mix(ground[i],target,smooth(r*1.8,r,Math.hypot(a-x,b-z)));
   }
+}
+// The archery lane doubles as a useful repeatable ballistics reference.
+for(const t of trails){
+  terrace(t.x,t.z,9,t.grade);
+  if(t.end)terrace(...t.end,6);
+}
+for(let x=-61;x<51;x++)for(let z=245;z<=275;z++){
+  const i=index(x,z);
+  ground[i]=mix(ground[i],2.5,smooth(15,7,Math.abs(z-260))*smooth(53,45,Math.abs(x+6)));
 }
 terrace(19,106,1.6,.72);
 terrace(-161,130,9,13);
@@ -240,15 +253,17 @@ for(const k of [-1,1])obstacles.push(
 obstacles.push({x:61,z:-19,r:.77,h:2.13});
 
 // Only a few saplings root in the rock faces above the pass.
+settle(put,obstacles);
 const fixed=objects.slice();
-for(let i=0;i<116;i++)for(let j=0;j<116;j++){
+for(let i=56-radius/4;i<56+radius/4;i++)for(let j=56-radius/4;j<56+radius/4;j++){
   const p=k=>random(i,j,k),x=(i+p(91)-56)*4,z=(j+p(92)-56)*4,y=height(x,z);
-  if(Math.abs(x)>222||Math.abs(z)>222||road(x,z)<3.35||y<.2)continue;
-  if((x+125)**2+(z+171)**2<13**2||(z>104&&Math.abs(x-19)<4)||(Math.abs(x-138)<8&&z<-73&&z>-87))continue;
+  if(Math.abs(x)>radius-2||Math.abs(z)>radius-2||inLane(x,z)||road(x,z)<3.35||y<.2)continue;
+  if((x+125)**2+(z+171)**2<13**2||(z>104&&z<122&&Math.abs(x-19)<4)||(Math.abs(x-138)<8&&z<-73&&z>-87))continue;
   if(sites.some(s=>(x-s.x)**2+(z-s.z)**2<13**2))continue;
+  if(trails.some(t=>(t.x-x)**2+(t.z-z)**2<10**2))continue;
   if(fixed.some(o=>(x-o.x)**2+(z-o.z)**2<(o.kind==='tavern'?10:4)**2))continue;
   const rough=Math.hypot(height(x+1,z)-y,height(x,z+1)-y),size=.72+p(63)*.66;
-  if(rough<.68&&p(64)<smooth(.23,.78,noise(x*.039,z*.039,5))*.62){
+  if(rough<.68&&p(64)<(x< -204?.54:z>189?.35:1)*smooth(.23,.78,noise(x*.039,z*.039,5))*.62){
     const kind=p(60)<.12?'maple_v'+(1+Math.floor(p(48)*2)):'pine_v'+(1+Math.floor(p(79)*5));
     put(kind,x,z,size*1.38,p(44)*6.28,.23,5,-.13);
   }else if(rough<1.04&&p(78)<.036+.073*smooth(.15,1.3,rough)){

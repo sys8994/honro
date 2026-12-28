@@ -7,7 +7,7 @@ import {spatialEngine} from '../engine.mjs';
 import {prepareSkillPresentation} from '../skill-presentation.mjs';
 import {groundProjection} from '../space.mjs';
 import {terrainSpace} from '../terrain.mjs';
-import {height,road,radius,obstacles,objects,decks,waterLevel} from './land.mjs';
+import {height,road,radius,limit,obstacles,objects,decks,waterLevel} from './land.mjs';
 
 globalThis.HonroTopview??={world3d:true};
 globalThis.HONRO_PROGRESSION=progression;
@@ -68,7 +68,7 @@ function* fieldPacket(){
     const ring=Array.from({length:8},(_,k)=>[x+Math.cos(k*Math.PI/4)*r,z+Math.sin(k*Math.PI/4)*r]);
     prism('solid'+i,ring,base-1.5,base+h,/rock|boulder|stone/.test(kind)?'rock':'wood');
   });
-  const cte={grid,voidMask:new Uint8Array(grid.width*grid.height),playBounds:[-202,-214,202,190],links:[],cliffs:[],terrainSurfaceId:'field',waterDepthLimit:.85,adaptiveVersion:1};
+  const cte={grid,voidMask:new Uint8Array(grid.width*grid.height),playBounds:[-limit,-limit,limit,limit],links:[],cliffs:[],terrainSurfaceId:'field',waterDepthLimit:.85,adaptiveVersion:1};
   return {bounds:[-n,-n,n,n],cte,metersPerCell:1,placements:[],collision:{version:1,surfaces}};
 }
 let cached;
