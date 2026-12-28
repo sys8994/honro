@@ -691,9 +691,15 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
         }
       }
       if(!row.climbed&&!astray)unhang(row,dt);
+      // With no turn to stand still at the end of, a runner's own trail is the
+      // footing: every few steps over dry walkable ground, never the brink itself.
+      if(engine.realtime&&row.wasGrounded&&body.ground&&!deep&&!u.dead&&!body.recoil&&!body.cause&&body.ground.normal.z>=walkable&&
+        body.safe&&(body.trail??body.safe).z-body.position.z<1.8&&speed(delta(body.position,body.trail??body.safe))>2.5){
+        body.safe=body.trail??body.safe;body.trail={...body.position};
+      }
       // Only ground one can walk on is a footing to come back to.
       if(body.ground&&!deep&&body.quiet>=.25&&(!body.safe||body.ground.normal.z>=walkable)&&!(body.safe&&body.safe.z-body.position.z>=1.2&&refuge()&&!(world.reachable.ready&&world.reachable.holds(body.position)))&&(!body.safe||body.safe.x!==body.position.x||
-        body.safe.y!==body.position.y||body.safe.z!==body.position.z))body.safe={...body.position};
+        body.safe.y!==body.position.y||body.safe.z!==body.position.z)){body.safe={...body.position};body.trail=undefined;}
       if(body.ground&&!body.recoil&&!body.pull&&(body.quiet>=.25||body.passive)&&!u.dead)
         delete body.cause;
       const m=motion(u);
@@ -841,10 +847,14 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     const from=body.safe;
     if(!from)return false;
     const drop=from.z-body.position.z,played=u.side===0&&!u.summoned&&!!partyIdentity(u);
-    const settled=played&&body.ground&&body.quiet>=.25;
-    if(drop<8&&!settled)return false;
+    // Somebody hunted never comes to rest: running about down there for a
+    // moment is as good as lying still.
+    const roaming=engine.realtime&&played&&body.ground&&drop>1.2;
+    let settled=played&&body.ground&&body.quiet>=.25;
+    if(drop<8&&!settled&&!roaming){if(body.ground)body.lost=0;return false;}
     const places=refuge();
-    if(!places?.ready||places.holds(body.position))return false;
+    if(!places?.ready||places.holds(body.position)){body.lost=0;return false;}
+    if(roaming&&!settled){body.lost=(body.lost??0)+1/60;settled=body.lost>1.5;if(!settled&&drop<8)return false;}
     // An older record may have kept the bottom itself as the last footing.
     if(!places.holds(from)){
       if(!settled)return false;
