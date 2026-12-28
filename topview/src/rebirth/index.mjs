@@ -97,7 +97,7 @@ export async function openRebirth(packet){
     chapter?createChapter({...chapter,traits},{packet,look,ground,props,stone,assets:chapterAssets}):
     holdScene(scene,{packet,props,look,ground,land,falls,kit,wind:own?.wind??1});
   if(opening)writeLoops();
-  const spans=kit&&!chapter&&createSpans(packet,ground,kit.binder); // chapters draw their own bridges
+  const spans=kit&&!chapter?createSpans(packet,ground,kit.binder):null; // chapters draw their own bridges
   const air=createAir(look,{leaves:traits?.leaves??true});
   const hollow=!!chapter?.palette.some(mood=>mood.closed);
   let wood=null;
