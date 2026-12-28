@@ -2,6 +2,7 @@ import {option,sharedGraphics,textureScale} from './options.mjs';
 import {graphics,detailLevel} from '../graphics-settings.mjs';
 import {THREE} from '../../characters/world-api.mjs';
 import {beam,beamGLSL} from './act2/beam.mjs';
+import {sunTiles,sunBlend,sunGLSL} from '../world3d-sun.mjs';
 
 // HDR frame for the REBIRTH maps: scene (RGBA16F, optional MSAA) → half-resolution
 // occlusion and light shafts → fog, haze and lamp glow → bloom → grade → canvas.
@@ -43,6 +44,7 @@ varying vec2 uv0;
 uniform vec2 texel;           // full resolution
 uniform mat4 viewToWorld,shadowMatrix;
 ${beamGLSL}
+${sunGLSL}
 uniform highp sampler2D shadowMap;
 uniform vec4 shaft;           // range, height falloff, reference height, enabled
 uniform vec2 occlusion;       // radius, strength
@@ -111,7 +113,13 @@ void main(){
       float density=exp(-max(0.,(q.y-shaft.z)*shaft.y));
       vec4 s=shadowMatrix*vec4(q,1.);s.xyz/=s.w;
       float open=shaft.w>1.5?rbBeamAt(s.xy):1.;
-      if(all(greaterThan(s.xy,vec2(0.)))&&all(lessThan(s.xy,vec2(1.)))&&s.z<1.)
+      if(hrTiles.x>0.){
+        vec2 uv=hrField(s.xy);
+        float blend=hrWide(s.xy);
+        if(all(greaterThan(uv,vec2(0.)))&&all(lessThan(uv,vec2(1.)))&&s.z<1.)
+          open=step(s.z-.0005,unpackDepth(textureLod(shadowMap,hrTile(uv,1.),0.)));
+        if(blend<1.)open=mix(step(s.z-.0005,unpackDepth(textureLod(shadowMap,hrTile(s.xy,0.),0.))),open,blend);
+      }else if(all(greaterThan(s.xy,vec2(0.)))&&all(lessThan(s.xy,vec2(1.)))&&s.z<1.)
         open=step(s.z-.0012,unpackDepth(textureLod(shadowMap,s.xy,0.)));
       light+=open*density;
     }
@@ -374,7 +382,7 @@ export function createPipeline(renderer,fog,veil=null){
   const common={depthMap:share(depth),project:share(new THREE.Vector4()),clip:share(new THREE.Vector2()),
     viewToWorld:share(new THREE.Matrix4()),texel:share(new THREE.Vector2())};
   const half=material(halfPass,{...common,rbDetail:{shared:detailLevel},shadowMatrix:new THREE.Matrix4(),shadowMap:blank,
-    shaft:new THREE.Vector4(34,.09,-3,0),occlusion:new THREE.Vector2(1.15,1),rbBeam:beam.value});
+    shaft:new THREE.Vector4(34,.09,-3,0),occlusion:new THREE.Vector2(1.15,1),rbBeam:beam.value,hrTiles:sunTiles,hrBlend:sunBlend});
   const blur=material(blurPass,{source:null,axis:new THREE.Vector2()});
   const compose=material(composePass,{...common,...Object.fromEntries(Object.entries(fog).map(([k,v])=>[k,{shared:v}])),scene:scene.texture,half_:halfA.texture,halfTexel:new THREE.Vector2(),
     shaftColor:new THREE.Color(0),aoTint:new THREE.Color(.42,.36,.40),aoStrength:.88,poolGain:0,poolAt:new THREE.Vector3(),

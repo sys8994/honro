@@ -214,8 +214,6 @@ export async function openRebirth(packet){
       };
       const attached={
         pipeline,climb:opening?createHour():chapter?()=>Math.round(Math.min(1,pass.mood+(rebirth.late??0))*96)/96:()=>rebirth.late??0,
-        // Halls lie far above and below one another: the shadow map follows the floor in view.
-        focusHeight:chapter?pass.focusHeight:null,
         // Impact shaders run without the world's light/shadow defines.
         // Compile that exact program in the existing parallel-link window.
         compileOverlay(draws,camera){
