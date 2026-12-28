@@ -11,12 +11,20 @@ import {height,road,radius,obstacles,objects,decks,waterLevel} from './land.mjs'
 
 globalThis.HonroTopview??={world3d:true};
 globalThis.HONRO_PROGRESSION=progression;
-await import('../../generated/core.83b7985d90b857c8.mjs');
+await import('../../generated/core.4f5fcc2df96cc150.mjs');
+await import('../../../shared/runtime/content.js');
 await import('../../../shared/runtime/quest-targets.js');
 await import('../../../shared/runtime/world.js');
 await import('../../../shared/runtime/contribution-xp.js');
 await import('../../../shared/runtime/progression.js');
 export const C=globalThis.HONRO_CORE;
+const content=globalThis.HONRO_CONTENT;
+for(const cls of C.CLASS_IDS){
+  const h=content.hero[cls];
+  Object.assign(C.CLASSES[cls],{name:h.job,person:h.name,color:h.color,desc:h.line});
+  C.BRANCHES[cls].forEach((b,i)=>b.name=h.branch[i]);
+}
+for(const [id,s] of Object.entries(C.SKILLS))s.name=content.skillNames[id]||s.name;
 prepareSkillPresentation(globalThis,globalThis.HonroTopview)();
 export const xyz=p=>({x:p.x,y:p.z,z:p.y});
 export const scenePoint=p=>({x:p.x,y:p.z,z:p.y});

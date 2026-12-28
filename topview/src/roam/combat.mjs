@@ -1,3 +1,4 @@
+import {artilleryCameraPitch} from '../tactical-camera.mjs';
 import {C,field,scenePoint,xyz} from './field.mjs';
 import {light} from './watch.mjs';
 import {species,level,dist,bearing,clamp,sites} from './atlas.mjs';
@@ -5,7 +6,7 @@ import {clear,STEP} from './contact.mjs';
 import {strike} from './events.mjs';
 
 const classes=['archer','mage','knight','occultist'];
-const initial=[['A01','A02','A05','A04'],['M01','M11','M02','M09'],['S00','S01','S05','S09'],['O01','O02','O04','O12']];
+export const initial=[['A01','A02','A05','A04'],['M01','M11','M02','M09'],['S00','S01','S05','S09'],['O01','O02','O04','O12']];
 export const spells=classes.map(cls=>Object.values(C.SKILLS).filter(s=>s.cls===cls&&!s.enemyOnly&&!s.passive));
 export const passives=classes.map(cls=>Object.values(C.SKILLS).filter(s=>s.cls===cls&&s.passive));
 const BEAT=8,rad=Math.PI/180;
@@ -38,6 +39,7 @@ function roster(s,world){
     h.loadout??=[...initial[i]];
     h.slot??=0;
     h.ranks??=Object.fromEntries(spells[i].map(k=>[k.id,1+h.training]));
+    h.ranks[C.baseSkill(cls)]=1;
     for(const skill of passives[i])h.ranks[skill.id]??=0;
     const u=C.makeUnit(cls,0,0,0,{id:'p-'+cls,loadout:h.loadout});
     if(i!==s.active)u.eaterCapturedBy='bench';
@@ -96,7 +98,7 @@ export class FieldBattle {
   stats(first=false){
     const s=this.g.s;
     this.party.forEach((u,i)=>{
-      const h=s.team[i],progress=this.b.heroes[u.cls]={...C.freshHero(u.cls),xp:C.xpAtLevel(level(s.xp)),ranks:h.ranks};
+      const h=s.team[i],progress=this.b.heroes[u.cls]={...C.freshHero(u.cls),xp:C.xpAtLevel(h.levelOverride||level(s.xp)),ranks:h.ranks};
       u.loadout=h.loadout;
       C.applyHero(u,progress,first);
       if(first){
@@ -127,7 +129,7 @@ export class FieldBattle {
     const {g,b,e}=this,{s}=g;
     const wanted=new Map(g.near.filter(n=>!n.dead).map(n=>[n.id,n]));
     this.targets.clear();
-    for(const t of g.targets)if(t.key==='shot'&&dist(s.p,t)<60)this.targets.set(knotId(s,t),t);
+    for(const t of g.targets)if(t.key==='shot'&&dist(s.p,t)<135)this.targets.set(knotId(s,t),t);
     const active=new Set(b.projectiles.map(p=>p.owner));
     b.units=b.units.filter(u=>this.party.includes(u)||u.summoned&&!u.dead||wanted.has(u.id)||this.targets.has(u.id)||active.has(u.id));
     for(const [id,n] of wanted){
@@ -167,14 +169,31 @@ export class FieldBattle {
   }
   angle(){
     const {g,e,u,skill}=this,p=g.s.p;
-    e.face(u,Math.sin(p.yaw),-Math.cos(p.yaw));
-    e.setAimElevation(u,skill,p.pitch/rad);
+    // Use the HPX stride for both the lower-body animation and the sights.
+    // Keep the resting aim separate, so sway never integrates into the mouse.
+    const sway=this.sway(),yaw=p.yaw+sway.yaw;
+    e.face(u,Math.sin(yaw),-Math.cos(yaw));
+    e.setAimElevation(u,skill,(p.pitch+sway.pitch)/rad);
     return this.elevation?.angle;
   }
+  sway(){
+    const {s}=this.g;
+    const stride=this.aimStride||1.6;
+    const phase=(this.e.worldBodies.motionState(this.u)?.gait||0)*2*Math.PI/stride;
+    const gain=s.aim&&s.p.grounded?clamp(s.p.speed/3.4)*(this.stance?.sensitivity??1)*rad:0;
+    return {yaw:.27*Math.sin(phase)*gain,pitch:.16*Math.sin(phase*2+.35)*gain};
+  }
   select(i){
-    if(this.u.search||this.u.retreat||!this.h.loadout[i]||!this.e.skillAllowed(C.SKILLS[this.h.loadout[i]],this.u))return;
-    this.g.cancel();this.h.slot=i;
-    this.angle();
+    if(!this.e.canAct()||!this.e.selectableSkill(this.u,C.SKILLS[this.h.loadout[i]]))return;
+    const p=this.g.s.p;
+    this.g.cancel();this.angle();
+    const before=this.elevation?.angle;
+    this.h.slot=i;
+    if(Number.isFinite(before))p.pitch=before*rad;
+    const after=this.angle();
+    if(Number.isFinite(after))p.pitch=after*rad;
+    const difference=artilleryCameraPitch(before??0)-artilleryCameraPitch(after??0);
+    p.viewPitch=clamp((p.viewPitch??0)+difference/(rad*.22),-55,65);
     this.g.fx('swap',this.g.s.p,this.g.s.active);
   }
   predict(){
@@ -188,10 +207,11 @@ export class FieldBattle {
     if(!e.canAct()||s.aim||s.cool>0)return;
     if(u.retreat&&name==='guard'){delete u.retreat;return;}
     if(name==='stance'){
-      e.stance.toggle(u);
-      this.angle();
+      if(!e.canAim()||!e.stance.toggle(u))return;
+      if(this.stance)g.emit({kind:'engine',event:{type:'sound',name:this.stance.sound},engine:e});
+      s.idle=.6;this.angle();
     }
-    if(name==='jump'&&e.jump())g.fx('jump',s.p);
+    if(name==='jump'&&e.jump()){e.stance.leaveAim(u);s.idle=0;g.fx('jump',s.p);}
     if((name==='guard'||name==='search')&&u.search){
       e.finishAction(true,u);delete u.search;g.note('수색 종료');return;
     }
@@ -231,22 +251,29 @@ export class FieldBattle {
     finally{Object.assign(b,{phase,shot,volley});}
   }
   followup(){return this.flightAction(true);}
-  focus(){
+  clockCharge(seconds){
+    const {s}=this.g;
+    if(!s.aim)return;
+    s.chargeTime=Math.max(0,seconds);
+    s.charge=this.e.chargePower(this.u,this.skill,s.chargeTime*.78*(s.controls?.chargeRateScale??1));
+  }
+  focus(now){
     const {g,u,e,skill}=this,s=g.s;
     if(s.aim||this.followup())return;
     if(u.retreat)return g.note('이탈보 · F로 종료');
     if(u.search)return g.note('R · 수색을 마친 뒤 발사');
     if(s.cool>0||!e.canAct()||!e.grounded(u))return;
     if(!e.canFireSkill(u,skill,0))return g.note(e.cooldownLeft(u,skill.id)>0?'기술 회복 중':'기력이 모자란다');
-    this.angle();s.aim=true;s.chargeTime=0;s.charge=e.chargePower(u,skill,0);
+    this.angle();s.aim=true;this.chargeAt=now;this.presented=null;this.clockCharge(0);
     this.cast=e.stance.snapshot(this.b,u,skill);
     g.fx('charge',s.p,s.active);
   }
   release(){
     const {g,u,e,skill}=this,s=g.s;
     if(!s.aim)return;
-    const elevation=this.angle();
-    if(e.fire(skill.id,u.angle,s.charge,false,undefined,elevation,this.cast,this.presentedLaunch)){
+    const frame=this.presented;
+    const elevation=frame?frame.elevation:this.angle();
+    if(e.fire(skill.id,frame?.angle??u.angle,frame?.power??s.charge,false,undefined,elevation,this.cast,frame?.origin??this.presentedLaunch)){
       s.p.face=s.p.yaw;g.fx('release',s.p,s.active);s.shots++;s.cool=.4;
       u.recover=s.time+.4;
     }else g.note('발사 조건과 기력을 확인하세요');
@@ -364,21 +391,19 @@ export class FieldBattle {
     // HPX uses vertical Z gravity. Only authored crosswind acts in the XY plane.
     b.practiceWind=b.wind=s.progress>=8?0:[3,-4,6,4,-3,9,-6,5][g.site.id]??0;
     s.wind.x=b.wind;s.wind.z=0;
-    if(s.aim){
-      s.chargeTime+=dt;
-      s.charge=e.chargePower(u,skill,s.chargeTime*.78);
-    }
+    if(s.aim&&this.chargeAt===undefined)this.clockCharge(s.chargeTime+dt);
     if(u.search&&s.time>=u.searchUntil){e.finishAction(true,u);delete u.search;}
     if(u.retreat&&(s.time>u.retreatUntil||u.moveLeft<=0))delete u.retreat;
     if(u.meleeFollow==='ready'&&!s.aim&&(s.time>u.followUntil||x||z)){
       delete u.meleeFollow;delete u.meleeFollowOrigin;
     }
-    const moving=(x||z)&&!s.aim&&!u.airborne&&!u.meleeAction&&!(u.stun>0);
+    const moving=(x||z)&&!u.airborne&&!u.meleeAction&&!(u.stun>0);
     s.idle=moving||!p.grounded?0:(s.idle||0)+dt;
     if(moving){
-      e.stance.leaveAim(u);p.face=p.yaw+Math.atan2(x,z);
+      if(!s.aim&&!g.firstPerson)e.stance.leaveAim(u);
+      p.face=p.yaw+Math.atan2(x,z);
       const search=u.search?e.movementCapacity(u)/u.maxMove:1;
-      u.walkSpeed=u.fieldSpeed*(sprint?2.3:1.4)*search;
+      u.walkSpeed=u.fieldSpeed*(s.aim?(sprint?1.65:1.20):(sprint?2.45:1.52))*search;
       if(!u.retreat)u.moveLeft=e.movementCapacity(u);
       e.walkVector(u,Math.sin(p.face),-Math.cos(p.face),dt,undefined,true,true);
     }
@@ -393,6 +418,7 @@ export class FieldBattle {
     if(s.time>=b.nextBeat)this.beat();
     const pos=scenePoint(e.actorWorld(u));
     Object.assign(p,{speed:dist(pos,p)/dt,grounded:!!u.hpx.ground,vy:u.hpx.velocity?.z??0},pos);
+    if(s.aim)this.angle();
     for(const n of g.near){
       if(n.dead){n.age+=dt;continue;}
       const v=e.unit(n.id);

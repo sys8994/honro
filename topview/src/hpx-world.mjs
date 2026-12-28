@@ -819,6 +819,22 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     body.recoil=0;body.pull=null;body.hang=0;delete body.cause;delete body.step;
     u.jumping=false;
   }
+  /** The tide has risen over somebody's last footing: the nearest dry floor takes its place. */
+  function tide(){
+    for(const u of engine.b.units){
+      if(absent(u)||u.dead||!profile(u).invMass)continue;
+      const body=get(u),from=body.position,shape=engine.actorShape(u,from),{radius}=shape;
+      const size={bodyHeight:shape.high-from.z+radius,bodyRadius:radius};
+      const dry=(x,y,z)=>{const f=support(x,y,z);return f&&!isDeep(f)&&(!world.movement?.canStand||world.movement.canStand(f,radius,undefined,false,undefined,false,size))?{x,y,z:f.z}:null;};
+      const here=body.safe??from;if(dry(here.x,here.y,here.z+.05))continue;
+      let best=null,far=Infinity;
+      for(let ring=1;ring<=34&&!best;ring++)for(let k=0,n=8+ring*2;k<n;k++){
+        const a=k/n*Math.PI*2,q=dry(from.x+Math.cos(a)*ring*.9,from.y+Math.sin(a)*ring*.9,from.z+2.2+ring*.45);if(!q)continue;
+        const d=ring*.9+Math.abs(q.z-from.z)*.8;if(d<far){far=d;best=q;}
+      }
+      if(best)body.safe=best;
+    }
+  }
   // Fallen out of the chapter: so deep that only a floor nothing leads back
   // from lies below, or, for whoever is played, already at rest on one.
   function strayed({u,body,shape}){
@@ -1481,7 +1497,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     passMotion(engine,from,to);
   }
 
-  return {get,place,handOver,flyTo,advance,advanceSteps,jump,canJump,jumpCost,canOrderMotion,orderMotion,busy,bodyBusy,profile,motionState,routeHazard,pull,shiftTo,safeDrop,safeHop,sweepActor,rushContact,rushPose,landRush,merge,split,
+  return {get,place,handOver,flyTo,tide,advance,advanceSteps,jump,canJump,jumpCost,canOrderMotion,orderMotion,busy,bodyBusy,profile,motionState,routeHazard,pull,shiftTo,safeDrop,safeHop,sweepActor,rushContact,rushPose,landRush,merge,split,
     cancelMotion(u){
       intent.delete(u.id);
       delete u.tvPath;

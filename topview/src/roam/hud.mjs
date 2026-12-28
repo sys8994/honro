@@ -10,14 +10,14 @@ import {C} from './field.mjs';
 import {hudLayout,hudStatus,aimInstruments,windDial} from '../desktop-hud.mjs';
 export const $=id=>document.getElementById(id);
 export const button=(op,text,cls='',disabled=false)=>`<button data-op="${op}" class="${cls}" ${disabled?'disabled':''}>${text}</button>`;
-const portrait=i=>new URL('../../../shared/assets/portraits/approved-v1/'+['seoro','damheo','hwigyeom','sodan'][i]+'.webp',import.meta.url).href;
+export const portrait=i=>new URL('../../../shared/assets/portraits/approved-v1/'+['seoro','damheo','hwigyeom','sodan'][i]+'.webp',import.meta.url).href;
 const bar=(v,max,cls='')=>`<span class="bar ${cls}"><i style="width:${clamp(v/max)*100}%"></i></span>`;
 const html=(key,text)=>{const node=$(key);if(node._last!==text){node.innerHTML=text;node._last=text;}};
 const clock=seconds=>Math.floor(seconds/60)+'분 '+Math.floor(seconds%60)+'초';
 export function stats(s){
   return `경지 ${level(s.xp)}　·　${clock(s.time)}　·　발사 ${s.shots}회 · 타격 ${s.hits}회`;
 }
-const icon=id=>`<span class="skill-art" data-skill-icon="${id}" data-image-state="ready"><img alt="" src="${new URL('../../../shared/assets/skill-icons/v1/'+id+'.webp',import.meta.url)}"></span>`;
+export const icon=id=>`<span class="skill-art" data-skill-icon="${id}" data-image-state="ready"><img alt="" src="${new URL('../../../shared/assets/skill-icons/v1/'+id+'.webp',import.meta.url)}"></span>`;
 const ui={battle:$('play'),footer:$('play').querySelector('footer'),party:$('hero-switches'),guide:$('hint'),
   aim3d:{stick:$('joystick'),angle:$('aim-angle'),view:$('aim3d-view')}};
 globalThis.HonroProfileStore??={controlScale:(_key,n)=>n};
@@ -187,10 +187,10 @@ export function folio(g){
   const s=g.s,n=level(s.xp);
   const people=heroes.slice(0,g.count).map((h,i)=>{
     const u=s.team[i];
-    const kit=u.loadout.map((id,j)=>`<div class="pair"><span>${j+1} · ${C.SKILLS[id].name}　${u.ranks[id]}성</span>${button('train-'+id+'-'+i,'수련','',u.ranks[id]>=8||!s.points)}</div>`).join('');
+    const kit=u.loadout.map((id,j)=>`<div class="pair"><span>${j+1} · ${C.SKILLS[id].name}　${u.ranks[id]}성</span>${C.SKILLS[id].basic||C.SKILLS[id].ultimate?'<small>고정</small>':button('train-'+id+'-'+i,'수련','',u.ranks[id]>=8||!s.points)}</div>`).join('');
     const skills=spells[i].map(k=>`<div class="art-row">${icon(k.id)}<div><h3>${k.name} · 기력 ${Number(g.fight.e.manaCost(k,g.fight.party[i],0).toFixed(1))}</h3><p>${k.desc}</p>${u.loadout.includes(k.id)?'<small>장전 중</small>':[1,2,3].map(slot=>button('change-'+k.id+'-'+slot+'-'+i,(slot+1)+'번')).join('')}</div></div>`).join('');
     const traits=passives[i].map(k=>`<div class="art-row">${icon(k.id)}<div><h3>${k.name} · ${u.ranks[k.id]}성</h3><p>${k.desc}</p>${button('train-'+k.id+'-'+i,'수련','',u.ranks[k.id]>=8||!s.points)}</div></div>`).join('');
-    return `<div class="record"><h3>${h.name}</h3>${kit}<details id="art${i}"><summary>기술 교체 · ${spells[i].length}종</summary>${skills}</details><details id="passive${i}"><summary>지속 기술 · ${passives[i].length}종</summary>${traits}</details></div>`;
+    return `<div class="record"><h3>${h.name} · 경지 ${u.levelOverride||n}</h3>${kit}<details id="art${i}"><summary>기술 교체 · ${spells[i].length}종</summary>${skills}</details><details id="passive${i}"><summary>지속 기술 · ${passives[i].length}종</summary>${traits}</details></div>`;
   }).join('');
 
   const items=s.items.map(i=>`<div class="record"><div class="pair"><h3>${relics[i][0]}</h3>${button('equip'+i,s.gear===i?'착용 중':'착용',s.gear===i?'chosen':'')}</div><p>${relics[i][1]}</p></div>`).join('');
@@ -198,7 +198,7 @@ export function folio(g){
    <p>${s.watch.home?'주모가 바가지로 솥전을 쳐서 등불에 답했다.':s.watch.lit.length===6?'고갯주막으로 돌아가 주모에게 종소리를 전하자.':'샛길에서 당집과 돌무덤, 옛 종각을 찾아 불을 옮긴다.'}</p>
    ${rites.map((r,i)=>r.name+'　'+s.watch.lit.filter(n=>Math.floor(n/2)===i).length+'/2').join('<br>')}</div>`;
   const journal=chapters.slice(0,s.progress).reverse().map(c=>`<div class="record"><h3>${c.name}</h3><p>${c.journal}</p></div>`).join('');
-  return `<div class="split"><div><h3>경지 ${n}　<small>${s.xp} ${n<12?'/ '+threshold(n):''}</small></h3>
+  return `${button('setup','자유 설정　F2','primary')}<div class="split"><div><h3>경지 ${n}　<small>${s.xp} ${n<12?'/ '+threshold(n):''}</small></h3>
    <p>수련점 ${s.points} · 수련 한 번에 기술이 한 단계 성장합니다. 1번에는 기본기를 둡니다.</p>${people}${items}</div>
    <div><h3>${s.ended?'동쪽 고개':objective(s,g.goal)}</h3><p>${stats(s)}</p>${thread}${journal}
    ${s.found.map(n=>button('recall'+n,secrets[n].name)).join('')}</div></div>`;
@@ -206,5 +206,5 @@ export function folio(g){
 export const guideText=`<div class="record"><h3>현장형</h3><p>화면을 클릭해 마우스를 고정합니다. 마우스로 둘러보고 우클릭으로 어깨너머와 1인칭을 전환합니다. Esc로 잠금을 풀고 다시 누르면 메뉴를 엽니다.</p>
 <p>WASD 또는 방향키 이동 · Shift 달리기 · Space 도약 · V 조망 · 휠 거리 조절</p></div>
 <div class="record"><h3>포격</h3><p>1–4 기술 선택 · Q 태세 · R 수색 · F 수비 또는 수색 종료<br>멈추면 조준합니다. 왼쪽을 누른 채 마우스로 겨눈 뒤 놓으면 발사합니다. 화살이 날아가는 동안에도 적이 다가옵니다. 파산격과 빙호는 비행 중 좌클릭이나 E로 한 번 더 조작합니다. 붉은 마름모 아래 매듭을 직접 맞혀 끊으세요.</p></div>
-<div class="record"><h3>동행과 기록</h3><p>Tab 동료 교체 · E 상호작용 · G 목표 확인 · M 지도 · J 여정첩과 기술 교체<br>불가에서 일행이 회복합니다. 방문한 불가로는 지도를 통해 돌아갑니다. 이 브라우저에 진행이 자동 저장됩니다.</p></div>
+<div class="record"><h3>동행과 기록</h3><p>Tab 동료 교체 · F2 동행별 경지와 기예 자유 설정 · E 상호작용 · G 목표 확인 · M 지도 · J 여정첩과 기술 교체<br>불가에서 일행이 회복합니다. 방문한 불가로는 지도를 통해 돌아갑니다. 이 브라우저에 진행이 자동 저장됩니다.</p></div>
 <div class="record"><h3>터치</h3><p>왼손으로 걷고, 빈 곳을 끌어 시선을 돌립니다. 포격을 누른 손으로 각도를 바꾸고 놓으세요. 초상을 누르면 동행이 바뀝니다.</p></div>`;

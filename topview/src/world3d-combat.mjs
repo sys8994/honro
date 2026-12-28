@@ -1,3 +1,4 @@
+import {levelOf,seaHit,seaOf} from './cte/sea.mjs';
 import {blastVisual} from './world3d-vfx-profile.mjs';
 import {casterMarker} from './caster-motion.mjs';
 import {firstPersonHold} from './first-person-hold.mjs';
@@ -65,6 +66,7 @@ export function createWorldCombat(map,packet,index){
   const xy=worldCoordinates(map,packet,collision);
   const result={...xy,anchors:map.anchors,cell:map.cell,collision,veils:packet.campaign?.manifest?.veils??[],bends:packet.campaign?.manifest?.bends??[],support:collision.support,waterfall:packet.falls?.find(fall=>fall.target),step:HPX_STEP,
     ...(packet.cte?{cte:packet.cte,movement:createCteMovement(packet,collision),placements:packet.placements}:null)};
+  const sea=seaOf(packet);if(sea)result.sea={...sea,level:levelOf(sea)};
   if(packet.cte?.solidSceneryVersion)result.scenery=createSceneryField(packet,result);
   // Path lamps and log chutes of the first pass; null on every other map.
   result.pass=createPassRules(packet,result);
@@ -203,6 +205,7 @@ export function withWorldCombat(Base,C,space,world){
     constructor(b,onEvent,fresh,previewSource){
       super(b,onEvent,fresh);
       this.combat3d=world;
+      if(world.sea)world.movement.setSea(world.sea.level=levelOf(world.sea,this.b.honroJourney?.flags));
       // Only a live trajectory replay shares the already restored scenery.
       // Its cloned damage records must never replace the live identities.
       if(previewSource?.combat3d!==world)world.scenery?.restore(this.b);
@@ -676,6 +679,10 @@ export function withWorldCombat(Base,C,space,world){
       finally{this.castElevation=prior;}
     }
     sweepTerrain(a,b,radius=0,accept){
+      const hit=this.sweepLand(a,b,radius,accept),wave=world.sea&&seaHit(world.sea,world.sea.level,a,b,radius);
+      return wave&&wave.t<(hit?.t??Infinity)&&(!accept||accept(wave))?{...wave,point:{x:wave.x,y:wave.y,z:world.sea.level}}:hit;
+    }
+    sweepLand(a,b,radius,accept){
       if(!world.waterfall||!this.b.honroState.waterfallSight)return collision.sweep(a,b,radius,accept);
       return collision.sweep(a,b,radius,t=>t.id!=='waterfall-window'&&(!accept||accept(t)));
     }

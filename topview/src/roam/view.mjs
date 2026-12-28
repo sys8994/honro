@@ -1,3 +1,6 @@
+import {directActorPose,focusActorPose,steadyLaunch,sightAnchor,spatialEffect} from '../direct-field.mjs';
+import {artilleryCameraPitch} from '../tactical-camera.mjs';
+import {CameraImpacts} from '../world3d-camera-impact.mjs';
 import {lanterns} from './watch.mjs';
 import {THREE as T} from '../../characters/world-api.mjs';
 import {openRenderer} from '../world3d-renderer.mjs';
@@ -7,7 +10,7 @@ import {createCast} from './cast.mjs';
 import {lighting} from './sky.mjs';
 import {fires,finds,emptyBier,spot} from './events.mjs';
 import {placeSecrets} from './tale-props.mjs';
-import {bearing,clamp,dist,polar,sites} from './atlas.mjs';
+import {bearing,clamp,dist,polar,sites,heroes} from './atlas.mjs';
 import {column,clear} from './contact.mjs';
 import {C,field,scenePoint} from './field.mjs';
 import {WorldProjectiles} from '../world3d-projectiles.mjs';
@@ -53,7 +56,7 @@ function cameraRig(camera){
     const degrees=g.fight.elevation?.angle;
     const elevation=Number.isFinite(degrees)?degrees*Math.PI/180:p.pitch;
     let yaw=p.yaw,angle=tilt*(1-zoom)-elevation*zoom;
-    let arm=range+(3.05-range)*zoom;
+    let arm=range*(4.5-1.5*zoom);
     let side=.34+zoom*.46;
     if(title){yaw=-.25+Math.sin(time*.068)*.09;angle=.095;arm=5.6;side=-2.1;}
     else if(g.overview&&!s.dialogue){
@@ -253,11 +256,47 @@ export async function world(canvas,pause,initialKinds=[]){
   const flights=new WorldProjectiles(scene,field().world,field().world.scale,models);
   const stage={canvas,reducedMotion:matchMedia('(prefers-reduced-motion:reduce)'),playerCanInput:()=>true,
     omitActor:u=>!!u.fieldTarget,firstPersonView:()=>stage.focus,aimMode:()=>stage.aiming};
+  const impacts=new CameraImpacts();
+  Object.assign(stage,{actors3d:actors,directActorPose,focusActorPose,steadyLaunch});
   let battle;
+  const rad=Math.PI/180;
+  function follow(f,frame,range,dt,focus,shoulder,now){
+    const {u,e,skill}=f,foot=e.actorWorld(u);
+    const yaw=frame.angle*rad-Math.PI/2;
+    const target=clamp(artilleryCameraPitch(frame.elevation??0)+frame.directPitch*.22*rad,-35*rad,55*rad);
+    stage.pitch=T.MathUtils.lerp(stage.pitch??target,target,Math.min(1,16*dt));
+    stage.directZoom=range;
+    let pose=stage.directActorPose(e,foot,yaw,stage.pitch,frame.directPhase,shoulder);
+    if(focus)pose=stage.focusActorPose(e,u,foot,pose,yaw,frame);
+    if(pose.cutaway&&pose.view!=='focus'){
+      const base=pose.focus.point,arm=pose.position.distanceTo(base);
+      const hit=e.sweepTerrain({x:base.x,y:base.z,z:base.y},{x:pose.position.x,y:pose.position.z,z:pose.position.y},.25);
+      if(hit&&arm>.01)pose.position.lerpVectors(base,pose.position,Math.max(.03,(hit.t??1)-.12/arm));
+    }
+    if(pose.view!==stage.view&&!stage.reducedMotion.matches&&stage.view&&stage.view!=='focus'&&pose.view!=='focus'){
+      stage.blend={pos:camera.position.clone(),q:camera.quaternion.clone(),time:now};
+    }
+    stage.view=pose.view;camera.position.copy(pose.position);
+    camera.fov=pose.fov;camera.lookAt(pose.look);
+    if(stage.blend){
+      const t=clamp((now-stage.blend.time)/.21),a=t*t*(3-2*t);
+      if(t<1&&!focus){camera.position.lerp(stage.blend.pos,1-a);camera.quaternion.slerp(stage.blend.q,1-a);}
+      else stage.blend=null;
+    }
+    camera.updateProjectionMatrix();camera.updateMatrixWorld();
+    sightAnchor(camera,pose,null);
+    const tool=pose.view==='focus'&&actors.focusTool(u.id);
+    if(tool)f.presentedLaunch={unit:u.id,skill:skill.id,xyz:stage.steadyLaunch(e,u,skill,tool,foot,frame),foot};
+    else stage.launchHold=stage.launchRest=null;
+  }
   function pulse(message){
     if(message.kind!=='engine')return fx.pulse(message);
     const {event,engine}=message;
-    if(event.type==='fx'&&engine&&event.name!=='worldLanding')flights.record(event,engine);
+    if(event.type!=='fx'||!engine||event.damage>0&&event.targetId)return;
+    if(event.name==='hpxImpulse')return impacts.recordImpulse(event,engine.b);
+    const receipt=spatialEffect(event,engine,engine.combat3d);
+    impacts.record(receipt,engine.b);
+    if(receipt.name!=='worldLanding')flights.record(receipt,engine);
   }
   keepsakes=await placeSecrets(scene,finds,kit);
   const props=art(scene,kit,cast);
@@ -267,43 +306,39 @@ export async function world(canvas,pause,initialKinds=[]){
     const f=g.fight,{e,b,u,skill}=f;
     if(battle!==b){
       if(battle)flights.effects.length=0;
-      stage.xyzPreview=null;battle=b;
+      stage.xyzPreview=null;stage.view=stage.pitch=stage.blend=null;battle=b;impacts.bind(b);
     }
     const fieldView=!title&&!s.dialogue;
-    const aiming=g.raised=fieldView&&!g.overview&&!u.search&&!u.retreat&&(s.aim||s.idle>.5||g.firstPerson);
+    const aiming=g.raised=fieldView&&!g.overview&&e.canAim()&&(s.aim||s.idle>=.5||g.firstPerson);
     const focus=!!(aiming&&g.firstPerson);
-    rig(g,people,dt,time,title,range,tilt);
+    if(!fieldView||g.overview){
+      stage.view=stage.blend=null;
+      rig(g,people,dt,time,title,range,tilt);
+    }
     group.visible=fieldView;
     const travelers=people.filter(v=>v.id!=='hero'&&!e.unit(v.id));
     cast.update(fieldView?travelers:people,dt,time,camera,s.progress);
     f.presentedLaunch=null;
     if(fieldView){
+      f.aimStride=actors.strideMeters(heroes[s.active].kind);
       f.angle();
       Object.assign(stage,{focus,aiming,viewport:{w:innerWidth,h:innerHeight}});
       const power=f.power;
       const input={skill,power,charging:s.aim,angle:u.angle,elevation:f.elevation?.angle,fallbackSkill:C.SKILLS.A01,
         guidePower:e.canAfford(skill,u,power)?power:0,aiming,focus,direct:!g.overview,directPhase:aiming?'aim':'move',
-        directYaw:s.p.yaw,directPitch:s.p.pitch,stanceCast:s.aim?f.cast:undefined};
+        shoulder:s.controls?.shoulder,directYaw:-s.p.yaw,directPitch:s.p.viewPitch??0,stanceCast:s.aim?f.cast:undefined};
       const frame=actors.aimFrame(e,input,time,dt);
       const resolve=()=>{
-        if(focus){
-          const lens=actors.focusLens(u.id)??actors.focusEye(u.id,-s.p.yaw);
-          if(lens){
-            const pitch=(frame.elevation??s.p.pitch*180/Math.PI)*Math.PI/180;
-            const axis=new T.Vector3(Math.sin(s.p.yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(s.p.yaw)*Math.cos(pitch));
-            camera.position.copy(lens);
-            const tool=actors.focusTool(u.id);
-            if(tool)f.presentedLaunch={unit:u.id,skill:skill.id,xyz:tool,foot:e.actorWorld(u)};
-            const start=tool??e.firstPersonSight(u,skill)?.origin;
-            camera.lookAt((start?vec().copy(scenePoint(start)):lens.clone()).addScaledVector(axis,5));
-            camera.fov=camera.aspect<1?65:56;camera.updateProjectionMatrix();camera.updateMatrixWorld();
-          }
-        }
+        if(!g.overview)follow(f,frame,range,dt,focus,input.shoulder,time);
+        if(s.aim)f.presented={angle:frame.angle,power:input.power,elevation:frame.elevation,origin:f.presentedLaunch};
         const pred=worldAimPreview(stage,e,frame,!aiming,f.presentedLaunch);
         return pred?.highlighted??pred?.affected;
       };
       const marks=focus?null:resolve();
+      stage.aimWalk=s.aim&&s.p.grounded&&s.p.speed>.12?
+        {reverse:Math.cos(s.p.face-s.p.yaw)<0,weight:clamp(s.p.speed/1.45,0,1)}:null;
       actors.update(e,dt,s.aim,time,stage,camera,marks,frame,focus?resolve:null);
+      if(focus&&!f.presentedLaunch&&!actors.entries.has(u.id))resolve();
       f.prediction=stage.pred;f.preview=stage.xyzPreview;
       const stance=f.stance?.id,style=stanceLook(stance),color=C.CLASSES[u.cls].color;
       const lift=u.cls==='knight'&&skill.branch==='rush'?launchBand.rush:0;
@@ -321,7 +356,16 @@ export async function world(canvas,pause,initialKinds=[]){
 
     keepsakes.update?.(s,time,cast,people,camera);
     const restore=focus?actors.focusView(u.id,camera):null;
-    try{sky.render(camera);}finally{restore?.();}
+    const offset=impacts.sample(dt,{w:innerWidth,h:innerHeight},q=>{
+      const a=vec().copy(scenePoint(q)).applyMatrix4(camera.matrixWorldInverse),depth=-a.z;
+      a.applyMatrix4(camera.projectionMatrix);
+      return {x:(a.x+1)*innerWidth*.5,y:(1-a.y)*innerHeight*.5,depth};
+    },stage.reducedMotion.matches||!fieldView||s.aim||!!g.overview||s.p.speed>.2);
+    const lens=camera.projectionMatrix.elements,x=lens[8],y=lens[9];
+    try{
+      lens[8]-=2*offset.x/innerWidth;lens[9]+=2*offset.y/innerHeight;
+      sky.render(camera);
+    }finally{lens[8]=x;lens[9]=y;restore?.();}
     slot.present();
   }
   return {draw,camera,pulse,ok:()=>slot.state==='active'};

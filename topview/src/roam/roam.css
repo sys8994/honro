@@ -122,3 +122,40 @@ kbd{font:600 .76em/1.45 system-ui;display:inline-block;min-width:1.52em;border:1
 #play[data-desktop] [data-action=pause] svg{width:14px;height:14px}
 #play #bearing{top:calc(var(--edge) + 66px)}
 #play:not([data-desktop]) #bearing{top:calc(var(--edge) + 48px)}
+.sheet:has(.workshop){width:min(1100px,95vw);padding:1.35em 1.8em;background:linear-gradient(115deg,#1e2928f9,#0f181bf7 71%),url(../../assets/ui4/ink.svg)}
+.sheet:has(.workshop) h2{font-size:1.28em;letter-spacing:.07em}
+.workshop {font-size:clamp(14px,1.05vw,17px);line-height:1.45}
+.workshop img{height:100%;width:100%;object-fit:contain}
+.kit-team,.kit-grid,.kit-body,.kit-slots{display:grid;gap:.45em}
+.kit-team{grid-template-columns:repeat(4,1fr);border-block:1px solid var(--line);padding:.45em 0}
+.kit-team button,.kit-grid button,.kit-note h3,.kit-level,.workshop footer{display:flex;align-items:center;gap:.65em}
+.kit-team button{justify-content:center;padding:.3em;font-size:1.12em}
+.kit-team img{width:3.15em;height:3.15em;border-radius:50%;border:1px solid #ba996989;background:#142021}
+.workshop small{font-size:.78em;display:block;color:#bab7a8}
+.workshop [aria-pressed=true]{background:linear-gradient(95deg,#ae84422e,#ad854217);box-shadow:inset 0 0 0 1px #ddb66c99;color:#ffdc9f}
+.kit-level,.workshop footer{flex-wrap:wrap;justify-content:space-between}
+.kit-level{padding:.65em 0 1em}
+.kit-level span{font-size:.9em;color:#cfccbe}
+.kit-level select{font:inherit;margin-left:.4em;padding:.25em .65em;color:var(--paper);background:#111b1c;border:1px solid var(--line)}
+.kit-body{grid-template-columns:1.55fr 1fr;gap:1.55em}
+.kit-grid{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:.72em}
+.kit-grid button{position:relative;background-color:#09121570;gap:.45em;padding:.45em;text-align:left;min-height:3.75em}
+.kit-grid button>span:nth-child(2){font-size:.9em;align-self:start;white-space:nowrap}
+.kit-grid small{position:absolute;bottom:.38em;left:4.1em}
+.kit-grid .worn small{color:#ffd078}
+.workshop .skill-art{width:2.35em;height:2.35em;flex:none;display:block;position:relative}
+.kit-grid.traits{margin-top:.5em}
+.kit-note{padding:1em;background:#060d1044;border-top:1px solid var(--line)}
+.kit-note h3{font-size:1.18em}
+.kit-note p{font-size:.94em;line-height:1.68}
+.kit-ranks{display:flex;margin:.95em 0;align-items:center;gap:.15em;font-size:.93em;color:var(--ash)}
+.kit-ranks button{padding:.48em .3em;flex:1;white-space:nowrap}
+.kit-note dl{font-size:.87em;margin:.7em 0 1.15em}
+.kit-note dl>div{display:flex;justify-content:space-between;gap:.6em;border-bottom:1px solid #dbbf811c;padding:.34em .1em}
+.kit-note dd{margin:0;color:#ecd6a9;text-align:right}
+.kit-slots{grid-template-columns:repeat(3,1fr);font-size:.88em}
+.kit-slots button{background-color:#ffffff06;padding:.5em .15em;word-break:keep-all}
+.workshop footer{border-top:1px solid var(--line);margin-top:.45em}
+.workshop footer .primary{min-width:12em;border:1px solid var(--line)}
+@media(max-width:960px){.kit-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.kit-body{grid-template-columns:1.2fr 1fr;gap:.6em}}
+@media(max-width:745px){.kit-body{grid-template-columns:1fr}.kit-team button{flex-direction:column;gap:0}.sheet:has(.workshop){padding:1.1em}.kit-team img{height:2em;width:2em}.kit-grid button{padding:.28em;gap:.26em}.kit-grid small{left:3.45em}.kit-note{position:sticky;bottom:0;background:#132122}.kit-level{gap:.12em}}

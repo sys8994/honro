@@ -1,3 +1,4 @@
+import {workshop} from './setup.mjs';
 import {warmField} from './field.mjs';
 import {world} from './view.mjs';
 import {Journey,readSave} from './game.mjs';
@@ -13,7 +14,7 @@ const music=new JourneyMusic();
 let storage;
 try{storage=window.localStorage;}catch{}
 let audio=soundscape(),view,g,screen='loading',title=true,last=0,time=0,owed=0;
-let mute=false,range=5.4,tilt=.21,notice,oldLine,returnTo='',picked;
+let mute=false,range=1,tilt=.21,notice,oldLine,returnTo='',picked,kit,kitBack;
 const numbers=[],keys=new Set(),stick={x:0,z:0},touches=new Map();
 function note(text){
   clearTimeout(notice);$('toast').textContent=text;$('toast').style.opacity=1;
@@ -38,7 +39,7 @@ function titleScreen(){
   screen='';title=true;unlockMouse();
   releaseInput();g=new Journey({emit});
   const save=readSave(storage);
-  $('entry').innerHTML=(save?button('resume','이어하기'):'')+button('new','새 여정')+button('help','조작법');
+  $('entry').innerHTML=(save?button('resume','이어하기'):'')+button('new','새 여정')+button('setup','자유 설정')+button('help','조작법');
   sync();last=performance.now();
 }
 function start(record){
@@ -73,8 +74,13 @@ function panel(name){
   if(['help','book','map'].includes(name)&&!['help','book','map'].includes(back))returnTo=back;
   if(name==='pause'){
     heading='잠시 멈춤';
-    content=button('close','계속 걷기','primary')+button('map','지도')+button('book','여정첩과 수련')+
+    content=button('close','계속 걷기','primary')+button('setup','자유 설정　F2')+button('map','지도')+button('book','여정첩과 수련')+
       button('help','조작법')+button('mute',mute?'소리 켜기':'소리 끄기')+button('back','마지막 불가로 돌아가기')+button('exit','저장하고 제목으로');
+  }else if(name==='setup'){
+    if(back!=='setup'&&back!=='restart-kit'){kit=workshop(g);kitBack=back;}
+    wide=true;heading='동행과 기예';content=kit.render();
+  }else if(name==='restart-kit'){
+    heading='자유 설정으로 시작';content='<p>이전 여정을 지우고 설정한 동행과 새로 출발할까요?</p>'+button('confirm-kit','새 여정 시작','primary')+button('setup','돌아가기');
   }else if(name==='help'){heading='조작법';content=guideText;}
   else if(name==='new'){
     heading='새 여정';content='<p>이 실험판의 이전 여정을 지우고 고갯주막에서 다시 시작할까요?</p>'+button('restart','처음부터','primary')+button('close','돌아가기');
@@ -104,6 +110,12 @@ function panel(name){
 }
 function close(){
   if(screen==='loss')return;
+  if(screen==='restart-kit')return panel('setup');
+  if(screen==='setup'){
+    const back=returnTo;
+    panel(kitBack);returnTo=back;
+    kit=null;return;
+  }
   panel(['help','book','map'].includes(screen)?returnTo:'');
 }
 function axis(){
@@ -116,6 +128,13 @@ function op(action){
   if(screen||title)audio.play('menu');
   const index=Number(action.at(-1));
   if(action==='close')close();
+  else if(action==='apply'||action==='confirm-kit'){
+    if(title&&action==='apply'&&readSave(storage))return panel('restart-kit');
+    if(title)start();
+    const failure=g.configure(kit.draft);
+    if(failure)return note(failure);
+    audio.prepare(g.fight.party);kit=null;panel('');
+  }
   else if(action==='new')readSave(storage)?panel('new'):start();
   else if(action==='restart')start();
   else if(action==='resume')start(readSave(storage));
@@ -149,7 +168,7 @@ function op(action){
 }
 const cameraCodes=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'];
 const hotkeys={KeyE:'use',Space:'jump',KeyQ:'stance',KeyR:'search',KeyF:'guard',KeyG:'goal',
-  KeyM:'map',KeyJ:'book',KeyV:'overview',Escape:'pause',Tab:'cycle',F1:'help',
+  KeyM:'map',KeyJ:'book',KeyV:'overview',Escape:'pause',Tab:'cycle',F1:'help',F2:'setup',
   Digit1:'slot0',Digit2:'slot1',Digit3:'slot2',Digit4:'slot3'};
 function live(){return !title&&!screen&&!g.paused;}
 let freeLook=false,asking=false,mouseDown=false,ignoreEscape=0;
@@ -191,18 +210,21 @@ function overview(){
   }
 }
 function eye(){
+  if(g.s.aim||!g.fight.e.canAim())return;
   if(g.overview)g.overview=null;
   g.firstPerson=!g.firstPerson;
-  if(g.firstPerson)g.s.idle=.6;
+  g.s.idle=.6;
   lock();
 }
 addEventListener('keydown',e=>{
+  if(e.target.tagName==='SELECT'&&e.code!=='Escape')return;
   if(e.metaKey||e.ctrlKey||e.altKey||screen==='loading')return;
   const k=e.code;
-  if(['Tab','Space','F1',...cameraCodes].includes(k))e.preventDefault();
+  if(['Tab','Space','F1','F2',...cameraCodes].includes(k))e.preventDefault();
   if(e.repeat)return;
   if(screen){if(k==='Escape'||hotkeys[k]===screen)close();return;}
   if(title){
+    if(k==='F2')op('setup');
     if(k==='Enter'){e.preventDefault();$('entry').querySelector('button')?.click();}
     return;
   }
@@ -226,17 +248,30 @@ addEventListener('keydown',e=>{
   if(hotkeys[k])op(hotkeys[k]);
 });
 addEventListener('keyup',e=>keys.delete(e.code));
+function editKit(action){
+  if(screen!=='setup')return;
+  const scroll=$('panel').firstChild.scrollTop;
+  kit.edit(action);panel('setup');
+  $('panel').firstChild.scrollTop=scroll;
+  const focus=action.startsWith('level-')?$('kit-level'):$('panel').querySelector('[data-kit="'+action+'"]');
+  focus?.focus({preventScroll:true});
+}
+$('panel').addEventListener('change',e=>{
+  if(e.target.id==='kit-level')editKit('level-'+e.target.value);
+});
 $('app').addEventListener('click',e=>{
+  const edit=e.target.closest('[data-kit]')?.dataset.kit;
+  if(edit)return editKit(edit);
   const action=e.target.closest('[data-op]')?.dataset.op;
   if(action)op(action);
   else if(e.target===$('scene'))op('next');
 });
 function look(dx,dy){
-  const p=g.s.p,rate=(.27*Math.PI/180)*(g.fight.stance?.sensitivity??1);
+  const p=g.s.p,rate=(.27*Math.PI/180)*(g.fight.stance?.sensitivity??1)*(g.s.controls?.aimTurnScale??1);
   p.yaw+=dx*rate;
   const limits=g.fight.elevation;
-  p.pitch=clamp(p.pitch-dy*rate,-.95,1.2);
-  if(limits&&(g.raised||g.s.aim))p.pitch=clamp(p.pitch,limits.min*Math.PI/180,limits.max*Math.PI/180);
+  p.viewPitch=clamp((p.viewPitch??0)+dy*rate*180/Math.PI,-55,65);
+  if(limits&&limits.min!==limits.max)p.pitch=clamp(p.pitch-dy*rate,limits.min*Math.PI/180,limits.max*Math.PI/180);
   tilt=clamp(.22-p.pitch,-.6,1.15);
 }
 function steer(e){
@@ -254,13 +289,25 @@ addEventListener('mousemove',e=>{
 addEventListener('mousedown',e=>{
   if(!live()||e.target!==canvas||g.overview)return;
   e.preventDefault();audio.unlock();music.unlock();
-  if(e.button===2)return eye();
+  if(e.button===2)return g.locked?eye():lock();
   if(e.button!==0)return;
   if(!g.locked)return lock();
-  mouseDown=true;g.focus();
+  mouseDown=true;g.focus(performance.now());
 });
+function paintCharge(now){
+  if(g.s.aim&&g.fight.chargeAt!=null)g.fight.clockCharge((now-g.fight.chargeAt)/1000);
+}
+function loose(){
+  if(!live()||!g.s.aim)return;
+  // A tap or a slow frame must still use the moment on the charge dial.
+  const now=performance.now();
+  if(!g.fight.presented||now-last>65){
+    paintCharge(now);view.draw(g,0,time,false,range,tilt);
+  }
+  g.release();
+}
 addEventListener('mouseup',e=>{
-  if(e.button===0&&mouseDown){mouseDown=false;if(live())g.release();}
+  if(e.button===0&&mouseDown){mouseDown=false;loose();}
 });
 addEventListener('pointerdown',e=>{
   if(!live()||e.target.closest('[data-op]'))return;
@@ -270,7 +317,7 @@ addEventListener('pointerdown',e=>{
   const mode=thumb?'stick':shot?'shot':g.overview?'pan':'look';
   touches.set(e.pointerId,{x:e.clientX,y:e.clientY,mode});
   e.target.setPointerCapture(e.pointerId);
-  if(thumb)steer(e);else if(shot)g.focus();
+  if(thumb)steer(e);else if(shot)g.focus(performance.now());
 });
 addEventListener('pointermove',e=>{
   const t=touches.get(e.pointerId);
@@ -291,14 +338,14 @@ function up(e){
   const t=touches.get(e.pointerId);
   if(!t)return;
   if(t.mode==='stick'){stick.x=stick.z=0;if($('joystick'))$('joystick').firstChild.style.transform='';}
-  else if(t.mode==='shot')e.type==='pointercancel'?g.cancel():g.release();
+  else if(t.mode==='shot')e.type==='pointercancel'?g.cancel():loose();
   touches.delete(e.pointerId);
 }
 addEventListener('pointerup',up);addEventListener('pointercancel',up);
 addEventListener('wheel',e=>{
   if(!live())return;
   if(g.overview)g.overview.range=clamp(g.overview.range*Math.exp(e.deltaY*.001),7,95);
-  else range=clamp(range+Math.sign(e.deltaY)*.8,2.75,13);
+  else range=clamp(range*Math.exp(e.deltaY*.001),.76,1.55);
 },{passive:true});
 
 function suspend(){
@@ -321,7 +368,7 @@ function frame(now){
       sync();
     }else owed=0;
     if(!screen){
-      time+=dt;
+      paintCharge(now);time+=dt;
       view.draw(g,dt,time,title,range,tilt);
       if(live()){
         while(numbers.length&&time-numbers[0].start>1)numbers.shift();

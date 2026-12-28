@@ -1,4 +1,5 @@
-import {FieldBattle,enemy,spells} from './combat.mjs';
+import {FieldBattle,enemy,spells,initial,passives} from './combat.mjs';
+import {C} from './field.mjs';
 import {localTask,newWatch,visit,homecoming,awaken} from './watch.mjs';
 import {heroes,species,sites,bands,bearing,dist,clamp,level,polar} from './atlas.mjs';
 import {waterLevel,inside} from './land.mjs';
@@ -24,6 +25,19 @@ function lines(d){
 }
 const knownPoint=p=>p&&[p.x,p.y,p.z].every(Number.isFinite);
 const validIndices=(a,n)=>Array.isArray(a)&&a.every(i=>Number.isInteger(i)&&i>=0&&i<n);
+export function resetKit(h,i){
+  h.levelOverride=0;h.slot=0;h.loadout=[...initial[i]];
+  h.ranks=Object.fromEntries([...spells[i],...passives[i]].map(k=>[k.id,k.passive?0:1]));
+}
+function validKit(h,i){
+  if(!h||!Number.isInteger(h.levelOverride)||h.levelOverride<0||h.levelOverride>C.MAX_LEVEL||
+    !Number.isInteger(h.slot)||h.slot<0||h.slot>3||!Array.isArray(h.loadout)||h.loadout.length!==4||
+    h.loadout[0]!==initial[i][0]||new Set(h.loadout).size!==4||!h.loadout.every(id=>spells[i].some(sk=>sk.id===id)))return false;
+  return [...spells[i],...passives[i]].every(k=>{
+    const n=h.ranks?.[k.id];
+    return Number.isInteger(n)&&n>=(k.passive?0:1)&&n<=(k.basic||k.ultimate?1:8);
+  });
+}
 function parseRecord(raw){
   if(!raw)return;
   try{
@@ -55,7 +69,7 @@ export function readSave(storage){
   catch{return;}
 }
 function player(pos,yaw){
-  return {...pos,yaw,pitch:.09,vy:0,grounded:true,speed:0,face:yaw};
+  return {...pos,yaw,pitch:6*Math.PI/180,viewPitch:0,vy:0,grounded:true,speed:0,face:yaw};
 }
 function fresh(){
   const p=player(spot(0,-3,4),-.54);
@@ -83,7 +97,28 @@ export class Journey {
     this.fight=new FieldBattle(this,combat);
   }
   get paused(){return !!(this.s.dialogue||this.loss);}
-  get count(){const i=this.s.progress;return i>=9?4:i>=6?3:i>=2?2:1;}
+  get count(){return heroes.length;}
+  draft(){
+    return {active:this.s.active,team:this.s.team.map(h=>({loadout:[...h.loadout],slot:h.slot,
+      levelOverride:h.levelOverride||0,ranks:{...h.ranks}}))};
+  }
+  configure({active,team}){
+    const s=this.s,f=this.fight;
+    if(!Number.isInteger(active)||!s.team[active]?.hp)return '불가에서 먼저 회복하세요';
+    if(active===1&&s.progress===4&&s.quest.flags[0])return '담허는 물길을 붙들고 있다';
+    if(f.u.airborne||f.u.meleeAction||f.u.carriedBy||f.u.enthrall||f.u.meleeFollow)return '동작을 마친 뒤 설정할 수 있습니다';
+    if(!Array.isArray(team)||team.length!==this.count)return '동행을 확인하세요';
+    for(const [i,h] of team.entries()){
+      if(!validKit(h,i))return '경지와 기예를 확인하세요';
+    }
+    this.cancel();
+    for(const [i,h] of team.entries()){
+      const hero=s.team[i];
+      hero.loadout=[...h.loadout];hero.ranks={...h.ranks};hero.slot=h.slot;hero.levelOverride=h.levelOverride;
+    }
+    if(active!==s.active)this.swap(active,true);
+    f.stats();f.mirror();f.angle();this.save();return '';
+  }
   get threatened(){return this.near.some(e=>!e.dead&&(e.intent||dist(e,this.s.p)<10&&e.alarm>0));}
   spawn(id,pos,kind,rank,wave=false){this.s.enemies.push(enemy(id,pos,kind,rank,wave));}
   fx(kind,pos,value){this.emit({kind,pos:{...pos},value});}
@@ -102,8 +137,15 @@ export class Journey {
   }
   refresh(){
     const s=this.s,p=s.p;
-    this.near=s.enemies.filter(e=>!(e.dead&&e.age>1)&&dist(e,p)<39&&
-      (s.progress||s.quest.flags[0]||!e.id.startsWith('0-')));
+    // Keep distant targets in the simulator through release and all the way
+    // to impact. Shots that turn, split or ricochet bring their own vicinity.
+    const sin=Math.sin(p.yaw),cos=Math.cos(p.yaw),shots=this.fight?.b.projectiles;
+    this.near=s.enemies.filter(e=>{
+      if(e.dead&&e.age>1||!s.progress&&!s.quest.flags[0]&&e.id.startsWith('0-'))return false;
+      const x=e.x-p.x,z=e.z-p.z,d2=x*x+z*z;
+      return d2<42**2||d2<135**2&&x*sin-z*cos>.90*Math.sqrt(d2)||
+        !!shots?.some(t=>t.xyz&&(e.x-t.xyz.x)**2+(e.z-t.xyz.y)**2<28**2);
+    });
     const byRange=(a,b)=>dist(p,a)-dist(p,b);
     const main=tasks(s).sort(byRange),extra=localTask(s).sort(byRange);
     this.targets=[...main,...extra];
@@ -144,7 +186,7 @@ export class Journey {
   }
   train(i,id=this.s.team[i].loadout[this.s.team[i].slot]){
     const s=this.s,h=s.team[i];
-    if(i<this.count&&h.ranks[id]<8&&s.points>0){
+    if(i<this.count&&!C.SKILLS[id]?.basic&&!C.SKILLS[id]?.ultimate&&h.ranks[id]<8&&s.points>0){
       s.points--;h.training++;h.ranks[id]++;this.fight.stats();
       this.fx('level',s.p);this.save();
     }
@@ -162,7 +204,7 @@ export class Journey {
     else{s.points++;this.reward='수련점 +1';}
     this.fx('find',s.p);this.say('find',i);
   }
-  cancel(){this.s.aim=false;this.s.charge=0;}
+  cancel(){this.s.aim=false;this.s.charge=0;this.fight.presented=null;this.fight.chargeAt=undefined;}
   swap(i,force=false){
     const s=this.s;
     if(i<0||i>=this.count||!s.team[i].hp||!force&&(s.switchTime>0||s.active===i))return;
@@ -170,7 +212,7 @@ export class Journey {
     if(!this.fight.exchange(i,force))return;
     s.active=i;s.switchTime=.8;s.cool=0;this.cancel();this.fx('swap',s.p,i);
   }
-  focus(){if(!this.paused)this.fight.focus();}
+  focus(now){if(!this.paused)this.fight.focus(now);}
   skill(i){if(!this.paused)this.fight.select(i);}
   release(){if(!this.paused)this.fight.release();}
   jump(){if(!this.paused)this.fight.command('jump');}
@@ -214,7 +256,7 @@ export class Journey {
     this.hush();this.gain(38);
     s.progress++;s.quest=newQuest();this.heal();
     if(i===0&&!s.items.includes(0)){s.items.push(0);if(s.gear<0){s.gear=0;this.fight.stats();}}
-    this.reward=({0:'쇠촉을 얻었다',1:'담허가 동행한다',5:'휘겸이 동행한다',8:'소단과 함께 진을 지킬 수 있다'})[i];
+    this.reward=i===0?'쇠촉을 얻었다':'';
     this.say('finish',i);this.refresh();this.save();
   }
   heal(){this.fight.heal();}
@@ -249,20 +291,20 @@ export class Journey {
     this.travel(s.visited.at(-1));
   }
   entities(){
-    const s=this.s,p=s.p,d=s.dialogue,people=bystanders(s);
+    const s=this.s,p=s.p,d=s.dialogue,people=bystanders(s).filter(u=>u.kind!==heroes[s.active].kind);
     const hero=heroes[s.active],others=this.count;
     const moving=p.speed>.15;
     const action=s.aim?'aim':s.cool>0?'shoot':!p.grounded?'jump':moving?'run':'idle';
     people.push({...p,id:'hero',skill:this.fight.skill.id,leap:!!this.fight.u.airborne,name:hero.name,kind:hero.kind,action,
       yaw:s.aim||s.cool>0?p.yaw:p.face,phase:s.aim?s.charge:clamp(1-s.cool/.34)});
-    const gather=d||this.camp!=null||dist(p,fires[this.site.id])<5;
+    const gather=d||this.camp!=null||s.time>0&&dist(p,fires[this.site.id])<5;
     if(gather){
-      for(let i=0;i<others;i++)if(i!==s.active&&!people.some(u=>u.kind===heroes[i].kind)){
+      for(let i=0;i<others;i++)if(i!==s.active&&s.team[i].hp&&!people.some(u=>u.kind===heroes[i].kind)){
         // Near a rock or a wall, free ground can be the very same point for
         // two travellers. Keep the opening between speakers clear.
         let place,score=-Infinity;
         for(let k=0;k<9;k++){
-          const pos=polar(p,p.yaw+(i-1.5)*.95+k*1.75,2.3);
+          const pos=polar(p,(d?p.yaw:0)+(i-1.5)*.95+k*1.75,2.3);
           const next=spot(this.site.id,pos.x-this.site.x,pos.z-this.site.z);
           const space=people.reduce((r,u)=>Math.min(r,dist(next,u)),1.1);
           const merit=space-Math.abs(next.y-p.y)*.22-(clear(p,next)?0:1);

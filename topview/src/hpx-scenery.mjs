@@ -11,9 +11,11 @@ const groups={
   // nothing breaks. A fire in a ring of stones is as low and as lasting.
   logpile:['log-pile'],lantern:['pass-lamp','watch_fire'],
   // Act 2: a spirit cord on its stake.
-  knot:['act2-knot'],
+  knot:['act2-knot','act4-net-knot'],
   // Stone that somebody hung up and left: the rope is what gives.
   hung:['act2-hung-rock-high','act2-stone-gate-weight'],
+  // Act 4: a stool of bamboo. It stops a shot once, and goes over with it.
+  bamboo:['act4-bamboo-a','act4-bamboo-b','act4-bamboo-c'],
   plank:['cargo_crate','cargo','cut-log','stump'],logs:['firewood-stack','deadfall','rice_rick'],brush:['rice_stook','scarecrow','jige_load'],pottery:['cave-jar'],
   sack:['cargo_basket','cargo_sack'],lamp:['stone_lantern'],cairn:['seonang-cairn'],
   house:['hut','shed','cave-lean-house','water_mill'],stockade:['palisade'],timber:['lookout','pier','grain_cart','broken_pier','tavern-daybed','cave-timber-gateway','bell_rack','well','ruin_gate'],
@@ -22,9 +24,9 @@ const groups={
   ritual:['shrine','ritual_rope','funeral_flags','sacred-zelkova','ancient-guardtree','guardtree']
 };
 const families=new Map(Object.entries(groups).flatMap(([k,list])=>list.map(id=>[id,k])));
-const strength={tree:182,brush:48,stockade:145,fieldstone:232,stone:222,plank:96,logpile:24,knot:24,hung:24,shade:6,logs:107,
+const strength={tree:182,bamboo:58,brush:48,stockade:145,fieldstone:232,drystone:232,stone:222,plank:96,logpile:24,knot:24,hung:24,shade:6,logs:107,
   pottery:43,sack:61,lamp:205,cairn:137,house:244};
-const stone=new Set(['hung','stone','outcrop','lamp','lantern','cairn','granite','fieldstone']);
+const stone=new Set(['hung','stone','outcrop','lamp','lantern','cairn','granite','fieldstone','drystone']);
 const material=family=>stone.has(family)?'rock':family==='pottery'||family==='ceramic'?'pottery':
   ['foliage','sack','brush','seop','ornament','shade'].includes(family)?'brush':'wood';
 const fixed=/^(rest-|v4-|grove-vow-|ledger-|tavern-)|^(seonang|landing-stone-lantern)$/;
@@ -49,7 +51,7 @@ export function sceneryRows(packet){
     const size=r.scale??1;
     const protect=family!=='shade'&&(mounted.has(r.id)||fixed.test(r.id)||stage===5&&['lamp','cairn'].includes(family)||
       stage===8&&family==='house'||family==='stone'&&(r.radius>1.18||size>1.5));
-    const height=family==='tree'?5:family==='house'?3:family==='foliage'?.58:family==='lamp'?1.05:
+    const height=family==='tree'?5:family==='bamboo'?4.6:family==='house'?3:family==='foliage'?.58:family==='lamp'?1.05:
       family==='ornament'||family==='ceramic'?.28:1.12;
     const radius=family==='tree'?.22*size:Math.max(.14,r.radius??.25);
     const row=base(r.id,family,r.x,r.y,r.z,radius,height*size,size,protect);

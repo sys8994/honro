@@ -7,7 +7,9 @@ export const cue=(asset:string,gain:number,rate=1,tail?:number,hz?:number):Field
 // Model identity comes from the same actor receipt as the renderer. No allegiance.
 export function surfaceOf(model=''){
   if(/^summon_/.test(model))return 'spirit';
-  if(model==='stoneLantern')return 'stone';
+  if(model==='stoneLantern'||model==='mudCrab')return 'stone';
+  if(model==='seaLamp')return 'spirit';
+  if(model==='netGhost'||model==='lampKeeper')return 'wood';
   if(model==='resonance')return 'spirit';
   if(model==='picks')return 'bone';
   if(/^seal_|^taerok$/.test(model))return 'steel';
@@ -54,7 +56,8 @@ export const VOICES={
 };
 export function voiceOf(model:string){
   if(/hound|bat|boar|crow|stag/.test(model)&&Object.hasOwnProperty.call(VOICES,model))return model as keyof typeof VOICES;
-  if(model==='stoneLantern')return 'stone';
+  if(model==='stoneLantern'||model==='mudCrab')return 'stone';
+  if(model==='seaLamp')return 'lantern';
   if(model==='resonance')return 'bronze';
   if(/lantern/.test(model))return 'lantern';
   if(/sodan|damheo|eater/.test(model))return 'shade';

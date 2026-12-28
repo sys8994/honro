@@ -1,3 +1,4 @@
+import {isDry,levelOf,seaOf} from './sea.mjs';
 export const WALK_COST_START = 10*Math.PI/180;
 export const MAX_WALK_SLOPE = 35*Math.PI/180;
 export const UPHILL_FACTOR = .5;
@@ -220,6 +221,8 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     maxZ:Math.max(...edge.heights.flat())}));
   const cliffById=new Map(cliffEdges.map(edge=>[edge.id,edge]));
   const depthLimit=cte.waterDepthLimit;
+  // The sea is one level over the whole coast, and the tide moves it.
+  const sea=seaOf(packet);let seaLevel=sea?levelOf(sea):-Infinity;
   const deepCells=new Map();
   const stepIndex=(v,axis)=>Math.floor((v-origin[axis])/cellMeters);
   for(const region of cte.deepWater??[]){
@@ -287,6 +290,9 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
   const named=(x,y,id)=>collision.support(x,y,Infinity,f=>f.landable&&f.surfaceId===id);
   function waterDepth(p) {
     if(!p)return 0;
+    return p.z<seaLevel-EPS&&!isDry(sea,p.x,p.y)?Math.max(seaLevel-p.z,standingWater(p)):standingWater(p);
+  }
+  function standingWater(p) {
     // Water counts only if it stands on this floor. A pool or stream whose own
     // bed lies above the point (a cave under a cataract) does not flood it.
     let ceiling=Infinity;
@@ -1053,6 +1059,8 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     if(!collision.columnIdentity){spanCache.clear();priorSpans=undefined;spanCount=0;}
     standTables?.clear();traversals.clear();nodeSupports.clear();guides.clear();
   }
-  return {sceneryChanged,surfaceAt,supportNear:nextSurface,waterDepth,waterDepthLimit:depthLimit,footprint,standIssue,canStand,walk,walkSteps,route,routeSteps,bridgeEntrance,
+  /** The tide has come to another level: every remembered foothold is asked again. */
+  function setSea(level){if(level===seaLevel)return false;seaLevel=level;sceneryChanged();return true;}
+  return {sceneryChanged,setSea,get seaLevel(){return seaLevel;},surfaceAt,supportNear:nextSurface,waterDepth,waterDepthLimit:depthLimit,footprint,standIssue,canStand,walk,walkSteps,route,routeSteps,bridgeEntrance,
     volumeSurfaceId:cte.volumeSurfaceId,embedded,playBounds:bounds,terrainBounds,hasExterior,withinPlay,cliffAt:id=>cliffById.get(id)};
 }

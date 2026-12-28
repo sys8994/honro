@@ -9,12 +9,12 @@ const work=await mkdtemp(out+'-');
 const bank='web/data/HONRO_SKILL_AUDIO.8038318ebe87f2df.json';
 const assets=Object.values(JSON.parse(await readFile(join(root,bank),'utf8')).assets);
 const include=[bank,...assets.map(a=>a.src.$honroAsset),
-  'shared/runtime/world.js','shared/runtime/contribution-xp.js','shared/runtime/progression.js','game/config/progression.json',
+  'shared/runtime/content.js','shared/runtime/world.js','shared/runtime/contribution-xp.js','shared/runtime/progression.js','game/config/progression.json',
   'shared/runtime/quest-targets.js','game/src/fonts.css','shared/assets/fonts/noto-serif-kr','shared/assets/environment/title/hanja-wordmark.png',
   'shared/assets/portraits/approved-v1','shared/assets/sfx','topview/assets/sound/yeonmok',
   'topview/characters/world-api.mjs','topview/characters/MESHOPT-LICENSE.txt','topview/characters/THREE-LICENSE.txt',
   'topview/assets/loading/act-1.webp','topview/assets/rebirth','topview/assets/characters3d','topview/assets/world3d/act1','topview/src',
-  'topview/generated/core.83b7985d90b857c8.mjs','topview/assets/projectiles/vfx1','topview/assets/world3d/vfx',
+  'topview/generated/core.4f5fcc2df96cc150.mjs','topview/assets/projectiles/vfx1','topview/assets/world3d/vfx',
   'topview/assets/ui3b','topview/assets/ui4','topview/ui4.css','game/src/skill-icons.css','shared/assets/skill-icons/v1',
   'assets/bgm/01_메인_혼로.mp3','assets/bgm/11_연목_고갯마루.mp3','assets/bgm/12_연목_물그늘.mp3',
   'assets/bgm/13_연목_그림자밟기.mp3','assets/bgm/14_연목보스전_살풀이.mp3','experiments/serve-act1.mjs'
