@@ -40,6 +40,7 @@ export function createChapter(chapter,{packet,look,ground,props,stone,assets=new
     return root;
   };
   for(const id of traits.moving??[])props.hidden.add(id);
+  const overlays=new Map();
   const ctx={
     packet,look,ground,props,stone,group,still,traits,
     /** World metres (map x, y, height) as a scene point. */
@@ -67,6 +68,13 @@ export function createChapter(chapter,{packet,look,ground,props,stone,assets=new
     },
     mesh(geometry,material,{role='surface',parent=group}={}){
       const o=new THREE.Mesh(own(geometry),material);applyShadowPolicy(o,role);parent.add(o);return o;
+    },
+    /** `material` for a colour laid over the triangles of `source`: where the camera opens the stone, it opens the colour too. */
+    over(material,source){
+      if(!source.userData.cutAs)return material;
+      const kept=overlays.get(material)??new Map();overlays.set(material,kept);let own_=kept.get(source);
+      if(!own_){own_=own(material.clone());own_.userData={};own_.onBeforeCompile=material.onBeforeCompile;own_.customProgramCacheKey=material.customProgramCacheKey;source.userData.cutAs(own_);kept.set(source,own_);}
+      return own_;
     },
     /** A named asset of this chapter, ready to place. */
     prop(key,role){const root=assets.get(key);return root?dressed(root.clone(true),role):null;},

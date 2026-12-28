@@ -12,7 +12,7 @@ const c=(...v)=>v;
 // noon above a sea of cloud. Anchor `cloudsea` of campaign.json is the middle of
 // the terrace; the light turns over the last steps of the passage that leads there.
 // Where halls lie close behind the terrace, anchor `passage` marks where the turn may begin.
-const terrace={at:'cloudsea',radius:30,soft:12};
+const terrace={at:'cloudsea',radius:37,soft:7};
 // It is late in the year below. Up here grass is new and the cherry is in flower,
 // and nobody says a word about it.
 const garden={at:[42,30],radius:36};
@@ -47,7 +47,7 @@ export default {
   blend(b,app,ctx){
     const at=ctx.anchor(terrace.at),eye=ctx.eye(b,app);if(!at)return 0;
     const near=ctx.near(eye,[at.x,at.y,terrace.radius,terrace.soft]);
-    return ctx.anchor('passage')?Math.min(near,ctx.between(eye,'passage',terrace.at)*2):near;
+    return ctx.anchor('passage')?Math.min(near,ctx.between(eye,'passage',terrace.at)*3.5):near;
   },
   traits:{underground:true,laid:true,rock:{from:'wet',pale:[.440,.415,.345],deep:[.050,.066,.068],silt:[.165,.158,.122],bed:[1.7,0,0,.20],joint:[.035,5.6],streak:.28,mass:.42,sheen:.62},damp:[2.9,1],water:{day:{at:garden.at,radius:27,soft:5}},day:{at:terrace.at,radius:39,soft:6,rock:'granite',pale:[.470,.440,.388],deep:[.215,.208,.196],silt:[.450,.392,.300],turf:[.050,.098,.022]},flora:true,cover:true,spring:garden},
   dress(ctx){sea=createCloudSea(ctx,{at:terrace.at,facing:180,drop:9.5,amount:({mood})=>(mood-.02)/.2});

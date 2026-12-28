@@ -114,7 +114,7 @@ function createTread(ctx){
       for(let i=0,c=n?n.count:p.count;i<c;i+=3){const q=n?[n.getX(i),n.getX(i+1),n.getX(i+2)]:[i,i+1,i+2];if(on[q[0]]||on[q[1]]||on[q[2]])index.push(...q);}
       from.push([o,g0]);if(!index.length)continue;
       const g=new THREE.BufferGeometry();g.setAttribute('position',p);if(g0.attributes.normal)g.setAttribute('normal',g0.attributes.normal);else g.computeVertexNormals();g.setIndex(index);
-      const mesh=ctx.mesh(g,m,{role:'surface',parent:group});mesh.matrixAutoUpdate=false;mesh.matrix.copy(o.matrixWorld);mesh.castShadow=false;mesh.renderOrder=-1;}
+      const mesh=ctx.mesh(g,ctx.over(m,o.material),{role:'surface',parent:group});mesh.matrixAutoUpdate=false;mesh.matrix.copy(o.matrixWorld);mesh.castShadow=false;mesh.renderOrder=-1;}
     ctx.group.add(group);return true;};
   // Laid once, and again where a shot has given the ground a new shape.
   return ()=>{if(!from.length||from.some(([o,g])=>o.geometry!==g||!o.parent))lay();};

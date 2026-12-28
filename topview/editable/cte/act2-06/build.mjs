@@ -58,7 +58,7 @@ k.chasm('deep',{shape:[{polygon:[[39.4,53],[45,49.2],[54,48.4],[66,48.6],[80,49.
 // him cut first, and those who could not cut left what they could.
 k.trail('first-way',[[21.4,40.6,0],[17.2,37.6,-.2],[14.8,33.4,-.5],[15,29.6,-.6]],{half:1.3,shoulder:1.4,paved:true}).shelf('first-room',[15.4,27.2,-.6],{r:4.2,lip:1.6});
 k.shelf('needle',[68,61,2.4],{shape:[{polygon:[[66,55.6],[71,55.4],[71.6,59],[72.2,61.4],[71,65],[70,66],[66.4,65.6],[65.4,62.8],[65.9,60.2],[65.2,58.2]]}],soft:1,lip:1.4});
-k.bridge('south-span',[70,74.6,3.6],[68.6,64.4,2.4],{style:'cave-timber',width:2.4}).bridge('north-span',[68.6,58.2,2.4],[71,48,0],{style:'cave-timber',width:2.4});
+k.bridge('south-span',[70,74.6,3.6],[68.6,64.4,2.4],{style:'cave-timber',width:2.4}).bridge('north-span',[68.6,58.2,2.46],[71,48,0],{style:'cave-timber',width:2.4});
 
 // The carvers' stair: out of the room of their first tries, up behind his back, round the edge of
 // his niche and onto his shoulder.
@@ -68,8 +68,8 @@ k.gallery('shawl',{shape:[{line:[[33.4,29.2,1.6],[37,27.6,1.5],[39.4,24.8,2.3],[
 
 // The needle: a head of rock, worn round, lower on its west side, and bellying out before it goes down.
 const crown=form.curve([[68.8,57.6,1.5],[69.1,59,2.2],[69.1,61,2.5],[68.7,63.4,2.1],[68.6,65.2,1.7]],.4);
-k.touch((x,y,z)=>{const q=form.nearest(crown,x,y);if(q.d>8)return z;const end=Math.min(Math.hypot(x-68.6,y-58.4),Math.hypot(x-68.6,y-64.4)),n=(fbm(x*.42,y*.42,2,101)-.5)*2.4*smooth(end,1.4,2.6),e=(q.d-q.row[2]+n)*(y<57?2:1);if(end<1.9&&z>1.5&&y>57.3)return z;
-  const west=.75*smooth(68.9-x,1.5,2.3)*smooth(y,57.8,58.8)*(1-smooth(y,62.4,63.6)),top=2.4-west-(e>0?.8*e**2.3:0);return Math.max(q.d<5?-50:z,z<1?z:-50,y<57.3?Math.min(top,1.9-(57.3-y)*1.6):top);});
+k.touch((x,y,z)=>{const q=form.nearest(crown,x,y);if(q.d>8)return z;const end=Math.min(Math.hypot(x-68.6,y-58.4),Math.hypot(x-68.6,y-64.4)),n=(fbm(x*.42,y*.42,2,101)-.5)*2.4*smooth(end,1.4,2.6),e=(q.d-q.row[2]+n)*(y<57?2:1);if(end<1.9&&z>1.5&&y>57.3)return y<58?Math.min(z,2.12):z;
+  const west=.75*smooth(68.9-x,1.5,2.3)*smooth(y,57.8,58.8)*(1-smooth(y,62.4,63.6)),top=2.4-west-(e>0?.8*e**2.3:0);return Math.max(q.d<5?-50:z,z<1?z:-50,y<58?Math.min(top,2.12-Math.max(0,57.5-y)*.9):top);});
 // He fills his own niche; the wall behind him is his back.
 k.touch((x,y,z)=>{const d=Math.max(Math.abs(x-50)-20.2,18.6-y,y-26);return d<.8&&z>0?z*smooth(d,-.4,.8):z;});
 // What the carvers left standing keeps off the court and out of their room.

@@ -100,6 +100,8 @@ const facing=x=>{let i=1;while(i<FACE.length-1&&FACE[i][0]<x)i++;const a=FACE[i-
 // Blocks from the west head down into the hollow: [x, y, half width].
 const BLOCKS=[[11.6,15.0,2.2],[16.4,15.2,1.9],[21.4,13.2,3.2],[27,11.2,3.9],[33,10.8,2.9],[38.6,9.6,1.7]];
 const SILVER=[[106.4,31.4],[106.0,25.0],[107.6,20.4],[112.6,15.4],[118.6,14.6],[120,24],[119.6,34],[114.4,33.4],[110.6,32.4]];
+// Long grass on the banks below the road.
+const LONG=[[[99.6,79.2],[103.6,77.8],[108.2,78.4],[108.6,83],[104,86.6],[98.4,85.4]],[[57,85.6],[66,87.2],[75,86.2],[84,85.4],[90.6,83.6],[94,86.6],[82,89.6],[58,89.4]]];
 const MARSH={at:[11.6,80.6],r:[6.2,3.5],level:1.1};
 // The lowest of the old road: water stands under the south stone and does not leave.
 const SINK={at:[67.6,81.4],r:[7.4,2.0],level:1.42};
@@ -286,7 +288,7 @@ export default function(){
       // Where the lower bank breaks into the road.
       [85.2,75.2,1.35,2.6,6.0,{long:1.35,yaw:-16}],[82.4,75.6,1.5,2.8,5.3,{long:1.45,yaw:8}],[82.0,75.7,.9,5.1,6.1,{long:1.5,yaw:-20}],[79.4,75.4,.95,2.8,4.5,{long:1.4,yaw:24}],
       // Inside the fork: one great stone, half sunk, with its cap slipped and its children round it.
-      [99.5,70.1,2.05,2.6,6.1,{long:1.4,yaw:-22}],[98.8,69.8,1.35,5.9,7.2,{long:1.4,yaw:10,tip:.09}],[102.1,70.9,.7,3.4,4.9,{long:1.4,yaw:42,tip:.2}],[96.4,71.6,.95,2.8,4.7,{long:1.35,yaw:20}],
+      [98.7,69.4,1.8,2.6,6.1,{long:1.4,yaw:-18}],[98.1,69.1,1.25,5.9,7.2,{long:1.4,yaw:10,tip:.09}],[101.7,68.2,.75,3.2,5.0,{long:1.2,yaw:42}],[96.0,71.2,.85,2.8,4.6,{long:1.35,yaw:20}],
       // Wedged over the squeeze.
       [87.4,20.9,1.0,12.4,14.8,{long:1.1,yaw:30}],[87.6,18.7,.95,14.7,16.0,{long:2.7,yaw:78,tip:.03}]])}),
     ...corestones('crest-stones',h,{clear,rows:[
@@ -308,9 +310,7 @@ export default function(){
       // What came down on the south side and was ploughed round.
       [107.2,45.8,1.0],[116.2,40.2,1.5,{tall:.9}],[118.6,47.8,1.4],[118.9,55.0,1.1,{long:1.5}],[113.8,53.0,.8],[79.6,85.6,1.5,{tall:.9}],[92.0,78.4,1.3,{split:.3}],[84.6,78.9,.9,{long:1.4}],[80.0,79.4,.7],[64.2,75.9,1.05,{tall:.9,yaw:20}],[68.2,75.6,.7],[69.4,64.0,.45],[69.9,65.2,.35],[68.6,65.0,.55],[70.4,66.2,.4],
       [98.2,66.9,.6],
-      // What is left of the kerb of the old road.
-      ...[[70.8,85.6,.5],[72.3,85.4,.38],[74.9,84.6,.55],[76.2,84.8,.4],[77.4,84.5,.45],[80.7,84.5,.36],[82.2,84.6,.6],[83.6,84.4,.42],[86.6,83.5,.5],[87.9,83.2,.4],[60.2,84.3,.5],[61.6,84.9,.42]].map(([x,y,r],i)=>[x,y,r,{long:1.5,tall:.6,yaw:i%3*9-12}]),
-      [5.6,.2,1.6,{tall:1.1,split:.4,yaw:20}],[7.9,48.0,.9,{long:1.4}],[8.6,49.6,.6],[44.6,83.6,1.2],[25.6,81.8,1.0,{long:1.5}],[14.4,69.6,.6],[106.6,79.2,1.3,{tall:.9}],[105.0,80.6,.8],[92.4,48.4,1.2],[94.8,51.0,.7],[18.4,53.8,1.0],[20.2,50.6,.7],[19.6,37.0,1.2,{long:1.5}],[84.8,24.0,.9],[18.0,3.8,.9],[30.6,4.2,1.1],[62.6,79.4,.9],[36.6,83.8,1.3,{long:1.5}],[21.6,74.6,.9]]}),
+      [5.6,.2,1.6,{tall:1.1,split:.4,yaw:20}],[77.4,87.2,1.4,{split:.35,tall:.8,yaw:24}],[75.0,86.6,.6,{long:1.5}],[80.0,86.6,.7],[8.6,49.6,.6],[44.6,83.6,1.2],[25.6,81.8,1.0,{long:1.5}],[14.4,69.6,.6],[106.6,79.2,1.3,{tall:.9}],[105.0,80.6,.8],[92.4,48.4,1.2],[94.8,51.0,.7],[18.4,53.8,1.0],[20.2,50.6,.7],[19.6,37.0,1.2,{long:1.5}],[84.8,24.0,.9],[18.0,3.8,.9],[30.6,4.2,1.1],[36.6,83.8,1.3,{long:1.5}],[21.6,74.6,.9]]}),
     ...corestones('blocks',h,{box:[8,5,43,20],where:(x,y)=>stony(x,y)*(x<24?1:.9),count:340,size:[.38,1.5],pile:.6,apart:.62,clear:(x,y,r)=>clear(x,y,r,1.15),seed:808}),
   ].map(b=>({...b,fixed:true}));
   const bodies=()=>[...stones(),far('summit-a',22,-58,10,12,11,36,25,4,.24,380757283),far('summit-b',88,-62,12,13,11,40,-24,4,-.15,397534902),far('summit-c',128,-50,14,11.5,9.5,38,37,4,-.15,414312521)];
@@ -393,7 +393,7 @@ export default function(){
       },
       tall:(x,y,level)=>level>14?1:.8,brush:(x,y)=>sown(x,y)>-.8||bare(x,y)>.35||stony(x,y)>.3?0:.8,herb:(x,y,u)=>sown(x,y)>-.6||stony(x,y)>.2?null:u<(y>70?.4:.84)?'mountain-grass':'fern'},
     fences:[],hydrology:{},
-    scene:()=>({bare:.8,water:{shallow:[.026,.032,.032],deep:[.004,.009,.013],open:.75},crops:[...FIELDS.map(poly=>({kind:'buckwheat',poly})),{kind:'reed',poly:SILVER,patch:.34},
+    scene:()=>({bare:.8,water:{shallow:[.026,.032,.032],deep:[.004,.009,.013],open:.75},crops:[...FIELDS.map(poly=>({kind:'buckwheat',poly})),{kind:'reed',poly:SILVER,patch:.34},...LONG.map(poly=>({kind:'reed',poly,patch:.3})),
       {kind:'reed',poly:[[4,78],[9,76.8],[16,78.4],[19.4,81.4],[16,85.6],[6,86.4]],between:[MARSH.level-.5,MARSH.level+1.3],patch:.2},{kind:'reed',poly:[[7.6,67],[13.6,64.6],[14.6,67.4],[10.6,70.4],[7.4,71.6],[4,73],[4,69]],between:[.9,2.6]}],
       walls:BANKS.flatMap(line=>bankFacing(land,line)),sculpts:{'bier-store':'shed_v3'}}),
     restSpot:l=>l.id==='rest-act1-08'?{...l,name:'창고 앞 길목',note:'등성이가 올려다보이는 길가.',rect:{x:119.6,y:62.6,width:18.4,height:18.6}}:l,

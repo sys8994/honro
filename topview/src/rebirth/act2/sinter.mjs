@@ -26,7 +26,7 @@ export function createSinter(ctx,{runs=[],level,shore=.62,keep=()=>1,soft=0}){
       if(!index.length)continue;
       const g=new THREE.BufferGeometry();g.setAttribute('position',p);if(o.geometry.attributes.normal)g.setAttribute('normal',o.geometry.attributes.normal);else g.computeVertexNormals();
       g.setAttribute('skin',new THREE.BufferAttribute(skin,1));g.setIndex(index);
-      const mesh=ctx.mesh(g,m,{role:'surface',parent:group});mesh.matrixAutoUpdate=false;mesh.matrix.copy(o.matrixWorld);mesh.castShadow=false;mesh.renderOrder=-1;
+      const mesh=ctx.mesh(g,ctx.over(m,o.material),{role:'surface',parent:group});mesh.matrixAutoUpdate=false;mesh.matrix.copy(o.matrixWorld);mesh.castShadow=false;mesh.renderOrder=-1;
     }
     ctx.group.add(group);return done=true;
   };

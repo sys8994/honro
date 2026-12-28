@@ -131,7 +131,7 @@ k.prop('stair-w-lamp','act2-lantern-post',[25,52.8],{yaw:120,pad:.7}).prop('goat
 k.prop('rock-house-n','cave-lean-house',[24.6,18.2],{yaw:6,scale:1.2,pad:2.8}).prop('rock-lamp-n','act2-lantern-post',[28,18.8],{yaw:20,pad:.7}).prop('rock-jar-n','cave-jar',[21.8,18.6]).prop('goat-lamp-b','act2-lantern-post',[43.2,18],{yaw:-30,pad:.7});
 k.prop('back-rick','land-wood-rick',[36.6,20.8],{yaw:10}).prop('back-trough','land-trough',[30.4,20.6],{yaw:-16}).prop('back-lamp','act2-lantern-post',[73.6,21.8],{yaw:200,pad:.7}).prop('back-jars','act2-jars',[80.6,21.4],{yaw:170}).prop('cistern-jar','cave-jar',[62.4,23.4]).prop('cistern-lamp','cave-oil-lamp',[67.6,20.8],{pad:false});
 k.prop('wash-lamp','act2-lantern-post',[52.2,44],{yaw:-40,pad:.7}).lay(k=>k.prop('drain-a','land-street-drain',[54,47],{yaw:86,axes:[.66,1,1],pad:false,airborne:true,floor:true,z:6.2}));
-k.prop('window-lamp','cave-oil-lamp',[14.6,38],{pad:false}).prop('ledge-lamp','act2-lantern-post',[95.4,35.4],{yaw:80,pad:.7}).prop('tube-candle','cave-candle',[12.4,36.6],{pad:false});
+k.prop('window-lamp','cave-oil-lamp',[14.6,38],{pad:false}).prop('ledge-lamp','act2-lantern-post',[95.4,35.4],{yaw:80,pad:.7});
 // Where the lamps are made, and the ones that have not been lit yet.
 k.prop('kiln','land-kiln',[28,79.2],{yaw:64,scale:.7}).prop('kiln-rick','land-wood-rick',[36.4,82.6],{yaw:-30}).prop('kiln-bench','cave-workbench',[35.6,78.6],{yaw:-70});
 k.lay(k=>{for(let i=0;i<18;i++){const x=30+(i%6)*.76+(i%6)*.05,y=75.2+(i/6|0)*.66+(i%2)*.12-(i%6)*.1;k.prop('new-lamp-'+i,'act2-sent-lamp-out',[x,y],{yaw:i*1.3,scale:1.5,pad:false,airborne:true,z:+(Math.max(...[-.25,0,.25].flatMap(a=>[-.25,0,.25].map(b=>k.ground(x+a,y+b))))+.02).toFixed(2)});}});

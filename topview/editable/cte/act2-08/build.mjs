@@ -205,7 +205,7 @@ k.lay(k=>{const on=(id,asset,x,y,o={})=>k.prop(id,asset,[x,y],{pad:false,airborn
   for(let r=0;r<7;r++)for(let c=0;c<3;c++)if(r<6||c<1)on(`count-${r}-${c}`,'act2-tally-one',37.4+r*1.0,18.7-r*.1+c*.78-(c===1?.05:0),{yaw:r*50+c*97,scale:1.25-.05*((r*2+c)%4)});
   on('slot-lamp','act2-sent-lamp',16.5,80.6,{yaw:10,scale:1.3});on('knock-lamp','act2-sent-lamp',28,93.5,{yaw:30,scale:1.4});on('knock-bowl','act2-offerings',30,94.4,{yaw:20,scale:.85});
   // Rollers, where the bell came off them: thick at the start, then whatever was left.
-  [[62.7,69.7,14,1],[63.3,71.6,20,1],[63.9,73.4,12,.95],[64.4,76.2,31,.8],[65.4,78.5,9,1],[66.9,82.9,-8,.7]].forEach(([x,y,yaw,l],i)=>on('roller-'+i,'cut-log',x,y,{yaw:yaw+90,axes:[.9,.9,3.1*l]}));
+  [[62.7,69.7,14,1],[63.3,71.6,20,1],[63.9,73.4,12,.95],[64.4,76.2,31,.8],[65.4,78.5,9,1],[66.9,82.9,-8,.7]].forEach(([x,y,yaw,l],i)=>on('roller-'+i,'cut-log',x,y,{yaw:yaw+90,axes:[.52,.52,3.1*l]}));
   // What came down by this road was let down here.
   on('brow-hoist','cave-hoist',23.9,50.8,{face:[31,51]});on('bay-axle','act2-axle',13.6,50.4,{yaw:70,scale:1.5});on('bay-tools','act2-tools',14.4,53,{yaw:-20});on('bay-lamp','act2-sent-lamp',15.8,50.2,{yaw:15,scale:1.4});
   [[16.2,53.6,8],[16,52.9,3]].forEach(([x,y,yaw],i)=>on('bay-log-'+i,'cut-log',x,y,{yaw:yaw+90,axes:[.85,.85,2.6]}));

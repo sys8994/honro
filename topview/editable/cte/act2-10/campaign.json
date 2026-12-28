@@ -11,12 +11,12 @@
   "way-1": {
    "xy": [32.4, 51.8],
    "surfaceId": "ground",
-   "heightRange": [0.08, 0.88]
+   "heightRange": [0.06, 0.86]
   },
   "way-2": {
    "xy": [45, 51.4],
    "surfaceId": "ground",
-   "heightRange": [0.4, 1.2]
+   "heightRange": [0.41, 1.21]
   },
   "way-3": {
    "xy": [62, 46],
@@ -61,7 +61,7 @@
   "passage": {
    "xy": [58, 46.4],
    "surfaceId": "ground",
-   "heightRange": [1.1, 1.9]
+   "heightRange": [1.09, 1.89]
   },
   "mouth": {
    "xy": [80, 46.8],
@@ -76,7 +76,7 @@
   "npc-seokgong": {
    "xy": [17.4, 61.8],
    "surfaceId": "ground",
-   "heightRange": [-0.41, 0.39]
+   "heightRange": [-0.4, 0.4]
   },
   "npc-gilchan": {
    "xy": [16.4, 59.6],
@@ -86,7 +86,7 @@
   "npc-okbun": {
    "xy": [18.4, 64],
    "surfaceId": "ground",
-   "heightRange": [-0.41, 0.39]
+   "heightRange": [-0.4, 0.4]
   },
   "npc-child": {
    "xy": [19.6, 63.6],
@@ -96,7 +96,7 @@
   "npc-mansu": {
    "xy": [15.8, 62.4],
    "surfaceId": "ground",
-   "heightRange": [-0.4, 0.4]
+   "heightRange": [-0.41, 0.39]
   },
   "npc-jeja": {
    "xy": [17, 65],
@@ -106,7 +106,7 @@
   "trace-shoes": {
    "xy": [89, 50],
    "surfaceId": "ground",
-   "heightRange": [1.33, 2.13]
+   "heightRange": [1.36, 2.16]
   },
   "trace-hearth": {
    "xy": [105.4, 55],
@@ -215,7 +215,7 @@
    "site": {
     "xy": [49.6, 46.6],
     "surfaceId": "ground",
-    "heightRange": [0.35, 1.15]
+    "heightRange": [0.36, 1.16]
    }
   },
   "ledge-bat": {
@@ -226,7 +226,7 @@
    "site": {
     "xy": [51, 38.8],
     "surfaceId": "ground",
-    "heightRange": [4.39, 5.19]
+    "heightRange": [4.4, 5.2]
    }
   },
   "hall-warden": {
@@ -237,7 +237,7 @@
    "site": {
     "xy": [66, 49.4],
     "surfaceId": "ground",
-    "heightRange": [1.59, 2.39]
+    "heightRange": [1.6, 2.4]
    }
   },
   "hall-shade": {
@@ -270,7 +270,7 @@
    "site": {
     "xy": [52.6, 51],
     "surfaceId": "ground",
-    "heightRange": [0.64, 1.44]
+    "heightRange": [0.62, 1.42]
    }
   },
   "ledge-bat-b": {
@@ -281,7 +281,7 @@
    "site": {
     "xy": [53.4, 39.4],
     "surfaceId": "ground",
-    "heightRange": [3.97, 4.77]
+    "heightRange": [3.94, 4.74]
    }
   },
   "hall-warden-b": {
@@ -325,7 +325,7 @@
    "site": {
     "xy": [90.2, 43.8],
     "surfaceId": "ground",
-    "heightRange": [1.37, 2.17]
+    "heightRange": [1.38, 2.18]
    }
   },
   "behind/0": {
@@ -365,7 +365,7 @@
    "site": {
     "xy": [87.4, 50.8],
     "surfaceId": "ground",
-    "heightRange": [1.46, 2.26]
+    "heightRange": [1.45, 2.25]
    }
   },
   "mouth/2": {

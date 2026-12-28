@@ -968,16 +968,6 @@
       "y": 35.4
     },
     {
-      "asset": "cave-candle",
-      "id": "tube-candle",
-      "kind": "doodad",
-      "rotation": 0,
-      "scale": 1,
-      "surfaceId": "ground",
-      "x": 11.4,
-      "y": 43.2
-    },
-    {
       "asset": "land-kiln",
       "id": "kiln",
       "kind": "doodad",

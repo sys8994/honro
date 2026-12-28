@@ -4,7 +4,7 @@
 // round the bell, and leaves beside the way to the village. The people stand on what it left dry.
 import {chapter,form} from '../act2-kit/kit.mjs';
 import {flowstone} from '../landform/relief.mjs';
-import {crust} from '../landform/landform.mjs';
+import {pans,rankAt,panAt} from '../../../src/rebirth/act2/09-pans.mjs';
 const {smooth,lerp,fbm,footprint,ridged}=form;
 
 const bell=[60,58],W=-.2;
@@ -61,48 +61,11 @@ const seed=(id,at,shape)=>k.pond(id,{shape,level:W,depth:.5,at});
 // The feet of the posts part it in two.
 seed('still',[36.6,43],[[36.6,43,3]]);seed('still-east',[77,40.6],[[77,40.6,2]]);
 
-// The pans. Where it comes over a brim it slows at the edges and lays down a rim, always bowed downhill: so each level is
-// a gathering of rounds, great and small, and the next lower looks out from under it. x, y, radius of the rounds of a level.
-const pans=[
-  // The brook from the split in the rock down to them,
-  [6.05,[106.1,17.4,1.5],[105.9,18.7,1.5],[105.6,20,1.5]],
-  [5.25,[105,22.6,1.6],[104.7,24.6,2.3],[104.7,26.4,1.7],[103.9,28,1.5]],
-  [4.55,[102.8,30.2,1.5],[101.6,31.5,1.6],[100.4,32.6,1.5]],
-  [3.8,[99.2,33.8,1.5],[98.2,35.2,1.5]],
-  [3.05,[97,37.3,1.4],[95.6,39.6,2.3],[93.2,40.9,1.3]],
-  [2.5,[90.4,41.6,3.5],[93.9,43.4,1.5],[86.9,40.2,1.6],[88,44.3,1.1]],
-  [1.9,[86,44.8,4.4],[91.8,46.6,2.5],[94.3,46.2,1],[81.8,42.4,1.7],[82.2,47.4,1.3]],
-  [1.3,[91,50.4,2.9],[81.2,47.6,2.7],[87.2,50,1.7],[79,44.6,1.2],[84.6,50.3,1],[94.2,50.6,1.2]],
-  [.72,[85.4,53.2,4.7],[92.2,54.4,1.9],[79.8,51.2,1.8],[90.5,56.4,1.1],[81,55.4,1.4]],
-  [.17,[84,58.6,3.7],[89.4,59.4,3],[87.6,62.9,2.3],[93,58.2,1.3],[80.4,57.8,1.1],[91,62.6,1.3]],
-  // and what goes on past the feet of whoever has just come in, and down beside the people going home.
-  [-.3,[91.2,65.2,1.6],[91.9,67,1.5],[91.8,69,1.55],[91.6,70.8,1.6]],
-  [-.95,[91.2,73.2,1.6],[91.4,75.2,1.7],[91.2,77.2,1.5],[90.8,79,1.5]]];
-const crest=.09,sunk=.29;
-// The ground carries a rim one step wide round every level, tight to the water; the fine one lies over it (pans-rim).
-const rankAt=(x,y)=>{const wx=x+(fbm(x*.42,y*.42,2,201)-.5)*1.7,wy=y+(fbm(x*.42+7,y*.42,2,203)-.5)*1.7;return pans.findIndex(([,...rounds])=>rounds.some(([a,b,r])=>Math.hypot(wx-a,wy-b)<r));};
-const brim=(x,y,own)=>{for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const q=rankAt(x+i*.8,y+j*.8);if(q<0||q>own)return true;}return false;};
-let round=-1;
-function panAt(x,y,z,fine){
-  const wx=x+(fbm(x*.42,y*.42,2,201)-.5)*1.7+(fine?(fbm(x*1.3,y*1.3,2,211)-.5)*.35:0),wy=y+(fbm(x*.42+7,y*.42,2,203)-.5)*1.7;
-  let own=-1,over=9,above=0,best=9,near=0,a=9,b=9;
-  for(let i=0;i<pans.length;i++){let d=9,e=9;for(let j=1;j<pans[i].length;j++){const [px,py,r]=pans[i][j],q=Math.hypot(wx-px,wy-py)-r;if(q<d){e=d;d=q;}else if(q<e)e=q;}
-    if(d<best){best=d;near=pans[i][0];}
-    if(d<0){own=i;a=d;b=e;break;}
-    if(d<over){over=d;above=pans[i][0];}}
-  const top=fine?crest*(.7+.7*fbm(x*.8,y*.8,2,213)):.004,lobes=fine?(fbm(x*.9,y*.9,2,215)-.5)*.22:0;
-  round=own;
-  if(own<0)return best>1.9?z:lerp(near+top,z,smooth(best+lobes,.05,1.7));
-  const level=pans[own][0],floor=level-sunk*(.75+.5*fbm(x*.3,y*.3,2,217));
-  let h=fine?lerp(level+top,floor,smooth(-a,.12,.85)):brim(x,y,own)?level+top:lerp(level,floor,smooth(-a,0,1));
-  // Where two rounds of one level meet, a seam no wider than a hand, open here and there.
-  if(fine&&b<0)h=Math.max(h,lerp(level+top*.7,floor,smooth((b-a)/2,.04,.42))-.5*smooth(fbm(x*.33,y*.33,2,219),.54,.66));
-  return over<1.3?Math.max(h,lerp(above+top,floor,smooth(over+lobes,0,1.15))):h;}
-const panEdge=(x,y)=>{let d=9;for(const [,...rounds] of pans)for(const [px,py,r] of rounds)d=Math.min(d,Math.hypot(x-px,y-py)-r);return d;};
+// The pans (src/rebirth/act2/09-pans.mjs: the same rounds are drawn finer than the ground can hold them).
 k.touch((x,y,z,{way})=>x>74&&y>14&&y<83?lerp(z,panAt(x,y,z),rankAt(x,y)<0?smooth(way,.05,.9):1):z);
 // One seed of water at the deepest place of every pan that is wide enough to show.
 {const at=(i,j)=>panAt(i*.8,j*.8,99),seen=new Set();let n=0;
-  for(const [rank,[level]] of pans.entries())for(let j=18;j<104;j++)for(let i=94;i<138;i++){if(seen.has(i+','+j)||at(i,j)>level-.02||round!==rank)continue;
+  for(const [rank,[level]] of pans.entries())for(let j=18;j<104;j++)for(let i=94;i<138;i++){if(seen.has(i+','+j)||at(i,j)>level-.02||rankAt(i*.8,j*.8)!==rank)continue;
     const own=[[i,j]],id=i+','+j;seen.add(id);for(const [a,b] of own)for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]]){const q=(a+u)+','+(b+v);if(!seen.has(q)&&at(a+u,b+v)<level){seen.add(q);own.push([a+u,b+v]);}}
     const [x,y]=own.reduce((p,q)=>at(...q)<at(...p)?q:p);
     if(process.env.PANS)console.log('pan',level,own.length,(x*.8).toFixed(1),(y*.8).toFixed(1));
@@ -136,21 +99,23 @@ k.prop('gift-tools','act2-tools',[44.8,71],{yaw:36}).prop('brother-anvil','act2-
 // The sister's: a table laid for one more.
 k.prop('gift-jars','act2-jars',[70.8,74.8],{yaw:-24}).prop('sister-table','act2-set-table',[76.4,71.2],{yaw:-14}).prop('sister-basket','cargo_basket',[74.6,75.6],{pad:false}).prop('sister-hearth','cave-jar',[70.2,72.6],{pad:false});
 // Nobody has brought anything for the third.
-k.prop('father-lamp','act2-sent-lamp-out',[43.3,49.7],{yaw:50,scale:1.5,pad:false}).prop('father-post','cave-stalagmite',[42.5,45.7],{yaw:40,scale:2.1,pad:false}).prop('father-stub','cave-stalagmite',[39.4,46],{yaw:160,scale:.9,pad:false});
+k.prop('father-lamp','act2-sent-lamp-out',[43.3,49.7],{yaw:50,scale:1.5,pad:false}).prop('father-stub','cave-stalagmite',[39.2,48.7],{yaw:160,scale:.8,pad:false});
 // For all of them.
 k.prop('gift-table','act2-offerings',[60,70.4],{face:[60,82]}).prop('gift-plate','act2-old-plate',[50.4,62.4],{face:[60,58]}).prop('signal-post','act2-prop-post',[94,64.4],{yaw:20});
 k.prop('gift-isle-a','act2-offerings',[64.6,80],{yaw:14,pad:1}).prop('gift-isle-b','act2-small-buddhas-rough',[58.4,82],{yaw:-10,pad:false}).prop('gift-isle-c','act2-sent-lamp',[70.2,79],{yaw:20,scale:1.5,pad:false}).prop('gift-isle-e','act2-sent-lamp',[52.6,45],{yaw:80,scale:1.3,pad:false});
 k.prop('cord-west','act2-knot-loose',[50.4,51],{face:[60,58]}).prop('cord-east','act2-knot-loose',[74.4,61.6],{face:[60,58]}).prop('cord-north','act2-knot-loose',[60,26.6,6.8],{face:[60,58]});
 k.prop('lamp-way','act2-lantern-post',[93.4,72.6]).prop('lamp-entry','act2-lantern-post',[21.6,64.6,12]).prop('lamp-north','act2-lantern-post',[56.8,27]).prop('lamp-steps','act2-lantern-post',[37.8,79.4]);
-k.lay(k=>{for(const [i,[x,y]] of [[91.6,82.8],[93.2,84.8],[95.6,85.4],[84.6,81],[100.6,88.4],[79.6,76.4],[91.7,67.4],[91.3,75.6],[91.1,77.4],[91.6,71]].entries())k.prop('sent-'+i,i%3===1?'act2-sent-lamp-out':'act2-sent-lamp',[x,y],{yaw:i*73,scale:1.5,pad:false,airborne:true,z:(x<87?W:y<72?-.3:y<78?-.95:x<97?-1.3:-2.8)-.04});});
+k.lay(k=>{for(const [i,[x,y]] of [[91.6,82.8],[93.2,84.8],[95.6,85.4],[84.6,81],[100.6,88.4],[79.6,76.4],[92,66.8],[91.3,75.6],[91.1,77.4],[91.9,68.4]].entries())k.prop('sent-'+i,i%3===1?'act2-sent-lamp-out':'act2-sent-lamp',[x,y],{yaw:i*73,scale:1.5,pad:false,airborne:true,z:(x<87?W:y<72?-.3:y<78?-.95:x<97?-1.3:-2.8)-.04});});
+// One that was here before the bell stands over the third man's rock; another drips into the spring.
+k.lay(k=>{for(const [id,x,y,axes,yaw] of [['father-post',42.2,46.6,[1,1,1.45],40],['spring-post',106.9,25,[.9,.9,1.3],20]])k.prop(id,'cave-stalagmite',[x,y],{yaw,scale:1.6,axes,pad:false,airborne:true,floor:true,z:+(k.ground(x,y)+.02).toFixed(2)});});
 // Where it begins somebody has been drawing water.
-k.prop('spring-dipper','act2-old-plate',[102.9,23.6],{yaw:30,scale:.7,pad:false}).prop('spring-jar','cave-jar',[100.6,24],{pad:false}).prop('spring-post','cave-stalagmite',[107.3,24.6],{yaw:20,scale:2,pad:false}).prop('spring-post-b','cave-stalagmite',[103.3,20.9],{yaw:120,scale:1.3,pad:false});
+k.prop('spring-dipper','act2-old-plate',[102.9,23.6],{yaw:30,scale:.7,pad:false}).prop('spring-jar','cave-jar',[100.6,24],{pad:false});
 // Those who built the gallery had their own to look after them, and slept where they could see the water.
 k.prop('north-buddhas','act2-small-buddhas-rough',[60.6,22.4],{face:[60,40]}).prop('west-camp','act2-hideaway',[23,39.8],{face:[34,46]});
 // Set down where one first sees the water.
 k.prop('start-seat','cut-log',[88.8,70],{yaw:14}).prop('start-basket','cargo_basket',[87,70.6],{pad:false}).prop('start-basket-b','cargo_basket',[82.6,70],{yaw:60,pad:false});
 // Older than the lamps: stones put one on another at the water's edge, for those whose names nobody here had known either.
-for(const [i,[x,y,q]] of [[56.8,84.8,1],[59,86,.7],[61.6,84.7,1.2],[63.4,86.2,.6],[66,85.4,.9],[68.8,84.4,.65],[54.6,84,.6]].entries())k.prop('stones-'+i,'act2-cairn',[x,y],{yaw:i*67,scale:q,pad:.6*q});
+for(const [i,[x,y,q]] of [[56.8,84.8,1],[59,85.5,.7],[61.6,84.7,1.2],[63.4,86.2,.6],[66,85.4,.9],[68.8,84.4,.65],[54.6,84,.6]].entries())k.prop('stones-'+i,'act2-cairn',[x,y],{yaw:i*67,scale:q,pad:.6*q});
 k.prop('sending-basket','cargo_basket',[92.4,79.2],{pad:false});
 
 // Somebody has been in, and put back what makes them ring.
@@ -166,6 +131,4 @@ k.actor('soul-brother','soul-brother',{kind:'npc',role:'soul-brother',look:[45.6
 k.rest([14,110,8],{name:'벽 뒤의 통로',size:6,practice:false});
 k.walk('start','sister','brother','father','old-soul','mark').walk('mark','start','out').walk('father','bell-side').walk('start','rack').walk('start','trace-spring').walk('out','trace-sending');
 k.walk('mark','trace-stones');
-k.body(crust('pans-rim',(x,y)=>panAt(x,y,k.ground(x,y),true),k.ground,{box:[75.2,15.2,109.2,82.4],material:'limestone-dry',
-  where:(x,y)=>Math.min(1-smooth(panEdge(x,y),.2,1.7),smooth(k.land.sample(k.land.way,x,y),.7,1.7))}));
 await k.build();

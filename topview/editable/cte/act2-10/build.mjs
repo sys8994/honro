@@ -65,7 +65,7 @@ const natural=(x,y,q,was)=>{if(outdoors(x,y)<.5){if(tongue(x,y)>.5)return q.core
   if(old<2.4)return old+n*2.4<.95+.5*smooth(fbm(x*.08,y*.08,2,53),.38,.62)?'dirt':'grass';
   return q.core+n*1.6<q.half*.5?'dirt':'grass';};
 // Nobody ever paved anything here: bare rock is bedrock, not flags.
-k.paint((x,y,q,was)=>{const m=natural(x,y,q,was),stone=m==='rock'||m==='rock-wet'||m==='slate-weathered'||m==='limestone-dry';return !stone?m:outdoors(x,y)>.5?(q.slope<34&&q.wet>.4?'dirt':x>92&&y>57&&q.slope<56&&q.wet>.6?'grass':'rock'):q.slope<37?'cave-sediment':'limestone-dry';});
+k.paint((x,y,q,was)=>{const m=natural(x,y,q,was),stone=m==='rock'||m==='rock-wet'||m==='slate-weathered'||m==='limestone-dry';return !stone?m:outdoors(x,y)>.5?(q.slope<34&&q.wet>.4?(q.core<1.1||q.slope>25?'dirt':'grass'):x>92&&y>57&&q.slope<56&&q.wet>.6?'grass':'rock'):q.slope<37?'cave-sediment':'limestone-dry';});
 
 // The people's way.
 k.shelf('start',[20,60,0],{r:5.6,lip:2}).shelf('rest-by-water',[45,51,.8],{r:6,lip:2.4}).shelf('last-hall',[68,46.4,2],{r:5,lip:2.4});
@@ -90,9 +90,10 @@ k.touch((x,y,z,q)=>{if(x<58||x>85||y<34||y>60||outdoors(x,y)>.6)return z;const r
   z=lerp(z,slabs(x,y,z),off*smooth(y,49.4,50.6));return lerp(z,broken(x,y,z),off);});
 // Stone has run down from the ledge into the still water, and stands in it.
 const drape=flowstone({line:[[45.2,39.8,1],[45.5,42,1.3],[46.2,44.6,1.25]],rise:2.6,lobe:.8,spread:.45,seed:31,keep:0});
-k.touch((x,y,z)=>x>41&&x<50&&y>38&&y<47?drape(x,y,z,{way:smooth(y,40.4,41.4)*9}):z);
+const ledge=curve([[36,49,0],[38,42.6,0],[43.6,39.6,0],[51,38.6,0],[57,40.6,0],[61,43.6,0]],.8),offLedge=(x,y)=>nearest(ledge,x,y).d-1.4;
+k.touch((x,y,z)=>x>38&&x<52&&y>38&&y<47?drape(x,y,z,{way:Math.max(0,offLedge(x,y)-.1)}):z);
 // Shores run out; only the back wall of the pool goes straight down.
-k.ease((x,y,z,q)=>x>34&&x<54&&(y>44&&y<65||x>47.6&&y>41||x<43&&y>42)&&q.way>-4?smooth(q.wet,-.6,.4)*(1-smooth(q.wet,1.8,3.2))*.85:0,5);
+k.ease((x,y,z,q)=>x>34&&x<54&&(y>44&&y<65||x>47.6&&y>41||x<43&&y>42)&&q.way>-4?smooth(q.wet,-.6,.4)*(1-smooth(q.wet,1.8,3.2))*smooth(offLedge(x,y),.5,1.4)*.85:0,5);
 // Under the roots the floor lies open, and the earth stands sheer behind it where they came through.
 k.touch((x,y,z)=>{const w=Math.max(smooth(Math.hypot((x-61.6)*.8,y-26),4.4,3),smooth(Math.hypot(x-48.4,y-25.2),4,2.6));return w?lerp(z,Math.min(z,6.95+(fbm(x*.4,y*.4,2,87)-.5)*.3),w):z;});
 
@@ -123,6 +124,7 @@ k.trail('brook-west',[[117.4,104.4,low.at(-1)[2]],[114.6,103.8,-7.4],[112.6,103.
 const graves=[[127,97,2,1.3],[131,98.4,1.9,1.1]];
 k.touch((x,y,z)=>{for(const [a,b,r,h] of graves){const d=Math.hypot(x-a,y-b);z+=h*(1-smooth(d,r*.35,r+.7));}return z;});
 k.ease((x,y,z,q)=>x>122&&x<136&&q.way>.6?smooth(y,99.5,101)*(1-smooth(y,105,107))*.9:0,6);
+k.touch((x,y,z,q)=>x>124&&x<140&&y>99&&y<109?lerp(z,Math.min(z,-4.4-smooth(y,101.5,107)*1.9),smooth(q.way,.2,1.6)*smooth(x,125,127)*(1-smooth(x,135,139))*(1-smooth(y,106,109))):z);
 k.shelf('house',[130.2,76.4,-1.6],{r:5.4,lip:2,outside:true});
 k.pond('dumbeong',{shape:[[126.4,92,3.2],[130.6,90.6,2.4]],level:-4.2,depth:.42,shore:1.6});
 k.ease((x,y,z,q)=>q.way>.4?smooth(x,109,111.5)*(1-smooth(x,118,121))*smooth(y,26.8,28.4)*(1-smooth(y,33,35)):0,6);
@@ -135,7 +137,7 @@ k.ease((x,y,z,q)=>x>95.5&&x<121&&y>81.6&&y<112&&Math.hypot(x-127,y-92)>8&&q.way>
 k.lay(k=>{
   const grad=(x,y)=>[(phase(x+.4,y)-phase(x-.4,y))/.8,(phase(x,y+.4)-phase(x,y-.4))/.8],put=[];
   const settle=(x,y,level)=>{for(let i=0;i<6;i++){const [a,b]=grad(x,y),g=a*a+b*b;if(g<1e-4)return null;const d=(phase(x,y)-level)/g;x-=a*Math.max(-2,Math.min(2,d));y-=b*Math.max(-2,Math.min(2,d));}return Math.abs(phase(x,y)-level)<.05?[x,y]:null;};
-  const fit=(x,y)=>x>94&&x<144&&y>60&&y<112&&field(x,y)>.95&&k.land.sample(k.land.way,x,y)>2.7&&k.land.sample(k.land.wet,x,y)>2.2&&k.land.slopeAt(x,y)>19&&Math.hypot(...grad(x,y))<.42;
+  const fit=(x,y)=>x>94&&x<144&&y>60&&y<112&&field(x,y)>.95&&k.land.sample(k.land.way,x,y)>2.1&&k.land.sample(k.land.wet,x,y)>2.2&&k.land.slopeAt(x,y)>15&&Math.hypot(...grad(x,y))<.42;
   const free=(x,y)=>put.every(p=>Math.hypot(p[0]-x,p[1]-y)>2.8);
   // A wall goes on along its step until the bank has slid; then nothing, then it goes on. Never one stone alone.
   let n=0;
@@ -144,18 +146,19 @@ k.lay(k=>{
     const chain=[from];put.push(from);
     for(const side of [1,-1]){let [a,b]=from;for(let i=0;i<14;i++){
       const [gx,gy]=grad(a,b),l=Math.hypot(gx,gy)||1,next=settle(a-gy/l*3*side,b+gx/l*3*side,level);if(!next||!fit(...next)||!free(...next))break;
+      const [hx,hy]=grad(...next);if((gx*hx+gy*hy)/(l*(Math.hypot(hx,hy)||1))<.87)break;
       [a,b]=next;put.push(next);side>0?chain.push(next):chain.unshift(next);}}
     let run=[];const lay=()=>{if(run.length>2&&n<96)run.forEach(([a,b],i)=>{const [gx,gy]=grad(a,b),end=i===0||i===run.length-1,h=hash(n,i,7);n++;
       k.work('field-stone-'+n,[a,b],(Math.floor(level)+1)*RISE-3-1.2-(end?.5:.10)-h*.09,{stone:['land-field-bank-low'+(h<.4?'-b':'')]},{yaw:Math.atan2(-gx,-gy)*180/Math.PI+(end?(h-.5)*34:(h-.5)*7),axes:[.8,1,1],floor:true,part:'field-stone'});});run=[];};
-    chain.forEach((p,i)=>{if(fbm(p[0]*.10,p[1]*.10,2,61)>.40)run.push(p);else lay();});lay();
+    chain.forEach((p,i)=>{if(fbm(p[0]*.10,p[1]*.10,2,61)>.34)run.push(p);else lay();});lay();
   }
 });
 
 // The inn, and the tree its guests hung their packs on.
-k.prop('tavern-site','act2-tavern-ruin',[106.4,59],{face:[102.6,70],pad:false,part:'inn'}).prop('thick-tree','act2-thick-tree',[96.8,42.2],{face:[97.4,52],state:{flag:'vanished',is:false}}).prop('thick-tree-after','act2-thick-tree-arrow',[96.8,42.2],{face:[97.4,52],state:{flag:'vanished',is:true}});
+k.prop('tavern-site','act2-tavern-ruin',[106.4,59],{face:[102.6,70],pad:false,part:'inn'}).prop('thick-tree','act2-thick-tree',[96.8,42.2],{face:[97.4,52],part:'old-tree',state:{flag:'vanished',is:false}}).prop('thick-tree-after','act2-thick-tree-arrow',[96.8,42.2],{face:[97.4,52],part:'old-tree',state:{flag:'vanished',is:true}});
 k.lay(k=>k.prop('inn-floor','act2-inn-floor',[106.4,59],{face:[102.6,70],pad:false,airborne:true,floor:true,part:'inn',z:k.ground(106.4,59)-.36}));
 // Its roots have lifted the ground as far as the road.
-k.lay(k=>{for(const [i,[x,y,yaw,scale]] of [[97.6,43.6,14,1],[95.4,43,-52,.9],[98.4,42.2,78,.8]].entries())k.prop('tree-root-'+i,'act2-root-run',[x,y],{yaw,scale,pad:false,airborne:true,floor:true,part:'tree-root',z:k.ground(x,y)+.02});});
+k.lay(k=>{for(const [i,[x,y,yaw,scale]] of [[97.6,43.6,14,1],[95.4,43,-52,.9],[98.4,42.2,78,.8]].entries())k.prop('tree-root-'+i,'act2-root-run',[x,y],{yaw,scale,pad:false,airborne:true,floor:true,part:'old-tree',z:k.ground(x,y)+.02});});
 k.prop('inn-pine','pine_b',[110.6,52.8],{scale:1.3,yaw:80}).prop('inn-millstone','land-millstone',[97.4,55.4],{yaw:35,scale:.8}).prop('inn-well','act2-well',[112.6,56],{yaw:-24});
 // The yard wall runs out of the bank on the west, along the edge of the field, and comes apart towards the willow.
 wallrun(k,'inn-wall',[[94.6,57.2],[96.4,60.4],[99.4,63.4],[104,65],[107,65]],{kind:'dyke',gaps:[[98.2,62.2,2.6]]});

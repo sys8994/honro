@@ -123,7 +123,7 @@ export async function openRebirth(packet){
           if(!depth){
             depth=new THREE.MeshBasicMaterial({side:m.side,colorWrite:false,fog:false,toneMapped:false});
             cutaway.install(depth,roles.get(m));
-            passes.set(m,depth);
+            passes.set(m,depth);m.userData.cutAs=depth.userData.cutAs;
             m.depthFunc=THREE.EqualDepth;m.depthWrite=false;
           }
           const fill=new THREE.Mesh(mesh.geometry,depth);

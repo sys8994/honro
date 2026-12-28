@@ -133,6 +133,8 @@ export function createCameraCutaway({clean=false,land=null}={}){
 
   function install(material,role='prop'){
     const structural=role!=='prop';
+    // What is painted over this surface opens with it.
+    material.userData.cutAs=other=>install(other,role);
     const compile=material.onBeforeCompile;
     const key=material.customProgramCacheKey();
     material.customProgramCacheKey=()=>`${key}|camera-cutaway|${role}${clean?'|clean':''}`;
