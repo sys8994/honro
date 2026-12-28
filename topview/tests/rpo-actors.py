@@ -90,10 +90,16 @@ with sync_playwright() as pw:
         a.setFeedback(x,null);a.setFeedback(y,null);
         if(heroes.includes(kind)){
           check(x.signature&&x.signature!==y.signature&&x.eyeBone!==y.eyeBone,kind+' signature');
+          const masks=x.meshes.map(({part})=>[part.layers.mask,part.geometry,part.castShadow]);
           const reset=a.focusView('first',cam),focused=x.meshes.filter(row=>row.focus);
+          x.meshes.forEach(({part,focus},i)=>{
+            if(focus===null)check(!part.layers.isEnabled(0)&&part.layers.isEnabled(8)&&part.geometry===masks[i][1]&&
+              part.castShadow===masks[i][2],kind+' shadow-only focus');
+          });
           check(focused.length,kind+' focus');
           for(const {part} of focused)part.onBeforeRender(null,null,cam);
           reset();
+          check(x.meshes.every(({part},i)=>part.layers.mask===masks[i][0]),kind+' focus masks restored');
           for(const {part,focus} of focused){
             const g=part.geometry,original=y.meshes[x.meshes.findIndex(r=>r.part===part)].part.geometry;
             check(g.drawRange.start===0&&g.drawRange.count===focus.count&&g!==original,kind+' restore');

@@ -435,17 +435,25 @@ class WorldActors extends ActorMotion {
     for(const row of entry.meshes){
       const {part}=row;
       if(/Seolo(Bow|Arrow)/i.test(part.name)||part.parent?.name==='SeoloArrow'||part.userData.signatureArms==='lens'||focusCarried(part,entry.kind))continue;
+      if(row.focus===undefined){
+        row.focus=focusArms(part,entry.kind);
+        if(row.focus)part.geometry=row.focus.geometry;
+      }
       if(!row.focus){
-        row.focus=focusArms(part,entry.kind)??{geometry:part.geometry.clone(),count:part.geometry.index?.count??part.geometry.attributes.position.count,arms:0};
-        part.geometry=row.focus.geometry;
-        part.geometry.setDrawRange(0,row.focus.count);
+        // A fully hidden part keeps its original buffers and skin bounds.
+        // The same shadow-only layer serves off-camera actors. Restore this
+        // instance's mask before another view or a pick can see the change.
+        const mask=part.layers.mask;
+        part.layers.set(dynamicShadowLayer);
+        reset.push(()=>{part.layers.mask=mask;});
+        continue;
       }
       // onBeforeRender runs after the shadow pass. Restore the normal range
       // immediately, including when another scene/camera shares this actor.
       const before=part.onBeforeRender,after=part.onAfterRender,{geometry,count,arms}=row.focus;
       part.onBeforeRender=function(...args){
         before.apply(this,args);
-        if(args[2]===camera)geometry.setDrawRange(arms?count:0,arms);
+        if(args[2]===camera)geometry.setDrawRange(count,arms);
       };
       part.onAfterRender=function(...args){geometry.setDrawRange(0,count);after.apply(this,args);};
       reset.push(()=>{geometry.setDrawRange(0,count);part.onBeforeRender=before;part.onAfterRender=after;});
