@@ -205,8 +205,8 @@
     },
     "eco-bier-terrace-hound": {
       "site": [
-        61.8,
-        74.6
+        61,
+        74.9
       ],
       "kind": "hound",
       "role": "E3",
@@ -335,8 +335,8 @@
     },
     "eco-slope-a": {
       "site": [
-        69.2,
-        73.6
+        68.7,
+        71.6
       ],
       "kind": "boar",
       "role": "E7",
@@ -348,8 +348,8 @@
     },
     "eco-slope-b": {
       "site": [
-        68,
-        76.6
+        68.8,
+        74.8
       ],
       "kind": "hound",
       "role": "E7",
@@ -409,30 +409,42 @@
   "spawnSites": {
     "road-pressure/0": {
       "site": [
-        64.4,
-        72
+        68,
+        71.4
       ],
       "kind": "hound",
       "role": "R1",
-      "level": 2
+      "level": 2,
+      "look": [
+        60,
+        74
+      ]
     },
     "road-pressure/1": {
       "site": [
-        62.8,
-        72.4
+        66.8,
+        73
       ],
       "kind": "hound",
       "role": "R1",
-      "level": 2
+      "level": 2,
+      "look": [
+        60,
+        75
+      ]
     },
     "road-pressure/2": {
       "site": [
-        63.8,
-        74.2
+        67.6,
+        74.4
       ],
       "kind": "hound",
       "role": "R1",
-      "level": 2
+      "level": 2,
+      "look": [
+        60,
+        77
+      ]
     },
     "last-flight/0": {
       "site": [
@@ -625,8 +637,12 @@
   "convoy": [
     "procession",
     [
-      63.4,
-      87.6
+      64.1,
+      89.3
+    ],
+    [
+      62.05,
+      85.1
     ],
     "leftBasin",
     [

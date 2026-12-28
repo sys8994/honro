@@ -110,7 +110,8 @@ export function shoot({at,z,surfaceId,mode='tactical',yaw=0,pitch,zoom=1,eye,tar
   rebirth?.pass?.update(battle,0,lens);
   const stub={reducedMotion:{matches:false},actors3d:{entries:new Map()}};
   const paint=()=>lighting.render(lens,new Map(),null,stub,battle,sky,time,undefined,0,focus);
-  paint();paint();
+  // The light follows the place: only a first picture needs a second pass.
+  paint();if(!scene.drawn)paint();scene.drawn=true;
   renderer.renderBufferDirect=direct;
   return {...note,...(stat&&{spent:[...spent].sort((a,b)=>b[1]-a[1]).slice(0,+stat>1?+stat:14)}),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,error:renderer.getContext().getError()};
 }

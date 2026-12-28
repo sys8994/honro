@@ -322,7 +322,7 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
       if(!possible)return NO_TRIANGLES;
     }
     if(short&&shortNeighborhoods.has(region))return shortNeighborhoods.get(region);
-    const found=new Set();
+    const found=new Set(),zLow=volume?Math.min(start.z,start.z+delta.z)-radius-EPS*2:0,zHigh=volume?Math.max(start.z,start.z+delta.z)+radius+EPS*2:0;
     const diagonal=start&&Math.abs(delta.x)>EPS&&c-a>=2&&d-b>=2;
     for (let x=a;x<=c;x++) {
       let first=b,last=d;
@@ -343,7 +343,8 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
       for(let y=first;y<=last;y++){
         const bucket=key(x,y),range=volume&&!short?heights.get(bucket):null;
         if(range&&(range.max<low||range.min>high))continue;
-        for (const triangle of expand(cells.get(bucket)) ?? NO_TRIANGLES) found.add(triangle);
+        // Under a roof one column holds floor and ceiling. What the sweep's own box excludes is dropped before it is gathered.
+        for (const triangle of expand(cells.get(bucket)) ?? NO_TRIANGLES) if(!volume||short||triangle.min.z<=zHigh&&triangle.max.z>=zLow)found.add(triangle);
       }
     }
     if(!short)return found;
@@ -359,12 +360,16 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
     const delta=offset(end,start);
     // Short body steps and vertical support probes rarely cut a corner.
     const diagonal=dot(delta,delta)>.25&&(delta.x!==0)+(delta.y!==0)+(delta.z!==0)>1;
+    const reach=radius+1e-6;
     let best, time=1+EPS, approach=-Infinity;
     for (const triangle of nearby(min.x,min.y,max.x,max.y,start,delta,radius,true)) {
       if (triangle.min.x>max.x+EPS || triangle.max.x<min.x-EPS || triangle.min.y>max.y+EPS ||
           triangle.max.y<min.y-EPS || triangle.min.z>max.z+EPS || triangle.max.z<min.z-EPS ||
           (accept && !accept(triangle))) continue;
       if(diagonal&&missesSweep(triangle,start,delta,radius))continue;
+      // A ball that stays on one side of the plane, farther off than it is thick, meets neither face nor edge nor corner.
+      const {a,n}=triangle,near=(start.x-a.x)*n.x+(start.y-a.y)*n.y+(start.z-a.z)*n.z,far=near+delta.x*n.x+delta.y*n.y+delta.z*n.z;
+      if(near>reach&&far>reach||near<-reach&&far<-reach)continue;
       const hit=sweptTriangle(triangle,start,delta,radius,time+EPS);
       if (!hit || hit.t>1+EPS) continue;
       if(firstHit)return true;

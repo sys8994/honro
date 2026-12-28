@@ -17,12 +17,12 @@
   "knot-ford": {
    "xy": [50.8, 60.6],
    "surfaceId": "ground",
-   "heightRange": [5.39, 6.19]
+   "heightRange": [5.35, 6.15]
   },
   "knot-falls": {
    "xy": [66.8, 39.4],
    "surfaceId": "ground",
-   "heightRange": [13, 13.8]
+   "heightRange": [12.89, 13.69]
   },
   "resident": {
    "xy": [60.6, 37.6],
@@ -32,12 +32,12 @@
   "slab-ford": {
    "xy": [33.2, 68.9],
    "surfaceId": "ground",
-   "heightRange": [4.32, 5.12]
+   "heightRange": [4.22, 5.02]
   },
   "falls-top": {
    "xy": [59.6, 14.6],
    "surfaceId": "ground",
-   "heightRange": [18.48, 19.28]
+   "heightRange": [18.39, 19.19]
   },
   "shelter-seat": {
    "xy": [71, 74],
@@ -70,14 +70,49 @@
    "heightRange": [13, 13.8]
   },
   "lee": {
-   "xy": [66.2, 29.4],
+   "xy": [66.2, 28.4],
    "surfaceId": "ground",
-   "heightRange": [7.83, 8.63]
+   "heightRange": [7.71, 8.51]
   },
   "glade": {
    "xy": [15.8, 76.8],
    "surfaceId": "ground",
    "heightRange": [10.4, 11.2]
+  },
+  "crown": {
+   "xy": [24.6, 25.6],
+   "surfaceId": "ground",
+   "heightRange": [21.9, 22.7]
+  },
+  "trace-nook": {
+   "xy": [91, 70.2],
+   "surfaceId": "ground",
+   "heightRange": [10, 10.8]
+  },
+  "field": {
+   "xy": [88.4, 47],
+   "surfaceId": "ground",
+   "heightRange": [15.96, 16.76]
+  },
+  "trace-watch": {
+   "xy": [31.4, 107],
+   "surfaceId": "ground",
+   "heightRange": [15.4, 16.2]
+  },
+  "eyrie": {
+   "xy": [85.4, 24.8],
+   "surfaceId": "ground",
+   "heightRange": [20.1, 20.9]
+  },
+  "elder": {
+   "xy": [87.6, 99.8],
+   "surfaceId": "ground",
+   "heightRange": [16.8, 17.6]
+  },
+  "gravel": {
+   "xy": [30.4, 93],
+   "surfaceId": "ground",
+   "heightRange": [3.4, 4.2]
   }
  },
  "placements": {
@@ -91,7 +126,7 @@
    "site": {
     "xy": [59.5, 36.6],
     "surfaceId": "ground",
-    "heightRange": [7.35, 8.15]
+    "heightRange": [7.34, 8.14]
    }
   },
   "caller": {
@@ -114,7 +149,7 @@
    "site": {
     "xy": [53.5, 70],
     "surfaceId": "ground",
-    "heightRange": [5.56, 6.36]
+    "heightRange": [5.63, 6.43]
    }
   },
   "bar-hound": {
@@ -136,7 +171,7 @@
    "site": {
     "xy": [49.6, 64.6],
     "surfaceId": "ground",
-    "heightRange": [5.51, 6.31]
+    "heightRange": [5.43, 6.23]
    }
   },
   "slab-hound-a": {
@@ -147,7 +182,7 @@
    "site": {
     "xy": [27.4, 67.2],
     "surfaceId": "ground",
-    "heightRange": [7.59, 8.39]
+    "heightRange": [7.6, 8.4]
    }
   },
   "slab-hound-b": {
@@ -180,7 +215,7 @@
    "site": {
     "xy": [23.5, 57.5],
     "surfaceId": "ground",
-    "heightRange": [9.21, 10.01]
+    "heightRange": [9.14, 9.94]
    }
   },
   "west-ghost": {
@@ -191,7 +226,7 @@
    "site": {
     "xy": [24.6, 49.5],
     "surfaceId": "ground",
-    "heightRange": [11.45, 12.25]
+    "heightRange": [11.51, 12.31]
    }
   },
   "refuge-stag": {
@@ -224,7 +259,7 @@
    "site": {
     "xy": [70.5, 43],
     "surfaceId": "ground",
-    "heightRange": [12.57, 13.37]
+    "heightRange": [12.58, 13.38]
    }
   },
   "ledge-crow-b": {
@@ -235,7 +270,7 @@
    "site": {
     "xy": [66.4, 39.8],
     "surfaceId": "ground",
-    "heightRange": [13, 13.8]
+    "heightRange": [12.94, 13.74]
    }
   },
   "stair-boar": {
@@ -246,7 +281,7 @@
    "site": {
     "xy": [76.8, 58.6],
     "surfaceId": "ground",
-    "heightRange": [9.97, 10.77]
+    "heightRange": [10.01, 10.81]
    }
   },
   "top-crow": {
@@ -257,7 +292,7 @@
    "site": {
     "xy": [60, 19.5],
     "surfaceId": "ground",
-    "heightRange": [18.6, 19.4]
+    "heightRange": [18.57, 19.37]
    }
   },
   "top-warden": {
@@ -279,7 +314,7 @@
    "site": {
     "xy": [56.6, 15.6],
     "surfaceId": "ground",
-    "heightRange": [17.58, 18.38]
+    "heightRange": [18.31, 19.11]
    }
   },
   "top-ghost": {
@@ -290,7 +325,7 @@
    "site": {
     "xy": [47.4, 14.6],
     "surfaceId": "ground",
-    "heightRange": [18.5, 19.3]
+    "heightRange": [18.2, 19]
    }
   }
  },
@@ -322,7 +357,7 @@
    "site": {
     "xy": [28.8, 66.6],
     "surfaceId": "ground",
-    "heightRange": [7.58, 8.38]
+    "heightRange": [7.6, 8.4]
    }
   },
   "cut-ford/0": {
@@ -332,7 +367,7 @@
    "site": {
     "xy": [53.4, 61.2],
     "surfaceId": "ground",
-    "heightRange": [6.03, 6.83]
+    "heightRange": [5.96, 6.76]
    }
   },
   "cut-ford/1": {
@@ -342,7 +377,7 @@
    "site": {
     "xy": [52, 63],
     "surfaceId": "ground",
-    "heightRange": [5.81, 6.61]
+    "heightRange": [5.77, 6.57]
    }
   },
   "cut-ford/2": {
@@ -362,7 +397,7 @@
    "site": {
     "xy": [68.6, 37.6],
     "surfaceId": "ground",
-    "heightRange": [13, 13.8]
+    "heightRange": [12.96, 13.76]
    }
   },
   "cut-falls/1": {
@@ -382,7 +417,7 @@
    "site": {
     "xy": [65.4, 38.6],
     "surfaceId": "ground",
-    "heightRange": [12.98, 13.78]
+    "heightRange": [12.82, 13.62]
    }
   }
  },

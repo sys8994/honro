@@ -34,7 +34,7 @@ export default {
   traits:{village:true,ring:true,woods:true,cover:true,leaves:false,sun:true,lamp:{power:1.7,reach:1.5}},
   dress(ctx){
     createSea(ctx,{deep:[.006,.020,.036],shallow:[.018,.062,.078],sun:[.75,1.0,1.4],swell:.24,chop:.12,clear:1.6,surf:.9,mud:0,sand:[.10,.105,.11],seconds:11});
-    white=spray(ctx,{tint:[.42,.52,.62],points:[[66,122,3],[90,125,3],[112,122,3],[136,112,3],[156,100,3],[30,134,2.2]]});
+    white=spray(ctx,{tint:[.42,.52,.62],points:[[62,138,2.4],[82,138,3],[97,133,2.4],[109,136,3],[143,129,3.2],[163,113,3],[8,136,2.6],[3,112,2.4]]});
     // Six hundred years of names. They hang clear of the stairs and of the crossing on the third floor.
     const rows=[],[X,Y]=TOWER,top=BASE+floors[lampStorey-1]-3.4;
     for(let i=0;i<150;i++){const x=(ctx.rng(i,1,7)-.5)*25,y=(ctx.rng(i,2,7)-.5)*31;if(Math.hypot(x,y)<4||Math.abs(x)<9&&Math.abs(y)<9||Math.abs(y)<2.4)continue;rows.push([X+x,Y+y,top-ctx.rng(i,3,7)*26,9+ctx.rng(i,4,7)*24]);}

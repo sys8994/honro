@@ -6,7 +6,7 @@
   "start": {
    "xy": [27, 87],
    "surfaceId": "ground",
-   "heightRange": [4.8, 5.6]
+   "heightRange": [4.79, 5.59]
   },
   "axle": {
    "xy": [41, 64.8],
@@ -16,12 +16,12 @@
   "repair": {
    "xy": [64, 42.4],
    "surfaceId": "ground",
-   "heightRange": [1.99, 2.79]
+   "heightRange": [2, 2.8]
   },
   "work-mason": {
    "xy": [65.4, 40.4],
    "surfaceId": "ground",
-   "heightRange": [2.01, 2.81]
+   "heightRange": [2, 2.8]
   },
   "work-gilchan": {
    "xy": [66.4, 37.4],
@@ -31,7 +31,7 @@
   "out": {
    "xy": [89.6, 34.2],
    "surfaceId": "ground",
-   "heightRange": [1.99, 2.79]
+   "heightRange": [1.96, 2.76]
   },
   "exit": "out",
   "rock-a": {
@@ -52,17 +52,17 @@
   "trace-tools": {
    "xy": [73.6, 35],
    "surfaceId": "ground",
-   "heightRange": [2.06, 2.86]
+   "heightRange": [2, 2.8]
   },
   "trace-log": {
    "xy": [83.4, 34.6],
    "surfaceId": "ground",
-   "heightRange": [1.98, 2.78]
+   "heightRange": [2, 2.8]
   },
   "trace-plate": {
-   "xy": [86.4, 43],
+   "xy": [82.4, 41],
    "surfaceId": "ground",
-   "heightRange": [1.97, 2.77]
+   "heightRange": [2, 2.8]
   },
   "pins": {
    "xy": [14.6, 44.6],
@@ -72,12 +72,12 @@
   "npc-seokgong": {
    "xy": [50, 81.6],
    "surfaceId": "ground",
-   "heightRange": [4.01, 4.81]
+   "heightRange": [4.03, 4.83]
   },
   "npc-gilchan": {
    "xy": [52.4, 82.8],
    "surfaceId": "ground",
-   "heightRange": [4, 4.8]
+   "heightRange": [4.02, 4.82]
   }
  },
  "placements": {
@@ -115,7 +115,7 @@
    "site": {
     "xy": [33.4, 64.4],
     "surfaceId": "ground",
-    "heightRange": [-4.4, -3.6]
+    "heightRange": [-4.41, -3.61]
    }
   },
   "gulf-bat": {
@@ -124,7 +124,7 @@
    "role": "B2",
    "look": [56, 80],
    "site": {
-    "xy": [79.4, 44],
+    "xy": [79.4, 42],
     "surfaceId": "ground",
     "heightRange": [2, 2.8]
    }
@@ -137,7 +137,7 @@
    "site": {
     "xy": [47.4, 33.4],
     "surfaceId": "ground",
-    "heightRange": [1.99, 2.79]
+    "heightRange": [2, 2.8]
    }
   },
   "yard-picks": {
@@ -148,7 +148,7 @@
    "site": {
     "xy": [72.6, 42],
     "surfaceId": "ground",
-    "heightRange": [2.02, 2.82]
+    "heightRange": [2, 2.8]
    }
   },
   "yard-shade": {
@@ -203,7 +203,7 @@
    "site": {
     "xy": [32.6, 62.2],
     "surfaceId": "ground",
-    "heightRange": [-4.42, -3.62]
+    "heightRange": [-4.4, -3.6]
    }
   },
   "way-shade": {
@@ -214,7 +214,7 @@
    "site": {
     "xy": [24.4, 72],
     "surfaceId": "ground",
-    "heightRange": [-0.23, 0.57]
+    "heightRange": [-0.24, 0.56]
    }
   },
   "yard-picks-b": {
@@ -236,7 +236,7 @@
    "site": {
     "xy": [45, 37.4],
     "surfaceId": "ground",
-    "heightRange": [2.01, 2.81]
+    "heightRange": [2, 2.8]
    }
   },
   "gulf-bat-b": {
@@ -247,7 +247,7 @@
    "site": {
     "xy": [82.4, 45],
     "surfaceId": "ground",
-    "heightRange": [2.21, 3.01]
+    "heightRange": [-1.26, -0.46]
    }
   },
   "yard-shade-b": {
@@ -258,7 +258,7 @@
    "site": {
     "xy": [80.6, 40.6],
     "surfaceId": "ground",
-    "heightRange": [1.98, 2.78]
+    "heightRange": [2, 2.8]
    }
   },
   "mouth-warden": {
@@ -281,7 +281,7 @@
    "site": {
     "xy": [88, 35],
     "surfaceId": "ground",
-    "heightRange": [1.97, 2.77]
+    "heightRange": [1.98, 2.78]
    }
   },
   "hammer-sound/4": {
@@ -311,7 +311,7 @@
    "site": {
     "xy": [73.4, 74.6],
     "surfaceId": "ground",
-    "heightRange": [4.01, 4.81]
+    "heightRange": [4.02, 4.82]
    }
   },
   "hammer-sound/0": {
@@ -321,7 +321,7 @@
    "site": {
     "xy": [31.6, 35.4],
     "surfaceId": "ground",
-    "heightRange": [1.99, 2.79]
+    "heightRange": [2, 2.8]
    }
   },
   "hammer-sound/1": {
@@ -331,7 +331,7 @@
    "site": {
     "xy": [89, 38.6],
     "surfaceId": "ground",
-    "heightRange": [2, 2.8]
+    "heightRange": [1.98, 2.78]
    }
   },
   "hammer-sound/2": {
@@ -341,7 +341,7 @@
    "site": {
     "xy": [34.6, 33.2],
     "surfaceId": "ground",
-    "heightRange": [1.99, 2.79]
+    "heightRange": [2, 2.8]
    }
   },
   "over-bridge/0": {
@@ -351,7 +351,7 @@
    "site": {
     "xy": [68.6, 75.4],
     "surfaceId": "ground",
-    "heightRange": [4, 4.8]
+    "heightRange": [3.99, 4.79]
    }
   },
   "over-bridge/1": {

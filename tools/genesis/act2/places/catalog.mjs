@@ -6,6 +6,8 @@ import {bent,covers} from './covers.mjs';
 import {leanSize,wing,wingAt} from './houses.mjs';
 import {walls} from './streets.mjs';
 import {arch,archiveHigh,archiveLow,archiveUp,chi,gateHigh,gateLow,gateUp,halls,donSize,ring,wallTop} from './castle.mjs';
+import {culvert,postern} from './act3-01.mjs';
+import {gate as burntGate,ginkgoLimbs} from './act3-08.mjs';
 import {rib as vault} from './under.mjs';
 import {hallHulls} from './town.mjs';
 import {leaf,sluice,sluiceHall} from './weir.mjs';
@@ -290,6 +292,14 @@ rows['act4-bamboo-flowered']=['꽃 피고 마른 대','bamboo-flowered',[2.1,2.1
 // 36장 · act4-06.mjs.
 rows["act4-smithy-bare"]=["쇠를 떼어 간 대장간","smithy-bare",[5.8,4,2.9],"stone",[boxHull(-2.7,2.7,-1.78,-1.30,-.3,2.4),bar([0,2.72,-1.9],[0,2.52,-.9],5.7,.24),boxHull(-2.47,-1.03,-1.22,-.2,-.1,1.3),boxHull(-2.55,-1.05,.24,.8,0,.6),roundHull(.45,.35,[[.40,-.1],[.38,.70]],8),roundHull(-2.58,1.33,[[.10,-.1],[.09,2.1]],6),roundHull(2.6,1.36,[[.10,-.1],[.08,.95]],6),roundHull(1.95,-.85,[[.2,0],[.28,.36],[.2,.6]])],{building:true,search:"대장간 모루 풀무 화덕 빈"}];
 rows["act4-name-rock"]=["이름을 쪼은 바위","name-rock",[6.4,3.6,3.2],"rock",[clean([[-.3,2.75,1.12,-1.7],[1.2,2.6,.42,-1.75],[2.3,2.3,-.16,-1.6],[2.95,1.7,-.75,-1.35]].map(([y,w,f,b])=>[[-w,y,b],[w,y,b],[w,y,f],[-w,y,f]])),stone([-2.75,.35,-.1],[.95,.9,.95]),stone([2.85,.25,.15],[.9,.7,.8]),stone([1.9,-.05,1.35],[.5,.3,.4])],{landmark:true,search:"바위 이름 글씨 새긴"}];
+
+// 21장 · act3-01.mjs.
+{const {half:w,top:h}=postern;rows['act3-wall-postern']=['성벽 · 암문','wall-postern',[6,3.2,4.8],'stone',[boxHull(-3.02,-w,-1.52,1.6,-.6,T),boxHull(w,3.02,-1.52,1.6,-.6,T),boxHull(-w,w,-1.52,1.6,h,T)],{...yes,search:'읍성 성벽 암문 작은 문'}];}
+{const {half:w,pier:p,sole:s,top:h}=culvert,e=p/2+2*w;rows['act3-wall-culvert']=['성벽 · 수구','wall-culvert',[6,3.2,4.8],'stone',[boxHull(-3.02,-e,-1.52,1.6,s,T),boxHull(e,3.02,-1.52,1.6,s,T),boxHull(-e,e,-1.52,1.6,h,T),boxHull(-p/2,p/2,-1.52,1.6,s,h),boxHull(p/2,e,1.05,1.15,s,h)],{...yes,search:'읍성 성벽 수구 물구멍 쇠살'}];}
+
+// 28장 · act3-08.mjs.
+rows['act3-ginkgo-burnt']=['반쯤 탄 은행나무','ginkgo-burnt',[2,2,10.6],'wood',[trunkOf(ginkgoLimbs[0].slice(0,4)),...ginkgoLimbs.slice(1).map(p=>limb(p.slice(0,5)))],{landmark:true,search:'은행나무 고목 탄 나무 불'}];
+{const {half:H,deep:D,way:W}=burntGate;rows['act3-gate-burnt']=['타다 남은 안문','gate-burnt',[9.4,3.8,3.8],'wood',[...[[-H,-1,2.2],[-W,1,3.3],[-W,-1,3.4],[W,1,3.5],[W,-1,3.5],[H,1,3.4],[H,-1,3.4]].map(([x,s,h])=>roundHull(x,s*D,[[.24,-.05],[.17,h]],6)),boxHull(-5.0,-2.1,-1.5,1.7,-.05,.62,{top:[.6,.5]}),bar([-1.8,3.1,.9],[-4.9,.3,-.2],.26,.3),...[-1,1].map(s=>boxHull(W-.2,H+.5,s*D-.12,s*D+.12,3.25,3.57)),boxHull(-W-.4,W+.2,-D-.12,-D+.12,3.18,3.52),boxHull(W+.1,H-.2,-D-.06,-D+.10,.05,2.2)],{landmark:true,search:'탄 문 안문 관아 불'}];}
 
 export function row(id){
   const [name,model,solid,material,hulls,{support,piers,landmark,building,lit,practical,search,underfoot}={}]=rows[id],[w,d,h]=solid;

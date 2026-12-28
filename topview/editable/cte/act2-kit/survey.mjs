@@ -1,6 +1,6 @@
 // A whole chapter on one sheet, as whoever plays it sees it: tactical frames spread over all the ground one can
 // walk, two looks over the shoulder, and one from high up.
-//   node topview/editable/cte/act2-kit/survey.mjs act3-04 --out DIR [--spots DIR/act3-04.spots.json] [--count 9] [--eyes 2] [--root other/checkout]
+//   node topview/editable/cte/act2-kit/survey.mjs act3-04 --out DIR [--spots DIR/act3-04.spots.json] [--count 9] [--eyes 2] [--root other/checkout] [--size 960x600]
 // The places are written beside the sheet. Give them back with --spots to take the same frames after a change.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,7 +11,7 @@ const args=process.argv.slice(2),opt={},names=[];
 while(args.length){const a=args.shift();if(a.startsWith('--'))opt[a.slice(2)]=args.shift();else names.push(a);}
 const kit=opt.root?pathToFileURL(path.resolve(opt.root,'topview/editable/cte/act2-kit')+'/').href:new URL('.',import.meta.url).href;
 const {gapsOf}=await import(kit+'gaps.mjs'),{readPacket,readSource,photograph}=await import(kit+'view.mjs');
-const out=path.resolve(opt.out??'survey'),W=960,H=600;fs.mkdirSync(out,{recursive:true});
+const out=path.resolve(opt.out??'survey'),[W,H]=opt.size?opt.size.split('x').map(Number):[640,400];fs.mkdirSync(out,{recursive:true});
 
 for(const name of names){
   const map=readSource(opt.root?path.resolve(opt.root,'topview/editable/cte',name,'final.hmap.json'):name),{packet,campaign}=await readPacket(name);

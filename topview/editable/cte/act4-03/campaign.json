@@ -121,15 +121,35 @@
    "surfaceId": "ground",
    "heightRange": [2, 2.8]
   },
+  "trace-look": {
+   "xy": [120.4, 33.4],
+   "surfaceId": "ground",
+   "heightRange": [15.6, 16.4]
+  },
+  "trace-glen": {
+   "xy": [62.6, 24],
+   "surfaceId": "ground",
+   "heightRange": [12.99, 13.79]
+  },
+  "trace-door": {
+   "xy": [55.4, 112.4],
+   "surfaceId": "ground",
+   "heightRange": [0.45, 1.25]
+  },
+  "trace-slab": {
+   "xy": [42.4, 93],
+   "surfaceId": "ground",
+   "heightRange": [1.95, 2.75]
+  },
   "trace-skerry": {
    "xy": [70, 116],
    "surfaceId": "ground",
-   "heightRange": [1.3, 2.1]
+   "heightRange": [1.29, 2.09]
   },
   "trace-oyster": {
    "xy": [72, 84.6],
    "surfaceId": "ground",
-   "heightRange": [0.02, 0.82]
+   "heightRange": [-0.01, 0.79]
   },
   "trace-ledge": {
    "xy": [128, 39.4],
@@ -137,9 +157,9 @@
    "heightRange": [9, 9.8]
   },
   "trace-grot": {
-   "xy": [108, 41],
+   "xy": [107, 34.6],
    "surfaceId": "ground",
-   "heightRange": [5.02, 5.82]
+   "heightRange": [5.22, 6.02]
   },
   "trace-rock": {
    "xy": [17, 43.6],
@@ -159,12 +179,12 @@
   "weir": {
    "xy": [112.6, 71.6],
    "surfaceId": "ground",
-   "heightRange": [-0.25, 0.55]
+   "heightRange": [-0.26, 0.54]
   },
   "weir-pool": {
    "xy": [111, 74.8],
    "surfaceId": "ground",
-   "heightRange": [-0.29, 0.51]
+   "heightRange": [-0.59, 0.21]
   },
   "isle": {
    "xy": [94.6, 65.8],
@@ -179,7 +199,7 @@
   "bones": {
    "xy": [58, 71],
    "surfaceId": "ground",
-   "heightRange": [0.54, 1.34]
+   "heightRange": [0.55, 1.35]
   },
   "mark": {
    "xy": [54.6, 69.6],
@@ -210,7 +230,7 @@
   "trace-weir": {
    "xy": [113, 75],
    "surfaceId": "ground",
-   "heightRange": [-0.13, 0.67]
+   "heightRange": [-0.34, 0.46]
   },
   "trace-bar": {
    "xy": [99.6, 106],
@@ -230,12 +250,12 @@
   "sea": {
    "xy": [70, 110],
    "surfaceId": "ground",
-   "heightRange": [-0.96, -0.16]
+   "heightRange": [1.15, 1.95]
   },
   "channel": {
    "xy": [86, 80],
    "surfaceId": "ground",
-   "heightRange": [0.06, 0.86]
+   "heightRange": [-0.58, 0.22]
   },
   "by-boat": {
    "xy": [96.6, 67.6],
@@ -258,7 +278,7 @@
    "site": {
     "xy": [154.4, 57.8],
     "surfaceId": "ground",
-    "heightRange": [3.69, 4.49]
+    "heightRange": [3.6, 4.4]
    }
   },
   "weir-crab": {
@@ -280,7 +300,7 @@
    "site": {
     "xy": [111, 68.4],
     "surfaceId": "ground",
-    "heightRange": [-0.19, 0.61]
+    "heightRange": [-0.21, 0.59]
    }
   },
   "weir-crab-c": {
@@ -291,7 +311,7 @@
    "site": {
     "xy": [106, 72.6],
     "surfaceId": "ground",
-    "heightRange": [1.03, 1.83]
+    "heightRange": [0.98, 1.78]
    }
   },
   "weir-lamp": {
@@ -302,7 +322,7 @@
    "site": {
     "xy": [113.6, 74.6],
     "surfaceId": "ground",
-    "heightRange": [-0.23, 0.57]
+    "heightRange": [-0.24, 0.56]
    }
   },
   "weir-crow": {
@@ -313,7 +333,7 @@
    "site": {
     "xy": [107.4, 70.2],
     "surfaceId": "ground",
-    "heightRange": [0.71, 1.51]
+    "heightRange": [0.72, 1.52]
    }
   },
   "isle-ghost": {
@@ -412,7 +432,7 @@
    "site": {
     "xy": [104.6, 106.6],
     "surfaceId": "ground",
-    "heightRange": [1.07, 1.87]
+    "heightRange": [1.09, 1.89]
    }
   },
   "bar-crab-b": {
@@ -423,7 +443,7 @@
    "site": {
     "xy": [96.8, 104.6],
     "surfaceId": "ground",
-    "heightRange": [1.07, 1.87]
+    "heightRange": [1.06, 1.86]
    }
   },
   "high-hound": {
@@ -434,7 +454,7 @@
    "site": {
     "xy": [121, 44.6],
     "surfaceId": "ground",
-    "heightRange": [4.57, 5.37]
+    "heightRange": [4.58, 5.38]
    }
   },
   "high-human": {
@@ -457,7 +477,7 @@
    "site": {
     "xy": [50, 76],
     "surfaceId": "ground",
-    "heightRange": [0.55, 1.35]
+    "heightRange": [0.54, 1.34]
    }
   },
   "tide/1": {
@@ -467,7 +487,7 @@
    "site": {
     "xy": [64, 78],
     "surfaceId": "ground",
-    "heightRange": [-0.47, 0.33]
+    "heightRange": [0.31, 1.11]
    }
   },
   "tide/2": {
@@ -477,7 +497,7 @@
    "site": {
     "xy": [70, 68],
     "surfaceId": "ground",
-    "heightRange": [0.48, 1.28]
+    "heightRange": [0.5, 1.3]
    }
   },
   "tide/3": {
@@ -497,7 +517,7 @@
    "site": {
     "xy": [60, 79],
     "surfaceId": "ground",
-    "heightRange": [0.01, 0.81]
+    "heightRange": [0.37, 1.17]
    }
   },
   "up/0": {
@@ -517,7 +537,7 @@
    "site": {
     "xy": [50, 64.6],
     "surfaceId": "ground",
-    "heightRange": [0.94, 1.74]
+    "heightRange": [0.95, 1.75]
    }
   },
   "up/2": {

@@ -124,9 +124,9 @@
  "mapId": "act4-05-g4",
  "anchors": {
   "start": {
-   "xy": [150.6, 84.6],
+   "xy": [150.4, 84],
    "surfaceId": "ground",
-   "heightRange": [3.79, 4.59]
+   "heightRange": [3.92, 4.72]
   },
   "low": {
    "xy": [128, 72],
@@ -141,7 +141,7 @@
   "mid": {
    "xy": [70, 60],
    "surfaceId": "ground",
-   "heightRange": [9.59, 10.39]
+   "heightRange": [9.6, 10.4]
   },
   "wall": {
    "xy": [40, 64.4],
@@ -149,9 +149,9 @@
    "heightRange": [12.2, 13]
   },
   "false": {
-   "xy": [21, 68.2],
+   "xy": [21, 68],
    "surfaceId": "ground",
-   "heightRange": [12.43, 13.23]
+   "heightRange": [12.42, 13.22]
   },
   "back": {
    "xy": [72, 60],
@@ -159,12 +159,12 @@
    "heightRange": [9.6, 10.4]
   },
   "gap": {
-   "xy": [42.6, 57.6],
+   "xy": [42.4, 57.8],
    "surfaceId": "ground",
-   "heightRange": [12.32, 13.12]
+   "heightRange": [12.53, 13.33]
   },
   "exit": {
-   "xy": [20, 47],
+   "xy": [19.6, 47],
    "surfaceId": "ground",
    "heightRange": [17.2, 18]
   },
@@ -172,37 +172,37 @@
   "trace-kiln": {
    "xy": [108.6, 49.6],
    "surfaceId": "ground",
-   "heightRange": [11.6, 12.4]
+   "heightRange": [11.61, 12.41]
   },
   "trace-spring": {
-   "xy": [93, 43.4],
+   "xy": [95.2, 43],
    "surfaceId": "ground",
-   "heightRange": [5.15, 5.95]
+   "heightRange": [5.27, 6.07]
   },
   "trace-hide": {
-   "xy": [65, 42.8],
+   "xy": [65, 43],
    "surfaceId": "ground",
    "heightRange": [13.6, 14.4]
   },
   "trace-ruin": {
-   "xy": [119, 92.6],
+   "xy": [119, 92.8],
    "surfaceId": "ground",
-   "heightRange": [3.81, 4.61]
+   "heightRange": [3.82, 4.62]
   },
   "trace-pool": {
-   "xy": [58, 80],
+   "xy": [58, 80.4],
    "surfaceId": "ground",
    "heightRange": [8.2, 9]
   },
   "trace-sight": {
    "xy": [143.4, 100],
    "surfaceId": "ground",
-   "heightRange": [4.8, 5.6]
+   "heightRange": [5, 5.8]
   },
   "trace-graves": {
-   "xy": [49, 39.6],
+   "xy": [49, 41.6],
    "surfaceId": "ground",
-   "heightRange": [17, 17.8]
+   "heightRange": [16.75, 17.55]
   },
   "trace-west": {
    "xy": [14, 79.8],
@@ -210,14 +210,29 @@
    "heightRange": [10.18, 10.98]
   },
   "trace-mounds": {
-   "xy": [133.6, 78.4],
+   "xy": [133.6, 78.2],
    "surfaceId": "ground",
-   "heightRange": [7.55, 8.35]
+   "heightRange": [7.53, 8.33]
+  },
+  "trace-flower": {
+   "xy": [74, 99.4],
+   "surfaceId": "ground",
+   "heightRange": [3.8, 4.6]
+  },
+  "trace-back": {
+   "xy": [133.6, 36.4],
+   "surfaceId": "ground",
+   "heightRange": [20, 20.8]
+  },
+  "trace-yard": {
+   "xy": [124.6, 57.6],
+   "surfaceId": "ground",
+   "heightRange": [9.47, 10.27]
   },
   "end": {
-   "xy": [28, 46.2],
+   "xy": [27.6, 45.8],
    "surfaceId": "ground",
-   "heightRange": [17, 17.8]
+   "heightRange": [17.06, 17.86]
   }
  },
  "placements": {
@@ -309,7 +324,7 @@
    "site": {
     "xy": [68, 63],
     "surfaceId": "ground",
-    "heightRange": [9.56, 10.36]
+    "heightRange": [9.6, 10.4]
    }
   },
   "far-lamp-b": {
@@ -384,9 +399,9 @@
    "role": "X1",
    "look": [94, 76],
    "site": {
-    "xy": [92, 56],
+    "xy": [94.6, 57],
     "surfaceId": "ground",
-    "heightRange": [3.31, 4.11]
+    "heightRange": [3.63, 4.43]
    }
   },
   "gully-drowned": {
@@ -397,7 +412,7 @@
    "site": {
     "xy": [92.6, 72],
     "surfaceId": "ground",
-    "heightRange": [2.25, 3.05]
+    "heightRange": [1.81, 2.61]
    }
   },
   "kiln-lamp": {
@@ -419,7 +434,7 @@
    "site": {
     "xy": [106.4, 52],
     "surfaceId": "ground",
-    "heightRange": [11.57, 12.37]
+    "heightRange": [11.59, 12.39]
    }
   }
  },
@@ -431,7 +446,7 @@
    "site": {
     "xy": [79, 64],
     "surfaceId": "ground",
-    "heightRange": [9.48, 10.28]
+    "heightRange": [9.49, 10.29]
    }
   },
   "hush/1": {
@@ -461,7 +476,7 @@
    "site": {
     "xy": [54, 60],
     "surfaceId": "ground",
-    "heightRange": [10.33, 11.13]
+    "heightRange": [11.01, 11.81]
    }
   },
   "hush/4": {

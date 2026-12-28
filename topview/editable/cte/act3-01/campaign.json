@@ -106,12 +106,12 @@
   "ditch-seat": {
    "xy": [53.6, 80.6],
    "surfaceId": "ground",
-   "heightRange": [1.5, 2.3]
+   "heightRange": [1.51, 2.31]
   },
   "wall-foot": {
    "xy": [65.6, 41.6],
    "surfaceId": "ground",
-   "heightRange": [4.78, 5.58]
+   "heightRange": [4.5, 5.3]
   },
   "armour": {
    "xy": [90.4, 52.6],
@@ -134,9 +134,9 @@
    "heightRange": [4.6, 5.4]
   },
   "trace-spoons": {
-   "xy": [107.4, 55.8],
+   "xy": [107, 54.3],
    "surfaceId": "ground",
-   "heightRange": [5.54, 6.34]
+   "heightRange": [5.26, 6.06]
   },
   "trace-tags": {
    "xy": [101.2, 51.6],
@@ -144,9 +144,9 @@
    "heightRange": [5.52, 6.32]
   },
   "trace-grate": {
-   "xy": [61.6, 82.4],
+   "xy": [61.8, 85.4],
    "surfaceId": "ground",
-   "heightRange": [2.77, 3.57]
+   "heightRange": [2.46, 3.26]
   },
   "trace-camp": {
    "xy": [20.6, 62.8],
@@ -156,12 +156,12 @@
   "camp-side": {
    "xy": [26, 62.4],
    "surfaceId": "ground",
-   "heightRange": [0.1, 0.9]
+   "heightRange": [0.11, 0.91]
   },
   "trace-mill": {
    "xy": [37.4, 91],
    "surfaceId": "ground",
-   "heightRange": [-0.05, 0.75]
+   "heightRange": [0.01, 0.81]
   },
   "trace-crane": {
    "xy": [16.4, 83],
@@ -181,7 +181,7 @@
   "trace-garden": {
    "xy": [111, 84.8],
    "surfaceId": "ground",
-   "heightRange": [5.25, 6.05]
+   "heightRange": [5, 5.8]
   },
   "stair-foot": {
    "xy": [74.46, 79.4],
@@ -195,8 +195,58 @@
   },
   "wall-n": {
    "xy": [72, 40],
-   "surfaceId": "wall-n1/solid/0",
+   "surfaceId": "wall-n1/solid/2",
    "heightRange": [9.41, 10.21]
+  },
+  "trace-postern": {
+   "xy": [68.8, 39.8],
+   "surfaceId": "ground",
+   "heightRange": [4.6, 5.4]
+  },
+  "trace-rock": {
+   "xy": [16.6, 18.6],
+   "surfaceId": "ground",
+   "heightRange": [6.8, 7.6]
+  },
+  "hollow": {
+   "xy": [47, 15],
+   "surfaceId": "ground",
+   "heightRange": [10.74, 11.54]
+  },
+  "far-bank": {
+   "xy": [47, 99.2],
+   "surfaceId": "ground",
+   "heightRange": [1.3, 2.1]
+  },
+  "wall-spring": {
+   "xy": [62.2, 97.6],
+   "surfaceId": "ground",
+   "heightRange": [3.04, 3.84]
+  },
+  "bamboo-lane": {
+   "xy": [112, 100.2],
+   "surfaceId": "ground",
+   "heightRange": [5.2, 6]
+  },
+  "spring": {
+   "xy": [112, 28.2],
+   "surfaceId": "ground",
+   "heightRange": [8.08, 8.88]
+  },
+  "ruin-yard": {
+   "xy": [119, 19],
+   "surfaceId": "ground",
+   "heightRange": [9.07, 9.87]
+  },
+  "culvert-in": {
+   "xy": [76.4, 89],
+   "surfaceId": "ground",
+   "heightRange": [2.27, 3.07]
+  },
+  "culvert-out": {
+   "xy": [67.6, 89],
+   "surfaceId": "ground",
+   "heightRange": [2.42, 3.22]
   },
   "horn": {
    "xy": [62.6, 48.2],
@@ -276,7 +326,7 @@
    "site": {
     "xy": [52.6, 56.6],
     "surfaceId": "ground",
-    "heightRange": [3.01, 3.81]
+    "heightRange": [3.1, 3.9]
    }
   },
   "road-human": {
@@ -296,9 +346,9 @@
    "role": "A1",
    "look": [28, 66],
    "site": {
-    "xy": [44, 52],
+    "xy": [46.6, 51.2],
     "surfaceId": "ground",
-    "heightRange": [3.7, 4.5]
+    "heightRange": [3.09, 3.89]
    }
   },
   "road-crow-b": {
@@ -309,7 +359,7 @@
    "site": {
     "xy": [45.4, 46.6],
     "surfaceId": "ground",
-    "heightRange": [3.86, 4.66]
+    "heightRange": [3.78, 4.58]
    }
   },
   "gate-guard": {
@@ -320,7 +370,7 @@
    "site": {
     "xy": [64.6, 54.2],
     "surfaceId": "ground",
-    "heightRange": [4.58, 5.38]
+    "heightRange": [4.5, 5.3]
    }
   },
   "gate-guard-b": {
@@ -331,7 +381,7 @@
    "site": {
     "xy": [65, 60.4],
     "surfaceId": "ground",
-    "heightRange": [4.49, 5.29]
+    "heightRange": [4.54, 5.34]
    }
   },
   "wall-archer": {
@@ -364,7 +414,7 @@
    "site": {
     "xy": [56.4, 83],
     "surfaceId": "ground",
-    "heightRange": [2.06, 2.86]
+    "heightRange": [2.09, 2.89]
    }
   },
   "ditch-ghost-b": {
@@ -375,7 +425,7 @@
    "site": {
     "xy": [50.6, 83.4],
     "surfaceId": "ground",
-    "heightRange": [1.46, 2.26]
+    "heightRange": [1.42, 2.22]
    }
   },
   "ditch-lantern": {
@@ -397,7 +447,7 @@
    "site": {
     "xy": [54.4, 41.6],
     "surfaceId": "ground",
-    "heightRange": [4.6, 5.4]
+    "heightRange": [4.58, 5.38]
    }
   },
   "field-human": {
@@ -408,7 +458,7 @@
    "site": {
     "xy": [57.4, 45],
     "surfaceId": "ground",
-    "heightRange": [4.19, 4.99]
+    "heightRange": [4.13, 4.93]
    }
   },
   "haulcart-2": {
@@ -430,7 +480,7 @@
    "site": {
     "xy": [105, 55.4],
     "surfaceId": "ground",
-    "heightRange": [5.53, 6.33]
+    "heightRange": [5.28, 6.08]
    }
   },
   "market-ghost": {
@@ -441,7 +491,7 @@
    "site": {
     "xy": [101.6, 57],
     "surfaceId": "ground",
-    "heightRange": [5.53, 6.33]
+    "heightRange": [5.06, 5.86]
    }
   }
  },
@@ -463,7 +513,7 @@
    "site": {
     "xy": [30.6, 65],
     "surfaceId": "ground",
-    "heightRange": [0.29, 1.09]
+    "heightRange": [0.28, 1.08]
    }
   },
   "from-river/2": {
@@ -531,7 +581,7 @@
  "triggerRadii": {},
  "rest": {
   "locationId": "rest-act3-01",
-  "center": [22, 106],
-  "z": -1.4
+  "center": [22, 111.6],
+  "z": -1.2
  }
 }

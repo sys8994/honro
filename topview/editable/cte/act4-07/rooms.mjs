@@ -33,9 +33,15 @@ put_(3,[['act2-hoist-axle',-3.6,-6.8],['cargo_basket',-6.8,-6.6]]);
 // 4 · 저문골. Tags in one hand, all of a morning; and a rack that is newer than the rest.
 by(4,[[wall,'e',-13,.8],[wall,'e',-6.4,.8],[wall,'e',.2,.8],['act3-spoons','e',5,1.8],[lamp,'e',-3,3.4],['act2-offerings','e',-9,3],[bedC,'e',9,2.4],[jars,'e',13,1.6],['act3-goods-a','e',17,1.8],
   [wall,'n',11,.8],[wall,'n',4.4,.8],[tag,'n',-1.6,2],[tag,'n',-6,2],[lamp,'n',1.2,3.4],[low,'n',-11,2.4],[worn,'n',-15,.8],['act2-sent-lamp','n',7,3],
-  ['act2-offerings','w',-9,2.6],['act3-desk','w',2,2.4],['act3-bookshelf','w',-2,1],[lamp,'w',5,2.6],['act2-bell-rack','w',11,1.8],['act2-bell-rack','w',14,1.8],['act2-tools','w',18,1.6]]);
+  ['act2-offerings','w',-9,2.6],['act3-desk','w',2,2.4],['act3-bookshelf','w',-2,1],[lamp,'w',5,2.6],['act2-bell-rack','w',11,1.8],['act2-bell-rack','w',14,1.8],['act2-tools','w',18,1.6],[jars,'w',-16.4,1.6],[bedB,'w',-13,2.6],['act2-straw-shoe','w',-11.4,3.4,{turn:30}],
+  [screen,'e',-16.4,2.4,{turn:90}],['act2-drying-rack','e',20.6,1.8],['act2-sent-lamp-out','e',14.6,2.6],['act2-sent-lamp-out','e',15.2,3.2]]);
 // 5 · the keeper's: a bed that has been made, one bowl, and oil for a fire nobody asked for.
 by(5,[[bedC,'w',5.6,2.4],[meal,'w',2.6,3],['act3-desk','w',11,2.2],['act3-bookshelf','w',14.4,1],['act3-bookshelf-b','w',17,1],[lamp,'w',12.6,4],[jars,'w',-1,1.6],[jars,'w',-4,1.6],['firewood-stack','w',-9,1.8],['firewood-stack','w',-13,1.8],[screen,'w',8,2.4,{turn:90}],
   ['act2-hoist-axle','n',-3,2.6],['cargo_basket','n',-2,1.6],['cargo_basket','n',0,1.4],['firewood-stack','n',5,1.8],['firewood-stack','n',9,1.8],[jars,'n',13,1.6],['act2-tools','n',16.6,1.4],
-  [jars,'e',-12,1.6],[jars,'e',-9,1.6],['act3-goods-a','e',-4,1.8],['act2-sent-lamp-out','e',0,2],['act2-sent-lamp-out','e',2,2.6],[low,'e',6,2.4],['act2-drying-rack','e',11,1.8]]);
+  [jars,'e',-12,1.6],[jars,'e',-9,1.6],['act3-goods-a','e',-4,1.8],['act2-sent-lamp-out','e',0,2],['act2-sent-lamp-out','e',2,2.6],[low,'e',6,2.4],['act2-drying-rack','e',11,1.8],['act4-net-heap','e',14.6,2.2,{turn:20}],['firewood-stack','e',18,1.8],['firewood-stack','e',20.8,1.8],['act4-net-rack','n',-13.6,1.4],['act2-set-table','n',-9.4,2.4],['act2-sent-lamp-out','w',19.4,2.2]]);
+// 6 · the lamp floor, in both chapters: wood stacked out of the weather, a watch's bed on the lee side, and along the seaward rail
+// the small lamps of those who climbed up to look for one boat.
+put_(6,[['firewood-stack',-17.4,-7,{yaw:90}],['firewood-stack',-17.4,-3.6,{yaw:90}],['firewood-stack',17.4,-5,{yaw:-90}],['act2-hideaway',-17,9.6,{yaw:90}],[meal,-14.8,7.8],[screen,-17,12.4,{yaw:0}],
+  ['act2-hoist-axle',-13.4,-17.2],['act2-tools',12.4,-17.2],['act2-axle',17,11,{yaw:-90}],['act4-net-heap',16.4,15,{yaw:-60}],[jars,-16.6,16.4,{yaw:90}],
+  ...[-10.6,-9.4,-8.7,-6.1,-4.9,-1.6,-.7,2.4,4.4,5.3,6.1,9.2,10.4].map((x,i)=>[i%5===2?'act2-straw-shoe':i%7===3?'act2-sent-lamp':'act2-sent-lamp-out',x,17.2+(i%3)*.35,{yaw:i*47}]),['act2-offerings',.8,16.9,{yaw:180}]]);
 }

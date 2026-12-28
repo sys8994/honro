@@ -1,6 +1,17 @@
 import {forestMorning,polar} from './palettes.mjs';
 import {footprints} from './prints.mjs';
+import {createFalls} from '../act1/falls.mjs';
+import {THREE} from '../../../characters/world-api.mjs';
 const c=(...v)=>v;
+/** The stream over the plunge basin leaves its lip at speed and lands well out, so that there is a way behind it. */
+function leap({x:[x0,x1],y,lip,foot,speed=3.6,half:[h0,h1]}){
+  const line=[[x0,y-1.9,lip-.06,h0*.96],[x0,y-.8,lip+.05,h0]],fall=Math.sqrt((lip-foot)/4.905),steps=14;
+  for(let i=0;i<=steps;i++){const t=fall*i/steps;line.push([x0+(x1-x0)*i/steps,y+speed*t,lip+.06-4.905*t*t,h0+(h1-h0)*i/steps]);}
+  const curtain=[],uv=[];let v=0;
+  for(let i=1;i<line.length;i++){const a=line[i-1],b=line[i],w=v+Math.hypot(b[1]-a[1],b[2]-a[2]),p=(q,s)=>[q[0]+s*q[3],q[2],q[1]],W=h0*2;
+    curtain.push(...p(a,-1),...p(a,1),...p(b,-1),...p(a,1),...p(b,1),...p(b,-1));uv.push(0,v,W,v,0,w,W,v,W,w,0,w);v=w;}
+  return {id:'leap',auto:true,curtain,uv,impacts:[{flow:[0,1],width:h1*2}]};
+}
 
 // 11장. 푸른 아침 숲. Low sun through wet pines, a cold stream below the path.
 export default {
@@ -16,6 +27,8 @@ export default {
   traits:{rock:{from:'granite',moss:.55},ring:true,woods:true,cover:true,leaves:true,sun:true,water:{shallow:[.016,.030,.026],deep:[.004,.013,.014],open:.30}},
   // Above the falls many bare feet went up the mountain. None came back.
   dress(ctx){
+    const water=ctx.own(createFalls([leap({x:[53.2,52.8],y:23.1,lip:18.02,foot:7.1,half:[1.55,2]})],ctx.look));
+    water.light(new THREE.Color(1,.80,.54),7.4,new THREE.Vector3(...polar(38,29)));ctx.group.add(water.group);
     footprints(ctx,[{from:[62.6,18.6],to:[56.6,8.6],bend:.5},{from:[60.8,18.4],to:[57.6,8.2],bend:-.4},{from:[59.6,17.6],to:[55.4,8.8],bend:.3,small:.72},
       {from:[61.6,16.4],to:[58.6,8],bend:.6},{from:[58.8,16.2],to:[54.6,9.4],bend:-.3},{from:[60.4,14.4],to:[56.2,8.4],bend:.2,small:.9}]);
   },

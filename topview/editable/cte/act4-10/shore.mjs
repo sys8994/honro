@@ -1,0 +1,110 @@
+// What the ebb of the morning after lays bare round the foot of the head, and the neck of land behind it over which one goes to the mountains.
+// Chapter 37 has neither: there the night sea stands over the one, and the other is dark.
+import {form} from '../act2-kit/kit.mjs';
+import {clefts} from '../landform/relief.mjs';
+const {smooth,lerp,clamp,fbm,ridged,noise,hash,curve,nearest,footprint,plate}=form;
+export const LOW=-1.3,HIGH=0,size=[210.4,152],play=[8,8,202,148];
+
+// The floor the sea leaves: beds of rock tipped a little to the land, each broken off to seaward, so that water lies behind every edge.
+const EBB=[[2,94],[1,122],[5,142],[13,150],[24,147],[33,150.6],[44,149],[49.6,147],[50.4,139],[57.4,139],[58.6,148],[70,151],[81,149],[91,150],[95,143],[95.6,136],[101,136],[102.4,145],[112,151],[123,146],[131,141],[140,146.6],[152,147],[160,141.6],[160.6,132],[168,128],[178,127],[186,125.6],[194,127],[200,124],[206,118],[206,100],[150,94],[60,94]];
+// Deep water that never goes: the berth, and the way out of the slot. Everything else is waded.
+const DEEP=[{line:[[53.8,138.4,1.6],[54,146,3],[55,158,4]]},{line:[[100.2,141.6,1.4],[100.4,147,2.2],[101,158,4]]}];
+// Where the ebb runs between the head and the far rock.
+const RUN=[[131,137.4,1.5],[137,133.8,1.8],[144,132.6,1.7],[151.4,130,1.6],[158,126.4,1.4],[163.6,121.6,1.1]];
+/** Rock the sea has stood back from: [x,y,half width,height,how much longer,turn]. */
+const ROCKS=[[16.4,148.4,2.2,1.6,1.7,-14],[64.4,147.4,2,2.6,1.5,20],[86.6,150,1.8,1.2,1.8,-16],[113.6,147,2.4,2.6,1.6,10],[128,139.6,2,1.9,1.7,-20],[170.4,118.8,2.2,4.4,1.4,-30],[178,117.4,1.6,7.4,1.2,10]];
+const CAVES=[{at:[66.4,120.8],r:[5.8,4.8],floor:.25},{at:[119,117],r:[6.4,5.2],floor:.35}];
+// 독살: a bow of stones that keeps back what the ebb would have taken.
+const WEIR=[[8.8,131.4],[11.4,139.4],[19.8,142.4],[27.8,138.4]];
+
+// The neck: road, saddle, and the cove the spring falls into.
+const EDGE=[[166,95],[174,99.4],[180,102.6],[185,101],[190.6,101.6],[194.4,107],[198.6,114],[205,118.6],[212,118],[226,119]];
+const BODY=plate([[172,0,35],[172,20,40],[174,36,38.4],[174,52,35.4],[174,66,30],[174,78,24.6],[176,88,22.4],[176,95,20.6],[183,47,41.8],[187,42,38.6],[183,58,36],[183,70,29.4],[184,80,23.8],[184,90,21.6],[186,98,18.6],
+  [190,38,37],[191,48,36.4],[195,50,34.4],[195,42,32.6],[190,20,31],[180,8,34],[180,-6,33],[201.6,50,39],[210,54,47],[226,52,54],[206,64,32],[204,74,27],[204,84,23.6],[206,77,24.2],[226,76,27],[206,92,21],[226,92,23],[207,100,19],[218,106,18],[206,34,30.4],[206,24,27.6],[206,10,25.4],[218,30,36],[218,10,28],[226,-4,27],[196,-4,28],[196,12,28.4],[226,120,15]]);
+const COVE=[[189.8,76.6,25.1],[193.4,81,23.9],[196.6,86.4,21.8],[199.2,92.4,19],[199.6,97.6,16.8],[196.4,101.2,14.6],[192.6,104.6,12.2],[191.6,109.4,9.8],[195.2,112,7.8],[198.8,115.2,5.6],[195.4,118.4,3.4],[191.4,118.8,1.8],[188.4,118.8,1]];
+const LOOK=[[193.6,47.6,34.5],[190.8,43.2,36.4],[187.4,41.6,38.4],[184.4,43.4,40.4],[183.2,46.6,41.8]];
+// Where one gets along the bared floor without climbing its steps. Nobody made these: sand lies there.
+const SANDS={
+  'sands-west':[[41.8,136.8,1.2],[39.4,139.4,.2],[34,140.6,-.75],[30,142.6,-.9],[25,145.2,-.95],[17,145.4,-.95],[11.6,146,-.95]],
+  'weir-way':[[15.6,145,-.95],[15.6,141.4,-1.1],[18.4,137.6,-1],[21,134.6,0],[23.4,132,1.2]],
+  'sands-mid':[[58.6,128.4,1.7],[60.6,132.6,.6],[63.4,136.4,-.6],[69,136.8,-.8],[74.4,138.4,-.9],[74.8,145.6,-1],[81.4,147.2,-1],[88.6,146,-1],[92.8,139.8,-1],[97.4,132,-1.05],[96.4,126,-1.24],[97.2,121,-1],[97.4,117,-.85],[96.8,113.4,-.7]],
+  'slot-out':[[97.6,115.6,-.8],[98.9,118.6,.3],[100.2,121.6,1.3],[102.8,125,1.9]],
+  'sands-east':[[97.8,131,-1],[103,131.2,-.95],[109,130.6,-.85],[115,131.4,-.85],[121,131.8,-.85],[128,131.6,-.85],[133.6,128.4,-.9]],
+  'up-again':[[129.6,130.8,-.85],[128.2,126.8,.3],[126,123.4,1.7],[124.6,120.8,2.4]],
+  'boat-way':[[120.6,132,-.85],[121.4,137,-.9],[123,142.6,-1]],
+  'to-the-rock':[[133.6,128.4,-.9],[137.4,130.4,-1.35],[141,132.8,-1.5],[144.8,134.6,-1.15],[147.2,135.8,-.1],[149.4,136.4,.9]],
+  'from-the-rock':[[152,136.4,.9],[154.4,134.2,-.2],[157.4,131,-1.1],[160.4,128.4,-1.4],[164,126.4,-.9],[169.4,125.2,-.85],[175.6,123.6,-.85],[181.4,122.4,-.8],[185.2,121.2,-.1],[188.4,119.2,1]]};
+const PASS=[[178,84.4,22.8],[184,80.4,23.8],[190,76.4,25.2],[194.6,70.6,27.4],[190.4,65,29.8],[189.6,59,31.8],[192.4,53.6,33.8],[195,49.6,34.4],[196.6,43,33],[199.4,35,30.6],[200,26,28],[198.6,14,26.4]];
+
+export function shore(k){
+  k.sea({levels:{low:LOW,high:HIGH},start:'low',open:[165,140]});
+  const ebb=footprint([{polygon:EBB}]),deep=footprint(DEEP,1.5),run=curve(RUN,.8),edge=curve(EDGE,1),down=curve(COVE,.8);
+  const inland=(x,y)=>{const n=nearest(edge,x,y);return -n.side*n.d;};
+  // The neck, whole, before the weather works on it.
+  k.form((x,y,z)=>{const t=smooth(x,173,183);if(!t)return z;
+    const d=inland(x,y)+(ridged(x*.07,y*.07,2,208)-.55)*5+(fbm(x*.2,y*.2,3,209)-.5)*2.4,top=BODY(x,y),b=3.4*smooth(fbm(x*.07,y*.07,2,211),.42,.62),s=.34+.3*noise(x*.06,y*.06,212);
+    let own=lerp(top,-3.8,s*smooth(d,-1.6,.6)+(1-s)*smooth(d,.6+b,3+b));
+    const q=nearest(down,x,y);if(q.d<12)own=Math.max(own,q.row[2]-Math.max(0,q.d-2.2)*(1.5+noise(x*.12,y*.12,215)));
+    return lerp(z,own,t);});
+  // The floor of the ebb. It is laid after the weather, so that its edges stay edges.
+  const cut=clefts({yaw:74,gap:11,half:1,deep:1.5,cross:.3,seed:23,floor:-2,keep:.8,where:()=>1});
+  k.field((z,{nx,ny,X,Y,way})=>{for(let j=0,q=0;j<ny;j++)for(let i=0;i<nx;i++,q++){
+    const x=X(i),y=Y(j);if(y<92)continue;
+    const w=way[q],clear=smooth(w,.3,2.4),e=ebb(x,y)+(noise(x*.13,y*.13,221)-.5)*4;if(e>4)continue;
+    // Beds of rock, seen on edge from the sea.
+    const strike=y+x*.19+(noise(x*.035,y*.035,223)-.5)*8,t=strike/6.4,n=Math.floor(t),f=t-n,ledge=smooth(fbm(x*.05,y*.05,2,227),.40,.54),size=(.5+1.1*fbm(x*.06+n*7,y*.02,2,225))*ledge,saw=f<.84?f/.84:1-(f-.84)/.16;
+    let bed=lerp(-.98,-.72,ledge)+(saw-.5)*size*1.6+.25*smooth(x,40,20)-.3*smooth(e,-6,0);
+    bed=lerp(bed,cut(x,y,bed,{way:w}),ledge);
+    const r=nearest(run,x,y);bed=lerp(Math.min(bed,-1.52),bed,smooth(r.d-r.row[2]+(fbm(x*.25,y*.25,2,231)-.5)*1.6,-.4,1.2));
+    const h=deep(x,y)+(fbm(x*.3,y*.3,2,233)-.5)*1;bed=lerp(-3.4,bed,smooth(h,-.6,.9));
+    const floor=lerp(bed,-3.6,smooth(e,-.6,2.2));
+    if(z[q]<floor||z[q]<-.2)z[q]=lerp(Math.max(z[q],floor),floor,z[q]<-1.2?1:clear*.7);
+    for(const [sx,sy,R,H,long,turn] of ROCKS){const a=turn*.01745,u=((x-sx)*Math.cos(a)+(y-sy)*Math.sin(a))/long,v=(y-sy)*Math.cos(a)-(x-sx)*Math.sin(a),g=Math.hypot(u,v)-R+(fbm(x*.34,y*.34,2,235)-.5)*R;if(g<1.6)z[q]=Math.max(z[q],lerp(H*(1+.14*v/R)+(fbm(x*.4,y*.4,2,237)-.5)*.9,-1.2,smooth(g,-.7,1.3)));}
+    {const n=nearest(WEIR,x,y);if(n.side<0?false:n.d<7&&x>9&&x<27.4&&y>130.6)z[q]=lerp(z[q],Math.min(z[q],-1.58+(fbm(x*.3,y*.3,2,243)-.5)*.3),smooth(n.d,1.2,2.4)*(1-smooth(n.d,4.6,7))*smooth(w,.4,2));}
+    // What the sea has eaten out of the foot of the cliff.
+    for(const {at:[a,b],r:[p,s],floor:f0} of CAVES){const c=Math.hypot((x-a)/p,(y-b)/s)+(fbm(x*.3,y*.3,2,239)-.5)*.36;if(c<1.25)z[q]=Math.min(z[q],lerp(f0+(1-smooth(c,.2,1))*-.3+(fbm(x*.5,y*.5,2,241)-.5)*.3,z[q],smooth(c,.92,1.22)));}
+  }});
+  // Bared bedrock is swept: no soil on it, and each face of it plain.
+  const rooted=(x,y)=>x>73&&x<90&&y<140||x>87&&x<100&&y<126||CAVES.some(({at:[a,b],r:[p,s]})=>Math.abs(x-a)<p+3&&y<b+s+2);
+  k.paint((x,y,q,m)=>y>92&&q.z<.5&&q.z>-2.6&&!rooted(x,y)?'path':m);
+  k.trail('pass',PASS,{half:1.3,shoulder:1.8,paved:true}).trail('cove-way',COVE,{half:1.3,shoulder:1.2,free:true,paved:true});
+  k.trail('look-way',LOOK,{half:1,shoulder:1.4,free:true}).shelf('look',[182.6,47.6,42],{r:2.6,lip:1.6,free:true});
+  for(const [id,line] of Object.entries(SANDS))k.trail(id,line,{half:1.2,shoulder:2.2,free:true});
+  k.shelf('answer',[150.2,136.6,.9],{shape:[{line:[[148.4,136.4,1.8],[152,136.6,1.8]]}],lip:2.2,free:true}).shelf('weir-side',[24.6,135.2,.2],{r:1.6,lip:2,free:true});
+  // Out of the foot of the granite, across the road, and over the edge.
+  k.beck('neck',[[181.8,63.6,30,1.2,2],[183,67,30,1,2],[184.4,70.4,27.6,.9,2],[185.4,73.6,27.6,.9,2],[186.4,76.4,24.35,1.2,2,.36],[187.2,80.2,24.35,1.2,2,.36],[187.8,84,21.6,.9,2],[188.2,88.4,21.6,.9,2],[188.4,92,18.6,1,2],[188.4,96,18.6,1,2],[187.4,103.6,1.4,1.9,1.6,.7],[186.4,108.4,1.4,1.9,1.6,.7],[185.4,111.6,-.5,1,1.6],[184.4,114.8,-.5,1,1.6],[182.6,118,-1.2,1.2,1.4]],{depth:.4});
+  k.shelf('spring',[185.6,65.4,30.3],{r:1.9,lip:1.6}).trail('spring-side',[[190.4,65,29.8],[187.6,65.2,30.2],[185.6,65.4,30.3]],{half:1,shoulder:1.4});
+  k.erode({steps:22,where:(x,y)=>smooth(x,178,184)*smooth(y,14,24)*(1-smooth(y,90,98)),deep:2.6,force:.8,least:9,spread:1.7,clear:1.6});
+  k.dome({at:[181.6,52],r:[8.4,11],yaw:12,rise:4.6,sheets:4,lift:1.7,seed:41,where:(x,y)=>smooth(x,172.6,176)});
+  // Brows over what the sea has eaten out.
+  k.shelter('cave-west',{line:[[60.6,119.4],[64,118.2],[68.6,118],[72.4,119.4]],out:5.4,back:.3,clear:5.6,rise:3.2,thick:3.4,rough:1.3,floor:()=>.2});
+  k.shelter('cave-east',{line:[[112.4,115.4],[116.4,114.2],[121.4,114],[125.8,115.2]],out:5.8,back:.3,clear:5.4,rise:3,thick:3.2,rough:1.3,floor:()=>.3});
+  k.corestones('neck-stones',{rows:[[199.6,51.4,2.6,{yaw:20,tall:1.05,long:1.2}],[201.4,48.6,1.7,{yaw:80,tall:.9}],[190.2,51.4,2.1,{yaw:-20,tall:1.1,long:1.1,split:true}],[178.6,43.8,1.9,{yaw:40,tall:.8}],[179.4,48.6,1.3,{yaw:0,tall:.85}],[180.6,61.4,1.8,{yaw:10,long:1.5,tall:.8}],[185.4,61.6,1.4,{yaw:60}],[192.6,84.6,1.1,{}],[180.4,114.6,1.9,{tall:.7}],[182.6,120.8,.8,{}]]});
+  k.shelf('col',[195,49.6,34.4],{r:3,lip:2.4});
+}
+
+/** What people have put there: the camp of the hurt, the boats that sit on the bared floor, the pass. */
+export function furnishShore(k){
+  const lay=(id,rows,o0={})=>k.lay(()=>rows.forEach(([asset,x,y,o={}],i)=>k.prop(id+'-'+i,asset,[x,y],{yaw:(i*53)%360,pad:false,airborne:true,floor:true,z:+(k.ground(x,y)+.02+(o.up??0)).toFixed(2),...o0,...o})));
+  const stand=(id,rows)=>rows.forEach(([asset,x,y,o={}],i)=>k.prop(id+'-'+i,asset,[x,y],{yaw:(i*53)%360,...o}));
+  // The hurt are laid along the lee of the landing, heads to the rock.
+  const bed=['act4-wait-bed-a','act4-wait-bed-c','act4-wait-bed-b'];
+  lay('mat',[[33.2,127.4,14],[30.2,127.8,-8],[27.2,128.6,6],[24.4,130.2,-24],[52.6,133.2,-86],[52.4,135.8,-94],[30.6,131.4,70],[33.2,132.6,100]].map(([x,y,yaw],i)=>[bed[(i*2+1)%3],x,y,{yaw}]));
+  lay('shoes',[[33.4,129,10],[30.4,129.4,-20],[27.6,130.2,30],[25.6,131.6,-40],[50.8,133.4,0],[50.6,135.8,25]].map(([x,y,yaw])=>['act2-straw-shoe',x,y,{yaw}]));
+  lay('camp',[['watch_fire',37.4,128.4],['act2-jars',35.8,126.4,{yaw:20,scale:.8}],['act2-set-table',29,129.8,{yaw:30}],['firewood-stack',39.4,126,{yaw:-10}],['land-wash-line',28.4,125.4,{yaw:4}],['act2-lantern-post',36,133.8,{yaw:170}],['cargo_basket',46.6,130.4],['act3-goods-b',56,136.2,{yaw:-30}]]);
+  // Flat-bottomed boats: when the water goes they simply sit down.
+  lay('aground',[['act4-fisher',38.6,143.4,{yaw:24}],['act4-fisher-sail',29.6,146,{yaw:-16}],['act4-homeboat',67.6,142.4,{yaw:72}],['act4-fisher',118.4,139.4,{yaw:-24}],['act4-fisher',154,140.4,{yaw:-60,scale:.9}],['act4-fisher',198,122.6,{yaw:84}],['act4-anchor',42.6,147,{yaw:200,scale:.8}],['act4-anchor',72,146.6,{yaw:300}],['act4-anchor',118.4,146,{yaw:20}]]);
+  lay('weir',WEIR.slice(1).map((b,i)=>{const a=WEIR[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]);return [i===1?'act4-tide-weir-gap':'act4-tide-weir',(a[0]+b[0])/2,(a[1]+b[1])/2,{yaw:-Math.atan2(b[1]-a[1],b[0]-a[0])*57.3,axes:[+(L/6.6*.84).toFixed(2),1,1]}];}));
+  lay('catch',[['cargo_basket',26.4,133.4],['act4-net-heap',20.6,133.4,{yaw:30}],['act2-straw-shoe',24.4,134.4,{yaw:60}]]);
+  // Where the answer came from in the night.
+  lay('answer',[['watch_fire',150.6,135.2,{scale:.8}],['act2-hideaway',148.6,136.6,{yaw:60}],['act2-straw-shoe',151.8,137,{yaw:30}],['cut-log',152.6,135.4,{yaw:70,scale:.7}]]);
+  lay('hollow-west',[['act2-small-buddhas-rough',64.6,118,{yaw:6}],['act2-sent-lamp-out',67,118.6],['act2-offerings',68.8,118.4,{yaw:-20}]]);
+  lay('hollow-east',[['act4-bones',118.4,116.4,{yaw:84,scale:.7}],['act4-sea-lamp',113.6,117.6,{yaw:20}]]);
+  // An empty grave is not needed any more.
+  lay('dug',[['act2-tools',171.6,49.6,{yaw:80,scale:.8}],['act3-mound-low',171.6,46.2,{scale:.6}],['act2-asters',171.6,52]]);
+  // The pass: a heap everyone has added to, two worn posts, and the tree.
+  stand('pass',[['act2-thick-tree',189.8,48,{yaw:20,pad:2.4}],['seonang-cairn',198.6,46.4],['jangseung-worn',191.6,56.4,{yaw:20}],['jangseung-quiet',196.4,55.2,{yaw:-10}],['act3-sotdae-a',199.4,54.6,{yaw:-120}]]);
+  lay('pass-side',[['act2-offerings',192.4,48,{yaw:20,scale:.8}],['act2-cairn',202,36],['spirit_cairn',197.4,30.4],['act2-cairn',186.4,83.2],['spirit_cairn',177.6,81.2],['act2-lantern-post',181.8,82.8,{yaw:160}],['land-trough',184.4,67.2,{yaw:70}],['act2-offerings',186.4,63.6,{yaw:-10}],['act2-irises',182,69],['act2-asters',188.4,68],['act2-azalea',179.8,66.4],['act2-azalea',188.8,74.2,{yaw:70}],['act2-hideaway',180.8,49.6,{yaw:-60}],['spirit_cairn',184.4,49.8]]);
+  stand('neck-tree',[['act3-maple-red',187.6,62.2,{pad:1.4}],['land-winter-persimmon',190.2,72.4,{pad:1.2}],['act2-maple',194.8,64.2],['act2-cliff-pine-a',180.4,44.6,{yaw:200,pad:1.2}]]);
+  lay('cove',[['act4-net-rack',189.4,122.6,{yaw:20}],['act4-net-heap',188.4,115.4,{yaw:60,scale:.8}],['act2-jars',194,118.6,{scale:.8}]]);
+}

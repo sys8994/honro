@@ -1,68 +1,189 @@
-// 23장 · 사라진 짐. Three steps of a river town: storehouses under the wall, a
-// yard of carts, a quay. The river takes the south and the fog comes off it.
+// 23장 · 사라진 짐. The landing of a river town, by night, with the fog coming off the water.
+//
+// The river cuts against one hard rock (90,73) and lets its silt fall on either side of it. On the lee side people cut two
+// stone landings; the bay between them has since filled, and the keel that lies in it will not go out again (46,69). A cart road
+// winds up from the slips round a back of granite (72,35) to the stores, which stand each on the level it could get under the
+// town wall. West, a stream leaves the town by a hole under the wall, stops at a washing place (23,24), goes under a plank bridge
+// and is lost in reeds (20,71). East, in the lee of the rock, the porters: straw huts on a slope, and through the middle
+// of them a cut (106,56) by which boats were once hauled up from the cove to the old intake, behind the shoulder of the hill.
+// Over all of it goes the wall, up and down the rock; under the wall a path nobody was meant to use.
 import {chapter,form} from '../act2-kit/kit.mjs';
-const {smooth,lerp,fbm}=form;
+import {wallrun} from '../landform/town.mjs';
+const {smooth,lerp,fbm,nearest,curve,hash}=form;
 
 const wait=(radius,after='hunt',alarm)=>({mission:'wait',trigger:'approach',radius,after,...(alarm&&{alarm})}),keep=(anchor,radius)=>({mission:'defend',anchor,radius});
-const TOP=8,YARD=4.4,QUAY=1.2;
+const TOP=8,YARD=4.4,EAST=5.2,QUAY=1.2;
 const k=chapter({stage:23,title:'사라진 짐',size:[138,112],play:[8,12,130,104],campaign:{behaviors:{
   'store-shade':wait(15,'hunt','store'),'store-ghost':wait(15,'hunt','store'),'store-human':wait(15,'hunt','store'),
   'top-archer':keep('banner-top',26),'top-archer-b':keep('banner-top',26),'top-guard':keep('banner-top',12),
   'quay-drowned':wait(13,'hunt','quay'),'quay-drowned-b':wait(13,'hunt','quay'),'quay-drowned-c':wait(13,'hunt','quay-east'),'quay-ghost':wait(14,'hunt','quay'),
   'gate-guard':keep('banner-gate',13),'gate-guard-b':keep('banner-gate',13),'gate-archer':keep('banner-gate',22)}}});
 
-k.mass([[0,0,13],[40,0,14],[90,0,15],[138,0,15],[0,24,8.6],[60,22,TOP],[138,22,11],[0,48,5.6],[60,46,YARD],[138,48,8],[0,66,3],[60,66,QUAY],[138,66,3.4],[0,84,-1.4],[60,84,-1.8],[138,84,-1.2],[0,112,-2.6],[138,112,-2.6]]);
-k.grain({relief:2,swell:.9,rib:.8,bed:.4});
-k.shelf('top',[50,25,TOP],{shape:[{line:[[27,24.4,7.4],[50,25.4,8],[74,24.4,7]]}],lip:1.5,exact:true});
-k.shelf('yard',[58,46,YARD],{shape:[{line:[[25,45.4,6],[44,47,7],[66,46.4,6.6],[92,43.4,7]]}],lip:1.5,exact:true});
-k.shelf('quay',[60,67,QUAY],{shape:[{line:[[44,68,6],[70,67,7],[102,68,6.4]]}],lip:1.2,exact:true});
-k.shelf('inlet',[114,38,6.2],{shape:[{line:[[114,41,7],[115,26,8]]}],lip:2}).shelf('wall-foot',[42,10.6,TOP+1.2],{shape:[{line:[[12,10.6,3.2],[72,10.6,3.2]]}],lip:2.4,exact:true}).shelf('shed-seat',[34,59,2.4],{r:6.6,lip:2.4});
-k.trail('from-store',[[10,44,5.2],[18,45,4.8],[26,46,YARD]],{half:2});
-k.trail('ramp-top',[[70,39.6,YARD],[78.6,37,5.4],[82,31,6.8],[78,26,TOP]],{half:2.3,paved:true});
-k.trail('stair-top',[[36,41,YARD],[36,36,6.1],[36,31,TOP]],{half:2,shoulder:.8,paved:true});
-k.trail('ramp-quay',[[56,51,YARD],[57,56.6,2.8],[58,62.4,QUAY]],{half:2.8,shoulder:.8,paved:true});
-k.trail('stair-quay',[[88,51,YARD],[92,56.4,2.8],[95,62,QUAY]],{half:1.8,shoulder:.8,paved:true});
-k.trail('to-inlet',[[90,45,YARD],[100,42.6,5.3],[110,40.6,6.2]],{half:2.3,paved:true});
-k.trail('inlet-in',[[114,38,6.2],[115,30,6.2],[115,24.6,6.2]],{half:2.4,shoulder:1});
-k.pond('river',{shape:[{line:[[-4,99,20],[40,98,22.6],[80,98,22.4],[142,99,22]]}],level:0,depth:1.9,shore:3.2,flow:[.16,.02]});
-// The bar in the river, and the gravel that runs out to it.
-const {nearest}=form,dry=[[108,72,1.2],[113,77,.7],[111,83,.42],[104,88,.38],[95,90.4,.5]],isle=[[77,91.4,.75],[86,90.4,.95],[92,90.2,.8]];
-k.touch((x,y,z)=>{const a=nearest(dry,x,y),b=nearest(isle,x,y),n=(fbm(x*.3,y*.3,3,71)-.5)*1.4,up=(q,h,half,soft)=>lerp(z,Math.max(z,h),1-smooth(q.d+n,half,half+soft));return Math.max(up(a,a.row[2],1.5,2.6),up(b,b.row[2],3.2,4));});
-k.paint((x,y,q,m)=>q.wet<.4?m:x>72&&y>84?(fbm(x*.12,y*.12,3,7)>.52?'grass':'dirt'):q.slope<24&&y>17&&y<73&&x>18+fbm(y*.13,2,3,5)*9&&x<100+fbm(y*.13,7,3,5)*12?(fbm(x*.09,y*.09,3,9)>.60&&q.way>2.6?'grass':q.way<2.6||y>58?'path':'dirt'):m);
 
-// Storehouses under the town wall.
-for(let i=0;i<9;i++)k.work('wall-'+i,[18+i*6,10.6],TOP+1.2,{part:[i===5?'act3-town-wall-b':'act3-town-wall']},{face:[18+i*6,40],part:'town-wall'});
-k.prop('store-a','act3-storehouse',[33,20.6],{face:[33,40]}).prop('store-b','act3-storehouse',[48.6,20.2],{face:[48.6,40]}).prop('store-c','act3-storehouse',[64.4,20.8],{face:[64,40]});
-k.prop('shop','act3-shop',[25,44],{face:[30,50]}).prop('watch','act3-watch-room',[92.6,41],{face:[86,52]}).prop('shed','act3-workshop',[34,58.4],{face:[34,74]}).prop('quay-shop','act3-shop',[79,64],{face:[79,78]});
-k.prop('hoist','cave-hoist',[70.6,70.2],{yaw:0}).prop('boat-keel','act3-ferry',[46,69.6],{yaw:78,scale:.8}).prop('nets','act2-drying-rack',[36,69],{yaw:8});
-k.work('boat-a',[59,79.6],-.14,{hull:['act3-ferry']},{face:[50,80],stand:true}).work('ferry',[75,82.6],-.14,{hull:['act3-ferry']},{face:[84,84],stand:true});
-const goods=[[41,48.6,8],[44.4,47,70],[50,41.4,-12],[74,48.6,24],[79.4,47,80],[62.6,71,10],[66,68.4,40],[53,70.6,-8],[83.4,70.8,12],[100.6,69.4,60],[40,24.6,4],[56.6,25.2,20],[71.6,22,-14]];
-goods.forEach(([x,y,yaw],i)=>k.prop('goods-'+i,i%3===1?'act3-goods-b':'act3-goods-a',[x,y],{yaw}));
-k.prop('cart-a','act3-load-cart',[60.6,43.4],{yaw:70}).prop('cart-b','act3-fallen-cart',[66,48.4],{yaw:-28}).prop('cart-c','act3-load-cart',[106,45],{yaw:-60}).prop('tags','act3-tag-rack',[84,41.4],{face:[80,50]});
-k.prop('linen','act3-goods-b',[72.6,65.8],{yaw:-16}).prop('spoons','act3-spoons',[74.4,65],{face:[72,70]}).prop('bowls','act3-soban',[31,66.6]);
-// Cut stone holds the three levels apart, except where it has given way.
-const bank=(id,x,y,z,yaw=0,asset='act3-revet')=>k.work(id,[x,y],z,{stone:[asset]},{face:[x+Math.sin(yaw)*20,y+Math.cos(yaw)*20],floor:true,part:'bank'});
-for(const [i,x] of [45,51,57,63].entries())bank('bank-top-'+i,x,32.7,TOP-3.6,0);
-for(const [i,x] of [29,35,41,47,66,72,78].entries())bank('bank-yard-'+i,x,x<50?53.4:52.6,YARD-3.6,0);
-for(let i=0;i<9;i++)bank('wharf-'+i,46+i*6,74.4,QUAY-1.9,0,'act3-revet-low');
-for(const [i,[x,y,yaw]] of [[57,65,0],[63,65,0],[69,65.2,0],[57,69.1,0],[63,69.1,0],[87,66,0],[93,66.4,0],[46,46,0],[52,45.6,0],[58,45.8,0],[64,45.4,0],[70,45.8,0]].entries())k.work('flags-'+i,[x,y],y>55?QUAY:YARD,{stone:['act3-paving']},{face:[x,y+20],part:'flags'});
+k.mass([[0,0,14],[40,0,13],[90,0,15],[138,0,20],[0,20,11],[12,14,11.4],[40,14,10],[64,14,10.4],[96,16,13],[118,14,16],[138,20,17],
+  [0,36,8],[12,34,7],[24,34,6.6],[60,36,6.4],[92,31,9],[126,34,11],[138,40,12],
+  [0,50,5.4],[11,52,4.6],[32,48,4.6],[60,47,YARD],[86,46,EAST],[104,45,5.8],[122,49,6.4],[138,54,8],
+  [8,60,3.6],[14,62,3.2],[34,60,2.2],[58,58,2.4],[74,57,2.8],[86,58,2.6],[102,55,3.6],[115,55,4.6],[126,58,4.4],[138,64,4],
+  [8,68,1],[30,68,1],[60,68,QUAY],[88,66,1.6],[92,74,1.4],[104,67,1],[116,66,2.2],[138,72,1],
+  [0,84,-1.4],[60,84,-1.8],[90,84,-1.8],[138,84,-1.2],[0,112,-2.6],[138,112,-2.6]]);
+k.grain({relief:1.4,swell:.9,rib:1,bed:.5});
+
+// Rock first. The shoulder that hides the intake; the back the cart road goes round; sills of it in the yard, by the alley, between two stores.
+k.dome({at:[96,30.5],r:[11,8.4],yaw:16,rise:5.6,sheets:4,lift:1.7,seed:3}).dome({at:[127.4,34],r:[7.4,12],yaw:-10,rise:4.6,sheets:3,lift:1.6,seed:5});
+k.dome({at:[72.4,35.6],r:[7,3.8],yaw:-10,rise:2.9,sheets:3,lift:1.1,seed:7}).dome({at:[57,18.6],r:[4.2,4],yaw:30,rise:2.6,sheets:2,lift:1,seed:9});
+k.dome({at:[29.4,53.4],r:[6.4,3.8],yaw:14,rise:1.7,sheets:2,lift:.8,seed:11}).dome({at:[79.4,54.6],r:[6.6,4],yaw:-16,rise:2.3,sheets:3,lift:.9,seed:13});
+k.dome({at:[9,17],r:[9,6],yaw:20,rise:3.4,sheets:3,lift:1.2,seed:15}).dome({at:[8.6,60],r:[5,6],yaw:0,rise:1.4,sheets:2,lift:.8,seed:17});
+k.dome({at:[90.8,72.4],r:[9,6.6],yaw:68,rise:4.6,sheets:4,lift:1.3,seed:19,keep:.2}).dome({at:[113,17],r:[15,6],yaw:-8,rise:3,sheets:3,lift:1.2,seed:21});
+k.erode({deep:1.5,force:1,spread:.8,where:(x,y)=>(1-k.bare(x,y))*(y<34||x>112||x<14?1:.35)*(1-smooth(y,60,66))});
+
+// What people levelled.
+k.shelf('top',[50,27,TOP],{shape:[{polygon:[[36.4,24],[41,22],[54,22.6],[61,23],[72,22.6],[80,24.4],[80.6,29.4],[74.6,31],[66,32.2],[58,33.4],[50,32.4],[42,33],[36.4,31.6]]}],lip:1.5,exact:true});
+k.shelf('yard',[58,46,YARD],{shape:[{polygon:[[25.4,42.6],[31,41],[38,40],[52,38],[61,38.4],[67,40.4],[74,42],[75,48],[72.6,51.2],[66,52.6],[60,52],[52,51.6],[44.6,53.2],[37,51.4],[27,49.4]]}],lip:1.5,exact:true});
+k.shelf('yard-east',[90,44,EAST],{shape:[{polygon:[[82,41.4],[90,39.6],[98,40.4],[97.6,47],[90.4,50.4],[83,48.6]]}],lip:2,exact:true});
+k.shelf('slipyard',[45,60,1.9],{shape:[{polygon:[[38.6,57],[52,56.4],[51.6,63.6],[39,63.6]]}],lip:1.6}).shelf('shed-seat',[33.6,58,2.4],{r:3,lip:2.4});
+k.shelf('quay',[66,67,QUAY],{shape:[{polygon:[[52,61.4],[58,60],[66,60.6],[75,60],[83,61.4],[86,65],[84.4,70],[79.4,73],[75.4,74],[70.6,76.6],[64.6,75],[60,74.4],[55.4,74.8],[49.4,71],[49.4,64.4]]}],lip:1,exact:true});
+k.shelf('landing',[33,68,1.1],{shape:[{polygon:[[29.6,64.4],[36.8,63.8],[38,68.6],[36,72.6],[30.4,71.8]]}],lip:1.1,exact:true});
+k.shelf('cove',[103,68.6,1.05],{shape:[{line:[[98.6,67.4,2.6],[105,68.8,3],[111,69,2.4]]}],lip:3.4});
+k.shelf('inlet',[114,38,6.2],{shape:[{line:[[112,40.8,4],[115,34,5.4],[115,27,5.6]]}],lip:1.8});
+k.shelf('intake-seat',[115,25.8,6.2],{r:5.9,lip:1.2,exact:true}).shelf('knoll',[121.4,63,3.3],{r:3.2,lip:2.6}).shelf('shrine-seat',[12,60.6,3.6],{r:3,lip:2.2}).shelf('head',[91,74.6,4.5],{r:2.3,lip:1.4});
+
+// In from the west, over the stream.
+k.trail('from-store',[[8,43.6,5.3],[12,44.4,5.2],[16.6,45,5]],{half:1.9}).trail('from-bridge',[[24.6,45.9,4.7],[27.4,46,YARD]],{half:2});
+k.bridge('plank',[16.2,45,5],[24.6,45.9,4.7]);
+k.trail('ramp-top',[[70,42.4,YARD],[77,41,4.9],[82.8,36.6,6.2],[83,31,7.4],[79,26.6,TOP]],{half:2.1,shoulder:1.4,paved:true});
+k.trail('stair-top',[[37,41,YARD],[37.2,36,6.1],[37.8,31,TOP]],{half:1.6,shoulder:.8,paved:true});
+k.trail('ramp-quay',[[55.6,51,YARD],[57.4,56.6,2.8],[58.4,62.4,QUAY]],{half:2.4,shoulder:.8,paved:true});
+k.trail('stair-quay',[[87.4,49.6,EAST],[91,55,3.4],[93.6,61.6,1.3]],{half:1.5,shoulder:.9,paved:true});
+k.trail('to-inlet',[[74,44.6,YARD],[82,44.6,EAST],[90,44.6,EAST],[100,42.8,5.7],[109,41,6.2]],{half:2.1,paved:true});
+k.trail('inlet-in',[[114,38,6.2],[115,30,6.2],[115,24.6,6.2]],{half:2.4,shoulder:1});
+// Upstream: the washing place, the alley, a door that is shut.
+k.trail('west-up',[[12.6,44,5.2],[12.8,37.6,6.1],[15.4,31.6,7.1],[19.6,26.2,7.25]],{half:1.2,shoulder:1.4}).trail('wash-side',[[25.8,25.2,7.25],[28.4,25.4,7.7],[33,26.6,TOP],[38,27,TOP]],{half:1.3,shoulder:1.2});
+k.trail('alley',[[28,44,YARD],[27.6,38.6,5.6],[26.2,32.4,7.35],[26.6,26,7.45]],{half:1.15,shoulder:.8}).trail('blind',[[28.4,25.4,7.7],[28,20.6,8.6],[27.6,17,9.2]],{half:1.1,shoulder:.9});
+// Down both banks to the water.
+k.trail('west-down',[[11,45,5.2],[9.6,50.4,4.6],[13,54.6,3.9],[14,59.6,3.6],[13.6,62.6,3.5],[14.6,64.8,2.6],[16.6,67.6,1.2],[19,70.4,.25]],{half:1.2,shoulder:1.2}).trail('east-bank',[[27.6,46.8,YARD],[26.6,51,3.3],[25.8,54.6,2.6],[26.2,58.4,2.2],[29.6,62.4,1.5],[32,66,1.1]],{half:1.2,shoulder:1});
+k.trail('shed-way',[[33.6,65,1.1],[35.6,61.8,1.8],[39.4,60.8,1.9],[40.2,64.6,1.5],[41.2,68.4,.35]],{half:1.2,shoulder:1.2});
+// Over the rock, and behind it.
+k.trail('head-up',[[83.6,66.4,QUAY],[86.4,67,2.1],[88.6,69.6,3.4],[91,74.4,4.5]],{half:1.1,shoulder:.6}).trail('head-down',[[91,74.4,4.5],[94,71,3.2],[96,68.2,1.7],[98.6,67.2,1.05]],{half:1.05,shoulder:.6});
+k.trail('lee',[[83,63,QUAY],[88.6,62.6,1.3],[93.6,62.4,1.3],[98.6,66,1.05]],{half:1.5,shoulder:1});
+// The porters' slope: a lane along it, the haul-way through it, a way out at the far end.
+k.trail('hut-lane',[[91.4,55.6,3.2],[96.4,54.4,3.9],[102.8,54.2,4.6]],{half:1.2,shoulder:1}).trail('hut-lane-b',[[109.4,54.6,4.6],[114.4,55.4,4.7],[120,52,5.4],[120.2,46.8,6],[117,42,6.2]],{half:1.3,shoulder:1.1});
+k.trail('haul',[[112,43.6,6.2],[109.4,47.6,4.7],[106.2,54,2.1],[105.4,59.6,1.5],[103.8,66,1.05]],{half:1.25,shoulder:.8});
+k.bridge('haul-plank',[102.9,54.3,4.6],[109.3,54.6,4.6],{width:1.8});
+k.trail('east-shore',[[110.6,68.8,1.05],[115.4,67,1.9],[120.6,63.6,3.3],[121.8,57.6,4.6],[119.8,52.4,5.4]],{half:1.2,shoulder:1.4}).trail('spit',[[116,67,1.9],[120.6,69.4,1.1],[125.4,70.4,.7]],{half:1.2,shoulder:2});
+// Under the town wall, over the intake.
+k.trail('under-wall',[[118,41.6,6.3],[122,38,7.6],[124.2,31.6,10.2],[122.6,24.4,12.4],[118.6,18.8,13.8],[112.6,17,14.2],[106.4,18.2,13.8],[101,21.8,12.6],[95,22.4,11],[88.4,22.6,9.2],[80,26,TOP]],{half:1.6,shoulder:1.2});
+
+const stream=[[28.6,7,8.4,1,1.6],[26.8,12,8.4,1,1.6],[24.8,16.6,8.4,1.1,1.8],[23,19.2,7.05,1.4,2],[21.2,23,7.05,2.4,1.8],[22.6,27,7.05,1.9,1.8],[21.8,29.4,7.05,1.1,2],[19.6,32,5,1,2],[17.8,36.8,5,1.2,2.2],[18.2,39.6,2.8,1.4,2.6],[20.6,47.2,2.8,1.4,2.4],[21.6,50,1.1,1.3,2.2],[18.8,56.8,1.1,1.6,2.4],[18.6,59.8,-.1,1.8,2.4]];
+k.beck('town-stream',stream,{depth:.36,flow:.3});
+k.pond('river',{at:[66,92],shape:[{polygon:[[-6,66],[6,67.6],[13,70],[15.6,65],[17,60.6],[22.4,60.6],[24,65],[27.4,69.4],[30.4,73],[36.2,73.8],[39.2,69],[40,65.6],[43,64.4],[46.6,64.4],[49.4,66.4],[49.6,71.4],[55,76],[60,75.6],[64.6,76.2],[70.8,77.8],[75.8,75.2],[79.8,74.2],[84,71.8],[87,76],[90.6,79],[94,76.6],[96,72.8],[100,72.6],[105,74.4],[110,73],[115,71],[120,72.4],[127,73],[133,70],[146,71],[146,116],[-6,116]]}],level:0,depth:1.9,shore:3.4,flow:[.16,.02]});
+// Shoals: the bar in the river and the gravel that runs out to it; reeds at the stream mouth; mud between the landings; two slips.
+const dry=curve([[108,71,1.05],[113,76.4,.7],[111.6,83,.42],[105,88.4,.38],[95,90.4,.5]],1),isle=curve([[73,92.6,.35],[79,91.8,.8],[86,90.4,.95],[92,90.2,.8]],1),shoal=curve([[36,90,0],[46,88.4,0],[55,91.6,0]],1),slips=[[[62.2,71.4,1.1],[62.4,75,.62],[62.8,81,-.62]],[[77.6,70.4,1.1],[77.6,74,.6],[78.2,80,-.62]]];
+const sills=[[39.6,47,3.4,1.9,-24,1.15],[69.6,47.6,3.6,2.1,18,1.3],[43.6,30.4,2.8,1.6,10,1],[76.6,29.4,2.2,1.4,-30,.95],[66.4,41.8,2.6,1.4,15,.9],[88.6,43.4,2,1.2,-20,.7],[101.6,41,0,0,0,0]].filter(r=>r[2]);
+const sillAt=(x,y)=>sills.some(([a,b,c,d,w])=>{const t=w/57.3,p=x-a,q=y-b;return Math.hypot((p*Math.cos(t)+q*Math.sin(t))/c,(-p*Math.sin(t)+q*Math.cos(t))/d)<1.05;});
+// Ways down into the reeds and the mud.
+const downs=[curve([[13.6,62.6,3.55],[13.9,65,3.1],[14.4,67,2],[15.8,68.8,.75],[17.6,70.2,-.1]],.6),curve([[24.4,68.2,-.05],[27.2,67,.85],[29.8,65.8,1.15]],.6),curve([[38.8,62.8,1.85],[39.6,64.8,1.4],[41.6,66,.75],[44.8,66.6,.32]],.6)];
+k.touch((x,y,z)=>{
+  const n=(fbm(x*.3,y*.3,3,71)-.5)*1.4,up=(z,q,h,half,soft)=>lerp(z,Math.max(z,h),1-smooth(q.d+n,half,half+soft));
+  if(y>63.6&&y<82&&x<32){const d=Math.hypot((x-20.6)/11,(y-71)/8.6)+(fbm(x*.16,y*.16,3,31)-.5)*.5;z=lerp(z,Math.max(z,-.24+(fbm(x*.42,y*.42,2,33)-.45)*.7),1-smooth(d,.62,1));}
+  if(x>38&&x<50.4&&y>63.6&&y<80){const w=Math.min(1,smooth(x,38.4,40)*(1-smooth(y,72,79)));const thread=Math.abs(x-42.4-Math.sin(y*.55)*1.6);z=lerp(z,Math.max(z,Math.min(.55,.42-(y-64)*.045+(fbm(x*.35,y*.35,2,37)-.5)*.5)-(1-smooth(thread,.3,1.5))*.5),w);}
+  for(const [cx,cy,a,b,yaw,rise] of sills){const w=yaw/57.3,dx=x-cx,dy=y-cy;if(Math.abs(dx)>7||Math.abs(dy)>7)continue;const u=(dx*Math.cos(w)+dy*Math.sin(w))/a,v=(-dx*Math.sin(w)+dy*Math.cos(w))/b,d=Math.hypot(u,v)+(fbm(x*.5,y*.5,2,51)-.5)*.5,step=1-smooth(d,.62,1.02);z+=rise*step*(.72+.28*(1-smooth(d,.2,.55))+(u*.16));}
+  const wide=(fbm(x*.11,y*.11,2,43)-.45)*3;z=up(z,nearest(dry,x,y),nearest(dry,x,y).row[2],1.35+Math.max(0,wide*.5),3.4);const b=nearest(isle,x,y);z=up(z,b,b.row[2]+(fbm(x*.2,y*.2,2,41)-.5)*.35,Math.max(2,1.6+wide),4);
+  const s0=nearest(shoal,x,y);z=up(z,s0,.12+(fbm(x*.25,y*.25,2,45)-.5)*.5,.5+wide*.6,6);
+  for(const s of slips){const q=nearest(s,x,y);if(q.d<2.4&&y>71)z=lerp(q.row[2],z,smooth(q.d,1.6,2.3));}
+  for(const w of downs){const q=nearest(w,x,y);z=lerp(q.row[2],z,smooth(q.d,1,2.1));}
+  return z;});
+k.paint((x,y,q,m)=>{const n=fbm(x*.13,y*.13,3,7);
+  if(k.bare(x,y)>.42+(n-.5)*.5&&q.core>q.half*.7&&q.z>.4||sillAt(x,y))return 'rock';
+  if(q.z<.75&&q.wet<3&&y>62)return x>38&&x<51&&y<80?'dirt':n>.55?'dirt':m;
+  if(q.wet<.4)return m;if(x>72&&y>84)return n>.52?'grass':'dirt';if(q.slope>36)return 'rock';if(q.slope>24)return m;
+  const yard=y>37&&y<53&&x>26&&x<98,quay=y>59&&y<77&&x>29&&x<86,top=y>22&&y<33&&x>36&&x<81;
+  if(quay)return q.way<.4?'path':n>.5?'grass':'dirt';if(yard||top)return q.way<1.2?(n>.66?'grass':n>.42?'dirt':'path'):n>.58?'grass':'dirt';
+  if(x>97&&y>48&&y<71)return q.way<1+n*2.4?'dirt':m;return m;});
+
+// The wall. It keeps to the top of the rock.
+const wall=(id,rows,o={})=>wallrun(k,id,rows,{kind:'revet',assets:['act3-town-wall','act3-town-wall-plain'],part:'town-wall',sink:.5,...o});
+wall('wall-w',[[2,24],[7,18.4],[13.6,14.4],[22.4,12.2]]);wall('wall-m',[[29.8,11.4],[41,11],[53,12.4],[59,12.7],[71,12.5],[82.6,14.4],[93.4,16.6],[101,14.2]]);wall('wall-e',[[107,12.6],[118.4,13.2],[127.6,18.6],[133,24]]);
+k.lay(k=>{k.prop('wall-breach','act3-town-wall-broken',[104,13.4],{yaw:12,pad:false,airborne:true,floor:true,z:k.ground(104,13.4)-.5,part:'town-wall'});k.prop('wall-mouth','act3-ice-arch',[26.4,12],{yaw:4,scale:.72,pad:false,airborne:true,floor:true,z:7.8,part:'town-wall'});});
+
+// Stores, each on what level it could get.
+// Small things lie on the ground as it is.
+const lie=(id,asset,[x,y],o={})=>k.lay(k=>k.prop(id,asset,[x,y],{...o,pad:false,airborne:true,z:+(k.ground(x,y)+.03).toFixed(2)}));
+// A house stands on ground made level for it, at a height that was chosen.
+const house=(id,asset,[x,y,z],yaw)=>{const s=k.doodads[asset].act1Model.solid,r=+(Math.hypot(s[0],s[1])/2+.3).toFixed(2);k.shelf(id+'-seat',[x,y,z],{r,lip:1.7,exact:true});return k.prop(id,asset,[x,y],{yaw,pad:r});};
+house('store-b','act3-storehouse',[47,18,8.4],5);house('store-c','act3-workshop',[67,18.4,8.9],-9);house('store-d','act3-slate-shed',[77.4,20,8.6],-28);house('store-e','act2-granary',[87,28,9.4],-60);
+house('alley-house','act3-tile-house',[35.8,18.3,8.5],-12);house('alley-house-b','act3-tile-house-dark',[32,31.6,7],97);house('wash-house','act3-straw-house-b',[11.4,27.2,7.4],38);
+house('shop','act3-step-shop',[46.4,37.7,4.6],-5);house('watch','act3-watch-room',[93,38.2,5.7],-18);house('shed','act3-board-shed',[33.4,56.4,2.4],12);house('boathouse','act4-boathouse',[45.6,59.4,1.9],-6);house('quay-shop','act3-shop',[70.4,59.6,1.5],9);
+house('shrine','act3-shrine-hall',[8.4,58.8,3.6],24);
+house('hut-a','act3-straw-house',[98.6,51,4.8],-13);house('hut-b','act3-straw-house-old',[114.6,49.4,5.6],21);house('hut-c','land-straw-hut',[112.4,58.6,3.2],-30);house('hut-d','act3-straw-house-b',[125.6,55.8,4.9],-62);house('hut-e','land-straw-hut',[99,60.6,2.2],34);house('hut-f','act3-lean-to',[108.8,62.6,2.2],16);
+k.lay(k=>k.prop('blind-door','act3-tall-gate',[27.6,14.8],{yaw:-6,scale:.8,pad:false,airborne:true,z:Math.max(k.ground(27.6,14.8),k.ground(26.4,14.8),k.ground(28.8,14.8))+.03}));
+
+// Cut stone holds the levels apart where rock does not, except where it has given way.
+const bank=(id,rows,top,{asset='act3-revet',tall=3.6,skip=[]}={})=>{let n=0;for(let i=1;i<rows.length;i++){const [a,b]=[rows[i-1],rows[i]],L=Math.hypot(b[0]-a[0],b[1]-a[1]),c=Math.max(1,Math.round(L/6)),yaw=-Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;for(let q=0;q<c;q++,n++){if(skip.includes(n))continue;const t=(q+.5)/c;k.work(`${id}-${n}`,[+lerp(a[0],b[0],t).toFixed(2),+lerp(a[1],b[1],t).toFixed(2)],top-tall,{stone:[asset]},{yaw,floor:true,part:'bank',axes:[+(L/c/6+.02).toFixed(3),1,1],calm:.1});}}};
+bank('bank-top',[[41,33.6],[50,33.1],[58,34.1],[66,32.9]],TOP);
+bank('bank-yard',[[37,52.2],[44.6,54],[52,52.4]],YARD);bank('bank-yard-b',[[60,52.7],[66,53.3],[72.6,51.9]],YARD);
+const low={asset:'act3-revet-low',tall:1.9};
+bank('wharf',[[48.8,64],[48.8,71.2],[55.2,75.4],[60.4,75]],QUAY,low);bank('wharf-b',[[64.6,75.7],[70.6,77.2],[75.6,74.6]],QUAY,low);bank('wharf-c',[[79.6,73.6],[84.6,70.8]],QUAY,low);
+bank('landing-w',[[29.8,72.4],[36.4,73.2],[38.7,68.4]],1.1,low);
+
+for(const [i,[x,y,yaw,w=1]] of [[56.4,66,4],[61.2,66.1,-2],[65.9,65.6,-9],[52.6,65.4,14,.8]].entries())k.lay(k=>k.work('flags-'+i,[x,y],Math.max(...[-2.2,0,2.2].flatMap(a=>[-1.2,0,1.2].map(b=>k.ground(x+a*w,y+b*w)))),{stone:['act3-paving']},{yaw,part:'flags',axes:[w,w,1]}));
+// What was left on the way.
+const goods=[[43.4,50.4,8],[44.4,47,70],[53.8,41.6,-12],[74,48.6,24],[79.4,47,80],[62.8,69,10],[66,67.6,40],[53.4,71.6,-38],[82.4,69,32],[100.6,69.8,60],[40.4,25,4],[56,25.4,20],[74.8,26.4,-14],[88,56.6,30],[107.4,67.2,-20],[57.8,40.2,-60],[56.2,41.6,15],[84.6,47.8,50],[36.6,44.2,-35],[47.2,31,70],[66.6,29.8,-10],[62.8,24.4,35],[68.4,70.4,-50],[81.6,64.6,80],[54.2,64.8,-10],[90.4,47.2,20],[87,53.8,-70]];
+goods.forEach(([x,y,yaw],i)=>lie('goods-'+i,i%3===1?'act3-goods-b':'act3-goods-a',[x,y],{yaw}));
+k.prop('cart-a','act3-load-cart',[60.6,43.4],{yaw:70}).prop('cart-b','act3-fallen-cart',[63.8,48.8],{yaw:-28}).prop('cart-c','act3-load-cart',[105.4,44.8],{yaw:-60}).prop('tags','act3-tag-rack',[84,42],{face:[80,50]});
+k.prop('linen','act3-goods-b',[72.6,65.8],{yaw:-16}).prop('spoons','act3-spoons',[74.4,65],{face:[72,70]}).prop('bowls','act3-soban',[31,66.6]).prop('nets','act4-net-rack',[35.6,69.6],{yaw:64,scale:.8});
+k.prop('hoist','cave-hoist',[72.8,72.8],{yaw:12});
+k.lay(k=>k.prop('boat-keel','act3-ferry',[43.4,69.8],{yaw:34,scale:.8,pad:false,airborne:true,z:k.ground(43.4,69.8)+.3}));
+k.work('boat-a',[56.6,79.4],-.14,{hull:['act3-ferry']},{yaw:72,stand:true}).work('ferry',[71.4,81],-.14,{hull:['act3-ferry']},{yaw:112,stand:true}).work('boat-b',[84.4,76.4],-.1,{hull:['act4-fisher']},{yaw:-50,stand:true});
+k.prop('cove-boat','act4-fisher',[105.4,71],{yaw:62,scale:.8,pad:2.2});
 // The old army's poles. While one stands, what lies round it gets up again.
 k.prop('banner-yard','act3-banner',[52.6,48],{face:[30,50]}).prop('banner-top','act3-banner',[57,29.4],{face:[52,46]}).prop('banner-gate','act3-banner',[108,37],{face:[96,46]});
 for(const [i,[x,y,yaw,flag]] of [[49.6,45.6,20,'risen-yard'],[55.4,50.2,-40,'risen-yard'],[54,28,70,'risen-top'],[60.4,30,10,'risen-top'],[105,39.6,30,'risen-gate'],[110.6,43.4,-60,'risen-gate']].entries())k.prop('husk-'+i,'act3-fallen-armour',[x,y],{yaw,state:{flag,is:false}});
-k.prop('lamp-a','act3-paper-lamp',[30.4,41.6]).prop('lamp-b','act3-paper-lamp',[54,53.6]).prop('lamp-c','act2-lantern-post',[61.6,64]).prop('lamp-d','act2-lantern-post',[98,65]).prop('lamp-e','act3-paper-lamp',[111.6,34.6]).prop('lamp-f','act3-paper-lamp',[40.6,29.6]).prop('lamp-g','act2-lantern-post',[86,73]);
-// The old intake: an arch in the foot of the hill.
-k.bluff([[103,28],[110.4,27.6]],{lift:6.5,reach:7,soft:1.2,wander:.5}).bluff([[119.6,27.6],[131,30]],{lift:6.5,reach:7,soft:1.2,wander:.5});
+k.prop('lamp-a','act3-paper-lamp',[30,42]).prop('lamp-b','act3-paper-lamp',[53,53.6]).prop('lamp-c','act2-lantern-post',[60.6,65]).prop('lamp-d','act2-lantern-post',[97.2,66]).prop('lamp-e','act3-paper-lamp',[111.6,34.6]).prop('lamp-f','act3-paper-lamp',[40,29.4]).prop('lamp-g','act2-lantern-post',[84.4,67.6]).prop('lamp-h','act3-paper-lamp',[116.4,52.6]).prop('lamp-i','act3-paper-lamp',[29.9,24]).prop('lamp-j','act2-lantern-post',[12.8,60]);
+// The old intake: an arch in the foot of the hill, and the walls of rock that close on it.
+k.cliffs('gate-rock',{levels:[9.6],min:2.6,steep:44,bed:2.1,soft:.1,joint:3.1,bold:1.1,crown:.8,talus:.8,where:(x,y)=>x>88&&x<125&&y<40&&y>(x>105?24:21)?1:0});
+k.bluff([[104,31],[107.6,28],[110.4,25.6]],{lift:6,reach:7,soft:1.2,wander:.5}).bluff([[119.6,25.6],[121.4,29],[121.6,35]],{lift:3.6,reach:6,soft:1.2,wander:.5});
 k.prop('intake','act2-stone-gate',[115,25.8],{face:[115,40],scale:.62});
 k.prop('bar-crane-a','act3-crane',[86,90.6],{face:[70,96]}).prop('bar-crane-b','act3-crane',[88.2,89.2],{face:[80,80]}).prop('bar-crane-c','act3-crane',[83.4,89.2],{face:[90,100]});
 
+// Places nobody is sent to.
+k.prop('wash-line','land-wash-line',[16.4,24.2],{yaw:52});
+for(const [i,[x,y,yaw,b]] of [[24.7,22.4,80,'a'],[25,27.2,110,'a'],[25,29.8,60,'c'],[18.2,21.6,20,'b'],[17.8,24.6,70,'b'],[20.6,28.8,0,'c']].entries())lie('pool-stone-'+i,'act2-pond-stone-'+b,[x,y],{yaw});
+k.prop('yard-tree','act2-thick-tree',[31.6,40.4],{yaw:40,scale:.72}).prop('yard-tree-cup','act2-offerings',[33.6,41.6],{yaw:30,scale:.7});
+k.prop('head-pine','act2-cloud-pine',[87.2,71.8],{yaw:30,scale:.72,pad:1.6}).prop('head-cup','act2-offerings',[91.6,76.2],{yaw:190,scale:.7,pad:.6});
+k.prop('shrine-pole','act3-sotdae-a',[9.8,63],{pad:.8}).prop('shrine-pole-b','act3-sotdae-small',[14.8,63.8],{pad:.8}).prop('shrine-cup','act2-offerings',[12.8,62.6],{yaw:200,scale:.8});
+k.prop('stones-shoe','act2-straw-shoe',[121.6,64.6],{yaw:30,pad:.5});
+house('hut-g','act3-slate-shed',[125.4,45,6.8],-70);
+k.prop('hut-well','act2-well',[117.6,59],{yaw:20});
+k.prop('knoll-pine','act2-cloud-pine',[127.8,63.6],{pad:2,yaw:200,scale:.7}).prop('store-pine','pine_b',[57.4,17.6],{scale:.9,pad:1.2});
+k.corestones('loose',{rows:[[95.6,80.6,1.5,{yaw:30}],[99,78.6,.9],[86.6,81.4,1.1,{yaw:80}],[17,20.6,1.5,{split:true}],[101.4,27,1.8,{split:true,yaw:70}],[126.4,29,1.7,{yaw:50}],[7.4,54.6,1.2]],box:[88,16,128,42],where:(x,y)=>.3,count:6,size:[.6,1.5]});
+lie('hut-jars','act2-jars',[104.2,49.4],{yaw:80});lie('hut-stook','land-field-stook',[102.4,58.4]);lie('hut-stook-b','land-field-stook',[101.6,59.8],{yaw:50});lie('hut-net','act4-net-rack',[108.4,58.4],{yaw:78,scale:.6});
+lie('hut-line','land-wash-line',[117,56.8],{yaw:12});lie('shore-keel','act4-fisher',[112.4,71.4],{yaw:-30,scale:.75});lie('hut-persimmon','land-winter-persimmon',[121.8,49.4]);lie('sill-maple','act3-maple-red',[71.4,50.6]);
+lie('top-tree','act3-maple-red',[60.2,23.4],{scale:.9});lie('top-tree-b','land-winter-persimmon',[43.8,24],{scale:1.1});lie('shop-tree','land-winter-persimmon',[54.4,36],{scale:1.2});lie('lane-tree','land-winter-persimmon',[94.8,57],{scale:1.1});
+lie('neck-willow','act2-willow-old',[117.8,69.2],{yaw:20,scale:.9});lie('gate-pine','act2-cliff-pine-b',[101,37.8],{yaw:120,scale:1.6});lie('intake-stone','act2-signstone',[110.4,31.4],{yaw:30});lie('intake-post','act3-tomb-post',[119.6,38],{yaw:10});
+lie('wash-trough','land-trough',[28.2,28.6],{yaw:80});lie('wash-jars','act2-jars',[14.6,28.8],{yaw:120,scale:.8});lie('wash-stone','act2-pond-stone-a',[27.2,22.8],{yaw:70});lie('cove-heap','act4-net-heap',[101.4,66],{yaw:40});
+lie('stones-a','act2-cairn',[121,60.4]);lie('stones-b','act2-cairn',[123.2,62.2],{scale:.8});lie('stones-c','act2-cairn',[119.2,61.2],{scale:1.2});lie('cove-net','act4-net-rack',[111,66],{yaw:-24,scale:.8});
+lie('cove-willow','act2-willow-old',[113.6,64.4],{yaw:200,scale:.9});lie('mouth-willow','act2-willow-old',[26.8,60],{yaw:70});lie('quay-willow','act2-willow-old',[79,60]);lie('rock-maple','act3-maple-red',[79.6,53.6]);
+lie('rock-pine','act2-cliff-pine-b',[72,34.6],{yaw:60,scale:1.6});
+lie('sill-pine','act2-cloud-pine',[39.6,47],{yaw:80,scale:.62});lie('sill-pine-b','act2-cliff-pine-b',[40.6,31.4],{yaw:200,scale:1.2});lie('yard-persimmon','land-winter-persimmon',[62.4,51.6],{scale:1.15});lie('inlet-maple','act2-cliff-pine-b',[119.8,36.2],{scale:1.1});lie('inlet-pine','act2-cliff-pine-b',[109.6,37],{yaw:70,scale:1.4});lie('ramp-maple','act3-maple-red',[79.4,31.6],{scale:.9});lie('mud-willow','act2-willow-old',[51.8,67.4],{scale:.7,yaw:140});
+for(const [i,[x,y,z,b,scale]] of [[95.6,74.4,-1,'a',1.6],[90.6,79.2,-1,'c',1.6]].entries())k.lay(k=>k.prop('river-stone-'+i,'act2-pond-stone-'+b,[x,y],{yaw:i*70,scale,pad:false,airborne:true,z:Math.max(z,k.ground(x,y)+.05)}));
+// Party walls and back fences.
+wallrun(k,'alley-wall',[[23.9,38.6],[23.2,33.4],[23.6,30.2]],{kind:'mud'});wallrun(k,'shop-wall',[[41.4,38.6],[40.6,35.4]],{kind:'low'});
+wallrun(k,'hut-wall',[[92.2,47.2],[93,53]],{kind:'mud'});wallrun(k,'west-dyke',[[7.4,40.6],[10.6,36.4],[10.4,32.6]],{kind:'dyke'});wallrun(k,'shed-dyke',[[62,56.6],[66.6,57]],{kind:'dyke'});
+
+k.sow('reed',{poly:[[8,67],[17,62],[24,62],[29.6,66],[29.6,74],[27,82],[12,82]],between:[-.42,.8],patch:.16,high:1.35,way:.9},{poly:[[38,64],[50,64],[50,72],[39,76]],between:[-.3,.5],patch:.62,way:.9},{poly:[[70,86],[96,86],[96,97],[70,97]],between:[-.2,.7],patch:.5,way:.6},{poly:[[112,69],[130,67],[130,76],[112,77]],between:[-.3,.8],patch:.2,way:.8});
+k.sow('buckwheat',{poly:[[114.6,57.4],[119,57],[118.6,60],[114.6,60]]},{poly:[[13.6,33.4],[9.8,38],[8,35],[12,30.8]]}).sow('stubble',{poly:[[100.6,56.6],[104,56.4],[103.4,63],[100.4,62]]},{poly:[[63,55],[71,55],[70,57.4],[63,56.4]]});
+
 // Behind the wall the town goes on; its lamps are the only ones over the fog.
 for(const [i,[x,y,z,yaw]] of [[14,-9,13.2,0],[46,-10,14,0],[78,-10,14.6,0],[-8,24,8.4,90]].entries())k.work('city-'+i,[x,y],z,{part:[i%2?'act3-quarter-b':'act3-quarter-a']},{face:yaw?[x+20,y]:[x,y+20],part:'city'});
-k.scatter({id:'willow',of:{'act2-willow-old':100},step:15,scale:[.8,1.1],slope:[0,26],way:[4,40],limit:5,density:(x,y)=>x>108&&y>52&&y<72||x<20&&y>54&&y<74?.8:0});
-k.scatter({id:'pine',of:{pine_a:55,pine_b:45},step:3.4,scale:[.9,1.4],slope:[0,46],way:[4,60],limit:46,density:(x,y)=>x>86&&y<22||y<8||x>124&&y<62?.6:0});
-k.brush({density:.55,where:(x,y)=>x>74&&y>84||x>100&&y<34||x<22&&y>52||x>108&&y>50});
+k.scatter({id:'willow',of:{'act2-willow-old':100},step:9,scale:[.8,1.1],slope:[0,30],way:[2.5,40],limit:5,density:(x,y)=>x>112&&y>64&&y<72||x<10&&y>61?.7:0});
+k.scatter({id:'pine',of:{pine_a:55,pine_b:45},step:3.4,scale:[.9,1.4],slope:[0,46],way:[2.6,60],limit:46,density:(x,y)=>x>88&&y<37||y<9||x>124&&y<52||x<8&&y<40?.5:0});
+k.scatter({id:'bamboo',of:{'act4-bamboo-a':2,'act4-bamboo-b':2,'act4-bamboo-c':1},step:2.3,scale:[.6,.9],slope:[0,40],way:[1.4,50],limit:22,density:(x,y,a)=>x>125&&y>43&&y<58||x>38&&x<44&&y<16&&y>13||x>14&&x<20&&y<20?.8:0});
+k.scatter({id:'flowers',of:{'act2-asters':3,'act2-irises':2,'act2-azalea':2},step:2.2,scale:[.8,1.25],slope:[0,36],way:[.3,9],limit:60,density:(x,y,a)=>a.wet<3.4&&x<30&&y<62?.35:k.bare(x,y)>.05&&k.bare(x,y)<.6?.2:.03});
+k.scatter({id:'wet-stone',of:{'act2-pond-stone-a':2,'act2-pond-stone-b':2,'act2-pond-stone-c':1},step:3,scale:[.5,1.2],way:[1,60],wet:[-.4,1.6],limit:34,density:(x,y,a)=>x<30&&y<64?.4:x>84&&y<78?.3:0});
+k.brush({density:.7});
 
 k.anchors({start:[12,44.6],yard:[50,46],'banner-yard':[52.6,46.4],'banner-top':[57,28],'banner-gate':[108,39],quay:[66,65.4],parcels:[72,68],store:[45,27.6],inlet:[114.6,34],exit:[115,29],out:'exit',bar:[88,87.4],'over-river':[60,63.4],
-  'trace-tags':[83.4,43.4],'trace-bowls':[32,68],'trace-net':[37,66.8],'trace-keel':[48.4,70]});
+  'trace-tags':[83.4,43.4],'trace-bowls':[32,68],'trace-net':[37,66.8],'trace-keel':[46.6,67],wash:[27,26],head:[91.2,74.8],shrine:[13.4,61.8],stones:[121.4,62.8],'wall-top':[112.6,17],'trace-stones':[121,62],'trace-wash':[26.4,25.4],'trace-shrine':[13.8,61.8]});
 k.actor('porter-1',[45,25.6,TOP],{role:'NPC',look:[45,40]});
 k.actor('haulcart-1',[49.4,29,TOP],{kind:'minecart',level:15,role:'A1',look:[45,25]}).actor('store-shade',[40,28.6,TOP],{kind:'shade',level:15,role:'A2',look:[45,26]}).actor('store-ghost',[52.4,26.6,TOP],{kind:'ghost',level:15,role:'A2',look:[45,26]}).actor('store-human',[37,26,TOP],{kind:'human',level:15,role:'A2',look:[45,27]});
 k.actor('yard-guard',[47.4,44.6],{kind:'sealGuard',level:15,role:'A1',look:[24,45]}).actor('yard-guard-b',[48,49],{kind:'sealGuard',level:15,role:'A1',look:[24,46]}).actor('yard-human',[58,46],{kind:'human',level:15,role:'A1',look:[30,46]}).actor('haulcart-2',[72,43.6],{kind:'minecart',level:15,role:'A2',look:[40,46]});
@@ -74,5 +195,5 @@ k.spawn('rise-top/0',[54,28],{kind:'sealGuard',level:15,role:'S2'}).spawn('rise-
 k.spawn('rise-gate/0',[105,39.6],{kind:'sealGuard',level:15,role:'S3'}).spawn('rise-gate/1',[110.6,43.4],{kind:'sealGuard',level:15,role:'S3'}).spawn('rise-gate/2',[113.4,37],{kind:'sealArcher',level:15,role:'S3'});
 k.spawn('from-water/0',[82,71],{kind:'drowned',level:15,role:'S4'}).spawn('from-water/1',[50.6,68],{kind:'drowned',level:15,role:'S4'}).spawn('from-water/2',[74,70],{kind:'drowned',level:15,role:'S4'});
 k.rest([64,6.4,9.2],{name:'하역장 위 창고 처마',size:7});
-k.walk('start','yard','quay','parcels').walk('yard','store','banner-top').walk('quay','bar').walk('yard','banner-gate','inlet','out');
+k.walk('start','wash','store','wall-top','banner-gate').walk('start','shrine').walk('quay','head','bar').walk('banner-gate','stones','bar').walk('start','yard','quay','parcels').walk('yard','store','banner-top').walk('quay','bar').walk('yard','banner-gate','inlet','out');
 await k.build();
