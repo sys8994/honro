@@ -245,9 +245,9 @@
    "role": "B2",
    "look": [60, 80],
    "site": {
-    "xy": [82.4, 45],
+    "xy": [80.8, 41.4],
     "surfaceId": "ground",
-    "heightRange": [-1.26, -0.46]
+    "heightRange": [2, 2.8]
    }
   },
   "yard-shade-b": {
@@ -281,7 +281,7 @@
    "site": {
     "xy": [88, 35],
     "surfaceId": "ground",
-    "heightRange": [1.98, 2.78]
+    "heightRange": [1.99, 2.79]
    }
   },
   "hammer-sound/4": {

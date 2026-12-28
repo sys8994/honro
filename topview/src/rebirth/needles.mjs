@@ -4,7 +4,10 @@ import {deformVegetationPoint,vegetationCoefficients} from '../world3d-vegetatio
 // Needles stop no shot, so the collision world knows nothing of them, but a
 // crown does hide whoever stands under it from an eye above. Each crown is kept
 // as tufts, half a metre of needles to a ball, to tell when that is the case.
-const grain=.5,reach=.45,cover=.13,widest=6;
+// Broad leaves and cane shut out more of the ground than needles of the same area.
+const grain=.5,reach=.45,cover=.13,broad=.42,widest=6;
+const leafy=/^A\d_(leaf|blossom|bamboo|needles)/;
+export const bearsLeaves=tiers=>!!tiers?.[0]?.some(({material})=>leafy.test(material?.name));
 const point=new THREE.Vector3(),corners=[0,1,2].map(()=>new THREE.Vector3()),side=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);
 const sculpts=new WeakMap();
 
@@ -13,7 +16,7 @@ const sculpts=new WeakMap();
 function gather(parts){
   const cells=new Map();
   for(const {model:{geometry,matrixWorld},material} of parts){
-    if(!/foliage/.test(material.name))continue;
+    if(!/foliage/.test(material.name)&&!leafy.test(material.name))continue;
     const {index}=geometry,position=geometry.getAttribute('position'),count=index?.count??position.count;
     for(let i=0;i<count;i+=3){
       const [a,b,c]=corners.map((v,k)=>v.fromBufferAttribute(position,index?index.getX(i+k):i+k).applyMatrix4(matrixWorld));
@@ -29,17 +32,17 @@ function gather(parts){
 }
 
 // The same tufts on one standing tree: x east, y south, z up, radius, opacity at the heart.
-function hang({found,transform,taller,row}){
+function hang({found,transform,taller,row,broadleaf}){
   let tufts=sculpts.get(found);
-  if(!tufts)sculpts.set(found,tufts=gather(found[Math.min(2,found.length-1)]));
+  if(!tufts)sculpts.set(found,tufts=gather(found[Math.min(broadleaf?1:2,found.length-1)]));
   const {at,yaw,scale,slope}=transform,turn=new THREE.Quaternion().setFromAxisAngle(up,yaw);
   if(slope)turn.premultiply(new THREE.Quaternion().setFromUnitVectors(up,slope));
   const stand=new THREE.Matrix4().compose(at,turn,new THREE.Vector3().fromArray(scale));
-  const bent=vegetationCoefficients('pine',{vegetationPose:row?.vegetationPose,variation:row?.variation,trunkExtension:taller/scale[1]},yaw);
+  const bent=broadleaf?null:vegetationCoefficients('pine',{vegetationPose:row?.vegetationPose,variation:row?.variation,trunkExtension:taller/scale[1]},yaw);
   const radius=reach*scale[1];
   return tufts.map(tuft=>{
-    deformVegetationPoint(tuft.at,bent,point).applyMatrix4(stand);
-    return [point.x,point.z,point.y,radius,2*cover*tuft.area/(Math.PI*reach*reach)];
+    (bent?deformVegetationPoint(tuft.at,bent,point):point.copy(tuft.at)).applyMatrix4(stand);
+    return [point.x,point.z,point.y,radius,2*(broadleaf?broad:cover)*tuft.area/(Math.PI*reach*reach)];
   });
 }
 

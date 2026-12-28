@@ -112,3 +112,24 @@ test('whoever stands under a crown is seen through its needles, and nobody else'
   }
   assert.deepEqual(seen(31,38.5),[false,false],'and it shuts again');
 });
+
+test('the crown of a broad-leaved tree or a cane veils who stands under it as needles do, and its bare stem does not',()=>{
+  const crown=new THREE.BufferGeometry(),at=[];
+  // Leaf cards of .4 by .4 m through a crown two metres across, four to six metres up.
+  for(let i=0;i<400;i++){
+    const a=i*2.4,r=Math.sqrt((i%40)/40),x=Math.cos(a)*r,z=Math.sin(a)*r,y=4+2*(i/400);
+    at.push(x-.2,y,z-.2,x+.2,y,z-.2,x,y,z+.2);
+  }
+  crown.setAttribute('position',new THREE.Float32BufferAttribute(at,3));
+  const over=name=>{
+    const art=createArtSet([library(short)],{lift:()=>0},[]),part={model:new THREE.Mesh(crown),material:new THREE.MeshStandardMaterial({name})};
+    art.crown({id:'tree'},[[part]],{at:new THREE.Vector3(10,0,10),yaw:.7,scale:[1,1,1]});
+    return (x,back=4)=>art.veiled({x,y:9+back,z:14},{x,y:9,z:1});
+  };
+  for(const name of ['A4_bamboo','A3_leaf','A2_leaf_garden','A3_blossom']){
+    assert.equal(over(name)(10),true,name);
+    assert.equal(over(name)(16),false,name+' beside the tree');
+    assert.equal(over(name)(10,11),false,name+' seen from under the crown');
+  }
+  assert.equal(over('A4_cane')(10),false);
+});

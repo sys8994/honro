@@ -43,7 +43,7 @@ export default {
   traits:{village:true,underground:true,laid:true,rock:{from:'wet',mossColor:[.017,.024,.011],pale:[.205,.200,.180],deep:[.046,.047,.047],seam:[.175,.125,.080],stain:[.018,.021,.021],silt:[.118,.112,.096]},cover:false,
     day:{at:[98.6,55],radius:6.6,soft:3,rock:'granite',pale:[.23,.225,.20],deep:[.07,.072,.068],silt:[.12,.11,.085],turf:[.026,.034,.016]},green:[26,67,2.9,2],lamp:{power:1.5,reach:1.3}},
   dress(ctx){far=farTower(ctx,{at:[152,-50],size:.8,height:20,long:100,wide:46,yaw:.4,lamp:()=>1});
-    createSea(ctx,{deep:[.0013,.0048,.0050],shallow:[.0040,.0130,.0115],foam:[.17,.24,.225],sun:[.03,.04,.045],swell:.06,chop:.05,clear:2.2,surf:.42,mud:0,sand:[.17,.16,.135],seconds:9,slate:{posts:true,beds:[.5,1.7,.6],shelf:1.1,pools:.55,moss:.5,face:[.092,.090,.082]}});
+    createSea(ctx,{deep:[.0013,.0048,.0050],shallow:[.0040,.0130,.0115],foam:[.17,.24,.225],sun:[.03,.04,.045],swell:.06,chop:.05,clear:2.2,surf:.42,mud:0,sand:[.075,.072,.062],seconds:9,slate:{posts:true,beds:[.5,1.7,.6],shelf:1.1,pools:.55,moss:.5,face:[.092,.090,.082]}});
     for(const at of ['skylight','skylight-2'])createSkylight(ctx,{at,bounce:1.5,color:0xcfe0f0});
     const pit=createSkylight(ctx,{at:'skylight-3',bounce:1.8,color:0xcfe0f0,motes:0});
     fall=chimneyRain(ctx,{at:[26,67],z:ctx.land(26,67,6),top:pit?.top.y??22,r:1.7});

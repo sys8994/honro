@@ -45,7 +45,7 @@ k.trail('spring-way',[[95.6,33.6,FAR],[99,30.4,8.2],[102,26.6,7.7],[104.4,23.6,7
 k.tunnel('spring-drain',[[100.4,20.4,7.5],[94,17.6,8.4],[86,16.8,9.6],[78,17.8,10.8],[71,21,11.9],[65.4,25.6,HALL]],{half:1.05,height:2.7,thick:2.2});
 
 // Black water. Along the quay it stands against cut stone; the rest of its shore the rock made.
-k.pond('black',{shape:[{polygon:[[27,83],[23.8,76],[26,67],[25,59],[31.6,54],[40,52],[45.6,46.4],[54,45],[62,46.4],[67,43],[74,45.4],[79,50.6],[84.6,51.6],[84,58],[80.6,65],[84,71],[86,76],[95,77.4],[99,81.6],[96.4,86.6],[86,87.6],[77,86],[73,87.6],[73,95.6],[67.4,95.6],[67,88],[57,87.8],[54,83],[44,82.8],[36,82.4]]}],level:0,depth:6.4,shore:2,flow:[.03,-.05]});
+k.pond('black',{shape:[{polygon:[[27,83],[23.8,76],[26,67],[25,59],[31.6,54],[40,52],[45.6,46.4],[54,45],[62,46.4],[67,43],[74,45.4],[79,50.6],[84.6,51.6],[84,58],[80.6,65],[84,71],[86,76],[95,77.4],[99,81.6],[96.4,86.6],[86,87.6],[77,86],[73,87.6],[73,95.6],[67.4,95.6],[67,88],[57,87.8],[54,83],[44,82.8],[36,82.4]]}],level:0,depth:5.6,shore:2,flow:[.03,-.05]});
 k.pond('race',{shape:[{line:[[20,38,1],[24,37.4,1.1],[28.4,38,1]]}],level:9.72,depth:.6,shore:.8,flow:[.4,0]});
 k.pond('spring-pool',{shape:[[107.6,19.4,2.2],[104.8,17.2,1.7]],level:7.12,depth:1.3,shore:1.4,flow:[-.1,.05]});
 
@@ -67,17 +67,21 @@ k.touch((x,y,z)=>{for(const [a,b,rx,ry,top,yaw] of isles){const c=Math.cos(yaw),
 // The north side was the working face. It goes down to the water in blocks as high as a man, some of them out in the water by themselves.
 const brink=curve([[24.6,62],[26.6,58],[32,54.4],[40,52],[45.6,46.8],[54,45.2],[62,46.4],[67,43.6]],.7),cuts=joints({yaw:-14,size:[4.2,3],vary:.5,bend:.8,skew:7,merge:.3,seed:271});
 const block=(x,y)=>{const b=cuts(x,y),[a,c]=b.center,n=nearest(brink,a,c),[dx,dy]=n.dir,l=Math.hypot(dx,dy)||1,s=((a-n.row[0])*-dy+(c-n.row[1])*dx)/l,T=lerp(9.6,12,smooth(a,34,48)),u=(s+3)/7.4+(b.pick(1)-.5)*.42;return s>5.4||n.d>6?null:Math.round(lerp(T,-3.2,clamp(u))/1.7)*1.7+(b.pick(2)-.5)*.3;};
-k.touch((x,y,z,q)=>{if(x<25||x>68||y>66||y<42)return z;const n=nearest(brink,x,y);if(n.d>5.5)return z;const t=block(x,y);if(t===null)return z;
+k.touch((x,y,z,q)=>{if(x<25||x>68||y>66||y<42)return z;const n=nearest(brink,x,y);if(n.d>5.5)return z;let t=block(x,y);if(t===null)return z;if(t>-1.8&&t<.5)t=-1.8;
   const w=smooth(q.way,.5,1.6);return z<9&&t>z?lerp(z,t,w):t<z&&t>z-7?lerp(z,Math.max(t,z-7),w*.9):z;});
 // Two places stand in the water and keep their edges: the crown of the old vault, and a ledge under the cliff.
 const crown=footprint([[60.4,67,5.2],{line:[[57.4,63,3.2],[67,61,3.8]]}],2.4),shelfRock=footprint([{line:[[76.2,47,2],[80,47.4,2.2]]},{line:[[80,47.4,1.6],[84,48.6,1.4]]}],1.6);
 k.touch((x,y,z)=>{const w=(fbm(x*.42,y*.42,3,263)-.5)*1.1,a=crown(x,y),b=shelfRock(x,y);
-  if(a<3.2)z=a<0?lerp(PIER,Math.max(z,PIER),smooth(a,-.8,0)):Math.max(z,lerp(PIER,-6.4,smooth(a+w*smooth(a,0,1),.25,3)**.7));
-  if(b<2.4)z=b<0?(z<.55?.55:z):Math.max(z,lerp(.55,-6.4,smooth(b+w*smooth(b,0,1),.2,2.2)**.7));
+  if(a<3.2)z=a<0?lerp(PIER,Math.max(z,PIER),smooth(a,-.8,0)):Math.max(z,lerp(PIER,-5.6,smooth(a+w*smooth(a,0,1),.25,3)**.7));
+  if(b<2.4)z=b<0?(z<.55?.55:z):Math.max(z,lerp(.55,-5.6,smooth(b+w*smooth(b,0,1),.2,2.2)**.7));
   return z;});
+// The ramp they rolled the bales down, worn at the edges.
+k.touch((x,y,z)=>{const e=Math.abs(x-84)-1.9;if(e>1.2||y<85||y>91.4)return z;return lerp(lerp(-.3,SOUTH,clamp((y-85.4)/5.4)),z,smooth(e,0,1.2));});
 // What fell from the vault lies in a cone under the hole, out of the water on every side.
-k.touch((x,y,z,q)=>{const d=Math.hypot((x-63.6)/1.15,y-56.6),r=d+(fbm(x*.33,y*.33,3,257)-.5)*2.4;return r<9?Math.max(z,lerp(4.9,-6.4,smooth(r,1.2,9)**.8)+(fbm(x*.7,y*.7,2,259)-.5)*.5*smooth(y,60.4,58.8)):z;});
+k.touch((x,y,z,q)=>{const d=Math.hypot((x-63.6)/1.15,y-56.6),r=d+(fbm(x*.33,y*.33,3,257)-.5)*2.4;return r<9?Math.max(z,lerp(4.9,-5.6,smooth(r,1.2,9)**.8)+(fbm(x*.7,y*.7,2,259)-.5)*.5*smooth(y,60.4,58.8)):z;});
 
+// No spur of rubble left between the stair and the landing, and no puddle the lake does not reach.
+k.touch((x,y,z)=>{if(x>26.6&&x<33&&y>80&&y<87.6&&z>.5)z=lerp(z,.5,smooth(x,26.6,28)*smooth(x,33,32)*smooth(y,87.6,86.4));for(const [a,b] of [[44.4,47.6],[27.6,86],[75.6,86.8],[92.6,86.4]])if(z<.2&&Math.hypot(x-a,y-b)<1.1)z=.2;return z;});
 // Quarry benches: the face went back a block at a time.
 k.field((z,{nx,ny,X,Y,way})=>{const old=Float64Array.from(z),at=(x,y)=>{const i=clamp(Math.round((x-X(0))/.8),0,nx-1),j=clamp(Math.round((y-Y(0))/.8),0,ny-1);return old[j*nx+i];};
   const face=blockwork(at,{rise:1.5,size:[3.4,2.4],yaw:86,settle:.45,seed:253}),drip=flowstone({line:[[73,38,2],[74,41.4,2.6],[74.6,46,3]],rise:3,lobe:1.3,spread:.6,seed:4}),drip2=flowstone({line:[[110.4,14.6,2],[108.6,17,2.4],[107,19.6,2.6]],rise:2.6,lobe:.9,spread:.5,seed:9}),drip3=flowstone({line:[[107,62,2.2],[104.4,63.4,2.6],[101.6,65,2.4]],rise:3.4,lobe:1.1,spread:.6,seed:12});
@@ -116,9 +120,10 @@ for(const [i,[x,y]] of [[35.6,46.4],[39.8,50.6]].entries())k.work('flume-'+i,[x,
 k.prop('goods-a','act3-goods-a',[90.6,60],{yaw:20}).prop('goods-b','act3-goods-b',[101.6,66],{yaw:-30}).prop('goods-c','act3-goods-a',[95.6,75],{yaw:70}).prop('goods-d','act3-goods-b',[63.4,68],{yaw:10}).prop('goods-e','act3-goods-a',[56.6,67.6],{yaw:-24}).prop('goods-f','act3-goods-b',[88,41],{yaw:40}).prop('goods-g','act3-goods-a',[45.4,100.2],{yaw:8}).prop('goods-h','act3-sack-stack',[50,100.6],{yaw:-6}).prop('goods-k','act3-goods-b',[80.4,98.4],{yaw:-12});
 k.lay(k=>{for(const [i,[asset,x,y,yaw]] of [['act3-goods-a',79.6,83,24],['act3-sack-stack',88,78.9,-17],['act3-goods-a',88.6,85,70],['act3-goods-b',90.9,84.9,8],['act3-goods-b',95,84.7,30]].entries())k.prop('isle-'+i,asset,[x,y],{yaw,pad:false});});
 k.prop('tags','act3-tag-rack',[93.6,65.6],{face:[90,74]}).prop('spoons','act3-spoons',[99.6,71.4],{face:[92,74]}).prop('shelf-far','act3-bookshelf-b',[85.6,31.4],{face:[86,44]}).prop('hoist','cave-hoist',[76.4,97.6],{yaw:0}).prop('cart','act3-load-cart',[25.6,98],{yaw:80}).prop('kiln-jars','act2-jars',[110.4,92.8],{yaw:20}).prop('kiln-jars-b','act2-jars',[107.4,97.8],{yaw:-50}).prop('last-table','act3-soban',[111.6,97.4]);
+k.lay(k=>{for(const [i,[a,x,y]] of [['act2-sent-lamp',86.6,16.2],['cave-oil-lamp',112.2,82.4]].entries())k.prop('drain-lamp-'+i,a,[x,y],{pad:false,airborne:true,z:k.ground(x,y)+.02});});
 k.prop('bench-tools','act2-tools',[17.6,66.6],{yaw:30,pad:false}).prop('bench-brace','cave-quarry-brace',[22.8,63.2],{yaw:0,pad:false}).prop('ledge-lamp','act2-sent-lamp',[76.4,46.6],{yaw:20,scale:1.5,pad:false}).prop('ledge-lamp-b','act2-sent-lamp-out',[77.4,46.2],{yaw:70,scale:1.5,pad:false}).prop('spring-bowl','act3-soban',[104,21],{pad:false});
 for(const [i,[x,y]] of [[29.4,92.6],[50,91.8],[80,97],[64.4,63.4],[92,58],[103,62],[97,41.4],[24.4,40.2],[50,33.8],[62,24.6],[107.6,92.6],[18,63.6],[101.6,23],[93.4,71.8]].entries())k.prop('lamp-'+i,i%3?'act2-lantern-post':'act3-paper-lamp',[x,y]);
-k.crag('fall-a',[37.6,99.6],[2.4,1.7,1.9]).crag('fall-b',[86.4,96.6],[1.9,1.4,1.5]).crag('fall-c',[66.4,65.8],[1.5,1.1,1.1]).crag('fall-d',[57.4,59.8],[1.4,1.2,1.3]);
+k.crag('marked-stone',[22.2,66],[1.2,.8,.9],{kind:'shelf'}).crag('fall-a',[37.6,99.6],[2.4,1.7,1.9]).crag('fall-b',[86.4,96.6],[1.9,1.4,1.5]).crag('fall-c',[66.4,65.8],[1.5,1.1,1.1]).crag('fall-d',[57.4,59.8],[1.4,1.2,1.3]);
 k.prop('quay-sacks','act3-sack-bare',[31.4,97],{yaw:20}).prop('quay-door','cave-storage-door',[20.4,99.4],{yaw:10,pad:false}).prop('quay-goods','act3-goods-b',[15.6,97.6],{yaw:60});
 k.scatter({id:'fall',of:{'cave-fallen-rock':3,rock_small:2},step:1.4,scale:[.6,1.3],way:[-3,8],slope:[0,34],limit:60,veil:false,density:(x,y)=>Math.hypot(x-63,y-58)<8?.5:x>40&&x<100&&y>97?.12:0});
 // The spring has been building since before the town: posts, teeth, and one of them grown shut.

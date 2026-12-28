@@ -1,7 +1,7 @@
 import {THREE} from '../../characters/world-api.mjs';
 import {foliageMaterial} from './foliage.mjs';
 import {pineTrunkOffset} from '../cte/vegetation.mjs';
-import {needlesBetween} from './needles.mjs';
+import {bearsLeaves,needlesBetween} from './needles.mjs';
 import {addRockDetail,loadRockDetail} from './rock-detail.mjs';
 import {chisel,seatStone} from './m1/stone.mjs';
 
@@ -90,7 +90,7 @@ export function createArtSet(libraries,ground,placements=[],{drape,sculpts}={}){
     for(const key of [asset,modelAsset]){const row=villages[key]?.filter(name=>models.has(name));if(row?.length)return row;}
     return families[asset]??families[modelAsset];
   };
-  const tiersOf=new Map(),standing=new Map();
+  const tiersOf=new Map(),standing=new Map(),crowns=new Map();
   let parted=false;
   function tiers(key){
     if(tiersOf.has(key))return tiersOf.get(key);
@@ -135,9 +135,11 @@ export function createArtSet(libraries,ground,placements=[],{drape,sculpts}={}){
       standing.set(object.id,{found:isPine(asset)?found:null,rise,transform,taller,row:object.cteAnchor});
       return found;
     },
-    // Whether needles hide a body from an eye (map x, y, height): from a third
+    // Broad-leaved trees and cane of the later acts come from another shelf, but veil a body just the same.
+    crown(object,found,transform){if(bearsLeaves(found))crowns.set(object.id,{found,transform,broadleaf:true});},
+    // Whether leaves hide a body from an eye (map x, y, height): from a third
     // of it on, and until less than a fifth is left.
-    veiled(eye,at){return parted=needlesBetween(standing.values(),eye,at)>(parted?.2:.3);},
+    veiled(eye,at){return parted=1-(1-needlesBetween(standing.values(),eye,at))*(1-needlesBetween(crowns.values(),eye,at))>(parted?.2:.3);},
     // What hangs on a post rises with it; rope and ribbon tied to a trunk
     // follow the bark that now stands there.
     tie(parent,point){

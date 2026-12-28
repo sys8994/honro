@@ -308,6 +308,7 @@ export function createWorldPropBatches(group,art,options={}){
     const transform=sceneryTransform(map,terrain,object);
     const swapped=options.artSet?.resolve(object,transform);
     const tiers=swapped??await (profileFor(object.modelAsset??object.asset,transform)??fallbackFor(transform.key,terrain));
+    if(!swapped)options.artSet?.crown?.(object,tiers,transform);
     const profile=vegetationProfile(object.asset)??vegetationProfile(object.modelAsset);
     const extension=object.cteAnchor?.trunkExtension;
     const trunkExtension=supportsPineTrunk(object.asset)&&Number.isFinite(extension)&&

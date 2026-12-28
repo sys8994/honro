@@ -9,6 +9,7 @@ import {arch,archiveHigh,archiveLow,archiveUp,chi,gateHigh,gateLow,gateUp,halls,
 import {culvert,postern} from './act3-01.mjs';
 import {gate as burntGate,ginkgoLimbs,bay as fallenBay} from './act3-08.mjs';
 import {fall as iceFall,fieldHulls,hullOf as iceHull,jamHulls,sheets as iceSheets} from './act3-10.mjs';
+import {scaffold as flowScaffold,wedge as wedgeBlock} from './act2-07.mjs';
 import {rib as vault} from './under.mjs';
 import {hallHulls} from './town.mjs';
 import {leaf,sluice,sluiceHall} from './weir.mjs';
@@ -320,6 +321,10 @@ for(const [id,ring,size] of [['ice-sheet','a',[9.3,7.7,.3]],['ice-sheet-b','b',[
 rows['act3-ice-field']=['갈라진 얼음판','ice-field',[29,12,.3],'stone',fieldHulls(),{support:true,search:'강 얼음 겨울 빙판'}];
 rows['act3-ice-jam']=['밀려 쌓인 얼음','ice-jam',[9.4,6.2,1.5],'stone',jamHulls(),{support:true,search:'강 얼음 겨울 유빙'}];
 rows['act3-ice-fall']=['언 폭포','ice-fall',[5.6,2.8,8.6],'stone',[boxHull(-iceFall.half,iceFall.half,-.9,.45,-.1,iceFall.tall-.2,{top:[.4,.3]}),boxHull(-2.1,2.5,.4,1.6,-.1,.55,{top:[.5,.35]})],{landmark:true,search:'빙폭 폭포 얼음 겨울'}];
+
+// 17장 · act2-07.mjs.
+{const {xs,z:Z,decks,tall}=flowScaffold;rows['act2-flow-scaffold']=['유석에 잠긴 비계','flow-scaffold',[5.6,3.4,5.6],'stone',[roundHull(1.05,-.1,[[2.3,-.1],[1.55,1.4],[1.2,2.8],[.55,5.2]],8,.8),roundHull(-.75,.2,[[.95,2.0],[.35,3.2]],7),boxHull(-2.8,1.2,-.2,1.6,decks[0]-.1,decks[0]+.14),boxHull(-2.8,-.6,-.2,.85,decks[1]-.1,decks[1]+.14),roundHull(xs[0],Z[1],[[.11,-.1],[.09,tall[0][1]]],6),roundHull(xs[0],Z[0],[[.11,-.1],[.09,tall[0][0]]],6),roundHull(xs[1],Z[1],[[.11,-.1],[.09,tall[1][1]]],6)],{landmark:true,search:'동굴 유석 비계 발판 옛'}];}
+{const {half:X,tall:H,rear:B,front:F}=wedgeBlock;rows['act2-wedge-block']=['쪼개다 만 돌','wedge-block',[3.2,3.6,1.35],'rock',[boxHull(-X,X,-2*B-.04,2*F+.06,-.1,H-.02),boxHull(-1.45,1.0,1.36,2.42,-.05,.34)],{search:'채석 쐐기 정 돌 석공'}];}
 
 export function row(id){
   const [name,model,solid,material,hulls,{support,piers,landmark,building,lit,practical,search,underfoot}={}]=rows[id],[w,d,h]=solid;

@@ -27,7 +27,7 @@ k.trail('down',[[42,82,4.4],[33,77.6,3.2],[25,73.6,.6],[20.4,68,-1.8],[24,63.6,-
 k.shelf('ledge',[36,63,-4],{shape:[{line:[[30,63.6,3.4],[42,62.6,4.4]]}],lip:1.3});
 // Where the bank goes on east: a cart road through the waste, a trial pit, and the back of the old rock over the gulf.
 k.trail('spoil-way',[[72,78.6,4.4],[79,79.4,4.5],[86,77.6,4.3],[92.4,76.4,3.9],[97.6,74.6,3.4]],{half:1.7,shoulder:1.8});
-k.trail('pit-way',[[80.4,79.6,4.5],[80.8,85,3.4],[82.6,91.4,2.2],[88.4,94.8,.9],[94.8,92.8,-.3],[95,88,-1.2]],{half:1.3,shoulder:1}).shelf('pit',[89.6,86.4,-1.4],{r:5,lip:1});
+k.trail('pit-way',[[80.4,79.6,4.5],[80.8,85,3.4],[82.6,91.4,2.2],[88.4,94.8,.9],[94.8,92.8,-.3],[95,88,-1.2]],{half:1.3,shoulder:1}).shelf('pit',[89.6,86.4,-1.4],{r:6.1,lip:1});
 
 // The gulf. It opens under the frame and closes to the west among fallen roof.
 k.chasm('gulf',{shape:[{polygon:[[19.6,58.6],[23,53.6],[30,51.4],[36,50],[45,51.4],[63,52],[78,51.4],[92,53],[114,54.6],[114,66],[98,69],[90,71],[78,71],[66,71.4],[54,72.4],[44,71],[34,70.4],[25,67]]}],fall:44,run:4.4,rough:1.3,soft:2.4});
@@ -72,9 +72,9 @@ const face=(x,y)=>{const nook=smooth(Math.abs(x-59.6),7.4,3.4),a=lerp(30.6,26.8,
 const cuts=joints({yaw:-3,size:[3.8,2.5],vary:.42,bend:.5,skew:5,merge:.34,seed:171}),bed=1.25;
 const block=(x,y)=>{const b=cuts(x,y),[cx,cy]=b.center;return 2.4+Math.max(0,Math.round((face(cx,cy)-2.4)/bed+(b.pick(1)-.5)*.9))*bed+(b.pick(2)-.5)*.12;};
 // Tools, tables and beds that stand against the face keep their floor.
-const used=[[75.6,32.6],[83,32.4],[76.6,30.2],[82.8,29.6],[66.4,32.6],[57.6,30.6],[62.8,30.4],[51.4,31.8],[72.4,31.4],[85.6,31.6],[73.6,29.6]];
-const quarry=(x,y)=>used.reduce((n,[a,b])=>Math.min(n,smooth(Math.hypot(x-a,y-b),2,2.8)),1)*smooth(x,30,33)*smooth(x,90,86)*smooth(y,31.6,30.8)*smooth(y,20.6,21.8);
-k.touch((x,y,z,c)=>{const u=Math.max(1-used.reduce((n,[a,b])=>Math.min(n,smooth(Math.hypot(x-a,y-b),2,3)),1),smooth(y,30.8,31.5)*smooth(y,36,34.6)*smooth(x,35,37)*smooth(x,88,86.6));if(u>0)z=lerp(z,2.4,u);
+const used=[[75.6,32.6],[83,32.4],[76.6,30.2],[82.8,29.6],[66.4,32.6],[57.2,30.4,3.2],[62.8,30.4],[51.4,31.8],[72.4,31.4],[85.6,31.6],[73.6,29.6]];
+const quarry=(x,y)=>used.reduce((n,[a,b,c=2])=>Math.min(n,smooth(Math.hypot(x-a,y-b),c,c+.8)),1)*smooth(x,30,33)*smooth(x,90,86)*smooth(y,31.6,30.8)*smooth(y,20.6,21.8);
+k.touch((x,y,z,c)=>{const u=Math.max(1-used.reduce((n,[a,b,c=2])=>Math.min(n,smooth(Math.hypot(x-a,y-b),c,c+1)),1),smooth(y,30.8,31.5)*smooth(y,36,34.6)*smooth(x,35,37)*smooth(x,88,86.6));if(u>0)z=lerp(z,2.4,u);
   const w=quarry(x,y)*smooth(c.way,.15,.7)*smooth(Math.hypot(x-79,y-28.8),2.4,3.2);if(w<=0)return z;const n=(block(x-.25,y-.2)+block(x+.25,y+.2))/2;return lerp(z,Math.min(n,z+6.5),w);});
 k.calm([58,38,16],[40,35,10],[80,38,10],[54,48,5],[40,25,4],[52,24,4],[62,24,6],[78,23,5],[89.6,86.4,6]);
 
@@ -108,15 +108,15 @@ k.prop('hung-a','act2-hung-rock-high',[34.6,62.6,-4],{pad:false,roof:false}).pro
 
 // The yard. What is used every day stands where a hand finds it.
 k.crag('hearth',[79,28.8],[1.7,1.3,1.05],{kind:'shelf'});
-k.prop('anvil-a','act2-anvil',[75.6,32.6],{yaw:16}).prop('tools-a','act2-tools',[72.4,31.4],{yaw:8}).prop('tools-b','act2-tools',[83,32.4],{yaw:-24}).prop('works-cart','cave-quarry-cart',[39.6,32.6],{yaw:74}).prop('plate','act2-old-plate',[83.8,42],{face:[76,50]}).prop('spare','log-pile',[51.4,31.8],{yaw:6}).prop('crate-a','cargo_crate',[73.4,29.8],{yaw:22}).prop('crate-b','cargo_crate',[74.4,29.2],{yaw:50});
+k.prop('anvil-a','act2-anvil',[75.6,32.6],{yaw:16}).prop('tools-a','act2-tools',[72.4,31.4],{yaw:8}).prop('tools-b','act2-tools',[83,32.4],{yaw:-24}).prop('works-cart','cave-quarry-cart',[39.6,32.6],{yaw:74}).prop('plate','act2-old-plate',[83.8,42],{face:[76,50]}).prop('spare','log-pile',[51.4,31.8],{yaw:6}).prop('crate-a','cargo_crate',[73.4,29.8],{yaw:22});
 k.prop('trough','land-trough',[76.6,30.2],{yaw:-30}).prop('ricks','land-wood-rick',[82.8,29.6],{yaw:62}).prop('bench-w','cave-workbench',[66.4,32.6],{yaw:12});
-k.prop('mouth-gate','cave-timber-gateway',[92.6,30],{face:[86,38],pad:false}).prop('mouth-end','cave-stone-gate-closed',[97.8,20.6],{face:[96.8,27],pad:false,airborne:true,z:.62});
+k.prop('mouth-gate','cave-timber-gateway',[92.6,30],{face:[86,38],pad:false}).prop('mouth-end','cave-stone-gate-closed',[97.8,20.6],{face:[96.8,27]});
 k.prop('nook-bed','act2-hideaway',[57.6,30.6],{yaw:4}).prop('nook-jars','act2-jars',[62.8,30.4],{yaw:-10});
 
 k.prop('lamp-start','act2-lantern-post',[30.6,86.4]).prop('lamp-south','act2-lantern-post',[61.4,82.4]).prop('lamp-bridge','act2-lantern-post',[74.8,76]).prop('lamp-ledge','act2-lantern-post',[29,66.2,-4]).prop('lamp-west','act2-lantern-post',[36.6,38.4]).prop('lamp-east','act2-lantern-post',[75.8,42.6]).prop('lamp-frame','act2-lantern-post',[65,34.4]).prop('lamp-brink','act2-lantern-post',[43.6,39]).prop('lamp-mouth','act2-lantern-post',[85.6,31.6]);
-k.prop('lamp-top','act2-lantern-post',[63.6,25.4,11.4],{pad:false}).prop('lamp-under','act2-lantern-post',[56.4,45.4,-10.4],{pad:false}).prop('lamp-pit','act2-lantern-post',[92.4,83.8,-1.4],{pad:false}).prop('lamp-old','act2-lantern-post',[95.2,72.8]).prop('lamp-spring','act2-lantern-post',[95.6,41.6]);
+k.prop('lamp-top','act2-lantern-post',[63.6,25.4,11.4],{pad:false}).prop('lamp-under','act2-lantern-post',[56.4,45.4,-10.4],{pad:false}).prop('lamp-pit','act2-lantern-post',[93.6,82.9,-1.4],{pad:false}).prop('lamp-old','act2-lantern-post',[95.2,72.8]).prop('lamp-spring','act2-lantern-post',[95.6,41.6]);
 k.prop('top-hoist','cave-hoist',[67.4,24.8],{face:[67.6,40],pad:false,airborne:true,z:11.42}).prop('top-crate','cargo_crate',[66.2,22.2,11.4],{yaw:18,pad:false}).prop('top-basket','cargo_basket',[55.2,23.2,11.4],{pad:false}).prop('top-bench','cut-log',[64.6,22.6,11.4],{yaw:80,pad:false});
-k.prop('pit-seat','act2-bell-seat',[88.4,85.6,-1.4],{yaw:12,scale:.6,pad:false});
+k.prop('pit-seat','act2-bell-seat',[89.9,86.7,-1.4],{yaw:12,scale:.6});
 k.prop('under-weight','act2-counterweight',[52.2,46.2,-10.4],{yaw:30,pad:false}).prop('under-anchor','cave-hoist-anchor',[55,49,-10.4],{yaw:-12,pad:false});
 
 for(const [i,[x,y,f]] of [[11.4,43.6,[16,43.8]],[14.4,41,[14.6,46]],[16.8,41.4,[14.8,46]],[17.6,43.6,[13,44]]].entries())k.prop('pins-'+i,'act2-failed-pins',[x,y,-.8],{face:f,pad:false});
@@ -133,7 +133,7 @@ k.actor('pier-warden',[69,60.2,3.5],{kind:'warden',level:13,role:'A1',look:[66,8
 k.actor('gulf-bat',[79.4,42],{kind:'bat',level:13,role:'B2',look:[56,80]}).actor('yard-cart',[47.4,33.4],{kind:'minecart',level:13,role:'B1',look:[34,36]});
 k.actor('yard-picks',[72.6,42],{kind:'picks',level:13,role:'B1',look:[71,60]}).actor('yard-shade',[84,38.6],{kind:'shade',level:13,role:'C1',look:[70,50]});
 k.actor('pier-picks',[71.6,61.6,3.5],{kind:'picks',level:13,role:'A2',look:[68,80]}).actor('pier-lantern',[70.8,58.6,3.5],{kind:'lantern',level:13,role:'A2',look:[62,79]}).actor('ledge-picks-b',[36.4,64.2,-4],{kind:'picks',level:13,role:'A1',look:[24,67]}).actor('ledge-ghost',[32.6,62.2,-4],{kind:'ghost',level:13,role:'A1',look:[22,68]}).actor('way-shade',[24.4,72,0],{kind:'shade',level:13,role:'A3',look:[34,78]});
-k.actor('yard-picks-b',[50.4,35.6],{kind:'picks',level:13,role:'B1',look:[36,36]}).actor('yard-picks-c',[45,37.4],{kind:'picks',level:13,role:'B1',look:[36,38]}).actor('gulf-bat-b',[82.4,45],{kind:'bat',level:13,role:'B2',look:[60,80]}).actor('yard-shade-b',[80.6,40.6],{kind:'shade',level:13,role:'C1',look:[70,52]}).actor('mouth-warden',[86,35.6],{kind:'warden',level:13,role:'C1',look:[70,42]});
+k.actor('yard-picks-b',[50.4,35.6],{kind:'picks',level:13,role:'B1',look:[36,36]}).actor('yard-picks-c',[45,37.4],{kind:'picks',level:13,role:'B1',look:[36,38]}).actor('gulf-bat-b',[80.8,41.4],{kind:'bat',level:13,role:'B2',look:[60,80]}).actor('yard-shade-b',[80.6,40.6],{kind:'shade',level:13,role:'C1',look:[70,52]}).actor('mouth-warden',[86,35.6],{kind:'warden',level:13,role:'C1',look:[70,42]});
 k.spawn('hammer-sound/3',[88,35],{kind:'picks',level:13,role:'S1'}).spawn('hammer-sound/4',[36,36.4],{kind:'mourner',level:13,role:'S1'}).spawn('over-bridge/2',[66,77.6],{kind:'hound',level:13,role:'S2'}).spawn('over-bridge/3',[73.4,74.6],{kind:'warden',level:13,role:'S2'});
 k.spawn('hammer-sound/0',[31.6,35.4],{kind:'picks',level:13,role:'S1'}).spawn('hammer-sound/1',[89,38.6],{kind:'geuseundae',level:13,role:'S1'}).spawn('hammer-sound/2',[34.6,33.2],{kind:'ghost',level:13,role:'S1'});
 k.spawn('over-bridge/0',[68.6,75.4],{kind:'warden',level:13,role:'S2'}).spawn('over-bridge/1',[71.8,77],{kind:'hound',level:13,role:'S2'});

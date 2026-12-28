@@ -108,8 +108,10 @@ export function createCover(models,ground,packet,spatial,{spring}={}){
     const wear=soil*(1-.35*r3),bare=Math.max(stone,steep*.8);
     const lush=clamp((1-wear*1.35)*(1-bare*.9),0,1);
     // Overhanging tufts and stones break the brink of every bank.
-    const here=ground.height(x,y),drop=here-Math.min(ground.height(x+.7,y),ground.height(x-.7,y),ground.height(x,y+.7),ground.height(x,y-.7));
-    const brink=smoothstep(drop,.26,.55)*smoothstep(road,.4,.9)*(1-.8*wear);
+    const here=ground.height(x,y),round=[ground.height(x+.7,y),ground.height(x-.7,y),ground.height(x,y+.7),ground.height(x,y-.7)],drop=here-Math.min(...round);
+    // A lip is where the ground turns over, not every place on a slope: there ferns hang in company, elsewhere the rock stays rock.
+    const lip=smoothstep(drop-.85*Math.max(0,Math.max(...round)-here),.16,.42),company=Math.max(lip*.7,smoothstep(fbm(x*.42+17,y*.42-3,2,141),.54,.64));
+    const brink=smoothstep(drop,.26,.55)*(.5+.5*lip)*smoothstep(road,.4,.9)*(1-.8*wear);
     const yaw=r2*6.283,size=.8+.55*r3;
     const p=r1*.999+.0005,dice=seeded(i,j,105);
     if(dice<lush*(.42+.85*smoothstep(clump,.34,.60))*(.55+.5*open)){
@@ -123,7 +125,7 @@ export function createCover(models,ground,packet,spatial,{spring}={}){
     if(brink>.25&&seeded(i,j,112)<brink*.8){
       const outward=seeded(i,j,113);
       put((mown?'turf_':outward>.55?'tall_':'meadow_')+((r2*3)|0),x,y,mown?.62+.4*r3:.8+.55*r3,yaw,h,.55);
-      if(outward<.34)put(pick(outward<.10?'fernlet':outward<.18?'moss':'pebbles',r0),x,y,1+1.1*r3,yaw,h,1);
+      if(outward<.34)outward>=.18?put(pick('pebbles',r0),x,y,1+1.1*r3,yaw,h,1):seeded(i,j,115)<company*1.6&&put(pick(outward<.10?'fernlet':'moss',r0),x,y,.7+1.5*r3,yaw,h,1);
     }else if(seeded(i,j,109)<growth*1.25){
       const rise=smoothstep(drift,.42,.66)*smoothstep(growth,.35,.85)*(1-.6*damp);
       const step=seeded(i,j,110)*.5+rise;
