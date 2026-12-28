@@ -207,7 +207,7 @@ export function createGround(packet,art,opening=true,land=null){
     if(land?.sea){
       const {open,level}=land.sea,b=Math.atan2(y-(oy+H/2),x-(ox+W/2))*57.2958,off=Math.abs(((b-open[0])%360+540)%360-180)-open[1],sink=1-smoothstep(off,-9,7);
       if(sink>0){
-        const bed=lerp(Math.min(inner(cx,cy),level+.4),level-6.5,smoothstep(d,0,26))+(fbm(x*.16+7,y*.16-3,4,5)-.5)*1.1*smoothstep(d,0,8);
+        const edge=inner(cx,cy),bed=lerp(lerp(Math.min(edge,level+.4),level-3,smoothstep(edge,level+1.4,level+3)),level-6.5,smoothstep(d,0,26))+(fbm(x*.16+7,y*.16-3,4,5)-.5)*1.1*smoothstep(d,0,8);
         if(sink>=1)return bed;
         return lerp(hills(x,y,cx,cy,d),bed,sink);
       }

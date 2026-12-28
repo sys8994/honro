@@ -193,6 +193,8 @@ function stoneShader(shader,uniforms,outdoor,moving,laid=false){
     {
       rbN=normalize(vRbNormal)*(gl_FrontFacing?1.:-1.);
       rbDx=dFdx(vRbWorld);rbDy=dFdy(vRbWorld);
+      // At a sharp lip the smoothed normal points neither up nor out: there the cut itself says which way the stone lies.
+      vec3 rbCut=cross(rbDx,rbDy);if(dot(rbCut,rbCut)>0.){rbCut=abs(normalize(rbCut));vec3 lean=abs(rbN);rbFacing=mix(lean,rbCut,smoothstep(.04,.16,1.-dot(lean,rbCut)));}
       vec3 at=vRbWorld;float eye=${moving?'length(vViewPosition)':'length(at-cameraPosition)'},far_=smoothstep(5.,26.,eye);
       rbSteep=1.-smoothstep(.62,.94,abs(rbN.y));
       vec2 inMap=(at.xz-rbArea.xy)*rbArea.zw;

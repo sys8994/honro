@@ -23,7 +23,7 @@ const ledge=.9;
 /** Rock below a way: not one sheer sheet but falls of uneven height, with room on each for grass and a pine. */
 const fall_=(out,x,y)=>{const h=out*(1.55+1.5*noise(x*.09,y*.09,73)),u=h/6.2+fbm(x*.05,y*.05,2,75)*2.2,n=Math.floor(u),broken=smooth(fbm(x*.06,y*.06,2,77),.36,.56);return h+(n+smooth(u-n,.42,.92)-u)*6.2*broken*smooth(h,0,5);};
 /** What the sea has cut off and not finished with: foot, half width, height, how much longer than wide, turn; 1 where only the beds are left, broken off and tipped. */
-const STACKS=[[83.6,141,3,13,1.5,70],[78.6,143.6,1.8,5,1.4,20,1],[107.4,138.4,3.6,16,1.5,-20],[112.6,140.6,1.9,6,1.3,40,1],[144,124.6,4.2,22,1.4,-30],[152,120.4,2.9,8.6,1.5,24,1],[62,141.4,2.4,6.4,1.6,10,1],[6,139.4,2.6,9,1.4,50],[163,112.4,3,10.5,1.5,-40,1],[150,136,3,2,1.4,0]];
+const STACKS=[[83.6,141,3,13,1.5,70],[78.6,143.6,1.8,5,1.4,20,1],[107.4,138.4,3.6,16,1.5,-20],[112.6,140.6,1.9,6,1.3,40,1],[144,124.6,4.2,9,1.4,-30],[152,120.4,2.9,8.6,1.5,24,1],[62,141.4,2.4,6.4,1.6,10,1],[6,139.4,2.6,9,1.4,50],[163,112.4,3,10.5,1.5,-40,1],[150,136,3,2,1.4,0]];
 /** A low stack: a broad crown broken along its beds, one side higher than the other, and what fell off it standing against the foot. */
 const stub=(t,u,v,e,x,y)=>{const lean=t*(.86+.26*v-.12*u),q=lean/1.15+(fbm(x*.3,y*.3,2,93)-.5)*.7,crown=(Math.floor(q)+smooth(q-Math.floor(q),.6,.95))*1.15,side=v<0?1:.0,body=lerp(crown,-4,.4*smooth(e,-.35,.35)+.6*smooth(e,.55+side*.5,1.35+side*.5));
   return Math.max(body,lerp(t*.46+(fbm(x*.5,y*.5,2,95)-.5)*1.2,-4,smooth(Math.hypot(u+.95,v+.5)-.62+(fbm(x*.4,y*.4,2,97)-.5)*.5,-.1,.45)));};

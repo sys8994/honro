@@ -126,8 +126,9 @@ export function corestone([x,y,z],r,{long=1.25,tall=.8,yaw=0,sit=.25,seed=1,worn
       const zz=base+H*up*(.93+.14*noise(ca+seed,sa,seed+7))+tip*u;points.push(cm(x+u*c-v*s),cm(y+u*s+v*c),cm(zz));}
   }
   // Rings close through the middle of the foot and of the crown.
-  const out=[];for(let q=0;q<count;q++){const o=q*ring*3,topz=points[o+(ring-1)*3+2],m=split?split*r*.35:0,mx=cm(x+m*c),my=cm(y+m*s);for(let k=1;k<ring-1;k++)out.push(points[o+k*3],points[o+k*3+1],points[o+k*3+2]);
-    out.push(mx,my,cm(base+H*.985+tip*m),mx,my,cm(base));}
+  const crown=[0,1,2].map(n=>{let v=0;for(let q=0;q<count;q++)v+=points[(q*ring+ring-2)*3+n];return Math.round(v/count);});
+  const out=[];for(let q=0;q<count;q++){const o=q*ring*3;for(let k=1;k<ring-1;k++)out.push(points[o+k*3],points[o+k*3+1],points[o+k*3+2]);
+    out.push(crown[0],crown[1],crown[2]+cm(H*.008),crown[0],crown[1],cm(base));}
   return {ring:ring,count,wrap:true,points:out};
 }
 /** Granite that rotted where it stood and let its cores stay: single stones, stones on stones, stones that have split.
@@ -135,9 +136,9 @@ export function corestone([x,y,z],r,{long=1.25,tall=.8,yaw=0,sit=.25,seed=1,worn
 export function corestones(id,height,{rows=[],box,where=()=>1,count=0,size=[.7,2.6],pile=.35,apart=.82,clear=()=>true,seed=seedOf(id)%9973,material}={}){
   const parts=[],lie=[];
   const add=(x,y,r,o={},i=parts.length)=>{const foot=o.on===undefined?Math.min(...[0,1.57,3.14,4.71].map(a=>height(x+Math.cos(a)*r*.6,y+Math.sin(a)*r*.6))):height(x,y)+o.on,shape={long:1.05+.55*hash(i,11,seed),tall:.62+.34*hash(i,12,seed),yaw:hash(i,13,seed)*6.283,tip:(hash(i,14,seed)-.5)*.16,seed:seed+i*7,sit:o.on===undefined?.26:.04,worn:.55+.45*hash(i,15,seed),...o,...(o.yaw!==undefined&&{yaw:o.yaw*Math.PI/180})},
-      {split,on,...rest}=shape,fine=r>1.7?{ring:7,count:11}:{};
-    if(split){const gap=(split===true?.28:split)*(1+r*.12),c=Math.cos(rest.yaw),s=Math.sin(rest.yaw);for(const q of [-1,1])parts.push(corestone([x+c*gap*q*.5,y+s*gap*q*.5,foot],r,{...rest,...fine,split:q,tip:rest.tip+q*.05}));}
-    else parts.push(corestone([x,y,foot],r,{...rest,...fine}));
+      {split,on,...rest}=shape,fine=r>1.2?{ring:Math.min(15,Math.round(5+r*3.2)),count:Math.min(24,Math.round(8+r*5))}:r>.9?{ring:8,count:12}:{};
+    if(split){const gap=(split===true?.28:split)*(1+r*.12),c=Math.cos(rest.yaw),s=Math.sin(rest.yaw);for(const q of [-1,1])parts.push(corestone([x+c*gap*q*.5,y+s*gap*q*.5,foot],r,{...fine,...rest,split:q,tip:rest.tip+q*.05}));}
+    else parts.push(corestone([x,y,foot],r,{...fine,...rest}));
     lie.push([x,y,r,foot,rest.tall]);};
   rows.forEach(([x,y,r,o],i)=>{if(o?.on===undefined&&!clear(x,y,r*.7))return;add(x,y,r,o,i);});
   if(box)for(let i=0,made=0;i<count*30&&made<count;i++){

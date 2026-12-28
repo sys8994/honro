@@ -150,7 +150,7 @@ k.lay(k=>{for(const [i,[x,y,yaw,w]] of [[123.9,65.6,-68,.8],[124.9,68.4,-62,.7],
 
 // Granite that stayed when the rest rotted, moss to the shoulders.
 // They stand on ground one can reach, so each is put there by hand (`on`), sunk a quarter into it.
-k.corestones('cores',{rows:[[63.6,37,1.7,{split:true,yaw:80}],[117.6,48,1.5],[143.4,48.4,1.6,{long:1.5}]].map(([x,y,r,o])=>[x,y,r,{on:-r*.24,...o}])});
+k.corestones('cores',{rows:[[63.6,37,1.7,{split:true,yaw:80}],[117.6,48,1.5,{ring:9,count:20}],[143.4,48.4,1.6,{long:1.5,ring:9,count:20}]].map(([x,y,r,o])=>[x,y,r,{on:-r*.24,...o}])});
 // Broken blocks: where a wall ends, in the breach, round the old clump, and one that split above the south way.
 for(const [i,[x,y,s,yaw]] of [[119.9,61.7,.8,20],[131.5,59.3,.9,-40],[67.6,51.8,1.3,70],[30,73,1.5,10],[37.2,63.8,.7,50],[35.5,66.7,.8,-20],[62.9,58.6,.8,30],[67.8,59.6,.7,100],[105.9,96.8,1.6,-8],[107.5,97.5,1.5,24],[104.3,98.3,.8,80]].entries())rooted('block-'+i,'cave-fallen-rock',[x,y],{yaw,scale:s,r:.6*s});
 k.corestones('neodeol',{box:[70,24,88,42],where:(x,y)=>smooth(6-Math.abs(x-79-(y-32)*.35),0,3),count:34,size:[.6,1.7],pile:.4});

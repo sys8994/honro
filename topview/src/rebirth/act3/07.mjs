@@ -23,7 +23,7 @@ function level(group){
   g.setIndex(keep);return water;
 }
 // Water that leaves its lip and falls clear of the rock: where it goes over, how high, how far it is thrown, how wide.
-const drops=[[29.6,29.8,82,5.76,-13,-1.7,.8,1.7],[84.7,84.9,49.9,9.98,1,1.7,.7,1.2],[85.5,85.6,58.1,1,-13,1.8,.75,1.5],[83.8,83.9,41.8,15.72,9.95,1.9,.85,1.25]];
+const drops=[[29.6,29.8,82.3,5.76,-13,-1.7,1.15,1.8],[84.7,84.9,49.9,9.98,1,1.7,.7,1.2],[85.5,85.7,56.5,.95,-13,1.8,.7,1.5],[83.8,83.9,41.8,15.72,9.95,1.9,.85,1.25]];
 function leap([x0,x1,y,lip,foot,speed,h0,h1],n){
   const to=Math.sign(speed),line=[[x0,y-to*.7,lip,h0]],time=Math.sqrt((lip-foot)/4.905),steps=12,curtain=[],uv=[];let v=0;
   for(let i=0;i<=steps;i++){const t=time*i/steps;line.push([x0+(x1-x0)*i/steps,y+speed*t,lip+.02-4.905*t*t,h0+(h1-h0)*i/steps]);}

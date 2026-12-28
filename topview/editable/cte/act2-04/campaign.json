@@ -103,7 +103,7 @@
   "adrift": {
    "xy": [92.4, 76.4],
    "surfaceId": "ground",
-   "heightRange": [-0.58, 0.22]
+   "heightRange": [-0.59, 0.21]
   },
   "trace-cell": {
    "xy": [11.8, 50.8],
@@ -409,7 +409,7 @@
    "site": {
     "xy": [79.6, 65],
     "surfaceId": "ground",
-    "heightRange": [0.85, 1.65]
+    "heightRange": [0.84, 1.64]
    }
   },
   "cold-a/1": {

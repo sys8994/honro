@@ -129,7 +129,7 @@ let field;k.field(z=>{field=z;});
 // Stones across the tail of the ford: ankle-deep, and shelving off into the pool above and the water below.
 k.touch((x,y,z)=>{const t=Math.min(1,Math.max(0,((x-41.6)*-8.2+(y-73.4)*-4.6)/88.4)),d=Math.hypot(x-41.6+8.2*t,y-73.4+4.6*t),up=(x-41.6)*4.6-(y-73.4)*8.2;if(d>=1.5&&up<0)return z;const n=1.5+2.4*(fbm(x*.42,y*.42,2,61)-.32);return d<5&&z>1?Math.max(z,4.62-.08*Math.max(0,d-.9)-.62*Math.max(0,d-n)+(d>1.2?.1*(noise(x*1.3,y*1.3,63)-.5):0)):z;});
 // Its lower edge is a broken line of stones, and the water goes over between them.
-k.touch((x,y,z)=>{const t=((x-41.6)*-8.2+(y-73.4)*-4.6)/88.4,d=(-(x-41.6)*4.6+(y-73.4)*8.2)/9.4;if(t<.08||t>.95||d<.7||d>1.5||z<4.4)return z;const n=noise(t*7.5+.3,3.1,67)+.25*(noise(x*2,y*2,69)-.5);return lerp(z,Math.max(z,4.96),smooth(n,.42,.56)*smooth(d,.7,1.1));});
+k.touch((x,y,z)=>{const t=((x-41.6)*-8.2+(y-73.4)*-4.6)/88.4,d=(-(x-41.6)*4.6+(y-73.4)*8.2)/9.4;if(t<.08||t>.95||d<.7||d>1.5||z<4.4)return z;const n=noise(t*7.5+.3,3.1,67)+.25*(noise(x*2,y*2,69)-.5);return lerp(z,Math.max(z,4.96),smooth(n,.60,.74)*smooth(d,.7,1.1));});
 // Out of the ford on the west side, and out of both brooks: the banks are worn down to a ramp.
 for(const line of [[[34.8,68.7,4.72],[33.2,69,4.8],[29,71.1,6.75]],[[84.2,83,7.55],[88.4,86.4,10.6],[90.6,93.4,14.4],[89.2,97.2,16.5]],[[72.2,53.4,9.6],[72.6,50.6,11.2],[71.9,47.2,12.6]],[[95.8,18.6,21.8],[96.2,15.4,23],[94.9,12.2,24.6],[92,10.9,25.8]]]){const out=curve(line,.4);
   k.touch((x,y,z)=>{const q=nearest(out,x,y);return q.d<2.2?lerp(q.row[2],z,smooth(q.d,1.1,2.2)):z;});}
@@ -168,6 +168,9 @@ k.touch((x,y,z)=>Math.abs(x-53.2)<2.2&&y>20.4&&y<23&&z>17.98?lerp(17.98,z,smooth
 k.touch((x,y,z)=>{if(x<41||x>62||y<25||y>38||z<8)return z;const a=nearest(hollow,x,y);return a.side>0&&a.d>1?Math.min(z,8.1+.9*fbm(x*.5,y*.5,2,83)+.3*Math.max(0,a.d-2)):z;});
 // And it goes down into the water over a few steps' breadth. Dropped within one cell its edge ran in teeth.
 k.ease((x,y,z)=>{if(x<41||x>63||y<25||y>39||z>9.2||z<6)return 0;const a=nearest(hollow,x,y);return a.side>0?smooth(a.d,1.2,2):0;});
+// Below the ford the bed goes down in broken steps, and the west bank of the lower water over a few cells.
+k.touch((x,y,z)=>{const t=((x-41.6)*-8.2+(y-73.4)*-4.6)/88.4,d=(-(x-41.6)*4.6+(y-73.4)*8.2)/9.4;if(t<.02||t>1.02||d<.5||d>4.4||z>4.5)return z;return Math.max(z,4.45-.85*(d-.5)+.8*(noise(x*.8,y*.8,71)-.5));});
+k.ease((x,y,z,{way})=>x>24&&x<33.6&&y>70.6&&y<80&&z<7?smooth(way,.2,1.2):0);
 // A trodden wet hollow over the falls, down to the brink.
 const mire=curve([[59.4,11.2,18.5],[58,13,18.1],[57.1,15.8,18.05],[56.6,18,18.1],[56.3,19.6,18.28],[56.1,21.4,18.24]],.5);
 k.touch((x,y,z)=>{if(z<17||x<54.9)return z;const m=nearest(mire,x,y),n=.25*(noise(x*.9,y*.9,91)-.5);return m.d<2.9?lerp(Math.min(18.6,m.row[2]+.26*smooth(m.d,.5,1.3)+.05*(noise(x*1.7,y*1.7,93)-.5)),z,smooth(m.d+n,1.35,2.8)):z;});

@@ -168,7 +168,7 @@
   "gate-2b": {
    "xy": [98.2, 55.4],
    "surfaceId": "ground",
-   "heightRange": [1.3, 2.1]
+   "heightRange": [1.29, 2.09]
   },
   "gate-3": {
    "xy": [86.6, 65],
@@ -288,7 +288,7 @@
    "site": {
     "xy": [42, 97.6],
     "surfaceId": "ground",
-    "heightRange": [0.9, 1.7]
+    "heightRange": [0.88, 1.68]
    }
   },
   "tide-crab-b": {
@@ -310,7 +310,7 @@
    "site": {
     "xy": [49.6, 95],
     "surfaceId": "ground",
-    "heightRange": [0.9, 1.7]
+    "heightRange": [0.92, 1.72]
    }
   },
   "tide-lamp": {

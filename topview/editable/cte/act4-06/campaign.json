@@ -96,7 +96,7 @@
   "big": {
    "xy": [86, 30],
    "surfaceId": "ground",
-   "heightRange": [15.7, 16.5]
+   "heightRange": [15.69, 16.49]
   },
   "numbers": {
    "xy": [81.4, 28.6],
@@ -187,7 +187,7 @@
   "trace-wash": {
    "xy": [92.6, 111],
    "surfaceId": "ground",
-   "heightRange": [1.46, 2.26]
+   "heightRange": [1.47, 2.27]
   },
   "trace-mill": {
    "xy": [126.4, 111.6],

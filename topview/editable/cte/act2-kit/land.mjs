@@ -228,7 +228,7 @@ export function sculpt(plan){
     each(boxOf(stream),12,(x,y,k)=>{if(wet[k]>9)return;const q=part(k);if(q.m>from-30&&q.m<stop+5)reach.push(k);});
     for(const k of reach){const q=part(k),m=q.m-stop,half=q.row[3];
       if(m>-2.2&&m<=-.7&&q.d<half)z[k]=Math.min(z[k],p.level-.16);
-      else if(Math.abs(m)<=.7)z[k]=q.d<half*.72?p.level-.035:Math.max(z[k],p.level+.10);
+      else if(Math.abs(m)<=.7&&q.d-half<=wet[k]+.5)z[k]=q.d<half*.72?p.level-.035:Math.max(z[k],p.level+.10);
       else if(m>.7&&m<4&&q.d<half+1.6)z[k]=Math.min(z[k],p.level-.18-.16*(m-.7));}
     const start=reach.reduce((b,k)=>Math.hypot(X(k%nx)-p.at[0],Y((k/nx)|0)-p.at[1])<Math.hypot(X(b%nx)-p.at[0],Y((b/nx)|0)-p.at[1])?k:b);
     const allowed=new Set(reach),queue=[start],pool=new Set([start]);

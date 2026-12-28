@@ -349,7 +349,7 @@ export default function(){
     ['left-lane','마른 개울','',1.6,'leftLane'],['right-lane','무너진 벼랑길','선반에서 마당으로 내려오는 돌무더기.',1.6,'rightLane'],['refuge','화톳불','먼저 나온 사람들이 모인 자리.',2.2,'refuge-fire'],
   ].map(([id,name,note,r,anchor])=>({id:'draft-anchor-'+id,name,note,r,at:at(anchor??id)}));
   return {
-    land,play:[6,6,104,91],seed:404,crags,bodies,props,discharge:.17,hydrology:{},
+    land,play:[6,6,104,91],seed:404,crags,bodies,props,discharge:.17,hydrology:{containFlow:true},
     environment:{cameraBounds:[3,4,104,86],title:'문 밖에 남은 사람들',climate:'pass',tileset:'yeonmok'},
     // Many feet went over the yard last night; hardly any ever go up to the shelf.
     paint:(x,y,m,{slope,wet})=>{

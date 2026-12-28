@@ -106,7 +106,7 @@
   "trace-shoes": {
    "xy": [89, 50],
    "surfaceId": "ground",
-   "heightRange": [1.36, 2.16]
+   "heightRange": [1.35, 2.15]
   },
   "trace-hearth": {
    "xy": [105.4, 55],
@@ -355,7 +355,7 @@
    "site": {
     "xy": [86.6, 43.6],
     "surfaceId": "ground",
-    "heightRange": [1.6, 2.4]
+    "heightRange": [1.59, 2.39]
    }
   },
   "mouth/1": {
@@ -365,7 +365,7 @@
    "site": {
     "xy": [87.4, 50.8],
     "surfaceId": "ground",
-    "heightRange": [1.45, 2.25]
+    "heightRange": [1.43, 2.23]
    }
   },
   "mouth/2": {

@@ -23,6 +23,8 @@ function createBell(ctx){
   const base=bell?.position.y??0;
   // Black cord, drawn tight from each stake to the bell's loop.
   const black=ctx.own(new THREE.MeshStandardMaterial({color:0x1a171b,roughness:.38,metalness:.1})),cords=[];
+  // Close before the lens a cord thins out; where it is tied it stays.
+  black.onBeforeCompile=s=>{s.vertexShader='varying float vUp;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvUp=position.y;');s.fragmentShader='varying float vUp;\n'+s.fragmentShader.replace('#include <map_fragment>','if(max(smoothstep(6.,13.,length(vViewPosition)),1.-smoothstep(.08,.14,vUp))<=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))))discard;');};
   const loop=new THREE.Vector3(at.x,at.z+1.15+9.3,at.y);
   for(const id of ['cord-west','cord-east','cord-north']){
     const p=ctx.placement(id);if(!p)continue;

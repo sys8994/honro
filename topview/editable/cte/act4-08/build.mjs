@@ -62,7 +62,7 @@ const off=(x,y)=>{let m=1;for(const p of k.plan.pads)m=Math.min(m,smooth(Math.hy
 k.touch((x,y,z)=>{const w=smooth(x,8.4,10.4)*(1-smooth(x,25.4,27.8)),lip=92+(fbm(x*.3,3.1,2,38)-.5)*1.2,t=smooth(y,lip,lip+1)*(1-smooth(y,100,103))*w;return t>0&&z>1.9?lerp(z,1.7+.5*(1-smooth(y,lip,97)),t):z;});
 // Over the heap before the boat one sees it from the landing, and the landing from the seat above.
 k.touch((x,y,z)=>{const w=smooth(x,11.6,13.6)*(1-smooth(x,22,24))*smooth(y,99.6,100.6)*(1-smooth(y,103,104.4));return w>0&&z>2.05?lerp(z,2.05+(z-2.05)*.12,w):z;});
-k.touch((x,y,z)=>{const w=smooth(x,12.6,14)*(1-smooth(x,21.6,22.6))*smooth(y,89,90.2);return w>0&&z>6.4&&z<8?lerp(z,7.62,w):z;});
+k.touch((x,y,z)=>{const w=smooth(x,12.6,14)*(1-smooth(x,21.6,22.6))*smooth(y,89,90.2);return w>0&&z>6.4&&z<8?lerp(z,lerp(7.62,7.36,smooth(y,90.6,91.8)),w):z;});
 // What the sea took: a channel through the tide hall, the tube, the net room and the low way under the rock to the gulf, and open water.
 const water=[{line:[[50,102.8,4.4],[44,101.9,3.9],[38,106.4,4]],d:-1.5},{line:[[52,103.8,4.6],[62,104,3.8],[74,103.8,3.8],[84,102.4,4.6]],d:-.44},{line:[[93,101.6,7.8],[96,100,6.6]],d:-2},{line:[[99,96.6,3.4],[106.4,88.4,3.4],[112,79,6]],d:-2},{line:[[48.6,82.6,4.4],[43.4,87,4]],d:-1.2},{line:[[97,78,10],[100,66,8.6],[107,53,5],[102,42,6],[91,48,5],[90,57,3.4]],d:-3.6},{line:[[108,72,6],[113,80,7]],d:-3.4},{line:[[148,25,9],[150,8,24],[150,-8,34]],d:-4.4},{line:[[147,27,5],[142.4,34.6,3],[137.4,38.6,2.2]],d:-1.1}];
 k.touch((x,y,z,q)=>{if(q.way<.4)return z;let d=Infinity,deep=0;for(const w of water)for(let i=1;i<w.line.length;i++){const [ax,ay,ar]=w.line[i-1],[bx,by,br]=w.line[i],dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy))),e=Math.hypot(x-ax-dx*t,y-ay-dy*t)-lerp(ar,br,t);if(e<d){d=e;deep=w.d;}}
@@ -95,7 +95,7 @@ k.touch((x,y,z,q)=>{const w=smooth(x,26,29)*(1-smooth(x,56,60))*smooth(y,43,45.4
 k.touch((x,y,z,q)=>{const w=smooth(x,57.6,59.4)*(1-smooth(x,68.6,70.4))*smooth(y,40.6,41.6)*(1-smooth(y,44,45));return w>0&&z>9.9?lerp(z,9.9,w):z;});
 // A gutter the tide still comes up: over the room from the landing water to the deep hole, a long step wide.
 const gutter=[[48.4,83.4,-.7,.9],[50.6,87.4,-.36,.5],[50.8,90.4,-.34,.3],[52.8,93.4,-.34,.5],[52.2,97.4,-.36,.6],[50.6,101,-.7,1.1]];
-k.touch((x,y,z,q)=>{const [d,b]=line(gutter,x,y),wide=lerp(5.2,1.8,smooth(q.way,.2,2.4));return d<wide&&z<4?Math.min(z,lerp(z,lerp(Math.max(b,-.08-.6*smooth(q.way,.1,1.3)),Math.max(z,1.3),Math.max(0,d)/wide),off(x,y))):z;});
+k.touch((x,y,z,q)=>{const [d,b]=line(gutter,x,y),wide=lerp(5.2,1.8,smooth(q.way,.2,2.4));return d<wide&&z<4?Math.min(z,lerp(z,lerp(Math.max(b,-.34-.34*smooth(q.way,.1,1.3)),Math.max(z,1.3),Math.max(0,d)/wide),off(x,y))):z;});
 // The shell heap: what was eaten here, for longer than anyone has counted.
 k.touch((x,y,z)=>{const d=Math.hypot((x-33.4)*.8,y-32.6)+(fbm(x*.5,y*.5,2,5)-.5)*.8;return z+1.7*(1-smooth(d,.2,2.7))*off(x,y);});
 // Basalt under the hall and the perch is laid in close joints; the rest is bedded stone.

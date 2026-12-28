@@ -306,7 +306,8 @@ export default function(){
       if(x>58.5&&x<67&&y>77&&y<84.4)return 'rock';
       if(x>43&&x<86&&y>74&&y<84){const {d}=bore(x,y);if(d<.8||run(x,y)<.8)return 'dirt';if(d<1.9)return 'rock';const c=current(x,y);return c.in>.4&&c.groove>.5&&n>-.12?'dirt':'rock';}
       if(valley(x,y)>.6&&x<17&&faint>.3&&wet<2.4)return 'rock';
-      if(faint<.1&&main>2)return n>.02?'grass':'dirt';
+      if(y>=61&&y<76&&m!=='path'&&nearest(RILL,x,y).d<.8+n)return 'rock';
+  if(faint<.1&&main>2)return n>.02?'grass':'dirt';
       if(slope>33||wet<1.7+n*1.6)return 'rock';
       if(seal<.8)return 'path';
       // Nobody has worn a path up there: a line in the grass, here and there bare.

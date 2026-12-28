@@ -48,7 +48,7 @@ const STEPS=[[134,129],[135,130.4],[137.8,133],[141.4,134.8],[144.8,135.2]];
 const PASS=[[178,84.4,23],[183.6,80.6,24.3],[187,78.4,24.2],[190,76.4,25.1],[194.6,70.6,27.4],[190.4,65,29.8],[189.6,59,31.8],[192.4,53.6,33.8],[195,49.6,34.4],[196.6,43,33],[199.4,35,30.6],[200,26,28],[198.6,14,26.4]];
 
 export function shore(k){
-  k.sea({levels:{low:LOW,high:HIGH},start:'low',open:[165,140]});
+  k.sea({levels:{low:LOW,high:HIGH},start:'low',open:[165,140],dry:[[183,114.6,3.8]]});
   const ebb=footprint([{polygon:EBB}]),deep=footprint(DEEP,1.5),run=curve(RUN,.8),groove=curve(GROOVE,.8),edge=curve(EDGE,1),down=curve(COVE,.8);
   const inland=(x,y)=>{const n=nearest(edge,x,y);return -n.side*n.d;};
   // The neck, whole, before the weather works on it.
@@ -74,7 +74,7 @@ export function shore(k){
     if(z[q]<floor||z[q]<-.2)z[q]=lerp(Math.max(z[q],floor),floor,z[q]<-1.2?1:clear*.7);
     {const [a,b,p,u]=BROKEN,c=Math.hypot((x-a)/p,(y-b)/u)+(fbm(x*.3,y*.3,2,255)-.5)*.2;if(c<1.2){const lie=Math.min(1.5+2.1*smooth(x,112,117)*smooth(y,137,140),-.9+(y-134.4)*.5),n=lie/.8,cap=(Math.floor(n)+smooth(n-Math.floor(n),.35,.8))*.8+(fbm(x*.4,y*.4,2,257)-.5)*.6;z[q]=Math.min(z[q],lerp(Math.max(cap,-1),z[q],smooth(c,1.02,1.18)));}}
     for(const [sx,sy,R,H,long,turn] of BLOCKS){const d=Math.hypot((x-sx)/1.3,y-sy)-R;if(d<2.6&&z[q]<.6)z[q]=lerp(z[q],Math.min(z[q],-1.64),(1-smooth(d,.8,2.6))*smooth(w,.3,1.6));}
-    for(const [sx,sy,R,H,long,turn] of [...ROCKS,...HEAD,...BLOCKS]){const a=turn*.01745,u=((x-sx)*Math.cos(a)+(y-sy)*Math.sin(a))/long,v=(y-sy)*Math.cos(a)-(x-sx)*Math.sin(a),g=Math.hypot(u,v)-R+(fbm(x*.34,y*.34,2,235)-.5)*R;if(g<1.6)z[q]=Math.max(z[q],lerp(H*(1+.14*v/R)+(fbm(x*.4,y*.4,2,237)-.5)*.9,-1.2,smooth(g,-.7,1.3)));}
+    for(const [sx,sy,R,H,long,turn] of [...ROCKS,...HEAD,...BLOCKS]){const a=turn*.01745,u=((x-sx)*Math.cos(a)+(y-sy)*Math.sin(a))/long,v=(y-sy)*Math.cos(a)-(x-sx)*Math.sin(a),g=Math.hypot(u,v)-R+(fbm(x*.34,y*.34,2,235)-.5)*R;if(g<4.4)z[q]=Math.max(z[q],lerp(lerp(H*(1+.14*v/R)+(fbm(x*.4,y*.4,2,237)-.5)*.9,-1.2,smooth(g,-.7,1.3)),-3.6,smooth(g,1,4.4)));}
     {const n=nearest(WEIR,x,y);if(n.side<0?false:n.d<7&&x>9&&x<27.4&&y>130.6)z[q]=lerp(z[q],Math.min(z[q],-1.58+(fbm(x*.3,y*.3,2,243)-.5)*.3),smooth(n.d,1.2,2.4)*(1-smooth(n.d,4.6,7))*smooth(w,.4,2));}
     // What the sea has eaten out of the foot of the cliff.
     for(const {at:[a,b],r:[p,s],floor:f0} of CAVES){const c=Math.hypot((x-a)/p,(y-b)/s)+(fbm(x*.3,y*.3,2,239)-.5)*.36;if(c<1.25)z[q]=Math.min(z[q],lerp(f0+(1-smooth(c,.2,1))*-.3+(fbm(x*.5,y*.5,2,241)-.5)*.3,z[q],smooth(c,.92,1.22)));}

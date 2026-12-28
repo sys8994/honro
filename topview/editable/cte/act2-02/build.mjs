@@ -114,9 +114,9 @@ k.rock(h=>{const [body]=[arch('road-bridge',h,{line:[[40.4,89.9,8.2],[44.4,88.8,
 const at3=(rows)=>[A,B,C].flatMap(([x,y])=>rows.map(([u,v,r,o])=>[x+u,y+v,r,o]));
 k.corestones('fold-stones',{seed:12,rows:at3([[-5.2,-7.9,1.75,{on:-1.95,long:1.35,tall:.8,yaw:24,tip:.05,seed:3}],[-3,-6.7,.62,{on:-.35,long:1.4,tall:.6,yaw:70,tip:.1,seed:4}],[-6.7,-6.5,.45,{on:-.25,long:1.2,tall:.7,yaw:10,tip:0,seed:5}],[6.6,-7.4,1.25,{on:-.8,long:1.5,tall:.68,yaw:-12,tip:.04,seed:6}]])});
 // Tors: a stack that is seen from everywhere, a rocking stone on the bald back, teeth along the rib.
-k.corestones('tors',{seed:3,rows:[[9.2,40.8,1.7,{on:-.4,tall:.8,long:1.5,yaw:20,worn:1,ring:11,count:16}],[9.3,40.6,1.35,{on:1.95,tall:.85,long:1.3,yaw:75,tip:.1,worn:1,ring:11,count:16}],
-  [8.6,24.6,3.2,{tall:.95,long:1.35,yaw:35,worn:1,ring:11,count:16}],[10.6,21,2.6,{tall:1.1,worn:1,ring:11,count:16}],[6.4,28.4,2.4],
-  [58.2,60.8,2.1,{tall:1,split:true,yaw:30}],[56.2,58.7,.8,{on:-.35,tall:.7}],[55.6,65.8,1.7,{tall:.9}],[50.2,66.4,1.3],
+k.corestones('tors',{seed:3,rows:[[9.2,40.8,1.7,{on:-.4,tall:.8,long:1.5,yaw:20,worn:1}],[9.3,40.6,1.35,{on:1.95,tall:.85,long:1.3,yaw:75,tip:.1,worn:1}],
+  [8.6,24.6,3.2,{tall:.95,long:1.35,yaw:35,worn:1}],[10.6,21,2.6,{tall:1.1,worn:1}],[6.4,28.4,2.4],
+  [58.2,60.8,2.1,{tall:1,split:true,yaw:30}],[56.2,58.7,.8,{on:-.35,tall:.7}],[57.4,65.8,1.7,{tall:.9}],[50.2,66.4,1.3],
   [77.6,43.4,2.1,{tall:1,split:true,yaw:62}],[74.2,40.8,1.2],[65.8,39.8,1.5,{tall:.8}],[66.2,39.6,1,{on:2,tall:.9}],[57.2,32.6,1.5],
   [79,103.6,2.4,{split:true,yaw:-20,tall:.9}],[82.2,101.4,1.4],[76.4,105.4,1.1],[93.6,62.2,1.5],[86.4,55,1.3]]});
 // The bed is all block, no soil: one stone three times the rest where the fall lands.
@@ -155,8 +155,7 @@ for(const [i,[x,y]] of [[90.4,31.6],[86.8,30.6],[83.6,29.3],[80.6,28.2],[77.8,27
 stand('nose-pine','act2-cliff-pine-a',[50.8,60.4],{face:[44,68],scale:1.15});stand('tarn-pine','act2-loop-pine',[84.6,33.4],{yaw:150,scale:.8});stand('tarn-iris','act2-irises',[84.6,24.2],{scale:1.2});stand('tarn-iris-b','act2-irises',[86.4,26.4],{});
 k.prop('brow-bed','act2-hideaway',[25.2,103.4],{yaw:-10});
 // The upper mouth: a hollow under the shoulder of the hill, a lintel of the same granite, timbers set in it by those who carried bells.
-k.rock((h,{guard})=>{const [body]=[arch('mouth-brow',h,{guard,line:brow.map(p=>[...p]),floor:21.7,opening:4.1,from:.3,to:.7,rough:.8,cell:.55,seed:15})].flat(),line=curve(brow,.6);
-  return [bedded(body,h,line,(x,y,q,end,g,v)=>{if(end<2.6||g>v-1.7&&Math.abs(q.m-q.total/2)>2)return g-.7;if(guard(x,y)>-1e3)return v;const root=smooth(end+1.2*(noise(x*.8,y*.8,51)-.5)*.6,2.5,3.6);return lerp(g-.5,v,root);})];});
+seat('mouth-brow',[[...mouth(2.6,0),1.9,25.2,{long:1.7,tall:.5,yaw:-52,tip:.03,worn:.6}]]);
 k.lay(()=>k.prop('work-mouth','cave-timber-gateway',mouth(.7,0),{face:mouth(-9,0),pad:false,airborne:true,floor:true,z:21.78}));
 k.prop('work-brace','cave-quarry-brace',[20.4,27.6],{face:[24,33]});
 k.prop('rim-hoist','cave-hoist',[72.4,103],{face:[58,112]}).prop('rim-crate','cargo_crate',[75.4,101.6]).prop('camp-log','cut-log',[34.4,94.4],{yaw:20});

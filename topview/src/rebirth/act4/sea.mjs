@@ -60,7 +60,7 @@ void main(){
   float t=(level-eye.y)/unit.y;
   // The flats the ebb has bared: in every hollow a skin of water, and the sky in it.
   if(seaFilm.x>0.&&raw<1.&&far_<t){
-    vec3 w=eye+unit*far_;vec2 at=(w.xz-bedArea.xy)*bedArea.zw;
+    vec3 w=eye+unit*far_;for(int i=0;i<4;i++)if(float(i)<seaSurf.z&&distance(w.xz,dryAt[i].xy)<dryAt[i].z)return;vec2 at=(w.xz-bedArea.xy)*bedArea.zw;
     if(w.y<seaFilm.y&&min(min(at.x,at.y),min(1.-at.x,1.-at.y))>0.){
       px=far_*.0013/max(.03,-unit.y);
       vec2 e=bedArea.zw*1.7;float h=textureLod(bedMap,at,0.).r,l=textureLod(bedMap,at-vec2(e.x,0.),0.).r,r_=textureLod(bedMap,at+vec2(e.x,0.),0.).r,u=textureLod(bedMap,at-vec2(0.,e.y),0.).r,d=textureLod(bedMap,at+vec2(0.,e.y),0.).r;
@@ -83,14 +83,14 @@ void main(){
   vec3 p=eye+unit*t;px=t*.0013/max(.03,-unit.y);
   for(int i=0;i<4;i++)if(float(i)<seaSurf.z&&distance(p.xz,dryAt[i].xy)<dryAt[i].z)return;
   // Depth of the bed under the surface, from the map; and what the eye really sees through it.
-  vec2 at=(p.xz-bedArea.xy)*bedArea.zw;float inside=step(0.,min(min(at.x,at.y),min(1.-at.x,1.-at.y)));
+  vec2 at=(p.xz-bedArea.xy)*bedArea.zw;float edge_=min(min(at.x,at.y),min(1.-at.x,1.-at.y)),inside=step(0.,edge_),charted=smoothstep(-.06,0.,edge_);
   float seenY=raw<1.?eye.y+unit.y*far_:level-30.;
   float bed=mix(level-seenY,level-textureLod(bedMap,at,0.).r,inside);
   // The map knows the bed only in steps: breakers read it a little blurred.
   vec4 near4=vec4(textureLod(bedMap,at+vec2(.8,.3)*bedArea.zw,0.).r,textureLod(bedMap,at+vec2(-.3,.8)*bedArea.zw,0.).r,textureLod(bedMap,at-vec2(.8,.3)*bedArea.zw,0.).r,textureLod(bedMap,at+vec2(.3,-.8)*bedArea.zw,0.).r);
   // Waves need water to come over: a pool or a narrow gut among rocks lies still, and a level bed turns no breaker.
   float reachable=0.;for(int i=0;i<8;i++){float a=(float(i)+.5)*.7853982;reachable+=smoothstep(.2,1.1,level-textureLod(bedMap,at+vec2(cos(a),sin(a))*(i%2==0?6.5:10.)*bedArea.zw,0.).r)*.125;}
-  float exposed=mix(1.,smoothstep(.22,.60,reachable),inside),falls_=mix(1.,smoothstep(.03,.16,length(vec2(near4.x-near4.z,near4.y-near4.w))/1.7),inside);
+  float exposed=mix(1.,smoothstep(.22,.60,reachable),charted),falls_=smoothstep(.03,.16,length(vec2(near4.x-near4.z,near4.y-near4.w))/1.7)*charted;
   float soft_=mix(bed,level-dot(near4,vec4(.25)),inside)+(N(p.xz,.09).g-.5)*.5;
   float calm=smoothstep(.0,2.4,soft_),fine=1.-smoothstep(.05,.42,px);
   vec3 wave=trains(p.xz,fine,time);

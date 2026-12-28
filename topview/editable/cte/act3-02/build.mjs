@@ -71,7 +71,7 @@ const yards={paper:[-8,28,6.1,4],'lane-a':[13.4,36.4,6.7,3.9],'lane-b':[12.6,23.
 for(const [id,[x,y,z,r]] of Object.entries(yards))k.shelf('yard-'+id,[x,y,z],{r,exact:true,lip:1.4});
 // The brook. Rows of one level are pools; the hands of the paper-makers held each of them back with stones.
 k.beck('brook',[[-3.6,2,13.4,.9,1.6],[-3.4,8,12.2,1,1.5],[-3.2,13.6,12.2,1.2,1.6],[-2.6,15.8,8.5,1.6,1.6],[-1.4,20.6,8.5,1.5,1.6],[.2,23.6,8.5,1,1.4],[.8,25.8,5.9,1.8,1.6],[1.6,31,5.9,1.6,1.6],[1.4,33.8,5.9,1.1,1.3],[1.4,35.6,5.2,1.7,1.4],[2,42,5.2,1.5,1.4],[2.6,45,5.2,1.1,1.3],[2.9,46.6,4.7,1.3,1.6],[2.8,51,4.7,1.4,1.5],[2.6,52.4,4.1,1.9,1.6],[3.6,57,4.1,1.7,1.5],[6,61,4.1,1.1,1.2],[8.6,62,3.5,1.1,1],[15,61.6,3.5,1.2,1],[21.6,61.8,3.5,1,1.1],[23.4,62.7,2.9,1,.8],[28.4,63.1,2.9,1.1,.8],[30,64.6,2.9,.9,.8],[30.2,66.2,2.1,1,.8],[31.2,71,2.1,1,.8],[30.5,73,2.1,.8,.8],[30,75,1.5,.9,.8],[29.8,77,1,1,.8],[29.8,80,1,1,.8],[30.2,81,1,.9,.8],[30.4,83,.35,.9,1],[30.4,85.2,.35,.9,1],[30.2,87.2,-.3,1.1,1],[28,92,-.3,1.1,1],[27.2,97,-.3,1.2,1.2],[29.4,101.4,-.3,1.8,1.6],[33.6,104.4,-.3,2.6,1.8],[36.4,105,-.3,1.4,1.4]],{depth:.34,flow:.28});
-k.beck('seep',[[81.4,107.2,-1.1,.6,.7],[84.6,107.6,-1.1,.7,.7],[85.8,107.6,-1.42,.8,.7],[91.4,107.7,-1.42,1.2,.8]],{depth:.2,flow:.12});
+k.beck('seep',[[85.8,107.6,-1.42,.8,.7],[91.4,107.7,-1.42,1.2,.8]],{depth:.2,flow:.12});
 k.trail('crack-in',[[20.6,58,4.8],[24.6,58.6,4.35],[27.2,60,3.6],[29.4,62.3,2.8]],{half:1.1,shoulder:.6,outside:true}).trail('crack',[[29.4,62.3,2.8],[30.2,64.4,2.6],[30.2,66.4,1.95],[30.8,70.6,1.8],[30.6,72.6,1.8],[29.9,75,1.25],[29.8,77.2,.75],[29.9,80,.75],[30.5,83.6,.2],[31.2,87.2,-.25],[32,90.4,0]],{half:1,shoulder:.8,outside:true});
 k.bridge('road-slab',[7,48.8,5.75],[-1.2,49.2,5.65],{style:'granite',width:2.8}).bridge('paper-slab',[6,40.4,6.2],[-1.8,40.6,6.05],{style:'seop',width:1.9});
 k.trail('aisle',[[34,95,0],[52,97,0],[72,96,0]],{half:2.6}).trail('haul',[[74,95,0],[90,93,.2],[101,89.6,.8],[109,86,1.6]],{half:2.2,shoulder:1.4}).trail('cutting',[[107.6,86.6,1.5],[112.4,82.6,2.6],[115.4,77,4.4],[118,70,6.4]],{half:1.8,shoulder:.8,outside:true});
@@ -161,8 +161,8 @@ P('spring-stone','act2-pond-stone-b',[102.6,29.9],{yaw:40});P('spring-stone-b','
 P('fall-seat','act2-baduk',[-7.2,13.4],F);
 
 // ---- the whale ----
-P('school-house','act3-tile-house-b',[51.2,71.6],{yaw:-3,...F});P('school-shoes','act2-straw-shoe',[52.6,74.6],{yaw:40});P('school-desk','act3-desk',[57.8,75],{yaw:-20,...F});P('school-lamp','act3-paper-lamp',[45.2,74.4],F);P('school-pine','act2-cliff-pine-a',[62,67.4],{scale:1.5});P('school-persimmon','land-winter-persimmon',[43.4,68.4]);
-wallrun(k,'school-wall',[[56.8,71.6],[60.4,70.4]],{kind:'low'});wallrun(k,'school-wall-w',[[45.6,72],[44.6,69.2]],{kind:'low'});
+P('school-house','act3-tile-house-b',[51.2,71.6],{yaw:-3,...F});P('school-shoes','act2-straw-shoe',[52.6,74.6],{yaw:40});P('school-desk','act3-desk',[57.8,75],{yaw:-20,...F});P('school-lamp','act3-paper-lamp',[45.2,74.4],F);P('school-pine','act2-cliff-pine-a',[62,67.4],{scale:1.5});P('school-persimmon','land-winter-persimmon',[46.4,76.6]);
+wallrun(k,'school-wall',[[56.8,71.6],[60.4,70.4]],{kind:'low'});wallrun(k,'school-wall-w',[[45.4,72.8],[45.4,69.9]],{kind:'low'});
 for(const [i,[x,y,a,r]] of [[10,60.6,'a',6],[9.5,62.1,'a',-10],[9.8,63.6,'c',8]].entries())k.prop('ford-'+i,'act2-pond-stone-'+a,[x,y],{yaw:r,pad:false,airborne:true,floor:true,z:3.27});
 P('seat-pine','act2-cloud-pine',[15.2,70.2],{yaw:160});
 

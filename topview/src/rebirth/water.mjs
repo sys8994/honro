@@ -28,9 +28,9 @@ export function waterMaterial(falls=null,plunges=[],{shallow=[.016,.023,.020],de
   material.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,wind,uniforms,falls?{}:mirror,glass??{});
     shader.vertexShader=`attribute vec4 terrainField;attribute vec2 waterCurrent,waterVelocity;attribute float waterShore,waterImpact;
-      varying vec4 vRbFlow;varying vec4 vRbWater;varying vec3 vRbAt;\n`+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-      vRbFlow=vec4(waterVelocity,waterCurrent);vRbWater=vec4(max(terrainField.w,0.),waterShore,waterImpact,0.);vRbAt=(modelMatrix*vec4(position,1.)).xyz;`);
-    shader.fragmentShader=`uniform vec4 rbWind;${falls?'uniform vec4 rbFall;uniform float rbFoot;':'uniform float rbMirror,rbOpen;uniform vec3 rbShallow,rbDeep;uniform vec4 rbPlunges['+feet+'];'}varying vec4 vRbFlow;varying vec4 vRbWater;varying vec3 vRbAt;${glass?`uniform sampler2D rbGlass;uniform mat4 rbGlassAt;uniform float rbGlassLevel;uniform vec4 rbRings[${glass.rbRings.value.length}];`:''}
+      varying vec4 vRbFlow;varying vec4 vRbWater;varying vec3 vRbAt,vRbUp;\n`+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+      vRbFlow=vec4(waterVelocity,waterCurrent);vRbWater=vec4(max(terrainField.w,0.),waterShore,waterImpact,0.);vRbAt=(modelMatrix*vec4(position,1.)).xyz;vRbUp=mat3(modelMatrix)*normal;`);
+    shader.fragmentShader=`uniform vec4 rbWind;${falls?'uniform vec4 rbFall;uniform float rbFoot;':'uniform float rbMirror,rbOpen;uniform vec3 rbShallow,rbDeep;uniform vec4 rbPlunges['+feet+'];'}varying vec4 vRbFlow;varying vec4 vRbWater;varying vec3 vRbAt,vRbUp;${glass?`uniform sampler2D rbGlass;uniform mat4 rbGlassAt;uniform float rbGlassLevel;uniform vec4 rbRings[${glass.rbRings.value.length}];`:''}
       ${waterNoiseGlsl}
       float rbWave(vec2 p){return waterNoise(p)*.66+waterNoise(p*2.7+7.7)*.34;}
       // Height of a patch that travels with the current; two phases hide its reset.
@@ -43,6 +43,8 @@ export function waterMaterial(falls=null,plunges=[],{shallow=[.016,.023,.020],de
       float rbLace(vec2 at,vec2 velocity,vec2 along,float t){
         const float span=2.1;
         float a=fract(t/span),b=fract(a+.5),w=1.-abs(a*2.-1.),s=0.;
+        // The squares of the noise may not lie along the stream: turned, and bent differently from pace to pace.
+        const mat2 turn=mat2(.81,.59,-.59,.81);at=turn*at+vec2(waterNoise(at*1.7+4.),waterNoise(at*1.7+9.))*.42;velocity=turn*velocity;along=turn*along;
         for(int i=0;i<6;i++){
           vec2 p=at+along*(float(i)-2.5)*.115;
           s+=mix(waterNoise((p-velocity*b*span)*10.5+3.1),waterNoise((p-velocity*a*span)*10.5),w);
@@ -111,7 +113,7 @@ const passFlow=`
   vec2 rbCalm=vec2(.05,.13),rbMove=vRbFlow.xy+rbCalm+normalize(rbFrom-rbLine+1e-3)*rbPlunge*.8;
   float e=.045,rbSwell=.10+.30*smoothstep(0.,1.4,rbSpeed)+.30*rbRough+.55*rbHit;`;
 const riverFlow=`
-  vec3 rbFace=normalize(cross(dFdx(vRbAt),dFdy(vRbAt)));
+  vec3 rbFace=normalize(vRbUp+vec3(0.,1e-5,0.));
   float rbSteep=1.-smoothstep(.52,.86,abs(rbFace.y)),rbOwn=0.,rbPlunge=0.;
   vec2 rbAway=vec2(0.);
   for(int i=0;i<${feet};i++){
@@ -149,6 +151,10 @@ ${falls?'':`  // Near the eye froth is a mesh of bubbles, not a white patch.
   float clear=1.-exp(-rbDepth*6.5);
   diffuseColor.rgb=mix(body,vec3(.30,.335,.34),rbFoam);
   float rbEdge=smoothstep(0.,.10,rbShore+rbDepth*1.8)*(1.-rbOwn);
+${falls?'':`  // A running film is thin at its sides and tears there; only standing water lies full against its bank.
+  {float film=smoothstep(.22,.55,rbSpeed),torn=waterNoise(vRbAt.xz*3.7+vec2(vRbAt.y*2.1,-rbT*.5))*.7+waterNoise(vRbAt.xz*11.+vec2(rbT*.9,vRbAt.y*5.))*.3;
+   float side=smoothstep(.0,.20,rbShore-torn*.26);rbEdge*=mix(1.,side,film);rbFoam*=mix(1.,smoothstep(.05,.40,rbShore-torn*.2),film*.8);
+   diffuseColor.rgb=mix(body,vec3(.30,.335,.34),rbFoam);}`}
   diffuseColor.a=max(mix(.42,.96,clear)*(1.-.62*rbSteep),rbFoam*.86)*rbEdge;`;
 // Still water under the ground: black where it is deep, and every lamp on the
 // shore lies in it as a long broken thread. `deep`, `shallow`: linear colour;
@@ -164,9 +170,9 @@ export function caveWater({deep=[.0035,.0085,.0095],shallow=[.0085,.021,.022],cl
   material.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,wind,uniforms);
     shader.vertexShader=`attribute vec4 terrainField;attribute vec2 waterCurrent,waterVelocity;attribute float waterShore,waterImpact;
-      varying vec4 vRbFlow;varying vec4 vRbWater;varying vec3 vRbAt;\n`+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-      vRbFlow=vec4(waterVelocity,waterCurrent);vRbWater=vec4(max(terrainField.w,0.),waterShore,waterImpact,0.);vRbAt=(modelMatrix*vec4(position,1.)).xyz;`);
-    shader.fragmentShader=`uniform vec4 rbWind;uniform vec3 rbDeep,rbShallow,rbStill,rbSkyDeep,rbSkyShallow;uniform vec4 rbSkyPool;varying vec4 vRbFlow;varying vec4 vRbWater;varying vec3 vRbAt;
+      varying vec4 vRbFlow;varying vec4 vRbWater;varying vec3 vRbAt,vRbUp;\n`+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+      vRbFlow=vec4(waterVelocity,waterCurrent);vRbWater=vec4(max(terrainField.w,0.),waterShore,waterImpact,0.);vRbAt=(modelMatrix*vec4(position,1.)).xyz;vRbUp=mat3(modelMatrix)*normal;`);
+    shader.fragmentShader=`uniform vec4 rbWind;uniform vec3 rbDeep,rbShallow,rbStill,rbSkyDeep,rbSkyShallow;uniform vec4 rbSkyPool;varying vec4 vRbFlow;varying vec4 vRbWater;varying vec3 vRbAt,vRbUp;
       ${waterNoiseGlsl}
       float rbWave(vec2 p){return waterNoise(p)*.62+waterNoise(p*2.31+7.7)*.38;}
       float rbRipple(vec2 at,vec2 velocity,float t){
@@ -184,10 +190,19 @@ export function caveWater({deep=[.0035,.0085,.0095],shallow=[.0085,.021,.022],cl
         float lace=rbRipple(vRbAt.xz*2.6+11.,rbMove*2.6,rbT),veins=rbRipple(vRbAt.xz*vec2(5.1,4.7)-3.,rbMove*5.,rbT);
         float rim=(1.-smoothstep(.0,.16,rbShore))*smoothstep(.05,.5,rbSpeed);
         float rbFoam=smoothstep(.58,.80,lace*.62+veins*.38+rbRough*.40+rim*.16)*clamp(rbRough*1.15+rim*.75+smoothstep(1.,2.4,rbSpeed)*.4,0.,1.)*mix(.2,1.,smoothstep(.38,.65,lace));
+        // A step in its bed: threads, and an edge that tears.
+        vec3 rbFace=normalize(vRbUp+vec3(0.,1e-5,0.));float rbSteep=1.-smoothstep(.70,.96,abs(rbFace.y));
+        if(rbSteep>.01){
+          vec2 across=normalize(vec2(-rbFace.z,rbFace.x)+1e-4);float u=dot(vRbAt.xz,across),fall=vRbAt.y*1.35+rbT*2.6;
+          float threads=waterNoise(vec2(u*8.3,fall*.42))*.30+waterNoise(vec2(u*23.,fall*.9))*.40+waterNoise(vec2(u*51.,fall*2.2))*.30;
+          rbFoam=mix(rbFoam,smoothstep(.50,.70,threads)*.78,rbSteep);
+        }
+        float rbTorn=max(rbSteep,smoothstep(.12,.45,rbRough));rbFoam*=mix(1.,smoothstep(.0,.55,rbShore+(lace-.5)*.5),rbTorn);
+        float rbEdge=smoothstep(0.,mix(.10,.50,rbTorn),rbShore+rbDepth*mix(.6,0.,rbTorn));
         float clear=1.-exp(-rbDepth*2.6*rbStill.x);
         float rbSky=clamp((rbSkyPool.z-distance(vRbAt.xz,rbSkyPool.xy))*rbSkyPool.w,0.,1.);
         diffuseColor.rgb=mix(mix(mix(rbShallow,rbSkyShallow,rbSky),mix(rbDeep,rbSkyDeep,rbSky),smoothstep(.0,mix(1.6,.62,rbSky),rbDepth*rbStill.x)),mix(vec3(.46,.52,.52),vec3(.80),rbSky),rbFoam);
-        diffuseColor.a=max(mix(.30,.985,clear)*smoothstep(0.,.10,rbShore+rbDepth*.6),rbFoam*.9);`)
+        diffuseColor.a=max(mix(.30,.985,clear)*(1.-.62*rbSteep),rbFoam*.9)*rbEdge;`)
       .replace('#include <normal_fragment_maps>',`
         {vec3 up=normalize((viewMatrix*vec4(rbTilt.x,1.,rbTilt.y,0.)).xyz);normal=normalize(mix(normal,up,.94));}`)
       .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(.075+.05*rbSwell,.75,rbFoam);')

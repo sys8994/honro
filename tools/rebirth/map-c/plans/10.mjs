@@ -184,6 +184,8 @@ function outskirts(land){
   land.pond({id:'south-seep',level:SEEP.level,at:SEEP.at,reach:9});land.pond({id:'low-tarn',level:TARN.level,at:TARN.at,reach:12});land.pond({id:'shoulder-spring',level:SPRING.level,at:SPRING.at,reach:4});
   FIELDS.forEach((f,i)=>{const c=f.poly.reduce(([a,b],p)=>[a+p[0]/f.poly.length,b+p[1]/f.poly.length],[0,0]);land.pond({id:'field-'+i,level:f.level,at:c,reach:16});});
   land.set((x,y,z)=>lerp(z,land.at(x,y,was),yardHold(x,y)));
+  // The shelf under the cairn beside it may not lift one side of the round of stone.
+  land.set((x,y,z)=>lerp(13.9,z,smooth(Math.hypot(x-79.8,y-33),1.6,2.3)));
   land.settle();
   return {bare,field,stream,off};
 }

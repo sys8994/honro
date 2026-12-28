@@ -20,7 +20,7 @@ export function createPans(ctx,{pans,edgeOf}){
     // The water, to the lip and under the foot of the next higher.
     const id=new Int32Array(nx*ny).fill(-1),vertex=q=>{if(id[q]>=0)return id[q];let x=x0+(q%nx)*cell,y=y0+((q/nx)|0)*cell;const e=d[q];
       if(e>-.05){const [a,b]=slope(d,x,y);x-=a*(e+.05);y-=b*(e+.05);}
-      id[q]=sheet.p.length/3;sheet.p.push(x,level+.014,y);sheet.d.push(Math.min(-Math.min(-.02,e),Math.max(.02,over[q]+.15),ground(x,y)>level-.01?0:9));return id[q];};
+      id[q]=sheet.p.length/3;sheet.p.push(x,level+.014,y);sheet.d.push(Math.min(-Math.min(-.02,e),Math.max(.02,over[q]+.15)));return id[q];};
     if(!row.dry)for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const q=j*nx+i;for(const t of (i+j)&1?[[q,q+nx,q+1],[q+1,q+nx,q+nx+1]]:[[q,q+nx,q+nx+1],[q,q+nx+1,q+1]])
       if(t.some(v=>d[v]<-.05)&&t.every(v=>d[v]<cell*1.45)&&t.some(v=>over[v]>-.1))sheet.i.push(...t.map(vertex));}
     // Lines through a field where it is nought, a strip laid along each piece. The ends meet: both are worked out from the place alone.

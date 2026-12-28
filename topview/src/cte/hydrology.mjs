@@ -572,6 +572,7 @@ export function resolveHydrology(source,geometry) {
       let dir=flat?(flatEdge===undefined?[0,0]:unit(delta(
         mix(info.edges[flatEdge].a,info.edges[flatEdge].b,.5),center(entry)))):unit(info.gradient);
       if(dot(dir,inlet.normal)>=-EPS){
+      if(source.hydrology.containFlow===true&&!q.first&&!edge.cliff&&!receiving&&info.grade>.35)continue;
         // A split fan can land on a cross-slope/flat ledge. Spread along the
         // reachable first receiving face, never through the higher fan.
         dir=unit(delta(info.mid,center(entry)));

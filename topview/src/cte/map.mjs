@@ -342,7 +342,7 @@ export function cteRevisionPayload(packet) {
   return {...geometry,
     hydrology:{mode:hydrology.mode,autoBasins:hydrology.autoBasins,outlets:hydrology.outlets,reaches:hydrology.reaches,
       ...(hydrology.flowVersion===2?{flowVersion:2}:{}),
-      ...(hydrology.limitFlowHead===true?{limitFlowHead:true}:{})},
+      ...(hydrology.limitFlowHead===true?{limitFlowHead:true}:{}),...(hydrology.containFlow===true?{containFlow:true}:{})},
     waterFields:surfaceFields.water,
     ...(surfaceEffects.waterRibbon?{waterRibbon:surfaceEffects.waterRibbon}:{}),
     waterCurrent:surfaceEffects.waterCurrent.map(n=>Math.round(n*1e6)/1e6)};
@@ -1544,7 +1544,7 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache,adaptiveSta
     ...(Object.keys(terrain.visualMaterials??{}).length?{visualMaterials:{...terrain.visualMaterials}}:{}),
     ...(auto?{hydrology:{mode:'auto',autoBasins:source.hydrology.autoBasins!==false,
       outlets:hydrology.outlets,reaches:hydrology.reaches,
-      ...(source.hydrology.limitFlowHead===true?{limitFlowHead:true}:{}),
+      ...(source.hydrology.limitFlowHead===true?{limitFlowHead:true}:{}),...(source.hydrology.containFlow===true?{containFlow:true}:{}),
       ...(polished?{flowVersion:2,boundary:hydrology.boundary}:{}),
       generated:hydrology.generated,diagnostics:hydrology.diagnostics}}:{}),
     ...(draft?{diagnostics,draftPlacements}:{})};

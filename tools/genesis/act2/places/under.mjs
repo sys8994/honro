@@ -48,7 +48,7 @@ const tent=(open=true)=>()=>{const m=new Model(),q=rng(open?2408:2409),L=2.5,W=1
   for(const s of [-1,1])for(const z of [-L,0,L]){cord(m,q,[V(s*W*.9,.3,z),V(s*(W+.9),.02,z*1.15)],.012,{sides:4});pole(m,q,[V(s*(W+.92),-.1,z*1.15),V(s*(W+.98),.22,z*1.17)],.028,.02,{sides:5});}return {body:m};};
 // 봉분: turf over somebody, a skirt of stones round it.
 const mound=(seed,r=1.7)=>()=>{const m=new Model(),q=rng(seed),k=9;
-  sheet(m,(u,v)=>{const x=(u*2-1)*r*1.04,z=(v*2-1)*r*1.04,d=Math.hypot(x,z)/r;return V(x,.10+(d<1?r*.80*Math.sqrt(1-d*d):-.3)+(d<1?.05*fbm(x*2,z*2,seed,2):0),z);},{nu:k*2,nv:k*2,name:'A2_moss',tint:(u,v)=>{const g=.40+.42*fbm(u*9,v*5,seed,3);return [g*1.12,g*1.02,g*.72];},scale:[2.6,2.6],flip:true});
+  sheet(m,(u,v)=>{const x=(u*2-1)*r*1.04,z=(v*2-1)*r*1.04,d=Math.hypot(x,z)/r;return V(x,.10+(d<1?r*.80*Math.sqrt(1-d*d):-1.2)+(d<1?.05*fbm(x*2,z*2,seed,2):0),z);},{nu:k*2,nv:k*2,name:'A2_moss',tint:(u,v)=>{const g=.40+.42*fbm(u*9,v*5,seed,3);return [g*1.12,g*1.02,g*.72];},scale:[2.6,2.6],flip:true});
   for(let i=0;i<15;i++){const a=i/15*TAU;block(m,q,V(Math.cos(a)*r,.10,Math.sin(a)*r),[.30,.17,.17],{yaw:-a+Math.PI/2+q.in(-.1,.1),bevel:.35,dark:granite*q.in(.6,.85)});}return {body:m};};
 // 석빙고의 홍예: one rib of a granite vault. Voussoirs on two piers, a tie of slab over
 // the crown; a row of them carries a hill.

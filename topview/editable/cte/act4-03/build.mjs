@@ -210,4 +210,6 @@ k.spawn('tide/0',[50,76],{kind:'drowned',level:21,role:'T1'}).spawn('tide/1',[64
 k.spawn('up/0',[53,71],{kind:'seaLamp',level:21,role:'T2'}).spawn('up/1',[50,64.6],{kind:'drowned',level:22,role:'T2'}).spawn('up/2',[27,49],{kind:'human',level:21,role:'T2'});
 k.rest([163.6,70,5.6],{name:'갯길 어귀',size:6,heading:[140,66]});
 k.walk('start','flats','weir','isle','bones','mark','high','exit').walk('start','nook','high').walk('isle','stones','nook').walk('isle','bar').walk('start','trace-hut','bar','trace-skerry').walk('isle','trace-oyster').walk('high','trace-rock').walk('nook','trace-grot','trace-ledge').walk('start','trace-look','trace-glen','high').walk('trace-look','trace-ledge').walk('bones','trace-slab','trace-door','trace-skerry');
+// The corner of the spring's sill: a hand higher, or the pool runs through it and hangs over the drop.
+k.touch((x,y,z)=>Math.abs(x-59.2)<.3&&Math.abs(y-44.8)<.3?Math.max(z,5.05):z);
 await k.build();

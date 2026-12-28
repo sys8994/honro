@@ -117,7 +117,7 @@ k.touch((x,y,z)=>{const u=(x-86)*.94+(y-40.4)*.34,v=-(x-86)*.34+(y-40.4)*.94,e=M
 // The last vault is shut from rock to rock. Behind the door the stair goes on down.
 const DEEP=[56,14.6];
 k.touch((x,y,z)=>{const a=Math.abs(x-56);if(y>17.4&&y<22.8&&a>4.9&&a<10.5)z=Math.max(z,lerp(z,17.6,smooth(a,4.9,5.7)*smooth(y,17.4,18.6)*smooth(y,22.8,21.9)));
-  if(y<4.4&&a<9)return a<1.8&&y>1.2?HALL-3.84:Math.max(z,20);if(y<DEEP[1]&&a<4.6){const s=DEEP[1]-y,step=lerp(HALL,HALL-3.84,clamp(s/7.44))-.5;z=a<3.4?s<.3?z:step:s<8?Math.max(step,lerp(step,Math.max(z,HALL),smooth(a,3.4,4.3))):z;}return z;});
+  if(y<4.4&&a<9)return a<2.6&&y>1.2?HALL-3.84:Math.max(z,20);if(y<DEEP[1]&&a<4.6){const s=DEEP[1]-y,step=lerp(HALL,HALL-3.84,clamp(s/7.44))-.5;z=a<3.4?s<.3?z:step:s<8?Math.max(step,lerp(step,Math.max(z,HALL),smooth(a,3.4,4.3))):z;}return z;});
 // Quarry benches: the face went back a block at a time.
 k.field((z,{nx,ny,X,Y,way})=>{const old=Float64Array.from(z),at=(x,y)=>{const i=clamp(Math.round((x-X(0))/.8),0,nx-1),j=clamp(Math.round((y-Y(0))/.8),0,ny-1);return old[j*nx+i];};
   const face=blockwork(at,{rise:1.5,size:[3.4,2.4],yaw:86,settle:.45,seed:253}),drip=flowstone({line:[[73,38,2],[74,41.4,2.6],[74.6,46,3]],rise:3,lobe:1.3,spread:.6,seed:4}),drip2=flowstone({line:[[110.4,14.6,2],[108.6,17,2.4],[107,19.6,2.6]],rise:2.6,lobe:.9,spread:.5,seed:9}),drip3=flowstone({line:[[107,62,2.2],[104.4,63.4,2.6],[101.6,65,2.4]],rise:3.4,lobe:1.1,spread:.6,seed:12}),drip4=flowstone({line:[[113,42.8,2],[112.4,46.4,2.4],[111,50,2]],rise:3.6,lobe:1.2,spread:.7,seed:15});
@@ -157,7 +157,7 @@ k.prop('moon-tree','act3-maple-red',[63.8,56.6],{pad:false,roof:false});
 for(const [i,[x,z]] of [[43,2],[49,2],[53.6,2],[79.4,2],[91,2]].entries())k.work('quay-'+i,[x,i<3?90.6:88.9],z-1.9,{stone:['act3-revet-low']},{face:[x,60],floor:true,part:'quay'});
 k.work('loft-steps',[55.3,100],SOUTH,{stone:['land-field-steps-low']},{face:[80,100],floor:true,part:'quay'});
 k.work('rib-3',[56,21.3],HALL,{stone:['act3-ice-arch']},{face:[56,60],part:'rib'}).work('end-wall',[56,20.72],HALL,{stone:['act3-end-wall']},{face:[56,60],part:'end'});
-k.work('deep-gate',[56,4.3],HALL-3.84,{stone:['cave-stone-gate-open']},{face:[56,40],part:'deep'});
+k.work('deep-gate',[56,5.3],HALL-3.84,{stone:['cave-stone-gate-open']},{face:[56,40],part:'deep'});
 k.twin('hall-gate',['cave-stone-gate-closed','cave-stone-gate-open'],[56,20.3],{face:[56,40],flag:'open'});
 // The race went out over the brink in a wooden trough. The trough is broken. The water has not noticed.
 for(const [i,[x,y]] of [[35.6,46.4],[39.8,50.6]].entries())k.work('flume-'+i,[x,y],GUT+.3-i*.3,{part:['act3-flume'+(i?'-broken':'')]},{face:[x-7,y+7.1],part:'flume'});

@@ -104,6 +104,8 @@ k.touch((x,y,z,{way})=>{for(const f of white)z=f(x,y,z,{way});return z;});
 k.touch((x,y,z,{way})=>{const w=(1-smooth(Math.abs(y-38.9),.7,1.7))*(1-smooth(Math.abs(x-16.8),2,3.2))*smooth(way,-.2,.6);return w&&z>9.1?lerp(z,9.1,w):z;});
 // The south-west corner behind the sunk house is rock down to the floor.
 k.touch((x,y,z)=>{const w=smooth(y,89.6,92)*(1-smooth(x+(fbm(y*.3,2,2,8)-.5)*2.4,9.4,12));return w?lerp(z,Math.max(z,3.4+(fbm(x*.5,y*.35,2,21)-.5)*3),w):z;});
+// The shore runs out under the black water over a few steps.
+k.ease((x,y,z,{way})=>x>34&&x<66&&y>87.4&&y<98&&z<-2.2?smooth(way,.1,1):0,6);
 // The cradles go on down the slip as two ruts, and do not stop at the water.
 k.touch((x,y,z)=>{let d=9;for(const a of [47.2,51.4])d=Math.min(d,Math.abs(x-a)-.8);return z-.75*(1-smooth(d,-.2,.7))*smooth(y,77.4,78.6);});
 // Beyond the black water and beyond the east ledge the mountain closes.
@@ -171,7 +173,7 @@ k.prop('strip-jars-w','act2-jars',[32.6,54.2],{yaw:12}).prop('strip-jars-e','act
 k.prop('cell-buddhas','act2-small-buddhas',[11.4,46.6],{yaw:0}).prop('cell-rough','act2-small-buddhas-rough',[8.6,49],{yaw:70}).prop('cell-candle','cave-candle',[12.8,48.4],{pad:false}).prop('cell-candle-b','cave-candle',[10,50.6],{pad:false}).prop('cell-tools','act2-tools',[9,51.8],{yaw:-20}).prop('cell-gift','act2-offerings',[11.6,49.6],{yaw:180,pad:false});
 for(const [i,[x,y]] of [[90.6,19.4],[92.4,18.8],[94.2,18.6],[96,19],[91.4,17.6],[94.6,20.8],[96.4,21.2],[97.2,23]].entries())k.prop('bed-fungi-'+i,'cave-fungi',[x,y],{yaw:i*70,scale:[1.4,1.25,1.1][i%3]});
 k.prop('bed-lamp-b','cave-oil-lamp',[92.6,20.4],{pad:false}).prop('bed-jar','cave-jar',[95.6,24.2]).prop('bed-trough','land-trough',[92.4,25],{yaw:30}).prop('bed-lamp','act2-lantern-post',[89.4,24.4],{yaw:40,pad:.7});
-const pan=(x,y)=>rimstone(fall,{rise:.98,wander:1.5,reach:.2,lip:.13,face:.28,seed:141})(x,y,fall(x,y));
+const pan=(x,y)=>rimstone(fall,{rise:.98,wander:1.5,reach:.2,lip:.13,face:.6,seed:141})(x,y,fall(x,y));
 // Down the pans the lamps that did not go out were left where they came to rest.
 for(const [i,[x,y]] of [[82.6,51.4],[85.6,55.2],[88.6,52.2],[91.4,55.4]].entries())k.prop('pan-sent-'+i,'act2-sent-lamp',[x,y],{yaw:i*1.7,scale:1.5,pad:false,airborne:true,z:+(pan(x,y)+.03).toFixed(2)});
 // Along the brow over the kiln, from the rock to where it has come down beside the way.

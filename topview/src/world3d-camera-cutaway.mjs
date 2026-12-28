@@ -125,7 +125,7 @@ export function createCameraCutaway({clean=false,land=null}={}){
     if(stand.value<.5)return false;
     if(role==='earth')return free(x,y,z);
     // What stands on earth that opens goes with it.
-    return land&&land.height(x,z)>sight.x+.6?free(x,y,z):y>sight.x+hanging;
+    return land&&land.height(x,z)>sight.x+.6?free(x,land.height(x,z),z):y>sight.x+hanging;
   }
 
   // `role` is a collision face or 'rock', 'earth', 'prop'; `back` a surface seen from behind.
@@ -184,7 +184,7 @@ export function createCameraCutaway({clean=false,land=null}={}){
           vec4 seen=cutClip*vec4(vCutWorld,1.0);
           float open=(1.0-smoothstep(cutSight.z*.965,cutSight.z,cutReach(vCutWorld,seen.xy/seen.w,seen.w)))*
             (1.0-smoothstep(cutSight.y-.6,cutSight.y-.1,seen.w));
-          ${role==='prop'?`if(open>0.0)open*=cutTop(vCutWorld.xz)>cutSight.x+.6?cutFree(vCutWorld):step(cutSight.x+${hanging.toFixed(2)},vCutWorld.y);`:
+          ${role==='prop'?`if(open>0.0)open*=cutTop(vCutWorld.xz)>cutSight.x+.6?cutFree(vec3(vCutWorld.x,cutTop(vCutWorld.xz),vCutWorld.z)):step(cutSight.x+${hanging.toFixed(2)},vCutWorld.y);`:
             `open*=smoothstep(cutSight.x+.12,cutSight.x+.4,vCutWorld.y);`}
           ${role==='earth'?'if(open>0.0)open*=cutFree(vCutWorld);':''}${role==='rock'?'':'open*=cutStand;'}
           if(open*1.01>cutGrain+.001)discard;
@@ -246,7 +246,7 @@ function createSolid(uniforms,sight,used){
   mesh.userData.follow=(look,reach)=>{
     // Over the shoulder the eye may stand in the bank behind an actor. This lies under the land, so only an opening shows it.
     const {cutFrom:{value:from},cutShape:{value:shape},cutRear:{value:rear}}=uniforms,shoulder=sight.w<=0&&shape.w>0&&!rear.w;
-    mesh.visible=shoulder||sight.w>0&&from.y-used.height(from.x,from.z)<near[1];
+    mesh.visible=shoulder||sight.w>0&&[[0,0],[2,0],[-2,0],[0,2],[0,-2]].some(([x,z])=>from.y-used.height(from.x+x,from.z+z)<near[1]);
     if(mesh.visible){mesh.position.set(look.x,(shoulder?shape.z:sight.x)-.02,look.z);mesh.scale.setScalar(reach);mesh.updateMatrixWorld();}
   };
   return mesh;

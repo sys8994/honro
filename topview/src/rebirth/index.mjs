@@ -135,8 +135,8 @@ export async function openRebirth(packet){
         return passes;
       },
       *finish(finish){const shaped=yield* ground.shape(finish.ground);yield* ground.paint(finish);return {...finish,ground:shaped};},
-      material:key=>stone&&key==='bodyRock'?stone.body:stone&&(key==='cliff'||key==='cteSteep'||traits.underground&&traits.floor!=='ground'&&key==='cteGround')?stone.shared:
-        traits?.underground&&key==='water'?caveWater(traits.water||undefined):key==='cteGround'?ground.material('ground'):key==='bodyRock'||key==='cliff'||(!opening&&key==='cteSteep')?ground.material('rock'):key==='water'?waterMaterial(opening?PASS.falls:null,land?.plunges,{...(land?.water??traits?.water),glass:pass?.glass}):null,
+      material:key=>stone&&key==='bodyRock'?stone.body:stone&&(key==='cliff'||traits.underground&&key==='cteSteep'||traits.underground&&traits.floor!=='ground'&&key==='cteGround')?stone.shared:
+        traits?.underground&&key==='water'?caveWater(traits.water||undefined):key==='cteGround'?ground.material('ground'):key==='bodyRock'||key==='cliff'||(!opening&&key==='cteSteep')?ground.material('rock'):key==='water'?waterMaterial(opening?PASS.falls:null,land?.plunges??traits?.water?.plunges,{...(land?.water??traits?.water),glass:pass?.glass}):null,
       current:geometry=>runRiver(geometry,land?.rivers),
       falls:list=>list?.filter(f=>!gone.has(f.id)&&!falls?.owns(f)),
       rock:opening&&(positions=>sculptRock(positions,(x,z)=>beyond(x,z)?.5:.06,(x,z)=>beyond(x,z)?1.6:.42)),

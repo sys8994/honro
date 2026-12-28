@@ -34,7 +34,7 @@ function createHand(ctx,[x,y,z]){
 }
 export default {
   profile:'act3-09',land:()=>import('./lands/09.mjs').then(m=>m.default),palette:[{...goldCrack}],
-  traits:{rock:{from:'granite',moss:.25},ring:true,woods:true,cover:true,leaves:false,sun:true,lamp:{power:1.7,reach:1.5},water:{open:.5}},
+  traits:{rock:{from:'granite',moss:.25},ring:true,woods:true,cover:true,leaves:false,sun:true,lamp:{power:1.7,reach:1.5},water:{open:.5,plunges:[-8,-4,0,4,8].map(x=>[66+x,50.2,.5,1.5])}},
   dress(ctx){
     createFalls(ctx,[-8,-4,0,4,8].map(x=>({x:66+x,half:1.36,from:39.4,y:[45.6,50.4],z:[8.42,2.95]})));
     const p=ctx.placement?.('stake-mark')??{x:95.6,y:41.2,z:12.6};hand=createHand(ctx,[p.x,p.y+.26,(p.z??12.6)+1.27]);

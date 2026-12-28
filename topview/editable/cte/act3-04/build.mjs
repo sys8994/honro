@@ -102,6 +102,7 @@ k.bridge('yard-slab',[58.2,77.2,FRONT],[59.4,72.8,FRONT],{style:'cave-slab',widt
 // The square pond, set square to the hall that looks on it and to nothing else.
 const PY=18,[pa,pb]=out(PY),PC=[35,70],pool=(x,y)=>{const dx=x-PC[0],dy=y-PC[1];return [dx*pb-dy*pa,dx*pa+dy*pb];},pondAt=(u,v)=>[PC[0]+u*pb+v*pa,PC[1]-u*pa+v*pb],PW=5.7,PH=3.7,TOP=POND-.7;
 k.pond('mirror',{shape:[{line:[[...pondAt(-2.6,0),2.6],[...pondAt(2.6,0),2.6]]}],level:TOP,depth:.9,shore:.5,flow:[0,0]});
+k.pond('stream-end',{shape:[{line:[[42.6,64.4,1.2],[42.1,66.6,1.1]]}],level:4,depth:.4,shore:.6,flow:[-.03,.1]});
 // What the old conduit still gives back: a hand of water under the arch.
 k.pond('seep',{shape:[{line:[[27.4,24,1.5],[31,23.2,1.9],[34.4,24.2,1.3]]}],level:2.36,depth:.4,shore:1,flow:[0,-.02]});
 // The head of the stream is held behind the garden wall, not by a bar across the plum garden: only the path to the small door runs out of it.

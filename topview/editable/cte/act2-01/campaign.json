@@ -17,7 +17,7 @@
   "knot-ford": {
    "xy": [50.8, 60.6],
    "surfaceId": "ground",
-   "heightRange": [5.38, 6.18]
+   "heightRange": [5.35, 6.15]
   },
   "knot-falls": {
    "xy": [66.8, 39.4],
@@ -392,7 +392,7 @@
    "site": {
     "xy": [48, 61.2],
     "surfaceId": "ground",
-    "heightRange": [5.28, 6.08]
+    "heightRange": [5.29, 6.09]
    }
   },
   "cut-falls/0": {

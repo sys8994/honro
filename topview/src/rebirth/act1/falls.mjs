@@ -99,7 +99,7 @@ export function createFalls(rows,look){
         float relief=(strand-.5)*1.2+(thread-.5)*.8+(lump-.5)*.6;
         diffuseColor.rgb=mix(vec3(.050,.082,.084),vec3(.76,.81,.80)*mix(.70,1.12,thread),white*mix(.60,1.,front));
         diffuseColor.a=torn*mix(mix(.40,.72,white),white*mix(.92,.40,veil),front)*smoothstep(0.,mix(.12,.8,front),s);
-        diffuseColor.a*=smoothstep(-.02,.10,off);`)
+        diffuseColor.a*=smoothstep(-.02,.10,off)*(1.-smoothstep(-.75,-.25,s-vBody.x+(strand-.5)*.5));`)
       .replace('#include <normal_fragment_maps>','normal=normalize((viewMatrix*vec4(normalize(vOut+vec3(0.,.42,0.)+vec3(-vOut.z,0.,vOut.x)*relief*1.3),0.)).xyz);')
       .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(.38,.85,white);')
       .replace('#include <aomap_fragment>','reflectedLight.indirectSpecular*=.35;reflectedLight.indirectDiffuse*=mix(.70,1.05,white);');
