@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {FramePacer} from '../src/frame-pacing.mjs';
 import {graphics,setGraphics,detailLevel} from '../src/graphics-settings.mjs';
 import {filterEnvironmentShadow} from '../src/rebirth/shadow-filter.mjs';
+import {updateGroundFilter} from '../src/rebirth/ground.mjs';
 import {foliageMaterial,needleMargin,primeNeedles,wind} from '../src/rebirth/foliage.mjs';
 import {THREE} from '../characters/world-api.mjs';
 
@@ -29,6 +30,29 @@ test('existing clocks see independent controls, only this browser stores them',a
     setGraphics('quality','medium');setGraphics('quality','invalid');
     assert.equal(detailLevel.value,1);
   }finally{delete globalThis.localStorage;delete globalThis.matchMedia;setGraphics('quality','high');setGraphics('idle','1');}
+});
+
+test('ground filtering changes in place, once per switch and only on opaque layers',()=>{
+  const texture=()=>({value:{anisotropy:8,version:1}});
+  const layers={rbLayers:texture(),rbNormals:texture(),rbMask:texture()};
+  const calls=[];
+  const gl={TEXTURE_2D_ARRAY:35866,getExtension:()=>({TEXTURE_MAX_ANISOTROPY_EXT:34046}),
+    texParameterf:(target,key,n)=>calls.push(n)};
+  const renderer={getContext:()=>gl,properties:{get:t=>({__webglTexture:t})},
+    state:{bindTexture:(target,t)=>assert.ok(t===layers.rbLayers.value||t===layers.rbNormals.value)},
+    capabilities:{getMaxAnisotropy:()=>4}};
+  try{
+    for(const quality of ['high','medium','low','low','high']){
+      setGraphics('quality',quality);updateGroundFilter(renderer,layers);
+      assert.equal(layers.rbMask.value.anisotropy,8);
+      assert.equal(layers.rbLayers.value.version,1);
+    }
+    assert.deepEqual(calls,[4,4,1,1,4,4]);
+    assert.equal(layers.rbNormals.value.anisotropy,8);
+    gl.getExtension=()=>null;
+    setGraphics('quality','low');updateGroundFilter(renderer,layers);
+    assert.equal(calls.length,6);
+  }finally{setGraphics('quality','high');}
 });
 
 test('the shared filter retains the actual high PCF kernel and live cave beam',async()=>{

@@ -10,7 +10,7 @@ import {holdScene,openScene} from './act1/scenes.mjs';
 import {loadKit,openKit} from './act1/kit.mjs';
 import {createFacing} from './act1/facing.mjs';
 import {createFields} from './act1/crops.mjs';
-import {createGround,loadGroundArt,sculptRock} from './ground.mjs';
+import {createGround,loadGroundArt,sculptRock,updateGroundFilter} from './ground.mjs';
 import {createCover,far,loadModels} from './cover.mjs';
 import {wind} from './foliage.mjs';
 import {createArtSet} from './props.mjs';
@@ -245,6 +245,7 @@ export async function openRebirth(packet){
           return look.key(arrival).toArray();
         },
         render(draw,camera,{sun,time=0,clock=time,spirit=false,above=null,lamps:burning=[]}){
+          updateGroundFilter(renderer,ground.uniforms);
           setFrost(traits?.frost);setShore(pass?.ctx?.shore);wind.rbWind.value.z=humanClock.hmTime.value=time;if(own)wind.rbWind.value.w=rebirth.breeze*(pass?.stir?.()??1);tavern?.update(time,camera.position);
           cover?.update(camera);forest?.update?.(camera);air.update(camera);hero?.update(clock,camera,above);pass?.view?.(clock,camera,above);vista?.update(clock,camera,pass?.air());
           environment.blend(Math.max(0,night));
