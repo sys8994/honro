@@ -13,11 +13,11 @@ import {restCameraPose,authoredRestFov,restMarkerHeight,restViewAudit,visibleWat
 import {tavernV4Beats} from './tavern-v4-route.mjs';
 import {createFirstSight,openingView} from './rebirth/m1/first-sight.mjs';
 import {createOpening} from './rebirth/m1/opening.mjs';
-import {createWalk,trailWidth,walkLine} from './rebirth/m1/walk.mjs';
+import {createWalk,passBegins,themeLeft,walkLine} from './rebirth/m1/walk.mjs';
 import {createWalkCamera} from './rebirth/m1/walk-camera.mjs';
-import {bindWalk} from './rebirth/m1/walk-input.mjs';
-import {gazeAlong,innDrift} from './rebirth/m1/inn-life.mjs';
-import {createInnEvenings} from './rebirth/m1/inn-evenings.mjs';
+import {innDrift} from './rebirth/m1/inn-life.mjs';
+import {createInnEvening} from './rebirth/m1/inn-evening.mjs';
+import {createInnkeeper,createPot} from './rebirth/m1/innkeeper.mjs';
 import {createHomeward,firstEvening,holdScore} from './rebirth/m1/road-home.mjs';
 import {bindHoldAction} from './hold-action.mjs';
 import {createSeoloRestBow} from './seolo-rest-bow.mjs';
@@ -170,7 +170,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
   const inn=tavern&&mapView.rebirth?.tavern,camp=mapView.rebirth?.camp;
   if(layout.tavernMeal&&!inn?.has('soban'))addTavernMeal(world,own,layout.tavernMeal);
   const fire=!layout.campfire||layout.rest.objects.campfire?null:
-    camp?.hearth(world,own,layout.campfire,tavern?.83:1)??campfire(world,own,layout.campfire,tavern?.83:1);
+    camp?.hearth(world,own,layout.campfire,tavern?.83:1,{pot:!!inn})??campfire(world,own,layout.campfire,tavern?.83:1);
   if(layout.logSeats.size){
     const parts=camp?.log()??await loadAct1Prop('cut-log');
     if(!isCurrent()||mapView.released){
@@ -207,11 +207,12 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
     markers.set(role,marker);
   }
   const host=layout.innkeeper&&actors.createEntry({id:'rest-innkeeper'},'jumo');
-  if(host){
-    const foot=layout.innkeeper,[x,y]=layout.rest.center;
-    host.root.position.set(foot.x,foot.z,foot.y);
-    const guest=layout.tavernSeat??layout.actors.get('archer')??{x,y};
-    host.root.rotation.y=Math.atan2(guest.x-foot.x,guest.y-foot.y);
+  // 주모 cooks at the fire: that is her place in the yard.
+  const keeper=inn&&host&&layout.campfire?createInnkeeper({actors,host,fire:layout.campfire,own}):null;
+  const pot=keeper?createPot(world,own,layout.campfire,mapView.rebirth.look):null;
+  if(keeper){
+    const {x,z:y}=host.root.position;
+    layout.innkeeper={...layout.innkeeper,x,y};
   }
   const camera=new THREE.PerspectiveCamera(40,1,.08,200);
   const viewTarget=new THREE.Vector3(),wantedTarget=new THREE.Vector3(),restEye=new THREE.Vector3();
@@ -233,17 +234,15 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
   const pacer=new FramePacer();
   let revealTime=0,revealFrame=false,frameTime=0,submitTime=0;
   let speaker,spokenAt=0,entryShaders,guestAttention=0;
-  let hostGesture=0,guestGesture=0,hostPoint=0;
+  let guestGesture=0;
   // First sight of a new journey: a crane down the valley to this inn.
   let opening=null,openingInput=null,settled=0;
   const passHeading=layout.rest.start?Math.atan2(layout.rest.start[0]-layout.rest.center[0],layout.rest.start[1]-layout.rest.center[1]):null;
-  const hostGaze=new THREE.Vector3(),mountainAt=new THREE.Vector3();
-  let trail=null;
+  const guestAt=new THREE.Vector3();
   const groundHeight=(x,y)=>Math.max(layout.floor(x,y)?.z??-Infinity,mapView.rebirth?.ground.height(x,y)??-Infinity);
-  // The road, its lamps and the man who lights them, seen and heard from here.
-  const evenings=inn&&host?await createInnEvenings({app,view,mapView,layout,actors,reduced,ground:groundHeight,
-    first:!!size||view.hasAttribute('data-entry-reveal')}):null;
-  if(evenings)own(evenings);
+  // The road up, its lamps and the bell on it, seen and heard from here.
+  const evening=inn&&host?await createInnEvening({app,view,mapView,layout,ground:groundHeight}):null;
+  if(evening)own(evening);
   // The pass seen from here. On the first evening 설오 looks back at it for a
   // while, and only then comes to the fire.
   const homeward=layout.arrival&&mapView.rebirth?own(createHomeward({app,mapView,arrival:layout.arrival,score})):null;
@@ -279,12 +278,12 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
       }
     }
     departure.cancelHold();departure.skip.remove();departure.caption.remove();departure.status.remove();
-    departure.hands.dispose();departure.hint.remove();
+    
     mapView.canvas.style.removeProperty('opacity');view.style.removeProperty('background');
     delete view.dataset.departing;
     if(!departure.committed){
       app.tavernOpeningMusic=false;
-      if(!evenings)app.audio?.music?.sceneVolume(1);
+      app.audio?.music?.sceneVolume(1);
       if(app.screen==='rest')app.updateAudio();
     }
     departure=null;
@@ -338,7 +337,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
           return THREE.MathUtils.clamp(Math.atan2(Math.sin(yaw),Math.cos(yaw)),-1.24,1.24);
         };
         actor={entry,site,face,seated,preparing,pelvis:entry.rig.getObjectByName('pelvis'),
-          road:bearing(layout.departure,-1.03),host:bearing(layout.innkeeper,-.4),lamp:bearing(tavern?.targets?.lantern,.64),
+          road:bearing(layout.departure,-1.03),host:bearing(layout.innkeeper,-.4),
           knot:seat?bearing(tavern?.targets?.knot,0):0,locomotion:actors.locomotion(site.kind),head:entry.rig.getObjectByName('head'),
           feet:['foot_l','foot_r'].map(name=>entry.rig.getObjectByName(name)).filter(Boolean),response:-Infinity};
         restLight(actor,world,own,idleScene);
@@ -478,7 +477,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
     }
     const head=heads.get(entry);
     // Close on the two of them, the picture itself says who is talking.
-    speakerMark.hidden=!head||mode!=='rest'||hiddenByMenu||!!evenings?.leaning&&!departure;
+    speakerMark.hidden=!head||mode!=='rest'||hiddenByMenu||!!evening?.leaning&&!departure;
     if(speakerMark.hidden)return;
     head.getWorldPosition(markerHead);
     anchor(speakerMark,markerHead.x,markerHead.y+.20,markerHead.z);
@@ -516,7 +515,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
     departure.arrived=true;
     departure.skip.hidden=true;
     departure.cancelHold();
-    departure.caption.hidden=departure.hint.hidden=true;
+    departure.caption.hidden=true;
     if(tavern){
       if(skipped)updateTavernAudio(app,{stage,battle:true,skipped:true});
       enterBattleMusic();
@@ -566,10 +565,8 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
     flights.set(key,made.path);
     return made;
   }
-  // The first picture is the man at his lamp; the cut finds the crane moving.
-  const underway=1.5;
   function startOpening(){
-    opening=flight(width/height,opening?.time??(evenings?.kindling?underway:0));
+    opening=flight(width/height,opening?.time??0);
     if(openingInput)return;
     openingInput=new AbortController();
     const wave=event=>{
@@ -579,7 +576,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
         if(event.repeat||!['Space','Enter','Escape'].includes(event.code))return;
       }
       if(!revealFrame||revealTime<=.3)return;
-      if(evenings?.kindling)evenings.hurry();else opening?.skip();
+      opening?.skip();
     };
     for(const type of ['pointerdown','keydown'])window.addEventListener(type,wave,{capture:true,signal:openingInput.signal});
   }
@@ -612,20 +609,17 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
     const hostResized=fullWidth!==width||fullHeight!==height||lastDpr!==dpr;
     const revealing=!warming&&view.hasAttribute('data-entry-reveal');
     const silent=mode!=='rest'||app.modal.classList.contains('open');
-    if(!warming&&evenings&&!evenings.tale)evenings.begin(revealing);
-    // Where no score plays, a menu lowers the evening instead of stopping it.
-    const lowered=silent&&!departure&&!warming&&evenings?.unscored&&app.screen==='rest';
-    if(!warming&&silent&&tavern&&!lowered)hushTavern();
-    if(!force&&!hostResized&&app.screen==='journey'&&!warming&&!departure){evenings?.leave();homeward?.settle();return;}
+    if(!warming&&evening&&!evening.tale)evening.begin();
+    if(!warming&&silent&&tavern)hushTavern();
+    if(!force&&!hostResized&&app.screen==='journey'&&!warming&&!departure){evening?.leave();homeward?.settle();return;}
     const quietRest=mode==='rest'&&!departure&&!revealing&&!app.dialogue&&!app.sceneEntry&&
-      !evenings?.waiting&&!evenings?.kindling&&!evenings?.leaning&&!homeward?.waiting&&homeward?.turned==null&&!idleScene.actor;
+      !evening?.leaning&&!homeward?.waiting&&homeward?.turned==null&&!idleScene.actor;
     const submit=pacer.due(now,quietRest,departure?0:mapView.rebirth?60:30,
       warming||force||hostResized||!last||!frames||still||!!app.sceneEntry);
-    if(!force&&!hostResized&&!departure&&(!submit||!revealing&&!app.dialogue&&reduced.matches&&!evenings?.waiting)){
+    if(!force&&!hostResized&&!departure&&(!submit||!revealing&&!app.dialogue&&reduced.matches)){
       // Nothing moves for those who asked for that; the bell is still heard.
-      if(evenings&&!warming&&!silent&&last&&now-last>=100){
-        const quietly=Math.min((now-last)/1000,.2);
-        evenings.step(quietly,camera);evenings.sound(camera);evenings.music(quietly);last=now;
+      if(evening&&!warming&&!silent&&last&&now-last>=100){
+        evening.step(Math.min((now-last)/1000,.2),camera);evening.sound(camera);last=now;
       }
       return;
     }
@@ -668,8 +662,8 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
       }
     }
     // The first frame can take a while to compile; the move waits for it.
-    const turn=revealing?(opening||evenings?.kindling)&&!revealFrame?0:Math.min(elapsed,.10):departure?stepClock:presented;
-    const evening=evenings&&!warming?evenings.step(turn,camera,{asleep:silent&&!app.dialogue,calm:departure?.sight.now.calm,gust:departure?.beats?.gust}):null;
+    const turn=revealing?opening&&!revealFrame?0:Math.min(elapsed,.10):departure?stepClock:presented;
+    const air=evening&&!warming?evening.step(turn,camera,{asleep:silent&&!app.dialogue,calm:departure?.sight.now.calm,gust:departure?.beats?.gust}):null;
     if(homeward&&!warming){
       if(still)homeward.settle();
       homeward.step(turn,camera,time,{asleep:!frames||silent&&!app.dialogue});
@@ -677,8 +671,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
     }
     if(revealing){
       revealTime+=turn;
-      if(evenings?.kindling)evenings.lens(camera,{dt:turn,time,aspect:w/h,clear:freeAir});
-      else if(opening){
+      if(opening){
         const shot=opening.step(turn);
         camera.position.copy(shot.eye);camera.fov=shot.fov;camera.zoom=1;
         camera.lookAt(shot.target);camera.updateProjectionMatrix();camera.updateMatrixWorld();
@@ -688,15 +681,15 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
         camera.updateProjectionMatrix();
         targetRevision++;
       }
-    }else if(!departure&&mode==='rest'&&evenings&&!warming){
+    }else if(!departure&&mode==='rest'&&evening&&!warming){
       settled+=Math.min(elapsed,.1);
       camera.fov=basePose(w/h,zoom).fov;
       if(reduced.matches)camera.position.copy(restEye);
       else innDrift(time,THREE.MathUtils.smoothstep(settled,0,4),restEye,viewTarget,camera.position);
       camera.lookAt(viewTarget);camera.updateProjectionMatrix();camera.updateMatrixWorld();
       // It leans in for the talk and home again after; the labels wait until it is.
-      evenings.lens(camera,{dialogue:app.dialogue,dt:Math.min(elapsed,.05),time,aspect:w/h,clear:freeAir,still:reduced.matches});
-      const leaning=app.dialogue?'talk':evenings.leaning?'home':undefined;
+      evening.lens(camera,{dialogue:app.dialogue,dt:Math.min(elapsed,.05),time,aspect:w/h,clear:freeAir,still:reduced.matches});
+      const leaning=app.dialogue?'talk':evening.leaning?'home':undefined;
       if(leaning!==view.dataset.leaning)if(leaning)view.dataset.leaning=leaning;else delete view.dataset.leaning;
     }
     const wasAtArrival=departure?.shown;
@@ -718,15 +711,13 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
     const quiet=reduced.matches,listen=!!line,hostSpeaking=line?.[0]==='주모',guestSpeaking=line?.[0]==='설오';
     const gestureAge=t-spokenAt;
     const {smoothstep}=THREE.MathUtils;
-    const mountain=quiet||!evening?{host:0,guest:0,point:0,sink:0}:evenings.looks(dialogue,gestureAge);
     const phrase=(rise,fall,end)=>quiet?0:smoothstep(gestureAge,.08,rise)*(1-smoothstep(gestureAge,fall,end));
     const gestureEase=quiet?1:1-Math.exp(-presented*7);
-    guestAttention=THREE.MathUtils.lerp(guestAttention,listen?1:mountain.guest,gestureEase);
+    guestAttention=THREE.MathUtils.lerp(guestAttention,listen?1:0,gestureEase);
     if(dialogueLines!==dialogue?.lines){
       dialogueLines=dialogue?.lines;
       participants=dialogueLines?[...new Set(dialogueLines.map(row=>people.get(row[0])).filter(Boolean))]:[];
     }
-    if(tavern)idleScene.afterTalk=!!app.profile.seen['rest-interlude-v1-1'];
     const turned=warming?null:homeward?.turned??null;
     if(!departure)advanceRest(idleScene,active,presented,!!dialogue||silent||revealing||warming||turned!==null,quiet,watchPath);
     const speaking=people.get(line?.[0]);
@@ -772,11 +763,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
       }
       const partner=attentionFor(entry);
       if(partner)(actor.gaze??=new THREE.Vector3()).copy(partner);
-      if((partner||!listen)&&mountain.guest>0&&entry.kind==='seolo'&&passHeading!==null){
-        gazeAlong(entry.root,heads.get(entry),passHeading,mountainAt);
-        if(partner)actor.gaze.lerp(mountainAt,mountain.guest);
-        else (actor.gaze??=new THREE.Vector3()).copy(mountainAt);
-      }else if(listen&&!partner)actor.gaze=null;
+      else if(listen)actor.gaze=null;
       const attention=guestAttention>.001?actor.gaze:null;
       restGesture(actor,idleScene,subject,layers,attention,guestAttention,beat,quiet,walkSupport);
       if(turned!==null&&entry.kind==='seolo'&&site.seatRole==='log')
@@ -788,7 +775,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
         const turn=local?THREE.MathUtils.clamp(Math.atan2(local.x,local.z),-1.45,1.45)*guestAttention:0;
         const nod=hostSpeaking?phrase(.61,.65,1.13):0;
         pose.torso[0]=pose.torso[0]*(1-guestAttention)+.088*guestGesture;
-        pose.torso[1]+=turn*.32;pose.torso[2]-=.052*guestGesture;
+        pose.torso[1]+=turn*.30;pose.torso[2]-=.03*guestGesture;
         pose.neck=[.046*nod,turn*.15,0];
         pose.head[0]+=.12*nod;
         gesture.name='resolve';gesture.weight=THREE.MathUtils.lerp(gesture.weight,guestGesture*.78,guestAttention);
@@ -812,49 +799,31 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
       actors.setFeedback(entry,hover?'hover':null);
       if(controls)anchorPerson(actor);
     }
-    if(host){
-      const guest=active.get('archer');
-      const goodbye=departure&&!quiet?smoothstep(departure.elapsed,1.35,2.05)*(1-smoothstep(departure.elapsed,3.1,4.05)):0;
-      const talking=hostSpeaking?phrase(.43,1.17,2.2):0;
-      hostGesture=THREE.MathUtils.lerp(hostGesture,Math.max(talking,goodbye),gestureEase);
-      const sway=quiet?0:Math.sin(t*1.41),breath=quiet?0:Math.sin(t*1.73+.4);
-      const listening=guestSpeaking?phrase(.62,.69,1.31):0;
-      const glance=listen||departure?0:smoothstep(Math.sin(t*.67),.52,1);
-      const focus=departure?1-smoothstep(departure.walk.distance,9,14):1;
-      const attention=focus>0&&guest?.head?.getWorldPosition(hostGaze);
-      if(attention){
-        attention.y+=.063+.045*glance-.082*talking-.056*listening;
-        attention.x+=.12*glance;
-        if(mountain.host>0&&!departure&&passHeading!==null)
-          attention.lerp(gazeAlong(host.root,heads.get(host),passHeading,mountainAt),mountain.host);
-      }
-      hostPoint=THREE.MathUtils.lerp(hostPoint,mountain.point,gestureEase);
-      actors.setPose(host,{clip:'Idle',phase:(t/host.model.clips.get('Idle').duration+.42)%1,active:true},time,{
-        gestures:[{name:'point',weight:hostPoint*.9},{name:'beckon',weight:hostGesture*(1-hostPoint)*(1-mountain.sink)*.78,additive:{
-        lookAt:attention,focus,standingLean:.025+.065*talking+.038*listening,eyeHeight:.10,
-        torso:[-.11+breath*.025+talking*.055+listening*.075,-glance*.048,sway*.036+listening*.055],
-        head:[.025*breath+.17*mountain.sink,0,-sway*.038],
-        leftElbow:[-.09*glance,0,0],
-      }}]});
-    }
+    if(keeper){
+      // On the way out 설오 is watched from the pot, and wished a safe road.
+      const leaving=departure?{look:1,pass:0,point:0,rest:smoothstep(departure.elapsed,.2,1),bow:smoothstep(departure.elapsed,.5,1)*(1-smoothstep(departure.elapsed,1.5,2.3))}:null;
+      const farewell=departure&&departure.line?.who==='주모'?departure.line:null;
+      keeper.update({dt:presented,time,quiet,act:leaving??evening.host(quiet?null:dialogue,gestureAge,t),road:passHeading,
+        guest:active.get('archer')?.head?.getWorldPosition(guestAt),line:farewell?.text??(hostSpeaking?line[1]:null),spokenAt:farewell?departure.lineAt:spokenAt+time-t});
+      pot.update(t);
+    }else if(host)actors.setPose(host,{clip:'Idle',phase:(t/host.model.clips.get('Idle').duration)%1,active:true},time);
     if(controls?.fire&&layout.campfire){const {x,y,z}=layout.campfire;anchor(controls.fire,x,z+.18,y);}
-    // They sleep indoors; the yard is empty while the night goes by.
-    const indoors=!!evening&&!!evening.view&&evenings.waiting;
-    if(host)host.root.visible=!indoors;
-    for(const {entry} of active.values())entry.root.visible=!indoors;
-    if(evening)evenings.act(time);
-    let look=evening?.hour??0,walkingFocus,beats,footSpeaker=hostSpeaking?host:guestSpeaking?active.get('archer')?.entry:null;
+    let look=air?.hour??0,walkingFocus,beats,footSpeaker=hostSpeaking?host:guestSpeaking?active.get('archer')?.entry:null;
     if(departure?.arrived){
       keepArrival(now,elapsed,silent);
       look=1;beats=departure.beats;footSpeaker=null;
     }else if(departure){
-      const {entry,face,site,seated,bow}=active.get('archer'),{walk,lens,hands,gait,sight:found}=departure;
+      const {entry,face,site,seated,bow}=active.get('archer'),{walk,lens,sight:found}=departure;
       const poseStart=performance.now();
       departure.elapsed+=stepClock;
       const rise=departure.elapsed*standRate,onFoot=rise>=standing;
-      const from=walk.point,{deer}=found.now,point=onFoot?walk.step(stepClock,departure.veil?{x:0,y:0}:hands.push,lens.yaw,
-        Math.hypot(deer.x-from.x,deer.y-from.y)):from;
-      const {distance,best,speed}=walk,travel=Math.hypot(point.x-from.x,point.y-from.y);
+      const point=onFoot?walk.step(stepClock):walk.point,{distance,speed,travel}=walk;
+      if(walk.cut){
+        // The feet start afresh where the next picture finds 설오.
+        if(walk.crossed('silhouette'))found.pass(walk.gone);
+        departure.gait={facing:walk.facing,seconds:time};
+      }
+      const {gait}=departure;
       beats=departure.beats=tavernV4Beats({crossing:walk.age('boundary'),listening:walk.age('presence'),sighting:walk.age('silhouette')});
       const sight=1-THREE.MathUtils.smoothstep(Math.abs(distance-tavern.knotStop),.35,2.6);
       entry.root.position.set(point.x,point.z,point.y);
@@ -895,19 +864,16 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
       }
       if(onFoot){
         const cues=[[sight*.8,'knot'],[beats.lanternGlance,'lantern'],[beats.glance,'deer'],[beats.listen,'bell']];
-        // Left standing, she looks about; otherwise her eyes follow the player's.
-        const waiting=quiet?0:smoothstep(walk.still,2.2,3.6)*(1-smoothstep(distance,walk.length-1,walk.length));
-        const about=Math.sin(t*.43)*.62+Math.sin(t*.97+1)*.2;
-        let focus=0,glance=THREE.MathUtils.lerp(lens.look.yaw*.55,about,waiting),nod=waiting*(.05+.05*Math.sin(t*.61));
+        let focus=0,glance=0,nod=0;
         for(const [strength,key] of cues){
           const target=tavern.targets[key]??found.now[key];
           if(!target||!strength)continue;
           const turned=Math.atan2(target.x-point.x,target.y-point.y)-entry.root.rotation.y;
-          const turn=THREE.MathUtils.clamp(Math.atan2(Math.sin(turned),Math.cos(turned)),-1.05,1.05);
+          const turn=THREE.MathUtils.clamp(Math.atan2(Math.sin(turned),Math.cos(turned)),-.85,.85);
           // A rising higher priority cue takes over continuously.
           glance=glance*(1-strength)+turn*strength;
           focus=focus*(1-strength)+strength;
-          if(key==='knot')nod-=.16*strength;
+          if(key==='knot')nod-=.14*strength;
         }
         const own=1-smoothstep(distance,walk.length-2,walk.length-.6);
         departure.glance=THREE.MathUtils.lerp(departure.glance,glance*own,1-Math.exp(-7*stepClock));
@@ -924,51 +890,43 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
         footContact(app,'archer',strike,0,1,{tick:departure.steps++,ground:layout.floor(point.x,point.y),tangent:{x:Math.max(.9,Math.abs(speed)),y:0,z:0}});
       poseMs=performance.now()-poseStart;
       if(line!==departure.line){
-        departure.line=line;departure.caption.hidden=!line;
+        departure.line=line;departure.lineAt=time;departure.caption.hidden=!line;
         departure.dismissed=false;
         if(line)globalThis.HonroStoryBarks.present(departure.caption,app,[line.who,line.text],'tavern-'+line.id,
           ()=>{if(departure)departure.dismissed=true;});
       }
       footSpeaker=departure.dismissed||!line?null:line.who==='주모'?host:entry;
       const after=Math.max(0,beats.crossing);
-      look=THREE.MathUtils.lerp(evening?.hour??0,1,beats.night);
-      if(found.now.music)enterBattleMusic();
-      else if(evenings)evenings.music(stepClock,Math.max(0,1-after/3));
-      else app.audio?.music?.sceneVolume(Math.max(0,1-after/3));
-      updateTavernAudio(app,{stage:1,distance,boundary:tavern.boundary,boundarySeconds:after,walking:true,climb:best/walk.length,
-        fireDistance:Math.hypot(point.x-layout.campfire.x,point.y-layout.campfire.y),authoredCues:true,listen:evening?.still??0,
-        hush:evening?.hush,silent,now});
+      look=THREE.MathUtils.lerp(air?.hour??0,1,beats.night);
+      // The inn's theme walks with 설오 until the last lamp goes out.
+      if(beats.crossing>=passBegins)enterBattleMusic();
+      evening?.music(beats.crossing>=passBegins?1-.62*beats.listen:themeLeft(beats.crossing));
+      updateTavernAudio(app,{stage:1,distance,boundary:tavern.boundary,boundarySeconds:after,walking:true,climb:distance/walk.length,
+        fireDistance:Math.hypot(point.x-layout.campfire.x,point.y-layout.campfire.y),authoredCues:true,listen:air?.still??0,
+        hush:air?.hush,silent,now});
       if(!silent)for(const [key,at,id,volume] of ENVIRONMENT_SFX.departureCues){
         const age=beats[key]-at;
         if(age<0||age>=.14||departure.heard.has(id))continue;
         if(tavernSpatialCue(app,id,tavern.targets.lantern,point,camera,volume))departure.heard.add(id);
       }
       // 설오 calls when the bell is pulled; the last pull comes with the deer among them.
-      if(evenings&&!silent){
-        if(walk.crossed('presence')&&!departure.called){departure.called=true;if(!departure.veil)evenings.call();}
-        if(found.now.pull)evenings.pull();
+      if(!silent){
+        if(walk.crossed('boundary')&&!departure.tolled){departure.tolled=true;if(!departure.veil)evening?.tale.toll();}
+        if(walk.crossed('presence')&&!departure.called){departure.called=true;if(!departure.veil)evening?.tale.call();}
+        if(found.now.pull)evening?.tale.pull();
       }
       if(found.now.hoof&&!silent)hoofFall(found.now.deer,point);
       const cameraStart=performance.now();
-      wantedTarget.copy(lens.update(camera,{walk,elapsed:departure.elapsed,dt:stepClock,width:w,height:h,beats,sight,still:walk.still>.5,
-        things:{bell:found.now.bell,deer:found.now.deer},rise:found.now.rise,end:departure.end}));
+      wantedTarget.copy(lens.update(camera,{walk,dt:stepClock,width:w,height:h,deer:found.now.deer,rise:found.now.rise,end:departure.end}));
       cameraMs=performance.now()-cameraStart;
       if(distance>1&&distance<walk.length-1)walkingFocus=point;
-      const waited=onFoot&&!walk.moved&&!hands.held&&departure.elapsed>5.2;
-      if(waited!==departure.waited){
-        departure.waited=waited;
-        hands.stick.toggleAttribute('data-nudge',waited);
-        globalThis.HonroTopview.moveHint?.(app,departure.hint,waited&&hands.stick.hidden);
-      }
-      if(walk.moved&&!departure.learned){departure.learned=true;globalThis.HonroTopview.moveHint?.(app,departure.hint,false,true);}
-      motion={point,speed,distance,best,side:walk.side,facing:walk.facing,clip:subject.clip,stridePhase:subject.phase,poseAt:entry.sample?.sampledAt,
-        view:lens.yaw,deer:{...found.now.deer},moment:found.now.time,viewTarget:wantedTarget.toArray()};
+      motion={point,speed,distance,scene:walk.scene,facing:walk.facing,clip:subject.clip,stridePhase:subject.phase,poseAt:entry.sample?.sampledAt,
+        deer:{...found.now.deer},moment:found.now.time,viewTarget:wantedTarget.toArray()};
     }else if((tavern||fire)&&!warming){
-      updateTavernAudio(app,{stage,campfire:!!fire,silent:silent&&!lowered,low:lowered?.4:1,now,...evenings?.air(camera)});
-      evenings?.music(turn||.016);
+      updateTavernAudio(app,{stage,campfire:!!fire,silent,now,...evening?.air(camera)});
     }
     if(!silent)homeward?.sound(camera);
-    if(evening&&!silent&&!departure?.arrived)evenings.sound(camera,departure?heads.get(active.get('archer').entry)?.getWorldPosition(farewellAt):undefined);
+    if(air&&!silent&&!departure?.arrived)evening.sound(camera,departure?heads.get(active.get('archer').entry)?.getWorldPosition(farewellAt):undefined);
     if(departure)expandDepartureProjection(camera,viewport,fullWidth,fullHeight);
     markSpeaker(footSpeaker);
     for(const {entry} of active.values())entry.humanFace?.detail(camera,mapView.canvas?.height??h);
@@ -977,7 +935,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
     if(!submit&&departure&&!departure.arrived)return;
     const readyToDraw=performance.now();
     const draw=mapView.render(camera,w,h,time,tavern?look:undefined,walkingFocus,presented,warming,beats,
-      departure&&(departure.arrived||departure.walk.crossed('boundary'))?{herd:departure.sight.now.herd,seen:departure.walk.point,tug:evenings?.tale?.sinceRing}:null);
+      departure&&(departure.arrived||departure.walk.crossed('boundary'))?{herd:departure.sight.now.herd,seen:departure.walk.point,tug:evening?.tale?.sinceRing}:null);
     submitTime=performance.now()-readyToDraw;
     frameTime=elapsed*1000;
     if(warming){last=0;return draw;}
@@ -986,11 +944,11 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
     if(frames&&!view.dataset.ready&&!app.sceneEntry)view.dataset.ready='true';
     if(revealing){
       if(!revealFrame){revealFrame=true;performance.mark('honro-tavern-first-frame');}
-      mapView.canvas.style.opacity=String(THREE.MathUtils.smoothstep(revealTime,0,reduced.matches?.20:evenings?.kindling?1.1:opening?1.5:.95));
+      mapView.canvas.style.opacity=String(THREE.MathUtils.smoothstep(revealTime,0,reduced.matches?.20:opening?1.5:.95));
       // The picture is up: the loader hands over now, not when the move ends.
       const entry=app.ui2Rest?.entry;
       if(opening&&entry?.current()&&!entry.submitted)entry.presented(mapView.presented,()=>{});
-      if(evenings?.kindling?false:opening?opening.done:revealTime>=(reduced.matches?.20:1.25)){
+      if(opening?opening.done:revealTime>=(reduced.matches?.20:1.25)){
         if(opening){
           opening=null;openingInput.abort();openingInput=null;
           camera.position.copy(restEye);camera.fov=basePose(width/height,zoom).fov;camera.lookAt(viewTarget);
@@ -1100,7 +1058,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
     if(mapView.rebirth?.tavern&&layout.rest.start&&!reduced.matches&&isCurrent()&&!mapView.released)flight(size.width/size.height);
     if(isCurrent()&&!mapView.released&&!mapView.paused&&tavern){
       await warmEntry().catch(()=>{});
-      while(isCurrent()&&mapView.preparing())await new Promise(resolve=>setTimeout(resolve,10));
+      do await mapView.settled();while(isCurrent()&&mapView.preparing());
     }
   }
 
@@ -1118,10 +1076,10 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
       if(!raf)resumeClock();
     },
     get released(){return !!mapView?.released;},
-    // A night is going by between two talks: nothing else starts meanwhile.
-    get waiting(){return !!(evenings??homeward)?.waiting;},
+    // 설오 is still looking back at the pass: nothing else starts meanwhile.
+    get waiting(){return !!homeward?.waiting;},
     depart(commit){
-      if(departure||evenings?.waiting)return true;
+      if(departure)return true;
       const route=layout?.route;
       if(stage!==1||layout.rest.departureMode!=='authored-cinematic'||!v4||!route||!active.has('archer')||mode!=='rest'||!controls||!frames)return false;
       const fieldViewport={rect:measureFieldViewport(app.root,view.getBoundingClientRect()),
@@ -1129,15 +1087,13 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
       const skip=document.createElement('button');
       skip.className='ui2-rest-skip';skip.textContent='건너뛰기';
       skip.title='2초간 누르면 출발 연출을 건너뜁니다';skip.type='button';
-      // Held keys walk her now; the ring waits for someone who is tabbing.
+      // The ring waits for someone who is tabbing.
       skip.dataset.quiet='';skip.addEventListener('blur',()=>delete skip.dataset.quiet,{once:true});
       const cancelHold=bindHoldAction(skip,()=>{
         if(!departure||departure.arrived||departure.veil)return;
         departure.veil={time:reduced.matches?.24:0};view.style.background='#000';
-        departure.hands.release();skip.hidden=true;
+        skip.hidden=true;
       });
-      const hint=document.createElement('div');
-      hint.className='ui2-walk-hint';hint.setAttribute('role','status');hint.hidden=true;
       const caption=document.createElement('div');
       caption.className='ui2-rest-caption';caption.setAttribute('role','status');caption.hidden=true;
       const status=document.createElement('aside'),message=document.createElement('span');
@@ -1152,21 +1108,16 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
       status.append(message,retry,back);
       const toolbar=view.closest('.rest-screen')?.querySelector('.rest-screen-controls');
       const {face,lastGesture}=active.get('archer');
-      trail??=trailWidth(route,layout.floor,{standable:foot=>mapView.standable(foot,.28)});
-      const walk=createWalk({route,floor:layout.floor,cues:tavern,width:trail,facing:face});
+      const walk=createWalk({route,floor:layout.floor,cues:tavern,facing:face});
       const found=createFirstSight({herd:mapView.herd,deer:tavern.deer,end:walk.end,quiet:reduced.matches});
-      const lens=createWalkCamera({route,floor:layout.floor,cues:tavern,length:walk.length,ground:groundHeight,
-        start:{eye:camera.position.clone(),target:camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(camera.position.distanceTo(viewTarget)).add(camera.position),fov:camera.fov},
-        clearEye:mapView.clearEye,walls:layout.visual.rows.filter(row=>row.shape==='box'&&row.radius>1.25&&row.top>1.6)});
-      const hands=bindWalk(view.parentElement,{look:lens.look,
-        blocked:()=>!departure||departure.arrived||!!departure.veil||app.modal.classList.contains('open')});
-      departure={guest:lastGesture,commit,skip,caption,status,message,retry,toolbar,cancelHold,hint,hands,walk,lens,sight:found,viewport:fieldViewport,
+      const lens=createWalkCamera({ground:groundHeight,still:reduced.matches});
+      departure={guest:lastGesture,commit,skip,caption,status,message,retry,toolbar,cancelHold,walk,lens,sight:found,viewport:fieldViewport,
         ownsProfile:captureRestProfile(app),wait:0,heard:new Set(),targets:controls.targets,elapsed:0,bowRestTime:bowRestTime(),
-        gait:{clip:'Idle',facing:face,seconds:time},glance:0,nod:0,steps:0,called:false};
+        gait:{clip:'Idle',facing:face,seconds:time},glance:0,nod:0,steps:0,called:false,tolled:false};
       departure.end=fieldLens(departure,width,height);
       controls.targets.inert=true;if(toolbar)toolbar.inert=true;
-      evenings?.depart();
-      view.dataset.departing='';view.parentElement.append(caption,skip,status,hint);skip.focus({preventScroll:true});
+      evening?.depart();
+      view.dataset.departing='';view.parentElement.append(caption,skip,status);skip.focus({preventScroll:true});
       prepareBattle(departure);
       last=performance.now();force=true;
       return true;

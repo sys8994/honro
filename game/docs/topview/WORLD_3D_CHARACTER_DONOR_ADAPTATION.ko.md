@@ -23,6 +23,8 @@
 
 소단 Vita V3–V5는 미형 베이스의 효과와 강한 애니메이션 화풍의 한계를 보여준 초기 탐색이다. [Vita handoff](../../../art/characters3d/sodan/vita-review/README.ko.md). 이후 소단은 [Mint Young Woman Head 기반 F03 R6](../../../art/characters3d/sodan/f03-r6/SOURCES.md) 및 사용자 편집/피부 보정, 설오는 [Mint East Asian Man Head 기반 R6](../../../art/characters3d/seolo/release-r6.json) 및 사용자 편집/목·헤어 후속 교정을 거쳐 실제 기본 외형을 개선했다. 휘겸은 [Mint Southeast Asian Man Head를 적용](WORLD_3D_HWIGYEOM_DONOR_20261212.ko.md)했다. 담허는 연령·인상·복식에 맞는 donor를 별도 선정한다. 같은 베이스나 설오의 수치를 그대로 재사용하지 않는다.
 
+주모는 2026-12-28에 파라메트릭 얼굴을 버리고 [Mint CC0 donor](../../../tools/rebirth/jumo/SOURCES.md)에서 머리를 새로 만들었다. 나이와 살집은 donor 표면을 직접 옮겨 정하고, 눈꺼풀·입의 여덟 변형만 실행 중에 쓴다. 몸은 정지 자세를 재생하지 않고 솥 앞의 일(`innkeeper.mjs`)에서 매 프레임 푼다.
+
 ### 권리 미확인 텍스처의 제거 — 소단 V6 (2026-12-09)
 
 공개 donor 형상의 라이선스가 명확하더라도 preset/텍스처의 재배포 권리가 불명확하면 해당 이미지를 사용하지 않는다. 소단 V6에서는 CC0 Vita 형상/UV를 유지하면서 기존 이미지 payload를 제거하고, 독자적인 피부·구강·눈·아이라인·속눈썹·눈썹·홍채·반사광·헤어 텍스처를 생성했다. 원본 이미지 픽셀·마스크를 복제하지 않으며 미참조 bufferView까지 제거됐는지 검사하고 정상 geometry/rig/animation을 보호한다. 외부 텍스처 때문에 적법한 좋은 형상까지 버리지 않는다. [V6 재현 기록](../../../art/characters3d/sodan/vita-review/v6/README.ko.md). V6 자체가 현재 출고 모델이라는 뜻은 아니다.

@@ -301,31 +301,6 @@ def sculpt(v):
     return o / 1000
 
 
-def close_lips(v, g):
-    """the lips touch along their whole length: finds the open slit seen from the front and shuts it"""
-    from kit import Rays
-    t = np.array([[q[0][0], q[i][0], q[i + 1][0]] for q in g['body'] for i in (1, 2)]); t = t[(v[t][:, :, 1].min(1) > 1.40) & (v[t][:, :, 1].max(1) < 1.50)]; p = v.copy()
-    for _ in range(2):
-        ry = Rays(p, t); xs = np.linspace(-.030, .030, 41); ys = np.arange(1.432, 1.460, .00012); X, Y = np.meshgrid(xs, ys, indexing='ij'); d, k = ry.cast(np.stack([X, Y, 0 * X + .3], -1).reshape(-1, 3), np.tile([0, 0, -1.], (X.size, 1)), 0, .3); z = np.where(k >= 0, .3 - d, 0).reshape(X.shape); lip = z.max(1); lo, hi = np.full(41, np.nan), np.full(41, np.nan)
-        for i in range(41):
-            o = z[i] < np.array([z[i][max(j - 28, 0):j + 29].max() for j in range(len(ys))]) - .0030; o &= np.abs(ys - 1.4445) < .007
-            if o.any(): lo[i], hi[i] = ys[o].min(), ys[o].max()
-        ok = ~np.isnan(lo)
-        if not ok.any(): break
-        c = np.interp(xs, xs[ok], ((lo + hi) / 2)[ok]); h = np.where(ok, (hi - lo) / 2, 0); x, y = p[:, 0], p[:, 1]; m = np.nonzero((np.abs(x) < .034) & (np.abs(y - 1.4445) < .016) & (p[:, 2] > np.interp(x, xs, lip) - .013))[0]; cy = np.interp(x[m], xs, c); hy = np.interp(x[m], xs, np.convolve(np.pad(h, 1, 'edge'), [.25, .5, .25], 'valid')); e = y[m] - cy
-        p[m, 1] -= np.where(np.abs(e) < hy, e * .92, np.sign(e) * hy * .92 * np.exp(-np.maximum(np.abs(e) - hy, 0) / .0060)); print('lips: opening up to %.1f mm closed' % (2000 * np.nanmax(h)))
-    return p
-
-
-def clear_eyes(v, g, gap=.00045):
-    """the lids lie on the eyeball and on the bulge of the cornea, never inside them"""
-    from head import balls_of, profile
-    v = v.copy(); low = v[:13380]
-    for o, R, u, w_, f in balls_of(v, g):
-        d = low - o; r = np.linalg.norm(d, axis=1); th = np.arccos(np.clip(d @ f / r, -1, 1)); want = R * profile(th) + gap; k = (r < want) & (r > R * .80) & (th < 1.2); low[k] = o + d[k] * (want / r)[k, None]
-    v[:13380] = low; return v
-
-
 def long_fingers(v, B, w, k=1.09, taper=.13):
     """the last two segments of the fingers are drawn out and the tips taper"""
     X = {}; ends = []
@@ -344,6 +319,6 @@ def prepared():
     v, vt, g = shape()
     v = v * SCALE; v[:, 1] -= v[:13380, 1].min()
     v[:, 2] -= .028         # spine over the hips joint like the original
-    v = clear_eyes(close_lips(sculpt(v), g), g)
+    v = sculpt(v)
     B, w = mh_rig(v); v = long_fingers(v, B, w)
     return v, vt, g, B, w

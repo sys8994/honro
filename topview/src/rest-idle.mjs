@@ -89,8 +89,7 @@ export function advanceRest(scene,active,dt,blocked,quiet,path){
     if(mood==='guard'){add('scan');add('listen');continue;}
     if(mood==='grief'){add('bow',2);if(active.size>1)add('company');continue;}
     if(stage===1){
-      add('host');add('lamp');add('stretch');add('shift');
-      if(scene.afterTalk){add('road',3);add('bow',2);}
+      add('host',2);add('shift');
       continue;
     }
     if(active.size>1)add('company',stage===8?2:.6);
@@ -255,8 +254,8 @@ export function restGesture(actor,scene,subject,layers,attention,focus,response,
       if(!guard)torso[2]-=.10*shift;
     }
   }else if(entry.kind==='seolo'){
-    torso[0]+=.23-.21*shift;torso[2]=-.054*shift;
-    head[0]+=.16+.17*small-.18*shift;head[1]=.44*glance;
+    torso[0]+=.12-.08*shift;torso[2]=-.03*shift;
+    head[0]+=.08+.07*small-.06*shift;head[1]=.24*glance;
     gesture.weight=.46*shift;
   }else if(entry.kind==='damheo'){
     torso[0]+=.09+.12*shift;torso[2]=-.08*life;
@@ -274,10 +273,10 @@ export function restGesture(actor,scene,subject,layers,attention,focus,response,
   if(solemn||scene.stage===8&&entry.kind==='seolo'){
     head[0]+=.24;torso[0]+=.09;
   }
-  if(action==='road'||action==='lamp'||action==='host'){
+  if(action==='road'||action==='host'){
     const knot=action==='road'&&seated?beat(age,0,.7,1.16,2)*w:0;
     const road=action==='road'?beat(age,1.24,2.54,4.18,5.5)*w:pulse;
-    const turn=(action==='host'?actor.host:action==='lamp'?actor.lamp:actor.road)*road+actor.knot*knot;
+    const turn=(action==='host'?actor.host:actor.road)*road+actor.knot*knot;
     torso[0]-=.22*road*(seated?1:.25);torso[1]+=turn*.38;
     head[0]+=.19*knot-.24*road;head[1]=lerp(head[1],0,Math.max(knot,road))+turn*.62;
     gesture.weight=Math.max(gesture.weight,.56*road);

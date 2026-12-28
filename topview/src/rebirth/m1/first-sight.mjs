@@ -12,7 +12,7 @@ const turned=(to,from)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
 
 // Seconds after he comes to a stand. It holds at `near` until the deer is a few
 // steps short of the dogs, and at `wait` until it stands among them.
-export const sighting={near:.45,pull:1.25,wait:2.7,first:3.0,music:3.1,each:.38,last:4.2,rise:4.5,end:6.5};
+export const sighting={near:.45,pull:1.25,wait:2.7,first:3.0,each:.38,last:4.2,rise:4.5,end:6.5};
 // The deer: when it looks round at him, when it sets off, and how it goes.
 const meets=[.12,1.5],sets=.8,stroll=1.35,gather=1.2,settle=.9,short=3.6;
 
@@ -38,7 +38,7 @@ export function createFirstSight({herd:found,deer,end,quiet=false}){
     const stride=Math.floor(gone/.43);
     now.hoof=stride>steps;steps=stride;
   }
-  const now={herd,deer:stag,bell,hoof:false,time:0,pull:false,calm:false,music:false,rise:0,facing,done:false};
+  const now={herd,deer:stag,bell,hoof:false,time:0,pull:false,calm:false,rise:0,facing,done:false};
   walkOn(0);
   return {
     now,
@@ -52,11 +52,13 @@ export function createFirstSight({herd:found,deer,end,quiet=false}){
       const t=now.time=clock,hit=when=>before<when&&t>=when;
       stag.aware=t>=sighting.last||since>=meets[0]&&since<meets[1];
       order.forEach((row,i)=>{row.aware=t>=sighting.first+i*sighting.each;});
-      now.pull=hit(sighting.pull);now.calm=t>=sighting.pull;now.music=t>=sighting.music;
+      now.pull=hit(sighting.pull);now.calm=t>=sighting.pull;
       now.rise=quiet?Number(t>=sighting.rise):smootherstep(t,sighting.rise,sighting.end);
       now.done=t>=finish;
       return now;
     },
+    // The deer goes on up the road between two pictures.
+    pass(seconds){for(let t=0;t<seconds;t+=.05)walkOn(.05);now.hoof=false;},
     // Waved on: everything is where it would have come to.
     finish(){gone=length;clock=finish;seen=99;this.step(0,{since:99,stood:true});now.hoof=now.pull=false;},
   };

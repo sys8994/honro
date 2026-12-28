@@ -355,6 +355,11 @@ const H=G.HONRO_CONTENT,C=G.HONRO_CORE,clone=x=>JSON.parse(JSON.stringify(x));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const data=()=>G.HonroJourneyContent;
 function state(profile){const old=profile.honroJourney;if(!old||old.version!==1)profile.honroJourney={version:1,talked:{}};const s=profile.honroJourney;s.talked??={};return s;}
+// A build may publish fewer chapters than the campaign holds. Nothing past the
+// last one is listed, visited or entered; a later build goes on from there.
+const registry=()=>G.HonroTopview?.campaign;
+const published=id=>registry()?.has?.(Number(id))??true;
+const lastStage=()=>registry()?.stages?.at(-1)??H.stages.at(-1).id;
 function location(profile){return data().next(profile)||data().ending;}
 function active(profile){return profile.honroBattle||null;}
 const playablePhases=new Set(['aim','flight','enemy','ally','transition','review','summon']);
@@ -363,7 +368,7 @@ function canSuspend(profile,b=active(profile)){
  return hubEnabled()&&typeof b?.session==='string'&&!!b.session&&Array.isArray(b.units)&&hasRest(b.honroStage)
   &&(b===active(profile)?b.phase==='aim'&&!b.honroStory:playablePhases.has(b.phase));
 }
-function currentId(profile){return active(profile)?.honroStage||profile.honroJourney?.restStageId||data().next(profile)?.stageId||H.stages.at(-1).id;}
+function currentId(profile){return active(profile)?.honroStage||profile.honroJourney?.restStageId||data().next(profile)?.stageId||lastStage();}
 const {finalConsonant,towards}=G.HonroActionPrompts;
 function together(name){return name+(finalConsonant(name)?'과':'와');}
 function speakerId(cls){return H.hero[cls]?.name;}
@@ -376,8 +381,8 @@ function optionalLines(app,cls,id=restNext(app)?.stageId??null){const debugPrevi
 const stage=id=>H.stages.find(s=>s.id===Number(id));
 const actOf=id=>stage(id)?.act||1;
 const journal6=app=>G.HonroAct6Journey?.view(app)||null;
-function actOpen(profile,act,debug=false){if(act===6)return G.HonroApp?.profile===profile&&!!journal6(G.HonroApp);const previous=H.stages.filter(s=>(s.act||1)===act-1);return H.stages.some(s=>(s.act||1)===act)&&(debug||act===1||!!profile.cleared[previous.at(-1)?.id]);}
-function actPlaces(act){return data().places.filter(v=>actOf(v.stageId)===act);}
+function actOpen(profile,act,debug=false){if(act===6)return G.HonroApp?.profile===profile&&!!journal6(G.HonroApp);const previous=H.stages.filter(s=>(s.act||1)===act-1);return H.stages.some(s=>(s.act||1)===act&&published(s.id))&&(debug||act===1||!!profile.cleared[previous.at(-1)?.id]);}
+function actPlaces(act){return data().places.filter(v=>actOf(v.stageId)===act&&published(v.stageId));}
 function hasRest(id){return !!data().at(id);}
 function restPolicy(app){return data().restPolicy(restNext(app)?.stageId);}
 function canPractice(app){
@@ -412,7 +417,9 @@ function restPeople(app,id=restNext(app)?.stageId??null){const p=app.profile,b=p
  const map=G.HONRO_PROJECT?.stages.find(m=>Number(m.metadata?.stageId)===Number(id));
  const authored=id>=24&&id<=28?G.HonroSplitCampaign.restRoster(id,version,b):map?.units?map.units.filter(u=>u.team==='player').map(u=>u.kind):map?.playerRoster||G.HonroStageRules?.stageParty(id);
  const units=b?.units?.filter(u=>u.side===0&&!u.summoned&&!u.enthrall);
- return (p.recruited||[]).filter(cls=>H.hero[cls]&&(!authored||authored.includes(cls))&&(!units||units.some(u=>u.cls===cls))).map(cls=>{const u=units?.find(u=>u.cls===cls),v=!u&&id>=24&&id<=28?p.honroSplitCampaign?.vitals?.[cls]:null;return{cls,incapacitated:!canSuspend(p,b)&&!!(u?(u.dead||u.hp<=0):v&&(v.dead||v.hp<=0))};});
+ // Sodan walks with them from the end of act 1 and is not yet one of them.
+ const guest=Number(id)===11&&!b&&!!p.cleared?.[10]&&!(p.recruited||[]).includes('occultist')?[{cls:'occultist',incapacitated:false,guest:true}]:[];
+ return (p.recruited||[]).filter(cls=>H.hero[cls]&&(!authored||authored.includes(cls))&&(!units||units.some(u=>u.cls===cls))).map(cls=>{const u=units?.find(u=>u.cls===cls),v=!u&&id>=24&&id<=28?p.honroSplitCampaign?.vitals?.[cls]:null;return{cls,incapacitated:!canSuspend(p,b)&&!!(u?(u.dead||u.hp<=0):v&&(v.dead||v.hp<=0))};}).concat(guest);
 }
 function restDeparture(app,next){
  if(!next&&!canSuspend(app.profile))return '<button class="rest-next" disabled>다음 여정 준비 중</button>';
@@ -509,7 +516,9 @@ function showRest(app){
  if(!suspended){
   observeGrowth(app,b);
   if(!b)G.HonroProgression.recruitAtEntry(p,next?.stageId||0);
-  G.HonroAct2.recruit(p);G.HonroProgression.repairRecruits(p);
+  // Sodan joins as chapter 11 begins, not at the fire before it.
+  if(next?.stageId!==11)G.HonroAct2.recruit(p);
+  G.HonroProgression.repairRecruits(p);
  }
  app.screen='rest';
  if(!suspended)G.HonroEquipment.observe(app);
@@ -525,7 +534,7 @@ function prelude(completed){if(G.HonroNarrativeCatalogue?.data.editorialVersion=
 // original arrival text, seen flags and cursors intact.
 const arrivalTalk={
  3:[['설오','연실 씨가 일러 준 장부, 아직 나루에 있겠지요?'],['담허','있다면 그게 홍만이 마지막으로 남긴 길이겠지. 물에 젖기 전에 찾아보세.']],
- 6:[['휘겸','먼저 온 사람들은 쉼터에 눕혔소. 다리 아래 운반대가 아직 못 올라왔소.'],['설오','걸을 수 없는 분들이군요. 다리 밑으로 내려가 길부터 열겠습니다.']],
+ 6:[['휘겸','먼저 온 사람들은 쉼터에 눕혔소. 다리 아래 들것이 아직 못 올라왔소.'],['설오','걸을 수 없는 분들이군요. 다리 밑으로 내려가 길부터 열겠습니다.']],
  9:[['담허','폭포에서 줄 하나를 끊으니 옆 줄이 더 죄었지. 이번에는 혼을 나눠 받을 진부터 깔세.'],['휘겸','그동안 내가 앞을 막겠소. 받이진을 놓을 자리부터 짚어 주시오.']],
  11:[['설오','장부는 북문 뒤부터 비었습니다. 그래도 산길엔 발자국이 남았을지 모르죠.'],['소단','먼저 문밖 피난처부터 들러요. 어젯밤에 그 아래서 아직 사람 소리를 들었어요.'],['휘겸','좋소. 산길은 그분들을 안전한 곳에 모신 뒤에 오릅시다.']],
  14:[['휘겸','위쪽 돌집에 길찬이라는 사람이 있소. 아버지는 석문 밖에 계시고.'],['소단','아직 저기 등잔불이 켜져 있어요. 아버님이 무사하시다고 문밖에서 먼저 불러 봐요.']],
@@ -541,7 +550,12 @@ const arrivalTalk={
 };
 function arrivalConversation(profile,id){
  const terminal=id==null&&profile.cleared[50]?[['담허','날이 밝기 전에는 산문 안에서 쉬세.'],['소단','밖에서 올라오는 소리가 들려요. 종소리는 아니에요.']]:id==null&&profile.cleared[40]?[['휘겸','배는 묶어 두었소. 다친 분들이 내리는 것까지 보고 오리다.'],['설오','저도 부축하겠습니다. 도식 씨가 쉴 자리는 이쪽에 봐 뒀습니다.']]:[];
- const rows=id==null?terminal:arrivalTalk[id]||[],present=new Set((profile.recruited||[]).map(speakerId));
+ const own=id!=null&&data().camp?.(id);
+ if(own){
+  const heroes=Object.keys(H.hero).map(speakerId),here=new Set(restPeople({profile},id).map(row=>speakerId(row.cls)));
+  return own.filter(([who])=>!heroes.includes(who)||here.has(who));
+ }
+ const rows=id==null?terminal:arrivalTalk[id]||[],present=new Set([...(profile.recruited||[]).map(speakerId),...restPeople({profile},id).filter(row=>row.guest).map(row=>speakerId(row.cls))]);
  if(!rows.length||rows.some(([who])=>!present.has(who)))return[];
  const storyId=`rest-arrival-talk-${id??'end-40'}`;
  return rows.map(([who,text],i)=>[who,text,{kind:'character',storyId,storyTitle:'모닥불 곁에서',rowId:`${storyId}:${i}`}]);
@@ -549,11 +563,15 @@ function arrivalConversation(profile,id){
 const arrivalTalkId=id=>`rest-arrival-talk-v1-${id??'end-40'}`;
 const tavernArrival='rest-interlude-v1-1-tavern';
 const stageArrivalId=stage=>stage===1&&G.HonroTopview?.cteCampaign?tavernArrival:`rest-interlude-v1-${stage??endStoryKey()}`;
+// The talk at the inn. It ends with 설오 getting up: nothing waits in between.
 const tavernLines=[
  ['설오','이 근방에서 여러 사람이 한꺼번에 사라졌다는 이야기를 들으신 적 있습니까?'],
- ['주모','며칠 전 나무꾼이 산 너머에서 이상한 것을 보았다 하더군요. 다시 산에 올라갔는데, 여태 소식이 없어요.'],
- ['설오','제가 찾아보겠습니다.'],
- ['주모','고개를 넘으시려거든 조심하세요. 요 며칠 숲이 영 이상합니다.'],
+ ['주모','글쎄요……. 고갯길에 등 켜는 나무꾼 양반이, 며칠 전 산 너머에서 이상한 걸 봤다고는 하던데.'],
+ ['설오','그분을 뵐 수 있겠습니까?'],
+ ['주모','어제 저녁에 짐말 끌고 등 켜러 올라갔어요. 산막에서 자고 낮에 내려온다더니, 등이 다 꺼지도록 안 오네요.'],
+ ['설오','방울 소리가 아까부터 한자리에서만 울립니다. 제가 올라가 보겠습니다.'],
+ ['주모','그럼 부싯돌을 가져가세요. 길목마다 등이 있으니, 불이 들어오면 그 양반도 사람이 오는 줄 알 거예요.'],
+ ['주모','주먹밥도 넣었어요. 그 양반 것까지요.'],
 ].map(([who,line],i)=>[who,line,{kind:'character',storyId:tavernArrival,storyTitle:'고개 아래 주막',rowId:`${tavernArrival}:${i}`}]);
 function arrivalLines(profile,id,description=true,evidenceRevision=0){if(G.HonroNarrativeCatalogue?.data.editorialVersion===2)return data().required(profile,id)||[];const place=id==null?data().ending:data().at(id);let lines=data().required(profile,id)||[];if(evidenceRevision===1&&id>=21&&place?.restDescription)lines=lines.filter(row=>row[0]!=='서술');return description&&place?.restDescription?[["서술",place.restDescription,{storyId:lines[0]?.[2]?.storyId,storyTitle:lines[0]?.[2]?.storyTitle,kind:'narration',presentation:'inline',restDescription:true}],...lines]:lines;}
 function startEntry(app,title){const id=`rest-interlude-v1-${app.stage.id}`,need=!app.profile.seen[id],context=need?(data().interlude?.(app.stage.id)||[]):[],lines=G.HonroObjectives.entry(app,{interlude:false});return G.HonroStory.start(app,[...(G.HonroStoryFraming?.arrival(app,context)||context),...lines],{title,after:'entry',journeyInterludeId:need?id:null});}
@@ -569,6 +587,7 @@ function restoreStory(app){if(G.HonroAct23V4ReviewedChapters?.restoreRest(app))r
  let lines;if(saved.id===tavernArrival)lines=tavernLines;else if(saved.kind==='map')lines=prelude(saved.completed);else if(saved.kind==='optional')lines=optionalLines(app,saved.cls,nextStage);else if(saved.kind==='arrival-talk')lines=arrivalConversation(app.profile,nextStage);else lines=arrivalLines(app.profile,nextStage,saved.description===true,saved.evidenceRevision||0);if(!lines?.length){state(app.profile).story=null;return false;}return G.HonroStory.start(app,lines,{id:saved.id,index:saved.index||0,title:restNext(app)?.restName??location(app.profile).restName,after:'rest',restKind:saved.kind,restClass:saved.cls,restCompleted:saved.completed,restDescription:saved.description===true,restEvidenceRevision:saved.evidenceRevision||0});}
 function nextStory(app){if(app.screen!=='rest'||app.dialogue||canSuspend(app.profile))return false;const next=restNext(app);
  if(G.HonroTopview?.campaignRests?.[next?.stageId]&&G.HonroTopview.restReady?.(app)!==true)return false;
+ if(G.HonroProfileStore?.takeDroppedBattle?.(app.profile))app.notify('저장된 전투의 지도가 바뀌어 이 장을 쉼터에서 다시 시작합니다.');
  if(!app.debugMode&&next?.stageId!==data().next(app.profile)?.stageId){const saved=state(app.profile).story;if(saved?.kind!=='optional')return false;return restoreStory(app);}if(restoreStory(app))return true;if(G.HonroAct23V4ReviewedChapters?.rest(app))return true;const p=app.profile,completed=next?next.stageId-1:H.stages.at(-1).id,mapId=`map-story-v${G.HonroStoryContent.version}-${completed}`,mapLines=prelude(completed);
  if(mapLines?.length&&!p.seen[mapId])return G.HonroStory.start(app,mapLines,{id:mapId,index:p.honroMapStory?.id===mapId?p.honroMapStory.index:0,title:next?.restName??location(p).restName,after:'rest',restKind:'map',restCompleted:completed});
  const stageId=next?.stageId??null,id=stageArrivalId(stageId);
@@ -584,14 +603,17 @@ function focusRestAction(app,selector){
 function finishStory(app,d){
  if(app.screen!=='rest'||d.after!=='rest')return false;
  const s=state(app.profile);s.story=null;
- if(d.id===tavernArrival)app.profile.seen['rest-interlude-v1-1']=true;
+ const leaving=d.id===tavernArrival;
+ if(leaving)app.profile.seen['rest-interlude-v1-1']=true;
  if(d.restKind==='optional'){
   s.talked[d.id]=true;app.persist();app.root.innerHTML=restMarkup(app);startMotion(app);
   focusRestAction(app,`[data-action="rest-talk"][data-class="${d.restClass}"]`);
   return true;
  }
  app.persist();
- if(!nextStory(app))focusRestAction(app,'.rest-screen [data-action="hero"], .rest-screen [data-action="camp"]');
+ if(nextStory(app))return true;
+ if(leaving&&!canSuspend(app.profile))openDeparture(app);
+ else focusRestAction(app,'.rest-screen [data-action="hero"], .rest-screen [data-action="camp"]');
  return true;
 }
 function talk(app,cls){if(app.screen!=='rest'||app.dialogue||!app.profile.recruited.includes(cls))return;const next=restNext(app),lines=optionalLines(app,cls,next?.stageId??null);if(lines?.length)G.HonroStory.start(app,lines,{id:talkId(next,cls,app.profile),title:`${(restNext(app)||data().ending).restName} · ${speakerId(cls)}`,after:'rest',restKind:'optional',restClass:cls});}
@@ -638,10 +660,12 @@ function bookMarkup(app){
  if(G.HonroAct6Journey)acts.add(6);
  const tabs=[...acts].map(n=>`<button data-action="journey-act" data-id="${n}" aria-pressed="${act===n}" ${actOpen(app.profile,n,app.debugMode)?'':'disabled'}>${n}막</button>`).join('');
  const floating=!!bookOverlay(app);
+ // Every published chapter is walked. The record keeps its place for the next build.
+ const waiting=act===actOf(lastStage())&&!!registry()&&!app.debugMode&&!data().next(app.profile)&&!active(app.profile);
  const close=floating?'data-journey-close':G.HonroTopview?.cteCampaign&&!data().next(app.profile)&&!active(app.profile)?'data-action="title"':'data-action="rest"';
  return `<main class="screen journey-screen" ${floating?'role="dialog" aria-modal="true" aria-labelledby="journey-sheet-title"':''}>
   <header class="journey-heading"><h1 id="journey-sheet-title">여정첩</h1><nav class="journey-acts" aria-label="막 선택">${tabs}</nav><button class="journey-close" ${close} aria-label="여정첩 닫기">×</button></header>
-  <section class="journey-list" aria-label="${act}막">${items}</section>
+  <section class="journey-list" aria-label="${act}막">${items}${waiting?'<p class="journey-waiting" role="status">다음 여정 준비 중</p>':''}</section>
   <footer class="journey-detail" aria-live="polite">${chapterActions(app,selected)}</footer></main>`;
 }
 
@@ -701,7 +725,7 @@ function restoreBook(app,book){
 }
 function showBook(app,id,_layer,act){
  if(!app.debugMode&&!app.restDestination&&G.HonroActEndings?.show(app))return;if(app.screen==='battle'&&app.engine)return requestRest(app);
- const d=data(),target=id==='end'?d.ending:d.at(+id)||d.at(app.journeySelection)||d.at(currentId(app.profile))||d.places[0];
+ const d=data(),target=id==='end'?registry()&&d.at(lastStage())||d.ending:d.at(+id)||d.at(app.journeySelection)||d.at(currentId(app.profile))||d.places[0];
  const six=journal6(app);
  act=Number(act)||(six&&!six.debug&&app.screen==='rest'?6:actOf(target.stageId));
  openBookOverlay(app);
@@ -723,7 +747,7 @@ function selectBook(app,id){
  host.querySelector('.journey-detail').innerHTML=chapterActions(app,row);
  button.focus({preventScroll:true});
 }
-function canTravel(app,id){const place=data().at(id);return !!place&&actOpen(app.profile,actOf(id),app.debugMode)&&unlocked(app.profile,place,app.debugMode)&&G.HonroSplitCampaign?.canVisit(app.profile,Number(id),app.debugMode)!==false;}
+function canTravel(app,id){const place=data().at(id);return !!place&&published(id)&&actOpen(app.profile,actOf(id),app.debugMode)&&unlocked(app.profile,place,app.debugMode)&&G.HonroSplitCampaign?.canVisit(app.profile,Number(id),app.debugMode)!==false;}
 function firstTavernDeparture(profile){
  return !active(profile)&&!profile.honroJourney?.chapterOneEntered&&
   !profile.record?.some(row=>row.place===stage(1)?.name);
@@ -839,7 +863,7 @@ function recordOutcome(app,won){
 function resultLabel(app){
  if(app.customMap)return '원래 여정으로 돌아가기';
  if(app.engine?.b.phase==='lost'||app.engine?.b.honroJourneyReplay)return '쉼터로 돌아가기';
- return '다음 쉼터로';
+ return hubEnabled()&&!state(app.profile).restStageId?'여정첩으로':'다음 쉼터로';
 }
 function resultContinue(app){
  if(!app.engine||!app.done)return;
@@ -937,7 +961,7 @@ function settings(app,page='root'){
   ?'<p class="menu-note">허공터 설정은 이번 수련에만 적용합니다.</p>'
   :row('records','기록·관리','저장 파일 · 새 여정 · 디버그'));
  if(page==='sound'){title='소리';body=group('효과음',toggle('sound','효과음 켜기',s.sound)+volume('volume','효과음 음량',s.volume??.55)+'<button data-action="sound-test">효과음 들어보기</button>')+group('배경음악',toggle('music','배경음악 켜기',s.music!==false)+volume('musicVolume','배경음악 음량',s.musicVolume??.65))+group('진동',toggle('haptics','타격 진동',s.haptics!==false)+'<p class="menu-note">진동을 지원하는 기기에서 적용됩니다.</p>');}
- if(page==='screen'){title='화면';body=group('화면 모드',select('orientation','화면 방향',[['auto','자동'],['landscape','가로'],['portrait','세로']],s.orientation||'auto')+'<p class="menu-note">방향 잠금은 기기와 브라우저의 지원 범위에서 적용됩니다.</p>')+group('전장 표시',toggle('minimapVisible','미니맵 표시',s.minimapVisible!==false,'minimap-setting'))+(G.HonroTopview?group('퀘스트 안내',select('questFeedback','혼의 인도 연출',[['full','기본'],['subtle','간결하게'],['off','끄기']],s.questFeedback||'full')+toggle('questContrast','목표 표시 고대비',s.questContrast===true)):'');}
+ if(page==='screen'){const hud=G.HonroTopview?.hudScaleKey?.();title='화면';body=group('화면 모드',select('orientation','화면 방향',[['auto','자동'],['landscape','가로'],['portrait','세로']],s.orientation||'auto')+'<p class="menu-note">방향 잠금은 기기와 브라우저의 지원 범위에서 적용됩니다.</p>')+group('전장 표시',(hud?volume(hud,'HUD 크기',s[hud]??1,...G.HonroProfileStore.controlRanges[hud]):'')+toggle('minimapVisible','미니맵 표시',s.minimapVisible!==false,'minimap-setting'))+(G.HonroTopview?group('퀘스트 안내',select('questFeedback','목표 확인 연출',[['full','기본'],['subtle','간결하게'],['off','끄기']],s.questFeedback||'full')+toggle('questContrast','목표 표시 고대비',s.questContrast===true)):'');}
  if(page==='play'){title='플레이';body=row('pace','전투 규칙','난이도 · 아군과 적군의 행동 속도')+(G.HonroTopview
   ?row('controls','조작','조작 방식 · 조준과 충전 감도')+row('camera','전투 시점','어깨 위치 · 투사체 추적'):'')
   +(app.practiceProfile?row('practice','허공터 표시','피격체 · 충돌체 · 착점'):G.HonroTopview?.ui3b?row('guidance','조작 안내','상황별 안내 · 다시 배우기'):'')
@@ -1035,51 +1059,6 @@ function panel(app){const p=app.profile,cls=app.cls,all=compatible(p,cls),filter
  const focusAt=list.indexOf(selected(app)),bag=list.map((id,n)=>bagTile(app,id)+((n%2===1||n===list.length-1)&&Math.floor(n/2)===Math.floor(focusAt/2)&&focusAt>=0?detail(app):'')).join('');
  return `<section class="equipment-panel" aria-label="${esc(name(cls))} 장비"><div class="equipment-heading"><h3>${esc(name(cls))}의 장비</h3></div><div class="equipment-slots">${slot(app,'personal')}${slot(app,'common')}</div>${lock?`<p class="equipment-lock" role="status">${esc(lock)}</p>`:''}<div class="equipment-bag-heading"><h4>보유 물건 <span>${list.length}</span></h4>${filter?'<button data-action="equipment-all">전체 보기</button>':''}</div>${rewardLink(app)}<div class="equipment-inventory" id="equipment-bag">${bag||`<p class="equipment-empty">${filter?'이 칸에 맞는 물건이 없습니다.':'아직 보유한 물건이 없습니다.'}</p>`}</div>${list.length&&!selected(app)?'<p class="equipment-hint">물건을 누르면 장착할 수 있습니다.</p>':''}</section>`;
 }
-function maintenancePanel(app){
- const {profile:p,cls}=app,filter=app.equipmentFilter,lock=lockedReason(app);
- const list=compatible(p,cls).filter(id=>!filter||item(id).slot===filter);
- const id=list.includes(selected(app))?selected(app):null;
- const i=id&&item(id),from=id&&E.wearer(p,id),current=i&&p.equipment.equippedByClass[cls][i.slot];
- const worn=!!id&&current===id,transfer=from&&from!==cls,confirm=transfer&&app.equipmentTransferId===id;
- const slotButton=kind=>{
-  const key=p.equipment.equippedByClass[cls][kind];
-  return `<button type="button" data-action="equipment-slot" data-id="${kind}" aria-pressed="${filter===kind}">
-   <span class="maintenance-slot-icon">${key?icon(key):'+'}</span><span><small>${kind==='personal'?'전용':'공용'}</small>
-   <strong>${key?esc(item(key).name):'빈 칸'}</strong></span></button>`;
- };
- const tile=key=>{
-  const who=E.wearer(p,key);
-  return `<button type="button" class="maintenance-tile" data-action="equipment-inspect" data-id="${key}"
-    aria-pressed="${id===key}" data-state="${who===cls?'worn':''}">
-    <span class="maintenance-tile-icon">${icon(key)}</span><strong>${esc(item(key).name)}</strong>
-    <small>${who?who===cls?'착용 중':esc(name(who))+' 착용':item(key).characterClass?'전용':'공용'}</small></button>`;
- };
- return `<section class="maintenance-equipment" aria-label="${esc(name(cls))} 장비">
-   <div class="maintenance-equipment-slots">${slotButton('personal')}${slotButton('common')}</div>
-   ${lock?`<p role="status">${esc(lock)}</p>`:''}${rewardLink(app)}
-   <div class="maintenance-equipment-grid">
-    <section aria-labelledby="maintenance-inventory-title">
-     <header class="maintenance-row"><h2 id="maintenance-inventory-title">보유 물건 <small>${list.length}</small></h2>
-      ${filter?'<button type="button" data-action="equipment-all">전체 보기</button>':''}</header>
-     <div class="maintenance-bag">${list.map(tile).join('')||`<p>${filter?'이 칸에 맞는 물건이 없습니다.':'아직 보유한 물건이 없습니다.'}</p>`}</div>
-    </section>
-    ${i?`<article class="maintenance-detail" data-equipment-detail aria-labelledby="maintenance-item-title">
-     <header class="maintenance-detail-title">
-      <span class="maintenance-tile-icon">${icon(id)}</span><div><h2 id="maintenance-item-title">${esc(i.name)}</h2>
-      <p>${i.characterClass?'전용':'공용'} · ${i.tier}등급${i.effectCategory==='unique'?' · 고유 효과':''}</p></div></header>
-     <div class="equipment-options">${options(i)}</div>
-     ${i.effectId?`<p>${esc(effectBrief(i))}</p>`:''}
-     ${worn?'<p>착용 중</p>':statsComparison(p,cls,id)}
-     ${transfer?`<p>${esc(name(from))} 착용 중</p>`:current&&!worn?`<p>교체할 장비 · ${esc(item(current).name)}</p>`:''}
-     <div class="equipment-detail-actions maintenance-row">${confirm?`<span>${esc(name(from))}에게서 옮길까요?</span>
-      <button type="button" data-action="equipment-transfer-cancel">취소</button>
-      <button type="button" class="maintenance-primary" data-action="equipment-transfer" data-id="${id}" ${lock?'disabled':''}>이동 확인</button>`:
-      `<button type="button" class="${worn?'':'maintenance-primary'}" data-action="${worn?'equipment-remove':'equipment-equip'}"
-       data-id="${worn?i.slot:id}" ${lock?'disabled':''}>${worn?'장착 해제':transfer?'가져와 장착':'장착'}</button>`}</div>
-     ${i.lore?`<details class="maintenance-more"><summary>물건 이야기</summary><p>${esc(i.lore)}</p></details>`:''}
-    </article>`:'<p class="maintenance-empty">물건을 고르면 효과와 장착 상태를 볼 수 있습니다.</p>'}
-   </div></section>`;
-}
 function closeDetail(app,focus=false){const id=selected(app);app.equipmentSelected=null;app.equipmentTransferId=null;app.root?.querySelector('[data-equipment-detail]')?.remove();for(const tile of app.root?.querySelectorAll('.equipment-bag-item.selected')||[]){tile.classList.remove('selected');tile.setAttribute('aria-pressed','false');}if(focus&&id)app.root.querySelector(`.equipment-bag-item[data-id="${id}"]`)?.focus?.({preventScroll:true});}
 function key(app,e){const tab=e.target?.closest?.('[data-action=equipment-tab]');if(tab&&['ArrowLeft','ArrowRight','Home','End'].includes(e.code)){e.preventDefault();closeDetail(app);app.campTab=['ArrowLeft','Home'].includes(e.code)?'equipment':'skills';app.showCamp();app.root.querySelector('#camp-tab-'+app.campTab)?.focus?.({preventScroll:true});return true;}if(e.code!=='Escape'||app.screen!=='camp'||app.dialogue||app.modal?.classList.contains('open')||!selected(app))return false;e.preventDefault();closeDetail(app,true);return true;}
 function outside(app,e){if(G.HonroMaintenance?.active(app))return;if(app.screen!=='camp'||!selected(app)||app.dialogue||app.modal?.classList.contains('open')||e.target.closest?.('.equipment-detail,.equipment-bag-item,.equipment-worn'))return;closeDetail(app);}
@@ -1106,8 +1085,12 @@ function positionToast(app,host){
  let bottom=0;for(const node of parts){if(!node||node.hidden||!node.getClientRects?.().length)continue;const r=node.getBoundingClientRect();if(r.width>0&&r.height>0)bottom=Math.max(bottom,r.bottom);}
  if(bottom>0)host.style?.setProperty?.('--equipment-toast-top',`${Math.ceil(bottom+8)}px`);else host.style?.removeProperty?.('--equipment-toast-top');
 }
-function toast(app,rows){if(!rows.length)return;let host=document.getElementById('equipment-acquired');if(!host){host=document.createElement('aside');host.id='equipment-acquired';host.setAttribute('role','status');document.body.append(host);}host.innerHTML=rows.slice(0,3).map(r=>`<span>${icon(r.itemId)}<span><small>챙겼다</small><strong>${esc(item(r.itemId).name)}</strong></span></span>`).join('')+(rows.length>3?`<span class="equipment-acquired-more"><strong>외 ${rows.length-3}개</strong></span>`:'');host.hidden=false;positionToast(app,host);app.equipmentToastScreen=app.screen;app.equipmentToastResize??=()=>positionToast(app,host);G.addEventListener?.('resize',app.equipmentToastResize);clearTimeout(app.equipmentToastTimer);app.equipmentToastTimer=setTimeout(()=>{host.hidden=true;host.style?.removeProperty?.('--equipment-toast-top');G.removeEventListener?.('resize',app.equipmentToastResize);},4800);}
-function tick(app){const now=performance.now(),ready=safe(app),notice=document.getElementById('equipment-acquired'),existing=document.getElementById('equipment-pending-battle');if(notice&&!notice.hidden&&app.equipmentToastScreen!==app.screen){positionToast(app,notice);app.equipmentToastScreen=app.screen;}if(notice&&!notice.hidden&&now>=(app.equipmentToastLayoutCheck||0)){positionToast(app,notice);app.equipmentToastLayoutCheck=now+700;}if(existing)existing.hidden=app.screen!=='battle'||!ready||!pending(app.profile).length;if(now<(app.equipmentNextCheck||0)||!ready||app.customMap||app.training)return;app.equipmentNextCheck=now+700;E.observe(app);if(now>=(app.equipmentNextToast||0)){const rows=E.notices(app);toast(app,rows);if(rows.length)app.equipmentNextToast=now+5000;}const list=pending(app.profile);let button=document.getElementById('equipment-pending-battle');if(app.screen==='battle'&&list.length){if(!button){button=document.createElement('button');button.id='equipment-pending-battle';button.dataset.action='equipment-pending';button.setAttribute('aria-haspopup','dialog');document.body.append(button);}button.textContent='물건 살피기';button.hidden=false;}else if(button)button.hidden=true;}
+function toast(app,rows){if(!rows.length)return;let host=document.getElementById('equipment-acquired');if(!host){host=document.createElement('aside');host.id='equipment-acquired';host.setAttribute('role','status');document.body.append(host);}host.innerHTML=rows.slice(0,3).map(r=>`<span>${icon(r.itemId)}<span><small>챙겼다</small><strong>${esc(item(r.itemId).name)}</strong></span></span>`).join('')+(rows.length>3?`<span class="equipment-acquired-more"><strong>외 ${rows.length-3}개</strong></span>`:'');showToast(app,host);}
+function showToast(app,host){host.hidden=false;positionToast(app,host);app.equipmentToastScreen=app.screen;app.equipmentToastResize??=()=>positionToast(app,host);G.addEventListener?.('resize',app.equipmentToastResize);clearTimeout(app.equipmentToastTimer);app.equipmentToastTimer=setTimeout(()=>{host.hidden=true;host.style?.removeProperty?.('--equipment-toast-top');G.removeEventListener?.('resize',app.equipmentToastResize);},4800);}
+function tick(app){const now=performance.now(),ready=safe(app),notice=document.getElementById('equipment-acquired'),existing=document.getElementById('equipment-pending-battle');
+ // A scene has the picture to itself; what was picked up is told after it.
+ const staged=!!app.scene?.cutscene;if(notice&&staged&&!notice.hidden){notice.hidden=true;clearTimeout(app.equipmentToastTimer);app.equipmentToastHeld=true;}else if(notice&&app.equipmentToastHeld&&!staged&&ready){app.equipmentToastHeld=false;showToast(app,notice);}
+ if(notice&&!notice.hidden&&app.equipmentToastScreen!==app.screen){positionToast(app,notice);app.equipmentToastScreen=app.screen;}if(notice&&!notice.hidden&&now>=(app.equipmentToastLayoutCheck||0)){positionToast(app,notice);app.equipmentToastLayoutCheck=now+700;}if(existing)existing.hidden=app.screen!=='battle'||!ready||!pending(app.profile).length;if(now<(app.equipmentNextCheck||0)||!ready||app.customMap||app.training)return;app.equipmentNextCheck=now+700;E.observe(app);if(now>=(app.equipmentNextToast||0)){const rows=E.notices(app);toast(app,rows);if(rows.length)app.equipmentNextToast=now+5000;}const list=pending(app.profile);let button=document.getElementById('equipment-pending-battle');if(app.screen==='battle'&&list.length){if(!button){button=document.createElement('button');button.id='equipment-pending-battle';button.dataset.action='equipment-pending';button.setAttribute('aria-haspopup','dialog');document.body.append(button);}button.textContent='물건 살피기';button.hidden=false;}else if(button)button.hidden=true;}
 function handle(app,el){const a=el.dataset.action,id=el.dataset.id;if(!a?.startsWith('equipment-'))return false;if(app.screen==='battle'&&['equipment-pending','equipment-choice'].includes(a)&&!safe(app,a==='equipment-choice')){app.notify('기예가 멎은 뒤 물건을 살필 수 있습니다.');return true;}
  if(a==='equipment-tab'){if(['equipment','skills'].includes(id)){closeDetail(app);app.campTab=id;app.showCamp();app.root.querySelector('#camp-tab-'+id)?.focus?.({preventScroll:true});}return true;}
  if(a==='equipment-detail-close'){closeDetail(app,true);return true;}
@@ -1119,6 +1102,6 @@ function handle(app,el){const a=el.dataset.action,id=el.dataset.id;if(!a?.starts
  if(a==='equipment-transfer-cancel'){app.equipmentTransferId=null;render(app);}if(a==='equipment-transfer'&&app.equipmentTransferId===id){if(E.equip(app,app.cls,id,true))refresh(app,`${name(app.cls)} · ${item(id).name} 장착`);}
  if(a==='equipment-remove'){if(E.equip(app,app.cls,null,false,id))refresh(app,'장착을 해제했습니다.');}return true;
 }
-G.HonroEquipmentUI={icon,card:rewardCard,panel,maintenancePanel,open,choice,listChoices,handle,tick,safe,statsComparison,effectBrief,closeDetail,key,outside,prepareCamp,campLayout};
+G.HonroEquipmentUI={icon,card:rewardCard,panel,open,choice,listChoices,handle,tick,safe,statsComparison,effectBrief,closeDetail,key,outside,prepareCamp,campLayout};
 })(globalThis);
 ;await yieldIfNeeded();

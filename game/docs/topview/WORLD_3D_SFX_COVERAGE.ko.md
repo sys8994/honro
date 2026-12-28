@@ -1063,11 +1063,10 @@
 | 대상 | 사건 / phase | 적용 | 현재 원천 · Recipe | 근거 | 진단 / 무음 사유 | 인계 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 01 V4 | crossing +0.13 | 신규 진입 | gust · 0.17 | ui2-rest → tavernSpatialCue | 승인 · 넘김 소급 금지 | — |
-| 짐말 방울 | 첫 저녁 | 이야기 시각 | bell-shake-2/bell-shake-1, bell-walk-1/bell-walk-2/bell-walk-3 | two-evenings · road-home → pack-bell | 울린 자리의 거리와 방향으로 감쇠 · 넘긴 시간은 소급하지 않음 | — |
-| 짐말 방울 | 그 밤 | 이야기 시각 | bell-walk-1/bell-walk-2/bell-walk-3, bell-shake-2/bell-shake-1, far-toll, gust, bell-tug-1/bell-tug-3/bell-tug-2 | two-evenings · road-home → pack-bell | 울린 자리의 거리와 방향으로 감쇠 · 넘긴 시간은 소급하지 않음 | — |
-| 짐말 방울 | 이튿날 저녁 | 이야기 시각 | bell-tug-1/bell-tug-3/bell-tug-2 | two-evenings · road-home → pack-bell | 울린 자리의 거리와 방향으로 감쇠 · 넘긴 시간은 소급하지 않음 | — |
-| 짐말 방울 | 고갯길에서 부른 뒤 | 이야기 시각 | bell-tug-1/bell-tug-3/bell-tug-2, bell-shake-2/bell-shake-1 | two-evenings · road-home → pack-bell | 울린 자리의 거리와 방향으로 감쇠 · 넘긴 시간은 소급하지 않음 | — |
-| 짐말 방울 | 02 첫 쉼터 | 이야기 시각 | bell-shake-2/bell-shake-1, bell-walk-1/bell-walk-2/bell-walk-3 | two-evenings · road-home → pack-bell | 울린 자리의 거리와 방향으로 감쇠 · 넘긴 시간은 소급하지 않음 | — |
+| 짐말 방울 | 해 질 녘 주막 | 이야기 시각 | bell-tug-1/bell-tug-3/bell-tug-2 | evening · road-home → pack-bell | 울린 자리의 거리와 방향으로 감쇠 · 넘긴 시간은 소급하지 않음 | — |
+| 짐말 방울 | 마지막 등이 꺼질 때 | 이야기 시각 | far-toll | evening · road-home → pack-bell | 울린 자리의 거리와 방향으로 감쇠 · 넘긴 시간은 소급하지 않음 | — |
+| 짐말 방울 | 고갯길에서 부른 뒤 | 이야기 시각 | bell-tug-1/bell-tug-3/bell-tug-2, bell-shake-2/bell-shake-1 | evening · road-home → pack-bell | 울린 자리의 거리와 방향으로 감쇠 · 넘긴 시간은 소급하지 않음 | — |
+| 짐말 방울 | 02 첫 쉼터 | 이야기 시각 | bell-shake-2/bell-shake-1, bell-walk-1/bell-walk-2/bell-walk-3 | evening · road-home → pack-bell | 울린 자리의 거리와 방향으로 감쇠 · 넘긴 시간은 소급하지 않음 | — |
 | 01 주막 | 경계 → 전장 | 구간 | canopy, evening, fire → canopy | updateTavernAudio | 승인 · BGM 인계 보존 | — |
 | DSS 나루 | 제스처 / 떠남 | 재생 중 | {"canopy":0.045,"river":0.04} | dss-player → createAmbientBed | 전환·숨김 정지 | — |
 | 기후 | 비 | rain > 0 | synth:rain | world3d-view → createRainAmbience | 절차 생성 · 시점 전환 정지 | — |

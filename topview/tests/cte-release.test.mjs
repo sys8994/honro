@@ -8,8 +8,6 @@ import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
 import {cteRuntimeMap,serializeCteMap} from '../src/cte/map.mjs';
 import {compileRestMetadata,departureLength,placeMapRest,sampleDeparture} from '../src/rest-layout.mjs';
 import {createWorldCombat,integrateWorld} from '../src/world3d-combat.mjs';
-import {frameTavernPortrait} from '../src/tavern-v4-route.mjs';
-import {THREE} from '../characters/world-api.mjs';
 import {inverseBallistics} from '../src/inverse-ballistics.mjs';
 
 // REBIRTH MAP M1: the pass is a field of its own, west and north of zero.
@@ -135,29 +133,6 @@ test('V4 recompiles edited Locations and reports unavailable scenery and blocked
   assert.throws(read,/v4-event-presence must cross one contiguous route segment/);
   data.campaign.rest.route[3]=[-19.38,59.34];
   assert.throws(read,/Rest route blocked/);
-});
-
-test('the narrow event lens keeps Seolo and authored targets in the frame',async()=>{
-  const data=await packet(1),world=createWorldCombat(cteCampaignMap(data,data.campaign.manifest),data);
-  const {rest,route,floor}=placeMapRest(data,world,['archer']),cues=rest.departure;
-  const aspect=390/844, lens=new THREE.PerspectiveCamera(63,aspect,.08,200);
-  // The follow lens was measured at this portrait event before re-centring and
-  // widening for what it shows. The deer on the road is held by m1-first-sight.
-  for(const [cue,from,look,targets] of [
-    ['knotStop',[-8.94,-.66,75.77],[-5.78,-.90,73.03],[cues.targets.knot,cues.targets.lantern]],
-  ]){
-    const actor=sampleDeparture(route,cues[cue],floor);
-    const points=[{...actor,z:actor.z+1},...targets];
-    lens.position.fromArray(from);
-    const target=new THREE.Vector3().fromArray(look);
-    lens.fov=frameTavernPortrait(lens.position,target,points,aspect,1);
-    lens.updateProjectionMatrix();
-    lens.lookAt(target);lens.updateMatrixWorld();
-    for(const p of points){
-      const at=new THREE.Vector3(p.x,p.z,p.y).project(lens);
-      assert(Math.abs(at.x)<.94&&Math.abs(at.y)<.99,`${cue}: ${p.id??'Seolo'} ${at.toArray()}`);
-    }
-  }
 });
 
 test('all chapters require their exact live terrain and deployment revisions',async()=>{

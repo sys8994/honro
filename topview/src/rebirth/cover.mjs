@@ -1,3 +1,4 @@
+import {through} from '../steps.mjs';
 import {textureScale} from './options.mjs';
 import {THREE,GLTFLoader,MeshoptDecoder} from '../../characters/world-api.mjs';
 import {fbm,seeded} from './ground.mjs';
@@ -38,7 +39,8 @@ export function loadModels(name){
 // Low plants and litter for everywhere a player or camera comes close. Fixed
 // instance buffers are refilled from per-cell rows as the view moves.
 /** `spring:{at:[x,y],radius}`: nothing has fallen there yet, and nothing is dead. */
-export function createCover(models,ground,packet,spatial,{spring}={}){
+export const createCover=(...input)=>through(coverSteps(...input));
+export function* coverSteps(models,ground,packet,spatial,{spring}={}){
   const group=new THREE.Group();group.name='REBIRTH cover';
   const kinds=[...models.keys()].filter(k=>models.get(k)[0]&&!k.startsWith('grass_'));
   const blades=[...grassKinds,...cropKinds].flatMap(k=>[k+'_0',k+'_1',k+'_2']);
@@ -76,6 +78,7 @@ export function createCover(models,ground,packet,spatial,{spring}={}){
   const spacing=.40,{still}=ground;
   const x0=ground.yard?Math.min(px0,ground.yard.x-16):px0-3,x1=px1+3,y0=py0-3,y1=ground.yard?Math.max(py1,82):py1+3;
   for(let j=0;j*spacing<y1-y0;j++)for(let i=0;i*spacing<x1-x0;i++){
+    if(!(i&31))yield;
     const r0=seeded(i,j,101),r1=seeded(i,j,102),r2=seeded(i,j,103),r3=seeded(i,j,104);
     const x=x0+(i+r0)*spacing,y=y0+(j+r1)*spacing;
     const field=x>px0-3&&y>py0-3&&x<px1+3&&y<py1+3;
@@ -160,6 +163,7 @@ export function createCover(models,ground,packet,spatial,{spring}={}){
       else put(pick('pebbles',r2),x,y,.8+.6*r0,r1*6.283,h,1);
     }
   }
+  yield;
   for(const row of cells.values()){
     row.sphere.center.y=(row.low+row.high)/2;row.sphere.radius=Math.hypot(cell*.72,(row.high-row.low)/2+.4);
     for(const [k,v] of row.rows)row.rows.set(k,Float32Array.from(v));
