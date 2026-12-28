@@ -337,10 +337,11 @@ rows['act2-cut-offcuts']=['버린 돌토막','cut-offcuts',[3,2.6,1.1],'rock',[r
 
 // 16장 · act2-06.mjs. One can step into the empty niche; the finished ones are part of the rock.
 {const {half:X,tall:H,seat:[sx,,w,h,d]}=nicheCliff;rows['act2-niche-cliff']=['감실 벼랑','niche-cliff',[2*X,2,H],'rock',[boxHull(-X+.1,sx-w,-1.4,-.02,-.2,4.9,{top:[.9,.25]}),boxHull(sx+w,X-.05,-1.4,-.02,-.2,3.6,{top:[.2,.2]}),boxHull(sx-w-.05,sx+w+.05,-1.4,-.10,h,3.9,{top:[.1,.2]}),boxHull(sx-w-.05,sx+w+.05,-1.5,-d+.02,-.2,h+.1)],{landmark:true,search:'감실 마애불 천불 벼랑 석불'}];}
-{const {xs,z:Z,decks,tall}=carverStage;rows['act2-carver-stage']=['정 자리 비계','carver-stage',[5.9,2.6,8.9],'wood',[boxHull(-2.9,2.4,-.75,1.0,decks[0]-.1,decks[0]+.12),boxHull(-2.8,.3,-.7,.75,decks[1]-.1,decks[1]+.12),boxHull(.3,2.4,-.75,-.1,decks[1]-.1,decks[1]+.12),...xs.flatMap((x,i)=>Z.map((z,j)=>roundHull(x+.02*tall[i][j]*.5,z,[[.12,-.1],[.08,tall[i][j]]],6)))],{landmark:true,search:'비계 발판 석공 정'}];}
+{const {xs,z:Z,decks,tall}=carverStage;rows['act2-drowned-buddha']=['물에 잠긴 옛 부처','drowned-buddha',[7.8,3.6,7.9],'rock',[roundHull(0,.05,[[1.25,2.7],[1.72,4.0],[1.78,5.4],[1.35,6.8],[.75,7.5],[.4,7.85]],10),roundHull(0,-.05,[[3.6,-.4],[3.7,1.4],[2.6,2.5],[1.2,3.3]],10,.45)],{landmark:true,support:true,search:'석불 옛 부처 유석'}];
+ rows['act2-carver-stage']=['정 자리 비계','carver-stage',[5.9,2.6,8.9],'wood',[boxHull(-2.9,2.4,-.75,1.0,decks[0]-.1,decks[0]+.12),boxHull(-2.8,.3,-.7,.75,decks[1]-.1,decks[1]+.12),boxHull(.3,2.4,-.75,-.1,decks[1]-.1,decks[1]+.12),...xs.flatMap((x,i)=>Z.map((z,j)=>roundHull(x+.02*tall[i][j]*.5,z,[[.12,-.1],[.08,tall[i][j]]],6)))],{landmark:true,search:'비계 발판 석공 정'}];}
 
 // 13장 · act2-03.mjs.
-{const {half:L,top:T}=pineLog;rows['act2-fallen-pine']=['산과 함께 내려앉은 소나무','fallen-pine',[13.8,4.2,3.2],'wood',[boxHull(-L-.95,-L+.1,-1.25,1.25,-.1,2.1,{top:[.15,.5]}),boxHull(-L,.7,-.42,.55,-.1,T,{top:[0,.08]}),boxHull(.7,L-.2,-.55,.26,-.1,T,{top:[0,.06]})],{support:true,search:'쓰러진 소나무 통나무 뿌리 함몰지'}];}
+{const {half:L,top:T}=pineLog;rows['act2-fallen-pine']=['산과 함께 내려앉은 소나무','fallen-pine',[13.8,4.2,3.2],'wood',[boxHull(-L-.95,-L+.1,-1.25,1.25,-.1,2.1,{top:[.15,.5]}),boxHull(-L,L-.2,-.5,.5,-.1,T,{top:[0,.02]})],{support:true,search:'쓰러진 소나무 통나무 뿌리 함몰지'}];}
 
 // 25장 · act3-05.mjs.
 {const {half:W,rise:h,n,run}=sunkStair,H=h*n,z=run/2;rows['act3-sunk-stair']=['물에 잠긴 돌계단','sunk-stair',[6.8,run,H],'stone',[clean([[[-W-.05,-.7,-z],[W+.05,-.7,-z],[W+.05,-.7,z],[-W-.05,-.7,z]],[[-W-.05,H,-z],[W+.05,H,-z],[W+.05,.02,z],[-W-.05,.02,z]]]),boxHull(-W-.5,W+.5,-z-.66,-z,H-.6,H)],{...yes,search:'계단 돌계단 물 잠긴 선창'}];}

@@ -6,27 +6,27 @@
   "start": {
    "xy": [22, 123],
    "surfaceId": "ground",
-   "heightRange": [1.02, 1.82]
+   "heightRange": [1.01, 1.81]
   },
   "start-high": {
    "xy": [18.4, 104],
    "surfaceId": "ground",
-   "heightRange": [5.47, 6.27]
+   "heightRange": [5.25, 6.05]
   },
   "sluice": {
    "xy": [80.4, 98],
    "surfaceId": "ground",
-   "heightRange": [1.9, 2.7]
+   "heightRange": [1.91, 2.71]
   },
   "narrow-foot": {
    "xy": [84.4, 94],
    "surfaceId": "ground",
-   "heightRange": [1.9, 2.7]
+   "heightRange": [1.93, 2.73]
   },
   "passage": {
    "xy": [85.6, 60],
    "surfaceId": "ground",
-   "heightRange": [9.18, 9.98]
+   "heightRange": [9.17, 9.97]
   },
   "cloudsea": {
    "xy": [43.4, 37],
@@ -61,14 +61,39 @@
   "scratches": {
    "xy": [88, 108.6],
    "surfaceId": "ground",
-   "heightRange": [-0.09, 0.71]
+   "heightRange": [-0.1, 0.7]
   },
   "out": {
    "xy": [91.6, 122.6],
    "surfaceId": "ground",
-   "heightRange": [6, 6.8]
+   "heightRange": [6.01, 6.81]
   },
   "exit": "out",
+  "high-hole": {
+   "xy": [47, 86.4],
+   "surfaceId": "ground",
+   "heightRange": [9.77, 10.57]
+  },
+  "shaft": {
+   "xy": [54.6, 83.6],
+   "surfaceId": "ground",
+   "heightRange": [9.8, 10.6]
+  },
+  "pot": {
+   "xy": [89, 63.6],
+   "surfaceId": "ground",
+   "heightRange": [8.1, 8.9]
+  },
+  "drowned-window": {
+   "xy": [86, 130.2],
+   "surfaceId": "ground",
+   "heightRange": [5.81, 6.61]
+  },
+  "sill-window": {
+   "xy": [75.4, 127],
+   "surfaceId": "ground",
+   "heightRange": [5.19, 5.99]
+  },
   "trace-axle-hole": {
    "xy": [76.4, 96.4],
    "surfaceId": "ground",
@@ -77,7 +102,17 @@
   "trace-old-hoist": {
    "xy": [36, 94.4],
    "surfaceId": "ground",
-   "heightRange": [7, 7.8]
+   "heightRange": [7.01, 7.81]
+  },
+  "trace-sent-lamp": {
+   "xy": [54.2, 84],
+   "surfaceId": "ground",
+   "heightRange": [9.74, 10.54]
+  },
+  "trace-water-line": {
+   "xy": [17.4, 106],
+   "surfaceId": "ground",
+   "heightRange": [4.79, 5.59]
   },
   "trace-pond": {
    "xy": [42.6, 34.6],
@@ -88,6 +123,11 @@
    "xy": [35.8, 23.6],
    "surfaceId": "ground",
    "heightRange": [15.1, 15.9]
+  },
+  "skylight": {
+   "xy": [54.4, 81.4],
+   "surfaceId": "ground",
+   "heightRange": [9.48, 10.28]
   }
  },
  "placements": {
@@ -106,9 +146,9 @@
    "role": "B1",
    "look": [50, 104],
    "site": {
-    "xy": [36.4, 100.4],
+    "xy": [36.8, 104.8],
     "surfaceId": "ground",
-    "heightRange": [6.99, 7.79]
+    "heightRange": [1.12, 1.92]
    }
   },
   "quay-lantern": {
@@ -119,7 +159,7 @@
    "site": {
     "xy": [56.6, 121.6],
     "surfaceId": "ground",
-    "heightRange": [0.36, 1.16]
+    "heightRange": [0.34, 1.14]
    }
   },
   "quay-shade": {
@@ -130,7 +170,7 @@
    "site": {
     "xy": [62, 117.6],
     "surfaceId": "ground",
-    "heightRange": [0.46, 1.26]
+    "heightRange": [0.11, 0.91]
    }
   },
   "pipe-bat": {
@@ -141,7 +181,7 @@
    "site": {
     "xy": [59.6, 90.6],
     "surfaceId": "ground",
-    "heightRange": [4.28, 5.08]
+    "heightRange": [4.26, 5.06]
    }
   },
   "yard-warden": {
@@ -174,7 +214,7 @@
    "site": {
     "xy": [58.4, 119.6],
     "surfaceId": "ground",
-    "heightRange": [0.38, 1.18]
+    "heightRange": [0.36, 1.16]
    }
   },
   "fall-shade": {
@@ -185,7 +225,7 @@
    "site": {
     "xy": [47.6, 121.4],
     "surfaceId": "ground",
-    "heightRange": [0.39, 1.19]
+    "heightRange": [0.35, 1.15]
    }
   },
   "fall-shade-b": {
@@ -196,7 +236,7 @@
    "site": {
     "xy": [48.4, 125],
     "surfaceId": "ground",
-    "heightRange": [0.35, 1.15]
+    "heightRange": [0.4, 1.2]
    }
   },
   "fall-mourner": {
@@ -229,7 +269,7 @@
    "site": {
     "xy": [57.4, 92.4],
     "surfaceId": "ground",
-    "heightRange": [4.59, 5.39]
+    "heightRange": [4.56, 5.36]
    }
   },
   "pipe-bat-c": {
@@ -240,7 +280,7 @@
    "site": {
     "xy": [62.4, 91.8],
     "surfaceId": "ground",
-    "heightRange": [3.73, 4.53]
+    "heightRange": [3.71, 4.51]
    }
   },
   "yard-warden-b": {
@@ -262,7 +302,7 @@
    "site": {
     "xy": [83, 102.6],
     "surfaceId": "ground",
-    "heightRange": [1.77, 2.57]
+    "heightRange": [1.8, 2.6]
    }
   },
   "yard-lantern": {
@@ -273,7 +313,7 @@
    "site": {
     "xy": [85.6, 97.4],
     "surfaceId": "ground",
-    "heightRange": [1.81, 2.61]
+    "heightRange": [1.8, 2.6]
    }
   }
  },
@@ -285,7 +325,7 @@
    "site": {
     "xy": [90.6, 112],
     "surfaceId": "ground",
-    "heightRange": [-0.09, 0.71]
+    "heightRange": [-0.1, 0.7]
    }
   },
   "from-water/4": {
@@ -305,7 +345,7 @@
    "site": {
     "xy": [76, 107.6],
     "surfaceId": "ground",
-    "heightRange": [1.35, 2.15]
+    "heightRange": [1.36, 2.16]
    }
   },
   "from-water/0": {
@@ -315,7 +355,7 @@
    "site": {
     "xy": [79, 103.6],
     "surfaceId": "ground",
-    "heightRange": [1.79, 2.59]
+    "heightRange": [1.8, 2.6]
    }
   },
   "from-water/1": {
@@ -335,7 +375,7 @@
    "site": {
     "xy": [71.4, 108.6],
     "surfaceId": "ground",
-    "heightRange": [1.03, 1.83]
+    "heightRange": [0.05, 0.85]
    }
   }
  },
@@ -366,9 +406,18 @@
    "until": "drained"
   },
   {
+   "id": "shaft-climb",
+   "a": [53, 81.2],
+   "b": [56.2, 81.2],
+   "z": [10, 24],
+   "half": 0.9,
+   "pull": -46,
+   "until": "drained"
+  },
+  {
    "id": "climbing",
-   "a": [28.4, 107.6],
-   "b": [41.6, 106.6],
+   "a": [28.4, 101.9],
+   "b": [41.6, 101.3],
    "z": [-0.6, 10.5],
    "half": 1.3,
    "pull": -46,

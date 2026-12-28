@@ -45,7 +45,7 @@ export function createCameraCutaway({clean=false,land=null}={}){
   const shape=new THREE.Vector4(0,0,0,0); // corridor length, near width, protected floor, fade strength
   const rear=new THREE.Vector4(0,0,0,0); // XZ rear direction, plane through actor, tactical end width (0 = aim)
   const from=new THREE.Vector3(),sight=new THREE.Vector4(0,0,0,0),clip=new THREE.Matrix4(),seen=new THREE.Vector4(); // floor, depth of the look point, strength, tactical lens
-  // How far the shoulder corridor may open earth: not at all where the eye looks over it.
+  // How far the shoulder corridor may open earth: not at all where the eye looks over it, but for what stands right before the lens.
   const earth={value:1};
   const uniforms={cutEye:{value:eye},cutEarth:earth,cutAxis:{value:axis},cutShape:{value:shape},cutRear:{value:rear},cutSight:{value:sight},cutClip:{value:clip},
     cutLand:{value:land?.texture??blank},cutFrame:{value:land?.frame??new THREE.Vector4()},cutFrom:{value:from}};
@@ -124,7 +124,7 @@ export function createCameraCutaway({clean=false,land=null}={}){
     const distance=Math.hypot(dx-axis.x*along,dy-axis.y*along,dz-axis.z*along);
     const mask=(1-smoothstep(distance,radius-edge,radius))*(rear.w?1:smoothstep(behind,0,.26))*smoothstep(y,shape.z,shape.z+.25);
     // A whole sample region is selectable. The color dither never decides individual clicks.
-    return (1-coverage)*shape.w*mask*(role==='earth'?earth.value:1)>.40;
+    return (1-coverage)*shape.w*mask*(role==='earth'?Math.max(earth.value,1-smoothstep(along,.8,1.3)):1)>.40;
   }
 
   function install(material,role='prop'){
@@ -182,7 +182,7 @@ export function createCameraCutaway({clean=false,land=null}={}){
             float radius=mix(cutShape.y,cutRear.w>0.0?cutRear.w:1.26,along/cutShape.x);
             float distanceToAxis=length(fromEye-cutAxis*along);
             float mask=(1.0-smoothstep(radius-${clean?'(cutRear.w>0.0?'+edge+':.15)':edge},radius,distanceToAxis))*
-              (cutRear.w>0.0?1.0:smoothstep(0.0,.26,behind))*smoothstep(cutShape.z,cutShape.z+.25,vCutWorld.y)${role==='earth'?'*cutEarth':''};
+              (cutRear.w>0.0?1.0:smoothstep(0.0,.26,behind))*smoothstep(cutShape.z,cutShape.z+.25,vCutWorld.y)${role==='earth'?'*max(cutEarth,1.0-smoothstep(.8,1.3,along))':''};
             // Fixed screen coverage, shared by all layers so opacity doesn't stack.
             if(cutGrain>1.0-${clean?`(cutRear.w>0.0?${1-coverage}:1.0)`:1-coverage}*cutShape.w*mask)discard;
           }
@@ -218,8 +218,10 @@ function createSolid(uniforms,sight,used){
   const mesh=new THREE.Mesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),material);
   mesh.name='Inside of the earth';mesh.frustumCulled=false;mesh.visible=false;mesh.raycast=()=>{};mesh.renderOrder=890;
   mesh.userData.follow=(look,reach)=>{
-    mesh.visible=sight.w>0&&uniforms.cutFrom.value.y-used.height(uniforms.cutFrom.value.x,uniforms.cutFrom.value.z)<near[1];
-    if(mesh.visible){mesh.position.set(look.x,sight.x-.02,look.z);mesh.scale.setScalar(reach);mesh.updateMatrixWorld();}
+    // Over the shoulder the eye may stand in the bank behind an actor. This lies under the land, so only an opening shows it.
+    const {cutFrom:{value:from},cutShape:{value:shape},cutRear:{value:rear}}=uniforms,shoulder=sight.w<=0&&shape.w>0&&!rear.w;
+    mesh.visible=shoulder||sight.w>0&&from.y-used.height(from.x,from.z)<near[1];
+    if(mesh.visible){mesh.position.set(look.x,(shoulder?shape.z:sight.x)-.02,look.z);mesh.scale.setScalar(reach);mesh.updateMatrixWorld();}
   };
   return mesh;
 }

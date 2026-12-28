@@ -574,3 +574,14 @@ test('the view of a result belongs to whoever was hit, or to nobody when the pla
   assert.equal(unitAt(e,middle(far)),far);
   assert.equal(unitAt(e,{x:400,y:900}),undefined);
 });
+
+test('over the shoulder the inside of a bank is drawn, never the void under it',()=>{
+  const land={texture:new THREE.Texture(),frame:new THREE.Vector4(),height:x=>x>2?8:0};
+  const cut=createCameraCutaway({clean:true,land}),eye=new THREE.Vector3(4,3,0),point=new THREE.Vector3(0,1,0),camera=new THREE.PerspectiveCamera();
+  camera.position.copy(eye);
+  cut.update(eye,{point,yaw:Math.PI/2,floor:.1},1,1,1,true);cut.look(camera,null,1,true);cut.solid.userData.follow(point,40);
+  assert.equal(cut.solid.visible,true);
+  assert.ok(cut.solid.position.y<.1&&cut.solid.position.y>0); // under the feet, inside the hill
+  cut.update(eye,null,0,0,1,true);cut.look(camera,null,1,true);cut.solid.userData.follow(point,40);
+  assert.equal(cut.solid.visible,false);
+});

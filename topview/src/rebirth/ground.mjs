@@ -443,14 +443,26 @@ export const layerGLSL=`
       }
       return p;
     }
-    Patch rbSides(float layer,float scale,float bump){
-      vec3 w=pow(abs(dot(rbFacing,rbFacing)>0.?rbFacing:vRbNormal),vec3(5.));w/=w.x+w.y+w.z;
-      vec3 q=vRbWorld*scale,dx=rbDx*scale,dy=rbDy*scale;
+    Patch rbFaces(float layer,vec3 w,vec3 q,vec3 dx,vec3 dy,float bump){
       Patch p;p.c=vec4(0.);p.n=vec3(0.);
       if(w.x>.02){Patch a=rbFlat(layer,q.zy,dx.zy,dy.zy,vec3(0,0,1),vec3(0,-1,0),bump);p.c+=a.c*w.x;p.n+=a.n*w.x;}
       if(w.y>.02){Patch a=rbFlat(layer,q.xz,dx.xz,dy.xz,vec3(1,0,0),vec3(0,0,-1),bump);p.c+=a.c*w.y;p.n+=a.n*w.y;}
       if(w.z>.02){Patch a=rbFlat(layer,q.xy,dx.xy,dy.xy,vec3(1,0,0),vec3(0,-1,0),bump);p.c+=a.c*w.z;p.n+=a.n*w.z;}
       return p;
+    }
+    // A wall shows many repeats side by side, and one crack in the picture would stand in it like the folds of a curtain.
+    // The wall is laid out in drifting patches, each with its own piece of the picture; two are read only where they meet.
+    Patch rbSides(float layer,float scale,float bump){
+      vec3 w=pow(abs(dot(rbFacing,rbFacing)>0.?rbFacing:vRbNormal),vec3(5.));w/=w.x+w.y+w.z;
+      vec3 q=vRbWorld*scale,dx=rbDx*scale,dy=rbDy*scale;
+      if(scale<.2)return rbFaces(layer,w,q,dx,dy,bump);
+      vec2 u=vec2(vRbWorld.x-vRbWorld.z*.83,vRbWorld.y*1.15+vRbWorld.z*.21);
+      float at=8.+1.7*sin(u.x*.171+1.1*sin(u.y*.193))+1.3*sin(u.x*.097-u.y*.237+2.)+.8*sin(u.x*.313+u.y*.141+.7*sin(u.x*.11)),n=floor(at),m=smoothstep(.32,.68,at-n);
+      const vec3 far_=vec3(.371,.613,.829);
+      if(m<.01)return rbFaces(layer,w,q+n*far_,dx,dy,bump);
+      Patch b=rbFaces(layer,w,q+(n+1.)*far_,dx,dy,bump);if(m>.99)return b;
+      Patch a=rbFaces(layer,w,q+n*far_,dx,dy,bump);
+      a.c=mix(a.c,b.c,m);a.n=mix(a.n,b.n,m);return a;
     }
     // Even a maximum-height layer (1.9*w) cannot survive the .24 cut
     // against a minimum-height base (1-w) at w <= .26. Conversely at

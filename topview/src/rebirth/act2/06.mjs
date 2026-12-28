@@ -28,7 +28,7 @@ export default {
   profile:'act2-06',
   palette:[{...shaftlit,
     sun:c(1,.955,.86),strength:9.6,direction:polar(112,47),skySun:polar(112,47),
-    sky:c(.24,.33,.45),ground:c(.20,.16,.13),fill:1.8,environment:1.6,
+    sky:c(.24,.33,.45),ground:c(.20,.16,.13),fill:2.15,environment:1.6,
     zenith:c(.002,.003,.005),middle:c(.005,.008,.012),rim:c(.006,.009,.014),glow:c(.010,.014,.020),
     fogColor:c(.007,.012,.019),fogGlow:c(.050,.055,.058),fogShape:[.0075,.075,-2,.0017],hollow:[-3,8,.05,2],
     shaft:c(.34,.33,.29),exposure:1.86}],

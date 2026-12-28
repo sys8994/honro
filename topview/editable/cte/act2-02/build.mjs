@@ -47,6 +47,7 @@ const flights=[['road-stair',[80.9,93.4],[73.2,98.8],-.9],['road-stair-low',[76.
   .map(([id,a,to,top])=>{const l=Math.hypot(to[0]-a[0],to[1]-a[1]);return {id,a,d:[(to[0]-a[0])/l,(to[1]-a[1])/l],top};});
 k.trail('hole-way',[[63.4,99.6,-4.8],[66.7,104.5,-5.2],[62.4,105.9,-7.2],[57.6,105.2,-9.2]],{half:1.3,shoulder:.8,free:true}).shelf('door',[57.6,104.8,-9.2],{r:2.9,lip:.8});
 k.shelf('fold-a',A,{r:7,lip:2.8}).shelf('fold-b',B,{r:7,lip:2.8}).shelf('fold-c',C,{r:7,lip:2.8});
+k.shelf('fork',[11.4,68.2,10.2],{r:2.7,lip:1.6});
 k.shelf('mouth',[17.4,29.8,21.8],{r:4.6});
 k.shelf('rim',[71,100,-5.2],{r:5.2});
 k.shelf('maple',[75.4,48.8,.7],{r:3.2,lip:3});
@@ -77,7 +78,7 @@ k.touch((x,y,z,q)=>{const m=nearest(bed,x,y);if(m.d>9||q.deep<0)return z;const t
 k.touch((x,y,z,q)=>{const m=nearest(bed,x,y);if(y<82.5||y>94||m.d>5.4)return z;const e=smooth(y,82.5,85)*(1-smooth(y,91.4,94)),w=m.d+1.1*(fbm(x*.3,y*.3,2,37)-.5);return lerp(z,Math.min(z,m.row[2]+.12*m.d+Math.max(0,w-3)*7),e);});
 const over=curve([[40.4,89.9,8.2],[44.4,88.8,8.65],[48.6,87.4,9.2],[52.8,85.5,9.85],[56.4,82.8,10.42]],.6);
 k.touch((x,y,z)=>{for(const {a,d,top} of flights){const u=x-a[0],v=y-a[1],s=u*d[0]+v*d[1],t=Math.abs(u*d[1]-v*d[0]);if(s<-1.2||s>5||t>1.75)continue;return s<.2?top:s>3.8?top-2:top-s/2-.4;}return z;});
-k.touch((x,y,z)=>x>52.8&&x<59.2&&y>102&&y<(x<57.8?106:104.4)?-9.2:z);
+k.touch((x,y,z)=>x>52.8&&x<59.2&&y>101.4&&y<(x<57.8?106:104.4)?-9.2:z);
 k.lay(()=>{for(const {id,a,d,top} of flights)k.prop(id,'act2-cut-steps',[a[0]+d[0]*2,a[1]+d[1]*2],{face:[a[0]+d[0]*9,a[1]+d[1]*9],pad:false,airborne:true,floor:true,z:top-2.04});});
 k.paint((x,y,a,m)=>{
   const q=nearest(bed,x,y);if(a.z<6&&nearest(over,x,y).d<4.6)return 'rock';if(q.d<1.3+a.noise*2.4&&a.deep>0)return a.noise>.02?'rock':'dirt';
@@ -107,12 +108,13 @@ k.corestones('bed-stones',{seed:17,rows:[[34.6,59.4,2.3,{on:-.5,tall:.8,yaw:40}]
 const blocks=curve([[63,8.5],[67,13],[73,15.6],[77.4,17.6]],.6);
 k.corestones('block-stream',{seed:29,box:[58,8,82,25],where:(x,y)=>1-smooth(nearest(blocks,x,y).d,2.4,4.4),count:46,size:[.5,2.2],pile:.3});
 k.reefs('ribs',{strike:-34,gap:4.2,size:[.3,1],keep:.7,where:(x,y,z)=>x<26&&y>52&&y<86||x>42&&x<66&&y>44&&y<60||x>14&&x<46&&y>104&&y<113||x>78&&y>84&&y<112||x>66&&x<92&&y>8&&y<18?.8:0});
-k.shelter('waiting-brow',{line:[[25.4,102.8],[31,102],[37.4,99.6]],out:3.4,back:2.2,clear:3.2,rise:1.1,thick:2.2});
+k.corestones('bed-nook',{seed:51,rows:[[22.4,102.6,1.5,{tall:.9}],[28.6,102.8,1.7,{long:1.5,tall:.8,yaw:15,split:true}],[31.6,102.6,.9]]});
 
-// The same four things, three times. Two of the three only look it.
+// The same four things, three times. Two of the three only look it, and each of the two is wrong in one thing:
+// at the first rock the stone turns its blank back to the road, at the second the pine reaches the other way.
 const set=[['rock','act2-loop-rock',[-3.7,-2.7],0],['pine','act2-loop-pine',[4.1,-3.3],0],['cart','act2-loop-cart',[4,1.6],0],['sign','act2-signstone',[.7,-3.3],0]];
 for(const [fold,at] of [['a',A],['b',B]])for(const [name,asset,[dx,dy],yaw] of set)
-  k.prop(`shade-${name}-${fold}`,asset,[at[0]+dx,at[1]+dy],{yaw,state:{flag:'shade-'+fold,is:false}});
+  k.prop(`shade-${name}-${fold}`,asset,[at[0]+dx,at[1]+dy],{yaw:fold==='a'&&name==='sign'?180:fold==='b'&&name==='pine'?38:yaw,state:{flag:'shade-'+fold,is:false}});
 for(const [name,asset,[dx,dy],yaw] of set)k.prop(name+'-c',asset,[C[0]+dx,C[1]+dy],{yaw,...(name==='cart'&&{state:{flag:'sign',is:false}})});
 k.prop('straw-shoe','act2-straw-shoe',[C[0]+1.7,C[1]-2.9],{yaw:35,pad:false});
 
@@ -121,11 +123,14 @@ k.prop('tally-a','act2-tally',[92.6,59.4],{face:[86,59]}).prop('tally-b','act2-t
 k.prop('pier-pine','act2-cloud-pine',[35.4,70]).prop('maple-tree','act3-maple-red',[73.6,47.2],{scale:1.2});
 k.scatter({id:'bed',of:{washstones:45,rock_small:55},step:1.05,scale:[.8,1.5],way:[.3,99],slope:[0,50],limit:130,density:(x,y)=>nearest(bed,x,y).d<2.6?.6:0,veil:false});
 k.prop('hole-door','cave-stone-gate-closed',[56,103.2,-9.2],{face:[56.8,112]});
-k.prop('fork-cairn','land-round-cairn',[10.6,68.6]);
+k.prop('fork-cairn','land-round-cairn',[11.2,68.2]);
+// Set down where the finished ground is most nearly level within a step or two.
+const stand=(id,asset,[x,y],o)=>k.lay(()=>{let best=[9,x,y];for(let r=0;r<=2.1;r+=.3)for(let a=0;a<6.2;a+=.5){const u=x+r*Math.cos(a),v=y+r*Math.sin(a),h=[[.8,0],[-.8,0],[0,.8],[0,-.8],[.4,.4],[-.4,-.4]].map(([p,q])=>k.ground(u+p,v+q)),t=Math.max(...h)-Math.min(...h)+r*.12;if(t<best[0])best=[t,u,v];}k.prop(id,asset,[best[1],best[2]],{...o,pad:false});});
 // Somebody drove stakes from the first rock through the white to the hole, and another row that goes down into the tarn and does not come out.
-for(const [i,[x,y]] of [[15.4,104],[22.4,108.8],[29.6,106.8],[37,104.6],[43.6,102.4],[45.2,95.4],[55.4,96.4]].entries())k.prop('stake-'+i,'act2-mist-post',[x,y],{yaw:i*47});
-for(const [i,[x,y]] of [[90.4,31.6],[86.8,30.6],[83.6,29.3],[80.6,28.2],[77.8,27.6]].entries())k.prop('tarn-stake-'+i,'act2-mist-post',[x,y],{yaw:20+i*31,pad:i<2});
-k.prop('tarn-pine','act2-loop-pine',[72.4,33.2],{yaw:150,scale:.8}).prop('tarn-iris','act2-irises',[84.4,24.6],{scale:1.2}).prop('tarn-iris-b','act2-irises',[83.2,24.1]).prop('brow-bed','act2-hideaway',[29.4,103.2],{yaw:8});
+for(const [i,[x,y]] of [[15.4,104],[22.4,108.8],[29.6,106.8],[37,104.6],[43.6,102.4],[45.2,95.4],[55.4,97]].entries())stand('stake-'+i,'act2-mist-post',[x,y],{yaw:i*47});
+for(const [i,[x,y]] of [[90.4,31.6],[86.8,30.6],[83.6,29.3],[80.6,28.2],[77.8,27.6]].entries())stand('tarn-stake-'+i,'act2-mist-post',[x,y],{yaw:20+i*31});
+stand('tarn-pine','act2-loop-pine',[84.6,33.4],{yaw:150,scale:.8});stand('tarn-iris','act2-irises',[84.6,24.2],{scale:1.2});stand('tarn-iris-b','act2-irises',[86.4,26.4],{});
+k.prop('brow-bed','act2-hideaway',[25.2,103.4],{yaw:-10});
 k.prop('work-mouth','cave-rock-portal',[14.6,27.2],{face:[22,33]}).prop('work-brace','cave-quarry-brace',[20.4,27.6],{face:[24,33]});
 k.prop('rim-hoist','cave-hoist',[72.4,103],{face:[58,112]}).prop('rim-crate','cargo_crate',[75.4,101.6]).prop('camp-log','cut-log',[34.4,94.4],{yaw:20});
 k.scatter({id:'ridge-pine',of:{pine_a:50,pine_b:50},step:3,scale:[.8,1.35],way:[1.8,20],slope:[0,44],limit:120,density:(x,y,a)=>a.z>4.6?.5:.12});
@@ -134,7 +139,7 @@ k.brush({density:1.1}).scree({density:1.2}).cover({density:.6});
 
 const off=([x,y],dx,dy)=>[x+dx,y+dy];
 k.anchors({start:[27.2,93.4],'first-rock':[28.6,92.4],exit:'exit-low','sign-a':off(A,.8,-1.9),'sign-b':off(B,.8,-1.9),sign:off(C,.8,-1.9),
-  out:'exit-low','exit-low':[70.6,99.6,-5.2],'exit-high':[20.4,31.2],'trace-notches':[37.4,92.6],'trace-camp':[62.4,75.6],'trace-cart':off(C,2.2,2.8),tally:[89.4,59.4]});
+  out:'exit-low','exit-low':[70.6,99.6,-5.2],'exit-high':[20.4,31.2],'trace-notches':[37.4,92.6],'trace-camp':[62.4,75.6],'trace-cart':off(C,2.2,2.8),tally:[89.4,59.4],'trace-ring':[34.4,72.6],'trace-stakes':[87.6,29.4]});
 // One ridge, one front: what comes along it comes in a line, and falls a long way.
 k.actor('road-hound',[46,88.2,8.9],{on:'road-bridge',kind:'hound',level:10,role:'A1',look:[32,92]}).actor('road-hound-b',[48.6,87.3,9.2],{on:'road-bridge',kind:'hound',level:10,role:'A1',look:[32,92]}).actor('road-boar',[59.4,79.6],{kind:'boar',level:10,role:'A1',look:[36,91]}).actor('road-crow',[57.6,80.6],{kind:'crow',level:10,role:'A1',look:[34,92]});
 k.actor('fold-warden',[65.6,67.4],{kind:'warden',level:10,role:'B1',look:[66,76]}).actor('fold-warden-b',[63.8,71.8],{kind:'warden',level:10,role:'B1',look:[58,80]}).actor('fold-boar',[70.6,74.8],{kind:'boar',level:10,role:'B1',look:[58,80]}).actor('fold-ghost',[69.6,68.4],{kind:'ghost',level:10,role:'B1',look:[62,78]});

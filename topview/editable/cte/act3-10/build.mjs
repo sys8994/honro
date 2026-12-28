@@ -79,6 +79,8 @@ k.touch((x,y,z,q)=>{if(y>13||Math.abs(x-46.4)>10)return z;const n=fbm(x*.4,y*.4,
   z=Math.max(z,lerp(z,2+(11.6+3*n)*smooth(y+n*1.6+(x>46?.9:0),11.9,8.8),cheek));return d<2.7?(y>8.6?Math.min(z,2.05):Math.min(z,10.1+.34*(8.6-y))):lerp(y>8.6?Math.min(z,2.05):Math.min(z,10.1+.34*(8.6-y)),z,smooth(d,2.7,3.5));});
 // The wall over the river wears back in beds: each leaves a sill where the frost stays.
 k.touch((x,y,z,q)=>{const on=smooth(q.way,.5,1.6)*smooth(z,2.6,4)*(y<13&&x>28?1:0)*(Math.abs(x-46.4)<8?0:1);if(!on)return z;const u=(z+x*.05+(fbm(x*.05,y*.05,2,97)-.5)*3.4)/(1.5+3.2*fbm(x*.03,1.7,2,99)),f=Math.floor(u),v=(f+smooth(u-f,.5,1)-u)*2.9;return z+on*v*smooth(fbm(x*.06+f*3.1,2.2,2,101),.36,.5);});
+// The wall over and under the path runs across the grid: it leans back a step or two, or it would stand in even pleats.
+k.ease((x,y,z,q)=>x>84&&x<140&&y>4&&y<28&&z>-1.2?smooth(q.way,.3,.9):0,5);
 const worn=[[[119.5,83,3],[112,81.4,4.4],[105,82,4.2],[99,81.6,3.4]],[[97,84.4,2.4],[88,84,2.2],[78,84.4,3],[70,84.8,4.4],[60,85,3.6]]];
 k.paint((x,y,q,m)=>{if(q.slope<20&&y>74&&worn.some(l=>{const d=nearest(l,x,y);return d.d+(fbm(x*.35,y*.35,3,19)-.5)*3.4<d.row[2];}))return 'path';const bare=k.bare(x,y);if(q.wet<.4)return m;if(bare>.42&&q.way>.2)return 'rock';
   if(y<52&&y>27&&x<60||y>44&&y<56&&x>101&&x<137)return fbm(x*.13,y*.13,3,7)>.55?'grass':'dirt';

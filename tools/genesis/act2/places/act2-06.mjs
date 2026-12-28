@@ -1,9 +1,11 @@
 // 16장 · two things the carvers left round the great one: the cliff of niches along the pilgrims' ledge, cut row by row
 // by whoever came, one of them cut for somebody who never sat down in it; and their stage, up to his shoulder once. Rows: catalog.mjs.
-import {add,beam,block,clamp,coil,fbm,lerp,lighten,Model,noise,pole,range,rng,rope,smooth,dress,stoneTint} from './lib.mjs';
+import {add,beam,block,clamp,coil,fbm,lerp,lighten,Model,noise,pole,range,rng,rope,smooth,TAU,dress,stoneTint} from './lib.mjs';
 import {figure} from './quiet.mjs';
 
 const V=(x,y,z)=>[x,y,z];
+// The hall is grey rock out of the reach of day: the picture's own warmth is taken back.
+const grey=tint=>(p,n)=>{const c=tint(p,n);return [c[0]*.70,c[1]*.82,c[2]*1.04];};
 // [x, sill, half width, height, depth, who]: 1 finished, .4 begun, 0 nobody.
 export const niches={half:3.7,tall:5.6,seat:[2.12,.02,.66,2.05,.92],
   rows:[[-2.92,.62,.40,1.02,.46,1],[-1.92,.50,.46,1.20,.52,1],[-.80,.64,.42,1.06,.48,1],[.28,.55,.40,.98,.44,.5],
@@ -27,10 +29,10 @@ function nicheCliff(){
   const pts=[],faces=[];for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const x=lerp(-X-.35,X+.35,i/nu),y=lerp(-.35,H+.1,j/nv);pts.push([x,y,face(x,y)]);}
   for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=j*(nu+1)+i,b=a+1,c=a+nu+1,d=c+1;faces.push([a,b,d],[a,d,c]);}
   // Oil and hands have darkened the sills; water has drawn white down one side.
-  const tint=stoneTint(rng(1601),{moss:.05,dark:.92});
+  const tint=grey(stoneTint(rng(1601),{moss:0,dark:.82,warm:-.02}));
   dress(m,'A2_stone',lighten({pts,faces},2150,.03),{scale:.55,tint:(p,n)=>{const c=tint(p,n),run=smooth(noise(p[0]*2.2+4,p[1]*.18,1),.60,.80)*smooth(p[1],.6,2.2),soot=all.reduce((s,[x,y,w,h])=>Math.max(s,smooth(Math.hypot((p[0]-x)/w,(p[1]-y-h*1.02)/(h*.30)),1.1,.2)),0);
-    return c.map((v,i)=>v*lerp(1,[.42,.38,.34][i],soot*.75)*lerp(1,[1.55,1.48,1.34][i],run*.6));}});
-  for(const [i,[x,y,w,h,d,who]] of rows.entries()){if(!who)continue;const z=face(x,y+.12)+d*.40;figure(m,1610+i,[x,y-.01,z],Math.min(h*.80,w*1.62),{done:who,yaw:(noise(i,3,3)-.5)*.2,moss:.03,dark:.98,headless:i===2||i===12,tris:i<4?200:i<9?150:100});}
+    return c.map((v,i)=>v*lerp(1,[.42,.38,.34][i],soot*.75)*lerp(1,[1.5,1.44,1.32][i],run*.55));}});
+  for(const [i,[x,y,w,h,d,who]] of rows.entries()){if(!who)continue;const z=face(x,y+.12)+d*.40;figure(m,1610+i,[x,y-.01,z],Math.min(h*.80,w*1.62),{done:who,yaw:(noise(i,3,3)-.5)*.2,moss:.02,dark:.74,headless:i===2||i===12,tris:i<4?170:i<9?120:85});}
   // The head of the third lies where it fell.
   const q=rng(1602);block(m,q,V(-.62,.07,.62),[.10,.09,.10],{yaw:.5,roll:.5,bevel:.8,chips:1,n:[2,2,2],moss:0,dark:1.2});
   for(let i=0;i<6;i++)block(m,q,V(q.in(-3,1.2),.02,q.in(.35,.75)),[q.in(.05,.13),q.in(.03,.06),q.in(.05,.10)],{yaw:q()*6,bevel:.4,chips:1,n:[1,1,1],moss:.05,dark:.9});
@@ -57,4 +59,41 @@ function carverStage(){
   rope(m,q,[V(-2.75,7.45,1.25),V(-2.8,5,1.3),V(-2.78,1.35,1.28)],.022,{sides:3,strands:1,step:1.2,dark:.7});block(m,q,V(-2.78,1.12,1.28),[.17,.22,.15],{yaw:.4,bevel:.3,chips:3,n:[1,1,1],moss:0,dark:.9});
   return {body:m};
 }
-export default {'niche-cliff':{make:nicheCliff,bake:{rays:16,reach:.6}},'carver-stage':{make:carverStage,bake:{rays:12,reach:.8}}};
+// 먼저 깎은 부처: the first of them, to the chest in water. Lime has come down over one side of his face; the other still
+// has its eye shut. Origin at the floor of the pool; the crown stands out over the court behind.
+export const drowned={tall:7.9,head:[1.62,2.30,1.72],at:[0,5.0,.05]};
+function drownedBuddha(){
+  const m=new Model(),q=rng(1660),{head:[A,B,C],at}=drowned,g=(x,s)=>Math.exp(-((x/s)**2)),mix3=(a,b,t)=>a.map((v,i)=>lerp(v,b[i],t));
+  const stone=grey(stoneTint(q,{moss:0,dark:.62,damp:.9})),lime=(p,a)=>{const n=noise(p[0]*2.2,p[1]*.5,p[2]*2.2),r=noise(p[0]*7+3,p[1]*.4,p[2]*7);return mix3([1.55,1.66,1.86],[.98,.92,.88],smooth(n*.5+r*.5,.40,.70)*.8).map(v=>v*a);};
+  // How far the lime has come: down over the brow in tongues, over one eye and that cheek, and off the jaw.
+  const tongue=x=>.5+.5*Math.sin(x*7.3+1.1)*Math.sin(x*3.1+.4),edge=y=>.34+.55*smooth(y,-.2,1.5)*-1+.20*Math.sin(y*2.3+.6)+.16*(noise(y*2.6,4,2)-.5);
+  const veil=(x,y)=>Math.max(smooth(x-edge(y),-.05,.12),smooth(y-(.98+.62*tongue(x)-.5*smooth(x,-.6,.2)),-.05,.12)*smooth(x,-1.3,-.9));
+  const nu=96,nv=80,pts=[],faces=[],shade=new Map(),key=p=>p.map(v=>Math.round(v*1e4)).join();
+  for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){
+    const a=i/nu*TAU,t=lerp(-.985,.995,j/nv),phi=Math.asin(clamp(t,-1,1)),c=Math.cos(phi)**.66,front=Math.cos(a),sx=Math.sin(a),y=t*B,jaw=1-.17*smooth(-y,.7,2.25);
+    let x=A*sx*c*jaw,z=C*Math.sign(front)*Math.abs(front)**.88*c*(front<0?.86:1),dark=0;const ax=Math.abs(x);
+    if(front>0){const f=front**.5,lid=.24-.10*(ax-.68)**2*4,brow=.74+.16*(1-(ax-.70)**2/.36)-.30*smooth(ax,.95,1.35);
+      const nose=g(x,.15+.17*smooth(y,.1,-.68))*smooth(y,-.86,-.66)*(1-smooth(y,.55,1.0))*lerp(1,.42,smooth(y,-.62,.6)),mouth=-1.16+.10*ax**2;
+      const socket=g(y-.42,.24)*g(ax-.66,.42),ball=g(y-.12,.24)*g(ax-.70,.40),slit=g(y-(-.06+.12*(ax-.66)**2),.035)*g(ax-.68,.40),line=g(y-mouth,.040)*g(x,.50),under=g(y+.90,.07)*g(x,.34);
+      z+=f*(.66*nose+.20*g(y-brow,.12)*smooth(ax,.10,.30)*(1-smooth(ax,1.05,1.35))-.34*socket+.30*ball-.13*slit
+        +.25*g(y+1.03,.10)*g(x,.40)+.28*g(y+1.31,.12)*g(x,.34)-.20*line-.08*under+.24*g(y+1.86,.24)*g(x,.44)+.16*g(y+.75,.46)*g(ax-.86,.34)-.10*g(y+1.0,.5)*g(ax-.58,.13));
+      dark=clamp(.75*socket+.95*slit+1.0*line+.75*under+.45*g(ax-.36,.07)*g(y+.72,.16)+.4*g(y+1.58,.09)*g(x,.4))*f;}
+    const hair=smooth(y-(1.30-.22*g(x,.5)+.10*ax-2.1*smooth(-front,-.12,.35)),-.02,.05),curl=.5+.5*Math.sin(a*17+(Math.floor(y*4.2)%2)*Math.PI)*Math.sin(y*4.2*Math.PI);
+    const v=Math.max(veil(x,y)*smooth(front,-.6,-.1),smooth(-front,.5,.8)),pipe=.13+.13*(.5+.5*Math.sin(x*15+z*9+2*noise(y*.9,x*2,1)))+.16*(noise(x*3,y*.8,z*3)-.35)+.09*Math.sin(y*4.4+x*3);
+    dark=lerp(Math.max(dark,hair*(.30+.40*(1-curl))),0,v);
+    let k=1+hair*(.05+.045*curl)*(1-v)+(fbm(x*1.3+5,y*1.3,z*1.3,3)-.5)*.05+v*pipe/A*smooth(y,-2.35,-1.7);
+    const p=add(at,[x*k,y*lerp(1,k,.3),z*k]);pts.push(p);shade.set(key(p),[dark,v]);}
+  for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=j*(nu+1)+i,b=a+1,c=a+nu+1,d=c+1;faces.push([a,b,d],[a,d,c]);}
+  const tint=(p,n)=>{const [d,v]=shade.get(key(p))??[.25,p[0]>.1?1:0],a=stone(p,n).map(c=>c*lerp(1.12,.30,d));return mix3(a,lime(p,1),v);};
+  dress(m,'A2_stone',lighten({pts,faces},3500,.006),{scale:.34,tint});
+  dress(m,'A2_stone',{...(()=>{const P=[],F=[];const N=16,R=[[.86,-.35],[.84,.10],[.66,.42],[.36,.60],[0,.66]];R.forEach(([r,y])=>{for(let i=0;i<N;i++){const a=i/N*TAU;P.push(add(at,[Math.sin(a)*r,B+y*.95-.12,Math.cos(a)*r-.10]));}});for(let j=0;j<R.length-1;j++)for(let i=0;i<N;i++){const a=j*N+i,b=j*N+(i+1)%N;F.push([a,b,b+N],[a,b+N,a+N]);}return {pts:P,faces:F};})()},{scale:.34,tint:(p,n)=>mix3(stone(p,n).map(c=>c*.7),lime(p,1),smooth(p[0],-.5,.1))});
+  // Ears down to the shoulders; one of them is inside the lime. And what hangs from the jaw on that side.
+  const ear=(s,t)=>block(m,q,add(at,[s*1.70,-.35,-.05]),[.15,1.42,.36],{roll:s*.05,bevel:.7,chips:0,rough:.03,n:[1,4,2],scale:.34,tint:t});ear(-1,(p,n)=>stone(p,n).map(c=>c*lerp(1.1,.45,g(p[1]-5.0,.7)*g(p[2]-.05,.12))));ear(1,(p,n)=>lime(p,.92));
+  for(const [x,z,l,r] of [[.55,1.30,.75,.15],[.86,1.12,1.15,.20],[1.18,.86,.80,.16],[1.42,.45,1.30,.21],[.30,1.44,.42,.10],[1.0,1.0,.5,.12]]){const P=[],F=[],N=6;[[1,.25],[.8,-.15],[.45,-.6],[.06,-1]].forEach(([k,y])=>{for(let i=0;i<N;i++){const a=i/N*TAU;P.push(add(at,[x+Math.sin(a)*r*k,-2.0+y*l,z+Math.cos(a)*r*k]));}});for(let j=0;j<3;j++)for(let i=0;i<N;i++){const a=j*N+i,b=j*N+(i+1)%N;F.push([a,a+N,b+N],[a,b+N,b]);}dress(m,'A2_stone',{pts:P,faces:F},{scale:.34,tint:p=>lime(p,1)});}
+  // Shoulders and chest, no more than masses: the chisel had not come back to them.
+  const body=(u,v)=>{const a=lerp(-1.75,1.75,u),y=lerp(3.35,-.4,v),w=lerp(1.05,3.72,smooth(y,3.3,1.55))+.10*Math.sin(y*2),d=lerp(.80,1.62,smooth(y,3.3,1.2)),fold=.09*Math.sin((y*1.9+Math.sin(a)*2.6)*3.1)*smooth(y,2.9,2.2),n=(fbm(a*1.3+3,y*.9,2,3)-.5)*.24,l=smooth(Math.sin(a)-.24-.13*(noise(y*1.6,9,1)-.5),-.05,.15)*(.10+.14*(.5+.5*Math.sin(a*26+2*noise(y,a,1)))),k=1+(fold+n+l)/w;return [Math.sin(a)*w*k,y,Math.cos(a)*d*k-.05];};
+  {const P=[],F=[],U=44,V2=26;for(let j=0;j<=V2;j++)for(let i=0;i<=U;i++)P.push(body(i/U,j/V2));for(let j=0;j<V2;j++)for(let i=0;i<U;i++){const a=j*(U+1)+i,b=a+1,c=a+U+1,d=c+1;F.push([a,c,d],[a,d,b]);}
+    dress(m,'A2_stone',lighten({pts:P,faces:F},1300,.02),{scale:.34,tint:(p,n)=>mix3(stone(p,n).map(c=>c*(1-.35*(.5-.5*Math.sin((p[1]*1.9+(p[0]/3.7)*2.6)*3.1))*smooth(p[1],2.9,2.2))),lime(p,.95),smooth(p[0]-.9-(noise(p[1]*1.6,9,1)-.5),-.1,.35))});}
+  return {body:m};
+}
+export default {'drowned-buddha':{make:drownedBuddha,bake:{rays:16,reach:.9}},'niche-cliff':{make:nicheCliff,bake:{rays:16,reach:.6}},'carver-stage':{make:carverStage,bake:{rays:12,reach:.8}}};

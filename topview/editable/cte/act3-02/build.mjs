@@ -92,11 +92,13 @@ for(const [i,[poly,floor]] of plots.entries()){k.pond('plot-'+i,{shape:[{polygon
 // went down bench by bench and left the last ones. In the airing yard the rock comes through once more.
 const lift=(d,rows)=>{for(let i=1;i<rows.length;i++)if(d<rows[i][0])return lerp(rows[i-1][1],rows[i][1],clamp((d-rows[i-1][0])/(rows[i][0]-rows[i-1][0])));return rows.at(-1)[1];};
 k.touch((x,y,z)=>{const w=smooth(x,44.2,46)*(1-smooth(x,68,71));if(w<=0||y<59.8||y>69.6)return z;
-  const d=y-60.5+(fbm(x*.23,3,3,71)-.5)*2.2;return lerp(z,lift(d,[[0,4.8],[1.1,6.7],[2.9,8.1],[3.9,9.6],[5.6,10.9],[6.3,11.9],[9,11.2]]),w*(1-smooth(y,68.4,69.6)));});
+  const rib=Math.max(1-smooth(Math.abs(x-47.8),.6,1.7),1-smooth(Math.abs(x-66.4),.6,1.7),.55*(1-smooth(Math.abs(x-57),.5,1.6))),d=y-60.5+(fbm(x*.23,3,3,71)-.5)*2.2+2*rib*smooth(y,59.8,61.4);return lerp(z,lift(d,[[0,4.8],[1.1,6.7],[2.9,8.1],[3.9,9.6],[5.6,10.9],[6.3,11.9],[9,11.2]]),w*(1-smooth(y,68.4,69.6)));});
 k.touch((x,y,z)=>{if(x<79.3||x>87||y<58||y>71.6)return z;const u=x-79.3+(Math.floor((y+Math.floor(x/1.9)*.9)/2.7)%2?.45:0),n=Math.floor(u/1.75),base=y<64?4.4:3.1,b=base+1.15*(n+1)+.10*Math.sin(n*5+Math.floor(y/2.7)*3);
   return lerp(z,Math.min(z,b),smooth(y,58,59.4)*(1-smooth(y,70.2,71.6)));});
 k.touch((x,y,z)=>x>44.4&&x<71&&y>67&&y<72.6?Math.max(z,lerp(z,10.95,smooth(x,44.4,45.6)*(1-smooth(x,69,71))*smooth(y,67,68)*(1-smooth(y,71.4,72.6)))):z);
 k.touch((x,y,z)=>x>35.4&&x<45.4&&y>68.8&&y<77?Math.max(z,lerp(z,10,smooth(x,35.4,36.8)*smooth(y,68.8,70))):z);
+// No hole between the school steps and the rock face.
+k.touch((x,y,z)=>x>41.8&&x<46&&y>60.6&&y<70?Math.max(z,lerp(z,4.9+.42*(y-60.6),smooth(x,41.8,42.8)*(1-smooth(x,45,46)))):z);
 // A trodden ramp out of the ford.
 k.touch((x,y,z)=>y>62.6&&y<67.6&&Math.abs(x-8.4)<2.2?lerp(z,lerp(3.24,5.8,clamp((y-62.8)/4.7)),1-smooth(Math.abs(x-8.4),1.1,2.2)):z);
 const reef=(x,y)=>{const u=(x-45.6)*.97+(y-52.2)*.24,v=(y-52.2)*.97-(x-45.6)*.24;return Math.hypot(u/3.9,v/1.7)+(fbm(x*.6,y*.6,2,77)-.5)*.5;};
