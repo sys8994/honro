@@ -125,9 +125,9 @@ export function createCameraCutaway({clean=false,land=null}={}){
     if(stand.value<.5)return false;
     if(role==='earth')return free(x,y,z);
     // What stands on earth that opens goes with it. A lamp, a jar or a tuft is asked once, where it stands, and stays or
-    // goes whole; what is broader, under each of its points. What is taller than a lamp is asked at a man's height, all of it,
+    // goes whole; what is broader, under each of its points. What is taller than a lamp is asked at a man's height as well, all of it,
     // and the cover of reeds and grass, which has no height of its own to tell, at his chest.
-    return land&&land.height(x,z)>sight.x+.6?free(x,land.height(x,z)+(y>land.height(x,z)+tall?head:0),z):y>sight.x+hanging;
+    return land&&land.height(x,z)>sight.x+.6?(free(x,land.height(x,z),z)||y>land.height(x,z)+tall&&free(x,land.height(x,z)+head,z)):y>sight.x+hanging;
   }
 
   // `role` is a collision face or 'rock', 'earth', 'prop'; `back` a surface seen from behind.
@@ -195,7 +195,8 @@ export function createCameraCutaway({clean=false,land=null}={}){
             (1.0-smoothstep(cutSight.y-.6,cutSight.y-.1,seen.w));
           ${role==='prop'?`if(open>0.0){
             vec2 stands=vCutFoot.z>0.0?vCutFoot.xy:vCutWorld.xz;float ground=cutTop(stands);
-            open*=ground>cutSight.x+.6?cutFree(vec3(stands.x,ground+(vCutFoot.z==0.0?${chest.toFixed(1)}:(vCutFoot.z>0.0?vCutFoot.z:vCutWorld.y-ground)>${tall.toFixed(1)}?${head.toFixed(1)}:0.0),stands.y)):step(cutSight.x+${hanging.toFixed(2)},vCutWorld.y);}`:
+            float up=vCutFoot.z==0.0?${chest.toFixed(1)}:(vCutFoot.z>0.0?vCutFoot.z:vCutWorld.y-ground)>${tall.toFixed(1)}?${head.toFixed(1)}:0.0;
+            open*=ground>cutSight.x+.6?max(cutFree(vec3(stands.x,ground,stands.y)),up>0.0?cutFree(vec3(stands.x,ground+up,stands.y)):0.0):step(cutSight.x+${hanging.toFixed(2)},vCutWorld.y);}`:
             `open*=smoothstep(cutSight.x+.12,cutSight.x+.4,vCutWorld.y);`}
           ${role==='earth'?'if(open>0.0)open*=cutFree(vCutWorld);':''}${role==='rock'?'':'open*=cutStand;'}
           if(open*1.01>cutGrain+.001)discard;
