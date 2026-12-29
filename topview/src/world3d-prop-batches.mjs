@@ -281,10 +281,10 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     if(!partKeys.has(part.model))partKeys.set(part.model,partKeys.size);
     // Shared A/B pine profiles use the same primitive and material objects.
     const kind=entry.kind,{attributes}=part.model.geometry;
-    // How high a slender thing stands, one number for all its parts: the sight window opens a mast whole and leaves a lamp whole.
+    // How high a slender thing stands, one number for all its parts: the sight window opens a mast whole and leaves a lamp whole. Broad ones: -1.
     if(!shadow&&!attributes.cutTall){
       const {min,max}=tierBounds(entry.tiers),wide=Math.max(-min.x,max.x,-min.z,max.z);
-      part.model.geometry.setAttribute('cutTall',new THREE.InstancedBufferAttribute(new Float32Array([wide<Math.min(2.6,Math.max(1.3,max.y*.6))?max.y:0]),1,false,1e6));
+      part.model.geometry.setAttribute('cutTall',new THREE.InstancedBufferAttribute(new Float32Array([wide<Math.min(2.6,Math.max(1.3,max.y*.6))?max.y:-1]),1,false,1e6));
     }
     const key=`${partKeys.get(part.model)}:${part.material.id}:${kind??''}:${shadow?'shadow':tier}`;
     let batch=entry.sector.batches.get(key);

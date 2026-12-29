@@ -18,7 +18,7 @@ export const earthen=face=>structuralTerrain(face)&&!bodyRock(face);
 const roleOf=face=>bodyRock(face)?'rock':structuralTerrain(face)?'earth':'prop';
 // Half size of the sight window in shares of the half screen: what lies outside
 // stays rock, so a cave keeps its walls and its ceiling round the view.
-const sightTime=.2,frame=[1.02,1.04],lens=[4,8],hanging=2.4,tall=2.5,head=1.9;
+const sightTime=.2,frame=[1.02,1.04],lens=[4,8],hanging=2.4,tall=2.5,head=1.9,chest=1.5;
 // The rim is a broken edge that belongs to the rock, never a round hole in the
 // picture: it runs near the border of the screen and in and out with the stone.
 // Rock right before the lens is only a black frame, and goes altogether.
@@ -125,7 +125,8 @@ export function createCameraCutaway({clean=false,land=null}={}){
     if(stand.value<.5)return false;
     if(role==='earth')return free(x,y,z);
     // What stands on earth that opens goes with it. A lamp, a jar or a tuft is asked once, where it stands, and stays or
-    // goes whole; what is broader, under each of its points. What is taller than a lamp is asked at a man's height, all of it.
+    // goes whole; what is broader, under each of its points. What is taller than a lamp is asked at a man's height, all of it,
+    // and the cover of reeds and grass, which has no height of its own to tell, at his chest.
     return land&&land.height(x,z)>sight.x+.6?free(x,land.height(x,z)+(y>land.height(x,z)+tall?head:0),z):y>sight.x+hanging;
   }
 
@@ -167,7 +168,13 @@ export function createCameraCutaway({clean=false,land=null}={}){
             cutWorld=instanceMatrix*cutWorld;cutRoot=instanceMatrix*cutRoot;
           #endif
           vCutWorld=(modelMatrix*cutWorld).xyz;
-          ${role==='prop'?'vCutFoot=vec3((modelMatrix*cutRoot).xz,cutTall);':''}
+          ${role==='prop'?`
+          #ifdef USE_INSTANCING
+            vCutFoot=vec3((modelMatrix*cutRoot).xz,cutTall);
+          #else
+            vCutFoot.z=-1.0;
+          #endif
+          `:''}
         }
         #include <project_vertex>`);
       shader.fragmentShader=`${structural?'#define CUT_STRUCTURAL\n':''}varying vec3 vCutWorld;${role==='prop'?'varying vec3 vCutFoot;':''}
@@ -188,7 +195,7 @@ export function createCameraCutaway({clean=false,land=null}={}){
             (1.0-smoothstep(cutSight.y-.6,cutSight.y-.1,seen.w));
           ${role==='prop'?`if(open>0.0){
             vec2 stands=vCutFoot.z>0.0?vCutFoot.xy:vCutWorld.xz;float ground=cutTop(stands);
-            open*=ground>cutSight.x+.6?cutFree(vec3(stands.x,ground+((vCutFoot.z>0.0?vCutFoot.z:vCutWorld.y-ground)>${tall.toFixed(1)}?${head.toFixed(1)}:0.0),stands.y)):step(cutSight.x+${hanging.toFixed(2)},vCutWorld.y);}`:
+            open*=ground>cutSight.x+.6?cutFree(vec3(stands.x,ground+(vCutFoot.z==0.0?${chest.toFixed(1)}:(vCutFoot.z>0.0?vCutFoot.z:vCutWorld.y-ground)>${tall.toFixed(1)}?${head.toFixed(1)}:0.0),stands.y)):step(cutSight.x+${hanging.toFixed(2)},vCutWorld.y);}`:
             `open*=smoothstep(cutSight.x+.12,cutSight.x+.4,vCutWorld.y);`}
           ${role==='earth'?'if(open>0.0)open*=cutFree(vCutWorld);':''}${role==='rock'?'':'open*=cutStand;'}
           if(open*1.01>cutGrain+.001)discard;
