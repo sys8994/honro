@@ -66,15 +66,10 @@
   {"id": "trap-column-1", "asset": "trap-column", "x": 74.4, "y": 102, "rotation": 6.04},
   {"id": "trap-column-2", "asset": "trap-column", "x": 66, "y": 116.4, "rotation": 0.96}
  ],
- "act2-06": [
+ "act2-07": [
   {"id": "trap-load-1", "asset": "trap-load", "x": 75, "y": 45, "rotation": 3.14},
   {"id": "trap-column-1", "asset": "trap-column", "x": 30, "y": 45.6, "rotation": 4.2},
   {"id": "trap-snag-1", "asset": "trap-snag", "x": 40, "y": 43, "rotation": 2.355}
- ],
- "act2-07": [
-  {"id": "trap-column-1", "asset": "trap-column", "x": 69.6, "y": 61.2, "rotation": 4.08},
-  {"id": "trap-oil-1", "asset": "trap-oil", "x": 84, "y": 37, "rotation": 1.92},
-  {"id": "trap-load-1", "asset": "trap-load", "x": 43, "y": 37, "rotation": 1.57}
  ],
  "act2-08": [
   {"id": "trap-boulder-1", "asset": "trap-boulder", "x": 44, "y": 76, "rotation": -3.927},

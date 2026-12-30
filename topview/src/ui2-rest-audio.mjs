@@ -27,9 +27,9 @@ const regions={
   13:{canopy:.058,accent:['gust','branch'],gain:.072,rate:.79,wait:23,flow:.081},
   14:{canopy:.009,accent:['gust'],gain:.029,rate:.61,wait:41,flow:.066},
   // `open`: the wind above the clouds, by how far the hero has come out into it.
-  15:{canopy:.013,open:.16,accent:['gust'],gain:.041,rate:.69,wait:37,flow:.187},
-  16:{canopy:.012,accent:['gust'],gain:.044,rate:.53,wait:44,flow:.048},
-  17:{canopy:.019,accent:['gust'],gain:.052,rate:.57,wait:36,flow:.059},
+  15:{canopy:.013,accent:['gust'],gain:.041,rate:.69,wait:37,flow:.187},
+  16:{canopy:.013,open:.16,accent:['gust','songbird'],gain:.047,rate:.75,wait:39,flow:.068},
+  17:{canopy:.012,accent:['gust'],gain:.044,rate:.53,wait:44,flow:.048},
   18:{canopy:.011,accent:['gust'],gain:.037,rate:.48,wait:49,flow:.043},
   19:{canopy:.006,accent:['gust'],gain:.018,rate:.51,wait:61,flow:.092},
   20:{canopy:.071,accent:['songbird'],gain:.093,rate:.97,wait:19,flow:.104},
@@ -200,6 +200,11 @@ export function footContact(app,actor,stepIndex,pan=0,gain=1,motion,model='',lea
 // Small sounds nothing was recorded for. A stone set down on a board; water
 // finding its way out, deep in the rock.
 const pieces={
+  ratchet:{gain:.18,seconds:.46,low:.31,at:(t,n)=>Math.exp(-t*9)*(Math.sin(t*(1480-670*t))*.44+n)},
+  knocks:{gain:.42,seconds:3.1,low:.15,at:(t,n)=>{
+    const time=t%1.6;if(time>.9)return 0;
+    const hit=time%.30;return Math.exp(-hit*18)*(.75*Math.sin(hit*660)+n);
+  }},
   stone:{gain:.34,seconds:.5,at:(t,noise)=>(Math.sin(t*2*Math.PI*1840)*Math.exp(-t*95)*.6+Math.sin(t*2*Math.PI*2910)*Math.exp(-t*140)*.35+Math.sin(t*2*Math.PI*412)*Math.exp(-t*38)*.45+noise*Math.exp(-t*420)*.5)},
   drain:{gain:.42,seconds:6.5,low:.018,at:(t,noise)=>noise*Math.min(1,t/1.6)*Math.max(0,1-Math.max(0,t-2.6)/3.9)*(1+.35*Math.sin(t*5.1)+.2*Math.sin(t*8.7+1))*5},
   // Four small bells that somebody has walked past.

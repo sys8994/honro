@@ -496,6 +496,11 @@ function observeGrowth(app,b){
  const observed=s.growthObserved.earned,cues=s.newGrowth??={};
  for(const cls of app.profile.recruited){const h=app.profile.heroes[cls],xp=b.startXP?.[cls];if(!h||!Number.isFinite(xp))continue;const total=C.pointsEarned(b.heroes?.[cls]||h),previous=observed[cls]??C.pointsEarned({xp}),earned=Math.max(0,total-previous),left=C.pointsLeft(h,cls),spent=C.pointsSpent(h,cls),remaining=cues[cls]?Math.max(0,cues[cls].spent+cues[cls].points-spent):0;observed[cls]=Math.max(previous,total);if(earned&&left)cues[cls]={stageId:b.honroStage||app.stage?.id,spent,points:Math.min(left,remaining+earned)};}
 }
+function crossing(app){
+ const b=app.engine?.b;
+ return b?.tvCteCampaign&&!b.honroCustom&&!app.training&&!G.HONRO_EMBEDDED&&
+   (b.honroStage===15||b.honroStage===16)&&(!b.honroJourneyReplay||app.debugMode);
+}
 function recordOutcome(app,won){
  const b=app.engine?.b;
  observeGrowth(app,b);
@@ -510,7 +515,7 @@ function recordOutcome(app,won){
  else target=data().next(app.profile)?.stageId;
  const rest=resolveDestination(app,target).restStageId;
  journey.restStageId=journey.stageId=rest;
- if(!won||!rest||!hubEnabled()||G.HonroActEndings?.pending?.(app))return;
+ if(!won||!rest||crossing(app)||!hubEnabled()||G.HonroActEndings?.pending?.(app))return;
  const cast=restPeople(app,rest).map(row=>row.cls).join(',');
  G.HonroTopview?.prepareNextRest?.(app,rest,cast);
 }
@@ -528,5 +533,5 @@ function resultContinue(app){
  if(target)return enterRest(app,target);
  return app.showRest();
 }
-G.HonroRestJourney={state,hubEnabled,canSuspend,location,active,currentId,towards,chapterLabel,actOpen,actOf,hasRest,restPolicy,canPractice,enterRest,resolveDestination,restNext,departureNext,openDeparture,travel,requestRest,titleRestStage,debugOpening,arrivalLines,unspentGrowth,observeGrowth,mountRestCamera,startEntry,restMarkup,restPeople,drawPeople,drawActor,restGeometry,layoutRest,startMotion,stopMotion,frame,showRest,nextStory,saveStory,finishStory,talk,bookMarkup,showBook,selectBook,captureBook,restoreBook,requestLaunch,confirmLaunch,recordOutcome,resultLabel,resultContinue,returnFromPractice};
+G.HonroRestJourney={state,hubEnabled,canSuspend,location,active,currentId,towards,chapterLabel,actOpen,actOf,hasRest,restPolicy,canPractice,enterRest,resolveDestination,restNext,departureNext,openDeparture,travel,requestRest,titleRestStage,debugOpening,arrivalLines,unspentGrowth,observeGrowth,mountRestCamera,startEntry,restMarkup,restPeople,drawPeople,drawActor,restGeometry,layoutRest,startMotion,stopMotion,frame,showRest,nextStory,saveStory,finishStory,talk,bookMarkup,showBook,selectBook,captureBook,restoreBook,requestLaunch,confirmLaunch,crossing,recordOutcome,resultLabel,resultContinue,returnFromPractice};
 })(globalThis);

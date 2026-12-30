@@ -185,7 +185,9 @@ export async function openRebirth(packet){
       // The tactical camera can hide whole batches until the first aim.
       // Lend one mesh per dormant material for linking, without reparenting.
       const seen=new Set(visible.children.map(o=>o.material));
-      for(const part of [cover,forest,kit])part?.group.traverse(o=>{
+      // Only the hillside reveals a second set of materials on foot.
+      const terrace=profile==='act2-06'?pass:null;
+      for(const part of [cover,forest,kit,terrace])part?.group?.traverse(o=>{
         if(!o.isMesh||seen.has(o.material))return;
         seen.add(o.material);
         visible.children.push(o);

@@ -139,7 +139,6 @@ function speak(app,key,rows){
  if(!rows?.length)return false;
  const walk=app.engine.flow;
  if(walk?.listen(key,rows))return true;
- if(walk&&key==='wheel')rows=walk.wheelLines(rows);
  app.sayLines(G.HonroAct2Content.scene('act2-'+app.stage.id+'-'+key,app.stage.name,rows));
  return true;
 }

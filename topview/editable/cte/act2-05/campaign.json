@@ -6,7 +6,7 @@
   "start": {
    "xy": [22, 123],
    "surfaceId": "ground",
-   "heightRange": [1.01, 1.81]
+   "heightRange": [1, 1.8]
   },
   "start-high": {
    "xy": [18.4, 104],
@@ -24,65 +24,20 @@
    "heightRange": [1.94, 2.74]
   },
   "passage": {
-   "xy": [85.6, 60],
+   "xy": [86.4, 75.4],
    "surfaceId": "ground",
-   "heightRange": [9.17, 9.97]
+   "heightRange": [5.76, 6.56]
   },
-  "cloudsea": {
-   "xy": [43.4, 37],
-   "surfaceId": "ground",
-   "heightRange": [12.11, 12.91]
-  },
-  "summit": {
-   "xy": [56.6, 37.4],
-   "surfaceId": "ground",
-   "heightRange": [12.11, 12.91]
-  },
-  "ungaek": {
-   "xy": [27.8, 38.9],
-   "surfaceId": "ground",
-   "heightRange": [13, 13.8]
-  },
-  "ungaek-seat": {
-   "xy": [23.4, 39.5],
-   "surfaceId": "pavilion/solid/2",
-   "heightRange": [13.9, 14.7]
-  },
-  "wheel": {
-   "xy": [23, 26],
-   "surfaceId": "ground",
-   "heightRange": [16.4, 17.2]
-  },
-  "cave-mouth": {
-   "xy": [71, 41.6],
-   "surfaceId": "ground",
-   "heightRange": [12.1, 12.9]
-  },
-  "scratches": {
-   "xy": [88, 108.6],
-   "surfaceId": "ground",
-   "heightRange": [-0.09, 0.71]
-  },
-  "out": {
-   "xy": [91.6, 122.6],
-   "surfaceId": "ground",
-   "heightRange": [6, 6.8]
-  },
-  "exit": "out",
+  "exit": "passage",
   "high-hole": {
    "xy": [47, 86.4],
    "surfaceId": "ground",
-   "heightRange": [9.78, 10.58]
+   "heightRange": [9.75, 10.55]
   },
   "shaft": {
    "xy": [54.6, 83.6],
    "surfaceId": "ground",
    "heightRange": [9.78, 10.58]
-  },
-  "pot": {
-   "xy": [89, 63.6],
-   "surfaceId": "ground",
-   "heightRange": [8.1, 8.9]
   },
   "drowned-window": {
    "xy": [86.2, 130.2],
@@ -92,7 +47,7 @@
   "sill-window": {
    "xy": [75.4, 127],
    "surfaceId": "ground",
-   "heightRange": [5.18, 5.98]
+   "heightRange": [5.17, 5.97]
   },
   "trace-axle-hole": {
    "xy": [76.4, 96.4],
@@ -102,27 +57,17 @@
   "trace-old-hoist": {
    "xy": [36, 94.4],
    "surfaceId": "ground",
-   "heightRange": [7, 7.8]
+   "heightRange": [7.03, 7.83]
   },
   "trace-sent-lamp": {
    "xy": [54.2, 84],
    "surfaceId": "ground",
-   "heightRange": [9.77, 10.57]
+   "heightRange": [9.75, 10.55]
   },
   "trace-water-line": {
    "xy": [17.4, 106],
    "surfaceId": "ground",
    "heightRange": [4.79, 5.59]
-  },
-  "trace-pond": {
-   "xy": [42.6, 34.6],
-   "surfaceId": "ground",
-   "heightRange": [12.11, 12.91]
-  },
-  "beyond": {
-   "xy": [35.8, 23.6],
-   "surfaceId": "ground",
-   "heightRange": [15.1, 15.9]
   },
   "skylight": {
    "xy": [54.4, 81.4],
@@ -134,12 +79,6 @@
   "p-archer": "start"
  },
  "actorSites": {
-  "npc-ungaek": {
-   "kind": "npc",
-   "role": "ungaek",
-   "look": [29.4, 39],
-   "site": "ungaek-seat"
-  },
   "great-wheel": {
    "kind": "waterwheel",
    "level": 12,
@@ -170,7 +109,7 @@
    "site": {
     "xy": [62, 117.6],
     "surfaceId": "ground",
-    "heightRange": [0.11, 0.91]
+    "heightRange": [0.12, 0.92]
    }
   },
   "pipe-bat": {
@@ -181,7 +120,7 @@
    "site": {
     "xy": [59.6, 90.6],
     "surfaceId": "ground",
-    "heightRange": [4.29, 5.09]
+    "heightRange": [4.27, 5.07]
    }
   },
   "yard-warden": {
@@ -203,7 +142,7 @@
    "site": {
     "xy": [75.4, 103.4],
     "surfaceId": "ground",
-    "heightRange": [1.76, 2.56]
+    "heightRange": [1.77, 2.57]
    }
   },
   "quay-shade-b": {
@@ -214,7 +153,7 @@
    "site": {
     "xy": [58.4, 119.6],
     "surfaceId": "ground",
-    "heightRange": [0.36, 1.16]
+    "heightRange": [0.35, 1.15]
    }
   },
   "fall-shade": {
@@ -236,7 +175,7 @@
    "site": {
     "xy": [48.4, 125],
     "surfaceId": "ground",
-    "heightRange": [0.4, 1.2]
+    "heightRange": [0.39, 1.19]
    }
   },
   "fall-mourner": {
@@ -280,7 +219,7 @@
    "site": {
     "xy": [62.4, 91.8],
     "surfaceId": "ground",
-    "heightRange": [3.66, 4.46]
+    "heightRange": [3.65, 4.45]
    }
   },
   "yard-warden-b": {
@@ -317,68 +256,7 @@
    }
   }
  },
- "spawnSites": {
-  "from-water/3": {
-   "kind": "mourner",
-   "level": 12,
-   "role": "S1",
-   "site": {
-    "xy": [90.6, 112],
-    "surfaceId": "ground",
-    "heightRange": [-0.09, 0.71]
-   }
-  },
-  "from-water/4": {
-   "kind": "shade",
-   "level": 12,
-   "role": "S1",
-   "site": {
-    "xy": [96.8, 115.4],
-    "surfaceId": "ground",
-    "heightRange": [2.12, 2.92]
-   }
-  },
-  "from-water/5": {
-   "kind": "lantern",
-   "level": 12,
-   "role": "S1",
-   "site": {
-    "xy": [76, 107.6],
-    "surfaceId": "ground",
-    "heightRange": [1.36, 2.16]
-   }
-  },
-  "from-water/0": {
-   "kind": "shade",
-   "level": 12,
-   "role": "S1",
-   "site": {
-    "xy": [79, 103.6],
-    "surfaceId": "ground",
-    "heightRange": [1.8, 2.6]
-   }
-  },
-  "from-water/1": {
-   "kind": "shade",
-   "level": 12,
-   "role": "S1",
-   "site": {
-    "xy": [88, 99],
-    "surfaceId": "ground",
-    "heightRange": [1.8, 2.6]
-   }
-  },
-  "from-water/2": {
-   "kind": "mourner",
-   "level": 12,
-   "role": "S1",
-   "site": {
-    "xy": [71.4, 108.6],
-    "surfaceId": "ground",
-    "heightRange": [0.29, 1.09]
-   }
-  }
- },
+ "spawnSites": {},
  "waveSites": {},
  "triggerRadii": {},
  "rest": {
@@ -392,15 +270,6 @@
    "a": [45.6, 103],
    "b": [45.6, 127],
    "z": [-1.6, 24],
-   "half": 1.6,
-   "pull": 60,
-   "until": "drained"
-  },
-  {
-   "id": "fall-east",
-   "a": [71.4, 100.2],
-   "b": [71.4, 122],
-   "z": [-0.8, 24],
    "half": 1.6,
    "pull": 60,
    "until": "drained"

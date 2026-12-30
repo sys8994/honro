@@ -109,7 +109,7 @@ export class WorldMarks {
     }
     const actor=actingFieldUnit(e),entry=actors.get(actor?.id);
     const meshes=[this.turnOutline,this.turnHighlight];
-    const visible=!e.flow&&!!entry&&!actor.dead&&actor.hp>0&&e.playerSpiritVisible(actor)&&!scene.cutscene&&!scene.storyFrozen&&
+    const visible=!!entry&&!actor.dead&&actor.hp>0&&e.playerSpiritVisible(actor)&&!scene.cutscene&&!scene.storyFrozen&&
       !['won','lost','transition'].includes(e.b.phase);
     for(const mesh of meshes)mesh.visible=visible;
     if(!visible)return;
@@ -132,6 +132,10 @@ export class WorldMarks {
     this.turnHighlight.material.opacity=.49+.035*Math.sin(time*2);
   }
   update(scene,e,actors,time){
+    if(e.flow){
+      this.facing.visible=this.ink.visible=this.turnOutline.visible=this.turnHighlight.visible=this.speakerHighlight.visible=false;
+      return;
+    }
     this.updateFacing(scene,e);
     this.updateTurnMarker(scene,e,actors,time);
     const g=this.ink.geometry,xyz=g.getAttribute('position'),colors=g.getAttribute('color'),terrain=this.terrain;

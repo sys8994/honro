@@ -34,7 +34,7 @@ function grant(p,eventId){const e=events.get(eventId),eq=p.equipment;if(!publicE
 const clears={eq_se_ledger:3,eq_da_gate:4,eq_hw_bier:8,eq_co_01:1,eq_co_02:3,eq_co_t1_choice:7};
 // Only mandatory chapter facts are retroactive. Optional elite/sluice/reach facts
 // require this run's actual receipts, never the chapter clear flag alone.
-const mandatory={eq_so_resident:13,eq_se_t2_choice:12,eq_da_t2_choice:16,eq_hw_t2_choice:17,eq_so_t2_choice:18,eq_se_t3a:22,eq_da_t3a:29,eq_hw_t3a:24,eq_so_t3a:19,eq_co_t2_choice:20,eq_co_11:26};
+const mandatory={eq_so_resident:13,eq_se_t2_choice:12,eq_da_t2_choice:17,eq_hw_t2_choice:17,eq_so_t2_choice:18,eq_se_t3a:22,eq_da_t3a:29,eq_hw_t3a:24,eq_so_t3a:19,eq_co_t2_choice:20,eq_co_11:26};
 function recruitFacts(p){let changed=false;for(const [cls,id]of Object.entries({archer:'eq_se_start',mage:'eq_da_join',knight:'eq_hw_join',occultist:'eq_so_join'}))if(p.recruited.includes(cls))changed=grant(p,id)||changed;return changed;}
 // Stage19 temporarily parks campaign heroes as civilians. Their equipment stays
 // in the snapshot, but they remain ineligible for combat equipment effects.
@@ -75,21 +75,22 @@ function transaction(app,change,sound){
  }finally{app.equipmentBusy=false;}
 }
 function stepDone(b,id){const m=b?.honroState;return !!(m?.act23v4?.done?.[id]||m?.act2?.done?.[id]||m?.act3?.done?.[id]);}
-const stepRewards={12:['sign','eq_se_t2_choice'],13:['13.release','eq_so_resident'],16:['16.testimony','eq_da_t2_choice'],17:['17.hoist','eq_hw_t2_choice'],18:['18.keeper','eq_so_t2_choice'],19:['old-soul','eq_so_t3a'],20:['escape','eq_co_t2_choice'],22:['v4.record-bundle','eq_se_t3a'],24:['family-crest','eq_hw_t3a'],26:['artisan-resident','eq_co_11'],29:['stage29-echo','eq_da_t3a']};
+const stepRewards={12:['sign','eq_se_t2_choice'],13:['13.release','eq_so_resident'],17:['17.hoist','eq_hw_t2_choice'],18:['18.keeper','eq_so_t2_choice'],19:['old-soul','eq_so_t3a'],20:['escape','eq_co_t2_choice'],22:['v4.record-bundle','eq_se_t3a'],24:['family-crest','eq_hw_t3a'],26:['artisan-resident','eq_co_11'],29:['stage29-echo','eq_da_t3a']};
 function collect(p,b,{won=false,initial=false}={}){let changed=recruitFacts(p);const stage=b?.honroStage;
  if(G.HONRO_ACT4_RELEASE===true&&p.honroAct4?.runId===p.equipment.runId)for(const [id,f]of Object.entries(p.honroAct4.factEvents||{})){const e=events.get(id),source=p.honroAct4.completed?.[e?.stage]?.sourceRun,live=b?.honroAct4Official===1&&b.honroStage===e?.stage&&b.session===f.sourceRun;const proof=f.proof;const verified=id==='eq_se_t3b'?proof?.boarded&&Array.isArray(proof.party)&&proof.party.length>0:id==='eq_co_12'?proof?.tag==='eq-co-31'&&!!proof.reachedBy:id==='eq_da_t3b'?proof?.itemId==='itm_da_06'&&proof.receiver==='mage'&&proof.giver!==proof.receiver&&Number.isFinite(proof.receivedAt)&&proof.positions?.length===2:id==='eq_co_t3_choice'?proof?.tag==='rooted-third-clearing'&&proof.reached===true:id==='eq_hw_t3b'?proof?.elite===true&&typeof proof.target==='string':id==='eq_so_t3b'?proof?.roster?.total===13&&proof.roster.living===11&&proof.roster.priorDeaths===2&&proof.rescued?.ids?.length===4:false;if(e?.act===4&&f.officialAct4===true&&f.stage===e.stage&&f.campaignRunId===p.equipment.runId&&(live||source===f.sourceRun)&&verified)changed=grant(p,id)||changed;}
  for(const id of p.equipment.eligibleEventIds||[])changed=grant(p,id)||changed;
  for(const [id,n]of Object.entries({...clears,...mandatory}))if(p.cleared[n])changed=grant(p,id)||changed;
  changed=collectAct5Clears(p)||changed;
  if(won)for(const [id,n]of Object.entries(clears))if(stage===n)changed=grant(p,id)||changed;
- const pair=stepRewards[stage];if(pair&&(stepDone(b,pair[0])||stepDone(b,({13:'resident',16:'witness',17:'hoist',18:'keeper',22:'upper-register',29:'hyeonmuk-letter'})[stage])))changed=grant(p,pair[1])||changed;
+ if(stage===17&&stepDone(b,'testimony'))changed=grant(p,'eq_da_t2_choice')||changed;
+ const pair=stepRewards[stage];if(pair&&(stepDone(b,pair[0])||stepDone(b,({13:'resident',17:'repair',18:'keeper',22:'upper-register',29:'hyeonmuk-letter'})[stage])))changed=grant(p,pair[1])||changed;
  // V4 replaced the old finite quarry carts with this recorded two-spirit wave.
  // Use its actual admitted IDs/source, never initial enemies or chapter clears.
  const wave=stage===12&&b.honroAct23V4Revision===1?b.honroState?.act23v4?.reviewedChapter?.wave:null;
  const gapDefeated=wave?.admitted&&Array.isArray(wave.ids)&&wave.ids.length===2&&wave.ids.some(id=>b.units.some(u=>u.id===id&&u.honroSpawnSource==='reviewed.12.gap'&&u.side===1&&u.dead&&u.hp<=0));
  if(stage===12&&(gapDefeated||b.units.some(u=>u.side===1&&u.dead&&u.hp<=0&&u.honroAct2Elite===true&&u.honroQuarryEntry)))changed=grant(p,'eq_co_06')||changed;
  // This receipt is set by the successful interaction, not projectile completion.
- if(stage===15&&b.honroEquipmentFacts?.sluiceInteraction)changed=grant(p,'eq_co_07')||changed;
+ if(stage===15&&(b.honroEquipmentFacts?.sluiceInteraction||b.honroJourney?.flags?.inspected))changed=grant(p,'eq_co_07')||changed;
  if(initial&&p.equipment.initialAutoEquip)for(const cls of p.recruited){if(p.equipment.basicPrepared.includes(cls))continue;p.equipment.basicPrepared.push(cls);changed=true;const basic={archer:'itm_se_01',mage:'itm_da_01',knight:'itm_hw_01',occultist:'itm_so_01'}[cls],slot=p.equipment.equippedByClass[cls];if(!slot.personal&&p.equipment.ownedItemIds.includes(basic)){slot.personal=basic;changed=true;}}
  return changed;
 }

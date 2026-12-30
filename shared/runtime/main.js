@@ -135,6 +135,7 @@
                 e.actionMotionPending()||b.honroStory||b.honroState?.deferredStory?.some(row=>row.round<=b.round))return;
             // Mission processing can queue a mandatory scene on the last simulation step.
             if(G.HonroStory.drain(this)||this.dialogue)return;
+            if(e.flow)return e.flow.checkpoint();
             this.captureTurnView?.();
             this.recordCheckpoint({...b,turnSchema:1});
         }
@@ -434,8 +435,9 @@
     if(!G.HonroAct23V4?.active(battle)){
     const text = st.story.map(x => x.slice(0,2).join(' · ')).join('\n');
     const last = this.profile.record[this.profile.record.length - 1];
-    if(!last || last.place !== st.name || last.text !== text){ this.profile.record.push({ place: st.name, text }); }
+    if(text&&(!last || last.place !== st.name || last.text !== text)){ this.profile.record.push({ place: st.name, text }); }
     }
+    if(this.engine.flow)return;
     if(G.HonroRestJourney)G.HonroRestJourney.startEntry(this,st.name);else G.HonroStory.start(this,G.HonroObjectives.entry(this),{title:st.name,after:'entry'});
             }
         }
@@ -559,6 +561,12 @@
             G.HonroEquipment.observe(this,{won,battle:b});
             this.checkpoint=null;
             this.persist();
+            if(won&&G.HonroRestJourney?.crossing(this)){
+                // End the frame on the old renderer. Launch owns retirement, loading
+                // and the first checkpoint, exactly as a departure from camp does.
+                queueMicrotask(()=>{if(this.engine?.b===b&&this.done)this.launch(st.id+1);});
+                return;
+            }
             if(won&&G.HonroActEndings?.show(this)){this.audio?.play('win');return;}
             this.open(`<header class="result-fixed"><div class="result-title">${won ? '길이 열렸다' : '길에서 물러났다'}</div>${won&&G.HonroTopview?.hasQuestPlan?.(b)?'<span class="quest-result-seal">목표 완료</span>':''}</header><div class="result-body"><p>${won ? esc(b.winnerReason || st.storySummary || '길을 확보했다.') : esc(b.winnerReason || '얻은 경험은 남는다.')}</p>${won?G.HonroClearReportUI.summary(b.honroReport?.final,this.resultJoined):`<div class="result-team">${this.profile.recruited.map(c => `<div><strong>${H.hero[c].name}</strong><small>경지 ${C.levelOf(this.profile.heroes[c])}</small></div>`).join('')}</div>`}${won && st.id === 10 ? '<p>첫째 막 끝 · 북쪽 산길에서 둘째 막이 이어집니다.</p>' : won && st.id===20&&!G.HonroAct23V4?.active(b) ? '<p>둘째 막 끝 · 다음 목적지는 저문골·무명사 기록을 찾을 읍성 문서고입니다. 셋째 막으로 이어집니다.</p>' : won && st.id===30&&!G.HonroAct23V4?.active(b) ? '<p>셋째 막 끝 · 끊긴 옛 운송로와 장례길을 따라 무명사로 향합니다. 넷째 막은 준비 중입니다.</p>' : !won && st.act>=2 ? '<p>이 장을 다시 시작할 수 있습니다. 획득한 경험은 유지됩니다.</p>' : ''}</div><div class="actions result-actions"><button data-action="retry">다시 걷기</button>${won?'<button data-action="clear-report">상세 보고서</button>':''}${won&&b.honroJourneyReplay&&G.HonroRouteBranches?.handoff(b)?'<button data-action="route-continue">선택한 길로 다음 장</button>':''}<button class="primary" data-action="result-continue">${G.HonroRestJourney?.resultLabel(this)||'다음 쉼터로'}</button></div>`, 'result');
             this.audio?.play(won ? 'win' : 'lose');
@@ -1425,7 +1433,7 @@
                             simulated+=step;
                             if(!this.dialogue&&!G.HonroAct3Void?.blocked(this)){
                                 if(e.flow)e.flow.events(step);
-                                else {this.missionTick(step);e.enterPassage?.();}
+                                else this.missionTick(step);
                             }
                             this.acc -= step;
                             if(!G.HonroAct3Void?.blocked(this)&&['aim','enemy','ally','summon'].includes(e.b.phase))G.HonroStory.turn(this);

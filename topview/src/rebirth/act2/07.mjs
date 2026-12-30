@@ -1,54 +1,79 @@
 import {THREE} from '../../../characters/world-api.mjs';
-import {cavern,polar} from './palettes.mjs';
+import {addLight} from '../water.mjs';
+import {createSkylight,endBeam} from './skylight.mjs';
+import {polar,shaftlit} from './palettes.mjs';
 const c=(...v)=>v;
 
-// The frame's drum, its hauling wheel, and two ropes that leave by the wall:
-// what they hold is on the other side.
+// 16장. 심연에 면한 마애석불. The hall has no colour but one slant of day, and the
+// day lies on a face. Everything people did here is small and warm at its feet.
+// The two eyes were cut to hold a lamp: lit, each looks at one place on the floor.
+const face=[50,28,26.5],eyes={west:[47.95,28.2,26.58],east:[50.32,28.5,26.64]};
+let gaze;
+function createGaze(ctx,side){
+  const [x,y,z]=eyes[side],spot=ctx.anchor('gaze-'+side);if(!spot)return null;
+  const from=new THREE.Vector3(x,z,y),to=new THREE.Vector3(spot.x,spot.z??ctx.land(spot.x,spot.y),spot.y),long=from.distanceTo(to);
+  const light={value:0},group=new THREE.Group();group.name='gaze '+side;ctx.group.add(group);
+  // The look itself: a cone that is only light, thin at the eye and a mat wide below.
+  const cone=new THREE.CylinderGeometry(.16,1.9,long,28,1,true).translate(0,-long/2,0);
+  const air=ctx.own(new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,...addLight,uniforms:{light,span:{value:long}},
+    vertexShader:'varying vec3 vN,vV;varying float vD;uniform float span;void main(){vec4 v=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-v.xyz);vD=-position.y/span;gl_Position=projectionMatrix*v;}',
+    fragmentShader:'varying vec3 vN,vV;varying float vD;uniform float light;void main(){float rim=pow(abs(dot(normalize(vN),normalize(vV))),2.8);float a=rim*light*(.010+.045*pow(1.-vD,2.2))*(1.-smoothstep(.9,1.,vD));gl_FragColor=vec4(vec3(1.,.72,.38)*a,1.);}'}));
+  const beam=ctx.mesh(cone,air,{role:'none',parent:group});beam.position.copy(from);beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),to.clone().sub(from).normalize());beam.renderOrder=5;beam.frustumCulled=false;
+  const flame=ctx.mesh(new THREE.SphereGeometry(.17,14,8).scale(3.6,.55,.8),ctx.own(new THREE.MeshBasicMaterial({color:0xffc06a})),{role:'none',parent:group});flame.position.copy(from);
+  const brow=ctx.light({at:from.clone().add(new THREE.Vector3(0,-.1,1.1)),color:0xffa654,intensity:0,reach:9,halo:0}),floor=ctx.light({at:to.clone().add(new THREE.Vector3(0,2.2,0)),color:0xffb765,intensity:0,reach:7,halo:0});
+  return ()=>{const on=ctx.follow('gaze-'+side,ctx.flag('eye-'+side),2.6);light.value=on;flame.visible=beam.visible=on>.01;flame.scale.set(1,.3+.7*on,1);
+    for(const [l,v] of [[brow,26],[floor,22]])if(l)l.intensity=v*on;};
+}
+// Short, uneven strokes cut into the damp bank beside the stair. Lay the
+// pale edges on the actual faces once, in a single static draw.
+function handMarks(ctx){
+  const at=ctx.anchor('scratches'),vertices=[];
+  const trace=(side,h)=>{
+    const z=at.z+h,a={x:at.x+side,y:at.y+side,z},b={x:a.x-6,y:a.y+6,z};
+    const hit=ctx.spatial.collision.sweep(a,b,0,f=>f.kind!=='water');
+    return hit&&{x:hit.x+.008,y:hit.y-.008,z};
+  };
+  for(let i=0;i<15;i++){
+    const side=(Math.floor(i/4)-1.5)*.25+(i%4)*.041,top=1.45+ctx.rng(i,5)*.4;
+    const length=.22+ctx.rng(i,6)*.46;
+    let left,right;
+    for(let k=0;k<=8;k++){
+      const t=k/8,x=side-.06*t+.016*Math.sin(3*t+i),z=top-length*t;
+      const a=trace(x,z),b=trace(x+.014*(1-t),z);
+      if(left&&right&&a&&b&&Math.abs(left.x-a.x)<.26){
+        for(const v of [left,a,right,a,b,right])vertices.push(v.x,v.z,v.y);
+      }
+      left=a;right=b;
+    }
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  const mat=ctx.own(new THREE.MeshBasicMaterial({color:0x96816a,side:THREE.DoubleSide,transparent:true,opacity:.68,depthWrite:false}));
+  ctx.mesh(geo,mat,{role:'none',parent:ctx.still});
+}
+
+// The frame's drum, its hauling wheel, and two ropes that leave by the wall.
 const axle=14.55;
 let turn;
 function createDrum(ctx){
-  const root=ctx.moving('frame-axle'),at=ctx.placement('frame-axle');if(!root)return null;
+  const root=ctx.moving('frame-axle');if(!root)return null;
   const pivot=new THREE.Group();pivot.position.y=axle;while(root.children.length){const m=root.children[0];m.position.y-=axle;pivot.add(m);}root.add(pivot);
-  const hemp=pivot.children.find(m=>/rope/i.test(m.material.name))?.material,top=at.z+axle;
-  if(hemp)for(const x of [-1.75,1.75]){
-    const curve=new THREE.CatmullRomCurve3([[at.x+x,top+1,at.y-.35],[at.x+x*.93,top+1.6,at.y-7],[at.x+x*.8,top+3.4,at.y-19]].map(p=>new THREE.Vector3(...p)));
-    const geometry=new THREE.TubeGeometry(curve,20,.115,7);geometry.attributes.uv.array.forEach((v,i,a)=>{a[i]=i%2?v:v*30;});
-    geometry.setAttribute('color',new THREE.BufferAttribute(new Float32Array(geometry.attributes.position.count*3).fill(.42),3));
-    ctx.mesh(geometry,hemp,{role:'surface',parent:ctx.still});
-  }
   let speed=0;
   return dt=>{speed=ctx.follow('drum',ctx.flag('turning'),4);pivot.rotation.x-=dt*.42*speed;};
 }
 
-// Charcoal on a flat stone, breathing as if someone had just left the bellows.
-const hearth={x:79,y:28.8};
-function createHearth(ctx){
-  const z=ctx.land(hearth.x,hearth.y),heat={value:1},group=new THREE.Group();group.position.copy(ctx.at(hearth.x,hearth.y,z));ctx.group.add(group);
-  const coal=ctx.own(new THREE.MeshStandardMaterial({color:0x0b0908,roughness:.95,emissive:0xff4a10,emissiveIntensity:2.2}));
-  coal.onBeforeCompile=s=>{s.uniforms.uHeat=heat;
-    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCoal;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCoal=(modelMatrix*vec4(position,1.)).xyz;');
-    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float uHeat;varying vec3 vCoal;').replace('#include <emissivemap_fragment>','float deep=smoothstep(.10,-.06,vCoal.y-floor(vCoal.y)*0.-'+z.toFixed(3)+'-.12);float vein=.5+.5*sin(vCoal.x*9.+sin(vCoal.z*7.+uHeat)*2.)*sin(vCoal.z*11.-uHeat*.7);totalEmissiveRadiance*=deep*(.25+.95*vein*vein);');};
-  const lump=ctx.own(new THREE.IcosahedronGeometry(.16,0));
-  for(let i=0;i<54;i++){const a=ctx.rng(i,1)*Math.PI*2,r=Math.sqrt(ctx.rng(i,2))*.95,m=new THREE.Mesh(lump,coal);
-    m.position.set(Math.cos(a)*r*1.1,.04+(1-r)*.24*ctx.rng(i,3)+.03,Math.sin(a)*r*.72);m.rotation.set(ctx.rng(i,4)*6,ctx.rng(i,5)*6,0);m.scale.setScalar(.6+ctx.rng(i,6)*.8);m.scale.y*=.7;group.add(m);}
-  const glow=ctx.light({at:ctx.at(hearth.x,hearth.y+1.9,z+2.5),color:0xff9048,intensity:46,reach:8.5,flicker:.35,halo:.5});
-  return dt=>{heat.value+=dt;glow.intensity=42+8*Math.sin(heat.value*.9);};
-}
-
-// 17장. 심연과 불티. Forge light from below on smoked stone.
 export default {
   profile:'act2-07',
-  palette:[{...cavern,
-    sun:c(.55,.66,.92),strength:1.5,direction:polar(-118,60),skySun:polar(-118,60),
-    sky:c(.24,.28,.38),ground:c(.25,.17,.12),fill:2.1,environment:2,
-    zenith:c(.003,.003,.005),middle:c(.006,.006,.009),rim:c(.014,.010,.010),glow:c(.016,.012,.012),ember:c(.20,.062,.018),earth:c(.050,.025,.016),
-    fogColor:c(.013,.012,.016),fogGlow:c(.10,.045,.022),fogShape:[.0075,.07,0,.0030],hollow:[-6,10,.045,3],
-    halo:1.5,exposure:1.72,lightsTint:c(.018,.003,-.012),outline:c(1.7,1.5,1.4)}],
-  traits:{underground:true,laid:true,rock:{from:'soot',sheen:.05,mass:.42,// The stone splits level: that is why they cut here.
-    bed:[1.5,.015,-.02,.15],joint:[.05,5.2],streak:.55,pale:[.182,.166,.150],deep:[.092,.084,.077],seam:[.158,.134,.112],silt:[.176,.157,.137],mossColor:[.30,.27,.215]},
-    // Lime the spring has laid: the one pale place down here.
-    day:{at:[102,39.6],radius:7,soft:7,pale:[.44,.40,.33],deep:[.13,.105,.078],silt:[.30,.25,.19]},lamp:{power:2.6,reach:1.9},moving:['frame-axle']},
-  dress(ctx){const parts=[createDrum(ctx),createHearth(ctx)].filter(Boolean);turn=dt=>{for(const p of parts)p(dt);};},
-  update(ctx,b,dt){turn?.(dt);},
-  dispose(){turn=null;},
+  palette:[{...shaftlit,
+    sun:c(1,.955,.86),strength:9.6,direction:polar(112,47),skySun:polar(112,47),
+    sky:c(.24,.33,.45),ground:c(.20,.16,.13),fill:2.15,environment:1.6,
+    zenith:c(.002,.003,.005),middle:c(.005,.008,.012),rim:c(.006,.009,.014),glow:c(.010,.014,.020),
+    fogColor:c(.007,.012,.019),fogGlow:c(.050,.055,.058),fogShape:[.0075,.075,-2,.0017],hollow:[-3,8,.05,2],
+    shaft:c(.34,.33,.29),exposure:1.86}],
+  traits:{moving:['frame-axle'],underground:true,laid:true,rock:'granite',sun:true,lamp:{power:2.1,reach:1.7}},
+  dress(ctx){handMarks(ctx);turn=createDrum(ctx);createSkylight(ctx,{aim:face,radius:9.5,height:62,lid:150,fringe:0,bounce:.5,motes:90});
+    // Seen from under the hole: only the white of a day nobody can reach.
+    const day=ctx.mesh(new THREE.CircleGeometry(16,48).rotateX(Math.PI/2),ctx.own(new THREE.MeshBasicMaterial({color:new THREE.Color(.62,.72,.80),fog:false})),{role:'none'});day.position.set(45.6,41.5,39);day.castShadow=false;gaze=[createGaze(ctx,'west'),createGaze(ctx,'east')].filter(Boolean);},
+  update(ctx,b,dt){turn?.(dt);for(const f of gaze??[])f();},
+  dispose(){turn=null;gaze=null;endBeam();},
 };
