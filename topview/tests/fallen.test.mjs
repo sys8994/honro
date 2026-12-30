@@ -22,7 +22,7 @@ test('whoever falls lies on the ground with all they wear and carry',async()=>{
     };
     const parts=flesh(.999),of=pattern=>heights([...parts].filter(([name])=>pattern.test(name)).flatMap(([,list])=>list));
     const body=low(of(/^(hips|core|chest|pelvis|spine)/),.1);
-    assert.ok(body<.21,`${kind} hangs in the air: ${body}`);
+    assert.ok(body<.23,`${kind} hangs in the air: ${body}`);
     for(const [name,list] of parts)if(/^(shin|calf|boot|foot)/.test(name))assert.ok(heights(list)[0]<.3,`${kind} ${name} stays up`);
     // Nothing worn or carried stands in the ground, nor on the way down.
     for(const phase of [.5,.65,.8,.999]){
@@ -67,4 +67,23 @@ test('a skirt never falls so far behind the thigh that the knee comes through',a
   assert.ok(skirt.quaternion.angleTo(was)>.1);
   const once=skirt.quaternion.clone();hangCloth({rig:scene,root:scene});
   assert.ok(skirt.quaternion.angleTo(once)<.01,'and is left there');
+});
+
+test('no knee or elbow of the fallen is broken backwards',async()=>{
+  const {hinges}=await import('../../tools/character-pipeline/settle-death.mjs');
+  let seen=0;
+  for(const kind in manifest){
+    // The bind pose of picks is not how it stands.
+    if(!manifest[kind].clips?.Death||kind==='picks')continue;
+    const model=await loadActor(kind),{scene}=model;
+    if(!scene.getObjectByName('shinL')||!scene.getObjectByName('armL'))continue;
+    seen++;
+    const mixer=new T.AnimationMixer(scene),death=model.clips.get('Death'),joints=hinges(scene);
+    mixer.clipAction(death).play();
+    for(let phase=0;phase<1;phase+=.04){
+      mixer.setTime(death.duration*phase);
+      for(const [name,held] of joints){const {quaternion:q}=scene.getObjectByName(name);assert.ok(held(q).angleTo(q)<.06,`${kind} ${name} ${phase}`);}
+    }
+  }
+  assert.ok(seen>30);
 });

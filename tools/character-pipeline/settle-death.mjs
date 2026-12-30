@@ -46,13 +46,17 @@ function carry(place,facing,side,legs){
 const sideOf=(place,legs)=>(place.x-(legs[0].hip.x+legs[1].hip.x)/2)/((legs[0].hip.x-legs[1].hip.x)/2);
 
 export function settle(scene){
+  const straight=hinges(scene);
   const flesh=fleshOf(scene),bone=name=>scene.getObjectByName(name),up=new T.Vector3(0,1,0);
   scene.updateWorldMatrix(true,true);
   const floor=low(heights([...flesh].filter(([name])=>trunk.test(name)).flatMap(([,list])=>list)),.03);
   const settled=new Map(),poles=new Set(),shifted=new Map();
   const thighs=['thighL','thighR'].map(bone),before=thighs.map(thigh=>thigh.quaternion.clone());
   for(const [kind,most,drape] of [...yields,...drapes.map(row=>[...row,true])])for(const name of [...flesh.keys()].filter(name=>kind.test(name)).sort()){
-    const joint=bone(name),at=joint.getWorldPosition(new T.Vector3()),list=flesh.get(name);
+    const joint=bone(name),at=joint.getWorldPosition(new T.Vector3()),list=[...flesh.get(name)];
+    // A straight leg comes down as one: a thigh laid alone left the shin
+    // nothing but to break the knee.
+    if(/^(thigh|arm)/.test(name))for(const [part,own] of flesh)if(part.endsWith(name.at(-1))&&(name.startsWith('thigh')?/^(shin|boot)[LR]$/:/^(fore|hand)[LR]$/).test(part))list.push(...own);
     const spots=list.map(([part,i])=>part.getVertexPosition(i,new T.Vector3()).applyMatrix4(part.matrixWorld).sub(at));
     const middle=spots.reduce((sum,p)=>sum.add(p),new T.Vector3()).divideScalar(spots.length);
     // A child joint gives a limb its true line; an end part has only its own mass.
@@ -85,16 +89,20 @@ export function settle(scene){
     }
     const loose=spots.filter(p=>p.length()>.35*length);
     let best=null;
+    const frame=joint.getWorldQuaternion(new T.Quaternion()),back=frame.clone().invert(),limit=straight.get(name);
     for(let a=-most;a<=most;a++){
       const turn=new T.Quaternion().setFromAxisAngle(axis,a*Math.PI/180);
+      if(limit){
+        const bent=joint.quaternion.clone().multiply(back.clone().multiply(turn).multiply(frame)),held=limit(bent);
+        if(held!==bent)turn.copy(frame).multiply(joint.quaternion.clone().invert()).multiply(held).multiply(back).normalize();
+      }
       const ys=loose.map(p=>p.clone().applyQuaternion(turn).y+at.y).sort((x,y)=>x-y),under=Math.max(0,floor-low(ys,.04));
       // Hangs as low as it can, but on the ground, and turns no more than it must.
       const cost=drape?Math.max(0,floor-ys[0]):ys[ys.length>>1]-floor+under*6+Math.abs(a)*.0002;
       if(!best||cost<best.cost)best={cost,turn};
     }
     if(drape&&best.turn.w>.99999)continue;
-    const frame=joint.getWorldQuaternion(new T.Quaternion());
-    joint.quaternion.multiply(frame.clone().invert().multiply(best.turn).multiply(frame)).normalize();
+    joint.quaternion.multiply(back.clone().multiply(best.turn).multiply(frame)).normalize();
     joint.updateWorldMatrix(false,true);
     settled.set(name,joint.quaternion.clone());
   }
@@ -111,6 +119,27 @@ export function settle(scene){
     if(lift>0)raised.set(name,up.clone().multiplyScalar(lift).applyMatrix3(new T.Matrix3().setFromMatrix4(joint.parent.matrixWorld.clone().invert())));
   }
   return {settled,raised,sides,poles,shifted};
+}
+
+// A dead knee or elbow may go a hair past straight, no more. Returns what takes
+// a joint that bent past it back to its limit, in its parent's frame.
+const PAST=.08;
+export function hinges(scene){
+  let skeleton;scene.traverse(o=>{if(o.isSkinnedMesh)skeleton??=o.skeleton;});
+  const bind=new Map(skeleton.bones.map((bone,i)=>[bone.name,skeleton.boneInverses[i].clone().invert()]));
+  const at=name=>new T.Vector3().setFromMatrixPosition(bind.get(name)),facing=name=>new T.Quaternion().setFromRotationMatrix(new T.Matrix4().extractRotation(bind.get(name)));
+  const front=at('thighL').sub(at('thighR')).cross(at('armL').lerp(at('armR'),.5).sub(at('hips'))).normalize();
+  return new Map(['shinL','shinR','foreL','foreR'].filter(name=>bind.has(name)&&scene.getObjectByName(name)).flatMap(name=>{
+    const joint=scene.getObjectByName(name),next=joint.children.find(child=>/^(boot|hand)/.test(child.name)&&bind.has(child.name));
+    if(!next)return [];
+    const long=at(next.name).sub(at(name)).normalize(),own=facing(name),parent=facing(joint.parent.name),back=parent.clone().invert();
+    const hinge=long.clone().cross(front).normalize().multiplyScalar(/^shin/.test(name)?-1:1);
+    const line=long.clone().applyQuaternion(own.clone().invert());
+    return [[name,q=>{
+      const moved=line.clone().applyQuaternion(q).applyQuaternion(parent),flex=Math.atan2(long.clone().cross(moved).dot(hinge),long.dot(moved));
+      return flex<-PAST?back.clone().multiply(new T.Quaternion().setFromAxisAngle(hinge,-PAST-flex)).multiply(parent).multiply(q).normalize():q;
+    }]];
+  }));
 }
 
 // A scabbard modelled as part of the trunk stood in the ground under whoever
@@ -152,7 +181,7 @@ if(import.meta.url===pathToFileURL(process.argv[1]).href){
   const gltf=await parseModel(Buffer.from(await io.writeBinary(doc)));
   const mixer=new T.AnimationMixer(gltf.scene),death=gltf.animations.find(clip=>clip.name==='Death'),action=mixer.clipAction(death).play();
   action.time=death.duration*.999;mixer.update(0);
-  const {settled,raised,sides,poles,shifted}=settle(gltf.scene),clip=doc.getRoot().listAnimations().find(a=>a.getName()==='Death');
+  const {settled,raised,sides,poles,shifted}=settle(gltf.scene),straight=hinges(gltf.scene),clip=doc.getRoot().listAnimations().find(a=>a.getName()==='Death');
   const tracks=path=>new Map(clip.listChannels().filter(c=>c.getTargetPath()===path).map(c=>[c.getTargetNode().getName(),c])),rows=tracks('rotation'),places=tracks('translation');
   const times=[...rows.get('core').getSampler().getInput().getArray()],end=times.at(-1),buffer=doc.getRoot().listBuffers()[0];
   const input=doc.createAccessor().setType('SCALAR').setArray(new Float32Array(times)).setBuffer(buffer);
@@ -200,7 +229,8 @@ if(import.meta.url===pathToFileURL(process.argv[1]).href){
     const values=[];let last=null;
     for(const time of times){
       const from=new T.Quaternion(...(track?track.evaluate(poles.has(name)?0:time):node.getRotation())).normalize();
-      const q=from.slerp(want,poles.has(name)?dropped(time):fallen(time,carried.test(name))).normalize();
+      let q=from.slerp(want,poles.has(name)?dropped(time):fallen(time,carried.test(name))).normalize();
+      q=straight.get(name)?.(q)??q;
       if(last&&last.dot(q)<0)q.set(-q.x,-q.y,-q.z,-q.w);
       last=q;values.push(...q.toArray());
     }
