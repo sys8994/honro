@@ -329,6 +329,31 @@ const allyClips={heal:['Aid'],escort:['Escort','Guard','Aid'],'clear-road':['Cle
 
 // Seconds the arms take from a stroke to the draw when he walks off with the sword out.
 const walkOffBlend=.2;
+// Use the existing two-foot and wrist constraints on the rock itself.
+// A ledge with no support for the boots is a standing lookout.
+function rockSeat(entry,support){
+  const root=entry.root,cached=entry.rockSeat;
+  if(cached&&cached.position.equals(root.position)&&cached.rotation.equals(root.quaternion))return cached.pose;
+  const pose=seatOnGround(entry,support);
+  entry.rockSeat={position:root.position.clone(),rotation:root.quaternion.clone(),pose};
+  return pose;
+}
+function seatOnGround(entry,support){
+  const root=entry.root,forward=new THREE.Vector3(0,0,1).applyQuaternion(root.quaternion);
+  const lateral=new THREE.Vector3(forward.z,0,-forward.x);
+  const hip=root.position.clone().addScaledVector(forward,-.12);
+  const ground=support(hip.x,hip.z,hip.y+.16);
+  if(!ground||Math.abs(ground.z-hip.y)>.16)return;
+  hip.y=ground.z+.19;
+  const feet=[1,-1].map((sign,i)=>hip.clone().addScaledVector(lateral,sign*.175).addScaledVector(forward,i?.60:.51));
+  for(const boot of feet){
+    const floor=support(boot.x,boot.z,root.position.y+.12);
+    if(!floor||Math.abs(floor.z-ground.z)>.13)return;
+    boot.y=floor.z+.069;
+  }
+  return {hip,feet,lateral,forward,bothHands:entry.kind==='seolo'};
+}
+
 class WorldActors extends ActorMotion {
   constructor(manifest,models,load,group,terrain,projection,rebirth,kit){
     super(manifest);
@@ -979,7 +1004,8 @@ class WorldActors extends ActorMotion {
 
   update(e,dt,charging,seconds,scene,camera,forecast,charge,resolveLens){
     const b=e.b,now=seconds,tick=b.hpxClock?.tick;
-    const fraction=scene.motionAlpha??1;
+    const restingWalk=e.flow&&!e.flow.motion;
+    const fraction=restingWalk?1:scene.motionAlpha??1;
     const alpha=this.battle===b&&this.displayTick===tick?Math.max(fraction,this.displayAlpha):fraction;
     this.displayTick=tick;
     this.displayAlpha=alpha;
@@ -991,10 +1017,10 @@ class WorldActors extends ActorMotion {
     this.lastDisplay=seconds;
     const fresh=this.battle!==b,reduced=scene.reducedMotion?.matches;
     const clock=b.hpxClock?.time??seconds;
-    // The battle's clock stands still under a card and its people do not: the time
-    // a talk has taken is added for whoever breathes, turns or walks through it.
+    // Dialogue and resting walkers can both let HPX sleep. The display
+    // clock still finishes a stop or turn before settling into a seat.
     if(fresh)this.talked=0;
-    else if(scene.cutscene?.dialogue&&clock===this.battleClock)this.talked+=shown??0;
+    else if((scene.cutscene?.dialogue||restingWalk)&&clock===this.battleClock)this.talked+=shown??0;
     this.battleClock=clock;
     if(fresh){
       this.dispose();
@@ -1403,7 +1429,14 @@ class WorldActors extends ActorMotion {
       const fixedSurface=e.combat3d?.cte&&e.combat3d.collision;
       // CTE support is fixed for the lifetime of its collision mesh. Both
       // boots must stay planted for the full idle cycle to reuse a sample.
-      const surface=subject.clip==='Idle'&&!subject.active&&subject.footContact&&!acting&&!aim&&
+      let rest=0;
+      if(e.flow&&!acting&&grounded&&e.flow.walkers.has(u)){
+        const resting=subject.clip==='Idle'?e.flow.seated(u):0;
+        rest=Math.max(resting,(entry.rockWeight??0)-dt/.28);
+      }
+      const seated=rest&&rockSeat(entry,support);
+      if(rest||entry.rockWeight)entry.rockWeight=seated?rest:0;
+      const surface=!seated&&subject.clip==='Idle'&&!subject.active&&subject.footContact&&!acting&&!aim&&
         idleWindows?.l?.length===1&&idleWindows.l[0][0]===0&&idleWindows.l[0][1]===1&&
         idleWindows?.r?.length===1&&idleWindows.r[0][0]===0&&idleWindows.r[0][1]===1&&
         fixedSurface?.support===support?fixedSurface:null;
@@ -1421,7 +1454,7 @@ class WorldActors extends ActorMotion {
         if(locomotion){
           const planted=archery&&(subject.clip==='Hold'||subject.clip==='Release'||subject.clip==='Draw'&&subject.phase>=.61);
           const walking=isGaitClip(subject.clip)&&grounded;
-          const contact=(acting&&!walking)||!supported?{}:{...subject,footContact:planted||walking||subject.footContact};
+          const contact=(acting&&!walking)||seated||!supported?{}:{...subject,footContact:planted||walking||subject.footContact};
           layers.contact={subject:contact,locomotion,time:worldMotion.clock??seconds,support};
         }else if(player&&subject.clip==='Walk'&&grounded){
           const meters=acting?.stride??worldMotion.gait??u.tvStride/(e.combat3d?.scale??1);
@@ -1430,6 +1463,7 @@ class WorldActors extends ActorMotion {
         }else entry.walkLock=null;
         if(acting)layers.gestures=[{name:acting.pose,weight:acting.weight,rest:blocking.rest},
           ...(blocking.carried??[]).map(k=>({name:k.pose,weight:k.weight,rest:(k.rest??0)*k.weight,seated:k.seated}))];
+        else if(seated)layers.gestures=[{weight:0,rest,seated:true,seat:seated}];
         else if(subject.balance)layers.gestures=[{weight:0,rest:subject.compression,additive:kind==='damheo'&&grounded?{...subject.balance,planted:true}:subject.balance}];
         else if((kind==='damheo'||archery)&&inputPose&&!charge.focus&&!scene.reducedMotion?.matches){
           // A held charge breathes; the fork and the launch point stay put. An archer holds his breath as he draws.

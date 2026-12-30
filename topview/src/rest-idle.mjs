@@ -58,6 +58,22 @@ export function restSeats(scene,logs){
   return chosen;
 }
 
+// Once, when the game chooses this gesture. The palm will rise during
+// the pose, so reserve a short corridor rather than following each frame.
+function clearForFlame(layout,actor,mark){
+  if(!layout)return true;
+  const hand=actor.palm.getWorldPosition(new THREE.Vector3());
+  const from={x:hand.x,y:hand.z,z:actor.site.height+(actor.seated?.90:1.28)};
+  const to={x:mark.x,y:mark.z,z:mark.y+.12};
+  const dx=to.x-from.x,dy=to.y-from.y;
+  for(const prop of [layout.campfire,layout.supplies,layout.practice,layout.departure,layout.journal]){
+    if(!prop)continue;
+    const t=THREE.MathUtils.clamp(((prop.x-from.x)*dx+(prop.y-from.y)*dy)/(dx*dx+dy*dy||1),0,1);
+    if(Math.hypot(prop.x-from.x-t*dx,prop.y-from.y-t*dy)<(prop===layout.campfire?.54:.34))return false;
+  }
+  return !layout.sweep?.(from,to,.09)&&!layout.visual?.first(from,to);
+}
+
 export function advanceRest(scene,active,dt,blocked,quiet,path){
   if(quiet)return;
   scene.weight=THREE.MathUtils.clamp(scene.weight+(blocked?-3:2)*dt,0,1);
@@ -138,7 +154,7 @@ export function advanceRest(scene,active,dt,blocked,quiet,path){
       const dx=mark.x-actor.site.x,dz=mark.z-actor.site.z;
       const range=Math.hypot(dx,dz);
       if(range>.85&&range<2.25&&Math.abs(mark.y-actor.site.height-1)<.65&&
-         Math.abs(angle(Math.atan2(dx,dz)-actor.face))<1.2)scene.partner=mage;
+         Math.abs(angle(Math.atan2(dx,dz)-actor.face))<1.2&&clearForFlame(scene.layout,actor,mark))scene.partner=mage;
     }
   }
   scene.start=now;scene.end=now+(duration[action]??4.4);

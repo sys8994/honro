@@ -42,6 +42,98 @@ function scene(asset,style,skill='A01',extra=[],material='path'){
   return {b,w,e,Engine,packet,fresh,events,blast,ray,rows:sceneryRows(packet)};
 }
 
+test('only the actual arrow exiting an active veil carries drops to its terminal dry contact',()=>{
+  function shoot({x=6,half=.12,off=false,z=[-1,4],material='dirt',y=9}={}){
+    const {b,e,w}=scene(null,null,'A01',[],material),events=[];
+    w.veils.push({a:[x,4],b:[x,y],z,half,pull:0,until:'off'});
+    b.honroJourney={flags:{off}};
+    const send=e.emit;
+    e.emit=function(type,ev){
+      if(type==='fx'&&ev.name==='arrowLodged')events.push(ev);
+      return send.apply(this,arguments);
+    };
+    const forecast=e.predict(e.active,C.SKILLS.A01,0,.8,undefined,true,false,-15);
+    assert.equal(events.length,0);
+    assert.equal(e.waterPass,undefined);
+    let hit;
+    e.onWorldContact=(_,h)=>{hit??=h;};
+    assert.ok(e.fire('A01',0,.8,false,undefined,-15));
+    const shaft=b.projectiles[0];
+    for(let i=0;i<120&&b.projectiles.length;i++)e.stepProjectile(shaft,1/30);
+    assert.equal(events.length,1);
+    assert.ok(Math.abs(forecast.firstContact.xyz.x-hit.xyz.x)<1e-5);
+    assert.ok(!('wet' in events[0].arrow));
+    assert.ok(!('waterfallTouched' in shaft));
+    return {wet:events[0].shaftSurface?.wet,xyz:hit.xyz,velocity:hit.velocity};
+  }
+  const dry=shoot({off:true}),wet=shoot();
+  assert.equal(dry.wet,false);
+  assert.deepEqual(wet,{...dry,wet:true});
+  assert.equal(shoot({half:.001,material:'path'}).wet,true);
+  assert.equal(shoot({x:wet.xyz.x}).wet,false);
+  assert.equal(shoot({x:wet.xyz.x+.2,half:.01}).wet,false);
+  assert.equal(shoot({y:6}).wet,false);
+  assert.equal(shoot({z:[3,6]}).wet,false);
+});
+
+test('a wet shot sticks to wood, passes it or splits there without sharing the parent receipt',()=>{
+  for(const skill of ['A01','A02','A15']){
+    const {e,b,w}=scene(null,'stockade',skill,[],'dirt'),events=[],contacts=[];
+    w.veils.push({a:[6,4],b:[6,11],z:[-1,5],half:.2,pull:0});
+    const send=e.emit;
+    e.emit=function(type,ev){
+      if(type==='fx'&&ev.name==='arrowLodged')events.push(ev);
+      return send.apply(this,arguments);
+    };
+    e.onWorldContact=(p,h)=>contacts.push(h.worldSurface?.material);
+    assert.ok(e.fire(skill,0,.8,false,undefined,-8));
+    const parent=b.projectiles[0].id;
+    for(let i=0;i<120&&b.projectiles.length;i++)for(const p of [...b.projectiles])e.stepProjectile(p,1/30);
+    assert.equal(contacts[0],'wood');
+    if(skill==='A15'){
+      // Some children turn back through the very same curtain. The ones
+      // landing between the stockade and the water stayed on the dry side.
+      const returned=events.filter(ev=>ev.xyz.x<5.8);
+      const near=events.filter(ev=>ev.xyz.x>6.2&&!ev.arrow.target);
+      assert.ok(events.every(ev=>ev.arrow.id!==parent));
+      assert.ok(returned.length&&returned.every(ev=>ev.shaftSurface.wet));
+      assert.ok(near.length&&near.every(ev=>!ev.shaftSurface.wet));
+      assert.ok(events.every(ev=>!ev.arrow.target||!ev.shaftSurface));
+    }else{
+      assert.equal(events.length,1);
+      assert.equal(events[0].arrow.id,parent);
+      assert.equal(events[0].shaftSurface.material,skill==='A02'?'dirt':'wood');
+      assert.ok(events[0].shaftSurface.wet);
+    }
+  }
+});
+
+test('a pass belongs to the shaft across substeps, not to copied or cancelled projectiles',()=>{
+  const {e,w,b}=scene(null,null);
+  w.veils.push({a:[6,5],b:[6,9],half:1,z:[0,2],pull:60,until:'off'});
+  const at=(x,y=7,z=1)=>({x,y,z}),p={},from=at(4),middle=at(6),end=at(8);
+  b.honroJourney={flags:{}};
+  e.carryWater(p,from,at(5)); // first step ends exactly on the boundary
+  e.carryWater(p,at(5),middle);
+  e.carryWater(p,middle,middle);
+  const child={...p};
+  e.carryWater(child,middle,end);
+  assert.equal(e.waterPass.get(child),undefined);
+  e.carryWater(p,middle,end);
+  assert.equal(e.waterPass.get(p),true);
+  const next={};
+  e.carryWater(next,from,middle);
+  b.honroJourney.flags.off=true;
+  e.carryWater(next,middle,end);
+  assert.equal(e.waterPass.get(next),undefined);
+  b.honroJourney.flags.off=false;
+  e.carryWater(next,at(4,10),at(8,10)); // tangent at the round end
+  e.carryWater(next,at(4,7,1),at(8,7,6)); // above it at the crossing
+  assert.equal(e.waterPass.get(next),undefined);
+  e.carryWater(next,at(4,9.95),at(8,9.95));
+  assert.equal(e.waterPass.get(next),true);
+});
+
 test('the qi sweep belongs to its own real dirt impact only',()=>{
   for(const material of ['dirt','path']){
     const {b,e,blast}=scene(null,null,'M01',[],material),received=[];

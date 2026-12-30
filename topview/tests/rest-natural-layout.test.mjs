@@ -203,8 +203,9 @@ test('only a nearby mark ahead of Sodan diverts the palm light, which then retur
     effect:{position:new THREE.Vector3(),quaternion:new THREE.Quaternion(),scale:new THREE.Vector3(),
       material:{uniforms:{uAlpha:{},uTime:{},uPower:{}}}}};
   const mark=new THREE.Vector3(1,1,1.4),mage={effect:{position:mark}};
-  function visit(include){
+  function visit(include,layout){
     const scene=restIdle(.1,15),cast=new Map();
+    scene.layout=layout;
     if(include)cast.set('mage',mage);
     cast.set('occultist',sodan);
     scene.random=()=>.99;
@@ -228,6 +229,17 @@ test('only a nearby mark ahead of Sodan diverts the palm light, which then retur
   at(3.45,true);
   assert.equal(sodan.effect.visible,false);
   assert.equal(visit(false).at(3.45).x,-.34);
+  const between={x:.56,y:.96,z:0};
+  for(const layout of [{campfire:between},{practice:between},{visual:{first:()=>between}},{sweep:()=>true}]){
+    const alone=visit(true,layout);
+    assert.equal(alone.scene.partner,null);
+    assert.equal(alone.at(3.45).x,-.34);
+  }
+  let probes=0;
+  const open=visit(true,{campfire:{x:2,y:2},sweep:()=>{probes++;return false;}});
+  assert.equal(open.scene.partner,mage);
+  open.at(3);open.at(4);
+  assert.equal(probes,1);
   mark.z=-1;
   assert.equal(visit(true).scene.partner,null);
   mark.z=4;

@@ -42,8 +42,8 @@ export default [
   ]},
   {id:'15-5',source:'15.beats.wheel',beats:[
     {at:0,shot:shot([wheel],1,{cut:true,view:back}),gate:4},
-    {at:1,shot:shot([knight],1.12,{near:8,cut:true})},
-    {at:2,shot:shot([occultist,archer],1.12,{near:7,cut:true})},
+    // The company can be spread across the valley. Stay by the two at the wheel.
+    {at:1,shot:shot([occultist,archer],1.12,{near:7,cut:true})},
   ]},
   {id:'15-6',source:'15.events.stone',beats:[{at:0,shot:shot([mouth],1,{cut:true,view:inward}),gate:2.6}]},
   {id:'15-7',source:'15.events.scratches',beats:[

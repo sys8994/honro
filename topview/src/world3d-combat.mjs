@@ -32,6 +32,38 @@ const center=u=>({x:u.x,y:u.y-u.h*.5});
 const dead=u=>u.dead||u.hp<=0||u.eaterCapturedBy||u.honroMonsterState?.mergedInto||u.honroMonsterState?.attachedTo;
 const point=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t});
 const worldPoint=({x,y,z})=>({x,y,z});
+// The sheet has round ends in plan and flat limits in height. Keep the same
+// point test for the force sampler and the visual receipt.
+function veilDistance(v,x,y){
+  const [ax,ay]=v.a,dx=v.b[0]-ax,dy=v.b[1]-ay;
+  const t=clamp(((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy),0,1);
+  return flat(x-ax-dx*t,y-ay-dy*t);
+}
+const inVeil=(v,p)=>p.z>=v.z[0]&&p.z<=v.z[1]&&veilDistance(v,p.x,p.y)<=v.half;
+
+// Both samples may be outside. Clip to height first. In plan the minimum
+// distance is at an endpoint of either segment, or where their axes cross.
+function throughVeil(v,a,b){
+  const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
+  let lo=0,hi=1;
+  if(dz){
+    const t=(v.z[0]-a.z)/dz,u=(v.z[1]-a.z)/dz;
+    lo=Math.max(0,Math.min(t,u));hi=Math.min(1,Math.max(t,u));
+    if(lo>=hi)return false;
+  }else if(a.z<=v.z[0]||a.z>=v.z[1])return false;
+  const inside=t=>veilDistance(v,a.x+t*dx,a.y+t*dy)<v.half;
+  if(inside(lo)||inside(hi))return true;
+  const d=dx*dx+dy*dy;
+  if(!d)return false;
+  const x=v.b[0]-v.a[0],y=v.b[1]-v.a[1],det=dx*y-dy*x;
+  const cross=((v.a[0]-a.x)*y-(v.a[1]-a.y)*x)/det;
+  if(det&&cross>lo&&cross<hi&&inside(cross))return true;
+  const near=end=>{
+    const t=((end[0]-a.x)*dx+(end[1]-a.y)*dy)/d;
+    return t>lo&&t<hi&&inside(t);
+  };
+  return near(v.a)||near(v.b);
+}
 const feetOffset=.034;
 const untimedFlight=1e6;
 const stationary=new Set(['waveRing','skyWait','microWait','ironEmitter','microEmitter']);
@@ -957,10 +989,7 @@ export function withWorldCombat(Base,C,space,world){
       // carries it along. People wade through.
       if(veils.length&&p.xyz&&!p.body)for(const veil of veils){
         if(this.b.honroJourney?.flags?.[veil.until])continue;
-        const [ax,ay]=veil.a,dx=veil.b[0]-ax,dy=veil.b[1]-ay,at=p.xyz;
-        if(at.z<veil.z[0]||at.z>veil.z[1])continue;
-        const t=clamp(((at.x-ax)*dx+(at.y-ay)*dy)/(dx*dx+dy*dy),0,1);
-        if(flat(at.x-ax-dx*t,at.y-ay-dy*t)<=veil.half){acceleration.z-=veil.pull;if(veil.drift){acceleration.x+=veil.drift[0];acceleration.y+=veil.drift[1];}}
+        if(inVeil(veil,p.xyz)){acceleration.z-=veil.pull;if(veil.drift){acceleration.x+=veil.drift[0];acceleration.y+=veil.drift[1];}}
       }
       // An empty bell draws in what flies past it.
       if(bends.length&&p.xyz&&!p.body)for(const bend of bends){
@@ -2105,6 +2134,29 @@ export function withWorldCombat(Base,C,space,world){
       const q=this.aimWorld(u);
       return flat(p.xyz.x-q.x,p.xyz.y-q.y,p.xyz.z-q.z)*scale;
     }
+    // Key by the live shaft. A split child gets neither its parent's water
+    // nor a new field in the battle/save. A piercing arrow keeps its own.
+    carryWater(p,a,b){
+      const flags=this.b.honroJourney?.flags,prior=this.waterPass?.get(p);
+      if(prior===true)return;
+      if(prior){
+        if(!flags?.[prior.until]){
+          if(!inVeil(prior,b))this.waterPass.set(p,true);
+          return;
+        }
+        this.waterPass.delete(p);
+      }
+      for(const v of veils){
+        const r=v.half;
+        if(flags?.[v.until]||Math.max(a.z,b.z)<=v.z[0]||Math.min(a.z,b.z)>=v.z[1]||
+          Math.max(a.x,b.x)<=Math.min(v.a[0],v.b[0])-r||Math.min(a.x,b.x)>=Math.max(v.a[0],v.b[0])+r||
+          Math.max(a.y,b.y)<=Math.min(v.a[1],v.b[1])-r||Math.min(a.y,b.y)>=Math.max(v.a[1],v.b[1])+r)continue;
+        if(a.z>v.z[0]&&a.z<v.z[1]&&veilDistance(v,a.x,a.y)<r)continue;
+        if(!throughVeil(v,a,b))continue;
+        (this.waterPass??=new WeakMap()).set(p,inVeil(v,b)?v:true);
+        return;
+      }
+    }
     commitFlight(p,q){
       const a=p.xyz,b=q.xyz;
       if(p.worldApex!==undefined&&b)p.worldApex=Math.max(p.worldApex,b.z,b.peak??-Infinity);
@@ -2115,6 +2167,8 @@ export function withWorldCombat(Base,C,space,world){
       if(contact&&q.xyz)q={...q,xyz:{...q.xyz,vx:contact.x,vy:contact.y,vz:contact.z}};
       delete p.hpxRushVelocity;
       const result=super.commitFlight(p,q);
+      if(veils.length&&a&&b&&this.flightActor===p&&!this.previewing&&!p.body&&p.skill.startsWith('A')&&!p.mode.endsWith('Chip'))
+        this.carryWater(p,a,p.xyz);
       const owner=p.body&&this.worldBodies&&this.unit(p.owner);
       if(owner&&p.xyz)this.worldBodies.rushPose(owner,p.xyz);
       return result;
@@ -2729,6 +2783,10 @@ export function withWorldCombat(Base,C,space,world){
               model,velocity,scenery:surface?.kind==='prop'?surface.id:undefined,target:target?.id,actorAt:target?this.actorWorld(target):null,
               markTurn:marked?this.unit(p.owner)?.arrowTurn:undefined,terrain:terrain?.id};
             const event={name:'arrowLodged',...legacy(at),arrow:attachment};
+            if(!target&&surface.normal&&['dirt','path','wood'].includes(surface.material)){
+              event.shaftSurface={normal:surface.normal,material:surface.material,
+                wet:this.waterPass?.get(p)===true&&!veils.some(v=>!this.b.honroJourney?.flags?.[v.until]&&inVeil(v,at))};
+            }
             if(target&&this.worldBodies){
               const lodged=this.worldBodies.get(target).lodged??=[];
               const arrows=lodged.filter(row=>row.attachment?.kind!=='charm');

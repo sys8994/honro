@@ -1,6 +1,6 @@
 # FLOW · 턴제 혼로에서 직접 걷고, 함께 머물고, 한 발을 준비하는 시간
 
-2026-12-30 · **본편 기획 확정 / 구현 전** · [CRAFT P-031](craft/PRINCIPLES.ko.md#p-031) · [E0](essence/E0_PHILOSOPHY.ko.md) · [E1~E3](essence/E1_E3_NOTES.ko.md) · [현행 G2](G2_DESIGN.ko.md)
+2026-12-30 · **본편 기획 확정 · [FLOW-0 구현과 검수](FLOW_0_REPORT.ko.md) · 장 재편 전** · [CRAFT P-031](craft/PRINCIPLES.ko.md#p-031) · [E0](essence/E0_PHILOSOPHY.ko.md) · [E1~E3](essence/E1_E3_NOTES.ko.md) · [현행 G2](G2_DESIGN.ko.md)
 
 **결정**　2막은 10장이다. 기존 7장 「빠진 축」의 독립 전장과 3턴 방어를 걷어 낸다. 기존 5장의 바깥을 **새 6장 「운상정」**으로 만든다. 5장 전후편, 숨은 추가 전장, 마을과 수로를 통째로 이어 붙이는 안은 폐기한다. 9장 「세 번의 작별」은 소단이 이끈다. 이 문서는 바뀌는 부분의 제작 기준이다. 현재 플레이 경로와 실험의 증거는 구별한다. FLOW-0은 현재 5장에서 출발하며 장 재편은 FLOW-1에서 한다.
 

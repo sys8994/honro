@@ -136,7 +136,10 @@
             // Mission processing can queue a mandatory scene on the last simulation step.
             if(G.HonroStory.drain(this)||this.dialogue)return;
             this.captureTurnView?.();
-            this.profile.honroBattle=clone({...b,turnSchema:1});
+            this.recordCheckpoint({...b,turnSchema:1});
+        }
+        recordCheckpoint(b){
+            this.profile.honroBattle=clone(b);
             this.profile.party=[...this.profile.recruited];
             this.checkpoint=clone(this.profile);
             this.openRound=b.round;
@@ -1420,7 +1423,10 @@
                         for (let k = 0; k < catchUp && this.acc >= step; k++) {
                             e.tick(step);
                             simulated+=step;
-                            if(!this.dialogue&&!G.HonroAct3Void?.blocked(this))this.missionTick(step);
+                            if(!this.dialogue&&!G.HonroAct3Void?.blocked(this)){
+                                if(e.flow)e.flow.events(step);
+                                else {this.missionTick(step);e.enterPassage?.();}
+                            }
                             this.acc -= step;
                             if(!G.HonroAct3Void?.blocked(this)&&['aim','enemy','ally','summon'].includes(e.b.phase))G.HonroStory.turn(this);
                             if (G.HonroAct3Void?.blocked(this)||this.dialogue||G.HonroStory.turnPaused(this)||['won', 'lost'].includes(e.b.phase)){this.acc=0;break;}

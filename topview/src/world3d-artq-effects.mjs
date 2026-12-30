@@ -466,7 +466,7 @@ function shards(kind){
 const hazeForms=new Map();
 // One low tail, two shoulders and a raised leading wisp. Keep the same four
 // quads, shader and lifetime as the round cloud.
-const soilPuffs=[[-.22,.06,0],[.12,.17,-.42],[.18,.21,.39],[.60,.40,.04]];
+const soilPuffs=[[-.22,.06,0],[.12,.17,-.42],[.18,.21,.39],[.76,.62,.04]];
 function hazeForm(count, flash, sweep){
   const key=sweep?-1:flash?0:count;
   if(hazeForms.has(key))return hazeForms.get(key);
@@ -624,7 +624,7 @@ function radialImpact(group, kind, receipt){
     const fireAccent=open&&receipt.polished&&receipt.skill==='M06';
     flash?.(age,(fire?(fireAccent?.77:.69):.61)*(1-ease(age,.018,fire?(fireAccent?.098:.09):.16)),.42+spread*.85*bloom);
     if(chips)pulse(chips,age,1.18*energyScale,Math.min(.98,(frost?.97:.84)*(1-ease(t,.27,.96))*opacityScale),Math.min(1,.13+age*(elemental?2.3:4.6)));
-    if(sweep)smoke(age,.58*ease(t,0,.22)*(1-ease(t,.36,1))*(reduced?.60:1),spread*.88+t*.10,reduced?0:.54*spread);
+    if(sweep)smoke(age,.70*ease(t,0,.22)*(1-ease(t,.43,1))*(reduced?.50:1),spread*.88+t*.10,reduced?0:.82*spread);
     else smoke?.(age,(fire?.43:frost?.36:.38)*ease(t,.04,.33)*(1-ease(t,.49,1))*(reduced?.60:1), (spread*.81+t*.17)*bloom);
   };
 }

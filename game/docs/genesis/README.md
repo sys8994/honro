@@ -10,11 +10,11 @@
 
 ## 본편 플레이와 장 구성
 
-[FLOW 확정 기획](FLOW_PLAN.ko.md) · [CRAFT P-031](craft/PRINCIPLES.ko.md#p-031) · 구현 전. 현행 2막 5장에서 FLOW-0을 검증한다. FLOW-1에서 작업장 독립 전장을 덜고 6장 운상정을 신설한다. 2막은 총 10장이다.
+[FLOW 확정 기획](FLOW_PLAN.ko.md) · [CRAFT P-031](craft/PRINCIPLES.ko.md#p-031) · 현행 2막 5장에 [FLOW-0](FLOW_0_REPORT.ko.md)을 적용했다. FLOW-1에서 작업장 독립 전장을 덜고 6장 운상정을 신설한다. 2막은 총 10장이다.
 
 ## 그래픽 품질과 전력 관리
 
-**[DETAIL · 플레이 중에 알아차리는 정성](DETAIL_PLAN.ko.md)** · [CRAFT P-030](craft/PRINCIPLES.ko.md#p-030) · [D0 현장 관찰](DETAIL_0_REPORT.ko.md) · [D1 같은 바람, 혼기와 진목, 기파가 풀리는 흙](DETAIL_1_REPORT.ko.md)
+**[DETAIL · 플레이 중에 알아차리는 정성](DETAIL_PLAN.ko.md)** · [CRAFT P-030](craft/PRINCIPLES.ko.md#p-030) · [D0 현장 관찰](DETAIL_0_REPORT.ko.md) · [D1 같은 바람, 혼기와 진목, 기파가 풀리는 흙](DETAIL_1_REPORT.ko.md) · [D2 화살이 건너온 물](DETAIL_2_REPORT.ko.md)
 
 **[CRAFT P-029](craft/PRINCIPLES.ko.md#p-029)** · 모든 품질에서 시간적 연속성, 원거리 포격 시인성, 내부 장면과 출력 해상도를 지킨다. [GPO-3 기획](GPO_3_PLAN.ko.md)과 [구현 및 검증 범위](GPO_3_REPORT.ko.md)를 참고한다.
 
