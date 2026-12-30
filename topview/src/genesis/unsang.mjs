@@ -315,7 +315,7 @@ function controls(app,signal){
   el.className='unsang';
   el.innerHTML=`<nav><button data-action="pause" aria-label="잠시 멈춤">${G.HonroFA.icon('pause','',17)}</button>
     <button class="recall" aria-label="목표 확인">${G.HonroFA.icon('compass','',19)}</button></nav>
-    <output aria-live="polite"></output><button class="leap">도약</button><button class="turn" hidden></button>`;
+    <output hidden aria-live="polite"></output><button class="leap">도약</button><button class="turn" hidden></button>`;
   const text=el.querySelector('output'),turn=el.querySelector('.turn');
   const touch=()=>!app.ui1?.desktop;
   let drag;

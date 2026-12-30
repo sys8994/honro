@@ -46,7 +46,8 @@ test('운상정 · 현행 지면을 왕복하고 멈춘 턴에 그대로 돌아�
     [43,36],[38,36.2],[29.6,38],[26,38],[24.6,36],[24,30],[23,26]];
   for(const p of road){
     walk(p);
-    if(p[0]===56.6)for(let n=0;n<160;n++)tick();
+    // Stop with the sole at the seam of the first slab, then start again.
+    if(p[0]===65||p[0]===56.6)for(let n=0;n<160;n++)tick();
   }
   b.honroJourney.flags.drained=true;
   for(let n=0;n<190;n++)tick();

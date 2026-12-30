@@ -15,9 +15,12 @@ export const stepHeight=shape=>Math.max(.12,Math.min(.6,(shape.high+shape.radius
 export function createFooting({support,sweep,solid,deep}){
   const footing=floor=>floor&&floor.landable!==false&&floor.normal.z>=minNormal&&!deep(floor);
   // Up, across and down again: the whole body fits along the way of a step.
-  function clear(shape,from,to){
+  function clear(shape,from,to,rim=false){
     const top=Math.max(from.z,to.z)+lift,over=point(from.x,from.y,top),above=point(to.x,to.y,top);
-    const up=top-from.z>lift*2&&sweep(shape,from,over);
+    // The point precisely under the sole can be below a thin deck's
+    // underside at its rim. Lifting that point onto the supported lip must
+    // still sweep every body capsule (including the head).
+    const up=top-from.z>lift*2&&sweep(shape,from,over,rim);
     if(up&&up.normal.z<-.05||sweep(shape,over,above))return false;
     // Down to the sole's own height: an edge met before that would stay in the body.
     const drop=top-to.z-lift*.5,down=sweep(shape,above,point(to.x,to.y,to.z+lift*.5));
@@ -49,19 +52,26 @@ export function createFooting({support,sweep,solid,deep}){
     const from=body.position,limit=stepHeight(shape),reach=Math.max(.05,rate*dt*1.5);
     const heading=(turn=0)=>{const c=Math.cos(turn)/rate,s=Math.sin(turn)/rate;return point(wish.x*c-wish.y*s,wish.x*s+wish.y*c);};
     const at=(way,d)=>support(from.x+way.x*d,from.y+way.y*d,from.z+limit+lift);
-    const tread=(way,start,end,fits,climbs=false)=>{
+    const tread=(way,start,end,fits,climbs=false,rim=false)=>{
       for(let d=start;d<=end;d+=.05){
         const floor=at(way,d),rise=floor?floor.z-from.z:NaN;
         if(!(Math.abs(rise)<=limit)||!fits(rise)||!footing(floor))continue;
         // A round sole rests a little above the point under its middle where the tread itself slopes.
         const sit=climbs?shape.radius*(1/floor.normal.z-1):0,to=point(floor.x,floor.y,floor.z+skin+sit);
-        if(clear(shape,from,to))return {from:{...from},to,rise:rise+sit,...(sit>skin&&{sit}),time:0,span:Math.max(dt,(d+Math.abs(rise)*.6)/rate),rate};
+        if(clear(shape,from,to,rim))return {from:{...from},to,rise:rise+sit,...(sit>skin&&{sit}),time:0,span:Math.max(dt,(d+Math.abs(rise)*.6)/rate),rate};
       }
       return null;
     };
     const way=heading(),hit=sweep(shape,from,point(from.x+way.x*reach,from.y+way.y*reach,from.z));
     if(hit){
       // The low lip of a ramp or a stair: rolled onto, it would hold the body with nothing under its sole.
+      // Braking can leave the sole exactly on the vertical edge of a low
+      // deck. Here the point ray sees a wall at t=0, not the rounded lip.
+      // Try the same checked step onto the deck, never skip a collision.
+      if(hit.t<1e-5&&Math.abs(hit.normal.z)<1e-5&&hit.kind!=='boundary'){
+        const rim=tread(way,.04,reach+.04,rise=>rise>.004&&rise<=.03,true,true);
+        if(rim)return rim;
+      }
       const lip=hit.normal.z>.5&&hit.landable===false&&hit.faceNormal?.z<.5;
       if(hit.kind==='boundary'||hit.normal.z>.5&&!lip||!lip&&hit.normal.x*way.x+hit.normal.y*way.y>-.2)return null;
       const start=hit.t*reach+.04,up=rise=>rise>(lip?.004:.03);

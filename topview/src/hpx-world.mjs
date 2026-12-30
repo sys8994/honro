@@ -206,7 +206,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     return floor=>excess(floor)>maximum;
   }
   const footing=createFooting({support,deep:floor=>isDeep(floor),
-    sweep:(shape,from,to)=>sweepActor(shape,from,to),
+    sweep:sweepActor,
     solid:(a,b)=>engine.sweepTerrain(a,b,0,solid)});
   // One answer per loaded map, worked out in the idle time of the first turns.
   function refuge(){
@@ -301,10 +301,10 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     return speed(delta(target,from))>.04||speed(body.velocity)>.08;
   }
 
-  function sweepActor(shape,from,to) {
+  function sweepActor(shape,from,to,liftSole=false) {
     const origin=shape.origin??from;
     const travel=delta(to,from);
-    let result=engine.sweepTerrain(from,to,0,face=>solid(face)&&
+    let result=liftSole?null:engine.sweepTerrain(from,to,0,face=>solid(face)&&
       !(face.landable&&face.n.z>0&&dot(travel,face.n)>0));
     if(bounds){
       const border=playBoundaryExit(bounds,from,to,shape.radius);
