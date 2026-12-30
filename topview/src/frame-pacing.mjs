@@ -75,6 +75,9 @@ export function quietBattle(scene,app,b,now){
   if(changed)clock.pose={cx,cy,focusHeight,viewYaw,viewPitch,zoomLevel,aiming,yaw,pitch,focus,eyeYaw,eyePitch,skill:app.selected};
   // A settled lens can turn between submissions. HPX and control sampling
   // still run on every tick, including the first tick of a new charge.
+  const flow=app.engine?.flow;
+  if(flow)return !flow.motion&&flow.rest>1&&!scene.artilleryTransition&&!scene.cutscene&&!scene.storyFrozen&&
+    !scene.priorityCamera&&!scene.actors3d.pending.size&&!app.dialogue&&!app.sceneEntry&&!scene.shakeInput?.();
   const ready=b.side===0&&b.phase==='aim'&&app.canInput()&&!app.done&&!app.dialogue&&!app.sceneEntry&&
     !app.charging&&!app.spacePress&&!app.firePointer&&
     !scene.artilleryTransition&&!scene.artilleryAttack&&!scene.pendingLaunch&&

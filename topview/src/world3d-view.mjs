@@ -1259,7 +1259,19 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const canAim=(this.artilleryView||focus)&&!priority&&ownerAllowed&&owner?.side===0&&(ready||airborne);
       let pose=null;
       let duration=.30;
-      if(canAim){
+      if(e.flow&&!priority&&!this.cutscene){
+        const f=e.flow,foot=this.presentedActorWorld(e,owner);
+        const base={...foot,z:foot.z+1.4},arm=f.zoom*4.6;
+        const back=arm*Math.cos(f.pitch),rise=arm*Math.sin(f.pitch);
+        const eye=cameraArm(e,base,f.yaw,back,0,rise,0);
+        const span=Math.hypot(eye.x-base.x,eye.z-base.y,eye.y-base.z);
+        // Shorten before crossing the wall. Ease back out after a pillar.
+        f.arm=Math.min(span,(f.arm??span)+dt*7);
+        eye.lerp(new THREE.Vector3(base.x,base.z,base.y),1-f.arm/Math.max(.001,span));
+        this.artilleryYaw=f.yaw;this.artilleryPitch=f.pitch;
+        pose={position:eye,kind:'rear',view:'move',look:artilleryLook(eye,foot,f.yaw,f.pitch,8),
+          fov:58,elevation:foot.z,focus:{point:new THREE.Vector3(base.x,base.z,base.y),floor:foot.z+.12,yaw:f.yaw}};
+      }else if(canAim){
         const foot=shown??this.presentedActorWorld(e,owner);
         const heading=frame.angle*rad-Math.PI/2;
         if(this.artilleryActor!==owner.id){

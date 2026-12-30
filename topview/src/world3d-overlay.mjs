@@ -406,6 +406,7 @@ function drawEffectWarnings(scene,e,ui,lens,occupied){
 
 export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,power,charging,time,effectDt){
   const C=globalThis.HONRO_CORE,b=e.b,active=e.active,fx=scene.arcFx,skill=C.SKILLS[selected];
+  if(e.flow)return;
   if(scene.pred?.insufficientFocus){
     ui.save();ui.font=globalThis.HonroTopview?.canvasFont?.('label','14px serif')??'14px serif';
     ui.textAlign='center';ui.fillStyle='#df9b91';ui.strokeStyle='#211a1a';ui.lineWidth=3;

@@ -1397,7 +1397,8 @@ class WorldActors extends ActorMotion {
       const fixedSurface=e.combat3d?.cte&&e.combat3d.collision;
       // CTE support is fixed for the lifetime of its collision mesh. Both
       // boots must stay planted for the full idle cycle to reuse a sample.
-      const surface=subject.clip==='Idle'&&!subject.active&&subject.footContact&&!acting&&!aim&&
+      const seated=e.flow&&!acting&&subject.clip==='Idle'&&e.flow.seated(u);
+      const surface=!seated&&subject.clip==='Idle'&&!subject.active&&subject.footContact&&!acting&&!aim&&
         idleWindows?.l?.length===1&&idleWindows.l[0][0]===0&&idleWindows.l[0][1]===1&&
         idleWindows?.r?.length===1&&idleWindows.r[0][0]===0&&idleWindows.r[0][1]===1&&
         fixedSurface?.support===support?fixedSurface:null;
@@ -1415,7 +1416,7 @@ class WorldActors extends ActorMotion {
         if(locomotion){
           const planted=archery&&(subject.clip==='Hold'||subject.clip==='Release'||subject.clip==='Draw'&&subject.phase>=.61);
           const walking=isGaitClip(subject.clip)&&grounded;
-          const contact=(acting&&!walking)||!supported?{}:{...subject,footContact:planted||walking||subject.footContact};
+          const contact=(acting&&!walking)||seated||!supported?{}:{...subject,footContact:planted||walking||subject.footContact};
           layers.contact={subject:contact,locomotion,time:worldMotion.clock??seconds,support};
         }else if(player&&subject.clip==='Walk'&&grounded){
           const meters=acting?.stride??worldMotion.gait??u.tvStride/(e.combat3d?.scale??1);
@@ -1424,6 +1425,7 @@ class WorldActors extends ActorMotion {
         }else entry.walkLock=null;
         if(acting)layers.gestures=[{name:acting.pose,weight:acting.weight,rest:blocking.rest},
           ...(blocking.carried??[]).map(k=>({name:k.pose,weight:k.weight,rest:(k.rest??0)*k.weight,seated:k.seated}))];
+        else if(seated)layers.gestures=[{weight:0,rest:seated,seated:true}];
         else if(subject.balance)layers.gestures=[{weight:0,rest:subject.compression,additive:kind==='damheo'&&grounded?{...subject.balance,planted:true}:subject.balance}];
         else if((kind==='damheo'||archery)&&inputPose&&!charge.focus&&!scene.reducedMotion?.matches){
           // A held charge breathes; the fork and the launch point stay put. An archer holds his breath as he draws.

@@ -51,7 +51,7 @@ function near(b,c){
  const there=u=>places.some(at=>within(b,u,at,r));
  // Several classes named: those of them still standing go together.
  if(Array.isArray(c.who)){const pair=heroes(b).filter(u=>c.who.includes(u.cls));return pair.length?pair.every(there):heroes(b).some(there);}
- const group=who(b,c.who);
+ const group=who(b,c.who??(b.phase==='flow'?'active':'any'));
  return group.length>0&&(c.who==='all'?group.every(there):group.some(there));
 }
 function test(b,c){
@@ -137,6 +137,7 @@ function eligibility(app,m){
 const words=(b,key)=>G.HonroNarrativeCatalogue.rows(b.honroStage+'.'+key);
 function speak(app,key,rows){
  if(!rows?.length)return false;
+ if(app.engine.flow?.listen(key,rows))return true;
  app.sayLines(G.HonroAct2Content.scene('act2-'+app.stage.id+'-'+key,app.stage.name,rows));
  return true;
 }
@@ -237,7 +238,7 @@ function complete(app,s,actor,how){
 function atOnce(app,say){app.storyAtOnce=true;try{return say();}finally{delete app.storyAtOnce;}}
 function use(app,m){
  const s=steps(app.engine.b).find(q=>q.id===m.id)||uses(app.engine.b).find(q=>q.id===m.id);
- return s?.free?atOnce(app,()=>act(app,m)):act(app,m);
+ return s?.free||app.engine.flow?atOnce(app,()=>act(app,m)):act(app,m);
 }
 function act(app,m){
  const e=app.engine,b=e.b;
@@ -247,7 +248,7 @@ function act(app,m){
   const u=uses(b).find(q=>q.id===m.id);
   if(!run(app,u.do,{actor:e.active}))return false;
   if(!u.again)m.collected=true;
-  if(u.free){app.dirty=true;return true;}
+  if(u.free||e.flow){app.dirty=true;return true;}
  }else{
   if(s.kind==='rescue'){
    const person=unit(b,m.target);
@@ -263,6 +264,7 @@ function act(app,m){
    if(c[key]<.99){speak(app,'events.'+s.id+'-again',words(b,'events.'+s.id+'-again'));e.finishAction();app.dirty=true;return true;}
   }
   complete(app,s,e.active,'use');
+  if(e.flow)return true;
   if(s.free){app.checkMission(e);app.dirty=true;return true;}
  }
  if(!app.checkMission(e))e.finishAction();
@@ -297,7 +299,7 @@ function rules(app){
   const ctx={},u=app.engine.active;
   // Come to a place on foot, or touched: the words belong to that moment. What
   // a shot sets off is told when the shot is over.
-  const calm=r.now&&b.phase==='aim'&&hero(u)&&!u.airborne&&!u.jumping,go=()=>run(app,r.do,ctx);
+  const calm=r.now&&(b.phase==='aim'||!!app.engine.flow)&&hero(u)&&!u.airborne&&!u.jumping,go=()=>run(app,r.do,ctx);
   if(!(calm?atOnce(app,go):go()))continue;
   s.fired[r.id]=r.each?b.round:b.round||1;
   if(ctx.warped)delete s.fired[r.id];
@@ -344,7 +346,7 @@ function tick(app,dt){
  }
  for(const s of readySteps(b))if(s.kind==='hold')holds(app,s);
  G.HonroObjectiveContributions?.observe(b,party);
- app.checkMission(e);
+ if(!e.flow)app.checkMission(e);
 }
 // The step the party is on, with its peers and side work, finished or not.
 function readySteps0(b){

@@ -688,3 +688,21 @@
   .rb-choices{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
   .rb-choices button{font-size:14px}
 }
+
+/* 2막 운상정. Keep the field's own touch stick and the story layer. */
+.battle[data-flow] :is(.ui4-group:not(.ui4-pad),.ui4-deck,.ui4-sight,.ui4-pad > :not(#joystick),.tv-wind,.stick-mode,#context-interact,.ui4-guide,.minimap-dock,.battle-head,.quest-card,.ui4-keys),
+.battle[data-flow][data-desktop] .ui4-pad,
+.battle[data-ui-cinematic] .unsang {display:none!important}
+.battle[data-flow] .ui4-pad {opacity:1;transform:none}
+.unsang {position:absolute;inset:0;z-index:3;pointer-events:none;color:#fff9ea;
+  font:500 clamp(15px,2.1vh,23px)/1.5 var(--type-serif,serif);text-shadow:0 1px 4px #151c24}
+.unsang button {pointer-events:auto;touch-action:none;color:inherit;font:inherit;
+  border:1px solid #eee4c564;background:#111d23ba;min-width:42px;height:42px;border-radius:50%;padding:0}
+.unsang nav {display:flex;gap:8px;position:absolute;left:max(16px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top))}
+.unsang output {position:absolute;left:50%;bottom:16%;transform:translateX(-50%);width:max-content;max-width:70%;
+  text-align:center;white-space:pre-line;padding:.4em 2.7em;background:linear-gradient(90deg,transparent,#101a23af 16% 84%,transparent)}
+.unsang .leap,.unsang .turn {position:absolute;right:max(4vw,env(safe-area-inset-right));bottom:max(7vh,env(safe-area-inset-bottom))}
+.unsang .leap {width:66px;height:66px}
+.battle[data-desktop] .unsang .leap {display:none}
+.unsang .turn {border-radius:6px;padding:0 1em;margin-right:82px;color:#ffe4ad}
+.battle[data-desktop] .unsang .turn {margin:0}

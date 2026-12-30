@@ -20,6 +20,7 @@ import {riverPath} from './ground.mjs';
 import {minimapFrame,minimapPoint} from './minimap-frame.mjs';
 import {ledgerAlly} from './cte/quest-progress.mjs';
 import {arrivalRadius} from './arrival-radius.mjs';
+import {bindPassage} from './genesis/unsang.mjs';
 import {installJourneyField} from './genesis/journey-field.mjs';
 import {minimapTextures} from './field-textures.mjs';
 import {installRiverStory} from './river-chapters.mjs';
@@ -784,8 +785,9 @@ product.configure=function(App) {
   };
   // The companion camera slows its own moment. Everything still runs on the same fixed steps.
   const playbackSpeed=P.playbackSpeed;
-  P.playbackSpeed=function(){return playbackSpeed.call(this)*(this.scene?.artilleryAttack?.pace??1)*(this.scene?.hitStop?.pace??1);};
+  P.playbackSpeed=function(){return this.engine?.flow?1:playbackSpeed.call(this)*(this.scene?.artilleryAttack?.pace??1)*(this.scene?.hitStop?.pace??1);};
   P.beginCharge=function(){
+    if(this.engine?.flow)return false;
     this.scene?.syncAim3d?.();
     if(this.scene?.canStartCharge?.()===false)return false;
     return charge.call(this);
@@ -971,6 +973,7 @@ function bindField(app){
   // mouse aim at once; a refused request falls back to the click hint.
   let relockFps=false;
   scene.controlStyle=()=>style;
+  scene.endWalk=yaw=>{viewYaw=yaw;viewPitch=0;phase='move';idle=walked=0;};
   scene.directView=()=>aim3d&&style==='direct'&&!overview&&!engine.noncombatWalk();
   scene.directOverview=()=>style==='direct'&&overview;
   scene.directPitch=()=>viewPitch;
@@ -1314,7 +1317,7 @@ function bindField(app){
       if((scene.fpsAimLocked||fpsPending)&&!fpsAllowed())app.cancelInput();
       if(engine.active?.dead)engine.stance.clear(engine.active);
       if(scene.playerCanInput()&&!scene.priorityCamera){
-        if(scene.directView()&&!engine.noncombatWalk())scene.setArtilleryView(true);
+        if(engine.flow||scene.directView()&&!engine.noncombatWalk())scene.setArtilleryView(true);
         else if(scene.directOverview())scene.setArtilleryView(false);
       }
       if(relockFps&&scene.directView()&&!scene.fpsAimLocked&&!fpsPending&&!touchControls()&&
@@ -1539,6 +1542,7 @@ function bindField(app){
       if(keepFpsLock&&scene.fpsAimLocked&&fpsAllowed())mousePress=null;
       else releaseFpsAim();
     }
+    engine.flow?.ui.cancel();
     held.clear();control.x=control.y=0;
     const pointer=sid;sid=null;
     if(pointer!=null&&stick.hasPointerCapture(pointer))stick.releasePointerCapture(pointer);
@@ -1564,11 +1568,15 @@ function bindField(app){
       else if(sid===ev.pointerId){if(type==='pointermove')push(ev);else{sid=null;control.x=control.y=0;if(knob)knob.style.transform="translate(0,0)";}}
     },{signal,capture:true,passive:false});
   }
+  bindPassage(app,signal);
 }
 const held=new Set(),dirs={KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
 for(const type of ['keydown','keyup'])window.addEventListener(type,ev=>{
   const editing=ev.target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])');
   const app=G.HonroApp;
+  if(!editing&&app?.screen==='battle'&&!dirs[ev.code]&&app.engine?.flow?.ui.key(ev)){
+    ev.preventDefault();ev.stopImmediatePropagation();return;
+  }
   if(ev.code==='Escape'&&type==='keydown'&&!editing&&G.HonroApp?.screen==='battle'&&G.HonroApp.scene?.escapeFpsAim?.()){
     ev.preventDefault();ev.stopImmediatePropagation();return;
   }
