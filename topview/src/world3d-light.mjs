@@ -679,7 +679,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       if(casting)shadowMap.render=drawShadow;
       film?.release();
       lastSky=undefined;
-      if(picture.camera===camera)picture.camera=null;
+      picture.camera=null;
       particles?.dispose();backdrop?.dispose();shadow.dispose();caveLamps.dispose();
       world.remove(hemisphere,sun,sun.target);
     },

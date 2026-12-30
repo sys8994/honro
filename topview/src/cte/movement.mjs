@@ -598,7 +598,8 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     const crowd=rims.crowds(f,bodyRadius);
     if(!crowd||from&&crowd[0]<=(rims.crowds(from,bodyRadius)?.[0]??0)+EPS)return false;
     const [much,x,y]=crowd,aside=surfaceAt(f.x+x*(much+.04),f.y+y*(much+.04),f.z+.3);
-    return !!aside&&!rims.depth(aside,r)&&canStand(aside,r,undefined,true,undefined,false,{bodyHeight:1,bodyRadius:r});
+    // Between two of them each would only push it at the other.
+    return !!aside&&!((rims.crowds(aside,bodyRadius)?.[0]??0)>much-.02)&&!rims.depth(aside,r)&&canStand(aside,r,undefined,true,undefined,false,{bodyHeight:1,bodyRadius:r});
   };
   // Held keys give a direction and no path. Where the next step would enter what
   // is drawn the body slides along it, or stands. `side`: the way it slid last.
@@ -606,7 +607,10 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
   function steer(f,dx,dy,r=.3,side=0){
     const long=Math.hypot(dx,dy);
     if(!f||!rims.count||long<EPS)return [dx,dy,0];
-    const near=rims.depth(f,r),free=(x,y)=>[.04,.1,.22].every(reach=>rims.depth({x:f.x+x/long*reach,y:f.y+y/long*reach,z:f.z},r)<=near+EPS);
+    const near=rims.depth(f,r),free=(x,y)=>[.04,.1,.22].every(reach=>{
+      const to={x:f.x+x/long*reach,y:f.y+y/long*reach,z:f.z};
+      return rims.depth(to,r)<=near+EPS||rims.leaves(f,to);
+    });
     if(free(dx,dy))return [dx,dy,0];
     for(let turn=1;turn<=5;turn++)for(const way of side?[side]:[1,-1]){
       const a=way*turn*.262,c=Math.cos(a),s=Math.sin(a),x=dx*c-dy*s,y=dx*s+dy*c;
@@ -974,6 +978,21 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     if(diagnostics)Object.assign(diagnostics,{visited:0,edges:0,rejectedEndpoints:0,dominatedEdges:0});
     const direct=yield* walkSteps(start,goal,r,walkOptions);
     if(direct.complete&&!edgeCost)return {points:[goal],cost:direct.cost};
+    // Out of ground that the picture shuts in there is the one way; the search goes on from as far as it is walked.
+    const out=bodyHeight>0&&rims.wayOut(start);
+    if(out&&!rims.wayOut(goal)){
+      const points=[];
+      let at=start,cost=0;
+      for(const [x,y] of out){
+        const leg=yield* walkSteps(at,{x,y},r,walkOptions);
+        if(!leg.complete)break;
+        points.push(at=leg.point);cost+=leg.cost;
+      }
+      if(points.length){
+        const rest=yield* routeSteps(at,goal,r,arguments[3]);
+        return {...rest,points:rest.points.length?[...points,...rest.points]:[],cost:cost+rest.cost};
+      }
+    }
     if(guided)yield;
     const from=index(start),to=index(goal);
     // Only a layered, static-terrain pursuit asks for the guide. A support the
@@ -1049,7 +1068,7 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
             }
             // The edge must end on one of these supports. Terrain validity
             // is exact and shared; moving occupancy is asked afresh.
-            if(standTables&&!candidates.some(q=>valid(q))){
+            if(standTables&&!candidates.some(q=>valid(q,p))){
               if(diagnostics)diagnostics.rejectedEndpoints++;
               queried=true;if(++checks%2===0)yield;continue;
             }

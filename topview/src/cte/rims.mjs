@@ -55,6 +55,14 @@ export function createRims(packet,removed=()=>false,{props=drawnRims,sets=drawnS
     const now=along(lane,from);
     return now>=0?now<=next:ground.some(([x,y])=>Math.hypot(x-from.x,y-from.y)<LANE);
   });
+  /** From ground shut in, the way out that is left to walk; null anywhere else. */
+  const wayOut=p=>{
+    for(const {ground,lane} of ways){
+      const now=along(lane,p);
+      if(now>=0?now<lane.length-1:ground.some(([x,y])=>Math.hypot(x-p.x,y-p.y)<LANE))return lane.slice(now+1);
+    }
+    return null;
+  };
   let count=0;
   function add(rim){
     if(rim.id!=='set'&&near(rim.ring))return;
@@ -83,7 +91,7 @@ export function createRims(packet,removed=()=>false,{props=drawnRims,sets=drawnS
   const around=(x,y)=>cells.get(Math.floor(x/cell)*65536+Math.floor(y/cell));
   return {count,
     /** Whether a step goes out of ground that the picture shuts in. */
-    leaves,
+    leaves,wayOut,
     /** The rims nearer than `reach` (at most a metre) to a point of the map. */
     near:(x,y,reach)=>(around(x,y)??[]).filter(rim=>depthIn(x,y,rim.ring)>-reach),
     /** How far a body standing at `p` is in one, in metres; 0 when it is clear. */

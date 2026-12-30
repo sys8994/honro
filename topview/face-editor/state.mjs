@@ -152,7 +152,7 @@ const beforeCervical=new Map([
     basisHash:'6536b7e08515a6392611ac6f10373c3638797d0019e82e9f7274e0b762e401fc'}],
 ]);
 // Seolo's clothes were cut closer and his chosen brow and mouth became the model's own.
-// The controls push the same places by the same amounts: a draft's changes lie on the new face.
+// The controls push the same places by the same amounts, so what the model now has of its own is taken off a draft.
 const beforeFieldFit=new Map([
   ['c7eab761d2b5edbfd6597f7a43ee5749ddc3acc1213b40472ee17b36432761f7',{
     baseAssetHash:'10b4785de02c0def2bebe45a1afd75bbc7b6901746e2a198c1c36f043bad0210',
@@ -183,6 +183,19 @@ const beforeInnerLining=new Map([
     basisHash:'54a1fc6819d64739d7e70430910b16478d11207690ac38e91e466a4d57e46227'}],
 ]);
 const releases=[beforeInnerLining,beforePaintedFace,beforeCoatDrape,beforeFieldFit,beforeCervical,beforeCharacterOpt,beforeNapeSeam,beforePolish,beforeCharFinal];
+const fieldFace={browAngle:-.86,browGap:.52,browHeight:.32,glabellaTension:-.85,eyeOpeningHeight:-.14,mouthCorner:.82,lipFullness:.26,chinDepth:-.38};
+const [{baseAssetHash:beforeField}]=beforeFieldFit.values();
+// A draft nobody touched stays the model as it is.
+function offFieldFace(state,basis){
+  const bases=previousBases(basis.baseAssetHash).map(old=>old.baseAssetHash),field=bases.indexOf(beforeField),at=bases.indexOf(state.baseAssetHash);
+  if(field<0||at>=0&&at<field||![state,...state.history].some(row=>Object.values(row.parameters).some(value=>value!==0)))return state;
+  const limits=new Map(basis.controls.map(control=>[control.id,control]));
+  const take=parameters=>Object.fromEntries(Object.entries(parameters).map(([id,value])=>{
+    const {min=-1,max=1}=limits.get(id)??{};
+    return [id,id in fieldFace?Math.round(Math.max(min,Math.min(max,value-fieldFace[id]))*1e4)/1e4:value];
+  }));
+  return {...state,parameters:take(state.parameters),history:state.history.map(row=>({...row,parameters:take(row.parameters)}))};
+}
 function previousBases(hash){
   const out=[];
   for(const release of releases){
@@ -216,7 +229,7 @@ export function migrateV7Session(state,basis) {
   const old=compatibleBase(state,basis);
   if(old){
     validateSession(state,{...basis,...old});
-    return validateSession({...state,baseAssetHash:basis.baseAssetHash,basisHash:basis.basisHash},basis);
+    return validateSession({...offFieldFace(state,basis),baseAssetHash:basis.baseAssetHash,basisHash:basis.basisHash},basis);
   }
   const previousF03=priorF03Basis(state,basis);
   if(previousF03){

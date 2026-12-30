@@ -798,9 +798,10 @@ class WorldActors extends ActorMotion {
   // next line of the same person begins with the next.
   handsOf(entry,line,now,dt,clips,stance){
     const hands=entry.hands??={line:null,from:0,part:Math.floor(personalDelay(entry.kind)*7)%3,amount:0};
-    if(line&&hands.line!==line){hands.line=line;hands.from=now;hands.part=(hands.part+1)%3;hands.stop=now+Math.max(1.5,speechOf(line[1]).duration-.25);}
-    if(!line)hands.line=null;
-    hands.amount+=((line&&now<hands.stop?1:0)-hands.amount)*(1-Math.exp(-dt*5));
+    if(hands.line!==line){hands.line=line??null;hands.due=!!line;}
+    // Cut off in the middle of a gesture they come down before the next.
+    if(hands.due&&hands.amount<.08){hands.due=false;hands.from=now;hands.part=(hands.part+1)%3;hands.stop=now+Math.max(1.5,speechOf(line[1]).duration-.25);}
+    hands.amount+=((line&&!hands.due&&now<hands.stop?1:0)-hands.amount)*(1-Math.exp(-dt*(hands.due?9:5)));
     const name=(stance??'')+'Talk';
     return hands.amount>.01&&clips[name]?{name,phase:((now-hands.from)/clips[name]+hands.part/3)%1,amount:hands.amount}:null;
   }

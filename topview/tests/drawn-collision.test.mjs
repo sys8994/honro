@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {departureLength,placeMapRest,sampleDeparture} from '../src/rest-layout.mjs';
 import {campaign} from '../src/cte/campaign-pilot.mjs';
 import {createRims,RIM_REACH} from '../src/cte/rims.mjs';
+import {drawnExits} from '../src/cte/drawn-exits.mjs';
 import {walkRound} from '../src/cte/walk-round.mjs';
 import {drawnScene,drawnSolids,furnish,readPacket} from '../tools/drawn-scene.mjs';
 import {closedWays,compareProps} from '../tools/drawn-collision.mjs';
@@ -61,6 +62,29 @@ test('a walker goes round what is drawn past a hull, and may always leave it',()
     assert(far>.5,'and walk out again');
   }
   assert(RIM_REACH<=.3);
+});
+
+test('held keys lead out of ground that the picture shuts in',()=>{
+  const {packet,scene}=inn,{movement:m}=scene.spatial,r=.3,body={bodyHeight:1.8,bodyRadius:r};
+  let tried=0;
+  for(const [n,...flat] of drawnExits[packet.campaign.manifest.mapId]){
+    const ground=m.surfaceAt(flat[0],flat[1]),[x,y]=flat.slice(-2);
+    if(!m.canStand(ground,r,undefined,false,undefined,false,body))continue;
+    tried++;
+    const seen=new Set(),open=[ground];
+    let out=false;
+    while(open.length&&seen.size<3000&&!out){
+      const f=open.shift();
+      out=Math.hypot(f.x-x,f.y-y)<.35;
+      for(let i=0;i<16;i++){
+        const d=m.steer(f,Math.cos(i*Math.PI/8),Math.sin(i*Math.PI/8),r),q=m.walk(f,{x:f.x+d[0]*.1,y:f.y+d[1]*.1},r,body).point;
+        const key=Math.round(q.x*12)+','+Math.round(q.y*12);
+        if(!seen.has(key)){seen.add(key);open.push(q);}
+      }
+    }
+    assert(out,'out of '+flat.slice(0,2)+' by the keys');
+  }
+  assert(tried);
 });
 
 test('held keys are led along what is drawn, never into it nor back and forth',()=>{

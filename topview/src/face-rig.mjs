@@ -60,7 +60,7 @@ vec2 faceSource(vec2 q,out float cavity,out float crease,out float under){
   crease=a.x<0.?-a.x*(faceBump(p-vec2(3.4,B.y-1.),vec2(1.1,5.))):0.;
   float skin=fold-(fold-p.y)*.35-1.2;
   p-=pull;
-  if(q.y<fold&&abs(q.x-128.)<A.x+A.y*1.5)p.y=min(p.y,max(skin,q.y));
+  if(q.y<fold)p.y=mix(p.y,min(p.y,max(skin,q.y)),1.-smoothstep(A.x+A.y,A.x+A.y*2.,abs(q.x-128.)));
   // Lids: four heights (under the brow, upper lid, lower lid, cheek) slide.
   float u=(p.x-A.x)/A.y,arc=max(0.,1.-u*u);
   float axis=mix(A.z,A.w,clamp(u*.5+.5,0.,1.)),up=axis-E.x*arc,low=axis+E.y*arc;

@@ -13,9 +13,9 @@ const habits={
   waterwheel:{rests:.04,buried:.036,trunkless:true},
   seaLamp:{loose:{bell:.09},apart:true,hovers:true},
   resonance:{loose:{arc:Infinity},apart:true,buried:.045,trunkless:true},
-  mudCrab:{apart:true},
+  mudCrab:{apart:.05},
   // Its sinkers and the heap it stands in are half in the mud; thrown, the net's foot digs in.
-  netGhost:{apart:true,buried:.52,trunkless:true},
+  netGhost:{apart:true,buried:.2,sunk:{Attack:.52},trunkless:true},
 };
 export const creatureKinds=Object.keys(manifest).filter(k=>manifest[k].creatureFamily);
 const v=()=>new T.Vector3();
@@ -59,7 +59,7 @@ export async function auditCreature(kind,inject){
       prev.set(b,q.clone());
       if(!rest[i])continue;
       const drift=b.position.distanceTo(origin(rest[i]));
-      const slack=clip.endsWith('Death')&&own.apart?Infinity:Object.entries(own.loose??{}).find(([n])=>b.name.startsWith(n))?.[1]??.004;
+      const slack=clip.endsWith('Death')&&own.apart?own.apart===true?Infinity:own.apart:Object.entries(own.loose??{}).find(([n])=>b.name.startsWith(n))?.[1]??.004;
       if(drift>slack)fail('detached',b.name,drift);
       if(q.angleTo(new T.Quaternion().setFromRotationMatrix(rest[i]))>2.65)fail('joint turn',b.name);
     }
@@ -99,9 +99,9 @@ export async function auditCreature(kind,inject){
       // tip cannot suspend the mass. The bier has a load-bearing roof.
       if(phase===1&&!own.trunkless&&body-floor>.08)fail('unsupported trunk','core',body-floor);
     }
-    if(!death&&!blend&&(family==='quadruped'||family==='frame'&&kind!=='empty_bier'&&!own.hovers)&&(floor<-(own.buried??.024)||floor>(clip==='Walk'&&own.hops||own.rests||.024)))
+    if(!death&&!blend&&(family==='quadruped'||family==='frame'&&kind!=='empty_bier'&&!own.hovers)&&(floor<-(own.sunk?.[clip]??own.buried??.024)||floor>(clip==='Walk'&&own.hops||own.rests||.024)))
       fail('support','skin',floor);
-    if(!death&&!blend&&['spirit','lamp','apparition'].includes(family)&&floor<-(own.buried??.02))fail('buried cloth','skin',floor);
+    if(!death&&!blend&&['spirit','lamp','apparition'].includes(family)&&floor<-(own.sunk?.[clip]??own.buried??.02))fail('buried cloth','skin',floor);
     const pos=n=>origin(parts[n].matrixWorld);
     for(const side of ['L','R']){
       if(family==='wing'){
