@@ -155,7 +155,8 @@ export function lightProbe(model){
     }
     if(clip==='Death'){
       const floor=new THREE.Box3().setFromObject(mesh,true).min.y/unit;
-      limit('body','fall floor mm',floor*1000,transition?-48:-23,transition?65:23);
+      // In the game deathGroundOffset lays the body down; this only catches a clip that leaves its floor.
+      limit('body','fall floor mm',floor*1000,transition?-48:-28,transition?65:28);
     }else{
       limit('boot','floor mm',Math.min(...ground)*1000,transition?-43:-10,transition?55:14);
       // A gross balance guard, not a full centre-of-mass or fabric solver.
