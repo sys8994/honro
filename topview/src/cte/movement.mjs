@@ -1,3 +1,4 @@
+import {createRims} from './rims.mjs';
 import {isDry,levelOf,seaOf} from './sea.mjs';
 export const WALK_COST_START = 10*Math.PI/180;
 export const MAX_WALK_SLOPE = 35*Math.PI/180;
@@ -587,14 +588,22 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     }
   }
   const canStand=(...args)=>!standIssue(...args);
+  // Only somebody walking with a real body minds what is drawn past a hull. Whoever
+  // is in it already, thrown there or from an old save, may go any way but deeper.
+  const rims=createRims(packet,collision.removed);
+  const rimmed=(f,r,bodyRadius,from)=>{
+    const depth=rims.depth(f,Math.max(r,bodyRadius));
+    return depth>EPS&&!(from&&depth<=rims.depth(from,Math.max(r,bodyRadius))+EPS);
+  };
   // Exact stand results for immutable terrain: keyed by the physical support
   // point and body size, kept for this collision revision. Moving actors are
   // asked every time, and a bridge slab that a legacy save may back out of is
   // recomputed with its retreat point. Dynamic placements are never cached.
   const standTables=layered&&(cte.solidSceneryVersion||!placementIndex)?new Map():null;
   function standChecker(r,occupied,ignoreSlope,bodyHeight,bodyRadius){
-    const body={bodyHeight,bodyRadius};
-    if(!standTables)return (f,retreatFrom)=>canStand(f,r,occupied,ignoreSlope,undefined,false,{bodyHeight,bodyRadius,retreatFrom});
+    const body={bodyHeight,bodyRadius},edged=bodyHeight>0&&rims.count>0;
+    if(!standTables)return (f,retreatFrom)=>canStand(f,r,occupied,ignoreSlope,undefined,false,{bodyHeight,bodyRadius,retreatFrom})&&
+      !(edged&&rimmed(f,r,bodyRadius,retreatFrom));
     const name=r+'/'+Number(ignoreSlope)+'/'+bodyHeight+'/'+bodyRadius;
     let table=standTables.get(name);
     if(!table){
@@ -623,6 +632,7 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
         table.supports.set(f,state);
       }
       if(state===2&&standIssue(f,r,undefined,ignoreSlope,undefined,false,{bodyHeight,bodyRadius,retreatFrom}))return false;
+      if(state&&edged&&rimmed(f,r,bodyRadius,retreatFrom))return false;
       return state!==0&&!occupied?.(f,r);
     };
   }

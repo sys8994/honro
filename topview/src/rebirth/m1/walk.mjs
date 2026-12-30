@@ -12,6 +12,9 @@ export const walkCues=['knot','boundary','presence','silhouette','tacticalStart'
 // Metres along the route where each beat is due.
 export const cueMarks=cues=>({...Object.fromEntries(walkCues.map(key=>[key,cues[key]])),knot:cues.knotStop});
 
+// Where the route has to lead round something at the inn it is a little longer or
+// shorter than the line these metres were taken on; the rest is told back from the brow.
+const drawnLength=66.24;
 // `from`: metres along the route; `stop`: where 설오 stands still; `seconds`:
 // when the picture is cut; `gone`: seconds that pass unseen before it.
 export const scenes=[
@@ -35,7 +38,7 @@ export function createWalk({route,floor,cues,facing:from}){
   let heading=routeHeading(route,0,length,floor),facing=from??heading;
   const place=()=>done?{...end}:{...sampleDeparture(route,distance,floor),heading};
   let point=place();
-  const scene=()=>scenes[n];
+  const late=length-drawnLength,told=scenes.map((row,i)=>i?{...row,from:row.from+late,...(row.stop&&{stop:row.stop+late})}:row),scene=()=>told[n];
   function mark(){for(const key of walkCues)if(ages[key]===undefined&&distance>=marks[key])ages[key]=0;}
   return {
     length,end,marks,
@@ -83,7 +86,7 @@ export function createWalk({route,floor,cues,facing:from}){
     },
     // A held skip lands where the walk would have ended, with every beat spent.
     finish(){
-      n=scenes.length-1;seconds=99;distance=length;speed=travel=0;cut=false;done=true;heading=facing=end.heading;
+      n=told.length-1;seconds=99;distance=length;speed=travel=0;cut=false;done=true;heading=facing=end.heading;
       for(const key of walkCues)ages[key]=Math.max(ages[key]??0,30);
       return point=place();
     },
