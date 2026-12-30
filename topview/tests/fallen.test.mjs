@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {THREE as T} from '../characters/world-api.mjs';
 import {loadActor,manifest} from '../../tools/motion-audit/clips.mjs';
-import {fleshOf,heights,low} from '../../tools/character-pipeline/settle-death.mjs';
+import {caped,fleshOf,heights,low} from '../../tools/character-pipeline/settle-death.mjs';
 import {deathGroundOffset} from '../src/actor-geometry.mjs';
 
 test('whoever falls lies on the ground with all they wear and carry',async()=>{
@@ -21,13 +21,13 @@ test('whoever falls lies on the ground with all they wear and carry',async()=>{
       return fleshOf(scene);
     };
     const parts=flesh(.999),of=pattern=>heights([...parts].filter(([name])=>pattern.test(name)).flatMap(([,list])=>list));
-    const body=low(of(/^(hips|core|chest|pelvis|spine)/),.1);
-    assert.ok(body<.23,`${kind} hangs in the air: ${body}`);
+    const body=low(of(caped.test(kind)?/^hips/:/^(hips|core|chest|pelvis|spine)/),.1);
+    assert.ok(body<.2,`${kind} hangs in the air: ${body}`);
     for(const [name,list] of parts)if(/^(shin|calf|boot|foot)/.test(name))assert.ok(heights(list)[0]<.3,`${kind} ${name} stays up`);
     // Nothing worn or carried stands in the ground, nor on the way down.
     for(const phase of [.5,.65,.8,.999]){
-      const all=heights([...flesh(phase).values()].flat());
-      assert.ok(all[0]>-.3,`${kind} ${phase}: ${all[0]}`);
+      const all=heights([...flesh(phase)].filter(([name])=>!(caped.test(kind)&&name==='core')).flatMap(([,list])=>list));
+      assert.ok(all[0]>-.25,`${kind} ${phase}: ${all[0]}`);
       assert.ok(all.filter(y=>y<-.05).length<all.length*.025,`${kind} ${phase} sinks`);
     }
   }

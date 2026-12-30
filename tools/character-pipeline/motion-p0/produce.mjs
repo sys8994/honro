@@ -9,7 +9,7 @@ import {hangGourd} from './gourd.mjs';
 import {support} from './support.mjs';
 import {hangFrom,swing} from './hang.mjs';
 import {adaptation} from './scores/adapt.mjs';
-import {posture} from './posture.mjs';
+import {closeKnees,posture} from './posture.mjs';
 import seolo from './scores/seolo.mjs';
 import damheo from './scores/damheo.mjs';
 import hwigyeom,{scabbardRest,strikes} from './scores/hwigyeom.mjs';
@@ -141,6 +141,7 @@ export function produce(kind,model,only=null,casts={},marks={}){
     bow?.attach(clip);
     if(tail)tailFrom(clip,other,tail[1],tail[2]);
   };
+  closeKnees(kind,model.scene,clips);
   posture(kind,model.scene,clips,only);
   if(regrips[kind])regrip(model.scene,clips,regrips[kind]);
   if(kind==='hwigyeom'){scabbard(model.scene,clips);strike(model.scene,clips,strikes);}

@@ -157,7 +157,8 @@ export function lightProbe(model,kind){
     if(clip==='Death'){
       const floor=new THREE.Box3().setFromObject(mesh,true).min.y/unit+deathGroundOffset({tvCteActorModel:kind},phase,11);
       // As the game lays the body down: nobody hangs over the ground. How much of whom may press into it: fallen.test.mjs.
-      limit('body','fall floor mm',floor*1000,-300,transition?65:23);
+      limit('body','fall floor mm',floor*1000,kind==='taerok'?-320:-300, // the tails of his cape
+        transition?65:23);
     }else{
       limit('boot','floor mm',Math.min(...ground)*1000,transition?-43:-10,transition?55:14);
       // A gross balance guard, not a full centre-of-mass or fabric solver.

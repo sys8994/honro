@@ -2,7 +2,7 @@ import {readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {THREE} from '../characters/world-api.mjs';
 import {parseModel} from '../../tools/character-pipeline/face-lite-glb.mjs';
-import {carried,fleshOf,heights,low} from '../../tools/character-pipeline/settle-death.mjs';
+import {caped,carried,fleshOf,heights,low} from '../../tools/character-pipeline/settle-death.mjs';
 import {applyMotionPack,readMotionPack} from '../src/motion-pack.mjs';
 import {buildActorGeometry} from './build-actor-geometry.mjs';
 
@@ -41,7 +41,7 @@ for(const [model,entry] of Object.entries(manifest)){
   const mixer=new THREE.AnimationMixer(gltf.scene);
   const action=mixer.clipAction(clip).play();
   // Someone on two legs lies on their body, not on a scabbard or a hem.
-  const limbs=gltf.scene.getObjectByName('shinL')||gltf.scene.getObjectByName('calf_l')?[...fleshOf(gltf.scene)].filter(([name])=>!carried.test(name)).map(([,list])=>list):null;
+  const limbs=gltf.scene.getObjectByName('shinL')||gltf.scene.getObjectByName('calf_l')?[...fleshOf(gltf.scene)].filter(([name])=>!carried.test(name)&&!(caped.test(model)&&name==='core')).map(([,list])=>list):null;
   const lowest=()=>limbs?Math.min(...limbs.map(list=>low(heights(list),.1))):new THREE.Box3().setFromObject(gltf.scene,true).min.y;
   const groundOffsets=[];
   const samples=entry.creatureFamily?Math.round(clip.duration*30):10;

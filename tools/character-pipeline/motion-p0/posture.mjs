@@ -75,3 +75,33 @@ export function posture(kind,rig,clips,only=null,part='body'){
   }
   skinned[0].skeleton.pose();
 }
+
+// A leap recorded in trousers throws the knees wide. Under a long robe that
+// pulls the front panels apart into a dome: the knees come together, and the
+// raised one drops a little. Shares are of the angle away from straight down.
+export const robes={damheo:{wide:.3,high:.72},sodan:{wide:.35,high:.85}};
+export function closeKnees(kind,rig,clips){
+  const share=robes[kind];
+  if(!share)return;
+  const down=new THREE.Vector3(),want=new THREE.Vector3(),turn=new THREE.Quaternion(),frame=new THREE.Quaternion();
+  for(const name of ['JumpStart','AirLoop','Fall']){
+    const clip=clips.get(name);
+    if(!clip)continue;
+    const mixer=new THREE.AnimationMixer(rig);mixer.clipAction(clip).play();
+    const made=['l','r'].map(s=>({thigh:rig.getObjectByName('thigh_'+s),calf:rig.getObjectByName('calf_'+s)})).map(leg=>({...leg,
+      track:clip.tracks.find(t=>t.name===leg.thigh.name+'.quaternion')})).filter(leg=>leg.track);
+    const next=made.map(({track})=>track.values.slice());
+    for(const [k,{thigh,calf,track}] of made.entries())for(const [i,time] of track.times.entries()){
+      mixer.setTime(Math.min(time,clip.duration*.9999));rig.updateMatrixWorld(true);
+      calf.getWorldPosition(down).sub(thigh.getWorldPosition(want)).normalize();
+      const side=Math.asin(down.x),lift=Math.atan2(down.z,-down.y),spread=Math.abs(side)>.06?Math.sign(side)*(.06+(Math.abs(side)-.06)*share.wide):side;
+      const raised=lift>.44?.44+(lift-.44)*share.high:lift;
+      want.set(Math.sin(spread),-Math.cos(spread)*Math.cos(raised),Math.cos(spread)*Math.sin(raised));
+      thigh.parent.getWorldQuaternion(frame);
+      turn.setFromUnitVectors(down,want).multiply(frame).premultiply(frame.clone().invert());
+      new THREE.Quaternion().fromArray(track.values,i*4).premultiply(turn).normalize().toArray(next[k],i*4);
+    }
+    mixer.stopAllAction();
+    for(const [k,{track}] of made.entries())track.values=next[k];
+  }
+}

@@ -31,7 +31,9 @@ const skin={
   vec3 gloss=mix(BRDF_GGX(L,V,geometryNormal,material),BRDF_GGX(L,V,geometryNormal,oil),.30);
   reflectedLight.directSpecular+=hard*directLight.color*gloss*under*smoothstep(-.02,.22,dot(hmSmooth,L));
   float through=pow(saturate(dot(V,-normalize(L+hmSmooth*.35))),3.)*.55+saturate(-dot(hmSmooth,L))*.18;
-  reflectedLight.directDiffuse+=directLight.color*material.diffuseColor*vec3(1.,.19,.09)*hmThin*through*RECIPROCAL_PI*1.6;`),
+  // A lantern an arm's length behind an ear warms it; it does not light it up like the lantern.
+  vec3 within=directLight.color/(1.+.45*max(directLight.color.r,max(directLight.color.g,directLight.color.b)));
+  reflectedLight.directDiffuse+=within*material.diffuseColor*vec3(1.,.30,.17)*hmThin*through*RECIPROCAL_PI*1.6;`),
   // Weathered by the road: the painted map is lit for a studio.
   map:'#include <map_fragment>\ndiffuseColor.rgb*=vec3(.69,.555,.445);',
   setup:`hmSmooth=nonPerturbedNormal;hmBake=vColor.rgb;hmThin=texture2D(roughnessMap,vRoughnessMapUv).r;

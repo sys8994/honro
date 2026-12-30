@@ -374,19 +374,19 @@ export const actorGeometryMetadata={
     "hero": true,
     "asset": "topview/assets/characters3d/damheo.glb",
     "downed": {
-      "groundOffset": 0.060335,
+      "groundOffset": 0.041478,
       "groundOffsets": [
-        -0.002918,
-        0.00081,
-        0.058446,
-        0.175223,
-        0.285924,
-        0.354817,
-        0.267273,
-        0.228397,
-        0.163164,
-        0.060329,
-        0.060335
+        -0.002757,
+        0.003749,
+        0.061932,
+        0.174856,
+        0.279858,
+        0.32983,
+        0.305799,
+        0.22727,
+        0.159458,
+        0.048647,
+        0.041478
       ],
       "parts": [
         [
@@ -1279,19 +1279,19 @@ export const actorGeometryMetadata={
     "hero": true,
     "asset": "topview/assets/characters3d/sodan.glb",
     "downed": {
-      "groundOffset": 0.007356,
+      "groundOffset": -0.047186,
       "groundOffsets": [
-        -0.013379,
-        -0.01304,
-        -0.01271,
-        -0.012683,
-        -0.01232,
-        -0.017029,
-        0.013798,
-        0.018255,
-        -0.007963,
-        0.006051,
-        0.007356
+        -0.015641,
+        -0.015306,
+        -0.015112,
+        -0.016043,
+        -0.015514,
+        -0.02599,
+        -0.054606,
+        -0.034678,
+        -0.037229,
+        -0.043276,
+        -0.047186
       ],
       "parts": [
         [
@@ -6639,7 +6639,7 @@ export const actorGeometryMetadata={
     "legacyAttackProxy": true,
     "asset": "topview/assets/characters3d/taerok.glb",
     "downed": {
-      "groundOffset": -0.038427,
+      "groundOffset": -0.230505,
       "groundOffsets": [
         -0.086762,
         -0.072001,
@@ -6647,11 +6647,11 @@ export const actorGeometryMetadata={
         -0.024781,
         -0.033218,
         -0.223369,
-        -0.316469,
-        -0.257114,
-        -0.13249,
-        -0.046427,
-        -0.038427
+        -0.311327,
+        -0.265954,
+        -0.246322,
+        -0.238505,
+        -0.230505
       ],
       "parts": [
         [
@@ -6681,7 +6681,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/taerok.glb",
-        "sha256": "377c3abe25d038551f62b1f6c62b5ea5bec711dcd9de0639a82bd0129d76e74e",
+        "sha256": "7a3b23dafe6954473e82fbde96594d6a3c41cdf3848b9f34bd8e6530645ba718",
         "clip": "Death",
         "phase": 0.999
       }

@@ -14,7 +14,6 @@ const {lerp,smoothstep,smootherstep}=THREE.MathUtils,V=THREE.Vector3;
 // the screen, above the words; `wide` the half width a narrow screen must keep.
 const shots={
   pair:{eye:[-22.15,-1.2,64.35],at:[-21.25,-2.1,60.1],on:[-.016,.36],fov:42,wide:.43},
-  over:{eye:[-23.9,-1.5,61.3],at:[-19.81,-2.03,59.4],on:[.38,.22],slim:[.36,.24],fov:40,wide:.36},
   host:{eye:[-20.75,-1.6,59.5],at:[-22.72,-1.72,60.4],on:[.32,.33],slim:[.05,.33],fov:40,wide:.26},
   guest:{eye:[-20.6,-1.85,61.6],at:[-19.81,-2.03,59.4],on:[.34,.27],slim:[.06,.34],fov:37,wide:.17},
   // Past her arm to the road up, where no lamp burns.

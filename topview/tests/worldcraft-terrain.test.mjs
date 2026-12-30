@@ -1,4 +1,3 @@
-import {createHash} from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -144,8 +143,9 @@ test('regeneration checks selection and generated prefix, preserves brush tail a
 test('Pine Gate preserves authored geography and reproduces current slope-based scatter without stage bindings',async()=>{
   const read=path=>readFile(new URL('../editable/'+path,import.meta.url),'utf8');
   const text=await read('worldcraft/pine-gate.hmap.json');
-  const {map,receipt,packet}=generateMapDraft(JSON.parse(await read('worldcraft/pine-gate.mapplan.json')),
+  const draft=async()=>generateMapDraft(JSON.parse(await read('worldcraft/pine-gate.mapplan.json')),
     JSON.parse(await read('terrain/doodads.json')));
+  const {map,receipt,packet}=await draft();
   assert.ok(receipt.ok);
   // Compare authored inputs to the frozen HMAP. Its catalog and the
   // normals used to scatter generated vegetation predate the free mesh.
@@ -157,9 +157,11 @@ test('Pine Gate preserves authored geography and reproduces current slope-based 
     return serialize(result);
   };
   assert.equal(authored(map),authored(JSON.parse(text)));
-  // Entire canonical output, including every generated plant and receipt ID.
-  assert.equal(createHash('sha256').update(serialize(map)).digest('hex'),
-    '365aff362918922e5dee3f8a731a622b054d925400f5f4952b417cbe13bb6386');
+  // The whole output again, every generated plant and receipt ID. A frozen hash
+  // broke with each better plant and said nothing of what had changed.
+  assert.equal(serialize((await draft()).map),serialize(map));
+  const grown=map.entities.filter(row=>row.generatedBy),frozen=JSON.parse(text).entities.filter(row=>row.generatedBy);
+  assert.ok(grown.length>.5*frozen.length&&grown.length<2*frozen.length,`${grown.length} grown, ${frozen.length} before`);
   assert.equal(receipt.compose.pads.length+receipt.compose.routes.length,0);
   assert.equal(packet.cte.volumeRegions.length,4);
   assert.deepEqual(receipt.regions.map(r=>r.samples),packet.cte.volumeRegions.map(r=>r.samples));

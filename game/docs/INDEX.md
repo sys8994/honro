@@ -46,6 +46,7 @@
 
 - **[UI-4 및 UI-4R 구현·검수](topview/WORLD_3D_UI4_REPORT.ko.md)** — [데스크톱 전투 HUD 정본](topview/WORLD_3D_UI4_PLAN.ko.md), [승인 방향의 최종 미술 시안](topview/ui4-art/HONRO_UI4_DESKTOP_TARGET.webp). 기존 HUD 보류 해제: 이미지 기반 소형 독립 그룹, 선택·가용성, 문맥 조작 안내, 조준점 인접 카메라 연동 투영 계기, 컷씬 방향별 슬라이드. 현재 크기·계기 위치·모바일은 [UI-5](topview/WORLD_3D_UI5_PLAN.ko.md)를 따른다.
 
+- **[인물·모션·그래픽 후속 보완점](topview/WORLD_3D_CHARACTER_FOLLOWUP.ko.md)** (2026-12-30) — 표정·그림자·사망·주민 동작·충돌·최적화 묶음 뒤에 남은 것과 검사 도구.
 - **[REST-UX — 휴식터·여정첩·모닥불 개편 (2026-12-21 모바일 재보완)](topview/WORLD_3D_REST_UX_V2_PLAN.ko.md)** — 공통 UI 불필요 설명 금지, 정비/대화/여정첩 독립, 화면 구도 제작 SOP, 한지 목록과 장별 보고서, USP 기반 모닥불 그림자·ART-Q 공용 입체 화염, 낮은 모바일 카메라. [구현·검수 기록](topview/WORLD_3D_REST_UX_V2_REPORT.ko.md) · [공용 LOD 최적화 후속 인계](topview/WORLD_3D_PERF_VEG_PLAN.ko.md#12-공용-lod-후속-최적화--rest-ux-인계-2026-12-20): 03 기존 PC 줌인 +32.6%, 모바일 재보완 +21.6% 전체 삼각형 (별개 비교, 공용 LOD 후속, 원인 미확정).
 
 - **[SLT — 장면 전환과 최초 사용 준비](topview/WORLD_3D_SLT_PLAN.ko.md)** · [SLT-1 기술 기반](topview/WORLD_3D_SLT_M1_REPORT.ko.md) · [SLT-2 전환 연출](topview/WORLD_3D_SLT_M2_REPORT.ko.md) · [SLT-3 폭발 렌더링과 프레임 지연](topview/WORLD_3D_SLT_M3_REPORT.ko.md) · [SLT-4 실용등 프로그램과 그림자 제출](topview/WORLD_3D_SLT_M4_REPORT.ko.md) (2026-12-21). SLT-4는 동적 실용등에 따른 렌더 제출 지연을 줄였으며 사용자 지시로 master에 통합했다. 최초·반복 시전의 잔여 스터터와 모바일 실기 검증이 남아 있다.

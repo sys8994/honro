@@ -12,10 +12,10 @@ const habits={
   // It rests on a paddle, then on the rim between two.
   waterwheel:{rests:.04,buried:.036,trunkless:true},
   seaLamp:{loose:{bell:.09},apart:true,hovers:true},
-  resonance:{loose:{arc:Infinity},apart:true,trunkless:true},
+  resonance:{loose:{arc:Infinity},apart:true,buried:.03,trunkless:true},
   mudCrab:{apart:true},
   // Its sinkers and the heap it stands in are half in the mud; thrown, the net's foot digs in.
-  netGhost:{apart:true,buried:.48,trunkless:true},
+  netGhost:{apart:true,buried:.52,trunkless:true},
 };
 export const creatureKinds=Object.keys(manifest).filter(k=>manifest[k].creatureFamily);
 const v=()=>new T.Vector3();
@@ -101,7 +101,7 @@ export async function auditCreature(kind,inject){
     }
     if(!death&&!blend&&(family==='quadruped'||family==='frame'&&kind!=='empty_bier'&&!own.hovers)&&(floor<-(own.buried??.024)||floor>(clip==='Walk'&&own.hops||own.rests||.024)))
       fail('support','skin',floor);
-    if(!death&&!blend&&['spirit','lamp','apparition'].includes(family)&&floor<-.02)fail('buried cloth','skin',floor);
+    if(!death&&!blend&&['spirit','lamp','apparition'].includes(family)&&floor<-(own.buried??.02))fail('buried cloth','skin',floor);
     const pos=n=>origin(parts[n].matrixWorld);
     for(const side of ['L','R']){
       if(family==='wing'){

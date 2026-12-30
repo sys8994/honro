@@ -151,6 +151,13 @@ const beforeCervical=new Map([
     baseAssetHash:'97bbec5dfba91ddafd6f4443b604c698a00ddce6f749181c40ad4029d5e80495',
     basisHash:'6536b7e08515a6392611ac6f10373c3638797d0019e82e9f7274e0b762e401fc'}],
 ]);
+// Seolo's clothes were cut closer and his chosen brow and mouth became the model's own.
+// The controls push the same places by the same amounts: a draft's changes lie on the new face.
+const beforeFieldFit=new Map([
+  ['c7eab761d2b5edbfd6597f7a43ee5749ddc3acc1213b40472ee17b36432761f7',{
+    baseAssetHash:'10b4785de02c0def2bebe45a1afd75bbc7b6901746e2a198c1c36f043bad0210',
+    basisHash:'5a308657597a613b0ee8e4840adc6fef54935506c4243f34a14faa946ab2e6c3'}],
+]);
 // Both long coats hang from the hips behind the legs; faces and controls are unchanged.
 const beforeCoatDrape=new Map([
   ['18c6c0257d1f9735560c8e993427d78be3870abdeb8178b438dbc6d90baaa3b6',{ // damheo
@@ -175,7 +182,7 @@ const beforeInnerLining=new Map([
     baseAssetHash:'a31576326b405c00f44d0f0d276108410aa75e4f38ace560d477122f4cac4f0d',
     basisHash:'54a1fc6819d64739d7e70430910b16478d11207690ac38e91e466a4d57e46227'}],
 ]);
-const releases=[beforeInnerLining,beforePaintedFace,beforeCoatDrape,beforeCervical,beforeCharacterOpt,beforeNapeSeam,beforePolish,beforeCharFinal];
+const releases=[beforeInnerLining,beforePaintedFace,beforeCoatDrape,beforeFieldFit,beforeCervical,beforeCharacterOpt,beforeNapeSeam,beforePolish,beforeCharFinal];
 function previousBases(hash){
   const out=[];
   for(const release of releases){

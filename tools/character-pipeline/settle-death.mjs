@@ -31,6 +31,8 @@ export function fleshOf(scene){
   });
   return groups;
 }
+// A cape hangs on the chest's own joint: whoever wears one lies on their back, not on its folds.
+export const caped=/^taerok$/;
 const point=new T.Vector3();
 export const heights=list=>list.map(([part,i])=>part.getVertexPosition(i,point).applyMatrix4(part.matrixWorld).y).sort((a,b)=>a-b);
 export const low=(sorted,share)=>sorted[Math.min(sorted.length-1,Math.floor(sorted.length*share))];
@@ -45,11 +47,11 @@ function carry(place,facing,side,legs){
 }
 const sideOf=(place,legs)=>(place.x-(legs[0].hip.x+legs[1].hip.x)/2)/((legs[0].hip.x-legs[1].hip.x)/2);
 
-export function settle(scene){
+export function settle(scene,cape=false){
   const straight=hinges(scene);
   const flesh=fleshOf(scene),bone=name=>scene.getObjectByName(name),up=new T.Vector3(0,1,0);
   scene.updateWorldMatrix(true,true);
-  const floor=low(heights([...flesh].filter(([name])=>trunk.test(name)).flatMap(([,list])=>list)),.03);
+  const floor=low(heights([...flesh].filter(([name])=>(cape?/^hips$/:trunk).test(name)).flatMap(([,list])=>list)),.03);
   const settled=new Map(),poles=new Set(),shifted=new Map();
   const thighs=['thighL','thighR'].map(bone),before=thighs.map(thigh=>thigh.quaternion.clone());
   for(const [kind,most,drape] of [...yields,...drapes.map(row=>[...row,true])])for(const name of [...flesh.keys()].filter(name=>kind.test(name)).sort()){
@@ -181,7 +183,7 @@ if(import.meta.url===pathToFileURL(process.argv[1]).href){
   const gltf=await parseModel(Buffer.from(await io.writeBinary(doc)));
   const mixer=new T.AnimationMixer(gltf.scene),death=gltf.animations.find(clip=>clip.name==='Death'),action=mixer.clipAction(death).play();
   action.time=death.duration*.999;mixer.update(0);
-  const {settled,raised,sides,poles,shifted}=settle(gltf.scene),straight=hinges(gltf.scene),clip=doc.getRoot().listAnimations().find(a=>a.getName()==='Death');
+  const {settled,raised,sides,poles,shifted}=settle(gltf.scene,caped.test(path.basename(source,'.glb'))),straight=hinges(gltf.scene),clip=doc.getRoot().listAnimations().find(a=>a.getName()==='Death');
   const tracks=path=>new Map(clip.listChannels().filter(c=>c.getTargetPath()===path).map(c=>[c.getTargetNode().getName(),c])),rows=tracks('rotation'),places=tracks('translation');
   const times=[...rows.get('core').getSampler().getInput().getArray()],end=times.at(-1),buffer=doc.getRoot().listBuffers()[0];
   const input=doc.createAccessor().setType('SCALAR').setArray(new Float32Array(times)).setBuffer(buffer);
