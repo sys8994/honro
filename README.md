@@ -4,6 +4,9 @@
 
 | 영상 | 볼 곳 |
 |---|---|
+| [D4 걸음을 멈출 때](09-stop.mp4) | 6장 첫 턴 +13. 설오와 휘겸이 겹치는 실제 조준 화면. 이동 중 한 단계 안팎의 시차가 있다. |
+| [D4 옷자락과 그림자](10-turn.mp4) | 11장. +13으로 맞추고 소단이 멈춘 뒤 1.10초에 반대편을 보게 했다. |
+| [D4 물방울과 멎은 대](11-drops.mp4) | 15장. 기본 전술 시점에서 0.7초 이후 돌길을 본다. 화살대의 떨림만 덜어냈다. |
 | [D3 설오가 멈춘 뒤](https://raw.githubusercontent.com/sys8994/honro/codex/detail-review-media/07-crosswind.mp4) | 6장. 1.15초에 바람이 돌아선다. 설오의 목덜미와 짧은 옷자락, 앞서 서 있는 휘겸의 옷을 본다. |
 | [D3 소단이 돌아설 때](https://raw.githubusercontent.com/sys8994/honro/codex/detail-review-media/08-skirt.mp4) | 11장. 소단이 멈춘 후 1.10초에 바람이 바뀐다. 이어 같은 바람 속에서 몸을 반 바퀴 돌린다. 허리 아래 흰 겉옷이 열리는 쪽을 본다. |
 | [물막을 통과한 평사](https://raw.githubusercontent.com/sys8994/honro/codex/detail-review-media/05-fall.mp4) | 15장. 폭포를 지나서 돌길에 꽂힌 뒤, 0.7~1.2초에 깃과 그 앞을 본다. |
@@ -19,3 +22,5 @@ D1은 bfac1c8cd 당시 비교본을 압축했다. D2는 61ef50b15 기준 작업 
 
 
 [D3 보고서](https://github.com/sys8994/honro/blob/master/game/docs/genesis/DETAIL_3_REPORT.ko.md) · D3 두 영상은 129699a7c와 바람 적용본의 실제 전장 비교다. 원래 화면을 먼저 보여 주고, 같은 프레임의 일부를 두 배로 확대해 한 번 더 재생한다. 후반은 각각 1.9초와 2.4초부터다. 재생 속도와 게임 내 카메라는 같다. 디버그 진입, 바람과 방향 입력 통제, 게임 표시 시계 50ms 간격, 20장/초, 무음이다.
+
+[D4 최종 판정](https://github.com/sys8994/honro/blob/master/game/docs/genesis/DETAIL_4_REPORT.ko.md) · 09~11은 확대 재생 없이 원래 HUD와 카메라로 비교했다. 왼쪽은 7b4b957b9, 오른쪽은 317207691의 해당 표현이다. 11은 양쪽 모두 인물 옆바람을 걷어낸 뒤 화살만 바꿨다. 디버그 진입, 표시 시각 50ms 간격, 20장/초, 무음이다.
