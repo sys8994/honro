@@ -311,7 +311,7 @@ export function spatialEngine(C,space,projection,world) {
     // turns. Reaching a waiting event closes the turn, so its answer (an
     // ambush, a line) arrives at the same boundary as in a fight.
     noncombatWalk(){return !!this.flow||super.noncombatWalk();}
-    canAct(){return this.flow?!this.active?.dead:super.canAct();}
+    canAct(){return this.flow?this.b.phase==='flow'&&!this.active?.dead:super.canAct();}
     canSelect(id){return !this.flow&&super.canSelect(id);}
     exploring(){
       const b=this.b,u=this.active;
@@ -447,7 +447,7 @@ export function spatialEngine(C,space,projection,world) {
       if(this.usesHybridAim)app.scene?.syncAim3dTurn?.();
     }
     tick(dt=this.simulationStep??C.STEP){
-      if(this.flow)return this.flow.step(dt);
+      if(this.flow)return this.b.phase==='flow'&&this.flow.step(dt);
       if(legacyMovement)for(const unit of this.b.units)migrateMovementBudget(unit);
       this.aiClock=(this.aiClock??0)+dt;
       const product=globalThis.HonroTopview,app=globalThis.HonroApp;

@@ -18,26 +18,17 @@ const coreName=/spine|chest|pelvis|torso|neck|head|body|rib|hip/i;
 const drops=[
   {along:.46,delay:0,life:.44,carry:.128,across:-.81,out:1.85,radius:.036},
   {along:.66,delay:.07,life:.37,carry:.086,across:1.04,out:1.4,radius:.026},
-  {along:.90,delay:.21,life:.31,carry:.009,across:0,out:0,radius:.032,nock:true},
+  {along:.90,delay:.21,life:.31,carry:.009,across:0,out:0,radius:.032},
 ];
 
-// A fixed head and a free nock. Flex only the submitted shaft axis, never
-// the contact, rest matrix, bone attachment or simulation.
-function settle(row,matrix,ink,dt,reduced){
-  const strike=row.strike,t=strike.age,{normal:n,material,wet}=strike;
-  const duration=material==='wood'?.46:material==='dirt'?.29:.38;
-  if(reduced||t>=(wet?.52:duration)){row.strike=null;return;}
-  strike.age+=dt;
+// Two drops slip ahead along the face. The last hangs on the fletching.
+function shedWater(row,ink,dt,reduced){
+  const {normal:n,age:t}=row.water;
+  if(reduced||!ink||t>=.52){row.water=null;return;}
+  row.water.age+=dt;
   const v=row.velocity,speed=Math.hypot(v.x,v.y,v.z),strength=Math.min(1,speed/24);
   const sx=n.y*v.z-n.z*v.y,sy=n.z*v.x-n.x*v.z,sz=n.x*v.y-n.y*v.x;
   const length=Math.hypot(sx,sy,sz)||1;
-  const kick=.17*strength*Math.sin(t*36)*Math.max(0,1-t/duration)**2/length;
-  const m=matrix.elements,scale=.7*displayScale[row.model];
-  m[4]+=sx*kick*scale;m[5]+=sz*kick*scale;m[6]+=sy*kick*scale;
-  if(!wet||!ink)return;
-
-  // Two drops slip ahead along the face, the last hangs on the fletching
-  // through the first rebound. HPX uses z for height.
   const into=Math.min(0,v.x*n.x+v.y*n.y+v.z*n.z);
   const shaft=.7*arrowShaftLength[row.model];
   for(const drop of drops){
@@ -45,7 +36,7 @@ function settle(row,matrix,ink,dt,reduced){
     const fade=Math.min(1,(drop.life-age)*12);
     if(fade<=0)continue;
     const reach=drop.along*shaft,travel=age*drop.carry;
-    const side=drop.across*strength*age/length-(drop.nock?reach*kick:0);
+    const side=drop.across*strength*age/length;
     const lift=drop.out*strength*age-into*travel;
     const x=row.xyz.x+v.x*(travel-reach/speed)+n.x*lift+sx*side;
     const y=row.xyz.y+v.y*(travel-reach/speed)+n.y*lift+sy*side;
@@ -85,8 +76,9 @@ export class LodgedProjectiles{
       const first=[...this.rows.values()].find(row=>!row.persistent);
       if(first)this.rows.delete(first.id);
     }
-    const strike=ev.shaftSurface?{...ev.shaftSurface,age:0}:null;
-    this.rows.set(arrow.id,{...arrow,xyz,record:arrow,strike});
+    const row={...arrow,xyz,record:arrow};
+    if(ev.wetNormal)row.water={normal:ev.wetNormal,age:0};
+    this.rows.set(arrow.id,row);
   }
 
   chooseAnchor(entry,contact,weightBone){
@@ -213,7 +205,7 @@ export class LodgedProjectiles{
       const model=row.kind==='charm'?models.charm:models[row.model]??models.arrow;
       if(!model)continue;
       const matrix=this.world.copy(row.local);
-      if(row.strike)settle(row,matrix,ink,dt,reduced);
+      if(row.water)shedWater(row,ink,dt,reduced);
       if(row.entry&&row.anchor){
         row.anchor.updateWorldMatrix(true,false);
         matrix.premultiply(row.anchor.matrixWorld);

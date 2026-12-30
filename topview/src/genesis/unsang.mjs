@@ -1,6 +1,4 @@
-// The last fork of the sluice is below this point. Both the high tunnel and
-// the wet yard have already paid for their approach. No combat order from
-// this side of the bend may change a position on the other side.
+import {touchControls} from '../control-style.mjs';
 import {partyIdentity} from '../actor-geometry.mjs';
 
 const G=globalThis;
@@ -10,23 +8,31 @@ const foot=u=>u.hpx.position;
 const alive=u=>u&&!u.dead&&u.hp>0;
 const party=u=>alive(u)&&u.side===0&&!u.summoned&&!u.enthrall&&!u.carriedBy&&!u.eaterCapturedBy&&partyIdentity(u);
 const pathOf=u=>({x:foot(u).x,y:foot(u).y,z:foot(u).z});
-const entrance=p=>p.x>81&&p.x<91&&p.y<=66&&p.y>=54&&p.z>7&&p.z<13;
 const still=u=>!u.jumping&&!u.airborne&&!u.equipmentState?.motion&&!u.hpx?.step&&!u.hpx?.pull&&!u.hpx?.shift&&!(u.hpx?.recoil>0);
 const quiet=u=>{
   const v=u.hpx?.velocity;
   return still(u)&&u.hpx?.ground&&Math.hypot(v.x,v.y,v.z)<.045;
 };
-const spatial=['x','y','vx','vy','angle','facing','tvHeading','tvCteSupport','tvStride','moving','jumping','landing','hpx','tvPath'];
-const location=u=>Object.fromEntries(spatial.map(k=>[k,u[k]]));
 const dry=p=>p&&Number.isFinite(p.z)&&!(p.waterDepth>.5);
-const stop=(x,y,lookX,lookY)=>({x,y,lookX,lookY});
-// Places to look, never waypoints for the player.
-const places={knight:stop(57.4,39.1,46,65),mage:stop(27.2,40.1,23.4,39.5),occultist:stop(23.8,26.5,17,50)};
+// Distances are in HPX metres. The map, including manual CTE edits, owns
+// the feet and the subjects of the three pauses, not a prescribed route.
+const interests={knight:['pine-rest','cloudsea'],mage:['board-rest','ungaek-seat'],occultist:['wheel-rest','cloudsea']};
+function places(e){
+  const at=id=>{
+    const a=e.b.honroMapAnchors[id];
+    return e.combat3d.toWorld(a.x,a.y,0,a.surfaceId,a.z+.01);
+  };
+  const spots={};
+  for(const [cls,[site,look]] of Object.entries(interests)){
+    const p=at(site),q=at(look);
+    spots[cls]={...p,lookX:q.x,lookY:q.y};
+  }
+  const hub=e.combat3d.placements.find(p=>p.id==='outer-wheel');
+  return {spots,hub,exit:at('exit'),summit:at('summit'),wheel:at('wheel')};
+}
 // Leave the centre of the view to the walker. A ledge narrower than a
 // shoulder brings the company back onto exactly the leader's footing.
 function shoulder(e,p,i,dx,dy){
-  // Beyond the last bend the slab and rain arch span open air.
-  if(p.x<66)return p;
   const across=(i===2?1.08:-1.04)/Math.max(.001,Math.hypot(dx,dy));
   const x=p.x-dy*across,y=p.y+dx*across;
   const edge=e.combat3d.support(p.x-dy*across*1.62,p.y+dx*across*1.62,p.z+.26);
@@ -38,157 +44,181 @@ const order=['occultist','mage','knight','archer'];
 
 export function bindPassage(app,signal){
   const e=app.engine,b=e.b;
-  if(b.honroStage!==15||!b.tvCteCampaign||!b.honroJourney||b.honroCustom||app.training)return;
-  const ui=controls(app,signal),previous=b.honroFlow;
+  if(b.honroStage!==16||!b.tvCteCampaign||!b.honroJourney||b.honroCustom||app.training)return;
+  const saved=b.honroFlow;
   delete b.honroFlow;
-  let inside=false;
-  e.enterPassage=()=>{
-    if(b.phase!=='aim'||b.side!==0||!e.active?.hpx||!party(e.active))return;
-    const p=foot(e.active);
-    if(inside){
-      if(p.y>67||p.y<63)inside=false;
-      return;
-    }
-    if(!entrance(p)||!app.canInput()||app.charging||app.scene.priorityCamera||b.projectiles.length||
-       b.enemyTurn||b.allyTurn||b.summonTurn||b.honroStory||b.honroState.storyQueue?.length||
-       !e.active.hpx.ground||!still(e.active)||b.volley||
-       b.units.some(u=>alive(u)&&(u.side===1&&u.hpx&&distance(p,foot(u))<10||!still(u)||u.meleeAction||u.beastAction||u!==e.active&&e.worldBodies.bodyBusy(u))))return;
-    // A reload on the near bank, facing home, must not cross a second time.
-    if(e.active.hpx.velocity.y>=-.01)return;
-    begin();
-  };
-  function begin(saved){
-    const flow=new Unsang(app,ui,()=>{inside=true;});
-    e.flow=flow;
-    flow.enter(saved);
-  }
-  if(previous)begin(previous);
+  e.flow=new Unsang(app,controls(app,signal));
+  e.flow.enter(saved);
 }
 
 export class Unsang {
-  constructor(app,ui,onLeave){
-    this.app=app;this.e=app.engine;this.ui=ui;this.onLeave=onLeave;
-    this.walkers=new Set();this.friends=new Map();
-    this.clock=this.nextCheck=this.rest=this.noticeUntil=0;
+  constructor(app,ui){
+    this.app=app;this.e=app.engine;this.ui=ui;
+    this.walkers=new Set();this.friends=new Map();this.safe=new Map();
+    this.clock=this.nextCheck=this.rest=this.noticeUntil=this.turn=0;
     this.motion=true;this.saveNeeded=true;
   }
   enter(saved){
     const {app,e}=this,b=e.b;
-    this.tactical={active:b.active,phase:b.phase,tvMoveLocked:b.tvMoveLocked};
-    this.origin=new Map();
-    const gate=pathOf(e.active),members=b.units.filter(party);
-    const lead=members.find(u=>u.cls==='archer')??e.active;
-    const row=[lead,...members.filter(u=>u!==lead).sort((a,b)=>order.indexOf(a.cls)-order.indexOf(b.cls))];
-    this.gate=gate;
-    this.yaw=saved?.yaw??(app.scene.artilleryView?app.scene.artilleryYaw:app.scene.viewYaw)??0;
+    this.places=places(e);
+    this.yaw=saved?.yaw??0;
     this.pitch=saved?.pitch??.20;
     this.zoom=saved?.zoom??1;
-    this.departed=saved?.departed??false;
-    app.captureTurnView?.();
+    this.request=saved?.request??'closed';
+    this.after=saved?0:1;
     app.cancelInput();
-    // The tactical motor just paid up to this foothold. Retaining its drive
-    // velocity here would bill braking on the first frame after the walk.
-    if(!saved)e.worldBodies.place(e.active,gate,true);
-    for(const [i,u] of row.entries()){
-      this.origin.set(u,structuredClone(location(u)));
-      this.walkers.add(u);
-      const at=saved?.party.find(v=>v.id===u.id);
-      let p=at?.p??gate;
-      if(!at&&i){
-        const x=gate.x+(86-gate.x)*Math.min(1,i*.6),y=gate.y+i*1.65;
-        const z=e.combat3d.support(x,y,gate.z+.35)?.z??gate.z;
-        p=shoulder(e,{x,y,z},i,0,-1);
-      }
-      const ground=e.combat3d.support(p.x,p.y,p.z+1.2);
-      if(!dry(ground)||Math.abs(ground.z-p.z)>1.6){
-        this.walkers.delete(u);continue;
-      }
-      if(at||i||u!==e.active)e.worldBodies.place(u,{x:p.x,y:p.y,z:ground.z},true);
-      e.worldBodies.cancelMotion(u);
-      e.face(u,at?.dx??0,at?.dy??-1);
-      if(i)this.friends.set(u,{i,path:at?.path??[],stay:at?.stay??false,home:at?.home??false,pace:0});
-    }
+    const members=b.units.filter(party),lead=members.find(u=>u.cls==='archer');
     b.active=lead.id;b.phase='flow';b.tvMoveLocked=false;
+    for(const u of members){
+      e.worldBodies.get(u);
+      this.walkers.add(u);
+      if(!saved)e.face(u,0,-1);
+      const at=saved?.party.find(v=>v.id===u.id);
+      this.safe.set(u,at?.safe??pathOf(u));
+      if(u===lead)continue;
+      const i=1+order.indexOf(u.cls);
+      const f={i,path:at?.path??[pathOf(lead)],stay:at?.stay??false,home:at?.home??false,pace:0,start:saved?0:.48*i};
+      this.friends.set(u,f);
+      if(u.cls==='occultist')this.sodan=u;
+    }
+    this.groundOrder=[...this.walkers];this.sample=0;
     this.last=pathOf(lead);
     this.ui.open(this);
     if(!saved)this.note('이동 WASD　·　걷기 Shift　·　시선 드래그　·　도약 Space',4,true);
   }
-  speed(u){return u===this.e.active?this.slow?1.65:4.25:this.friends.get(u)?.pace??0;}
+  speed(u){
+    if(u===this.e.active)return this.slow||this.grip?1.65:4.25;
+    return this.friends.get(u)?.pace??0;
+  }
   jump(){this.jumpUntil=this.clock+.16;this.rest=0;}
-  // The turn saved here really is the interrupted turn. The walking positions
-  // have their own schema and never become deployment sites or attack origins.
   checkpoint(){
     const {e,app}=this,b=e.b;
-    if(!app.checkpoint||app.dialogue||b.honroStory||b.honroState.storyQueue?.length||
-       ![...this.walkers].every(u=>!alive(u)||still(u)&&u.hpx.ground))return;
+    if(!app.checkpoint||app.dialogue||b.phase!=='flow'||b.honroStory||b.honroState.storyQueue?.length)return;
     const party=[];
     for(const u of this.walkers)if(alive(u)){
+      if(!still(u)||!u.hpx.ground)return;
       const f=this.friends.get(u);
-      party.push({id:u.id,p:pathOf(u),dx:u.tvHeading?.x??0,dy:u.tvHeading?.y??-1,
-        path:f?.path??[],stay:!!f?.stay,home:!!f?.home});
+      party.push({id:u.id,safe:this.safe.get(u),path:f?.path??[],stay:!!f?.stay,home:!!f?.home});
     }
-    const honroFlow={version:1,party,yaw:this.yaw,pitch:this.pitch,zoom:this.zoom,departed:this.departed};
-    const units=b.units.map(u=>this.origin.has(u)&&alive(u)?{...u,...this.origin.get(u)}:u);
-    const entry={...b,...this.tactical,units,honroFlow,turnSchema:1};
+    const honroFlow={version:2,party,yaw:this.yaw,pitch:this.pitch,zoom:this.zoom,request:this.request};
+    const entry={...b,honroFlow,turnSchema:1};
     if(!G.HonroProfileStore.validTurn(entry))return;
     app.recordCheckpoint(entry);
     this.saveNeeded=false;this.saved=pathOf(e.active);
   }
-  leave(){
-    const {app,e}=this,b=e.b;
-    app.cancelInput();
-    for(const [u,site] of this.origin)if(alive(u)){
-      e.worldBodies.cancelMotion(u);
-      e.worldBodies.place(u,site.hpx.position,true);
-      Object.assign(u,site);
+  // HPX still charges for the impact. A fatal fall leaves one HP and
+  // returns just this walker, without replaying a turn or rolling back quests.
+  fall(u,amount,voided=false){
+    if(!this.walkers.has(u)||!voided&&u.hp>amount)return amount;
+    (this.fallen??=new Set()).add(u);
+    return Math.min(amount,Math.max(0,u.hp-1));
+  }
+  recover(){
+    for(const u of this.fallen){
+      if(!alive(u))continue;
+      const {worldBodies}=this.e;
+      worldBodies.cancelMotion(u);
+      worldBodies.place(u,this.safe.get(u),true);
+      const f=this.friends.get(u);
+      if(f){f.blocked=0;f.probe=null;}
+      else{this.app.cancelInput();this.last=pathOf(u);this.rest=0;}
+      this.saveNeeded=true;
     }
-    b.active=this.tactical.active;b.phase=this.tactical.phase;b.tvMoveLocked=this.tactical.tvMoveLocked;
-    delete e.flow;
-    this.onLeave();
-    this.ui.close(this);
-    app.dirty=true;app.uiAge=1;
-    if(!alive(e.active)){
-      if(!app.checkMission(e))e.finishAction(true);
-    }else if(app.checkpoint&&!b.honroStory){
-      app.captureTurnView?.();
-      app.recordCheckpoint({...b,turnSchema:1});
+    this.fallen=null;
+  }
+  rememberGround(){
+    // Sample the landing area, not the lip just crossed or a moving body.
+    for(const u of this.walkers){
+      if(!alive(u)||!quiet(u)||u.hpx.quiet<.25||u.hpx.ground.normal.z<.88)continue;
+      if(distance(foot(u),this.safe.get(u))>=.85)this.safeGround(u);
     }
+  }
+  safeGround(u){
+    const p=foot(u);
+    if([[.52,0],[0,.52],[-.52,0],[0,-.52]].every(([dx,dy])=>{
+      const q=this.e.combat3d.support(p.x+dx,p.y+dy,p.z+.26);
+      return dry(q)&&Math.abs(q.z-p.z)<.25;
+    }))this.safe.set(u,pathOf(u));
   }
   note(text,seconds=3,help=false){
     this.noticeUntil=this.clock+seconds;
     this.ui.caption(text,help);
   }
-  wheelLines(rows){
-    // Do not cut to the pine, or make Seolo answer an absent companion.
-    const near=new Set();
-    for(const u of this.walkers)if(alive(u)&&distance(foot(u),foot(this.e.active))<9)near.add(u.name);
-    return rows.filter(([who])=>who==='서술'||near.has(who)&&(who!=='설오'||near.has('소단')));
+  audible(u){
+    const e=this.e,a=e.active;
+    return alive(u)&&u.hpx.ground&&a.hpx.ground&&distance(foot(u),foot(a))<7&&Math.abs(foot(u).z-foot(a).z)<2.3&&
+      !e.sweepTerrain(e.awarenessPoint(a),e.awarenessPoint(u),.035,face=>face.kind!=='water');
   }
-  // Take only the two voices heard on the open rock. Fast walkers will
-  // already be across the arch and never have to clear a backlog of shots.
+  speak([who,line],duration){this.note((who==='서술'?'':who+'　')+line,duration);}
   listen(key,rows){
-    if(key==='events.ungaek-on'){
-      this.note(rows[0][0]+'　'+rows[0][1],4.5);
-      this.saveNeeded=true;return true;
-    }
-    if(key==='sluice:or'){
-      this.saveNeeded=true;return true;
-    }
-    if(key==='events.summit'){
-      this.voices={rows:rows.slice(-2),after:this.clock+1.7};
-      this.saveNeeded=true;return true;
-    }
-    if(key==='events.stone'){
-      this.note('♪　톡',1.5);this.saveNeeded=true;return true;
-    }
     this.saveNeeded=true;
-    return false;
+    if(key==='wheel'){
+      const b=this.e.b,knight=[...this.friends.keys()].find(u=>u.cls==='knight');
+      const outside=b.honroJourney.flags.way==='outside',near=this.audible(knight);
+      const lines=outside?G.HonroNarrativeCatalogue.rows('16.events.outside'):rows;
+      this.speak(lines[near?1:0],3.25);
+      this.voices=null;this.request='waiting';this.after=this.clock+3.6;
+    }else if(key==='events.ungaek-on')this.speak(rows[0],4);
+    else if(key==='events.summit')this.voices={rows:rows.slice(-2),after:this.clock+1.15};
+    else if(key==='events.stone'){
+      if(!this.noticeUntil)this.note('톡',1.5);
+    }else return false;
+    return true;
+  }
+  conversation(){
+    // Commit each utterance separately. On reload, restore the current
+    // subtitle, never synthesize a reply from the drain flag alone.
+    if(this.request==='closed'||this.request==='done'||this.clock<this.after)return;
+    if(this.request==='reply'&&this.after){this.request='done';this.saveNeeded=true;return;}
+    if(this.noticeUntil||!alive(this.sodan))return;
+    // No turns, terrain changes or movement while everyone is at rest.
+    // A long wait on either side of a rock needs only one visibility test.
+    const tick=this.e.b.hpxClock.tick;
+    if(this.waitAt===tick)return;
+    if(!this.audible(this.sodan)){this.waitAt=tick;return;}
+    this.waitAt=null;
+    if(this.request==='waiting')this.request='question';
+    else if(this.after)this.request='reply';
+    const question=this.request==='question',duration=question?3.65:2.75;
+    if(this.rest>.4&&quiet(this.sodan)){
+      const a=foot(this.e.active),b=foot(this.sodan);
+      this.e.face(this.sodan,a.x-b.x,a.y-b.y);
+      this.e.face(this.e.active,b.x-a.x,b.y-a.y);
+    }
+    this.speak(G.HonroNarrativeCatalogue.rows('16.events.request')[question?0:1],duration);
+    this.after=this.clock+duration+.18;this.saveNeeded=true;
+  }
+  wheel(drive,dt){
+    const {e,grip,places:{hub}}=this,u=e.active,p=foot(u);
+    if(drive||u.jumping||!u.hpx.ground||this.jumpUntil>=this.clock||!grip.start&&this.clock-grip.at>4){
+      this.grip=null;this.turn=0;this.ui.refresh(this);return false;
+    }
+    // Approach the placed prop on the same soles as free movement. A blocked
+    // approach never completes the quest, and any movement releases the rim.
+    if(!grip.start){
+      if(distance(p,hub)>1.38){
+        e.worldBodies.orderMotion(u,hub.x-p.x,hub.y-p.y,dt,null,1);
+        return true;
+      }
+      e.face(u,hub.x-p.x,hub.y-p.y);
+      grip.start=this.clock;
+    }
+    const t=clamp((this.clock-this.grip.start)/2.2,0,1);
+    const old=this.turn;
+    this.turn=t*t*(3-2*t);
+    if(Math.floor(4*old)!==Math.floor(4*this.turn))G.HonroTopview.journeyCue(this.app,'ratchet');
+    if(t===1){
+      const {marker}=this.grip;this.grip=null;
+      if(!G.HonroInteractions.use(this.app,marker))this.turn=0;
+      this.ui.refresh(this);
+    }
   }
   step(dt){
     const {e,app}=this,u=e.active,c=G.HonroTopview.controls;
     this.clock+=dt;
     if(this.noticeUntil&&this.clock>this.noticeUntil){this.noticeUntil=0;this.ui.caption('');}
     const x=c.x,y=c.y,drive=x||y;
+    const approaching=this.grip&&this.wheel(drive,dt);
     if(drive){
       this.faced=null;
       const sin=Math.sin(this.yaw),cos=Math.cos(this.yaw);
@@ -196,19 +226,28 @@ export class Unsang {
       e.worldBodies.orderMotion(u,cos*x+sin*y,-sin*x+cos*y,dt,null,1);
     }
     if(this.jumpUntil>=this.clock&&e.worldBodies.jump(u))this.jumpUntil=0;
-    this.rest=drive||u.jumping?0:this.rest+dt;
+    this.rest=drive||this.grip||u.jumping?0:this.rest+dt;
     const here=foot(u);
     if(u.hpx.ground&&distance(this.last,here)>.48){
       const dx=here.x-this.last.x,dy=here.y-this.last.y;
       this.last=pathOf(u);
-      for(const f of this.friends.values())if(!f.stay){
-        f.path.push(shoulder(e,this.last,f.i,dx,dy));
+      // On wide ground share the two shoulder probes among three people.
+      const wide=distance(here,this.places.exit)<distance(here,this.places.summit);
+      let left,right;
+      for(const [v,f] of this.friends)if(!f.stay&&alive(v)){
+        // When the player doubles back past a stranded walker, follow the
+        // fresh track instead of trying the same impassable jump forever.
+        if((!f.safe||f.blocked>.65)&&distance(foot(v),here)<1.25&&Math.abs(foot(v).z-here.z)<.4){
+          f.path.length=0;f.blocked=0;f.probe=null;
+        }
+        const crumb=!wide?this.last:f.i===2?(right??=shoulder(e,this.last,2,dx,dy)):(left??=shoulder(e,this.last,1,dx,dy));
+        f.path.push(crumb);
         if(f.path.length>160)f.path.shift();
       }
       this.motion=true;
     }
     if(this.rest>.6&&!this.motion)return;
-    let moving=!!drive||u.jumping;
+    let moving=!!drive||!!approaching||u.jumping;
     for(const [v,f] of this.friends)if(alive(v)&&this.follow(v,f,here,dt))moving=true;
     for(const v of this.walkers){
       if(v.moving>0)v.moving=Math.max(0,v.moving-dt);
@@ -216,16 +255,27 @@ export class Unsang {
     }
     e.counter++;
     e.worldBodies.advance(dt);
+    if(this.fallen)this.recover();
+    // A continuous run need not end before a good broad stretch can be
+    // remembered. Check only the traveller who covered new ground.
+    if(this.clock>=(this.sampleAt??0)){
+      // Spread the four support probes across different ticks per walker.
+      this.sampleAt=this.clock+.21;
+      const v=this.groundOrder[this.sample++%this.groundOrder.length];
+      if(alive(v)&&still(v)&&v.hpx.ground?.normal.z>.94&&
+          distance(foot(v),this.safe.get(v))>2.5&&v.hpx.velocity.z>=-.1)this.safeGround(v);
+    }
     this.motion=moving;
     if(!moving)for(const v of this.walkers)if(alive(v)&&(!quiet(v)||v.moving>0||v.hpx.quiet<.25))this.motion=true;
   }
   follow(u,f,here,dt){
-    const {e}=this,p=foot(u),spot=places[u.cls],d=distance(p,here);
+    const {e}=this,p=foot(u),spot=this.places.spots[u.cls],d=distance(p,here);
     if(!u.hpx.ground)return false;
+    if(this.clock<f.start)return true;
     // On the way back each joins as the player passes their lookout.
     // Nobody has to be fetched and nobody changes place with the camera.
     if(f.stay&&e.b.honroJourney.flags.drained&&d<6&&
-       (u.cls==='occultist'?here.y>29:here.x>spot.x+2.5)){
+       (distance(here,this.places.exit)+1.6<distance(spot,this.places.exit))){
       f.home=true;f.stay=false;f.path=[pathOf(e.active)];f.blocked=0;this.saveNeeded=true;
     }
     if(!f.home&&!f.stay&&spot&&distance(p,spot)<(u.cls==='occultist'?2.4:2.9)&&Math.abs(p.z-here.z)<2.2){
@@ -243,7 +293,7 @@ export class Unsang {
     }
     const path=f.path;
     while(path.length&&distance(path[0],p)<.48)path.shift();
-    const gap=(here.x<30?1.5:here.x<66?4.95:2.05)+1.55*(f.i-1);
+    const gap=(distance(here,this.places.spots.mage)<11||distance(here,this.places.wheel)<10?1.5:distance(here,this.places.summit)<17?4.95:2.05)+1.55*(f.i-1);
     if(!f.stay&&(!path.length||d<gap&&path.length<gap*3)){
       if(d<4)e.face(u,here.x-p.x,here.y-p.y);
       return false;
@@ -267,7 +317,7 @@ export class Unsang {
   }
   neighbour(u){
     for(const [v,f] of this.friends)if(f.stay&&f.settled&&v.cls!=='knight'&&alive(v)&&
-        distance(foot(v),foot(u))>.82&&distance(foot(v),foot(u))<2.45&&Math.abs(foot(v).z-foot(u).z)<.3)return v;
+        distance(foot(v),foot(u))>.82&&distance(foot(v),foot(u))<(v===this.sodan?3.15:2.45)&&Math.abs(foot(v).z-foot(u).z)<.3)return v;
   }
   seated(u){
     if(!u.hpx?.ground||u.moving>0||u.dead||u.jumping)return 0;
@@ -279,36 +329,35 @@ export class Unsang {
   }
   events(dt){
     const {app,e}=this,b=e.b,u=e.active;
-    if(!alive(u)){this.leave();return;}
-    if(this.clock<this.nextCheck)return;
+    if(b.phase!=='flow'||this.clock<this.nextCheck)return;
+    if(!alive(u)){if(app.checkMission(e,true))this.ui.close(this);return;}
     this.nextCheck=this.clock+.1;
-    const p=foot(u);
-    if(p.y<this.gate.y-1.4)this.departed=true;
-    if(p.y>=this.gate.y+(this.departed?-.45:.45)&&p.x>80&&p.x<92&&u.hpx.ground&&still(u)){
-      this.leave();return;
-    }
-    const moving=this.rest<.65;
-    if(moving||this.saveNeeded||this.motion){
-      G.HonroAct2.tick(app,dt);
+    const p=foot(u),moving=this.rest<.65;
+    if(moving||this.saveNeeded||this.motion||this.wasMoving){
+      if(u.hpx.ground&&still(u))G.HonroAct2.tick(app,dt);
       if(!app.dialogue&&this.rest>=.34&&u.hpx.ground&&G.HonroObservation.resolve(app,u))this.saveNeeded=true;
       if(!app.dialogue)G.HonroStory.drain(app);
       if(app.dialogue){this.voices=null;return;}
+      if(b.honroState.act2.done.out&&app.checkMission(e,true)){this.ui.close(this);return;}
+      this.ui.refresh(this);
     }
+    if(!moving&&!this.motion&&this.wasMoving)this.rememberGround();
+    this.wasMoving=moving||this.motion;
     const voice=this.voices;
     if(voice&&this.clock>=voice.after){
-      const [who,line]=voice.rows[0],speaker=[...this.walkers].find(v=>alive(v)&&v.name===who);
-      if(p.x<48||p.x>63||this.clock>voice.after+4)this.voices=null;
-      else if(speaker&&distance(p,foot(speaker))<8){
-        this.note(who+'　'+line,3);voice.after=this.clock+3.35;
+      const row=voice.rows[0],speaker=[...this.walkers].find(v=>v.name===row[0]);
+      if(distance(p,this.places.summit)>9||this.clock>voice.after+4)this.voices=null;
+      else if(!this.noticeUntil&&this.audible(speaker)){
+        this.speak(row,3);voice.after=this.clock+3.35;
         if(voice.rows.shift()&&voice.rows.length===0)this.voices=null;
       }
     }
-    if(moving||this.saveNeeded)this.ui.refresh(this);
-    if(this.rest>1.4&&!this.faced&&!moving&&this.motion===false){
+    this.conversation();
+    if(this.rest>1.4&&!this.faced&&!moving&&!this.motion&&this.request!=='question'&&this.request!=='reply'){
       const v=this.neighbour(u);
       if(v){
         this.faced=v;
-        const place=places[v.cls];
+        const place=this.places.spots[v.cls];
         e.face(u,place.lookX-p.x,place.lookY-p.y);
       }
     }
@@ -327,12 +376,13 @@ function controls(app,signal){
     <button class="recall" aria-label="목표 확인">${G.HonroFA.icon('compass','',19)}</button></nav>
     <output hidden aria-live="polite"></output><button class="leap">도약</button><button class="turn" hidden></button>`;
   const text=el.querySelector('output'),turn=el.querySelector('.turn');
-  const touch=()=>!app.ui1?.desktop;
+  const touch=touchControls;
   let drag;
   function recall(){
-    const f=e.flow;if(!f)return;
+    const f=e.flow;if(!f||f.noticeUntil&&['question','reply'].includes(f.request))return;
     const key=e.b.honroState.act2.done.wheel?'out':'wheel';
-    f.note(e.b.honroAct2Steps.find(s=>s.id===key).hint,4);
+    const step=e.b.honroAct2Steps.find(s=>s.id===key);
+    f.note(step.hint||step.title,4);
   }
   function use(){
     const u=e.active,f=e.flow;
@@ -340,11 +390,9 @@ function controls(app,signal){
     const m=e.b.honroMarkers.find(m=>m.id==='wheel');
     if(!m||!G.HonroInteractions.eligibility(app,m).ok)return;
     app.cancelInput();
-    if(G.HonroInteractions.use(app,m)){
-      f.saveNeeded=true;f.voices=null;turn.hidden=true;
-      G.HonroAct2.tick(app,0);
-      G.HonroStory.drain(app);
-    }
+    if(f.grip)return;
+    f.grip={at:f.clock,marker:m};f.voices=null;turn.hidden=true;
+    f.rest=0;f.motion=true;
   }
   el.querySelector('.recall').onclick=recall;
   el.querySelector('.leap').onpointerdown=ev=>{ev.preventDefault();if(app.canInput())e.flow?.jump();};
@@ -369,6 +417,7 @@ function controls(app,signal){
       }else if(type!=='pointerdown')drag=null;
     },opts);
   }
+  signal.addEventListener('abort',()=>{el.remove();battle.removeAttribute('data-flow');},{once:true});
   const ui={
     open(){
       battle.append(el);battle.setAttribute('data-flow','');
@@ -400,7 +449,7 @@ function controls(app,signal){
     },
     refresh(){
       const m=e.b.honroMarkers.find(m=>m.id==='wheel');
-      const show=!!m&&!m.collected&&!!e.active.hpx.ground&&G.HonroInteractions.eligibility(app,m).ok;
+      const show=!e.flow.grip&&!!m&&!m.collected&&!!e.active.hpx.ground&&G.HonroInteractions.eligibility(app,m).ok;
       if(turn.hidden===show)turn.hidden=!show;
       if(show){
         const label=m.verb+(touch()?'':'　E');

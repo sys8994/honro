@@ -173,3 +173,40 @@ test('a chapter file brings the words of its own rest',()=>{
   assert.deepEqual(plain(J.camp(11)).map(row=>row[0]),['소단','설오']);
   assert.equal(J.camp(10),null);
 });
+
+test('FLOW · 구 수문, 사찰, 작업장 저장은 이전 좌표를 버리고 알맞은 장만 다시 연다',()=>{
+  const {start,S,g,R}=build(20);
+  for(const [id,next] of [[15,15],[16,17],[17,17]]){
+    const p=start(),rev=g.HonroTopview.campaignRevisions[id];
+    delete p.honroPassageVersion;
+    g.HonroAct2.recruit(p);
+    for(let i=11;i<id;i++)p.cleared[i]={visits:1,rounds:4};
+    p.honroJourney={version:1,stageId:id,restStageId:id,talked:{}};
+    p.lastStage=id;
+    p.honroBattle={mode:'campaign',honroStage:id,honroTopview:1,tvCteCampaign:'cte-act2',tvCteMapId:rev.mapId,
+      tvElevationRevision:'old',tvCteBindingRevision:'old',phase:id===15?'flow':'aim'};
+    const q=S.decode(S.encode(p));
+    assert.equal(q.honroBattle,null);
+    assert.equal(S.takeDroppedBattle(q),next);
+    assert.equal(R.titleRestStage(app(q)),next);
+    assert.equal(q.lastStage,next);
+    assert.deepEqual(plain(q.heroes),plain(p.heroes));
+    assert.deepEqual(plain(q.equipment),plain(p.equipment));
+    assert.equal(!!q.cleared[16],id>15);
+    if(id===16){
+      p.cleared[16]=p.cleared[17]={visits:1,rounds:4};
+      const replay=S.decode(S.encode(p));
+      assert.equal(S.takeDroppedBattle(replay),17);
+      assert.equal(replay.lastStage,17);
+      assert.deepEqual(plain(replay.cleared),plain(p.cleared));
+    }
+    assert.deepEqual(plain(S.decode(S.encode(q))),plain(q));
+  }
+  const p=start();
+  delete p.honroPassageVersion;
+  for(let i=11;i<=17;i++)p.cleared[i]={visits:1,rounds:4};
+  p.honroJourney={version:1,stageId:18,restStageId:18,talked:{}};
+  const q=S.decode(S.encode(p));
+  assert.deepEqual(plain(q.cleared),plain(p.cleared));
+  assert.equal(R.titleRestStage(app(q)),18);
+});

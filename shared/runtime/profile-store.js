@@ -4,7 +4,7 @@ const PREVIOUS=G.HonroTopview?.previousProfileKey ?? (G.HonroTopview ? null : 'h
 const controlRanges={aimTurnScale:[.25,2.5],chargeRateScale:[.4,1.6],desktopHud:[.8,1.25],touchHud:[.8,1.25]};
 const controlScale=(key,value)=>Number.isFinite(value)?Math.max(controlRanges[key][0],Math.min(controlRanges[key][1],value)):1;
     function fresh() { const p = C.defaults(); for (const c of ROSTER)
-        C.sanitizeLoadout(p, c); p.saved = null; p.cleared = {}; p.party = ['archer']; p.recruited = ['archer']; p.lastStage = 1; p.mapNode = 1; p.schema = 6; p.game = 'honro'; p.seen = {}; p.record = []; p.honroFlags = {}; p.settings = { ...p.settings, orientation: 'auto', music: true, musicVolume: .65, speed: 1.5, playerSpeed: 1.5, sound: true, volume: .55, minimapVisible: true, debugTerrainOutline: false, haptics: true, aimTurnScale:1, chargeRateScale:1, desktopHud:1, touchHud:1 }; return G.HonroEquipment.fresh(p); }
+        C.sanitizeLoadout(p, c); p.honroPassageVersion=1; p.saved = null; p.cleared = {}; p.party = ['archer']; p.recruited = ['archer']; p.lastStage = 1; p.mapNode = 1; p.schema = 6; p.game = 'honro'; p.seen = {}; p.record = []; p.honroFlags = {}; p.settings = { ...p.settings, orientation: 'auto', music: true, musicVolume: .65, speed: 1.5, playerSpeed: 1.5, sound: true, volume: .55, minimapVisible: true, debugTerrainOutline: false, haptics: true, aimTurnScale:1, chargeRateScale:1, desktopHud:1, touchHud:1 }; return G.HonroEquipment.fresh(p); }
 const object=value=>!!value&&typeof value==='object'&&!Array.isArray(value);
 const vector=v=>v&&[v.x,v.y,v.z].every(Number.isFinite);
 const counter=n=>Number.isSafeInteger(n)&&n>=0;
@@ -16,25 +16,24 @@ const roster=heroes=>object(heroes)&&ROSTER.every(cls=>{
  return object(h)&&Number.isFinite(h.xp)&&h.xp>=0&&object(h.ranks)&&
   Object.entries(h.ranks).every(([id,rank])=>C.SKILLS[id]&&Number.isInteger(rank)&&rank>=0);
 });
-// A suspended, fully valid tactical turn can carry a walk on its far side.
-// Never deserialize a second roster, stats, a deployment site or a new round.
+// The CTE units are the only positions and stats. A saved walk adds camera,
+// conversation and the remaining footprints of the companions.
 function validWalk(b,f){
- if(!object(f)||f.version!==1||b.honroStage!==15||!b.tvCteCampaign||!object(b.honroJourney?.flags)||!object(b.honroJourney.fired)||
+ if(!object(f)||f.version!==2||!b.tvCteCampaign||!object(b.honroJourney?.flags)||!object(b.honroJourney.fired)||
     ![f.yaw,f.pitch,f.zoom].every(Number.isFinite)||f.pitch<-.64||f.pitch>1.07||f.zoom<.65||f.zoom>1.66||
-    typeof f.departed!=='boolean'||!Array.isArray(f.party)||!f.party.length||f.party.length>4)return false;
- const inside=p=>vector(p)&&p.x>=0&&p.x<=112&&p.y>=0&&p.y<=80&&p.z>=-50&&p.z<=100;
- const seen=new Set(),lead=b.units.find(u=>u.side===0&&u.cls==='archer'&&!u.dead&&!u.summoned&&!u.enthrall&&!u.carriedBy&&!u.eaterCapturedBy);
- if(f.party[0]?.id!==(lead?.id??b.active))return false;
- if(!!b.honroJourney.flags.drained!==!!b.honroState.act2?.done?.wheel)return false;
+    !['closed','waiting','question','reply','done'].includes(f.request)||!Array.isArray(f.party)||!f.party.length||f.party.length>4)return false;
+ const opened=!!b.honroState.act2?.done?.wheel;
+ if(!!b.honroJourney.flags.drained!==opened||(f.request!=='closed')!==opened)return false;
+ const inside=p=>vector(p)&&p.x>=0&&p.x<=112&&p.y>=0&&p.y<=96&&p.z>=-50&&p.z<=100;
+ const seen=new Set();
  for(const v of f.party){
   const u=object(v)&&b.units.find(u=>u.id===v.id);
   if(!u||u.dead||!(u.hp>0)||u.side!==0||u.summoned||u.enthrall||u.carriedBy||u.eaterCapturedBy||!ROSTER.includes(u.cls)||seen.has(v.id)||
-    !inside(v.p)||![v.dx,v.dy].every(Number.isFinite)||typeof v.stay!=='boolean'||typeof v.home!=='boolean'||
+    !inside(u.hpx?.position)||!inside(v.safe)||typeof v.stay!=='boolean'||typeof v.home!=='boolean'||
     !Array.isArray(v.path)||v.path.length>160||!v.path.every(inside))return false;
   seen.add(v.id);
  }
- const at=b.units.find(u=>u.id===b.active)?.hpx?.position;
- return seen.has(b.active)&&vector(at)&&at.x>81&&at.x<91&&at.y>=54&&at.y<=66&&at.z>7&&at.z<13;
+ return seen.has(b.active)&&b.units.some(u=>u.id===b.active&&u.cls==='archer');
 }
 function validTurn(b){
  const rev=G.HonroTopview?.campaignRevisions?.[b?.honroStage];
@@ -75,7 +74,7 @@ function validTurn(b){
  if(b.stage!==b.honroStage||b.honroMapRevision!==20||b.honroMapOrigin!=='campaign'||
    b.turnSchema!==1||b.version!==2||b.revision!==C.BATTLE_REVISION||b.spBalanceRevision!==C.SP_BALANCE_REVISION||
    b.skillRevision!==1||b.martialRevision!==1||typeof b.session!=='string'||!b.session||
-   b.side!==0||b.phase!=='aim'||!Number.isInteger(b.round)||b.round<1||!Number.isFinite(b.rng)||
+   b.side!==0||b.phase!==(b.honroStage===16?'flow':'aim')||!Number.isInteger(b.round)||b.round<1||!Number.isFinite(b.rng)||
    b.honroStory||b.enemyTurn||b.allyTurn||b.summonTurn||b.volley||
    !Array.isArray(b.queue)||!Array.isArray(b.zones)||!Array.isArray(b.terrain)||
    !Array.isArray(b.projectiles)||b.projectiles.length||!Array.isArray(b.teamEnds)||b.teamEnds.length<2||
@@ -89,7 +88,7 @@ function validTurn(b){
     u.loadout.some(id=>id&&!C.SKILLS[id]))return false;
   unitsSeen.add(u.id);
  }
- return b.honroFlow===undefined||validWalk(b,b.honroFlow);
+ return b.honroStage===16?validWalk(b,b.honroFlow):b.honroFlow===undefined;
 }
 // A chapter whose terrain, placement or encounters were rebuilt cannot hold the
 // turn saved on its previous map, but the journey around that turn is intact.
@@ -117,7 +116,7 @@ function decode(text,{debug=false}={}){
  const p=JSON.parse(text),sum=p.checksum;
  delete p.checksum;
  const intact=sum===checksum(JSON.stringify(p));
- const replaced=object(p)&&replacedMap(p)?p.honroBattle.honroStage:null;
+ let replaced=object(p)&&replacedMap(p)?p.honroBattle.honroStage:null;
  if(replaced!==null)p.honroBattle=null;
  if(!object(p)||p.game!=='honro'||p.schema!==6||p.version!==2||p.revision!==13||
    !intact||p.saved!==null||!stage(p.lastStage)||
@@ -134,6 +133,22 @@ function decode(text,{debug=false}={}){
    throw Error('Invalid campaign profile');
  G.HonroEquipment.validateProfile(p,{debug});
  for(const key of ['desktopHud','touchHud'])p.settings[key]=controlScale(key,p.settings[key]);
+ // Old 15 already included the pavilion. A player at the temple continues
+ // at the temple. The retired workshop also restarts here with the axle.
+ if(!p.honroPassageVersion){
+  p.honroPassageVersion=1;
+  if(!debug&&p.cleared[15]&&!p.cleared[16]){
+   p.cleared[16]={visits:1,rounds:0};
+   p.honroFlags['cleared-16']=true;
+  }
+  // Replays and debug slots may have already finished the workshop.
+  const j=p.honroJourney;
+  if(j&&[16,17].includes(j.restStageId??j.stageId)){
+   j.stageId=j.restStageId=17;delete j.story;
+  }
+  if(p.lastStage===16&&!p.honroBattle)p.lastStage=17;
+  if(replaced===16)replaced=17;
+ }
  if(replaced!==null){
   const journey=p.honroJourney??={version:1,talked:{}};
   journey.restStageId=journey.stageId=replaced;

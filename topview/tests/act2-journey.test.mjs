@@ -77,6 +77,10 @@ for(const [stage,plan] of Object.entries(plans))test(`${stage} · 자료가 스�
   // Flags that come from outside the chapter's own data.
   for(const id of use.asked)assert(use.flags.has(id)||['way','vanished','misted'].includes(id),'아무도 켜지 않는 상태 '+id);
   for(const key of Object.keys(told.beats??{}))assert(steps.has(key.split(':')[0]),'갈 곳 없는 대사 '+key);
+  if(+stage===16){
+    const source=await readFile(new URL('topview/src/genesis/unsang.mjs',root),'utf8');
+    for(const [,key] of source.matchAll(/rows\('16\.events\.(\w+)'\)/g))use.says.add(key);
+  }
   for(const key of Object.keys(told.events??{}))assert(use.says.has(key)||key.startsWith('trace-')||key.endsWith('-again')||['misted'].includes(key),'부르지 않는 대사 '+key);
   for(const s of plan.steps)if(s.effort)assert(told.events[s.id+'-again'],s.id+' · 다시 할 때의 말');
 

@@ -4,439 +4,116 @@
  "mapId": "act2-06-g2",
  "anchors": {
   "start": {
-   "xy": [55.6, 85],
+   "xy": [86, 66],
    "surfaceId": "ground",
-   "heightRange": [3.62, 4.42]
+   "heightRange": [8.1, 8.9]
   },
-  "npc-jeja": {
-   "xy": [58.8, 28.8],
+  "passage": {
+   "xy": [84.8, 56],
    "surfaceId": "ground",
-   "heightRange": [6.32, 7.12]
+   "heightRange": [10.19, 10.99]
   },
-  "npc-nosung": {
-   "xy": [60.4, 29.2],
+  "exit": {
+   "xy": [86, 70],
    "surfaceId": "ground",
-   "heightRange": [6.32, 7.12]
+   "heightRange": [7.7, 8.5]
   },
-  "hall-porch": {
-   "xy": [87.8, 46.6],
+  "walk-sodan": {
+   "xy": [85.6, 68],
    "surfaceId": "ground",
-   "heightRange": [3.17, 3.97]
+   "heightRange": [8.1, 8.9]
   },
-  "record": {
-   "xy": [88.5, 49.4],
+  "walk-damheo": {
+   "xy": [86.4, 70],
    "surfaceId": "ground",
-   "heightRange": [3.18, 3.98]
+   "heightRange": [7.7, 8.5]
   },
-  "out": {
-   "xy": [98, 36],
+  "walk-hwigyeom": {
+   "xy": [86.2, 72],
    "surfaceId": "ground",
-   "heightRange": [-0.39, 0.41]
+   "heightRange": [6.76, 7.56]
   },
-  "exit": "out",
-  "eye-west": {
-   "xy": [37.6, 36.6],
+  "cloudsea": {
+   "xy": [43.4, 37],
    "surfaceId": "ground",
-   "heightRange": [-0.36, 0.44]
+   "heightRange": [12.11, 12.91]
   },
-  "eye-east": {
-   "xy": [62.8, 36.4],
+  "summit": {
+   "xy": [56.6, 37.4],
    "surfaceId": "ground",
-   "heightRange": [0.25, 1.05]
+   "heightRange": [12.11, 12.91]
   },
-  "gaze-west": {
-   "xy": [31, 42],
+  "ungaek": {
+   "xy": [27.8, 38.9],
    "surfaceId": "ground",
-   "heightRange": [-0.41, 0.39]
+   "heightRange": [13, 13.8]
   },
-  "gaze-east": {
-   "xy": [68, 61],
+  "ungaek-seat": {
+   "xy": [23.4, 39.5],
+   "surfaceId": "pavilion/solid/2",
+   "heightRange": [13.9, 14.7]
+  },
+  "wheel": {
+   "xy": [23, 26],
    "surfaceId": "ground",
-   "heightRange": [1.98, 2.78]
+   "heightRange": [16.4, 17.2]
   },
-  "skylight": {
-   "xy": [52, 44],
+  "cave-mouth": {
+   "xy": [71, 41.6],
    "surfaceId": "ground",
-   "heightRange": [-0.5, 0.3]
+   "heightRange": [12.1, 12.9]
   },
-  "knee-top": {
-   "xy": [68, 32],
+  "pot": {
+   "xy": [89, 63.6],
    "surfaceId": "ground",
-   "heightRange": [6.31, 7.11]
+   "heightRange": [8.11, 8.91]
   },
-  "trace-hand": {
-   "xy": [50, 29.3],
-   "surfaceId": "buddha/solid/7",
-   "heightRange": [7.46, 8.26]
-  },
-  "trace-chain": {
-   "xy": [92.4, 41.6],
+  "trace-pond": {
+   "xy": [42.6, 34.6],
    "surfaceId": "ground",
-   "heightRange": [-0.4, 0.4]
+   "heightRange": [12.11, 12.91]
   },
-  "trace-bowls": {
-   "xy": [89.4, 47.8],
+  "beyond": {
+   "xy": [35.8, 23.6],
    "surfaceId": "ground",
-   "heightRange": [3.18, 3.98]
+   "heightRange": [15.1, 15.9]
   },
-  "first": {
-   "xy": [15.4, 28],
+  "pine-rest": {
+   "xy": [57.4, 39.1],
    "surfaceId": "ground",
-   "heightRange": [-1, -0.2]
+   "heightRange": [12.1, 12.9]
   },
-  "trace-bow": {
-   "xy": [50.2, 70],
+  "board-rest": {
+   "xy": [27.2, 40.1],
    "surfaceId": "ground",
-   "heightRange": [4.58, 5.38]
+   "heightRange": [13, 13.8]
   },
-  "trace-niche": {
-   "xy": [16.2, 64.6],
+  "wheel-rest": {
+   "xy": [23.8, 26.5],
    "surfaceId": "ground",
-   "heightRange": [5.2, 6]
-  },
-  "trace-first-one": {
-   "xy": [28, 62.2],
-   "surfaceId": "ground",
-   "heightRange": [-6.9, -6.1]
-  },
-  "trace-crown": {
-   "xy": [26.8, 53],
-   "surfaceId": "ground",
-   "heightRange": [-0.5, 0.3]
-  },
-  "trace-cell": {
-   "xy": [94.6, 71.6],
-   "surfaceId": "ground",
-   "heightRange": [1.55, 2.35]
-  },
-  "trace-seat": {
-   "xy": [101.6, 52.8],
-   "surfaceId": "ground",
-   "heightRange": [10.92, 11.72]
-  },
-  "trace-shoulder": {
-   "xy": [39.6, 25.4],
-   "surfaceId": "shawl",
-   "heightRange": [21.72, 22.52]
+   "heightRange": [16.39, 17.19]
   }
  },
  "placements": {
-  "p-archer": "start"
+  "p-archer": "start",
+  "p-occultist": "walk-sodan",
+  "p-mage": "walk-damheo",
+  "p-knight": "walk-hwigyeom"
  },
  "actorSites": {
-  "npc-jeja": {
+  "npc-ungaek": {
    "kind": "npc",
-   "role": "jeja",
-   "look": [60.4, 29.2],
-   "site": "npc-jeja"
-  },
-  "npc-nosung": {
-   "kind": "npc",
-   "role": "nosung",
-   "look": [58.8, 28.8],
-   "site": "npc-nosung"
-  },
-  "jeja-spirit": {
-   "kind": "mourner",
-   "level": 12,
-   "role": "B1",
-   "look": [60, 50],
-   "site": {
-    "xy": [56, 38.6],
-    "surfaceId": "ground",
-    "heightRange": [-0.44, 0.36]
-   }
-  },
-  "lantern-west": {
-   "kind": "stoneLantern",
-   "level": 12,
-   "role": "C1",
-   "look": [41, 60],
-   "site": {
-    "xy": [41, 42],
-    "surfaceId": "ground",
-    "heightRange": [-0.56, 0.24]
-   }
-  },
-  "lantern-east": {
-   "kind": "stoneLantern",
-   "level": 12,
-   "role": "C1",
-   "look": [70, 60],
-   "site": {
-    "xy": [74.6, 42.6],
-    "surfaceId": "ground",
-    "heightRange": [-0.29, 0.51]
-   }
-  },
-  "ledge-warden": {
-   "kind": "warden",
-   "level": 12,
-   "role": "A1",
-   "look": [24, 78],
-   "site": {
-    "xy": [18.4, 64.6],
-    "surfaceId": "ground",
-    "heightRange": [5.21, 6.01]
-   }
-  },
-  "court-shade": {
-   "kind": "shade",
-   "level": 12,
-   "role": "A1",
-   "look": [20, 48],
-   "site": {
-    "xy": [31.6, 39],
-    "surfaceId": "ground",
-    "heightRange": [-0.39, 0.41]
-   }
-  },
-  "deep-bat": {
-   "kind": "bat",
-   "level": 12,
-   "role": "B2",
-   "look": [56, 80],
-   "site": {
-    "xy": [68, 59.4],
-    "surfaceId": "ground",
-    "heightRange": [1.99, 2.79]
-   }
-  },
-  "stair-bat": {
-   "kind": "bat",
-   "level": 12,
-   "role": "B2",
-   "look": [60, 80],
-   "site": {
-    "xy": [80, 46],
-    "surfaceId": "ground",
-    "heightRange": [-0.4, 0.4]
-   }
-  },
-  "stair-warden": {
-   "kind": "warden",
-   "level": 12,
-   "role": "A1",
-   "look": [46, 83],
-   "site": {
-    "xy": [34.6, 81.6],
-    "surfaceId": "ground",
-    "heightRange": [4.23, 5.03]
-   }
-  },
-  "way-ghost": {
-   "kind": "ghost",
-   "level": 12,
-   "role": "A1",
-   "look": [34, 82],
-   "site": {
-    "xy": [22.4, 75.4],
-    "surfaceId": "ground",
-    "heightRange": [5.33, 6.13]
-   }
-  },
-  "court-shade-b": {
-   "kind": "shade",
-   "level": 12,
-   "role": "A2",
-   "look": [18, 52],
-   "site": {
-    "xy": [27.6, 43.4],
-    "surfaceId": "ground",
-    "heightRange": [-0.39, 0.41]
-   }
-  },
-  "deep-bat-b": {
-   "kind": "bat",
-   "level": 12,
-   "role": "B2",
-   "look": [66, 76],
-   "site": {
-    "xy": [69.2, 63.6],
-    "surfaceId": "ground",
-    "heightRange": [2, 2.8]
-   }
-  },
-  "deep-bat-c": {
-   "kind": "bat",
-   "level": 12,
-   "role": "B2",
-   "look": [68, 76],
-   "site": {
-    "xy": [69.6, 59.2],
-    "surfaceId": "ground",
-    "heightRange": [2, 2.8]
-   }
-  },
-  "bridge-hound": {
-   "kind": "hound",
-   "level": 12,
-   "role": "A3",
-   "look": [56, 84],
-   "site": {
-    "xy": [63.6, 83],
-    "surfaceId": "ground",
-    "heightRange": [3.52, 4.32]
-   }
-  },
-  "court-warden": {
-   "kind": "warden",
-   "level": 12,
-   "role": "C1",
-   "look": [70, 56],
-   "site": {
-    "xy": [69.6, 41.4],
-    "surfaceId": "ground",
-    "heightRange": [-0.39, 0.41]
-   }
-  },
-  "court-mourner": {
-   "kind": "mourner",
-   "level": 12,
-   "role": "B1",
-   "look": [50, 52],
-   "site": {
-    "xy": [47.6, 38.4],
-    "surfaceId": "ground",
-    "heightRange": [-0.4, 0.4]
-   }
-  },
-  "knee-ghost": {
-   "kind": "ghost",
-   "level": 12,
-   "role": "B1",
-   "look": [86, 34],
-   "site": {
-    "xy": [72.6, 31.4],
-    "surfaceId": "ground",
-    "heightRange": [6.31, 7.11]
-   }
+   "role": "ungaek",
+   "look": [29.4, 39],
+   "site": "ungaek-seat"
   }
  },
- "spawnSites": {
-  "from-abyss/3": {
-   "kind": "geuseundae",
-   "level": 12,
-   "role": "S1",
-   "site": {
-    "xy": [84.4, 43],
-    "surfaceId": "ground",
-    "heightRange": [-0.35, 0.45]
-   }
-  },
-  "from-abyss/4": {
-   "kind": "mourner",
-   "level": 12,
-   "role": "S1",
-   "site": {
-    "xy": [62, 45],
-    "surfaceId": "ground",
-    "heightRange": [-0.4, 0.4]
-   }
-  },
-  "from-abyss/5": {
-   "kind": "geuseundae",
-   "level": 12,
-   "role": "S1",
-   "site": {
-    "xy": [27.4, 41],
-    "surfaceId": "ground",
-    "heightRange": [-0.4, 0.4]
-   }
-  },
-  "from-abyss/0": {
-   "kind": "geuseundae",
-   "level": 12,
-   "role": "S1",
-   "site": {
-    "xy": [52, 45],
-    "surfaceId": "ground",
-    "heightRange": [-0.49, 0.31]
-   }
-  },
-  "from-abyss/1": {
-   "kind": "ghost",
-   "level": 12,
-   "role": "S1",
-   "site": {
-    "xy": [79, 45.6],
-    "surfaceId": "ground",
-    "heightRange": [-0.4, 0.4]
-   }
-  },
-  "from-abyss/2": {
-   "kind": "ghost",
-   "level": 12,
-   "role": "S1",
-   "site": {
-    "xy": [37, 45],
-    "surfaceId": "ground",
-    "heightRange": [-0.41, 0.39]
-   }
-  }
- },
+ "spawnSites": {},
  "waveSites": {},
  "triggerRadii": {},
  "rest": {
   "locationId": "rest-act2-06",
-  "center": [60, 107],
-  "z": 9
- },
- "behaviors": {
-  "deep-bat": {
-   "mission": "wait",
-   "trigger": "approach",
-   "radius": 14,
-   "after": "hunt",
-   "alarm": "deep"
-  },
-  "deep-bat-b": {
-   "mission": "wait",
-   "trigger": "approach",
-   "radius": 14,
-   "after": "hunt",
-   "alarm": "deep"
-  },
-  "deep-bat-c": {
-   "mission": "wait",
-   "trigger": "approach",
-   "radius": 14,
-   "after": "hunt",
-   "alarm": "deep"
-  },
-  "lantern-west": {
-   "mission": "defend",
-   "anchor": "eye-west",
-   "radius": 7
-  },
-  "lantern-east": {
-   "mission": "defend",
-   "anchor": "eye-east",
-   "radius": 12
-  },
-  "court-warden": {
-   "mission": "defend",
-   "anchor": "eye-east",
-   "radius": 9
-  },
-  "court-shade": {
-   "mission": "wait",
-   "trigger": "approach",
-   "radius": 15,
-   "after": "hunt",
-   "alarm": "west"
-  },
-  "court-shade-b": {
-   "mission": "wait",
-   "trigger": "approach",
-   "radius": 15,
-   "after": "hunt",
-   "alarm": "west"
-  },
-  "knee-ghost": {
-   "mission": "defend",
-   "anchor": "trace-hand",
-   "radius": 9
-  }
+  "center": [86, 86],
+  "z": 6
  }
 }

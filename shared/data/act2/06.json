@@ -1,122 +1,79 @@
 {
   "stage": 16,
-  "name": "벼랑의 부처",
+  "name": "운상정",
   "steps": [
-    {"id":"jeja","kind":"rescue","label":"붙들린 제자","title":"무릎 위의 두 스님","target":"npc-jeja","spirit":"jeja-spirit",
-     "verb":{"occultist":"혼 떼어내기","any":"노승과 함께 붙들기"},
-     "effects":[{"stance":{"units":["npc-jeja","npc-nosung"]}},{"walk":{"units":["npc-jeja","npc-nosung"],"to":"hall-porch","speed":0.95}}]},
-    {"id":"testimony","kind":"escort","label":"법당 툇마루","title":"법당 툇마루","units":["npc-jeja","npc-nosung"],"at":"hall-porch","radius":4.5},
-    {"id":"record","kind":"interact","label":"옛 장부","title":"종을 들인 기록","verb":"장부 펴기","free":true},
-    {"id":"out","kind":"reach","label":"작업장 문","title":"법당 뒤 작업장","radius":3.4}
+    {
+      "id": "wheel",
+      "kind": "interact",
+      "label": "벼랑의 손잡이",
+      "title": "바깥 손잡이 돌리기",
+      "verb": "손잡이 돌리기",
+      "range": 3.4,
+      "hint": "정자 너머 능선 끝에 있습니다.",
+      "effects": [{"set":"drained"},{"sound":"drain"}]
+    },
+    {
+      "id": "out",
+      "kind": "reach",
+      "at": "exit",
+      "label": "굴 안쪽",
+      "title": "굴로 돌아가기",
+      "radius": 2.4,
+      "requiresDone": ["wheel"]
+    }
   ],
-  "uses": [
-    {"id":"eye-west","label":"왼눈의 등","verb":"불 붙이기","free":true,"when":{"not":{"flag":"eye-west"}},"do":[{"set":"eye-west"}]},
-    {"id":"eye-east","label":"오른눈의 등","verb":"불 붙이기","free":true,"when":{"not":{"flag":"eye-east"}},"do":[{"set":"eye-east"}]}
-  ],
+  "uses": [{"id":"ungaek","label":"바둑 두는 사람","verb":"말 건네기","do":[{"set":"greeted"},{"say":"ungaek"}]}],
+  "units": [{"id":"npc-ungaek","name":"운객","hp":999,"h":94,"r":20,"traits":{"tvStance":"Sit"}}],
   "traces": {},
-  "units": [
-    {"id":"npc-jeja","name":"제자","hp":220,"h":92,"r":19,"protect":true,"traits":{"tvStance":"Kneel"}},
-    {"id":"npc-nosung","name":"노승","hp":200,"h":90,"r":19,"protect":true,"traits":{"tvStance":"Kneel"}}
-  ],
   "rules": [
-    {"id":"gaze-first","now":true,"when":{"any":[{"flag":"eye-west"},{"flag":"eye-east"}]},"do":[{"say":"gaze"}]},
-    {"id":"gaze-west","each":true,"when":{"flag":"eye-west"},"do":[{"heal":{"at":"gaze-west","r":4,"hp":0.08,"focus":0.2}},{"reveal":{"at":"gaze-west","r":6,"rounds":1}}]},
-    {"id":"gaze-east","each":true,"when":{"flag":"eye-east"},"do":[{"heal":{"at":"gaze-east","r":4,"hp":0.08,"focus":0.2}},{"reveal":{"at":"gaze-east","r":6,"rounds":1}}]},
-    {"id":"called","when":{"done":"jeja"},"do":[{"spawn":"from-abyss"}]}
+    {"id":"above","now":true,"when":{"near":"summit","r":5},"do":[{"set":"summit"},{"say":"summit"}]},
+    {
+      "id": "ungaek-on",
+      "when": {"all":[{"flag":"greeted"},{"near":"ungaek","r":6},{"not":{"done":"wheel"}}]},
+      "do": [{"say":"ungaek-on"}],
+      "now": true
+    },
+    {
+      "id": "behind",
+      "now": true,
+      "when": {"all":[{"done":"wheel"},{"near":"cave-mouth","r":5}]},
+      "do": [{"sound":"stone"},{"say":"stone"}]
+    }
   ],
-  "lost": "스님을 잃었습니다.",
-  "contract": {},
+  "contract": {"enemies":0},
   "narrative": {
-  "rest":{
-   "place":{"restName":"벼랑길 어귀","restDescription":"굴을 다 나올 때까지 아무도 구름 이야기를 꺼내지 않았다."},
-   "arrival":[["서술","굴을 다 나올 때까지 아무도 구름 이야기를 꺼내지 않았다."],["담허","옷 젖은 사람 있는가."],["설오","다 말랐습니다."],["담허","그래. 나도 말랐네."],["서술","물길을 지나온 지 얼마 되지 않은 옷이었다."]],
-   "camp":[["소단","그 사람요. 바둑 두던."],["휘겸","봤소."],["소단","봤죠? 다행이다."]],
-   "talk":{
-    "archer":[["설오","거기서 한 발 쏴 보고 싶었습니다. 어디로 떨어지는지 보려고요. ……안 쐈습니다."]],
-    "mage":[["담허","내려가기만 했는데 산꼭대기라. 셈이 틀리면 대개 셈한 사람 잘못인데, 이번에는 어디서 틀렸는지를 모르겠네."]],
-    "knight":[["휘겸","절로 가는 길은 벼랑이오. 밀리면 그대로 아래요. 벽 쪽으로 걸으시오."]],
-    "occultist":[["소단","떠다니던 게 전부 절에서 내려온 거였어요. 절인데. 보내 주는 데잖아요, 원래."]]
-   }
-  },
-    "goal": "두 스님을 구하고 종이 들어온 날의 일을 듣는다",
+    "rest": {
+      "place": {"event":"운상정","place":"바람이 드는 틈","region":"산마루","restName":"바람이 드는 틈","restDescription":"수문 너머로 좁은 굴이 이어진다."},
+      "arrival": [],
+      "camp": [],
+      "talk": {}
+    },
+    "goal": "바깥 손잡이를 돌려 물길을 튼다",
     "guide": "",
-    "storySummary": "벼랑의 부처 무릎에서 노승과 제자 명선을 구했다. 종이 내려앉던 날 안에는 스무 명 남짓이 갇혔고, 사흘 동안 살아서 벽을 두드렸다. 종지기는 멀쩡한 인양틀에서 축을 뽑아 감췄다. 열흘 전에 들어왔다는 종의 기록에는 칠십 년 전 날짜가 적혀 있었다.",
-    "narration": ["돌계단이 끝난 곳에는 바닥이 없었다. 맞은편 어둠 속에 얼굴이 하나 떠 있었다."],
-    "failure": [["소단","부처님 무릎이 넓어서 다행이에요. ……떨어질 뻔했어요.",{"portraitExpression":"emotion.concern"}]],
-    "story": [
-      ["설오","……저게 전부 바위입니까."],
-      ["휘겸","무릎 위에 사람이 있소. 둘이오.",{"direction":"look:knight/point"}],
-      ["노승","제 이름을 써 주어도 남의 이름을 대오. 얘야, 여기 봐라. 네 이름이다."],
-      ["소단","스님, 손 놓지 마세요! 거기까지 갈게요!",{"direction":"look:occultist/reach"}]
-    ],
+    "storySummary": "구름 위의 정자 너머에서 수문을 열었다.",
+    "narration": [],
+    "failure": [["담허","물이 이겼네. 물은 기다려 줄 게야. 숨 돌리고 다시 가세.",{"portraitExpression":"emotion.concern"}]],
+    "story": [],
     "events": {
-      "gaze": [
-        ["서술","눈 속의 등에 불이 들어왔다. 부처의 눈길이 발아래 한 곳에 떨어졌다."],
-        ["담허","깎은 사람이 자리를 정해 두었군. 저기 서면 숨이 고르겠네."]
+      "summit": [
+        ["서술","굴 끝에서 마른 바람이 불어왔다. 발아래가 전부 구름이었다."],
+        ["휘겸","……봉우리가 몇이오."],
+        ["설오","세지 마십시오. 그냥 보시지요."],
+        ["소단","우리, 어디까지 올라온 거예요?"],
+        ["담허","올라온 적이 없네. 여태 내려왔지."]
       ],
-      "trace-hand": [
-        ["설오","손바닥이 반들반들합니다. 오래 앉았다 간 사람들이 있었군요."]
+      "ungaek": [
+        ["서술","흰 삿갓을 쓴 사람은 돌아보지 않았다. 바둑돌 하나를 손끝에서 오래 굴렸다."],
+        ["소단","저 사람은…… 붙은 게 하나도 없어요. 아무것도요."],
+        ["서술","판에는 돌이 몇 없었다. 어느 쪽 차례인지는 알 수 없었다."]
       ],
-      "trace-bow": [
-        ["휘겸","돌이 무릎 자리만 파였소. 둘씩, 나란히."]
-      ],
-      "trace-niche": [
-        ["설오","맨 아래 감실 하나가 비었습니다. 바닥만 닳았어요."],
-        ["담허","사람 앉은키로군."]
-      ],
-      "trace-first-one": [
-        ["소단","여기 한 분 더 계셨네요."],
-        ["담허","이쪽이 먼저일세. 물이 차오르니 위에 다시 깎은 게야."]
-      ],
-      "trace-crown": [
-        ["소단","둥근 돌이 아래까지 이어져 있어요."],
-        ["담허","밟지 말게. 누구 정수리일세."]
-      ],
-      "trace-cell": [
-        ["휘겸","솥은 스무 사람 몫인데 방은 둘이오."]
-      ],
-      "trace-seat": [
-        ["담허","여기서는 부처 옆얼굴만 보이네. 그게 편했나 보지."]
-      ],
-      "trace-shoulder": [
-        ["설오","귀 뒤에 정이 하나 남았습니다."],
-        ["휘겸","내려갈 때 두 손이 다 필요했겠소."]
-      ],
-      "trace-chain": [
-        ["휘겸","검은 줄이오. 종을 재울 때 당긴다던."]
-      ],
-      "trace-bowls": [
-        ["소단","물그릇이 스무 개예요. 벽 쪽으로 놓여 있어요. 갖다주려고 했나 봐요."]
-      ]
+      "ungaek-on": [["설오","대답하실 생각은 없는 모양입니다. 저 능선 끝에 손바퀴가 보입니다."]],
+      "stone": [["서술","등 뒤에서 바둑돌 놓는 소리가 한 번 났다."]],
+      "trace-pond": [["설오","바람이 이렇게 부는데 물에 주름이 없습니다."]],
+      "request": [["소단","조금만 더 있다 가면 안 돼요?"],["설오","……조금만요."]],
+      "outside": [["설오","이쪽에서 여는 거였군요."],["휘겸","안쪽 손잡이는 볼 것도 없겠소. 이쪽에서 열렸으니."]]
     },
-    "beats": {
-      "jeja": [
-        ["제자","스님…… 손목이 아픕니다."],
-        ["노승","네 이름부터 말해 보아라."],
-        ["제자","명선입니다."],
-        ["서술","노승은 제자의 손바닥에서 먹을 닦아 주었다. 소매가 까매지도록."]
-      ],
-      "testimony": [
-        ["제자","종이 내려앉던 날, 안에 사람들이 있었습니다. 스무 명쯤."],
-        ["제자","사흘을 두드렸습니다. 물 한 모금만 달라고."],
-        ["설오","사흘이면 들어 올릴 수 있었겠군요."],
-        ["제자","인양틀은 멀쩡했습니다. 종지기가 축을 뽑아 감췄을 뿐입니다."],
-        ["제자","……저는 들었습니다. 듣고만 있었습니다."],
-        ["휘겸","축은 어디 있소."],
-        ["노승","법당 뒤가 작업장이오. 거기 깊은 데 던졌을 거요."]
-      ],
-      "record": [
-        ["기록","대종을 산으로 옮긴다. 치지 말 것. 옮긴 뒤에 길을 지운다."],
-        ["설오","연호가…… 칠십 년 전입니다."],
-        ["휘겸","열흘 전에 들어왔다 하지 않았소."],
-        ["노승","열흘이오. 짐꾼들 물을 이 아이가 떠다 주었소."],
-        ["서술","아무도 대답하지 못했다."],
-        ["서술","담허는 장부 끝의 문양을 오래 보았다. 아무 말도 하지 않았다.",{"direction":"look:mage/lower-bow"}]
-      ]
-    },
-    "outro": [
-      ["설오","선생님."],
-      ["담허","가세. 축부터 찾아야지."]
-    ]
+    "beats": {"wheel":[["서술","녹슨 손잡이는 천천히, 끝까지 돌았다. 산 안쪽 깊은 데서 물 빠지는 소리가 났다."],["휘겸","열렸소."]]},
+    "outro": []
   }
 }

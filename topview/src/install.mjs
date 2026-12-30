@@ -822,7 +822,7 @@ product.configure=function(App) {
     // The inn walk hands over its exact heading and tactical camera on
     // this same stack. Neither mount nor the next HUD tick should compute
     // a second route to the quest marker and turn the player back.
-    if(!continuous&&opts?.freshReport&&this.engine?.b===b&&!this.training){
+    if(!this.engine?.flow&&!continuous&&opts?.freshReport&&this.engine?.b===b&&!this.training){
       const opening={b,directions:new WeakMap()};
       try{faceDeployment(this,questSnapshot(this,[]),opening.directions);}catch(error){console.warn('FACE-START',error);}
       this.tvFaceStart=opening;

@@ -461,7 +461,8 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       :impactDamage(u.maxHp,energy,prop.damageScale);
     if(!amount)return;
     const cause=body.cause;
-    engine.hurt(u,amount,cause?.owner??'',false,undefined,undefined,'environment',cause?.skill,{...cause,hpxImpact:true,surfaceImpact:!!hit.point&&hit.kind!=='actor'&&energy>=2});
+    const dealt=hit.normal.z>.1&&engine.flow?engine.flow.fall(u,amount):amount;
+    if(dealt)engine.hurt(u,dealt,cause?.owner??'',false,undefined,undefined,'environment',cause?.skill,{...cause,hpxImpact:true,surfaceImpact:!!hit.point&&hit.kind!=='actor'&&energy>=2});
     engine.fx('text',u.x,u.y-u.h-25,'#edb699',13,hit.normal.z>.1?'낙하 충격':'충돌 충격');
   }
 
@@ -479,7 +480,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     const rule=ENVIRONMENT_FAILURE[kind],shielded=protectedActor(u);
     const monster=u.side===1&&!shielded;
     const wanted=monster?u.hp:Math.ceil(u.maxHp*rule.share);
-    const amount=monster||rule.lethal&&!shielded?wanted:Math.min(wanted,Math.max(0,u.hp-1));
+    const amount=kind==='void'&&engine.flow?engine.flow.fall(u,wanted,true):monster||rule.lethal&&!shielded?wanted:Math.min(wanted,Math.max(0,u.hp-1));
     const cause=body.cause;
     if(amount>0)engine.hurt(u,amount,cause?.owner??'',false,undefined,undefined,'environment',cause?.skill,
       {...cause,hpxImpact:true,surfaceImpact:false,environmentFailure:kind});

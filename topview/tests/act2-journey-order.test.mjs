@@ -25,11 +25,27 @@ function field(stage,places,at){
   app.engine={b,active:hero};
   return {g,b,app,hero,J:g.HonroAct2Journey,go:x=>{hero.x=x*112.5;}};
 }
-const places={sluice:0,narrow:20,'narrow-foot':20,wheel:100,out:60,ungaek:90,summit:80,passage:40};
+const places={sluice:0,narrow:20,'narrow-foot':20,wheel:100,exit:60,out:60,ungaek:90,summit:80,passage:40};
 const near=(f,id)=>f.b.honroMarkers.find(m=>m.id===id);
 
-test('15 · the outer handle turns before the sluice was looked at, and closes what it answers',()=>{
-  const f=field(15,places),{J,b}=f;
+test('15 · either route to the cleft keeps the living enemies and records only an actual inspection',()=>{
+  for(const bypass of [false,true]){
+    const f=field(15,places),{J,b,app}=f;
+    app.profile={};
+    b.units.push({side:1,id:'foe',hp:10});
+    const [sluice,passage]=J.steps(b);
+    assert.equal(J.satisfied(b,sluice),false);
+    if(bypass){f.go(40);assert.ok(J.satisfied(b,sluice));}
+    J.run(app,sluice.effects);
+    f.go(40);assert.ok(J.satisfied(b,passage));
+    J.run(app,passage.effects);
+    assert.equal(app.profile.honroAct2Ways[15],bypass?'outside':'inside');
+    assert.equal(b.units[1].hp,10);
+  }
+});
+
+test('16 · wheel first without a visit to the board, then return on foot',()=>{
+  const f=field(16,places),{J,b}=f;
   f.go(100);
   assert.equal(J.offered(b,near(f,'wheel')),true);
   b.honroState.act2.done.wheel=true;
@@ -37,14 +53,14 @@ test('15 · the outer handle turns before the sluice was looked at, and closes w
   assert.deepEqual([...left],['out']);
 });
 
-test('15 · the talk is open from the start and never stands in the way',()=>{
-  const f=field(15,places);
+test('16 · the talk is open from the start and never stands in the way',()=>{
+  const f=field(16,places);
   assert.equal(f.J.offered(f.b,near(f,'ungaek')),true);
   assert(!f.J.steps(f.b).some(s=>s.id==='ungaek'));
 });
 
 test('a later work met too soon names what comes first; done or open work does not',()=>{
-  const f=field(16,{jeja:0,testimony:10,record:20,out:30}),{J,b}=f;
+  const f=field(17,{jeja:0,testimony:10,record:20,out:30}),{J,b}=f;
   assert.match(J.ahead(b,'record'),/^먼저 할 일 · .+/);
   assert.equal(J.ahead(b,'jeja'),null);
   b.honroState.act2.done.record=true;
@@ -71,9 +87,38 @@ test('every act 2 step has something to say in the goal card, without entering t
 });
 
 test('only the way out speaks of work left behind, and once',()=>{
-  const f=field(15,places),{J,b,app}=f;
+  const f=field(16,places),{J,b,app}=f;
   app.actorBoundary={id:'p-archer'};app.engine.unit=id=>b.units.find(u=>u.id===id);
   app.sayLines=()=>false;app.event=()=>{};
   for(const x of [20,60,60]){f.go(x);J.early(app);}
-  assert.deepEqual(app.notices,['먼저 할 일 · 수문의 축 살피기']);
+  assert.deepEqual(app.notices,['먼저 할 일 · 바깥 손잡이 돌리기']);
+});
+
+test('14 · each exit still chooses its own side of the sluice',()=>{
+  for(const side of ['low','high']){
+    const f=field(14,{'exit-low':0,'exit-high':30}),{app,J,b}=f;
+    app.profile={};f.go(side==='high'?30:0);
+    const exit=J.steps(b).find(s=>s.id==='out');
+    assert.ok(J.satisfied(b,exit));
+    J.run(app,exit.effects);
+    assert.equal(app.profile.honroAct2Ways[14],side);
+    assert.equal(plans[15].entry[side]??'start',side==='high'?'start-high':'start');
+  }
+});
+
+test('17 → 18 · the repaired axle has no hold, the bell can still rise by waiting or cutting',()=>{
+  const temple=field(17,{});
+  assert.deepEqual([...temple.J.steps(temple.b)].map(s=>s.id),['jeja','testimony','record','axle','repair']);
+  const {b,J}=field(18,{signal:0});
+  const [signal,lift]=J.steps(b);
+  assert.equal(signal.id,'signal');
+  b.honroState.act2.done.signal=true;
+  b.honroState.act2.holds.lift={progress:1};
+  b.sceneryDamage=[{id:'cord-west'},{id:'cord-east'}];
+  assert.equal(J.satisfied(b,lift),false);
+  b.sceneryDamage.push({id:'cord-north'});
+  assert.ok(J.satisfied(b,lift));
+  b.sceneryDamage=[];
+  b.honroState.act2.holds.lift.progress=2;
+  assert.ok(J.satisfied(b,lift));
 });

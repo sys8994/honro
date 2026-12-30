@@ -373,29 +373,35 @@ test('G1 title and debug turns never read, replace or clean another build’s sl
   for(const id of foreign)assert.equal(data.get(id),'unrelated');
 });
 
-test('운상정의 위치는 같은 15장의 유효한 전술 턴에만 붙는다',()=>{
-  const {b,profile,store,g}=fixture(),rev=campaignRevisions[15];
-  profile.lastStage=15;
-  Object.assign(b,{stage:15,honroStage:15,tvCteCampaign:campaign.entry(15).campaign,tvCteMapId:rev.mapId,
+test('운상정은 독립 16장의 HPX와 대화 단계만 이어받는다',()=>{
+  const {b,profile,store,g}=fixture(),rev=campaignRevisions[16];
+  profile.lastStage=16;
+  Object.assign(b,{phase:'flow',stage:16,honroStage:16,tvCteCampaign:campaign.entry(16).campaign,tvCteMapId:rev.mapId,
     tvElevationRevision:rev.elevationRevision,tvCteBindingRevision:rev.bindingRevision,honroJourney:{flags:{},fired:{}}});
-  b.honroGrowth.ledger.stages[15]={};
+  b.honroGrowth.ledger.stages[16]={};
   g.HonroCampaignMapRevision.stamp(b);
   const p={x:86,y:65.94,z:8.5};
   Object.assign(b.units[0],{cls:'archer',hpx:{version:1,position:p,velocity:{x:0,y:0,z:0}}});
-  assert.ok(store.validTurn(b));
-  const member={id:b.active,p:{x:24,y:26,z:16.8},dx:0,dy:-1,stay:false,home:false,path:[]};
-  const f=b.honroFlow={version:1,yaw:0,pitch:.2,zoom:1,departed:true,party:[member]};
+  assert.ok(!store.validTurn(b));
+  const member={id:b.active,safe:{x:24,y:26,z:16.8},stay:false,home:false,path:[]};
+  const f=b.honroFlow={version:2,yaw:0,pitch:.2,zoom:1,request:'closed',party:[member]};
   assert.ok(store.validTurn(b));
   assert.ok(store.create().save(profile));
   const resumed=store.create().initial.honroBattle;
   assert.deepEqual(structuredClone(resumed.honroFlow),f);
   assert.deepEqual(structuredClone(resumed.units[0].hpx.position),p);
   for(const patch of [{version:3},{pitch:NaN},{party:[]},{party:[member,member]},
-    {party:[{...member,p:{...member.p,x:999}}]},{party:[{...member,path:Array(161).fill(p)}]}])
+    {party:[{...member,safe:{...member.safe,x:999}}]},{party:[{...member,path:Array(161).fill(p)}]}])
     assert.ok(!store.validTurn({...b,honroFlow:{...f,...patch}}));
-  assert.ok(!store.validTurn({...b,phase:'flow'}));
+  assert.ok(!store.validTurn({...b,phase:'aim'}));
   b.honroJourney.flags.drained=true;
   assert.ok(!store.validTurn(b));
   b.honroState.act2={done:{wheel:true}};
-  assert.ok(store.validTurn(b));
+  assert.ok(!store.validTurn(b));
+  for(const request of ['waiting','question','reply','done']){
+    f.request=request;
+    assert.ok(store.validTurn(b));
+    assert.ok(store.create().save(profile));
+    assert.equal(store.create().initial.honroBattle.honroFlow.request,request);
+  }
 });

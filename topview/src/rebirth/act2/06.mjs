@@ -1,41 +1,44 @@
-import {THREE} from '../../../characters/world-api.mjs';
-import {addLight} from '../water.mjs';
-import {createSkylight,endBeam} from './skylight.mjs';
-import {polar,shaftlit} from './palettes.mjs';
+import {createCloudSea} from './cloudsea.mjs';
+import {createVeils} from './veil.mjs';
+import {createPetals} from './petals.mjs';
+import {spring} from '../foliage.mjs';
+import {cavern,noon,polar} from './palettes.mjs';
 const c=(...v)=>v;
 
-// 16장. 심연에 면한 마애석불. The hall has no colour but one slant of day, and the
-// day lies on a face. Everything people did here is small and warm at its feet.
-// The two eyes were cut to hold a lamp: lit, each looks at one place on the floor.
-const face=[50,28,26.5],eyes={west:[47.95,28.2,26.58],east:[50.32,28.5,26.64]};
-let gaze;
-function createGaze(ctx,side){
-  const [x,y,z]=eyes[side],spot=ctx.anchor('gaze-'+side);if(!spot)return null;
-  const from=new THREE.Vector3(x,z,y),to=new THREE.Vector3(spot.x,spot.z??ctx.land(spot.x,spot.y),spot.y),long=from.distanceTo(to);
-  const light={value:0},group=new THREE.Group();group.name='gaze '+side;ctx.group.add(group);
-  // The look itself: a cone that is only light, thin at the eye and a mat wide below.
-  const cone=new THREE.CylinderGeometry(.16,1.9,long,28,1,true).translate(0,-long/2,0);
-  const air=ctx.own(new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,...addLight,uniforms:{light,span:{value:long}},
-    vertexShader:'varying vec3 vN,vV;varying float vD;uniform float span;void main(){vec4 v=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-v.xyz);vD=-position.y/span;gl_Position=projectionMatrix*v;}',
-    fragmentShader:'varying vec3 vN,vV;varying float vD;uniform float light;void main(){float rim=pow(abs(dot(normalize(vN),normalize(vV))),2.8);float a=rim*light*(.010+.045*pow(1.-vD,2.2))*(1.-smoothstep(.9,1.,vD));gl_FragColor=vec4(vec3(1.,.72,.38)*a,1.);}'}));
-  const beam=ctx.mesh(cone,air,{role:'none',parent:group});beam.position.copy(from);beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),to.clone().sub(from).normalize());beam.renderOrder=5;beam.frustumCulled=false;
-  const flame=ctx.mesh(new THREE.SphereGeometry(.17,14,8).scale(3.6,.55,.8),ctx.own(new THREE.MeshBasicMaterial({color:0xffc06a})),{role:'none',parent:group});flame.position.copy(from);
-  const brow=ctx.light({at:from.clone().add(new THREE.Vector3(0,-.1,1.1)),color:0xffa654,intensity:0,reach:9,halo:0}),floor=ctx.light({at:to.clone().add(new THREE.Vector3(0,2.2,0)),color:0xffb765,intensity:0,reach:7,halo:0});
-  return ()=>{const on=ctx.follow('gaze-'+side,ctx.flag('eye-'+side),2.6);light.value=on;flame.visible=beam.visible=on>.01;flame.scale.set(1,.3+.7*on,1);
-    for(const [l,v] of [[brow,26],[floor,22]])if(l)l.intensity=v*on;};
-}
+const terrace={at:'cloudsea',radius:37,soft:7};
+// It is late in the year below. Up here grass is new and the cherry is in flower,
+// and nobody says a word about it.
+const garden={at:[42,30],radius:36};
+let sea,cascade,petals,wheel;
+const falls=[{a:[42.4,26.9],b:[45.2,26.8],z:[12.2,15.36]},{a:[42.8,21.6],b:[45.4,21.5],z:[15.1,19.04]},{a:[42.5,16.2],b:[45.9,16.2],z:[18.8,41]},{a:[56.2,17.6],b:[57.8,17.7],z:[-8,30]}];
 export default {
   profile:'act2-06',
-  palette:[{...shaftlit,
-    sun:c(1,.955,.86),strength:9.6,direction:polar(112,47),skySun:polar(112,47),
-    sky:c(.24,.33,.45),ground:c(.20,.16,.13),fill:2.15,environment:1.6,
-    zenith:c(.002,.003,.005),middle:c(.005,.008,.012),rim:c(.006,.009,.014),glow:c(.010,.014,.020),
-    fogColor:c(.007,.012,.019),fogGlow:c(.050,.055,.058),fogShape:[.0075,.075,-2,.0017],hollow:[-3,8,.05,2],
-    shaft:c(.34,.33,.29),exposure:1.86}],
-  traits:{underground:true,laid:true,rock:'granite',sun:true,lamp:{power:2.1,reach:1.7}},
-  dress(ctx){createSkylight(ctx,{aim:face,radius:9.5,height:62,lid:150,fringe:0,bounce:.5,motes:90});
-    // Seen from under the hole: only the white of a day nobody can reach.
-    const day=ctx.mesh(new THREE.CircleGeometry(16,48).rotateX(Math.PI/2),ctx.own(new THREE.MeshBasicMaterial({color:new THREE.Color(.62,.72,.80),fog:false})),{role:'none'});day.position.set(45.6,41.5,39);day.castShadow=false;gaze=[createGaze(ctx,'west'),createGaze(ctx,'east')].filter(Boolean);},
-  update(){for(const f of gaze??[])f();},
-  dispose(){gaze=null;endBeam();},
+  palette:[{...cavern,
+    exposure:2.05,sun:c(.90,.90,.78),strength:5.6,direction:polar(152,37),skySun:polar(152,37),
+    sky:c(.24,.46,.51),ground:c(.13,.17,.165),fill:.40,environment:.62,
+    middle:c(.010,.024,.027),rim:c(.022,.062,.066),glow:c(.12,.30,.31),ember:c(.026,.030,.022),earth:c(.012,.034,.035),
+    fogColor:c(.012,.040,.043),fogGlow:c(.040,.085,.080),hollow:[-1,4,.02,2],
+    shadowsTint:c(-.007,.006,.009),outline:c(1.2,2.0,2.0)},
+  {...noon}],
+  blend(b,app,ctx){
+    const at=ctx.anchor(terrace.at),eye=ctx.eye(b,app);if(!at)return 0;
+    const near=ctx.near(eye,[at.x,at.y,terrace.radius,terrace.soft]);
+    return ctx.anchor('passage')?Math.min(near,ctx.between(eye,'passage',terrace.at)*3.5):near;
+  },
+  traits:{moving:['outer-wheel'],underground:true,laid:true,rock:{from:'wet',pale:[.440,.415,.345],deep:[.050,.066,.068],silt:[.165,.158,.122],bed:[1.7,0,0,.20],joint:[.035,5.6],streak:.28,mass:.42,sheen:.62},damp:[2.9,1],water:{day:{at:garden.at,radius:27,soft:5}},day:{at:terrace.at,radius:39,soft:6,rock:'granite',pale:[.470,.440,.388],deep:[.215,.208,.196],silt:[.450,.392,.300],turf:[.050,.098,.022]},flora:true,cover:true,spring:garden},
+  dress(ctx){sea=createCloudSea(ctx,{at:terrace.at,facing:180,drop:9.5,amount:({mood})=>(mood-.02)/.2});
+    spring.rbSpring.value.set(...garden.at,garden.radius,1/3);
+    // From the upper spring into the pond, and out of the pond into nothing.
+    cascade=createVeils(ctx,{rows:falls,lit:0xffffff,shade:0xb8d6e4,glow:3.4,body:1.7});
+    petals=createPetals(ctx,{from:[48.6,24.6,18.2],reach:[3.4,1.6,3],drift:[7,3.4],floor:12.36,count:46});
+    wheel=ctx.moving('outer-wheel')?.children.filter(m=>m.position.y>1)??[];
+  },
+  update(ctx){
+    globalThis.HonroAct2Open=ctx.mood;
+    sea.update();cascade.group.visible=ctx.mood>.02;
+    if(cascade.group.visible)petals.update();
+    const hand=ctx.flag('drained')?1:globalThis.HonroApp?.engine?.flow?.turn??0;
+    for(const m of wheel)m.rotation.z=-hand*8.2;
+  },
+  dispose(){globalThis.HonroAct2Open=0;spring.rbSpring.value.set(0,0,-1e4,1);sea=cascade=petals=wheel=null;},
 };
