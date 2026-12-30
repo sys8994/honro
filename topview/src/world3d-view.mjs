@@ -793,7 +793,6 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     hushPass(){rebirth?.pass?.hush();rebirth?.tricks?.hush();}
     // How much of wind and insects the place has just now.
     stirring(){return rebirth?.pass?.stir?.()??1;}
-    windExposure(){return (rebirth?.breeze??1)*this.stirring();}
     releaseWorld(handoff=false){
       if(this.worldReleased)return;
       this.worldReleased=true;

@@ -62,14 +62,16 @@ test('only the actual arrow exiting an active veil carries drops to its terminal
     for(let i=0;i<120&&b.projectiles.length;i++)e.stepProjectile(shaft,1/30);
     assert.equal(events.length,1);
     assert.ok(Math.abs(forecast.firstContact.xyz.x-hit.xyz.x)<1e-5);
-    assert.ok(!('wet' in events[0].arrow));
+    assert.ok(!('wetNormal' in events[0].arrow));
     assert.ok(!('waterfallTouched' in shaft));
-    return {wet:events[0].shaftSurface?.wet,xyz:hit.xyz,velocity:hit.velocity};
+    if(events[0].wetNormal)assert.deepEqual(events[0].wetNormal,hit.worldSurface.normal);
+    return {wet:'wetNormal' in events[0],xyz:hit.xyz,velocity:hit.velocity};
   }
   const dry=shoot({off:true}),wet=shoot();
   assert.equal(dry.wet,false);
   assert.deepEqual(wet,{...dry,wet:true});
   assert.equal(shoot({half:.001,material:'path'}).wet,true);
+  assert.equal(shoot({material:'rock-wet'}).wet,false);
   assert.equal(shoot({x:wet.xyz.x}).wet,false);
   assert.equal(shoot({x:wet.xyz.x+.2,half:.01}).wet,false);
   assert.equal(shoot({y:6}).wet,false);
@@ -96,14 +98,14 @@ test('a wet shot sticks to wood, passes it or splits there without sharing the p
       const returned=events.filter(ev=>ev.xyz.x<5.8);
       const near=events.filter(ev=>ev.xyz.x>6.2&&!ev.arrow.target);
       assert.ok(events.every(ev=>ev.arrow.id!==parent));
-      assert.ok(returned.length&&returned.every(ev=>ev.shaftSurface.wet));
-      assert.ok(near.length&&near.every(ev=>!ev.shaftSurface.wet));
-      assert.ok(events.every(ev=>!ev.arrow.target||!ev.shaftSurface));
+      assert.ok(returned.length&&returned.every(ev=>ev.wetNormal));
+      assert.ok(near.length&&near.every(ev=>!ev.wetNormal));
+      assert.ok(events.every(ev=>!ev.arrow.target||!ev.wetNormal));
     }else{
       assert.equal(events.length,1);
       assert.equal(events[0].arrow.id,parent);
-      assert.equal(events[0].shaftSurface.material,skill==='A02'?'dirt':'wood');
-      assert.ok(events[0].shaftSurface.wet);
+      assert.equal(contacts.at(-1),skill==='A02'?'dirt':'wood');
+      assert.ok(events[0].wetNormal);
     }
   }
 });

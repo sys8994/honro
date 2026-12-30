@@ -2783,10 +2783,8 @@ export function withWorldCombat(Base,C,space,world){
               model,velocity,scenery:surface?.kind==='prop'?surface.id:undefined,target:target?.id,actorAt:target?this.actorWorld(target):null,
               markTurn:marked?this.unit(p.owner)?.arrowTurn:undefined,terrain:terrain?.id};
             const event={name:'arrowLodged',...legacy(at),arrow:attachment};
-            if(!target&&surface.normal&&['dirt','path','wood'].includes(surface.material)){
-              event.shaftSurface={normal:surface.normal,material:surface.material,
-                wet:this.waterPass?.get(p)===true&&!veils.some(v=>!this.b.honroJourney?.flags?.[v.until]&&inVeil(v,at))};
-            }
+            if(!target&&this.waterPass?.get(p)===true&&surface.normal&&['dirt','path','wood'].includes(surface.material)&&
+              !veils.some(v=>!this.b.honroJourney?.flags?.[v.until]&&inVeil(v,at)))event.wetNormal=surface.normal;
             if(target&&this.worldBodies){
               const lodged=this.worldBodies.get(target).lodged??=[];
               const arrows=lodged.filter(row=>row.attachment?.kind!=='charm');
