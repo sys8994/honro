@@ -42,14 +42,18 @@ export const coarsest=(metresPerPixel,now=0)=>{
   return tier;
 };
 
+/** The picture about to be drawn. Its shadow comes first, so the figures measure
+ *  themselves by this and not by the picture before; `height` is the last one drawn. */
+export const picture={camera:null,height:0};
+
 /** One picker per figure: its parts change together. `root` stands at the feet. */
 export class FigureTiers{
   // The body and the shadow it lies in are the same surface, or a bent knee of
   // one stands out of the other and blots it black. So a change of tier waits
   // for the next time the shadow is drawn (`unshaded`: colour passes since).
   constructor(root){this.root=root;this.tier=this.next=0;this.unshaded=0;}
-  colour(renderer,camera){
-    const lens=camera.projectionMatrix.elements,height=renderer.getRenderTarget()?.height??renderer.domElement.height;
+  fit(camera,height){
+    const lens=camera.projectionMatrix.elements;
     let pixel=2/(lens[5]*height);
     if(lens[11]===-1){
       const e=this.root.matrixWorld.elements,c=camera.matrixWorld.elements,k=this.root.scale.y;
@@ -58,12 +62,16 @@ export class FigureTiers{
       pixel*=Math.max(.05,reach);
     }
     this.next=coarsest(pixel/this.root.scale.y,this.tier);
+  }
+  colour(renderer,camera){
+    this.fit(camera,picture.height=renderer.getRenderTarget()?.height??renderer.domElement.height);
     if(++this.unshaded>240)this.tier=this.next;
     return this.tier;
   }
   shade(camera){
     // Fires see the body as it is lit; the sun's map settles what it is.
     if(camera.projectionMatrix.elements[11]===-1)return Math.max(1,this.tier);
+    if(picture.camera&&picture.height)this.fit(picture.camera,picture.height);
     this.unshaded=0;return this.tier=this.next;
   }
   dress(part){

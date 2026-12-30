@@ -191,7 +191,7 @@ export function speak(scene,rest,kind,act){
       pole.addScaledVector(n,-pole.dot(n)).normalize().lerp(own,1-w).addScaledVector(n,-pole.dot(n)).normalize();
       const along=(upper*upper-lower*lower+far*far)/(2*far),mid=from.clone().addScaledVector(n,along).addScaledVector(pole,Math.sqrt(Math.max(0,upper*upper-along*along))),wrist=from.clone().addScaledVector(n,far);
       const y1=from.clone().sub(mid).normalize(),z1=pole.clone().negate(),x1=y1.clone().cross(z1).normalize(),y2=mid.clone().sub(wrist).normalize();
-      const local=(joint,q)=>joint.parent.getWorldQuaternion(Q()).invert().multiply(q),mix=smooth(w,0,.35);
+      const local=(joint,q)=>joint.parent.getWorldQuaternion(Q()).invert().multiply(q),mix=smooth(w,0,act?.8:.35);
       arm.quaternion.copy(h.upper).slerp(local(arm,basis(x1,y1)),mix);arm.updateMatrixWorld(true);
       fore.quaternion.copy(h.lower).slerp(local(fore,basis(x1,y2)),mix);fore.updateMatrixWorld(true);
       // A wrist only bends so far; the rest is the sign's loss.
@@ -250,21 +250,21 @@ function hurtScore([name,main]){
 const cocked={at:[.10,-.40,.02],fingers:[-.1,.15,1],palm:[-.9,.4,0],pole:[.5,-.5,-1],curl:1.15},guard={at:[-.10,-.02,.42],fingers:[-.25,.9,.3],palm:[-.7,0,-.6],pole:[.7,-1,.1],curl:1.15};
 const strikes={
   // baeksan: a straight blow with the whole weight.
-  baeksan:{far:{at:[-.12,-.02,.98],fingers:[-.05,.05,1],palm:[-.15,-1,0],pole:[.7,-.9,-.1],curl:1.2},step:.26,low:.065,twist:[-26,34],lean:9,main:'R'},
+  baeksan:{far:{at:[-.05,-.09,.90],fingers:[-.05,.05,1],palm:[-.15,-1,0],pole:[.7,-.9,-.1],curl:1.2},step:.21,low:.05,twist:[-26,34],lean:9,main:'R'},
   // woodcutter: a hook from the side, as an axe goes round.
-  woodcutter:{far:{at:[-.42,-.04,.80],fingers:[-.75,.05,.66],palm:[-.1,-.5,-.85],pole:[1,.05,-.1],curl:1.2},step:.20,low:.05,twist:[-36,40],lean:12,main:'R'},
+  woodcutter:{far:{at:[-.20,-.14,.80],fingers:[-.6,.05,.8],palm:[-.3,-.8,-.5],pole:[1,-.35,-.1],curl:1.2},step:.16,low:.04,twist:[-36,40],lean:12,main:'R'},
   // nowi: drives the heel of the hand up and forward, from the other side.
   nowi:{far:{at:[-.10,.10,.92],fingers:[.02,.86,.5],palm:[-.05,-.45,.9],pole:[.6,-1,0],curl:.15},step:.30,low:.09,twist:[-22,32],lean:6,main:'L'},
 };
 function strikeScore({far,step,low,twist,lean,main}){
   const mirror=main==='R'?1:-1,front=other(main);
   return p=>{
-    const set=smooth(p,0,.16),go=smooth(p,.17,.34),back=smooth(p,.56,.98),stay=1-back;
-    const wind=set*(1-go),drive=go*stay,up=smooth(p,0,.14)*stay,walk=smooth(p,.12,.31)*(1-smooth(p,.62,.92)),lift=Math.sin(Math.PI*T.MathUtils.clamp((p-.12)/.19,0,1))+.7*Math.sin(Math.PI*T.MathUtils.clamp((p-.62)/.30,0,1));
+    const set=smooth(p,0,.16),go=smooth(p,.13,.37),back=smooth(p,.56,.98),stay=1-back;
+    const wind=set*(1-go),drive=go*stay,up=smooth(p,0,.23)*stay,walk=smooth(p,.12,.31)*(1-smooth(p,.62,.92)),lift=Math.sin(Math.PI*T.MathUtils.clamp((p-.12)/.19,0,1))+.7*Math.sin(Math.PI*T.MathUtils.clamp((p-.62)/.30,0,1));
     const main1=[reach(cocked,up*(1-go)),reach(far,up*go)].filter(r=>r.w>.001),turned=(twist[0]*wind+twist[1]*drive)*mirror;
-    return {arms:{[main]:main1,[front]:[reach(guard,up)].filter(r=>r.w>.001)},body:{lean:lean*drive-3*wind,turn:turned*.62,tilt:0,nod:-lean*.7*drive},
-      drive:{at:[0,-low*(.45*wind+drive),step*.62*drive-.035*wind],turn:[0,turned*.38,0]},
-      feet:{[front]:{at:[0,.055*Math.max(0,lift),step*walk],turn:0},[main]:{at:[0,.012*drive,0],turn:-16*mirror*up,heel:18*drive}}};
+    return {arms:{[main]:main1,[front]:[reach(guard,up)].filter(r=>r.w>.001)},body:{lean:lean*drive-3*wind,turn:turned*.72,tilt:0,nod:-lean*.7*drive},
+      drive:{at:[0,-low*(.45*wind+drive),step*.62*drive-.035*wind],turn:[0,turned*.26,0]},
+      feet:{[front]:{at:[0,.055*Math.max(0,lift),step*walk],turn:0},[main]:{at:[0,.034*drive,0],turn:-16*mirror*up,heel:15*drive}}};
   };
 }
 // Those with nothing slung to one side may as well fall to the other.

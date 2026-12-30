@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import test from 'node:test';
 import {THREE,GLTFLoader,MeshoptDecoder} from '../characters/world-api.mjs';
 import {delivery as list} from '../src/actor-delivery-data.mjs';
-import {FigureTiers,coarsest,readTiers,slack} from '../src/actor-lods.mjs';
+import {FigureTiers,coarsest,picture,readTiers,slack} from '../src/actor-lods.mjs';
 
 const root=new URL('../../',import.meta.url),folder=new URL('topview/assets/characters3d/runtime/',root);
 const sha=b=>createHash('sha256').update(b).digest('hex');
@@ -76,6 +76,16 @@ test('a drawn part goes back to its sculpt after every pass',()=>{
   part.onBeforeShadow(renderer,part,camera,sun,geometry);assert.equal(geometry.drawRange.start,48);part.onAfterShadow(renderer,part,camera,sun,geometry);
   part.onBeforeRender(renderer,null,camera,geometry);assert.equal(geometry.drawRange.start,48);part.onAfterRender(renderer,null,camera,geometry);
   assert.deepEqual({...geometry.drawRange},{start:0,count:30});
+});
+
+test('after a cut to a face the first picture already has the sculpt',()=>{
+  const root=new THREE.Group(),geometry=new THREE.BufferGeometry(),part=new THREE.Mesh(geometry),figure=new FigureTiers(root);
+  geometry.userData.tiers=[[0,30],[30,12],[42,6],[48,3]];figure.dress(part);
+  const camera=new THREE.PerspectiveCamera(46,1,.1,500),renderer={getRenderTarget:()=>({width:2048,height:1080})},sun=new THREE.OrthographicCamera(-27,27,27,-27,1,200);
+  const frame=()=>{picture.camera=camera;part.onBeforeShadow(renderer,part,camera,sun,geometry);part.onBeforeRender(renderer,null,camera,geometry);return geometry.drawRange.start;};
+  camera.position.set(0,30,40);camera.updateMatrixWorld();frame();assert.equal(frame(),48);
+  camera.position.set(0,1.4,1.5);camera.updateMatrixWorld();assert.equal(frame(),0);
+  picture.camera=null;
 });
 
 test('without a shadow to wait for, the tier still follows the lens',()=>{

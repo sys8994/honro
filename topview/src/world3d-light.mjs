@@ -6,6 +6,7 @@ import {afternoon,readWorldLook,yeonmokNight} from './world3d-look.mjs';
 import {celestialAt,resolveWeather} from './world3d-weather.mjs';
 import {createEnvironmentParticles} from './world3d-environment-particles.mjs';
 import {propShadowLayer,dynamicShadowLayer,refineShadowFrustum} from './world3d-shadow.mjs';
+import {picture} from './actor-lods.mjs';
 import {fieldSun,sunGlide,sunTiles} from './world3d-sun.mjs';
 
 const reference={
@@ -371,6 +372,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     }
   }
 
+  const cutFrom=new THREE.Vector3(1e9,0,0);let cutFov=0;
   let shadowCalls=0,shadowTriangles=0,shadowBakes=0,shadowBoundsRejects=0;
   let lastShadowCalls=0,lastShadowTriangles=0,shadowSubmitMs=0;
   const shadowMap=renderer.shadowMap,drawShadow=shadowMap.render;
@@ -642,6 +644,11 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       }
       if(canonical&&still&&sun.castShadow)split=props.userData.shadowRevision!==undefined;
 
+      // A cut: the shadow is drawn anew, and with it every figure as fine as
+      // the new picture needs from its first frame (actor-lods.mjs).
+      picture.camera=camera;
+      if(cutFrom.distanceToSquared(camera.position)>1||Math.abs(cutFov-camera.fov)>4)shadow.needsUpdate=true;
+      cutFrom.copy(camera.position);cutFov=camera.fov;
       const drawScene=()=>caveLamps.render(()=>renderer.render(world,camera));
       // The film pass adds distance itself, from depth.
       if(film){world.fog.near=1e6;world.fog.far=2e6;}
@@ -672,6 +679,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       if(casting)shadowMap.render=drawShadow;
       film?.release();
       lastSky=undefined;
+      if(picture.camera===camera)picture.camera=null;
       particles?.dispose();backdrop?.dispose();shadow.dispose();caveLamps.dispose();
       world.remove(hemisphere,sun,sun.target);
     },
