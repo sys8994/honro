@@ -3,8 +3,51 @@ import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {THREE} from '../characters/world-api.mjs';
 import {createCover,loadModels,releasePictures} from '../src/rebirth/cover.mjs';
-import {wind} from '../src/rebirth/foliage.mjs';
+import {fieldBreeze,wind} from '../src/rebirth/foliage.mjs';
+import {createEnvironmentParticles} from '../src/world3d-environment-particles.mjs';
 import {grassKinds,grassPatch} from '../src/rebirth/grass.mjs';
+
+test('one world wind bends stems before smoke, without jumping old leaves between turns',t=>{
+  const bend=wind.rbWind.value,air=wind.rbAir.value,a=bend.clone(),b=air.clone();
+  t.after(()=>{bend.copy(a);air.copy(b);});
+  const update=fieldBreeze(false);
+  update(800,13,1.9);
+  assert.ok(bend.x>0&&air.z>bend.x);
+  assert.equal(bend.y,0);
+  update(800.15,-18,1.9);
+  assert.ok(bend.x<0&&air.z>0);
+  assert.ok(Math.abs(air.x)<.3);
+  update(801,-18,1.9);
+  assert.ok(air.x<0&&air.z<0);
+  const position=air.clone();
+  fieldBreeze(true)(0,undefined,1);
+  assert.deepEqual(air.toArray(),[0,0,0,0]);
+  update(801,-18,1.9);
+  assert.deepEqual(air.toArray(),position.toArray());
+  update(0,0,1);
+  assert.deepEqual(bend.toArray(),[0,0,0,1]);
+  assert.deepEqual(air.toArray(),[0,0,0,0]);
+});
+
+test('rain and rising motes share field X, regardless of the lens, and keep their own lift',t=>{
+  globalThis.matchMedia=()=>({matches:false});
+  globalThis.document={hidden:false};
+  t.after(()=>{delete globalThis.matchMedia;delete globalThis.document;});
+  const group=new THREE.Group(),camera=new THREE.PerspectiveCamera();
+  const particles=createEnvironmentParticles(group,{domElement:{width:864}});
+  const render=(particle,speed,time)=>particles.render(camera,{particle,strength:1},time,speed,false,false);
+  render('rain',-13,0);
+  const {velocity,drift}=group.children[0].material.uniforms;
+  assert.ok(velocity.value.x<0&&velocity.value.y<0);
+  camera.rotateY(Math.PI);
+  render('rain',-13,.05);
+  assert.ok(drift.value.x<0&&drift.value.z===0);
+  render('soul-drift',-13,.10);
+  assert.ok(velocity.value.x<0&&velocity.value.y>0);
+  render('rain',0,.15);
+  assert.equal(velocity.value.x,0);
+  particles.dispose();
+});
 
 test('embedded bitmap recovery is bounded and eviction closes only owned images',async t=>{
   const native=fetch,images=[];

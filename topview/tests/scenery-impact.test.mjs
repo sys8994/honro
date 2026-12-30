@@ -14,8 +14,8 @@ const C=vm.runInThisContext((await buildCore({topview:true}))+'\nHONRO_CORE;');
 globalThis.HonroTopview={world3d:true};
 globalThis.HonroWorld={archetypes:{}};
 
-function scene(asset,style,skill='A01',extra=[]){
-  const source=createMap({width:extra.length?34:20,height:14,cellMeters:1,material:'path'});
+function scene(asset,style,skill='A01',extra=[],material='path'){
+  const source=createMap({width:extra.length?34:20,height:14,cellMeters:1,material});
   for(const [id,asset,x,y] of extra)source.entities.push({kind:"doodad",id,asset,x,y,surfaceId:"ground"});
   if(style)source.fences=[{id:'wing',style,curve:true,points:[[7,1],[8,5],[8,9],[7,13]]}];
   if(skill==='M13')source.entities.push({id:'herb',kind:'doodad',asset:'fern',x:7,y:7.5,surfaceId:'ground'});
@@ -41,6 +41,29 @@ function scene(asset,style,skill='A01',extra=[]){
   const ray=(y=7,z=.38)=>w.collision.sweep({x:5,y,z},{x:11,y,z},0,f=>f.kind==='prop');
   return {b,w,e,Engine,packet,fresh,events,blast,ray,rows:sceneryRows(packet)};
 }
+
+test('the qi sweep belongs to its own real dirt impact only',()=>{
+  for(const material of ['dirt','path']){
+    const {b,e,blast}=scene(null,null,'M01',[],material),received=[];
+    const send=e.emit;
+    e.emit=function(type,data){
+      if(type==='fx'&&data.impact?.kind==='dust')received.push(data.impact);
+      return send.apply(this,arguments);
+    };
+    const forecast=e.predict(e.active,C.SKILLS.M01,0,.67,undefined,true,false,-20);
+    assert.ok(!received.some(fx=>fx.sweep));
+    let hit;
+    e.onWorldContact=(_,h)=>{hit??=h;};
+    assert.ok(e.fire('M01',0,.67,false,undefined,-20));
+    for(let i=0;i<120&&b.projectiles.length;i++)for(const p of [...b.projectiles])e.stepProjectile(p,1/30);
+    assert.equal(hit.worldSurface?.material,material);
+    assert.ok(Math.abs(forecast.firstContact.xyz.x-hit.xyz.x)<1e-5);
+    assert.equal(!!received.at(-1)?.sweep,material==='dirt');
+    const count=received.length;
+    blast('M01',99);
+    assert.ok(received.length>count&&!received.at(-1).sweep);
+  }
+});
 
 test('projectile bounds follow the current HPX pose even between projected movement updates',()=>{
   const {e,b}=scene('pine_a');

@@ -1,6 +1,7 @@
 import {THREE} from '../../characters/world-api.mjs';
 import {seeded} from './ground.mjs';
 import {addLight} from './water.mjs';
+import {wind} from './foliage.mjs';
 
 const noise=`
 float rbHash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -9,7 +10,8 @@ float rbNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
 float rbFbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*rbNoise(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.7;a*=.5;}return v;}
 `;
 // Upright card that turns about its own foot toward the lens.
-const upright=`
+const upright=air=>`
+uniform vec4 rbWind,rbAir;uniform float lean;
 uniform vec2 size;uniform float lift;varying vec2 vAt;varying float vSeed;attribute vec4 card;
 void main(){
   vAt=position.xy;vSeed=card.w;
@@ -18,6 +20,7 @@ void main(){
   vec3 side=vec3(toEye.z,0.,-toEye.x);
   float scale=length(modelMatrix[0].xyz);
   vec3 world=foot.xyz+(side*position.x*size.x*.5+vec3(0.,1.,0.)*(position.y*size.y+lift))*scale*(.8+.35*fract(card.w*7.3));
+  world.xz+=${air}*lean*(world.y-foot.y);
   gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
 }`;
 function cards(rows){
@@ -30,8 +33,8 @@ function cards(rows){
 }
 
 export function createFlame(own,{width=.62,height=.92,gain=.60}={}){
-  const uniforms={time:{value:0},size:{value:new THREE.Vector2(width,height)},lift:{value:0},gain:{value:gain}};
-  const material=own(new THREE.ShaderMaterial({uniforms,transparent:true,depthWrite:false,...addLight,vertexShader:upright,fragmentShader:`
+  const uniforms={...wind,time:{value:0},size:{value:new THREE.Vector2(width,height)},lift:{value:0},lean:{value:.17},gain:{value:gain}};
+  const material=own(new THREE.ShaderMaterial({uniforms,transparent:true,depthWrite:false,...addLight,vertexShader:upright('rbWind.xy*rbWind.w'),fragmentShader:`
     uniform float time,gain;varying vec2 vAt;varying float vSeed;${noise}
     void main(){
       float x=vAt.x,y=vAt.y,t=time*1.15+vSeed*13.;
@@ -60,15 +63,17 @@ export function createEmbers(own,count=46){
   for(let i=0;i<count*4;i++)seed[i]=seeded(i,5,301);
   g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(count*3),3));
   g.setAttribute('seed',new THREE.BufferAttribute(seed,4));
-  const uniforms={time:{value:0},px:{value:720}};
+  const uniforms={...wind,time:{value:0},px:{value:720}};
   const material=own(new THREE.ShaderMaterial({uniforms,transparent:true,depthWrite:false,...addLight,vertexShader:`
-    uniform float time,px;attribute vec4 seed;varying float vHeat;
+    uniform vec4 rbAir;uniform float time,px;attribute vec4 seed;varying float vHeat;
     void main(){
       float life=fract(time*(.10+.16*seed.x)+seed.y),h=life*(1.1+2.6*seed.z);
       float a=seed.w*6.283,r=.05+.20*seed.x+life*life*.55;
-      vec3 p=vec3(cos(a)*r+sin(h*2.7+seed.y*20.+time*.7)*.16*life+life*.45*(seed.z+.3),.22+h,sin(a)*r+cos(h*2.2+seed.x*20.)*.14*life);
+      vec3 p=vec3(cos(a)*r+sin(h*2.7+seed.y*20.+time*.7)*.16*life,.22+h,sin(a)*r+cos(h*2.2+seed.x*20.)*.14*life);
       vHeat=(1.-life)*(1.-life)*smoothstep(0.,.06,life)*(.55+.45*sin(time*9.*(1.+seed.z)+seed.w*30.));
-      vec4 v=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;
+      vec4 at=modelMatrix*vec4(p,1.);
+      at.xz+=rbAir.zw*h*(.18+.48*life)*length(modelMatrix[0].xyz);
+      vec4 v=viewMatrix*at;gl_Position=projectionMatrix*v;
       gl_PointSize=max(1.2,px*.0085*(.5+seed.z)/-v.z);
     }`,fragmentShader:`varying float vHeat;void main(){vec2 d=gl_PointCoord-.5;float a=smoothstep(.5,.1,length(d));gl_FragColor=vec4(vec3(7.,2.3,.42)*vHeat*a,1.);}`}));
   const points=new THREE.Points(g,material);points.frustumCulled=false;points.raycast=()=>{};points.name='REBIRTH embers';
@@ -77,12 +82,12 @@ export function createEmbers(own,count=46){
 
 // Chimney smoke and pot steam: soft columns that take the evening's own light.
 export function createPlume(own,look,{width=1.1,height=4.2,strength=.5,speed=.5,lean=.5}={}){
-  const uniforms={time:{value:0},size:{value:new THREE.Vector2(width,height)},lift:{value:0},strength:{value:strength},speed:{value:speed},lean:{value:lean},air:look.fog.fogColor,glow:look.fog.fogGlow};
-  const material=own(new THREE.ShaderMaterial({uniforms,transparent:true,depthWrite:false,vertexShader:upright,fragmentShader:`
-    uniform float time,strength,speed,lean;uniform vec3 air,glow;varying vec2 vAt;varying float vSeed;${noise}
+  const uniforms={...wind,time:{value:0},size:{value:new THREE.Vector2(width,height)},lift:{value:0},strength:{value:strength},speed:{value:speed},lean:{value:lean*.85},air:look.fog.fogColor,glow:look.fog.fogGlow};
+  const material=own(new THREE.ShaderMaterial({uniforms,transparent:true,depthWrite:false,vertexShader:upright('rbAir.zw'),fragmentShader:`
+    uniform float time,strength,speed;uniform vec3 air,glow;varying vec2 vAt;varying float vSeed;${noise}
     void main(){
       float y=vAt.y,t=time*speed+vSeed*17.;
-      float drift=lean*y*y*.8+(rbNoise(vec2(vSeed,y*2.1-t*.55))-.5)*.7*y;
+      float drift=(rbNoise(vec2(vSeed,y*2.1-t*.55))-.5)*.7*y;
       float x=vAt.x-drift,w=.10+.46*pow(y,.72);
       float shape=exp(-x*x/(w*w)*1.7);
       float curl=rbFbm(vec2(x*2.6/(.35+y),y*4.4-t*1.1)+vSeed*4.);
