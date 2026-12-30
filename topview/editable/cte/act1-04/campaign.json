@@ -179,19 +179,6 @@
       ],
       "elite": true
     },
-    "eco-west-flank-guard": {
-      "site": [
-        32.4,
-        60.6
-      ],
-      "kind": "human",
-      "role": "E3",
-      "level": 4,
-      "look": [
-        45,
-        60
-      ]
-    },
     "foe-3-cluster": {
       "site": [
         30.6,
@@ -229,19 +216,6 @@
       "look": [
         45,
         60
-      ]
-    },
-    "eco-gate-south-approach": {
-      "site": [
-        35.8,
-        75.6
-      ],
-      "kind": "hound",
-      "role": "E2",
-      "level": 4,
-      "look": [
-        33,
-        66
       ]
     },
     "foe-2-cluster": {
@@ -385,19 +359,6 @@
       "look": [
         56,
         72
-      ]
-    },
-    "dip-b": {
-      "site": [
-        64.6,
-        81
-      ],
-      "kind": "hound",
-      "role": "E7",
-      "level": 4,
-      "look": [
-        57,
-        71
       ]
     },
     "dip-c": {
@@ -604,15 +565,6 @@
       "role": "R1",
       "level": 4
     },
-    "siege-0/3": {
-      "site": [
-        15,
-        19.6
-      ],
-      "kind": "boar",
-      "role": "R1",
-      "level": 4
-    },
     "siege-mid/0": {
       "site": [
         55.4,
@@ -645,19 +597,6 @@
         9
       ],
       "kind": "mourner",
-      "role": "R2",
-      "level": 4,
-      "look": [
-        52,
-        30
-      ]
-    },
-    "siege-mid/3": {
-      "site": [
-        55.4,
-        7.2
-      ],
-      "kind": "human",
       "role": "R2",
       "level": 4,
       "look": [
@@ -746,13 +685,6 @@
       "after": "hunt"
     },
     "dip-a": {
-      "mission": "wait",
-      "trigger": "approach",
-      "anchor": "refuge-6",
-      "radius": 8,
-      "after": "hunt"
-    },
-    "dip-b": {
       "mission": "wait",
       "trigger": "approach",
       "anchor": "refuge-6",

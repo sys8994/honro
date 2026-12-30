@@ -524,6 +524,39 @@
 .armory-choice-end { display: flex; justify-content: flex-end; margin-block-start: 12px; }
 .honro #modal .armory-action { --button: 42px; }
 
+/* What to take along, before the first road. */
+.honro #modal .first-skills-dialog { inline-size: min(880px, 94vw); }
+.first-skills { display: grid; grid-template-columns: repeat(auto-fit, minmax(178px, 1fr)); gap: 12px; margin-block: 18px 20px; }
+.honro #modal .first-skills > button { border-image: none; background-image: none;
+  display: grid; justify-items: center; align-content: start; gap: 8px; min-block-size: 232px; margin: 0; padding: 20px 14px 16px;
+  text-align: center; white-space: normal; word-break: keep-all; background: #17130dd9; border: 1px solid #6a5836; color: #e6dcc6;
+  transition: border-color .16s, background .16s, transform .16s;
+}
+.honro #modal .first-skills > button:hover:enabled { border-color: #c9a762; }
+.honro #modal .first-skills > button[aria-pressed=true] { background: #3a2a14f2; border-image: none; border-color: #f0cd82; box-shadow: inset 0 0 26px #e0a24338; transform: translateY(-3px); }
+.honro #modal .first-skills > button:disabled { opacity: .46; }
+.first-skill-icon { inline-size: 62px; block-size: 62px; display: grid; place-items: center; }
+.honro #modal .first-skill-icon > * { inline-size: 100%; block-size: 100%; }
+.first-skills strong { font: 500 19px/1.3 var(--type-serif); color: #fff0cf; }
+.first-skills em { margin-inline-start: 7px; font: 400 12px/1 var(--type-serif); color: #c9b98e; }
+.first-skill-what { font-size: 14px; line-height: 1.55; }
+.first-skills small { font-size: 12.5px; line-height: 1.55; color: #b7aa90; }
+.first-skills-dialog .actions { align-items: center; }
+.first-skills-dialog output { margin-inline-end: auto; color: #e8c983; font-variant-numeric: tabular-nums; }
+.empty-belts { list-style: none; margin: 14px 0 20px; padding: 0; display: grid; gap: 8px; }
+.empty-belts li { display: flex; justify-content: space-between; gap: 20px; }
+.empty-belts span { color: #e8c983; }
+@media (max-width: 560px) {
+  .first-skills { grid-template-columns: 1fr; gap: 8px; max-block-size: 56dvh; overflow: hidden auto; }
+  .honro #modal .first-skills > button { grid-template-columns: 54px 1fr; justify-items: start; text-align: start; min-block-size: 0; padding: 10px 12px; gap: 2px 12px; }
+  .first-skill-icon { grid-row: 1 / span 3; inline-size: 50px; block-size: 50px; }
+}
+@media (max-height: 560px) and (min-width: 561px) {
+  .first-skills { margin-block: 8px 10px; }
+  .honro #modal .first-skills > button { min-block-size: 0; padding: 10px; gap: 4px; }
+  .first-skill-icon { inline-size: 40px; block-size: 40px; }
+}
+
 /* Smaller desktops and tablets on their side. */
 @media (max-width: 990px), (max-height: 690px) {
   .armory {

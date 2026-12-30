@@ -188,11 +188,19 @@ export function sceneryMotion(scene,spatial,props,boundaries){
     return p;
   }
   function remains(a,t=1){
-    if(a.r.family==='logpile'||a.r.family==='shade')return;
+    if(['logpile','gallows','shade'].includes(a.r.family))return;
     const pool=t===1?rubble:moving;
     const {p,r,color:c,yaw,fall}=a,{family:f,scale:s}=r,random=noise(r.id);
     const pale=new T.Color(a.charred?0x4a3427:0xa48155).lerp(c,.35);
     const shade=()=>c.clone().multiplyScalar(.67+random()*.58);
+    if(fall&&f==='pillar'){
+      // What breaks off at the foot stays by it.
+      for(let i=0;i<7;i++){
+        const k=(.24+random()*.26)*s,b=bed(a,i,at(p,i*.9+random(),(.35+random()*.55)*s),p);
+        pool.add('chip',b.addScaledVector(up,k*.2),k,k*.55,k*.8,shade(),random()*.5,random()*6,.2);
+      }
+      return;
+    }
     if(fall){
       const w=.34*s;
       pool.add('wood',at(p,0,0,.11*s),w,.33*s,w,c,0,yaw,.08);
@@ -238,7 +246,7 @@ export function sceneryMotion(scene,spatial,props,boundaries){
       if(roof===rafters)rafters.flush();
     }
     const rock=r.material==='rock',stone=f==='fieldstone'||f==='drystone',stake=f==='stockade',brush=f==='brush';
-    const n=stone||f==='hung'?9:rock?6:f==='pottery'?7:brush?10:5;
+    const n=stone||f==='hung'?9:rock?6:f==='pottery'?7:f==='oil'?12:brush?10:5;
     const path=r.segment,along=path?Math.atan2(path.b[1]-path.a[1],path.b[0]-path.a[0]):yaw;
     const size=path?.48:clamp(r.radius,.32,.97);
     for(let i=0;i<n;i++){
@@ -257,7 +265,7 @@ export function sceneryMotion(scene,spatial,props,boundaries){
         const height=stone&&i<3?.25:cap?.21:k*.46;
         pool.add(cap?'board':'chip',b.addScaledVector(up,height*.35),cap?.51:k,height,cap?.48:k*.79,
           shade(),random()*.57+roll,random()*6,.12+random()*.31);
-      }else if(f==='pottery'){
+      }else if(f==='pottery'||f==='oil'){
         pool.add('chip',b.addScaledVector(up,.035),k*.67,.047,k*.39,shade(),.33+roll,random()*6,.3);
       }else if(f==='logs'||stake||brush){
         const post=i===0&&(stake||brush);
@@ -270,8 +278,8 @@ export function sceneryMotion(scene,spatial,props,boundaries){
   }
   function animate(a,t,rebound){
     const {r,yaw,p,h,fall,j,destroy}=a,f=r.family;
-    // The logs themselves roll away: rebirth/m1 draws them from the battle.
-    if(destroy&&f==='logpile')return paint(r,hinge(p,yaw,0,0,1e-4,1e-4),true,true);
+    // Logs that roll and loads that drop are drawn from the battle: rebirth/m1, gimmicks.
+    if(destroy&&(f==='logpile'||f==='gallows'))return paint(r,hinge(p,yaw,0,0,1e-4,1e-4),true,true);
     if(!destroy){
       const amplitude=f==='foliage'?.89:f==='tree'?.128:f==='brush'?.33:f==='stockade'?.07:0;
       if(amplitude)paint(r,t>=1?null:hinge(p,yaw,amplitude*clamp(j/(f==='tree'?139:47),.14,1)*

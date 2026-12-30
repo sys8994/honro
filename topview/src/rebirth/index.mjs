@@ -96,6 +96,8 @@ export async function openRebirth(packet){
   const pass=opening?createPassArt(packet,props,look,ground):
     chapter?createChapter({...chapter,traits},{packet,look,ground,props,stone,assets:chapterAssets}):
     holdScene(scene,{packet,props,look,ground,land,falls,kit,wind:own?.wind??1});
+  // What one shot lets go: on the first pass its own scene draws it.
+  const tricks=opening?pass:createPassArt(packet,props,look,ground,false);
   if(opening)writeLoops();
   const spans=kit&&!chapter?createSpans(packet,ground,kit.binder):null; // chapters draw their own bridges
   const air=createAir(look,{leaves:traits?.leaves??true});
@@ -106,7 +108,7 @@ export async function openRebirth(packet){
   const [px0,py0,px1,py1]=ground.play,beyond=(x,y)=>x<px0-2||x>px1+2||y<py0-2||y>py1+2;
   const lampPoint=new THREE.Vector3();
   const rebirth={
-    breeze:own?.wind??1,look,packet,ground,props,tavern,camp:createCamp(props,look,{lettered:opening||profile==='act1-02'}),pass,cast,kit,lamps:tavern?.lamps.map(p=>[p.x,p.z,p.y]),
+    breeze:own?.wind??1,look,packet,ground,props,tavern,camp:createCamp(props,look,{lettered:opening||profile==='act1-02'}),pass,tricks,cast,kit,lamps:tavern?.lamps.map(p=>[p.x,p.z,p.y]),
     // Terrain seams: visual ground, stone and everything that grows on it.
     terrain:{
       // Fill depth with the original, undeformed terrain triangles. The same
@@ -189,6 +191,7 @@ export async function openRebirth(packet){
       });
     },
     dispose(){
+      if(tricks!==pass)tricks?.dispose();
       pass?.dispose();hero?.dispose();vista?.dispose();stone?.dispose();
       cover?.dispose();air.dispose();facing?.dispose();sowing?.dispose();falls?.dispose();spans?.dispose();props.dispose();kit?.dispose();tavern?.dispose?.();
       releasePictures([coverModels,...sets,inn,made?.skins]);
@@ -200,6 +203,7 @@ export async function openRebirth(packet){
     attach(renderer,world,propBatches){
       const pipeline=createPipeline(renderer,look.fog,pass?.veil);
       pass?.mount(world,renderer);
+      if(tricks!==pass)tricks?.mount(world,renderer);
       if(vista)world.add(vista.far);
       const filter=()=>createSkyEnvironment(renderer,look,Array.from({length:look.count},(_,t)=>({apply:()=>look.apply(t),
         earth:new THREE.Color(...look.mix('earth',t)),woods:new THREE.Color(...look.mix('woods',t))})),hollow);
@@ -298,7 +302,7 @@ export async function openRebirth(packet){
           // The instanced prop tree holds colour and shadow meshes. Its
           // practical lights are supplied separately by world3d-light.
           for(const child of world.children)if(child!==propBatches)child.traverseVisible(collect);
-          for(const {at,light} of pass?.air()??[])lamps.push({at,light,rank:light.intensity/(4+at.distanceToSquared(camera.position))});
+          for(const {at,light} of [...pass?.air()??[],...tricks!==pass&&tricks?.air()||[]])lamps.push({at,light,rank:light.intensity/(4+at.distanceToSquared(camera.position))});
           // Below ground every lamp stands in damp air.
           const halo=chapter?look.mix('halo',night):0;
           if(halo)for(const l of burning)lamps.push({at:l.position,light:l,gain:halo,rank:halo*l.intensity/(4+l.position.distanceToSquared(camera.position))});

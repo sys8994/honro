@@ -7735,6 +7735,33 @@
       "surfaceId": "ground",
       "x": 89.795,
       "y": 108.659
+    },
+    {
+      "asset": "trap-pillar",
+      "id": "trap-pillar-1",
+      "kind": "doodad",
+      "rotation": 0,
+      "surfaceId": "ground",
+      "x": 88.8,
+      "y": 68.4
+    },
+    {
+      "asset": "trap-load",
+      "id": "trap-load-1",
+      "kind": "doodad",
+      "rotation": 5.495,
+      "surfaceId": "ground",
+      "x": 72,
+      "y": 70
+    },
+    {
+      "asset": "trap-boulder",
+      "id": "trap-boulder-1",
+      "kind": "doodad",
+      "rotation": 0.785,
+      "surfaceId": "ground",
+      "x": 22,
+      "y": 32
     }
   ],
   "environment": {

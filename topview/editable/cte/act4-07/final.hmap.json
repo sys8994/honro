@@ -12282,6 +12282,24 @@
       "x": 78.986,
       "y": 143.048,
       "zOffset": -0.289
+    },
+    {
+      "asset": "trap-pillar",
+      "id": "trap-pillar-1",
+      "kind": "doodad",
+      "rotation": 0,
+      "surfaceId": "ground",
+      "x": 109.2,
+      "y": 99.6
+    },
+    {
+      "asset": "trap-pillar",
+      "id": "trap-pillar-2",
+      "kind": "doodad",
+      "rotation": 0,
+      "surfaceId": "ground",
+      "x": 50.4,
+      "y": 133.2
     }
   ],
   "environment": {

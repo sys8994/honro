@@ -1,5 +1,6 @@
 // Writes the chapter's map, campaign file and runtime data from plan.mjs.
 //   node tools/rebirth/map-m1/build.mjs [--check]
+import {withGimmicks} from '../../../topview/tools/gimmick-list.mjs';
 import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {GRID,PLAY,YARD,CLIMB,WALK,POOLS,LAMPS,LOGS,TREE,SHRINE,CAIRN,CART,CAMP,PASS_SET} from './plan.mjs';
@@ -136,6 +137,7 @@ const left=packet.diagnostics??[];
 console.log(`compile ${Math.round(performance.now()-t0)} ms, entities ${source.entities.length}, dropped ${dropped.length}`);
 if(dropped.length)console.log('dropped',dropped.slice(0,60).join(' '));
 for(const d of left)console.log('!',d.id,d.kind??'',d.message);
+source.entities=withGimmicks(source.entities,'act1-01',e=>!fixed.has(e.id));
 fs.writeFileSync(root+'topview/editable/cte/act1-01/final.hmap.json',JSON.stringify(source)+'\n');
 fs.writeFileSync(root+'topview/editable/cte/act1-01/campaign.json',JSON.stringify(campaign(land),null,2)+'\n');
 const xy=a=>a.map(v=>round(v,2));

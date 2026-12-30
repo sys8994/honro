@@ -15,7 +15,8 @@ import sharp from 'sharp';
 import {execFileSync} from 'node:child_process';
 import {writePacket,labSource,labPacket,practiceSource,practicePacket} from './tools/cte-map-cli.mjs';
 import {buildCteCampaign,validatedCteCampaign} from './tools/build-cte-campaign.mjs';
-import {buildDssScenery} from './tools/build-dss-scenery.mjs';
+import {buildTitleKit} from './tools/build-title-kit.mjs';
+import {backdrop} from './src/title/backdrop.mjs';
 import {buildActorGeometry} from './tools/build-actor-geometry.mjs';
 import {checkHceGameDefaults} from './tools/check-hce-game-defaults.mjs';
 import {maintenanceRole} from './src/rest-layout.mjs';
@@ -181,7 +182,7 @@ async function titleShell(manifest, base, editorPlaytest=false, dssPacket) {
   const brand={logo:art.logo,hanja:art.hanja,loading:true};
   const markup = context.HonroTitleMarkup.render(editorPlaytest
     ?{...brand,scene:context.HonroTitleMarkup.scene(art),settingsIcon:context.HonroFA.icon('gear','',19)}
-    :{...brand,dss:true});
+    :{...brand,backdrop:backdrop(),dss:true});
   const body = (await read('game/templates/body.html')).replace('<!--HONRO_STARTUP_TITLE-->',markup);
   const images=[['logo',''],['hanja','']];
   if(editorPlaytest)images.unshift(['landscape','(orientation: landscape)'],['portrait','(orientation: portrait)']);
@@ -380,7 +381,7 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${projec
     ...(previous.publishedGenerations?{publishedGenerations:previous.publishedGenerations}:{}),
     ...(previous.expiredFiles?{expiredFiles:previous.expiredFiles}:{})};
   await writeGenerated(path.join(out,'native.json'),JSON.stringify(metadata,null,2)+'\n');
-  const publicHtml = await titleShell(manifest,'./',false,await buildDssScenery());
+  const publicHtml = await titleShell(manifest,'./',false,await buildTitleKit());
   await writeGenerated(path.join(root,'index.html'),publicHtml);
   await writeGenerated(path.join(here,'editor/playtest.html'),await titleShell(manifest,'../../',true));
   // Only attested publication dates consume protected release slots. Unpublished

@@ -291,6 +291,17 @@ html[data-honro-ui]{
   transform:translate(-50%,-50%);width:max-content;line-height:22px;font-size:clamp(13px,1.5vw,17px);
   color:#fff0cf;text-shadow:0 1px 2px #080703,0 1px 4px #080703,0 0 7px #080703;
 }
+.honro #app .rest-world-object button span small{display:block;font-size:.86em;line-height:1.5;text-align:center;color:#ffd27a}
+/* Something here waits for a choice: a lamp-like breath until it is made. */
+.honro #app .rest-world-object button[data-new] span{color:#ffe2a0;font-weight:600}
+.honro #app .rest-world-object button[data-new]::before{
+  content:"";position:absolute;inset:50% auto auto 50%;width:132px;height:132px;margin:-66px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,#ffc65c55,#ffb24a1c 45%,transparent 68%);
+}
+@media(prefers-reduced-motion:no-preference){
+  .honro #app .rest-world-object button[data-new]::before{animation:rest-new 2.4s ease-in-out infinite alternate}
+}
+@keyframes rest-new{from{opacity:.35;transform:scale(.86)}to{opacity:1;transform:scale(1.08)}}
 .honro #app .rest-world-object button:is(:hover,:focus-visible) span{color:#ffda89;text-decoration:underline;text-underline-offset:4px}
 .honro #app .ui2-rest :is(.rest-person,.rest-world-object button):focus-visible{outline:2px solid #ead39e;outline-offset:2px}
 .ui2-rest-view:is([data-rest-location],[data-entry-reveal])::after{background:none}

@@ -30,26 +30,28 @@ const at=name=>{let v=ANCHORS[name];while(typeof v==='string')v=ANCHORS[v];retur
 const foe=(kind,role,x,y,look,more)=>({site:[x,y],kind,role,level:2,...(look&&{look}),...more});
 // Watching, eating, waiting: nobody here has noticed 설오.
 const FOES={
-  'foe-0':foe('hound','E1',26.6,75.2,[44,84]),'foe-0-cluster':foe('hound','E1',25.0,73.6,[42,80]),'eco-west-pine-hound':foe('hound','E1',23.2,75.6,[27,74.6]),
+  'foe-0':foe('hound','E1',26.6,75.2,[44,84]),'foe-0-cluster':foe('hound','E1',25.0,73.6,[42,80]),
   'foe-3':foe('hound','E2',23.6,45.4,[27,43]),'foe-3-cluster':foe('stag','E2',22.6,41.8,[40,46]),
-  'foe-5':foe('hound','E3',57.2,75.0,[60.5,82]),'foe-5-cluster':foe('hound','E3',59.4,73.4,[61,81]),'eco-bier-terrace-hound':foe('hound','E3',61.0,74.9,[61.5,84]),'foe-2':foe('boar','E3',56.2,78.6,[60,84]),
-  'foe-2-cluster':foe('ghost','E4',53.8,59.6,[53.4,56.4]),'foe-4':foe('hound','E4',54.9,55.4,[53.4,56.4]),'foe-4-cluster':foe('hound','E4',54.4,58.0,[53.4,56.4]),'eco-middle-shore-hound':foe('hound','E4',52.6,54.4,[53.4,56.4]),
+  'foe-5':foe('hound','E3',57.2,75.0,[60.5,82]),'foe-5-cluster':foe('hound','E3',59.4,73.4,[61,81]),'foe-2':foe('boar','E3',56.2,78.6,[60,84]),
+  'foe-2-cluster':foe('ghost','E4',53.8,59.6,[53.4,56.4]),'foe-4':foe('hound','E4',54.9,55.4,[53.4,56.4]),'foe-4-cluster':foe('hound','E4',54.4,58.0,[53.4,56.4]),
   // Down at the water inside the loop, all four with their backs to the pool: seen whole from the brow.
-  'eco-drink-a':foe('hound','E6',44.2,76.4,[46.6,77.6]),'eco-drink-b':foe('hound','E6',43.0,78.2,[41.0,79.4]),'eco-drink-c':foe('hound','E6',44.6,78.6,[43.4,80.6]),'eco-drink-d':foe('hound','E6',42.6,76.6,[40.4,76.0]),
+  'eco-drink-a':foe('hound','E6',44.2,76.4,[46.6,77.6]),'eco-drink-b':foe('hound','E6',43.0,78.2,[41.0,79.4]),
   // On the hillside above the road, over the lip of the wall: what comes down on the bier from there comes down steeply.
-  'eco-slope-a':foe('boar','E7',68.7,71.6,[62,75]),'eco-slope-b':foe('hound','E7',68.8,74.8,[61,79]),'eco-slope-c':foe('hound','E7',70.2,70.4,[62,71]),'eco-slope-d':foe('boar','E7',65.8,55.8,[56,58]),
+  'eco-slope-a':foe('boar','E7',68.7,71.6,[62,75]),'eco-slope-b':foe('hound','E7',68.8,74.8,[61,79]),'eco-slope-d':foe('boar','E7',65.8,55.8,[56,58]),
   'foe-1':foe('crow','E5',36.4,81.8,null,{altitudeAt:'archerPerch',airOffset:1.8}),'foe-1-cluster':foe('crow','E5',47.2,39.4),
 };
 const WAVES={
-  'road-pressure/0':foe('hound','R1',68.0,71.4,[60,74]),'road-pressure/1':foe('hound','R1',66.8,73.0,[60,75]),'road-pressure/2':foe('hound','R1',67.6,74.4,[60,77]),
+  'road-pressure/0':foe('hound','R1',68.0,71.4,[60,74]),'road-pressure/1':foe('hound','R1',66.8,73.0,[60,75]),
   // Lying up behind the rock at the ferry, on the last bend.
   'last-flight/0':foe('hound','R3',57.4,5.4,[47,12]),'last-flight/1':foe('hound','R3',59.4,6.4,[47,12]),'last-flight/2':foe('boar','R3',60.4,8.0,[47,12]),
-  'sniper-seen/0':foe('crow','R2',56.4,40.8),'sniper-seen/1':foe('bat','R2',57.6,42.6),'sniper-seen/2':foe('crow','R2',58.8,40.2),
+  'sniper-seen/0':foe('crow','R2',56.4,40.8),'sniper-seen/1':foe('bat','R2',57.6,42.6),
 };
 const wait=(anchor,radius)=>({mission:'wait',trigger:'approach',anchor,radius,after:'hunt'});
-const BEHAVIORS={'foe-0':wait('foe-0',9),'foe-0-cluster':wait('foe-0',9),'eco-west-pine-hound':wait('foe-0',9),'foe-3':wait('foe-3',12),'foe-3-cluster':wait('foe-3',12),
-  'foe-2-cluster':wait('rightBasin',13),'foe-4':wait('rightBasin',13),'foe-4-cluster':wait('rightBasin',13),'eco-middle-shore-hound':wait('rightBasin',13),
-  ...Object.fromEntries(['a','b','c','d'].map(k=>['eco-drink-'+k,wait('eco-drink-a',15)])),...Object.fromEntries(['a','b','c'].map(k=>['eco-slope-'+k,wait('road-pressure',11)])),'eco-slope-d':wait('rightBasin',10)};
+// The pack by the bier lies still until the first shot, the bier or he comes near:
+// three were on him before he had learnt what his bow can do.
+const BEHAVIORS={...Object.fromEntries(['foe-5','foe-5-cluster','foe-2'].map(k=>[k,wait('foe-5',14)])),'foe-0':wait('foe-0',9),'foe-0-cluster':wait('foe-0',9),'foe-3':wait('foe-3',12),'foe-3-cluster':wait('foe-3',12),
+  'foe-2-cluster':wait('rightBasin',13),'foe-4':wait('rightBasin',13),'foe-4-cluster':wait('rightBasin',13),
+  ...Object.fromEntries(['a','b'].map(k=>['eco-drink-'+k,wait('eco-drink-a',15)])),...Object.fromEntries(['a','b'].map(k=>['eco-slope-'+k,wait('road-pressure',11)])),'eco-slope-d':wait('rightBasin',10)};
 
 // The bend the river left, from its upper mouth above the mill to the lip over the shelf.
 const OLD=[[64.6,79.6,5.2,3.0],[67.6,74.8,7.6,3.6],[69.8,69.0,8.8,4.4],[70.2,62.6,8.85,5.2],[67.4,56.6,9.0,4.6],[62.6,51.4,9.3,3.8],[59.4,45.6,8.7,2.8]];
@@ -378,7 +380,7 @@ export default function(before){
       tall:(x,y,level)=>level<4.4?.55:1,brush:(x,y,{wet})=>wet<7?1.5:1,herb:(x,y,u,{wet})=>wet<6?(u<.62?'mountain-grass':u<.9?'shrub':'fern'):undefined},
     story:(land,before)=>{
       const {rest}=before.campaign;
-      return {spots:spots(),campaign:{schemaVersion:1,stage:2,mapId:'act1-02-cte2',eventRounds:{'road-pressure':3,'sniper-seen':5},anchors:ANCHORS,
+      return {spots:spots(),campaign:{schemaVersion:1,stage:2,mapId:'act1-02-cte2',eventRounds:{'road-pressure':4,'sniper-seen':7},anchors:ANCHORS,
         placements:{'p-archer':'start','ally-bokman':'leadBearer','ally-baeksan':'rearBearer','npc-damheo':'priest','npc-yeonsil':'family'},
         actorSites:{objective:{site:'procession',role:'bier'},...FOES},spawnSites:WAVES,behaviors:BEHAVIORS,convoy,flightRegion:[9,6,78,104],triggerRadii:{'procession-seen':4},
         rest:{...rest,departure:{route:[...rest.departure.route.slice(0,4),[30.7,101],[30.6,96],ANCHORS.start]}}}};

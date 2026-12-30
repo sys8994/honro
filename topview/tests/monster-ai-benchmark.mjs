@@ -10,7 +10,7 @@ const [chapter='5',mode='live',reps='20',baseline,fps='15']=process.argv.slice(2
 assert(['live','fixed','heap'].includes(mode)&&[15,30].includes(+fps)&&Number.isInteger(+reps)&&+reps>0);
 const load=path=>JSON.parse(gunzipSync(read(path)));
 const base=load('topview/tests/fixtures/act1-0'+chapter+'-native-ai.json.gz');
-const dogs=['foe-0','foe-0-cluster','eco-west-pine-hound'];
+const dogs=['foe-0','foe-0-cluster'];
 const cases={
   2:[[dogs,60,90],[dogs]],
   5:['watch-5-cave-mouth-4-1','watch-5-upper-crossfire-2-2','s5-upper-crow'].map(id=>[[id]]),

@@ -165,19 +165,6 @@
         76
       ]
     },
-    "watch-5-low-entry-1-2": {
-      "site": [
-        43.6,
-        65.8
-      ],
-      "kind": "hound",
-      "role": "E1",
-      "level": 5,
-      "look": [
-        52,
-        60
-      ]
-    },
     "s5-entry-boar": {
       "site": [
         32.8,
@@ -255,19 +242,6 @@
       "look": [
         59.5,
         35.4
-      ]
-    },
-    "eco-pine-shoulder-watch": {
-      "site": [
-        31.8,
-        52.2
-      ],
-      "kind": "human",
-      "role": "E3",
-      "level": 5,
-      "look": [
-        34,
-        66
       ]
     },
     "watch-5-pine-shot-5-1": {
@@ -373,19 +347,6 @@
       "look": [
         56,
         71
-      ]
-    },
-    "lip-b": {
-      "site": [
-        63,
-        69.4
-      ],
-      "kind": "hound",
-      "role": "E6",
-      "level": 5,
-      "look": [
-        57,
-        66
       ]
     },
     "lip-c": {
@@ -520,19 +481,6 @@
         60
       ]
     },
-    "lower-beasts/3": {
-      "site": [
-        38.2,
-        64.8
-      ],
-      "kind": "hound",
-      "role": "R1",
-      "level": 5,
-      "look": [
-        52,
-        60
-      ]
-    },
     "pine-flight/0": {
       "site": [
         66,
@@ -656,12 +604,6 @@
       "anchor": "gorge",
       "radius": 12
     },
-    "watch-5-low-entry-1-2": {
-      "mission": "wait",
-      "trigger": "approach",
-      "anchor": "gorge",
-      "radius": 12
-    },
     "s5-entry-boar": {
       "mission": "wait",
       "trigger": "approach",
@@ -697,12 +639,6 @@
       "trigger": "approach",
       "anchor": "receiver",
       "radius": 11
-    },
-    "eco-pine-shoulder-watch": {
-      "mission": "wait",
-      "trigger": "approach",
-      "anchor": "gorge",
-      "radius": 15
     },
     "watch-5-pine-shot-5-1": {
       "mission": "wait",
@@ -759,12 +695,6 @@
       "radius": 17
     },
     "lip-a": {
-      "mission": "wait",
-      "trigger": "approach",
-      "anchor": "lip-a",
-      "radius": 11
-    },
-    "lip-b": {
       "mission": "wait",
       "trigger": "approach",
       "anchor": "lip-a",

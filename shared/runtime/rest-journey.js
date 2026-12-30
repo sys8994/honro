@@ -77,12 +77,16 @@ const departureBusy=app=>app.ui2Rest?.view.hasAttribute('data-departing')||G.Hon
 function openDeparture(app){
  if(app.screen!=='rest'||app.dialogue||departureBusy(app)||app.modal?.classList.contains('open'))return;
  const next=restNext(app),b=active(app.profile),resume=canSuspend(app.profile,b);
- if(!resume||app.debugMode&&next&&next.stageId!==b.honroStage){if(next)requestLaunch(app,next.stageId);return;}
+ if(!resume||app.debugMode&&next&&next.stageId!==b.honroStage){
+  const go=()=>requestLaunch(app,next.stageId);
+  if(next&&!(!resume&&G.HonroTopview?.beforeDeparture?.(app,go)))go();
+  return;
+ }
  const destination=next?`<p>${esc(chapterLabel(next))} · ${esc(next.place)}</p>`:'';
  const fresh=next?`<button class="primary" data-action="journey-enter" data-id="${next.stageId}">새 출정</button>`:'';
  app.open(`<h2>출발</h2>${destination}<p>${esc(chapterLabel(data().at(b.honroStage)))}의 저장된 전투를 이어갑니다.</p><div class="actions"><button data-action="close">취소</button><button data-action="continue">이어하기</button>${fresh}</div>`,'journey-confirm');
 }
-function restMarkup(app){const p=app.profile,d=data(),next=restNext(app),place=next||d.ending,s=state(p),growth=unspentGrowth(p);
+function restMarkup(app){const p=app.profile,d=data(),next=restNext(app),place=next||d.ending,s=state(p),growth=unspentGrowth(p),idle=canSuspend(p)?[]:G.HonroTopview?.emptyBelts?.(app)??[];
  // The signpost belongs to the displayed destination. A saved replay or an
  // explicit debug-map choice must not silently route it to another chapter.
  // Keep that snapshot until requestLaunch's existing confirmation is accepted.
@@ -94,7 +98,7 @@ function restMarkup(app){const p=app.profile,d=data(),next=restNext(app),place=n
  const book='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2V5Zm6-2v16m6-14v16"/></svg>여정첩';
  const marker=preparing?'<button class="rest-fire rest-map-book" data-action="journey-book">'+book+'</button>':
    `<button class="rest-fire${growth.length?' has-new-sp':''}" data-action="camp" aria-label="모닥불 · 모든 동행 능력치와 기예 준비"><span>모닥불</span>${growth.length?'<small>새 수련점 · 동행의 성장</small>':''}</button>`;
- const tools=spatial?`<button data-action="camp">정비${growth.length?'<small> · 새 수련점</small>':''}</button><button data-action="journey-book">여정첩</button>`:
+ const tools=spatial?`<button data-action="camp"${idle.length?' data-new':''}>정비${idle.length?'<small>기예 고르기</small>':growth.length?'<small>새 수련점</small>':''}</button><button data-action="journey-book">여정첩</button>`:
   preparing?'<button data-action="camp">동행 정비</button>':`<button data-action="journey-book">${book}</button>`;
  const actions=`<nav class="rest-actions" aria-label="쉼터에서 할 일">${tools}${canPractice(app)?'<button class="rest-training" data-action="training">허공터</button>':''}${restDeparture(app,next)}</nav>`;
  const departure=canSuspend(p)?`<div class="rest-journey-footer"><p class="rest-suspended" role="status">전투를 저장했습니다. 정비는 다음 새 전투에 적용됩니다.</p>${actions}</div>`:actions;
@@ -220,6 +224,7 @@ const tavernLines=[
  ['설오','방울 소리가 아까부터 한자리에서만 울립니다. 제가 올라가 보겠습니다.'],
  ['주모','그럼 부싯돌을 가져가세요. 길목마다 등이 있으니, 불이 들어오면 그 양반도 사람이 오는 줄 알 거예요.'],
  ['주모','주먹밥도 넣었어요. 그 양반 것까지요.'],
+ ['설오','잘 받겠습니다. 시위부터 고쳐 매고 바로 나서지요.'],
 ].map(([who,line],i)=>[who,line,{kind:'character',storyId:tavernArrival,storyTitle:'고개 아래 주막',rowId:`${tavernArrival}:${i}`}]);
 function arrivalLines(profile,id,description=true,evidenceRevision=0){if(G.HonroNarrativeCatalogue?.data.editorialVersion===2)return data().required(profile,id)||[];const place=id==null?data().ending:data().at(id);let lines=data().required(profile,id)||[];if(evidenceRevision===1&&id>=21&&place?.restDescription)lines=lines.filter(row=>row[0]!=='서술');return description&&place?.restDescription?[["서술",place.restDescription,{storyId:lines[0]?.[2]?.storyId,storyTitle:lines[0]?.[2]?.storyTitle,kind:'narration',presentation:'inline',restDescription:true}],...lines]:lines;}
 function startEntry(app,title){const id=`rest-interlude-v1-${app.stage.id}`,need=!app.profile.seen[id],context=need?(data().interlude?.(app.stage.id)||[]):[],lines=G.HonroObjectives.entry(app,{interlude:false});return G.HonroStory.start(app,[...(G.HonroStoryFraming?.arrival(app,context)||context),...lines],{title,after:'entry',journeyInterludeId:need?id:null});}

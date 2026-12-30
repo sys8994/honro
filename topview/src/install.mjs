@@ -780,6 +780,9 @@ product.configure=function(App) {
     if(!args[3]&&hud&&!hud.sight.hidden&&!this.dialogue&&!this.done)hud.projectAim(this.scene);
     return result;
   };
+  // The companion camera slows its own moment. Everything still runs on the same fixed steps.
+  const playbackSpeed=P.playbackSpeed;
+  P.playbackSpeed=function(){return playbackSpeed.call(this)*(this.scene?.artilleryAttack?.pace??1);};
   P.beginCharge=function(){
     this.scene?.syncAim3d?.();
     if(this.scene?.canStartCharge?.()===false)return false;
@@ -1415,7 +1418,7 @@ function bindField(app){
   };
   handle('pointerdown',ev=>{
     const mouse=ev.pointerType==='mouse';
-    if(scene.uiBlocked())return;
+    if(scene.uiBlocked()||scene.skipAftermath())return;
     if(mouse&&ev.button===2){
       if(scene.canRightView())toggleAimView();
       else if(scene.canResumeLock())requestFpsAim();

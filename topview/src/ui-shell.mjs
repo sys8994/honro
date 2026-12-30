@@ -1,3 +1,5 @@
+import {tick as fieldVoice} from './gimmicks/voice.mjs';
+import {beforeDeparture,emptyBelts} from './first-skills.mjs';
 import {hudLayout,hudStatus,applyHudScale,aimInstruments,cinematicGroups} from './desktop-hud.mjs';
 import {controlStyle,setControlStyle,touchControls,touchMediaQuery} from './control-style.mjs';
 import {graphics,setGraphics} from './graphics-settings.mjs';
@@ -702,7 +704,7 @@ export function bindUi(product){
     key:maintenanceKey, skillTile
   };
   product.presentation={reducedMotion,setCinematic:cinematic};
-  Object.assign(product,{prepareOpeningRest,finishOpeningRest,cancelOpeningRest,prepareNextRest,cancelNextRest,restPrewarming});
+  Object.assign(product,{fieldVoice,beforeDeparture,emptyBelts,prepareOpeningRest,finishOpeningRest,cancelOpeningRest,prepareNextRest,cancelNextRest,restPrewarming});
   product.startBattleHudEntry=app=>{
     if(!app.tavernHudEntry||!app.ui1)return;
     delete app.tavernHudEntry;

@@ -127,7 +127,7 @@ function finish(app,q){
  G.HonroStory.save(app);
 }
 function tick(app,now=performance.now()){const b=app.engine?.b,previous=app.reviewedBarkClock;app.reviewedBarkClock=now;if(!b||app.screen!=='battle'){hide();return;}
- const s=b.honroState.reviewedBarks;if(!s?.queue?.length){const node=host();if(firstYeonmokResponse(app,now,node))return;if(!scaleTrialObservation(app,now,node)){if(node)delete node.dataset.scale44Observation;if(!G.HonroMonsterReworkStory?.tick(app,now,node))hide();}return;}
+ const s=b.honroState.reviewedBarks;if(!s?.queue?.length){const node=host();if(firstYeonmokResponse(app,now,node))return;if(G.HonroTopview?.fieldVoice?.(app,now,node))return;if(!scaleTrialObservation(app,now,node)){if(node)delete node.dataset.scale44Observation;if(!G.HonroMonsterReworkStory?.tick(app,now,node))hide();}return;}
  if(app.dialogue||app.modal?.classList.contains('open')||G.document?.hidden||G.HonroAct3Void?.blocked(b)){hide();return;}
  let elapsed=previous===undefined?0:Math.max(0,Math.min(250,now-previous));
  for(let pass=0;pass<100&&s.queue.length;pass++){

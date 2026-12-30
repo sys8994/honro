@@ -43,18 +43,18 @@ const at=name=>{let v=ANCHORS[name];while(typeof v==='string')v=ANCHORS[v];retur
 const foe=(kind,role,x,y,look,more)=>({site:[x,y],kind,role,level:3,...(look&&{look}),...more});
 const FOES={
   // Four who came down for the last boat and were taken where they stood, still facing the water.
-  'site-3-patrol-0-0':foe('mourner','E1',29.4,57.0,[30,70]),'site-3-patrol-0-1':foe('human','E1',32.6,57.6,[34,70]),'site-3-patrol-0-2':foe('human','E1',34.6,55.6,[36,68]),'eco-warehouse-guard':foe('mourner','E1',26.8,55.8,[25,68]),
+  'site-3-patrol-0-0':foe('mourner','E1',29.4,57.0,[30,70]),'site-3-patrol-0-1':foe('human','E1',32.6,57.6,[34,70]),'site-3-patrol-0-2':foe('human','E1',34.6,55.6,[36,68]),
   // Between the houses.
   'site-3-patrol-1-0':foe('mourner','E2',40.2,40.4,[44.6,40.6],{level:4,elite:true}),'site-3-patrol-1-1':foe('mourner','E2',41.6,37.6,[44.6,38.8]),'site-3-patrol-1-2':foe('hound','E2',37.0,40.4,[42.4,39.6]),
   'map3-ferry-crow':foe('crow','E3',54.6,20.4,null,{altitudeAt:'roof',airOffset:4.4}),'site-3-patrol-2-0':foe('crow','E3',62.4,22.0,null,{altitudeAt:'roof',airOffset:4.6}),
   // Round something the river left on the gravel.
-  'site-3-patrol-3-0':foe('hound','E4',66.4,58.2,[67.6,59.6]),'site-3-patrol-3-1':foe('hound','E4',68.6,57.8,[67.6,59.6]),'eco-naru-reeds-hound':foe('hound','E4',69.2,60.2,[67.6,59.6]),'site-3-patrol-3-2':foe('ghost','E4',71.8,56.4,[67.6,59.6]),
+  'site-3-patrol-3-0':foe('hound','E4',66.4,58.2,[67.6,59.6]),'site-3-patrol-3-1':foe('hound','E4',68.6,57.8,[67.6,59.6]),'site-3-patrol-3-2':foe('ghost','E4',71.8,56.4,[67.6,59.6]),
   // On the refugees' track, looking after them.
-  'site-3-patrol-3-3':foe('human','E5',80.4,42.8,[90,38]),'site-3-patrol-3-4':foe('human','E5',82.6,45.0,[90,38]),'eco-roof-flank':foe('human','E5',81.6,40.2,[90,36]),
+  'site-3-patrol-3-3':foe('human','E5',80.4,42.8,[90,38]),'site-3-patrol-3-4':foe('human','E5',82.6,45.0,[90,38]),
   // In the dry fields under the knoll, noses in the earth: seen from above before they have heard anything.
   'field-a':foe('boar','E6',8.4,49.8,[11,52]),'field-b':foe('boar','E6',12.0,49.9,[10,53]),'field-c':foe('hound','E6',11.4,54.0,[9,51]),
   // On the lip of the bluff by the stores, over the roofs: what they throw comes down into the yard, and nothing is behind their heels but air.
-  'loft-a':foe('ghost','E7',51.4,25.4,[50,42]),'loft-b':foe('ghost','E7',60.6,25.4,[60,42]),'loft-c':foe('mourner','E7',56.2,24.6,[56,34]),
+  'loft-a':foe('ghost','E7',51.4,25.4,[50,42]),'loft-c':foe('mourner','E7',56.2,24.6,[56,34]),
   // Three went on over the shallows and stopped where the river begins.
   'flat-a':foe('human','E8',58.8,66.4,[60,78]),'flat-b':foe('human','E8',61.4,66.9,[62,78]),'flat-c':foe('mourner','E8',63.4,65.6,[66,76]),
 };
@@ -62,12 +62,12 @@ const WAVES={'dock-beasts/0':foe('hound','R1',74.6,59.2,[60,42]),'dock-beasts/1'
 const wait=(anchor,radius)=>({mission:'wait',trigger:'approach',anchor,radius,after:'hunt'});
 // The swordsman keeps the head of the steps; the four on the shore and the rest wake when someone comes near.
 const BEHAVIORS={'npc-hwigyeom':{mission:'defend',anchor:'guardPost',radius:11},
-  ...Object.fromEntries(['site-3-patrol-0-0','site-3-patrol-0-1','site-3-patrol-0-2','eco-warehouse-guard'].map(id=>[id,wait('south-bank',11)])),
+  ...Object.fromEntries(['site-3-patrol-0-0','site-3-patrol-0-1','site-3-patrol-0-2'].map(id=>[id,wait('south-bank',11)])),
   ...Object.fromEntries(['site-3-patrol-1-0','site-3-patrol-1-1','site-3-patrol-1-2'].map(id=>[id,wait('site-3-patrol-1-0',11)])),
-  ...Object.fromEntries(['site-3-patrol-3-0','site-3-patrol-3-1','eco-naru-reeds-hound','site-3-patrol-3-2'].map(id=>[id,wait('site-3-patrol-3-0',12)])),
-  ...Object.fromEntries(['site-3-patrol-3-3','site-3-patrol-3-4','eco-roof-flank'].map(id=>[id,wait('cargo',14)])),
+  ...Object.fromEntries(['site-3-patrol-3-0','site-3-patrol-3-1','site-3-patrol-3-2'].map(id=>[id,wait('site-3-patrol-3-0',12)])),
+  ...Object.fromEntries(['site-3-patrol-3-3','site-3-patrol-3-4'].map(id=>[id,wait('cargo',14)])),
   ...Object.fromEntries(['field-a','field-b','field-c'].map(id=>[id,wait('field-a',12)])),
-  'loft-a':wait('ledger',13),'loft-b':wait('ledger',13),'loft-c':wait('roof',10),
+  'loft-a':wait('ledger',13),'loft-c':wait('roof',10),
   ...Object.fromEntries(['flat-a','flat-b','flat-c'].map(id=>[id,wait('mudflat',11)]))};
 
 // The village's few dry fields, cut into the slope the road comes round.

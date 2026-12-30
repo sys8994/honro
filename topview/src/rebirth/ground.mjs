@@ -340,7 +340,7 @@ export function createGround(packet,art,opening=true,land=null){
       if(/^(pine_|naru-pine)/.test(p.asset)){cast(p.x,p.y,1.0*s,.62,1.2);cast(p.x,p.y,3.6*s,.30,.8);}
       else if(/^(rock_|schist|bedrock|erratic|terrace|washstones)/.test(p.asset))cast(p.x,p.y,Math.max(.5,(p.radius??.6)*1.75),.86,.75);
       else if(p.asset==='shrub')cast(p.x,p.y,.8*s,.42,.9);
-      else if(/^(jangseung|stone_lantern|seonang|shrine|ruin_gate|grain_cart|cargo|deadfall|cut-log|pass-lamp|log-pile)/.test(p.asset))cast(p.x,p.y,Math.max(.45,(p.radius??.4)*1.8),.45);
+      else if(/^(jangseung|stone_lantern|seonang|shrine|ruin_gate|grain_cart|cargo|deadfall|cut-log|pass-lamp|log-pile|trap-)/.test(p.asset))cast(p.x,p.y,Math.max(.45,(p.radius??.4)*1.8),.45);
       else if(p.room)cast(p.x,p.y,p.radius*1.6,.5,.8);
     }
     yield;

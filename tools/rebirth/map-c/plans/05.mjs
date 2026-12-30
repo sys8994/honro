@@ -55,18 +55,18 @@ const FALL=[59.5,35.4];
 export const RILL=curve([[17.9,45.6],[18.0,48.6],[18.4,52.6],[18.7,57.0],[19.4,61.0],[21.0,65.0],[23.6,68.6],[26.6,71.6],[28.4,73.4],[30.2,74.7],[31.8,75.4],[33.4,75.8]],.75);
 const FOES={
   // Drinking where the stream is shallow, their backs to the way up.
-  'eco-ravine-approach-hound':foe('hound','E1',37.6,68.2,[38,74]),'s5-entry-ghost':foe('hound','E1',40.2,67.4,[41,73]),'watch-5-low-entry-1-1':foe('hound','E1',34.8,69.4,[36,76]),'watch-5-low-entry-1-2':foe('hound','E1',43.6,65.8,[52,60]),
+  'eco-ravine-approach-hound':foe('hound','E1',37.6,68.2,[38,74]),'s5-entry-ghost':foe('hound','E1',40.2,67.4,[41,73]),'watch-5-low-entry-1-1':foe('hound','E1',34.8,69.4,[36,76]),
   's5-entry-boar':foe('boar','E1',32.8,61.4,[36,58]),
   // By the seal, all turned to the falling water.
   'eco-waterfall-skirt':foe('mourner','E2',53.2,53.6,FALL),'s5-cave-ghost':foe('mourner','E2',54.8,58.6,FALL),'s5-cave-hound':foe('mourner','E2',56.4,50.4,FALL,{level:6,elite:true}),'s5-cave-shade':foe('shade','E2',56.6,54.0,FALL),
   // The one who points for them (점복무녀).
   's5-entry-hound':foe('hound','E2',52.8,58.8,FALL),
   // On the shelf over the way up.
-  'eco-pine-shoulder-watch':foe('human','E3',31.8,52.2,[34,66]),'watch-5-pine-shot-5-1':foe('human','E3',36.4,51.4,[37,66]),'s5-pine-archer':foe('mourner','E3',41.4,50.6,[42,66]),'watch-5-pine-shot-3-1':foe('mourner','E3',28.2,52.6,[30,66]),
+  'watch-5-pine-shot-5-1':foe('human','E3',36.4,51.4,[37,66]),'s5-pine-archer':foe('mourner','E3',41.4,50.6,[42,66]),'watch-5-pine-shot-3-1':foe('mourner','E3',28.2,52.6,[30,66]),
   // Along the far shore and up its ledge.
   'eco-upper-ledge-watch':foe('human','E4',80.6,64.2,FALL),'s5-upper-archer':foe('human','E4',84.6,63.8,FALL),'watch-5-upper-crossfire-2-1':foe('human','E4',90.0,49.0,FALL,{level:6,elite:true}),'s5-upper-crow':foe('crow','E4',88.0,47.8,FALL),
   // On the gravel over the lip, noses down: whoever crosses to the far shore comes out in front of them.
-  'lip-a':foe('hound','E6',60.8,70.6,[56,71]),'lip-b':foe('hound','E6',63.0,69.4,[57,66]),'lip-c':foe('boar','E6',66.0,69.2,[60,70]),
+  'lip-a':foe('hound','E6',60.8,70.6,[56,71]),'lip-c':foe('boar','E6',66.0,69.2,[60,70]),
   // Where the ledge is narrowest, one behind the other.
   'narrow-a':foe('boar','E7',91.4,57.2,[88,63]),'narrow-b':foe('hound','E7',91.2,55.2,[88,62]),
   // High beside the falling water, over the pool.
@@ -74,17 +74,17 @@ const FOES={
   'watch-5-cave-mouth-4-1':foe('crow','E5',77.4,35.5,[68,50]),'watch-5-upper-crossfire-2-2':foe('crow','E5',76.0,35.5,[68,50]),
 };
 const NECK=[52,60];
-const WAVES={'lower-beasts/0':foe('hound','R1',36.4,66.2,NECK),'lower-beasts/1':foe('hound','R1',34.2,67.4,NECK),'lower-beasts/2':foe('ghost','R1',32.0,65.2,NECK),'lower-beasts/3':foe('hound','R1',38.2,64.8,NECK),
+const WAVES={'lower-beasts/0':foe('hound','R1',36.4,66.2,NECK),'lower-beasts/1':foe('hound','R1',34.2,67.4,NECK),'lower-beasts/2':foe('ghost','R1',32.0,65.2,NECK),
   // Over the edge of the fall, out of the wood above it.
   'pine-flight/0':foe('crow','R2',66.0,27.2,[74,60]),'pine-flight/1':foe('crow','R2',66.6,28.8,[74,60]),'pine-flight/2':foe('crow','R2',65.2,28.2,[74,60]),'pine-flight/3':foe('bat','R2',62.0,20.8,[74,60])};
 const wait=(anchor,radius)=>({mission:'wait',trigger:'approach',anchor,radius});
 const BEHAVIORS={};
-for(const id of ['eco-ravine-approach-hound','s5-entry-ghost','watch-5-low-entry-1-1','watch-5-low-entry-1-2','s5-entry-boar'])BEHAVIORS[id]=wait('gorge',12);
+for(const id of ['eco-ravine-approach-hound','s5-entry-ghost','watch-5-low-entry-1-1','s5-entry-boar'])BEHAVIORS[id]=wait('gorge',12);
 for(const id of ['eco-waterfall-skirt','s5-cave-ghost','s5-cave-hound','s5-cave-shade','s5-entry-hound'])BEHAVIORS[id]=wait('receiver',11);
-for(const id of ['eco-pine-shoulder-watch','watch-5-pine-shot-5-1','s5-pine-archer','watch-5-pine-shot-3-1'])BEHAVIORS[id]=wait('gorge',15);
+for(const id of ['watch-5-pine-shot-5-1','s5-pine-archer','watch-5-pine-shot-3-1'])BEHAVIORS[id]=wait('gorge',15);
 for(const id of ['eco-upper-ledge-watch','s5-upper-archer','watch-5-upper-crossfire-2-1','s5-upper-crow'])BEHAVIORS[id]=wait('shoreShot',13);
 for(const id of ['watch-5-cave-mouth-4-1','watch-5-upper-crossfire-2-2'])BEHAVIORS[id]=wait('islet',17);
-for(const id of ['lip-a','lip-b','lip-c'])BEHAVIORS[id]=wait('lip-a',11);
+for(const id of ['lip-a','lip-c'])BEHAVIORS[id]=wait('lip-a',11);
 for(const id of ['narrow-a','narrow-b'])BEHAVIORS[id]=wait('narrow-a',9);
 for(const id of ['bench-a','bench-b'])BEHAVIORS[id]=wait('islet',20);
 

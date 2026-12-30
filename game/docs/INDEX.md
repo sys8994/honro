@@ -35,6 +35,8 @@
 
 ## 유효한 후속 기획
 
+- **[포격 기믹·첫걸음 안내·투사체 동행·첫 화면 (2026-12-30 구현)](topview/WORLD_3D_FIELD_LAW_REPORT.ko.md)** — 장별 기믹 배치 원천, 초반 편성, 첫 기예와 현장 대사, 동행 카메라, 첫 화면의 미술 기준. 이전 DSS 타이틀 자산 경로를 대체
+
 - **2026-12-23 · 웹 접근성 유지** — GENESIS 포함 당분간 Three.js 웹 기반. 아래 세 실험은 R2 원천에서 독립적으로 출발하며 프리뷰·저장을 분리한다. 정식 통합은 별도 결정한다.
   - **[REBIRTH R3](topview/WORLD_3D_REBIRTH_R3_PLAN.ko.md)** · 기존 지도 그대로 02·05·10과 허공터로 그래픽 확장, 01 실기 회귀·초기 지연 개선. [R1·R2 기록](topview/WORLD_3D_REBIRTH_PLAN.ko.md).
   - **[HUMAN H2](topview/WORLD_3D_HUMAN_H2_PLAN.ko.md)** · 설오 H04 인상 보정과 실제 게임 모션·재현성 검증. [H1 기획](topview/WORLD_3D_HUMAN_H1_PLAN.ko.md).

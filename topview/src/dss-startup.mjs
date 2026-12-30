@@ -1,5 +1,4 @@
 import {fieldPreview} from './rebirth/options.mjs';
-import {titleScene} from './dss-scenes.mjs';
 
 const reduceMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const afterPaint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
@@ -8,7 +7,7 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 export function startDss(product){
   const root=document.getElementById('app');
   const packetUrl=new URL(document.documentElement.dataset.dssPacket,document.baseURI);
-  let title,app,player,packet,generation=0,earlyIntent,hasOpened=false,departure=null;
+  let title,app,player,packet,generation=0,earlyIntent,hasOpened=false,departure=null,painted;
   let warmTitleRest=false;
   let releaseBoot;
   const firstFrame=new Promise(resolve=>{releaseBoot=resolve;});
@@ -17,7 +16,7 @@ export function startDss(product){
     packet??=fetch(packetUrl,{credentials:'same-origin',signal:AbortSignal.timeout(15000)}).then(response=>{
       if(!response.ok||!response.body)throw Error(`DSS packet ${response.status}`);
       performance.mark('honro-dss-packet-response');
-      return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
+      return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     }).then(data=>{performance.mark('honro-dss-packet');return data;})
       .catch(error=>{packet=null;throw error;});
     return packet;
@@ -53,20 +52,7 @@ export function startDss(product){
     if(!alreadyVisible){
       node.dataset.dssPhase=returning?'return':'reveal';
       performance.mark('honro-dss-reveal');
-      if(!returning&&!reduceMotion()){
-        const actions=node.querySelector('.title-actions');
-        actions.inert=false;
-        actions.querySelectorAll('button').forEach((button,index)=>{
-          button.inert=true;
-          setTimeout(()=>{
-            if(node!==title||departure||!node.isConnected)return;
-            button.inert=false;
-            if(index===0&&!performance.getEntriesByName('honro-title-menu').length)
-              performance.mark('honro-title-menu');
-          },1500+170*index);
-        });
-      }
-      setTimeout(()=>expose(node),reduceMotion()?170:returning?500:2190);
+      setTimeout(()=>expose(node),reduceMotion()?170:returning?500:950);
     }else if(node.dataset.dssPhase==='available')node.dataset.dssPhase='idle';
     releaseBoot();
   }
@@ -89,7 +75,8 @@ export function startDss(product){
     const belongs=()=>current===generation&&node.isConnected;
     node.dataset.dssState='loading';
     node.querySelector('.title-scenery-error').hidden=true;
-    node.dssDelay=setTimeout(()=>{if(belongs())available(node,'나루의 안개가 걷히기를 기다리는 중입니다.');},5000);
+    // The menu is already usable over the painted range. A slow link must not hold back the game.
+    node.dssDelay=setTimeout(()=>{if(belongs())releaseBoot();},4000);
     node.dssTimeout=setTimeout(()=>{
       if(!belongs())return;
       ++generation;player?.dispose();player=null;
@@ -100,7 +87,7 @@ export function startDss(product){
     import('./dss-player.mjs').then(({playDss})=>{
       performance.mark('honro-dss-module');
       if(!belongs())return;
-      player=playDss({title:node,card:titleScene,packet:pendingPacket,
+      player=playDss({title:node,packet:pendingPacket,
         ready:()=>{if(belongs())reveal(node);},
         failed:error=>{if(belongs())failed(node,error);},
         restored:()=>{if(belongs()&&!departure)launch(node);},
@@ -111,7 +98,10 @@ export function startDss(product){
   function attach(node){
     title=node;
     const actions=node.querySelector('.title-actions');
-    actions.inert=true;
+    // Later titles are rebuilt from the template. Give them the first page's picture.
+    const far=[...node.querySelectorAll('.title-bg>svg')];
+    if(far.length)painted=far;
+    else if(painted)node.querySelector('.title-bg').prepend(...painted.map(svg=>svg.cloneNode(true)));
     if(!app){
       try{
         // Preview only. The store validates and moves each slot when it is opened.
@@ -130,6 +120,8 @@ export function startDss(product){
         }
       }catch{} // The app validates both slots before enabling input.
     }
+    actions.inert=false;
+    performance.mark('honro-title-menu');
     launch(node);
   }
   root.addEventListener('click',event=>{
@@ -140,7 +132,7 @@ export function startDss(product){
     if(!action.startsWith('title-early-')||button.closest('.title-actions').inert)return;
     event.stopPropagation();
     earlyIntent??=action;
-    status('여정을 준비하고 있습니다.');
+    status('여정을 준비하고 있습니다.');releaseBoot();
   });
   product.showTitleScenery=(owner)=>{
     app=owner;
@@ -150,7 +142,6 @@ export function startDss(product){
     else{
       if(player){player.bind(owner);owner.titleScenery=player;}
       const actions=next.querySelector('.title-actions');
-      if(next.dataset.dssPhase==='waiting')actions.inert=true;
       if(earlyIntent){
         const choice={'title-early-new':0,'title-early-resume':1,'title-early-settings':2}[earlyIntent];
         earlyIntent=null;

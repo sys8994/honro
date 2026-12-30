@@ -27,7 +27,6 @@ import {traceWaterfall} from '../src/cte/waterfalls.mjs';
 import {CTE_ACTORS,cteActor} from '../src/cte/editor-actors.mjs';
 import {mountLocal} from '../src/cte/mount.mjs';
 import {weatherOptions} from '../src/world3d-weather.mjs';
-import {dssScenery,titleScene,titleSceneSource} from '../src/dss-scenes.mjs';
 import {objectGizmo,dragObject} from './object-transform.mjs';
 import {connectorEnd, connectorPlacementIssue, fitStructure} from './structure-fit.mjs';
 import {DEFAULT_CELL_METERS,newMapContent,syncNewMapForm,makeNewMap,mapDimensions,readMetricGrid} from './map-size-dialog.mjs';
@@ -84,7 +83,7 @@ const state={layer:'terrain',mode:'paint',tool:'material',material:'grass',size:
 let catalog,actors,map,view,packet,movement,placements,issues=[],indexedRows,issueIds=new Set();
 let openHandle,savedRevision,pointer,pendingFrame=0,miniFrame=0,dialogApply,dialogUpdate,dialogAction,dialogPreview,recoveryTimer;
 let pendingFull=false,issueListDirty=true,pendingStampId;
-let mountPick,closeDssPreview,sculptPreview=null,sculptHover=null,sculptFrame=0,sculptDragFrame=0,sculptHoverTimer=0;
+let mountPick,sculptPreview=null,sculptHover=null,sculptFrame=0,sculptDragFrame=0,sculptHoverTimer=0;
 const sculptMeshes=new WeakMap();
 const pendingEntities=new Set(),pendingLocations=new Set(),nextIds=new Map();
 const vegetationSeeds=new Map();
@@ -2633,10 +2632,9 @@ function openAct1() {
     const stage=i+1,id=`act1-${String(stage).padStart(2,'0')}`;
     return {id,stage,title,source:new URL(`../editable/cte/${id}/final.hmap.json`,import.meta.url)};
   });
-  maps.push({id:titleScene.id,title:'혼이 머무는 나루',source:titleSceneSource});
   const choices=maps.map(({id,stage,title})=>[id,stage?`${stage}장 · ${title}`:`연출 지도 · ${title}`]);
   showDialog('1막 지도 열기',menuSelect('act1Map','장',choices,choices[0][0])+
-    '<p>F5로 전장을 시험하거나 연출 지도의 실제 타이틀 구도를 미리 봅니다.</p>'+
+    '<p>F5로 전장을 시험합니다.</p>'+
     '<output id="act1-load-status" class="dialog-info" role="status"></output>',data=>{
     const button=$('dialog-confirm');
     const entry=maps.find(row=>row.id===data.get('act1Map'));
@@ -2660,8 +2658,7 @@ async function loadAct1(entry,output) {
   const source=readSource(raw);
   setMap(source);
   dialog.close();
-  notice(source.mapType==='scenery'?'타이틀 원천 지도를 열었습니다. 파일 → 저장에서 final.hmap.json으로 저장하세요.':
-    `${entry.stage}장 · ${entry.title} 편집용 사본을 열었습니다.`);
+  notice(`${entry.stage}장 · ${entry.title} 편집용 사본을 열었습니다.`);
 }
 function markSaved(revision) {
   savedRevision=revision;
@@ -2710,67 +2707,6 @@ function strictCompile() {
     if(!actor||!actor.teams.includes(row.team??actor.team))throw Error(`${row.id} · 유닛과 소속을 다시 선택하세요.`);
   }
   return result;
-}
-function openDssPreview(){
-  const scenery=strictCompile();
-  const defaults=map.environment.dss;
-  const controls=Object.entries(defaults.cameras).map(([name,pose])=>{
-    const vector=(key,label)=>['X','높이','Y'].map((axis,i)=>
-      number(name+key+i,label+' '+axis,pose[key][i],'step=".01"')).join('');
-    return `<details><summary>${name==='landscape'?'가로':'세로'} 카메라</summary>`+
-      vector('eye','눈')+vector('target','초점')+number(name+'fov','시야각 °',pose.fov,'min="15" max="100" step=".1"')+'</details>';
-  }).join('');
-  const read=data=>{
-    const cameras=Object.fromEntries(Object.keys(defaults.cameras).map(name=>{
-      const coordinates=kind=>[0,1,2].map(i=>+data.get(name+kind+i));
-      return [name,{eye:coordinates('eye'),target:coordinates('target'),fov:+data.get(name+'fov')}];
-    }));
-    const look={...defaults.look,preset:data.get('light'),exposure:+data.get('exposure')};
-    return {...map,environment:{...map.environment,dss:{...defaults,cameras,look}}};
-  };
-  showDialog('타이틀 연출 미리보기',`<div class="dss-preview">
-      <select name="framing" aria-label="미리보기 화면 방향"><option value="landscape">가로</option><option value="portrait">세로</option></select>
-      <button type="button" data-dialog-preview>미리보기 갱신</button>
-      <div id="dss-preview-frame"></div><output id="dss-preview-status" role="status"></output>
-    </div>`+controls+menuSelect('light','시간대',lightPresets.filter(([key])=>key),defaults.look.preset)+
-    number('exposure','노출',defaults.look.exposure,'min=".1" max="3" step=".01"'),data=>{
-    const next=read(data);
-    dssScenery(next,scenery);
-    return edit('연출 카메라와 조명',()=>{map.environment=next.environment;});
-  });
-  async function preview(){
-    closeDssPreview?.();
-    const controller=new AbortController();
-    let raf,scene;
-    closeDssPreview=()=>{controller.abort();cancelAnimationFrame(raf);scene?.dispose();};
-    const host=$('dss-preview-frame'),status=$('dss-preview-status');
-    const canvas=document.createElement('canvas'),data=new FormData(form);
-    canvas.dataset.framing=data.get('framing');
-    canvas.setAttribute('aria-label','타이틀 3D 카메라');
-    host.replaceChildren(canvas);status.textContent='풍경을 준비하고 있습니다.';
-    try{
-      const packet=dssScenery(read(data),scenery);
-      const {createDssView}=await import('../src/dss-view.mjs');
-      scene=await createDssView(titleScene,packet,canvas,controller.signal);
-      if(controller.signal.aborted){scene.dispose();return;}
-      let width=0,height=0;
-      const start=performance.now();
-      function render(now){
-        const w=canvas.clientWidth,h=canvas.clientHeight;
-        if(w&&h){
-          if(w!==width||h!==height){width=w;height=h;scene.resize(w,h,1);}
-          scene.draw((now-start)/1000);
-        }
-        raf=requestAnimationFrame(render);
-      }
-      render(start);status.textContent='';
-    }catch(error){
-      if(!controller.signal.aborted)status.textContent=error.message;
-    }
-  }
-  dialogAction=preview;
-  dialogUpdate=e=>{if(e.target.name==='framing')preview();};
-  preview();
 }
 async function campaignBehaviors(){
   if(pointer)finishPointer(undefined);
@@ -2890,7 +2826,7 @@ function openPlaytest(terrainOnly=false) {
   if(pointer)finishPointer(undefined);
   finishQueued();
   try{
-    if(map.mapType==='scenery'){openDssPreview();return;}
+    if(map.mapType==='scenery'){notice('연출 지도는 전장 시험을 지원하지 않습니다.',true);return;}
     const mode=!terrainOnly&&campaignMapStage(map)!==null?'campaign':'terrain';
     if(mode==='terrain'){
       strictCompile();
@@ -3832,7 +3768,6 @@ function installEvents() {
   });
   form.addEventListener('input',e=>dialogUpdate?.(e));
   dialog.addEventListener('close',()=>{
-    closeDssPreview?.();closeDssPreview=null;
     dialog.classList.remove('map-preview-dialog','gallery-dialog');
     dialogUpdate=null;dialogAction=null;
     view.setOverlay({resizePreview:null});

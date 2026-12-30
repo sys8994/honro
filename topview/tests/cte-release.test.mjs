@@ -162,7 +162,7 @@ test('09 and 10 are one mountain: only the brook that has stopped in 09 runs aga
   assert.deepEqual(level(A),level(B),'still water stands at the same height');
   assert(A.water.filter(w=>w.id.startsWith('under-')).length<B.water.filter(w=>w.id.startsWith('under-')).length);
   // What stands on it stays: trees, walls, houses. Candles are lit and grass grows as the night asks.
-  const fixed=p=>new Set(p.placements.filter(d=>d.kind==='doodad'&&!/candle|grass|fern|rock_large/.test(d.asset)).map(d=>[d.asset,d.x,d.y].join()));
+  const fixed=p=>new Set(p.placements.filter(d=>d.kind==='doodad'&&!/^trap-|log-pile|candle|grass|fern|rock_large/.test(d.asset)).map(d=>[d.asset,d.x,d.y].join()));
   const [f,g]=[fixed(a),fixed(b)];
   assert.deepEqual([...f].filter(k=>!g.has(k)),[]);assert.deepEqual([...g].filter(k=>!f.has(k)),[]);
   assert.notDeepEqual(a.cte.playBounds,b.cte.playBounds);

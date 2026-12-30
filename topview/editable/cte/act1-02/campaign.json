@@ -3,8 +3,8 @@
   "stage": 2,
   "mapId": "act1-02-cte2",
   "eventRounds": {
-    "road-pressure": 3,
-    "sniper-seen": 5
+    "road-pressure": 4,
+    "sniper-seen": 7
   },
   "anchors": {
     "start": [
@@ -138,19 +138,6 @@
         80
       ]
     },
-    "eco-west-pine-hound": {
-      "site": [
-        23.2,
-        75.6
-      ],
-      "kind": "hound",
-      "role": "E1",
-      "level": 2,
-      "look": [
-        27,
-        74.6
-      ]
-    },
     "foe-3": {
       "site": [
         23.6,
@@ -201,19 +188,6 @@
       "look": [
         61,
         81
-      ]
-    },
-    "eco-bier-terrace-hound": {
-      "site": [
-        61,
-        74.9
-      ],
-      "kind": "hound",
-      "role": "E3",
-      "level": 2,
-      "look": [
-        61.5,
-        84
       ]
     },
     "foe-2": {
@@ -268,19 +242,6 @@
         56.4
       ]
     },
-    "eco-middle-shore-hound": {
-      "site": [
-        52.6,
-        54.4
-      ],
-      "kind": "hound",
-      "role": "E4",
-      "level": 2,
-      "look": [
-        53.4,
-        56.4
-      ]
-    },
     "eco-drink-a": {
       "site": [
         44.2,
@@ -307,32 +268,6 @@
         79.4
       ]
     },
-    "eco-drink-c": {
-      "site": [
-        44.6,
-        78.6
-      ],
-      "kind": "hound",
-      "role": "E6",
-      "level": 2,
-      "look": [
-        43.4,
-        80.6
-      ]
-    },
-    "eco-drink-d": {
-      "site": [
-        42.6,
-        76.6
-      ],
-      "kind": "hound",
-      "role": "E6",
-      "level": 2,
-      "look": [
-        40.4,
-        76
-      ]
-    },
     "eco-slope-a": {
       "site": [
         68.7,
@@ -357,19 +292,6 @@
       "look": [
         61,
         79
-      ]
-    },
-    "eco-slope-c": {
-      "site": [
-        70.2,
-        70.4
-      ],
-      "kind": "hound",
-      "role": "E7",
-      "level": 2,
-      "look": [
-        62,
-        71
       ]
     },
     "eco-slope-d": {
@@ -433,19 +355,6 @@
         75
       ]
     },
-    "road-pressure/2": {
-      "site": [
-        67.6,
-        74.4
-      ],
-      "kind": "hound",
-      "role": "R1",
-      "level": 2,
-      "look": [
-        60,
-        77
-      ]
-    },
     "last-flight/0": {
       "site": [
         57.4,
@@ -502,18 +411,30 @@
       "kind": "bat",
       "role": "R2",
       "level": 2
-    },
-    "sniper-seen/2": {
-      "site": [
-        58.8,
-        40.2
-      ],
-      "kind": "crow",
-      "role": "R2",
-      "level": 2
     }
   },
   "behaviors": {
+    "foe-5": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "foe-5",
+      "radius": 14,
+      "after": "hunt"
+    },
+    "foe-5-cluster": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "foe-5",
+      "radius": 14,
+      "after": "hunt"
+    },
+    "foe-2": {
+      "mission": "wait",
+      "trigger": "approach",
+      "anchor": "foe-5",
+      "radius": 14,
+      "after": "hunt"
+    },
     "foe-0": {
       "mission": "wait",
       "trigger": "approach",
@@ -522,13 +443,6 @@
       "after": "hunt"
     },
     "foe-0-cluster": {
-      "mission": "wait",
-      "trigger": "approach",
-      "anchor": "foe-0",
-      "radius": 9,
-      "after": "hunt"
-    },
-    "eco-west-pine-hound": {
       "mission": "wait",
       "trigger": "approach",
       "anchor": "foe-0",
@@ -570,13 +484,6 @@
       "radius": 13,
       "after": "hunt"
     },
-    "eco-middle-shore-hound": {
-      "mission": "wait",
-      "trigger": "approach",
-      "anchor": "rightBasin",
-      "radius": 13,
-      "after": "hunt"
-    },
     "eco-drink-a": {
       "mission": "wait",
       "trigger": "approach",
@@ -591,20 +498,6 @@
       "radius": 15,
       "after": "hunt"
     },
-    "eco-drink-c": {
-      "mission": "wait",
-      "trigger": "approach",
-      "anchor": "eco-drink-a",
-      "radius": 15,
-      "after": "hunt"
-    },
-    "eco-drink-d": {
-      "mission": "wait",
-      "trigger": "approach",
-      "anchor": "eco-drink-a",
-      "radius": 15,
-      "after": "hunt"
-    },
     "eco-slope-a": {
       "mission": "wait",
       "trigger": "approach",
@@ -613,13 +506,6 @@
       "after": "hunt"
     },
     "eco-slope-b": {
-      "mission": "wait",
-      "trigger": "approach",
-      "anchor": "road-pressure",
-      "radius": 11,
-      "after": "hunt"
-    },
-    "eco-slope-c": {
       "mission": "wait",
       "trigger": "approach",
       "anchor": "road-pressure",

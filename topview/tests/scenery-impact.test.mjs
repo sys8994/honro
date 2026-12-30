@@ -92,7 +92,7 @@ test('single impulse thresholds, preview isolation, restoration, lodged arrows a
   }
   assert.equal(changes,0);
   assert.deepEqual(JSON.parse(JSON.stringify(b)),saved);
-  assert.deepEqual(Object.keys(saved.sceneryDamage[0]),['id','yaw','fall']);
+  assert.deepEqual(Object.keys(saved.sceneryDamage[0]),['id','yaw','owner','shot','fall']);
   new Engine(fresh,()=>{});assert.ok(ray());
   new Engine(saved,()=>{});assert.ok(!ray());
   assert.equal(changes,2);
