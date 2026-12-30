@@ -44,8 +44,8 @@ test('every kind placed on a map has its own words, alone and in company',()=>{
 test('every chapter with a fight has something one shot can let go',()=>{
   const maps=readdirSync(new URL('../editable/cte',import.meta.url)).flatMap(name=>/^(act\d-\d\d)/.exec(name)?.[1]??[]);
   assert.ok(new Set(maps).size>=39);
-  // The one chapter without foes.
-  assert.deepEqual([...new Set(maps)].filter(id=>!placed[id]?.length).sort(),['act2-09']);
+  // The two chapters without foes.
+  assert.deepEqual([...new Set(maps)].filter(id=>!placed[id]?.length).sort(),['act2-06','act2-09']);
 });
 test('a habit of the fight is spoken when it would have helped, and once',()=>{
   const foes=[{x:4,y:0,z:0},{x:5,y:2,z:0},{x:3,y:-3,z:0}];

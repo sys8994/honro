@@ -1,10 +1,10 @@
 // A player on foot: stairs, cracks, corners, falls out of the chapter
-// (HPX body plan, "걷는 발"; TERRAIN-PLAY 2026-12-26). The real packet of stage 15.
+// (HPX body plan, "걷는 발"; TERRAIN-PLAY 2026-12-26). The real packet of stage 16.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {openStage} from '../tools/check-footing.mjs';
 
-const w=await openStage(15),{u,e}=w,walk=(dx,dy,n)=>{let air=0;for(let i=0;i<n;i++){w.step(dx,dy);if(!u.hpx.ground)air++;}return air;};
+const w=await openStage(16),{u,e}=w,walk=(dx,dy,n)=>{let air=0;for(let i=0;i<n;i++){w.step(dx,dy);if(!u.hpx.ground)air++;}return air;};
 const far=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 
 test('the pavilion is climbed and left by plain walking, on the ground all the way',()=>{
