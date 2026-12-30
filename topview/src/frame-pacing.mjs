@@ -24,6 +24,7 @@ export class FramePacer {
     this.held=false;
     this.menuSince=undefined;
     this.coast=false;
+    this.scenic=false;
     this.visibility=visibility;
     this.input=input;
   }
@@ -40,7 +41,8 @@ export class FramePacer {
     this.input=input;
     const still=quiet&&!force?now-(this.quietSince??=now):0;
     const asleep=this.settings.idle&&still>=2500;
-    const fps=asleep?(still>=8000?12:15):Math.min(this.settings.fps||Infinity,ceiling||Infinity);
+    // Whoever stands and looks at a place still sees its water move.
+    const fps=asleep?Math.min(this.settings.fps||Infinity,this.scenic?30:still>=8000?12:15):Math.min(this.settings.fps||Infinity,ceiling||Infinity);
     const period=1000/fps;
     if(period!==this.period){
       // An input or a scripted transition wakes on this very callback.
@@ -63,6 +65,7 @@ export class FramePacer {
 export function quietBattle(scene,app,b,now){
   const clock=scene.pacer;
   clock.coast=false;
+  clock.scenic=!!app.engine?.flow?.on;
   const old=clock.pose;
   const {cx,cy,focusHeight,viewYaw,viewPitch,zoomLevel}=scene;
   const aiming=!!scene.aimMode?.(),actor=app.engine?.active;
@@ -86,5 +89,5 @@ export function quietBattle(scene,app,b,now){
     !b.units.some(u=>u.moving>0||u.tvPath?.length||u.jumping||u.airborne||u.retreat||u.enemyEffectCast||u.honroMonsterWindup);
   clock.coast=!!(ready&&aiming&&scene.artilleryPose&&!scene.artilleryObserver);
   return ready&&!changed&&!app.keys?.size&&!scene.shakeInput?.()&&
-    (clock.coast||!aiming&&!direct&&!scene.artilleryView);
+    (clock.coast||clock.scenic||!aiming&&!direct&&!scene.artilleryView);
 }

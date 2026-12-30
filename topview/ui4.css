@@ -202,9 +202,9 @@
     border:0;padding:5px 18px;background:linear-gradient(90deg,transparent,#19140eee 18% 82%,transparent);
     text-shadow:var(--ink-shadow);
   }
-  &.noncombat-walk :is(#turn-text,#combat-skills,.ui4-deck) {display:none!important}
+  &.noncombat-walk :is(#turn-text,#combat-skills),&.noncombat-walk:is(:not(.flow-walk),[data-desktop]) .ui4-deck {display:none!important}
   /* A walk between two turns shows the place, the walker and what is at hand. */
-  &.flow-walk :is(.ui4-party,.ui4-map,.ui4-pad>:not(#joystick),.ui4-actions>:not(#jump)) {display:none!important}
+  &.flow-walk :is(.ui4-party,.ui4-map,.ui4-pad>:not(#joystick),.ui4-deck>:not(.ui4-actions),.ui4-actions>:not(#jump)) {display:none!important}
   &.flow-walk .quest-card::before {content:none!important}
   &.flow-busy #context-interact {display:none!important}
   & kbd {background:var(--key);padding:4px 8px;font:inherit;text-align:center}
@@ -613,6 +613,7 @@
   & .ui4-wind-value {grid-row:1/3;grid-column:3;margin-top:0}
   & > .ui1-hint {bottom:var(--bottom);max-width:calc(100vw - 2 * (var(--span) + var(--right) + var(--left)));padding:4px 10px}
   &.noncombat-walk :is(.honro-search,#move-lock,#aim3d-view) {display:none}
+  &.flow-walk .ui4-actions>#jump {inset:auto 0 0 auto;width:var(--trigger);height:var(--trigger)}
 }
 @media(min-width:900px) {
   .honro #app .battle.tv-field:not([data-desktop]) {

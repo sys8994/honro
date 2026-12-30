@@ -4,7 +4,10 @@
 const flowOf=app=>app?.engine?.flow?.on?app.engine.flow:null;
 
 export function installFlowField(product,P){
-  const G=globalThis,{sayLines,playbackSpeed,pause}=P;
+  const G=globalThis,{sayLines,playbackSpeed,pause,nextHero,selectHero}=P;
+  // One walks, and the others are their own masters meanwhile.
+  P.nextHero=function(...args){return flowOf(this)?undefined:nextHero.apply(this,args);};
+  P.selectHero=function(...args){return flowOf(this)?false:selectHero.apply(this,args);};
   // A walk is a walk at any setting of the battle's speed.
   P.playbackSpeed=function(){return flowOf(this)?1:playbackSpeed.call(this);};
   P.sayLines=function(lines=[]){return flowOf(this)?.say(lines)||sayLines.call(this,lines);};
@@ -25,9 +28,13 @@ export function installFlowField(product,P){
     product.flowSaved={at,ms:performance.now()-at};
     return true;
   };
+  const show=app=>{
+    const flow=flowOf(app),list=app.ui1?.battle?.classList;
+    list?.toggle('flow-walk',!!flow);list?.toggle('flow-busy',!!flow?.work);
+  };
   product.flowChanged=(app,turn)=>{
     const {scene}=app;
-    app.root.querySelector('.battle')?.classList.toggle('flow-walk',turn==='enter');
+    show(app);
     if(turn==='leave'){app.cancelInput();scene.resetArtilleryTurn?.(true);}
     scene.flowTurned?.(turn);
     app.dirty=true;app.uiAge=1;
@@ -44,12 +51,11 @@ export function installFlowField(product,P){
   const barks=()=>G.HonroStoryBarks;
   /** One line on the battlefield subtitle. Undefined when nobody is walking. */
   product.flowVoice=(app,now,node)=>{
-    if(app.engine?.flow)settled(app,now);
+    if(app.engine?.flow){show(app);settled(app,now);}
     const flow=flowOf(app);
     if(!flow)return undefined;
     if(!node||app.dialogue||app.modal?.classList.contains('open')||document.hidden)return false;
     flow.prepare();
-    app.ui1?.battle.classList.toggle('flow-busy',!!flow.work);
     const line=flow.voice(row=>barks().duration(row)/1000);
     if(line?.lines){G.HonroStory.remember(app,line.lines,app.stage.name);line.lines=null;}
     // What only the ear is told is written down for whoever has the sound off.
