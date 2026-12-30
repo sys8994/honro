@@ -17,9 +17,9 @@ export const pictures={
   yard:{eye:t=>mix([-24.55,61.75,-1.55],[-24.4,61.7,-1.5],smoothstep(t,0,6)),at:p=>[p.x,p.y,p.z+1.05],on:[.2,.02],slim:[.12,.05],fov:37,wide:.36},
   // The knot on its pine, the lights of the inn behind.
   knot:{eye:t=>mix([-6.1,64.15,-1.75],[-5.85,64.0,-1.8],smoothstep(t,0,4)),at:p=>[p.x,p.y,p.z+1.25],on:[.16,-.06],slim:[.1,-.05],fov:36,wide:.34},
-  // The last lamp, near; the dark beyond it. Held upright, from further back.
-  lamp:{eye:()=>[-7.1,61.35,-1.75],back:[-8.9,61.0,-1.7],at:()=>[-3.6,61.9,-1.75],on:[0,-.02],slim:[.17,.02],fov:42,wide:.30},
   gorge:{eye:t=>[8.6-.10*t,72.5,1.2],at:p=>[lerp(p.x,1.6,.5),62.3,-2.2],on:[0,-.16],fov:40,wide:.52},
+  // A long way on: nobody, no light, and the wood closing over the road.
+  hollow:{eye:t=>mix([5.2,62.9,-1.9],[5.9,62.7,-1.9],smoothstep(t,0,6)),at:p=>[p.x,p.y,p.z+1.3],on:[.12,-.1],slim:[.06,-.08],fov:40,wide:.36},
   // The face that listens.
   call:{eye:()=>[16.7,58.15,-.62],at:p=>[p.x,p.y,p.z+1.5],on:[.14,.1],slim:[0,.12],fov:30,wide:.2},
   // Behind the shoulder, low, going after the deer.

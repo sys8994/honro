@@ -17,7 +17,9 @@ export const SHAKE=Object.freeze({
   screenExp:.6,     // small screens keep a visible, smaller kick
   lifeScale:1.2,    // R2: a little longer so the faster shake shows more swings
   kickCycles:3.25,  // R2: shorter period, more swings (was 2 / 1.35 cycles)
-  reboundCycles:2.2
+  reboundCycles:2.2,
+  // An arrow that lands knocks the view once, along its own way.
+  blow:7,blowHeavy:7,blowKill:5,blowLife:.17
 });
 
 export function impulsePeak(j){
@@ -81,6 +83,12 @@ export class CameraImpacts {
     if(!(j>SHAKE.floorJ)||!event.xyz||this.impulses.length>=96)return;
     this.impulses.push({j,point:event.xyz,group:event.shot??'?'});
   }
+  // A single blow that landed, whatever its impulse.
+  recordBlow({point,direction,weight=0,kill=false},battle){
+    this.bind(battle);
+    if(this.pending.length<64)this.pending.push({key:'blow:'+(this.blows=(this.blows??0)+1),point,direction,
+      peak:SHAKE.blow+SHAKE.blowHeavy*weight+(kill?SHAKE.blowKill:0),life:SHAKE.blowLife+(kill?.05:0),minor:false});
+  }
   remember(key){
     this.seen.add(key);
     this.keyOrder.push(key);
@@ -101,6 +109,12 @@ export class CameraImpacts {
     for(const p of this.pending){
       if(this.seen.has(p.key)||!visible(p.point))continue;
       this.remember(p.key);
+      if(p.direction){
+        const {x,y,z}=p.point,d=p.direction,n=Math.hypot(d.x,d.y,d.z)||1;
+        const a=project(p.point),b=project({x:x+d.x/n*.4,y:y+d.y/n*.4,z:z+d.z/n*.4}),dx=b.x-a.x,dy=b.y-a.y,m=Math.hypot(dx,dy);
+        // Straight into the picture there is no way across it: the view drops.
+        p.along=m>4?{x:dx/m,y:dy/m}:{x:.25,y:.97};
+      }
       // Retain the rhythm of successive small blasts. Same-frame blasts
       // merge and overlapping samples are limited below.
       if(p.minor&&(started.some(q=>q.minor)||this.pulses.some(q=>q.minor&&q.age<.033)))continue;
@@ -137,6 +151,11 @@ export class CameraImpacts {
       const kick=Math.sin(t*Math.PI*2*SHAKE.kickCycles)*falloff;
       const rebound=Math.sin(t*Math.PI*2*SHAKE.reboundCycles)*falloff;
       const strength=1.18*p.peak*scale;
+      if(p.along){
+        const push=strength*(t<.12?t/.12:Math.cos((t-.12)*Math.PI*4.2)*falloff);
+        x+=p.along.x*push;y+=p.along.y*push;
+        continue;
+      }
       x+=strength*(p.vertical?.21:.86)*kick;
       y+=strength*(p.vertical?1.16:.52)*rebound;
     }

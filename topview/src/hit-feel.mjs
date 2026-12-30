@@ -1,0 +1,32 @@
+// What a blow feels like on the screen: time catches for an instant, the view
+// is knocked the way the shot was going, and the body it met gives. Nothing
+// here moves a body in the world or changes a hit.
+const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
+export const HIT=Object.freeze({
+  hold:.05,heavy:.045,kill:.06, // seconds shown while time is caught
+  rate:.04,                     // simulated share of a second meanwhile
+  gap:.22,                      // a volley catches once, not arrow by arrow
+  lean:.11,leanHeavy:.13,       // radians the struck body gives at its worst
+  leanLife:.42,
+});
+// How much of the body's life this one blow took, as a felt weight.
+export const blowWeight=(actual,max)=>clamp(actual/Math.max(1,max)/.45,0,1);
+
+export class HitStop{
+  left=0;since=Infinity;
+  strike({weight=0,kill=false}={}){
+    if(this.since<HIT.gap&&!kill)return false;
+    this.since=0;
+    this.left=Math.max(this.left,HIT.hold+HIT.heavy*weight+(kill?HIT.kill:0));
+    return true;
+  }
+  step(dt){this.left=Math.max(0,this.left-dt);this.since+=dt;}
+  clear(){this.left=0;this.since=Infinity;}
+  get pace(){return this.left>0?HIT.rate:1;}
+}
+// Fast away from the blow, a small way past upright, and still.
+export function leanAt(age){
+  if(!(age>=0)||age>=HIT.leanLife)return 0;
+  const t=age/HIT.leanLife;
+  return t<.14?Math.sin(t/.14*Math.PI/2):Math.cos((t-.14)/.86*Math.PI*1.5)*(1-(t-.14)/.86)**1.6;
+}

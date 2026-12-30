@@ -62,7 +62,7 @@ test('the walk goes by itself, at a walking pace, picture by picture to the batt
   while(!walk.done){
     assert(seconds<60);
     const p=walk.step(frame);seconds+=frame;
-    for(const key of walkCues.filter(walk.crossed).slice(crossed)){order.push(key);assert(walk.distance>=marks[key]);crossed++;}
+    for(const key of walkCues.filter(walk.crossed).slice(crossed)){order.push(key);assert(key==='boundary'||walk.distance>=marks[key]);crossed++;}
     const line=walkLine(walk,seconds);if(line&&line!==lines.at(-1))lines.push(line);
     if(walk.cut){
       seen.push(walk.scene);
@@ -79,22 +79,29 @@ test('the walk goes by itself, at a walking pace, picture by picture to the batt
   assert.deepEqual(lines.map(line=>line.id),walkWords.filter(row=>row.cue!=='sight').map(row=>row.id),'each line is heard where it belongs');
 });
 
-test('each beat happens inside the picture that shows it',()=>{
-  const walk=start(),at={};
-  while(!walk.done){walk.step(frame);for(const key of walkCues)if(walk.crossed(key))at[key]??=[walk.scene,walk.seconds];}
-  assert.equal(at.boundary[0],'lamp');assert.equal(at.presence[0],'call');
-  // Time for the wind to reach the lamp, and for the last of it to be looked at.
-  const lamp=scenes.find(row=>row.id==='lamp');
-  assert(at.boundary[1]>1&&lamp.seconds-at.boundary[1]>passBegins+.5,String(at.boundary));
+test('the evening of the inn lasts over the bridge; the road turns only after a long way unseen',()=>{
+  const walk=start(),at={},hours={};let left=0;
+  while(!walk.done){
+    walk.step(frame);if(walk.cut)left=walk.gone;
+    hours[walk.scene]=walk.hour;
+    for(const key of walkCues)if(walk.crossed(key))at[key]??=[walk.scene,walk.seconds,left];
+    if(['yard','knot','gorge'].includes(walk.scene))assert(themeLeft(walk.age('boundary'))===1&&walk.hour===0);
+  }
+  assert.equal(at.boundary[0],'hollow');assert(at.boundary[2]>=30,'a long way goes by in the cut');
+  assert(hours.gorge===0&&hours.hollow>.4);
+  // The wind comes into a picture that has been seen, and there is time to see what it did.
+  const hollow=scenes.find(row=>row.id==='hollow');
+  assert(at.boundary[1]>1&&hollow.seconds-at.boundary[1]>passBegins+.5,String(at.boundary));
+  assert.equal(at.presence[0],'call');
   assert(scenes.find(row=>row.id==='call').seconds-at.presence[1]>3.3);
 });
 
-test('the theme of the inn is whole until the last lamp is blown out, and gone before the pass has its own',()=>{
+test('the theme of the inn is whole until the wind takes the evening, and gone before the pass has its own',()=>{
   const walk=start();
   while(!walk.crossed('boundary')){assert.equal(themeLeft(walk.age('boundary')),1);walk.step(frame);}
   let left=1;
   while(walk.age('boundary')<passBegins){const now=themeLeft(walk.age('boundary'));assert(now<=left);left=now;walk.step(frame);}
-  assert.equal(left,0);assert.equal(walk.scene,'lamp');
+  assert.equal(left,0);assert.equal(walk.scene,'hollow');
 });
 
 test('waving the walk on ends in the same place with every beat spent',()=>{
@@ -105,5 +112,5 @@ test('waving the walk on ends in the same place with every beat spent',()=>{
   assert.deepEqual(waved.point,walked.point);
   assert(waved.done&&!waved.cut&&walkCues.every(waved.crossed)&&walkLine(waved,99)===undefined);
   const beats=tavernV4Beats({crossing:waved.age('boundary'),listening:waved.age('presence'),sighting:waved.age('silhouette')});
-  assert.deepEqual([beats.night,beats.lantern,beats.listen,beats.glance],[1,0,0,0]);
+  assert.deepEqual([beats.night,beats.listen,beats.glance],[1,0,0]);
 });

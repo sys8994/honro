@@ -1,6 +1,6 @@
 import {THREE} from '../characters/world-api.mjs';
 
-const cueOrder=['knot','boundary','presence','silhouette','tacticalStart','discovery','tacticalEnd'];
+const cueOrder=['knot','presence','silhouette','tacticalStart','discovery','tacticalEnd'];
 const targetTypes={
   knot:prop=>prop.mountPoint&&prop.asset.startsWith('soul-knot-'),
   lantern:prop=>prop.mountPoint&&prop.visual?.act1Model?.mount==='eave',
@@ -98,17 +98,13 @@ export function resolveTavernV4(cues,route){
   return {...cues,...distancesByCue,knotStop:distancesByCue.knot,knot:[x,y],knotZ:z};
 }
 
-// Seconds since the lamp behind him went out, since the bell up the road was
+// Seconds since the wind took the evening, since the bell up the road was
 // pulled, and since the deer came in sight; below zero while each is ahead.
 export function tavernV4Beats({crossing,listening,sighting}){
   const smooth=THREE.MathUtils.smoothstep;
-  const extinguish=smooth(crossing,.12,.66);
-  const flicker=crossing>=0&&crossing<.66?1-.40*Math.sin(crossing*19)**2:1;
   return {
-    night:smooth(crossing,0,4.2),
-    lantern:(1-extinguish)*flicker,
+    night:smooth(crossing,0,3.4),
     gust:smooth(crossing,-.3,.25)*(1-smooth(crossing,.9,3.6)),
-    lanternGlance:smooth(crossing,.35,.95)*(1-smooth(crossing,3.0,3.7)),
     // He turns to it, calls, and keeps an ear on the quiet that answers.
     listen:smooth(listening,.05,.34)*(1-.55*smooth(listening,1.5,2.4))*(1-smooth(listening,4.1,5.2)),
     glance:smooth(sighting,-.35,.25)*(1-smooth(sighting,1.7,2.9)),

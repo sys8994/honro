@@ -3710,19 +3710,10 @@
       "y": 56
     },
     {
-      "asset": "trap-oil",
-      "id": "trap-oil-1",
+      "asset": "trap-deadwood",
+      "id": "trap-deadwood-1",
       "kind": "doodad",
-      "rotation": 5,
-      "surfaceId": "ground",
-      "x": 60,
-      "y": 71
-    },
-    {
-      "asset": "trap-pillar",
-      "id": "trap-pillar-1",
-      "kind": "doodad",
-      "rotation": 0,
+      "rotation": 2.72,
       "surfaceId": "ground",
       "x": 45.6,
       "y": 84

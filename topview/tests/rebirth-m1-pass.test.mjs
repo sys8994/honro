@@ -75,24 +75,32 @@ test('the same shot gives the same roll to the last digit',()=>{
 test('foes in the way are hurt and carried down the slope, to the credit of the archer',()=>{
   const {b,e}=play([archer,{id:'a',x:14},{id:'aside',x:14,y:1.5},{id:'weak',x:17,hp:40}]);
   const [,a,aside,weak]=b.units;
-  assert.ok(a.hp<2000-45&&a.hp>=2000-130,`${a.hp}`);
+  assert.ok(a.hp<2000-120&&a.hp>=2000-195,`${a.hp}`);
   assert.ok(at(e,a)[0]>15);
   assert.equal(aside.hp,2000);
   assert.ok(weak.dead);
   assert.equal(b.kills,1);
 });
 
+test('a log does not roll away beneath a standing beast',()=>{
+  const f=field([archer,{id:'boss',x:14}]),{b,e}=f,boss=b.units[1];
+  Object.assign(boss,{honroType:'beast',honroVariant:'stag',monsterKind:'stag',h:116,r:38,elite:true,tvCteActorScale:1.45});
+  assert.ok(e.fire('A01',0,.5,false,undefined,-4));
+  for(let t=0;t<9;t+=STEP)e.tick(STEP);
+  assert.ok(boss.hp<=2000-120,`${boss.hp}`);
+});
+
 test('a foe on the brink goes over it',()=>{
   const {b,e}=play([archer,{id:'edge',x:30.4,y:8}]),[x,,z]=at(e,b.units[1]);
   assert.ok(x>31&&z<-5,`${x} ${z}`);
-  assert.ok(b.units[1].hp<2000-130);   // the fall is its own hurt
+  assert.ok(b.units[1].hp<2000-195);   // the fall is its own hurt
 });
 
 test('a hero in the chute takes the same impact cap and can die',()=>{
   for(const hp of [365,60]){
     const {b}=play([archer,{id:'p-friend',side:0,x:14,hp,cls:'knight'},{id:'far',x:38,y:2}]);
     const u=b.units[1];
-    assert.ok(u.hp<hp&&u.hp>=hp-130,`${u.hp}/${hp}`);
+    assert.ok(u.hp<hp&&u.hp>=hp-195,`${u.hp}/${hp}`);
     assert.equal(!!u.dead,hp===60);
     assert.equal(b.kills||0,0);
   }

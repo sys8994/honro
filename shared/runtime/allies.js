@@ -5,7 +5,8 @@ const aiming=new WeakMap();
  * Turn schedule: heroes -> summons -> allied NPCs -> enemies. */
 function attach(app,e){const b=e.b,baseTransition=e.completeTeamTransition.bind(e),baseTick=e.tick.bind(e);
  recoverFixedRescueTargets(e);
- e.completeTeamTransition=function(){if(e.checkEnd())return;const hs=b.honroState;const list=b.units.filter(u=>u.honroAlly&&!u.dead&&u.hp>0&&!resting(b,u));if(b.honroStage===2&&list.length&&!list.some(u=>u.allyRole==='porter')){const bearer=list.find(u=>u.allyRole==='guard')||list[0];bearer.allyOriginalRole??=bearer.allyRole;bearer.allyRole='porter';app.event('남은 호위가 상여채를 이어받았다.',{kind:'narration',source:'escort-handoff'});}if(b.side===0&&list.length&&hs.allyDoneRound!==b.round){hs.allyDoneRound=b.round;hs.allyQueue={ids:list.map(u=>u.id),index:0,returnActive:b.active,phase:'begin',elapsed:0,started:false};b.phase='ally';b.turnAge=0;e.emit('save');return;}if(b.side===0&&b.honroStage===2&&!list.length){const car=e.unit('objective'),nearHero=e.heroesAlive().find(u=>car&&Math.hypot(u.x-car.x,u.y-car.y)<820),clear=!e.alive(1).length;if(car&&(nearHero||clear)&&b.honroTopview){G.HonroTopview.escortAdvance(e,car,clear?420:240);}
+ e.completeTeamTransition=function(){if(e.checkEnd())return;const hs=b.honroState;const list=b.units.filter(u=>u.honroAlly&&!u.dead&&u.hp>0&&!resting(b,u)),active=list.filter(u=>acts(e,u));if(b.honroStage===2&&list.length&&!list.some(u=>u.allyRole==='porter')){const bearer=list.find(u=>u.allyRole==='guard')||list[0];bearer.allyOriginalRole??=bearer.allyRole;bearer.allyRole='porter';app.event('남은 호위가 상여채를 이어받았다.',{kind:'narration',source:'escort-handoff'});}if(b.side===0&&list.length&&hs.allyDoneRound!==b.round)for(const u of list)if(!active.includes(u))u.shield=Math.max(u.shield,34);
+  if(b.side===0&&active.length&&hs.allyDoneRound!==b.round){hs.allyDoneRound=b.round;hs.allyQueue={ids:active.map(u=>u.id),index:0,returnActive:b.active,phase:'begin',elapsed:0,started:false};b.phase='ally';b.turnAge=0;e.emit('save');return;}if(b.side===0&&b.honroStage===2&&!list.length){const car=e.unit('objective'),nearHero=e.heroesAlive().find(u=>car&&Math.hypot(u.x-car.x,u.y-car.y)<820),clear=!e.alive(1).length;if(car&&(nearHero||clear)&&b.honroTopview){G.HonroTopview.escortAdvance(e,car,clear?420:240);}
 else if(car&&(nearHero||clear)){const block=b.terrain.find(t=>t.honroBlocker&&!t.broken&&t.x>car.x-35&&t.x<car.x+720);const lead=nearHero?.x??car.x+900;car.x=Math.max(car.x,Math.min(car.x+(clear?420:240),lead+180,block?block.x-105:(b.honroEscortGoalX??b.width-180)));car.y=W.top(b,car.x,car.y);}}baseTransition();};
  e.onAllyActorExpire=(u,action)=>{
   if(action.state==='flight')e.expireAutomatedShot(u,action);
@@ -56,6 +57,22 @@ function log(e,u,action,target){const b=e.b;b.honroCounters.allyActions++;b.honr
 // People being led out (topview/src/cte/refuge.mjs) only take a turn while they are on the road.
 const resting=(b,u)=>u.allyRole==='channeler'||u.allyRole==='refugee'&&!!G.HonroTopview?.refugeResting?.(b,u);
 function eligible(b,u){return u?.honroAlly&&!u.dead&&u.hp>0&&!u.eaterCapturedBy&&!resting(b,u);}
+
+// The allies' turn is only for those with something to do in it. Someone who
+// would stand and guard himself does so without taking the stage.
+function acts(e,u){
+ const b=e.b,role=u.allyRole;
+ if(!b.honroTopview||!e.usesWorldCombat||role==='porter'||role==='refugee')return true;
+ const foes=e.actors(1).filter(v=>!v.honroObjectiveTarget&&!v.honroMonsterState?.mergedInto&&!(v.tvDuty?.mission==='wait'&&!v.awake)&&v.awake!==false);
+ if(role==='healer'&&coalition(e).some(v=>v.hp<v.maxHp&&clearDistance(e,u,v)<1350))return true;
+ if(role==='ritualist'&&foes.length&&coalition(e).some(v=>clearDistance(e,u,v)<1350))return true;
+ if(!u.fixed){
+  const within=role==='guard'?G.HonroTopview.guardReach?.(e,u,coalition(e)):null;
+  if(foes.some(v=>!within||within(v))||!G.HonroTopview.allySettled?.(e,u))return true;
+ }
+ if(role==='daoist'||role==='medium')return foes.some(v=>Math.hypot(v.x-u.x,(v.y-u.y)*.75)<=(role==='daoist'?1550:1320));
+ return !['healer','ritualist'].includes(role)&&foes.some(v=>clearDistance(e,u,v)<720);
+}
 
 function initializeTurn(e,q){
  const b=e.b,pending=q.ids.slice(q.index).map(id=>e.unit(id)).filter(u=>eligible(b,u));

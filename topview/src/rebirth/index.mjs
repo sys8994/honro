@@ -116,6 +116,7 @@ export async function openRebirth(packet){
       // The heavy layered surfaces can then run after opaque props and grass.
       prepass(landscape,cutaway,roles){
         const passes=new Map(),solids=[];
+        pass?.openWith?.(cutaway.install);
         landscape.traverse(o=>{
           if(o.isMesh&&!o.isInstancedMesh&&o.material.userData.rbSolid)solids.push(o);
         });

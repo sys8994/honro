@@ -6519,31 +6519,31 @@
       "zOffset": -0.108
     },
     {
+      "asset": "trap-snag",
+      "id": "trap-snag-1",
+      "kind": "doodad",
+      "rotation": 0.785,
+      "surfaceId": "ground",
+      "x": 56,
+      "y": 44
+    },
+    {
       "asset": "trap-oil",
       "id": "trap-oil-1",
       "kind": "doodad",
-      "rotation": 3.52,
+      "rotation": 5.04,
       "surfaceId": "ground",
-      "x": 103,
-      "y": 56
+      "x": 49,
+      "y": 59
     },
     {
-      "asset": "trap-pillar",
-      "id": "trap-pillar-1",
+      "asset": "trap-deadwood",
+      "id": "trap-deadwood-1",
       "kind": "doodad",
-      "rotation": 0,
+      "rotation": 0.12,
       "surfaceId": "ground",
-      "x": 54,
-      "y": 43.2
-    },
-    {
-      "asset": "log-pile",
-      "id": "trap-log-pile-1",
-      "kind": "doodad",
-      "rotation": -1.571,
-      "surfaceId": "ground",
-      "x": 50,
-      "y": 60
+      "x": 63.6,
+      "y": 63.6
     }
   ],
   "environment": {

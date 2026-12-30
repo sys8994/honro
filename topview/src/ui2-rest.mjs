@@ -11,7 +11,7 @@ import {tavernSeatPose} from './cutscene-poses.mjs';
 import {ENVIRONMENT_SFX,footContact,prewarmTavern,tavernSpatialCue,updateTavernAudio} from './ui2-rest-audio.mjs';
 import {restCameraPose,authoredRestFov,restMarkerHeight,restViewAudit,visibleWatchPath} from './rest-layout.mjs';
 import {tavernV4Beats} from './tavern-v4-route.mjs';
-import {createFirstSight,openingView} from './rebirth/m1/first-sight.mjs';
+import {createFirstSight,openingElevation,openingView} from './rebirth/m1/first-sight.mjs';
 import {createOpening} from './rebirth/m1/opening.mjs';
 import {createWalk,passBegins,themeLeft,walkLine} from './rebirth/m1/walk.mjs';
 import {createWalkCamera} from './rebirth/m1/walk-camera.mjs';
@@ -23,6 +23,7 @@ import {bindHoldAction} from './hold-action.mjs';
 import {createSeoloRestBow} from './seolo-rest-bow.mjs';
 import {addTavernMeal} from './tavern-meal.mjs';
 import {restFace,speechOf} from './human-face.mjs';
+import {controlStyle} from './control-style.mjs';
 import {restMood,walkMood,expressionOf} from './expressions.mjs';
 import {captureRestProfile} from './rest-view-owner.mjs';
 import {restBodyWidth,restLabels,restPropTarget,restPersonTarget} from './rest-targets.mjs';
@@ -533,7 +534,11 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
   // The field's opening lens where 설오 stands, with the wreck up the road.
   function fieldLens({walk,sight},w,h){
     const {facing}=sight.now;
-    return mapView.entryLens(walk.end,w,h,{x:Math.sin(facing),y:Math.cos(facing)},openingView);
+    const heading={x:Math.sin(facing),y:Math.cos(facing)};
+    const end=mapView.entryLens(walk.end,w,h,heading,openingView);
+    // Whoever plays from behind 설오 is already there: no climb to the map and back.
+    if(controlStyle()==='direct')end.direct=mapView.directLens(walk.end,w,h,heading,openingElevation);
+    return end;
   }
 
   function keepArrival(now,elapsed,silent){
@@ -543,7 +548,8 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
     entry.root.rotation.y=sight.now.facing;
     const subject={clip:'Idle',phase:0,active:true,footContact:true};
     actors.setPose(entry,subject,time,{contact:{subject,locomotion,time,support:walkSupport}});
-    camera.position.copy(end.eye);camera.lookAt(end.target);camera.fov=end.fov;
+    const shot=end.direct??end;
+    camera.position.copy(shot.eye);camera.lookAt(shot.target);camera.fov=shot.fov;
     camera.zoom=1;camera.near=end.near;camera.far=end.far;
     camera.updateProjectionMatrix();camera.updateMatrixWorld();
     departure.wait+=elapsed;
@@ -866,7 +872,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
         }
       }
       if(onFoot){
-        const cues=[[sight*.8,'knot'],[beats.lanternGlance,'lantern'],[beats.glance,'deer'],[beats.listen,'bell']];
+        const cues=[[sight*.8,'knot'],[beats.glance,'deer'],[beats.listen,'bell']];
         let focus=0,glance=0,nod=0;
         for(const [strength,key] of cues){
           const target=tavern.targets[key]??found.now[key];
@@ -901,17 +907,17 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
       }
       footSpeaker=departure.dismissed||!line?null:line.who==='주모'?host:entry;
       const after=Math.max(0,beats.crossing);
-      look=THREE.MathUtils.lerp(air?.hour??0,1,beats.night);
-      // The inn's theme walks with 설오 until the last lamp goes out.
+      look=THREE.MathUtils.lerp(Math.max(air?.hour??0,walk.hour),1,beats.night);
+      // The inn's theme walks with 설오 until the wind comes.
       if(beats.crossing>=passBegins)enterBattleMusic();
       evening?.music(beats.crossing>=passBegins?1-.62*beats.listen:themeLeft(beats.crossing));
-      updateTavernAudio(app,{stage:1,distance,boundary:tavern.boundary,boundarySeconds:after,walking:true,climb:distance/walk.length,
+      updateTavernAudio(app,{stage:1,distance,boundarySeconds:after,walking:true,climb:distance/walk.length,
         fireDistance:Math.hypot(point.x-layout.campfire.x,point.y-layout.campfire.y),authoredCues:true,listen:air?.still??0,
         hush:air?.hush,silent,now});
       if(!silent)for(const [key,at,id,volume] of ENVIRONMENT_SFX.departureCues){
         const age=beats[key]-at;
         if(age<0||age>=.14||departure.heard.has(id))continue;
-        if(tavernSpatialCue(app,id,tavern.targets.lantern,point,camera,volume))departure.heard.add(id);
+        if(tavernSpatialCue(app,id,{x:point.x+6,y:point.y-2,z:point.z+5},point,camera,volume))departure.heard.add(id);
       }
       // 설오 calls when the bell is pulled; the last pull comes with the deer among them.
       if(!silent){
@@ -921,7 +927,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
       }
       if(found.now.hoof&&!silent)hoofFall(found.now.deer,point);
       const cameraStart=performance.now();
-      wantedTarget.copy(lens.update(camera,{walk,dt:stepClock,width:w,height:h,deer:found.now.deer,rise:found.now.rise,end:departure.end}));
+      wantedTarget.copy(lens.update(camera,{walk,dt:stepClock,width:w,height:h,deer:found.now.deer,rise:found.now.rise,end:departure.end.direct??departure.end}));
       cameraMs=performance.now()-cameraStart;
       if(distance>1&&distance<walk.length-1)walkingFocus=point;
       motion={point,speed,distance,scene:walk.scene,facing:walk.facing,clip:subject.clip,stridePhase:subject.phase,poseAt:entry.sample?.sampledAt,

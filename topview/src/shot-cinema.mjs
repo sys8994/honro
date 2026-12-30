@@ -3,7 +3,8 @@
 // pace only says how much simulated time one shown second carries.
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 const ease=(n,a,b)=>{const t=clamp((n-a)/(b-a),0,1);return t*t*(3-2*t);};
-export const cinema={review:2.6,home:1.05,slow:.36,slowLimit:.85,brink:.42};
+// `review` counts slowed time: about a second and a half on the screen.
+export const cinema={review:1.15,home:1.05,slow:.36,slowLimit:.85,brink:.42};
 
 // How the lens rides behind: close at the string, drawn out as the arc opens,
 // and higher on the way down so that the place it will strike comes into view.
@@ -44,7 +45,7 @@ export function watchSide(yaw,clear){
   for(const turn of turns)if(clear(yaw+turn))return turn;
   return null;
 }
-export const watchArm=(stay,wide=1)=>({back:(4.7+2.5*ease(stay,.1,2.2))*wide,rise:(1.35+1.05*ease(stay,.1,2.2))*wide,side:0,
+export const watchArm=(stay,wide=1)=>({back:(4.7+2.5*ease(stay,.1,1.4))*wide,rise:(1.35+1.05*ease(stay,.1,1.4))*wide,side:0,
   turn:.09+.25*stay});
 // Critically damped, so the eye keeps the speed it arrived with and never stops dead.
 export function settle(state,target,dt,rate){

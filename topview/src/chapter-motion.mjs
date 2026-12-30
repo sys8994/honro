@@ -237,6 +237,13 @@ export function installChapterMotion(product){
     const ward=[u,...own,...(alive(car)?[car]:[])];
     return v=>ward.some(w=>e.spatialDistance(w,v)<=reach);
   };
+  // Where he would stand with nobody to fight: his post, the convoy, the leader.
+  product.allySettled=(e,u)=>{
+    const post=postOf(u),car=e.unit('objective'),target=alive(car)?car:e.heroesAlive()[0];
+    if(!post&&!target)return true;
+    const range=post?0:['healer','ritualist'].includes(u.allyRole)?390:u.allyRole==='guard'?145:690;
+    return distance(center(u),post||center(target))<range+20;
+  };
   product.allyWalk=(e,u,q,dt)=>{
     const goal=e.unit(q.targetId),car=e.unit('objective'),friend=e.heroesAlive()[0];
     // In the CTE ravine the bereaved walk with the bier. The nearest foe can

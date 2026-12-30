@@ -18,15 +18,15 @@ import {combatSites} from '../src/monster-behavior.mjs';
 import {createPassRules,rollSite} from '../src/rebirth/m1/pass-rules.mjs';
 import {releasePile,siteLayout,stepLogs} from '../src/rebirth/m1/log-sim.mjs';
 import {isGimmick,readGimmicks,withGimmicks} from './gimmick-list.mjs';
-import {GIMMICKS,hangPoint} from '../src/gimmicks/kinds.mjs';
+import {belongs,GIMMICKS,hangPoint,SETTING} from '../src/gimmicks/kinds.mjs';
 
 const folder=new URL('../editable/cte/',import.meta.url);
 const file=map=>new URL(`${map}/final.hmap.json`,folder);
 const round=(v,k=100)=>Math.round(v*k)/k;
 const near=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-// What each chapter introduces or leans on; the ground has the last word.
-const lead={1:['trap-load'],2:['trap-boulder','trap-load','log-pile'],3:['trap-oil','trap-boulder'],4:['trap-pillar','trap-oil','trap-boulder'],5:['trap-bell','trap-load','trap-oil']};
-const cycle=[['trap-boulder','trap-oil','trap-pillar'],['trap-load','trap-pillar','trap-oil'],['trap-bell','trap-boulder','trap-oil'],['trap-pillar','trap-load','trap-boulder'],['trap-oil','trap-bell','trap-pillar']];
+// Every chapter leans on another pair, so no two in a row are read the same way.
+const kinds=['trap-snag','trap-boulder','trap-oil','trap-deadwood','trap-load','log-pile','trap-column','trap-bell'];
+const near2=(asset,p,rows)=>{const {by,near:reach}=SETTING[asset];return by?Math.min(...rows.filter(q=>by.test(q.asset)).map(q=>Math.hypot(q.x-p.x,q.y-p.y)),reach)/reach:.5;};
 
 export async function propose(map){
   const source=JSON.parse(await readFile(file(map),'utf8')),doodads=JSON.parse(await readFile(new URL('../terrain/doodads.json',folder),'utf8'));
@@ -44,6 +44,11 @@ export async function propose(map){
     ...Object.entries(manifest.placements).map(([,s])=>point(s)),...(manifest.convoy?.route??manifest.convoy?.path??[]).map(point)].filter(Boolean);
   const marks=Object.values(manifest.anchors).map(point).filter(Boolean),start=on(point('start'))??on(friends[0]);
   const solid=packet.placements.filter(p=>p.kind!=='unit'&&(p.blocksMovement||p.radius>.4)).map(p=>({x:p.x,y:p.y,r:p.radius??.4}));
+  const things=packet.placements.filter(p=>p.asset&&p.kind!=='unit');
+  const material=p=>{const g=source.grid,[ox,oy]=g.origin??[0,0];return source.terrain.materials?.[Math.floor((p.y-oy)/g.cellMeters)*g.width+Math.floor((p.x-ox)/g.cellMeters)];};
+  // Nothing grows, stands or hangs in the middle of the road.
+  const offRoad=(p,r=1)=>[[0,0],[r,0],[-r,0],[0,r],[0,-r]].every(([x,y])=>material({x:p.x+x,y:p.y+y})!=='path');
+  const sky=p=>!collision.sweep({x:p.x,y:p.y,z:p.z+2},{x:p.x,y:p.y,z:p.z+40},.1,f=>f.kind!=='prop');
   const weight=f=>(f.late?.45:1)*(f.flying?.35:1);
   const ground=createPassRules({placements:[{id:'x',asset:'log-pile',x:0,y:0,z:0}]},{collision}).ground;
   const h=(x,y,z)=>{const f=collision.support(x,y,z+2.4,f=>f.kind!=='prop'&&f.kind!=='water');return f&&Math.abs(f.z-z)<2.4?f.z:null;};
@@ -77,23 +82,23 @@ export async function propose(map){
     return out;
   };
   const count=(at,r)=>foes.reduce((n,f)=>n+(Math.hypot(f.x-at.x,f.y-at.y)<r&&Math.abs(f.z-(at.z??f.z))<2?weight(f)*(1-.35*Math.hypot(f.x-at.x,f.y-at.y)/r):0),0);
-  const put=(asset,p,rotation,score,trigger,extra)=>{const view=seen(p,trigger);if(view>=2)found.push({asset,x:round(p.x),y:round(p.y),rotation:round(rotation,1000),score:score*(1+.03*Math.min(8,view)),z:p.z,...extra});};
+  const put=(asset,p,rotation,score,trigger,extra)=>{if(!belongs(asset,p,things,sky(p)))return;const view=seen(p,trigger);if(view>=2)found.push({asset,x:round(p.x),y:round(p.y),rotation:round(rotation,1000),score:score*(1+.03*Math.min(8,view))*(1.35-.5*near2(asset,p,things)),z:p.z,...extra});};
   // Standing traps. A post beside the thing is where a foe already waits; most
   // also walk past it, so being close counts a little too.
   for(const p of spots(1.3,4.2,1)){
     const foot=foes.every(f=>near(f,p)>1.25);
     if(!foot)continue;
     const crowd=count(p,3.1),wide=count(p,7);
-    if(crowd>.5&&spare(p,1)&&level(p,.7,.3))put('trap-oil',p,round((p.x*7+p.y*3)%6.28),crowd+.08*wide,.45);
-    if(spare(p,1.2)&&level(p,1.1,.32)&&open(p,1,4.1)){
+    if(crowd>.5&&spare(p,1)&&offRoad(p,.7)&&level(p,.7,.3))put('trap-oil',p,round((p.x*7+p.y*3)%6.28),crowd+.08*wide,.45);
+    if(spare(p,1.2)&&offRoad(p)&&level(p,1.1,.32)&&open(p,1,4.1)){
       let best={n:0};
       for(let i=0;i<8;i++){const at=hangPoint({...p,rotation:i*.785}),n=count({...at,z:p.z},1.95);if(n>best.n)best={n,yaw:i*.785};}
-      if(best.n>.4)put('trap-load',p,best.yaw,best.n*1.35+.1*wide,2.8);
+      if(best.n>.4)for(const asset of ['trap-snag','trap-load'])put(asset,p,best.yaw,best.n*1.35+.1*wide,2.8);
       if(wide>1.6)put('trap-bell',p,best.yaw??0,wide*.62+best.n*.6,2.6);
     }
   }
   for(const p of spots(1.6,5.4,1.2)){
-    if(foes.some(f=>near(f,p)<1.3)||!spare(p,.8)||!level(p,.55,.24)||!open(p,.5,5.8))continue;
+    if(foes.some(f=>near(f,p)<1.3)||!spare(p,.8)||!offRoad(p,.6)||!level(p,.55,.24)||!open(p,.5,5.8))continue;
     // It falls away from the bow: count only what lies beyond it.
     let best=0;const from=start?Math.atan2(p.y-start.y,p.x-start.x):0;
     for(let i=-3;i<=3;i++){
@@ -101,19 +106,18 @@ export async function propose(map){
       const n=foes.reduce((m,f)=>{const x=f.x-p.x,y=f.y-p.y,l=x*c+y*s;return m+(l>.4&&l<5.4&&Math.abs(y*c-x*s)<1.1&&Math.abs(f.z-p.z)<1.4?weight(f):0);},0)*(1-.08*Math.abs(i));
       best=Math.max(best,n);
     }
-    if(best>.4)put('trap-pillar',p,0,best*1.2+.06*count(p,7),2.6);
+    if(best>.4)for(const asset of ['trap-deadwood','trap-column'])put(asset,p,round((p.x*5+p.y*3)%6.28),best*1.2+.06*count(p,7),2.6);
   }
   // Rolls: from a shelf above them, straight down the fall of the ground.
   const heads=[];
   for(const p of spots(4,15,2)){
-    if(!spare(p,1.9))continue;
+    if(!spare(p,1.9)||!offRoad(p))continue;
     let best=null;
     for(let i=0;i<16;i++){const a=i*Math.PI/8,z5=h(p.x+Math.cos(a)*5,p.y+Math.sin(a)*5,p.z-1.4),z2=h(p.x+Math.cos(a)*2,p.y+Math.sin(a)*2,p.z);if(z5===null||z2===null)continue;const drop=p.z-z5;if(drop>1&&z2<p.z-.15&&(!best||drop>best.drop))best={drop,a};}
     if(best&&level(p,.8,.62))heads.push({p,...best,hope:count({x:p.x+Math.cos(best.a)*7,y:p.y+Math.sin(best.a)*7},6.5)});
   }
   heads.sort((a,b)=>b.hope*b.drop-a.hope*a.drop);
-  const under=/roof|cave/.test(map)||!packet.placements.some(p=>/pine|tree/.test(p.asset));
-  for(const {p,a,hope} of heads.slice(0,36))for(const asset of under?['trap-boulder']:['trap-boulder','log-pile']){
+  for(const {p,a,hope} of heads.slice(0,36))for(const asset of ['trap-boulder','log-pile']){
     if(hope<.5)continue;
     const rotation=Math.PI/2-a,site=rollSite({id:'try',asset,x:p.x,y:p.y,z:p.z,rotation}),{logs}=siteLayout(site),state=releasePile(site),hit=new Map();
     let far=0;
@@ -132,12 +136,12 @@ export async function propose(map){
   const barred=new Set(),key=c=>c.asset+c.x+','+c.y;
   function choose(){
     const chosen=[],room=Math.max(2,Math.min(3,Math.round(foes.length/8)+1));
-    const wish=[...(lead[stage]??cycle[(stage-1)%5]),...Object.keys(GIMMICKS)];
+    const turn=stage*2%kinds.length,wish=[...kinds.slice(turn),...kinds.slice(0,turn)];
     const fits=c=>chosen.every(o=>near(o,c)>9);
     const best=asset=>found.filter(c=>c.asset===asset&&!barred.has(key(c))&&fits(c)).sort((a,b)=>b.score-a.score)[0];
     for(const asset of wish){if(chosen.length>=room)break;if(chosen.some(c=>c.asset===asset))continue;const c=best(asset);if(c&&c.score>.55)chosen.push(c);}
     // One chain where there is room for it: jars beside something that will go with them.
-    const anchor=chosen.find(c=>/pillar|load|boulder/.test(c.asset));
+    const anchor=chosen.find(c=>/load|boulder/.test(c.asset));
     if(stage>5&&stage%2===0&&anchor&&!chosen.some(c=>c.asset==='trap-oil')){
       const jar=found.filter(c=>c.asset==='trap-oil'&&!barred.has(key(c))&&near(c,anchor)>1.9&&near(c,anchor)<2.75).sort((a,b)=>b.score-a.score)[0];
       if(jar)chosen.push(jar);

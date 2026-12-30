@@ -6,8 +6,9 @@ test('the followed shot slows for the blow and is back to full pace while the re
   for(let i=0;i<40;i++)shotPace(shot,1/60);
   assert.ok(shot.pace<.5);
   Object.assign(shot,{phase:'after',near:false,stay:0});
-  let seconds=0;while(shot.stay<1.4){shotPace(shot,1/60);shot.stay+=1/60;seconds+=1/60;}
-  assert.ok(shot.pace>.97&&seconds<cinema.review);
+  // The result is counted in slowed time and seen for about a second and a half.
+  let seconds=0,left=cinema.review;while(left>0){left-=shotPace(shot,1/60)/60;shot.stay+=1/60;seconds+=1/60;}
+  assert.ok(shot.pace>.97&&seconds>1.35&&seconds<1.6,String(seconds));
 });
 test('a near miss cannot hold time back for long',()=>{
   const shot={option:'chase',phase:'chase',clock:.6,near:true};

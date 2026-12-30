@@ -62,6 +62,8 @@ export const talk=[
   {shot:'guest',  host:t=>({...quiet,look:1,rest:smooth(t,.3,1)})},
   {shot:'over',   host:t=>({...quiet,look:1-span(t,2.1,3.3,.5,.5),rest:1-smooth(t,1.2,2.2)})},
   {shot:'host',   host:t=>({...quiet,look:1-span(t,.1,1.1,.3,.5)*.8,bow:span(t,.1,1,.4,.6)})},
+  {shot:'host',   host:t=>({...quiet,look:1-span(t,1.4,2.8,.4,.5)})},
+  {shot:'guest',  host:t=>({...quiet,look:1-smooth(t,1.6,2.4)})},
 ];
 // Without words she works, looks up at the guest now and then, and stops
 // whenever the bell moves.

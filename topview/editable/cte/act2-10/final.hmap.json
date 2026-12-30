@@ -7177,31 +7177,22 @@
       "z": 3.67667
     },
     {
-      "asset": "trap-pillar",
-      "id": "trap-pillar-1",
+      "asset": "trap-column",
+      "id": "trap-column-1",
       "kind": "doodad",
-      "rotation": 0,
-      "surfaceId": "ground",
-      "x": 48,
-      "y": 46.8
-    },
-    {
-      "asset": "trap-oil",
-      "id": "trap-oil-1",
-      "kind": "doodad",
-      "rotation": 4.52,
-      "surfaceId": "ground",
-      "x": 38,
-      "y": 51
-    },
-    {
-      "asset": "trap-pillar",
-      "id": "trap-pillar-2",
-      "kind": "doodad",
-      "rotation": 0,
+      "rotation": 5.48,
       "surfaceId": "ground",
       "x": 70.8,
       "y": 49.2
+    },
+    {
+      "asset": "trap-snag",
+      "id": "trap-snag-1",
+      "kind": "doodad",
+      "rotation": 4.71,
+      "surfaceId": "ground",
+      "x": 88,
+      "y": 44
     }
   ],
   "environment": {

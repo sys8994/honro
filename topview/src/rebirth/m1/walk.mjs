@@ -1,7 +1,9 @@
 import {THREE} from '../../../characters/world-api.mjs';
 import {departureLength,sampleDeparture} from '../../rest-layout.mjs';
 
-// The way from the inn to the brow, told in seven pictures. 설오 walks it alone
+// The way from the inn to the brow, told in seven pictures. As far as the
+// bridge the inn is still with 설오: its light, its music. Then a long stretch of
+// road goes by unseen, and what comes after it is another road. 설오 walks it alone
 // at an ordinary pace; between two pictures the road goes by unseen, so none of
 // them has to wait for the next thing to happen. This is only the time of it:
 // the poses, the sounds and the lens read it.
@@ -10,20 +12,22 @@ const gather=3.2,arrive=1.1,swing=4.2; // m/s2, m/s2, rad/s
 const turned=(to,from)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
 export const walkCues=['knot','boundary','presence','silhouette','tacticalStart','discovery','tacticalEnd'];
 // Metres along the route where each beat is due.
-export const cueMarks=cues=>({...Object.fromEntries(walkCues.map(key=>[key,cues[key]])),knot:cues.knotStop});
+// The boundary is no place on the road but a moment in the picture that `turns`.
+export const cueMarks=cues=>({...Object.fromEntries(walkCues.filter(key=>key!=='boundary').map(key=>[key,cues[key]])),knot:cues.knotStop});
 
 // Where the route has to lead round something at the inn it is a little longer or
 // shorter than the line these metres were taken on; the rest is told back from the brow.
 const drawnLength=66.24;
 // `from`: metres along the route; `stop`: where 설오 stands still; `seconds`:
-// when the picture is cut; `gone`: seconds that pass unseen before it.
+// when the picture is cut; `gone`: seconds that pass unseen before it; `hour`:
+// how late it has grown meanwhile; `turns`: when the wind takes the evening.
 export const scenes=[
   {id:'yard',from:0,pace:1.5,seconds:4.2},
-  {id:'knot',from:8.4,pace:1.45,seconds:3.9,gone:2},
-  {id:'lamp',from:15.6,pace:1.45,stop:18.9,turn:'lantern',seconds:6.2,gone:1},
-  {id:'gorge',from:20.8,pace:1.5,seconds:3.9,gone:1},
-  {id:'call',from:35.2,pace:1.4,stop:37,seconds:5.4,gone:6},
-  {id:'deer',from:49.4,pace:1.35,seconds:4.6,gone:8},
+  {id:'knot',from:8.4,pace:1.45,seconds:3.6,gone:2},
+  {id:'gorge',from:20.4,pace:1.5,seconds:5,gone:6},
+  {id:'hollow',from:29.6,pace:1.4,stop:34.6,seconds:5.4,gone:40,hour:.62,turns:1.3},
+  {id:'call',from:35.2,pace:1.4,stop:37,seconds:5.2,gone:1},
+  {id:'deer',from:49.4,pace:1.35,seconds:4.4,gone:8},
   {id:'brow',from:61,pace:1.25,gone:7},
 ];
 
@@ -38,8 +42,10 @@ export function createWalk({route,floor,cues,facing:from}){
   let heading=routeHeading(route,0,length,floor),facing=from??heading;
   const place=()=>done?{...end}:{...sampleDeparture(route,distance,floor),heading};
   let point=place();
+  const turning=scenes.findIndex(row=>row.turns);
   const late=length-drawnLength,told=scenes.map((row,i)=>i?{...row,from:row.from+late,...(row.stop&&{stop:row.stop+late})}:row),scene=()=>told[n];
-  function mark(){for(const key of walkCues)if(ages[key]===undefined&&distance>=marks[key])ages[key]=0;}
+  const due=key=>key==='boundary'?n>turning||n===turning&&seconds>=scenes[turning].turns:distance>=marks[key];
+  function mark(){for(const key of walkCues)if(ages[key]===undefined&&due(key))ages[key]=0;}
   return {
     length,end,marks,
     get scene(){return scene().id;},get seconds(){return seconds;},
@@ -47,11 +53,12 @@ export function createWalk({route,floor,cues,facing:from}){
     // Metres walked in this step: a cut covers ground, but nobody's feet do.
     get travel(){return travel;},
     // True for the one step that opens a new picture; `gone` is what it left out.
+    get hour(){return Math.max(0,...told.slice(0,n+1).map(row=>row.hour??0));},
     get cut(){return cut;},get gone(){return cut?scene().gone:0;},
     get heading(){return heading;},get facing(){return facing;},get still(){return still;},get done(){return done;},
     get going(){return !done&&speed>.03;},
     // Seconds since a cue was crossed; below zero while it is still ahead.
-    age:key=>ages[key]??(distance-marks[key])/scene().pace,
+    age:key=>ages[key]??(key==='boundary'?n===turning?seconds-scenes[turning].turns:-Infinity:(distance-marks[key])/scene().pace),
     crossed:key=>ages[key]!==undefined,
     step(dt){
       cut=false;travel=0;
@@ -65,7 +72,7 @@ export function createWalk({route,floor,cues,facing:from}){
         mark();
         return point=place();
       }
-      const {pace,stop=length,turn}=scene(),left=Math.max(0,stop-distance);
+      const {pace,stop=length}=scene(),left=Math.max(0,stop-distance);
       const goal=left<.004?0:Math.min(pace,Math.max(.14,Math.sqrt(2*arrive*left)));
       speed=Math.min(goal,speed+gather*dt);
       const before=distance;
@@ -74,13 +81,7 @@ export function createWalk({route,floor,cues,facing:from}){
       if(distance===length)done=true;
       still=speed?0:still+dt;
       heading=done?end.heading:routeHeading(route,distance,length,floor);
-      let face=heading;
-      if(turn&&still>.2){
-        // Part of the way with the feet; the neck does the rest.
-        const at=cues.targets[turn];
-        face=heading+.62*turned(Math.atan2(at.x-point.x,at.y-point.y),heading);
-      }
-      facing+=clamp(turned(face,facing),-swing*dt,swing*dt);
+      facing+=clamp(turned(heading,facing),-swing*dt,swing*dt);
       mark();
       return point=place();
     },
@@ -110,6 +111,6 @@ export function walkLine(walk,elapsed,sight=0){
   return line;
 }
 // How much of the inn's theme is left. It goes with the light: when the wind
-// takes the last lamp the road is another road, and the pass has its own score.
+// comes down the road is another road, and the pass has its own score.
 export const themeFades=2.2,passBegins=2.9;
 export const themeLeft=crossing=>1-smoothstep(crossing,.15,themeFades);

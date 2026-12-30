@@ -430,8 +430,7 @@ function openDeparture(app){
  if(app.screen!=='rest'||app.dialogue||departureBusy(app)||app.modal?.classList.contains('open'))return;
  const next=restNext(app),b=active(app.profile),resume=canSuspend(app.profile,b);
  if(!resume||app.debugMode&&next&&next.stageId!==b.honroStage){
-  const go=()=>requestLaunch(app,next.stageId);
-  if(next&&!(!resume&&G.HonroTopview?.beforeDeparture?.(app,go)))go();
+  if(next)requestLaunch(app,next.stageId);
   return;
  }
  const destination=next?`<p>${esc(chapterLabel(next))} · ${esc(next.place)}</p>`:'';
@@ -450,7 +449,7 @@ function restMarkup(app){const p=app.profile,d=data(),next=restNext(app),place=n
  const book='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2V5Zm6-2v16m6-14v16"/></svg>여정첩';
  const marker=preparing?'<button class="rest-fire rest-map-book" data-action="journey-book">'+book+'</button>':
    `<button class="rest-fire${growth.length?' has-new-sp':''}" data-action="camp" aria-label="모닥불 · 모든 동행 능력치와 기예 준비"><span>모닥불</span>${growth.length?'<small>새 수련점 · 동행의 성장</small>':''}</button>`;
- const tools=spatial?`<button data-action="camp"${idle.length?' data-new':''}>정비${idle.length?'<small>기예 고르기</small>':growth.length?'<small>새 수련점</small>':''}</button><button data-action="journey-book">여정첩</button>`:
+ const tools=spatial?`<button data-action="camp"${idle.length?' data-new':''}>${restPolicy(app)?.maintenanceRole==='campfire'?'모닥불':'정비'}${idle.length?'<small>기예 고르기</small>':growth.length?'<small>새 수련점</small>':''}</button><button data-action="journey-book">여정첩</button>`:
   preparing?'<button data-action="camp">동행 정비</button>':`<button data-action="journey-book">${book}</button>`;
  const actions=`<nav class="rest-actions" aria-label="쉼터에서 할 일">${tools}${canPractice(app)?'<button class="rest-training" data-action="training">허공터</button>':''}${restDeparture(app,next)}</nav>`;
  const departure=canSuspend(p)?`<div class="rest-journey-footer"><p class="rest-suspended" role="status">전투를 저장했습니다. 정비는 다음 새 전투에 적용됩니다.</p>${actions}</div>`:actions;
@@ -567,7 +566,8 @@ function arrivalConversation(profile,id){
 const arrivalTalkId=id=>`rest-arrival-talk-v1-${id??'end-40'}`;
 const tavernArrival='rest-interlude-v1-1-tavern';
 const stageArrivalId=stage=>stage===1&&G.HonroTopview?.cteCampaign?tavernArrival:`rest-interlude-v1-${stage??endStoryKey()}`;
-// The talk at the inn. It ends with 설오 getting up: nothing waits in between.
+// The talk at the inn. 주모 sends 설오 to the fire first: the road waits until
+// there is something in the belt.
 const tavernLines=[
  ['설오','이 근방에서 여러 사람이 한꺼번에 사라졌다는 이야기를 들으신 적 있습니까?'],
  ['주모','글쎄요……. 고갯길에 등 켜는 나무꾼 양반이, 며칠 전 산 너머에서 이상한 걸 봤다고는 하던데.'],
@@ -576,7 +576,8 @@ const tavernLines=[
  ['설오','방울 소리가 아까부터 한자리에서만 울립니다. 제가 올라가 보겠습니다.'],
  ['주모','그럼 부싯돌을 가져가세요. 길목마다 등이 있으니, 불이 들어오면 그 양반도 사람이 오는 줄 알 거예요.'],
  ['주모','주먹밥도 넣었어요. 그 양반 것까지요.'],
- ['설오','잘 받겠습니다. 시위부터 고쳐 매고 바로 나서지요.'],
+ ['주모','그리고 빈손으로 보내긴 그러네. 불가에서 채비부터 단단히 하고 나서세요.'],
+ ['설오','그러지요. 불 좀 빌리겠습니다.'],
 ].map(([who,line],i)=>[who,line,{kind:'character',storyId:tavernArrival,storyTitle:'고개 아래 주막',rowId:`${tavernArrival}:${i}`}]);
 function arrivalLines(profile,id,description=true,evidenceRevision=0){if(G.HonroNarrativeCatalogue?.data.editorialVersion===2)return data().required(profile,id)||[];const place=id==null?data().ending:data().at(id);let lines=data().required(profile,id)||[];if(evidenceRevision===1&&id>=21&&place?.restDescription)lines=lines.filter(row=>row[0]!=='서술');return description&&place?.restDescription?[["서술",place.restDescription,{storyId:lines[0]?.[2]?.storyId,storyTitle:lines[0]?.[2]?.storyTitle,kind:'narration',presentation:'inline',restDescription:true}],...lines]:lines;}
 function startEntry(app,title){const id=`rest-interlude-v1-${app.stage.id}`,need=!app.profile.seen[id],context=need?(data().interlude?.(app.stage.id)||[]):[],lines=G.HonroObjectives.entry(app,{interlude:false});return G.HonroStory.start(app,[...(G.HonroStoryFraming?.arrival(app,context)||context),...lines],{title,after:'entry',journeyInterludeId:need?id:null});}
@@ -617,7 +618,7 @@ function finishStory(app,d){
  }
  app.persist();
  if(nextStory(app))return true;
- if(leaving&&!canSuspend(app.profile))openDeparture(app);
+ if(leaving&&!canSuspend(app.profile)&&!G.HonroTopview?.emptyBelts?.(app)?.length)openDeparture(app);
  else focusRestAction(app,'.rest-screen [data-action="hero"], .rest-screen [data-action="camp"]');
  return true;
 }
@@ -934,16 +935,22 @@ function fullscreen(){
  return `<button type="button" class="fullscreen-setting" data-action="fullscreen" aria-pressed="${active}" ${available?'':'disabled'}><span>${insignia('frame')}전체화면</span><b data-fullscreen-label>${active?'나가기':available?'켜기':'지원 안 됨'}</b></button><p class="menu-status" data-fullscreen-status role="status">${available?'':'이 브라우저에서는 전체화면을 지원하지 않습니다.'}</p>`;
 }
 function header(title,back){return `<header class="menu-header">${back?`<button class="menu-back" data-action="${back}" aria-label="뒤로">‹</button>`:''}<h2 id="menu-title">${title}</h2><button class="menu-close" data-action="close" aria-label="닫기" data-tooltip="현재 창을 닫고 돌아갑니다." data-shortcut="Escape">×</button></header>`;}
-function shell(app,title,body,{back,kind='settings-dialog',fixed=''}={}){app.open(`<div class="menu-fixed">${header(title,back)}${fixed}</div><div class="menu-body">${body}</div>`,kind);}
+function shell(app,title,body,{back,kind='settings-dialog',fixed=''}={}){app.open(`<div class="menu-fixed">${header(title,back)}${fixed}</div><div class="menu-body">${body}</div>`,kind);app.modal?.querySelectorAll?.('input[type=range]').forEach(lit);}
 const settingMarks={sound:'sound',screen:'frame',play:'play',pace:'play',controls:'aim',camera:'frame',guidance:'records',practice:'bow',records:'records',debug:'settings'};
 function row(page,title,description){return `<button class="menu-row menu-route" data-action="settings-page" data-id="${page}">${insignia(settingMarks[page])}<span><strong>${title}</strong><small>${description}</small></span><b aria-hidden="true">›</b></button>`;}
 const group=(title,rows)=>`<section class="menu-group"><h3>${title}</h3>${rows}</section>`;
 function toggle(key,title,value,id='setting-'+key){return `<div class="setting"><label for="${id}">${title}</label><input id="${id}" type="checkbox" data-setting="${key}" ${value?'checked':''}></div>`;}
-function select(key,title,values,value){return `<div class="setting"><label for="setting-${key}">${title}</label><select id="setting-${key}" data-setting="${key}">${values.map(([k,n])=>`<option value="${k}" ${String(value)===String(k)?'selected':''}>${esc(n)}</option>`).join('')}</select></div>`;}
+// Everything there is to choose from lies side by side; `data` marks whose
+// setting it is. Radios keep arrow keys, focus and the shared change event.
+function choice(id,title,values,value,data=''){return `<div class="setting choice" id="${id}" role="radiogroup" aria-labelledby="${id}-label"><span id="${id}-label">${title}</span><div class="choice-row">${values.map(([k,n])=>`<label><input type="radio" name="${id}" value="${k}" ${data} ${String(value)===String(k)?'checked':''}><span>${esc(n)}</span></label>`).join('')}</div></div>`;}
+const pick=(key,title,values,value)=>choice('setting-'+key,title,values,value,`data-setting="${key}"`);
 function volume(key,title,value,min=0,max=1){return `<div class="volume-setting"><label for="setting-${key}">${title}<output data-volume-for="${key}">${Math.round(value*100)}%</output></label><input type="range" id="setting-${key}" data-setting="${key}" min="${min}" max="${max}" step=".05" value="${value}"></div>`;}
 const speedLabel=v=>'×'+(+v).toFixed(2).replace(/\.?0+$/,'');
 // Discrete quarter steps over the supported ×1–×4 playback range.
 function speed(key,title,value){const v=Math.min(4,Math.max(1,Math.round((+value||1)*4)/4));return `<div class="volume-setting speed-setting"><label for="setting-${key}">${title}<output data-speed-for="${key}">${speedLabel(v)}</output></label><input type="range" id="setting-${key}" data-setting="${key}" min="1" max="4" step=".25" value="${v}" aria-valuetext="${speedLabel(v)}"></div>`;}
+// The part already passed is lit.
+const lit=el=>el.style.setProperty('--at',((el.value-el.min)/(el.max-el.min)*100||0)+'%');
+G.document?.addEventListener('input',e=>{if(e.target?.type==='range')lit(e.target);});
 G.document?.addEventListener('input',e=>{const el=e.target,out=el?.dataset?.setting&&el.closest('.speed-setting')?.querySelector('output');if(out){out.textContent=speedLabel(el.value);el.setAttribute('aria-valuetext',out.textContent);}});
 function profileFailure(){return '현재 판본의 올바른 기록 파일을 선택해 주세요.';}
 function controlSettings(s){
@@ -966,12 +973,12 @@ function settings(app,page='root'){
   ?'<p class="menu-note">허공터 설정은 이번 수련에만 적용합니다.</p>'
   :row('records','기록·관리','저장 파일 · 새 여정 · 디버그'));
  if(page==='sound'){title='소리';body=group('효과음',toggle('sound','효과음 켜기',s.sound)+volume('volume','효과음 음량',s.volume??.55)+'<button data-action="sound-test">효과음 들어보기</button>')+group('배경음악',toggle('music','배경음악 켜기',s.music!==false)+volume('musicVolume','배경음악 음량',s.musicVolume??.65))+group('진동',toggle('haptics','타격 진동',s.haptics!==false)+'<p class="menu-note">진동을 지원하는 기기에서 적용됩니다.</p>');}
- if(page==='screen'){const hud=G.HonroTopview?.hudScaleKey?.();title='화면';body=group('화면 모드',select('orientation','화면 방향',[['auto','자동'],['landscape','가로'],['portrait','세로']],s.orientation||'auto')+'<p class="menu-note">방향 잠금은 기기와 브라우저의 지원 범위에서 적용됩니다.</p>')+group('전장 표시',(hud?volume(hud,'HUD 크기',s[hud]??1,...G.HonroProfileStore.controlRanges[hud]):'')+toggle('minimapVisible','미니맵 표시',s.minimapVisible!==false,'minimap-setting'))+(G.HonroTopview?group('퀘스트 안내',select('questFeedback','목표 확인 연출',[['full','기본'],['subtle','간결하게'],['off','끄기']],s.questFeedback||'full')+toggle('questContrast','목표 표시 고대비',s.questContrast===true)):'');}
+ if(page==='screen'){const hud=G.HonroTopview?.hudScaleKey?.();title='화면';body=group('화면 모드',pick('orientation','화면 방향',[['auto','자동'],['landscape','가로'],['portrait','세로']],s.orientation||'auto')+'<p class="menu-note">방향 잠금은 기기와 브라우저의 지원 범위에서 적용됩니다.</p>')+group('전장 표시',(hud?volume(hud,'HUD 크기',s[hud]??1,...G.HonroProfileStore.controlRanges[hud]):'')+toggle('minimapVisible','미니맵 표시',s.minimapVisible!==false,'minimap-setting'))+(G.HonroTopview?group('퀘스트 안내',pick('questFeedback','목표 확인 연출',[['full','기본'],['subtle','간결하게'],['off','끄기']],s.questFeedback||'full')+toggle('questContrast','목표 표시 고대비',s.questContrast===true)):'');}
  if(page==='play'){title='플레이';body=row('pace','전투 규칙','난이도 · 아군과 적군의 행동 속도')+(G.HonroTopview
   ?row('controls','조작','조작 방식 · 조준과 충전 감도')+row('camera','전투 시점','어깨 위치 · 투사체 추적'):'')
   +(app.practiceProfile?row('practice','허공터 표시','피격체 · 충돌체 · 착점'):G.HonroTopview?.ui3b?row('guidance','조작 안내','상황별 안내 · 다시 배우기'):'')
   +(app.engine?'<button class="menu-row" data-action="settings-help">현재 목표와 조작 보기 <b>›</b></button>':'');}
- if(page==='pace'){title='전투 규칙';body=group('난이도',select('difficulty','전투 난이도',Object.entries(C.DIFFICULTIES).map(([k,v])=>[k,v.name]),s.difficulty)+'<p class="menu-note">현재 전투에도 바로 적용됩니다.</p>')+group('행동 속도',speed('playerSpeed','아군',s.playerSpeed)+speed('speed','적군',s.speed));}
+ if(page==='pace'){title='전투 규칙';body=group('난이도',pick('difficulty','전투 난이도',Object.entries(C.DIFFICULTIES).map(([k,v])=>[k,v.name]),s.difficulty)+'<p class="menu-note">현재 전투에도 바로 적용됩니다.</p>')+group('행동 속도',speed('playerSpeed','아군',s.playerSpeed)+speed('speed','적군',s.speed));}
  if(page==='controls'){title='조작';body=group('입력 감도',controlSettings(s));}
  if(page==='camera')title='전투 시점';
  if(page==='guidance')title='조작 안내';
@@ -993,7 +1000,7 @@ function confirm(app,type,returnTo){const from=returnTo??(type==='import'||type=
 function back(app){if(app.modalKind==='settings-dialog'){if(!app.settingsPage||app.settingsPage==='root')return closeSettings(app);const parent={debug:'records',pace:'play',controls:'play',camera:'play',guidance:'play',practice:'play'}[app.settingsPage]||'root';const child=app.settingsPage;settings(app,parent);app.modal.querySelector(`[data-action="settings-page"][data-id="${child}"]`)?.focus({preventScroll:true});return;}if(app.modalKind==='settings-help')return settings(app,'play');if(app.modalKind==='pause-retry')return app.pause();if(app.modalKind==='menu-confirm')return cancel(app);return false;}
 function closeSettings(app){if(app.settingsEntry==='pause'&&app.screen==='battle')return app.pause();app.close();}
 function cancel(app){const pending=app.menuConfirmation;app.menuConfirmation=null;if(pending?.from==='title')return app.close();if(pending?.from==='retry-menu')return retry(app);settings(app,'records');}
-G.HonroMenuUI={profileFailure,fullscreen,header,shell,settings,pause,retry,confirm,back,closeSettings,cancel};
+G.HonroMenuUI={choice,profileFailure,fullscreen,header,shell,settings,pause,retry,confirm,back,closeSettings,cancel};
 })(globalThis);
 ;await yieldIfNeeded();(function(G){'use strict';
 const R=G.HonroClearReport,C=G.HONRO_CORE,H=G.HONRO_CONTENT;

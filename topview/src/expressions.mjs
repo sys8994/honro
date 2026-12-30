@@ -89,7 +89,7 @@ export function restMood(action,mood){
 }
 
 // On the way up from the inn (rebirth/m1/walk.mjs): a face for each picture.
-const pictures={yard:[['calm',1]],knot:[['worry',.6]],lamp:[['think',.7]],gorge:[['alert',.45]],call:[['alert',.8]],deer:[['doubt',.95]],brow:[['focus',.75]]};
+const pictures={yard:[['calm',1]],knot:[['worry',.6]],gorge:[['calm',.6]],hollow:[['alert',.6]],call:[['alert',.8]],deer:[['doubt',.95]],brow:[['focus',.75]]};
 export const walkMood=scene=>pictures[scene]??[];
 
 // In the field and nobody striking: what is at stake shows, and so do wounds.

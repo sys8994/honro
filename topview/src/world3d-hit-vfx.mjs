@@ -19,6 +19,15 @@ const fallback=['soft',0x9b9182];
 const motion={soft:[9,.48,.46,-.72],air:[7,.50,.42,-.19],hard:[7,.42,.40,-.80],spirit:[4,.57,.43,.31]};
 const white=new THREE.Color(0xe6d6b6);
 const cap=32,merge=.076;
+// What flies when a shot goes in: how many, how fast (m/s), how thick (m), how
+// long, and what pulls at it. Dark, heavy and few.
+const torn={
+  soft:{count:16,speed:[1.6,5.4],width:.016,life:.72,pull:-9.8,tail:.045,colors:[0x4d0b0a,0x6e1410,0x35100d]},
+  air:{count:13,speed:[1.3,4.2],width:.017,life:.85,pull:-6.2,tail:.036,colors:[0x4d0b0a,0x23242b,0x2f3038]},
+  hard:{count:14,speed:[2,6.4],width:.015,life:.66,pull:-9.8,tail:.034,colors:[0x7c5b39,0xa98a5f,0x3b2a1b]},
+  spirit:{count:12,speed:[.8,2.7],width:.020,life:.92,pull:1.1,tail:.10,colors:[0xb9b6a2,0x7f8f8b,0xd8cfae]},
+};
+const burst=.10;
 const mix=(a,b,s)=>a+(b-a)*s;
 const v=(x,y,z)=>({x,y,z});
 const ray=(a,d,s)=>v(a.x+d.x*s,a.y+d.y*s,a.z+d.z*s);
@@ -67,9 +76,39 @@ export class TargetReactions{
       return {origin:ray(xyz,outward,spreadFromSurface),direction,turn:angle,scale:extent*mix(.043,.094,rand(seed,j+63)),
         color:tint.clone().multiplyScalar(mix(.92,1.09,rand(seed,j+85)))};
     });
-    const row={id,targetId,action,at:{...xyz},age:0,life,model,profile,particles,gravity,extent,rgb,tint};
+    const way=torn[profile],drops=[];
+    if(finite(hit.direction)){
+      // Most goes on with the shot, some comes back at whoever loosed it.
+      const heavy=hit.weight??0,count=Math.round(way.count*(1+.5*heavy));
+      for(let j=0;j<count;j++){
+        const back=j%3===0?-1:1,r=k=>rand(seed,j*7+k+101),wide=(back<0?.95:.62)*(r(1)*2-1);
+        const speed=mix(...way.speed,r(2)**1.7)*(back<0?.62:1)*(1+.25*heavy),side=unit(v(-bias.y,bias.x,0));
+        const d=unit(v(bias.x*back+side.x*wide,bias.y*back+side.y*wide,bias.z*back*.45+mix(-.15,1.05,r(3))));
+        drops.push({at:ray(xyz,d,radius*.35),v:v(d.x*speed,d.y*speed,d.z*speed),width:way.width*mix(.6,1.5,r(4))*Math.sqrt(extent),
+          life:way.life*mix(.55,1,r(5)),color:new THREE.Color(way.colors[j%way.colors.length])});
+      }
+    }
+    const row={id,targetId,action,drops,way,floor:e.actorWorld?.(target)?.z,bias,at:{...xyz},age:0,life:drops.length?Math.max(life,way.life):life,flecks:life,model,profile,particles,gravity,extent,rgb,tint};
     this.recent.set(targetId,row);
     this.shots.push(row);
+  }
+
+  // Thrown streaks with weight, and for a blink the stroke of the blow itself.
+  spray(ink,{drops,way,age,at,bias,extent,floor=-Infinity},reduced){
+    if(age<burst&&drops.length&&!reduced){
+      const t=age/burst,reach=extent*mix(.16,.42,t**.5),power=(1-t)**1.4;
+      ink.line([ray(at,bias,-reach*.7),at,ray(at,bias,reach)],.034*extent*(1-t*.6),power,white);
+      const side=unit(v(-bias.y,bias.x,.55));
+      ink.line([ray(at,side,-reach*.5),at,ray(at,side,reach*.5)],.022*extent*(1-t*.6),power*.7,white);
+    }
+    for(const drop of drops){
+      if(age>=drop.life)continue;
+      const {at:from,v:speed,width,color}=drop,t=age/drop.life,drag=(1-Math.exp(-2.2*age))/2.2;
+      const p=v(from.x+speed.x*drag,from.y+speed.y*drag,from.z+speed.z*drag+way.pull*age*age*.5);
+      const slow=Math.exp(-2.2*age),now=v(speed.x*slow,speed.y*slow,speed.z*slow+way.pull*age);
+      if(p.z<floor+.02)continue;
+      ink.line([ray(p,now,-way.tail),ray(p,now,-way.tail*.4),p],width*(1-.45*t),.95*(1-t**3),color);
+    }
   }
 
   update(ink,dt,reduced){
@@ -79,7 +118,9 @@ export class TargetReactions{
       if(shot.drawn)shot.age+=dt;
       shot.drawn=true;
       if(shot.age>=shot.life){if(this.recent.get(shot.targetId)===shot)this.recent.delete(shot.targetId);continue;}
-      const t=shot.age/shot.life,u=1-t;
+      this.spray(ink,shot,reduced);
+      const t=Math.min(1,shot.age/shot.flecks),u=1-t;
+      if(!u)continue;
       const age=1-u*u,form=shot.profile;
       const right=unit(v(ink.eye.y-shot.at.y,shot.at.x-ink.eye.x,0));
       const up=v(0,0,1);

@@ -65,7 +65,7 @@ function figure(app) {
   const src = G.HONRO_STORY_PORTRAITS?.[title]?.approvedPortrait?.expressions?.base?.src;
   return `<div class="armory-figure">
     ${src ? `<img id="armory-figure-${cls}" src="${esc(src)}" alt="" draggable="false">` : ''}
-    <h1>${esc(title)}</h1>
+    <h1>${esc(title)}<small>경지 ${core().levelOf(app.profile.heroes[cls])}</small></h1>
     ${app.profile.honroBattle ? button('suspended', '전투 중', '', label('진행 중인 전투')) : ''}</div>`;
 }
 
@@ -88,7 +88,7 @@ function status(app, hero) {
   const now = statsWithCost(geared, cls), then = more ? statsWithCost({...geared, statTraining: trained + 1}, cls) : null;
   const need = C.xpToNext(level), confirm = app.maintenance.confirm, [role, bio] = heroCopy[cls];
   return `<aside class="armory-person">${figure(app)}
-    <section class="armory-bio"><h2>${role}<small>${app.debugMode ? '디버그 · ' : ''}경지 ${level}</small></h2><p>${bio}</p></section></aside>
+    <section class="armory-bio"><h2>${role}${app.debugMode ? '<small>디버그</small>' : ''}</h2><p>${bio}</p></section></aside>
   <section class="armory-panel armory-status">
     <header><h2>능력치</h2><div class="armory-xp"><span>${need ?
       `경험치 ${(hero.xp - C.xpAtLevel(level)).toLocaleString()} / ${need.toLocaleString()}` : '최대 경지'}</span>

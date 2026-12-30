@@ -1,198 +1,166 @@
 {
  "act1-01": [
+  {"id": "trap-deadwood-1", "asset": "trap-deadwood", "x": 21.6, "y": 24, "rotation": 4.16},
   {"id": "trap-log-pile-1", "asset": "log-pile", "x": -26, "y": -6, "rotation": 0.393},
-  {"id": "trap-boulder-1", "asset": "trap-boulder", "x": 30, "y": 16, "rotation": -1.178},
-  {"id": "trap-load-1", "asset": "trap-load", "x": 25, "y": 21, "rotation": 0}
+  {"id": "trap-snag-1", "asset": "trap-snag", "x": 37, "y": -20, "rotation": 4.71}
  ],
  "act1-02": [
-  {"id": "trap-load-1", "asset": "trap-load", "x": 55, "y": 60, "rotation": 3.925},
-  {"id": "trap-bell-1", "asset": "trap-bell", "x": 59, "y": 76, "rotation": 3.14},
-  {"id": "trap-pillar-1", "asset": "trap-pillar", "x": 42, "y": 79.2, "rotation": 0}
+  {"id": "trap-deadwood-1", "asset": "trap-deadwood", "x": 55.2, "y": 76.8, "rotation": 4}
  ],
  "act1-03": [
-  {"id": "trap-oil-1", "asset": "trap-oil", "x": 32, "y": 56, "rotation": 2.64},
-  {"id": "trap-boulder-1", "asset": "trap-boulder", "x": 34, "y": 30, "rotation": 0.785},
-  {"id": "trap-log-pile-1", "asset": "log-pile", "x": 74, "y": 50, "rotation": 0}
+  {"id": "trap-snag-1", "asset": "trap-snag", "x": 36, "y": 43, "rotation": 3.14},
+  {"id": "trap-boulder-1", "asset": "trap-boulder", "x": 90, "y": 40, "rotation": -1.178},
+  {"id": "trap-oil-1", "asset": "trap-oil", "x": 32, "y": 56, "rotation": 2.64}
  ],
  "act1-04": [
-  {"id": "trap-pillar-1", "asset": "trap-pillar", "x": 24, "y": 32.4, "rotation": 0},
-  {"id": "trap-oil-1", "asset": "trap-oil", "x": 36, "y": 84, "rotation": 1.6},
-  {"id": "trap-boulder-1", "asset": "trap-boulder", "x": 88, "y": 48, "rotation": -0.393}
+  {"id": "trap-snag-1", "asset": "trap-snag", "x": 37, "y": 81, "rotation": 3.925},
+  {"id": "trap-boulder-1", "asset": "trap-boulder", "x": 40, "y": 62, "rotation": -1.178}
  ],
  "act1-05": [
-  {"id": "trap-bell-1", "asset": "trap-bell", "x": 36, "y": 68, "rotation": 0},
-  {"id": "trap-load-1", "asset": "trap-load", "x": 58, "y": 53, "rotation": 5.495},
-  {"id": "trap-oil-1", "asset": "trap-oil", "x": 90, "y": 56, "rotation": 0.44}
+  {"id": "trap-boulder-1", "asset": "trap-boulder", "x": 92, "y": 62, "rotation": -1.178},
+  {"id": "trap-deadwood-1", "asset": "trap-deadwood", "x": 36, "y": 68.4, "rotation": 2.12}
  ],
  "act1-06": [
-  {"id": "trap-boulder-1", "asset": "trap-boulder", "x": 84, "y": 44, "rotation": -1.571},
-  {"id": "trap-oil-1", "asset": "trap-oil", "x": 67, "y": 42, "rotation": 4.68},
-  {"id": "trap-pillar-1", "asset": "trap-pillar", "x": 32.4, "y": 60, "rotation": 0}
+  {"id": "trap-deadwood-1", "asset": "trap-deadwood", "x": 64.8, "y": 43.2, "rotation": 1.44},
+  {"id": "trap-snag-1", "asset": "trap-snag", "x": 37, "y": 59, "rotation": 3.14}
  ],
  "act1-07": [
-  {"id": "trap-load-1", "asset": "trap-load", "x": 19, "y": 44, "rotation": 3.925},
-  {"id": "trap-pillar-1", "asset": "trap-pillar", "x": 73.2, "y": 60, "rotation": 0},
-  {"id": "trap-oil-1", "asset": "trap-oil", "x": 47, "y": 80, "rotation": 3.8}
+  {"id": "trap-log-pile-1", "asset": "log-pile", "x": 26, "y": 86, "rotation": 0.393},
+  {"id": "trap-bell-1", "asset": "trap-bell", "x": 31, "y": 24, "rotation": 0},
+  {"id": "trap-snag-1", "asset": "trap-snag", "x": 19, "y": 44, "rotation": 3.925}
  ],
  "act1-08": [
-  {"id": "trap-bell-1", "asset": "trap-bell", "x": 32, "y": 62, "rotation": 3.14},
-  {"id": "trap-boulder-1", "asset": "trap-boulder", "x": 112, "y": 48, "rotation": -0.393},
-  {"id": "trap-oil-1", "asset": "trap-oil", "x": 104, "y": 53, "rotation": 1.52}
+  {"id": "trap-snag-1", "asset": "trap-snag", "x": 29, "y": 69, "rotation": 2.355},
+  {"id": "trap-boulder-1", "asset": "trap-boulder", "x": 52, "y": 48, "rotation": -0.785},
+  {"id": "trap-deadwood-1", "asset": "trap-deadwood", "x": 61.2, "y": 12, "rotation": 2.88}
  ],
  "act1-09": [
-  {"id": "trap-pillar-1", "asset": "trap-pillar", "x": 74.4, "y": 58.8, "rotation": 0},
-  {"id": "trap-load-1", "asset": "trap-load", "x": 28, "y": 41, "rotation": 3.14},
-  {"id": "trap-boulder-1", "asset": "trap-boulder", "x": 84, "y": 54, "rotation": -1.963}
+  {"id": "trap-snag-1", "asset": "trap-snag", "x": 39, "y": 77, "rotation": 2.355},
+  {"id": "trap-boulder-1", "asset": "trap-boulder", "x": 84, "y": 54, "rotation": -1.963},
+  {"id": "trap-oil-1", "asset": "trap-oil", "x": 33, "y": 25, "rotation": 4.56}
  ],
  "act1-10": [
-  {"id": "trap-oil-1", "asset": "trap-oil", "x": 28, "y": 43, "rotation": 4.72},
-  {"id": "trap-bell-1", "asset": "trap-bell", "x": 64, "y": 60, "rotation": 5.495},
-  {"id": "trap-pillar-1", "asset": "trap-pillar", "x": 78, "y": 40.8, "rotation": 0}
+  {"id": "trap-deadwood-1", "asset": "trap-deadwood", "x": 100.8, "y": 49.2, "rotation": 4.76},
+  {"id": "trap-log-pile-1", "asset": "log-pile", "x": 98, "y": 40, "rotation": -0.393}
  ],
  "act2-01": [
-  {"id": "trap-boulder-1", "asset": "trap-boulder", "x": 26, "y": 48, "rotation": 0},
-  {"id": "trap-oil-1", "asset": "trap-oil", "x": 27, "y": 66, "rotation": 3.92},
-  {"id": "trap-pillar-1", "asset": "trap-pillar", "x": 49.2, "y": 66, "rotation": 0}
+  {"id": "trap-log-pile-1", "asset": "log-pile", "x": 74, "y": 34, "rotation": -0.785},
+  {"id": "trap-snag-1", "asset": "trap-snag", "x": 29, "y": 63, "rotation": 5.495},
+  {"id": "trap-boulder-1", "asset": "trap-boulder", "x": 82, "y": 58, "rotation": -0.785}
  ],
  "act2-02": [
-  {"id": "trap-load-1", "asset": "trap-load", "x": 45, "y": 47, "rotation": 0},
-  {"id": "trap-pillar-1", "asset": "trap-pillar", "x": 60, "y": 73.2, "rotation": 0},
-  {"id": "trap-oil-1", "asset": "trap-oil", "x": 38, "y": 40, "rotation": 2.92}
+  {"id": "trap-log-pile-1", "asset": "log-pile", "x": 42, "y": 40, "rotation": 0.393},
+  {"id": "trap-snag-1", "asset": "trap-snag", "x": 68, "y": 74, "rotation": 1.57}
  ],
  "act2-03": [
-  {"id": "trap-bell-1", "asset": "trap-bell", "x": 66, "y": 52, "rotation": 5.495},
-  {"id": "trap-boulder-1", "asset": "trap-boulder", "x": 88, "y": 48, "rotation": 0.393},
-  {"id": "trap-oil-1", "asset": "trap-oil", "x": 49, "y": 54, "rotation": 2.6}
+  {"id": "trap-snag-1", "asset": "trap-snag", "x": 66, "y": 52, "rotation": 5.495},
+  {"id": "trap-oil-1", "asset": "trap-oil", "x": 25, "y": 39, "rotation": 3.12},
+  {"id": "trap-deadwood-1", "asset": "trap-deadwood", "x": 46.8, "y": 55.2, "rotation": 3.96}
  ],
  "act2-04": [
-  {"id": "trap-pillar-1", "asset": "trap-pillar", "x": 75.6, "y": 31.2, "rotation": 0},
-  {"id": "trap-load-1", "asset": "trap-load", "x": 60, "y": 71, "rotation": 1.57},
-  {"id": "trap-oil-1", "asset": "trap-oil", "x": 77, "y": 29, "rotation": 4.28},
-  {"id": "trap-bell-1", "asset": "trap-bell", "x": 67, "y": 27, "rotation": 5.495}
+  {"id": "trap-oil-1", "asset": "trap-oil", "x": 32, "y": 65, "rotation": 4.52},
+  {"id": "trap-column-1", "asset": "trap-column", "x": 61.2, "y": 74.4, "rotation": 1.68}
  ],
  "act2-05": [
-  {"id": "trap-oil-1", "asset": "trap-oil", "x": 81, "y": 102, "rotation": 0.08},
-  {"id": "trap-bell-1", "asset": "trap-bell", "x": 58, "y": 121, "rotation": 3.925},
-  {"id": "trap-pillar-1", "asset": "trap-pillar", "x": 66, "y": 116.4, "rotation": 0}
+  {"id": "trap-column-1", "asset": "trap-column", "x": 74.4, "y": 102, "rotation": 6.04}
  ],
  "act2-06": [
-  {"id": "trap-oil-1", "asset": "trap-oil", "x": 72, "y": 42, "rotation": 2},
-  {"id": "trap-pillar-1", "asset": "trap-pillar", "x": 28.8, "y": 44.4, "rotation": 0},
-  {"id": "trap-load-1", "asset": "trap-load", "x": 40, "y": 43, "rotation": 2.355}
+  {"id": "trap-load-1", "asset": "trap-load", "x": 75, "y": 45, "rotation": 3.14},
+  {"id": "trap-column-1", "asset": "trap-column", "x": 30, "y": 45.6, "rotation": 4.2},
+  {"id": "trap-snag-1", "asset": "trap-snag", "x": 40, "y": 43, "rotation": 2.355}
  ],
  "act2-07": [
-  {"id": "trap-load-1", "asset": "trap-load", "x": 32, "y": 64, "rotation": 2.355},
-  {"id": "trap-pillar-1", "asset": "trap-pillar", "x": 68.4, "y": 63.6, "rotation": 0},
-  {"id": "trap-oil-1", "asset": "trap-oil", "x": 86, "y": 37, "rotation": 3.36}
+  {"id": "trap-column-1", "asset": "trap-column", "x": 69.6, "y": 61.2, "rotation": 4.08},
+  {"id": "trap-oil-1", "asset": "trap-oil", "x": 84, "y": 37, "rotation": 1.92},
+  {"id": "trap-load-1", "asset": "trap-load", "x": 43, "y": 37, "rotation": 1.57}
  ],
  "act2-08": [
-  {"id": "trap-bell-1", "asset": "trap-bell", "x": 82, "y": 65, "rotation": 3.925},
-  {"id": "trap-oil-1", "asset": "trap-oil", "x": 70, "y": 74, "rotation": 2.36},
-  {"id": "trap-boulder-1", "asset": "trap-boulder", "x": 44, "y": 76, "rotation": -3.927}
+  {"id": "trap-boulder-1", "asset": "trap-boulder", "x": 44, "y": 76, "rotation": -3.927},
+  {"id": "trap-oil-1", "asset": "trap-oil", "x": 87, "y": 64, "rotation": 3.44},
+  {"id": "trap-column-1", "asset": "trap-column", "x": 67.2, "y": 73.2, "rotation": 2.96}
  ],
  "act2-10": [
-  {"id": "trap-pillar-1", "asset": "trap-pillar", "x": 48, "y": 46.8, "rotation": 0},
-  {"id": "trap-oil-1", "asset": "trap-oil", "x": 38, "y": 51, "rotation": 4.52},
-  {"id": "trap-pillar-2", "asset": "trap-pillar", "x": 70.8, "y": 49.2, "rotation": 0}
+  {"id": "trap-column-1", "asset": "trap-column", "x": 70.8, "y": 49.2, "rotation": 5.48},
+  {"id": "trap-snag-1", "asset": "trap-snag", "x": 88, "y": 44, "rotation": 4.71}
  ],
  "act3-01": [
-  {"id": "trap-oil-1", "asset": "trap-oil", "x": 103, "y": 56, "rotation": 3.52},
-  {"id": "trap-pillar-1", "asset": "trap-pillar", "x": 54, "y": 43.2, "rotation": 0},
-  {"id": "trap-log-pile-1", "asset": "log-pile", "x": 50, "y": 60, "rotation": -1.571}
+  {"id": "trap-snag-1", "asset": "trap-snag", "x": 56, "y": 44, "rotation": 0.785},
+  {"id": "trap-oil-1", "asset": "trap-oil", "x": 49, "y": 59, "rotation": 5.04},
+  {"id": "trap-deadwood-1", "asset": "trap-deadwood", "x": 63.6, "y": 63.6, "rotation": 0.12}
  ],
  "act3-02": [
-  {"id": "trap-pillar-1", "asset": "trap-pillar", "x": 73.2, "y": 54, "rotation": 0},
-  {"id": "trap-oil-1", "asset": "trap-oil", "x": 72, "y": 93, "rotation": 4.28},
-  {"id": "trap-load-1", "asset": "trap-load", "x": 80, "y": 50, "rotation": 4.71}
+  {"id": "trap-snag-1", "asset": "trap-snag", "x": 80, "y": 50, "rotation": 4.71}
  ],
  "act3-03": [
-  {"id": "trap-bell-1", "asset": "trap-bell", "x": 109, "y": 41, "rotation": 4.71},
-  {"id": "trap-boulder-1", "asset": "trap-boulder", "x": 92, "y": 58, "rotation": 0.393},
-  {"id": "trap-oil-1", "asset": "trap-oil", "x": 51, "y": 28, "rotation": 1.4}
+  {"id": "trap-oil-1", "asset": "trap-oil", "x": 51, "y": 29, "rotation": 4.4},
+  {"id": "trap-deadwood-1", "asset": "trap-deadwood", "x": 103.2, "y": 38.4, "rotation": 3.2}
  ],
  "act3-04": [
-  {"id": "trap-pillar-1", "asset": "trap-pillar", "x": 88.8, "y": 68.4, "rotation": 0},
-  {"id": "trap-load-1", "asset": "trap-load", "x": 72, "y": 70, "rotation": 5.495},
-  {"id": "trap-boulder-1", "asset": "trap-boulder", "x": 22, "y": 32, "rotation": 0.785}
+  {"id": "trap-deadwood-1", "asset": "trap-deadwood", "x": 52.8, "y": 74.4, "rotation": 3.64}
  ],
  "act3-05": [
-  {"id": "trap-oil-1", "asset": "trap-oil", "x": 95, "y": 37, "rotation": 3.56},
-  {"id": "trap-pillar-1", "asset": "trap-pillar", "x": 34.8, "y": 88.8, "rotation": 0},
-  {"id": "trap-bell-1", "asset": "trap-bell", "x": 99, "y": 64, "rotation": 2.355}
+  {"id": "trap-load-1", "asset": "trap-load", "x": 99, "y": 64, "rotation": 2.355},
+  {"id": "trap-column-1", "asset": "trap-column", "x": 92.4, "y": 37.2, "rotation": 2.12},
+  {"id": "trap-oil-1", "asset": "trap-oil", "x": 46, "y": 97, "rotation": 3.84}
  ],
  "act3-06": [
   {"id": "trap-boulder-1", "asset": "trap-boulder", "x": 116, "y": 56, "rotation": -1.571},
-  {"id": "trap-oil-1", "asset": "trap-oil", "x": 60, "y": 71, "rotation": 5},
-  {"id": "trap-pillar-1", "asset": "trap-pillar", "x": 45.6, "y": 84, "rotation": 0}
+  {"id": "trap-deadwood-1", "asset": "trap-deadwood", "x": 45.6, "y": 84, "rotation": 2.72}
  ],
  "act3-07": [
-  {"id": "trap-load-1", "asset": "trap-load", "x": 32, "y": 44, "rotation": 2.355},
-  {"id": "trap-pillar-1", "asset": "trap-pillar", "x": 22.8, "y": 45.6, "rotation": 0},
-  {"id": "trap-oil-1", "asset": "trap-oil", "x": 90, "y": 37, "rotation": 6.24}
+  {"id": "trap-boulder-1", "asset": "trap-boulder", "x": 94, "y": 32, "rotation": -1.178},
+  {"id": "trap-oil-1", "asset": "trap-oil", "x": 101, "y": 58, "rotation": 1.8}
  ],
  "act3-08": [
-  {"id": "trap-bell-1", "asset": "trap-bell", "x": 22, "y": 80, "rotation": 0.785},
-  {"id": "trap-oil-1", "asset": "trap-oil", "x": 26, "y": 65, "rotation": 0.2},
-  {"id": "trap-load-1", "asset": "trap-load", "x": 32, "y": 81, "rotation": 5.495}
+  {"id": "trap-oil-1", "asset": "trap-oil", "x": 24, "y": 82, "rotation": 5.8},
+  {"id": "trap-deadwood-1", "asset": "trap-deadwood", "x": 26.4, "y": 69.6, "rotation": 1.68}
  ],
  "act3-09": [
-  {"id": "trap-pillar-1", "asset": "trap-pillar", "x": 31.2, "y": 80.4, "rotation": 0},
-  {"id": "trap-load-1", "asset": "trap-load", "x": 40, "y": 86, "rotation": 0.785},
-  {"id": "trap-bell-1", "asset": "trap-bell", "x": 51, "y": 80, "rotation": 3.925}
+  {"id": "trap-bell-1", "asset": "trap-bell", "x": 51, "y": 80, "rotation": 3.925},
+  {"id": "trap-snag-1", "asset": "trap-snag", "x": 27, "y": 81, "rotation": 3.14}
  ],
  "act3-10": [
-  {"id": "trap-oil-1", "asset": "trap-oil", "x": 71, "y": 84, "rotation": 1.68},
-  {"id": "trap-bell-1", "asset": "trap-bell", "x": 62, "y": 83, "rotation": 0.785},
-  {"id": "trap-pillar-1", "asset": "trap-pillar", "x": 97.2, "y": 82.8, "rotation": 0}
+  {"id": "trap-bell-1", "asset": "trap-bell", "x": 28, "y": 81, "rotation": 0},
+  {"id": "trap-snag-1", "asset": "trap-snag", "x": 84, "y": 81, "rotation": 0.785},
+  {"id": "trap-oil-1", "asset": "trap-oil", "x": 91, "y": 72, "rotation": 5.2}
  ],
  "act4-01": [
-  {"id": "trap-boulder-1", "asset": "trap-boulder", "x": 54, "y": 74, "rotation": 1.571},
-  {"id": "trap-pillar-1", "asset": "trap-pillar", "x": 31.2, "y": 55.2, "rotation": 0},
-  {"id": "trap-oil-1", "asset": "trap-oil", "x": 49, "y": 65, "rotation": 4.2}
+  {"id": "trap-oil-1", "asset": "trap-oil", "x": 30, "y": 57, "rotation": 1.2}
  ],
  "act4-02": [
-  {"id": "trap-load-1", "asset": "trap-load", "x": 52, "y": 58, "rotation": 5.495},
-  {"id": "trap-pillar-1", "asset": "trap-pillar", "x": 61.2, "y": 40.8, "rotation": 0},
-  {"id": "trap-oil-1", "asset": "trap-oil", "x": 121, "y": 49, "rotation": 1.76}
+  {"id": "trap-oil-1", "asset": "trap-oil", "x": 76, "y": 41, "rotation": 1.88},
+  {"id": "trap-deadwood-1", "asset": "trap-deadwood", "x": 54, "y": 60, "rotation": 4.12}
  ],
  "act4-03": [
-  {"id": "trap-bell-1", "asset": "trap-bell", "x": 56, "y": 74, "rotation": 0.785},
-  {"id": "trap-boulder-1", "asset": "trap-boulder", "x": 106, "y": 72, "rotation": 1.178},
-  {"id": "trap-oil-1", "asset": "trap-oil", "x": 91, "y": 65, "rotation": 3.04}
+  {"id": "trap-deadwood-1", "asset": "trap-deadwood", "x": 97.2, "y": 62.4, "rotation": 1.24},
+  {"id": "trap-boulder-1", "asset": "trap-boulder", "x": 106, "y": 72, "rotation": 1.178}
  ],
  "act4-04": [
-  {"id": "trap-pillar-1", "asset": "trap-pillar", "x": 122.4, "y": 62.4, "rotation": 0},
-  {"id": "trap-load-1", "asset": "trap-load", "x": 94, "y": 68, "rotation": 0},
   {"id": "trap-log-pile-1", "asset": "log-pile", "x": 80, "y": 70, "rotation": -2.749},
-  {"id": "trap-oil-1", "asset": "trap-oil", "x": 120, "y": 63, "rotation": 5.36}
+  {"id": "trap-snag-1", "asset": "trap-snag", "x": 93, "y": 69, "rotation": 1.57},
+  {"id": "trap-boulder-1", "asset": "trap-boulder", "x": 126, "y": 60, "rotation": 0}
  ],
  "act4-05": [
-  {"id": "trap-oil-1", "asset": "trap-oil", "x": 108, "y": 52, "rotation": 1.4},
-  {"id": "trap-bell-1", "asset": "trap-bell", "x": 38, "y": 69, "rotation": 2.355},
-  {"id": "trap-pillar-1", "asset": "trap-pillar", "x": 72, "y": 64.8, "rotation": 0}
+  {"id": "trap-snag-1", "asset": "trap-snag", "x": 109, "y": 53, "rotation": 3.925},
+  {"id": "trap-deadwood-1", "asset": "trap-deadwood", "x": 45.6, "y": 64.8, "rotation": 1.64},
+  {"id": "trap-log-pile-1", "asset": "log-pile", "x": 72, "y": 66, "rotation": 1.178}
  ],
  "act4-06": [
-  {"id": "trap-boulder-1", "asset": "trap-boulder", "x": 130, "y": 102, "rotation": -0.393},
-  {"id": "trap-oil-1", "asset": "trap-oil", "x": 138, "y": 91, "rotation": 1.84},
-  {"id": "trap-pillar-1", "asset": "trap-pillar", "x": 146.4, "y": 72, "rotation": 0}
+  {"id": "trap-snag-1", "asset": "trap-snag", "x": 146, "y": 72, "rotation": 3.14},
+  {"id": "trap-oil-1", "asset": "trap-oil", "x": 135, "y": 93, "rotation": 5.68}
  ],
  "act4-07": [
-  {"id": "trap-pillar-1", "asset": "trap-pillar", "x": 109.2, "y": 99.6, "rotation": 0},
-  {"id": "trap-pillar-2", "asset": "trap-pillar", "x": 50.4, "y": 133.2, "rotation": 0}
+  {"id": "trap-oil-1", "asset": "trap-oil", "x": 51, "y": 134, "rotation": 5.4},
+  {"id": "trap-deadwood-1", "asset": "trap-deadwood", "x": 117.6, "y": 99.6, "rotation": 1.32}
  ],
  "act4-08": [
-  {"id": "trap-bell-1", "asset": "trap-bell", "x": 118, "y": 60, "rotation": 0.785},
-  {"id": "trap-oil-1", "asset": "trap-oil", "x": 109, "y": 58, "rotation": 1.28},
-  {"id": "trap-load-1", "asset": "trap-load", "x": 68, "y": 53, "rotation": 1.57}
+  {"id": "trap-column-1", "asset": "trap-column", "x": 109.2, "y": 58.8, "rotation": 0.2},
+  {"id": "trap-oil-1", "asset": "trap-oil", "x": 146, "y": 45, "rotation": 1.48}
  ],
  "act4-09": [
-  {"id": "trap-pillar-1", "asset": "trap-pillar", "x": 55.2, "y": 75.6, "rotation": 0},
-  {"id": "trap-oil-1", "asset": "trap-oil", "x": 99, "y": 71, "rotation": 1.68},
-  {"id": "trap-pillar-2", "asset": "trap-pillar", "x": 76.8, "y": 69.6, "rotation": 0}
+  {"id": "trap-oil-1", "asset": "trap-oil", "x": 59, "y": 74, "rotation": 4.1}
  ],
  "act4-10": [
-  {"id": "trap-oil-1", "asset": "trap-oil", "x": 42, "y": 135, "rotation": 1.92},
-  {"id": "trap-bell-1", "asset": "trap-bell", "x": 90, "y": 91, "rotation": 2.355},
-  {"id": "trap-pillar-1", "asset": "trap-pillar", "x": 132, "y": 108, "rotation": 0}
+  {"id": "trap-oil-1", "asset": "trap-oil", "x": 88, "y": 90.4, "rotation": 2.1}
  ]
 }

@@ -53,7 +53,7 @@ export function rollSite(p){
 }
 
 // What a square hit is worth, before the target's own guard.
-const HIT=122,FULL=6.2,SLOW=1.25,CAP=130;
+const HIT=180,FULL=5.6,SLOW=1.25,CAP=195;
 export const logDamage=speed=>speed<=SLOW?0:Math.round(HIT*clamp((speed-SLOW*.5)/(FULL-SLOW*.5),0,1.12));
 const ROLL_SHARE=.45;     // each further log of the same pile
 const PROP_LIMIT=150;     // N·s a log may put into scenery: fences and crates go, trees hold
@@ -138,7 +138,8 @@ export function createPassRules(packet,world){
       const shape=engine.actorShape(u,at);
       let near;
       for(const part of shape.parts??[shape]){
-        const q=segment(row.p,a,l,part.low,part.high,part),d=Math.hypot(...q.gap)-r-part.radius;
+        // A beast's barrel is carried on legs: a log does not pass beneath it.
+        const q=segment(row.p,a,l,part.footZ===undefined?part.low:Math.min(part.low,part.footZ+part.radius),part.high,part),d=Math.hypot(...q.gap)-r-part.radius;
         if(d<.02&&(!near||d<near.d))near={...q,d};
       }
       if(!near)continue;

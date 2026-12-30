@@ -1591,24 +1591,6 @@
       "y": 79.785
     },
     {
-      "asset": "trap-pillar",
-      "id": "trap-pillar-1",
-      "kind": "doodad",
-      "rotation": 0,
-      "surfaceId": "ground",
-      "x": 122.4,
-      "y": 62.4
-    },
-    {
-      "asset": "trap-load",
-      "id": "trap-load-1",
-      "kind": "doodad",
-      "rotation": 0,
-      "surfaceId": "ground",
-      "x": 94,
-      "y": 68
-    },
-    {
       "asset": "log-pile",
       "id": "trap-log-pile-1",
       "kind": "doodad",
@@ -1618,13 +1600,22 @@
       "y": 70
     },
     {
-      "asset": "trap-oil",
-      "id": "trap-oil-1",
+      "asset": "trap-snag",
+      "id": "trap-snag-1",
       "kind": "doodad",
-      "rotation": 5.36,
+      "rotation": 1.57,
       "surfaceId": "ground",
-      "x": 120,
-      "y": 63
+      "x": 93,
+      "y": 69
+    },
+    {
+      "asset": "trap-boulder",
+      "id": "trap-boulder-1",
+      "kind": "doodad",
+      "rotation": 0,
+      "surfaceId": "ground",
+      "x": 126,
+      "y": 60
     }
   ],
   "environment": {
