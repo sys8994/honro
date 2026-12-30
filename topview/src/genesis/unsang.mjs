@@ -12,13 +12,28 @@ const party=u=>alive(u)&&u.side===0&&!u.summoned&&!u.enthrall&&!u.carriedBy&&!u.
 const pathOf=u=>({x:foot(u).x,y:foot(u).y,z:foot(u).z});
 const entrance=p=>p.x>81&&p.x<91&&p.y<=66&&p.y>=54&&p.z>7&&p.z<13;
 const still=u=>!u.jumping&&!u.airborne&&!u.equipmentState?.motion&&!u.hpx?.step&&!u.hpx?.pull&&!u.hpx?.shift&&!(u.hpx?.recoil>0);
-const quiet=u=>still(u)&&u.hpx?.ground&&Math.hypot(...Object.values(u.hpx.velocity))<.045;
+const quiet=u=>{
+  const v=u.hpx?.velocity;
+  return still(u)&&u.hpx?.ground&&Math.hypot(v.x,v.y,v.z)<.045;
+};
 const spatial=['x','y','vx','vy','angle','facing','tvHeading','tvCteSupport','tvStride','moving','jumping','landing','hpx','tvPath'];
 const location=u=>Object.fromEntries(spatial.map(k=>[k,u[k]]));
 const dry=p=>p&&Number.isFinite(p.z)&&!(p.waterDepth>.5);
 const stop=(x,y,lookX,lookY)=>({x,y,lookX,lookY});
 // Places to look, never waypoints for the player.
 const places={knight:stop(57.4,39.1,46,65),mage:stop(27.2,40.1,23.4,39.5),occultist:stop(23.8,26.5,17,50)};
+// Leave the centre of the view to the walker. A ledge narrower than a
+// shoulder brings the company back onto exactly the leader's footing.
+function shoulder(e,p,i,dx,dy){
+  // Beyond the last bend the slab and rain arch span open air.
+  if(p.x<66)return p;
+  const across=(i===2?1.08:-1.04)/Math.max(.001,Math.hypot(dx,dy));
+  const x=p.x-dy*across,y=p.y+dx*across;
+  const edge=e.combat3d.support(p.x-dy*across*1.62,p.y+dx*across*1.62,p.z+.26);
+  if(!dry(edge)||edge.z<p.z-.22)return p;
+  const floor=e.combat3d.support(x,y,p.z+.26);
+  return dry(floor)&&floor.z>=p.z-.22?{x,y,z:floor.z}:p;
+}
 const order=['occultist','mage','knight','archer'];
 
 export function bindPassage(app,signal){
@@ -65,17 +80,20 @@ export class Unsang {
     const lead=members.find(u=>u.cls==='archer')??e.active;
     const row=[lead,...members.filter(u=>u!==lead).sort((a,b)=>order.indexOf(a.cls)-order.indexOf(b.cls))];
     this.gate=gate;
-    this.yaw=saved?.yaw??app.scene.artilleryYaw??Math.atan2(-e.active.tvHeading?.x||0,-e.active.tvHeading?.y||1);
-    this.pitch=saved?.pitch??.16;
+    this.yaw=saved?.yaw??(app.scene.artilleryView?app.scene.artilleryYaw:app.scene.viewYaw)??0;
+    this.pitch=saved?.pitch??.20;
     this.zoom=saved?.zoom??1;
     this.departed=saved?.departed??false;
     app.captureTurnView?.();
     app.cancelInput();
+    // The tactical motor just paid up to this foothold. Retaining its drive
+    // velocity here would bill braking on the first frame after the walk.
+    if(!saved)e.worldBodies.place(e.active,gate,true);
     for(const [i,u] of row.entries()){
       this.origin.set(u,structuredClone(location(u)));
       this.walkers.add(u);
       const at=saved?.party.find(v=>v.id===u.id);
-      const p=at?.p??(i?{x:gate.x+(86-gate.x)*Math.min(1,i*.6),y:gate.y+i*1.55,z:gate.z}:gate);
+      const p=at?.p??(i?shoulder(e,{x:gate.x+(86-gate.x)*Math.min(1,i*.6),y:gate.y+i*1.65,z:gate.z},i,0,-1):gate);
       const ground=e.combat3d.support(p.x,p.y,p.z+1.2);
       if(!dry(ground)||Math.abs(ground.z-p.z)>1.6){
         this.walkers.delete(u);continue;
@@ -88,7 +106,7 @@ export class Unsang {
     b.active=lead.id;b.phase='flow';b.tvMoveLocked=false;
     this.last=pathOf(lead);
     this.ui.open(this);
-    if(!saved)this.note('이동  WASD　·　시선  드래그　·　도약  Space',3,true);
+    if(!saved)this.note('이동 WASD　·　걷기 Shift　·　시선 드래그　·　도약 Space',4,true);
   }
   speed(u){return u===this.e.active?this.slow?1.65:4.25:this.friends.get(u)?.pace??0;}
   jump(){this.jumpUntil=this.clock+.16;this.rest=0;}
@@ -119,7 +137,7 @@ export class Unsang {
       e.worldBodies.place(u,site.hpx.position,true);
       Object.assign(u,site);
     }
-    b.active=this.tactical.active;b.phase=this.tactical.phase;b.tvMoveLocked=false;
+    b.active=this.tactical.active;b.phase=this.tactical.phase;b.tvMoveLocked=this.tactical.tvMoveLocked;
     delete e.flow;
     this.onLeave();
     this.ui.close(this);
@@ -135,9 +153,22 @@ export class Unsang {
     this.noticeUntil=this.clock+seconds;
     this.ui.caption(text,help);
   }
+  wheelLines(rows){
+    // Do not cut to the pine, or make Seolo answer an absent companion.
+    const near=new Set();
+    for(const u of this.walkers)if(alive(u)&&distance(foot(u),foot(this.e.active))<9)near.add(u.name);
+    return rows.filter(([who])=>who==='서술'||near.has(who)&&(who!=='설오'||near.has('소단')));
+  }
   // Take only the two voices heard on the open rock. Fast walkers will
   // already be across the arch and never have to clear a backlog of shots.
   listen(key,rows){
+    if(key==='events.ungaek-on'){
+      this.note(rows[0][0]+'　'+rows[0][1],4.5);
+      this.saveNeeded=true;return true;
+    }
+    if(key==='sluice:or'){
+      this.saveNeeded=true;return true;
+    }
     if(key==='events.summit'){
       this.voices={rows:rows.slice(-2),after:this.clock+1.7};
       this.saveNeeded=true;return true;
@@ -162,9 +193,10 @@ export class Unsang {
     this.rest=drive||u.jumping?0:this.rest+dt;
     const here=foot(u);
     if(u.hpx.ground&&distance(this.last,here)>.48){
+      const dx=here.x-this.last.x,dy=here.y-this.last.y;
       this.last=pathOf(u);
       for(const f of this.friends.values())if(!f.stay){
-        f.path.push(this.last);
+        f.path.push(shoulder(e,this.last,f.i,dx,dy));
         if(f.path.length>160)f.path.shift();
       }
       this.motion=true;
@@ -202,7 +234,7 @@ export class Unsang {
     }
     const path=f.path;
     while(path.length&&distance(path[0],p)<.48)path.shift();
-    const gap=1.5+1.55*(f.i-1);
+    const gap=(here.x<30?1.5:here.x<66?4.95:2.05)+1.55*(f.i-1);
     if(!f.stay&&(!path.length||d<gap&&path.length<gap*3)){
       if(d<4)e.face(u,here.x-p.x,here.y-p.y);
       return false;
@@ -226,7 +258,7 @@ export class Unsang {
   }
   neighbour(u){
     for(const [v,f] of this.friends)if(f.stay&&f.settled&&v.cls!=='knight'&&alive(v)&&
-        distance(foot(v),foot(u))<2.45&&Math.abs(foot(v).z-foot(u).z)<.3)return v;
+        distance(foot(v),foot(u))>.82&&distance(foot(v),foot(u))<2.45&&Math.abs(foot(v).z-foot(u).z)<.3)return v;
   }
   seated(u){
     if(!u.hpx?.ground||u.moving>0||u.dead||u.jumping)return 0;
@@ -234,7 +266,7 @@ export class Unsang {
     const age=f?.stay&&f.settled&&u.cls!=='knight'?this.clock-f.settled:
       u===this.e.active&&this.rest>2&&this.neighbour(u)?this.rest-1:0;
     const t=clamp((age-1)/.8,0,1);
-    return .82*t*t*(3-2*t);
+    return t*t*(3-2*t);
   }
   events(dt){
     const {app,e}=this,b=e.b,u=e.active;
@@ -249,7 +281,7 @@ export class Unsang {
     const moving=this.rest<.65;
     if(moving||this.saveNeeded||this.motion){
       G.HonroAct2.tick(app,dt);
-      if(!app.dialogue&&this.rest>=.34&&u.hpx.ground)G.HonroObservation.resolve(app,u);
+      if(!app.dialogue&&this.rest>=.34&&u.hpx.ground&&G.HonroObservation.resolve(app,u))this.saveNeeded=true;
       if(!app.dialogue)G.HonroStory.drain(app);
       if(app.dialogue){this.voices=null;return;}
     }
@@ -265,9 +297,15 @@ export class Unsang {
     if(moving||this.saveNeeded)this.ui.refresh(this);
     if(this.rest>1.4&&this.rest<1.6&&!this.seated(u)){
       const v=this.neighbour(u);
-      if(v)e.face(u,foot(v).x-p.x,foot(v).y-p.y);
+      if(v){
+        const place=places[v.cls];
+        e.face(u,place.lookX-p.x,place.lookY-p.y);
+      }
     }
-    if(this.saveNeeded||!moving&&this.saved&&distance(p,this.saved)>2)this.checkpoint();
+    if((this.saveNeeded||!moving&&this.saved&&distance(p,this.saved)>2)&&this.clock>=(this.retryAt??0)){
+      this.retryAt=this.clock+.4;
+      this.checkpoint();
+    }
   }
 }
 
@@ -354,7 +392,10 @@ function controls(app,signal){
       const m=e.b.honroMarkers.find(m=>m.id==='wheel');
       const show=!!m&&!m.collected&&!!e.active.hpx.ground&&G.HonroInteractions.eligibility(app,m).ok;
       if(turn.hidden===show)turn.hidden=!show;
-      if(show)turn.textContent=m.verb+(touch()?'':'　E');
+      if(show){
+        const label=m.verb+(touch()?'':'　E');
+        if(turn.textContent!==label)turn.textContent=label;
+      }
     }
   };
   return ui;

@@ -326,6 +326,24 @@ const allyClips={heal:['Aid'],escort:['Escort','Guard','Aid'],'clear-road':['Cle
 
 // Seconds the arms take from a stroke to the draw when he walks off with the sword out.
 const walkOffBlend=.2;
+// Use the existing two-foot and wrist constraints on the rock itself.
+// A ledge with no support for the boots is a standing lookout.
+function rockSeat(entry,support){
+  const root=entry.root,forward=new THREE.Vector3(0,0,1).applyQuaternion(root.quaternion);
+  const lateral=new THREE.Vector3(forward.z,0,-forward.x);
+  const hip=root.position.clone().addScaledVector(forward,-.12);
+  const ground=support(hip.x,hip.z,hip.y+.16);
+  if(!ground||Math.abs(ground.z-hip.y)>.16)return;
+  hip.y=ground.z+.19;
+  const feet=[1,-1].map((sign,i)=>hip.clone().addScaledVector(lateral,sign*.175).addScaledVector(forward,i?.60:.51));
+  for(const boot of feet){
+    const floor=support(boot.x,boot.z,root.position.y+.12);
+    if(!floor||Math.abs(floor.z-ground.z)>.13)return;
+    boot.y=floor.z+.069;
+  }
+  return {hip,feet,lateral,forward,bothHands:entry.kind==='seolo'};
+}
+
 class WorldActors extends ActorMotion {
   constructor(manifest,models,load,group,terrain,projection,rebirth,kit){
     super(manifest);
@@ -1397,7 +1415,8 @@ class WorldActors extends ActorMotion {
       const fixedSurface=e.combat3d?.cte&&e.combat3d.collision;
       // CTE support is fixed for the lifetime of its collision mesh. Both
       // boots must stay planted for the full idle cycle to reuse a sample.
-      const seated=e.flow&&!acting&&subject.clip==='Idle'&&e.flow.seated(u);
+      const rest=e.flow&&!acting&&subject.clip==='Idle'&&e.flow.seated(u);
+      const seated=rest&&rockSeat(entry,support);
       const surface=!seated&&subject.clip==='Idle'&&!subject.active&&subject.footContact&&!acting&&!aim&&
         idleWindows?.l?.length===1&&idleWindows.l[0][0]===0&&idleWindows.l[0][1]===1&&
         idleWindows?.r?.length===1&&idleWindows.r[0][0]===0&&idleWindows.r[0][1]===1&&
@@ -1425,7 +1444,7 @@ class WorldActors extends ActorMotion {
         }else entry.walkLock=null;
         if(acting)layers.gestures=[{name:acting.pose,weight:acting.weight,rest:blocking.rest},
           ...(blocking.carried??[]).map(k=>({name:k.pose,weight:k.weight,rest:(k.rest??0)*k.weight,seated:k.seated}))];
-        else if(seated)layers.gestures=[{weight:0,rest:seated,seated:true}];
+        else if(seated)layers.gestures=[{weight:0,rest,seated:true,seat:seated}];
         else if(subject.balance)layers.gestures=[{weight:0,rest:subject.compression,additive:kind==='damheo'&&grounded?{...subject.balance,planted:true}:subject.balance}];
         else if((kind==='damheo'||archery)&&inputPose&&!charge.focus&&!scene.reducedMotion?.matches){
           // A held charge breathes; the fork and the launch point stay put. An archer holds his breath as he draws.

@@ -19,14 +19,16 @@ const roster=heroes=>object(heroes)&&ROSTER.every(cls=>{
 // A suspended, fully valid tactical turn can carry a walk on its far side.
 // Never deserialize a second roster, stats, a deployment site or a new round.
 function validWalk(b,f){
- if(!object(f)||f.version!==1||b.honroStage!==15||!b.tvCteCampaign||!b.honroJourney||
+ if(!object(f)||f.version!==1||b.honroStage!==15||!b.tvCteCampaign||!object(b.honroJourney?.flags)||!object(b.honroJourney.fired)||
     ![f.yaw,f.pitch,f.zoom].every(Number.isFinite)||f.pitch<-.64||f.pitch>1.07||f.zoom<.65||f.zoom>1.66||
     typeof f.departed!=='boolean'||!Array.isArray(f.party)||!f.party.length||f.party.length>4)return false;
  const inside=p=>vector(p)&&p.x>=0&&p.x<=112&&p.y>=0&&p.y<=80&&p.z>=-50&&p.z<=100;
- const seen=new Set();
+ const seen=new Set(),lead=b.units.find(u=>u.side===0&&u.cls==='archer'&&!u.dead&&!u.summoned&&!u.enthrall&&!u.carriedBy&&!u.eaterCapturedBy);
+ if(f.party[0]?.id!==(lead?.id??b.active))return false;
+ if(!!b.honroJourney.flags.drained!==!!b.honroState.act2?.done?.wheel)return false;
  for(const v of f.party){
   const u=object(v)&&b.units.find(u=>u.id===v.id);
-  if(!u||u.dead||u.side!==0||u.summoned||u.enthrall||!ROSTER.includes(u.cls)||seen.has(v.id)||
+  if(!u||u.dead||!(u.hp>0)||u.side!==0||u.summoned||u.enthrall||u.carriedBy||u.eaterCapturedBy||!ROSTER.includes(u.cls)||seen.has(v.id)||
     !inside(v.p)||![v.dx,v.dy].every(Number.isFinite)||typeof v.stay!=='boolean'||typeof v.home!=='boolean'||
     !Array.isArray(v.path)||v.path.length>160||!v.path.every(inside))return false;
   seen.add(v.id);

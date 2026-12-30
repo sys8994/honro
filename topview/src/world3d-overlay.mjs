@@ -109,7 +109,7 @@ export class WorldMarks {
     }
     const actor=actingFieldUnit(e),entry=actors.get(actor?.id);
     const meshes=[this.turnOutline,this.turnHighlight];
-    const visible=!!entry&&!actor.dead&&actor.hp>0&&e.playerSpiritVisible(actor)&&!scene.cutscene&&!scene.storyFrozen&&
+    const visible=!e.flow&&!!entry&&!actor.dead&&actor.hp>0&&e.playerSpiritVisible(actor)&&!scene.cutscene&&!scene.storyFrozen&&
       !['won','lost','transition'].includes(e.b.phase);
     for(const mesh of meshes)mesh.visible=visible;
     if(!visible)return;

@@ -693,6 +693,7 @@
 .battle[data-flow] :is(.ui4-group:not(.ui4-pad),.ui4-deck,.ui4-sight,.ui4-pad > :not(#joystick),.tv-wind,.stick-mode,#context-interact,.ui4-guide,.minimap-dock,.battle-head,.quest-card,.ui4-keys),
 .battle[data-flow][data-desktop] .ui4-pad,
 .battle[data-ui-cinematic] .unsang {display:none!important}
+.battle[data-flow] :is(.battle-head,.battle-stage-heading) {visibility:hidden!important}
 .battle[data-flow] .ui4-pad {opacity:1;transform:none}
 .unsang {position:absolute;inset:0;z-index:3;pointer-events:none;color:#fff9ea;
   font:500 clamp(15px,2.1vh,23px)/1.5 var(--type-serif,serif);text-shadow:0 1px 4px #151c24}

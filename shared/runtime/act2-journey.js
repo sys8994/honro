@@ -137,7 +137,9 @@ function eligibility(app,m){
 const words=(b,key)=>G.HonroNarrativeCatalogue.rows(b.honroStage+'.'+key);
 function speak(app,key,rows){
  if(!rows?.length)return false;
- if(app.engine.flow?.listen(key,rows))return true;
+ const walk=app.engine.flow;
+ if(walk?.listen(key,rows))return true;
+ if(walk&&key==='wheel')rows=walk.wheelLines(rows);
  app.sayLines(G.HonroAct2Content.scene('act2-'+app.stage.id+'-'+key,app.stage.name,rows));
  return true;
 }
