@@ -1,3 +1,4 @@
+import {SPATIAL_ARROW_SPREAD} from './spatialPolicy';
 import {equipmentStats,validateEquipmentIds,equipmentActor} from './equipment';
 import {damageSpread} from './damageVariance';
 import {GATE_SEARCH_RADIUS,gateActivationRadius} from './gateTravel';
@@ -74,7 +75,7 @@ function skillBaseEffectRows(id:string,rank:number,field?:SkillFieldPresentation
   const mix=(a:number,b:number)=>a+(b-a)*(rr-1)/7;
   if(s.martial){
    const melee=s.branch==='sword',extra:Record<string,EffectRow[]>={
-    S05:[row('공격 방향','전방 1회 · 후방 1회'),row('근접 중복','아주 가까운 적 최대 2회')],
+    S05:[row('공격 방향','360°'),row('명중','검날 높이 · 대상당 1회')],
     S07:[row('연속 베기',`${COMBO_HITS[rr-1]}회`),row('타격 대상','한 명 · 쓰러지면 가까운 적에게 이어짐')],
     S08:[row('시전 시 체력 회복',pct(.02+.005*(rr-1))),row('받는 피해 감소',pct(mix(.25,.35))),row('반격','전방 범위의 적 모두 · 1회'),row('반격 피해',num(52*mix(1.10,1.30))),row('피격 후 반격','전방 사거리 +72 · 전체 각도 +20° · 1회')],
     S02:[row('체력 비용','현재 체력 약 ⅓ · 먼저 소모'),row('피해 증폭',`1 + ${8+.5*(rr-1)} × 희생 체력 / 최대 체력 · 연혈 동시 적용`),row('방어 무시','35%'),row('치명타','캐릭터 치명 능력 적용')],
@@ -96,19 +97,19 @@ function skillBaseEffectRows(id:string,rank:number,field?:SkillFieldPresentation
    A10:[row('즉시 기력 회복',pct(preparedShot(rr).focus)),row('집중 유지','2턴 · 다음 절명 사격 1회'),row('사격 피해 가산',pct(preparedShot(rr).damage)),row('치명 확률 가산',pct(preparedShot(rr).critical)),row('방어 무시',pct(preparedShot(rr).pierce))],
    A99:[row('처형 발동 거리','1,200 이상 · 치명타'),row('처형 잔여 체력',pct(mix(.12,.22))),row('추가 치명 확률',pct(mix(.25,.39))+'p'),row('추가 치명 배율','+'+(+mix(.50,.85).toFixed(2))),row('보스 추가 피해','잃은 체력에 따라 최대 25%')],
    A11:[row('낙하 가속',num(mix(2.8,4.1))+'배')],
-   A09:[row('방향 변경','비행 중 발사 · 클릭 · E · 1회'),row('선회 명중 추가 피해',pct(mix(.30,.65))),row('최대 선회각',num(mix(45,80))+'°'),row('선회 후 속력','92%')],
+   A09:[row('맞히는 방식','고각 · 첫 접촉 · 단일 대상')],
    A13:[row('추적','시야가 열린 적 · 벽에 차단')],
    A12:[row('관통','왕복 각 1회'),row('귀환 피해','70%'),row('같은 적 재명중','귀환 피해 +20%')],
-   A15:[row('분열 시간','발사 세기 기준 약 0.58~1.23초'),row('분열 화살','7발'),row('같은 적 명중 상한','4발'),row('연속 명중 피해','100 / 70 / 50 / 35%')],
-   A05:[row('충격량',`평사의 2.6배 × ${pct(1+.06*(rr-1))}`),row('연쇄 충돌',`${Math.round(mix(2,5))}회`),row('첫 충돌 피해','실제 명중 피해의 18%'),row('다음 충돌의 힘·피해','이전의 70%')],
+   A15:[row('분열 시점','0.58~1.23초 또는 첫 접촉'),row('분열 화살','7발'),row('같은 적 명중 상한','4발'),row('연속 명중 피해','100 / 70 / 50 / 35%')],
+   A05:[row('충격량',`평사의 2.6배 × ${pct(1+.06*(rr-1))}`),row('후속 충돌','실제 접촉과 상대 속력에 따름')],
    A07:[row('주변 충격 피해',num(dmg*.55)),row('지형 피해','4.5배')],
    A03:[row('추가 도약',`${Math.round(mix(1,5))}회`),row('도약 거리',num(CHAIN_ARROW_REACH)),row('도약 후 피해','이전의 72%')],
    A08:[row('분출 시간','1.5초'),row('파편',`${8+2*(rr-1)}개`),row('파편 비행',`0.6초 · 초속 ${Math.round(560*FRAGMENT_SPEED_SCALE)}`),row('파편 피해',num(dmg*.20)),row('대상별 파편 피해 상한','직격의 65%')],
    M06:[row('불꽃 파편',`${5+rr}개`),row('파편 피해',num(dmg*.18)),row('대상별 파편 명중','최대 2회')],
-   M02:[row('폭발','비행 중 발사 버튼을 다시 누르면 즉시'),row('자동 폭발','3.2~6.4초 · 충전량에 따라 증가'),row('충돌','적과 지형에서 반동'),row('얼음 파편',`${5+rr}개`),row('파편 피해',num(dmg*.16)),row('감속',pct(mix(.20,.35))+' · 1턴'),row('대상별 파편 명중','최대 2회')],
+   M02:[row('폭발','비행 중 발사 버튼을 다시 누르면 즉시'),row('자동 폭발','1.76~3.2초 · 충전량에 따라 증가'),row('충돌','적과 지형에서 반동'),row('얼음 파편',`${5+rr}개`),row('파편 피해',num(dmg*.16)),row('감속',pct(mix(.20,.35))+' · 1턴'),row('대상별 파편 명중','최대 2회')],
    M04:[row('번개 거리',`${thunderGourdRadius(rr)}`),row('번개 피해',num(dmg*.45)),row('번개 명중','범위 안의 적마다 1회')],
    M13:[row('후속 폭발',`${6+rr}회 · 약 1초`),row('속성·전개','불 · 첫 폭발 주변 공중에 무작위 연쇄'),row('후속 폭발 피해',num(dmg*14/48)),row('후속 폭발 반경',`${num(MICRO_BURST_RADIUS)} · 분포 반경 ${num(MICRO_BURST_SPREAD)}`),row('대상별 후속 명중','최대 3회')],
-   M05:[row('낙뢰 대기','착탄 후 0.35초'),row('낙뢰 차폐','상부 지형에 가로막힘')],
+   M05:[row('낙뢰 대기','착탄 후 0.35초'),row('낙뢰 차폐','상부 지형 관통 · 착탄점 위 15 m')],
    M03:[row('발동','적·지형 접촉 시'),row('펼침 방향','충돌 지점에서 진행 방향의 양옆'),row('원호 각도',`${waveArcDimensions(rr).span}°`),row('원호 길이',num(waveArcDimensions(rr).radius*waveArcDimensions(rr).span*Math.PI/180)),row('원호 두께',num(waveArcDimensions(rr).thickness))],
    M11:[row('기본 반사','1회'),row('발동','두 번째 지형·고체 접촉'),row('왕로·귀로','각각 대상당 1회'),row('공격 폭',`${num(.30+.20*(rr-1)/7)}m`)],
    M12:[row('사면체 완성','공중 분열점과 지형 착점 3곳'),row('모서리 피해',num(dmg)),row('면 피해',num(dmg*.45)),row('중복 명중','대상당 1회')],
@@ -130,7 +131,7 @@ function skillBaseEffectRows(id:string,rank:number,field?:SkillFieldPresentation
   };
   const branchRows:EffectRow[]=s.cls==='archer'&&s.branch&&s.id!=='A10'?[row('계통 위력',s.branch==='distance'?`수평거리 1,800에서 최대 +${s.id==='A99'?60:40}%`:s.branch==='drop'?`낙차 900에서 최대 +${s.id==='A15'?55:s.id==='A13'?35:45}%`:`충돌 속력에 따라 최대 +${s.id==='A08'?35:45}%`)]:[];
   const radiusLabel=s.branch==='stake'?num(rad/COMBAT_UNITS_PER_METER)+' m':`${rad}`;
-  const multi=multishotProfile(s,rr);return [...(s.cls==='occultist'&&s.damage===0?[]:[row(s.mode==='triple'?'화살당 피해':'기본 피해',`${Math.round(dmg*(s.mode==='triple'?(multi?.damageScale||1):1)*10)/10}`)]),...(multi?[row(s.mode==='triple'?'화살 수':multi.waves>1?'파생탄 최대 수':'파생 투사체 수',`${multi.count}`)]:[]),...(s.mode==='triple'&&multi?[row('전체 확산각',`${(2*multi.halfAngle).toFixed(1)}°`)]:[]),...(s.cls==='occultist'?[]:[row('투사체 속도',`${s.speed.toFixed(2)}×`)]),...(s.radius>0&&!['O06','O07','O14'].includes(id)?[row('효과 반경',radiusLabel)]:[]),row('MP',`${mp}`),...((s.redesigned||s.cls==='occultist')?extra[id]||[]:[]),...branchRows,...(s.branch==='stake'?[row('진목 지속',`${stakeDuration(id,rr)}턴`),row('반복 발동',id==='M10'?'아군마다 턴당 1회':id==='M09'?'동행마다 턴당 1회':id==='M99'?'지속 봉쇄 · 경계 피해 턴당 1회':'턴당 1회')]:[]),...(s.cooldown?[row('재사용 대기',`${s.cooldown}턴`)]:[])];
+  const multi=multishotProfile(s,rr);return [...(s.cls==='occultist'&&s.damage===0?[]:[row(s.mode==='triple'?'화살당 피해':'기본 피해',`${Math.round(dmg*(s.mode==='triple'?(multi?.damageScale||1):1)*10)/10}`)]),...(multi?[row(s.mode==='triple'?'화살 수':multi.waves>1?'파생탄 최대 수':'파생 투사체 수',`${multi.count}`)]:[]),...(s.mode==='triple'&&multi?[row('산개 범위',`좌우 ±${SPATIAL_ARROW_SPREAD.scatter.yaw}° · 상하 ±${SPATIAL_ARROW_SPREAD.scatter.pitch}°`)]:[]),...(s.cls==='occultist'?[]:[row('속력 계수',`${s.speed.toFixed(2)}×`)]),...(s.radius>0&&!['O06','O07','O14'].includes(id)?[row('효과 반경',radiusLabel)]:[]),row('MP',`${mp}`),...((s.redesigned||s.cls==='occultist')?extra[id]||[]:[]),...branchRows,...(s.branch==='stake'?[row('진목 지속',`${stakeDuration(id,rr)}턴`),row('반복 발동',id==='M10'?'아군마다 턴당 1회':id==='M09'?'동행마다 턴당 1회':id==='M99'?'지속 봉쇄 · 경계 피해 턴당 1회':'턴당 1회')]:[]),...(s.cooldown?[row('재사용 대기',`${s.cooldown}턴`)]:[])];
  }
  const t=passiveTuning(r),d=durabilityPower(r);
  const rows:Record<string,EffectRow[]>={

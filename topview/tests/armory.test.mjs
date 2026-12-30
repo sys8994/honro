@@ -8,7 +8,21 @@ import {growthTable, metres, optionText, readable, statTable} from '../src/armor
 
 const built = await buildCore({topview: true});
 const C = vm.runInNewContext(`${built.source ?? built}\nHONRO_CORE;`, {console});
-const shown = [...C.TALENTS.map(t => t.id), 'A01', 'M01', 'S01', 'O01'];
+const shown = [...C.TALENTS.map(t => t.id), ...C.CLASS_IDS.map(cls => C.baseSkill(cls))];
+
+test('the armory covers each player skill once and excludes NPC records', () => {
+  assert.equal(new Set(shown).size, 84);
+  assert.deepEqual([...shown].sort(), Object.keys(skillCopy).sort());
+  assert.deepEqual([...shown].sort(), Object.keys(C.SKILLS).filter(k => !C.SKILLS[k].enemyOnly).sort());
+  for (const id of shown) {
+    assert.ok(C.SKILLS[id].desc && C.SKILLS[id].name, id);
+    assert.equal(C.TALENT_MAP[id]?.name ?? C.SKILLS[id].name, C.SKILLS[id].name);
+  }
+  assert.equal(C.SKILLS.A09.name, '월벽시');
+  assert.equal(C.SKILLS.M12.name, '사면파');
+  assert.equal(C.SKILLS.AP05.name, '살흔');
+  assert.equal(C.SKILLS.MP05.name, '주천');
+});
 
 test('every learnable skill and hero has its camp copy', () => {
   assert.equal(shown.filter(id => !skillCopy[id]?.[0] || !skillCopy[id]?.[1]).join(), '');
