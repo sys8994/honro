@@ -463,7 +463,7 @@ export const actorGeometryMetadata={
     "source": "art/characters3d/hwigyeom/release-coat-drape.json",
     "sockets": {
       "source": "topview/assets/characters3d/hwigyeom.glb",
-      "sha256": "a31576326b405c00f44d0f0d276108410aa75e4f38ace560d477122f4cac4f0d",
+      "sha256": "5ec4f0ed18580eaa64e1908f2286bbb62a1ce0c1cf4601914c43bc8d2d5b8498",
       "clip": "Idle",
       "phase": 0,
       "axes": "glTF +Y up, +Z forward; positions in metres relative to actor foot",
@@ -993,7 +993,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/hwigyeom.glb",
-        "sha256": "a31576326b405c00f44d0f0d276108410aa75e4f38ace560d477122f4cac4f0d",
+        "sha256": "5ec4f0ed18580eaa64e1908f2286bbb62a1ce0c1cf4601914c43bc8d2d5b8498",
         "clip": "Death",
         "phase": 0.999
       }

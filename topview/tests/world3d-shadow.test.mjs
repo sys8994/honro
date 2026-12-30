@@ -151,10 +151,9 @@ test('actual light pass bakes static revisions once, composes late dynamic parts
     assert(passes.at(-1).includes(complex));
     fire.intensity=9;tick(.2);
     assert.equal(lighting.stats().pointUpdates,1,'intensity is independent of depth');
-    complex.position.z++;tick(.21);
-    complex.position.z++;tick(.24);
-    assert.equal(lighting.stats().pointUpdates,2);
-    tick(.32);assert.equal(lighting.stats().pointUpdates,3,'pending pose survives the throttle');
+    complex.position.z++;tick(.21);assert.equal(lighting.stats().pointUpdates,2);
+    complex.position.z++;tick(.24);assert.equal(lighting.stats().pointUpdates,3,'a body and its shade move on the same frame');
+    tick(.32);assert.equal(lighting.stats().pointUpdates,3,'a still body costs nothing');
     assert.equal(lighting.stats().staticBakes,4);
     invalidateStaticShadows(props);tick(.34);
     assert.equal(lighting.stats().pointBakes,2);assert.equal(lighting.stats().staticBakes,5);

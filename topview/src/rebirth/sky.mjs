@@ -234,7 +234,7 @@ export function createSkyEnvironment(renderer,shared,moods,hollow=false){
   quad.frustumCulled=false;screen.add(quad);
   let shown=-1;
   function blend(t){
-    t=Math.round(t*32)/32;
+    t=Math.round(t*240)/240;
     if(t===shown)return;
     shown=t;const i=Math.min(filtered.length-2,Math.floor(t));
     material.uniforms.a.value=filtered[i].texture;material.uniforms.b.value=filtered[i+1].texture;material.uniforms.t.value=t-i;

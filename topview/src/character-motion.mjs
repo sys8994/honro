@@ -36,13 +36,18 @@ export function visualHeading(u,warning,motion,fallback,time){
   return motion?.heading??u.tvHeading??{x:fallback,y:0};
 }
 
+const stepTouch=1.5; // m/s into the surface
+const smallDrop=.04; // of the body's own jump
+const jammed=.12; // m/s
 // Use the actual velocity transfer, including collisions that stopped the
 // body. Support impulses are consumed by the landing pose, never as hits.
 function latestLoad(hpx,time){
   const {impact,impulse,land,jump,placement}=hpx;
   const since=Math.max(land?.sequence??0,jump?.sequence??0,placement?.sequence??0);
   const support=impact&&!impact.other&&impact.normal?.z>0&&hpx.ground?.surfaceId===impact.surfaceId;
-  const event=impact&&!support&&impact.at<=time&&impact.sequence>(impulse?.sequence??0)?impact:impulse;
+  // Its own foot meeting the ground is a step, not a blow.
+  const step=impact&&!impact.other&&!impact.cause&&!hpx.forced&&impact.speed<stepTouch;
+  const event=impact&&!support&&!step&&impact.at<=time&&impact.sequence>(impulse?.sequence??0)?impact:impulse;
   if(!event?.before||!event.after||event.sequence<=since||event.at>time)return;
   return event;
 }
@@ -103,6 +108,8 @@ function physicalPose(u,state,clips,action,world,authoredPhysics=false){
     if(land?.energy>0&&hpx.time>=land.at&&land.sequence>(hpx.placement?.sequence??0)&&
       !hpx.locomoting&&clips.LandSoft){
       const ratio=land.energy/work;
+      // A few centimetres are the end of a step; no knee bends for them.
+      if(ratio>smallDrop){
       hard=clips.LandHard?clamp(ratio-1,0,1):0;
       duration=clips.LandSoft+hard*((clips.LandHard??clips.LandSoft)-clips.LandSoft);
       if(time-land.at<duration){
@@ -110,6 +117,7 @@ function physicalPose(u,state,clips,action,world,authoredPhysics=false){
         clip=hard>.5?'LandHard':'LandSoft';
         if(weight<1)blend={name:'Idle',phase:wrap(time/clips.Idle),amount:1-weight};
         else if(hard>0&&hard<1)blend={name:hard>.5?'LandSoft':'LandHard',amount:hard>.5?1-hard:hard};
+      }
       }
     }
     // HPX reports paid gait and controlled braking separately from sliding.
@@ -233,7 +241,8 @@ export class ActorMotion {
       if(clip)enter(clip);
     }
     const landing=state.clip==='LandSoft'||state.clip==='LandHard';
-    const walking=wanted==='walk'&&(travel>0||seconds-(state.travelAt??-Infinity)<.075);
+    // Pushing on at a wall pays a millimetre now and then. That is standing.
+    const walking=wanted==='walk'&&!(world?.hpx&&state.speed<jammed)&&(travel>0||seconds-(state.travelAt??-Infinity)<.075);
     if(landing&&elapsed()<clips[state.clip]&&!walking){
       phase=elapsed()/clips[state.clip];
     }else if(walking){

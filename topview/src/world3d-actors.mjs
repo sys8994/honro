@@ -44,7 +44,7 @@ import {SignatureArms,dressSignatureArms} from './signature-arms.mjs';
 
 const pixelsPerMetre=40;
 // Seconds and descent speed (m/s) within which a step-off is still a stride.
-const supportBridge=.14,supportFallSpeed=1.6;
+const supportBridge=.42,supportFallSpeed=3,supportHeight=.42;
 const renderMotionOptions={showCarried:true};
 const rushContactSkills=new Set(['S01','S04','S06','S13','S15']);
 const heroes=['seolo','damheo','hwigyeom','sodan'];
@@ -547,21 +547,42 @@ class WorldActors extends ActorMotion {
   }
 
   // HPX can leave a walking body unsupported for a tick across a seam or a
-  // few centimetres of step. The body, its position and its landing remain
-  // HPX's; only the pose selection keeps the stride until the body either
-  // regains support or is actually falling. `hpx` is this renderer's copy.
-  bridgeSupport(entry,u,hpx){
+  // few centimetres of step, and at every other stride on a steep way down.
+  // `height` is how far below the ground still is.
+  // The body, its position and its landing remain HPX's; only the pose
+  // selection keeps the stride until the body either regains support or is
+  // actually falling. `hpx` is this renderer's copy.
+  bridgeSupport(entry,u,hpx,height=0){
+    const last=entry.support;
     if(hpx.ground&&!hpx.flying){
+      // The tick that touches down again pays no gait yet; the walk goes on.
+      if(!hpx.locomoting&&last?.bridged&&last.locomoting&&!hpx.forced&&!u.dead&&hpx.time-last.at<=supportBridge&&
+        (last.landed===undefined||last.landed===hpx.time)){
+        last.landed=hpx.time;last.ground=hpx.ground;hpx.locomoting=true;
+        return;
+      }
       entry.support={ground:hpx.ground,locomoting:hpx.locomoting,at:hpx.time};
       return;
     }
-    const last=entry.support;
     if(!last||!hpx.airborne||u.dead||hpx.forced||hpx.jump||hpx.legacyVoluntary||hpx.carried||hpx.rush)return;
-    const since=hpx.time-Math.max(last.at,hpx.airAt??last.at);
-    if(since<0||hpx.time-last.at>supportBridge||hpx.velocity.z<-supportFallSpeed)return;
+    const since=hpx.time-Math.max(last.at,hpx.airAt??last.at),n=last.ground.normal;
+    // Down a slope the way itself falls; only what is faster is a fall.
+    const way=n?.z>.3?Math.min(0,-(hpx.velocity.x*n.x+hpx.velocity.y*n.y)/n.z):0;
+    if(since<0||hpx.time-last.at>supportBridge||height>supportHeight||hpx.velocity.z<way-supportFallSpeed)return;
+    last.bridged=true;last.landed=undefined;
+    last.pace=Math.hypot(hpx.velocity.x,hpx.velocity.y,way);
     hpx.airborne=false;
     hpx.ground=last.ground;
     hpx.locomoting=last.locomoting;
+  }
+
+  // HPX pays no gait for the instant a stride spends off the ground. The legs
+  // would hold still in it, so the picture adds the way the body really went.
+  bridgedGait(entry,time){
+    const support=entry.support,passed=time-(entry.gaitAt??time);
+    entry.gaitAt=time;
+    if(support?.bridged&&support.locomoting&&passed>0&&passed<.1)entry.gaitCarry=(entry.gaitCarry??0)+support.pace*passed;
+    return entry.gaitCarry??0;
   }
 
   // allies.js commits instant group actions without projectile or beast
@@ -1011,7 +1032,10 @@ class WorldActors extends ActorMotion {
         if(entry.idleContact)entry.idleContact.surface=null;
       }
       entry.footPlacement=hpx?.placement;
-      if(hpx)this.bridgeSupport(entry,u,hpx);
+      if(hpx){
+        const below=hpx.airborne&&entry.support&&worldAt?e.combat3d.support(worldAt.x,worldAt.y,worldAt.z+.035):null;
+        this.bridgeSupport(entry,u,hpx,hpx.airborne?worldAt&&below?worldAt.z-below.z:Infinity:0);
+      }
       // Aiming and weapon contact constrain the rig at the weapon, without
       // switching the whole actor to a different clock or root position.
       const renderAt=sampleMotionInterval(previous.get(u),worldAt,hpx,alpha,this.presentation);
@@ -1064,7 +1088,7 @@ class WorldActors extends ActorMotion {
       worldMotion.atWorld=atWorld;
       worldMotion.verticalVelocity=verticalVelocity;
       worldMotion.hpx=hpx;
-      worldMotion.gait=hpx?renderAt.gait+hpx.stroll:renderAt.gait;
+      worldMotion.gait=hpx?renderAt.gait+hpx.stroll+this.bridgedGait(entry,renderAt.time):renderAt.gait;
       worldMotion.time=renderAt.time;
       worldMotion.clock=renderAt.time===undefined?undefined:renderAt.time+this.talked;
       if(hpx?.stroll>(entry.stroll??Infinity))entry.strolledAt=worldMotion.clock;
