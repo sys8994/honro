@@ -193,6 +193,13 @@ test('FLOW · 구 수문, 사찰, 작업장 저장은 이전 좌표를 버리고
     assert.deepEqual(plain(q.heroes),plain(p.heroes));
     assert.deepEqual(plain(q.equipment),plain(p.equipment));
     assert.equal(!!q.cleared[16],id>15);
+    if(id===16){
+      p.cleared[16]=p.cleared[17]={visits:1,rounds:4};
+      const replay=S.decode(S.encode(p));
+      assert.equal(S.takeDroppedBattle(replay),17);
+      assert.equal(replay.lastStage,17);
+      assert.deepEqual(plain(replay.cleared),plain(p.cleared));
+    }
     assert.deepEqual(plain(S.decode(S.encode(q))),plain(q));
   }
   const p=start();

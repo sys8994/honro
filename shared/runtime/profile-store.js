@@ -137,16 +137,17 @@ function decode(text,{debug=false}={}){
  // at the temple. The retired workshop also restarts here with the axle.
  if(!p.honroPassageVersion){
   p.honroPassageVersion=1;
-  if(!debug&&p.cleared[15]&&!p.cleared[17]){
-   p.cleared[16]??={visits:1,rounds:0};
+  if(!debug&&p.cleared[15]&&!p.cleared[16]){
+   p.cleared[16]={visits:1,rounds:0};
    p.honroFlags['cleared-16']=true;
-   const j=p.honroJourney;
-   if(j&&[16,17].includes(j.restStageId??j.stageId)){
-    j.stageId=j.restStageId=17;delete j.story;
-   }
-   if(p.lastStage===16&&!p.honroBattle)p.lastStage=17;
-   if(replaced===16)replaced=17;
   }
+  // Replays and debug slots may have already finished the workshop.
+  const j=p.honroJourney;
+  if(j&&[16,17].includes(j.restStageId??j.stageId)){
+   j.stageId=j.restStageId=17;delete j.story;
+  }
+  if(p.lastStage===16&&!p.honroBattle)p.lastStage=17;
+  if(replaced===16)replaced=17;
  }
  if(replaced!==null){
   const journey=p.honroJourney??={version:1,talked:{}};

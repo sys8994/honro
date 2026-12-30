@@ -10,7 +10,7 @@
 
 ## 본편 플레이와 장 구성
 
-[FLOW 확정 기획](FLOW_PLAN.ko.md) · [CRAFT P-031](craft/PRINCIPLES.ko.md#p-031) · 현행 2막 5장에 [FLOW-0](FLOW_0_REPORT.ko.md)을 적용했다. FLOW-1에서 작업장 독립 전장을 덜고 6장 운상정을 신설한다. 2막은 총 10장이다.
+[FLOW 확정 기획](FLOW_PLAN.ko.md) · [CRAFT P-031](craft/PRINCIPLES.ko.md#p-031) · [FLOW-1A](FLOW_1A_REPORT.ko.md)에서 6장 운상정을 독립시키고 7장 벼랑의 부처에 축의 증거를 옮겼다. [FLOW-0](FLOW_0_REPORT.ko.md)은 개편 전 5장의 기록이다. 2막은 총 10장이다.
 
 ## 그래픽 품질과 전력 관리
 
