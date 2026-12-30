@@ -477,6 +477,8 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
   function environmentFailure(u,body,kind) {
     if(u.dead)return;
     const rule=ENVIRONMENT_FAILURE[kind],shielded=protectedActor(u);
+    // A walk between battles asks no toll for a slip.
+    if(engine.b.honroJourney?.flow?.units[u.id]){engine.fx('text',u.x,u.y-u.h-25,kind==='water'?'#9fc3d6':'#edb699',13,rule.label);return;}
     const monster=u.side===1&&!shielded;
     const wanted=monster?u.hp:Math.ceil(u.maxHp*rule.share);
     const amount=monster||rule.lethal&&!shielded?wanted:Math.min(wanted,Math.max(0,u.hp-1));

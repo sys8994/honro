@@ -187,3 +187,22 @@ test('a walk that was saved goes on after loading',()=>{
   assert.equal(e.flow.on,true);
   assert.equal(e.flow.company.size,3);
 });
+
+test('a step off the edge comes back to the last firm steps, and the walk goes on',()=>{
+  const q=party(foot);
+  walk(q,[...out,[52,36.6],[46,35]],{limit:60});
+  const u=q.unit('archer'),hp=u.hp;
+  let edge=null,low=0,last=null;
+  for(let t=0;t<20;t+=dt){
+    const p=q.at('archer');
+    // Lifted back in one tick: that is where the fall ended.
+    if(last&&p.z-last.z>4){low=last.z;break;}
+    if(u.hpx.ground&&p.z>10)edge={...p};last={...p};
+    q.flow.moving=true;q.e.walkVector(u,-.2*scale*4,scale*8,dt);q.e.tick(dt);
+  }
+  assert(low&&low<edge.z-4,'he did fall out of the place');
+  assert.equal(u.hp,hp,'and a walk asks no toll for it');
+  assert.equal(q.flow.on,true);
+  assert(flat(q.at('archer'),edge)<3,'back beside the edge, not where the walk began');
+  rest(q,1);assert(u.hpx.ground);assert.equal(q.flow.on,true);
+});

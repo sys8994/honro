@@ -137,7 +137,7 @@ export class Flow{
       this.nearest=Math.min(this.nearest??Infinity,away);
       if(depth!==null&&depth<=enter)f.inside=true;
       else if(depth===null&&away>this.nearest+4){this.leave();return 'leave';}
-    }else if(depth===null||depth>=leave&&!u.jumping&&(depth>=last||this.together())){this.leave();return 'leave';}
+    }else if(depth===null&&u.hpx?.ground||depth>=leave&&!u.jumping&&(depth>=last||this.together())){this.leave();return 'leave';}
     this.crumb(here);
     this.keepCompany(dt,here,depth);
     this.turnHand(dt,here);
@@ -163,7 +163,11 @@ export class Flow{
   crumb(p){
     const last=this.trail.at(-1),ground=this.walker.hpx?.ground;
     if(!ground||last&&flat(last,p)<CRUMB)return;
-    this.trail.push({x:p.x,y:p.y,z:p.z});
+    // Never at rest for minutes on end: a slip is taken back to the last firm
+    // steps of the walk, not to where he last stood still.
+    const back=this.trail.at(-2);
+    if(ground.normal.z>=.8&&back?.firm)this.walker.hpx.safe={x:back.x,y:back.y,z:back.z};
+    this.trail.push({x:p.x,y:p.y,z:p.z,firm:ground.normal.z>=.8});
     if(this.trail.length>CRUMBS){this.trail.shift();for(const g of this.company.values())if(g.crumb>0)g.crumb--;}
   }
 
