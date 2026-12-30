@@ -2,6 +2,8 @@
 
 2026-12-25 · [C1 원본](https://github.com/sys8994/honro/tree/c5fdb4dc2839df2c5dd96d92f7c9f8deaafb922f/game/docs/genesis/craft)의 원칙과 근거를 계승한다. [E0](../essence/E0_PHILOSOPHY.ko.md)와 [E1~E3](../essence/E1_E3_NOTES.ko.md)는 혼로의 방향을, CRAFT는 그 의도가 사람에게 자연스럽게 전달되는지를 다룬다. 아래 조사 기록의 후보와 추론은 일괄 승인되지 않았다.
 
+**전술·탐험·인물의 시간을 잇거나 반복 장을 줄일 때** · [P-031 누가, 어떤 속도로 이 순간을 겪는가](PRINCIPLES.ko.md#p-031) · [FLOW 기획](../FLOW_PLAN.ko.md)
+
 **세심한 표현을 더할 때** · [P-030 그 순간 플레이어가 보고 듣는 것](PRINCIPLES.ko.md#p-030) · [DETAIL 기획](../DETAIL_PLAN.ko.md)
 
 **모든 품질에 적용하는 상위 원칙** · [P-029 세계의 연속성과 포격 시인성](PRINCIPLES.ko.md#p-029). 디테일을 줄여도 시선에 따라 그림자나 엄폐가 출몰해서는 안 된다. 내부 장면과 출력 해상도를 지키고 실제 움직임 속에서 판단한다.
