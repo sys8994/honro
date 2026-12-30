@@ -1,3 +1,4 @@
+import {openStep} from './gait-reach.mjs';
 import {HPX_GRAVITY} from './hpx-parameters.mjs';
 import {casterDefault,casterDraw,casterMarker} from './caster-motion.mjs';
 import {poseOf} from './actors.mjs';
@@ -38,12 +39,17 @@ export function visualHeading(u,warning,motion,fallback,time){
 
 const stepTouch=1.5; // m/s into the surface
 const smallDrop=.04; // of the body's own jump
+// Quick in, slow out.
+const flinchShape=phase=>clamp(phase/.22,0,1)*(1-clamp((phase-.3)/.7,0,1)**2);
+const wounded=.6; // least share of a wounding blow the body shows
 const jammed=.12; // m/s
 // Use the actual velocity transfer, including collisions that stopped the
 // body. Support impulses are consumed by the landing pose, never as hits.
 function latestLoad(hpx,time){
   const {impact,impulse,land,jump,placement}=hpx;
-  const since=Math.max(land?.sequence??0,jump?.sequence??0,placement?.sequence??0);
+  // A blow lifts the feet a finger's breadth; coming down again does not end it.
+  const landed=land&&!(land.energy<=smallDrop*HPX_GRAVITY*(hpx.jumpHeight||1))?land.sequence:0;
+  const since=Math.max(landed??0,jump?.sequence??0,placement?.sequence??0);
   const support=impact&&!impact.other&&impact.normal?.z>0&&hpx.ground?.surfaceId===impact.surfaceId;
   // Its own foot meeting the ground is a step, not a blow.
   const step=impact&&!impact.other&&!impact.cause&&!hpx.forced&&impact.speed<stepTouch;
@@ -83,7 +89,16 @@ function physicalPose(u,state,clips,action,world,authoredPhysics=false){
   }
   const hit=latestLoad(hpx,hpx.time);
   const stagger=clips.Stagger?'Stagger':'Hurt';
-  const reaction=airborne?'Hurt':stagger;
+  // One blow is one reaction, though it lifts the body and sets it down.
+  if(hit&&state.blow!==hit.sequence){state.blow=hit.sequence;state.reaction=airborne?'Hurt':stagger;state.wound=false;}
+  // Harm that moves nothing (a cut, a bite, a curse) has no impulse to answer.
+  const hurt=u.hurt??0;
+  if(state.hurt!==undefined&&hurt>state.hurt+.05)state.woundAt=time;
+  state.hurt=hurt;
+  if(hurt>0)state.wound=true;
+  const busy=action||u.beastAction||u.honroMonsterWindup||u.enemyEffectCast||u.meleeAction||hpx.locomoting;
+  const flinch=!busy&&clips.Hurt&&time>=state.woundAt&&time-state.woundAt<clips.Hurt;
+  const reaction=state.reaction??stagger;
   // g*h is the specific work of the actor's own jump. It normalizes the
   // visual blend only. The body already owns grounding, slip and takeoff.
   const work=HPX_GRAVITY*(hpx.jumpHeight||1);
@@ -91,6 +106,13 @@ function physicalPose(u,state,clips,action,world,authoredPhysics=false){
     const {before,after}=hit;
     load={x:after.x-before.x,y:after.y-before.y,z:after.z-before.z};
     clip=reaction;at=hit.at;
+  }else if(flinch&&(ground||hpx.flying)){
+    // Nothing tells its direction: the body folds over the wound where it stands.
+    const phase=(time-state.woundAt)/clips.Hurt,bend=flinchShape(phase);
+    state.clip='Hurt';state.at=state.woundAt;
+    return {clip:'Hurt',phase,footContact:false,receipt:`wound:${state.woundAt}`,
+      // A beast's own clip already throws the whole body.
+      ...(clips.Stagger?{balance:{torso:[.26*bend,.10*bend,0],head:[.14*bend,-.08*bend,0]},compression:.07*bend}:null)};
   }else if(hpx.flying){
     state.clip=null;return null;
   }else if(airborne){
@@ -101,12 +123,13 @@ function physicalPose(u,state,clips,action,world,authoredPhysics=false){
       if(jump)at=jump.at+(starting?0:clips.JumpStart??0);
     }else{
       clip='Fall';
-      at=hpx.fallAt??hpx.airAt;
+      // Over the top of a jump the fall begins now, not when the feet left.
+      at=hpx.fallAt??(jump?undefined:hpx.airAt);
     }
     clip=clips[clip]?clip:'Idle';
   }else if(ground&&!action?.launch){
     if(land?.energy>0&&hpx.time>=land.at&&land.sequence>(hpx.placement?.sequence??0)&&
-      !hpx.locomoting&&clips.LandSoft){
+      !hpx.locomoting&&state.ranFrom!==land.sequence&&clips.LandSoft){
       const ratio=land.energy/work;
       // A few centimetres are the end of a step; no knee bends for them.
       if(ratio>smallDrop){
@@ -125,12 +148,15 @@ function physicalPose(u,state,clips,action,world,authoredPhysics=false){
       clip='Brace';load=hpx.tangent??velocity;
     }
   }
+  // Whoever ran on from a landing, or was struck in it, has done with it.
+  if(ground&&land&&(hpx.locomoting||clip===reaction))state.ranFrom=land.sequence;
   if(!clip||!clips[clip]){state.clip=null;return null;}
   if(clip!==state.clip||at!==undefined){state.at=at??time;state.clip=clip;}
   let phase=Math.max(0,time-state.at)/(duration??clips[clip]),compression=0;
   if(load){
     const speed=Math.hypot(load.x,load.y,load.z);
-    const strength=speed/Math.hypot(speed,Math.sqrt(work));
+    // A bite can wound without pushing. The body still flinches from it.
+    const strength=Math.max(speed/Math.hypot(speed,Math.sqrt(work)),state.wound&&clip!=='Brace'?wounded:0);
     const decay=clip==='Brace'?1:1-clamp(phase,0,1)**2;
     const x=Math.cos(yaw??0)*load.x-Math.sin(yaw??0)*load.y;
     const z=Math.sin(yaw??0)*load.x+Math.cos(yaw??0)*load.y;
@@ -382,7 +408,11 @@ export class ActorMotion {
       else if(unitsPerMeter)travel=advance/unitsPerMeter;
       else if(advance>0&&before&&at)travel=Math.hypot(at.x-before.x,at.y-before.y);
       state.locomotion.atWorld=at;
-      if(physical||swordAction){state.locomotion.clip=null;state.locomotion.travelAt=-Infinity;}
+      if(physical||swordAction){
+        // The body may turn meanwhile. Steps resume from where it is seen to face.
+        state.locomotion.clip=null;state.locomotion.travelAt=-Infinity;
+        if(Number.isFinite(world?.drawnYaw))state.locomotion.facing=world.drawnYaw;
+      }
       else locomotion=this.groundedPose(u,state.locomotion,authored,clips,wanted,motion,seconds,travel,world,world?.yaw??Math.atan2(h.x,h.y));
     }
     this.playerState.set(u.id,state);
@@ -417,7 +447,10 @@ export class ActorMotion {
     }
     if(motion&&!warning&&wanted!=='hurt'&&wanted!=='dead')({name:clip,phase}=motion);
     if(!Object.hasOwn(clips,clip)){clip='Idle';phase=0;}
+    // A bite that moves nothing still bends the one it wounds.
+    const bend=clip==='Hurt'?flinchShape(phase):0;
     return {id:u.id,kind,clip,phase,yaw:yaw(bearing),active:u.id===active,castContact:!!motion?.castContact,
+      ...(bend>0?{balance:{torso:[.26*bend,.10*bend,0],head:[.14*bend,-.08*bend,0]},compression:.07*bend}:null),
       ...(locomotion?{visualYaw:locomotion.visualYaw,footContact:locomotion.footContact}:null)};
   }
 
@@ -441,8 +474,19 @@ export class ActorMotion {
     const last=this.playerState.get(u.id),stride=staged?(u.tvStride??0)/112.5:world?.gait??hpx?.gait??u.tvStride??0;
     // HPX gait is world travel. A scaled light rig also has a scaled step.
     const scale=this.manifest[kind].lightHumanoid||family==='quadruped'?actorBaseScale(u):1;
-    const distance=(last?.distance??0)+Math.max(0,stride-(last?.stride??stride))*(hpx?1:Math.hypot(h.x,h.y/.5)/40)/scale;
+    const travel=Math.max(0,stride-(last?.stride??stride))*(hpx?1:Math.hypot(h.x,h.y/.5)/40)/scale;
+    // A body in a hurry steps longer, not only faster. The legs open with the
+    // same ratio (gait-reach.mjs), so the planted foot still holds the ground.
+    const step=seconds-(last?.seen??seconds),keeps=step>0&&step<.25&&last?.wanted==='walk';
+    let reach=1,pace;
+    if(!staged&&wanted==='walk'&&!flight){
+      const now=step>0?travel/step:0;
+      pace=keeps&&last.pace!==undefined?last.pace+(now-last.pace)*(1-Math.exp(-step*12)):now;
+      reach=openStep(this.manifest[kind],pace);
+    }
+    const distance=(last?.distance??0)+travel/reach;
     const state=last?.wanted===wanted?last:{wanted,at:seconds,distance,stride};
+    state.seen=seconds;state.pace=pace;
     state.stride=stride;state.distance=distance;
     state.physical=last?.physical??{};
     if(kind==='summon_echo'){
@@ -497,6 +541,7 @@ export class ActorMotion {
       if(motion)({name:clip,phase}=motion);
     }
     return {id:u.id,kind,clip,phase,yaw:yaw(bearing),active:active===u.id,
+      ...(clip==='Walk'&&reach>1?{reach}:null),
       tell:clip==='Prepare'?warning?.move:undefined};
   }
 

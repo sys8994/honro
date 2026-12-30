@@ -312,7 +312,10 @@ export class BeastPresence{
     if(!this.head)return;
     // Positive pitch lowers the nose.
     const move=(name,axis,angle)=>{const row=this.bones[name];if(row&&angle)row.bone.rotateOnAxis(row[axis],angle);};
-    const dead=clip==='Death',calm=clip==='Idle'?1:clip==='Walk'?.6:clip==='Prepare'?.45:.25;
+    const dead=clip==='Death',ease=clip==='Idle'?1:clip==='Walk'?.6:clip==='Prepare'?.45:.25;
+    // Another deed takes the head over; it is not let go in a single frame.
+    const passed=time-(this.posedAt??-Infinity);this.posedAt=time;
+    const calm=this.calm=passed>=0&&passed<.25&&!reduced?THREE.MathUtils.damp(this.calm??ease,ease,14,passed):ease;
     const settle=dead?1-smoothstep(phase,0,.4):1,awake=this.awake??0;
     const beat=time*.45+this.stagger*40,turn=Math.floor(beat),within=beat-turn;
     // Now and then the head snaps to another angle, and stays there.

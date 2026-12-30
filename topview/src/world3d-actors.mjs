@@ -33,6 +33,7 @@ import {poseSeoloAim,seoloAimDirection,seoloLaunchAnchor,seoloLaunchDirection} f
 import {seoloAimWeight,seoloDrawPhase,seoloDrawPose,seoloHoldPhase} from './seolo-launch.mjs';
 import {applySeoloFootContact} from './seolo-foot-contact.mjs';
 import {MotionPose,inActorFrame} from './motion-pose.mjs';
+import {poseGaitReach} from './gait-reach.mjs';
 import {FigureTiers,deliveryModel,readTiers} from './actor-lods.mjs';
 import {applyMotionPack,readMotionPack,checkMotionSource} from './motion-pack.mjs';
 import {motionPresentation,sampleMotionInterval} from './motion-presentation.mjs';
@@ -44,7 +45,7 @@ import {SignatureArms,dressSignatureArms} from './signature-arms.mjs';
 
 const pixelsPerMetre=40;
 // Seconds and descent speed (m/s) within which a step-off is still a stride.
-const supportBridge=.42,supportFallSpeed=3,supportHeight=.42;
+const supportBridge=.42,supportFallSpeed=3,supportHeight=.42,touchdown=.12; // seconds, m/s, metres, seconds
 const renderMotionOptions={showCarried:true};
 const rushContactSkills=new Set(['S01','S04','S06','S13','S15']);
 const heroes=['seolo','damheo','hwigyeom','sodan'];
@@ -131,6 +132,16 @@ export function actorFeedbackStyle(u,e,scene,forecast){
   if(sightSpirit)return predicted?'sightSpiritForecast':'sightSpirit';
   if(spirit)return predicted?'spiritForecast':'spirit';
   return scene?.hitFlashVisible?.(u)?'hurt':predicted?'forecast':null;
+}
+
+// The rules keep a struck body marked for half a second. On screen the blow is
+// one flash at contact; after it the body itself tells the rest.
+const flashSeconds=.12;
+export function hitFlash(entry,u,seconds){
+  const last=entry.flash,hurt=u.hurt??0;
+  if(!last||hurt>last.hurt||seconds<last.at)entry.flash={hurt,at:seconds};
+  else last.hurt=hurt;
+  return hurt>0&&seconds-entry.flash.at<flashSeconds;
 }
 
 function modelSkinOrder(scene){
@@ -556,7 +567,7 @@ class WorldActors extends ActorMotion {
     const last=entry.support;
     if(hpx.ground&&!hpx.flying){
       // The tick that touches down again pays no gait yet; the walk goes on.
-      if(!hpx.locomoting&&last?.bridged&&last.locomoting&&!hpx.forced&&!u.dead&&hpx.time-last.at<=supportBridge&&
+      if(!hpx.locomoting&&last?.bridged&&last.locomoting&&!hpx.forced&&!u.dead&&hpx.time-last.at<=supportBridge+touchdown&&
         (last.landed===undefined||last.landed===hpx.time)){
         last.landed=hpx.time;last.ground=hpx.ground;hpx.locomoting=true;
         return;
@@ -568,12 +579,23 @@ class WorldActors extends ActorMotion {
     const since=hpx.time-Math.max(last.at,hpx.airAt??last.at),n=last.ground.normal;
     // Down a slope the way itself falls; only what is faster is a fall.
     const way=n?.z>.3?Math.min(0,-(hpx.velocity.x*n.x+hpx.velocity.y*n.y)/n.z):0;
-    if(since<0||hpx.time-last.at>supportBridge||height>supportHeight||hpx.velocity.z<way-supportFallSpeed)return;
+    // A foot about to touch down does not take up the falling pose for a frame.
+    const lands=last.bridged&&hpx.time-last.at<=supportBridge+touchdown&&height<=-hpx.velocity.z*touchdown;
+    if(since<0||!lands&&(hpx.time-last.at>supportBridge||height>supportHeight||hpx.velocity.z<way-supportFallSpeed))return;
     last.bridged=true;last.landed=undefined;
     last.pace=Math.hypot(hpx.velocity.x,hpx.velocity.y,way);
     hpx.airborne=false;
     hpx.ground=last.ground;
     hpx.locomoting=last.locomoting;
+  }
+
+  // A decision changes where a beast faces in one tick. Its body turns there;
+  // only one that was not in the picture is simply found so.
+  turnBody(entry,yaw,now,placement,rate){
+    const last=entry.turned,dt=now-(last?.at??Infinity);
+    if(!(dt>=0&&dt<=.25)||placement?.teleport&&last.placement!==placement)return yaw;
+    const arc=Math.atan2(Math.sin(yaw-last.yaw),Math.cos(yaw-last.yaw));
+    return last.yaw+THREE.MathUtils.clamp(arc*(1-Math.exp(-16*dt)),-rate*dt,rate*dt);
   }
 
   // HPX pays no gait for the instant a stride spends off the ground. The legs
@@ -670,8 +692,8 @@ class WorldActors extends ActorMotion {
     // this transition, a half turn of the arm (.13 s whipped it down, .34 still
     // fell a hand's length a frame).
     const loweringArm=entry.kind==='seolo'&&clip.name==='Idle'&&prev?.clip==='Cancel';
-    const duration=raisingBow?.24:loweringArm?.46:impact?.045:clip.name==='Release'?.06:
-      clip.name==='Hurt'||clip.name==='Death'?.08:subject.sheathes?walkOffBlend:entry.sword?.075:.13;
+    const duration=raisingBow?.24:loweringArm?.46:impact?(clip.name==='JumpStart'?.11:.075):clip.name==='Release'?.06:
+      clip.name==='Hurt'||clip.name==='Death'?.08:subject.castContact?.24:subject.sheathes?walkOffBlend:entry.sword?.075:.13;
     const tick=clip.name==='Idle'&&!subject.active&&!subject.sheathes?Math.floor(seconds*18+entry.stagger):null;
     const phase=subject.posePhase??subject.phase;
     const weaponOwner=entry.sword&&(subject.sheathes?hwigyeomWeaponOwner(blend.name,blend.phase):hwigyeomWeaponOwner(clip.name,subject.phase));
@@ -688,7 +710,9 @@ class WorldActors extends ActorMotion {
     }
     if(entry.heldArrowMesh)entry.heldArrowMesh.visible=false;
     if(pose&&tick!==null&&tick===entry.tick&&pose.clip===clip&&!pose.transition)pose.restore();
-    else pose?.composeBase(clip,phase,clock,{transition:duration,reset:!prev||elapsed<0||elapsed>.25,exact,loop:loop(clip.name),blend,restart});
+    else pose?.composeBase(clip,phase,clock,{transition:duration,reset:!prev||elapsed<0||elapsed>.25,exact,loop:loop(clip.name),blend,restart,
+      lag:prev&&entry.castContactClip===clip&&pose.clip===clip?Math.max(0,elapsed-Math.max(0,seconds-prev.sampledAt)):0});
+    if(subject.reach||entry.gaitReach)poseGaitReach(entry,this.manifest[entry.kind],subject.reach??1,subject.phase,Math.max(0,Math.min(.25,elapsed)));
     // Warden rigs have two articulated roots and a crown. Layer the
     // contact tell over the freshly sampled Prepare pose, never HPX.
     if(subject.tell&&pose&&(entry.kind==='pier_warden'||entry.kind==='ferry_warden')){
@@ -839,8 +863,8 @@ class WorldActors extends ActorMotion {
           variant.emissive?.set('#514023');
           variant.emissiveIntensity=.72;
         }else{
-          if(style!=='hover')variant.color?.multiply(new THREE.Color(style==='hurt'?'#ed998e':'#fff4b3'));
-          variant.emissive?.set(style==='hover'?'#30270f':style==='hurt'?'#4d0c08':'#443810');
+          if(style!=='hover')variant.color?.multiply(new THREE.Color(style==='hurt'?'#f3b3a8':'#fff4b3'));
+          variant.emissive?.set(style==='hover'?'#30270f':style==='hurt'?'#2a0a07':'#443810');
         }
         cache.set(material,variant);
       }
@@ -1084,6 +1108,7 @@ class WorldActors extends ActorMotion {
       const directLocomotion=direct&&!warning&&!motion&&!u.meleeAction&&!u.dead&&!charging&&
         (charge?.directPhase??scene.directPhase?.())==='move'&&grounded&&hpx?.locomoting&&!hpx.forced&&walkHeading;
       worldMotion.directLocomotion=!!directLocomotion;
+      worldMotion.drawnYaw=entry.turned?.yaw;
       worldMotion.yaw=directLocomotion?Math.atan2(walkHeading.x,walkHeading.y):yaw;
       worldMotion.atWorld=atWorld;
       worldMotion.verticalVelocity=verticalVelocity;
@@ -1251,6 +1276,8 @@ class WorldActors extends ActorMotion {
       else if(subject.swordRelease)yaw=Math.atan2(subject.swordRelease.axis.x,subject.swordRelease.axis.y);
       else if(Number.isFinite(subject.visualYaw)&&!(direct&&preparing===u))yaw=subject.visualYaw;
       else if(directLocomotion&&!subject.physical&&isGaitClip(subject.clip))yaw=worldMotion.yaw;
+      else if(!u.dead&&kind!=='refuge_gate')yaw=this.turnBody(entry,yaw,now,hpx?.placement,player?16:9);
+      entry.turned={yaw,at:now,placement:hpx?.placement};
       entry.root.rotation.y=yaw;
       const blocking=!u.dead&&scene?.cutscene?.actor(u.id);
       let acting;
@@ -1465,7 +1492,8 @@ class WorldActors extends ActorMotion {
           shadowOnly,acting:acting?acting.pose??'scene':null,reduced,breath:this.beastBreath,feedback:actorFeedbackStyle(u,e,scene,forecast)});
       }
       if(inView){
-        const feedback=actorFeedbackStyle(u,e,scene,forecast);
+        const flash=hitFlash(entry,u,now),marked=actorFeedbackStyle(u,e,scene,forecast);
+        const feedback=marked==='hurt'&&!flash?null:marked;
         const fallen=family&&u.dead&&subject.clip==='Death';
         const soul=u.summoned||family==='spirit'||family==='lamp';
         const visible=feedback!=='concealed';

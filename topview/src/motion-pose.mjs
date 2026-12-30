@@ -98,7 +98,7 @@ function swingTo(node,from,to){
   node.quaternion.copy(anchorParent.invert().multiply(world)).normalize();
   node.updateWorldMatrix(false,true);
 }
-function reachWith(upper,middle,end,target){
+export function reachWith(upper,middle,end,target){
   upper.getWorldPosition(reachRoot);middle.getWorldPosition(reachJoint);end.getWorldPosition(reachTip);
   const first=reachRoot.distanceTo(reachJoint),second=reachJoint.distanceTo(reachTip);
   reachTo.copy(target).sub(reachRoot);
@@ -190,7 +190,7 @@ export class MotionPose {
     }
   }
 
-  composeBase(clip,phase,clock,{transition,exact,reset=false,loop=false,blend,restart=false}){
+  composeBase(clip,phase,clock,{transition,exact,reset=false,loop=false,blend,restart=false,lag=0}){
     if(!this.nodes.length)return;
     if(reset){this.transition=null;this.previousStep=0;}
     const previous=this.phase;
@@ -235,6 +235,8 @@ export class MotionPose {
             .multiply(this.deltaRotation.copy(quaternion).normalize().invert()).normalize().toArray(this.source,n+3);
         }
       }
+      // The clip may skip ahead to rejoin physics; the blend into it may not.
+      this.transition.start+=lag;
       if(exact)this.transition.exact=exact;
       // World poses the anchors must show on this frame: the destination's.
       const anchors=this.transition?.exact&&anchorTargets(this.rig,this.transition.exact);
