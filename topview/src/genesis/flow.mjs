@@ -73,7 +73,8 @@ export class Flow{
     const e=this.engine,b=e.b,by=e.active,at=this.foot(by),{reach,danger,walker:lead}=this.site;
     const foes=b.units.filter(u=>u.side===1&&alive(u)&&!u.honroCivilian).map(u=>this.foot(u));
     const party=b.units.filter(u=>hero(u)&&!(u.bound>0)&&(u===by||flat(this.foot(u),at)<=reach&&!foes.some(f=>flat(f,this.foot(u))<danger)));
-    const walker=party.find(u=>u.cls===lead)??by,units={};
+    // Nobody takes over from the far end of the field.
+    const walker=party.find(u=>u.cls===lead&&(flat(this.foot(u),at)<=this.site.near||(this.depth(u)??Infinity)<=this.site.enter))??by,units={};
     for(const u of party){
       units[u.id]={left:u.moveLeft,acted:!!u.acted,...(u.equipmentState?.jumpCycle!==undefined?{jumped:u.equipmentState.jumpCycle}:{})};
       u.acted=false;delete u.tvPath;
@@ -89,6 +90,8 @@ export class Flow{
   begin(){
     const {walker}=this;
     this.time=0;this.trail=[];this.company.clear();this.talk=[];this.dwell={};this.work=null;this.speaking=null;this.out=null;
+    this.nearest=this.near=this.away=undefined;this.homing=this.idle=0;
+    if(this.record.kept)this.talk.push({...this.record.kept,rows:this.record.kept.rows.slice(),lines:null,since:null});
     const h={x:Math.cos(walker.angle*Math.PI/180),y:-Math.sin(walker.angle*Math.PI/180)},road=inward(this.site,this.foot(walker));
     // Behind his back; whoever was looking elsewhere looks up the road first.
     const v=road&&h.x*road.x+h.y*road.y<.3?road:h;
@@ -145,7 +148,7 @@ export class Flow{
   }
   together(){
     const at=this.foot(this.walker);
-    return [...this.company.values()].every(g=>!alive(g.u)||flat(this.foot(g.u),at)<g.manner.lag+3&&flat(this.foot(g.u),at)>.7);
+    return [...this.company.values()].every(g=>!alive(g.u)||flat(this.foot(g.u),at)<g.manner.lag*.5+2.5&&flat(this.foot(g.u),at)>.7);
   }
 
   look(yaw,pitch){
@@ -204,7 +207,8 @@ export class Flow{
   closeUp(here,depth){
     const e=this.engine,{trail}=this;
     if(!(depth>12)||e.counter%10||trail.length<50)return;
-    const eye={...here,z:here.z+1.5},hidden=p=>!!e.sweepTerrain(eye,{x:p.x,y:p.y,z:p.z+1.2},0);
+    const eye={...here,z:here.z+1.5},lens={x:here.x+Math.sin(this.yaw)*4,y:here.y+Math.cos(this.yaw)*4,z:here.z+2.2};
+    const hidden=p=>[eye,lens].every(from=>!!e.sweepTerrain(from,{x:p.x,y:p.y,z:p.z+1.2},0));
     for(const g of this.company.values()){
       const at=this.foot(g.u),mine=this.depth(g.u),behind=mine===null?0:depth-mine;
       if(behind<24||g.u.jumping||!hidden(at))continue;
@@ -249,7 +253,9 @@ export class Flow{
       return;
     }
     if(near&&near!==g.place&&(this.dwell[near]??0)>=(manner.join[near]??Infinity)){this.send(g,near);return;}
-    g.alone=flat(at,here)>17?(g.alone??0)+1/30:0;
+    const asks=this.talk.some(t=>t.open&&t.rows.some(([who])=>who===names[g.u.cls]));
+    if(asks&&g.state==='stay'&&flat(at,here)>9)g.alone=6;
+    else g.alone=flat(at,here)>17?(g.alone??0)+1/30:0;
     if(!near&&g.alone>5&&g.state==='stay'){
       g.alone=0;
       const next=Object.entries(this.site.places).filter(([id,q])=>q.at&&manner.join[id]!==undefined)
@@ -322,14 +328,14 @@ export class Flow{
       return;
     }
     g.path=g.steps=null;
-    const ahead=(trail.length-1-i)*CRUMB+flat(trail.at(-1),here),lag=g.manner.lag+.35*Math.sin(this.time*.23+g.manner.lag);
+    const ahead=(trail.length-1-i)*CRUMB+flat(trail.at(-1),here),home=!outside&&this.drained,lag=g.manner.lag*(home?.5:1)+.35*Math.sin(this.time*.23+g.manner.lag);
     // While the walker takes in what is outside, they stay in the dark.
     const waits=outside&&mine!==null&&mine<=g.manner.hold;
     const want=waits?0:ahead-lag;
     if(want<(g.afoot?.15:1)){g.afoot=false;this.yieldTo(g,at,here,dt);return;}
     g.afoot=true;
     const next=trail[Math.min(trail.length-1,i+2)];
-    this.drive(g,next,want>8?RUN*1.45:want>5?RUN*1.2:clamp(RUN*want/1.6,1.2,RUN*1.04),dt,false);
+    this.drive(g,next,want>8||home&&want>3?RUN*1.45:want>5||home&&want>1?RUN*1.2:clamp(RUN*want/1.6,1.2,RUN*1.04),dt,false);
   }
   // Someone standing gives way to whoever walks into him, to the side he is on.
   yieldTo(g,at,here,dt){
@@ -449,6 +455,9 @@ export class Flow{
     this.work=null;work.done();
   }
 
+  /** Work is done where the walk leads, not on the way there: a finished turn gets no second pair of hands. */
+  reaches(){return !this.on||this.depth()<0;}
+
   // --- Words ----------------------------------------------------------------
   /** Rules of the journey that have to wait for the right step of the walker. */
   holds(rule){
@@ -462,9 +471,16 @@ export class Flow{
     const key=/act2-\d+-(?:events\.)?([^:]+)/.exec(lines[0][2]?.storyId??'')?.[1],how=this.site.words[key]??{patience:10};
     const rows=lines.filter(([who])=>!how.unsaid?.includes(who));
     if(how.heard){this.talk.push({rows:[],heard:how.heard,lines,since:this.time,patience:2});return true;}
+    // Something has happened since: what was still to be said belongs to before it.
+    if(how.overtakes)this.talk=this.talk.filter(t=>t.heard||t.started!==undefined);
     let from=0;
     for(const to of [...how.split??[],rows.length]){
-      if(to>from)this.talk.push({key,rows:rows.slice(from,to),lines,since:null,patience:how.patience??10});
+      if(to>from){
+        const t={key,rows:rows.slice(from,to),lines,since:null,patience:how.patience??10};
+        // A question waits for whoever asks it, also over a reload, as long as one is still out there.
+        if(how.asks===from){t.patience=Infinity;t.open=true;this.record.kept={key,rows:t.rows.slice(),open:true,patience:9e9};}
+        this.talk.push(t);
+      }
       from=to;
     }
     return true;
@@ -491,6 +507,7 @@ export class Flow{
       t.since??=now;
       if(t.heard){this.talk.shift();return this.speaking={heard:t.heard,spoken:t.lines[0],lines:t.lines,until:now+3};}
       if(!t.rows.length||t.rows.some(([who])=>this.within(who)===null)&&t.started===undefined&&!(t.rows=t.rows.filter(([who])=>this.within(who)!==null)).length){this.talk.shift();continue;}
+      if(t.open&&t.started===undefined&&!(this.depth()<0)){this.talk.shift();delete this.record.kept;continue;}
       if(now<(this.pause??0))return null;
       const row=t.rows[0],near=t.started===undefined?t.rows.every(([who])=>this.within(who)):this.within(row[0]);
       if(!near){
@@ -498,6 +515,7 @@ export class Flow{
         if(now-t.since>t.patience||t.started!==undefined&&now-t.started>8){this.talk.shift();continue;}
         return null;
       }
+      if(t.open)delete this.record.kept;
       t.rows.shift();t.started=now;
       const first=!t.told;t.told=true;
       return this.speaking={who:row[0],row,id:`${t.key}:${row[1]}`,until:now+reading(row),lines:first?t.lines:null};

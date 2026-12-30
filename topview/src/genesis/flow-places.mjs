@@ -8,10 +8,10 @@ export const flowSites={
     width:6,floor:10.4,
     // Walked freely from `enter`; turns go on at `leave` once everybody is there,
     // at the latest at `last`. What waits by the sluice begins at 7 m from the foot.
-    enter:47,leave:50,last:51.3,
+    enter:46,leave:47.6,last:51.3,
     // Who walks along: near enough, and nobody has to pass a foe for it.
     reach:34,danger:13,
-    walker:'archer',
+    walker:'archer',near:16,
     // One line from the mouth to the great wheel; neighbours see each other.
     chain:[['mouth',70.4,41.4],['rock',60.4,38.4],['pond',46.4,36.2],['bank',35.2,36.9],['pavilion',28.4,38.4],['wheel',23.8,28.6]],
     places:{
@@ -43,7 +43,7 @@ export const flowSites={
     words:{
       summit:{unsaid:['서술'],split:[2],patience:80},
       ungaek:{patience:10},'ungaek-on':{patience:14},
-      wheel:{unsaid:['서술'],patience:12},
+      wheel:{unsaid:['서술'],split:[1],asks:1,overtakes:true,patience:5},
       stone:{heard:'stone'}
     },
     hands:{wheel:{seconds:3,at:{x:21.2,y:23.4},stand:{x:22.1,y:24.7}}},

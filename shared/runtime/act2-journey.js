@@ -119,6 +119,7 @@ function ahead(b,id){
 function eligibility(app,m){
  const b=app.engine.b,u=app.engine.active;
  if(!offered(b,m))return {ok:false,reason:ahead(b,m.id)||''};
+ if(app.engine.flow&&!app.engine.flow.reaches())return {ok:false,reason:''};
  const s=steps(b).find(q=>q.id===m.id)||uses(b).find(q=>q.id===m.id);
  if(s.requiredClass&&u.cls!==s.requiredClass)return {ok:false,reason:G.HONRO_CONTENT.hero[s.requiredClass].name+' 필요'};
  if(s.kind==='rescue'){

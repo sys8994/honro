@@ -22,6 +22,7 @@ function validWalk(b){
  const f=b.honroJourney?.flow;
  if(f===undefined)return true;
  return object(f)&&f.v===1&&f.round===b.round&&f.walker===b.active&&object(f.units)&&!!f.units[f.walker]&&!!f.units[f.active]&&
+  (f.kept===undefined||object(f.kept)&&typeof f.kept.key==='string'&&Array.isArray(f.kept.rows)&&f.kept.rows.length<8&&f.kept.rows.every(r=>Array.isArray(r)&&typeof r[0]==='string'&&typeof r[1]==='string'))&&
   Object.entries(f.units).every(([id,row])=>object(row)&&Number.isFinite(row.left)&&row.left>=0&&typeof row.acted==='boolean'&&
    b.units.some(u=>u?.id===id&&u.side===0&&!u.acted));
 }

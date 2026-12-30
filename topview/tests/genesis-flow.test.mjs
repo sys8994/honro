@@ -206,3 +206,49 @@ test('a step off the edge comes back to the last firm steps, and the walk goes o
   assert(flat(q.at('archer'),edge)<3,'back beside the edge, not where the walk began');
   rest(q,1);assert(u.hpx.ground);assert.equal(q.flow.on,true);
 });
+
+const toWheel=[[52,36.6],[46.4,36],[35.2,36.9],[28.4,38],[27,35],[25,33],[24.3,31],[23.8,28.6]];
+const wheelLines=[['서술','…'],['휘겸','열렸소.'],['소단','조금만'],['설오','조금만요']].map(([w,t])=>[w,t,{storyId:'act2-15-wheel:'+t}]);
+const summitLines=[['서술','…'],['휘겸','하나'],['설오','둘'],['소단','셋'],['담허','넷']].map(([w,t])=>[w,t,{storyId:'act2-15-events.summit:'+t}]);
+test('whoever never stops is asked all the same, and nothing late comes after',()=>{
+  for(const [pause,after] of [[0,1],[4,1],[0,7]]){
+    const q=party(foot),said=[];
+    const hear=()=>{const r=q.flow.voice(()=>1.8);if(r?.row&&said.at(-1)!==r.row[1])said.push(r.row[1]);};
+    walk(q,[[85.8,86],...out],{each:hear});q.flow.say(summitLines);
+    rest(q,pause,hear);walk(q,toWheel,{each:hear});
+    let turned=false;q.flow.begins({id:'wheel'},()=>{turned=true;q.b.honroJourney.flags.drained=true;q.flow.say(wheelLines);});
+    for(let t=0;t<9&&!turned;t+=dt)rest(q,dt,hear);
+    assert(turned);const before=said.length;rest(q,after,hear);
+    walk(q,[...[...toWheel].reverse().slice(1),...home.slice(0,2)],{each:hear});
+    const late=said.slice(before);
+    assert(late.includes('조금만')&&late.includes('조금만요'),`paused ${pause}, stayed ${after}: `+said.join('/'));
+    assert(late.filter(t=>'하나둘셋넷'.includes(t)).length<=1,'only what was being said: '+said.join('/'));
+  }
+});
+test('the question outlives a reload',()=>{
+  const q=party(foot);walk(q,[[85.8,86],...out,...toWheel],{limit:120});
+  q.b.honroJourney.flags.drained=true;q.flow.say(wheelLines);
+  const r=party(foot);Object.assign(r.b,structuredClone(q.b));
+  const e=engineOn(map,packet,r.b),said=[];
+  for(let t=0;t<25;t+=dt){e.flow.moving=false;e.tick(dt);const v=e.flow.voice(()=>1.8);if(v?.row&&said.at(-1)!==v.row[1])said.push(v.row[1]);}
+  assert.deepEqual(said,['조금만','조금만요']);assert.equal(e.flow.record.kept,undefined);
+});
+test('a second walk begins as evenly as the first, and nobody is taken over from afar',()=>{
+  const q=party(foot);walk(q,[[85.8,86],...out]);rest(q,14);walk(q,[...home,[85.8,86],[85.8,90]]);rest(q,1);
+  assert.equal(q.flow.on,false);
+  q.e.placeWorldActor(q.unit('archer'),{xyz:{x:72,y:104,z:q.e.combat3d.support(72,104,6).z}},true);
+  q.b.active='p-mage';q.e.placeWorldActor(q.unit('mage'),{xyz:{x:85.8,y:88,z:q.e.combat3d.support(85.8,88,6).z}},true);
+  for(const u of q.b.units)u.moveLeft=q.e.movementCapacity(u);
+  let turns=0,was=false;
+  walk(q,[[85.8,82],[86.6,75.6],[86.4,71]],{each(){if(q.flow.on!==was){turns++;was=q.flow.on;}}});
+  assert.equal(turns,1);assert.equal(q.b.active,'p-mage');
+  assert.equal(q.flow.reaches(),false,'nothing is worked at in the cave');
+});
+test('they come back together',()=>{
+  const q=party(foot);walk(q,[[85.8,86],...out]);rest(q,16);q.b.honroJourney.flags.drained=true;
+  walk(q,home,{limit:60});
+  for(let i=0;i<300&&q.flow.on;i++){const p=q.at('archer');q.flow.moving=true;q.e.walkVector(q.e.active,(85.8-p.x)*scale,(92-p.y)*scale,dt);q.e.tick(dt);}
+  assert.equal(q.flow.on,false);
+  const far=others.map(c=>flat(q.at(c),q.at('archer')));
+  assert(Math.max(...far)<8.5,far.map(v=>v.toFixed(1)).join());
+});
