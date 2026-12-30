@@ -5,6 +5,19 @@ export function blastVisual(skill,mode){
     ['O01','LO01','O02','O03','O04','O05','O16'].includes(skill)?'spirit':skill==='M01'?'dust':null;
 }
 
+// The last tangent of a qi pulse, in HPX coordinates. A steep drop or a
+// normal hit has no readable forward sweep. Never invent one from the camera.
+export function soilSweep(hit){
+  const face=hit?.worldSurface,n=face?.normal,v=hit?.velocity;
+  if(hit?.unit||face?.kind!=='ground'||face.material!=='dirt'||!v||!(n?.z>.6))return null;
+  const into=v.x*n.x+v.y*n.y+v.z*n.z;
+  if(!(into<0))return null;
+  const x=v.x-into*n.x,y=v.y-into*n.y,z=v.z-into*n.z;
+  const length=Math.hypot(x,y,z);
+  if(!(length>Math.max(.1,-into*.20))||!Number.isFinite(length))return null;
+  return {forward:{x:x/length,y:y/length,z:z/length},up:{x:n.x,y:n.y,z:n.z}};
+}
+
 const basics=new Set(['A01','M01','S00','O01']);
 const arrows={tau:.43,width:1.18,alpha:1.30};
 const gourds={size:1.25,alpha:1.25};

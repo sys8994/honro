@@ -1,6 +1,6 @@
 import {cinema} from './shot-cinema.mjs';
 import {levelOf,seaHit,seaOf} from './cte/sea.mjs';
-import {blastVisual} from './world3d-vfx-profile.mjs';
+import {blastVisual,soilSweep} from './world3d-vfx-profile.mjs';
 import {casterMarker} from './caster-motion.mjs';
 import {firstPersonHold} from './first-person-hold.mjs';
 import {hwigyeomStroke,isHwigyeomWave} from './hwigyeom-motion.mjs';
@@ -2559,6 +2559,10 @@ export function withWorldCombat(Base,C,space,world){
       const prior=this.worldBlastFx;
       const kind=blastVisual(attack.skill,attack.mode),frost=kind==='frost';
       this.worldBlastFx={x,y,xyz,radius:r/scale,frost,impact:kind?{...visualOrigin(attack),kind,radius:r/scale}:null};
+      if(kind==='dust'&&p?.xyz&&p.xyz===this.impactWorld&&!this.previewing){
+        const sweep=soilSweep(this.impactContact);
+        if(sweep)this.worldBlastFx.impact.sweep=sweep;
+      }
       try{
         if(this.worldBodies&&(attackProfile(attack.skill).type==='radial'||attack.mode==='meteor')){
           for(const u of this.b.units)if(u.dead&&!u.hpx?.removed&&this.worldSphereTarget(u,xyz,r/scale))
@@ -2692,13 +2696,13 @@ export function withWorldCombat(Base,C,space,world){
         return this.resolveWorldSkill(p,this.worldWaveShape(p,h),h);
       }
       if(p.worldFragment&&h.worldSurface)p.worldFragment={normal:worldPoint(h.worldSurface.normal)};
-      const receipt=this.impactWorld;
-      this.impactWorld=p.xyz;
+      const receipt=this.impactWorld,contact=this.impactContact;
+      this.impactWorld=p.xyz;this.impactContact=h;
       const charm=charmModes.has(p.mode)&&(!h.unit||this.attackAllows(h.unit,p.owner,p));
       const startCount=this.b.projectiles.length;
       const previousStake=this.b.stakes?.at(-1);
       try{super.impact(p,h);}
-      finally{this.impactWorld=receipt;}
+      finally{this.impactWorld=receipt;this.impactContact=contact;}
       const placed=this.b.stakes?.at(-1);
       if(placed?.xyz&&placed!==previousStake)this.impactFx('stake',placed.xyz,p,.68,'#d0bc91',placed.normal);
       if(!this.b.projectiles.includes(p)){

@@ -46,7 +46,7 @@ export function clothMaterial(binder,focus=null){
         vec2 down=vec2(rbWind.x,rbWind.y),side=vec2(-down.y,down.x);
         float run=min(s*.92,lift*pow(s,1.55));
         float wave=sin(s*3.4-t*2.9+ph)*.050*s*slack*(.5+gust),shiver=sin(s*8.-t*6.3+ph*2.)*.012*s*slack*gust;
-        vec3 push=vec3(down.x*(run+shiver)+side.x*wave,s-sqrt(max(s*s-run*run,0.)),down.y*(run+shiver)+side.y*wave);
+        vec3 push=vec3(down.x*(run+shiver)+side.x*wave,s-sqrt(max(s*s-run*run*dot(down,down),0.)),down.y*(run+shiver)+side.y*wave);
         transformed+=transpose(mat3(modelMatrix))*push;
         vHidden=crownVeil(knot);
       }`);
@@ -217,17 +217,18 @@ export function createTree({models,rows,map,normalMap,figure,kind},{binder,look,
     for(let i=0;i<seed.length;i++)seed[i]=seeded(i,9,433);
     g.setAttribute('position',new THREE.Float32BufferAttribute([-.5,-.5,.08,.5,-.5,.08,.5,.5,-.02,-.5,.5,-.02],3));g.setAttribute('uv',new THREE.Float32BufferAttribute([0,1,1,1,1,0,0,0],2));g.setIndex([0,1,2,0,2,3]);
     g.setAttribute('seed',new THREE.InstancedBufferAttribute(seed,4));g.instanceCount=total;
-    const m=own(new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{...wind,...uniforms,leaf:{value:map},tone:{value:new Vector3(...tone)},air:look.fog.fogColor,glow:look.fog.fogGlow,sunDir:look.fog.sunDir},vertexShader:`
-      ${veilPars}uniform vec4 rbWind;attribute vec4 seed;varying vec2 vAt;varying float vLight;uniform vec3 sunDir;
+    const m=own(new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{...wind,...uniforms,carry:{value:new THREE.Vector2()},leaf:{value:map},tone:{value:new Vector3(...tone)},air:look.fog.fogColor,glow:look.fog.fogGlow,sunDir:look.fog.sunDir},vertexShader:`
+      ${veilPars}uniform vec4 rbWind;uniform vec2 carry;attribute vec4 seed;varying vec2 vAt;varying float vLight;uniform vec3 sunDir;
       void main(){
         float a=seed.x*6.2832,r=sqrt(seed.y)*8.6,top=4.6+7.8*seed.z*(1.-.35*seed.y),pace=.42+.30*seed.w,span=top/pace+4.;
         float life=mod(rbWind.z+seed.z*97.+seed.x*31.,span)*pace,y=top-life;
         float swing=rbWind.z*(1.0+.7*seed.w)+seed.x*40.;
         vec3 at=vec3(cos(a)*r-.6,max(y,.05),sin(a)*r*.82);
-        at.xz+=rbWind.xy*min(life,top)*(.30+.22*sin(rbWind.z*.31+a))+vec2(sin(swing),cos(swing*.83))*.34*step(.06,y);
+        at.xz+=vec2(sin(swing),cos(swing*.83))*.34*step(.06,y);
         float roll=swing*1.6*step(.06,y)+seed.y*20.,tip=mix(1.45,sin(swing*1.3)*1.1,step(.06,y));
         mat3 turn=mat3(cos(roll),0.,sin(roll),0.,1.,0.,-sin(roll),0.,cos(roll))*mat3(1.,0.,0.,0.,cos(tip),-sin(tip),0.,sin(tip),cos(tip));
         vec3 world=(modelMatrix*vec4(at,1.)).xyz;
+        world.xz+=carry*min(life,top)*(.30+.22*sin(a));
         float keep=smoothstep(0.,.35,life)*(1.-smoothstep(top+2.6,top+4.*pace,life))*smoothstep(.7,1.6,distance(world,cameraPosition));
         world+=turn*position*(.115+.05*seed.w)*keep;
         vAt=(uv+vec2(mod(floor(seed.w*16.),2.),floor(seed.y*1.999)))*vec2(.125,.125)+vec2(.75,${(2*cellSize[1]).toFixed(6)});
@@ -259,7 +260,15 @@ export function createTree({models,rows,map,normalMap,figure,kind},{binder,look,
       const cut=!(lens.distanceToSquared(camera.position)<16);lens.copy(camera.position);
       veil=cut?want:clamp(veil+clamp(want-veil,-dt*3.2,dt*3.2),0,1);
       if(above)uniforms.crownFocus.value.set(above.x,above.y,above.z,veil);else uniforms.crownFocus.value.w=veil;
-      if(fall)fall.visible=d<62;
+      if(fall){
+        // Falling leaves retain the preceding wind over the descent. Wind
+        // lives in world space even when the tree was planted at an angle.
+        const carry=fall.material.uniforms.carry.value,air=wind.rbWind.value;
+        const rate=air.z===0?1:dt*.45;
+        carry.x+=(air.x*air.w*scale-carry.x)*rate;
+        carry.y+=(air.y*air.w*scale-carry.y)*rate;
+        fall.visible=d<62;
+      }
     },
     // From how low down the wood opens to a high lens: to the roots, for whoever has gone round behind it.
     part(v){const [a,z]=figure.open;uniforms.crownOpen.value.set(a+(.55-a)*v,z+(1.5-z)*v);},
