@@ -252,3 +252,9 @@ test('they come back together',()=>{
   const far=others.map(c=>flat(q.at(c),q.at('archer')));
   assert(Math.max(...far)<8.5,far.map(v=>v.toFixed(1)).join());
 });
+test('without her there is nobody to answer',()=>{
+  const q=party(foot),said=[];walk(q,[[85.8,86],...out]);
+  q.unit('occultist').hp=0;q.unit('occultist').dead=true;q.b.honroJourney.flags.drained=true;q.flow.say(wheelLines);
+  rest(q,20,()=>{const r=q.flow.voice(()=>1.8);if(r?.row)said.push(r.row[1]);});
+  assert(!said.includes('조금만요'));assert.equal(q.flow.record.kept,undefined);
+});

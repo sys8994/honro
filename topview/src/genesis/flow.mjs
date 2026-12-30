@@ -506,8 +506,9 @@ export class Flow{
       const t=this.talk[0];
       t.since??=now;
       if(t.heard){this.talk.shift();return this.speaking={heard:t.heard,spoken:t.lines[0],lines:t.lines,until:now+3};}
+      // Nobody answers what was not asked.
+      if(t.open&&t.started===undefined&&(!(this.depth()<0)||this.within(t.rows[0]?.[0])===null)){this.talk.shift();delete this.record.kept;continue;}
       if(!t.rows.length||t.rows.some(([who])=>this.within(who)===null)&&t.started===undefined&&!(t.rows=t.rows.filter(([who])=>this.within(who)!==null)).length){this.talk.shift();continue;}
-      if(t.open&&t.started===undefined&&!(this.depth()<0)){this.talk.shift();delete this.record.kept;continue;}
       if(now<(this.pause??0))return null;
       const row=t.rows[0],near=t.started===undefined?t.rows.every(([who])=>this.within(who)):this.within(row[0]);
       if(!near){
