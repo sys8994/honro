@@ -1,4 +1,4 @@
-import {carryRebirth,closeBowGrip,outlineActor,rebirthModel,rebirthPeople} from './rebirth/people.mjs';
+import {carryRebirth,closeBowGrip,outlineActor,rebirthCast,rebirthModel,rebirthPeople} from './rebirth/people.mjs';
 import {HumanFace,faceMood,speechOf} from './human-face.mjs';
 import {expressionOf,answerTo,gestureFace,fieldMood} from './expressions.mjs';
 import {dressFace,dressHead,faceSheet,shapeFace} from './face-rig.mjs';
@@ -33,6 +33,7 @@ import {poseSeoloAim,seoloAimDirection,seoloLaunchAnchor,seoloLaunchDirection} f
 import {seoloAimWeight,seoloDrawPhase,seoloDrawPose,seoloHoldPhase} from './seolo-launch.mjs';
 import {applySeoloFootContact} from './seolo-foot-contact.mjs';
 import {MotionPose,inActorFrame} from './motion-pose.mjs';
+import {FigureTiers,deliveryModel,readTiers} from './actor-lods.mjs';
 import {applyMotionPack,readMotionPack,checkMotionSource} from './motion-pack.mjs';
 import {motionPresentation,sampleMotionInterval} from './motion-presentation.mjs';
 import {createSpiritAura,createDeparture} from './world3d-spirit-sight.mjs';
@@ -214,11 +215,17 @@ async function readLibrary(base,art,cast){
       if(!response.ok)throw Error(`Motion pack ${motion.pack} ${response.status}`);
       return response.arrayBuffer();
     }).then(readMotionPack):null;
-    const source=reborn?loader.loadAsync(rebirthModel(kind).href).catch(error=>{
+    // The seolo and jumo of runtime/ are the reborn ones; the others stand for the canonical GLB.
+    const remade=kind in rebirthCast,light=remade===!!reborn?deliveryModel(kind,assets,reborn?undefined:manifest[kind]?.glbSha256??''):null;
+    const own=()=>reborn?loader.loadAsync(rebirthModel(kind).href).catch(error=>{
       console.warn('REBIRTH model unavailable',kind,error);reborn=false;
       return loader.loadAsync(resource.href);
     }):loader.loadAsync(resource.href);
-    const task=Promise.all([source,pack,reborn?null:faceSheet(kind),reborn?null:fetchHead(kind)]).then(([model,pack,sheet,head])=>{
+    const source=light?loader.loadAsync(light.href).then(async model=>({model,tiers:await readTiers(model)})).catch(async error=>{
+      console.warn('Delivery model unavailable',kind,error);
+      return {model:await own()};
+    }):own().then(model=>({model}));
+    const task=Promise.all([source,pack,reborn?null:faceSheet(kind),reborn?null:fetchHead(kind)]).then(([{model,tiers},pack,sheet,head])=>{
       actorTextures(model.scene);
       if(reborn&&beastFiles[kind])dressBeast(model.scene,kind);
       else if(reborn){rebirthPeople(model.scene);shapeFace(model.scene);}
@@ -238,6 +245,7 @@ async function readLibrary(base,art,cast){
         // The manifest's clip table lists the GLB's clips; the pack's is what plays.
         manifest[kind]={...manifest[kind],clips:motion.clips};
       }
+      tiers?.();
       if(!model.clips.has('Idle'))throw Error('Missing Idle in world actor '+kind);
       for(const [name,duration] of Object.entries(manifest[kind].clips)){
         if(Math.abs((model.clips.get(name)?.duration??0)-duration)>1e-4)throw Error(`${kind}/${name} length drifted`);
@@ -280,16 +288,17 @@ function focusArms(part,kind){
     kept[i]=influence>=.55;
   }
   if(kind==='sodan')sodanSleeveKeep(part,kept);
-  const subset=[],original=source.index.array;
-  for(let i=0;i<original.length;i+=3){
+  // Triangles of the farther tiers follow the sculpted ones in the same index.
+  const subset=[],original=source.index.array,whole=source.userData.tiers?.[0][1]??original.length;
+  for(let i=0;i<whole;i+=3){
     const a=original[i],b=original[i+1],c=original[i+2];
     if(kept[a]&&kept[b]&&kept[c])subset.push(a,b,c);
   }
   if(!subset.length)return null;
   const geometry=source.clone();
   geometry.setIndex(new THREE.BufferAttribute(new original.constructor([...original,...subset]),1));
-  geometry.setDrawRange(0,original.length);
-  return {geometry,count:original.length,arms:subset.length};
+  geometry.setDrawRange(0,whole);
+  return {geometry,count:whole,start:original.length,arms:subset.length};
 }
 // A rigid prop stays when a carried-item bone is among its parents.
 function focusCarried(part,kind){
@@ -352,8 +361,10 @@ class WorldActors extends ActorMotion {
     const sourceSkins=kind==='seolo'||model.scene.userData.beast?(model.seoloSkinOrder??=modelSkinOrder(model.scene)):null;
     const actorSkins=sourceSkins&&new Map();
     let skinIndex=0;
+    const tiers=new FigureTiers(root);
     rig.traverse(part=>{
       if(!part.isMesh)return;
+      tiers.dress(part);
       applyShadowPolicy(part,part.userData.shadowRole);
       if(part.isSkinnedMesh){
         part.frustumCulled=false;
@@ -454,10 +465,10 @@ class WorldActors extends ActorMotion {
       }
       // onBeforeRender runs after the shadow pass. Restore the normal range
       // immediately, including when another scene/camera shares this actor.
-      const before=part.onBeforeRender,after=part.onAfterRender,{geometry,count,arms}=row.focus;
+      const before=part.onBeforeRender,after=part.onAfterRender,{geometry,count,start,arms}=row.focus;
       part.onBeforeRender=function(...args){
         before.apply(this,args);
-        if(args[2]===camera)geometry.setDrawRange(count,arms);
+        if(args[2]===camera)geometry.setDrawRange(start,arms);
       };
       part.onAfterRender=function(...args){geometry.setDrawRange(0,count);after.apply(this,args);};
       reset.push(()=>{geometry.setDrawRange(0,count);part.onBeforeRender=before;part.onAfterRender=after;});

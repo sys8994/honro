@@ -4,13 +4,15 @@ import {THREE,GLTFLoader,MeshoptDecoder} from '../../characters/world-api.mjs';
 import {fbm,seeded} from './ground.mjs';
 import {foliageMaterial,wind,TREADS} from './foliage.mjs';
 import {dressMaterial} from './props.mjs';
-import {grassKinds,grassMaterial,grassPatch} from './grass.mjs';
+import {grassKinds,grassMaterial,grassPatch,slivers} from './grass.mjs';
 import {detailLevel} from '../graphics-settings.mjs';
 import {cropKinds,cropMaterial,cropPatch,isCrop} from './act1/crops.mjs';
 
 const {smoothstep,clamp,lerp}=THREE.MathUtils;
 export const far=52;
 const near=9,cell=6,herbs=26;
+// Past this a grass blade is narrower than a pixel and its bend about one: a single triangle draws it.
+const sliver=22;
 
 function picturesOf(root){
   const sources=new Set();
@@ -221,12 +223,16 @@ export function* coverSteps(models,ground,packet,spatial,{spring}={}){
   const totals=new Map();
   for(const row of cells.values())for(const [k,v] of row.rows)totals.set(k,(totals.get(k)??0)+v.length/16);
   const batches=new Map(),streams=[];
-  for(const [kind,total] of totals)batches.set(kind,[0,1].map(level=>{
-    const blade=blades.includes(kind),wood=!blade&&!/^RB_foliage/.test(models.get(kind)[0][0].material.name),[name,variant]=kind.split('_');
+  let distant;
+  for(const [kind,total] of totals)batches.set(kind,[0,1,2].map(level=>{
+    const blade=blades.includes(kind);
+    if(level===2&&(!blade||isCrop(kind.split('_')[0])))return null;
+    const wood=!blade&&!/^RB_foliage/.test(models.get(kind)[0][0].material.name),[name,variant]=kind.split('_');
     // The distant stream also absorbs near overflow. Never let new cells
     // entering from one side evict visible roots on the other side.
     const capacity=level?total:Math.min(total,900);
-    const geometry=isCrop(name)?cropPatch(name,level,+variant):blade?grassPatch(name,level,+variant):(models.get(kind)[level]?.[0]??models.get(kind)[0][0]).geometry;
+    const geometry=level===2?slivers(distant):isCrop(name)?cropPatch(name,level,+variant):blade?grassPatch(name,level,+variant):(models.get(kind)[level]?.[0]??models.get(kind)[0][0]).geometry;
+    if(level===1)distant=geometry;
     const mesh=new THREE.InstancedMesh(geometry,isCrop(name)?sowing(name):blade?grass:(wood?hard:leafy)(models.get(kind)[0][0].material),capacity);
     // The fade scales toward the root. Keep the whole root-centred
     // envelope, not just the original (often offset) bounding sphere.
@@ -290,12 +296,13 @@ export function* coverSteps(models,ground,packet,spatial,{spring}={}){
       if(d<near||row.inView){row.distance=d;seen.push(row);}
     }
     seen.sort((a,b)=>a.distance-b.distance);shown=0;
+    const thin=sliver*Math.max(1,camera.projectionMatrix.elements[5]/2.36); // a 46° lens
     for(const row of seen){
       const d=row.distance;
-      const level=d<near?0:1;
+      const level=d<near?0:d<thin?1:2;
       for(let i=0;i<row.rows.length;i+=2){
         const levels=row.rows[i],data=row.rows[i+1];
-        let stream=levels[level],n=data.length/16;
+        let stream=levels[level]??levels[1],n=data.length/16;
         if(d>stream.limit)continue;
         // Reserve the original slots *before* rejecting individual plants.
         // Otherwise a full near tier could silently promote a later row.

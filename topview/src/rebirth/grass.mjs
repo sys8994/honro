@@ -66,6 +66,16 @@ export function grassPatch(kind,level,variant){
   return g;
 }
 
+/** The same distant patch, one triangle a blade, on the same buffers. */
+export function slivers(patch){
+  const g=new THREE.BufferGeometry();
+  for(const [name,row] of Object.entries(patch.attributes))g.setAttribute(name,row);
+  g.setIndex(patch.index);g.boundingSphere=patch.boundingSphere;
+  patch.userData.detail(2);g.setDrawRange(patch.drawRange.start,patch.drawRange.count);
+  patch.userData.detail(0);
+  return g;
+}
+
 export function grassMaterial(fade){
   const material=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.78,metalness:0});
   material.name='REBIRTH grass';

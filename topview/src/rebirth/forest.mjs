@@ -75,7 +75,7 @@ export function createForest(library,rocks,ground,packet){
       if(!own){own=material.clone();own.userData={...own.userData,rbDressed:false};materials.set(material,own=dressMaterial(own));own.color.multiply(new THREE.Color(.52,.56,.60));}
       const id=kind+':'+level+':'+part;
       let batch=batches.get(id);
-      if(!batch)batches.set(id,batch={geometry,own,kind,stone,sectors:[],size:0});
+      if(!batch)batches.set(id,batch={geometry,own,kind,stone,sectors:[],size:0,range:[0,Infinity]});
       // Wind moves these pines by less than a metre, even at their largest
       // authored scale. Keep a margin on both tests, including the cell seam.
       if(!geometry.boundingSphere)geometry.computeBoundingSphere();
@@ -87,6 +87,13 @@ export function createForest(library,rocks,ground,packet){
       }
       batch.sectors.push({bounds,trees});batch.size+=trees.length;
     }
+  }
+  // Past `afar` metres a bare stone is drawn from its next level, a pixel's difference there.
+  const afar=42;
+  for(const [id,batch] of [...batches]){
+    const next=batch.stone&&rocks.get(batch.kind)[+id.split(':')[1]+1]?.[0]?.geometry;
+    if(!next)continue;
+    batches.set(id+':afar',{...batch,geometry:next,range:[afar,Infinity]});batch.range=[0,afar];
   }
   // Submit a single stream per primitive, including every overlapping tree.
   // These are decorative non-casters. Never compact collision or shadow slots.
@@ -104,10 +111,13 @@ export function createForest(library,rocks,ground,packet){
     view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
     if(view.equals(last))return;
     last.copy(view);frustum.setFromProjectionMatrix(view);
-    for(const {sectors,shown,mesh} of batches.values()){
+    const eye=camera.position,zoom=Math.max(1,camera.projectionMatrix.elements[5]/2.36); // a 46° lens
+    for(const {sectors,shown,mesh,range} of batches.values()){
       let n=0,first=Infinity;
       for(const {bounds,trees} of sectors)if(frustum.intersectsSphere(bounds)){
         for(const tree of trees)if(frustum.intersectsSphere(tree.sphere)){
+          const d=eye.distanceTo(tree.sphere.center)/zoom;
+          if(d<range[0]||d>=range[1])continue;
           if(shown[n]!==tree){
             shown[n]=tree;mesh.setMatrixAt(n,tree.matrix);first=Math.min(first,n);
           }
