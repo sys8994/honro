@@ -3,6 +3,7 @@
 import {THREE} from '../../topview/characters/world-api.mjs';
 import {MotionPose} from '../../topview/src/motion-pose.mjs';
 import {loadActor,manifest} from './clips.mjs';
+import {deathGroundOffset} from '../../topview/src/actor-geometry.mjs';
 import {displayRate} from './detect.mjs';
 
 const V=(...a)=>new THREE.Vector3(...a),Q=()=>new THREE.Quaternion(),deg=180/Math.PI;
@@ -15,7 +16,7 @@ const xyz=(attribute,i)=>V().fromBufferAttribute(attribute,i);
 
 // Only this hierarchy is registered. Extra prop bones are allowed. Fail
 // closed on a different layout instead of silently skipping a missing limb.
-export function lightProbe(model){
+export function lightProbe(model,kind){
   const rig=model.scene,mesh=rig.getObjectByProperty('isSkinnedMesh',true);
   const {bones,boneInverses}=mesh.skeleton;
   const nodes=Object.fromEntries(bones.map(b=>[b.name,b]));
@@ -154,9 +155,9 @@ export function lightProbe(model){
       limit('handR','draw contact mm',palm.distanceTo(point(nodes.draw))*1000/unit,0,38);
     }
     if(clip==='Death'){
-      const floor=new THREE.Box3().setFromObject(mesh,true).min.y/unit;
-      // In the game deathGroundOffset lays the body down; this only catches a clip that leaves its floor.
-      limit('body','fall floor mm',floor*1000,transition?-48:-28,transition?65:28);
+      const floor=new THREE.Box3().setFromObject(mesh,true).min.y/unit+deathGroundOffset({tvCteActorModel:kind},phase,11);
+      // As the game lays the body down: nobody hangs over the ground. How much of whom may press into it: fallen.test.mjs.
+      limit('body','fall floor mm',floor*1000,-300,transition?65:23);
     }else{
       limit('boot','floor mm',Math.min(...ground)*1000,transition?-43:-10,transition?55:14);
       // A gross balance guard, not a full centre-of-mass or fabric solver.
@@ -170,7 +171,7 @@ export function lightProbe(model){
 }
 
 export async function auditLight(kind){
-  const model=await loadActor(kind),probe=lightProbe(model),pose=new MotionPose(model.scene,true);
+  const model=await loadActor(kind),probe=lightProbe(model,kind),pose=new MotionPose(model.scene,true);
   const clips=model.clips,problems=new Map();
   let frames=0,time=0;
   function run(name,transition=false,start=0,end=1){
