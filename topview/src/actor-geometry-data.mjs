@@ -5594,7 +5594,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/minecart.glb",
-        "sha256": "7ba50535e062b0ad0b870d916e7fe5b57cbf7211a50655f1fbe6ef8a41a00f3d",
+        "sha256": "10eb266763f1e9446a9a0366730c64f7d57f1687a8d80164b80475062084ef5d",
         "clip": "Death",
         "phase": 0.999
       }
@@ -6927,7 +6927,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/haul_cart.glb",
-        "sha256": "835dcb4e9b29b4cc2a47a0ac018b0db86ad415134df1d809f7c1f8dbf383c30a",
+        "sha256": "63916cbf52aa08e3aa582ec16a48e58f8d80d1d1fb16f5acab154925da00da49",
         "clip": "Death",
         "phase": 0.999
       }
@@ -7017,7 +7017,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/mudCrab.glb",
-        "sha256": "7f8add249ce4d528b49395ab061ed2c6d93be65f507c88a1ebc0768805e87436",
+        "sha256": "41faf3ccd5334bd61a8ab5d9c9b2d32196b2af915a75474d6e0807253c025218",
         "clip": "Death",
         "phase": 0.999
       }
@@ -7292,7 +7292,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/lampKeeper.glb",
-        "sha256": "690c23a06a50cb4f1daa405ef1c0a4d63b9df6bfbe57dc0ff4f8f2318f7bd18e",
+        "sha256": "4947b993d094dcd9ba5139dc3654ff7dcd99fcf97dd18da1858969a6ce494632",
         "clip": "Death",
         "phase": 0.999
       }

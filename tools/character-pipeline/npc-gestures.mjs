@@ -7,6 +7,7 @@ import {createRequire} from 'node:module';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {THREE as T} from '../../topview/characters/world-api.mjs';
+import {hangCoat} from './coat-weights.mjs';
 import {parseModel} from './face-lite-glb.mjs';
 
 const PART=3,RATE=12,rad=Math.PI/180;
@@ -250,9 +251,9 @@ function hurtScore([name,main]){
 const cocked={at:[.10,-.40,.02],fingers:[-.1,.15,1],palm:[-.9,.4,0],pole:[.5,-.5,-1],curl:1.15},guard={at:[-.10,-.02,.42],fingers:[-.25,.9,.3],palm:[-.7,0,-.6],pole:[.7,-1,.1],curl:1.15};
 const strikes={
   // baeksan: a straight blow with the whole weight.
-  baeksan:{far:{at:[-.05,-.09,.90],fingers:[-.05,.05,1],palm:[-.15,-1,0],pole:[.7,-.9,-.1],curl:1.2},step:.21,low:.05,twist:[-26,34],lean:9,main:'R'},
+  baeksan:{far:{at:[-.05,-.09,.90],fingers:[-.05,.05,1],palm:[-.15,-1,0],pole:[.7,-.9,-.1],curl:1.2},step:.16,low:.04,twist:[-26,34],lean:9,main:'R'},
   // woodcutter: a hook from the side, as an axe goes round.
-  woodcutter:{far:{at:[-.20,-.14,.80],fingers:[-.6,.05,.8],palm:[-.3,-.8,-.5],pole:[1,-.35,-.1],curl:1.2},step:.16,low:.04,twist:[-36,40],lean:12,main:'R'},
+  woodcutter:{far:{at:[-.20,-.14,.80],fingers:[-.6,.05,.8],palm:[-.3,-.8,-.5],pole:[1,-.35,-.1],curl:1.2},step:.12,low:.03,twist:[-36,40],lean:12,main:'R'},
   // nowi: drives the heel of the hand up and forward, from the other side.
   nowi:{far:{at:[-.10,.10,.92],fingers:[.02,.86,.5],palm:[-.05,-.45,.9],pole:[.6,-1,0],curl:.15},step:.30,low:.09,twist:[-22,32],lean:6,main:'L'},
 };
@@ -295,6 +296,7 @@ if(import.meta.url===pathToFileURL(process.argv[1]??'').href){
   const [source,output,kind]=process.argv.slice(2),doc=await io.read(source),buffer=doc.getRoot().listBuffers()[0];
   const gltf=await parseModel(Buffer.from(await io.writeBinary(doc)));
   const acts=[...speakers[kind]?Object.entries(talks):[],['Hurt','Hurt',{score:hurtScore(struck[kind])}],...strikes[kind]?[['Attack','Attack',{score:strikeScore(strikes[kind]),feet:true}]]:[]];
+  if(strikes[kind])hangCoat(doc);
   if(mirrored.has(kind)){
     const nodes=doc.getRoot().listNodes(),swap=n=>n.replace(/([LR])$/,s=>other(s)),place=new Map(nodes.map(n=>[n.getName(),n.getTranslation()]));
     const partner=n=>{

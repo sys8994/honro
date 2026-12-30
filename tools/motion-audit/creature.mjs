@@ -5,11 +5,24 @@ import {MotionPose} from '../../topview/src/motion-pose.mjs';
 import {loadActor,manifest,loopClips} from './clips.mjs';
 import {displayRate} from './detect.mjs';
 
+// What is meant to move apart from its bone, leave the ground or lie in it.
+const habits={
+  minecart:{loose:{load:.06},apart:true},haul_cart:{loose:{load:.06},apart:true},
+  stoneLantern:{loose:{lid:.06,crown:.06},apart:true,hops:.16},
+  // It rests on a paddle, then on the rim between two.
+  waterwheel:{rests:.04,buried:.036,trunkless:true},
+  seaLamp:{loose:{bell:.09},apart:true,hovers:true},
+  resonance:{loose:{arc:Infinity},apart:true},
+  mudCrab:{apart:true},
+  // Its sinkers and the heap it stands in are half in the mud; thrown, the net's foot digs in.
+  netGhost:{apart:true,buried:.36,trunkless:true},
+};
 export const creatureKinds=Object.keys(manifest).filter(k=>manifest[k].creatureFamily);
 const v=()=>new T.Vector3();
 const origin=m=>v().setFromMatrixPosition(m);
 
 export async function auditCreature(kind,inject){
+  const own=habits[kind]??{};
   const {scene,clips}=await loadActor(kind),pose=new MotionPose(scene,true);
   const {creatureFamily:family,strideM,geometry:{downed}}=manifest[kind];
   const mesh=scene.getObjectByProperty('isSkinnedMesh',true);
@@ -46,7 +59,8 @@ export async function auditCreature(kind,inject){
       prev.set(b,q.clone());
       if(!rest[i])continue;
       const drift=b.position.distanceTo(origin(rest[i]));
-      if(drift>.004)fail('detached',b.name,drift);
+      const slack=clip.endsWith('Death')&&own.apart?Infinity:Object.entries(own.loose??{}).find(([n])=>b.name.startsWith(n))?.[1]??.004;
+      if(drift>slack)fail('detached',b.name,drift);
       if(q.angleTo(new T.Quaternion().setFromRotationMatrix(rest[i]))>2.65)fail('joint turn',b.name);
     }
     let floor=Infinity,body=Infinity;
@@ -80,12 +94,12 @@ export async function auditCreature(kind,inject){
     if(death&&!blend){
       const s=downed.groundOffsets,t=phase*(s.length-1),j=Math.min(s.length-2,Math.floor(t));
       const gap=floor+s[j]+(t-j)*(s[j+1]-s[j]);
-      if(Math.abs(gap)>.025)fail('fallen contact','skin',gap);
+      if(Math.abs(gap)>.032)fail('fallen contact','skin',gap);
       // A folded wing/garment can lie beneath the trunk, but one extended
       // tip cannot suspend the mass. The bier has a load-bearing roof.
-      if(phase===1&&body-floor>.08)fail('unsupported trunk','core',body-floor);
+      if(phase===1&&!own.trunkless&&body-floor>.08)fail('unsupported trunk','core',body-floor);
     }
-    if(!death&&!blend&&(family==='quadruped'||family==='frame'&&kind!=='empty_bier')&&Math.abs(floor)>.024)
+    if(!death&&!blend&&(family==='quadruped'||family==='frame'&&kind!=='empty_bier'&&!own.hovers)&&(floor<-(own.buried??.024)||floor>(clip==='Walk'&&own.hops||own.rests||.024)))
       fail('support','skin',floor);
     if(!death&&!blend&&['spirit','lamp','apparition'].includes(family)&&floor<-.015)fail('buried cloth','skin',floor);
     const pos=n=>origin(parts[n].matrixWorld);

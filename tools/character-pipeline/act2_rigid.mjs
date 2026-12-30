@@ -85,31 +85,40 @@ async function minecart({household=false}={}){
   g.cord('tail',curve([[0,.62,-.70],[.04,.44,-.84],[-.03,.14,-.99],[.06,.026,-1.20],[-.05,.022,-1.46],[.03,.018,-1.66]],.08),.022,{taper:t=>1.05-.5*t});
   g.cord('tail',curve([[.03,.60,-.70],[-.10,.35,-.82],[-.16,.05,-.98],[-.24,.020,-1.18],[-.18,.018,-1.36]],.08),.015,{taper:t=>1.05-.6*t});
   g.finish({grime:(p,n)=>{const low=smooth(p[1],.62,.05),dust=smooth(n[1],.4,1)*.16;return [1-.40*low+dust*1.1,1-.44*low+dust,1-.47*low+dust*.9];}});
+  // It stands on its lowest wheel, whatever way the box leans, and the cord
+  // behind lies on the ground.
+  const lean=([x,y,z],[p,,r])=>{const cr=Math.cos(r),sr=Math.sin(r),u=x*cr-y*sr,v=x*sr+y*cr;return [u,v*Math.cos(p)-z*Math.sin(p),v*Math.sin(p)+z*Math.cos(p)];};
+  const cord=[[0,.44,-.84,.022],[-.03,.14,-.99,.022],[-.16,.05,-.98,.018],[.06,.026,-1.20,.022],[-.05,.022,-1.46,.020],[.03,.018,-1.66,.018],[-.24,.020,-1.18,.014],[-.18,.018,-1.36,.012]];
+  const stand=b=>{
+    const {at,turn}=b.core,low=Math.min(...wheels.map(([,x,z])=>lean([x,-.09,z],turn)[1]-.25*Math.abs(Math.cos(turn[2]))-.052*Math.abs(Math.sin(turn[2]))));
+    at[1]+=-.34-low;
+    const lowest=pitch=>Math.min(...cord.map(([x,y,z,r])=>{const p=lean([x,y-.62,z+.62],[pitch,0,b.tail.turn[2]]);return .34+at[1]+lean([p[0],p[1]+.28,p[2]-.62],turn)[1]-r;}));
+    let up=.7,down=-.7;for(let i=0;i<24;i++){const mid=(up+down)/2;lowest(mid)>.002?up=mid:down=mid;}
+    b.tail.turn[0]=up;
+  };
   const pose=(clip,t)=>{
     const c={at:[0,0,0],turn:[0,0,0]},b={core:c,load:{at:[0,0,0],turn:[0,0,0]},tail:{turn:[0,0,0]}};
     if(clip==='Idle'){
       // Mostly still. Then one corner lifts, as if something shifted its weight inside.
       const jerk=bump((t-.55)/.16)*(1+.4*wave(t,9)),settle=t>.71?ring((t-.71)/.29,2.2,4):0;
-      c.at=[0,.012*jerk,.014*wave(t)];c.turn=[.010*wave(t)-.035*jerk,0,.060*jerk+.016*settle];b.load.turn=[.02*jerk,0,-.05*jerk];
+      c.at=[0,0,.014*wave(t)];c.turn=[.010*wave(t)-.035*jerk,0,.060*jerk+.016*settle];b.load.turn=[.02*jerk,0,-.05*jerk];
       b.tail.turn=[.02*wave(t,2),.05*wave(t)+.22*jerk,0];
       b.wheelFL={turn:[0,.05*jerk,0]};
     }else if(clip==='Walk'){
-      c.at=[0,.012*Math.abs(wave(t)),0];c.turn=[.016*wave(t,2,.1),0,.020*wave(t)];b.load.at=[0,.018*Math.abs(wave(t,1,.15)),0];b.load.turn=[.03*wave(t,2),0,.025*wave(t,1,.2)];
+      c.at=[0,0,0];c.turn=[.016*wave(t,2,.1),0,.020*wave(t)];b.load.at=[0,.018*Math.abs(wave(t,1,.15)),0];b.load.turn=[.03*wave(t,2),0,.025*wave(t,1,.2)];
       b.tail.turn=[.05*wave(t,2),.16*wave(t),0];b.wheelFL={turn:[0,.05*wave(t),.03*wave(t)]};
     }else if(clip==='Prepare'){
       const q=ease(t/.72),shake=q*.010*wave(t,7);
       // Drawn back, nose down, the rear wheels off the ground.
-      c.at=[0,.060*q,-.16*q];c.turn=[.150*q+shake,0,shake*1.4];b.load.at=[0,0,-.05*q];b.tail.turn=[-.30*q,.05*wave(t,3)*q,0];
-      for(const w of ['wheelFL','wheelFR'])b[w]={at:[0,-.034*q,.010*q]};
+      c.at=[0,0,-.16*q];c.turn=[.150*q+shake,0,shake*1.4];b.load.at=[0,0,-.05*q];b.tail.turn=[-.30*q,.05*wave(t,3)*q,0];
     }else if(clip==='Attack'){
       const q=ease(t/.45),back=1-q;
-      c.at=[0,.060*back+.030*bump(t/.8),-.16*back+.20*q*(1-.35*ease((t-.5)/.5))];c.turn=[.150*back-.090*bump((t-.1)/.75),0,.02*wave(t,2)];b.load.at=[0,.06*bump((t-.2)/.7),.05*q-.05];
+      c.at=[0,.018*bump(t/.8),-.16*back+.20*q*(1-.35*ease((t-.5)/.5))];c.turn=[.150*back-.090*bump((t-.1)/.75),0,.02*wave(t,2)];b.load.at=[0,.06*bump((t-.2)/.7),.05*q-.05];
       b.tail.turn=[-.30*back+.14*q,0,0];
-      for(const w of ['wheelFL','wheelFR'])b[w]={at:[0,-.034*back,.010*back]};
     }else if(clip==='Recover'){
       const k=1-ease(t);c.at=[0,0,.13*k];c.turn=[.045*ring(t,2.4,3.4),0,.030*ring(t,1.8,3)];b.load.at=[0,.02*Math.max(0,ring(t,3,5)),0];b.load.turn=[.05*ring(t,2,3),0,0];b.tail.turn=[.14*k,.1*ring(t,1.5,3),0];
     }else if(clip==='Hurt'){
-      const k=bump(t);c.at=[0,.035*k,-.07*k];c.turn=[-.060*k,.06*k,.13*k];b.load.at=[0,.05*bump(t*1.4),0];b.tail.turn=[0,-.2*k,0];
+      const k=bump(t);c.at=[0,0,-.07*k];c.turn=[-.060*k,.06*k,.13*k];b.load.at=[0,.05*bump(t*1.4),0];b.tail.turn=[0,-.2*k,0];
     }else{
       // The front axle goes: the box drops on its ram, wheels splay, the ore slides out of it.
       const drop=ease((t-.10)/.24)**2,knock=t>.34?ring((t-.34)/.4,1.6,4):0,spill=ease((t-.24)/.44);
@@ -120,6 +129,7 @@ async function minecart({household=false}={}){
       b.wheelBL={at:[0,-.026*drop,0],turn:[-.2*drop,.04*drop,-.07*drop]};b.wheelBR={at:[0,-.088*drop,0],turn:[-.2*drop,-.05*drop,.10*drop]};
       b.tail.turn=[.235*drop,0,.04*drop];b.tail.at=[0,-.02*drop,0];
     }
+    if(clip!=='Death')stand(b);
     return b;
   };
   return {rig:g,pose,manifest:{creatureFamily:'frame',strideM:.9,rolling:{bones:wheels.map(w=>w[0]),radius:.25}},
