@@ -54,7 +54,7 @@ export function rollSite(p){
 
 // What a square hit is worth, before the target's own guard.
 const HIT=180,FULL=5.6,SLOW=1.25,CAP=195;
-export const logDamage=speed=>speed<=SLOW?0:Math.round(HIT*clamp((speed-SLOW*.5)/(FULL-SLOW*.5),0,1.12));
+export const logDamage=speed=>speed<=SLOW?0:Math.round(HIT*clamp((speed-SLOW*.5)/(FULL-SLOW*.5),.6,1.12));
 const ROLL_SHARE=.45;     // each further log of the same pile
 const PROP_LIMIT=150;     // N·s a log may put into scenery: fences and crates go, trees hold
 

@@ -654,10 +654,10 @@ G.HonroUnitInfo.tick=function(app){
 product.observeQuestFeedback=observeQuestFeedback;
 product.recallQuest=recallQuest;
 product.canRecallQuest=canRecallQuest;
-product.helpControls=`<section><h3>전술형</h3><p>WASD로 이동하고 Space로 점프합니다. 목표 인장을 눌러 상세 내용을 봅니다. 상세창의 목표 확인 버튼이나 G키로 방향을 확인합니다. Z로 조준을 켜고 끕니다. 조준 중 WASD 또는 드래그로 각도를 조절하고 Space를 눌렀다 놓아 발사합니다. 마우스 직접 조준을 선택하면 좌클릭으로 충전·발사하고, 걸으면서도 조준할 수 있습니다.</p></section>
+product.helpControls=`<section><h3>전술형</h3><p>WASD로 이동하고 Space로 점프합니다. 목표 인장을 눌러 상세 내용을 봅니다. 상세창의 목표 확인 버튼이나 G키로 방향을 확인합니다. Z나 우클릭으로 조준합니다. 조준 중에도 WASD로 걷고, 드래그나 방향키로 각도를 맞추고, Space를 눌렀다 놓아 발사합니다. 마우스 직접 조준을 선택하면 마우스를 움직여 겨누고 좌클릭으로 충전·발사합니다.</p></section>
 <section><h3>현장형</h3><p>WASD는 이동, Space는 점프입니다. 전장을 클릭해 마우스를 잠근 뒤 마우스로 조준하고 좌클릭을 눌렀다 놓아 발사합니다. 걸으면서도 조준하고 쏠 수 있습니다. V로 전술 조망과 직접 시점을 오갑니다.</p></section>
 <section><h3>시점·태세와 탐색</h3><p>조준 중 우클릭이나 모바일 시점 버튼으로 어깨너머와 1인칭 시점을 오갑니다. Q나 모바일 태세 버튼으로 현재 동행의 고유 태세를 전환합니다. 시점은 능력에 영향을 주지 않으며 현장형 직접 시점에서도 같은 입력을 사용합니다. 소단의 개안은 이동 중에도 유지됩니다. 전술 조망에서는 좌드래그로 둘러보고 Ctrl+좌드래그로 회전하며 휠로 확대합니다. F는 수비, R은 수색(이번 차례 공격 대신 이동력 1.6배, 되돌릴 수 없음), 1–4는 기예 선택, E는 가까운 목표와 상호작용입니다.</p></section>
-<section><h3>터치</h3><p>왼쪽 패드로 이동하거나 조준합니다. 조준 버튼으로 전환하고 충전륜을 눌렀다 놓아 발사합니다. 두 손가락으로 회전하거나 확대합니다. 설정의 조작 방식에서 현장형을 고르면 포격 시점에서 패드로 이동하고 전장을 끌어 조준하며, 전술 버튼으로 전술 조망을 오갑니다.</p></section>`;
+<section><h3>터치</h3><p>왼쪽 패드로 이동합니다. 조준 버튼을 누른 뒤에도 패드로 걷고, 전장을 끌어 각도를 맞추고, 충전륜을 눌렀다 놓아 발사합니다. 두 손가락으로 회전하거나 확대합니다. 설정의 조작 방식에서 현장형을 고르면 포격 시점에서 패드로 이동하고 전장을 끌어 조준하며, 전술 버튼으로 전술 조망을 오갑니다.</p></section>`;
 product.configure=function(App) {
   const P=App.prototype,mount=P.mount,launch=P.launch,cancel=P.cancelInput,charge=P.beginCharge,rest=P.showRest,title=P.showTitle;
   const {renderBattleFrame,stopBattle,retry,resultContinue,updateAudio}=P;
@@ -908,7 +908,7 @@ function bindField(app){
   const controller=new AbortController(),{signal}=controller;
   const engine=app.engine,battle=engine.b,aim3d=engine.usesHybridAim;
   if(engine.combat3d?.cte)scene.cteHeight=app.root.querySelector('.cte-height');
-  control.x=control.y=0;
+  control.x=control.y=control.turnX=control.turnY=0;
   const hud=document.querySelector('.battle');hud.classList.add('tv-field');
   const mini=document.getElementById('minimap');
   const miniDock=mini.parentElement,pointers=new Map();
@@ -1040,7 +1040,7 @@ function bindField(app){
     if(product.toggleStance===toggleStance){
       for(const key of ['toggleStance','updateAim3d','frameAim3d','showLock','toggleAim','resetFieldInput','releaseCameraInput'])
         delete product[key];
-      held.clear();control.x=control.y=0;
+      held.clear();control.x=control.y=control.turnX=control.turnY=0;
     }
     reset.onclick=lock.onclick=null;
     releaseCameraInput();
@@ -1337,11 +1337,12 @@ function bindField(app){
       adjustAim(Math.max(-1,Math.min(1,dx))*dt*(stick?108:58)*gain,
         -Math.max(-1,Math.min(1,dy))*dt*(stick?52:38)*gain);
     };
-    // Held keys and sticks turn the aim once per displayed frame, like the
-    // pointer does. The simulation reads the same heading at its next step.
+    // Raised to aim, WASD and the pad go on walking; the arrow keys turn the
+    // aim, once per displayed frame like the pointer does. The simulation reads
+    // the same heading at its next step.
     product.frameAim3d=(host,dt)=>{
       if(host.engine!==engine||!(dt>0)||!engine.canAct()||!host.canInput())return;
-      const keys=product.controls,dx=keys.x,dy=keys.y;
+      const keys=product.controls,dx=keys.turnX||0,dy=keys.turnY||0;
       if(!dx&&!dy||scene.directView?.()||scene.mouseAiming?.()||!scene.aimMode?.())return;
       product.updateAim3d(engine,engine.active,dt,dx,dy,keys.source);
     };
@@ -1415,7 +1416,7 @@ function bindField(app){
   }
   const locked=()=>scene.fpsAimLocked&&document.pointerLockElement===canvas;
   scene.moveInput=()=>!scene.uiBlocked()&&app.canInput()&&
-    (scene.directView()||scene.mouseAiming()||!app.charging&&!scene.aimMode())&&
+    (aim3d||!app.charging&&!scene.aimMode())&&
     engine.worldBodies.canOrderMotion(engine.active);
   scene.canResumeLock=()=>scene.directView()&&resumeFps&&canRequestLock();
   scene.canRightView=()=>!pointers.size&&(!scene.directView()||locked())&&canAdjust();
@@ -1431,6 +1432,7 @@ function bindField(app){
     if(scene.uiBlocked()||scene.skipAftermath())return;
     if(mouse&&ev.button===2){
       if(scene.canRightView())toggleAimView();
+      else if(aim3d&&!scene.aimMode()&&scene.canToggleAim())toggle();
       else if(scene.canResumeLock())requestFpsAim();
       return;
     }
@@ -1449,7 +1451,7 @@ function bindField(app){
     canvas.setPointerCapture(ev.pointerId);pointers.set(ev.pointerId,{...p,button:ev.button,type:ev.pointerType});
     if(pointers.size===1){
       start=p;orbit=!!(mouse&&ev.ctrlKey);
-      aimDrag=!!(aim3d&&!orbit&&(touchDirect||mouse&&app.canInput()&&scene.aimMode()));
+      aimDrag=!!(aim3d&&!orbit&&(touchDirect||app.canInput()&&scene.aimMode()));
       dragged=orbit;
     }
     else if(pointers.size===2){
@@ -1539,7 +1541,7 @@ function bindField(app){
       if(keepFpsLock&&scene.fpsAimLocked&&fpsAllowed())mousePress=null;
       else releaseFpsAim();
     }
-    held.clear();control.x=control.y=0;
+    held.clear();control.x=control.y=control.turnX=control.turnY=0;
     const pointer=sid;sid=null;
     if(pointer!=null&&stick.hasPointerCapture(pointer))stick.releasePointerCapture(pointer);
     showLock();scene.mousePoint=null;
@@ -1554,9 +1556,9 @@ function bindField(app){
   document.getElementById('fire')?.addEventListener('pointercancel',ev=>{if(ev.pointerId===app.firePointer)app.cancelInput();},{signal,capture:true});
   if(aim3d)document.getElementById('fire')?.addEventListener('lostpointercapture',ev=>{if(ev.pointerId===app.firePointer)app.cancelInput();},{signal,capture:true});
   if(stick){
-    stick.setAttribute('aria-label','자유 방향 이동 및 제자리 조준');
+    stick.setAttribute('aria-label','이동 패드');
     const knob=stick.querySelector('#stick-knob');
-    const push=ev=>{control.source='stick';const r=stick.getBoundingClientRect(),x=ev.clientX-r.left-r.width/2,y=ev.clientY-r.top-r.height/2,m=Math.hypot(x,y),mag=Math.min(1,Math.max(0,(m-5)/Math.max(1,r.width*.41-5)));
+    const push=ev=>{control.source='stick';control.turnX=control.turnY=0;const r=stick.getBoundingClientRect(),x=ev.clientX-r.left-r.width/2,y=ev.clientY-r.top-r.height/2,m=Math.hypot(x,y),mag=Math.min(1,Math.max(0,(m-5)/Math.max(1,r.width*.41-5)));
       control.x=m?x/m*mag:0;control.y=m?y/m*mag:0;if(knob)knob.style.transform="translate("+control.x*16+"px,"+control.y*16+"px)";};
     for(const type of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture'])stick.addEventListener(type,ev=>{
       ev.stopImmediatePropagation();ev.preventDefault();
@@ -1597,7 +1599,11 @@ for(const type of ['keydown','keyup'])window.addEventListener(type,ev=>{
   if(type==='keydown'){G.HonroApp.scene?.resumeFpsFromKey?.(ev);held.add(ev.code);}else held.delete(ev.code);
   if(!held.size&&G.HonroApp?.engine)G.HonroApp.engine.keyboardWalker=null;
   const c=product.controls;
-  c.source='keyboard';c.x=c.y=0;for(const key of held){c.x+=dirs[key][0];c.y+=dirs[key][1];}
+  c.source='keyboard';c.x=c.y=c.turnX=c.turnY=0;
+  for(const key of held){
+    const [x,y]=dirs[key];c.x+=x;c.y+=y;
+    if(key.startsWith('Arrow')){c.turnX+=x;c.turnY+=y;}
+  }
 },{capture:true});
 function abandonInput(){if(G.HonroApp?.screen==='battle'){G.HonroApp.scene?.externalFpsLoss?.();product.releaseCameraInput?.();G.HonroApp.cancelInput();}}
 window.addEventListener('blur',ev=>{if(ev.target===window)abandonInput();},{capture:true});document.addEventListener('visibilitychange',()=>{if(document.hidden)abandonInput();},{capture:true});

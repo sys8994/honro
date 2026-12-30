@@ -12,7 +12,7 @@ import {createFacing} from './act1/facing.mjs';
 import {createFields} from './act1/crops.mjs';
 import {createGround,loadGroundArt,sculptRock,updateGroundFilter} from './ground.mjs';
 import {coverSteps,far,loadModels,releasePictures} from './cover.mjs';
-import {wind} from './foliage.mjs';
+import {fieldBreeze} from './foliage.mjs';
 import {createArtSet} from './props.mjs';
 import {createAir} from './air.mjs';
 import {caveWater,mirror,waterMaterial} from './water.mjs';
@@ -202,6 +202,7 @@ export async function openRebirth(packet){
     sound:opening?createPlaceSound:null,
     // One attachment per live renderer.
     attach(renderer,world,propBatches){
+      const breeze=fieldBreeze(traits?.underground);
       const pipeline=createPipeline(renderer,look.fog,pass?.veil);
       pass?.mount(world,renderer);
       if(tricks!==pass)tricks?.mount(world,renderer);
@@ -268,9 +269,12 @@ export async function openRebirth(packet){
           }
           return look.key(arrival).toArray();
         },
-        render(draw,camera,{sun,time=0,clock=time,spirit=false,above=null,lamps:burning=[]}){
+        render(draw,camera,{sun,time=0,clock=time,windSpeed,spirit=false,above=null,lamps:burning=[]}){
           updateGroundFilter(renderer,ground.uniforms);
-          setFrost(traits?.frost);setShore(pass?.ctx?.shore);wind.rbWind.value.z=humanClock.hmTime.value=time;if(own)wind.rbWind.value.w=rebirth.breeze*(pass?.stir?.()??1);tavern?.update(time,camera.position);
+          setFrost(traits?.frost);setShore(pass?.ctx?.shore);
+          humanClock.hmTime.value=time;
+          breeze(time,windSpeed,rebirth.breeze*(pass?.stir?.()??1));
+          tavern?.update(time,camera.position);
           cover?.update(camera);forest?.update?.(camera);air.update(camera);hero?.update(clock,camera,above);pass?.view?.(clock,camera,above);vista?.update(clock,camera,pass?.air());
           environment.blend(Math.max(0,night));
           pipeline.shadowLight=sun;if(sun)falls?.light(sun.color,sun.intensity,lampPoint.copy(sun.position).sub(sun.target.position));

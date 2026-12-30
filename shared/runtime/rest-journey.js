@@ -224,7 +224,7 @@ const tavernLines=[
  ['설오','방울 소리가 아까부터 한자리에서만 울립니다. 제가 올라가 보겠습니다.'],
  ['주모','그럼 부싯돌을 가져가세요. 길목마다 등이 있으니, 불이 들어오면 그 양반도 사람이 오는 줄 알 거예요.'],
  ['주모','주먹밥도 넣었어요. 그 양반 것까지요.'],
- ['주모','그리고 빈손으로 보내긴 그러네. 불가에서 채비부터 단단히 하고 나서세요.'],
+ ['주모','요즘 고갯길 짐승들은 사람을 봐도 안 피해요. 저 불가에서 기예 하나라도 더 익히고 나서세요.'],
  ['설오','그러지요. 불 좀 빌리겠습니다.'],
 ].map(([who,line],i)=>[who,line,{kind:'character',storyId:tavernArrival,storyTitle:'고개 아래 주막',rowId:`${tavernArrival}:${i}`}]);
 function arrivalLines(profile,id,description=true,evidenceRevision=0){if(G.HonroNarrativeCatalogue?.data.editorialVersion===2)return data().required(profile,id)||[];const place=id==null?data().ending:data().at(id);let lines=data().required(profile,id)||[];if(evidenceRevision===1&&id>=21&&place?.restDescription)lines=lines.filter(row=>row[0]!=='서술');return description&&place?.restDescription?[["서술",place.restDescription,{storyId:lines[0]?.[2]?.storyId,storyTitle:lines[0]?.[2]?.storyTitle,kind:'narration',presentation:'inline',restDescription:true}],...lines]:lines;}

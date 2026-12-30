@@ -348,7 +348,7 @@ test('releasing on the authored 01 grass seam resumes braking at actual recontac
   // Walk down the fall line of the grass banks until a sole leaves the face it stood on.
   let u,bodies,ground;
   const [x0,y0,x1,y1]=packet.cte.playBounds;
-  seek:for(let y=y0+3;y<y1-3;y+=2.3)for(let x=x0+3;x<x1-3;x+=2.3){
+  seek:for(let y=y0+3;y<y1-3;y+=1.7)for(let x=x0+3;x<x1-3;x+=1.7){
     ground=world.collision.support(x,y,Infinity,f=>f.landable&&f.kind==='ground');
     if(ground?.material!=='grass'||ground.normal.z>.96||ground.normal.z<.86)continue;
     ({u,bodies}=runtime(world.collision,point(ground.x,ground.y,ground.z),'p-archer',world));

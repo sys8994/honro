@@ -464,8 +464,11 @@ function shards(kind){
 }
 
 const hazeForms=new Map();
-function hazeForm(count, flash){
-  const key=flash?0:count;
+// One low tail, two shoulders and a raised leading wisp. Keep the same four
+// quads, shader and lifetime as the round cloud.
+const soilPuffs=[[-.22,.06,0],[.12,.17,-.42],[.18,.21,.39],[.60,.40,.04]];
+function hazeForm(count, flash, sweep){
+  const key=sweep?-1:flash?0:count;
   if(hazeForms.has(key))return hazeForms.get(key);
   const at=[], fade=[], quad=[],indices=[];
   for(let i=0;i<count;i++){
@@ -473,7 +476,8 @@ function hazeForm(count, flash){
     const base=i*4;
     indices.push(base,base+1,base+2,base,base+2,base+3);
     for(const [x,y] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
-      at.push(axis.x*r,axis.y*r,axis.z*r);
+      if(sweep)at.push(...soilPuffs[i]);
+      else at.push(axis.x*r,axis.y*r,axis.z*r);
       fade.push(.57+.43*phase(i+28),i*.81,.67+phase(i+3)*.50);
       quad.push(x,y);
     }
@@ -490,7 +494,7 @@ function hazeForm(count, flash){
 }
 
 // One batch of soft wisps. The puffs rise (or settle for frost) in world Y.
-function haze(group, count, tint, lift, flash=false){
+function haze(group, count, tint, lift, flash=false, sweep=false){
   const mat=new THREE.ShaderMaterial({
     fog:true,transparent:true,depthWrite:false,
     blending:flash?THREE.AdditiveBlending:THREE.NormalBlending,
@@ -546,10 +550,11 @@ function haze(group, count, tint, lift, flash=false){
         #include <fog_fragment>
       }`,
   });
-  const mesh=new THREE.Mesh(hazeForm(count,flash),mat);
+  const mesh=new THREE.Mesh(hazeForm(count,flash,sweep),mat);
   mesh.renderOrder=flash?4:2;
   group.add(mesh);
-  return (age,opacity,spread)=>{
+  return (age,opacity,spread,travel=0)=>{
+    if(sweep)mesh.position.x=travel;
     mesh.visible=opacity>.012;
     mat.uniforms.clock.value=age;
     mat.uniforms.opacity.value=opacity;
@@ -573,14 +578,19 @@ function radialImpact(group, kind, receipt){
   group.scale.setScalar(size);
   group.rotation.y=seed;
   if(kind==='dust')group.scale.y*=.53;
+  const sweep=kind==='dust'&&receipt.sweep;
+  if(sweep){
+    const along=point(sweep.forward),normal=point(sweep.up);
+    group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(along,normal,along.clone().cross(normal)));
+  }
   if(kind==='chip'&&valid(receipt.normal)){
     group.quaternion.setFromUnitVectors(up,point(receipt.normal).normalize());
     group.rotateY(seed);
   }
-  const hazeColor=kind==='spirit'&&growth?.palette?growth.palette.tint:{fire:0x463538,frost:0xc0d5dc,dust:0x9f876c,spirit:0xa789b9,
+  const hazeColor=kind==='spirit'&&growth?.palette?growth.palette.tint:{fire:0x463538,frost:0xc0d5dc,dust:sweep?0xd4b88b:0x9f876c,spirit:0xa789b9,
     stake:0xb6ac89,sky:0xabc9e2,chip:0xb6a18a}[kind];
   const smoke=kind==='chip'?null:haze(group,fire?(size>=1.6?8:5):frost?5:4,hazeColor,
-    fire?.90:frost?-.19:kind==='spirit'?.38:.20);
+    fire?.90:frost?-.19:kind==='spirit'?.38:sweep?.54:.20,false,sweep);
   const flash=elemental||kind==='sky'?haze(group,1,fire?0xffe0a2:0xdcf4ff,0,true):null;
   const open=fire&&receipt.refined;
   const body=fire?glow(open?sharedGeometry('flameFolds',flameFolds):sharedGeometry('flameLobes',flameLobes),
@@ -614,7 +624,8 @@ function radialImpact(group, kind, receipt){
     const fireAccent=open&&receipt.polished&&receipt.skill==='M06';
     flash?.(age,(fire?(fireAccent?.77:.69):.61)*(1-ease(age,.018,fire?(fireAccent?.098:.09):.16)),.42+spread*.85*bloom);
     if(chips)pulse(chips,age,1.18*energyScale,Math.min(.98,(frost?.97:.84)*(1-ease(t,.27,.96))*opacityScale),Math.min(1,.13+age*(elemental?2.3:4.6)));
-    smoke?.(age,(fire?.43:frost?.36:.38)*ease(t,.04,.33)*(1-ease(t,.49,1))*(reduced?.60:1), (spread*.81+t*.17)*bloom);
+    if(sweep)smoke(age,.58*ease(t,0,.22)*(1-ease(t,.36,1))*(reduced?.60:1),spread*.88+t*.10,reduced?0:.54*spread);
+    else smoke?.(age,(fire?.43:frost?.36:.38)*ease(t,.04,.33)*(1-ease(t,.49,1))*(reduced?.60:1), (spread*.81+t*.17)*bloom);
   };
 }
 
