@@ -31,3 +31,10 @@ test('a speaker often looks for the words before they come',()=>{
   }
   assert.ok(away>110&&away<185,away);
 });
+
+// Both keep a note on the actor's entry; one name for two notes stopped the first frame of a battle.
+test('what an actor notices is kept apart from how the possessed hold their heads',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const source=await readFile(new URL('../src/world3d-actors.mjs',import.meta.url),'utf8');
+  assert.doesNotMatch(source,/entry\.regard\b/);
+});

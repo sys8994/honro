@@ -590,7 +590,7 @@ class WorldActors extends ActorMotion {
   // Who matters to this one now: the nearest wakeful enemy, or whoever is close by.
   // Kept for a third of a second at a time, as attention is.
   regard(b,entry,u,now){
-    const kept=entry.regard;
+    const kept=entry.noticed;
     if(kept&&now>=kept.at&&now-kept.at<.33)return kept;
     let foe=null,threat=Infinity,friend=null,close=450;
     for(const other of b.units)if(other!==u&&!other.dead){
@@ -598,7 +598,7 @@ class WorldActors extends ActorMotion {
       if(other.side!==u.side&&(other.side!==1||other.awake)){if(d<threat){threat=d;foe=other;}}
       else if(d<close){close=d;friend=other;}
     }
-    return entry.regard={at:now,threat,who:(threat<1600?foe:friend)?.id??null};
+    return entry.noticed={at:now,threat,who:(threat<1600?foe:friend)?.id??null};
   }
   // A point between the eyes of another, or null.
   eyesOf(entry,id){
@@ -1368,7 +1368,7 @@ class WorldActors extends ActorMotion {
         }
         entry.feeling=entry.humanFace===null?null:fieldMood(u,{threat:this.regard(b,entry,u,now).threat,folk:!!this.manifest[kind].npc&&!player,turn:u===e.active});
         if(acting&&entry.humanFace!==null&&!u.dead)layers.face=this.sceneFace(b,entry,u,scene.cutscene,acting,now);
-        else if(entry.humanFace&&!u.dead&&!aim)layers.face={target:this.eyesOf(entry,entry.regard.who)};
+        else if(entry.humanFace&&!u.dead&&!aim)layers.face={target:this.eyesOf(entry,entry.noticed.who)};
         strike=this.setPose(entry,subject,now,layers);
         this.rollWheels(entry,kind);
         // Until something wakes it, a thing that is held looks at what holds it.
@@ -1423,7 +1423,7 @@ class WorldActors extends ActorMotion {
           cached.position.copy(at);cached.rotation.copy(entry.root.quaternion);
           cached.surface=surface;cached.scale=scale;
         }else if(idle)idle.surface=null;
-      }else if(reuseIdle&&inView)this.poseFace(entry,subject,now,{face:{target:entry.humanFace&&entry.regard?this.eyesOf(entry,entry.regard.who):null}});
+      }else if(reuseIdle&&inView)this.poseFace(entry,subject,now,{face:{target:entry.humanFace&&entry.noticed?this.eyesOf(entry,entry.noticed.who):null}});
       if(camera&&entry.humanFace&&entry.root.visible)entry.humanFace.detail(camera,scene.canvas?.height??innerHeight);
       if(kind==='damheo'&&player){
         // The held tool's own charge motion, apart from the power sigil.
