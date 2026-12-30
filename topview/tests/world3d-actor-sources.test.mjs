@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {GLTFLoader,THREE} from '../characters/world-api.mjs';
+import {fleshOf,heights,low} from '../../tools/character-pipeline/settle-death.mjs';
+import {deathGroundOffset} from '../src/actor-geometry.mjs';
 import {applyShadowPolicy,dynamicShadowLayer} from '../src/world3d-shadow.mjs';
 import {battleModels,loadWorldActors,savedModels,modelKind} from '../src/world3d-actors.mjs';
 import {beastSpecies} from '../src/rebirth/m1/bestiary.mjs';
@@ -156,7 +158,13 @@ test('Act 1 support cast resolves at placement, reveal and reload, with only rol
       const v=at('head').sub(at('core')).setY(0).normalize();
       const [x,z]=info.geometry.downAxis;
       assert.ok(v.x*x+v.z*z>.999,kind+' down axis');
-      assert.ok(Math.abs(new THREE.Box3().setFromObject(m.scene,true).min.y)<.003,kind+' floor');
+      // The body lies on the ground, not on what it carried.
+      m.scene.position.y=deathGroundOffset({tvCteActorModel:kind},.999,stage);
+      m.scene.updateMatrixWorld(true);
+      const flesh=fleshOf(m.scene),floor=(part,share)=>low(heights([...flesh].filter(([name])=>part.test(name)).flatMap(([,list])=>list)),share);
+      assert.ok(floor(/^(?!hem|cord)/,.02)>-.05,kind+' lies above ground');
+      assert.ok(floor(/^(hips|core|chest)$/,.1)<.16,kind+' lies on the ground');
+      m.scene.position.y=0;
       mixer.stopAllAction();
     }
     const walk=m.clips.get('Walk');

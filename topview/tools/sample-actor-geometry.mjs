@@ -2,6 +2,8 @@ import {readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {THREE} from '../characters/world-api.mjs';
 import {parseModel} from '../../tools/character-pipeline/face-lite-glb.mjs';
+import {carried,fleshOf,heights,low} from '../../tools/character-pipeline/settle-death.mjs';
+import {applyMotionPack,readMotionPack} from '../src/motion-pack.mjs';
 import {buildActorGeometry} from './build-actor-geometry.mjs';
 
 const root=new URL('../../',import.meta.url);
@@ -10,16 +12,17 @@ const manifest=JSON.parse(await readFile(file,'utf8'));
 const round=value=>Math.round(value*1e6)/1e6;
 const position=new THREE.Vector3();
 const [option,...models]=process.argv.slice(2);
-const creatures=option==='--creatures',onlyModel=!creatures&&models[0];
+const creatures=option==='--creatures',settled=option==='--settled',onlyModel=!creatures&&!settled&&models[0];
 if(creatures&&(!models.length||models.some(id=>!manifest[id]?.creatureFamily)))throw Error('Missing creature metadata');
-if(option&&!creatures&&option!=='--npc'&&(option!=='--model'||!onlyModel||!manifest[onlyModel])){
-  throw Error('Usage: node topview/tools/sample-actor-geometry.mjs [--model <manifest ID> | --npc | --creatures <IDs...>]');
+if(settled&&(!models.length||models.some(id=>!manifest[id])))throw Error('Unknown model');
+if(option&&!creatures&&!settled&&option!=='--npc'&&(option!=='--model'||!onlyModel||!manifest[onlyModel])){
+  throw Error('Usage: node topview/tools/sample-actor-geometry.mjs [--model <manifest ID> | --npc | --creatures <IDs...> | --settled <IDs...>]');
 }
 
 // Offline metadata sampling uses the same shipped rig and mixer as the game.
 // It authors a small corpse proxy, independently of mass and hit affordance.
 for(const [model,entry] of Object.entries(manifest)){
-  if(creatures&&!models.includes(model))continue;
+  if((creatures||settled)&&!models.includes(model))continue;
   if(option==='--npc'&&!entry.npc)continue;
   if(onlyModel&&model!==onlyModel)continue;
   if(!entry.geometry)throw Error(`Missing authored geometry for ${model}`);
@@ -30,23 +33,29 @@ for(const [model,entry] of Object.entries(manifest)){
   const document=JSON.parse(bytes.subarray(20,20+jsonLength).toString('utf8'));
   if(!document.animations?.some(animation=>animation.name==='Death'))continue;
   const gltf=await parseModel(bytes);
-  const clip=gltf.animations.find(animation=>animation.name==='Death');
+  // A hero falls as the motion pack has it.
+  const pack=entry.motion?.pack&&await readFile(new URL('topview/assets/characters3d/'+entry.motion.pack,root));
+  if(pack){gltf.clips=new Map(gltf.animations.map(clip=>[clip.name,clip]));applyMotionPack(gltf,readMotionPack(pack.buffer.slice(pack.byteOffset,pack.byteOffset+pack.byteLength)));}
+  const clip=gltf.clips?.get('Death')??gltf.animations.find(animation=>animation.name==='Death');
   if(!clip)continue;
   const mixer=new THREE.AnimationMixer(gltf.scene);
   const action=mixer.clipAction(clip).play();
+  // Someone on two legs lies on their body, not on a scabbard or a hem.
+  const limbs=gltf.scene.getObjectByName('shinL')||gltf.scene.getObjectByName('calf_l')?[...fleshOf(gltf.scene)].filter(([name])=>!carried.test(name)).map(([,list])=>list):null;
+  const lowest=()=>limbs?Math.min(...limbs.map(list=>low(heights(list),.1))):new THREE.Box3().setFromObject(gltf.scene,true).min.y;
   const groundOffsets=[];
   const samples=entry.creatureFamily?Math.round(clip.duration*30):10;
   for(let index=0;index<=samples;index++){
     action.time=clip.duration*Math.min(.999,index/samples);
     mixer.update(0);
     gltf.scene.updateWorldMatrix(true,true);
-    groundOffsets.push(round(-new THREE.Box3().setFromObject(gltf.scene,true).min.y));
+    groundOffsets.push(round(-lowest()));
   }
   action.time=clip.duration*.999;
   mixer.update(0);
   gltf.scene.updateWorldMatrix(true,true);
   const bounds=new THREE.Box3().setFromObject(gltf.scene,true);
-  const groundOffset=-bounds.min.y;
+  const groundOffset=-lowest();
   const bones=new Map();
   gltf.scene.traverse(node=>{
     if(node.isBone){
@@ -62,7 +71,7 @@ for(const [model,entry] of Object.entries(manifest)){
   const length=Math.hypot(axis.x,axis.y);
   // The Act 1 wardrobe inherits existing gameplay proxies. Only the rendered
   // floor offsets and provenance follow its new skin.
-  const preserve=entry.npc||entry.lightHumanoid||entry.creatureFamily;
+  const preserve=settled||entry.npc||entry.lightHumanoid||entry.creatureFamily;
   if(!preserve)entry.geometry.downAxis=[round(axis.x/length),round(axis.y/length),0];
   const radius=Math.min(.26,Math.max(.13,entry.geometry.envelope[2]*.68));
   const path=[];

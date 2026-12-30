@@ -152,21 +152,21 @@ class Armour(Hostile):
                     for i in range(4): a,b = o+j*4+i,o+j*4+(i+1)%4; self.faces.extend([(a-4,b-4,a),(a,b-4,b)])
             for i in range(5): self.cord([(x,1.53,.015),(x+.05*sin(i*1.3),1.44,.015+.06*cos(i*1.3)),(x+.06*sin(i*1.3),1.27,.015+.06*cos(i*1.3))],[.010,.014,.002],'7a2a1e','blade',4)
             return
-        # 방패: 왼손 바깥. 오른손에 짧은 환도.
+        # 방패: 쥔 주먹보다 앞. 오른손에 짧은 환도.
         self.joint('shield','foreL',x,.93,.02); y0 = .90
         o = len(self.vertices); nu,nv = 9,11
         for side_ in (0,1):
             for j in range(nv):
                 for i in range(nu):
                     u,v = i/(nu-1)*2-1,j/(nv-1)*2-1; half = .30*(1-.10*v*v-(.16 if v<0 else 0)*v*v)
-                    z = .150-.085*u*u-side_*.022; rim = abs(u)>.86 or abs(v)>.90; rim = rim
+                    z = .320-.085*u*u-side_*.022; rim = abs(u)>.86 or abs(v)>.90; rim = rim
                     c = color('6d6048')*1.0 if rim else color('4a2620' if not side_ else '3a2c22')*(.85+.2*sin(u*17))
                     self.vertex((x+.02+u*half,y0+v*.56,z),c,'shield')
         for s_ in (0,1):
             for j in range(nv-1):
                 for i in range(nu-1):
                     a = o+s_*nu*nv+j*nu+i; q = [(a,a+1,a+nu),(a+nu,a+1,a+nu+1)]; self.faces.extend(q if not s_ else [(p[0],p[2],p[1]) for p in q])
-        face = lambda dx,dy: (x+.02+dx,y0+.10+dy,.156-.95*dx*dx)
+        face = lambda dx,dy: (x+.02+dx,y0+.10+dy,.326-.95*dx*dx)
         self.cord([face(.155*sin(a),.155*cos(a)) for a in np.linspace(0,TAU,19)],.012,'b0935a','shield',4,.6)
         self.cord([face(0,.155),face(0,0),face(0,-.155)],.012,'b0935a','shield',4,.6); self.cord([face(-.10,.02),face(0,.02),face(.10,.02)],.011,'a88b52','shield',4,.6)
         x = -x; self.joint('blade','handR',x,.742,.015); self.cord([(x,.735,-.10),(x,.742,.09)],.017,'3a211a','blade',6); self.cord([(x-.05,.742,.098),(x+.05,.742,.098)],[.012,.012],'6d6048','blade',5,.5)

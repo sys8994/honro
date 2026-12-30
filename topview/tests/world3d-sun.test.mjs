@@ -14,6 +14,9 @@ test('both orthographic tiles address the same world and follow a continuous uns
     s.project(i);sun.shadow.updateMatrices(sun);
     return point.clone().applyMatrix4(sun.shadow.matrix);
   }
+  // Three keeps an uploaded projection for as long as the camera is the same object.
+  s.project(0);const wide=sun.shadow.camera;s.project(1);
+  assert.notEqual(sun.shadow.camera,wide);
   let last;
   for(let i=0;i<300;i++){
     const foot={x:i*.04,y:8,z:1};

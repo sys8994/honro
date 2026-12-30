@@ -55,7 +55,12 @@ for(const name of ['standard','physical','lambert','phong','toon','shadow']){
 }
 
 export function fieldSun(sun,landscape,props,size){
-  const shadow=sun.shadow,c=shadow.camera;
+  const shadow=sun.shadow;
+  // Three uploads a projection only when the program or the camera object
+  // changes. With one camera for both tiles, whatever was drawn first in the
+  // near tile with the program last used in the wide one kept the wide
+  // projection: a hero's body cast no shadow while the hair still did.
+  const cameras=[shadow.camera,shadow.camera.clone()];
   // Exclude sky, particle bounds and purely decorative horizons. Include
   // all deployed opaque casters, including geometry behind the camera.
   const box=new THREE.Box3();
@@ -76,6 +81,7 @@ export function fieldSun(sun,landscape,props,size){
   shadow.bias=-.01944/(radius*2);
   sun.target.position.copy(center);
   function project(index){
+    const c=shadow.camera=cameras[index];
     const a=index?near:w,b=index?near:h;
     const u=index?x:0,v=index?y:0;
     Object.assign(c,{left:u-a,right:u+a,bottom:v-b,top:v+b,near:.2,far:2*radius+.2});
