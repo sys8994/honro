@@ -1,0 +1,9 @@
+{
+  "character": "damheo",
+  "inputSha256": "18c6c0257d1f9735560c8e993427d78be3870abdeb8178b438dbc6d90baaa3b6",
+  "source": "tools/human/release-faces.mjs",
+  "glb": "topview/assets/characters3d/damheo.glb",
+  "sha256": "6d76893ed4affd903a81b6792e0c9a3ddfc1ae35d1cc8e05566ffde93cdb3343",
+  "previousBasisHash": "4142ee098357f2a35276f9c05ff5f52c1bc8bfdf00861985408b0b93153e40a6",
+  "basisHash": "3437e6ab489dac6e12da299450a09ba2f775eaa5e2ef8d53e3b49c2b4536a9d4"
+}

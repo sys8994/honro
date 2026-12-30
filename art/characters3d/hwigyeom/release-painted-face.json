@@ -1,0 +1,9 @@
+{
+  "character": "hwigyeom",
+  "inputSha256": "173881b9173df6ea0c42a00243054de2715146f6055a50378e77719383397676",
+  "source": "tools/human/release-faces.mjs",
+  "glb": "topview/assets/characters3d/hwigyeom.glb",
+  "sha256": "a31576326b405c00f44d0f0d276108410aa75e4f38ace560d477122f4cac4f0d",
+  "previousBasisHash": "1ad79bee1b03eda78572ce2643709511b30b1a515b7d67a21805cab9bdd2a2a6",
+  "basisHash": "54a1fc6819d64739d7e70430910b16478d11207690ac38e91e466a4d57e46227"
+}

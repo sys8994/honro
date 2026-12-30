@@ -117,7 +117,7 @@ export const actorGeometryMetadata={
     "source": "art/characters3d/damheo/release-coat-drape.json",
     "sockets": {
       "source": "topview/assets/characters3d/damheo.glb",
-      "sha256": "18c6c0257d1f9735560c8e993427d78be3870abdeb8178b438dbc6d90baaa3b6",
+      "sha256": "6d76893ed4affd903a81b6792e0c9a3ddfc1ae35d1cc8e05566ffde93cdb3343",
       "axes": "glTF +Y up, +Z forward; metres from actor foot",
       "names": {
         "staffGrip": "StaffGrip",
@@ -434,7 +434,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/damheo.glb",
-        "sha256": "18c6c0257d1f9735560c8e993427d78be3870abdeb8178b438dbc6d90baaa3b6",
+        "sha256": "6d76893ed4affd903a81b6792e0c9a3ddfc1ae35d1cc8e05566ffde93cdb3343",
         "clip": "Death",
         "phase": 0.999
       }
@@ -463,7 +463,7 @@ export const actorGeometryMetadata={
     "source": "art/characters3d/hwigyeom/release-coat-drape.json",
     "sockets": {
       "source": "topview/assets/characters3d/hwigyeom.glb",
-      "sha256": "173881b9173df6ea0c42a00243054de2715146f6055a50378e77719383397676",
+      "sha256": "a31576326b405c00f44d0f0d276108410aa75e4f38ace560d477122f4cac4f0d",
       "clip": "Idle",
       "phase": 0,
       "axes": "glTF +Y up, +Z forward; positions in metres relative to actor foot",
@@ -993,7 +993,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/hwigyeom.glb",
-        "sha256": "173881b9173df6ea0c42a00243054de2715146f6055a50378e77719383397676",
+        "sha256": "a31576326b405c00f44d0f0d276108410aa75e4f38ace560d477122f4cac4f0d",
         "clip": "Death",
         "phase": 0.999
       }
@@ -1022,7 +1022,7 @@ export const actorGeometryMetadata={
     "source": "art/characters3d/sodan/f03-r6/user-face-20261212.json",
     "sockets": {
       "source": "topview/assets/characters3d/sodan.glb",
-      "sha256": "c8ad9773f30858153da6b7e59aff7b9c0e8d5f3f51172b86a3d69094088b2f31",
+      "sha256": "de11a3f1b0c854b03584ad43c8d0ba44782eb3ee4f45cb38764b23a48dcfe3d9",
       "axes": "glTF +Y up, +Z forward; metres from actor foot",
       "names": {
         "bellGrip": "BellGrip",
@@ -1339,7 +1339,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/sodan.glb",
-        "sha256": "c8ad9773f30858153da6b7e59aff7b9c0e8d5f3f51172b86a3d69094088b2f31",
+        "sha256": "de11a3f1b0c854b03584ad43c8d0ba44782eb3ee4f45cb38764b23a48dcfe3d9",
         "clip": "Death",
         "phase": 0.999
       }
@@ -1471,37 +1471,37 @@ export const actorGeometryMetadata={
     },
     "asset": "topview/assets/characters3d/crow.glb",
     "downed": {
-      "groundOffset": 0.054006,
+      "groundOffset": 0.010263,
       "groundOffsets": [
         -0.058655,
         -0.058958,
         -0.053094,
-        -0.049793,
-        -0.05646,
-        -0.074387,
-        -0.098205,
-        -0.098324,
-        -0.097291,
-        -0.099594,
-        -0.099384,
-        -0.096875,
-        -0.080027,
-        -0.059403,
-        -0.038227,
-        -0.017948,
-        0.000284,
-        0.015702,
-        0.027935,
-        0.036984,
-        0.043156,
-        0.046966,
-        0.049028,
-        0.056601,
-        0.059045,
-        0.058025,
-        0.056785,
-        0.055408,
-        0.054006
+        -0.049805,
+        -0.058195,
+        -0.083445,
+        -0.121187,
+        -0.154722,
+        -0.177407,
+        -0.198239,
+        -0.218125,
+        -0.211404,
+        -0.199227,
+        -0.183005,
+        -0.163726,
+        -0.142382,
+        -0.119909,
+        -0.097131,
+        -0.074724,
+        -0.053197,
+        -0.032909,
+        -0.015036,
+        -0.001597,
+        0.006971,
+        0.010244,
+        0.010263,
+        0.010263,
+        0.010263,
+        0.010263
       ],
       "parts": [
         [
@@ -1531,7 +1531,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/crow.glb",
-        "sha256": "2e342dd9ea697aa8fdd365c3f3dfbf346393d80252379a71cdac56d0ddb97721",
+        "sha256": "e3da367e7e2c498208b644161ee5c60764d7106fccb8d8c8d89a4c5a7502f9f3",
         "clip": "Death",
         "phase": 0.999
       }
@@ -1756,37 +1756,37 @@ export const actorGeometryMetadata={
     },
     "asset": "topview/assets/characters3d/bat.glb",
     "downed": {
-      "groundOffset": 0.028048,
+      "groundOffset": 0.022054,
       "groundOffsets": [
         -0.17134,
         -0.060383,
         0.028459,
-        0.03873,
-        -0.00666,
-        -0.069667,
-        -0.113181,
-        -0.126037,
-        -0.129516,
-        -0.139613,
-        -0.155334,
-        -0.165047,
-        -0.151877,
-        -0.135948,
-        -0.118105,
-        -0.099229,
-        -0.079217,
-        -0.058051,
-        -0.038283,
-        -0.020536,
-        -0.004546,
-        0.008994,
-        0.019129,
-        0.025575,
-        0.028034,
-        0.028048,
-        0.028048,
-        0.028048,
-        0.028048
+        0.038618,
+        -0.010521,
+        -0.081419,
+        -0.136039,
+        -0.163732,
+        -0.183682,
+        -0.198498,
+        -0.207769,
+        -0.208599,
+        -0.196646,
+        -0.180499,
+        -0.154997,
+        -0.12743,
+        -0.099283,
+        -0.072028,
+        -0.047036,
+        -0.025511,
+        -0.008449,
+        0.004255,
+        0.013729,
+        0.019748,
+        0.022041,
+        0.022054,
+        0.022054,
+        0.022054,
+        0.022054
       ],
       "parts": [
         [
@@ -1810,7 +1810,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/bat.glb",
-        "sha256": "a868507590e33c15c8f0770e80f953d7ffc2bfc626a62b347a062e6b43c2115a",
+        "sha256": "027c1fd079bb314651a4976c3ece907001067023acb2e909675697d141ff9c7e",
         "clip": "Death",
         "phase": 0.999
       }
@@ -4736,7 +4736,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/npc_okbun.glb",
-        "sha256": "26e7926e9f99b35a8b343a2c19d8633cdd4f4cb60c8cb31b9359ad9083f6b07f",
+        "sha256": "d3e1e31204a77f9f166df1616b1e9ff73a25295969a5bae53ba1a770010aa9c8",
         "clip": "Death",
         "phase": 0.999
       }
@@ -5411,7 +5411,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/npc_cave_woman.glb",
-        "sha256": "d5970e182ef94a5ce02387424de863c3598d71c40c59c132d9eb8c0995307bd9",
+        "sha256": "dd4904841fe18a57a30a8d75bae739eb12663f376da08320ab93c4480e32d95d",
         "clip": "Death",
         "phase": 0.999
       }

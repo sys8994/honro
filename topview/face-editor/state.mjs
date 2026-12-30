@@ -160,7 +160,16 @@ const beforeCoatDrape=new Map([
     baseAssetHash:'e776a409db1b86542fae09a400c508861503a58bc15cd8c76cd06864d72654c6',
     basisHash:'692fd9b787527fc7c54b226b03a67772f55172bc019084bb7abac89a9033fcde'}],
 ]);
-const releases=[beforeCoatDrape,beforeCervical,beforeCharacterOpt,beforeNapeSeam,beforePolish,beforeCharFinal];
+// The faces were repainted from the approved portraits; shapes and controls are unchanged.
+const beforePaintedFace=new Map([
+  ['a31576326b405c00f44d0f0d276108410aa75e4f38ace560d477122f4cac4f0d',{ // hwigyeom
+    baseAssetHash:'173881b9173df6ea0c42a00243054de2715146f6055a50378e77719383397676',
+    basisHash:'1ad79bee1b03eda78572ce2643709511b30b1a515b7d67a21805cab9bdd2a2a6'}],
+  ['6d76893ed4affd903a81b6792e0c9a3ddfc1ae35d1cc8e05566ffde93cdb3343',{ // damheo
+    baseAssetHash:'18c6c0257d1f9735560c8e993427d78be3870abdeb8178b438dbc6d90baaa3b6',
+    basisHash:'4142ee098357f2a35276f9c05ff5f52c1bc8bfdf00861985408b0b93153e40a6'}],
+]);
+const releases=[beforePaintedFace,beforeCoatDrape,beforeCervical,beforeCharacterOpt,beforeNapeSeam,beforePolish,beforeCharFinal];
 function previousBases(hash){
   const out=[];
   for(const release of releases){

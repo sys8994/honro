@@ -1,6 +1,7 @@
 import {THREE} from '../../../characters/world-api.mjs';
 import {placeWrist} from '../../cutscene-poses.mjs';
 import {speechOf} from '../../human-face.mjs';
+import {expressionOf} from '../../expressions.mjs';
 import {applyShadowPolicy} from '../../world3d-shadow.mjs';
 import {createPlume} from '../fire.mjs';
 
@@ -119,7 +120,7 @@ export function createInnkeeper({actors,host,fire,own}){
       if(clock>change){weight=-weight;change=clock+4.5+3*Math.abs(Math.sin(clock*7.3));}
       stir+=dt*2.7*(1-slack.to(Math.max(pause*.92,look*.45,taste),step));
       const s=Math.sin(stir),c=Math.cos(stir),breath=Math.sin(time*1.7);
-      actors.setPose(host,idle(),time,{face:{mood:{soft:.34+.2*look,raise:.35*pass+(line?.12:0),shut:.16*(1-look)*(1-pass)},speech:speechOf(line),spokenAt}});
+      actors.setPose(host,idle(),time,{face:{mood:{mix:line?[[expressionOf(line)??'warm',.7]]:[['focus',.35*(1-look)],['warm',.25+.4*look]],raise:.35*pass+(line?.12:0),shut:.16*(1-look)*(1-pass)},speech:speechOf(line),spokenAt}});
       for(const row of rest){row.bone.position.copy(row.position);row.bone.quaternion.copy(row.quaternion);}
       root.getWorldQuaternion(home);root.updateWorldMatrix(true,true);
 

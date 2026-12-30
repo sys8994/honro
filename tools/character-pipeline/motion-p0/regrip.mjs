@@ -174,7 +174,7 @@ export function stringHand(rig,clips){
   for(const clip of clips.values())if(clip.tracks.length)setTrack(clip,contact.name,'position',[0],contact.position.toArray());
   // How far the hand has hold of the string, by clip phase.
   const on={Draw:t=>THREE.MathUtils.smoothstep(t,.30,.52),Hold:()=>1,Cancel:t=>1-THREE.MathUtils.smoothstep(t,.52,.62),Release:t=>1-THREE.MathUtils.smoothstep(t,.2,.6)};
-  return {hooked,place(clip,times,frames){
+  return {hooked,on:(name,t)=>on[name]?.(t)??0,place(clip,times,frames){
     const weight=on[clip.name];
     if(weight)frames.forEach((f,i)=>f.end.add(shift.clone().multiplyScalar(scale*weight(times[i]/clip.duration)).applyQuaternion(f.endRot)));
   }};
@@ -184,6 +184,20 @@ export function stringHand(rig,clips){
 // The retarget first rolled the wrist away from the target, then caught
 // up by spinning through it. Keep the original reach and the actual
 // nocked frames; use the same palm-relative hold throughout the turn.
+//
+// Carried, the source had the wrist rolled a quarter turn in: the bow lay
+// across her, through the skirt and the near thigh, in every clip but the
+// shot. A rod in the fist of a hanging arm lies fore and aft. The carried bow
+// does too, outside the leg, its upper limb leading and a little raised.
+const carriedClips=/^(Idle|Walk|Run|Start|(?:Run)?Stop\d*|Turn\w*|JumpStart|AirLoop|Fall|LandSoft|LandHard|Brace|Stagger|Hurt)$/;
+const ease=THREE.MathUtils.smoothstep;
+// How far the bow is in that hold, by clip phase.
+export function carriesBow(name,t){
+  if(carriedClips.test(name))return 1;
+  if(name==='Recover')return ease(t,.2,.85);
+  if(name==='Death')return 1-ease(t,.05,.35);
+  return 0;
+}
 export function bowReference(rig,clips){
   const bow=rig.getObjectByName('Bow'),hand=rig.getObjectByName('hand_l');
   const contact=rig.getObjectByName('SeoloGripContact'),nock=rig.getObjectByName('Nock');
@@ -193,15 +207,25 @@ export function bowReference(rig,clips){
   held.done();
   const cancel=clips.get('Cancel'),lowered=poser(rig,cancel);
   lowered.at(cancel.duration);
-  const rest=hand.getWorldQuaternion(Q()),low=rest.clone().invert().multiply(bow.getWorldQuaternion(Q()));
+  const low=hand.getWorldQuaternion(Q()).invert().multiply(bow.getWorldQuaternion(Q()));
   lowered.done();
+  const slackAt=poser(rig,clips.get('Recover'));
+  slackAt.at(clips.get('Recover').duration);
+  const slack=bow.worldToLocal(nock.getWorldPosition(new THREE.Vector3()));
+  slackAt.done();
+  const limb=new THREE.Vector3(.05,.24,.97).normalize(),shot=new THREE.Vector3(.06,-1,.1).addScaledVector(limb,.147).normalize();
+  shot.addScaledVector(limb,-shot.dot(limb)).normalize();
+  const rest=Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(limb,shot),limb,shot)).multiply(low.clone().invert());
   const shaft=arrowReference(rig),string=stringHand(rig,clips);
   const target=(name,t)=>name==='Draw'?THREE.MathUtils.smoothstep(t,.04,.68):1-THREE.MathUtils.smoothstep(t,.25,.83);
   return {
     hooked:string.hooked,
     draw:string.place,
     guide(clip,times,frames){
-      if(clip.name!=='Draw'&&clip.name!=='Cancel')return;
+      if(clip.name!=='Draw'&&clip.name!=='Cancel'){
+        frames.forEach((f,i)=>f.endRot.slerp(rest,carriesBow(clip.name,times[i]/clip.duration)));
+        return;
+      }
       frames.forEach((f,i)=>{
         const u=target(clip.name,times[i]/clip.duration);
         f.endRot.copy(rest).slerp(aim,u);
@@ -209,13 +233,16 @@ export function bowReference(rig,clips){
     },
     attach(clip){
       const sweep=clip.name==='Cancel'||clip.name==='Draw';
-      if(!sweep&&!['JumpStart','AirLoop','Fall','LandHard','LandSoft'].includes(clip.name))return;
+      if(!sweep&&!carriesBow(clip.name,.5)&&clip.name!=='Death')return;
       const times=sampleTimes(clip,1/60),pose=poser(rig,clip),positions=[],rotations=[],strings=[];
       for(const time of times){
         pose.at(time);
-        const at=contact.getWorldPosition(new THREE.Vector3());
-        const slot=bow.worldToLocal(nock.getWorldPosition(new THREE.Vector3()));
-        const q=sweep?hand.getWorldQuaternion(Q()).multiply(low.clone().slerp(grip,target(clip.name,time/clip.duration))):bow.getWorldQuaternion(Q());
+        const t=time/clip.duration,carry=carriesBow(clip.name,t),drawn=sweep?string.on(clip.name,t):1-carry;
+        const at=bow.getWorldPosition(new THREE.Vector3()).lerp(contact.getWorldPosition(new THREE.Vector3()),sweep?1:carry);
+        // Let go, the string runs straight between the tips.
+        const slot=bow.worldToLocal(nock.getWorldPosition(new THREE.Vector3())).lerp(slack,1-drawn);
+        const q=sweep?hand.getWorldQuaternion(Q()).multiply(low.clone().slerp(grip,target(clip.name,t))):
+          bow.getWorldQuaternion(Q()).slerp(hand.getWorldQuaternion(Q()).multiply(low),carry);
         strings.push(...nock.parent.worldToLocal(slot.applyQuaternion(q).add(at)).toArray());
         positions.push(...bow.parent.worldToLocal(at).toArray());
         rotations.push(...bow.parent.getWorldQuaternion(Q()).invert().multiply(q).toArray());

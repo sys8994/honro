@@ -55,7 +55,9 @@ const eye={
     #else
       hmX=normalMatrix*vec3(1.,0.,0.);hmY=normalMatrix*vec3(0.,1.,0.);hmZ=normalMatrix*vec3(0.,0.,1.);
     #endif
-    hmAt=vec3((uv.x-.5)*34.,-(uv.y-.5)*34.,(position.z-.0805)*1000.);`,
+    // The ball sits a little high in its socket: at rest the pupil stands in the
+    // middle of the opening, not behind the upper lid.
+    hmAt=vec3((uv.x-.5)*34.,-(uv.y-.5)*34.+1.75,(position.z-.0805)*1000.);`,
   lights:direct('RE_Direct_Human_Eye',`
   vec3 L=directLight.direction;
   float lit=mix(saturate((dot(geometryNormal,L)+.25)/1.25),saturate(dot(hmIris,L)*.85+.15),hmClear);
@@ -75,7 +77,7 @@ const eye={
     vec2 iuv=vec2(.5)+q/13.;
     float rim=length(q);
     // Dark brown, darker toward the rim and under the lid.
-    vec3 iris=texture2D(map,iuv).rgb*vec3(.175,.121,.088)*(1.-.82*smoothstep(4.3,5.7,rim));
+    vec3 iris=texture2D(map,iuv).rgb*vec3(.150,.094,.062)*(1.-.88*smoothstep(3.9,5.5,rim))*smoothstep(1.75,2.25,rim);
     // Ball of the eye: warm white that turns to flesh in the corners, a few vessels.
     float side=smoothstep(6.,13.,abs(hmAt.x)),veins=pow(saturate(1.-abs(sin(hmAt.y*1.9+sin(hmAt.x*.9)*1.6+sin(hmAt.x*2.3)*.5))),14.)*smoothstep(6.5,12.,r);
     vec3 ball=mix(vec3(.39,.36,.33),vec3(.30,.15,.125),side*side*.75);ball=mix(ball,vec3(.34,.14,.12),veins*.30*(.3+side));
@@ -84,9 +86,9 @@ const eye={
   }`,
   after:`{
     // Lid and lashes shade the upper third of the ball.
-    float lid=mix(1.,.24,smoothstep(.75,4.25,hmAt.y+hmLid))*mix(1.,.62,smoothstep(7.,13.,abs(hmAt.x)))*mix(.75,1.,smoothstep(-6.,-3.2,hmAt.y));
+    float lid=mix(1.,.24,smoothstep(2.3,5.6,hmAt.y+hmLid))*mix(1.,.62,smoothstep(7.,13.,abs(hmAt.x)))*mix(.75,1.,smoothstep(-6.,-3.2,hmAt.y));
     reflectedLight.directDiffuse*=lid;reflectedLight.indirectDiffuse*=lid*.92;
-    reflectedLight.indirectSpecular*=lid*lid*.75;
+    reflectedLight.indirectSpecular*=lid*lid*mix(.75,.3,hmClear);
     // The open sky over the viewer's shoulder, mirrored by the wet cornea.
     vec3 sky=normalize(geometryViewDir+vec3(-.27,.05,0.));
     float spot=smoothstep(.972,.985,dot(reflect(-geometryViewDir,geometryNormal),sky))*hmClear;
@@ -159,6 +161,7 @@ function wear(material,key,parts,uniforms={}){
       .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\n${parts.after??''}`);
     // The frame's own ambient shade works from flat facets of the depth image.
     // Close up those show; the shade baked with rays takes over (alpha is its share).
+    if(parts.inside)f=f.replace('#include <opaque_fragment>',`${parts.inside}\n#include <opaque_fragment>`);
     if(parts.shaded!==undefined)f=f.replace('#include <opaque_fragment>',`#include <opaque_fragment>
       gl_FragColor.a=mix(${parts.shaded.toFixed(2)},.75,smoothstep(.8,4.5,length(vViewPosition)));`);
     shader.fragmentShader=f;
@@ -169,12 +172,13 @@ function wear(material,key,parts,uniforms={}){
 
 const dress={
   HM_skin(material){
-    material.metalness=0;material.normalScale.setScalar(1);
-    return wear(material,'skin',skin);
+    // Past parted lips one sees the inside of the cheeks, not through the head.
+    Object.assign(material,{metalness:0,side:THREE.DoubleSide,forceSinglePass:true,shadowSide:THREE.BackSide});material.normalScale.setScalar(1);
+    return wear(material,'skin',{...skin,inside:'if(!gl_FrontFacing){if(abs(dot(normalize(vNormal),normalize(vViewPosition)))<.35)discard;outgoingLight=vec3(.010,.0028,.0024);}'});
   },
   HM_moist(material){
     material.metalness=0;material.roughness=.2;material.envMapIntensity=.55;
-    return wear(material,'moist',{pigment:true,after:'{float open=smoothstep(.02,.34,max(diffuseColor.r,diffuseColor.g));reflectedLight.indirectSpecular*=open*.7;reflectedLight.directSpecular*=open;reflectedLight.indirectDiffuse*=.55;}'});
+    return wear(material,'moist',{pigment:true,after:'{float open=smoothstep(.02,.34,max(diffuseColor.r,diffuseColor.g));reflectedLight.indirectSpecular*=open*.7;reflectedLight.directSpecular*=open;/* behind the lips it is dim */reflectedLight.directDiffuse*=.42;reflectedLight.indirectDiffuse*=.30;}'});
   },
   HM_strand(material){
     Object.assign(material,{transparent:true,depthWrite:false,forceSinglePass:true,alphaTest:.02,envMapIntensity:.15,roughness:.62});
@@ -182,7 +186,7 @@ const dress={
     return wear(material,'strand',{map:'{diffuseColor.rgb=diffuse*vec3(.0165,.0125,.0105);diffuseColor.a=opacity*saturate(texture2D(map,vMapUv).a*.98);}',after:'reflectedLight.indirectSpecular*=.12;reflectedLight.directSpecular*=.35;'});
   },
   HM_eye(material,shared){
-    material.roughness=.075;material.metalness=0;material.envMapIntensity=.8;
+    material.roughness=.075;material.metalness=0;material.envMapIntensity=.28;
     return wear(material,'eye',eye,{hmLid:shared.lid});
   },
   HM_hair(material){

@@ -25,6 +25,25 @@ const roll={
   ]}
 };
 
+// The vertices that hang free of the limb they are bound to, in the bind pose.
+function hems(mesh){
+  const {position,skinIndex,skinWeight}=mesh.geometry.attributes,{bones,boneInverses}=mesh.skeleton;
+  const at=bones.map((_,i)=>new THREE.Vector3().setFromMatrixPosition(boneInverses[i].clone().invert()));
+  const next=bones.map(bone=>bones.findIndex(child=>child.parent===bone&&/^(calf|foot)_/.test(child.name)));
+  const free=new Uint8Array(position.count),p=new THREE.Vector3(),q=new THREE.Vector3(),line=new THREE.Line3();
+  for(let i=0;i<position.count;i++){
+    let bone=0,most=-1;
+    for(let k=0;k<4;k++)if(skinWeight.getComponent(i,k)>most){most=skinWeight.getComponent(i,k);bone=skinIndex.getComponent(i,k);}
+    const name=bones[bone].name;
+    if(!/^(pelvis|thigh_|calf_)/.test(name))continue;
+    p.fromBufferAttribute(position,i).applyMatrix4(mesh.bindMatrix);
+    if(name==='pelvis'){free[i]=at[bone].distanceTo(p)>.24?1:0;continue;}
+    line.set(at[bone],at[next[bone]]).closestPointToPoint(p,true,q);
+    free[i]=q.distanceTo(p)>(name.startsWith('thigh')?.115:.085)?1:0;
+  }
+  return free;
+}
+
 function fitSupport(kind,rig,clip){
   const death=clip.name==='Death';
   if(!death&&!(kind==='hwigyeom'&&turns.has(clip.name)))return;
@@ -45,6 +64,9 @@ function fitSupport(kind,rig,clip){
   const actor={partyKind:kind},v=new THREE.Vector3();
   rig.traverse(node=>{if(node.isMesh)meshes.push(node);});
   const staff=death&&kind==='damheo'&&rig.getObjectByName('Held');
+  // He falls on his body. A coat's hem hangs below the folded legs, and
+  // resting the fall on it carried him a hand's breadth over the ground.
+  const cloth=new Map(meshes.map(mesh=>[mesh,death&&mesh.isSkinnedMesh?hems(mesh):null]));
   const times=[],positions=[],staffAt=[],correction=[],count=Math.ceil(clip.duration*60);
   for(let k=0;k<=count;k++){
     const phase=k/count,t=phase*clip.duration;
@@ -53,6 +75,7 @@ function fitSupport(kind,rig,clip){
     for(const mesh of meshes){
       const detached=staff&&mesh.name.startsWith('Staff_');
       for(let i=0;i<mesh.geometry.attributes.position.count;i++){
+        if(cloth.get(mesh)?.[i])continue;
         mesh.getVertexPosition(i,v).applyMatrix4(mesh.matrixWorld);
         if(detached)staffLow=Math.min(staffLow,v.y);
         else low=Math.min(low,v.y);

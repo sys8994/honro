@@ -177,8 +177,8 @@
     "asset": "../assets/characters3d/hwigyeom.glb",
     "source": "topview/assets/characters3d/hwigyeom.glb",
     "sourceKind": "glb",
-    "glbSha256": "173881b9173df6ea0c42a00243054de2715146f6055a50378e77719383397676",
-    "sourceSha256": "173881b9173df6ea0c42a00243054de2715146f6055a50378e77719383397676",
+    "glbSha256": "a31576326b405c00f44d0f0d276108410aa75e4f38ace560d477122f4cac4f0d",
+    "sourceSha256": "a31576326b405c00f44d0f0d276108410aa75e4f38ace560d477122f4cac4f0d",
     "clips": {
       "Slash": 0.5833333134651184,
       "BackSlash": 0.5,
@@ -367,8 +367,8 @@
     "asset": "../assets/characters3d/damheo.glb",
     "source": "topview/assets/characters3d/damheo.glb",
     "sourceKind": "glb",
-    "glbSha256": "18c6c0257d1f9735560c8e993427d78be3870abdeb8178b438dbc6d90baaa3b6",
-    "sourceSha256": "18c6c0257d1f9735560c8e993427d78be3870abdeb8178b438dbc6d90baaa3b6",
+    "glbSha256": "6d76893ed4affd903a81b6792e0c9a3ddfc1ae35d1cc8e05566ffde93cdb3343",
+    "sourceSha256": "6d76893ed4affd903a81b6792e0c9a3ddfc1ae35d1cc8e05566ffde93cdb3343",
     "clips": {
       "Cast": 1,
       "WaveCast": 1.1666666269302368,
@@ -735,8 +735,8 @@
     "derivedSha256": "81ac9c5aa146b8c703e145dcc6b888c09e1c8d32f077fc881f876e6cc18d2ab6",
     "softToneSha256": "2ed729223514a6b33db31023d0a86aad9ad361f98efbffb0d08d188594f609f0",
     "finishAsset": "../assets/characters3d/sodan.glb",
-    "finishSha256": "c8ad9773f30858153da6b7e59aff7b9c0e8d5f3f51172b86a3d69094088b2f31",
+    "finishSha256": "de11a3f1b0c854b03584ad43c8d0ba44782eb3ee4f45cb38764b23a48dcfe3d9",
     "embeddedNeutral": true,
-    "neutralSha256": "8e32427ed46e2827c5e90cd783e9ddbfc996cc79f24db14800d7beeac9c140fc"
+    "neutralSha256": "cf82b1bb989559c07d7e1ef7a826179836a308c7dc34b951ee1cf7a842f4cc9d"
   }
 }

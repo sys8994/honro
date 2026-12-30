@@ -23,6 +23,7 @@ import {bindHoldAction} from './hold-action.mjs';
 import {createSeoloRestBow} from './seolo-rest-bow.mjs';
 import {addTavernMeal} from './tavern-meal.mjs';
 import {restFace,speechOf} from './human-face.mjs';
+import {restMood,walkMood,expressionOf} from './expressions.mjs';
 import {captureRestProfile} from './rest-view-owner.mjs';
 import {restBodyWidth,restLabels,restPropTarget,restPersonTarget} from './rest-targets.mjs';
 import {blendFieldViewport,clearFieldViewport,expandDepartureProjection,measureFieldViewport} from './field-viewport.mjs';
@@ -781,7 +782,9 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
         gesture.name='resolve';gesture.weight=THREE.MathUtils.lerp(gesture.weight,guestGesture*.78,guestAttention);
         actor.lastGesture=gesture;
       }
-      if(entry.humanFace!==null)layers.face=restFace(actor.expression??={mood:{}},attention,guestAttention,speaking===entry?line[1]:null,spokenAt+time-t,!listen);
+      if(entry.humanFace!==null)layers.face=restFace(actor.expression??={mood:{}},attention,guestAttention,
+        {line:speaking===entry?line:null,heard:speaking!==entry&&participants.includes(entry)?line:null,spokenAt:spokenAt+time-t,
+          idle:restMood(idleScene.actor===actor||idleScene.partner===actor?idleScene.action:null,idleScene.mood)});
       const strike=actors.setPose(entry,subject,time,layers);
       if((idleScene.actor===actor||turned!==null)&&!silent&&!dialogue&&!quiet){
         if(subject.blend?.name==='Walk')footContact(app,entry.kind,strike,0,.38,undefined,entry.kind);
@@ -883,7 +886,8 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
       const line=walkLine(walk,departure.elapsed,found.now.time);
       const said=line?.who==='설오'?line:null;
       const age=said&&(said.cue==='start'?departure.elapsed:said.cue==='sight'?found.now.time:walk.age(said.cue));
-      layers.face={mood:{soft:.2*farewell,focus:.35*(1-farewell)*Number(walk.going)},target:farewell>.3&&host?heads.get(host)?.getWorldPosition(farewellAt):null,
+      layers.face={mood:{mix:said?[[said.id==='leaving'?'warm':said.id==='calling'?'shout':expressionOf(said.text)??'doubt',said.id==='calling'?.45:.8]]:walk.done?[['focus',.8]]:walkMood(walk.scene),
+          focus:.35*(1-farewell)*Number(walk.going)},target:farewell>.3&&host?heads.get(host)?.getWorldPosition(farewellAt):null,
         speech:speechOf(said?.text),spokenAt:said?time-(age-said.from):0};
       const strike=actors.setPose(entry,subject,time,layers);
       if(isGaitClip(subject.clip)||subject.clip==='Start'||Number.isInteger(strike)&&walk.still<.5)

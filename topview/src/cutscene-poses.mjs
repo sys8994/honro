@@ -421,10 +421,10 @@ export function poseSeoloLowReady(entry,weight=1){
   const nockInBow=oldBow.clone().invert().multiply(nock.matrixWorld);
   const facing=rotation(entry.root);
   const axis=point(tip).sub(oldGrip).normalize();
-  const diagonal=new THREE.Vector3(.75,.34,.18).normalize().applyQuaternion(facing);
+  const diagonal=new THREE.Vector3(.12,.40,.91).normalize().applyQuaternion(facing);
   const turn=new THREE.Quaternion().setFromUnitVectors(axis,diagonal);
   turn.slerp(new THREE.Quaternion(),1-weight);
-  const move=new THREE.Vector3(-.035,.035,.22).applyQuaternion(facing).multiplyScalar(weight);
+  const move=new THREE.Vector3(.02,.05,.15).applyQuaternion(facing).multiplyScalar(weight);
   const carry=new THREE.Matrix4().makeRotationFromQuaternion(turn);
   carry.setPosition(oldGrip.clone().add(move).sub(oldGrip.clone().applyQuaternion(turn)));
   carry.multiply(oldBow);

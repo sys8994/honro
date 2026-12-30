@@ -1,5 +1,8 @@
 import {carryRebirth,closeBowGrip,outlineActor,rebirthModel,rebirthPeople} from './rebirth/people.mjs';
-import {HumanFace,faceMood} from './human-face.mjs';
+import {HumanFace,faceMood,speechOf} from './human-face.mjs';
+import {expressionOf,answerTo,gestureFace,fieldMood} from './expressions.mjs';
+import {dressFace,dressHead,faceSheet,shapeFace} from './face-rig.mjs';
+import {fetchHead,setHead} from './npc-heads.mjs';
 import {BeastBreath,BeastPresence,dressBeast} from './rebirth/m1/beasts.mjs';
 import {beastFiles,beastManifest,beastModel,beastSpecies} from './rebirth/m1/bestiary.mjs';
 import {Regard} from './rebirth/act1/regard.mjs';
@@ -188,9 +191,9 @@ async function readLibrary(base,art,cast){
     stats.misses++;
     if(folk[kind]){
       // Dressed from the bodies that are there already.
-      const {from,walk=from,head}=folk[kind];
-      const task=Promise.all([load(from),load(walk),head&&load(head)]).then(([body,gait,face])=>{
-        const model=dressFolk({scene:cloneSkeleton(body.scene),animations:[...body.animations]},kind,gait,face);
+      const {from,walk=from}=folk[kind];
+      const task=Promise.all([load(from),load(walk),fetchHead(kind)]).then(([body,gait,head])=>{
+        const model=dressFolk({scene:cloneSkeleton(body.scene),animations:[...body.animations]},kind,gait,head);
         model.clips=new Map(model.animations.map(clip=>[clip.name,clip]));
         models.set(kind,model);return model;
       }).catch(error=>{pending.delete(kind);throw error;});
@@ -215,11 +218,12 @@ async function readLibrary(base,art,cast){
       console.warn('REBIRTH model unavailable',kind,error);reborn=false;
       return loader.loadAsync(resource.href);
     }):loader.loadAsync(resource.href);
-    const task=Promise.all([source,pack]).then(([model,pack])=>{
+    const task=Promise.all([source,pack,reborn?null:faceSheet(kind),reborn?null:fetchHead(kind)]).then(([model,pack,sheet,head])=>{
       actorTextures(model.scene);
       if(reborn&&beastFiles[kind])dressBeast(model.scene,kind);
-      else if(reborn)rebirthPeople(model.scene);
+      else if(reborn){rebirthPeople(model.scene);shapeFace(model.scene);}
       else if(art?.finish)actorFinish(model.scene,beastSpecies(kind));
+      if(!reborn){dressFace(model.scene,kind,sheet);if(head)dressHead(model.scene,setHead(model.scene,kind,head).mesh,head.face);}
       if(cast)outlineActor(model.scene);
       if(manifest[kind]?.sword)shapeHwigyeomBlade(model.scene);
       if(kind==='damheo')dressDamheoStaff(model.scene);
@@ -572,6 +576,27 @@ class WorldActors extends ActorMotion {
     return signals;
   }
 
+  // Who matters to this one now: the nearest wakeful enemy, or whoever is close by.
+  // Kept for a third of a second at a time, as attention is.
+  regard(b,entry,u,now){
+    const kept=entry.regard;
+    if(kept&&now>=kept.at&&now-kept.at<.33)return kept;
+    let foe=null,threat=Infinity,friend=null,close=450;
+    for(const other of b.units)if(other!==u&&!other.dead){
+      const d=Math.hypot(other.x-u.x,other.y-u.y);
+      if(other.side!==u.side&&(other.side!==1||other.awake)){if(d<threat){threat=d;foe=other;}}
+      else if(d<close){close=d;friend=other;}
+    }
+    return entry.regard={at:now,threat,who:(threat<1600?foe:friend)?.id??null};
+  }
+  // A point between the eyes of another, or null.
+  eyesOf(entry,id){
+    const other=id==null?null:this.entries.get(id),head=other?.humanFace?.head??null;
+    if(!other)return null;
+    const at=entry.regarded??=new THREE.Vector3();
+    return head?at.setFromMatrixPosition(head.matrixWorld).setY(at.y+.07):at.copy(other.root.position).setY(at.y+.9);
+  }
+
   // Whom a beast that has found the party keeps its eyes on: the nearest, at the face.
   quarry(b,beast){
     let near=null,best=Infinity;
@@ -678,9 +703,29 @@ class WorldActors extends ActorMotion {
     return strike;
   }
 
+  // A told scene: the speaker means the words, the others answer them, and a
+  // staged gesture has the last say.
+  sceneFace(b,entry,u,cutscene,acting,seconds){
+    const row=cutscene.dialogue?.lines?.[cutscene.dialogue.index],speaking=cutscene.speakerId===u.id;
+    if(this.spokenRow!==row){
+      if(this.speakerNow!==cutscene.speakerId){this.spokeBefore=this.speakerNow;this.speakerNow=cutscene.speakerId;}
+      this.spokenRow=row;this.spokenAt=seconds;
+    }
+    const told=row&&row[0]!=='서술'?expressionOf(row[1],row[2]?.portraitExpression):null,staged=acting.weight>.05?gestureFace(acting.pose):null;
+    const mix=[];
+    if(staged)mix.push([staged,.8*acting.weight]);
+    const left=1-(staged?.8*acting.weight:0);
+    if(speaking&&told)mix.push([told,.9*left]);
+    else if(told)mix.push([answerTo(told),.55*left]);
+    else if(entry.feeling)for(const [name,weight] of entry.feeling.mix)mix.push([name,weight*.6*left]);
+    const partner=speaking?this.spokeBefore??this.regard(b,entry,u,seconds).who:cutscene.speakerId;
+    return {mood:{mix,focus:speaking?.2:.1},speech:speaking&&row?speechOf(row[1]):null,spokenAt:this.spokenAt,hears:!speaking&&!!row,
+      target:partner===u.id?null:this.eyesOf(entry,partner)};
+  }
+
   // Blink, gaze and lips go over the finished body pose.
   poseFace(entry,subject,seconds,{aim,face}={}){
-    HumanFace.of(entry)?.update(seconds,{...faceMood(subject,aim),...face});
+    HumanFace.of(entry)?.update(seconds,{...faceMood(subject,aim,entry.feeling),...face});
   }
 
   returnDraw(entry,dt){
@@ -1310,6 +1355,9 @@ class WorldActors extends ActorMotion {
           layers.aim=aim;
           if(lowReady)layers.lowReady=1;
         }
+        entry.feeling=entry.humanFace===null?null:fieldMood(u,{threat:this.regard(b,entry,u,now).threat,folk:!!this.manifest[kind].npc&&!player,turn:u===e.active});
+        if(acting&&entry.humanFace!==null&&!u.dead)layers.face=this.sceneFace(b,entry,u,scene.cutscene,acting,now);
+        else if(entry.humanFace&&!u.dead&&!aim)layers.face={target:this.eyesOf(entry,entry.regard.who)};
         strike=this.setPose(entry,subject,now,layers);
         this.rollWheels(entry,kind);
         // Until something wakes it, a thing that is held looks at what holds it.
@@ -1364,7 +1412,7 @@ class WorldActors extends ActorMotion {
           cached.position.copy(at);cached.rotation.copy(entry.root.quaternion);
           cached.surface=surface;cached.scale=scale;
         }else if(idle)idle.surface=null;
-      }else if(reuseIdle&&inView)this.poseFace(entry,subject,now);
+      }else if(reuseIdle&&inView)this.poseFace(entry,subject,now,{face:{target:entry.humanFace&&entry.regard?this.eyesOf(entry,entry.regard.who):null}});
       if(camera&&entry.humanFace&&entry.root.visible)entry.humanFace.detail(camera,scene.canvas?.height??innerHeight);
       if(kind==='damheo'&&player){
         // The held tool's own charge motion, apart from the power sigil.

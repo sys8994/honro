@@ -1,6 +1,8 @@
 // Neighbours on the road. The villagers of the older chapters lend their bodies;
 // clothes, what they could carry, and how they walk, crouch and sit down are here.
 import {THREE} from '../../../characters/world-api.mjs';
+import {dressHead} from '../../face-rig.mjs';
+import {setHead} from '../../npc-heads.mjs';
 
 const undyed=[.60,.54,.43],hemp=[.40,.325,.215],indigo=[.075,.115,.185],ash=[.215,.21,.20],moss=[.135,.145,.09],plum=[.185,.085,.105],clay=[.29,.15,.08],ochre=[.40,.265,.10],
   leather=[.075,.045,.025],white=[.70,.66,.57],skin=[.62,.38,.24],soot=[.02,.018,.016],wood=[.20,.12,.06];
@@ -9,19 +11,19 @@ const undyed=[.60,.54,.43],hemp=[.40,.325,.215],indigo=[.075,.115,.185],ash=[.21
 export const folk={
   'folk-mother':{from:'village_woman',walk:'village_healer',coat:undyed,hem:indigo,load:'baby',lean:.10},
   'folk-child':{from:'village_woman',walk:'village_healer',coat:ochre,hem:hemp,load:'hug',big:1.2},
-  'folk-grandmother':{from:'village_healer',coat:hemp,hem:ash,hair:[.44,.43,.41],load:'stick',lean:.34},
+  'folk-grandmother':{from:'village_healer',coat:hemp,hem:ash,load:'stick',lean:.34},
   'folk-daughter':{from:'village_woman',walk:'village_healer',coat:plum,hem:undyed,load:'head'},
   'folk-father':{from:'deoksu',walk:'woodcutter',coat:undyed,hem:hemp,load:'frame',lean:.16},
   'folk-grandfather':{from:'chilbok',walk:'woodcutter',coat:undyed,hem:ash,load:'stick',lean:.24},
-  'folk-hurt':{from:'bokman',walk:'woodcutter',coat:moss,hem:hemp,back:hemp,hair:[.42,.41,.39],load:'sling',lean:.12},
+  'folk-hurt':{from:'bokman',walk:'woodcutter',coat:moss,hem:hemp,back:hemp,load:'sling',lean:.12},
   'folk-carried':{from:'bokman',walk:'woodcutter',coat:hemp,hem:ash,load:'none'},
-  'folk-aunt':{from:'village_healer',coat:indigo,hem:undyed,hair:[.03,.025,.02],load:'hug'},
+  'folk-aunt':{from:'village_healer',coat:indigo,hem:undyed,load:'hug'},
   // 돌당골: the three who had themselves tied, and two of those who waited behind a door.
   'folk-deoksu':{from:'deoksu',walk:'woodcutter',load:'none'},
   'folk-woli':{from:'village_woman',walk:'village_healer',load:'none'},
   'folk-chilbok':{from:'chilbok',walk:'woodcutter',load:'none',lean:.10},
-  'folk-wife':{from:'village_healer',coat:undyed,hem:plum,hair:[.035,.03,.026],load:'none'},
-  'folk-boy':{from:'bokman',walk:'woodcutter',head:'village_woman',coat:hemp,hem:undyed,plain:true,load:'none',big:1.24},
+  'folk-wife':{from:'village_healer',coat:undyed,hem:plum,load:'none'},
+  'folk-boy':{from:'bokman',walk:'woodcutter',coat:hemp,hem:undyed,plain:true,load:'none',big:1.24},
 };
 export const folkSource=kind=>folk[kind]?.from;
 export function folkManifest(manifest){
@@ -35,22 +37,21 @@ const clamp=THREE.MathUtils.clamp,smooth=THREE.MathUtils.smoothstep;
 const light=(r,g,b)=>.2126*r+.7152*g+.0722*b;
 
 // Which cloth a vertex belongs to follows from the limb it moves with and how light it was.
-function dye(mesh,{coat,hem,hair,back,plain}){
+function dye(mesh,{coat,hem,back,plain}){
   const source=mesh.geometry,g=mesh.geometry=new THREE.BufferGeometry(),color=source.getAttribute('color').clone();
   for(const [name,row] of Object.entries(source.attributes))g.setAttribute(name,name==='color'?color:row);
   g.setIndex(source.index);g.boundingBox=source.boundingBox;g.boundingSphere=source.boundingSphere;
   const place=g.getAttribute('position'),joint=g.getAttribute('skinIndex'),weight=g.getAttribute('skinWeight');
-  const bones=mesh.skeleton.bones.map(b=>b.name.replace(/[LR]$/,'')),part=new Uint8Array(color.count),sum=Array(7).fill(0),n=Array(7).fill(0);
+  const bones=mesh.skeleton.bones.map(b=>b.name.replace(/[LR]$/,'')),part=new Uint8Array(color.count),sum=Array(6).fill(0),n=Array(6).fill(0);
   for(let i=0;i<color.count;i++){
     let best=0;for(let k=1;k<4;k++)if(weight.getComponent(i,k)>weight.getComponent(i,best))best=k;
     const on=bones[joint.getComponent(i,best)],[r,v,b]=[color.getX(i),color.getY(i),color.getZ(i)],l=light(r,v,b);
     let p=0;
-    if(on==='head')p=hair&&l<.13?4:0;
-    else if(on==='core'||on==='arm'||on==='fore')p=back&&on==='core'&&place.getZ(i)<-.15?6:l>.36?3:on==='core'&&l<.022?5:1;
+    if(on==='core'||on==='arm'||on==='fore')p=back&&on==='core'&&place.getZ(i)<-.15?5:l>.36?3:on==='core'&&l<.022?4:1;
     else if(on==='hips'||on==='thigh'||on==='shin')p=l>.36?3:2;
     part[i]=p;sum[p]+=l;n[p]++;
   }
-  const cloth=[null,coat,hem,white,hair,plain?coat:leather,back];
+  const cloth=[null,coat,hem,white,plain?coat:leather,back];
   for(let i=0;i<color.count;i++){
     const p=part[i];if(!p)continue;
     const mean=Math.max(.004,sum[p]/n[p]),k=clamp(light(color.getX(i),color.getY(i),color.getZ(i))/mean,.62,1.34);
@@ -112,35 +113,16 @@ const loads={
   sling:()=>({core:pack({g:new THREE.TorusGeometry(.17,.013,6,28),at:[.045,.36,.075],turn:[.55,.35,-.40],size:[.80,1.12,2.1],of:white})}),
 };
 
-// The triangles that move with the head, or all the others.
-function parted(mesh,head){
-  const source=mesh.geometry,g=new THREE.BufferGeometry(),joint=source.getAttribute('skinIndex'),weight=source.getAttribute('skinWeight'),at=mesh.skeleton.bones.findIndex(b=>b.name==='head'),index=[];
-  const on=i=>{let w=0;for(let k=0;k<4;k++)if(joint.getComponent(i,k)===at)w+=weight.getComponent(i,k);return w>.5;};
-  for(const [name,row] of Object.entries(source.attributes))g.setAttribute(name,row);
-  for(let i=0;i<source.index.count;i+=3){const t=[0,1,2].map(k=>source.index.getX(i+k));if((t.filter(on).length>1)===head)index.push(...t);}
-  g.setIndex(index);g.boundingBox=source.boundingBox;g.boundingSphere=source.boundingSphere;
-  return g;
-}
-// One neighbour's body under another's face: the same skeleton carries both.
-function lendHead(body,other){
-  const mine=new Map(body.skeleton.bones.map(b=>[b.name,b]));
-  body.geometry=parted(body,false);
-  const head=new THREE.SkinnedMesh(parted(other,true),other.material);
-  head.name='FolkHead';head.castShadow=body.castShadow;head.receiveShadow=body.receiveShadow;
-  body.parent.add(head);head.position.copy(body.position);head.quaternion.copy(body.quaternion);head.scale.copy(body.scale);
-  head.bind(new THREE.Skeleton(other.skeleton.bones.map(b=>mine.get(b.name)),other.skeleton.boneInverses.map(m=>m.clone())),other.bindMatrix);
-}
-
-/** `model` is fresh from the loader; `gait` lends its Walk, `face` its head. */
-export function dressFolk(model,kind,gait,face){
+/** `model` is fresh from the loader; `gait` lends its Walk, `head` is a face of their own. */
+export function dressFolk(model,kind,gait,head){
   const look=folk[kind];
   if(gait&&!model.animations.some(clip=>clip.name==='Walk')){
     const walk=gait.animations.find(clip=>clip.name==='Walk');
     if(walk)model.animations.push(walk);
   }
   let body;model.scene.traverse(part=>{if(part.isSkinnedMesh)body??=part;});
+  if(head)dressHead(model.scene,setHead(model.scene,kind,head).mesh,head.face);
   if(look.coat)dye(body,look);
-  if(face){let other;face.scene.traverse(part=>{if(part.isSkinnedMesh)other??=part;});lendHead(body,other);}
   if(look.big)model.scene.getObjectByName('head').scale.setScalar(look.big);
   for(const [bone,geometry] of Object.entries(loads[look.load]())){
     const piece=new THREE.Mesh(geometry,body.material);piece.name='FolkLoad-'+bone;piece.castShadow=true;

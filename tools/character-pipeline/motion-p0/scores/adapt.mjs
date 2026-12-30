@@ -5,6 +5,7 @@ import curves from './ual.json' with {type:'json'};
 import {spline} from '../compose.mjs';
 import {planted} from './common.mjs';
 import {runScore} from './run.mjs';
+import {bowHand} from './seolo.mjs';
 
 const keys=rows=>fn=>rows.map((row,i)=>[i/(rows.length-1),fn(row,i)]);
 export const stopPhase=[0,4,8,11,15,19,22,26].map(i=>i/30);
@@ -39,8 +40,15 @@ function gait(kind,name){
   };
   const arms={r:arm(false,kind==='damheo'&&!run?.69:.84)};
   // A tool quiets its arm, Sodan's bell least of all.
-  const carried={hwigyeom:.52,seolo:run?.55:.32,sodan:run?.64:.32}[kind];
+  const carried={hwigyeom:.52,sodan:run?.64:.32}[kind];
   if(carried)arms.l=arm(true,carried);
+  if(kind==='seolo'){
+    // The bow goes with the stride by a little, its line kept.
+    const mean=rows.reduce((a,r)=>a+r[9],0)/rows.length,ahead=spline(keys(rows)(r=>r[9])),much=run?.34:.42;
+    const swing=t=>(ahead((t+(run?.13:.96))%1)-mean)/560*much;
+    arms.l=stop?[[0,swing(phase)],[.32,swing(phase+.07)*.68],[.87,0],[1,0]].map(([t,z])=>[t,{...bowHand()[0][1],at:[.60,-.03+(run?.05:0),.16+z]}]):
+      Array.from({length:17},(_,i)=>[i/16,{...bowHand()[0][1],at:[.60,-.03+(run?.05:0),.16+swing(i/16)]}]);
+  }
   return {...(run&&runScore(kind,stop?phase:null)),arms};
 }
 
@@ -65,6 +73,11 @@ function recover(brace){
 }
 
 export function adaptation(kind,clip,idle){
+  const score=adapted(kind,clip,idle);
+  if(kind!=='seolo'||!/^(Idle|Start|Turn\w*|Jump\w+|AirLoop|Fall|Land\w+|Brace|Stagger|Hurt|Stop|Turn)$/.test(clip.name))return score;
+  return {...score,arms:{l:bowHand(),...score?.arms}};
+}
+function adapted(kind,clip,idle){
   const name=clip.name;
   if((kind==='sodan'||kind==='damheo')&&['Brace','Stagger'].includes(name)){
     // The old knockdown source ended supine. Start from the equipped stance.

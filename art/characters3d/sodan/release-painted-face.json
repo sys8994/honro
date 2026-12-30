@@ -1,0 +1,7 @@
+{
+  "character": "sodan",
+  "inputSha256": "c8ad9773f30858153da6b7e59aff7b9c0e8d5f3f51172b86a3d69094088b2f31",
+  "source": "tools/human/release-faces.mjs",
+  "glb": "topview/assets/characters3d/sodan.glb",
+  "sha256": "de11a3f1b0c854b03584ad43c8d0ba44782eb3ee4f45cb38764b23a48dcfe3d9"
+}
