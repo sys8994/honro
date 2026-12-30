@@ -69,6 +69,8 @@ export class WorldMarks {
       mesh.removeFromParent();mesh.geometry.dispose();mesh.material.dispose();
     }
   }
+  /** Nothing is written on the ground of a walk. */
+  hide(){for(const mesh of [this.ink,this.facing,this.turnOutline,this.turnHighlight,this.speakerHighlight])mesh.visible=false;}
   updateFacing(scene,e){
     const mark=this.facing,active=e.active;
     mark.visible=false;

@@ -5,7 +5,7 @@
 import {flowSites} from './flow-places.mjs';
 
 export const RUN=3.4;
-const STROLL=1.5,CRUMB=.5,CRUMBS=480,PLAN_MS=1,EAR=14;
+const STROLL=1.5,CRUMB=.5,CRUMBS=480,PLAN_MS=1,PLAN_STEPS=1500,EAR=14;
 const flat=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const arc=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
@@ -62,7 +62,10 @@ export class Flow{
     const e=this.engine,b=e.b,u=e.active,hs=b.honroState;
     if(b.phase!=='aim'||b.side!==0||!e.canAct()||!hero(u)||u.jumping||u.bound>0||!this.foot(u))return false;
     const depth=this.depth(u);
-    if(depth===null||depth>this.site.enter)return false;
+    // Standing in there is not enough: whoever has the turn has to go inward himself.
+    const from=this.stood?.id===u.id&&this.stood.round===b.round?Math.max(this.stood.from,depth??Infinity):depth??Infinity;
+    this.stood={id:u.id,round:b.round,from};
+    if(depth===null||depth>this.site.enter||from-depth<1.2)return false;
     if(app&&(app.dialogue||app.charging||!app.canInput()||app.scene?.priorityCamera))return false;
     return !hs?.storyQueue?.length&&!hs?.pendingFlow&&this.calm();
   }
@@ -103,14 +106,20 @@ export class Flow{
       u.moveLeft=row.left;u.acted=row.acted;delete u.tvPath;
       if(u.equipmentState){if(row.jumped===undefined)delete u.equipmentState.jumpCycle;else u.equipmentState.jumpCycle=row.jumped;}
     }
+    // Coming to a stand still belongs to the walk.
+    this.coast={left:.8,rows:Object.entries(f.units).filter(([id])=>id!==f.walker).map(([id,row])=>[e.unit(id),row.left]).filter(([u])=>u)};
     delete b.honroJourney.flow;
     // Whoever was at it when the walk began goes on; fallen meanwhile, the next who can.
     const next=[e.unit(f.active),...b.units].find(u=>u&&hero(u)&&!u.acted);
     if(next)b.active=next.id;
-    this.begun=null;this.work=null;this.speaking=null;this.talk=[];this.company.clear();
+    this.stood=null;this.begun=null;this.work=null;this.speaking=null;this.talk=[];this.company.clear();
   }
   /** Before the bodies move. Returns 'enter' or 'leave' on the tick it changes. */
   step(dt,app){
+    if(this.coast){
+      for(const [u,left] of this.coast.rows)if(!u.jumping&&(u!==this.engine.active||!this.moving))u.moveLeft=Math.max(u.moveLeft,left);
+      if((this.coast.left-=dt)<=0||this.on)this.coast=null;
+    }
     const e=this.engine;
     if(!this.on){
       if(e.counter%4||!this.mayEnter(app))return null;
@@ -136,7 +145,7 @@ export class Flow{
   }
   together(){
     const at=this.foot(this.walker);
-    return [...this.company.values()].every(g=>!alive(g.u)||flat(this.foot(g.u),at)<g.manner.lag+3);
+    return [...this.company.values()].every(g=>!alive(g.u)||flat(this.foot(g.u),at)<g.manner.lag+3&&flat(this.foot(g.u),at)>.7);
   }
 
   look(yaw,pitch){
@@ -160,7 +169,7 @@ export class Flow{
 
   // --- Company --------------------------------------------------------------
   keepCompany(dt,here,depth){
-    const outside=depth!==null&&depth<0;
+    const outside=depth!==null&&depth<0&&!this.turnsBack(dt,depth);
     if(outside){this.out??=this.time;this.away=null;}
     else{if(this.out!==null)this.away??=this.time;if(depth>3)this.out=null;}
     const near=outside?this.placeNear(here):null;
@@ -168,6 +177,7 @@ export class Flow{
     if(near)this.dwell[near]=(this.dwell[near]??0)+dt;
     if(this.drained&&!this.talk.length&&!this.speaking)this.idle=(this.idle??0)+dt;else this.idle=0;
     this.planned=false;
+    if(!outside)this.closeUp(here,depth);
     for(const g of this.company.values()){
       if(!alive(g.u)){this.company.delete(g.u);continue;}
       const at=this.foot(g.u),mine=this.depth(g.u),mineOut=mine!==null&&mine<0;
@@ -175,6 +185,33 @@ export class Flow{
       else this.onRoad(g,at,mineOut);
       this.walkGuest(g,at,here,dt,outside,mine);
       this.sit(g,dt);
+    }
+    if(!this.planned)this.prepare();
+  }
+  // Done up here and on the way to the cave: nobody has to be called twice.
+  turnsBack(dt,depth){
+    const d=-depth,to=this.near===undefined?0:this.near-d;this.near=d;
+    if(!this.drained||d>15){this.homing=0;return false;}
+    if(d<11&&to>.02)this.homing=(this.homing??0)+dt;
+    return this.homing>.7;
+  }
+  // Who is far behind in the dark, where no eye reaches, has walked faster than
+  // anyone saw: he is let in again on the walker's own steps, still out of sight.
+  closeUp(here,depth){
+    const e=this.engine,{trail}=this;
+    if(!(depth>12)||e.counter%10||trail.length<50)return;
+    const eye={...here,z:here.z+1.5},hidden=p=>!!e.sweepTerrain(eye,{x:p.x,y:p.y,z:p.z+1.2},0);
+    for(const g of this.company.values()){
+      const at=this.foot(g.u),mine=this.depth(g.u),behind=mine===null?0:depth-mine;
+      if(behind<24||g.u.jumping||!hidden(at))continue;
+      for(let i=trail.length-30;i>0&&i>trail.length-90;i-=3){
+        const p=trail[i];
+        if(!hidden(p)||flat(p,here)<9||[...this.company.values()].some(o=>o!==g&&flat(this.foot(o.u),p)<1))continue;
+        if(!e.placeWorldActor(g.u,{xyz:{x:p.x,y:p.y,z:p.z}},true))continue;
+        this.join(g);g.crumb=i;
+        break;
+      }
+      return;
     }
   }
   placeNear(p){
@@ -216,7 +253,7 @@ export class Flow{
       if(next&&next!==g.place)this.send(g,next);
     }
   }
-  free(){return this.drained&&this.idle>2.5;}
+  free(){return this.drained&&this.idle>4;}
   // The walker is in the rock: everybody comes along, each from where they are.
   onRoad(g,at,mineOut){
     g.leisure=-1;
@@ -252,7 +289,7 @@ export class Flow{
         if(++g.tries>2)this.arrive(g);
         return;
       }
-      const behind=g.homeward?RUN*1.06:g.manner.pace;
+      const far=flat(at,here),behind=g.homeward?far>9?RUN*1.25:RUN*1.04:g.leisure>=0?STROLL*1.2:far>12?RUN:g.manner.pace;
       this.drive(g,to,last&&left<1.2?Math.max(1,behind*left/1.2):behind,dt,last);
       return;
     }
@@ -288,18 +325,20 @@ export class Flow{
     if(want<(g.afoot?.15:1)){g.afoot=false;this.yieldTo(g,at,here,dt);return;}
     g.afoot=true;
     const next=trail[Math.min(trail.length-1,i+2)];
-    this.drive(g,next,want>5?RUN*1.14:clamp(RUN*want/1.6,1.2,RUN*1.04),dt,false);
+    this.drive(g,next,want>8?RUN*1.45:want>5?RUN*1.2:clamp(RUN*want/1.6,1.2,RUN*1.04),dt,false);
   }
-  // Someone standing gives way to whoever walks into him.
+  // Someone standing gives way to whoever walks into him, to the side he is on.
   yieldTo(g,at,here,dt){
-    const d=flat(at,here);
-    if(d>.62||!g.u.hpx?.ground)return false;
+    const d=flat(at,here),coming=this.moving&&d<1.5&&(d-(g.away??d))<-.004;
+    g.away=d;
+    if(d>.7&&!coming||!g.u.hpx?.ground)return false;
     const e=this.engine,n=d>.02?{x:(at.x-here.x)/d,y:(at.y-here.y)/d}:{x:1,y:0};
-    for(const a of [0,.8,-.8,1.5,-1.5]){
+    const h=this.walker.tvHeading,side=h&&h.x*n.y-h.y*n.x<0?-1:1;
+    for(const a of coming?[1.1*side,1.5*side,-1.3*side,.5*side,0]:[0,.8,-.8,1.5,-1.5]){
       const c=Math.cos(a),s=Math.sin(a),x=n.x*c-n.y*s,y=n.x*s+n.y*c,to={x:at.x+x*.75,y:at.y+y*.75,z:at.z};
       const floor=e.combat3d.support(to.x,to.y,at.z+.4);
       if(!floor||Math.abs(floor.z-at.z)>.35)continue;
-      this.drive(g,to,STROLL,dt,false);
+      this.drive(g,to,RUN*.75,dt,false);
       g.at=this.time;g.stirred=true;
       return true;
     }
@@ -324,23 +363,25 @@ export class Flow{
   plan(g,at,to){
     const {chain}=this.site;
     if(!g.steps){
+      g.sought=0;
       const goal=to??(g.spot?{x:g.spot.at[0],y:g.spot.at[1]}:{x:chain[0][1]+1.4,y:chain[0][2]+1.2});
       g.steps=to?this.way(g.u,at,goal):this.journey(g.u,{...at},goal,g.spot?this.site.places[g.place].node:'mouth');
     }
     const until=performance.now()+PLAN_MS;
     let next;
-    do next=g.steps.next();while(!next.done&&performance.now()<until);
-    if(!next.done)return;
-    g.steps=null;g.path=next.value;g.best=Infinity;g.goal=null;g.moved=this.time;
+    do next=g.steps.next();while(!next.done&&++g.sought<PLAN_STEPS&&performance.now()<until);
+    if(!next.done&&g.sought<PLAN_STEPS)return;
+    g.steps=null;g.path=next.done?next.value:[];g.best=Infinity;g.goal=null;g.moved=this.time;
     if(!g.path.length&&!to)this.arrive(g);
   }
   floor(p){
     const e=this.engine,f=e.combat3d.support(p.x,p.y,Number.isFinite(p.z)?p.z+.6:Infinity);
     return {x:p.x,y:p.y,z:f?.z??p.z,surfaceId:f?.surfaceId};
   }
+  straight(a,b){return !!this.engine.combat3d.movement?.walk(a,{x:b.x,y:b.y},.24,{bodyHeight:1.76,bodyRadius:.24}).complete;}
   *way(u,from,to){
-    const w=this.engine.combat3d,a=this.floor(from),b=this.floor({...to,z:to.z??undefined}),r=.24;
-    if(w.movement?.walk(a,{x:b.x,y:b.y},r,{bodyHeight:1.76,bodyRadius:r}).complete)return [b];
+    const w=this.engine.combat3d,a=this.floor(from),b=this.floor(to);
+    if(this.straight(a,b))return [b];
     const legacy=p=>({...w.toLegacy(p),z:p.z,surfaceId:p.surfaceId});
     const plan=yield* this.space.planSteps(legacy(a),legacy(b),u.r,Infinity,null,{...this.engine.walkClearance?.(u),ignoreSlope:false});
     return plan.points.map(p=>({...w.toWorld(p.x,p.y,0,p.surfaceId,Number.isFinite(p.z)?p.z+.01:Infinity)}));
@@ -360,13 +401,11 @@ export class Flow{
     if(flat(from,to)<8){const near=yield* this.way(u,from,to);if(near.length)return near;}
     let i=0,far=Infinity;
     for(const [k,[,x,y]] of chain.entries()){const d=Math.hypot(from.x-x,from.y-y);if(d<far){far=d;i=k;}}
-    // Do not go back to a place already passed on this way.
-    const past=(k,next)=>flat(from,{x:chain[next][1],y:chain[next][2]})<Math.hypot(chain[k][1]-chain[next][1],chain[k][2]-chain[next][2]);
-    const step=Math.sign(goal-i);
+    // Whoever sees the next place goes there; nobody turns back for the nearest one.
+    const step=Math.sign(goal-i),next=step&&this.floor({x:chain[i+step][1],y:chain[i+step][2]});
     let path=[];
-    if(step&&past(i,i+step)&&i+step!==goal+step){
-      path=yield* this.way(u,from,{x:chain[i+step][1],y:chain[i+step][2]});i+=step;
-    }else path=yield* this.way(u,from,{x:chain[i][1],y:chain[i][2]});
+    if(next&&this.straight(this.floor(from),next)){path=[next];i+=step;}
+    else path=yield* this.way(u,from,{x:chain[i][1],y:chain[i][2]});
     while(i!==goal){path=[...path,...yield* this.leg(u,i,i+Math.sign(goal-i))];i+=Math.sign(goal-i);}
     return [...path,...yield* this.way(u,{x:chain[goal][1],y:chain[goal][2]},to)];
   }
@@ -385,7 +424,7 @@ export class Flow{
   begins(marker,done){
     const hand=this.on&&this.site.hands?.[marker.id];
     if(!hand)return false;
-    if(!this.work)this.work={id:marker.id,at:hand.at,left:hand.seconds,seconds:hand.seconds,done};
+    if(!this.work)this.work={id:marker.id,at:hand.at,stand:hand.stand,steps:2.5,left:hand.seconds,seconds:hand.seconds,done};
     return true;
   }
   turned(id){return this.work?.id===id?1-this.work.left/this.work.seconds:0;}
@@ -394,6 +433,12 @@ export class Flow{
     if(!work)return;
     // Whoever walks off has let go.
     if(this.moving||u.jumping){this.work=null;return;}
+    // The last steps to it, as far as the ground lets him.
+    const to=work.stand,far=to?flat(here,to):0;
+    if(far>.3&&(work.steps-=dt)>0){
+      this.engine.moveVector((to.x-here.x)*this.scale,(to.y-here.y)*this.scale,dt);
+      return;
+    }
     this.gaze(u,here,work.at,dt*1.6);
     work.left-=dt;
     if(work.left>0)return;

@@ -49,6 +49,7 @@ export function installFlowField(product,P){
     if(!flow)return undefined;
     if(!node||app.dialogue||app.modal?.classList.contains('open')||document.hidden)return false;
     flow.prepare();
+    app.ui1?.battle.classList.toggle('flow-busy',!!flow.work);
     const line=flow.voice(row=>barks().duration(row)/1000);
     if(line?.lines){G.HonroStory.remember(app,line.lines,app.stage.name);line.lines=null;}
     // What only the ear is told is written down for whoever has the sound off.

@@ -1114,8 +1114,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.walkArm={actor:e.active.id,battle:e.b,x:foot.x,y:foot.y,z,reach};
       const position=new THREE.Vector3(base.x+(eye.x-base.x)*reach,base.z+(eye.z-base.z)*reach,base.y+(eye.y-base.y)*reach);
       const look=new THREE.Vector3(position.x-Math.sin(yaw)*Math.cos(p)*7.5,position.y-Math.sin(p)*7.5,position.z-Math.cos(yaw)*Math.cos(p)*7.5);
-      return {position,kind:'rear',view:'walk',look,cutaway:false,fov:54,elevation:foot.z,close:reach*want<.8,
-        focus:{point:new THREE.Vector3(base.x,base.z,base.y),floor:foot.z+.12,yaw}};
+      return {position,kind:'rear',view:'walk',look,cutaway:false,fov:54,elevation:foot.z,close:reach*want<.8};
     }
     // The guide's start does not ride the charge (2026-12-19). A swinging
     // bell, rising gourd or coiling blade moved the hand-tool socket every
@@ -1426,6 +1425,14 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           const t=transition.age/transition.duration,mix=t*t*(3-2*t);
           const end=camera.position.clone(),start=transition.position;
           const next=camera.position.copy(start).lerp(end,mix);
+          // A walker stays in the middle of the picture: the eye goes round him, not through him.
+          const walker=transition.walk&&this.lastEngine.active&&this.lastEngine.actorWorld(this.lastEngine.active);
+          if(walker){
+            const from={x:start.x-walker.x,z:start.z-walker.y},to={x:end.x-walker.x,z:end.z-walker.y};
+            const near=Math.hypot(from.x,from.z),wide=Math.hypot(to.x,to.z),turn=Math.atan2(from.x*to.z-from.z*to.x,from.x*to.x+from.z*to.z);
+            const angle=Math.atan2(from.z,from.x)+turn*mix,reach=THREE.MathUtils.lerp(near,wide,mix);
+            next.x=walker.x+Math.cos(angle)*reach;next.z=walker.y+Math.sin(angle)*reach;
+          }
           if(transition.arc)next.y+=Math.sin(Math.PI*mix)*Math.min(3.5,start.distanceTo(end)*.14);
           // Only an intermediate eye close enough to the rear target can use the local mask.
           const blendCutaway=transition.walk||(pose?.kind==='rear'||pose?.cutaway||transition.cutaway)&&pose?.focus&&next.distanceTo(pose.focus.point)<8.5;
@@ -1878,7 +1885,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         const target=foot&&body?tacticalCutawayTarget(spatial.collision,camera.position,foot,body.size/mapPixelsPerMeter,body.rx/mapPixelsPerMeter,rebirth?.props.veiled):null;
         cutaway.update(camera.position,target,1,0,dt,this.reducedMotion.matches);
       }else if(rebirth&&this.cutscene?.mediumPose)cutaway.update(null,null); // an authored lens looks past nothing
-      cutaway.look(camera,layered&&!this.artilleryPose&&!this.artilleryTransition&&!this.cutscene?.mediumPose?this.sightWindow(e):null,dt,this.reducedMotion.matches);
+      const turn=this.artilleryTransition;
+      // Going down to a walker's shoulder, and back up, the field stays open while the eye is over it.
+      cutaway.look(camera,layered&&(turn?.walk?(this.artilleryPose?turn.age/turn.duration<.45:turn.age/turn.duration>.12):!this.artilleryPose&&!turn)&&!this.cutscene?.mediumPose?this.sightWindow(e):null,dt,this.reducedMotion.matches);
       cutaway.solid?.userData.follow(aim,lens.distance*12);
       // A landmark shot can put the eye well outside normal follow range.
       // Its authored look point, not the inactive tactical zoom, sets depth.

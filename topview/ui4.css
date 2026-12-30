@@ -203,6 +203,10 @@
     text-shadow:var(--ink-shadow);
   }
   &.noncombat-walk :is(#turn-text,#combat-skills,.ui4-deck) {display:none!important}
+  /* A walk between two turns shows the place, the walker and what is at hand. */
+  &.flow-walk :is(.ui4-party,.ui4-map,.ui4-pad>:not(#joystick),.ui4-actions>:not(#jump)) {display:none!important}
+  &.flow-walk .quest-card::before {content:none!important}
+  &.flow-busy #context-interact {display:none!important}
   & kbd {background:var(--key);padding:4px 8px;font:inherit;text-align:center}
   &[data-desktop] .quest-card[data-recall]::before {
     content:"G  목표 확인";position:absolute;left:49px;top:24px;white-space:nowrap;
@@ -358,7 +362,7 @@
     border:0;border-radius:50%!important;background:#171411 url(assets/ui3b/bronze-roundel.webp) center/cover;
     box-shadow:0 1px 3px #000,0 0 0 1px #a08052,inset 0 0 0 1px #f3d9a38c;
   }
-  & :is(.ui4-pad,.ui4-actions)>button[hidden],&.noncombat-walk :is(.ui4-pad,.ui4-actions) {display:none!important}
+  & :is(.ui4-pad,.ui4-actions)>button[hidden],&.noncombat-walk:not(.flow-walk) :is(.ui4-pad,.ui4-actions) {display:none!important}
   & .ui4-pad>button {background-image:url(assets/ui3b/rim.webp);color:#ddc9a6;box-shadow:0 1px 3px #000,0 0 0 1px #ab8b60}
   & :is(.ui4-pad,.ui4-actions)>button>:is(span,svg:not(.charge-dial)) {display:none}
   & :is(.ui4-pad,.ui4-actions)>button::before {
