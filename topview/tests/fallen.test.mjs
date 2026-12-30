@@ -47,3 +47,24 @@ test('a sheathed blade stays in its scabbard through the fall',async()=>{
     }
   }
 });
+
+test('the bow and the staff leave the hand and come to lie on the ground',async()=>{
+  for(const [kind,ends] of [['seolo',['SeoloBowUp','SeoloBowDown']],['damheo',['StaffFoot','StaffFork']]]){
+    const {scene,clips}=await loadActor(kind),mixer=new T.AnimationMixer(scene),death=clips.get('Death'),phase=.999;
+    mixer.clipAction(death).play();mixer.setTime(death.duration*phase);
+    scene.position.y=deathGroundOffset({partyKind:kind},phase);scene.updateMatrixWorld(true);
+    for(const name of ends){const {y}=scene.getObjectByName(name).getWorldPosition(new T.Vector3());assert.ok(y>-.02&&y<.12,`${name} at ${y}`);}
+    const body=low(heights([...fleshOf(scene)].filter(([name])=>/^(pelvis|spine)/.test(name)).flatMap(([,list])=>list)),.02);
+    assert.ok(body<.14,`${kind} hangs in the air: ${body}`);
+  }
+});
+
+test('a skirt never falls so far behind the thigh that the knee comes through',async()=>{
+  const {scene,clips}=await loadActor('sodan'),{hangCloth}=await import('../src/cloth-fall.mjs'),mixer=new T.AnimationMixer(scene),brace=clips.get('Brace');
+  mixer.clipAction(brace).play();mixer.setTime(brace.duration*.7);scene.updateMatrixWorld(true);
+  const skirt=scene.getObjectByName('SkirtLeft'),was=skirt.quaternion.clone();
+  hangCloth({rig:scene,root:scene});
+  assert.ok(skirt.quaternion.angleTo(was)>.1);
+  const once=skirt.quaternion.clone();hangCloth({rig:scene,root:scene});
+  assert.ok(skirt.quaternion.angleTo(once)<.01,'and is left there');
+});

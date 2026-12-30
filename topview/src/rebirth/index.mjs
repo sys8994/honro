@@ -164,7 +164,7 @@ export async function openRebirth(packet){
         for(const part of [ring,air.group,cover?.group,forest?.group,kit?.group])if(part)group.add(part);
         yield;
         if(chapter)pass.dress(group,spatial);
-        if(land?.walls)group.add((facing=createFacing(land.walls,props,ground,land.stone)).group);
+        if(land?.walls)group.add((facing=createFacing(land.walls,props,ground,land.stone,(x,y)=>spatial?.movement?.surfaceAt(x,y)?.z??null)).group);
         if(land?.crops)group.add((sowing=createFields(land.crops,ground,far)).group);
         yield;
         if(opening)group.add((vista=createVista(ground,look,art.crowns,tavern?.lamps)).group,createFalls(PASS.falls,ground,look).group);

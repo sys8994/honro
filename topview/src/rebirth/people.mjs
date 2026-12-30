@@ -18,7 +18,7 @@ ${body}
 `;
 // Light bleeds red past the terminator and glows through ears and fingers.
 const skin=direct('RE_Direct_Skin',`
-  float ndl=dot(geometryNormal,directLight.direction);
+  float ndl=dot(geometryNormal,directLight.direction);vec3 before=reflectedLight.directSpecular;
   RE_Direct_Physical(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
   vec3 wrap=saturate((ndl+vec3(.42,.17,.09))/(1.+vec3(.42,.17,.09)));
   vec3 extra=max(vec3(0.),wrap-saturate(ndl));
@@ -26,7 +26,11 @@ const skin=direct('RE_Direct_Skin',`
   // A second, tighter lobe: the oil on the nose and brow.
   vec3 halfway=normalize(directLight.direction+geometryViewDir);
   float glint=pow(saturate(dot(geometryNormal,halfway)),70.)*(1.-material.roughness)*.55;
-  reflectedLight.directSpecular+=glint*saturate(ndl)*directLight.color*.25;`);
+  reflectedLight.directSpecular+=glint*saturate(ndl)*directLight.color*.25;
+  // A painted eye is the wettest part of the sheet; a cooking fire at arm's
+  // length laid one grey sheen over all of its iris.
+  vec3 shine=reflectedLight.directSpecular-before;
+  reflectedLight.directSpecular=before+shine/(1.+shine*14.*smoothstep(.46,.30,material.roughness));`);
 // Two shifted highlights along the strand (Kajiya–Kay with Marschner's shifts).
 export const hair=direct('RE_Direct_Hair',`
   float ndl=dot(geometryNormal,directLight.direction);

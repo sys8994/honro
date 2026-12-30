@@ -332,8 +332,10 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     const dirty=!cache.map||cache.terrain!==landscape.userData.shadowRevision||
       cache.props!==props.userData.shadowRevision||!cache.transform.equals(light.matrixWorld);
     // A body and its shade move on the same frame. Drawn ten times a second,
-    // the shade of an arm slid over the clothes behind the arm itself.
-    if(!dirty&&depth.map&&!moved)return;
+    // the shade of an arm slid over the clothes behind the arm itself. Thirty a
+    // second keep the slip under a texel of this map at half the cost.
+    cache.moved||=moved;
+    if(!dirty&&depth.map&&(!cache.moved||previousTime>=cache.last&&previousTime-cache.last<1/32))return;
     const before=renderer.info.render,{calls,triangles}=before;
     const local=[light],project=depth.updateMatrices,visible=landscape.visible,mask=camera.layers.mask;
     try{
@@ -360,7 +362,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       };
       depth.needsUpdate=true;
       drawShadow.call(shadowMap,local,scene,camera);
-      pointUpdates++;
+      cache.last=previousTime;cache.moved=false;pointUpdates++;
       pointCalls=before.calls-calls;pointTriangles=before.triangles-triangles;
     }finally{
       for(const part of skins.keys())part.castShadow=true;

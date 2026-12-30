@@ -25,7 +25,7 @@ const faces={
 // young: a short jaw
 const people={
   deoksu:{face:'worker'},npc_mansu:{face:'worker',tone:[.93,.90,.88],wide:1.03},npc_porter:{face:'young',tone:[.90,.87,.85],wide:1.03},woodcutter:{face:'worker',tone:[.97,.93,.90],wide:.98},
-  npc_cave_man:{face:'worker',tone:[.86,.85,.85],wide:.95},npc_soldier:{face:'keeper',tone:[.94,.93,.92]},npc_gwakjin:{face:'keeper'},nowi:{face:'keeper',tone:[.90,.86,.83],wide:1.03},
+  npc_cave_man:{face:'worker',tone:[.86,.85,.85],wide:.95},npc_soldier:{face:'young',tone:[.94,.91,.89],wide:.98},npc_gwakjin:{face:'keeper'},nowi:{face:'keeper',tone:[.90,.86,.83],wide:1.03},
   npc_ungaek:{face:'keeper',tone:[1,.99,.98],wide:.95},npc_yuheon:{face:'keeper',tone:[.95,.97,1],wide:.96},
   baeksan:{face:'young',wide:1.02},bokman:{face:'young',tone:[.96,.94,.92]},npc_gilchan:{face:'young'},npc_resident11:{face:'young',tone:[.88,.86,.85],wide:.97},npc_townsman:{face:'worker',tone:[1.02,1,.98],wide:.97},
   chilbok:{face:'elder'},npc_boatman:{face:'elder',tone:[.93,.89,.86],wide:1.03},npc_cave_elder:{face:'elder',tone:[.92,.92,.93],wide:.95},npc_seokgong:{face:'elder',tone:[1.04,1.02,1],wide:1.01},

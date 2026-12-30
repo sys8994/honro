@@ -167,6 +167,8 @@ export async function drawnSolids({THREE,parts},{keep=solidPart,tier=()=>true}={
     }
   }
   return {rows,
+    /** The triangles about a point of the map, each with the row it belongs to. */
+    around:near,
     /** What a body standing at a point of the floor is in: nearest first, [{id,away}] closer than `reach`. */
     touching({x,y,z},reach=.26,low=KNEE,high=CROWN){
       const found=new Map();

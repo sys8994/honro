@@ -1,4 +1,5 @@
 import {drawnRims,drawnSets,drawnTrunks,drawnYield} from './drawn-rims.mjs';
+import {drawnSpots} from './drawn-spots.mjs';
 
 // A sculpt may reach past the hull its placement was given: a cart's shafts, an
 // eave at chest height, the post of a lamp. Whoever walks goes round that as well.
@@ -6,6 +7,8 @@ import {drawnRims,drawnSets,drawnTrunks,drawnYield} from './drawn-rims.mjs';
 const STEP_OVER=.28,CHEST=1.5,cell=2;
 // What a broad body may still brush past; people are about this wide.
 export const RIM_REACH=.26;
+// Half the breadth of a lane kept open through them.
+const LANE=.45;
 const depthIn=(x,y,ring)=>{
   let inside=true,near=Infinity,side=0;
   for(let i=0,n=ring.length;i<n;i+=2){
@@ -26,14 +29,23 @@ export function authoredPoints(row,out=[]){
   return out;
 }
 
-export function createRims(packet,removed=()=>false,{props=drawnRims,sets=drawnSets,trunks=drawnTrunks,yields=drawnYield}={}){
+export function createRims(packet,removed=()=>false,{props=drawnRims,sets=drawnSets,trunks=drawnTrunks,spots=drawnSpots,yields=drawnYield}={}){
   const cells=new Map(),manifest=packet.campaign?.manifest;
-  // Where the chapter itself stands somebody the picture gives way, and so does a
-  // prop whose picture alone would close a road.
+  // Where the chapter itself stands somebody the picture gives way, and so does as
+  // much as one body needs where the picture alone would close a road.
   const kept=['anchors','actorSites','spawnSites','waveSites','convoy'].flatMap(key=>authoredPoints(manifest?.[key]));
-  const giving=new Set(yields[manifest?.mapId]);
+  const lanes=new Map(),lane=yields[manifest?.mapId]??[],at=v=>Math.floor(v);
+  for(let i=0;i<lane.length;i+=2)for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++){
+    const key=(at(lane[i])+u)*65536+at(lane[i+1])+v;lanes.has(key)?lanes.get(key).push(lane[i],lane[i+1]):lanes.set(key,[lane[i],lane[i+1]]);
+  }
+  const passes=(x,y)=>{
+    const list=lanes.get(at(x)*65536+at(y));
+    if(list)for(let i=0;i<list.length;i+=2)if(Math.hypot(list[i]-x,list[i+1]-y)<LANE)return true;
+    return false;
+  };
   let count=0;
   function add(rim){
+    if(rim.id!=='set'&&near(rim.ring))return;
     const {ring}=rim,xs=ring.filter((_,i)=>!(i&1)),ys=ring.filter((_,i)=>i&1);
     count++;
     for(let i=Math.floor((Math.min(...xs)-1)/cell);i<=Math.floor((Math.max(...xs)+1)/cell);i++)
@@ -42,17 +54,18 @@ export function createRims(packet,removed=()=>false,{props=drawnRims,sets=drawnS
       }
   }
   const near=ring=>kept.some(([x,y])=>depthIn(x,y,ring)>-RIM_REACH-.1);
-  for(const [id,low,high,...ring] of trunks[manifest?.mapId]??[])if(!giving.has(id)&&!near(ring))add({id,ring,low,high});
+  for(const [id,low,high,...ring] of trunks[manifest?.mapId]??[])add({id,ring,low,high});
+  // What is drawn where people walk and no asset's own outline tells of.
+  for(const [id,low,high,...ring] of spots[manifest?.mapId]??[])add({id:id||'drawn',ring,low,high});
   for(const p of packet.placements??[]){
     // A place built anew as one picture, in map metres, comes with the placement that carries it.
     for(const [low,high,...ring] of sets[p.id]??[])add({id:'set',ring,low,high});
-    const rims=!giving.has(p.id)&&props[p.asset];
+    const rims=props[p.asset];
     if(!rims)continue;
     const c=Math.cos(p.rotation??0),s=Math.sin(p.rotation??0),scale=p.scale??1;
     for(const [top,...flat] of rims){
       const ring=[];
       for(let i=0;i<flat.length;i+=2){const u=flat[i]*scale,v=flat[i+1]*scale;ring.push(p.x+u*c+v*s,p.y+v*c-u*s);}
-      if(near(ring))continue;
       add({id:p.id,ring,low:p.z+STEP_OVER,high:p.z+top*scale});
     }
   }
@@ -63,7 +76,7 @@ export function createRims(packet,removed=()=>false,{props=drawnRims,sets=drawnS
     /** How far a body standing at `p` is in one, in metres; 0 when it is clear. */
     depth(p,r,except){
       const list=p&&around(p.x,p.y);
-      if(!list)return 0;
+      if(!list||passes(p.x,p.y))return 0;
       const reach=Math.min(r,RIM_REACH);
       let deepest=0;
       for(const rim of list){
