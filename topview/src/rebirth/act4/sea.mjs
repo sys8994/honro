@@ -35,7 +35,8 @@ vec2 warpOf(vec2 p){return (N(p,.03).rg-.5)*14.;}
 // Six wave trains bent by slow noise. Height in w, slope in xy.
 vec3 trains(vec2 p,float fine,float time){
   vec2 warp=(textureLod(cloudMap,p*.0037+time*.0006,2.).rg-.5)*9.;
-  vec2 q=p+warp;vec2 w=normalize(rbWind.xy);mat2 turn=mat2(w.x,w.y,-w.y,w.x);
+  // The long coastal swell keeps its authored bearing across turns and lulls.
+  vec2 q=p+warp;vec2 w=normalize(vec2(.82,.57));mat2 turn=mat2(w.x,w.y,-w.y,w.x);
   vec3 s=vec3(0.);
   #define TRAIN(ax,az,k,amp,speed,ph) {vec2 d=turn*vec2(ax,az);float a=dot(q,d)*k-time*speed+ph;float c=cos(a),e=exp(sin(a)-1.);s+=vec3(d*(k*amp*c*e),amp*(e-.45));}
   TRAIN(.96,.28,.21,seaShape.y,.95,0.)

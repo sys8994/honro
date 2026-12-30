@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createArtQSkillGlow} from '../src/world3d-artq-effects.mjs';
+import {soilSweep} from '../src/world3d-vfx-profile.mjs';
 import {THREE} from '../characters/world-api.mjs';
 
 const meshes = effect => {
@@ -10,6 +11,30 @@ const meshes = effect => {
 };
 const count = effect => meshes(effect).length;
 const at={x:4,y:7,z:2.09};
+
+test('a pulse fans along the struck dirt slope, in one ordinary dust batch',()=>{
+  const face={kind:'ground',material:'dirt',normal:{x:0,y:-.6,z:.8}};
+  const hit={worldSurface:face,velocity:{x:-3,y:5,z:-2}};
+  const sweep=soilSweep(hit),v=sweep.forward;
+  assert.ok(v.x<0&&v.y>0&&v.z>0);
+  assert.ok(Math.abs(-.6*v.y+.8*v.z)<1e-6);
+  for(const change of [{kind:'water'},{kind:'prop'},{material:'rock'},{material:'grass'},{normal:{x:1,y:0,z:0}}])
+    assert.equal(soilSweep({...hit,worldSurface:{...face,...change}}),null);
+  assert.equal(soilSweep({...hit,unit:{}}),null);
+  assert.equal(soilSweep({...hit,velocity:{x:0,y:6,z:-8}}),null);
+  const dust=createArtQSkillGlow('dust',at,null,{radius:.75,seed:2,sweep});
+  dust.update(.2,false);
+  const [mesh]=meshes(dust);
+  assert.equal(count(dust),1);
+  assert.equal(mesh.geometry.index.count,24);
+  const delta=mesh.getWorldPosition(new THREE.Vector3()).sub(dust.group.position);
+  assert.ok(delta.length()>0&&delta.normalize().distanceTo(new THREE.Vector3(v.x,v.z,v.y))<1e-6);
+  dust.update(.2,true);
+  assert.equal(mesh.position.x,0);
+  dust.update(.43,false);
+  assert.equal(count(dust),0);
+  dust.dispose();
+});
 
 test('one depth-tested radial fire asset follows the reported centre and timed phases', ()=>{
   const a=createArtQSkillGlow('fire',at,null,{radius:2.2,seed:1,normal:{x:0,y:0,z:1}});

@@ -5,7 +5,7 @@ import {test} from 'node:test';
 import {THREE} from '../characters/world-api.mjs';
 import {createWorldCombat} from '../src/world3d-combat.mjs';
 import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
-import {advanceRest,restGesture,restIdle,restSeats} from '../src/rest-idle.mjs';
+import {advanceRest,restGesture,restIdle,restSeats,showRestLight} from '../src/rest-idle.mjs';
 import {compileRestMetadata,placeMapRest,restCameraPose,visibleWatchPath} from '../src/rest-layout.mjs';
 import {tavernSeatPose} from '../src/cutscene-poses.mjs';
 import {matchesCteCampaignPacket,campaign} from '../src/cte/campaign-pilot.mjs';
@@ -194,6 +194,44 @@ test('tree play requires Sodan standing, a clear route and a playful visit',()=>
   assert.equal(visit(7,false,null).action,'flame');
   assert.notEqual(visit(7,true,tree).action,'tree');
   assert.notEqual(visit(9,false,tree).action,'tree');
+});
+
+test('only a nearby mark ahead of Sodan diverts the palm light, which then returns',()=>{
+  const palm=new THREE.Object3D(),camera=new THREE.PerspectiveCamera();
+  palm.position.set(0,1,.4);
+  const sodan={site:{x:0,z:0,height:0,phase:0},face:0,entry:{kind:'sodan'},palm,
+    effect:{position:new THREE.Vector3(),quaternion:new THREE.Quaternion(),scale:new THREE.Vector3(),
+      material:{uniforms:{uAlpha:{},uTime:{},uPower:{}}}}};
+  const mark=new THREE.Vector3(1,1,1.4),mage={effect:{position:mark}};
+  function visit(include){
+    const scene=restIdle(.1,15),cast=new Map();
+    if(include)cast.set('mage',mage);
+    cast.set('occultist',sodan);
+    scene.random=()=>.99;
+    advanceRest(scene,cast,4,false,false);
+    assert.equal(scene.action,'flame');
+    const at=(age,quiet=false)=>{
+      scene.time=scene.start+age;
+      restGesture(sodan,scene,{}, {gestures:[]},null,0,0,quiet);
+      showRestLight(sodan,camera,scene.time);
+      return sodan.effect.position.clone();
+    };
+    return {scene,at};
+  }
+  const {scene,at}=visit(true);
+  assert.equal(scene.partner,mage);
+  const close=at(3.45),startled=at(3.96),home=at(4.65);
+  assert.ok(close.x>.6&&close.distanceTo(mark)<.5);
+  assert.ok(startled.y>close.y+.3&&startled.x<close.x);
+  assert.equal(home.x,palm.position.x);
+  assert.equal(home.z,palm.position.z);
+  at(3.45,true);
+  assert.equal(sodan.effect.visible,false);
+  assert.equal(visit(false).at(3.45).x,-.34);
+  mark.z=-1;
+  assert.equal(visit(true).scene.partner,null);
+  mark.z=4;
+  assert.equal(visit(true).scene.partner,null);
 });
 
 test('a camp under a roof stands on its own floor',async()=>{

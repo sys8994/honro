@@ -131,6 +131,15 @@ export function advanceRest(scene,active,dt,blocked,quiet,path){
   if(action==='company'){
     const peers=Array.from(active.values()).filter(a=>a!==actor);
     scene.partner=peers[Math.floor(random()*peers.length)];
+  }else if(action==='flame'){
+    // Only a mark within their little corner of the fire can tempt it away.
+    const mage=active.get('mage'),mark=mage?.effect?.position;
+    if(actor.palm&&mark){
+      const dx=mark.x-actor.site.x,dz=mark.z-actor.site.z;
+      const range=Math.hypot(dx,dz);
+      if(range>.85&&range<2.25&&Math.abs(mark.y-actor.site.height-1)<.65&&
+         Math.abs(angle(Math.atan2(dx,dz)-actor.face))<1.2)scene.partner=mage;
+    }
   }
   scene.start=now;scene.end=now+(duration[action]??4.4);
   scene.recent.set(cls+action,now);
@@ -343,15 +352,32 @@ export function restGesture(actor,scene,subject,layers,attention,focus,response,
       }
     }
   }else if(action==='flame'){
-    const lift=beat(age,.18,1.41,4.94,6.2)*w,follow=beat(age,2.84,3.47,4.09,5.33)*w;
-    torso[0]-=.1*lift;torso[2]-=.23*follow;
-    head[0]-=.26*lift;head[1]-=.53*follow;head[2]+=.27*follow;
+    const lift=beat(age,.18,1.41,4.94,6.2)*w;
+    const mark=actor.mark=scene.partner?.effect?.position;
+    if(mark){
+      // It stoops towards the mark, startles at the reply and darts home.
+      // Her gaze stays there for a beat after her hand has caught it.
+      const follow=beat(age,2.43,3.32,4.38,5.23)*w;
+      const turn=angle(Math.atan2(mark.x-site.x,mark.z-site.z)-actor.face);
+      const startle=beat(age,3.56,3.95,4.02,4.59)*w;
+      actor.drift=.73*beat(age,1.99,3.37,3.57,4.48)*w;
+      actor.float=beat(age,1.03,2.05,4.27,5.45)*w-.59*follow*(1-ease(age,4.27,4.86))+1.96*startle;
+      torso[0]+=.22*follow-.10*lift-.28*startle;
+      torso[1]=lerp(torso[1],turn*.32,follow);
+      head[1]=lerp(head[1],turn*.68,follow);
+      head[0]+=.21*follow-.22*lift-.38*startle;
+      head[2]+=.30*beat(age,3.94,4.38,4.83,5.47)*w;
+    }else{
+      const follow=beat(age,2.84,3.47,4.09,5.33)*w;
+      torso[0]-=.1*lift;torso[2]-=.23*follow;
+      head[0]-=.26*lift;head[1]-=.53*follow;head[2]+=.27*follow;
+      actor.drift=beat(age,2.43,3.19,3.91,5.06)*w;
+      actor.float=beat(age,1.03,2.05,4.27,5.45)*w;
+    }
     if(!seated)gesture.name='reach';
     gesture.weight+=.86*lift;
     additive.palmTilt=.41*beat(age,2.24,2.76,3.55,4.42)*w;
     actor.glow=beat(age,.74,1.47,4.86,5.62)*w;
-    actor.drift=beat(age,2.43,3.19,3.91,5.06)*w;
-    actor.float=beat(age,1.03,2.05,4.27,5.45)*w;
   }
   if(action&&scene.path){
     const tree=scene.path.tree;
@@ -370,7 +396,7 @@ export function restGesture(actor,scene,subject,layers,attention,focus,response,
   if(!lead)return;
   let look=0,target=lead.site;
   if(action==='company'){look=pulse;target=scene.partner.site;}
-  if(scene.partner===actor)look=beat(age,1,1.7,2.2,3.6)*w;
+  if(scene.action==='company'&&scene.partner===actor)look=beat(age,1,1.7,2.2,3.6)*w;
   if(scene.action==='fire'){
     const fire=beat(age,p,p+.9,3.45,5)*w;
     head[0]+=.24*fire;head[1]*=1-fire;torso[0]+=.12*fire;
@@ -386,7 +412,8 @@ export function restGesture(actor,scene,subject,layers,attention,focus,response,
     if(scene.action==='tree')look=beat(age,2,3,5.8,7)*w;
     if(scene.action==='flame'){
       actor.glow=beat(age,3.3,3.9,4.3,4.93)*w;
-      head[1]+=.41*beat(age,4.1,4.7,5.35,6.2)*w;
+      const away=scene.partner===actor?-Math.sign(angle(Math.atan2(target.x-site.x,target.z-site.z)-actor.face)):1;
+      head[1]+=away*.41*beat(age,4.1,4.7,5.35,6.2)*w;
     }
   }
   if(look){
@@ -470,8 +497,11 @@ export function showRestLight(actor,camera,t){
       effect.position.z=lerp(effect.position.z+.17*Math.sin(around),tree.y+behind*dz/Math.hypot(dx,dz),hide);
       effect.position.y=lerp(effect.position.y+.14+.11*Math.sin(around),tree.z+1.32,hide);
     }else{
-      effect.position.x-=.34*actor.drift*Math.cos(actor.face);
-      effect.position.z+=.34*actor.drift*Math.sin(actor.face);
+      if(actor.mark)effect.position.lerp(actor.mark,actor.drift);
+      else{
+        effect.position.x-=.34*actor.drift*Math.cos(actor.face);
+        effect.position.z+=.34*actor.drift*Math.sin(actor.face);
+      }
       effect.position.y+=.05+.21*actor.float+.017*Math.sin(4*t);
     }
     const u=effect.material.uniforms;
