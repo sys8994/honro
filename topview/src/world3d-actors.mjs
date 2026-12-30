@@ -1,4 +1,5 @@
 import {HIT,leanAt} from './hit-feel.mjs';
+import {dressCloth,hangCloth} from './cloth-fall.mjs';
 import {carryRebirth,closeBowGrip,outlineActor,rebirthCast,rebirthModel,rebirthPeople} from './rebirth/people.mjs';
 import {HumanFace,faceMood,speechOf} from './human-face.mjs';
 import {expressionOf,answerTo,gestureFace,fieldMood} from './expressions.mjs';
@@ -247,6 +248,7 @@ async function readLibrary(base,art,cast){
       if(cast)outlineActor(model.scene);
       if(manifest[kind]?.sword)shapeHwigyeomBlade(model.scene);
       if(kind==='damheo')dressDamheoStaff(model.scene);
+      dressCloth(model.scene);
       dressSignatureArms(model.scene,kind);
       if(staticModels.has(kind)){
         model.animations=[new THREE.AnimationClip('Idle',1,[])];
@@ -701,7 +703,8 @@ class WorldActors extends ActorMotion {
     const weaponOwner=entry.sword&&(subject.sheathes?hwigyeomWeaponOwner(blend.name,blend.phase):hwigyeomWeaponOwner(clip.name,subject.phase));
     if(subject.castContact)entry.castContactClip=clip;
     else if(entry.castContactClip!==clip)entry.castContactClip=null;
-    const protectsGrip=weaponOwner&&((prev&&weaponOwner!==prev.weaponOwner)||subject.swordDeadline!==undefined)||
+    // Handing the blade between hand and scabbard, either way, or halfway along.
+    const protectsGrip=entry.sword&&((prev&&weaponOwner!==prev.weaponOwner)||weaponOwner&&subject.swordDeadline!==undefined)||
       entry.castContactClip===clip;
     let exact;
     if(protectsGrip){
@@ -758,6 +761,7 @@ class WorldActors extends ActorMotion {
     if(!aim&&!firstPerson)closeBowGrip(entry,bow?bow.rig.hold:1);
     // STANCE-SHOW regrip, last: it updates the matrices it changes.
     if(entry.stanceMotion?.regrip)poseStanceRegrip(entry,entry.stanceMotion);
+    hangCloth(entry,prev?elapsed:undefined);
     this.poseFace(entry,subject,seconds,layers);
     return strike;
   }
