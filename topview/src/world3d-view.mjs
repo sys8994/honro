@@ -1,3 +1,4 @@
+import {brink,cinema,flightFrame,settle,shotPace,watchArm,watchSide} from './shot-cinema.mjs';
 import {FramePacer,quietBattle} from './frame-pacing.mjs';
 import {openRebirth} from './rebirth/index.mjs';
 import {createHerd,firstBeasts} from './rebirth/m1/herd.mjs';
@@ -431,6 +432,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       // Lamps and logs as the waiting battle left them, or all as first found.
       const waiting=globalThis.HonroApp?.profile?.honroBattle;
       rebirth?.pass?.update(waiting?.honroStage===battle.honroStage?waiting:battle,0,camera);
+      if(rebirth?.tricks!==rebirth?.pass)rebirth.tricks?.update(waiting?.honroStage===battle.honroStage?waiting:battle,0,camera);
       const stillLook={mapRest:true,warmProps:rebirth?propsReport:null,warmTextures:()=>terrain.uploadTextures(),reducedMotion:{matches:true},
         environmentReduced:matchMedia('(prefers-reduced-motion: reduce)'),tavernV3:layout.rest.departure?.version>=3};
       const walkingFocus={point:new THREE.Vector3(),floor:0,yaw:0};
@@ -772,7 +774,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         draws.push(mesh);
       });
     }
-    hushPass(){rebirth?.pass?.hush();}
+    hushPass(){rebirth?.pass?.hush();rebirth?.tricks?.hush();}
     // How much of wind and insects the place has just now.
     stirring(){return rebirth?.pass?.stir?.()??1;}
     releaseWorld(handoff=false){
@@ -784,7 +786,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.disposeFieldInput?.();
       this.scenery?.dispose();
       this.rainAudio?.dispose();
-      this.waterAudio?.stop();rebirth?.pass?.hush();
+      this.waterAudio?.stop();this.hushPass();
       lighting?.releaseParticles();
       cutaway.update(null,null);
       this.cameraImpacts?.cancel();
@@ -808,6 +810,11 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       encounterCamera.observeEncounter?.(this,this.lastEngine,ev);
       if(ev.type==='encounterContact')return;
       if(ev.type==='fx'&&ev.name==='hpxImpulse')return this.cameraImpacts?.recordImpulse(ev,this.lastEngine?.b);
+      if(ev.type==='fx'&&ev.name==='gimmick'){
+        rebirth?.tricks?.record(ev);
+        if(ev.event!=='ring')this.cameraImpacts?.recordImpulse({name:'gimmick',xyz:ev.xyz,impulse:ev.event==='burst'?620:520*(ev.power??1),shot:this.lastEngine?.b?.shot,skill:'gimmick:'+ev.id},this.lastEngine?.b);
+        return;
+      }
       if(ev.type==='fx'&&ev.name==='sceneryImpact')return this.scenery?.react(this.lastEngine?.b,ev.hits);
       if(ev.type==='fx'&&this.projectiles3d&&!(ev.damage>0&&ev.targetId)){
         let worldEvent=ev;
@@ -1006,9 +1013,10 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(!followActor&&!representative)return;
       this.tacticalReturn=null;
       this.artilleryAttack={...capture,shot,followActor,projectile:representative?.id,
-        lastPoint:representative?.xyz,clock:0,phase:'launch',
+        lastPoint:representative?.xyz,clock:0,phase:'launch',plain:this.reducedMotion.matches,
         flightSpeed:representative?.xyz?Math.hypot(representative.xyz.vx,representative.xyz.vy,representative.xyz.vz):0};
       if(!followActor)this.artilleryTransition=null;
+      e.cinemaReview=capture.option==='chase'&&!followActor&&!this.reducedMotion.matches;
       if(this.artilleryEngine!==e){
         this.artilleryEngine=e;
         const previous=e.onWorldContact;
@@ -1017,6 +1025,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           const attack=this.artilleryAttack;
           if(mounted===this&&attack&&!attack.followActor&&projectile.id===attack.projectile&&projectile.shot===attack.shot&&hit.xyz){
             attack.impact??={...(hit.worldSurface?.point??hit.xyz)};
+            attack.victim??=hit.unit?.id;
           }
         };
       }
@@ -1031,7 +1040,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(phase==='review'&&result&&!missed)return null;
       const flying=shotProjectile(e,attack)?.xyz;
       // A loosened pile is watched down its chute, not at the cut rope.
-      const point=spatial.pass?.front(e.b)??attack.impact??flying??attack.lastPoint;
+      const point=spatial.pass?.front(e.b)??spatial.gimmicks?.front(e.b)??attack.impact??flying??attack.lastPoint;
       if(!point)return null;
       const lead=flying&&!attack.impact?THREE.MathUtils.clamp(attack.flightSpeed*.003,.024,.095):0;
       const ahead=lead?{x:point.x+point.vx*lead,y:point.y+point.vy*lead,z:point.z+point.vz*lead}:point;
@@ -1140,26 +1149,66 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     }
     artilleryChasePose(e,shot,point,dt){
       const yaw=Math.hypot(point.vx,point.vy)>.3?Math.atan2(-point.vx,-point.vy):shot.yaw??shot.heading;
-      const pitch=clamp(8-Math.atan2(point.vz,Math.hypot(point.vx,point.vy))/rad*.33,-10,28)*rad;
-      const pace=THREE.MathUtils.clamp(7+shot.flightSpeed*.32,8,18);
+      const f=flightFrame({clock:shot.clock,speed:shot.flightSpeed,vx:point.vx,vy:point.vy,vz:point.vz});
+      const pitch=clamp(9-f.climb/rad*.36,-12,34)*rad;
+      const pace=THREE.MathUtils.clamp(5+shot.flightSpeed*.24,6,14);
       shot.yaw=shot.yaw===undefined?yaw:turnToward(shot.yaw,yaw,Math.min(1,dt*pace),dt*160*rad);
       shot.pitch=THREE.MathUtils.lerp(shot.pitch??pitch,pitch,Math.min(1,dt*pace));
       const base={x:point.x,y:point.y,z:point.z+.28};
-      const safe=cameraArm(e,base,shot.yaw,3.05,.65,1,1.1);
+      const safe=cameraArm(e,base,shot.yaw,f.back,f.side,f.rise,1.1);
       const wasInside=this.artilleryPose?.kind==='chase'&&this.artilleryPose.cutaway;
       this.artilleryChaseClearAge=wasInside&&safe?(this.artilleryChaseClearAge??0)+dt:0;
       const cutaway=!safe||wasInside&&!this.reducedMotion.matches&&this.artilleryChaseClearAge<.17;
       let position=safe;
       if(cutaway){
-        const eye=cameraEye(base,shot.yaw,3.05,.65,1);
+        const eye=cameraEye(base,shot.yaw,f.back,f.side,f.rise);
         if(!Number.isFinite(eye.x+eye.y+eye.z))return null;
         position=new THREE.Vector3(eye.x,eye.z,eye.y);
       }
+      const near=brink(point,{sweep:(from,to)=>e.sweepTerrain(from,to,.02),
+        bodies:e.b.units.filter(u=>u.side===1&&!u.dead).map(u=>{const foot=this.presentedActorWorld(e,u);return {x:foot.x,y:foot.y,z:foot.z+.8,reach:1.35};})});
+      shot.near=near!==null;
       const ground=spatial.support(point.x,point.y,point.z)?.z??point.z-.8;
-      const lead=THREE.MathUtils.clamp(2.0+shot.flightSpeed*.035,2.2,3.55);
-      return {position,cutaway,kind:'chase',look:artilleryLook(position,point,shot.yaw,shot.pitch,lead),
+      return {position,cutaway,kind:'chase',home:cinema.home,look:artilleryLook(position,point,shot.yaw,shot.pitch,f.ahead),
         focus:{point:new THREE.Vector3(base.x,base.z,base.y),floor:Math.min(point.z-.2,ground+.12),yaw:shot.yaw},
-        fov:51,elevation:point.z};
+        fov:f.fov,elevation:point.z};
+    }
+    // After the blow the lens drifts round the place, and follows the one who was struck, over the edge if need be.
+    artilleryAftermathPose(e,shot,dt){
+      const struck=shot.victim&&e.unit(shot.victim),front=spatial.pass?.front(e.b)??spatial.gimmicks?.front(e.b);
+      const body=struck&&this.presentedActorWorld(e,struck);
+      const subject=front?{x:front.x,y:front.y,z:front.z+.5}:body?{x:body.x,y:body.y,z:body.z+.85}:shot.impact??shot.lastPoint;
+      if(!subject||!Number.isFinite(subject.x+subject.y+subject.z))return null;
+      const shown=this.artilleryDisplay;
+      if(!shot.watch){
+        const yaw=shot.yaw??shot.heading,wide=front?1.5:1;
+        const turn=watchSide(yaw,at=>{const arm=watchArm(1.2,wide);return !!cameraArm(e,subject,at,arm.back,0,arm.rise,arm.back*.72);});
+        const speed=Math.min(9,shot.flightSpeed*.3),from=shown?.position;
+        if(!from)return null;
+        const ahead=new THREE.Vector3(0,0,-1).applyQuaternion(shown.rotation),reach=Math.max(2,Math.hypot(subject.x-from.x,subject.y-from.z,subject.z-from.y));
+        shot.stay=0;shot.near=false;
+        shot.watch={yaw:yaw+(turn??0),way:(turn??0)<0?-1:1,wide,held:turn===null,
+          eye:{at:{x:from.x,y:from.z,z:from.y},v:{x:-Math.sin(yaw)*speed,y:-Math.cos(yaw)*speed,z:0}},
+          look:{at:{x:from.x+ahead.x*reach,y:from.z+ahead.z*reach,z:from.y+ahead.y*reach},v:{x:0,y:0,z:0}},fov:shown.fov};
+      }
+      const w=shot.watch;shot.stay+=dt;
+      if(front)w.wide+=(1.5-w.wide)*Math.min(1,dt*1.5);
+      const arm=watchArm(shot.stay,w.wide),yaw=w.yaw+w.way*arm.turn;
+      const eye=w.held?null:cameraArm(e,subject,yaw,arm.back,arm.side,arm.rise,1.4);
+      const goal=eye?{x:eye.x,y:eye.z,z:eye.y}:{x:w.eye.at.x,y:w.eye.at.y,z:Math.max(w.eye.at.z,subject.z+1.6)};
+      const at=settle(w.eye,goal,dt,2.7),look=settle(w.look,subject,dt,6.5);
+      const floor=spatial.support(at.x,at.y,at.z+.5)?.z;
+      if(floor!==undefined&&at.z<floor+.45)at.z=floor+.45;
+      w.fov+=(44-w.fov)*Math.min(1,dt*1.9);
+      const position=new THREE.Vector3(at.x,at.z,at.y),point=new THREE.Vector3(subject.x,subject.z,subject.y);
+      return {position,kind:'chase',home:cinema.home,cutaway:!!e.sweepTerrain(subject,at,.1),look:new THREE.Vector3(look.x,look.z,look.y),
+        focus:{point,floor:subject.z-.7,yaw},fov:w.fov,elevation:subject.z};
+    }
+    // One press leaves the scene early. The outcome is already decided.
+    skipAftermath(){
+      const shot=this.artilleryAttack;
+      if(!shot||shot.phase!=='after'||shot.skip||shot.stay<.35)return false;
+      return shot.skip=true;
     }
     updateArtilleryCamera(e,dt,frame,shown){
       const priority=this.priorityCamera,previous=this.artilleryPose;
@@ -1215,10 +1264,15 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
             attack.actorYaw=turnToward(attack.actorYaw??attack.heading,yaw,Math.min(1,dt*6),dt*70*rad);
             pose=this.artilleryRearPose(e,foot,attack.actorYaw,this.artilleryPitch??13*rad,shoulder);
             attack.phase=pose?'launch':'resolve';
-          }else if(!attack.followActor&&attack.option==='chase'&&projectile&&!attack.impact){
+          }else if(!attack.followActor&&attack.option==='chase'&&projectile&&!attack.impact&&!attack.watch){
             pose=this.artilleryChasePose(e,attack,projectile.xyz,dt);
             attack.phase=pose?'chase':'resolve';
-            duration=THREE.MathUtils.clamp(.17-attack.flightSpeed*.004,.045,.14);
+            duration=THREE.MathUtils.clamp(.40-attack.flightSpeed*.006,.18,.34);
+          }else if(!attack.followActor&&attack.option==='chase'&&!attack.plain&&(attack.watch||previous?.kind==='chase'||attack.impact)){
+            // A volley or a shard may still be falling; the scene belongs to this one.
+            pose=this.artilleryAftermathPose(e,attack,dt);
+            attack.phase=pose?'after':'resolve';
+            if(attack.skip&&e.b.phase==='review')e.b.reviewLeft=Math.min(e.b.reviewLeft??0,.02);
           }else{
             attack.phase='resolve';
           }
@@ -1228,6 +1282,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           duration=quickContact ? .22 : (attack.followActor||attack.option==='chase') ? .40 : .30;
         }
       }
+      if(previous?.home&&!pose?.home&&!attack?.skip)duration=previous.home;
+      e.cinemaReview=!!(attack&&attack.option==='chase'&&!attack.followActor&&!attack.plain);
+      if(attack)attack.pace=shotPace(attack,dt);
       this.artilleryPose=pose;
       this.artilleryVisible=pose?.kind==='rear';
       this.artilleryBlocked=canAim&&!pose;
@@ -1238,7 +1295,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         const {position,rotation,fov}=this.artilleryDisplay;
         const sameView=pose?.kind===previous?.kind&&pose?.view===previous?.view;
         this.artilleryTransition={position:position.clone(),rotation:rotation.clone(),fov,age:0,
-          duration:sameView ? .22 : duration,anchor:previous?.anchor,focusActor:previous?.focusActor,cutaway:previous?.cutaway,focus:previous?.focus};
+          duration:sameView ? .22 : duration,anchor:previous?.anchor,focusActor:previous?.focusActor,cutaway:previous?.cutaway,focus:previous?.focus,arc:!!previous?.home&&!pose?.home};
       }
       if(this.artilleryTransition){
         this.artilleryTransition.age+=dt;
@@ -1316,6 +1373,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           const t=transition.age/transition.duration,mix=t*t*(3-2*t);
           const end=camera.position.clone(),start=transition.position;
           const next=camera.position.copy(start).lerp(end,mix);
+          if(transition.arc)next.y+=Math.sin(Math.PI*mix)*Math.min(3.5,start.distanceTo(end)*.14);
           // Only an intermediate eye close enough to the rear target can use the local mask.
           const blendCutaway=(pose?.kind==='rear'||pose?.cutaway||transition.cutaway)&&pose?.focus&&next.distanceTo(pose.focus.point)<8.5;
           if(!blendCutaway&&this.lastEngine.sweepTerrain(swapAxes(end),swapAxes(next),.20)){
@@ -1808,6 +1866,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       let renderMs;
       this.scenery?.update(b,paused?0:effectDt,camera,app?.audio?.skills);
       rebirth?.pass?.update(b,paused?0:effectDt,camera,app,paused);
+      if(rebirth?.tricks!==rebirth?.pass)rebirth.tricks?.update(b,paused?0:effectDt,camera,app,paused);
       if(fall&&app?.scene===this&&app.screen==='battle'&&!app.done&&(!this.cutscene||rebirth?.sound)&&!paused&&
         !app.training&&!app.modal?.classList.contains('open')){
         const heard=this.cutscene?.mediumPose?.position??aim;

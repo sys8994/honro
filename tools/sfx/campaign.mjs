@@ -7,6 +7,7 @@ import {actorPhysicalProfile,hpxMaterials} from '../../topview/src/hpx-parameter
 import {act1Cutscenes} from '../../topview/src/act1-cutscenes.mjs';
 import {regionReady,sceneReview} from './review.mjs';
 import {ENVIRONMENT_SFX as env,waterEmitter,waterMix,footRecipe,travelSound} from '../../topview/src/ui2-rest-audio.mjs';
+import {ambience} from '../../topview/src/title/land.mjs';
 import {bellSounds} from '../../topview/src/rebirth/m1/pack-bell.mjs';
 import {createEvening} from '../../topview/src/rebirth/m1/evening.mjs';
 import {createRoadHome} from '../../topview/src/rebirth/m1/road-home.mjs';
@@ -179,8 +180,6 @@ export async function campaign({C,add,section,general,trace}){
     add('짐말 방울',part,'이야기 시각',[...kinds].map(k=>bellSounds[k]?.join('/')??k).join(', '),'evening · road-home → pack-bell',
       '울린 자리의 거리와 방향으로 감쇠 · 넘긴 시간은 소급하지 않음');
   add('01 주막','경계 → 전장','구간',join(Object.keys(env.safe))+' → canopy','updateTavernAudio','승인 · BGM 인계 보존');
-  const title=await read('topview/editable/cte/dss/title-naru/final.hmap.json');
-  const ambience=title.environment.dss.ambience;
   add('DSS 나루','제스처 / 떠남','재생 중',JSON.stringify(ambience),'dss-player → createAmbientBed','전환·숨김 정지');
   add('기후','비','rain > 0',env.rain.asset,'world3d-view → createRainAmbience','절차 생성 · 시점 전환 정지',
     !view.includes('createRainAmbience()')&&'BED');

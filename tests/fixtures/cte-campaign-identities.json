@@ -148,20 +148,12 @@
           "kind": "hound",
           "role": "R1"
         },
-        "road-pressure/2": {
-          "kind": "hound",
-          "role": "R1"
-        },
         "sniper-seen/0": {
           "kind": "crow",
           "role": "R2"
         },
         "sniper-seen/1": {
           "kind": "bat",
-          "role": "R2"
-        },
-        "sniper-seen/2": {
-          "kind": "crow",
           "role": "R2"
         },
         "last-flight/0": {

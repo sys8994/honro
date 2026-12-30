@@ -139,19 +139,6 @@
         68
       ]
     },
-    "eco-warehouse-guard": {
-      "site": [
-        26.8,
-        55.8
-      ],
-      "kind": "mourner",
-      "role": "E1",
-      "level": 3,
-      "look": [
-        25,
-        68
-      ]
-    },
     "site-3-patrol-1-0": {
       "site": [
         40.2,
@@ -240,19 +227,6 @@
         59.6
       ]
     },
-    "eco-naru-reeds-hound": {
-      "site": [
-        69.2,
-        60.2
-      ],
-      "kind": "hound",
-      "role": "E4",
-      "level": 3,
-      "look": [
-        67.6,
-        59.6
-      ]
-    },
     "site-3-patrol-3-2": {
       "site": [
         71.8,
@@ -290,19 +264,6 @@
       "look": [
         90,
         38
-      ]
-    },
-    "eco-roof-flank": {
-      "site": [
-        81.6,
-        40.2
-      ],
-      "kind": "human",
-      "role": "E5",
-      "level": 3,
-      "look": [
-        90,
-        36
       ]
     },
     "field-a": {
@@ -354,19 +315,6 @@
       "level": 3,
       "look": [
         50,
-        42
-      ]
-    },
-    "loft-b": {
-      "site": [
-        60.6,
-        25.4
-      ],
-      "kind": "ghost",
-      "role": "E7",
-      "level": 3,
-      "look": [
-        60,
         42
       ]
     },
@@ -519,13 +467,6 @@
       "radius": 11,
       "after": "hunt"
     },
-    "eco-warehouse-guard": {
-      "mission": "wait",
-      "trigger": "approach",
-      "anchor": "south-bank",
-      "radius": 11,
-      "after": "hunt"
-    },
     "site-3-patrol-1-0": {
       "mission": "wait",
       "trigger": "approach",
@@ -561,13 +502,6 @@
       "radius": 12,
       "after": "hunt"
     },
-    "eco-naru-reeds-hound": {
-      "mission": "wait",
-      "trigger": "approach",
-      "anchor": "site-3-patrol-3-0",
-      "radius": 12,
-      "after": "hunt"
-    },
     "site-3-patrol-3-2": {
       "mission": "wait",
       "trigger": "approach",
@@ -583,13 +517,6 @@
       "after": "hunt"
     },
     "site-3-patrol-3-4": {
-      "mission": "wait",
-      "trigger": "approach",
-      "anchor": "cargo",
-      "radius": 14,
-      "after": "hunt"
-    },
-    "eco-roof-flank": {
       "mission": "wait",
       "trigger": "approach",
       "anchor": "cargo",
@@ -618,13 +545,6 @@
       "after": "hunt"
     },
     "loft-a": {
-      "mission": "wait",
-      "trigger": "approach",
-      "anchor": "ledger",
-      "radius": 13,
-      "after": "hunt"
-    },
-    "loft-b": {
       "mission": "wait",
       "trigger": "approach",
       "anchor": "ledger",

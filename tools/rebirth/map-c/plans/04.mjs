@@ -43,20 +43,20 @@ const FOES={
   // Up the creek bed, below the edge of the yard.
   'eco-west-gate-foreguard':foe('hound','E1',26.0,36.8,[42,39]),'foe-0':foe('mourner','E1',22.6,32.0,[42,39]),'foe-0-cluster':foe('mourner','E1',20.2,29.6,[42,39]),'foe-1':foe('shade','E1',17.0,24.6,[42,39],{level:5,elite:true}),
   // The lower bend, coming out by the road.
-  'eco-west-flank-guard':foe('human','E3',32.4,60.6,[45,60]),'foe-3-cluster':foe('human','E3',30.6,63.6,[45,60]),'foe-4':foe('mourner','E3',31.4,66.8,[45,60]),'foe-4-cluster':foe('hound','E3',34.0,57.4,[45,60]),
+  'foe-3-cluster':foe('human','E3',30.6,63.6,[45,60]),'foe-4':foe('mourner','E3',31.4,66.8,[45,60]),'foe-4-cluster':foe('hound','E3',34.0,57.4,[45,60]),
   // Still far down the creek.
-  'eco-gate-south-approach':foe('hound','E2',35.8,75.6,[33,66]),'foe-2-cluster':foe('hound','E2',37.2,78.6,[33,66]),'foe-3':foe('hound','E2',35.4,81.0,[33,66]),'foe-1-cluster':foe('boar','E2',34.2,84.6,[33,66]),'foe-2':foe('boar','E2',36.4,86.0,[33,66]),
+  'foe-2-cluster':foe('hound','E2',37.2,78.6,[33,66]),'foe-3':foe('hound','E2',35.4,81.0,[33,66]),'foe-1-cluster':foe('boar','E2',34.2,84.6,[33,66]),'foe-2':foe('boar','E2',36.4,86.0,[33,66]),
   // On the shelf, and in the trees above it.
   'eco-gate-east-lookout':foe('human','E4',84.8,50.4,[72,50]),'foe-5':foe('human','E4',87.0,46.4,[72,50]),'foe-5-cluster':foe('mourner','E4',86.4,54.4,[72,50]),
   // On the lip of the shelf, over the yard and the way out: they throw from up there, and stand with their toes in the air.
   'lip-a':foe('ghost','E6',74.0,36.2,[55,46]),'lip-b':foe('ghost','E6',77.0,39.4,[52,50]),'lip-c':foe('mourner','E6',79.6,42.8,[54,50]),
   // Below the fire, in the dip beside the road.
-  'dip-a':foe('hound','E7',62.4,82.4,[56,72]),'dip-b':foe('hound','E7',64.6,81.0,[57,71]),'dip-c':foe('boar','E7',65.6,83.4,[57,72]),
+  'dip-a':foe('hound','E7',62.4,82.4,[56,72]),'dip-c':foe('boar','E7',65.6,83.4,[57,72]),
   'foe-6':foe('crow','E5',90.4,38.0,[60,40]),'foe-6-cluster':foe('crow','E5',92.6,41.6,[60,40]),
 };
-const WAVES={'siege-0/0':foe('hound','R1',21.8,31.6),'siege-0/1':foe('hound','R1',19.2,28.8),'siege-0/2':foe('boar','R1',16.4,23.6),'siege-0/3':foe('boar','R1',15.0,19.6),
+const WAVES={'siege-0/0':foe('hound','R1',21.8,31.6),'siege-0/1':foe('hound','R1',19.2,28.8),'siege-0/2':foe('boar','R1',16.4,23.6),
   // Neighbours. They come down the lane behind the others.
-  'siege-mid/0':foe('human','R2',55.4,11.2,[52,30]),'siege-mid/1':foe('human','R2',53.8,9.4,[52,30]),'siege-mid/2':foe('mourner','R2',56.8,9.0,[52,30]),'siege-mid/3':foe('human','R2',55.4,7.2,[52,30]),
+  'siege-mid/0':foe('human','R2',55.4,11.2,[52,30]),'siege-mid/1':foe('human','R2',53.8,9.4,[52,30]),'siege-mid/2':foe('mourner','R2',56.8,9.0,[52,30]),
   'siege-1/0':foe('crow','R3',94.0,31.4,[60,40]),'siege-1/1':foe('crow','R3',96.0,34.6,[60,40]),'siege-1/2':foe('crow','R3',92.0,28.6,[60,40]),'siege-1/3':foe('bat','R3',95.0,37.6,[60,40])};
 // Eight who can still walk, two by two. They stand in the lane where the party
 // can see them and set out a turn apart (topview/src/cte/refuge.mjs).
@@ -70,7 +70,7 @@ const REFUGE={gate:'gate',route:['refuge-1','refuge-2','refuge-3','refuge-4','re
   people:Object.fromEntries(Object.entries(FOLK).map(([id,[,body,,,leave,pace,delay,scale]])=>[id,{body,leave,pace,delay,...(scale&&{scale})}]))};
 const BEHAVIORS={'npc-hwigyeom':{mission:'defend',anchor:'guardPost',radius:12},
   ...Object.fromEntries(['lip-a','lip-b','lip-c'].map(id=>[id,{mission:'wait',trigger:'approach',anchor:'refuge-3',radius:7,after:'hunt'}])),
-  ...Object.fromEntries(['dip-a','dip-b','dip-c'].map(id=>[id,{mission:'wait',trigger:'approach',anchor:'refuge-6',radius:8,after:'hunt'}]))};
+  ...Object.fromEntries(['dip-a','dip-c'].map(id=>[id,{mission:'wait',trigger:'approach',anchor:'refuge-6',radius:8,after:'hunt'}]))};
 // The foot of the gate's platform, and what holds the road up above the creek.
 const BANKS=[[[41.6,34.9],[45.4,35.3],[49.0,35.5]],[[55.0,35.5],[57.6,35.3],[60.2,35.0]],[[43.4,64.2],[43.6,68.4],[46.2,73.2]].reverse()];
 // Level places for things that stand on a slope: [x, y, r].

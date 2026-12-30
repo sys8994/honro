@@ -1,5 +1,6 @@
 // Writes one chapter's map and campaign file from its plan, then its packet.
 //   node tools/rebirth/map-c/build.mjs 2 [--map] [--anyway: write it even where someone would stand on a slope]
+import {withGimmicks} from '../../../topview/tools/gimmick-list.mjs';
 import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {fbm,nearest} from './land.mjs';
@@ -125,6 +126,7 @@ const ids=source.entities.map(e=>e.id),twice=ids.filter((v,i)=>ids.indexOf(v)!==
 if(eased.length)console.log('rock eased',eased.join(', '));if(left.length)console.log('! rock left out',left.join(', '));
 console.log(`rocks ${source.terrainBodies.length} · entities ${source.entities.length} · dropped ${dropped.length} ${dropped.slice(0,30).join(' ')} · ${Math.round(performance.now()-t0)} ms`);
 for(const d of packet.diagnostics??[])console.log('!',d.id,d.kind??'',d.message);
+source.entities=withGimmicks(source.entities,'act1-'+id,e=>!fixed.has(e.id));
 fs.writeFileSync(folder+'final.hmap.json',JSON.stringify(source)+'\n');
 fs.writeFileSync(folder+'campaign.json',JSON.stringify(campaign,null,2)+'\n');
 // What the renderer draws wear, wheel ruts and wet edges from.

@@ -1,3 +1,4 @@
+import {cinema} from './shot-cinema.mjs';
 import {levelOf,seaHit,seaOf} from './cte/sea.mjs';
 import {blastVisual} from './world3d-vfx-profile.mjs';
 import {casterMarker} from './caster-motion.mjs';
@@ -7,6 +8,7 @@ import {hwigyeomStroke,isHwigyeomWave} from './hwigyeom-motion.mjs';
 // The atlas projection is used only for existing walking, effects and campaign data.
 import {createSceneryField} from './hpx-scenery.mjs';
 import {createPassRules} from './rebirth/m1/pass-rules.mjs';
+import {createGimmicks} from './gimmicks/rules.mjs';
 import {buildWorldCollision} from './world3d-collision.mjs';
 import {worldCoordinates} from './world3d-coordinates.mjs';
 import {createCteMovement} from './cte/movement.mjs';
@@ -68,8 +70,10 @@ export function createWorldCombat(map,packet,index){
     ...(packet.cte?{cte:packet.cte,movement:createCteMovement(packet,collision),placements:packet.placements}:null)};
   const sea=seaOf(packet);if(sea)result.sea={...sea,level:levelOf(sea)};
   if(packet.cte?.solidSceneryVersion)result.scenery=createSceneryField(packet,result);
-  // Path lamps and log chutes of the first pass; null on every other map.
+  // Path lamps of the first pass, and whatever rolls when it is let go.
   result.pass=createPassRules(packet,result);
+  // Loads, pillars, jars and bells that one shot lets go.
+  result.gimmicks=createGimmicks(packet,result);
   result.wrapEngine=(Base,C,space)=>withWorldCombat(Base,C,space,result);
   return result;
 }
@@ -229,6 +233,7 @@ export function withWorldCombat(Base,C,space,world){
       this.worldBodies.advance(dt);
       if(this.b.embers?.length)world.scenery?.fire.step(this);
       world.pass?.step(this,dt);
+      world.gimmicks?.step(this,dt);
     }
     soundTarget(u){return actorIdentity(u,this.b.honroStage).model;}
     worldPairImpact(u,other,impact,energy){
@@ -285,10 +290,10 @@ export function withWorldCombat(Base,C,space,world){
     splitWorldBodies(u,parts){this.worldBodies?.split(u,parts);}
     actorSettleBusy(u){return this.worldBodies?.bodyBusy(u)??super.actorSettleBusy(u);}
     settleBusy(){
-      if(world.pass&&!this.previewing&&world.pass.busy(this.b))return true;
+      if(!this.previewing&&(world.pass?.busy(this.b)||world.gimmicks?.busy(this.b)))return true;
       return this.worldBodies?this.worldBodies.busy():super.settleBusy();
     }
-    actionReviewSeconds(){return this.worldBodies?1:super.actionReviewSeconds();}
+    actionReviewSeconds(){return this.worldBodies?this.cinemaReview&&this.b.side===0?cinema.review:1:super.actionReviewSeconds();}
     outcomeMotionPending(){
       const {phase,reviewLeft,summonTurn}=this.b;
       return this.actionMotionPending()||phase==='review'&&reviewLeft>1e-8||phase==='summon'&&summonTurn?.stage==='wait'&&summonTurn.hold>1e-8;

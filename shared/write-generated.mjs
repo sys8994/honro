@@ -10,7 +10,7 @@ export async function writeGenerated(file,data){
     if(previous.equals(next))return;
     // JSON packet names identify their payload. Keep the attested compressed
     // bytes when another zlib version encodes that exact payload differently.
-    if(String(file).endsWith('.json.gz')&&gunzipSync(previous).equals(gunzipSync(next)))return;
+    if(String(file).endsWith('.gz')&&gunzipSync(previous).equals(gunzipSync(next)))return;
   }catch(error){if(error.code!=='ENOENT')throw error;}
   const temporary=file+'.build-'+randomUUID();
   try{await writeFile(temporary,data);await rename(temporary,file);}

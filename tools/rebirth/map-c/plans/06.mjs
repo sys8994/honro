@@ -59,13 +59,13 @@ const foe=(kind,role,x,y,look,more)=>({site:[x,y],kind,role,level:7,...(look&&{l
 const STRAND=[49.05,43.2,8.6];
 const FOES={
   // On the west rim, over the way down: they too have only the strand in their eyes.
-  'eco-west-ravine-hound':foe('hound','E1',34.6,67.4,STRAND),'foe-0':foe('hound','E1',35.6,63.8,STRAND),'foe-0-cluster':foe('hound','E1',33.6,70.8,STRAND),'foe-1':foe('boar','E1',34.4,60.2,STRAND),'foe-1-cluster':foe('boar','E1',36.6,57.2,STRAND),
+  'foe-0':foe('hound','E1',35.6,63.8,STRAND),'foe-0-cluster':foe('hound','E1',33.6,70.8,STRAND),'foe-1':foe('boar','E1',34.4,60.2,STRAND),'foe-1-cluster':foe('boar','E1',36.6,57.2,STRAND),
   // Under the line that hangs from the pier. The wounded lie between them and it.
   'eco-east-approach-guard':foe('mourner','E2',46.8,53.6,STRAND),'foe-2':foe('mourner','E2',50.4,57.0,STRAND),'foe-2-cluster':foe('mourner','E2',51.0,54.8,STRAND,{level:8,elite:true}),'foe-3':foe('hound','E2',52.0,46.4,STRAND),'foe-3-cluster':foe('hound','E2',47.2,49.6,STRAND),
   // On the way up the other wall.
   'eco-lower-bypass-hound':foe('hound','E3',64.6,64.4,[56,52]),'foe-4-cluster':foe('hound','E3',67.4,70.6,[56,56]),'foe-4':foe('stag','E3',74.8,80.6,[66,66]),'foe-5':foe('hound','E3',70.4,77.6,[60,62]),'foe-5-cluster':foe('lantern','E3',76.4,71.6,[62,62]),
   // On the east rim, where the climb comes out.
-  'eco-east-wall-watch':foe('human','E4',73.6,56.6,[60,50]),'foe-6':foe('mourner','E4',72.0,48.4,[56,46]),'foe-6-cluster':foe('mourner','E4',70.0,45.6,[56,44],{level:8,elite:true}),'foe-7':foe('lantern','E4',76.4,47.4,[62,52]),'foe-7-cluster':foe('crow','E4',66.2,43.6,[54,46]),
+  'foe-6':foe('mourner','E4',72.0,48.4,[56,46]),'foe-6-cluster':foe('mourner','E4',70.0,45.6,[56,44],{level:8,elite:true}),'foe-7':foe('lantern','E4',76.4,47.4,[62,52]),'foe-7-cluster':foe('crow','E4',66.2,43.6,[54,46]),
   // Across from the broken end. They see whoever steps out on the west head, and nobody who goes below.
   'span-a':foe('lantern','E6',65.0,41.6,[41,41]),'span-b':foe('mourner','E6',66.8,40.4,[41,41]),'span-c':foe('mourner','E6',68.2,37.4,[41,41]),
   // On the far end of the stone that lies across the gorge.

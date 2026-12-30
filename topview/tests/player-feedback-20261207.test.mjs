@@ -86,8 +86,8 @@ test('reach goals expand while retaining actual floor and airborne rejection',as
 });
 
 test('the title river alone has a lower authored mix',async()=>{
-  const source=JSON.parse(await readFile(new URL('../editable/cte/dss/title-naru/final.hmap.json',import.meta.url)));
-  assert.equal(source.environment.dss.ambience.river,.04);assert.equal(source.environment.dss.ambience.canopy,.045);
+  const {ambience}=await import('../src/title/land.mjs');
+  assert.equal(ambience.river,.04);assert.equal(ambience.canopy,.045);
 });
 
 test('A05 transfers thirty percent more real vector impulse while the historical enemy skill stays unchanged',()=>{

@@ -1,6 +1,7 @@
 // One chapter map from one readable script. See README.ko.md.
 // World metres: x east, y south, z up. Angles are degrees, clockwise from
 // above for `yaw` of rock, model front towards `face` for things.
+import {withGimmicks} from '../../../tools/gimmick-list.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -255,6 +256,8 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
     const wrong=(packet.diagnostics??[]).filter(d=>d.kind!=='hydrology');
     for(const d of wrong)log('!',d.id,d.message);
     lap(`심은 것 ${map.entities.length-fixed.length} (뺀 것 ${dropped}${dropped?' '+Object.entries(reasons).map(([a,b])=>a.trim()+' '+b).join(', '):''})`);
+    // What one shot lets go (editable/cte/gimmicks.json).
+    if(path.basename(out)==='final.hmap.json'){map.entities=withGimmicks(map.entities,name,e=>!authored.has(e.id));packet=buildCtePacket(map,doodads,{draft:true});}
     // Hung things last: they hold on to the final triangles.
     if(hangs.length)map.entities.push(...mounts(packet,log));
     if(wrong.length){log('배치를 고친 뒤 다시 실행하세요.');process.exitCode=1;}

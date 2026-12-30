@@ -3,14 +3,15 @@
 import {THREE} from '../../../characters/world-api.mjs';
 import {BEARER,pileLayout,pileSeed} from './log-sim.mjs';
 import {pileCount} from './pass-rules.mjs';
+import {cloth,clothMaterial} from '../../gimmicks/models.mjs';
 
 const V=THREE.Vector3,M=THREE.Matrix4;
-const grain=n=>{const v=Math.sin(n*127.1+31.7)*43758.5453;return v-Math.floor(v);};
+export const grain=n=>{const v=Math.sin(n*127.1+31.7)*43758.5453;return v-Math.floor(v);};
 // Parts of the shared atlases, [u0,u1] with the grain along v.
-const GREY=[.012,.362],BROWN=[.378,.735];
+export const GREY=[.012,.362],BROWN=[.378,.735];
 export const FLAME=1.45;           // flame height above the lamp's foot
 
-function shell(){
+export function shell(){
   const position=[],normal=[],uv=[],color=[],index=[];
   const p=new V(),n=new V(),spin=new THREE.Matrix3();
   return {
@@ -103,7 +104,7 @@ function shell(){
     },
   };
 }
-const place=(x,y,z,rx=0,ry=0,rz=0,s=1)=>new M().compose(new V(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz,'YXZ')),typeof s==='number'?new V(s,s,s):new V(...s));
+export const place=(x,y,z,rx=0,ry=0,rz=0,s=1)=>new M().compose(new V(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz,'YXZ')),typeof s==='number'?new V(s,s,s):new V(...s));
 
 export function passMaterials(models){
   const found={};
@@ -187,7 +188,7 @@ function lampTier(level,models,mats){
   return parts.filter(p=>p.geometry.index.count);
 }
 // The twisted-straw strip lies across the top of the fibre atlas.
-function ropeUv(geometry){
+export function ropeUv(geometry){
   const uv=geometry.getAttribute('uv');
   for(let i=0;i<uv.count;i++){const u=uv.getX(i),v=uv.getY(i);uv.setXY(i,v*.9,.012+u*.135);}
   return geometry;
@@ -210,6 +211,7 @@ export function lampPanes(){
 
 // One log, unit length along x and unit radius; both stack and roll use it.
 const END=[[.655,.262,.118,.205],[.655,.262,.118,.205]];
+export const BARK=[.012,.492],CUT=[[.865,.36,.09,.09],[.865,.36,.05,.05]];
 export function logGeometry(tier=0){
   const s=shell(),sides=tier?8:14,steps=tier?2:7,line=[];
   for(let i=0;i<=steps;i++){
@@ -233,7 +235,9 @@ function stackTier(level,mats,id){
   const {geometry}=logGeometry(level?1:0);
   for(const log of logs)bark.copy(geometry,place(log.x,log.y,log.z).multiply(new M().makeRotationX(log.spin)).multiply(new M().makeScale(log.l,log.r,log.r)),.86+.14*grain(log.spin));
   pileBase({bark,wood,rope},depth,height,level,true);
-  return [{geometry:bark.build(),material:mats.bark},{geometry:wood.build(),material:mats.wood},{geometry:ropeUv(rope.build()),material:mats.rope}];
+  // Red cloth on the one rope that holds it all.
+  const knots=cloth([[-.42,height*.86-.07,depth+.13,0,1.05],[.46,height*.86-.07,depth+.13,0,1.15],[-1.02,height+.2,depth+.16,.3,.9]]);
+  return [{geometry:bark.build(),material:mats.bark},{geometry:wood.build(),material:mats.wood},{geometry:ropeUv(rope.build()),material:mats.rope},{geometry:knots,material:clothMaterial()}];
 }
 // What the logs lay on, and what held them: two bearers, two stakes, a rope.
 function pileBase({bark,wood,rope},depth,height,level,standing){
@@ -276,6 +280,7 @@ export function looseParts(mats,id){
 // Adds both models to the art set. Collision, ids and saves stay with the placements.
 export function sculptPass(models,piles){
   const mats=passMaterials(models);
+  mats.bark??=mats.wood;       // under the ground no pine is loaded
   if(!mats.wood||!mats.bark||!mats.stone||!mats.rope)return null;
   models.set('pass_lamp',[0,1,2].map(level=>lampTier(level,models,mats)));
   for(const id of piles)models.set('log_pile@'+id,[0,1].map(level=>stackTier(level,mats,id)));

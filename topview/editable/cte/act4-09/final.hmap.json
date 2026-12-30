@@ -2725,6 +2725,33 @@
       "x": 11.28,
       "y": 107.074,
       "zOffset": -0.299
+    },
+    {
+      "asset": "trap-pillar",
+      "id": "trap-pillar-1",
+      "kind": "doodad",
+      "rotation": 0,
+      "surfaceId": "ground",
+      "x": 55.2,
+      "y": 75.6
+    },
+    {
+      "asset": "trap-load",
+      "id": "trap-load-1",
+      "kind": "doodad",
+      "rotation": 0.785,
+      "surfaceId": "ground",
+      "x": 82,
+      "y": 42
+    },
+    {
+      "asset": "trap-boulder",
+      "id": "trap-boulder-1",
+      "kind": "doodad",
+      "rotation": -1.571,
+      "surfaceId": "ground",
+      "x": 48,
+      "y": 70
     }
   ],
   "environment": {

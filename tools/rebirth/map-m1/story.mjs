@@ -27,7 +27,6 @@ export const ACTORS={
   'foe-1':foe([25.2,23.0],'stag','E1',{look:[23.1,25.1]}),
   'foe-0':foe([21.0,20.6],'hound','E1',{look:[21.0,21.9],bell:true}),
   'foe-0-cluster':foe([20.4,22.9],'hound','E1',{look:[19.3,24.1]}),
-  'eco-cart-road-hound':foe([23.4,18.4],'hound','E1',{look:[26.2,18.6]}),
   // Under the log chute. The dogs have a man's scent going up the road; the
   // boar roots at the verge.
   'foe-2':foe([-19.9,2.7],'boar','E2',{look:[-20.4,1.4]}),

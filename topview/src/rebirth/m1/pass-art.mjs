@@ -2,9 +2,12 @@
 // the roped stack coming apart, dust, and where the logs came to lie.
 // Reads the battle only; nothing here can change it.
 import {createLookout} from './lookout.mjs';
+import {createGimmickArt} from '../../gimmicks/art.mjs';
+import {roundStone,sculptGimmicks,wedge} from '../../gimmicks/models.mjs';
+import {siteLayout} from './log-sim.mjs';
 import {THREE} from '../../../characters/world-api.mjs';
 import {PASS} from './pass.mjs';
-import {hasLamps,keepLamps,lampLit,pileCount,pileShapes,restingLogs} from './pass-rules.mjs';
+import {hasLamps,keepLamps,lampLit,restingLogs,rollSite} from './pass-rules.mjs';
 import {FLAME,lampPanes,logGeometry,looseParts,sculptPass,tagPoint} from './pass-models.mjs';
 import {createPassSound} from './pass-sound.mjs';
 import {addLight} from '../water.mjs';
@@ -25,12 +28,15 @@ export function catching(t){
 // Blown out: the flame lies down, catches itself once, and is gone.
 export const guttering=t=>(1-.74*ease(t,0,.30)+.38*Math.exp(-((t-.46)*(t-.46))/.006))*(1-ease(t,.56,.92));
 
-export function createPassArt(packet,props,look,ground){
+// `home`: the first pass itself, with its lamps and the look back to the inn.
+export function createPassArt(packet,props,look,ground,home=true){
   const placed=packet.placements??[],find=(rows,asset)=>rows.map(r=>placed.find(p=>p.id===r.id&&p.asset===asset)).filter(Boolean);
-  const lamps=find(PASS.lamps,'pass-lamp'),piles=find(PASS.logs,'log-pile');
-  if(!lamps.length&&!piles.length)return null;
-  const mats=sculptPass(props.models,piles.map(p=>p.id));
+  const lamps=find(PASS.lamps,'pass-lamp'),sites=placed.map(p=>[p,rollSite(p)]).filter(([,s])=>s);
+  const traps=new Set(placed.filter(p=>/^trap-/.test(p.asset)).map(p=>p.asset));
+  if(!lamps.length&&!sites.length&&!traps.size)return null;
+  const mats=sculptPass(props.models,sites.filter(([,s])=>!s.boulder).map(([p])=>p.id));
   if(!mats)return null;
+  sculptGimmicks(props.models,mats,traps);
   const owned=[],own=o=>{owned.push(o);return o;};
   const group=new THREE.Group();group.name='REBIRTH pass';
   const sound=createPassSound();
@@ -139,10 +145,22 @@ export function createPassArt(packet,props,look,ground){
 
   // --- Logs ----------------------------------------------------------------
   const {geometry:logShape}=logGeometry(0);own(logShape);
-  const stacks=piles.map(p=>{
-    const site={id:p.id,x:p.x,y:p.y,z:p.z,yaw:p.rotation??0,count:pileCount(p.id)},parts=looseParts(mats,p.id),shapes=pileShapes(p.id);
+  let stoneShape;
+  const stacks=sites.map(([p,site])=>{
+    const shapes=siteLayout(site).logs;
+    if(site.boulder){
+      const box=new THREE.Group(),body=new THREE.Group();
+      body.position.set(p.x,p.z+ground.lift(p.x,p.y),p.y);body.rotation.y=site.yaw;body.scale.setScalar(site.scale);
+      for(const {geometry,material} of wedge(mats,0,false)){own(geometry);const o=new THREE.Mesh(geometry,material);o.castShadow=o.receiveShadow=true;o.raycast=()=>{};body.add(o);}
+      stoneShape??=own(roundStone(props.models,4));
+      const logs=new THREE.InstancedMesh(stoneShape,mats.stone,1);
+      logs.castShadow=logs.receiveShadow=true;logs.frustumCulled=false;logs.raycast=()=>{};
+      box.name='REBIRTH loose '+p.id;box.add(body,logs);box.visible=false;group.add(box);
+      return {id:p.id,site,shapes:shapes.map(o=>({...o,wide:o.r})),box,body,stakes:[],rope:{},logs,seen:null,heard:0,shown:[],since:0};
+    }
+    const parts=looseParts(mats,p.id);
     const lift=ground.lift(p.x,p.y),body=new THREE.Group();
-    body.position.set(p.x,p.z+lift,p.y);body.rotation.y=site.yaw;
+    body.position.set(p.x,p.z+lift,p.y);body.rotation.y=site.yaw;body.scale.setScalar(site.scale);
     for(const g of [parts.bearers,parts.stake,parts.rope])own(g);
     const mesh=(geometry,material,parent=body)=>{const o=new THREE.Mesh(geometry,material);o.castShadow=o.receiveShadow=true;o.raycast=()=>{};parent.add(o);return o;};
     mesh(parts.bearers,mats.bark);
@@ -179,11 +197,12 @@ export function createPassArt(packet,props,look,ground){
     puffs.push({x,y,z,size,strength,seed:seed%1,age:0,life:.85+.75*(seed*7%1),drift:.25+.3*(seed*3%1)});
   }
 
+  const tricks=traps.size?createGimmickArt(packet,{mats,models:props.models,ground,puff,sound}):null;
   let battle=null,clock=0,warming=3;
   function pose(stack,list,dt){
     list.forEach((row,i)=>{
       if(!row){m.makeScale(0,0,0);stack.logs.setMatrixAt(i,m);return;}
-      const {l,r}=stack.shapes[i],prior=stack.shown[i];
+      const {l,r,wide=l}=stack.shapes[i],prior=stack.shown[i];
       let [x,y,z,qx,qy,qz,qw]=row;
       const goal=[x,y,z],turn=new THREE.Quaternion(qx,qy,qz,qw);
       // The battle steps at 30 Hz; the eye gets the way between.
@@ -192,7 +211,7 @@ export function createPassArt(packet,props,look,ground){
         prior.p.lerp(at.set(...goal),k);prior.q.slerp(turn,k);
       }else stack.shown[i]={p:new V(...goal),q:turn};
       const s=stack.shown[i];
-      stack.logs.setMatrixAt(i,m.compose(at.copy(s.p).setY(s.p.y+ground.lift(s.p.x,s.p.z)),s.q,one.set(l,r,r)));
+      stack.logs.setMatrixAt(i,m.compose(at.copy(s.p).setY(s.p.y+ground.lift(s.p.x,s.p.z)),s.q,one.set(wide,r,r)));
     });
     one.set(1,1,1);stack.logs.instanceMatrix.needsUpdate=true;
   }
@@ -281,6 +300,7 @@ export function createPassArt(packet,props,look,ground){
     }
     sound.rumble(app,camera,where,paused?0:Math.min(1,loud/3.2));
 
+    tricks?.update(b,dt,camera,app);
     let k=0;
     for(let i=puffs.length-1;i>=0;i--)if((puffs[i].age+=dt)>=puffs[i].life)puffs.splice(i,1);
     for(const p of puffs){
@@ -297,16 +317,17 @@ export function createPassArt(packet,props,look,ground){
     // Direct children of the world. Marks are drawn over the evening air, and
     // logs belong with the moving shadow casters, not the baked ground.
     mount(world,renderer){
-      lookout?.dispose();lookout=createLookout(look,ground);
-      world.add(group,halo,sparks,dust,...lookout.meshes);
+      lookout?.dispose();lookout=home?createLookout(look,ground):null;
+      world.add(group,halo,sparks,dust,...lookout?.meshes??[]);tricks?.mount(world);
       moteUniforms.px.value=renderer.domElement.height;
     },
     update,
+    record(ev){tricks?.record(ev);},
     hush(){sound.rumble();},
     resize(height){moteUniforms.px.value=height;},
     level:id=>rows.find(r=>r.id===id)?.level,
     // For the volumetric glow of the film pass.
-    air:()=>rows.filter(r=>r.level>.02).map(r=>({at:r.flame,light:{color:LIGHT,intensity:24*r.level}})),
-    dispose(){for(const o of [halo,sparks,dust,group])o.removeFromParent();for(const o of owned)o.dispose();for(const s of stacks)s.logs.dispose();panes.dispose();sound.dispose();lookout?.dispose();},
+    air:()=>[...rows.filter(r=>r.level>.02).map(r=>({at:r.flame,light:{color:LIGHT,intensity:24*r.level}})),...tricks?.air()??[]],
+    dispose(){tricks?.dispose();for(const o of [halo,sparks,dust,group])o.removeFromParent();for(const o of owned)o.dispose();for(const s of stacks)s.logs.dispose();panes.dispose();sound.dispose();lookout?.dispose();},
   };
 }

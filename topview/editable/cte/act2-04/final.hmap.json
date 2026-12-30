@@ -2896,6 +2896,42 @@
       "x": 85.38638,
       "y": 28.2797,
       "z": 21.24667
+    },
+    {
+      "asset": "trap-pillar",
+      "id": "trap-pillar-1",
+      "kind": "doodad",
+      "rotation": 0,
+      "surfaceId": "ground",
+      "x": 75.6,
+      "y": 31.2
+    },
+    {
+      "asset": "trap-load",
+      "id": "trap-load-1",
+      "kind": "doodad",
+      "rotation": 1.57,
+      "surfaceId": "ground",
+      "x": 60,
+      "y": 71
+    },
+    {
+      "asset": "trap-boulder",
+      "id": "trap-boulder-1",
+      "kind": "doodad",
+      "rotation": -0.393,
+      "surfaceId": "ground",
+      "x": 50,
+      "y": 48
+    },
+    {
+      "asset": "trap-oil",
+      "id": "trap-oil-1",
+      "kind": "doodad",
+      "rotation": 4.28,
+      "surfaceId": "ground",
+      "x": 77,
+      "y": 29
     }
   ],
   "environment": {

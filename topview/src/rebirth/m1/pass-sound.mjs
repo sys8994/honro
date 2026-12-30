@@ -48,6 +48,24 @@ const recipes={
       const m=(f,d,g,p)=>g*Math.sin(TAU*f*t+p)*Math.exp(-t*d);
       return .9*(m(121,17,.34,0)+m(227,20,.52,.6)+m(388,26,.50,1.1)+m(731,37,.36,.2)+m(1190,58,.17,.9))*(1-Math.exp(-t*1400))+(a(x)*2+b(x)*3+c(x)*3.4)*hit*1.5+thud(x)*Math.exp(-t*20)*1.1;}];
   },
+  // A hundredweight of stone let fall on earth.
+  thud(rate){
+    const n=noise(23),deep=low(95,rate),body=band(170,2.4,rate),grit=band(1500,.8,rate);
+    return [1.0,t=>{const x=n(),k=1-Math.exp(-t*900);
+      return k*(1.15*Math.sin(TAU*(46*t+22*(1-Math.exp(-t*20))/20))*Math.exp(-t*7.5)+deep(x)*5*Math.exp(-t*9)+body(x)*2.4*Math.exp(-t*24)+grit(x)*.55*Math.exp(-t*13));}];
+  },
+  // Oil taking all at once: a cough of air, then the fire breathing out.
+  boom(rate){
+    const n=noise(57),deep=low(120,rate),air=low(620,rate),hiss=band(2600,.7,rate);
+    return [1.7,t=>{const x=n(),k=1-Math.exp(-t*260);
+      return k*(1.2*Math.sin(TAU*(38*t+40*(1-Math.exp(-t*13))/13))*Math.exp(-t*5.2)+deep(x)*4.6*Math.exp(-t*4.4)+air(x)*2.3*Math.exp(-t*4)*(.8+.2*Math.sin(t*43))+hiss(x)*.32*Math.exp(-t*3.2))*Math.min(1,(1.7-t)*5);}];
+  },
+  // The bell as it strikes the ground: cracked, low, and long.
+  toll(rate){
+    const n=noise(61),hit=band(900,1.5,rate);
+    const parts=[[146,.9,1.1],[151.5,.55,1.2],[293,.62,1.9],[352,.5,2.3],[441,.34,3.1],[598,.26,4.4],[811,.17,6.2],[1130,.10,8.5]];
+    return [3.4,t=>{let y=hit(n())*2.4*Math.exp(-t*70);for(const [f,g,d] of parts)y+=g*Math.sin(TAU*f*t+f)*Math.exp(-t*d);return y*(1-Math.exp(-t*1200))*Math.min(1,(3.4-t)*3);}];
+  },
   // Bed of the roll, looped: weight on turf with uneven bark in it.
   rumble(rate){
     const n=noise(13),l1=low(150,rate),l2=low(150,rate),bark=band(430,1.1,rate),dry=band(1150,1.3,rate),knots=[];
@@ -109,6 +127,9 @@ export function createPassSound(){
     },
     flint(app,camera,at){play(app,camera,at,'flint',.42);},
     snap(app,camera,at){play(app,camera,at,'snap',.72);},
+    thud(app,camera,at,power=1){play(app,camera,at,'thud',.85*power);},
+    boom(app,camera,at){play(app,camera,at,'boom',.95);},
+    toll(app,camera,at){play(app,camera,at,'toll',.62);},
     knock(app,camera,at,force,kind){
       const now=app?.audio?.context?.currentTime??0;
       if(now-lastKnock<.045)return;

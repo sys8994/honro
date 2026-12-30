@@ -5,7 +5,8 @@
 //   b.m1.logs[id]   {owner,shot,t,logs,bumps,hits}        while they roll
 //                   {owner,rest:[[x,up,y,qx,qy,qz,qw]|null,…]}   where they lie
 import {PASS} from './pass.mjs';
-import {LOG_TICK,pileLayout,pileSeed,releasePile,restRows,stepLogs} from './log-sim.mjs';
+import {LOG_TICK,releasePile,restRows,siteLayout,stepLogs} from './log-sim.mjs';
+import {fieldLevel,GIMMICKS,growth} from '../../gimmicks/kinds.mjs';
 
 export const LAMP_REACH=2.2,LAMP_LEVEL=1.7;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -43,7 +44,13 @@ const finiteRow=r=>r===null||Array.isArray(r)&&r.length===7&&r.every(Number.isFi
 export const restingLogs=(b,id)=>{const r=b?.m1?.logs?.[id]?.rest;return Array.isArray(r)&&r.every(finiteRow)?r:null;};
 export const rollingLogs=b=>Object.entries(b?.m1?.logs??{}).filter(([,s])=>s.logs);
 export const pileCount=id=>PASS.logs.find(l=>l.id===id)?.count??7;
-export const pileShapes=id=>pileLayout(pileCount(id),pileSeed(id)).logs;
+/** A placement as the roll knows it: seven logs, or one boulder. */
+export function rollSite(p){
+  const kind=GIMMICKS[p.asset];
+  if(kind?.law!=='roll')return null;
+  const boulder=kind.r?{r:kind.r,l:kind.l}:undefined;
+  return {id:p.id,x:p.x,y:p.y,z:p.z,yaw:p.rotation??0,scale:p.scale??1,count:boulder?1:pileCount(p.id),...(boulder&&{boulder})};
+}
 
 // What a square hit is worth, before the target's own guard.
 const HIT=122,FULL=6.2,SLOW=1.25,CAP=130;
@@ -67,10 +74,11 @@ const segment=(p,a,l,low,high,at)=>{
 
 export function createPassRules(packet,world){
   const placed=packet?.placements??[],sites=new Map();
-  for(const {id} of PASS.logs){
-    const p=placed.find(p=>p.id===id&&p.asset==='log-pile');
-    if(p)sites.set(id,{id,x:p.x,y:p.y,z:p.z,yaw:p.rotation??0,count:pileCount(id)});
+  for(const p of placed){
+    const site=rollSite(p);
+    if(site)sites.set(p.id,site);
   }
+  const power=growth(fieldLevel(packet));
   const lamps=PASS.lamps.map(l=>placed.find(p=>p.id===l.id&&p.asset==='pass-lamp')).filter(Boolean);
   if(!sites.size&&!lamps.length)return null;
   const {collision}=world,solid=f=>f.kind!=='water'&&f.id!=='waterfall-window';
@@ -87,7 +95,7 @@ export function createPassRules(packet,world){
     },
     water:(x,y,ceiling)=>collision.support(x,y,ceiling,f=>f.kind==='water')?.z,
   };
-  const shapes=new Map([...sites.keys()].map(id=>[id,pileShapes(id)]));
+  const shapes=new Map([...sites.keys()].map(id=>[id,siteLayout(sites.get(id)).logs]));
 
   function lightLamps(engine){
     const b=engine.b;
@@ -154,7 +162,7 @@ export function createPassRules(packet,world){
       if(u.dead||immune(u))continue;
       const owner=state.owner;
       const full=logDamage(speed),share=book.logs.length>1?ROLL_SHARE:1;
-      const amount=Math.min(Math.round(full*share),CAP-book.taken);
+      const amount=Math.min(Math.round(full*share*power),Math.round(CAP*power)-book.taken);
       if(amount<=0)continue;
       book.taken+=amount;
       const xyz={x:near.c[0],y:near.c[2],z:near.c[1],vx:v[0],vy:v[2],vz:v[1]};

@@ -178,20 +178,6 @@
     "p-mage": "p-mage"
   },
   "actorSites": {
-    "eco-west-ravine-hound": {
-      "site": [
-        34.6,
-        67.4
-      ],
-      "kind": "hound",
-      "role": "E1",
-      "level": 7,
-      "look": [
-        49.05,
-        43.2,
-        8.6
-      ]
-    },
     "foe-0": {
       "site": [
         35.6,
@@ -382,19 +368,6 @@
       "look": [
         62,
         62
-      ]
-    },
-    "eco-east-wall-watch": {
-      "site": [
-        73.6,
-        56.6
-      ],
-      "kind": "human",
-      "role": "E4",
-      "level": 7,
-      "look": [
-        60,
-        50
       ]
     },
     "foe-6": {
@@ -814,12 +787,6 @@
     }
   },
   "behaviors": {
-    "eco-west-ravine-hound": {
-      "mission": "wait",
-      "trigger": "flag",
-      "flag": "event:pursuit",
-      "alarm": "rim"
-    },
     "foe-0": {
       "mission": "wait",
       "trigger": "flag",
@@ -908,13 +875,6 @@
       "anchor": "crossing",
       "radius": 5,
       "alarm": "crossing"
-    },
-    "eco-east-wall-watch": {
-      "mission": "wait",
-      "trigger": "approach",
-      "anchor": "eastTop",
-      "radius": 11,
-      "alarm": "eastTop"
     },
     "foe-6": {
       "mission": "wait",

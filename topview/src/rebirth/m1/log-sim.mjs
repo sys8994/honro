@@ -60,6 +60,18 @@ export function pileLayout(count=7,seed=0){
 }
 export const pileSeed=id=>seedOf(id)%97;
 
+// The bodies of one site: a stack of logs, or one boulder on its wedge, at the
+// size the placement was given.
+export function siteLayout(site){
+  const k=site.scale??1;
+  if(site.boulder){
+    const r=site.boulder.r*k,l=site.boulder.l*k;
+    return {logs:[{r,l,x:0,y:r+.10*k,z:0,spin:0,level:1}],depth:r,height:2*r};
+  }
+  const made=pileLayout(site.count,pileSeed(site.id));
+  return k===1?made:{logs:made.logs.map(o=>({...o,r:o.r*k,l:o.l*k,x:o.x*k,y:o.y*k,z:o.z*k})),depth:made.depth*k,height:made.height*k};
+}
+
 const turn=(yaw,[x,y,z])=>{const c=Math.cos(yaw),s=Math.sin(yaw);return [c*x+s*z,y,c*z-s*x];};
 function axisOf([x,y,z,w]){return [1-2*(y*y+z*z),2*(x*y+z*w),2*(x*z-y*w)];}
 function product([ax,ay,az,aw],[bx,by,bz,bw]){
@@ -72,7 +84,7 @@ export function pilePose(site,log){
 }
 // site: {id,x,y,z,yaw,count}. The first tick starts from the drawn stack.
 export function releasePile(site){
-  const seed=pileSeed(site.id),{logs}=pileLayout(site.count,seed);
+  const seed=pileSeed(site.id),{logs}=siteLayout(site);
   const out=turn(site.yaw,[0,0,1]);
   return {t:0,bumps:[],logs:logs.map((log,i)=>{
     const {p,q}=pilePose(site,log),jitter=grain(seed+i*9.7);
