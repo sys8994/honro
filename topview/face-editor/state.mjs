@@ -185,14 +185,14 @@ const beforeInnerLining=new Map([
 const releases=[beforeInnerLining,beforePaintedFace,beforeCoatDrape,beforeFieldFit,beforeCervical,beforeCharacterOpt,beforeNapeSeam,beforePolish,beforeCharFinal];
 const fieldFace={browAngle:-.86,browGap:.52,browHeight:.32,glabellaTension:-.85,eyeOpeningHeight:-.14,mouthCorner:.82,lipFullness:.26,chinDepth:-.38};
 const [{baseAssetHash:beforeField}]=beforeFieldFit.values();
-// A draft nobody touched stays the model as it is.
+// What a draft left alone follows the model.
 function offFieldFace(state,basis){
   const bases=previousBases(basis.baseAssetHash).map(old=>old.baseAssetHash),field=bases.indexOf(beforeField),at=bases.indexOf(state.baseAssetHash);
-  if(field<0||at>=0&&at<field||![state,...state.history].some(row=>Object.values(row.parameters).some(value=>value!==0)))return state;
+  if(field<0||at>=0&&at<field)return state;
   const limits=new Map(basis.controls.map(control=>[control.id,control]));
   const take=parameters=>Object.fromEntries(Object.entries(parameters).map(([id,value])=>{
     const {min=-1,max=1}=limits.get(id)??{};
-    return [id,id in fieldFace?Math.round(Math.max(min,Math.min(max,value-fieldFace[id]))*1e4)/1e4:value];
+    return [id,value&&id in fieldFace?Math.round(Math.max(min,Math.min(max,value-fieldFace[id]))*1e4)/1e4:value];
   }));
   return {...state,parameters:take(state.parameters),history:state.history.map(row=>({...row,parameters:take(row.parameters)}))};
 }

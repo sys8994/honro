@@ -49,7 +49,7 @@ test('CHAR-FINAL accepts both prior four-hero drafts and preserves redo, locks a
  const limits=new Map(bases.get('seolo').controls.map(c=>[c.id,c]));
  for(const {parameters} of [...new Set([fitted.sessions.seolo,...fitted.sessions.seolo.history].map(row=>row.parameters))].map(parameters=>({parameters})))for(const [id,value] of Object.entries(face)){
   const {min=-1,max=1}=limits.get(id);
-  parameters[id]=Math.round(Math.max(min,Math.min(max,parameters[id]-value))*1e4)/1e4;
+  if(parameters[id])parameters[id]=Math.round(Math.max(min,Math.min(max,parameters[id]-value))*1e4)/1e4;
  }
  const cervical=JSON.parse(await readFile(new URL('../../art/characters3d/seolo/release-cervical.json',import.meta.url)));
  // Before his clothes were cut closer (release-field-fit.json).
