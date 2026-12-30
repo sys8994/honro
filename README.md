@@ -4,6 +4,8 @@
 
 | 영상 | 볼 곳 |
 |---|---|
+| [D3 설오가 멈춘 뒤](https://raw.githubusercontent.com/sys8994/honro/codex/detail-review-media/07-crosswind.mp4) | 6장. 1.15초에 바람이 돌아선다. 설오의 목덜미와 짧은 옷자락, 앞서 서 있는 휘겸의 옷을 본다. |
+| [D3 소단이 돌아설 때](https://raw.githubusercontent.com/sys8994/honro/codex/detail-review-media/08-skirt.mp4) | 11장. 소단이 멈춘 후 1.10초에 바람이 바뀐다. 이어 같은 바람 속에서 몸을 반 바퀴 돌린다. 허리 아래 흰 겉옷이 열리는 쪽을 본다. |
 | [물막을 통과한 평사](https://raw.githubusercontent.com/sys8994/honro/codex/detail-review-media/05-fall.mp4) | 15장. 폭포를 지나서 돌길에 꽂힌 뒤, 0.7~1.2초에 깃과 그 앞을 본다. |
 | [옆으로 흐르는 물길](https://raw.githubusercontent.com/sys8994/honro/codex/detail-review-media/06-stream.mp4) | 25장. 천장 아래를 지나 비탈에 닿는다. 왼쪽으로 흩어지는 물과 깃 쪽에 남은 빛을 본다. |
 | [기파와 흙 ×1.5](https://raw.githubusercontent.com/sys8994/honro/codex/detail-review-media/04-m01-150.mp4) | 6장. 바뀐 착탄 관찰 카메라에서 D1과 D2를 비교한다. |
@@ -14,3 +16,6 @@
 D1은 bfac1c8cd 당시 비교본을 압축했다. D2는 61ef50b15 기준 작업 전후에 같은 발사 입력을 사용했다. 동행 카메라, 게임 표시 시계 50ms 간격, 20장/초, 무음이다. 소프트웨어 WebGL의 벽시계 성능을 나타내지 않는다. 검수용 문서 브랜치이며 게임에는 배포되지 않는다.
 
 [공식 게임](https://sys8994.github.io/honro/) · [D1 보고서](https://github.com/sys8994/honro/blob/master/game/docs/genesis/DETAIL_1_REPORT.ko.md) · [D2 보고서](https://github.com/sys8994/honro/blob/master/game/docs/genesis/DETAIL_2_REPORT.ko.md)
+
+
+[D3 보고서](https://github.com/sys8994/honro/blob/master/game/docs/genesis/DETAIL_3_REPORT.ko.md) · D3 두 영상은 129699a7c와 바람 적용본의 실제 전장 비교다. 원래 화면을 먼저 보여 주고, 같은 프레임의 일부를 두 배로 확대해 한 번 더 재생한다. 후반은 각각 1.9초와 2.4초부터다. 재생 속도와 게임 내 카메라는 같다. 디버그 진입, 바람과 방향 입력 통제, 게임 표시 시계 50ms 간격, 20장/초, 무음이다.
