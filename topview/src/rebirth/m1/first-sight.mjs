@@ -80,3 +80,5 @@ export function overShoulder(out,{x,y,z},aspect){
 }
 // The field opens as he stood: the road to the wreck runs up the screen.
 export const openingView={yaw:.6,pitch:.628,ahead:2.3,zoom:.85};
+// How high the first arrow is held before anybody has touched the aim, degrees.
+export const openingElevation=30;

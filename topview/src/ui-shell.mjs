@@ -1,7 +1,7 @@
 import {tick as fieldVoice} from './gimmicks/voice.mjs';
-import {beforeDeparture,emptyBelts} from './first-skills.mjs';
+import {emptyBelts} from './first-skills.mjs';
 import {hudLayout,hudStatus,applyHudScale,aimInstruments,cinematicGroups} from './desktop-hud.mjs';
-import {controlStyle,setControlStyle,touchControls,touchMediaQuery} from './control-style.mjs';
+import {controlStyle,setControlStyle,touchControls,touchMediaQuery,flightCamera} from './control-style.mjs';
 import {graphics,setGraphics} from './graphics-settings.mjs';
 import {active as maintenanceActive, handleMaintenance, maintenanceKey, renderMaintenance, skillTile} from './maintenance.mjs';
 import {captureRestProfile} from './rest-view-owner.mjs';
@@ -19,7 +19,7 @@ const phrases={
   fire:['Space를 누른 채 충전하고 놓아 발사','발사를 누른 채 충전하고 떼어 발사'],
   camera:['Ctrl을 누른 채 드래그하여 시점 회전','두 손가락을 움직여 시점 회전'],
   interact:['가까이에서 E를 눌러 상호작용','가까이에서 표시된 행동을 누르기'],
-  camp:['모닥불에서 동행의 기예와 장비를 준비','모닥불에서 동행의 기예와 장비를 준비']
+  camp:['모닥불을 눌러 기예를 익히세요','모닥불을 눌러 기예를 익히세요']
 };
 const aim3dPhrases={
   aim:['Z로 조준 전환','조준을 누르고 왼쪽 패드로 방향 조절'],
@@ -228,17 +228,8 @@ function mountGraphicsSettings(app){
   if(!body||body.querySelector('#graphics-quality'))return;
   const area=document.createElement('section');
   area.className='menu-group';
-  const row=(name,label,choices,value)=>{
-    const line=document.createElement('div'),select=document.createElement('select');
-    line.className='setting';
-    select.id='graphics-'+name;
-    for(const [key,text] of choices)select.add(new Option(text,key));
-    select.value=value;
-    select.onchange=()=>setGraphics(name,select.value);
-    const title=document.createElement('label');
-    title.htmlFor=select.id;title.textContent=label;
-    line.append(title,select);area.append(line);
-  };
+  const row=(name,label,choices,value)=>area.insertAdjacentHTML('beforeend',G.HonroMenuUI.choice('graphics-'+name,label,choices,value));
+  area.onchange=event=>setGraphics(event.target.name.slice('graphics-'.length),event.target.value);
   row('quality','그래픽 품질',[['high','높음'],['medium','중간'],['low','낮음']],graphics.quality);
   row('fps','최대 프레임',[['30','30 FPS'],['60','60 FPS'],['0','제한 없음']],graphics.frames.fps);
   row('idle','대기 중 절전',[['1','켜기'],['0','끄기']],graphics.frames.idle?'1':'0');
@@ -252,11 +243,11 @@ function mountAim3dSettings(app){
   area.className='menu-group';
   if(app.settingsPage==='controls'){
     const touch=touchControls();
-    area.innerHTML='<div class="setting"><label for="honro-control-style">'+(touch?'조작 방식':'PC 조작 방식')+'</label><select id="honro-control-style"><option value="tactical">전술형</option><option value="direct">현장형</option></select></div><div class="setting"><label for="aim3d-pc-aim">전술형 조준 방식</label><select id="aim3d-pc-aim"><option value="drag">키보드 · 드래그</option><option value="fps">마우스 직접 조준</option></select></div>';
+    const {choice}=G.HonroMenuUI,direct=()=>controlStyle()==='direct';
+    area.innerHTML=choice('honro-control-style',touch?'조작 방식':'PC 조작 방식',[['tactical','전술형'],['direct','현장형']],controlStyle())+
+      choice('aim3d-pc-aim','전술형 조준 방식',[['drag','키보드 · 드래그'],['fps','마우스 직접 조준']],settings.aim3dPcAim==='fps'?'fps':'drag');
     const style=area.querySelector('#honro-control-style'),pc=area.querySelector('#aim3d-pc-aim');
-    style.value=controlStyle();
-    pc.value=settings.aim3dPcAim==='fps'?'fps':'drag';
-    pc.parentElement.hidden=touch||style.value==='direct';
+    pc.hidden=touch||direct();
     if(touch){
       const note=document.createElement('p');
       note.className='menu-note';
@@ -267,36 +258,23 @@ function mountAim3dSettings(app){
       const flip=pan.lastElementChild;
       flip.checked=settings.directPanInvert===true;
       flip.onchange=()=>app.setViewPreference('directPanInvert',flip.checked);
-      pan.hidden=style.value!=='direct';
-      style.addEventListener('change',()=>{pan.hidden=style.value!=='direct';});
+      pan.hidden=!direct();
+      style.addEventListener('change',()=>{pan.hidden=!direct();});
       area.append(note,pan);
     }
-    style.onchange=()=>{
+    style.onchange=event=>{
       app.cancelInput();
-      setControlStyle(style.value);
-      pc.parentElement.hidden=touch||style.value==='direct';
+      setControlStyle(event.target.value);
+      pc.hidden=touch||direct();
     };
-    pc.onchange=()=>app.setViewPreference('aim3dPcAim',pc.value);
+    pc.onchange=event=>app.setViewPreference('aim3dPcAim',event.target.value);
     body.prepend(area);
     return;
   }
-  area.innerHTML=`<div class="setting"><span id="aim3d-shoulder-label">포격 카메라 위치</span><div class="aim3d-shoulder" role="group" aria-labelledby="aim3d-shoulder-label">
-      <button type="button" value="left">왼쪽</button><button type="button" value="right">오른쪽</button>
-    </div></div>
-    <div class="setting"><label for="aim3d-flight-camera">발사 카메라</label><select id="aim3d-flight-camera"><option value="tactical">전술 추적</option><option value="chase">투사체 동행</option></select></div>`;
-  const shoulders=area.querySelectorAll('.aim3d-shoulder button');
-  const showShoulder=()=>{
-    const active=settings.aim3dShoulder==='left'?'left':'right';
-    for(const button of shoulders)attr(button,'aria-pressed',button.value===active);
-  };
-  for(const button of shoulders)button.onclick=()=>{
-    app.setViewPreference('aim3dShoulder',button.value);
-    showShoulder();
-  };
-  showShoulder();
-  const flight=area.querySelector('#aim3d-flight-camera');
-  flight.value=settings.aim3dFlightCamera==='chase'?'chase':'tactical';
-  flight.onchange=()=>app.setViewPreference('aim3dFlightCamera',flight.value);
+  const {choice}=G.HonroMenuUI;
+  area.innerHTML=choice('aim3d-shoulder','포격 카메라 위치',[['left','왼쪽'],['right','오른쪽']],settings.aim3dShoulder==='left'?'left':'right')+
+    choice('aim3d-flight-camera','발사 카메라',[['tactical','전술 추적'],['chase','투사체 동행']],flightCamera(settings));
+  area.onchange=event=>app.setViewPreference(event.target.name==='aim3d-shoulder'?'aim3dShoulder':'aim3dFlightCamera',event.target.value);
   body.append(area);
 }
 function mountGuideSettings(app,hints){
@@ -454,17 +432,10 @@ function mountRest(app,screen){
     button.removeAttribute('style');button.querySelector('canvas')?.remove();
     if(prepare){
       const unread=button.querySelector('.rest-person-label i');
-      if(!button.disabled){
-        const talk=document.createElement('button');
-        talk.type='button';
-        talk.className='rest-talk-bubble';
-        talk.classList.toggle('unread',!!unread);
-        talk.dataset.action='rest-talk';
-        talk.dataset.class=cls;
-        talk.setAttribute('aria-label',button.getAttribute('aria-label'));
-        const mark=document.createElement('span');mark.className='rest-talk-mark';
-        mark.textContent='···';talk.append(mark);
-        talk.addEventListener('click',()=>app.ui2Rest?.renderer?.react(cls));
+      // The person is the button. Only something still unsaid leaves a mark.
+      if(!button.disabled&&unread){
+        const talk=document.createElement('span');
+        talk.className='rest-talk-bubble';talk.setAttribute('aria-hidden','true');
         talks.set(cls,talk);targets.append(talk);
       }
       button.replaceChildren();
@@ -476,6 +447,14 @@ function mountRest(app,screen){
     }
     if(!button.disabled)button.addEventListener('click',()=>app.ui2Rest?.renderer?.react(cls));
     people.set(cls,button);targets.append(button);
+  }
+  // The same guide as on the field, for whoever would leave with nothing but
+  // plain arrows in the belt.
+  const bare=prepare&&!G.HonroRestJourney.canSuspend(app.profile)&&
+    emptyBelts(app).some(cls=>![1,2,3].some(slot=>app.profile.loadouts[cls]?.[slot]));
+  if(bare&&targets&&G.HonroRestJourney.restPolicy(app).maintenanceRole==='campfire'){
+    const guide=section('ui1-hint rest-hint');guide.setAttribute('role','status');
+    guide.textContent=phrases.camp[0];targets.append(guide);
   }
   old.replaceWith(targets);
   landscape.querySelector('[data-rest-center]')?.remove();
@@ -704,7 +683,7 @@ export function bindUi(product){
     key:maintenanceKey, skillTile
   };
   product.presentation={reducedMotion,setCinematic:cinematic};
-  Object.assign(product,{fieldVoice,beforeDeparture,emptyBelts,prepareOpeningRest,finishOpeningRest,cancelOpeningRest,prepareNextRest,cancelNextRest,restPrewarming});
+  Object.assign(product,{fieldVoice,emptyBelts,prepareOpeningRest,finishOpeningRest,cancelOpeningRest,prepareNextRest,cancelNextRest,restPrewarming});
   product.startBattleHudEntry=app=>{
     if(!app.tavernHudEntry||!app.ui1)return;
     delete app.tavernHudEntry;

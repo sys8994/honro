@@ -5778,31 +5778,22 @@
       "y": 116.453
     },
     {
-      "asset": "trap-bell",
-      "id": "trap-bell-1",
-      "kind": "doodad",
-      "rotation": 0.785,
-      "surfaceId": "ground",
-      "x": 22,
-      "y": 80
-    },
-    {
       "asset": "trap-oil",
       "id": "trap-oil-1",
       "kind": "doodad",
-      "rotation": 0.2,
+      "rotation": 5.8,
       "surfaceId": "ground",
-      "x": 26,
-      "y": 65
+      "x": 24,
+      "y": 82
     },
     {
-      "asset": "trap-load",
-      "id": "trap-load-1",
+      "asset": "trap-deadwood",
+      "id": "trap-deadwood-1",
       "kind": "doodad",
-      "rotation": 5.495,
+      "rotation": 1.68,
       "surfaceId": "ground",
-      "x": 32,
-      "y": 81
+      "x": 26.4,
+      "y": 69.6
     }
   ],
   "environment": {

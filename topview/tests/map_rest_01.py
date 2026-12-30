@@ -109,9 +109,7 @@ def check_tavern(page, context, args, events):
     press(page, '.rest-person[data-action=rest-talk]', args.portrait)
     assert page.evaluate('HonroApp.dialogue?.restClass') == 'archer'
     settle_rest(page, args.portrait)
-    press(page, '.rest-talk-bubble', args.portrait)
-    assert page.evaluate('HonroApp.dialogue?.restClass') == 'archer'
-    settle_rest(page, args.portrait)
+    assert not page.locator('.rest-talk-bubble').count()
     press(page, '.rest-world-object[data-rest-object=journal] button', args.portrait)
     page.locator('.journey-overlay').wait_for()
     page.keyboard.press('Escape')

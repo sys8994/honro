@@ -2445,8 +2445,8 @@
       "z": 26.90667
     },
     {
-      "asset": "trap-bell",
-      "id": "trap-bell-1",
+      "asset": "trap-snag",
+      "id": "trap-snag-1",
       "kind": "doodad",
       "rotation": 5.495,
       "surfaceId": "ground",
@@ -2454,22 +2454,22 @@
       "y": 52
     },
     {
-      "asset": "trap-boulder",
-      "id": "trap-boulder-1",
-      "kind": "doodad",
-      "rotation": 0.393,
-      "surfaceId": "ground",
-      "x": 88,
-      "y": 48
-    },
-    {
       "asset": "trap-oil",
       "id": "trap-oil-1",
       "kind": "doodad",
-      "rotation": 2.6,
+      "rotation": 3.12,
       "surfaceId": "ground",
-      "x": 49,
-      "y": 54
+      "x": 25,
+      "y": 39
+    },
+    {
+      "asset": "trap-deadwood",
+      "id": "trap-deadwood-1",
+      "kind": "doodad",
+      "rotation": 3.96,
+      "surfaceId": "ground",
+      "x": 46.8,
+      "y": 55.2
     }
   ],
   "environment": {

@@ -1,6 +1,7 @@
 import {applyShadowPolicy} from './world3d-shadow.mjs';
 import {groundStakeMark,stakeColors} from './world3d-stake-marks.mjs';
 import {blastVisual,vfxProfile,passiveGrowth,passiveVfxProfile} from './world3d-vfx-profile.mjs';
+import {blowWeight} from './hit-feel.mjs';
 import {TargetReactions} from './world3d-hit-vfx.mjs';
 import {supportVisual} from './world3d-vfx-support.mjs';
 import {LodgedProjectiles} from './world3d-vfx-lodged.mjs';
@@ -340,6 +341,8 @@ export class WorldProjectiles {
 
   record(ev,e) {
     if(ev.name==='worldDamage'){
+      const struck=ev.hit&&e?.unit(ev.hit.targetId);
+      if(struck)ev.hit.weight=blowWeight(ev.hit.actual,struck.maxHp);
       this.reactions?.add(ev,e,visualAction(e?.b));
       return true;
     }

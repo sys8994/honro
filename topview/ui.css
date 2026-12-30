@@ -16,6 +16,12 @@ html[data-honro-ui]{
   font-size:11px;text-align:center;word-break:keep-all;
 }
 .ui1-hint[hidden]{display:none}
+[data-honro-ui] .honro #app .rest-hint{
+  position:absolute;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);
+  width:max-content;max-width:calc(100vw - 24px);padding:9px 34px;pointer-events:none;text-align:center;word-break:keep-all;
+  font:600 clamp(15px,1.5vw,18px)/1.45 var(--type-serif);color:#f6e2b6;text-shadow:0 1px 3px #000;
+  background:linear-gradient(90deg,transparent,#19140eee 18% 82%,transparent);
+}
 [data-honro-ui] .honro #app .battle .aim3d-elevation{
   position:absolute;right:max(8px,env(safe-area-inset-right));bottom:calc(100% + 4px);z-index:2;
   display:grid;align-content:center;justify-items:center;gap:1px;min-width:82px;min-height:44px;padding:2px 7px;
@@ -215,10 +221,31 @@ html[data-honro-ui]{
   box-shadow:none;min-height:49px;margin-block-end:4px
 }
 [data-honro-ui] .honro #modal .menu-body .menu-row small{color:#bbb294}
-[data-honro-ui] .honro #modal #aim3d-shoulder-label{font-size:15px}
-[data-honro-ui] .honro #modal .aim3d-shoulder{display:flex;gap:4px;flex:none}
-[data-honro-ui] .honro #modal .aim3d-shoulder button{min-width:52px;padding:4px 8px;border:1px solid #655a41}
-[data-honro-ui] .honro #modal .aim3d-shoulder button[aria-pressed=true]{background:#cbb37b;color:#1e2016;border-color:#dac494}
+/* What there is to choose from lies side by side on one plate. */
+[data-honro-ui] .honro #modal .menu-body .setting.choice{flex-wrap:wrap;gap:6px 18px;padding:9px 0}
+[data-honro-ui] .honro #modal .choice>span{font-size:15px;flex:1 0 auto}
+[data-honro-ui] .honro #modal .choice-row{
+  display:flex;flex:0 1 auto;gap:2px;max-width:100%;padding:3px;background:#12160f;border:1px solid #5b4d34;box-shadow:inset 0 2px 5px #000a;
+}
+[data-honro-ui] .honro #modal .menu-body .choice-row label{
+  position:relative;flex:1 1 auto;min-width:74px;min-height:40px;display:grid;place-items:center;padding:0;cursor:pointer;
+}
+[data-honro-ui] .honro #modal .choice-row input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+[data-honro-ui] .honro #modal .choice-row span{
+  display:grid;place-items:center;width:100%;height:100%;padding:0 14px;color:#b9ad90;white-space:nowrap;font-size:14px;
+  border:1px solid transparent;transition:color .15s,background .15s;
+}
+[data-honro-ui] .honro #modal .choice-row input:checked+span{
+  color:#fff0cc;background:linear-gradient(#5a4526,#3b2c18);border-color:#c0a062;box-shadow:inset 0 1px #ecd29a55,0 1px 4px #0009;
+}
+[data-honro-ui] .honro #modal .choice-row input:focus-visible+span{outline:2px solid #f2d5a0;outline-offset:1px}
+@media(hover:hover){[data-honro-ui] .honro #modal .choice-row label:hover span{color:#f1dfb6}}
+@media(max-width:520px){
+  [data-honro-ui] .honro #modal .choice-row{flex:1 1 100%}
+  [data-honro-ui] .honro #modal .menu-body .choice-row label{min-width:0;min-height:44px}
+  [data-honro-ui] .honro #modal .choice-row span{padding:0 6px}
+}
+@media(forced-colors:active){[data-honro-ui] .honro #modal .choice-row input:checked+span{outline:2px solid Highlight}}
 [data-honro-ui] .honro #modal .menu-fixed .fullscreen-setting{
   min-height:44px;background:#262b21;color:#ded0ab;border:1px solid #61553e;border-radius:2px
 }
@@ -331,36 +358,20 @@ body:has(.ui2-rest-view[data-departing]) :is(#equipment-acquired,#bgm-now-playin
 }
 .honro #app .ui2-rest .rest-talk-bubble{
   position:absolute;z-index:2;left:var(--rest-x,50%);top:var(--rest-y,46%);
-  transform:translate(-50%,calc(-100% - 16px));display:grid;place-items:end center;
-  box-sizing:border-box;width:44px;height:44px;padding:0;
-  border:0;background:transparent;box-shadow:none;
-  pointer-events:auto;touch-action:manipulation;
+  transform:translate(-50%,calc(-100% - 16px));width:44px;height:44px;pointer-events:none;
 }
+/* An ember over whoever still has something to say. */
+.rest-talk-bubble::after{
+  content:"";position:absolute;left:50%;bottom:9px;width:8px;height:8px;margin-left:-4px;
+  transform:rotate(45deg);background:#f0c274;outline:1px solid #2a1d0ccc;
+  box-shadow:0 0 9px 2px #e39a4a99;animation:rest-unsaid 2.6s ease-in-out infinite;
+}
+@keyframes rest-unsaid{50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){.rest-talk-bubble::after{animation:none}}
 .ui2-rest-view:is([data-leaning],[data-arriving])~.ui2-rest-targets .rest-talk-bubble{visibility:hidden}
 /* The names of things belong to the standing picture: gone while the lens is with the two of them. */
 .ui2-rest-targets{transition:opacity .7s ease .3s}
 .ui2-rest-view[data-leaning="talk"]~.ui2-rest-targets{opacity:0;transition:opacity .15s}
-.rest-talk-mark{
-  --bubble-size:clamp(20px, calc(var(--rest-actor-height,90px) * .30), 37px);
-  position:relative;display:grid;place-items:center;box-sizing:border-box;
-  width:var(--bubble-size);height:var(--bubble-size);
-  border:1px solid #9b8d6f;border-radius:calc(var(--bubble-size) / 3);
-  background:#242922;color:#f1e6ce;font:700 calc(var(--bubble-size) * .54)/1 sans-serif;
-  pointer-events:none;
-}
-.rest-talk-mark::before{
-  content:"";position:absolute;left:calc(50% - 4px);bottom:-5px;width:8px;height:8px;
-  transform:rotate(45deg);background:inherit;border-block-end:inherit;border-inline-end:inherit;
-}
-.rest-talk-bubble.unread .rest-talk-mark{
-  border-color:#edc67c;color:#ffdf9b;box-shadow:0 0 0 2px #edc67c69;
-}
-.rest-talk-bubble.unread .rest-talk-mark::after{
-  content:"";position:absolute;top:3px;right:3px;width:5px;height:5px;
-  border-radius:50%;background:#ffda8f;
-}
-.honro #app .ui2-rest .rest-talk-bubble:focus-visible{outline:0}
-.rest-talk-bubble:focus-visible .rest-talk-mark{outline:2px solid #fff0c0;outline-offset:3px}
 .honro #app .ui2-rest .rest-fire{
   position:absolute;left:var(--rest-x,50%);top:var(--rest-y,57%);
   transform:translate(-50%,-55%);display:grid;place-content:end center;gap:1px;

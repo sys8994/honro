@@ -39,6 +39,8 @@ const editorTestVersion=editorTestRuntime?.CTE_EDITOR_TEST;
 const skills=G.HONRO_CORE.SKILLS;
 // CTRL §9: pause after moving before the direct (현장형) view raises the aim (2026-12-16: 1.2→0.5 s).
 const DIRECT_AIM_SETTLE=.5;
+// A few steps keep the aim up; a longer way is walked with it lowered.
+const DIRECT_AIM_WALK=1.2;
 for(const [id,desc] of Object.entries({
   A11:'앞사람을 넘어 곡사한다. 엄폐물이나 조준한 거리에서 떨어진다. 오래 날수록 위력이 커진다.',
   A13:'열린 사선에서 가까운 적을 추적한다. 비행 시간이 길수록 피해가 커진다.',
@@ -652,8 +654,8 @@ G.HonroUnitInfo.tick=function(app){
 product.observeQuestFeedback=observeQuestFeedback;
 product.recallQuest=recallQuest;
 product.canRecallQuest=canRecallQuest;
-product.helpControls=`<section><h3>전술형</h3><p>WASD로 이동하고 Space로 점프합니다. 목표 인장을 눌러 상세 내용을 봅니다. 상세창의 목표 확인 버튼이나 G키로 방향을 확인합니다. Z로 조준을 켜고 끕니다. 조준 중 WASD 또는 드래그로 각도를 조절하고 Space를 눌렀다 놓아 발사합니다. 마우스 직접 조준을 선택하면 좌클릭으로 충전·발사합니다.</p></section>
-<section><h3>현장형</h3><p>WASD는 이동, Space는 점프입니다. 전장을 클릭해 마우스를 잠근 뒤 마우스로 조준하고 좌클릭을 눌렀다 놓아 발사합니다. V로 전술 조망과 직접 시점을 오갑니다.</p></section>
+product.helpControls=`<section><h3>전술형</h3><p>WASD로 이동하고 Space로 점프합니다. 목표 인장을 눌러 상세 내용을 봅니다. 상세창의 목표 확인 버튼이나 G키로 방향을 확인합니다. Z로 조준을 켜고 끕니다. 조준 중 WASD 또는 드래그로 각도를 조절하고 Space를 눌렀다 놓아 발사합니다. 마우스 직접 조준을 선택하면 좌클릭으로 충전·발사하고, 걸으면서도 조준할 수 있습니다.</p></section>
+<section><h3>현장형</h3><p>WASD는 이동, Space는 점프입니다. 전장을 클릭해 마우스를 잠근 뒤 마우스로 조준하고 좌클릭을 눌렀다 놓아 발사합니다. 걸으면서도 조준하고 쏠 수 있습니다. V로 전술 조망과 직접 시점을 오갑니다.</p></section>
 <section><h3>시점·태세와 탐색</h3><p>조준 중 우클릭이나 모바일 시점 버튼으로 어깨너머와 1인칭 시점을 오갑니다. Q나 모바일 태세 버튼으로 현재 동행의 고유 태세를 전환합니다. 시점은 능력에 영향을 주지 않으며 현장형 직접 시점에서도 같은 입력을 사용합니다. 소단의 개안은 이동 중에도 유지됩니다. 전술 조망에서는 좌드래그로 둘러보고 Ctrl+좌드래그로 회전하며 휠로 확대합니다. F는 수비, R은 수색(이번 차례 공격 대신 이동력 1.6배, 되돌릴 수 없음), 1–4는 기예 선택, E는 가까운 목표와 상호작용입니다.</p></section>
 <section><h3>터치</h3><p>왼쪽 패드로 이동하거나 조준합니다. 조준 버튼으로 전환하고 충전륜을 눌렀다 놓아 발사합니다. 두 손가락으로 회전하거나 확대합니다. 설정의 조작 방식에서 현장형을 고르면 포격 시점에서 패드로 이동하고 전장을 끌어 조준하며, 전술 버튼으로 전술 조망을 오갑니다.</p></section>`;
 product.configure=function(App) {
@@ -782,7 +784,7 @@ product.configure=function(App) {
   };
   // The companion camera slows its own moment. Everything still runs on the same fixed steps.
   const playbackSpeed=P.playbackSpeed;
-  P.playbackSpeed=function(){return playbackSpeed.call(this)*(this.scene?.artilleryAttack?.pace??1);};
+  P.playbackSpeed=function(){return playbackSpeed.call(this)*(this.scene?.artilleryAttack?.pace??1)*(this.scene?.hitStop?.pace??1);};
   P.beginCharge=function(){
     this.scene?.syncAim3d?.();
     if(this.scene?.canStartCharge?.()===false)return false;
@@ -960,7 +962,7 @@ function bindField(app){
   product.windDial(app,app.engine.active);
   const stickLabel=stick.querySelector('.stick-mode');
   // The phase drives readiness and the lens. Input ownership is independent.
-  let style=controlStyle(),overview=false,phase='move',idle=0,viewPitch=0,viewYaw=null;
+  let style=controlStyle(),overview=false,phase='move',idle=0,walked=0,viewPitch=0,viewYaw=null;
   let fpsPending=false,fpsFailed=false,mousePress=null;
   let resumeFps=false,unexpectedUnlockAt=-Infinity,fpsRequest=0;
   // 2026-12-16: the game itself releases the direct-view lock after a shot and
@@ -995,11 +997,18 @@ function bindField(app){
   function closeInspect(){
     if(app.scene===scene&&scene.inspectUnitId&&app.modalKind!=='unit-portrait')G.HonroUnitInfo?.close(app);
   }
-  function enterAim(){phase='aim';idle=0;closeInspect();}
+  function enterAim(){phase='aim';idle=walked=0;closeInspect();}
   scene.advanceDirectPhase=(dt,moved=false,driving=false)=>{
     if(!scene.directView()||engine.noncombatWalk()||scene.uiBlocked()||scene.priorityCamera||battle.side!==0||document.hidden||resumeFps)return;
-    if(moved||engine.active?.jumping){phase='move';idle=0;return;}
+    if(engine.active?.jumping){phase='move';idle=0;return;}
+    if(moved){
+      idle=0;
+      if(app.charging)walked=0;
+      else if((walked+=dt)>=DIRECT_AIM_WALK)phase='move';
+      return;
+    }
     if(driving){idle=0;return;}
+    walked=0;
     if(!engine.canAim()||phase==='aim'||app.charging)return;
     idle+=dt;
     if(idle>=DIRECT_AIM_SETTLE)enterAim();
@@ -1333,7 +1342,7 @@ function bindField(app){
     product.frameAim3d=(host,dt)=>{
       if(host.engine!==engine||!(dt>0)||!engine.canAct()||!host.canInput())return;
       const keys=product.controls,dx=keys.x,dy=keys.y;
-      if(!dx&&!dy||scene.directView?.()||!scene.aimMode?.())return;
+      if(!dx&&!dy||scene.directView?.()||scene.mouseAiming?.()||!scene.aimMode?.())return;
       product.updateAim3d(engine,engine.active,dt,dx,dy,keys.source);
     };
     product.frameAim3d.engine=engine;
@@ -1405,7 +1414,8 @@ function bindField(app){
     else if(now.span>1&&prior.span>1)scene.zoom(now.span/prior.span,now.x,now.y,true);
   }
   const locked=()=>scene.fpsAimLocked&&document.pointerLockElement===canvas;
-  scene.moveInput=()=>!scene.uiBlocked()&&app.canInput()&&!app.charging&&(scene.directView()||!scene.aimMode())&&
+  scene.moveInput=()=>!scene.uiBlocked()&&app.canInput()&&
+    (scene.directView()||scene.mouseAiming()||!app.charging&&!scene.aimMode())&&
     engine.worldBodies.canOrderMotion(engine.active);
   scene.canResumeLock=()=>scene.directView()&&resumeFps&&canRequestLock();
   scene.canRightView=()=>!pointers.size&&(!scene.directView()||locked())&&canAdjust();

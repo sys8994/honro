@@ -1,3 +1,4 @@
+import {HIT,leanAt} from './hit-feel.mjs';
 import {carryRebirth,closeBowGrip,outlineActor,rebirthCast,rebirthModel,rebirthPeople} from './rebirth/people.mjs';
 import {HumanFace,faceMood,speechOf} from './human-face.mjs';
 import {expressionOf,answerTo,gestureFace,fieldMood} from './expressions.mjs';
@@ -42,6 +43,7 @@ import {ChargeVfx,chargeBranch} from './world3d-charge-vfx.mjs';
 import {dressDamheoStaff} from './damheo-staff.mjs';
 import {ToolVfx} from './world3d-tool-vfx.mjs';
 import {SignatureArms,dressSignatureArms} from './signature-arms.mjs';
+const hipAxis=new THREE.Vector3(0,1,0),hipParentAxis=new THREE.Vector3(),hipTurn=new THREE.Quaternion(),hipParent=new THREE.Quaternion();
 
 const pixelsPerMetre=40;
 // Seconds and descent speed (m/s) within which a step-off is still a stride.
@@ -680,7 +682,7 @@ class WorldActors extends ActorMotion {
     const clip=entry.model.clips.get(subject.poseClip??subject.clip)??entry.model.clips.get('Idle');
     const prev=entry.sample;
     const other=subject.blend&&entry.model.clips.get(subject.blend.name);
-    const blend=other&&{...subject.blend,clip:other,only:subject.sheathes?entry.sheathingNodes:undefined};
+    const blend=other&&{...subject.blend,clip:other,only:subject.upper?this.upperNodes(entry):subject.sheathes?entry.sheathingNodes:undefined};
     const restart=subject.receipt!==undefined&&subject.receipt!==prev?.receipt;
     const physicsClock=subject.motionTime!==undefined&&prev?.motionTime!==undefined;
     const pose=entry.motionPose;
@@ -729,6 +731,7 @@ class WorldActors extends ActorMotion {
     entry.sample={clip:subject.poseClip?subject.clip:clip.name,phase:subject.phase,sampledAt:seconds,
       motionTime:subject.motionTime,weaponOwner,receipt:subject.receipt};
 
+    if(subject.twist)this.turnHips(entry,subject.twist);
     const {contact,stride,seat,gestures,lowReady,aim,staff,staffCast,bow,weaponContact,firstPerson}=layers;
     bow?.rig.sample();
     let strike;
@@ -784,6 +787,28 @@ class WorldActors extends ActorMotion {
     HumanFace.of(entry)?.update(seconds,{...faceMood(subject,aim,entry.feeling),...face});
   }
 
+  // Everything above the hips, and the scabbard: what aims while the legs walk.
+  upperNodes(entry){
+    if(entry.sheathingNodes)return entry.sheathingNodes;
+    if(!entry.upper){entry.upper=new Set();entry.rig.getObjectByName('spine_01')?.traverse(node=>entry.upper.add(node));}
+    return entry.upper;
+  }
+  // The hips go the way the feet do; the back above them stays with the aim.
+  turnHips(entry,angle){
+    const hips=entry.hips??=[entry.rig.getObjectByName('pelvis'),entry.rig.getObjectByName('spine_01')];
+    if(!hips[0]||!hips[1])return;
+    for(const [i,bone] of hips.entries()){
+      bone.parent.updateWorldMatrix(true,false);
+      const parent=bone.parent.getWorldQuaternion(hipParent),turn=hipTurn.setFromAxisAngle(hipAxis,i?-angle:angle);
+      bone.quaternion.premultiply(parent.clone().invert().multiply(turn).multiply(parent));
+      bone.updateMatrixWorld(true);
+    }
+  }
+  // The way a blow was going, for the body to give to.
+  struck(id,{x,y},weight){
+    const entry=this.entries.get(id),n=Math.hypot(x,y);
+    if(entry&&n>1e-4)entry.struck={x:x/n,y:y/n,power:HIT.lean+HIT.leanHeavy*weight,age:0};
+  }
   returnDraw(entry,dt){
     const {drawClip,chargeDraw,model}=entry;
     return entry.sword?hwigyeomReturnPhase(drawClip,chargeDraw,entry.swordChargeSkill,model.clips,dt):
@@ -863,8 +888,8 @@ class WorldActors extends ActorMotion {
           variant.emissive?.set('#514023');
           variant.emissiveIntensity=.72;
         }else{
-          if(style!=='hover')variant.color?.multiply(new THREE.Color(style==='hurt'?'#f3b3a8':'#fff4b3'));
-          variant.emissive?.set(style==='hover'?'#30270f':style==='hurt'?'#2a0a07':'#443810');
+          if(style!=='hover')variant.color?.multiply(new THREE.Color(style==='hurt'?'#f4c4b8':'#fff4b3'));
+          variant.emissive?.set(style==='hover'?'#30270f':style==='hurt'?'#1c0503':'#443810');
         }
         cache.set(material,variant);
       }
@@ -1122,7 +1147,8 @@ class WorldActors extends ActorMotion {
       worldMotion.velocity=renderAt.velocity;
       worldMotion.flight=sword?this.launches.get(u.id):undefined;
       worldMotion.fall=sword&&atWorld&&verticalVelocity<0?Math.max(0,atWorld.z-entry.foot.y)/-verticalVelocity:undefined;
-      let subject=player?this.player(u,kind,this.projection,now-this.origin,charging,b.active,motion,e.combat3d?.cte?this.terrain.scale:0,
+      const onFoot=player&&grounded&&hpx?.locomoting&&!hpx.forced;
+      let subject=player?this.player(u,kind,this.projection,now-this.origin,charging&&!onFoot,b.active,motion,e.combat3d?.cte?this.terrain.scale:0,
         worldMotion):this.creature(u,kind,this.projection,now-this.origin,b.active,motion,worldMotion);
       const archery=kind==='seolo'&&this.manifest[kind].archery?.version===1;
       const projectile=archery&&motion?.projectile;
@@ -1132,6 +1158,7 @@ class WorldActors extends ActorMotion {
       const continuingAim=u===preparing&&player&&!motion&&!warning&&(grounded||hpx?.flying)&&!u.dead&&
         (!subject.physical||charging&&!subject.receipt)&&subject.clip!=='Hurt'&&entry.model.clips.has('Draw');
       if(continuingAim){
+        const gait=onFoot&&isGaitClip(subject.clip)?subject:null;
         inputPose=true;
         const clock=seconds;
         entry.aimPreparationStarted??=clock;
@@ -1191,6 +1218,21 @@ class WorldActors extends ActorMotion {
             pull:entry.seoloPull,release:null,carry:!holding&&phase>0&&phase<.53,
             showArrow:entry.seoloArrowHeld,launch:entry.seoloAnchor,lock:lockWeight===1,lockWeight};
         }
+        // On the move the legs walk under the same aim.
+        let twist=0,backward=false;
+        if(gait){
+          const ahead=walkHeading?Math.atan2(walkHeading.x,walkHeading.y)-yaw:0;
+          twist=Math.atan2(Math.sin(ahead),Math.cos(ahead));
+          backward=Math.abs(twist)>1.75;
+          if(backward)twist-=Math.sign(twist)*Math.PI;
+        }
+        entry.hipTurn=(entry.hipTurn??0)+(THREE.MathUtils.clamp(twist,-1.15,1.15)-(entry.hipTurn??0))*(1-Math.exp(-dt*14));
+        if(gait){
+          const {clip:name,poseClip,phase,posePhase}=subject;
+          subject={...gait,phase:backward?(1-gait.phase)%1:gait.phase,upper:true,active:subject.active,visualYaw:undefined,
+            blend:{name:poseClip??name,phase:posePhase??phase,amount:1}};
+        }
+        if(Math.abs(entry.hipTurn)>.01)subject.twist=entry.hipTurn;
       }else{
         entry.aimPreparationStarted=undefined;
         entry.stanceStowing=0;
@@ -1278,7 +1320,14 @@ class WorldActors extends ActorMotion {
       else if(directLocomotion&&!subject.physical&&isGaitClip(subject.clip))yaw=worldMotion.yaw;
       else if(!u.dead&&kind!=='refuge_gate')yaw=this.turnBody(entry,yaw,now,hpx?.placement,player?16:9);
       entry.turned={yaw,at:now,placement:hpx?.placement};
-      entry.root.rotation.y=yaw;
+      entry.root.rotation.set(0,yaw,0);
+      const struck=entry.struck;
+      if(struck&&!(kind==='refuge_gate')){
+        struck.age+=dt;
+        const lean=scene.reducedMotion?.matches?0:struck.power*leanAt(struck.age);
+        if(struck.age>=HIT.leanLife)entry.struck=null;
+        else if(lean)entry.root.quaternion.premultiply(hipTurn.setFromAxisAngle(hipParentAxis.set(struck.y,0,-struck.x),lean));
+      }
       const blocking=!u.dead&&scene?.cutscene?.actor(u.id);
       let acting;
       if(blocking){

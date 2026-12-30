@@ -3,7 +3,7 @@
 // Reads the battle only; nothing here can change it.
 import {createLookout} from './lookout.mjs';
 import {createGimmickArt} from '../../gimmicks/art.mjs';
-import {roundStone,sculptGimmicks,wedge} from '../../gimmicks/models.mjs';
+import {roundStone,sculptGimmicks,stoneSkin,wedge} from '../../gimmicks/models.mjs';
 import {siteLayout} from './log-sim.mjs';
 import {THREE} from '../../../characters/world-api.mjs';
 import {PASS} from './pass.mjs';
@@ -67,6 +67,8 @@ export function createPassArt(packet,props,look,ground,home=true){
   };
   paper.customProgramCacheKey=()=>'rb-pass-paper';
   const paneGeometry=own(lampPanes());paneGeometry.setAttribute('glow',glow);
+  // As tall as the lamp they belong to: what opens before the lens takes both.
+  paneGeometry.setAttribute('cutTall',new THREE.InstancedBufferAttribute(new Float32Array(n).fill(Math.max(...(props.models.get('pass_lamp')?.[0]??[]).map(({geometry:g})=>{if(!g.boundingBox)g.computeBoundingBox();return g.boundingBox.max.y;}),1)),1));
   const panes=new THREE.InstancedMesh(paneGeometry,paper,n);
   panes.name='REBIRTH pass panes';panes.count=rows.length;panes.frustumCulled=false;panes.raycast=()=>{};panes.receiveShadow=false;panes.castShadow=false;
   for(const r of rows)panes.setMatrixAt(r.i,m.compose(r.foot,q.setFromAxisAngle(up,r.yaw),at.set(r.size,r.size,r.size)));
@@ -151,9 +153,9 @@ export function createPassArt(packet,props,look,ground,home=true){
     if(site.boulder){
       const box=new THREE.Group(),body=new THREE.Group();
       body.position.set(p.x,p.z+ground.lift(p.x,p.y),p.y);body.rotation.y=site.yaw;body.scale.setScalar(site.scale);
-      for(const {geometry,material} of wedge(mats,0,false)){own(geometry);const o=new THREE.Mesh(geometry,material);o.castShadow=o.receiveShadow=true;o.raycast=()=>{};body.add(o);}
+      for(const {geometry,material} of wedge(mats,0,false,props.models)){own(geometry);const o=new THREE.Mesh(geometry,material);o.castShadow=o.receiveShadow=true;o.raycast=()=>{};body.add(o);}
       stoneShape??=own(roundStone(props.models,4));
-      const logs=new THREE.InstancedMesh(stoneShape,mats.stone,1);
+      const logs=new THREE.InstancedMesh(stoneShape,stoneSkin(props.models,mats,4),1);
       logs.castShadow=logs.receiveShadow=true;logs.frustumCulled=false;logs.raycast=()=>{};
       box.name='REBIRTH loose '+p.id;box.add(body,logs);box.visible=false;group.add(box);
       return {id:p.id,site,shapes:shapes.map(o=>({...o,wide:o.r})),box,body,stakes:[],rope:{},logs,seen:null,heard:0,shown:[],since:0};
@@ -313,7 +315,7 @@ export function createPassArt(packet,props,look,ground,home=true){
     return catches;
   }
   return {
-    group,rows,
+    group,rows,openWith:install=>install(paper),
     // Direct children of the world. Marks are drawn over the evening air, and
     // logs belong with the moving shadow casters, not the baked ground.
     mount(world,renderer){

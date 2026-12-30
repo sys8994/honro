@@ -3507,31 +3507,13 @@
       "y": 82.936
     },
     {
-      "asset": "trap-boulder",
-      "id": "trap-boulder-1",
-      "kind": "doodad",
-      "rotation": 1.571,
-      "surfaceId": "ground",
-      "x": 54,
-      "y": 74
-    },
-    {
-      "asset": "trap-pillar",
-      "id": "trap-pillar-1",
-      "kind": "doodad",
-      "rotation": 0,
-      "surfaceId": "ground",
-      "x": 31.2,
-      "y": 55.2
-    },
-    {
       "asset": "trap-oil",
       "id": "trap-oil-1",
       "kind": "doodad",
-      "rotation": 4.2,
+      "rotation": 1.2,
       "surfaceId": "ground",
-      "x": 49,
-      "y": 65
+      "x": 30,
+      "y": 57
     }
   ],
   "environment": {

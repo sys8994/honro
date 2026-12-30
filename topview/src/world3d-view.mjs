@@ -1,3 +1,4 @@
+import {HitStop,blowWeight} from './hit-feel.mjs';
 import {brink,cinema,flightFrame,settle,shotPace,watchArm,watchSide} from './shot-cinema.mjs';
 import {FramePacer,quietBattle} from './frame-pacing.mjs';
 import {openRebirth} from './rebirth/index.mjs';
@@ -33,6 +34,7 @@ import {terrainArt} from './world3d-surface-art.mjs';
 import {buildWorldEnvironment} from './world3d-environment.mjs';
 import {objectArt} from './world3d-object-art.mjs';
 import {loadFlightModels} from './world3d-vfx-models.mjs';
+import {controlStyle,flightCamera} from './control-style.mjs';
 import {actingFieldUnit,unitAt,artilleryCameraPitch,artilleryFov,cameraSeesBody,defaultArtilleryArm,tacticalActorPoint,tacticalFov as fov,tacticalMapPixelsPerMeter as mapPixelsPerMeter,tacticalPitch} from './tactical-camera.mjs';
 import {clearFieldViewport} from './field-viewport.mjs';
 import {drawSpiritSight,spiritBlink,drawEyelids} from './world3d-spirit-sight.mjs';
@@ -300,6 +302,10 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     const x=center.x-Math.sin(yaw)*ahead,y=center.y-Math.cos(yaw)*ahead;
     const distance=Math.hypot(x-position.x,y-position.z);
     return new THREE.Vector3(x,position.y-Math.tan(pitch)*distance,y);
+  }
+  function followLens(base,foot,yaw,pitch,back,side){
+    const eye=cameraEye(base,yaw,Math.cos(pitch)*back,side,Math.sin(pitch)*back),position=new THREE.Vector3(eye.x,eye.z,eye.y);
+    return {eye,position,look:artilleryLook(position,foot,yaw,pitch,7.5),fov:50};
   }
   function shotProjectile(e,shot){
     return e.b.projectiles.find(p=>p.id===shot.projectile&&p.shot===shot.shot&&p.xyz);
@@ -576,7 +582,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
               return frustum.intersectsSphere(lightReach);
             };
             if(threshold){
-              threshold.intensity=(rebirth?2.3:7.8)*(beats?.lantern??1);
+              threshold.intensity=rebirth?2.3:7.8;
               threshold.visible=threshold.intensity>0&&seesLight(threshold);
             }
             // The new look shades more materials: its lamps come and go together,
@@ -594,7 +600,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           terrain.update(time,false);
           const terrainDone=performance.now();
           propsReport.updateCamera?.(lens,h);
-          propsReport.animateMounts?.(time,beats?.lantern??1,beats?.gust??0);
+          propsReport.animateMounts?.(time,1,beats?.gust??0);
           const propsDone=performance.now();
           if(view.released||view.paused||warming&&!isCurrent())return false;
           if(warming){
@@ -635,6 +641,13 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           return {eye:camera.position.clone(),target:aim.clone(),fov,zoom,cx,cy,
             projectionZoom:camera.zoom,aspect:camera.aspect,viewport:{width:w,height:h},
             near:camera.near,far:camera.far,pitch,yaw,ahead,foot:{...foot},heading:{...heading}};
+        },
+        // Where the field stands behind somebody who has just come to a stop,
+        // for those who play from there.
+        directLens(foot,w,h,{x,y},elevation=0){
+          const pose=followLens({...foot,z:foot.z+1.35},foot,Math.atan2(-x,-y),artilleryCameraPitch(elevation),4.5,0);
+          const {near,far}=camera;
+          return {eye:pose.position,target:pose.look,fov:pose.fov,near,far,aspect:w/h};
         },
         release(handoff=false){
           if(view.released)return;
@@ -685,6 +698,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.projectiles3d=departingShots??projectiles();
       this.projectiles3d.group.visible=true;
       departingShots=null;
+      this.hitStop=new HitStop();
       this.cameraImpacts=query.get('shake')==='0'?null:new CameraImpacts(query.get('vfx5')!=='0');
       this.pacer=new FramePacer();
       this.worldStats={device};
@@ -791,6 +805,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       lighting?.releaseParticles();
       cutaway.update(null,null);
       this.cameraImpacts?.cancel();
+      this.hitStop?.clear();
       if(!handoff)worldResources(this.actorGroup,true);
       this.marks3d?.dispose();
       this.cutsceneArt?.dispose();
@@ -803,6 +818,15 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         mounted=null;
         if(!handoff)retire();
       }
+    }
+    // A blow that landed: the body gives, and for one of ours time catches and the view is knocked.
+    feelHit({hit,xyz}){
+      const e=this.lastEngine,u=hit&&e?.unit(hit.targetId);
+      if(!u||!(hit.actual>0)||!hit.direction||!xyz)return;
+      const weight=blowWeight(hit.actual,u.maxHp),kill=u.dead||u.hp<=0;
+      this.actors3d?.struck(u.id,hit.direction,weight);
+      if(e.b.side!==0||u.side!==1||this.reducedMotion.matches)return;
+      if(this.hitStop.strike({weight,kill}))this.cameraImpacts?.recordBlow({point:xyz,direction:hit.direction,weight,kill},e.b);
     }
     recordActorMotion(ev){this.actors3d.recordMotion(this,ev);}
     // Cameras that ride an actor use the displayed body, not the latest HPX step.
@@ -817,6 +841,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         return;
       }
       if(ev.type==='fx'&&ev.name==='sceneryImpact')return this.scenery?.react(this.lastEngine?.b,ev.hits);
+      if(ev.type==='fx'&&ev.name==='worldDamage')this.feelHit(ev);
       if(ev.type==='fx'&&this.projectiles3d&&!(ev.damage>0&&ev.targetId)){
         let worldEvent=ev;
         if(ev.name==='lightningBolt'&&!ev.xyz2&&ev.targetId){
@@ -862,6 +887,13 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         z:lens.foot.z,carryX:heading.x*past,carryY:heading.y*past};
       this.entryCameraActor=u?.id;
       this.lens=null;
+      if(!lens.direct||!this.directView?.())return;
+      // The picture on the screen is already the one from behind: go on from it.
+      const {eye,target,fov}=lens.direct,stand=new THREE.PerspectiveCamera();
+      stand.position.copy(eye);stand.lookAt(target);
+      this.setArtilleryView(true);
+      this.artilleryPose=null;
+      this.artilleryDisplay={position:eye.clone(),rotation:stand.quaternion.clone(),fov,depth:eye.distanceTo(target)};
     }
     actorVisible({u,body,renderFoot,root}){
       if(root?.visible===false)return false;
@@ -1001,7 +1033,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         launchPose={...this.artilleryPose,position,look,fov};
       }
       return {actor:u.id,skill,melee,heading,priorShot:b.shot,launchPose,actorYaw:rear?this.artilleryYaw:heading,
-        option:rear&&globalThis.HonroApp?.profile?.settings?.aim3dFlightCamera==='chase'?'chase':'tactical'};
+        option:rear?flightCamera(globalThis.HonroApp?.profile?.settings):'tactical'};
     }
     acceptArtilleryLaunch(e,capture){
       if(!capture||capture.priorShot===e.b.shot)return;
@@ -1063,10 +1095,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     directActorPose(e,foot,yaw,pitch,phase,shoulder){
       const rear=phase==='move',base={...foot,z:foot.z+1.35};
       const zoom=this.directZoom??1,back=(rear?4.5:3)*zoom,side=rear?0:shoulder==='left'?-.5:.5;
-      const eye=cameraEye(base,yaw,Math.cos(pitch)*back,side,Math.sin(pitch)*back);
-      const position=new THREE.Vector3(eye.x,eye.z,eye.y);
-      return {position,kind:'rear',view:rear?'move':'aim',look:artilleryLook(position,foot,yaw,pitch,7.5),
-        cutaway:!!e.sweepTerrain(base,eye,.26),fov:50,elevation:foot.z,
+      const {eye,position,look,fov}=followLens(base,foot,yaw,pitch,back,side);
+      return {position,kind:'rear',view:rear?'move':'aim',look,
+        cutaway:!!e.sweepTerrain(base,eye,.26),fov,elevation:foot.z,
         focus:{point:new THREE.Vector3(base.x,base.z,base.y),floor:foot.z+.12,yaw}};
     }
     // The guide's start does not ride the charge (2026-12-19). A swinging
@@ -1771,6 +1802,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const tick=dt;
       if(!paused&&sameReview)dt+=pacer.passive;
       pacer.effects=pacer.visible=pacer.passive=0;
+      if(!paused)this.hitStop.step(dt);
       const start=performance.now();
       const time=this.reducedMotion.matches?0:this.time;
       this.activeTargets=activeTargets(this,e);

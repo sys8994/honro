@@ -4,6 +4,7 @@ import type {Engine} from './engine';
 import {SKILLS} from './data';
 import {MONSTER_KINDS,staggerKind,type HitZoneResult,type PatternMoves} from './monsterKinds';
 import {segmentTerrain} from './math';
+import {beastContact,beastKind,beastLaneClear,beastReach,beastTravelCap} from './beastMelee';
 
 const rules={
  geuseundae:['몸을 부풀린다',460,158,'area',.90],
@@ -17,7 +18,7 @@ const rules={
  geuseunsae:['기예 봉인',665,105,'seal',.60],
  muyeo:['다음 표적 지목',800,106,'omen',.64],
  boar:['직선 돌진',310,84,'lane',.87],
- stag:['뿔 횡쓸기',285,119,'lane',.82],
+ stag:['뿔 횡쓸기',400,119,'lane',1.3],
  sniper:['조준 저격',1200,75,'lane',.92],
  shield:['방패 밀어치기',290,88,'lane',.85],
  mourner:['상여추 낙하',815,120,'area',.90],
@@ -75,6 +76,8 @@ export interface MonsterCondition {
  /** knot: the binding skill and its fixed tick, set at the hit (MONSTER-CORE M2). */
  attack?:string; tick?:number;
 }
+/** Whoever leads a fight keeps its head: a slip or a blow never costs it the whole turn. */
+const leads=(u:Unit)=>!!(u.boss||(u as any).honroAct2Boss||u.elite);
 const live=(u?:Unit):u is Unit=>!!u&&!u.dead&&u.hp>0&&!u.eaterCapturedBy;
 const enemy=(u?:Unit):u is Unit=>live(u)&&u.side===1&&!u.enthrall;
 const hero=(u?:Unit):u is Unit=>live(u)&&u.side===0&&!u.summoned&&!u.enthrall;
@@ -469,6 +472,20 @@ function technique(e:Engine,u:Unit,k:MonsterPatternKind,t:Unit,origin:Vec,aim:Ve
 function lofted(kind:MonsterPatternKind,shape:Shape){
  return kind==='sniper'||shape!=='lane'&&['marksman','sealArcher','taerok','mourner','bridgeWarden','bier','volley'].includes(kind);
 }
+function beastInReach(e:Engine,u:Unit,t:Unit){
+ if(!beastKind(u)||!e.grounded(u))return false;
+ if(beastContact(e,u,t))return true;
+ const gap=e.spatialBeastGap(u,t);
+ return gap!==undefined&&gap<=beastReach(u)+Math.min(u.moveLeft,beastTravelCap(u))&&beastLaneClear(e,u,t);
+}
+/** Whom the announced blow would find if it fell now. */
+function struckBy(e:Engine,u:Unit,w:MonsterWindup,v:Unit){
+ if(!hero(v)||!w.answered.includes(v.id)||v.stunnedRound===e.b.round)return;
+ if(w.move==='tremor'&&!e.spatialDefendLink(u,v))return;
+ const p=center(v,e),d=w.move==='tremor'?Math.hypot(p.x-w.origin.x,p.y-w.origin.y,(p.footZ!-w.origin.footZ!)*e.effectScale()):w.shape==='lane'?laneDistance(e,p,w.origin,w.impact):e.effectDistance(p,w.impact);
+ if(d>w.radius+(w.move==='tremor'?0:v.r)||!clear(e,w.shape==='lane'?w.origin:w.impact,p))return;
+ return d;
+}
 export function prepareMonsterPattern(e:Engine,u:Unit,t:Unit){
  const k=variantPattern(u);if(!fresh(e.b)||!enemy(u)||!hero(t))return false;
  if(u.stunnedRound===e.b.round||(u.stun||0)>0)return false;
@@ -476,6 +493,8 @@ export function prepareMonsterPattern(e:Engine,u:Unit,t:Unit){
  if(!validKind(k))return false;
  const s=state(u);
  if(s.cooldown)return false;
+ // An announced blow is for whoever stands out of reach. Within reach it strikes now.
+ if(u.elite&&beastInReach(e,u,t))return false;
  if(k==='yagwanggwi'&&s.lifted||k==='gaekgwi'&&s.attachedTo||k==='mulgwishin'&&!isWaterfront(e,u))return false;
  const [baseLabel,,,baseShape]=rules[k],origin=center(u,e),aim=center(t,e),wave=waveRange(e,u,k);
  if(k!=='bierRepair'&&(e.effectDistance(origin,aim)>(k==='taerok'?1100:wave.range)||e.effectHeight(origin,aim)>440))return false;
@@ -529,7 +548,14 @@ export function monsterTurn(e:Engine,u?:Unit){
   e.effectDistance(now,w.origin)>65;
  const coop=w.kind==='sodanOmen'&&(b as ActOneBattle).honroState?.sodanCoop;
  const ready=hero(t)&&!coop&&(!w.linked||enemy(e.unit(w.linked)))&&w.seen&&w.answered.includes(t.id)&&b.teamEnds[0]>w.teamEnd&&!shifted;
- if(!ready||u.stunnedRound===b.round||(u.stun||0)>0){
+ const dazed=u.stunnedRound===b.round||(u.stun||0)>0;
+ // Everyone has walked out of the marked ground, or it was put off: it lets the
+ // blow go and hunts them as it would on any other turn.
+ if(u.elite&&!dazed&&w.attack&&!rolls(w.kind)&&!wasMerged&&(!ready||!b.units.some(v=>struckBy(e,u,w,v)!==undefined))){
+  Object.assign(state(u),{cooldown:1,cooldownRound:b.round});
+  return false;
+ }
+ if(!ready||dazed){
   recover(e,u,w,'정해 둔 공격을 거뒀다');e.finishAction(false,u);return true;
  }
   if(w.shape==='merge'&&!s?.merge){
@@ -554,9 +580,9 @@ export function monsterTurn(e:Engine,u?:Unit){
   let hit=false;
   const lob=lofted(w.kind,w.shape);
   u.anim=1;
-  if(w.shape==='lane'&&['boar','vanguard','sealGuard','taerok','pursuer','mudCrab'].includes(w.kind)){
+  if(w.shape==='lane'&&['stag','boar','vanguard','sealGuard','taerok','pursuer','mudCrab'].includes(w.kind)){
    const dx=w.impact.x-w.origin.x,dy=w.impact.y-w.origin.y;
-   e.worldPatternStride(u,{x:dx,y:dy},Math.min(105,Math.hypot(dx,dy)*.35));
+   e.worldPatternStride(u,{x:dx,y:dy},Math.min(w.kind==='stag'?200:105,Math.hypot(dx,dy)*(w.kind==='stag'?.5:.35)));
   }
   if(rolls(w.kind)){
    state(u).charge={skill:w.attack!,kind:w.kind,damage:w.damage,shot:b.shot,hit:[]};
@@ -565,11 +591,8 @@ export function monsterTurn(e:Engine,u?:Unit){
   const own=w.kind==='resonance'||w.kind==='keeper';
   const open=!rolls(w.kind)&&(w.kind==='resonance'||trajectoryClear(e,w.origin,w.impact,lob));
   for(const v of b.units){
-   if(!open||!hero(v)||!w.answered.includes(v.id)||v.stunnedRound===b.round)continue;
-   if(w.move==='tremor'&&!e.spatialDefendLink(u,v))continue;
-   const p=center(v,e),d=w.move==='tremor'?Math.hypot(p.x-w.origin.x,p.y-w.origin.y,(p.footZ!-w.origin.footZ!)*e.effectScale()):w.shape==='lane'?laneDistance(e,p,w.origin,w.impact):e.effectDistance(p,w.impact);
-   const anchor=w.shape==='lane'?w.origin:w.impact;
-   if(d>w.radius+(w.move==='tremor'?0:v.r)||!clear(e,anchor,p))continue;
+   const d=open?struckBy(e,u,w,v):undefined;
+   if(d===undefined)continue;
    const hp=v.hp,contact=e.hurt(v,w.damage*(.67+.33*(1-Math.min(1,d/w.radius))),u.id,false,undefined,w.origin,'normal',...patternBlow(w.attack,w.kind));
    if(v.hp>=hp||!hero(v))continue;
    hit=true;
@@ -615,7 +638,7 @@ export function monsterHit(e:Engine,u:Unit,owner:string,direct:boolean,p:Project
  if(u.dead&&u.honroMonsterState?.merge)undoMerge(e,u,owner);
  if(u.dead&&u.honroMonsterState?.lifted)refund(e,u);
  if(!enemy(u)||!source||e.allegiance(source)!==0||loss<=0)return;
- const w=u.honroMonsterWindup,lead=u.boss||(u as any).honroAct2Boss;
+ const w=u.honroMonsterWindup,lead=leads(u);
  if(staggerKind(u)){
   // One broken step in two rounds: the hub is an answer, not a lock.
   const s=state(u);
@@ -624,8 +647,9 @@ export function monsterHit(e:Engine,u:Unit,owner:string,direct:boolean,p:Project
    s.exposedUntil=e.b.teamEnds[0]+1;
    say(e,u,'굴대가 어긋났다','recover',w?.target);
   }
- }else if(w&&direct&&(!lead||loss>=u.maxHp*.12||w.kind==='sodanOmen')){
-  delete u.honroMonsterWindup;state(u).recovery=true;
+ }else if(w&&direct&&(!lead||loss>=u.maxHp*(u.elite?.25:.12)||w.kind==='sodanOmen')){
+  delete u.honroMonsterWindup;
+  if(!u.elite)state(u).recovery=true;
   recover(e,u,w,'준비가 끊겼다');
  }
  if(direct&&u.honroMonsterState?.attachedTo){

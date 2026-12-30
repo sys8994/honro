@@ -22,7 +22,6 @@
 .honro .pause-menu>button.primary i{color:#e4c78b}.honro .pause-menu>button.primary small{color:#c3b78f}
 .honro .menu-body .menu-row{border-radius:0;background:linear-gradient(110deg,#293127,#14211c);border-color:#665b3f;color:#dfd2b1;box-shadow:inset 0 0 0 2px #111b17}
 .honro .menu-row small,.honro .menu-row b,.honro .menu-note,.honro .volume-setting label{color:#b2aa92}
-.honro .menu-body select{background:#17231e;border-color:#7b6a48;color:#e5d7b6;border-radius:0}
 .honro .menu-body hr{border-color:#77654166}.honro .menu-body h3{color:#c1af83}
 .honro .menu-body .danger{border-color:#986859;color:#e0aa96;background:linear-gradient(110deg,#422d26,#231b18)}
 .honro .dialog .menu-body input[type=checkbox]::before{border-radius:0;background:#14211c;border-color:#8b7a52}.honro .dialog .menu-body input[type=checkbox]:checked::before{background:#baa16b;border-color:#d6bd84}.honro .volume-setting input{accent-color:#baa16b}

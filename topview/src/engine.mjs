@@ -15,6 +15,8 @@ const flying=u=>!!globalThis.HonroWorld.archetypes[u.honroVariant||u.honroType]?
 const strideFactor=u=>u.side===0&&!u.summoned&&!u.enthrall&&!u.honroAlly&&!u.honroCivilian&&partyIdentity(u)?1.5:1;
 const angleTo=(a,z)=>Math.atan2(a.y-z.y,z.x-a.x)*180/Math.PI;
 const padAimRate=105*Math.PI/180;
+// With the string drawn, the feet go slower.
+const drawnWalk=.6;
 const keyboardWalkTurnRate=18;
 const yeonmokSightMeters=41,yeonmokPursuitMeters=46;
 // Stage 2 onward (2026-12-13). The old 1150/1550 px figures came from the 2D
@@ -451,11 +453,13 @@ export function spatialEngine(C,space,projection,world) {
       const stride=u?.tvStride??0;
       if(scene&&this.canAct()&&app.canInput()){
         const keys=product.controls,dx=keys.x,dy=keys.y;
-        const direct=!!scene.directView?.(),aiming=!direct&&scene.aimMode?.();
+        const direct=!!scene.directView?.();
+        // Whoever aims with the mouse has both hands: the keys go on walking.
+        const mouse=!direct&&!!scene.mouseAiming?.(),aiming=!direct&&!mouse&&scene.aimMode?.();
         // 2026-12-16: only the direct view keeps the aim bearing while walking.
         // The tactical overview (V) runs facing the run like 전술형; leaving it
         // re-seats the direct lens behind that new heading (install.mjs).
-        const preserveAim=direct;
+        const preserveAim=direct||mouse;
         const keyboard=keys.source==='keyboard',walking=!aiming&&keyboard&&(dx||dy);
         if(aiming&&(dx||dy)){
           if(this.usesHybridAim){
@@ -470,13 +474,13 @@ export function spatialEngine(C,space,projection,world) {
             const v=steerHeading(prev,want,view,rate*dt/app.playbackSpeed());
             this.face(u,v.x,v.y);
           }
-        }else if(!aiming&&(dx||dy)&&!app.charging){
+        }else if(!aiming&&(dx||dy)&&(preserveAim||!app.charging)){
           const view=scene.directionProjection?.(u)||projection;
           const raw=direct?scene.directMovement(dx,dy,u):view.inverse(dx,dy);
           const want=direction(raw.x,raw.y),prev=u.tvHeading??{x:Math.cos(u.angle*Math.PI/180),y:-Math.sin(u.angle*Math.PI/180)};
-          const v=!direct&&walking&&this.keyboardWalker===u&&prev.x*want.x+prev.y*want.y>-.97?
+          const v=!preserveAim&&walking&&this.keyboardWalker===u&&prev.x*want.x+prev.y*want.y>-.97?
             steerHeading(prev,want,view,keyboardWalkTurnRate*dt/app.playbackSpeed()):want;
-          this.moveVector(v.x,v.y,dt*Math.min(1,Math.hypot(dx,dy)),preserveAim);
+          this.moveVector(v.x,v.y,dt*Math.min(1,Math.hypot(dx,dy))*(app.charging?drawnWalk:1),preserveAim);
           issuedMove=true;
         }
         this.keyboardWalker=walking?u:null;
@@ -493,7 +497,12 @@ export function spatialEngine(C,space,projection,world) {
           }
         }
         const moved=issuedMove&&(u.tvStride??0)>stride+.001;
-        if(moved)this.stance.leaveAim(u);
+        if(moved){
+          this.stance.leaveAim(u);
+          // A stance let go on the move is not in the shot either.
+          const shot=app.charging&&app.spatialCharge;
+          if(shot?.stanceCast)shot.stanceCast=this.stance.snapshot(this.b,u,C.SKILLS[shot.skill]);
+        }
         const driving=issuedMove&&u.moveLeft>0&&(u.hpx?.blocked??0)<=1;
         scene.advanceDirectPhase?.(dt/app.playbackSpeed(),moved,driving);
       }
@@ -873,7 +882,9 @@ export function spatialEngine(C,space,projection,world) {
         };
         const range=(C.preferredRange(u)[1]+(meleeOnly?0:90))/this.combat3d.scale;
         if(plan.phase==='approach'){
-          if(special())return;
+          // A leading beast closes in first. It announces a blow only at whoever
+          // it could not reach.
+          if(!(meleeOnly&&u.elite)&&special())return;
           plan.phase='aim';
           // The preferred distance is a movement goal, not a hard range
           // limit. Verify a shot here before committing to a reposition.

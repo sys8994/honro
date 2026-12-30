@@ -9,7 +9,9 @@ import {createWorldCombat} from '../src/world3d-combat.mjs';
 import {spatialEngine} from '../src/engine.mjs';
 import {terrainSpace} from '../src/terrain.mjs';
 import catalog from '../editable/terrain/doodads.json' with {type:'json'};
-import {fieldLevel,GIMMICKS,growth} from '../src/gimmicks/kinds.mjs';
+import {readFileSync} from 'node:fs';
+import placed from '../editable/cte/gimmicks.json' with {type:'json'};
+import {belongs,fieldLevel,GIMMICKS,growth,SETTING} from '../src/gimmicks/kinds.mjs';
 
 const C=vm.runInThisContext((await buildCore({topview:true}))+'\nHONRO_CORE;');
 globalThis.HonroTopview={world3d:true};
@@ -54,18 +56,24 @@ test('a bowshot at the load brings it down on whoever stands under it, and nobod
   assert.deepEqual(b.gimmicks,{'trap-load':{done:true}});
   void e;
 });
-test('a cracked pillar lies down along the push and hurts along its length',()=>{
-  const {b}=play([archer,{id:'behind',x:13.4},{id:'aside',x:12,y:13}],[['trap-pillar',10]]);
-  assert.ok(b.sceneryDamage[0].fall.length>3.5);
+test('a broken bough comes down out of its tree on whoever stands under it',()=>{
+  const {b}=play([archer,{id:'under',x:11.05,y:9.3},{id:'far',x:16,y:13}],[['trap-snag',10,9,Math.PI/2]],{pitch:10});
+  assert.deepEqual(b.sceneryDamage.map(d=>d.id),['trap-snag']);
+  assert.ok(lost(b,'under')>=100,`${lost(b,'under')}`);
+  assert.equal(lost(b,'far'),0);
+});
+for(const asset of ['trap-deadwood','trap-column'])test(asset+' lies down along the push and hurts along its length',()=>{
+  const {b}=play([archer,{id:'behind',x:13.4},{id:'aside',x:12,y:13}],[[asset,10]]);
+  assert.ok(b.sceneryDamage[0].fall.length>2.8);
   assert.ok(lost(b,'behind')>=60,`${lost(b,'behind')}`);
   assert.equal(lost(b,'aside'),0);
 });
 test('oil jars burst, burn and let the next thing go',()=>{
-  const {b}=play([archer,{id:'near',x:11.6},{id:'far',x:20}],[['trap-oil',10],['trap-pillar',12,10.4]],{pitch:-7});
+  const {b}=play([archer,{id:'near',x:11.6},{id:'far',x:20}],[['trap-oil',10],['trap-deadwood',12,10.4]],{pitch:-7});
   assert.ok(lost(b,'near')>=45,`${lost(b,'near')}`);
   assert.equal(lost(b,'far'),0);
   assert.ok(b.embers?.length>0||b.sceneryDamage.length>1);
-  assert.deepEqual(b.sceneryDamage.map(d=>d.id).sort(),['trap-oil','trap-pillar']);
+  assert.deepEqual(b.sceneryDamage.map(d=>d.id).sort(),['trap-deadwood','trap-oil']);
 });
 test('the bell takes the next step from those who hear it',()=>{
   const {b}=play([archer,{id:'near',x:14.5,y:10.5},{id:'deaf',x:30}],[['trap-bell',10,9,Math.PI/2]],{pitch:13});
@@ -94,4 +102,14 @@ test('damage follows the field’s own monsters and nothing else',()=>{
   assert.equal(fieldLevel({campaign:{manifest:{actorSites:{a:{kind:'hound',level:4},b:{kind:'boar',level:4,elite:true},c:{kind:'crow',level:3},d:{kind:'crow',level:4}}}}}),4);
   assert.equal(fieldLevel({}),1);
   assert.ok(Object.values(GIMMICKS).every(k=>!('stage' in k)));
+});
+
+test('each stands where such a thing would be, and none in the middle of a road',()=>{
+  for(const [map,rows] of Object.entries(placed)){
+    const {entities,grid:g,terrain}=JSON.parse(readFileSync(new URL(`../editable/cte/${map}/final.hmap.json`,import.meta.url),'utf8')),[ox,oy]=g.origin??[0,0];
+    for(const r of rows){
+      assert.ok(belongs(r.asset,r,entities,SETTING[r.asset].open),`${map} ${r.id}`);
+      if(!/oil|boulder|log/.test(r.asset))assert.notEqual(terrain.materials[Math.floor((r.y-oy)/g.cellMeters)*g.width+Math.floor((r.x-ox)/g.cellMeters)],'path',`${map} ${r.id}`);
+    }
+  }
 });

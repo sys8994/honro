@@ -5132,26 +5132,8 @@
       "zOffset": -0.107
     },
     {
-      "asset": "trap-pillar",
-      "id": "trap-pillar-1",
-      "kind": "doodad",
-      "rotation": 0,
-      "surfaceId": "ground",
-      "x": 73.2,
-      "y": 54
-    },
-    {
-      "asset": "trap-oil",
-      "id": "trap-oil-1",
-      "kind": "doodad",
-      "rotation": 4.28,
-      "surfaceId": "ground",
-      "x": 72,
-      "y": 93
-    },
-    {
-      "asset": "trap-load",
-      "id": "trap-load-1",
+      "asset": "trap-snag",
+      "id": "trap-snag-1",
       "kind": "doodad",
       "rotation": 4.71,
       "surfaceId": "ground",

@@ -1,3 +1,5 @@
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {C,arena,encounter,groupTurn,answer} from './monster-ai-fixture.mjs';
@@ -138,11 +140,15 @@ for(const [id,meters,move] of [
     const e=new q.Engine(JSON.parse(JSON.stringify(q.b))),b=e.b,hero=e.unit(q.hero.id),foe=e.unit(q.foe.id);
     assert.equal(foe.honroMonsterWindup?.serial,w.serial);
     const r={e,b,hero,foe};answer(r);
+    // The body its bite belongs to, for the ordinary turn after a miss.
+    if(dodge&&['geuseundae','boar'].includes(id))foe.honroVariant=id==='boar'?'boar':'hound';
     if(dodge)e.worldBodies.place(hero,{x:12,y:18,z:0},true);
-    b.round++;groupTurn(r);
-    assert.equal(hero.hp<hero.maxHp,!dodge,foe.intent);
+    q.events.length=0;b.round++;groupTurn(r);
+    // Dodged, an elite drops the blow and spends the turn on an ordinary one.
+    if(dodge)assert(!foe.honroMonsterWindup||foe.honroMonsterWindup.serial!==w.serial);
+    else assert(hero.hp<hero.maxHp,foe.intent);
     if(!dodge&&['push','wail','tremor'].includes(move))assert(hero.hpx.velocity.x>0);
-    if(dodge&&id==='geuseundae')assert(foe.honroMonsterState.exposedUntil>b.teamEnds[0]);
+    if(dodge)assert.equal(foe.honroMonsterState.cooldown,1);
   }
 });
 test('a bridge pulse cannot jump onto a body in air or across a lost support',()=>{
@@ -161,7 +167,7 @@ test('only a settled procession permits repair, interruption or finite healing',
     const q=nativePattern('bierRepair',2.5),{b,e,hero,foe}=q;
     const boss=peer(q,foe,{x:10,y:15,z:0});boss.honroType='bier';boss.id='boss';boss.hp=900;
     groupTurn(q);assert.equal(foe.honroMonsterWindup.shape,'repair');
-    if(interrupt)e.hurt(foe,35,hero.id,true);
+    if(interrupt){foe.elite=false;e.hurt(foe,35,hero.id,true);}
     release(q);assert.equal(boss.hp,interrupt?900:970);
   }
   const q=nativePattern('bier',3);q.b.honroState.stage8Bier.completedOnce=0;
@@ -404,5 +410,47 @@ test('wind and procession both damage, but displace a hero once in either group 
     assert(hero.hp<hero.maxHp);
     damage??=hero.maxHp-hero.hp;
     assert.equal(hero.maxHp-hero.hp,damage);
+  }
+});
+
+function stag(){
+  const q=encounter('stag'),{b,foe,map}=q;
+  b.tvCteCampaign=true;map.actorSites={};foe.elite=true;foe.honroVariant='stag';foe.honroType='beast';foe.maxMove=550;
+  return q;
+}
+test('a leading stag strikes whoever it can reach, however often it is hit',()=>{
+  const q=stag(),{b,e,hero,foe}=q;
+  for(let i=0;i<4;i++){
+    e.hurt(foe,20,hero.id,true);foe.hp=foe.maxHp;
+    const hp=hero.hp;b.round++;groupTurn(q);
+    assert(hero.hp<hp,`turn ${i} · ${foe.intent}`);
+  }
+});
+test('a leading stag announces a blow only out of reach, and hunts whoever walks out of it',()=>{
+  const q=stag(),{b,e,hero,foe}=q;
+  e.worldBodies.place(hero,{x:17.6,y:12,z:0},true);
+  groupTurn(q);
+  assert.equal(foe.honroMonsterWindup?.kind,'stag',foe.intent);
+  answer(q);e.hurt(foe,20,hero.id,true);
+  assert(foe.honroMonsterWindup);
+  const at=e.actorWorld(foe);
+  e.worldBodies.place(hero,{x:at.x,y:at.y+3,z:0},true);
+  const hp=hero.hp;b.round++;groupTurn(q);
+  assert(hero.hp<hp,foe.intent);
+});
+
+test('allies take a turn only when one of them has something to do in it',()=>{
+  const scope=Object.assign(Object.create(globalThis),{HONRO_CORE:C});
+  vm.runInNewContext(readFileSync('shared/runtime/allies.js','utf8'),Object.assign(scope,{globalThis:scope}));
+  for(const [near,expected] of [[false,false],[true,true]]){
+    const q=arena('hound'),{e,b,hero,foe,scale}=q;
+    const man=C.makeUnit('knight',2,(near?12:27)*scale,12*scale,{id:'npc-woodcutter',fixed:true,honroAlly:true,allyRole:'scout',hp:300,maxHp:300,shield:0,loadout:['S01','S09']});
+    man.y+=man.h*.5;b.units.push(man);e.worldBodies.get(man);foe.awake=true;
+    b.honroState={combatLog:[]};b.honroCounters={allyActions:0};
+    Object.assign(b,{side:0,phase:'aim',active:hero.id});
+    scope.HonroAllies.attach({event(){}},e);
+    e.completeTeamTransition();
+    assert.equal(b.phase==='ally',expected,`${b.phase}`);
+    assert.equal(man.shield,expected?0:34);
   }
 });

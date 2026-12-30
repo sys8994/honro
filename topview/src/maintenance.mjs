@@ -4,6 +4,7 @@ import {
   branchSkills, button, core, esc, heroName, kinds, kitPicker, reasonText, roster, skillState, skillTile, slotPicker,
   stock, tabs, workspace
 } from './armory-views.mjs';
+import {emptyBelts} from './first-skills.mjs';
 
 export {skillTile};
 const G = globalThis;
@@ -68,11 +69,15 @@ export function active(app) {
 export function renderMaintenance(app, cls) {
   const entering = !active(app);
   if (entering) {
+    const from = app.screen;
     app.stopBattle();
     app.close();
     app.screen = 'camp';
     app.maintenance = {heroes: {}, confirm: null};
-    app.campTab = app.maintenanceEntryTab || 'status';
+    // Someone with an empty place to fill comes to the fire for that.
+    const lacking = from === 'rest' ? emptyBelts(app) : [];
+    if (lacking.length && !lacking.includes(cls)) cls = lacking[0];
+    app.campTab = app.maintenanceEntryTab || (lacking.length ? 'skills' : 'status');
     app.maintenanceEntryTab = null;
     app.equipmentSelected = app.equipmentTransferId = null;
     app.root.innerHTML = '<main class="screen camp-screen armory-screen"><section class="armory" aria-label="동행 정비"></section></main>';

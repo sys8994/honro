@@ -78,8 +78,7 @@ function openDeparture(app){
  if(app.screen!=='rest'||app.dialogue||departureBusy(app)||app.modal?.classList.contains('open'))return;
  const next=restNext(app),b=active(app.profile),resume=canSuspend(app.profile,b);
  if(!resume||app.debugMode&&next&&next.stageId!==b.honroStage){
-  const go=()=>requestLaunch(app,next.stageId);
-  if(next&&!(!resume&&G.HonroTopview?.beforeDeparture?.(app,go)))go();
+  if(next)requestLaunch(app,next.stageId);
   return;
  }
  const destination=next?`<p>${esc(chapterLabel(next))} · ${esc(next.place)}</p>`:'';
@@ -98,7 +97,7 @@ function restMarkup(app){const p=app.profile,d=data(),next=restNext(app),place=n
  const book='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2V5Zm6-2v16m6-14v16"/></svg>여정첩';
  const marker=preparing?'<button class="rest-fire rest-map-book" data-action="journey-book">'+book+'</button>':
    `<button class="rest-fire${growth.length?' has-new-sp':''}" data-action="camp" aria-label="모닥불 · 모든 동행 능력치와 기예 준비"><span>모닥불</span>${growth.length?'<small>새 수련점 · 동행의 성장</small>':''}</button>`;
- const tools=spatial?`<button data-action="camp"${idle.length?' data-new':''}>정비${idle.length?'<small>기예 고르기</small>':growth.length?'<small>새 수련점</small>':''}</button><button data-action="journey-book">여정첩</button>`:
+ const tools=spatial?`<button data-action="camp"${idle.length?' data-new':''}>${restPolicy(app)?.maintenanceRole==='campfire'?'모닥불':'정비'}${idle.length?'<small>기예 고르기</small>':growth.length?'<small>새 수련점</small>':''}</button><button data-action="journey-book">여정첩</button>`:
   preparing?'<button data-action="camp">동행 정비</button>':`<button data-action="journey-book">${book}</button>`;
  const actions=`<nav class="rest-actions" aria-label="쉼터에서 할 일">${tools}${canPractice(app)?'<button class="rest-training" data-action="training">허공터</button>':''}${restDeparture(app,next)}</nav>`;
  const departure=canSuspend(p)?`<div class="rest-journey-footer"><p class="rest-suspended" role="status">전투를 저장했습니다. 정비는 다음 새 전투에 적용됩니다.</p>${actions}</div>`:actions;
@@ -215,7 +214,8 @@ function arrivalConversation(profile,id){
 const arrivalTalkId=id=>`rest-arrival-talk-v1-${id??'end-40'}`;
 const tavernArrival='rest-interlude-v1-1-tavern';
 const stageArrivalId=stage=>stage===1&&G.HonroTopview?.cteCampaign?tavernArrival:`rest-interlude-v1-${stage??endStoryKey()}`;
-// The talk at the inn. It ends with 설오 getting up: nothing waits in between.
+// The talk at the inn. 주모 sends 설오 to the fire first: the road waits until
+// there is something in the belt.
 const tavernLines=[
  ['설오','이 근방에서 여러 사람이 한꺼번에 사라졌다는 이야기를 들으신 적 있습니까?'],
  ['주모','글쎄요……. 고갯길에 등 켜는 나무꾼 양반이, 며칠 전 산 너머에서 이상한 걸 봤다고는 하던데.'],
@@ -224,7 +224,8 @@ const tavernLines=[
  ['설오','방울 소리가 아까부터 한자리에서만 울립니다. 제가 올라가 보겠습니다.'],
  ['주모','그럼 부싯돌을 가져가세요. 길목마다 등이 있으니, 불이 들어오면 그 양반도 사람이 오는 줄 알 거예요.'],
  ['주모','주먹밥도 넣었어요. 그 양반 것까지요.'],
- ['설오','잘 받겠습니다. 시위부터 고쳐 매고 바로 나서지요.'],
+ ['주모','그리고 빈손으로 보내긴 그러네. 불가에서 채비부터 단단히 하고 나서세요.'],
+ ['설오','그러지요. 불 좀 빌리겠습니다.'],
 ].map(([who,line],i)=>[who,line,{kind:'character',storyId:tavernArrival,storyTitle:'고개 아래 주막',rowId:`${tavernArrival}:${i}`}]);
 function arrivalLines(profile,id,description=true,evidenceRevision=0){if(G.HonroNarrativeCatalogue?.data.editorialVersion===2)return data().required(profile,id)||[];const place=id==null?data().ending:data().at(id);let lines=data().required(profile,id)||[];if(evidenceRevision===1&&id>=21&&place?.restDescription)lines=lines.filter(row=>row[0]!=='서술');return description&&place?.restDescription?[["서술",place.restDescription,{storyId:lines[0]?.[2]?.storyId,storyTitle:lines[0]?.[2]?.storyTitle,kind:'narration',presentation:'inline',restDescription:true}],...lines]:lines;}
 function startEntry(app,title){const id=`rest-interlude-v1-${app.stage.id}`,need=!app.profile.seen[id],context=need?(data().interlude?.(app.stage.id)||[]):[],lines=G.HonroObjectives.entry(app,{interlude:false});return G.HonroStory.start(app,[...(G.HonroStoryFraming?.arrival(app,context)||context),...lines],{title,after:'entry',journeyInterludeId:need?id:null});}
@@ -265,7 +266,7 @@ function finishStory(app,d){
  }
  app.persist();
  if(nextStory(app))return true;
- if(leaving&&!canSuspend(app.profile))openDeparture(app);
+ if(leaving&&!canSuspend(app.profile)&&!G.HonroTopview?.emptyBelts?.(app)?.length)openDeparture(app);
  else focusRestAction(app,'.rest-screen [data-action="hero"], .rest-screen [data-action="camp"]');
  return true;
 }

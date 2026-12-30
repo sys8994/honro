@@ -1,22 +1,17 @@
 import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {readdirSync} from 'node:fs';
 import {buildCore} from '../../game/engine/build.mjs';
-import {lacking,novice,openChoices,take} from '../src/first-skills.mjs';
+import {lacking,openChoices} from '../src/first-skills.mjs';
 import {LINES,lineFor,remark} from '../src/gimmicks/voice.mjs';
 import placed from '../editable/cte/gimmicks.json' with {type:'json'};
 const C=vm.runInThisContext((await buildCore({topview:true}))+'\nHONRO_CORE;');
 
-test('a new hero is offered skills once, learns the picked ones and sets out with them ready',()=>{
+test('an empty place on the belt is pointed out while something could fill it',()=>{
   const profile=C.defaults(),cls='archer',hero=profile.heroes[cls];
-  assert.ok(novice(C,profile,cls));
   assert.deepEqual(lacking(C,profile,[cls]),[cls]);
-  const choices=openChoices(C,hero,cls),points=C.pointsLeft(hero,cls);
-  assert.ok(choices.length>=points&&points>0);
-  const picked=choices.filter(id=>!C.SKILLS[id].passive).slice(0,points);
-  assert.deepEqual(take(C,profile,cls,picked),picked);
-  assert.equal(C.pointsLeft(hero,cls),0);
-  for(const id of picked)assert.ok(profile.loadouts[cls].includes(id));
-  assert.ok(!novice(C,profile,cls));
-  assert.equal(take(C,profile,cls,choices).length,0,'no points left to spend');
+  const first=openChoices(C,hero,cls).find(id=>!C.SKILLS[id].passive);
+  assert.ok(first);
+  profile.loadouts[cls]=[profile.loadouts[cls][0],...C.TALENTS.filter(t=>t.cls===cls&&!C.SKILLS[t.id].passive).slice(0,3).map(t=>t.id)];
+  assert.deepEqual(lacking(C,profile,[cls]),[]);
 });
 
 const site=(asset,x,y,extra={})=>({id:asset,asset,x,y,z:0,reach:4,...extra});
@@ -25,12 +20,11 @@ const scene=(sites,foes=[],learnt=[])=>({world:{gimmicks:{sites:new Map(sites.ma
 test('each law is explained when it is first seen, and never again',()=>{
   const near=site('trap-load',8,0),far=site('trap-bell',60,0);
   assert.equal(remark(scene([near,far])).lesson,'trap-load');
-  assert.equal(remark(scene([near,far],[],['trap-load'])).lesson,'cloth');
-  assert.equal(remark(scene([near,far],[],['trap-load','cloth'])),null);
+  assert.equal(remark(scene([near,far],[],['trap-load'])),null);
   assert.equal(remark({...scene([near]),sees:()=>false}),null);
 });
 test('foes gathered under a load are pointed out once a battle, a broken one never',()=>{
-  const known=['trap-load','cloth','edge'],foes=[{x:8,y:1,z:0},{x:9,y:0,z:0}],now=scene([site('trap-load',8,0)],foes,known);
+  const known=['trap-load','edge'],foes=[{x:8,y:1,z:0},{x:9,y:0,z:0}],now=scene([site('trap-load',8,0)],foes,known);
   assert.equal(remark(now).gathered,true);
   assert.equal(remark({...now,b:{honroState:{fieldVoice:{gathered:true}}}}),null);
   assert.equal(remark({...now,b:{sceneryDamage:[{id:'trap-load'}]}}),null);

@@ -14,3 +14,10 @@ export function setControlStyle(style){
   try{localStorage.setItem(preferenceKey,style==='direct'?'direct':'tactical');}
   catch{}
 }
+
+// What a shot is watched from. Until somebody has said otherwise, whoever plays
+// from behind the hero goes with it, and whoever plays from above stays there.
+export function flightCamera(settings){
+  const chosen=settings?.aim3dFlightCamera;
+  return chosen==='chase'||chosen==='tactical'?chosen:controlStyle()==='direct'?'chase':'tactical';
+}

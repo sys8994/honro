@@ -3,14 +3,14 @@
 // rolls belong to rebirth/m1/pass-art.mjs, which draws them for every chapter.
 import {THREE} from '../../characters/world-api.mjs';
 import {GIMMICKS,HANG,dropTime} from './kinds.mjs';
-import {gallows,hanging} from './models.mjs';
+import {frame,hanging} from './models.mjs';
 
 const V=THREE.Vector3,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 export function createGimmickArt(packet,{mats,models,ground,puff,sound}){
-  const rows=(packet.placements??[]).filter(p=>['trap-load','trap-bell'].includes(p.asset));
+  const rows=(packet.placements??[]).filter(p=>GIMMICKS[p.asset]?.hang);
   const group=new THREE.Group(),owned=[];group.name='REBIRTH gimmicks';
   const build=parts=>{const g=new THREE.Group();for(const {geometry,material} of parts){const o=new THREE.Mesh(geometry,material);o.castShadow=o.receiveShadow=true;o.raycast=()=>{};owned.push(geometry);g.add(o);}return g;};
-  const share=new Map(),of=asset=>{if(!share.has(asset))share.set(asset,{frame:build(gallows(mats,0,false)),load:build(hanging(mats,models,asset,0))});return share.get(asset);};
+  const share=new Map(),of=asset=>{if(!share.has(asset))share.set(asset,{frame:build(frame(mats,models,asset,0,false)),load:build(hanging(mats,models,asset,0))});return share.get(asset);};
   const hung=rows.map(p=>{
     const {frame,load}=of(p.asset),box=new THREE.Group(),kind=GIMMICKS[p.asset],s=p.scale??1;
     const weight=load.clone();box.add(frame.clone(),weight);
@@ -77,12 +77,12 @@ export function createGimmickArt(packet,{mats,models,ground,puff,sound}){
         if(!gone){row.live=false;continue;}
         const at=b&&app?.engine?.combat3d?.gimmicks?.sites.get(row.p.id)?.at;
         if(row.bed===null&&at)row.bed=(at.z-row.p.z)/row.s;
-        const half=row.p.asset==='trap-bell'?.40:.42,top=row.kind.hang,bottom=(row.bed??0)+half,T=dropTime((top-(row.bed??0))*row.s);
+        const {half,lie:rest}=row.kind,top=row.kind.hang,bottom=(row.bed??0)+half,T=dropTime((top-(row.bed??0))*row.s);
         if(!row.live){row.live=true;if(!state.done&&!fresh)sound.snap(app,camera,new V(row.p.x,row.p.z+row.kind.hang*row.s,row.p.y));}
         const t=state.done?9:state.t,k=clamp(t/T),after=Math.max(0,t-T),hop=t>T?.13*Math.exp(-after*7)*Math.abs(Math.sin(after*11)):0;
         row.weight.position.set(0,top+(bottom-top)*k*k+hop,HANG.z);
         const lie=clamp(after/.45);
-        row.weight.rotation.set((row.p.asset==='trap-bell'?1.25:.38)*lie*lie*(3-2*lie)+.16*k,.3*k,.12*k);
+        row.weight.rotation.set(rest*lie*lie*(3-2*lie)+.16*k,.3*k,.12*k);
       }
       let k=0;
       for(let i=fires.length-1;i>=0;i--)if((fires[i].age+=dt)>=fires[i].life)fires.splice(i,1);

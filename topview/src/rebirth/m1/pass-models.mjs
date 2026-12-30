@@ -3,7 +3,6 @@
 import {THREE} from '../../../characters/world-api.mjs';
 import {BEARER,pileLayout,pileSeed} from './log-sim.mjs';
 import {pileCount} from './pass-rules.mjs';
-import {cloth,clothMaterial} from '../../gimmicks/models.mjs';
 
 const V=THREE.Vector3,M=THREE.Matrix4;
 export const grain=n=>{const v=Math.sin(n*127.1+31.7)*43758.5453;return v-Math.floor(v);};
@@ -230,14 +229,33 @@ export function logGeometry(tier=0){
 const STAKES=[-1.02,1.02];
 export const stakeSpots=depth=>STAKES.map(x=>[x,0,depth+.085]);
 
+/** A hitch pulled tight at (x,y,z): turns across the line that carries it, and two short tails. */
+export function hitch(rope,[x,y,z],r,level,{yaw=0,seed=0}={}){
+  const c=Math.cos(yaw),s=Math.sin(yaw),at=(a,b,d,w)=>[x+c*a+s*d,y+b,z-s*a+c*d,w],sides=level?4:6,n=level?6:10,opts={strip:[0,.9],length:1.1,lump:.12,tone:1};
+  for(let i=0;i<3;i++){
+    const ring=[];
+    for(let k=0;k<=n;k++){const a=k/n*2*Math.PI;ring.push(at((i-1)*r*1.5+.3*r*Math.sin(a),Math.cos(a)*r*1.9,Math.sin(a)*r*1.9,r*.8));}
+    rope.stem(ring,sides,{...opts,seed:seed+i});
+  }
+  for(const [lean,long] of [[-1,5.2],[1,3.8]])
+    rope.stem([at(lean*r,-r,r*1.6,r*.7),at(lean*r*2.2,-r*long*.55,r*2.3,r*.62),at(lean*r*2.6,-r*long,r*1.7,r*.75)],sides,{...opts,seed:seed+4+lean});
+}
+/** A rope worn through between two points: whole to either side, a few strands at the middle, ends sprung loose. */
+export function worn(rope,a,b,r,level,seed=0){
+  const sides=level?4:6,opts={strip:[0,.9],length:1.1,lump:.12,tone:1},on=(t,w,dx=0,dy=0,dz=0)=>[a[0]+(b[0]-a[0])*t+dx,a[1]+(b[1]-a[1])*t+dy,a[2]+(b[2]-a[2])*t+dz,w];
+  rope.stem([on(0,r),on(.34,r*1.02),on(.43,r*.62)],sides,{...opts,seed});rope.stem([on(.57,r*.62),on(.66,r*1.02),on(1,r)],sides,{...opts,seed:seed+1});
+  for(const w of [-.24,.24])rope.stem([on(.40,r*.36,0,w*r),on(.5,r*.30,0,w*r*2),on(.60,r*.36,0,w*r)],4,{...opts,seed:seed+2+w});
+  if(!level)for(let i=0;i<7;i++){
+    const t=i%2?.57:.43,side=i%2?-1:1,turn=i*2.4,out=r*(2.2+1.3*grain(i+seed));
+    rope.stem([on(t,r*.20),on(t+side*.05,r*.17,0,Math.cos(turn)*out*.6,Math.sin(turn)*out*.6),on(t+side*.07,r*.06,0,Math.cos(turn)*out-r*.6,Math.sin(turn)*out)],3,{...opts,seed:seed+i});
+  }
+}
 function stackTier(level,mats,id){
   const {logs,depth,height}=pileLayout(pileCount(id),pileSeed(id)),bark=shell(),wood=shell(),rope=shell();
   const {geometry}=logGeometry(level?1:0);
   for(const log of logs)bark.copy(geometry,place(log.x,log.y,log.z).multiply(new M().makeRotationX(log.spin)).multiply(new M().makeScale(log.l,log.r,log.r)),.86+.14*grain(log.spin));
   pileBase({bark,wood,rope},depth,height,level,true);
-  // Red cloth on the one rope that holds it all.
-  const knots=cloth([[-.42,height*.86-.07,depth+.13,0,1.05],[.46,height*.86-.07,depth+.13,0,1.15],[-1.02,height+.2,depth+.16,.3,.9]]);
-  return [{geometry:bark.build(),material:mats.bark},{geometry:wood.build(),material:mats.wood},{geometry:ropeUv(rope.build()),material:mats.rope},{geometry:knots,material:clothMaterial()}];
+  return [{geometry:bark.build(),material:mats.bark},{geometry:wood.build(),material:mats.wood},{geometry:ropeUv(rope.build()),material:mats.rope}];
 }
 // What the logs lay on, and what held them: two bearers, two stakes, a rope.
 function pileBase({bark,wood,rope},depth,height,level,standing){
@@ -246,13 +264,17 @@ function pileBase({bark,wood,rope},depth,height,level,standing){
     {strip:[.012,.492],seed:x+5,tone:.78,length:.6,caps:END,lump:.06});
   if(!standing)return;
   for(const [x,,z] of stakeSpots(depth))stake(wood,x,z,height,sides);
-  // The rope runs from stake to stake over the front logs and back round the stack.
-  const y=height*.86,front=depth+.10,line=[];
-  const path=[[-1.02,y,front+.06],[-.5,y-.085,front-.005],[0,y-.12,front-.01],[.5,y-.085,front-.005],[1.02,y,front+.06]];
-  for(const [px,py,pz] of path)line.push([px,py,pz,.028]);
-  rope.stem(line,level?4:7,{strip:[0,.9],seed:1,length:1.1,lump:.08});
+  // One rope carries the whole face: dead straight from stake to stake, chafed
+  // to a few strands where the logs lean on it.
+  const y=height*.80,front=depth+.17;
+  rope.stem([[-1.10,y,front+.03,.040],[-.42,y-.012,front,.040]],level?5:8,{strip:[0,.9],seed:1,length:1.1,lump:.08});
+  worn(rope,[-.42,y-.012,front],[.42,y-.012,front],.040,level,3);
+  rope.stem([[.42,y-.012,front,.040],[1.10,y,front+.03,.040]],level?5:8,{strip:[0,.9],seed:2,length:1.1,lump:.08});
+  for(const x of STAKES)hitch(rope,[x,y,depth+.20],.036,level,{seed:x});
+  // Cut wedges under the lowest logs.
+  for(const x of [-.62,.0,.60])wood.stem([[x,.02,depth+.40,.085],[x+.01,.085,depth+.10,.052]],level?4:5,{strip:BROWN,seed:x+8,tone:1.05,length:.4,lump:.05,caps:CUT});
   for(const x of STAKES){
-    const over=[[x,y,front+.05,.026],[x+.03,height+.035,depth*.45,.026],[x+.02,height+.03,-depth*.35,.026],[x,height*.52,-depth-.05,.026],[x,.07,-depth-.12,.024]];
+    const over=[[x,y,depth+.15,.026],[x+.03,height+.035,depth*.45,.026],[x+.02,height+.03,-depth*.35,.026],[x,height*.52,-depth-.05,.026],[x,.07,-depth-.12,.024]];
     rope.stem(over,level?4:6,{strip:[0,.9],seed:x,length:1.1,lump:.08});
     for(let i=0;i<3;i++){
       const ring=[],n=level?5:10;

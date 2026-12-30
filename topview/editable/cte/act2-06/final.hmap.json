@@ -1412,26 +1412,26 @@
       "z": 16.52283
     },
     {
-      "asset": "trap-oil",
-      "id": "trap-oil-1",
-      "kind": "doodad",
-      "rotation": 2,
-      "surfaceId": "ground",
-      "x": 72,
-      "y": 42
-    },
-    {
-      "asset": "trap-pillar",
-      "id": "trap-pillar-1",
-      "kind": "doodad",
-      "rotation": 0,
-      "surfaceId": "ground",
-      "x": 28.8,
-      "y": 44.4
-    },
-    {
       "asset": "trap-load",
       "id": "trap-load-1",
+      "kind": "doodad",
+      "rotation": 3.14,
+      "surfaceId": "ground",
+      "x": 75,
+      "y": 45
+    },
+    {
+      "asset": "trap-column",
+      "id": "trap-column-1",
+      "kind": "doodad",
+      "rotation": 4.2,
+      "surfaceId": "ground",
+      "x": 30,
+      "y": 45.6
+    },
+    {
+      "asset": "trap-snag",
+      "id": "trap-snag-1",
       "kind": "doodad",
       "rotation": 2.355,
       "surfaceId": "ground",

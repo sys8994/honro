@@ -10,7 +10,7 @@ const groups={
   stone:['rock_small','schist','cave-fallen-rock'],outcrop:['rock_large','erratic','bedrock','bedrock-slab','washstones','terrace_wall','rim-schist','cave-stone-house','cave-stone-column','cave-stalagmite','stone-offering-altar','altar'],
   // The pass (rebirth/m1): a roped stack any arrow lets go, and the path lamps
   // nothing breaks. A fire in a ring of stones is as low and as lasting.
-  logpile:['log-pile','trap-boulder'],gallows:['trap-load','trap-bell'],pillar:['trap-pillar'],oil:['trap-oil'],lantern:['pass-lamp','watch_fire'],
+  logpile:['log-pile','trap-boulder'],gallows:['trap-load','trap-bell','trap-snag'],pillar:['trap-column'],deadwood:['trap-deadwood'],oil:['trap-oil'],lantern:['pass-lamp','watch_fire'],
   // Act 2: a spirit cord on its stake.
   knot:['act2-knot','act4-net-knot'],
   // Stone that somebody hung up and left: the rope is what gives.
@@ -25,7 +25,7 @@ const groups={
   ritual:['shrine','ritual_rope','funeral_flags','sacred-zelkova','ancient-guardtree','guardtree']
 };
 const families=new Map(Object.entries(groups).flatMap(([k,list])=>list.map(id=>[id,k])));
-const strength={tree:182,bamboo:58,brush:48,stockade:145,fieldstone:232,drystone:232,stone:222,plank:96,logpile:24,gallows:24,pillar:24,oil:24,knot:24,hung:24,shade:6,logs:107,
+const strength={tree:182,bamboo:58,brush:48,stockade:145,fieldstone:232,drystone:232,stone:222,plank:96,logpile:24,gallows:24,pillar:24,deadwood:24,oil:24,knot:24,hung:24,shade:6,logs:107,
   pottery:43,sack:61,lamp:205,cairn:137,house:244};
 const stone=new Set(['hung','stone','outcrop','lamp','lantern','cairn','pillar','granite','fieldstone','drystone']);
 const material=family=>stone.has(family)?'rock':family==='pottery'||family==='ceramic'||family==='oil'?'pottery':
@@ -52,9 +52,9 @@ export function sceneryRows(packet){
     const size=r.scale??1;
     const protect=family!=='shade'&&(mounted.has(r.id)||fixed.test(r.id)||stage===5&&['lamp','cairn'].includes(family)||
       stage===8&&family==='house'||family==='stone'&&(r.radius>1.18||size>1.5));
-    const height=family==='tree'?5:family==='bamboo'?4.6:family==='house'?3:family==='foliage'?.58:family==='lamp'?1.05:family==='gallows'?3.5:family==='pillar'?GIMMICKS['trap-pillar'].tall:
+    const height=family==='tree'?5:family==='bamboo'?4.6:family==='house'?3:family==='foliage'?.58:family==='lamp'?1.05:family==='gallows'?3.5:GIMMICKS[r.asset]?.tall?GIMMICKS[r.asset].tall:
       family==='ornament'||family==='ceramic'?.28:1.12;
-    const radius=family==='tree'?.22*size:family==='pillar'?.42*size:Math.max(.14,r.radius??.25);
+    const radius=family==='tree'?.22*size:GIMMICKS[r.asset]?.tall?.42*size:Math.max(.14,r.radius??.25);
     const row=base(r.id,family,r.x,r.y,r.z,radius,height*size,size,protect);
     if(family==='tree')row.height=5.09*((r.visual?.height??197.86*size)/197.86)+(r.trunkExtension??0);
     row.rotation=r.rotation??0;
@@ -137,7 +137,7 @@ export function createSceneryField(packet,world){
     return placements().get(id)??bridges.get(id);
   }
   function change(row,damage){
-    if((row.family==='tree'||row.family==='pillar')&&!damage.fall)damage.fall=landing(row,damage.yaw,collision);
+    if((row.family==='tree'||row.family==='pillar'||row.family==='deadwood')&&!damage.fall)damage.fall=landing(row,damage.yaw,collision);
     broken.set(row.id,damage);
     return row.family!=='house'&&collision.removeProp(row.id);
   }

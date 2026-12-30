@@ -13357,28 +13357,10 @@
       "asset": "trap-oil",
       "id": "trap-oil-1",
       "kind": "doodad",
-      "rotation": 1.92,
+      "rotation": 2.1,
       "surfaceId": "ground",
-      "x": 42,
-      "y": 135
-    },
-    {
-      "asset": "trap-bell",
-      "id": "trap-bell-1",
-      "kind": "doodad",
-      "rotation": 2.355,
-      "surfaceId": "ground",
-      "x": 90,
-      "y": 91
-    },
-    {
-      "asset": "trap-pillar",
-      "id": "trap-pillar-1",
-      "kind": "doodad",
-      "rotation": 0,
-      "surfaceId": "ground",
-      "x": 132,
-      "y": 108
+      "x": 88,
+      "y": 90.4
     }
   ],
   "environment": {

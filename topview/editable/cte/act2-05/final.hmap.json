@@ -2209,31 +2209,13 @@
       "z": 11.82
     },
     {
-      "asset": "trap-oil",
-      "id": "trap-oil-1",
+      "asset": "trap-column",
+      "id": "trap-column-1",
       "kind": "doodad",
-      "rotation": 0.08,
+      "rotation": 6.04,
       "surfaceId": "ground",
-      "x": 81,
+      "x": 74.4,
       "y": 102
-    },
-    {
-      "asset": "trap-bell",
-      "id": "trap-bell-1",
-      "kind": "doodad",
-      "rotation": 3.925,
-      "surfaceId": "ground",
-      "x": 58,
-      "y": 121
-    },
-    {
-      "asset": "trap-pillar",
-      "id": "trap-pillar-1",
-      "kind": "doodad",
-      "rotation": 0,
-      "surfaceId": "ground",
-      "x": 66,
-      "y": 116.4
     }
   ],
   "environment": {
