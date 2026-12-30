@@ -12,7 +12,7 @@ export function playDss({title,packet,ready,failed,restored}){
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let app,ambient,view,raf=0,seconds=0,previous,frameCount=0,dirty=true,lost=false,width=0,height=0;
   let audioContext,gesture=false,departure,priming=false;
-  let quality=1,strain=0,rest=0;
+  let quality=1,strain=0,rest=0,held=false;
   const pacer=new FramePacer();
   const resetTiming=()=>{previous=undefined;strain=0;pacer.reset();};
   const mounted=()=>title.parentNode===root||app?.endingGallery?.debug?.nodes?.includes(title);
@@ -35,7 +35,7 @@ export function playDss({title,packet,ready,failed,restored}){
     if(!mounted())return dispose();
     ambient?.update(gesture&&playing()&&!!view&&!departure);
     if(!visible()||(!playing()&&!dirty)){stopFrame();return;}
-    if(view&&!priming&&!raf&&!rest&&(dirty||!reduced.matches))raf=requestAnimationFrame(frame);
+    if(view&&!held&&!priming&&!raf&&!rest&&(dirty||!reduced.matches))raf=requestAnimationFrame(frame);
   }
   function firstFrame(){
     priming=true;
@@ -74,6 +74,8 @@ export function playDss({title,packet,ready,failed,restored}){
         view.draw(seconds,reduced.matches?0:Math.max(0,progress));
         pacer.presented(now);dirty=false;frameCount++;
         if(!app&&elapsed>54&&playing()&&!reduced.matches){
+          // One that cannot keep up at all holds this picture still until then.
+          if(elapsed>140){quality=.5;dirty=held=true;resetTiming();return;}
           rest=setTimeout(()=>{resetTiming();rest=0;sync();},Math.min(700,elapsed*4));
           return;
         }
@@ -116,7 +118,7 @@ export function playDss({title,packet,ready,failed,restored}){
     view=result;sync();
   }).catch(fail);
   return {dispose,
-    bind(owner){if(app===owner)return;app=owner;bindAmbience();sync();},
+    bind(owner){if(app===owner)return;app=owner;held=false;bindAmbience();sync();},
     depart(at,duration){departure={at,duration};sync();},
     stats:()=>({frames:frameCount,seconds,quality,scheduled:!!raf,render:view?.stats()}),
   };

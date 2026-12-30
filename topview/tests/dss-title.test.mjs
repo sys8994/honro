@@ -6,7 +6,7 @@ import vm from 'node:vm';
 import {createHash} from 'node:crypto';
 import {compileTitleKit} from '../tools/build-title-kit.mjs';
 import {backdrop} from '../src/title/backdrop.mjs';
-import {cameras,height,places,stream} from '../src/title/land.mjs';
+import {cameras,cord,height,places,stream} from '../src/title/land.mjs';
 
 const read=path=>readFile(new URL(path,import.meta.url));
 
@@ -16,16 +16,16 @@ test('the first page carries the painted range and one small content-addressed t
   const packed=await read('../../'+file),contents=gunzipSync(packed);
   assert.equal(createHash('sha256').update(contents).digest('hex').slice(0,16),key);
   assert.deepEqual(contents,await compileTitleKit());
-  assert.ok(packed.length<600_000,'the first screen stays light');
+  assert.ok(packed.length<1_100_000,'the first screen stays light');
   assert.ok(index.includes(backdrop()));
   assert.ok(Buffer.byteLength(index)<60_000);
 });
 
-test('the ferry keeps its viewer and boat clear of the ground and the lantern over the bank',()=>{
+test('the landing keeps its viewer clear of the ground, its planks over water and its lantern over the bank',()=>{
   for(const {eye} of Object.values(cameras))assert.ok(eye[1]>height(eye[0],eye[2])+1.2);
-  const [x,z]=places.boat.at,s=stream(z);
-  assert.ok(Math.abs(x-s.x)<s.half+1.4,'the boat rests at the water');
-  assert.ok(places.hook[1]>height(places.hook[0],places.hook[2])+2.2);
+  const {at:[x,z],yaw,long}=places.jetty,out=[x-long*Math.cos(yaw),z+long*Math.sin(yaw)],s=stream(out[1]);
+  assert.ok(Math.abs(out[0]-s.x)<s.half,'the far end stands in the stream');
+  assert.ok(places.hook[1]-cord>height(places.hook[0],places.hook[2])+1.6);
 });
 
 test('title reads progress without changing the profile',async()=>{

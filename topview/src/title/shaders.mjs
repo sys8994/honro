@@ -1,19 +1,18 @@
-// One small night: a low moon behind the pass, mist in the valley, a warm lantern and cold soul-lights.
-const night=`
+// The end of a grey day: a covered sky, mist lying on the river, and one lantern somebody has lit.
+const dusk=`
 precision highp float;
 uniform float clock,flame;
-uniform vec3 moonDir,lamp,eyeAt;
+uniform vec3 dayDir,lamp,eyeAt;
 uniform sampler2D grain;
-const vec3 MOON=vec3(.60,.74,.95);
-const vec3 LAMP=vec3(1.,.44,.14);
-const vec3 SOUL=vec3(.40,.70,.62);
+const vec3 DAY=vec3(.66,.74,.78);
+const vec3 LAMP=vec3(1.,.50,.20);
 vec4 g(vec2 p){return texture(grain,p);}
-vec3 mistTint(vec3 ray){return mix(vec3(.026,.043,.056),vec3(.135,.180,.225),pow(max(dot(ray,moonDir),0.),9.));}
+vec3 mistTint(vec3 ray){return mix(vec3(.074,.091,.098),vec3(.052,.067,.075),smoothstep(.0,.30,abs(ray.y)));}
 vec3 veil(vec3 c,vec3 p){
   vec3 ray=p-eyeAt;float far=length(ray);ray/=far;
-  float haze=1.-exp(-pow(far*.0145,1.75));
+  float haze=1.-exp(-pow(far*.0190,2.));
   float drift=g(p.xz*.018+vec2(clock*.0035,clock*.0012)).r;
-  float low=exp(-max(p.y,0.)*.34)*smoothstep(11.,52.,far)*(.30+1.05*drift);
+  float low=exp(-max(p.y,0.)*.42)*smoothstep(12.,40.,far)*(.45+.95*drift);
   return mix(c,mistTint(ray),clamp(max(haze,low),0.,1.));
 }
 vec4 film(vec3 c){
@@ -27,7 +26,7 @@ vec4 film(vec3 c){
 `;
 const lit=`
 uniform highp sampler2D shade;uniform mat4 shadeFrom;
-float moonlit(vec3 p){
+float daylit(vec3 p){
   vec3 s=(shadeFrom*vec4(p,1.)).xyz*.5+.5;
   if(any(greaterThan(abs(s-.5),vec3(.49))))return 1.;
   float a=0.;
@@ -36,44 +35,34 @@ float moonlit(vec3 p){
   return a/5.;
 }
 vec3 light(vec3 n,vec3 p,float shaded){
-  vec3 c=mix(vec3(.010,.014,.017),vec3(.030,.046,.062),n.y*.5+.5);
-  c+=MOON*1.25*max(dot(n,moonDir)*.85+.15,0.)*shaded;
+  vec3 c=mix(vec3(.024,.029,.031),vec3(.092,.110,.119),n.y*.5+.5);
+  c+=DAY*.30*max(dot(n,dayDir)*.8+.2,0.)*shaded;
   vec3 l=lamp-p;float d=length(l);
-  c+=LAMP*flame*2.3*max(dot(n,l/d)*.75+.25,0.)/(.5+d*d*.46);
+  c+=LAMP*flame*3.4*max(dot(n,l/d)*.75+.25,0.)/(.5+d*d*.50);
   return c;
 }
-`;
-const course=`
-vec2 stream(float z){float d=8.-z;return vec2(-2.7+2.9*sin(d*.082-.35)+d*.052+4.2*smoothstep(30.,78.,d)*sin(d*.05+1.2),2.75+d*.022+.5*sin(d*.19));}
 `;
 const heavens=`
 uniform sampler2D ridges;
 vec3 heaven(vec3 d,float detail){
-  float el=asin(clamp(d.y,-1.,1.)),az=atan(d.x,-d.z),m=max(dot(d,moonDir),0.);
-  vec3 c=mix(vec3(.040,.064,.082),vec3(.0040,.0082,.0165),pow(clamp(d.y*1.75,0.,1.),.60));
-  vec2 p=d.xz/(max(d.y,0.)+.20);
-  float n=g(p*.085+clock*vec2(.0010,.0004)).r*.60+g(p*vec2(.21,.27)-clock*vec2(.0013,.0002)).g*.40;
-  float cloud=smoothstep(.46,.74,n)*smoothstep(.03,.17,d.y);
-  float thick=smoothstep(.55,.85,n);
-  c+=MOON*(.13*pow(m,90.)+.055*pow(m,14.));
-  float disc=smoothstep(.99885,.99905,m);
-  if(detail>.5&&m>.99){
-    vec3 side=normalize(cross(moonDir,vec3(0.,1.,0.)));vec2 q=vec2(dot(d,side),dot(d,cross(side,moonDir)))*2.6;
-    disc*=.74+.42*smoothstep(.36,.62,g(q+.31).r);
-  }
-  c+=vec3(1.,.93,.78)*disc*1.7*(1.-cloud*.72);
-  vec3 lining=vec3(.016,.025,.033)+MOON*(.52*pow(m,48.)+.085*pow(m,9.))*(1.15-thick*.75);
-  c=mix(c,lining,cloud*.86);
-  float soft=mix(.022,.0011,detail);
-  for(int i=0;i<5;i++){
-    if(detail<.5&&i==3)break;
-    float k=float(i),h=texture(ridges,vec2(az/3.2+.5,(k+.5)/5.)).r;
-    float edge=smoothstep(-soft,soft,h-el);
-    vec3 dark=mix(vec3(.034,.053,.068),vec3(.0045,.0080,.0095),pow(k/4.,.72));
-    float foot=smoothstep(-.02,1.02,el/max(h,.01)-.12*(g(vec2(az*1.3+k*.37+clock*.0008,el*2.2+k*.2)).g-.5));
-    vec3 body=mix(mistTint(d)*(1.-k*.085),dark,foot*(.72+.065*k));
-    body+=MOON*.085*exp(-max(h-el,0.)*95.)*pow(m,5.);
-    c=mix(c,body,edge);
+  float el=asin(clamp(d.y,-1.,1.)),az=atan(d.x,-d.z);
+  vec3 c=mix(vec3(.088,.107,.114),vec3(.021,.029,.035),pow(clamp(d.y*1.35,0.,1.),.72));
+  vec2 p=d.xz/(max(d.y,0.)+.34);
+  float n=g(p*.060+clock*vec2(.0007,.0002)).r*.62+g(p*vec2(.13,.21)-clock*vec2(.0008,.0001)).g*.38;
+  c*=1.+(n-.5)*.85*smoothstep(.04,.30,d.y);
+  float soft=mix(.026,.0013,detail);
+  for(int i=0;i<4;i++){
+    float k=float(i),h=texture(ridges,vec2(az/3.2+.5,(k+.5)/4.)).r;
+    float edge=smoothstep(-soft*(1.8-k*.3),soft,h-el);
+    // Like ink let into wet paper: darkest at the crest, gone at the foot.
+    float up=smoothstep(.0,1.05,el/max(h,.01)-.30*(g(vec2(az*.8+k*.37+clock*.0005,el*1.6+k*.2)).g-.5));
+    // Spurs come down from the crest to both sides; a little light on one flank of each.
+    vec2 s=vec2(az*(2.1+.5*k)+k*.31+(h-el)*(g(vec2(az*.9+k*.2,.3)).b-.5)*5.,el*.55);
+    float gully=(g(s).r-g(s+vec2(.014,0.)).r)*.8+(g(s*2.3).b-g(s*2.3+vec2(.02,0.)).b)*.35;
+    float woods=g(vec2(az*(14.+6.*k),el*(20.+6.*k))).g-.5;
+    vec3 rock=mix(vec3(.062,.078,.086),vec3(.030,.040,.043),k/3.);
+    rock*=1.+detail*(gully*(.7+.35*k)+woods*(.20+.28*k/3.));
+    c=mix(c,mix(mistTint(d),rock,up*(.60+.10*k)),edge);
   }
   return el<0.?mistTint(d):c;
 }
@@ -84,80 +73,99 @@ uniform mat4 projectionMatrix,viewMatrix,modelMatrix;
 `;
 export const sky={
   vertex:`in vec3 position;out vec2 st;void main(){st=position.xy;gl_Position=vec4(position.xy,1.,1.);}`,
-  fragment:night+heavens+`in vec2 st;out vec4 ink;uniform mat4 unproject;
+  fragment:dusk+heavens+`in vec2 st;out vec4 ink;uniform mat4 unproject;
   void main(){vec4 p=unproject*vec4(st,1.,1.);ink=film(heaven(normalize(p.xyz/p.w-eyeAt),1.));}`,
 };
 export const ground={
-  vertex:flat+`in float bank;out vec3 at,nor;out float edge;
-  void main(){at=position;nor=normal;edge=bank;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
-  fragment:night+lit+`in vec3 at,nor;in float edge;out vec4 ink;
+  vertex:flat+`in float bank,worn;out vec3 at,nor;out float edge,path;
+  void main(){at=position;nor=normal;edge=bank;path=worn;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
+  fragment:dusk+lit+`in vec3 at,nor;in float edge,path;out vec4 ink;
+  uniform sampler2D litter,gravel;
   void main(){
-    float far=length(at-eyeAt),near=1.-smoothstep(9.,30.,far);
-    vec4 a=g(at.xz*.043),b=g(at.xz*.31+.2),f=g(at.xz*1.15),k=g(at.zx*vec2(4.3,3.7));
-    vec3 n=normalize(normalize(nor)+vec3(f.r-f.g+k.r-k.g,0.,f.b-f.r+k.b-k.r)*.75*near+vec3(b.r-b.g,0.,b.b-b.r)*.55);
-    vec3 soil=vec3(.095,.077,.060),moss=vec3(.062,.070,.040),straw=vec3(.135,.116,.074);
-    vec3 c=mix(moss,straw,smoothstep(.42,.64,a.r+(b.g-.5)*.4));
-    c=mix(c,soil,smoothstep(.50,.66,b.b+.12*(1.-near)));
-    c*=(.55+.75*f.r)*(.50+1.0*mix(.5,k.r,near));
-    // Wet shingle at the lip of the water.
-    float wet=1.-smoothstep(.05,.85,edge+(b.r-.5)*.7);
-    c=mix(c,vec3(.050,.050,.047)*(.45+1.2*f.g),wet);
-    float open=moonlit(at);
+    float far=length(at-eyeAt),near=1.-smoothstep(12.,34.,far);
+    vec4 a=g(at.xz*.041),b=g(at.xz*.27+.2),f=g(at.xz*1.1);
+    // Two turns of the same picture, so that no square shows.
+    vec2 p=at.xz*.36,q=mat2(.80,.60,-.60,.80)*at.xz*.23+.37;
+    vec3 leaves=mix(texture(litter,p).rgb,texture(litter,q).rgb,smoothstep(.35,.65,b.r));leaves=mix(vec3(dot(leaves,vec3(.3,.5,.2))),leaves,.62);
+    vec3 stones=mix(texture(gravel,p*1.15).rgb,texture(gravel,q*1.3).rgb,smoothstep(.4,.6,b.g));stones=mix(vec3(dot(stones,vec3(.3,.5,.2))),stones,.70);
+    float shore=1.-smoothstep(.15,1.35,edge+(b.r-.5)*1.1);
+    float trod=1.-smoothstep(.30,1.05,path+(b.g-.5)*.75+(f.r-.5)*.35);
+    float bare=max(trod*.92,smoothstep(.56,.72,b.b+.25*(a.g-.5)));
+    vec3 c=leaves*mix(vec3(.62,.60,.50),vec3(.86,.78,.64),smoothstep(.35,.65,a.r));
+    c=mix(c,stones*vec3(1.25,1.12,.96),bare);
+    c=mix(c,stones*vec3(.62,.64,.64),shore);
+    c=mix(c,vec3(.055,.060,.040)*(.5+f.g),.55*smoothstep(.54,.72,a.b+.3*(f.b-.5))*(1.-trod)*(1.-shore));
+    c*=.72+.56*b.a;
+    float tall=dot(mix(leaves,stones,max(bare,shore)),vec3(.6));
+    vec3 n=normalize(nor),dx=dFdx(at),dy=dFdy(at),px=cross(dy,n),py=cross(n,dx);
+    float det=dot(dx,px);
+    n=normalize(abs(det)*n-sign(det)*(dFdx(tall)*px+dFdy(tall)*py)*.085*near);
+    n=normalize(n+vec3(b.r-b.g,0.,b.b-b.r)*.30);
+    float open=daylit(at);
     vec3 v=normalize(eyeAt-at);
-    vec3 o=c*light(n,at,open);
-    o+=MOON*open*wet*.22*pow(max(dot(reflect(-v,n),moonDir),0.),22.);
-    o+=c*SOUL*.55*exp(-max(edge,0.)*.62);
+    // Leaves and stones keep their own small shade.
+    vec3 o=c*light(n,at,open)*mix(1.,smoothstep(.02,.30,tall)*.65+.5,near);
+    o+=mistTint(v)*shore*.30*pow(1.-max(dot(n,v),0.),3.);
     ink=film(veil(o,at));
   }`,
 };
 export const water={
   vertex:flat+`in float bank;out vec3 at;out float edge;
   void main(){at=position;edge=bank;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
-  fragment:night+heavens+`in vec3 at;in float edge;out vec4 ink;
+  fragment:dusk+heavens+`in vec3 at;in float edge;out vec4 ink;
   void main(){
     vec3 ray=at-eyeAt;float far=length(ray);ray/=far;
     vec2 p=at.xz;
-    vec4 a=g(p*vec2(.21,.115)+clock*vec2(.004,-.020)),b=g(p*vec2(.62,.33)+clock*vec2(-.007,-.043)+.4),d=g(p*vec2(1.7,1.0)+clock*vec2(.010,-.071));
-    vec2 w=(a.rg-a.ba)*.034+(b.rg-b.ba)*.046+(d.rg-d.ba)*.034;
+    vec4 a=g(p*vec2(.21,.115)+clock*vec2(.002,-.010)),b=g(p*vec2(.62,.33)+clock*vec2(-.004,-.021)+.4),d=g(p*vec2(1.7,1.0)+clock*vec2(.006,-.035));
+    vec2 w=(a.rg-a.ba)*.022+(b.rg-b.ba)*.026+(d.rg-d.ba)*.016;
     w/=1.+far*.055;
     vec3 n=normalize(vec3(w.x,1.,w.y));
     vec3 r=reflect(ray,n);r.y=abs(r.y)+.004;
     float f=.035+.965*pow(1.-max(dot(-ray,n),0.),5.);
-    vec3 c=mix(vec3(.0045,.0105,.0125),heaven(normalize(r),0.),clamp(f*1.35,0.,1.));
-    float m=max(dot(normalize(r),moonDir),0.);
-    c+=vec3(.95,.92,.82)*(.55*pow(m,900.)+.085*pow(m,90.));
+    vec3 c=mix(vec3(.0085,.0140,.0155),heaven(normalize(r),0.),clamp(f*1.35,0.,1.));
     // Banks stand in the stream.
-    c*=mix(.28,1.,smoothstep(.0,2.1,-edge));
+    c*=mix(.42,1.,smoothstep(.0,1.7,-edge));
     vec3 l=lamp-at;float dl=length(l);
-    c+=LAMP*flame*(1.35*pow(max(dot(normalize(r),l/dl),0.),70.)+.016/(1.+dl*dl*.2));
-    float lip=smoothstep(.16,.0,abs(edge+.09+(b.g-.5)*.22))*smoothstep(.45,.95,d.r+b.r*.35);
-    c+=vec3(.06,.08,.09)*lip*.5;
+    c+=LAMP*flame*(1.5*pow(max(dot(normalize(r),l/dl),0.),55.)+.030/(1.+dl*dl*.2));
     ink=film(veil(c,at));
   }`,
 };
 export const thing={
-  vertex:`in vec3 position;in vec3 normal;in vec2 uv;
+  vertex:`in vec3 position;in vec3 normal;in vec2 uv;out vec3 tone;
+  #ifdef DYED
+  in vec3 dye;
+  #endif
   #ifdef MANY
   in vec4 stand;in vec2 turn;
   #endif
   uniform mat4 projectionMatrix,viewMatrix,modelMatrix;uniform vec4 frame;uniform vec4 cut;uniform float clock,limber;
   out vec3 at,nor;out vec2 st;out float high;
   void main(){
-    vec3 p=position*frame.w+frame.xyz,n=normal;st=uv*cut.zw+cut.xy;high=p.y;
+    vec3 p=position*frame.w+frame.xyz,n=normal;st=uv*cut.zw+cut.xy;high=p.y;tone=vec3(1.);
+  #ifdef DYED
+    tone=dye;
+  #endif
     p.x+=limber*smoothstep(1.5,7.5,p.y)*(sin(clock*.9+p.x*.55+p.z*.3)*.060+sin(clock*2.1+p.z*.9+p.y)*.018);
     p.z+=limber*smoothstep(1.5,7.5,p.y)*sin(clock*.73+p.x*.4)*.035;
   #ifdef MANY
+    tone*=.72+.56*fract(sin(dot(stand.xz,vec2(12.9898,78.233)))*43758.5453);
+  #ifdef BLADES
+    p.xz+=p.y*vec2(sin(clock*1.05+stand.x*.4+stand.z*.3),cos(clock*.8+stand.x*.5))*.045;
+  #endif
     vec2 c=turn;p=vec3(p.x*c.x+p.z*c.y,p.y,p.z*c.x-p.x*c.y)*stand.w+stand.xyz;n=vec3(n.x*c.x+n.z*c.y,n.y,n.z*c.x-n.x*c.y);
   #else
     p=(modelMatrix*vec4(p,1.)).xyz;n=mat3(modelMatrix)*n;
   #endif
     at=p;nor=n;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
   }`,
-  fragment:night+lit+`in vec3 at,nor;in vec2 st;in float high;out vec4 ink;
+  fragment:dusk+lit+`in vec3 at,nor,tone;in vec2 st;in float high;out vec4 ink;
   uniform sampler2D skin;uniform vec3 tint;uniform float glow;
   void main(){
     vec3 v=normalize(eyeAt-at),n=normalize(nor);
-    #ifdef SKIN
+    #ifdef WORLD
+    vec3 w=pow(abs(n),vec3(4.));w/=w.x+w.y+w.z;vec3 q=at*.62;
+    vec4 t=vec4((texture(skin,q.zy).rgb*w.x+texture(skin,q.xz).rgb*w.y+texture(skin,q.xy).rgb*w.z)*(.55+.9*g(at.xz*.31+at.y*.23).r),1.);
+    #elif defined(SKIN)
     vec4 t=texture(skin,st);
     #else
     vec4 t=vec4(vec3(.55+.75*g(at.xz*.8+at.y*.6).r)*(.6+.8*g(at.xy*2.1+at.z).g),1.);
@@ -176,20 +184,18 @@ export const thing={
     float inv=inversesqrt(max(max(dot(tx,tx),dot(ty,ty)),1e-12));
     vec3 k=texture(relief,st).xyz*2.-1.;n=normalize(tx*inv*k.x*1.3+ty*inv*k.y*1.3+n*k.z);
     #endif
-    vec3 c=t.rgb*tint,o;
+    #ifdef FADED
+    t.rgb=mix(vec3(dot(t.rgb,vec3(.3,.5,.2))),t.rgb,.46);
+    #endif
+    vec3 c=t.rgb*tint*tone,o;
     float open=1.;
     #ifndef MANY
-    open=mix(.35,1.,moonlit(at+n*.06));
+    open=mix(.55,1.,daylit(at+n*.06));
     #endif
     o=c*light(n,at,open);
-    float back=pow(max(dot(-v,moonDir),0.),5.);
     #ifdef NEEDLES
-    o+=c*MOON*back*2.1*open;
-    o+=c*LAMP*flame*.9/(1.+dot(lamp-at,lamp-at)*.6);
-    #else
-    o+=MOON*open*(.02+.34*back)*pow(1.-max(dot(n,v),0.),5.)*max(n.y*.5+.5,0.);
+    o+=c*LAMP*flame*.55/(1.+dot(lamp-at,lamp-at)*.75);
     #endif
-    o+=c*SOUL*.35*exp(-max(at.y,0.)*.9)*exp(-length(at.xz-vec2(-1.,1.))*.18);
     o+=t.rgb*tint*glow*flame;
     vec4 f=film(veil(o,at));ink=vec4(f.rgb,solid);
   }`.replace('uniform sampler2D skin;','uniform sampler2D skin,relief;'),
@@ -199,84 +205,4 @@ export const cast={
   void main(){st=uv*cut.zw+cut.xy;gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position*frame.w+frame.xyz,1.);}`,
   fragment:`precision highp float;in vec2 st;out vec4 ink;uniform sampler2D skin;uniform float leafy;
   void main(){if(leafy>.5&&texture(skin,st).a<.4)discard;ink=vec4(1.);}`,
-};
-export const grass={
-  vertex:`in vec3 position;in vec4 stand;in vec4 trait;uniform mat4 projectionMatrix,viewMatrix;uniform float clock;out vec3 at;out vec3 look;out float up;
-  void main(){
-    float t=position.y,a=trait.x,tall=stand.w,gust=sin(clock*1.15+stand.x*.42+stand.z*.31)*.5+sin(clock*2.7+stand.x*1.7)*.18;
-    vec2 dir=vec2(cos(a),sin(a));
-    float width=trait.z*(1.-t*t)*position.x;
-    #ifdef PLUME
-    width=mix(trait.z*.35,trait.z*1.75*sin(3.1416*smoothstep(.66,1.06,t)),step(.66,t))*position.x;
-    #endif
-    float bend=t*t*(trait.y+gust*.17)*tall;
-    at=stand.xyz+vec3(dir.y*width+dir.x*bend+t*t*gust*.05*tall,t*tall*(1.-.16*trait.y),-dir.x*width+dir.y*bend);
-    look=vec3(dir.x*.5,.86,dir.y*.5);up=t;gl_Position=projectionMatrix*viewMatrix*vec4(at,1.);
-  }`,
-  fragment:night+lit+`in vec3 at,look;in float up;out vec4 ink;uniform vec3 root,tip;
-  void main(){
-    vec3 v=normalize(eyeAt-at),c=mix(root,tip,up)*(.6+.8*g(at.xz*.21).r);
-    float open=moonlit(at),back=pow(max(dot(-v,moonDir),0.),4.);
-    vec3 o=c*light(normalize(look),at,open)*(.32+.68*up);
-    o+=c*MOON*back*open*2.6*up*up;
-    #ifdef PLUME
-    o+=c*MOON*back*open*.5*smoothstep(.6,.8,up);
-    #endif
-    ink=film(veil(o,at));
-  }`,
-};
-const flight=course+`
-in vec3 position;in vec4 seed;
-uniform mat4 projectionMatrix,viewMatrix;uniform float clock,surge,pixel;uniform vec3 eyeAt;
-out vec2 st;out float bright,own;
-vec3 soulAt(out float u){
-  u=fract(seed.x+clock*(.0060+.0045*seed.y)+surge*(.10+.12*seed.z));
-  float z=mix(10.,-78.,pow(u,1.25)),r=smoothstep(.50,1.,u);vec2 s=stream(z);
-  vec3 p=vec3(s.x+(seed.y*2.-1.)*s.y*(.86+.35*seed.w),.24+.75*seed.w*seed.w,z);
-  p.x+=sin(clock*.31+seed.z*40.)*.32;p.y+=sin(clock*.57+seed.x*70.)*.10;
-  p.x=mix(p.x,8.5+(seed.z-.5)*(9.-6.*r),r*r);p.y+=r*r*(5.+20.*seed.w);
-  return p;
-}
-`;
-export const souls={
-  vertex:flight+`void main(){
-    float u;vec3 p=soulAt(u);st=position.xy;own=seed.w;
-    vec4 c=viewMatrix*vec4(p,1.);float size=mix(.30,.62,seed.z*seed.z)*(1.+u*.9);
-    size=max(size,-c.z*pixel*5.);
-    bright=smoothstep(0.,.045,u)*(1.-smoothstep(.90,1.,u))*(.62+.38*sin(clock*(.9+seed.y)+seed.x*50.));
-    c.xy+=position.xy*size;c.y+=size*.12;gl_Position=projectionMatrix*c;
-  }`,
-  fragment:`precision highp float;in vec2 st;in float bright,own;out vec4 ink;
-  void main(){
-    vec2 p=st;p.y=p.y>0.?p.y*.72:p.y*1.1;float d=length(p);
-    float core=smoothstep(.17,.03,length(vec2(p.x*(1.+max(p.y,0.)*2.6),p.y*.62))),halo=pow(max(1.-d,0.),3.2);
-    vec3 c=vec3(.93,.98,.86)*core*.95+mix(vec3(.20,.38,.35),vec3(.30,.42,.31),own)*halo*.62;
-    ink=vec4(c*bright,1.);
-  }`,
-};
-export const glints={
-  vertex:flight+`void main(){
-    float u;vec3 p=soulAt(u);st=position.xy;own=seed.x;
-    float k=eyeAt.y/(eyeAt.y+p.y);vec3 w=eyeAt+(vec3(p.x,-p.y,p.z)-eyeAt)*k;
-    vec4 c=viewMatrix*vec4(w,1.),mid=projectionMatrix*(c+vec4(0.,0.,.05,0.));float size=max(.20+.16*seed.z,-c.z*pixel*2.2);
-    bright=smoothstep(0.,.045,u)*(1.-smoothstep(.55,.72,u))*(.62+.38*sin(clock*(.9+seed.y)+seed.x*50.));
-    c.xy+=position.xy*vec2(size,size*2.7);gl_Position=projectionMatrix*c;gl_Position.z=mid.z/mid.w*gl_Position.w;
-  }`,
-  fragment:`precision highp float;in vec2 st;in float bright,own;out vec4 ink;uniform sampler2D grain;uniform float clock;
-  void main(){
-    float row=texture(grain,vec2(own*7.,st.y*.16+clock*.021)).g-.5;
-    float x=abs(st.x+row*1.3),a=exp(-x*x*9.)*pow(max(1.-abs(st.y),0.),1.4)*smoothstep(-.18,.10,texture(grain,vec2(st.x*.03+own*3.,st.y*.42+clock*.035)).b-.5);
-    ink=vec4(vec3(.42,.68,.60)*a*bright*.55,1.);
-  }`,
-};
-export const strip={
-  vertex:`in vec3 position;in vec2 uv;uniform mat4 projectionMatrix,viewMatrix,modelMatrix;uniform float clock,phase;out vec3 at;out vec2 st;
-  void main(){vec3 p=position;float t=-p.y,w=t*t*(.12+.10*sin(clock*1.3+phase));
-    p.x+=w*sin(clock*1.7+phase+t*2.6);p.z+=w*1.3*sin(clock*1.25+phase*1.7+t*3.4);st=uv;
-    at=(modelMatrix*vec4(p,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(at,1.);}`,
-  fragment:night+lit+`in vec3 at;in vec2 st;out vec4 ink;uniform vec3 tint;
-  void main(){vec3 n=normalize(cross(dFdx(at),dFdy(at))),v=normalize(eyeAt-at);if(dot(n,v)<0.)n=-n;
-    vec3 c=tint*(.72+.5*g(st*vec2(.16,.9)).r);
-    if(st.y>.93+.07*g(vec2(st.x*.4+at.x,.3)).r)discard;
-    vec3 o=c*(light(n,at,1.)+MOON*.34*pow(max(dot(-v,moonDir),0.),4.));ink=film(veil(o,at));}`,
 };

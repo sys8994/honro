@@ -112,7 +112,7 @@ body.honro{font:500 14px var(--font-body,serif);color:#d9d1bb}
 
 /* DSS leaves a quiet margin for the ink mark and keeps the scene free of world controls. */
 .honro-title.title-dss .title-bg canvas{display:block;width:100%;height:100%;pointer-events:none}
-.honro-title.title-dss:after{background:linear-gradient(90deg,#07151de3 0%,#0a18228a 27%,transparent 62%)}
+.honro-title.title-dss:after{background:linear-gradient(90deg,#10181bd0 0%,#131c2080 27%,transparent 60%)}
 .honro #app .honro-title.title-dss .title-brand{aspect-ratio:1859/846}
 .honro-title.title-dss .title-logo-fallback,.honro-title.title-dss .title-reading-fallback{color:#d3ceb7}
 /* The same type as the running game, so nothing shifts when its styles arrive. */
@@ -144,16 +144,16 @@ body.honro{font:500 14px var(--font-body,serif);color:#d9d1bb}
 }
 
 /* First paint: the range beyond the ferry, drawn in the page itself. The 3D view settles over it. */
-.title-dss .title-bg{background:linear-gradient(180deg,#19242f,#2c3947 34%,#35454f 48%,#10171a 84%)}
+.title-dss .title-bg{background:linear-gradient(180deg,#2c3539,#4d595e 44%,#59666a 50%,#20282b 90%)}
 .title-far{position:absolute;inset:0;width:100%;height:100%}
 .title-far-defs{position:absolute}
 .title-far-portrait{display:none}
-.title-far g circle{fill:#dfe6cf;filter:drop-shadow(0 0 7px #a9d3bd);opacity:0;animation:honro-soul-drift 9.5s linear infinite}
+.title-far g{animation:honro-lantern 4.6s ease-in-out infinite alternate}
 .title-dss .title-bg canvas{position:absolute;inset:0;animation:honro-title-reveal 1.1s ease-out both}
 .title-dss[data-startup-title] .honro-logo-wrap{animation:honro-title-ink-entry .8s .1s both}
 .title-dss[data-startup-title] .title-tagline{animation:honro-title-ink-entry .6s .4s both}
 .title-dss[data-startup-title] .title-actions{animation:honro-title-reveal .5s .65s both}
-@keyframes honro-soul-drift{0%{opacity:0;transform:translate(-46px,34px) scale(1.5)}18%{opacity:.9}70%{opacity:.65}100%{opacity:0;transform:translate(88px,-128px) scale(.35)}}
+@keyframes honro-lantern{from{opacity:.82}to{opacity:1}}
 @keyframes honro-title-reveal{from{opacity:0}to{opacity:1}}
 @keyframes honro-title-hide{from{opacity:1}to{opacity:0}}
 @keyframes honro-title-ink-entry{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}

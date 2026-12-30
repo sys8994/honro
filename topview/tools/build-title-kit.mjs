@@ -6,15 +6,27 @@ import sharp from 'sharp';
 import {writeGenerated} from '../../shared/write-generated.mjs';
 import {MeshoptDecoder,THREE} from '../characters/world-api.mjs';
 
-// The title is the first thing a visitor downloads. It borrows a few shapes
-// from the field's own models, at the size they are seen from the ferry.
+// The title is the first thing a visitor downloads. It borrows its shapes
+// and pictures from the field's own, at the size they are seen from the ferry.
 const assets=new URL('../assets/rebirth/',import.meta.url);
 export const shapes=[
   // The one tree near the eye keeps its full needles on a simpler trunk.
   ['pine','flora/pine.glb','pine_v1__lod1',{RB_foliage_pine:'pine_v1__lod0'}],
   ['far','flora/pine.glb','pine_v2__lod2'],
-  ['tall','flora/pine_tall.glb','pine_tall_v2__lod2.001'],
+  ['far2','flora/pine.glb','pine_v5__lod2'],
+  ['guard','act1/rites.glb','jangseung_v2__lod1'],
+  ['guard2','act1/rites.glb','jangseung_v4__lod1'],
   ['cairn','act1/rites.glb','spirit_cairn__lod1'],
+  ['house','act1/village.glb','shed_v1__lod2'],
+  ['stone','props/props.glb','stone_lantern__lod1.001'],
+  ['knot','props/props.glb','soul_knot_rust__lod0.001'],
+  ['knot2','props/props.glb','soul_knot_wine__lod0.001'],
+  ['boulder','ground/rocks.glb','boulder_v2__lod2'],
+  ['boulder2','ground/rocks.glb','boulder_v5__lod2'],
+  ['crag','ground/rocks.glb','outcrop_v2__lod2'],
+  ['pebbles','ground/rocks.glb','pebbles_v3__lod1'],
+  ['step','ground/rocks.glb','stepstone_v1__lod1'],
+  ...['grass_dry_v1','grass_dry_v2','grass_mid_v2','grass_mid_v4','grass_short_v2','leaves_v1','leaves_v4','fernlet_v2','twigs_v2','needles_v1'].map(name=>[name,'ground/cover.glb',name+'__lod1']),
   ['lantern','tavern/lantern.glb','eave_lantern__lod0'],
 ];
 export const pictures=[
@@ -23,6 +35,13 @@ export const pictures=[
   ['barkNormal','flora/pine.glb','pine_bark_normal',384,72],
   ['lantern','tavern/lantern.glb','lantern_col',256,76],
   ['wood','tavern/lantern.glb','lanternwood_col',192,70],
+  ['cover','ground/cover.glb','cover_color',896,66],
+  ['timber','act1/skins.glb','wood_col',384,64],
+  ['rock','act1/skins.glb','rock_col',384,64],
+  ['straw','act1/skins.glb','thatch_col',256,60],
+  ['weave','act1/skins.glb','weave_col',256,60],
+  ['litter','../world3d/art3/leaf-color.webp',null,512,58],
+  ['gravel','../world3d/materials/cc0-wet-color.webp',null,512,54],
 ];
 
 const types={5120:Int8Array,5121:Uint8Array,5122:Int16Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array};
@@ -86,7 +105,7 @@ export async function compileTitleKit(){
       const material=kit.json.materials[part.material].name;let from=entry,use=part;
       if(finer[material]){from=kit.placed.get(finer[material]);use=from.mesh.primitives.find(row=>row.material===part.material);}
       rows.push({material,matrix:from.matrix,normal:new THREE.Matrix3().getNormalMatrix(from.matrix),index:kit.read(use.indices),
-        p:kit.read(use.attributes.POSITION),n:kit.read(use.attributes.NORMAL),uv:use.attributes.TEXCOORD_0!==undefined&&kit.read(use.attributes.TEXCOORD_0)});
+        p:kit.read(use.attributes.POSITION),n:kit.read(use.attributes.NORMAL),c:use.attributes.COLOR_0!==undefined&&!/^(pine|far|boulder|crag|pebbles|step)/.test(key)&&!/cover/.test(file)&&[kit.read(use.attributes.COLOR_0),widths[kit.json.accessors[use.attributes.COLOR_0].type]],uv:use.attributes.TEXCOORD_0!==undefined&&kit.read(use.attributes.TEXCOORD_0)});
     }
     const box=new THREE.Box3();
     for(const row of rows)for(let i=0;i<row.p.length;i+=3){
@@ -95,7 +114,7 @@ export async function compileTitleKit(){
     }
     const size=box.getSize(new THREE.Vector3()),span=Math.max(size.x,size.y,size.z);
     meshes[key]={span,min:box.min.toArray(),size:size.toArray(),parts:rows.map(row=>{
-      const count=row.p.length/3,p=new Uint16Array(count*4),n=new Int8Array(count*4),uv=row.uv&&new Uint16Array(count*2);
+      const count=row.p.length/3,p=new Uint16Array(count*4),n=new Int8Array(count*4),c=row.c&&new Uint8Array(count*4),uv=row.uv&&new Uint16Array(count*2);
       let low=[0,0],wide=[1,1];
       if(row.uv){
         const u=[0,1].map(k=>{let a=Infinity,b=-Infinity;for(let i=k;i<row.uv.length;i+=2){a=Math.min(a,row.uv[i]);b=Math.max(b,row.uv[i]);}return [a,Math.max(1e-6,b-a)];});
@@ -103,15 +122,20 @@ export async function compileTitleKit(){
       }
       for(let i=0;i<count;i++){
         for(let k=0;k<3;k++){p[i*4+k]=Math.round((row.p[i*3+k]-box.min.toArray()[k])/span*65535);n[i*4+k]=Math.round(row.n[i*3+k]*127);}
+        if(c)for(let k=0;k<3;k++)c[i*4+k]=Math.min(255,Math.round(row.c[0][i*row.c[1]+k]*255));
         if(uv)for(let k=0;k<2;k++)uv[i*2+k]=Math.round((row.uv[i*2+k]-low[k])/wide[k]*65535);
       }
-      return {material:row.material,index:put(Uint16Array.from(row.index)),p:put(p),n:put(n),...(uv&&{uv:put(uv),low,wide})};
+      return {material:row.material,index:put(Uint16Array.from(row.index)),p:put(p),n:put(n),...(c&&{c:put(c)}),...(uv&&{uv:put(uv),low,wide})};
     })};
   }
   for(const [key,file,name,size,quality] of pictures){
-    const {json,view}=await source(file),image=json.images.find(row=>row.name===name);
-    if(!image)throw Error('Title kit picture is missing: '+name);
-    const bytes=await sharp(Buffer.from(view(image.bufferView).out)).resize(size,size,{fit:'inside'}).webp({quality,alphaQuality:86,effort:6}).toBuffer();
+    let picture;
+    if(name){
+      const {json,view}=await source(file),image=json.images.find(row=>row.name===name);
+      if(!image)throw Error('Title kit picture is missing: '+name);
+      picture=Buffer.from(view(image.bufferView).out);
+    }else picture=await readFile(new URL(file,assets));
+    const bytes=await sharp(picture).resize(size,size,{fit:'inside'}).webp({quality,alphaQuality:86,effort:6}).toBuffer();
     images[key]=put(new Uint8Array(bytes));
   }
   const head=Buffer.from(JSON.stringify({meshes,images}));

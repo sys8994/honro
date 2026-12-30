@@ -14,8 +14,8 @@
     "topview/generated/act1-presentation.3f7bf62caa610c7d.mjs",
     "topview/generated/act1-camp.ddfce8e23c2c0478.mjs",
     "topview/generated/act1-stage-rules.116ddd23369d435c.mjs",
-    "topview/generated/act1-story.29ab2d3708ba7e64.mjs",
-    "topview/generated/act1-menu.2212a4fbb315417d.mjs",
+    "topview/generated/act1-story.1ec8a1a5ef3a1f43.mjs",
+    "topview/generated/act1-menu.de580898c37bd453.mjs",
     "topview/generated/act1-optional.95c43e566021cde8.mjs",
     "topview/src/install.mjs",
     "topview/generated/native-main.37677fb7e4f80803.mjs"
@@ -1719,14 +1719,14 @@
       "sha256": "116ddd23369d435c7d425535cc316a2a355493e926f15b44b985cb6531882483"
     },
     {
-      "path": "topview/generated/act1-story.29ab2d3708ba7e64.mjs",
-      "bytes": 143226,
-      "sha256": "29ab2d3708ba7e64f45ff1289bc4ca4aae2860b224aad4e9407d1fbf96ef7ff8"
+      "path": "topview/generated/act1-story.1ec8a1a5ef3a1f43.mjs",
+      "bytes": 143279,
+      "sha256": "1ec8a1a5ef3a1f436e02d54032196a47c86a2372008eae2dc1e37ea71ef214d1"
     },
     {
-      "path": "topview/generated/act1-menu.2212a4fbb315417d.mjs",
-      "bytes": 135465,
-      "sha256": "2212a4fbb315417d42829c0b253a731dbc77de38eaa7b6a484b544122c78bab2"
+      "path": "topview/generated/act1-menu.de580898c37bd453.mjs",
+      "bytes": 135764,
+      "sha256": "de580898c37bd45304b5ff79234c5f1bd97da0e2996721c5658dcfdd498c0744"
     },
     {
       "path": "topview/generated/act1-optional.95c43e566021cde8.mjs",

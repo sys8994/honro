@@ -252,7 +252,9 @@
   & .ui4-party {--leave:calc(-100% - 80px),0}
   & .ui4-deck {--leave:0,calc(100% + 90px)}
   & .ui4-pad {--leave:calc(-100% - 80px),calc(100% + 90px)}
-  & .ui4-group {transition:transform .62s cubic-bezier(.42,0,.23,1), visibility .62s}
+  /* A shot being followed has the screen to itself. */
+  & :is(.ui4-group,.ui4-sight,.ui1-hint) {transition:opacity .28s,transform .62s cubic-bezier(.42,0,.23,1),visibility .62s}
+  &[data-shot-cinema] :is(.ui4-group,.ui4-sight,.ui1-hint) {opacity:0;pointer-events:none}
   &[data-ui-cinematic] .ui4-group {transform:translate(var(--leave));visibility:hidden}
   &[data-ui-cinematic] :is(.ui4-sight,.ui1-hint,.context-interact,.training-tools,#dialogue-root),
   &[data-hud-pending] :is(.ui4-group,.ui4-sight,.ui1-hint) {visibility:hidden!important}

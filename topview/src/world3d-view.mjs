@@ -672,6 +672,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.artilleryView=false;
       this.artilleryVisible=false;
       this.artilleryArm=defaultArtilleryArm;
+      this.fieldWorld=spatial;
       if(spatial.scenery)this.scenery=sceneryMotion(world,spatial,propsReport,landscape.getObjectByName('cteBoundaries'));
       this.actorGroup=new THREE.Group();
       world.add(this.actorGroup);
@@ -1285,6 +1286,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(previous?.home&&!pose?.home&&!attack?.skip)duration=previous.home;
       e.cinemaReview=!!(attack&&attack.option==='chase'&&!attack.followActor&&!attack.plain);
       if(attack)attack.pace=shotPace(attack,dt);
+      this.canvas.closest('.battle')?.toggleAttribute('data-shot-cinema',e.cinemaReview&&!attack.skip&&attack.phase!=='launch'&&attack.phase!=='resolve');
       this.artilleryPose=pose;
       this.artilleryVisible=pose?.kind==='rear';
       this.artilleryBlocked=canAim&&!pose;

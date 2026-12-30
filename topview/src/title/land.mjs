@@ -2,20 +2,35 @@
 // Metres, Y up, the river runs away from the viewer along -Z.
 export const ambience={canopy:.045,river:.04};
 export const cameras={
-  landscape:{eye:[-1.1,2.75,10.6],target:[1.35,3.55,-8],fov:47},
-  portrait:{eye:[.35,2.95,12.4],target:[1.75,4.0,-8],fov:62},
+  landscape:{eye:[-1.3,2.75,10.3],target:[3.0,3.3,-2],fov:47},
+  portrait:{eye:[.1,3.2,13.2],target:[4.8,3.5,-2],fov:60},
 };
-export const moon=[.115,.276,-.954];
+// A covered sky: the day comes from everywhere, a little more from up there.
+export const day=[-.46,.80,.38];
 export const places={
   pine:{at:[6.5,1.1],yaw:0,scale:1.22},
-  cairn:{at:[3.95,-3.6],yaw:.7,scale:1.05},
-  boat:{at:[2.0,.6],yaw:-.52},
-  // Where the cord and the wishing cloths are tied: points on the pine's river bough.
+  jetty:{at:[2.95,1.35],yaw:.16,long:4.3},
+  // The boundary: two guardian posts with a straw rope between them, soul knots tied along it.
+  guards:[{at:[9.5,-.5],yaw:-.72,scale:1.26,lean:.04},{at:[11.35,1.15],yaw:-.88,scale:1.28,lean:-.07}],
+  waymark:{at:[7.2,-4.4],yaw:-.50,scale:1.2,lean:.10},
+  stone:{at:[3.35,-1.0],yaw:-.3,scale:1.12},
+  cairn:{at:[7.9,3.1],yaw:.6,scale:.98},
+  house:{at:[9.4,-21.5],yaw:-.62,scale:1.22},
+  // Where the cord is tied: a point on the pine's river bough.
   hook:[3.95,4.83,-.17],
-  cloths:[{at:[4.37,4.78,.36],long:1.05,colour:0x8f2a1c,yaw:.3},{at:[4.45,4.76,.33],long:.72,colour:0xcdc3aa,yaw:1.1},
-    {at:[4.86,4.58,.28],long:.88,colour:0x31465f,yaw:-.4},{at:[4.93,4.57,.27],long:1.18,colour:0xcdc3aa,yaw:.7},{at:[3.68,4.97,.2],long:.62,colour:0x8f2a1c,yaw:-.8}],
 };
+export const cord=1.5,lantern=1.55;
 const smooth=(x,a,b)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
+// Trodden ground: from the jetty up between the posts to the house, and off past the viewer's right.
+const trails=[[[2.6,1.35],[4.6,2.5],[7.4,1.9+.9],[9.2,1.9],[10.5,.35],[11.5,-3],[11,-8],[9.6,-13],[8.6,-18]],[[7.2,2.7],[8.6,5.2],[8.8,10],[7,15]]];
+export function trail(x,z){
+  let best=99;
+  for(const line of trails)for(let i=1;i<line.length;i++){
+    const [ax,az]=line[i-1],bx=line[i][0]-ax,bz=line[i][1]-az,t=Math.min(1,Math.max(0,((x-ax)*bx+(z-az)*bz)/(bx*bx+bz*bz)));
+    best=Math.min(best,Math.hypot(x-ax-bx*t,z-az-bz*t));
+  }
+  return best;
+}
 export const seeded=seed=>()=>{seed=seed+0x6d2b79f5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};
 const cell=(x,y)=>{let h=Math.imul(x,374761393)+Math.imul(y,668265263)|0;h=Math.imul(h^h>>>13,1274126177);return ((h^h>>>16)>>>0)/4294967296;};
 export function noise(x,y){
@@ -34,17 +49,18 @@ export function height(x,z){
   if(edge<0)return -.12-.9*smooth(-edge,0,1.6);
   const right=side>0,climb=right?1:.8;
   const bank=.42*smooth(edge,-.05,.8)+.35*smooth(edge,.9,3.4)+climb*.105*Math.max(0,edge-2.2);
-  const wall=(right?9:12)*smooth(edge,7,34)*(.45+.9*far)*(.55+.9*rough(x*.035+3,z*.035+8,3));
+  const wall=(right?9:10)*smooth(edge,7,36)*(.62-.30*far)*(.35+1.15*rough(x*.05+3,z*.05+8,4));
   const lumps=(rough(x*.33+40,z*.33+12,3)-.5)*(.5+far*2.2)*smooth(edge,.1,2.4);
   const knoll=Math.exp(-((x-6.6)**2/11+(z+.4)**2/9))*.72;
-  return bank+wall+lumps+knoll-.12;
+  const worn=-.10*(1-smooth(trail(x,z),.35,1.15))*smooth(edge,.2,1.4);
+  return bank+wall+lumps+knoll+worn-.12;
 }
-// Five ranges, far to near: what stands on the horizon at an azimuth (radians, 0 = down the river).
+// Ranges, far to near: what stands on the horizon at an azimuth (radians, 0 = down the river).
+export const ranges=4;
 export function ridge(layer,a){
-  const f=[2.1,2.9,3.7,5.1,6.8][layer],s=layer*31.7+4;
-  const peak=1-Math.abs(rough(a*f+s,s*.37,5)*2-1);
-  const gap=Math.exp(-(((a-.115)/[.17,.2,.24,.3,.36][layer])**2)); // The road goes through here.
-  const lift=[.205,.168,.128,.088,.052][layer],swing=[.17,.15,.125,.095,.07][layer];
-  const trees=layer>1?(rough(a*260+s,3.3,2)-.5)*[0,0,.004,.0075,.012][layer]:0;
-  return lift+swing*(peak-.62)*1.5-gap*[.035,.075,.09,.075,.05][layer]+trees;
+  const f=[2.3,2.9,3.4,4.2][layer],s=layer*31.7+4,x=a*f+s;
+  const peak=1-Math.hypot(2*rough(x,s*.37,4)-1,.11),spur=1-Math.abs(2*rough(x*3.1+7,s*.71,3)-1);
+  const valley=Math.exp(-(((a-[.02,.12,.0,.10][layer])/[.26,.30,.32,.36][layer])**2)); // The river comes from here.
+  const trees=layer>1?(rough(a*170+s,3.3,2)-.5)*[0,0,.004,.008][layer]:0;
+  return [.095,.070,.050,.034][layer]+(peak**2.4)*[.165,.125,.085,.050][layer]+(spur-.6)*[.045,.036,.024,.014][layer]-valley*[.040,.050,.045,.030][layer]+trees;
 }
