@@ -593,7 +593,12 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
   const rims=createRims(packet,collision.removed);
   const rimmed=(f,r,bodyRadius,from)=>{
     const depth=rims.depth(f,Math.max(r,bodyRadius));
-    return depth>EPS&&!(from&&depth<=rims.depth(from,Math.max(r,bodyRadius))+EPS);
+    if(depth>EPS)return !(from&&(depth<=rims.depth(from,Math.max(r,bodyRadius))+EPS||rims.leaves(from,f)));
+    // A broad beast gives way by more, where there is ground beside it to give way to.
+    const crowd=rims.crowds(f,bodyRadius);
+    if(!crowd||from&&crowd[0]<=(rims.crowds(from,bodyRadius)?.[0]??0)+EPS)return false;
+    const [much,x,y]=crowd,aside=surfaceAt(f.x+x*(much+.04),f.y+y*(much+.04),f.z+.3);
+    return !!aside&&!rims.depth(aside,r)&&canStand(aside,r,undefined,true,undefined,false,{bodyHeight:1,bodyRadius:r});
   };
   // Held keys give a direction and no path. Where the next step would enter what
   // is drawn the body slides along it, or stands. `side`: the way it slid last.

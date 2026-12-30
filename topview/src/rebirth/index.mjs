@@ -275,7 +275,7 @@ export async function openRebirth(packet){
           humanClock.hmTime.value=time;
           breeze(time,windSpeed,rebirth.breeze*(pass?.stir?.()??1));
           tavern?.update(time,camera.position);
-          cover?.update(camera);forest?.update?.(camera);air.update(camera);hero?.update(clock,camera,above);pass?.view?.(clock,camera,above);vista?.update(clock,camera,pass?.air());
+          cover?.update(camera);forest?.update?.(camera);facing?.update(camera);air.update(camera);hero?.update(clock,camera,above);pass?.view?.(clock,camera,above);vista?.update(clock,camera,pass?.air());
           environment.blend(Math.max(0,night));
           pipeline.shadowLight=sun;if(sun)falls?.light(sun.color,sun.intensity,lampPoint.copy(sun.position).sub(sun.target.position));
           // From above, the air between lens and ground is not scenery: clear it

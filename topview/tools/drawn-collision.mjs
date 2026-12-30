@@ -3,6 +3,7 @@
 //   node tools/drawn-collision.mjs rims                 rewrites src/cte/drawn-rims.mjs from every chapter, then run
 //   node tools/drawn-collision.mjs spots <dir> [from] [to]  walks every floor of the chapters and writes to <dir> what a walker
 //                                                       still stands in, and where a lane is kept for a road; then
+//   node tools/drawn-collision.mjs exits <dir> [from] [to]  ways out of ground the picture shuts in; `exits <dir> write` gathers them
 //   node tools/drawn-collision.mjs spots <dir> write     gathers them into src/cte/drawn-spots.mjs and drawn-rims.mjs
 // Movement asks the rims (src/cte/movement.mjs); shots and falling bodies keep the packet's own hulls.
 import {writeFile} from 'node:fs/promises';
@@ -260,6 +261,12 @@ export function yieldsOf(packet,world,tables){
   return lane;
 }
 
+/** Ground the picture shuts in: [how many points of it, its points, the way out ...], x,y,x,y. */
+export function exitsOf(packet,world){
+  const {closed,crossing}=closedWays(packet,world);
+  return closed.map(({cells})=>[cells.length,...[...cells,...crossing(cells)].flatMap(({x,y})=>[+x.toFixed(1),+y.toFixed(1)])]).filter(([n,...flat])=>flat.length>n*2);
+}
+
 // Boughs are pushed aside; a trunk or a root comes out of the ground.
 const bark=/bark|A2_wood$/i,tree=/pine|willow|maple|tree|persimmon|ginkgo|shrub|snag|azalea|grass/;
 const brushed=part=>/^REBIRTH (field|glasswort|samphire)|glasswort|samphire|ink peaks|rigging/.test(part.name)||/samphire|REBIRTH field/.test(part.material?.name??'')||part.layer==='hung';
@@ -363,6 +370,21 @@ export const drawnSpots={\n${Object.entries(spots).map(([k,v])=>`  ${JSON.string
   }
 }
 
+async function exitsMode(dir,from='1',to=from){
+  const {readFile,mkdir}=await import('node:fs/promises');await mkdir(dir,{recursive:true});
+  if(from!=='write')for(let stage=+from;stage<=+to;stage++){
+    const packet=await readPacket(campaign.entry(stage).packet),exits=exitsOf(packet,(await drawnScene(packet)).spatial);
+    await writeFile(`${dir}/${stage}.json`,JSON.stringify([packet.campaign.manifest.mapId,exits]));console.log(stage,'shut in',exits.length);
+  }
+  else{
+    const all=[];
+    for(let stage=1;stage<=40;stage++){const row=JSON.parse(await readFile(`${dir}/${stage}.json`,'utf8'));if(row[1].length)all.push(row);}
+    await writeFile(new URL('../src/cte/drawn-exits.mjs',import.meta.url),`// Written by tools/drawn-collision.mjs exits. By map, in map metres: ground the picture
+// shuts in, and the way out of it: [how many points of ground, x,y, ..., then the way, x,y, ...].
+export const drawnExits={\n${all.map(([k,v])=>`  ${JSON.stringify(k)}:${JSON.stringify(v)},`).join('\n')}\n};\n`);
+  }
+}
+
 async function write(props,drawnSets,yields){
   const rows=table=>Object.entries(table).map(([key,value])=>`  ${JSON.stringify(key)}:${JSON.stringify(value)},`).join('\n');
   await writeFile(new URL('../src/cte/drawn-rims.mjs',import.meta.url),`// Written by tools/drawn-collision.mjs. What the sculpts of an asset show at body height
@@ -377,6 +399,7 @@ export const drawnYield={\n${rows(yields)}\n};
 
 if(import.meta.url===pathToFileURL(process.argv[1]??'').href){
   if(process.argv[2]==='spots'){await spotsMode(...process.argv.slice(3));process.exit(0);}
+  if(process.argv[2]==='exits'){await exitsMode(...process.argv.slice(3));process.exit(0);}
   const [mode='audit',from='1',to=mode==='audit'?from:'40']=process.argv.slice(2),all=[],drawnSets={};
   let met=0;
   for(let stage=+from;stage<=+to;stage++){

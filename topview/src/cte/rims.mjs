@@ -1,4 +1,5 @@
 import {drawnRims,drawnSets,drawnYield} from './drawn-rims.mjs';
+import {drawnExits} from './drawn-exits.mjs';
 import {drawnSpots} from './drawn-spots.mjs';
 
 // A sculpt may reach past the hull its placement was given: a cart's shafts, an
@@ -7,6 +8,8 @@ import {drawnSpots} from './drawn-spots.mjs';
 const STEP_OVER=.28,CHEST=1.5,cell=2;
 // What a broad body may still brush past; people are about this wide.
 export const RIM_REACH=.26;
+// The most a broad beast keeps clear where it has the room to.
+export const BEAST_REACH=.46;
 // Half the breadth of a lane kept open through them.
 const LANE=.45;
 const depthIn=(x,y,ring)=>{
@@ -29,7 +32,7 @@ export function authoredPoints(row,out=[]){
   return out;
 }
 
-export function createRims(packet,removed=()=>false,{props=drawnRims,sets=drawnSets,spots=drawnSpots,yields=drawnYield}={}){
+export function createRims(packet,removed=()=>false,{props=drawnRims,sets=drawnSets,spots=drawnSpots,yields=drawnYield,exits=drawnExits}={}){
   const cells=new Map(),manifest=packet.campaign?.manifest;
   // Where the chapter itself stands somebody the picture gives way, and so does as
   // much as one body needs where the picture alone would close a road.
@@ -43,6 +46,15 @@ export function createRims(packet,removed=()=>false,{props=drawnRims,sets=drawnS
     if(list)for(let i=0;i<list.length;i+=2)if(Math.hypot(list[i]-x,list[i+1]-y)<LANE)return true;
     return false;
   };
+  // Ground the picture shuts in, where a blow may throw somebody, has a way out and none in.
+  const ways=(exits[manifest?.mapId]??[]).map(([n,...flat])=>{const p=[];for(let i=0;i<flat.length;i+=2)p.push([flat[i],flat[i+1]]);return {ground:p.slice(0,n),lane:p.slice(n)};});
+  const along=(lane,p)=>lane.reduce((best,[x,y],i)=>{const d=Math.hypot(x-p.x,y-p.y);return d<best[0]?[d,i]:best;},[LANE,-1])[1];
+  const leaves=(from,to)=>ways.some(({ground,lane})=>{
+    const next=along(lane,to);
+    if(next<0)return false;
+    const now=along(lane,from);
+    return now>=0?now<=next:ground.some(([x,y])=>Math.hypot(x-from.x,y-from.y)<LANE);
+  });
   let count=0;
   function add(rim){
     if(rim.id!=='set'&&near(rim.ring))return;
@@ -70,6 +82,8 @@ export function createRims(packet,removed=()=>false,{props=drawnRims,sets=drawnS
   }
   const around=(x,y)=>cells.get(Math.floor(x/cell)*65536+Math.floor(y/cell));
   return {count,
+    /** Whether a step goes out of ground that the picture shuts in. */
+    leaves,
     /** The rims nearer than `reach` (at most a metre) to a point of the map. */
     near:(x,y,reach)=>(around(x,y)??[]).filter(rim=>depthIn(x,y,rim.ring)>-reach),
     /** How far a body standing at `p` is in one, in metres; 0 when it is clear. */
@@ -83,5 +97,20 @@ export function createRims(packet,removed=()=>false,{props=drawnRims,sets=drawnS
         deepest=Math.max(deepest,reach+depthIn(p.x,p.y,rim.ring));
       }
       return deepest;
+    },
+    /** How far a broad body reaches into one past what a person would, and the way out: [metres, x, y], or null. */
+    crowds(p,r){
+      const list=p&&r>.35&&around(p.x,p.y);
+      if(!list||passes(p.x,p.y))return null;
+      const reach=Math.min(r,BEAST_REACH);
+      let most=0,ring=null;
+      for(const rim of list){
+        if(rim.high<p.z+STEP_OVER||rim.low>p.z+CHEST||removed(rim.id))continue;
+        const depth=reach+depthIn(p.x,p.y,rim.ring);
+        if(depth>most){most=depth;ring=rim.ring;}
+      }
+      if(!ring)return null;
+      const e=.02,at=(x,y)=>depthIn(p.x+x,p.y+y,ring),x=at(-e,0)-at(e,0),y=at(0,-e)-at(0,e),l=Math.hypot(x,y)||1;
+      return [most,x/l,y/l];
     }};
 }

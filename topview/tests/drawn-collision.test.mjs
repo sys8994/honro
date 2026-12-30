@@ -100,3 +100,19 @@ test('carts, eaves and lamp posts of a yard are no longer walked into',async()=>
   const before=area(await compareProps(packet,scene,{solids})),now=area(await compareProps(packet,scene,{solids,rims:createRims(packet)}));
   assert(now<before*.45,`${before} m2 before, ${now} m2 now`);
 });
+
+test('whoever is thrown into ground the picture shuts in walks out of it, and nobody walks in',async()=>{
+  const {drawnExits}=await import('../src/cte/drawn-exits.mjs');
+  const row=await readPacket(campaign.entry(4).packet),{movement:m}=(await drawnScene(row)).spatial,rims=createRims(row),r=.3,body={bodyHeight:1.8,bodyRadius:r};
+  const exits=drawnExits[row.campaign.manifest.mapId];
+  assert(exits.length);
+  for(const [n,...flat] of exits){
+    const ground={x:flat[0],y:flat[1]},end={x:flat.at(-2),y:flat.at(-1)};
+    const lane=[];for(let i=n*2;i<flat.length;i+=2)lane.push({x:flat[i],y:flat[i+1]});
+    const inside=Array.from({length:n},(_,i)=>({x:flat[i*2],y:flat[i*2+1]})).sort((a,b)=>Math.hypot(a.x-lane[0].x,a.y-lane[0].y)-Math.hypot(b.x-lane[0].x,b.y-lane[0].y))[0];
+    assert(rims.leaves(inside,lane[0])&&rims.leaves(lane[0],end),'out');
+    if(lane.length>4)assert(!rims.leaves(end,lane[0]),'not in');
+    const from=m.surfaceAt(inside.x,inside.y);
+    assert(from&&!rims.depth(from,r-.05));
+  }
+});

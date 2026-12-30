@@ -124,9 +124,9 @@ test('Act 1 support cast resolves at placement, reveal and reload, with only rol
     [2,'npc-yeonsil','yeonsil','Walk Talk Aid Clear'],
     [4,'npc-chunrye','village_healer','Walk Talk Aid'],
     [6,'ally-ropeguard','nowi','Walk Attack Guard','hwigyeom'],
-    [7,'resident-1','deoksu','Talk Aid','woodcutter'],
-    [7,'resident-2','village_woman','Talk Aid'],
-    [7,'resident-3','chilbok','Talk Aid','woodcutter'],
+    [7,'resident-1','deoksu','Walk Talk Aid','woodcutter'],
+    [7,'resident-2','village_woman','Walk Talk Aid'],
+    [7,'resident-3','chilbok','Walk Talk Aid','woodcutter'],
     [1,'rest-innkeeper','jumo','']
   ];
   assert.deepEqual(new Set(cast.slice(0,-1).map(row=>row[1])),new Set(Object.keys(supportArtById)));
@@ -282,4 +282,16 @@ test('summon edges are transient, removal drops picks and sleeping husks never r
   assert.ok(!actors.entries.has('summon'));
   actors.dispose();
   assert.equal(group.children.length,0);
+});
+
+test('whoever falls the other way round has the body on the ground where it is drawn',async()=>{
+  const {loadActor,manifest}=await import('../../tools/motion-audit/clips.mjs');
+  const {mirrored}=await import('../../tools/character-pipeline/npc-gestures.mjs');
+  for(const kind of mirrored){
+    const m=await loadActor(kind),death=m.clips.get('Death'),mixer=new THREE.AnimationMixer(m.scene),{downAxis,downed}=manifest[kind].geometry;
+    mixer.clipAction(death).play();mixer.setTime(death.duration*.999);m.scene.updateWorldMatrix(true,true);
+    const at=name=>m.scene.getObjectByName(name).getWorldPosition(new THREE.Vector3()),head=at('head'),v=head.clone().sub(at('core')).setY(0).normalize();
+    assert.ok(v.x*downAxis[0]+v.z*downAxis[1]>.99,kind+' axis');
+    assert.ok(Math.min(...downed.parts.map(([x,z])=>Math.hypot(x-head.x,z-head.z)))<.35,kind+' head on its proxy');
+  }
 });

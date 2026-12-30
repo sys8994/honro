@@ -49,13 +49,18 @@ vec2 faceSource(vec2 q,out float cavity,out float crease,out float under){
   cavity=crease=0.;under=9.;
   vec2 p=vec2(abs(q.x-128.),q.y);
   float mid=smoothstep(0.,4.,p.x); // sideways pulls vanish on the midline
-  vec2 pull=vec2(a.x*mid,a.y)*faceBrow(p-B.xy,vec2(9.,12.))
-    +vec2(0.,a.z)*faceBrow(p-B.zw,vec2(9.,12.))+vec2(0.,a.w)*faceBrow(p-C.xy,vec2(11.,12.))
+  // The lid stays on its ball when the brow goes up: drawn on past its fold the
+  // eye would lie on the bulge above it, and the iris break in two.
+  float fold=A.z-E.x*max(0.,1.-pow((p.x-A.x)/A.y,2.)),lift=1.-.9*smoothstep(-3.,0.,p.y-fold);
+  vec2 pull=vec2(a.x*mid,a.y<0.?a.y*lift:a.y)*faceBrow(p-B.xy,vec2(9.,12.))
+    +vec2(0.,a.z<0.?a.z*lift:a.z)*faceBrow(p-B.zw,vec2(9.,12.))+vec2(0.,a.w<0.?a.w*lift:a.w)*faceBrow(p-C.xy,vec2(11.,12.))
     +vec2(b.z*mid,b.w)*faceBump(p-vec2(D.z*1.1,D.x+D.y),vec2(D.z*.85,11.))
     +vec2(m.w*.35*mid,-m.w)*faceBump(p-vec2(A.x+2.,mix(A.z,D.x,.42)),vec2(15.,17.))
     +vec2(0.,-n.x)*faceBump(p-vec2(7.,D.w),vec2(8.,6.));
   crease=a.x<0.?-a.x*(faceBump(p-vec2(3.4,B.y-1.),vec2(1.1,5.))):0.;
+  float skin=fold-(fold-p.y)*.35-1.2;
   p-=pull;
+  if(q.y<fold&&abs(q.x-128.)<A.x+A.y*1.5)p.y=min(p.y,max(skin,q.y));
   // Lids: four heights (under the brow, upper lid, lower lid, cheek) slide.
   float u=(p.x-A.x)/A.y,arc=max(0.,1.-u*u);
   float axis=mix(A.z,A.w,clamp(u*.5+.5,0.,1.)),up=axis-E.x*arc,low=axis+E.y*arc;
@@ -222,7 +227,7 @@ export class PaintedFace{
       const one=name=>Array.isArray(f[name])?f[name][k]:f[name]??0;
       const inner=one('browIn'),outer=one('browOut'),knit=one('knit');
       v[at]=-2.0*knit;v[at+1]=-4.6*inner+1.1*Math.max(0,knit);v[at+2]=-1.5*inner-2.4*outer;v[at+3]=-3.8*outer;
-      v[at+4]=clamp(one('lid'),-1,1);v[at+5]=clamp(one('lower')*.5,0,1);
+      v[at+4]=clamp(one('lid'),-.16,1);v[at+5]=clamp(one('lower')*.5,0,1);
       v[at+6]=2.4*one('stretch');v[at+7]=-5*one('corner');
     };
     side(24,0);side(32,1);

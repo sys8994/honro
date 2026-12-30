@@ -269,7 +269,7 @@ function strikeScore({far,step,low,twist,lean,main}){
   };
 }
 // Those with nothing slung to one side may as well fall to the other.
-export const mirrored=new Set(['village_woman','deoksu','npc_child_shod','npc_jeja','npc_cave_man','npc_cave_woman','npc_townsman','npc_boatman']);
+export const mirrored=new Set(['village_woman','npc_child_shod','npc_jeja','npc_cave_man','npc_cave_woman','npc_townsman','npc_boatman']);
 
 // Keys that a straight line between their neighbours already says are left out.
 function thin(times,values,size,most){

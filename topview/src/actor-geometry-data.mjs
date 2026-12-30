@@ -3605,7 +3605,7 @@ export const actorGeometryMetadata={
     ],
     "effectCenter": 0.53,
     "downAxis": [
-      0.972171,
+      -0.972171,
       0.234271,
       0
     ],
@@ -3633,25 +3633,25 @@ export const actorGeometryMetadata={
       ],
       "parts": [
         [
-          -0.093763,
+          0.093763,
           -0.050358,
           0.348191,
           0.13
         ],
         [
-          0.088253,
+          -0.088253,
           -0.006497,
           0.400154,
           0.13
         ],
         [
-          0.270268,
+          -0.270268,
           0.037365,
           0.452118,
           0.13
         ],
         [
-          0.452284,
+          -0.452284,
           0.081226,
           0.504082,
           0.13
@@ -3811,7 +3811,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/baeksan.glb",
-        "sha256": "7cefcbd64a51bf3d59200057fc09bf56f36ac542b9b0fde7952e49adf70619a6",
+        "sha256": "264419851e053f153bb56aabdcbd1d842963485376493159f63e39180584cbeb",
         "clip": "Death",
         "phase": 0.999
       }
@@ -3963,7 +3963,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/woodcutter.glb",
-        "sha256": "3badf5086c9678619992a61fabf5da3b34cdbf59a8710314f03e5fce2acbd358",
+        "sha256": "5678dd2741410396a7812417e6ee9f734212331c3fc652c558f130781a54c899",
         "clip": "Death",
         "phase": 0.999
       }
@@ -4293,7 +4293,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/nowi.glb",
-        "sha256": "15f514778f364d90af802af044d7838833480f2915e1ae0b1c3c9c133eafb378",
+        "sha256": "661756e3793265741a88d6c4fc6866e0b6ce11ee1b6a55ba00e370c48e5920cf",
         "clip": "Death",
         "phase": 0.999
       }
@@ -4368,7 +4368,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/deoksu.glb",
-        "sha256": "f183d36ee52f2c85eef18787982fe6bae1037b5aee97beb3db05faa0ded9a87a",
+        "sha256": "57e75613ceb495c7695550fad6b9bc54a0c63775c47e90507d69301dbba94b63",
         "clip": "Death",
         "phase": 0.999
       }
@@ -4914,7 +4914,7 @@ export const actorGeometryMetadata={
     ],
     "effectCenter": 0.305,
     "downAxis": [
-      0.972171,
+      -0.972171,
       0.234271,
       0
     ],
@@ -4935,25 +4935,25 @@ export const actorGeometryMetadata={
       ],
       "parts": [
         [
-          -0.056751,
+          0.056751,
           -0.03048,
           0.210747,
           0.078684
         ],
         [
-          0.053416,
+          -0.053416,
           -0.003932,
           0.242198,
           0.078684
         ],
         [
-          0.163583,
+          -0.163583,
           0.022616,
           0.27365,
           0.078684
         ],
         [
-          0.273751,
+          -0.273751,
           0.049163,
           0.305102,
           0.078684
@@ -5064,7 +5064,7 @@ export const actorGeometryMetadata={
     ],
     "effectCenter": 0.53,
     "downAxis": [
-      0.943952,
+      -0.943952,
       0.330082,
       0
     ],
@@ -5085,25 +5085,25 @@ export const actorGeometryMetadata={
       ],
       "parts": [
         [
-          -0.093763,
+          0.093763,
           0.060152,
           0.339206,
           0.13
         ],
         [
-          0.088253,
+          -0.088253,
           0.1238,
           0.363145,
           0.13
         ],
         [
-          0.270268,
+          -0.270268,
           0.187447,
           0.387083,
           0.13
         ],
         [
-          0.452284,
+          -0.452284,
           0.251094,
           0.411022,
           0.13
@@ -5289,7 +5289,7 @@ export const actorGeometryMetadata={
     ],
     "effectCenter": 0.53,
     "downAxis": [
-      0.943952,
+      -0.943952,
       0.330082,
       0
     ],
@@ -5310,25 +5310,25 @@ export const actorGeometryMetadata={
       ],
       "parts": [
         [
-          -0.093763,
+          0.093763,
           0.060152,
           0.339206,
           0.13
         ],
         [
-          0.088253,
+          -0.088253,
           0.1238,
           0.363145,
           0.13
         ],
         [
-          0.270268,
+          -0.270268,
           0.187447,
           0.387083,
           0.13
         ],
         [
-          0.452284,
+          -0.452284,
           0.251094,
           0.411022,
           0.13
@@ -5364,7 +5364,7 @@ export const actorGeometryMetadata={
     ],
     "effectCenter": 0.53,
     "downAxis": [
-      0.972171,
+      -0.972171,
       0.234271,
       0
     ],
@@ -5385,25 +5385,25 @@ export const actorGeometryMetadata={
       ],
       "parts": [
         [
-          -0.093763,
+          0.093763,
           -0.050358,
           0.348191,
           0.13
         ],
         [
-          0.088253,
+          -0.088253,
           -0.006497,
           0.400154,
           0.13
         ],
         [
-          0.270268,
+          -0.270268,
           0.037365,
           0.452118,
           0.13
         ],
         [
-          0.452284,
+          -0.452284,
           0.081226,
           0.504082,
           0.13
@@ -6322,7 +6322,7 @@ export const actorGeometryMetadata={
     ],
     "effectCenter": 0.53,
     "downAxis": [
-      0.943952,
+      -0.943952,
       0.330082,
       0
     ],
@@ -6343,25 +6343,25 @@ export const actorGeometryMetadata={
       ],
       "parts": [
         [
-          -0.093763,
+          0.093763,
           0.060152,
           0.339206,
           0.13
         ],
         [
-          0.088253,
+          -0.088253,
           0.1238,
           0.363145,
           0.13
         ],
         [
-          0.270268,
+          -0.270268,
           0.187447,
           0.387083,
           0.13
         ],
         [
-          0.452284,
+          -0.452284,
           0.251094,
           0.411022,
           0.13
@@ -6397,7 +6397,7 @@ export const actorGeometryMetadata={
     ],
     "effectCenter": 0.53,
     "downAxis": [
-      0.943952,
+      -0.943952,
       0.330082,
       0
     ],
@@ -6418,25 +6418,25 @@ export const actorGeometryMetadata={
       ],
       "parts": [
         [
-          -0.093763,
+          0.093763,
           0.060152,
           0.339206,
           0.13
         ],
         [
-          0.088253,
+          -0.088253,
           0.1238,
           0.363145,
           0.13
         ],
         [
-          0.270268,
+          -0.270268,
           0.187447,
           0.387083,
           0.13
         ],
         [
-          0.452284,
+          -0.452284,
           0.251094,
           0.411022,
           0.13
