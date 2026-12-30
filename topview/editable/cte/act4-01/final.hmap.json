@@ -3516,15 +3516,6 @@
       "y": 74
     },
     {
-      "asset": "trap-oil",
-      "id": "trap-oil-1",
-      "kind": "doodad",
-      "rotation": 1.6,
-      "surfaceId": "ground",
-      "x": 108,
-      "y": 73
-    },
-    {
       "asset": "trap-pillar",
       "id": "trap-pillar-1",
       "kind": "doodad",
@@ -3532,6 +3523,15 @@
       "surfaceId": "ground",
       "x": 31.2,
       "y": 55.2
+    },
+    {
+      "asset": "trap-oil",
+      "id": "trap-oil-1",
+      "kind": "doodad",
+      "rotation": 4.2,
+      "surfaceId": "ground",
+      "x": 49,
+      "y": 65
     }
   ],
   "environment": {

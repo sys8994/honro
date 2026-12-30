@@ -1355,17 +1355,8 @@
       "kind": "doodad",
       "rotation": 3.925,
       "surfaceId": "ground",
-      "x": 84,
-      "y": 66
-    },
-    {
-      "asset": "trap-boulder",
-      "id": "trap-boulder-1",
-      "kind": "doodad",
-      "rotation": 1.178,
-      "surfaceId": "ground",
-      "x": 20,
-      "y": 32
+      "x": 82,
+      "y": 65
     },
     {
       "asset": "trap-oil",
@@ -1375,6 +1366,15 @@
       "surfaceId": "ground",
       "x": 70,
       "y": 74
+    },
+    {
+      "asset": "trap-boulder",
+      "id": "trap-boulder-1",
+      "kind": "doodad",
+      "rotation": -3.927,
+      "surfaceId": "ground",
+      "x": 44,
+      "y": 76
     }
   ],
   "environment": {

@@ -59,7 +59,12 @@ export async function propose(map){
     }
     return n;
   }
-  const spare=(p,r)=>free(p,r)&&friends.every(f=>near(f,p)>6.5)&&marks.every(m=>near(m,p)>r+1)&&(!start||near(start,p)>9);
+  // The ways to the places off the road stay open.
+  const ways=Object.values(await readFile(new URL(`../../tests/explore-routes/${map}.json`,folder),'utf8').then(JSON.parse,()=>({})));
+  const clear=(p,r)=>ways.every(way=>way.every(([x,y],i)=>{
+    const [u,v]=way[i+1]??way[i],l=(u-x)**2+(v-y)**2,t=l?Math.min(1,Math.max(0,((p.x-x)*(u-x)+(p.y-y)*(v-y))/l)):0;
+    return Math.hypot(p.x-x-(u-x)*t,p.y-y-(v-y)*t)>r;}));
+  const spare=(p,r)=>free(p,r)&&clear(p,r+1.4)&&friends.every(f=>near(f,p)>6.5)&&marks.every(m=>near(m,p)>r+1)&&(!start||near(start,p)>9);
   const found=[];
   const spots=(r0,r1,step)=>{
     const seenCells=new Set(),out=[];

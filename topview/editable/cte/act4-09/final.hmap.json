@@ -2736,22 +2736,22 @@
       "y": 75.6
     },
     {
-      "asset": "trap-load",
-      "id": "trap-load-1",
+      "asset": "trap-oil",
+      "id": "trap-oil-1",
       "kind": "doodad",
-      "rotation": 0.785,
+      "rotation": 1.68,
       "surfaceId": "ground",
-      "x": 82,
-      "y": 42
+      "x": 99,
+      "y": 71
     },
     {
-      "asset": "trap-boulder",
-      "id": "trap-boulder-1",
+      "asset": "trap-pillar",
+      "id": "trap-pillar-2",
       "kind": "doodad",
-      "rotation": -1.571,
+      "rotation": 0,
       "surfaceId": "ground",
-      "x": 48,
-      "y": 70
+      "x": 76.8,
+      "y": 69.6
     }
   ],
   "environment": {

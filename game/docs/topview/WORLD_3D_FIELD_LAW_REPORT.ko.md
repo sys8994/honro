@@ -6,6 +6,7 @@
 
 - 종류와 규칙은 `topview/src/gimmicks/{kinds,rules,models,art}.mjs`가 소유한다. 통나무 더미, 괴어 둔 바위, 매단 돌짐, 종, 금 간 기둥, 기름독이며 모두 한 발로 풀리고 공용 HPX로 움직이고 다친다. 아군도 같은 판정을 받는다.
 - 배치 원천은 `topview/editable/cte/gimmicks.json`이다. 39개 지도에 2~4개씩 둔다. 19장(`act2-09`)은 적이 없어 두지 않는다. `topview/tests/field-hints.test.mjs`가 빠진 장을 잡는다.
+- `topview/tools/place-gimmicks.mjs`가 자리를 제안할 때 길 밖 장소로 가는 길(`topview/tests/explore-routes`)을 비워 둔다. 받침이 비탈을 바꾸는 자리도 피한다.
 - 풀 수 있는 자리에는 붉은 천이 매여 있다. 해법은 강제하지 않는다. 쓰지 않아도 모든 장을 끝낼 수 있다.
 
 ## 초반 편성

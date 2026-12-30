@@ -2088,15 +2088,6 @@
       "y": 37
     },
     {
-      "asset": "trap-bell",
-      "id": "trap-bell-1",
-      "kind": "doodad",
-      "rotation": 2.355,
-      "surfaceId": "ground",
-      "x": 62,
-      "y": 66
-    },
-    {
       "asset": "trap-pillar",
       "id": "trap-pillar-1",
       "kind": "doodad",
@@ -2104,6 +2095,15 @@
       "surfaceId": "ground",
       "x": 34.8,
       "y": 88.8
+    },
+    {
+      "asset": "trap-bell",
+      "id": "trap-bell-1",
+      "kind": "doodad",
+      "rotation": 2.355,
+      "surfaceId": "ground",
+      "x": 99,
+      "y": 64
     }
   ],
   "environment": {
