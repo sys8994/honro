@@ -67,7 +67,7 @@ export default [
   {id:'17-7',source:'17.beats.repair',beats:[
     {at:0,shot:shot([mason,son],1.14,{near:6,cut:true}),acts:[act(mason,son,'point')]},
     {at:1,shot:shot([seat],1,{cut:true,view:wedge}),gate:1},
-    {at:3,shot:shot([seat],1,{cut:true,view:wall}),gate:3.4},
+    {at:3,shot:shot([seat],1,{cut:true,view:wall}),placeCue:'knocks',gate:3.4},
     {at:4,shot:shot([son,mason],1.24,{near:6,cut:true})},
     {at:5,shot:shot([occultist],1.3,{near:6,cut:true})},
     {at:6,shot:shot([seat],1,{cut:true,view:gear}),gate:3.2},

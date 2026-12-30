@@ -81,6 +81,7 @@ export class Unsang {
       this.friends.set(u,f);
       if(u.cls==='occultist')this.sodan=u;
     }
+    this.groundOrder=[...this.walkers];this.sample=0;
     this.last=pathOf(lead);
     this.ui.open(this);
     if(!saved)this.note('이동 WASD　·　걷기 Shift　·　시선 드래그　·　도약 Space',4,true);
@@ -258,8 +259,10 @@ export class Unsang {
     // A continuous run need not end before a good broad stretch can be
     // remembered. Check only the traveller who covered new ground.
     if(this.clock>=(this.sampleAt??0)){
-      this.sampleAt=this.clock+.55;
-      for(const v of this.walkers)if(alive(v)&&still(v)&&v.hpx.ground?.normal.z>.94&&
+      // Spread the four support probes across different ticks per walker.
+      this.sampleAt=this.clock+.21;
+      const v=this.groundOrder[this.sample++%this.groundOrder.length];
+      if(alive(v)&&still(v)&&v.hpx.ground?.normal.z>.94&&
           distance(foot(v),this.safe.get(v))>2.5&&v.hpx.velocity.z>=-.1)this.safeGround(v);
     }
     this.motion=moving;
@@ -326,7 +329,8 @@ export class Unsang {
   }
   events(dt){
     const {app,e}=this,b=e.b,u=e.active;
-    if(b.phase!=='flow'||!alive(u)||this.clock<this.nextCheck)return;
+    if(b.phase!=='flow'||this.clock<this.nextCheck)return;
+    if(!alive(u)){if(app.checkMission(e,true))this.ui.close(this);return;}
     this.nextCheck=this.clock+.1;
     const p=foot(u),moving=this.rest<.65;
     if(moving||this.saveNeeded||this.motion||this.wasMoving){

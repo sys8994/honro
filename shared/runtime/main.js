@@ -140,9 +140,11 @@
             this.recordCheckpoint({...b,turnSchema:1});
         }
         recordCheckpoint(b){
-            this.profile.honroBattle=clone(b);
             this.profile.party=[...this.profile.recruited];
-            this.checkpoint=clone(this.profile);
+            this.checkpoint=clone({...this.profile,honroBattle:b});
+            // Exploration only reads its last stable entry, and continue()
+            // clones it before use. Split campaigns still edit their copy.
+            this.profile.honroBattle=b.honroFlow?this.checkpoint.honroBattle:clone(b);
             this.openRound=b.round;
             this.writeProfile(this.checkpoint);
         }

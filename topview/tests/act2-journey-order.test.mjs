@@ -93,3 +93,32 @@ test('only the way out speaks of work left behind, and once',()=>{
   for(const x of [20,60,60]){f.go(x);J.early(app);}
   assert.deepEqual(app.notices,['먼저 할 일 · 바깥 손잡이 돌리기']);
 });
+
+test('14 · each exit still chooses its own side of the sluice',()=>{
+  for(const side of ['low','high']){
+    const f=field(14,{'exit-low':0,'exit-high':30}),{app,J,b}=f;
+    app.profile={};f.go(side==='high'?30:0);
+    const exit=J.steps(b).find(s=>s.id==='out');
+    assert.ok(J.satisfied(b,exit));
+    J.run(app,exit.effects);
+    assert.equal(app.profile.honroAct2Ways[14],side);
+    assert.equal(plans[15].entry[side]??'start',side==='high'?'start-high':'start');
+  }
+});
+
+test('17 → 18 · the repaired axle has no hold, the bell can still rise by waiting or cutting',()=>{
+  const temple=field(17,{});
+  assert.deepEqual([...temple.J.steps(temple.b)].map(s=>s.id),['jeja','testimony','record','axle','repair']);
+  const {b,J}=field(18,{signal:0});
+  const [signal,lift]=J.steps(b);
+  assert.equal(signal.id,'signal');
+  b.honroState.act2.done.signal=true;
+  b.honroState.act2.holds.lift={progress:1};
+  b.sceneryDamage=[{id:'cord-west'},{id:'cord-east'}];
+  assert.equal(J.satisfied(b,lift),false);
+  b.sceneryDamage.push({id:'cord-north'});
+  assert.ok(J.satisfied(b,lift));
+  b.sceneryDamage=[];
+  b.honroState.act2.holds.lift.progress=2;
+  assert.ok(J.satisfied(b,lift));
+});

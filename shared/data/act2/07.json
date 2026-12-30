@@ -49,7 +49,7 @@
       "title": "석공에게 축 건네기",
       "verb": "축 건네기",
       "free": true,
-      "effects": [{"set":"turning"},{"sound":"knocks"},{"stance":{"units":["npc-seokgong","npc-gilchan"],"is":"Hammer"}}]
+      "effects": [{"set":"turning"},{"stance":{"units":["npc-seokgong","npc-gilchan"],"is":"Hammer"}}]
     }
   ],
   "uses": [

@@ -4,7 +4,7 @@ import {createSkylight,endBeam} from './skylight.mjs';
 import {polar,shaftlit} from './palettes.mjs';
 const c=(...v)=>v;
 
-// 16장. 심연에 면한 마애석불. The hall has no colour but one slant of day, and the
+// 17장. 심연에 면한 마애석불. The hall has no colour but one slant of day, and the
 // day lies on a face. Everything people did here is small and warm at its feet.
 // The two eyes were cut to hold a lamp: lit, each looks at one place on the floor.
 const face=[50,28,26.5],eyes={west:[47.95,28.2,26.58],east:[50.32,28.5,26.64]};

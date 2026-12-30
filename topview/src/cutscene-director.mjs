@@ -159,9 +159,10 @@ export class Director {
     this.actors.clear();
     // Whoever has left by this line is not in its picture.
     this.gone=new Set(card.beats.filter(b=>b.at<=index).flatMap(b=>(b.gone??[]).map(ref=>ref.actor)));
-    if(!revisited&&!app.storyHistoryOpen&&(beat?.sound||beat?.foley||beat?.bell!=null)&&this.dialogue?.cutsceneSound!==index){
+    if(!revisited&&!app.storyHistoryOpen&&(beat?.sound||beat?.foley||beat?.placeCue||beat?.bell!=null)&&this.dialogue?.cutsceneSound!==index){
       this.dialogue.cutsceneSound=index;
       if(beat.sound)app.audio?.play(beat.sound);
+      if(beat.placeCue)G.HonroTopview?.journeyCue?.(app,beat.placeCue);
       if(beat.bell!=null)globalThis.HonroMukjongAudio?.toll(app,beat.bell);
       if(beat.foley)app.audio?.skills?.ui?.(beat.foley);
     }
