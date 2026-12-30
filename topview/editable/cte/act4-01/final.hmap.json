@@ -3514,6 +3514,24 @@
       "surfaceId": "ground",
       "x": 30,
       "y": 57
+    },
+    {
+      "asset": "trap-deadwood",
+      "id": "trap-deadwood-1",
+      "kind": "doodad",
+      "rotation": 2.2,
+      "surfaceId": "ground",
+      "x": 48.4,
+      "y": 76.4
+    },
+    {
+      "asset": "trap-oil",
+      "id": "trap-oil-2",
+      "kind": "doodad",
+      "rotation": 0.7,
+      "surfaceId": "ground",
+      "x": 116.6,
+      "y": 39.6
     }
   ],
   "environment": {

@@ -13361,6 +13361,15 @@
       "surfaceId": "ground",
       "x": 88,
       "y": 90.4
+    },
+    {
+      "asset": "trap-oil",
+      "id": "trap-oil-2",
+      "kind": "doodad",
+      "rotation": 2.6,
+      "surfaceId": "ground",
+      "x": 96,
+      "y": 97
     }
   ],
   "environment": {

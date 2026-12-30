@@ -54,6 +54,8 @@ export interface MonsterKind{
   living?:true;
   /** A chapter's head that can be killed: it acts alone and its order is not broken by a scratch. */
   leader?:true;
+  /** Leads his fight as a leader does, without an act boss's place in the order. */
+  chief?:true;
 }
 export type PatternMoves=Readonly<{lane:string;area:string}&Partial<Record<'knot'|'push'|'tremor'|'wail'|'order',string>>>;
 const v=(form:number,qi:number,soul:number):ExistenceVector=>({form,qi,soul});
@@ -118,7 +120,7 @@ export const MONSTER_KINDS:Readonly<Record<string,MonsterKind>>=Object.freeze({
   resonance:hostile({name:'울림',species:true,role:'leaper',look:'resonance',cls:'occultist',skills:['H2RESONANCE'],h:104,r:22,intent:'둘레의 모든 것을 밀어낸다',
     hp:78,attack:.30,existence:v(.45,.40,1.20),xp:.9,moves:{lane:'H2RESONANCE',area:'H2RESONANCE'}}),
   // Chapter 18. A living man who only holds, pulls and shuts off; the fight ends when he can no longer stand.
-  keeper:hostile({name:'종지기 유헌',species:true,living:true,role:'fire',look:'keeper',cls:'occultist',skills:['H2KEEPER','HSH02'],effect:'HSH02',h:104,r:22,intent:'검은 줄로 끌어당기고 길을 막는다',
+  keeper:hostile({name:'종지기 유헌',species:true,living:true,chief:true,role:'fire',look:'keeper',cls:'occultist',skills:['H2KEEPER','HSH02'],effect:'HSH02',h:104,r:22,intent:'검은 줄로 끌어당기고 길을 막는다',
     hp:1150,attack:1.75,existence:v(.77,1.04,.75),xp:5,moves:{lane:'H2KEEPER',area:'H2KEEPER',knot:'HSH02'}}),
   // Act 3. The company that shut the valley and never stood down: armour with nobody in it. A shield covers
   // whatever comes at it from the front until the bearer has rushed and lost his footing.

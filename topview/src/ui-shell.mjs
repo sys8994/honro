@@ -22,7 +22,7 @@ const phrases={
   camp:['모닥불을 눌러 기예를 익히세요','모닥불을 눌러 기예를 익히세요']
 };
 const aim3dPhrases={
-  aim:['Z로 조준 전환','조준을 누르고 왼쪽 패드로 방향 조절'],
+  aim:['Z나 우클릭으로 조준 · 걸으면서도 겨눌 수 있습니다','조준을 누르고 전장을 끌어 겨누기 · 패드로 걷기'],
   camera:['Ctrl+드래그로 전술 시점 회전','두 손가락으로 회전']
 };
 const directPhrases={
@@ -66,7 +66,7 @@ function registerAim3d(app,battle,footer){
   angle.append(value,range);footer.append(angle);
   const viewLabel=document.createElement('span');view.append(viewLabel);
   attr(battle,'data-aim3d',true);
-  attr(scene.canvas,'aria-label','전장. 왼쪽 패드로 이동하거나 조준하고, 오른쪽 충전륜을 누른 뒤 떼어 발사합니다.');
+  attr(scene.canvas,'aria-label','전장. 왼쪽 패드로 이동하고, 조준 중에는 전장을 끌어 겨누며, 오른쪽 충전륜을 누른 뒤 떼어 발사합니다.');
   return {view,viewLabel,angle,value,range,stick,stickLabel:stick.querySelector('.stick-mode')};
 }
 function degrees(value){
@@ -95,9 +95,8 @@ function renderAim3dHud(app){
   attr(app.ui1.battle,'data-aim3d-elevation',showAngle);
   const fixed=showAngle&&state.range[0]===state.range[1];
   if(!desktop){
-    const padAims=state.aiming&&!direct;
-    if(stickLabel)text(stickLabel,padAims?'조준':'이동');
-    attr(stick,'aria-label',padAims?(showAngle&&!fixed?'조준 패드. 좌우로 방위, 상하로 고도각 조절':'조준 패드. 좌우로 방위 조절'):'이동 패드');
+    if(stickLabel)text(stickLabel,'이동');
+    attr(stick,'aria-label','이동 패드');
   }
   if(!showAngle)return;
   const current=`고도 ${degrees(state.elevation)}`;
@@ -158,7 +157,7 @@ function resetHintProgress(ui,b){
   ui.interaction=null;
 }
 function noteMovement(app){
-  if(!app.ui1||!app.canInput()||!app.scene.directView?.()&&app.scene.aimMode?.())return;
+  if(!app.ui1||!app.canInput())return;
   const u=app.engine.active;
   if(u&&app.ui1.moveStart?.id!==u.id)app.ui1.moveStart={id:u.id,stride:u.tvStride||0};
 }
@@ -245,7 +244,7 @@ function mountAim3dSettings(app){
     const touch=touchControls();
     const {choice}=G.HonroMenuUI,direct=()=>controlStyle()==='direct';
     area.innerHTML=choice('honro-control-style',touch?'조작 방식':'PC 조작 방식',[['tactical','전술형'],['direct','현장형']],controlStyle())+
-      choice('aim3d-pc-aim','전술형 조준 방식',[['drag','키보드 · 드래그'],['fps','마우스 직접 조준']],settings.aim3dPcAim==='fps'?'fps':'drag');
+      choice('aim3d-pc-aim','전술형 조준 방식',[['drag','드래그 · 방향키'],['fps','마우스 직접 조준']],settings.aim3dPcAim==='fps'?'fps':'drag');
     const style=area.querySelector('#honro-control-style'),pc=area.querySelector('#aim3d-pc-aim');
     pc.hidden=touch||direct();
     if(touch){
@@ -742,7 +741,8 @@ export function bindUi(product){
     P.bind=function(...args){
       const result=bind.apply(this,args);presentationTransitions(this,hintsFor);
       this.root.addEventListener('pointerdown',event=>{
-        if(event.target.closest('#joystick')||event.target.id==='battlecanvas'&&event.button===2)noteMovement(this);
+        if(event.target.closest('#joystick'))noteMovement(this);
+        else if(event.target.id==='battlecanvas'&&event.button===2)noteAim(this);
       },{capture:true,passive:true});
       this.root.addEventListener('click',event=>{
         if(event.target.closest('#move-lock'))noteAim(this);

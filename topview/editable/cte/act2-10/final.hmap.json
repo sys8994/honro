@@ -7180,18 +7180,18 @@
       "asset": "trap-column",
       "id": "trap-column-1",
       "kind": "doodad",
-      "rotation": 5.48,
+      "rotation": 3.6,
       "surfaceId": "ground",
-      "x": 70.8,
-      "y": 49.2
+      "x": 48,
+      "y": 46.8
     },
     {
-      "asset": "trap-snag",
-      "id": "trap-snag-1",
+      "asset": "trap-boulder",
+      "id": "trap-boulder-1",
       "kind": "doodad",
-      "rotation": 4.71,
+      "rotation": -1.571,
       "surfaceId": "ground",
-      "x": 88,
+      "x": 68,
       "y": 44
     }
   ],
