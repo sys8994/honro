@@ -1,10 +1,42 @@
 import {frost} from './frost.mjs';
 import {filterEnvironmentShadow} from './shadow-filter.mjs';
 import {THREE} from '../../characters/world-api.mjs';
+import {windBend} from '../world3d-environment-particles.mjs';
 
 // Leaves, needles and grass: wind, light through thin blades, crown occlusion.
 // Vertex colour carries R occlusion, G sway, B hue.
-export const wind={rbWind:{value:new THREE.Vector4(.82,.57,0,1)}}; // direction, time, strength
+// XZ in render space is XY on the field. rbWind holds bend, clock and
+// exposure. In rbAir, xy is distance carried and zw the slower plume lean.
+export const wind={rbWind:{value:new THREE.Vector4(.82,.57,0,1)},rbAir:{value:new THREE.Vector4()}};
+
+// One history per attached field. Material uniforms are shared by the live
+// renderer, so restore all components even after a visit to another map.
+export function fieldBreeze(sheltered){
+  let last,x=0,y=0,dx=0,dy=0,smokeX=0,smokeY=0;
+  return (time,speed,exposure)=>{
+    // b.wind acts along world X. The aim dial also includes the selected
+    // projectile's response, drafts, gravity and local forces. None belongs
+    // here. A camp without a battle keeps its own evening breeze.
+    const field=Number.isFinite(speed);
+    const targetX=field?windBend(speed):sheltered?0:.82;
+    const targetY=field||sheltered?0:.57;
+    const dt=time-last;
+    last=time;
+    if(!(dt>=0)||time===0){
+      x=targetX;y=targetY;dx=dy=0;
+      smokeX=x*exposure;smokeY=y*exposure;
+    }else if(dt){
+      const bend=1-Math.exp(-dt*7),trail=1-Math.exp(-dt*3);
+      x+=(targetX-x)*bend;y+=(targetY-y)*bend;
+      // Integrate once, never multiply the new heading by the age of the
+      // level. A reversal must not transport old leaves across the field.
+      dx+=x*exposure*dt;dy+=y*exposure*dt;
+      smokeX+=(x*exposure-smokeX)*trail;smokeY+=(y*exposure-smokeY)*trail;
+    }
+    wind.rbWind.value.set(x,y,time,exposure);
+    wind.rbAir.value.set(dx,dy,smokeX,smokeY);
+  };
+}
 const weights=new WeakMap();
 // Bound the wind term after the transpose(place) and forward transform.
 // The squared Frobenius norm bounds both rotations and non-uniform scales.
@@ -21,7 +53,8 @@ export function needleMargin(mesh,slot){
   const x=a[i]**2+a[i+1]**2+a[i+2]**2;
   const sum=x+a[i+4]**2+a[i+5]**2+a[i+6]**2+a[i+8]**2+a[i+9]**2+a[i+10]**2;
   const v=wind.rbWind.value;
-  const push=1.23*Math.hypot(v.x,.12,v.y)+.122;
+  // A batch may have been built at a lull. Bound the whole turn.
+  const push=1.23*Math.hypot(1,.12)+.122;
   return .01+sum/Math.max(x,1e-4)*push*mesh.windMargin*Math.abs(v.w)*weight;
 }
 const identity=new THREE.Matrix4();
@@ -99,7 +132,7 @@ export function foliageMaterial(material,{sway=.10,thin=vec(1.25,1.15,.62),tint=
           vec3 root=place[3].xyz;
           vec3 spot=(place*vec4(transformed,1.)).xyz;
           float t=rbWind.z,gust=.55+.45*sin(t*.31+root.x*.045+root.z*.06);
-          float w=sin(t*1.25+root.x*.42+root.z*.31)*.6+sin(t*2.7+spot.x*1.3+spot.z*1.1+color.b*6.)*.28+.35;
+          float w=sin(t*1.25+root.x*.42+root.z*.31)*.42+sin(t*2.7+spot.x*1.3+spot.z*1.1+color.b*6.)*.20+.61;
           vec3 push=vec3(rbWind.x,-.12,rbWind.y)*w*gust+vec3(sin(t*5.3+spot.x*7.+color.b*9.),cos(t*4.7+spot.z*6.),sin(t*6.1+spot.y*7.))*.07;
           float scale=length(place[0].xyz);
           transformed+=transpose(mat3(place))*push*(rbSway*rbWind.w*color.g/max(scale*scale,1e-4));

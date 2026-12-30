@@ -3,7 +3,6 @@
 // talk. When things happen is in evening.mjs.
 import {THREE} from '../../../characters/world-api.mjs';
 import {tavernSpatialCue} from '../../ui2-rest-audio.mjs';
-import {wind} from '../foliage.mjs';
 import {atWork,createEvening,inn,talk} from './evening.mjs';
 import {frameShot} from './camera-path.mjs';
 import {createPackBell} from './pack-bell.mjs';
@@ -26,7 +25,7 @@ export async function createInnEvening({app,view,mapView,layout,ground}){
   const {rebirth}=mapView,journey=()=>globalThis.HonroRestJourney;
   const bell=createPackBell(),point=new V(),eye=new V(),aim=new V(),turned=new THREE.Quaternion(),stood=new THREE.Quaternion();
   const cartAt=new V(PASS.cart.xy[0],ground(...PASS.cart.xy)+.9,PASS.cart.xy[1]),beyond=new V(-6,58,-150),fire=layout.campfire;
-  const calmWind=wind.rbWind.value.w;
+  const calmWind=rebirth.breeze;
   const ledger={calm:true,honroMarkers:PASS.lamps.map(({id})=>({id,type:'rest',collected:false}))};
   let tale=null,left=null,level=1,shown=null,near=0,home=0;
   const lines=dialogue=>dialogue?.id===inn?talk[dialogue.index]:undefined;
@@ -45,7 +44,7 @@ export async function createInnEvening({app,view,mapView,layout,ground}){
     step(dt,camera,{asleep=false,calm=false,gust=0}={}){
       const now=tale.step(dt,{asleep,calm});
       rebirth?.pass?.update(left??ledger,asleep?0:dt,camera,null,asleep);
-      wind.rbWind.value.w=calmWind*(1+1.5*gust);
+      rebirth.breeze=calmWind*(1+1.5*gust);
       return now;
     },
     // The bell, from where it hangs to where 설오 (or the lens) is.
@@ -104,7 +103,7 @@ export async function createInnEvening({app,view,mapView,layout,ground}){
     },
     depart(){shown=null;near=0;},
     // The scene is no longer ours to colour: give back what was turned down.
-    leave(){this.music(1);bell.still();wind.rbWind.value.w=calmWind;},
+    leave(){this.music(1);bell.still();rebirth.breeze=calmWind;},
     dispose(){this.leave();bell.dispose();},
   };
 }

@@ -1,5 +1,9 @@
 import {THREE} from '../characters/world-api.mjs';
 
+// Display response only. A breeze must be legible without saturating every
+// stronger turn. The actual acceleration stays in the engine.
+export const windBend=speed=>Math.sign(speed)*Math.min(1,Math.sqrt(Math.abs(speed)/20));
+
 const capacity=288;
 const vertexShader=`
 attribute vec4 seed;
@@ -84,11 +88,15 @@ export function createEnvironmentParticles(world,renderer){
         uniforms.tint.value.setHex(rain?0xb2c4cf:0xb9a3c6);
         uniforms.rain.value=Number(rain);
       }
-      const dt=reduced||lastTime===undefined?0:THREE.MathUtils.clamp(time-lastTime,0,.065);
+      const initial=reduced||lastTime===undefined||time<lastTime;
+      const dt=initial?0:Math.min(time-lastTime,.065);
       lastTime=reduced?undefined:time;
-      const target=Number.isFinite(fieldWind)?THREE.MathUtils.clamp(fieldWind,-1,1):0;
-      wind=THREE.MathUtils.lerp(wind,target,Math.min(1,dt*.8));
-      flow.set(rain ? .75+wind*.9 : .22+wind*.13,rain ? -10.5 : .34,rain ? .19 : .12);
+      const field=Number.isFinite(fieldWind),target=field?windBend(fieldWind):0;
+      wind=initial?target:THREE.MathUtils.lerp(wind,target,dt*4);
+      // Keep their own fall or rise. A fixed eastward offset used to send
+      // motes east even with the strongest westward wind.
+      if(field)flow.set(wind*(rain?1.65:.35),rain?-10.5:.34,0);
+      else flow.set(rain?.75:.22,rain?-10.5:.34,rain?.19:.12);
       drift.addScaledVector(flow,dt);
       drift.set(drift.x%extent.x,drift.y%extent.y,drift.z%extent.z);
       // A steep tactical lens looks through the ground beyond its focus.

@@ -437,6 +437,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const battle={honroStage:map.meta.stage,round:1};
       // Lamps and logs as the waiting battle left them, or all as first found.
       const waiting=globalThis.HonroApp?.profile?.honroBattle;
+      if(waiting?.honroStage===battle.honroStage&&Number.isFinite(waiting.wind))battle.wind=waiting.wind;
       rebirth?.pass?.update(waiting?.honroStage===battle.honroStage?waiting:battle,0,camera);
       if(rebirth?.tricks!==rebirth?.pass)rebirth.tricks?.update(waiting?.honroStage===battle.honroStage?waiting:battle,0,camera);
       const stillLook={mapRest:true,warmProps:rebirth?propsReport:null,warmTextures:()=>terrain.uploadTextures(),reducedMotion:{matches:true},
