@@ -54,5 +54,7 @@ test('a habit of the fight is spoken when it would have helped, and once',()=>{
   assert.equal(remark({...scene([],foes.slice(0,1),['edge']),bare:true}).kind,'bare');
   assert.equal(remark({...scene([],[{x:12,y:0,z:0}],['edge']),sees:()=>false}).kind,'over');
   assert.equal(remark(scene([],foes,['edge','crowd'])),null);
+  assert.equal(remark(scene([],foes.map(f=>({...f,awake:false})),['edge'])),null);
+  assert.ok(lineFor({kind:'bare'},['설오','담허','휘겸']));
   for(const kind of ['crowd','worn','bare','over'])assert.ok(lineFor({kind},['설오'])?.[1]);
 });

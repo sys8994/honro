@@ -30,6 +30,7 @@ const together={
   edge:[['담허','저놈은 벼랑 끝에 섰네. 밀어내기만 해도 떨어질 걸세.'],['휘겸','벼랑 끝에 붙어 섰소. 밀어내기만 해도 떨어질 것이오.']],
   over:[['담허','가려서 바로는 안 닿네. 조금 들어서 넘겨 쏘게.'],['설오','가려서 바로는 안 닿습니다. 넘겨 쏘겠습니다.']],
   crowd:[['휘겸','한꺼번에 몰려오오. 트인 곳에서 받지 마시오.'],['설오','한꺼번에 몰려옵니다. 뒤로 물러나 받지요.']],
+  bare:[['담허','그 활 하나로 버티려는가. 다음 불가에서는 기예부터 익히게.'],['설오','활 하나로는 벅차군요. 다음 불가에서 기예부터 익히겠습니다.']],
   worn:[['소단','그 몸으로 더 쏘지 마세요. 이번엔 몸부터 지켜요.'],['담허','숨이 차 보이네. 이번에는 몸부터 지키게.']],
 };
 const gathered={
@@ -70,7 +71,7 @@ export function remark({world,b,eye,foes,learnt,sees,hurt=false,bare=false}){
   if(fresh)return {kind:fresh.asset,lesson:fresh.asset};
   if(!learnt('edge')&&foes.some(p=>onTheEdge(world,eye,p)&&sees({...p,z:p.z+1})))return {kind:'edge',lesson:'edge'};
   // Habits of a fight, each when it would have helped.
-  const close=foes.filter(p=>flat(p,eye)<9&&Math.abs(p.z-eye.z)<4),seen=()=>foes.some(p=>flat(p,eye)<34&&sees({...p,z:p.z+1}));
+  const close=foes.filter(p=>p.awake!==false&&flat(p,eye)<9&&Math.abs(p.z-eye.z)<4),seen=()=>foes.some(p=>flat(p,eye)<34&&sees({...p,z:p.z+1}));
   const habit=bare&&foes.length&&'bare'||hurt&&foes.some(p=>flat(p,eye)<16)&&'worn'||close.length>=3&&'crowd'||
     foes.some(p=>{const d=flat(p,eye);return d>5&&d<20;})&&!seen()&&'over';
   if(habit&&!learnt(habit))return {kind:habit,lesson:habit};
@@ -114,7 +115,7 @@ export function tick(app,now,node){
   const hero=e.active,belt=app.profile.loadouts?.[hero.cls];
   const found=remark({world,b,eye,hurt:hero.hp<hero.maxHp*.45,bare:!!belt&&![1,2,3].some(i=>belt[i]),
     learnt:id=>!!seen[key(id)]&&!old(id)||id==='log-pile'&&!!b.honroMarkers?.some(m=>m.id==='trace-logs'&&m.collected),
-    foes:b.units.filter(u=>u.side===1&&!u.dead&&u.hpx).map(u=>u.hpx.position),
+    foes:b.units.filter(u=>u.side===1&&!u.dead&&u.hpx).map(({awake,hpx:{position:{x,y,z}}})=>({x,y,z,awake})),
     sees:p=>!e.sweepTerrain(eye,p,0,face=>face.kind!=='water'&&face.kind!=='prop')});
   if(!found)return false;
   const present=['설오','담허','휘겸','소단'].filter(who=>app.speakerUnits(who).some(u=>u.side===0&&!u.dead&&u.hp>0));
