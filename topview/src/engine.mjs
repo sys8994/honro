@@ -456,28 +456,25 @@ export function spatialEngine(C,space,projection,world) {
       let issuedMove=false;
       const stride=u?.tvStride??0;
       if(scene&&this.canAct()&&app.canInput()){
-        const keys=product.controls,dx=keys.x,dy=keys.y;
-        const direct=!!scene.directView?.();
-        // Whoever aims with the mouse has both hands: the keys go on walking.
-        const mouse=!direct&&!!scene.mouseAiming?.(),aiming=!direct&&!mouse&&scene.aimMode?.();
+        const keys=product.controls,direct=!!scene.directView?.();
+        // Raising the bow does not root the feet: WASD and the pad walk in every
+        // mode, and only the arrow keys turn a bow that no mouse is holding.
+        const raised=!direct&&!!scene.aimMode?.(),turning=raised&&!scene.mouseAiming?.();
+        const aiming=raised&&!this.usesHybridAim;
+        const dx=keys.x-(turning&&!aiming?keys.turnX||0:0),dy=keys.y-(turning&&!aiming?keys.turnY||0:0);
         // 2026-12-16: only the direct view keeps the aim bearing while walking.
         // The tactical overview (V) runs facing the run like 전술형; leaving it
         // re-seats the direct lens behind that new heading (install.mjs).
-        const preserveAim=direct||mouse;
+        const preserveAim=direct||raised&&!aiming;
         const keyboard=keys.source==='keyboard',walking=!aiming&&keyboard&&(dx||dy);
+        if(turning&&this.usesHybridAim&&(keys.turnX||keys.turnY)&&product.frameAim3d?.engine!==this)
+          product.updateAim3d?.(this,u,dt/app.playbackSpeed(),keys.turnX,keys.turnY,keys.source);
         if(aiming&&(dx||dy)){
-          if(this.usesHybridAim){
-            // The installed battle turns the aim on the display clock. A
-            // 30 Hz turn shows as a stepped body against a smooth camera.
-            if(product.frameAim3d?.engine!==this)product.updateAim3d?.(this,u,dt/app.playbackSpeed(),dx,dy,keys.source);
-          }
-          else {
-            const view=scene.directionProjection?.(u,bowPlane)||projection,raw=view.inverse(dx,dy);
-            const want=direction(raw.x,raw.y),prev=u.tvHeading??{x:Math.cos(u.angle*Math.PI/180),y:-Math.sin(u.angle*Math.PI/180)};
-            const rate=(keyboard?preciseTurnRate:padAimRate)*(app.profile.settings.aimTurnScale??1);
-            const v=steerHeading(prev,want,view,rate*dt/app.playbackSpeed());
-            this.face(u,v.x,v.y);
-          }
+          const view=scene.directionProjection?.(u,bowPlane)||projection,raw=view.inverse(dx,dy);
+          const want=direction(raw.x,raw.y),prev=u.tvHeading??{x:Math.cos(u.angle*Math.PI/180),y:-Math.sin(u.angle*Math.PI/180)};
+          const rate=(keyboard?preciseTurnRate:padAimRate)*(app.profile.settings.aimTurnScale??1);
+          const v=steerHeading(prev,want,view,rate*dt/app.playbackSpeed());
+          this.face(u,v.x,v.y);
         }else if(!aiming&&(dx||dy)&&(preserveAim||!app.charging)){
           const view=scene.directionProjection?.(u)||projection;
           const raw=direct?scene.directMovement(dx,dy,u):view.inverse(dx,dy);
@@ -1155,7 +1152,7 @@ export function spatialEngine(C,space,projection,world) {
         return ended;
       }
       const available=(u.loadout||[]).map(id=>C.SKILLS[id]).filter(s=>s&&!s.passive&&
-        !this.enemyEffectSkill(u,s.id)&&this.canAfford(s,u,.08)&&this.skillAllowed(s,u)&&!this.cooldownLeft(u,s.id));
+        C.strikesWith(u,s)&&!this.enemyEffectSkill(u,s.id)&&this.canAfford(s,u,.08)&&this.skillAllowed(s,u)&&!this.cooldownLeft(u,s.id));
       // PACE 2 (1-4): gate attackers aim at the pier nearest to them (aimWorld).
       const gate=t.id==='objective'&&b.honroStage===4;
       if(gate)this.gateAimFrom=this.actorWorld(u);

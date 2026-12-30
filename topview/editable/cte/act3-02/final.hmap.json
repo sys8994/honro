@@ -5139,6 +5139,15 @@
       "surfaceId": "ground",
       "x": 80,
       "y": 50
+    },
+    {
+      "asset": "trap-column",
+      "id": "trap-column-1",
+      "kind": "doodad",
+      "rotation": 5.04,
+      "surfaceId": "ground",
+      "x": 36,
+      "y": 92.4
     }
   ],
   "environment": {

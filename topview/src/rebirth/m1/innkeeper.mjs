@@ -38,7 +38,7 @@ export function createPot(world,own,foot,look){
     const a=.5+i*Math.PI*2/3,mesh=new THREE.Mesh(stone,rock);
     mesh.position.set(Math.cos(a)*.235,.17,Math.sin(a)*.235);mesh.scale.set(1,1.75,.9);mesh.rotation.y=-a;mesh.receiveShadow=true;pot.add(mesh);
   }
-  const steam=createPlume(own,look,{width:.62,height:1.5,strength:.42,speed:.8,lean:.35});
+  const steam=createPlume(own,look,{width:.5,height:.62,strength:.36,speed:.8,lean:.35});
   steam.mesh.position.y=rim-.02;
   pot.add(body,mouth,broth,steam.mesh);
   return {update(t){steam.update(t);broth.rotation.z=t*.5;}};

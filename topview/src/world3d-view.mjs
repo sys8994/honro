@@ -1207,10 +1207,25 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         fov:f.fov,elevation:point.z};
     }
     // After the blow the lens drifts round the place, and follows the one who was struck, over the edge if need be.
+    // Where a shot that hit nobody came down, leaning toward whoever it nearly hit.
+    missedGround(e,shot){
+      const p=shot.impact??shot.lastPoint;if(!p)return null;
+      if(!shot.missed){
+        let near=null,best=6;
+        for(const foe of e.b?.units??[]){
+          if(foe.dead||foe.side===0)continue;
+          const q=this.presentedActorWorld(e,foe),d=q?Math.hypot(q.x-p.x,q.y-p.y):Infinity;
+          if(d<best){best=d;near=q;}
+        }
+        const m=near?.5:0;
+        shot.missed={x:p.x+(near?near.x-p.x:0)*m,y:p.y+(near?near.y-p.y:0)*m,z:Math.max(p.z,near?p.z+(near.z-p.z)*m:p.z)+.8};
+      }
+      return shot.missed;
+    }
     artilleryAftermathPose(e,shot,dt){
       const struck=shot.victim&&e.unit(shot.victim),front=spatial.pass?.front(e.b)??spatial.gimmicks?.front(e.b);
       const body=struck&&this.presentedActorWorld(e,struck);
-      const subject=front?{x:front.x,y:front.y,z:front.z+.5}:body?{x:body.x,y:body.y,z:body.z+.85}:shot.impact??shot.lastPoint;
+      const subject=front?{x:front.x,y:front.y,z:front.z+.5}:body?{x:body.x,y:body.y,z:body.z+.85}:this.missedGround(e,shot);
       if(!subject||!Number.isFinite(subject.x+subject.y+subject.z))return null;
       const shown=this.artilleryDisplay;
       if(!shot.watch){
@@ -1229,12 +1244,18 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const arm=watchArm(shot.stay,w.wide),yaw=w.yaw+w.way*arm.turn;
       const eye=w.held?null:cameraArm(e,subject,yaw,arm.back,arm.side,arm.rise,1.4);
       const goal=eye?{x:eye.x,y:eye.z,z:eye.y}:{x:w.eye.at.x,y:w.eye.at.y,z:Math.max(w.eye.at.z,subject.z+1.6)};
-      const at=settle(w.eye,goal,dt,2.7),look=settle(w.look,subject,dt,6.5);
-      const floor=spatial.support(at.x,at.y,at.z+.5)?.z;
-      if(floor!==undefined&&at.z<floor+.45)at.z=floor+.45;
+      const eased=settle(w.eye,goal,dt,2.7),look=settle(w.look,subject,dt,6.5);
+      const floor=spatial.support(eased.x,eased.y,eased.z+.5)?.z;
+      if(floor!==undefined&&eased.z<floor+.45)eased.z=floor+.45;
+      const at={...eased};
+      // A bank between the lens and the spot is looked over, never cut open:
+      // there is nothing to see inside the ground.
+      let lift=0;while(lift<4.5&&e.sweepTerrain(subject,{...at,z:at.z+lift},.1))lift+=.5;
+      const buried=lift>=4.5;w.lift=(w.lift??0)+((buried?0:lift)-(w.lift??0))*Math.min(1,dt*(lift>(w.lift??0)?9:2));
+      at.z+=w.lift;
       w.fov+=(44-w.fov)*Math.min(1,dt*1.9);
       const position=new THREE.Vector3(at.x,at.z,at.y),point=new THREE.Vector3(subject.x,subject.z,subject.y);
-      return {position,kind:'chase',home:cinema.home,cutaway:!!e.sweepTerrain(subject,at,.1),look:new THREE.Vector3(look.x,look.z,look.y),
+      return {position,kind:'chase',home:cinema.home,cutaway:buried,look:new THREE.Vector3(look.x,look.z,look.y),
         focus:{point,floor:subject.z-.7,yaw},fov:w.fov,elevation:subject.z};
     }
     // One press leaves the scene early. The outcome is already decided.

@@ -7744,6 +7744,24 @@
       "surfaceId": "ground",
       "x": 52.8,
       "y": 74.4
+    },
+    {
+      "asset": "trap-snag",
+      "id": "trap-snag-1",
+      "kind": "doodad",
+      "rotation": 5.495,
+      "surfaceId": "ground",
+      "x": 72,
+      "y": 70
+    },
+    {
+      "asset": "trap-boulder",
+      "id": "trap-boulder-1",
+      "kind": "doodad",
+      "rotation": 0.785,
+      "surfaceId": "ground",
+      "x": 22,
+      "y": 32
     }
   ],
   "environment": {

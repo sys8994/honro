@@ -77,7 +77,7 @@ export interface MonsterCondition {
  attack?:string; tick?:number;
 }
 /** Whoever leads a fight keeps its head: a slip or a blow never costs it the whole turn. */
-const leads=(u:Unit)=>!!(u.boss||(u as any).honroAct2Boss||u.elite);
+export const leads=(u:Unit)=>!!(u.boss||(u as any).honroAct2Boss||(u as any).honroMidboss||u.elite||u.monsterKind&&(MONSTER_KINDS[u.monsterKind]?.leader||MONSTER_KINDS[u.monsterKind]?.chief));
 const live=(u?:Unit):u is Unit=>!!u&&!u.dead&&u.hp>0&&!u.eaterCapturedBy;
 const enemy=(u?:Unit):u is Unit=>live(u)&&u.side===1&&!u.enthrall;
 const hero=(u?:Unit):u is Unit=>live(u)&&u.side===0&&!u.summoned&&!u.enthrall;
@@ -551,7 +551,7 @@ export function monsterTurn(e:Engine,u?:Unit){
  const dazed=u.stunnedRound===b.round||(u.stun||0)>0;
  // Everyone has walked out of the marked ground, or it was put off: it lets the
  // blow go and hunts them as it would on any other turn.
- if(u.elite&&!dazed&&w.attack&&!rolls(w.kind)&&!wasMerged&&(!ready||!b.units.some(v=>struckBy(e,u,w,v)!==undefined))){
+ if(leads(u)&&!dazed&&w.attack&&!rolls(w.kind)&&!wasMerged&&(!ready||!b.units.some(v=>struckBy(e,u,w,v)!==undefined))){
   Object.assign(state(u),{cooldown:1,cooldownRound:b.round});
   return false;
  }
@@ -647,9 +647,9 @@ export function monsterHit(e:Engine,u:Unit,owner:string,direct:boolean,p:Project
    s.exposedUntil=e.b.teamEnds[0]+1;
    say(e,u,'굴대가 어긋났다','recover',w?.target);
   }
- }else if(w&&direct&&(!lead||loss>=u.maxHp*(u.elite?.25:.12)||w.kind==='sodanOmen')){
+ }else if(w&&direct&&(!lead||loss>=u.maxHp*.25||w.kind==='sodanOmen')){
   delete u.honroMonsterWindup;
-  if(!u.elite)state(u).recovery=true;
+  if(!lead)state(u).recovery=true;
   recover(e,u,w,'준비가 끊겼다');
  }
  if(direct&&u.honroMonsterState?.attachedTo){

@@ -1558,19 +1558,19 @@
       "asset": "trap-column",
       "id": "trap-column-1",
       "kind": "doodad",
-      "rotation": 0.2,
+      "rotation": 6.08,
       "surfaceId": "ground",
-      "x": 109.2,
-      "y": 58.8
+      "x": 118.8,
+      "y": 63.6
     },
     {
       "asset": "trap-oil",
       "id": "trap-oil-1",
       "kind": "doodad",
-      "rotation": 1.48,
+      "rotation": 1.6,
       "surfaceId": "ground",
-      "x": 146,
-      "y": 45
+      "x": 114,
+      "y": 59
     }
   ],
   "environment": {

@@ -10829,10 +10829,10 @@
       "asset": "trap-deadwood",
       "id": "trap-deadwood-1",
       "kind": "doodad",
-      "rotation": 1.64,
+      "rotation": 3.12,
       "surfaceId": "ground",
-      "x": 45.6,
-      "y": 64.8
+      "x": 43.2,
+      "y": 67.2
     },
     {
       "asset": "log-pile",

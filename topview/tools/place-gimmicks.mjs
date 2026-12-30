@@ -5,7 +5,7 @@
 //
 // gimmicks.json is the authored list: move, add or delete rows by hand and only
 // `apply` them. `propose` never touches a map that is already in the list, and
-// `--fresh` is the one way to ask for it again. A row is used only where it can
+// `--fresh` is the one way to ask for it again, `--all` lists every place it weighed. A row is used only where it can
 // reach somebody: rolls are rolled on the real ground, falls are tried under
 // real posts. A map with no foe nearby enough gets nothing rather than an ornament.
 import {readFile,writeFile} from 'node:fs/promises';
@@ -49,7 +49,7 @@ export async function propose(map){
   // Nothing grows, stands or hangs in the middle of the road.
   const offRoad=(p,r=1)=>[[0,0],[r,0],[-r,0],[0,r],[0,-r]].every(([x,y])=>material({x:p.x+x,y:p.y+y})!=='path');
   const sky=p=>!collision.sweep({x:p.x,y:p.y,z:p.z+2},{x:p.x,y:p.y,z:p.z+40},.1,f=>f.kind!=='prop');
-  const weight=f=>(f.late?.45:1)*(f.flying?.35:1);
+  const weight=f=>(f.late?.1:1)*(f.flying?.35:1);
   const ground=createPassRules({placements:[{id:'x',asset:'log-pile',x:0,y:0,z:0}]},{collision}).ground;
   const h=(x,y,z)=>{const f=collision.support(x,y,z+2.4,f=>f.kind!=='prop'&&f.kind!=='water');return f&&Math.abs(f.z-z)<2.4?f.z:null;};
   const free=(p,r)=>solid.every(s=>Math.hypot(s.x-p.x,s.y-p.y)>s.r+r);
@@ -140,6 +140,13 @@ export async function propose(map){
     const fits=c=>chosen.every(o=>near(o,c)>9);
     const best=asset=>found.filter(c=>c.asset===asset&&!barred.has(key(c))&&fits(c)).sort((a,b)=>b.score-a.score)[0];
     for(const asset of wish){if(chosen.length>=room)break;if(chosen.some(c=>c.asset===asset))continue;const c=best(asset);if(c&&c.score>.55)chosen.push(c);}
+    // A chapter never leans on a single one: where the ground offers no other
+    // kind, a second of the same grows as naturally as the first.
+    while(chosen.length<2){
+      const c=wish.map(best).filter(Boolean).sort((a,b)=>b.score-a.score)[0];
+      if(!(c?.score>.4))break;
+      chosen.push(c);
+    }
     // One chain where there is room for it: jars beside something that will go with them.
     const anchor=chosen.find(c=>/load|boulder/.test(c.asset));
     if(stage>5&&stage%2===0&&anchor&&!chosen.some(c=>c.asset==='trap-oil')){
@@ -167,7 +174,7 @@ export async function propose(map){
     if(tries>30)throw Error(map+': no footing found');
     for(const i of new Set(bad))for(const c of found)if(near(c,chosen[i])<(c.asset===chosen[i].asset?1.1:.6))barred.add(key(c));
   }
-  return {map,stage,foes:foes.length,offered:Object.fromEntries(Object.keys(GIMMICKS).map(k=>[k,found.filter(c=>c.asset===k).length])),rows,scores:chosen.map(c=>round(c.score))};
+  return {map,stage,foes:foes.length,offered:Object.fromEntries(Object.keys(GIMMICKS).map(k=>[k,found.filter(c=>c.asset===k).length])),rows,scores:chosen.map(c=>round(c.score)),found:found.map(c=>({...c,score:round(c.score)}))};
 }
 export async function applyGimmicks(map){
   const path=file(map),text=await readFile(path,'utf8'),source=JSON.parse(text);
@@ -181,7 +188,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   for(const map of maps){
     if(command==='apply'){if(list[map])await applyGimmicks(map);continue;}
     if(list[map]&&!fresh)continue;
-    const result=await propose(map);
-    console.log(JSON.stringify(result));
+    const {found,...result}=await propose(map);
+    console.log(JSON.stringify(rest.includes('--all')?{...result,found}:result));
   }
 }

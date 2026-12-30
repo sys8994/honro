@@ -20,6 +20,8 @@ const CONTACT:Record<string,{id:string;reach:number;travel:number;pace:number;ac
 };
 const IDS:Record<string,string>=Object.fromEntries(Object.entries(CONTACT).map(([k,row])=>[k,row.id]));
 export function beastKind(u:Unit){const k=u.honroVariant||u.honroType||'';return u.side===1&&!u.boss&&!u.honroMidboss&&!(u as any).honroFinalBoss&&!u.summoned&&IDS[k]&&u.loadout.some(id=>id===IDS[k]||id==='HBR01'||id==='HBR02')?k:undefined;}
+/** A contact fighter strikes with one blow; its other holds belong to the announced patterns. */
+export const strikesWith=(u:Unit,s:Skill)=>!s.mode.startsWith('beast')||!beastKind(u)||s.id===IDS[beastKind(u) as string];
 export function beastReach(u:Unit){return CONTACT[beastKind(u)||'hound'].reach;}
 export function beastTravelCap(u:Unit){return CONTACT[beastKind(u)||'hound'].travel;}
 export function migrateBeastSkills(u:Unit){

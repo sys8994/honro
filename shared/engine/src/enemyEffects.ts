@@ -3,6 +3,7 @@ import {movementCapacity} from './combatStance';
 import type {Engine} from './engine';
 import type {Battle,Unit,Projectile,Vec} from './types';
 import {SKILLS} from './data';
+import {leads} from './monsterPatterns';
 import {segmentTerrain} from './math';
 export type EnemyEffectSkill='HSH02'|'HWD02';
 export interface EnemyEffectCast {
@@ -55,6 +56,8 @@ function effectLineClear(e:Engine,u:Unit,to:Vec){
 export function resolveEnemyEffect(e:Engine,u:Unit){
  const c=u.enemyEffectCast;if(!c)return false;const b=e.b,target=e.unit(c.target);
  delete u.enemyEffectCast;
+ // Whoever leads the fight does not strike ground everyone has left: it hunts instead.
+ if(leads(u)&&!b.units.some(v=>hero(v)&&c.respondedIds.includes(v.id)&&e.effectDistance(effectPoint(e,v),c.impact)<c.radius+v.r)){Object.assign(u.honroMonsterState??={},{cooldown:1,cooldownRound:b.round});return false;}
  if(!enemyEffectEligible(b,u,c.skill)||!hero(target)||!c.seen||!c.offered||!c.responded||b.teamEnds[0]<=c.createdTeamEnd||Math.hypot(u.x-c.origin.x,u.y-c.origin.y,c.origin.xyz?e.effectHeight(effectPoint(e,u),c.origin):0)>2||!effectLineClear(e,u,c.impact)){
   u.intent='예고 취소';e.finishAction(false,u);return true;
  }
@@ -93,6 +96,7 @@ export function resolveEnemyEffect(e:Engine,u:Unit){
 export function interruptEnemyEffect(e:Engine,u:Unit,sourceId:string,direct:boolean,p:Projectile|undefined,loss:number){
  const c=u.enemyEffectCast,source=e.unit(sourceId);
  if(!c||!direct||loss<=0||!source||e.allegiance(source)!==0||!enemyEffectEligible(e.b,u,c.skill))return;
+ if(leads(u)&&loss<u.maxHp*.25)return;
  u.enemyEffectRecovery={attackId:`${sourceId}:${p?.shot??e.b.shot}:${p?.skill||'direct'}`,serial:c.serial};
  delete u.enemyEffectCast;e.actorSound(u,'unseal');u.intent='예고 끊김 · 회복';e.message(`${u.name} · 예고가 끊겼다.`);e.emit('change');
 }
@@ -128,7 +132,7 @@ export function tickEnemyEffects(e:Engine){
   }
   const c=u.enemyEffectCast;if(c){
    if(!enemyEffectEligible(b,u,c.skill)||!hero(e.unit(c.target)))delete u.enemyEffectCast;
-   else if(b.teamEnds[0]>c.createdTeamEnd&&!c.responded){delete u.enemyEffectCast;u.enemyEffectRecovery={attackId:'response-window-expired',serial:c.serial};}
+   else if(b.teamEnds[0]>c.createdTeamEnd&&!c.responded){delete u.enemyEffectCast;if(!leads(u))u.enemyEffectRecovery={attackId:'response-window-expired',serial:c.serial};}
   }
   const bind=u.enemySoftBind;if(bind){const source=e.unit(bind.sourceId);if(!hero(u)||!source||!enemyEffectEligible(b,source,'HSH02'))releaseEnemySoftBind(u);}
  }

@@ -13,7 +13,15 @@ const appearance={
   summon_warden:['spirit',0xb9a980],summon_eater:['spirit',0xb9ae87],
   empty_bier:['hard',0xa78362],binding:['hard',0x866446],binding_wood:['hard',0xa38e6c],binding_post:['hard',0xa38e6c],
   warden:['hard',0x947854],pier_warden:['hard',0xc7ab7e],ferry_warden:['hard',0xc4a476],
-  refuge_gate:['hard',0x9e947e],field_stretcher:['hard',0x907f64]
+  refuge_gate:['hard',0x9e947e],field_stretcher:['hard',0x907f64],
+  // Timber, iron and stone chip; paper, lamps and the drowned scatter; nobody
+  // without blood in them bleeds.
+  minecart:['hard',0x8a7158],waterwheel:['hard',0x8d7757],resonance:['hard',0x8f8a7c],
+  stoneLantern:['hard',0x9b978c],mudCrab:['hard',0x8c6f58],lampKeeper:['hard',0x7c6a52],
+  seal_guard:['hard',0x74706a],seal_archer:['hard',0x74706a],picks:['hard',0x7d776b],
+  seaLamp:['spirit',0x9db3a8],netGhost:['spirit',0x8ea39b],paper_shade:['spirit',0xc9c0a6],
+  drowned:['spirit',0x7f918b],
+  taerok:['soft',0x5a5650],npc_yuheon:['soft',0x57544f]
 };
 const fallback=['soft',0x9b9182];
 const motion={soft:[9,.48,.46,-.72],air:[7,.50,.42,-.19],hard:[7,.42,.40,-.80],spirit:[4,.57,.43,.31]};
