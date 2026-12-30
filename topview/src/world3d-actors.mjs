@@ -329,6 +329,13 @@ const walkOffBlend=.2;
 // Use the existing two-foot and wrist constraints on the rock itself.
 // A ledge with no support for the boots is a standing lookout.
 function rockSeat(entry,support){
+  const root=entry.root,cached=entry.rockSeat;
+  if(cached&&cached.position.equals(root.position)&&cached.rotation.equals(root.quaternion))return cached.pose;
+  const pose=seatOnGround(entry,support);
+  entry.rockSeat={position:root.position.clone(),rotation:root.quaternion.clone(),pose};
+  return pose;
+}
+function seatOnGround(entry,support){
   const root=entry.root,forward=new THREE.Vector3(0,0,1).applyQuaternion(root.quaternion);
   const lateral=new THREE.Vector3(forward.z,0,-forward.x);
   const hip=root.position.clone().addScaledVector(forward,-.12);
@@ -991,7 +998,8 @@ class WorldActors extends ActorMotion {
 
   update(e,dt,charging,seconds,scene,camera,forecast,charge,resolveLens){
     const b=e.b,now=seconds,tick=b.hpxClock?.tick;
-    const fraction=scene.motionAlpha??1;
+    const restingWalk=e.flow&&!e.flow.motion;
+    const fraction=restingWalk?1:scene.motionAlpha??1;
     const alpha=this.battle===b&&this.displayTick===tick?Math.max(fraction,this.displayAlpha):fraction;
     this.displayTick=tick;
     this.displayAlpha=alpha;
@@ -1003,10 +1011,10 @@ class WorldActors extends ActorMotion {
     this.lastDisplay=seconds;
     const fresh=this.battle!==b,reduced=scene.reducedMotion?.matches;
     const clock=b.hpxClock?.time??seconds;
-    // The battle's clock stands still under a card and its people do not: the time
-    // a talk has taken is added for whoever breathes, turns or walks through it.
+    // Dialogue and resting walkers can both let HPX sleep. The display
+    // clock still finishes a stop or turn before settling into a seat.
     if(fresh)this.talked=0;
-    else if(scene.cutscene?.dialogue&&clock===this.battleClock)this.talked+=shown??0;
+    else if((scene.cutscene?.dialogue||restingWalk)&&clock===this.battleClock)this.talked+=shown??0;
     this.battleClock=clock;
     if(fresh){
       this.dispose();
@@ -1415,8 +1423,13 @@ class WorldActors extends ActorMotion {
       const fixedSurface=e.combat3d?.cte&&e.combat3d.collision;
       // CTE support is fixed for the lifetime of its collision mesh. Both
       // boots must stay planted for the full idle cycle to reuse a sample.
-      const rest=e.flow&&!acting&&subject.clip==='Idle'&&e.flow.seated(u);
+      let rest=0;
+      if(e.flow&&!acting&&grounded&&e.flow.walkers.has(u)){
+        const resting=subject.clip==='Idle'?e.flow.seated(u):0;
+        rest=Math.max(resting,(entry.rockWeight??0)-dt/.28);
+      }
       const seated=rest&&rockSeat(entry,support);
+      if(rest||entry.rockWeight)entry.rockWeight=seated?rest:0;
       const surface=!seated&&subject.clip==='Idle'&&!subject.active&&subject.footContact&&!acting&&!aim&&
         idleWindows?.l?.length===1&&idleWindows.l[0][0]===0&&idleWindows.l[0][1]===1&&
         idleWindows?.r?.length===1&&idleWindows.r[0][0]===0&&idleWindows.r[0][1]===1&&

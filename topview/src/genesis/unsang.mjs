@@ -93,7 +93,12 @@ export class Unsang {
       this.origin.set(u,structuredClone(location(u)));
       this.walkers.add(u);
       const at=saved?.party.find(v=>v.id===u.id);
-      const p=at?.p??(i?shoulder(e,{x:gate.x+(86-gate.x)*Math.min(1,i*.6),y:gate.y+i*1.65,z:gate.z},i,0,-1):gate);
+      let p=at?.p??gate;
+      if(!at&&i){
+        const x=gate.x+(86-gate.x)*Math.min(1,i*.6),y=gate.y+i*1.65;
+        const z=e.combat3d.support(x,y,gate.z+.35)?.z??gate.z;
+        p=shoulder(e,{x,y,z},i,0,-1);
+      }
       const ground=e.combat3d.support(p.x,p.y,p.z+1.2);
       if(!dry(ground)||Math.abs(ground.z-p.z)>1.6){
         this.walkers.delete(u);continue;
@@ -185,6 +190,7 @@ export class Unsang {
     if(this.noticeUntil&&this.clock>this.noticeUntil){this.noticeUntil=0;this.ui.caption('');}
     const x=c.x,y=c.y,drive=x||y;
     if(drive){
+      this.faced=null;
       const sin=Math.sin(this.yaw),cos=Math.cos(this.yaw);
       this.slow=!!this.ui.slow||c.source==='stick'&&Math.hypot(x,y)<.6;
       e.worldBodies.orderMotion(u,cos*x+sin*y,-sin*x+cos*y,dt,null,1);
@@ -228,7 +234,10 @@ export class Unsang {
     if(f.stay&&spot){
       if(distance(p,spot)<.34||f.blocked>.65){
         if(!f.settled)f.settled=this.clock;
-        if(!this.seated(u))e.face(u,d<2.8?here.x-p.x:spot.lookX-p.x,d<2.8?here.y-p.y:spot.lookY-p.y);
+        if(!this.seated(u)){
+          const look=d<2.8&&u.cls==='knight';
+          e.face(u,(look?here.x:spot.lookX)-p.x,(look?here.y:spot.lookY)-p.y);
+        }
         return false;
       }
     }
@@ -295,9 +304,10 @@ export class Unsang {
       }
     }
     if(moving||this.saveNeeded)this.ui.refresh(this);
-    if(this.rest>1.4&&this.rest<1.6&&!this.seated(u)){
+    if(this.rest>1.4&&!this.faced&&!moving&&this.motion===false){
       const v=this.neighbour(u);
       if(v){
+        this.faced=v;
         const place=places[v.cls];
         e.face(u,place.lookX-p.x,place.lookY-p.y);
       }
