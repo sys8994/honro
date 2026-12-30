@@ -793,6 +793,18 @@ class WorldActors extends ActorMotion {
     return strike;
   }
 
+  // The hands go with the words: up as a line begins, down when it is said.
+  // A talking clip is three gestures, each at rest where it starts, and the
+  // next line of the same person begins with the next.
+  handsOf(entry,line,now,dt,clips,stance){
+    const hands=entry.hands??={line:null,from:0,part:Math.floor(personalDelay(entry.kind)*7)%3,amount:0};
+    if(line&&hands.line!==line){hands.line=line;hands.from=now;hands.part=(hands.part+1)%3;hands.stop=now+Math.max(1.5,speechOf(line[1]).duration-.25);}
+    if(!line)hands.line=null;
+    hands.amount+=((line&&now<hands.stop?1:0)-hands.amount)*(1-Math.exp(-dt*5));
+    const name=(stance??'')+'Talk';
+    return hands.amount>.01&&clips[name]?{name,phase:((now-hands.from)/clips[name]+hands.part/3)%1,amount:hands.amount}:null;
+  }
+
   // A told scene: the speaker means the words, the others answer them, and a
   // staged gesture has the last say.
   sceneFace(b,entry,u,cutscene,acting,seconds){
@@ -1388,11 +1400,13 @@ class WorldActors extends ActorMotion {
             const phase=own.time/clips[own.clip];
             subject={clip:own.clip,active:true,phase:own.loop?phase%1:Math.min(.999,phase)};
           }else{
-            const talking=scene.cutscene.speakerId===u.id,stance=stanceClip(u,clips,talking);
-            const clip=stance??(talking&&clips.Talk?'Talk':'Idle');
+            const talking=scene.cutscene.speakerId===u.id,stance=stanceClip(u,clips,talking)?.replace(/Talk$/,'');
+            const clip=stance??'Idle';
             // Someone who sits or kneels neither turns on the spot nor makes a standing gesture.
             if(stance){acting.weight=0;entry.root.rotation.y=seat;}
             subject={clip,active:true,phase:((now+(stance?personalDelay(u.id):0))/clips[clip])%1};
+            const said=talking?scene.cutscene.dialogue?.lines?.[scene.cutscene.dialogue.index]:null;
+            subject.blend=this.handsOf(entry,said,now,dt,clips,stance);
           }
         }
       }

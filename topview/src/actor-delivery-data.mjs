@@ -14,9 +14,9 @@ export const delivery={
  },
  "jumo": {
   "source": "topview/assets/rebirth/characters/jumo-rebirth.glb",
-  "sourceSha256": "92a4b968653c0a1fbff49d6e14c4a06c034c029a0dadabb609e8cadba2934d00",
-  "sha256": "8a74b0d87b4e42e25fc511d2549a8178078f96f74d8a89fac8e16a2dceda1b26",
-  "bytes": 1664852,
+  "sourceSha256": "d67471a5901d8810d8fd32f4ee00886d6297dafcd1421eb26d7e2bdfe87f2955",
+  "sha256": "97f695a797d84556806c94679e3b98bb247dc38a16e68b8604cedc018fa29008",
+  "bytes": 1670616,
   "triangles": [
    59995,
    20568,
