@@ -4,6 +4,8 @@ import {tavernSeatPose} from './cutscene-poses.mjs';
 import {createRestOccluders} from './rest-occluders.mjs';
 import {compileTavernV4,resolveTavernV4} from './tavern-v4-route.mjs';
 import {authored} from './cte/campaign-pilot.mjs';
+import {createRims} from './cte/rims.mjs';
+import {softenStart,walkRound} from './cte/walk-round.mjs';
 
 // Published CTE packets used journalRole to mark a site with no hearth.
 export function maintenanceRole(rest){
@@ -392,7 +394,7 @@ export function compileRestMetadata(stage,locations,manifest,placements){
 
 // A log is only as wide as its own place on the ring. Check the ends and
 // both boots on the actual surface, independently of the other seats.
-function logAt(cls,site,fire,floor,clear,company){
+function logAt(cls,site,fire,floor,clear,company,open){
   const heading=Math.atan2(fire.x-site.x,fire.y-site.y);
   const length=cls==='mage'?1.02:.82,radius=cls==='occultist'?.19:.22;
   const seat={...site,cls,heading,length,radius};
@@ -419,9 +421,15 @@ function logAt(cls,site,fire,floor,clear,company){
   // At the open end of the log Seolo stays clear of the seated mage's
   // silhouette. Her optional walk starts at this very same support.
   const side=cls==='archer'&&company?-.89:cls==='knight'?.78:cls==='mage'?-.20:cls==='occultist'?.20:0;
-  const sx=x+step*forward.x+side*lateral.x,sy=y+step*forward.z+side*lateral.z;
-  const base=clear(sx,sy,.28);
-  const stand=base&&Math.abs(base.z-site.z)<.22?{x:sx,y:sy,z:base.z}:null;
+  const rise=side=>{
+    const sx=x+step*forward.x+side*lateral.x,sy=y+step*forward.z+side*lateral.z,base=clear(sx,sy,.28);
+    return base&&Math.abs(base.z-site.z)<.22?{x:sx,y:sy,z:base.z}:null;
+  };
+  // Beside somebody else's log or the sign there is no room to stand up: a little along, then.
+  const free=side=>{const at=rise(side);return at&&open(at)?at:null;};
+  let stand=null;
+  for(const along of [0,.15,-.15,.3,-.3,.45,-.45,.6,-.6,.8,-.8])if(stand??=free(side+along))break;
+  stand??=rise(side);
   return {...seat,pose,stand};
 }
 
@@ -497,7 +505,9 @@ export function placeMapRest(packet,spatial,classes){
     if(!support||water&&water.z>=support.z-.02)return null;
     return support;
   };
-  const dryFoot=(foot,radius,ignoreProp)=>spatial.movement.canStand(foot,radius,undefined,false,ignoreProp,true)&&
+  // What is drawn beyond a collider is no place to sit or walk either.
+  const rims=createRims(packet);
+  const dryFoot=(foot,radius,ignoreProp)=>!rims.depth(foot,radius,ignoreProp)&&spatial.movement.canStand(foot,radius,undefined,false,ignoreProp,true)&&
     spatial.movement.footprint(foot,radius).every(p=>p&&spatial.movement.waterDepth(p)<.02);
   const samples=[[0,0],[0,-.5],[0,.5],[-.5,0],[.5,0],[-.45,-.45],[.45,-.45],[-.45,.45],[.45,.45],
     [0,-1],[0,1],[-1,0],[1,0],[-.7,1],[.7,1],[-.7,-1],[.7,-1]];
@@ -622,26 +632,6 @@ export function placeMapRest(packet,spatial,classes){
       }
     }
   }
-  if(route)validateRoute(route);
-  const staged=v4?resolveTavernV4(rest.departure,route):rest.departure;
-  if(v4){
-    for(const [key,distance,height] of [['knot',staged.knotStop,0],['lantern',staged.knotStop,-.13]]){
-      const target=staged.targets[key],walker=sampleDeparture(route,distance,floor);
-      const eye={...walker,z:walker.z+1.51};
-      const hit=spatial.collision.sweep(eye,{x:target.x,y:target.y,z:target.z+height},0);
-      if(Math.hypot(target.x-walker.x,target.y-walker.y)>12||hit&&hit.t<.90)
-        throw Error(`Tavern V4 target ${target.id} is beyond sight at ${key}${hit?' (blocked by '+hit.id+')':''}`);
-    }
-    const {actor}=staged.deer,way=staged.deer.route.map(([x,y])=>{
-      const foot=floor(x,y);
-      if(!foot||!dryFoot(foot,.3))throw Error(`Tavern V4 deer ${actor} cannot stand near (${x.toFixed(2)}, ${y.toFixed(2)})`);
-      return {x,y,z:foot.z};
-    });
-    const from=sampleDeparture(route,staged.silhouette,floor),there=way[0];
-    const hit=spatial.collision.sweep({...from,z:from.z+1.51},{...there,z:there.z+1},0);
-    if(hit&&hit.t<.95)throw Error(`Tavern V4 deer ${actor} is hidden where 설오 should first see it (${hit.id??hit.surfaceId})`);
-    staged.deer={actor,route:way};
-  }
   for(const [role,foot] of Object.entries(rest.objects)){
     for(const view of views)view.anchors.push(project(view,foot,restMarkerHeight(rest,role)));
   }
@@ -674,8 +664,11 @@ export function placeMapRest(packet,spatial,classes){
   // facing it and the camera. Other sites keep their authored line.
   const slots=circle?restCircleSlots:preparing?{mage:[1.18,.4],occultist:[-1.08,.45],knight:[-2.15,.1]}:restActorSlots;
   const origin=circle?[hearth.x,hearth.y]:center;
+  // A house drawn where the seat was meant: the nearest free ground round it.
+  const wider=[1.4,1.8,2.2,2.6,3].flatMap(r=>Array.from({length:16},(_,i)=>[r*Math.cos(i*Math.PI/8),r*Math.sin(i*Math.PI/8)]));
   for(const cls of Object.keys(restActorSlots)){
-    if(classes.includes(cls)&&!actors.has(cls)&&slots[cls])actors.set(cls,requireSite(findSite(origin,...slots[cls],.3),cls));
+    if(classes.includes(cls)&&!actors.has(cls)&&slots[cls])
+      actors.set(cls,requireSite(findSite(origin,...slots[cls],.3)??findSite(origin,...slots[cls],.3,wider),cls));
   }
   // Around a ring the training post and the sign flank the fire itself.
   const hearthX=circle?(hearth.x-center[0])*side[0]+(hearth.y-center[1])*side[1]:0;
@@ -683,14 +676,48 @@ export function placeMapRest(packet,spatial,classes){
   const practice=rest.practice===false?null:object('practice',circle?hearthX+2.40:3.55,circle?hearthY+1.60:1.6,.36);
   const departure=object('departure',circle?hearthX-(actors.has('knight')?2.45:actors.has('occultist')?2.15:1.95):preparing?-3.15:-3.55,circle?hearthY+1.30:.15,.32);
   const journal=object('journal',v4?-.39:preparing?2.35:hearthX+2.35,v4?-3.02:preparing?-.35:hearthY-.15,v4?.30:.42);
+  // The walk was drawn before the sign and the book were set out: past them, not through.
+  if(v4){
+    const [sx,sy]=rest.route[0],others=occupied.filter(p=>p.x!==sx||p.y!==sy);
+    const free=(x,y)=>!others.some(p=>Math.hypot(p.x-x,p.y-y)<p.radius+.27)&&dryFoot(floor(x,y),.28);
+    const line=route.map(({x,y,z})=>({x,y,z})),round=walkRound(line,free)??line;
+    route.splice(0,route.length,...softenStart(round,free).map(p=>({...p,z:floor(p.x,p.y)?.z})));
+  }
+  if(route)validateRoute(route);
+  const staged=v4?resolveTavernV4(rest.departure,route):rest.departure;
+  if(v4){
+    for(const [key,distance,height] of [['knot',staged.knotStop,0],['lantern',staged.knotStop,-.13]]){
+      const target=staged.targets[key],walker=sampleDeparture(route,distance,floor);
+      const eye={...walker,z:walker.z+1.51};
+      const hit=spatial.collision.sweep(eye,{x:target.x,y:target.y,z:target.z+height},0);
+      if(Math.hypot(target.x-walker.x,target.y-walker.y)>12||hit&&hit.t<.90)
+        throw Error(`Tavern V4 target ${target.id} is beyond sight at ${key}${hit?' (blocked by '+hit.id+')':''}`);
+    }
+    const {actor}=staged.deer,way=staged.deer.route.map(([x,y])=>{
+      const foot=floor(x,y);
+      if(!foot||!dryFoot(foot,.3))throw Error(`Tavern V4 deer ${actor} cannot stand near (${x.toFixed(2)}, ${y.toFixed(2)})`);
+      return {x,y,z:foot.z};
+    });
+    const from=sampleDeparture(route,staged.silhouette,floor),there=way[0];
+    const hit=spatial.collision.sweep({...from,z:from.z+1.51},{...there,z:there.z+1},0);
+    if(hit&&hit.t<.95)throw Error(`Tavern V4 deer ${actor} is hidden where 설오 should first see it (${hit.id??hit.surfaceId})`);
+    staged.deer={actor,route:way};
+  }
   const clear=(x,y,r)=>{
     if(x-r<left||x+r>right||y-r<top||y+r>bottom||overlapsPlay(x,y,r))return null;
     const p=floor(x,y);
     return p&&dryFoot(p,r)?p:null;
   };
   const logSeats=new Map();
+  // Logs lie square to the fire; the signs, the book and the fire itself are round.
+  const roomAt=(cls,p)=>[...actors].every(([other,at])=>{
+    if(other===cls)return true;
+    const l=Math.hypot(hearth.x-at.x,hearth.y-at.y)||1,u=[(hearth.y-at.y)/l,-(hearth.x-at.x)/l],dx=p.x-at.x,dy=p.y-at.y;
+    const t=Math.max(-.46,Math.min(.46,dx*u[0]+dy*u[1]));
+    return Math.hypot(dx-u[0]*t,dy-u[1]*t)>.5;
+  })&&[campfire,supplies,practice,departure,journal].every(at=>!at||Math.hypot(at.x-p.x,at.y-p.y)>.6);
   if(circle&&!preparing)for(const [cls,site] of actors){
-    const seat=logAt(cls,site,hearth,floor,clear,actors.has('mage'));
+    const seat=logAt(cls,site,hearth,floor,clear,actors.has('mage'),p=>roomAt(cls,p));
     if(seat)logSeats.set(cls,seat);
   }
   const stroll=watchPaths(logSeats.get('archer'),forward,clear,occupied);
