@@ -322,21 +322,9 @@ export async function spotsOf(packet,scene,tables){
   return {spots,cells:seen.size,within:inside.size,met};
 }
 
-// A pine takes its sculpt, height and lean from its neighbours and its slope, so its
-// trunk is told tree by tree, in map metres: [id, low, top, x,y, ...].
+// A pine takes its sculpt, height and lean from its neighbours and its slope: its trunk is
+// found where it stands, by the spots of the map.
 const pine=/^(pine_|naru-pine)/;
-function trunksOf(packet,rows){
-  return rows.filter(row=>pine.test(row.asset)&&row.solid&&row.openArea>.12).flatMap(row=>{
-    const p=packet.placements.find(q=>q.id===row.id),c=Math.cos(p.rotation??0),s=Math.sin(p.rotation??0),cells=row.open.map(([k])=>at(k));
-    // The trunk itself, not a low bough on the far side.
-    const mid=cells.map(a=>cells.filter(b=>Math.hypot(a[0]-b[0],a[1]-b[1])<.3).length),core=cells[mid.indexOf(Math.max(...mid))];
-    const near=cells.filter(a=>Math.hypot(a[0]-core[0],a[1]-core[1])<.42);
-    if(near.length*CELL*CELL<.08)return [];
-    return [[row.id,p.z+LOW,p.z+HIGH,...plain(hullOf(near.flatMap(([x,y])=>[[x-.04,y-.04],[x+.04,y-.04],[x+.04,y+.04],[x-.04,y+.04]])),5)
-      .flatMap(([u,v])=>[p.x+u*c+v*s,p.y+v*c-u*s])].map(n=>typeof n==='number'?+n.toFixed(2):n)];
-  });
-}
-
 async function spotsMode(dir,from='1',to=from){
   const {readFile,mkdir}=await import('node:fs/promises');await mkdir(dir,{recursive:true});
   if(from==='write'){
@@ -349,21 +337,21 @@ async function spotsMode(dir,from='1',to=from){
     await writeFile(new URL('../src/cte/drawn-spots.mjs',import.meta.url),`// Written by tools/drawn-collision.mjs spots. By map, in map metres: what a walker would
 // otherwise stand in, [placement or 0, low, top, x,y, x,y, ...].
 export const drawnSpots={\n${Object.entries(spots).map(([k,v])=>`  ${JSON.stringify(k)}:${JSON.stringify(v)},`).join('\n')}\n};\n`);
-    await write(known.drawnRims,known.drawnSets,known.drawnTrunks,yields);return;
+    await write(known.drawnRims,known.drawnSets,yields);return;
   }
   if(from==='lanes'){
     // The spots stand; only the way through them is sought again.
     for(const stage of to.split(',')){
       const packet=await readPacket(campaign.entry(+stage).packet),{mapId}=packet.campaign.manifest,file=`${dir}/${stage}.json`,row=JSON.parse(await readFile(file,'utf8'));
       const {spatial}=await drawnScene(packet);
-      row.yields=yieldsOf(packet,spatial,{props:known.drawnRims,sets:known.drawnSets,trunks:known.drawnTrunks,spots:{[mapId]:row.spots},yields:{}});
+      row.yields=yieldsOf(packet,spatial,{props:known.drawnRims,sets:known.drawnSets,spots:{[mapId]:row.spots},yields:{}});
       await writeFile(file,JSON.stringify(row));console.log(stage,'lane points',row.yields.length/2);
     }
     return;
   }
   for(let stage=+from;stage<=+to;stage++){
     const packet=await readPacket(campaign.entry(stage).packet),{mapId}=packet.campaign.manifest,scene=await drawnScene(packet),{spatial}=scene;
-    const base={props:known.drawnRims,sets:known.drawnSets,trunks:known.drawnTrunks};
+    const base={props:known.drawnRims,sets:known.drawnSets};
     let yields=yieldsOf(packet,spatial,{...base,spots:{},yields:{}}),spots=[];
     // Walked again behind what the first round opened or shut.
     const first=await spotsOf(packet,scene,{...base,spots:{},yields:{[mapId]:yields}});
@@ -375,15 +363,13 @@ export const drawnSpots={\n${Object.entries(spots).map(([k,v])=>`  ${JSON.string
   }
 }
 
-async function write(props,drawnSets,trunks,yields){
+async function write(props,drawnSets,yields){
   const rows=table=>Object.entries(table).map(([key,value])=>`  ${JSON.stringify(key)}:${JSON.stringify(value)},`).join('\n');
   await writeFile(new URL('../src/cte/drawn-rims.mjs',import.meta.url),`// Written by tools/drawn-collision.mjs. What the sculpts of an asset show at body height
 // beyond its collider: [top, x,y, x,y, ...] in the prop's own metres at scale 1.
 export const drawnRims={\n${rows(props)}\n};
 // Places drawn as one picture, in map metres: [low, top, x,y, ...].
 export const drawnSets={\n${rows(drawnSets)}\n};
-// By map: pines whose trunk stands beside its hull, [id, low, top, x,y, ...] in map metres.
-export const drawnTrunks={\n${rows(trunks)}\n};
 // By map: x,y,x,y of the lanes kept open where the picture alone would close a road or a named place.
 export const drawnYield={\n${rows(yields)}\n};
 `);
@@ -391,21 +377,20 @@ export const drawnYield={\n${rows(yields)}\n};
 
 if(import.meta.url===pathToFileURL(process.argv[1]??'').href){
   if(process.argv[2]==='spots'){await spotsMode(...process.argv.slice(3));process.exit(0);}
-  const [mode='audit',from='1',to=mode==='audit'?from:'40']=process.argv.slice(2),all=[],drawnSets={},trunks={};
+  const [mode='audit',from='1',to=mode==='audit'?from:'40']=process.argv.slice(2),all=[],drawnSets={};
   let met=0;
   for(let stage=+from;stage<=+to;stage++){
     const packet=await readPacket(campaign.entry(stage).packet);
     const scene=await drawnScene(packet),rows=await compareProps(packet,scene,mode==='audit'?{rims:createRims(packet)}:{});
     if(mode==='rims'){
       all.push(...rows.filter(row=>minded(row)&&!pine.test(row.asset)));
-      const list=trunksOf(packet,rows);if(list.length)trunks[packet.campaign.manifest.mapId]=list;
       for(const carrier of Object.keys(sets)){const rims=setRims(packet,scene,carrier);if(rims)drawnSets[carrier]=rims;}
     }
     const open=rows.filter(r=>minded(r)&&r.openArea>.15);met+=open.length;
     console.log(stage,`${rows.length} solid props, ${open.length} walked into`);
     if(mode==='audit'&&from===to)for(const r of open.sort((a,b)=>b.openArea-a.openArea))console.log('  ',r.openArea.toFixed(2),r.asset,r.id,r.collider?'':'no collider');
   }
-  if(mode==='rims')await write(rimsOf(all),drawnSets,trunks,known.drawnYield);
+  if(mode==='rims')await write(rimsOf(all),drawnSets,known.drawnYield);
   console.log('walked into, all told:',met);
   process.exit(0);
 }

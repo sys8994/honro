@@ -1,4 +1,4 @@
-import {drawnRims,drawnSets,drawnTrunks,drawnYield} from './drawn-rims.mjs';
+import {drawnRims,drawnSets,drawnYield} from './drawn-rims.mjs';
 import {drawnSpots} from './drawn-spots.mjs';
 
 // A sculpt may reach past the hull its placement was given: a cart's shafts, an
@@ -29,7 +29,7 @@ export function authoredPoints(row,out=[]){
   return out;
 }
 
-export function createRims(packet,removed=()=>false,{props=drawnRims,sets=drawnSets,trunks=drawnTrunks,spots=drawnSpots,yields=drawnYield}={}){
+export function createRims(packet,removed=()=>false,{props=drawnRims,sets=drawnSets,spots=drawnSpots,yields=drawnYield}={}){
   const cells=new Map(),manifest=packet.campaign?.manifest;
   // Where the chapter itself stands somebody the picture gives way, and so does as
   // much as one body needs where the picture alone would close a road.
@@ -54,7 +54,6 @@ export function createRims(packet,removed=()=>false,{props=drawnRims,sets=drawnS
       }
   }
   const near=ring=>kept.some(([x,y])=>depthIn(x,y,ring)>-RIM_REACH-.1);
-  for(const [id,low,high,...ring] of trunks[manifest?.mapId]??[])add({id,ring,low,high});
   // What is drawn where people walk and no asset's own outline tells of.
   for(const [id,low,high,...ring] of spots[manifest?.mapId]??[])add({id:id||'drawn',ring,low,high});
   for(const p of packet.placements??[]){

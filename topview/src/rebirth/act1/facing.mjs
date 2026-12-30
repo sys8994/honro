@@ -17,9 +17,9 @@ export function createFacing(walls,props,ground,tone=0,floor=()=>null){
       // Each course sits a little behind the one below and breaks its joints.
       const d=-(c+.5)*high*back+.10,slip=(c%2-.5)*.5,k=(n*7+c*5)%kinds.length;
       at.set(x+Math.sin(yaw)*d+Math.cos(yaw)*slip,z+c*high+ground.lift(x,y),y+Math.cos(yaw)*d-Math.sin(yaw)*slip);
-      // Where the bank ends short, the courses above it would hang in the air.
+      // Where the bank ends short, the wall ends too: a course above it would hang in the air.
       const bank=floor(at.x-Math.sin(yaw)*.7,at.z-Math.cos(yaw)*.7);
-      if(bank!==null&&bank<z+c*high-(c?.05:.25))continue;
+      if(bank!==null&&bank<z+c*high-(c?.05:.25))break;
       turn.setFromAxisAngle(up,yaw+((n+c)%2?Math.PI:0));lean.setFromAxisAngle(side,((n+c)%2?1:-1)*Math.atan(back)*.55);
       size.set(length/WIDE,high/COURSE*1.06,1.15);
       const key=k+':'+plot;if(!rows.has(key))rows.set(key,[]);

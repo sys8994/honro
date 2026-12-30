@@ -595,6 +595,20 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     const depth=rims.depth(f,Math.max(r,bodyRadius));
     return depth>EPS&&!(from&&depth<=rims.depth(from,Math.max(r,bodyRadius))+EPS);
   };
+  // Held keys give a direction and no path. Where the next step would enter what
+  // is drawn the body slides along it, or stands. `side`: the way it slid last.
+  // Returns [x, y, side].
+  function steer(f,dx,dy,r=.3,side=0){
+    const long=Math.hypot(dx,dy);
+    if(!f||!rims.count||long<EPS)return [dx,dy,0];
+    const near=rims.depth(f,r),free=(x,y)=>[.04,.1,.22].every(reach=>rims.depth({x:f.x+x/long*reach,y:f.y+y/long*reach,z:f.z},r)<=near+EPS);
+    if(free(dx,dy))return [dx,dy,0];
+    for(let turn=1;turn<=5;turn++)for(const way of side?[side]:[1,-1]){
+      const a=way*turn*.262,c=Math.cos(a),s=Math.sin(a),x=dx*c-dy*s,y=dx*s+dy*c;
+      if(free(x,y))return [x,y,way];
+    }
+    return [0,0,side];
+  }
   // Exact stand results for immutable terrain: keyed by the physical support
   // point and body size, kept for this collision revision. Moving actors are
   // asked every time, and a bridge slab that a legacy save may back out of is
@@ -1071,6 +1085,6 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
   }
   /** The tide has come to another level: every remembered foothold is asked again. */
   function setSea(level){if(level===seaLevel)return false;seaLevel=level;sceneryChanged();return true;}
-  return {sceneryChanged,setSea,get seaLevel(){return seaLevel;},surfaceAt,supportNear:nextSurface,waterDepth,waterDepthLimit:depthLimit,footprint,standIssue,canStand,walk,walkSteps,route,routeSteps,bridgeEntrance,
+  return {sceneryChanged,setSea,get seaLevel(){return seaLevel;},surfaceAt,supportNear:nextSurface,waterDepth,waterDepthLimit:depthLimit,footprint,standIssue,canStand,steer,walk,walkSteps,route,routeSteps,bridgeEntrance,
     volumeSurfaceId:cte.volumeSurfaceId,embedded,playBounds:bounds,terrainBounds,hasExterior,withinPlay,cliffAt:id=>cliffById.get(id)};
 }

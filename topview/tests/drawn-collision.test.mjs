@@ -63,6 +63,30 @@ test('a walker goes round what is drawn past a hull, and may always leave it',()
   assert(RIM_REACH<=.3);
 });
 
+test('held keys are led along what is drawn, never into it nor back and forth',()=>{
+  const {packet,scene}=yard,{movement:m}=scene.spatial,rims=createRims(packet),r=.3;
+  const cart=packet.placements.filter(p=>p.asset==='act3-load-cart').find(p=>rims.near(p.x,p.y+1.6,.9).length||rims.near(p.x+1.6,p.y,.9).length);
+  let slid=0;
+  for(let i=0;i<48;i++){
+    const a=i*Math.PI/24,dx=-Math.cos(a),dy=-Math.sin(a);
+    let p=m.surfaceAt(cart.x-dx*4,cart.y-dy*4),side=0,turned=0;
+    if(!p||rims.depth(p,r))continue;
+    for(let step=0;step<200;step++){
+      const [x,y,way]=m.steer(p,dx,dy,r,side);
+      if(side&&way&&way!==side)turned++;
+      side=way;
+      if(!x&&!y)break;
+      if(Math.abs(x-dx)+Math.abs(y-dy)>.01)slid++;
+      p={...p,x:p.x+x*.04,y:p.y+y*.04};
+      assert(rims.depth(p,r)<1e-3,'into the drawing');
+    }
+    assert(turned<3,'no trembling');
+  }
+  assert(slid>20);
+  const clear={x:cart.x+400,y:cart.y,z:0};
+  assert.deepEqual(m.steer(clear,1,0,r,1),[1,0,0]);
+});
+
 test('the pictures close no road and no named place',async()=>{
   for(const {packet,scene} of [inn,yard])assert.deepEqual(closedWays(packet,scene.spatial).closed.filter(g=>g.grave).map(g=>g.by),[]);
   for(const stage of [9,36]){

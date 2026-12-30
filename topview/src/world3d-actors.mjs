@@ -1,4 +1,5 @@
 import {HIT,leanAt} from './hit-feel.mjs';
+import {layDroppedGear} from './dropped-gear.mjs';
 import {dressCloth,hangCloth,layCloth} from './cloth-fall.mjs';
 import {carryRebirth,closeBowGrip,outlineActor,rebirthCast,rebirthModel,rebirthPeople} from './rebirth/people.mjs';
 import {HumanFace,faceMood,speechOf} from './human-face.mjs';
@@ -761,6 +762,7 @@ class WorldActors extends ActorMotion {
     if(!aim&&!firstPerson)closeBowGrip(entry,bow?bow.rig.hold:1);
     // STANCE-SHOW regrip, last: it updates the matrices it changes.
     if(entry.stanceMotion?.regrip)poseStanceRegrip(entry,entry.stanceMotion);
+    if(layers.ground&&subject.clip==='Death')layDroppedGear(entry.rig,entry.kind,{phase:subject.phase,origin:entry.root.position,support:layers.ground});
     hangCloth(entry,prev?elapsed:undefined);
     this.poseFace(entry,subject,seconds,layers);
     return strike;
@@ -1465,6 +1467,7 @@ class WorldActors extends ActorMotion {
           firstPersonHold(kind,actorGeometry(u,b.honroStage),chargeSkill.id):null;
         if(hold||entry.firstPersonHold||entry.firstPersonLens)layers.firstPerson={hold,holdCharge,angle:charge?.angle,elevation:charge?.elevation,
           portrait:scene.viewport&&scene.viewport.w<scene.viewport.h,step:scene.reducedMotion?.matches?1:Math.min(1,dt/.14)};
+        if(u.dead)layers.ground=(x,y)=>support?.(x,y,entry.root.position.y+1,p=>p.landable&&p.kind!=='water');
         if(supported&&sockets?.staffContacts&&!staffPose)layers.staff={sockets,support};
         else if(archery){
           layers.aim=aim;

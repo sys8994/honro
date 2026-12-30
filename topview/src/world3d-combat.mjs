@@ -1252,8 +1252,15 @@ export function withWorldCombat(Base,C,space,world){
       const current=this.supportUnder(target);
       return current?p.launchSupport.z-current.z:-Infinity;
     }
+    slides=new WeakMap();
     walkVector(u,dx,dy,dt,waypoint,arrive=true,preserveAim=false){
       if(u)dt*=1-Math.max(u.slowed?.factor??0,C.gearFrostSlow(this,u));
+      if(u&&!waypoint&&!u.jumping&&world.movement?.steer){
+        const [x,y,side]=world.movement.steer(this.actorWorld(u),dx,dy,.3,this.slides.get(u));
+        this.slides.set(u,side);
+        if(!x&&!y)return 0;
+        dx=x;dy=y;
+      }
       if(!world.elevated||world.cte||u!==this.active||this.b.side!==0||this.b.phase!=='aim'||
         !C.equipmentActor(u)||!['co_jump','co_soul','so_land'].some(id=>C.equipmentEffect(u,id)))
         return super.walkVector(u,dx,dy,dt,waypoint,arrive,preserveAim);

@@ -54,6 +54,13 @@ test('the bow and the staff leave the hand and come to lie on the ground',async(
     mixer.clipAction(death).play();mixer.setTime(death.duration*phase);
     scene.position.y=deathGroundOffset({partyKind:kind},phase);scene.updateMatrixWorld(true);
     for(const name of ends){const {y}=scene.getObjectByName(name).getWorldPosition(new T.Vector3());assert.ok(y>-.02&&y<.12,`${name} at ${y}`);}
+    // On a slope it follows the ground.
+    const {layDroppedGear}=await import('../src/dropped-gear.mjs'),slope={phase,origin:new T.Vector3(),support:(x,y)=>({z:.2*x-.15*y})};
+    const level=ends.map(name=>scene.getObjectByName(name).getWorldPosition(new T.Vector3()).y);
+    const wood=['Bow','Nock','StaffFoot','StaffFork','StaffGrip'].map(name=>scene.getObjectByName(name)).filter(Boolean),kept=wood.map(n=>[n.position.clone(),n.quaternion.clone()]);
+    layDroppedGear(scene,kind,slope);
+    for(const [i,name] of ends.entries()){const p=scene.getObjectByName(name).getWorldPosition(new T.Vector3());assert.ok(Math.abs(p.y-level[i]-.2*p.x+.15*p.z)<.03,`${name} off the slope`);}
+    for(const [i,n] of wood.entries()){n.position.copy(kept[i][0]);n.quaternion.copy(kept[i][1]);}scene.updateMatrixWorld(true);
     const body=low(heights([...fleshOf(scene)].filter(([name])=>/^(pelvis|spine)/.test(name)).flatMap(([,list])=>list)),.02);
     assert.ok(body<.14,`${kind} hangs in the air: ${body}`);
   }
