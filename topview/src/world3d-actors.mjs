@@ -1,6 +1,7 @@
 import {HIT,leanAt} from './hit-feel.mjs';
 import {layDroppedGear} from './dropped-gear.mjs';
-import {dressCloth,hangCloth,layCloth} from './cloth-fall.mjs';
+import {dressCloth,hangCloth,layCloth,sweepCloth} from './cloth-fall.mjs';
+import {windBend} from './world3d-environment-particles.mjs';
 import {carryRebirth,closeBowGrip,outlineActor,rebirthCast,rebirthModel,rebirthPeople} from './rebirth/people.mjs';
 import {HumanFace,faceMood,speechOf} from './human-face.mjs';
 import {expressionOf,answerTo,gestureFace,fieldMood} from './expressions.mjs';
@@ -789,6 +790,7 @@ class WorldActors extends ActorMotion {
     if(entry.stanceMotion?.regrip)poseStanceRegrip(entry,entry.stanceMotion);
     if(layers.ground&&subject.clip==='Death')layDroppedGear(entry.rig,entry.kind,{phase:subject.phase,origin:entry.root.position,support:layers.ground});
     hangCloth(entry,prev?elapsed:undefined);
+    if(layers.wind!==undefined||entry.draft)sweepCloth(entry,layers.wind,seconds,prev?seconds-prev.sampledAt:Infinity);
     this.poseFace(entry,subject,seconds,layers);
     return strike;
   }
@@ -1016,6 +1018,7 @@ class WorldActors extends ActorMotion {
     dt=shown===undefined?dt:Math.min(dt,shown);
     this.lastDisplay=seconds;
     const fresh=this.battle!==b,reduced=scene.reducedMotion?.matches;
+    const wind=!reduced&&Number.isFinite(b.wind)?THREE.MathUtils.clamp(windBend(b.wind)*(scene.windExposure?.()??1),-1,1):undefined;
     const clock=b.hpxClock?.time??seconds;
     // Dialogue and resting walkers can both let HPX sleep. The display
     // clock still finishes a stop or turn before settling into a seat.
@@ -1448,6 +1451,7 @@ class WorldActors extends ActorMotion {
       let strike;
       if(!reuseIdle&&!frozenDeath){
         const layers={};
+        if(player&&!u.dead&&subject.clip!=='Death')layers.wind=wind;
         // HPX can already have landed while the displayed root is still
         // descending. Acquire support on the same clock as the displayed feet.
         const supported=grounded&&!(subject.soleFit&&renderAt.time<hpx?.land?.at);
