@@ -11,8 +11,9 @@ for(const file of (await readdir(routes)).sort()){
   const id=file.slice(0,-5);
   test(id,async()=>{
     const all=Object.values(JSON.parse(await readFile(new URL(file,routes)))).flat(),site=await place(id);
-    // The first editor's own models have no texture: each needs its new sculpt. The two great trees are grown elsewhere.
-    assert.deepEqual([...new Set(site.packet.placements.filter(p=>p.kind==='doodad'&&!/^(act\d|land|cave|tavern)-|^(dangsan|ginkgo)$/.test(p.asset)&&!sculpted(p.asset)).map(p=>p.asset))],[],id);
+    // The first editor's own models have no texture: each needs its new sculpt. The two great trees are grown elsewhere, and
+    // the lone stalagmite is the cave kit's own.
+    assert.deepEqual([...new Set(site.packet.placements.filter(p=>p.kind==='doodad'&&!/^(act\d|land|cave|tavern)-|^(dangsan|ginkgo|trap-column)$/.test(p.asset)&&!sculpted(p.asset)).map(p=>p.asset))],[],id);
     const spots=Array.from({length:12},(_,i)=>all[Math.floor((i+.5)*all.length/12)]);
     for(const [i,spot] of spots.entries()){
       const a=site.at(spot.slice(0,3)),b=site.at(spots[(i+1)%12].slice(0,3)),label=`${id} ${spot}`;

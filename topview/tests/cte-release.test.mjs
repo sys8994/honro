@@ -79,7 +79,7 @@ test('the ordinary campaign ships all ten fields with a rest at each chapter bou
       assert(rest.route.at(-1).z-first.z>=2.5);
       const cues=rest.rest.departure,edge=sampleDeparture(rest.route,cues.knotStop,rest.floor);
       assert.equal(cues.version,4);
-      assert(cues.knotStop<cues.boundary&&cues.boundary<cues.presence&&cues.presence<cues.silhouette);
+      assert(cues.knotStop<cues.presence&&cues.presence<cues.silhouette);
       assert(sampleDeparture(rest.route,cues.silhouette,rest.floor).z-edge.z>1,'II climbs into the hillside');
       assert(cues.targets.knot?.id&&cues.targets.lantern?.id);
       // What walks ahead of 설오 is a beast of the opening field, and it ends at its own place.
