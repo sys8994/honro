@@ -102,3 +102,11 @@ test('a log is not stepped over when it is too high or when the ground is gone b
   assert.equal(step(.6,0),null);
   assert.equal(step(.2,-2),null);
 });
+
+test('after stopping exactly at the low stone deck rim the motor can start again',()=>{
+  w.put(64.99528185063,39.91297490843,12.501);
+  walk(0,0,15);
+  const start={...w.pos()};
+  walk(-1,-.36,20);
+  assert.ok(u.hpx.ground&&w.pos().x<64&&w.pos().z>12.5,JSON.stringify([start,w.pos()]));
+});

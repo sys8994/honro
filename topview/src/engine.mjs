@@ -310,6 +310,9 @@ export function spatialEngine(C,space,projection,world) {
     // Chapter 1: while nothing on the mountain is roused, walking costs no
     // turns. Reaching a waiting event closes the turn, so its answer (an
     // ambush, a line) arrives at the same boundary as in a fight.
+    noncombatWalk(){return !!this.flow||super.noncombatWalk();}
+    canAct(){return this.flow?!this.active?.dead:super.canAct();}
+    canSelect(id){return !this.flow&&super.canSelect(id);}
     exploring(){
       const b=this.b,u=this.active;
       return b.honroStage===1&&!!b.tvCteCampaign&&b.side===0&&b.phase==='aim'&&!!u&&!u.dead&&!u.retreat&&!u.search&&!(u.bound>0)&&
@@ -325,7 +328,7 @@ export function spatialEngine(C,space,projection,world) {
     }
     walk(u,d,dt){const v=u.tvEnemyBearing||{x:d,y:0};return this.walkVector(u,v.x,v.y,dt)>0;}
     jump(u=this.active){return !!u&&this.canAct()&&!this.noncombatWalk()&&this.worldBodies?.jump(u)===true;}
-    canAim(){return this.canAct()&&!this.active?.retreat&&!this.active?.search;}
+    canAim(){return !this.flow&&this.canAct()&&!this.active?.retreat&&!this.active?.search;}
     jumpCost(u){return this.worldBodies?.jumpCost(u)??super.jumpCost(u);}
     travelToward(u,to,dt){
       const a=this.walkOrigin(u);let path=u.tvPath;
@@ -444,6 +447,7 @@ export function spatialEngine(C,space,projection,world) {
       if(this.usesHybridAim)app.scene?.syncAim3dTurn?.();
     }
     tick(dt=this.simulationStep??C.STEP){
+      if(this.flow)return this.flow.step(dt);
       if(legacyMovement)for(const unit of this.b.units)migrateMovementBudget(unit);
       this.aiClock=(this.aiClock??0)+dt;
       const product=globalThis.HonroTopview,app=globalThis.HonroApp;
