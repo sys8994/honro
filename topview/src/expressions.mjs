@@ -5,20 +5,20 @@
 // search (for a way out), fixed (does not let go): see gaze.mjs
 export const expressions={
   calm:{corner:.14,lid:.05,browOut:.05},
-  warm:{corner:.72,cheek:.55,lower:.42,stretch:.45,browOut:.14,browIn:.12},
-  laugh:{corner:.9,cheek:1,lower:.8,open:.42,stretch:.8,wide:.4,browOut:.3,browIn:.2,lid:.22},
+  warm:{corner:.72,cheek:.55,lower:.42,stretch:.45,browOut:.14,browIn:.30},
+  laugh:{corner:.9,cheek:1,lower:.8,open:.42,stretch:.8,wide:.4,browOut:.3,browIn:.38,lid:.22},
   wry:{corner:[.15,.85],cheek:[.1,.5],lower:[.15,.45],browOut:[0,.35],lid:.10},
   focus:{browIn:-.45,knit:.62,lid:.16,lower:.42,press:.35,corner:-.06,fixed:.9},
   strain:{browIn:-.75,knit:1,browOut:.1,lid:.26,lower:.85,cheek:.5,stretch:.7,corner:-.35,press:.75,fixed:.8},
-  shout:{browIn:-.8,knit:.9,browOut:.3,lid:-.30,lower:.3,open:.80,stretch:.35,sneer:.7,cheek:.35,fixed:.9},
+  shout:{browIn:-.8,knit:.9,browOut:.3,lid:-.16,lower:.3,open:.80,stretch:.35,sneer:.7,cheek:.35,fixed:.9},
   pain:{browIn:.35,browOut:-.25,knit:1,lid:.62,lower:.95,cheek:.85,open:.26,stretch:.8,wide:.5,corner:-.45,sneer:.4},
   worry:{browIn:.85,browOut:-.15,knit:.55,lid:-.08,corner:-.32,press:.15,search:.2,down:.15},
   sad:{browIn:.95,browOut:-.45,knit:.35,lid:.26,corner:-.62,down:.55},
   grief:{browIn:1.1,browOut:-.5,knit:.85,lid:.50,lower:.65,corner:-1,press:.45,cheek:.25,down:.7,fixed:.2},
   anger:{browIn:-1,browOut:.35,knit:1,lid:-.10,lower:.6,corner:-.45,press:.6,sneer:.55,fixed:.85},
   resolve:{browIn:-.35,browOut:.10,knit:.42,lid:.02,lower:.25,corner:-.04,press:.42,fixed:.5},
-  fear:{browIn:1,browOut:.45,knit:.6,lid:-.75,open:.20,stretch:.55,corner:-.35,search:1},
-  surprise:{browIn:1,browOut:1,lid:-.8,open:.30,round:.35,fixed:.8},
+  fear:{browIn:1,browOut:.45,knit:.6,lid:-.38,open:.20,stretch:.55,corner:-.35,search:1},
+  surprise:{browIn:1,browOut:1,lid:-.44,open:.30,round:.35,fixed:.8},
   tired:{browIn:.35,browOut:-.35,lid:.34,corner:-.24,down:.30},
   sleep:{lid:1,browOut:-.1,corner:.02,open:.04},
   alert:{browIn:.10,browOut:.35,knit:.25,lid:-.28,press:.12,fixed:.35,search:.3},
@@ -30,11 +30,13 @@ export const expressions={
 
 // How far each of them lets a feeling show, and what the face returns to. No
 // face at rest is even: each has a brow that rides higher, a mouth that leans.
+// gain: a heavy brow or a moustache swallows small movements, so those faces
+// move further to say the same thing.
 const natures={
   seolo:{rest:{browIn:[.70,.54],browOut:[.04,-.22],corner:[.08,.22],lid:[-.18,-.11]},show:.95},
-  hwigyeom:{rest:{browIn:[.28,.50],browOut:[-.22,.22],corner:[.06,.26],lid:[.09,-.03]},show:.9},
+  hwigyeom:{rest:{browIn:[.98,1.18],browOut:[-.02,.34],corner:[.42,.60],lid:[-.02,-.10],knit:-.55},show:1,gain:{browIn:1.45,browOut:1.35,corner:2.1}},
   sodan:{rest:{browIn:[.02,.10],browOut:[.18,-.02],corner:[.10,.20]},show:1.05},
-  damheo:{rest:{browIn:[.18,.02],browOut:[.16,-.12],lid:[.04,.15],corner:[.17,.0]},show:.9},
+  damheo:{rest:{browIn:[.18,.02],browOut:[.16,-.12],lid:[.04,.15],corner:[.40,.24]},show:1,gain:{browIn:1.4,browOut:1.4,corner:2.2}},
   mourner:{rest:{browIn:.7,corner:-.4},show:.8},possessed:{rest:{lid:-.25,browIn:-.2},show:1},
 };
 export const natureOf=(kind,rest)=>natures[kind]??{rest:rest??{},show:1};

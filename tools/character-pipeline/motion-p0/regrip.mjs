@@ -113,11 +113,14 @@ export function staffReference(rig,clips){
         at.y+=Math.max(0,.012-tip.y);
       }
       if(death){
-        // Lose the staff on the fall; its lower end touches down first.
-        rot.slerp(Q().setFromAxisAngle(V(1,0,0),Math.PI/2),smooth(t,0,.65));
-        at.lerp(V(.42,.045,.14),smooth(t,0,.65));
-        const tip=rig.getObjectByName('StaffFoot').position.clone().applyQuaternion(rot);
-        at.y=Math.max(at.y,.014-tip.y);
+        // The hand opens and the staff he leaned on topples about its foot,
+        // out to his left and ahead, clear of the way he falls.
+        const over=Math.min(1,Math.max(0,(t-.05)/.5)),away=V(.62,0,.78);
+        rot.copy(Q().setFromAxisAngle(V(away.z,0,-away.x),over*over*Math.PI/2)).multiply(stands);
+        at.copy(footing.StaffFoot.at).sub(footing.StaffFoot.local.clone().applyQuaternion(rot));
+        const held=1-smooth(t,.05,.2);
+        arm.end.lerp(V(-.020,.127,-.095).applyQuaternion(rot).add(at),held);
+        arm.endRot.slerp(rot.clone().multiply(grasp),held);
       }else{
         const offset=V(-.020-.024*down,.127-.32*down,-.095);
         arm.end.copy(offset.applyQuaternion(rot).add(at));
@@ -195,7 +198,7 @@ const ease=THREE.MathUtils.smoothstep;
 export function carriesBow(name,t){
   if(carriedClips.test(name))return 1;
   if(name==='Recover')return ease(t,.2,.85);
-  if(name==='Death')return 1-ease(t,.05,.35);
+  if(name==='Death')return 1-ease(t,.35,.6);
   return 0;
 }
 export function bowReference(rig,clips){

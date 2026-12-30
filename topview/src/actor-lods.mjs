@@ -44,7 +44,10 @@ export const coarsest=(metresPerPixel,now=0)=>{
 
 /** One picker per figure: its parts change together. `root` stands at the feet. */
 export class FigureTiers{
-  constructor(root){this.root=root;this.tier=0;}
+  // The body and the shadow it lies in are the same surface, or a bent knee of
+  // one stands out of the other and blots it black. So a change of tier waits
+  // for the next time the shadow is drawn (`unshaded`: colour passes since).
+  constructor(root){this.root=root;this.tier=this.next=0;this.unshaded=0;}
   colour(renderer,camera){
     const lens=camera.projectionMatrix.elements,height=renderer.getRenderTarget()?.height??renderer.domElement.height;
     let pixel=2/(lens[5]*height);
@@ -54,19 +57,20 @@ export class FigureTiers{
       const reach=Math.hypot(e[12]-c[12],e[13]+.9*k-c[13],e[14]-c[14])-1.05*k;
       pixel*=Math.max(.05,reach);
     }
-    return this.tier=coarsest(pixel/this.root.scale.y,this.tier);
+    this.next=coarsest(pixel/this.root.scale.y,this.tier);
+    if(++this.unshaded>240)this.tier=this.next;
+    return this.tier;
   }
-  // A shadow is no finer than the texel of its map.
-  shade(renderer,camera){
-    const lens=camera.projectionMatrix.elements;
-    if(lens[11]===-1)return Math.max(1,this.tier);
-    return coarsest(4/(lens[0]*(renderer.getRenderTarget()?.width??1024)));
+  shade(camera){
+    // Fires see the body as it is lit; the sun's map settles what it is.
+    if(camera.projectionMatrix.elements[11]===-1)return Math.max(1,this.tier);
+    this.unshaded=0;return this.tier=this.next;
   }
   dress(part){
     if(!part.geometry.userData.tiers)return;
     const show=(geometry,tier)=>{const {tiers}=geometry.userData;if(tiers)geometry.setDrawRange(...tiers[tier]);};
     part.onBeforeRender=(renderer,scene,camera,geometry)=>show(geometry,this.colour(renderer,camera));
-    part.onBeforeShadow=(renderer,object,camera,light,geometry)=>show(geometry,this.shade(renderer,light));
+    part.onBeforeShadow=(renderer,object,camera,light,geometry)=>show(geometry,this.shade(light));
     part.onAfterRender=(renderer,scene,camera,geometry)=>show(geometry,0);
     part.onAfterShadow=(renderer,object,camera,light,geometry)=>show(geometry,0);
   }

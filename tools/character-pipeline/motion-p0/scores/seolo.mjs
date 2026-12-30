@@ -17,7 +17,7 @@ export const bowHand=(from,to)=>from===undefined?[[0,{...side,w:1}],[1,{...side,
   from<to?[[0,{...side,w:0}],[from,{...side,w:0}],[to,{...side,w:1}],[1,{...side,w:1}]]:
     [[0,{...side,w:1}],[to,{...side,w:1}],[from,{...side,w:0}],[1,{...side,w:0}]];
 export default {
-  Death:{arms:{l:bowHand(.35,.05)}},
+  Death:{arms:{l:bowHand(.42,.2)}},
   Draw:{arms:{l:bowHand(.45,.02),r:[[0,{elbow:drawn,bend:0}],[.45,{bend:0}],[.72,{bend:.62}],[1,{bend:1}]]}},
   Hold:{arms:{r:[[0,{elbow:drawn}],[1,{elbow:drawn}]]}},
   // Loosed, the hand slides back along the shaft to the neck behind the

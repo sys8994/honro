@@ -62,7 +62,8 @@ function fitSupport(kind,rig,clip){
   // Lift only those negative samples, keeping the authored contact keys.
   const pose=poser(rig,clip),root=rig.getObjectByName('Root'),meshes=[];
   const actor={partyKind:kind},v=new THREE.Vector3();
-  rig.traverse(node=>{if(node.isMesh)meshes.push(node);});
+  // What he drops comes to rest by itself (dropBow).
+  rig.traverse(node=>{if(node.isMesh&&!(death&&/^Seolo(Bow|Arrow)/.test(node.name)))meshes.push(node);});
   const staff=death&&kind==='damheo'&&rig.getObjectByName('Held');
   // He falls on his body. A coat's hem hangs below the folded legs, and
   // resting the fall on it carried him a hand's breadth over the ground.
@@ -105,6 +106,62 @@ function fitSupport(kind,rig,clip){
   setTrack(clip,'Root','position',times,values);
 }
 
+// The bow leaves the opening hand and falls flat on the ground beside him,
+// on the spot nearest to where he let go that he does not come down on.
+function dropBow(rig,clip){
+  const V=THREE.Vector3,Q=THREE.Quaternion,bow=rig.getObjectByName('Bow'),nock=rig.getObjectByName('Nock'),open=.30,down=.58;
+  const actor={partyKind:'seolo'},gear=/bow|arrow|quiver/i,body=[],wood=[],v=new V();
+  rig.traverse(n=>{if(n.isMesh)(/SeoloBow$/.test(n.name)||n.parent?.name==='SeoloBow'?wood:gear.test(n.name)?[]:body).push(n);});
+  if(!wood.length)throw Error('No bow in Seolo rig');
+  const count=Math.ceil(clip.duration*60),pose=poser(rig,clip);
+  pose.at(open*clip.duration);rig.updateMatrixWorld(true);
+  const from=bow.getWorldPosition(new V()),held=bow.getWorldQuaternion(new Q()),slack=bow.worldToLocal(nock.getWorldPosition(new V())),grip=held.clone().invert();
+  const shape=wood.flatMap(mesh=>Array.from({length:mesh.geometry.attributes.position.count},(_,i)=>mesh.getVertexPosition(i,new V()).applyMatrix4(mesh.matrixWorld).sub(from).applyQuaternion(grip)));
+  // Flat: the plane of the limbs lies on the ground.
+  const normal=new V(1,0,0).applyQuaternion(held),flat=new Q().setFromUnitVectors(normal,new V(0,Math.sign(normal.y)||1,0)).multiply(held);
+  const bodies=[];
+  for(let k=6;k<=12;k++){
+    const phase=k/12,floor=-deathGroundOffset(actor,phase),near=[];
+    pose.at(phase*clip.duration);rig.updateMatrixWorld(true);
+    for(const mesh of body)for(let i=0;i<mesh.geometry.attributes.position.count;i+=3){mesh.getVertexPosition(i,v).applyMatrix4(mesh.matrixWorld);if(v.y<floor+.16)near.push(v.x,v.z);}
+    bodies.push(near);
+  }
+  let best=null;
+  const spots=shape.filter((_,i)=>i%Math.ceil(shape.length/40)===0);
+  for(let yaw=-60;yaw<=60;yaw+=30){
+    const q=new Q().setFromAxisAngle(new V(0,1,0),yaw*Math.PI/180).multiply(flat),rows=spots.map(p=>p.clone().applyQuaternion(q));
+    for(let x=0;x<=.6;x+=.1)for(let z=-.4;z<=.4;z+=.1){
+      let gap=1;
+      for(const near of bodies)for(const row of rows)for(let i=0;i<near.length;i+=2)gap=Math.min(gap,Math.hypot(near[i]-row.x-from.x-x,near[i+1]-row.z-from.z-z));
+      const cost=Math.max(0,.06-gap)*20+Math.hypot(x,z)+Math.abs(yaw)/200;
+      if(!best||cost<best.cost)best={cost,q,x,z,gap};
+    }
+  }
+  const lies=-Math.min(...shape.map(p=>p.clone().applyQuaternion(best.q).y)),smooth=THREE.MathUtils.smoothstep;
+  const times=[],at=[],turn=[],string=[];
+  for(let k=0;k<=count;k++){
+    const phase=k/count,time=phase*clip.duration,fall=Math.min(1,Math.max(0,(phase-open)/(down-open)));
+    pose.at(time);rig.updateMatrixWorld(true);
+    const p=bow.getWorldPosition(new V()),q=bow.getWorldQuaternion(new Q());let s=nock.getWorldPosition(new V());
+    if(phase>open){
+      const floor=lies-deathGroundOffset(actor,phase);
+      p.set(from.x+best.x*fall,THREE.MathUtils.lerp(from.y,floor,fall*fall),from.z+best.z*fall);
+      q.copy(held).slerp(best.q,smooth(fall,0,.95));s=slack.clone().applyQuaternion(q).add(p);
+    }
+    times.push(time);at.push(...bow.parent.worldToLocal(p.clone()).toArray());
+    turn.push(...bow.parent.getWorldQuaternion(new Q()).invert().multiply(q).toArray());
+    // The string hangs from the bow, whichever of the two is the other's parent.
+    string.push({s,p,q});
+  }
+  pose.done();
+  setTrack(clip,'Bow','position',times,at);setTrack(clip,'Bow','quaternion',times,turn);
+  const again=poser(rig,clip),local=[];
+  for(const [k,row] of string.entries()){again.at(times[k]);rig.updateMatrixWorld(true);local.push(...nock.parent.worldToLocal(row.s).toArray());}
+  again.done();setTrack(clip,'Nock','position',times,local);
+}
+
 export function support(kind,model){
   for(const clip of model.animations)fitSupport(kind,model.scene,clip);
+  const death=model.animations.find(clip=>clip.name==='Death');
+  if(kind==='seolo'&&death)dropBow(model.scene,death);
 }

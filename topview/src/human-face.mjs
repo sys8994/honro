@@ -115,7 +115,7 @@ export class HumanFace{
       const own=nature.rest[k]??0;
       let v=((typeof own==='number'?own:own[side])+(this.lean[k]?.[side]??0))*(1-.5*Math.min(1,told))+ease*at('calm');
       if(!still&&!mood.shut)v+=ease*.42*at(this.thought);
-      for(const [name,weight] of mix)v+=Math.max(0,weight)*share*nature.show*at(name);
+      for(const [name,weight] of mix)v+=Math.max(0,weight)*share*nature.show*(nature.gain?.[k]??1)*at(name);
       goal[k][side]=v;
     }
     // Held faces are never held quite still.

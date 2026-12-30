@@ -15,7 +15,9 @@ const smooth=THREE.MathUtils.smoothstep;
 const down=new THREE.Vector3(0,-1,0);
 
 // Pieces hung from the hips that reach below the knee: coats, not trousers.
-function hangingPieces(geometry,share){
+const rootsOf=new WeakMap();
+function pieceOf(geometry){
+  if(rootsOf.has(geometry))return rootsOf.get(geometry);
   const {position}=geometry.attributes,index=geometry.index,count=position.count,parent=new Uint32Array(count).map((_,i)=>i);
   const find=i=>{while(parent[i]!==i)i=parent[i]=parent[parent[i]];return i;};
   const at=new Map();
@@ -26,9 +28,18 @@ function hangingPieces(geometry,share){
   for(let i=0;i<index.count;i+=3){
     const a=find(index.getX(i));parent[find(index.getX(i+1))]=a;parent[find(index.getX(i+2))]=a;
   }
-  const pieces=new Map();
+  for(let i=0;i<count;i++)parent[i]=find(i);
+  rootsOf.set(geometry,parent);return parent;
+}
+function sheetsOf(geometry){
+  const sheets=new Map();
+  for(const [i,root] of pieceOf(geometry).entries())(sheets.get(root)??sheets.set(root,[]).get(root)).push(i);
+  return [...sheets.values()];
+}
+function hangingPieces(geometry,share){
+  const {count}=geometry.attributes.position,parent=pieceOf(geometry),pieces=new Map();
   for(let i=0;i<count;i++){
-    const root=find(i),piece=pieces.get(root)??pieces.set(root,{beyond:0,shin:0,hips:0,all:0,rows:[]}).get(root),row=share(i);
+    const root=parent[i],piece=pieces.get(root)??pieces.set(root,{beyond:0,shin:0,hips:0,all:0,rows:[]}).get(root),row=share(i);
     piece.all++;piece.shin+=row.shin;piece.hips+=row.hips;if(row.beyond)piece.beyond++;
     if(row.thigh+row.shin>0)piece.rows.push(i);
   }
@@ -126,6 +137,56 @@ function place(part,i,point){
   position.setXYZ(i,local.x,local.y,local.z);position.needsUpdate=true;
 }
 
+// A skirt of several sheets whose sheets were weighted each on its own: with a
+// leg stretched out behind, the lining came through the panel over it. Cloth
+// that lies together takes one share of the bones, whichever sheet it is.
+export function layCloth(scene,near=.09,inset=.012){
+  if(scene.userData.clothLaid||!scene.getObjectByName('SkirtLeft'))return;
+  scene.userData.clothLaid=true;scene.updateMatrixWorld(true);
+  scene.traverse(part=>{
+    if(!part.isSkinnedMesh||!part.geometry.index)return;
+    const {geometry,skeleton:{bones}}=part,{skinIndex,skinWeight}=geometry.attributes,skirts=new Set(['SkirtLeft','SkirtRight'].map(name=>bones.findIndex(b=>b.name===name)));
+    const sheets=sheetsOf(geometry).filter(rows=>rows.length>24&&rows.some(i=>[0,1,2,3].some(j=>skinWeight.getComponent(i,j)>.1&&skirts.has(skinIndex.getComponent(i,j)))));
+    if(!sheets.length)return;
+    const rows=sheets.flat();
+    const at=rows.map(i=>part.getVertexPosition(i,V()).applyMatrix4(part.matrixWorld)),held=rows.map(i=>[0,1,2,3].map(j=>[skinIndex.getComponent(i,j),skinWeight.getComponent(i,j)]));
+    for(const [n,i] of rows.entries()){
+      const mean=new Map();
+      for(const [k,other] of at.entries()){
+        const d=at[n].distanceToSquared(other);
+        if(d>near*near*6)continue;
+        const share=Math.exp(-d/(near*near));
+        for(const [bone,w] of held[k])if(w>0)mean.set(bone,(mean.get(bone)??0)+w*share);
+      }
+      const kept=[...mean].sort((a,b)=>b[1]-a[1]).slice(0,4),sum=kept.reduce((n,[,w])=>n+w,0);
+      for(let j=0;j<4;j++){skinIndex.setComponent(i,j,kept[j]?.[0]??0);skinWeight.setComponent(i,j,(kept[j]?.[1]??0)/sum);}
+    }
+    // Sheets that lap lie a hair apart as they were made, and cross as soon as
+    // they swing. Each one that goes under another moves a finger further in.
+    part.skeleton.update();
+    const spots=new Map(rows.map((i,n)=>[i,at[n]])),own=new Map(sheets.flatMap((rows,s)=>rows.map(i=>[i,s]))),faces=sheets.map(()=>[]),index=geometry.index;
+    for(let k=0;k<index.count;k+=3){const s=own.get(index.getX(k));if(s!==undefined)faces[s].push([0,1,2].map(j=>spots.get(index.getX(k+j))));}
+    const ray=new THREE.Ray(),hit=V(),over=sheets.map(()=>[]);
+    for(let a=0;a<sheets.length;a++)for(let b=0;b<sheets.length;b++)if(a!==b){
+      let above=0;
+      for(const i of sheets[a]){
+        const point=spots.get(i);ray.direction.set(point.x,0,point.z).normalize();ray.origin.copy(point).addScaledVector(ray.direction,-.08);
+        for(const face of faces[b])if(ray.intersectTriangle(...face,false,hit)){const gap=ray.origin.distanceTo(hit)-.08;if(gap<.08)above-=Math.sign(gap);break;}
+      }
+      if(above>6)over[b].push(a);else if(above<-6)over[a].push(b);
+    }
+    const depth=(s,seen=[])=>seen.includes(s)?0:Math.max(0,...over[s].map(t=>1+depth(t,[...seen,s]))),top=Math.max(...at.map(p=>p.y));
+    for(const [s,rows] of sheets.entries()){
+      const inward=inset*depth(s);
+      if(inward)for(const i of rows){
+        const point=spots.get(i),out=Math.hypot(point.x,point.z),k=1-inward*smooth(top-point.y,.03,.2)/Math.max(.05,out);
+        place(part,i,V().set(point.x*k,point.y,point.z*k));
+      }
+    }
+    skinIndex.needsUpdate=skinWeight.needsUpdate=true;
+  });
+}
+
 export function dressCloth(scene){
   if(scene.userData.clothFall)return;
   const node=name=>scene.getObjectByName(name);
@@ -208,9 +269,30 @@ export function dressCloth(scene){
   scene.userData.clothFall=hung;
 }
 
+// A skirt rides on the thigh: it may lag so far behind and no further, or the
+// knee comes through. A pose that already keeps it there is left as it is.
+const lag=24*Math.PI/180,frame=Q(),turned=Q(),facing=Q(),drop=V(),across=V();
+function rideSkirts(entry){
+  const pairs=entry.skirts??=[['SkirtLeft','thigh_l'],['SkirtRight','thigh_r']].map(names=>names.map(name=>{
+    const bone=entry.rig.getObjectByName(name);let rest=null;
+    if(bone)entry.rig.traverse(o=>{const i=o.isSkinnedMesh&&!rest?o.skeleton.bones.indexOf(bone):-1;if(i>=0)rest=Q().setFromRotationMatrix(o.skeleton.boneInverses[i]);});
+    return rest&&{bone,rest};
+  })).filter(pair=>pair.every(Boolean));
+  if(!pairs.length)return;
+  entry.root.getWorldQuaternion(facing);frame.copy(facing).invert();across.set(-1,0,0).applyQuaternion(facing);
+  const pitch=({bone,rest})=>{bone.updateWorldMatrix(true,false);drop.copy(down).applyQuaternion(bone.getWorldQuaternion(turned).multiply(rest)).applyQuaternion(frame);return Math.atan2(drop.z,-drop.y);};
+  for(const [skirt,thigh] of pairs){
+    const leg=pitch(thigh),behind=leg-lag-pitch(skirt);
+    if(behind<=0||behind>1.2||Math.abs(leg)>1.9)continue;
+    skirt.bone.parent.getWorldQuaternion(held).invert();
+    skirt.bone.quaternion.premultiply(turn.setFromAxisAngle(drop.copy(across).applyQuaternion(held),behind));
+    skirt.bone.updateMatrixWorld(true);
+  }
+}
 const hip=V(),knee=V(),ankle=V(),thighLine=V(),shinLine=V(),front=V(),fall=V(),ahead=V(),turn=Q(),held=Q(),still=Q();
 // After every other layer of a pose. `dt` absent or long: hung at once.
 export function hangCloth(entry,dt=Infinity){
+  rideSkirts(entry);
   const legs=entry.hems??=sides.map(s=>({hem:entry.rig.getObjectByName('hem_'+s),thigh:entry.rig.getObjectByName('thigh_'+s),
     calf:entry.rig.getObjectByName('calf_'+s),foot:entry.rig.getObjectByName('foot_'+s),turn:Q()})).filter(leg=>leg.hem);
   if(!legs.length)return;

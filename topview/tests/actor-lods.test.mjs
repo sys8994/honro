@@ -70,9 +70,19 @@ test('a drawn part goes back to its sculpt after every pass',()=>{
   camera.position.set(0,1,2);camera.updateMatrixWorld();
   part.onBeforeRender(renderer,null,camera,geometry);assert.equal(geometry.drawRange.count,30);part.onAfterRender(renderer,null,camera,geometry);
   camera.position.set(0,30,40);camera.updateMatrixWorld();
+  const sun=new THREE.OrthographicCamera(-27,27,27,-27,1,200);
+  // The sun's map settles the tier, and the body is drawn in the one its shadow has.
+  part.onBeforeRender(renderer,null,camera,geometry);assert.equal(geometry.drawRange.start,0);part.onAfterRender(renderer,null,camera,geometry);
+  part.onBeforeShadow(renderer,part,camera,sun,geometry);assert.equal(geometry.drawRange.start,48);part.onAfterShadow(renderer,part,camera,sun,geometry);
   part.onBeforeRender(renderer,null,camera,geometry);assert.equal(geometry.drawRange.start,48);part.onAfterRender(renderer,null,camera,geometry);
   assert.deepEqual({...geometry.drawRange},{start:0,count:30});
-  const sun=new THREE.OrthographicCamera(-27,27,27,-27,1,200);
-  part.onBeforeShadow(renderer,part,camera,sun,geometry);assert.equal(geometry.drawRange.start,48);part.onAfterShadow(renderer,part,camera,sun,geometry);
-  assert.equal(geometry.drawRange.count,30);
+});
+
+test('without a shadow to wait for, the tier still follows the lens',()=>{
+  const root=new THREE.Group(),geometry=new THREE.BufferGeometry(),part=new THREE.Mesh(geometry),figure=new FigureTiers(root);
+  geometry.userData.tiers=[[0,30],[30,12],[42,6],[48,3]];figure.dress(part);
+  const camera=new THREE.PerspectiveCamera(46,1,.1,500),renderer={getRenderTarget:()=>({width:2048,height:1080})};
+  camera.position.set(0,30,40);camera.updateMatrixWorld();
+  for(let i=0;i<300;i++)part.onBeforeRender(renderer,null,camera,geometry);
+  assert.equal(geometry.drawRange.start,48);
 });

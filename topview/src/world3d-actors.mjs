@@ -1,5 +1,5 @@
 import {HIT,leanAt} from './hit-feel.mjs';
-import {dressCloth,hangCloth} from './cloth-fall.mjs';
+import {dressCloth,hangCloth,layCloth} from './cloth-fall.mjs';
 import {carryRebirth,closeBowGrip,outlineActor,rebirthCast,rebirthModel,rebirthPeople} from './rebirth/people.mjs';
 import {HumanFace,faceMood,speechOf} from './human-face.mjs';
 import {expressionOf,answerTo,gestureFace,fieldMood} from './expressions.mjs';
@@ -248,7 +248,7 @@ async function readLibrary(base,art,cast){
       if(cast)outlineActor(model.scene);
       if(manifest[kind]?.sword)shapeHwigyeomBlade(model.scene);
       if(kind==='damheo')dressDamheoStaff(model.scene);
-      dressCloth(model.scene);
+      layCloth(model.scene);dressCloth(model.scene);
       dressSignatureArms(model.scene,kind);
       if(staticModels.has(kind)){
         model.animations=[new THREE.AnimationClip('Idle',1,[])];
