@@ -107,6 +107,19 @@ export class WorldInk{
     }
   }
 
+  bead(x,y,z,age,fade,r){
+    const dx=y-this.eye.y,dy=this.eye.x-x,k=r/(Math.hypot(dx,dy)||1);
+    const left={x:x-dx*k,y:y-dy*k,z},right={x:x+dx*k,y:y+dy*k,z};
+    const tip={x,y,z:z+r*(1.3+Math.max(0,age-.18)*6)};
+    const low={x:x-dx*k*.6,y:y-dy*k*.6,z:z-r*.84},edge={x:x+dx*k*.6,y:y+dy*k*.6,z:low.z};
+    const glint={x:x-dx*k*.26,y:y-dy*k*.26,z:z+r*.29};
+    this.tri(left,tip,glint,questPale,ink,white,.69*fade,.12*fade,fade);
+    this.tri(tip,right,glint,ink,questBlue,white,.12*fade,.46*fade,fade);
+    this.tri(right,edge,glint,questBlue,questPale,white,.46*fade,.74*fade,fade);
+    this.tri(edge,low,glint,questPale,questBlue,white,.74*fade,.61*fade,fade);
+    this.tri(low,left,glint,questBlue,questPale,white,.61*fade,.69*fade,fade);
+  }
+
   // Tapered spirit folds in the same depth-tested brush batch as combat.
   // The fragments lift close to the actor; their centres never reach the goal.
   questWisps({direction:{from,angle},age}){

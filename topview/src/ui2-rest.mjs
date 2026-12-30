@@ -225,6 +225,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const active=new Map();
   const idleScene=restIdle(undefined,stage,preparing),sitting=restSeats(idleScene,layout.logSeats);
+  idleScene.layout=layout;
   const people=new Map(),heads=new Map(),speakerRoots=new Map();
   let watchPath,targetsDirty=true,dialogueLines,participants=[];
   const objectSizes=new WeakMap();

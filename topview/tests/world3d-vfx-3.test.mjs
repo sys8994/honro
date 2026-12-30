@@ -93,6 +93,35 @@ test('rich thunder retains its two exact endpoints and staggers just visibility'
   }finally{delete globalThis.HONRO_CORE;}
 });
 
+test('a lodged shaft settles around a fixed tip and only the live wet receipt can shed water',()=>{
+  const arrow={id:1,owner:'hero',round:1,model:'precision',velocity:{x:22,y:0,z:-9}};
+  const xyz={x:3,y:4,z:0},e={b:{round:1,units:[]},unit:()=>true};
+  function frames(wet,reduced=false){
+    const lodged=new LodgedProjectiles(),rows=[],drops=[];
+    const ev={arrow,xyz,shaftSurface:{normal:{x:0,y:0,z:1},material:'path',wet}};
+    lodged.add(ev);
+    const models={precision:{add:m=>rows.push(m.clone())}};
+    for(let i=0;i<14;i++){
+      if(i===6)lodged.add(ev);
+      const beads=[];
+      lodged.update(e,new Map(),models,{bead:(...args)=>beads.push(args)},true,null,.05,reduced);
+      drops.push(beads);
+    }
+    for(const m of rows)assert.deepEqual(m.elements.slice(12),rows[0].elements.slice(12));
+    assert.deepEqual(rows.at(-1),rows[0]);
+    return {rows,drops};
+  }
+  const wet=frames(true),dry=frames(false),quiet=frames(true,true);
+  assert.deepEqual(wet.rows,dry.rows);
+  assert.notDeepEqual(dry.rows[1],dry.rows[0]);
+  assert.ok(quiet.rows.every(m=>m.equals(quiet.rows[0])));
+  assert.ok(!dry.drops.flat().length&&!quiet.drops.flat().length);
+  assert.ok(wet.drops[4][0][0]>xyz.x&&wet.drops[4][2][0]<xyz.x);
+  assert.ok(wet.drops[4][2][2]>wet.drops[7][2][2]);
+  assert.equal(wet.drops.at(-1).length,0);
+  assert.ok(!('shaftSurface' in arrow));
+});
+
 test('body decorations are unique and fall within target and field caps',()=>{
   const lodge=new LodgedProjectiles();
   for(let i=0;i<7;i++)lodge.add({xyz:{x:i,y:2,z:3},arrow:{id:i,target:'tester'}});

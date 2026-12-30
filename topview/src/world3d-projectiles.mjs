@@ -6,7 +6,7 @@ import {TargetReactions} from './world3d-hit-vfx.mjs';
 import {supportVisual} from './world3d-vfx-support.mjs';
 import {LodgedProjectiles} from './world3d-vfx-lodged.mjs';
 import {WorldInk,worldShapeLife} from './world3d-vfx-ink.mjs';
-import {displayScale,stakePivot} from './world3d-vfx-scale.mjs';
+import {arrowShaftLength,displayScale,stakePivot} from './world3d-vfx-scale.mjs';
 import {uploadPrefix} from './world3d-instance-upload.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {createArtQSkillGlow,prepareImpact} from './world3d-artq-effects.mjs';
@@ -595,7 +595,7 @@ export class WorldProjectiles {
     e.onWorldFlight=this.observeFlight;
   }
 
-  shot(p,step,anchor) {
+  shot(p,step,anchor,wet=false) {
     if(p.worldPulse)return;
     const at=p.xyz;
     if (!valid(at)||p.launchObstruction) return;
@@ -708,6 +708,11 @@ export class WorldProjectiles {
       if(!(this.history&&kind==='spirit'&&p.skill==='O04'))this.pose.scale.setScalar(size*(this.refined?(displayScale[model]??1):1));
       this.pose.updateMatrix();
       this.models[model].add(this.pose.matrix,this.color);
+      if(wet&&kind==='arrow'&&this.ink){
+        // Keep the glint on the rendered nock, including the launch blend.
+        const m=this.pose.matrix.elements,back=.9*arrowShaftLength[model]/displayScale[model];
+        this.ink.bead(m[12]-back*m[4],m[14]-back*m[6],m[13]-back*m[5]-.016,0,.90,.032);
+      }
     }
     if(this.history)return;
     const focused=kind==='arrow'&&p.stanceCast?.id==='focus';
@@ -1014,7 +1019,7 @@ export class WorldProjectiles {
         const {shape,elapsed}=shot.worldPulse;
         const growth=vfxProfile(shot.skill,{rank:shot.visualRank??shot.skillRank,enabled:this.growth}),passive=passiveVfxProfile('MP01',shot.visualPassiveRank,this.growth);
         this.drawEffect({worldShape:shape,age:elapsed,life:worldShapeLife(shape),growth,passive,color:shot.color??'#f7f9f0'},reduced);
-      }else this.shot(shot,step,actors?.get(shot.owner)?.seoloAnchor);
+      }else this.shot(shot,step,actors?.get(shot.owner)?.seoloAnchor,!reduced&&e.waterPass?.get(shot)===true);
     }
     if(this.history){
       this.ribbons.begin();
@@ -1032,7 +1037,7 @@ export class WorldProjectiles {
       const screen=u.honroMonsterWindup?.screen;
       if(screen&&!u.dead)this.ink.cordScreen(screen,reduced?0:time);
     }
-    const marks=this.lodged&&actors?this.lodged.update(e,actors,this.models,this.ink,this.growth,camera):null;
+    const marks=this.lodged&&actors?this.lodged.update(e,actors,this.models,this.ink,this.growth,camera,visibleDt,reduced):null;
     for (const model of Object.values(this.models)) model.finish();
     const active=Object.values(this.models).filter(model=>model.count>0);
     this.stats={...marks,ribbons:this.ribbons?.routes??0,trailVertices:this.ribbons?.count??0,
