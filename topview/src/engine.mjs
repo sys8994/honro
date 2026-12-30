@@ -9,6 +9,7 @@ import {keepBeat,marching,onBeat} from './cte/beat.mjs';
 import {fixedMovementObstacle} from './hpx-parameters.mjs';
 import {migrateMovementBudget} from './movement-budget.mjs';
 import {summonHeading} from './deploy-facing.mjs';
+import {Flow,flowSite} from './genesis/flow.mjs';
 const flying=u=>!!globalThis.HonroWorld.archetypes[u.honroVariant||u.honroType]?.flying;
 // A playable hero walks 1.5 ground units per native movement unit (15 per HUD point).
 // Keep existing budgets, refunds, reductions and saved fractions in canonical units.
@@ -39,6 +40,19 @@ export function spatialEngine(C,space,projection,world) {
         if(this.unit(id)?.summoned&&!this.previewing)this.emit('topviewActorLaunch',{id});
       };
     }
+    // A stretch of this chapter that is walked instead of fought (genesis/flow.mjs).
+    get flow(){
+      if(this.flowBattle!==this.b){
+        const site=world?.cte&&this.worldBodies?flowSite(this.b):null;
+        if(!this.worldBodies)return null;
+        this.flowBattle=this.b;this.flowRow=site?new Flow(this,site,space):null;
+        if(this.flowRow?.on)this.flowRow.begin();
+      }
+      return this.flowRow;
+    }
+    noncombatWalk(){return !!this.flow?.on||super.noncombatWalk();}
+    // Nobody's turn passes while walking.
+    finishAction(...args){if(!(this.flow?.on&&this.b.side===0))return super.finishAction(...args);}
     spawnSummon(owner,...args){
       const summon=super.spawnSummon(owner,...args);
       if(summon&&owner&&!summon.tvHeading)summon.tvHeading=summonHeading(owner,summon);
@@ -248,7 +262,11 @@ export function spatialEngine(C,space,projection,world) {
       u.tvHeading=direction(dx,dy);u.angle=Math.atan2(-dy,dx)*180/Math.PI;u.facing=dx>=0?1:-1;
     }
     walkVector(u,dx,dy,dt,waypoint,arrive=true,preserveAim=false){
-      return u?this.worldBodies.orderMotion(u,dx,dy,dt,waypoint,strideFactor(u),false,arrive,preserveAim):0;
+      if(!u)return 0;
+      const pace=this.flow?.pace(u),own=u.walkSpeed;
+      if(pace)u.walkSpeed=pace;
+      try{return this.worldBodies.orderMotion(u,dx,dy,dt,waypoint,strideFactor(u),false,arrive,preserveAim);}
+      finally{u.walkSpeed=own;}
     }
     moveVector(dx,dy,dt,preserveAim=false){if(!this.canAct())return;const u=this.active;delete u.tvPath;
       const moved=this.walkVector(u,dx,dy,dt,undefined,true,preserveAim);
@@ -324,7 +342,7 @@ export function spatialEngine(C,space,projection,world) {
       if((b.honroState?.pendingEvents??[]).some(id=>!b.honroState.flags['event:'+id]&&!told?.(b,id)))this.finishAction(true);
     }
     walk(u,d,dt){const v=u.tvEnemyBearing||{x:d,y:0};return this.walkVector(u,v.x,v.y,dt)>0;}
-    jump(u=this.active){return !!u&&this.canAct()&&!this.noncombatWalk()&&this.worldBodies?.jump(u)===true;}
+    jump(u=this.active){return !!u&&this.canAct()&&(!this.noncombatWalk()||!!this.flow?.on)&&this.worldBodies?.jump(u)===true;}
     canAim(){return this.canAct()&&!this.active?.retreat&&!this.active?.search;}
     jumpCost(u){return this.worldBodies?.jumpCost(u)??super.jumpCost(u);}
     travelToward(u,to,dt){
@@ -448,7 +466,11 @@ export function spatialEngine(C,space,projection,world) {
       this.aiClock=(this.aiClock??0)+dt;
       const product=globalThis.HonroTopview,app=globalThis.HonroApp;
       if(app?.engine===this)this.syncControlTurn(app);
+      const flow=this.flow,turned=flow?.step(dt,app?.engine===this?app:null);
+      if(turned&&app?.engine===this)product.flowChanged?.(app,turned);
+      const walking=!!flow?.on;
       const scene=app?.engine===this?app.scene:null,u=this.active;
+      if(walking)flow.moving=false;
       let issuedMove=false;
       const stride=u?.tvStride??0;
       if(scene&&this.canAct()&&app.canInput()){
@@ -459,8 +481,8 @@ export function spatialEngine(C,space,projection,world) {
         // 2026-12-16: only the direct view keeps the aim bearing while walking.
         // The tactical overview (V) runs facing the run like 전술형; leaving it
         // re-seats the direct lens behind that new heading (install.mjs).
-        const preserveAim=direct||mouse;
-        const keyboard=keys.source==='keyboard',walking=!aiming&&keyboard&&(dx||dy);
+        const preserveAim=!walking&&(direct||mouse);
+        const keyboard=keys.source==='keyboard',stepping=!aiming&&keyboard&&(dx||dy);
         if(aiming&&(dx||dy)){
           if(this.usesHybridAim){
             // The installed battle turns the aim on the display clock. A
@@ -478,12 +500,12 @@ export function spatialEngine(C,space,projection,world) {
           const view=scene.directionProjection?.(u)||projection;
           const raw=direct?scene.directMovement(dx,dy,u):view.inverse(dx,dy);
           const want=direction(raw.x,raw.y),prev=u.tvHeading??{x:Math.cos(u.angle*Math.PI/180),y:-Math.sin(u.angle*Math.PI/180)};
-          const v=!preserveAim&&walking&&this.keyboardWalker===u&&prev.x*want.x+prev.y*want.y>-.97?
+          const v=!preserveAim&&stepping&&this.keyboardWalker===u&&prev.x*want.x+prev.y*want.y>-.97?
             steerHeading(prev,want,view,keyboardWalkTurnRate*dt/app.playbackSpeed()):want;
           this.moveVector(v.x,v.y,dt*Math.min(1,Math.hypot(dx,dy))*(app.charging?drawnWalk:1),preserveAim);
-          issuedMove=true;
+          issuedMove=true;if(walking)flow.moving=true;
         }
-        this.keyboardWalker=walking?u:null;
+        this.keyboardWalker=stepping?u:null;
       }else this.keyboardWalker=null;
       super.tick(dt);
       this.freeWalk(app?.engine===this?app:null);

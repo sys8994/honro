@@ -683,7 +683,7 @@ export function bindUi(product){
     key:maintenanceKey, skillTile
   };
   product.presentation={reducedMotion,setCinematic:cinematic};
-  Object.assign(product,{fieldVoice,emptyBelts,prepareOpeningRest,finishOpeningRest,cancelOpeningRest,prepareNextRest,cancelNextRest,restPrewarming});
+  Object.assign(product,{fieldVoice:(...args)=>product.flowVoice?.(...args)??fieldVoice(...args),emptyBelts,prepareOpeningRest,finishOpeningRest,cancelOpeningRest,prepareNextRest,cancelNextRest,restPrewarming});
   product.startBattleHudEntry=app=>{
     if(!app.tavernHudEntry||!app.ui1)return;
     delete app.tavernHudEntry;

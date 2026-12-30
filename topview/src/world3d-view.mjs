@@ -1100,6 +1100,22 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         cutaway:!!e.sweepTerrain(base,eye,.26),fov,elevation:foot.z,
         focus:{point:new THREE.Vector3(base.x,base.z,base.y),floor:foot.z+.12,yaw}};
     }
+    // Walked freely: the eye keeps behind the shoulder on an arm that the rock
+    // shortens at once and gives back slowly. Nothing is cut open for it.
+    walkPose(e,foot,{yaw,pitch},dt){
+      const last=this.walkArm,same=last?.actor===e.active.id&&last.battle===e.b&&Math.hypot(foot.x-last.x,foot.y-last.y)<2;
+      const z=same?THREE.MathUtils.lerp(last.z,foot.z,1-Math.exp(-dt*12)):foot.z,p=pitch*rad;
+      const zoom=this.directZoom??1,want=3.55*zoom,base={x:foot.x,y:foot.y,z:z+1.48};
+      const side=.36*(globalThis.HonroApp?.profile?.settings?.aim3dShoulder==='left'?-1:1);
+      const eye=cameraEye(base,yaw,Math.cos(p)*want,side,Math.sin(p)*want),hit=e.sweepTerrain(base,eye,.2);
+      const free=hit?Math.max(.1,hit.t-.05):1;
+      const reach=same&&free>last.reach?last.reach+(free-last.reach)*(1-Math.exp(-dt*2.8)):free;
+      this.walkArm={actor:e.active.id,battle:e.b,x:foot.x,y:foot.y,z,reach};
+      const position=new THREE.Vector3(base.x+(eye.x-base.x)*reach,base.z+(eye.z-base.z)*reach,base.y+(eye.y-base.y)*reach);
+      const look=new THREE.Vector3(position.x-Math.sin(yaw)*Math.cos(p)*7.5,position.y-Math.sin(p)*7.5,position.z-Math.cos(yaw)*Math.cos(p)*7.5);
+      return {position,kind:'rear',view:'walk',look,cutaway:false,fov:54,elevation:foot.z,close:reach*want<.8,
+        focus:{point:new THREE.Vector3(base.x,base.z,base.y),floor:foot.z+.12,yaw}};
+    }
     // The guide's start does not ride the charge (2026-12-19). A swinging
     // bell, rising gourd or coiling blade moved the hand-tool socket every
     // frame, so the predicted path shook. The point shown on the last frame
@@ -1255,7 +1271,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(!this.artilleryView&&!frame.focus&&!attack&&!previous&&!this.artilleryTransition)return;
       const {direct,focus,shoulder}=frame;
       const airborne=direct&&owner?.jumping&&phase==='aim'&&e.b.side===0&&!this.uiBlocked?.();
-      const ownerAllowed=!direct||!this.uiBlocked?.()&&!globalThis.HonroAttackCamera?.blocksFocus(this);
+      const walk=this.walkView?.();
+      const ownerAllowed=!!walk||!direct||!this.uiBlocked?.()&&!globalThis.HonroAttackCamera?.blocksFocus(this);
       const canAim=(this.artilleryView||focus)&&!priority&&ownerAllowed&&owner?.side===0&&(ready||airborne);
       let pose=null;
       let duration=.30;
@@ -1278,7 +1295,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         const pitch=direct?clamp(aimPitch+frame.directPitch*rad*.22,-35*rad,55*rad):
           this.artilleryObserver?.pitch??aimPitch;
         this.artilleryPitch=THREE.MathUtils.lerp(this.artilleryPitch??pitch,pitch,amount);
-        pose=direct?this.directActorPose(e,foot,this.artilleryYaw,this.artilleryPitch,frame.directPhase,shoulder):
+        if(walk){this.artilleryYaw=walk.yaw;this.artilleryPitch=walk.pitch*rad;duration=.95;}
+        pose=walk?this.walkPose(e,foot,walk,dt):direct?this.directActorPose(e,foot,this.artilleryYaw,this.artilleryPitch,frame.directPhase,shoulder):
           this.artilleryRearPose(e,foot,this.artilleryYaw,this.artilleryPitch,shoulder,this.artilleryAiming?heading:yaw);
         if(focus&&pose)pose=this.focusActorPose(e,owner,foot,pose,this.artilleryYaw,frame);
       }else if(attack&&!ready){
@@ -1315,6 +1333,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         }
       }
       if(previous?.home&&!pose?.home&&!attack?.skip)duration=previous.home;
+      if(!walk&&previous?.view==='walk')duration=1.1;
       e.cinemaReview=!!(attack&&attack.option==='chase'&&!attack.followActor&&!attack.plain);
       if(attack)attack.pace=shotPace(attack,dt);
       this.canvas.closest('.battle')?.toggleAttribute('data-shot-cinema',e.cinemaReview&&!attack.skip&&attack.phase!=='launch'&&attack.phase!=='resolve');
@@ -1328,7 +1347,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         const {position,rotation,fov}=this.artilleryDisplay;
         const sameView=pose?.kind===previous?.kind&&pose?.view===previous?.view;
         this.artilleryTransition={position:position.clone(),rotation:rotation.clone(),fov,age:0,
-          duration:sameView ? .22 : duration,anchor:previous?.anchor,focusActor:previous?.focusActor,cutaway:previous?.cutaway,focus:previous?.focus,arc:!!previous?.home&&!pose?.home};
+          duration:sameView ? .22 : duration,walk:pose?.view==='walk'||previous?.view==='walk',anchor:previous?.anchor,focusActor:previous?.focusActor,cutaway:previous?.cutaway,focus:previous?.focus,arc:!!previous?.home&&!pose?.home};
       }
       if(this.artilleryTransition){
         this.artilleryTransition.age+=dt;
@@ -1408,7 +1427,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           const next=camera.position.copy(start).lerp(end,mix);
           if(transition.arc)next.y+=Math.sin(Math.PI*mix)*Math.min(3.5,start.distanceTo(end)*.14);
           // Only an intermediate eye close enough to the rear target can use the local mask.
-          const blendCutaway=(pose?.kind==='rear'||pose?.cutaway||transition.cutaway)&&pose?.focus&&next.distanceTo(pose.focus.point)<8.5;
+          const blendCutaway=transition.walk||(pose?.kind==='rear'||pose?.cutaway||transition.cutaway)&&pose?.focus&&next.distanceTo(pose.focus.point)<8.5;
           if(!blendCutaway&&this.lastEngine.sweepTerrain(swapAxes(end),swapAxes(next),.20)){
             camera.position.copy(end);
             this.artilleryTransition=null;
@@ -1875,7 +1894,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(this.canvas.style.cursor!==cursor)this.canvas.style.cursor=cursor;
       prepareQuestTargets(this,e,actors,lens,tactical&&!this.artilleryView,aiming||charging);
       if(this.questFeedback)tickQuestFeedback(this,e,app,performance.now(),{paused,aiming,charging});
-      this.marks3d.update(this,e,actors,time);
+      const walk=this.walkView?.();
+      if(walk)this.marks3d.hide();else this.marks3d.update(this,e,actors,time);
       this.diagnostics.update(e,prediction,this.viewOptions);
       const beforeProjectiles=performance.now();
       // A stance turns the guide from the pale class colour into a strong
@@ -1946,9 +1966,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           ui.setTransform(d,0,0,d,0,0);
           ui.clearRect(0,0,w,h);
           if(this.spiritViewing)drawSpiritSight(ui,w,h,time);
-          drawWorldOverlay(this,e,ui,lens,projection,actors,selected,power,charging,time,pacer.overlay);
+          if(!walk)drawWorldOverlay(this,e,ui,lens,projection,actors,selected,power,charging,time,pacer.overlay);
           pacer.overlay=0;
-          drawStanceMark(ui,w,h,this.stanceState,stanceClock,{reduced:this.reducedMotion.matches});
+          if(!walk)drawStanceMark(ui,w,h,this.stanceState,stanceClock,{reduced:this.reducedMotion.matches});
           if(this.spiritBlink.closed>0)drawEyelids(ui,w,h,this.spiritBlink.closed);
         }finally{
           restoreFocus();

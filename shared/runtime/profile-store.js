@@ -16,6 +16,15 @@ const roster=heroes=>object(heroes)&&ROSTER.every(cls=>{
  return object(h)&&Number.isFinite(h.xp)&&h.xp>=0&&object(h.ranks)&&
   Object.entries(h.ranks).every(([id,rank])=>C.SKILLS[id]&&Number.isInteger(rank)&&rank>=0);
 });
+// A stretch that is walked keeps what each stride had left when it began. The
+// turn under it has to be the one it goes back to.
+function validWalk(b){
+ const f=b.honroJourney?.flow;
+ if(f===undefined)return true;
+ return object(f)&&f.v===1&&f.round===b.round&&f.walker===b.active&&object(f.units)&&!!f.units[f.walker]&&!!f.units[f.active]&&
+  Object.entries(f.units).every(([id,row])=>object(row)&&Number.isFinite(row.left)&&row.left>=0&&typeof row.acted==='boolean'&&
+   b.units.some(u=>u?.id===id&&u.side===0&&!u.acted));
+}
 function validTurn(b){
  const rev=G.HonroTopview?.campaignRevisions?.[b?.honroStage];
  if(!rev||!stage(b.honroStage)||!G.HonroCampaignMapRevision.currentBattle(b)||
@@ -61,7 +70,7 @@ function validTurn(b){
    !Array.isArray(b.projectiles)||b.projectiles.length||!Array.isArray(b.teamEnds)||b.teamEnds.length<2||
    !b.teamEnds.every(counter)||b.honroState?.allyQueue||
    !object(b.honroState)||!b.honroGrowth?.ledger?.stages?.[b.honroStage]||!roster(b.heroes)||
-   !Array.isArray(b.units)||!b.units.some(u=>u?.id===b.active&&u.side===0&&!u.dead&&!u.acted))return false;
+   !Array.isArray(b.units)||!b.units.some(u=>u?.id===b.active&&u.side===0&&!u.dead&&!u.acted)||!validWalk(b))return false;
  const unitsSeen=new Set();
  for(const u of b.units){
   if(!u?.id||unitsSeen.has(u.id)||![u.x,u.y,u.hp,u.focus].every(Number.isFinite)||

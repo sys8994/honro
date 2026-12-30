@@ -16,7 +16,7 @@ const terrace={at:'cloudsea',radius:37,soft:7};
 // It is late in the year below. Up here grass is new and the cherry is in flower,
 // and nobody says a word about it.
 const garden={at:[42,30],radius:36};
-let sea,veils,held,cascade,petals,fallen,rising=[];
+let sea,veils,held,cascade,petals,fallen,wheel,rising=[];
 // Where the water climbs: from the lake up beside the rock way, from the lake over the pipe, out of the sump along
 // its own tube, up the shell tube to the hole in the roof, and out of the shut channel.
 const runnels=[
@@ -49,7 +49,7 @@ export default {
     const near=ctx.near(eye,[at.x,at.y,terrace.radius,terrace.soft]);
     return ctx.anchor('passage')?Math.min(near,ctx.between(eye,'passage',terrace.at)*3.5):near;
   },
-  traits:{underground:true,laid:true,rock:{from:'wet',pale:[.440,.415,.345],deep:[.050,.066,.068],silt:[.165,.158,.122],bed:[1.7,0,0,.20],joint:[.035,5.6],streak:.28,mass:.42,sheen:.62},damp:[2.9,1],water:{day:{at:garden.at,radius:27,soft:5}},day:{at:terrace.at,radius:39,soft:6,rock:'granite',pale:[.470,.440,.388],deep:[.215,.208,.196],silt:[.450,.392,.300],turf:[.050,.098,.022]},flora:true,cover:true,spring:garden},
+  traits:{underground:true,laid:true,moving:['outer-wheel'],rock:{from:'wet',pale:[.440,.415,.345],deep:[.050,.066,.068],silt:[.165,.158,.122],bed:[1.7,0,0,.20],joint:[.035,5.6],streak:.28,mass:.42,sheen:.62},damp:[2.9,1],water:{day:{at:garden.at,radius:27,soft:5}},day:{at:terrace.at,radius:39,soft:6,rock:'granite',pale:[.470,.440,.388],deep:[.215,.208,.196],silt:[.450,.392,.300],turf:[.050,.098,.022]},flora:true,cover:true,spring:garden},
   dress(ctx){sea=createCloudSea(ctx,{at:terrace.at,facing:180,drop:9.5,amount:({mood})=>(mood-.02)/.2});
     spring.rbSpring.value.set(...garden.at,garden.radius,1/3);
     // From the upper spring into the pond, and out of the pond into nothing.
@@ -64,7 +64,11 @@ export default {
     const amount=c=>1-c.follow('climb',c.flag('drained'),7);
     rising=[createRunnels(ctx,{lines:runnels,amount}),createBeads(ctx,{amount,spots:[[46,112.6,8,-.15,9,90],[35,107,3,-.1,9,40],[46.4,132.6,3.4,-.2,3.6,30],[54.6,81.6,1.5,10.3,12,70],[92,107,5,1.7,6,36],[25.4,117.2,1.2,1.15,3.4,26],[68.6,112,1.8,-.15,6,26],[68,83,1.3,8.93,3,20]]})];
     ctx.light({at:[54.6,81.4,14.4],color:0xcfe6f2,intensity:46,reach:11,flicker:0,halo:0});
-    createTidelines(ctx,{box:[9,74,103,135],levels});},
-  update(ctx){globalThis.HonroAct2Open=ctx.mood;sea?.update();veils?.update();cascade&&(cascade.group.visible=ctx.mood>.02);petals?.update();fallen?.update();for(const r of rising)r.update();const low=ctx.follow('held',ctx.flag('drained'),6);held.position.set(94,1.66-1.9*low,103);held.visible=low<.995;},
-  dispose(){globalThis.HonroAct2Open=0;spring.rbSpring.value.set(0,0,-1e4,1);rising=[];sea=veils=held=cascade=petals=fallen=null;},
+    createTidelines(ctx,{box:[9,74,103,135],levels});
+    // Its rim and hub are one part of the frame, set on the axle.
+    wheel=ctx.moving('outer-wheel')?.children.filter(m=>m.position.y>1)??[];},
+  update(ctx){globalThis.HonroAct2Open=ctx.mood;sea?.update();veils?.update();cascade&&(cascade.group.visible=ctx.mood>.02);petals?.update();fallen?.update();for(const r of rising)r.update();const low=ctx.follow('held',ctx.flag('drained'),6);held.position.set(94,1.66-1.9*low,103);held.visible=low<.995;
+    // It turns under the hand, once and a little, and stays.
+    const app=globalThis.HonroApp,hand=ctx.flag('drained')?1:app?.engine?.flow?.turned('wheel')??0;for(const m of wheel)m.rotation.z=-ctx.follow('wheel',hand,3)*8.2;},
+  dispose(){globalThis.HonroAct2Open=0;spring.rbSpring.value.set(0,0,-1e4,1);rising=[];wheel=[];sea=veils=held=cascade=petals=fallen=null;},
 };

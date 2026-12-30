@@ -657,7 +657,7 @@
         }
         canJump() {
             const e=this.engine,u=e.active;
-            return this.jumpReady()&&!e.noncombatWalk()&&(e.worldBodies?e.worldBodies.canJump(u):
+            return this.jumpReady()&&(!e.noncombatWalk()||e.flow?.on)&&(e.worldBodies?e.worldBodies.canJump(u):
                 u.meleeFollow!=='ready'&&e.grounded(u)&&u.moveLeft>=e.jumpCost(u));
         }
         spaceJumps() {return this.fieldInputMode()==='move'||this.scene?.directView?.();}

@@ -262,6 +262,9 @@ function act(app,m){
    c[key]=(c[key]||0)+1/(s.effort[e.active.cls]??s.effort.any??1);
    if(c[key]<.99){speak(app,'events.'+s.id+'-again',words(b,'events.'+s.id+'-again'));e.finishAction();app.dirty=true;return true;}
   }
+  // Walked instead of fought: the hands take their time, and no turn passes.
+  const done=()=>{complete(app,s,e.active,'use');app.checkMission(e);app.dirty=true;return true;};
+  if(e.flow?.on)return e.flow.begins(m,done)||done();
   complete(app,s,e.active,'use');
   if(s.free){app.checkMission(e);app.dirty=true;return true;}
  }
@@ -290,6 +293,7 @@ function rules(app){
  for(const r of spec(b).rules||[]){
   if(s.fired[r.id]&&!r.again&&!r.each)continue;
   if(!r.now&&!boundary)continue;
+  if(app.engine.flow?.holds(r.id))continue;
   if(r.each){if((s.fired[r.id]??1)>=b.round)continue;}
   const on=test(b,r.when);
   if(r.again){if(!on){delete s.fired[r.id];continue;}if(s.fired[r.id])continue;}

@@ -21,6 +21,7 @@ import {minimapFrame,minimapPoint} from './minimap-frame.mjs';
 import {ledgerAlly} from './cte/quest-progress.mjs';
 import {arrivalRadius} from './arrival-radius.mjs';
 import {installJourneyField} from './genesis/journey-field.mjs';
+import {installFlowField} from './genesis/flow-field.mjs';
 import {minimapTextures} from './field-textures.mjs';
 import {installRiverStory} from './river-chapters.mjs';
 import {prepareMap3, projectBattle,map3SpawnActions} from './campaign-field.mjs';
@@ -785,6 +786,7 @@ product.configure=function(App) {
   // The companion camera slows its own moment. Everything still runs on the same fixed steps.
   const playbackSpeed=P.playbackSpeed;
   P.playbackSpeed=function(){return playbackSpeed.call(this)*(this.scene?.artilleryAttack?.pace??1)*(this.scene?.hitStop?.pace??1);};
+  installFlowField(product,P);
   P.beginCharge=function(){
     this.scene?.syncAim3d?.();
     if(this.scene?.canStartCharge?.()===false)return false;
@@ -969,21 +971,31 @@ function bindField(app){
   // across turns. Browsers allow re-locking without a new click after a
   // programmatic exitPointerLock(), so the next controllable companion resumes
   // mouse aim at once; a refused request falls back to the click hint.
-  let relockFps=false;
+  let relockFps=false,lockRefused=0;
   scene.controlStyle=()=>style;
-  scene.directView=()=>aim3d&&style==='direct'&&!overview&&!engine.noncombatWalk();
+  // Walked freely (genesis/flow.mjs): eyes and feet go their own ways whatever
+  // the control style, and nothing is aimed.
+  const flow=()=>aim3d&&engine.flow?.on?engine.flow:null;
+  scene.walkView=()=>app.engine===engine?flow():null;
+  scene.restingPose=u=>flow()?.resting(u)??null;
+  scene.directView=()=>!!flow()||aim3d&&style==='direct'&&!overview&&!engine.noncombatWalk();
   scene.directOverview=()=>style==='direct'&&overview;
-  scene.directPitch=()=>viewPitch;
-  scene.directYaw=()=>viewYaw;
+  scene.directPitch=()=>flow()?0:viewPitch;
+  scene.directYaw=()=>flow()?.yaw??viewYaw;
   scene.directMovement=(x,y,u)=>{
-    const yaw=scene.artilleryYaw??viewYaw??(u.angle*Math.PI/180-Math.PI/2),sin=Math.sin(yaw),cos=Math.cos(yaw);
+    const yaw=flow()?.yaw??scene.artilleryYaw??viewYaw??(u.angle*Math.PI/180-Math.PI/2),sin=Math.sin(yaw),cos=Math.cos(yaw);
     return {x:cos*x+sin*y,y:-sin*x+cos*y};
   };
   scene.shakeInput=()=>pointers.size>0||!!miniPointer||!!(control.x||control.y);
   scene.inputMode=()=>scene.directView()?'aim':engine.canAim()&&battle.tvMoveLocked?'aim':'move';
   scene.aimMode=()=>!engine.noncombatWalk()&&engine.canAim()&&app.canInput()&&!scene.uiBlocked()&&!scene.priorityCamera&&
     (scene.directView()?phase==='aim':scene.directOverview()?false:!!(battle.tvMoveLocked||app.charging));
-  scene.directPhase=()=>phase;
+  scene.directPhase=()=>flow()?'move':phase;
+  scene.flowTurned=turn=>{
+    phase='move';idle=0;viewYaw=null;viewPitch=0;
+    resumeFps=turn==='enter';lockRefused=0;
+    if(resumeFps&&!scene.fpsAimLocked)requestFpsAim();
+  };
   // The eye-level lens is a viewing convenience for every companion. A
   // stance changes abilities alone and never moves the camera.
   scene.firstPersonView=(aiming=scene.aimMode())=>aiming&&!!app.tvFirstPerson;
@@ -1071,6 +1083,8 @@ function bindField(app){
   }
   function fpsLockFailed(){
     if(!fpsPending)return;
+    // No lock to be had here: the view turns by dragging.
+    if(flow()){fpsPending=false;fpsFailed=++lockRefused>1;resumeFps=!fpsFailed;mousePress=null;showLock();return;}
     if(resumeFps&&scene.directView()){
       // A keyboard gesture is not accepted on every browser. Preserve the
       // direct lens and allow the next fresh click to retry.
@@ -1178,6 +1192,7 @@ function bindField(app){
   function adjustAim(yawDelta,elevationDelta){
     const direct=scene.directView();
     if(scene.uiBlocked()||!(direct?fpsAllowed():scene.aimMode()))return;
+    if(flow()){flow().look(yawDelta,elevationDelta);return;}
     const u=engine.active,el=elevation(),gain=engine.stance.current(u)?.sensitivity??1;
     yawDelta*=gain;elevationDelta*=gain;
     if(direct&&elevationDelta)viewPitch=Math.max(-55,Math.min(65,viewPitch-elevationDelta));
@@ -1314,7 +1329,8 @@ function bindField(app){
       if((scene.fpsAimLocked||fpsPending)&&!fpsAllowed())app.cancelInput();
       if(engine.active?.dead)engine.stance.clear(engine.active);
       if(scene.playerCanInput()&&!scene.priorityCamera){
-        if(scene.directView()&&!engine.noncombatWalk())scene.setArtilleryView(true);
+        if(scene.directView())scene.setArtilleryView(true);
+        else if(engine.noncombatWalk())scene.setArtilleryView(false);
         else if(scene.directOverview())scene.setArtilleryView(false);
       }
       if(relockFps&&scene.directView()&&!scene.fpsAimLocked&&!fpsPending&&!touchControls()&&
@@ -1434,7 +1450,8 @@ function bindField(app){
       else if(scene.canResumeLock())requestFpsAim();
       return;
     }
-    const left=mouse&&ev.button===0&&!ev.ctrlKey&&scene.leftPress();
+    const dragLook=mouse&&fpsFailed&&!!flow();
+    const left=mouse&&!dragLook&&ev.button===0&&!ev.ctrlKey&&scene.leftPress();
     if(left){
       if(left==='charge'){
         if(app.beginCharge())mousePress=ev.pointerId;
@@ -1442,7 +1459,7 @@ function bindField(app){
       else if(left==='lock')requestFpsAim();
       return;
     }
-    const touchDirect=scene.directView()&&ev.pointerType==='touch';
+    const touchDirect=scene.directView()&&(ev.pointerType==='touch'||dragLook);
     if(scene.directView()&&!touchDirect||touchDirect&&pointers.size||ev.button!==0||pointers.size>=2||pointers.size&&
         (ev.pointerType!=='touch'||pointers.values().next().value.type!=='touch'))return;
     scene.mousePoint=null;const p=xy(ev);
