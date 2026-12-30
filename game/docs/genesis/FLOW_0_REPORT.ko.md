@@ -83,6 +83,12 @@ node --input-type=module -e "import {buildTopviewRuntime} from './topview/build.
 node --test --test-concurrency=2 topview/tests/{unsang-flow,act2-cutscene,act2-journey,act2-journey-order,genesis-act2-flow,full3d-skill-save,frame-pacing,field-hints,monster-lead,footing,hpx-contact-regression}.test.mjs
 ```
 
+### 공개판 판별
+
+[구현 통합본 7542e4f0f](https://github.com/sys8994/honro/commit/7542e4f0f4ccacfa3481222007a29f1cd2280b00)의 [공개판 검수](https://github.com/sys8994/honro/actions/runs/52731785080)에서 파일 일치와 일반 타이틀 부팅 단계를 확인한다. master 반영 직후 [첫 Pages 빌드](https://github.com/sys8994/honro/actions/runs/52731782589)가 가리킨 커밋은 직전판 `61ef50b15`였다. 그 빌드의 성공만으로 FLOW가 서비스된다고 판단할 수 없다.
+
+판본이 의심되면 [공개 매니페스트](https://sys8994.github.io/honro/topview/generated/native.json)의 `modules`에 `act1-campaign-rules.879fb26029823f20.mjs`와 `native-main.da5ed4ac5338b769.mjs`가 있는지, [굴 진입 모듈](https://sys8994.github.io/honro/topview/src/genesis/unsang.mjs)이 열리는지 함께 본다. 이 해시는 이번 출고판의 식별용이다. 이후 다른 변경이 들어가면 같은 파일명일 필요가 없다. 플레이로는 좁은 굴에서 걸음을 멈춘 뒤 왼쪽 위에 일시정지와 목표 확인만 남는지, 다시 전술로 나왔을 때 첫 행동을 고를 수 있는지가 기준이다.
+
 ## FLOW-1로 넘길 판단
 
 - 첫 발견까지 인물 교체가 없어졌고, 대답 뒤에도 돌아갈 시각을 스스로 정한다. 동료가 나뉘어 머무는 곳을 돌아볼 수 있다. 이 세 장면이 실제로 반갑거나 아쉬웠는지, 손에 맞는지의 최종 판단은 플레이에 남긴다.
