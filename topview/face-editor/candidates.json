@@ -177,8 +177,8 @@
     "asset": "../assets/characters3d/hwigyeom.glb",
     "source": "topview/assets/characters3d/hwigyeom.glb",
     "sourceKind": "glb",
-    "glbSha256": "a31576326b405c00f44d0f0d276108410aa75e4f38ace560d477122f4cac4f0d",
-    "sourceSha256": "a31576326b405c00f44d0f0d276108410aa75e4f38ace560d477122f4cac4f0d",
+    "glbSha256": "5ec4f0ed18580eaa64e1908f2286bbb62a1ce0c1cf4601914c43bc8d2d5b8498",
+    "sourceSha256": "5ec4f0ed18580eaa64e1908f2286bbb62a1ce0c1cf4601914c43bc8d2d5b8498",
     "clips": {
       "Slash": 0.5833333134651184,
       "BackSlash": 0.5,

@@ -6,7 +6,7 @@ const c=(r,g,b)=>[r,g,b];
 export const polar=(azimuth,altitude)=>{const a=azimuth*Math.PI/180,h=altitude*Math.PI/180;return [Math.cos(a)*Math.cos(h),Math.sin(h),Math.sin(a)*Math.cos(h)];};
 export const dusk={
   // key light
-  sun:c(1,.60,.32),strength:7.2,direction:polar(-158,15.5),shadow:1,
+  sun:c(1,.60,.32),strength:7.2,direction:polar(-157,18),shadow:1,
   sky:c(.42,.44,.62),ground:c(.30,.22,.16),fill:1.95,environment:2.5,
   // sky dome
   zenith:c(.036,.052,.125),middle:c(.105,.09,.125),rim:c(.3,.17,.14),glow:c(.8,.33,.115),ember:c(1.5,.42,.08),
@@ -40,7 +40,7 @@ export const ember={
 };
 export const nightfall={
   ...dusk,
-  sun:c(.60,.76,1),strength:7.8,direction:polar(-152,31),
+  sun:c(.60,.76,1),strength:9.6,direction:polar(-155,24),
   sky:c(.29,.41,.68),ground:c(.17,.17,.20),fill:2.25,environment:1.85,
   zenith:c(.022,.044,.135),middle:c(.062,.105,.215),rim:c(.165,.175,.300),glow:c(.30,.13,.10),ember:c(.80,.21,.05),
   cloudLit:c(.30,.20,.27),cloudShade:c(.050,.070,.140),sunDisk:c(0,0,0),skySun:polar(-158,1.2),

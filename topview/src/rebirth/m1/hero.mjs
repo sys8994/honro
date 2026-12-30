@@ -1,5 +1,5 @@
 import {THREE} from '../../../characters/world-api.mjs';
-import {invalidateStaticShadows} from '../../world3d-shadow.mjs';
+import {applyShadowPolicy} from '../../world3d-shadow.mjs';
 import {loadModels} from '../cover.mjs';
 import {seeded} from '../ground.mjs';
 import {bridgeModel,skidModel} from './hero-span.mjs';
@@ -60,7 +60,9 @@ export function createHero({tree,kit,binder},{ground,look,pass,packet,props}){
     const y=row.carried?(row.z??height)+(ground.lift?.(row.x,row.y)??0):height-.03;
     drape(row.asset,row,y);
     if(row.carried||!kit?.has(row.asset))continue;
-    const levels=kit.get(row.asset),meshes=levels.map(parts=>parts.map(({geometry,material})=>stand(still(geometry,material,row.asset,material.name!=='HR_ash'),row,y)));
+    const levels=kit.get(row.asset),meshes=levels.map(parts=>parts.map(({geometry,material})=>stand(still(geometry,material,row.asset,false),row,y)));
+    // The lens chooses what is drawn, never what casts: the nearest copy keeps the shade.
+    for(const {geometry,material} of levels[0])if(material.name!=='HR_ash')applyShadowPolicy(stand(still(geometry,material,row.asset+' shade'),row,y),'proxy');
     meshes.forEach((list,i)=>{for(const m of list)m.visible=!i;});tiered.push({at:new THREE.Vector3(row.x,y+.8,row.y),meshes,level:0});
   }
 
@@ -104,14 +106,12 @@ export function createHero({tree,kit,binder},{ground,look,pass,packet,props}){
     hidden:[...wanted.values()].filter(r=>r.carried&&r.asset==='dangsan').map(r=>r.id),
     update(time,camera,above=null){
       crown?.update(time,camera,above);
-      let changed=false;
       for(const t of tiered){
         const d=t.at.distanceTo(camera.position),next=d<tierAt[0]?0:d<tierAt[1]?1:2,level=Math.min(next,t.meshes.length-1);
         if(level===t.level||Math.abs(d-tierAt[Math.min(level,t.level)])<.8)continue;
-        t.meshes.forEach((list,i)=>{for(const m of list)m.visible=i===level;});t.level=level;changed=true;
+        t.meshes.forEach((list,i)=>{for(const m of list)m.visible=i===level;});t.level=level;
       }
       for(const [m,row] of cloths)m.visible=v.set(row.x,m.position.y,row.y).distanceTo(camera.position)<45;
-      if(changed&&group.parent)invalidateStaticShadows(group.parent);
     },
     dispose(){crown?.dispose();for(const r of owned)r.dispose();binder.dispose();},
   };

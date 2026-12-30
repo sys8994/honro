@@ -109,3 +109,32 @@ export function fieldSun(sun,landscape,props,size){
   }
   return {align,project,casterMask,distance:radius+.2};
 }
+
+// The hour turns the key light while people play under it. Measured where it is
+// seen: how far the end of a tree's shadow travels over the ground. A hand's
+// breadth at a time, slowly, nobody sees it move; turned by half a degree at once
+// a low sun threw the same shadows most of a metre.
+const casterHeight=8,stride=.08,pace=.12,otherLight=Math.cos(25*Math.PI/180);
+export function sunGlide(){
+  const axis=new THREE.Vector3();
+  let last,credit=0;
+  const travel=(a,b)=>Math.hypot(a.x/Math.max(.15,a.y)-b.x/Math.max(.15,b.y),a.z/Math.max(.15,a.y)-b.z/Math.max(.15,b.y))*casterHeight;
+  // Moves `shown` towards `wanted`; true when the depth has to be drawn again.
+  return function(shown,wanted,time,cut=false){
+    const dt=last===undefined?0:Math.min(.1,Math.max(0,time-last));last=time;
+    if(shown.equals(wanted)){credit=0;return false;}
+    // Another light altogether (the moon after the last glow) comes in the dark.
+    if(cut||shown.dot(wanted)<otherLight){shown.copy(wanted);credit=0;return true;}
+    const way=travel(shown,wanted),step=Math.min(way,stride);
+    credit=Math.min(stride,credit+dt*pace);
+    if(way>1e-4&&credit+1e-9<step)return false;
+    credit=0;
+    if(way<=stride)shown.copy(wanted);
+    else{
+      const angle=shown.angleTo(wanted);
+      axis.crossVectors(shown,wanted).normalize();
+      shown.applyAxisAngle(axis,angle*stride/way).normalize();
+    }
+    return true;
+  };
+}

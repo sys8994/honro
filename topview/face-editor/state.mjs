@@ -169,7 +169,13 @@ const beforePaintedFace=new Map([
     baseAssetHash:'18c6c0257d1f9735560c8e993427d78be3870abdeb8178b438dbc6d90baaa3b6',
     basisHash:'4142ee098357f2a35276f9c05ff5f52c1bc8bfdf00861985408b0b93153e40a6'}],
 ]);
-const releases=[beforePaintedFace,beforeCoatDrape,beforeCervical,beforeCharacterOpt,beforeNapeSeam,beforePolish,beforeCharFinal];
+// The robe's lining hangs further inside; the face and its controls are unchanged.
+const beforeInnerLining=new Map([
+  ['5ec4f0ed18580eaa64e1908f2286bbb62a1ce0c1cf4601914c43bc8d2d5b8498',{ // hwigyeom
+    baseAssetHash:'a31576326b405c00f44d0f0d276108410aa75e4f38ace560d477122f4cac4f0d',
+    basisHash:'54a1fc6819d64739d7e70430910b16478d11207690ac38e91e466a4d57e46227'}],
+]);
+const releases=[beforeInnerLining,beforePaintedFace,beforeCoatDrape,beforeCervical,beforeCharacterOpt,beforeNapeSeam,beforePolish,beforeCharFinal];
 function previousBases(hash){
   const out=[];
   for(const release of releases){

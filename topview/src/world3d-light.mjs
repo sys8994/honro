@@ -6,7 +6,7 @@ import {afternoon,readWorldLook,yeonmokNight} from './world3d-look.mjs';
 import {celestialAt,resolveWeather} from './world3d-weather.mjs';
 import {createEnvironmentParticles} from './world3d-environment-particles.mjs';
 import {propShadowLayer,dynamicShadowLayer,refineShadowFrustum} from './world3d-shadow.mjs';
-import {fieldSun,sunTiles} from './world3d-sun.mjs';
+import {fieldSun,sunGlide,sunTiles} from './world3d-sun.mjs';
 
 const reference={
   sun:0xf5ecd8, strength:2.12, direction:[-15,26,8],
@@ -331,8 +331,9 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     const depth=light.shadow,cache=depth.restCache;
     const dirty=!cache.map||cache.terrain!==landscape.userData.shadowRevision||
       cache.props!==props.userData.shadowRevision||!cache.transform.equals(light.matrixWorld);
-    cache.moved||=moved;
-    if(!dirty&&depth.map&&(!cache.moved||previousTime>=cache.last&&previousTime-cache.last<.1-1e-6))return;
+    // A body and its shade move on the same frame. Drawn ten times a second,
+    // the shade of an arm slid over the clothes behind the arm itself.
+    if(!dirty&&depth.map&&!moved)return;
     const before=renderer.info.render,{calls,triangles}=before;
     const local=[light],project=depth.updateMatrices,visible=landscape.visible,mask=camera.layers.mask;
     try{
@@ -359,7 +360,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       };
       depth.needsUpdate=true;
       drawShadow.call(shadowMap,local,scene,camera);
-      cache.last=previousTime;cache.moved=false;pointUpdates++;
+      pointUpdates++;
       pointCalls=before.calls-calls;pointTriangles=before.triangles-triangles;
     }finally{
       for(const part of skins.keys())part.castShadow=true;
@@ -487,6 +488,15 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     sun.intensity*=next/direct;
     hemisphere.intensity=total-next;
   }
+  // Illumination and shadow projection turn together, on the same frame.
+  const glide=sunGlide();
+  let aimed=false;
+  function turnSun(time,cut){
+    if(!glide(direction,nextDirection,time,cut))return;
+    sun.position.copy(direction).multiplyScalar(lightDistance).add(sun.target.position);
+    projectionRevision++;
+    shadow.needsUpdate=true;
+  }
   let fixtureGain=1,preparedScene,preparedBattle,preparedSky;
   function useLook(scene,battle,sky){
     const clock=globalThis.HonroTimeOfDay;
@@ -555,15 +565,8 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     const shouldCast=casting&&shadow.intensity>0;
     if(shouldCast&&!sun.castShadow)shadow.needsUpdate=true;
     sun.castShadow=shouldCast;
-    nextDirection.fromArray(key);
-    // Retain the static depth map until the sun has moved half a degree.
-    // Update illumination and shadow projection together on that frame.
-    if(liveCasters&&!canonical||nextDirection.dot(direction)<.999962){
-      direction.copy(nextDirection);
-      sun.position.copy(direction).multiplyScalar(lightDistance).add(sun.target.position);
-      projectionRevision++;
-      shadow.needsUpdate=true;
-    }
+    nextDirection.fromArray(key).normalize();
+    if(!aimed||liveCasters&&!canonical){turnSun(previousTime??0,true);aimed=true;}
     sky.look(left,right,mix,name,{direction,fog:world.fog.color,sun,hemisphere,indoors,weather,
       celestial,warm,tavern:tavern.backdrop,outputColorSpace:renderer.outputColorSpace});
   }
@@ -585,6 +588,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       if(followsClock){
         if(scene!==preparedScene||battle!==preparedBattle||sky!==preparedSky)useLook(scene,battle,sky);
         preparedScene=preparedBattle=preparedSky=undefined;
+        turnSun(time);
       }
       else if(sky!==lastSky){
         const key={...style,backdrop:afternoon.backdrop};

@@ -1,5 +1,5 @@
 import {THREE} from '../../characters/world-api.mjs';
-import {invalidateStaticShadows} from '../world3d-shadow.mjs';
+import {applyShadowPolicy} from '../world3d-shadow.mjs';
 import {createPlume} from './fire.mjs';
 import {dressMaterial} from './props.mjs';
 import {createMoths,lampFlame} from './m1/inn-life.mjs';
@@ -30,6 +30,11 @@ export function createTavern(library,art,look){
     if(levels[1]){
       geometry.computeBoundingBox();
       distant.push([mesh,tier,geometry.boundingBox.getCenter(new THREE.Vector3())]);mesh.visible=!tier;
+      // The lens chooses what is drawn, never what casts: the carved copy keeps the shade.
+      if(mesh.castShadow){
+        mesh.castShadow=false;
+        if(!tier){const shade=applyShadowPolicy(new THREE.Mesh(geometry,material),'proxy');shade.name=mesh.name+' shade';shade.raycast=()=>{};shade.matrixAutoUpdate=false;group.add(shade);}
+      }
     }
     group.add(mesh);
   }
@@ -63,13 +68,7 @@ export function createTavern(library,art,look){
     update(t,eye){
       for(const step of moving)step(t);
       for(const [i,light] of this.lights.entries())light.intensity=(light.userData.flame??=light.intensity)*lampFlame(t,i);
-      let changed=false;
-      for(const [mesh,tier,at] of distant){
-        const visible=(at.distanceToSquared(eye)>21*21)===!!tier;
-        if(mesh.castShadow&&mesh.visible!==visible)changed=true;
-        mesh.visible=visible;
-      }
-      if(changed&&group.parent)invalidateStaticShadows(group.parent);
+      for(const [mesh,tier,at] of distant)mesh.visible=(at.distanceToSquared(eye)>21*21)===!!tier;
     },
     dispose(){for(const r of owned)r.dispose();},
   };
