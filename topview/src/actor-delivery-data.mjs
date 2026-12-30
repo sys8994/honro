@@ -1,4 +1,5 @@
-{
+// Written by tools/assets-lite/actors.mjs.
+export const delivery={
  "seolo": {
   "source": "topview/assets/rebirth/characters/seolo-human.glb",
   "sourceSha256": "b74d0a4d87b8ad9b8b78bae30ad527e154420eeff126f5542a0d2161cae857b1",
@@ -59,4 +60,4 @@
    4267
   ]
  }
-}
+};

@@ -30,7 +30,7 @@ import {poseSeoloAim,seoloAimDirection,seoloLaunchAnchor,seoloLaunchDirection} f
 import {seoloAimWeight,seoloDrawPhase,seoloDrawPose,seoloHoldPhase} from './seolo-launch.mjs';
 import {applySeoloFootContact} from './seolo-foot-contact.mjs';
 import {MotionPose,inActorFrame} from './motion-pose.mjs';
-import {FigureTiers,deliveryModels,readTiers} from './actor-lods.mjs';
+import {FigureTiers,deliveryModel,readTiers} from './actor-lods.mjs';
 import {applyMotionPack,readMotionPack,checkMotionSource} from './motion-pack.mjs';
 import {motionPresentation,sampleMotionInterval} from './motion-presentation.mjs';
 import {createSpiritAura,createDeparture} from './world3d-spirit-sight.mjs';
@@ -181,7 +181,6 @@ async function readLibrary(base,art,cast){
   beastManifest(manifest);
   folkManifest(manifest);
   lentManifest(manifest);
-  const delivered=await deliveryModels(assets);
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), models=new Map(), pending=new Map();
   const stats={hits:0,misses:0,decoded:0};
   function load(kind){
@@ -214,15 +213,15 @@ async function readLibrary(base,art,cast){
       return response.arrayBuffer();
     }).then(readMotionPack):null;
     // The seolo and jumo of runtime/ are the reborn ones; the others stand for the canonical GLB.
-    const remade=kind in rebirthCast,light=remade===!!reborn?delivered(kind,reborn?null:manifest[kind]?.glbSha256??''):null;
+    const remade=kind in rebirthCast,light=remade===!!reborn?deliveryModel(kind,assets,reborn?undefined:manifest[kind]?.glbSha256??''):null;
     const own=()=>reborn?loader.loadAsync(rebirthModel(kind).href).catch(error=>{
       console.warn('REBIRTH model unavailable',kind,error);reborn=false;
       return loader.loadAsync(resource.href);
     }):loader.loadAsync(resource.href);
-    const source=(light?loader.loadAsync(light.href).catch(error=>{
+    const source=light?loader.loadAsync(light.href).then(async model=>({model,tiers:await readTiers(model)})).catch(async error=>{
       console.warn('Delivery model unavailable',kind,error);
-      return own();
-    }):own()).then(async model=>({model,tiers:await readTiers(model)}));
+      return {model:await own()};
+    }):own().then(model=>({model}));
     const task=Promise.all([source,pack]).then(([{model,tiers},pack])=>{
       actorTextures(model.scene);
       if(reborn&&beastFiles[kind])dressBeast(model.scene,kind);
@@ -242,7 +241,7 @@ async function readLibrary(base,art,cast){
         // The manifest's clip table lists the GLB's clips; the pack's is what plays.
         manifest[kind]={...manifest[kind],clips:motion.clips};
       }
-      tiers();
+      tiers?.();
       if(!model.clips.has('Idle'))throw Error('Missing Idle in world actor '+kind);
       for(const [name,duration] of Object.entries(manifest[kind].clips)){
         if(Math.abs((model.clips.get(name)?.duration??0)-duration)>1e-4)throw Error(`${kind}/${name} length drifted`);

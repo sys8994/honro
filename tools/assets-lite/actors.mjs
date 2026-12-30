@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // node tools/assets-lite/actors.mjs <folder with node_modules> [kind …]
 // Writes the delivery model of each person the game draws close and far:
-// topview/assets/characters3d/runtime/<kind>.glb and models.json. The canonical
+// topview/assets/characters3d/runtime/<kind>.glb and src/actor-delivery-data.mjs. The canonical
 // GLB beside it is only read — the face editor, the motion packs and the actor
 // geometry stay on that file. Rerun this after a canonical GLB changes; until
-// then the game falls back to the canonical one (src/actor-models.mjs).
+// then the game draws the canonical one (src/actor-lods.mjs).
 // Needs @gltf-transform/{core,extensions,functions}@4 and meshoptimizer.
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
@@ -68,7 +68,7 @@ function tiers(prim,skin,cards,face){
 }
 
 const face=/^HM_(skin|eye)|^Hwigyeom skin$|aged head skin$|_SkinInk$|^RB_face_/;
-const list=JSON.parse(await readFile(out+'models.json','utf8').catch(()=>'{}'));
+const table=root+'topview/src/actor-delivery-data.mjs',list=await import(table).then(m=>({...m.delivery}),()=>({}));
 await mkdir(out,{recursive:true});
 for(const [kind,{source,packed,cards,drop}] of Object.entries(models)){
   if(only.length&&!only.includes(kind))continue;
@@ -119,4 +119,4 @@ for(const [kind,{source,packed,cards,drop}] of Object.entries(models)){
   console.log(kind,(bytes.length/1e6).toFixed(2),'→',(packedBytes.length/1e6).toFixed(2),'MB; triangles',sums.join(' / '));
   if(process.env.TABLE)for(const [name,prims] of table)console.log('   ',name,prims.map(p=>p.join('/')).join('  '));
 }
-await writeFile(out+'models.json',JSON.stringify(list,null,1)+'\n');
+await writeFile(table,'// Written by tools/assets-lite/actors.mjs.\nexport const delivery='+JSON.stringify(list,null,1)+';\n');

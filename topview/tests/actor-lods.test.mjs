@@ -3,10 +3,10 @@ import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import test from 'node:test';
 import {THREE,GLTFLoader,MeshoptDecoder} from '../characters/world-api.mjs';
+import {delivery as list} from '../src/actor-delivery-data.mjs';
 import {FigureTiers,coarsest,readTiers,slack} from '../src/actor-lods.mjs';
 
 const root=new URL('../../',import.meta.url),folder=new URL('topview/assets/characters3d/runtime/',root);
-const list=JSON.parse(await readFile(new URL('models.json',folder)));
 const sha=b=>createHash('sha256').update(b).digest('hex');
 // Pictures need a browser; everything else of the file is read as the game reads it.
 async function open(bytes){

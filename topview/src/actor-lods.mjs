@@ -2,16 +2,13 @@
 // among the same vertices farther off. Every tier may leave the sculpt by `slack`
 // metres (tools/assets-lite/actors.mjs writes them); one is shown only where that
 // is half a drawn pixel or less, so the change itself cannot be seen.
+import {delivery} from './actor-delivery-data.mjs';
 export const slack=[0,.0015,.004,.010];
 
-/** The delivery models beside the canonical GLBs, or none. */
-export async function deliveryModels(assets){
-  const folder=new URL('runtime/',assets),list=await fetch(new URL('models.json',folder),{cache:'no-cache'}).then(r=>r.ok?r.json():{}).catch(()=>({}));
-  // A canonical file that has moved on since is drawn itself.
-  return (kind,glbSha256)=>{
-    const row=list[kind];
-    return row&&(!glbSha256||row.sourceSha256===glbSha256)?new URL(`${kind}.glb?v=${row.sha256.slice(0,12)}`,folder):null;
-  };
+/** The delivery model beside a canonical GLB, or null. A canonical file that has moved on since is drawn itself. */
+export function deliveryModel(kind,assets,glbSha256){
+  const row=Object.hasOwn(delivery,kind)?delivery[kind]:null;
+  return row&&(glbSha256===undefined||row.sourceSha256===glbSha256)?new URL(`runtime/${kind}.glb?v=${row.sha256.slice(0,12)}`,assets):null;
 }
 
 // Tiers travel as meshes no node shows: `tier1|<mesh name>`, primitive by primitive.
