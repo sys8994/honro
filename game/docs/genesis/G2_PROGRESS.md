@@ -1,5 +1,7 @@
 # G2 진행 기록
 
+> **[FLOW-1A 구현과 체험 방법](FLOW_1A_REPORT.ko.md)**　2막 5장 수문 → 6장 운상정 → 7장 벼랑의 부처와 축. 아래 표는 G2 최초 통합 당시의 기록이다.
+
 **[정식 통합]** · 2막 1~10장(전역 11~20장)과 막 결말을 1막이 들어간 master(`d733b92aa`) 위에 합쳤다. 플레이 주소는 [공식 게임](https://sys8994.github.io/honro/) 하나다. 정상 전투 완주와 실제 기기 속도는 미확인이다.
 
 - 기준: `e2568c5c3` (genesis/g1) · 원본 `genesis/g2` · 정적 `preview/genesis-g2` · 설계 정본 [G2_DESIGN](G2_DESIGN.ko.md) · 주소 [G2_PLAY](G2_PLAY.md)
