@@ -29,23 +29,28 @@ export function createVeils(ctx,{rows=(ctx.packet.campaign?.manifest?.veils??[])
       const o=ctx.mesh(g,own(`varying vec2 vUv;varying float vFar;uniform vec4 rbWind;uniform float run;
         void main(){vUv=uv;vec3 p=position;p.xz+=vec2(sin(rbWind.z*1.7+uv.x*.9+uv.y*.35),cos(rbWind.z*1.3+uv.x*.7-uv.y*.3))*.05*min(1.,uv.y*.2);
           vec4 v=viewMatrix*vec4(p,1.);vFar=-v.z;gl_Position=projectionMatrix*v;}`,`
-        uniform vec4 rbWind;uniform float run;uniform vec3 tone,deep;varying vec2 vUv;varying float vFar;${noise}
+        uniform vec4 rbWind;uniform float run;uniform vec3 tone,deep,sheet;uniform vec4 strand;varying vec2 vUv;varying float vFar;${noise}
         void main(){
-          float t=rbWind.z,s=vUv.x+${(layer*7.3+n*13.1).toFixed(1)},L=${length.toFixed(2)},H=${tall.toFixed(2)},d=${up?'H-vUv.y':'vUv.y'};
+          float t=rbWind.z,s=vUv.x+sheet.z,L=sheet.x,H=sheet.y,d=${up?'H-vUv.y':'vUv.y'};
           // Water falls faster the further it has fallen, so its threads stretch.
-          float fall=sqrt(d*.9+.4)*6.-t*${(7.4+layer*.8).toFixed(1)};
-          float thread=vn(vec2(s*${(3.1+layer*1.7).toFixed(1)},fall*.32))*.62+vn(vec2(s*${(9.5+layer*3).toFixed(1)},fall*.7))*.38;
+          float fall=sqrt(d*.9+.4)*6.-t*strand.x;
+          float thread=vn(vec2(s*strand.y,fall*.32))*.62+vn(vec2(s*strand.z,fall*.7))*.38;
           float band=vn(vec2(s*.55,3.+d*.03)),open=smoothstep(.16,.52,band+.18*sin(s*.31));
           float edge=smoothstep(0.,1.3,vUv.x)*smoothstep(0.,1.3,L-vUv.x)*smoothstep(0.,.8,d)${up?'*smoothstep(H,H*.45,d)':''};
           float body=smoothstep(.34,.86,thread);
-          float a=edge*open*mix(.10,.62,body)*${([.62,.85,.62][layer]*thick).toFixed(2)}*run*smoothstep(.8,3.2,vFar);
+          float a=edge*open*mix(.10,.62,body)*strand.w*run*smoothstep(.8,3.2,vFar);
           // When it stops, it stops from the top.
           a*=smoothstep(0.,.25,run-(1.-d/H)*.72);
           vec3 c=mix(deep,tone,body*body)+tone*.8*${up?'smoothstep(1.6,0.,d)':'smoothstep(H-1.6,H,d)'}*vn(vec2(s*4.,t*3.));
           gl_FragColor=vec4(c,min(1.,a));
           if(a<.004)discard;
-        }`),{role:'none',parent:group});
-      o.renderOrder=6+layer;o.name='falling water';o.frustumCulled=false;o.raycast=()=>{};
+        }`,{
+        // Keep the painted strands, but share one program per flow direction.
+        sheet:{value:new THREE.Vector3(+length.toFixed(2),+tall.toFixed(2),layer*7.3+n*13.1)},
+        strand:{value:new THREE.Vector4(7.4+layer*.8,3.1+layer*1.7,9.5+layer*3,+([.62,.85,.62][layer]*thick).toFixed(2))}
+      }),{role:'none',parent:group});
+      g.computeBoundingSphere();g.boundingSphere.radius+=.08; // two axes of .05 m sway
+      o.renderOrder=6+layer;o.name='falling water';o.raycast=()=>{};
     }
     // Spray at the foot.
     const count=Math.round(length*9),seed=new Float32Array(count*4);for(let i=0;i<seed.length;i++)seed[i]=ctx.rng(i,61+n);
@@ -57,7 +62,9 @@ export function createVeils(ctx,{rows=(ctx.packet.campaign?.manifest?.veils??[])
         vGain=(1.-t)*smoothstep(0.,.15,t)*smoothstep(1.,3.5,-v.z);vAt=position.xy;v.xy+=position.xy*(.35+1.1*t)*(.6+.7*seed.w);gl_Position=projectionMatrix*v;}`,
       `uniform float run;uniform vec3 tone;varying vec2 vAt;varying float vGain;void main(){float d=1.-length(vAt);if(d<=0.)discard;gl_FragColor=vec4(tone*.85,d*d*vGain*.20*run);}`,
       {a:{value:new THREE.Vector3(ax,foot,ay)},b:{value:new THREE.Vector3(bx,foot,by)}});
-    const o=ctx.mesh(g,m,{role:'none',parent:group});o.frustumCulled=false;o.renderOrder=9;o.name='spray';o.raycast=()=>{};
+    // Include the full arc, side drift and camera-facing quad of every drop.
+    g.boundingSphere=new THREE.Sphere(new THREE.Vector3((ax+bx)/2,foot+1,(ay+by)/2),length*.5+5.6);
+    const o=ctx.mesh(g,m,{role:'none',parent:group});o.renderOrder=9;o.name='spray';o.raycast=()=>{};
   });
   const api={group,update(){run.value=THREE.MathUtils.clamp(amount(ctx),0,1);group.visible=run.value>.004;}};
   api.update();return api;

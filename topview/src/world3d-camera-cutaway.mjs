@@ -244,6 +244,10 @@ function createSolid(uniforms,sight,used){
     Object.assign(shader.uniforms,uniforms);
     shader.vertexShader='varying vec3 vCutWorld;\n'+shader.vertexShader.replace('#include <project_vertex>','vCutWorld=(modelMatrix*vec4(transformed,1.0)).xyz;\n#include <project_vertex>');
     shader.fragmentShader='varying vec3 vCutWorld;uniform vec4 cutSight;'+landCode+shader.fragmentShader.replace('#include <color_fragment>',`
+      // The height field clamps its edge texels. They have no continuation
+      // across an open valley outside the surveyed ground.
+      vec2 uvCut=(vCutWorld.xz+cutFrame.xy)*cutFrame.zw;
+      if(any(lessThan(uvCut,vec2(0.)))||any(greaterThan(uvCut,vec2(1.))))discard;
       float cutDeep=cutTop(vCutWorld.xz)-vCutWorld.y;
       if(cutDeep<.02)discard;
       vec2 e=vec2(.6,0.0),at=vCutWorld.xz;

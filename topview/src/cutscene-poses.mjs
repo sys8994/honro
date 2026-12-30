@@ -694,3 +694,26 @@ export function setCutscenePose(entry,name,weight,rest=0,seated=false,additive,s
     }
   }
 }
+
+// Reach with the body before taking up the slack. The planted feet stay
+// with HPX. The contact is in world space, including the gate's yaw.
+export function poseWheel(entry,{at,weight,load}){
+  const limb=entry.wheelArm;
+  if(!limb||!weight)return;
+  // The last tooth is below elbow height. Take the weight in the knees
+  // instead of pulling a straight arm away from the descending peg.
+  const press=weight*THREE.MathUtils.smoothstep(load,.42,1);
+  setCutscenePose(entry,'reach',weight*(.43+.54*load),.62*press,false,{
+    lumbar:[.32*press,0,0],neck:[-.12*press,0,0],
+  });
+  const [arm,,hand]=limb.bones;
+  const joint=hand.getObjectByName('middle_01_r');
+  const grip=point(joint).lerp(point(hand),.2);
+  const peg=new THREE.Vector3(at.x,at.z,at.y),shoulder=point(arm);
+  const carry=new THREE.Quaternion().setFromUnitVectors(grip.clone().sub(shoulder).normalize(),peg.clone().sub(shoulder).normalize());
+  const wrist=peg.sub(grip.sub(point(hand)).applyQuaternion(carry));
+  const before=limb.bones.map(bone=>bone.quaternion.clone());
+  entry.wheelElbow=reachHand(limb,wrist,carry.multiply(rotation(hand)),entry.wheelElbow??{});
+  limb.bones.forEach((bone,i)=>bone.quaternion.slerp(before[i],1-weight));
+  arm.updateWorldMatrix(true,true);
+}

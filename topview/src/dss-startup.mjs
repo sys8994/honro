@@ -211,7 +211,13 @@ export function startDss(product){
       performance.mark('honro-title-black');
       player?.dispose();player=null;
       if(!task.routeReady||route.id)task.entry=product.beginScene(app,()=>owned(task),{id:route.id,kind:route.kind,back:()=>retryRoute(task)});
-      await Promise.race([destination,deadline]);
+      // The scene now owns progress and offers a way back after 12 s.
+      // Don't relaunch the title on top of a field still decoding assets.
+      // Stills and routes without a scene retain the title's deadline.
+      if(route.id&&task.entry){
+        clearTimeout(timeout);
+        await destination;
+      }else await Promise.race([destination,deadline]);
       if(document.hidden)await new Promise(resolve=>{
         const resume=()=>{if(document.hidden)return;document.removeEventListener('visibilitychange',resume);resolve();};
         document.addEventListener('visibilitychange',resume);

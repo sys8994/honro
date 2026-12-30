@@ -120,3 +120,24 @@ test('every river shares one water, falls stir it where a map names them, the pa
   assert.match(compile(pass).fragmentShader,/rbFall/);
   assert.doesNotMatch(compile(pass).fragmentShader,/rbPlunges/);
 });
+
+test('운상정 · 물줄기의 위치를 수음과 공유하고 겹마다 별도 셰이더를 만들지 않는다',async()=>{
+  const {createVeils}=await import('../src/rebirth/act2/veil.mjs');
+  const {waterEmitter}=await import('../src/ui2-rest-audio.mjs');
+  const {readFile}=await import('node:fs/promises');
+  const manifest=JSON.parse(await readFile(new URL('../editable/cte/act2-06/campaign.json',import.meta.url)));
+  const packet={campaign:{manifest}},source=waterEmitter(packet);
+  assert.equal(source.inside,0);
+  assert.ok(source.level>0&&source.cells.length>0);
+  const {group}=createVeils({packet,group:new THREE.Group(),rng:()=>.5,own:m=>m,
+    mesh(g,m,{parent}){const o=new THREE.Mesh(g,m);parent.add(o);return o;}});
+  const sheets=group.children.filter(o=>o.name==='falling water');
+  assert.equal(sheets.length,3*manifest.veils.length);
+  assert.equal(new Set(sheets.map(o=>o.material.fragmentShader)).size,1);
+  for(const [i,{a,b,z}] of manifest.veils.entries()){
+    const sheet=sheets[3*i],cell=source.cells[3*i+1];
+    assert.equal(sheet.material.uniforms.sheet.value.y,+(z[1]-z[0]).toFixed(2));
+    assert.ok(Math.hypot(cell.x-(a[0]+b[0])/2,cell.y-(a[1]+b[1])/2,cell.z-z[0])<1e-5);
+    assert.ok(sheet.geometry.boundingSphere.radius>0);
+  }
+});

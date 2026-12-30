@@ -1283,9 +1283,17 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       let duration=.30;
       if(e.flow&&!priority&&!this.cutscene){
         const f=e.flow,foot=this.presentedActorWorld(e,owner);
-        const base={...foot,z:foot.z+1.4},arm=f.zoom*4.6;
+        // Give the pair headroom and space below the nearer feet. Leave
+        // both the orbit and the player's zoom setting free throughout.
+        const pair=f.sodan&&f.friends.get(f.sodan)?.stay&&f.request!=='closed'&&f.neighbour(owner)===f.sodan;
+        f.pairSpace=(f.pairSpace??0)+((pair?1:0)-(f.pairSpace??0))*(1-Math.exp(-dt*3));
+        const base={...foot,z:foot.z+1.4-.28*f.pairSpace},arm=f.zoom*(4.6+1.18*f.pairSpace);
         const back=arm*Math.cos(f.pitch),rise=arm*Math.sin(f.pitch);
-        const eye=cameraArm(e,base,f.yaw,back,0,rise,0);
+        // Look over the free shoulder while taking hold. Keep the player's
+        // own yaw and pitch. The ordinary wall sweep owns the entire offset.
+        const target=f.grip?1:0;
+        f.shoulder=(f.shoulder??0)+(target-(f.shoulder??0))*(1-Math.exp(-dt*6));
+        const eye=cameraArm(e,base,f.yaw,back,1.12*f.shoulder,rise,0);
         const span=Math.hypot(eye.x-base.x,eye.z-base.y,eye.y-base.z);
         // Shorten before crossing the wall. Ease back out after a pillar.
         f.arm=Math.min(span,(f.arm??span)+dt*7);

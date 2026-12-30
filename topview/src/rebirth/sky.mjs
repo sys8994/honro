@@ -116,6 +116,9 @@ void main(){
   if(elevation<17.){
     vec2 uv=vec2(u,1.-(17.-max(elevation,-2.95))/20.);
     vec2 x=dFdx(uv),y=dFdy(uv);
+    // Keep both the samples and the gradients adjacent across the panorama
+    // seam. Anisotropic filtering can span the atlas even with corrected LOD.
+    if(max(abs(x.x),abs(y.x))>.5)uv.x-=step(.5,uv.x);
     if(abs(x.x)>.5)x.x-=sign(x.x);
     if(abs(y.x)>.5)y.x-=sign(y.x);
     vec4 m=textureGrad(mountainMap,uv,x*.8,y*.8);

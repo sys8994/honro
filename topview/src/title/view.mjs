@@ -1,5 +1,5 @@
 import {THREE} from '../../characters/world-api.mjs';
-import {openRenderer} from '../world3d-renderer.mjs';
+import {openRenderer,pendingLinks} from '../world3d-renderer.mjs';
 import {cameras,cord,day,height,lantern as size,places,ranges,ridge,rough,seeded,stream,trail} from './land.mjs';
 import * as glsl from './shaders.mjs';
 
@@ -322,6 +322,16 @@ export async function createTitleView(kitBuffer,canvas,signal,stop){
     uniforms.lamp.value.set(0,-drop-box[1]*.5*size,0).applyEuler(lantern.rotation).add(hook);
     pose(seconds,departure);renderer.render(world,camera);slot.present();
   }
+  async function firstDraw(seconds,departure){
+    // The player can leave while the title shaders are linking. Three's
+    // compileAsync timer would still read currentProgram on freed materials.
+    renderer.compile(world,camera);
+    const pending=pendingLinks(renderer);
+    while(!disposed&&!slot.gl.isContextLost()){
+      if(!pending?.()){warm=true;render(seconds,departure);return;}
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+    }
+  }
   return {
     resize(width,height,quality=1){
       const scale=quality*Math.min(2,devicePixelRatio,Math.sqrt(2764800/(width*height)));
@@ -331,7 +341,7 @@ export async function createTitleView(kitBuffer,canvas,signal,stop){
     draw(seconds,departure=0){
       if(warm)return render(seconds,departure);
       drawShade();pose(seconds,0);
-      return renderer.compileAsync(world,camera).then(()=>{if(disposed)return;warm=true;render(seconds,departure);});
+      return firstDraw(seconds,departure);
     },
     releaseUploads(){},
     stats:()=>({calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,width:canvas.width,height:canvas.height}),

@@ -282,7 +282,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
     }
     departure.cancelHold();departure.skip.remove();departure.caption.remove();departure.status.remove();
     
-    mapView.canvas.style.removeProperty('opacity');view.style.removeProperty('background');
+    mapView.canvas?.style.removeProperty('opacity');view.style.removeProperty('background');
     delete view.dataset.departing;
     if(!departure.committed){
       app.tavernOpeningMusic=false;
@@ -301,7 +301,8 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
     if(mounted&&(tavern||fire)&&app.screen!=='battle')updateTavernAudio(app);
     for(const resource of owned)resource.dispose();
     // The field keeps this canvas: someone who sets out before the picture is all up must not meet it half faded.
-    mapView.canvas.style.removeProperty('opacity');
+    // A change of chapter can retire the renderer before the DOM observer runs.
+    mapView.canvas?.style.removeProperty('opacity');
     mapView.release();
     view.remove();
   }

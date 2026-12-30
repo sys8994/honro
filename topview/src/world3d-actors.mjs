@@ -31,6 +31,7 @@ import {actorGeometry,actorIdentity,actorVisualScale,deathGroundOffset,refugeGat
 import {center} from './terrain.mjs';
 import {actorFinish} from './world3d-object-art.mjs';
 import {createBladeGlow,setBladeGlow,shapeHwigyeomBlade} from './hwigyeom-blade.mjs';
+import {poseWheel} from './cutscene-poses.mjs';
 import {armLimb} from './hand-reach.mjs';
 import {poseSeoloAim,seoloAimDirection,seoloLaunchAnchor,seoloLaunchDirection} from './seolo-archery.mjs';
 import {seoloAimWeight,seoloDrawPhase,seoloDrawPose,seoloHoldPhase} from './seolo-launch.mjs';
@@ -393,7 +394,7 @@ class WorldActors extends ActorMotion {
     });
   }
 
-  createEntry(unit,kind){
+  createEntry(unit,kind,stage){
     const model=this.models.get(kind);
     const root=new THREE.Group();
     const rig=staticModels.has(kind)&&this.kit?.unit(kind)||cloneSkeleton(model.scene);
@@ -449,6 +450,7 @@ class WorldActors extends ActorMotion {
       entry.swordArm=swordArm;
     }
     if(casterArms)entry.casterArms=casterArms;
+    if(kind==='seolo'&&stage===16)entry.wheelArm=armLimb(rig,'r');
     // Worn pieces' light and swing (signature-arms.mjs); not tinted or lens-trimmed.
     if(['seolo','damheo','hwigyeom','sodan'].includes(kind))entry.signature=new SignatureArms(entry);
     // Eyes, breath and bearing of the pass's beasts (rebirth/m1/beasts.mjs).
@@ -773,6 +775,8 @@ class WorldActors extends ActorMotion {
     for(const gesture of gestures??[]){
       setCutscenePose(entry,gesture.name,gesture.weight,gesture.rest,gesture.seated,gesture.additive,gesture.seat);
     }
+    if(layers.wheel)poseWheel(entry,layers.wheel);
+    else if(entry.wheelElbow)entry.wheelElbow=null;
     if(staff)fitStaffContact(entry,subject,staff.sockets,staff.support,prev&&elapsed>=0&&elapsed<=.25?elapsed:Infinity);
     else if(entry.staffSole)entry.staffSole.weight=0;
     if(staffCast)poseStaffCast(entry,staffCast);
@@ -1100,7 +1104,7 @@ class WorldActors extends ActorMotion {
       let entry=this.entries.get(u.id);
       if(entry&&entry.kind!==kind){this.remove(u.id,entry);entry=null;}
       if(!entry){
-        entry=this.createEntry(u,kind);
+        entry=this.createEntry(u,kind,b.honroStage);
         // The bearer can be outside the opening camera. Install his actual
         // weapon material before compileField walks the deployed cast.
         if(this.rebirth&&kind==='damheo'){
@@ -1456,7 +1460,8 @@ class WorldActors extends ActorMotion {
         idleWindows?.r?.length===1&&idleWindows.r[0][0]===0&&idleWindows.r[0][1]===1&&
         fixedSurface?.support===support?fixedSurface:null;
       const idle=entry.idleContact;
-      const reuseIdle=surface&&idle?.surface===surface&&entry.sample?.clip==='Idle'&&!entry.motionPose?.transition&&
+      const wheel=u===e.active&&e.flow?.contact();
+      const reuseIdle=surface&&!wheel&&!entry.wheelElbow&&idle?.surface===surface&&entry.sample?.clip==='Idle'&&!entry.motionPose?.transition&&
         entry.tick===Math.floor(now*18+entry.stagger)&&idle.position.equals(at)&&
         idle.rotation.equals(entry.root.quaternion)&&idle.scale===scale;
       const frozenDeath=hpx?.sleep&&subject.clip==='Death'&&subject.phase>=.999&&entry.sample?.clip==='Death'&&entry.sample.phase>=.999&&!entry.motionPose?.transition;
@@ -1511,6 +1516,7 @@ class WorldActors extends ActorMotion {
             layers.weaponContact=weaponContact;
           }else entry.weaponContact=null;
         }else entry.weaponContact=null;
+        if(wheel)layers.wheel=wheel;
         if(staffPose&&!acting)layers.staffCast=staffPose;
         const hold=inputPose&&u===preparing&&!acting&&charge.focus?
           firstPersonHold(kind,actorGeometry(u,b.honroStage),chargeSkill.id):null;
@@ -1524,7 +1530,7 @@ class WorldActors extends ActorMotion {
         }
         entry.feeling=entry.humanFace===null?null:fieldMood(u,{threat:this.regard(b,entry,u,now).threat,folk:!!this.manifest[kind].npc&&!player,turn:u===e.active});
         if(acting&&entry.humanFace!==null&&!u.dead)layers.face=this.sceneFace(b,entry,u,scene.cutscene,acting,now);
-        else if(entry.humanFace&&!u.dead&&!aim)layers.face={target:this.eyesOf(entry,entry.noticed.who)};
+        else if(entry.humanFace&&!u.dead&&!aim)layers.face={target:this.eyesOf(entry,e.flow?.partner(u)?.id??entry.noticed.who)};
         strike=this.setPose(entry,subject,now,layers);
         this.rollWheels(entry,kind);
         // Until something wakes it, a thing that is held looks at what holds it.
@@ -1579,7 +1585,7 @@ class WorldActors extends ActorMotion {
           cached.position.copy(at);cached.rotation.copy(entry.root.quaternion);
           cached.surface=surface;cached.scale=scale;
         }else if(idle)idle.surface=null;
-      }else if(reuseIdle&&inView)this.poseFace(entry,subject,now,{face:{target:entry.humanFace&&entry.noticed?this.eyesOf(entry,entry.noticed.who):null}});
+      }else if(reuseIdle&&inView)this.poseFace(entry,subject,now,{face:{target:entry.humanFace&&entry.noticed?this.eyesOf(entry,e.flow?.partner(u)?.id??entry.noticed.who):null}});
       if(camera&&entry.humanFace&&entry.root.visible)entry.humanFace.detail(camera,scene.canvas?.height??innerHeight);
       if(kind==='damheo'&&player){
         // The held tool's own charge motion, apart from the power sigil.

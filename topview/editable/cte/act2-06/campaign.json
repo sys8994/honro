@@ -11,12 +11,12 @@
   "passage": {
    "xy": [84.8, 56],
    "surfaceId": "ground",
-   "heightRange": [10.19, 10.99]
+   "heightRange": [11.91, 12.71]
   },
   "exit": {
    "xy": [86, 70],
    "surfaceId": "ground",
-   "heightRange": [7.7, 8.5]
+   "heightRange": [7.69, 8.49]
   },
   "walk-sodan": {
    "xy": [85.6, 68],
@@ -36,7 +36,7 @@
   "cloudsea": {
    "xy": [43.4, 37],
    "surfaceId": "ground",
-   "heightRange": [12.11, 12.91]
+   "heightRange": [12.02, 12.82]
   },
   "summit": {
    "xy": [56.6, 37.4],
@@ -59,14 +59,34 @@
    "heightRange": [16.4, 17.2]
   },
   "cave-mouth": {
-   "xy": [71, 41.6],
+   "xy": [80.5, 49.3],
+   "surfaceId": "ground",
+   "heightRange": [15.49, 16.29]
+  },
+  "pool-rim": {
+   "xy": [43.2, 33.6],
    "surfaceId": "ground",
    "heightRange": [12.1, 12.9]
+  },
+  "look-back": {
+   "xy": [34.4, 68.4],
+   "surfaceId": "ground",
+   "heightRange": [24.45, 25.25]
+  },
+  "cloud-bank": {
+   "xy": [47.2, 54.8],
+   "surfaceId": "ground",
+   "heightRange": [4.21, 5.01]
+  },
+  "spring-rim": {
+   "xy": [21.6, 16.9],
+   "surfaceId": "ground",
+   "heightRange": [20.9, 21.7]
   },
   "pot": {
    "xy": [89, 63.6],
    "surfaceId": "ground",
-   "heightRange": [8.11, 8.91]
+   "heightRange": [8.12, 8.92]
   },
   "trace-pond": {
    "xy": [42.6, 34.6],
@@ -89,9 +109,9 @@
    "heightRange": [13, 13.8]
   },
   "wheel-rest": {
-   "xy": [23.8, 26.5],
+   "xy": [23.45, 24.58],
    "surfaceId": "ground",
-   "heightRange": [16.39, 17.19]
+   "heightRange": [16.4, 17.2]
   }
  },
  "placements": {
@@ -115,5 +135,39 @@
   "locationId": "rest-act2-06",
   "center": [86, 86],
   "z": 6
- }
+ },
+ "veils": [
+  {
+   "id": "spring-0",
+   "a": [42.4, 26.9],
+   "b": [45.2, 26.8],
+   "z": [12.2, 15.36],
+   "half": 0.65,
+   "pull": 12
+  },
+  {
+   "id": "spring-1",
+   "a": [42.8, 21.6],
+   "b": [45.4, 21.5],
+   "z": [15.1, 19.04],
+   "half": 0.65,
+   "pull": 12
+  },
+  {
+   "id": "spring-2",
+   "a": [42.5, 16.2],
+   "b": [45.9, 16.2],
+   "z": [18.8, 41],
+   "half": 0.65,
+   "pull": 12
+  },
+  {
+   "id": "spring-3",
+   "a": [55.8, 17.6],
+   "b": [58.2, 17.7],
+   "z": [-8, 30],
+   "half": 0.65,
+   "pull": 12
+  }
+ ]
 }

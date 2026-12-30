@@ -96,8 +96,11 @@ function spire(out,{x,z,base,top,r,seed,air,squat=0,pines=3},rng){
     const cx=Math.cos(a)*w*r,cz=Math.sin(a)*w*r*oval,y=base+high*v+(v>.7?(rng(seed*3+Math.round(a*2),90)-.5)*r*.10:0);
     return [x+cx*cos-cz*sin+lean[0]*(y-base),y,z+cx*sin+cz*cos+lean[1]*(y-base)];
   };
+  // A normal uses the same four neighbours as the next rings. Evaluate
+  // the cut ledges once per vertex, including the two seam neighbours.
+  const rings=Array.from({length:rows+1},(_,j)=>Array.from({length:rounds+3},(_,i)=>P(i-1,j)));
   for(let j=0;j<=rows;j++)for(let i=0;i<=rounds;i++){
-    const p=P(i,j),e=P(i+1,j),w=P(i-1,j),u=j<rows?P(i,j+1):p,d=j?P(i,j-1):p;
+    const p=rings[j][i+1],e=rings[j][i+2],w=rings[j][i],u=j<rows?rings[j+1][i+1]:p,d=j?rings[j-1][i+1]:p;
     const ax=e[0]-w[0],ay=e[1]-w[1],az=e[2]-w[2],bx=u[0]-d[0],by=u[1]-d[1],bz=u[2]-d[2];
     let nx=by*az-bz*ay,ny=bz*ax-bx*az,nz=bx*ay-by*ax;const l=Math.hypot(nx,ny,nz);
     if(l<1e-6){nx=0;ny=1;nz=0;}else{nx/=l;ny/=l;nz/=l;}
@@ -126,7 +129,7 @@ function pine(out,x,y,z,[ax,az],size,seed,air,rng){
   }
 }
 
-const marchPass=uniforms=>({uniforms,fragment:`
+const marchPass=(uniforms,ink)=>({uniforms,fragment:`
 precision highp float;
 varying vec2 uv0;
 uniform sampler2D scene,cloudMap;uniform mat4 viewToWorld;
@@ -184,13 +187,14 @@ void main(){
   vec3 c=mix(cloudShade,cloudLit,lit);
   float ahead=pow(max(0.,dot(normalize(unit.xz),sun)),4.)*exp(unit.y*2.2);
   c+=seaGlow*ahead*(.25+.75*crest);
-  // Far off the folds close up into one bright floor. It never takes the colour of the sky.
+  // Fold the distant edge into the sky, behind the last ink ridges.
   c=mix(c,seaFar,1.-exp(-pow(t/520.,1.5)));
   float a=min(1.,sum)*sea.w;
+  ${ink?'if(raw>=1.)a*=1.-smoothstep(215.,870.,t);':''}
   gl_FragColor=vec4(mix(color.rgb,c,a),1.);
 }`});
 
-export function createCloudSea(ctx,{at='cloudsea',level,facing=-90,peaks=folding,swell=6.2,soft=.75,keep=15,drop=14,air=.62,amount=()=>1,seed=15}={}){
+export function createCloudSea(ctx,{at='cloudsea',level,facing=-90,peaks=folding,swell=6.2,soft=.75,keep=15,drop=14,air=.62,amount=()=>1,seed=15,ink=false}={}){
   const {look,rng}=ctx,spot=Array.isArray(at)?{x:at[0],y:at[1],z:ctx.land(at[0],at[1])}:typeof at==='string'?ctx.anchor(at):at;
   if(!spot)return null;
   const eye=spot.z+1.7;level??=spot.z-drop;
@@ -198,8 +202,18 @@ export function createCloudSea(ctx,{at='cloudsea',level,facing=-90,peaks=folding
   const sky=look.sky,color=(...v)=>({value:new THREE.Color(...v)});
   const shared={sunDir:look.fog.sunDir,cloudMap:sky.cloudMap,
     peakLit:color(1.02,.90,.72),peakShade:color(.215,.285,.400),peakInk:color(.075,.090,.120),peakPine:color(.050,.112,.034),peakAir:color(.52,.74,1.02),level:{value:level}};
-  const out={position:[],normal:[],rock:[],index:[]};
+  if(ink){
+    shared.peakLit.value.setRGB(.64,.59,.47);
+    shared.peakShade.value.setRGB(.042,.094,.14);
+    shared.peakInk.value.setRGB(.018,.044,.066);
+    shared.peakPine.value.setRGB(.013,.052,.041);
+    shared.peakAir.value.setRGB(.36,.59,.82);
+  }
+  const material=ctx.own(peakMaterial(shared));
   peaks.forEach((p,k)=>{
+    // Cull only complete groups outside the frustum. No distance LOD or
+    // changes to the ink, wind, shadows or silhouettes as the eye turns.
+    const out={position:[],normal:[],rock:[],index:[]};
     const b=(p.a+facing)*rad,cx=spot.x+Math.cos(b)*p.d*.90,cz=spot.y+Math.sin(b)*p.d*.90,side=[-Math.sin(b),Math.cos(b)],away=[Math.cos(b),Math.sin(b)];
     const scale=p.r/9;
     // A body of columns shoulder to shoulder, highest a little off the middle.
@@ -211,15 +225,16 @@ export function createCloudSea(ctx,{at='cloudsea',level,facing=-90,peaks=folding
       if(Math.hypot(x-spot.x,z-spot.y)>176)continue;
       spire(out,{x,z,base,top:level-1+(eye+p.h-level+1)*share,r:p.r*(i?.34+.34*rng(s,55)**1.4:.58)*(p.low?1.5:1),seed:s,air:Math.min(.93,p.air*air+(deep>0?.05:-.01)),squat:p.low?.7:.25,pines:p.air<.5?4+Math.floor(rng(s,56)*4):2},rng);
     }
+    if(!out.index.length)return;
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(out.position,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(out.normal,3));
+    g.setAttribute('rock',new THREE.Float32BufferAttribute(out.rock,4));g.setIndex(out.index);
+    const mesh=ctx.mesh(g,material,{role:'none',parent:group});
+    mesh.name='ink peaks';mesh.raycast=()=>{};mesh.matrixAutoUpdate=false;
   });
-  const g=new THREE.BufferGeometry();
-  g.setAttribute('position',new THREE.Float32BufferAttribute(out.position,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(out.normal,3));
-  g.setAttribute('rock',new THREE.Float32BufferAttribute(out.rock,4));g.setIndex(out.index);
-  const mesh=ctx.mesh(g,ctx.own(peakMaterial(shared)),{role:'none',parent:group});
-  mesh.name='ink peaks';mesh.raycast=()=>{};mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;
   const sea={value:new THREE.Vector4(level,swell,soft,0)};
-  ctx.pass.veil={...marchPass({cloudMap:sky.cloudMap,cloudLit:sky.cloudLit,cloudShade:sky.cloudShade,seaFar:color(1.95,2.12,2.34),seaGlow:color(.75,.66,.46),
-    ...wind,...look.fog,sea,home:{value:new THREE.Vector3(spot.x,spot.y,keep)}}),on:()=>sea.value.w>.004};
+  ctx.pass.veil={...marchPass({cloudMap:sky.cloudMap,cloudLit:sky.cloudLit,cloudShade:sky.cloudShade,seaFar:ink?color(.75,1.05,1.4):color(1.95,2.12,2.34),seaGlow:ink?color(.42,.32,.21):color(.75,.66,.46),
+    ...wind,...look.fog,sea,home:{value:new THREE.Vector3(spot.x,spot.y,keep)}},ink),on:()=>sea.value.w>.004};
   const api={group,level,uniforms:{...shared,sea},update(){sea.value.w=THREE.MathUtils.clamp(amount(ctx),0,1);group.visible=sea.value.w>.004;}};
   api.update();
   return api;

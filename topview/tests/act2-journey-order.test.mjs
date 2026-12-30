@@ -122,3 +122,20 @@ test('17 → 18 · the repaired axle has no hold, the bell can still rise by wai
   b.honroState.act2.holds.lift.progress=2;
   assert.ok(J.satisfied(b,lift));
 });
+
+test('16 · a straggler, a second crossing and a restored turn cannot sound the stone twice',()=>{
+  const f=field(16,{'cave-mouth':30,exit:60,summit:90}),{g,b,app}=f;
+  const heard=[];
+  g.HonroTopview.journeyCue=(_,id)=>heard.push(id);
+  g.HonroNarrativeCatalogue={rows:id=>[['서술',id]]};
+  app.engine.flow={listen:key=>{heard.push(key);return true;}};
+  b.phase='flow';
+  b.units.push({...f.hero,id:'p-mage',cls:'mage',x:30*112.5});
+  b.honroState.act2.done.wheel=true;
+  const step=x=>{f.go(x);g.HonroAct2.tick(app,1/30);};
+  step(0);assert.deepEqual(heard,[]);
+  step(30);step(30);step(10);
+  b.honroJourney=structuredClone(b.honroJourney);
+  step(30);
+  assert.deepEqual(heard,['stone','events.stone']);
+});

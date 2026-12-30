@@ -28,18 +28,24 @@ function places(e){
     spots[cls]={...p,lookX:q.x,lookY:q.y};
   }
   const hub=e.combat3d.placements.find(p=>p.id==='outer-wheel');
-  return {spots,hub,exit:at('exit'),summit:at('summit'),wheel:at('wheel')};
+  const mouth=at('cave-mouth'),passage=at('passage');
+  const dx=passage.x-mouth.x,dy=passage.y-mouth.y;
+  // The axis points into the passage. From the lower bank or the far
+  // ridge the walk is always outside, regardless of which way we look.
+  const length=Math.hypot(dx,dy);
+  const depth=p=>Math.abs((p.x-mouth.x)*dy-(p.y-mouth.y)*dx)>length*10?
+    -Infinity:((p.x-mouth.x)*dx+(p.y-mouth.y)*dy)/length;
+  return {spots,hub,depth,exit:at('exit'),summit:at('summit'),wheel:at('wheel')};
 }
-// Leave the centre of the view to the walker. A ledge narrower than a
-// shoulder brings the company back onto exactly the leader's footing.
-function shoulder(e,p,i,dx,dy){
-  const across=(i===2?1.08:-1.04)/Math.max(.001,Math.hypot(dx,dy));
-  const x=p.x-dy*across,y=p.y+dx*across;
-  const edge=e.combat3d.support(p.x-dy*across*1.62,p.y+dx*across*1.62,p.z+.26);
-  if(!dry(edge)||edge.z<p.z-.22)return p;
-  const floor=e.combat3d.support(x,y,p.z+.26);
-  return dry(floor)&&floor.z>=p.z-.22?{x,y,z:floor.z}:p;
+// A broken spoke is missing on the old gate. The sound peg starts at
+// .66 radians and travels two ratchet teeth. Use its *placed* basis for
+// the feet, hand contact and the visible rim (local +Z is its front).
+export const wheelSweep=Math.PI*2/5;
+function onWheel(hub,across,front,up=0){
+  const scale=hub.scale??1,s=Math.sin(hub.rotation),c=Math.cos(hub.rotation);
+  return {x:hub.x+scale*(across*c+front*s),y:hub.y+scale*(front*c-across*s),z:hub.z+scale*up};
 }
+const ease=t=>t*t*(3-2*t);
 const order=['occultist','mage','knight','archer'];
 
 export function bindPassage(app,signal){
@@ -152,7 +158,10 @@ export class Unsang {
   speak([who,line],duration){this.note((who==='서술'?'':who+'　')+line,duration);}
   listen(key,rows){
     this.saveNeeded=true;
-    if(key==='wheel'){
+    if(key==='trace-pond'){
+      // A passing remark, on the water the player stopped to look at.
+      this.voices=null;this.speak(rows[0],3.7);
+    }else if(key==='wheel'){
       const b=this.e.b,knight=[...this.friends.keys()].find(u=>u.cls==='knight');
       const outside=b.honroJourney.flags.way==='outside',near=this.audible(knight);
       const lines=outside?G.HonroNarrativeCatalogue.rows('16.events.outside'):rows;
@@ -161,6 +170,8 @@ export class Unsang {
     }else if(key==='events.ungaek-on')this.speak(rows[0],4);
     else if(key==='events.summit')this.voices={rows:rows.slice(-2),after:this.clock+1.15};
     else if(key==='events.stone'){
+      this.voices=null;
+      this.saveNeeded=true;
       if(!this.noticeUntil)this.note('톡',1.5);
     }else return false;
     return true;
@@ -168,14 +179,29 @@ export class Unsang {
   conversation(){
     // Commit each utterance separately. On reload, restore the current
     // subtitle, never synthesize a reply from the drain flag alone.
-    if(this.request==='closed'||this.request==='done'||this.clock<this.after)return;
-    if(this.request==='reply'&&this.after){this.request='done';this.saveNeeded=true;return;}
+    // The stone is the farewell. Passing the cleft a second time or
+    // restoring an interrupted subtitle cannot start another conversation.
+    if(this.request==='closed'||this.request==='done')return;
+    if(this.e.b.honroJourney?.fired?.behind){
+      this.request='done';this.saveNeeded=true;return;
+    }
+    if(this.clock<this.after||this.places?.depth(foot(this.e.active))>=-4)return;
+    if(this.request==='reply'&&this.after){
+      this.request='done';this.saveNeeded=true;
+      this.sitAt=this.clock;this.faced=null;
+      const v=this.sodan;
+      if(alive(v)&&this.friends.get(v)?.settled){
+        const place=this.places.spots.occultist;
+        this.e.face(v,place.lookX-foot(v).x,place.lookY-foot(v).y);
+      }
+      return;
+    }
     if(this.noticeUntil||!alive(this.sodan))return;
     // No turns, terrain changes or movement while everyone is at rest.
     // A long wait on either side of a rock needs only one visibility test.
     const tick=this.e.b.hpxClock.tick;
     if(this.waitAt===tick)return;
-    if(!this.audible(this.sodan)){this.waitAt=tick;return;}
+    if(distance(foot(this.e.active),foot(this.sodan))>4.2||!this.audible(this.sodan)){this.waitAt=tick;return;}
     this.waitAt=null;
     if(this.request==='waiting')this.request='question';
     else if(this.after)this.request='reply';
@@ -196,22 +222,40 @@ export class Unsang {
     // Approach the placed prop on the same soles as free movement. A blocked
     // approach never completes the quest, and any movement releases the rim.
     if(!grip.start){
-      if(distance(p,hub)>1.38){
-        e.worldBodies.orderMotion(u,hub.x-p.x,hub.y-p.y,dt,null,1);
+      const feet=grip.feet??=onWheel(hub,.39,1.01);
+      if(distance(p,feet)>.082){
+        const sin=Math.sin(hub.rotation),cos=Math.cos(hub.rotation);
+        const side=(p.x-hub.x)*cos-(p.y-hub.y)*sin,front=(p.y-hub.y)*cos+(p.x-hub.x)*sin;
+        // Walk round the timber foot even if approached from the spring.
+        const to=front<.86?onWheel(hub,side<0?-1.48:1.48,Math.abs(side)<1.27&&front<0?front:1.15):feet;
+        e.worldBodies.orderMotion(u,to.x-p.x,to.y-p.y,dt,null,1);
         return true;
       }
-      e.face(u,hub.x-p.x,hub.y-p.y);
+      e.face(u,-Math.sin(hub.rotation),-Math.cos(hub.rotation));
       grip.start=this.clock;
     }
-    const t=clamp((this.clock-this.grip.start)/2.2,0,1);
-    const old=this.turn;
-    this.turn=t*t*(3-2*t);
-    if(Math.floor(4*old)!==Math.floor(4*this.turn))G.HonroTopview.journeyCue(this.app,'ratchet');
+    const age=this.clock-grip.start,t=clamp((age-.38)/1.85,0,1);
+    const old=this.turn,stroke=t<.5?t*2:t*2-1;
+    this.turn=(t<.5?0:.5)+.5*ease(stroke);
+    if(Math.floor(2*old)!==Math.floor(2*this.turn))G.HonroTopview.journeyCue(this.app,'ratchet');
     if(t===1){
       const {marker}=this.grip;this.grip=null;
-      if(!G.HonroInteractions.use(this.app,marker))this.turn=0;
+      if(G.HonroInteractions.use(this.app,marker))this.released=this.clock;
+      else this.turn=0;
       this.ui.refresh(this);
     }
+  }
+  contact(){
+    const t=this.grip?.start?(this.clock-this.grip.start)/.38:
+      this.released&&this.rest>0?1-(this.clock-this.released)/.24:0;
+    if(t<=0)return;
+    const a=.66-wheelSweep*this.turn;
+    const at=onWheel(this.places.hub,.68*Math.cos(a),.50,1.18+.68*Math.sin(a));
+    return {at,weight:ease(Math.min(t,1)),load:this.turn};
+  }
+  partner(u){
+    if(this.noticeUntil&&['question','reply'].includes(this.request))
+      return u===this.sodan?this.e.active:u===this.e.active?this.sodan:null;
   }
   step(dt){
     const {e,app}=this,u=e.active,c=G.HonroTopview.controls;
@@ -229,20 +273,22 @@ export class Unsang {
     this.rest=drive||this.grip||u.jumping?0:this.rest+dt;
     const here=foot(u);
     if(u.hpx.ground&&distance(this.last,here)>.48){
-      const dx=here.x-this.last.x,dy=here.y-this.last.y;
+      // Single file in the passage. A sideways offset can land on the
+      // steep edge of an otherwise walkable slope. Share these immutable
+      // footprints and spread out only when a place draws someone aside.
       this.last=pathOf(u);
-      // On wide ground share the two shoulder probes among three people.
-      const wide=distance(here,this.places.exit)<distance(here,this.places.summit);
-      let left,right;
       for(const [v,f] of this.friends)if(!f.stay&&alive(v)){
         // When the player doubles back past a stranded walker, follow the
         // fresh track instead of trying the same impassable jump forever.
-        if((!f.safe||f.blocked>.65)&&distance(foot(v),here)<1.25&&Math.abs(foot(v).z-here.z)<.4){
-          f.path.length=0;f.blocked=0;f.probe=null;
+        if((!f.safe||f.blocked>.65||f.stranded)&&distance(foot(v),here)<1.55&&Math.abs(foot(v).z-here.z)<.4){
+          f.path.length=0;f.blocked=0;f.probe=null;f.stranded=false;
         }
-        const crumb=!wide?this.last:f.i===2?(right??=shoulder(e,this.last,2,dx,dy)):(left??=shoulder(e,this.last,1,dx,dy));
-        f.path.push(crumb);
-        if(f.path.length>160)f.path.shift();
+        f.path.push(this.last);
+        if(f.path.length>160){
+          // The last footprint in reach matters more than a target on a
+          // distant island. Wait here until the walker comes back in reach.
+          f.path.pop();f.stranded=true;
+        }
       }
       this.motion=true;
     }
@@ -274,18 +320,22 @@ export class Unsang {
     if(this.clock<f.start)return true;
     // On the way back each joins as the player passes their lookout.
     // Nobody has to be fetched and nobody changes place with the camera.
-    if(f.stay&&e.b.honroJourney.flags.drained&&d<6&&
-       (distance(here,this.places.exit)+1.6<distance(spot,this.places.exit))){
-      f.home=true;f.stay=false;f.path=[pathOf(e.active)];f.blocked=0;this.saveNeeded=true;
+    const sodan=u===this.sodan,drained=e.b.honroJourney.flags.drained;
+    if(f.stay&&drained&&d<6&&Math.abs(here.z-p.z)<2.1&&
+       distance(here,this.places.exit)+(sodan?3.4:1.6)<distance(spot,this.places.exit)){
+      f.home=true;f.stay=false;f.settled=null;f.path=[pathOf(e.active)];f.blocked=0;this.saveNeeded=true;
     }
-    if(!f.home&&!f.stay&&spot&&distance(p,spot)<(u.cls==='occultist'?2.4:2.9)&&Math.abs(p.z-here.z)<2.2){
+    // They can spot the board or the pine before the leader has stopped.
+    // Sodan leaves the track for the near side of the gate as the rim moves.
+    if(!f.home&&!f.stay&&spot&&(!sodan||this.grip||drained)&&
+       distance(p,spot)<(sodan?4.9:4.15)&&Math.abs(p.z-spot.z)<1.25){
       f.stay=true;f.path=[];this.saveNeeded=true;
     }
     if(f.stay&&spot){
       if(distance(p,spot)<.34||f.blocked>.65){
         if(!f.settled)f.settled=this.clock;
         if(!this.seated(u)){
-          const look=d<2.8&&u.cls==='knight';
+          const look=d<(sodan?4:2.8)&&(u.cls==='knight'||sodan&&this.request!=='done');
           e.face(u,(look?here.x:spot.lookX)-p.x,(look?here.y:spot.lookY)-p.y);
         }
         return false;
@@ -293,7 +343,14 @@ export class Unsang {
     }
     const path=f.path;
     while(path.length&&distance(path[0],p)<.48)path.shift();
-    const gap=(distance(here,this.places.spots.mage)<11||distance(here,this.places.wheel)<10?1.5:distance(here,this.places.summit)<17?4.95:2.05)+1.55*(f.i-1);
+    // The pine and the board are close enough to notice from the
+    // approach. Even when Seolo stops short, finish walking the last
+    // stretch of proven ground, then step past her to the lookout.
+    const eager=!sodan&&!f.home&&!f.stay&&spot&&distance(here,spot)<3.4&&Math.abs(here.z-spot.z)<1.25;
+    const interval=this.places.depth(here)>-8?5.35:
+      distance(here,this.places.spots.mage)<11||distance(here,this.places.wheel)<10?2.25:
+      distance(here,this.places.summit)<17?4.95:2.3;
+    const gap=eager?.4:interval+1.55*(f.i-1);
     if(!f.stay&&(!path.length||d<gap&&path.length<gap*3)){
       if(d<4)e.face(u,here.x-p.x,here.y-p.y);
       return false;
@@ -301,8 +358,11 @@ export class Unsang {
     const goal=f.stay?spot:path[0],dx=goal.x-p.x,dy=goal.y-p.y;
     // Never send a follower into a gap because the leader jumped over it.
     // Probe again only when the target changes or the body moves.
-    if(f.probe!==goal||!f.at||distance(f.at,p)>.22){
-      const t=Math.min(1,.55/Math.hypot(dx,dy));
+    if(f.probe!==goal||!f.at||distance(f.at,p)>.21){
+      // The lower end of a steep rise can gain more than the cast
+      // height in .42 m. Probe the next stride there, not past it.
+      const ahead=goal.z>p.z+.2?.24:.42;
+      const t=Math.min(1,ahead/Math.hypot(dx,dy));
       const floor=e.combat3d.support(p.x+dx*t,p.y+dy*t,p.z+.42);
       f.probe=goal;f.at={...p};f.safe=dry(floor)&&floor.z>=p.z-.46;
     }
@@ -321,11 +381,14 @@ export class Unsang {
   }
   seated(u){
     if(!u.hpx?.ground||u.moving>0||u.dead||u.jumping)return 0;
+    const pair=u===this.sodan||u===this.e.active;
+    if(pair&&(this.grip||this.request==='question'||this.request==='reply'||
+        this.request==='waiting'&&this.clock<this.after))return 0;
     const f=this.friends.get(u);
     const age=f?.stay&&f.settled&&u.cls!=='knight'?this.clock-f.settled:
       u===this.e.active&&this.rest>2&&this.neighbour(u)?this.rest-1:0;
-    const t=clamp((age-1)/.8,0,1);
-    return t*t*(3-2*t);
+    const wait=pair&&this.sitAt?Math.min(age,this.clock-this.sitAt):age;
+    return ease(clamp((wait-1)/.8,0,1));
   }
   events(dt){
     const {app,e}=this,b=e.b,u=e.active;

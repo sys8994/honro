@@ -835,8 +835,11 @@ product.configure=function(App) {
     }
     return result;
   };
-  P.launch=function(id=1,training=false,skill=null){
+  P.launch=function(id,training=false,skill=null){
     if(product.cteEditorTest)return this.retry();
+    // During a retry stageId can still name the previous field. The
+    // displayed camp is the same destination used by its departure button.
+    if(id===undefined)id=this.screen==='rest'?G.HonroRestJourney.restNext(this)?.stageId:this.stageId;
     if(!campaign.has(id)||training&&id!==1){this.notify('아직 이어지지 않은 장입니다.');return;}
     if(G.HonroCampaignEntry.defer(this,id,()=>this.launch(id,training,skill),null,training?'practice':'campaign'))return;
     return launch.call(this,id,training,skill);

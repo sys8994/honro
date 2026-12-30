@@ -129,7 +129,7 @@ function clearBeds(s){
 }
 function oneShot(app,id,gain,pan,rate=1){
   const a=app.audio,buffer=decoded.get(a?.context)?.get(id)??a?.skills?.sample?.(id),s=session(app);
-  if(!buffer||a.context.state!=='running'||!a.enabled||a.volume<=0||document.hidden||s.short.size>=4)return false;
+  if(!buffer||a.context.state!=='running'||!a.enabled||a.volume<=0||document.hidden||(s.short.size>=4&&id!=='synth:stone'))return false;
   const playback=voice(a,buffer,gain,{pan,rate});
   a.skills?.reflect?.(playback.stereo??playback.gain);
   s.short.add(playback);
@@ -200,13 +200,23 @@ export function footContact(app,actor,stepIndex,pan=0,gain=1,motion,model='',lea
 // Small sounds nothing was recorded for. A stone set down on a board; water
 // finding its way out, deep in the rock.
 const pieces={
-  ratchet:{gain:.18,seconds:.46,low:.31,at:(t,n)=>Math.exp(-t*9)*(Math.sin(t*(1480-670*t))*.44+n)},
+  ratchet:{gain:.25,seconds:.61,low:.25,at:(t,n)=>{
+    // Iron pawl, then a lower knock through the axle. The second tooth
+    // seats just before the distant sluice starts to drain.
+    const body=Math.max(0,t-.052);
+    return Math.exp(-t*14)*(Math.sin(t*(1480-670*t))*.42+n)+
+      Math.exp(-body*10)*Math.sin(body*565)*.53+Math.sin(t*(3260-1660*t))*Math.exp(-t*8)*.16;
+  }},
   knocks:{gain:.42,seconds:3.1,low:.15,at:(t,n)=>{
     const time=t%1.6;if(time>.9)return 0;
     const hit=time%.30;return Math.exp(-hit*18)*(.75*Math.sin(hit*660)+n);
   }},
   stone:{gain:.34,seconds:.5,at:(t,noise)=>(Math.sin(t*2*Math.PI*1840)*Math.exp(-t*95)*.6+Math.sin(t*2*Math.PI*2910)*Math.exp(-t*140)*.35+Math.sin(t*2*Math.PI*412)*Math.exp(-t*38)*.45+noise*Math.exp(-t*420)*.5)},
-  drain:{gain:.42,seconds:6.5,low:.018,at:(t,noise)=>noise*Math.min(1,t/1.6)*Math.max(0,1-Math.max(0,t-2.6)/3.9)*(1+.35*Math.sin(t*5.1)+.2*Math.sin(t*8.7+1))*5},
+  drain:{gain:.48,seconds:6.5,low:.018,at:(t,noise)=>{
+    const wave=Math.max(0,t-.36);
+    return Math.min(1,wave/1.3)*Math.max(0,1-Math.max(0,wave-2.24)/3.9)*
+      (noise*(1+.35*Math.sin(wave*5.1)+.2*Math.sin(wave*8.7+1))*5+.15*Math.sin(wave*(394-13*wave)));
+  }},
   // Four small bells that somebody has walked past.
   bells:{gain:.15,seconds:4.2,at:t=>[[0,1318],[.23,1760],[.41,1568],[.86,1318],[1.34,2093]].reduce((sum,[from,f])=>t<from?sum:sum+Math.exp(-(t-from)*1.9)*(Math.sin((t-from)*2*Math.PI*f)*.5+Math.sin((t-from)*2*Math.PI*f*2.76)*.22*Math.exp(-(t-from)*3)+Math.sin((t-from)*2*Math.PI*f*.5)*.18),0)},
   // A loading floor let down on stone: the blow, its boards, and the ropes after.
@@ -433,7 +443,7 @@ export function waterEmitter(packet,collision,current=packet.surfaceEffects?.wat
   const veils=packet.campaign?.manifest?.veils;
   if(veils?.length){
     const cells=veils.flatMap(v=>[.2,.5,.8].map(t=>({x:v.a[0]+(v.b[0]-v.a[0])*t,y:v.a[1]+(v.b[1]-v.a[1])*t,z:v.z[0],until:v.until})));
-    return {id:'veils',asset:'cascade',level:regions[stage]?.flow,radius:44,inside:1,cells};
+    return {id:'veils',asset:'cascade',level:regions[stage]?.flow,radius:44,inside:regions[stage]?.open?0:1,zones:packet.environmentZones,cells};
   }
   const water=packet.surfaces?.water;
   if(!packet.hydrology?.reaches?.length||!water?.length)return;
