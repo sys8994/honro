@@ -224,7 +224,16 @@ export class MotionPose {
       quaternion.slerp(this.rotation.fromArray(this.alternate,n+3),blend.amount);
       scale.lerp(this.position.fromArray(this.alternate,n+7),blend.amount);
     }
-    if(blend?.steady)this.steadyUpper(blend);
+    // Aiming on the move, or on the way in or out of it: what hangs at the root
+    // of the rig goes with the hand it is in.
+    const carried=!!blend?.steady;
+    if(startsTransition)this.carrying=(carried||!!this.carriedLast)&&!!this.transition;
+    else if(!this.transition)this.carrying=false;
+    this.carriedLast=carried;
+    const grips=(carried||this.carrying)&&this.gripsOf(carried);
+    if(grips&&startsTransition&&this.transition)this.leftGrips=this.gripsFrom(this.source,grips);
+    if(carried)this.steadyUpper(blend);
+    let left=0;
     if(this.transition){
       const {velocity}=this;
       if(startsTransition){
@@ -262,7 +271,7 @@ export class MotionPose {
             this.position.fromArray(velocity,v+3).sub(this.turn).clampLength(0,turnLimit).toArray(velocity,v+3);
           }
         }
-        const past=1-THREE.MathUtils.smoothstep(elapsed,0,duration);
+        const past=left=1-THREE.MathUtils.smoothstep(elapsed,0,duration);
         const remaining=Math.max(0,1-elapsed/Math.min(duration,carryTime)),drift=this.transition.settled?elapsed*remaining*remaining:0;
         for(let i=0;i<this.nodes.length;i++){
           const node=this.nodes[i],n=i*size,v=i*6;
@@ -277,12 +286,63 @@ export class MotionPose {
         if(anchors)placeAnchors(this.rig,anchors);
       }
     }
+    if(grips)this.carryGrips(grips,left);
     this.previous.set(this.base);
     this.previousStep=reset||!this.clip?0:advance;
     read(this.nodes,this.base);
     this.clip=clip;
     this.phase=phase;
     this.clock=clock;
+  }
+
+  // Staff, bell, gourd and bow are keyed at the root of the rig, beside the body. With
+  // the legs of one clip under the arms of another they kept to the legs' clip:
+  // his staff stood behind him while the hand that held it went to his chin.
+  // Here each is read against the hand (or the hips, if it hangs at the belt).
+  props(){
+    return this.held??=(()=>{
+      const at=name=>this.nodes.findIndex(node=>node.name===name),chain=i=>{const out=[];for(let n=this.nodes[i];n&&n!==this.propRoot;n=n.parent)out.unshift(this.nodes.includes(n)?this.nodes.indexOf(n):n);return out;};
+      const hips=at('pelvis');this.propRoot=this.nodes[hips]?.parent;
+      if(!this.propRoot)return {items:[],chains:{}};
+      const items=this.nodes.flatMap((node,i)=>node.parent===this.propRoot&&/^(Held|Gourd|Totem|Paper|Stake|Bow|Nock|Arrow)$/.test(node.name)?[{i,grip:node.children.find(c=>/Grip$|GourdMouth/.test(c.name))?.position.clone()??new THREE.Vector3()}]:[]);
+      return {items,chains:{hips:chain(hips),l:chain(at('hand_l')),r:chain(at('hand_r'))}};
+    })();
+  }
+  // A joint in the root's frame, from a buffer of poses or as the rig stands.
+  placeOf(chain,pose){
+    const out=new THREE.Matrix4(),one=new THREE.Matrix4(),p=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3();
+    for(const link of chain){
+      if(pose&&typeof link==='number'){const n=link*size;one.compose(p.fromArray(pose,n),q.fromArray(pose,n+3),s.fromArray(pose,n+7));}
+      else{const node=typeof link==='number'?this.nodes[link]:link;one.compose(node.position,node.quaternion,node.scale);}
+      out.multiply(one);
+    }
+    return out;
+  }
+  gripsOf(carried){
+    const {items,chains}=this.props(),pose=carried?this.alternate:null;
+    if(!items.length)return null;
+    const holders=Object.fromEntries(Object.entries(chains).map(([k,c])=>[k,this.placeOf(c,pose)]));
+    return items.map(({i,grip})=>{
+      const prop=this.placeOf([i],pose),at=grip.clone().applyMatrix4(prop),far=k=>at.distanceTo(new THREE.Vector3().setFromMatrixPosition(holders[k]));
+      const hand=far('l')<far('r')?'l':'r',weight=1-THREE.MathUtils.smoothstep(far(hand),.13,.26);
+      return {i,hand,weight,inHand:holders[hand].clone().invert().multiply(prop),atHips:holders.hips.clone().invert().multiply(prop)};
+    });
+  }
+  // The same grips as they were in the pose being left.
+  gripsFrom(pose,grips){
+    const {chains}=this.props(),hips=this.placeOf(chains.hips,pose).invert();
+    return grips.map(({i,hand})=>{const prop=this.placeOf([i],pose);return {inHand:this.placeOf(chains[hand],pose).invert().multiply(prop),atHips:hips.clone().multiply(prop)};});
+  }
+  carryGrips(grips,past){
+    const {chains}=this.props(),hips=this.placeOf(chains.hips);
+    const p=[new THREE.Vector3(),new THREE.Vector3()],q=[new THREE.Quaternion(),new THREE.Quaternion()],s=new THREE.Vector3();
+    const between=(a,b,t)=>{a.decompose(p[0],q[0],s);b.decompose(p[1],q[1],s);return new THREE.Matrix4().compose(p[0].lerp(p[1],t),q[0].slerp(q[1],t),s);};
+    for(const [k,{i,hand,weight,inHand,atHips}] of grips.entries()){
+      const from=past>0&&this.leftGrips?.[k];
+      const held=this.placeOf(chains[hand]).multiply(from?between(inHand,from.inHand,past):inHand),hung=hips.clone().multiply(from?between(atHips,from.atHips,past):atHips);
+      const node=this.nodes[i];
+      between(hung,held,weight).decompose(node.position,node.quaternion,s);
+    }
   }
 
   // The aim belongs to the ground, not to the walking hips. The other clip's

@@ -266,13 +266,14 @@ export function poseStaffCast(entry,origin){
 // The authored grip stays rigid. Only a planted tip resolves to the local
 // support surface; the staff never participates in HPX collision or movement.
 export function fitStaffContact(entry,subject,sockets,support,elapsed=Infinity){
-  const window=subject.clip==='Brace'||sockets.staffContacts?.[subject.clip]?.find(([a,b])=>subject.phase>=a&&subject.phase<=b);
+  // On the move under an aim the staff is carried, not walked with.
+  const window=!subject.upper&&(subject.clip==='Brace'||sockets.staffContacts?.[subject.clip]?.find(([a,b])=>subject.phase>=a&&subject.phase<=b));
   // The body can still be settling onto the ground when the contact begins:
   // taken at once, the staff was pulled down and came back up with it.
   const sole=entry.staffSole??={weight:elapsed===Infinity?1:0};
-  if(!window){sole.weight=0;return;}
-  sole.weight=Math.min(1,sole.weight+elapsed/.12);
-  if(!support)return;
+  // And let go of the ground as softly as it took it.
+  sole.weight=THREE.MathUtils.clamp(sole.weight+(window?1:-1)*elapsed/.12,0,1);
+  if(!support||!sole.weight)return;
   const [arm,elbow,hand,staff,tip]=entry.staffRig??=
     ['upperarm_l','lowerarm_l','hand_l','Held',sockets.names.staffFoot].map(name=>entry.rig.getObjectByName(name));
   if(!tip||!staff||!hand)return;

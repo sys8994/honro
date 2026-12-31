@@ -730,7 +730,7 @@ class WorldActors extends ActorMotion {
       clip.name==='Hurt'||clip.name==='Death'?.08:subject.castContact?.24:subject.sheathes?walkOffBlend:entry.sword?.075:.13;
     const tick=clip.name==='Idle'&&!subject.active&&!subject.sheathes?Math.floor(seconds*18+entry.stagger):null;
     const phase=subject.posePhase??subject.phase;
-    const weaponOwner=entry.sword&&(subject.sheathes?hwigyeomWeaponOwner(blend.name,blend.phase):hwigyeomWeaponOwner(clip.name,subject.phase));
+    const weaponOwner=entry.sword&&(subject.sheathes||subject.upper&&blend?hwigyeomWeaponOwner(blend.name,blend.phase):hwigyeomWeaponOwner(clip.name,subject.phase));
     if(subject.castContact)entry.castContactClip=clip;
     else if(entry.castContactClip!==clip)entry.castContactClip=null;
     // Handing the blade between hand and scabbard, either way, or halfway along.
@@ -793,6 +793,7 @@ class WorldActors extends ActorMotion {
     // STANCE-SHOW regrip, last: it updates the matrices it changes.
     if(entry.stanceMotion?.regrip)poseStanceRegrip(entry,entry.stanceMotion);
     if(layers.ground&&subject.clip==='Death')layDroppedGear(entry.rig,entry.kind,{phase:subject.phase,origin:entry.root.position,support:layers.ground});
+    if(layers.mark>.004)this.faceMark(entry,layers.mark);
     hangCloth(entry,prev?elapsed:undefined);
     this.poseFace(entry,subject,seconds,layers);
     return strike;
@@ -834,6 +835,27 @@ class WorldActors extends ActorMotion {
   // Blink, gaze and lips go over the finished body pose.
   poseFace(entry,subject,seconds,{aim,face}={}){
     HumanFace.of(entry)?.update(seconds,{...faceMood(subject,aim,entry.feeling),...face});
+  }
+
+  // Who aims looks where he aims. The stance turns the ribs side-on and took the
+  // face with them, some twenty degrees off the mark; the neck brings it back.
+  faceMark(entry,weight){
+    const {rig,root}=entry,own=entry.markNeck??=(()=>{
+      const head=rig.getObjectByName('head'),neck=rig.getObjectByName('neck_01');let ahead=null;
+      rig.traverse(o=>{const i=o.isSkinnedMesh&&!ahead?o.skeleton.bones.indexOf(head):-1;if(i>=0)ahead=new THREE.Vector3(0,0,1).transformDirection(o.skeleton.boneInverses[i]);});
+      return {head,neck,ahead};
+    })();
+    if(!own.head||!own.ahead)return;
+    own.head.updateWorldMatrix(true,false);
+    const face=own.ahead.clone().transformDirection(own.head.matrixWorld),front=new THREE.Vector3(0,0,1).transformDirection(root.matrixWorld);
+    const off=Math.atan2(front.x,front.z)-Math.atan2(face.x,face.z),turn=THREE.MathUtils.clamp(Math.atan2(Math.sin(off),Math.cos(off)),-.7,.7)*weight;
+    for(const [bone,share] of own.neck?[[own.neck,.35],[own.head,.65]]:[[own.head,1]]){
+      bone.parent.updateWorldMatrix(true,false);
+      const parent=bone.parent.getWorldQuaternion(new THREE.Quaternion());
+      hipTurn.setFromAxisAngle(hipParentAxis.set(0,1,0),turn*share);
+      bone.quaternion.premultiply(parent.clone().invert().multiply(hipTurn).multiply(parent));
+      bone.updateMatrixWorld(true);
+    }
   }
 
   // Walking, the shoulders rise and fall with the step. Hands held to a point in
@@ -1546,6 +1568,9 @@ class WorldActors extends ActorMotion {
         entry.feeling=entry.humanFace===null?null:fieldMood(u,{threat:this.regard(b,entry,u,now).threat,folk:!!this.manifest[kind].npc&&!player,turn:u===e.active});
         if(acting&&entry.humanFace!==null&&!u.dead)layers.face=this.sceneFace(b,entry,u,scene.cutscene,acting,now);
         else if(entry.humanFace&&!u.dead&&!aim)layers.face={target:this.eyesOf(entry,e.flow?.partner(u)?.id??entry.noticed.who)};
+        const marking=player&&!archery&&inputPose&&u===preparing&&!acting&&!charge?.focus;
+        entry.marking=(entry.marking??0)+((marking?1:0)-(entry.marking??0))*(1-Math.exp(-dt*8));
+        layers.mark=u.dead||acting?0:entry.marking;
         strike=this.setPose(entry,subject,now,layers);
         this.rollWheels(entry,kind);
         // Until something wakes it, a thing that is held looks at what holds it.
