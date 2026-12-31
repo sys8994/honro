@@ -308,7 +308,7 @@ export function createSceneryField(packet,world){
       hits.push({row,j,point,yaw:direction(v,row,xyz)});
     }
     deliver(engine,hits,p);
-    if(!shock&&!band&&(p.skill==='M06'||p.skill==='M13'||p.skill==='H2STONE'))fire.ignite(engine,xyz,radius,true);
+    if(!shock&&!band&&(p.skill==='M06'||p.skill==='H2STONE'))fire.ignite(engine,xyz,radius,true);
   }
   /** A weight coming down shakes what stands round it; one loosed thing may let go the next. */
   function shock(engine,xyz,radius,j,cause,from){

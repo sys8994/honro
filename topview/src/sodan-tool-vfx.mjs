@@ -15,8 +15,8 @@ import {THREE} from '../characters/world-api.mjs';
 //     cast from the right palm (O01, O02, O04, O05) keep their own fire
 //     (`palmFire`), now held at the bell.
 //   주박 (O06~O10)  the talisman's cinnabar script, one script per art.
-//   초혼 (O11~O15)  a summoning knot of smoke over the palm; O13 a jade ward
-//     ring at the bell, O15 the bell's echo.
+//   초혼 (O11~O15)  a summoning knot of smoke over the palm; O13 a knot of
+//     red thread, O15 the bell's echo.
 
 // mode: 0 ghost fire, 1 phasing fire, 2 Hwangcheon spear, 3 returning pair,
 //       4 wandering smoke, 5 lantern ember, 6 ink knot
@@ -37,11 +37,11 @@ const arts={
   O11:{tool:'palm',mode:4,color:'#aaa5b6',core:'#dcd8e4',ash:'#2e2b33'},
   O12:{tool:'palm',mode:5,color:'#a8763f',core:'#e6c48e',ash:'#2c2116'},
   O14:{tool:'palm',mode:6,color:'#5a4f66',core:'#b9aecb',ash:'#0f0c12',motes:1},
-  O13:{tool:'ward',mode:0,color:'#a9c6b5',core:'#e6f3ea',ash:'#26302b',motes:4,rings:1},
+  O13:{tool:'palm',mode:6,color:'#8f2a26',core:'#e39a84',ash:'#210f10',motes:0},
   O15:{tool:'bell',mode:4,color:'#aebfb3',core:'#e4efe6',ash:'#28302b',motes:3,rings:2},
 };
-const sockets={palm:'SpiritPalm',ward:'BellLip',bell:'BellLip',paper:'Paper'};
-const castClips=new Set(['Spirit','Curse','Summon','Ward','BellRite']);
+const sockets={palm:'SpiritPalm',bell:'BellLip',paper:'Paper'};
+const castClips=new Set(['Spirit','Curse','Summon','BellRite']);
 export const sodanToolArt=id=>arts[id?.startsWith?.('LO')?id.slice(1):id]??null;
 
 const noiseGLSL=`
@@ -334,7 +334,7 @@ export class SodanToolVfx{
       u.uTime.value=time;u.uPower.value=power;u.uMode.value=A.mode;u.uRelease.value=ease(s.release);
       u.uColor.value.set(A.color);u.uCore.value.set(A.core);u.uAsh.value.set(A.ash);
       u.uSeed.value=(A.mode+1)*2.17;
-      const bell=A.tool==='bell'||A.tool==='ward';
+      const bell=A.tool==='bell';
       // aiming: a small dim tongue; charging: it swells and quickens
       const base=bell&&!A.palmFire?.05:A.mode===2?.08:A.mode>=4?.11:.065;
       const size=base*scale*(1+.85*power+.6*ease(s.release))*(A.grand?1.15:1);
@@ -346,7 +346,7 @@ export class SodanToolVfx{
       if(s.release>0&&state?.aim)this.fire.position.addScaledVector(state.aim,ease(s.release)*.35*scale);
     }
     // Bell rings and the bell's own tremble
-    const ringRate=A.rings?(A.tool==='ward'?.45:.55)+(charged?2.4*power:0):0;
+    const ringRate=A.rings?.55+(charged?2.4*power:0):0;
     s.ringClock+=dt*ringRate;
     if(A.rings&&s.ringClock>=s.ringNext){
       s.ringNext=s.ringClock+1;s.ringAges[s.ringSlot]=0;s.ringSlot=(s.ringSlot+1)%RINGS;
@@ -358,7 +358,7 @@ export class SodanToolVfx{
       ring.visible=!!A.rings&&age>=0&&age<1;
       if(!ring.visible)return;
       const u=ring.material.uniforms;
-      u.uAge.value=age;u.uColor.value.set(A.tool==='ward'?A.color:A.core);
+      u.uAge.value=age;u.uColor.value.set(A.core);
       u.uAlpha.value=fade*(.32+.38*power)*(A.rings===2&&i%2?.55:1);
       const r=(.16+.12*power)*scale*(A.grand?1.3:1);
       ring.position.copy(this.center);ring.position.y-=.03*scale;
@@ -426,7 +426,7 @@ export class SodanToolVfx{
   // Once the spell has left, the shake dies away and the clip's own ring is seen.
   bellTremble(entry,A,power,charged,released,dt){
     const bell=entry.rig.getObjectByName('Held');
-    if(!bell||(A.tool!=='bell'&&A.tool!=='ward')){this.releaseBell(entry);return;}
+    if(!bell||A.tool!=='bell'){this.releaseBell(entry);return;}
     if(this.bellBase&&this.bellLast&&bell.quaternion.equals(this.bellLast))bell.quaternion.copy(this.bellBase);
     this.bellBase=bell.quaternion.clone();
     this.bellShake+=((released?0:charged?.05+.2*power:.03)-this.bellShake)*Math.min(1,dt/.08);

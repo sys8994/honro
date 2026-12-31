@@ -14,11 +14,11 @@ import {stakeColors} from './world3d-stake-marks.mjs';
 
 const maxMotes=180;
 const staffSkills=new Set(['M01','M03','M11','M12','M14','M15']);
-const gourdKinds={M06:'fire',M13:'burst',M02:'ice',M04:'thunder',M05:'sky'};
+const gourdKinds={M06:'fire',M13:'wind',M02:'ice',M04:'thunder',M05:'sky'};
 const stakeKinds={M07:0,M08:1,M09:2,M10:3,M99:4};
 // The carved marks take the planted stake's own colour (world3d-stake-marks).
 const stakeTint=['M07','M08','M09','M10','M99'].map(id=>new THREE.Color(stakeColors[id]));
-const gourdTint={fire:'#e0763a',burst:'#c9542c',ice:'#bcdbe6',thunder:'#c7bdf2',sky:'#dcd6ff'};
+const gourdTint={fire:'#e0763a',wind:'#c9d6cf',ice:'#bcdbe6',thunder:'#c7bdf2',sky:'#dcd6ff'};
 
 const moteVertex=`
 attribute vec3 tint;
@@ -195,7 +195,7 @@ function carvePoint(){
 
 // The gourd's charge skin: a second skin on the gourd's own skinned mesh,
 // pushed a few millimetres out, that carries what the gourd holds. Fire
-// licks up over it, the burst gourd smoulders and flares, ice frosts it from
+// licks up over it, the wind gourd turns pale bands round itself, ice frosts it from
 // the bottom, thunder runs in veins. More of it, faster, as the charge fills.
 const shellVertex=`
 #include <common>
@@ -257,30 +257,25 @@ void main(){
   float rim=pow(1.-facing,2.);
   float p=uPower,t=uTime;
   vec3 c=vec3(0.);float a=0.;
-  if(uKind<1.5){
-    // Fire (0) and the smothered burst fire (1).
-    bool burst=uKind>.5;
-    float speed=(burst?.9:1.3)*(1.+1.8*p);
+  if(uKind<.5){
+    float speed=1.3*(1.+1.8*p);
     vec3 d=q*vec3(1.6,.75,1.6)*(uLayer>.5?.8:1.)+vec3(0.,-t*speed,uSeed);
     float n=fbm(d*1.6);
     float tongue=n+.35*h+.18*rim-.08;
-    float cover=burst?.67-.16*p:.71-.18*p;
+    float cover=.71-.18*p;
     float flame=smoothstep(cover,cover+.16,tongue);
     float core=smoothstep(cover+.10,cover+.30,tongue);
-    vec3 deep=burst?vec3(.30,.06,.02):vec3(.42,.09,.02);
-    vec3 mid=burst?vec3(.78,.24,.06):vec3(.92,.38,.10);
-    vec3 top=vec3(1.,.78,.42);
-    c=mix(deep,mid,flame);c=mix(c,top,core*(.5+.5*p));
+    c=mix(vec3(.42,.09,.02),vec3(.92,.38,.10),flame);c=mix(c,vec3(1.,.78,.42),core*(.5+.5*p));
     a=flame*(.45+.35*p);
-    if(burst){
-      // Char and smoke sit in patches; a slow flare runs through the embers.
-      float char=smoothstep(.45,.65,fbm(q*2.2+vec3(uSeed,-t*.35,0.)));
-      float flare=pow(.5+.5*sin(t*(3.+7.*p)+n*6.),6.)*(.4+.6*p);
-      c=mix(c,vec3(.05,.035,.03),char*.75);
-      a=max(a*(1.-.4*char),char*(.35+.15*p));
-      c+=vec3(.9,.42,.14)*flare*flame*.6;
-    }
     if(uLayer>.5){a*=smoothstep(.35,.9,rim)*smoothstep(.45,.85,h+.25*n)*.8;}
+  }else if(uKind<1.5){
+    // Wind: torn pale bands climb round the skin, faster as the gourd fills.
+    float turn=atan(q.z,q.x)*.955,rise=q.y*1.7;
+    float grain=fbm(vec3(turn*1.4-t*(1.1+2.2*p),rise*2.6,uSeed));
+    float band=sin((turn-t*(1.3+3.1*p)+rise*1.6)*3.1416+grain*3.2);
+    float silk=smoothstep(.62-.32*p,.98,band)*smoothstep(.30,.62,grain);
+    c=mix(vec3(.60,.68,.64),vec3(.93,.96,.92),grain);
+    a=silk*(.30+.45*p)*(uLayer>.5?.7*smoothstep(.2,.8,rim):1.);
   }else if(uKind<2.5){
     // Ice: rime creeps up from the bottom of the gourd; feathered, broken,
     // a white bloom on the skin rather than a lattice over it.
@@ -318,7 +313,7 @@ void main(){
   gl_FragColor=sRGBTransferEOTF(gl_FragColor);
   #include <colorspace_fragment>
 }`;
-const shellKinds={fire:0,burst:1,ice:2,thunder:3,sky:4};
+const shellKinds={fire:0,wind:1,ice:2,thunder:3,sky:4};
 
 const color=new THREE.Color(),toward=new THREE.Color(),v1=new THREE.Vector3(),v2=new THREE.Vector3(),v3=new THREE.Vector3();
 let seed=0x2f6e2b1;
@@ -585,26 +580,24 @@ export class ToolVfx {
     if(kind!=='thunder'&&kind!=='sky'&&this.crackle.used){
       this.crackle.used=0;this.crackle.lines.geometry.setDrawRange(0,0);
     }
-    if(kind==='fire'||kind==='burst'){
-      const dark=kind==='burst';
+    if(kind==='fire'){
       emit('ember',(1.5+7*p)*h,()=>{
         const at=world(skin(1,.004));
         this.motes.add({at,vel:new THREE.Vector3((rand()-.5)*.06,.07+.10*rand(),(rand()-.5)*.06),
           lift:.05,drag:.8,life:.35+.3*rand(),size0:radius*.14,size1:radius*.05,alpha:.9,color:'#ffc36e',to:'#5a2410',shape:0});
       });
-      emit('smoke',(dark?5:1.6)*(1+p)*h,()=>{
+      emit('smoke',1.6*(1+p)*h,()=>{
         const at=world(skin(1,.004));at.y+=radius*.3;
         this.motes.add({at,vel:new THREE.Vector3((rand()-.5)*.015,.035+.03*rand(),(rand()-.5)*.015),
-          lift:.01,drag:.4,life:.6+.4*rand(),size0:radius*.45,size1:radius*(dark?1.5:1.1),alpha:dark?.30:.16,color:'#2a2522',shape:0});
+          lift:.01,drag:.4,life:.6+.4*rand(),size0:radius*.45,size1:radius*1.1,alpha:.16,color:'#2a2522',shape:0});
       });
-      if(dark){
-        // Smothered sputter: a few sparks jump at once, more often as it fills.
-        emit('pop',(.9+2.6*p)*h,()=>{
-          const from=skin(1,.004);
-          for(let i=0;i<4;i++)this.motes.add(on(from.clone(),{vel:sphere(new THREE.Vector3(),.12+.10*rand()).add(v1.set(0,.04,0)),
-            lift:-.2,drag:1.5,life:.16+.14*rand(),size0:radius*.16,size1:radius*.04,alpha:1,color:'#ffd08a',to:'#7a2a10',shape:0}));
-        });
-      }
+    }else if(kind==='wind'){
+      // Dust and a few dry flecks are drawn round and up off the skin.
+      emit('dust',(5+16*p)*h,()=>{
+        const from=skin(0,.006),side=v1.set(-from.z,0,from.x).normalize().multiplyScalar(.07+.13*p);
+        this.motes.add(on(from,{vel:new THREE.Vector3(side.x,.05+.09*rand(),side.z),lift:.05,drag:.35,
+          life:.45+.35*rand(),size0:radius*.16,size1:radius*(.55+.5*p),alpha:.20+.16*p,color:rand()<.35?'#8d8370':'#cfd8d1',shape:rand()<.2?2:0}));
+      });
     }else if(kind==='ice'){
       emit('mist',(9+12*p)*h,()=>{
         this.motes.add(on(skin(0,.006),{vel:new THREE.Vector3((rand()-.5)*.012,-.012-.015*rand(),(rand()-.5)*.012),
@@ -646,7 +639,7 @@ export class ToolVfx {
         const offset=new THREE.Vector3(Math.cos(a)*r,radius*(.2+1.2*rand())-radius*.3,Math.sin(a)*r);
         this.motes.add({gather:'mouth',offset,curl:(2.4+2.2*rand())*(1+p),life:.55+.35*rand()-.15*p,
           size0:radius*(.10+.08*rand()),size1:radius*.03,alpha:.45+.45*p,color:tint,
-          to:kind==='fire'||kind==='burst'?'#ffd9a0':null,shape:kind==='ice'||kind==='thunder'||kind==='sky'?3:0});
+          to:kind==='fire'?'#ffd9a0':null,shape:kind==='ice'||kind==='thunder'||kind==='sky'?3:0});
       });
       emit('mouthGlow',(10+16*p)*c,()=>{
         this.motes.add({gather:null,at:mouth.clone(),vel:new THREE.Vector3(),life:.18+.08*rand(),

@@ -1171,11 +1171,11 @@ function overlay(mesh,material,name){
 
 // Archer branches (chargeBranch): 0 basic, 1 절명 (distance), 2 곡사 (drop), 3 강궁 (impact).
 const seoloTint={0:'#efe4c6',1:'#f1ead4',2:'#c6d4d2',3:'#d9b98a'};
-const gourdArts={M06:'fire',M13:'burst',M02:'ice',M04:'thunder',M05:'sky'};
-const gourdTint={fire:'#d9773e',burst:'#c95a30',ice:'#bcd9e3',thunder:'#c6bdf0',sky:'#dcd6ff'};
+const gourdArts={M06:'fire',M13:'wind',M02:'ice',M04:'thunder',M05:'sky'};
+const gourdTint={fire:'#d9773e',wind:'#c9d6cf',ice:'#bcd9e3',thunder:'#c6bdf0',sky:'#dcd6ff'};
 const staffArts=new Set(['M01','M03','M11','M12','M14','M15']);
 const stakeArts=new Set(['M07','M08','M09','M10','M99']);
-const sodanBranch={palm:'#a99bc2',paper:'#c4472f',bell:'#b9addb',ward:'#a9c6b5'};
+const sodanBranch={palm:'#a99bc2',paper:'#c4472f',bell:'#b9addb'};
 
 const smooth=(v,goal,dt,rise,fall)=>v+(goal-v)*Math.min(1,dt/(goal>v?rise:fall));
 
@@ -1474,10 +1474,10 @@ export class SignatureArms{
       glow.visible=on;
       if(!on)continue;
       const u=glow.material.uniforms;
-      // Fire breathes like an ember, the burst gourd flares, ice is a slow
+      // Fire breathes like an ember, the wind gourd swells and slackens, ice is a slow
       // cold rise, thunder ticks in short broken bursts.
       const flicker=gourd==='fire'?.75+.25*Math.sin(time*3.1)*Math.sin(time*1.7+1)
-        :gourd==='burst'?.6+.4*Math.max(0,Math.sin(time*5.3))**3
+        :gourd==='wind'?.62+.30*Math.sin(time*2.3)*Math.sin(time*1.1+.7)
         :gourd==='ice'?.9
         :(Math.sin(time*37)*Math.sin(time*23.7)>.15?1:.25)*(gourd==='sky'?1.15:1);
       u.uAlpha.value=Math.min(1,(charge*.8*flicker+release*.6)*scale*(heavy?.8:1));

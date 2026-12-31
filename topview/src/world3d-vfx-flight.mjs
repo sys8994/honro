@@ -11,23 +11,24 @@ const rush=make('body',.33,.10,.51,0xd1dbd8,2);
 const stake=make('stake',.30,.050,.32,0xc4ae87);
 const paper=make('charm',.35,.071,.36,0xb193a5);
 const fragment=make('fragment',.20,.042,.47,0xe1c9a7);
+const wind=make('gourd',.55,.15,.44,0xc6d2cb);
 const fire=make('gourd',.50,.14,.55,0xbe6944);
 const frost=make('gourd',.45,.12,.48,0x9abfc6);
 const storm=make('gourd',.35,.078,.48,0xa1b9d7);
 export const flightProfiles={
   A01:arrow(0),A02:arrow(.30),A03:arrow(.35),A04:arrow(.28,true),A05:arrow(.30,true),
-  A06:make('arrow',.30,.048,.41,0xd3c5a2),A07:make('arrow',.35,.061,.47,0xd9ddcf,1),
-  A08:arrow(.40,true),A09:arrow(.30),A11:arrow(.40),A12:arrow(.35),A13:arrow(.40),
+  A06:make('arrow',.30,.048,.41,0xd3c5a2),A07:make('arrow',.38,.052,.46,0x9fae86,1),
+  A08:arrow(.40,true),A09:make('arrow',.52,.055,.47,0xdfe3d8,1),A11:arrow(.40),A12:make('arrow',.55,.062,.46,0xc3d4d2,1),A13:arrow(.40),
   A14:arrow(.30),A15:arrow(.40),A99:arrow(.40,true),
   M01:make('wave',.35,.15,.48,0xd5e0d4),M02:frost,M03:wave,M04:storm,M05:{...storm,tau:.40},M06:fire,
   M07:stake,M08:stake,M09:stake,M10:stake,M11:{...wave,tau:.40,width:.080},M12:{...wave,tau:.35},
-  M13:{...fire,tau:.55},M15:wave,M99:{...stake,tau:.35},
+  M13:wind,M15:wave,M99:{...stake,tau:.35},
   S01:rush,S04:{...rush,tau:.40},S06:{...rush,tau:.35},S13:rush,S15:{...rush,tau:.35},
-  S09:{...sword,kind:'crescent'},S10:sword,S11:{...sword,tau:.30},S12:{...sword,tau:.30,width:.072},S14:sword,
+  S09:{...sword,kind:'crescent'},S10:sword,S11:{...sword,tau:.30},S12:{...sword,tau:.30,width:.072},
   O01:veil(2,.43,2),O02:veil(1.8,.25),O03:veil(1.8,.27),O04:veil(1.5,.18),
   O05:veil(2,.34,2),O06:paper,O07:paper,O08:{...paper,tau:.38},O09:{...paper,tau:.38},O10:paper,
-  O11:{...paper,tau:.40},O12:veil(1.6,.23),O13:veil(.45,.16,0),O14:veil(.45,.20,0),
-  O15:veil(.40,.16,0),O16:veil(1.6,.245),
+  O11:{...paper,tau:.40},O12:veil(1.6,.23),O13:make('charm',.70,.040,.62,0xb53a32),O14:veil(.45,.20,0),
+  O16:veil(1.6,.245),
   H2STONE:make('coal',.62,.15,.46,0xa85a38),H2KEEPER:make('plumb',.75,.085,.92,0x14100f)
 };
 const noFlight=new Set(['waveRing','skyWait','microWait','ironEmitter','microEmitter','scope','concentrate']);
@@ -56,7 +57,7 @@ export function flightProfile(p,enabled=true){
 }
 export const flyPalette={
   M02:{kind:'frost',binding:0x91afad}, M04:{kind:'storm',binding:0x627d9b}, M05:{kind:'storm',binding:0x627d9b},
-  M06:{kind:'fire',binding:0xa9583d}, M13:{kind:'fire',binding:0xa9583d}, H2STONE:{kind:'fire'}
+  M06:{kind:'fire',binding:0xa9583d}, M13:{kind:'wind',binding:0xb9b49b}, H2STONE:{kind:'fire'}
 };
 export {arrowForm} from './world3d-vfx-scale.mjs';
 export const traceKey=(p,part)=>part===undefined?p.id:`${p.id}:${part}`;

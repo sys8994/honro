@@ -9,7 +9,7 @@ export const esc = value => String(value ?? '').replace(/[&<>"']/g, c =>
   ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
 export const core = () => G.HONRO_CORE;
 export const heroName = cls => G.HONRO_CONTENT.hero[cls].name;
-export const skillName = id => G.HonroTopview?.maintenanceSkillPresentation?.[id]?.name ?? core().SKILLS[id]?.name ?? '';
+export const skillName = id => core().SKILLS[id]?.name ?? '';
 export const tuningLabel = {archer: '화살 속도', mage: '술법 범위·위력', knight: '방패·돌격'};
 const pressed = value => `aria-pressed="${!!value}"`;
 const label = value => `aria-label="${esc(value)}"`;
@@ -146,8 +146,7 @@ export function openingLine(id) {
 
 function skillDetail(app, id, choosing) {
   const C = core(), skill = C.SKILLS[id], state = skillState(app, id), [line, text] = openingLine(id);
-  const field = G.HonroTopview?.maintenanceSkillPresentation?.[id];
-  const {growth, fixed} = growthTable(rank => C.skillEffectRows(id, rank, field), state.rank, {basic: state.basic, max: state.max});
+  const {growth, fixed} = growthTable(rank => C.skillEffectRows(id, rank), state.rank, {basic: state.basic, max: state.max});
   const full = state.basic || state.rank >= state.max;
   // A blocked step stays pressable: it answers with the reason instead of doing nothing.
   const step = (delta, sign, title, why, off) => button('rank', sign, `data-id="${delta}" data-skill="${id}"`,

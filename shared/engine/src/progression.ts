@@ -54,21 +54,20 @@ export function skillGrowthRows(id:string,rank:number):EffectRow[]{
  return skillEffectRows(id,rank).filter(row=>variable.has(row.label)&&!(id==='M99'&&row.label==='봉쇄 유지'));
 }
 /** These values are shared by the detail panel and the actual formulas below/in Engine. */
-type SkillFieldPresentation = {rows(rank:number):[string,string][]};
-export function skillEffectRows(id:string,rank:number,field?:SkillFieldPresentation):EffectRow[]{
- const rows=skillBaseEffectRows(id,rank,field),s=SKILLS[id],spread=s?damageSpread(s):0;
- return spread?[...rows,{label:'피해 기준',value:`표시 수치는 평균 · 행동당 ±${Math.round(spread*100)}%`}]:rows;
+export function skillEffectRows(id:string,rank:number):EffectRow[]{
+ const rows=skillBaseEffectRows(id,rank),s=SKILLS[id],spread=s?damageSpread(s):0;
+ return spread&&s.damage>0?[...rows,{label:'피해 기준',value:`표시 수치는 평균 · 행동당 ±${Math.round(spread*100)}%`}]:rows;
 }
 const PRIMARY_DAMAGE:Record<string,string>={S07:'기준 베기 피해',M12:'모서리 피해',M04:'폭발 피해',M13:'기준 피해'};
-/** 기예마다 다른 규칙 한 벌. 전투와 같은 원천을 읽으며, 공간 치수표와 일반 목록이 함께 쓴다. */
+/** 기예마다 다른 규칙 한 벌. 전투와 같은 원천을 읽는다. */
 function ruleRows(id:string,rr:number,dmg:number):EffectRow[]{
- const pct=(v:number)=>`${+(v*100).toFixed(1)}%`,num=(v:number)=>`${+v.toFixed(1)}`,mix=(a:number,b:number)=>R.rankMix(a,b,rr),units=(v:number)=>num(v/COMBAT_UNITS_PER_METER)+' m',row=(label:string,value:string):EffectRow=>({label,value}),stake={rangeRevision:STAKE_RANGE_REVISION,rank:rr},range=(id:string)=>row('설치 거리',pct(R.stakeRangeGrowth(id,rr)));
+ const pct=(v:number)=>`${+(v*100).toFixed(1)}%`,num=(v:number)=>`${+v.toFixed(1)}`,mix=(a:number,b:number)=>R.rankMix(a,b,rr),units=(v:number)=>num(v/COMBAT_UNITS_PER_METER)+' m',row=(label:string,value:string):EffectRow=>({label,value}),stake={rangeRevision:STAKE_RANGE_REVISION,rank:rr},range=(id:string)=>row('설치 거리','기본의 '+pct(R.stakeRangeGrowth(id,rr)));
  switch(id){
   case 'A14':return [row('추가 치명 확률',pct(mix(.18,.39))+'p'),row('추가 치명 배율','+'+(+mix(.20,.55).toFixed(2)))];
   case 'A07':{const v=R.poisonRule(rr);return [row('독 피해','라운드 끝마다 최대 HP의 '+pct(v.fraction)),row('독 유지',`${v.ticks}라운드`),row('우두머리','독 피해 ¼'),row('재명중','남은 기간만 갱신')];}
   case 'A06':return [row('피해에 따른 체력 회수',pct(mix(.05,.12))),row('피해에 따른 기력 회수',pct(mix(.03,.07))),row('한 사격 회복 상한','최대 체력 15% · 기력 18%')];
   case 'A10':{const v=preparedShot(rr);return [row('즉시 기력 회복',pct(v.focus)),row('집중 유지','2턴 · 다음 절명 사격 1회'),row('사격 피해 가산',pct(v.damage)),row('치명 확률 가산',pct(v.critical)),row('방어 무시',pct(v.pierce))];}
-  case 'A99':return [row('처형 발동 거리','1,200 이상 · 치명타'),row('처형 잔여 체력',pct(mix(.12,.22))),row('추가 치명 확률',pct(mix(.25,.39))+'p'),row('추가 치명 배율','+'+(+mix(.50,.85).toFixed(2))),row('보스 추가 피해','잃은 체력에 따라 최대 25%')];
+  case 'A99':return [row('처형 발동 거리','11 m 이상 · 치명타'),row('처형 잔여 체력',pct(mix(.12,.22))),row('추가 치명 확률',pct(mix(.25,.39))+'p'),row('추가 치명 배율','+'+(+mix(.50,.85).toFixed(2))),row('보스 추가 피해','잃은 체력에 따라 최대 25%')];
   case 'A09':return [row('감기 방향','같은 기예를 다시 선택하면 전환')];
   case 'A12':return [row('바람을 받은 피해','최대 +'+pct(R.windBonus(rr,R.WIND_DOSE_FULL))),row('최대 조건',`바람이 바꾼 속도 ${R.WIND_DOSE_FULL} m/s`)];
   case 'A13':return [row('추적','시야가 열린 적 하나'),row('시야 상실','마지막 속도로 날아감')];
@@ -106,7 +105,7 @@ function ruleRows(id:string,rr:number,dmg:number):EffectRow[]{
   case 'S14':{const v=R.bladeScreenRule(rr);return [row('설치 거리','충전에 따라 5~12 m'),row('크기',`폭 ${num(v.width)} m · 높이 ${num(v.height)} m`),row('차단',`적 투사체 ${v.blocks}발`),row('유지',`${v.rounds}라운드`)];}
   case 'S10':return [row('견인','적과 아군 모두 검기 반대 방향')];
   case 'S12':return [row('공전 검기',`${ORBIT_BLADES[rr-1]}개`),row('검기별 대상 명중','최대 2회')];
-  case 'O02':return [row('기세',`공격 −${pct(R.pallorRule.attack)} · 방어 −${pct(R.pallorRule.armor)}p`),row('기세 유지',`${R.pallorRule.rounds}라운드`),row('명중','통과한 적마다 1회')];
+  case 'O02':return [row('쇠약',`공격 −${pct(R.pallorRule.attack)} · 방어 −${pct(R.pallorRule.armor)}p`),row('쇠약 유지',`${R.pallorRule.rounds}라운드`),row('명중','통과한 적마다 1회')];
   case 'O03':{const v=R.hoistRule(rr);return [row('띄우는 높이',num(v.height)+' m'),row('공중 구속',`${v.rounds}라운드 · 공격은 가능`),row('풀림','만료 또는 다른 피격 때 떨어짐')];}
   case 'O05':return [row('역주행','맞은 적이 직전에 움직인 길'),row('역주행 명중','다른 적마다 1회')];
   case 'O16':return [row('귀결 혼령',`${10+Math.floor(rr/2)}기`)];
@@ -123,16 +122,11 @@ function ruleRows(id:string,rr:number,dmg:number):EffectRow[]{
  }
  return [];
 }
-function skillBaseEffectRows(id:string,rank:number,field?:SkillFieldPresentation):EffectRow[]{
+function skillBaseEffectRows(id:string,rank:number):EffectRow[]{
  const s=SKILLS[id];if(!s)return [];const r=clamp(rank,0,8),p=rankPower(r),pct=(v:number)=>`${+(v*100).toFixed(1)}%`,num=(v:number)=>`${+v.toFixed(1)}`;
  const row=(label:string,value:string):EffectRow=>({label,value});
  if(!s.passive){
   const rr=s.basic?1:Math.max(1,r),newStake={rangeRevision:STAKE_RANGE_REVISION,rank:rr},dmg=Math.round(s.damage*skillBalanceFactor(s)*skillDamageFactor(rr)*(s.cls==='mage'&&s.redesigned&&!s.enemyOnly?PLAYER_MAGE_DAMAGE_MULTIPLIER*PLAYER_MAGE_OFFENSE_BOOST:1*(s.cls==='archer'&&s.redesigned&&!s.enemyOnly?PLAYER_ARCHER_DAMAGE_MULTIPLIER:1))*10)/10,mp=Math.round(s.cost*skillManaFactor(rr)*MANA_COST_MULTIPLIER),rad=s.redesigned?({M03:waveArcDimensions(rr).radius,M15:baguaRadius(rr),M07:stakeRadius(shatterStakeDimensions.effect,newStake),M10:stakeRadius(45,newStake),M08:stakeRadius(260,newStake),M09:gateActivationRadius(newStake),M99:stakeRadius(220,newStake)} as Record<string,number>)[id]??Math.round(s.radius*skillRadiusFactor(rr)*full3dAreaScale(id)*full3dMeleeAreaScale(id)*(s.cls==='mage'&&s.branch==='gourd'?MAGE_AREA_SCALE:1)):Math.round(s.radius*skillRadiusFactor(rr)*full3dAreaScale(id));
-  const spatial=field??(globalThis as any).HonroTopview?.skillPresentation?.[id];
-  if(spatial){
-   return [...(dmg>0?[row(PRIMARY_DAMAGE[id]??'기본 피해',num(dmg))]:[]),row('기력',num(mp)),...spatial.rows(rr).map(([label,value]:[string,string])=>row(label,value)),...ruleRows(id,rr,dmg)];
-  }
-  const mix=(a:number,b:number)=>a+(b-a)*(rr-1)/7;
   if(s.martial){
    const melee=s.branch==='sword'&&s.damage>0,charge=['melee','meleeWide','meleeDown','meleeCombo','lifeThrust'].includes(s.mode);
    return [...(dmg>0?[row(PRIMARY_DAMAGE[id]??'기본 피해',num(dmg))]:[]),row('기력',num(mp)),
@@ -141,9 +135,8 @@ function skillBaseEffectRows(id:string,rank:number,field?:SkillFieldPresentation
     ...(['melee','meleeWide'].includes(s.mode)?[row('기본 전체 각도',`${(s.mode==='meleeWide'?48:25)+(rr-1)*1.5}°`),row('사거리 속발→최대 축세','90% → 125%'),row('각도 속발→최대 축세','135% → 65%')]:[]),
     ...ruleRows(id,rr,dmg),...(s.cooldown?[row('재사용 대기',`${s.cooldown}턴`)]:[])];
   }
-  const branchRows:EffectRow[]=s.cls==='archer'&&s.branch&&s.id!=='A10'?[row('계통 위력',s.branch==='distance'?`수평거리 1,800에서 최대 +${s.id==='A99'?60:40}%`:s.branch==='drop'?`낙차 900에서 최대 +${s.id==='A15'?55:s.id==='A13'?35:45}%`:`충돌 속력에 따라 최대 +${s.id==='A08'?35:45}%`)]:[];
-  const radiusLabel=s.branch==='stake'?num(rad/COMBAT_UNITS_PER_METER)+' m':`${rad}`;
-  const multi=multishotProfile(s,rr);return [...(s.damage===0?[]:[row(s.mode==='triple'?'화살당 피해':PRIMARY_DAMAGE[id]??'기본 피해',`${Math.round(dmg*(s.mode==='triple'?(multi?.damageScale||1):1)*10)/10}`)]),...(multi?[row(s.mode==='triple'?'화살 수':multi.waves>1?'파생탄 최대 수':'파생 투사체 수',`${multi.count}`)]:[]),...(s.mode==='triple'&&multi?[row('산개 범위',`좌우 ±${SPATIAL_ARROW_SPREAD.scatter.yaw}° · 상하 ±${SPATIAL_ARROW_SPREAD.scatter.pitch}°`)]:[]),...(s.cls==='occultist'?[]:[row('속력 계수',`${s.speed.toFixed(2)}×`)]),...(s.radius>0&&!['O14','M06','M04','M10','M09'].includes(id)?[row('효과 반경',radiusLabel)]:[]),row('MP',`${mp}`),...ruleRows(id,rr,dmg),...branchRows,...(s.branch==='stake'?[row('진목 지속',`${stakeDuration(id,rr)}턴`),row('반복 발동',id==='M10'?'아군마다 턴당 1회':id==='M09'?'동행마다 턴당 1회':id==='M99'?'지속 봉쇄 · 경계 피해 턴당 1회':'턴당 1회')]:[]),...(s.cooldown?[row('재사용 대기',`${s.cooldown}턴`)]:[])];
+  const branchRows:EffectRow[]=s.cls==='archer'&&s.branch&&s.id!=='A10'?[row('계통 위력',s.branch==='distance'?`수평거리 16 m에서 최대 +${s.id==='A99'?60:40}%`:s.branch==='drop'?`낙차 8 m에서 최대 +${s.id==='A15'?55:s.id==='A13'?35:45}%`:`충돌 속력에 따라 최대 +${s.id==='A08'?35:45}%`)]:[];
+  const multi=multishotProfile(s,rr);return [...(s.damage===0?[]:[row(s.mode==='triple'?'화살당 피해':PRIMARY_DAMAGE[id]??'기본 피해',`${Math.round(dmg*(s.mode==='triple'?(multi?.damageScale||1):1)*10)/10}`)]),...(multi?[row(s.mode==='triple'?'화살 수':multi.waves>1?'파생탄 최대 수':'파생 투사체 수',`${multi.count}`)]:[]),...(s.mode==='triple'&&multi?[row('산개 범위',`좌우 ±${SPATIAL_ARROW_SPREAD.scatter.yaw}° · 상하 ±${SPATIAL_ARROW_SPREAD.scatter.pitch}°`)]:[]),...(rad>=.5*COMBAT_UNITS_PER_METER&&!['O02','O14','M06','M04','M10','M09','M13','M14','M12','M11'].includes(id)?[row('효과 반경',num(rad/COMBAT_UNITS_PER_METER)+' m')]:[]),row('기력',`${mp}`),...ruleRows(id,rr,dmg),...branchRows,...(s.branch==='stake'?[row('진목 지속',`${stakeDuration(id,rr)}턴`),row('반복 발동',id==='M10'?'아군마다 턴당 1회':id==='M09'?'동행마다 턴당 1회':id==='M99'?'지속 봉쇄 · 경계 피해 턴당 1회':'턴당 1회')]:[]),...(s.cooldown?[row('재사용 대기',`${s.cooldown}턴`)]:[])];
  }
  const t=passiveTuning(r),d=durabilityPower(r);
  const rows:Record<string,EffectRow[]>={

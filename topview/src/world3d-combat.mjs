@@ -3052,7 +3052,7 @@ export function withWorldCombat(Base,C,space,world){
           const skill=cast?.skill??(landing?flight.skill:owner.meleeAction?.skill??this.b.cast?.skill);
           const sword=actorGeometry(owner,this.b.honroStage).sockets?.markers;
           const marker=sword?.[hwigyeomStroke(skill,owner.meleeAction?.index)];
-          const trace=marker?.trace.map(([x,y,z])=>({
+          const trace=marker?.trace?.map(([x,y,z])=>({
             x:foot.x+Math.sin(arc.angle)*x+Math.cos(arc.angle)*z,
             y:foot.y-Math.cos(arc.angle)*x+Math.sin(arc.angle)*z,
             z:foot.z+y,

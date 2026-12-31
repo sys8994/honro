@@ -48,39 +48,12 @@ for(const [id,[,detail]] of Object.entries(skillCopy)){
   const skill=skills[id], factor=G.HONRO_CORE.precisionFactor(skill);
   skill.desc=detail+(factor>1?` 목표 원에 직접 맞히면 피해가 ${factor}배가 된다.`:'');
 }
-const CWave=G.HONRO_CORE.waveArcDimensions;
-const skillPresentation={
-  A15:{name:skills.A15.name,desc:skills.A15.desc,
-    rows:()=>[['분열','중앙 1발 · 둘레 6발'],['분열 시점','0.58~1.23초 또는 첫 접촉'],['분열 반각','45°'],['같은 적','최대 4발 · 100 / 70 / 50 / 35%']]},
-  S12:{name:skills.S12.name,desc:skills.S12.desc,
-    rows:r=>[['공전 검기',G.HONRO_CORE.ORBIT_BLADES[r-1]+'개'],['검기별 대상 명중','최대 2회'],['예고','중심 궤적 하나']]},
-  O16:{name:skills.O16.name,desc:skills.O16.desc,
-    rows:r=>[['혼령 수',(10+Math.floor(r/2))+'기'],['발산 높이','고도각 20~90°'],['귀결','대표 혼령의 한 접촉점']]},
-  A09:{name:skills.A09.name,desc:skills.A09.desc,
-    rows:()=>[['발사 고도각','기본 60° · −60~80°'],['발사 속력','6~17 m/s'],['맞히는 방식','첫 접촉 · 단일 대상']]},
-  M03:{name:skills.M03.name,desc:skills.M03.desc,
-    rows:r=>[['수평 전체 각도',CWave(r).span+'°'],['수직 전체 각도',Math.round(35+20*(r-1)/7)+'°'],['파면 두께',(CWave(r).thickness/112.5).toFixed(2)+' m']]},
-  M05:{name:skills.M05.name,desc:skills.M05.desc,
-    rows:()=>[['대기','0.35초'],['유효 높이','착탄점부터 15 m'],['낙뢰','범위 안 적마다 1회']]},
-  M11:{name:skills.M11.name,desc:skills.M11.desc,
-    rows:r=>[['발동','두 번째 지형 접촉'],['반사','기본 1회'],['기선 전체 폭',(.30+.20*(r-1)/7).toFixed(2)+' m'],['중첩','왕로와 귀로 각각 1회']]},
-  M12:{name:skills.M12.name,desc:skills.M12.desc,
-    rows:r=>[['발사 고도각','기본 45° · −30~55°'],['모서리',((.35+.20*(r-1)/7)*G.HONRO_CORE.FULL3D_AREA_SCALE).toFixed(2)+' m · 피해 100%'],['면',((.20+.15*(r-1)/7)*G.HONRO_CORE.FULL3D_AREA_SCALE).toFixed(2)+' m · 피해 45%'],['중복','대상당 가장 강한 피해 1회']]},
-  M14:{name:skills.M14.name,desc:skills.M14.desc,
-    rows:r=>[['반경','1.6~8 m'],['수직 각도','±15°'],['전체 두께',(G.HONRO_CORE.ringThickness(r)/112.5).toFixed(2)+' m'],['최소 위력','28%']]},
-  M15:{name:skills.M15.name,desc:skills.M15.desc,
-    rows:r=>[['기벽 높이','5 m'],['외곽 반경',(G.HONRO_CORE.baguaRadius(r)/112.5).toFixed(2)+' m'],['기벽 중첩','최대 3선'],['중심 기둥','추가 피해']]},
-  S05:{name:skills.S05.name,desc:skills.S05.desc,
-    rows:()=>[['기본 반경',(G.HONRO_CORE.SKILLS.S05.radius*G.HONRO_CORE.FULL3D_MELEE_AREA_SCALE*173/144/112.5).toFixed(2)+' m'],['전체 각도','360°'],['명중','검날 높이 · 대상당 1회']]}
-};
 product.armoryRules=skillCopy;
-product.maintenanceSkillPresentation=skillPresentation;
-product.skillPresentation=skillPresentation;
 // Every field is spatial, so items read the same in the camp before the first battle.
 for(const [id,benefit,limit] of [
   ['da_stake','반탄파가 지형에 반사할 때마다 왕로와 귀로의 피해가 각각 늘어납니다.','유효 반사당 +15%p · 최대 +60%p · 비행 거리와 폭 유지'],
   ['da_sky','천뢰호의 중심축에서 수평으로 가장 가까운 적에게 강한 벼락을 내립니다.','가장 가까운 적 180% · 나머지 60% · 상부 지형 관통'],
-  ['hw_takeoff','도약 기예로 다른 Major 층의 지면에 안전하게 착지하면 소비 기력 일부를 돌려받습니다.','도약참·회풍참·파산격·파진연격 · 15% · 라운드당 1회'],
+  ['hw_takeoff','도약 기예로 다른 Major 층의 지면에 안전하게 착지하면 소비 기력 일부를 돌려받습니다.','회풍참·비연참·파진연격 · 15% · 라운드당 1회'],
   ['so_land','연결로를 걸어 아래 Major 층에 도착하면 보호막을 얻습니다.','최대 체력 4% · 라운드당 1회 · 중첩 없음'],
   ['co_jump','연결로를 걸어 Major 층을 바꾸면 그 구간에서 소비한 이동력을 일부 돌려받습니다.','실제 소비 이동력 15% · 본인 턴당 1회'],
   ['co_soul','본인 턴에 연결로를 걸어 Major 층을 바꾸고 기예를 쓰면 형과 기의 절반을 혼으로 바꿉니다.','그 외 시전에서는 기존 형→기 변환']
