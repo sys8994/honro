@@ -146,6 +146,68 @@ export function returnedBlow(ink,a,b,age,growth){
  * 선풍호. 바닥의 흙을 끌어들여 나선으로 솟는다. 가장자리의 큰 결은 성기고
  * 안쪽일수록 가늘고 빠르다. 화면을 덮는 면 대신 결 사이로 전장이 보인다.
  */
+const boltPale=tone(0xf4f8ff),boltCore=tone(0xbfd4ff),boltHalo=tone(0x7f98d8);
+/** 갈라지며 내려오는 번개의 등뼈. 마디마다 새로 꺾여 매끈한 곡선이 되지 않는다. */
+function jagged(from,to,seed,sway,n){
+  const d=unit(sub(to,from)),s=unit(cross(d,Math.abs(d.z)>.8?{x:1,y:0,z:0}:{x:0,y:0,z:1})),r=cross(d,s);
+  return Array.from({length:n+1},(_,i)=>{
+    const k=i/n,free=Math.min(1,k*5,(1-k)*4),a=(noise(seed+i*3.7)-.5)*2,b=(noise(seed+i*5.3+9)-.5)*2;
+    const slow=Math.sin(k*6.1+seed)*.55;
+    return add(add(mix(from,to,k),s,sway*free*(a+slow)),r,sway*free*b);
+  });
+}
+/** 병이 깨진 뒤 0.35초. 발밑의 기운이 한 점으로 조이고 머리 위에서 마른 실오라기가 내려온다. */
+export function skyGather(ink,at,radius,k,time,reduced){
+  const pull=1-.62*smooth(0,1,k),n=40,spin=reduced?0:time*2.2;
+  for(let j=0;j<3;j++){
+    const arc=Array.from({length:n/2|0},(_,i)=>polar(at,radius*pull*(1-.04*j),spin*(j%2?-1:1)+j*TAU/3+i*.075,.06));
+    ink.line(arc,.030,.22+.55*k,j?boltCore:boltPale,true,swell);
+  }
+  for(let i=0;i<7;i++){
+    const drop=sat(k*1.5-noise(i*7)*.45);if(!drop)continue;
+    const p=polar(at,radius*(.25+.7*noise(i*3)),i*2.4+k,0),top=11-3*noise(i);
+    ink.line(jagged({...p,z:p.z+top},{...p,z:p.z+top*(1-.72*drop)},i*13+Math.floor(time*24),.07,7),.012,.20+.34*k,boltCore,true,swell);
+  }
+}
+/** 하늘에서 한 번에 떨어지는 기둥. 첫 섬광, 다시 이어지는 두 번째 획, 땅을 기는 잔류 순으로 식는다. */
+export function skyFall(ink,shape,age,growth,reduced){
+  const {at,radius,height}=shape,seed=Math.round(at.x*17+at.y*31),beat=age<.075?0:age<.15?1:2;
+  const life=artLife.sky,flash=age<.075?1:age<.11?.30:age<.26?.86*(1-smooth(.12,.26,age)):0,after=1-smooth(.10,life,age);
+  const top={x:at.x+(noise(seed)-.5)*2.4,y:at.y+(noise(seed+4)-.5)*2.4,z:at.z+height},glow=Math.min(1.25,growth.glow);
+  if(flash>.02){
+    const spine=jagged(top,at,seed+beat*57,.42,19);
+    ink.line(spine,.62,.20*flash*glow,boltHalo,false);
+    ink.line(spine,.20,.52*flash*glow,boltCore,false);
+    ink.line(spine,.075,Math.min(1,1.1*flash),boltPale,false);
+    for(let i=0;i<9;i++){
+      const from=spine[2+Math.floor(noise(seed+i*2+beat)*14)],a=noise(seed+i*9+beat*3)*TAU,l=.7+2.1*noise(i*5+seed);
+      const twig=jagged(from,{x:from.x+Math.cos(a)*l,y:from.y+Math.sin(a)*l,z:from.z-l*(.55+.6*noise(i))},seed+i*31+beat,.16,6);
+      ink.line(twig,.026,.72*flash,boltPale,true,f=>(1-f)**.7);
+    }
+  }
+  // 땅에 꽂힌 자리에서 바깥으로 기어 나가는 방전.
+  const crawl=out(age/.16),flick=reduced?0:Math.floor(age*26);
+  for(let i=0;i<11;i++){
+    const a=i/11*TAU+noise(seed+i)*.5,r=radius*(.55+.45*noise(i*3+seed))*crawl,burn=after*(.55+.45*noise(i*11+flick));
+    const vein=jagged({...at,z:at.z+.05},polar(at,r,a,.05),seed+i*17+flick*(i%3===0?1:0),.13,8).map(p=>({...p,z:at.z+.05+Math.abs(p.z-at.z-.05)*.5}));
+    ink.line(vein,.030*growth.width,.82*burn,i%3?boltCore:boltPale,true,f=>(1-f)**.55);
+  }
+  // 그을린 고리와 튀어 오른 흙.
+  const ring=radius*(.35+.65*out(age/.20));
+  ink.line(Array.from({length:49},(_,i)=>polar(at,ring,i*TAU/48,.04)),.11*(1-.6*sat(age/life)),.34*after,soot,false);
+  for(let i=0;i<13;i++){
+    const a=i*2.399,t=age*(.8+.5*noise(i)),r=radius*(.12+.55*noise(i*4))*out(t/.5),z=2.6*t-4.9*t*t+.05;
+    if(z<=0)continue;
+    const p=polar(at,r,a,z);ink.line([p,{...p,z:p.z+.10+.16*noise(i*2)}],.020,.60*after,i%3?dust:soot,true);
+  }
+}
+/** 표적마다 이어지는 가는 획. 몸을 지나 발밑까지 닿는다. */
+export function skyStrand(ink,from,to,seed,age){
+  const beat=Math.floor(age/.05),fade=1-smooth(.03,.24,age);if(fade<=.02)return;
+  const spine=jagged(from,to,seed+beat*23,.24,13);
+  ink.line(spine,.17,.30*fade,boltHalo,false);ink.line(spine,.040,.95*fade,boltPale,false);
+}
+const swell=f=>Math.sin(Math.PI*f)**.8;
 export function whirl(ink,w,age,seconds,reduced){
   const {center,radius,height}=w,grow=out(age/.42),fade=1-smooth(seconds-.55,seconds,age),power=grow*fade;
   if(power<=.01)return;
@@ -155,28 +217,33 @@ export function whirl(ink,w,age,seconds,reduced){
   const lane=(phase,from,to,k,turns,rate,n)=>Array.from({length:n+1},(_,i)=>{
     const z=from+(to-from)*i/n,c=axis(z);return polar(c,throat(z)*k*(.72+.28*grow),phase+turns*TAU*(z-from)+rate*spin);
   });
-  // 엷은 먹구름 같은 넓은 결 여섯.
-  for(let n=0;n<6;n++){
-    const cycle=(n/6+(reduced?0:age*.42))%1,from=cycle*.78,to=Math.min(1,from+.42),k=.86+.16*noise(n);
-    const band=lane(n*1.05,from,to,k,1.05,7.4,16),alpha=power*Math.sin(Math.PI*Math.min(1,cycle+.12));
-    ink.line(band,.19*radius/4+.13,.26*alpha,n%2?dust:mist,true);
-    ink.line(band,.052,.52*alpha,n%2?dustPale:pale,true,f=>.25+.75*f);
+  // 엷은 먹구름 같은 넓은 결. 둥근 몸이 읽히도록 앞뒤로 고르게 감긴다.
+  for(let n=0;n<13;n++){
+    const cycle=(n/13+(reduced?0:age*.42))%1,from=cycle*.78,to=Math.min(1,from+.42),k=.86+.16*noise(n);
+    const band=lane(n*2.36,from,to,k,1.05,7.4,16),alpha=power*Math.sin(Math.PI*Math.min(1,cycle+.12));
+    ink.line(band,.17*radius,.24*alpha,n%3===1?mist:dust,true,swell);
+    ink.line(band,.055,.66*alpha,n%2?dustPale:pale,true,swell);
   }
   // 빠르고 가는 바람줄기.
   for(let n=0;n<9;n++){
     const cycle=(noise(n*3.1)+(reduced?0:age*(.75+.35*noise(n))))%1,from=cycle*.86,to=Math.min(1,from+.17+.14*noise(n*7));
-    ink.line(lane(n*2.4,from,to,.42+.62*noise(n*5),1.5,11.5,9),.018+.014*noise(n),.78*power*Math.sin(Math.PI*cycle),n%4===0?soot:paper,true);
+    ink.line(lane(n*2.4,from,to,.42+.62*noise(n*5),1.5,11.5,9),.018+.014*noise(n),.78*power*Math.sin(Math.PI*cycle),n%4===0?dust:paper,true,swell);
   }
   // 바닥에서 안으로 감겨드는 흙과 풀잎.
   for(let n=0;n<16;n++){
     const cycle=(noise(n*1.7)+(reduced?0:age*.95))%1,r=radius*(1.02-.80*cycle),a=n*2.399+cycle*3.6+spin*1.2,z=.05+.34*cycle*cycle*height*.32;
     const p=polar(center,r,a,z),q=polar(center,r+.34,a-.30,z*.7);
-    ink.line([q,mix(q,p,.5),p],.05+.06*noise(n*3),.46*power*Math.sin(Math.PI*cycle),n%3?dust:dustPale,true);
+    ink.line([q,mix(q,p,.5),p],.05+.06*noise(n*3),.46*power*Math.sin(Math.PI*cycle),n%3?dust:dustPale,true,swell);
+  }
+  // 발치에 낮게 깔려 도는 흙먼지 치마. 회오리가 땅을 딛고 있음을 읽힌다.
+  for(let n=0;n<7;n++){
+    const a=n*TAU/7+spin*2.6,r=radius*(.62+.22*noise(n*2.9)),puff=.75+.25*Math.sin(age*5+n*1.7);
+    ink.line(Array.from({length:9},(_,i)=>polar(center,r*(1-.018*i),a+i*.13,.10+.05*i*puff)),.30*puff,.26*power,n%2?dust:dustPale,true,swell);
   }
   // 휘말린 잔돌과 잎은 원심으로 돌며 떠오른다.
-  for(let n=0;n<14;n++){
+  for(let n=0;n<22;n++){
     const cycle=(noise(n*4.9)+(reduced?0:age*(.30+.22*noise(n*2))))%1,c=axis(cycle),a=n*1.9+spin*(5.2+2*noise(n)),r=throat(cycle)*(1.02+.16*noise(n*8));
-    const p=polar(c,r,a),s=.035+.045*noise(n*6),t=a*2.3+n;
+    const p=polar(c,r,a),s=.026+.046*noise(n*6),t=a*2.3+n;
     const u={x:Math.cos(t)*s,y:Math.sin(t)*s,z:s*.8},v={x:-Math.sin(t)*s,y:Math.cos(t)*s,z:s*.5};
     ink.quad(add(p,u,-1),add(p,v,-1),add(p,u),add(p,v),n%3===0?dustPale:soot,.85*power,.85*power,.85*power,.85*power);
   }
@@ -323,7 +390,7 @@ export function gleaned(ink,a,b,color,age){
   }
 }
 
-export const artLife={blade:.46,thrust:.40,ring:.62,slit:.40,returned:.42,rise:.55,screenHit:.34,thread:.52,trace:1.25,glean:.72};
+export const artLife={sky:.78,blade:.46,thrust:.40,ring:.62,slit:.40,returned:.42,rise:.55,screenHit:.34,thread:.52,trace:1.25,glean:.72};
 /** 한 번 받은 사건을 그 시각만큼 그린다. 이름과 수명은 여기 한곳에서 정한다. */
 export const artEvents={
   flankCut:{life:.46,read:ev=>{const {side,heading}=JSON.parse(ev.text);return {at:{...ev.xyz,z:ev.xyz.z+1},side,heading};},
@@ -342,6 +409,7 @@ export const artEvents={
 export function standingArts(ink,e,time,reduced,ground){
   const b=e.b,C=globalThis.HONRO_CORE,t=reduced?0:time;
   for(const w of b.whirls??[])whirl(ink,w,w.age,C.whirlRule(w.attack.skillRank).seconds,reduced);
+  for(const p of b.projectiles)if(p.mode==='skyWait'&&p.xyz)skyGather(ink,p.xyz,p.blast/C.COMBAT_UNITS_PER_METER,sat(p.age/.35),t,reduced);
   for(const s of b.screens??[])bladeScreen(ink,s,t,b.round);
   for(const g of b.graves??[])graveGround(ink,g,t,ground);
   for(const [i,u] of b.units.entries()){

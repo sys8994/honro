@@ -1225,11 +1225,13 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     artilleryAftermathPose(e,shot,dt){
       const struck=shot.victim&&e.unit(shot.victim),front=spatial.pass?.front(e.b)??spatial.gimmicks?.front(e.b);
       const body=struck&&this.presentedActorWorld(e,struck);
-      const subject=front?{x:front.x,y:front.y,z:front.z+.5}:body?{x:body.x,y:body.y,z:body.z+.85}:this.missedGround(e,shot);
+      // 살아 있는 회오리는 한 사람보다 크다. 밑동부터 꼭대기까지 한눈에 들어오게 물러선다.
+      const storm=e.b.whirls?.at(-1),broad=storm?2.35:front?1.5:0;
+      const subject=storm?{x:storm.center.x,y:storm.center.y,z:storm.center.z+storm.height*.40}:front?{x:front.x,y:front.y,z:front.z+.5}:body?{x:body.x,y:body.y,z:body.z+.85}:this.missedGround(e,shot);
       if(!subject||!Number.isFinite(subject.x+subject.y+subject.z))return null;
       const shown=this.artilleryDisplay;
       if(!shot.watch){
-        const yaw=shot.yaw??shot.heading,wide=front?1.5:1;
+        const yaw=shot.yaw??shot.heading,wide=broad||1;
         const turn=watchSide(yaw,at=>{const arm=watchArm(1.2,wide);return !!cameraArm(e,subject,at,arm.back,0,arm.rise,arm.back*.72);});
         const speed=Math.min(9,shot.flightSpeed*.3),from=shown?.position;
         if(!from)return null;
@@ -1240,7 +1242,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           look:{at:{x:from.x+ahead.x*reach,y:from.z+ahead.z*reach,z:from.y+ahead.y*reach},v:{x:0,y:0,z:0}},fov:shown.fov};
       }
       const w=shot.watch;shot.stay+=dt;
-      if(front)w.wide+=(1.5-w.wide)*Math.min(1,dt*1.5);
+      if(broad)w.wide+=(broad-w.wide)*Math.min(1,dt*1.5);
       const arm=watchArm(shot.stay,w.wide),yaw=w.yaw+w.way*arm.turn;
       const eye=w.held?null:cameraArm(e,subject,yaw,arm.back,arm.side,arm.rise,1.4);
       const goal=eye?{x:eye.x,y:eye.z,z:eye.y}:{x:w.eye.at.x,y:w.eye.at.y,z:Math.max(w.eye.at.z,subject.z+1.6)};

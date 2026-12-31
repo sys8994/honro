@@ -23,7 +23,7 @@ import {HERO_ARMOR_CAP,passiveTuning} from './passiveBalance';
 import {environmentalLoss, ownerRegistered, healed, shielded, settled, controlled, projectileCredit, beginHit, endHit} from './contribution';
 import {passiveCost,passivePower,waveCharge,freeSpirit,beginPlayerCast,recordWound,cleanupPassiveHistory} from './combatPassives';
 import {armorLoss,attackLoss,weakOwner,applyLightness,applyPallor,addWeakness,bossLike,charms,clearEffects,dropHoist,extendCharms,finishActorEffects,hoist,plantGrave,renewCharm,rooted,roundEffects,stepEffects} from './skillEffects';
-import {GLEAN_LIGHTS,earthbindRule,enthrallRule,echoRule,gleanRule,sewWidth,soulShareOf,type SwordCut} from './skillRules';
+import {charmAffinity,GLEAN_LIGHTS,earthbindRule,enthrallRule,echoRule,gleanRule,sewWidth,soulShareOf,type SwordCut} from './skillRules';
 import {finishPlanarWarrior,meleeSkill,guardPush,retireSkillState,cutByScreen,startWarriorCast,tickWarrior,stepWarrior,warriorPrediction,landBreach} from './warriorMechanics';
 import {finishPlanarSkill, newSkill, redesignImpact, redesignStep, redesignPrediction, splitSeven, initRedesignCast, redrawDamage, redesignConditionBonuses, recordRedesignDamage, finishRedesign, tickRedesign, migrateEnemySkills, useGate, critProfile} from './skillMechanics';
 import {terrainSurface, exposedSurface, SEAM_GAP} from './locomotion';
@@ -47,7 +47,7 @@ import {lureStakeFor} from './totemBehavior';
 import {targetOptions, tacticsLevel, smartAim, shotWorth, quickShotSteps, planEnemyLuresSteps, planEnemyMoveSteps, advanceEnemyMove, targetFor, chooseEnemyShotSteps, shotViable, flyingEnemy, knockbackFlyingEnemy, planWaitingFlights, FLY_MOVE_BUDGET} from './enemyAI';
 import {STEP, clamp, rad, segRect, segmentProjectileTerrain, topAt, terrainSurfaces, terrainRectIntersects, dist, AIM_MIN, AIM_MAX} from './math';
 import {groundY, makeUnit} from './world';
-import {grantXP, applyLevelUp, recommendedLevel, equippedRank, passiveRank, skillDamageFactor, skillRadiusFactor, skillManaFactor, volleyCount, volleyDamage, knockbackResistance, ultimateUnlocked} from './progression';
+import {grantXP, applyLevelUp, recommendedLevel, equippedRank, passiveRank, skillDamageFactor, skillRankDamage, skillRadiusFactor, skillManaFactor, volleyCount, volleyDamage, knockbackResistance, ultimateUnlocked} from './progression';
 const CURSES = new Set(['curseLight','curseBetray','curseDot','curseBind','curseChain','curseManifest','curseEnthrall','curseEarth']);
 /** 줄지어 선 적을 훑는 혼령의 몸집 (약 0.3m). */
 const WRAITH_RADIUS=34;
@@ -262,7 +262,7 @@ export abstract class Engine {
     effective(s: Skill, u: Unit) {
         // One skill-rank damage rule for every actor (MONSTER-CORE M2): a basic skill stays rank 1.
         const rank = s.basic?1:u.ranks[s.id] || 1;
-        let speed = s.speed, damage = s.damage * skillBalanceFactor(s) * u.attack * (1-attackLoss(this,u)) * skillDamageFactor(rank), radius = s.radius;
+        let speed = s.speed, damage = s.damage * skillBalanceFactor(s) * u.attack * (1-attackLoss(this,u)) * skillRankDamage(s.id,rank), radius = s.radius;
         if (u.side === 0) {
             if(this.b.honroMonsterReworkRevision===1&&u.honroMonsterCondition?.kind==='weak')damage*=.88;
             radius *= skillRadiusFactor(rank)*full3dAreaScale(s.id);
@@ -1128,6 +1128,8 @@ export abstract class Engine {
             u.mark = 0;
             this.fx('rune', u.x, u.y - u.h * .5, '#fff0b5', 55);
         }
+        if(damageSource==='normal'&&src&&passiveRank(src,'OP02')&&(rawSrc?.summoned||SOUL_SKILLS.has((p||provenance)?.skill||''))&&charms(this,u).length)
+            conditionBonuses.push(charmAffinity(passiveRank(src,'OP02')));
         const pierce=direct&&p?.preparedRank?preparedShot(p.preparedRank).pierce:0;
         const defenseMultiplier=zone.scale*(damageSource==='normal'?1-Math.max(0,clamp(armor*(1-((p||provenance)?.armorPierce??0)),0,HERO_ARMOR_CAP)-pierce)-Math.min(0,armor):1)
             *(u.arrivalGuard!==undefined?.90:1)

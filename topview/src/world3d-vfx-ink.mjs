@@ -1,3 +1,4 @@
+import {artLife,skyFall} from './world3d-vfx-arts.mjs';
 import {vfxProfile} from './world3d-vfx-profile.mjs';
 import {uploadPrefix} from './world3d-instance-upload.mjs';
 import {THREE} from '../characters/world-api.mjs';
@@ -34,7 +35,7 @@ function drawTime(shape){
     default:return 0;
   }
 }
-export function worldShapeLife(shape){const time=drawTime(shape);return shape.kind==='bladeRelease'?.15:time?time+.34:.43;}
+export function worldShapeLife(shape){const time=drawTime(shape);return shape.kind==='bladeRelease'?.15:shape.kind==='skyColumn'?artLife.sky:time?time+.34:.43;}
 
 // One depth-tested mesh for live brush strokes, washes, and small wound marks.
 export class WorldInk{
@@ -285,6 +286,7 @@ export class WorldInk{
       return true;
     }
     if(shape.kind==='bladeHook'){this.hook(shape,t*worldShapeLife(shape),growth,reduced);return true;}
+    if(shape.kind==='skyColumn'){skyFall(this,shape,t*artLife.sky,growth,reduced);return true;}
     const duration=drawTime(shape),age=t*worldShapeLife(shape),fade=duration?sat((age-duration)/.34):t;
     const progress=(start,length)=>shape.propagate?sat((age-start)/Math.max(length,1e-6)):reduced?1:age<start?0:Math.max(.02,sat((age-start)/length));
     const energy=Math.min(1.14,(1-fade)**1.32*growth.glow);
@@ -368,7 +370,19 @@ export class WorldInk{
           const a=band[j-1],b=band[j],alpha=wash*(1.40+.19*Math.sin(i*.87+j+t*12));
           this.quad(a[i-1],a[i],b[i],b[i-1],ink,alpha*strength[j-1],alpha*strength[j-1],alpha*strength[j],alpha*strength[j]);
         }
-        this.line(band[2],Math.min(.105,shape.width*.57)*inkWidth,energy*.95,white,true,f=>.51+.49*f);
+        // 한 굵기의 관으로 보이지 않도록 붓결을 살려 굵기가 숨 쉬고, 위아래로 가는 결이 따른다.
+        const breathe=i=>.52+.30*Math.sin(i*1.31+side)+.18*Math.sin(i*2.7+t*9);
+        this.line(band[2],Math.min(.085,shape.width*.46)*inkWidth,energy*.95,white,true,f=>(.30+.70*f)*(.62+.38*breathe(f*count)));
+        for(const row of [1,3])this.line(band[row].map((p,i)=>({...p,z:p.z+.06*Math.sin(i*1.9+row+t*7)})),.022*inkWidth,energy*.50,white,true,f=>.35+.65*breathe(f*count+row));
+      }
+      if(shape.kind==='ringShell'){
+        // 껍질보다 약한 안쪽 파동은 발밑에서 번지는 잔물결로 읽힌다.
+        const {at,radius}=shape,ground=this.floorZ?.(at)??at.z;
+        for(let k=0;k<4;k++){
+          const go=sat(extent*1.5-k*.17);if(!go)continue;
+          const r=radius*(.20+.74*go)*(1-.12*k),a=energy*.46*(1-.55*go)*(1-fade);
+          this.line(Array.from({length:41},(_,i)=>{const q=i/40*Math.PI*2;return {...rimPoint({...at,z:ground},r*(1+.012*Math.sin(q*7+k*2)),q),z:ground+.05};}),.045*inkWidth,a,white,true,f=>.45+.55*Math.sin(f*31+k)**2);
+        }
       }
       return true;
     }

@@ -23,16 +23,16 @@ export const woundDamage=(rank:number)=>learned(3,8,rank);
 /* ── 담허 ── */
 export const frostRadiusScale=1;
 export const dischargeRule=(rank:number|undefined)=>({reach:mix(2.9,3.7,rank),damage:.62,limit:2,interval:.40,travel:2.2});
-export const whirlRule=(rank:number|undefined)=>({speed:mix(13,20,rank),radius:4,height:6,seconds:3.5,drag:110,interval:.5,ticks:7,damage:.19});
+export const whirlRule=(rank:number|undefined)=>({speed:mix(13,20,rank),radius:4,height:6,seconds:3.5,drag:110,interval:.5,ticks:7,damage:.17});
 export const resonanceRule={shell:1,inside:.40} as const;
 /** 진목: 1→8경지 총 설치 거리와 발동 반경. 기존 성장과 겹쳐 곱하지 않는다. */
 export const stakeRangeGrowth=(id:string,rank:number|undefined)=>mix(1,id==='M09'?1.5:1.3,rank);
 export const stakeRadiusGrowth=(rank:number|undefined)=>mix(1,1.25,rank);
 export const manaPool=(rank:number)=>learned(20,80,rank);
 export const returnedMana=(rank:number)=>learned(.15,.50,rank);
-export const gourdMastery=(rank:number)=>({impulse:1+learned(.20,.65,rank),effect:1+learned(.15,.40,rank)});
-export const waveReserve=(rank:number)=>({surcharge:rank>0?.05:0,damage:learned(.08,.20,rank),width:learned(.04,.10,rank)});
-export const linkedStakes=(rank:number)=>learned(.04,.10,rank);
+export const gourdMastery=(rank:number)=>({impulse:1+learned(.20,.65,rank),effect:1+learned(.15,.60,rank)});
+export const waveReserve=(rank:number)=>({surcharge:rank>0?.05:0,damage:learned(.08,.28,rank),width:learned(.04,.14,rank)});
+export const linkedStakes=(rank:number)=>learned(.04,.15,rank);
 
 /* ── 휘겸 ── */
 /** 검술의 실제 칼면. roll은 진행축 둘레의 기울기(0=수평, 90=수직)다. */
@@ -64,11 +64,13 @@ export const enthrallRule=(rank:number|undefined)=>({actions:steps([2,2,3,3,3,4,
 export type GleanLight='red'|'blue'|'gold';
 export const GLEAN_LIGHTS:readonly GleanLight[]=['red','blue','gold'];
 export const gleanRule={hp:.08,mp:.12,attack:.20,reach:9} as const;
-export const echoRule=(rank:number|undefined)=>({power:mix(.20,.35,rank),count:steps([2,2,3,3,4,4,5,5],rank)});
+export const echoRule=(rank:number|undefined)=>({power:mix(.20,.35,rank),count:steps([2,2,2,3,3,3,4,4],rank)});
 export const sewWidth=.55;
-export const partyCharm=(rank:number)=>learned(.02,.05,rank);
+export const partyCharm=(rank:number)=>learned(.02,.07,rank);
+/** 혼행과 초혼이 주박에 걸린 적에게 주는 추가 피해. 연장 횟수가 그대로인 경지에도 성장이 남는다. */
+export const charmAffinity=(rank:number)=>learned(.03,.17,rank);
 export const charmExtension=(rank:number)=>rank>0?steps([1,1,1,2,2,2,3,3],rank):0;
 export const SOUL_SHARE=[0,.10,.15,.20,.25,.30,.35,.40,.45] as const;
 export const soulShareOf=(rank:number)=>SOUL_SHARE[Math.max(0,Math.min(8,Math.floor(rank)))];
 export const knotRule=(rank:number)=>({tie:2,release:4,ward:learned(.06,.15,rank)});
-export const remnantRule=(rank:number)=>({need:3,damage:learned(.20,.45,rank)});
+export const remnantRule=(rank:number)=>({need:3,damage:learned(.20,.65,rank)});

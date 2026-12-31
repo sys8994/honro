@@ -205,38 +205,16 @@ test('actual O09 keeps four enemy professions on their original model and HPX bo
   }
 });
 
-test('OP01 uses the actual terrain anchor, consumes once and leaves the paper across Continue',()=>{
-  const f=fixture('O06',{targetAt:12});
-  cast(f,'O06',-20);
-  const rows=f.b.lodgedTerrain;
-  assert.equal(rows.length,1);
-  const [trap]=f.b.occultTraps;
-  assert.equal(rows[0].attachment.trapId,trap.id);
-  assert.deepEqual(rows[0].xyz,JSON.parse(JSON.stringify(trap.worldAnchor)));
-  const {e,b,target}=fixture('O06',{saved:JSON.parse(JSON.stringify(f.b))});
-  e.worldBodies.place(target,rows[0].xyz,true);
-  const hp=target.hp;
-  e.tickOccult();
-  assert.ok(target.hp<hp);
-  assert.equal(b.occultTraps.length,0);
-  const spent=target.hp;
-  e.tickOccult();
-  assert.equal(target.hp,spent);
-  assert.equal(b.lodgedTerrain.length,1);
-  assert.equal(e.worldBodies.motionState(target).impulse,undefined);
-});
-
-test('terrain paper survives OP01 expiry, and ineligible techniques and loadouts leave inert paper',()=>{
-  for(const [id,passive,eligible] of [['O06',0,false],['O07',3,true],['O08',3,true],['O09',3,false],['O10',3,false]]){
-    const {b,e,...other}=fixture(id,{targetAt:12,passive});
-    cast({b,e,...other},id,-20);
+test('빗나간 부적은 지형에 종이로만 남고 바닥 함정이 되지 않는다',()=>{
+  for(const id of ['O06','O07','O08','O09','O10']){
+    const {b,e,target,...other}=fixture(id,{targetAt:12});
+    cast({b,e,target,...other},id,-20);
     assert.equal(b.lodgedTerrain?.length,1,id);
-    assert.equal(!!b.lodgedTerrain[0].attachment.trapId,eligible,id);
-    if(!eligible)continue;
-    b.round=b.occultTraps[0].expires+1;
-    e.tickOccult();
-    assert.equal(b.occultTraps.length,0);
-    assert.equal(b.lodgedTerrain.length,1);
+    assert.equal(b.occultTraps?.length??0,0,id);
+    const hp=target.hp;
+    e.worldBodies.place(target,b.lodgedTerrain[0].xyz,true);
+    e.newRound();
+    assert.equal(target.hp,hp,id);
   }
 });
 
@@ -486,30 +464,6 @@ test('15/30/60 Hz real-rig receivers, culling and Continue preserve physics, rec
   }
 });
 
-test('a trap on the lower surface does not reach an actor on a deck at the same XY',()=>{
-  const open=fixture('O06',{targetAt:12});
-  cast(open,'O06',-20);
-  const {x,y}=open.b.occultTraps[0].worldAnchor;
-  // The deck's near edge sits just past the anchor: the talisman leaves the
-  // launch band (1.3 m, 2026-12-18) and falls steeply under that edge.
-  const a=x-.06,b=x+.65,c=y-.65,d=y+.65,z=.22;
-  const cover={id:'deck',surfaceId:'deck',kind:'deck',material:'wood',landable:true,
-    points:[a,c,z,b,c,z,a,d,z,a,d,z,b,c,z,b,d,z]};
-  const lower=fixture('O06',{targetAt:12,cover});
-  cast(lower,'O06',-20);
-  const [trap]=lower.b.occultTraps;
-  near(trap.worldAnchor.z,0);
-  lower.e.worldBodies.place(lower.target,{...trap.worldAnchor,z},true);
-  const hp=lower.target.hp;
-  lower.e.tickOccult();
-  assert.equal(lower.target.hp,hp);
-  assert.equal(lower.b.occultTraps.length,1);
-  lower.e.worldBodies.place(lower.target,trap.worldAnchor,true);
-  lower.e.tickOccult();
-  assert.ok(lower.target.hp<hp);
-  assert.equal(lower.b.occultTraps.length,0);
-});
-
 test('a sword contact cuts at blade height: over a low wall, under an overhang, never through cover at the cut plane',()=>{
   const barrier=(low,high)=>({id:'obstruction',kind:'rock',landable:false,points:[
     1.17,-1,low,1.17,1,low,1.17,-1,high,1.17,-1,high,1.17,1,low,1.17,1,high]});
@@ -558,7 +512,6 @@ test('Hwigyeom plays the authored contact pose from real skill receipts and save
     const actors=new ActorMotion(manifest),seen=new Set();
     assert.equal(f.e.fire(skill,0,.58,false,skill==='S04'?32:12),true,skill);
     for(let i=0;i<85;i++){
-      if(skill==='S04'&&i===2)assert.equal(f.e.manualDive(),true);
       f.e.tick(f.e.simulationStep);
       const subject=choose(f,actors);
       seen.add(subject.clip);
@@ -583,7 +536,6 @@ test('the actual S04 dive lands with the common support impulse and its paid att
   const cost=f.b.cast.cost;
   assert.ok(cost>0);
   for(let i=0;i<80&&f.b.projectiles.length;i++){
-    if(i===2)assert.equal(f.e.manualDive(),true);
     f.e.tick(dt);
   }
   assert.equal(f.b.projectiles.length,0);

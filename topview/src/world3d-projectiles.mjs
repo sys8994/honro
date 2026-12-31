@@ -10,7 +10,7 @@ import {arrowShaftLength,displayScale,stakePivot} from './world3d-vfx-scale.mjs'
 import {uploadPrefix} from './world3d-instance-upload.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {createArtQSkillGlow,prepareImpact} from './world3d-artq-effects.mjs';
-import {artEvents,artLife,bladePlane,bladeRing,bladeThrust,standingArts} from './world3d-vfx-arts.mjs';
+import {artEvents,artLife,bladePlane,bladeRing,bladeThrust,skyStrand,standingArts} from './world3d-vfx-arts.mjs';
 import {tetraEdges,tetraFaces,shellPoint,directionFrame,orbitWorldPoint,crescentProfile,wavePlan,waveSlices,WAVE_FRONT_SPEED} from './world3d-skill-geometry.mjs';
 
 import {flightProfiles,FlightHistory,FlightRibbons,arrowForm,flyPalette} from './world3d-vfx-flight.mjs';
@@ -222,6 +222,7 @@ export class WorldProjectiles {
     this.growth=refined&&growth;
     this.reactions=this.growth&&reactions?new TargetReactions():null;
     this.ink=refined?new WorldInk(this.group,polished):null;
+    if(this.ink)this.ink.floorZ=at=>this.ground(at.x,at.y,at.z+.2)?.z;
     this.lodged=refined?new LodgedProjectiles():null;
     this.models = {
       ...(!artifacts?{
@@ -936,18 +937,9 @@ export class WorldProjectiles {
       return;
     }
     if(effect.shape){this.shape(effect.shape,at,Math.min(1,.15+t*7),false);return;}
-    if (to && name==='lightningBolt') {
-      const len=Math.hypot(to.x-at.x,to.y-at.y,to.z-at.z);
-      const steps=Math.ceil(Math.max(8,Math.min(27,len/.18)));
-      const sample=i=>{
-        const k=i/steps, sway=Math.sin(k*Math.PI)*Math.min(.22,len*.065), noise=seed+i*21+Math.floor(t*8)*9;
-        return {x:at.x+(to.x-at.x)*k+sway*Math.sin(noise),y:at.y+(to.y-at.y)*k+sway*Math.cos(noise*1.61),z:at.z+(to.z-at.z)*k};
-      };
-      for(let i=0;i<steps;i++){
-        const a=sample(i), b=sample(i+1);
-        this.segment(a,b);
-        if(i%4===1) this.segment(a,{x:b.x+.20*Math.sin(seed+i),y:b.y+.16*Math.cos(seed+i),z:b.z-.12});
-      }
+    if (to && name==='lightningBolt' && this.ink) {
+      const falling=Math.hypot(to.x-at.x,to.y-at.y)<.2,end=falling?{...to,z:this.ground(to.x,to.y,to.z)?.z??to.z}:to;
+      skyStrand(this.ink,at,end,seed,effect.age);
       return;
     }
     if (to && (name==='line' || name==='inkLine')) {

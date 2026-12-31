@@ -64,8 +64,8 @@ test('search forbids attacks, skills, items, stance and gates; 방어 only ends 
   assert.equal(hero.focus,focus,'no free focus');
 });
 
-test('search cannot follow 이탈보 or a pending follow-up, nor an acted hero',()=>{
-  for(const flag of [{retreat:true},{meleeFollow:'ready'},{acted:true}]){
+test('search cannot follow 이탈보, nor an acted hero',()=>{
+  for(const flag of [{retreat:true},{acted:true}]){
     const {e,hero}=battle();Object.assign(hero,flag);
     assert.notEqual(e.searchReason(hero),'',JSON.stringify(flag));
     assert.notEqual(e.beginSearch(),'');

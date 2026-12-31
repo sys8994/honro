@@ -2958,7 +2958,6 @@ export function withWorldCombat(Base,C,space,world){
           p.mode='skyWait';p.xyz={...p.xyz,mode:p.mode,vx:0,vy:0,vz:0};p.vx=p.vy=p.age=0;
           if(!this.skillSound('fracture',p.owner,p.skill,p.shot))this.emit('sound',{name:'ceramic'});
           this.impactFx('sky',p.xyz,p,.62,'#aebecf');
-          this.worldShapeEvent(p,this.worldWaveShape(p));
           return;
         }
         return this.resolveWorldSkill(p,this.worldWaveShape(p,h),h);

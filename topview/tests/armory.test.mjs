@@ -18,10 +18,10 @@ test('the armory covers each player skill once and excludes NPC records', () => 
     assert.ok(C.SKILLS[id].desc && C.SKILLS[id].name, id);
     assert.equal(C.TALENT_MAP[id]?.name ?? C.SKILLS[id].name, C.SKILLS[id].name);
   }
-  assert.equal(C.SKILLS.A09.name, '월벽시');
+  assert.equal(C.SKILLS.A09.name, '휘돌이시');
   assert.equal(C.SKILLS.M12.name, '사면파');
   assert.equal(C.SKILLS.AP05.name, '살흔');
-  assert.equal(C.SKILLS.MP05.name, '주천');
+  assert.equal(C.SKILLS.MP05.name, '잇진');
 });
 
 test('every learnable skill and hero has its camp copy', () => {

@@ -121,6 +121,21 @@ export function drawFlightElement(draw,kind,row,live,reduced){
       if(!reduced)emit('frost',start,d.addScaledVector(forward.set(.63,.02,.31),1),.72);
     }
   }
+  if(kind==='wind'){
+    // 병 주위를 감는 두 가닥의 바람. 지나온 길을 따라 넓어지며 풀린다.
+    for(const turn of [0,Math.PI]){
+      let prev=null;
+      for(let i=points.length;i>=0;i--){
+        const p=i===points.length?head:points[i],age=head.t-p.t+row.fading;
+        if(age>profile.tau)break;
+        const k=1-age/profile.tau,a=(reduced?0:p.t*17)+turn,r=(.10+.55*age)*(profile.size??1);
+        const at={x:p.x+Math.cos(a)*r,y:p.y+Math.sin(a)*r,z:p.z+Math.sin(a+.8)*r*.7};
+        if(prev){draw.color.setHex(0xd6dfd8).multiplyScalar(.10+.55*k*k);draw.segment(prev,at);}
+        prev=at;
+      }
+    }
+    return;
+  }
   if(reduced&&kind!=='storm')return;
   let last=Infinity,drawn=0;
   for(let i=points.length-1;i>=0&&drawn<(kind==='storm'?4:9);i--){

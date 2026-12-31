@@ -340,9 +340,6 @@ test('all core skill IDs have v1 records and piercing spends impulse without cha
   near(attackImpulse({...args,attack:{pierces:0}}).x,156.6*.15);
   near(attackImpulse({...args,attack:{pierces:1}}).x,156.6*.85);
   assert.deepEqual(source.velocity,vec(30));
-  const blast={xyz:vec(),radius:4};
-  const j=attackImpulse({skill:'M13',blast,unitAt:vec(1),ownerAt:vec()});
-  assert.ok(j.x>0&&j.z>0);
   assert.equal(attackImpulse({skill:'M06',source,unitAt:vec(1),ownerAt:vec()}),null);
 });
 
