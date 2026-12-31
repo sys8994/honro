@@ -7562,10 +7562,10 @@
         }
       }
     },
-    "source": "tools/character-pipeline/act1_npc.py",
+    "source": "tools/rebirth/folk/cast.py",
     "glb": "topview/assets/characters3d/village_woman.glb",
-    "glbSha256": "8e02efc20e2b21ec3db618e153d785f0059e699795acf5dd793e641368086c36",
-    "triangles": 2798,
+    "glbSha256": "a78eaf4a4f97e45eab16a07ed56945a969c3037e66b352ab70310bd1b99b744c",
+    "triangles": 11545,
     "clips": {
       "Idle": 2.84,
       "Talk": 9,
@@ -7575,7 +7575,8 @@
       "Walk": 0.89
     },
     "npc": true,
-    "strideM": 0.93491
+    "strideM": 0.93491,
+    "tailored": true
   },
   "village_healer": {
     "geometry": {
@@ -7927,10 +7928,10 @@
         }
       }
     },
-    "source": "tools/character-pipeline/act1_npc.py",
+    "source": "tools/rebirth/folk/cast.py",
     "glb": "topview/assets/characters3d/woodcutter.glb",
-    "glbSha256": "5678dd2741410396a7812417e6ee9f734212331c3fc652c558f130781a54c899",
-    "triangles": 3740,
+    "glbSha256": "bcdca29f9ae6b9fb05c1953ca52849d9aae038992f6bacf2fda0fb9fb99a37ad",
+    "triangles": 15298,
     "clips": {
       "Idle": 2.84,
       "Walk": 0.89,
@@ -7941,7 +7942,8 @@
       "Death": 1.26
     },
     "npc": true,
-    "strideM": 0.94178
+    "strideM": 0.94178,
+    "tailored": true
   },
   "refuge_gate": {
     "geometry": {
@@ -10812,10 +10814,10 @@
       },
       "legacyAttackProxy": true
     },
-    "source": "tools/character-pipeline/act2_npc.py",
+    "source": "tools/rebirth/folk/cast.py",
     "glb": "topview/assets/characters3d/npc_townswoman.glb",
-    "glbSha256": "29970ee417fbf65af8dfcebb0281aeb841dbc85fb02fb79b38924d6ff3711582",
-    "triangles": 6484,
+    "glbSha256": "70e563cda5c047b07d14e99c7df9c5b5dbae1fb1d53def55cd204d4921849c44",
+    "triangles": 13983,
     "clips": {
       "Idle": 3.6,
       "Walk": 0.89,
@@ -10829,7 +10831,8 @@
       "Death": 1.26
     },
     "npc": true,
-    "strideM": 0.9261
+    "strideM": 0.9261,
+    "tailored": true
   },
   "npc_townsman": {
     "geometry": {
