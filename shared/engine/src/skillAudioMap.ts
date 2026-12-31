@@ -2,7 +2,7 @@ import {surfaceOf,targetCue} from './fieldAudio';
 export * from './fieldAudio';
 
 /** Sound only. Never attach this context to a battle, projectile or save. */
-export type SkillAudioPhase='launch'|'swing'|'hit'|'block'|'reflect'|'burst'|'terrain-break'|'plant'|'trigger'|'status'|'summon'|'depart'|'heal'|'gate-depart'|'gate-arrive'|'landing'|'split'|'flight'|'fracture'|'chain'|'turn'|'return'|'accelerate'|'pierce'|'reverse'|'converge'|'follow'|'revolve'|'recover'|'execute';
+export type SkillAudioPhase='launch'|'swing'|'hit'|'block'|'reflect'|'burst'|'terrain-break'|'plant'|'trigger'|'status'|'summon'|'depart'|'heal'|'gate-depart'|'gate-arrive'|'landing'|'split'|'flight'|'fracture'|'chain'|'turn'|'return'|'accelerate'|'pierce'|'reverse'|'converge'|'follow'|'revolve'|'recover'|'execute'|'field';
 export type SoundPoint={x:number;y:number;z:number};
 export type SkillAudioSignal={
   phase:SkillAudioPhase;actor:string;skill:string;cast:string;autonomous:boolean;

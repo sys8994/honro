@@ -45,7 +45,7 @@ function cast(f,{angle=0,power=.6,pitch=0}={}){
   actor.tvAimElevation={skill:'S10',angle:pitch};
   const impulses=[];
   e.onAttackImpulse=row=>impulses.push(row);
-  assert.ok(e.fire('S10',angle,power,false,undefined,pitch),'S10 did not fire');
+  assert.ok(e.fire('S10',angle,power,false,pitch),'S10 did not fire');
   const p=e.b.projectiles[0];
   for(let i=0;i<600&&e.b.projectiles.includes(p);i++)e.stepProjectile(p,e.simulationStep);
   for(let i=0;i<240;i++)e.worldBodies.advance(e.simulationStep);

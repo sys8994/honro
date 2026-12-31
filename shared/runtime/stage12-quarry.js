@@ -9,7 +9,7 @@ const memory=b=>(b.honroState.quarry??={version:1,gate:'closed',openCount:0,warn
 const serial=b=>b.honroState.actorTurnSerial||0;
 const paused=app=>!!app.dialogue||!!app.modal?.classList.contains('open')||!!app.charging||!!G.HonroStory?.turnPaused?.(app);
 const ended=app=>app.done||['won','lost'].includes(app.engine.b.phase);
-const safe=app=>!ended(app)&&!paused(app)&&!['flight','review','summon','ally'].includes(app.engine.b.phase)&&!(app.engine.b.projectiles||[]).length&&!app.engine.b.volley&&!app.engine.b.summonTurn&&!app.engine.b.units.some(u=>alive(u)&&(u.meleeAction||u.meleeFollow==='ready'))&&!app.engine.settleBusy();
+const safe=app=>!ended(app)&&!paused(app)&&!['flight','review','summon','ally'].includes(app.engine.b.phase)&&!(app.engine.b.projectiles||[]).length&&!app.engine.b.volley&&!app.engine.b.summonTurn&&!app.engine.b.units.some(u=>alive(u)&&(u.meleeAction))&&!app.engine.settleBusy();
 const factory=G.HonroWorld.createEnemy;
 G.HonroWorld.createEnemy=function(b,st,...args){const u=factory(b,st,...args);if(!active(b))return u;
  // World factory's index%11 elite is historical, not an authored quarry role.

@@ -835,7 +835,7 @@ export class WorldProjectiles {
         const extent=shape.yaw*elapsed/plan.duration;
         for(const pitch of [-shape.pitch,0,shape.pitch])this.path(Array.from({length:25},(_,i)=>shellPoint(shape,(shape.startAngle??0)+side*extent*i/24,pitch)),false);
       }
-      if(shape.kind==='baguaWall'&&elapsed>0){const top={...shape.at,z:shape.at.z+Math.min(shape.height,elapsed*WAVE_FRONT_SPEED)};this.ring(top,shape.radius,false,false,24);this.segment(shape.at,top);}
+      if(shape.kind==='baguaWall'&&elapsed>0){const top={...shape.at,z:shape.at.z+Math.min(shape.height,elapsed*plan.rise)};this.ring(top,shape.radius,false,false,24);this.segment(shape.at,top);}
       return;
     }
     if(shape.kind==='invalid'){

@@ -140,7 +140,7 @@ export function spatialEngine(C,space,projection,world) {
       const gates=(this.b.stakes||[]).filter(g=>g.skill==='M09'&&g.side===u.side&&(g.expires??Infinity)>this.b.round);
       if(gates.length!==2)return;
       const d=g=>Math.hypot(u.x-g.x,center(u).y-g.y);
-      return gates.filter(g=>d(g)<=(C.gateActivationRadius?.(g)??C.GATE_ACTIVATION_RADIUS)).sort((a,b)=>d(a)-d(b))[0];
+      return gates.filter(g=>d(g)<=(C.gateActivationRadius(g,C.linkedBoost(this,g)))).sort((a,b)=>d(a)-d(b))[0];
     }
     gateResolution(u=this.active){
       const from=this.gateCandidate();
@@ -300,7 +300,7 @@ export function spatialEngine(C,space,projection,world) {
           this.actionMarker(owner,{phase:'release',skill:shot.skill,shot:shot.shot,elapsed:0,
             ...(swordRelease?{swordRelease}:null)});
           this.emit('topviewActorLaunch',{id:owner.id,skill:shot.skill,projectile,
-            encounterTarget:this.groupAction(owner)&&args[5]?.id});
+            encounterTarget:this.groupAction(owner)&&args[4]?.id});
         }else if(/^(?:M|L?O)(?:0[1-9]|1[0-6]|99)$/.test(args[0])){
           this.emit('topviewActorLaunch',{id:owner.id,skill:args[0],angle:owner.angle});
         }

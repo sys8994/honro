@@ -1,5 +1,6 @@
 import {equipmentActor,equipmentParam} from './equipment';
 import {playerAttackForSkill} from './existence';
+import {THRUST} from './skillRules';
 import type {Battle, ExistenceVector, Skill, Unit} from './types';
 
 const definitions = {
@@ -43,13 +44,13 @@ export function resolveCastSpec(u:Unit,s:Skill,ki:number,stance?:StanceCast,play
     const weightedCast=stance?.id==='weight';
     const sacrificeCast=player&&s.cls==='knight'&&s.id==='S02'&&!s.enemyOnly;
     const blood=stance?.id==='blood'?Math.min(Math.floor(u.hp*.05),Math.max(0,Math.floor(u.hp-1))):0;
-    const sacrifice=sacrificeCast?Math.floor((u.hp-blood)/3):0;
+    const sacrifice=sacrificeCast?Math.floor((u.hp-blood)*THRUST.life):0;
     const replacement=Math.floor(sacrifice/2);
     const substituteKi=replacement*equipmentParam(u,'hw_life','focusPerHp',0);
     const substitute=substituteKi>0&&u.focus>=ki+substituteKi;
     const life=blood||sacrificeCast?Object.freeze({blood,sacrifice,hp:blood+sacrifice-(substitute?replacement:0),substituteKi:substitute?substituteKi:0}):undefined;
-    const rank=Math.max(1,Math.min(8,u.ranks[s.id]||1));
-    const effect=weightedCast?.9:life?1+(sacrificeCast?8+.5*(rank-1):5)*(blood+sacrifice)/Math.max(1,u.maxHp):1;
+    // 사생돌의 값은 기예 자체의 위력에 들어 있다. 연혈이 건 피만 배율이 된다.
+    const effect=weightedCast?.9:blood?1+5*blood/Math.max(1,u.maxHp):1;
     const base=player&&!s.enemyOnly&&s.cls==='occultist'?playerAttackForSkill(s):undefined;
     const existence=base&&(stance?.id==='sight'&&usesSightVector(s)?shiftToSoul(base):{...base});
     return Object.freeze({ki,effect,area:weightedCast?1.2:1,width:weightedCast?1.5:1,

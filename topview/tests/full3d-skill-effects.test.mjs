@@ -93,7 +93,7 @@ test('O16 children share the representative hit allowance for ground animals and
       if(p?.mode==='convergeSpirit')receipts.push({id:p.id,target:u.id,direct,loss:before-u.hp});
       return result;
     };
-    assert.equal(e.fire('O16',0,.6,false,undefined,pitch),true);
+    assert.equal(e.fire('O16',0,.6,false,pitch),true);
     const frames=finish(e);
     assert.equal(rootTarget,target.id,`${kind} representative contact`);
     assert.ok(target.hp<2000,`${kind} rank ${rank} actual child damage`);
@@ -136,7 +136,7 @@ test('O16 forecast and save restore preserve actual curve damage and independent
     const predicted=e.predict(owner,C.SKILLS.O16,0,.6,target,true,false,0);
     assert.equal(JSON.stringify(f.b),before,'Forecast is isolated');
     assert.ok(predicted.affected.includes(target.id));
-    assert.equal(e.fire('O16',0,.6,false,undefined,0),true);
+    assert.equal(e.fire('O16',0,.6,false,0),true);
     for(let tick=0;tick<100&&!f.b.projectiles.some(p=>p.mode==='convergeSpirit');tick++)
       for(const p of [...f.b.projectiles])e.stepProjectile(p,1/30);
     for(let tick=0;tick<7;tick++)for(const p of [...f.b.projectiles])e.stepProjectile(p,1/30);
@@ -195,7 +195,7 @@ test('O14 excludes wall, height and boss targets and restores capture without re
 test('every new stake cast has exactly one extra turn and two metres on both effective radii',()=>{
   for(const id of ['M07','M08','M09','M10','M99'])for(let rank=1;rank<=8;rank++){
     const f=fixture(id,{rank,targetAt:40});
-    assert.equal(f.e.fire(id,0,.4,false,undefined,-30),true,id);
+    assert.equal(f.e.fire(id,0,.4,false,-30),true,id);
     assert.ok(f.b.projectiles.every(p=>p.stakeRangeRevision===2));
     const inFlight=copy(f.b);
     assert.ok(inFlight,`${id} new cast snapshot validation`);
@@ -238,7 +238,7 @@ test('stake gear and passive growth are applied before the two-metre addition',(
 test('saved legacy stakes and in-flight casts retain their previous radius and remaining expiry',()=>{
   for(const id of ['M07','M09','M99']){
     const f=fixture(id,{rank:1,targetAt:40});
-    assert.equal(f.e.fire(id,0,.4,false,undefined,-30),true);
+    assert.equal(f.e.fire(id,0,.4,false,-30),true);
     for(const p of f.b.projectiles)delete p.stakeRangeRevision;
     const resumed=fixture(id,{saved:copy(f.b)});
     finish(resumed.e);
@@ -271,7 +271,7 @@ test('a new gate activates from the expanded radius while an authored passage ke
 test('expanded blast, recovery and lure stakes perform their actual effect beyond the previous boundary',()=>{
   for(const id of ['M07','M10','M08']){
     const f=fixture(id,{targetAt:40});
-    assert.equal(f.e.fire(id,0,.4,false,undefined,-30),true);
+    assert.equal(f.e.fire(id,0,.4,false,-30),true);
     finish(f.e);
     const z=f.b.stakes[0],ranges=C.stakeRanges(f.e,z);
     const radius=id==='M08'?ranges.effect:ranges.trigger;
@@ -299,7 +299,7 @@ test('expanded blast, recovery and lure stakes perform their actual effect beyon
 test('harmful stakes never trigger on, damage or freeze allies and allied escorts',()=>{
   for(const id of ['M07','M08','M99']){
     const f=fixture(id,{targetAt:40});
-    assert.equal(f.e.fire(id,0,.4,false,undefined,-30),true);
+    assert.equal(f.e.fire(id,0,.4,false,-30),true);
     finish(f.e);
     const z=f.b.stakes[0],ranges=C.stakeRanges(f.e,z);
     const ally=actorAt(f,'ally',z.x/scale+.2,z.y/scale,{side:0});
@@ -326,7 +326,7 @@ test('harmful stakes never trigger on, damage or freeze allies and allied escort
 
 test('expanded containment activates and charges its boundary hit once at the new radius',()=>{
   const f=fixture('M99',{targetAt:40});
-  assert.equal(f.e.fire('M99',0,.4,false,undefined,-30),true);
+  assert.equal(f.e.fire('M99',0,.4,false,-30),true);
   finish(f.e);
   const z=f.b.stakes[0],ranges=C.stakeRanges(f.e,z);
   const u=actorAt(f,'boundary',z.x/scale+ranges.trigger/scale-.08,z.y/scale);
@@ -379,7 +379,7 @@ test('captured pierce equipment shares only the terminal budget and survives a m
   actorAt(f,'finish-ring',6.1,.8);
   f.owner.equipmentIds=['itm_se_07'];
   const rows=attackReceipts(f.e);
-  assert.equal(f.e.fire('A02',0,.6,false,undefined,0),true);
+  assert.equal(f.e.fire('A02',0,.6,false,0),true);
   f.owner.equipmentIds=[];
   const p=f.b.projectiles[0];
   for(let n=0;n<120&&p.pierces<3;n++)f.e.stepProjectile(p,1/30);
@@ -410,7 +410,7 @@ test('captured pierce equipment shares only the terminal budget and survives a m
   assert.equal(f.b.projectiles.length,0);
   const late=fixture('A02',{rank:8,kind:'human',targetAt:4}),lateRows=attackReceipts(late.e);
   for(let n=0;n<6;n++)actorAt(late,'pierce-'+n,4.5+n*.45,0);
-  assert.equal(late.e.fire('A02',0,.6,false,undefined,0),true);
+  assert.equal(late.e.fire('A02',0,.6,false,0),true);
   late.owner.equipmentIds=['itm_se_07'];
   finish(late.e);
   assert.equal(lateRows.filter(r=>r.event.secondary).length,0,'Equipping after release cannot create a new finisher');
@@ -429,7 +429,7 @@ test('the original wide pierce fixture keeps its real contacts and damage under 
   const run=f=>{
     const contacts=[],impact=f.e.impact.bind(f.e);
     f.e.impact=(p,h)=>{contacts.push({unit:h.unit?.id,surface:h.worldSurface?.id,xyz:copy(h.xyz),velocity:copy(h.velocity)});return impact(p,h);};
-    assert.equal(f.e.fire('A02',0,.6,false,undefined,0),true);
+    assert.equal(f.e.fire('A02',0,.6,false,0),true);
     f.owner.equipmentIds=[];
     const p=f.b.projectiles[0];finish(f.e);
     return {ids:p.hit,pierces:p.pierces,at:copy(p.xyz),contacts,hp:f.b.units.map(u=>[u.id,u.hp])};
@@ -448,7 +448,7 @@ test('a real spirit equipment return uses 40 N seconds once and preserves its ex
   const prior=actorAt(f,'prior-blast',3.12,-.33);
   const item=C.EQUIPMENT_ITEMS.find(i=>i.effectId==='so_basic');
   assert.ok(item);f.owner.equipmentIds=[item.itemId];
-  assert.equal(f.e.fire('O01',0,.6,false,undefined,-20),true);
+  assert.equal(f.e.fire('O01',0,.6,false,-20),true);
   f.owner.equipmentIds=['itm_co_17'];
   let child;
   for(let n=0;n<120&&!child;n++){
@@ -546,7 +546,7 @@ test('the real legacy host controller gives its stalker the registered stalker b
 test('authored monster registration preserves zero spread, player casts, saved flights and captured NPC techniques',async()=>{
   const playerIds=['A01','M01','S00','O01'],players=[];
   const launch=f=>{
-    assert.equal(f.e.fire(f.owner.loadout[0],0,.6,false,undefined,0),true);
+    assert.equal(f.e.fire(f.owner.loadout[0],0,.6,false,0),true);
     return {phase:f.b.phase,rolls:copy(f.b.damageSequence),projectiles:f.b.projectiles.map(p=>({skill:p.skill,mode:p.mode,
       damage:p.damage,damageRoll:p.damageRoll,xyz:copy(p.xyz),planar:copy(p.planar)})),
       melee:f.owner.meleeAction&&{skill:f.owner.meleeAction.skill,damage:f.owner.meleeAction.damage,range:f.owner.meleeAction.range}};
@@ -598,7 +598,7 @@ test('authored monster registration preserves zero spread, player casts, saved f
     // Aim at the actual species envelope, compensating its ordinary flight
     // gravity. A flat human-height shot can legitimately miss a flying species.
     const pitch=Math.atan2(target.z-from.z+.5*model.policy.gravity*time*time,distance)*180/Math.PI;
-    assert.equal(captured.e.fire('O09',0,.6,false,undefined,pitch),true);finish(captured.e);
+    assert.equal(captured.e.fire('O09',0,.6,false,pitch),true);finish(captured.e);
     assert.equal(captured.target.side,0,s.id+' real capture');assert.ok(captured.target.enthrall);
     const convertedSave=copy(captured.b);
     const converted=fixture('O09',{saved:convertedSave});
@@ -632,7 +632,7 @@ test('weighted shots and installed stakes use the same cast spec for prediction,
     near(spec.ki,normal.ki);
     if(elevation)near(elevation.max,normalElevation.max*.9);
     const prediction=e.predict(owner,s,0,power,undefined,true,false,pitch,spec);
-    assert.equal(e.fire(id,0,power,false,undefined,pitch,spec.stance),true,id);
+    assert.equal(e.fire(id,0,power,false,pitch,spec.stance),true,id);
     const root=b.projectiles[0];
     assert.deepEqual(root.castSpec,spec,id);
     assert.ok(!e.stance.current(owner),id);
@@ -670,7 +670,7 @@ test('blood and life slash commit the cast once, including gear substitution and
     const prediction=e.predict(owner,s,0,.5,target,true,false,undefined,spec);
     assert.ok(prediction.affected.includes(target.id));
     assert.equal(owner.hp,320);
-    assert.equal(e.fire(s.id,0,.5,false,undefined,undefined,spec.stance),true);
+    assert.equal(e.fire(s.id,0,.5,false,undefined,spec.stance),true);
     assert.equal(owner.hp,320-hp);
     near(owner.focus,focus-spec.ki-spec.life.substituteKi);
     assert.deepEqual(owner.meleeAction.castSpec,spec);
@@ -685,7 +685,7 @@ test('blood and life slash commit the cast once, including gear substitution and
   e.stance.toggle(owner);
   const locked=e.stance.snapshot(e.b,owner,s);
   e.stance.leaveAim(owner);
-  assert.equal(e.fire(s.id,0,.7,false,undefined,undefined,locked),false);
+  assert.equal(e.fire(s.id,0,.7,false,undefined,locked),false);
   assert.equal(owner.hp,400);
   e.stance.toggle(owner);
   assert.equal(e.fire(s.id,0,.7),true);
@@ -714,7 +714,7 @@ test('Sodan recognizes spirits while moving, carries the vector through Continue
       assert.deepEqual(e.castSpecification(owner,summon).existence,C.attackForSkill(summon));
       assert.equal(target.manifested,undefined);
     }
-    assert.equal(e.fire(s.id,0,.6,false,undefined,0,spec.stance),true);
+    assert.equal(e.fire(s.id,0,.6,false,0,spec.stance),true);
     e.stance.clear();
     const restored=fixture('O01',{saved:copy(b)});
     const root=restored.b.projectiles[0];
@@ -734,7 +734,7 @@ test('a real O08 charm manifests a hidden spirit for the party independently of 
   const f=fixture('O08',{kind:'human',targetAt:2}),{e,b,owner,target}=f;
   target.spiritHidden=true;
   e.stance.toggle(owner);
-  assert.equal(e.fire('O08',0,.5,false,undefined,-15),true);
+  assert.equal(e.fire('O08',0,.5,false,-15),true);
   finish(e);
   e.stance.clear();
   assert.ok(target.hp<target.maxHp);
@@ -774,7 +774,7 @@ test('SFX reads actual successful releases, never the predicted or rejected shot
 test('only a real A15 child fan emits one split, A05 carries its actual hit speed and target',()=>{
   for(const id of ['A15','A05']){
     const {e,events}=fixture(id,{rank:4});
-    assert(e.fire(id,0,1,false,undefined,0));
+    assert(e.fire(id,0,1,false,0));
     finish(e);
     const signals=events.map(ev=>ev.skillAudio).filter(Boolean);
     if(id==='A15')assert.equal(signals.filter(x=>x.phase==='split').length,1);
@@ -789,7 +789,7 @@ test('only a real A15 child fan emits one split, A05 carries its actual hit spee
 test('flight follows only the released root through updates and termination, never a reload',()=>{
   for(const id of ['A09','A11']){
     const {e,b,events}=fixture(id,{targetAt:25});
-    assert(e.fire(id,0,1,false,undefined,46));
+    assert(e.fire(id,0,1,false,46));
     const resumed=fixture(id,{saved:copy(b)});
     finish(resumed.e);finish(e);
     const flights=list=>list.map(ev=>ev.skillAudio).filter(ev=>ev?.phase==='flight');
@@ -849,7 +849,7 @@ test('HPX-RE terrain blocks the flow and the first material contact at both disp
     const {e,b,owner,target}=fixture('A05',{kind:'boar',targetAt:9,cover});
     b.rng=777;
     const field=e.worldBodies.addWind({x:7,y:0,z:0},{owner:owner.id,skill:'A05',shot:10},{speed:30});
-    assert.ok(e.fire('A05',0,1,false,undefined,-3));
+    assert.ok(e.fire('A05',0,1,false,-3));
     const p=b.projectiles[0],phases=[];
     let time=0;
     for(let frame=0;frame<fps*7;frame++){
@@ -911,7 +911,7 @@ test('HPX-RE chain arrow subtracts the very exit vector used for its next leg',(
   const hits=[],impulses=[];
   e.onWorldContact=(p,h)=>{if(h.unit)hits.push(h);};
   e.onAttackImpulse=row=>impulses.push(row);
-  assert.ok(e.fire('A03',0,.9,false,undefined,-6));
+  assert.ok(e.fire('A03',0,.9,false,-6));
   finish(e);
   assert.deepEqual(impulses.map(r=>r.target),[target.id,other.id]);
   const exit=hits[0].hpxOutgoing;

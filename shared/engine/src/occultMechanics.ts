@@ -1,59 +1,22 @@
-import {setPlanarFlight,unobstructed} from './planarFlight';
 import {gearHas,gearState} from './equipmentCombat';
-import {initializeReturningWraith} from './returningWraith';
-import {passiveRank} from './progression';
-import {passiveTuning} from './passiveBalance';
 import type {Engine} from './engine';
-import type {Projectile,Skill,Unit,Vec} from './types';
+import type {Projectile,Unit,Vec} from './types';
 import {clamp} from './math';
-import {ECHO_POWER} from './occultData';
+import {echoRule} from './skillRules';
 
 export const SOUL_SKILLS=new Set(['O01','O02','O03','O04','O05','O16']);
-export const SUMMON_SKILLS=new Set(['O11','O12','O13','O14','O15']);
 
-/** All origins aim at a world point frozen when Sodan casts, not at the same angle. */
-export function echoAim(e:Engine,origin:Unit,s:Skill,point:Vec,preferredPower:number){
- const ghost={...origin,ranks:{...origin.ranks,[s.id]:origin.ranks[s.id]||1}};
- const proxy={...origin,x:point.x,y:point.y,h:0,r:2};
- const seeds=e.shotSeeds(ghost,s,proxy,1);
- if(seeds.length)return seeds.sort((a,b)=>Math.abs(a.power-preferredPower)-Math.abs(b.power-preferredPower))[0];
- const dx=point.x-origin.x,dy=point.y-(origin.y-origin.h*.63);
- let angle=Math.atan2(-dy,dx)*180/Math.PI;if(angle< -90)angle+=360;
- return {angle:clamp(angle,-85,265),power:clamp(preferredPower,.08,1)};
-}
-
-export function beginOccultCast(e:Engine,u:Unit,s:Skill,roots:Projectile[],paid=0){
- if(u.side!==0||u.summoned||!s.id.startsWith('O')||s.enemyOnly)return;
- const soul=SOUL_SKILLS.has(s.id),summon=SUMMON_SKILLS.has(s.id);
- const empowered=(u.soulRemnants||0)>=3;
- if(empowered){u.soulRemnants=0;e.fx('spark',u.x,u.y-u.h*.6,'#d8cfaa',34,undefined,{targetId:u.id,kind:'circulation',skill:'OP05',rank:passiveRank(u,'OP05')});}
- if(summon)u.nextSummonDiscount=0;
- for(const p of roots){p.soulBoost=empowered;if(empowered&&soul)p.damage*=1+passiveTuning(u.ranks.OP05||0).remnantDamage;}
- if(!soul)return;
+/** 반향령 · 발사 순간의 대열만큼 원탄의 길을 평행 이동한다. 각 탄은 제 앞의 장애물에서 따로 멈춘다. */
+export function launchEchoes(e:Engine,u:Unit,roots:Projectile[],paid=0){
+ e.alignEchoes(u);
  const echoes=e.b.units.filter(v=>!v.dead&&v.summonKind==='echo'&&v.summonOwner===u.id&&(v.summonExpires??0)>=e.b.round);
- // The root flies from the cast angle and power. Only echoes need its predicted meeting point.
- if(!echoes.length)return;
- const root=roots[0];
- const prediction=e.predict(u,s,u.angle,u.lastPower,undefined,true,false,root?.launchElevation,root?.castSpec);
- const point={x:prediction.x,y:prediction.y,xyz:prediction.xyz};
- for(const p of roots){p.targetPoint={...point};if(prediction.unit&&e.guidanceTarget(u,e.unit(prediction.unit),false,p))p.targetId=prediction.unit;}
+ if(!echoes.length||!roots.length)return;
  const extra=paid>0&&gearHas(roots[0],'so_echo')?echoes.find(v=>!v.equipmentState?.echoUsed&&(v.summonExpires!-e.b.round+1)>=2):undefined;
  if(extra){gearState(extra).echoUsed=true;extra.summonExpires!--;}
- for(const [i,echo] of echoes.entries()){
-  const rank=clamp(echo.summonRank||1,1,8),planar=!!roots[0]?.planar;
-  const start=e.damageAim(echo),dx=point.x-start.x,dy=point.y-start.y;
-  const aim=planar?{angle:Math.atan2(-dy,dx)*180/Math.PI,power:u.lastPower}:echoAim(e,echo,s,point,u.lastPower);
-  const o=e.origin(echo,aim.angle);
-  if(planar&&!point.xyz){
-   const distance=Math.hypot(point.x-o.x,point.y-o.y);let low=0,high=1;
-   for(let n=0;n<9;n++){const mid=(low+high)/2,q=unobstructed(e,u,s,aim.angle,mid,o);if(Math.hypot(q.x-o.x,q.y-o.y)<distance)low=mid;else high=mid;}
-   aim.power=(low+high)/2;
-  }
-  const v=e.velocity(planar?u:echo,s,aim.angle,aim.power);
-  for(let repeat=0;repeat<(echo===extra?2:1);repeat++)for(const root of roots){const copy:Projectile={...root,equipment:root.equipment?structuredClone(root.equipment):undefined,id:e.b.nextId++,x:o.x,y:o.y,vx:v.vx,vy:v.vy,prevVy:v.vy,launchX:o.x,launchY:o.y,returnX:echo.x,returnY:echo.y,damage:root.damage*ECHO_POWER[rank-1],age:0,hit:[...root.hit,echo.id],trail:[o],child:false,echoUsed:true,echoSource:echo.id,autonomous:true,echoDelay:Math.min(.3,.075*(i+1+repeat)),targetPoint:{...point},targetId:root.targetId,shot:root.shot};// An echo is an independent launch at its own position, not a flight extension.
-   if(root.flightRange){copy.flightRange={...root.flightRange,x:echo.x,y:echo.y-echo.h*.63};copy.flightAge=0;}
-   if(root.xyz){e.initializeFlight(copy,echo,s,aim.angle,aim.power);if(point.xyz)e.spatialEchoLaunch(copy,point);}else if(planar)setPlanarFlight(e,copy,u,s,aim.angle,aim.power);
-   if(s.id==='O05')initializeReturningWraith(copy);e.b.projectiles.push(copy);}
+ for(const echo of echoes)for(let repeat=0;repeat<(echo===extra?2:1);repeat++)for(const root of roots){
+  const power=echoRule(echo.summonRank).power;
+  const copy:Projectile={...structuredClone(root),id:e.b.nextId++,damage:root.damage*power,impulseBoost:power,hit:[echo.id],child:false,echoUsed:true,echoSource:echo.id,autonomous:true,soulBoost:false,...(repeat?{echoDelay:.18}:null)};
+  if(e.echoLaunch(copy,root,echo))e.b.projectiles.push(copy);
  }
 }
 
@@ -77,6 +40,8 @@ export function convergencePoint(c:NonNullable<Projectile['curve']>,age:number):
 }
 /** The representative alone is predicted. Curve parameters are fixed once on impact. */
 export function convergeAt(e:Engine,p:Projectile){
+ // 반향의 귀결은 다시 갈라지지 않는다.
+ if(p.echoSource){e.blast(p.x,p.y,38,p.damage,p.owner,false,p);e.remove(p);return;}
  e.skillSound('converge',p.owner,p.skill,p.shot);
  const goal=e.flightPoint(p),start=p.planar?{x:p.launchX??p.returnX,y:p.launchY??p.returnY}:{x:p.returnX,y:p.returnY-48},rank=clamp(p.skillRank||1,1,8),count=10+Math.floor(rank/2);
  const order=Array.from({length:count},(_,i)=>i);

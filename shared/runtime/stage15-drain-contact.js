@@ -28,6 +28,6 @@ function apply(b,p,source){if(!p.ok)return p;if(!p.activate&&!p.moves.length)ret
 }
 function transition(b){return apply(b,plan(b),'drain-event');}
 function repairSaved(b){if(!active(b)||b.terrain.find(t=>t.id===ID)?.broken)return{ok:true,affected:[]};const p=plan(b);apply(b,p,'saved-active-contact');return p;}
-function safe(app){const b=app.engine.b;return !app.dialogue&&!app.charging&&!app.storyHistoryOpen&&!app.modal?.classList.contains('open')&&!['flight','review','summon','ally'].includes(b.phase)&&!b.projectiles.length&&!b.volley&&!b.summonTurn&&!b.units.some(u=>live(u)&&(u.meleeAction||u.meleeFollow==='ready'))&&!app.engine.settleBusy();}
+function safe(app){const b=app.engine.b;return !app.dialogue&&!app.charging&&!app.storyHistoryOpen&&!app.modal?.classList.contains('open')&&!['flight','review','summon','ally'].includes(b.phase)&&!b.projectiles.length&&!b.volley&&!b.summonTurn&&!b.units.some(u=>live(u)&&(u.meleeAction))&&!app.engine.settleBusy();}
 G.HonroStage15Drain={active,plan,transition,repairSaved,safe,radius:RADIUS,step:STEP};
 })(globalThis);

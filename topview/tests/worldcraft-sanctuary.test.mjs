@@ -75,7 +75,7 @@ test('the real yard admits the ritual, blocks arrows at wood and lets Sodan with
     const prediction=engine.predict(actor,C.SKILLS.A01,bearing,.8,undefined,true,false,22);
     let hit;
     engine.onWorldContact=(_,contact)=>{if(contact.terrain)hit??=contact;};
-    assert(engine.fire('A01',bearing,.8,false,undefined,22));
+    assert(engine.fire('A01',bearing,.8,false,22));
     for(let i=0;i<400&&saved.projectiles.length;i++)
       for(const p of [...saved.projectiles])engine.stepProjectile(p,1/30);
     assert.equal(hit?.terrain.id,tree.id);

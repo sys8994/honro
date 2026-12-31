@@ -1,5 +1,6 @@
 import type { Skill, ClassId } from './types';
 import { SKILLS } from './data';
+import { SKILL_LAYOUTS } from './skillTree';
 import { clamp } from './math';
 
 /**
@@ -30,7 +31,8 @@ export interface SkillScoreBreakdown {
   normalized:number;
 }
 
-const ACTIVE_ROWS:Record<ClassId,string[][]>={
+/** The hidden legacy registry (L*, monster kits) keeps the tiers its damage was authored with. */
+const LEGACY_ROWS:Record<ClassId,string[][]>={
  mage:[['M01','M02','M06','M13','M05'],['M03','M09','M08','M14','M11'],['M04','M07','M10','M15','M12']],
  archer:[['A01','A02','A07','A14','A10'],['A05','A06','A09','A13','A08'],['A03','A04','A11','A12','A15']],
  knight:[['S01','S03','S04','S13','S02'],['S06','S05','S07','S08','S15'],['S09','S10','S11','S14','S12']],
@@ -81,8 +83,8 @@ const RELIABILITY:Record<string,number>={
 
 export function skillTier(id:string){
  const s=SKILLS[id]; if(!s)return 0; if(s.ultimate)return 6;
- if(s.legacyId)id=s.legacyId;
- const branches=ACTIVE_ROWS[s.cls];
+ const legacy=s.legacyId,branches=legacy?LEGACY_ROWS[s.cls]:SKILL_LAYOUTS[s.cls];
+ if(legacy)id=legacy;
  for(const branch of branches){const i=branch.indexOf(id);if(i>=0)return i+1;}
  return 1;
 }

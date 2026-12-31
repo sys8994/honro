@@ -1,6 +1,7 @@
 import type {MonsterCondition,MonsterPatternKind,MonsterPhase,MonsterState,MonsterVariant,MonsterWindup} from './monsterPatterns';
 import type {EnemyEffectSkill,EnemyEffectCast,EnemyEffectAttack,EnemySoftBind,EnemyPush} from './enemyEffects';
 import type {DamageOrigin,DamageSequence,EquipmentUnitState} from './damageVariance';
+import type {GleanLight} from './skillRules';
 import type {PhysicsEnvironment,PhysicsPatch,PhysicsCue} from './physics';
 export type ClassId = 'mage' | 'archer' | 'knight' | 'occultist';
 export type Side = 0 | 1 | 2;
@@ -9,6 +10,8 @@ export type WorldPoint = {x:number;y:number;z:number};
 export type LodgedCharm={kind:'charm';id:number;model:'charm';owner:string;skill:string;shot:number;round:number;
     normal:WorldPoint;target?:string;anchorPoint?:WorldPoint;localNormal?:WorldPoint;scenery?:string;surface?:string;terrain?:string;trapId?:number};
 export type WorldFlight = WorldPoint & {
+    /** 옆바람이 실어 준 속도의 몫과 접힌 깃(HPX §16). */
+    windDose?: number;folded?: boolean;
     vx:number;vy:number;vz:number;
     /** Versioned persistent state. Descendants inherit the clock, never the identity. */
     version:1;id:number;mode:string;life:number;
@@ -188,22 +191,11 @@ export interface Unit {
     honroType?: string;
     critChance?: number;
     critMultiplier?: number;
-    arrowTurn?: number;
-    arrowTurnToken?: string;
-    salheun?: Record<string,{entries:{turn:number;damage:number;visualRank?:number}[];action:number;recorded:number;cap:number;projectiles:number[]}>;
-    salheunFlash?: number;
-    jucheon?: number;
-    jucheonReady?: boolean;
-    swordChain?: string[];
-    harmony?: boolean;
-    martialGuard?: DamageOrigin & {shot?:number;round:number;reduction:number;counter?:boolean;rank?:number;angle?:number;span?:number;attacker?:string};
-    bladeScreen?: {round:number;rank:number;hits:number;facing:number};
-    bladeStored?: number;
-    meleeFollowOrigin?: DamageOrigin & {round?:number};
-    meleeFollow?: 'landing'|'ready'|'spent';
+    martialGuard?: DamageOrigin & {shot?:number;round:number;reduction:number;reflect?:number;radius?:number;returned?:number;counter?:boolean;rank?:number;angle?:number;span?:number};
+    /** 파진연격의 도약이 실제 착지를 기다리는 동안 지니는 두 번째 검기. */
+    breach?: DamageOrigin & {skill:string;owner:string;side:Side;shot:number;damage:number;skillRank?:number};
     beastAction?: DamageOrigin & {skill:string;target:string;elapsed:number;damage:number;shot:number;facing:number;travel:number;struck:boolean;lastPosition?:Vec};
     meleeAction?: DamageOrigin & {skill:string;visualRank?:number;visualEdgeRank?:number;elapsed:number;index:number;damage:number;range:number;power:number;shot:number;target?:string;lifeCost?:number;angle?:number;span?:number;worldSpin?:true};
-    mageWardShot?: number;
     retreat?: boolean;
     /** PACE 수색: this turn's combat action was exchanged for 1.5x movement. */
     search?: boolean;
@@ -215,8 +207,13 @@ export interface Unit {
     elite?: boolean;
     summoned?: boolean;
     summonOwner?: string;
-    wardenRecoveryRound?: number;
-    summonKind?: 'stalker' | 'lantern' | 'charger' | 'warden' | 'host' | 'eater' | 'echo' | 'earthbound';
+    summonKind?: 'lantern' | 'gleaner' | 'echo' | 'sew' | 'eater';
+    /** 소단이 직전에 부른 빛, 갈무리령이 품은 빛, 이미 거둔 사체. */
+    gleanLast?: GleanLight;
+    gleanLight?: GleanLight;
+    gleaned?: true;
+    /** 반향령의 대열 번호. */
+    echoSlot?: number;
     summonExpires?: number;
     summonDismissed?: boolean;
     summonRank?: number;
@@ -234,7 +231,6 @@ export interface Unit {
     eaterSwallow?: number;
     summonAbsorbed?: number;
     summonGrowthHits?: number;
-    auraHits?: Record<string,string>;
     summonFloating?: boolean;
     groundedByPull?: true;
     summonXYZ?: WorldPoint;
@@ -247,10 +243,26 @@ export interface Unit {
     soulAffinityBonus?: number;
     soulDefenseBonus?: number;
     soulBonusUntil?: number;
-    enthrall?: DamageOrigin & {owner:string;actions:number;captureRatio:number;originalMaxHp:number;originalAttack:number;originalArmor:number;power:number};
-    earthbind?: DamageOrigin & {autonomous?:boolean;owner:string;until:number;damage:number;equipmentPull?:Vec & {used:boolean}};
-    nextSummonDiscount?: number;
+    enthrall?: DamageOrigin & {owner:string;actions:number;rank:number;originalSide:Side};
+    earthbind?: DamageOrigin & {rank?:number;shot?:number;autonomous?:boolean;owner:string;until:number;damage:number;equipmentPull?:Vec & {used:boolean}};
     soulRemnants?: number;
+    lastBranch?: string;
+    goldEdge?: true;
+    knot?: {ally:string;rank:number};
+    knotSpent?: {ally:string;round:number};
+    poison?: DamageOrigin & {owner:string;fraction:number;left:number;shot?:number};
+    wounds?: Record<string,{count:number;shot:number}>;
+    weaken?: {kind:'pallor'|'thrall';owner:string;until:number;attack:number;armor:number;spread?:true}[];
+    /** 휘돌이시의 감기 방향. 발사 전 같은 기예를 다시 골라 바꾼다. */
+    airSpin?: 1|-1;
+    /** 마지막 행동에서 스스로 걸은 길의 꺾인 지점(회귀망령). */
+    footpath?: {round:number;points:WorldPoint[]};
+    frozen?: {owner:string;round:number};
+    hoist?: DamageOrigin & {owner:string;shot?:number;until:number;rank:number};
+    lightness?: DamageOrigin & {owner:string;rank:number;until:number;mass:number;damage:number;shot?:number;ledger:Record<string,{total:number;paid:number;wait:number;quiet?:number}>};
+    charmThread?: Partial<Record<'manifest'|'light'|'betray'|'earth',{extended:number;action:string}>>;
+    /** 섭혼에서 돌아온 적대 혼령. */
+    honroSpiritForm?: true;
     impactCooldown?: number;
     fallApexY?: number;
     impactSource?: string;
@@ -278,7 +290,6 @@ export interface Unit {
     lureRound?:number;
     carriedBy?: number;
     lastStandUsed?: boolean;
-    refundShot?: number;
     jumping?: boolean;
     /** Voluntary one-way descent; only the contacted top edges are ignored. */
     platformDrop?: {phase: 'prepare'|'fall'|'land'; elapsed: number; originY: number; contacts: {id: string; edge: number}[]};
@@ -408,15 +419,24 @@ export interface Projectile extends DamageOrigin {
     echoSource?: string;
     soulBoost?: boolean;
     curve?: {start:Vec;spread:Vec;control:Vec;goal:Vec;duration:number;delay?:number;outwardRatio?:number};
+    /** 여력이 병마다의 고유 효과와 충격에 곱하는 몫, 만파가 물결의 폭에 곱하는 몫. */
     effectBoost?: number;
+    impulseBoost?: number;
+    waveWidth?: number;
     sizeBoost?: number;
+    returning?: boolean;
+    armorPierce?: number;
+    flankSide?: 1|-1;
+    flankDone?: boolean;
+    /** 협참 · 벌어졌다 닫히는 옆 가속도(m/s²)와 교차까지의 시간. */
+    scissor?: {side:1|-1;x:number;y:number;z:number;seconds:number};
+    /** 회귀망령이 되짚을 길. */
+    trace?: {points:WorldPoint[];index:number};
+    discharged?: Record<string,{count:number;age:number;travel:number}>;
     dived?: boolean;
-    salheunPrimary?: boolean;
     orbit?: {seed:number;blades:{radius:number;omega:number;phase:number;mod:number;hits:Record<string,number>;lastHits:Record<string,number>;blocked?:true}[]};
     apexY?: number;
     preparedRank?: number;
-    turned?: boolean;
-    returning?: boolean;
     outboundHits?: string[];
     wraithVersion?: 1|2;
     wraithState?: 'outbound' | 'manifest' | 'return';
@@ -444,9 +464,7 @@ export interface Projectile extends DamageOrigin {
     launchX?: number;
     launchY?: number;
     repeatIndex?: number;
-    turnOrder?: {age:number;delta:number;heading?:number};
     turnStraight?: number;
-    terrainReturn?: true;
     chain?: number;
     emissions?: number;
     fieldHits?: string[];
@@ -548,11 +566,15 @@ export interface Battle {
     practiceCombat?: boolean;
     skillRevision?: number;
     cast?: {owner:string;skill:string;shot:number;cost:number;enemyDamage:number;refunded?:boolean;stanceCast?:import("./combatStance").StanceCast;castSpec?:import("./combatStance").CastSpec};
-    stakes?: (DamageOrigin & {xyz?:WorldPoint;normal?:WorldPoint;equipmentHealScale?:number;effectBoost?:number;rangeRevision?:2;id:number;skill:string;owner:string;side:Side;x:number;y:number;rank:number;damage:number;shot:number;active?:boolean;expires?:number;authoredPassage?:true;lastTriggerRound?:number;usedRounds?:Record<string,number>;inside?:string[];crossed?:Record<string,string>;budgetTurns?:Record<string,string>})[];
+    /** 지박장 · 지박부가 붙은 채 쓰러진 자리. */
+    graves?: {id:number;owner:string;attackSide?:Side;damageRoll?:number;shot?:number;x:number;y:number;xyz:WorldPoint;radius:number;rank:number;until:number;damage:number;attack:number;armor:number}[];
+    /** 검막 · 정면에 세운 직사각 검풍. 남은 차단 수가 다하거나 만료되면 사라진다. */
+    screens?: {id:number;owner:string;side:Side;rank:number;shot:number;until:number;left:number;blocks:number;origin:WorldPoint;normal:WorldPoint;width:number;height:number}[];
+    stakes?: (DamageOrigin & {xyz?:WorldPoint;normal?:WorldPoint;equipmentHealScale?:number;rangeRevision?:2;id:number;skill:string;owner:string;side:Side;x:number;y:number;rank:number;damage:number;shot:number;active?:boolean;expires?:number;authoredPassage?:true;lastTriggerRound?:number;usedRounds?:Record<string,number>;inside?:string[];crossed?:Record<string,string>;budgetTurns?:Record<string,string>})[];
     physics?:PhysicsEnvironment;
+    hpxWinds?:{x:number;y:number;z:number;cause:{owner:string;skill:string;shot:number;attackSide?:Side}}[];
     hpxClock?:{version:1;time:number;tick:number;sequence:number};
     summonTurn?:{entry?:import('./groupTurn').GroupEntryClock;queue:string[];index:number;stage:'approach'|'attack'|'wait';elapsed:number;hold:number;start?:Vec;destination?:Vec;targetId?:string;returnActive:string;practice:boolean;afterActor?:boolean;visualReview?:boolean};
-    occultTraps?: (DamageOrigin & {visualRank?:number;worldAnchor?:WorldPoint;worldNormal?:WorldPoint;x:number;y:number;autonomous?:boolean;id:number;owner:string;skill:string;rank:number;damage:number;expires:number})[];
     fires?: {id:string;x:number;y:number;z:number;level:number;seed:number;generation:number;round:number;scorched?:boolean}[];
     embers?: {x:number;y:number;z:number;surface:string;until:number}[];
     emberHits?: {round:number;ids:string[]};

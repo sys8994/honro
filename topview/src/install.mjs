@@ -1418,7 +1418,6 @@ function bindField(app){
   scene.leftPress=()=>{
     if(!scene.directView()&&(!fpsAllowed()||fpsFailed))return;
     if(scene.mouseAiming())return 'charge';
-    if(!resumeFps&&!engine.canAct()&&battle.side===0)return 'follow';
     return canRequestLock()?'lock':'pending';
   };
   handle('pointerdown',ev=>{
@@ -1434,8 +1433,7 @@ function bindField(app){
     if(left){
       if(left==='charge'){
         if(app.beginCharge())mousePress=ev.pointerId;
-      }else if(left==='follow')app.beginCharge();
-      else if(left==='lock')requestFpsAim();
+      }else if(left==='lock')requestFpsAim();
       return;
     }
     const touchDirect=scene.directView()&&ev.pointerType==='touch';

@@ -39,7 +39,7 @@ const archer={id:'p-archer',side:0,x:2.5};
 const at=(e,u)=>{const p=e.actorWorld(u);return [p.x,p.y,p.z];};
 function play(units,{seconds=14,then}={}){
   const f=field(units),{b,e}=f;
-  assert.ok(e.fire('A01',0,.5,false,undefined,-4));
+  assert.ok(e.fire('A01',0,.5,false,-4));
   let t=0,freed,held=true;
   for(;t<seconds&&(b.phase==='flight'||!freed);t+=STEP){
     e.tick(STEP);
@@ -85,7 +85,7 @@ test('foes in the way are hurt and carried down the slope, to the credit of the 
 test('a log does not roll away beneath a standing beast',()=>{
   const f=field([archer,{id:'boss',x:14}]),{b,e}=f,boss=b.units[1];
   Object.assign(boss,{honroType:'beast',honroVariant:'stag',monsterKind:'stag',h:116,r:38,elite:true,tvCteActorScale:1.45});
-  assert.ok(e.fire('A01',0,.5,false,undefined,-4));
+  assert.ok(e.fire('A01',0,.5,false,-4));
   for(let t=0;t<9;t+=STEP)e.tick(STEP);
   assert.ok(boss.hp<=2000-120,`${boss.hp}`);
 });

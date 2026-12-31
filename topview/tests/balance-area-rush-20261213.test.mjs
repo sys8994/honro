@@ -114,7 +114,7 @@ test('a pitched sword art tilts its band: a far target at chest reach leaves a s
   assert.deepEqual(e.aimElevation(hero,C.SKILLS.S03),{min:-35,max:35,default:0,angle:0});
   const pred=e.predict(hero,C.SKILLS.S03,0,0,undefined,true,false,35);
   assert.equal(pred.spatialShape.elevation,35);assert.deepEqual(pred.affected,[]);
-  assert.equal(e.fire('S03',0,0,false,undefined,20),true);
+  assert.equal(e.fire('S03',0,0,false,20),true);
   assert.equal(hero.meleeAction?.elevation,20,'the cast carries its slash pitch into the strike');
   assert.ok(Math.abs(hero.martialGuard.reduction-C.swordChargeGuard(hero.lastPower))<1e-9,'the cut leaves its charge guard or opening');
 });

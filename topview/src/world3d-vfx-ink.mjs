@@ -315,7 +315,7 @@ export class WorldInk{
         }
       }
       if(shape.kind==='baguaWall'&&age>0){
-        const {at,radius,height}=shape,rise=Math.min(height,age*WAVE_FRONT_SPEED),top={...at,z:at.z+rise};
+        const {at,radius,height}=shape,rise=Math.min(height,age*plan.rise),top={...at,z:at.z+rise};
         for(let i=0;i<24;i++){
           const a=i*Math.PI/12,b=(i+1)*Math.PI/12;
           const lo=rimPoint(at,radius,a),hi=rimPoint(at,radius,b);

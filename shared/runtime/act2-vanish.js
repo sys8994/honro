@@ -23,9 +23,9 @@ function attach(app,e){
  // Closed while it flew: the archer still has the arrow.
  const left=give(e.b);if(left)B.restore(e.b,left.before);
  const fire=e.fire.bind(e),tick=e.tick.bind(e);
- e.fire=function(id,angle,power,ai,order,elevation,stance,shown){
+ e.fire=function(id,angle,power,ai,elevation,stance,shown){
   const at=ready(e,id,angle,power,ai,elevation,stance),before=at&&B.capture(e.b);
-  const fired=fire(id,angle,power,ai,order,elevation,stance,shown);
+  const fired=fire(id,angle,power,ai,elevation,stance,shown);
   if(fired&&at){const b=e.b,p=b.projectiles.find(p=>p.skill===id&&p.owner===b.active&&!p.child&&!p.autonomous);if(p)J.state(b).flight={before,arrow:p.id};}
   return fired;
  };

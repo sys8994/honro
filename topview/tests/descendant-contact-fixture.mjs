@@ -44,13 +44,13 @@ export function tick(f){
 export function finish(f,max=420){for(let n=0;n<max&&f.b.projectiles.length;n++)tick(f);}
 export function prepareEcho(id,options){
  const f=fixture(id,options);
- if(!f.e.fire('O15',0,.6,false,undefined,-30))throw Error('Actual O15 seed cast rejected');
+ if(!f.e.fire('O15',0,.6,false,-30))throw Error('Actual O15 seed cast rejected');
  finish(f);
  f.e.finishAction(true);
  if(!f.b.units.some(u=>u.summonKind==='echo'&&!u.dead))throw Error('Actual O15 seed produced no live echo');
  return f;
 }
-export function fire(f,pitch=0){return f.e.fire(f.id,0,.6,f.owner.side===1,undefined,pitch);}
+export function fire(f,pitch=0){return f.e.fire(f.id,0,.6,f.owner.side===1,pitch);}
 export function observe(f){
  const out={hits:[],J:[],path:[],modes:[],spawn:[]},seen=new Set();
  const resolved=f.e.resolvedHit.bind(f.e);let event;

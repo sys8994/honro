@@ -365,7 +365,7 @@ SHOT = r"""()=>{
     if(args[3])forestShot.ai={skill:args[0],side:this.active.side};
     return fire.apply(this,args);
   };
-  return {angle,elevation,power,fired:e.fire('A01',angle,power,false,undefined,elevation),step:e.simulationStep};
+  return {angle,elevation,power,fired:e.fire('A01',angle,power,false,elevation),step:e.simulationStep};
 }"""
 
 

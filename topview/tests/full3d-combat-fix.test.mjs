@@ -116,7 +116,7 @@ test('every angular active uses the requested minimum, default and maximum in it
     if(C.meleeSkill(skill)){
       assert.deepEqual([limits.min,limits.default,limits.max],[-35,0,35],skill.id);
       const f=fixture(skill.id);
-      assert.equal(f.e.fire(skill.id,0,.7,false,undefined,limits.max),true,skill.id);
+      assert.equal(f.e.fire(skill.id,0,.7,false,limits.max),true,skill.id);
       assert.equal((f.owner.meleeAction??f.owner.martialGuard)?.elevation,limits.max,skill.id);
       rows.push({id:skill.id,slash:true,min:limits.min,max:limits.max});
       continue;
@@ -127,7 +127,7 @@ test('every angular active uses the requested minimum, default and maximum in it
       const f=fixture(skill.id);
       f.e.setAimElevation(f.owner,skill,angle);
       assert.equal(f.e.aimElevation(f.owner,skill).angle,angle);
-      assert.equal(f.e.fire(skill.id,0,.7,false,undefined,angle),true,skill.id);
+      assert.equal(f.e.fire(skill.id,0,.7,false,angle),true,skill.id);
       const roots=f.b.projectiles.filter(p=>p.owner===f.owner.id);
       const shot=roots[Math.floor(roots.length/2)];
       assert.ok(shot?.xyz,skill.id+' missing actual world flight');
@@ -153,7 +153,7 @@ test('M11 actual gravity, first finite reflection, curved damage path and privat
   assert.ok(pred.spatialShape.outbound.length>20);
   const heights=pred.spatialShape.outbound.flatMap(segment=>segment.map(p=>p.z));
   assert.ok(Math.max(...heights)-Math.min(...heights)>.4);
-  assert.equal(e.fire('M11',0,1,false,undefined,15),true);
+  assert.equal(e.fire('M11',0,1,false,15),true);
   finish(f);
   const actual=JSON.parse(f.events.find(event=>event.name==='worldSkillShape').text);
   assert.deepEqual(actual,pred.spatialShape);
@@ -164,7 +164,7 @@ test('M11 actual gravity, first finite reflection, curved damage path and privat
 
 test('M11 minimum charge on ordinary ground resolves only after a bounce and second contact',()=>{
   const f=fixture('M11');
-  assert.equal(f.e.fire('M11',0,0,false,undefined,40),true);
+  assert.equal(f.e.fire('M11',0,0,false,40),true);
   finish(f);
   const shape=JSON.parse(f.events.find(event=>event.name==='worldSkillShape').text);
   assert.equal(shape.kind,'ricochet');assert.equal(shape.reflections,1);assert.ok(shape.terminalContact);
@@ -195,7 +195,7 @@ test('actual body strikes use the strike pose for radial attenuation without enl
     };
     // The fixture's launch speed (6.82 m/s, formerly power .6) on the 2026-12-13 rush profile.
     const power=(2.8+(9.5-2.8)*.6-2.8)/(C.spatialPolicy(C.SKILLS.S06).speedMax-2.8);
-    assert.equal(f.e.fire('S06',0,power,false,undefined,15),true);
+    assert.equal(f.e.fire('S06',0,power,false,15),true);
     finish(f);
     assert.ok(f.target.hp<10000);
     assert.equal(poses.length,1);
@@ -216,7 +216,7 @@ test('the actual A11 relic rebound hits a stationary actor and keeps that contac
   f.owner.equipmentIds=['itm_se_05'];
   f.b.honroEquipmentRewardRevision=2;f.b.practiceCombat=true;
   f.e.onAttackImpulse=event=>impulses.push(event);
-  assert.equal(f.e.fire('A11',0,.6,false,undefined,-20),true);
+  assert.equal(f.e.fire('A11',0,.6,false,-20),true);
   const shot=f.b.projectiles[0];
   for(let tick=0;tick<60&&f.b.projectiles.includes(shot)&&!shot.equipment?.bounced;tick++)
     f.e.stepProjectile(shot,1/30);
@@ -262,7 +262,7 @@ test('actual arrow hits use the shared damage contact once, including zero and a
     const receive=f.e.resolvedHit.bind(f.e);
     f.e.resolvedHit=(...args)=>{contacts.push(args[6]);return receive(...args);};
     f.e.onAttackImpulse=receipt=>rows.push(receipt);
-    assert.equal(f.e.fire('A01',0,.6,false,undefined,0),true);
+    assert.equal(f.e.fire('A01',0,.6,false,0),true);
     finish(f);
     assert.equal(rows.length,1);
     assert.equal(contacts.length,1);
@@ -286,7 +286,7 @@ test('an already-open core without new tuning exports reads its own actual captu
     assert.ok(pred.radius>0,`${id} rank ${rank} lost its footprint`);
     const actual=fixture(id,{rank,core:compatible});
     actual.e.inspectWorldImpact=true;
-    assert.equal(actual.e.fire(id,0,.65,false,undefined,0),true);
+    assert.equal(actual.e.fire(id,0,.65,false,0),true);
     finish(actual);
     const radius=id==='O14'?actual.b.units.find(u=>u.summonKind==='eater').eaterCaptureRadius:
       actual.e.lastWorldImpact.secondary.radius*112.5;
@@ -314,7 +314,7 @@ test('the protected pre-deploy core retains its effect ranges and runs the curre
 
 test('an M11 cast resumes its sampled arc and snapshots a moved caster at the final contact',()=>{
   const f=fixture('M11');
-  assert.equal(f.e.fire('M11',0,1,false,undefined,15),true);
+  assert.equal(f.e.fire('M11',0,1,false,15),true);
   for(let tick=0;tick<5;tick++)f.e.stepProjectile(f.b.projectiles[0],1/30);
   const b=JSON.parse(JSON.stringify(f.b)),events=[];
   const resumed=new f.e.constructor(b,event=>events.push(event));
@@ -324,7 +324,7 @@ test('an M11 cast resumes its sampled arc and snapshots a moved caster at the fi
   assert.deepEqual(restored,original);
   assert.equal(resumed.unit('target').hp,f.target.hp);
   const moved=fixture('M11');
-  assert.equal(moved.e.fire('M11',0,1,false,undefined,15),true);
+  assert.equal(moved.e.fire('M11',0,1,false,15),true);
   moved.e.worldBodies.place(moved.owner,xyz(.8,0,0),true);
   finish(moved);
   const shape=JSON.parse(moved.events.find(event=>event.name==='worldSkillShape').text);
@@ -355,7 +355,7 @@ test('SP03 HPX jump cost and SP01 blade speed apply each authored growth once',(
 
 test('A15 downward solid contact releases children outside the floor instead of deleting the cast',()=>{
   const {e,b,owner}=fixture('A15',{targetAt:40});
-  assert(e.fire('A15',0,.5,false,undefined,-60));
+  assert(e.fire('A15',0,.5,false,-60));
   const root=b.projectiles.find(p=>p.worldArrow==='split');
   assert(root);
   for(let i=0;i<60&&b.projectiles.includes(root);i++)e.stepProjectile(root,1/30);
@@ -372,7 +372,7 @@ test('A11 descending direct contact and ordinary ground near-miss can both deal 
     assert(pred.footprint,'ground footprint missing');
     const at=pred.footprint.at;
     e.worldBodies.place(target,{x:at.x,y:at.y,z:at.z},true);
-    assert(e.fire('A11',0,.6,false,undefined,elevation));finish(f);
+    assert(e.fire('A11',0,.6,false,elevation));finish(f);
     assert(target.hp<target.maxHp,'A11 did not damage the aimed actor');
   }
 });
@@ -380,7 +380,7 @@ test('A11 descending direct contact and ordinary ground near-miss can both deal 
 
 test('M11 damage and audio follow outbound and return wave fronts at 50m/s; resumed pulse never repeats a hit',()=>{
   const f=fixture('M11',{targetAt:5}),{e,b,owner,target,events}=f;
-  assert(e.fire('M11',0,.6,false,undefined,0));
+  assert(e.fire('M11',0,.6,false,0));
   const shot=b.projectiles[0],z=e.aimWorld(target).z,start=xyz(0,0,z),end=xyz(10,0,z);
   e.resolveWorldSkill(shot,{kind:'ricochet',width:.3,vertices:[start,end],outbound:[[start,end]],returning:[[end,start]],reflectionCount:1,reflections:1});
   const hp=target.hp;
@@ -419,7 +419,7 @@ test('gourds hit the real actor before the ground, sharing the predicted first c
       const angle=-Math.atan2(goal.y-origin.y,goal.x-origin.x)*180/Math.PI;
       const pitch=Math.max(-25,Math.min(30,Math.atan2(goal.z-origin.z,Math.hypot(goal.x-origin.x,goal.y-origin.y))*180/Math.PI+5));
       const pred=e.predict(owner,s,angle,1,undefined,true,false,pitch);
-      assert.equal(e.fire(id,angle,1,false,undefined,pitch),true,id);
+      assert.equal(e.fire(id,angle,1,false,pitch),true,id);
       const root=b.projectiles[0],hp=target.hp;
       // Simulate a pre-fix in-flight save's stale collision flags as well.
       if(targetAt===3){root.planar.stop=2;root.planar.hit='none';}
@@ -457,7 +457,7 @@ test('gourds hit the real actor before the ground, sharing the predicted first c
 
 test('ice gourd still bounces off terrain and can be manually detonated',()=>{
   const f=fixture('M02',{targetAt:40}),{e,b,owner}=f;
-  assert.equal(e.fire('M02',0,.7,false,undefined,-25),true);
+  assert.equal(e.fire('M02',0,.7,false,-25),true);
   const root=b.projectiles[0];
   for(let i=0;i<60&&!root.bounces&&b.projectiles.includes(root);i++)e.stepProjectile(root,1/30);
   assert.ok(root.bounces>0);

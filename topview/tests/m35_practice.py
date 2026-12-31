@@ -83,7 +83,7 @@ def test(page, base, out, mobile=False, old_save=None):
         # Resolve the actual native action without waiting in real time for all 20 practice targets.
         assert page.evaluate("""skill=>{
           const e=HonroApp.engine,b=e.b,actor=b.active,round=b.round;
-          if(!e.fire(skill,0,.34,false,undefined,36))return false;
+          if(!e.fire(skill,0,.34,false,36))return false;
           for(let i=0;i<2400;i++){
             e.tick();
             if(b.phase==='aim'&&b.side===0&&b.active===actor&&b.round>round)return true;

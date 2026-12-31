@@ -1,14 +1,15 @@
 import {gearHas,gearState,gearCycle,gearMove,gearAlly,gearBody,gearPass} from './equipmentCombat';
-import {equipmentActor,equipmentParam} from './equipment';
+import {equipmentActor} from './equipment';
 import type {DamageOrigin} from './damageVariance';
 import {passiveTuning} from './passiveBalance';
-import {healed,intercepted} from './contribution';
+import {intercepted} from './contribution';
+import {COMBO_CUTS,DOWN_CUT,THRUST,guardRule,crossfallRule,bladeScreenRule,type SwordCut} from './skillRules';
 import type {Engine,Collision,Prediction} from './engine';
 import type {Unit,Skill,Projectile,Vec,Battle,Terrain} from './types';
 import {SKILLS} from './data';
 import {passiveRank} from './progression';
 import {clamp,rad,STEP,segRect,poly} from './math';
-import {COMBO_HITS,ORBIT_BLADES} from './warriorData';
+import {ORBIT_BLADES} from './warriorData';
 import {full3dMeleeAreaScale} from './mageGeometry';
 
 const at=(u:Unit)=>({x:u.x,y:u.y-u.h*.5});
@@ -17,7 +18,6 @@ const foe=(u:Unit,t:Unit)=>!t.dead&&!t.eaterCapturedBy&&t.side!==u.side&&t.side!
 const strikeTarget=(e:Engine,u:Unit,t:Unit)=>!t.dead&&!t.eaterCapturedBy&&t.id!==u.id&&
  (foe(u,t)||e.usesWorldCombat&&equipmentActor(u));
 export const meleeSkill=(s:Skill)=>!!s.martial&&s.branch==='sword';
-export function warriorAllowed(u:Unit,s:Skill){return u.meleeFollow!=='ready'||meleeSkill(s);}
 // Sword charge trade-off (2026-12-13): a quick cut is short and wide, a full charge is long and narrow.
 export const SWORD_SHAPE_MODES:readonly Skill['mode'][]=['melee','meleeWide','meleeCombo'];
 export const SWORD_SHAPE={rangeMin:.9,rangeMax:1.25,spanMin:.65,spanMax:1.35} as const;
@@ -31,9 +31,9 @@ export function swordSpanShape(power:number){return SWORD_SHAPE.spanMax-(SWORD_S
 export function swordChargeGuard(power:number){const p=clamp(power,0,1);return SWORD_QUICK_GUARD*Math.max(0,1-p/SWORD_QUICK_LIMIT)-SWORD_CHARGE_OPENING*p;}
 export function meleeRange(u:Unit,s:Skill,power:number){const reach=passiveTuning(passiveRank(u,'SP01')).swordReach;
  if(swordShaped(s,u))return s.radius*full3dMeleeAreaScale(s.id)*swordRangeShape(power)*(1+clamp(power,0,1)*reach);
- return s.radius*full3dMeleeAreaScale(s.id)*(1+(['counterStance','lifeSlash'].includes(s.mode)?0:power)*(.23+reach));}
+ return s.radius*full3dMeleeAreaScale(s.id)*(s.mode==='meleeDown'?DOWN_CUT.reach:s.mode==='lifeThrust'?THRUST.reach:1)*(1+(s.mode==='lifeThrust'?0:power)*(.23+reach));}
 export function meleeFactor(u:Unit,power:number){return (.88+(.47+passiveTuning(passiveRank(u,'SP01')).swordCharge)*power)*(u.side===0?1+SWORD_CHARGE_ATTACK*clamp(power,0,1):1);}
-export function meleeSpan(u:Unit,s:Skill,power=0){const base=s.mode==='meleeWide'?48:s.mode==='counterStance'?40:s.mode==='meleeCombo'?22:25,flat=base+Math.max(0,(u.ranks[s.id]||1)-1)*1.5+passiveRank(u,'SP01')*.5;return rad(swordShaped(s,u)?flat*swordSpanShape(power):flat+clamp(power,0,1)*10);}
+export function meleeSpan(u:Unit,s:Skill,power=0){const base=s.mode==='meleeWide'?48:s.mode==='meleeCombo'?22:25,flat=base+Math.max(0,(u.ranks[s.id]||1)-1)*1.5+passiveRank(u,'SP01')*.5;return rad(swordShaped(s,u)?flat*swordSpanShape(power):flat+clamp(power,0,1)*10);}
 export function meleeContains(e:Engine,u:Unit,t:Unit,range:number,angle=-rad(u.angle),span=meleeSpan(u,SKILLS.S00)){
  const contact=e.spatialMeleeContact(u,t,range,angle,span);
  if(contact!==undefined)return contact;
@@ -86,151 +86,175 @@ function stroke(e:Engine,u:Unit,range:number,facing=u.facing,color='#dbe2dd',var
  // Player weapon sound belongs to action windup/launch, not this contact-only visual.
  e.fx('spark',u.x+facing*25,u.y,'#958e76',12);
 }
-function strike(e:Engine,u:Unit,t:Unit,damage:number,s:Skill,shot:number,autonomous=false,origin?:DamageOrigin){
- // A short-lived damage descriptor is not a projectile in the battlefield.
- const p={stanceCast:origin?.stanceCast,castSpec:origin?.castSpec,equipment:origin?.equipment,attackSide:origin?.attackSide,damageRoll:origin?.damageRoll,autonomous,skill:s.id,owner:u.id,side:u.side,shot,damage,skillRank:u.ranks[s.id]||1,launchX:u.x,launchY:u.y,vx:u.facing,vy:0} as Projectile;
- e.hurt(t,damage,u.id,true,p,at(u));
+/** 한 검술의 실제 칼면들. 사생돌은 칼면 대신 곧은 찌르기로 판정한다. */
+export function swordCuts(s:Skill):readonly SwordCut[]{
+ if(s.mode==='meleeCombo')return COMBO_CUTS;
+ if(s.mode==='meleeDown')return [{roll:DOWN_CUT.roll,from:DOWN_CUT.from,to:DOWN_CUT.to,damage:1,impulse:1,time:.22}];
+ return [{roll:0,from:0,to:0,damage:1,impulse:1,time:s.mode==='lifeThrust'?.26:.075}];
 }
-const swordWindup=(mode:Skill['mode'],spin?:boolean)=>spin?.25:mode==='lifeSlash'?.20:.075;
+/** 칼끝이 몸에 닿은 자리. reach는 칼 길이에 대한 비율이다. */
+export function swordTouch(e:Engine,u:Unit,t:Unit,s:Skill,cut:SwordCut,range:number,angle:number,span:number,power=0){
+ if(s.mode==='meleeCombo'||s.mode==='meleeDown'){
+  const k=swordShaped(s,u)?swordSpanShape(power):1;
+  return e.swordTouch(u,t,range,angle,{...cut,from:cut.from*k,to:cut.to*k});
+ }
+ if(s.mode==='lifeThrust')return e.swordTouch(u,t,range,angle,undefined);
+ return meleeContains(e,u,t,range,angle,span)?{reach:0} as {reach:number;xyz?:Vec['xyz'];direction?:{x:number;y:number;z:number}}:null;
+}
+/** 이 칼면에 실제로 베이는 몸들. 사생돌은 가장 가까운 하나에서 멈춘다. */
+export function swordTargets(e:Engine,u:Unit,s:Skill,cut:SwordCut,range:number,angle:number,span:number,power:number,accept:(t:Unit)=>boolean){
+ const rows=[];
+ for(const t of e.b.units){
+  if(t.id===u.id||t.dead||!accept(t))continue;
+  const touch=swordTouch(e,u,t,s,cut,range,angle,span,power);if(touch)rows.push({t,touch});
+ }
+ return s.mode==='lifeThrust'?rows.sort((a,b)=>a.touch.reach-b.touch.reach).slice(0,1):rows;
+}
 export function startWarriorCast(e:Engine,s:Skill,u:Unit){
  if(!s.martial||s.passive)return;
  const roots=e.b.projectiles.filter(p=>p.shot===e.b.shot&&p.owner===u.id),p=roots[0];
- if(u.meleeFollow==='ready')u.meleeFollow='spent';
  if(meleeSkill(s)||s.mode==='bladeScreen'){
   e.b.projectiles=e.b.projectiles.filter(p=>!roots.includes(p));
-  const worldSpin=s.id==='S05'&&e.spatialSpinSlash();
-  const power=u.lastPower,damage=p.damage*(worldSpin?48/41:1)*(s.mode==='lifeSlash'?1:meleeFactor(u,power));
+  const power=u.lastPower,rank=u.ranks[s.id]||1,origin={shot:p.shot,stanceCast:p.stanceCast,castSpec:p.castSpec,equipment:p.equipment,attackSide:p.attackSide,damageRoll:p.damageRoll};
   if(s.mode==='counterStance'){
-   const rank=u.ranks[s.id]||1,before=u.hp;
-   u.hp=Math.min(u.maxHp,u.hp+Math.round(u.maxHp*(.02+.005*(rank-1))));
-   healed(e.b,u,u.id,before,s.id);if(u.hp>before)e.fx('ring',u.x,u.y-u.h*.5,'#b8d2bc',28,undefined,{targetId:u.id,kind:'ward',skill:s.id,rank});
-   u.martialGuard={shot:p.shot,stanceCast:p.stanceCast,castSpec:p.castSpec,equipment:p.equipment,attackSide:p.attackSide,damageRoll:p.damageRoll,round:e.b.round,reduction:.25+.10*(rank-1)/7,counter:true,rank,angle:-rad(u.angle),span:meleeSpan(u,s,power)};e.actionMarker(u,{phase:'prepare',skill:s.id,shot:e.b.shot,elapsed:0});stroke(e,u,45,u.facing,undefined,0,undefined,undefined,s.id,rank);return;
+   const rule=guardRule(rank);
+   u.martialGuard={...origin,round:e.b.round,reduction:rule.reduction,reflect:rule.reflect,radius:rule.radius,counter:true,rank,angle:-rad(u.angle)};
+   e.actionMarker(u,{phase:'prepare',skill:s.id,shot:e.b.shot,elapsed:0});
+   e.fx('ring',u.x,u.y-u.h*.5,'#b8d2bc',34,undefined,{targetId:u.id,kind:'ward',skill:s.id,rank});u.anim=.55;return;
   }
-  if(s.mode==='bladeScreen'){u.bladeScreen={round:e.b.round,rank:u.ranks[s.id]||1,hits:0,facing:u.facing};stroke(e,u,110,u.facing,undefined,0,undefined,undefined,s.id,u.bladeScreen.rank);return;}
-  const lifeCost=s.mode==='lifeSlash'&&!p.castSpec?.life?Math.floor(u.hp/3):0;
-  if(lifeCost){const replaced=Math.floor(lifeCost/2),mp=replaced*equipmentParam(u,'hw_life','focusPerHp',.25);if(gearHas(p,'hw_life')&&u.focus>=mp){u.focus-=mp;u.hp-=lifeCost-replaced;}else u.hp-=lifeCost;}
-  u.meleeAction={stanceCast:p.stanceCast,castSpec:p.castSpec,equipment:p.equipment,attackSide:p.attackSide,damageRoll:p.damageRoll,skill:s.id,...({ visualRank: p.skillRank, visualEdgeRank: passiveRank(u, 'SP01') }),elapsed:0,index:0,damage:damage+(lifeCost*(1.08+.405*((u.ranks[s.id]||1)-1)/7)),range:meleeRange(u,s,s.mode==='lifeSlash'?0:power)*(worldSpin?173/144:1),power,shot:e.b.shot,lifeCost:p.castSpec?.life?.sacrifice??lifeCost,angle:-rad(u.angle),span:worldSpin?2*Math.PI:meleeSpan(u,s,power),...(worldSpin?{worldSpin:true as const}:{})};
-  e.actionMarker(u,{phase:'prepare',skill:s.id,shot:e.b.shot,elapsed:0,windup:swordWindup(s.mode,worldSpin)});
-  if(s.mode!=='lifeSlash'){const guard=u.side===0?swordChargeGuard(power):power<SWORD_QUICK_LIMIT?SWORD_QUICK_GUARD*(1-power/SWORD_QUICK_LIMIT):0;if(Math.abs(guard)>1e-6)u.martialGuard={round:e.b.round,reduction:guard};}
+  if(s.mode==='bladeScreen'){
+   const rule=bladeScreenRule(rank,power),place=e.placeScreen(u,rule);
+   e.actionMarker(u,{phase:'contact',skill:s.id,shot:e.b.shot,elapsed:0});u.anim=.55;
+   (e.b.screens??=[]).push({id:e.b.nextId++,owner:u.id,side:e.allegiance(u),rank,shot:p.shot,until:e.b.round+rule.rounds-1,left:rule.blocks,blocks:rule.blocks,origin:place.origin,normal:place.normal,width:rule.width,height:rule.height});
+   e.emit('fx',{name:'screenRaise',x:u.x,y:u.y,color:'#dbe2dd',size:rule.width*112.5,xyz:place.origin,visual:{skill:s.id,rank},text:JSON.stringify({normal:place.normal,width:rule.width,height:rule.height})});
+   e.skillSound('burst',u.id,s.id,p.shot);return;
+  }
+  u.meleeAction={...origin,shot:e.b.shot,skill:s.id,visualRank:p.skillRank,visualEdgeRank:passiveRank(u,'SP01'),elapsed:0,index:0,damage:p.damage*(s.mode==='lifeThrust'?1:meleeFactor(u,power)),range:meleeRange(u,s,power),power,lifeCost:p.castSpec?.life?.sacrifice??0,angle:-rad(u.angle),span:meleeSpan(u,s,power)};
+  e.actionMarker(u,{phase:'prepare',skill:s.id,shot:e.b.shot,elapsed:0,windup:swordCuts(s)[0].time});
+  if(s.mode!=='lifeThrust'){const guard=u.side===0?swordChargeGuard(power):power<SWORD_QUICK_LIMIT?SWORD_QUICK_GUARD*(1-power/SWORD_QUICK_LIMIT):0;if(Math.abs(guard)>1e-6)u.martialGuard={round:e.b.round,reduction:guard};}
   return;
  }
  if(s.branch==='rush'){
   p.body=true;p.radius=u.r;e.commitFlight(p,e.projectileOrigin(u,s,u.angle));p.returnX=u.x;p.returnY=u.y;
-  p.launchX=p.x;p.launchY=p.y;p.apexY=p.y;p.trail=[e.flightPoint(p)];u.airborne=true;u.vx=u.vy=0;
+  p.launchX=p.x;p.launchY=p.y;p.apexY=p.y;p.trail=[e.flightPoint(p)];
+  if(s.mode==='warriorFlank')p.flankSide=e.flankSide(p,u);
+  u.airborne=true;u.vx=u.vy=0;
  }
  if(s.branch==='blade'){
-  const stored=u.bladeStored||0;if(stored){p.damage*=1+stored;p.vx*=1+stored*.22;p.vy*=1+stored*.22;p.sizeBoost=(p.sizeBoost||1)*(1+stored*.3);u.bladeStored=0;}
   p.radius=9*(p.sizeBoost||1);
+  if(s.mode==='bladeGround'&&gearHas(p,'hw_blade')&&p.planar)p.planar.seconds*=1.35;
+  if(s.mode==='bladeScissor'){
+   const twin:Projectile={...structuredClone(p),id:e.b.nextId++};if(p.xyz&&twin.xyz)twin.xyz.id=twin.id;
+   e.b.projectiles.push(twin);
+   e.openScissor(p,-1);e.openScissor(twin,1);
+  }
   if(s.mode==='bladeOrbit'){
    const seed=Math.floor(e.random()*0xffffffff);let state=seed;const random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
    p.orbit={seed,blades:Array.from({length:ORBIT_BLADES[(u.ranks[s.id]||1)-1]},(_,i)=>({radius:45+random()*60,omega:(1.7+random()*2.5)*(i%2?-1:1),phase:random()*Math.PI*2,mod:.04+random()*.10,hits:{},lastHits:{}}))};
   }
  }
 }
+/** 칼날이 향한 쪽으로 밀리는 힘. 몸에 닿은 순간의 칼날 방향과 한 몫만 싣는다. */
+const contactOf=(e:Engine,u:Unit,touch:{xyz?:Vec['xyz'];direction?:{x:number;y:number;z:number}})=>({...at(u),...(touch.xyz?{xyz:touch.xyz}:null),...(touch.direction?{hpxDirection:touch.direction}:null)}) as Vec;
+function swing(e:Engine,u:Unit,a:NonNullable<Unit['meleeAction']>,s:Skill,cut:SwordCut){
+ const angle=a.angle??-rad(u.angle),span=a.span??meleeSpan(u,s,a.power),second=a.index>0;
+ const accept=(t:Unit)=>(strikeTarget(e,u,t)||gearHas(a,'co_cursed')&&!second&&t.side===0&&!t.summoned&&!t.enthrall)&&e.attackAllows(t,u.id,{autonomous:second});
+ const rows=swordTargets(e,u,s,cut,a.range,angle,span,a.power,accept);
+ for(const {t,touch} of rows){
+  const tip=s.mode==='lifeThrust'&&touch.reach>=1-THRUST.tip;
+  const p={stanceCast:a.stanceCast,castSpec:a.castSpec,equipment:a.equipment,attackSide:a.attackSide,damageRoll:a.damageRoll,autonomous:second,skill:s.id,owner:u.id,side:u.side,shot:a.shot,damage:a.damage*cut.damage,skillRank:u.ranks[s.id]||1,launchX:u.x,launchY:u.y,vx:u.facing,vy:0,
+   ...(cut.impulse!==1?{impulseBoost:cut.impulse}:null),...(tip?{armorPierce:THRUST.pierce}:null)} as Projectile;
+  e.hurt(t,p.damage,u.id,true,p,contactOf(e,u,touch));
+  if(tip)e.fx('spark',t.x,t.y-t.h*.5,'#f0d9b4',30,undefined,undefined);
+ }
+ if(s.mode!=='lifeThrust')for(const t of e.b.terrain){const contact=meleeTerrainContact(e,u,t,a.range,angle,span);if(contact){e.damageTerrain(t,a.damage*cut.damage*(s.terrain||1),0,u.id,{autonomous:second} as Projectile);e.fx('spark',contact.x,contact.y,'#cfb783',22);}}
+ const k=swordShaped(s,u)&&s.mode==='meleeCombo'?swordSpanShape(a.power):1,plane=s.mode==='meleeCombo'||s.mode==='meleeDown'?{roll:cut.roll,from:cut.from*k,to:cut.to*k}:s.mode==='lifeThrust'?{thrust:true}:null;
+ const c=at(u);
+ e.emit('fx',{name:'swordCut',x:c.x,y:c.y,x2:Math.cos(angle)<0?-1:1,y2:s.mode==='lifeThrust'?2:a.index%2,color:a.stanceCast?.id==='blood'?'#a64f49':s.mode==='lifeThrust'?'#d8c4bd':'#dbe2dd',size:a.range,
+  text:JSON.stringify({angle,span,...plane,stroke:a.index,hits:rows.length}),cutOrigin:{owner:u.id,skill:s.id,rank:a.visualRank,edgeRank:a.visualEdgeRank}});
+ u.anim=.55;e.fx('spark',u.x+(Math.cos(angle)<0?-25:25),u.y,'#958e76',12);
+}
 export function tickWarrior(e:Engine,dt:number){
  for(const u of e.b.units){
-  u.salheunFlash=Math.max(0,(u.salheunFlash||0)-dt);
-  if(u.dead){delete u.meleeAction;delete u.bladeScreen;delete u.martialGuard;continue;}
+  if(u.dead){delete u.meleeAction;delete u.martialGuard;delete u.breach;continue;}
   if(u.martialGuard&&u.martialGuard.round<e.b.round)delete u.martialGuard;
-  if(u.bladeScreen&&u.bladeScreen.round<e.b.round)delete u.bladeScreen;
-  const a=u.meleeAction;
-  if(a){
-   const previous=a.elapsed;a.elapsed+=dt;const s=SKILLS[a.skill],count=s.mode==='meleeCombo'?COMBO_HITS[(u.ranks[s.id]||1)-1]:s.mode==='meleeTurn'&&!a.worldSpin?2:1,delay=swordWindup(s.mode,a.worldSpin),interval=s.mode==='meleeCombo'?.10:.19;
-   // Cross a real swing's windup once; loading midway does not replay a past start.
-   for(let index=a.index;a.elapsed>previous&&index<count&&index*interval<=a.elapsed;index++)if(previous===0||previous<index*interval)e.skillSound('swing',u.id,s.id,a.shot,`stroke:${index}`,false,undefined,{strength:a.power,ordinal:index});
-   while(a.index<count&&a.elapsed>=delay+a.index*interval){
-    e.actionMarker(u,{phase:'contact',skill:s.id,shot:a.shot,stroke:a.index,strokes:count,elapsed:delay+a.index*interval});
-    const turn=s.mode==='meleeTurn'&&a.index===1,angle=(a.angle??-rad(u.angle))+(turn?Math.PI:0),span=a.span??meleeSpan(u,s,a.power),facing=Math.cos(angle)<0?-1:1;
-    const targets=e.b.units.filter(t=>(strikeTarget(e,u,t)||gearHas(a,'co_cursed')&&a.index===0&&!t.dead&&t.side===0&&!t.summoned&&!t.enthrall&&t.id!==u.id)&&e.attackAllows(t,u.id,{autonomous:s.mode==='meleeCombo'||a.index>0})&&(a.worldSpin?e.spinSlashContact(u,t,a.range):meleeContains(e,u,t,a.range,angle,span)));
-    if(s.mode==='meleeCombo'){
-     const current=targets.find(t=>t.id===a.target)||targets.sort((x,y)=>Math.hypot(x.x-u.x,x.y-u.y)-Math.hypot(y.x-u.x,y.y-u.y))[0];
-     if(current){a.target=current.id;strike(e,u,current,a.damage,s,a.shot,s.mode==='meleeCombo'||a.index>0,a);}
-    }else for(const t of targets)strike(e,u,t,a.damage,s,a.shot,s.mode==='meleeCombo'||a.index>0,a);
-    for(const t of e.b.terrain){const contact=meleeTerrainContact(e,u,t,a.range,angle,span);if(contact){e.damageTerrain(t,a.damage*(s.terrain||1),0,u.id,{autonomous:s.mode==='meleeCombo'||a.index>0} as Projectile);e.fx('spark',contact.x,contact.y,'#cfb783',22);}}
-    if(a.worldSpin){e.spinSlashEffect(u,a.range);u.anim=.40;}
-    else stroke(e,u,a.range,facing,a.stanceCast?.id==='blood'?'#a64f49':s.mode==='lifeSlash'?'#d8c4bd':'#dbe2dd',s.mode==='lifeSlash'?2:a.index%2,angle,span,s.id,a.visualRank,a.visualEdgeRank);
-    a.index++;
-   }
-   if(a.index>=count&&a.elapsed>delay+(count-1)*interval+.17){
-    e.actionMarker(u,{phase:'recovery',skill:s.id,shot:a.shot,stroke:a.index-1,elapsed:a.elapsed});
-    delete u.meleeAction;
-   }
+  const a=u.meleeAction;if(!a)continue;
+  const previous=a.elapsed;a.elapsed+=dt;const s=SKILLS[a.skill],cuts=swordCuts(s);
+  // Cross a real swing's windup once; loading midway does not replay a past start.
+  for(let i=a.index;a.elapsed>previous&&i<cuts.length;i++){
+   const from=i?cuts[i].time-.16:0;
+   if(from<=a.elapsed&&(previous===0&&from===0||previous<from))e.skillSound('swing',u.id,s.id,a.shot,`stroke:${i}`,false,undefined,{strength:a.power,ordinal:i});
   }
-  const guard=u.martialGuard;
-  if(guard?.counter&&e.b.side!==u.side){
-   const range=SKILLS.S08.radius+(guard.attacker?72:0),span=(guard.span??meleeSpan(u,SKILLS.S08))+(guard.attacker?rad(20):0),angle=guard.angle??-rad(u.angle);
-   const targets=e.b.units.filter(t=>foe(u,t)&&e.attackAllows(t,u.id,{autonomous:true})&&meleeContains(e,u,t,range,angle,span));
-   if(targets.length){const shot=guard.shot??e.b.shot;e.skillSound('block',u.id,'S08',shot,targets[0].id);guard.counter=false;
-    e.actionMarker(u,{phase:'contact',skill:'S08',shot,elapsed:0});
-    const tactical=gearHas(guard,'hw_guard')&&gearState(u).counterCycle!==gearCycle(e.b),factor=guard.equipment?.skillDamage||1;
-    const hitTargets=e.usesWorldCombat&&equipmentActor(u)?e.b.units.filter(t=>strikeTarget(e,u,t)&&e.attackAllows(t,u.id)&&meleeContains(e,u,t,range,angle,span)):targets;
-    for(const t of hitTargets){strike(e,u,t,52*u.attack*(1.10+.20*((guard.rank||1)-1)/7)*factor*(guard.castSpec?.effect??1),SKILLS.S08,shot,true,guard);if(tactical&&!t.dead&&!t.boss&&!t.honroMidboss&&!t.fixed)gearMove(e,t,(e.b as any).honroTopview?Math.cos(angle)*100:Math.sign(t.x-u.x||u.facing)*100,(e.b as any).honroTopview?Math.sin(angle)*100:0);}
-    if(tactical){gearState(u).counterCycle=gearCycle(e.b);gearMove(e,u,(e.b as any).honroTopview?-Math.cos(angle)*120:-Math.sign(Math.cos(angle)||u.facing)*120,(e.b as any).honroTopview?-Math.sin(angle)*120:0);}
-    stroke(e,u,range,Math.cos(angle)<0?-1:1,'#dbe2dd',0,angle,span,'S08',guard.rank);}
+  while(a.index<cuts.length&&a.elapsed>=cuts[a.index].time){
+   e.actionMarker(u,{phase:'contact',skill:s.id,shot:a.shot,stroke:a.index,strokes:cuts.length,elapsed:cuts[a.index].time});
+   swing(e,u,a,s,cuts[a.index]);a.index++;
+  }
+  if(a.index>=cuts.length&&a.elapsed>cuts[cuts.length-1].time+.17){
+   e.actionMarker(u,{phase:'recovery',skill:s.id,shot:a.shot,stroke:a.index-1,elapsed:a.elapsed});
+   delete u.meleeAction;
   }
  }
 }
-export function diveProjectile(b:Engine['b']){
- return b.phase==='flight'&&b.projectiles.find(p=>p.owner===b.active&&p.mode==='warriorDive'&&!p.dived);
+/** 압진의 수호구: 라운드마다 처음 되돌린 상대를 밀고 휘겸은 한 걸음 물러선다. */
+export function guardPush(e:Engine,u:Unit,t:Unit){
+ const guard=u.martialGuard;if(!guard||!gearHas(guard,'hw_guard')||gearState(u).counterCycle===gearCycle(e.b))return;
+ if(e.actorGap(u,t)>2.2)return;
+ gearState(u).counterCycle=gearCycle(e.b);
+ const d=Math.hypot(t.x-u.x,t.y-u.y)||1,x=(t.x-u.x)/d,y=(t.y-u.y)/d;
+ if(!t.dead&&!t.boss&&!t.honroMidboss&&!t.fixed)gearMove(e,t,x*100,y*100);
+ gearMove(e,u,-x*120,-y*120);
 }
-export function manualDive(e:Engine){
- const p=diveProjectile(e.b);if(!p)return false;
- if(p.xyz){p.dived=true;p.vx*=.18;p.vy*=.18;p.xyz={...p.xyz,vx:p.xyz.vx*.18,vy:p.xyz.vy*.18,vz:Math.min(-6.2,p.xyz.vz)};
-  const owner=e.unit(p.owner);if(owner)e.actionMarker(owner,{phase:'release',skill:p.skill,shot:p.shot,elapsed:p.age});
-  e.skillSound('swing',p.owner,p.skill,p.shot);return true;}
- if(p.planar){p.dived=true;p.planar.seconds=p.flightAge||0;e.skillSound('swing',p.owner,p.skill,p.shot);return true;}
- p.dived=true;p.vx*=.18;p.vy=Math.max(650,p.vy);p.gravityScale=3.5;if(!e.skillSound('swing',p.owner,p.skill,p.shot))e.emit('sound',{name:'sword'});return true;
+/** 검막에 걸린 탄은 그 자리에서 끝난다. 뒤따를 폭발과 분열도 생기지 않는다. */
+export function cutByScreen(e:Engine,p:Projectile,screen:NonNullable<Battle['screens']>[number],h:Vec){
+ screen.left--;
+ e.emit('fx',{name:'screenCut',x:h.x,y:h.y,color:'#eef3f0',size:36,xyz:h.xyz,text:JSON.stringify({normal:screen.normal,left:screen.left,vx:p.xyz?.vx,vy:p.xyz?.vy,vz:p.xyz?.vz}),visual:{skill:'S14',rank:screen.rank}});
+ e.skillSound('block',screen.owner,'S14',screen.shot,String(p.id));
+ intercepted(e,p,screen.owner);e.remove(p);
+ if(screen.left<=0)e.b.screens=e.b.screens!.filter(s=>s!==screen);
 }
 export function orbitPoint(p:Projectile,blade:NonNullable<Projectile['orbit']>['blades'][number],time=p.age):Vec{
  const angle=blade.phase+blade.omega*time,r=blade.radius*(1+blade.mod*Math.sin(time*2.7+blade.phase));return{x:p.x+Math.cos(angle)*r,y:p.y+Math.sin(angle)*r*.72};
 }
-function bladeHit(e:Engine,p:Projectile,t:Unit){
- if(p.mode==='bladePierce')e.skillSound('pierce',p.owner,p.skill,p.shot);
- e.hurt(t,p.damage,p.owner,true,p,p);
+function bladeHit(e:Engine,p:Projectile,t:Unit,h:Vec=p){
+ if(p.mode==='bladeGround')e.skillSound('pierce',p.owner,p.skill,p.shot);
+ e.hurt(t,p.damage,p.owner,true,p,h);
  // 견인참: the pull itself is the HPX impulse resolved by hurt() (hpx-attacks S10).
  if(p.mode==='bladePull')(e as any).spatialBladePullFx?.(e.unit(p.owner),t,p);
+}
+/** 파진연격의 2차. 발이 실제 지지면에 닿은 자리에서 수평 검기를 한 바퀴 돌린다. */
+export function landBreach(e:Engine,u:Unit){
+ const p=u.breach;if(!p)return;delete u.breach;if(u.dead)return;
+ const s=SKILLS.S13,rule=crossfallRule(p.skillRank),range=rule.radius*112.5,center=at(u),xyz=e.actorPoint(u);
+ const attack={...p,mode:'warriorRing',damage:p.damage*rule.landing,impulseBoost:1.6,hit:[],body:false,secondary:false} as unknown as Projectile;
+ e.actionMarker(u,{phase:'contact',skill:s.id,shot:p.shot,stroke:1,strokes:2,elapsed:0});
+ for(const t of e.b.units)if(strikeTarget(e,u,t)&&e.attackAllows(t,u.id,attack)&&meleeContains(e,u,t,range,0,Math.PI*2))
+  e.hurt(t,attack.damage,u.id,true,attack,{...center,xyz});
+ u.anim=.55;
+ e.emit('fx',{name:'swordCut',x:center.x,y:center.y,x2:u.facing,y2:3,color:'#e6ece6',size:range,text:JSON.stringify({angle:0,span:Math.PI*2,ring:true}),cutOrigin:{owner:u.id,skill:s.id,rank:p.skillRank,edgeRank:passiveRank(u,'SP01')}});
+ e.skillSound('landing',u.id,s.id,p.shot,undefined,true);
 }
 function land(e:Engine,p:Projectile,h?:Collision){
  const u=e.unit(p.owner)!;u.airborne=false;u.jumping=false;u.vx=u.vy=0;
  // The sweep already chose a reachable body pose. Never search through nearby
  // walls for a floor, nor assign an unchecked fallback when that search fails.
  u.x=p.x;u.y=p.y+u.h*.5;u.landing=.24;
- if(p.xyz)e.spatialRushLanded(u,p);
- const s=SKILLS[p.skill];
- if(p.mode==='warriorDive'){
-  const drop=p.xyz?Math.max(0,(p.worldApex??p.xyz.z)-p.xyz.z)*112.5:p.planar?Math.hypot(p.x-(p.launchX??p.x),p.y-(p.launchY??p.y)):Math.max(0,p.y-(p.apexY||p.y));
-  const fullBonusDrop=p.xyz?2.5*112.5:540;
-  const factor=p.dived?1.35+.30*clamp(drop/fullBonusDrop,0,1):.75,radius=p.dived?p.blast:80;
-  for(const t of e.b.units.filter(t=>strikeTarget(e,u,t)&&e.attackAllows(t,p.owner,p)&&e.spatialEffectAllows(t,p,radius))){const d=Math.hypot(t.x-p.x,t.y-t.h*.45-p.y);if(d<radius+t.r)e.hurt(t,p.damage*factor*(1-.65*clamp(d/radius,0,1)),p.owner,true,p,p);}
-  stroke(e,u,radius,u.facing,'#d2d7cb',3,undefined,undefined,p.skill,p.skillRank,passiveRank(u,'SP01'));if(!e.skillSound('landing',p.owner,p.skill,p.shot))e.emit('sound',{name:'hit'});
- }else if(p.mode==='warriorLeap'){
-  const struckInAir=p.xyz&&!h?.unit&&p.hit.length>0;
-  const t=struckInAir?undefined:h?.unit??e.b.units.filter(t=>foe(u,t)&&e.spatialEffectAllows(t,p,p.blast)&&Math.hypot(t.x-p.x,t.y-t.h*.5-p.y)<p.blast+t.r).sort((a,b)=>p.planar?e.damageDistance(a,p)-e.damageDistance(b,p):Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
-  if(t)e.hurt(t,p.damage,p.owner,true,p,h?.unit?h:p);
-  if(!struckInAir)stroke(e,u,95,u.facing,undefined,0,undefined,undefined,p.skill,p.skillRank,passiveRank(u,'SP01'));
-  if((t||struckInAir)&&gearHas(p,'hw_jump_cost')){
-   if(p.planar){
-    const speed=Math.hypot(p.vx,p.vy),heading=-rad(u.angle);
-    gearMove(e,u,-180*(speed?p.vx/speed:Math.cos(heading)),-180*(speed?p.vy/speed:Math.sin(heading)));
-   }else{const dx=-Math.sign(p.vx||u.facing)*180;if(!gearMove(e,u,dx))gearState(u).landingRetreat=dx;}
-  }
+ if(p.xyz)e.spatialRushLanded(u,p,h);
+ if(p.mode==='warriorBreach'){
+  // 벽을 스치거나 허공에서 끝난 몸은 HPX가 실제로 착지시킬 때 두 번째 검기를 낸다.
+  u.breach={skill:p.skill,owner:p.owner,side:p.side,shot:p.shot,damage:p.damage,skillRank:p.skillRank,stanceCast:p.stanceCast,castSpec:p.castSpec,equipment:p.equipment,attackSide:p.attackSide,damageRoll:p.damageRoll};
+  if(e.standing(u))landBreach(e,u);
  }
- if(s.id==='S13'){u.meleeFollow='landing';u.meleeFollowOrigin={attackSide:p.attackSide,damageRoll:p.damageRoll,round:e.b.round};}
+ if(p.mode==='warriorPart'&&p.hit.length&&gearHas(p,'hw_jump_cost')){const speed=Math.hypot(p.vx,p.vy),heading=-rad(u.angle);gearMove(e,u,-180*(speed?p.vx/speed:Math.cos(heading)),-180*(speed?p.vy/speed:Math.sin(heading)));}
  e.remove(p);
 }
-/** First contact releases one short, transverse, cover-aware pressure cut. */
-function burstBlade(e:Engine,p:Projectile,point:Vec){
- if(p.worldSword&&e.spatialBladePanel(p,point))return;
- p.x=point.x;p.y=point.y;
- const rank=p.skillRank||1,half=110+(rank-1)*60/7,speed=Math.max(1,Math.hypot(p.vx,p.vy)),normal={x:-p.vy/speed,y:p.vx/speed};
- const a={x:point.x-normal.x*half,y:point.y-normal.y*half},b={x:point.x+normal.x*half,y:point.y+normal.y*half},attack={...p,autonomous:true};
- for(const t of e.b.units){if(!e.guidanceTarget(e.unit(p.owner),t,true)||!e.attackAllows(t,p.owner,attack))continue;
-  const hit=e.damageSweep(t,a,b,24);if(!hit)continue;
-  const contact={x:a.x+(b.x-a.x)*hit.t,y:a.y+(b.y-a.y)*hit.t};
-  if(e.projectileCollision(point,contact,1,p.owner,[],false))continue;
-  e.hurt(t,p.damage,p.owner,true,attack,point);
- }
- e.emit('fx',{name:'inkLine',x:a.x,y:a.y,x2:b.x,y2:b.y,color:'#dae1d3',size:7});e.fx('inkImpact',point.x,point.y,'#d8e2d9',half);e.emit('sound',{name:'sword'});e.remove(p);
+/** 비연참의 정점. 발사 때 고정한 쪽만 길게 벤다. */
+function flank(e:Engine,p:Projectile,u:Unit){
+ if(p.flankDone)return;p.flankDone=true;
+ e.actionMarker(u,{phase:'contact',skill:p.skill,shot:p.shot,stroke:0,strokes:1,elapsed:p.age});
+ const side=p.flankSide??1;let hits=0;
+ for(const {t,contact} of e.flankTargets(p,u,side)){if(!strikeTarget(e,u,t)||!e.attackAllows(t,p.owner,p))continue;hits++;p.hit.push(t.id);e.hurt(t,p.damage,p.owner,true,p,contact);}
+ e.emit('fx',{name:'flankCut',x:p.x,y:p.y,color:'#dbe2dd',size:120,xyz:p.xyz&&{x:p.xyz.x,y:p.xyz.y,z:p.xyz.z},text:JSON.stringify({side,heading:Math.atan2(p.vy,p.vx),hits}),visual:{skill:p.skill,rank:p.skillRank}});
+ e.skillSound('swing',p.owner,p.skill,p.shot,'apex',false,undefined,{strength:1,ordinal:1});
 }
 export function finishPlanarWarrior(e:Engine,p:Projectile){
  if(!SKILLS[p.skill].martial)return false;
@@ -243,7 +267,6 @@ export function finishPlanarWarrior(e:Engine,p:Projectile){
   }
   land(e,p);
  }
- else if(p.mode==='bladeBurst')burstBlade(e,p,p);
  else e.remove(p);
  return true;
 }
@@ -251,17 +274,9 @@ export function stepWarrior(e:Engine,p:Projectile,dt:number){
  if(!SKILLS[p.skill]?.martial)return false;
  const u=e.unit(p.owner);if(!u||u.dead){if(u)u.airborne=false;e.remove(p);return true;}
  const a=e.flightPoint(p),motion=e.advanceProjectile(p,dt);
- if(p.planar&&p.skill==='S09'&&p.equipment?.groundLeft!==undefined){
-  if((motion as {groundFollowFailed?:boolean}).groundFollowFailed){e.remove(p);return true;}
-  const d=Math.hypot(motion.x-a.x,motion.y-a.y),travel=Math.min(p.equipment.groundLeft,d);
-  if(travel<=0){e.remove(p);return true;}
-  motion.x=a.x+(motion.x-a.x)*travel/(d||1);motion.y=a.y+(motion.y-a.y)*travel/(d||1);
-  p.equipment.groundLeft-=travel;
- }else if(p.skill==='S09'&&p.equipment?.groundLeft!==undefined){
-  const dx=Math.sign(p.vx||u.facing)*Math.min(Math.abs(motion.x-a.x),p.equipment.groundLeft),floor=e.surface(a.x+dx,a.y+p.radius-12,a.y+p.radius+12);
-  if(!floor||Math.abs(floor.y-(a.y+p.radius))>10){e.remove(p);return true;}
-  motion.x=a.x+dx;motion.y=floor.y-p.radius-1;motion.vy=0;p.equipment.groundLeft=Math.max(0,p.equipment.groundLeft-Math.abs(dx));
- }
+ const lost=(motion as {groundFollowFailed?:boolean}).groundFollowFailed;
+ if(lost&&p.mode==='bladeGround'){e.fx('spark',p.x,p.y,'#b5a98f',22);e.remove(p);return true;}
+ if(lost&&p.mode==='warriorPart'){land(e,p);return true;}
  p.vx=motion.vx;p.vy=motion.vy;p.apexY=Math.min(p.apexY??p.y,motion.y);
  const rush=SKILLS[p.skill].branch==='rush';
  const wall=rush?e.bodyFlightCollision(u,a,motion,p):e.collision(a,motion,p.radius,p.owner,[],false,[],true,!p.body,p);
@@ -275,14 +290,12 @@ export function stepWarrior(e:Engine,p:Projectile,dt:number){
   }
  }else {
   const sweep=(t:Unit)=>{
-   if(p.worldSword&&p.skill==='S06')return e.spatialRushSweep(p,t,a,end);
-   if(p.xyz&&(p.mode==='warriorFollow'||p.mode==='warriorDrive'||p.mode==='warriorDive'))return e.spatialRushContact(u,t,a,end);
-   if(p.xyz&&p.skill==='S09')return e.spatialCrescentSweep(p,t,a,end);
+   if(p.mode==='warriorSweep'||p.mode==='warriorPart'||p.mode==='warriorBreach')return e.spatialRushSweep(p,t,a,end);
+   if(p.xyz&&p.mode==='warriorDrive')return e.spatialRushContact(u,t,a,end);
+   if(p.mode==='bladeGround'||p.mode==='bladeScissor')return e.spatialBladeSweep(p,t,a,end);
    return e.damageSweep(t,a,end,rush?u.r:p.radius);
   };
-  // Older planar saves may still describe the restored leap/follow paths as landing-only.
-  const sweeps=p.mode==='warriorLeap'?!p.xyz:p.mode==='warriorFollow'||!p.planar||
-   (p.planar.hit?p.planar.hit!=='none':p.planar.stop!==2);
+  const sweeps=p.mode!=='warriorFlank'&&(!p.planar||p.planar.hit!=='none');
   const targets=(sweeps?e.b.units:[]).filter(t=>!t.dead&&e.attackAllows(t,p.owner,p)&&t.id!==u.id&&!p.hit.includes(t.id)&&(!rush||strikeTarget(e,u,t))).map(t=>({t,h:p.planar?sweep(t):segRect(a,end,t.x-t.r,t.y-t.h,t.r*2,t.h,rush?35:p.radius)})).filter(v=>v.h).sort((a,b)=>a.h!.t-b.h!.t);
   for(const {t,h} of targets){
    if(!rush&&gearBody(p)&&t.side===u.side&&!t.summoned&&!t.enthrall){
@@ -290,17 +303,20 @@ export function stepWarrior(e:Engine,p:Projectile,dt:number){
     if(gearAlly(e,t,u,p)){e.remove(p);return true;}
    }p.hit.push(t.id);
    if(p.xyz&&h)e.flightContact(p,{...e.flightLerp(a,end,h.t),t:h.t,n:h.n,unit:t});
-   if(rush){if(p.mode==='warriorDive')continue;if(p.mode==='warriorLeap'){p.x=a.x+(end.x-a.x)*h!.t;p.y=a.y+(end.y-a.y)*h!.t;land(e,p,{...h!,x:p.x,y:p.y,unit:t});return true;}
-    e.hurt(t,p.damage,p.owner,true,p,end);stroke(e,{...u,x:end.x,y:end.y+u.h*.5},70,u.facing,undefined,0,undefined,undefined,p.skill,p.skillRank,passiveRank(u,'SP01'));
-    ;
-   }else {if(p.mode==='bladeBurst'){burstBlade(e,p,e.flightLerp(a,end,h!.t));return true;}bladeHit(e,p,t);if(p.mode!=='bladePierce'){e.remove(p);return true;}}
+   if(rush){
+    const breach=p.mode==='warriorBreach',parting=p.mode==='warriorPart';
+    const attack=breach?{...p,damage:p.damage*crossfallRule(p.skillRank).pass}:p,point=e.flightLerp(a,end,h!.t);
+    e.hurt(t,attack.damage,p.owner,true,attack,breach||parting?{...point,hpxDirection:e.partDirection(p,t)} as Vec:end);
+    if(p.mode==='warriorDrive')stroke(e,{...u,x:end.x,y:end.y+u.h*.5},70,u.facing,undefined,0,undefined,undefined,p.skill,p.skillRank,passiveRank(u,'SP01'));
+    else e.emit('fx',{name:'rushCut',x:point.x,y:point.y,color:'#dbe2dd',size:80,xyz:e.actorPoint(t),targetId:t.id,text:JSON.stringify({heading:Math.atan2(p.vy,p.vx),direction:e.partDirection(p,t),ordinal:p.hit.length}),visual:{skill:p.skill,rank:p.skillRank}});
+   }else{bladeHit(e,p,t,e.flightLerp(a,end,h!.t));if(p.mode!=='bladeGround'){e.remove(p);return true;}}
   }
  }
  if(p.xyz&&wall)e.flightContact(p,wall);
  if(rush&&p.xyz&&wall){
    if(wall.unit&&!p.hit.includes(wall.unit.id)){
     p.hit.push(wall.unit.id);
-    if(p.mode !== 'warriorLeap'&&p.mode!=='warriorDive'&&strikeTarget(e,u,wall.unit))
+    if(strikeTarget(e,u,wall.unit))
       e.hurt(wall.unit,p.damage,p.owner,true,p,wall);
    }
    if((e as any).landRush(p,wall))land(e,p,wall);
@@ -312,53 +328,22 @@ export function stepWarrior(e:Engine,p:Projectile,dt:number){
    return true;
  }
  e.commitFlight(p,end);
- if(rush){u.x=p.x;u.y=p.y+u.h*.5;u.facing=p.vx>=0?1:-1;}
- if(wall){if(p.skill==='S09'&&gearHas(p,'hw_blade')&&gearBody(p)&&p.equipment!.groundLeft===undefined&&(p.planar||wall.n.y<-.35&&p.vy>=0)){p.equipment!.groundLeft=400;p.x=wall.x+wall.n.x*(p.radius+1);p.y=wall.y+wall.n.y*(p.radius+1);if(p.planar){const speed=Math.hypot(p.vx,p.vy)||1,face=Math.hypot(wall.n.x,wall.n.y);const tx=p.xyz?(face?-wall.n.y/face:p.vx/speed):-wall.n.y,ty=p.xyz?(face?wall.n.x/face:p.vy/speed):wall.n.x,dot=tx*p.vx+ty*p.vy,k=(dot<0?-1:1)*Math.max(400,Math.abs(dot));p.vx=tx*k;p.vy=ty*k;}else{p.vx=Math.sign(p.vx||u.facing)*Math.max(400,Math.abs(p.vx));p.vy=0;}p.gravityScale=0;e.fx('spark',p.x,p.y,p.color,22);return true;}if(rush)land(e,p,wall);else if(p.mode==='bladeBurst')burstBlade(e,p,wall.xyz?wall:{x:wall.x+wall.n.x*(p.radius+2),y:wall.y+wall.n.y*(p.radius+2)});else {e.fx('spark',p.x,p.y,'#b5c6c3',18);e.remove(p);}return true;}
+ if(rush){u.x=p.x;u.y=p.y+u.h*.5;u.facing=p.vx>=0?1:-1;if(p.mode==='warriorFlank'&&!p.flankDone&&(p.xyz?.vz??1)<=0)flank(e,p,u);}
+ if(p.scissor&&p.age>=p.scissor.seconds){e.fx('spark',p.x,p.y,p.color,30);e.remove(p);return true;}
+ if(wall){if(rush)land(e,p,wall);else {e.fx('spark',p.x,p.y,'#b5c6c3',18);e.remove(p);}return true;}
  p.trail.push(e.flightPoint(p));if(p.trail.length>(rush?26:18))p.trail.shift();
- if(p.equipment?.groundLeft===0){e.remove(p);return true;}
  if(!p.planar&&(p.age>10||p.y>e.b.height+80||p.x< -150||p.x>e.b.width+150||p.y< -1700)){if(rush){u.airborne=false;e.recover(u);}e.remove(p);}
  return true;
 }
-export function clearWarriorFollow(u:Unit){delete u.meleeFollow;delete u.meleeFollowOrigin;}
-/** Repair only an expired follow-up on load; a live same-action reservation stays locked. */
-export function restoreWarriorFollow(b:Battle){
- if(b.phase==='won'||b.phase==='lost')return;
- for(const u of b.units){
-  if(u.meleeFollow!=='ready')continue;
-  const round=u.meleeFollowOrigin?.round,current=b.phase==='aim'&&b.side===0&&b.active===u.id&&!u.acted&&!u.dead;
-  // Pre-fix saves have no round stamp. Landing explicitly set movement to zero;
-  // a restored positive allowance identifies the old next-turn orphan.
-  if(!current||(round===undefined?u.moveLeft>0:round!==b.round))clearWarriorFollow(u);
- }
-}
-export function finishWarrior(e:Engine){
- const u=e.active;if(!u)return false;
- if(u.meleeFollow==='landing'&&!u.dead){e.skillSound('follow',u.id,'S13',e.b.shot);u.meleeFollow='ready';u.acted=false;u.moveLeft=0;e.b.phase='aim';e.b.cast=undefined;e.message('파진연격 · 평참 또는 검술 한 번');e.emit('change');e.emit('save');return true;}
- // Reaching action completion while ready means the optional sword was declined
- // (defend/item/wait). Landing above is the only path that grants the reservation.
- if(u.meleeFollow==='ready'||u.meleeFollow==='spent')clearWarriorFollow(u);
- return false;
-}
-export function bladeScreenPass(e:Engine,p:Projectile,a:Vec,b:Vec){
- if(p.body||p.damage<=0)return;
- for(const u of e.b.units){const s=u.bladeScreen;if(u.dead||!s||s.round<e.b.round||p.side===u.side||s.hits>=3+Math.floor(s.rank/2))continue;
-  const key=`screen:${u.id}:${s.round}`;p.fieldHits??=[];if(p.fieldHits.includes(key))continue;
-  const c=at(u),dx=b.x-a.x,dy=b.y-a.y,A=dx*dx+dy*dy,B=2*((a.x-c.x)*dx+(a.y-c.y)*dy),R=175+p.radius,C=(a.x-c.x)**2+(a.y-c.y)**2-R*R,D=B*B-4*A*C;
-  if(A<1e-8||D<0||C<0)continue;
-  const ts=[(-B-Math.sqrt(D))/(2*A),(-B+Math.sqrt(D))/(2*A)];
-  if(!ts.some(t=>t>=0&&t<=1&&(a.x+dx*t-c.x)*s.facing>=0))continue;
-  const beforeScreen={...p};p.fieldHits.push(key);s.hits++;const saved=p.damage*(.50+.20*(s.rank-1)/7);p.damage-=saved;const sources=((p as any).honroScreenProtection??={}),remaining=p.damage/Math.max(.0001,p.damage+saved);for(const id of Object.keys(sources))sources[id]/=remaining;sources[u.id]=(sources[u.id]||0)+saved/Math.max(.0001,p.damage);
-  u.bladeStored=Math.min(.35+.10*(s.rank-1)/7,(u.bladeStored||0)+saved/Math.max(1,u.attack*180));
-  e.emit('fx',{name:'swordCut',x:c.x,y:c.y,x2:s.facing,y2:1,color:'#becdc9',size:175,...({ cutOrigin: { owner: u.id, skill: 'S08', rank: s.rank } })});if(!e.skillSound('block',u.id,'S08',e.b.shot,p.owner))e.emit('sound',{name:'sword'});
-  if(p.damage<5){intercepted(e,beforeScreen,u.id);e.remove(p);}
- }
-}
+/** 폐기된 기예가 몸에 남긴 저장 필드를 지운다. */
+const RETIRED=['meleeFollow','meleeFollowOrigin','bladeScreen','bladeStored','harmony','swordChain','salheun','salheunFlash','salheunFirst','jucheon','nextSummonDiscount','auraHits','mageWardShot','wardenRecoveryRound'];
+export function retireSkillState(u:Unit){for(const key of RETIRED)delete (u as any)[key];}
 export function warriorPrediction(e:Engine,u:Unit,s:Skill,angle:number,power:number):Prediction|null{
  if(!s.martial)return null;
  if(meleeSkill(s)||s.mode==='bladeScreen')return{points:[],...at(u),closest:0};
  // Actual continuation on isolated state keeps rush, walls and single orbit centre exact.
  const b=structuredClone(e.b),Sim=e.constructor as new(b:Battle)=>Engine,sim=new Sim(b),actor=sim.unit(u.id)!;
- Object.assign(b,{active:u.id,phase:'aim',side:0,projectiles:[],volley:undefined});Object.assign(actor,{loadout:[s.id],focus:10000,maxFocus:10000,cooldowns:{},acted:false,airborne:false,meleeFollow:undefined});sim.grounded=()=>true;sim.canAct=()=>true;sim.fire(s.id,angle,power);
+ Object.assign(b,{active:u.id,phase:'aim',side:0,projectiles:[],volley:undefined});Object.assign(actor,{loadout:[s.id],focus:10000,maxFocus:10000,cooldowns:{},acted:false,airborne:false});sim.grounded=()=>true;sim.canAct=()=>true;sim.fire(s.id,angle,power);
  const p=b.projectiles[0],points:Vec[]=[];if(!p)return{points,...at(u),closest:99999};
  for(let i=0;i<1440&&b.projectiles.includes(p);i++){sim.stepProjectile(p,STEP);if(i%3===0||!b.projectiles.includes(p))points.push({x:p.x,y:p.y});}
  return{points,x:p.x,y:p.y,closest:99999};

@@ -204,7 +204,7 @@ def fire(campaign,pair,reverse):
     # timing still run through the live 30Hz campaign loop, as does collision damage.
     assert page.evaluate('''()=>{
       const {engine,lastShot:s}=cte2Tactics;
-      return engine.fire('A01',s.angle,s.power,false,undefined,s.elevation);
+      return engine.fire('A01',s.angle,s.power,false,s.elevation);
     }'''),armed
     page.wait_for_function('cte2Tactics.lastShot.contact',timeout=65000)
     record=page.evaluate('''()=>{const {lastShot:s,engine}=cte2Tactics;

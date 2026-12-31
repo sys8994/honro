@@ -23,10 +23,10 @@ export function enemyEffectEligible(b:Battle,u:Unit,skill:string){return b.honro
 export function releaseEnemySoftBind(u:Unit,grace=1){const bind=u.enemySoftBind;if(!bind)return;if(!u.acted&&bind.started)u.moveLeft=Math.min(movementCapacity(u)*(u.bound>0?.45:1),u.moveLeft+bind.withheld);delete u.enemySoftBind;u.enemyControlGrace=Math.max(u.enemyControlGrace||0,grace);}
 export function clearEnemyEffects(b:Battle){for(const u of b.units){delete u.knotTrap;delete u.enemyEffectCast;delete u.enemyEffectRecovery;delete u.enemyEffectCooldown;delete u.enemySoftBind;delete u.enemyPush;delete u.enemyControlGrace;}}
 export function observeEnemyEffectWarning(e:Engine,ownerId:string,serial:number){const c=e.unit(ownerId)?.enemyEffectCast;if(!c||c.serial!==serial)return false;c.seen=true;offerEnemyEffectResponses(e);return true;}
-export function offerEnemyEffectResponses(e:Engine){if(!e.canAct())return;const u=e.active!;if(!hero(u)||u.stunnedRound===e.b.round||u.meleeFollow==='ready')return;for(const owner of e.b.units){const c=owner.enemyEffectCast;if(c?.seen){if(!c.offeredIds.includes(u.id))c.offeredIds.push(u.id);if(c.target===u.id)c.offered=true;}}}
+export function offerEnemyEffectResponses(e:Engine){if(!e.canAct())return;const u=e.active!;if(!hero(u)||u.stunnedRound===e.b.round)return;for(const owner of e.b.units){const c=owner.enemyEffectCast;if(c?.seen){if(!c.offeredIds.includes(u.id))c.offeredIds.push(u.id);if(c.target===u.id)c.offered=true;}}}
 export function enemyEffectActionCompleted(e:Engine,u?:Unit){
  if(u&&u.side===1&&!u.acted&&!u.enemyEffectCast&&(u.enemyEffectCooldown||0)>0)u.enemyEffectCooldown!--;
- if(!u||u.acted||!hero(u)||e.b.side!==0||u.stunnedRound===e.b.round||u.meleeFollow==='ready')return;
+ if(!u||u.acted||!hero(u)||e.b.side!==0||u.stunnedRound===e.b.round)return;
  for(const owner of e.b.units){const c=owner.enemyEffectCast;if(c?.seen&&c.offeredIds.includes(u.id)){if(!c.respondedIds.includes(u.id))c.respondedIds.push(u.id);if(c.target===u.id)c.responded=true;}}
  if(u.enemySoftBind)releaseEnemySoftBind(u);else if(u.enemyControlGrace)u.enemyControlGrace--;
 }
@@ -63,7 +63,7 @@ export function resolveEnemyEffect(e:Engine,u:Unit){
  }
  // Use the ordinary cast for cost, damage roll, attribution and action ownership,
  // then resolve the opt-in fixed footprint, not a wind-dependent projectile.
- if(!e.fireFor(u,c.skill,c.angle,c.power,true,undefined,target)){u.intent='예고 취소';e.finishAction(false,u);return true;}
+ if(!e.fireFor(u,c.skill,c.angle,c.power,true,target)){u.intent='예고 취소';e.finishAction(false,u);return true;}
  u.intent=SKILLS[c.skill].name+' · 발동';
  const projectiles=b.projectiles.filter(p=>p.owner===u.id&&p.shot===b.shot),p=projectiles[0];
  for(const shot of projectiles)e.remove(shot);

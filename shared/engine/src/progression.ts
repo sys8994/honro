@@ -3,34 +3,32 @@ import {equipmentStats,validateEquipmentIds,equipmentActor} from './equipment';
 import {damageSpread} from './damageVariance';
 import {GATE_SEARCH_RADIUS,gateActivationRadius} from './gateTravel';
 import {preparedShot} from './skillRedesignData';
-import {waveArcDimensions,shatterStakeDimensions,MAGE_AREA_SCALE,stakeRadius,STAKE_RANGE_REVISION,COMBAT_UNITS_PER_METER,thunderGourdRadius,full3dAreaScale,full3dMeleeAreaScale,baguaRadius,ringThickness,BREAK_ARROW_SHOCK_RADIUS,CHAIN_ARROW_REACH,MICRO_BURST_SPREAD,MICRO_BURST_RADIUS,FRAGMENT_SPEED_SCALE,FULL3D_AREA_SCALE} from './mageGeometry';
+import {waveArcDimensions,shatterStakeDimensions,MAGE_AREA_SCALE,stakeRadius,STAKE_RANGE_REVISION,COMBAT_UNITS_PER_METER,full3dAreaScale,full3dMeleeAreaScale,baguaRadius,ringThickness,fireGourdRadius,CHAIN_ARROW_REACH,IRON_SPEED_SCALE} from './mageGeometry';
+import * as R from './skillRules';
+import {SKILL_LAYOUTS} from './skillTree';
+export {SKILL_LAYOUTS} from './skillTree';
 import {eaterCaptureRadius} from './eaterMechanics';
 export {eaterCaptureRadius} from './eaterMechanics';
 import {HERO_ARMOR_CAP,passiveTuning,durabilityPower} from './passiveBalance';
-import {SALHEUN_TURNS,SALHEUN_RATIO,JUCHEON_DISCOUNT,JUCHEON_EFFECT,JUCHEON_THRESHOLD,COMBO_HITS,ORBIT_BLADES} from './warriorData';
+import {ORBIT_BLADES} from './warriorData';
 import {multishotProfile} from './projectileGrowth';
 import type { ClassId, HeroProgress, Roster, Profile, Unit } from './types';
 import {SKILLS} from './data';
 import { clamp } from './math';
 import { MANA_COST_MULTIPLIER,PLAYER_MAGE_DAMAGE_MULTIPLIER,PLAYER_MAGE_OFFENSE_BOOST,PLAYER_ARCHER_DAMAGE_MULTIPLIER,movementBudget,migrateMovementBudget,HERO_MOVEMENT_SCALE } from './balance';
 import { skillBalanceFactor } from './balanceModel';
-import {EARTHBIND,EATER_BASE_HP,ENTHRALL_ACTIONS,ENTHRALL_POWER,ECHO_TURNS,ECHO_POWER,ECHO_LIMIT,SPIRIT_TURNS,MANIFEST_FORM_BONUS,MANIFEST_TURNS,WEAK_TURNS,WEAK_ATTACK,WEAK_ARMOR,BETRAY_TURNS} from './occultData';
+import {EATER_BASE_HP,SPIRIT_HP,SPIRIT_TURNS,SEW_TURNS,MANIFEST_FORM_BONUS,MANIFEST_TURNS,BETRAY_TURNS} from './occultData';
 export const CLASS_IDS: ClassId[] = ['mage', 'archer', 'knight', 'occultist'];
 export const MAX_LEVEL = 30;
 export const ULTIMATES:Record<ClassId,string>={mage:'M99',archer:'A99',knight:'S99',occultist:'O16'};
 export interface Talent {id:string;cls:ClassId;branch:number;row:number;name:string;skill?:string;passive?:'power'|'vitality'|'mana'|'mobility'|'defense'|'regen'|'special';required:number;prereq?:string;maxRank:number;icon:string;desc:string;}
 export const BRANCHES:Record<ClassId,{name:string;color:string;tag:string}[]>={
- mage:[{name:'호리병술',color:'#b98a61',tag:'봉인과 해방'},{name:'파문술',color:'#bbc9cb',tag:'기하와 파면'},{name:'진법',color:'#a9b496',tag:'진목과 전장'},{name:'도법',color:'#dfcd9f',tag:'습득 시 자동 적용'}],
- archer:[{name:'절명',color:'#bfc8ae',tag:'수평거리'},{name:'곡사',color:'#bbc9cb',tag:'최고점과 낙차'},{name:'강궁',color:'#b9a28a',tag:'충돌 속력'},{name:'궁술 기예',color:'#dfcd9f',tag:'습득 시 자동 적용'}],
+ mage:[{name:'호리병술',color:'#b98a61',tag:'봉인과 해방'},{name:'파문술',color:'#bbc9cb',tag:'파면과 울림'},{name:'진법',color:'#a9b496',tag:'진목과 전장'},{name:'도법',color:'#dfcd9f',tag:'습득 시 자동 적용'}],
+ archer:[{name:'절명',color:'#bfc8ae',tag:'수평거리'},{name:'곡사',color:'#bbc9cb',tag:'최고점과 낙차'},{name:'강궁',color:'#b9a28a',tag:'충돌 속력과 충격'},{name:'궁술 기예',color:'#dfcd9f',tag:'습득 시 자동 적용'}],
  knight:[{name:'검술',color:'#cbd2c6',tag:'근거리와 축세'},{name:'돌격',color:'#c1aa8d',tag:'도약과 돌파'},{name:'검기',color:'#a9c5c7',tag:'검압과 포격'},{name:'무예',color:'#dfcd9f',tag:'습득 시 자동 적용'}],
- occultist:[{name:'혼행',color:'#aebfb3',tag:'혼의 자유로운 포격'},{name:'주박',color:'#c1a88e',tag:'부적과 존재 변화'},{name:'초혼',color:'#9fb5aa',tag:'혼매듭과 소환령'},{name:'영매술',color:'#d5c4a4',tag:'습득 시 자동 적용'}]
+ occultist:[{name:'혼행',color:'#aebfb3',tag:'혼의 자유로운 포격'},{name:'주박',color:'#c1a88e',tag:'부적으로 묶고 부리기'},{name:'초혼',color:'#9fb5aa',tag:'곁에 머무는 혼'},{name:'영매술',color:'#d5c4a4',tag:'습득 시 자동 적용'}]
 };
-const layouts:Record<ClassId,string[][]>={
- mage:[['M06','M02','M04','M13','M05'],['M03','M11','M12','M14','M15'],['M07','M10','M08','M09','M99'],['MP01','MP02','MP04','MP03','MP05']],
- archer:[['A14','A02','A06','A10','A99'],['A11','A09','A13','A12','A15'],['A05','A04','A07','A03','A08'],['AP04','AP02','AP01','AP03','AP05']],
- knight:[['S03','S05','S07','S08','S02'],['S01','S06','S04','S15','S13'],['S09','S10','S11','S14','S12'],['SP01','SP02','SP03','SP04','SP05']],
- occultist:[['O02','O03','O04','O05','O16'],['O06','O07','O08','O09','O10'],['O11','O12','O13','O15','O14'],['OP01','OP02','OP03','OP04','OP05']]
-};
+const layouts=SKILL_LAYOUTS;
 // Each branch opens at a different pace, while every old rank remains legal in existing saves.
 const unlockLevels=[[1,3,5,8,10],[1,2,6,8,12],[1,3,5,7,11],[1,2,4,9,12]];
 export const TALENTS:Talent[]=CLASS_IDS.flatMap(cls=>layouts[cls].flatMap((ids,branch)=>ids.map((id,row)=>({id,cls,branch,row,name:SKILLS[id].name,skill:id,passive:branch===3?'special' as const:undefined,required:unlockLevels[branch][row],prereq:branch!==3&&row>0?ids[row-1]:undefined,maxRank:8,icon:SKILLS[id].icon,desc:SKILLS[id].desc}))));
@@ -61,84 +59,102 @@ export function skillEffectRows(id:string,rank:number,field?:SkillFieldPresentat
  const rows=skillBaseEffectRows(id,rank,field),s=SKILLS[id],spread=s?damageSpread(s):0;
  return spread?[...rows,{label:'피해 기준',value:`표시 수치는 평균 · 행동당 ±${Math.round(spread*100)}%`}]:rows;
 }
+const PRIMARY_DAMAGE:Record<string,string>={S07:'기준 베기 피해',M12:'모서리 피해',M04:'폭발 피해',M13:'기준 피해'};
+/** 기예마다 다른 규칙 한 벌. 전투와 같은 원천을 읽으며, 공간 치수표와 일반 목록이 함께 쓴다. */
+function ruleRows(id:string,rr:number,dmg:number):EffectRow[]{
+ const pct=(v:number)=>`${+(v*100).toFixed(1)}%`,num=(v:number)=>`${+v.toFixed(1)}`,mix=(a:number,b:number)=>R.rankMix(a,b,rr),units=(v:number)=>num(v/COMBAT_UNITS_PER_METER)+' m',row=(label:string,value:string):EffectRow=>({label,value}),stake={rangeRevision:STAKE_RANGE_REVISION,rank:rr},range=(id:string)=>row('설치 거리',pct(R.stakeRangeGrowth(id,rr)));
+ switch(id){
+  case 'A14':return [row('추가 치명 확률',pct(mix(.18,.39))+'p'),row('추가 치명 배율','+'+(+mix(.20,.55).toFixed(2)))];
+  case 'A07':{const v=R.poisonRule(rr);return [row('독 피해','라운드 끝마다 최대 HP의 '+pct(v.fraction)),row('독 유지',`${v.ticks}라운드`),row('우두머리','독 피해 ¼'),row('재명중','남은 기간만 갱신')];}
+  case 'A06':return [row('피해에 따른 체력 회수',pct(mix(.05,.12))),row('피해에 따른 기력 회수',pct(mix(.03,.07))),row('한 사격 회복 상한','최대 체력 15% · 기력 18%')];
+  case 'A10':{const v=preparedShot(rr);return [row('즉시 기력 회복',pct(v.focus)),row('집중 유지','2턴 · 다음 절명 사격 1회'),row('사격 피해 가산',pct(v.damage)),row('치명 확률 가산',pct(v.critical)),row('방어 무시',pct(v.pierce))];}
+  case 'A99':return [row('처형 발동 거리','1,200 이상 · 치명타'),row('처형 잔여 체력',pct(mix(.12,.22))),row('추가 치명 확률',pct(mix(.25,.39))+'p'),row('추가 치명 배율','+'+(+mix(.50,.85).toFixed(2))),row('보스 추가 피해','잃은 체력에 따라 최대 25%')];
+  case 'A09':return [row('감기 방향','같은 기예를 다시 선택하면 전환')];
+  case 'A12':return [row('바람을 받은 피해','최대 +'+pct(R.windBonus(rr,R.WIND_DOSE_FULL))),row('최대 조건',`바람이 바꾼 속도 ${R.WIND_DOSE_FULL} m/s`)];
+  case 'A13':return [row('추적','시야가 열린 적 하나'),row('시야 상실','마지막 속도로 날아감')];
+  case 'A15':return [row('분열','충전에 따른 시점 또는 첫 접촉'),row('분열 화살','7발'),row('같은 적 명중 상한','4발'),row('연속 명중 피해','100 / 70 / 50 / 35%')];
+  case 'A05':return [row('충격량','평사의 '+pct(2.6*(1+.06*(rr-1))))];
+  case 'A02':return [row('추가 관통',`${[1,1,2,2,3,3,4,5][rr-1]}회`),row('관통 후 피해','이전의 88%'),row('지형 관통','얇은 목재')];
+  case 'A03':return [row('추가 도약',`${Math.round(mix(1,5))}회`),row('도약 거리',units(CHAIN_ARROW_REACH)),row('도약 후 피해','이전의 72%')];
+  case 'A08':return [row('분출 시간','1.5초'),row('파편',`${8+2*(rr-1)}개`),row('파편 비행',`0.6초 · 초속 ${num(560*IRON_SPEED_SCALE/COMBAT_UNITS_PER_METER)} m`),row('파편 피해',num(dmg*.20)),row('대상별 파편 피해 상한','직격의 65%')];
+  case 'M06':{const v=fireGourdRadius(rr);return [row('폭발 반경',units(v)),row('불꽃 파편',`${5+rr}개`),row('파편 피해',num(dmg*.18)),row('대상별 파편 명중','최대 2회')];}
+  case 'M02':return [row('자동 폭발','1.76~3.2초 · 충전량에 따라 증가'),row('빙결','다음 이동 기회 한 번 차단'),row('얼음 파편',`${5+rr}개`),row('파편 피해',num(dmg*.16)),row('대상별 파편 명중','최대 2회')];
+  case 'M04':{const v=R.dischargeRule(rr);return [row('방전 거리',num(v.reach)+' m'),row('방전 피해',num(dmg*v.damage)),row('비행 중 방전',`대상마다 최대 ${v.limit}회`)];}
+  case 'M13':{const v=R.whirlRule(rr);return [row('회오리',`반경 ${v.radius} m · 높이 ${v.height} m · ${v.seconds}초`),row('풍속',`초속 ${num(v.speed)} m`),row('체류 피해',`${v.interval}초마다 ${num(dmg*v.damage)}`)];}
+  case 'M05':return [row('낙뢰','착탄 0.35초 뒤 · 위 15 m까지'),row('천장','관통')];
+  case 'M03':{const v=waveArcDimensions(rr);return [row('펼침 방향','충돌 지점에서 진행 방향의 양옆'),row('원호 각도',`${v.span}°`),row('원호 두께',units(v.thickness))];}
+  case 'M11':return [row('기본 반사','1회'),row('왕로·귀로','각각 대상당 1회'),row('공격 폭',`${num(.30+.20*(rr-1)/7)} m`)];
+  case 'M12':return [row('면 피해',num(dmg*.45)),row('중복 명중','대상당 1회')];
+  case 'M14':return [row('구면 반경','충전에 따라 2~8 m'),row('파면 두께',units(ringThickness(rr))),row('안쪽 피해',pct(R.resonanceRule.inside)),row('중복 명중','더 강한 쪽 한 번')];
+  case 'M15':return [row('중심 추가 피해',num(dmg*62/34)),row('기선 두께',units((20+2*(rr-1))*MAGE_AREA_SCALE)),row('전개','여덟 획 · 약 0.5초'),row('중복 명중','최대 3선')];
+  case 'M07':return [range(id),row('감지 거리',units(stakeRadius(shatterStakeDimensions.trigger,stake))),row('폭발 반경',units(stakeRadius(shatterStakeDimensions.effect,stake)))];
+  case 'M10':return [range(id),row('체력 회복',pct(.06+.01*rr)),row('기력 회복',pct(.07+.01*rr)),row('이동력 회복',pct(.12+.03*rr))];
+  case 'M08':return [range(id),row('기동 거리',units(stakeRadius(45,stake)))];
+  case 'M09':return [range(id),row('첫 설치','발밑·착탄점에 한 쌍'),row('동시 설치','2개 · 초과 시 오래된 진목 교체'),row('이동','진목 위에서 E · 턴당 1회'),row('도착 기력 회복',rr<2?'없음':rr===2?'8%':'10%'),row('도착 체력 회복',rr<4?'없음':rr===4?'6%':'8%'),row('도착 이동력 회복',rr<6?'없음':rr===6?'16%':'24%'),row('도착 방호',rr===8?'적 행동 종료까지':'없음')];
+  case 'M99':return [range(id),row('봉쇄 유지',`${stakeDuration(id,rr)}턴`),row('경계 피해',num(dmg*22/35)+' · 턴당 1회'),row('내부 감속','45%'),row('내부 이동력 감소','35%')];
+  case 'S05':return [row('베기','위에서 땅까지 · 대상당 1회')];
+  case 'S07':return [row('세 번의 베기',R.COMBO_CUTS.map(c=>pct(c.damage)).join(' / ')),row('칼면',R.COMBO_CUTS.map(c=>c.roll+'°').join(' · ')),row('명중','칼면에 닿은 적마다')];
+  case 'S08':{const v=R.guardRule(rr);return [row('유인 반경',v.radius+' m · 적이 휘겸을 먼저 노림'),row('받는 피해 감소',pct(v.reduction)),row('반사','줄이기 전 피해의 '+pct(v.reflect)),row('유지','다음 내 턴까지')];}
+  case 'S02':return [row('체력 비용','현재 체력의 '+pct(R.THRUST.life)),row('칼끝',`끝 ${pct(R.THRUST.tip)} 구간에서 방어 ${pct(R.THRUST.pierce)} 무시`),row('명중','가장 앞의 적 하나')];
+  case 'S01':return [row('경로 명중','각 적 1회 · 길 양옆으로 밀침'),row('정지','벽 · 낭떠러지 · 물 앞')];
+  case 'S06':return [row('경로 명중','각 적 1회 · 관통')];
+  case 'S04':{const v=R.flankRule(rr);return [row('베기 거리',num(v.reach)+' m'),row('베기','뛰어오른 가장 높은 곳에서 한쪽')];}
+  case 'S15':return [row('지상 적','타격 후 진행 방향으로 밀침'),row('공중 적','타격만 · 통과')];
+  case 'S13':{const v=R.crossfallRule(rr);return [row('도약 거리',num(v.distance)+' m'),row('통과 베기',`폭 ${num(v.width)} m · 피해 ${pct(v.pass)}`),row('착지 검기',`반경 ${num(v.radius)} m · 피해 ${pct(v.landing)}`)];}
+  case 'S09':return [row('검기 높이',R.groundBladeRule.height+' m'),row('명중','길 위의 모든 적 · 각 1회')];
+  case 'S11':return [row('검기','두 갈래 · 각각 첫 적이나 벽에서 멈춤'),row('교차 거리',`충전에 따라 ${R.scissorRule.near}~${R.scissorRule.far} m`)];
+  case 'S14':{const v=R.bladeScreenRule(rr);return [row('설치 거리','충전에 따라 5~12 m'),row('크기',`폭 ${num(v.width)} m · 높이 ${num(v.height)} m`),row('차단',`적 투사체 ${v.blocks}발`),row('유지',`${v.rounds}라운드`)];}
+  case 'S10':return [row('견인','적과 아군 모두 검기 반대 방향')];
+  case 'S12':return [row('공전 검기',`${ORBIT_BLADES[rr-1]}개`),row('검기별 대상 명중','최대 2회')];
+  case 'O02':return [row('기세',`공격 −${pct(R.pallorRule.attack)} · 방어 −${pct(R.pallorRule.armor)}p`),row('기세 유지',`${R.pallorRule.rounds}라운드`),row('명중','통과한 적마다 1회')];
+  case 'O03':{const v=R.hoistRule(rr);return [row('띄우는 높이',num(v.height)+' m'),row('공중 구속',`${v.rounds}라운드 · 공격은 가능`),row('풀림','만료 또는 다른 피격 때 떨어짐')];}
+  case 'O05':return [row('역주행','맞은 적이 직전에 움직인 길'),row('역주행 명중','다른 적마다 1회')];
+  case 'O16':return [row('귀결 혼령',`${10+Math.floor(rr/2)}기`)];
+  case 'O08':return [row('현형 유지',`${MANIFEST_TURNS[rr-1]}턴`),row('형 피해 반응',`+${pct(MANIFEST_FORM_BONUS[rr-1])}p`)];
+  case 'O06':{const v=R.lightnessRule(rr);return [row('무게',pct(v.mass)),row('유지',`${v.rounds}라운드`),row('충격 추가 피해','100 N·s마다 '+num(v.damage))];}
+  case 'O07':return [row('증오 유지',`${BETRAY_TURNS[rr-1]}턴`)];
+  case 'O10':{const v=R.earthbindRule(rr);return [row('이동 봉쇄',`${v.rounds}라운드 · 매 라운드 피해`),row('지박령',`반경 ${num(v.radius)} m · ${v.fieldRounds}라운드`),row('지박령 영역',`피해 절반 · 공격 −${pct(v.attack)} · 방어 −${pct(v.armor)}p`)];}
+  case 'O09':{const v=R.enthrallRule(rr);return [row('조종',`${v.actions}회 행동`),row('풀려난 뒤',`공격과 최대 HP ${pct(v.weakened)}`),row('우두머리',`${v.bossActions}회 행동 · 이후 공격 −${pct(v.bossAttack)} ${v.bossRounds}라운드`)];}
+  case 'O12':return [row('등불귀 유지',`${SPIRIT_TURNS[rr-1]}턴`),row('기초 HP',`${SPIRIT_HP.lantern}`),row('대상 수',rr<4?'1명':'최대 2명')];
+  case 'O11':return [row('갈무리령 유지',`${SPIRIT_TURNS[rr-1]}턴`),row('기초 HP',`${SPIRIT_HP.gleaner}`),row('붉은 빛','HP '+pct(R.gleanRule.hp)),row('푸른 빛','기력 '+pct(R.gleanRule.mp)),row('금빛','다음 공격 +'+pct(R.gleanRule.attack))];
+  case 'O15':{const v=R.echoRule(rr);return [row('반향령',`${v.count}기 · 기초 HP ${SPIRIT_HP.echo}`),row('유지',`${SPIRIT_TURNS[rr-1]}턴`),row('반향 피해','한 기마다 '+pct(v.power))];}
+  case 'O13':return [row('매혼령 유지',`${SEW_TURNS[rr-1]}턴`),row('붉은 실','내 턴이 끝날 때 실 위의 적마다 1회 · 벽 통과')];
+  case 'O14':return [row('포획 유지',`${[2,2,2,3,3,3,4,4][rr-1]}턴`),row('포획 반경',units(eaterCaptureRadius(rr))),row('기초 HP',`${Math.round(EATER_BASE_HP*(1+.07*(rr-1)))} × 경지 보정`),row('피해 전달','포획 적 각각 · 남은 먹귀 HP까지')];
+ }
+ return [];
+}
 function skillBaseEffectRows(id:string,rank:number,field?:SkillFieldPresentation):EffectRow[]{
  const s=SKILLS[id];if(!s)return [];const r=clamp(rank,0,8),p=rankPower(r),pct=(v:number)=>`${+(v*100).toFixed(1)}%`,num=(v:number)=>`${+v.toFixed(1)}`;
  const row=(label:string,value:string):EffectRow=>({label,value});
  if(!s.passive){
-  const rr=s.basic?1:Math.max(1,r),newStake={rangeRevision:STAKE_RANGE_REVISION},dmg=Math.round(s.damage*skillBalanceFactor(s)*skillDamageFactor(rr)*(s.cls==='mage'&&s.redesigned&&!s.enemyOnly?PLAYER_MAGE_DAMAGE_MULTIPLIER*PLAYER_MAGE_OFFENSE_BOOST:1*(s.cls==='archer'&&s.redesigned&&!s.enemyOnly?PLAYER_ARCHER_DAMAGE_MULTIPLIER:1))*10)/10,mp=Math.round(s.cost*skillManaFactor(rr)*MANA_COST_MULTIPLIER),rad=s.redesigned?({A07:BREAK_ARROW_SHOCK_RADIUS,M03:waveArcDimensions(rr).radius,M15:baguaRadius(rr),M07:stakeRadius(shatterStakeDimensions(rr).effect,newStake),M10:stakeRadius(45,newStake),M08:stakeRadius(260+(rr-1)*15,newStake),M09:gateActivationRadius(newStake),M99:stakeRadius(220,newStake)} as Record<string,number>)[id]??Math.round(s.radius*skillRadiusFactor(rr)*full3dAreaScale(id)*full3dMeleeAreaScale(id)*(s.cls==='mage'&&s.branch==='gourd'?MAGE_AREA_SCALE:1)):Math.round(s.radius*skillRadiusFactor(rr)*full3dAreaScale(id));
+  const rr=s.basic?1:Math.max(1,r),newStake={rangeRevision:STAKE_RANGE_REVISION,rank:rr},dmg=Math.round(s.damage*skillBalanceFactor(s)*skillDamageFactor(rr)*(s.cls==='mage'&&s.redesigned&&!s.enemyOnly?PLAYER_MAGE_DAMAGE_MULTIPLIER*PLAYER_MAGE_OFFENSE_BOOST:1*(s.cls==='archer'&&s.redesigned&&!s.enemyOnly?PLAYER_ARCHER_DAMAGE_MULTIPLIER:1))*10)/10,mp=Math.round(s.cost*skillManaFactor(rr)*MANA_COST_MULTIPLIER),rad=s.redesigned?({M03:waveArcDimensions(rr).radius,M15:baguaRadius(rr),M07:stakeRadius(shatterStakeDimensions.effect,newStake),M10:stakeRadius(45,newStake),M08:stakeRadius(260,newStake),M09:gateActivationRadius(newStake),M99:stakeRadius(220,newStake)} as Record<string,number>)[id]??Math.round(s.radius*skillRadiusFactor(rr)*full3dAreaScale(id)*full3dMeleeAreaScale(id)*(s.cls==='mage'&&s.branch==='gourd'?MAGE_AREA_SCALE:1)):Math.round(s.radius*skillRadiusFactor(rr)*full3dAreaScale(id));
   const spatial=field??(globalThis as any).HonroTopview?.skillPresentation?.[id];
   if(spatial){
-   const baseDamage=id==='S05'?Math.round(dmg*48/41*10)/10:dmg;
-   return [row('기본 피해',num(baseDamage)),row('기력',num(mp)),...spatial.rows(rr).map(([label,value]:[string,string])=>row(label,value)),
-    ...(id==='S05'?[row('속발 / 최대 축세 피해','88% / 149%'),row('최대 축세 사거리','123%'),row('속발 비용','75%'),row('속발 수세','최대 12% 피해 감소 · 다음 내 턴까지'),row('축세 빈틈','최대 5% 받는 피해 증가 · 다음 내 턴까지')]:[])];
+   return [...(dmg>0?[row(PRIMARY_DAMAGE[id]??'기본 피해',num(dmg))]:[]),row('기력',num(mp)),...spatial.rows(rr).map(([label,value]:[string,string])=>row(label,value)),...ruleRows(id,rr,dmg)];
   }
   const mix=(a:number,b:number)=>a+(b-a)*(rr-1)/7;
   if(s.martial){
-   const melee=s.branch==='sword',extra:Record<string,EffectRow[]>={
-    S05:[row('공격 방향','360°'),row('명중','검날 높이 · 대상당 1회')],
-    S07:[row('연속 베기',`${COMBO_HITS[rr-1]}회`),row('타격 대상','한 명 · 쓰러지면 가까운 적에게 이어짐')],
-    S08:[row('시전 시 체력 회복',pct(.02+.005*(rr-1))),row('받는 피해 감소',pct(mix(.25,.35))),row('반격','전방 범위의 적 모두 · 1회'),row('반격 피해',num(52*mix(1.10,1.30))),row('피격 후 반격','전방 사거리 +72 · 전체 각도 +20° · 1회')],
-    S02:[row('체력 비용','현재 체력 약 ⅓ · 먼저 소모'),row('피해 증폭',`1 + ${8+.5*(rr-1)} × 희생 체력 / 최대 체력 · 연혈 동시 적용`),row('방어 무시','35%'),row('치명타','캐릭터 치명 능력 적용')],
-    S01:[row('착지','해당 위치에 남음 · 한 대상 중심 타격')],S06:[row('경로 명중','각 적 1회 · 관통')],
-    S04:[row('급강하','비행 중 발사 버튼 · E · 1회'),row('급강하 위력','135~165% · 외곽으로 감소'),row('재입력 없음','일반 비행·착지 · 75% 피해')],
-    S15:[row('지상 적','타격 후 진행 방향으로 밀침'),row('공중 적','타격만 · 통과')],
-    S13:[row('착지 후','평참 또는 검술 한 번'),row('후속 행동','이동·돌격·검기 불가 · 검술 후 턴 종료')],
-    S10:[row('적','검기 피해 · 검기 반대 방향 견인 충격'),row('아군','적과 같은 견인 충격'),row('지형','벽에 막히고 절벽에서 떨어짐')],
-    S11:[row('관통','경로의 모든 적 · 대상당 1회')],
-    S14:[row('검압 전체 길이',num(mix(220,340)*FULL3D_AREA_SCALE)),row('검압 두께','48'),row('기동','첫 적·지형 접촉 1회'),row('차폐','벽 너머 피해 없음')],
-    S12:[row('공전 검기',`${ORBIT_BLADES[rr-1]}개`),row('검기별 대상 명중','최대 2회'),row('예상 표시','중심 포물선 하나')]
-   };
-   return [row(s.id==='S02'?'기초 피해':s.id==='S07'?'한 번의 베기 피해':'기본 피해',num(dmg)),row('기력',num(mp)),...(melee&&!['S08','S02'].includes(s.id)?(['melee','meleeWide','meleeCombo'].includes(s.mode)?[row('속발 / 최대 축세 피해','88% / 149%'),row('사거리 속발→최대 축세','90% → 125%'),row('각도 속발→최대 축세','135% → 65%'),row('속발 비용','75%'),row('속발 수세','최대 12% 피해 감소 · 다음 내 턴까지'),row('축세 빈틈','최대 5% 받는 피해 증가 · 다음 내 턴까지')]:[row('속발 / 최대 축세 피해','88% / 149%'),row('최대 축세 사거리','123%'),row('속발 비용','75%'),row('속발 수세','최대 12% 피해 감소 · 다음 내 턴까지'),row('축세 빈틈','최대 5% 받는 피해 증가 · 다음 내 턴까지')]):[]),...(melee?[row('근접 사거리',num(s.radius)),row('기본 전체 각도',`${(s.mode==='meleeWide'?48:s.mode==='counterStance'?40:s.mode==='meleeCombo'?22:25)+(rr-1)*1.5}°`),row('조준','선택 각도를 중심으로 베기'),row(['melee','meleeWide','meleeCombo'].includes(s.mode)?'축세 형상':'축세 각도 확대',['melee','meleeWide','meleeCombo'].includes(s.mode)?'짧게 모으면 넓고 짧게, 길게 모으면 좁고 길게 · 검세 경지당 +0.5°':'최대 +10° · 검세 경지당 +0.5°')]:[]),...(extra[id]||[]),...(s.cooldown?[row('재사용 대기',`${s.cooldown}턴`)]:[])];
+   const melee=s.branch==='sword'&&s.damage>0,charge=['melee','meleeWide','meleeDown','meleeCombo','lifeThrust'].includes(s.mode);
+   return [...(dmg>0?[row(PRIMARY_DAMAGE[id]??'기본 피해',num(dmg))]:[]),row('기력',num(mp)),
+    ...(charge?[row('속발 / 최대 축세 피해','88% / 149%'),row('속발 비용','75%'),row('속발 수세','최대 12% 피해 감소 · 다음 내 턴까지'),row('축세 빈틈','최대 5% 받는 피해 증가 · 다음 내 턴까지')]:[]),
+    ...(melee?[row('근접 사거리',num(s.radius*full3dMeleeAreaScale(id)/COMBAT_UNITS_PER_METER)+' m')]:[]),
+    ...(['melee','meleeWide'].includes(s.mode)?[row('기본 전체 각도',`${(s.mode==='meleeWide'?48:25)+(rr-1)*1.5}°`),row('사거리 속발→최대 축세','90% → 125%'),row('각도 속발→최대 축세','135% → 65%')]:[]),
+    ...ruleRows(id,rr,dmg),...(s.cooldown?[row('재사용 대기',`${s.cooldown}턴`)]:[])];
   }
-  const extra:Record<string,EffectRow[]>={
-   A14:[row('추가 치명 확률',pct(mix(.18,.39))+'p'),row('추가 치명 배율','+'+(+mix(.20,.55).toFixed(2))),row('치명 기준','캐릭터의 치명 능력에 합산')],
-   A02:[row('추가 관통',`${[1,1,2,2,3,3,4,5][rr-1]}회`),row('관통 후 피해','이전의 88%'),row('지형 관통','얇은 목재')],
-   A06:[row('피해에 따른 체력 회수',pct(mix(.05,.12))),row('피해에 따른 기력 회수',pct(mix(.03,.07))),row('한 사격 회복 상한','최대 체력 15% · 기력 18%')],
-   A10:[row('즉시 기력 회복',pct(preparedShot(rr).focus)),row('집중 유지','2턴 · 다음 절명 사격 1회'),row('사격 피해 가산',pct(preparedShot(rr).damage)),row('치명 확률 가산',pct(preparedShot(rr).critical)),row('방어 무시',pct(preparedShot(rr).pierce))],
-   A99:[row('처형 발동 거리','1,200 이상 · 치명타'),row('처형 잔여 체력',pct(mix(.12,.22))),row('추가 치명 확률',pct(mix(.25,.39))+'p'),row('추가 치명 배율','+'+(+mix(.50,.85).toFixed(2))),row('보스 추가 피해','잃은 체력에 따라 최대 25%')],
-   A11:[row('낙하 가속',num(mix(2.8,4.1))+'배')],
-   A09:[row('맞히는 방식','고각 · 첫 접촉 · 단일 대상')],
-   A13:[row('추적','시야가 열린 적 · 벽에 차단')],
-   A12:[row('관통','왕복 각 1회'),row('귀환 피해','70%'),row('같은 적 재명중','귀환 피해 +20%')],
-   A15:[row('분열 시점','0.58~1.23초 또는 첫 접촉'),row('분열 화살','7발'),row('같은 적 명중 상한','4발'),row('연속 명중 피해','100 / 70 / 50 / 35%')],
-   A05:[row('충격량',`평사의 2.6배 × ${pct(1+.06*(rr-1))}`),row('후속 충돌','실제 접촉과 상대 속력에 따름')],
-   A07:[row('주변 충격 피해',num(dmg*.55)),row('지형 피해','4.5배')],
-   A03:[row('추가 도약',`${Math.round(mix(1,5))}회`),row('도약 거리',num(CHAIN_ARROW_REACH)),row('도약 후 피해','이전의 72%')],
-   A08:[row('분출 시간','1.5초'),row('파편',`${8+2*(rr-1)}개`),row('파편 비행',`0.6초 · 초속 ${Math.round(560*FRAGMENT_SPEED_SCALE)}`),row('파편 피해',num(dmg*.20)),row('대상별 파편 피해 상한','직격의 65%')],
-   M06:[row('불꽃 파편',`${5+rr}개`),row('파편 피해',num(dmg*.18)),row('대상별 파편 명중','최대 2회')],
-   M02:[row('폭발','비행 중 발사 버튼을 다시 누르면 즉시'),row('자동 폭발','1.76~3.2초 · 충전량에 따라 증가'),row('충돌','적과 지형에서 반동'),row('얼음 파편',`${5+rr}개`),row('파편 피해',num(dmg*.16)),row('감속',pct(mix(.20,.35))+' · 1턴'),row('대상별 파편 명중','최대 2회')],
-   M04:[row('번개 거리',`${thunderGourdRadius(rr)}`),row('번개 피해',num(dmg*.45)),row('번개 명중','범위 안의 적마다 1회')],
-   M13:[row('후속 폭발',`${6+rr}회 · 약 1초`),row('속성·전개','불 · 첫 폭발 주변 공중에 무작위 연쇄'),row('후속 폭발 피해',num(dmg*14/48)),row('후속 폭발 반경',`${num(MICRO_BURST_RADIUS)} · 분포 반경 ${num(MICRO_BURST_SPREAD)}`),row('대상별 후속 명중','최대 3회')],
-   M05:[row('낙뢰 대기','착탄 후 0.35초'),row('낙뢰 차폐','상부 지형 관통 · 착탄점 위 15 m')],
-   M03:[row('발동','적·지형 접촉 시'),row('펼침 방향','충돌 지점에서 진행 방향의 양옆'),row('원호 각도',`${waveArcDimensions(rr).span}°`),row('원호 길이',num(waveArcDimensions(rr).radius*waveArcDimensions(rr).span*Math.PI/180)),row('원호 두께',num(waveArcDimensions(rr).thickness))],
-   M11:[row('기본 반사','1회'),row('발동','두 번째 지형·고체 접촉'),row('왕로·귀로','각각 대상당 1회'),row('공격 폭',`${num(.30+.20*(rr-1)/7)}m`)],
-   M12:[row('사면체 완성','공중 분열점과 지형 착점 3곳'),row('모서리 피해',num(dmg)),row('면 피해',num(dmg*.45)),row('중복 명중','대상당 1회')],
-   M14:[row('원주 반경','충전에 따라 180~900'),row('원주 두께',num(ringThickness(rr))),row('원주 피해','반경 220까지 100% · 확대 시 감소'),row('최소 피해','28% · 원 안쪽 피해 없음')],
-   M15:[row('외곽 경계','팔각형'),row('중심 추가 피해',num(dmg*62/34)),row('기선 두께',num((20+2*(rr-1))*MAGE_AREA_SCALE)),row('중복 명중','최대 3선')],
-   M07:[row('감지 거리',num(stakeRadius(shatterStakeDimensions(rr).trigger,newStake)/COMBAT_UNITS_PER_METER)+' m'),row('폭발 반경',num(stakeRadius(shatterStakeDimensions(rr).effect,newStake)/COMBAT_UNITS_PER_METER)+' m'),row('기동','적이 접근하면 폭발 · 대상마다 턴당 1회')],
-   M10:[row('체력 회복',pct(.06+.01*rr)),row('기력 회복',pct(.07+.01*rr)),row('이동력 회복',pct(.12+.03*rr)),row('사용 횟수','아군마다 매 턴 1회')],
-   M08:[row('기동 거리',num(stakeRadius(45,newStake)/COMBAT_UNITS_PER_METER)+' m · 적이 접근하면 발동'),row('끌어당김','벽에 가로막힘')],
-   M09:[row('첫 설치','발밑·착탄점에 한 쌍'),row('동시 설치','2개 · 초과 시 오래된 진목 교체'),row('이동','진목 위에서 E · 턴당 1회'),row('도착 탐색',`${GATE_SEARCH_RADIUS} 거리 안 가장 가까운 유효 접지`),row('도착 불가','비용·턴 사용 없이 이유 표시'),row('도착 기력 회복',rr<2?'없음':rr===2?'8%':'10%'),row('도착 체력 회복',rr<4?'없음':rr===4?'6%':'8%'),row('도착 이동력 회복',rr<6?'없음':rr===6?'16%':'24%'),row('도착 방호',rr===8?'적 행동 종료까지':'없음')],
-   M99:[row('봉쇄 유지',`${stakeDuration(id,rr)}턴`),row('경계 피해',num(dmg*22/35)+' · 턴당 1회'),row('내부 감속','45%'),row('내부 이동력 감소','35%')],
-   O05:[row('발동','시간 또는 유효 배우·지형 접촉'),row('나가는 피해','28%'),row('공중·배우 접촉 폭발','38% · 귀환 57%'),row('지형 접촉','귀환 폭발 95%'),row('흔적 보너스','폭발 피해 +30%'),row('회귀','실제 발사 궤적 역순')],
-   O06:[row('기세(공격) 약화',pct(WEAK_ATTACK[rr-1])),row('방어 약화',`${pct(WEAK_ARMOR[rr-1])}p`),row('쇠약 유지',`${WEAK_TURNS[rr-1]}턴`)],O07:[row('증오 유지',`${BETRAY_TURNS[rr-1]}턴`)],
-   O08:[row('현형 유지',`${MANIFEST_TURNS[rr-1]}턴`),row('형 피해 반응',`+${pct(MANIFEST_FORM_BONUS[rr-1])}p`)],O09:[row('섭혼 행동',`${ENTHRALL_ACTIONS[rr-1]}회`),row('섭혼 전투력',pct(ENTHRALL_POWER[rr-1]))],
-   O10:[row('적 이동 둔화',pct(EARTHBIND.slow)),row('라운드당 저주 피해',pct(EARTHBIND.roundDamage)),row('지박 유지',`${3+Math.floor((rr-1)*4/7)}턴`),row('지박령 동시 수','최대 4')],
-   O11:[row('배회령 유지',`${SPIRIT_TURNS[rr-1]}턴`)],O12:[row('등불귀 유지',`${SPIRIT_TURNS[rr-1]}턴`),row('대상 수',rr<4?'1명':'최대 2명')],
-   O13:[row('호혼령 유지',`${SPIRIT_TURNS[rr-1]}턴`),row('체력 회복',pct(.025+.005*(rr-1))),row('기력 회복',pct(.035+.005*(rr-1))),row('회복 상한','동행마다 턴당 1회 · 중첩 불가')],O14:[row('포획 유지',`${[2,2,2,3,3,3,4,4][rr-1]}턴`),row('포획 반경',num(eaterCaptureRadius(rr)/COMBAT_UNITS_PER_METER)+' m'),row('기초 HP',`${Math.round(EATER_BASE_HP*(1+.07*(rr-1)))} × 경지 보정`),row('피해 전달','포획 적 각각 · 남은 먹귀 HP까지')],
-   O15:[row('반향령 유지',`${ECHO_TURNS[rr-1]}턴`),row('반향 피해',pct(ECHO_POWER[rr-1])),row('동시 설치',`${ECHO_LIMIT[rr-1]}개`)],
-   O16:[row('귀결 혼령',`${10+Math.floor(rr/2)}기`)],
-  };
   const branchRows:EffectRow[]=s.cls==='archer'&&s.branch&&s.id!=='A10'?[row('계통 위력',s.branch==='distance'?`수평거리 1,800에서 최대 +${s.id==='A99'?60:40}%`:s.branch==='drop'?`낙차 900에서 최대 +${s.id==='A15'?55:s.id==='A13'?35:45}%`:`충돌 속력에 따라 최대 +${s.id==='A08'?35:45}%`)]:[];
   const radiusLabel=s.branch==='stake'?num(rad/COMBAT_UNITS_PER_METER)+' m':`${rad}`;
-  const multi=multishotProfile(s,rr);return [...(s.cls==='occultist'&&s.damage===0?[]:[row(s.mode==='triple'?'화살당 피해':'기본 피해',`${Math.round(dmg*(s.mode==='triple'?(multi?.damageScale||1):1)*10)/10}`)]),...(multi?[row(s.mode==='triple'?'화살 수':multi.waves>1?'파생탄 최대 수':'파생 투사체 수',`${multi.count}`)]:[]),...(s.mode==='triple'&&multi?[row('산개 범위',`좌우 ±${SPATIAL_ARROW_SPREAD.scatter.yaw}° · 상하 ±${SPATIAL_ARROW_SPREAD.scatter.pitch}°`)]:[]),...(s.cls==='occultist'?[]:[row('속력 계수',`${s.speed.toFixed(2)}×`)]),...(s.radius>0&&!['O06','O07','O14'].includes(id)?[row('효과 반경',radiusLabel)]:[]),row('MP',`${mp}`),...((s.redesigned||s.cls==='occultist')?extra[id]||[]:[]),...branchRows,...(s.branch==='stake'?[row('진목 지속',`${stakeDuration(id,rr)}턴`),row('반복 발동',id==='M10'?'아군마다 턴당 1회':id==='M09'?'동행마다 턴당 1회':id==='M99'?'지속 봉쇄 · 경계 피해 턴당 1회':'턴당 1회')]:[]),...(s.cooldown?[row('재사용 대기',`${s.cooldown}턴`)]:[])];
+  const multi=multishotProfile(s,rr);return [...(s.damage===0?[]:[row(s.mode==='triple'?'화살당 피해':PRIMARY_DAMAGE[id]??'기본 피해',`${Math.round(dmg*(s.mode==='triple'?(multi?.damageScale||1):1)*10)/10}`)]),...(multi?[row(s.mode==='triple'?'화살 수':multi.waves>1?'파생탄 최대 수':'파생 투사체 수',`${multi.count}`)]:[]),...(s.mode==='triple'&&multi?[row('산개 범위',`좌우 ±${SPATIAL_ARROW_SPREAD.scatter.yaw}° · 상하 ±${SPATIAL_ARROW_SPREAD.scatter.pitch}°`)]:[]),...(s.cls==='occultist'?[]:[row('속력 계수',`${s.speed.toFixed(2)}×`)]),...(s.radius>0&&!['O14','M06','M04','M10','M09'].includes(id)?[row('효과 반경',radiusLabel)]:[]),row('MP',`${mp}`),...ruleRows(id,rr,dmg),...branchRows,...(s.branch==='stake'?[row('진목 지속',`${stakeDuration(id,rr)}턴`),row('반복 발동',id==='M10'?'아군마다 턴당 1회':id==='M09'?'동행마다 턴당 1회':id==='M99'?'지속 봉쇄 · 경계 피해 턴당 1회':'턴당 1회')]:[]),...(s.cooldown?[row('재사용 대기',`${s.cooldown}턴`)]:[])];
  }
  const t=passiveTuning(r),d=durabilityPower(r);
  const rows:Record<string,EffectRow[]>={
- MP01:[row('호리병 2차 효과',pct(t.gourdSecondary)),row('파문 두께·진목 효력',pct(t.geometry))],MP02:[row('최대 기력',pct(t.maxMana)),row('턴 회복',num(t.manaRegenFlat)+' + 최대 기력의 '+pct(t.manaRegenMax))],MP03:[row('미스 환급',pct(t.missRefund))],MP04:[row('동행 방호',pct(t.ward)),row('한도',pct(t.wardCap)),row('발동','명중한 행동마다 1회')],MP05:[row('완성에 필요한 소비 기력',num(JUCHEON_THRESHOLD[Math.max(0,r-1)])),row('완성 후 비용 감소',pct(r?JUCHEON_DISCOUNT[r-1]:0)),row('도술 효과 강화',pct(r?JUCHEON_EFFECT[r-1]+t.jucheonExtraEffect:0)),row('파문 범위 확대 상한','5%'),row('무료 도술','주천 충전 없음')],
- AP01:[row('추가 발사',`${Math.min(5,r)}발`),row('첫 후속타',pct(volleyDamage(r))),row('후속 감쇠','66%')],AP02:[row('추가 치명 확률',pct(t.criticalChance)+'p'),row('추가 치명 배율','+'+t.criticalMultiplier.toFixed(2))],AP03:[row('후퇴 이동력',pct(t.retreat))],AP04:[row('계통 위력 가산','+'+pct(t.trajectory)+'p')],AP05:[row('기억하는 과거 내 턴',`${r?SALHEUN_TURNS[r-1]:0}턴`),row('직전 직접 피해 재현',pct(r?SALHEUN_RATIO[r-1]:0)),row('이전 턴마다 감쇠','55%'),row('발동 제한','한 행동 · 대상마다 1회'),row('후속/파편 화살','연속 시위·철화 자탄 제외')],
- SP01:[row('베기 각도 확대',num(.5*r)+'°'),row('최대 축세 추가 위력',pct(t.swordCharge)),row('최대 축세 추가 사거리',pct(t.swordReach)),row('돌격 위력',pct(t.rushDamage)),row('검기 속도·크기',pct(t.bladeGeometry))],SP02:[row('최대 HP',pct(.05*d)),row('피해 감소',pct(.03*d)),row('전체 방어 상한',pct(HERO_ARMOR_CAP)),row('밀치기 저항',pct(knockbackResistance(r)))],SP03:[row('이동 거리',pct(.10*p)),row('점프 높이 계수',pct(.025*Math.max(0,r-1))),row('돌격 속도',pct(.015*r)),row('점프 소비',num(26.25*Math.max(25,75-5*r)/75))],SP04:[row('합세 조건','서로 다른 세 계통 · 같은 계통 반복 시 유지'),row('합세 기력 회복',pct(t.harmonyRecovery)),row('다음 기예 비용',pct(t.harmonyDiscount)+' 감소'),row('다음 기예 피해',pct(t.harmonyDamage)+' 증가'),row('합세 수세',pct(t.harmonyGuard)+' 피해 감소 · 다음 내 턴까지')],SP05:[row('불굴 잔여 HP',pct(t.lastStandHp)),row('발동 횟수','전투당 1회'),row('회복 자세',pct(t.lastStandGuard)+' 피해 감소 · 다음 내 턴까지')],
- OP01:[row('잔부 유지',`${1+Math.floor(r/3)}턴`),row('잔부 효과',pct(t.trapDamage))],OP02:[row('주박 대상 우선 탐색',`${t.markedPriority} 거리`),row('주박 대상 소환 피해',pct(t.markedSummonDamage)),row('조건','자신의 주박·지박이 남은 적 · 소환령/섭혼 대상')],OP03:[row('피해 분담',pct(t.soulShare)),row('공격당 분담 한도',pct(t.soulShareCap)+' 최대 HP'),row('조건','340 거리 안 소환령 · 방호 후 남은 피해 · 소환령 HP 한도')],OP04:[row('자연 소멸 기력 회수',pct(t.expiryRecovery)),row('다음 초혼 비용 감소',pct(t.expiryDiscount))],OP05:[row('잔혼 최대','3개'),row('다음 혼행 피해',pct(t.remnantDamage))]
+ MP01:[row('나눠 주는 기력',pct(R.returnedMana(r))+' · 실제 쓴 기력 기준'),row('조건','직전 자기 턴과 다른 계열의 도술'),row('제외','기본기 · 무료 시전')],
+ MP02:[row('최대 기력','+'+num(R.manaPool(r)))],
+ MP03:[row('추가 비용',r?'+5% · 파문술':'없음'),row('파문 피해','보유 기력 100마다 +'+pct(R.waveReserve(r).damage)),row('파문 폭·두께','보유 기력 100마다 +'+pct(R.waveReserve(r).width)),row('기력 부족','강화 없이 기본 비용만 사용')],
+ MP04:[row('호리병 충격','+'+pct(R.gourdMastery(r).impulse-1)),row('화호','파편 피해 +'+pct(R.gourdMastery(r).effect-1)),row('빙호','빙결 반경 +'+pct(R.gourdMastery(r).effect-1)),row('뇌호','방전 거리 +'+pct(R.gourdMastery(r).effect-1)),row('선풍호','체류 피해 +'+pct(R.gourdMastery(r).effect-1)),row('천뢰호','낙뢰 반경 +'+pct(R.gourdMastery(r).effect-1))],
+ MP05:[row('다른 진 하나마다','+'+pct(R.linkedStakes(r))),row('강화 대상','파진 피해 · 회생량 · 유인 힘 · 축지 반경 · 오방 경계 피해'),row('축지','한 쌍을 하나로 계산')],
+ AP01:[row('추가 발사',`${Math.min(5,r)}발`),row('첫 후속타',pct(volleyDamage(r))),row('후속 감쇠','66%')],AP02:[row('추가 치명 확률',pct(t.criticalChance)+'p'),row('추가 치명 배율','+'+t.criticalMultiplier.toFixed(2))],AP03:[row('후퇴 이동력',pct(t.retreat))],AP04:[row('계통 위력 가산','+'+pct(t.trajectory)+'p')],AP05:[row('상처 하나의 추가 피해',num(R.woundDamage(r))+' · 공격력 비례'),row('적용','대상마다 행동당 한 번'),row('상처','직접 명중마다 하나 · 전투 동안 유지'),row('제외','파편 · 독 · 추가 시위')],
+ SP01:[row('최대 축세 추가 위력',pct(t.swordCharge)),row('최대 축세 추가 사거리',pct(t.swordReach)),row('돌격 위력',pct(t.rushDamage)),row('검기 속도·크기',pct(t.bladeGeometry))],SP02:[row('최대 HP',pct(.05*d)),row('피해 감소',pct(.03*d)),row('전체 방어 상한',pct(HERO_ARMOR_CAP)),row('밀치기 저항',pct(knockbackResistance(r)))],SP03:[row('이동 거리',pct(.10*p)),row('점프 높이 계수',pct(.025*Math.max(0,r-1))),row('돌격 속도',pct(.015*r)),row('점프 소비',num(26.25*Math.max(25,75-5*r)/75))],SP04:[row('남은 이동력 1 m마다','피해 +'+pct(R.momentumPerMetre(r))),row('산정','시전 순간 한 번 · 이동력은 줄지 않음')],SP05:[row('불굴 잔여 HP',pct(t.lastStandHp)),row('발동 횟수','전투당 1회'),row('회복 자세',pct(t.lastStandGuard)+' 피해 감소 · 다음 내 턴까지')],
+ OP01:[row('주박이 붙은 적 하나마다','동행 공격 +'+pct(R.partyCharm(r)))],OP02:[row('혼행·초혼 명중','대상 부적 1턴 연장'),row('부적마다 연장 한도',`${R.charmExtension(r)}회`)],OP03:[row('소환령이 나누는 피해',pct(R.soulShareOf(r)))],OP04:[row('결속','턴 종료 때 2 m 안 가장 가까운 동료'),row('방호','4 m보다 멀어지면 각자 최대 HP '+pct(R.knotRule(r).ward)+' · 1라운드')],OP05:[row('점등','직접 쓴 혼행 3회'),row('네 번째 혼행','기력 0 · 피해 +'+pct(R.remnantRule(r).damage))]
  };return rows[id]||[];
 }
 export const activeSkills=(ids:string[])=>ids.filter(id=>SKILLS[id]&&!SKILLS[id].passive);
@@ -161,7 +177,7 @@ export const XP_CAP = xpAtLevel(MAX_LEVEL);
 export function levelOf(hero: HeroProgress | number) { const xp = typeof hero === 'number' ? hero : hero.xp; let l = 1; while (l < MAX_LEVEL && xp >= xpAtLevel(l + 1))
     l++; return l; }
 export function xpFraction(h: HeroProgress) { const l = levelOf(h); return l === MAX_LEVEL ? 1 : (h.xp - xpAtLevel(l)) / xpToNext(l); }
-export function freshHero(cls: ClassId): HeroProgress { const second=cls==='mage'?'M03':cls==='archer'?'A05':cls==='knight'?'S09':'O06'; return { xp: 0, ranks: cls!=='occultist'?{[baseSkill(cls)]:1}:{[baseSkill(cls)]:1,[second]:1}, statTraining:0, kills: 0, damage: 0, skillRevision:1, martialRevision:1,occultRevision:cls==='occultist'?1:undefined }; }
+export function freshHero(cls: ClassId): HeroProgress { const second=cls==='mage'?'M03':cls==='archer'?'A05':cls==='knight'?'S09':'O08'; return { xp: 0, ranks: cls!=='occultist'?{[baseSkill(cls)]:1}:{[baseSkill(cls)]:1,[second]:1}, statTraining:0, kills: 0, damage: 0, skillRevision:1, martialRevision:1,occultRevision:cls==='occultist'?1:undefined }; }
 export function freshRoster(): Roster { return { mage: freshHero('mage'), archer: freshHero('archer'), knight: freshHero('knight'), occultist: freshHero('occultist') }; }
 export function pointsEarned(h: HeroProgress) { return 3 + (levelOf(h) - 1) * 2; }
 export const STAT_KEYS=['hp','mp','attack','armor','critChance','critMultiplier','move'] as const;
@@ -237,8 +253,8 @@ export const HWIGYEOM_ARMOR_SCALE=1.10;
 export function heroStats(h:HeroProgress,cls:ClassId,loadout:string[]=[]){const level=levelOf(h),i=CLASS_IDS.indexOf(cls),L=level-1;
  const rank=(id:string)=>TALENT_MAP[id]?.cls===cls?rankPower(h.ranks[id]||0):0,vitality=cls==='knight'?durabilityPower(h.ranks.SP02||0):0,mobility=0,leap=rank('SP03'),defense=vitality;
  const hpBase=[390,365,610,460][i], hpGain=[32,30,48,36][i], armorBase=[.06,.08,.22,.11][i];
- const gain=STAT_GAINS[cls],invested=(key:StatKey)=>statTrainingRank(h)*gain[key],hp=(hpBase+L*hpGain)*(1+vitality*.05)*(1+invested('hp')),atkBase=[1.75,1.75,1.75,1.86][i],atkGain=[.18,.18,.18,.19][i],crit=criticalStats(cls,level,h.ranks),mp=Math.round(([120,96,104,144][i]+L*[8,6,7,9.5][i])*(1+(cls==='mage'?passiveTuning(h.ranks.MP02||0).maxMana:0))*(1+invested('mp')));
- const base={...crit,critChance:Math.min(.75,crit.critChance+invested('critChance')),critMultiplier:Math.min(3.5,crit.critMultiplier+invested('critMultiplier')),level,hp:Math.round(hp),mp,attack:(atkBase+L*atkGain)*(1+invested('attack')),armor:Math.min(HERO_ARMOR_CAP,(armorBase+L*.008+defense*.03)*(cls==='knight'?HWIGYEOM_ARMOR_SCALE:1)+invested('armor')),move:Math.round(([1120,1100,1210,1150][i]+L*36)*(1+mobility*.08+leap*.10)*(1+invested('move'))),speed:Math.round(([282,305,300,296][i]+L*5)*(1+mobility*.04)),regen:[14,14,14,18][i]+Math.floor(L*.6)+(cls==='mage'?passiveTuning(h.ranks.MP02||0).manaRegenFlat+mp*passiveTuning(h.ranks.MP02||0).manaRegenMax:0)};
+ const gain=STAT_GAINS[cls],invested=(key:StatKey)=>statTrainingRank(h)*gain[key],hp=(hpBase+L*hpGain)*(1+vitality*.05)*(1+invested('hp')),atkBase=[1.75,1.75,1.75,1.86][i],atkGain=[.18,.18,.18,.19][i],crit=criticalStats(cls,level,h.ranks),mp=Math.round(([120,96,104,144][i]+L*[8,6,7,9.5][i])*(1+invested('mp'))+(cls==='mage'?R.manaPool(h.ranks.MP02||0):0));
+ const base={...crit,critChance:Math.min(.75,crit.critChance+invested('critChance')),critMultiplier:Math.min(3.5,crit.critMultiplier+invested('critMultiplier')),level,hp:Math.round(hp),mp,attack:(atkBase+L*atkGain)*(1+invested('attack')),armor:Math.min(HERO_ARMOR_CAP,(armorBase+L*.008+defense*.03)*(cls==='knight'?HWIGYEOM_ARMOR_SCALE:1)+invested('armor')),move:Math.round(([1120,1100,1210,1150][i]+L*36)*(1+mobility*.08+leap*.10)*(1+invested('move'))),speed:Math.round(([282,305,300,296][i]+L*5)*(1+mobility*.04)),regen:[14,14,14,18][i]+Math.floor(L*.6)};
  const stats=equipmentStats(base,h.equipmentIds||[],cls);
  return {...stats,move:movementBudget(stats.move)*HERO_MOVEMENT_SCALE};}
 export function applyHero(u:Unit,h:HeroProgress,full=false,reason:'growth'|'equipment'|'restore'='growth'){

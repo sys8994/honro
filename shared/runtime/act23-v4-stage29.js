@@ -92,7 +92,7 @@ function geometryResolved(b){const m=mem(b),mode=m.gateGeometry;if(!['stable_ope
 }
 function observeDeath(app,observed=false){const b=app.engine.b,m=mem(b),u=boss(b);if(!u||alive(u)||m.death)return false;
  m.death={round:b.round,serial:serial(b),x:u.x,y:u.y,observed};m.earlyKill=m.phase<3;checkpoint(b,'stage29-boss-death',{early:m.earlyKill});
- delete u.moveTarget;delete u.aiMove;delete u.meleeAction;delete u.meleeFollow;
+ delete u.moveTarget;delete u.aiMove;delete u.meleeAction;
  b.queue=(b.queue||[]).filter(id=>id!==BOSS);u.vx=u.vy=0;
  for(const id of ['stage29-phase-1','stage29-phase-2','stage29-phase-3']){const s=V.mem(b).slots?.[id];if(s&&s.status!=='done'){s.status='cancelled';s.reason='stage29-boss-dead';}}
  for(const spec of b.honroV4Stage29Waves||[])if(!m.sources[spec.id]?.admitted){m.sources[spec.id]={admitted:false,cancelled:true,reason:'stage29-boss-dead',ids:[],round:b.round,serial:serial(b)};checkpoint(b,'stage29-source-cancelled:'+spec.id);}

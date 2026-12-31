@@ -368,7 +368,7 @@ test('changing only candidate skills or targets cannot restart the three-second 
 test('a different action projectile and volley cannot exempt an idle actor or be destroyed by its guard',()=>{
   const {e,b,u,target,events}=fixture();
   Object.assign(b,{active:target.id,side:0,phase:'aim'});
-  assert.equal(e.fire('A01',0,.6,false,undefined,0),true);
+  assert.equal(e.fire('A01',0,.6,false,0),true);
   const shot=b.projectiles[0];
   assert.equal(shot.owner,target.id);
   b.volley={template:structuredClone(shot),remaining:1,elapsed:0,interval:.5,index:0,angle:0,power:.6};
@@ -506,7 +506,7 @@ test('the three-second decision guard preserves a real long fall and its later i
 test('wall decision timeout leaves a committed real projectile and volley intact',()=>{
   const {e,b,u,target,events}=fixture();
   Object.assign(b,{active:target.id,side:0,phase:'aim'});
-  assert.equal(e.fire('A01',0,.6,false,undefined,0),true);
+  assert.equal(e.fire('A01',0,.6,false,0),true);
   const shot=b.projectiles[0];
   b.volley={template:structuredClone(shot),remaining:1,elapsed:0,interval:.5,index:0,angle:0,power:.6};
   const payload=JSON.stringify({projectiles:b.projectiles,volley:b.volley});
@@ -656,7 +656,7 @@ test('a native long projectile frames its actual approach before HPX damage',t=>
   const projection={forward:(x,y)=>({x,y}),inverse:(x,y)=>({x,y})};
   e.onEvent=ev=>{events.push(ev);observeEncounter(scene,e,ev);};
   followEncounter(scene,e,projection,300,220);
-  assert.ok(e.fireFor(u,'A02',aim.angle,aim.power,true,undefined,target));
+  assert.ok(e.fireFor(u,'A02',aim.angle,aim.power,true,target));
   const unchecked=new e.constructor(JSON.parse(JSON.stringify(b)));
   const other=unchecked.unit(target.id),hp=target.hp;
   let framed=false;

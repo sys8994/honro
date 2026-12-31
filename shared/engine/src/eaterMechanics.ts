@@ -2,7 +2,6 @@ import type {Engine} from './engine';
 import type {Unit,Projectile} from './types';
 import {clamp,terrainSurfaces,terrainRectIntersects} from './math';
 import {controlled} from './contribution';
-import {SKILLS} from './data';
 import {skillRadiusFactor} from './progression';
 import {MAGE_AREA_SCALE} from './mageGeometry';
 
@@ -10,7 +9,8 @@ import {MAGE_AREA_SCALE} from './mageGeometry';
 export function eaterCaptureRadius(rank:number){
  const r=clamp(Math.floor(rank),1,8);
  const prior=200+r*15;
- const primaryBlast=SKILLS.M13.radius*skillRadiusFactor(r)*MAGE_AREA_SCALE;
+ // 먹귀의 입은 옛 연폭호의 터짐과 같은 넓이로 정했다.
+ const primaryBlast=140*skillRadiusFactor(r)*MAGE_AREA_SCALE;
  return Math.max(prior*1.20,primaryBlast);
 }
 export function eaterTuning(rank:number){const r=clamp(Math.floor(rank),1,8);return {radius:eaterCaptureRadius(r),turns:[2,2,2,3,3,3,4,4][r-1]};}

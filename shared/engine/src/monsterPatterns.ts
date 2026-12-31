@@ -156,7 +156,7 @@ function patternDamage(e:Engine,u:Unit,k:MonsterPatternKind,skill:string){
 export function monsterPatternResponse(e:Engine){
  if(!fresh(e.b)||!e.canAct())return;
  const current=e.active;
- if(!hero(current)||current.stunnedRound===e.b.round||current.meleeFollow==='ready')return;
+ if(!hero(current)||current.stunnedRound===e.b.round)return;
  for(const owner of e.b.units){
   const w=owner.honroMonsterWindup;
   if(!w?.seen||!enemy(owner))continue;
@@ -286,7 +286,7 @@ export function monsterActionCompleted(e:Engine,u?:Unit){
  // subsequent action spends the cooldown, never the release itself.
  const s=u?.honroMonsterState;
  if(fresh(e.b)&&enemy(u)&&!u.acted&&s?.cooldown&&s.cooldownRound!==e.b.round)s.cooldown--;
- if(!fresh(e.b)||!hero(u)||u.acted||e.b.side!==0||u.stunnedRound===e.b.round||u.meleeFollow==='ready')return;
+ if(!fresh(e.b)||!hero(u)||u.acted||e.b.side!==0||u.stunnedRound===e.b.round)return;
  for(const owner of e.b.units){
   const w=owner.honroMonsterWindup;
   if(w?.seen&&w.offered.includes(u.id)&&!w.answered.includes(u.id))w.answered.push(u.id);

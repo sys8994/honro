@@ -57,7 +57,7 @@ test('only the actual arrow exiting an active veil carries drops to its terminal
     assert.equal(e.waterPass,undefined);
     let hit;
     e.onWorldContact=(_,h)=>{hit??=h;};
-    assert.ok(e.fire('A01',0,.8,false,undefined,-15));
+    assert.ok(e.fire('A01',0,.8,false,-15));
     const shaft=b.projectiles[0];
     for(let i=0;i<120&&b.projectiles.length;i++)e.stepProjectile(shaft,1/30);
     assert.equal(events.length,1);
@@ -88,7 +88,7 @@ test('a wet shot sticks to wood, passes it or splits there without sharing the p
       return send.apply(this,arguments);
     };
     e.onWorldContact=(p,h)=>contacts.push(h.worldSurface?.material);
-    assert.ok(e.fire(skill,0,.8,false,undefined,-8));
+    assert.ok(e.fire(skill,0,.8,false,-8));
     const parent=b.projectiles[0].id;
     for(let i=0;i<120&&b.projectiles.length;i++)for(const p of [...b.projectiles])e.stepProjectile(p,1/30);
     assert.equal(contacts[0],'wood');
@@ -148,7 +148,7 @@ test('the qi sweep belongs to its own real dirt impact only',()=>{
     assert.ok(!received.some(fx=>fx.sweep));
     let hit;
     e.onWorldContact=(_,h)=>{hit??=h;};
-    assert.ok(e.fire('M01',0,.67,false,undefined,-20));
+    assert.ok(e.fire('M01',0,.67,false,-20));
     for(let i=0;i<120&&b.projectiles.length;i++)for(const p of [...b.projectiles])e.stepProjectile(p,1/30);
     assert.equal(hit.worldSurface?.material,material);
     assert.ok(Math.abs(forecast.firstContact.xyz.x-hit.xyz.x)<1e-5);
@@ -231,7 +231,7 @@ for(const style of ['stockade','brush','fieldstone'])test(style+' opens a local 
   const hero=e.unit(b.active),forecast=e.predict(hero,C.SKILLS.A01,0,.8,undefined,true,false,0);
   let point;
   e.onWorldContact=(_,h)=>{point??=h.xyz;};
-  assert.ok(e.fire('A01',0,.8,false,undefined,0));
+  assert.ok(e.fire('A01',0,.8,false,0));
   for(let i=0;i<120&&b.projectiles.length;i++)for(const p of [...b.projectiles])e.stepProjectile(p,1/30);
   assert.ok(point?.x>9&&Math.abs(forecast.firstContact.xyz.x-point.x)<1e-5);
 });
@@ -275,7 +275,7 @@ test('a real fire gourd detonates on the predicted section once and displaces ne
   const {e,b,events,w}=scene(null,'stockade','M13'),owner=e.unit(b.active);
   const s=C.SKILLS.M13,pred=e.predict(owner,s,0,.75,undefined,true,false,0);
   assert.ok(!b.sceneryDamage&&!w.scenery.broken.size);
-  assert.ok(e.fire('M13',0,.75,false,undefined,0));
+  assert.ok(e.fire('M13',0,.75,false,0));
   const root=b.projectiles[0];
   let hit;
   e.onWorldContact=(_,h)=>{hit??=h;};
@@ -393,7 +393,7 @@ test('M06 real projectile ignites nearby fuel once and prediction is cold',()=>{
   assert.ok(!b.fires&&!b.embers&&!b.sceneryDamage);
   let hit;
   e.onWorldContact=(_,h)=>{hit??=h;};
-  assert.ok(e.fire('M06',0,.75,false,undefined,0));
+  assert.ok(e.fire('M06',0,.75,false,0));
   const p=b.projectiles[0];
   for(let i=0;i<60&&b.projectiles.includes(p);i++)e.stepProjectile(p,1/30);
   assert.ok(Math.abs(hit.xyz.x-pred.firstContact.xyz.x)<1e-5);

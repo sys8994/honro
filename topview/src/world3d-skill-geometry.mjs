@@ -12,7 +12,8 @@ const mix=(a,b,t)=>add(a,sub(b,a),t);
 
 // Compatibility only: old cores and explicitly versioned in-flight v2 casts.
 export const legacyRicochet={speed:15,min:2,max:18,reflectionCount:1};
-export const tetra={pitch:45,minSpeed:7.5,maxSpeed:15,delay:.16,spread:3.25,down:-3.8};
+/** 갈라진 세 갈래가 진행 축에서 벌어지는 속도(m/s)와 앞으로 남는 속도의 몫. */
+export const tetra={spread:3.4,keep:.85};
 export const tetraEdges=[[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]];
 export const tetraFaces=[[0,1,2],[0,2,3],[0,3,1],[1,3,2]];
 
@@ -237,6 +238,8 @@ export function panelContact(vertices,width,part,clear){
 // Real wave fronts: metres of authored geometry, not a per-segment animation
 // beat. The same plan/slices are consumed by combat and the ink renderer.
 export const WAVE_FRONT_SPEED=50;
+/** 동심파의 파면 속도(m/s)와 팔괘파의 여덟 획이 이어지는 시간(s). */
+const RESONANCE_SPEED=18,BAGUA_SECONDS=.5;
 export const isWaveShape=shape=>['ricochet','tetra','arcShell','ringShell','baguaWall'].includes(shape?.kind);
 const wavePlans=new WeakMap();
 export function wavePlan(shape){
@@ -247,7 +250,7 @@ export function wavePlan(shape){
     if(end>start+EPS)lines.push({a,b,start,end,group,width});
     return end;
   };
-  let duration=0,faceAt=null,centerEnd=0;
+  let duration=0,faceAt=null,rise=0;
   if(shape.kind==='ricochet'){
     let prior;
     for(const group of ['outbound','returning'])for(const [a,b] of shape[group]){
@@ -259,15 +262,20 @@ export function wavePlan(shape){
     const first=Math.max(...[1,2,3].map(i=>put(v[0],v[i],0,'edge',shape.edgeWidth)));
     duration=Math.max(first,...[[1,2],[2,3],[3,1]].map(([i,j])=>put(v[i],v[j],first,'edge',shape.edgeWidth)));
     faceAt=duration;
-  }else if(shape.kind==='arcShell'||shape.kind==='ringShell'){
+  }else if(shape.kind==='arcShell'){
     duration=shape.radius*shape.yaw/WAVE_FRONT_SPEED;
+  }else if(shape.kind==='ringShell'){
+    duration=shape.radius/RESONANCE_SPEED;
   }else if(shape.kind==='baguaWall'){
     const {at,vertices,width,height}=shape;
-    const start=Math.max(...vertices.map((v,i)=>put(at,v,0,'ray'+i,width)));
-    duration=Math.max(start,...vertices.map((v,i)=>put(v,vertices[(i+1)%vertices.length],start,'rim',width)));
-    centerEnd=height/WAVE_FRONT_SPEED;duration=Math.max(duration,centerEnd);
+    const beat=BAGUA_SECONDS/vertices.length;
+    vertices.forEach((v,i)=>{
+      const start=i*beat,turn=start+beat*.6,end=start+beat;
+      lines.push({a:at,b:v,start,end:turn,group:'ray'+i,width},{a:v,b:vertices[(i+1)%vertices.length],start:turn,end,group:'rim',width});
+    });
+    duration=BAGUA_SECONDS;rise=height/duration;
   }
-  const result={lines,duration:Math.max(EPS,duration),faceAt,centerEnd};
+  const result={lines,duration:Math.max(EPS,duration),faceAt,rise};
   wavePlans.set(shape,result);return result;
 }
 // Only the newly revealed part is damaging; a lingering drawn line is inert.

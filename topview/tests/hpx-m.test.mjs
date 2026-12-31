@@ -45,7 +45,7 @@ function fixture(id,{kind='human',rank=1,cover,targetAt=4,hp=2000,passive=3,save
   return {e,b,owner:e.unit('hero'),target:e.unit('target'),events};
 }
 function cast(f,id,pitch=0,power=.6){
-  assert.equal(f.e.fire(id,0,power,false,undefined,pitch),true);
+  assert.equal(f.e.fire(id,0,power,false,pitch),true);
   for(let i=0;i<300&&f.b.projectiles.length;i++){
     for(const p of [...f.b.projectiles])f.e.stepProjectile(p,f.e.simulationStep);
   }
@@ -469,7 +469,7 @@ test('15/30/60 Hz real-rig receivers, culling and Continue preserve physics, rec
       pull:.6,release:null,showArrow:true,lock:true});
     assert.ok(posed.tip.distanceTo(anchor.tip)<.001,'the real rig tip matches the actual HPX launch socket');
     view.actors.restorePose(view.entry);
-    assert.equal(f.e.fire('A01',0,.6,false,undefined,25),true);
+    assert.equal(f.e.fire('A01',0,.6,false,25),true);
     const shot=f.b.projectiles.find(p=>p.owner===f.owner.id);
     assert.deepEqual({x:shot.xyz.x,y:shot.xyz.y,z:shot.xyz.z},launch.xyz);
     assert.equal(f.events.filter(event=>event.type==='topviewActorLaunch').length,1);
@@ -556,7 +556,7 @@ test('Hwigyeom plays the authored contact pose from real skill receipts and save
   ]){
     const f=fixture(skill,{targetAt:skill==='S01'?2.6:.9,passive:0});
     const actors=new ActorMotion(manifest),seen=new Set();
-    assert.equal(f.e.fire(skill,0,.58,false,undefined,skill==='S04'?32:12),true,skill);
+    assert.equal(f.e.fire(skill,0,.58,false,skill==='S04'?32:12),true,skill);
     for(let i=0;i<85;i++){
       if(skill==='S04'&&i===2)assert.equal(f.e.manualDive(),true);
       f.e.tick(f.e.simulationStep);
@@ -579,7 +579,7 @@ test('the actual S04 dive lands with the common support impulse and its paid att
   const f=fixture('S04',{targetAt:2.2,passive:0}),dt=f.e.simulationStep;
   const focus=f.owner.focus,impacts=[];
   f.e.worldBodyImpact=(u,hit)=>{if(u===f.owner&&hit.supporting)impacts.push(u.hpx.motion.impact);};
-  assert.equal(f.e.fire('S04',0,.58,false,undefined,32),true);
+  assert.equal(f.e.fire('S04',0,.58,false,32),true);
   const cost=f.b.cast.cost;
   assert.ok(cost>0);
   for(let i=0;i<80&&f.b.projectiles.length;i++){
@@ -648,7 +648,7 @@ test('sword waves use the same flight origin for forecast, projectiles and the b
     const {e,owner}=f,s=C.SKILLS.S09,angle=37,power=.58;
     const expected=e.projectileOrigin(owner,s,angle,power,pitch).xyz;
     const prediction=e.predict(owner,s,angle,power,f.target,true,false,pitch);
-    assert.ok(e.fire(s.id,angle,power,false,undefined,pitch));
+    assert.ok(e.fire(s.id,angle,power,false,pitch));
     const projectile=f.b.projectiles[0],release=e.worldBodies.motionState(owner).action.swordRelease;
     const event=f.events.find(entry=>entry.name==='worldSkillShape'&&JSON.parse(entry.text).kind==='bladeRelease');
     assert.ok(event);
@@ -727,7 +727,7 @@ test('Damheo uses the same authored socket for forecast and committed HPX launch
     near(origin.x,foot.x+Math.cos(r)*forward+Math.sin(r)*side);
     near(origin.y,foot.y+Math.sin(r)*forward-Math.cos(r)*side);
     near(origin.z,foot.z+up);
-    assert.equal(e.fire(id,angle,power,false,undefined,pitch),true,id);
+    assert.equal(e.fire(id,angle,power,false,pitch),true,id);
     const launch=f.events.find(event=>event.type==='topviewActorLaunch');
     assert.equal(launch.skill,id);
     near(launch.projectile.x,origin.x);
@@ -791,7 +791,7 @@ test('Sodan fires 혼행 (bell), curse, summon, ward and bell casts from the shi
     near(predicted.y,foot.y+Math.sin(r)*forward-Math.cos(r)*side);
     // Tools held below the launch band leave from the band (2026-12-18).
     near(predicted.z,foot.z+Math.min(launchBand.max,Math.max(launchBand.min,up)));
-    assert.ok(e.fire(id,angle,power,false,undefined,pitch),id);
+    assert.ok(e.fire(id,angle,power,false,pitch),id);
     const release=f.events.find(event=>event.type==='topviewActorLaunch');
     assert.equal(release.skill,id);
     for(const axis of ['x','y','z'])near(release.projectile[axis],predicted[axis]);
@@ -896,7 +896,7 @@ test('a moving sword wave preserves its exact release socket on the interpolated
     if(i<26)sample(i*step,.5);
   }
   const before=sample(26*step,.25);
-  assert.ok(e.fire('S09',0,.6,false,undefined,6));
+  assert.ok(e.fire('S09',0,.6,false,6));
   const flame=events.find(event=>event.name==='worldSkillShape'&&JSON.parse(event.text).kind==='bladeRelease');
   const {tip:expected}=JSON.parse(flame.text);
   const release=sample(26.25*step,.5);
@@ -1078,7 +1078,7 @@ test('a displayed socket belongs only to the submitted preview and cast',()=>{
     for(const axis of ['x','y','z'])assert.deepEqual(guide({...presented,foot:{...foot,[axis]:foot[axis]+1}}),normal);
     assert.deepEqual(guide(),normal);
     assert.deepEqual(base(),normal);
-    assert.ok(e.fire(id,angle,power,false,undefined,pitch,undefined,presented));
+    assert.ok(e.fire(id,angle,power,false,pitch,undefined,presented));
     const shot=b.projectiles.find(p=>p.owner===owner.id);
     for(const k of ['x','y','z'])near(shot.xyz[k],socket[k]);
     assert.equal(e.castElevation,undefined);
