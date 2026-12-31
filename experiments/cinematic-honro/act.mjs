@@ -34,7 +34,7 @@ function look(e,target,weight,limit=1.25){
 }
 function curl(e,side,amount,spread=0){
   const h=bone(e,'hand_'+side),i1=bone(e,'index_01_'+side),p1=bone(e,'pinky_01_'+side);if(!h||!i1||!p1||!amount)return;
-  const across=at(i1).sub(at(p1)).normalize();if(side==='r')across.negate();
+  const across=at(i1).sub(at(p1)).normalize();if(side==="l")across.negate();
   // 엄지 쪽에서 새끼 쪽을 축으로 손바닥으로 굽힌다.
   for(const n of ['index','middle','ring','pinky'])for(const j of ['01','02','03']){const b=bone(e,`${n}_${j}_${side}`);if(b)spin(b,about(across,amount*(j==='01'?.55:.75)));}
   for(const j of ['02','03']){const b=bone(e,`thumb_${j}_${side}`);if(b)spin(b,about(across,amount*.35));}

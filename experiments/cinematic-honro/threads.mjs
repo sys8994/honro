@@ -7,9 +7,9 @@ export function createStrands(world,max=9000,{steps=STEPS,name='실'}={}){
   g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);
   const row=()=>new THREE.InstancedBufferAttribute(new Float32Array(max*4),4).setUsage(THREE.DynamicDrawUsage),rows={A:row(),B:row(),C:row(),S:row(),H:row()};
   for(const k in rows)g.setAttribute('s'+k,rows[k]);g.instanceCount=0;
-  const uniforms={time:{value:0},px:{value:.001},moon:{value:new THREE.Color(.52,.62,.85)},haze:{value:new THREE.Color(.06,.09,.15)},thin:{value:.0032}};
+  const uniforms={time:{value:0},px:{value:.001},moon:{value:new THREE.Color(.52,.62,.85)},haze:{value:new THREE.Color(.06,.09,.15)},tint:{value:new THREE.Vector3(.30,.008,.010)},thin:{value:.0032}};
   const material=new THREE.ShaderMaterial({uniforms,transparent:true,depthWrite:false,side:THREE.DoubleSide,vertexShader:`
-    attribute vec4 sA,sB,sC,sS,sH;uniform float time,px,thin;varying vec4 v;varying vec3 vC;varying float vD;
+    attribute vec4 sA,sB,sC,sS,sH;uniform float time,px,thin;uniform vec3 tint;varying vec4 v;varying vec3 vC;varying float vD;
     // sA 한끝+씨앗, sB 다른 끝+처짐, sC 눌린 점+그 위치(0이면 없다), sS 드러난 처음·끝·떨림·굵기, sH 온기 앞섬·온기 세기·짙기·풀림
     float hs(float n){return fract(sin(n*91.7)*43758.5);}
     vec3 at(float t){
@@ -28,8 +28,8 @@ export function createStrands(world,max=9000,{steps=STEPS,name='실'}={}){
       a.xyz+=n*position.y*w;gl_Position=projectionMatrix*a;vD=-a.z;
       vec3 T=normalize(q),V=normalize(cameraPosition-p),M=normalize(vec3(-.35,.72,.6)),H=normalize(V+M);float s=pow(max(0.,1.-abs(dot(T,H))*1.),1.);float sp=pow(sqrt(max(0.,1.-dot(T,H)*dot(T,H))),60.);
       float lit=.30+.70*sqrt(max(0.,1.-dot(T,M)*dot(T,M)));
-      vC=vec3(.30,.008,.010)*lit*(.25+.75*pow(hs(sA.w*7.+3.),1.6))*.36+vec3(.62,.26,.26)*sp*.10;
-      float f=sH.x-u;float on=sH.y*smoothstep(0.,.02,f)*(.55+.45*sin(u*60.-time*5.+w*8.)),edge=sH.y*exp(-f*f*5000.)*3.;vC+=vec3(1.,.50,.13)*(on*.75+edge);
+      vC=tint*lit*(.25+.75*pow(hs(sA.w*7.+3.),1.6))*.36+vec3(.62,.26,.26)*sp*.10;
+      float f=sH.x-u;float on=sH.y*smoothstep(0.,.02,f)*(.55+.45*sin(u*60.-time*5.+w*8.)),edge=sH.y*exp(-f*f*5000.)*3.;vC+=vec3(1.,.50,.13)*(on*1.5+edge);
       v=vec4(position.y,min(1.,want/least)*sH.z*smoothstep(.12,.4,-a.z),position.x,on+edge);}`,
     fragmentShader:`varying vec4 v;varying vec3 vC;varying float vD;uniform vec3 haze;void main(){float r=1.-v.x*v.x;float a=v.y;if(a<.004)discard;
       vec3 c=vC*(.45+.75*r);float k=1.-exp(-vD*.0052);gl_FragColor=vec4(mix(c,haze,k*(1.-min(1.,v.w))),a*mix(1.,.35,k*(1.-min(1.,v.w))));}`});

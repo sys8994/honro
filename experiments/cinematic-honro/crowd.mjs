@@ -95,7 +95,7 @@ function skin(lod,neck,top){
       {vec3 q=vec3(vRest.x*17.+vSoul.w*3.,vRest.y*2.6,vRest.z*17.);float e=.25,a=cwNoise(q);vec3 g=vec3(cwNoise(q+vec3(e,0,0))-a,0.,cwNoise(q+vec3(0,0,e))-a)/e;normal=normalize(normal-(viewMatrix*vec4(g,0.)).xyz*.75*(1.-vHead));}`).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
       {vec3 V=normalize(vViewPosition);float f=1.-abs(dot(normalize(normal),V));vec3 tone=mix(cwCold,cwWarm,vHue.y);
        float inner=exp(-pow((vSoul.x-.66)*7.,2.))*.035+.06*(1.-smoothstep(.02,.45,vSoul.x));
-       totalEmissiveRadiance+=tone*(pow(f,3.6)*(.07+.9*vHue.y)+inner*(.3+cwA)+vHue.y*.35*(.35+cwA))*vSoul.z;}`);
+       totalEmissiveRadiance+=tone*(pow(f,3.6)*(.07+.9*vHue.y)+inner*(.3+cwA)+vHue.y*vHue.y*1.25*(.25+cwA)*(.35+.65*smoothstep(.15,.9,vSoul.x)))*vSoul.z;}`);
   };
   return m;
 }

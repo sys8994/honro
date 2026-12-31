@@ -24,7 +24,7 @@ const cineChill={...roadNight,sun:c(.52,.68,1),strength:3.6,direction:polar(104,
   rim:c(.075,.10,.15),glow:c(.12,.08,.08),ember:c(.16,.07,.05),fogColor:c(.022,.036,.060),fogGlow:c(.10,.13,.19),fogShape:[.030,.13,-4,.0020],farWood:[60,260,.3,.2],contrast:1.26,exposure:1.6,vignette:.46};
 const cineNight={...roadNight,sun:c(.60,.77,1),strength:9.2,direction:polar(101,31),fill:1.25,environment:1.15,moonlight:1,starlight:.9,
   zenith:c(.006,.017,.050),middle:c(.020,.046,.086),rim:c(.055,.092,.145),glow:c(.05,.06,.09),ember:c(.05,.05,.06),cloudLit:c(.30,.38,.52),cloudShape:[.42,.82,.34],
-  fogColor:c(.016,.030,.052),fogGlow:c(.17,.24,.35),fogShape:[.026,.13,-5,.0016],fogPhase:[.66,.72,9],farWood:[60,260,.3,.2],contrast:1.30,exposure:1.55,vignette:.46,shadowsTint:c(-.004,.001,.008)};
+  fogColor:c(.016,.030,.052),fogGlow:c(.17,.24,.35),fogShape:[.0105,.13,-5,.0011],fogPhase:[.66,.72,9],farWood:[60,260,.3,.2],contrast:1.30,exposure:1.55,vignette:.46,shadowsTint:c(-.004,.001,.008)};
 const cineGold={...cineNight,strength:7.6,glow:c(.34,.19,.08),ember:c(.7,.33,.09),rim:c(.13,.125,.14),fogColor:c(.040,.040,.048),fogGlow:c(.42,.28,.15),exposure:1.5};
 const cineClock=[[1100,cineDusk],[1160,cineChill],[1220,cineNight],[1280,cineGold]];`]]],['/rebirth/ground.mjs',[['return opening?farGround(x,y,land,rough-.5):land;','return globalThis.cineLand?.(x,y,inner(cx,cy),d,land)??land;'],['reach=132','reach=330']]],
     ['/rebirth/forest.mjs',[['if(n.y<.70)continue;','if(n.y<.62||globalThis.cineOpen?.(px,py))continue;'],['reach=92','reach=230']]]]:[]];

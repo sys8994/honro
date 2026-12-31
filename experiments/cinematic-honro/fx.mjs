@@ -31,7 +31,7 @@ export async function createBoulders(s,{at,stones,debris=70,fall}){
         const a=w.length();if(a>.01)q.premultiply(new THREE.Quaternion().setFromAxisAngle(w.clone().divideScalar(a),a*dt));}
       path.set([pos.x,pos.y,pos.z],i*3);turn.set([q.x,q.y,q.z,q.w],i*4);}
     rows.push({o,r,path,turn,hits,q0,start,small:l>1});};
-  stones.forEach(([k,r,dx,dy,vx,vy,start],i)=>{const y=top+r*.80;top=y+r*.72;make(k,0,r,V(at[0]+dx,y,at[1]+dy),V(vx,.2,vy),start,rnd(i,50));});
+  stones.forEach(([k,r,dx,dy,vx,vy,start],i)=>{const y=top+r*.66;top=y+r*.52;make(k,0,r,V(at[0]+dx,y,at[1]+dy),V(vx,.2,vy),start,rnd(i,50));});
   const mid=(top+z0)/2;for(let i=0;i<debris;i++){const a=rnd(i,60)*6.28,sp=1+5*rnd(i,61);make(1+i%7,2,.07+.34*rnd(i,62)**2.4,V(at[0]+Math.cos(a)*1.6,z0+.6+rnd(i,63)*(top-z0-1),at[1]+Math.sin(a)*1.4),V(Math.cos(a)*sp+fall[0]*2.6,1+4*rnd(i,64),Math.sin(a)*sp+fall[1]*2.6),.02+rnd(i,65)*1.5,rnd(i,66));}
   const hits=rows.flatMap(r=>r.hits).sort((a,b)=>a[0]-b[0]);
   return {group,rows,hits,top,at,set(t){for(const b of rows){b.o.visible=!b.small||t>=b.start;const i=clamp(Math.floor(t/dt),0,N-1);b.o.position.fromArray(b.path,i*3);b.o.quaternion.fromArray(b.turn,i*4);}},
