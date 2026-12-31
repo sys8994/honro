@@ -50,5 +50,11 @@
     }, { capture: true, passive: false });
     window.addEventListener('pointerdown', () => { nativeExitUntil = 0; }, { capture: true });
     window.addEventListener('blur', () => { escapeHeld = false; fullscreenPress = false; nativeExitUntil = 0; });
-    G.HonroFullscreenInput = Object.freeze({ exit });
+    // The page's own full screen, or the one the browser opened itself (F11).
+    function state() {
+        const own = !document.fullscreenElement && !!window.matchMedia?.('(display-mode: fullscreen)').matches;
+        const active = own || !!document.fullscreenElement;
+        return { active, own, available: active || !!(document.fullscreenEnabled && document.documentElement.requestFullscreen) };
+    }
+    G.HonroFullscreenInput = Object.freeze({ exit, state });
 })(globalThis);

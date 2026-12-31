@@ -170,13 +170,9 @@ export function createSceneryField(packet,world){
       delete body.safe;delete u.tvCteSupport;
     }
     if(b.lodgedTerrain){
-      const lost=new Set();
       b.lodgedTerrain=b.lodgedTerrain.filter(({attachment:a})=>{
-        if(!collision.removed(a.scenery??a.surface?.split('/solid/')[0]))return true;
-        if(a.trapId!==undefined)lost.add(a.trapId);
-        return false;
+        return !collision.removed(a.scenery??a.surface?.split('/solid/')[0]);
       });
-      if(lost.size)b.occultTraps=b.occultTraps?.filter(t=>!lost.has(t.id));
     }
   }
   // The chapter turned a flag: swap what stands there, and let go of anyone it held.
@@ -308,7 +304,7 @@ export function createSceneryField(packet,world){
       hits.push({row,j,point,yaw:direction(v,row,xyz)});
     }
     deliver(engine,hits,p);
-    if(!shock&&!band&&(p.skill==='M06'||p.skill==='M13'||p.skill==='H2STONE'))fire.ignite(engine,xyz,radius,true);
+    if(!shock&&!band&&(p.skill==='M06'||p.skill==='H2STONE'))fire.ignite(engine,xyz,radius,true);
   }
   /** A weight coming down shakes what stands round it; one loosed thing may let go the next. */
   function shock(engine,xyz,radius,j,cause,from){

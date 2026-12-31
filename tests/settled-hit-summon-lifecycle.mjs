@@ -36,7 +36,7 @@ assert(!scene.arcFx.fxs.some(f=>f.kind==='swordCut'));
 assert(scene.arcFx.fxs.some(f=>f.kind==='ring'),'Unrelated warning feedback survives pause');
 const expectStale=process.argv.includes('--expect-stale'),cycles=[];
 for(let i=0;i<12;i++){
- const summon=e.spawnSummon(owner,'echo',owner.x+80,owner.y-80,1,1,false,undefined,'O08');
+ const summon=e.spawnSummon(owner,'lantern',owner.x+80,owner.y-80,1,'O12');
  while(b.round<summon.summonExpires)e.newRound();
  e.hurt(summon,1,foe.id);assert(summon.hurt>0&&!summon.dead);
  scene.settleHitFeedback(e,true);assert.equal(scene.hitFlashVisible(summon),false);

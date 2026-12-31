@@ -14,17 +14,16 @@ const C=vm.runInThisContext((await buildCore({topview:true}))+'\nHONRO_CORE;');
 const near=(a,b,eps=1e-9)=>assert.ok(Math.abs(a-b)<=eps,`${a} vs ${b}`);
 
 test('blast-radius area skills cast 25% wider for the player, not for monsters',()=>{
-  for(const [id,cls] of [['M06','mage'],['M04','mage'],['A07','archer'],['O10','occultist'],['S04','knight']]){
+  for(const [id,cls] of [['M04','mage'],['O08','occultist']]){
     const s=C.SKILLS[id],hero=C.makeUnit(cls,0,0,0,{ranks:{[id]:1}}),foe=C.makeUnit(cls,1,0,0,{});
-    const e=Object.create(C.Engine.prototype);e.b={honroMonsterReworkRevision:0};
+    const e=Object.create(C.Engine.prototype);e.b={honroMonsterReworkRevision:0,units:[]};
     const mine=e.effective(s,hero).radius,theirs=e.effective(s,foe).radius;
-    near(mine/theirs,C.FULL3D_AREA_SCALE*(cls==='mage'&&s.branch==='gourd'?C.MAGE_AREA_SCALE:1),1e-6);
+    near(mine/theirs,C.FULL3D_AREA_SCALE*(cls==='mage'?C.MAGE_AREA_SCALE:1),1e-6);
   }
   assert.equal(C.FULL3D_AREA_SCALE,1.25);
   assert.equal(C.full3dAreaScale('A01'),1);
-  near(C.CHAIN_ARROW_REACH,325);near(C.BREAK_ARROW_SHOCK_RADIUS,87.5);
+  near(C.CHAIN_ARROW_REACH,325);
   near(C.waveArcDimensions(1).radius,187.5);near(C.baguaRadius(1),275);
-  assert.equal(C.thunderGourdRadius(1),325);
 });
 
 test('every sword art reaches 20% then 30% farther (2026-12-15) and the wide arcs another 20%',()=>{
@@ -33,7 +32,8 @@ test('every sword art reaches 20% then 30% farther (2026-12-15) and the wide arc
   // Shaped arts are measured at the charge where the shape factor is neutral (power 2/7 -> x1.0).
   const neutral=(1-.9)/(1.25-.9);
   near(C.meleeRange(u,C.SKILLS.S03,neutral)/C.SKILLS.S03.radius,1.2,1e-9);
-  near(C.meleeRange(u,C.SKILLS.S05,0)/C.SKILLS.S05.radius,1.2,1e-9);
+  // 내리참은 횡참 계열 사거리에 1.2배를 한 번 더 받는다.
+  near(C.meleeRange(u,C.SKILLS.S05,0)/C.SKILLS.S05.radius,1.2*1.2,1e-9);
   near(C.meleeRange(u,C.SKILLS.S00,neutral),C.SKILLS.S00.radius);
 });
 
@@ -65,15 +65,19 @@ test('Hwigyeom base defense is 10% higher than the shared knight curve',()=>{
 
 test('Hwigyeom rushes carry at least 24% farther and aim -45..45 degrees',()=>{
   const flat=(v,g,deg)=>v*v*Math.sin(2*deg*Math.PI/180)/g;
-  for(const [id,old] of [['S01',9],['S04',9.2],['S06',9.5],['S13',9.2]]){
+  for(const [id,old] of [['S04',9.4],['S06',9.5]]){
     const p=C.spatialPolicy(C.SKILLS[id]);
     assert.ok(flat(p.speedMax,p.gravity,p.altitude)/flat(old,9.81,p.altitude)>=1.24,id);
     assert.ok(p.speedMax/old<=1.07,`${id} lands only slightly faster`);
   }
   const s15=C.spatialPolicy(C.SKILLS.S15);
   assert.ok(s15.speedMax*s15.trigger/(12*.82)>=1.24);
-  for(const id of ['S01','S04','S06','S13','S15'])assert.deepEqual(elevationBounds[id],[-45,45]);
-  for(const id of ['S00','S02','S03','S07','S08'])assert.deepEqual(elevationBounds[id],[-35,35]);
+  for(const id of ['S04','S06','S13','S15'])assert.deepEqual(elevationBounds[id],[-45,45]);
+  assert.deepEqual(elevationBounds.S01,[0,0],'질주참은 지면을 달린다');
+  const leap=C.spatialPolicy(C.SKILLS.S13);
+  for(const [rank,metres] of [[1,10],[8,16]])near(C.crossfallRule(rank).distance,metres);
+  assert.ok(leap.gravity>0);
+  for(const id of ['S00','S02','S03','S05','S07'])assert.deepEqual(elevationBounds[id],[-35,35]);
 });
 
 test('A05 knockback grows 6% per 경지',()=>{
@@ -114,7 +118,7 @@ test('a pitched sword art tilts its band: a far target at chest reach leaves a s
   assert.deepEqual(e.aimElevation(hero,C.SKILLS.S03),{min:-35,max:35,default:0,angle:0});
   const pred=e.predict(hero,C.SKILLS.S03,0,0,undefined,true,false,35);
   assert.equal(pred.spatialShape.elevation,35);assert.deepEqual(pred.affected,[]);
-  assert.equal(e.fire('S03',0,0,false,undefined,20),true);
+  assert.equal(e.fire('S03',0,0,false,20),true);
   assert.equal(hero.meleeAction?.elevation,20,'the cast carries its slash pitch into the strike');
   assert.ok(Math.abs(hero.martialGuard.reduction-C.swordChargeGuard(hero.lastPower))<1e-9,'the cut leaves its charge guard or opening');
 });

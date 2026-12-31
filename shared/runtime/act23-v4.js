@@ -19,7 +19,7 @@ function slot(app,id,context={}){const b=app.engine.b,m=mem(b);if(m.slots[id])re
  return m.slots[id]={id,rowPrefix:'v4.'+b.honroStage+'.'+id,status:context.actorId&&!alive(actor)?'cancelled':'pending',context:clone(context),round:b.round,serial:b.honroState.actorTurnSerial||0};
 }
 function ackSlot(b,id,proof={}){const m=mem(b),s=m.slots[id];if(s?.status==='cancelled')return false;m.slots[id]??={id,rowPrefix:'v4.'+b.honroStage+'.'+id};Object.assign(m.slots[id],{status:'done',proof:clone(proof)});m.sceneDone[id]=true;return true;}
-function safe(app){const e=app.engine,b=e?.b;return !!b&&!app.done&&!app.dialogue&&!app.charging&&!app.modal?.classList.contains('open')&&!G.document?.hidden&&!G.HonroAct3Void?.blocked(b)&&!['flight','review','summon','ally','won','lost'].includes(b.phase)&&!b.projectiles?.length&&!b.volley&&!b.summonTurn&&!b.units.some(u=>alive(u)&&(u.meleeAction||u.meleeFollow==='ready'))&&!e.settleBusy();}
+function safe(app){const e=app.engine,b=e?.b;return !!b&&!app.done&&!app.dialogue&&!app.charging&&!app.modal?.classList.contains('open')&&!G.document?.hidden&&!G.HonroAct3Void?.blocked(b)&&!['flight','review','summon','ally','won','lost'].includes(b.phase)&&!b.projectiles?.length&&!b.volley&&!b.summonTurn&&!b.units.some(u=>alive(u)&&(u.meleeAction))&&!e.settleBusy();}
 function satisfied(b,s){const m=mem(b);if(m.done[s.id])return true;const custom=plugin(b)?.stepSatisfied?.(b,s);if(custom!==undefined&&custom!==null)return !!custom;
  const crossing=G.HonroStakeCrossing?.crossings(b).findIndex(q=>q.markerId===s.id)??-1;
  if(crossing>=0)return (b.honroStakeCrossing?.checkpointProgress?.index||0)>crossing;

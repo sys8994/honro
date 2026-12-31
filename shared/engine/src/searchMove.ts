@@ -24,7 +24,6 @@ export function searchBlock(e:SearchHost,u?:Unit):string{
  if(e.noncombatWalk())return '전투 중에만 선택할 수 있습니다.';
  if(!e.canAct())return '내 차례에 선택할 수 있습니다.';
  if(u.retreat)return '이탈보 중에는 수색할 수 없습니다.';
- if(u.meleeFollow)return '공격을 이어가는 중에는 수색할 수 없습니다.';
  if(movementRestricted(u))return '이동이 묶인 동안에는 수색할 수 없습니다.';
  return '';
 }

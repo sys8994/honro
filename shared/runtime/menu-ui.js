@@ -14,9 +14,8 @@ const marks={
 };
 const insignia=name=>`<svg class="menu-insignia" viewBox="0 0 32 32" aria-hidden="true">${marks[name]||marks.bow}</svg>`;
 function fullscreen(){
- const active=!!G.document?.fullscreenElement;
- const available=active||!!(G.document?.fullscreenEnabled&&G.document.documentElement.requestFullscreen);
- return `<button type="button" class="fullscreen-setting" data-action="fullscreen" aria-pressed="${active}" ${available?'':'disabled'}><span>${insignia('frame')}전체화면</span><b data-fullscreen-label>${active?'나가기':available?'켜기':'지원 안 됨'}</b></button><p class="menu-status" data-fullscreen-status role="status">${available?'':'이 브라우저에서는 전체화면을 지원하지 않습니다.'}</p>`;
+ const {active,available}=G.HonroFullscreenInput?.state()??{};
+ return `<div class="setting"><label for="setting-fullscreen">전체화면</label><input id="setting-fullscreen" type="checkbox" data-action="fullscreen" ${active?'checked':''} ${available?'':'disabled'}></div><p class="menu-status" data-fullscreen-status role="status">${available?'':'이 브라우저에서는 전체화면을 지원하지 않습니다.'}</p>`;
 }
 function header(title,back){return `<header class="menu-header">${back?`<button class="menu-back" data-action="${back}" aria-label="뒤로">‹</button>`:''}<h2 id="menu-title">${title}</h2><button class="menu-close" data-action="close" aria-label="닫기" data-tooltip="현재 창을 닫고 돌아갑니다." data-shortcut="Escape">×</button></header>`;}
 function shell(app,title,body,{back,kind='settings-dialog',fixed=''}={}){app.open(`<div class="menu-fixed">${header(title,back)}${fixed}</div><div class="menu-body">${body}</div>`,kind);app.modal?.querySelectorAll?.('input[type=range]').forEach(lit);}
@@ -72,7 +71,7 @@ function settings(app,page='root'){
   ?group('타이틀에서 시작','<button class="menu-row" data-action="debug-opening">1장 처음부터</button><button class="menu-row" data-action="training">허공터</button>'):'')+(G.HonroActEndings?.debugControls(app)||'');}
  if(page==='debug'&&G.HonroTopview?.mapEditorUrl)body+=group('지도 제작',`<a class="menu-row" href="${esc(G.HonroTopview.mapEditorUrl)}" target="_blank" rel="noopener">맵에디터 열기 ↗</a><p class="menu-note">새 탭에서 편집합니다. 파일 → 1막 지도 열기로 시작하고 F5로 전투를 시험하세요. 저장은 파일로 보존하며 공개 게임에 자동 반영되지 않습니다.</p>`);
  if(page==='debug'&&G.HonroTopview?.faceEditorUrl)body+=group('인물 제작',`<a class="menu-row" href="${esc(G.HonroTopview.faceEditorUrl)}" target="_blank" rel="noopener">캐릭터 에디터 열기 ↗</a>`);
- shell(app,title,body,{back:page==='root'?null:'settings-back',fixed:page==='root'?fullscreen():''});
+ shell(app,title,page==='root'?fullscreen()+body:body,{back:page==='root'?null:'settings-back'});
 }
 function pause(app){const practice=app.practiceProfile,hub=app.practiceHub;
  const journey=G.HonroRestJourney?.hubEnabled(),direct=journey&&!practice&&!G.HonroRestJourney.canSuspend(app.profile,app.engine?.b);

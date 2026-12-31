@@ -59,19 +59,22 @@ function entries(b,u){
  if(u.curseTurns>0){const parts=[`저주 ${u.curseTurns}턴`];if(u.curseDamage>0)parts.push(`매 턴 기본 피해 ${+(u.curseDamage*(u.curseDamageOrigin?.damageRoll??1)).toFixed(1)}`);if(u.curseAttack>0)parts.push(`공격력 ${Math.round(u.curseAttack*100)}% 감소`);if(u.curseArmor>0)parts.push(`방어력 ${Math.round(u.curseArmor*100)}%p 감소`);add('curse','저주',parts.join(' · '),u.curseTurns);}
  if(u.betrayalUntil>0&&u.betrayalUntil>=b.round)add('betrayal','이간','이간 · 같은 편의 공격 대상이 됨',u.betrayalUntil-b.round+1);
  if(u.manifested)add('manifest','현형',`현형 · 동료에게도 보임 · ${Math.max(1,(u.manifestedUntil||b.round)-b.round+1)}턴`);
+ if(u.lightness?.until>=b.round)add('push','경신',`경신 · 무게 ${Math.round(u.lightness.mass*100)}% · 전해진 충격에 비례한 피해 · ${u.lightness.until-b.round+1}턴`,u.lightness.until-b.round+1);
  if(u.enthrall)add('enthrall','섭혼',`섭혼 · 소단 편으로 ${u.enthrall.actions}회 더 행동`,u.enthrall.actions);
- if(u.earthbind)add('earthbind','지박',`지박 · 매 턴 피해와 이동 방해 · ${Math.max(1,u.earthbind.until-b.round+1)}턴`);
- if(u.soulRemnants>0)add('remnant','잔혼',`잔혼 ${u.soulRemnants}/3 · 셋이 모이면 다음 기예 강화`,u.soulRemnants);
+ if(u.earthbind)add('earthbind','지박',`지박 · 스스로 움직이지 못하고 매 턴 피해 · ${Math.max(1,u.earthbind.until-b.round+1)}턴`,Math.max(1,u.earthbind.until-b.round+1));
+ if(u.hoist)add('slow','역천',`역천 · 허공에 매달려 이동 불가 · 공격 가능 · ${Math.max(1,u.hoist.until-b.round+1)}턴`);
+ if(u.frozen)add('slow','빙결','빙결 · 다음 이동 불가');
+ if(u.poison?.left>0)add('curse','중독',`중독 · 턴이 끝날 때 최대 체력 ${+(u.poison.fraction*100).toFixed(1)}% 피해`,u.poison.left);
+ for(const w of u.weaken||[])if(w.until>=b.round)add('curse','쇠약',`쇠약 · 공격력 −${Math.round(w.attack*100)}%`+(w.armor?` · 방어력 −${Math.round(w.armor*100)}%p`:'')+` · ${w.until-b.round+1}턴`,w.until-b.round+1);
+ if(Object.values(u.wounds||{}).some(w=>w.count>0)){const n=Math.max(...Object.values(u.wounds).map(w=>w.count));add('curse','살흔',`살흔 ${n}`,n);}
+ if(u.soulRemnants>0)add('remnant','잔혼',`잔혼 ${u.soulRemnants}/3 · 셋이 모이면 다음 혼행 강화`,u.soulRemnants);
+ if(u.goldEdge)add('power','금빛','금빛 · 다음 공격 피해 20% 증가');
+ if(u.knot){const ally=(b.units||[]).find(v=>v.id===u.knot.ally);add('shield','고운 매듭',`고운 매듭 · ${ally?.name||'동행'} · 4m 넘게 벌어지면 풀리며 둘 다 보호막`);}
  if(u.mark>0)add('prepared','표식','표식 · 표식을 남긴 편의 다음 직격 피해 50% 증가');
  if(u.breaks>0)add('guard','방어 붕괴',`방어 붕괴 · 다음 피격 ${u.breaks}회 방어력 약화`,u.breaks);
  if(u.shield>0)add('shield','보호막',`보호막 ${Math.round(u.shield)}`);
  if(u.arrivalGuard!==undefined)add('shield','착지 보호','착지 보호 · 다음 내 턴까지 받는 피해 10% 감소');
- if(u.martialGuard)add('guard',u.martialGuard.counter?'응수세':'수세',u.martialGuard.counter?'응수세 · 반격 대기':'수세');
- if(u.bladeScreen)add('guard','호신검막','호신검막 · 날아오는 공격을 받아 검기에 힘을 저장');
- if(u.bladeStored>0)add('power','축기',`축기 · 다음 검기 피해 ${Math.round(u.bladeStored*100)}% 증가`);
- if(u.meleeFollow==='ready')add('follow','파진연격','파진연격 · 검술 한 번');
- if(u.harmony)add('power','합세','합세 · 다음 기예 강화');
- if(u.jucheonReady)add('power','주천완성','주천완성');
+ if(u.martialGuard)add('guard',u.martialGuard.counter?'응수세':'수세',u.martialGuard.counter?`응수세 · 받는 피해 −${Math.round(u.martialGuard.reduction*100)}% · ${u.martialGuard.radius}m 안의 공격을 되돌림`:'수세');
  if(u.prepared)add('prepared','정심','정심 · 다음 절명 사격의 피해·치명타·방어 관통 강화');
  if(u.retreat)add('retreat','이탈보','이탈보 · 후퇴 단계');
  return list;
@@ -88,9 +91,6 @@ function reason(e,u,skill,power){
  if(b.side===1)return '적군 턴 · 행동을 기다리는 중';
  if(b.phase==='transition')return '턴 전환 중 · 착지와 이벤트 처리 대기';
  if(b.phase==='review')return '공격 결과 확인 중';
- if(e.canTurnArrow())return '전로시 · 전장을 눌러 1회 선회';
- if(b.phase==='flight'&&b.projectiles.some(p=>p.mode==='warriorDive'&&!p.dived))return '파산격 · 발사 버튼을 눌러 급강하';
- if(u.meleeFollow==='ready')return '파진연격 · 이동 없이 평참 또는 검술 한 번';
  if(u.retreat)return '후퇴 · 이동/점프만 가능 · 대기로 종료';
  if(b.phase==='flight')return b.projectiles.length||b.volley?'공격 처리 중':e.settleBusy()?'착지 대기 중':'공격 마무리 중';
  if(u.stunnedRound===b.round&&u.acted)return '기절로 이번 턴 행동 불가 · 다른 동행을 선택하세요';
@@ -112,7 +112,7 @@ function refresh(app,u){
    const focused=el.contains(document.activeElement);el.dataset.sig=sig;el.dataset.unit=u.id;
    const short=why==='이동·발사 가능'?'상태':why.startsWith('기력 부족')?'기력 부족':why.startsWith('재사용')?'재사용 대기':why.startsWith('기절')?'기절':why.split(' · ')[0];
    const label=states.length?`${states[0].name}${states.length>1?' +'+(states.length-1):''}`:short;
-   el.innerHTML=`<div class="status-details"><button class="status-trigger" type="button" data-action="inspect-hero" data-id="${esc(u.id)}" aria-label="${esc(u.name)} 상태와 캐릭터 정보"><span class="status-glyph" style="--status-color:${states[0]?.color||'#b7cbbf'}">${glyph(states[0]?.key||'shield')}${esc(label)}</span><span id="combat-passives" class="combat-passives" hidden></span></button></div><span class="status-announcement" role="status" aria-live="polite">${esc(states.map(s=>s.detail).join(' / '))}</span><span class="status-announcement" id="combat-action-reason">${esc(why)}</span>`;
+   el.innerHTML=`<div class="status-details"><button class="status-trigger" type="button" data-action="inspect-hero" data-id="${esc(u.id)}" aria-label="${esc(u.name)} 상태와 캐릭터 정보"><span class="status-glyph" style="--status-color:${states[0]?.color||'#b7cbbf'}">${glyph(states[0]?.key||'shield')}${esc(label)}</span></button></div><span class="status-announcement" role="status" aria-live="polite">${esc(states.map(s=>s.detail).join(' / '))}</span><span class="status-announcement" id="combat-action-reason">${esc(why)}</span>`;
    const trigger=el.querySelector('.status-trigger');
    // Native Space/Enter activation opens information without also charging a shot.
    trigger.onkeydown=trigger.onkeyup=e=>{if(['Space','Enter'].includes(e.code))e.stopPropagation();};
@@ -132,30 +132,13 @@ function refresh(app,u){
  // This HUD refresh owns the action hint; the per-frame charge label cannot overwrite a blocked-action reason.
  const fire=document.getElementById('fire');
  if(fire){
-  const previous=b.lastShots?.[u.id]?.power,follow=b.phase==='flight'&&app.flightAction();
+  const previous=b.lastShots?.[u.id]?.power;
   const title=fire.disabled?(why==='이동·발사 가능'?'지금은 발사할 수 없습니다.':why):
-    follow||(previous?'이전 발사 '+Math.round(previous*100)+'%':'누른 채 충전, 손을 떼어 발사');
+    (previous?'이전 발사 '+Math.round(previous*100)+'%':'누른 채 충전, 손을 떼어 발사');
   if(fire.dataset.tooltip!==title)fire.dataset.tooltip=title;
   const ids=(fire.getAttribute('aria-describedby')||'').split(/\s+/);
   if(!ids.includes('combat-action-reason'))fire.setAttribute('aria-describedby',[...ids,'combat-action-reason'].filter(Boolean).join(' '));
  }
 }
-function passivePresentation(u){
- const C=G.HONRO_CORE,r=u.ranks?.MP05||0,chain=u.swordChain||[];
- if(u.cls==='mage'&&r){
-  const percent=u.jucheonReady?100:Math.max(0,Math.min(100,Math.round(100*(u.jucheon||0)/C.JUCHEON_THRESHOLD[r-1]))),description=u.jucheonReady?'주천완성':`주천 ${percent}%`;
-  return {kind:'jucheon',label:'주천',description,html:`<span class="jucheon-state ${u.jucheonReady?'ready':''}" role="meter" aria-label="주천" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100" aria-valuetext="${description}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" class="track"/><circle cx="12" cy="12" r="9" pathLength="100" stroke-dasharray="${percent} 100"/></svg><span class="passive-full">${description}</span><span class="passive-short" aria-hidden="true">${u.jucheonReady?'완':`${percent}%`}</span></span>`};
- }
- if(u.cls==='knight'&&u.ranks?.SP04){
-  const schools=[['sword','검술','검'],['rush','돌격','돌'],['blade','검기','기']],description=u.harmony?'합세 준비':`연세 · ${schools.filter(([id])=>chain.includes(id)).map(([,name])=>name).join(' · ')||'아직 연결 없음'}`;
-  return {kind:'chain',label:u.harmony?'합세':'연세',description,html:`<span class="sword-chain" aria-label="${description}">${schools.map(([id,name,short])=>`<i class="${chain.includes(id)?'linked':''}" data-short="${short}">${name}</i>`).join('')}${u.harmony?'<b class="passive-full">합세</b>':''}</span>`};
- }
- return null;
-}
-function passives(app,u){
- const host=document.getElementById('combat-passives');if(!host)return;const trigger=document.getElementById('combat-status')?.querySelector('.status-trigger'),view=passivePresentation(u),sig=JSON.stringify([u.id,view]);if(host.dataset.sig===sig)return;host.dataset.sig=sig;
- host.hidden=!view;host.innerHTML=view?.html||'';
- if(trigger){if(view){trigger.dataset.passive=view.kind;trigger.dataset.passiveLabel=view.label;trigger.dataset.tooltip=view.description+' · 상태와 캐릭터 정보';}else{delete trigger.dataset.passive;delete trigger.dataset.passiveLabel;delete trigger.dataset.tooltip;}}
-}
-G.HonroCombatStatus={casts,softBind,warningDetail,entries,effects,reason,embedded,refresh,passives,passivePresentation};
+G.HonroCombatStatus={casts,softBind,warningDetail,entries,effects,reason,embedded,refresh};
 })(globalThis);

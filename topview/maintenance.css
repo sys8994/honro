@@ -267,16 +267,3 @@
   width: 5px;
   border-top: 1px solid #8a795c;
 }
-
-.honro #modal .maintenance-order-dialog { width: min(410px, 100%); }
-.maintenance-order-list { display: grid; gap: 6px; padding: 0; margin: 12px 0 0; }
-.maintenance-order-list li {
-  display: grid;
-  grid-template-columns: 24px minmax(0,1fr) 44px 44px;
-  align-items: center;
-  gap: 6px;
-  text-align: start;
-}
-.maintenance-order-list li > span { font: var(--type-value); font-variant-numeric: tabular-nums; }
-.maintenance-order-list li > strong { font: var(--type-body); }
-.maintenance-order-list button { min-height: 44px; padding: 0; font-size: 18px; }

@@ -71,6 +71,8 @@ export async function openStage({glb={}}={}){
         const {repairActorClips}=await import('/tools/character-pipeline/motion-p0/legacy-repairs.mjs');
         const {produce}=await import('/tools/character-pipeline/motion-p0/produce.mjs');
         repairActorClips(kind,model,sockets?.casts??sockets?.markers);
+        const {phrase}=await import('/tools/character-pipeline/motion-p0/phrases.mjs');
+        phrase(kind,model);for(const clip of model.animations)model.clips.set(clip.name,clip);
         if(solve!=='before')produce(kind,model,solve===true?null:solve,sockets?.casts??{},sockets?.markers??{});
       }else if(repair&&manifest[kind]?.motion){
         const {applyMotionPack,readMotionPack}=await import('/topview/src/motion-pack.mjs');
@@ -88,8 +90,8 @@ export async function openStage({glb={}}={}){
       models.set(key,model);
       return model;
     }
-    window.clipList=async(kind,url,repair)=>{
-      const model=await load(kind,url,repair,false);
+    window.clipList=async(kind,url,repair,solve=false)=>{
+      const model=await load(kind,url,repair,solve);
       return [...model.clips.values()].filter(clip=>clip.tracks.length).map(clip=>({name:clip.name,duration:clip.duration}));
     };
     // times: seconds into the clip. Returns a PNG data URL of the sheet.
@@ -154,7 +156,7 @@ if(import.meta.url===`file://${process.argv[1]}`){
   const glb=flag('glb'),url=glb?'/override.glb':`/topview/assets/characters3d/${kind}.glb`;
   const stage=await openStage({glb:glb?{'/override.glb':path.resolve(glb)}:{}});
   await mkdir(out,{recursive:true});
-  const list=await stage.page.evaluate(([kind,url,repair])=>window.clipList(kind,url,repair),[kind,url,repair]);
+  const list=await stage.page.evaluate(([kind,url,repair,solve])=>window.clipList(kind,url,repair,solve),[kind,url,repair,has('solve')]);
   for(const clip of list.filter(clip=>!clips.length||clips.includes(clip.name))){
     const from=Number(flag('from')??0)*clip.duration,to=Number(flag('to')??1)*clip.duration;
     if(has('video')){

@@ -230,7 +230,7 @@ function stepActor(app,e,u,q,action,dt){
      aim=ready.value.aim;target=decided;q.targetId=target.id;
     }
    }
-   if(aim&&e.fireFor(u,skill,aim.angle,aim.power,true,undefined,target)){
+   if(aim&&e.fireFor(u,skill,aim.angle,aim.power,true,target)){
     log(e,u,u.allyRole==='daoist'?'daoist-shot':'curse-shot',target.id);
     q.logged=true;q.phase='flight';q.elapsed=0;e.emit('save');
    }else{u.shield=Math.max(u.shield,28);log(e,u,'hold-fire',target.id);q.phase='after';q.elapsed=0;}

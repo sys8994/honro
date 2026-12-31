@@ -22,7 +22,7 @@ const back=.10;
 const draws={Draw:[.23,.75,.92],WaveDraw:[.23,.75,.92],RushDraw:[.23,.75,.9]};
 // Recoveries bring it out to meet the blade where they run into the draw in reverse.
 const returns=['Recover','RecoverLeft','WaveRecover','RushRecover'],out=[.24,.44];
-const strokes=['Slash','BackSlash','Spin','Wave','Rush','Dive','RushLand'];
+const strokes=['Combo','DownSlash','Thrust','Slash','BackSlash','Spin','Wave','Rush','Dive','RushLand'];
 
 const slide=(drawn,to=new THREE.Matrix4())=>{
   const turn=-drawn/arc.radius,c=Math.cos(turn),s=Math.sin(turn),{radius:x,from:y}=arc;

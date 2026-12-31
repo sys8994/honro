@@ -54,13 +54,11 @@
 }
 .menu-group + .menu-group { margin-block-start: 10px; }
 [data-ui3b] .honro #modal .menu-group h3 { margin: 0 0 4px; color: #e0c38b; }
-[data-ui3b] .honro #modal .menu-group :is(select,.fullscreen-setting) {
+[data-ui3b] .honro #modal .menu-group select {
   min-height: 44px;
   background: #262117 url('./assets/ui3b/key.webp') center / 100% 100%;
   color: #f1e1ba;
 }
-.menu-group .fullscreen-setting { display: flex; align-items: center; gap: 12px; justify-content: space-between; width: 100%; }
-.menu-group .fullscreen-setting span { display: inline-flex; align-items: center; gap: 8px; }
 .menu-group .menu-status:empty { display: none; }
 .tuning-spectrum {
   display: grid;

@@ -36,7 +36,7 @@ export const SPATIAL_GRAVITY = 9.81;
 export const SPATIAL_POLICY_REVISION = 2;
 export const splitTime45 = (speed:number) => speed*Math.SQRT1_2/SPATIAL_GRAVITY;
 export const SPATIAL_ARROW_SPREAD = {
-    scatter: { yaw: 22.5, pitch: 10 },
+    scatter: { yaw: 13.5, pitch: 10 },
     followup: { yaw: 2, pitch: 2.5 },
 } as const;
 
@@ -77,9 +77,9 @@ const primary: Record<string, Omit<SpatialPolicy,'drag'>> = {
     A06:arrow(28),
     A07:arrow(28.5),
     A08:arrow(26),
-    A09:flight(1,60,6,17,{radius:.032}),
-    A11:flight(1,43,4.8,15.2,{radius:.032,terminal:'burst'}),
-    A12:arrow(24,{reaction:'return',terminal:'return',triggerMin:.48,trigger:1.12},10),
+    A09:flight(1,9,7,24,{radius:.032,reaction:'steer'}),
+    A11:flight(1,46,6,19,{radius:.032,gravityScale:.92}),
+    A12:arrow(23,{},12),
     A13:arrow(26,{reaction:'steer'}),
     A14:arrow(31,{},9),
     A15:arrow(17,{reaction:'split',terminal:'split',triggerMin:splitTime45(8),trigger:splitTime45(17)},33),
@@ -95,26 +95,25 @@ const primary: Record<string, Omit<SpatialPolicy,'drag'>> = {
     M09:stake(12.0),
     M10:stake(12.4),
     M11:flight(2,13,6,15,{radius:0,hit:'none',reaction:'reflect',terminal:'geometry',reflections:1}),
-    M12:flight(2,45,7.5,15,{radius:0,reaction:'triangle',terminal:'geometry',triggerRule:'apexDelay',splitDelay:.16}),
+    M12:flight(2,45,7.5,15,{radius:0,reaction:'triangle',terminal:'geometry',triggerRule:'apexDelay',splitDelay:.55}),
     M13:jug(12.4),
     M15:flight(1,18,5.4,15,{terminal:'geometry'}),
     M99:stake(12.8),
-    S01:flight(1,32,2.8,9*RUSH_REACH_SPEED,{radius:.2,terminal:'land',gravityScale:RUSH_REACH_GRAVITY*PACE_RUSH_GRAVITY}),
-    S04:rush(43,9.2*RUSH_REACH_SPEED,false,RUSH_REACH_GRAVITY*PACE_RUSH_GRAVITY),
+    S01:flight(2,0,2.8,14.5,{radius:.2,hit:'sweep',reaction:'sweep',terminal:'land',triggerMin:.30,trigger:.98}),
+    S04:rush(38,9.4*RUSH_REACH_SPEED,false,RUSH_REACH_GRAVITY*PACE_RUSH_GRAVITY),
     S06:rush(23,9.5*RUSH_REACH_SPEED,true,RUSH_REACH_GRAVITY*PACE_RUSH_GRAVITY),
-    S09:blade(1),
+    S09:flight(2,0,9,17,{gravityScale:0,radius:.30,hit:'sweep',reaction:'pierce',trigger:.86}),
     S10:blade(1),
-    S11:blade(2,{hit:'sweep',reaction:'pierce'}),
+    S11:flight(1,2,15,15,{gravityScale:0,radius:.10,reaction:'split',terminal:'split',triggerDistanceMin:4.5,triggerDistance:14}),
     S12:blade(2,{hit:'sweep',reaction:'orbit'}),
-    S13:rush(38,9.2*RUSH_REACH_SPEED,true,RUSH_REACH_GRAVITY*PACE_RUSH_GRAVITY),
-    S14:blade(1,{terminal:'burst'}),
+    S13:rush(36,9.2*RUSH_REACH_SPEED,true,RUSH_REACH_GRAVITY*PACE_RUSH_GRAVITY),
     S15:flight(2,0,2.8,13.5,{radius:.2,hit:'sweep',reaction:'sweep',terminal:'land',triggerMin:.28,trigger:.91}),
     O01:ghost(1,3,4.7,12.4,{terminal:'burst',triggerMin:.5,trigger:1.42}),
     LO01:ghost(1,3,4.7,12.4,{terminal:'burst',triggerMin:.5,trigger:1.42}),
-    O02:ghost(4,4,4.6,14,{hit:'sweep',terminal:'burst',triggerMin:.7425,trigger:2.16}),
-    O03:ghost(1,19,5.3,11.2,{gravityScale:-.62,reaction:'split',terminal:'split',triggerMin:.62,trigger:1.52}),
-    O04:ghost(3,2,6,15.2,{gravityScale:.08,terminal:'burst',triggerMin:.47,trigger:1.58,triggerDistanceMin:3,triggerDistance:16}),
-    O05:ghost(1,3,5.0,13,{gravityScale:.14,hit:'sweep',reaction:'return',terminal:'return',triggerMin:.65,trigger:1.58}),
+    O02:ghost(4,4,4.6,14,{hit:'sweep',terminal:'cancel',triggerMin:.7425,trigger:2.16}),
+    O03:ghost(1,5,5.6,14.5,{gravityScale:.12}),
+    O04:ghost(3,2,6,15.2,{gravityScale:.08,triggerMin:.47,trigger:1.58,triggerDistanceMin:3,triggerDistance:16}),
+    O05:ghost(1,3,5.4,14,{gravityScale:.14,reaction:'return'}),
     O06:flight(1,12,4.5,15.7,{gravityScale:.75}),
     O07:flight(1,12,4.5,16.1,{gravityScale:.75}),
     O08:flight(1,12,4.5,16.5,{gravityScale:.75}),
@@ -122,9 +121,8 @@ const primary: Record<string, Omit<SpatialPolicy,'drag'>> = {
     O10:flight(1,12,4.5,16.9,{gravityScale:.75}),
     O11:flight(2,32,4,13,{terminal:'summon'}),
     O12:ghost(4,11,4.1,12.0,{gravityScale:.35,terminal:'summon',triggerMin:.53,trigger:1.15}),
-    O13:flight(2,32,4,12.7,{terminal:'summon'}),
+    O13:flight(2,5,6,15,{gravityScale:.20,terminal:'summon',triggerMin:.9,trigger:2.4}),
     O14:ghost(2,28,4,11,{gravityScale:.55,terminal:'summon'}),
-    O15:ghost(2,15,4.1,11.3,{terminal:'summon',triggerMin:.57,trigger:1.45}),
     O16:ghost(1,6,5.1,13.7,{gravityScale:.20,terminal:'converge',triggerMin:.63,trigger:1.58}),
     HBT01:flight(1,-12,4.8,10.5,{gravityScale:.08,terminal:'burst'}),
     HBT02:flight(1,-10,5.4,11.8,{gravityScale:.12}),
@@ -147,8 +145,8 @@ const primary: Record<string, Omit<SpatialPolicy,'drag'>> = {
     H2KEEPER:flight(1,8,5,12.4,{gravityScale:.34,radius:.05}),
 };
 
-const noFlight = new Set(['prepare','waveRing','melee','lifeSlash','meleeWide','meleeTurn','meleeCombo',
-    'counterStance','beastBite','beastRam','beastGore','beastPick','beastRoll','beastToll']);
+const noFlight = new Set(['prepare','waveRing','melee','meleeWide','meleeDown','meleeCombo','lifeThrust',
+    'counterStance','bladeScreen','summonEcho','beastBite','beastRam','beastGore','beastPick','beastRoll','beastToll']);
 // The hidden legacy registry keeps its own modes. In particular LA10 is a mark
 // projectile even though A10 is preparation, and LS08 is a grappling weapon.
 const legacyArrow = new Set(['arrow','pierce','ricochet','triple','push','bind','break','sticky','pull','mark','windArrow','homing']);
@@ -167,7 +165,6 @@ function legacyFlight(skill: Skill) {
         return flight(1,32,4.7,13*speed,{gravityScale,reaction:'split',terminal:'split',triggerMin:.38,trigger:.67});
     if(['shieldthrow','crescent','twinCrescent','groundwave'].includes(mode))
         return blade(mode==='groundwave'?2:1,{reaction:mode==='shieldthrow'?'reflect':'impact'});
-    if(['summonCharger','summonWarden','summonHost'].includes(mode))return flight(2,30,4,11*speed,{gravityScale,terminal:'summon'});
     // Outside Yeonmok, later monster kits still own their authored phase and speed.
     if(mode.startsWith('honro'))return flight(phase==='all'?4:phase==='terrain'?3:1,9,3.8,9.8*speed,
         {gravityScale,terminal:'burst',...(phase?{triggerMin:.45,trigger:1.15}:{})});
@@ -177,14 +174,13 @@ function legacyFlight(skill: Skill) {
 export function spatialPolicy(skill: Skill): SpatialPolicy | null {
     if (skill.passive || noFlight.has(skill.mode)) return null;
     const authored=primary[skill.id] ?? legacyFlight(skill);
-    return {...authored, drag:['A09','M11','M12'].includes(skill.id)?0:dragFor(skill)};
+    return {...authored, drag:['M11','M12','S09','S11'].includes(skill.id)?0:dragFor(skill)};
 }
 
 /** Modes which have a new physical flight after leaving a root or staged effect. */
 const child: Record<string, Omit<SpatialPolicy,'drag'>> = {
     summonBolt:flight(3,0,11.1,11.1,{gravityScale:0,reaction:'steer',terminal:'cancel',trigger:1.2}),
     seekChild:flight(1,-8,7.5,13,{radius:.032,reaction:'steer'}),
-    spiritRain:flight(1,-44,3.0,6.3,{gravityScale:.55,terminal:'burst'}),
     iceShard:flight(1,9,3,4.7,{radius:.04}),
     ember:flight(1,-19,2,4.7,{radius:.04,terminal:'burst'}),
     stormBolt:flight(1,-49,5.3,6.2,{gravityScale:0,terminal:'burst'}),
@@ -193,6 +189,9 @@ const child: Record<string, Omit<SpatialPolicy,'drag'>> = {
     hunterBolt:flight(1,-10,7,13,{radius:.032,reaction:'steer'}),
     nightBolt:flight(1,-8,6,10,{gravityScale:.18,reaction:'steer',terminal:'burst'}),
     frostChip:flight(1,10,2.9,2.9,{radius:.028,trigger:.48,terminal:'cancel'}),
+    scissorBlade:flight(1,0,15,15,{gravityScale:0,radius:.10,reaction:'pierce'}),
+    traceStep:flight(4,0,12,12,{gravityScale:0,hit:'sweep',reaction:'return',terminal:'cancel'}),
+    echoSpirit:flight(1,3,4,14,{gravityScale:.18}),
     fireChip:flight(1,10,2.9,2.9,{radius:.028,trigger:.48,terminal:'cancel'}),
     ironChip:flight(1,10,5,5,{radius:.026,trigger:.60,terminal:'cancel'}),
     convergeSpirit:flight(4,0,3,10,{gravityScale:0,terminal:'converge',reaction:'steer',trigger:2.25}),

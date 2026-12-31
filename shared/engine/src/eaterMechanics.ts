@@ -2,16 +2,11 @@ import type {Engine} from './engine';
 import type {Unit,Projectile} from './types';
 import {clamp,terrainSurfaces,terrainRectIntersects} from './math';
 import {controlled} from './contribution';
-import {SKILLS} from './data';
-import {skillRadiusFactor} from './progression';
-import {MAGE_AREA_SCALE} from './mageGeometry';
 
 /** Capture and its guide use the same canonical ground-plane units. */
 export function eaterCaptureRadius(rank:number){
  const r=clamp(Math.floor(rank),1,8);
- const prior=200+r*15;
- const primaryBlast=SKILLS.M13.radius*skillRadiusFactor(r)*MAGE_AREA_SCALE;
- return Math.max(prior*1.20,primaryBlast);
+ return (200+r*15)*1.20;
 }
 export function eaterTuning(rank:number){const r=clamp(Math.floor(rank),1,8);return {radius:eaterCaptureRadius(r),turns:[2,2,2,3,3,3,4,4][r-1]};}
 /** Narrative identity, never elite rank or display name, makes a boss immune. */

@@ -45,7 +45,7 @@ function fixture(id,{kind='human',rank=1,cover,targetAt=4,hp=2000,passive=3,save
   return {e,b,owner:e.unit('hero'),target:e.unit('target'),events};
 }
 function cast(f,id,pitch=0,power=.6){
-  assert.equal(f.e.fire(id,0,power,false,undefined,pitch),true);
+  assert.equal(f.e.fire(id,0,power,false,pitch),true);
   for(let i=0;i<300&&f.b.projectiles.length;i++){
     for(const p of [...f.b.projectiles])f.e.stepProjectile(p,f.e.simulationStep);
   }
@@ -205,38 +205,16 @@ test('actual O09 keeps four enemy professions on their original model and HPX bo
   }
 });
 
-test('OP01 uses the actual terrain anchor, consumes once and leaves the paper across Continue',()=>{
-  const f=fixture('O06',{targetAt:12});
-  cast(f,'O06',-20);
-  const rows=f.b.lodgedTerrain;
-  assert.equal(rows.length,1);
-  const [trap]=f.b.occultTraps;
-  assert.equal(rows[0].attachment.trapId,trap.id);
-  assert.deepEqual(rows[0].xyz,JSON.parse(JSON.stringify(trap.worldAnchor)));
-  const {e,b,target}=fixture('O06',{saved:JSON.parse(JSON.stringify(f.b))});
-  e.worldBodies.place(target,rows[0].xyz,true);
-  const hp=target.hp;
-  e.tickOccult();
-  assert.ok(target.hp<hp);
-  assert.equal(b.occultTraps.length,0);
-  const spent=target.hp;
-  e.tickOccult();
-  assert.equal(target.hp,spent);
-  assert.equal(b.lodgedTerrain.length,1);
-  assert.equal(e.worldBodies.motionState(target).impulse,undefined);
-});
-
-test('terrain paper survives OP01 expiry, and ineligible techniques and loadouts leave inert paper',()=>{
-  for(const [id,passive,eligible] of [['O06',0,false],['O07',3,true],['O08',3,true],['O09',3,false],['O10',3,false]]){
-    const {b,e,...other}=fixture(id,{targetAt:12,passive});
-    cast({b,e,...other},id,-20);
+test('빗나간 부적은 지형에 종이로만 남고 바닥 함정이 되지 않는다',()=>{
+  for(const id of ['O06','O07','O08','O09','O10']){
+    const {b,e,target,...other}=fixture(id,{targetAt:12});
+    cast({b,e,target,...other},id,-20);
     assert.equal(b.lodgedTerrain?.length,1,id);
-    assert.equal(!!b.lodgedTerrain[0].attachment.trapId,eligible,id);
-    if(!eligible)continue;
-    b.round=b.occultTraps[0].expires+1;
-    e.tickOccult();
-    assert.equal(b.occultTraps.length,0);
-    assert.equal(b.lodgedTerrain.length,1);
+    assert.equal(b.occultTraps?.length??0,0,id);
+    const hp=target.hp;
+    e.worldBodies.place(target,b.lodgedTerrain[0].xyz,true);
+    e.newRound();
+    assert.equal(target.hp,hp,id);
   }
 });
 
@@ -469,7 +447,7 @@ test('15/30/60 Hz real-rig receivers, culling and Continue preserve physics, rec
       pull:.6,release:null,showArrow:true,lock:true});
     assert.ok(posed.tip.distanceTo(anchor.tip)<.001,'the real rig tip matches the actual HPX launch socket');
     view.actors.restorePose(view.entry);
-    assert.equal(f.e.fire('A01',0,.6,false,undefined,25),true);
+    assert.equal(f.e.fire('A01',0,.6,false,25),true);
     const shot=f.b.projectiles.find(p=>p.owner===f.owner.id);
     assert.deepEqual({x:shot.xyz.x,y:shot.xyz.y,z:shot.xyz.z},launch.xyz);
     assert.equal(f.events.filter(event=>event.type==='topviewActorLaunch').length,1);
@@ -484,30 +462,6 @@ test('15/30/60 Hz real-rig receivers, culling and Continue preserve physics, rec
     console.log('HPX motion parity',JSON.stringify({hz,...options,ticks:result.physics.length,
       receipts:result.events.map(({kind,tick,sequence,actorId})=>({kind,tick,sequence,actorId})),origin:result.origin}));
   }
-});
-
-test('a trap on the lower surface does not reach an actor on a deck at the same XY',()=>{
-  const open=fixture('O06',{targetAt:12});
-  cast(open,'O06',-20);
-  const {x,y}=open.b.occultTraps[0].worldAnchor;
-  // The deck's near edge sits just past the anchor: the talisman leaves the
-  // launch band (1.3 m, 2026-12-18) and falls steeply under that edge.
-  const a=x-.06,b=x+.65,c=y-.65,d=y+.65,z=.22;
-  const cover={id:'deck',surfaceId:'deck',kind:'deck',material:'wood',landable:true,
-    points:[a,c,z,b,c,z,a,d,z,a,d,z,b,c,z,b,d,z]};
-  const lower=fixture('O06',{targetAt:12,cover});
-  cast(lower,'O06',-20);
-  const [trap]=lower.b.occultTraps;
-  near(trap.worldAnchor.z,0);
-  lower.e.worldBodies.place(lower.target,{...trap.worldAnchor,z},true);
-  const hp=lower.target.hp;
-  lower.e.tickOccult();
-  assert.equal(lower.target.hp,hp);
-  assert.equal(lower.b.occultTraps.length,1);
-  lower.e.worldBodies.place(lower.target,trap.worldAnchor,true);
-  lower.e.tickOccult();
-  assert.ok(lower.target.hp<hp);
-  assert.equal(lower.b.occultTraps.length,0);
 });
 
 test('a sword contact cuts at blade height: over a low wall, under an overhang, never through cover at the cut plane',()=>{
@@ -550,15 +504,14 @@ test('Hwigyeom plays the authored contact pose from real skill receipts and save
       {hpx,yaw:0,atWorld:f.e.actorWorld(f.owner),flight:f.b.projectiles.find(p=>p.owner===f.owner.id)});
   };
   for(const [skill,expected] of [
-    ['S00','Slash'],['S02','Slash'],['S03','Slash'],['S05','Spin'],['S07','BackSlash'],['S08','Guard'],
-    ['S01','Rush'],['S04','Dive'],['S06','Rush'],['S13','Rush'],['S15','Rush'],
+    ['S00','Slash'],['S02','Thrust'],['S03','Slash'],['S05','DownSlash'],['S07','Combo'],['S08','Guard'],
+    ['S01','Rush'],['S04','Slash'],['S06','Rush'],['S13','Rush'],['S15','Rush'],
     ['S09','Wave'],['S10','Wave'],['S11','Wave'],['S12','Wave'],['S14','Wave'],
   ]){
     const f=fixture(skill,{targetAt:skill==='S01'?2.6:.9,passive:0});
     const actors=new ActorMotion(manifest),seen=new Set();
-    assert.equal(f.e.fire(skill,0,.58,false,undefined,skill==='S04'?32:12),true,skill);
+    assert.equal(f.e.fire(skill,0,.58,false,skill==='S04'?32:12),true,skill);
     for(let i=0;i<85;i++){
-      if(skill==='S04'&&i===2)assert.equal(f.e.manualDive(),true);
       f.e.tick(f.e.simulationStep);
       const subject=choose(f,actors);
       seen.add(subject.clip);
@@ -579,11 +532,10 @@ test('the actual S04 dive lands with the common support impulse and its paid att
   const f=fixture('S04',{targetAt:2.2,passive:0}),dt=f.e.simulationStep;
   const focus=f.owner.focus,impacts=[];
   f.e.worldBodyImpact=(u,hit)=>{if(u===f.owner&&hit.supporting)impacts.push(u.hpx.motion.impact);};
-  assert.equal(f.e.fire('S04',0,.58,false,undefined,32),true);
+  assert.equal(f.e.fire('S04',0,.58,false,32),true);
   const cost=f.b.cast.cost;
   assert.ok(cost>0);
   for(let i=0;i<80&&f.b.projectiles.length;i++){
-    if(i===2)assert.equal(f.e.manualDive(),true);
     f.e.tick(dt);
   }
   assert.equal(f.b.projectiles.length,0);
@@ -629,8 +581,11 @@ test('Hwigyeom displays the strike marker on the actual melee and combo contact 
       if(skill==='S00'&&subject.swordWindup>0&&subject.swordWindup<.64)assert.equal(live.sample.clip,'Draw');
       if(hpx.action?.phase==='contact'&&!contacts.has(hpx.action.stroke)){
         contacts.add(hpx.action.stroke);
-        const marker=manifest.hwigyeom.geometry.sockets.markers[subject.clip].phase;
-        near(subject.phase,marker,1e-6);
+        const own=manifest.hwigyeom.geometry.sockets.markers[subject.clip];
+        const marker=own.strokes?.[hpx.action.stroke]??own.phase;
+        // 연참은 엔진의 30Hz 시각을 그대로 따르므로 획마다 반 틱까지 어긋난다.
+        near(subject.phase,marker,own.strokes?.03:1e-6);
+        if(own.strokes){f.e.tick(f.e.simulationStep);continue;}
         actors.setPose(exact,{clip:subject.clip,phase:marker,swordDeadline:0,active:true},time);
         assert.ok(tip(live).distanceTo(tip(exact))<1e-6,'no displayed blend remains on a contact tick');
       }
@@ -643,12 +598,12 @@ test('Hwigyeom displays the strike marker on the actual melee and combo contact 
 
 test('sword waves use the same flight origin for forecast, projectiles and the blade release receipt',()=>{
   for(const pitch of [-20,6,32]){
-    const f=fixture('S09',{targetAt:4,passive:0});
+    const f=fixture('S10',{targetAt:4,passive:0});
     f.owner.partyKind='hwigyeom';
-    const {e,owner}=f,s=C.SKILLS.S09,angle=37,power=.58;
+    const {e,owner}=f,s=C.SKILLS.S10,angle=37,power=.58;
     const expected=e.projectileOrigin(owner,s,angle,power,pitch).xyz;
     const prediction=e.predict(owner,s,angle,power,f.target,true,false,pitch);
-    assert.ok(e.fire(s.id,angle,power,false,undefined,pitch));
+    assert.ok(e.fire(s.id,angle,power,false,pitch));
     const projectile=f.b.projectiles[0],release=e.worldBodies.motionState(owner).action.swordRelease;
     const event=f.events.find(entry=>entry.name==='worldSkillShape'&&JSON.parse(entry.text).kind==='bladeRelease');
     assert.ok(event);
@@ -727,7 +682,7 @@ test('Damheo uses the same authored socket for forecast and committed HPX launch
     near(origin.x,foot.x+Math.cos(r)*forward+Math.sin(r)*side);
     near(origin.y,foot.y+Math.sin(r)*forward-Math.cos(r)*side);
     near(origin.z,foot.z+up);
-    assert.equal(e.fire(id,angle,power,false,undefined,pitch),true,id);
+    assert.equal(e.fire(id,angle,power,false,pitch),true,id);
     const launch=f.events.find(event=>event.type==='topviewActorLaunch');
     assert.equal(launch.skill,id);
     near(launch.projectile.x,origin.x);
@@ -781,7 +736,7 @@ for(const [kind,skill] of [['damheo','M01'],['sodan','O01']]){
 test('Sodan fires 혼행 (bell), curse, summon, ward and bell casts from the shipped sockets',async()=>{
   const manifest=JSON.parse(await readFile(new URL('../assets/characters3d/manifest.json',import.meta.url),'utf8'));
   const {casts}=manifest.sodan.geometry.sockets;
-  for(const [id,clip] of [['O01','BellRite'],['O06','Curse'],['O11','Summon'],['O13','Ward'],['O16','BellRite']]){
+  for(const [id,clip] of [['O01','BellRite'],['O06','Curse'],['O11','Summon'],['O13','Summon'],['O16','BellRite']]){
     const f=fixture(id,{partyKind:'sodan',passive:0});
     const {e,owner}=f,angle=22,power=.64,pitch=18;
     const predicted=e.projectileOrigin(owner,C.SKILLS[id],angle,power,pitch).xyz;
@@ -791,7 +746,7 @@ test('Sodan fires 혼행 (bell), curse, summon, ward and bell casts from the shi
     near(predicted.y,foot.y+Math.sin(r)*forward-Math.cos(r)*side);
     // Tools held below the launch band leave from the band (2026-12-18).
     near(predicted.z,foot.z+Math.min(launchBand.max,Math.max(launchBand.min,up)));
-    assert.ok(e.fire(id,angle,power,false,undefined,pitch),id);
+    assert.ok(e.fire(id,angle,power,false,pitch),id);
     const release=f.events.find(event=>event.type==='topviewActorLaunch');
     assert.equal(release.skill,id);
     for(const axis of ['x','y','z'])near(release.projectile[axis],predicted[axis]);
@@ -896,7 +851,7 @@ test('a moving sword wave preserves its exact release socket on the interpolated
     if(i<26)sample(i*step,.5);
   }
   const before=sample(26*step,.25);
-  assert.ok(e.fire('S09',0,.6,false,undefined,6));
+  assert.ok(e.fire('S09',0,.6,false,6));
   const flame=events.find(event=>event.name==='worldSkillShape'&&JSON.parse(event.text).kind==='bladeRelease');
   const {tip:expected}=JSON.parse(flame.text);
   const release=sample(26.25*step,.5);
@@ -1063,7 +1018,7 @@ test('the four authored gaits cross a shared strike and keep cadence tied to pai
 });
 
 test('a displayed socket belongs only to the submitted preview and cast',()=>{
-  for(const [partyKind,id] of [['sodan','O01'],['damheo','M04'],['hwigyeom','S09']]){
+  for(const [partyKind,id] of [['sodan','O01'],['damheo','M04'],['hwigyeom','S11']]){
     const {e,b,owner}=fixture(id,{partyKind,passive:0}),skill=C.SKILLS[id];
     const angle=25,power=.75,pitch=10,foot=e.actorWorld(owner);
     const socket=xyz(.32,-.11,1.25);
@@ -1078,7 +1033,7 @@ test('a displayed socket belongs only to the submitted preview and cast',()=>{
     for(const axis of ['x','y','z'])assert.deepEqual(guide({...presented,foot:{...foot,[axis]:foot[axis]+1}}),normal);
     assert.deepEqual(guide(),normal);
     assert.deepEqual(base(),normal);
-    assert.ok(e.fire(id,angle,power,false,undefined,pitch,undefined,presented));
+    assert.ok(e.fire(id,angle,power,false,pitch,undefined,presented));
     const shot=b.projectiles.find(p=>p.owner===owner.id);
     for(const k of ['x','y','z'])near(shot.xyz[k],socket[k]);
     assert.equal(e.castElevation,undefined);

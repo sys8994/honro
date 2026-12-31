@@ -19,12 +19,13 @@ const attacks=Object.freeze({
   A11:arrow(12.53),A12:arrow(10.44),A13:arrow(10.44),A14:arrow(7.31),A15:arrow(10.44),A99:arrow(13.05),
   M01:radial(45),M02:radial(75),M03:directed(45),M04:radial(60),M05:directed(90),M06:radial(240),
   M07:radial(45),M08:none,M09:none,M10:none,M11:none,M12:none,
-  M13:radial(700),M14:none,M15:none,M99:directed(120),
-  S00:radial(200),S01:radial(180),S02:radial(300),S03:radial(220),S04:radial(180),S05:radial(180),S06:radial(170),S07:none,
-  S08:radial(200),S09:directed(150),S10:{type:'pull',amount:S10_PULL_IMPULSE},S11:directed(100),S12:directed(160),
-  S13:radial(180),S14:radial(180),S15:radial(180),
-  O01:radial(80,false),LO01:radial(80,false),O02:radial(80,false),O03:radial(120,false),O04:radial(150,false),O05:radial(70,false),
-  O06:none,O07:none,O08:none,O09:none,O10:none,O11:directed(60,false),O12:directed(70,false),
+  // 선풍호가 미는 힘은 전부 HPX 바람(worldBodies.addWind)이 싣는다.
+  M13:none,M14:none,M15:none,M99:directed(120),
+  S00:radial(200),S01:directed(190),S02:directed(260),S03:radial(220),S04:directed(190),S05:directed(230),S06:radial(170),S07:directed(210),
+  S08:none,S09:directed(150),S10:{type:'pull',amount:S10_PULL_IMPULSE},S11:directed(100),S12:directed(160),
+  S13:directed(150),S14:none,S15:radial(180),
+  O01:radial(80,false),LO01:radial(80,false),O02:directed(20,false),O03:directed(60,false),O04:directed(150,false),O05:directed(45,false),
+  O06:none,O07:none,O08:none,O09:none,O10:none,O11:none,O12:directed(70,false),
   O13:none,O14:none,O15:none,O16:radial(150,false),O99:radial(80,false),
   AP01:none,AP02:none,AP03:none,AP04:none,AP05:none,MP01:none,MP02:none,MP03:none,MP04:none,MP05:none,
   SP01:none,SP02:none,SP03:none,SP04:none,SP05:none,OP01:none,OP02:none,OP03:none,OP04:none,OP05:none,
@@ -44,17 +45,17 @@ const attacks=Object.freeze({
   LS01:radial(180),LS02:radial(300),LS03:radial(180),LS04:radial(180),LS05:radial(300),LS06:radial(180),LS07:directed(180),
   LS08:none,LS09:directed(150),LS10:directed(150),LS11:directed(140),LS12:radial(180),LS13:radial(180),
   LS14:directed(150),LS15:radial(180),LS99:radial(180),S99:radial(180),
-  LO08:none,LO09:none,LO10:none,LO13:none,LO14:none,LO15:none,LO99:radial(80,false),
+  LO08:none,LO09:none,LO10:none,LO99:radial(80,false),
   V4_HAN_THRUST:radial(180),
 });
 
 export const patternImpulses=Object.freeze({mulgwishin:220,stag:150,naruWarden:180,dueoksini:250,vanguard:180,
-  bridgeWarden:145,bier:155,summonCharge:180,resonance:400,keeper:430,sealGuard:230,drowned:240,taerok:260,mudCrab:330,seaLamp:170,netGhost:330,lampKeeper:300});
+  bridgeWarden:145,bier:155,resonance:400,keeper:430,sealGuard:230,drowned:240,taerok:260,mudCrab:330,seaLamp:170,netGhost:330,lampKeeper:300});
 /** A rolling body's launch speed (m/s). Its mass and grip decide the blow and where it stops. */
 export const rollSpeed=Object.freeze({minecart:9.4,waterwheel:6.4});
 /** What the point of a pick gives the loose rock it lands on (N·s, scenery strength). */
 export const PICK_ROCK_IMPULSE=265;
-const melee=new Set(['S00','S01','S02','S03','S05','S06','S07','S08','S13','S15','HBM01','HBM02','HBM03',
+const melee=new Set(['S00','S03','S06','S13','S15','HBM01','HBM02','HBM03',
   'H2PICK','H2CART','H2WATER','H2RESONANCE','H3SHIELD','H3ROPE','H3GLAIVE','H4CLAW','H4NET','H4BOW','H4WICK','H4LADLE','V4_HAN_THRUST']);
 const passes=[1,1,2,2,3,3,4,5];
 export const A05_IMPULSE_GROWTH=.06;
@@ -114,17 +115,6 @@ export function attackImpulse({skill,attack:p,source,unitAt,ownerAt,blast,rank=1
   if(p?.child&&(skill==='LA11'&&mode==='arrow'||skill==='LM06'&&mode==='blast'))factor/=childCount;
   if(mode==='stormBolt'&&(skill==='M04'||skill==='M05'))return null;
   if(mode==='arcBolt'||mode==='nightBolt'||mode==='stormBolt')factor/=childCount;
-  if(skill==='O02'&&!blast)profile=directed(20);
-  if(skill==='O03'){
-    if(mode!=='spiritRain'||!blast)return null;
-    factor/=childCount;
-  }
-  if(skill==='O04'&&!blast)profile=directed(150);
-  if(skill==='O05'){
-    const returning=p?.wraithState==='return'||p?.returning||p?.phase===1;
-    if(!blast&&returning)return null;
-    profile=blast?radial(returning?70:30):directed(15);
-  }
   if(skill==='O16'){
     if(mode!=='convergeSpirit')return null;
     profile=blast?radial(60):directed(90);
@@ -149,14 +139,17 @@ export function attackImpulse({skill,attack:p,source,unitAt,ownerAt,blast,rank=1
     profile=radial(p.hpxFinishBudget??profile.amount*speed*factor*.85**(p?.pierces??0)*multiplier);
     factor=equipment.share/equipment.count/multiplier;
   }
-  if(p?.followup||p?.echoSource)factor*=.45*.66**Math.max(0,(p.repeatIndex??0)-1);
+  if(p?.followup)factor*=.45*.66**Math.max(0,(p.repeatIndex??0)-1);
   if(!profile.amount)return null;
-  const {type,amount}=profile;
+  const {amount}=profile;
   const radialAt=blast?.xyz??source?.xyz??p?.xyz??ownerAt;
-  if(skill==='A07'&&blast?.shock)profile=radial(75);
   let direction,impulse=profile.amount;
+  // 연참의 획, 여력이 실린 호리병, 반향의 위력이 같은 한 자리에서 곱해진다.
+  factor*=p?.impulseBoost??1;
+  // 파진연격의 착지 검기는 휘겸을 축으로 바깥을 향한다.
+  if(mode==='warriorRing')profile=radial(150);
   if(profile.type==='momentum'){
-    if(!velocity||blast&&!blast.shock)return null;
+    if(!velocity||blast)return null;
     // Divide mass before taking the reduced mass, including the remaining
     // shaft of a piercing shot. Its ballistic coefficient stays unchanged.
     const transfer=profile.factor??1;
@@ -173,7 +166,7 @@ export function attackImpulse({skill,attack:p,source,unitAt,ownerAt,blast,rank=1
       if(!source?.hpxStopped&&passed<piercePasses(rank))retained=.85;
       else if(equipment?.kind==='pierce')terminal=equipment.terminalShare;
     }
-    if(skill==='A12'||skill==='LA12'){
+    if(skill==='LA12'){
       const passes=p?.hit?.length??0;
       mass*=.5*.85**passes;
       if(!passes)retained=.85;
@@ -187,36 +180,26 @@ export function attackImpulse({skill,attack:p,source,unitAt,ownerAt,blast,rank=1
     }
     const k=share*terminal;
     return {x:raw.x*k,y:raw.y*k,z:raw.z*k};
-  }else if(type==='directional'){
+  }else if(profile.type==='directional'){
     if(skill==='M05'&&!source?.hpxStrike)return null;
     if(skill==='HWD02'&&p?.enemyEffectAttack){
       if(p.enemyEffectAttack.target!==p.hpxTarget)return null;
       const ground=p.enemyEffectAttack.directionXY??{x:p.enemyEffectAttack.direction,y:0};
       direction={...ground,z:0};
     }else direction=source?.hpxDirection??(skill==='M05'?{x:0,y:0,z:-1}:velocity??fromTo(ownerAt,unitAt));
-    if(skill==='S11')factor*=.15*.85**(p?.hit?.length??0);
     if(skill==='S12'||skill==='LS14')factor/=Math.max(1,p?.hpxVolleyCount??2);
-  }else if(type==='inward'){
+  }else if(profile.type==='inward'){
     direction=fromTo(unitAt,ownerAt);
-  }else if(type==='pull'){
+  }else if(profile.type==='pull'){
     factor*=s10PullCharge(p?.hpxCharge);
     // Opposite the blade's velocity at contact (B안). A rising blade presses
     // the target down; a descending one lifts it toward the caster.
     direction=velocity&&Math.hypot(velocity.x,velocity.y,velocity.z)>0
       ?{x:-velocity.x,y:-velocity.y,z:-velocity.z}:fromTo(unitAt,ownerAt);
   }else{
-    if(['M02','M04','M06','M07','M13'].includes(skill)&&!blast&&mode!=='meteor')return null;
+    if(['M02','M04','M06','M07'].includes(skill)&&!blast&&mode!=='meteor')return null;
     const center=melee.has(skill)&&!blast?ownerAt:radialAt;
-    const origin={...center};
-    if(skill==='M13'){
-      origin.z-=.65;
-      factor*=mode==='microWait'?.25/childCount:.75;
-    }
-    if(skill==='S04'){
-      origin.z-=.25;
-      impulse=amount+Math.min(220,.22*(p?.hpxCasterMass??0)*Math.abs(p?.xyz?.vz??0));
-    }
-    direction=fromTo(origin,unitAt);
+    direction=fromTo(center,unitAt);
     const radius=source?.hpxPanel?.reach??blast?.radius??reach;
     if(!(radius>0))return null;
     const separation=source?.hpxPanel?.distance??blast?.distance??(Number.isFinite(distance)?distance:Math.hypot(unitAt.x-center.x,unitAt.y-center.y,unitAt.z-center.z));

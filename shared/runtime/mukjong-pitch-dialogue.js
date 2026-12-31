@@ -10,7 +10,7 @@ function ritual(app,event){if(!active(app)||ended(app))return;const b=app.engine
  s.tighten={status:'pending',heard:{...event},completed:false,readComplete:false};app.dirty=true;
 }
 function safe(app){const e=app.engine,b=e.b,u=e.active,hs=b.honroState;if(app.screen!=='battle'||app.dialogue||app.modal?.classList.contains('open')||G.document?.hidden||app.charging||app.stickPointer||app.contacts?.size||app.keys?.size||Math.abs(app.stick?.x||0)+Math.abs(app.stick?.y||0)>.01)return false;
- if(b.side!==0||b.phase!=='aim'||!app.canInput()||!u||u.airborne||u.jumping||u.platformDrop||u.meleeAction||u.meleeFollow==='ready'||Math.abs(u.vx||0)+Math.abs(u.vy||0)>1||!e.grounded(u))return false;
+ if(b.side!==0||b.phase!=='aim'||!app.canInput()||!u||u.airborne||u.jumping||u.platformDrop||u.meleeAction||Math.abs(u.vx||0)+Math.abs(u.vy||0)>1||!e.grounded(u))return false;
  if(b.projectiles.length||b.volley||b.cast||b.summonTurn||b.keeperRitual?.cast||e.settleBusy()||G.HonroBellAnomaly?.blocked(b))return false;
  return !hs.storyQueue?.length&&!hs.storyBanter?.length&&!hs.banterLine&&!hs.pendingEvents?.length&&!(hs.deferredStory||[]).some(q=>b.round>=q.round);
 }

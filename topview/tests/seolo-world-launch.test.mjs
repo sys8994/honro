@@ -76,7 +76,7 @@ test('authored tip, shaft direction, forecast, committed flight and event share 
     assert.equal(JSON.stringify(e.b),saved);
     assert.deepEqual(pred.launchState,state);
     same(pred.points[0].xyz,state.xyz);
-    assert.ok(e.fire(id,angle,power,false,undefined,pitch));
+    assert.ok(e.fire(id,angle,power,false,pitch));
     const p=e.b.projectiles[0],event=events.find(ev=>ev.type==='topviewActorLaunch');
     assert.deepEqual(event.projectile.launchState,state);
     same(p.xyz,state.xyz);
@@ -97,7 +97,7 @@ test('shaft, body-to-nock and overhead obstruction resolve at the accessible fac
     const pred=e.predict(actor,s,angle,power,undefined,true,false,pitch);
     assert.deepEqual(pred.launchState,state);
     same(pred.firstContact.xyz,state.obstruction);
-    assert.ok(e.fire(id,angle,power,false,undefined,pitch));
+    assert.ok(e.fire(id,angle,power,false,pitch));
     const shot=e.b.projectiles[0];
     same(shot.xyz,state.xyz);
     const saved=JSON.parse(JSON.stringify(e.b));
@@ -121,7 +121,7 @@ test('a split starts its children at the split position and keeps their separate
   const {e,actor,s}=fixture('A15',{aim:54});
   const angle=45,power=.65,pitch=54;
   const launch=e.seoloLaunchState(actor,s,angle,power);
-  assert.ok(e.fire(s.id,angle,power,false,undefined,pitch));
+  assert.ok(e.fire(s.id,angle,power,false,pitch));
   const p=e.b.projectiles[0];
   same(p.xyz,launch.xyz);
   for(let i=0;i<200&&e.b.projectiles.includes(p);i++)e.stepProjectile(p,e.simulationStep);
@@ -138,7 +138,7 @@ test('spread and repeated shots use their own yaw and height without altering th
   const {e,actor,s}=fixture('A04',{volley:true,aim:15});
   const angle=50,power=.54,pitch=15;
   const pred=e.predict(actor,s,angle,power,undefined,true,false,pitch);
-  assert.ok(e.fire(s.id,angle,power,false,undefined,pitch));
+  assert.ok(e.fire(s.id,angle,power,false,pitch));
   const roots=[...e.b.projectiles],center=roots[Math.floor(roots.length/2)];
   assert.ok(roots.length>1);
   assert.deepEqual(e.projectileLaunchState(center),pred.launchState);
@@ -178,7 +178,7 @@ test('focus snapshot survives Continue and carries through scatter and passive v
   const locked=e.stance.snapshot(e.b,actor,s);
   assert.equal(locked.criticalBonus,.15);
   assert.equal(actor.stanceMoveDebt,undefined,'arming and preview are free');
-  assert.equal(e.fire(s.id,angle,power,false,undefined,pitch,locked),true);
+  assert.equal(e.fire(s.id,angle,power,false,pitch,locked),true);
   const roots=e.b.projectiles;
   assert.ok(roots.length>1);
   assert.deepEqual(actor.stanceMoveDebt,{pending:true});
@@ -205,9 +205,9 @@ test('focus debt skips stunned turns, charges only a real cast and retains the n
   const move=actor.maxMove;
   e.stance.toggle(actor);
   const locked=e.stance.snapshot(e.b,actor,s);
-  assert.equal(e.fire('A99',0,.4,false,undefined,0,locked),false);
+  assert.equal(e.fire('A99',0,.4,false,0,locked),false);
   assert.equal(actor.stanceMoveDebt,undefined);
-  assert.equal(e.fire(s.id,0,.5,false,undefined,0,locked),true);
+  assert.equal(e.fire(s.id,0,.5,false,0,locked),true);
   actor.stun=1;
   e.newRound();
   assert.deepEqual(actor.stanceMoveDebt,{pending:true});
@@ -230,7 +230,7 @@ test('A10 and a stale focus lock leave no movement debt',()=>{
   for(const {e,actor,s} of [prepare,plain]){
     e.stance.toggle(actor);
     if(s.id==='A10')assert.equal(e.stance.snapshot(e.b,actor,s),null);
-    assert.equal(e.fire(s.id,0,.5,false,undefined,0,null),s.id==='A10');
+    assert.equal(e.fire(s.id,0,.5,false,0,null),s.id==='A10');
     assert.equal(actor.stanceMoveDebt,undefined);
     assert.ok(e.b.projectiles.every(p=>!p.stanceCast));
   }

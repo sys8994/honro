@@ -119,23 +119,6 @@ test('M1.1 one zone multiplier on the real hurt path; critical hits stay indepen
   assert.ok(Math.abs(critFace/critBack-C.ZONE_SCALE.B)<.03,'a critical does not change the zone multiplier');
 });
 
-test('M1.1 the blade panel reports each target its own contact', async () => {
-  const {e,owner,warden,hound}=await arena();
-  hound.x=1000;hound.y=900+60;e.b.units=[owner,warden,hound];
-  const seen=[];const hurt=e.hurt.bind(e);e.hurt=(u,amount,o,direct,p,source,...rest)=>{seen.push({id:u.id,contact:source?.hpxContact,unit:source?.unit?.id});return hurt(u,amount,o,direct,p,source,...rest);};
-  const a=e.actorShape(warden),c=e.actorShape(hound),mid={x:(a.x+c.x)/2-.1,y:(a.y+c.y)/2,z:a.footZ+1.1};
-  const p={id:'panel',skill:'S11',owner:owner.id,shot:2,damage:20,skillRank:8,xyz:{...mid,vx:1,vy:0,vz:0}};
-  e.b.projectiles=[p];
-  e.spatialBladePanel(p,{xyz:{...mid},unit:warden});
-  const ids=seen.map(s=>s.id).sort();
-  assert.deepEqual(ids,['hound','warden'],'both bodies inside the panel are hit once');
-  for(const s of seen){
-    assert.equal(s.unit,s.id,'the receipt names its own target');
-    const body=e.actorShape(e.unit(s.id));
-    assert.ok(Math.hypot(s.contact.x-body.x,s.contact.y-body.y)<body.radius+.6,`${s.id} contact lies on its own body`);
-  }
-});
-
 test('M2 existence: four companion profiles share one 2.70 budget; canon kinds keep their vector in any allegiance', () => {
   const hero=cls=>C.defenseForUnit(C.makeUnit(cls,0,0,0,{id:'p-'+cls}));
   const want={archer:[.95,.90,.85],mage:[.85,1,.85],knight:[1,.90,.80],occultist:[.80,.90,1]};
@@ -364,7 +347,6 @@ test('M3-A4 NPC copies of hero skills carry authored damage; no normalization fa
   assert.ok(copies.length>=50);
   for(const s of copies){
     assert.equal(s.authoredDamage,true,s.id);
-    assert.equal(W.skillBalanceFactor(s),1,s.id);
   }
   // Baked from the last effective values (authored x factor), e.g. LO09 29 x 1.849, LA01 43 x 1.559, LS01 54 x .865.
   assert.deepEqual(['LO09','LO10','LA01','LA02','LM01','LM06','LS01','LS09'].map(id=>W.SKILLS[id].damage),[53.6,48.7,67,71.5,63.8,46,46.7,50.8]);

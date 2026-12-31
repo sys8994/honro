@@ -2,14 +2,14 @@ import {bowPlane} from "./body.mjs";
 
 // Flight and preview share the native cast and collision handlers. The replay owns a
 // private battle, including its RNG, targets, stakes, and destructible terrain.
-export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,turnOrder,elevation,spec,presentedLaunch){
-  const steps=previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUnits,turnOrder,false,elevation,spec,presentedLaunch);
+export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,elevation,spec,presentedLaunch){
+  const steps=previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUnits,false,elevation,spec,presentedLaunch);
   let result=steps.next();
   while(!result.done)result=steps.next();
   return result.value;
 }
 
-export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUnits,turnOrder,verify=false,elevation,spec,presentedLaunch){
+export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUnits,verify=false,elevation,spec,presentedLaunch){
   const spatial=!!e.usesWorldCombat;
   const defaultPitch=spatial&&elevation===undefined?e.worldLaunchModel(u,s).policy?.altitude:undefined;
   let origin;
@@ -54,7 +54,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
   // Constructor migration is for loaded saves. This copy verifies the live kit.
   if(verify)Object.assign(actor,{loadout:[...u.loadout],ranks:{...u.ranks}});
   else{
-    Object.assign(actor,{loadout:[s.id],cooldowns:{},acted:false,airborne:false,meleeFollow:undefined});
+    Object.assign(actor,{loadout:[s.id],cooldowns:{},acted:false,airborne:false});
     sim.grounded=sim.canAct=()=>true;
     // A resource warning can keep its guide without changing the low-focus gear state.
     if(spec)sim.canAfford=()=>true;
@@ -91,7 +91,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
     return hit;
   };
   const stanceCast=spec?.stance?sim.stance.snapshot(b,actor,s):undefined;
-  if(!sim.fire(s.id,angle,power,actor.side!==0||!!s.enemyOnly,turnOrder,elevation,stanceCast,presentedLaunch))return fallback();
+  if(!sim.fire(s.id,angle,power,actor.side!==0||!!s.enemyOnly,elevation,stanceCast,presentedLaunch))return fallback();
   yield;
   const forecast=()=>spatial&&collect?e.b.units.filter(t=>{
     if(t.dead||t.hp<=0)return false;
@@ -104,7 +104,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
   const at=(q,age=0,end=false)=>q.xyz ? {...sim.flightPoint(q),age}:
     {x:q.x,y:q.y,age,height:end&&q.planar?.lob?0:C.arcSample(q,bowPlane).height};
   const plan=p.planar,points=[at(p)],paths=[];
-  let contact,firstContact,turnIndex,closest=Infinity,elapsed=0;
+  let contact,firstContact,closest=Infinity,elapsed=0;
   const traced=(q,h)=>{
     if(q!==p)return;
     contact=h;
@@ -127,15 +127,14 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
     yield* tickBodies();
     sim.stepProjectile(p,dt);
     elapsed+=dt;
-    if(p.turned&&turnIndex===undefined)turnIndex=points.length-1;
     if(target)closest=Math.min(closest,sim.damageDistance(previewTarget??target,p));
-    const finished=!b.projectiles.includes(p)||!!p.worldPulse||plan&&p.mode!==plan.mode||p.wraithState==='manifest'||p.returning;
+    const finished=!b.projectiles.includes(p)||!!p.worldPulse||plan&&p.mode!==plan.mode||p.returning;
     if(collect&&(i%sampleEvery===0||finished))points.push(at(p,elapsed,finished));
     if(finished){steps++;break;}
     if(verify||i%4===3)yield;
   }
   const actual=spatial?sim.flightPoint(p):{x:p.x,y:p.y},radius=markerRadius(C,sim,actor,s,p);
-  if(collect&&(p.returning||p.wraithState==='manifest')){
+  if(collect&&(p.returning||p.mode==='traceStep')){
     const path=[actual];
     for(let i=0;i<horizon&&b.projectiles.includes(p);i++){
       yield* tickBodies();
@@ -168,7 +167,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
     }
   }
   const affected=forecast();
-  const conditional=spatial&&collect&&['A15','M02','M13','S12','O03','O16'].includes(s.id);
+  const conditional=spatial&&collect&&['A15','M13','S12','O16'].includes(s.id);
   const highlighted=conditional&&!ignoreUnits?sim.conditionalHighlights(actor,p,points,affected):affected;
   if(!spatial&&collect&&['A04','A15','M11'].includes(s.id)){
     const traces=new Map(),track=q=>q!==p&&!q.echoSource&&(q.mode===s.mode||q.mode==='seekChild');
@@ -185,9 +184,9 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
   }
   const combatTarget=spatial&&target?sim.unit(target.id):null;
   const damage=combatTarget?Math.max(0,(before.get(target.id)?.hp??combatTarget.hp)-combatTarget.hp):undefined;
-  return {...actual,points,paths,geometry,spatialShape,spatialHits:sim.worldSkillHits,damage,affected,highlighted,losses:losses(),...(launchState?{launchState}:null),...(spatial&&s.id==='A11'?{footprint:sim.lastDropImpact?.footprint??null}:null),
+  return {...actual,points,paths,geometry,spatialShape,spatialHits:sim.worldSkillHits,damage,affected,highlighted,losses:losses(),...(launchState?{launchState}:null),
     ...(sim.lastWorldImpact?{spatialImpact:sim.lastWorldImpact}:null),
-    turnIndex,turnSamples:s.id==='A09'&&!p.worldArc?points.filter(p=>p.age>0):undefined,closest,unit:contact?.unit?.id,terrain:contact?.terrain?.id,firstContact:firstContact&&{x:firstContact.x,y:firstContact.y,...(firstContact.xyz?{xyz:firstContact.xyz}:null)},time:elapsed,goal:spatial?actual:plan?.goal||actual,radius,lob:plan?.lob,seconds:plan?.arcSeconds||plan?.seconds||elapsed};
+    closest,unit:contact?.unit?.id,terrain:contact?.terrain?.id,firstContact:firstContact&&{x:firstContact.x,y:firstContact.y,...(firstContact.xyz?{xyz:firstContact.xyz}:null)},time:elapsed,goal:spatial?actual:plan?.goal||actual,radius,lob:plan?.lob,seconds:plan?.arcSeconds||plan?.seconds||elapsed};
 }
 function markerRadius(C,e,u,s,p){
   if(s.id==='O14'){
@@ -200,9 +199,8 @@ function markerRadius(C,e,u,s,p){
     if(typeof C.thunderGourdRadius==='function')return C.thunderGourdRadius(u.ranks.M04||1)*(p.castSpec?.area??1);
     return (e.lastWorldImpact?.secondary?.radius??0)*e.combat3d.scale;
   }
-  if(p.worldArc||p.worldSkill||p.worldWave)return 0;
+  if(p.worldSkill||p.worldWave)return 0;
   if(s.cls==='archer')return C.PRECISION_RADIUS;
-  if(s.id==='S04')return p.dived?p.blast:80;
   if(s.branch==='stake')return C.stakeRanges(e,{stanceCast:p.stanceCast,castSpec:p.castSpec,skill:s.id,rank:u.ranks[s.id]||1,owner:u.id,x:p.x,y:p.y,rangeRevision:2}).effect;
   return e.lastWorldImpact?.blast?.radius!==undefined?e.lastWorldImpact.blast.radius*e.combat3d.scale:
     Math.max(18,e.effective(s,u).radius||0);

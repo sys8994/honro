@@ -4,7 +4,7 @@ const D=G.document;if(!D?.addEventListener||!D.createElement)return;
 // need no registration pass. Explicit data-tooltip/data-shortcut always win.
 const actions={
  pause:['잠시 멈추고 여정과 설정을 살펴봅니다.','Escape'],close:['현재 창을 닫고 돌아갑니다.','Escape'],
- settings:['소리·화면·플레이 설정을 바꿉니다.'],fullscreen:['게임 화면을 전체화면으로 전환합니다.'],
+ settings:['소리·화면·플레이 설정을 바꿉니다.'],
  'retry-menu':['다시 걸을 구간을 고릅니다.'],rest:['진행 중인 전투를 남기고 휴식터로 갑니다.'],
  'training-reset':['표적과 지형을 처음 상태로 되돌리고 같은 구성으로 수련합니다.'],
  'battle-help':['현재 목표와 조작 방법을 확인합니다.'],'settings-help':['목표와 조작 방법을 확인합니다.'],

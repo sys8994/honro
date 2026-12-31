@@ -84,6 +84,8 @@ export function partyIdentity(unit){
   return /^p[0-3]$/.test(unit.id)?heroes[unit.cls]??null:null;
 }
 
+/** 갈무리령은 지팡이 든 수호령의 몸을, 매혼령은 땅에 매인 혼의 몸을 쓴다. */
+const summonBodies={gleaner:'warden',sew:'earthbound'};
 export function actorIdentity(unit,stage){
   const required=key=>{
     const result=byKey(key);
@@ -106,7 +108,7 @@ export function actorIdentity(unit,stage){
     const model={2:'funeral_bier',4:'refuge_gate',6:'field_stretcher'}[stage]??'field_stretcher';
     return descriptor(model);
   }
-  if(unit.summonKind)return required('summon_'+unit.summonKind);
+  if(unit.summonKind)return required('summon_'+(summonBodies[unit.summonKind]??unit.summonKind));
   const species=unit.honroMonsterSpecies??unit.honroVariant??unit.honroType;
   if(species)return required(species);
   const role=roleProfiles[unit.allyRole??unit.role]??unit.allyRole??unit.role;
@@ -124,7 +126,7 @@ export function actorBaseScale(unit){
   const swell=unit.honroMonsterWindup?.expanded&&unit.honroMonsterPattern==='geuseundae'?1.45:1;
   const variant=unit.honroMonsterScale?.base?.h?unit.h/unit.honroMonsterScale.base.h:
     unit.honroMonsterVariant==='giant'?1.5:1;
-  const growth=unit.summonKind==='eater'?1+.14*Math.min(5,unit.summonGrowthHits??0):mergedActorScale(unit);
+  const growth=unit.summonKind==='echo'?.4:unit.summonKind==='eater'?1+.14*Math.min(5,unit.summonGrowthHits??0):mergedActorScale(unit);
   return (unit.tvCteActorScale??1)*variant*growth*swell;
 }
 

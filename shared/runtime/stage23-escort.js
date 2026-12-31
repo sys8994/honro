@@ -23,7 +23,7 @@ const ended=app=>app.done||['won','lost'].includes(app.engine.b.phase);
 const ownedScene=app=>app.dialogue?.staging?.id===SCENE;
 const paused=app=>!!app.dialogue||!!app.modal?.classList.contains('open')||!!app.charging||!!G.HonroStory?.turnPaused?.(app);
 const cargoPaused=app=>!!app.modal?.classList.contains('open')||!!app.charging||!!app.storyHistoryOpen||!!G.document?.hidden||!!app.dialogue&&!ownedScene(app);
-function safeMotion(app,{scene=false}={}){const e=app.engine,b=e.b;return !ended(app)&&!(scene?cargoPaused(app):paused(app))&&!['flight','review','summon','ally'].includes(b.phase)&&!(b.projectiles||[]).length&&!b.volley&&!b.summonTurn&&!b.units.some(u=>alive(u)&&(u.meleeAction||u.meleeFollow==='ready'))&&!e.settleBusy();}
+function safeMotion(app,{scene=false}={}){const e=app.engine,b=e.b;return !ended(app)&&!(scene?cargoPaused(app):paused(app))&&!['flight','review','summon','ally'].includes(b.phase)&&!(b.projectiles||[]).length&&!b.volley&&!b.summonTurn&&!b.units.some(u=>alive(u)&&(u.meleeAction))&&!e.settleBusy();}
 const safeBoundary=app=>!!app.actorBoundary&&safeMotion(app);
 const overlaps=(a,z)=>a.x+a.w>z.x&&a.x<z.x+z.w&&a.y+a.h>z.y&&a.y<z.y+z.h;
 function polygons(b){const spec=cargo(b),out=[];

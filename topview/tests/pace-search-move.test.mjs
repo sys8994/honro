@@ -64,8 +64,8 @@ test('search forbids attacks, skills, items, stance and gates; 방어 only ends 
   assert.equal(hero.focus,focus,'no free focus');
 });
 
-test('search cannot follow 이탈보 or a pending follow-up, nor an acted hero',()=>{
-  for(const flag of [{retreat:true},{meleeFollow:'ready'},{acted:true}]){
+test('search cannot follow 이탈보, nor an acted hero',()=>{
+  for(const flag of [{retreat:true},{acted:true}]){
     const {e,hero}=battle();Object.assign(hero,flag);
     assert.notEqual(e.searchReason(hero),'',JSON.stringify(flag));
     assert.notEqual(e.beginSearch(),'');
@@ -103,7 +103,7 @@ test('PACE reach: 호리병 +21%, 진목 +12%, 돌격 +8%; Seolo arrows untouche
   near(reach('M06'),13.25**2*1.21/9.81);
   near(reach('M02'),13.6**2*1.21/9.81);
   near(reach('M07'),13.1**2*1.06**2/9.81);
-  near(reach('S04'),(9.2*1.06)**2/(9.81*.89*.925));
+  near(reach('S04'),(9.4*1.06)**2/(9.81*.89*.925));
   near(reach('A01'),26**2/9.81);
   near(reach('A14'),31**2/9.81);
 });

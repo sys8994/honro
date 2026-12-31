@@ -27,7 +27,7 @@ const attackRows:[string,ExistenceVector][]=[
  ['O01 LO01',mix(0,.16,.84)],['O02',mix(0,.04,.96)],['O03',mix(0,.30,.70)],['O04',mix(.24,.06,.70)],['O05',mix(0,.10,.90)],['O16',mix(0,.02,.98)],
  ['O06',mix(.04,.40,.56)],['O07',mix(.04,.22,.74)],['O08',mix(.12,.34,.54)],['O10',mix(.10,.28,.62)],
  // The summoning spell does no damage; these are the actual summoned attacks.
- ['O11',mix(.35,.10,.55)],['O12',mix(0,.14,.86)],['O14',mix(0,.12,.88)],
+ ['O13',mix(.20,.06,.74)],['O12',mix(0,.14,.86)],['O14',mix(0,.12,.88)],
  ['HBR01 HBR02 HWD01 HMO02',mix(.82,.18,0)],
  ['HBM01 HBM02 HBM03',mix(.96,.04,0)],
  ['HWD02 HBT01 HBT02',mix(.25,.75,0)],
@@ -46,7 +46,7 @@ const legacyRows:[string,ExistenceVector][]=[
  ['LM01 LM02 LM03 LM04 LM05 LM06 LM07 LM08 LM09 LM10 LM11 LM12 LM13 LM14 LM15 LM99',mix(.12,.88,0)],
  ['LS01 LS02 LS03 LS04 LS05 LS06 LS07 LS08 LS11 LS13 LS15 LS99 S99',mix(.84,.16,0)],
  ['LS09 LS10 LS12 LS14',mix(.58,.42,0)],
- ['LO08 LO09 LO10 LO13 LO14 LO15 LO99 O99',mix(0,.22,.78)]
+ ['LO08 LO09 LO10 LO99 O99',mix(0,.22,.78)]
 ];
 for(const [ids,value] of legacyRows)for(const id of ids.split(' '))ATTACK_EXISTENCE[id]={...value};
 
@@ -77,10 +77,11 @@ export const MONSTER_EXISTENCE:Record<string,ExistenceVector>={
  'boss:1':mix(.80,.95,.90),'boss:2':mix(1,.82,.62),'boss:3':mix(.72,1.10,.75),
  'boss:4':mix(.80,1.05,.92),'boss:5':mix(1,.86,.65),'boss:6':mix(.92,1.02,.78),
  bier:mix(1,.80,.35),gate:mix(1,.82,.30),civilian:mix(1,1,.88),
- 'summon-stalker':mix(.65,1.03,1.18),'summon-charger':mix(.75,1.02,1.14),'summon-host':mix(.70,1.04,1.17),
- 'summon-lantern':mix(.25,1.07,1.27),'summon-warden':mix(.60,1.04,1.16),'summon-eater':mix(1,1,1),
- 'summon-echo':mix(.22,1.08,1.26),'summon-earthbound':mix(.64,1.03,1.18)
+ 'summon-lantern':mix(.25,1.07,1.27),'summon-gleaner':mix(.30,1.06,1.24),'summon-sew':mix(.55,1.03,1.18),
+ 'summon-echo':mix(.22,1.08,1.26),'summon-eater':mix(1,1,1)
 };
+/** 섭혼에서 풀려난 몸은 혼령의 성질로 맞는다. */
+export const RETURNED_SPIRIT=mix(.45,1,1.18);
 
 /** Marks hostiles. Their defense vector is the MONSTER-CORE kind canon (monsterKinds.ts). */
 export function configureExistenceDefense(_b:Battle,u:Unit){
@@ -96,6 +97,7 @@ export const HERO_EXISTENCE:Readonly<Record<string,ExistenceVector>>=Object.free
 export function defenseForUnit(u:Unit):ExistenceVector{
  if(u.existenceDefense)return u.existenceDefense;
  if(u.summonKind)return MONSTER_EXISTENCE['summon-'+u.summonKind]||NEUTRAL_EXISTENCE;
+ if(u.honroSpiritForm)return RETURNED_SPIRIT;
  if(u.monsterKind)return MONSTER_KINDS[u.monsterKind].existence;
  if(equipmentActor(u)&&HERO_EXISTENCE[u.cls])return HERO_EXISTENCE[u.cls];
  const bird=u.honroVariant||u.honroType;
@@ -137,7 +139,7 @@ export function existenceDamageMultiplier(hit:ExistenceContact,attacker?:Unit){
 }
 export function attackForHit(p:Projectile|undefined,rawSource:Unit|undefined,source:Unit|undefined,skills:Record<string,Skill>):ExistenceVector|undefined{
  if(p)return p.existenceAttack||skills[p.skill]?.existenceAttack||attackForSkill(skills[p.skill]||{id:p.skill,cls:source?.cls||'knight'});
- if(rawSource?.summonKind)return ({stalker:ATTACK_EXISTENCE.O11,charger:mix(.48,.10,.42),host:mix(.35,.15,.50),lantern:ATTACK_EXISTENCE.O12,warden:mix(.25,.25,.50),eater:ATTACK_EXISTENCE.O14,echo:mix(0,.14,.86),earthbound:mix(.32,.18,.50)} as const)[rawSource.summonKind];
+ if(rawSource?.summonKind)return ({lantern:ATTACK_EXISTENCE.O12,gleaner:ATTACK_EXISTENCE.O12,sew:ATTACK_EXISTENCE.O13,eater:ATTACK_EXISTENCE.O14,echo:mix(0,.14,.86)} as const)[rawSource.summonKind];
  if(!source)return undefined; // Falls, terrain and scripted environmental damage remain unchanged.
  return attackForSkill({id:'',cls:source.cls});
 }

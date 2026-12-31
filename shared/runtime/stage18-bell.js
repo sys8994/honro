@@ -24,7 +24,7 @@ function occupants(b){const out=[];
  for(const p of b.projectiles||[])if(swept(b,{x:p.x-(p.radius||6),y:p.y-(p.radius||6),w:(p.radius||6)*2,h:(p.radius||6)*2}))out.push({kind:'projectile',id:p.id,label:'날아가는 탄',x:p.x,y:p.y});
  return out;
 }
-function safeBoundary(app){const e=app.engine,b=e.b;return !!app.actorBoundary&&!app.dialogue&&!['flight','review','summon','won','lost'].includes(b.phase)&&!b.projectiles.length&&!b.volley&&!b.summonTurn&&!b.units.some(u=>u.meleeAction||u.meleeFollow==='ready')&&!e.settleBusy();}
+function safeBoundary(app){const e=app.engine,b=e.b;return !!app.actorBoundary&&!app.dialogue&&!['flight','review','summon','won','lost'].includes(b.phase)&&!b.projectiles.length&&!b.volley&&!b.summonTurn&&!b.units.some(u=>u.meleeAction)&&!e.settleBusy();}
 function shift(b,offset){const m=memory(b),delta=offset-(m.offset||0);if(Math.abs(delta)<1e-9)return;const spec=b.honroBellDescent||{},ids=new Set(spec.terrainIds||[]);
  for(const list of [b.terrain,b.honroWorldTerrain])for(const t of list||[])if(ids.has(t.id)){t.y+=delta;t.vertices=t.vertices?.map(p=>({...p,y:p.y+delta}));}
  const elements=new Set(spec.elementIds||[]);

@@ -89,7 +89,7 @@ test('X6 native aim preview and the live projectile stop on the same rock; the f
     assert.ok(prediction.firstContact?.xyz,label+': preview reports the real first terrain contact');
     let hit;
     e.onWorldContact=(p,h)=>{if(!hit&&h.terrain)hit=h;};
-    assert.equal(e.fire(skill,0,power,false,undefined,pitch),true);
+    assert.equal(e.fire(skill,0,power,false,pitch),true);
     for(let i=0;i<400&&b.projectiles.length;i++)for(const p of [...b.projectiles])e.stepProjectile(p,1/30);
     assert.ok(hit?.xyz,label+': live projectile terrain contact');
     const delta=gap(hit.xyz,prediction.firstContact.xyz);
@@ -132,7 +132,7 @@ test('06 native engine uses the full campaign field: under and over the arch, bo
   const prediction=e.predict(hero,C.SKILLS[skill],0,power,undefined,true,false,pitch);
   let hit;
   e.onWorldContact=(projectile,contact)=>{if(!hit&&contact.terrain)hit=contact;};
-  assert.ok(e.fire(skill,0,power,false,undefined,pitch));
+  assert.ok(e.fire(skill,0,power,false,pitch));
   for(let i=0;i<400&&b.projectiles.length;i++)for(const p of [...b.projectiles])e.stepProjectile(p,1/30);
   assert.ok(hit?.xyz&&hit.xyz.z<upper.z&&hit.xyz.z>low.z+1);
   assert.ok(gap(hit.xyz,prediction.firstContact.xyz)<1e-5);
@@ -237,7 +237,7 @@ test('a live A01 and its preview hit the same stockade section on the approach',
   const prediction=e.predict(hero,C.SKILLS.A01,0,.8,undefined,true,false,0),hp=foe.hp;
   let contact;
   e.onWorldContact=(_,h)=>{if(!contact&&h.terrain)contact=h;};
-  assert.ok(e.fire('A01',0,.8,false,undefined,0));
+  assert.ok(e.fire('A01',0,.8,false,0));
   for(let i=0;i<120&&b.projectiles.length;i++)for(const shot of [...b.projectiles])e.stepProjectile(shot,1/30);
   assert.ok(contact?.xyz&&Math.abs(contact.xyz.x-8)<.25,JSON.stringify(contact?.xyz));
   assert.ok(gap(contact.xyz,prediction.firstContact.xyz)<1e-5);

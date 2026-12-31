@@ -70,7 +70,10 @@ for(const id of Object.keys(heroes))test(`${id} HCE controls, file, GLB and Moti
       assert.ok(actual.distanceTo(intended)<.00015,id+' '+info.name+' bind space');
     }
   }
-  assert.equal(Object.keys(manifest[id].clips).length,model.animations.length);
+  // 편집기의 원본 GLB는 외형의 기준이다. 뒤에 만든 동작은 motion.bin에만 있다.
+  const packed=new Set(Object.keys(manifest[id].motion?.clips??manifest[id].clips));
+  assert.deepEqual(model.animations.map(c=>c.name).filter(name=>!packed.has(name)),[]);
+  assert.deepEqual(Object.keys(manifest[id].clips).filter(name=>!packed.has(name)),[]);
   assert.equal(model.animations.length,reloaded.animations.length);
   for(const [i,clip] of model.animations.entries()){
     assert.ok(Math.abs(clip.duration-reloaded.animations[i].duration)<1e-7,clip.name);

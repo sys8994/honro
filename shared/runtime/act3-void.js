@@ -18,7 +18,7 @@ function restorePose(b){const s=state(b),u=hero(b);if(s?.return?.unit&&u){for(co
 function recover(b){if(!blocked(b))return false;restorePose(b);const s=state(b);if(s.return?.camera)s.recoveredCamera=clone(s.return.camera);delete s.return;delete s.fallProgress;s.state='READY';s.recovered=true;G.HonroAct23V4Chapter27Reviewed?.voidRecovery(b);return true;}
 function restoreRecoveredCamera(app){const s=state(app.engine?.b);if(!s?.recoveredCamera||!app.scene)return false;Object.assign(app.scene,clone(s.recoveredCamera));delete s.recoveredCamera;return true;}
 
-function cameraSnapshot(scene){return scene?Object.fromEntries(['x','y','scale','manual','focusId','focusUntil','speakerId','speakerUntil','storyTween','turnTarget'].map(k=>[k,clone(scene[k])])):null;}
+function cameraSnapshot(scene){return scene?Object.fromEntries(['x','y','scale','manual','focusId','focusUntil','speakerId','speakerUntil','storyTween'].map(k=>[k,clone(scene[k])])):null;}
 function visual(b){const s=state(b);return enabled(b)&&['FALLING','DARKENING'].includes(s.state)&&s.return?{progress:s.fallProgress||0,origin:{x:s.return.unit.x,y:s.return.unit.y},seam:b.honroMap?.act3?.voidEncounter?.seam}:null;}
 function safe(app){const e=app.engine,b=e?.b,u=hero(b);return enabled(b)&&state(b).state==='READY'&&!app.dialogue&&!app.done&&!app.modal?.classList.contains('open')&&b.phase==='aim'&&b.side===0&&!b.projectiles?.length&&!b.volley&&u&&!u.dead&&u.hp>0&&e.grounded(u)&&b.units.filter(v=>v.side===0&&!v.summoned).every(v=>!v.dead&&v.hp>0);}
 function eligible(app){if(!safe(app)||state(app.engine.b).recovered)return false;const b=app.engine.b,z=b.honroMap?.act3?.voidEncounter?.trigger||b.honroMap?.act3?.crossings?.at(-1)?.landing;

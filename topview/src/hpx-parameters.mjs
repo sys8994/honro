@@ -51,9 +51,9 @@ const profiles={
 };
 
 const summonProfiles={
-  stalker:[50,.9,.8,6,1],lantern:[35,.85,0,4,1,3.5,30],charger:[100,1.15,.8,7,1],
-  host:[180,1.2,.4,5,.95],warden:[95,1.05,.6,5,1],eater:[220,1.15,0,4,.95],
-  echo:[40,.85,0,4,1,3,30],earthbound:profiles.fixed,
+  lantern:[35,.85,0,4,1,3.5,30],eater:[220,1.15,0,4,.95],
+  // 자리를 기예가 직접 정하는 혼은 밀리지 않는다.
+  gleaner:[Infinity,1,0,0,1],echo:[Infinity,1,0,0,1],sew:[Infinity,1,0,0,1],
 };
 
 const aliases={

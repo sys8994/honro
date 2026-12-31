@@ -24,7 +24,7 @@ test('a shot from the new ground lands where the preview says',()=>{
   for(const [label,{at,stand},from,to,pitch] of [['14장',village,[74,54.6,5],[56,66,4],20],['21장',town,[34,43.2],[56,52],35],['6장',gorge,[62.4,84.6],[70,80],30]]){
     const {e,b,hero}=stand(at(from),at(to)),p=C.SKILLS.A01,prediction=e.predict(hero,p,0,.5,undefined,true,false,pitch);let hit;
     e.onWorldContact=(_,h)=>{if(!hit&&h.terrain)hit=h;};
-    assert.equal(e.fire('A01',0,.5,false,undefined,pitch),true,label);
+    assert.equal(e.fire('A01',0,.5,false,pitch),true,label);
     for(let i=0;i<900&&b.projectiles.length;i++)for(const q of [...b.projectiles])e.stepProjectile(q,1/30);
     assert.ok(hit?.xyz&&prediction.firstContact?.xyz&&gap(hit.xyz,prediction.firstContact.xyz)<1e-4,label+' '+JSON.stringify([hit?.xyz,prediction.firstContact?.xyz]));
   }

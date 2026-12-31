@@ -344,7 +344,7 @@ test('X1 final: actual HPX world walking and native aim preview / cast on profil
   assert.ok(prediction.firstContact?.xyz&&prediction.terrain==='ground',JSON.stringify(prediction.firstContact));
   let hit;
   engine.onWorldContact=(p,h)=>{if(!hit&&h.terrain)hit=h;};
-  assert.equal(engine.fire(skill,0,power,false,undefined,pitch),true);
+  assert.equal(engine.fire(skill,0,power,false,pitch),true);
   assert.deepEqual(battle.projectiles[0].launchXYZ,prediction.points[0].xyz);
   for(let i=0;i<400&&battle.projectiles.length;i++)for(const p of [...battle.projectiles])engine.stepProjectile(p,1/30);
   assert.ok(hit?.xyz,'actual terrain collision');

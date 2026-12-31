@@ -54,7 +54,7 @@ const supportBridge=.42,supportFallSpeed=3,supportHeight=.42,touchdown=.12; // s
 const renderMotionOptions={showCarried:true};
 const rushContactSkills=new Set(['S01','S04','S06','S13','S15']);
 const heroes=['seolo','damheo','hwigyeom','sodan'];
-const summons=['stalker','lantern','charger','warden','host','eater','echo','earthbound'].map(kind=>'summon_'+kind);
+const summons=['lantern','warden','eater','echo','earthbound'].map(kind=>'summon_'+kind);
 
 function withSummons(models){
   if(models.has('sodan'))for(const kind of summons)models.add(kind);
@@ -687,16 +687,10 @@ class WorldActors extends ActorMotion {
     return head?at.setFromMatrixPosition(head.matrixWorld).setY(at.y+.07):at.copy(other.root.position).setY(at.y+.9);
   }
 
-  // Whom a beast that has found the party keeps its eyes on: the nearest, at the face.
-  quarry(b,beast){
-    let near=null,best=Infinity;
-    for(const v of b.units){
-      const at=v.side===0&&!v.dead&&v.hp>0&&this.entries.get(v.id)?.root.position;
-      if(!at)continue;
-      const d=at.distanceToSquared(beast.root.position);
-      if(d<best){best=d;near=at;}
-    }
-    return near&&(this.facePoint??=new THREE.Vector3()).copy(near).setY(near.y+1.42);
+  // Whom a foe that has found its prey keeps its eyes on, at the face.
+  quarry(e,u){
+    const prey=e.preyOf?.(u),at=prey&&e.actorWorld(prey);
+    return at&&(this.facePoint??=new THREE.Vector3()).set(at.x,at.z+Math.min(1.42,(prey.h??99)/e.combat3d.scale*.86),at.y);
   }
 
   setPose(entry,subject,seconds,layers={}){
@@ -1198,10 +1192,7 @@ class WorldActors extends ActorMotion {
       const warning=u.honroMonsterWindup||u.enemyEffectCast;
       const player=playable.has(kind);
       const heading=visualHeading(u,warning,motion,player?1:-1,renderAt.time??b.hpxClock?.time);
-      const lag=hpx?hpx.time-renderAt.time:0;
-      const spin=!u.dead&&!sword&&u.meleeAction?.worldSpin?
-        THREE.MathUtils.clamp((u.meleeAction.elapsed-lag)/.34,0,1)*Math.PI*2:0;
-      let yaw=kind==='refuge_gate'?(b.tvCteEditorTest?(u.tvCteActorRotation??0):0):((!u.dead&&!warning&&!motion&&u!==preparing?renderAt.facing:undefined)??Math.atan2(heading.x,heading.y))+spin;
+      let yaw=kind==='refuge_gate'?(b.tvCteEditorTest?(u.tvCteActorRotation??0):0):((!u.dead&&!warning&&!motion&&u!==preparing?renderAt.facing:undefined)??Math.atan2(heading.x,heading.y));
       const grounded=hpx?!!hpx.ground&&!hpx.flying:!u.airborne;
       const verticalVelocity=renderAt.velocity?.z;
       const worldMotion=this.motionWorld;
@@ -1225,7 +1216,6 @@ class WorldActors extends ActorMotion {
       worldMotion.strolling=entry.strolling=!!hpx&&Math.abs(worldMotion.clock-entry.strolledAt)<.1;
       worldMotion.velocity=renderAt.velocity;
       worldMotion.flight=sword?this.launches.get(u.id):undefined;
-      worldMotion.fall=sword&&atWorld&&verticalVelocity<0?Math.max(0,atWorld.z-entry.foot.y)/-verticalVelocity:undefined;
       const onFoot=player&&grounded&&hpx?.locomoting&&!hpx.forced;
       let subject=player?this.player(u,kind,this.projection,now-this.origin,charging&&!onFoot,b.active,motion,e.combat3d?.cte?this.terrain.scale:0,
         worldMotion):this.creature(u,kind,this.projection,now-this.origin,b.active,motion,worldMotion);
@@ -1471,7 +1461,9 @@ class WorldActors extends ActorMotion {
       // Retain its normal pose only within the light's footprint, and submit it
       // exclusively to the depth pass when outside the color camera.
       const shadowOnly=!inView&&!!scene.shadowAffects?.(this.cullBounds,camera);
-      entry.root.visible=(inView||shadowOnly)&&!scene.cutscene?.gone?.has(u.id);
+      // 반향령의 몸은 혼불로만 그린다(world3d-vfx-arts.echoSoul).
+      entry.wisp=u.summonKind==='echo';
+      entry.root.visible=(inView||shadowOnly)&&!entry.wisp&&!scene.cutscene?.gone?.has(u.id);
       if(!entry.root.visible){
         if(entry.idleContact)entry.idleContact.surface=null;
         this.restorePose(entry);
@@ -1569,7 +1561,7 @@ class WorldActors extends ActorMotion {
         }
         entry.feeling=entry.humanFace===null?null:fieldMood(u,{threat:this.regard(b,entry,u,now).threat,folk:!!this.manifest[kind].npc&&!player,turn:u===e.active});
         if(acting&&entry.humanFace!==null&&!u.dead)layers.face=this.sceneFace(b,entry,u,scene.cutscene,acting,now);
-        else if(entry.humanFace&&!u.dead&&!aim)layers.face={target:this.eyesOf(entry,e.flow?.partner(u)?.id??entry.noticed.who)};
+        else if(entry.humanFace&&!u.dead&&!aim)layers.face={target:this.eyesOf(entry,e.flow?.partner(u)?.id??(u.side===1&&u.awake&&u.tvPrey||entry.noticed.who))};
         const marking=player&&!archery&&inputPose&&u===preparing&&!acting&&!charge?.focus;
         entry.marking=(entry.marking??0)+((marking?1:0)-(entry.marking??0))*(1-Math.exp(-dt*8));
         layers.mark=u.dead||acting?0:entry.marking;
@@ -1577,7 +1569,7 @@ class WorldActors extends ActorMotion {
         this.rollWheels(entry,kind);
         // Until something wakes it, a thing that is held looks at what holds it.
         const hunting=u.side===1&&!acting,held=hunting&&!u.awake&&u.tvGaze?(this.heldPoint??=new THREE.Vector3()).set(u.tvGaze.x,u.tvGaze.z,u.tvGaze.y):null;
-        const on=held??(hunting&&u.awake?this.quarry(b,entry):null);
+        const on=held??(hunting&&u.awake?this.quarry(e,u):null);
         if(entry.beast){
           entry.beast.attend(entry,seconds,{aware:!hunting||!!u.awake||!!held,on,high:held?.62:undefined,dt,clip:subject.clip,at:entry.stagger*.7,reduced});
           entry.beast.pose(entry,seconds,entry.sample,reduced);
@@ -1627,7 +1619,7 @@ class WorldActors extends ActorMotion {
           cached.position.copy(at);cached.rotation.copy(entry.root.quaternion);
           cached.surface=surface;cached.scale=scale;
         }else if(idle)idle.surface=null;
-      }else if(reuseIdle&&inView)this.poseFace(entry,subject,now,{face:{target:entry.humanFace&&entry.noticed?this.eyesOf(entry,e.flow?.partner(u)?.id??entry.noticed.who):null}});
+      }else if(reuseIdle&&inView)this.poseFace(entry,subject,now,{face:{target:entry.humanFace&&entry.noticed?this.eyesOf(entry,e.flow?.partner(u)?.id??(u.side===1&&u.awake&&u.tvPrey||entry.noticed.who)):null}});
       if(camera&&entry.humanFace&&entry.root.visible)entry.humanFace.detail(camera,scene.canvas?.height??innerHeight);
       if(kind==='damheo'&&player){
         // The held tool's own charge motion, apart from the power sigil.
@@ -1719,7 +1711,7 @@ class WorldActors extends ActorMotion {
       }
       // Expiry may remove the unit and its body within one simulation tick.
       // Leave just the light in world space, never a cloned actor or a pick.
-      if(entry.summonAlive&&!reduced&&entry.root.visible){
+      if(entry.summonAlive&&!reduced&&(entry.root.visible||entry.wisp)){
         const unit=e.unit(id);
         if(!unit||unit.summonDismissed||unit.eaterReleased){
           const fx=createDeparture(this.group,'release','#c4adef');

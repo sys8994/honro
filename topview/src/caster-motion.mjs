@@ -12,12 +12,12 @@ const families={
     // 2026-12-15): 혼행 the bell, 주박 the talisman, 초혼 the bare right hand.
     O01:'BellRite',O02:'BellRite',O03:'BellRite',O04:'BellRite',O05:'BellRite',
     O06:'Curse',O07:'Curse',O08:'Curse',O09:'Curse',O10:'Curse',
-    O11:'Summon',O12:'Summon',O13:'Ward',O14:'Summon',O15:'BellRite',O16:'BellRite',O99:'BellRite',
+    O11:'Summon',O12:'Summon',O13:'Summon',O14:'Summon',O15:'BellRite',O16:'BellRite',O99:'BellRite',
   },
 };
 const preparations={
   Cast:'Draw',WaveCast:'WaveDraw',GourdThrow:'GourdDraw',StakeThrow:'StakeDraw',Plant:'PlantDraw',
-  BellRite:'Draw',Spirit:'SpiritDraw',Curse:'CurseDraw',Summon:'SummonDraw',Ward:'WardDraw',
+  BellRite:'Draw',Spirit:'SpiritDraw',Curse:'CurseDraw',Summon:'SummonDraw',
 };
 
 function casterClip(model,skill){

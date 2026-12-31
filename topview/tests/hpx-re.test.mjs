@@ -108,7 +108,7 @@ test('same 3D flight in guide, shot and Continue. A stationary guide invalidates
     const two=guide();assert.notEqual(two,one);
     target.hpx.velocity.x=0;b.wind=3;
     const pred=guide();assert.notEqual(pred,two);
-    assert.ok(e.fire('A01',0,.8,false,undefined,12));
+    assert.ok(e.fire('A01',0,.8,false,12));
     const p=b.projectiles[0];
     for(let i=0;i<6;i++)tick({e,b});
     const resumed=fixture('A01',{saved:copy(b)}),q=resumed.b.projectiles[0];

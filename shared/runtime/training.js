@@ -52,8 +52,7 @@ function maintenancePicker(d,s,r,available,passives,effects){
 }
 function render(app,focus){
  const d=app.trainingDraft,s=S[d.id],r=rank(d,s.id),br=C.BRANCHES[d.cls][d.branch],available=skills(d.cls,d.branch),passives=Object.keys(d.passives).filter(id=>d.passives[id]&&S[id].cls===d.cls);
- const spatialRows=G.HonroTopview?.skillPresentation?.[s.id]?.rows(r);
- const effectRows=spatialRows?.map(([label,value])=>({label,value}))??C.skillGrowthRows(s.id,r);
+ const effectRows=C.skillGrowthRows(s.id,r);
  const scroll=app.modal.querySelector('.training-body')?.scrollTop||0;
  const maintenance=app.scene?.world3d&&G.HonroMaintenance;
  const html=maintenance?maintenancePicker(d,s,r,available,passives,effectRows):`
@@ -64,7 +63,7 @@ function render(app,focus){
   <aside class="training-detail" aria-label="선택한 기예"><div class="training-detail-name"><i>${stamp(s.id,42)}</i><div><small>${esc(br?.name||'기본 기예')}</small><h3>${esc(s.name)}</h3></div></div><p class="skill-desc">${esc(s.desc)}</p><p class="skill-mechanics">${esc(C.skillPlayNotes(s.id))}</p>${C.damageVarianceView(s)}${s.passive?'':C.existenceAttackView(s)}
  <fieldset class="training-level"><legend>기예의 경지 <strong>${r}${s.basic||s.ultimate?'':' / 8'}</strong></legend>${s.basic||s.ultimate?'<p>이 기예는 하나의 경지로 펼칩니다.</p>':`<div class="training-ranks" role="group" aria-label="기예 레벨">${Array.from({length:8},(_,i)=>button('rank',i+1,i+1,`aria-label="경지 ${i+1}" aria-pressed="${r===i+1}"`)).join('')}</div>`}</fieldset>
  ${s.passive?button('passive',s.id,`${d.passives[s.id]?'✓ 적용 중 · 눌러 해제':'＋ 이 상시 기예 적용'}`,`class="training-passive" aria-pressed="${!!d.passives[s.id]}"`):''}
- ${(spatialRows||!s.basic&&!s.ultimate)&&effectRows.length?`<div class="effect-compare training-effects" aria-label="선택 경지의 효과"><div class="training-effect-title">경지 ${r}의 효과</div>${effectRows.map(v=>`<div><span>${esc(v.label).replace(/MP/g,'기력')}</span><b>${esc(v.value)}</b></div>`).join('')}</div>`:''}
+ ${!s.basic&&!s.ultimate&&effectRows.length?`<div class="effect-compare training-effects" aria-label="선택 경지의 효과"><div class="training-effect-title">경지 ${r}의 효과</div>${effectRows.map(v=>`<div><span>${esc(v.label).replace(/MP/g,'기력')}</span><b>${esc(v.value)}</b></div>`).join('')}</div>`:''}
  </aside></div></div>
  <footer class="training-footer"><div><strong>${H.hero[d.cls].name} · ${S[d.active].name} · 경지 ${rank(d,d.active)}</strong><span>상시 기예 ${passives.length}개${passives.length?' · '+passives.map(id=>`${S[id].name} ${rank(d,id)}`).join(' / '):''}</span></div>${button('apply','',s.passive?'이 구성으로 수련':'이 기예로 수련','class="training-apply"')}</footer>`;
  app.open(html,maintenance?'training-dialog maintenance-training-dialog':'training-dialog');

@@ -102,7 +102,7 @@ async () => {
           angle:heading,power,elevation:elev,initialHeight:from.z,targetHeight:to.z};
         engine.face(u,Math.cos(heading*Math.PI/180),-Math.sin(heading*Math.PI/180));
         engine.setAimElevation(u,skill,elev);
-        if(!engine.fire(skill.id,heading,power,false,undefined,elev))return false;
+        if(!engine.fire(skill.id,heading,power,false,elev))return false;
         chapter.skillTurns++;
         log('fire A01',{...details,shot:battle.shot});
         return true;

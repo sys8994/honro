@@ -340,9 +340,6 @@ test('all core skill IDs have v1 records and piercing spends impulse without cha
   near(attackImpulse({...args,attack:{pierces:0}}).x,156.6*.15);
   near(attackImpulse({...args,attack:{pierces:1}}).x,156.6*.85);
   assert.deepEqual(source.velocity,vec(30));
-  const blast={xyz:vec(),radius:4};
-  const j=attackImpulse({skill:'M13',blast,unitAt:vec(1),ownerAt:vec()});
-  assert.ok(j.x>0&&j.z>0);
   assert.equal(attackImpulse({skill:'M06',source,unitAt:vec(1),ownerAt:vec()}),null);
 });
 
@@ -390,7 +387,6 @@ test('v1 child budgets, hit directions and effect-only casts use separate attack
   near(impulse('A05').x,150*.40*30);
   near(impulse('A05',{}, {rank:8}).x,150*.40*30*(1+.06*7));
   near(impulse('A04',{hpxVolleyCount:5}).x,156.6*1.25/5);
-  near(impulse('A07',{}, {blast:{xyz:vec(),radius:2,shock:true}}).x,18.75);
   near(impulse('A08',{mode:'ironChip',hpxChildCount:8}).x,2.61*30/8);
   near(impulse('A15',{mode:'seekChild'}).x,7.83*30/7);
   const blast={xyz:vec(),radius:2};
@@ -398,20 +394,22 @@ test('v1 child budgets, hit directions and effect-only casts use separate attack
   near(impulse('M02',{}, {blast}).x,37.5);
   near(impulse('M05',{}, {source:{hpxStrike:true}}).z,-90);
   near(impulse('M06',{}, {blast}).x,120);
-  assert.ok(impulse('M13',{mode:'microWait',hpxChildCount:7},{blast}).z>0);
+  assert.equal(impulse('M13',{}, {blast}),null,'선풍호의 힘은 바람 외력으로만 전한다');
   near(impulse('S00').x,100);
   near(impulse('S10').x,-S10_PULL_IMPULSE); // 2026-12-17 B안: 검기 속도 반대, 속도 무관
   near(impulse('S10',{},{source:{velocity:vec(3)}}).x,-S10_PULL_IMPULSE);
   near(impulse('S10',{},{rank:8}).x,-S10_PULL_IMPULSE*(1+S10_PULL_GROWTH*7));
   {const down=impulse('S10',{},{source:{velocity:vec(3,0,-4)}});near(down.x,-S10_PULL_IMPULSE*.6);near(down.z,S10_PULL_IMPULSE*.8);}
-  near(impulse('S11',{hit:[1]}).x,12.75);
+  near(impulse('S11',{hit:[1]}).x,100);
+  near(impulse('S07',{impulseBoost:.5}).x,105);
+  near(impulse('S13',{mode:'warriorRing'}).x,75);
   const gust=impulse('HWD02',{hpxTarget:'hero',enemyEffectAttack:{target:'hero',directionXY:{x:3,y:4}}});
   assert.deepEqual(gust,vec(150,200));
-  for(const skill of ['M08','M09','M10','M11','M12','M14','S07','O01','O06','O07','O08','O09','O10','O16'])assert.equal(impulse(skill),null,skill);
+  for(const skill of ['M08','M09','M10','M11','M12','M14','S14','O01','O06','O07','O08','O09','O10','O16'])assert.equal(impulse(skill),null,skill);
   near(impulse('O02').x,20);
-  near(impulse('O02',{},{blast}).x,40);
-  near(impulse('O05',{wraithState:'outbound'},{blast}).x,15);
-  near(impulse('O05',{wraithState:'return'},{blast}).x,35);
+  near(impulse('O03').x,60);
+  near(impulse('O05',{wraithState:'outbound'}).x,45);
+  near(impulse('O05',{wraithState:'return'}).x,45);
   near(impulse('O16',{mode:'convergeSpirit',hpxChildCount:10}).x,9);
   near(impulse('O16',{mode:'convergeSpirit',hpxChildCount:10},{blast}).x,3);
   assert.throws(()=>attackProfile('UNKNOWN'),/Missing HPX attack/);

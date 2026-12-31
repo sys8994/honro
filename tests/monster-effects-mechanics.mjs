@@ -7,10 +7,10 @@ check('legacy battle and unallowlisted caster never opt in during construction',
  const q=arena(C,'HSH02',{revision:false});assert.equal(q.b.honroMonsterEffectsRevision,undefined);assert(!E.prepareEnemyEffect(q.e,q.caster,'HSH02',q.hero,35,.5));
  const r=arena(C);delete r.caster.honroMonsterEffectSkill;assert(!E.prepareEnemyEffect(r.e,r.caster,'HSH02',r.hero,35,.5));
 });
-check('unseen, unoffered, other actor, and interrupted bonus actions cannot satisfy target response',()=>{
- for(const kind of ['unseen','other-actor','bonus','stunned']){
+check('unseen, unoffered, other actor, and stunned actions cannot satisfy target response',()=>{
+ for(const kind of ['unseen','other-actor','stunned']){
   const q=arena(C),c=warning(E,q),hp=q.hero.hp;turn(q,kind==='other-actor'?q.friend:q.hero);
-  if(kind==='bonus')q.hero.meleeFollow='ready';if(kind==='stunned')q.hero.stunnedRound=q.b.round;
+  if(kind==='stunned')q.hero.stunnedRound=q.b.round;
   if(kind!=='unseen')q.e.observeEnemyEffectWarning(q.caster.id,c.serial);
   E.enemyEffectActionCompleted(q.e,q.e.active);assert(!c.responded,kind+' not response');
   q.b.teamEnds[0]++;turn(q,q.caster);E.resolveEnemyEffect(q.e,q.caster);assert.equal(q.hero.hp,hp);assert(!q.caster.enemyEffectCast);

@@ -71,7 +71,7 @@ export const ACCENTS={
   restore:cue('heal',.3,1.23,.34),echo:cue('bow_hit',.33,1.13,.19),
   ready:cue('stake_trigger',.27,1.16,.31),ward:cue('sword_parry',.35,.83,.26),
   bind:cue('curse_attach',.32,.91,.28),recoil:cue('shale',.55,1.24,.21),
-  rally:cue('sword_swing',.25,1.16,.23),step:cue('fold',.32,.92,.22),
+  step:cue('fold',.32,.92,.22),
   defend:cue('timber',.47,.8,.22),equip:cue('enemy_clatter',.29,1.15,.18),
   reward:cue('talisman',.55,.93,.45),warning:cue('timber',.42,1.29,.12),
   staff:cue('timber',.36,.77,.27,2600),page:cue('fold',.42,1.09,.23),rope:cue('scrape',.3,.82,.33,2500),
@@ -114,6 +114,6 @@ export function fieldCue(e:FieldSignal):FieldCue{
 
 /** Activated actor receipts, never inferred from equipped numeric modifiers. */
 export const PASSIVE_SOUNDS:Record<string,Accent>={
-  MP03:'restore',MP04:'ward',MP05:'ready',SP04:'rally',SP05:'ward',
-  AP03:'step',AP05:'echo',OP01:'veil',OP03:'bind',OP04:'restore',OP05:'ready'
+  MP01:'restore',SP05:'ward',
+  AP03:'step',AP05:'echo',OP02:'veil',OP03:'bind',OP04:'ward',OP05:'ready'
 };

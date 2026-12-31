@@ -70,7 +70,7 @@
     "A07": {
       "file": "shared/assets/skill-icons/v1/A07.webp",
       "status": "ready",
-      "sha256": "8df150ab698bea6fc0c4797704226b1e8174be026b523dfc43d171d713ff9e20"
+      "sha256": "86b5c95b453830b41e1b54af31a4b627228b2c5a06a6161ba7cb220cd28818b6"
     },
     "A03": {
       "file": "shared/assets/skill-icons/v1/A03.webp",
@@ -130,7 +130,7 @@
     "M13": {
       "file": "shared/assets/skill-icons/v1/M13.webp",
       "status": "ready",
-      "sha256": "4d70e2a6c995d8da336a28f0e246217eb4962cc6f54106267d57f57b1bd25128"
+      "sha256": "24fe5370e9ea546ea9d1c97c8e1124b743f3dde90476a6cf28fa584c1bebff27"
     },
     "M05": {
       "file": "shared/assets/skill-icons/v1/M05.webp",
@@ -200,12 +200,12 @@
     "MP04": {
       "file": "shared/assets/skill-icons/v1/MP04.webp",
       "status": "ready",
-      "sha256": "4f312dfc1c55d06172af5651812fad48b39d969118a7a68041c7065bb51db245"
+      "sha256": "4d70e2a6c995d8da336a28f0e246217eb4962cc6f54106267d57f57b1bd25128"
     },
     "MP03": {
       "file": "shared/assets/skill-icons/v1/MP03.webp",
       "status": "ready",
-      "sha256": "24fe5370e9ea546ea9d1c97c8e1124b743f3dde90476a6cf28fa584c1bebff27"
+      "sha256": "4f312dfc1c55d06172af5651812fad48b39d969118a7a68041c7065bb51db245"
     },
     "MP05": {
       "file": "shared/assets/skill-icons/v1/MP05.webp",
@@ -225,7 +225,7 @@
     "S05": {
       "file": "shared/assets/skill-icons/v1/S05.webp",
       "status": "ready",
-      "sha256": "c9fba3a7dbe023a34c741bbe668736cf92b24bafe90a94070be4328207d018a9"
+      "sha256": "33cacbd4d530e49961c2c01165721c4d6bb65d6e51d5fd481e91dae0855cf520"
     },
     "S07": {
       "file": "shared/assets/skill-icons/v1/S07.webp",
@@ -255,7 +255,7 @@
     "S04": {
       "file": "shared/assets/skill-icons/v1/S04.webp",
       "status": "ready",
-      "sha256": "33cacbd4d530e49961c2c01165721c4d6bb65d6e51d5fd481e91dae0855cf520"
+      "sha256": "c9fba3a7dbe023a34c741bbe668736cf92b24bafe90a94070be4328207d018a9"
     },
     "S15": {
       "file": "shared/assets/skill-icons/v1/S15.webp",

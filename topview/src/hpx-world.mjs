@@ -196,8 +196,12 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     const base=actorPhysicalProfile(u,{identity,stage:engine.b.honroStage,flying:flightActive(u)||u.summonFloating,
       grip:(1+.025*Math.max(0,(C.passiveRank(u,'SP02')||1)-1))*(u.hpx?.rushGrip&&!u.dead?1.50:1),
       jump:1.2*jumpHeightScale(u)*(1+.025*Math.max(0,(C.passiveRank(u,'SP03')||1)-1))});
-    const merged=u.hpx?.mergedMass;
-    return merged?{...base,mass:merged,invMass:1/merged,accel:base.accel*base.mass/merged}:base;
+    // 경신부는 실제 유효 질량을 줄인다. 다리 힘은 그대로다.
+    const light=u.lightness&&u.lightness.until>=engine.b.round?u.lightness.mass:1;
+    const merged=u.hpx?.mergedMass??(light!==1&&base.invMass?base.mass:0);
+    if(!merged)return base;
+    const mass=merged*light;
+    return {...base,mass,invMass:1/mass,accel:base.accel*base.mass/mass};
   };
   function routeHazard(u,at) {
     const physical=profile(u);
@@ -490,7 +494,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     engine.fx('text',u.x,u.y-u.h-25,kind==='water'?'#9fc3d6':'#edb699',13,amount>0?`${rule.label} −${amount}`:rule.label);
   }
 
-  const canOrderMotion=(u,free=false)=>!absent(u)&&!u.dead&&(free||engine.flow?.walkers.has(u)||u.meleeFollow!=='ready'&&u.moveLeft>0)&&!!profile(u).invMass;
+  const canOrderMotion=(u,free=false)=>!absent(u)&&!u.dead&&(free||engine.flow?.walkers.has(u)||u.moveLeft>0)&&!!profile(u).invMass;
   function orderMotion(u,dx,dy,dt,waypoint,factor,free=false,arrive=true,preserveAim=false) {
     if(dt<=0||!canOrderMotion(u,free))return 0;
     const airGoal=Number.isFinite(waypoint?.flightZ);
@@ -628,13 +632,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       const rows=engine.b.lodgedTerrain;
       if(rows?.some(r=>r.attachment.terrain)){
         const valid=new Set(engine.b.terrain.filter(t=>!t.broken).map(t=>t.id));
-        const lostTraps=new Set();
-        engine.b.lodgedTerrain=rows.filter(({attachment:a})=>{
-          if(!a.terrain||valid.has(a.terrain))return true;
-          if(a.trapId!==undefined)lostTraps.add(a.trapId);
-          return false;
-        });
-        if(lostTraps.size)engine.b.occultTraps=engine.b.occultTraps?.filter(t=>!lostTraps.has(t.id));
+        engine.b.lodgedTerrain=rows.filter(({attachment:a})=>!a.terrain||valid.has(a.terrain));
       }
     }
     for(const u of engine.flow?.walkers??engine.b.units){
@@ -1362,7 +1360,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     const reduction=Math.max(25,75-5*rank)/75;
     return C.gearJumpCost(engine.b,u,canonical*reduction);
   };
-  const jumpReady=u=>!absent(u)&&!u.dead&&!u.airborne&&u.meleeFollow!=='ready'&&!u.equipmentState?.motion;
+  const jumpReady=u=>!absent(u)&&!u.dead&&!u.airborne&&!u.equipmentState?.motion;
   const canJump=u=>jumpReady(u)&&u.moveLeft>=jumpCost(u)&&canJumpBody(u.hpx,profile(u));
   function jump(u,edge) {
     if(!jumpReady(u))return false;
@@ -1568,8 +1566,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     if(impulse){
       const impact=contactRecord({u,body},contact,velocity,contact.normal,impulse.speed,impulse.impulse,impulse.energyA,motionSeconds,undefined,impulse);
       if(body.ground){motion(u).land=impact;saveMotion(u);}
-      // A player's dive already has a single authored strike at this exact contact.
-      engine.worldBodyImpact?.(u,contact,impact.energy,impact,cause?.skill==='S04'&&u.side===0&&!u.enthrall);
+      engine.worldBodyImpact?.(u,contact,impact.energy,impact);
       damage(u,body,prop,impulse.energyA,contact,true);
     }else if(body.ground&&cause&&rushSkills.has(cause.skill)){
       record(u,'land',{point:freezePoint(position),normal:freezePoint(body.ground.normal),energy:0,cause});

@@ -927,6 +927,20 @@ export const actorGeometryMetadata={
               0.833386
             ]
           ]
+        },
+        "DownSlash": {
+          "phase": 0.355
+        },
+        "Thrust": {
+          "phase": 0.394
+        },
+        "Combo": {
+          "phase": 0.698,
+          "strokes": [
+            0.151,
+            0.377,
+            0.698
+          ]
         }
       }
     },
@@ -3609,7 +3623,7 @@ export const actorGeometryMetadata={
       0.234271,
       0
     ],
-    "source": "tools/character-pipeline/act1_npc.py",
+    "source": "tools/rebirth/folk/cast.py",
     "sockets": {
       "source": "existing HPX aim/strike origin",
       "fallback": "Dedicated authored weapon socket is pending character production. Use the existing deterministic proxy origin."
@@ -3913,7 +3927,7 @@ export const actorGeometryMetadata={
       0.330082,
       0
     ],
-    "source": "tools/character-pipeline/act1_npc.py",
+    "source": "tools/rebirth/folk/cast.py",
     "sockets": {
       "source": "existing HPX aim/strike origin",
       "fallback": "Dedicated authored weapon socket is pending character production. Use the existing deterministic proxy origin."
@@ -6305,7 +6319,7 @@ export const actorGeometryMetadata={
       1.61,
       0.17
     ],
-    "source": "tools/character-pipeline/act2_npc.py",
+    "source": "tools/rebirth/folk/cast.py",
     "asset": "topview/assets/characters3d/npc_townswoman.glb",
     "sockets": {
       "source": "HPX ally action origin"

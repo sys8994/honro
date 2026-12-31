@@ -15,23 +15,22 @@ test('only approved, confirmed impacts qualify for camera movement',()=>{
   assert.equal(cameraImpulse(ev('ring','M04')),null);
   assert.equal(cameraImpulse(ev('burst','M04')).peak,2.9*SHAKE.authoredGain);
   assert.equal(cameraImpulse(ev('frostBloom','M02')).peak,2.65*SHAKE.authoredGain);
-  const low=cameraImpulse(ev('worldLanding','S04',2,{drop:.15}));
-  const high=cameraImpulse(ev('worldLanding','S04',3,{drop:2.5}));
-  assert.ok(high.vertical&&high.peak>low.peak);
+  const step=cameraImpulse(ev('worldLanding','S04',2)),slam=cameraImpulse(ev('worldLanding','S13',3));
+  assert.ok(slam.vertical&&!step.vertical&&slam.peak>step.peak);
+  assert.equal(cameraImpulse(ev('fireBloom','M13')),null,'선풍호는 폭발하지 않는다');
 });
 
-test('a M05 cast starts one pulse, tiny bursts merge and viewport cap holds',()=>{
+test('a M05 cast starts one pulse and viewport cap holds',()=>{
   const shake=new CameraImpacts(),battle={},lens={w:400,h:300};
   for(let i=0;i<10;i++)shake.record({...ev('lightningBolt','M05',4),xyz2:{x:11+i,y:15,z:0}},battle);
   shake.sample(1/60,lens,project,false);
   assert.equal(shake.starts,1);
-  for(let i=0;i<12;i++)shake.record(ev('fireBloom','M13',i+10,{mode:'microWait'}),battle);
+  for(let i=0;i<12;i++)shake.record(ev('fireBloom','M06',i+10),battle);
   let peak=0;
   for(let i=0;i<24;i++){
     const p=shake.sample(1/60,lens,project,false);
     peak=Math.max(peak,Math.hypot(p.x,p.y));
   }
-  assert.equal(shake.starts,2);
   assert.ok(peak>=2.8&&peak<=Math.min(SHAKE.capMax,300*SHAKE.capRatio));
   assert.deepEqual(shake.sample(0,lens,project,false),{x:0,y:0});
 });

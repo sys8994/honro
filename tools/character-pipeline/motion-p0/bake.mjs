@@ -10,6 +10,7 @@ import {readFile,writeFile} from 'node:fs/promises';
 import {THREE,GLTFLoader,MeshoptDecoder} from '../../../topview/characters/world-api.mjs';
 import {writeMotionPack} from '../../../topview/src/motion-pack.mjs';
 import {repairActorClips} from './legacy-repairs.mjs';
+import {phrase} from './phrases.mjs';
 import {produce} from './produce.mjs';
 
 export const heroes=['seolo','damheo','hwigyeom','sodan'];
@@ -25,6 +26,7 @@ export async function loadSource(kind,manifest,bytes){
   model.clips=new Map(model.animations.map(clip=>[clip.name,clip]));
   const sockets=manifest[kind].geometry?.sockets;
   repairActorClips(kind,model,sockets?.casts??sockets?.markers);
+  phrase(kind,model);
   for(const clip of model.animations)model.clips.set(clip.name,clip);
   return {model,sockets,glbSha256:sha(bytes)};
 }

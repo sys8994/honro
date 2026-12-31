@@ -137,23 +137,17 @@ function actionButtons(app,d){
     buttonState(d.aim,aiming?'전술':'포격','Z',aiming?'조준 해제':'조준');
   }
   buttonState(d.eye,app.tvFirstPerson?'어깨':'1인칭','우클릭',app.tvFirstPerson?'어깨너머':'1인칭');
-  const action=e.b.phase==='flight'&&app.flightAction();
-  // E can still follow up while a camera owns the field click.
-  const follow=e.b.phase==='flight'&&app.flightAction(true);
-  const interact=follow&&!globalThis.HonroInteractions.nearest(app);
   let key='';
   if(charging){
     if(app.chargeInputValid()&&app.chargeReady(app.hudSkillPower(u,app.selected)))
       key=spacePress?.charge?'Space':app.firePointer!=null||left==='charge'?'좌클릭':'';
   }else{
     if(!jump&&!spacePress)key='Space';
-    if(left==='charge'||left==='follow')key=key?'Space · 좌':'좌클릭';
-    if(interact&&action===follow)key=key?key+' · E':'E';
+    if(left==='charge')key=key?'Space · 좌':'좌클릭';
   }
-  buttonState(d.fire,action||'발사',key,action||(charging?'놓아 발사':'누른 채 충전, 놓아 발사'));
+  buttonState(d.fire,'발사',key,charging?'놓아 발사':'누른 채 충전, 놓아 발사');
   let hint='';
-  if(interact&&action!==follow)hint='E '+follow;
-  else if(s.canEscapeAim()){
+  if(s.canEscapeAim()){
     if(document.fullscreenElement)hint='Esc 전체화면 해제';
     else hint=charging?'Esc 취소':s.directView()?'Esc 잠금 해제':'Esc 조준 해제';
   }else if(left==='lock')hint=s.canResumeLock()?'우클릭 잠금':'좌클릭 잠금';
@@ -196,7 +190,7 @@ export function cinematicGroups(ui,leaving,restoreFocus){
 
 function feedback(d,u,b,active){
   const previous=d.previous,hp=Math.max(0,u.hp)/u.maxHp,focus=u.focus/u.maxFocus;
-  const ready=!!(u.jucheonReady||u.harmony);
+  const ready=u.soulRemnants>=3;
   const turn=d.turn.textContent;
   if(previous&&previous.hp===hp&&previous.focus===focus&&previous.actor===u.id&&
     previous.ready===ready&&previous.shot===b.shot&&previous.turn===turn)return;

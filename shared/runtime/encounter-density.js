@@ -9,7 +9,7 @@ const memory=b=>(b.honroState.encounterDensity??={version:1,alert:{},warnings:{}
 const serial=b=>b.honroState.actorTurnSerial||0;
 const ended=app=>app.done||['won','lost'].includes(app.engine.b.phase);
 const paused=app=>!!app.dialogue||!!app.charging||!!app.modal?.classList.contains('open')||!!app.storyHistoryOpen||!!G.document?.hidden||!!G.HonroStory?.turnPaused?.(app);
-const safe=app=>!ended(app)&&!paused(app)&&!!app.actorBoundary&&!['flight','review','summon','ally'].includes(app.engine.b.phase)&&!app.engine.b.projectiles.length&&!app.engine.b.volley&&!app.engine.b.summonTurn&&!app.engine.b.units.some(u=>alive(u)&&(u.meleeAction||u.meleeFollow==='ready'))&&!app.engine.settleBusy();
+const safe=app=>!ended(app)&&!paused(app)&&!!app.actorBoundary&&!['flight','review','summon','ally'].includes(app.engine.b.phase)&&!app.engine.b.projectiles.length&&!app.engine.b.volley&&!app.engine.b.summonTurn&&!app.engine.b.units.some(u=>alive(u)&&(u.meleeAction))&&!app.engine.settleBusy();
 function installActivation(e){const b=e.b,defs=b.honroEncounterDensityActivation;if(!defs||e.honroDensityActivationAttached)return;e.honroDensityActivationAttached=true;
  const refresh=e.refreshActivation.bind(e),combat=e.combatEnemies.bind(e);
  const update=write=>{const eligible=new Set(),mem=memory(b),heroes=e.heroesAlive();for(const [cell,spec]of Object.entries(defs)){

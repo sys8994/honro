@@ -79,7 +79,7 @@ test('X3 native aim and real projectile hit the same solid terrain; roof target 
   assert.ok(prediction.firstContact?.xyz,'preview must report real first terrain contact');
   let hit;
   e.onWorldContact=(p,h)=>{if(!hit&&h.terrain)hit=h;};
-  assert.equal(e.fire(skill,0,power,false,undefined,pitch),true);
+  assert.equal(e.fire(skill,0,power,false,pitch),true);
   assert.deepEqual(b.projectiles[0].launchXYZ,prediction.points[0].xyz);
   for(let i=0;i<400&&b.projectiles.length;i++)for(const p of [...b.projectiles])e.stepProjectile(p,1/30);
   assert.ok(hit?.xyz,'native projectile terrain contact');

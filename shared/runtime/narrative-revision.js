@@ -29,7 +29,7 @@ function pressure(app){const e=app.engine,b=e.b,A=G.HonroAct2,defs=b.honroNarrat
   if(b.honroStage===16)G.HonroStage16Temple.memory(b).warnings[source]=w;
   const u=e.active;if(b.phase==='aim'&&b.side===0&&u?.side===0&&!u.summoned&&!u.enthrall&&!u.acted)w.offered[u.id]=true;
   const actor=app.actorBoundary&&e.unit(app.actorBoundary);if(actor?.side===0&&!actor.summoned&&!actor.enthrall&&actor.acted&&w.offered[actor.id]&&serial>w.serial)w.opportunity??={id:actor.id,serial,round:b.round};
-  if(!w.opportunity||!app.actorBoundary||b.projectiles.length||b.volley||b.summonTurn||b.units.some(u=>!u.dead&&u.hp>0&&(u.meleeAction||u.meleeFollow==='ready'))||e.settleBusy()||['flight','review','summon','ally'].includes(b.phase))return;
+  if(!w.opportunity||!app.actorBoundary||b.projectiles.length||b.volley||b.summonTurn||b.units.some(u=>!u.dead&&u.hp>0&&(u.meleeAction))||e.settleBusy()||['flight','review','summon','ally'].includes(b.phase))return;
   const n=Math.min(3,def.count-group.spawned);if(A.wave(app,source,def.kind,n,def.id,def.eliteEvery||4)){group.spawned+=n;group.lastRound=b.round;}return;
  }
 }

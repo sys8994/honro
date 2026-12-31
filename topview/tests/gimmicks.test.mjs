@@ -37,7 +37,7 @@ const at=(e,id)=>e.actorWorld(e.b.units.find(u=>u.id===id));
 const lost=(b,id)=>{const u=b.units.find(u=>u.id===id);return u.maxHp-u.hp;};
 function play(units,things,{pitch=0,power=.6,seconds=12}={}){
   const f=field(units,things),{b,e}=f;
-  assert.ok(e.fire('A01',0,power,false,undefined,pitch)!==false);
+  assert.ok(e.fire('A01',0,power,false,pitch)!==false);
   let t=0,held=true;
   for(;t<seconds;t+=STEP){
     e.tick(STEP);

@@ -44,7 +44,7 @@ export function beginKeeperRitual(e:Engine,u:Unit,target:Unit){
 }
 export function tickKeeperRitual(e:Engine,dt:number){const r=state(e.b);if(!r)return;const owner=e.unit(r.owner);
  if(!keeperEligible(e.b,owner)||['won','lost'].includes(e.b.phase)){clearKeeperRitual(e.b);return;}
- if(r.zone?.phase==='warning'&&e.b.side===0&&e.b.phase==='aim'){const z=r.zone,ready=(v?:Unit)=>!!v&&!v.dead&&!v.acted&&!v.enthrall&&!v.airborne&&!v.fixed&&!v.platformDrop&&v.meleeFollow!=='ready'&&v.moveLeft>0;if(e.active&&ready(e.active)&&e.canAct()){z.opportunities??=[];if(!z.opportunities.includes(e.active.id))z.opportunities.push(e.active.id);}if(ready(e.unit(z.target||'')))z.targetOpportunity=true;}
+ if(r.zone?.phase==='warning'&&e.b.side===0&&e.b.phase==='aim'){const z=r.zone,ready=(v?:Unit)=>!!v&&!v.dead&&!v.acted&&!v.enthrall&&!v.airborne&&!v.fixed&&!v.platformDrop&&v.moveLeft>0;if(e.active&&ready(e.active)&&e.canAct()){z.opportunities??=[];if(!z.opportunities.includes(e.active.id))z.opportunities.push(e.active.id);}if(ready(e.unit(z.target||'')))z.targetOpportunity=true;}
  if(r.cast){r.cast.elapsed+=dt;if(r.cast.elapsed>=.8)delete r.cast;}
  if(r.zone&&e.b.teamEnds[0]>=r.zone.expires){delete r.zone;clearBindings(e.b);}
  for(const u of e.b.units)if((u as any).keeperBinding&&u.bound===0)delete (u as any).keeperBinding;

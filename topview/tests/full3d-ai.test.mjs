@@ -223,18 +223,15 @@ test('a quadruped can use a real melee opportunity before pushing its root throu
   }finally{if(previous)C.SKILLS.HBM01=previous;else delete C.SKILLS.HBM01;}
 });
 
-test('gate interaction shares the current radius and accepts an older core without that helper',()=>{
-  for(const current of [true,false]){
-    const core={...C};if(!current)delete core.gateActivationRadius;
-    const {e,b,target}=fixture({physical:false,core});
-    Object.assign(b,{active:target.id,side:0,phase:'aim'});
-    const radius=current?C.gateActivationRadius({rangeRevision:2}):C.GATE_ACTIVATION_RADIUS;
-    b.stakes=[{id:1,skill:'M09',side:0,x:target.x+radius-1,y:0,expires:9,rangeRevision:2},
-      {id:2,skill:'M09',side:0,x:target.x+radius+500,y:0,expires:9,rangeRevision:2}];
-    assert.equal(e.gateCandidate()?.id,1);
-    b.stakes[0].x+=2;
-    assert.equal(e.gateCandidate(),undefined);
-  }
+test('gate interaction shares the current activation radius',()=>{
+  const {e,b,target}=fixture({physical:false});
+  Object.assign(b,{active:target.id,side:0,phase:'aim'});
+  const radius=C.gateActivationRadius({rangeRevision:2});
+  b.stakes=[{id:1,skill:'M09',side:0,x:target.x+radius-1,y:0,expires:9,rangeRevision:2},
+    {id:2,skill:'M09',side:0,x:target.x+radius+500,y:0,expires:9,rangeRevision:2}];
+  assert.equal(e.gateCandidate()?.id,1);
+  b.stakes[0].x+=2;
+  assert.equal(e.gateCandidate(),undefined);
 });
 
 test('all four hero stats gain thirty percent and the PACE hero 15% once; other actors only thirty',()=>{
@@ -368,7 +365,7 @@ test('changing only candidate skills or targets cannot restart the three-second 
 test('a different action projectile and volley cannot exempt an idle actor or be destroyed by its guard',()=>{
   const {e,b,u,target,events}=fixture();
   Object.assign(b,{active:target.id,side:0,phase:'aim'});
-  assert.equal(e.fire('A01',0,.6,false,undefined,0),true);
+  assert.equal(e.fire('A01',0,.6,false,0),true);
   const shot=b.projectiles[0];
   assert.equal(shot.owner,target.id);
   b.volley={template:structuredClone(shot),remaining:1,elapsed:0,interval:.5,index:0,angle:0,power:.6};
@@ -506,7 +503,7 @@ test('the three-second decision guard preserves a real long fall and its later i
 test('wall decision timeout leaves a committed real projectile and volley intact',()=>{
   const {e,b,u,target,events}=fixture();
   Object.assign(b,{active:target.id,side:0,phase:'aim'});
-  assert.equal(e.fire('A01',0,.6,false,undefined,0),true);
+  assert.equal(e.fire('A01',0,.6,false,0),true);
   const shot=b.projectiles[0];
   b.volley={template:structuredClone(shot),remaining:1,elapsed:0,interval:.5,index:0,angle:0,power:.6};
   const payload=JSON.stringify({projectiles:b.projectiles,volley:b.volley});
@@ -656,7 +653,7 @@ test('a native long projectile frames its actual approach before HPX damage',t=>
   const projection={forward:(x,y)=>({x,y}),inverse:(x,y)=>({x,y})};
   e.onEvent=ev=>{events.push(ev);observeEncounter(scene,e,ev);};
   followEncounter(scene,e,projection,300,220);
-  assert.ok(e.fireFor(u,'A02',aim.angle,aim.power,true,undefined,target));
+  assert.ok(e.fireFor(u,'A02',aim.angle,aim.power,true,target));
   const unchecked=new e.constructor(JSON.parse(JSON.stringify(b)));
   const other=unchecked.unit(target.id),hp=target.hp;
   let framed=false;

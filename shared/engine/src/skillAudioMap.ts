@@ -2,7 +2,7 @@ import {surfaceOf,targetCue} from './fieldAudio';
 export * from './fieldAudio';
 
 /** Sound only. Never attach this context to a battle, projectile or save. */
-export type SkillAudioPhase='launch'|'swing'|'hit'|'block'|'reflect'|'burst'|'terrain-break'|'plant'|'trigger'|'status'|'summon'|'depart'|'heal'|'gate-depart'|'gate-arrive'|'landing'|'split'|'flight'|'fracture'|'chain'|'turn'|'return'|'accelerate'|'pierce'|'reverse'|'converge'|'follow'|'revolve'|'recover'|'execute';
+export type SkillAudioPhase='launch'|'swing'|'hit'|'block'|'reflect'|'burst'|'terrain-break'|'plant'|'trigger'|'status'|'summon'|'depart'|'heal'|'gate-depart'|'gate-arrive'|'landing'|'split'|'flight'|'fracture'|'chain'|'turn'|'return'|'accelerate'|'pierce'|'reverse'|'converge'|'follow'|'revolve'|'recover'|'execute'|'field';
 export type SoundPoint={x:number;y:number;z:number};
 export type SkillAudioSignal={
   phase:SkillAudioPhase;actor:string;skill:string;cast:string;autonomous:boolean;
@@ -42,11 +42,11 @@ function group(ids:string[],family:string,branch:string,events:Profile['events']
     PLAYER_SKILL_AUDIO[id]={family,branch,charge:family==='bow'?'bow':'qi',events:{...events},quiet};
   }
 }
-const launch=(asset:string,gain=.8)=>sound(asset,gain,'target',3);
+const launch=(asset:string,gain=.8,id=asset)=>sound(asset,gain,'target',3,id);
 const bow={launch:launch('bow_release',.95),hit:sound('bow_hit'),block:sound('arrow_block',.6)};
 group(['A01'],'bow','basic',bow);
-group(['A14','A02','A06','A99'],'bow','distance',bow);
-group(['A05','A04','A07','A03','A08'],'bow','speed',bow);
+group(['A14','A07','A06','A99'],'bow','distance',bow);
+group(['A05','A04','A02','A03','A08'],'bow','speed',bow);
 group(['A11','A09','A13','A12','A15'],'bow','drop',bow);
 // The approved .95 release and its trim stay fixed. One filter and a
 // shortened tail distinguish the three branches, without layering sources.
@@ -66,9 +66,11 @@ for(const [branch,tone] of Object.entries(release)){
 }
 PLAYER_SKILL_AUDIO.A15.events.split=sound('synth:split',.68,'cast',2,'arrow.split',{eq:'highpass',hz:460,tail:.23});
 const air=sound(CHARGE_RECIPES.bow.loop,.105*trimGain(CHARGE_AUDIO_TRIM_DB.bow),'loop',1,'arrow.air',{eq:'highpass',hz:1150});
-for(const id of ['A09','A11'])PLAYER_SKILL_AUDIO[id].events.flight=air;
-const rock=sound('rock_impact',.75,'cast');
-PLAYER_SKILL_AUDIO.A07.events['terrain-break']=rock;
+PLAYER_SKILL_AUDIO.A11.events.flight=air;
+// 휘돌이시는 깃이 도는 소리, 바람시는 바람을 머금은 소리로 난다.
+PLAYER_SKILL_AUDIO.A09.events.flight=sound(CHARGE_RECIPES.bow.loop,.13*trimGain(CHARGE_AUDIO_TRIM_DB.bow),'loop',1,'arrow.spin',{eq:'bandpass',hz:1720,rate:1.24});
+PLAYER_SKILL_AUDIO.A12.events.flight=sound('draft',.145,'loop',1,'arrow.fan',{eq:'bandpass',hz:1330,rate:1.04});
+PLAYER_SKILL_AUDIO.A07.events.status=sound('slosh',.34,'target',2,'arrow.poison',{eq:'bandpass',hz:1580,rate:1.42,tail:.27});
 const qi=launch('qi_launch');
 group(['A10'],'bow','distance',{status:sound('qi_launch',.75,'cast',2,'focus')});
 
@@ -80,10 +82,15 @@ group(['M01','M03','M11','M12','M14','M15'],'qi','wave',
 PLAYER_SKILL_AUDIO.M01.events.block=wall;
 PLAYER_SKILL_AUDIO.M11.events.reflect=deflect;
 const gourd=launch('gourd_throw');
-for(const [id,asset] of Object.entries({M02:'ice_hit',M04:'thunder_hit',M05:'cheonroe_thunder',M06:'fire_hit',M13:'fire_hit'})){
-  const hit=id==='M13'?sound(asset,.75*trimGain(4),'single',3,'chain_fire'):sound(asset,id==='M05'?.90:.75,'single',3);
+for(const [id,asset] of Object.entries({M02:'ice_hit',M04:'thunder_hit',M05:'cheonroe_thunder',M06:'fire_hit'})){
+  const hit=sound(asset,id==='M05'?.90:.75,'single',3);
   group([id],'gourd','gourd',{launch:gourd,hit,burst:hit,...(id==='M05'?{}:{block:wall}),...(id==='M02'?{reflect:deflect}:{})});
 }
+// 선풍호는 병이 깨진 뒤 삼 초 넘게 이어지는 한 줄기 바람이다. 체류 피해는 몸에 닿는 낮은 소리만 더한다.
+group(['M13'],'gourd','gourd',{launch:gourd,block:wall,field:sound('synth:whirl',.92,'single',4,'whirl'),
+  hit:sound('qi_hit',.34,'contact',1,'whirl.drag',{rate:.72,eq:'lowpass',hz:900,tail:.3})});
+PLAYER_SKILL_AUDIO.M04.events.chain=sound('thunder_hit',.36,'contact',2,'arc.near',{rate:1.42,eq:'highpass',hz:1350,tail:.34});
+PLAYER_SKILL_AUDIO.M15.events.chain=sound('qi_hit',.27,'stroke',1,'bagua.stroke',{rate:1.16,eq:'bandpass',hz:1500,tail:.17});
 const heal=sound('heal',.55,'target');
 const stake={launch:qi,plant:sound('stake_plant',.75,'cast')};
 const stakeQuiet={block:'설치 접촉은 plant가 담당',hit:'진목 본체는 trigger 한 번',burst:'진목 본체는 trigger 한 번'};
@@ -96,10 +103,12 @@ group(['S00','S02','S03','S05','S07'],'sword','sword',{swing:stroke,hit:steel},{
 group(['S08'],'sword','sword',{block:sound('sword_parry',.6),hit:steel},{launch:'응수세는 실제 방어 시점에 발음'});
 group(['S01','S04','S06','S13','S15'],'sword','rush',
   {launch:sound('sword_swing',.8,'target',3,'rush'),hit:steel});
-PLAYER_SKILL_AUDIO.S04.events.landing=variation(rock,'sword.landing',{eq:'lowpass',hz:1930,rate:.82,tail:.39});
-PLAYER_SKILL_AUDIO.S04.events.swing=stroke;
-group(['S09','S10','S11','S12','S14'],'blade','blade',{launch:launch('blade_launch'),hit:steel});
-PLAYER_SKILL_AUDIO.S14.events.burst={...steel,policy:'cast'};
+PLAYER_SKILL_AUDIO.S13.events.landing=sound('rock_impact',.75,'cast',1,'sword.landing',{eq:'lowpass',hz:1930,rate:.82,tail:.39});
+PLAYER_SKILL_AUDIO.S13.events.swing=PLAYER_SKILL_AUDIO.S04.events.swing=stroke;
+group(['S09','S10','S11','S12'],'blade','blade',{launch:launch('blade_launch'),hit:steel});
+// 검막은 걸린 탄마다 얇은 쇳소리 한 번뿐이다.
+group(['S14'],'blade','blade',{launch:launch('blade_launch',.62,'screen'),
+  block:sound('sword_parry',.36,'contact',2,'screen.cut',{eq:'highpass',hz:2350,rate:1.21,tail:.19})},{hit:'막은 몸을 베지 않는다'});
 
 const spiritHit=sound('spirit_hit'),spiritBlock=sound('spirit_hit',.6,'contact',2,'spirit_block');
 // Sodan's release bell (user, 2026-12-15): 혼행 shakes the bell itself, so
@@ -110,24 +119,24 @@ const summon={...spirit,summon:sound('summon_appear',.75,'target'),depart:sound(
 const curse=sound('curse_attach',.75,'target');
 const spiritRing={...spirit,launch:sound('sodan_release',1,'single',4,'sodan_release_trill',{trill:3})};
 group(['O01','O02','O03','O04','O05','O16'],'spirit','spirit',{...spiritRing,burst:{...spiritHit,policy:'cast'}});
-group(['O06','O07','O08','O09'],'spirit','curse',{...spirit,status:curse});
-group(['O10'],'spirit','curse',{...summon,status:curse});
+group(['O06','O07','O08','O09','O10'],'spirit','curse',{...spirit,status:curse});
+PLAYER_SKILL_AUDIO.O10.events.field=sound('grunt',.33,'cast',2,'grave',{rate:.62,eq:'lowpass',hz:760,tail:.9});
 group(['O11','O12','O13','O14','O15'],'spirit','summon',summon);
-PLAYER_SKILL_AUDIO.O13.events.heal=heal;
+PLAYER_SKILL_AUDIO.O11.events.recover=sound('heal',.40,'target',2,'glean',{rate:1.16,tail:.5});
 // 3D transit and non-damaging transformations. If incidental damage ever
 // arrives through these owners, the material receipt still sounds in hurt().
 for(const id of ['O02','O04']){
   delete PLAYER_SKILL_AUDIO[id].events.block;
   PLAYER_SKILL_AUDIO[id].quiet={block:'지형을 통과한다'};
 }
-for(const [id,reason] of Object.entries({O09:'전향은 status',O13:'수호는 heal',O14:'포획은 bind, 전가는 재타격 없음',O15:'반향은 복제한 기예로 발음'})){
+for(const [id,reason] of Object.entries({O09:'전향은 status',O11:'빛은 recover',O14:'포획은 bind, 전가는 재타격 없음',O15:'반향은 옮겨 쏜 기예로 발음'})){
   delete PLAYER_SKILL_AUDIO[id].events.hit;
   PLAYER_SKILL_AUDIO[id].quiet={hit:reason};
 }
 
 // These direct hits can also report a burst for the very same body. Retain
 // the short shared attack window. Independent wave reflections stay separate.
-for(const id of ['M01','S14','O01','O02','O03','O04','O05','O16']){
+for(const id of ['M01','O01','O02','O03','O04','O05','O16']){
   const events=PLAYER_SKILL_AUDIO[id].events;
   for(const phase of ['hit','burst'] as const)events[phase]={...events[phase]!,mergeContact:true};
 }
@@ -135,8 +144,8 @@ for(const id of ['M01','S14','O01','O02','O03','O04','O05','O16']){
 // Hit substitution stays independent. The bell is never passed through a contour.
 type Gesture=[rate:number,tail:number,hz:number,asset?:string];
 export const GESTURES:Record<string,Gesture>={
-  A01:[1,.34,7100],A02:[1,.145,4100],A06:[1,.25,5500],A99:[1,.32,2600],
-  A14:[1,.175,3700],A05:[1,.38,305],A04:[1,.21,720],A07:[1,.275,560],
+  A01:[1,.34,7100],A02:[1,.30,410],A06:[1,.25,5500],A99:[1,.32,2600],
+  A14:[1,.175,3700],A05:[1,.38,305],A04:[1,.21,720],A07:[1,.23,4300],
   A03:[1,.175,480],A08:[1,.32,890],A09:[1,.34,4800],A11:[1,.4,4250],
   A13:[1,.24,6200],A12:[1,.39,2900],A15:[1,.275,3800],A10:[.84,.27,1900,'fold'],
   M01:[1,.33,4100],M03:[.94,.36,3250],M11:[1.11,.34,4800,'stake_trigger'],
@@ -145,16 +154,16 @@ export const GESTURES:Record<string,Gesture>={
   M06:[1,.31,2650],M13:[.93,.39,4600],
   M07:[.89,.24,3050,'timber'],M08:[1.09,.16,4600,'timber'],M09:[.88,.35,2950,'gate_depart'],
   M10:[1.1,.31,2500,'heal'],M99:[.76,.31,1670,'timber'],
-  S00:[1,.46,8200],S02:[.78,.68,3900],S03:[.89,.55,6100],S05:[1.12,.37,5400],
-  S07:[1.19,.215,9100],S08:[.95,.4,8200],S01:[1.05,.29,3660,'fold'],
-  S04:[.78,.39,1760,'enemy_wing'],S06:[.92,.52,6400],S13:[1.1,.26,4700,'fold'],
+  S00:[1,.46,8200],S02:[1.24,.31,8600],S03:[.89,.55,6100],S05:[.80,.66,4300],
+  S07:[1.08,.30,8400],S08:[.95,.4,8200],S01:[1.05,.29,3660,'fold'],
+  S04:[1.02,.30,2900,'enemy_wing'],S06:[.92,.52,6400],S13:[.86,.36,3300,'enemy_wing'],
   S15:[.79,.37,2150,'scrape'],S09:[1,.52,7100],S10:[.76,.64,3700],
   S11:[1.09,.34,5900,'sword_parry'],S12:[.92,.56,5200],S14:[.84,.42,6700],
   O01:[.94,.38,3400],O02:[1.13,.29,6200],O03:[.78,.44,2200],
   O04:[.83,.34,4600],O05:[1.08,.45,2800],O16:[.71,.59,1600],
   O06:[.85,.48,2350,'talisman'],O07:[1.12,.32,5300,'talisman'],
   O08:[1.18,.38,7400,'talisman'],O09:[.76,.58,2100,'talisman'],O10:[.92,.34,3650,'talisman'],
-  O11:[.88,.72,2900],O12:[1.17,.61,5100],O13:[.74,1.15,1400],
+  O11:[.88,.72,2900],O12:[1.17,.61,5100],O13:[1.12,.70,4200],
   O14:[.8,.53,2100,'grunt'],O15:[1.06,1.08,3800]
 };
 export function gesturePhase(id:string,p=PLAYER_SKILL_AUDIO[id]):SkillAudioPhase{
@@ -175,7 +184,8 @@ function contour(e:SkillAudioSignal,p:Profile,base:Recipe):Recipe{
   const rank=(bounded(e.rank,1,8)-1)/7,power=bounded(e.strength,0,1);
   if(base.asset==='sodan_release'||base.asset==='cheonroe_thunder'||e.phase==='flight')return base;
   if(e.autonomous&&e.phase==='launch'&&p.family==='spirit'){
-    if(e.sourceKind==='stalker')return {...base,asset:'scrape',rate:1.16,tail:.19};
+    // 매혼령의 실은 턱 하고 팽팽해진다.
+    if(e.sourceKind==='sew')return {...base,asset:'bow_release',gain:base.gain*.72,rate:1.37,eq:'bandpass',hz:1240,tail:.26};
     if(e.sourceKind==='lantern')return {...base,asset:'fire_hit',rate:1.22,eq:'highpass',hz:1700,tail:.23};
     return {...base,eq:'bandpass',hz:1450,rate:1.17,tail:.27};
   }
@@ -184,10 +194,13 @@ function contour(e:SkillAudioSignal,p:Profile,base:Recipe):Recipe{
       const eq=e.skill==='A14'?'highpass':e.skill==='A05'?'lowpass':base.eq??'highshelf';
       return {...base,eq,hz:e.skill==='A14'?610:e.skill==='A05'?2300:hz,db:base.db??.35,tail};
     }
-    return {...base,asset:asset??base.asset,rate,eq:'lowpass',hz:hz*(.91+.32*rank),
-      tail:tail*(.84+.25*power),gain:asset?base.gain*(e.skill==='S11'?1:.79):base.gain};
+    // 연참의 세 칼은 갈수록 낮고 길다.
+    const step=e.skill==='S07'?[1.08,1,.84][e.ordinal??0]??1:1;
+    return {...base,asset:asset??base.asset,rate:rate*step,eq:'lowpass',hz:hz*(.91+.32*rank),
+      tail:tail/step*(.84+.25*power),gain:asset?base.gain*(e.skill==='S11'?1:.79):base.gain};
   }
-  if(e.skill==='M13'&&base.asset==='fire_hit')return {...base,rate:.88,tail:.63,eq:'lowpass',hz:3250+rank*1100};
+  if(e.skill==='M15'&&e.phase==='chain')return {...base,rate:base.rate!*(1+.055*(e.ordinal??0))};
+  if(['field','chain'].includes(e.phase)||e.skill==='M13'&&e.phase==='hit')return base;
   if(p.family==='qi'&&(e.phase==='hit'||e.phase==='burst'))return {...base,rate:rate*(base.rate??1),eq:'lowpass',hz:hz*(.83+rank*.28),tail:e.phase==='hit'?.26:tail+.1};
   if(e.phase==='hit'&&p.branch==='summon')return {...base,rate,eq:'bandpass',hz:hz*.48,tail:.26};
   if(e.phase==='hit'&&p.branch==='curse')return {...base,asset:'curse_attach',rate,tail:.29};
@@ -203,8 +216,8 @@ const edge=sound('draft',.1,'loop',1,'air.edge',{eq:'highpass',hz:2410,rate:1.12
 const wind=sound('draft',.079,'loop',1,'air.arrow',{eq:'highpass',hz:1720,rate:1});
 for(const [id,p] of Object.entries(PLAYER_SKILL_AUDIO)){
   if(p.family==='bow'&&id!=='A10')p.events.flight??=wind;
-  if(p.family==='blade')p.events.flight=edge;
-  if(p.family==='spirit')p.events.flight=ribbon;
+  if(p.family==='blade'&&id!=='S14')p.events.flight=edge;
+  if(p.family==='spirit'&&id!=='O15')p.events.flight=ribbon;
   if(p.family==='gourd'||p.family==='stake')p.events.flight=rim;
   if(p.branch==='wave'&&id!=='M14')p.events.flight=ribbon;
 }
@@ -213,20 +226,15 @@ function accent(ids:string[],phase:SkillAudioPhase,asset:string,gain:number,tone
   for(const id of ids)PLAYER_SKILL_AUDIO[id].events[phase]=rule;
 }
 accent(['M02','M04','M05','M06','M13'],'fracture','pottery',.54,{rate:.91,tail:.43});
-accent(['M13'],'chain','pottery',.32,{rate:1.23,tail:.24});
 accent(['A06'],'recover','heal',.29,{rate:1.19,tail:.34});
 accent(['A99'],'execute','arrow_block',.45,{rate:.85,tail:.29});
 accent(['A08'],'split','shale',.65,{rate:1.14,tail:.33});
-accent(['A09'],'turn','fold',.45,{rate:1.31,tail:.18});
-accent(['A12'],'return','fold',.45,{rate:.89,tail:.28});
 accent(['A03'],'chain','bow_release',.33,{rate:1.1,tail:.13});
 accent(['A11'],'accelerate','enemy_wing',.31,{rate:1.28,tail:.2});
-accent(['A02','S11'],'pierce','arrow_block',.32,{rate:1.2,tail:.15});
+accent(['A02','S09'],'pierce','arrow_block',.32,{rate:1.2,tail:.15});
 accent(['O02'],'pierce','spirit_depart',.32,{rate:1.24,tail:.21});
 accent(['O03'],'reverse','spirit_depart',.39,{rate:.81,tail:.45});
 accent(['O05'],'return','gasp',.36,{rate:.76,tail:.4});
-accent(['O16'],'converge','spirit_depart',.47,{rate:.68,tail:.59});
-accent(['S13'],'follow','sword_parry',.24,{rate:1.13,tail:.24});
 accent(['S12'],'revolve','sword_swing',.36,{rate:1.09,tail:.32});
 
 export type ContactAudioSignal={
@@ -271,7 +279,6 @@ function expression(e:SkillAudioSignal,base:Recipe):Tone|undefined{
     if(e.targetKind&&/^(binding|funeral_bier|empty_bier|refuge_gate)/.test(e.targetKind))
       return {eq:'highpass',hz:290,tail:.20};
     if(e.skill==='A05')return {eq:'lowshelf',hz:340,db:1.2*bounded((e.speed??0)/16,0,1)};
-    if(e.skill==='A07')return {eq:'peaking',hz:1300,db:1.1,tail:.28};
   }
   return undefined;
 }
@@ -305,7 +312,7 @@ export function skillAudioAssets(skill:string){
   const p=PLAYER_SKILL_AUDIO[skill];
   if(!p)return [];
   const names=new Set(Object.values(CHARGE_RECIPES[p.charge]));
-  if(p.family==='spirit'){names.add('scrape');names.add('fire_hit');}
+  if(p.family==='spirit'){names.add('bow_release');names.add('fire_hit');}
   const asset=GESTURES[skill][3];if(asset)names.add(asset);
   for(const phase of Object.keys(p.events) as SkillAudioPhase[])for(const automatic of [false,true]){
     const rule=ruleFor(p,phase,automatic);

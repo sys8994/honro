@@ -23,7 +23,7 @@ for(const file of (await readdir(routes)).sort()){
       let n=0;do W.advance(1/30);while(W.bodyBusy(foe)&&++n<600);
       const p=W.get(foe).position;
       assert.ok(n<600,label+': a thrown body never rests');assert.ok([p.x,p.y,p.z].every(Number.isFinite),label);
-      const shot=site.stand(a,b);assert.ok(shot.e.fire('A01',turn,.6,false,undefined,20),label);
+      const shot=site.stand(a,b);assert.ok(shot.e.fire('A01',turn,.6,false,20),label);
       for(let k=0;k<900&&shot.b.projectiles.length;k++)for(const q of [...shot.b.projectiles])shot.e.stepProjectile(q,1/30);
       assert.equal(shot.b.projectiles.length,0,label+': an arrow never lands');
     }

@@ -20,7 +20,7 @@ const serial=b=>b.honroState.actorTurnSerial||0;
 const boundary=app=>[serial(app.engine.b),app.engine.b.round,...app.engine.b.teamEnds,app.actorBoundary].join(':');
 const ended=app=>app.done||['won','lost'].includes(app.engine.b.phase);
 const paused=app=>!!app.dialogue||!!app.modal?.classList.contains('open')||!!app.charging||!!G.HonroStory?.turnPaused?.(app);
-function safeMotion(app){const e=app.engine,b=e.b;return !ended(app)&&!paused(app)&&!['flight','review','summon','ally'].includes(b.phase)&&!(b.projectiles||[]).length&&!b.volley&&!b.summonTurn&&!b.units.some(u=>alive(u)&&(u.meleeAction||u.meleeFollow==='ready'))&&!e.settleBusy();}
+function safeMotion(app){const e=app.engine,b=e.b;return !ended(app)&&!paused(app)&&!['flight','review','summon','ally'].includes(b.phase)&&!(b.projectiles||[]).length&&!b.volley&&!b.summonTurn&&!b.units.some(u=>alive(u)&&(u.meleeAction))&&!e.settleBusy();}
 const safeBoundary=app=>!!app.actorBoundary&&safeMotion(app);
 const overlaps=(a,z)=>a.x+a.w>z.x&&a.x<z.x+z.w&&a.y+a.h>z.y&&a.y<z.y+z.h;
 function polygons(b){const spec=b.honroFerrySpec||{},out=[];

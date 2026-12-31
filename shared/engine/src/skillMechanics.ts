@@ -10,9 +10,11 @@ import {waveReflectionPlan,WAVE_REFLECTION_DECAY,waveReflectionVelocities} from 
 export {waveReflectionPlan,WAVE_REFLECTION_DECAY,waveReflectionVelocities} from './waveReflection';
 import {passiveTuning} from './passiveBalance';
 import {healed} from './contribution';
-import {triggerOffensiveStake,stakeRanges,tickWorldContainment,stakeFoe} from './totemBehavior';
-import {waveArcDimensions,MAGE_AREA_SCALE,STAKE_RANGE_REVISION,thunderGourdRadius,baguaRadius,ringThickness,MICRO_BURST_SPREAD,MICRO_BURST_RADIUS,FRAGMENT_SPEED_SCALE,BAGUA_CENTER_RADIUS} from './mageGeometry';
-import {jucheonBoost} from './combatPassives';
+import {triggerOffensiveStake,stakeRanges,linkedBoost,tickWorldContainment,stakeFoe} from './totemBehavior';
+import {waveArcDimensions,MAGE_AREA_SCALE,STAKE_RANGE_REVISION,baguaRadius,ringThickness,FRAGMENT_SPEED_SCALE,IRON_SPEED_SCALE,BAGUA_CENTER_RADIUS} from './mageGeometry';
+import {waveCharge} from './combatPassives';
+import {freeze,poison} from './skillEffects';
+import {windBonus,dischargeRule,resonanceRule} from './skillRules';
 import type {Battle,Unit,Projectile,Skill,Vec} from './types';
 import type {Engine,Collision,Prediction} from './engine';
 import {dragFor} from './physics';
@@ -21,8 +23,8 @@ import {clamp, rad, STEP, topAt} from './math';
 import {passiveRank,baseSkill,applyHero,criticalStats,stakeDuration} from './progression';
 
 export const SKILL_REVISION=1;
-export const ICE_GOURD_FUSE=3.2;
-export const iceGourdFuse=(power:number)=>ICE_GOURD_FUSE+3.2*clamp(power,0,1);
+/** 빙호 · 충전으로 정하는 자동 기폭 시간(초). */
+export const iceGourdFuse=(power:number)=>1.76+1.44*clamp(power,0,1);
 export const newSkill=(p:Pick<Projectile,'skill'>)=>!!SKILLS[p.skill]?.redesigned;
 const rank=(p:Projectile)=>p.skillRank||1;
 const at=(u:Unit)=>({x:u.x,y:u.y-u.h*.5});
@@ -49,7 +51,7 @@ export function trajectoryMultiplier(p:Projectile,u:Unit,hit:Vec){
 }
 export function redesignConditionBonuses(p:Projectile,u:Unit,hit:Vec,direct:boolean){
  if(!newSkill(p)||u.cls!=='archer'||!direct)return [];
- return [trajectoryMultiplier(p,u,hit)-1,...(p.skill==='A09'&&!p.worldArc&&p.turned?[lerpRank(.30,.65,rank(p))]:[])];
+ return [trajectoryMultiplier(p,u,hit)-1,...(p.skill==='A12'?[windBonus(p.skillRank,p.xyz?.windDose)]:[])];
 }
 import {type CastSpec} from './combatStance';
 
@@ -69,7 +71,7 @@ export function redrawDamage(e:Engine,p:Projectile,u:Unit,target:Unit,amount:num
  const key=`redesign:${p.shot}:${p.skill}:${target.id}`;
  if(p.skill==='A15'&&p.child){const n=e.shotDamage(p.shot)[key]||0;e.shotDamage(p.shot)[key]=n+1;amount*=([1,.70,.50,.35][n]||0);}
  if(p.secondary){
-  const limit=p.skill==='A08'?(p.rootDamage||p.damage)*.65*(p.damageRoll??1):p.skill==='M13'?3:2;
+  const limit=p.skill==='A08'?(p.rootDamage||p.damage)*.65*(p.damageRoll??1):2;
   const used=e.shotDamage(p.shot)[key]||0;
   if(p.skill==='A08'){amount=Math.max(0,Math.min(amount,limit-used));e.shotDamage(p.shot)[key]=used+amount;}
   else {if(used>=limit)return 0;e.shotDamage(p.shot)[key]=used+1;}
@@ -112,58 +114,12 @@ export function finishRedesign(e:Engine,reviewed:boolean,u=e.active){
  const b=e.b;if(!u)return false;
  if(u.retreat){delete u.retreat;return false;}
  const cast=e.actionState(u).cast;
- if(cast&&cast.owner===u.id&&!cast.refunded){
-  cast.refunded=true;const s=SKILLS[cast.skill],r=passiveRank(u,'MP03');
-  if(r&&cast.enemyDamage===0&&['gourd','wave'].includes(s.branch||'')){u.focus=Math.min(u.maxFocus,u.focus+cast.cost*passiveTuning(r).missRefund);e.fx('text',u.x,u.y-u.h-14,'#becbc6',14,'회기',{targetId:u.id,kind:'restore',skill:'MP03',rank:r});}
- }
  if(u.side===0&&b.mode!=='practice'&&reviewed&&cast?.owner===u.id&&SKILLS[cast.skill]?.cls==='archer'&&cast.skill!=='A10'&&passiveRank(u,'AP03')&&!u.dead){
   u.retreat=true;u.moveLeft=u.maxMove*passiveTuning(passiveRank(u,'AP03')).retreat;
   e.fx('rune', u.x, u.y - u.h * .5, '#d4c6a5', 24, undefined, { targetId: u.id, kind: 'motion', skill: 'AP03', rank: passiveRank(u, 'AP03') });b.phase='aim';b.cast=undefined;b.resolveAge=0;e.message('이탈보 · 이동/점프만 가능 · 대기로 종료');e.emit('change');e.emit('save');return true;
  }
  return false;
 }
-const inTurnVolley=(b:Battle,p:Projectile)=>p.skill==='A09'&&!p.worldArc&&p.owner===b.active&&p.shot===b.shot&&!p.child;
-export function steerableArrow(b:Battle){
- if(b.phase!=='flight'||b.volley?.template.turnOrder||b.projectiles.some(p=>inTurnVolley(b,p)&&(p.turned||p.turnOrder)))return;
- return b.projectiles.find(p=>inTurnVolley(b,p));
-}
-function applyArrowTurn(e:Engine,p:Projectile,delta:number){
- if(Math.abs(delta)>.001)e.skillSound('turn',p.owner,p.skill,p.shot);
- const next=Math.atan2(p.vy,p.vx)+delta,speed=Math.hypot(p.vx,p.vy)*.92;
- p.vx=Math.cos(next)*speed;p.vy=Math.sin(next)*speed;p.turned=true;
- e.fx('ring',p.x,p.y,'#d0d5cc',22);
-}
-export function applyQueuedArrowTurn(e:Engine,p:Projectile){
- const order=p.turnOrder;
- if(!order||p.turned||p.age+1e-8<order.age)return;
- if(order.heading===undefined){applyArrowTurn(e,p,order.delta);return;}
- const angle=Math.atan2(p.vy,p.vx),delta=order.heading-angle,max=rad(120);
- applyArrowTurn(e,p,clamp(Math.atan2(Math.sin(delta),Math.cos(delta)),-max,max));
- p.turnStraight=500;
-}
-export function turnArrow(e:Engine,point?:Vec){
- const b=e.b,p=steerableArrow(b);if(!p)return false;
- const u=e.unit(p.owner)!,a=Math.atan2(p.vy,p.vx),desired=point?Math.atan2(point.y-p.y,point.x-p.x):-rad(u.angle);
- const max=rad(lerpRank(45,80,rank(p))),delta=clamp(Math.atan2(Math.sin(desired-a),Math.cos(desired-a)),-max,max);
- // Released arrows turn together. Queued arrows repeat the bend at the same
- // flight age, keeping the original launch spread and one input per cast.
- const order={age:p.age,delta};
- if(b.volley&&inTurnVolley(b,b.volley.template))b.volley.template.turnOrder=order;
- for(const arrow of b.projectiles)if(inTurnVolley(b,arrow)){arrow.turnOrder=order;applyArrowTurn(e,arrow,delta);}
- return true;
-}
-/** Read-only continuation from the arrow's current state, with the same one-time steering. */
-export function turnPrediction(e:Engine,point?:Vec){
- const live=steerableArrow(e.b);
- if(!live)return null;
- const b=structuredClone(e.b),Sim=e.constructor as new(b:Battle)=>Engine,sim=new Sim(b);
- const p=b.projectiles.find(p=>p.id===live.id)!;b.projectiles=[p];b.volley=undefined;
- if(!turnArrow(sim,point))return null;
- const points:Vec[]=[{x:p.x,y:p.y}];
- for(let i=0;i<1440&&b.projectiles.includes(p);i++){sim.stepProjectile(p,STEP);if(i%3===0||!b.projectiles.includes(p))points.push({x:p.x,y:p.y});}
- return {points,x:p.x,y:p.y};
-}
-
 export type SkillGeometry={kind:'arc'|'ring'|'triangle'|'bagua';x:number;y:number;radius:number;thickness:number;angle:number;span:number;points?:Vec[];impact?:Vec};
 export function baguaVertices(g:Pick<SkillGeometry,'x'|'y'|'radius'|'angle'>):Vec[]{
  return Array.from({length:8},(_,i)=>({x:g.x+Math.cos(g.angle+i*Math.PI/4)*g.radius,y:g.y+Math.sin(g.angle+i*Math.PI/4)*g.radius}));
@@ -199,7 +155,8 @@ export function geometryHits(g:SkillGeometry,u:Pick<Unit,'x'|'y'|'h'|'r'>){
  const vs=baguaVertices(g);let count=vs.some((v,i)=>lineDistance(p,v,vs[(i+1)%8])<=width)?1:0;for(const v of vs)if(lineDistance(p,g,v)<=width)count++;
  return {count:Math.min(3,count),center:d<=BAGUA_CENTER_RADIUS+u.r,interior:false};
 }
-export const geometryBoost=(u:Unit,s:Skill,boost=jucheonBoost(u,s))=>(1+passiveTuning(passiveRank(u,'MP01')).geometry)*(1+Math.min(.05,boost/3));
+/** 만파 · 조준 때는 지금 기력으로, 발사 뒤에는 투사체에 새긴 폭으로 같은 도형을 그린다. */
+export const waveWidth=(e:Engine,u:Unit,s:Skill,p?:Pick<Projectile,'waveWidth'>)=>p?p.waveWidth??1:waveCharge(u,s,e.castCost(s,u))?.width??1;
 function emitGeometry(e:Engine,g:SkillGeometry){
  // Serialize the exact hit shape as one event; renderer does no independent geometry reconstruction.
  e.emit('fx',{name:'skillGeometry',x:g.x,y:g.y,color:'#ced4cd',text:JSON.stringify(g),size:g.radius});
@@ -210,7 +167,7 @@ function strikeGeometry(e:Engine,p:Projectile,g:SkillGeometry,directContact?:Col
  e.emit('sound',{name:'qiWave'});
  for(const u of e.b.units.filter(u=>!u.dead&&u.id!==p.owner&&e.spatialEffectAllows(u,p,p.blast))){if(covered&&e.projectileCollision(g.impact||g,at(u),1,p.owner,[],false))continue;const h=geometryHits(g,u);let amount=p.damage*Math.max(h.count,u.id===directTarget?.id?1:0);
   if(g.kind==='triangle'&&!h.count&&h.interior)amount=p.damage*16/38;
-  if(g.kind==='ring')amount*=Math.max(.28,220/Math.max(220,g.radius));
+  if(g.kind==='ring')amount*=resonanceRule.shell;
   if(g.kind==='bagua'&&h.center)amount+=p.damage*62/34;
   if(amount){
    const hp=u.hp,shield=u.shield||0;
@@ -235,32 +192,34 @@ function skyStrikePoint(e:Engine,point:Vec,owner:string):Vec{
 }
 function gourdBurst(e:Engine,p:Projectile){
  e.skillSound('fracture',p.owner,p.skill,p.shot);
- const u=e.unit(p.owner)!;const r=rank(p),area=p.castSpec?.area??1,effect=p.castSpec?.effect??1,secondary=(1+passiveTuning(passiveRank(u,'MP01')).gourdSecondary)*(1+(p.effectBoost||0)*.5);
+ const u=e.unit(p.owner)!;const r=rank(p),effect=p.castSpec?.effect??1,mastery=1+(p.effectBoost||0);
  if(p.mode==='gourdSky'){
   if(gearHas(p,'da_sky')&&gearBody(p)){const eligible=[...e.blastUnitTargets(p.x,p.y,p.blast,p.owner,false,p)].filter(({unit:t})=>e.guidanceTarget(u,t)).sort((a,b)=>a.distance-b.distance||a.unit.id.localeCompare(b.unit.id));p.equipment!.focusTarget=eligible[0]?.unit.id;}
-  p.mode='skyWait';p.targetPoint={x:p.x,y:p.y};p.vx=p.vy=0;p.age=0;p.fuseAt=undefined;e.emit('fx',{name:'inkLine',x:p.x,y:p.y-220,x2:p.x,y2:p.y,color:'#a8bbc6',size:1});e.emit('sound',{name:'ceramic'});return;
+  p.blast*=mastery;p.mode='skyWait';p.targetPoint={x:p.x,y:p.y};p.vx=p.vy=0;p.age=0;p.fuseAt=undefined;e.emit('fx',{name:'inkLine',x:p.x,y:p.y-220,x2:p.x,y2:p.y,color:'#a8bbc6',size:1});e.emit('sound',{name:'ceramic'});return;
  }
+ if(p.mode==='gourdWind'){e.releaseWhirl(p);e.remove(p);return;}
  e.blast(p.x,p.y,p.blast,p.damage,p.owner,false,p);
  if(p.mode==='gourdFire'||p.mode==='gourdIce'){
   const ice=p.mode==='gourdIce',frost=ice&&gearHas(p,'da_heal')&&gearBody(p),count=5+r;if(frost)gearAddFrost(e,p);
-  for(let i=0;i<count;i++){const a=(i+.5)*Math.PI*2/count+(e.random()-.5)*.35;const q=spawnChild(e,p,ice?'frostChip':'fireChip',Math.cos(a)*330*FRAGMENT_SPEED_SCALE,Math.sin(a)*330*FRAGMENT_SPEED_SCALE,p.damage*(ice?.16:.18)*secondary*(frost?.75:1),10);q.maxAge=.48;q.hpxChildCount=count;if(p.worldFragment)e.spatialFragment(p,q);}
+  for(let i=0;i<count;i++){const a=(i+.5)*Math.PI*2/count+(e.random()-.5)*.35;const q=spawnChild(e,p,ice?'frostChip':'fireChip',Math.cos(a)*330*FRAGMENT_SPEED_SCALE,Math.sin(a)*330*FRAGMENT_SPEED_SCALE,p.damage*(ice?.16:.18*mastery)*(frost?.75:1),10);q.maxAge=.48;q.hpxChildCount=count;if(p.worldFragment)e.spatialFragment(p,q);}
   if(ice){
-   const targets=p.xyz?[...e.blastUnitTargets(p.x,p.y,p.blast,p.owner,false,p)].map(row=>row.unit):
-    e.b.units.filter(t=>e.attackAllows(t,p.owner,p)&&Math.hypot(t.x-p.x,t.y-t.h*.5-p.y)<p.blast+t.r);
-   for(const t of targets)if(enemy(p,t))t.slowed={factor:lerpRank(.20,.35,r)*effect,expires:e.b.round+1};
+   const reach=p.blast*mastery;
+   for(const {unit:t} of [...e.blastUnitTargets(p.x,p.y,reach,p.owner,false,p)])if(enemy(p,t)){
+    freeze(e,t,p.owner);t.slowed={factor:lerpRank(.20,.35,r)*effect,expires:e.b.round+1};
+   }
   }
  }
- if(p.mode==='gourdThunder'&&!(p.worldFragment&&e.spatialThunder(p,thunderGourdRadius(r)*area,secondary)))for(const t of e.b.units.filter(t=>!t.dead&&e.attackAllows(t,p.owner,{...p,autonomous:true})&&Math.hypot(t.x-p.x,t.y-t.h*.5-p.y)<=thunderGourdRadius(r)*area)){
-  e.emit('fx',{name:'lightningBolt',x:p.x,y:p.y,x2:t.x,y2:t.y-t.h*.5,color:'#a8cfff',size:2.8});e.hurt(t,p.damage*.45*secondary,p.owner,false,{...p,secondary:false,autonomous:true},p);
- }
- if(p.mode==='gourdBurst'){delete p.directId;p.mode='microEmitter';p.age=0;p.vx=p.vy=0;p.emissions=0;p.fuseAt=undefined;return;}
+ if(p.mode==='gourdThunder')e.dischargeGourd(p,true);
  e.remove(p);
 }
-export function iceGourdReady(e:Engine){return e.b.phase==='flight'&&e.b.projectiles.some(p=>p.owner===e.b.active&&p.mode==='gourdIce'&&!p.secondary);}
-export function detonateIceGourd(e:Engine){
- if(!iceGourdReady(e))return false;
- for(const p of [...e.b.projectiles])if(p.owner===e.b.active&&p.mode==='gourdIce'&&!p.secondary)gourdBurst(e,p);
- e.emit('change');e.emit('save');return true;
+/** 뇌호 · 한 병이 같은 적을 다시 때리려면 정한 시간과 비행 거리가 모두 지나야 한다. */
+export function dischargeReady(p:Projectile,u:Unit,travel:number,age:number){
+ const rule=dischargeRule(p.skillRank),row=p.discharged?.[u.id];
+ return !row||row.count<rule.limit&&age-row.age>=rule.interval-1e-6&&travel-row.travel>=rule.travel-1e-6;
+}
+export function recordDischarge(p:Projectile,u:Unit,travel:number,age:number){
+ const row=(p.discharged??={})[u.id]??={count:0,age,travel};
+ row.count++;row.age=age;row.travel=travel;
 }
 function placeStake(e:Engine,p:Projectile,h:Collision){
  const b=e.b;b.stakes??=[];const support=h.terrain?.oneWay&&h.n.y<0?h.terrain:undefined,x=support?clamp(p.x,support.x,support.x+support.w):p.x;
@@ -277,10 +236,10 @@ function placeStake(e:Engine,p:Projectile,h:Collision){
    const home=ground?{y:owner.y-owner.h*.5}:renewPair?e.contactSurface(owner.x,owner.y-4,owner.y+5):e.surface(owner.x,owner.y-8,owner.y+80);
    if(renewPair&&!home){e.remove(p);return;}
    if(renewPair)b.stakes=b.stakes.filter(s=>!gates.includes(s));
-   if(home)b.stakes.push({stanceCast:p.stanceCast,castSpec:p.castSpec,attackSide:p.attackSide,damageRoll:p.damageRoll,id:b.nextId++,skill:p.skill,owner:p.owner,side:p.side,x:owner.x,y:home.y,rank:rank(p),damage:0,shot:p.shot,effectBoost:p.effectBoost,rangeRevision:p.stakeRangeRevision,expires:b.round+stakeDuration(p.skill,rank(p))-(p.stakeRangeRevision===STAKE_RANGE_REVISION?0:1)});
+   if(home)b.stakes.push({stanceCast:p.stanceCast,castSpec:p.castSpec,attackSide:p.attackSide,damageRoll:p.damageRoll,id:b.nextId++,skill:p.skill,owner:p.owner,side:p.side,x:owner.x,y:home.y,rank:rank(p),damage:0,shot:p.shot,rangeRevision:p.stakeRangeRevision,expires:b.round+stakeDuration(p.skill,rank(p))-(p.stakeRangeRevision===STAKE_RANGE_REVISION?0:1)});
   }else if(gates.length>=2)b.stakes=b.stakes.filter(s=>s.id!==gates[0].id);
  }
- b.stakes.push({stanceCast:p.stanceCast,castSpec:p.castSpec,attackSide:p.attackSide,damageRoll:p.damageRoll,id:b.nextId++,skill:p.skill,owner:p.owner,side:p.side,x:ground?.x??x,y:floor,xyz:ground?.xyz,normal:ground?.normal,rank:rank(p),damage:p.damage,shot:p.shot,effectBoost:p.effectBoost,rangeRevision:p.stakeRangeRevision,expires:b.round+stakeDuration(p.skill,rank(p))-(p.stakeRangeRevision===STAKE_RANGE_REVISION?0:1)});
+ b.stakes.push({stanceCast:p.stanceCast,castSpec:p.castSpec,attackSide:p.attackSide,damageRoll:p.damageRoll,id:b.nextId++,skill:p.skill,owner:p.owner,side:p.side,x:ground?.x??x,y:floor,xyz:ground?.xyz,normal:ground?.normal,rank:rank(p),damage:p.damage,shot:p.shot,rangeRevision:p.stakeRangeRevision,expires:b.round+stakeDuration(p.skill,rank(p))-(p.stakeRangeRevision===STAKE_RANGE_REVISION?0:1)});
  e.fx('spark',ground?.x??x,floor,'#a89b7f',15);e.remove(p);
  if(!e.skillSound('plant',p.owner,p.skill,p.shot))e.emit('sound',{name:'ceramic'});
 }
@@ -296,9 +255,9 @@ function chainArrowHop(e:Engine,p:Projectile,r:number){
 export function redesignImpact(e:Engine,p:Projectile,h:Collision){
  if(!newSkill(p))return false;
  const s=SKILLS[p.skill],u=e.unit(p.owner)!,r=rank(p);p.x=h.x;p.y=h.y;
- if(p.secondary){if(h.unit){e.hurt(h.unit,p.damage,p.owner,false,p,h);if(p.mode==='frostChip'&&enemy(p,h.unit))h.unit.slowed={factor:lerpRank(.20,.35,r)*(p.castSpec?.effect??1),expires:e.b.round+1};}e.remove(p);return true;}
+ if(p.secondary){if(h.unit){e.hurt(h.unit,p.damage,p.owner,false,p,h);if(p.mode==='frostChip'&&enemy(p,h.unit)&&!h.unit.frozen)h.unit.slowed={factor:lerpRank(.20,.35,r)*(p.castSpec?.effect??1),expires:e.b.round+1};}e.remove(p);return true;}
  if(p.mode==='waveArc'){
-  const reversed=!!h.terrain&&gearHas(p,'da_arc')&&gearBody(p),g=skillGeometry(s,r,h.x+(reversed?h.n.x*2:0),h.y+(reversed?h.n.y*2:0),Math.atan2(p.vy,p.vx)+(reversed?Math.PI:0),u.lastPower,undefined,undefined,geometryBoost(u,s,p.effectBoost));if(reversed){g.span*=1.2;g.x=g.impact!.x;g.y=g.impact!.y;}
+  const reversed=!!h.terrain&&gearHas(p,'da_arc')&&gearBody(p),g=skillGeometry(s,r,h.x+(reversed?h.n.x*2:0),h.y+(reversed?h.n.y*2:0),Math.atan2(p.vy,p.vx)+(reversed?Math.PI:0),u.lastPower,undefined,undefined,waveWidth(e,u,s,p));if(reversed){g.span*=1.2;g.x=g.impact!.x;g.y=g.impact!.y;}
   strikeGeometry(e,p,g,h,reversed);e.remove(p);return true;
  }
  if(p.mode==='qiPulse'){
@@ -332,54 +291,29 @@ export function redesignImpact(e:Engine,p:Projectile,h:Collision){
   if(h.terrain){p.contacts??=[];p.contacts.push({x:h.x,y:h.y});reflect(p,h);
    e.fx('inkImpact',h.x,h.y,'#dce3da',30);
    e.emit('sound',{name:'qiRebound'});
-   if(p.mode==='waveTriangle'&&p.contacts.length>=2){strikeGeometry(e,p,skillGeometry(s,r,p.x,p.y,0,.5,p.contacts,{x:p.launchX!,y:p.launchY!},geometryBoost(u,s,p.effectBoost)));e.remove(p);}
+   if(p.mode==='waveTriangle'&&p.contacts.length>=2){strikeGeometry(e,p,skillGeometry(s,r,p.x,p.y,0,.5,p.contacts,{x:p.launchX!,y:p.launchY!},waveWidth(e,u,s,p)));e.remove(p);}
    else if(p.bounces>Math.round(lerpRank(2,7,r)))e.remove(p);
   }else if(h.unit){e.hurt(h.unit,p.damage*(1+Math.min(.48,p.bounces*.08)),p.owner,false,p,h);e.remove(p);}return true;
  }
  if(s.cls!=='archer')return false;
- if(p.xyz&&p.mode==='dropArrow'&&h.terrain&&!(gearHas(p,'se_drop')&&gearBody(p)&&!p.equipment!.bounced)){
-  const targets=e.dropArrowTargets(p,u);
-  const t=targets.sort((a,b)=>e.damageDistance(a,p)-e.damageDistance(b,p))[0];
-  if(t){p.directId=t.id;e.hurt(t,p.damage,p.owner,true,p,h);}
-  e.fx('spark',p.x,p.y,p.color,24);e.remove(p);return true;
- }
  if(h.unit){
-  const target=h.unit,prior=p.outboundHits?.includes(target.id),factor=p.returning?(p.terrainReturn?(prior?.84:1):.7*(prior?1.2:1)):1;
-  e.hurt(target,p.damage*factor,p.owner,true,p,h);p.hit.push(target.id);
+  const target=h.unit;
+  e.hurt(target,p.damage,p.owner,true,p,h);p.hit.push(target.id);
   if(p.mode==='push'){
    if(gearHas(p,'se_push')&&gearBody(p)&&!p.equipment!.pushMarked&&enemy(p,target)){p.equipment!.pushMarked=true;gearState(target).wallSlow={owner:p.owner,until:e.b.round+1};}
-   ;
   }
+  if(p.mode==='poisonArrow'&&enemy(p,target))poison(e,target,p);
   if(p.mode==='pierce'&&p.pierces<[1,1,2,2,3,3,4,5][r-1]){e.skillSound('pierce',p.owner,p.skill,p.shot);p.pierces++;p.damage*=.88;return true;}
   if(p.mode==='pierce')gearFinish(e,p,target.id);
-  if(p.mode==='return'&&p.hit.length<=1)return true;
   if(p.mode==='chainArrow'&&chainArrowHop(e,p,r))return true;
  }
  if(h.terrain){
-  if(p.terrainReturn&&!p.returning){
-   const from={x:h.x+h.n.x*(p.radius+1),y:h.y+h.n.y*(p.radius+1)};
-   const dx=u.x-from.x,dy=u.y-u.h*.5-from.y,length=Math.hypot(dx,dy);
-   // Start clear of the struck face. A return aimed through the same face
-   // or another wall is stopped by the next ordinary collision sweep.
-   if(length>25){
-    const speed=Math.max(400,Math.hypot(p.vx,p.vy));p.x=from.x;p.y=from.y;
-    p.vx=dx/length*speed;p.vy=dy/length*speed;p.prevVy=p.vy;p.returning=true;p.bounces++;e.skillSound('return',p.owner,p.skill,p.shot);
-    p.outboundHits=[...p.hit];p.hit=[];p.contacts=[{x:h.x,y:h.y}];e.fx('ring',h.x,h.y,p.color,22);
-    return true;
-   }
-  }
   if(p.skill==='A11'&&gearHas(p,'se_drop')&&gearBody(p)&&!p.equipment!.bounced&&(p.planar||h.n.y<-.35&&p.vy>0)){const a=p.equipment!;a.dropBonus=trajectoryMultiplier(p,u,h);a.bounced=true;a.travelX=h.x;a.travelY=h.y+h.n.y*(p.radius+1);a.travelMax=600;if(p.planar){reflect(p,h,.65);a.travelX=p.x;a.travelY=p.y;p.damage*=.65;p.planar={...p.planar,lob:false};return true;}p.x=a.travelX;p.y=a.travelY;p.vx=Math.sign(p.vx||u.facing)*Math.max(400,Math.abs(p.vx));p.vy=0;p.prevVy=0;p.gravityScale=0;p.damage*=.65;p.bounces++;e.fx('spark',p.x,p.y,p.color,24);return true;}
   e.damageTerrain(h.terrain,p.damage*s.terrain,0,p.owner,p);
   e.emit('sound',{name:'arrowhit'});
   if(p.mode==='chainArrow'&&!p.chain){p.x+=h.n.x*(p.radius+2);p.y+=h.n.y*(p.radius+2);if(chainArrowHop(e,p,r))return true;}
-  ;
  }
  if(h.terrain&&p.mode==='pierce'&&p.pierces>=[1,1,2,2,3,3,4,5][r-1])gearFinish(e,p);
- if(p.mode==='breakArrow'){
-  if(p.xyz&&e.spatialArrowShock(p,h)){e.remove(p);return true;}
-  for(const t of e.b.units.filter(t=>!t.dead&&e.attackAllows(t,p.owner,p)&&t.id!==h.unit?.id&&Math.hypot(t.x-p.x,t.y-t.h*.5-p.y)<70+t.r)){e.hurt(t,p.damage*.55,p.owner,false,p,h);const a=e.damageAim(t),d=Math.hypot(a.x-p.x,a.y-p.y)||1;e.impulse(t,p.planar?230*(a.x-p.x)/d:Math.sign(t.x-p.x)*230,p.planar?230*(a.y-p.y)/d:-110,p);}
-  if(h.unit){const speed=Math.hypot(p.vx,p.vy)||1;e.impulse(h.unit,p.planar?p.vx*280/speed:Math.sign(p.vx)*280,p.planar?p.vy*280/speed:-120,p);}e.fx('spark',p.x,p.y,'#aca799',30);
- }
  if(p.mode==='ironFlower'){p.mode='ironEmitter';p.age=0;p.emissions=0;p.vx=p.vy=0;p.x+=h.n.x*9;p.y+=h.n.y*9;return true;}
  e.fx('spark',p.x,p.y,p.color,18);e.remove(p);return true;
 }
@@ -388,13 +322,13 @@ export function finishPlanarSkill(e:Engine,p:Projectile){
  const s=SKILLS[p.skill],u=e.unit(p.owner)!;
  if(s.branch==='stake'){placeStake(e,p,arrival(p));return true;}
  if(s.branch==='gourd'){gourdBurst(e,p);return true;}
- if(p.mode==='waveBagua'){strikeGeometry(e,p,skillGeometry(s,rank(p),p.x,p.y,-rad(u.angle),u.lastPower,undefined,undefined,geometryBoost(u,s,p.effectBoost)));e.remove(p);return true;}
+ if(p.mode==='waveBagua'){strikeGeometry(e,p,skillGeometry(s,rank(p),p.x,p.y,-rad(u.angle),u.lastPower,undefined,undefined,waveWidth(e,u,s,p)));e.remove(p);return true;}
  if(p.mode==='waveTriangle'){
   const origin={x:p.launchX??u.x,y:p.launchY??u.y},dx=p.x-origin.x,dy=p.y-origin.y,d=Math.hypot(dx,dy)||1;
   const half={x:(p.x+origin.x)/2,y:(p.y+origin.y)/2},off=Math.min(120,d*.20);
   const corner={x:half.x-dy/d*off,y:half.y+dx/d*off};
   const support=p.contacts?.[0]||e.projectileCollision(half,corner,1,p.owner,[],false)||corner;
-  strikeGeometry(e,p,skillGeometry(s,rank(p),p.x,p.y,0,.5,[{x:support.x,y:support.y},{x:p.x,y:p.y}],origin,geometryBoost(u,s,p.effectBoost)),undefined,true);
+  strikeGeometry(e,p,skillGeometry(s,rank(p),p.x,p.y,0,.5,[{x:support.x,y:support.y},{x:p.x,y:p.y}],origin,waveWidth(e,u,s,p)),undefined,true);
   e.remove(p);return true;
  }
  if(p.mode==='waveBounce'){e.fx('spark',p.x,p.y,p.color,16);e.remove(p);return true;}
@@ -434,19 +368,12 @@ export function redesignStep(e:Engine,p:Projectile,dt:number){
    e.blast(end.x,end.y,p.blast,p.damage,p.owner,false,p,0,undefined,targets);e.remove(p);
   }return true;
  }
- if(p.mode==='microWait'){
-  if(p.age>=(p.fuseAt??.08)){e.blast(p.x,p.y,p.blast,p.damage,p.owner,false,p);e.remove(p);}return true;
- }
- if(p.mode==='ironEmitter'||p.mode==='microEmitter'){
-  const iron=p.mode==='ironEmitter',count=iron?8+2*(r-1):6+r,duration=iron?1.5:1;
+ if(p.mode==='ironEmitter'){
+  const count=8+2*(r-1),duration=1.5;
   while((p.emissions||0)<count&&(p.emissions||0)*duration/count<=p.age){
-   if(!p.emissions)e.skillSound(iron?'split':'chain',p.owner,p.skill,p.shot);
+   if(!p.emissions)e.skillSound('split',p.owner,p.skill,p.shot);
    p.emissions=(p.emissions||0)+1;const a=e.random()*Math.PI*2;
-   if(iron){const q=spawnChild(e,p,'ironChip',Math.cos(a)*560*FRAGMENT_SPEED_SCALE,Math.sin(a)*560*FRAGMENT_SPEED_SCALE,p.damage*.20);q.maxAge=.60;q.hpxChildCount=count;if(p.worldFragment)e.spatialFragment(p,q);}
-   else {const radius=Math.sqrt(e.random())*MICRO_BURST_SPREAD*(p.castSpec?.area??1),x=p.x+Math.cos(a)*radius,seedY=p.y+Math.sin(a)*radius;
-    const y=seedY;
-    const secondary=(1+passiveTuning(passiveRank(u,'MP01')).gourdSecondary)*(1+(p.effectBoost||0)*.5);
-    const q=spawnChild(e,p,'microWait',0,0,p.damage*14/48*secondary,MICRO_BURST_RADIUS*(p.castSpec?.area??1));q.x=x;q.y=y;q.maxAge=undefined;q.hpxChildCount=count;q.fuseAt=.04+e.random()*.16;if(p.worldFragment)e.spatialFragment(p,q);}
+   const q=spawnChild(e,p,'ironChip',Math.cos(a)*560*IRON_SPEED_SCALE,Math.sin(a)*560*IRON_SPEED_SCALE,p.damage*.20);q.maxAge=.60;q.hpxChildCount=count;if(p.worldFragment)e.spatialFragment(p,q);
   }
   if(p.age>=duration)e.remove(p);return true;
  }
@@ -454,16 +381,9 @@ export function redesignStep(e:Engine,p:Projectile,dt:number){
  if(p.mode==='waveArc')p.phaseMode=undefined;
  if(['waveRing','waveBagua'].includes(p.mode)){
   if(p.mode==='waveRing'||!p.planar&&p.age>=(p.plannedTime||.5)){
-   const t=p.targetPoint!,g=skillGeometry(s,r,t.x,t.y,-rad(u.angle),u.lastPower,undefined,undefined,geometryBoost(u,s,p.effectBoost));
+   const t=p.targetPoint!,g=skillGeometry(s,r,t.x,t.y,-rad(u.angle),u.lastPower,undefined,undefined,waveWidth(e,u,s,p));
    strikeGeometry(e,p,g);e.remove(p);return true;
   }
- }
- if(p.terrainReturn&&p.returning&&((p.x-u.x)*p.vx+(p.y-u.y+u.h*.5)*p.vy>=0)){e.remove(p);return true;}
- if(p.mode==='return'&&p.returning&&!p.terrainReturn&&!e.inWaterfall(p)){
-  p.returnAge=(p.returnAge||0)+dt;
-  const a=Math.atan2(p.vy,p.vx),dest=Math.atan2((u.y-u.h*.5)-p.y,u.x-p.x),delta=Math.atan2(Math.sin(dest-a),Math.cos(dest-a)),next=a+clamp(delta,-2.5*dt,2.5*dt),speed=Math.max(400,Math.hypot(p.vx,p.vy));
-  p.vx=Math.cos(next)*speed;p.vy=Math.sin(next)*speed;p.gravityScale=.12;
-  if(p.returnAge>5||Math.hypot(p.x-u.x,p.y-u.y+u.h*.5)<25){e.remove(p);return true;}
  }
  return false;
 }
@@ -476,7 +396,7 @@ export function useGate(e:Engine,u=e.active){
  const {to,spot}=plan,token=`${e.b.round}:${e.b.teamEnds[0]}`;
  e.skillSound('gate-depart',u.id,'M09',e.b.round);
  const {x,y}=spot,fromPoint={x:u.x,y:u.y};if(!e.placeWorldActor(u,spot,true)){u.x=x;u.y=y;u.vx=u.vy=0;}u.airborne=false;u.jumping=false;delete u.moveTarget;u.gateTurn=token;
- const r=to.rank,caster=e.unit(to.owner),boost=caster?(1+passiveTuning(passiveRank(caster,'MP01')).geometry)*(1+(to.effectBoost||0)):1;
+ const r=to.rank,boost=1;
  if(r>=2)u.focus=Math.min(u.maxFocus,u.focus+u.maxFocus*(r===2?.08:.10)*boost);
  const hpBefore=u.hp;if(r>=4)u.hp=Math.min(u.maxHp,u.hp+u.maxHp*(r===4?.06:.08)*boost);
  healed(e.b,u,to.owner,hpBefore,'M09');(globalThis as any).HonroObjectiveContributions?.movement(e.b,u,to.owner,fromPoint,{x,y});
@@ -506,7 +426,7 @@ export function tickRedesign(e:Engine,dt:number){
   z.expires??=b.round+stakeDuration(z.skill,z.rank)-(z.rangeRevision===STAKE_RANGE_REVISION?0:1);
   if(z.expires!==undefined&&b.round>=z.expires){b.stakes=b.stakes!.filter(s=>s.id!==z.id);continue;}
   if(z.skill==='M09')continue;
-  const caster=e.unit(z.owner);if(!caster)continue;const boost=(1+passiveTuning(passiveRank(caster,'MP01')).geometry)*(1+(z.effectBoost||0)),ranges=stakeRanges(e,z),trigger=ranges.trigger;
+  const caster=e.unit(z.owner);if(!caster)continue;const boost=linkedBoost(e,z),ranges=stakeRanges(e,z),trigger=ranges.trigger;
   const p={stanceCast:z.stanceCast,castSpec:z.castSpec,attackSide:z.attackSide,damageRoll:z.damageRoll,owner:z.owner,side:z.side,skill:z.skill,skillRank:z.rank,shot:z.shot,x:z.x,y:z.y,damage:z.damage,hit:[],id:z.id,vx:0,vy:0,prevVy:0,age:0,radius:3,blast:95,wind:0,mode:'stake',color:'#b9c4b1',bounces:0,pierces:0,apex:true,phase:0,body:false,returnX:z.x,returnY:z.y,trail:[],child:false,rolled:0} as Projectile;
   if(z.skill === 'M99'){tickWorldContainment(e,z,p,boost,ranges);continue;}
   const nearby=b.units.filter(u=>!u.dead&&!u.eaterCapturedBy&&(z.skill==='M10'?u.side===z.side||((u as any).honroAlly&&z.side===0):e.guidanceTarget(caster,u,true)&&stakeFoe(e,z,u))&&(e.spatialStakeDistance(u,z,trigger+u.r)??Math.min((b as any).honroTopview?Infinity:Math.hypot(u.x-z.x,u.y-z.y),Math.hypot(u.x-z.x,u.y-u.h*.5-z.y)))<trigger+u.r);
@@ -514,16 +434,16 @@ export function tickRedesign(e:Engine,dt:number){
   const available=z.skill==='M10'?nearby.filter(u=>z.usedRounds?.[u.id]!==b.round):nearby;
   if(!z.active&&available.length&&(z.skill==='M10'||z.lastTriggerRound!==b.round)){
    z.lastTriggerRound=b.round;
-   if(z.skill==='M10'){const strength=boost*(z.castSpec?.effect??1);e.skillSound('heal',z.owner,z.skill,z.shot,`${z.id}:${b.round}`);z.usedRounds??={};for(const ally of available){z.usedRounds[ally.id]=b.round;const hpBefore=ally.hp;ally.hp=Math.min(ally.maxHp,ally.hp+ally.maxHp*(.06+.01*z.rank)*strength*(z.equipmentHealScale||1));healed(b,ally,z.owner,hpBefore,z.skill);ally.focus=Math.min(ally.maxFocus,ally.focus+ally.maxFocus*(.07+.01*z.rank)*strength);ally.moveLeft=Math.min(e.movementCapacity(ally),ally.moveLeft+ally.maxMove*(.12+.03*z.rank)*strength);e.fx('ring',ally.x,ally.y,'#bfcbb6',35,undefined,{targetId:ally.id,kind:'restore',skill:'M10',rank:z.rank});}}
+   if(z.skill==='M10'){const strength=boost*(z.castSpec?.effect??1);e.skillSound('heal',z.owner,z.skill,z.shot,`${z.id}:${b.round}`);z.usedRounds??={};for(const ally of available){z.usedRounds[ally.id]=b.round;const hpBefore=ally.hp;ally.hp=Math.min(ally.maxHp,ally.hp+ally.maxHp*(.06+.01*z.rank)*strength*(z.equipmentHealScale||1));healed(b,ally,z.owner,hpBefore,z.skill);ally.focus=Math.min(ally.maxFocus,ally.focus+ally.maxFocus*(.07+.01*z.rank)*strength);ally.moveLeft=Math.min(e.movementCapacity(ally),ally.moveLeft+ally.maxMove*(.12+.03*z.rank)*(z.castSpec?.effect??1));e.fx('ring',ally.x,ally.y,'#bfcbb6',35,undefined,{targetId:ally.id,kind:'restore',skill:'M10',rank:z.rank});}}
    if(z.skill==='M99'){e.skillSound('trigger',z.owner,z.skill,z.shot,`${z.id}:${b.round}`);z.active=true;z.inside=[];z.crossed={};z.budgetTurns={};for(const v of b.units.filter(v=>e.guidanceTarget(caster,v,true)&&stakeFoe(e,z,v)&&(e.spatialStakeDistance(v,z)??Math.hypot(v.x-z.x,v.y-z.y))<ranges.effect)){e.hurt(v,z.damage,z.owner,false,p,z);z.inside.push(v.id);}}
   }
   if(z.active){
    for(const u of b.units.filter(u=>e.guidanceTarget(caster,u,true)&&stakeFoe(e,z,u))){const d=e.spatialStakeDistance(u,z)??Math.hypot(u.x-z.x,u.y-z.y),token=`${b.round}:${b.teamEnds[u.side]}`,was=z.inside!.includes(u.id);
-    if(d<=ranges.effect){u.slowed={factor:Math.min(.55,.45*boost),expires:b.round};if(!was)z.inside!.push(u.id);z.budgetTurns??={};if(z.budgetTurns[u.id]!==token){z.budgetTurns[u.id]=token;u.moveLeft*=1-Math.min(.45,.35*boost);}}
+    if(d<=ranges.effect){u.slowed={factor:.45,expires:b.round};if(!was)z.inside!.push(u.id);z.budgetTurns??={};if(z.budgetTurns[u.id]!==token){z.budgetTurns[u.id]=token;u.moveLeft*=.65;}}
     else if(was){
      if(e.spatialStakeAbove(u,z)){z.inside!.splice(z.inside!.indexOf(u.id),1);continue;}
      // Leaving is an event: repeated upward impulses would keep this unit airborne forever.
-     z.inside!.splice(z.inside!.indexOf(u.id),1);if(z.crossed![u.id]!==token){z.crossed![u.id]=token;e.skillSound('trigger',z.owner,z.skill,z.shot,`${z.id}:${token}`);e.hurt(u,z.damage*22/35,z.owner,false,p,z);}
+     z.inside!.splice(z.inside!.indexOf(u.id),1);if(z.crossed![u.id]!==token){z.crossed![u.id]=token;e.skillSound('trigger',z.owner,z.skill,z.shot,`${z.id}:${token}`);e.hurt(u,z.damage*22/35*boost,z.owner,false,p,z);}
      if(!u.boss&&!u.fixed){e.impulse(u,(z.x-u.x)*2,-60);u.moveLeft=0;}else u.breaks=Math.max(1,u.breaks);
     }
    }
@@ -535,7 +455,7 @@ export function tickRedesign(e:Engine,dt:number){
 export interface SkillPrediction extends Prediction {time:number;geometry?:SkillGeometry;contacts:Vec[];secondaryRadius?:number;secondaryPoint?:Vec;triggerRadius?:number;paths?:Vec[][];}
 /** Replay the actual arrow step on an isolated battle: apex, curved return, LOS,
  * piercing, chains and split children cannot diverge into a second physics loop. */
-function arrowPrediction(e:Engine,u:Unit,s:Skill,angle:number,power:number,representative=false,ignoreUnits=false,order?:Projectile['turnOrder']):SkillPrediction{
+function arrowPrediction(e:Engine,u:Unit,s:Skill,angle:number,power:number,representative=false,ignoreUnits=false):SkillPrediction{
  const b=structuredClone(e.b),Sim=e.constructor as new(b:Battle)=>Engine,sim=new Sim(b),actor=sim.unit(u.id)!;
  const wave=s.mode==='waveBounce',waveContacts:Vec[]=[],impact=sim.impact.bind(sim);
  if(wave)sim.impact=(p,h)=>{if(p.bounces>=1&&!gearHas(p,'da_stake')){p.x=h.x;p.y=h.y;sim.remove(p);}else{if(h.terrain)waveContacts.push({x:h.x,y:h.y});impact(p,h);}};
@@ -545,19 +465,16 @@ function arrowPrediction(e:Engine,u:Unit,s:Skill,angle:number,power:number,repre
  actor.loadout=[s.id];actor.focus=actor.maxFocus=10000;actor.cooldowns={};actor.acted=false;actor.dead=false;actor.retreat=false;
  // The guide represents this volley; later repeated volleys have the same launch path.
  actor.ranks.AP01=0;
- sim.grounded=()=>true;sim.canAct=()=>true;sim.fire(s.id,angle,power,s.id==='A09'&&!order,order);
+ sim.grounded=()=>true;sim.canAct=()=>true;sim.fire(s.id,angle,power);
  let roots=[...b.projectiles];const primary=roots[Math.floor(roots.length/2)];
  if(representative&&primary){roots=[primary];b.projectiles=roots;if(s.id==='A04'){Object.assign(primary,e.projectileOrigin(u,s,angle),e.velocity(u,s,angle,power));primary.prevVy=primary.vy;}}
  const paths=new Map<number,Vec[]>();
  let tracked=primary;
- let time=0,apex:Vec|undefined,turnIndex:number|undefined;const origin=e.projectileOrigin(u,s,angle),turnSamples:NonNullable<SkillPrediction['turnSamples']>=[];
+ let time=0,apex:Vec|undefined;const origin=e.projectileOrigin(u,s,angle);
  for(const p of roots)paths.set(p.id,[{x:p.x,y:p.y}]);
  for(let i=0;i<1440&&b.projectiles.length;i++){
   for(const p of [...b.projectiles]){if(!b.projectiles.includes(p))continue;const wasApex=p.apex,wasSplit=representative&&p===tracked&&p.mode==='seekRain',nextId=b.nextId;capture=!representative||p===tracked;stepContact=null;
-   if(p===primary&&s.id==='A09'&&!order&&i%3===0&&p.age>.06)turnSamples.push({x:p.x,y:p.y,age:p.age});
-   const turning=p===primary&&((p.turnOrder&&!p.turned&&p.age+1e-8>=p.turnOrder.age)||p.terrainReturn&&!p.returning);
-   const before={x:p.x,y:p.y};sim.stepProjectile(p,STEP);
-   if(turning&&(p.turned||p.returning)){const list=paths.get(p.id);if(list){turnIndex=list.length;list.push(p.contacts?.[0]??before);}}
+   sim.stepProjectile(p,STEP);
    if(p===tracked&&!b.projectiles.includes(p))terminalContact=stepContact;
    if(p===primary&&!wasApex&&p.apex)apex={x:p.x,y:p.apexY??p.y};
    if(!p.secondary&&(!representative||p===tracked)){const key=representative?primary.id:p.id,list=paths.get(key)||[...(p.trail.slice(0,1))];if(i%3===0||!b.projectiles.includes(p))list.push({x:p.x,y:p.y});paths.set(key,list);}
@@ -569,7 +486,7 @@ function arrowPrediction(e:Engine,u:Unit,s:Skill,angle:number,power:number,repre
   if(representative&&tracked&&!b.projectiles.includes(tracked))break;
  }
  const points=primary?paths.get(primary.id)||[origin]:[origin],last=points.at(-1)||origin;
- return {...last,unit:(contact as Collision|null)?.unit?.id,terrain:(terminalContact as Collision|null)?.terrain?.id,points,paths:[...paths.values()],time,contacts:waveContacts,apex,turnSamples,turnIndex,terrainTurn:primary?.contacts?.[0],closest:99999};
+ return {...last,unit:(contact as Collision|null)?.unit?.id,terrain:(terminalContact as Collision|null)?.terrain?.id,points,paths:[...paths.values()],time,contacts:waveContacts,apex,closest:99999};
 }
 export function redesignPrediction(e:Engine,u:Unit,s:Skill,angle:number,power:number,representative=false,ignoreUnits=false):SkillPrediction|null{
  if(!s.redesigned)return null;
@@ -579,7 +496,7 @@ export function redesignPrediction(e:Engine,u:Unit,s:Skill,angle:number,power:nu
  const r=u.ranks[s.id]||1,origin=e.projectileOrigin(u,s,angle),v=e.velocity(u,s,angle,power),points:Vec[]=[origin],contacts:Vec[]=[];
  const p={...origin,...v,wind:s.wind,gravityScale:s.gravity??1,drag:dragFor(s),skill:s.id,mode:s.mode,owner:u.id,side:u.side,radius:6,bounces:0} as Projectile;
  let age=0,time=0,closest=99999,apex:Vec|undefined,contact:Collision|null=null,terrainAtEnd=false;const arc=s.mode==='waveArc',ring=s.mode==='waveRing',bagua=s.mode==='waveBagua',ice=s.mode==='gourdIce';
- if(ring){const center=at(u);return {...center,points:[],time:0,closest,contacts,geometry:skillGeometry(s,r,center.x,center.y,-rad(angle),power,undefined,undefined,geometryBoost(u,s))};}
+ if(ring){const center=at(u);return {...center,points:[],time:0,closest,contacts,geometry:skillGeometry(s,r,center.x,center.y,-rad(angle),power,undefined,undefined,waveWidth(e,u,s))};}
  for(let i=0;i<Math.ceil((ice?iceGourdFuse(power):8)/STEP);i++){
   age+=STEP;time=age;if(ice&&age>=iceGourdFuse(power))break;
   const m=e.advanceProjectile(p,STEP);if(p.vy<0&&m.vy>=0)apex={x:p.x,y:p.y};p.vx=m.vx;p.vy=m.vy;time=age;
@@ -595,10 +512,10 @@ export function redesignPrediction(e:Engine,u:Unit,s:Skill,angle:number,power:nu
   if(i%3===0)points.push({x:p.x,y:p.y});if(p.y>e.b.height+100||p.x<0||p.x>e.b.width||p.y< -1700)break;
  }
  points.push({x:p.x,y:p.y});
- const reverse=arc&&terrainAtEnd&&!!u.equipmentIds?.includes('itm_da_08'),geometry=arc||bagua||s.mode==='waveTriangle'?skillGeometry(s,r,p.x+(reverse?(contact?.n.x||0)*2:0),p.y+(reverse?(contact?.n.y||0)*2:0),arc?Math.atan2(p.vy,p.vx)+(reverse?Math.PI:0):-rad(angle),power,contacts,origin,geometryBoost(u,s)):undefined;if(reverse&&geometry){geometry.span*=1.2;geometry.x=geometry.impact!.x;geometry.y=geometry.impact!.y;}
+ const reverse=arc&&terrainAtEnd&&!!u.equipmentIds?.includes('itm_da_08'),geometry=arc||bagua||s.mode==='waveTriangle'?skillGeometry(s,r,p.x+(reverse?(contact?.n.x||0)*2:0),p.y+(reverse?(contact?.n.y||0)*2:0),arc?Math.atan2(p.vy,p.vx)+(reverse?Math.PI:0):-rad(angle),power,contacts,origin,waveWidth(e,u,s)):undefined;if(reverse&&geometry){geometry.span*=1.2;geometry.x=geometry.impact!.x;geometry.y=geometry.impact!.y;}
  const secondaryPoint=s.id==='M05'?skyStrikePoint(e,{x:p.x,y:p.y},u.id):s.id==='M07'?{x:p.x,y:p.y-20}:undefined;
- const ranges=s.branch==='stake'?stakeRanges(e,{id:0,skill:s.id,owner:u.id,side:u.side,x:p.x,y:p.y,rank:r,damage:0,shot:0,effectBoost:jucheonBoost(u,s),rangeRevision:STAKE_RANGE_REVISION}):undefined;
- return {x:p.x,y:p.y,unit:contact?.unit?.id,terrain:contact?.terrain?.id,terrainAtEnd,points,time,closest,contacts,apex,geometry,secondaryPoint,triggerRadius:ranges&&s.id!=='M09'?ranges.trigger:undefined,secondaryRadius:s.branch==='gourd'?(s.id==='M04'?thunderGourdRadius(r):s.id==='M13'?240:e.effective(s,u).radius):ranges?.effect};
+ const ranges=s.branch==='stake'?stakeRanges(e,{id:0,skill:s.id,owner:u.id,side:u.side,x:p.x,y:p.y,rank:r,damage:0,shot:0,rangeRevision:STAKE_RANGE_REVISION}):undefined;
+ return {x:p.x,y:p.y,unit:contact?.unit?.id,terrain:contact?.terrain?.id,terrainAtEnd,points,time,closest,contacts,apex,geometry,secondaryPoint,triggerRadius:ranges&&s.id!=='M09'?ranges.trigger:undefined,secondaryRadius:s.branch==='gourd'?(s.id==='M13'?450:e.effective(s,u).radius):ranges?.effect};
 }
 
 

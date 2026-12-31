@@ -3,7 +3,7 @@ const V=G.HonroAct23V4,C=G.HONRO_CORE,R=G.HonroAct23V4Reviewed,P=G.HonroAct23V4R
 const enabled=()=>V.preview()&&G.HONRO_ACT23_V4_REVIEWED_COMMON?.revision===1;
 const row=id=>G.HONRO_ACT23_V4_REVIEWED_COMMON?.rows.find(r=>r.id===id);
 const live=u=>V.alive(u)&&!u.summoned&&!u.enthrall;
-function selectable(e,u){const a=e.active;return live(u)&&u.side===0&&!u.acted&&e.b.side===0&&e.b.phase==='aim'&&!a?.retreat&&a?.meleeFollow!=='ready'&&!(a?.platformDrop&&a.platformDrop.phase!=='land');}
+function selectable(e,u){const a=e.active;return live(u)&&u.side===0&&!u.acted&&e.b.side===0&&e.b.phase==='aim'&&!a?.retreat&&!(a?.platformDrop&&a.platformDrop.phase!=='land');}
 function usable(e,u,id){const s=C.SKILLS[id];return live(u)&&!u.retreat&&!!s&&!s.passive&&u.loadout?.includes(id)&&e.skillAllowed(s,u)&&(!s.ultimate||u.side!==0||e.b.mode==='practice'||C.ultimateUnlocked(e.b.heroes[u.cls],u.cls))&&u.focus>=e.manaCost(s,u)&&!e.cooldownLeft(u,id);}
 function lampAvailable(e,m,spirit,heroes){if(!m?.id?.startsWith('spirit-lamp')||m.action!=='act2'||m.collected||m.requiredClass&&!heroes.some(u=>live(u)&&u.cls===m.requiredClass)||Math.hypot(spirit.x-m.x,spirit.y-m.y)>(m.radius||1200))return false;
  // Inspect the authored interaction pose, not the observer's current distance.

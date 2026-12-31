@@ -5,7 +5,7 @@ import {movementBudget} from './balance';
 import type {Engine} from './engine';
 import type {Unit,Skill,Vec,Terrain,AIMovePlan} from './types';
 import {SKILLS} from './data';
-import {lureStakeFor,stakeBoost,stakeContact} from './totemBehavior';
+import {lureStakeFor,linkedBoost,stakeContact} from './totemBehavior';
 import {clamp, topAt, poly, polygonArea, terrainRectIntersects, STEP} from './math';
 const HEAVY=new Set(['guard','leaper']);
 interface Stance extends Vec {cost:number;path:{x:number;y:number;jump:boolean;jumpX?:number}[];score:number;}
@@ -202,16 +202,26 @@ export function shotImpactValue(e:Engine,u:Unit,skill:Skill,hit:{x:number;y:numb
  return {enemyDamage,friendlyDamage,net:enemyDamage-friendlyDamage*1.15};
 }
 
+/** 응수세 · 자세 안에 든 적은 휘겸을 먼저 노린다. 길이 막히면 평소의 표적 선택으로 돌아간다. */
+export function guardingHero(e:Engine,u:Unit){
+ if(u.side!==1)return;let best:Unit|undefined,near=Infinity;
+ for(const v of e.b.units){
+  const guard=v.martialGuard;if(v.dead||v.side!==0||!guard?.counter||guard.round<e.b.round)continue;
+  const gap=e.actorGap(u,v);if(gap<=(guard.radius??0)&&gap<near){near=gap;best=v;}
+ }
+ return best;
+}
 export function targetFor(e:Engine,u:Unit):Unit|undefined{
  const b=e.b;
  const scriptedId=(u as any).honroTargetId, scriptedUntil=(u as any).honroTargetUntil||0;
  if(scriptedId&&scriptedUntil>=b.round){const scripted=e.unit(scriptedId);if(scripted&&!scripted.dead&&scripted.hp>0)return scripted;}
+ const guarding=guardingHero(e,u);if(guarding)return guarding;
  const cursed=e.actors(u.side).filter(v=>v.id!==u.id&&(v.betrayalUntil||0)>=b.round&&Math.hypot(v.x-u.x,v.y-u.y)<1450).sort((a,c)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(c.x-u.x,c.y-u.y))[0];
  if(cursed)return cursed;
  if(['escort','defend'].includes(e.stage.objective)&&b.mode==='campaign'&&b.round%2===0){
   const obj=e.unit('objective');if(obj&&!obj.dead&&Math.hypot(obj.x-u.x,obj.y-u.y)<1100)return obj;
  }
- const friendlyTargets=(b as any).honroStage?e.b.units.filter(v=>!v.dead&&v.hp>0&&(v.side===0||(v.side===2&&(v as any).honroAlly&&!(v as any).honroSheltered)||v.id==='objective')):e.actors(0);
+ const friendlyTargets=(b as any).honroStage?e.b.units.filter(v=>!v.dead&&v.hp>0&&v.summonKind!=='echo'&&(v.side===0||(v.side===2&&(v as any).honroAlly&&!(v as any).honroSheltered)||v.id==='objective')):e.actors(0).filter(v=>v.summonKind!=='echo');
  return friendlyTargets.sort((a,c)=>{
   const priority=(v:Unit)=>{
    const distance=Math.hypot(v.x-u.x,(v.y-u.y)*.82);
@@ -352,7 +362,7 @@ function* waterfallShotOpportunity(e:Engine,u:Unit,target:Unit,p:Vec):Generator<
 export function targetOptions(e:Engine,u:Unit,primary:Unit,limit=3):Unit[]{
  const b=e.b,scripted=(u as any).honroTargetId&&((u as any).honroTargetUntil||0)>=b.round;
  if(scripted||primary.side===u.side||primary.id==='objective'||tacticsLevel(e)<1)return [primary];
- const foes=b.units.filter(v=>v!==primary&&!v.dead&&v.hp>0&&!v.eaterCapturedBy&&(v.side===0||(v.side===2&&(v as any).honroAlly)));
+ const foes=b.units.filter(v=>v!==primary&&!v.dead&&v.hp>0&&!v.eaterCapturedBy&&v.summonKind!=='echo'&&(v.side===0||(v.side===2&&(v as any).honroAlly)));
  return [primary,...foes.sort((x,z)=>Math.hypot(x.x-u.x,x.y-u.y)-Math.hypot(z.x-u.x,z.y-u.y)).slice(0,limit-1)];
 }
 /** Light search for a secondary target: exact ballistic seeds only (no grid), screened then
@@ -448,7 +458,7 @@ function* shotOpportunity(e:Engine,u:Unit,target:Unit,p:Vec):Generator<void,numb
 /** Lure spends the enemy's existing movement through ordinary swept locomotion.
  * A blocked lure never teleports or grants an additional tactical move. */
 function* planLuredMove(e:Engine,u:Unit,target:Unit,z:NonNullable<ReturnType<typeof lureStakeFor>>):Generator<void,AIMovePlan|undefined,unknown>{
- const boost=stakeBoost(e,z);if(stakeContact(z,u,boost,!!(e.b as any).honroTopview)||u.moveLeft<5)return;
+ const boost=linkedBoost(e,z);if(stakeContact(z,u,!!(e.b as any).honroTopview)||u.moveLeft<5)return;
  const flying=flyingEnemy(u);if(!flying&&(u.fixed||!e.grounded(u)))return;
  const budget=Math.min(u.moveLeft,movementBudget((130+15*(z.rank-1))*boost),flying?FLY_MOVE_BUDGET:movementBudget(610));
  const goal={x:z.x,y:flying?z.y-10:z.y},dx=goal.x-u.x,dy=goal.y-u.y,d=Math.hypot(dx,dy);

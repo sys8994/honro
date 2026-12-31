@@ -6,7 +6,7 @@ import type {Battle,Unit,Projectile} from './types';
 import {passiveRank} from './progression';
 import {clamp} from './math';
 import {SKILLS} from './data';
-import {passiveTuning} from './passiveBalance';
+import {linkedStakes} from './skillRules';
 import {shatterStakeDimensions,stakeRadius} from './mageGeometry';
 import {gateActivationRadius} from './gateTravel';
 type Stake=NonNullable<Battle['stakes']>[number];
@@ -17,16 +17,23 @@ export function stakeFoe(e:Engine,z:Pick<Stake,'owner'|'side'>,u:Unit){
  const caster=e.unit(z.owner),side=caster?e.allegiance(caster):z.side;
  return e.allegiance(u)!==side;
 }
-export function stakeBoost(e:Engine,z:Stake){const caster=e.unit(z.owner);return caster?(1+passiveTuning(passiveRank(caster,'MP01')).geometry/3)*(1+(z.effectBoost||0)):1;}
-export function stakeContact(z:Stake,u:Unit,boost:number,planar=false){return Math.min(planar?Infinity:Math.hypot(u.x-z.x,u.y-z.y),Math.hypot(u.x-z.x,u.y-u.h*.5-z.y))<stakeRadius((z.skill==='M07'?shatterStakeDimensions(z.rank).trigger:45)*Math.min(1.25,boost),z)+u.r;}
+/** 잇진 · 살아 있는 다른 진의 수. 축지 두 목은 한 진이고 제작된 통로는 세지 않는다. */
+export function linkedBoost(e:Engine,z:Stake){
+ const caster=e.unit(z.owner),rate=caster?linkedStakes(passiveRank(caster,'MP05')):0;if(!rate)return 1;
+ let others=0,gate=false;
+ for(const o of e.b.stakes||[]){
+  if(o===z||o.id===z.id||o.owner!==z.owner||o.authoredPassage||(o.expires??Infinity)<=e.b.round)continue;
+  if(o.skill==='M09'){if(z.skill!=='M09')gate=true;}else others++;
+ }
+ return 1+rate*(others+(gate?1:0));
+}
+export function stakeContact(z:Stake,u:Unit,planar=false){return Math.min(planar?Infinity:Math.hypot(u.x-z.x,u.y-z.y),Math.hypot(u.x-z.x,u.y-u.h*.5-z.y))<stakeRadius(shatterStakeDimensions.trigger,z)+u.r;}
 export function stakeRanges(e:Engine,z:Stake){
- const caster=e.unit(z.owner),boost=caster?(1+passiveTuning(passiveRank(caster,'MP01')).geometry)*(1+(z.effectBoost||0)):1;
- const shatter=shatterStakeDimensions(z.rank);
- const trigger=z.skill==='M09'?gateActivationRadius(z):stakeRadius((z.skill==='M07'?shatter.trigger:45)*Math.min(1.25,boost),z);
- const effect=z.skill==='M07'?stakeRadius(shatter.effect,z):z.skill==='M08'?lureRadius(e,z):z.skill==='M99'?stakeRadius(220,z):z.skill==='M09'?gateActivationRadius(z):stakeRadius(45*Math.min(1.25,boost),z);
+ const trigger=z.skill==='M09'?gateActivationRadius(z,linkedBoost(e,z)):stakeRadius(shatterStakeDimensions.trigger,z);
+ const effect=z.skill==='M07'?stakeRadius(shatterStakeDimensions.effect,z):z.skill==='M08'?lureRadius(e,z):z.skill==='M99'?stakeRadius(220,z):trigger;
  return {trigger,effect};
 }
-export function lureRadius(e:Engine,z:Stake){return stakeRadius((260+15*(z.rank-1))*stakeBoost(e,z),z);}
+export function lureRadius(e:Engine,z:Stake){return stakeRadius(260,z);}
 export function lureStakeFor(e:Engine,u:Unit){
  if(u.dead||u.hp<=0||u.eaterCapturedBy||u.carriedBy!==undefined||u.summoned||u.boss||u.stunnedRound===e.b.round||(u.stun||0)>0||u.side!==1||e.b.side!==u.side||u.fixed&&!['bat','crow','lantern'].includes((u as any).honroType))return undefined;
  let closest:Stake|undefined,best=Infinity;
@@ -51,7 +58,7 @@ function triggerStake(e:Engine,z:Stake,nearby:Unit[],p:Projectile,boost:number){
    if(z.usedRounds[u.id]===b.round||!stakeFoe(e,z,u))continue;
    const d=e.spatialStakeDistance(u,z,radius+u.r)??Math.hypot(u.x-x,u.y-u.h*.45-y);if(d>=radius+u.r)continue;
    z.usedRounds[u.id]=b.round;
-   const amount=z.damage*(.42+.58*(1-clamp(d/radius,0,1)));
+   const amount=z.damage*boost*(.42+.58*(1-clamp(d/radius,0,1)));
    if(e.worldStakeImpact(u,p,z,radius,amount)||u.dead)continue;
    e.hurt(u,amount,z.owner,false,p,{x,y});
    if(z.damage>15&&!u.dead)e.impulse(u,Math.sign(u.x-x||1)*(1-d/(radius+u.r))*95,-45);
@@ -93,17 +100,17 @@ export function tickWorldContainment(e:Engine,z:Stake,p:Projectile,boost:number,
    if(u.dead||u.eaterCapturedBy)continue;
    inside.push(u.id);
    const strength=z.castSpec?.effect??1;
-   const slow=Math.min(.55,.45*boost)*strength;
+   const slow=.45*strength;
    if((u.slowed?.factor??0)<slow||u.slowed?.expires===b.round)
     u.slowed={factor:slow,expires:b.round};
    if(budget[u.id]!==token){
     budget[u.id]=token;
-    u.moveLeft*=1-Math.min(.45,.35*boost)*strength;
+    u.moveLeft*=1-Math.min(.45,.35*strength);
    }
   }else if(was&&crossed[u.id]!==token){
    crossed[u.id]=token;
    e.skillSound('trigger',z.owner,z.skill,z.shot,String(z.id)+':'+token);
-   const contact=e.hurt(u,z.damage*22/35,z.owner,false,p,z);
+   const contact=e.hurt(u,z.damage*22/35*boost,z.owner,false,p,z);
    if(!u.boss&&!u.fixed){if(contact)e.spatialContainmentImpulse(u,z,contact);u.moveLeft=0;}
    else u.breaks=Math.max(1,u.breaks);
   }

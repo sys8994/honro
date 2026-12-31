@@ -1,7 +1,7 @@
 import {vfxProfile} from './world3d-vfx-profile.mjs';
 
-const landings={S01:[4.15,.23],S06:[3.30,.20],S13:[4.10,.23],S15:[3.1,.19]};
-const blasts={M06:[6.3,.25],M02:[2.65,.19],M04:[2.90,.20],M13:[7.25,.29]};
+const landings={S04:[3.60,.22],S06:[3.30,.20],S13:[6.20,.27],S15:[3.1,.19]};
+const blasts={M06:[6.3,.25],M02:[2.65,.19],M04:[2.90,.20]};
 
 // SHAKE-HPX (2026-12-17): the screen kick follows the real HPX hit impulse.
 // Peaks are CSS px on a 1000 px short side before the waveform; the
@@ -45,16 +45,16 @@ export function cameraImpulse(event,enabled=true){
   if(name==='lightningBolt'&&skill==='M05'){
     profile=[7.9,.30];
     point=xyz2;
-  }else if(name==='fireBloom'&&(skill==='M06'||skill==='M13')){
-    profile=impact.mode==='microWait'?[1.35,.16]:blasts[skill];
+  }else if(name==='fireBloom'&&skill==='M06'){
+    profile=blasts[skill];
   }else if(name==='frostBloom'&&skill==='M02'||name==='burst'&&skill==='M04'){
     profile=blasts[skill];
   }else if(name==='worldLanding'){
-    profile=skill==='S04'?[2.80+4.10*Math.min(1,Math.max(0,impact.drop??0)/2.5),.27]:landings[skill];
+    profile=landings[skill];
   }
   if(!profile||!point)return null;
-  return {key:skill+':'+impact.id,point,vertical:name==='worldLanding'&&skill==='S04',
-    peak:profile[0]*SHAKE.authoredGain*vfxProfile(skill,{rank:impact.rank,enabled}).kick,life:profile[1],minor:skill==='M13'&&impact.mode==='microWait'};
+  return {key:skill+':'+impact.id,point,vertical:name==='worldLanding'&&skill==='S13',
+    peak:profile[0]*SHAKE.authoredGain*vfxProfile(skill,{rank:impact.rank,enabled}).kick,life:profile[1]};
 }
 
 export class CameraImpacts {
@@ -87,7 +87,7 @@ export class CameraImpacts {
   recordBlow({point,direction,weight=0,kill=false},battle){
     this.bind(battle);
     if(this.pending.length<64)this.pending.push({key:'blow:'+(this.blows=(this.blows??0)+1),point,direction,
-      peak:SHAKE.blow+SHAKE.blowHeavy*weight+(kill?SHAKE.blowKill:0),life:SHAKE.blowLife+(kill?.05:0),minor:false});
+      peak:SHAKE.blow+SHAKE.blowHeavy*weight+(kill?SHAKE.blowKill:0),life:SHAKE.blowLife+(kill?.05:0)});
   }
   remember(key){
     this.seen.add(key);
@@ -115,9 +115,6 @@ export class CameraImpacts {
         // Straight into the picture there is no way across it: the view drops.
         p.along=m>4?{x:dx/m,y:dy/m}:{x:.25,y:.97};
       }
-      // Retain the rhythm of successive small blasts. Same-frame blasts
-      // merge and overlapping samples are limited below.
-      if(p.minor&&(started.some(q=>q.minor)||this.pulses.some(q=>q.minor&&q.age<.033)))continue;
       started.push(p);
     }
     this.pending.length=0;
@@ -134,8 +131,8 @@ export class CameraImpacts {
       if(!(peak>0))continue;
       // The authored explosion of the same frame and its hits are one event.
       const main=started.reduce((a,b)=>!a||b.peak>a.peak?b:a,null);
-      if(main&&!main.minor){main.peak=Math.hypot(main.peak,peak);main.life=Math.max(main.life,.18+.14*Math.min(1,peak/SHAKE.impulsePeak));continue;}
-      started.push({key:null,peak,life:.16+.16*Math.min(1,peak/SHAKE.impulsePeak),vertical:false,minor:false});
+      if(main){main.peak=Math.hypot(main.peak,peak);main.life=Math.max(main.life,.18+.14*Math.min(1,peak/SHAKE.impulsePeak));continue;}
+      started.push({key:null,peak,life:.16+.16*Math.min(1,peak/SHAKE.impulsePeak),vertical:false});
     }
     for(const p of started){
       if(this.pulses.length>=8)break;

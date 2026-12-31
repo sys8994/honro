@@ -212,7 +212,7 @@ def build(kind, row, out=None, look=None):
     # the cloth itself
     cols = row['cloth']; order = names
     for i, n in enumerate(order):
-        cover = [q for m in order[i + 1:] for q in self.solid([m])] + [p for p in ps if p.name in ('sash', 'gitL', 'gitR', 'apron', 'kasa')]; d = fit.worn[n]; col, part, stuff, tris, marks = cols[n]; p = cloth_piece(n, d, self.W[n], lin(col), part, rays_of(cover) if cover else None, tris, stuff, dist=.14 if any(q.name in ('apron', 'kasa') for q in cover) and n in ('chima', 'jeogori') else .045, margin=3); p.marks = marks; ps.append(p)
+        cover = [q for m in order[i + 1:] for q in self.solid([m])] + [p for p in ps if p.name in ('sash', 'gitL', 'gitR', 'apron', 'kasa')]; d = fit.worn[n]; col, part, stuff, tris, marks = cols[n]; p = cloth_piece(n, d, self.W[n], lin(col), part, rays_of(cover) if cover else None, tris, stuff, dist=.14 if any(getattr(q, 'name', '') in ('apron', 'kasa') for q in cover) and n in ('chima', 'jeogori') else .045, margin=3); p.marks = marks; ps.append(p)
     solid = [p for p in ps]; rays = rays_of([Box(P=p.P, tri=p.tri) for p in solid if p.name not in ('satgat', 'satgatin')])
     arm = [self.ix[q + e] for q in ('arm', 'fore', 'hand') for e in 'LR']; sleeves = [Box(P=p.P, tri=p.tri[p.W[:, arm].sum(1)[p.tri].min(1) > .3]) for p in solid if np.ndim(p.W) == 2]; sleeves = [q for q in sleeves if len(q.tri)]
     s, vi, uv, tri, K, im, BP, BN = skin_parts(self, rays, rays_of(sleeves) if sleeves else None); body = Box(P=BP[vi], N=BN[vi], tri=tri)

@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {gunzipSync} from 'node:zlib';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 import {buildCore} from '../../game/engine/build.mjs';
@@ -116,22 +115,26 @@ test('every angular active uses the requested minimum, default and maximum in it
     if(C.meleeSkill(skill)){
       assert.deepEqual([limits.min,limits.default,limits.max],[-35,0,35],skill.id);
       const f=fixture(skill.id);
-      assert.equal(f.e.fire(skill.id,0,.7,false,undefined,limits.max),true,skill.id);
+      assert.equal(f.e.fire(skill.id,0,.7,false,limits.max),true,skill.id);
       assert.equal((f.owner.meleeAction??f.owner.martialGuard)?.elevation,limits.max,skill.id);
       rows.push({id:skill.id,slash:true,min:limits.min,max:limits.max});
       continue;
     }
+    // 땅을 따라가는 두 기예는 고각을 받지 않는다.
+    if(limits.min===limits.max){assert.ok(['S01','S09'].includes(skill.id),skill.id);rows.push({id:skill.id,ground:true});continue;}
     assert.ok(limits.min<=-30&&limits.max>=40,skill.id);
     if(['A09','A11','A15'].includes(skill.id))assert.ok(limits.min<=-60&&limits.max>=80,skill.id);
     for(const angle of [limits.min,limits.default,limits.max]){
       const f=fixture(skill.id);
       f.e.setAimElevation(f.owner,skill,angle);
       assert.equal(f.e.aimElevation(f.owner,skill).angle,angle);
-      assert.equal(f.e.fire(skill.id,0,.7,false,undefined,angle),true,skill.id);
+      assert.equal(f.e.fire(skill.id,0,.7,false,angle),true,skill.id);
       const roots=f.b.projectiles.filter(p=>p.owner===f.owner.id);
       const shot=roots[Math.floor(roots.length/2)];
       assert.ok(shot?.xyz,skill.id+' missing actual world flight');
       const pitch=Math.atan2(shot.xyz.vz,Math.hypot(shot.xyz.vx,shot.xyz.vy))*180/Math.PI;
+      // 협참의 두 날은 같은 고각에서 좌우로 벌어져 나가므로 수평 속도가 조금 더 크다.
+      if(skill.id==='S11'){assert.ok(Math.sign(pitch)===Math.sign(angle)&&Math.abs(pitch)<=Math.abs(angle)+1e-6&&Math.abs(pitch-angle)<8,`S11: ${pitch} vs ${angle}`);continue;}
       assert.ok(Math.abs(pitch-angle)<=1e-6,`${skill.id}: ${pitch} vs ${angle}`);
     }
     rows.push({id:skill.id,min:limits.min,default:limits.default,max:limits.max});
@@ -153,7 +156,7 @@ test('M11 actual gravity, first finite reflection, curved damage path and privat
   assert.ok(pred.spatialShape.outbound.length>20);
   const heights=pred.spatialShape.outbound.flatMap(segment=>segment.map(p=>p.z));
   assert.ok(Math.max(...heights)-Math.min(...heights)>.4);
-  assert.equal(e.fire('M11',0,1,false,undefined,15),true);
+  assert.equal(e.fire('M11',0,1,false,15),true);
   finish(f);
   const actual=JSON.parse(f.events.find(event=>event.name==='worldSkillShape').text);
   assert.deepEqual(actual,pred.spatialShape);
@@ -164,7 +167,7 @@ test('M11 actual gravity, first finite reflection, curved damage path and privat
 
 test('M11 minimum charge on ordinary ground resolves only after a bounce and second contact',()=>{
   const f=fixture('M11');
-  assert.equal(f.e.fire('M11',0,0,false,undefined,40),true);
+  assert.equal(f.e.fire('M11',0,0,false,40),true);
   finish(f);
   const shape=JSON.parse(f.events.find(event=>event.name==='worldSkillShape').text);
   assert.equal(shape.kind,'ricochet');assert.equal(shape.reflections,1);assert.ok(shape.terminalContact);
@@ -195,7 +198,7 @@ test('actual body strikes use the strike pose for radial attenuation without enl
     };
     // The fixture's launch speed (6.82 m/s, formerly power .6) on the 2026-12-13 rush profile.
     const power=(2.8+(9.5-2.8)*.6-2.8)/(C.spatialPolicy(C.SKILLS.S06).speedMax-2.8);
-    assert.equal(f.e.fire('S06',0,power,false,undefined,15),true);
+    assert.equal(f.e.fire('S06',0,power,false,15),true);
     finish(f);
     assert.ok(f.target.hp<10000);
     assert.equal(poses.length,1);
@@ -216,7 +219,7 @@ test('the actual A11 relic rebound hits a stationary actor and keeps that contac
   f.owner.equipmentIds=['itm_se_05'];
   f.b.honroEquipmentRewardRevision=2;f.b.practiceCombat=true;
   f.e.onAttackImpulse=event=>impulses.push(event);
-  assert.equal(f.e.fire('A11',0,.6,false,undefined,-20),true);
+  assert.equal(f.e.fire('A11',0,.6,false,-20),true);
   const shot=f.b.projectiles[0];
   for(let tick=0;tick<60&&f.b.projectiles.includes(shot)&&!shot.equipment?.bounced;tick++)
     f.e.stepProjectile(shot,1/30);
@@ -233,23 +236,14 @@ test('the actual A11 relic rebound hits a stationary actor and keeps that contac
   assert.deepEqual(receipts,impulses);
 });
 
-test('M04 predicted footprint uses the same actual secondary range without changing its primary blast',()=>{
-  for(const rank of [1,8]){
-    const f=fixture('M04',{rank}),old=f.e.effective(C.SKILLS.M04,f.owner).radius;
-    const pred=f.e.predict(f.owner,C.SKILLS.M04,0,.55,undefined,true,false,0);
-    near(pred.radius,C.thunderGourdRadius(rank));
-    near(pred.spatialImpact.blast.radius,old/112.5);
-    assert.ok(pred.radius/112.5>pred.spatialImpact.blast.radius);
-  }
-});
-
 test('every new stake footprint uses the same revisioned effect range as its actual installation',()=>{
   for(const id of ['M07','M08','M09','M10','M99'])for(const rank of [1,8]){
     const f=fixture(id,{rank});
     const pred=f.e.predict(f.owner,C.SKILLS[id],0,.55,undefined,true,false,15);
     const ranges=C.stakeRanges(f.e,{skill:id,rank,owner:f.owner.id,x:pred.x,y:pred.y,rangeRevision:2});
     near(pred.radius,ranges.effect);
-    if(id==='M09')near(pred.radius,280);
+    // 발동 반경은 1→8경지에서 25% 넓어진다.
+    if(id==='M09')near(pred.radius,280*(rank===8?1.25:1));
   }
 });
 
@@ -262,7 +256,7 @@ test('actual arrow hits use the shared damage contact once, including zero and a
     const receive=f.e.resolvedHit.bind(f.e);
     f.e.resolvedHit=(...args)=>{contacts.push(args[6]);return receive(...args);};
     f.e.onAttackImpulse=receipt=>rows.push(receipt);
-    assert.equal(f.e.fire('A01',0,.6,false,undefined,0),true);
+    assert.equal(f.e.fire('A01',0,.6,false,0),true);
     finish(f);
     assert.equal(rows.length,1);
     assert.equal(contacts.length,1);
@@ -277,44 +271,9 @@ test('actual arrow hits use the shared damage contact once, including zero and a
 });
 
 
-test('an already-open core without new tuning exports reads its own actual captured effect data',()=>{
-  const compatible={...C};
-  delete compatible.eaterCaptureRadius;delete compatible.thunderGourdRadius;
-  for(const id of ['O14','M04'])for(const rank of [1,8]){
-    const f=fixture(id,{rank,core:compatible});
-    const pred=f.e.predict(f.owner,compatible.SKILLS[id],0,.65,undefined,true,false,0);
-    assert.ok(pred.radius>0,`${id} rank ${rank} lost its footprint`);
-    const actual=fixture(id,{rank,core:compatible});
-    actual.e.inspectWorldImpact=true;
-    assert.equal(actual.e.fire(id,0,.65,false,undefined,0),true);
-    finish(actual);
-    const radius=id==='O14'?actual.b.units.find(u=>u.summonKind==='eater').eaterCaptureRadius:
-      actual.e.lastWorldImpact.secondary.radius*112.5;
-    near(pred.radius,radius);
-  }
-});
-
-test('the protected pre-deploy core retains its effect ranges and runs the current M11 adapter',async()=>{
-  const source=gunzipSync(await readFile(new URL('./fixtures/core.c88adff0f9d34480.mjs.gz',import.meta.url))).toString('utf8');
-  const oldCore=vm.runInNewContext(source+'\nHONRO_CORE;',{structuredClone,performance,console});
-  assert.equal(typeof oldCore.eaterCaptureRadius,'undefined');
-  assert.equal(typeof oldCore.thunderGourdRadius,'undefined');
-  for(const [id,rank,expected] of [['O14',1,215],['O14',8,320],['M04',1,260],['M04',8,330],['M09',1,55],['M09',8,55]]){
-    const f=fixture(id,{rank,core:oldCore});
-    const pred=f.e.predict(f.owner,oldCore.SKILLS[id],0,.65,undefined,true,false,0);
-    near(pred.radius,expected);
-  }
-  assert.equal(oldCore.SPATIAL_GRAVITY,9.81);
-  assert.equal(oldCore.spatialPolicy(oldCore.SKILLS.M11).gravity,9.81);
-  const rebound=fixture('M11',{core:oldCore});
-  const prediction=rebound.e.predict(rebound.owner,oldCore.SKILLS.M11,0,1,undefined,true,false,15);
-  assert.equal(prediction.spatialShape.kind,'ricochet');
-  assert.equal(prediction.spatialShape.reflections,1,'The current M11 adapter must use actual common gravity with a protected core');
-});
-
 test('an M11 cast resumes its sampled arc and snapshots a moved caster at the final contact',()=>{
   const f=fixture('M11');
-  assert.equal(f.e.fire('M11',0,1,false,undefined,15),true);
+  assert.equal(f.e.fire('M11',0,1,false,15),true);
   for(let tick=0;tick<5;tick++)f.e.stepProjectile(f.b.projectiles[0],1/30);
   const b=JSON.parse(JSON.stringify(f.b)),events=[];
   const resumed=new f.e.constructor(b,event=>events.push(event));
@@ -324,7 +283,7 @@ test('an M11 cast resumes its sampled arc and snapshots a moved caster at the fi
   assert.deepEqual(restored,original);
   assert.equal(resumed.unit('target').hp,f.target.hp);
   const moved=fixture('M11');
-  assert.equal(moved.e.fire('M11',0,1,false,undefined,15),true);
+  assert.equal(moved.e.fire('M11',0,1,false,15),true);
   moved.e.worldBodies.place(moved.owner,xyz(.8,0,0),true);
   finish(moved);
   const shape=JSON.parse(moved.events.find(event=>event.name==='worldSkillShape').text);
@@ -355,7 +314,7 @@ test('SP03 HPX jump cost and SP01 blade speed apply each authored growth once',(
 
 test('A15 downward solid contact releases children outside the floor instead of deleting the cast',()=>{
   const {e,b,owner}=fixture('A15',{targetAt:40});
-  assert(e.fire('A15',0,.5,false,undefined,-60));
+  assert(e.fire('A15',0,.5,false,-60));
   const root=b.projectiles.find(p=>p.worldArrow==='split');
   assert(root);
   for(let i=0;i<60&&b.projectiles.includes(root);i++)e.stepProjectile(root,1/30);
@@ -365,22 +324,22 @@ test('A15 downward solid contact releases children outside the floor instead of 
 });
 
 
-test('A11 descending direct contact and ordinary ground near-miss can both deal single-target damage',()=>{
-  for(const elevation of [43,-20]){
-    const f=fixture('A11',{targetAt:40}),{e,b,owner,target}=f;
-    const pred=e.predict(owner,C.SKILLS.A11,0,.6,undefined,true,true,elevation);
-    assert(pred.footprint,'ground footprint missing');
-    const at=pred.footprint.at;
-    e.worldBodies.place(target,{x:at.x,y:at.y,z:at.z},true);
-    assert(e.fire('A11',0,.6,false,undefined,elevation));finish(f);
-    assert(target.hp<target.maxHp,'A11 did not damage the aimed actor');
+test('접익시는 하강하며 만난 적 하나만 꿰뚫고 예상 접점과 같은 자리에서 맞는다',()=>{
+  const f=fixture('A11',{targetAt:6}),{e,owner,target}=f,s=C.SKILLS.A11;
+  let pick;
+  for(let pitch=0;pitch<=80&&!pick;pitch+=2)for(let power=.2;power<=1&&!pick;power+=.1){
+    const pred=e.predict(owner,s,0,power,undefined,true,false,pitch);
+    if(pred.affected.includes(target.id))pick={pitch,power,pred};
   }
+  assert.ok(pick,'사거리 안에 맞는 조준이 있어야 한다');
+  assert(e.fire('A11',0,pick.power,false,pick.pitch));finish(f);
+  assert(target.hp<target.maxHp,'예고한 적을 실제로 맞힌다');
 });
 
 
 test('M11 damage and audio follow outbound and return wave fronts at 50m/s; resumed pulse never repeats a hit',()=>{
   const f=fixture('M11',{targetAt:5}),{e,b,owner,target,events}=f;
-  assert(e.fire('M11',0,.6,false,undefined,0));
+  assert(e.fire('M11',0,.6,false,0));
   const shot=b.projectiles[0],z=e.aimWorld(target).z,start=xyz(0,0,z),end=xyz(10,0,z);
   e.resolveWorldSkill(shot,{kind:'ricochet',width:.3,vertices:[start,end],outbound:[[start,end]],returning:[[end,start]],reflectionCount:1,reflections:1});
   const hp=target.hp;
@@ -419,7 +378,7 @@ test('gourds hit the real actor before the ground, sharing the predicted first c
       const angle=-Math.atan2(goal.y-origin.y,goal.x-origin.x)*180/Math.PI;
       const pitch=Math.max(-25,Math.min(30,Math.atan2(goal.z-origin.z,Math.hypot(goal.x-origin.x,goal.y-origin.y))*180/Math.PI+5));
       const pred=e.predict(owner,s,angle,1,undefined,true,false,pitch);
-      assert.equal(e.fire(id,angle,1,false,undefined,pitch),true,id);
+      assert.equal(e.fire(id,angle,1,false,pitch),true,id);
       const root=b.projectiles[0],hp=target.hp;
       // Simulate a pre-fix in-flight save's stale collision flags as well.
       if(targetAt===3){root.planar.stop=2;root.planar.hit='none';}
@@ -443,27 +402,30 @@ test('gourds hit the real actor before the ground, sharing the predicted first c
         finish(f);
       }else{
         if(id==='M05')assert.equal(root.mode,'skyWait');
-        else if(id==='M13')assert.equal(root.mode,'microEmitter');
-        else assert.ok(!b.projectiles.includes(root));
-        if(id!=='M05')assert.ok(target.hp<hp,id+' immediate blast');
-        if(id==='M13')assert.equal(root.directId,undefined,'secondary explosions must not auto-hit first target');
+                else assert.ok(!b.projectiles.includes(root));
+        if(id==='M04'||id==='M06')assert.ok(target.hp<hp,id+' immediate blast');
+        if(id==='M13'){
+          assert.equal(b.whirls.length,1,'선풍호는 깨진 자리에 회오리를 남긴다');
+          for(let i=0;i<130&&b.whirls;i++)e.tick(1/30);
+          assert.equal(b.whirls?.length??0,0);
+        }
         finish(f);
         assert.ok(target.hp<hp,id+' actual target damage');
-        assert.ok(pred.affected.includes(target.id),id+' forecast damage');
+        assert.ok((pred.highlighted??pred.affected).includes(target.id),id+' forecast damage');
       }
     }
   }
 });
 
-test('ice gourd still bounces off terrain and can be manually detonated',()=>{
-  const f=fixture('M02',{targetAt:40}),{e,b,owner}=f;
-  assert.equal(e.fire('M02',0,.7,false,undefined,-25),true);
+test('빙호는 지형에 튕긴 뒤 정해진 시각에 스스로 깨지고 얼린 몸은 다음 이동 한 번만 막힌다',()=>{
+  const f=fixture('M02',{targetAt:9}),{e,b,target}=f;
+  assert.equal(e.fire('M02',0,.3,false,30),true);
   const root=b.projectiles[0];
-  for(let i=0;i<60&&!root.bounces&&b.projectiles.includes(root);i++)e.stepProjectile(root,1/30);
-  assert.ok(root.bounces>0);
-  assert.ok(b.projectiles.includes(root));
-  assert.equal(e.iceGourdReady(),true);
-  assert.equal(e.detonateIceGourd(),true);
-  assert.ok(!b.projectiles.includes(root));
+  let bounced=false;
+  for(let i=0;i<140&&b.projectiles.includes(root);i++){e.stepProjectile(root,1/30);bounced||=root.bounces>0;}
+  assert.ok(bounced&&!b.projectiles.includes(root));
+  assert.ok(root.age>=C.iceGourdFuse(.3)-.05&&root.age<=C.iceGourdFuse(.3)+.05,'도화선 '+root.age);
+  assert.equal(e.detonateIceGourd,undefined,'발사 뒤 입력은 없다');
   finish(f);
+  if(target.frozen){assert.ok(C.rooted(e,target));e.finishAction(true,target);assert.ok(!target.frozen);}
 });

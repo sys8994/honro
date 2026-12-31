@@ -9,7 +9,6 @@ const appearance={
   crow:['air',0x646875],bat:['air',0x8a6f6a],
   ghost:['spirit',0xc6bba4],shade:['spirit',0x796040],lantern:['spirit',0x7d6243],
   summon_lantern:['spirit',0xa2c6be],summon_echo:['spirit',0x8b9191],summon_earthbound:['spirit',0x939789],
-  summon_stalker:['spirit',0x788485],summon_charger:['spirit',0x626f76],summon_host:['spirit',0x81745b],
   summon_warden:['spirit',0xb9a980],summon_eater:['spirit',0xb9ae87],
   empty_bier:['hard',0xa78362],binding:['hard',0x866446],binding_wood:['hard',0xa38e6c],binding_post:['hard',0xa38e6c],
   warden:['hard',0x947854],pier_warden:['hard',0xc7ab7e],ferry_warden:['hard',0xc4a476],

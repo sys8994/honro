@@ -41,7 +41,7 @@ function update(scene,e,automatedActor,now=performance.now()){
   s.automatedTurn=automatedActor;
  }
  // Do not treat retreat or S13's granted follow-up as a new player turn.
- if(key&&!e.active?.retreat&&e.active?.meleeFollow!=='ready'){if(key!==s.playerTurn&&resume(scene))s.playerTurn=key;}
+ if(key&&!e.active?.retreat){if(key!==s.playerTurn&&resume(scene))s.playerTurn=key;}
  else if(b.side!==0||b.phase==='ally'||b.phase==='summon')s.playerTurn=null;
 }
 function returnedFromStory(scene,e,manual){const s=states.get(scene);if(s){s.playerTurn=playerTurn(e.b);s.manual=!!manual;s.gesture=false;if(s.manual)s.reclaimAt=performance.now()+MANUAL_GRACE_MS;}}
@@ -57,10 +57,10 @@ function attach(app,e){if(attached.has(e))return;attached.add(e);const previous=
  const start=actorId=>{if(app.engine===e&&app.scene)begin(app.scene,actorId);};
  if(e.fireFor){
   const fire=e.fireFor.bind(e);
-  e.fireFor=function(actor,...args){const continuation=actor?.meleeFollow==='ready',accepted=fire(actor,...args);if(accepted&&!continuation&&(!e.groupAction(actor)||e.automatedGroup?.solo))start(actor.id);return accepted;};
+  e.fireFor=function(actor,...args){const accepted=fire(actor,...args);if(accepted&&(!e.groupAction(actor)||e.automatedGroup?.solo))start(actor.id);return accepted;};
  }else{
   const fire=e.fire.bind(e);
-  e.fire=function(...args){const actor=e.active,continuation=actor?.meleeFollow==='ready',accepted=fire(...args);if(accepted&&!continuation)start(actor?.id);return accepted;};
+  e.fire=function(...args){const actor=e.active,accepted=fire(...args);if(accepted)start(actor?.id);return accepted;};
  }
  e.onAttackStart=actorId=>{previous?.(actorId);if(!e.automatedGroup||e.automatedGroup.solo)start(actorId);};
 }

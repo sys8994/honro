@@ -10,15 +10,13 @@ const GROWTH:Record<string,{base:number;step:number;spread:number;compensation:n
  frostOrb:{base:32,step:4,spread:0,compensation:.66},
  stormOrb:{base:12,step:1,spread:0,compensation:.66}
 };
-// 2026-12-17 user decision: linear, 6..20 arrows, +2 per 경지.
-export const A04_ARROWS=[6,8,10,12,14,16,18,20] as const;
+// SKILL-R (2026-12-31): fewer arrows in a narrower fan, 4..12.
+export const A04_ARROWS=[4,5,6,7,8,10,11,12] as const;
 export const A04_COMPENSATION=.35;
 export function multishotProfile(skill:Skill,rank:number){
  const r=clamp(Math.floor(rank||1),1,8),g=GROWTH[skill.mode];if(!g)return null;
  if(skill.redesigned&&skill.mode==='seekRain')return {rank:r,count:7,base:7,halfAngle:23,damageScale:1,growth:0,waves:1};
  if(skill.redesigned&&skill.mode==='triple'){
-  // 2026-12-16 user decision: 산개사 keeps its random solid-angle scatter, so it
-  // needs many more arrows than the old 3..10.
   const count=A04_ARROWS[r-1];
   return {rank:r,count,base:A04_ARROWS[0],halfAngle:g.spread*Math.sqrt(count/g.base),damageScale:Math.pow(A04_ARROWS[0]/count,A04_COMPENSATION),growth:count-(A04_ARROWS[r-2]??count),waves:1};
  }

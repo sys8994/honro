@@ -1,5 +1,7 @@
 # SKILL-Q 인게임 검수
 
+2026-10 시점의 기록이다. 여기 나온 기예 가운데 여럿은 [SKILL-R](../../../game/docs/genesis/SKILL_R_REPORT.ko.md)에서 바뀌었고, 당시 재현 스크립트는 함께 정리했다.
+
 연목 Full 3D의 기존 지형과 캐릭터를 사용한 검수용 전투다. 발사·피해·저장·화면은 브라우저의 게임 런타임을 실행해 기록했다. 표적의 배치와 기술 장착을 검사에 맞췄다. 화면은 1180×760 Chromium SwiftShader 캡처다.
 
 | 항목 | 실제 화면 | 확인한 결과 |
@@ -13,11 +15,5 @@
 | 원호파·동심파 | [원호파와 전복된 수레](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/skill-q/M03-cast.jpg) · [동심파와 바위](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/skill-q/M14-cast.jpg) | 기존 피격체가 파면 근처에 있어도 전개 기점과 파면 사이가 가려지면 피해 0 |
 
 [판정·좌표·새로고침 검수 JSON](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/skill-q/measurements.json)에 고정 기본 피해·난수 조건의 수치와 파일별 캡처 조건을 기록했다. 캡처의 HUD 피해는 실제 기예 계수와 표적의 형기혼을 포함한 HP 변화다.
-
-```sh
-npm run build
-python -m http.server 49873 --bind 127.0.0.1
-python topview/tests/world3d-skill-redesign.py --base http://127.0.0.1:49873/topview/world3d.html --out _local/reports/skill-q --q-evidence --waves --equipment --expansion
-```
 
 [검수 작업 기록](../../../game/docs/topview/WORLD_3D_SKILL_WORKLOG.ko.md)
