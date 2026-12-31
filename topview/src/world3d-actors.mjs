@@ -14,7 +14,7 @@ import {lent,lentManifest} from './rebirth/act1/lent.mjs';
 import {applyShadowPolicy,dynamicShadowLayer} from './world3d-shadow.mjs';
 import {casterDraw,staffSkill,staffCastOrigin,staffReach} from './caster-motion.mjs';
 import {firstPersonHold,firstPersonHoldFrame} from './first-person-hold.mjs';
-import {StanceAura,stanceMotion,poseStanceRegrip} from './stance-presence.mjs';
+import {StanceAura,stanceMotion,toolSwap,poseStanceRegrip} from './stance-presence.mjs';
 import {SodanToolVfx,sodanToolState} from './sodan-tool-vfx.mjs';
 import {sodanSleeveKeep,SodanLensSleeves} from './sodan-first-person.mjs';
 import {sampleCutsceneActor} from './cutscene-director.mjs';
@@ -46,7 +46,7 @@ import {ChargeVfx,chargeBranch} from './world3d-charge-vfx.mjs';
 import {dressDamheoStaff} from './damheo-staff.mjs';
 import {ToolVfx} from './world3d-tool-vfx.mjs';
 import {SignatureArms,dressSignatureArms} from './signature-arms.mjs';
-const hipAxis=new THREE.Vector3(0,1,0),hipParentAxis=new THREE.Vector3(),hipTurn=new THREE.Quaternion(),hipParent=new THREE.Quaternion();
+const hipParentAxis=new THREE.Vector3(),hipTurn=new THREE.Quaternion();
 
 const pixelsPerMetre=40;
 // Seconds and descent speed (m/s) within which a step-off is still a stride.
@@ -432,6 +432,7 @@ class WorldActors extends ActorMotion {
     const swordArm=this.manifest[kind].sword?armLimb(rig,'r'):null;
     // Caster arms at rest (Sodan, Damheo), for first-person tool holds (carried, re-solved).
     const casterArms=kind==='sodan'||kind==='damheo'?{l:armLimb(rig,'l'),r:armLimb(rig,'r')}:null;
+    const gestureArms=casterArms??(kind==='seolo'||kind==='hwigyeom'?{l:armLimb(rig,'l'),r:swordArm??armLimb(rig,'r')}:null);
     const animated=!!this.manifest[kind].locomotion||[...model.clips.values()].some(clip=>clip.tracks.length);
     const pose=animated?new MotionPose(rig,true):null;
     const entry={root,kind,meshes,rig,model,dressed,motionPose:pose,
@@ -450,6 +451,7 @@ class WorldActors extends ActorMotion {
       entry.swordArm=swordArm;
     }
     if(casterArms)entry.casterArms=casterArms;
+    if(gestureArms)entry.gestureArms=gestureArms;
     if(kind==='seolo'&&stage===16)entry.wheelArm=armLimb(rig,'r');
     // Worn pieces' light and swing (signature-arms.mjs); not tinted or lens-trimmed.
     if(['seolo','damheo','hwigyeom','sodan'].includes(kind))entry.signature=new SignatureArms(entry);
@@ -724,7 +726,7 @@ class WorldActors extends ActorMotion {
     // this transition, a half turn of the arm (.13 s whipped it down, .34 still
     // fell a hand's length a frame).
     const loweringArm=entry.kind==='seolo'&&clip.name==='Idle'&&prev?.clip==='Cancel';
-    const duration=raisingBow?.24:loweringArm?.46:impact?(clip.name==='JumpStart'?.11:.075):clip.name==='Release'?.06:
+    const duration=raisingBow?.24:loweringArm?.46:impact?(clip.name==='JumpStart'?.11:.075):!!subject.upper!==!!prev?.upper&&clip.name!=='Release'&&clip.name!=='Hurt'?.24:clip.name==='Release'?.06:
       clip.name==='Hurt'||clip.name==='Death'?.08:subject.castContact?.24:subject.sheathes?walkOffBlend:entry.sword?.075:.13;
     const tick=clip.name==='Idle'&&!subject.active&&!subject.sheathes?Math.floor(seconds*18+entry.stagger):null;
     const phase=subject.posePhase??subject.phase;
@@ -760,9 +762,8 @@ class WorldActors extends ActorMotion {
     }
     entry.tick=tick;
     entry.sample={clip:subject.poseClip?subject.clip:clip.name,phase:subject.phase,sampledAt:seconds,
-      motionTime:subject.motionTime,weaponOwner,receipt:subject.receipt};
+      upper:!!subject.upper,motionTime:subject.motionTime,weaponOwner,receipt:subject.receipt};
 
-    if(subject.twist)this.turnHips(entry,subject.twist);
     const {contact,stride,seat,gestures,lowReady,aim,staff,staffCast,bow,weaponContact,firstPerson}=layers;
     bow?.rig.sample();
     let strike;
@@ -780,7 +781,7 @@ class WorldActors extends ActorMotion {
     if(staff)fitStaffContact(entry,subject,staff.sockets,staff.support,prev&&elapsed>=0&&elapsed<=.25?elapsed:Infinity);
     else if(entry.staffSole)entry.staffSole.weight=0;
     if(staffCast)poseStaffCast(entry,staffCast);
-    if(aim)poseSeoloAim(entry,aim);
+    if(aim)poseSeoloAim(entry,{...aim,launch:this.carryAim(entry,aim.launch,!!subject.upper,elapsed)});
     if(bow)bow.rig.place(bow.time,bow.preparation,bow.restTime);
     if(weaponOwner==='SwordStow')followSheath(entry);
     if(weaponContact)translateWeaponContact(entry,weaponContact.name,weaponContact.offset);
@@ -835,22 +836,27 @@ class WorldActors extends ActorMotion {
     HumanFace.of(entry)?.update(seconds,{...faceMood(subject,aim,entry.feeling),...face});
   }
 
+  // Walking, the shoulders rise and fall with the step. Hands held to a point in
+  // the air folded and opened both elbows at every one of them: bow, arrow and
+  // hands go with the chest, and stand still again when the feet do.
+  carryAim(entry,launch,walking,elapsed){
+    const own=entry.aimCarry??={level:null,weight:0},dt=elapsed>=0&&elapsed<=.25?elapsed:null;
+    const joint=side=>{const bone=entry.rig.getObjectByName('upperarm_'+side);bone.updateWorldMatrix(true,false);return bone.matrixWorld.elements[13];};
+    const height=(joint('l')+joint('r'))/2-entry.root.position.y;
+    if(own.level===null||dt===null){own.level=height;own.weight=0;return launch;}
+    own.level+=(height-own.level)*(1-Math.exp(-dt*2.2));
+    own.weight+=((walking?1:0)-own.weight)*(1-Math.exp(-dt*9));
+    if(!launch||own.weight<.004)return launch;
+    const rise=THREE.MathUtils.clamp(height-own.level,-.06,.06)*own.weight;
+    const nock=launch.nock.clone(),tip=launch.tip.clone();nock.y+=rise;tip.y+=rise;
+    return {...launch,nock,tip};
+  }
+
   // Everything above the hips, and the scabbard: what aims while the legs walk.
   upperNodes(entry){
     if(entry.sheathingNodes)return entry.sheathingNodes;
     if(!entry.upper){entry.upper=new Set();entry.rig.getObjectByName('spine_01')?.traverse(node=>entry.upper.add(node));}
     return entry.upper;
-  }
-  // The hips go the way the feet do; the back above them stays with the aim.
-  turnHips(entry,angle){
-    const hips=entry.hips??=[entry.rig.getObjectByName('pelvis'),entry.rig.getObjectByName('spine_01')];
-    if(!hips[0]||!hips[1])return;
-    for(const [i,bone] of hips.entries()){
-      bone.parent.updateWorldMatrix(true,false);
-      const parent=bone.parent.getWorldQuaternion(hipParent),turn=hipTurn.setFromAxisAngle(hipAxis,i?-angle:angle);
-      bone.quaternion.premultiply(parent.clone().invert().multiply(turn).multiply(parent));
-      bone.updateMatrixWorld(true);
-    }
   }
   // The way a blow was going, for the body to give to.
   struck(id,{x,y},weight){
@@ -1217,9 +1223,12 @@ class WorldActors extends ActorMotion {
         const stow=sw?stanceMotion(kind,sw.state,sw.now):null;
         entry.stanceMotion=stow;
         const stance=e.stance.current(u)?.id;
+        const wanted=sword?hwigyeomDraw(chargeSkill.id):casterDraw(kind,actorGeometry(u,b.honroStage),chargeSkill.id);
+        const swap=entry.toolSwap=toolSwap(entry.aimPreparationStarted===clock?null:entry.toolSwap,kind,wanted,clock);
+        const drawClip=swap.clip,stowed=Math.max(stow?.stow??0,scene.reducedMotion?.matches?0:swap.stow);
         const preparation=archery?.56:stance==='weight'?.57:.40;
-        const ready=scene.reducedMotion?.matches?1:Math.min(1,(clock-entry.aimPreparationStarted)/preparation,1-(stow?.stow??0));
-        entry.stanceStowing=stow?.stow??0;
+        const ready=scene.reducedMotion?.matches?1:Math.min(1,(clock-entry.aimPreparationStarted)/preparation,1-stowed);
+        entry.stanceStowing=stowed;
         const stanceStart=id=>(aimDrawStart[kind]??.80)+(id==='weight'?.07:id==='blood'?-.12:id==='sight'?.08:0);
         // A switch carries the ready pose from the stance it left to the new
         // one over its motion instead of jumping at the first frame.
@@ -1227,7 +1236,6 @@ class WorldActors extends ActorMotion {
         const state=archery?charge.launchState:null;
         const drawReady=THREE.MathUtils.smoothstep(ready,.54,1);
         const block=archery?THREE.MathUtils.smoothstep(charge.fold??0,0,1):0;
-        const drawClip=sword?hwigyeomDraw(chargeSkill.id):casterDraw(kind,actorGeometry(u,b.honroStage),chargeSkill.id);
         if(archery){
           entry.drawFrame=charge;
           holdCharge=charge.draw;
@@ -1259,6 +1267,13 @@ class WorldActors extends ActorMotion {
         if(archery){
           Object.assign(subject,seoloDrawPose(entry.chargeDraw));
           entry.seoloAnchor=seoloLaunchAnchor(state);
+          // The launch is read where physics has him, the body is drawn between
+          // two of its steps. Walking, that gap opens and shuts every frame, and
+          // the string hand with its elbow shook by the width of a palm.
+          if(entry.seoloAnchor&&atWorld&&worldAt){
+            const drawn=new THREE.Vector3(atWorld.x-worldAt.x,atWorld.z-worldAt.z,atWorld.y-worldAt.y);
+            if(drawn.lengthSq()<.25){entry.seoloAnchor.nock.add(drawn);entry.seoloAnchor.tip.add(drawn);}
+          }
           entry.seoloDirection=entry.seoloAnchor?.axis??seoloAimDirection(e,u,chargeSkill);
           entry.seoloPull=THREE.MathUtils.smoothstep(entry.chargeDraw,.60,1);
           entry.seoloArrowHeld=!charge.blocked&&(holding||phase>=.14);
@@ -1275,15 +1290,15 @@ class WorldActors extends ActorMotion {
           backward=Math.abs(twist)>1.75;
           if(backward)twist-=Math.sign(twist)*Math.PI;
         }
-        entry.hipTurn=(entry.hipTurn??0)+(THREE.MathUtils.clamp(twist,-1.15,1.15)-(entry.hipTurn??0))*(1-Math.exp(-dt*14));
+        entry.hipTurn=gait?(entry.hipTurn??0)+(THREE.MathUtils.clamp(twist,-1.15,1.15)-(entry.hipTurn??0))*(1-Math.exp(-dt*14)):0;
         if(gait){
           const {clip:name,poseClip,phase,posePhase}=subject;
           subject={...gait,phase:backward?(1-gait.phase)%1:gait.phase,upper:true,active:subject.active,visualYaw:undefined,
-            blend:{name:poseClip??name,phase:posePhase??phase,amount:1}};
+            blend:{name:poseClip??name,phase:posePhase??phase,amount:1,steady:{twist:entry.hipTurn}}};
         }
-        if(Math.abs(entry.hipTurn)>.01)subject.twist=entry.hipTurn;
       }else{
         entry.aimPreparationStarted=undefined;
+        entry.toolSwap=null;
         entry.stanceStowing=0;
         entry.stanceMotion=null;
         entry.drawFrame=null;

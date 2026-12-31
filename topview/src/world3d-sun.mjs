@@ -28,6 +28,11 @@ float hrSun(sampler2D map_,vec2 size_,float intensity,float bias,float radius,ve
   float t=hrWide(q.xy);
   vec2 size=size_*vec2(2.,1.);
   float a=1.,b=1.;
+  // A texel of the landscape is a hand or two wide, and the ground rises or
+  // falls within it: what the surface itself does across one is not a shadow.
+  vec3 qx=dFdx(q),qy=dFdy(q);
+  float det=qx.x*qy.y-qx.y*qy.x,wide=-bias*5./hrTiles.x;
+  float lean=abs(det)<1e-14?wide:(abs(qx.z*qy.y-qy.z*qx.y)/hrTiles.x+abs(qy.z*qx.x-qx.z*qy.x)/hrTiles.y)/(abs(det)*size_.y);
   if(t<1.)a=getShadow(map_,size,intensity,bias,radius,vec4(hrTile(q.xy,0.),q.z,1.));
   if(t>0.){
     vec2 uv=hrField(q.xy);
@@ -36,7 +41,7 @@ float hrSun(sampler2D map_,vec2 size_,float intensity,float bias,float radius,ve
       // a near-sized PCF kernel across several large landscape texels.
       vec2 at=hrTile(uv,1.)*size-.5,f=fract(at),lo=(floor(at)+.5)/size;
       vec2 d=1./size;
-      float z=q.z+bias*1.5;
+      float z=q.z+bias*1.5-min(lean*1.1,wide);
       float v=mix(mix(texture2DCompare(map_,lo,z),texture2DCompare(map_,lo+vec2(d.x,0.),z),f.x),
                   mix(texture2DCompare(map_,lo+vec2(0.,d.y),z),texture2DCompare(map_,lo+d,z),f.x),f.y);
       b=mix(1.,v,intensity);

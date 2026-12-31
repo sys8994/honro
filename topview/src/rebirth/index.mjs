@@ -148,6 +148,8 @@ export async function openRebirth(packet){
         const on=part=>!traits||traits[part];
         const ring=on('ring')?new THREE.Mesh(yield* ground.ring(opening?beyondPainted:undefined),ground.material('ground')):null;
         if(ring){ring.name='REBIRTH outer hills';ring.renderOrder=80;ring.receiveShadow=true;ring.raycast=()=>{};ring.matrixAutoUpdate=false;}
+        const river=meshes.find(m=>m.name==='water'),stream=ring&&ground.outflow.mesh(ground,river?.material);
+        if(stream){ground.outflow.join(river);group.add(stream);meshes.push(stream);}
         ground.still=land?.mere;
         if(on('cover')){
           for(const [k,v] of sets[2]??[])if(/^(pebbles|stepstone)/.test(k))coverModels.set(k,v);

@@ -6,6 +6,7 @@ import {THREE} from '../../characters/world-api.mjs';
 import {PASS} from './m1/pass.mjs';
 import {farGround} from './m1/vista.mjs';
 import {sownBy} from './act1/sown.mjs';
+import {createOutflow} from './outflow.mjs';
 
 const {clamp,lerp,smoothstep}=THREE.MathUtils;
 const layerCount=8,layerSize=1024,laneReach=2.55;
@@ -170,7 +171,8 @@ export function createGround(packet,art,opening=true,land=null){
   const chuteAt=distanceToLines(chutes,2);
   function* survey(finish){
     raster(finish.positions,finish.indices,raw);
-    for(let i=0;i<raw.length;i++)if(raw[i]===-Infinity)raw[i]=raw[i-1]??0;
+    // Past the last cells the ground goes on as it was: the grid is .4 m and a land need not end on it.
+    for(let i=0;i<raw.length;i++)if(raw[i]===-Infinity)raw[i]=(i>=nx*(ny-1)||i%nx===0?raw[i-nx]:raw[i-1])??0;
     // Preserve authored bank edges, overhangs, firing apertures and paths.
     // Each field supplies its own paint. Only 01 has a sculpted approach.
     if(!opening){
@@ -214,12 +216,25 @@ export function createGround(packet,art,opening=true,land=null){
     }
     return hills(x,y,cx,cy,d);
   }
+  // What the edge of the map cuts through runs on, but neither straight nor
+  // for ever: ribs and gullies wander, and give themselves up to the slope.
+  function rim(x,y,cx,cy,d){
+    if(opening)return inner(cx,cy);
+    const bend=(noise(x*.045+3,y*.045-5,47)-.5)*Math.min(d,36)*1.1,reach=Math.min(d,48)*.5,u=y!==cy?1:0,v=x!==cx?1:0;
+    let sum=0,total=0;
+    for(let k=-3;k<=3;k++){
+      const w=Math.exp(-k*k/4.5),o=bend+k*reach*.62;
+      sum+=w*inner(clamp(x+o*u,ox,ox+W),clamp(y+o*v,oy,oy+H));total+=w;
+    }
+    return sum/total;
+  }
   function hills(x,y,cx,cy,d){
     const ridge=1-Math.abs(2*noise(x*.021+4,y*.021-9,40)-1);
     const rough=fbm(x*.045,y*.045,4,44),hill=-8+ridge*ridge*15+rough*9;
-    const land=lerp(inner(cx,cy),hill,smoothstep(d,0,52))+(fbm(x*.16+7,y*.16-3,4,5)-.5)*1.2*smoothstep(d,0,8);
-    return opening?farGround(x,y,land,rough-.5):land;
+    const land=lerp(rim(x,y,cx,cy,d),hill,smoothstep(d,0,52))+(fbm(x*.16+7,y*.16-3,4,5)-.5)*1.2*smoothstep(d,0,8);
+    return opening?farGround(x,y,land,rough-.5):outflow.carve(x,y,land,d);
   }
+  const outflow=createOutflow(opening?null:packet.surfaces?.water,land?.rivers,[ox,oy,ox+W,oy+H]);
   const normalAt=(x,y,target=new THREE.Vector3())=>{
     const e=.5;return target.set(outer(x-e,y)-outer(x+e,y),2*e,outer(x,y-e)-outer(x,y+e)).normalize();
   };
@@ -416,7 +431,7 @@ export function createGround(packet,art,opening=true,land=null){
     g.setAttribute('normal',new THREE.BufferAttribute(normals,3));g.setIndex(indices);
     return g;
   }
-  return {shape,*paint(finish){yield* paint(finish);maskTexture.needsUpdate=true;laneTexture.needsUpdate=true;},floor,material,ring,height:outer,sea:land?.sea??null,normalAt,lift,uniforms,yard,play,
+  return {shape,*paint(finish){yield* paint(finish);maskTexture.needsUpdate=true;laneTexture.needsUpdate=true;},floor,material,ring,outflow,height:outer,sea:land?.sea??null,normalAt,lift,uniforms,yard,play,
     bounds:[ox,oy,ox+W,oy+H],soil:(x,y)=>channel(x,y,0),stone:(x,y)=>channel(x,y,1),damp:(x,y)=>channel(x,y,2),open:(x,y)=>channel(x,y,3),
     free:(x,y)=>x<ox||y<oy||x>ox+W||y>oy+H?1:at(free,x,y),wild:(x,y)=>x<ox||y<oy||x>ox+W||y>oy+H?1:at(wild,x,y),road:(x,y)=>at(routeDistance,x,y),crop:sownBy(land?.crops,outer),
     textures:[art.color,art.normal,maskTexture,laneTexture,floor]};
@@ -523,6 +538,10 @@ function groundShader(shader,uniforms,kind,clean=0){
       float eye=length(vRbWorld-cameraPosition),far_=smoothstep(5.,26.,eye);
       float broad=textureLod(rbLayers,vec3(vRbWorld.xz*.021,4.),2.).a,mid=textureLod(rbLayers,vec3(vRbWorld.zx*.093+.4,6.),2.5).a;
       float slope=1.-rbN.y;
+      // Bare rock painted up to the edge of the map does not end there in a line: the outer
+      // hills are turf, and it breaks up into them. What is steep is rock on both sides.
+      vec2 within=min(at,1.-at)/rbArea.zw;
+      mask.g*=smoothstep(1.,9.,min(within.x,within.y)-7.+(mid+broad-1.)*26.);
       rbOpen=mask.a;
       ${kind==='rock'?`
       Patch rock=rbSides(4.,.34,.9);

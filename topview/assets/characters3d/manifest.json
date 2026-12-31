@@ -1022,8 +1022,8 @@
     "source": "art/characters3d/damheo/release-coat-drape.json",
     "model": "topview/assets/characters3d/damheo.glb",
     "glb": "topview/assets/characters3d/damheo.glb",
-    "sha256": "6d76893ed4affd903a81b6792e0c9a3ddfc1ae35d1cc8e05566ffde93cdb3343",
-    "glbSha256": "6d76893ed4affd903a81b6792e0c9a3ddfc1ae35d1cc8e05566ffde93cdb3343",
+    "sha256": "17e1e48e6791cfe9f59bb48278b01b4bc6e52835041ab9fccff7698ee318b2e9",
+    "glbSha256": "17e1e48e6791cfe9f59bb48278b01b4bc6e52835041ab9fccff7698ee318b2e9",
     "triangles": 29834,
     "clips": {
       "Cast": 1,
@@ -1862,7 +1862,7 @@
       "source": "HPX-M authored foot-relative proxy; existing generous attack allowance is independent",
       "sockets": {
         "source": "topview/assets/characters3d/damheo.glb",
-        "sha256": "6d76893ed4affd903a81b6792e0c9a3ddfc1ae35d1cc8e05566ffde93cdb3343",
+        "sha256": "17e1e48e6791cfe9f59bb48278b01b4bc6e52835041ab9fccff7698ee318b2e9",
         "axes": "glTF +Y up, +Z forward; metres from actor foot",
         "names": {
           "staffGrip": "StaffGrip",
@@ -2179,7 +2179,7 @@
         ],
         "source": {
           "asset": "topview/assets/characters3d/damheo.glb",
-          "sha256": "6d76893ed4affd903a81b6792e0c9a3ddfc1ae35d1cc8e05566ffde93cdb3343",
+          "sha256": "17e1e48e6791cfe9f59bb48278b01b4bc6e52835041ab9fccff7698ee318b2e9",
           "clip": "Death",
           "phase": 0.999
         }
@@ -2187,7 +2187,7 @@
     },
     "motion": {
       "pack": "damheo.motion.bin",
-      "sha256": "7929bcebad56ca55583f658c32c86795ba3e3f38cbc7c2e3cf1f7914b198a486",
+      "sha256": "4ea31b2a79e25b34ef7a88d14a6b339008380ea607aaeab2a67310a2be81bb33",
       "clips": {
         "Cast": 1,
         "WaveCast": 1.1666666269302368,

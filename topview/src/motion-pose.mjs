@@ -17,6 +17,8 @@ export function inActorFrame(root,compose){
 }
 
 const size=10;
+const upright=new THREE.Vector3(0,1,0);
+const turnAbout=angle=>new THREE.Quaternion().setFromAxisAngle(upright,angle);
 const plans=new WeakMap();
 
 function channels(clip){
@@ -222,6 +224,7 @@ export class MotionPose {
       quaternion.slerp(this.rotation.fromArray(this.alternate,n+3),blend.amount);
       scale.lerp(this.position.fromArray(this.alternate,n+7),blend.amount);
     }
+    if(blend?.steady)this.steadyUpper(blend);
     if(this.transition){
       const {velocity}=this;
       if(startsTransition){
@@ -280,6 +283,45 @@ export class MotionPose {
     this.clip=clip;
     this.phase=phase;
     this.clock=clock;
+  }
+
+  // The aim belongs to the ground, not to the walking hips. The other clip's
+  // back is a child of its own hips: laid over the walk's it took their swing,
+  // and all of the difference between the two stances (an archer's hips stand
+  // 40 degrees open; walking, her face went 45 degrees off the target). The
+  // legs go where the feet go, the hips open part of the way to the stance,
+  // and the three joints of the back share what is left.
+  steadyUpper({amount,steady:{twist=0,open=.4}}){
+    const chain=this.steadyChain??=(()=>{
+      const at=name=>this.nodes.findIndex(node=>node.name===name),pelvis=at('pelvis'),above=[];
+      for(let n=this.nodes[pelvis]?.parent;n&&this.nodes.includes(n);n=n.parent)above.unshift(this.nodes.indexOf(n));
+      return {above,pelvis,spine:['spine_01','spine_02','spine_03'].map(at),thighs:['thigh_l','thigh_r'].map(at)};
+    })();
+    if(chain.pelvis<0||chain.spine.includes(-1))return;
+    const from=(i,q)=>q.fromArray(this.alternate,i*size+3),of=i=>this.nodes[i].quaternion;
+    const over=new THREE.Quaternion(),stance=new THREE.Quaternion(),q=new THREE.Quaternion();
+    for(const i of chain.above){over.multiply(of(i));stance.multiply(from(i,q));}
+    const hips=over.clone().multiply(of(chain.pelvis)),stood=stance.multiply(from(chain.pelvis,q));
+    const legs=chain.thighs.map(i=>turnAbout(twist).multiply(hips).multiply(of(i)));
+    // How far the stance's hips stand round from the walking ones.
+    const between=q.copy(stood).multiply(hips.clone().invert()),round=2*Math.atan2(between.y,between.w)-twist;
+    const opened=THREE.MathUtils.clamp(Math.atan2(Math.sin(round),Math.cos(round))*open,-.6,.6);
+    hips.premultiply(turnAbout(twist+opened*amount));
+    of(chain.pelvis).copy(over.invert().multiply(hips));
+    chain.thighs.forEach((i,k)=>of(i).copy(hips.clone().invert().multiply(legs[k])));
+    // What the back must turn for the ribs to stand as they do in the aim.
+    const first=hips.clone().multiply(of(chain.spine[0])),aimed=stood.multiply(from(chain.spine[0],new THREE.Quaternion()));
+    const due=aimed.multiply(first.clone().invert());
+    if(due.w<0)due.set(-due.x,-due.y,-due.z,-due.w);
+    const parent=hips,own=new THREE.Quaternion();
+    let placed=first;
+    chain.spine.forEach((i,k)=>{
+      const local=of(i).clone();
+      if(k)placed=placed.clone().multiply(local);
+      own.identity().slerp(due,(k+1)/3*amount).multiply(placed);
+      of(i).copy(parent.clone().invert().multiply(own));
+      parent.copy(own);
+    });
   }
 
   restore(){write(this.nodes,this.base);}

@@ -1,5 +1,6 @@
 import {applyShadowPolicy} from './world3d-shadow.mjs';
 import {THREE} from '../characters/world-api.mjs';
+import {stretchSeconds} from './gesture-hands.mjs';
 import {spiritFlame} from './sodan-tool-vfx.mjs';
 import {stakeColors,stakeStrokes} from './world3d-stake-marks.mjs';
 
@@ -14,7 +15,7 @@ const moods={
 const chapters=['','reflective','journey','reflective','journey','journey','calm','journey','reflective','grief','guard',
   'reflective','journey','guard','reflective','journey','reflective','calm','journey','grief','calm'];
 const roles=['archer','mage','knight','occultist'];
-const duration={road:5.5,mark:5.8,flame:6.2,watch:10.4,stroll:10.4,tree:11.6,leaves:5.8,nap:6,fire:5,eat:12};
+const duration={stretch:stretchSeconds,road:5.5,mark:5.8,flame:6.2,watch:10.4,stroll:10.4,tree:11.6,leaves:5.8,nap:6,fire:5,eat:12};
 // The rice ball the innkeeper packed: what is left of it after each bite.
 const bites=[4.1,6.9,9.2],left=[1,.80,.56,0];
 
@@ -269,7 +270,7 @@ export function restGesture(actor,scene,subject,layers,attention,focus,response,
   actor.moving=false;actor.glow=actor.held=0;
   if(actor.effect)actor.effect.visible=false;
   if(actor.trick)actor.trick.visible=false;
-  const pulse=action?beat(age,0,.95,2.83,4.4)*w:0;
+  const pulse=!action?0:action==='stretch'?beat(age,0,1.6,3.3,stretchSeconds)*w:beat(age,0,.95,2.83,4.4)*w;
   if(!seated){
     torso[2]=(.045+.055*Math.sin(.53*t+p*6))*life*w;
     torso[1]=.12*glance;head[1]=.36*glance;head[0]+=.09*small;
@@ -307,7 +308,7 @@ export function restGesture(actor,scene,subject,layers,attention,focus,response,
     gesture.weight=Math.max(gesture.weight,.56*road);
   }else if(action==='stretch'||action==='shift'){
     torso[0]-=(action==='stretch'?.37:.15)*pulse;torso[2]+=.16*pulse;head[0]-=.29*pulse;
-    if(action==='stretch')additive.stretch=pulse;
+    if(action==='stretch'){additive.stretch=pulse;additive.stretchAge=age;}
   }else if(action==='bell'){
     head[0]+=.39*pulse;head[2]-=.18*pulse;
     if(!seated)gesture.name='inspect';

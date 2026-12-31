@@ -6,6 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {fbm,nearest} from './land.mjs';
 import {crag} from './crag.mjs';
 import {plant,reach} from './wood.mjs';
+import {openMouths,settleStones} from './rest.mjs';
 import {buildCtePacket,resolveCteHydrology} from '../../../topview/src/cte/map.mjs';
 import {meshTerrainBody} from '../../../topview/src/cte/terrain-sculpt.mjs';
 
@@ -122,6 +123,7 @@ for(let pass=0;pass<4;pass++){
   if(next.length===source.entities.length)break;
   dropped.push(...source.entities.filter(e=>!next.includes(e)).map(e=>e.id));source.entities=next;packet=settle();
 }
+openMouths(source);const sunk=settleStones(source);if(sunk.length){console.log('stones let down',sunk.map(r=>r.id+':'+r.index).join(' '));packet=settle();}
 const ids=source.entities.map(e=>e.id),twice=ids.filter((v,i)=>ids.indexOf(v)!==i);if(twice.length)console.log('! same id',twice.join(' '));
 if(eased.length)console.log('rock eased',eased.join(', '));if(left.length)console.log('! rock left out',left.join(', '));
 console.log(`rocks ${source.terrainBodies.length} · entities ${source.entities.length} · dropped ${dropped.length} ${dropped.slice(0,30).join(' ')} · ${Math.round(performance.now()-t0)} ms`);

@@ -1,0 +1,9 @@
+{
+  "character": "damheo",
+  "inputSha256": "6d76893ed4affd903a81b6792e0c9a3ddfc1ae35d1cc8e05566ffde93cdb3343",
+  "previousBasisHash": "3437e6ab489dac6e12da299450a09ba2f775eaa5e2ef8d53e3b49c2b4536a9d4",
+  "source": "tools/character-pipeline/fit-damheo-robe.mjs",
+  "glb": "topview/assets/characters3d/damheo.glb",
+  "sha256": "17e1e48e6791cfe9f59bb48278b01b4bc6e52835041ab9fccff7698ee318b2e9",
+  "basisHash": "73a941dd40ac3cb31ebfc4fbd4fe850a14f4036c7b595071b6edff562b3310d0"
+}

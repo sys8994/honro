@@ -375,13 +375,13 @@
     },
     "2": {
       "mapId": "act1-02-cte2",
-      "elevationRevision": "cte1-7948e9119d7403c9",
-      "bindingRevision": "cte-act1-bb9db0f780092bfd"
+      "elevationRevision": "cte1-20528d1cb6099eee",
+      "bindingRevision": "cte-act1-cec5b454d620a907"
     },
     "3": {
       "mapId": "act1-03-seonangnaru-v4",
-      "elevationRevision": "cte1-9eff91ccef3290a3",
-      "bindingRevision": "cte-act1-31279a33d0949e00"
+      "elevationRevision": "cte1-dc3fa49b06903458",
+      "bindingRevision": "cte-act1-b6380976b95fce41"
     },
     "4": {
       "mapId": "act1-04-cte3",
@@ -390,33 +390,33 @@
     },
     "5": {
       "mapId": "act1-05-cte3",
-      "elevationRevision": "cte1-7b13154fb73f7e08",
-      "bindingRevision": "cte-act1-930c9ee72fa25f3c"
+      "elevationRevision": "cte1-40fd7cfe37923e30",
+      "bindingRevision": "cte-act1-67401524439ee4a0"
     },
     "6": {
       "mapId": "act1-06-cte3",
-      "elevationRevision": "cte1-c168d949ec90ee4e",
-      "bindingRevision": "cte-act1-d8b1fe58fa9ccad1"
+      "elevationRevision": "cte1-4c23552474ff85eb",
+      "bindingRevision": "cte-act1-783972b4606a613c"
     },
     "7": {
       "mapId": "act1-07-cte3",
-      "elevationRevision": "cte1-452b3cf774422aa3",
-      "bindingRevision": "cte-act1-9e5138ae2b74db12"
+      "elevationRevision": "cte1-8f4bc39a72c0fc65",
+      "bindingRevision": "cte-act1-5ad0e5f8f334d809"
     },
     "8": {
       "mapId": "act1-08-cte3",
-      "elevationRevision": "cte1-6916333332d01a3a",
-      "bindingRevision": "cte-act1-dbd3cef41be70749"
+      "elevationRevision": "cte1-1e0ee00055a50a7e",
+      "bindingRevision": "cte-act1-f1465514f0a31b00"
     },
     "9": {
       "mapId": "act1-09-cte3",
-      "elevationRevision": "cte1-91724ef394025165",
-      "bindingRevision": "cte-act1-3037fa6f7c3dbad3"
+      "elevationRevision": "cte1-a4ca34fe30aacebf",
+      "bindingRevision": "cte-act1-9ad237549dc8a9f6"
     },
     "10": {
       "mapId": "act1-10-cte3",
-      "elevationRevision": "cte1-a365bd9d2851f999",
-      "bindingRevision": "cte-act1-710d72e3a487def9"
+      "elevationRevision": "cte1-4bb43a9d46560fe3",
+      "bindingRevision": "cte-act1-54689fc4b4da7fee"
     },
     "11": {
       "mapId": "act2-01-g2",
@@ -425,8 +425,8 @@
     },
     "12": {
       "mapId": "act2-02-g2",
-      "elevationRevision": "cte1-2177bc9a6990aca8",
-      "bindingRevision": "cte-act2-55c48fe507601a27"
+      "elevationRevision": "cte1-052ffd3aace8f7b1",
+      "bindingRevision": "cte-act2-9d37de9c22928b03"
     },
     "13": {
       "mapId": "act2-03-g2",
@@ -445,8 +445,8 @@
     },
     "16": {
       "mapId": "act2-06-g2",
-      "elevationRevision": "cte1-80b5700b49ebf274",
-      "bindingRevision": "cte-act2-1f213f7405f72d99"
+      "elevationRevision": "cte1-9a749436dd2d0c9c",
+      "bindingRevision": "cte-act2-69c0de06d6be3c5f"
     },
     "17": {
       "mapId": "act2-07-g2",
@@ -470,8 +470,8 @@
     },
     "21": {
       "mapId": "act3-01-g3",
-      "elevationRevision": "cte1-fc2a2f6c126ec64a",
-      "bindingRevision": "cte-act3-e8f64b0cd5033338"
+      "elevationRevision": "cte1-27edb4f11a6c53ba",
+      "bindingRevision": "cte-act3-be15b58d89cd2685"
     },
     "22": {
       "mapId": "act3-02-g3",
@@ -510,8 +510,8 @@
     },
     "29": {
       "mapId": "act3-09-g3",
-      "elevationRevision": "cte1-ec7cff2f38a72425",
-      "bindingRevision": "cte-act3-7915ca966920a121"
+      "elevationRevision": "cte1-718ce00a3694bc38",
+      "bindingRevision": "cte-act3-fa5f3ef628a25470"
     },
     "30": {
       "mapId": "act3-10-g3",
