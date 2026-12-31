@@ -15,7 +15,7 @@ node render.mjs act1-08 --film ./film.mjs --shots s34 --still .5 --size 960x402 
 # 2. 소리 (ffmpeg, numpy)
 python3 mix.py MIX.wav
 # 3. 제목 글자 → 편집
-python3 font.py FONT_DIR
+python3 font.py FONT_DIR                 # fonttools, brotli 필요
 python3 edit.py FRAMES MIX.wav OUT.mp4 FONT_DIR 24
 ```
 
