@@ -199,7 +199,7 @@ export function attackImpulse({skill,attack:p,source,unitAt,ownerAt,blast,rank=1
   }else{
     if(['M02','M04','M06','M07'].includes(skill)&&!blast&&mode!=='meteor')return null;
     const center=melee.has(skill)&&!blast?ownerAt:radialAt;
-        direction=fromTo(center,unitAt);
+    direction=fromTo(center,unitAt);
     const radius=source?.hpxPanel?.reach??blast?.radius??reach;
     if(!(radius>0))return null;
     const separation=source?.hpxPanel?.distance??blast?.distance??(Number.isFinite(distance)?distance:Math.hypot(unitAt.x-center.x,unitAt.y-center.y,unitAt.z-center.z));
