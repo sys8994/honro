@@ -683,16 +683,10 @@ class WorldActors extends ActorMotion {
     return head?at.setFromMatrixPosition(head.matrixWorld).setY(at.y+.07):at.copy(other.root.position).setY(at.y+.9);
   }
 
-  // Whom a beast that has found the party keeps its eyes on: the nearest, at the face.
-  quarry(b,beast){
-    let near=null,best=Infinity;
-    for(const v of b.units){
-      const at=v.side===0&&!v.dead&&v.hp>0&&this.entries.get(v.id)?.root.position;
-      if(!at)continue;
-      const d=at.distanceToSquared(beast.root.position);
-      if(d<best){best=d;near=at;}
-    }
-    return near&&(this.facePoint??=new THREE.Vector3()).copy(near).setY(near.y+1.42);
+  // Whom a foe that has found its prey keeps its eyes on, at the face.
+  quarry(e,u){
+    const prey=e.preyOf?.(u),at=prey&&e.actorWorld(prey);
+    return at&&(this.facePoint??=new THREE.Vector3()).set(at.x,at.z+Math.min(1.42,(prey.h??99)/e.combat3d.scale*.86),at.y);
   }
 
   setPose(entry,subject,seconds,layers={}){
@@ -1530,12 +1524,12 @@ class WorldActors extends ActorMotion {
         }
         entry.feeling=entry.humanFace===null?null:fieldMood(u,{threat:this.regard(b,entry,u,now).threat,folk:!!this.manifest[kind].npc&&!player,turn:u===e.active});
         if(acting&&entry.humanFace!==null&&!u.dead)layers.face=this.sceneFace(b,entry,u,scene.cutscene,acting,now);
-        else if(entry.humanFace&&!u.dead&&!aim)layers.face={target:this.eyesOf(entry,e.flow?.partner(u)?.id??entry.noticed.who)};
+        else if(entry.humanFace&&!u.dead&&!aim)layers.face={target:this.eyesOf(entry,e.flow?.partner(u)?.id??(u.side===1&&u.awake&&u.tvPrey||entry.noticed.who))};
         strike=this.setPose(entry,subject,now,layers);
         this.rollWheels(entry,kind);
         // Until something wakes it, a thing that is held looks at what holds it.
         const hunting=u.side===1&&!acting,held=hunting&&!u.awake&&u.tvGaze?(this.heldPoint??=new THREE.Vector3()).set(u.tvGaze.x,u.tvGaze.z,u.tvGaze.y):null;
-        const on=held??(hunting&&u.awake?this.quarry(b,entry):null);
+        const on=held??(hunting&&u.awake?this.quarry(e,u):null);
         if(entry.beast){
           entry.beast.attend(entry,seconds,{aware:!hunting||!!u.awake||!!held,on,high:held?.62:undefined,dt,clip:subject.clip,at:entry.stagger*.7,reduced});
           entry.beast.pose(entry,seconds,entry.sample,reduced);
@@ -1585,7 +1579,7 @@ class WorldActors extends ActorMotion {
           cached.position.copy(at);cached.rotation.copy(entry.root.quaternion);
           cached.surface=surface;cached.scale=scale;
         }else if(idle)idle.surface=null;
-      }else if(reuseIdle&&inView)this.poseFace(entry,subject,now,{face:{target:entry.humanFace&&entry.noticed?this.eyesOf(entry,e.flow?.partner(u)?.id??entry.noticed.who):null}});
+      }else if(reuseIdle&&inView)this.poseFace(entry,subject,now,{face:{target:entry.humanFace&&entry.noticed?this.eyesOf(entry,e.flow?.partner(u)?.id??(u.side===1&&u.awake&&u.tvPrey||entry.noticed.who)):null}});
       if(camera&&entry.humanFace&&entry.root.visible)entry.humanFace.detail(camera,scene.canvas?.height??innerHeight);
       if(kind==='damheo'&&player){
         // The held tool's own charge motion, apart from the power sigil.

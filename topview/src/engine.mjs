@@ -266,7 +266,31 @@ export function spatialEngine(C,space,projection,world) {
       const app=globalThis.HonroApp;
       const watch=app?.engine===this&&u?.side===0&&!u.acted&&u===this.active;
       super.completeActor(u);
+      this.facePrey(u);
       if(watch&&u.acted)globalThis.HonroObservation?.resolve?.(app,u);
+    }
+    // Whom a foe is after: the target of its latest decision, companion, escort
+    // or guarded thing alike; before it has decided, whoever stands nearest.
+    preyOf(u){
+      const held=u.tvPrey&&this.unit(u.tvPrey);
+      if(held&&!held.dead&&held.hp>0&&this.guidanceTarget(u,held))return held;
+      const at=this.actorWorld(u);
+      let near=null,best=Infinity;
+      for(const v of this.b.units){
+        if(v===u||v.dead||v.hp<=0||this.allegiance(v)===this.allegiance(u))continue;
+        const q=this.actorWorld(v),d=Math.hypot(q.x-at.x,q.y-at.y,q.z-at.z);
+        if(d<best&&this.guidanceTarget(u,v)){best=d;near=v;}
+      }
+      return near;
+    }
+    // A walk or a rush leaves the body turned the way it went. It ends the turn
+    // on guard toward its prey; an announced blow keeps the way it was aimed.
+    facePrey(u){
+      if(u?.side!==1||u.dead||u.hp<=0||u.enthrall||u.fixed||!u.tvPrey||u.honroMonsterWindup||u.enemyEffectCast||u.aiAim||u.beastAction)return;
+      const prey=this.preyOf(u);
+      if(!prey)return;
+      const a=this.actorWorld(u),z=this.actorWorld(prey);
+      this.face(u,z.x-a.x,z.y-a.y);
     }
     enemyPosition(u){return this.actorWorld(u);}
     enemyGroupSupport(u){return this.worldBodies?.get(u).ground?.id;}
@@ -442,7 +466,7 @@ export function spatialEngine(C,space,projection,world) {
     syncControlTurn(app){
       const turn=this.b.round+'|'+this.b.active;
       if(this.controlTurn!==undefined&&this.controlTurn!==turn)
-        app.cancelInput({keepPan:this.b.side===0&&this.b.phase==='aim',keepCamera:true});
+        app.cancelInput({keepPan:this.b.side===0&&this.b.phase==='aim',keepFpsLock:true,keepCamera:true});
       this.controlTurn=turn;
       if(this.usesHybridAim)app.scene?.syncAim3dTurn?.();
     }
@@ -828,6 +852,7 @@ export function spatialEngine(C,space,projection,world) {
       plan.chosen=t;plan.order=u.honroTargetId;this.worldAttackPlans.set(u,plan);
       const alternate=plan.alternate&&this.unit(plan.alternate);
       if(alternate&&this.guidanceTarget(u,alternate))t=alternate;
+      u.tvPrey=t.id;
       const end=(reason='stale-target')=>{
         this.onEnemyDecision?.(u,reason,plan.probes);
         delete u.aiAim;
@@ -862,6 +887,7 @@ export function spatialEngine(C,space,projection,world) {
               const gap=this.spatialBeastGap(u,other);
               if(gap<nearest&&reaches(other)){nearest=gap;t=other;ready=true;}
             }
+            u.tvPrey=t.id;
           }
         }
         const special=()=>{
@@ -877,7 +903,7 @@ export function spatialEngine(C,space,projection,world) {
           if(plan.alternate||t.side===u.side||u.honroTargetId&&(u.honroTargetUntil||0)>=b.round)return false;
           const next=C.targetOptions(this,u,t,3).find(target=>target!==t&&this.guidanceTarget(u,target));
           if(!next)return false;
-          plan.alternate=next.id;t=next;
+          plan.alternate=next.id;t=next;u.tvPrey=t.id;
           move(range,false);
           return true;
         };
@@ -992,7 +1018,7 @@ export function spatialEngine(C,space,projection,world) {
               const fixed=u.tvDuty?.mission==='hold'||u.fixed&&!C.flyingEnemy(u);
               if(fixed&&!plan.alternate&&!meleeOnly){
                 const other=this.attackTargets(u,t,false)[1];
-                if(other){plan.alternate=other.id;t=other;}
+                if(other){plan.alternate=other.id;t=other;u.tvPrey=t.id;}
               }else if(!fixed&&C.flyingEnemy(u)&&!plan.repositions&&u.moveLeft>3){
                 plan.steps=null;plan.repositions++;move(range,true);return;
               }

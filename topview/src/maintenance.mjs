@@ -1,7 +1,7 @@
 // The camp window: which hero, page and skill are open, and what each press does.
 // Growth, loadout, equipment and saving stay with the core and the shared runtime.
 import {
-  branchSkills, button, core, esc, heroName, kinds, kitPicker, reasonText, roster, skillState, skillTile, slotPicker,
+  branchSkills, core, heroName, kinds, kitPicker, reasonText, roster, skillState, skillTile, slotPicker,
   stock, tabs, workspace
 } from './armory-views.mjs';
 import {emptyBelts} from './first-skills.mjs';
@@ -29,32 +29,6 @@ function settle(app) {
   app.equipmentSelected = state.items[state.kind] = wanted.find(id => owned.includes(id)) ?? null;
   if (app.equipmentTransferId !== app.equipmentSelected) app.equipmentTransferId = null;
   return state;
-}
-
-function orderList(app) {
-  const crew = G.HonroPlayerTurnOrder.known(app.profile);
-  return crew.map((cls, index) => `<li><span>${index + 1}</span><strong>${esc(heroName(cls))}</strong>
-    ${[-1, 1].map(delta => button('order-move', delta < 0 ? '↑' : '↓',
-      `data-class="${cls}" data-id="${delta}"`,
-      `aria-label="${esc(heroName(cls) + (delta < 0 ? ' 앞으로' : ' 뒤로'))}" ${!crew[index + delta] ? 'disabled' : ''}`)).join('')}
-  </li>`).join('');
-}
-
-function openOrder(app) {
-  app.open(`<h2 id="maintenance-order-title">출정 순서 변경</h2>
-    <ol class="maintenance-order-list">${orderList(app)}</ol>`, 'maintenance-order-dialog');
-  app.modal.querySelector('.maintenance-order-dialog').setAttribute('aria-labelledby', 'maintenance-order-title');
-}
-
-function moveOrder(app, el) {
-  const order = G.HonroPlayerTurnOrder, crew = order.known(app.profile);
-  const cls = el.dataset.class, delta = Number(el.dataset.id), index = crew.indexOf(cls);
-  const target = index >= 0 && (delta === -1 || delta === 1) && crew[index + delta];
-  if (!target || !order.commit(app, order.reordered(app.profile, cls, target))) return;
-  const list = app.modal.querySelector('.maintenance-order-list');
-  list.innerHTML = orderList(app);
-  const controls = [...list.querySelectorAll(`button[data-class="${cls}"]:enabled`)];
-  (controls.find(button => button.dataset.id === el.dataset.id) || controls[0])?.focus();
 }
 
 function openPicker(app, html) {
@@ -102,6 +76,7 @@ export function renderMaintenance(app, cls) {
   });
   app.drawPortraits();
   if (!entering) return;
+  G.HonroPlayerTurnOrder.camp(app, {row: '.armory-party', item: 'button', index: 'armory-turn', quick: true});
   host.querySelector('.maintenance-close').focus({preventScroll: true});
   // Figures of the others arrive before they are picked.
   const later = G.requestIdleCallback ?? (run => setTimeout(run, 300));
@@ -177,7 +152,6 @@ function changeRank(app, id, delta) {
 function handleModal(app, el) {
   const action = el.dataset.action, slot = Number(el.dataset.slot);
   if (!app.modal.contains(el)) return;
-  if (action === 'maintenance-order-move' && app.modalKind === 'maintenance-order-dialog') return moveOrder(app, el);
   if (app.modalKind !== 'armory-picker-dialog' || !(slot >= 1 && slot <= 3)) return;
   if (action === 'maintenance-choose') return openPicker(app, slotPicker(app, slot));
   app.close();
@@ -210,9 +184,6 @@ export function handleMaintenance(app, el) {
       break;
     case 'maintenance-close':
       closeMaintenance(app);
-      return true;
-    case 'maintenance-order-open':
-      openOrder(app);
       return true;
     case 'maintenance-suspended':
       app.open('<h2>진행 중인 전투</h2><p>수련·기예·장비 변경은 새 전투부터 적용됩니다. 재개는 저장된 전투 상태와 장비를 사용합니다.</p>', 'armory-note-dialog');

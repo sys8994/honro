@@ -958,10 +958,9 @@ function bindField(app){
   let style=controlStyle(),overview=false,phase='move',idle=0,walked=0,viewPitch=0,viewYaw=null;
   let fpsPending=false,fpsFailed=false,mousePress=null;
   let resumeFps=false,unexpectedUnlockAt=-Infinity,fpsRequest=0;
-  // 2026-12-16: the game itself releases the direct-view lock after a shot and
-  // across turns. Browsers allow re-locking without a new click after a
-  // programmatic exitPointerLock(), so the next controllable companion resumes
-  // mouse aim at once; a refused request falls back to the click hint.
+  // A dialogue or a menu takes the pointer back. Browsers allow re-locking
+  // without a new click after a programmatic exitPointerLock(), so the field
+  // resumes at once; a refused request falls back to the click hint.
   let relockFps=false;
   scene.controlStyle=()=>style;
   scene.endWalk=yaw=>{viewYaw=yaw;viewPitch=0;phase='move';idle=walked=0;};
@@ -986,6 +985,12 @@ function bindField(app){
     !scene.priorityCamera&&(scene.directView()?app.canInput()||
       engine.active?.jumping&&battle.side===0&&battle.phase==='aim':
       mouseAim()&&!scene.directOverview()&&battle.tvMoveLocked&&app.canInput());
+  // The direct view owns the pointer for the whole battle: a shot, a foe's turn
+  // or a change of companion never lets it go. Only a screen that needs the
+  // cursor, a lost window, Escape or another view does.
+  const fpsHeld=()=>scene.directView()&&canvas.isConnected&&app.scene===scene&&!document.hidden&&
+    !scene.uiBlocked()&&!touchControls()&&!['won','lost'].includes(battle.phase);
+  const fpsKept=()=>(scene.fpsAimLocked||fpsPending)&&fpsHeld();
   // Entering the artillery view dismisses the floating target card; the
   // full portrait dialog (mobile) is a modal and owns its own close.
   function closeInspect(){
@@ -1075,7 +1080,7 @@ function bindField(app){
     if(scene.directView()){setOverview(true);app.notify('마우스 잠금을 사용할 수 없습니다. V로 직접 시점을 다시 시도하거나 설정에서 전술형을 선택하세요.');}
     else app.notify('마우스 잠금을 사용할 수 없어 드래그 조준으로 전환했습니다.');
   }
-  const canRequestLock=()=>!touchControls()&&fpsAllowed()&&document.hasFocus()&&!fpsPending&&!fpsFailed&&document.pointerLockElement!==canvas;
+  const canRequestLock=()=>!touchControls()&&(fpsAllowed()||fpsHeld())&&document.hasFocus()&&!fpsPending&&!fpsFailed&&document.pointerLockElement!==canvas;
   function requestFpsAim(){
     if(!canRequestLock())return;
     releaseCameraInput();
@@ -1224,7 +1229,9 @@ function bindField(app){
     };
     document.addEventListener('pointerlockchange',()=>{
       if(document.pointerLockElement===canvas){
-        if(!fpsPending||!fpsAllowed()){releaseFpsAim();return;}
+        // The news of an earlier release may arrive after the pointer is held again.
+        if(scene.fpsAimLocked)return;
+        if(!fpsPending||!fpsAllowed()&&!fpsHeld()){releaseFpsAim();return;}
         fpsPending=false;resumeFps=false;unexpectedUnlockAt=-Infinity;scene.fpsAimLocked=true;scene.mousePoint=null;app.uiAge=1;showLock();
       }else if(scene.fpsAimLocked){
         if(scene.directView()){
@@ -1262,7 +1269,8 @@ function bindField(app){
       const accepted=fire.call(this,skillId,angle,power,ai,...args);
       if(accepted&&player){
         scene.acceptArtilleryLaunch?.(this,shot);
-        releaseFpsAim();
+        if(fpsKept())mousePress=null;
+        else releaseFpsAim();
         if(scene.artilleryAttack?.projectile&&app.engine===this&&app.scene===scene)
           scene.pendingLaunch=scene.artilleryAttack;
       }
@@ -1305,14 +1313,14 @@ function bindField(app){
         if(next==='direct'&&!scene.priorityCamera)G.HonroAttackCamera.resume(scene);
       }
       // An accepted special follow-up can still use a click after launch.
-      if((scene.fpsAimLocked||fpsPending)&&!fpsAllowed())app.cancelInput();
+      if((scene.fpsAimLocked||fpsPending)&&!fpsAllowed()&&!fpsHeld())app.cancelInput();
       if(engine.active?.dead)engine.stance.clear(engine.active);
       if(scene.playerCanInput()&&!scene.priorityCamera){
         if(engine.flow||scene.directView()&&!engine.noncombatWalk())scene.setArtilleryView(true);
         else if(scene.directOverview())scene.setArtilleryView(false);
       }
       if(relockFps&&scene.directView()&&!scene.fpsAimLocked&&!fpsPending&&!touchControls()&&
-          fpsAllowed()&&engine.canAct()&&document.hasFocus()&&!document.hidden){
+          (fpsAllowed()||fpsHeld())&&document.hasFocus()&&!document.hidden){
         relockFps=false;resumeFps=true;requestFpsAim();
       }
       showLock();
@@ -1532,7 +1540,7 @@ function bindField(app){
   let sid=null;
   product.resetFieldInput=(keepPan,keepFpsLock,keepCamera)=>{
     if(aim3d){
-      if(keepFpsLock&&scene.fpsAimLocked&&fpsAllowed())mousePress=null;
+      if(keepFpsLock&&scene.fpsAimLocked&&fpsAllowed()||(keepPan||keepFpsLock)&&fpsKept())mousePress=null;
       else releaseFpsAim();
     }
     engine.flow?.ui.cancel();

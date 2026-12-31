@@ -32,7 +32,7 @@ export function skillTile(id, status, selected, attrs, state = '', size = 42) {
 export function roster(app) {
   const journey = G.HonroRestJourney;
   const people = journey?.restPeople(app).filter(row => !row.guest).map(row => row.cls) ?? [];
-  const joined = people.filter(cls => app.profile.recruited.includes(cls));
+  const joined = G.HonroPlayerTurnOrder.known(app.profile).filter(cls => people.includes(cls));
   return joined.length ? joined : app.profile.recruited;
 }
 export function branchSkills(cls, branch) {
@@ -49,13 +49,12 @@ function head(app) {
     <nav class="armory-pages" role="tablist" aria-label="정비">${tabs.map(([id, title]) =>
       button('tab', title, `id="maintenance-tab-${id}" data-id="${id}"`, `role="tab" aria-controls="armory"
         aria-selected="${app.campTab === id}" tabindex="${app.campTab === id ? 0 : -1}"`)).join('')}</nav>
-    <nav class="armory-party" aria-label="동행">${roster(app).map(person =>
-      `<button type="button" data-action="hero" data-class="${person}" ${pressed(person === cls)}>
+    <nav class="armory-party" aria-label="동행">${roster(app).map((person, i) =>
+      `<button type="button" data-action="hero" data-class="${person}" ${pressed(person === cls)}
+        aria-label="${esc(heroName(person))} · 행동 순서 ${i + 1}" aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight">
         <span class="armory-face" aria-hidden="true">${G.HonroPortraits.markup(person, 'icon', 'armory-' + person)}</span>
-        <b>${esc(heroName(person))}</b></button>`).join('')}</nav>
+        <b>${esc(heroName(person))}</b><i class="armory-turn" aria-hidden="true">${i + 1}</i></button>`).join('')}</nav>
     <div class="armory-tools">
-      ${button('order-open', '<span>출정 순서</span>', '',
-        `${label('출정 순서 변경')} ${G.HonroPlayerTurnOrder.known(app.profile).length < 2 ? 'disabled' : ''}`)}
       ${button('close', '×', '', 'class="maintenance-close" aria-label="정비 닫기"')}
     </div></header>`;
 }

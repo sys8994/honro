@@ -125,6 +125,21 @@
   color: #c1b498;
 }
 .armory-party b { font-weight: 500; }
+.honro #app .armory .armory-party button { touch-action: none; user-select: none; -webkit-user-drag: none; }
+.armory-turn {
+  position: absolute;
+  inset: 3px auto auto -5px;
+  inline-size: 1.5em;
+  line-height: 1.5em;
+  text-align: center;
+  border-radius: 50%;
+  background: #1a150f;
+  color: #cdb88e;
+  font: normal 700 11px/1.5em var(--sans, inherit);
+  font-variant-numeric: tabular-nums;
+}
+.armory-party.order-active { cursor: grabbing; }
+.honro #app .armory .armory-party .order-dragging { z-index: 2; filter: brightness(1.2) drop-shadow(0 7px 8px #000b); cursor: grabbing; }
 .armory-face {
   flex: none;
   display: block;
@@ -633,7 +648,6 @@
   .armory-party b { display: none; }
   .armory-tools { gap: 0; }
   .honro #app .armory .armory-tools button { padding-inline: 4px; font-size: var(--tiny); line-height: 1.2; }
-  .armory-tools span { display: block; inline-size: 2.1em; white-space: normal; }
   .honro #app .armory .armory-tools .maintenance-close { inline-size: 36px; font-size: 25px; }
   .armory-page { grid-template: clamp(116px, 17dvh, 152px) minmax(0, 1fr) / minmax(0, 1fr); gap: 8px; }
   .armory-person { grid-template: minmax(0, 1fr) / 25% minmax(0, 1fr); }
