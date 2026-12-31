@@ -299,7 +299,7 @@ add('s30b',127.2,129.4,(s,T,t)=>{ // 소단이 손목에 감아 주던 그 손�
 // ==== 5 · 한 발 ==============================================================
 const aimAx=s=>{const a=arrowFrom(),b=flight(s,.02);return b.sub(a).normalize();};
 const crewB=(s,T)=>{crew(s,T,1);const y=drag(T);};
-const shooter=(s,T)=>{const se=show(s,'se','seolo');s.place(se,57.22,drag(T)-1.05,.03);if(T<LOOSE)s.bow(se,aimAx(s),clamp((T-129.0)/2.2,0,1),null,{face:{mood:'focus'}});else s.bow(se,aimAx(s),1,T-LOOSE,{face:{mood:'focus'}});return se;};
+const shooter=(s,T)=>{const se=show(s,'se','seolo');s.place(se,57.22,drag(T)-1.05,.03);if(T<LOOSE)s.bow(se,aimAx(s),clamp((T-129.0)/2.2,0,1),null,{face:{mood:'focus'}});else s.bow(se,aimAx(s),1,(T-LOOSE)*.34,{face:{mood:'focus'}});return se;};
 const nock=se=>joint(se,'hand_r');
 add('s31',129.4,131.6,(s,T,t)=>{const y=drag(T),e=sodan(s,T,{...wall(T),hips:[0,-.42,-.02],bow:.16,head:at(60,80,5)},{y});crew(s,T,1,1);const se=shooter(s,T);s.lead_=[at(57.1,y+.1,.8),nock(se)];
   cam(s,T,[[129.4,at(57.75,y-4.5,1.10),at(57.5,40,3.6),42],[131.6,at(57.6,y-4.0,1.05),at(57.5,40,4.2),40]],{hand:.5});},{fin:s=>({mist:.3,lead:[s.lead_[0],s.lead_[1],{sag:.12,width:1.0}]})});
@@ -321,7 +321,7 @@ add('s38',155.6,159.0,(s,T,t)=>{const y=drag(T),near=ss(t,0,1.0);const e=sodan(s
   const ch=child(s,T,{x:57.95+.1*(1-ss(t,1.8,3)),y:y-.75+.95*ss(t,1.6,3.0),yaw:-.25,look:at(57.2,y+.95,1.35),m:t<2.6?'fear':'surprise',lift:.10*ss(t,2,3.2),hide:.4*(1-ss(t,1.8,3)),pose:{wind:pulse(t,3.4,4.1,5.2,6.4)}});const cheek=joint(ch,'head').add(V(-.06,.03,.12));
   mother(s,T,{x:57.18,y:y+1.62-.42*near,yaw:PI-.04-.55*ss(t,2.4,3.4),warm:.25+.45*ss(t,1.6,4),pose:{base:near<1?['Walk',near*.5]:['Idle',T*.2],bow:.02+.30*ss(t,2.9,4.1),hips:[0,0,0],head:t<2.6?joint(e,'head').add(V(0,.05,0)):joint(ch,'head'),handL:mix([.2,.82,.16],cheek,ss(t,3.0,4.3)),fingersL:[-.1,.1,1],palmL:[-1,0,0],gripL:.15,handR:[-.2,.82,.12],face:{mood:t<1.8?'sad':'warm',target:t<2.6?joint(e,'head'):joint(ch,'head')}}});
   key(s,0,at(60.2,27.8,2.4),at(57.3,24.6,1.1),12,0xffc07a,.8);cam(s,T,[[155.6,at(61.0,y+1.7,1.12),at(57.4,y+.45,1.0),33],[159.0,at(60.8,y+1.9,1.05),at(57.5,y+.5,.95),32]],{hand:.4,focus:at(57.3,y+.5,1.2),aperture:.0022});},{fin:()=>({mist:.2,hole:[57.4,26.6,2.0]})});
-add('s38b',159.0,161.4,(s,T,t)=>{const y=drag(T);sodan(s,T,{...P.let,head:at(57.7,y+.6,.95),face:{mood:'warm'}},{y});
+add('s38b',159.0,161.4,(s,T,t)=>{const y=drag(T);
   const ch=child(s,T,{x:57.95,y:y+.25,yaw:-.1,look:at(57.5,y+1.05,1.30),m:'surprise',lift:.02,pose:{wind:0}}),cheek=joint(ch,'head').add(V(-.10,-.04,.08));
   const m=mother(s,T,{x:57.56,y:y+.66,yaw:PI-.76,warm:.7,pose:{base:['Idle',T*.2],bow:.40,hips:[0,-.34,0],head:joint(ch,'head').add(V(0,.05,0)),handL:mix(cheek.clone().add(V(-.10,-.06,.10)),cheek,ss(t,0,.7)),fingersL:[-.1,.1,1],palmL:[-1,0,0],gripL:.15,face:{mood:'warm',target:joint(ch,'head')}}});
   key(s,0,at(60.0,y+3.2,2.2),at(57.7,y+.6,1.0),9,0xffc07a,.7);cam(s,T,[[159.0,joint(ch,'head').add(V(1.45,.06,1.35)),joint(ch,'head').add(V(-.12,.20,.05)),28],[161.4,joint(ch,'head').add(V(1.35,.05,1.25)),joint(ch,'head').add(V(-.12,.19,.05)),27]],{hand:.4,focus:joint(ch,'head'),aperture:.003});},{fin:()=>({mist:.2,hole:[57.4,26.6,2.0]})});
