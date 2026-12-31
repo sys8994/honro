@@ -175,7 +175,7 @@ function supportNow(body,world,hover) {
 const displacement=(plan,t)=>add(mul(plan.velocity,t),plan.accel,.5*t*t);
 export const bodyPlanOffset=(plan,t)=>plan?displacement(plan,Math.min(t,plan.time)):zero();
 
-export function planBody(body,profile,world,dt,{intent,target,external,forced=false,groundDrive=!!intent&&!forced}={}) {
+export function planBody(body,profile,world,dt,{intent,target,external,airDrag,forced=false,groundDrive=!!intent&&!forced}={}) {
   const foot=body.position;
   body.ground=supportNow(body,world,target);
   const motor=body.recoil>0&&!forced?null:intent;
@@ -186,7 +186,11 @@ export function planBody(body,profile,world,dt,{intent,target,external,forced=fa
   if(body.ground)motion=supportedMotion(body,profile,dt,motor,active,load);
   else{
     const a=acceleration(body,profile,target,motor,forced);
-    motion={start:body.velocity,end:add(body.velocity,external?add(a,external):a,dt)};
+    // Exact drag-only decay, sampled anew after contact. Never carry the
+    // incoming braking force across a wall or onto a new support.
+    const v=body.velocity;
+    const drift=airDrag?mul(v,1/(1+airDrag*length(v)*dt)):v;
+    motion={start:v,end:add(drift,external?add(a,external):a,dt)};
   }
   const time=motion.stop??dt;
   const plan={foot,velocity:motion.start,accel:mul(add(motion.end,motion.start,-1),time>epsilon?1/time:0),time};

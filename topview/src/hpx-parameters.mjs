@@ -3,6 +3,8 @@ import {actorIdentity,ordinaryAirborneActor} from './actor-geometry.mjs';
 export const HPX_REVISION=1;
 export const HPX_GRAVITY=9.81;
 export const HPX_STEP=1/30;
+// Effective quadratic drag of an unbraced, tumbling body (kg/m³).
+export const HPX_TUMBLE_DRAG=20;
 export const HPX_CONTACT_GRIP=1.30;
 export const HPX_MOTOR_RESPONSE=.10/Math.log(20);
 export const HPX_MOTOR_ACCELERATION=8;

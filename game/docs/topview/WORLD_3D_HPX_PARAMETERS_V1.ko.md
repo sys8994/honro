@@ -139,7 +139,7 @@ monsterSpecies/monsterArchetype (pattern) override, 실제 dynamic actor 기준:
 | echo (반향령) | 40 | .85 | 0 | 4 | 1 |
 | earthbound (지박령) | static anchored effect, 실제 이동 body면 100 | 1 | 0 | 0 | 1 |
 
-flying profile(기존 flying/summonFloating 여부/실제 physical body 확인): ζ=1.0, Fflight/m=-g−ω²x−2ζωv_rel; max control acceleration은 중력 보상 포함한 합력 한계이며 공중 정지 유지 가능해야 함. v1 ω: bat 5.0, crow 4.0, lantern 3.0, resonance 3.5, echo 4.0, bellCluster 2.5, monkVessel 3.0, flying summon lantern 3.5, floating echo 3.0, 기타 실제 flying 명시 alias 3.5 rad/s. control accel max bat/crow 40, 나머지 30m/s²(큰 충격에서 saturation 포함). 살아있는 flight profile만 적용. 사망 k=c=gravity compensation=0, passive drag는 기본 0 또는 기존 몸체 공기저항의 명시값. 살아있는 기체의 피격 후 복원력은 실제 mass와 controller에 의존, 위치 강제 복귀 금지. 타겟 목표 오차/속도에 따른 settle, 실제 큰 displacement·낙하 관찰.
+flying profile(기존 flying/summonFloating 여부/실제 physical body 확인): ζ=1.0, Fflight/m=-g−ω²x−2ζωv_rel; max control acceleration은 중력 보상 포함한 합력 한계이며 공중 정지 유지 가능해야 함. v1 ω: bat 5.0, crow 4.0, lantern 3.0, resonance 3.5, echo 4.0, bellCluster 2.5, monkVessel 3.0, flying summon lantern 3.5, floating echo 3.0, 기타 실제 flying 명시 alias 3.5 rad/s. control accel max bat/crow 40, 나머지 30m/s²(큰 충격에서 saturation 포함). 살아있는 flight profile만 적용. 사망 k=c=gravity compensation=0, 공중 사망체의 수동 항력 계수 HPX_TUMBLE_DRAG=20 kg/m³, 평균 투영면적 A≈πrR, F=−20 A |v| v. 지지 구간은 기존 마찰만 적용한다([HPX §16.3](WORLD_3D_HPX_PLAN.ko.md#사망-후-자유-운동)). 살아있는 기체의 피격 후 복원력은 실제 mass와 controller에 의존, 위치 강제 복귀 금지. 타겟 목표 오차/속도에 따른 settle, 실제 큰 displacement·낙하 관찰.
 
 ## 4. 공통 제어 및 턴 값
 
@@ -337,7 +337,7 @@ LA11/LM06의 XYZ Type B 종료는 기존 `splitRain` controller를 호출한다.
 | Action review | 마지막 의미 있는 motion/event 이후 ~1.0s, .25s 판정은 가능하면 포함. 새 event reset. 같은 gate를 적/소환/후속/승패/저장 재개에 적용 |
 | 몸체 충돌 | e=0 유지, static/actor earliest TOI 및 동시 국소 contact 4~8 bounded iteration 후보; 실제 충돌 에너지 한 번만 commit |
 | solid scenery | invMass=0, 나무/가지/목재 구조=wood(젖은 경우 wetWood), 바위=rock(실제 수분 상태 wetRock), 돌=stone, 금속/기타 실제 등록 재질. material table 기존 값 사용. 실제 고체의 이동/투사체 collision 동일 |
-| corpse | 생전 mass 및 grip, terrain μeff, gravityScale=1, restitution=0, locomotion/brace/flight controller off. 살아 있는 actor 및 corpse 간 보행/충돌 mask 제외, static/실체 projectile/폭발 impulse와 상호작용. HP/AI/kill/reward 없음, 전장 유지 동안 잔존. 실제 누운 자세의 저비용 hull; 임의 mass 감소/시체용 별도 물리법칙 없음 |
+| corpse | 생전 mass 및 grip, terrain μeff, gravityScale=1, restitution=0, 비접지 시 HPX_TUMBLE_DRAG 적용, locomotion/brace/flight controller off. 살아 있는 actor 및 corpse 간 보행/충돌 mask 제외, static/실체 projectile/폭발 impulse와 상호작용. HP/AI/kill/reward 없음, 전장 유지 동안 잔존. 실제 누운 자세의 저비용 hull; 임의 mass 감소/시체용 별도 물리법칙 없음 |
 | Death hull 확장 접촉 | 최초 확정/구저장 최초 재개에 유한 sphere/prop 겹침 검사. 최대16회, 탐색 step≤.05m, 실제 연결 지지면·기존 support ceiling .004m/skin .001m·다른 고체 sweep 보호. 실제 형상/방향/J/속도 보존, 새 피해·가속·자발 이동 비용 없음. 잔여 겹침은 명시 진단하며 timeout/강제 정착 없음 |
 | S14 | J0=180 N·s 유지, 실제 검기 impact/전개 중심과 기존 hit geometry의 reach/방향 사용(시전자 origin 금지) |
 | M13 | origin.z=-.65m 방향 offset 및 total 700N·s/target v1 유지. offset 때문에 실제 폭발 범위 내 표적이 부당하게 누락되면 attenuation의 거리/반경은 original explosion center/실제 target envelope의 공통 거리 계약, 방향만 낮춘 origin. 피해/VFX/차폐 중심 그대로, budget 중복 금지. 실제 명중 사례로 확정 |

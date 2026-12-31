@@ -1,5 +1,5 @@
 import {captureMotionTick} from './motion-presentation.mjs';
-import {actorPhysicalProfile,fixedMovementObstacle,frictionAt,HPX_GRAVITY,HPX_STEP,HPX_REVISION,HPX_MOTOR_RESPONSE} from './hpx-parameters.mjs';
+import {actorPhysicalProfile,fixedMovementObstacle,frictionAt,HPX_GRAVITY,HPX_TUMBLE_DRAG,HPX_STEP,HPX_REVISION,HPX_MOTOR_RESPONSE} from './hpx-parameters.mjs';
 import {advanceBodyPlan,applyBodyImpulse,bodyPlanOffset,contactImpulse,finishBodyStep,groundMotorMargin,HPX_TOI_EPSILON as toiEpsilon,impactDamage,impactSupport,canJumpBody,jumpBody,makeBody,nearbySupport,planBody,staticBodyContact,supportContactImpulse} from './hpx-body.mjs';
 import {MAX_WALK_SLOPE,playBoundaryExit} from './cte/movement.mjs';
 import {createFooting} from './hpx-footing.mjs';
@@ -744,6 +744,9 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
           pull.left-=dt;
         }
         row.options={external,intent:wish,target:pull?null:target,forced:!!pull,groundDrive};
+        // Mean projected area of the downed envelope (capsule with
+        // half-length extent including its caps). No extra shape queries.
+        if(u.dead)row.options.airDrag=HPX_TUMBLE_DRAG*Math.PI*shape.radius*extent*prop.invMass;
       }
       if(!u.dead||moving)rows.push(row);
     }

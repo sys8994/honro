@@ -36,6 +36,34 @@ test('real landing uses current mass, once, independent of level and max HP',()=
   }
 });
 
+test('tumbling bodies lose speed in air, keep the hit, and resume the same slide after reload',()=>{
+  for(const kind of ['crow','boar']){
+    const {e,b,target}=fixture('A05',{targetKind:kind,targetAt:v(17,10,1.5)});
+    const wb=e.worldBodies,{mass}=wb.profile(target);
+    wb.impulse(target,v(10*mass),{owner:'caster',skill:'A05',shot:1});
+    e.hurt(target,99999,'caster',true);
+    assert.ok(target.dead);
+    near(target.hpx.velocity.x,10);
+    const hull=e.actorShape(target);
+    const extent=Math.max(...hull.parts.map(p=>Math.hypot(p.x-17,p.y-10)+p.radius));
+    const area=Math.PI*hull.radius*extent;
+    e.stepWorldBodies(dt);
+    near(target.hpx.velocity.x,10/(1+20*area*10*dt/mass));
+    near(target.hpx.velocity.z,-9.81*dt);
+    const restored=fixture('A05',{saved:copy(b)});
+    for(let i=0;i<100;i++){
+      e.stepWorldBodies(dt);restored.e.stepWorldBodies(dt);
+      const body=target.hpx,other=restored.target.hpx;
+      for(const axis of ['x','y','z']){
+        near(body.position[axis],other.position[axis]);
+        near(body.velocity[axis],other.velocity[axis]);
+      }
+    }
+    assert.ok(target.hpx.ground);
+    near(speed(target.hpx.velocity),0);
+  }
+});
+
 test('projectiles use relative approach, tangential slip and a single residual budget',()=>{
   const receiver={invMass:1/60,velocity:v(5)},n=v(-1);
   assert.equal(projectileImpulse(v(4),20,receiver,n),null);
