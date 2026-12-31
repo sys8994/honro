@@ -1,6 +1,7 @@
 import {THREE} from '../characters/world-api.mjs';
 import {carrySeoloWrist,seoloSeatTurn,looseFeet,seoloSeatRest,sitsLoose} from './seolo-hands.mjs';
 import {reachHand} from './hand-reach.mjs';
+import {gestureHands} from './gesture-hands.mjs';
 
 // Local bone rotations over each model's own animation sample. No root, feet,
 // weapon sockets, hit frames or animation events are authored here.
@@ -265,13 +266,14 @@ export function poseStaffCast(entry,origin){
 // The authored grip stays rigid. Only a planted tip resolves to the local
 // support surface; the staff never participates in HPX collision or movement.
 export function fitStaffContact(entry,subject,sockets,support,elapsed=Infinity){
-  const window=subject.clip==='Brace'||sockets.staffContacts?.[subject.clip]?.find(([a,b])=>subject.phase>=a&&subject.phase<=b);
+  // On the move under an aim the staff is carried, not walked with.
+  const window=!subject.upper&&(subject.clip==='Brace'||sockets.staffContacts?.[subject.clip]?.find(([a,b])=>subject.phase>=a&&subject.phase<=b));
   // The body can still be settling onto the ground when the contact begins:
   // taken at once, the staff was pulled down and came back up with it.
   const sole=entry.staffSole??={weight:elapsed===Infinity?1:0};
-  if(!window){sole.weight=0;return;}
-  sole.weight=Math.min(1,sole.weight+elapsed/.12);
-  if(!support)return;
+  // And let go of the ground as softly as it took it.
+  sole.weight=THREE.MathUtils.clamp(sole.weight+(window?1:-1)*elapsed/.12,0,1);
+  if(!support||!sole.weight)return;
   const [arm,elbow,hand,staff,tip]=entry.staffRig??=
     ['upperarm_l','lowerarm_l','hand_l','Held',sockets.names.staffFoot].map(name=>entry.rig.getObjectByName(name));
   if(!tip||!staff||!hand)return;
@@ -636,21 +638,19 @@ export function setCutscenePose(entry,name,weight,rest=0,seated=false,additive,s
       if(entry.kind==='seolo'&&entry.model.scene.userData.rebirth)layHem(entry,rest);
     }
   }
+  // The four companions lead a gesture with the hand (gesture-hands.mjs).
+  const led=!(seat&&rest>0&&!additive?.stretch)&&!!entry.gestureArms;
   if(weight>0&&rotations||additive)for(const [key,bone] of Object.entries(entry.cutsceneBones)){
-    if(bone&&additive?.stretch&&(key==='leftArm'||key==='rightArm')){
-      keep(entry,bone);
-      bone.rotateZ((key==='leftArm'?1:-1)*1.35*additive.stretch);
-      bone.rotateX(-.47*additive.stretch);
-    }
     const whole=weight>0&&rotations?.to?.[bone?.name];
     if(whole){keep(entry,bone);bone.quaternion.slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(...whole)),weight);continue;}
-    const gesture=weight>0&&rotations?.[key],detail=additive?.[key];
+    const gesture=weight>0&&!(led&&/Arm|Elbow/.test(key))&&rotations?.[key],detail=additive?.[key];
     if(!bone||!gesture&&!detail)continue;
     keep(entry,bone);
     bone.rotateX((gesture?.[0]??0)*weight+(detail?.[0]??0));
     bone.rotateY((gesture?.[1]??0)*weight+(detail?.[1]??0));
     bone.rotateZ((gesture?.[2]??0)*weight+(detail?.[2]??0));
   }
+  if(led)gestureHands(entry,name,weight,additive,keep);
   if(additive?.lookAt&&head){
     const focus=additive.focus??1;
     if(stance)balanceConversation(entry,torso,head,stance,additive.lookAt,additive.standingLean,focus);

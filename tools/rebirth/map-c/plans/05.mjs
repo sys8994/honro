@@ -9,7 +9,8 @@ import {corestones,dome,erode,shelter} from '../../../../topview/editable/cte/la
 
 const old=saved(5);
 // The drop in the south was one sheer cut along the grid. Here it is opened again, to be broken in benches below.
-{const t=old.map.terrain,[ox,oy]=old.map.grid.origin,w=old.map.grid.width,south=(x,y)=>x+ox>=38&&x+ox<=96&&y+oy>=84.5;
+// Three lone notches a cell wide under the fall's shoulder stood up as needles; they are slope now.
+{const t=old.map.terrain,[ox,oy]=old.map.grid.origin,w=old.map.grid.width,south=(x,y)=>x+ox>=38&&x+ox<=96&&y+oy>=84.5||x+ox>=44&&x+ox<=51&&y+oy>=39&&y+oy<=42;
   t.cliffEdges=t.cliffEdges.filter(e=>!south(e.x,e.y));t.splitVertices=t.splitVertices.filter(v=>!south(v.x,v.y));
   t.voidMask=t.voidMask.map((v,k)=>v&&!south(k%w,(k/w)|0));}
 // Everything inside this line is new ground.

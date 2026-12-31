@@ -848,7 +848,7 @@ async function setupRest(app,{stage,view},mapView,cast,owned,size,isCurrent,scor
           const prior=departure.guest,fade=1-smoothstep(rise,0,.48);
           const additive={};
           for(const key of ['head','torso','neck'])additive[key]=prior.additive[key].map(value=>value*fade);
-          additive.stretch=(prior.additive.stretch??0)*fade;
+          additive.stretch=(prior.additive.stretch??0)*fade;additive.stretchAge=prior.additive.stretchAge;
           layers.gestures.push({...prior,weight:prior.weight*fade,additive});
         }else if(seated)layers.seat={pose:seated,elapsed:rise};
       }else{

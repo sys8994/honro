@@ -89,6 +89,40 @@ const JumpStart=staff([[0,stands],[.2,stands],[1,aloft]]);
 const AirLoop=staff([[0,aloft],[.5,{...aloft,at:[.155,.08,-.14],pitch:10}],[1,aloft]]);
 const Fall=staff([[0,aloft],[.36,{at:[.13,.06,-.09],pitch:7,roll:-5}],[.82,{at:[.03,.02,-.01],pitch:2,roll:-1}],[1,{at:[.02,.015,0],pitch:1,roll:-1}]]);
 const Land=staff([[0,{at:[.02,0,0],pitch:1,roll:-1}],[.25,{at:[.01,0,.02],pitch:3,roll:-1}],[1,stands]]);
+// Walking, the staff is a third leg: its foot comes down with the right foot,
+// stands on the ground while he walks past it, and is lifted forward again
+// beside the coat. The source pumped it like an empty fist, half a metre out
+// at chest height and back behind the ribs, never touching the ground.
+// Phase 0 is the left foot's contact; `stride` is locomotion.strideM.
+const stride=1.48,touch=.49,leave=.95,reach=.24,grip=1.06;
+const walkStaff=p=>{
+  p=((p%1)+1)%1;
+  const stood=reach-(leave-touch)*stride,ease=t=>t*t*(3-2*t);
+  // The hand: ahead of the ribs at the plant, beside them as it lets go.
+  const hand=t=>.15*(1-t)-.10*t;
+  let foot,up=0,h;
+  if(p>=touch&&p<=leave){const t=(p-touch)/(leave-touch);foot=reach-(p-touch)*stride;h=hand(t);}
+  else{const t=((p-leave+1)%1)/(1-leave+touch),e=ease(t);foot=stood+(reach-stood)*e;up=.085*Math.sin(Math.PI*t)**.8;h=hand(1-ease(Math.min(1,t*1.12)));}
+  return {at:[.02,up,foot],pitch:Math.atan2(h-.10-foot,grip)*180/Math.PI,roll:-1.5};
+};
+// The other arm hangs and swings from the shoulder, outside the gourd.
+const walkArm=p=>{
+  const s=Math.cos(2*Math.PI*(p-.03)),ahead=Math.max(0,s);
+  return {at:[.25+.05*ahead,-.925+.07*ahead,.08+.27*s],elbow:[.12,-.1,-1],palm:[-1,0,-.12],point:[-.04,-.96,.22+.16*ahead],w:1,free:.55};
+};
+const cycle=Array.from({length:25},(_,i)=>i/24);
+const Walk={staff:{pivot:'StaffFoot',keys:cycle.map(p=>[p,walkStaff(p)])},arms:{r:cycle.map(p=>[p,walkArm(p)]),l:planted}};
+// Into the walk: the staff is lifted ahead of him with the first step. Out of
+// it: the staff finishes what it was doing and is set down where it stands.
+const Start={staff:{pivot:'StaffFoot',keys:[[0,stands],[.22,{at:[.01,.03,-.02],pitch:3,roll:-1}],[.6,{at:[.02,.07,-.12],pitch:8,roll:-1.5}],[1,walkStaff(.125)]]},
+  arms:{r:[[0,{...walkArm(.25),w:0}],[.5,{...walkArm(.3)}],[1,walkArm(.125)]],l:planted}};
+const stops=Object.fromEntries(Array.from({length:12},(_,i)=>{
+  const p=i/12,own=t=>walkStaff(p+t),standing=p>=touch&&p<.87;
+  const keys=standing?[[0,own(0)],[.10,own(.04)],[.2,own(.07)],[.42,{at:[.02,.05,(own(.07).at[2])*.55],pitch:own(.07).pitch*.6,roll:-1.5}],[.68,stands],[1,stands]]:
+    [[0,own(0)],[.14,own(.06)],[.36,{at:[.02,.045,own(.06).at[2]*.3],pitch:own(.06).pitch*.4,roll:-1}],[.6,stands],[1,stands]];
+  return ['Stop'+String(i).padStart(2,'0'),{staff:{pivot:'StaffFoot',keys},
+    arms:{r:[[0,walkArm(p)],[.12,walkArm(p+.05)],[.4,{...walkArm(.25),w:.8}],[.87,{...walkArm(.25),w:0,free:0}],[1,{...walkArm(.25),w:0,free:0}]],l:planted}}];
+}));
 // A shove drives his hips back over a step of the right foot and the chest
 // folds after them; the staff stays where it stands and he catches himself
 // on it (setCutscenePose `planted`). The game shows a share of this by the
@@ -99,4 +133,4 @@ const Stagger={
   feet:{r:[[0,{add:[0,0,0]}],[.08,{add:[0,0,0]}],[.22,{add:[-.05,.16,-.36]}],[.36,{add:[-.08,0,-.62]}],[.66,{add:[-.08,0,-.62]}],[.84,{add:[-.03,.13,-.26]}],[1,{add:[0,0,0]}]]}
 };
 export default {GourdThrow:throwing,StakeThrow:throwing,GourdDraw:drawing,StakeDraw:drawing,Plant,WaveDraw,WaveCast,
-  JumpStart,AirLoop,Fall,LandSoft:Land,LandHard:Land,Stagger};
+  Walk,Start,...stops,JumpStart,AirLoop,Fall,LandSoft:Land,LandHard:Land,Stagger};

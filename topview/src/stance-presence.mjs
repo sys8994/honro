@@ -52,7 +52,7 @@ export function stanceSwitch(state,now){
 //
 // 담허 · 중기      stow: the art's own draw clip back to its first frame (gourd
 //                  at the belt, stake to the girdle, staff down), a breath,
-//                  then out again. 1.55 s.
+//                  then out again. 1 s.
 // 휘겸 · 연혈      regrip: the sword hand turns the hilt in the fist (edge
 //                  rolls over and back), the point dips and comes up with a
 //                  small overshoot, the chest settles. .9 s.
@@ -63,7 +63,7 @@ export function stanceSwitch(state,now){
 //                  hands turn their tool a little with the blink. .6 s.
 // Presentation only: no aim value, cost or HPX body depends on it.
 const motions={
-  damheo:{seconds:1.55,stow:1},
+  damheo:{seconds:1,stow:1},
   hwigyeom:{seconds:.9,arms:[{side:'r',twist:.62,flex:.42,lift:.08}],chest:.07},
   seolo:{seconds:.8,stow:.16,arms:[{side:'l',twist:.36,flex:.06}]},
   sodan:{seconds:.6,arms:[{side:'l',twist:.42,flex:.14},{side:'r',twist:-.42,flex:.14}]},
@@ -77,6 +77,9 @@ function regripCurve(t){
   return -.12*Math.sin(Math.PI*(t-.8)/.2);
 }
 
+// Away, a breath, and out again.
+const stowCurve=t=>t<.42?smooth(t/.42):t<.54?1:1-smooth((t-.54)/.46);
+
 export function stanceMotion(kind,state,now){
   const m=motions[kind];
   if(!m||!state||!Number.isFinite(state.at))return null;
@@ -85,12 +88,29 @@ export function stanceMotion(kind,state,now){
   // Until the weapon is away (or the grip has turned) the body still holds
   // the stance it left.
   const out={from:state.from,to:state.id,putAway:t<.48,toward:smooth((t-.2)/.6),stow:0,regrip:0,profile:m};
-  if(m.stow)out.stow=m.stow*(m.arms?Math.max(0,regripCurve(t)):t<.42?smooth(t/.42):t<.54?1:1-smooth((t-.54)/.46));
+  if(m.stow)out.stow=m.stow*(m.arms?Math.max(0,regripCurve(t)):stowCurve(t));
   if(m.arms)out.regrip=regripCurve(t);
   return out;
 }
 // 담허's full stow, kept for callers and tests.
 export function stanceStow(state,now){return stanceMotion('damheo',state,now);}
+
+// The same for a change of art under the same aim: a gourd goes back to the
+// belt before the stake leaves it, a bell before the paper. `state` is kept by
+// the actor; what it returns names the draw to show and how far it is put away.
+const swapSeconds={damheo:1,sodan:.8};
+export function toolSwap(state,kind,clip,now){
+  const seconds=swapSeconds[kind];
+  if(!seconds||!state)return {clip,next:clip,at:-Infinity,stow:0};
+  let {at,next}=state;const from=state.clip;
+  if(next!==clip){
+    // Changed again halfway: go on from how far the hand has come down.
+    const down=state.stow;next=clip;at=now-seconds*(down>=1?.42:.42*(.5-Math.sin(Math.asin(1-2*down)/3)));
+  }
+  const t=(now-at)/seconds;
+  if(t<0||t>=1)return {clip,next:clip,at:-Infinity,stow:0};
+  return {clip:t<.48?from:next,next,at,stow:stowCurve(t)};
+}
 
 // The regrip layer, applied after every grip and first-person layer: the
 // forearm turns about its own axis (pronation/supination), the wrist bends

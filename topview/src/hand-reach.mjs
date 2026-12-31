@@ -59,7 +59,7 @@ export function armLimb(rig,s){
     lengths:[P(A).distanceTo(P(B)),P(B).distanceTo(P(C))],
     local:[local(A,u),local(B,f)],
     neutral:{dir:down.clone().applyQuaternion(baseInv),hinge:hinge.clone().applyQuaternion(Q().setFromUnitVectors(u,down)).applyQuaternion(baseInv)},
-    up:V(0,1,0).applyQuaternion(baseInv),
+    up:V(0,1,0).applyQuaternion(baseInv),rest:baseInv.clone(),
     end:{side:side.applyQuaternion(endInv),palm:palm.applyQuaternion(endInv),fore:f.clone().applyQuaternion(endInv),
       rel:R(B).invert().multiply(R(C))}};
 }

@@ -4,7 +4,11 @@ import {THREE} from '../characters/world-api.mjs';
 // on past the knee like a board, and a squat pushed the knee out of it. The
 // part of each panel beyond the knee gets a joint of its own there, and that
 // joint lets it hang: straight down, or down the shin where the shin is in
-// the way. Whatever clip plays, worn by whoever has thighs, knees and a coat.
+// the way. Nor does a loose front go along with the thigh from the first degree:
+// the leg moves in it until it lies against it, else every stride blows the
+// coat up like an egg. So the thigh's own part of a panel rides a joint that
+// comes after the thigh by as much as the cloth stands off it (the lap).
+// Whatever clip plays, worn by whoever has thighs, knees and a coat.
 const sides=['l','r'];
 const bend=[.68,1.12]; // where down the thigh it starts to give, and where it hangs
 const near=.045; // metres of cloth that move alike
@@ -117,7 +121,7 @@ function tuckUnder(scene,part,pieces,worn,near){
     }
   }
   for(const [k,{thigh,calf}] of legs.entries()){thigh.quaternion.copy(rest[k][0]);calf.quaternion.copy(rest[k][1]);}
-  for(const s of sides)scene.getObjectByName('hem_'+s).quaternion.identity();
+  for(const [k,s] of sides.entries()){scene.getObjectByName('hem_'+s).quaternion.identity();scene.getObjectByName('lap_'+s).quaternion.copy(rest[k][0]);}
   scene.updateMatrixWorld(true);part.skeleton.update();
 }
 
@@ -221,30 +225,40 @@ export function dressCloth(scene){
     geometry.userData.clothFall=true;
     const slot=legs.map((leg,k)=>{
       if(!leg.bone){
+        leg.lap=new THREE.Bone();leg.lap.name='lap_'+leg.s;
+        for(const key of ['position','quaternion','scale'])leg.lap[key].copy(leg.thigh[key]);
+        leg.thigh.parent.add(leg.lap);leg.lap.userData.slack=Infinity;
         leg.bone=new THREE.Bone();leg.bone.name='hem_'+leg.s;
-        leg.thigh.add(leg.bone);leg.bone.position.copy(leg.thigh.worldToLocal(leg.knee.clone()));
-        leg.bone.updateMatrixWorld(true);
+        leg.lap.add(leg.bone);leg.bone.position.copy(leg.thigh.worldToLocal(leg.knee.clone()));
+        leg.lap.updateMatrixWorld(true);
       }
       leg.bone.updateMatrix();
       // Relative to the thigh's own inverse, which also undoes a packed mesh's scale.
       bones.push(leg.bone);skeleton.boneInverses.push(leg.bone.matrix.clone().invert().multiply(skeleton.boneInverses[own[k]]));
       return bones.length-1;
-    });
+    }),laps=legs.map((leg,k)=>{bones.push(leg.lap);skeleton.boneInverses.push(skeleton.boneInverses[own[k]].clone());return bones.length-1;});
+    // How far the front stands off the leg at the knee: before it, and beside no other.
+    for(const leg of legs){
+      const off=rows=>rows.map(i=>part.getVertexPosition(i,V()).applyMatrix4(part.matrixWorld)).filter(p=>{const d=p.clone().sub(leg.hip),t=d.dot(leg.along)/leg.length;p.z-=leg.hip.z+leg.along.z*t*leg.length;p.x-=leg.hip.x+leg.along.x*t*leg.length;return t>.7&&t<1.15&&p.z>0&&Math.abs(p.x)<.075;}).map(p=>p.z).sort((a,b)=>a-b),nth=(list,k)=>list[Math.floor((list.length-1)*k)];
+      const cloth=off(pieces.flatMap(({rows})=>rows)),limb=off(trousers.flatMap(({rows})=>rows));
+      const room=cloth.length?nth(cloth,.5)-Math.max(.075,limb.length?nth(limb,.8):0)-.012:0;
+      leg.lap.userData.slack=Math.min(leg.lap.userData.slack,THREE.MathUtils.clamp(room/leg.length,0,.26));
+    }
     skeleton.boneMatrices=null;skeleton.init();
     // Coat and lining a finger apart must move as one, or one comes through the
     // other: every vertex takes the mean of what the cloth around it is held by.
     const all=pieces.flatMap(({rows})=>rows),at=all.map(i=>part.getVertexPosition(i,V()).applyMatrix4(part.matrixWorld));
-    const joints=[...new Set([...all.flatMap(i=>[0,1,2,3].map(j=>skinIndex.getComponent(i,j))),...own,...slot,...shin])];
-    const place=new Map(joints.map((b,k)=>[b,k])),J=joints.length,[O,S,K]=[own,slot,shin].map(list=>list.map(b=>place.get(b)));
+    const joints=[...new Set([...all.flatMap(i=>[0,1,2,3].map(j=>skinIndex.getComponent(i,j))),...own,...slot,...laps,...shin])];
+    const place=new Map(joints.map((b,k)=>[b,k])),J=joints.length,[O,S,K,L]=[own,slot,shin,laps].map(list=>list.map(b=>place.get(b)));
     const holds=new Float32Array(all.length*J),side=new Int8Array(all.length);
     for(const [n,i] of all.entries()){
       const held=holds.subarray(n*J,n*J+J);
       for(let j=0;j<4;j++)held[place.get(skinIndex.getComponent(i,j))]+=skinWeight.getComponent(i,j);
       for(const [k,leg] of legs.entries()){
         const past=held[O[k]]*smooth(reach(i,leg),...bend);
-        held[O[k]]-=past;held[S[k]]+=past+held[K[k]];held[K[k]]=0;
+        held[O[k]]-=past;held[S[k]]+=past+held[K[k]];held[K[k]]=0;held[L[k]]+=held[O[k]];held[O[k]]=0;
       }
-      side[n]=Math.sign(held[O[0]]+held[S[0]]-held[O[1]]-held[S[1]]);
+      side[n]=Math.sign(held[L[0]]+held[S[0]]-held[L[1]]-held[S[1]]);
     }
     const mean=new Float32Array(J),xyz=new Float32Array(at.flatMap(({x,y,z})=>[x,y,z])),wide=near*near*6;
     for(const [n,i] of all.entries()){
@@ -293,7 +307,7 @@ const hip=V(),knee=V(),ankle=V(),thighLine=V(),shinLine=V(),front=V(),fall=V(),a
 // After every other layer of a pose. `dt` absent or long: hung at once.
 export function hangCloth(entry,dt=Infinity){
   rideSkirts(entry);
-  const legs=entry.hems??=sides.map(s=>({hem:entry.rig.getObjectByName('hem_'+s),thigh:entry.rig.getObjectByName('thigh_'+s),
+  const legs=entry.hems??=sides.map(s=>({hem:entry.rig.getObjectByName('hem_'+s),lap:entry.rig.getObjectByName('lap_'+s),thigh:entry.rig.getObjectByName('thigh_'+s),
     calf:entry.rig.getObjectByName('calf_'+s),foot:entry.rig.getObjectByName('foot_'+s),turn:Q()})).filter(leg=>leg.hem);
   if(!legs.length)return;
   for(const leg of legs){
@@ -309,11 +323,19 @@ export function hangCloth(entry,dt=Infinity){
     const inside=Math.min(0,fall.dot(front));
     fall.addScaledVector(front,-inside*bent).normalize();
     // Only a raised knee carries cloth forward; behind him it trails the leg.
-    const raised=smooth(thighLine.dot(ahead),.02,.30);
+    const raised=smooth(thighLine.dot(ahead),.02,.30),angle=Math.atan2(thighLine.dot(ahead),-thighLine.y),slack=leg.lap.userData.slack*smooth(angle,0,.6);
+    leg.lap.position.copy(leg.thigh.position);leg.lap.quaternion.copy(leg.thigh.quaternion);
+    if(slack>0){
+      across.crossVectors(ahead,down).normalize();
+      turn.setFromAxisAngle(across,slack);thighLine.applyQuaternion(turn);
+      leg.lap.parent.getWorldQuaternion(held);
+      leg.lap.quaternion.premultiply(turn.premultiply(held.clone().invert()).multiply(held));
+    }
+    leg.lap.updateMatrixWorld(true);
     turn.setFromUnitVectors(thighLine,fall);
     turn.slerp(still,1-raised);
-    // World turn → the joint's own frame, under the thigh.
-    leg.thigh.matrixWorld.decompose(hip,held,knee);
+    // World turn → the joint's own frame, under the lap.
+    leg.lap.matrixWorld.decompose(hip,held,knee);
     turn.premultiply(held.clone().invert()).multiply(held);
     if(dt>=0&&dt<=.25)leg.turn.slerp(turn,1-Math.exp(-dt*settle));else leg.turn.copy(turn);
     leg.hem.quaternion.copy(leg.turn);

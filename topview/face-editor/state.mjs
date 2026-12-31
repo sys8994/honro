@@ -182,7 +182,13 @@ const beforeInnerLining=new Map([
     baseAssetHash:'a31576326b405c00f44d0f0d276108410aa75e4f38ace560d477122f4cac4f0d',
     basisHash:'54a1fc6819d64739d7e70430910b16478d11207690ac38e91e466a4d57e46227'}],
 ]);
-const releases=[beforeInnerLining,beforePaintedFace,beforeCoatDrape,beforeFieldFit,beforeCervical,beforeCharacterOpt,beforeNapeSeam,beforePolish,beforeCharFinal];
+// The sleeves are seated in the shoulder and the coat falls straight; the face and its controls are unchanged.
+const beforeRobeFit=new Map([
+  ['17e1e48e6791cfe9f59bb48278b01b4bc6e52835041ab9fccff7698ee318b2e9',{ // damheo
+    baseAssetHash:'6d76893ed4affd903a81b6792e0c9a3ddfc1ae35d1cc8e05566ffde93cdb3343',
+    basisHash:'3437e6ab489dac6e12da299450a09ba2f775eaa5e2ef8d53e3b49c2b4536a9d4'}],
+]);
+const releases=[beforeRobeFit,beforeInnerLining,beforePaintedFace,beforeCoatDrape,beforeFieldFit,beforeCervical,beforeCharacterOpt,beforeNapeSeam,beforePolish,beforeCharFinal];
 const fieldFace={browAngle:-.86,browGap:.52,browHeight:.32,glabellaTension:-.85,eyeOpeningHeight:-.14,mouthCorner:.82,lipFullness:.26,chinDepth:-.38};
 const [{baseAssetHash:beforeField}]=beforeFieldFit.values();
 // What a draft left alone follows the model.

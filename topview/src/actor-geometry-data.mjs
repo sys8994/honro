@@ -117,7 +117,7 @@ export const actorGeometryMetadata={
     "source": "art/characters3d/damheo/release-coat-drape.json",
     "sockets": {
       "source": "topview/assets/characters3d/damheo.glb",
-      "sha256": "6d76893ed4affd903a81b6792e0c9a3ddfc1ae35d1cc8e05566ffde93cdb3343",
+      "sha256": "17e1e48e6791cfe9f59bb48278b01b4bc6e52835041ab9fccff7698ee318b2e9",
       "axes": "glTF +Y up, +Z forward; metres from actor foot",
       "names": {
         "staffGrip": "StaffGrip",
@@ -434,7 +434,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/damheo.glb",
-        "sha256": "6d76893ed4affd903a81b6792e0c9a3ddfc1ae35d1cc8e05566ffde93cdb3343",
+        "sha256": "17e1e48e6791cfe9f59bb48278b01b4bc6e52835041ab9fccff7698ee318b2e9",
         "clip": "Death",
         "phase": 0.999
       }

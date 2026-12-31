@@ -26,14 +26,14 @@ export const delivery={
  },
  "damheo": {
   "source": "topview/assets/characters3d/damheo.glb",
-  "sourceSha256": "6d76893ed4affd903a81b6792e0c9a3ddfc1ae35d1cc8e05566ffde93cdb3343",
-  "sha256": "110823f207293dd0cf7d25823b1eca22094a46dd0fb77c4702a336aa19c18e53",
-  "bytes": 1766292,
+  "sourceSha256": "17e1e48e6791cfe9f59bb48278b01b4bc6e52835041ab9fccff7698ee318b2e9",
+  "sha256": "372d76f28b69798b4c136b6be72019b1fd46db8fa7c49a83b4a7aef141d3edeb",
+  "bytes": 1766508,
   "triangles": [
    29834,
-   9527,
-   4517,
-   2419
+   9519,
+   4513,
+   2411
   ]
  },
  "hwigyeom": {
