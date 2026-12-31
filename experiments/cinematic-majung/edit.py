@@ -28,7 +28,7 @@ def lay(img,mask,y,alpha,color=(238,230,214),glow=0):
         s=mask.filter(ImageFilter.GaussianBlur(5)).point(lambda v:int(min(255,v*1.6)*alpha*.7));img.paste((0,0,0),(x,y),s)
     img.paste(color,(x,y),mask.point(lambda v:int(v*alpha)))
 enc=subprocess.Popen(['ffmpeg','-y','-v','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(fps),'-i','-','-i',MIX,'-map','0:v','-map','1:a',
- '-vf','noise=alls=4:allf=t,format=yuv420p','-c:v','libx264','-preset','slow','-crf','17','-profile:v','high','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-c:a','aac','-b:a','256k','-t',str(T['total']),'-movflags','+faststart','-metadata','title=마중 — 혼로',OUT],stdin=subprocess.PIPE)
+ '-vf','noise=alls=2:allf=t,format=yuv420p','-c:v','libx264','-preset','medium','-crf','18','-maxrate','11M','-bufsize','22M','-profile:v','high','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-c:a','aac','-b:a','256k','-t',str(T['total']),'-movflags','+faststart','-metadata','title=마중 — 혼로',OUT],stdin=subprocess.PIPE)
 cuts=[(id,round(a*fps),round((a+n)*fps)) for id,a,n in T['shots']]
 for i in range(N):
     t=i/fps;img=Image.new('RGB',(W,H));hit=next(((id,i-a) for id,a,b in cuts if a<=i<b),None)
