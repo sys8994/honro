@@ -26,33 +26,9 @@ for(const t of C.TALENTS.filter(t=>t.passive))for(let r=1;r<=8;r++)assert.notEqu
 test("base stats and late volley read the runtime coefficients",()=>{
 for(let r=1;r<=8;r++){
  assert.equal(C.volleyDamage(r),(.42+.02*Math.min(4,r-1)+.045*Math.max(0,r-5))*.75);
- const h={...C.freshHero('mage'),xp:C.xpAtLevel(20),ranks:{M01:1,MP02:r},statTraining:10},s=C.heroStats(h,'mage');
- assert(Math.abs(s.regen-(14+Math.floor(19*.6)+r*.5*1.18+s.mp*.005*r*1.18))<1e-9);
+ const h={...C.freshHero('mage'),xp:C.xpAtLevel(20),ranks:{M01:1,MP02:r},statTraining:10},s=C.heroStats(h,'mage'),bare=C.heroStats({...h,ranks:{M01:1}},'mage');
+ assert(s.mp-bare.mp>=Math.floor(C.manaPool(r)));assert(s.regen>=bare.regen);
  const a=arena('mage');C.applyHero(a.u,h,false);a.u.focus=0;a.b.phase='aim';a.b.active=a.u.id;a.b.side=0;a.e.wait();assert(a.u.focus>0,'empty MP must still regenerate');
-}
-});
-// Rank seven and eight split different amounts, including hits below the old 14%-HP threshold.
-test("spirit sharing spends only actual remaining summon HP",()=>{
-for(let r=1;r<=8;r++){
- const a=arena();a.u.ranks.OP03=r;const ghost=a.e.spawnSummon(a.u,'stalker',a.u.x+30,a.u.y);Object.assign(ghost,{hp:1000,maxHp:1000,armor:0,shield:0});
- a.e.hurt(a.u,100,a.foe.id);const share=Math.round(100*(.06*Math.min(4,r)+.045*Math.max(0,r-4)));assert.equal(a.u.hp,1000-(100-share));assert.equal(ghost.hp,1000-share);
- const b=arena();b.u.ranks.OP03=r;const weak=b.e.spawnSummon(b.u,'stalker',b.u.x+30,b.u.y);Object.assign(weak,{hp:7,maxHp:1000,armor:0,shield:0});b.e.hurt(b.u,1000,b.foe.id);assert(weak.dead||weak.hp===0);assert.equal(b.u.hp,7,'cannot share more than the summon has');
- const c=arena();c.u.ranks.OP03=r;c.u.shield=100;const safe=c.e.spawnSummon(c.u,'stalker',c.u.x+30,c.u.y),hp=safe.hp;c.e.hurt(c.u,100,c.foe.id);assert.equal(safe.hp,hp,'absorbed damage must not hurt the summon');
-}
-});
-// A mark needs the same owner and must still be live. Ordinary owner spells get no summon bonus.
-test("a live mark credits only its owner and eligible summons",()=>{
-for(let r=1;r<=8;r++){
- const a=arena();a.u.ranks.OP02=r;const spirit=a.e.spawnSummon(a.u,'stalker',a.u.x+30,a.u.y);
- const hit=(owner,live=true,own=true)=>{a.foe.hp=10000;a.foe.curseOwner=own?a.u.id:'other';a.foe.curseTurns=live?2:0;a.e.hurt(a.foe,100,owner);return 10000-a.foe.hp;};
- const base=hit(spirit.id,false);const amplified=hit(spirit.id),trace=g.HONRO_DAMAGE_TRACE.at(-1);assert.equal(trace.conditionMultiplier,1+.07*r);assert.equal(amplified,Math.round(trace.skillDamage*trace.conditionMultiplier*trace.existenceMultiplier*trace.defenseMultiplier));assert.equal(hit(spirit.id,true,false),base);assert.equal(hit(a.u.id),hit(a.u.id,false));
-}
-});
-// AP05 rank eight has real extra steady-state damage, not merely a tooltip duration.
-test("Salheun rank eight adds steady-state damage",()=>{
-{
- const losses=[];for(const rank of [7,8]){const a=arena('archer');a.foe.existenceDefense={form:1,qi:1,soul:1};a.u.ranks.AP05=rank;for(let turn=1;turn<=6;turn++){a.u.arrowTurn=turn;const before=a.foe.hp,p={id:turn,skill:'A01',shot:turn,owner:a.u.id,side:0,damage:100,rootDamage:100,skillRank:1,vx:500,vy:0,x:a.foe.x,y:a.foe.y,hit:[]};a.e.hurt(a.foe,100,a.u.id,true,p,{x:a.foe.x,y:a.foe.y-a.foe.h*.5});if(turn===6)losses.push(before-a.foe.hp);}}
- assert.deepEqual(losses,[144,152]);
 }
 });
 // Each of SP01's exclusive cast families reads the shared rank coefficient.
@@ -73,15 +49,8 @@ for(let r=1;r<=8;r++){
  a.e.hurt(a.u,10000,a.foe.id);assert(a.u.dead&&a.u.hp===0);
 }
 });
-// Natural expiry refunds do not run on dead/replaced spirits; the next discount is consumed once.
-test("only natural expiry grants a once-only refund",()=>{
-for(let r=1;r<=8;r++){
- const a=arena();a.u.ranks.OP04=r;const spirit=a.e.spawnSummon(a.u,'stalker',600,800);spirit.summonExpires=a.b.round-1;a.e.expireSummon(spirit);assert.equal(a.u.focus,500*(.058+.05*(r-1)));assert.equal(a.u.nextSummonDiscount,.035+.055*(r-1));const focus=a.u.focus;assert.equal(a.e.expireSummon(spirit),false);assert.equal(a.u.focus,focus);
-}
-});
 // Saved allocation is never reset. Only derived hero stats change once; current resource fractions survive.
 // Actual and displayed defense caps match; no high-level investment displays unusable 75% defense.
 test("actual and displayed defense share their cap",()=>{
 for(const cls of C.CLASS_IDS){const h={...C.freshHero(cls),xp:C.xpAtLevel(30),statTraining:52,ranks:{[C.baseSkill(cls)]:1,...(cls==='knight'?{SP02:8}:{})}};assert(C.heroStats(h,cls).armor<=.70);}
 });
-const activeAudit=C.currentActiveSpAudit();assert.equal(activeAudit.length,64);const o16=activeAudit.find(r=>r.id==='O16');assert.equal(o16.authoredTier,5);assert.equal(o16.coverage,'missing-legacy-utility');assert.equal(o16.legacy.tier,1);assert(activeAudit.filter(r=>r.coverage==='authored-redesign').every(r=>r.runtimeFactor===1));

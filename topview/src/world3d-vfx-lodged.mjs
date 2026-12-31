@@ -8,7 +8,6 @@ const paperNormal=new THREE.Vector3(0,0,1);
 const straw=new THREE.Color(0xd4c2a0);
 const rust=new THREE.Color(0xc68b79);
 const paper=new THREE.Color(0xf5ede0);
-const activePaper=new THREE.Color(0xe8be9a);
 const vec=(p,out)=>out.set(p.x,p.z,p.y);
 const xyz=v=>({x:v.x,y:v.z,z:v.y});
 const coreName=/spine|chest|pelvis|torso|neck|head|body|rib|hip/i;
@@ -54,6 +53,7 @@ export class LodgedProjectiles{
     this.direction=new THREE.Vector3();
     this.boneAt=new THREE.Vector3();
     this.bounds=new THREE.Frustum();
+    this.wounded=new WeakMap();
     this.viewProjection=new THREE.Matrix4();
     this.nearest=new THREE.Vector3();
     this.vertex=new THREE.Vector3();
@@ -172,10 +172,18 @@ export class LodgedProjectiles{
     }
   }
 
+  // 상처가 되살아나는 순간에만 한 번 번쩍인다.
+  woundFlash(unit,dt){
+    const count=Object.values(unit.wounds).reduce((n,w)=>n+w.count,0);
+    const seen=this.wounded.get(unit)??{count,flash:0};
+    seen.flash=count>seen.count&&seen.count>0?1:Math.max(0,seen.flash-dt/.22);
+    seen.count=count;this.wounded.set(unit,seen);
+    return seen.flash;
+  }
+
   update(e,actors,models,ink,growth=true,camera,dt=0,reduced=false){
     let count=0,wounds=0;
     const marked=new Set();
-    const traps=new Set((e.b.occultTraps??[]).map(t=>t.id));
     if(camera)this.bounds.setFromProjectionMatrix(this.viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
     for(const ev of e.b.lodgedTerrain??[])this.add(ev,true);
     if(e.usesWorldPhysics)for(const u of e.b.units){
@@ -210,26 +218,26 @@ export class LodgedProjectiles{
         row.anchor.updateWorldMatrix(true,false);
         matrix.premultiply(row.anchor.matrixWorld);
       }
-      const active=unit?.salheun?.[row.owner]?.entries.find(q=>q.turn===row.markTurn&&q.damage>0);
-      model.add(matrix,row.kind==='charm'?(traps.has(row.trapId)?activePaper:paper):active?rust:straw);
+      const wound=row.kind!=='charm'&&unit?.wounds?.[row.owner]?.count>0;
+      model.add(matrix,row.kind==='charm'?paper:wound?rust:straw);
       row.renderAt=xyz(this.position.setFromMatrixPosition(matrix));
-      if(active){
+      if(wound){
         const d=xyz(this.direction.set(0,-1,0).transformDirection(matrix));
-        ink.wound(row.renderAt,d,Math.min(1,(unit.salheunFlash??0)/.22),passiveVfxProfile('AP05',active.visualRank,growth)??undefined);
+        ink.wound(row.renderAt,d,this.woundFlash(unit,dt),passiveVfxProfile('AP05',e.unit(row.owner)?.ranks?.AP05??1,growth)??undefined);
         marked.add(unit.id);
         wounds++;
       }
       count++;
     }
-    // Old saves and evicted decorative arrows still show an existing wound.
+    // A wound outlives the decorative arrow that made it.
     for(const unit of e.b.units){
-      if(!unit.salheun||marked.has(unit.id)||unit.dead||unit.hp<=0||unit.eaterCapturedBy)continue;
-      const rank=Math.max(0,...Object.values(unit.salheun).flatMap(h=>h.entries.filter(q=>q.damage>0).map(q=>q.visualRank??1)));
+      if(!unit.wounds||marked.has(unit.id)||unit.dead||unit.hp<=0||unit.eaterCapturedBy)continue;
+      const rank=Math.max(0,...Object.entries(unit.wounds).map(([id,w])=>w.count>0?e.unit(id)?.ranks?.AP05??1:0));
       if(!rank)continue;
       const entry=actors.get(unit.id);
       if(!entry?.root.visible)continue;
       const q=e.aimWorld(unit),d={x:Math.sin(entry.root.rotation.y),y:Math.cos(entry.root.rotation.y),z:0};
-      ink.wound({x:q.x+d.x*.19,y:q.y+d.y*.19,z:q.z+.035},d,Math.min(1,(unit.salheunFlash??0)/.22),passiveVfxProfile('AP05',rank,growth)??undefined);
+      ink.wound({x:q.x+d.x*.19,y:q.y+d.y*.19,z:q.z+.035},d,this.woundFlash(unit,dt),passiveVfxProfile('AP05',rank,growth)??undefined);
       wounds++;
     }
     return {lodged:count,wounds};

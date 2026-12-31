@@ -170,13 +170,9 @@ export function createSceneryField(packet,world){
       delete body.safe;delete u.tvCteSupport;
     }
     if(b.lodgedTerrain){
-      const lost=new Set();
       b.lodgedTerrain=b.lodgedTerrain.filter(({attachment:a})=>{
-        if(!collision.removed(a.scenery??a.surface?.split('/solid/')[0]))return true;
-        if(a.trapId!==undefined)lost.add(a.trapId);
-        return false;
+        return !collision.removed(a.scenery??a.surface?.split('/solid/')[0]);
       });
-      if(lost.size)b.occultTraps=b.occultTraps?.filter(t=>!lost.has(t.id));
     }
   }
   // The chapter turned a flag: swap what stands there, and let go of anyone it held.

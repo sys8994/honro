@@ -21,7 +21,7 @@ test('battle preload resolves authored guests, waves and training separately',as
     if(stage===1){
       const first=battleModels({campaign:{manifest,stage}},['archer']);
       assert.ok(first.includes('woodcutter')&&first.includes('stag')&&first.includes('seolo'));
-      assert.ok(!first.includes('sodan')&&!first.includes('summon_host'));
+      assert.ok(!first.includes('sodan')&&!first.includes('summon_echo'));
     }
     if(stage===2){
       const cold=battleModels({campaign:{manifest,stage}},['archer']);
@@ -45,7 +45,7 @@ test('battle preload resolves authored guests, waves and training separately',as
     }
   }
   const practice=battleModels({campaign:{mode:'practice',stage:1}});
-  for(const kind of ['summon_host','shade','warden','lantern','sodan'])assert.ok(practice.includes(kind));
+  for(const kind of ['summon_echo','shade','warden','lantern','sodan'])assert.ok(practice.includes(kind));
   assert.deepEqual(battleModels({editorActors:[{actor:{model:'crow'}}]}),['crow']);
 });
 
@@ -84,11 +84,11 @@ test('one source per manifest and finish, independent actor state, retry after r
 
 test('saved and editor-only actors bring hidden cast and subsequent summons',()=>{
   const saved=savedModels({honroStage:2,units:[{id:'p-occultist'},{id:'p0',cls:'occultist'}],
-    honroStaging:{hidden:{guest:{id:'ally-bokman'},spawn:{summonKind:'host'}}}});
+    honroStaging:{hidden:{guest:{id:'ally-bokman'},spawn:{summonKind:'echo'}}}});
   assert.equal(new Set(saved).size,saved.length);
   assert.ok(saved.includes('bokman'));
   const editor=battleModels({editorActors:[{actor:{model:'sodan'}}]});
-  for(const list of [saved,editor])for(const kind of ['sodan','summon_host','summon_eater'])assert.ok(list.includes(kind));
+  for(const list of [saved,editor])for(const kind of ['sodan','summon_echo','summon_eater'])assert.ok(list.includes(kind));
 });
 
 test('a late load rejection backs off, retries once and ignores stale completion',async t=>{
@@ -225,9 +225,9 @@ test('summon edges are transient, removal drops picks and sleeping husks never r
   t.mock.method(globalThis,'fetch',async()=>Response.json(manifest));
   const lib=await loadWorldActors(new URL('https://fixture.invalid/edges/'),null,[]);
   const group=new THREE.Group(),actors=lib.create(group,{},{forward:(x,y)=>({x,y})});
-  for(const k of ['summon_echo','ghost'])lib.models.set(k,await loadActor(k));
+  for(const k of ['summon_lantern','ghost'])lib.models.set(k,await loadActor(k));
   const body={x:0,y:72,h:72,r:20,side:1,tvHeading:{x:0,y:1}};
-  const summon={...body,id:'summon',summonKind:'echo',summoned:true};
+  const summon={...body,id:'summon',summonKind:'lantern',summoned:true};
   const ghost={...body,id:'soul',honroType:'ghost',dead:true,hpx:{deathPose:{at:0,onGround:true}}};
   const b={units:[ghost],projectiles:[],honroStage:8,hpxClock:{time:2,tick:60}};
   const scene={},e={b,unit:id=>e.b.units.find(u=>u.id===id),actorWorld:()=>({x:0,y:0,z:0}),

@@ -126,7 +126,7 @@ export function actorBaseScale(unit){
   const swell=unit.honroMonsterWindup?.expanded&&unit.honroMonsterPattern==='geuseundae'?1.45:1;
   const variant=unit.honroMonsterScale?.base?.h?unit.h/unit.honroMonsterScale.base.h:
     unit.honroMonsterVariant==='giant'?1.5:1;
-  const growth=unit.summonKind==='eater'?1+.14*Math.min(5,unit.summonGrowthHits??0):mergedActorScale(unit);
+  const growth=unit.summonKind==='echo'?.4:unit.summonKind==='eater'?1+.14*Math.min(5,unit.summonGrowthHits??0):mergedActorScale(unit);
   return (unit.tvCteActorScale??1)*variant*growth*swell;
 }
 

@@ -257,7 +257,7 @@ XYZ 발사와 저장 계약, 카메라, 지도 고도 및 미술 세션을 보�
 - 터치 에뮬레이션의 첫 조준 스텝은 화면각 0.583°였고 패드를 놓은 뒤 각도는 고정됐다. 160ms 갱신 제한에서 마지막 표시 충전 83.06%와 실제 발사값, 화면 예측과 최초 XYZ 접촉이 일치했다. [터치 명중](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/experiments/world-3d/m31-evidence/touch-hit.jpg) · [발사 기록](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/experiments/world-3d/m31-evidence/touch.json)
 - 광역 회귀 검사 `npm run test:runtime-contracts`는 기존 `shared/build.mjs`의 승인 이력 해시 불일치에서 멈췄다. 기준 master에서도 파일 값은 동일했다. M3.1의 Pages 공개 검수는 기존 전장 진입·저장·전투 검사와 조작 검사를 수행한다.
 
-브라우저 재현은 저장소 루트에서 HTTP 서버로 기본 주소를 연 뒤 `python topview/tests/m31_controls.py --base http://127.0.0.1:8000/ --out _local/m31-controls`를 실행한다. 동일 주소를 `world3d-combat-check.py`의 `--base`에 주면 격리 전투를 재검사한다. Cloud의 운영 URL 직접 요청은 HTTP 403을 반환해 실제 공개판은 GitHub Actions에서 검증한다.
+브라우저 재현은 저장소 루트에서 HTTP 서버로 기본 주소를 연 뒤 `python topview/tests/m31_controls.py --base http://127.0.0.1:8000/ --out _local/m31-controls`를 실행한다. 전투 판정은 `node --test topview/tests/skill-r-rules.test.mjs topview/tests/full3d-skill-effects.test.mjs`로 재검사한다. Cloud의 운영 URL 직접 요청은 HTTP 403을 반환해 실제 공개판은 GitHub Actions에서 검증한다.
 
 공개 코드 커밋은 `3294b1d9df7552c518057f6a55ac059b45a0eb57`이다. 최신 master 기획 변경 `3e9e3b4ed`를 병합한 뒤 반영했다. [운영 주소](https://sys8994.github.io/honro/) · [Pages 배포](https://github.com/sys8994/honro/actions/runs/46441009695) · [최초 공개 검수](https://github.com/sys8994/honro/actions/runs/46441011588)
 

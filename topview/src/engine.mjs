@@ -108,7 +108,6 @@ export function spatialEngine(C,space,projection,world) {
       const speed=(s.branch==='rush'?750+base*.95:530+base*.73)*(.5+.5*Math.min(1,Math.max(0,power)));
       return {vx:Math.cos(angle*Math.PI/180)*speed,vy:-Math.sin(angle*Math.PI/180)*speed};
     }
-    predictTurn(u,angle,power,order){return previewFlight(C,this,u,C.SKILLS.A09,angle,power,undefined,true,false,order);}
     supportedShot(p){return space.legal(p,3);}
     elevation(p){return space.elevation(p);}
     gearPath(u,dx,dy){

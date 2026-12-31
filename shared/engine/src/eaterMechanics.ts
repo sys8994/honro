@@ -2,16 +2,11 @@ import type {Engine} from './engine';
 import type {Unit,Projectile} from './types';
 import {clamp,terrainSurfaces,terrainRectIntersects} from './math';
 import {controlled} from './contribution';
-import {skillRadiusFactor} from './progression';
-import {MAGE_AREA_SCALE} from './mageGeometry';
 
 /** Capture and its guide use the same canonical ground-plane units. */
 export function eaterCaptureRadius(rank:number){
  const r=clamp(Math.floor(rank),1,8);
- const prior=200+r*15;
- // 먹귀의 입은 옛 연폭호의 터짐과 같은 넓이로 정했다.
- const primaryBlast=140*skillRadiusFactor(r)*MAGE_AREA_SCALE;
- return Math.max(prior*1.20,primaryBlast);
+ return (200+r*15)*1.20;
 }
 export function eaterTuning(rank:number){const r=clamp(Math.floor(rank),1,8);return {radius:eaterCaptureRadius(r),turns:[2,2,2,3,3,3,4,4][r-1]};}
 /** Narrative identity, never elite rank or display name, makes a boss immune. */

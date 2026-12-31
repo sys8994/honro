@@ -94,17 +94,19 @@ export function bladeThrust(ink,shape,age,growth){
 /** 파진연격의 착지. 몸을 한 바퀴 돌린 검기가 지면을 따라 퍼진다. */
 export function bladeRing(ink,shape,age,growth){
   const {at,radius}=shape,life=artLife.ring,go=out(age/.17),fade=1-smooth(.12,life,age),turn=-out(age/.20)*TAU*1.05;
-  const r=radius*(.20+.80*go),steps=44,wide=.10+.34*radius/3*(1-.5*go);
-  const lane=(k,z)=>Array.from({length:steps+1},(_,i)=>{const a=(shape.angle??0)+turn+i/steps*TAU;return polar(at,r*k,a,z+.05*Math.sin(i*1.9+radius));});
-  const edge=lane(1,0),body=lane(1-wide/r,.05),low=lane(1-wide*2.1/r,.02);
-  const bright=f=>.35+.65*Math.pow(1-f,1.4);
+  const r=radius*(.20+.80*go),steps=88,wide=.10+.34*radius/3*(1-.5*go);
+  const lane=(k,z)=>Array.from({length:steps+1},(_,i)=>{const a=(shape.angle??0)+turn+i/steps*TAU;return polar(at,r*k,a,z+.09*Math.sin(a*2+radius));});
+  // 닫힌 고리가 아니라 칼끝이 한 바퀴 끌고 간 획이다. 머리에서 서고 꼬리에서 사라진다.
+  const edge=lane(1,0),body=lane(1-wide/r,.05),low=lane(1-wide*2.4/r,.02);
+  const bright=f=>smooth(0,.035,f)*Math.pow(1-f,.85);
   for(let i=1;i<=steps;i++){
     const a=bright((i-1)/steps)*fade,b=bright(i/steps)*fade,g=.7+.3*noise(i);
-    ink.quad(body[i-1],body[i],edge[i],edge[i-1],pale,.42*a*g,.42*b*g,.85*b,.85*a);
-    ink.quad(low[i-1],low[i],body[i],body[i-1],mist,0,0,.42*b*g,.42*a*g);
+    ink.quad(body[i-1],body[i],edge[i],edge[i-1],pale,.34*a*g,.34*b*g,.85*b,.85*a);
+    ink.quad(low[i-1],low[i],body[i],body[i-1],mist,0,0,.34*b*g,.34*a*g);
   }
-  ink.line(edge,.036*growth.width,Math.min(1,1.2*fade),paper,false,bright);
-  ink.line(body,.024,.6*fade,soot,false,bright);
+  ink.line(edge,.070*growth.width,Math.min(1,1.25*fade),paper,false,bright);
+  // 앞선 획의 여운이 반 박자 뒤에서 더 높고 가늘게 따라 돈다.
+  for(const [k,z,w] of [[.93,.22,.030],[.84,-.10,.020]])ink.line(lane(k,z),w*growth.width,.62*fade,z>0?paper:soot,false,f=>bright(Math.min(1,f*1.35))*(.55+.45*Math.sin(f*23)**2));
   // 발밑의 흙이 회전 방향으로 쓸려 나간다.
   const floor=at.z-(shape.lift??.95);
   for(let n=0;n<18;n++){
@@ -264,12 +266,17 @@ export function bladeScreen(ink,screen,time,round,age=Infinity){
     ink.line([{...p,z:p.z+.04},{...add(p,side,-k*Math.min(.9,width*.13)),z:p.z+.04}],.018,.42,pale);
   }
   for(let i=spent;i<blocks;i++){
-    const {s,lean,high,long}=slots[i],show=sat(raise*1.6-(Math.abs(s)*1.1)),len=height*long*(last?.55:1)*show;
+    const {s,lean,high,long}=slots[i],show=sat(raise*1.6-(Math.abs(s)*1.1)),len=height*long*1.12*(last?.55:1)*show;
     if(len<=.02)continue;
     const c=add(origin,side,s*width),mid={...c,z:c.z+height*high},dx=lean*len*.42,glint=Math.max(0,Math.sin(time*.9+i*2.3))**18;
-    const a={...add(mid,side,-dx),z:mid.z-len*.5},b={...add(mid,side,dx),z:mid.z+len*.5};
-    ink.line([a,add(mid,normal,.05),b],.017,(last?.34:.52)+.40*glint,pale,true);
-    ink.line([add(a,normal,.03),add(mid,normal,.08),add(b,normal,.03)],.010,.42,soot,true);
+    // 붓으로 그은 초승달 하나가 칼자국 하나다. 등은 두껍고 끝은 바늘처럼 빠진다.
+    const bow=(.10+.08*noise(i*7))*(i%2?1:-1)*len*.55,breath=.012*Math.sin(time*1.3+i);
+    const at=(q,out=0)=>{const h=q-.5,c=Math.cos(h*Math.PI);return {...add(add(mid,side,dx*2*h+(bow+out)*c),normal,.10*c+breath),z:mid.z+len*h};};
+    const rail=out=>Array.from({length:12},(_,n)=>at(n/11,out)),power=(last?.42:.74)+.26*glint,belly=q=>Math.sin(Math.PI*q)**1.5;
+    const edge=rail(0),back=rail(-Math.sign(bow)*.15*(last?.6:1));
+    for(let n=1;n<edge.length;n++){const p=belly((n-1)/11),q=belly(n/11);ink.quad(back[n-1],back[n],edge[n],edge[n-1],mist,0,0,.46*power*q,.46*power*p);}
+    ink.line(edge,.052,power,paper,false,belly);
+    ink.line(back,.016,.34*power,soot,false,belly);
   }
 }
 export function screenRise(ink,{at,normal,width,height},age){
@@ -347,6 +354,18 @@ export function rootedFeet(ink,at,time,floor){
     ink.line([{...p,z:p.z+.17},p],.040,.9,umber,false);
   }
 }
+/** 섭혼부. 보이지 않는 손이 위에서 쥔 붉은 실이 두 손목과 어깨, 목덜미를 붙든다. */
+export function puppeted(ink,at,heading,height,time,seed=0){
+  const side={x:Math.sin(heading),y:-Math.cos(heading),z:0},ahead={x:Math.cos(heading),y:Math.sin(heading),z:0};
+  const hand={x:at.x+.22*Math.sin(time*.5+seed)-ahead.x*.35,y:at.y+.22*Math.cos(time*.43+seed)-ahead.y*.35,z:at.z+height*1.95};
+  for(const [n,[wide,high,out]] of [[-.27,.52,.10],[.27,.52,.10],[-.19,.80,-.02],[.19,.80,-.02],[0,.90,-.07]].entries()){
+    const p={...add(add(at,side,wide*height*.62),ahead,out),z:at.z+height*high},tug=Math.max(0,Math.sin(time*1.1+n*1.9+seed))**6;
+    const pts=Array.from({length:12},(_,i)=>{const q=i/11,m=mix(p,add(hand,side,(n-2)*.055),q),slack=(1-tug)*.13*Math.sin(Math.PI*q);
+      return add(m,side,slack*Math.sin(time*.8+n*2.1));});
+    ink.line(pts,.017,.86+.14*tug,tug>.4?threadHot:thread,false,q=>q<.72?1:1-(q-.72)/.28);
+    ink.line(Array.from({length:7},(_,i)=>polar(p,.055,i/6*TAU)),.016,.9,thread,false);
+  }
+}
 /** 빙호에 언 발. */
 export function frozenFeet(ink,at,seed=0){
   for(let n=0;n<9;n++){
@@ -368,6 +387,22 @@ export function gatheredSouls(ink,at,count,time){
     const a=time*1.3+n*TAU/3,p=polar(at,close,a,.05*Math.sin(time*2+n)),trail=Array.from({length:7},(_,i)=>polar(at,close,a-i*.13,.05*Math.sin(time*2+n-i*.1)));
     ink.line(trail,.030,.55,ghost,true,f=>1-f);ink.bead(p.x,p.y,p.z-.03,0,.95,count>=3?.050:.040);
   }
+}
+/** 반향령. 둥근 머리에서 세 갈래 꼬리가 뒤로 풀리는 작은 혼이다. 사람의 몸을 갖지 않는다. */
+export function echoSoul(ink,at,heading,time,seed=0){
+  const back=heading+Math.PI,breath=1+.07*Math.sin(time*2.2+seed*2),lit=.86+.14*Math.sin(time*3.1+seed*1.7);
+  for(let n=0;n<3;n++){
+    const drift=(n-1)*.34,reach=(n===1?.62:.44)+.05*noise(seed*3+n);
+    const tail=Array.from({length:10},(_,i)=>{
+      const f=i/9,sway=(.03+.10*f)*Math.sin(time*2.6-f*3.4+seed+n*2.1);
+      return polar(at,reach*f,back+drift*f+sway,-.13*f-.20*f*f+.03*Math.sin(time*1.9+n-f*4));
+    });
+    ink.line(tail,.10*breath,.34,ghostDeep,true,f=>(1-f)**.7);
+    ink.line(tail,.042,.62*lit,ghost,true,f=>(1-f)**1.4);
+  }
+  ink.glow(at,.24*breath,.40,ghostDeep);
+  ink.glow(at,.135*breath,.90*lit,ghost);
+  ink.glow(at,.060,.80*lit,paper);
 }
 /** 회귀망령이 되짚는 길. 표적이 실제로 꺾은 곳마다 자국이 남는다. */
 export function retraced(ink,points,age){
@@ -418,13 +453,15 @@ export function standingArts(ink,e,time,reduced,ground){
       const owner=e.unit(u.summonOwner);if(owner&&!owner.dead)soulLine(ink,e.actorPoint(u),e.actorPoint(owner),t+i,0);
       continue;
     }
-    const held=u.hoist,light=u.lightness,bound=u.earthbind,ice=u.frozen,knot=u.knot;
-    if(!held&&!light&&!bound&&!ice&&!knot&&!(u.soulRemnants>0))continue;
+    if(u.summonKind==='echo'){echoSoul(ink,e.actorPoint(u),-(e.unit(u.summonOwner)?.angle??0)*rad,t,i);continue;}
+    const held=u.hoist,light=u.lightness,bound=u.earthbind,ice=u.frozen,knot=u.knot,thrall=u.enthrall;
+    if(!held&&!light&&!bound&&!ice&&!knot&&!thrall&&!(u.soulRemnants>0))continue;
     const foot=e.actorWorld(u);
     if(held)heldAloft(ink,foot,ground(foot.x,foot.y,foot.z)?.z,t);
     if(light)lightened(ink,foot,t,i);
     if(bound)rootedFeet(ink,foot,t,ground);
     if(ice)frozenFeet(ink,foot,i);
+    if(thrall)puppeted(ink,foot,u.tvHeading?Math.atan2(u.tvHeading.y,u.tvHeading.x):0,u.h/C.COMBAT_UNITS_PER_METER,t,i);
     if(knot){const ally=e.unit(knot.ally);if(ally&&!ally.dead)tiedKnot(ink,e.actorPoint(u),e.actorPoint(ally),t);}
     if(u.soulRemnants>0){const p=e.actorPoint(u);gatheredSouls(ink,{...p,z:p.z+.22},u.soulRemnants,t);}
   }

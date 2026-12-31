@@ -528,7 +528,7 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
   ui.save();ui.globalAlpha*=healthAlpha;
   for(const entry of scene.cutscene?[]:actors.values()){
     const {u,body,renderFoot}=entry;
-    if(u.dead||u.hp<=0||u.honroVisualOnly||u.honroSheltered||!e.playerSpiritVisible(u))continue;
+    if(u.dead||u.hp<=0||u.honroVisualOnly||u.honroSheltered||u.summonKind==='echo'||!e.playerSpiritVisible(u))continue;
     const head=scene.screenXYZ({x:renderFoot.x,y:renderFoot.z,z:renderFoot.y+(body.size+6)/40});
     if(head.depth<=.1||head.x<-35||head.x>lens.w+35||head.y<-10||head.y>lens.h)continue;
     if(!(scene.questActorVisibility?.get(u.id)??scene.actorVisible(entry)))continue;
@@ -561,14 +561,6 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
     const remaining=stake.expires!==undefined?` · ${stake.expires-b.round}턴`:'';
     ui.save();ui.font=globalThis.HonroTopview?.canvasFont?.('label','11px serif')??'11px serif';ui.fillStyle='#ddd2b0';ui.textAlign='center';
     ui.fillText(`${C.SKILLS[stake.skill]?.name??'진목'}${remaining}`,p.x,p.y);ui.restore();
-  }
-  const spatialWounds=scene.projectiles3d?.refined;
-  if(active&&b.units.some(u=>u.bladeScreen||!spatialWounds&&u.salheun)){
-    const foot=center(active),transform=plane(scene,foot.x,foot.y,bowPlane);
-    if(transform){
-      const passives=spatialWounds?{b:{units:b.units.filter(u=>u.bladeScreen).map(u=>({...u,salheun:undefined}))}}:e;
-      ui.save();ui.transform(...transform);C.drawCombatPassives(ui,passives,time);ui.restore();
-    }
   }
   const indicateAim=controlledField(scene,e)?aimingNow(scene,charging):e.canAct()&&!scene.storyFrozen;
   // The flat 2D aim mark lies on the caster's ground plane. From the eyes

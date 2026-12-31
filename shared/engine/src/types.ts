@@ -8,7 +8,7 @@ export type Side = 0 | 1 | 2;
 export type Material = 'rock' | 'stone' | 'wood' | 'metal' | 'ice' | 'barrel' | 'device' | 'support' | 'crystal';
 export type WorldPoint = {x:number;y:number;z:number};
 export type LodgedCharm={kind:'charm';id:number;model:'charm';owner:string;skill:string;shot:number;round:number;
-    normal:WorldPoint;target?:string;anchorPoint?:WorldPoint;localNormal?:WorldPoint;scenery?:string;surface?:string;terrain?:string;trapId?:number};
+    normal:WorldPoint;target?:string;anchorPoint?:WorldPoint;localNormal?:WorldPoint;scenery?:string;surface?:string;terrain?:string};
 export type WorldFlight = WorldPoint & {
     /** 옆바람이 실어 준 속도의 몫과 접힌 깃(HPX §16). */
     windDose?: number;folded?: boolean;
@@ -195,7 +195,7 @@ export interface Unit {
     /** 파진연격의 도약이 실제 착지를 기다리는 동안 지니는 두 번째 검기. */
     breach?: DamageOrigin & {skill:string;owner:string;side:Side;shot:number;damage:number;skillRank?:number};
     beastAction?: DamageOrigin & {skill:string;target:string;elapsed:number;damage:number;shot:number;facing:number;travel:number;struck:boolean;lastPosition?:Vec};
-    meleeAction?: DamageOrigin & {skill:string;visualRank?:number;visualEdgeRank?:number;elapsed:number;index:number;damage:number;range:number;power:number;shot:number;target?:string;lifeCost?:number;angle?:number;span?:number;worldSpin?:true};
+    meleeAction?: DamageOrigin & {skill:string;visualRank?:number;visualEdgeRank?:number;elapsed:number;index:number;damage:number;range:number;power:number;shot:number;target?:string;lifeCost?:number;angle?:number;span?:number};
     retreat?: boolean;
     /** PACE 수색: this turn's combat action was exchanged for 1.5x movement. */
     search?: boolean;
@@ -433,7 +433,6 @@ export interface Projectile extends DamageOrigin {
     /** 회귀망령이 되짚을 길. */
     trace?: {points:WorldPoint[];index:number};
     discharged?: Record<string,{count:number;age:number;travel:number}>;
-    dived?: boolean;
     orbit?: {seed:number;blades:{radius:number;omega:number;phase:number;mod:number;hits:Record<string,number>;lastHits:Record<string,number>;blocked?:true}[]};
     apexY?: number;
     preparedRank?: number;

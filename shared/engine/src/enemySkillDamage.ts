@@ -2,7 +2,7 @@ import type {Skill} from './types';
 
 /**
  * MONSTER-CORE M3-A4: authored damage of the NPC/monster copies of hero skills (L-prefixed, plus the
- * enemy-only S99). These copies used to pass through balanceModel.skillBalanceFactor on every hit;
+ * enemy-only S99). These copies used to pass through a legacy normalisation factor on every hit;
  * the effective value at the time of removal is now the authored value, and future tuning happens
  * here. Hero skills are untouched.
  */

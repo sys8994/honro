@@ -16,7 +16,6 @@ import type { ClassId, HeroProgress, Roster, Profile, Unit } from './types';
 import {SKILLS} from './data';
 import { clamp } from './math';
 import { MANA_COST_MULTIPLIER,PLAYER_MAGE_DAMAGE_MULTIPLIER,PLAYER_MAGE_OFFENSE_BOOST,PLAYER_ARCHER_DAMAGE_MULTIPLIER,movementBudget,migrateMovementBudget,HERO_MOVEMENT_SCALE } from './balance';
-import { skillBalanceFactor } from './balanceModel';
 import {EATER_BASE_HP,SPIRIT_HP,SPIRIT_TURNS,SEW_TURNS,MANIFEST_FORM_BONUS,MANIFEST_TURNS,BETRAY_TURNS} from './occultData';
 export const CLASS_IDS: ClassId[] = ['mage', 'archer', 'knight', 'occultist'];
 export const MAX_LEVEL = 30;
@@ -128,7 +127,7 @@ function skillBaseEffectRows(id:string,rank:number):EffectRow[]{
  const s=SKILLS[id];if(!s)return [];const r=clamp(rank,0,8),p=rankPower(r),pct=(v:number)=>`${+(v*100).toFixed(1)}%`,num=(v:number)=>`${+v.toFixed(1)}`;
  const row=(label:string,value:string):EffectRow=>({label,value});
  if(!s.passive){
-  const rr=s.basic?1:Math.max(1,r),newStake={rangeRevision:STAKE_RANGE_REVISION,rank:rr},dmg=Math.round(s.damage*skillBalanceFactor(s)*skillRankDamage(s.id,rr)*(s.cls==='mage'&&s.redesigned&&!s.enemyOnly?PLAYER_MAGE_DAMAGE_MULTIPLIER*PLAYER_MAGE_OFFENSE_BOOST:1*(s.cls==='archer'&&s.redesigned&&!s.enemyOnly?PLAYER_ARCHER_DAMAGE_MULTIPLIER:1))*10)/10,mp=Math.round(s.cost*skillManaFactor(rr)*MANA_COST_MULTIPLIER),rad=s.redesigned?({M03:waveArcDimensions(rr).radius,M15:baguaRadius(rr),M07:stakeRadius(shatterStakeDimensions.effect,newStake),M10:stakeRadius(45,newStake),M08:stakeRadius(260,newStake),M09:gateActivationRadius(newStake),M99:stakeRadius(220,newStake)} as Record<string,number>)[id]??Math.round(s.radius*skillRadiusFactor(rr)*full3dAreaScale(id)*full3dMeleeAreaScale(id)*(s.cls==='mage'&&s.branch==='gourd'?MAGE_AREA_SCALE:1)):Math.round(s.radius*skillRadiusFactor(rr)*full3dAreaScale(id));
+  const rr=s.basic?1:Math.max(1,r),newStake={rangeRevision:STAKE_RANGE_REVISION,rank:rr},dmg=Math.round(s.damage*skillRankDamage(s.id,rr)*(s.cls==='mage'&&s.redesigned&&!s.enemyOnly?PLAYER_MAGE_DAMAGE_MULTIPLIER*PLAYER_MAGE_OFFENSE_BOOST:1*(s.cls==='archer'&&s.redesigned&&!s.enemyOnly?PLAYER_ARCHER_DAMAGE_MULTIPLIER:1))*10)/10,mp=Math.round(s.cost*skillManaFactor(rr)*MANA_COST_MULTIPLIER),rad=s.redesigned?({M03:waveArcDimensions(rr).radius,M15:baguaRadius(rr),M07:stakeRadius(shatterStakeDimensions.effect,newStake),M10:stakeRadius(45,newStake),M08:stakeRadius(260,newStake),M09:gateActivationRadius(newStake),M99:stakeRadius(220,newStake)} as Record<string,number>)[id]??Math.round(s.radius*skillRadiusFactor(rr)*full3dAreaScale(id)*full3dMeleeAreaScale(id)*(s.cls==='mage'&&s.branch==='gourd'?MAGE_AREA_SCALE:1)):Math.round(s.radius*skillRadiusFactor(rr)*full3dAreaScale(id));
   if(s.martial){
    const melee=s.branch==='sword'&&s.damage>0,charge=['melee','meleeWide','meleeDown','meleeCombo','lifeThrust'].includes(s.mode);
    return [...(dmg>0?[row(PRIMARY_DAMAGE[id]??'기본 피해',num(dmg))]:[]),row('기력',num(mp)),

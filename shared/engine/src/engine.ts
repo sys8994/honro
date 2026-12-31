@@ -37,7 +37,6 @@ import {multishotProfile, waveCount} from './projectileGrowth';
 import {MAGE_AREA_SCALE,full3dAreaScale,fireGourdRadius} from './mageGeometry';
 import {resolveGate} from './gateTravel';
 import {migrateMovementBudget, movementBudget, ACTION_REVIEW_SECONDS, WORLD_ACTION_REVIEW_SECONDS, CHARGE_ACCELERATION, MAX_CHARGE_SECONDS, VOLLEY_INTERVAL, DIFFICULTIES, MANA_COST_MULTIPLIER, PLAYER_MAGE_DAMAGE_MULTIPLIER, PLAYER_MAGE_OFFENSE_BOOST, PLAYER_ARCHER_DAMAGE_MULTIPLIER} from './balance';
-import { skillBalanceFactor } from './balanceModel';
 import { evaluateStageEnd } from './stageRules';
 import type {Battle, Unit, Projectile, Skill, Side, Terrain, Vec, WorldPoint, Zone, Event} from './types';
 import {SKILLS, STAGES, ENEMIES} from './data';
@@ -262,7 +261,7 @@ export abstract class Engine {
     effective(s: Skill, u: Unit) {
         // One skill-rank damage rule for every actor (MONSTER-CORE M2): a basic skill stays rank 1.
         const rank = s.basic?1:u.ranks[s.id] || 1;
-        let speed = s.speed, damage = s.damage * skillBalanceFactor(s) * u.attack * (1-attackLoss(this,u)) * skillRankDamage(s.id,rank), radius = s.radius;
+        let speed = s.speed, damage = s.damage * u.attack * (1-attackLoss(this,u)) * skillRankDamage(s.id,rank), radius = s.radius;
         if (u.side === 0) {
             if(this.b.honroMonsterReworkRevision===1&&u.honroMonsterCondition?.kind==='weak')damage*=.88;
             radius *= skillRadiusFactor(rank)*full3dAreaScale(s.id);

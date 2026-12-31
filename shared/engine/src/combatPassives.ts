@@ -4,11 +4,12 @@ import {passiveRank} from './progression';
 import {equipmentActor} from './equipment';
 import {waveReserve,returnedMana,momentumPerMetre,remnantRule,gleanRule,gourdMastery} from './skillRules';
 import {partyPower,wound} from './skillEffects';
+import {SOUL_SKILLS} from './occultMechanics';
 
 /** 실제 보행 1m에 드는 이동력. 월드 이동은 112.5단위가 1m이고 동행의 걸음은 이동력 1에 1.5를 간다. */
 export const MOVE_PER_METRE=112.5/1.5;
 export const leftoverMetres=(u:Unit)=>Math.max(0,u.moveLeft)/MOVE_PER_METRE;
-const soulBranch=(s:Skill)=>s.cls==='occultist'&&s.branch==='spirit'&&!s.basic&&!s.enemyOnly;
+const soulBranch=(s:Skill)=>SOUL_SKILLS.has(s.id)&&!s.basic;
 
 /** 잔혼 · 세 점이 찬 다음 혼행은 기력을 쓰지 않는다. */
 export const freeSpirit=(u:Unit,s:Skill)=>soulBranch(s)&&equipmentActor(u)&&passiveRank(u,'OP05')>0&&(u.soulRemnants||0)>=remnantRule(1).need;

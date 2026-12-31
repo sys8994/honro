@@ -347,7 +347,6 @@ test('M3-A4 NPC copies of hero skills carry authored damage; no normalization fa
   assert.ok(copies.length>=50);
   for(const s of copies){
     assert.equal(s.authoredDamage,true,s.id);
-    assert.equal(W.skillBalanceFactor(s),1,s.id);
   }
   // Baked from the last effective values (authored x factor), e.g. LO09 29 x 1.849, LA01 43 x 1.559, LS01 54 x .865.
   assert.deepEqual(['LO09','LO10','LA01','LA02','LM01','LM06','LS01','LS09'].map(id=>W.SKILLS[id].damage),[53.6,48.7,67,71.5,63.8,46,46.7,50.8]);

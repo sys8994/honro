@@ -89,6 +89,34 @@ export class WorldInk{
     this.tri(a,c,d,color,color,color,va,vc,vd);
   }
 
+  // 팔괘진의 한 면. 땅의 획이 가장 진하고, 솟은 기운은 결을 이루며 위로 갈수록 옅어진다.
+  trigramWall({height},a,b,group,age,energy,wash,width){
+    const rim=group==='rim',up=(q,h)=>({...q,z:q.z+h}),rows=[0,.22,.55,1],alpha=rim?[1.5,.86,.34,0]:[.62,.30,.10,0];
+    for(let k=1;k<rows.length;k++){const lo=height*rows[k-1],hi=height*rows[k];
+      this.quad(up(a,lo),up(b,lo),up(b,hi),up(a,hi),ink,wash*alpha[k-1],wash*alpha[k-1],wash*alpha[k],wash*alpha[k]);}
+    const seed=a.x*3.1+a.y*5.7;
+    this.line(Array.from({length:7},(_,i)=>up(lerp(a,b,i/6),.05)),(rim?.105:.062)*width,energy*(rim?1:.74),white,true,q=>.58+.42*Math.sin(q*9+seed)**2);
+    if(!rim)return;
+    for(let k=0;k<5;k++){
+      const q=lerp(a,b,(k+.5)/5),reach=height*(.42+.58*Math.abs(Math.sin(seed+k*2.4))),sway=.11*Math.sin(seed+k);
+      this.line(Array.from({length:6},(_,i)=>{const h=i/5;return {x:q.x+sway*Math.sin(h*4+age*7+k),y:q.y+sway*Math.cos(h*3.4+age*6+k),z:q.z+reach*h};}),.052*width,energy*.62,white,true,h=>(1-h)**1.2);
+    }
+    this.line([up(a,height),up(lerp(a,b,.5),height),up(b,height)],.024*width,energy*.30,white,true,q=>Math.sin(q*Math.PI));
+  }
+
+  // 여덟 방위의 괘. 세 효를 땅에 눕혀 그린다. 끊긴 효가 음이다.
+  trigrams({at,vertices},reach,energy,width){
+    for(const [i,v] of vertices.entries()){
+      const shown=sat(reach*8-i);if(!shown)continue;
+      const w=vertices[(i+1)%8],mid=lerp(v,w,.5),out=sub(mid,at),n=Math.hypot(out.x,out.y)||1,side={x:-out.y/n,y:out.x/n,z:0},half=n*.13*shown;
+      for(let row=0;row<3;row++){
+        const c={...lerp(at,mid,.66+row*.075)};c.z+=.06;
+        for(const [from,to] of i>>row&1?[[-1,-.2],[.2,1]]:[[-1,1]])
+          this.line([add(c,side,half*from),add(c,side,half*(from+to)/2),add(c,side,half*to)],n*.030*width,energy*.92,white,true,q=>.72+.28*Math.sin(q*Math.PI));
+      }
+    }
+  }
+
   line(points,width,power,tint=white,taper=true,profile){
     let prev,oldOpacity;
     for(const [i,p] of points.entries()){
@@ -108,6 +136,13 @@ export class WorldInk{
     }
   }
 
+  /** 카메라를 보는 둥근 빛. 가운데에서 테두리로 풀린다. */
+  glow(at,r,power,tint){
+    const view=sub(this.eye,at),flat=Math.hypot(view.x,view.y)||1e-6,far=Math.hypot(flat,view.z);
+    const right={x:-view.y/flat,y:view.x/flat,z:0},up=cross(view,right),n=1/(Math.hypot(up.x,up.y,up.z)||1);
+    const rim=a=>add(add(at,right,r*Math.cos(a)),up,r*n*Math.sin(a)),lit=power*Math.min(1,Math.max(0,far-.5));
+    for(let i=0,a=rim(0);i<12;i++){const b=rim((i+1)*Math.PI/6);this.tri(at,a,b,tint,tint,tint,lit,0,0);a=b;}
+  }
   bead(x,y,z,age,fade,r){
     const dx=y-this.eye.y,dy=this.eye.x-x,k=r/(Math.hypot(dx,dy)||1);
     const left={x:x-dx*k,y:y-dy*k,z},right={x:x+dx*k,y:y+dy*k,z};
@@ -301,13 +336,7 @@ export class WorldInk{
           this.quad(add(a,n,-r),add(a,n,r),add(b,n,r),add(b,n,-r),ink,wash*.45,wash*.45,wash,wash);
           this.line([a,b],Math.min(.125,r*.59)*inkWidth,energy,white,false);
         }else if(shape.kind==='tetra')this.line([a,b],Math.min(.11,width*.53)*inkWidth,energy,white,false);
-        else{
-          const top=q=>({...q,z:q.z+shape.height});
-          this.quad(a,b,top(b),top(a),ink,wash*.66,wash*.80,wash*.43,wash*.28);
-          this.line([a,b],.058*inkWidth,energy*(group==='rim'?.88:.68),white,false);
-          this.line([top(a),top(b)],.047*inkWidth,energy*.75,white,false);
-          this.line([b,top(b)],.050*inkWidth,energy*.5,white,false);
-        }
+        else this.trigramWall(shape,a,b,group,age,energy,wash,inkWidth);
       }
       if(shape.kind==='tetra'&&age>=plan.faceAt-1e-8){
         const v=shape.vertices;
@@ -317,15 +346,11 @@ export class WorldInk{
         }
       }
       if(shape.kind==='baguaWall'&&age>0){
-        const {at,radius,height}=shape,rise=Math.min(height,age*plan.rise),top={...at,z:at.z+rise};
-        for(let i=0;i<24;i++){
-          const a=i*Math.PI/12,b=(i+1)*Math.PI/12;
-          const lo=rimPoint(at,radius,a),hi=rimPoint(at,radius,b);
-          const a1={...lo,z:top.z},b1={...hi,z:top.z};
-          this.quad(lo,hi,b1,a1,ink,wash*.4,wash*.4,wash*.32,wash*.32);
-          this.line([a1,b1],.040*inkWidth,energy*.72,white,false);
-        }
-        this.line([at,top],.060*inkWidth,energy*.86,white,false);
+        this.trigrams(shape,age/plan.duration,energy,inkWidth);
+        // 가운데 기둥은 굳은 선이 아니라 서로 감기며 오르는 기운이다.
+        const {at,radius}=shape,rise=Math.min(shape.height,age*plan.rise);
+        for(let k=0;k<4;k++)this.line(Array.from({length:15},(_,n)=>{const q=n/14,a=k*Math.PI/2+q*2.6+age*3;
+          return {...rimPoint(at,radius*(.92-.55*q),a),z:at.z+rise*q};}),.050*inkWidth,energy*.72,white,true,q=>.25+.75*Math.sin(q*Math.PI));
       }
       return true;
     }
@@ -359,7 +384,7 @@ export class WorldInk{
       return true;
     }
     if(shape.kind==='arcShell'||shape.kind==='ringShell'){
-      const rows=[-1,-.49,0,.46,1],strength=[0,.34,1,.47,0],steps=shape.kind==='ringShell'?24:14;
+      const rows=[-1,-.49,0,.46,1],ring=shape.kind==='ringShell',strength=ring?[0,.30,.82,.16,0]:[0,.34,1,.47,0],steps=ring?36:14;
       const extent=progress(0,duration);
       if(extent<=0)return true;
       const count=Math.ceil(steps*extent),start=shape.startAngle??0;
@@ -373,9 +398,16 @@ export class WorldInk{
         // 한 굵기의 관으로 보이지 않도록 붓결을 살려 굵기가 숨 쉬고, 위아래로 가는 결이 따른다.
         const breathe=i=>.52+.30*Math.sin(i*1.31+side)+.18*Math.sin(i*2.7+t*9);
         this.line(band[2],Math.min(.085,shape.width*.46)*inkWidth,energy*.95,white,true,f=>(.30+.70*f)*(.62+.38*breathe(f*count)));
-        for(const row of [1,3])this.line(band[row].map((p,i)=>({...p,z:p.z+.06*Math.sin(i*1.9+row+t*7)})),.022*inkWidth,energy*.50,white,true,f=>.35+.65*breathe(f*count+row));
+        // 둘레가 큰 동심파의 윗결은 이어진 테두리가 아니라 끊기며 흩어지는 물보라다.
+        for(const row of ring?[1]:[1,3])this.line(band[row].map((p,i)=>({...p,z:p.z+.06*Math.sin(i*1.9+row+t*7)})),.022*inkWidth,energy*.50,white,true,f=>.35+.65*breathe(f*count+row));
       }
       if(shape.kind==='ringShell'){
+        for(let k=0;k<44;k++){
+          const q=k/44*Math.PI*2+Math.sin(k*5.3)*.06,r=shape.radius*extent,out={x:Math.cos(q),y:Math.sin(q),z:0};
+          const base=shellPoint(shape,start+q,0),high=.35+.85*Math.abs(Math.sin(k*2.3));
+          const foot={...base,x:shape.at.x+(base.x-shape.at.x)*extent,y:shape.at.y+(base.y-shape.at.y)*extent};
+          this.line([foot,add({...foot,z:foot.z+high*.55},out,.10*r*.3),add({...foot,z:foot.z+high},out,.22*r*.3)],.050*inkWidth,energy*.62,white,true,f=>(1-f)**1.1);
+        }
         // 껍질보다 약한 안쪽 파동은 발밑에서 번지는 잔물결로 읽힌다.
         const {at,radius}=shape,ground=this.floorZ?.(at)??at.z;
         for(let k=0;k<4;k++){
@@ -387,18 +419,10 @@ export class WorldInk{
       return true;
     }
     if(shape.kind==='baguaWall'){
-      const {at,vertices,height}=shape;
-      for(const [i,a] of vertices.entries())for(const outer of [false,true]){
-        const start=outer?.082+(i%4)*.021:(i%4)*.013,reach=progress(start,.16);
-        if(reach<=0)continue;
-        const b=lerp(outer?a:at,outer?vertices[(i+1)%8]:a,reach),from=outer?a:at;
-        const rise=height*progress(start+.075,.18),top=p=>({...p,z:p.z+rise});
-        this.line([from,lerp(from,b,.62),b],.058*inkWidth,energy*(outer?.88:.68),white,true,f=>.63+.37*f);
-        if(rise<=0)continue;
-        this.quad(from,b,top(b),top(from),ink,wash*.66,wash*.80,wash*.43,wash*.28);
-        this.line([top(from),top(b)],.047*inkWidth,energy*(outer?.84:.50),white,true);
-        this.line([b,top(b)],.050*inkWidth,energy*(outer?.76:.44),white,true);
-      }
+      const {at,vertices}=shape,extent=progress(0,duration);
+      for(const [i,a] of vertices.entries())for(const [from,to,group] of [[at,a,'ray'],[a,vertices[(i+1)%8],'rim']])
+        if(extent>0)this.trigramWall(shape,from,lerp(from,to,extent),group,extent*duration,energy,wash,inkWidth);
+      this.trigrams(shape,extent,energy,inkWidth);
       return true;
     }
     if(shape.kind==='bladePanel'){

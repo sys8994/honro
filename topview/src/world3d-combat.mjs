@@ -30,8 +30,9 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const bodiless=new Set(['echo','gleaner','sew']);
 const air=u=>globalThis.HonroWorld.archetypes[u.honroVariant||u.honroType]?.flying||u.summonKind==='lantern'||bodiless.has(u.summonKind);
 /** 몸을 스쳐 지나가는 돌격. 닿은 몸과 부딪쳐 멈추지 않는다. */
-/** 반향령이 겨눌 때 서는 자리: 옆, 위, 뒤 (m). */
-const echoSeats=[[1.15,.55,.15],[-1.15,.55,.15],[.62,1.25,.35],[-.62,1.25,.35],[0,1.75,.55]];
+/** 반향령의 자리: 옆, 위, 뒤 (m). 겨눌 때는 소단의 손끝을 축으로 바짝 모여 나란한 탄길을 만들고, 그 밖에는 몸 둘레를 떠돈다. */
+const echoLanes=[[-.27,.08,.35],[.27,.08,.35],[-.72,-.06,.15],[.72,-.06,.15],[0,.62,.4]],echoLoose=[[1.15,.2,.15],[-1.15,.2,.15],[.62,.9,.35],[-.62,.9,.35],[0,1.4,.55]];
+const echoHand={side:.29,up:.2};
 const rushThrough=new Set(['warriorPart','warriorFlank','warriorBreach']);
 // 땅을 딛고 달리는 몸과 땅을 가르는 검기, 짝을 이루는 두 날은 바람에 밀리지 않는다.
 const windless=new Set(['warriorPart','bladeGround','bladeScissor']);
@@ -1297,9 +1298,9 @@ export function withWorldCombat(Base,C,space,world){
     /** 겨누는 쪽을 축으로 좌우와 위에 벌려 선다. 벽 너머로는 나가지 않는다. */
     echoSeat(owner,echo,time){
       const at=this.aimWorld(owner),h=-owner.angle*rad;
-      const slot=echoSeats[(echo.echoSlot??0)%echoSeats.length];
-      let [side,up,back]=slot;
-      if(time!==undefined){
+      let [side,up,back]=(time===undefined?echoLanes:echoLoose)[(echo.echoSlot??0)%echoLanes.length];
+      if(time===undefined){side+=echoHand.side;up+=echoHand.up;}
+      else{
         // 겨누지 않을 때는 제 자리 둘레를 천천히 떠돈다.
         const phase=time*(.55+.09*(echo.echoSlot??0))+(echo.echoSlot??0)*2.4;
         side+=.28*Math.sin(phase);back+=.34*Math.cos(phase*.8);up+=.16*Math.sin(phase*1.7);
@@ -2981,7 +2982,6 @@ export function withWorldCombat(Base,C,space,world){
         if(!this.previewing&&p.skill.startsWith('A')&&!p.body&&!p.mode.endsWith('Chip')&&h.xyz&&(h.unit||h.corpse||h.worldSurface)){
           const surface=h.worldSurface, target=h.unit??h.corpse;
           const velocity=h.velocity??{x:before.vx,y:before.vy,z:before.vz};
-          const marked=target?.wounds?.[p.owner]?.shot===p.shot;
           // Rock already receives a sharp chip effect. Wooden and earthen
           // surfaces, and actual terminal body contacts, can carry the arrow.
           if(!(surface?.kind==='prop'&&world.collision.removed(surface.id))&&flat(velocity.x,velocity.y,velocity.z)>.05&&
@@ -2991,7 +2991,7 @@ export function withWorldCombat(Base,C,space,world){
             const terrain=this.b.terrain.find(t=>t.id===h.terrain?.id);
             const attachment={kind:'arrow',id:p.id,owner:p.owner,round:this.b.round,
               model,velocity,scenery:surface?.kind==='prop'?surface.id:undefined,target:target?.id,actorAt:target?this.actorWorld(target):null,
-              markTurn:marked?this.unit(p.owner)?.arrowTurn:undefined,terrain:terrain?.id};
+              terrain:terrain?.id};
             const event={name:'arrowLodged',...legacy(at),arrow:attachment};
             if(!target&&this.waterPass?.get(p)===true&&surface.normal&&['dirt','path','wood'].includes(surface.material)&&
               !veils.some(v=>!this.b.honroJourney?.flags?.[v.until]&&inVeil(v,at)))event.wetNormal=surface.normal;

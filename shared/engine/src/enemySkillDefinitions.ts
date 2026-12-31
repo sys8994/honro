@@ -2,11 +2,11 @@ import type {Skill} from './types';
 import {ENEMY_SKILL_DAMAGE} from './enemySkillDamage';
 
 // NPC and save-only IDs. No hero is cloned from this table or vice versa.
-// Only O99 has no legacyId and retains its own damage.
+// Only O99 has no legacyId and is authored here.
 export function enemySkillDefinitions(): Skill[] {
  return [
   {id:"S99",cls:"knight",name:"파성진",tag:"궁극기 · 파성 돌격",desc:"전장을 가로질러 파성의 일격을 펼친다. 몰아친 검세가 적진을 밀어내고 마지막 착지가 대지를 뒤흔든다.",cost:60,damage:ENEMY_SKILL_DAMAGE.S99,radius:184,speed:1.28,wind:0.28,mode:"cataclysmCharge",color:"#e2c4ff",icon:"sword",terrain:3.5,ultimate:false,cooldown:2,legacyId:"S99",enemyOnly:true},
-  {id:"O99",cls:"occultist",name:"백귀야행",tag:"궁극기 · 경계 붕괴",desc:"산 자와 죽은 자의 경계가 열린다. 쏟아져 나온 원혼과 귀신들이 밤길을 채운다.",cost:86,damage:116,radius:190,speed:0.84,wind:0.18,mode:"nightParade",color:"#b780f0",icon:"vortex",terrain:0.35,ultimate:false,gravity:0.18,enemyOnly:true},
+  {id:"O99",cls:"occultist",name:"백귀야행",tag:"궁극기 · 경계 붕괴",desc:"산 자와 죽은 자의 경계가 열린다. 쏟아져 나온 원혼과 귀신들이 밤길을 채운다.",cost:86,damage:55.39,radius:190,speed:0.84,wind:0.18,mode:"nightParade",color:"#b780f0",icon:"vortex",terrain:0.35,ultimate:false,gravity:0.18,enemyOnly:true},
   {id:"LO08",cls:"occultist",name:"악령진",tag:"저주 · 5라운드",desc:"넓은 범위에 악령의 낙인을 새긴다. 피해는 작지만 5라운드 동안 지속 피해를 준다.",cost:34,damage:ENEMY_SKILL_DAMAGE.LO08,radius:156,mode:"curseDot",icon:"rune",color:"#8d62b7",speed:0.95,wind:0.65,terrain:0.3,enemyOnly:true,ultimate:false,legacyId:"O08"},
   {id:"LO09",cls:"occultist",name:"봉혼부",tag:"저주 · 속박",desc:"맞은 적의 이동과 공격력을 크게 낮춘다. 범위 내 여러 적에게 짧게 번진다.",cost:30,damage:ENEMY_SKILL_DAMAGE.LO09,radius:88,mode:"curseBind",icon:"bind",color:"#9e7bc2",speed:1.04,wind:0.52,terrain:0.4,enemyOnly:true,ultimate:false,legacyId:"O09"},
   {id:"LO10",cls:"occultist",name:"연쇄원한",tag:"저주 · 전염",desc:"낙인이 폭발하며 주변 적에게 짧은 원한을 전염시킨다. 밀집 대형에 강하다.",cost:38,damage:ENEMY_SKILL_DAMAGE.LO10,radius:104,mode:"curseChain",icon:"burst",color:"#c061a5",speed:0.98,wind:0.58,terrain:0.4,enemyOnly:true,ultimate:false,legacyId:"O10"},

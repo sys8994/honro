@@ -161,13 +161,12 @@
 node topview/build.mjs
 python -m http.server 8080
 # 별도의 셸에서
-python topview/tests/projectile_review.py --base http://localhost:8080/ --out _local/reports/projectile-flight
 python topview/tests/play_chapter.py --base http://localhost:8080/ --entry-only --out _local/reports/projectile-entry
 python topview/tests/play_chapter.py --mobile --base http://localhost:8080/HONRO.html --entry-only --out _local/reports/projectile-entry
 python topview/tests/campaign_field.py --base http://localhost:8080/ --chapters 5 --missions --out _local/reports/projectile-missions
 ```
 
-전수 검사는 5장 실제 지형에서 독립 전투 사본을 만들어 네 직업의 액티브 64종을 여덟 방향·세 세기·세 환경(무풍·횡풍·국소 흐름)로 발사한다. 목표 지점이 있는 발사는 프리뷰와 최초 종료·전환 좌표를 비교한다. 별도 비교에는 같은 적·같은 난수의 정밀/과충전, 북·남 넉백, 앞뒤로 겹친 적, 실제 엄폐물, 5종 북향 돌격, 축지문 재사용 거절, 회풍참·화호 비행 중 직렬화/재개, 구판 북향 돌격 저장 복원, 까마귀·박쥐의 빗나간 투사체, 패시브 20종의 직접 발동 거절이 포함된다. 이 결과와 캠페인 HUD의 실제 발사 입력을 구분한다. 패시브 20종과 실존 장비 52개를 조건에 맞게 장착한 발사를 포함한다. 모든 장비 두 개의 조합, 통달별 밸런스, 모바일 실기기의 체감은 미검수다.
+현행 84종의 전수 시전은 `node tools/balance/skill-bench.mjs`가 정식 3D 전투로 돌린다. 아래는 평면 시점 당시 전수 검사의 범위다. 당시 검사는 5장 실제 지형에서 독립 전투 사본을 만들어 네 직업의 액티브 64종을 여덟 방향·세 세기·세 환경(무풍·횡풍·국소 흐름)로 발사한다. 목표 지점이 있는 발사는 프리뷰와 최초 종료·전환 좌표를 비교한다. 별도 비교에는 같은 적·같은 난수의 정밀/과충전, 북·남 넉백, 앞뒤로 겹친 적, 실제 엄폐물, 5종 북향 돌격, 축지문 재사용 거절, 회풍참·화호 비행 중 직렬화/재개, 구판 북향 돌격 저장 복원, 까마귀·박쥐의 빗나간 투사체, 패시브 20종의 직접 발동 거절이 포함된다. 이 결과와 캠페인 HUD의 실제 발사 입력을 구분한다. 패시브 20종과 실존 장비 52개를 조건에 맞게 장착한 발사를 포함한다. 모든 장비 두 개의 조합, 통달별 밸런스, 모바일 실기기의 체감은 미검수다.
 
 횡스크롤 비교판 `5bbd630d`에서도 기존 `tests/player-range.mjs:36`의 복제 횟수 단언(실제 6, 기대 0)과 `tests/combo-landing-turn.mjs`의 축소 UI 환경(`HonroEquipmentUI.key` 없음)이 실패한다. 원본 천뢰호와 비행 적 넉백 검사는 별도 실행한다.
 

@@ -54,7 +54,7 @@ const supportBridge=.42,supportFallSpeed=3,supportHeight=.42,touchdown=.12; // s
 const renderMotionOptions={showCarried:true};
 const rushContactSkills=new Set(['S01','S04','S06','S13','S15']);
 const heroes=['seolo','damheo','hwigyeom','sodan'];
-const summons=['stalker','lantern','charger','warden','host','eater','echo','earthbound'].map(kind=>'summon_'+kind);
+const summons=['lantern','warden','eater','echo','earthbound'].map(kind=>'summon_'+kind);
 
 function withSummons(models){
   if(models.has('sodan'))for(const kind of summons)models.add(kind);
@@ -1168,10 +1168,7 @@ class WorldActors extends ActorMotion {
       const warning=u.honroMonsterWindup||u.enemyEffectCast;
       const player=playable.has(kind);
       const heading=visualHeading(u,warning,motion,player?1:-1,renderAt.time??b.hpxClock?.time);
-      const lag=hpx?hpx.time-renderAt.time:0;
-      const spin=!u.dead&&!sword&&u.meleeAction?.worldSpin?
-        THREE.MathUtils.clamp((u.meleeAction.elapsed-lag)/.34,0,1)*Math.PI*2:0;
-      let yaw=kind==='refuge_gate'?(b.tvCteEditorTest?(u.tvCteActorRotation??0):0):((!u.dead&&!warning&&!motion&&u!==preparing?renderAt.facing:undefined)??Math.atan2(heading.x,heading.y))+spin;
+      let yaw=kind==='refuge_gate'?(b.tvCteEditorTest?(u.tvCteActorRotation??0):0):((!u.dead&&!warning&&!motion&&u!==preparing?renderAt.facing:undefined)??Math.atan2(heading.x,heading.y));
       const grounded=hpx?!!hpx.ground&&!hpx.flying:!u.airborne;
       const verticalVelocity=renderAt.velocity?.z;
       const worldMotion=this.motionWorld;
@@ -1431,7 +1428,9 @@ class WorldActors extends ActorMotion {
       // Retain its normal pose only within the light's footprint, and submit it
       // exclusively to the depth pass when outside the color camera.
       const shadowOnly=!inView&&!!scene.shadowAffects?.(this.cullBounds,camera);
-      entry.root.visible=(inView||shadowOnly)&&!scene.cutscene?.gone?.has(u.id);
+      // 반향령의 몸은 혼불로만 그린다(world3d-vfx-arts.echoSoul).
+      entry.wisp=u.summonKind==='echo';
+      entry.root.visible=(inView||shadowOnly)&&!entry.wisp&&!scene.cutscene?.gone?.has(u.id);
       if(!entry.root.visible){
         if(entry.idleContact)entry.idleContact.surface=null;
         this.restorePose(entry);
@@ -1676,7 +1675,7 @@ class WorldActors extends ActorMotion {
       }
       // Expiry may remove the unit and its body within one simulation tick.
       // Leave just the light in world space, never a cloned actor or a pick.
-      if(entry.summonAlive&&!reduced&&entry.root.visible){
+      if(entry.summonAlive&&!reduced&&(entry.root.visible||entry.wisp)){
         const unit=e.unit(id);
         if(!unit||unit.summonDismissed||unit.eaterReleased){
           const fx=createDeparture(this.group,'release','#c4adef');

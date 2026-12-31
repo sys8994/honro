@@ -4,16 +4,7 @@ O14 혼매듭은 지형에 착지하면 지상 먹귀를 만든다. 범위 내 �
 
 먹귀는 적 진영의 공격 가능한 몸이지만 자체 이동/공격/턴은 없다. 넉백과 지형 물리는 유지한다. 포획자는 원래 ID·HP·성장/퀘스트 정보를 보존하되 전장에서 행동·충돌·피격·물리·렌더·미니맵 대상에서 제외한다. 처치 목표는 이들을 살아있는 적으로 계속 센다. 먹귀 자체는 목표/처치/XP 수에 포함하지 않는다.
 
-| SP | 반경 | 지속(적 라운드) | HP 배수 | 경지15 HP |
-|---|---:|---:|---:|---:|
-| 1 | 215 | 2 | 1.00 | 243 |
-| 2 | 230 | 2 | 1.07 | 260 |
-| 3 | 245 | 2 | 1.14 | 277 |
-| 4 | 260 | 3 | 1.21 | 294 |
-| 5 | 275 | 3 | 1.28 | 311 |
-| 6 | 290 | 3 | 1.35 | 328 |
-| 7 | 305 | 4 | 1.42 | 345 |
-| 8 | 320 | 4 | 1.49 | 362 |
+무장비 포획 반경은 1→8경지에 2.29→3.41m, 지속은 적 라운드 2·2·2·3·3·3·4·4회다. 반경과 지속의 원천은 `eaterCaptureRadius`와 `eaterTuning`이다.
 
 HP = round(205 × HP배수 × (0.78 + 경지 × 0.027)); 기존 잔혼 강화가 있으면 HP ×1.20. 지속은 강화와 무관하게 위의 2~4 완전 적 라운드. 시전한 라운드의 적 차례까지 하나로 세고, N번째 적 차례가 끝난 다음 라운드 진입 시 방출한다. 자기 행동이 없으므로 별도의 먹귀 턴이 들어가지 않는다.
 
@@ -23,12 +14,4 @@ HP0 또는 수명 종료 시 살아남은 적을 주변의 실제 안전 지지�
 
 ## 검증
 
-`npm run test:eater-capture`는 13 기본 lifecycle + 7 독립 적대적 사례, 전 SP 정량, 실제 기여장부, App Continue/3회 export-import를 실행한다. Native 미술은 `tests/ground-eater-native-art.mjs` 및 실제 lifecycle 캡처를 따로 검사한다. Native/VM 검사는 실제 브라우저·CSS·Pages 검수를 대체하지 않는다.
-
-### 최종 합본 검수 · 2026-10-13
-
-생산 소스 `fd9e853`, exact 계약/두 HTML `cf2d787` 기준으로 먹귀/반사파 집중 gate와 실제 App 저장 복원을 재실행해 통과했다. Native 먹귀20·반사10 프레임은 최종 생산161개 입력과 일치한다. `3f5dc89`의 후속 변경은 오래된 먹귀 투사체 흡수 브라우저 검사만 새 지상포획 계약으로 갱신했으며, 실제 브라우저 실행 증거는 아니다.
-
-기존 설치된 선언 버전 sharp0.35.4/canvas0.1.100을 사용한 `npm --offline --no-audit --no-fund run verify`는 빌드·제목·캠페인/runtime exact 계약·마이그레이션 메타·스토리/바인딩·TypeScript·game 정적 suite·rc20 지도 재검사까지 통과했다. 첫 `game/tests/rc20-browser.py`가 Chromium의 `socket() failed: Operation not permitted`와 읽기 전용 Crash Reports 오류로 페이지 로드 전 종료했다. 따라서 전체 verify는 환경 차단으로 exit1이며 rc21 성능 및 이후 전체 integration/performance는 미실행이다. Native/VM 결과를 실제 브라우저·성능·공개 Pages 통과로 해석하지 않는다. 원본 로그는 `_local/reports/eater-capture/final-verify.log`, 두 집중 gate 로그는 같은 폴더에 보존한다.
-
-별도 필수 `node tests/migration.mjs`는 역사 provenance와 Stage1~6을 통과한 뒤 Stage7 story `honroGrowth`의 적 HP 장부(예:527 대434)에서 실패했다. 원본 `26a53350b9e51d0b45e6441f6ca91250ce3d9cab`에서도 동일 명령으로 재현했으며 저장소 경로만 정규화한 전체 출력이 동일하다. 이는 기존 실패로 분류하며 역사 fixture를 고쳐 숨기지 않았다. 대조 로그와 `migration-baseline-parity.json`은 같은 보고서 폴더에 보존했다.
+`node --test topview/tests/skill-r-rules.test.mjs`가 포획, 피해 전달, 해제를 현행 3D 전투에서 확인한다. 2026-10의 평면 엔진 검수 기록은 [당시 원문](https://github.com/sys8994/honro/blob/fc0b862/game/docs/EATER_CAPTURE.md#검증)에 있다.
