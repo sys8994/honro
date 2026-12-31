@@ -2,6 +2,8 @@
 import {V,clamp,lerp,smooth} from './stage.mjs';
 import {BASIN,TREE,wall} from './land.mjs';
 export const rnd=(i,k)=>{const v=Math.sin(i*127.1+k*311.7)*43758.5453;return v-Math.floor(v);};
+// 짚옷 입은 상주와 도롱이는 드물어야 눈에 남는다.
+const COMMON=[0,1,2,3,4,5,6,7,9,10,11,14,15],RARE=[8,12,13],kindOf=(r,i)=>rnd(i,21)<.09?RARE[r*3|0]:COMMON[r*13|0];
 const X0=-140,Y0=-14,NX=400,NY=330;
 export function createHost(s,count=34000){
   const grid=new Float32Array(NX*NY).fill(NaN);
@@ -11,7 +13,7 @@ export function createHost(s,count=34000){
   // 앞줄은 촘촘하고 고르지 않다. 뒤로 갈수록 성기지만 안개가 메운다.
   for(let i=0,q=0,row=0;i<count;row++){
     const gap=.78+q*.0042,step=.84+q*.0045;
-    for(let x=-74;x<194&&i<count;x+=step,i++)people.push({i,x:x+(rnd(i,1)-.5)*step*.9,q:q+(rnd(i,2)-.5)*gap*1.5,kind:rnd(i,3)*16|0,size:.92+.15*rnd(i,4),shade:rnd(i,5),yaw:Math.PI+(rnd(i,6)-.5)*.42,phase:(rnd(i,7)-.5)*.16,late:rnd(i,8),stand:rnd(i,9),habit:rnd(i,10)});q+=gap;
+    for(let x=-74;x<194&&i<count;x+=step,i++)people.push({i,x:x+(rnd(i,1)-.5)*step*.9,q:q+(rnd(i,2)-.5)*gap*1.5,kind:kindOf(rnd(i,3),i),size:.92+.15*rnd(i,4),shade:rnd(i,5),yaw:Math.PI+(rnd(i,6)-.5)*.42,phase:(rnd(i,7)-.5)*.16,late:rnd(i,8),stand:rnd(i,9),habit:rnd(i,10)});q+=gap;
   }
   const H={people,height,hidden:null,
     // front(x): 맨 앞줄의 y. march(t): 그때까지 걸은 미터. warm/turn: 한 사람에게 묻는다.

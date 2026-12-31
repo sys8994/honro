@@ -88,8 +88,11 @@ function skin(lod,neck,top){
       float cwL=dot(vBase,vec3(.3,.6,.1));vec3 cwCloth=mix(vec3(cwL),vBase,.34);
       // 삼베와 무명: 모두 바랬지만 저마다 다르게 바랬다.
       cwCloth=mix(cwCloth*1.1+.02,vec3(.42,.41,.38)*(.18+1.05*cwL/(cwL+.22)),.42)*(.30+.62*vHue.x);cwCloth=mix(cwCloth,cwCloth*vec3(.72,.86,1.05),.6);
+      float cwFold=cwNoise(vec3(vRest.x*17.+vSoul.w*3.,vRest.y*2.6,vRest.z*17.)),cwWeave=cwNoise(vRest*vec3(90.,60.,90.)),cwDirt=cwNoise(vRest*4.+vSoul.w*7.);
+      cwCloth*=mix(1.,(.52+.80*cwFold)*(.86+.28*cwWeave)*(.62+.62*cwDirt),1.-vHead*.7);cwCloth*=mix(.45,1.,smoothstep(.03,.40,vSoul.x));
       {float sk=vHead*smoothstep(.02,.10,vBase.r-vBase.b)*smoothstep(.10,.25,cwL);cwCloth=mix(cwCloth,vec3(.40,.44,.46)*(.45+.9*cwL),sk*.8);}
-      diffuseColor.rgb=cwCloth*cwBody*(.55+.45*smoothstep(.1,.8,vSoul.x));`).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+      diffuseColor.rgb=cwCloth*cwBody*(.55+.45*smoothstep(.1,.8,vSoul.x));`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+      {vec3 q=vec3(vRest.x*17.+vSoul.w*3.,vRest.y*2.6,vRest.z*17.);float e=.25,a=cwNoise(q);vec3 g=vec3(cwNoise(q+vec3(e,0,0))-a,0.,cwNoise(q+vec3(0,0,e))-a)/e;normal=normalize(normal-(viewMatrix*vec4(g,0.)).xyz*.75*(1.-vHead));}`).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
       {vec3 V=normalize(vViewPosition);float f=1.-abs(dot(normalize(normal),V));vec3 tone=mix(cwCold,cwWarm,vHue.y);
        float inner=exp(-pow((vSoul.x-.66)*7.,2.))*.035+.06*(1.-smoothstep(.02,.45,vSoul.x));
        totalEmissiveRadiance+=tone*(pow(f,3.6)*(.07+.9*vHue.y)+inner*(.3+cwA)+vHue.y*.35*(.35+cwA))*vSoul.z;}`);

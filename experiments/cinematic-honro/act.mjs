@@ -9,14 +9,14 @@ const at=b=>b.getWorldPosition(V()),turnOf=b=>b.getWorldQuaternion(Q());
 function spin(b,q){if(!b)return;const p=turnOf(b.parent);b.quaternion.premultiply(p.clone().invert().multiply(q).multiply(p));b.updateWorldMatrix(false,true);}
 const about=(axis,a)=>Q().setFromAxisAngle(axis,a);
 export function frame(e){const y=e.root.rotation.y;return {f:V(sin(y),0,cos(y)),l:V(cos(y),0,-sin(y)),o:e.root.position.clone()};}
-export const local=(e,p)=>{if(p.isVector3)return p.clone();const {f,l,o}=frame(e);return o.addScaledVector(l,p[0]).addScaledVector(UP,p[1]).addScaledVector(f,p[2]);};
+export const local=(e,p)=>{if(p.isVector3)return p.clone();if(p.blend)return local(e,p.blend[0]).lerp(local(e,p.blend[1]),p.blend[2]);const {f,l,o}=frame(e);return o.addScaledVector(l,p[0]).addScaledVector(UP,p[1]).addScaledVector(f,p[2]);};
 const N=(t,s)=>sin(t*7.3+s)*.5+sin(t*11.9+s*2.3)*.3+sin(t*19.7+s*4.1)*.2;
 
 // 두 자세 사이. 숫자와 배열은 섞고 나머지는 가까운 쪽을 쓴다.
 export function mix(a,b,k){
   if(k<=0)return a;if(k>=1)return b;
   if(typeof a==='number'||typeof b==='number')return lerp(a??0,b??0,k);
-  if(a?.isVector3||b?.isVector3)return a&&b?a.clone().lerp(b,k):k<.5?a:b;
+  if(a?.isVector3&&b?.isVector3)return a.clone().lerp(b,k);if((a?.isVector3||b?.isVector3||a?.blend||b?.blend)&&a&&b)return {blend:[a,b,k]};
   if(Array.isArray(a)&&Array.isArray(b)&&typeof a[0]==='number')return a.map((v,i)=>lerp(v,b[i],k));
   if(a&&b&&typeof a==='object'&&!Array.isArray(a)){const o={};for(const n of new Set([...Object.keys(a),...Object.keys(b)]))o[n]=n==='base'||n==='face'?(k<.5?a[n]??b[n]:b[n]??a[n]):a[n]===undefined&&typeof b[n]!=='number'?b[n]:b[n]===undefined&&typeof a[n]!=='number'?a[n]:mix(a[n],b[n],k);return o;}
   return k<.5?a:b;
@@ -66,7 +66,7 @@ export function perform(s,e,p,t=s.time){
     const q=turnOf(c.parent).invert().multiply(feet[k].toe?about(l.clone().applyAxisAngle(UP,yaw),feet[k].toe*3.2).multiply(feet[k].turn):feet[k].turn);c.quaternion.copy(q);c.updateWorldMatrix(false,true);}
   const sp=['spine_01','spine_02','spine_03'].map(n=>bone(e,n)).filter(Boolean),n=sp.length;
   for(const [i,b] of sp.entries()){const q=about(l,((p.bow??0)+br*(i===n-1?2.2:.6)+N(t,i)*shake*.03)/n).multiply(about(UP,(p.twist??0)/n)).multiply(about(f,(p.side??0)/n));spin(b,q);}
-  if(p.head){if(p.head.isVector3)look(e,p.head,p.lookW??1);else{const {yaw=0,pitch=0,roll=0}=p.head;for(const [name,w] of [['neck_01',.4],['head',.6]]){const b=bone(e,name);if(b)spin(b,about(UP,yaw*w).multiply(about(l,pitch*w)).multiply(about(f,roll*w)));}}
+  if(p.head){if(p.head.isVector3)look(e,p.head,p.lookW??1);else if(p.head.blend){const {f}=frame(e),o=joint(e,'head').add(V(0,.09,0)),w=p.head.blend.slice(0,2).map(v=>v?.isVector3?v:v?.blend?v.blend[1]:null).map(v=>v?.isVector3?v.clone().sub(o).normalize():f.clone().add(V(0,-Math.tan((p.head.blend.find(q=>q&&q.pitch!==undefined)?.pitch??.1)),0)));look(e,o.addScaledVector(w[0].lerp(w[1],p.head.blend[2]).normalize(),4),1);}else{const {yaw=0,pitch=0,roll=0}=p.head;for(const [name,w] of [['neck_01',.4],['head',.6]]){const b=bone(e,name);if(b)spin(b,about(UP,yaw*w).multiply(about(l,pitch*w)).multiply(about(f,roll*w)));}}
     if(p.tilt)spin(bone(e,'head'),about(f,p.tilt));if(shake)spin(bone(e,'head'),about(l,N(t,9)*shake*.045));}
   for(const [k,sg] of [['l',1],['r',-1]]){const K=k.toUpperCase(),to=p['hand'+K];if(p['shrug'+K]){const c=bone(e,'clavicle_'+k);if(c)spin(c,about(f,sg*p['shrug'+K]));}
     if(to){const w=local(e,to).add(V(N(t,20+sg),N(t,30+sg),N(t,40+sg)).multiplyScalar(shake*.014)),a=bone(e,'upperarm_'+k);if(a)placeWrist(a,bone(e,'lowerarm_'+k),bone(e,'hand_'+k),w,p['pole'+K]?dirOf(e,p['pole'+K]):undefined);}
