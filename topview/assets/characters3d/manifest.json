@@ -7562,10 +7562,10 @@
         }
       }
     },
-    "source": "tools/character-pipeline/act1_npc.py",
+    "source": "tools/rebirth/folk/cast.py",
     "glb": "topview/assets/characters3d/village_woman.glb",
-    "glbSha256": "8e02efc20e2b21ec3db618e153d785f0059e699795acf5dd793e641368086c36",
-    "triangles": 2798,
+    "glbSha256": "a78eaf4a4f97e45eab16a07ed56945a969c3037e66b352ab70310bd1b99b744c",
+    "triangles": 11545,
     "clips": {
       "Idle": 2.84,
       "Talk": 9,
@@ -7575,7 +7575,8 @@
       "Walk": 0.89
     },
     "npc": true,
-    "strideM": 0.93491
+    "strideM": 0.93491,
+    "tailored": true
   },
   "village_healer": {
     "geometry": {
@@ -7927,10 +7928,10 @@
         }
       }
     },
-    "source": "tools/character-pipeline/act1_npc.py",
+    "source": "tools/rebirth/folk/cast.py",
     "glb": "topview/assets/characters3d/woodcutter.glb",
-    "glbSha256": "5678dd2741410396a7812417e6ee9f734212331c3fc652c558f130781a54c899",
-    "triangles": 3740,
+    "glbSha256": "d6e85df64c24f86f7cad8935cc305b0c2c676ff62eb36f8b2f3bcdb08430402e",
+    "triangles": 15322,
     "clips": {
       "Idle": 2.84,
       "Walk": 0.89,
@@ -7941,7 +7942,8 @@
       "Death": 1.26
     },
     "npc": true,
-    "strideM": 0.94178
+    "strideM": 0.94178,
+    "tailored": true
   },
   "refuge_gate": {
     "geometry": {

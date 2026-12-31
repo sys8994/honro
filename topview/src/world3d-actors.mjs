@@ -222,6 +222,8 @@ async function readLibrary(base,art,cast){
     }
     const root=staticModels.has(kind)?new URL('assets/world3d/act1/',base):assets;
     let reborn=cast?.has(kind);
+    // The villagers rebuilt by tools/rebirth/folk bring their own face, cloth and far tiers.
+    const tailored=!!manifest[kind]?.tailored;
     const resource=new URL((kind==='funeral_bier'?'funeral-bier':beastSpecies(kind))+'.glb',root);
     if(manifest[kind]?.glbSha256)
       resource.searchParams.set('v',manifest[kind].glbSha256.slice(0,12));
@@ -240,13 +242,13 @@ async function readLibrary(base,art,cast){
     const source=light?loader.loadAsync(light.href).then(async model=>({model,tiers:await readTiers(model)})).catch(async error=>{
       console.warn('Delivery model unavailable',kind,error);
       return {model:await own()};
-    }):own().then(model=>({model}));
-    const task=Promise.all([source,pack,reborn?null:faceSheet(kind),reborn?null:fetchHead(kind)]).then(([{model,tiers},pack,sheet,head])=>{
+    }):own().then(async model=>tailored?{model,tiers:await readTiers(model)}:{model});
+    const task=Promise.all([source,pack,reborn||tailored?null:faceSheet(kind),reborn||tailored?null:fetchHead(kind)]).then(([{model,tiers},pack,sheet,head])=>{
       actorTextures(model.scene);
       if(reborn&&beastFiles[kind])dressBeast(model.scene,kind);
-      else if(reborn){rebirthPeople(model.scene);shapeFace(model.scene);}
+      else if(reborn||tailored){rebirthPeople(model.scene);shapeFace(model.scene);if(tailored)model.scene.userData.face=true;}
       else if(art?.finish)actorFinish(model.scene,beastSpecies(kind));
-      if(!reborn){dressFace(model.scene,kind,sheet);if(head)dressHead(model.scene,setHead(model.scene,kind,head).mesh,head.face);}
+      if(!reborn&&!tailored){dressFace(model.scene,kind,sheet);if(head)dressHead(model.scene,setHead(model.scene,kind,head).mesh,head.face);}
       if(cast)outlineActor(model.scene);
       if(manifest[kind]?.sword)shapeHwigyeomBlade(model.scene);
       if(kind==='damheo')dressDamheoStaff(model.scene);
