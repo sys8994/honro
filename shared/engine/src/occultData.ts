@@ -29,7 +29,7 @@ export function installOccultRedesign(skills:Record<string,Skill>){
   {id:"O12",cls:"occultist",name:"등불귀",tag:"초혼",desc:SKILL_LORE.O12,cost:24,damage:0,radius:0,mode:"summonLantern",icon:"flame",color:"#b6c8b2",speed:0.9,wind:0.45,terrain:0.2,authoredDamage:true,gravity:0.35,fuse:1.15},
   {id:"O11",cls:"occultist",name:"갈무리령",tag:"초혼",desc:SKILL_LORE.O11,cost:30,damage:0,radius:0,mode:"summonGleaner",icon:"heart",color:"#a9bab4",speed:0.94,wind:0.55,terrain:0.2,authoredDamage:true},
   {id:"O15",cls:"occultist",name:"반향령",tag:"초혼",desc:SKILL_LORE.O15,cost:40,damage:0,radius:0,mode:"summonEcho",icon:"resonance",color:"#bec3b2",speed:0.88,wind:0.55,terrain:0.3,authoredDamage:true},
-  {id:"O13",cls:"occultist",name:"매혼령",tag:"초혼",desc:SKILL_LORE.O13,cost:44,damage:SEW_DAMAGE,radius:0,mode:"summonSew",icon:"pierce",color:"#9eafa6",speed:1,wind:0.3,terrain:0.4,authoredDamage:true,gravity:0.2,phase:"all"},
+  {id:"O13",cls:"occultist",name:"매혼령",tag:"초혼",desc:SKILL_LORE.O13,cost:44,damage:SEW_DAMAGE,radius:0,mode:"summonSew",icon:"pierce",color:"#9eafa6",speed:1,wind:0.3,terrain:0.4,authoredDamage:true,gravity:0.2},
   {id:"O14",cls:"occultist",name:"먹귀",tag:"초혼",desc:SKILL_LORE.O14,cost:50,damage:0,radius:0,mode:"summonEater",icon:"vortex",color:"#aaa79d",speed:0.92,wind:0.5,terrain:0.2,authoredDamage:true,gravity:0.55,capstone:true},
   {id:"OP01",cls:"occultist",name:"잔부",tag:"패시브 · 자동 적용",desc:SKILL_LORE.OP01,cost:0,damage:0,radius:0,speed:1,wind:0,mode:"passive",icon:"rune",color:"#c7b597",terrain:0,passive:true},
   {id:"OP02",cls:"occultist",name:"혼맥",tag:"패시브 · 자동 적용",desc:SKILL_LORE.OP02,cost:0,damage:0,radius:0,speed:1,wind:0,mode:"passive",icon:"target",color:"#bdada0",terrain:0,passive:true},

@@ -69,15 +69,15 @@ function hitboxes(world,e){
   return group;
 }
 
-function impactLines(world,e,name,xyz,mark,blast,color){
+function impactLines(world,name,xyz,blast,color){
   if(!xyz)return null;
   const {x,y,z}=xyz,pos=[x-.14,z+.012,y,x+.14,z+.012,y,x,z+.012,y-.14,x,z+.012,y+.14,x,z-.05,y,x,z+.24,y];
-  if(mark||blast){
-    const {at,radius}=mark??blast;
+  if(blast){
+    const {at,radius}=blast;
     let last;
     for(let i=0;i<=40;i++){
       const a=i*Math.PI/20,x=at.x+radius*Math.cos(a),y=at.y+radius*Math.sin(a);
-      const point=mark?e.dropSurfacePoint(mark,x,y):{x,y,z:at.z+.03};
+      const point={x,y,z:at.z+.03};
       if(last&&point)pos.push(last.x,last.z,last.y,point.x,point.z,point.y);
       last=point;
     }
@@ -103,12 +103,12 @@ export class WorldBattleDiagnostics {
     if(e.inspectWorldImpact){
       if(this.prediction!==pred){
         dispose(this.expected);this.prediction=pred;
-        this.expected=impactLines(world,e,'Expected impact',pred?.spatialImpact?.xyz??pred?.xyz,
-          pred?.footprint,pred?.spatialImpact?.blast,0x97dfcf);
+        this.expected=impactLines(world,'Expected impact',pred?.spatialImpact?.xyz??pred?.xyz,
+          pred?.spatialImpact?.blast,0x97dfcf);
       }
       if(this.receipt!==e.lastWorldImpact){
         dispose(this.actual);this.receipt=e.lastWorldImpact;
-        this.actual=impactLines(world,e,'Latest impact',this.receipt?.xyz,this.receipt?.footprint,this.receipt?.blast,0xf2a472);
+        this.actual=impactLines(world,'Latest impact',this.receipt?.xyz,this.receipt?.blast,0xf2a472);
       }
     }else if(this.prediction||this.receipt){
       dispose(this.expected);dispose(this.actual);

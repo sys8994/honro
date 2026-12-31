@@ -48,11 +48,57 @@ const dive={...cut,
 // The source swung the blade down through his right side, turned like a mill
 // about the wrist: no arm does that, and the elbow was thrown up over the
 // shoulder. It comes over the front instead, onto the same contact.
-export const strikes={Dive:[[.31],
+// The three arts below are laid over the footwork of the level strokes
+// (phrases.mjs); `shipped` reads how far the hips turn there.
+const row=(rows,t)=>{let i=1;while(i<rows.length-1&&rows[i][0]<t)i++;const [a,b]=[rows[i-1],rows[i]];return a[1]+(b[1]-a[1])*Math.max(0,Math.min(1,(t-a[0])/(b[0]-a[0])));};
+const levelTurn=[[0,-21],[.12,-19],[.3,-8],[.42,4],[.5,22],[.58,44],[.67,61],[.75,71],[.83,78],[.92,84],[1,89]];
+const backTurn=[[0,89],[.08,84],[.17,70],[.25,55],[.33,38],[.42,11],[.5,-12],[.58,-20],[.67,-25],[.75,-29],[1,-39]];
+const comboTurn=t=>t<=.47?row(levelTurn,t*.86/.47):t<.53?row(levelTurn,.86)+(row(backTurn,.10)-row(levelTurn,.86))*(t-.47)/.06:row(backTurn,.10+(t-.53)*.9/.47);
+const over=(shipped,rows)=>turned(rows.map(([t,...rest])=>[t,shipped(t),...rest]));
+const level=t=>row(levelTurn,t);
+// 내리참 · the blade goes up behind the hat and comes down with the hips.
+const downSlash={...cut,
+  pelvis:over(level,[[0,-21],[.12,-14,2,0,-.03],[.22,-6,4,0,-.05],[.355,-4,-8,0,.16,.12],[.48,-8,-12,0,.17,.17],[.62,-13,-12,0,.14,.13],[.8,-23,-11,0,.05,.04],[1,-27,-11]]),
+  spine:[[0,{lean:8,twist:0,w:0}],[.22,{lean:-5,twist:5,w:1}],[.355,{lean:18,twist:-5,w:1}],[.48,{lean:27,twist:-8}],[.62,{lean:24,twist:-11}],[1,{lean:9,twist:-21}]],
+  head:[[0,{w:0}],[.22,{pitch:-2,yaw:2,w:1}],[.355,{pitch:-12,yaw:7}],[.5,{pitch:-15,yaw:13}],[1,{pitch:-4,yaw:38}]]};
+// 사생돌 · drawn back beside the hip, then the whole side goes in behind the point.
+const thrust={...cut,
+  pelvis:over(level,[[0,-21],[.15,-28,0,0,-.03],[.27,-36,0,0,-.05,.03],[.394,4,-7,0,.24,.15],[.52,6,-8,0,.25,.16],[.7,-10,-9,0,.12,.08],[.85,-22,-11,0,.03,.02],[1,-27,-11]]),
+  spine:[[0,{lean:8,twist:0,w:0}],[.27,{lean:7,twist:-12,w:1}],[.394,{lean:14,twist:17,w:1}],[.52,{lean:15,twist:18}],[.72,{lean:11,twist:-4}],[1,{lean:9,twist:-21}]],
+  head:[[0,{w:0}],[.27,{pitch:-5,yaw:38,w:1}],[.394,{pitch:-9,yaw:-16}],[.52,{pitch:-9,yaw:-18}],[.72,{pitch:-6,yaw:12}],[1,{pitch:-4,yaw:38}]]};
+// 연참 · up from the scabbard side, over the head and down across it, then the level cut with all his weight.
+const combo={...cut,
+  pelvis:over(comboTurn,[[0,-21],[.10,-15,-2,0,.02,.03],[.151,-7,-6,0,.10,.09],[.21,-24,0,0,.08,.05],[.30,-14,3,0,.02,.02],[.377,-11,-9,0,.16,.12],[.45,-31,-12,0,.15,.13],[.55,-40,-8,0,.06,.08],[.64,-24,-8,0,.09,.08],[.698,-2,-7,0,.15,.10],[.80,14,-12,0,.12,.08],[1,17,-13]]),
+  spine:[[0,{lean:8,twist:0,w:0}],[.10,{lean:12,twist:11,w:1}],[.151,{lean:14,twist:0}],[.21,{lean:4,twist:-17}],[.30,{lean:-4,twist:-6}],[.377,{lean:18,twist:-6}],[.45,{lean:24,twist:-20}],[.55,{lean:14,twist:-27}],[.64,{lean:16,twist:-10}],[.698,{lean:16,twist:3}],[.80,{lean:14,twist:16}],[1,{lean:8,twist:20}]],
+  head:[[0,{w:0}],[.10,{pitch:-6,yaw:4,w:1}],[.21,{pitch:-4,yaw:34}],[.30,{pitch:-2,yaw:17}],[.377,{pitch:-12,yaw:14}],[.45,{pitch:-13,yaw:42}],[.55,{pitch:-7,yaw:52}],[.64,{pitch:-8,yaw:28}],[.698,{pitch:-10,yaw:0}],[.80,{pitch:-6,yaw:-24}],[1,{pitch:-3,yaw:-28}]]};
+export const strikes={
+  DownSlash:[[.03],
+    [.13,{grip:[-.08,1.48,.30],dir:[.28,.92,.12]}],
+    [.22,{grip:[-.12,1.64,.12],dir:[.03,.62,-.78]}],
+    [.30,{grip:[-.13,1.50,.42],dir:[0,.82,.57]}],
+    [.355,{grip:[-.11,1.16,.54],dir:[0,0,1]}],
+    [.42,{grip:[-.10,.88,.46],dir:[-.03,-.66,.75]}],
+    [.60,{grip:[-.15,.84,.42],dir:[-.18,-.63,.75]}],[.95]],
+  Thrust:[[.03],
+    [.15,{grip:[-.12,1.10,.24],dir:[.30,.05,.95]}],
+    [.27,{grip:[-.32,1.18,.02],dir:[.08,.02,1]}],
+    [.394,{grip:[-.06,1.22,.72],dir:[0,.02,1]}],
+    [.52,{grip:[-.06,1.21,.72],dir:[0,0,1]}],
+    [.70,{grip:[-.24,1.10,.36],dir:[-.16,-.05,.98]}],[.97]],
+  Combo:[[.02],
+    [.10,{grip:[.05,.93,.42],dir:[.80,-.45,.40]}],
+    [.151,{grip:[-.08,1.12,.54],dir:[0,.02,1]}],
+    [.21,{grip:[-.34,1.38,.36],dir:[-.66,.66,.36]}],
+    [.27,{grip:[-.26,1.60,.12],dir:[-.12,.74,-.66]}],
+    [.325,{grip:[-.05,1.60,.24],dir:[.50,.86,-.10]}],
+    [.377,{grip:[-.09,1.16,.54],dir:[0,.02,1]}],
+    [.435,{grip:[-.35,.88,.34],dir:[-.72,-.58,.38]}],
+    [.51,{grip:[-.46,.99,.04],dir:[-.82,-.06,-.57]}],[.63]],
+  Dive:[[.31],
   [.42,{grip:[-.42,1.50,.44],dir:[-.30,.80,.52]}],
   [.52,{grip:[-.35,1.36,.52],dir:[-.16,.10,.98]}],
   [.62,{grip:[-.30,1.13,.49],dir:[-.03,-.58,.81]}],[.72]]};
-const strokes={Slash:slash,BackSlash:backSlash,Spin:spin,Wave:cut,Rush:cut,Dive:{...dive,grip:[{...sword,resting:true},scabbard]},RushLand:cut,Guard:cut};
+const strokes={DownSlash:downSlash,Thrust:thrust,Combo:combo,Slash:slash,BackSlash:backSlash,Spin:spin,Wave:cut,Rush:cut,Dive:{...dive,grip:[{...sword,resting:true},scabbard]},RushLand:cut,Guard:cut};
 
 // Drawing: the hand closes on the hilt at the hip as the clip hands the
 // sword over (.23) and keeps it; sheathing lets go where the clip returns it.

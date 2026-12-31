@@ -327,7 +327,7 @@ export function worldAimPreview(scene,e,input,paused=false,presentedLaunch){
   // XY guide would place its XYZ contact on the wrong side of a ledge.
   const key=JSON.stringify([b.shot,b.round,b.active,b.rng,b.sceneVersion,b.wind,b.physics?.revision,b.honroState?.waterfallSight,b.honroJourney?.flags,e.simulationStep,
     mutable,b.hpxWinds,b.fields,b.drafts,b.stakes,b.zones,active.ranks,active.tune,active.equipmentIds,active.equipment,
-    skill.id,skill.air,angle,elevation,targetPower,spec,e.inspectWorldImpact,presentedLaunch?.xyz,presentedLaunch?.axis]);
+    skill.id,skill.air,skill.air?.spin&&active.airSpin,angle,elevation,targetPower,spec,e.inspectWorldImpact,presentedLaunch?.xyz,presentedLaunch?.axis]);
   if(changed||scene.xyzPreview?.battle!==b||scene.xyzPreview.key!==key){
     const prediction=e.predict(active,skill,angle,targetPower,undefined,true,false,elevation,spec,presentedLaunch);
     const identifiable=id=>{const u=e.unit(id);return !u||e.playerSpiritVisible(u);};

@@ -250,7 +250,7 @@ function land(e:Engine,p:Projectile,h?:Collision){
 /** 비연참의 정점. 발사 때 고정한 쪽만 길게 벤다. */
 function flank(e:Engine,p:Projectile,u:Unit){
  if(p.flankDone)return;p.flankDone=true;
- e.actionMarker(u,{phase:'contact',skill:p.skill,shot:p.shot,stroke:0,strokes:1,elapsed:p.age});
+ e.actionMarker(u,{phase:'contact',skill:p.skill,shot:p.shot,stroke:p.flankSide===-1?1:0,strokes:1,elapsed:p.age});
  const side=p.flankSide??1;let hits=0;
  for(const {t,contact} of e.flankTargets(p,u,side)){if(!strikeTarget(e,u,t)||!e.attackAllows(t,p.owner,p))continue;hits++;p.hit.push(t.id);e.hurt(t,p.damage,p.owner,true,p,contact);}
  e.emit('fx',{name:'flankCut',x:p.x,y:p.y,color:'#dbe2dd',size:120,xyz:p.xyz&&{x:p.xyz.x,y:p.xyz.y,z:p.xyz.z},text:JSON.stringify({side,heading:Math.atan2(p.vy,p.vx),hits}),visual:{skill:p.skill,rank:p.skillRank}});

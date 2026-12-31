@@ -33,6 +33,8 @@ const air=u=>globalThis.HonroWorld.archetypes[u.honroVariant||u.honroType]?.flyi
 /** 반향령이 겨눌 때 서는 자리: 옆, 위, 뒤 (m). */
 const echoSeats=[[1.15,.55,.15],[-1.15,.55,.15],[.62,1.25,.35],[-.62,1.25,.35],[0,1.75,.55]];
 const rushThrough=new Set(['warriorPart','warriorFlank','warriorBreach']);
+// 땅을 딛고 달리는 몸과 땅을 가르는 검기, 짝을 이루는 두 날은 바람에 밀리지 않는다.
+const windless=new Set(['warriorPart','bladeGround','bladeScissor']);
 const groundedBody=u=>!u.airborne&&(u.hpx?!!u.hpx.ground:!!u.groundedByPull||!air(u)&&!u.summonFloating);
 const center=u=>({x:u.x,y:u.y-u.h*.5});
 const dead=u=>u.dead||u.hp<=0||u.eaterCapturedBy||u.honroMonsterState?.mergedInto||u.honroMonsterState?.attachedTo;
@@ -978,7 +980,7 @@ export function withWorldCombat(Base,C,space,world){
       const env=C.environmentAt(this.b.physics??C.makePhysics(),p.x,p.y);
       const forces=this.forceSample(p,env,0);
       const drag=(policy?.drag??p.drag??.04)*env.dragScale;
-      const stillStraight=p.turnStraight>0;
+      const stillStraight=p.turnStraight>0||windless.has(p.mode);
       const acceleration={x:stillStraight?0:(forces.x+drag*env.flow.x)/scale,
         y:stillStraight?0:(forces.y+drag*env.flow.y)/scale,z:-(policy?.gravity??9.81)*reduced};
       // 협참의 두 날은 벌어진 만큼 되돌아와 정한 거리에서 만난다.
@@ -1226,6 +1228,8 @@ export function withWorldCombat(Base,C,space,world){
       }
       return result;
     }
+    /** HPX가 실제로 전달한 충격량. 경신부는 이 기록만 읽는다. */
+    onTransferredImpulse(u,row,j){C.lightnessImpulse(this,u,row,j);}
     actorPoint(u){return worldPoint(this.aimWorld(u));}
     actorGap(a,b){
       const p=this.actorShape(a),q=this.actorShape(b);let gap=Infinity;
@@ -1410,7 +1414,7 @@ export function withWorldCombat(Base,C,space,world){
           lightningSeed:C.cheonroeVisualSeed(p.id+(p.discharged[target.id].count-1)*97,target.id),impact:visualOrigin(p)});
         this.hurt(target,p.damage*rule.damage,p.owner,false,damage,{...legacy(head),hpxDirection:unitVector(sub(head,at))});
       }
-      if(struck)this.skillSound('chain',p.owner,p.skill,p.shot,String(Math.round(p.age*30)),true);
+      if(struck)this.skillSound('chain',p.owner,p.skill,p.shot,undefined,true);
     }
     /** 선풍호 · 힘은 HPX의 바람이, 피해는 같은 기둥의 체류 시간이 정한다. */
     releaseWhirl(p){
@@ -1421,7 +1425,7 @@ export function withWorldCombat(Base,C,space,world){
       this.worldBodies?.addWind(center,cause,{...size,speed:rule.speed,seconds:rule.seconds,drag:rule.drag*(p.impulseBoost??1)});
       const {trail,xyz,planar,worldFragment,hit,...attack}=p;
       (this.b.whirls??=[]).push({id:p.id,center,...size,age:0,ticks:0,
-        damage:p.damage*rule.damage*(1+(p.effectBoost??0)),attack:{...attack,hit:[],secondary:true,autonomous:true}});
+        damage:p.damage*rule.damage*(1+(p.effectBoost??0)),attack:{...attack,hit:[],autonomous:true}});
       this.emit('fx',{name:'whirlwind',...legacy(center),color:'#d6ded8',size:size.radius*scale,visual:visualOrigin(p),
         text:JSON.stringify({id:p.id,...size,seconds:rule.seconds,speed:rule.speed})});
       this.skillSound('field',p.owner,p.skill,p.shot);
@@ -2179,6 +2183,10 @@ export function withWorldCombat(Base,C,space,world){
       if(!owner){this.remove(p);return;}
       const plan=wavePlan(shape),from=pulse.elapsed,to=Math.min(plan.duration,from+dt);
       pulse.elapsed=to;
+      if(shape.kind==='baguaWall'){
+        const beat=t=>Math.floor(4*t/plan.duration);
+        if(from===0||beat(from)<beat(to)&&beat(to)<4)this.skillSound('chain',p.owner,p.skill,p.shot,undefined,false,undefined,{ordinal:from===0?0:beat(to)});
+      }
       const lines=waveSlices(shape,from,to),shells=shape.kind==='arcShell'?waveShellSlices(shape,from,to):[];
       const clear=contact=>this.worldShapeClear(contact);
       const waveOrigin=shape.kind==='ringShell'?shape.at:shape.kind==='arcShell'?p.xyz:undefined;

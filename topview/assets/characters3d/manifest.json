@@ -3514,6 +3514,20 @@
                 0.833386
               ]
             ]
+          },
+          "DownSlash": {
+            "phase": 0.355
+          },
+          "Thrust": {
+            "phase": 0.394
+          },
+          "Combo": {
+            "phase": 0.698,
+            "strokes": [
+              0.151,
+              0.377,
+              0.698
+            ]
           }
         }
       },
@@ -3589,7 +3603,7 @@
     "variant": "hwigyeom-char-final-polish",
     "motion": {
       "pack": "hwigyeom.motion.bin",
-      "sha256": "0afbf73ed45db9423fcdaffd7dcc4e4516862c94e8a08b946680fb14f7f4c29f",
+      "sha256": "18d23aa3ca1a30b008d7ff514b796b61060ed8b17294b295c1e28cc4d3fa014e",
       "clips": {
         "Slash": 0.5833333134651184,
         "BackSlash": 0.5,
@@ -3642,7 +3656,10 @@
         "TurnRight": 0.5,
         "Draw": 0.8333333134651184,
         "WaveDraw": 0.8333333134651184,
-        "RushDraw": 0.8333333134651184
+        "RushDraw": 0.8333333134651184,
+        "DownSlash": 0.62,
+        "Thrust": 0.66,
+        "Combo": 1.06
       }
     }
   },

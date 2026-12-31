@@ -10,6 +10,7 @@ import {arrowShaftLength,displayScale,stakePivot} from './world3d-vfx-scale.mjs'
 import {uploadPrefix} from './world3d-instance-upload.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {createArtQSkillGlow,prepareImpact} from './world3d-artq-effects.mjs';
+import {artEvents,artLife,bladePlane,bladeRing,bladeThrust,standingArts} from './world3d-vfx-arts.mjs';
 import {tetraEdges,tetraFaces,shellPoint,directionFrame,orbitWorldPoint,crescentProfile,wavePlan,waveSlices,WAVE_FRONT_SPEED} from './world3d-skill-geometry.mjs';
 
 import {flightProfiles,FlightHistory,FlightRibbons,arrowForm,flyPalette} from './world3d-vfx-flight.mjs';
@@ -358,12 +359,24 @@ export class WorldProjectiles {
       this.lodged?.add(ev);
       return true;
     }
+    const art=this.ink&&artEvents[ev.name];
+    if(art){
+      this.addEffect({art,data:art.read(ev),growth:vfxProfile(ev.visual?.skill,{...ev.visual,enabled:this.growth}),age:0,life:art.life},e,true);
+      return true;
+    }
     if(ev.name==='swordCut'){
       if(!this.ink||!ev.cut)return false;
-      const {skill,rank,edgeRank}=ev.cut;
+      const {skill,rank,edgeRank}=ev.cut,blade=ev.cut.thrust?'thrust':ev.cut.ring?'ring':ev.cut.roll!==undefined?'blade':null;
+      if(blade){
+        // 판정과 같은 칼면을 그린다. 닿은 몸의 상처와 충격은 피해 사건이 따로 낸다.
+        const draw={thrust:bladeThrust,ring:bladeRing,blade:bladePlane}[blade];
+        this.addEffect({art:{draw:(ink,row,age,growth)=>draw(ink,row.data,age,growth)},data:{at:ev.xyz,...ev.cut},
+          growth:vfxProfile(skill,{rank,enabled:this.growth}),age:0,life:artLife[blade]},e,true);
+        return true;
+      }
       this.addEffect({worldShape:{kind:'slash',at:ev.xyz,...ev.cut},
         growth:vfxProfile(skill,{rank,enabled:this.growth}),passive:passiveVfxProfile('SP01',edgeRank,this.growth),
-        age:0,life:skill==='S02'||skill==='S04'?.72:.60,color:ev.color},e,true);
+        age:0,life:.60,color:ev.color},e,true);
       return true;
     }
     const impact=this.impactFx&&(!ev.art3||this.refined)?ev.impact:null;
@@ -462,15 +475,6 @@ export class WorldProjectiles {
     }
   }
 
-  dropOutline(e,mark){
-    const {at,radius}=mark,points=[];
-    for(let i=0;i<=40;i++){
-      const a=i*Math.PI/20;
-      points.push(e.dropSurfacePoint(mark,at.x+radius*Math.cos(a),at.y+radius*Math.sin(a)));
-    }
-    return points;
-  }
-
   meleeOutline(e,{at,radius,angle,span,conditional,elevation=0}){
     const full=span>=Math.PI*2-1e-6;
     const count=full?48:Math.max(8,Math.ceil(span*8));
@@ -505,15 +509,10 @@ export class WorldProjectiles {
     if(lift>0&&points.length)points=points.map(q=>{const w=xyzOf(q);return {x:w.x,y:w.y,z:w.z+lift};});
     this.guideRibbonPoints=points.map(xyzOf).filter(valid);
     const groundSegments=projectGroundPath(feet,this.spatial.support);
-    const dropGuide=pred.footprint?this.dropOutline(e,pred.footprint):null;
     this.color.set('#bdbca3').multiplyScalar(.72);
     for(const [a,b] of groundSegments)this.segment(a,b);
     this.color.set(color).multiplyScalar(.86);
-    if (pred.turnIndex !== undefined) {
-      this.path(points.slice(0,pred.turnIndex+1), true);
-      this.color.set('#f2d39c');
-      this.path(points.slice(pred.turnIndex), true);
-    } else this.path(points, true);
+    this.path(points,true);
     if(lift>0&&points.length>1&&valid(pred.xyz)){
       // Drop line from the lifted path's end to the real landing.
       const end=xyzOf(points.at(-1));
@@ -528,8 +527,7 @@ export class WorldProjectiles {
     if (valid(at) && Number.isFinite(pred.radius) && pred.radius>0) {
       const floor=this.ground(at.x,at.y,at.z+.12);
       if(pred.geometry)this.shape(pred.geometry,at,1,true);
-      else if(dropGuide)this.path(dropGuide,true);
-      else if(floor&&!Object.hasOwn(pred,'footprint'))
+      else if(floor)
         this.ring(floor,pred.radius/this.scale,true,true,44);
       this.color.set(color);
       for (const [dx,dy] of [[.09,0],[0,.09]]) this.segment(
@@ -1037,6 +1035,7 @@ export class WorldProjectiles {
       const screen=u.honroMonsterWindup?.screen;
       if(screen&&!u.dead)this.ink.cordScreen(screen,reduced?0:time);
     }
+    if(this.ink)standingArts(this.ink,e,time,reduced,(x,y,z)=>this.ground(x,y,z));
     const marks=this.lodged&&actors?this.lodged.update(e,actors,this.models,this.ink,this.growth,camera,visibleDt,reduced):null;
     for (const model of Object.values(this.models)) model.finish();
     const active=Object.values(this.models).filter(model=>model.count>0);
@@ -1062,6 +1061,7 @@ export class WorldProjectiles {
         if(u&&!u.dead)this.ink.support(e.actorWorld(u),effect.support.kind,this.color.set(effect.support.color),
           effect.age/effect.life,effect.growth);
       }else{
+        if(effect.art){effect.art.draw(this.ink,effect,effect.age,effect.growth);continue;}
         if(effect.worldShape?.kind==='bladeHook')followHook(e,effect.worldShape);
         this.drawEffect(effect,reduced);
       }
@@ -1080,12 +1080,6 @@ export class WorldProjectiles {
     this.ink?.finish();
     this.stats.inkTriangles=(this.ink?.count??0)/3;
     this.areas(e,time);
-    const impact=e.lastDropImpact;
-    if(impact&&performance.now()-impact.at<440){
-      if(this.dropReceipt!==impact){this.dropReceipt=impact;this.dropImpact=this.dropOutline(e,impact.footprint);}
-      this.color.set('#dfc998').multiplyScalar(.78);
-      this.path(this.dropImpact,true);
-    }
     this.updateGuide(e,pred,color);
     this.guideRibbon.update(camera,reduced?0:time);
     this.sheets.geometry.setDrawRange(0,this.sheetCount);

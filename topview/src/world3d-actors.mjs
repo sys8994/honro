@@ -1195,7 +1195,6 @@ class WorldActors extends ActorMotion {
       worldMotion.strolling=entry.strolling=!!hpx&&Math.abs(worldMotion.clock-entry.strolledAt)<.1;
       worldMotion.velocity=renderAt.velocity;
       worldMotion.flight=sword?this.launches.get(u.id):undefined;
-      worldMotion.fall=sword&&atWorld&&verticalVelocity<0?Math.max(0,atWorld.z-entry.foot.y)/-verticalVelocity:undefined;
       const onFoot=player&&grounded&&hpx?.locomoting&&!hpx.forced;
       let subject=player?this.player(u,kind,this.projection,now-this.origin,charging&&!onFoot,b.active,motion,e.combat3d?.cte?this.terrain.scale:0,
         worldMotion):this.creature(u,kind,this.projection,now-this.origin,b.active,motion,worldMotion);

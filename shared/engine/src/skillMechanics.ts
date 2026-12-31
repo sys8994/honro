@@ -302,7 +302,7 @@ export function redesignImpact(e:Engine,p:Projectile,h:Collision){
   if(p.mode==='push'){
    if(gearHas(p,'se_push')&&gearBody(p)&&!p.equipment!.pushMarked&&enemy(p,target)){p.equipment!.pushMarked=true;gearState(target).wallSlow={owner:p.owner,until:e.b.round+1};}
   }
-  if(p.mode==='poisonArrow'&&enemy(p,target))poison(target,p);
+  if(p.mode==='poisonArrow'&&enemy(p,target))poison(e,target,p);
   if(p.mode==='pierce'&&p.pierces<[1,1,2,2,3,3,4,5][r-1]){e.skillSound('pierce',p.owner,p.skill,p.shot);p.pierces++;p.damage*=.88;return true;}
   if(p.mode==='pierce')gearFinish(e,p,target.id);
   if(p.mode==='chainArrow'&&chainArrowHop(e,p,r))return true;

@@ -927,6 +927,20 @@ export const actorGeometryMetadata={
               0.833386
             ]
           ]
+        },
+        "DownSlash": {
+          "phase": 0.355
+        },
+        "Thrust": {
+          "phase": 0.394
+        },
+        "Combo": {
+          "phase": 0.698,
+          "strokes": [
+            0.151,
+            0.377,
+            0.698
+          ]
         }
       }
     },

@@ -49,6 +49,8 @@ import {STEP, clamp, rad, segRect, segmentProjectileTerrain, topAt, terrainSurfa
 import {groundY, makeUnit} from './world';
 import {grantXP, applyLevelUp, recommendedLevel, equippedRank, passiveRank, skillDamageFactor, skillRadiusFactor, skillManaFactor, volleyCount, volleyDamage, knockbackResistance, ultimateUnlocked} from './progression';
 const CURSES = new Set(['curseLight','curseBetray','curseDot','curseBind','curseChain','curseManifest','curseEnthrall','curseEarth']);
+/** 줄지어 선 적을 훑는 혼령의 몸집 (약 0.3m). */
+const WRAITH_RADIUS=34;
 const SUMMONS = new Set(['summonLantern','summonGleaner','summonEcho','summonSew','summonEater']);
 const BODY = new Set(['leap', 'slam', 'spin', 'dash', 'quake', 'guard', 'lift', 'recall', 'charge', 'vault', 'cataclysmCharge']);
 const ARROWS = new Set(['recoveryArrow','executeArrow','poisonArrow','foldArrow','spinArrow','fanArrow','chainArrow','ironFlower','arrow', 'pierce', 'ricochet', 'triple', 'push', 'bind', 'break', 'sticky', 'pull', 'mark', 'rain', 'return', 'homing', 'windArrow', 'seekRain', 'seekChild', 'hunterBolt']);
@@ -89,9 +91,6 @@ export interface Prediction {
     terrainAtEnd?: boolean;
     closest: number;
     apex?: Vec;
-    turnSamples?: (Vec & {age:number})[];
-    terrainTurn?: Vec;
-    turnIndex?: number;
 }
 /** Seconds an enemy shows its decided shot before releasing it. */
 export const ENEMY_AIM_TELEGRAPH=.45;
@@ -1631,10 +1630,10 @@ export abstract class Engine {
     }
     /** 매혼령 · 각 고정점에서 소단까지의 선분이 벽을 지나 적만 벤다. */
     private pullThreads(owner:Unit){
-        const to=this.damageAim(owner);
+        const to=this.damageAim(owner);let pulled:Unit|undefined;
         for(const u of this.b.units){
             if(u.summonKind!=='sew'||u.dead||u.summonOwner!==owner.id)continue;
-            u.summonActionRound=this.b.round;const from=this.damageAim(u),effect=this.effective(SKILLS.O13,owner);
+            pulled=u;u.summonActionRound=this.b.round;const from=this.damageAim(u),effect=this.effective(SKILLS.O13,owner);
             this.emit('fx',{name:'soulThread',x:from.x,y:from.y,x2:to.x,y2:to.y,color:'#c75c54',size:4,xyz:from.xyz,xyz2:to.xyz,visual:{skill:'O13',rank:u.summonRank}});
             for(const t of this.actors(1)){
                 if(!this.attackAllows(t,u.id))continue;
@@ -1642,7 +1641,7 @@ export abstract class Engine {
                 this.hurt(t,effect.damage/skillDamageFactor(owner.ranks.O13||1)*skillDamageFactor(u.summonRank||1),u.id,false,undefined,{x:from.x+(to.x-from.x)*h.t,y:from.y+(to.y-from.y)*h.t,xyz:h.xyz},'normal','O13',{...u.summonDamageOrigin,skill:'O13',shot:this.b.shot,skillRank:u.summonRank,autonomous:true});
             }
         }
-        this.skillSound('launch',owner.id,'O13',this.b.shot,undefined,true);
+        if(pulled)this.skillSound('launch',pulled.id,'O13',this.b.shot,undefined,true);
     }
     /** 섭혼된 몸은 싸울 상대가 없어도 한 번의 행동을 쓴다. */
     private spendThrall(u:Unit){u.summonActionRound=this.b.round;if(u.enthrall&&--u.enthrall.actions<=0)this.releaseEnemy(u);}
@@ -2116,7 +2115,7 @@ export abstract class Engine {
         if(p.phaseMode!=='all'||p.mode!=='phaseWraith')return;
         for(const u of this.b.units){
             if(u.dead||!this.attackAllows(u,p.owner,p)||u.id===p.owner||p.hit.includes(u.id))continue;
-            const h=this.damageSweep(u,a,c,p.radius+2);if(!h)continue;
+            const h=this.damageSweep(u,a,c,WRAITH_RADIUS);if(!h)continue;
             const at={x:a.x+(c.x-a.x)*h.t,y:a.y+(c.y-a.y)*h.t,xyz:h.xyz};
             this.skillSound('pierce',p.owner,p.skill,p.shot);
             p.hit.push(u.id);this.hurt(u,p.damage,p.owner,true,p,at);

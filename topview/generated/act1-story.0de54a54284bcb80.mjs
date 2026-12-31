@@ -1102,7 +1102,6 @@ function key(app,e){
  if(e.code!=='KeyE'||e.repeat||app.dialogue||app.modal?.classList.contains('open'))return false;
  const near=candidates(app),ready=near.find(x=>x.ok);
  if(ready){e.preventDefault();use(app,ready.marker);return true;}
- if(app.engine?.manualDive()||app.engine?.turnArrow(app.scene?.turnTarget)){e.preventDefault();return true;}
  if(!near.length)return false;
  e.preventDefault();app.engine.message(near[0].reason);return true;
 }

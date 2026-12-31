@@ -51,8 +51,9 @@ const profiles={
 };
 
 const summonProfiles={
-  lantern:[35,.85,0,4,1,3.5,30],gleaner:[35,.85,0,4,1,3.5,30],eater:[220,1.15,0,4,.95],
-  echo:[40,.85,0,4,1,3,30],
+  lantern:[35,.85,0,4,1,3.5,30],eater:[220,1.15,0,4,.95],
+  // 자리를 기예가 직접 정하는 혼은 밀리지 않는다.
+  gleaner:[Infinity,1,0,0,1],echo:[Infinity,1,0,0,1],sew:[Infinity,1,0,0,1],
 };
 
 const aliases={

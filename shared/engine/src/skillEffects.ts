@@ -35,9 +35,10 @@ export const armorLoss=(e:Engine,u:Unit)=>(u.curseArmor||0)+strongest(e,u,'armor
 export const weakOwner=(e:Engine,u:Unit)=>u.weaken?.find(w=>w.until>=e.b.round)?.owner??graveAt(e,u)?.owner;
 
 /* ── 설오 ── */
-export function poison(u:Unit,p:Projectile){
+export function poison(e:Engine,u:Unit,p:Projectile){
  const rule=R.poisonRule(p.skillRank);
  // 다시 맞으면 기간만 새로 잡고 더 센 독을 남긴다.
+ e.skillSound('status',p.owner,p.skill,p.shot,u.id);
  u.poison={...cause(p),owner:p.owner,fraction:Math.max(rule.fraction,u.poison?.fraction??0),left:rule.ticks};
 }
 /** 행동 시작 때의 상처 수만큼 대상마다 한 번 더하고, 그 뒤 직접 맞은 살을 센다. */
@@ -97,6 +98,7 @@ export function hoist(e:Engine,u:Unit,p:Projectile){
  if(!body(u)||u.fixed||u.hoist)return false;
  const rule=R.hoistRule(p.skillRank);
  if(!e.raiseActor(u,rule.height))return false;
+ e.skillSound('reverse',p.owner,p.skill,p.shot,u.id);
  u.hoist={...cause(p),owner:p.owner,shot:p.shot,rank:R.rankOf(p.skillRank),until:e.b.round+rule.rounds-1};
  u.moveLeft=0;delete u.aiMove;delete u.moveTarget;u.jumping=false;
  return true;
@@ -115,7 +117,7 @@ export function applyLightness(e:Engine,u:Unit,p:Projectile,bonus=0){
 export function lightnessImpulse(e:Engine,u:Unit,row:{owner:string;skill:string;shot:number},j:number){
  const l=u.lightness;if(!l||l.until<e.b.round||u.dead||!(j>0))return;
  const side=e.attackSide(row.owner);if(side!==undefined&&side===e.allegiance(u))return;
- const entry=l.ledger[`${row.owner}:${row.skill}:${row.shot}`]??={total:0,paid:0,wait:0};
+ const entry=l.ledger[`${row.owner}:${row.skill}:${row.shot}`]??={total:0,paid:0,wait:LIGHT_SETTLE*.6};
  entry.total+=j;
 }
 const LIGHT_SETTLE=.4;

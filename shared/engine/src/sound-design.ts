@@ -24,6 +24,8 @@ export const SYNTH_SFX:Record<string,number[]>={
         qiRebound:[.25,182,1150,.27,.29,11], ceramic:[.23,286,1800,.29,.32,13],
         down:[.57,58,680,.33,.25,5], win:[1.1,64,560,.32,.21,4],
         lose:[.85,47,430,.29,.22,4], turn:[.32,82,600,.15,.13,9], jump:[.20,106,800,.11,.16,10],
+        // 선풍호. 병이 깨진 뒤 돌며 다가왔다 멀어지는 한 줄기 바람. 울림점은 소용돌이가 정한다.
+        whirl:[3.72,54,2100,.10,1,0],
         // Heavy beast bite body layered under the generic hit.
         impact:[.34,64,820,.5,.42,7],
         // Creature wingbeat (air, low body) and possessed wood/iron rattle.
@@ -38,11 +40,25 @@ function* prepareSound(name:string,sr=24000):Generator<void,Float32Array> {
     const r=SYNTH_SFX[name];if(!r)return new Float32Array(0);
     const [duration,f,cutoff,body,texture,decay]=r,out=new Float32Array(Math.ceil(sr*duration));
     let seed=[...name].reduce((v,c)=>(Math.imul(v,33)+c.charCodeAt(0))>>>0,71237),low=0,brown=0,dc=0;
-    const a=1-Math.exp(-2*Math.PI*cutoff/sr);
+    const a=1-Math.exp(-2*Math.PI*cutoff/sr),vortex=name==='whirl'?new Float32Array(4):null;
     for(let i=0;i<out.length;i++){
         seed=(Math.imul(seed,1664525)+1013904223)>>>0;
         const noise=seed/2147483648-1,t=i/sr,q=t/duration;
         low+=a*(noise-low);brown=.985*brown+.15*noise;
+        if(vortex){
+            // 두 울림이 서로 반 바퀴 어긋나 돈다. 빠르게 차오르고 길게 풀린다.
+            const rise=Math.min(1,t/.42),fall=Math.min(1,(duration-t)/.85),swell=rise*rise*(3-2*rise)*fall*fall*(3-2*fall);
+            let sum=.34*brown;
+            for(let n=0;n<2;n++){
+                const turn=t*(1.35+.55*rise)*6.28318+n*3.1416,hz=(n?860:310)*(1+.42*Math.sin(turn))*(.72+.28*swell),w=2*Math.sin(Math.PI*hz/sr),k=n*2;
+                vortex[k]+=w*vortex[k+1];const high=noise-vortex[k]-(n?.24:.17)*vortex[k+1];vortex[k+1]+=w*high;
+                sum+=vortex[k+1]*(n?.15:.23)*(.58+.42*Math.cos(turn));
+            }
+            const v=(sum+.16*Math.sin(t*f*6.28318+1.4*Math.sin(t*8)))*swell*texture;
+            dc=.996*dc+.004*v;out[i]=Math.tanh((v-dc)*.85)*.8*level;
+            if(i%256===255)yield;
+            continue;
+        }
         const modes=Math.sin(t*f*6.28318)*Math.exp(-decay*q)+.32*Math.sin(t*f*1.71*6.28318)*Math.exp(-decay*1.7*q)+.16*Math.sin(t*f*2.63*6.28318)*Math.exp(-decay*2.4*q);
         const breath=name==='qiWave'?Math.sin(Math.PI*Math.min(1,t/.13))*.3+1:name==='wing'?.12+.88*Math.pow(Math.abs(Math.sin(Math.PI*9*t)),2):name==='clatter'?.15+.85*Math.pow(Math.abs(Math.sin(Math.PI*28*t)),3):1;
         const air=(low*.75+brown*.25)*Math.exp(-decay*.9*q)*breath;

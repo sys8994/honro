@@ -121,7 +121,7 @@ const primary: Record<string, Omit<SpatialPolicy,'drag'>> = {
     O10:flight(1,12,4.5,16.9,{gravityScale:.75}),
     O11:flight(2,32,4,13,{terminal:'summon'}),
     O12:ghost(4,11,4.1,12.0,{gravityScale:.35,terminal:'summon',triggerMin:.53,trigger:1.15}),
-    O13:ghost(4,5,6,15,{gravityScale:.20,hit:'sweep',terminal:'summon',triggerMin:.9,trigger:2.4}),
+    O13:flight(2,5,6,15,{gravityScale:.20,terminal:'summon',triggerMin:.9,trigger:2.4}),
     O14:ghost(2,28,4,11,{gravityScale:.55,terminal:'summon'}),
     O16:ghost(1,6,5.1,13.7,{gravityScale:.20,terminal:'converge',triggerMin:.63,trigger:1.58}),
     HBT01:flight(1,-12,4.8,10.5,{gravityScale:.08,terminal:'burst'}),

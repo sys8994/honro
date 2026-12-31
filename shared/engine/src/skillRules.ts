@@ -37,9 +37,10 @@ export const linkedStakes=(rank:number)=>learned(.04,.10,rank);
 /* ── 휘겸 ── */
 /** 검술의 실제 칼면. roll은 진행축 둘레의 기울기(0=수평, 90=수직)다. */
 export interface SwordCut {roll:number; from:number; to:number; damage:number; impulse:number; time:number;}
+/** 올려 베고, 머리 위로 돌려 내려 베고, 오른쪽에서 왼쪽으로 크게 가른다. */
 export const COMBO_CUTS:readonly SwordCut[]=[
  {roll:45,from:-62,to:62,damage:.85,impulse:.35,time:.16},
- {roll:135,from:-62,to:62,damage:.85,impulse:.35,time:.40},
+ {roll:135,from:62,to:-62,damage:.85,impulse:.35,time:.40},
  {roll:180,from:-90,to:90,damage:1.45,impulse:1.5,time:.74},
 ];
 export const DOWN_CUT={roll:90,from:78,to:-68,reach:1.2} as const;

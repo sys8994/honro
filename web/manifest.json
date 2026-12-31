@@ -115,11 +115,11 @@
     "web/styles/game-vendor-style.04beab4a3f23965c.css",
     "web/styles/game-src-hud.52581f3f9b27a561.css",
     "web/styles/game-src-presentation.7d8d61982c8717c1.css",
-    "web/styles/game-src-controls.aed3e3e52769f812.css",
+    "web/styles/game-src-controls.581ef39c2ae87f69.css",
     "web/styles/game-src-unit-info.082de9b7c479495a.css",
     "web/styles/game-src-training.2c1e01e835c1bc35.css",
     "web/styles/game-src-guide.abf827374d2391c6.css",
-    "web/styles/game-src-skill-presentation.4497822f79ff5793.css",
+    "web/styles/game-src-skill-presentation.f01dc37592bdc41b.css",
     "web/styles/game-src-journey.703e8d891b97b484.css",
     "web/styles/game-src-title.6feb904b14f9e87d.css",
     "web/styles/game-src-fonts.43855b81e6a81ba4.css",
@@ -3934,9 +3934,9 @@
       "sha256": "7d8d61982c8717c1da7fa8f8eb4462cb9b7410e9433bc12f0e4f5b09d16527ca"
     },
     {
-      "path": "web/styles/game-src-controls.aed3e3e52769f812.css",
-      "bytes": 36716,
-      "sha256": "aed3e3e52769f812829abef9c8cef795990670895f4b8c70a2ff717299757be3"
+      "path": "web/styles/game-src-controls.581ef39c2ae87f69.css",
+      "bytes": 35947,
+      "sha256": "581ef39c2ae87f69c897f7bb6a0fbe6a726e5adc8ecd26c92d2ff6c8dd3ebd84"
     },
     {
       "path": "web/styles/game-src-unit-info.082de9b7c479495a.css",
@@ -3954,9 +3954,9 @@
       "sha256": "abf827374d2391c6a8a0fdd3f5b34f1c74ed82bfffc9e3e11a6b860e41684dc6"
     },
     {
-      "path": "web/styles/game-src-skill-presentation.4497822f79ff5793.css",
-      "bytes": 18033,
-      "sha256": "4497822f79ff5793b351ba0fc6a71ccd2c7766073b86540f952421f4c0254c78"
+      "path": "web/styles/game-src-skill-presentation.f01dc37592bdc41b.css",
+      "bytes": 16797,
+      "sha256": "f01dc37592bdc41bc9104d9f35742ac5cb2cfc4fcb29d986691b15a08782b230"
     },
     {
       "path": "web/styles/game-src-journey.703e8d891b97b484.css",
@@ -5041,19 +5041,14 @@
   ],
   "previousFiles": [
     {
+      "path": "web/styles/game-src-controls.aed3e3e52769f812.css",
+      "bytes": 36716,
+      "sha256": "aed3e3e52769f812829abef9c8cef795990670895f4b8c70a2ff717299757be3"
+    },
+    {
       "path": "web/styles/game-src-controls.384ff3c519cf2574.css",
       "bytes": 36895,
       "sha256": "384ff3c519cf257408fa3f90ca86e476a2a40f5f00120f1146caa579cf18fda8"
-    },
-    {
-      "path": "web/data/HONRO_PROGRESSION.ccfb946613e8690f.json",
-      "bytes": 1889,
-      "sha256": "ccfb946613e8690f74528a77895198bbeb77b1cfbd9e29b77a9b0a56314cfac0"
-    },
-    {
-      "path": "web/runtime/HONRO_PROGRESSION.12304231a9f6eb5a.js",
-      "bytes": 185,
-      "sha256": "12304231a9f6eb5affd88f29eab608bbb843867e29a0c6f8396be49149b2fd07"
     },
     {
       "path": "web/data/HONRO_BGM_STAGES.fd253ae386143286.json",
@@ -5084,6 +5079,11 @@
       "path": "web/styles/game-src-controls.d744fc2f4f969945.css",
       "bytes": 36820,
       "sha256": "d744fc2f4f969945a98a444104d14fdf40ac770809b42933584aa6ea46ca5c54"
+    },
+    {
+      "path": "web/styles/game-src-skill-presentation.4497822f79ff5793.css",
+      "bytes": 18033,
+      "sha256": "4497822f79ff5793b351ba0fc6a71ccd2c7766073b86540f952421f4c0254c78"
     },
     {
       "path": "web/styles/game-src-journey.d2f1e7f35d168ffe.css",
@@ -5119,26 +5119,31 @@
       "path": "web/styles/game-src-skill-presentation.9115388e87864ef4.css",
       "bytes": 18791,
       "sha256": "9115388e87864ef405ecd50959b9678f3f307c7668463e359ce4eb8f595518df"
+    },
+    {
+      "path": "web/data/HONRO_PROGRESSION.ccfb946613e8690f.json",
+      "bytes": 1889,
+      "sha256": "ccfb946613e8690f74528a77895198bbeb77b1cfbd9e29b77a9b0a56314cfac0"
+    },
+    {
+      "path": "web/runtime/HONRO_PROGRESSION.12304231a9f6eb5a.js",
+      "bytes": 185,
+      "sha256": "12304231a9f6eb5affd88f29eab608bbb843867e29a0c6f8396be49149b2fd07"
     }
   ],
   "previousGenerations": [
     [
       {
-        "path": "web/styles/game-src-controls.384ff3c519cf2574.css",
-        "bytes": 36895,
-        "sha256": "384ff3c519cf257408fa3f90ca86e476a2a40f5f00120f1146caa579cf18fda8"
+        "path": "web/styles/game-src-controls.aed3e3e52769f812.css",
+        "bytes": 36716,
+        "sha256": "aed3e3e52769f812829abef9c8cef795990670895f4b8c70a2ff717299757be3"
       }
     ],
     [
       {
-        "path": "web/data/HONRO_PROGRESSION.ccfb946613e8690f.json",
-        "bytes": 1889,
-        "sha256": "ccfb946613e8690f74528a77895198bbeb77b1cfbd9e29b77a9b0a56314cfac0"
-      },
-      {
-        "path": "web/runtime/HONRO_PROGRESSION.12304231a9f6eb5a.js",
-        "bytes": 185,
-        "sha256": "12304231a9f6eb5affd88f29eab608bbb843867e29a0c6f8396be49149b2fd07"
+        "path": "web/styles/game-src-controls.384ff3c519cf2574.css",
+        "bytes": 36895,
+        "sha256": "384ff3c519cf257408fa3f90ca86e476a2a40f5f00120f1146caa579cf18fda8"
       }
     ]
   ],
