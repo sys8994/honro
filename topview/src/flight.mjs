@@ -116,7 +116,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
   sim.impact=(q,h)=>{if(!spatial)traced(q,h);return impact(q,h);};
   let steps=0;
   const tickBodies=function*(){
-    if(!spatial||!sim.usesWorldPhysics||ignoreUnits||!sim.settleBusy())return;
+    if(!spatial||!sim.usesWorldPhysics||ignoreUnits||!b.hpxWinds&&!sim.settleBusy())return;
     if(verify&&sim.previewBodySteps){
       yield* sim.previewBodySteps(dt);
       yield;

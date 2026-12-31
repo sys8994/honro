@@ -46,17 +46,24 @@ export function jumpBody(body,profile) {
   return true;
 }
 
-export function impactDamage(maxHp,normalEnergy,scale=1) {
-  return Math.round(maxHp*Math.max(0,Math.min(1,(normalEnergy-39.24)/156.96))*scale);
+// Contacts keep specific loss (J/kg) for motion, audio and old saves.
+// Convert only after the solver has summed the losses of a contact event.
+export function impactDamage(mass,specificLoss,scale=1) {
+  if(!(specificLoss>4*HPX_GRAVITY)||!Number.isFinite(mass))return 0;
+  const excess=mass*(specificLoss-4*HPX_GRAVITY);
+  return Math.round(.015*excess/Math.sqrt(1+excess/12000)*scale);
 }
 
 export function contactImpulse(a,b,n,inverseA,inverseB=0) {
   const speed=dot(add(a,b,-1),n);
   if(speed>=-epsilon||inverseA+inverseB<=0)return null;
   const impulse=-speed/(inverseA+inverseB);
-  return {speed:-speed,impulse,
+  // e=0. COM normal loss = ½ μ u². The shares are proportional to
+  // inverse mass. A stationary surface absorbs no share.
+  const lost=-.5*impulse*speed,shareA=lost*inverseA/(inverseA+inverseB);
+  return {speed:-speed,impulse,lost,
     a:add(a,n,impulse*inverseA),b:add(b,n,-impulse*inverseB),
-    energyA:.5*(impulse*inverseA)**2,energyB:.5*(impulse*inverseB)**2};
+    energyA:shareA*inverseA,energyB:(lost-shareA)*inverseB};
 }
 
 const surfaceKey=contact=>contact.surfaceId??contact.id??contact.kind;
@@ -105,15 +112,15 @@ export function groundMotorMargin(ground,profile,travel=false) {
   return available-HPX_GRAVITY*Math.hypot(n.x,n.y)-reserve;
 }
 
-function supportedMotion(body,profile,dt,intent,groundDrive) {
+function supportedMotion(body,profile,dt,intent,groundDrive,loadVector) {
   const {normal:n}=body.ground;
-  const weight=Math.max(0,-dot(gravity,n));
+  const weight=Math.max(0,-dot(loadVector,n));
   const [muS,muK]=frictionAt(body.ground,profile.grip);
-  const start=tangent(body.velocity,n),slope=tangent(gravity,n);
+  const start=tangent(body.velocity,n),slope=tangent(loadVector,n);
   const free=add(start,slope,dt);
   const load=length(slope),staticGrip=weight*muS;
   const held=load<=staticGrip+epsilon;
-  const recovery=body.cause&&!body.dead&&body.recoil<=0&&body.rushGrip?.phase!=='recovery';
+  const recovery=loadVector===gravity&&body.cause&&!body.dead&&body.recoil<=0&&body.rushGrip?.phase!=='recovery';
   if(groundDrive||held&&(intent||recovery)){
     const desired=intent?tangent(intent,n):zero();
     const response=groundDrive?1-Math.exp(-dt/HPX_MOTOR_RESPONSE):1;
@@ -168,14 +175,19 @@ function supportNow(body,world,hover) {
 const displacement=(plan,t)=>add(mul(plan.velocity,t),plan.accel,.5*t*t);
 export const bodyPlanOffset=(plan,t)=>plan?displacement(plan,Math.min(t,plan.time)):zero();
 
-export function planBody(body,profile,world,dt,{intent,target,forced=false,groundDrive=!!intent&&!forced}={}) {
+export function planBody(body,profile,world,dt,{intent,target,external,forced=false,groundDrive=!!intent&&!forced}={}) {
   const foot=body.position;
   body.ground=supportNow(body,world,target);
   const motor=body.recoil>0&&!forced?null:intent;
   const active=footControl(body,intent,groundDrive);
-  const motion=body.ground?supportedMotion(body,profile,dt,motor,active):{
-    start:body.velocity,end:add(body.velocity,acceleration(body,profile,target,motor,forced),dt),
-  };
+  const load=external?add(gravity,external):gravity;
+  if(external&&body.ground&&dot(load,body.ground.normal)>epsilon)body.ground=null;
+  let motion;
+  if(body.ground)motion=supportedMotion(body,profile,dt,motor,active,load);
+  else{
+    const a=acceleration(body,profile,target,motor,forced);
+    motion={start:body.velocity,end:add(body.velocity,external?add(a,external):a,dt)};
+  }
   const time=motion.stop??dt;
   const plan={foot,velocity:motion.start,accel:mul(add(motion.end,motion.start,-1),time>epsilon?1/time:0),time};
   plan.delta=displacement(plan,time);

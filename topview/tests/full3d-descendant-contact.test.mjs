@@ -86,7 +86,14 @@ for(const row of cases)test(row.id+' actual descendants contact and resume an ac
  const used=new Map();
  for(const j of J){
   const key=j.event.id+'/'+j.target;used.set(key,(used.get(key)??0)+magnitude(j.base));
-  if(row.id==='LA11')near(magnitude(j.base),10.44*.5*magnitude({x:j.event.xyz.vx,y:j.event.xyz.vy,z:j.event.xyz.vz})*growth/N);
+  if(row.id==='LA11'){
+   const {normal:n,receiver}=j.material,body=receiver.velocity;
+   const m=10.44*growth/N,mu=m/(1+m*f.e.worldBodies.profile(f.e.unit(j.target)).invMass);
+   const {vx,vy,vz}=j.event.xyz,x=vx-body.x,y=vy-body.y,z=vz-body.z;
+   const speed=-(x*n.x+y*n.y+z*n.z);
+   assert.ok(speed>0);
+   near(magnitude(j.base),.5*mu*Math.min(Math.hypot(x,y,z),Math.SQRT2*speed));
+  }
  }
  if(row.id!=='LA11'){
   const budget=(row.id==='O03'?120:row.id==='O16'?150:240)*growth*echoFactor/N;

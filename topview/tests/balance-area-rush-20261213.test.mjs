@@ -86,8 +86,8 @@ test('a rush landing forgives 20 J/kg and then takes half the impact damage',()=
   assert.equal(RUSH_IMPACT_ALLOWANCE,20);assert.equal(RUSH_IMPACT_SHARE,.5);
   // A 6 m drop (about 59 J/kg plus run-up) that used to cost a quarter of max HP.
   const energy=39.24+.25*156.96;
-  assert.equal(impactDamage(1000,energy),250);
-  assert.equal(impactDamage(1000,energy-RUSH_IMPACT_ALLOWANCE,RUSH_IMPACT_SHARE),61);
+  assert.equal(impactDamage(1000,energy),285);
+  assert.equal(impactDamage(1000,energy-RUSH_IMPACT_ALLOWANCE,RUSH_IMPACT_SHARE),89);
 });
 
 test('a pitched sword art tilts its band: a far target at chest reach leaves a steep slash',async()=>{

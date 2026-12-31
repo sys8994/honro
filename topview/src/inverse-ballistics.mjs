@@ -78,3 +78,53 @@ export function inverseBallistics(d,a,drag,altitude,minSpeed,maxSpeed,maxTime){
   }
   return {solutions:solutions.sort((a,b)=>a.time-b.time),evaluations};
 }
+
+// Symmetric half turns around the existing gravity/drag step. Rotating the
+// relative velocity does no work in still air, even at low display rates.
+function turn(v,wind,axis,angle){
+  const x=v.x-wind.x,y=v.y-wind.y,z=v.z-wind.z,c=Math.cos(angle),s=Math.sin(angle);
+  const along=(axis.x*x+axis.y*y+axis.z*z)*(1-c);
+  v.x=wind.x+c*x+s*(axis.y*z-axis.z*y)+along*axis.x;
+  v.y=wind.y+c*y+s*(axis.z*x-axis.x*z)+along*axis.y;
+  v.z=wind.z+c*z+s*(axis.x*y-axis.y*x)+along*axis.z;
+}
+const still={x:0,y:0,z:0},vertical={x:0,y:0,z:1};
+export function guidedFlight(at,velocity,acceleration,drag,dt,wind=still,air,aim,agility){
+  const v={...velocity};
+  const folded=!!at.folded||velocity.z<=0;
+  const spin=air?.spin?air.spin*Math.exp(-(air.decay??0)*Math.max(0,at.life-dt*.5))*dt*.5:0;
+  const lift=!folded&&air?.lift;
+  const flow=lift?wind:still;
+  const x=v.x-flow.x,y=v.y-flow.y,z=v.z-flow.z;
+  const d=lift?vertical:aim;
+  let axis,angle;
+  if(d){
+    const ax=y*d.z-z*d.y,ay=z*d.x-x*d.z,az=x*d.y-y*d.x;
+    const length=Math.hypot(ax,ay,az),speed=Math.hypot(x,y,z);
+    if(length>1e-8){
+      axis={x:ax/length,y:ay/length,z:az/length};
+      const rate=lift?lift/speed:agility*length/speed;
+      angle=.5*Math.min(Math.atan2(length,x*d.x+y*d.y+z*d.z),rate*dt);
+    }
+  }
+  if(spin)turn(v,wind,vertical,spin);
+  if(axis)turn(v,flow,axis,angle);
+  const extra=(air?.drag??0)+(folded?air?.foldDrag??0:0);
+  const a=extra?{x:acceleration.x+extra*wind.x,y:acceleration.y+extra*wind.y,z:acceleration.z}:acceleration;
+  const q=integrateWorld(at,v,a,drag+extra,dt);
+  if(folded&&air?.foldDrag){
+    const verticalStep=integrateWorld(at,v,acceleration,drag+(air.drag??0),dt);
+    q.vz=verticalStep.vz;q.z=verticalStep.z;
+  }
+  v.x=q.vx;v.y=q.vy;v.z=q.vz;
+  if(axis)turn(v,flow,axis,angle);
+  if(spin)turn(v,wind,vertical,spin);
+  q.vx=v.x;q.vy=v.y;q.vz=v.z;
+  if(air){
+    q.folded=folded||v.z<=0;
+    const {x,y,z}=velocity,speed=Math.hypot(x,y,z);
+    const cross=Math.hypot(z*wind.y,z*wind.x,x*wind.y-y*wind.x);
+    q.windDose=(at.windDose??0)+(speed>1e-8?dt*(drag+extra)*cross/speed:0);
+  }
+  return q;
+}

@@ -246,11 +246,11 @@ export function createSceneryField(packet,world){
   }
   function strike(engine,p,hit){
     if(engine.previewing||!hit?.worldSurface||!p.skill)return;
-    const xyz=hit.xyz??hit.worldSurface.point,source={xyz,velocity:hit.velocity};
+    const xyz=hit.xyz??hit.worldSurface.point,source={xyz,velocity:hit.velocity,hpxStopped:hit.hpxStopped};
     const profile=attackProfile(p.skill);
     if(!profile.amount||duplicate(engine,p,xyz,'direct'))return;
     const owner=engine.unit(p.owner);
-    const impulse=attackImpulse({skill:p.skill,attack:p,source,unitAt:xyz,reach:p.blast/world.scale,
+    const impulse=attackImpulse({skill:p.skill,attack:p,source,normal:hit.worldNormal??hit.worldSurface.normal,outgoing:hit.hpxOutgoing,unitAt:xyz,reach:p.blast/world.scale,
       ownerAt:owner?engine.aimWorld(owner):xyz,rank:p.skillRank??1});
     contact(engine,hit.worldSurface,impulse,p);
     if(p.skill==='M06'&&p.mode==='fireChip')fire.ignite(engine,xyz,.13,false);

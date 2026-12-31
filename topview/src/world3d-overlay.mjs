@@ -297,17 +297,38 @@ export function worldAimPreview(scene,e,input,paused=false,presentedLaunch){
     return scene.pred=null;
   }
   const spec=e.castSpecification?.(active,skill,targetPower);
-  const actorState=b.units.map(u=>[u.id,u.x,u.y,u.h,u.r,u.hp,u.shield,u.dead,u.side,u.airborne,u.groundedByPull,
-    u.honroVariant,u.honroType,u.enthrall,u.bound,u.summonKind,u.summonFloating,u.summonXYZ?.z,
-    u.eaterCapturedBy,u.honroMonsterState?.mergedInto,u.honroMonsterState?.merge?.length,u.existenceShift,
-    u.facing,u.tvHeading?.x,u.tvHeading?.y,u.slowed,u.summonXYZ,u.focus,u.spiritHidden,u.manifested,u.revealSpiritToParty,
-    ...(e.combat3d.cte?[u.tvCteSupport,u.tvCteAirZ]:[])]);
+  // Compare exact primitives in reusable storage. Serializing every actor's
+  // shape and velocity dominated repeated cache hits on a crowded field.
+  const actors=scene.aimActors??=[];
+  const mutable=scene.aimObjects??=[];
+  let i=0,j=0,changed=false;
+  function sample(value){
+    if(actors[i]!==value){actors[i]=value;changed=true;}
+    i++;
+  }
+  for(const u of b.units){
+    sample(u.id);sample(u.x);sample(u.y);sample(u.h);sample(u.r);sample(u.hp);sample(u.shield);
+    sample(u.dead);sample(u.side);sample(u.airborne);sample(u.groundedByPull);sample(u.honroVariant);
+    sample(u.honroType);sample(u.enthrall);sample(u.bound);sample(u.summonKind);sample(u.summonFloating);
+    sample(u.eaterCapturedBy);sample(u.honroMonsterState?.mergedInto);sample(u.honroMonsterState?.merge?.length);
+    sample(u.facing);sample(u.tvHeading?.x);sample(u.tvHeading?.y);sample(u.focus);
+    sample(u.spiritHidden);sample(u.manifested);sample(u.revealSpiritToParty);
+    const body=u.hpx,pos=body?.position,v=body?.velocity,goal=body?.target;
+    sample(pos?.x);sample(pos?.y);sample(pos?.z);sample(v?.x);sample(v?.y);sample(v?.z);
+    sample(goal?.x);sample(goal?.y);sample(goal?.z);sample(body?.recoil);sample(body?.mergedMass);
+    sample(u.tvCteActorScale);sample(u.tvCteActorRotation);sample(u.tvCteAirZ);
+    mutable[j++]=u.existenceShift;mutable[j++]=u.slowed;mutable[j++]=u.summonXYZ;
+    mutable[j++]=body?.pull;mutable[j++]=body?.shift;
+    if(e.combat3d.cte)mutable[j++]=u.tvCteSupport;
+  }
+  if(i!==actors.length){changed=true;actors.length=i;}
+  mutable.length=j;
   // Save time only when the simulator inputs are the same. Moving a cached
   // XY guide would place its XYZ contact on the wrong side of a ledge.
   const key=JSON.stringify([b.shot,b.round,b.active,b.rng,b.sceneVersion,b.wind,b.physics?.revision,b.honroState?.waterfallSight,b.honroJourney?.flags,e.simulationStep,
-    actorState,b.fields,b.drafts,b.stakes,b.zones,active.ranks,active.tune,active.equipmentIds,active.equipment,
-    skill.id,angle,elevation,targetPower,spec,e.inspectWorldImpact,presentedLaunch?.xyz]);
-  if(scene.xyzPreview?.battle!==b||scene.xyzPreview.key!==key){
+    mutable,b.hpxWinds,b.fields,b.drafts,b.stakes,b.zones,active.ranks,active.tune,active.equipmentIds,active.equipment,
+    skill.id,skill.air,angle,elevation,targetPower,spec,e.inspectWorldImpact,presentedLaunch?.xyz,presentedLaunch?.axis]);
+  if(changed||scene.xyzPreview?.battle!==b||scene.xyzPreview.key!==key){
     const prediction=e.predict(active,skill,angle,targetPower,undefined,true,false,elevation,spec,presentedLaunch);
     const identifiable=id=>{const u=e.unit(id);return !u||e.playerSpiritVisible(u);};
     for(const key of ['affected','highlighted'])if(prediction[key])prediction[key]=prediction[key].filter(identifiable);

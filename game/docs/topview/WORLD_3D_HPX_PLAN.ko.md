@@ -1,6 +1,6 @@
 # HONRO HPX — 3D 운동·접촉·전투 물리
 
-[2026-12-31 · SKILL-R 자유낙하 및 힘 기반 기예 설계](#hpx16) · 후속 기획, 현행과 구분한다.
+[HPX-RE · 자유낙하·투사체·공통 힘](#hpx16)과 [실측 보고서](../genesis/HPX_RE_REPORT.ko.md)가 이전 낙하 비율·물질탄 정량 기준에 우선한다. SKILL-R 후속 콘텐츠의 범위는 §16.4~5에서 구분한다.
 
 > **2026-12-08 후속 승인 — 구현 대기:** [CTRL](WORLD_3D_CONTROL_STYLE_PLAN.ko.md)의 조작 컨텍스트가 §4/§13 등 입력 조항에 우선한다. 전술형 MOVE Space 점프/AIM 기존 충전, 현장형 직접·V 전술 Space 점프(phase 무관), Ctrl 단독 점프 금지. 실제 점프·충돌·이동 비용·HPX는 그대로. [STANCE](WORLD_3D_COMBAT_STANCE_PLAN.ko.md)의 설오 이동력 결손 등 전투 비용은 실제 엔진과 연결. 기존 HUD 변경 금지 범위에서 임시 태세 버튼·상단 문구·이동력 결손 표현만 예외, UI-4 보류.
 
@@ -11,7 +11,7 @@
 - 모든 실제 배우(아군/적군/중립/NPC/소환귀/시체)는 유한 양의 질량 또는 명시적 고정 몸체를 갖는다. 질량·재질 마찰·배우/장비 접지력·기예 충격량으로 이동/미끄러짐/넉백 차이를 자연스럽게 만든다. 생존/HP/행동권과 물리적 존재를 구분. 혼령 공격은 실제 적중 사건에서 등록된 충격량을 전달한다. 효과 객체에는 동적 질량을 만들지 않는다.
 - 경사각을 물리 법칙으로 하드코딩하여 상/하향 이동을 차단하지 않는다. 접촉의 마찰·추진·중력으로 결정. 지지면을 잃으면 자유낙하한다. 일반 점프와 입력은 §4와 §13의 규격을 사용한다. 낮은 각도에서도 낮은 마찰이면 미끄러진다.
 - 일반 자발 이동의 유닛 간 비충돌은 §5.2 최신 승인 규격이다. 실제 물리 접촉 restitution e=0(법선 상대속도 비탄성, 영구 결합 아님). 법선 방향에서는 접촉면에 들어가는 성분만 제거하고 접촉면에서 벗어나는 속도는 보존한다. 실제 신규 정적 지지면 충돌에는 §5의 접선 마찰 충격량도 적용한다. 모든 공격은 실제 XYZ 방향. 폭발에 의해 뜨는 것은 자연스러운 결과. 연폭호의 충격량 field 원점은 실제 폭발 원점보다 낮게 offset; 별도 upward push나 forced airborne를 만들지 않는다.
-- 공격 스킬의 기존 피해/형·기·혼/치명/관통/차폐/유도/비행 경로 등 보존. 설오 물리 화살은 실제 명중 속도 비례 impulse, 관통하면 일부 유효 충격량만 전달하고 잔여 예산 감소, 종결 명중은 잔여 전부 전달. **관통 후 속력/탄도/예상 궤적을 바꾸지 않는다.** 호리병은 직접 충돌 J=0, 실제 기폭만 방사형 J. 담허 지팡이 대부분 J=0(기파/원호파 소량). 휘겸 검술 방사형, 검기 방향성, 도약/돌격 적당히 강함, 연참 J=0. 소단의 실제 혼행에는 내적으로 보정된 충격량을 적용하고, 주박 및 OP01 잔부의 J는 0으로 유지한다. 의도된 당김/유인 등은 공통 힘/운동 목표로 표현.
+- 공격 스킬의 기존 피해/형·기·혼/치명/관통/차폐/유도/비행 경로 등 보존. 설오 물리 화살은 §16.3의 실제 상대속도와 환산질량에 따른 impulse, 관통하면 일부 유효 충격량만 전달하고 잔여 예산 감소, 종결 명중은 잔여 전부 전달. **관통 후 속력/탄도/예상 궤적을 바꾸지 않는다.** 호리병은 직접 충돌 J=0, 실제 기폭만 방사형 J. 담허 지팡이 대부분 J=0(기파/원호파 소량). 휘겸 검술 방사형, 검기 방향성, 도약/돌격 적당히 강함, 연참 J=0. 소단의 실제 혼행에는 내적으로 보정된 충격량을 적용하고, 주박 및 OP01 잔부의 J는 0으로 유지한다. 의도된 당김/유인 등은 공통 힘/운동 목표로 표현.
 - 공중 배우는 지상 마찰 없음. 비행 제어력(중력 보상, spring-damper)으로 목표 위치 복귀, 사망 순간 모든 능동 제어 해제. 치명타의 J는 사망하더라도 적용되며 XYZ 운동을 지속. 박힌 화살은 기존 부착 애니메이션과 함께 실제 몸체를 따라간다.
 - 모든 도달 가능한 기예·몬스터·배우에 명시적인 프로필을 부여한다. 기준 사례부터 역산하고 등록부 누락 없이 정책과 값을 검증한다. SP/통달/장비 변경이 공통 물성으로 연결되도록 하되 신상품/전체 성장체계 재기획은 불필요.
 - 행동·투사체/실제 공격 사건 및 유의미한 모션이 끝난 뒤 약 1초 관찰하고 턴 종료. 미세한 미끄러짐/진동으로 턴이 지연되거나 영원히 멈추지 않게 한다. 실제 낙하/착지·피해는 생략 금지.
@@ -53,14 +53,14 @@
 - 충돌 탐색: 기존 4m spatial buckets 및 swept sphere/actor capsule/shape 재사용. 실제 몸체 lower/upper/중간 sweep 또는 정확한 capsule sweep의 적합성 검증, 천장/좁은 기둥/빠른 낙하 누락 금지. actor-pair는 움직이는 actor의 국소 broadphase(초기 24/48인에서 cheap AABB pair도 실측 허용), relative sweep/최초 TOI. 정적·동적을 같은 contact response에 연결. 시작 overlap/depenetration은 수치 보정만, 그 보정 에너지는 damage 아님.
 - 일반 collision e=0. 접근할 때만 상대 normal speed vn<0, j=−(1+e)vn/(invMassA+invMassB), vA+=j*n*invMassA, vB−=j*n*invMassB (n은 B→A). 지형은 invMass=0. 벽·천장 및 §5.2에서 허용된 배우 간 실제 접촉은 접선 속도를 보존한다. 실제 신규 정적 지지면 충돌은 HPX-LANDING 접선 충격량을 적용한 뒤 지속 접촉 운동마찰을 계산한다. 다중 접촉은 작은 bounded sequential solve(4~8회의 제한된 반복 범위), same-contact warm start/epsilon/순서 안정화. time-of-impact에서 속도 변경 후 잔여 시간 재계산. 단순 projectile reflection은 기존 특수 정책(e≠0 또는 마법 제어) 유지.
 - 에너지 손실: static ΔE=0.5m*vn². 동적 pair ΔE=0.5*reducedMass*vn² (e=0). 각 배우 부담 ΔEi=0.5*j²/m_i, 합이 ΔE. 동일 collision event의 에너지 중복 계상 금지. persistent support/motor/friction/수치적 seam correction은 피해 제외. 정당한 별도 재충돌은 새 사건(0.3s 공통 피해 무효화 같은 old cooldown 제거). 같은 사건 다중 contact/iteration은 하나의 에너지 ledger로 계산.
-- 피해 기준 specific energy ε=ΔEi/m_i, E0=39.24 J/kg, E20=196.2 J/kg. Damage=round(maxHP*clamp((ε−E0)/(E20−E0),0,1)*impactDamageScale). 일반 배율 1, 4m 자유낙하 0%, >4m부터, 20m 완전 수직 낙하 100%; 기본 방호/armor가 동일 기준을 무효화하지 않도록 environmental damage의 명확한 bypass/기존 서사 보호 예외만, 일반 방어 패시브와 중복 감소 금지. HP 감소/사망/보상은 기존 hurt/quest/reward API 연동, post mitigation 최종 정책 확인. 스킬 direct damage에 같은 화살-배우 접촉의 에너지 피해를 추가하지 않는다. 별도의 후속 지형/배우 충돌에만 추가 physical damage. intentional rush 착지/무적 스킬은 명시된 보호 정책이 있을 때만 tolerance/scale로 적용, 일괄 면제 금지.
+- HPX-RE 피해는 §16.2의 실제 손실량을 사용한다. ε=ΔEi/mᵢ는 기록과 안전 판정에, Q=mᵢ max(0, ε−39.24)는 절대 피해에 사용한다. D=round(.015 Q / √(1+Q/12000) × impactDamageScale). 기존 허용 돌격 착지는 문턱 +20 J/kg와 피해 ×.5를 적용한다. 기본 방호/armor가 동일 기준을 무효화하지 않도록 environmental damage의 명확한 bypass/기존 서사 보호 예외만, 일반 방어 패시브와 중복 감소 금지. HP 감소/사망/보상은 기존 hurt/quest/reward API 연동, post mitigation 최종 정책 확인. 스킬 direct damage에 같은 화살-배우 접촉의 에너지 피해를 추가하지 않는다. 별도의 후속 지형/배우 충돌에만 추가 physical damage. intentional rush 착지/무적 스킬은 명시된 보호 정책이 있을 때만 tolerance/scale로 적용, 일괄 면제 금지.
 - 곡면 세분 triangle의 내부 seam은 connected patch/접촉 지속성으로 처리. 실제 sharp bend·벽·새 착지는 별도 충격. 접촉 normal은 물리 geometry, 임의 렌더 normal 사용 금지. 12m 자유낙하→60° 사면→마찰 후 수평면 사례의 속도·에너지·피해를 해석값과 비교.
 
 가속된 몸체의 접촉은 chord 오차가 skin .001m의 1/4 이하인 국소 궤적 구간에서 실제 finite triangle/edge/vertex를 다시 sweep한다. 무한 접촉 평면으로 TOI만 보정하지 않는다. actor-pair도 같은 실제 상대 궤적의 국소 capsule sweep을 사용한다. separation은 다른 실제 고체까지 sweep하여 허용 범위로 제한하고, 이미 접지한 발은 기존 지지면의 허용 반공간과 같은 finite floor의 반력을 함께 푼다. 상체가 교량 가장자리의 아래쪽에 닿아 발을 지표 아래로 밀어 넣는 경우를 이 접촉 제약으로 처리한다. 지원 높이 허용오차는 기존 .004m다.
 
 ### 5.1 HPX-LANDING — 신규 지지면 충돌의 접선 마찰 (2026-12-07)
 
-회전 없는 기존 body, e=0, 실제 finite swept contact/TOI 및 현재 `frictionAt`(재질, grip)을 사용한다. 실제 신규 정적 지지면 접근 충돌에서 vn=dot(v⁻,n)<0, Jn=−m*vn, vt=v⁻−vn*n. m*|vt|≤μs_eff*Jn이면 Jt=−m*vt다. 그 외에는 Jt=−min(μk_eff*Jn,m*|vt|)*normalize(vt)이며 vt=0이면 Jt=0이다. v⁺=v⁻+(Jn*n+Jt)/m이며 접선 속도를 역전하거나 에너지를 주입하지 않는다. 기존 법선 specific energy와 피해 임계를 적용한다. 접선 소산 에너지는 별도로 기록한다.
+회전 없는 기존 body, e=0, 실제 finite swept contact/TOI 및 현재 `frictionAt`(재질, grip)을 사용한다. 실제 신규 정적 지지면 접근 충돌에서 vn=dot(v⁻,n)<0, Jn=−m*vn, vt=v⁻−vn*n. m*|vt|≤μs_eff*Jn이면 Jt=−m*vt다. 그 외에는 Jt=−min(μk_eff*Jn,m*|vt|)*normalize(vt)이며 vt=0이면 Jt=0이다. v⁺=v⁻+(Jn*n+Jt)/m이며 접선 속도를 역전하거나 에너지를 주입하지 않는다. 법선 손실에만 §16.2를 적용한다. 접선 소산 에너지는 별도로 기록한다.
 
 `hpx-body.mjs`는 충돌 지점에서 발을 받치는 유한 표면과 sweep 법선이 일치할 때 `supportContactImpulse`를 적용한다. 독립 body step, 월드 접촉, 돌격 착지와 AI 단차 도약의 착지 예측에서 같은 응답을 사용한다. 월드와 독립 step의 TOI 반복은 같은 충돌의 접선 예산을 한 번 사용한다. 지속 지지, 거의 같은 방향의 인접 면, 겹침 분리, 반복 법선 보정은 그 예산을 쓰지 않는다. 기존 motor·재질·grip과 지속 접촉으로 급경사·저마찰의 하향 미끄러짐을 계산한다. 충돌 기록의 `impulse`와 `energy`는 기존 법선량이며 새 지지면에서는 `tangentImpulse`(N·s, XYZ)와 `tangentEnergyLoss`(J/kg)를 함께 기록한다. 저장 버전은 1이다. [실행계획](WORLD_3D_HPX_LANDING_PLAN.ko.md) · [구현과 전후 실측](WORLD_3D_HPX_REPORT.ko.md#hpx-landing--2026-12-07)
 
@@ -72,7 +72,7 @@
 
 ## 6. 공격 impulse 정책
 
-- 공통 event profile: none/directional/radial/attract/physical-contact. directional J=effectiveImpactMass*actual v_hit*remaining budget*growth; instantaneous velocity from hit.velocity 또는 실제 궤적의 해당 t 계산. 판정이 방향성 검기·beam이면 실제 전개 방향과 정해진 J0. radial J=J0*max(1−d/R,0)*unit(COM−origin), d는 actual 3D 거리. source=center 또는 hit/impact/actor COM 등 명시. origin offset은 field 좌표만 이동하고 피해 판정·이펙트 중심은 그대로. r=0/singular일 때 deterministic 방향(실제 입사 방향/시전자→대상) 또는 0. 기존 hit target/friendly fire/occlusion/existence/방호 승인 기준 안에서 J 적용; damage eligibility와 impulse eligibility를 명시 분리(무효·소환·보호대상에 accidental push 금지).
+- 공통 event profile: none/directional/radial/attract/physical-contact. 물질탄은 §16.3의 환산질량과 접근 상대속도를 사용한다. instantaneous velocity from hit.velocity 또는 실제 궤적의 해당 t 계산. 판정이 방향성 검기·beam이면 실제 전개 방향과 정해진 J0. radial J=J0*max(1−d/R,0)*unit(COM−origin), d는 actual 3D 거리. source=center 또는 hit/impact/actor COM 등 명시. origin offset은 field 좌표만 이동하고 피해 판정·이펙트 중심은 그대로. r=0/singular일 때 deterministic 방향(실제 입사 방향/시전자→대상) 또는 0. 기존 hit target/friendly fire/occlusion/existence/방호 승인 기준 안에서 J 적용; damage eligibility와 impulse eligibility를 명시 분리(무효·소환·보호대상에 accidental push 금지).
 - A02 pass-through transfer η=.15씩 남은 예산에서 소비; terminal eligible actor residual 100%; wall termination 소진. 실제 speed/drag/trajectory 그대로. A12 return, chain, split, child, volley는 profile 별로 예산 재분배. 유도/분열이 생성하는 기운은 마법적 입력, 폐쇄계 운동량 보존 아님. 최초 명중과 파생 타격의 동일 event 중복 금지.
 - M13 낮은 impulse origin Δz=-0.65m 초기; R은 실제 해당 폭발 범위, COM에서 방향·거리 계산; origin을 지면 아래로 옮겨 가짜 차폐가 발생하지 않게 차폐는 원래 실제 폭발 origin을 이용한다. 폭발 중심보다 위쪽/가까운 표적이 자연스럽게 뜨게 한다. 여러 폭발의 J budget 분배, 동일 캐릭터 중첩 규칙/상한 v1. 호리병/진목의 충돌 자체 J=0. 빙호·반탄파·회귀·형기혼 기예의 특수 반사·투과 유지. M05 천뢰는 실제 낙뢰 contact 위치와 차폐, 작은 J; 자동 폭발 generic push 제거.
 - 휘겸 기본 검술은 시전자 COM 기준 outward, 연참 J=0(콤보 보존). 견인참은 inward impulse/제한 힘, 기존 시전 조건/후속 베기 보존; 유인진목/오방봉진은 intended control target/force. 도약참·파산격·쇄진돌격은 body m*v 및 공통 contact, 필요 시 기예 효과 J를 분리하고 같은 몸체 접촉에서 이중 impulse 금지. 돌격 경로의 수동/능동 contact를 모두 반영, 예측 궤적에 새 동역학 적용. 기술 고유 이동(순간이동/공중 조작) 외의 위치 강제 이동 제거.
@@ -113,7 +113,7 @@
 | HPX-2 | 공격 event·스킬/몬스터 전수 v1, 기존 전용 rule 정리, 이동/턴/사망/퀘스트/저장/preview 연결. HPX 미적용 구판 실제 실행 경로 남기지 않기 |
 | HPX-3 | 실제 1막/허공터에서 전투 물리 품질, AI safe movement·낙하/점프 위험 추정, SP/통달/장비 profile 수정 연결, 모션/사운드/카메라, 24·48인 성능, SOP/정본·master/Pages 마감 |
 
-- 최소 해석 검증: 100kg, μk=.50, 30m/s 수평 중립 평사 156.6N·s에서 수동 약 .25m; 50/100/200kg d ratio 4:1:.25; μk .25/.5/1 비율 2:1:.5; 0/1/4/8/12/20m 자유낙하 및 충돌 속도/피해(동일 기본 profile). g 평면 운동·static critical·kinetic decel·stop·airborne TOI, 두 actor j 및 energy sum, upward impulse separates / inward component-only, smooth internal edge에서 가짜 피해 없음. 30Hz와 60Hz reference 오차·필요 국소 substep 측정. high-speed swept collision, bridge upper/lower/head, complex curved cliff/steep water. 일반 점프의 1m 턱 양방향, 좁은 통로/다리에서 새 낙하, no input recovery.
+- 최소 해석 검증: 100kg, μk=.50, 30m/s 수평 중립 평사 141.80N·s에서 수동 약 .205m; 50/100/200kg d ratio 4:1:.25; μk .25/.5/1 비율 2:1:.5; 0/1/4/8/12/20m 자유낙하 및 충돌 속도/피해(동일 기본 profile). g 평면 운동·static critical·kinetic decel·stop·airborne TOI, 두 actor j 및 energy sum, upward impulse separates / inward component-only, smooth internal edge에서 가짜 피해 없음. 30Hz와 60Hz reference 오차·필요 국소 substep 측정. high-speed swept collision, bridge upper/lower/head, complex curved cliff/steep water. 일반 점프의 1m 턱 양방향, 좁은 통로/다리에서 새 낙하, no input recovery.
 - 전투: A01/A02/A05/A07/A04/A15, M01/M02/M05/M06/M13/M08/M99, S00/S07/S10/S04/S15/S13, O01/O02/O06/O16, 물리 몬스터 HBM02/HWD02 및 혼령 몬스터 대표. all registered IDs policy coverage 자동 검사. direct damage baseline 보존(물리 후속 피해만 의도 차이), trajectory preview/parity, piercing no speed loss, upward M13 offset, 생존/치명 공중 피격 실제 궤적·부착 화살, 지형 차폐, 몬스터 연쇄/낙사 credit, 중립/NPC 및 퀘스트. 기존 회피/무적/차폐/방어와 중복 적용 금지.
 - 턴: 정상 모션 끝 후 1s±1tick, 미세 drift/sleep가 무한 settle을 만들지 않음, 20m 낙하 2초 도중 turn/result skip 금지, 새 hit reset, 오래된 slow effect가 전투 종료 막지 않음, review 중 physics 계속, enemy/player/summon/follow-up/승패/retry/continue. 저장 중 공중/반동/관통/비행 복원·review를 복원, repeat reward 금지.
 - 성능: 기존 TRAJ-1 30Hz(60→30Hz 8장 적 턴 CPU 181.9→102.2ms 과거 보고)를 baseline으로 보호, 고정 30Hz+국소 CCD/필요 substep만. static spatial index·sleep·contact cache·움직이는 actor의 국소 탐색. 24/48인 01/03/08 동일 카메라/해상도/그래픽·turn 조건에서 physics CPU p50/p95, contacts/sweeps/active bodies, AI/preview, render p95. 초기 추가 physics 예산 대표 p95 ≤2ms desktop 또는 baseline 대비 +15% frame p95 이내 목표; 실제 기기/조건 보고, 성능 악화 시 필요한 병목만 수정. 별도 대규모 physics engine/WASM/rigid-body stack/rotation/ragdoll/fluid/worker 의무 없음.
@@ -256,6 +256,8 @@ const x=.3+rand()*3, y=.3+rand()*3, angle=rand()*2*Math.PI;
 2026-12-06 후보 구현에서 원문의 seed fixture를 실제 `stepBody`와 `createWorldBodies`로 재현했다. 기준 tick59의 지표 간격은 각각 −12.770470m와 −12.808489m였다. 국소 finite sweep 수정 후 같은 입력의 관통이 사라졌다. 실제 01 CTE 양 교량의 인근 support를 8방향으로 시험하자 cart-bridge 가장자리에서 추가 5건의 접촉 실패가 나왔다. 예를 들어 시작 (33.5293523, 36.6487823, −.5558610)m에서 남쪽으로 걸을 때 tick5에 −7.6408mm를 관통했다. 원인은 상체의 deck edge 접촉이 지지된 발을 아래로 밀어낸 것이었다. 기존 지지면과 edge의 접촉을 함께 풀고 separation의 실제 고체 sweep을 추가한 뒤 328개 보행·정지 및 총 984개 보행/점프/충격 입력에서 관통 0건이었다. 이 범위의 최소 signed support 간격은 부동소수점 오차 약 −4.22×10⁻¹⁵m였다. 입력은 `topview/tests/hpx-contact-regression.test.mjs`에 남긴다. 기존 낙하 임계·양 교량 entrance/side·시체·공중 복원 회귀도 통과했다. 실제 사고 XY는 미특정이며 정상 속도 실기·정식 공개판 확인은 남아 있다.
 
 ### R2-02 [P1] — 설오 화살 계열 충격량 ×0.50
+
+아래는 R2 당시의 실측 기준이다. HPX-RE는 이 전달률을 계승하며 격퇴시의 물성과 모든 물질탄의 환산질량은 §16.3을 따른다.
 
 - 사용자 최종 결정: **기존 HPX-R 대비 절반(1/2)**. 검토 중의 1/3 제안 폐기. 현재 hpx-attacks.mjs의 arrow family profile/child/shock/follow-up/volley/귀환·관통 budget에 한 번만 공통 factor를 적용. Parameter v1 §9가 새 기준. 평사 M_eff 10.44→5.22kg, 격퇴시 20.88→10.44kg, 쇄암시 14.62→7.31kg. A04/A15 등 분열·파생 총 budget, A07 shock, ironChip 및 실제 화살계 AP follow-up도 같은 비율. 0인 효과 및 순수 control/teleport는 그대로. 같은 A/LA 물리 화살 스킬을 적이 재사용하면 동일 기예 물성 사용(별도 caster 전용 multiplier 금지), 별도 몬스터 깃/목편/파동·다른 직업의 검기/호리병은 대상 아님. 공격별 실제 root profile에 기반해 분류, 단순 prefix로 무관 effect까지 중복 적용 금지.
 - 피해·발사 속도/궤적/사거리/중력/항력/관통 속도와 η=.15 및 기존 성장·장비 multiplier는 그대로. 질량/마찰/비행 PD/turn gate를 화살 밸런스 조정에 맞춰 왜곡 금지. HPX 예측·실탄과 시체 재피격도 같은 계산. 현재 100kg, 30m/s 평사 수평 fixture에서 J=156.6N·s, Δv=1.566m/s, μk=.5 수동 Coulomb 평지 정지거리≈.25m(능동 회복 시 더 짧을 수 있음). 이 비교 조건은 실측의 능동 회복과 구분한다. 100kg A05 at 26m/s: Δv=2.7144m/s, 수동 정지거리≈.751m; 30kg 까마귀 A05 at 26m/s: Δv≈9.048m/s vs 18.096m/s. 초기 속도 절반/운동마찰 평지 거리 1/4, 공중 변위는 포화 controller에 따라 달라짐.
@@ -403,19 +405,19 @@ HPX는 물리 state·형상 조회·실제 공격 사건·접촉 영수증을 �
 
 ## 16. SKILL-R · 자유낙하와 공격이 몸에 전달되는 과정
 
-2026-12-31 · [기예 정비 4차](../genesis/SKILL_R_PLAN.ko.md)와 연결된 후속 설계. 아래의 임시 확정값은 첫 비교 실험의 기준이다. 현행 구현은 §12~15와 [물성표](WORLD_3D_HPX_PARAMETERS_V1.ko.md)를 따른다. 이 절은 실측 완료 보고가 아니다.
+[기예 정비 4차](../genesis/SKILL_R_PLAN.ko.md)의 선행 물리 구현이다. [HPX-RE 보고서](../genesis/HPX_RE_REPORT.ko.md)에 구판 9751e8d76 대조, 초안 실험과 채택 근거를 둔다. 본 절과 [물성표](WORLD_3D_HPX_PARAMETERS_V1.ko.md)의 현행값을 함께 사용한다. §12~15의 나머지 계약은 계승한다.
 
 ### 16.1 현재 구현과 유지할 경계
 
 - [hpx-body](../../../topview/src/hpx-body.mjs)의 contactImpulse는 접근하는 두 몸의 법선 상대속도를 없앤다. e=0이며 영구 결합하지 않는다. 정지 지면의 접선 마찰, 보행 제동, 비행 제어와 분리한다. [hpx-world](../../../topview/src/hpx-world.mjs)의 연쇄 접촉·실제 착지·충격 원인 추적을 보존한다.
-- [hpx-attacks](../../../topview/src/hpx-attacks.mjs)의 운동량형 공격은 속도 벡터에 기예 계수·전달률·경지 배율을 곱한다. [world3d-combat](../../../topview/src/world3d-combat.mjs)의 resolvedHit → applyAttackImpulse → worldBodies.impulse에서 장비 및 형·기·혼 결합을 한 번 적용한 뒤 Δv = J/M으로 바꾼다. 이 최초 공격 전달식에는 대상의 질량과 상대속도가 아직 들어가지 않는다.
+- [hpx-attacks](../../../topview/src/hpx-attacks.mjs)가 탄의 잔여 질량과 양쪽의 충돌 직전 속도, 법선·출사 방향에서 기본 전달량을 정한다. [world3d-combat](../../../topview/src/world3d-combat.mjs)의 resolvedHit → applyAttackImpulse → worldBodies.impulse에서 장비 및 형·기·혼 결합을 한 번 적용한 뒤 Δv = J/M으로 바꾼다. 고정면은 역질량 0이다.
 - 공격 직접 피해, 외력이 만든 운동, 이후 실제 충돌에서 소실된 에너지를 따로 기록한다. 위치 순간 이동, 피격 종류별 고정 밀림, 지상 전용 충격 배율, 경지별 가상 낙하 높이를 사용하지 않는다. 일반 비행체 질량 ×1.30과 화살 공통 ×0.5 등 기존 조정의 영향은 대조군에 남긴다.
 
-### 16.2 자유낙하 · 임시 확정
+### 16.2 자유낙하 · HPX-RE
 
-현행 impactDamage는 ε = ½(Jn/M)², D = round(maxHP × clamp((ε−39.24)/156.96, 0, 1) × scale)이다. 평지 정지 출발·완전 정지·배율 1에서 4/8/12/16/20m는 0/25/50/75/100%다. 같은 낙차에서 질량은 상쇄된다. 무거운 적은 같은 충격으로 적게 뜨는 문제도 별도로 존재한다.
+구판 impactDamage는 ε = ½(Jn/M)², D = round(maxHP × clamp((ε−39.24)/156.96, 0, 1) × scale)이다. 평지 정지 출발·완전 정지·배율 1에서 4/8/12/16/20m는 0/25/50/75/100%다. 같은 낙차에서 질량은 상쇄된다. 무거운 적은 같은 충격으로 적게 뜨는 문제도 별도로 존재한다.
 
-**채택할 첫 실험안**. 4m 상당의 질량당 안전 문턱을 유지하고, 문턱 위에서 실제로 소실된 법선 운동에너지(J)를 절대 HP로 환산한다. 같은 속도에서 큰 질량의 충격이 커지며, 많은 체력의 이점도 남는다. 높은 레벨에 대한 일괄 배율과 20m 즉사 강제는 일단 넣지 않는다.
+**현행** 4m 상당의 질량당 안전 문턱을 유지하고, 문턱 위에서 실제로 소실된 법선 운동에너지(J)를 절대 HP로 환산한다. 같은 속도에서 큰 질량의 충격이 커지며, 많은 체력의 이점도 남는다. 높은 레벨에 대한 일괄 배율과 20m 즉사 강제는 넣지 않는다.
 
 ```text
 정지면   E = ½ M max(0, vn전² − vn후²)   (접근하는 새 접촉만)
@@ -423,12 +425,14 @@ HPX는 물리 state·형상 조회·실제 공격 사건·접촉 영수증을 �
 배분     E₁ = E합 × m₂/(m₁+m₂), E₂ = E합 − E₁
 일반     Q = max(0, Eᵢ − 39.24 × mᵢ)
 돌격     Q = max(0, Eᵢ − (39.24 + 20) × mᵢ), 별도 완충 ×0.5
-피해     D = round(0.01 HP/J × Q × 기존 damageScale × 해당 완충)
+피해     D = round(0.015 HP/J × Q / √(1 + Q / 12000 J) × 기존 damageScale × 해당 완충)
 ```
 
 vn은 면 기준 법선속도, un은 두 몸의 상대 법선속도다. 배분은 질량중심계 법선 운동에너지 비중이다. 고정 지형은 별도 정지면 식을 쓴다. 돌격 완충은 기존 허용 착지 경로에서만 한 번 쓴다. 순간 접선 마찰 손실은 우선 제외한다. 미끄러짐·서 있기·보행 제동·위치 보정은 피해가 없다. 같은 접촉의 반복 해법에서 매 반복마다 문턱과 반올림을 적용하지 않는다. 새 충돌 사건별로 정산하며 다중 접촉에서는 외력 일을 제외한 전체 손실을 넘기지 않는지 확인한다.
 
-| 정지면 낙차 | 현행 HP 비율 | 50 kg | 155 kg | 2,200 kg |
+아래는 2026-12-31의 최초 비교안(0.01 HP/J 선형)이다. 실제 채택한 식과 715개 배치의 비교는 [보고서](../genesis/HPX_RE_REPORT.ko.md)를 참조한다.
+
+| 정지면 낙차 | 구판 HP 비율 | 50 kg | 155 kg | 2,200 kg |
 | --- | ---: | ---: | ---: | ---: |
 | 4 m | 0% | 0 | 0 | 0 |
 | 8 m | 25% | 20 | 61 | 863 |
@@ -439,19 +443,20 @@ vn은 면 기준 법선속도, un은 두 몸의 상대 법선속도다. 배분�
 
 - 역천령은 일정 목표 높이를 향해 실제 힘을 주고 천장에 막히면 거기서 멈춘다. 고정 충격량이면 h가 질량 제곱에 반비례하고, 고정 에너지면 무거운 적이 안전 문턱을 거의 넘지 못한다. 목표 높이는 바닥부터 실제 달성한 높이로 확인한다. 구속 해제 시 속도를 지우지 않는다. 해제 순간 피해 선지급은 없다.
 - 경신부가 만료되어 유효 질량이 바뀌면 위치·속도는 연속으로 두고 그 변경 자체에 충돌 피해를 만들지 않는다. 착지 순간의 질량을 사용한다. 같은 높이에서는 가벼운 적이 덜 다쳐도 같은 J로 더 높이 뜰 수 있다.
-- 탐험 중 단차, 점프, 돌격, 지형 추락, 전투 중 밀침과 강제 낙하가 같은 접촉 판정을 공유한다. 바닥이 없는 심연은 기존 FLOW 복귀 규칙을 쓴다. 벽·몸체 충돌은 같은 손실 계산으로 대조하되, 낙하 환산의 검증 전 기존 피해를 일괄 변경하지 않는다.
+- 탐험 중 단차, 점프, 돌격, 지형 추락, 전투 중 밀침과 강제 낙하가 같은 접촉 판정을 공유한다. 바닥이 없는 심연은 기존 FLOW 복귀 규칙을 쓴다. 벽·몸체도 같은 식을 쓴다. 충돌 기록의 energy는 J/kg, joules는 배분된 J다. 역천령·경신부의 콘텐츠는 후속이다.
 
 ### 16.3 물질형 투사체와 격퇴시
 
-임시 확정은 모든 물질형 직격에 공통 비교 경로를 두는 것이다. 접촉 법선 n을 탄에서 표적으로 향하게 잡고 접근속도 u = max(0, (v탄−v몸)·n)로 정한다. 멈추는 탄의 기준 전달량은 Jn = u/(1/m탄 + 1/M)이다. 실제 접촉 법선과 접선 미끄러짐을 구별한다. 비스듬한 화살이 몸 중앙으로 자동 회전하지 않도록 입사 방향과 표면 방향을 함께 확인한다. 기존 유효 질량에 이미 흡수한 전달률을 또 곱하지 않는다. 경지 성장과 장비·형기혼의 변환 전후를 분리 기록한다. 형기혼 변환 뒤의 마법적 증폭까지 닫힌 두 물체의 운동량 보존으로 해석하지 않는다.
+모든 물질형 직격은 projectileImpulse를 거친다. 접촉 법선 n을 탄에서 표적으로 향하게 잡고 접근속도 u = max(0, (v탄−v몸)·n)로 정한다. 멈추는 탄의 기준 전달량은 Jn = u/(1/m탄 + 1/M)이다. 실제 접촉 법선과 접선 미끄러짐을 구별한다. 비스듬한 화살이 몸 중앙으로 자동 회전하지 않도록 입사 방향과 표면 방향을 함께 확인한다. 기존 유효 질량에 이미 흡수한 전달률을 또 곱하지 않는다. 경지 성장과 장비·형기혼의 변환 전후를 분리 기록한다. 형기혼 변환 뒤의 마법적 증폭까지 닫힌 두 물체의 운동량 보존으로 해석하지 않는다.
 
 - 관통·도탄은 남은 탄 운동량과 방향 변화를 포함한 전후 차이를 한 번만 넘긴다. 분열은 자탄 전체에 예산을 배분한다. 아군·적·파생탄에 같은 규칙을 쓴다. 폭발·검기·견인·주술·물체 돌격은 각각 실제 힘의 원천을 유지한다. 빗맞은 후속 폭발과 직격의 중복 전달 금지.
-- 현행 A05는 13.572 × v × [1 + 0.06(r−1)]이다. 이전 HPX 함수 독립 실험은 1경지 수평 20m/s, 생존·기본 크기·장비 없음, 까마귀 39kg 공중과 멧돼지 155kg 평지 path에서 최대 변위 0.801/0.192m였다. 단순 +25%는 1.205/0.300m, 유효 질량 20kg 정면 비탄성은 0.765/0.327m, 22kg은 0.853/0.386m였다. 22kg을 정답으로 쓰지 않는다. 이 값은 최신 스테이지 실측이 아니다.
-- 기존 모델과 새 모델은 같은 입력으로 분리 비교한다. 이후 격퇴시만 의도한 위력으로 재조정한다. 벽·대열·사망한 새·비행 복귀·경사·기존 관통 잔량까지 확인한다. 멧돼지 목표와 새의 과다 비행 방지가 충돌하면 충돌식 하나로 둘 다 해결했다고 기록하지 않는다.
+- 구판 A05는 13.572 × v × [1 + 0.06(r−1)]이다. 이전 HPX 함수 독립 실험은 1경지 수평 20m/s, 생존·기본 크기·장비 없음, 까마귀 39kg 공중과 멧돼지 155kg 평지 path에서 최대 변위 0.801/0.192m였다. 단순 +25%는 1.205/0.300m, 유효 질량 20kg 정면 비탄성은 0.765/0.327m, 22kg은 0.853/0.386m였다. 22kg을 정답으로 쓰지 않는다. 이 값은 최신 스테이지 실측이 아니다.
+- 구현의 표면 법선은 위 정의와 반대인 표적 바깥 방향이다. 분리 중에는 J=0이다. 정지탄의 접선 소거 속도는 접근속도 이하로 제한한다. 도탄은 상대 출사 속도에 잔여 비율을 곱해 입사 상대속도에서 뺀다. 관통 직진은 잔량의 15%를 전달하고 통과한 뒤 질량 85%를 유지한다.
+- 탄의 질량 m에 경지와 분할을 먼저 반영한다. 환산질량 m/(1+m/M)에 의한 응답에 전달률을 한 번 곱한다. A05는 m=150[1+.06(r−1)] kg, 전달률 .40이다. 일반 화살은 .50, 몬스터 고유 물질탄은 1이다. A05의 경지별 실제 변위·대열·벽·비행과 사망 결과는 보고서에서 확인한다.
 
 ### 16.4 힘으로 만드는 곡사
 
-[탄도 적분](../../../topview/src/inverse-ballistics.mjs)과 worldForces·advanceProjectile의 기존 시간을 공유한다. 기존 추혼의 방향 보간을 횡가속도로 전환한다. v는 지면 기준 속도, w는 해당 위치의 풍속, u=v−w다. 공통 중력·항력·환경 효과에 추가 힘을 합쳐 같은 발사 상태로 미리보기와 본탄을 적분한다. 기존 풍력 항과 새 항력에서 같은 바람을 두 번 더하지 않는다. 운동량 전달용 유효 질량과 비행용 탄도 계수는 분리한다.
+[탄도 적분](../../../topview/src/inverse-ballistics.mjs)과 worldForces·advanceProjectile의 기존 시간을 공유한다. 추혼시와 칠성추혼 자탄은 가시 표적에 대한 유한 횡조향을 쓴다. 아래 접익·회전·상대풍 항력과 windDose 적분은 skill.air로 실행할 수 있다. 새 기예 등록과 보너스 지급은 후속이다. v는 지면 기준 속도, w는 해당 위치의 풍속, u=v−w다. 공통 중력·항력·환경 효과에 추가 힘을 합쳐 같은 발사 상태로 미리보기와 본탄을 적분한다. 기존 풍력 항과 새 항력에서 같은 바람을 두 번 더하지 않는다. 운동량 전달용 유효 질량과 비행용 탄도 계수는 분리한다.
 
 | 기예 | 힘의 원천과 첫 구현 |
 | --- | --- |
@@ -464,7 +469,9 @@ vn은 면 기준 법선속도, un은 두 몸의 상대 법선속도다. 배분�
 
 ### 16.5 선풍호 · 힘과 충격량
 
-임시 규격은 3.5초, 반경 R=4m, 높이 H=6m, 기준 풍속 U=18→30m/s다. 30Hz에서 총 105스텝이다. 시전자 입력과 추가 확인은 없다. 축은 중력 반대 방향이다. r은 축에서 거리, ρ=r/R, z는 밑동 기준 높이다. eᵣ은 바깥쪽 법선, eθ는 수평 접선, e_z는 위쪽이다. 회전은 접선, 흡인은 음의 법선 성분이다.
+공통 실행 예시는 worldBodies.addWind다. 아래 §16.5의 콘텐츠 중 체류 피해·경신부 추가 피해·시각 효과는 후속이다. 구현은 30Hz 몸체 준비 중 노출된 가동 배우에 힘을 합성한다. 높이와 폭의 곱을 기준면적 .4928m²로 나누고 형기혼 결합과 경계 감쇠를 적용한다. 정적 구조물은 차폐에 참여한다. 각 스텝의 선형 상대풍은 아래 1차 근사 Δt 대신 M(1−exp(−Σk Δt/M))/Σk를 곱해 적분한다. 시전·대상별 body.transfers에 실제 각 충격량의 크기와 적용 시간을 누적한다.
+
+기본 규격은 3.5초, 반경 R=4m, 높이 H=6m, 기준 풍속 U=18→30m/s다. 30Hz에서 총 105스텝이다. 시전자 입력과 추가 확인은 없다. 축은 중력 반대 방향이다. r은 축에서 거리, ρ=r/R, z는 밑동 기준 높이다. eᵣ은 바깥쪽 법선, eθ는 수평 접선, e_z는 위쪽이다. 회전은 접선, 흡인은 음의 법선 성분이다.
 
 ```text
 q = max(0, 1−ρ²) × max(0, 1−(z/H)²) × 시간 포락선

@@ -90,12 +90,12 @@ test('the title river alone has a lower authored mix',async()=>{
   assert.equal(ambience.river,.04);assert.equal(ambience.canopy,.045);
 });
 
-test('A05 transfers thirty percent more real vector impulse while the historical enemy skill stays unchanged',()=>{
+test('A05 and historical LA05 keep distinct physical mass and growth',()=>{
   const input={attack:{mode:'arrow',xyz:{vx:12,vy:3,vz:4}},unitAt:{x:2,y:0,z:0},ownerAt:{x:0,y:0,z:0},rank:4};
   const old=attackImpulse({...input,skill:'LA05'}),current=attackImpulse({...input,skill:'A05'});
   // 2026-12-13: A05 also grows 6%/경지 instead of the shared 2.5%.
   const growth=(1+A05_IMPULSE_GROWTH*3)/(1+.025*3);
-  for(const axis of ['x','y','z'])assert(Math.abs(current[axis]-old[axis]*1.3*growth)<1e-9);
+  for(const axis of ['x','y','z'])assert(Math.abs(current[axis]-old[axis]*(150*.40)/(20.88*.5)*growth)<1e-9);
 });
 
 test('the ledger rally follows the living ally, including its ground and pressure',async()=>{

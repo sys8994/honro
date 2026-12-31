@@ -372,7 +372,7 @@ test('an oblique damaging landing survives Continue and releases action review o
     assert.equal(impacts.length,1);
     const [hit]=impacts;
     assert.ok(hit.tangentEnergyLoss>0);
-    assert.equal(f.owner.hp,hp-impactDamage(f.owner.maxHp,hit.energy,profile.damageScale));
+    assert.equal(f.owner.hp,hp-impactDamage(profile.mass,hit.energy,profile.damageScale));
     assert.equal(f.b.phase,'flight');
     return {hit,impacts};
   }

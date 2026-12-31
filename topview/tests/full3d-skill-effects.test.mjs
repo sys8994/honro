@@ -397,7 +397,8 @@ test('captured pierce equipment shares only the terminal budget and survives a m
   const count=secondary[0].event.count;
   assert.ok(count>=secondary.length);
   const speed=Math.hypot(...Object.values(terminal.event.velocity));
-  const remaining=5.22*speed*.85**5*1.175;
+  const residualMass=10.44*.85**5*1.175;
+  const remaining=.5*speed*residualMass/(1+residualMass*f.e.worldBodies.profile(f.e.unit(terminal.target)).invMass);
   near(Math.hypot(...Object.values(terminal.base)),remaining*.75);
   for(const row of secondary){
     assert.equal(row.event.count,count,'All victims share the same frozen eligible count');
@@ -414,7 +415,7 @@ test('captured pierce equipment shares only the terminal budget and survives a m
   finish(late.e);
   assert.equal(lateRows.filter(r=>r.event.secondary).length,0,'Equipping after release cannot create a new finisher');
   const last=lateRows.at(-1),velocity=Math.hypot(...Object.values(last.event.velocity));
-  near(Math.hypot(...Object.values(last.base)),5.22*velocity*.85**5*1.175);
+  near(Math.hypot(...Object.values(last.base)),velocity*remaining/speed);
 });
 
 test('the original wide pierce fixture keeps its real contacts and damage under the new budget policy',()=>{
@@ -841,4 +842,81 @@ test('same arrow, material by real body instead of party, guards and speed indep
   assert.deepEqual(cue('stag',{side:0}),cue('stag',{side:1}));
   assert(cue('stag',{speed:12}).db>cue('stag',{speed:5}).db);
   assert.equal(cue('seolo',{material:'guard'}).asset,'sword_parry');
+});
+
+test('HPX-RE terrain blocks the flow and the first material contact at both display rates',()=>{
+  function simulate(fps,cover){
+    const {e,b,owner,target}=fixture('A05',{kind:'boar',targetAt:9,cover});
+    b.rng=777;
+    const field=e.worldBodies.addWind({x:7,y:0,z:0},{owner:owner.id,skill:'A05',shot:10},{speed:30});
+    assert.ok(e.fire('A05',0,1,false,undefined,-3));
+    const p=b.projectiles[0],phases=[];
+    let time=0;
+    for(let frame=0;frame<fps*7;frame++){
+      time+=1/fps;
+      while(time>=1/30){
+        e.tick(1/30);
+        time-=1/30;
+        if(phases.at(-1)!==b.phase)phases.push(b.phase);
+      }
+    }
+    assert.equal(field.age,105);assert.equal(b.hpxWinds,undefined);
+    assert.ok(phases.includes('review'));assert.equal(b.phase,'aim');
+    if(cover){
+      assert.ok(p.xyz.x<=8);assert.equal(target.hp,2000);assert.equal(target.hpx.transfers,undefined);
+    }else{
+      assert.ok(target.hpx.transfers.some(r=>r.seconds>0));
+      assert.ok(target.hp<2000);
+    }
+    return {hit:p.xyz,phases,hp:target.hp,J:target.hpx.transfers,end:target.hpx.position};
+  }
+  for(const cover of [wall,undefined])assert.deepEqual(simulate(30,cover),simulate(60,cover));
+});
+
+test('HPX-RE a real cascade spends normal energy once per body, then a wall takes the remainder',()=>{
+  for(const pair of [true,false]){
+    const f=fixture('A01',{kind:'human',targetAt:6,cover:wall}),{e,owner,target}=f;
+    const other=pair?actorAt(f,'second',7.15,0):null;
+    const mass=e.worldBodies.profile(target).mass,initial=.5*mass*42**2;
+    const impacts=[];
+    const receive=e.worldPairImpact.bind(e),strike=e.worldBodyImpact.bind(e);
+    e.worldPairImpact=(a,b,hit,...rest)=>{
+      impacts.push({a,b,hit});return receive(a,b,hit,...rest);
+    };
+    e.worldBodyImpact=(a,hit,energy,impact,...rest)=>{
+      if(hit.normal.x<-.9)impacts.push({a,hit:impact});
+      return strike(a,hit,energy,impact,...rest);
+    };
+    const hp=target.hp,second=other?.hp;
+    e.worldBodies.impulse(target,{x:mass*42,y:0,z:0},{owner:owner.id,skill:'A01',shot:9});
+    for(let i=0;i<45;i++)e.stepWorldBodies(1/30);
+    const loss=impacts.reduce((sum,{hit,b})=>sum+hit.joules*(b?2:1),0);
+    assert.ok(loss<=initial+1e-5&&loss>initial*.65);
+    assert.ok(impacts.some(t=>!t.b));
+    assert.equal(impacts.some(t=>t.b),pair);
+    for(const u of [target,other].filter(Boolean)){
+      const expected=impacts.filter(t=>t.a===u||t.b===u).reduce((d,{hit})=>{
+        const q=Math.max(0,hit.joules-39.24*mass);
+        return d+Math.round(.015*q/Math.sqrt(1+q/12000));
+      },0);
+      assert.equal((u===target?hp:second)-u.hp,expected);
+      assert.ok(expected>0);
+    }
+  }
+});
+
+test('HPX-RE chain arrow subtracts the very exit vector used for its next leg',()=>{
+  const f=fixture('A03',{kind:'human'}),{e,target}=f;
+  const other=actorAt(f,'next',5.3,1.3);
+  const hits=[],impulses=[];
+  e.onWorldContact=(p,h)=>{if(h.unit)hits.push(h);};
+  e.onAttackImpulse=row=>impulses.push(row);
+  assert.ok(e.fire('A03',0,.9,false,undefined,-6));
+  finish(e);
+  assert.deepEqual(impulses.map(r=>r.target),[target.id,other.id]);
+  const exit=hits[0].hpxOutgoing;
+  assert.ok(exit.y>0&&Math.hypot(exit.x,exit.y,exit.z)<=Math.hypot(...Object.values(hits[0].velocity))+1e-7);
+  const first=impulses[0],mu=8.35/(1+8.35*e.worldBodies.profile(target).invMass);
+  for(const axis of ['x','y','z'])near(first.base[axis],.5*mu*(hits[0].velocity[axis]-.72*exit[axis]));
+  near(impulses[1].material.mass,8.35*.72);
 });

@@ -3,7 +3,7 @@ const momentum=(amount,directBlastContact=false)=>({type:'momentum',amount,corps
   ...(directBlastContact?{directBlastContact:true}:null)});
 const radial=(amount,corpseStop=true)=>({type:'radial',amount,corpseStop});
 const directed=(amount,corpseStop=true)=>({type:'directional',amount,corpseStop});
-const arrow=amount=>({...momentum(amount),factor:.5});
+const arrow=(amount,factor=.5)=>({...momentum(amount),factor});
 
 // 견인참 S10 (2026-12-17 사용자 결정): 투사체 속도와 무관한 일정 견인 충격량.
 // 방향은 피격 순간 검기 속도의 반대(B안), 크기는 경지(SP)마다 +4%, 충전 세기로
@@ -15,7 +15,7 @@ export const s10PullCharge=power=>.9+.2*Math.max(0,Math.min(1,Number.isFinite(po
 
 const attacks=Object.freeze({
   A01:arrow(10.44),A02:arrow(10.44),A03:arrow(8.35),A04:arrow(10.44*1.25),
-  A05:arrow(20.88*1.3),A06:arrow(8.35),A07:arrow(14.62),A08:arrow(10.44),A09:arrow(10.44),A10:none,
+  A05:arrow(150,.40),A06:arrow(8.35),A07:arrow(14.62),A08:arrow(10.44),A09:arrow(10.44),A10:none,
   A11:arrow(12.53),A12:arrow(10.44),A13:arrow(10.44),A14:arrow(7.31),A15:arrow(10.44),A99:arrow(13.05),
   M01:radial(45),M02:radial(75),M03:directed(45),M04:radial(60),M05:directed(90),M06:radial(240),
   M07:radial(45),M08:none,M09:none,M10:none,M11:none,M12:none,
@@ -76,9 +76,38 @@ export function corpseStopsProjectile(p){
   return !p.body&&attackProfile(p.skill).corpseStop===true;
 }
 
-export function attackImpulse({skill,attack:p,source,unitAt,ownerAt,blast,rank=1,reach,distance}) {
+// Normal points out of the hit surface. Sticking consumes the incident
+// relative velocity. A grazing contact can only arrest as much tangent speed
+// as normal speed. With no surface normal, use the incident line of flight.
+export function projectileImpulse(velocity,mass,receiver,normal,outgoing,retained=0){
+  const body=receiver?.velocity;
+  let x=velocity.x-(body?.x??0),y=velocity.y-(body?.y??0),z=velocity.z-(body?.z??0);
+  const reduced=mass/(1+mass*(receiver?.invMass??0));
+  if(normal){
+    const vn=x*normal.x+y*normal.y+z*normal.z;
+    if(vn>=-1e-7)return null;
+    if(!outgoing){
+      const tx=x-vn*normal.x,ty=y-vn*normal.y,tz=z-vn*normal.z;
+      const tangent=Math.hypot(tx,ty,tz);
+      if(tangent>-vn){
+        const slide=1+vn/tangent;
+        x-=tx*slide;y-=ty*slide;z-=tz*slide;
+      }
+    }
+  }
+  if(outgoing){
+    x-=retained*(outgoing.x-(body?.x??0));
+    y-=retained*(outgoing.y-(body?.y??0));
+    z-=retained*(outgoing.z-(body?.z??0));
+  }
+  return {x:x*reduced,y:y*reduced,z:z*reduced};
+}
+
+export function attackImpulse({skill,attack:p,source,unitAt,ownerAt,blast,rank=1,reach,distance,receiver,normal,outgoing,receipt}) {
   let profile=attackProfile(skill),factor=profile.factor??1;
   const mode=p?.mode;
+  const growth=skill==='A05'?A05_IMPULSE_GROWTH:skill==='S10'?S10_PULL_GROWTH:.025;
+  const multiplier=1+growth*Math.max(0,Math.min(8,rank)-1);
   const equipment=p?.hpxEquipmentImpulse?.revision===1?p.hpxEquipmentImpulse:null;
   const velocity=source?.velocity??(Number.isFinite(p?.xyz?.vz)?vector(p.xyz):null);
   const childCount=p?.hpxChildCount??1;
@@ -106,8 +135,8 @@ export function attackImpulse({skill,attack:p,source,unitAt,ownerAt,blast,rank=1
     else return null;
   }
   if(skill==='O12'&&mode!=='summonBolt')return null;
-  if(mode==='seekChild')profile=momentum(15.66/7);
-  if(mode==='ironChip')profile=momentum(5.22/childCount);
+  if(mode==='seekChild')profile=arrow(15.66/7);
+  if(mode==='ironChip')profile=arrow(5.22/childCount);
   if(mode==='fireChip'||mode==='ember')profile=directed(60/childCount);
   if(mode==='frostChip'||mode==='iceShard')profile=directed(15/childCount);
   if(mode==='hunterBolt')factor*=.35/childCount;
@@ -115,8 +144,10 @@ export function attackImpulse({skill,attack:p,source,unitAt,ownerAt,blast,rank=1
   if(skill==='A02'&&equipment?.kind==='pierceFinish'){
     const speed=velocity&&Math.hypot(velocity.x,velocity.y,velocity.z);
     if(!blast||!(speed>0)||!(equipment.count>0))return null;
-    profile=radial(profile.amount*speed);
-    factor*=.85**(p?.pierces??0)*equipment.share/equipment.count;
+    // A terminal body freezes its actual budget before the secondary blast.
+    // On terrain there is no finite receiver.
+    profile=radial(p.hpxFinishBudget??profile.amount*speed*factor*.85**(p?.pierces??0)*multiplier);
+    factor=equipment.share/equipment.count/multiplier;
   }
   if(p?.followup||p?.echoSource)factor*=.45*.66**Math.max(0,(p.repeatIndex??0)-1);
   if(!profile.amount)return null;
@@ -126,15 +157,36 @@ export function attackImpulse({skill,attack:p,source,unitAt,ownerAt,blast,rank=1
   let direction,impulse=profile.amount;
   if(profile.type==='momentum'){
     if(!velocity||blast&&!blast.shock)return null;
-    direction=velocity;
-    if(skill==='A04'||skill==='LA04')factor/=Math.max(1,p?.hpxVolleyCount??3);
-    if(skill==='A03')factor*=.72**Math.max(0,p?.chain??0);
+    // Divide mass before taking the reduced mass, including the remaining
+    // shaft of a piercing shot. Its ballistic coefficient stays unchanged.
+    const transfer=profile.factor??1;
+    let mass=profile.amount*multiplier*factor/transfer,retained=outgoing?1:0,terminal=1;
+    if(mode==='ironFlower')mass*=.5; // The remaining half feeds all iron chips.
+    if(skill==='A04'||skill==='LA04')mass/=Math.max(1,p?.hpxVolleyCount??3);
+    if(skill==='A03'){
+      mass*=.72**(p?.chain??0);
+      if(outgoing)retained=.72;
+    }
     if(skill==='A02'||skill==='LA02'){
       const passed=p?.pierces??0;
-      factor*=.85**passed*(passed<piercePasses(rank)?.15:1);
-      if(passed>=piercePasses(rank)&&equipment?.kind==='pierce')factor*=equipment.terminalShare;
+      mass*=.85**passed;
+      if(!source?.hpxStopped&&passed<piercePasses(rank))retained=.85;
+      else if(equipment?.kind==='pierce')terminal=equipment.terminalShare;
     }
-    if(skill==='A12'||skill==='LA12')factor*=.5*.85**(p?.hit?.length??0)*((p?.hit?.length??0)<1?.15:1);
+    if(skill==='A12'||skill==='LA12'){
+      const passes=p?.hit?.length??0;
+      mass*=.5*.85**passes;
+      if(!passes)retained=.85;
+    }
+    const raw=projectileImpulse(velocity,mass,receiver,normal??source?.worldNormal,outgoing,retained);
+    if(!raw)return null;
+    const share=transfer*(outgoing?1:1-retained);
+    if(receipt){
+      receipt.mass=mass;receipt.transfer=transfer;receipt.retained=retained;
+      receipt.raw=raw;receipt.budget=Math.hypot(raw.x,raw.y,raw.z)*share;
+    }
+    const k=share*terminal;
+    return {x:raw.x*k,y:raw.y*k,z:raw.z*k};
   }else if(type==='directional'){
     if(skill==='M05'&&!source?.hpxStrike)return null;
     if(skill==='HWD02'&&p?.enemyEffectAttack){
@@ -171,10 +223,7 @@ export function attackImpulse({skill,attack:p,source,unitAt,ownerAt,blast,rank=1
     factor*=Math.max(0,1-separation/radius);
     if(!Math.hypot(direction.x,direction.y,direction.z)&&velocity)direction=velocity;
   }
-  // A05 격퇴시 owns knockback: its impulse grows 6%/경지 (2026-12-13), others 2.5%.
-  const growth=skill==='A05'?A05_IMPULSE_GROWTH:skill==='S10'?S10_PULL_GROWTH:.025;
-  const multiplier=1+growth*Math.max(0,Math.min(8,rank)-1);
-  const d=profile.type==='momentum'?direction:unit(direction);
+  const d=unit(direction);
   const j=impulse*factor*multiplier;
   return j>0?{x:d.x*j,y:d.y*j,z:d.z*j}:null;
 }

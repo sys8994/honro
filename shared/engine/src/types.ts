@@ -22,7 +22,12 @@ export type Vec = {
     y: number;
 };
 export type ExistenceVector = {form:number;qi:number;soul:number};
+/** Optional spatial flight terms, independent of contact mass. */
+export interface AirResponse {
+    spin?:number; decay?:number; lift?:number; drag?:number; foldDrag?:number;
+}
 export interface Skill {
+    air?:AirResponse;
     existenceAttack?: ExistenceVector;
     martial?: boolean;
     redesigned?: boolean;
@@ -351,6 +356,7 @@ export interface Unit {
 /** Persisted cast provenance is independent of later capture/release allegiance. */
 export interface CombatReportSource {cls?:string|null;side?:Side;kind:string;skill:string;id?:string|null;parent?:string|null;}
 export interface Projectile extends DamageOrigin {
+    air?:AirResponse;
     /** Monster pattern blow: the pattern owns its HPX impulse. */
     monsterPattern?: string;
     hpxImpact?:boolean;

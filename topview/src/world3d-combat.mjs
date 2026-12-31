@@ -13,7 +13,7 @@ import {buildWorldCollision} from './world3d-collision.mjs';
 import {worldCoordinates} from './world3d-coordinates.mjs';
 import {createCteMovement} from './cte/movement.mjs';
 import {previewFlight,previewFlightSteps} from './flight.mjs';
-import {flightTerms,inverseBallistics,integrateWorld} from './inverse-ballistics.mjs';
+import {flightTerms,inverseBallistics,integrateWorld,guidedFlight} from './inverse-ballistics.mjs';
 export {integrateWorld} from './inverse-ballistics.mjs';
 import {actorKind} from './body.mjs';
 import {actorIdentity,actorGeometry,actorBaseScale,actorVisualScale,corpseHeading,downedActorShape,ordinaryAirborneActor,attackAllowance,swordCutPlane,launchBand,bindingsGeometry,downedGeometry,effectCenterHeight,refugeGateGeometry} from './actor-geometry.mjs';
@@ -71,7 +71,7 @@ const returnModes=new Set(['return','wraithReturn']);
 const charmModes=new Set(['curseWeak','curseBetray','curseBind','curseManifest','curseEnthrall','curseEarth','curseDot','curseChain']);
 const spectralBursts=new Set(['O01','LO01','O02','O03','O04','O05','O16','O99','LO99',
   'HGS01','HGS02','HLN01','HLN02','HSH02','HMO01']);
-const guidanceModes=new Set(['homing','seekChild','summonBolt','hunterBolt','arcBolt','nightBolt']);
+const guidanceModes=new Set(['summonBolt','hunterBolt','arcBolt','nightBolt']);
 const dropHeightBand=.56;
 // Degrees. A flying enemy may dive steeply or lift a shot onto a ledge.
 const enemyFlightPitch=[-68,32];
@@ -354,10 +354,10 @@ export function withWorldCombat(Base,C,space,world){
       const vector=C.equipmentActor(src)&&!p?.echoSource&&!p?.keeperReturned?p?.equipment?.vector:undefined;
       return C.existenceContact(vector??attack,u);
     }
-    applyAttackImpulse(u,impulse,origin,existence){
+    applyAttackImpulse(u,impulse,origin,existence,material){
       const c=existence?.coupling;
       const final=c>0?{x:impulse.x*c,y:impulse.y*c,z:impulse.z*c}:{x:0,y:0,z:0};
-      this.onAttackImpulse?.({target:u.id,origin:{...origin},base:{...impulse},
+      this.onAttackImpulse?.({target:u.id,origin:{...origin},base:{...impulse},material,
         attack:existence&&{...existence.attack},defense:existence&&{...existence.defense},coupling:c,final});
       // Presentation receipt only (camera kick ∝ √J). The attack's impulse is
       // reported even where existence coupling keeps a heavy body in place.
@@ -428,8 +428,14 @@ export function withWorldCombat(Base,C,space,world){
       // blast(). Keep the burst context/ledger, but its directId receives the
       // existing momentum profile; surrounding splash receives no new J.
       const directContact=direct&&p?.directId===u.id&&profile.type==='momentum'&&profile.directBlastContact===true;
-      const impulse=attackImpulse({skill:impulseSkill,attack,source,unitAt,ownerAt,
+      const physical=profile.type==='momentum'&&(!blast||directContact);
+      const receiver=physical?{invMass:this.worldBodies.profile(u).invMass,velocity:this.worldBodies.get(u).velocity}:null;
+      const normal=physical?(source?.worldNormal??this.impactContact?.worldNormal):undefined;
+      const material=physical?{normal,receiver}:undefined;
+      const impulse=attackImpulse({skill:impulseSkill,attack,source,unitAt,ownerAt,receiver,normal,
+        outgoing:source?.hpxOutgoing,receipt:material,
         blast:directContact?undefined:blast,rank,reach,distance:source?.hpxDistance/scale});
+      if(physical&&attack?.hpxEquipmentImpulse?.kind==='pierce'&&(p.pierces??0)>=piercePasses(rank))p.hpxFinishBudget=material.budget??0;
       if(!impulse)return;
       const magnitude=flat(impulse.x,impulse.y,impulse.z);
       if(!(magnitude>0))return;
@@ -454,7 +460,7 @@ export function withWorldCombat(Base,C,space,world){
       if(impulseSkill==='S10'&&attacker)modifier*=this.bladePullArrival(u,attacker,magnitude*modifier*(contact?.coupling??1));
       const moved=this.applyAttackImpulse(u,{x:impulse.x*modifier,y:impulse.y*modifier,z:impulse.z*modifier},
         {owner,skill,shot:p?.shot??this.b.shot,attackSide:p?.attackSide,honroReportSource:p?.honroReportSource},
-        contact);
+        contact,material);
       if(moved&&skill==='HWD02'&&p?.enemyEffectAttack)u.honroMonsterPushAt=this.b.teamEnds[1];
     }
     grounded(u){
@@ -979,8 +985,8 @@ export function withWorldCombat(Base,C,space,world){
       return {policy,mobility,speedMin:(policy?.speedMin??0)*factor,speedMax:(policy?.speedMax??0)*factor};
     }
     worldForces(p,policy,reduced=1){
-      const forces=this.acceleration({...p,drag:0});
       const env=C.environmentAt(this.b.physics??C.makePhysics(),p.x,p.y);
+      const forces=this.forceSample(p,env,0);
       const drag=(policy?.drag??p.drag??.04)*env.dragScale;
       const stillStraight=p.turnStraight>0;
       const acceleration={x:stillStraight?0:(forces.x+drag*env.flow.x)/scale,
@@ -997,10 +1003,14 @@ export function withWorldCombat(Base,C,space,world){
         if(far>=bend.r||far<.01||at.z<bend.z[0]||at.z>bend.z[1])continue;
         const pull=bend.pull*(1-far/bend.r)/far;acceleration.x+=dx*pull;acceleration.y+=dy*pull;
       }
-      return {acceleration,drag};
+      // Match the historic constant wind acceleration to an air velocity
+      // once. Only *additional* relative drag uses this reference wind.
+      const wind=p.air&&!stillStraight?{x:(env.flow.x+(drag?this.b.wind*p.wind*5.2/drag:0))/scale,y:env.flow.y/scale,z:0}:undefined;
+      return {acceleration,drag,wind};
     }
     initializeFlight(p,u,s,angle,power,altitudeOffset=0){
       delete p.launchObstruction;
+      if(s.air)p.air={...s.air};
       const player=u.side===0&&!u.summoned&&!u.enthrall;
       if(s.id==='A04')p.hpxVolleyCount=C.multishotProfile(s,p.skillRank??1).count;
       if(player&&['M03','M05','M14','M15'].includes(s.id))p.worldWave={heading:-angle*rad};
@@ -1751,19 +1761,24 @@ export function withWorldCombat(Base,C,space,world){
       const a=point(spread.xyz,control.xyz,ease),b=point(control.xyz,goal.xyz,ease);
       return legacy(point(a,b,ease));
     }
-    spatialChainArrow(p){
+    chainExit(p,exclude){
       if((p.chain??0)>=Math.round(1+4*((p.skillRank??1)-1)/7))return false;
       const owner=this.unit(p.owner),at=p.xyz,candidates=[];
       for(const target of this.b.units){
-        if(!this.guidanceTarget(owner,target,false,p)||p.hit.includes(target.id))continue;
+        if(target===exclude||!this.guidanceTarget(owner,target,false,p)||p.hit.includes(target.id))continue;
         const aim=this.aimWorld(target),d=sub(aim,at),distance=flat(d.x,d.y,d.z);
         if(distance<.02||distance>C.CHAIN_ARROW_REACH/scale)continue;
         if(!collision.sweep(at,aim,0))candidates.push({d,distance,id:target.id});
       }
       candidates.sort((a,b)=>a.distance-b.distance||a.id.localeCompare(b.id));
       if(!candidates.length)return false;
-      const dir=unitVector(candidates[0].d),v=900/scale;
-      Object.assign(p.xyz,{vx:dir.x*v,vy:dir.y*v,vz:dir.z*v});
+      const dir=unitVector(candidates[0].d),v=Math.min(900/scale,flat(at.vx,at.vy,at.vz));
+      return {x:dir.x*v,y:dir.y*v,z:dir.z*v};
+    }
+    spatialChainArrow(p){
+      const next=this.impactContact?.hpxOutgoing;
+      if(!next)return false;
+      Object.assign(p.xyz,{vx:next.x,vy:next.y,vz:next.z});
       p.vx=p.xyz.vx*scale;p.vy=p.xyz.vy*scale;p.damage*=.72;p.chain=(p.chain??0)+1;p.autonomous=true;
       this.skillSound('chain',p.owner,p.skill,p.shot,String(p.chain),false,undefined,{ordinal:p.chain});
       return true;
@@ -2067,19 +2082,22 @@ export function withWorldCombat(Base,C,space,world){
       const at=p.xyz,policy=this.policyFor(p);
       const v={x:p.vx/scale,y:p.vy/scale,z:at.vz};
       const u=this.unit(p.owner);
-      if(p.worldArrow==='seek'&&p.age>.17){
-        const assigned=this.unit(p.targetId),canSeek=t=>this.guidanceTarget(u,t,false,p)&&!collision.occluded(at,this.aimWorld(t),.02);
-        const target=canSeek(assigned)?assigned:this.b.units.find(canSeek);
-        if(target){
-          const q=this.aimWorld(target),d=unitVector(sub(q,at)),heading=unitVector(v);
-          const speed=flat(v.x,v.y,v.z),turn=clamp(4.8*dt,0,1);
-          const aim=unitVector(point(heading,d,turn));
-          v.x=speed*aim.x;v.y=speed*aim.y;v.z=speed*aim.z;
+      let aim,agility;
+      const child=p.mode==='seekChild',guided=child||p.mode==='homing';
+      if(guided&&p.age>(child?.17:.12)&&!this.inWaterfall(p)){
+        const bonus=u?.side===0?Math.max(0,(p.skillRank??1)-1):0;
+        let range=child?Infinity:(670+20*bonus)/scale;
+        const assigned=this.unit(p.targetId);
+        for(const t of this.b.units){
+          if(p.hit.includes(t.id)||!this.guidanceTarget(u,t,false,p))continue;
+          const q=this.aimWorld(t),d=sub(q,at),distance=flat(d.x,d.y,d.z);
+          if((distance>=range&&t!==assigned)||collision.occluded(at,q,.02))continue;
+          aim=unitVector(d);range=distance;
+          if(t===assigned)break;
         }
-      }else if(p.worldArrow!=='seek'&&(guidanceModes.has(p.mode)||returnModes.has(p.mode)&&p.returning)){
-        const target=p.returning?u:this.unit(p.targetId)??(p.mode==='homing'?
-          this.b.units.filter(t=>!p.hit.includes(t.id)&&this.guidanceTarget(u,t,false,p))
-            .find(t=>flat(t.x-p.x,t.y-p.y)<630&&!this.sweepTerrain(at,this.aimWorld(t),.025)):null);
+        agility=child?4.8:5.4+.05*bonus;
+      }else if(!guided&&(guidanceModes.has(p.mode)||returnModes.has(p.mode)&&p.returning)){
+        const target=p.returning?u:this.unit(p.targetId);
         if(target&&!dead(target)){
           const h=this.aimWorld(target),horizontal=flat(h.x-at.x,h.y-at.y),speed=flat(v.x,v.y);
           if(p.mode==='summonBolt'&&horizontal>.02){
@@ -2091,9 +2109,11 @@ export function withWorldCombat(Base,C,space,world){
         }
       }
       const reduced=p.skill==='A11'&&p.apex?p.gravityScale??1:(p.returning||p.mode==='seekChild')?.38:1;
-      const {acceleration,drag}=this.worldForces(p,policy,reduced);
+      const {acceleration,drag,wind}=this.worldForces(p,policy,reduced);
       if(p.mode==='warriorLeap'&&p.hit.length)acceleration.x=acceleration.y=0;
-      let xyz={...at,...integrateWorld(at,v,acceleration,drag,dt)};
+      const next=aim||p.air?guidedFlight(at,v,acceleration,drag,dt,wind,p.air,aim,agility)
+        :integrateWorld(at,v,acceleration,drag,dt);
+      let xyz={...at,...next};
       let groundFollowFailed=false;
       // A timed rush whose landing was rejected is now falling. Snapping it
       // back to the same floor each step would keep its vertical speed at zero.
@@ -2115,10 +2135,11 @@ export function withWorldCombat(Base,C,space,world){
       }
       let apexFraction;
       if(p.worldApex!==undefined&&v.z>0&&xyz.vz<=0){
-        const peakTime=drag>1e-7?Math.log1p(v.z*drag/-acceleration.z)/drag:v.z/-acceleration.z;
+        const peakTime=aim||p.air?dt*v.z/(v.z-xyz.vz):drag>1e-7?Math.log1p(v.z*drag/-acceleration.z)/drag:v.z/-acceleration.z;
         const elapsed=clamp(peakTime,0,dt);
         apexFraction=elapsed/dt;
-        xyz.peak=this.nextWorldApex=integrateWorld(at,v,acceleration,drag,elapsed).z;
+        xyz.peak=this.nextWorldApex=(aim||p.air?guidedFlight(at,v,acceleration,drag,elapsed,wind,p.air,aim,agility)
+          :integrateWorld(at,v,acceleration,drag,elapsed)).z;
       }
       return {...toLegacy(xyz),vx:xyz.vx*scale,vy:xyz.vy*scale,waterEntered:false,xyz,groundFollowFailed,apexFraction};
     }
@@ -2386,6 +2407,10 @@ export function withWorldCombat(Base,C,space,world){
       if(corpse){result.corpse=corpse;delete result.unit;}
       if(a.xyz&&b.xyz&&Number.isFinite(a.xyz.vz)&&Number.isFinite(b.xyz.vz)){
         const t=contact.t;
+        if(b.xyz.windDose!==undefined){
+          const initial=a.xyz.windDose??0;
+          result.xyz.windDose=initial+(b.xyz.windDose-initial)*t;
+        }
         result.velocity={x:a.xyz.vx+(b.xyz.vx-a.xyz.vx)*t,y:a.xyz.vy+(b.xyz.vy-a.xyz.vy)*t,z:a.xyz.vz+(b.xyz.vz-a.xyz.vz)*t};
       }
       return result;
@@ -2707,9 +2732,14 @@ export function withWorldCombat(Base,C,space,world){
       if(!world.scenery||this.previewing||!p.xyz||!h.worldSurface)return this.resolveContact(p,h);
       // A terminal direct hit can synchronously call blast(). Resolve that receipt once.
       const previous=this.sceneryHit,contact=this.sceneryHit={projectile:p,burst:false};
+      const incoming=p.skill&&attackProfile(p.skill).type==='momentum'?{...p,xyz:{...p.xyz}}:p;
+      if(p.mode==='pierce'&&p.pierces>=piercePasses(p.skillRank))incoming.hpxEquipmentImpulse=C.gearAttackImpulse?.(p);
       try{
         const result=this.resolveContact(p,h);
-        if(!contact.burst)world.scenery.strike(this,p,h);
+        if(!contact.burst){
+          if(incoming.mode==='pierce')h.hpxStopped=p.pierces===incoming.pierces;
+          world.scenery.strike(this,incoming,h);
+        }
         return result;
       }finally{this.sceneryHit=previous;}
     }
@@ -2758,6 +2788,7 @@ export function withWorldCombat(Base,C,space,world){
       }
       if(p.worldFragment&&h.worldSurface)p.worldFragment={normal:worldPoint(h.worldSurface.normal)};
       const receipt=this.impactWorld,contact=this.impactContact;
+      if(p.worldArrow==='chain'&&(h.unit||!p.chain))h.hpxOutgoing=this.chainExit(p,h.unit);
       this.impactWorld=p.xyz;this.impactContact=h;
       const charm=charmModes.has(p.mode)&&(!h.unit||this.attackAllows(h.unit,p.owner,p));
       const startCount=this.b.projectiles.length;
@@ -2815,6 +2846,7 @@ export function withWorldCombat(Base,C,space,world){
           velocity={vx:dx*factor,vy:dy*factor,vz:dz*factor};
         }
         const at={x:p.xyz.x+n.x*.004,y:p.xyz.y+n.y*.004,z:p.xyz.z+n.z*.004};
+        h.hpxOutgoing={x:velocity.vx,y:velocity.vy,z:velocity.vz};
         p.xyz={...p.xyz,...at,...velocity};
         Object.assign(p,toLegacy(at));p.vx=velocity.vx*scale;p.vy=velocity.vy*scale;
         for(const child of this.b.projectiles.slice(startCount))if(child.xyz?.id===p.id){

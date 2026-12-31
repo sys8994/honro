@@ -67,7 +67,7 @@ test('HPX uses approach velocity on landing and preserves separating impulse',()
     let energy=0;
     for(let i=0;i<90;i++)stepBody(body,parameters,plane(),1/30,{onContact:e=>{energy=Math.max(energy,e);}});
     near(energy,HPX_GRAVITY*height,.02);
-    assert.equal(impactDamage(100,energy),Math.round(Math.max(0,height-4)*6.25));
+    assert.equal(impactDamage(100,energy),({0:0,1:0,4:0,8:51,12:92,20:155})[height]);
   }
   const body=makeBody(vec());
   body.ground=plane().support(0,0,0);
@@ -387,8 +387,8 @@ test('reading the real arrow launch point never mutates the authoritative actor 
 test('v1 child budgets, hit directions and effect-only casts use separate attack receipts',()=>{
   const unitAt=vec(1),ownerAt=vec(),source={velocity:vec(30)};
   const impulse=(skill,attack={},ctx={})=>attackImpulse({skill,attack,source,unitAt,ownerAt,reach:2,...ctx});
-  near(impulse('A05').x,27.144*.5*30); // 2026-12-07 격퇴시 +30%, η=.5
-  near(impulse('A05',{}, {rank:8}).x,27.144*.5*30*(1+.06*7));
+  near(impulse('A05').x,150*.40*30);
+  near(impulse('A05',{}, {rank:8}).x,150*.40*30*(1+.06*7));
   near(impulse('A04',{hpxVolleyCount:5}).x,156.6*1.25/5);
   near(impulse('A07',{}, {blast:{xyz:vec(),radius:2,shock:true}}).x,18.75);
   near(impulse('A08',{mode:'ironChip',hpxChildCount:8}).x,2.61*30/8);

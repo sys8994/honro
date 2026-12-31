@@ -30,7 +30,8 @@ for(const row of monsterCases){
     assert.deepEqual(receipt.attack,hit.snapshot.attack);assert.deepEqual(receipt.defense,hit.snapshot.defense);
     near(receipt.coupling,hit.snapshot.coupling);
     for(const axis of ['x','y','z']){
-      near(receipt.base[axis],row.mass*hit.velocity[axis]);
+      const invMass=f.e.worldBodies.profile(f.e.unit(receipt.target)).invMass;
+      near(receipt.base[axis],row.mass/(1+row.mass*invMass)*hit.velocity[axis]);
       near(receipt.final[axis],receipt.base[axis]*receipt.coupling);
     }
     assert.ok(splash.every(h=>!t.j.some(j=>j.target===h.target)));

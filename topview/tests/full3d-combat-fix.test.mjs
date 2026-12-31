@@ -171,7 +171,7 @@ test('M11 minimum charge on ordinary ground resolves only after a bounce and sec
 });
 
 test('the existing arrow factor is applied exactly once at both authored launch speeds',()=>{
-  for(const [skill,speed,expected] of [['A01',30,156.6],['A05',26,352.872]]){
+  for(const [skill,speed,expected] of [['A01',30,156.6],['A05',26,1560]]){
     const impulse=attackImpulse({skill,attack:{skill,mode:skill==='A05'?'push':'arrow'},
       source:{velocity:xyz(speed,0,0)},unitAt:xyz(4,0,1),ownerAt:xyz(0,0,1),rank:1});
     near(impulse.x,expected);near(impulse.y,0);near(impulse.z,0);

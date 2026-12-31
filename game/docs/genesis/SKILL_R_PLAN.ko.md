@@ -10,6 +10,8 @@
 
 이번 결정은 휘겸 S14 검막과 S13 파진연격이다. 기존 ID·아이콘·메모를 계승한다. 구성은 방향 확정 53종, 임시 확정 10종, 유지 21종이다. [3차 검토 기록](https://github.com/sys8994/honro/blob/baae001e56fb0e38134f0bd610edd77af2b79900/game/docs/genesis/SKILL_R_PLAN.ko.md)에 남은 임시 발판 및 이단 도약은 제작 대상에서 제외한다.
 
+[HPX-RE 선행 물리 구현과 검증](HPX_RE_REPORT.ko.md) · §16의 현행 산식과 사용 예는 이 보고서와 HPX 정본에 반영했다. 신규 기예 콘텐츠의 제작 상태는 별도다.
+
 ## 1. GENESIS 이후에도 지킬 기준
 
 [GENESIS](README.md) · [E0](essence/E0_PHILOSOPHY.ko.md) · [FLOW](FLOW_PLAN.ko.md) · [현행 기예 정본](../topview/WORLD_3D_SKILL_REDESIGN.ko.md) · [태세](../topview/WORLD_3D_COMBAT_STANCE_PLAN.ko.md) · [SP 정량 계약](../SP_BALANCE_CONTRACT.md)

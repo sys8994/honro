@@ -481,12 +481,12 @@ export abstract class Engine {
     /** Data-only environmental patch; renderer cache and all future substeps see it immediately. */
     setEnvironment(patch:PhysicsPatch){if(!validPhysicsPatch(patch))throw new Error('Invalid physics patch');this.b.physics??=makePhysics();changePhysics(this.b.physics,patch);this.emit('change');}
     private applyPhysicsCues(){const env=this.b.physics??(this.b.physics=makePhysics());for(const c of duePhysics(env,this.b.round)){this.setEnvironment(c.patch);env.applied.push(c.id);this.message(`환경 변화 · ${c.id}`);}}
-    private forceSample(p:{x:number;y:number;wind:number;gravityScale?:number;drag?:number;skill?:string;mode?:string}){
-        const env=environmentAt(this.b.physics??(this.b.physics=makePhysics()),p.x,p.y),q=p.gravityScale??1;
+    forceSample(p:{x:number;y:number;wind:number;gravityScale?:number;drag?:number;skill?:string;mode?:string},env=environmentAt(this.b.physics??(this.b.physics=makePhysics()),p.x,p.y),drag=p.drag){
+        const q=p.gravityScale??1;
         let gx=env.gravity.x*q+this.b.wind*p.wind*5.2,gy=env.gravity.y*q;
         for(const d of this.b.drafts)if(p.x>d.x&&p.x<d.x+d.w&&p.y>d.y&&p.y<d.y+d.h&&(!d.device||((globalThis as any).HonroQuestTargets?.records(this.b)||this.b.terrain).some((t:Terrain)=>t.id===d.device&&!t.broken)))gy-=d.force;
         for(const f of this.b.fields){if(f.kind==='storm')continue;const dx=f.x-p.x,dy=f.y-p.y,d=Math.hypot(dx,dy);if(d>=f.radius||d<1)continue;const a=(f.kind==='repulsor'?-1:1)*f.strength*Math.sin(Math.PI*d/f.radius);gx+=dx/d*a;gy+=dy/d*a;}
-        const skill=p.skill?SKILLS[p.skill]:undefined,k=(p.drag??(skill?dragFor(skill,p.mode):0))*env.dragScale;
+        const skill=p.skill?SKILLS[p.skill]:undefined,k=(drag??(skill?dragFor(skill,p.mode):0))*env.dragScale;
         // Linear drag acts relative to local air flow; wind acceleration keeps the established aiming convention.
         return {x:gx+k*env.flow.x,y:gy+k*env.flow.y,k};
     }
@@ -2223,7 +2223,7 @@ export abstract class Engine {
             }
             return;
         }
-        if((p.mode==='homing'||p.mode==='seekChild'&&p.worldArrow!=='seek')&&p.age>.12&&!this.inWaterfall(p)){const v=this.steer(p.x,p.y,p.vx,p.vy,u,dt,p.targetId?this.b.units.filter(t=>t.id!==p.targetId).map(t=>t.id):p.hit,p.mode==='seekChild');p.vx=v.vx;p.vy=v.vy;}
+        if(!p.xyz&&(p.mode==='homing'||p.mode==='seekChild')&&p.age>.12&&!this.inWaterfall(p)){const v=this.steer(p.x,p.y,p.vx,p.vy,u,dt,p.targetId?this.b.units.filter(t=>t.id!==p.targetId).map(t=>t.id):p.hit,p.mode==='seekChild');p.vx=v.vx;p.vy=v.vy;}
         const motion = !p.xyz&&((p.turnStraight||0)>0||p.terrainReturn&&p.returning)
             ? {x:p.x+p.vx*dt,y:p.y+p.vy*dt,vx:p.vx,vy:p.vy,waterEntered:false}
             : this.advanceProjectile(p,dt);
