@@ -63,9 +63,9 @@ class Fit:
         self.worn[name] = dict(v=path[-1].astype(float), T=pt.T, P=pt.P, side=pt.side, lab=pt.lab, C=pt.C, front=pt.front, path=path, E=pt.E); return self.worn[name]
 
     # ------------------------------------------------------------ garments
-    def tee(self, name, reach, width, pit, half, hem, vee, line=.30, belly=.03, over=(), cuff=None, belt=None, H=.011, depth=1., hemhalf=None, lift=.004, grip=None, flesh=(.45, 1.6), gap=.009, **k):
+    def tee(self, name, reach, width, pit, half, hem, vee, line=.30, belly=.03, over=(), cuff=None, belt=None, H=.011, depth=1., hemhalf=None, lift=.004, grip=None, flesh=(.45, 1.6), gap=.009, flare=None, **k):
         """reach: half span of the sleeves, hem: height, pit: below the shoulder, vee: (x, below the neck)"""
-        nk = (self.nx, self.ny); vee = (vee[0], self.ny - vee[1]); pt = tee(nk, line, reach, width, np.array([half - .002, self.ny - pit]), half, hem, hemhalf, vee, belly=belly, H=H)
+        nk = (self.nx, self.ny); vee = (vee[0], self.ny - vee[1]); pt = tee(nk, line, reach, width, np.array([half - .002, self.ny - pit]), half, hem, hemhalf, vee, belly=belly, H=H, flare=flare)
         ax = np.abs(pt.P[:, 0]); seam = cKDTree(pt.P[pt.side == 0]).query(pt.P)[0]; dep = np.interp(ax, [0, .2, .3, .7], [.17 * depth, .15 * depth, .085, .06]) * np.minimum(1, seam / np.interp(ax, [0, .2, .3], [.08, .07, .05])) ** .5; X = np.c_[pt.P[:, 0], pt.P[:, 1] + lift, pt.side * dep]
         I, goal = self.neckline(pt, vee, gap=gap, lift=0); pins = [(I, self.chest, goal, self.w.settle)]; rest = pt.rest()
         if belt:                                       # cloth drawn in by a sash: (height, room over what is worn, bone)
@@ -75,7 +75,7 @@ class Fit:
             t, slack = cuff[:2]
             for s, sg in (('L', 1), ('R', -1)):
                 i = np.nonzero(pt.P[:, 0] * sg > reach - .022)[0]; f = np.clip((self.ny - line * (reach - self.nx) - pt.P[i, 1]) / width, 0, 1); a = np.pi * f * np.where(pt.side[i] < 0, -1, 1); r = self.girth(s, t) + slack; pins.append((i, self.rig.idx['fore' + s], self.ring(i, a, s, t, np.full(len(i), r), wob=.03, along=pt.P[i, 0] * sg - reach), self.w.settle + 6))
-        d = self.drape(name, pt, X, pins, over, flesh, rest=rest, **k); d['vee'] = vee; d['cut'] = dict(reach=reach, width=width, line=line, neck=nk, half=half, hem=hem); return d
+        d = self.drape(name, pt, X, pins, over, flesh, rest=rest, **k); d['vee'] = vee; d['cut'] = dict(reach=reach, width=width, flare=flare, line=line, neck=nk, half=half, hem=hem); return d
 
     def breeches(self, name='baji', half=.27, top=None, crotch=.10, knee=.215, ankle=.10, H=.012, grip=.0, foot=None, **k):
         """바지 gathered at the waist and above the ankle bone"""

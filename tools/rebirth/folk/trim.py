@@ -67,7 +67,7 @@ def collar(sheet, dye, white=(.72, .69, .60), width=.043, beyond=.085, lip=.010,
             for f in (True, False):
                 k = on == f
                 if k.any(): X[k], N[k], Wt[k] = sheet.at(q[k] + r[k] * (wide[k] * a)[:, None], f)
-            rows.append(X + N * (h + .0022 * (1 - .8 * (a > .9)))); WW = Wt if WW is None else WW
+            rows.append(X + N * (h + .0022 * (1 - .8 * (a > .9)) + .0055 * gauss((~on).astype(float)[:, None], 3.)[:, 0])[:, None] if np.ndim(on) else 0); WW = Wt if WW is None else WW
         C = np.stack(rows, 1); u = unit(C[:, 0] - C[:, 1]); up = gauss(u, 2.) * lip; up[:, 1] += rise * np.clip(1 - s / (q0[-1] * .5), 0, 1); up *= np.clip((q0[-1] - s) / .02, 0, 1)[:, None] ** .5; tip = C[:, 0] + up; back = tip + (C[:, 0] - tip) * .35 - unit(np.cross(np.gradient(C[:, 0], axis=0), u)) * 0.; inn = np.stack([gauss(tip, 1.6), *[gauss(C[:, k], 1.6) for k in range(5)]], 1)
         res.append((sg, s, inn, W0, WW, on, wide))
     out_ = []

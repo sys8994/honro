@@ -41,4 +41,6 @@ FACES = {
     'novice': ('male', .0, dict(oval=.55, eyes=.18, nosew=-.05, worry=.2, frown=.1, lips=.15, chinw=-.05, earlobe=.35, long=.05), dict(tone=PALE, brow=4, browink=.95, bald=True, lips=.65, flush=.25)),
     # the stern keeper (keeper)
     'keeper': ('male', .34, dict(rect=.35, bones=.55, hollow=.35, fat=-.25, frown=.45, tilt=.35, browp=.35, nosep=.25, nosel=.12, jaw=.25, long=.18, folds=.25), dict(tone=(.44, .27, .18), grey=.12, brow=3, browink=1., moustache=1., chinbeard=.9, stubble=.3, mesh=.030)),
+    # Dali, six or seven years old
+    'child': ('female', .0, dict(round=.35, cheeks=.35, worry=.35, eyes=.15, nosew=-.05, broad=.05, mouthw=-.05, press=.2), dict(tone=PALE, brow=11, browink=.65, lips=.7, flush=.55)),
 }

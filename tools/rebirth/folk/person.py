@@ -75,6 +75,7 @@ class Person:
             else:
                 W = cloth_weights(fit, d, 16); low = cut['hem'] < hip + .05
                 if low: W = hang(fit, d['v'], W, min(hip + .10, row.get('beltline', 9) - .02), knee=.8 if cut['hem'] < .45 else 0, share=row.get('coatsway', .55), wide=.12, hems=cut['hem'] < .62 and row.get('hems', True)); W = smooth_rows(W, d['T'], 6)
+            if n != 'chima' and cut.get('flare'): W = swing(self, d, W)
             self.W[n] = W / W.sum(1, keepdims=True); self.sheets[n] = Sheet(d, self.W[n])
         self.names = names
 
@@ -84,6 +85,15 @@ class Person:
             d = self.fit.worn[n]; T = d['T']; out.append(Box(P=d['v'], tri=T if arms else T[self.W[n][:, a].sum(1)[T].max(1) < .45]))
         return out
     def flesh(self): return Box(P=self.b.at(self.M), tri=self.b.tri)
+
+
+def swing(self, d, W):
+    """the deep end of a wide sleeve hangs from the forearm: the lower it lies, the more it goes with the bone made for it"""
+    W = W.copy()
+    for s in 'LR':
+        if 'bag' + s not in self.ix: continue
+        f, b = self.ix['fore' + s], self.ix['bag' + s]; a, e = ((self.M[self.ix[q + s]] @ np.r_[self.rig.rest[self.ix[q + s]], 1])[:3] for q in ('fore', 'hand')); ax = e - a; t = np.clip((d['v'] - a) @ ax / (ax @ ax), 0, 1); low = (a + t[:, None] * ax)[:, 1] - d['v'][:, 1]; k = smooth(low, .07, .20) * .85; W[:, b] += W[:, f] * k; W[:, f] *= 1 - k
+    return W
 
 
 def blend_hips(self, P, band):
@@ -103,8 +113,10 @@ def sleeve_end(self, name, s, back=.0):
 
 
 def cuff(self, name, dye, wide=.045, roll=False, part='white', t=.0022):
-    out = []; rays = rays_of(self.solid([name])); near = self.near([name])
+    out = []; d_ = self.fit.worn[name]; reach = d_['cut']['reach']
     for s in 'LR':
+        on = d_['P'][:, 0] * (1 if s == 'L' else -1) > reach - wide - .10; t_ = cKDTree(d_['v'][on]); Wo = self.W[name][on]; rays = rays_of([Box(P=d_['v'], tri=d_['T'][on[d_['T']].all(1)])])     # this sleeve only, not the coat it hangs against
+        def near(p, t_=t_, Wo=Wo): d, i = t_.query(p, k=6); w = 1 / np.maximum(d, .003); w /= w.sum(1, keepdims=True); return np.einsum('vk,vkj->vj', w, Wo[i])
         c, d, r = sleeve_end(self, name, s); c0, d0, _ = sleeve_end(self, name, s, wide); ax = unit(c - c0)
         if roll:                                       # turned up twice
             G, _ = hug(rays, c - ax * .012, ax, [0, 0, 1], [(-.052, .000), (-.050, .008), (-.036, .0115), (-.022, .010), (-.019, .0065), (-.012, .0115), (.003, .012), (.012, .008), (.013, .000), (.004, -.007)], n=26, reach=.12, gap=.001, soft=1.4, wob=.10, conv=.55, seed=3)
@@ -163,7 +175,7 @@ def hairdo(self):
     row, h, P = self.row, self.h, self.paint; grey = row.get('grey', P.get('grey', 0)); style = row.get('hair', 'bun' if self.sex == 'female' else 'topknot'); self.hairdye = np.array(row.get('hairdye', [.050, .043, .038])) * (1 - grey) + np.array([.30, .275, .25]) * grey; H = self.on('head'); out = []
     if P.get('bald') or style == 'none': return out
     def add(name, d): N = vertex_normals(d['P'], d['tri']); out.append(piece(name, d['P'], outward(d['P'], d['tri'], h.c) if name == 'cap' else d['tri'], d['uv'], np.tile(H, (len(d['P']), 1)), self.hairdye, 'hair', 'hair'))
-    if style in ('bun', 'braid'): c = cap(h, (0, -.25, -1), (0, 1, 0), part=.004, line=-.004, n=36, sex='female' if self.sex == 'female' or row.get('child') is not None else 'male')
+    if style in ('bun', 'braid', 'kerchief'): c = cap(h, (0, -.12, -1), (0, 1, 0), centre=.012, part=.004, line=-.004, n=36, sex='female' if self.sex == 'female' or row.get('child') is not None else 'male')
     else: c = cap(h, (0, 1, -.25), (0, 0, -1), line=-.004, n=36, sex=self.sex)
     add('cap', c)
     if style == 'bun': add('knot', knot(h, c['pole'], c['axis'], size=row.get('bun', (.036, .029, .026))))
@@ -171,6 +183,8 @@ def hairdo(self):
         t = topknot(h, c['pole']); add('knot', t); q, ax, r = t['tie']; G = np.stack([q + ax * a + (np.cos(b)[:, None] * [1., 0, 0] + np.sin(b)[:, None] * np.cross(ax, [1., 0, 0])) * r * f for a, f in ((-.006, 1.0), (-.004, 1.22), (.004, 1.22), (.006, 1.0)) for b in [np.arange(10) * 2 * np.pi / 10]]); out.append(tube_piece('tie', G, H, lin(row.get('tie', '3a2c26')), 'trim'))
     elif style == 'braid':
         p = c['pole']; L = row.get('braid', .26) * h.k; core = self.on('chest' if 'chest' in self.ix else 'core'); t = np.linspace(0, 1, 26); line = p + np.stack([0 * t + .006 * np.sin(t * 5), -L * t - .004, -.004 - .030 * np.sin(np.pi * np.minimum(t * 1.4, 1)) * .7 - .012 * t], 1); r = .0165 * h.k * (1 - .45 * t) * (1 + .20 * np.abs(np.sin(t * np.pi * 9))); a = sweep(line, r, 10, flat=.8, up=(0, 0, 1), us=2, vs=t * .8); W = np.repeat(np.array([H * (1 - s) + core * s for s in smooth(t, .15, .7)]), 11, 0); out.append(piece('braid', a[0], a[2], a[1], W, self.hairdye, 'hair', 'hair')); e = line[-1]; out.append(rope('daenggi', [e + [0, .010, 0], e + [.004, -.03, -.004], e + [-.004, -.075, .002]], [.010, .016, .017], lin(row.get('tie', '7a3527')), W[-1], 'trim', 'cloth', n=6, flat=.2, step=.02))
+    if style == 'kerchief':                            # 머릿수건: the cloth follows the hair, knotted behind
+        c_ = out[0]; c_.P = c_.P + c_.N * .006 * h.k; c_.stuff = 'cloth'; c_.dye = lin(row['kerchief']); c_.name = 'scarf'; c_.part = PART['band']
     if P.get('mesh'): add('beard', beard(h, P['mesh']))
     if self.sex == 'female' or row.get('wisps'):       # 잔머리 at the temples
         rng = np.random.default_rng(len(self.kind)); y, z = h.eye[1], h.c[2]; tr, hit = None, None; sk = h.skull
@@ -184,12 +198,12 @@ def hairdo(self):
     return out
 
 
-def skin_parts(self, sheet_rays):
-    """visible skin on its own sheet"""
+def skin_parts(self, sheet_rays, arm_rays=None):
+    """visible skin on its own sheet.  An arm is covered by its sleeve only: the coat it hangs beside moves away from it"""
     row, b, h = self.row, self.b, self.h; bald = self.paint.get('bald', False); s = Skin(h, bald); keep = (s.kind != 'none')
     if not row.get('forearm', True): keep &= s.kind != 'fore'
     P = b.at(self.M); N = vertex_normals(P[:BODY_N], b.tri[(b.tri < BODY_N).all(1)]); 
-    hid = hidden(P, N, s.h.vi[h.tri], sheet_rays, dist=.05, margin=1) & (s.kind != 'mouth'); keep &= ~hid; vi, uv, tri, K = s.lay(keep); p = {k: v for k, v in self.paint.items() if k != 'mesh'}; p.update(row.get('paint', {})); im = paint(s, vi, uv, tri, K, self.sex, self.age, hair=(.012, .010, .009), child=row.get('child') is not None, **p); return s, vi, uv, tri, K, im, P, N
+    hid = np.where(np.isin(s.kind, ('fore', 'hand')), hidden(P, N, s.h.vi[h.tri], arm_rays, dist=.05, margin=1) if arm_rays else False, hidden(P, N, s.h.vi[h.tri], sheet_rays, dist=.05, margin=1)) & (s.kind != 'mouth'); keep &= ~hid; vi, uv, tri, K = s.lay(keep); p = {k: v for k, v in self.paint.items() if k != 'mesh'}; p.update(grey=row.get('grey', p.get('grey', 0))); p.update(row.get('paint', {})); im = paint(s, vi, uv, tri, K, self.sex, self.age, hair=(.012, .010, .009), child=row.get('child') is not None, **p); return s, vi, uv, tri, K, im, P, N
 
 
 def build(kind, row, out=None, look=None):
@@ -198,9 +212,10 @@ def build(kind, row, out=None, look=None):
     # the cloth itself
     cols = row['cloth']; order = names
     for i, n in enumerate(order):
-        cover = [q for m in order[i + 1:] for q in self.solid([m])] + [p for p in ps if p.name in ('sash', 'gitL', 'gitR')]; d = fit.worn[n]; col, part, stuff, tris, marks = cols[n]; p = cloth_piece(n, d, self.W[n], lin(col), part, rays_of(cover) if cover else None, tris, stuff, dist=.045, margin=3); p.marks = marks; ps.append(p)
+        cover = [q for m in order[i + 1:] for q in self.solid([m])] + [p for p in ps if p.name in ('sash', 'gitL', 'gitR', 'apron', 'kasa')]; d = fit.worn[n]; col, part, stuff, tris, marks = cols[n]; p = cloth_piece(n, d, self.W[n], lin(col), part, rays_of(cover) if cover else None, tris, stuff, dist=.14 if any(q.name in ('apron', 'kasa') for q in cover) and n in ('chima', 'jeogori') else .045, margin=3); p.marks = marks; ps.append(p)
     solid = [p for p in ps]; rays = rays_of([Box(P=p.P, tri=p.tri) for p in solid if p.name not in ('satgat', 'satgatin')])
-    s, vi, uv, tri, K, im, BP, BN = skin_parts(self, rays); body = Box(P=BP[vi], N=BN[vi], tri=tri)
+    arm = [self.ix[q + e] for q in ('arm', 'fore', 'hand') for e in 'LR']; sleeves = [Box(P=p.P, tri=p.tri[p.W[:, arm].sum(1)[p.tri].min(1) > .3]) for p in solid if np.ndim(p.W) == 2]; sleeves = [q for q in sleeves if len(q.tri)]
+    s, vi, uv, tri, K, im, BP, BN = skin_parts(self, rays, rays_of(sleeves) if sleeves else None); body = Box(P=BP[vi], N=BN[vi], tri=tri)
     for p in ps:
         if not hasattr(p, 'lo'): compact(p); p.lo = fewer(p.P, p.tri, 8, p.N, [.0025] * 3, err=row.get('fine', .0011))
     hairp = [self.idle(p) for p in self.hair]; open_ = shade(ps, [body] + hairp); size = row.get('sheet', 1024); pack(ps, size); col, nor = bake(ps, size, dirt=row.get('dirt', .55))
@@ -213,7 +228,7 @@ def build(kind, row, out=None, look=None):
     # skin: hands and neck plain, the face with its moves
     si = g.image(im, 88); skin_, face_ = g.material('RB_skin', color=si, rough=.62), g.material('RB_face', color=si, rough=.60); aos = open_.ao(body.P + body.N * .0015, body.N, 64, .002, .12); shade_ = np.clip(.42 + .66 * aos, 0, 1); C = np.repeat(shade_[:, None], 3, 1) * np.stack([np.ones(len(aos)), .97 + .03 * aos, .95 + .05 * aos], 1); W = limit4(self.b.W[vi]); P, N = m.bind(body.P, body.N, W); face = K == 'face'; ft = face[tri].all(1) | (K[tri] == 'mouth').any(1); D = {k: v[vi] for k, v in self.h.moves().items()}
     lips = np.abs(P[:, 1] - self.h.eye[1] - self.h.mouth[1] * self.h.k) < .014; lids = np.abs(P[:, 1] - self.h.eye[1]) < .016; att = np.c_[N * .012, D['blink'] * 3, D['jaw'] * 1.2, uv * .4]
-    lo = fewer(P, tri[ft], row.get('facetris', 1900), att, np.ones(att.shape[1]), err=.004); hands = fewer(P, tri[~ft], row.get('handtris', 1100), np.c_[N * .008, uv * .2], np.ones(5), err=.004)
+    lo = fewer(P, tri[ft], row.get('facetris', 3200), att, np.ones(att.shape[1]), err=.004); hands = fewer(P, tri[~ft], row.get('handtris', 1100), np.c_[N * .008, uv * .2], np.ones(5), err=.004)
     m.add(skin_, P, N, uv, hands, W, C, 0); mv = {k: D[k] for k in MOVES}; mv['blinkMid'] = mid_lid(self, P, D['blink']); m.add(face_, P, N, uv, lo, W, C, 0, moves=mv)
     ev, eu, et = eyes(self.h); eW = np.tile(self.on('head'), (len(ev), 1)); m.add(g.material('RB_eye', color=si, rough=.22), ev, vertex_normals(ev, et), eu, et, eW, np.full(3, .82), 0)
     if hairp:

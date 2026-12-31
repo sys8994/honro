@@ -66,10 +66,10 @@ def directions(axis, up):
     z = unit(np.asarray(axis, float)); x = unit(np.asarray(up, float) - z * (z @ np.asarray(up, float))); return x, np.cross(z, x), z
 
 
-def cap(h, pole, up=(0, 1, 0), n=44, rows=9, thick=(.0055, .014), back=None, part=0., low=0., puff=.004, line=0., sex='male'):
+def cap(h, pole, up=(0, 1, 0), n=44, rows=9, thick=(.0055, .014), back=None, part=0., low=0., puff=.004, line=0., sex='male', centre=None):
     """hair drawn tight from the hairline to one place, as a grid: columns run round the pole, rows from the hairline to the pole.
     thick: over the skin at the hairline and near the gathering; part: depth of the parting"""
-    x, y, z = directions(pole, up); C = h.c; phi = np.arange(n * 4) * 2 * np.pi / n / 4; th = np.linspace(.02, 2.9, 180); D = np.sin(th)[None, :, None] * (np.cos(phi)[:, None, None] * x + np.sin(phi)[:, None, None] * y) + np.cos(th)[None, :, None] * z
+    x, y, z = directions(pole, up); C = h.c if centre is None else np.array([h.c[0], h.eye[1] + centre * h.k, h.c[2]]); phi = np.arange(n * 4) * 2 * np.pi / n / 4; th = np.linspace(.02, 2.9, 180); D = np.sin(th)[None, :, None] * (np.cos(phi)[:, None, None] * x + np.sin(phi)[:, None, None] * y) + np.cos(th)[None, :, None] * z
     o = np.broadcast_to(C, D.shape).reshape(-1, 3); t, hit = h.skull.cast(o + D.reshape(-1, 3) * .25, -D.reshape(-1, 3), 0, .25); r = np.where(hit >= 0, .25 - t, 0).reshape(D.shape[:2]); tri = h.b.tri[(h.on[h.b.tri] > .55).all(1)]
     # is there hair at the point the ray meets?
     w = gaussian_filter((r > 0).astype(float), 3, mode=('wrap', 'nearest')); r = np.where(r > 0, r, gaussian_filter(r, 3, mode=('wrap', 'nearest')) / np.maximum(w, 1e-3)); P = C + D * r[..., None]; s = hairline(h, P, sex, line)
@@ -86,7 +86,9 @@ def cap(h, pole, up=(0, 1, 0), n=44, rows=9, thick=(.0055, .014), back=None, par
             for _ in range(3): dd, nn = _gap(h, q); q = q + nn * np.maximum(g * h.k * .92 - dd, 0)[:, None]
         grid[a] = q
     # length along the strands for the texture
-    L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(grid, axis=0), axis=2).mean(1))]; P, uv, tri = tube(grid, np.linspace(0, 6, n + 1), L / .16); return dict(P=P, uv=uv, tri=tri, end=grid[-1], pole=C + z * (np.linalg.norm(grid[-1].mean(0) - C)), axis=z, lim=(phi, lim, x, y, z))
+    L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(grid, axis=0), axis=2).mean(1))]; P, uv, tri = tube(grid, np.linspace(0, 6, n + 1), L / .16); q = np.cumsum(np.r_[np.zeros((1, n)), np.linalg.norm(np.diff(grid, axis=0), axis=2)], 0); q = np.c_[q, q[:, :1]] / .30; uv = np.array(uv); uv[:q.size, 1] = q.ravel(); 
+    # every strand measured by itself: the frayed line is as narrow over the brow as at the temples
+    return dict(P=P, uv=uv, tri=tri, end=grid[-1], pole=C + z * (np.linalg.norm(grid[-1].mean(0) - C)), axis=z, lim=(phi, lim, x, y, z))
 
 
 def _gap(h, q):
@@ -138,7 +140,7 @@ def beard(h, long=.05, w=.019, fore=.012, top=.030):
 
 def strand_sheet(size=(256, 512), seed=3):
     """combed hair: along v, neutral grey; alpha frays at the hairline (v = 0)"""
-    w, h = size; rng = np.random.default_rng(seed); a = rng.normal(size=(h, w)); f = lambda sx, sy: (lambda q: (q - q.mean()) / q.std())(gaussian_filter(a, (sy, sx), mode='wrap')); l = f(.6, 60) * .5 + f(1.8, 90) * .35 + f(5., 120) * .3; tone = np.clip(.72 + .11 * l, .35, 1.); al = np.where(np.arange(h)[:, None] < h * .12, np.clip((np.arange(h)[:, None] / h - .004 - .05 * np.clip(.5 + .45 * f(.7, 30)[5][None, :], 0, 1)) / .02 + .5, 0, 1), 1.); return tone, al
+    w, h = size; rng = np.random.default_rng(seed); a = rng.normal(size=(h, w)); f = lambda sx, sy: (lambda q: (q - q.mean()) / q.std())(gaussian_filter(a, (sy, sx), mode='wrap')); l = f(.6, 60) * .5 + f(1.8, 90) * .35 + f(5., 120) * .3; tone = np.clip(.72 + .11 * l, .35, 1.); al = np.where(np.arange(h)[:, None] < h * .06, np.clip((np.arange(h)[:, None] / h - .002 - .022 * np.clip(.5 + .45 * f(.7, 30)[5][None, :], 0, 1)) / .010 + .5, 0, 1), 1.); return tone, al
 
 
 # ---------------------------------------------------------------- skin sheet
@@ -150,8 +152,8 @@ class Skin:
     """the visible skin of one person: which corners belong where on the sheet"""
     def __init__(self, h, bald=False):
         self.h = h; b = h.b; vi, uv, tri = h.vi, h.uv, h.tri; W = b.W[vi]; ix = b.rig.idx; c = uv[tri].mean(1); w = lambda *n: W[tri][:, :, [ix[a + s] for a in n if a + 'L' in ix for s in 'LR']].sum(2).mean(1); self.crop = CROP['bald' if bald else 'hair']; x0, y0, x1, y1 = self.crop
-        self.kind = np.full(len(tri), 'none', object); inner = (c[:, 0] < .17) & (c[:, 1] > .34) & (c[:, 1] < .47) | (c[:, 0] > .74) & (c[:, 1] > .868); head = W[tri][:, :, ix['head']].mean(1)
-        face = (c[:, 0] > .63) & (c[:, 1] > .17) & (c[:, 1] < .87) & ~inner; self.kind[face & (uv[tri][:, :, 0].min(1) > x0) & (uv[tri][:, :, 1].min(1) > y0) & (uv[tri][:, :, 1].max(1) < y1)] = 'face'; self.kind[~face & ~inner & (head > .02)] = 'neck'; body = ~face & ~inner & (head <= .02); pv = b.v[vi][tri].mean(1); self.kind[body & (np.abs(pv[:, 0]) < .13) & (pv[:, 1] > b.rig.rest[ix['armL']][1] - .10)] = 'neck'; self.kind[inner & (head > .5)] = 'mouth'
+        self.kind = np.full(len(tri), 'none', object); inner = (c[:, 0] < .17) & (c[:, 1] > .34) & (c[:, 1] < .47) | (c[:, 0] > .74) & (c[:, 1] > .868); head = W[tri][:, :, ix['head']].mean(1); inner &= head > .02     # a hand shares the corner of the face in the source map
+        face = (c[:, 0] > .63) & (c[:, 1] > .17) & (c[:, 1] < .87) & ~inner & (head > .02); self.kind[face & (uv[tri][:, :, 0].min(1) > x0) & (uv[tri][:, :, 1].min(1) > y0) & (uv[tri][:, :, 1].max(1) < y1)] = 'face'; self.kind[~face & ~inner & (head > .02)] = 'neck'; body = ~face & ~inner & (head <= .02); pv = b.v[vi][tri].mean(1); self.kind[body & (np.abs(pv[:, 0]) < .13) & (pv[:, 1] > b.rig.rest[ix['armL']][1] - .10)] = 'neck'; self.kind[inner & (head > .5)] = 'mouth'
         self.kind[body & (w('hand', 'curl') > .5)] = 'hand'; self.kind[body & (w('fore') >= .45) & (w('hand', 'curl') <= .5)] = 'fore'; self.boxes = {}
 
     def lay(self, keep):

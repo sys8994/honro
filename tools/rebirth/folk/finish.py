@@ -50,7 +50,7 @@ def hidden(P, N, tri, rays, dist=.05, need=1., margin=2, own=None):
 
 def compact(p, keep=None):
     t = p.tri if keep is None else p.tri[keep]; u = np.unique(t); m = np.full(len(p.P), -1); m[u] = np.arange(len(u)); p.tri = m[t]
-    for k in ('P', 'N', 'uv', 'W', 'hi_ao', 'moves'):
+    for k in ('P', 'N', 'uv', 'W', 'dye', 'hi_ao', 'moves'):
         v = getattr(p, k, None)
         if isinstance(v, np.ndarray) and len(v) == len(m): setattr(p, k, v[u])
         elif isinstance(v, dict): setattr(p, k, {a: b[u] for a, b in v.items()})

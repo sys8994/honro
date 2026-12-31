@@ -7930,8 +7930,8 @@
     },
     "source": "tools/rebirth/folk/cast.py",
     "glb": "topview/assets/characters3d/woodcutter.glb",
-    "glbSha256": "d6e85df64c24f86f7cad8935cc305b0c2c676ff62eb36f8b2f3bcdb08430402e",
-    "triangles": 15322,
+    "glbSha256": "bcdca29f9ae6b9fb05c1953ca52849d9aae038992f6bacf2fda0fb9fb99a37ad",
+    "triangles": 15298,
     "clips": {
       "Idle": 2.84,
       "Walk": 0.89,
@@ -10814,10 +10814,10 @@
       },
       "legacyAttackProxy": true
     },
-    "source": "tools/character-pipeline/act2_npc.py",
+    "source": "tools/rebirth/folk/cast.py",
     "glb": "topview/assets/characters3d/npc_townswoman.glb",
-    "glbSha256": "29970ee417fbf65af8dfcebb0281aeb841dbc85fb02fb79b38924d6ff3711582",
-    "triangles": 6484,
+    "glbSha256": "70e563cda5c047b07d14e99c7df9c5b5dbae1fb1d53def55cd204d4921849c44",
+    "triangles": 13983,
     "clips": {
       "Idle": 3.6,
       "Walk": 0.89,
@@ -10831,7 +10831,8 @@
       "Death": 1.26
     },
     "npc": true,
-    "strideM": 0.9261
+    "strideM": 0.9261,
+    "tailored": true
   },
   "npc_townsman": {
     "geometry": {

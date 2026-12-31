@@ -45,11 +45,12 @@ class Pattern:
 
 
 # ---------------------------------------------------------------- cuts
-def tee(neck, line, cuff, width, pit, half, hem, hemhalf=None, vee=None, vee2=None, belly=.03, H=.010, dip=.010, split=0., low=.012):
+def tee(neck, line, cuff, width, pit, half, hem, hemhalf=None, vee=None, vee2=None, belly=.03, H=.010, dip=.010, split=0., low=.012, flare=None):
     """저고리, 배자, 두루마기: one T.  neck (x, y): where shoulder and collar meet; line: how far the fold falls per metre; cuff: half span; width: sleeve end;
     pit (x, y): under the arm; half: half width at the chest, hemhalf: at the hem; vee: where the collar crosses; belly: how full the sleeve hangs"""
-    nx, ny = neck; hemhalf = hemhalf or half + .02; top = np.array([[x, ny - line * (x - nx)] for x in np.linspace(nx, cuff, 40)]); end = top[-1]; a = end + [-.004, -width]; px, py = pit
-    if cuff - px > .12: d = np.array([(a[0] - px), 0]); under = np.concatenate([bez([a, a - d * .35 - [0, belly], pit + d * .30 - [0, belly * .2], pit + np.array([.028, .006])], 40), bez([pit + np.array([.028, .006]), pit + np.array([.008, .002]), pit + np.array([.002, -.010]), [half, py - .05]], 10)[1:]])
+    nx, ny = neck; hemhalf = hemhalf or half + .02; top = np.array([[x, ny - line * (x - nx)] for x in np.linspace(nx, cuff, 40)]); end = top[-1]; a = end + [-.004, -(flare or width)]; px, py = pit
+    if flare: under = np.concatenate([bez([a, a - [.05, .012], [a[0] - (a[0] - px) * .55, a[1] - .006], [px + (a[0] - px) * .22, a[1] + (py - a[1]) * .45]], 40), bez([[px + (a[0] - px) * .22, a[1] + (py - a[1]) * .45], [px + .035, py - .02], [px + .004, py - .012], [half, py - .06]], 16)[1:]])     # 도포, 장삼: the sleeve hangs open to a deep square end
+    elif cuff - px > .12: d = np.array([(a[0] - px), 0]); under = np.concatenate([bez([a, a - d * .35 - [0, belly], pit + d * .30 - [0, belly * .2], pit + np.array([.028, .006])], 40), bez([pit + np.array([.028, .006]), pit + np.array([.008, .002]), pit + np.array([.002, -.010]), [half, py - .05]], 10)[1:]])
     else: under = bez([a, a + [-.004, -.02], [half + .002, py - .02], [half, py - .05]], 10)
     side_ = np.concatenate([under, bez([[half, py - .05], [half, py - .05 - (py - hem) * .3], [hemhalf - (hemhalf - half) * .3, hem + (py - hem) * .3], [hemhalf, hem + dip]], 24)[1:]]); mir = lambda q: (q * [-1, 1])[::-1]
     def segs(front):
