@@ -40,7 +40,8 @@ export function settleStones(map){
 }
 
 // The outermost row may not dam the water that leaves over it.
-export function openMouths(map){
+// `rivers`: the land's own streams, [east, south, half width]; what does not run out over the edge keeps its shore.
+export function openMouths(map,rivers=[]){
   const {width:w,height:h}=map.grid,z=map.terrain.heights,nx=w+1,at=(i,j)=>j*nx+i,wet=[],out=[];
   for(const {cells=[],level} of map.water??[])for(const [i,j] of cells)if(i<6||j<6||i>=w-6||j>=h-6)wet.push([i,j,level]);
   const cut=(x,y,k)=>x<k?[1,0]:x>w-k?[-1,0]:y<k?[0,1]:[0,-1];
@@ -51,11 +52,28 @@ export function openMouths(map){
     const bed=Math.min(z[inner],z[next]);
     if(z[edge]>z[inner]+.8||z[inner]>bed+.15){z[edge]=z[inner]=bed;out.push(p.join(','));}
   }
+  const [ox,oy]=map.grid.origin,cell=map.grid.cell,W=w*cell,H=h*cell,beyond=([x,y])=>Math.max(ox-x,x-ox-W,oy-y,y-oy-H);
+  const mouths=rivers.flatMap(line=>line.slice(1).flatMap((b,i)=>{const a=line[i],da=beyond(a),db=beyond(b);if(da<=0===db<=0)return [];const t=da/(da-db);return [a.map((v,k)=>v+(b[k]-v)*t)];}));
+  const goesOut=(i,j,room=0)=>mouths.some(([x,y,half])=>Math.hypot(ox+i*cell-x,oy+j*cell-y)<half*.95+room);
+  // Nor may a sill a few cells in: a bar no higher than the water, with deeper bed on the river's side of it.
+  for(const p of [...Array.from({length:w+1},(_,i)=>[[i,0],[i,h]]),...Array.from({length:h+1},(_,j)=>[[0,j],[w,j]])].flat()){
+    const [i,j]=p;if(!goesOut(i,j))continue;const [di,dj]=cut(i,j,1),row=k=>at(i+di*k,j+dj*k),pool=(map.water??[]).find(({cells=[],level})=>level>z[row(6)]+.2&&cells.some(([a,b])=>Math.hypot(a-i-di*6,b-j-dj*6)<2));
+    if(pool)for(let k=5;k>=0;k--){const bed=z[row(k+1)];if(z[row(k)]>bed+.15&&z[row(k)]<pool.level+.5&&bed<pool.level-.2){z[row(k)]=bed;out.push('sill '+(i+di*k)+','+(j+dj*k));}}
+  }
+  // And the water itself goes to the edge: where its last cell stopped short, the river ended on dry gravel.
+  const low=(i,j,level)=>[[i,j],[i+1,j],[i,j+1],[i+1,j+1]].filter(([a,b])=>z[at(a,b)]<level-.25).length>=3;
+  for(const pool of map.water??[]){
+    const have=new Set((pool.cells??[]).map(String)),queue=(pool.cells??[]).filter(([i,j])=>i<8||j<8||i>=w-8||j>=h-8);
+    for(const [i,j] of queue)for(const [a,b] of [[i+1,j],[i-1,j],[i,j+1],[i,j-1]]){
+      if(a<0||b<0||a>=w||b>=h||!(a<6||b<6||a>=w-6||b>=h-6)||have.has(a+','+b)||!goesOut(a,b,6*cell)||!low(a,b,pool.level))continue;
+      have.add(a+','+b);pool.cells.push([a,b]);queue.push([a,b]);out.push('water '+a+','+b);
+    }
+  }
   return out;
 }
 
 if(import.meta.url===pathToFileURL(process.argv[1]??'').href)for(const id of process.argv.slice(2).filter(v=>!v.startsWith('-'))){
-  const file=fileURLToPath(new URL(`../../../topview/editable/cte/${id}/final.hmap.json`,import.meta.url)),text=fs.readFileSync(file,'utf8'),map=JSON.parse(text),low=settleStones(map),mouths=openMouths(map);if(mouths.length)console.log(id,'mouths opened',mouths.join(' '));
+  const file=fileURLToPath(new URL(`../../../topview/editable/cte/${id}/final.hmap.json`,import.meta.url)),text=fs.readFileSync(file,'utf8'),map=JSON.parse(text),low=settleStones(map),land=await import(new URL(`../../../topview/src/rebirth/act1/lands/${id.slice(-2)}.mjs`,import.meta.url)).then(m=>m.default,()=>null),mouths=openMouths(map,id.startsWith('act1')?land?.rivers:[]);if(mouths.length)console.log(id,'mouths opened',mouths.join(' '));
   for(const r of low)console.log(id,r.id,r.index,'at',r.at.join(','),'down',r.fall);
   if((low.length||mouths.length)&&!process.argv.includes('--check'))fs.writeFileSync(file,JSON.stringify(map,null,text[1]==='\n'?2:0)+'\n');
 }

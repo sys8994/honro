@@ -375,13 +375,13 @@
     },
     "2": {
       "mapId": "act1-02-cte2",
-      "elevationRevision": "cte1-20528d1cb6099eee",
-      "bindingRevision": "cte-act1-cec5b454d620a907"
+      "elevationRevision": "cte1-0a5566ddfead0a67",
+      "bindingRevision": "cte-act1-2aca4253ce348773"
     },
     "3": {
       "mapId": "act1-03-seonangnaru-v4",
-      "elevationRevision": "cte1-dc3fa49b06903458",
-      "bindingRevision": "cte-act1-b6380976b95fce41"
+      "elevationRevision": "cte1-288973a25fb5d92d",
+      "bindingRevision": "cte-act1-49d1269170187d9c"
     },
     "4": {
       "mapId": "act1-04-cte3",
@@ -390,8 +390,8 @@
     },
     "5": {
       "mapId": "act1-05-cte3",
-      "elevationRevision": "cte1-40fd7cfe37923e30",
-      "bindingRevision": "cte-act1-67401524439ee4a0"
+      "elevationRevision": "cte1-2e732df4b0b97656",
+      "bindingRevision": "cte-act1-99b01b8abbc79ec7"
     },
     "6": {
       "mapId": "act1-06-cte3",
@@ -400,8 +400,8 @@
     },
     "7": {
       "mapId": "act1-07-cte3",
-      "elevationRevision": "cte1-8f4bc39a72c0fc65",
-      "bindingRevision": "cte-act1-5ad0e5f8f334d809"
+      "elevationRevision": "cte1-243122973ba836eb",
+      "bindingRevision": "cte-act1-29fa9da7b6613c7f"
     },
     "8": {
       "mapId": "act1-08-cte3",
