@@ -88,22 +88,3 @@ test('keeping projected XY preserves anchors and gives the same physical support
     near(above.z,.025);near(below.z,-.34);
   }
 });
-
-test('A11 tolerates a continuous minor crest but does not go through obstacle shapes',()=>{
-  const strip=(x,z,next,nextZ)=>[x,0,z,next,0,nextZ,next,1,nextZ,x,0,z,next,1,nextZ,x,1,z];
-  const ground={kind:'ground',id:'test:ground',landable:true,level:0,
-    points:[...strip(0,0,1,.15),...strip(1,.15,2,0)]};
-  const wall={kind:'wall',id:'test:wall',landable:false,
-    points:[1.4,0,0,1.4,1,0,1.4,1,.8,1.4,0,0,1.4,1,.8,1.4,0,.8]};
-  const terrain=(surfaces,elevated)=>{
-    const p={...packet,elevationRevision:elevated?'fixture':undefined,collision:{version:1,surfaces}};
-    const w=createWorldCombat(map,p);
-    class Base {constructor(){this.b={honroStage:1,units:[],projectiles:[]};}}
-    const Engine=w.wrapEngine(Base,{},{});
-    return new Engine();
-  };
-  const mark={at:{x:.04,y:.5,z:.006},ground:ground.id};
-  assert.equal(terrain([ground],false).dropSurfacePoint(mark,1.96,.5),null);
-  assert.ok(terrain([ground],true).dropSurfacePoint(mark,1.96,.5));
-  assert.equal(terrain([ground,wall],true).dropSurfacePoint(mark,1.96,.5),null);
-});

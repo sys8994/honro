@@ -223,18 +223,15 @@ test('a quadruped can use a real melee opportunity before pushing its root throu
   }finally{if(previous)C.SKILLS.HBM01=previous;else delete C.SKILLS.HBM01;}
 });
 
-test('gate interaction shares the current radius and accepts an older core without that helper',()=>{
-  for(const current of [true,false]){
-    const core={...C};if(!current)delete core.gateActivationRadius;
-    const {e,b,target}=fixture({physical:false,core});
-    Object.assign(b,{active:target.id,side:0,phase:'aim'});
-    const radius=current?C.gateActivationRadius({rangeRevision:2}):C.GATE_ACTIVATION_RADIUS;
-    b.stakes=[{id:1,skill:'M09',side:0,x:target.x+radius-1,y:0,expires:9,rangeRevision:2},
-      {id:2,skill:'M09',side:0,x:target.x+radius+500,y:0,expires:9,rangeRevision:2}];
-    assert.equal(e.gateCandidate()?.id,1);
-    b.stakes[0].x+=2;
-    assert.equal(e.gateCandidate(),undefined);
-  }
+test('gate interaction shares the current activation radius',()=>{
+  const {e,b,target}=fixture({physical:false});
+  Object.assign(b,{active:target.id,side:0,phase:'aim'});
+  const radius=C.gateActivationRadius({rangeRevision:2});
+  b.stakes=[{id:1,skill:'M09',side:0,x:target.x+radius-1,y:0,expires:9,rangeRevision:2},
+    {id:2,skill:'M09',side:0,x:target.x+radius+500,y:0,expires:9,rangeRevision:2}];
+  assert.equal(e.gateCandidate()?.id,1);
+  b.stakes[0].x+=2;
+  assert.equal(e.gateCandidate(),undefined);
 });
 
 test('all four hero stats gain thirty percent and the PACE hero 15% once; other actors only thirty',()=>{

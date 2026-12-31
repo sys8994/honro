@@ -25,7 +25,7 @@ owner.enemyEffectCast.skill='HWD02';
 assert.match(S.warningDetail(owner),/터줏바람.*대상의 행동 후/);
 assert.match(S.effects(b,hero).join(' '),/터줏바람/);
 owner.dead=true;assert.equal(S.casts(b).length,0);owner.dead=false;owner.side=0;assert.equal(S.casts(b).length,0);owner.side=1;owner.eaterCapturedBy='eater';assert.equal(S.casts(b).length,0);
-const css=await readFile('game/src/skill-presentation.css','utf8');assert.match(css,/data-monster-signal=true\] \.status-trigger>\.status-glyph\{display:flex\}/);assert.match(css,/data-monster-signal=true\] \.combat-passives\{display:none\}/);
+const css=await readFile('game/src/skill-presentation.css','utf8');assert.match(css,/data-monster-signal=true\] \.status-trigger>\.status-glyph\{display:flex\}/);
 console.log('PASS current monster status UI: version boundary, expiry, read-only fixed footprint, distinct warnings, compact HUD priority');
 // Fresh builder contract with map-provider doubles; A0 separately probes actual authored maps.
 let built;

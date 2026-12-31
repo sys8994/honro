@@ -504,8 +504,8 @@ test('Hwigyeom plays the authored contact pose from real skill receipts and save
       {hpx,yaw:0,atWorld:f.e.actorWorld(f.owner),flight:f.b.projectiles.find(p=>p.owner===f.owner.id)});
   };
   for(const [skill,expected] of [
-    ['S00','Slash'],['S02','Slash'],['S03','Slash'],['S05','Spin'],['S07','BackSlash'],['S08','Guard'],
-    ['S01','Rush'],['S04','Dive'],['S06','Rush'],['S13','Rush'],['S15','Rush'],
+    ['S00','Slash'],['S02','Thrust'],['S03','Slash'],['S05','DownSlash'],['S07','Combo'],['S08','Guard'],
+    ['S01','Rush'],['S04','Slash'],['S06','Rush'],['S13','Rush'],['S15','Rush'],
     ['S09','Wave'],['S10','Wave'],['S11','Wave'],['S12','Wave'],['S14','Wave'],
   ]){
     const f=fixture(skill,{targetAt:skill==='S01'?2.6:.9,passive:0});
@@ -581,8 +581,11 @@ test('Hwigyeom displays the strike marker on the actual melee and combo contact 
       if(skill==='S00'&&subject.swordWindup>0&&subject.swordWindup<.64)assert.equal(live.sample.clip,'Draw');
       if(hpx.action?.phase==='contact'&&!contacts.has(hpx.action.stroke)){
         contacts.add(hpx.action.stroke);
-        const marker=manifest.hwigyeom.geometry.sockets.markers[subject.clip].phase;
-        near(subject.phase,marker,1e-6);
+        const own=manifest.hwigyeom.geometry.sockets.markers[subject.clip];
+        const marker=own.strokes?.[hpx.action.stroke]??own.phase;
+        // 연참은 엔진의 30Hz 시각을 그대로 따르므로 획마다 반 틱까지 어긋난다.
+        near(subject.phase,marker,own.strokes?.03:1e-6);
+        if(own.strokes){f.e.tick(f.e.simulationStep);continue;}
         actors.setPose(exact,{clip:subject.clip,phase:marker,swordDeadline:0,active:true},time);
         assert.ok(tip(live).distanceTo(tip(exact))<1e-6,'no displayed blend remains on a contact tick');
       }
@@ -595,9 +598,9 @@ test('Hwigyeom displays the strike marker on the actual melee and combo contact 
 
 test('sword waves use the same flight origin for forecast, projectiles and the blade release receipt',()=>{
   for(const pitch of [-20,6,32]){
-    const f=fixture('S09',{targetAt:4,passive:0});
+    const f=fixture('S10',{targetAt:4,passive:0});
     f.owner.partyKind='hwigyeom';
-    const {e,owner}=f,s=C.SKILLS.S09,angle=37,power=.58;
+    const {e,owner}=f,s=C.SKILLS.S10,angle=37,power=.58;
     const expected=e.projectileOrigin(owner,s,angle,power,pitch).xyz;
     const prediction=e.predict(owner,s,angle,power,f.target,true,false,pitch);
     assert.ok(e.fire(s.id,angle,power,false,pitch));
@@ -733,7 +736,7 @@ for(const [kind,skill] of [['damheo','M01'],['sodan','O01']]){
 test('Sodan fires 혼행 (bell), curse, summon, ward and bell casts from the shipped sockets',async()=>{
   const manifest=JSON.parse(await readFile(new URL('../assets/characters3d/manifest.json',import.meta.url),'utf8'));
   const {casts}=manifest.sodan.geometry.sockets;
-  for(const [id,clip] of [['O01','BellRite'],['O06','Curse'],['O11','Summon'],['O13','Ward'],['O16','BellRite']]){
+  for(const [id,clip] of [['O01','BellRite'],['O06','Curse'],['O11','Summon'],['O13','Summon'],['O16','BellRite']]){
     const f=fixture(id,{partyKind:'sodan',passive:0});
     const {e,owner}=f,angle=22,power=.64,pitch=18;
     const predicted=e.projectileOrigin(owner,C.SKILLS[id],angle,power,pitch).xyz;
@@ -1015,7 +1018,7 @@ test('the four authored gaits cross a shared strike and keep cadence tied to pai
 });
 
 test('a displayed socket belongs only to the submitted preview and cast',()=>{
-  for(const [partyKind,id] of [['sodan','O01'],['damheo','M04'],['hwigyeom','S09']]){
+  for(const [partyKind,id] of [['sodan','O01'],['damheo','M04'],['hwigyeom','S11']]){
     const {e,b,owner}=fixture(id,{partyKind,passive:0}),skill=C.SKILLS[id];
     const angle=25,power=.75,pitch=10,foot=e.actorWorld(owner);
     const socket=xyz(.32,-.11,1.25);

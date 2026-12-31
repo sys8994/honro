@@ -27,10 +27,10 @@ test('equipment and passive receipts survive the caster scope only on actual act
     const shot={owner:caster.id,vx:1,vy:0,skill:'HSH01',shot:1};
     for(let i=0;i<2;i++)C.gearGuard(e,u,caster.id,shot,30);
     assert.equal(signals(q).filter(x=>x.skill==='co_low_mp').length,Number(on));
-    const actor=C.makeUnit('mage',0,100,100,{id:'magic',ranks:{MP05:on?4:0}});
-    q.b.units.push(actor);
-    e.audioScope(actor.id,'M02',4,()=>C.beginPlayerCast(e,actor,C.SKILLS.M02,500));
-    assert.equal(signals(q).filter(x=>x.skill==='MP05').length,Number(on));
+    const actor=C.makeUnit('mage',0,100,100,{id:'magic',ranks:{MP01:on?4:0},lastBranch:'wave'});
+    q.b.units.push(actor);u.focus=50;
+    e.audioScope(actor.id,'M02',4,()=>C.beginPlayerCast(e,actor,C.SKILLS.M02,[],500,{width:1,free:false}));
+    assert.equal(signals(q).filter(x=>x.skill==='MP01').length,Number(on));
   }
 });
 test('motion cues use real surface, travel, flight and slip gates',()=>{

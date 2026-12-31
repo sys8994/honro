@@ -133,6 +133,8 @@ test('every angular active uses the requested minimum, default and maximum in it
       const shot=roots[Math.floor(roots.length/2)];
       assert.ok(shot?.xyz,skill.id+' missing actual world flight');
       const pitch=Math.atan2(shot.xyz.vz,Math.hypot(shot.xyz.vx,shot.xyz.vy))*180/Math.PI;
+      // 협참의 두 날은 같은 고각에서 좌우로 벌어져 나가므로 수평 속도가 조금 더 크다.
+      if(skill.id==='S11'){assert.ok(Math.sign(pitch)===Math.sign(angle)&&Math.abs(pitch)<=Math.abs(angle)+1e-6&&Math.abs(pitch-angle)<8,`S11: ${pitch} vs ${angle}`);continue;}
       assert.ok(Math.abs(pitch-angle)<=1e-6,`${skill.id}: ${pitch} vs ${angle}`);
     }
     rows.push({id:skill.id,min:limits.min,default:limits.default,max:limits.max});
@@ -322,16 +324,16 @@ test('A15 downward solid contact releases children outside the floor instead of 
 });
 
 
-test('A11 descending direct contact and ordinary ground near-miss can both deal single-target damage',()=>{
-  for(const elevation of [43,-20]){
-    const f=fixture('A11',{targetAt:40}),{e,b,owner,target}=f;
-    const pred=e.predict(owner,C.SKILLS.A11,0,.6,undefined,true,true,elevation);
-    assert(pred.footprint,'ground footprint missing');
-    const at=pred.footprint.at;
-    e.worldBodies.place(target,{x:at.x,y:at.y,z:at.z},true);
-    assert(e.fire('A11',0,.6,false,elevation));finish(f);
-    assert(target.hp<target.maxHp,'A11 did not damage the aimed actor');
+test('접익시는 하강하며 만난 적 하나만 꿰뚫고 예상 접점과 같은 자리에서 맞는다',()=>{
+  const f=fixture('A11',{targetAt:6}),{e,owner,target}=f,s=C.SKILLS.A11;
+  let pick;
+  for(let pitch=0;pitch<=80&&!pick;pitch+=2)for(let power=.2;power<=1&&!pick;power+=.1){
+    const pred=e.predict(owner,s,0,power,undefined,true,false,pitch);
+    if(pred.affected.includes(target.id))pick={pitch,power,pred};
   }
+  assert.ok(pick,'사거리 안에 맞는 조준이 있어야 한다');
+  assert(e.fire('A11',0,pick.power,false,pick.pitch));finish(f);
+  assert(target.hp<target.maxHp,'예고한 적을 실제로 맞힌다');
 });
 
 
@@ -404,12 +406,12 @@ test('gourds hit the real actor before the ground, sharing the predicted first c
         if(id==='M04'||id==='M06')assert.ok(target.hp<hp,id+' immediate blast');
         if(id==='M13'){
           assert.equal(b.whirls.length,1,'선풍호는 깨진 자리에 회오리를 남긴다');
-          for(let i=0;i<120;i++){C.stepEffects(e,1/30);e.stepWorldBodies(1/30);}
-          assert.equal(b.whirls.length,0);
+          for(let i=0;i<130&&b.whirls;i++)e.tick(1/30);
+          assert.equal(b.whirls?.length??0,0);
         }
         finish(f);
         assert.ok(target.hp<hp,id+' actual target damage');
-        assert.ok(pred.affected.includes(target.id),id+' forecast damage');
+        assert.ok((pred.highlighted??pred.affected).includes(target.id),id+' forecast damage');
       }
     }
   }

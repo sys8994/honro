@@ -29,7 +29,7 @@ export const resonanceRule={shell:1,inside:.40} as const;
 export const stakeRangeGrowth=(id:string,rank:number|undefined)=>mix(1,id==='M09'?1.5:1.3,rank);
 export const stakeRadiusGrowth=(rank:number|undefined)=>mix(1,1.25,rank);
 export const manaPool=(rank:number)=>learned(20,80,rank);
-export const returnedMana=(rank:number)=>learned(.15,.50,rank);
+export const returnedMana=(rank:number)=>learned(.15,.60,rank);
 export const gourdMastery=(rank:number)=>({impulse:1+learned(.20,.65,rank),effect:1+learned(.15,.60,rank)});
 export const waveReserve=(rank:number)=>({surcharge:rank>0?.05:0,damage:learned(.08,.28,rank),width:learned(.04,.14,rank)});
 export const linkedStakes=(rank:number)=>learned(.04,.15,rank);
@@ -40,8 +40,8 @@ export interface SwordCut {roll:number; from:number; to:number; damage:number; i
 /** 올려 베고, 머리 위로 돌려 내려 베고, 오른쪽에서 왼쪽으로 크게 가른다. */
 export const COMBO_CUTS:readonly SwordCut[]=[
  {roll:45,from:-62,to:62,damage:.85,impulse:.35,time:.16},
- {roll:135,from:62,to:-62,damage:.85,impulse:.35,time:.40},
- {roll:180,from:-90,to:90,damage:1.45,impulse:1.5,time:.74},
+ {roll:135,from:62,to:-62,damage:.85,impulse:.35,time:.39},
+ {roll:180,from:-90,to:90,damage:1.45,impulse:1.5,time:.73},
 ];
 export const DOWN_CUT={roll:90,from:78,to:-68,reach:1.2} as const;
 export const guardRule=(rank:number|undefined)=>({radius:6,reduction:mix(.30,.50,rank),reflect:mix(.30,.60,rank)});
@@ -68,9 +68,9 @@ export const echoRule=(rank:number|undefined)=>({power:mix(.20,.35,rank),count:s
 export const sewWidth=.55;
 export const partyCharm=(rank:number)=>learned(.02,.07,rank);
 /** 혼행과 초혼이 주박에 걸린 적에게 주는 추가 피해. 연장 횟수가 그대로인 경지에도 성장이 남는다. */
-export const charmAffinity=(rank:number)=>learned(.03,.17,rank);
+export const charmAffinity=(rank:number)=>learned(.04,.32,rank);
 export const charmExtension=(rank:number)=>rank>0?steps([1,1,1,2,2,2,3,3],rank):0;
 export const SOUL_SHARE=[0,.10,.15,.20,.25,.30,.35,.40,.45] as const;
 export const soulShareOf=(rank:number)=>SOUL_SHARE[Math.max(0,Math.min(8,Math.floor(rank)))];
-export const knotRule=(rank:number)=>({tie:2,release:4,ward:learned(.06,.15,rank)});
+export const knotRule=(rank:number)=>({tie:2,release:4,ward:learned(.06,.20,rank)});
 export const remnantRule=(rank:number)=>({need:3,damage:learned(.20,.65,rank)});

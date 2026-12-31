@@ -923,6 +923,9 @@ export function withWorldCombat(Base,C,space,world){
       const policy=u.side===0&&s.id==='M11'?ricochetFlight:primary(s),body=s.branch==='rush',a=this.actorWorld(u);
       if(body)return legacy({...a,z:a.z+feetOffset});
       const footZ=a.z;
+      // 지주참의 칼날은 손이 아니라 딛은 땅을 타고 나간다. 예고도 같은 높이에서 시작한다.
+      if(s.mode==='bladeGround'){const length=Math.min(.32,(u.r+4)/scale);
+        return legacy({x:a.x+Math.cos(angle*rad)*length,y:a.y-Math.sin(angle*rad)*length,z:(this.supportUnder(u)?.z??footZ)+C.groundBladeRule.height*.5});}
       a.z=this.aimWorld(u).z;
       // Only the current preview or submitted cast owns a displayed origin.
       // Rush and melee contacts retain their body and action markers.
@@ -1035,7 +1038,6 @@ export function withWorldCombat(Base,C,space,world){
       const launchAngle=bounds?clamp(Number.isFinite(elevation)?elevation:policy.altitude,...bounds):solvedPitch??policy.altitude;
       const launch=this.seoloLaunchState(u,s,angle,power,altitudeOffset,{elevation:launchAngle,policy});
       const origin=launch?.xyz??this.projectileOrigin(u,s,angle,power,launchAngle).xyz;
-      if(p.mode==='bladeGround')origin.z=(this.supportUnder(u)?.z??this.actorWorld(u).z)+C.groundBladeRule.height*.5;
       if(launch){
         (this.projectileLaunchStates??=new WeakMap()).set(p,launch);
         if(launch.obstruction)p.launchObstruction=launch.obstruction;
@@ -2510,7 +2512,7 @@ export function withWorldCombat(Base,C,space,world){
     // The sword band is the cut plane at blade height (swordCutPlane), `half`
     // thick above and below. A pitched slash (elevation, degrees) tilts the
     // plane about its origin: it rises or sinks with reach.
-    spatialMeleeContact(owner,target,range,angle,span,elevation=owner.meleeAction?.elevation??0){
+    spatialMeleeContact(owner,target,range,angle,span,elevation=this.previewPitch??owner.meleeAction?.elevation??0){
       const foot=this.actorWorld(owner),body=this.attackShape(target);
       const pitch=clamp(elevation||0,-80,80)*rad,lean=Math.tan(pitch);
       const r=range/scale*Math.cos(pitch);

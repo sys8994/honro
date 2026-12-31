@@ -79,11 +79,6 @@
  .honro #app .honro-compact-hud .ally-chip[aria-label*=전투불능] small{font-size:7px!important}
 }
 
-/* Live passive state shares the existing status button; it never sits over a portrait.
-   Short labels preserve the 36px target and the unchanged HUD row reservation. */
-@media(orientation:portrait) and (max-width:899px){
-}
-
 /* Small portrait-phone trim: keep type and action sizes; reclaim only six pixels.
    Move the real joystick hit box with its ring/knob, but counter-offset the wind
    gauge so its screen position stays fixed and its gap grows from2px to6px. */

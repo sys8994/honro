@@ -18,7 +18,7 @@ function scene(asset,style,skill='A01',extra=[],material='path'){
   const source=createMap({width:extra.length?34:20,height:14,cellMeters:1,material});
   for(const [id,asset,x,y] of extra)source.entities.push({kind:"doodad",id,asset,x,y,surfaceId:"ground"});
   if(style)source.fences=[{id:'wing',style,curve:true,points:[[7,1],[8,5],[8,9],[7,13]]}];
-  if(skill==='M13')source.entities.push({id:'herb',kind:'doodad',asset:'fern',x:7,y:7.5,surfaceId:'ground'});
+  if(skill==='M06'&&style&&!extra.length)source.entities.push({id:'herb',kind:'doodad',asset:'fern',x:7,y:7.5,surfaceId:'ground'});
   if(asset)source.entities.push({kind:'doodad',asset,id:'subject',x:8,y:7,surfaceId:'ground'});
   const packet=buildCtePacket(source,catalog),map=cteRuntimeMap(packet),w=createWorldCombat(map,packet);
   const space=terrainSpace(map,w),Engine=spatialEngine(C,space,{},w);
@@ -33,9 +33,9 @@ function scene(asset,style,skill='A01',extra=[],material='path'){
     units,projectiles:[],zones:[],stakes:[],fields:[],drafts:[],physics:C.makePhysics()});
   const events=[],fresh=structuredClone(b);
   const e=new Engine(b,event=>{if(event.name==='sceneryImpact')events.push(...event.hits);});
-  function blast(skill,id=1,damage=1){
+  function blast(skill,id=1,damage=1,boost=1){
     const xyz={x:7.69,y:7,z:.25},pos=w.toLegacy(xyz);
-    const p={...pos,xyz,id,owner:b.active,skill,skillRank:1,mode:'blast',damage,blast:w.scale*1.6};
+    const p={...pos,xyz,id,owner:b.active,skill,skillRank:1,mode:'blast',damage,impulseBoost:boost,blast:w.scale*1.6};
     e.blast(p.x,p.y,p.blast,damage,p.owner,false,p);
   }
   const ray=(y=7,z=.38)=>w.collision.sweep({x:5,y,z},{x:11,y,z},0,f=>f.kind==='prop');
@@ -185,19 +185,19 @@ test('projectile bounds follow the current HPX pose even between projected movem
 test('single impulse thresholds, preview isolation, restoration, lodged arrows and a fresh battle',()=>{
   const {w,b,e,Engine,fresh,events,blast,ray}=scene('pine_a');
   assert.equal(ray().id,'subject');
-  const hit={scenery:'subject',id:5,trapId:22};
-  b.lodgedTerrain=[{attachment:hit}];b.occultTraps=[{id:22}];
+  const hit={scenery:'subject',id:5};
+  b.lodgedTerrain=[{attachment:hit}];
   blast('M01',1,5000);blast('M01',1,5000);
   assert.equal(events.length,1);
   assert.equal(events[0].destroy,false);
   assert.ok(!b.sceneryDamage);
   blast('M01',2);
   assert.equal(events.length,2);
-  e.previewing=true;blast('M13',3);e.previewing=false;
+  e.previewing=true;blast('M06',3);e.previewing=false;
   assert.equal(ray().id,'subject');
-  blast('M13',3);
+  blast('M06',3);
   assert.equal(b.sceneryDamage.length,1);
-  assert.ok(!ray()&&!b.occultTraps.length&&!b.lodgedTerrain.length);
+  assert.ok(!ray()&&!b.lodgedTerrain.length);
   const record=b.sceneryDamage[0],saved=JSON.parse(JSON.stringify(b));
   let changes=0;
   const invalidate=w.movement.sceneryChanged;
@@ -223,7 +223,8 @@ for(const style of ['stockade','brush','fieldstone'])test(style+' opens a local 
   const neighbor=rows.find(row=>row.y>9);
   const at=y=>w.collision.sweep({x:5,y,z:.41},{x:11,y,z:.41},0,f=>f.kind==='prop');
   const intact=at(neighbor.y).id;
-  blast('M13');
+  // 여력 8경지의 화호. 돌담은 강한 충격에서만 무너진다.
+  blast('M06',1,1,C.gourdMastery(8).impulse*1.8);
   assert.ok(b.sceneryDamage.length<=3&&b.sceneryDamage.length>=1);
   assert.equal(at(neighbor.y)?.id,intact);
   assert.ok(!ray()&&walk());
@@ -242,7 +243,7 @@ test('HPX loses a broken rock support and settles on the ground below',()=>{
   assert.equal(floor.id,'subject');
   e.worldBodies.place(u,floor,true);
   assert.equal(u.hpx.ground?.id,'subject');
-  blast('M13');
+  blast('M06');
   assert.ok(!u.hpx.ground);
   for(let i=0;i<75;i++)e.stepWorldBodies(1/30);
   assert.equal(u.hpx.ground?.kind,'ground');
@@ -263,7 +264,7 @@ test('source material chooses local building damage, scattered props, and protec
     const {w,b,events,blast,rows}=scene(asset);
     const solid=()=>[...w.collision.faces(5,4,11,10)].some(f=>f.id==='subject');
     assert.ok(solid(),asset);
-    blast('M13');
+    blast('M06',1,1,2.9);
     assert.ok(events.length,asset);
     assert.equal(solid(),['hut','rock_large','bedrock'].includes(asset),asset);
     assert.equal(!!b.sceneryDamage,Number.isFinite(rows[0].limit),asset);
@@ -272,10 +273,10 @@ test('source material chooses local building damage, scattered props, and protec
 
 
 test('a real fire gourd detonates on the predicted section once and displaces nearby foliage',()=>{
-  const {e,b,events,w}=scene(null,'stockade','M13'),owner=e.unit(b.active);
-  const s=C.SKILLS.M13,pred=e.predict(owner,s,0,.75,undefined,true,false,0);
+  const {e,b,events,w}=scene(null,'stockade','M06'),owner=e.unit(b.active);
+  const s=C.SKILLS.M06,pred=e.predict(owner,s,0,.75,undefined,true,false,0);
   assert.ok(!b.sceneryDamage&&!w.scenery.broken.size);
-  assert.ok(e.fire('M13',0,.75,false,0));
+  assert.ok(e.fire('M06',0,.75,false,0));
   const root=b.projectiles[0];
   let hit;
   e.onWorldContact=(_,h)=>{hit??=h;};

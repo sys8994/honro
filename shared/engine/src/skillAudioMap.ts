@@ -71,7 +71,6 @@ PLAYER_SKILL_AUDIO.A11.events.flight=air;
 PLAYER_SKILL_AUDIO.A09.events.flight=sound(CHARGE_RECIPES.bow.loop,.13*trimGain(CHARGE_AUDIO_TRIM_DB.bow),'loop',1,'arrow.spin',{eq:'bandpass',hz:1720,rate:1.24});
 PLAYER_SKILL_AUDIO.A12.events.flight=sound('draft',.145,'loop',1,'arrow.fan',{eq:'bandpass',hz:1330,rate:1.04});
 PLAYER_SKILL_AUDIO.A07.events.status=sound('slosh',.34,'target',2,'arrow.poison',{eq:'bandpass',hz:1580,rate:1.42,tail:.27});
-const rock=sound('rock_impact',.75,'cast');
 const qi=launch('qi_launch');
 group(['A10'],'bow','distance',{status:sound('qi_launch',.75,'cast',2,'focus')});
 
@@ -104,7 +103,7 @@ group(['S00','S02','S03','S05','S07'],'sword','sword',{swing:stroke,hit:steel},{
 group(['S08'],'sword','sword',{block:sound('sword_parry',.6),hit:steel},{launch:'응수세는 실제 방어 시점에 발음'});
 group(['S01','S04','S06','S13','S15'],'sword','rush',
   {launch:sound('sword_swing',.8,'target',3,'rush'),hit:steel});
-PLAYER_SKILL_AUDIO.S13.events.landing=variation(rock,'sword.landing',{eq:'lowpass',hz:1930,rate:.82,tail:.39});
+PLAYER_SKILL_AUDIO.S13.events.landing=sound('rock_impact',.75,'cast',1,'sword.landing',{eq:'lowpass',hz:1930,rate:.82,tail:.39});
 PLAYER_SKILL_AUDIO.S13.events.swing=PLAYER_SKILL_AUDIO.S04.events.swing=stroke;
 group(['S09','S10','S11','S12'],'blade','blade',{launch:launch('blade_launch'),hit:steel});
 // 검막은 걸린 탄마다 얇은 쇳소리 한 번뿐이다.

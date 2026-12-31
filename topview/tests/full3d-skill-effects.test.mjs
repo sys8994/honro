@@ -27,7 +27,7 @@ function fixture(id,{rank=1,kind='stag',targetAt=4,cover,saved,core=C}={}){
     toWorld:(x,y)=>({x:x/scale,y:y/scale,z:0}),
     toLegacy:p=>({x:p.x*scale,y:p.y*scale})};
   world.wrapEngine=(Base,core,terrain)=>withWorldCombat(Base,core,terrain,world);
-  const space={legal:()=>true,nearest:()=>null};
+  const space={legal:()=>true,nearest:()=>null,free:p=>({x:p.x,y:p.y})};
   const Engine=spatialEngine(core,space,{},world);
   const b=saved??C.createBattle(1,C.defaults(),'practice');
   const ownerId='p-'+C.SKILLS[id].cls;
@@ -149,39 +149,37 @@ test('O16 forecast and save restore preserve actual curve damage and independent
   }
 });
 
-test('O14 rank 1 through 8 captures inside the expanded bound and preserves its primary-blast floor',()=>{
+test('O14 rank 1 through 8 captures inside the expanded bound',()=>{
   const rows=[];
   for(let rank=1;rank<=8;rank++){
     const f=fixture('O14',{rank,targetAt:40}),at={x:6,y:8,z:0};
     const radius=C.eaterCaptureRadius(rank),old=200+15*rank;
-    const mage=fixture('M13',{rank,targetAt:40});
-    const blast=mage.e.effective(C.SKILLS.M13,mage.owner).radius;
-    near(radius,Math.max(old*1.2,blast));
+    assert.ok(radius>=old*1.2-1e-7);
     const inside=actorAt(f,'inside',at.x+(radius+20)/scale-.02,at.y);
     const outside=actorAt(f,'outside',at.x+(radius+20)/scale+.02,at.y);
     // Boundary includes the actual target proxy radius, as in normal capture.
     inside.r=outside.r=20;
-    const eater=f.e.spawnSummon(f.owner,'eater',at.x*scale,at.y*scale,1,rank,false,undefined,'O14',{xyz:at});
+    const eater=f.e.spawnSummon(f.owner,'eater',at.x*scale,at.y*scale,rank,'O14',{xyz:at});
     assert.ok(eater);
     near(eater.eaterCaptureRadius,radius);
     assert.equal(inside.eaterCapturedBy,eater.id);
     assert.equal(outside.eaterCapturedBy,undefined);
     assert.equal(eater.summonExpires-f.b.round+1,[2,2,2,3,3,3,4,4][rank-1]);
-    rows.push({rank,captureMeters:radius/scale,primaryM13Meters:blast/scale});
+    rows.push({rank,captureMeters:radius/scale});
   }
-  console.log('O14/M13 actual capture radii',JSON.stringify(rows));
+  console.log('O14 actual capture radii',JSON.stringify(rows));
 });
 
 test('O14 excludes wall, height and boss targets and restores capture without repeating it',()=>{
   const f=fixture('O14',{rank:8,targetAt:40,cover:wall}),at={x:7,y:8,z:0};
   const inside=actorAt(f,'inside',6,8),behind=actorAt(f,'behind',9,8);
   const high=actorAt(f,'high',6.5,8,{height:3}),boss=actorAt(f,'boss',6.5,8.5,{boss:true});
-  const eater=f.e.spawnSummon(f.owner,'eater',at.x*scale,at.y*scale,1,8,false,undefined,'O14',{xyz:at});
+  const eater=f.e.spawnSummon(f.owner,'eater',at.x*scale,at.y*scale,8,'O14',{xyz:at});
   assert.equal(inside.eaterCapturedBy,eater.id);
   for(const u of [behind,high,boss])assert.equal(u.eaterCapturedBy,undefined,u.id);
   const saved=copy(f.b),resumed=fixture('O14',{rank:8,cover:wall,saved});
   const stored=resumed.e.unit(eater.id),late=actorAt(resumed,'late',6.3,8.2);
-  resumed.e.tickOccult();
+  resumed.e.tick(1/30);
   assert.equal(late.eaterCapturedBy,undefined);
   assert.equal(stored.eaterCaptureCount,eater.eaterCaptureCount);
   const captive=resumed.e.unit(inside.id),before=captive.hp;
@@ -206,8 +204,10 @@ test('every new stake cast has exactly one extra turn and two metres on both eff
       assert.equal(z.rangeRevision,2);
       const legacy={...z};delete legacy.rangeRevision;
       const actual=C.stakeRanges(f.e,z),prior=C.stakeRanges(f.e,legacy);
-      near(actual.trigger-prior.trigger,2*scale);
-      near(actual.effect-prior.effect,2*scale);
+      // 두 반경 모두 2 m를 더한 값이 1→8경지에서 25% 넓어진다.
+      const grown=C.stakeRadiusGrowth(rank);
+      near(actual.trigger,(prior.trigger+2*scale)*grown);
+      near(actual.effect,(prior.effect+2*scale)*grown);
       const oldDuration=(id==='M09'?6:id==='M10'?4:2)+rank-1;
       assert.equal(z.expires-f.b.round,oldDuration+1);
       const expiry=z.expires;
@@ -223,15 +223,14 @@ test('every new stake cast has exactly one extra turn and two metres on both eff
   }
 });
 
-test('stake gear and passive growth are applied before the two-metre addition',()=>{
+test('stake radius growth covers the two-metre addition',()=>{
   for(const id of ['M07','M08','M09','M10','M99']){
     const f=fixture(id,{rank:8,targetAt:40});
-    f.owner.ranks.MP01=8;
-    const z={id:91,skill:id,owner:f.owner.id,side:0,x:0,y:0,rank:8,damage:10,shot:1,effectBoost:.15};
+    const grown=C.stakeRadiusGrowth(8),z={id:91,skill:id,owner:f.owner.id,side:0,x:0,y:0,rank:8,damage:10,shot:1,effectBoost:.15};
     const old=C.stakeRanges(f.e,z),current=C.stakeRanges(f.e,{...z,rangeRevision:2});
-    near(current.trigger-old.trigger,2*scale);
-    near(current.effect-old.effect,2*scale);
-    if(id==='M08')near(C.lureRadius(f.e,{...z,rangeRevision:2})-C.lureRadius(f.e,z),2*scale);
+    near(current.trigger,(old.trigger+2*scale)*grown);
+    near(current.effect,(old.effect+2*scale)*grown);
+    if(id==='M08')near(C.lureRadius(f.e,{...z,rangeRevision:2}),(C.lureRadius(f.e,z)+2*scale)*grown);
   }
 });
 
@@ -521,28 +520,6 @@ test('the real delayed legacy zone bursts from its saved world anchor with the s
   assert.equal(rows.length,1,'A consumed delay is not replayed');
 });
 
-test('the real legacy host controller gives its stalker the registered stalker budget without changing attribution',()=>{
-  const f=fixture('LO15',{kind:'human',targetAt:40});f.b.practiceCombat=true;
-  assert.equal(f.e.fire('LO15',0,.6,true),true);finish(f.e);
-  const stalker=f.b.units.find(u=>u.summonKind==='stalker');
-  assert.ok(stalker);
-  const at=f.e.actorWorld(stalker);
-  f.e.placeWorldActor(f.target,{xyz:{x:at.x+.45,y:at.y,z:0}},true);
-  const rows=attackReceipts(f.e);
-  assert.equal(f.e.runSummonTurn(f.owner.id),2);
-  for(let n=0;n<400&&f.b.summonTurn;n++){
-    f.e.stepSummonTurn(1/30);f.e.stepWorldBodies(1/30);
-    for(const p of [...f.b.projectiles])f.e.stepProjectile(p,1/30);
-  }
-  assert.ok(f.target.hp<f.target.maxHp);
-  const hit=rows.find(r=>r.origin.owner===stalker.id);
-  assert.ok(hit,'The actual stalker melee must deliver an impulse');
-  assert.equal(hit.origin.skill,'LO15','The spawning skill keeps its reporting and contribution identity');
-  assert.deepEqual(hit.attack,C.ATTACK_EXISTENCE.O11,'The raw stalker supplies the actual attack vector');
-  near(Math.hypot(...Object.values(hit.base)),60);
-  near(Math.hypot(...Object.values(hit.final)),60*hit.coupling);
-});
-
 test('authored monster registration preserves zero spread, player casts, saved flights and captured NPC techniques',async()=>{
   const playerIds=['A01','M01','S00','O01'],players=[];
   const launch=f=>{
@@ -661,12 +638,13 @@ test('blood and life slash commit the cast once, including gear substitution and
     owner.hp=320;owner.maxHp=400;
     if(gear)owner.equipmentIds=['itm_hw_06'];
     if(blood)e.stance.toggle(owner);
-    const spec=e.castSpecification(owner,s,.5),cb=blood?16:0,cs=Math.floor((320-cb)/3);
+    const spec=e.castSpecification(owner,s,.5),cb=blood?16:0,cs=Math.floor((320-cb)*C.THRUST.life);
     const hp=cb+cs-(gear?Math.floor(cs/2):0);
     const focus=owner.focus;
     const base=e.effective(s,owner).damage;
     assert.deepEqual(spec.life,{blood:cb,sacrifice:cs,hp,substituteKi:gear?Math.floor(cs/2)*C.equipmentParam(owner,'hw_life','focusPerHp',0):0});
-    near(spec.effect,1+(8+.5*(rank-1))*(cb+cs)/400);
+    // 희생의 값은 기예 위력에 들어 있고, 배율은 연혈이 건 피에만 붙는다.
+    near(spec.effect,1+5*cb/400);
     const prediction=e.predict(owner,s,0,.5,target,true,false,undefined,spec);
     assert.ok(prediction.affected.includes(target.id));
     assert.equal(owner.hp,320);

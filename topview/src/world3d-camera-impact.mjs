@@ -1,6 +1,6 @@
 import {vfxProfile} from './world3d-vfx-profile.mjs';
 
-const landings={S01:[4.15,.23],S06:[3.30,.20],S13:[6.20,.27],S15:[3.1,.19]};
+const landings={S04:[3.60,.22],S06:[3.30,.20],S13:[6.20,.27],S15:[3.1,.19]};
 const blasts={M06:[6.3,.25],M02:[2.65,.19],M04:[2.90,.20]};
 
 // SHAKE-HPX (2026-12-17): the screen kick follows the real HPX hit impulse.

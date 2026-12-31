@@ -24,7 +24,7 @@ function fixture(initial='move'){
   const app=Object.create(App.prototype),owner={id:'p-archer',angle:0,facing:1};
   const engine={usesWorldCombat:true,usesHybridAim:true,active:owner,b:{round:1,side:0,shot:0,phase:'aim',active:owner.id,units:[owner]},
     canFireSkill:()=>true,noncombatWalk:()=>false,grounded:()=>true,skillAllowed:()=>true,canAfford:()=>true,cooldownLeft:()=>0,
-    canAct:()=>!blocked,detonateIceGourd:()=>false,manualDive:()=>false,turnArrow:()=>false,
+    canAct:()=>!blocked,
     jump:()=>{counts.jump++;return true;},fire:()=>{counts.fire++;engine.b.shot++;return true;},
     aimElevation:()=>({angle:6})};
   Object.assign(app,{engine,scene:{inputMode:()=>mode},root:{querySelector:()=>null},
@@ -89,13 +89,10 @@ test('blur and blocked UI safely cancel a pending charge and cannot release a sh
   assert.equal(g.counts.fire,0);assert.equal(g.app.charging,false);
 });
 
-test('pointer entry methods enforce mode guards and preserve in-flight technique followups',()=>{
+test('pointer entry methods enforce mode guards',()=>{
   const f=fixture();
   assert.equal(f.app.beginCharge(),false);assert.equal(f.counts.fire,0);
   f.mode('aim');f.app.jump();assert.equal(f.counts.jump,0);
-  f.mode('move');f.engine.detonateIceGourd=()=>{f.counts.followup++;return true;};
-  assert.equal(f.app.beginCharge(),false);
-  assert.equal(f.counts.followup,1);assert.equal(f.app.charging,false);
 });
 
 test('direct Space is a jump in both phases and cannot release a mouse-owned charge',()=>{
@@ -163,7 +160,7 @@ test('release between capped paints commits the last charge tick and its exact l
       const paint=()=>{order.push(['paint',power]);pacer.presented(t);return shown;};
       return pacer.due(t,false)?paint():{pendingPaint:paint};
     };
-    engine.fire=(skill,angle,power,ai,target,elevation,stance,launch)=>{
+    engine.fire=(skill,angle,power,ai,elevation,stance,launch)=>{
       order.push(['fire',angle,power,elevation,launch.xyz]);
     };
     key('keydown');

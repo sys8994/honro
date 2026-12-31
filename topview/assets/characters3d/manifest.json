@@ -2302,7 +2302,10 @@
       "TurnRight": 0.5,
       "Draw": 0.8333333134651184,
       "WaveDraw": 0.8333333134651184,
-      "RushDraw": 0.8333333134651184
+      "RushDraw": 0.8333333134651184,
+      "DownSlash": 0.62,
+      "Thrust": 0.66,
+      "Combo": 1.06
     },
     "triangles": 34417,
     "locomotion": {

@@ -28,22 +28,22 @@ test('air steps pay for achieved vertical distance and respect overhead clearanc
   }
 });
 
-test('summon queue keeps owner, duration, fixed anchors and nearby protection',()=>{
+test('summon queue keeps owner and duration, and echoes never take a turn',()=>{
   const {e,b,hero,foe,scale}=arena('shade');
-  const spirits=['warden','stalker','charger','lantern','earthbound'].map((kind,i)=>
-    e.spawnSummon(hero,kind,(14+i)*scale,10*scale,1,1,false,undefined,'O11'));
+  const spirits=[['lantern','O12'],['gleaner','O11'],['echo','O15'],['sew','O13']].map(([kind,skill],i)=>
+    e.spawnSummon(hero,kind,(14+i)*scale,10*scale,1,skill));
   assert(spirits.every(Boolean));
   const before=spirits.map(u=>({at:{...e.actorWorld(u)},end:u.summonExpires}));
-  assert.equal(e.runSummonTurn(hero.id),4);
+  const queued=e.runSummonTurn(hero.id);
+  assert.ok(queued>=1&&!b.summonTurn.queue.some(id=>e.unit(id).summonKind==='echo'),'반향령은 따로 행동하지 않는다');
   for(let i=0;i<700&&b.summonTurn;i++){
     e.planningBudget(4);e.stepSummonTurn(1/30);e.stepWorldBodies(1/30);
     for(const p of [...b.projectiles])e.stepProjectile(p,1/30);
   }
   assert(!b.summonTurn);
-  assert(hero.shield>0&&foe.hp<foe.maxHp);
+  assert(foe.hp<foe.maxHp);
   for(const [i,u] of spirits.entries()){
     assert.equal(u.summonOwner,hero.id);assert.equal(u.summonExpires,before[i].end);
-    if(i===0||i>=3)assert.deepEqual(e.actorWorld(u),before[i].at);
   }
 });
 

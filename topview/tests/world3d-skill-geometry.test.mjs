@@ -118,6 +118,9 @@ test('wave front duration depends on XYZ distance, not path sampling density; al
   assert.deepEqual(rows[1].b,{x:4.5,y:0,z:6});
   assert.ok(waveSlices(fine,.2,.3).every(r=>r.group==='returning'));
   const ring={kind:'ringShell',at:a,radius:5,yaw:Math.PI,pitch:.25,startAngle:0,frame:waveFrame({x:1,y:0,z:0})};
-  assert.ok(Math.abs(wavePlan(ring).duration-Math.PI/10)<1e-8);
-  assert.equal(waveShellSlices(ring,0,.05).length,2);
+  // 동심파는 중심에서 껍질까지 부풀고, 원호파는 가운데에서 양끝으로 번진다.
+  assert.ok(Math.abs(wavePlan(ring).duration-5/18)<1e-8);
+  const arc={...ring,kind:'arcShell'};
+  assert.ok(Math.abs(wavePlan(arc).duration-Math.PI/10)<1e-8);
+  assert.equal(waveShellSlices(arc,0,.05).length,2);
 });

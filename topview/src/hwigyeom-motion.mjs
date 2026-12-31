@@ -199,7 +199,8 @@ export function hwigyeomAction(u,hpx,clips,sword,flight,time=hpx?.time){
     return null;
   }
 
-  if(waves.has(skill)&&action.phase==='release'){
+  // 검막은 날아가는 검기가 없어 접촉 표지로 같은 휘두름을 잇는다.
+  if(waves.has(skill)&&(action.phase==='release'||skill==='S14'&&action.phase==='contact')){
     const marker=markers.Wave.phase,after=clips.Wave*(1-marker);
     if(age<after)return {...pose('Wave',marker+age/clips.Wave,0),swordRelease:action.swordRelease};
     if(!hpx.locomoting&&age<after+clips.WaveRecover)return recoveryPose('WaveRecover',age-after,clips);
