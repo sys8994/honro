@@ -44,7 +44,7 @@ function weather(s,T){
 }
 // ---- 군세 ------------------------------------------------------------------
 const lightY=T=>lerp(262,22,clamp((T-145.6)/5.6,0,1));
-const impacts=[],volley=[[64.15,50,61],[64.9,61,60],[65.6,55,58],[66.3,66,61],[66.95,46,59]];
+const impacts=[],volley=[[64.15,50,55],[64.9,61,54],[65.6,55,52],[66.3,66,57],[66.95,62.2,55.5]];
 function host(s,T,o={}){
   const c=s.crowd;c.begin(s.lens,s.canvas.height);
   if(T>40&&!o.none){const gone=T>HOME?(T-HOME):0,rock=T>ROCK&&T<ROCK+8;
@@ -79,16 +79,17 @@ function threads(s,T,o={}){
   if(T<100&&!o.noRoad)for(let i=1;i<s.road.length;i++){const a=s.road[i-1].clone(),b=s.road[i].clone();if(fall){a.y-=fall*(i%2?.2:.6);b.y-=fall*(i%2?.6:.2);}
     const gold=(i<4?.4:1)*(T<30?.38+.1*sin(T*2-i*.5):.38*(1-ss(T,30.5,33.5)));w.put(a,b,{seed:i*.07,sag:(.22+.3*rnd(i,3))*(1-taut*.9)+fall*.25,width:i<14?1.5:7,shiver:taut*.02+(cut>=0?.12*exp(-cut*2.2):0),heat:2,power:gold,alpha:i===1&&cut>=0?0:1,loose:fall*.3});}
   if(o.lead){const [p,q,x]=o.lead;w.put(p,q,{seed:.3,width:3.2,...x});}
+  if(o.grip){const {from,hands,to}=o.grip;for(let i=0;i<70;i++){const j=()=>V((rnd(i,121)-.5)*.05,(rnd(i,122)-.5)*.05,(rnd(i,123)-.5)*.05),h=hands[i%hands.length].clone().add(j().multiplyScalar(.9)),e=to.clone().add(V((rnd(i,124)-.5)*4,(rnd(i,125)-.3)*5,(rnd(i,126)-.5)*4));w.put(from.clone().add(j()),h,{seed:rnd(i,127),width:.5+.6*rnd(i,128),shiver:.004});w.put(h,e,{seed:rnd(i,127),width:.5+.6*rnd(i,128),shiver:.012,sag:.1});}}
   if(o.wrap)for(let i=1;i<o.wrap.length;i++)w.put(o.wrap[i-1],o.wrap[i],{seed:.3,width:.42});
   // 두 날개
   if(T>CAST&&T<OPEN+4&&!o.noWing){
     const so=s.actors.entries.get('so'),h={};for(const k of ['l','r'])h[k]=so?hand(so,k):at(57,25.4,1.4);
-    const push=ss(T,PRESS-.4,PRESS+1.6)*(1+.10*sin(T*1.9)+.55*pulse(T,111,111.7,112.6,114.5)),let_=T-OPEN,snapK=.30*ss(T,111.4,115.5)+.12*ss(T,118,127);
-    for(const r of s.wing){if(o.low&&r.sd>0&&r.r<o.low){r.now=null;continue;}const g=clamp((T-CAST-r.when)/1.05,0,1);if(g<=0)continue;const H=(r.sd>0?h.l:h.r).clone().add(r.o);
+    const push=ss(T,PRESS-.4,PRESS+1.6)*(1+.10*sin(T*1.9)+.55*pulse(T,111,111.7,112.6,114.5)),let_=T-OPEN,snapK=.50*clamp((T-111.1)/1.9,0,1)**.7+.10*ss(T,118,127);
+    for(const r of s.wing){if(o.low&&(r.sd>0||o.both)&&r.r<o.low){r.now=null;continue;}const g=clamp((T-CAST-r.when)/1.05,0,1);if(g<=0)continue;const H=(r.sd>0?h.l:h.r).clone().add(r.o);
       const p=sin(PI*min(1,r.tc*1.02)),mid=H.clone().lerp(r.b,r.tc);mid.z-=push*p*(1.1+3.6*r.deep)*(1-r.r*.55);mid.y-=push*.15*p;mid.y=max(mid.y,s.host.height(mid.x,mid.z)+.05);
       r.now=null;const opt={seed:r.seed,sag:r.sag+(1-ss(g,.6,1))*.8,mid,tc:r.tc,width:r.w,shiver:push*.012+.02*pulse(T,111,111.3,112,115),to:g*g*(3-2*g),loose:(1-g)*1.2};
       if(g<1){opt.mid=null;opt.sag+=-1.8*(1-g)*r.seed;}
-      if(r.snap<snapK){const born=111.4+4.1*(r.snap/.30),a=T-born;if(a>0){if(a>1.1)continue;opt.to=r.tc*(1-ss(a,0,.6));opt.loose=2.6*exp(-a);opt.alpha=1-ss(a,.5,1.1);opt.mid=null;w.put(H,r.b,opt);w.put(r.b,H,{...opt,to:(1-r.tc)*(1-ss(a,0,.8)),seed:opt.seed+.4});continue;}}
+      if(r.snap<snapK){const born=r.snap<.5?111.1+1.9*(r.snap/.5)**1.4286:118+9*(r.snap-.5)/.1,a=T-born;if(a>0){if(a>1.1)continue;opt.to=r.tc*(1-ss(a,0,.6));opt.loose=2.6*exp(-a);opt.alpha=1-ss(a,.5,1.1);opt.mid=null;w.put(H,r.b,opt);w.put(r.b,H,{...opt,to:(1-r.tc)*(1-ss(a,0,.8)),seed:opt.seed+.4});continue;}}
       if(let_>0){const a=max(0,let_-r.seed*.7);opt.sag=r.sag+a*a*5;opt.mid=null;opt.loose=min(1.6,a*1.6);opt.alpha=1-ss(a,.7,2.4);const drop=min(a*a*4.9,H.y-Z+0);H.y=max(H.y-drop,s.host.height(H.x,H.z)+.03);}
       w.put(H,r.b,opt);r.now=g>=1?[H,opt]:null;}
     const on=(r,u)=>{if(!r.now)return null;const [A,o]=r.now,c=o.tc,p=V();if(o.mid){if(u<c)p.lerpVectors(A,o.mid,ss(u/c,0,1)*.35+u/c*.65);else p.lerpVectors(r.b,o.mid,ss((1-u)/(1-c),0,1)*.35+(1-u)/(1-c)*.65);}else p.lerpVectors(A,r.b,u);p.y-=4*u*(1-u)*o.sag;return p;};
@@ -109,7 +110,7 @@ const show=(s,id,kind)=>{const e=s.actor(id,kind);e.root.visible=true;return e;}
 function sodan(s,T,pose,{x=S0[0],y=S0[1],yaw=0}={}){const e=show(s,'so','sodan');s.place(e,x,y,yaw);return perform(s,e,pose,T);}
 function child(s,T,{x=CH[0],y=CH[1],yaw=.2,lift=.0,look,m='calm',lamp=1,hide=0,pose={}}={}){
   const e=show(s,'ch','npc_child');s.place(e,x,y,yaw);perform(s,e,{base:['Idle',T*.23],head:look,tilt:pose.tilt,bow:.05+hide*.22,hips:[0,-hide*.10,0],handR:[-.17,.74+.03*sin(T*1.3)+lift,.27],poleR:[-.6,-.8,-.2],shake:hide*.5,face:{mood:m,target:look?.isVector3?look:undefined},...pose},T);
-  if(lamp>=0){const h=joint(e,'hand_r');h.y-=.02;s.lantern.root.visible=true;s.lantern.root.position.copy(h);const lean=pose.wind??0;s.lantern.root.rotation.set(.10*sin(T*1.9)+lean*.2,.4,.08*sin(T*1.5+1));s.lantern.root.scale.setScalar(.92);const f=(.92+.05*sin(T*11)+.05*sin(T*17.3))*lamp;s.lantern.light(f*.40);s.lamp.position.copy(h).add(V(0,-.32,0));s.lamp.intensity=f*3.4;s.lamp.distance=11;s.lamp.color.set(0xff9a45);}
+  if(lamp>=0){const h=joint(e,'hand_r');h.y-=.02;s.lantern.root.visible=true;s.lantern.root.position.copy(h);const lean=pose.wind??0;s.lantern.root.rotation.set(.10*sin(T*1.9)+lean*.2,.4,.08*sin(T*1.5+1));s.lantern.root.scale.setScalar(.92);const f=(.92+.05*sin(T*11)+.05*sin(T*17.3))*lamp;s.lantern.light(f*.26);s.lamp.position.copy(h).add(V(0,-.32,0));s.lamp.intensity=f*2.6;s.lamp.distance=11;s.lamp.color.set(0xff9a45);}
   return e;}
 function seolo(s,T,pose,{x=SE[0],y=SE[1],yaw=.05}={}){const e=show(s,'se','seolo');s.place(e,x,y,yaw);return perform(s,e,pose,T);}
 function hwi(s,T,pose,{x=HW[0],y=HW[1],yaw=0}={}){const e=show(s,'hw','hwigyeom');s.place(e,x,y,yaw);return perform(s,e,pose,T);}
@@ -135,9 +136,9 @@ function dust(s,T){const t=T-ROCK;for(const [j,h] of s.rock.hits.entries()){cons
 // 설오의 포격: 상앗빛 자취, 떨어진 자리의 기운과 흙.
 function shells(s,T){const w=s.trails;w.begin();for(const v of s.shots??volley){const a=T-v[0],D=v[3]??.62;if(a<0)continue;const from=s.shotFrom??at(58.9,25.5,1.55),to=V(v[1],s.host.height(v[1],v[2])+.3+(v[4]??0),v[2]);
     if(a<D+.35){const u=min(1,a/D),h=6,pt=u=>{const p=from.clone().lerp(to,u);p.y+=4*h*u*(1-u);return p;};for(let i=0;i<10;i++){const q=u-i*.045,r=q-.045;if(q<=0)break;w.put(pt(max(0,r)),pt(q),{seed:i,width:3.4-i*.28,alpha:(1-i/10)*(1-ss(a,D,D+.35))});}if(u<1&&a<D)s.effects.shaft(pt(u),pt(min(1,u+.02)).sub(pt(u)).normalize(),1.3);}
-    const b=a-D;if(b>0&&b<3.2){for(let i=0;i<16;i++){const q=i*2.4+v[1],r=rnd(i,v[0]*7),g=1-exp(-b*2.6);s.smoke.put(to.x+cos(q)*g*3.8*(.4+r*.7),to.y+.3+g*(1.2+4.6*(1-r))*(.4+.6*rnd(i,2))-b*b*.12,to.z+sin(q)*g*3.8*(.4+r*.7),.5+g*(1.3+1.2*r),i%3?[.17,.18,.20]:[.42,.44,.46],.62*exp(-b*.95)*min(1,b*14),{seed:r,spin:q+b*.3});}
-      if(b<.5){s.lamp.position.copy(to).add(V(0,1.6,0));s.lamp.color.set(0xdfe6ff);s.lamp.distance=16;s.lamp.intensity=90*exp(-b*11);}
-      s.effects.draws.push(g=>{for(let i=0;i<26;i++){const q=i*2.4,r=rnd(i,v[0]*3),k=2.2+6*r,x=to.x+cos(q)*k*b*.8,z=to.z+sin(q)*k*b*.8,y=to.y+(3+6*rnd(i,5))*b-6*b*b;g.put(x,max(to.y,y),z,.16,1,.92,.72,.5*exp(-b*3.4));}});}}
+    const b=a-D;if(b>0&&b<3.2){for(let i=0;i<30;i++){const q=i*2.4+v[1],r=rnd(i,v[0]*7),g=1-exp(-b*3.4);s.smoke.put(to.x+cos(q)*g*3.8*(.4+r*.7),to.y+.3+g*(1.0+6.4*(1-r))*(.4+.6*rnd(i,2))-b*b*.12,to.z+sin(q)*g*3.8*(.4+r*.7),.45+g*(1.0+1.5*r),i%3?[.15,.16,.18]:[.44,.48,.55],.72*exp(-b*1.05)*min(1,b*18),{seed:r,spin:q+b*.3});}
+      if(b<.5){s.lamp.position.copy(to).add(V(0,1.6,0));s.lamp.color.set(0xdfe6ff);s.lamp.distance=16;s.lamp.intensity=170*exp(-b*9);}
+      s.effects.draws.push(g=>{for(let i=0;i<70;i++){const q=i*2.4,r=rnd(i,v[0]*3),k=2.2+8*r,x=to.x+cos(q)*k*b*.8,z=to.z+sin(q)*k*b*.8,y=to.y+(3+6*rnd(i,5))*b-6*b*b;g.put(x,max(to.y,y),z,.16,1,.92,.72,.5*exp(-b*3.4));}});}}
   w.end(s.time,s.lens,s.canvas.height);}
 // 신수에서 피어오르는 빛
 function embers(s,T){const k=ss(T,FIRE+1.5,FIRE+7)*(1-.8*ss(T,178,188)),base=s.floor(...TREE);s.effects.draws.push(g=>{for(let i=0;i<2600;i++){const life=9+7*rnd(i,101),a=((T*.9+rnd(i,102)*life)%life)/life,q=rnd(i,103)*6.283,r=4+34*rnd(i,104)**.6,x=TREE[0]+cos(q)*r+4*sin(a*5+i),z=TREE[1]+sin(q)*r*.8,y=base+3+rnd(i,105)*30+a*a*58;g.put(x,y,z,.34+.3*rnd(i,106),1,.62,.22,.75*k*sin(PI*a));}
@@ -158,8 +159,8 @@ add('s02',3.4,7.8,(s,T,t)=>{const m=mother(s,T,{x:57.75,y:25.75,yaw:-2.2,warm:.3
   cam(s,T,[[3.4,w.clone().add(V(-.78,.36,.42)),w.clone().add(V(0,.03,-.03)),27],[7.8,w.clone().add(V(-.70,.40,.46)),w.clone().add(V(0,.05,-.02)),27]],{hand:.3,focus:w,aperture:.005});key(s,0,w.clone().add(V(-1.2,1.2,1.2)),w,2.0,0xffc890,.6);},{fin:s=>({lead:[s.lead_[0],s.lead_[1],{sag:.015,width:1.4}],wrap:s.wrap})});
 add('s03',7.8,13.0,(s,T,t)=>{
   const ch=child(s,T,{x:57.15,y:25.45,yaw:1.1,m:t<2.4?'sad':'surprise',look:at(58.4,25.9,1.0+.35*ss(t,2.5,3.4)),pose:{wind:pulse(t,2.4,3.0,4.0,5)}});
-  const cheek=joint(ch,'head').add(V(.10,.03,.12));
-  const m=mother(s,T,{x:58.05,y:25.85,yaw:-2.05,warm:.35,pose:{base:['Idle',T*.2],bow:.10+.26*ss(t,.8,2.4),hips:[0,-.10*ss(t,.8,2.4),0],head:joint(ch,'head').add(V(0,.05,0)),handR:mix([-.16,.85,.18],cheek,ss(t,1.0,2.6)),fingersR:[.1,.1,1],palmR:[1,0,0],gripR:.15,face:{mood:'warm',target:joint(ch,'head')}}});
+  const cheek=joint(ch,'head').add(V(.10,-.04,.08));
+  const m=mother(s,T,{x:57.92-.16*ss(t,.6,1.8),y:25.80,yaw:-2.05,warm:.35,pose:{base:['Idle',T*.2],bow:.10+.24*ss(t,.8,2.4),hips:[0,-.20*ss(t,.8,2.4),0],head:joint(ch,'head').add(V(0,.05,0)),handR:mix([-.16,.85,.18],cheek,ss(t,1.0,2.6)),fingersR:[.1,.1,1],palmR:[1,0,0],gripR:.15,face:{mood:'warm',target:joint(ch,'head')}}});
   sodan(s,T,{...P.tend,head:joint(m,'head'),gripL:.3,face:{mood:'warm',target:joint(m,'head')}},{x:56.35,y:24.75,yaw:.95});
   key(s,0,at(55.4,28.4,2.4),at(57.4,25.4,1.0),12,0xffc890,.7);
   cam(s,T,[[7.8,at(56.0,28.3,1.12),at(57.15,25.3,1.06),32],[13,at(56.2,28.0,1.10),at(57.25,25.35,1.06),31]],{hand:.5,focus:at(57.3,25.5,1.1),aperture:.003});},{fin:()=>({lead:null})});
@@ -176,10 +177,12 @@ add('s06',24.0,27.6,(s,T,t)=>{const l=at(59,60,7+.5*t);const ch=child(s,T,{x:56.
   seolo(s,T,{base:['Idle',T*.2],head:t<1.6?l:at(56.6,25.2,1.1),...mood('warm')},{x:58.1,y:24.55,yaw:-.25});
   key(s,0,at(55.2,28.6,2.0),at(57,25,1.2),10,0xffbf85,.7);cam(s,T,[[24,at(56.85,29.0,1.20),at(57.05,25,1.10),29],[27.6,at(56.95,28.7,1.22),at(57.05,25,1.12),29]],{hand:.4,focus:at(57,25.1,1.4),aperture:.003});},{fin:()=>({lead:null})});
 // ==== 2 · 종 =================================================================
-add('s07',27.6,31.4,(s,T,t)=>{const p=at(57.5,26.9,1.17);s.bell.hang(p,.017,(t<1.7?.05*(1-ss(t,0,.5))*sin(t*4):.02*sin(t*61)*ss(t,1.7,2.4)),t<1.7?0:.03*sin(t*53)*ss(t,1.7,2.6));
-  child(s,T,{x:56.2,y:25.0,yaw:.1,look:at(57,40,1.6),m:'surprise',lamp:.9});const e=sodan(s,T,play([[0,P.tend],[28.2,{...P.sense,head:at(58.5,60,3)},.5]],T),{x:57.0,y:25.1,yaw:.1});
-  const f=joint(e,'head').add(V(0,.08,.08));key(s,0,at(55.2,28.6,2.0),at(57,25,1.2),lerp(9,3,ss(t,.2,2.4)),0xffbf85,.7);
-  cam(s,T,[[27.6,at(57.62,27.6,1.13),at(57.18,25.2,1.24),25],[31.4,at(57.60,27.5,1.15),at(57.16,25.2,1.27),25]],{hand:.1,focus:lerp(1.02,s.lens.position.distanceTo(f),ss(t,.9,1.7)),aperture:.009});},{fin:()=>({lead:[at(56.6,26.96,1.19),at(58.4,26.84,1.19),{sag:.012,width:.7}]})});
+add('s07',27.6,31.4,(s,T,t)=>{ // 방울이 제풀에 떤다. 손으로 감싸 멎게 해도, 손 안에서 떤다.
+  const p=at(57.5,26.9,1.17),grab=ss(T,29.4,30.1);s.bell.hang(p,.017,(t<1.7?.05*(1-ss(t,0,.5))*sin(t*4):.03*sin(t*61)*ss(t,1.5,2.0)),t<1.5?0:.04*sin(t*53)*ss(t,1.5,2.2));
+  child(s,T,{x:56.1,y:25.6,yaw:.1,look:t<1.9?at(56.9,26.2,1.4):at(57,40,1.6),m:t<1.9?'warm':'surprise',lamp:.7});
+  const e=sodan(s,T,play([[0,{...P.tend,head:{pitch:.22}}],[28.9,{...P.sense,head:p.clone(),handR:[-.12,1.0,.22],handL:mix([.16,1.0,.26],p.clone().add(V(-.02,-.085,-.05)),grab),fingersL:[-.35,.35,.85],palmL:[0,.9,.4],gripL:.30,face:{mood:'alert',target:p}},.45],[30.5,{...P.sense,head:at(58.2,60,2.4),handR:[-.12,1.0,.22],handL:p.clone().add(V(-.02,-.085,-.05)),fingersL:[-.35,.35,.85],palmL:[0,.9,.4],gripL:.36,face:{mood:'worry'}},.45]],T),{x:57.05,y:26.05,yaw:.18});
+  const f=joint(e,'head').add(V(0,.06,.08));key(s,0,at(55.2,28.6,2.0),at(57,26,1.2),lerp(8,3,ss(t,.2,2.4)),0xffbf85,.7);
+  cam(s,T,[[27.6,at(57.62,27.62,1.15),at(57.22,26,1.255),32],[31.4,at(57.60,27.56,1.16),at(57.20,26,1.275),32]],{hand:.1,focus:lerp(.74,s.lens.position.distanceTo(f),ss(t,1.0,1.6)),aperture:.007});},{fin:()=>({lead:[at(56.6,26.96,1.172),at(58.4,26.84,1.172),{sag:.004,width:.7,heat:2,power:.35}]})});
 add('s08',31.4,35.2,(s,T,t)=>{cam(s,T,[[31.4,at(56.6,20.4,3.0),V(TREE[0]-3,Z+13,TREE[1]),22],[35.2,at(56.6,20.4,3.0),V(TREE[0]-3,Z+13,TREE[1]),20.5]],{hand:.2});
   sodan(s,T,{...P.sense,head:at(59,60,4)},{x:57.0,y:25.1});},{mist:0});
 add('s09',35.2,39.2,(s,T,t)=>{const k=ss(T,35.4,SNAP);const pose=T<SNAP?mix({...P.sense,gripL:.95,gripR:.95,head:s.road[2]},{...P.yank,head:s.road[2]},k):mix({...P.yank,head:s.road[2]},{...P.gather,handL:[.16,.70,.30],handR:[-.05,.92,.34],head:s.road[1],face:{mood:'pain'}},ss(T,SNAP,SNAP+.5));
@@ -202,7 +205,7 @@ add('s11',44.6,47.8,(s,T,t)=>{const step=ss(t,.7,1.7);const e=sodan(s,T,play([[0
 add('s12',47.8,57.2,(s,T,t)=>{const l=at(59,80,-8);
   lone(s,T,{y:33.5});sodan(s,T,{...P.sense,hips:[0,-.05,-.04],handL:[.24,.9,.12],handR:[-.45,1.0,.15],gripL:.4,gripR:.1,head:l,fingersR:undefined,fingersL:undefined},{x:57.1,y:25.0});child(s,T,{x:56.3,y:24.6,yaw:.1,look:l,m:'fear',hide:.5});
   seolo(s,T,{base:['Idle',T*.2],head:l,...mood('alert')},{x:59.0,y:24.7,yaw:-.05});hwi(s,T,{base:['Brace',.12],head:l,...mood('alert')},{x:54.7,y:24.9});dam(s,T,{base:['Idle',T*.17],head:l,...mood('alert')},{x:53.4,y:24.2});
-  cam(s,T,[[47.8,at(57.0,21.2,1.5),at(57.6,40,.2),34],[51.0,at(57.0,20.4,2.6),at(58.5,60,-1.5),38],[57.2,at(56.8,13.5,15.5),at(60,100,-6),46]],{hand:.3});},{fin:(s,T)=>({mist:lerp(3.2,.5,ss(T,48.6,53.5))})});
+  cam(s,T,[[47.8,at(57.0,21.2,1.5),at(57.6,40,.2),34],[50.4,at(57.0,21.0,2.5),at(58.5,60,-1.5),38],[53.2,at(57.2,29,8.5),at(59.5,95,-5),46],[57.2,at(57.6,43,13),at(60.5,125,-7),50]],{hand:.3});},{fin:(s,T)=>({mist:lerp(3.2,.12,ss(T,49.6,54.5))})});
 add('s13',57.2,60.4,(s,T,t)=>{const y=100-go.at(57.2)-1.5,z=max(...[-8,-6,-4,-2,0].map(k=>s.host.height(48.5,y+k)))-.1;key(s,0,V(52,z+6,y-9),V(48,z+1,y+1),95,0xa8c4ff,.6);
   cam(s,T,[[57.2,V(49.6,z+1.75,y-7.6),V(47.4,z+1.0,y+5),21],[60.4,V(49.4,z+1.75,y-7.4),V(47.4,z+1.0,y+5),21]],{hand:.4,focus:8.2,aperture:.0022,shake:.6*pulse(T,59,59.1,59.2,60)});},{fin:()=>({mist:.2,face:1})});
 // ==== 3 · 맞서다 =============================================================
@@ -213,22 +216,25 @@ add('s14',60.4,63.8,(s,T,t)=>{const l=at(58,70,-8);const c=child(s,T,{x:55.9-.35
   const se=show(s,'se','seolo');s.place(se,58.9,25.3,-.05);const ax=at(57,60,3).sub(at(58.9,25.3,1.4)).normalize();s.bow(se,ax,clamp((t-.6)/1.9,0,1),null,{face:{mood:'focus'}});
   key(s,0,at(59.5,30,2.4),at(57,25,1.2),16,0xa8c0ff,.7);cam(s,T,[[60.4,at(58.2,30.2,1.0),at(56.7,25,1.12),40],[63.8,at(57.9,29.6,1.05),at(56.7,25,1.15),40]],{hand:.7});});
 for(const v of volley)impacts.push([v[0]+.62,v[1],v[2],4.4]);
-add('s15',63.8,68.4,(s,T,t)=>{const x0=58.9,y0=25.3,se=show(s,'se','seolo');s.place(se,x0,y0,-.05);let n=volley.findIndex(v=>T<v[0]);if(n<0)n=volley.length;const prev=volley[n-1],next=volley[n],since=prev?T-prev[0]:9,tg=(next&&(since>.22||!prev)?next:prev??next),ax=V(tg[1],s.host.height(tg[1],tg[2])+9,tg[2]).sub(at(x0,y0,1.45)).normalize();
+add('s15',63.8,66.4,(s,T,t)=>{const x0=58.9,y0=25.3,se=show(s,'se','seolo');s.place(se,x0,y0,-.05);let n=volley.findIndex(v=>T<v[0]);if(n<0)n=volley.length;const prev=volley[n-1],next=volley[n],since=prev?T-prev[0]:9,tg=(next&&(since>.22||!prev)?next:prev??next),ax=V(tg[1],s.host.height(tg[1],tg[2])+9,tg[2]).sub(at(x0,y0,1.45)).normalize();
   if(prev&&since<.22)s.bow(se,ax,1,since,{face:{mood:'focus'}});else s.bow(se,ax,next?clamp(.45+.55*(since-.22)/.4,0,1):.3,next?null:since,{face:{mood:'focus'}});
   hwi(s,T,{base:['Brace',.2],head:at(56,60,-6),...mood('alert')},{x:54.6,y:26.6});
-  s.shots=volley;lone(s,T,{y:36});cam(s,T,[[63.8,at(60.7,22.4,2.35),at(55.5,48,-2.0),38],[68.4,at(60.5,22.9,2.3),at(55.5,50,-3.6),35]],{hand:.7,shake:max(0,.5-since)*1.4});},{fin:()=>({mist:.4})});
+  s.shots=volley;lone(s,T,{y:36});cam(s,T,[[63.8,at(60.7,22.4,2.35),at(55.5,48,-2.0),38],[66.4,at(60.5,22.9,2.3),at(55.5,50,-3.4),35]],{hand:.7,shake:max(0,.5-since)*1.4});},{fin:()=>({mist:.4})});
+add('s15b',66.4,68.4,(s,T,t)=>{ // 맞은 자리의 혼은 안개로 흩어졌다가, 아무 일 없던 듯 다시 걷는다.
+  const x=60.6,y=48.6,z=s.host.height(x,y);s.shots=volley;key(s,0,V(x+6,z+7,y),V(65,z,57),230,0xa8c4ff,.8);
+  cam(s,T,[[66.4,V(x,z+1.9,y),V(64.6,z+1.0,57),44],[68.4,V(x-.3,z+1.8,y+.3),V(64.0,z+1.1,57),42]],{hand:.7,shake:2.6*(pulse(T,66.92,66.94,67.0,67.5)+pulse(T,67.57,67.59,67.65,68.3))});},{fin:()=>({mist:.2,hole:[60.6,49.4,2.6]})});
 add('s16',68.4,75.6,(s,T,t)=>{const X=53,Y=44.4,hit=71.3,pull=pulse(T,hit,hit+.75,hit+1.0,hit+1.5);
   const past=T>hit?ss(T,hit,hit+.3):0;const base=T<69.0?['Guard',.4]:T<70.6?['Slash',clamp((T-69.2)/1.2,0,.96)]:T<hit?['Guard',.2]:['Hurt',clamp((T-hit)*.35,0,.55)];
   const back=ss(T,72.9,74.0);const h=hwi(s,T,{base,bow:.32*past*(1-back*.5),hips:[0,-.22*past,-.05],head:T<hit?at(X,Y+6,-1):{pitch:.5*past},shake:past*(1-back*.6),face:{mood:T<69.9?'resolve':T<hit?'fear':'pain'}},{x:X,y:Y-back*1.6});
   const y0=Y+5.2-max(0,T-68.7)*2.0+(T>hit?0:0),g=show(s,'sl','npc_soldier');s.place(g,X+.02,y0,PI);perform(s,g,stroll((T-68)*2.0,{head:{pitch:.25,roll:.1},face:{mood:'dead'}}),T);soulify(g).set({time:s.time,fade:1-.5*pulse(T,69.6,69.75,69.9,70.3)});
-  if(pull>.01){const d=show(s,'hs','hwigyeom');s.place(d,X,Y-pull*1.25,0);perform(s,d,{base,head:{pitch:-.5},bow:-.25,handL:[.35,1.35,.55],handR:[-.3,1.4,.55],face:{mood:'shout'}},T);const sp=s.effects.spirit(d,[.72,.86,1]);sp.set(.95*pull,s.time);d.root.visible=pull>.02;}
+  if(pull>.01){const d=show(s,'hs','hwigyeom');s.place(d,X,Y-pull*1.25,0);perform(s,d,{base,head:{pitch:-.5},bow:-.25,handL:[.35,1.35,.55],handR:[-.3,1.4,.55],face:{mood:'shout'}},T);const sp=s.effects.spirit(d,[.72,.86,1]);sp.set(.42*pull,s.time);d.root.visible=pull>.02;}
   if(T>72.3){const x=X-.95,y=Y-2.6+.7*ss(T,72.3,72.8)-back*1.3;dam(s,T,{base:['Walk',T*.9],handR:joint(h,'spine_03').add(V(-.05,.10,-.12)),hips:[0,-.12,-.12*back],bow:.1,...mood('shout')},{x,y,yaw:.35});}
   key(s,0,at(X+4,Y+3,-3),V(X,s.floor(X,Y)+1,Y),20,0xa8c0ff,.7);const zz=s.floor(X,Y);
   cam(s,T,[[68.4,V(X-3.1,zz+1.35,Y-2.4),V(X+.4,zz+1.2,Y+1.4),38],[70.9,V(X-3.5,zz+1.25,Y-1.2),V(X+.1,zz+1.15,Y+.3),36],[72.2,V(X-3.7,zz+1.2,Y-.9),V(X,zz+1.05,Y-.5),34],[75.6,V(X-3.8,zz+1.3,Y-3.3),V(X,zz+1.1,Y-1.5),38]],{hand:.9,shake:pulse(T,hit,hit+.05,hit+.3,hit+.8)*2});},{fin:(s,T)=>({hole:[53,44.4+(T>72.6?-1.2:0),T>72.6?2.3:1.15],mist:.4})});
 add('s17',75.6,78.3,(s,T,t)=>{const x0=59.2,y0=25.6,se=show(s,'se','seolo');s.place(se,x0,y0,-.9);const goal=at(41,33.5,-1.0),ax=at(41,33.5,4).sub(at(x0,y0,1.45)).normalize(),L=76.8;if(T<L)s.bow(se,ax,clamp((T-75.2)/1.3,0,1),null,{face:{mood:'focus'}});else s.bow(se,ax,1,T-L,{face:{mood:'focus'}});
   cam(s,T,[[75.6,at(60.7,23.9,1.75),at(46,32,1.6),33],[76.8,at(60.6,24.0,1.7),at(45,32.4,1.6),30],[78.3,at(60.5,24.2,1.8),at(44,34,1.0),32]],{hand:.7,shake:pulse(T,ROCK,ROCK+.1,ROCK+.6,79.4)*2.2});s.shots=[[L,41,33.5]];});
 add('s18',78.3,83.4,(s,T,t)=>{const b=s.rock.where(T-ROCK,0),z=s.host.height(56,43);cam(s,T,[[78.3,V(57,z+2.6,42),V(b.x,b.y+.6,b.z),46],[83.4,V(57.6,z+2.2,41),V(47,z-.2,49),42]],{hand:.8,shake:3*(1-ss(t,.2,3))});key(s,0,V(58,z+7,38),V(48,z,46),160,0xa8c4ff,.7);});
-add('s19',83.4,87.6,(s,T,t)=>{const b=s.rock.where(9,0),yy=b.z-7.5,z=s.host.height(b.x+1,yy);key(s,0,V(b.x+5,z+6,yy-2),V(b.x,z+.5,b.z),190,0xa8c4ff,.6);cam(s,T,[[83.4,V(b.x+1.8,z+1.9,yy),V(b.x-.1,b.y+.2,b.z),34],[87.6,V(b.x+1.4,z+1.7,yy+.7),V(b.x-.1,b.y-.1,b.z),32]],{hand:.5});
+add('s19',83.4,87.6,(s,T,t)=>{const b=s.rock.where(9,0),yy=b.z-7.5,z=s.host.height(b.x+1,yy);key(s,0,V(b.x+5,z+6,yy-2),V(b.x,z+.5,b.z),190,0xa8c4ff,.6);cam(s,T,[[83.4,V(b.x+6.2,s.host.height(b.x+6.2,yy+1.5)+1.7,yy+1.5),V(b.x-.1,b.y+.2,b.z),36],[87.6,V(b.x+5.2,s.host.height(b.x+5.2,yy+1.7)+1.6,yy+1.7),V(b.x-.1,b.y-.2,b.z),34]],{hand:.5});
   s.host.extra=T=>{for(let i=0;i<13;i++){const u=T-82.6-rnd(i,91)*1.6,x=b.x+(i-6)*.42+rnd(i,92)*.3,d=max(0,u)*1.35,y=b.z+1.5+rnd(i,96)-d;s.crowd.put([3,7,0,6,9,1,4,2,14,10,5,11,15][i],x,s.host.height(x,y)-.02,y,PI,{walk:d/1.3+rnd(i,93),stand:.2,k:d>0?1:0,nod:.12,tilt:(rnd(i,94)-.5)*.3,size:1,shade:rnd(i,95),body:1});}};},{fin:s=>{const b=s.rock.where(9,0);return {hole:[b.x,b.z-2,6.5],mist:.3};}});
 // ==== 4 · 실의 벽 ============================================================
 add('s20',87.6,91.0,(s,T,t)=>{const l=at(57,34,-1);const e=sodan(s,T,play([[0,{...P.sense,handL:[.10,1.02,.28],handR:[-.06,1.08,.26],gripL:.6,gripR:.6,fingersL:undefined,fingersR:undefined,head:[0,0,0]&&{pitch:.42},face:{mood:'sad'}}],[88.7,{...P.sense,handL:[.10,1.02,.28],handR:[-.06,1.08,.26],gripL:.9,gripR:.9,fingersL:undefined,fingersR:undefined,head:l,face:{mood:'resolve'}},.5],[89.6,P.gather,.55]],T),{x:57,y:25.2});
@@ -240,17 +246,19 @@ add('s22',93.4,97.0,(s,T,t)=>{sodan(s,T,mix(castPose(T),{...P.hold,handL:[.52,1.
   cam(s,T,[[93.4,at(57.3,18.6,3.0),at(57.6,40,1.5),52],[97,at(57.3,18.2,3.4),at(57.6,40,1.2),52]],{hand:.5,shake:2.2*pulse(T,PRESS,PRESS+.1,PRESS+.4,PRESS+1.3)});});
 const wall=(T,dy=0)=>({...P.hold,hips:[0,-.24-.04*sin(T*2.3),-.22],handL:[.50,1.26,.34],handR:[-.50,1.28,.32],fingersL:[.7,.15,.6],fingersR:[-.7,.15,.6],poleL:[.3,-1,-.3],poleR:[-.3,-1,-.3],shake:.9,head:at(57,31,1.2)});
 const drag=T=>25.0-.55*ss(T,PRESS,99)-.35*ss(T,99,104)-.45*ss(T,111,113);
-add('s23',97.0,101.0,(s,T,t)=>{const e=sodan(s,T,wall(T),{y:drag(T)});key(s,0,at(59.4,28.5,2.0),at(57,24.6,1.2),9,0xa8c0ff,.7);
+add('s23',97.0,101.0,(s,T,t)=>{const w=wall(T),k=pulse(T,98.0,98.7,99.5,100.2);const e=sodan(s,T,play([[0,w],[98.2,{...w,head:{pitch:.42,yaw:.18},face:{mood:'pain'}},.5],[99.6,{...w,head:at(57,31,1.5),face:{mood:'strain'}},.6]],T),{y:drag(T)-.06*k});e.root.position.y-=.05*k;key(s,0,at(59.4,28.5,2.0),at(57,24.6,1.2),9,0xa8c0ff,.7);
   cam(s,T,[[97,at(58.0,27.0,1.35),at(56.95,24.4,1.42),30],[101,at(57.85,26.6,1.32),at(56.95,24.1,1.38),29]],{hand:.8,shake:.7,focus:joint(e,'head'),aperture:.002});},{fin:()=>({mist:.4,hole:[57.6,27,2.4]})});
 add('s24',101.0,105.4,(s,T,t)=>{sodan(s,T,wall(T),{y:drag(T)});child(s,T,{x:56.6,y:22.3,yaw:.1,look:at(57,25,1.5),m:'fear',hide:1});
-  cam(s,T,[[101,at(60,7,13.5),at(58,60,-2),46],[105.4,at(59,6,15.5),at(58,66,-2),46]],{hand:.2});});
+  cam(s,T,[[101,at(59.5,12,7.5),at(58,56,-2.5),44],[105.4,at(59,4,18),at(58,68,-3.5),48]],{hand:.2});});
 const crew=(s,T,k=1,solo=0)=>{const so=s.actors.entries.get('so'),hl=hand(so,'l'),hr=hand(so,'r'),lean=.12*sin(T*2.1+1);
   const g=(p,far,u)=>p.clone().lerp(far,u);const Lf=at(87,30.5,-3.5),Rf=at(27,30.5,-3.5);
   const y=drag(T);if(k>0){if(!solo)seolo(s,T,mix({base:['Run',T*1.6],...mood('shout')},{...A.haul,handL:g(hl,Lf,.072),handR:g(hl,Lf,.054),fingersL:[.7,.1,.6],fingersR:[.7,.1,.6],head:at(66,31,1),hips:[0,-.26+.03*lean,-.24]},k),{x:58.95,y:y+.10,yaw:.75});
     hwi(s,T,mix({base:['Run',T*1.6],...mood('shout')},{...A.haul,base:['Brace',.3],handL:g(hr,Rf,.054),handR:g(hr,Rf,.072),fingersL:[-.7,.1,.6],fingersR:[-.7,.1,.6],head:at(48,31,1),face:{mood:'strain'}},k),{x:55.05,y:y+.05,yaw:-.75});}
   dam(s,T,k>0?{...D.lean,head:at(50,34,0)}:{base:['Run',T*1.6]},{x:53.6,y:y-.3,yaw:-.1});};
-add('s25',105.4,111.0,(s,T,t)=>{const e=sodan(s,T,wall(T),{y:drag(T)});crew(s,T,ss(t,.5,1.2));const r=1-ss(t,0,.7);if(r>0){s.place(s.actor('se','seolo'),58.75+r*1.6,drag(T)+.15-r*1.4,-.6);}
-  key(s,0,at(59.4,29.0,2.2),at(57,24.6,1.2),16,0xa8c0ff,.8);cam(s,T,[[105.4,at(57.4,28.9,1.15),at(57,24.2,1.25),44],[111,at(57.2,28.2,1.2),at(57,24.2,1.25),42]],{hand:.8,shake:.6});},{fin:()=>({mist:.3,hole:[57.3,28.4,2.8]})});
+add('s25',105.4,108.4,(s,T,t)=>{const e=sodan(s,T,wall(T),{y:drag(T)});crew(s,T,ss(t,.5,1.2));const r=1-ss(t,0,.7);if(r>0){s.place(s.actor('se','seolo'),58.75+r*1.6,drag(T)+.15-r*1.4,-.6);}
+  key(s,0,at(59.4,29.0,2.2),at(57,24.6,1.2),16,0xa8c0ff,.8);cam(s,T,[[105.4,at(57.6,28.7,1.0),at(57,24.2,1.02),38],[108.4,at(57.4,28.0,1.05),at(57,24.2,1.0),37]],{hand:.8,shake:.6});},{fin:()=>({low:.5,both:1,mist:.3,hole:[57.3,28.4,2.8]})});
+add('s25b',108.4,111.0,(s,T,t)=>{const y=drag(T),e=sodan(s,T,wall(T),{y});crew(s,T,1);const se=s.actors.entries.get('se'),f=joint(se,'head').add(V(0,.05,0)),h=[hand(se,'l'),hand(se,'r')];s.grip={from:hand(e,'l'),hands:h,to:at(87,30.5,2)};
+  key(s,0,f.clone().add(V(1.2,.7,2.2)),f,5,0xa8c0ff,.7);cam(s,T,[[108.4,f.clone().add(V(-.35,-.10,1.75)),f.clone().add(V(-.02,-.13,0)),34],[111,f.clone().add(V(-.25,-.08,1.55)),f.clone().add(V(-.02,-.12,0)),34]],{hand:.8,shake:.8,focus:f,aperture:.002});},{fin:s=>({low:.7,both:1,mist:.2,hole:[58.6,26.4,2.6],grip:s.grip})});
 add('s26',111.0,115.4,(s,T,t)=>{const e=sodan(s,T,mix(wall(T),{...wall(T),hips:[0,-.42,-.02],bow:.42,heelR:.10,footR:[-.16,-.42,-.2],face:{mood:'pain'}},ss(t,.3,1.4)),{y:drag(T)});crew(s,T,1);child(s,T,{x:56.7,y:22.0,yaw:.1,look:at(57,25,1.5),m:'fear',hide:1});
   cam(s,T,[[111,at(53.2,21.2,1.9),at(58.5,28.2,1.1),42],[115.4,at(53.6,21.0,1.7),at(58.2,27.6,1.0),42]],{hand:.9,shake:2.4*pulse(t,0,.1,.8,3)});key(s,0,at(52,20,3),at(57,25,1.2),8,0x8fa8e8,.7);});
 // ---- 알아봄
@@ -269,7 +277,7 @@ add('s30',125.2,127.2,(s,T,t)=>{ // 소단의 눈길 → 끊긴 실 → 화살. 
   key(s,0,at(58.8,28.2,2),at(57.4,24,1.1),8,0xa8c0ff,.7);cam(s,T,[[125.2,at(57.9,y+2.35,1.18),at(57.50,y,1.02),36],[127.2,at(57.95,y+2.15,1.16),at(57.54,y,1.00),35]],{hand:.5,focus:at(57.4,y,1.2),aperture:.002});},{fin:s=>({low:.42,mist:.2,hole:[57.6,26,2.4],lead:[s.lead_[0],s.lead_[1],{sag:.06,width:1.2}]})});
 add('s30b',127.2,129.4,(s,T,t)=>{ // 소단이 손목에 감아 주던 그 손짓으로, 화살에 감는다.
   const y=drag(T),c=t*4.4;const se=seolo(s,T,{base:['Idle',T*.2],hips:[0,-.30,0],footL:[.16,.24,.2],footR:[-.14,-.26,-.2],heelR:.08,bow:.16,head:t<1.5?at(57.86,y-.02,.9):at(60,80,7),handL:[.17,.98,.36],fingersL:[-.75,.1,.65],palmL:[-.2,1,.1],gripL:.75,handR:[.035+.03*cos(c),1.03+.035*sin(c),.37+.02*cos(c)],fingersR:[.75,.05,.6],palmR:[.1,-1,0],gripR:.6,face:{mood:'resolve'}},{x:57.86,y:y-.42,yaw:-.12});
-  const hL=hand(se,'l'),hR=hand(se,'r'),d=hL.clone().sub(hR).setY(0).normalize().multiplyScalar(1),mid=hL.clone().add(V(0,.035,.03));d.y=.12;d.normalize();s.effects.shaft(mid.clone().addScaledVector(d,.17),d,1);
+  const hL=hand(se,'l'),hR=hand(se,'r'),d=V(.93,.12,.32),mid=hL.clone().add(V(0,.035,.03));d.normalize();s.effects.shaft(mid.clone().addScaledVector(d,.17),d,1);
   const p0=mid.clone().addScaledVector(d,-.045),u=V(0,1,0),v=V().crossVectors(d,u).normalize();s.wrap=[];const n=min(6,1.5+t*2.6);for(let i=0;i<n*10;i++){const a=i*.628;s.wrap.push(p0.clone().addScaledVector(d,-i*.0009).addScaledVector(u,.0085*cos(a)).addScaledVector(v,.0085*sin(a)));}s.lead_=[hR,s.wrap.at(-1)];
   key(s,0,mid.clone().add(V(-.9,1.1,1.0)),mid,2.6,0xb8ccff,.7);cam(s,T,[[127.2,mid.clone().add(V(-.34,.26,.74)),mid.clone().add(V(-.07,.03,-.03)),27],[129.4,mid.clone().add(V(-.28,.26,.66)),mid.clone().add(V(-.06,.05,-.03)),27]],{hand:.4,focus:mid,aperture:.004});},{fin:(s,T)=>({low:.42,mist:.1,hole:[57.6,26,3],lead:[s.lead_[0],s.lead_[1],{sag:.012,width:.5}],wrap:s.wrap})});
 // ==== 5 · 한 발 ==============================================================
