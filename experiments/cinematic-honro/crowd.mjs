@@ -59,12 +59,12 @@ async function bake(kind,loader){
 
 const shared={cwTime:{value:0},cwCold:{value:new THREE.Color(.42,.66,.80)},cwWarm:{value:new THREE.Color(1.,.60,.20)},cwBody:{value:1}};
 function skin(lod,neck,top){
-  const m=new THREE.MeshStandardMaterial({roughness:.92,metalness:0,side:THREE.DoubleSide});m.userData.rbDressed=true;m.name='넋';
+  const m=new THREE.MeshStandardMaterial({roughness:1,metalness:0,side:THREE.FrontSide});m.userData.rbDressed=true;m.name='넋';
   const own={cwPos:{value:lod.position},cwNor:{value:lod.normal},cwSize:{value:new THREE.Vector2(lod.W,lod.per)},cwNeck:{value:new THREE.Vector4(...neck,top)}};
   m.customProgramCacheKey=()=>'honro-cine-soul';
   m.onBeforeCompile=s=>{
     Object.assign(s.uniforms,shared,own);
-    s.vertexShader=`attribute vec4 base,at,go,look,hue;uniform sampler2D cwPos,cwNor;uniform vec2 cwSize;uniform vec4 cwNeck;varying vec4 vSoul;varying vec3 vBase,vRest;varying vec2 vHue;
+    s.vertexShader=`attribute vec4 base,at,go,look,hue;uniform sampler2D cwPos,cwNor;uniform vec2 cwSize;uniform vec4 cwNeck;varying vec4 vSoul;varying vec3 vBase,vRest;varying vec2 vHue;varying float vHead;
       vec3 cwRow(sampler2D t,int f){int i=gl_VertexID,w=int(cwSize.x);return texelFetch(t,ivec2(i%w,f*int(cwSize.y)+i/w),0).xyz;}
       vec3 cwPose(sampler2D t,float walk,float stand,float k){float a=fract(walk)*${WALK}.,b=fract(stand)*${STAND}.;int i=int(a),j=int(b);
         vec3 p=mix(cwRow(t,i),cwRow(t,(i+1)%${WALK}),fract(a)),q=mix(cwRow(t,${WALK}+j),cwRow(t,${WALK}+(j+1)%${STAND}),fract(b));return mix(q,p,k);}
@@ -77,8 +77,8 @@ function skin(lod,neck,top){
         float ln=go.w*smoothstep(.1,1.3,cwP.y);float c=cos(ln),d=sin(ln);cwP.yz=vec2(cwP.y*c-cwP.z*d*.0,cwP.z+cwP.y*d);
       }
       vRest=cwP;float cwC=cos(at.w),cwS=sin(at.w);mat3 cwR=mat3(cwC,0.,-cwS,0.,1.,0.,cwS,0.,cwC);
-      vec3 objectNormal=cwR*cwN;`).replace('#include <begin_vertex>',`vec3 transformed=cwR*(cwP*look.w)+at.xyz;vBase=base.rgb;vHue=hue.xy;vSoul=vec4(cwP.y/cwNeck.w,hue.z,hue.w,at.x*.37+at.z*.71);`);
-    s.fragmentShader=`varying vec4 vSoul;varying vec3 vBase,vRest;varying vec2 vHue;uniform float cwTime,cwBody;uniform vec3 cwCold,cwWarm;
+      vec3 objectNormal=cwR*cwN;`).replace('#include <begin_vertex>',`vec3 transformed=cwR*(cwP*look.w)+at.xyz;vBase=base.rgb;vHue=hue.xy;vHead=base.w;vSoul=vec4(cwP.y/cwNeck.w,hue.z,hue.w,at.x*.37+at.z*.71);`);
+    s.fragmentShader=`varying vec4 vSoul;varying vec3 vBase,vRest;varying vec2 vHue;varying float vHead;uniform float cwTime,cwBody;uniform vec3 cwCold,cwWarm;
       float cwH(vec3 p){return fract(sin(dot(p,vec3(41.3,289.1,97.7)))*45758.5453);}
       float cwNoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(cwH(i),cwH(i+vec3(1,0,0)),f.x),mix(cwH(i+vec3(0,1,0)),cwH(i+vec3(1,1,0)),f.x),f.y),mix(mix(cwH(i+vec3(0,0,1)),cwH(i+vec3(1,0,1)),f.x),mix(cwH(i+vec3(0,1,1)),cwH(i+vec3(1,1,1)),f.x),f.y),f.z);}
       `+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
@@ -87,11 +87,12 @@ function skin(lod,neck,top){
       if(cwVeil+(cwB-.5)*.45<.30)discard;
       float cwL=dot(vBase,vec3(.3,.6,.1));vec3 cwCloth=mix(vec3(cwL),vBase,.34);
       // 삼베와 무명: 모두 바랬지만 저마다 다르게 바랬다.
-      cwCloth=mix(cwCloth*1.1+.02,vec3(.50,.49,.45)*(.45+.9*sqrt(cwL)),.55)*(.55+.75*vHue.x);cwCloth=mix(cwCloth,cwCloth*vec3(.72,.86,1.05),.6);
+      cwCloth=mix(cwCloth*1.1+.02,vec3(.42,.41,.38)*(.18+1.05*cwL/(cwL+.22)),.42)*(.30+.62*vHue.x);cwCloth=mix(cwCloth,cwCloth*vec3(.72,.86,1.05),.6);
+      {float sk=vHead*smoothstep(.02,.10,vBase.r-vBase.b)*smoothstep(.10,.25,cwL);cwCloth=mix(cwCloth,vec3(.40,.44,.46)*(.45+.9*cwL),sk*.8);}
       diffuseColor.rgb=cwCloth*cwBody*(.55+.45*smoothstep(.1,.8,vSoul.x));`).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
       {vec3 V=normalize(vViewPosition);float f=1.-abs(dot(normalize(normal),V));vec3 tone=mix(cwCold,cwWarm,vHue.y);
-       float inner=exp(-pow((vSoul.x-.70)*6.,2.))*.16+.10*(1.-smoothstep(.05,.42,vSoul.x));
-       totalEmissiveRadiance+=tone*(pow(f,2.6)*(.30+.9*vHue.y)+inner*(.5+cwA)+vHue.y*.35*(.35+cwA))*vSoul.z;}`);
+       float inner=exp(-pow((vSoul.x-.66)*7.,2.))*.035+.06*(1.-smoothstep(.02,.45,vSoul.x));
+       totalEmissiveRadiance+=tone*(pow(f,3.6)*(.07+.9*vHue.y)+inner*(.3+cwA)+vHue.y*.35*(.35+cwA))*vSoul.z;}`);
   };
   return m;
 }

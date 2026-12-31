@@ -1,10 +1,11 @@
+import './land.mjs';
 import * as S from './stage.mjs';
-const {shots}=await import(new URLSearchParams(location.search).get('film')??'./film.mjs');
+const film=await import(new URLSearchParams(location.search).get('film')??'./film.mjs'),{shots}=film;
 let stage=null,shot=null,t=0,state=null,fps=24;
 globalThis.cine={
   async open(map){
     const cast=new Set();for(const s of Object.values(shots))if(!s.map||s.map===map)for(const k of s.cast??[])cast.add(k);
-    stage=await S.openStage({cast:[...cast],crowd:Object.values(shots).some(s=>(!s.map||s.map===map)&&s.crowd)});globalThis.stage=stage;return {map:stage.packet.cte.mapId};
+    stage=await S.openStage({cast:[...cast],crowd:Object.values(shots).some(s=>(!s.map||s.map===map)&&s.crowd)});globalThis.stage=stage;await film.setup?.(stage,map);return {map:stage.packet.cte.mapId};
   },
   // 컷을 처음으로 돌려 놓는다.
   begin(id,size,rate){

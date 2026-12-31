@@ -11,18 +11,34 @@ while(args.length)opt[args.shift().slice(2)]=args.shift();
 const [w,h]=(opt.size??'960x402').split('x').map(Number),fps=+(opt.fps??24),out=path.resolve(opt.out??'/tmp/majung');
 const types={'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.json':'application/json','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.glb':'model/gltf-binary','.wasm':'application/wasm'};
 const {packet,campaign}=await readPacket(map);
+const valley=map==='act1-08';
+if(valley)packet.placements=packet.placements.filter(p=>!(p.y>62&&p.x>12&&p.x<112&&/^(pine|shed|dang|land-|log|jar|jige|cut|seon|jang|spirit)/.test(p.asset)||p.asset==='scarecrow'||/^(act3-tomb|pine)/.test(p.asset)&&p.x>36&&p.x<80&&p.y>12&&p.y<60));
 const json=Buffer.from(JSON.stringify({...atTime(packet,{}),campaign:{...packet.campaign,manifest:campaign}}));
+const patches=[['/rebirth/act1/upper-yard.mjs',[['return {\n    group,mere','return globalThis.majungYard={\n    group,mere']]],
+  ...valley?[['/rebirth/act1/hours.mjs',[["'act1-08':{clock:[[1180,blueHour],[1214,roadNight],[1260,roadMoon]],wind:.8}","'act1-08':{clock:cineClock,wind:.8}"],['const day=1440;',`const day=1440;
+// 시네마틱의 하늘: 저녁(1100) → 종이 친 뒤(1160) → 달이 신수 뒤에 뜬 밤(1220) → 길이 이어진 밤(1280) → 새벽 기운(1340). 빛은 늘 신수 너머에서 온다.
+const cineDusk={...blueHour,sun:c(1,.66,.44),strength:4.4,direction:polar(116,17),skySun:polar(96,1.2),fill:2.5,environment:2.2,sky:c(.26,.33,.52),
+  zenith:c(.014,.032,.088),middle:c(.064,.082,.146),rim:c(.30,.185,.175),glow:c(.62,.27,.13),ember:c(1.25,.40,.10),cloudLit:c(.62,.31,.24),cloudShade:c(.048,.055,.095),starlight:.35,
+  fogColor:c(.072,.082,.118),fogGlow:c(.44,.25,.17),fogShape:[.028,.15,-5,.0015],farWood:[60,260,.2,.1],ridgeHaze:[.0004,.7,.7,0],contrast:1.24,exposure:1.5,vignette:.42};
+const cineChill={...roadNight,sun:c(.52,.68,1),strength:3.6,direction:polar(104,26),skySun:polar(96,-2),fill:2.0,environment:1.6,moonlight:.2,starlight:.7,
+  rim:c(.075,.10,.15),glow:c(.12,.08,.08),ember:c(.16,.07,.05),fogColor:c(.022,.036,.060),fogGlow:c(.10,.13,.19),fogShape:[.030,.13,-4,.0020],farWood:[60,260,.3,.2],contrast:1.26,exposure:1.6,vignette:.46};
+const cineNight={...roadNight,sun:c(.60,.77,1),strength:9.2,direction:polar(101,31),fill:1.25,environment:1.15,moonlight:1,starlight:.9,
+  zenith:c(.006,.017,.050),middle:c(.020,.046,.086),rim:c(.055,.092,.145),glow:c(.05,.06,.09),ember:c(.05,.05,.06),cloudLit:c(.30,.38,.52),cloudShape:[.42,.82,.34],
+  fogColor:c(.016,.030,.052),fogGlow:c(.17,.24,.35),fogShape:[.026,.13,-5,.0016],fogPhase:[.66,.72,9],farWood:[60,260,.3,.2],contrast:1.30,exposure:1.55,vignette:.46,shadowsTint:c(-.004,.001,.008)};
+const cineGold={...cineNight,strength:7.6,glow:c(.34,.19,.08),ember:c(.7,.33,.09),rim:c(.13,.125,.14),fogColor:c(.040,.040,.048),fogGlow:c(.42,.28,.15),exposure:1.5};
+const cineClock=[[1100,cineDusk],[1160,cineChill],[1220,cineNight],[1280,cineGold]];`]]],['/rebirth/ground.mjs',[['return opening?farGround(x,y,land,rough-.5):land;','return globalThis.cineLand?.(x,y,inner(cx,cy),d,land)??land;'],['reach=132','reach=330']]],
+    ['/rebirth/forest.mjs',[['if(n.y<.70)continue;','if(n.y<.62||globalThis.cineOpen?.(px,py))continue;'],['reach=92','reach=230']]]]:[]];
 const server=http.createServer((q,r)=>{
   const name=decodeURIComponent(new URL(q.url,'http://x').pathname);
   if(name==='/packet.json'){r.writeHead(200,{'content-type':types['.json']});r.end(json);return;}
   if(name==='/'){r.writeHead(200,{'content-type':types['.html']});r.end('<!doctype html><meta charset=utf-8><body style="margin:0;background:#000"><script type=module src=/experiments/cinematic-honro/page.mjs></script>');return;}
   const file=path.join(root,name);
   if(!file.startsWith(root)||!fs.existsSync(file)||!fs.statSync(file).isFile()){r.writeHead(404);r.end();return;}
-  // 거울못의 물결과 붉은 줄은 장면 안에 숨어 있다. 저장소의 파일은 그대로 두고, 이 서버가 내주는 사본에만 손잡이를 단다.
-  if(name.endsWith('/rebirth/act1/upper-yard.mjs')){
-    const text=fs.readFileSync(file,'utf8'),with_=text.replace('return {\n    group,mere','return globalThis.majungYard={\n    group,mere');
-    if(with_===text)throw Error('upper-yard.mjs의 모양이 바뀌었습니다');
-    r.writeHead(200,{'content-type':'text/javascript'});r.end(with_);return;
+  // 저장소의 파일은 그대로 두고, 이 서버가 내주는 사본에만 촬영용 손잡이를 단다.
+  const patch=patches.find(([end])=>name.endsWith(end));
+  if(patch){
+    let text=fs.readFileSync(file,'utf8');for(const [from,to] of patch[1]){if(!text.includes(from))throw Error(name+'의 모양이 바뀌었습니다: '+from);text=text.replace(from,to);}
+    r.writeHead(200,{'content-type':'text/javascript'});r.end(text);return;
   }
   r.writeHead(200,{'content-type':types[path.extname(file)]??'application/octet-stream'});fs.createReadStream(file).pipe(r);
 });
