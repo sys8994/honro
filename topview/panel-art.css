@@ -54,21 +54,6 @@
   top: max(66px, calc(env(safe-area-inset-top) + 55px));
   bottom: auto;
 }
-[data-ui3b][data-honro-ui] .honro #modal .menu-body .fullscreen-setting {
-  text-shadow: 0 1px 2px #0d0a07;
-}
-[data-ui3b][data-honro-ui] .honro #modal .menu-body .fullscreen-setting > span {
-  /* The shared legacy skin declares its light-face labels with !important. */
-  color: var(--panel-ink) !important;
-}
-[data-ui3b][data-honro-ui] .honro #modal .menu-body .fullscreen-setting [data-fullscreen-label] {
-  color: #efce8d !important;
-  white-space: nowrap;
-}
-[data-ui3b][data-honro-ui] .honro #modal .menu-body .fullscreen-setting:disabled {
-  opacity: 1;
-  cursor: default;
-}
 [data-ui3b] .honro :is(.equipment-save-error, .training-ui-error, .camp-resume-note,
   .rest-suspended, .report-partial, .outcome-save-warning,
   .honro-tooltip, #notice, #equipment-acquired, .status-popover, .story-record) {
@@ -204,7 +189,7 @@
 }
 
 /* Recessed control wells hold native range/check semantics. */
-[data-ui3b] .honro #modal .dialog :is(.fullscreen-setting,input[type=number],input[type=text]) {
+[data-ui3b] .honro #modal .dialog :is(input[type=number],input[type=text]) {
   min-block-size: 44px;
   color: #f4e7cc;
   border: 1px solid #6f5838;

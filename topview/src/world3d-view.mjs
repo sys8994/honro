@@ -25,7 +25,7 @@ import {createWorldSky,prepareForestCanopy} from './world3d-sky.mjs';
 
 import {CameraImpacts} from './world3d-camera-impact.mjs';
 import {createLand} from './world3d-land.mjs';
-import {createCameraCutaway,tacticalCutawayTarget,layeredCameraFloor,observedLayer,openSky,sightHidden,sightGrazes,structuralTerrain,earthen} from './world3d-camera-cutaway.mjs';
+import {createCameraCutaway,bodyHidden,tacticalCutawayTarget,layeredCameraFloor,observedLayer,openSky,sightHidden,sightGrazes,structuralTerrain,earthen} from './world3d-camera-cutaway.mjs';
 import {WorldProjectiles} from './world3d-projectiles.mjs';
 import {artQLanternSocket,bridgeLantern} from './world3d-artq-light.mjs';
 import {addAct1Connectors} from './world3d-connector-trim.mjs';
@@ -54,6 +54,7 @@ const sightLens={back:.62,lateral:.20,rise:.10,x:.44,portraitX:.58,y:-.10,low:-3
 const seoloSight={lateral:-.10,rise:.05,x:.22,y:-.14,portraitX:.38,fov:56,portraitFov:67};
 const defaultPitch=tacticalPitch;
 const clamp=THREE.MathUtils.clamp;
+const guidePaint=new THREE.Color(),guidePale=new THREE.Color('#fffdf0');
 const swapAxes=p=>({x:p.x,y:p.z,z:p.y});
 const turnToward=(from,to,amount,limit=Infinity)=>{
   const delta=to-from;
@@ -86,14 +87,16 @@ export function cameraArm(e,start,yaw,back,side,rise,minimum) {
   return new THREE.Vector3(start.x+(end.x-start.x)*t,start.z+rise*t,start.y+(end.y-start.y)*t);
 }
 
-export function rearArtilleryEye(e,start,yaw,arm=defaultArtilleryArm,shoulder,pitch){
+// The body as the shoulder lens frames it: 1.35 m under the arm's root to the crown.
+const shoulderHidden=(e,start,eye,opened)=>bodyHidden(p=>!!e.sweepTerrain(p,eye,.03),eye,{x:start.x,y:start.y,z:start.z-1.35},1.7,opened);
+export function rearArtilleryEye(e,start,yaw,arm=defaultArtilleryArm,shoulder,pitch,opened){
   const side=arm*.20*(shoulder==='left'?-1:1),orbit=arm*Math.sqrt(.96);
   const angle=Number.isFinite(pitch)?pitch:Math.atan2(1.45,arm*.95);
   const back=orbit*Math.cos(angle),rise=orbit*Math.sin(angle);
   const eye=cameraEye(start,yaw,back,side,rise);
   if(!Number.isFinite(eye.x+eye.y+eye.z))return null;
-  // The sweep changes the cutaway width while the lens stays at the selected shoulder.
-  return {position:new THREE.Vector3(eye.x,eye.z,eye.y),cutaway:!!e.sweepTerrain(start,eye,.26)};
+  // Only what really hides the companion is opened, while the lens stays at the selected shoulder.
+  return {position:new THREE.Vector3(eye.x,eye.z,eye.y),cutaway:shoulderHidden(e,start,eye,opened)};
 }
 
 export const rearArtilleryFov=()=>artilleryFov;
@@ -298,6 +301,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     lens.updateMatrixWorld();
     return {distance:arm,pitch};
   }
+  const leavesHide=(eye,at)=>!!rebirth?.props.veiled?.(eye,{x:at.x,y:at.y,z:at.z-.35},true);
   function artilleryLook(position,center,yaw,pitch,ahead){
     const x=center.x-Math.sin(yaw)*ahead,y=center.y-Math.cos(yaw)*ahead;
     const distance=Math.hypot(x-position.x,y-position.z);
@@ -443,6 +447,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const stillLook={mapRest:true,warmProps:rebirth?propsReport:null,warmTextures:()=>terrain.uploadTextures(),reducedMotion:{matches:true},
         environmentReduced:matchMedia('(prefers-reduced-motion: reduce)'),tavernV3:layout.rest.departure?.version>=3};
       const walkingFocus={point:new THREE.Vector3(),floor:0,yaw:0};
+      let walkerOpened=false;
       const frustum=new THREE.Frustum(),viewProjection=new THREE.Matrix4(),lightReach=new THREE.Sphere();
       const costs={terrainMs:0,vegetationMs:0,lightAndSubmitMs:0,practicalLights:0};
       let practicals,compiled,linking,upcoming,lampsWereLit;
@@ -563,7 +568,10 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
             }
             walkingFocus.floor=bank+.12;
             walkingFocus.yaw=Math.atan2(lens.position.x-walker.x,lens.position.z-walker.y);
-            cutaway.update(lens.position,walkingFocus,1,.45,dt,stillLook.reducedMotion.matches);
+            const eye=swapAxes(lens.position),lost=!!spatial?.collision&&bodyHidden(p=>spatial.collision.occluded(eye,p,0,f=>f.kind!=='water'),eye,walker,1.7,walkerOpened)||
+              leavesHide(eye,{x:walker.x,y:walker.y,z:walker.z+1.35});
+            walkerOpened=lost;
+            cutaway.update(lens.position,walkingFocus,lost?1:0,.45,dt,stillLook.reducedMotion.matches);
           }else cutaway.update(null,null);
           stillLook.tavernBlend=blend;stillLook.idle=!!view.idle;
           if(field)herd.draw(field,{lens,height:h,time,dt,reduced:stillLook.environmentReduced.matches});
@@ -1084,12 +1092,13 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       return {...spatial.toLegacy(center),z:Math.min(center.z,ground+5),
         speed:lead?THREE.MathUtils.clamp(17+attack.flightSpeed*.45,18,38):12,launch:attack.clock===0&&!attack.launchPose};
     }
+    shoulderOpened(){return this.artilleryPose?.kind==='rear'&&!!this.artilleryPose.cutaway;}
     artilleryRearPose(e,foot,yaw,pitch,shoulder,facing=yaw){
       const base={x:foot.x,y:foot.y,z:foot.z+1.35};
-      const eye=rearArtilleryEye(e,base,yaw,this.artilleryArm,shoulder,pitch);
+      const eye=rearArtilleryEye(e,base,yaw,this.artilleryArm,shoulder,pitch,this.shoulderOpened());
       if(!eye)return null;
       const {position}=eye;
-      return {...eye,kind:'rear',look:artilleryLook(position,foot,yaw,pitch,7.5),
+      return {...eye,cutaway:eye.cutaway||leavesHide(swapAxes(position),base),kind:'rear',look:artilleryLook(position,foot,yaw,pitch,7.5),
         focus:{point:new THREE.Vector3(base.x,base.z,base.y),floor:foot.z+.12,yaw:facing},
         fov:rearArtilleryFov(pitch),elevation:foot.z};
     }
@@ -1098,7 +1107,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const zoom=this.directZoom??1,back=(rear?4.5:3)*zoom,side=rear?0:shoulder==='left'?-.5:.5;
       const {eye,position,look,fov}=followLens(base,foot,yaw,pitch,back,side);
       return {position,kind:'rear',view:rear?'move':'aim',look,
-        cutaway:!!e.sweepTerrain(base,eye,.26),fov,elevation:foot.z,
+        cutaway:shoulderHidden(e,base,eye,this.shoulderOpened())||leavesHide(eye,base),fov,elevation:foot.z,
         focus:{point:new THREE.Vector3(base.x,base.z,base.y),floor:foot.z+.12,yaw}};
     }
     // The guide's start does not ride the charge (2026-12-19). A swinging
@@ -1438,7 +1447,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       let {distance,pitch}=view;
       let yaw=viewYaw;
       const pose=medium??this.artilleryPose,transition=medium?null:this.artilleryTransition;
-      let cutawayFocus=pose?.focus,cutawayProgress=pose?1:0,inside=pose?.cutaway?1:0;
+      let cutawayFocus=pose?.focus,cutawayProgress=pose?.cutaway?1:0,inside=pose?.cutaway?1:0;
       const elevation=pose?.elevation??aim.y;
       if(pose||transition){
         if(pose){
@@ -1453,14 +1462,16 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           if(transition.arc)next.y+=Math.sin(Math.PI*mix)*Math.min(3.5,start.distanceTo(end)*.14);
           // Only an intermediate eye close enough to the rear target can use the local mask.
           const blendCutaway=(pose?.kind==='rear'||pose?.cutaway||transition.cutaway)&&pose?.focus&&next.distanceTo(pose.focus.point)<8.5;
-          if(!blendCutaway&&this.lastEngine.sweepTerrain(swapAxes(end),swapAxes(next),.20)){
+          const crossed=!!this.lastEngine.sweepTerrain(swapAxes(end),swapAxes(next),.20);
+          if(blendCutaway&&crossed)cutawayProgress=1;
+          if(!blendCutaway&&crossed){
             camera.position.copy(end);
             this.artilleryTransition=null;
           }else{
             camera.quaternion.slerp(transition.rotation,1-mix);
             camera.fov=THREE.MathUtils.lerp(transition.fov,camera.fov,mix);
             inside=THREE.MathUtils.lerp(transition.cutaway?1:0,inside,mix);
-            if(!pose){cutawayFocus=transition.focus;cutawayProgress=1-mix;}
+            if(!pose){cutawayFocus=transition.focus;cutawayProgress=transition.cutaway?1-mix:0;}
           }
         }
         distance=h/(2*Math.tan(camera.fov*rad/2)*k*mapPixelsPerMeter);
@@ -1899,10 +1910,11 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(layered&&tactical){
         const owner=this.fieldCameraOwner==='impact-review'&&e.b.reviewFocus&&unitAt(e,e.b.reviewFocus)||actingFieldUnit(e);
         const foot=owner&&e.actorWorld(owner),body=owner&&actorBody(owner);
-        const target=foot&&body?tacticalCutawayTarget(spatial.collision,camera.position,foot,body.size/mapPixelsPerMeter,body.rx/mapPixelsPerMeter,rebirth?.props.veiled):null;
+        const target=foot&&body?tacticalCutawayTarget(spatial.collision,camera.position,foot,body.size/mapPixelsPerMeter,body.rx/mapPixelsPerMeter,rebirth?.props.veiled,this.tacticalOpened):null;
+        this.tacticalOpened=!!target;
         cutaway.update(camera.position,target,1,0,dt,this.reducedMotion.matches);
       }else if(rebirth&&this.cutscene?.mediumPose)cutaway.update(null,null); // an authored lens looks past nothing
-      cutaway.look(camera,layered&&!this.artilleryPose&&!this.artilleryTransition&&!this.cutscene?.mediumPose?this.sightWindow(e):null,dt,this.reducedMotion.matches);
+      cutaway.look(camera,layered&&!this.artilleryPose&&!this.artilleryTransition&&!this.cutscene?.mediumPose?this.sightWindow(e):null,dt,this.reducedMotion.matches,!!this.artilleryPose&&this.artilleryPose.view!=='focus');
       cutaway.solid?.userData.follow(aim,lens.distance*12);
       // A landmark shot can put the eye well outside normal follow range.
       // Its authored look point, not the inactive tactical zoom, sets depth.
@@ -1928,8 +1940,10 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       // A rush guide is the feet path: draw it in the launch band in every
       // view, like every other art's guide (2026-12-18).
       const rushLift=e.active?.cls==='knight'&&skill?.branch==='rush'?launchBand.rush:0;
-      const ribbon=prediction?.insufficientFocus?null:stanceShown?{color:stanceShown.guide,core:stanceShown.core,width:focus?.045:.07,minAngle:.0065,alpha:.88,flow:true,overArms:focus}:
-        focus?{color:classColor,width:.024,minAngle:.0036,alpha:.55,flow:false,overArms:true}:null;
+      const ribbon=prediction?.insufficientFocus?null:stanceShown?{color:stanceShown.guide,core:stanceShown.core,width:focus?.045:.08,minAngle:focus?.0065:.0085,alpha:.92,rim:focus?0:.62,flow:true,overArms:focus}:
+        focus?{color:classColor,width:.024,minAngle:.0036,alpha:.55,flow:false,overArms:true}:
+        // Past the shoulder and from above the band has an ink edge, to read on pale ground as on dark.
+        {color:guidePaint.set(classColor).lerp(guidePale,.7).getStyle(),width:.055,minAngle:.0074,alpha:1,rim:.7,flow:false};
       this.projectiles3d.guideStyle={stance:stanceId,lift:rushLift,ribbon,key:`${stanceId}|${rushLift}|${ribbon?.color}|${ribbon?.width}`};
       this.projectiles3d.update(e,prediction,prediction?.insufficientFocus?'#bd6863':stanceShown?.guide??classColor,effectDt,time,skill,this.reducedMotion.matches,camera,this.actors3d.entries,visibleDt,this.questWisps);
       const projectileVisualMs=performance.now()-beforeProjectiles;

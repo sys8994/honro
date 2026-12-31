@@ -201,13 +201,13 @@
 [data-honro-ui] .honro #modal .result-fixed > .result-title { font: var(--type-panel-title) !important; }
 [data-honro-ui] .honro :is(:where([data-ui3b]) #app, #modal, .journey-screen) :is(.menu-body h3, .report-body h3, .report-body h4, .equipment-reward-item strong,
   .equipment-detail h4, .training-section-head h3, .training-detail-name h3, .journey-detail h2) { font: var(--type-section); }
-[data-honro-ui] .honro :is(:where([data-ui3b]) #app, #modal, .journey-screen) :is(.menu-row, .menu-body :is(select, output), .fullscreen-setting, .pause-menu button strong,
+[data-honro-ui] .honro :is(:where([data-ui3b]) #app, #modal, .journey-screen) :is(.menu-row, .menu-body :is(select, output), .pause-menu button strong,
   .training-branches button, .training-footer button, .training-edit, .rest-actions > button, .rest-tools button:not(.icon),
   .journey-acts button, .journey-detail > button, .journey-ending-replay,
   .equipment-detail-actions button, .equipment-reward-footer button) { font: var(--type-action); letter-spacing: 0; }
 [data-honro-ui] .honro #modal .dialog > p { font: var(--type-body); }
 [data-honro-ui] .honro #modal .dialog button:not(:is(.icon,.menu-back,.menu-close,.report-close,
-  .equipment-detail-close,.training-close,.maintenance-close,.maintenance-order-list button,[data-training-action=close])) {
+  .equipment-detail-close,.training-close,.maintenance-close,[data-training-action=close])) {
   font: var(--type-action);
   letter-spacing: 0;
 }
@@ -276,7 +276,7 @@
 [data-ui3b] .honro #app .battle .context-interact strong { font: var(--type-action); }
 [data-ui3b] .honro #app .battle .context-interact span { font: var(--type-label); }
 
-[data-ui3b] .honro :is(.order-dialog, .maintenance-order, .maintenance-training-dialog) :is(p, label) {
+[data-ui3b] .honro :is(.order-dialog, .maintenance-training-dialog) :is(p, label) {
   font: var(--type-body);
 }
 [data-ui3b] .honro :is(.debug-ending-acts, .menu-actions, .report-actions) button { font: var(--type-action); }

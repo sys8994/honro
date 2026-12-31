@@ -594,7 +594,7 @@
         pause() { if(G.HonroAct3Void?.pause(this))return; this.audio?.music?.clearDucking?.();this.cancelInput(); G.HonroMenuUI.pause(this); }
         // PACE 수색: the engine decides and enforces; the HUD only reports.
         search() { const e=this.engine; if(!e||e.noncombatWalk()||!this.canInput())return false; if(e.active?.search){this.notify('이미 수색 중입니다 · 이번 차례는 이동만 가능합니다.');return false;} const reason=e.beginSearch(); if(reason){this.notify(reason);return false;} this.cancelInput(); this.notify('수색 · 이번 차례 공격과 기예를 포기하고 이동력 1.6배'); this.updateHUD(true); return true; }
-        defend() { if(!this.canDefend())return; this.cancelInput(); if(this.engine.active.retreat||this.engine.active.search){this.engine.finishAction(true);this.updateHUD(true);return;} const u=this.engine.active,hpBefore=u.hp,shieldBefore=u.shield; u.shield=Math.max(u.shield,Math.round(u.maxHp*.12));u.shieldUntil=this.engine.b.teamEnds[1]+1;this.engine.defendEquipment(u);u.hp=Math.min(u.maxHp,u.hp+Math.round(u.maxHp*.04));G.HonroClearReport.heal(this.engine.b,u,u.id,u.hp-hpBefore,'action:defend');G.HonroProgression.recordHeal(this.engine.b,u,u.id,u.hp-hpBefore);G.HonroProgression.shieldAdded(this.engine.b,u,u.id,shieldBefore);u.focus=Math.min(u.maxFocus,u.focus+Math.max(u.regen,Math.round(u.maxFocus*.12)));this.engine.fx('ring',u.x,u.y-u.h*.5,'#b8c999',60);this.engine.fx('text',u.x,u.y-u.h-16,'#d8d0a8',14,'방어');this.engine.message(`${u.name} · 숨을 고르며 방어`);this.engine.finishAction();this.updateHUD(true); }
+        defend() { if(!this.canDefend())return; this.cancelInput({keepFpsLock:true}); if(this.engine.active.retreat||this.engine.active.search){this.engine.finishAction(true);this.updateHUD(true);return;} const u=this.engine.active,hpBefore=u.hp,shieldBefore=u.shield; u.shield=Math.max(u.shield,Math.round(u.maxHp*.12));u.shieldUntil=this.engine.b.teamEnds[1]+1;this.engine.defendEquipment(u);u.hp=Math.min(u.maxHp,u.hp+Math.round(u.maxHp*.04));G.HonroClearReport.heal(this.engine.b,u,u.id,u.hp-hpBefore,'action:defend');G.HonroProgression.recordHeal(this.engine.b,u,u.id,u.hp-hpBefore);G.HonroProgression.shieldAdded(this.engine.b,u,u.id,shieldBefore);u.focus=Math.min(u.maxFocus,u.focus+Math.max(u.regen,Math.round(u.maxFocus*.12)));this.engine.fx('ring',u.x,u.y-u.h*.5,'#b8c999',60);this.engine.fx('text',u.x,u.y-u.h-16,'#d8d0a8',14,'방어');this.engine.message(`${u.name} · 숨을 고르며 방어`);this.engine.finishAction();this.updateHUD(true); }
         displayAngle(u) { return u.facing >= 0 ? u.angle : 180 - u.angle; }
         adjustAngle(u, v) { if(this.engine?.noncombatWalk())return; if (u.facing >= 0)
             u.angle = clamp(u.angle + v, C.AIM_MIN || -85, 90);
@@ -897,22 +897,24 @@
             if(this.scene){const rect=$('battlecanvas').getBoundingClientRect(),viewW=rect.width/this.scene.scale,viewH=rect.height/this.scene.scale,x=(this.scene.x-viewW/2)*sx,y=(this.scene.y-viewH/2)*sy,w=viewW*sx,h=viewH*sy;ctx.strokeStyle='#ead39acc';ctx.lineWidth=1;ctx.strokeRect(x,y,Math.max(5,w),Math.max(5,h));}
         }
         refreshFullscreen() {
-            const label=this.modal.querySelector('[data-fullscreen-label]');
-            if(!label)return;
-            const active=!!document.fullscreenElement,button=label.closest('button');
-            const available=active||!!(document.fullscreenEnabled&&document.documentElement.requestFullscreen);
-            button.disabled=!available;
-            button.setAttribute('aria-pressed',String(active));
-            label.textContent=active?'나가기':available?'켜기':'지원 안 됨';
+            const input=this.modal.querySelector('#setting-fullscreen');
+            if(!input)return;
+            const {active,available}=G.HonroFullscreenInput.state();
+            input.checked=active;input.disabled=!available;
         }
-        async fullscreen() { const status=this.modal.querySelector('[data-fullscreen-status]');try {
-            if (!document.fullscreenElement) {
-                if(!document.documentElement.requestFullscreen)throw Error('unsupported');
-                await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
-            } else await G.HonroFullscreenInput.exit();
-            if(status)status.textContent='';
-            await this.applyOrientation();
-        } catch { if(status)status.textContent='이 브라우저에서는 전체화면 전환이 제한됩니다.';else this.notify('이 브라우저에서는 전체화면 전환이 제한됩니다.'); }
+        async fullscreen() {
+            const say=text=>{const status=this.modal.querySelector('[data-fullscreen-status]');if(status)status.textContent=text;else if(text)this.notify(text);};
+            try{
+                if(!G.HonroFullscreenInput.state().active)await document.documentElement.requestFullscreen({navigationUI:'hide'});
+                else if(document.fullscreenElement){
+                    await G.HonroFullscreenInput.exit();
+                    // The window follows a moment after the page has let go.
+                    await new Promise(done=>setTimeout(done,300));
+                }
+                // The browser's own full screen (F11) is closed to the page.
+                say(G.HonroFullscreenInput.state().own?'F11로 켠 전체화면은 F11로 끌 수 있습니다.':'');
+                await this.applyOrientation();
+            }catch{say('이 브라우저에서는 전체화면 전환이 제한됩니다.');}
             this.refreshFullscreen();
         }
         async applyOrientation() { let pref = this.profile.settings.orientation; try {
@@ -1365,7 +1367,7 @@
             } });
         }
         selectHero(id) { const candidate=this.engine?.unit(id);if(candidate?.acted&&!candidate.dead){const status=G.HonroCombatStatus.effects(this.engine.b,candidate).join(' / ');this.notify(candidate.name+' · '+(candidate.stunnedRound===this.engine.b.round?status:'행동 완료 · '+(status||'다음 아군 턴에 행동할 수 있습니다')));return;} if (this.canInput() && this.engine.select(id)) {
-            this.cancelInput();
+            this.cancelInput({keepFpsLock:true});
             const u = this.engine.active;
             this.selected = G.HonroStakeCrossing.skills(this.engine.b,u).includes(this.selectedByUnit[u.id]) ? this.selectedByUnit[u.id] : u.loadout.find(id => !S[id].passive); this.selectedByUnit[u.id]=this.selected;
             this.power = u.lastPower || .58;

@@ -142,10 +142,11 @@ export function createArtSet(libraries,ground,placements=[],{drape,sculpts}={}){
     // Whether leaves hide a body from an eye (map x, y, height): from a third
     // of it on, and until less than a fifth is left.
     // Through a chance gap one body shows while all round it is leaf: the ground a step off counts as well.
-    veiled(eye,at){
+    // Close over the shoulder (`alone`) only the body itself counts.
+    veiled(eye,at,alone=false){
       const hides=(dx,dy)=>{const p={x:at.x+dx,y:at.y+dy,z:at.z};return 1-(1-needlesBetween(standing.values(),eye,p))*(1-needlesBetween(crowns.values(),eye,p));};
       const bar=parted?.2:.3;
-      return parted=hides(0,0)>bar||[[1.5,0],[-1.5,0],[0,1.5],[0,-1.5]].filter(([x,y])=>hides(x,y)>bar).length>1;
+      return parted=hides(0,0)>bar||!alone&&[[1.5,0],[-1.5,0],[0,1.5],[0,-1.5]].filter(([x,y])=>hides(x,y)>bar).length>1;
     },
     // What hangs on a post rises with it; rope and ribbon tied to a trunk
     // follow the bark that now stands there.

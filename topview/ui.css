@@ -246,9 +246,6 @@ html[data-honro-ui]{
   [data-honro-ui] .honro #modal .choice-row span{padding:0 6px}
 }
 @media(forced-colors:active){[data-honro-ui] .honro #modal .choice-row input:checked+span{outline:2px solid Highlight}}
-[data-honro-ui] .honro #modal .menu-fixed .fullscreen-setting{
-  min-height:44px;background:#262b21;color:#ded0ab;border:1px solid #61553e;border-radius:2px
-}
 [data-honro-ui] .honro #modal .pause-seal{display:none}
 [data-honro-ui] .honro #modal .pause-menu button.primary{background:#454330;color:#f2dcaa;border-left:3px solid #9b4f40}
 [data-honro-ui] .honro #modal .menu-body hr{border-color:#60573f}
