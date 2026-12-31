@@ -47,13 +47,15 @@ export function createOutflow(water,rivers,[x0,y0,x1,y1]){
     // The map's own water takes its last cells for a lip it falls from, and
     // foamed there in a line. Here it is the same river before and after.
     join(water){
-      const {position,waterShore,waterImpact,terrainField,waterRibbon,waterVelocity}=water?.geometry.attributes??{};if(!runs.length||!waterShore)return;
+      const {position,waterShore,waterImpact,terrainField,waterRibbon,waterVelocity,waterCurrent}=water?.geometry.attributes??{};if(!runs.length||!waterShore)return;
       const touched=new Set();
       for(let i=0;i<position.count;i++){
         const x=position.getX(i),y=position.getZ(i);if(beyond(x,y)<-7)continue;
         for(const run of runs){
           const [off,half]=nearest(run,x,y),mouth=run.points[0],reach=Math.hypot(x-mouth[0],y-mouth[1]);if(off>half+.5&&reach>half+4)continue;
           if(off<half+.5&&beyond(x,y)>=-3&&!(terrainField&&terrainField.getW(i)<.2)){waterShore.setX(i,Math.max(waterShore.getX(i),smoothstep(half+1-off,0,1.2)));touched.add(waterShore);}
+          // Its second current is how broken the surface is.
+          if(waterCurrent?.getY(i)>0){waterCurrent.setXY(i,Math.abs(mouth[3]),0);touched.add(waterCurrent);}
           if(waterImpact?.getX(i)>0){waterImpact.setX(i,waterImpact.getX(i)*smoothstep(-beyond(x,y),0,6));touched.add(waterImpact);}
           if(waterRibbon&&waterRibbon.getY(i)>-9){
             const a=run.points[0],b=run.points[2],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,pace=mouth[3]*(run.back?-1:1);

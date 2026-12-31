@@ -14,7 +14,7 @@ const old=saved(5);
   t.cliffEdges=t.cliffEdges.filter(e=>!south(e.x,e.y));t.splitVertices=t.splitVertices.filter(v=>!south(v.x,v.y));
   t.voidMask=t.voidMask.map((v,k)=>v&&!south(k%w,(k/w)|0));
   // The shoulder beside the fall stood over a slot a cell wide, a black wedge against the sky. It is a low rim round the pool now, and the slot a slope.
-  for(const [i,j,z] of [[80,93,15.3],[80,94,15.2],[81,94,15.35],[82,94,15.2],[82,95,15.3],[83,95,15.15],[82,96,15.2],[83,96,15.1],[82,97,14.9],[83,97,15.2],[84,97,15.1],[83,98,14.2],[79,94,13.6],[80,95,12.2],[81,95,12.6],[81,96,10.8],[81,97,8.6],[82,98,11.2]])t.heights[j*(w+1)+i]=z;}
+  for(const [i,j,z] of [[80,93,15.3],[80,94,15.2],[81,94,15.35],[82,94,15.2],[82,95,15.3],[83,95,15.15],[82,96,15.2],[83,96,15.1],[82,97,14.9],[83,97,15.2],[83,98,14.2],[79,94,13.6],[80,95,12.2],[81,95,12.6],[81,96,10.8],[81,97,8.6],[82,98,11.2]])t.heights[j*(w+1)+i]=z;}
 // Everything inside this line is new ground.
 const NEW=[[7,33],[22,34],[34,33],[43,37],[50,42.5],[55,42.5],[61,41.5],[67,42.5],[74,45],[80,49],[82.5,52],[85.6,49.6],[88.6,47.4],[93.6,47.2],[96.2,53],[98.5,60],[100,67],[99.6,75],[99.2,83],[99.2,106],[36,106],[36,101],[6,101]];
 // From the foot of the fall through the pool, out at the neck and down past the camp.
