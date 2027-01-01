@@ -26,19 +26,21 @@ uniform vec3 core;
 uniform float alpha;
 uniform float time;
 uniform float flow;
-uniform float rim;
+uniform float shade;
 uniform float length;
 varying float vAlong;
 varying float vSide;
 float hash(float n){return fract(sin(n)*43758.5453);}
 float noise(float x){float i=floor(x),f=fract(x);return mix(hash(i),hash(i+1.),f*f*(3.-2.*f));}
 void main(){
-  float s=abs(vSide);
+  // The stroke takes the inner part of the band; a soft shade lies around it,
+  // so the same pale stroke reads on a bright slope as on dark ground.
+  float s=abs(vSide)*mix(1.,2.,step(.001,shade));
   // Ragged brush edge: the band's half width wanders along its length.
   float edge=.78+.22*noise(vAlong*9.+vSide*3.);
-  if(rim>0.)edge=.92+.08*noise(vAlong*9.);
-  float body=1.-smoothstep(edge*(rim>0.?.8:.55),edge,s);
-  if(body<=.001)discard;
+  float body=1.-smoothstep(edge*.55,edge,s);
+  float dark=shade*pow(max(0.,1.-s*.5),1.6)*(1.-body);
+  if(body+dark<=.001)discard;
   float spine=pow(max(0.,1.-s/edge),2.6);
   // Dry-brush streaks along the stroke.
   float streak=.72+.28*noise(vSide*11.+floor(vAlong*2.));
@@ -48,11 +50,9 @@ void main(){
   float start=smoothstep(0.,.45,vAlong);
   float end=1.-smoothstep(length-.25,length,vAlong);
   vec3 c=mix(color,core,spine*.75*flow);
-  // The inner half carries the colour, the outer half is ink.
-  float ink=rim>0.?smoothstep(.4,.58,s):0.;
-  if(rim>0.)streak=1.;
-  c=mix(c,vec3(.045,.038,.03),ink);
-  gl_FragColor=vec4(c,alpha*mix(1.,rim,ink)*body*streak*pulse*start*max(end,.35));
+  float light=alpha*body*streak*pulse;
+  float a=light+dark*(1.-light);
+  gl_FragColor=vec4(mix(vec3(.045,.038,.03),c,light/max(a,1e-4)),a*start*max(end,.35));
   gl_FragColor=sRGBTransferEOTF(gl_FragColor);
   #include <colorspace_fragment>
 }`;
@@ -73,7 +73,7 @@ export class GuideRibbon{
     this.material=new THREE.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,transparent:true,
       depthWrite:false,side:THREE.DoubleSide,toneMapped:false,
       uniforms:{color:{value:new THREE.Color()},core:{value:new THREE.Color()},alpha:{value:1},time:{value:0},
-        flow:{value:0},rim:{value:0},length:{value:1}}});
+        flow:{value:0},shade:{value:0},length:{value:1}}});
     this.mesh=new THREE.Mesh(geometry,this.material);
     this.mesh.frustumCulled=false;
     this.mesh.renderOrder=3;
@@ -85,7 +85,7 @@ export class GuideRibbon{
     this.v=new THREE.Vector3();this.s=new THREE.Vector3();
   }
 
-  // points: game xyz (z up). style: {color, core, width, minAngle, alpha, flow, rim} or null.
+  // points: game xyz (z up). style: {color, core, width, minAngle, alpha, flow, shade} or null.
   set(points,style){
     this.points=style&&points?.length>1?points.slice(0,MAX):[];
     this.style=style;
@@ -108,7 +108,7 @@ export class GuideRibbon{
       this.s.crossVectors(this.t,this.v);
       if(this.s.lengthSq()<1e-10)this.s.set(0,1,0);
       // World width, held to a minimum angular width far away.
-      const half=Math.max(style.width,distance*style.minAngle)*.5;
+      const half=Math.max(style.width,distance*style.minAngle)*(style.shade?1:.5);
       this.s.normalize().multiplyScalar(half);
       p.setXYZ(n*2,this.a.x-this.s.x,this.a.y-this.s.y,this.a.z-this.s.z);
       p.setXYZ(n*2+1,this.a.x+this.s.x,this.a.y+this.s.y,this.a.z+this.s.z);
@@ -122,7 +122,7 @@ export class GuideRibbon{
     this.material.depthTest=!style.overArms;
     const u=this.material.uniforms;
     u.color.value.set(style.color);u.core.value.set(style.core??style.color);
-    u.alpha.value=style.alpha;u.flow.value=style.flow?1:0;u.rim.value=style.rim??0;u.time.value=time;u.length.value=along;
+    u.alpha.value=style.alpha;u.flow.value=style.flow?1:0;u.shade.value=style.shade??0;u.time.value=time;u.length.value=along;
     this.mesh.geometry.setDrawRange(0,(n-1)*6);
     uploadPrefix(p,n*2);uploadPrefix(al,n*2);
     this.mesh.visible=true;

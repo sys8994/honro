@@ -22,12 +22,28 @@ test('a stair costs its horizontal metres, as level ground does',()=>{
   assert.ok(Math.abs(spend(27.8,39.6,14)-spend(30,39.6,14))<4);
 });
 
-test('a riser higher than a stride stays a wall for the feet and is taken by a jump',()=>{
+test('a riser higher than a stride stays a wall for the feet and a jump leaves and lands cleanly',()=>{
+  // The pavilion's low rail stands 1.1 m over its plinth, under the eaves.
   w.put(27.4,40.6,13.6);walk(-1,0,30);
   assert.ok(w.pos().z<13.8);
-  u.moveLeft=900;assert.ok(e.worldBodies.jump(u));
-  walk(-1,-.2,20);walk(0,0,15);
+  u.moveLeft=900;const foot=w.pos().z;assert.ok(e.worldBodies.jump(u));
+  let top=foot;for(let i=0;i<20;i++){w.step(-1,-.2);top=Math.max(top,w.pos().z);}
+  walk(0,0,15);
+  assert.ok(top>foot+.6,`${foot} -> ${top}`);
   assert.ok(u.hpx.ground&&!u.jumping);
+});
+
+test('a jump asked while the feet slip off a stair corner is not lost',()=>{
+  for(const y of [39.95,40,40.05]){
+    let slipped=0;
+    for(let at=8;at<44;at+=3){
+      w.put(27.4,y,13.6);walk(-1,0,at);
+      if(!u.hpx.ground)slipped++;
+      assert.ok(e.worldBodies.canJump(u)&&e.worldBodies.jump(u),y+' tick '+at);
+      assert.equal(e.worldBodies.canJump(u),false,'and never twice');
+    }
+    assert.ok(slipped>0);
+  }
 });
 
 test('a body squeezed between two stones walks out of them whichever way it is driven',()=>{

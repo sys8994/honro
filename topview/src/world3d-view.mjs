@@ -1940,10 +1940,10 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       // A rush guide is the feet path: draw it in the launch band in every
       // view, like every other art's guide (2026-12-18).
       const rushLift=e.active?.cls==='knight'&&skill?.branch==='rush'?launchBand.rush:0;
-      const ribbon=prediction?.insufficientFocus?null:stanceShown?{color:stanceShown.guide,core:stanceShown.core,width:focus?.045:.08,minAngle:focus?.0065:.0085,alpha:.92,rim:focus?0:.62,flow:true,overArms:focus}:
-        focus?{color:classColor,width:.024,minAngle:.0036,alpha:.55,flow:false,overArms:true}:
-        // Past the shoulder and from above the band has an ink edge, to read on pale ground as on dark.
-        {color:guidePaint.set(classColor).lerp(guidePale,.7).getStyle(),width:.055,minAngle:.0074,alpha:1,rim:.7,flow:false};
+      // One guide for every view: the soft stroke seen from the eyes, a little firmer. Its width
+      // is held on screen, so it does not thin out past the shoulder or from above.
+      const ribbon=prediction?.insufficientFocus?null:stanceShown?{color:stanceShown.guide,core:stanceShown.core,width:.045,minAngle:.0065,alpha:.92,shade:.26,flow:true,overArms:focus}:
+        {color:guidePaint.set(classColor).lerp(guidePale,.35).getStyle(),width:.028,minAngle:.0046,alpha:.84,shade:.26,flow:false,overArms:focus};
       this.projectiles3d.guideStyle={stance:stanceId,lift:rushLift,ribbon,key:`${stanceId}|${rushLift}|${ribbon?.color}|${ribbon?.width}`};
       this.projectiles3d.update(e,prediction,prediction?.insufficientFocus?'#bd6863':stanceShown?.guide??classColor,effectDt,time,skill,this.reducedMotion.matches,camera,this.actors3d.entries,visibleDt,this.questWisps);
       const projectileVisualMs=performance.now()-beforeProjectiles;

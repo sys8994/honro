@@ -15,6 +15,7 @@ import {tetraEdges,tetraFaces,shellPoint,directionFrame,orbitWorldPoint,crescent
 
 import {flightProfiles,FlightHistory,FlightRibbons,arrowForm,flyPalette} from './world3d-vfx-flight.mjs';
 import {drawFlightElement,elementalModels,gourdPose} from './world3d-vfx-models.mjs';
+import {BladeGuide} from './world3d-blade-guide.mjs';
 import {GuideRibbon} from './world3d-guide-ribbon.mjs';
 
 // 견인참 hook rides the pulled body; its cords never reach past the caster.
@@ -275,6 +276,7 @@ export class WorldProjectiles {
     this.group.add(this.sheets,this.guideSheets);
     this.guideRibbon=new GuideRibbon(this.group);
     this.guideTwin=new GuideRibbon(this.group);
+    this.bladeGuide=new BladeGuide(this.group);
     world.add(this.group);
   }
 
@@ -300,7 +302,7 @@ export class WorldProjectiles {
     const draws=[];
     if(fresh){
       const charge=actors.prepareCharge();
-      draws.push(charge.sigil,this.lines,this.guideLines,this.guideRibbon.mesh,this.guideTwin.mesh);
+      draws.push(charge.sigil,this.lines,this.guideLines,this.guideRibbon.mesh,this.guideTwin.mesh,this.bladeGuide.mesh);
       if(!reduced)draws.push(charge.motes);
       if(this.ink)draws.push(this.ink.mesh);
       if(this.ribbons)draws.push(this.ribbons.mesh);
@@ -490,7 +492,7 @@ export class WorldProjectiles {
       return lift(hit?.point??end);
     });
     const origin=lift(at);
-    return {origin,edge,outline:full?edge:[origin,...edge,origin],conditional};
+    return {origin,edge,full,conditional};
   }
 
   // 한 번의 칼질이 실제로 지나는 기운 면.
@@ -503,46 +505,49 @@ export class WorldProjectiles {
       return lift(hit?.point??end);
     });
     const origin=lift(at);
-    return {origin,edge,outline:[origin,...edge,origin]};
+    return {origin,edge};
   }
 
   // 사생돌은 면이 아니라 앞으로 뾰족한 한 줄기다. 세운 날과 눕힌 날을 겹쳐 어느 쪽에서 보아도 가늘게 읽힌다.
-  drawThrustGuide(e,{at,radius,angle,elevation=0,thrust},stanceColor){
-    this.color.set(stanceColor??'#efdbaf');
-    const lift=p=>({...p,z:p.z+baseY});
+  drawThrustGuide(e,{at,radius,angle,elevation=0,thrust}){
+    const lift=p=>({...p,z:p.z+baseY}),n=18;
+    // Seen along its length the needle hides its reach; the ground shows it.
+    const ahead=bladeFrame({angle,pitch:elevation,roll:0}).forward,end={x:at.x+ahead.x*radius,y:at.y+ahead.y*radius,z:at.z+ahead.z*radius};
+    this.color.set('#bdbca3').multiplyScalar(.72);
+    for(const [a,b] of projectGroundPath([at,e.sweepTerrain(at,end,0)?.point??end],this.spatial.support))this.segment(a,b);
     for(const roll of [0,90]){
       const {forward,side}=bladeFrame({angle,pitch:elevation,roll});
       const on=(k,w)=>({x:at.x+forward.x*radius*k+side.x*w,y:at.y+forward.y*radius*k+side.y*w,z:at.z+forward.z*radius*k+side.z*w});
       const far=e.sweepTerrain(at,on(1,0),0),reach=far?Math.max(.1,far.t):1,half=thrust*(roll?.55:.8);
-      const tip=lift(on(reach,0)),root=lift(on(.10,0)),left=lift(on(reach*.30,half)),right=lift(on(reach*.30,-half));
-      this.path([root,left,tip,right,root],false);
-      this.sheet(root,left,tip);this.sheet(root,tip,right);
-      if(!roll)this.path([root,tip],false);
+      for(const s of [-1,1]){
+        const axis=[],edge=[];
+        for(let i=0;i<=n;i++){
+          const k=i/n,w=half*(k<.3?Math.sin(k/.3*Math.PI/2):1-((k-.3)/.7)**1.5);
+          axis.push(lift(on(reach*(.10+.90*k),0)));edge.push(lift(on(reach*(.10+.90*k),s*w)));
+        }
+        this.bladeGuide.stroke(axis,edge,{strength:roll?.55:.9});
+      }
     }
   }
 
-  // 검막이 설 자리. 폭과 높이, 휘어진 방향과 막아 낼 수를 놓일 자리에 그대로 세운다.
-  drawScreenGuide({origin,normal,width,height,blocks,from},color){
+  // 검막이 설 자리. 땅에 닿는 선과 윗선, 막아 낼 수만 놓일 자리에 세운다.
+  drawScreenGuide({origin,normal,width,height,blocks,from}){
     const side={x:normal.y,y:-normal.x},n=16;
     const foot=k=>{const bend=-.12*width*k*k,x=origin.x+side.x*k*width/2+normal.x*bend,y=origin.y+side.y*k*width/2+normal.y*bend;
       return {x,y,z:(this.ground(x,y,origin.z+1.4)?.z??origin.z)+.03};};
     const low=Array.from({length:n+1},(_,i)=>foot(i/n*2-1)),top=low.map(p=>({...p,z:origin.z+height}));
-    this.color.set(color);
-    this.path(low,false);this.path(top,false);
-    this.path([low[0],top[0]],false);this.path([low.at(-1),top.at(-1)],false);
-    for(let i=1;i<=n;i++){this.sheet(low[i-1],low[i],top[i]);this.sheet(low[i-1],top[i],top[i-1]);}
+    this.bladeGuide.stroke(top,low,{strength:.9});
+    this.bladeGuide.stroke(low,top,{strength:.6});
     for(let i=0;i<blocks;i++){
-      const k=(i+.5)/blocks*2-1,p=foot(k*.92),z=origin.z+height*(.22+.10*(i%3)),lean=(i%2?1:-1)*.22;
-      this.path([{x:p.x-side.x*lean,y:p.y-side.y*lean,z},{x:p.x+side.x*lean,y:p.y+side.y*lean,z:z+height*.46}],false);
+      const k=(i+.5)/blocks*2-1,p=foot(k*.92),z=origin.z+height*(.22+.10*(i%3)),lean=(i%2?1:-1)*.22,m=8;
+      const cut=Array.from({length:m+1},(_,j)=>{const t=j/m*2-1;return {x:p.x+side.x*lean*t,y:p.y+side.y*lean*t,z:z+height*.23*(t+1)};});
+      this.bladeGuide.stroke(cut.map(q=>({x:q.x-side.x*.3,y:q.y-side.y*.3,z:q.z})),cut,{strength:.5});
     }
     if(from){this.color.set('#bdbca3').multiplyScalar(.72);for(const [a,b] of projectGroundPath([from,origin],this.spatial.support))this.segment(a,b);}
-    this.guideRibbonPoints=[low[0],top[0],...top.slice(1,-1),top.at(-1),low.at(-1)];
   }
 
-  drawMeleeGuide({origin,edge,outline,conditional},stanceColor){
-    this.color.set(conditional?'#c9c8af':stanceColor??'#efdbaf');
-    this.path(outline,conditional);
-    if(!conditional)for(let i=1;i<edge.length;i++)this.sheet(origin,edge[i-1],edge[i]);
+  drawMeleeGuide({origin,edge,full,conditional},strength){
+    this.bladeGuide.stroke(origin,edge,{strength,closed:full,broken:conditional});
   }
 
   guide(e,pred, color) {
@@ -574,10 +579,11 @@ export class WorldProjectiles {
       this.path([end,{x:pred.xyz.x,y:pred.xyz.y,z:pred.xyz.z}],true);
     }
     const shape=pred.spatialShape;
-    if(shape?.kind==='meleeSector'&&shape.planes)for(const plane of shape.planes)this.drawMeleeGuide(this.bladeOutline(e,shape,plane),style?.stance?color:undefined);
-    else if(shape?.kind==='meleeSector'&&shape.thrust)this.drawThrustGuide(e,shape,style?.stance?color:undefined);
-    else if(shape?.kind==='meleeSector')this.drawMeleeGuide(this.meleeOutline(e,shape),style?.stance?color:undefined);
-    else if(shape?.kind==='bladeScreen')this.drawScreenGuide(shape,color);
+    // 겹치는 칼질은 획마다 힘을 낮춰 합친 무게를 한 번의 칼질과 맞춘다.
+    if(shape?.kind==='meleeSector'&&shape.planes)for(const plane of shape.planes)this.drawMeleeGuide(this.bladeOutline(e,shape,plane),shape.planes.length>1?.72:1);
+    else if(shape?.kind==='meleeSector'&&shape.thrust)this.drawThrustGuide(e,shape);
+    else if(shape?.kind==='meleeSector')this.drawMeleeGuide(this.meleeOutline(e,shape),shape.conditional?.6:1);
+    else if(shape?.kind==='bladeScreen')this.drawScreenGuide(shape);
     else if(pred.spatialShape){
       this.color.set('#d5dfd9').multiplyScalar(.78);
       this.spatialShape(pred.spatialShape,true);
@@ -607,7 +613,7 @@ export class WorldProjectiles {
     lines.visible=!!pred;
     this.stats.guideBuildMs=0;
     if(!pred){
-      this.guidePrediction=null;this.guideSheets.visible=false;this.stats.guideSegments=0;
+      this.guidePrediction=null;this.guideSheets.visible=false;this.bladeGuide.hide();this.stats.guideSegments=0;
       this.guideRibbon.set(null,null);this.guideTwin.set(null,null);
       return;
     }
@@ -623,7 +629,9 @@ export class WorldProjectiles {
     this.vertices=g.getAttribute('position');this.colors=g.getAttribute('color');this.count=0;
     this.sheets=this.guideSheets;this.sheetCount=0;
     try{
+      this.bladeGuide.begin(this.guideStyle?.stance?color:null);
       this.guide(e,pred,color);
+      this.bladeGuide.end();
       this.guideSheets.geometry.setDrawRange(0,this.sheetCount);
       this.guideSheets.visible=this.sheetCount>0;
       uploadPrefix(this.guideSheets.geometry.attributes.position,this.sheetCount);
@@ -1153,7 +1161,7 @@ export class WorldProjectiles {
     this.ink?.dispose();
     for (const model of Object.values(this.models)) model.dispose();
     this.guideLines.geometry.dispose();
-    this.guideRibbon.dispose();this.guideTwin.dispose();
+    this.guideRibbon.dispose();this.guideTwin.dispose();this.bladeGuide.dispose();
     this.lines.geometry.dispose();
     this.lines.material.dispose();
     this.guideSheets.geometry.dispose();

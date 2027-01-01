@@ -1361,12 +1361,25 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     return C.gearJumpCost(engine.b,u,canonical*reduction);
   };
   const jumpReady=u=>!absent(u)&&!u.dead&&!u.airborne&&!u.equipmentState?.motion;
-  const canJump=u=>jumpReady(u)&&u.moveLeft>=jumpCost(u)&&canJumpBody(u.hpx,profile(u));
+  // A walking body leaves the ground for a tick or more over a stair's corner or
+  // down a slope. Its feet are still there for a jump while the floor is within
+  // a stride; a leap, a blow or a drop past an edge has none.
+  const foothold=u=>{
+    const body=u.hpx;
+    if(!body||body.ground)return body?.ground??null;
+    if(u.jumping||u.summonFloating||body.recoil>0||body.pull||body.shift||body.passive||Math.abs(body.velocity.z)>2.5)return null;
+    const p=body.position,floor=support(p.x,p.y,p.z+.04);
+    return floor&&p.z-floor.z<=.42&&floor.normal.z>=.5?floor:null;
+  };
+  const canJump=u=>jumpReady(u)&&u.moveLeft>=jumpCost(u)&&!!foothold(u)&&canJumpBody(u.hpx.ground?u.hpx:{ground:foothold(u)},profile(u));
   function jump(u,edge) {
     if(!jumpReady(u))return false;
     const body=get(u),prop=profile(u);
     const cost=engine.flow?0:jumpCost(u)+(edge?.stride??0);
-    if(u.moveLeft<cost||!jumpBody(body,prop))return false;
+    if(u.moveLeft<cost)return false;
+    const lost=!body.ground;
+    if(lost)body.ground=foothold(u);
+    if(!jumpBody(body,prop)){if(lost)body.ground=null;return false;}
     delete body.step;
     const receipt=motion(u);
     receipt.airAt=motionSeconds;delete receipt.fallAt;delete receipt.land;

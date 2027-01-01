@@ -53,3 +53,9 @@ test('a new order moves the people shown and leaves the others where they were',
   assert.equal(O.commit(app,O.order(profile)),false);
   assert.equal(saved,1);
 });
+
+test('the eye view and the shoulder view draw one and the same guide, never thinner',async()=>{
+  const view=(await import('node:fs')).readFileSync(new URL('../src/world3d-view.mjs',import.meta.url),'utf8');
+  const look=view.slice(view.indexOf('const ribbon='),view.indexOf('guideStyle='));
+  for(const key of ['width','minAngle','alpha','shade'])assert.equal((look.match(new RegExp(key+':[^,}]*','g'))??[]).some(v=>v.includes('focus')),false,key);
+});
