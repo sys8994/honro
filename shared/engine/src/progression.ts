@@ -70,7 +70,8 @@ function ruleRows(id:string,rr:number,dmg:number):EffectRow[]{
   case 'A10':{const v=preparedShot(rr);return [row('즉시 기력 회복',pct(v.focus)),row('집중 유지','2턴 · 다음 절명 사격 1회'),row('사격 피해 가산',pct(v.damage)),row('치명 확률 가산',pct(v.critical)),row('방어 무시',pct(v.pierce))];}
   case 'A99':return [row('처형 발동 거리','11 m 이상 · 치명타'),row('처형 잔여 체력',pct(mix(.12,.22))),row('추가 치명 확률',pct(mix(.25,.39))+'p'),row('추가 치명 배율','+'+(+mix(.50,.85).toFixed(2))),row('보스 추가 피해','잃은 체력에 따라 최대 25%')];
   case 'A09':return [row('감기 방향','같은 기예를 다시 선택하면 전환')];
-  case 'A12':return [row('바람을 받은 피해','최대 +'+pct(R.windBonus(rr,R.WIND_DOSE_FULL))),row('최대 조건',`바람이 바꾼 속도 ${R.WIND_DOSE_FULL} m/s`)];
+  case 'A11':return [row('고리 반경',num(R.ringRule(rr).radius)+' m')];
+  case 'A12':{const calm=R.galeRule(rr),full=R.galeRule(rr,R.WIND_DOSE_FULL);return [row('날개 폭',num(calm.half*2)+' m'),row('풍압 피해',num(dmg*calm.share)),row('옆바람을 받으면',`폭 최대 ${num(full.half*2)} m · 풍압 최대 ${num(dmg*full.share)}`),row('직격한 적','풍압의 절반을 한 번 더')];}
   case 'A13':return [row('추적','시야가 열린 적 하나'),row('시야 상실','마지막 속도로 날아감')];
   case 'A15':return [row('분열','충전에 따른 시점 또는 첫 접촉'),row('분열 화살','7발'),row('같은 적 명중 상한','4발'),row('연속 명중 피해','100 / 70 / 50 / 35%')];
   case 'A05':return [row('충격량','평사의 '+pct(2.6*(1+.06*(rr-1))))];
@@ -87,11 +88,11 @@ function ruleRows(id:string,rr:number,dmg:number):EffectRow[]{
   case 'M12':return [row('면 피해',num(dmg*.45)),row('중복 명중','대상당 1회')];
   case 'M14':return [row('구면 반경','충전에 따라 2~8 m'),row('파면 두께',units(ringThickness(rr))),row('안쪽 피해',pct(R.resonanceRule.inside)),row('중복 명중','더 강한 쪽 한 번')];
   case 'M15':return [row('중심 추가 피해',num(dmg*62/34)),row('기선 두께',units((20+2*(rr-1))*MAGE_AREA_SCALE)),row('전개','여덟 획 · 약 0.5초'),row('중복 명중','최대 3선')];
-  case 'M07':return [range(id),row('감지 거리',units(stakeRadius(shatterStakeDimensions.trigger,stake))),row('폭발 반경',units(stakeRadius(shatterStakeDimensions.effect,stake)))];
+  case 'M07':return [range(id),row('감지 거리',units(stakeRadius(shatterStakeDimensions.trigger,stake))),row('폭발 반경',units(stakeRadius(shatterStakeDimensions.effect,stake))),row('쉬는 라운드마다','피해 +35 · 75 · 120%'),row('폭발 반경 증가','+15 · 30 · 50%')];
   case 'M10':return [range(id),row('체력 회복',pct(.06+.01*rr)),row('기력 회복',pct(.07+.01*rr)),row('이동력 회복',pct(.12+.03*rr))];
-  case 'M08':return [range(id),row('기동 거리',units(stakeRadius(45,stake)))];
+  case 'M08':return [range(id),row('유인 반경',units(stakeRadius(R.lureRange,stake))),row('피해','처음 다가온 적 · 1회')];
   case 'M09':return [range(id),row('첫 설치','발밑·착탄점에 한 쌍'),row('동시 설치','2개 · 초과 시 오래된 진목 교체'),row('이동','진목 위에서 E · 턴당 1회'),row('도착 기력 회복',rr<2?'없음':rr===2?'8%':'10%'),row('도착 체력 회복',rr<4?'없음':rr===4?'6%':'8%'),row('도착 이동력 회복',rr<6?'없음':rr===6?'16%':'24%'),row('도착 방호',rr===8?'적 행동 종료까지':'없음')];
-  case 'M99':return [range(id),row('봉쇄 유지',`${stakeDuration(id,rr)}턴`),row('경계 피해',num(dmg*22/35)+' · 턴당 1회'),row('내부 감속','45%'),row('내부 이동력 감소','35%')];
+  case 'M99':return [range(id),row('봉쇄 유지',`${stakeDuration(id,rr)}턴`),row('경계 피해',num(dmg*22/35)+' · 턴당 1회'),row('내부 감속','45%'),row('내부 이동력 감소','35%'),row('머문 라운드마다','받는 피해 +10 · 20 · 30%')];
   case 'S05':return [row('베기','위에서 땅까지 · 대상당 1회')];
   case 'S07':return [row('세 번의 베기',R.COMBO_CUTS.map(c=>pct(c.damage)).join(' / ')),row('칼면',R.COMBO_CUTS.map(c=>c.roll+'°').join(' · ')),row('명중','칼면에 닿은 적마다')];
   case 'S08':{const v=R.guardRule(rr);return [row('유인 반경',v.radius+' m · 적이 휘겸을 먼저 노림'),row('받는 피해 감소',pct(v.reduction)),row('반사','줄이기 전 피해의 '+pct(v.reflect)),row('유지','다음 내 턴까지')];}
@@ -99,10 +100,10 @@ function ruleRows(id:string,rr:number,dmg:number):EffectRow[]{
   case 'S01':return [row('경로 명중','각 적 1회 · 길 양옆으로 밀침'),row('정지','벽 · 낭떠러지 · 물 앞')];
   case 'S06':return [row('경로 명중','각 적 1회 · 관통')];
   case 'S04':{const v=R.flankRule(rr);return [row('베기 거리',num(v.reach)+' m'),row('베기','뛰어오른 가장 높은 곳에서 한쪽')];}
-  case 'S15':return [row('지상 적','타격 후 진행 방향으로 밀침'),row('공중 적','타격만 · 통과')];
+  case 'S15':return [row('첫 적','베고 멈추며 앞으로 밀침'),row('밀치는 힘','달려든 빠르기와 서로의 무게'),row('정지','벽 · 낭떠러지 · 물 앞')];
   case 'S13':{const v=R.crossfallRule(rr);return [row('도약 거리',num(v.distance)+' m'),row('통과 베기',`폭 ${num(v.width)} m · 피해 ${pct(v.pass)}`),row('착지 검기',`반경 ${num(v.radius)} m · 피해 ${pct(v.landing)}`)];}
-  case 'S09':return [row('검기 높이',R.groundBladeRule.height+' m'),row('명중','길 위의 모든 적 · 각 1회')];
-  case 'S11':return [row('검기','두 갈래 · 각각 첫 적이나 벽에서 멈춤'),row('교차 거리',`충전에 따라 ${R.scissorRule.near}~${R.scissorRule.far} m`)];
+  case 'S09':return [row('검기 높이',R.groundBladeRule.height+' m'),row('명중','길 위의 모든 적 · 각 1회'),row('뒤에 선 적','앞선 적의 85% · 최소 50%')];
+  case 'S11':return [row('검기','두 갈래 · 각각 첫 적이나 벽에서 멈춤'),row('교차 거리',`충전에 따라 ${R.scissorRule.near}~${R.scissorRule.far} m`),row('두 날을 모두 맞은 적','두 피해 합의 +'+pct(R.scissorPair(rr)))];
   case 'S14':{const v=R.bladeScreenRule(rr);return [row('설치 거리','충전에 따라 5~12 m'),row('크기',`폭 ${num(v.width)} m · 높이 ${num(v.height)} m`),row('차단',`적 투사체 ${v.blocks}발`),row('유지',`${v.rounds}라운드`)];}
   case 'S10':return [row('견인','적과 아군 모두 검기 반대 방향')];
   case 'S12':return [row('공전 검기',`${ORBIT_BLADES[rr-1]}개`),row('검기별 대상 명중','최대 2회')];
@@ -116,7 +117,7 @@ function ruleRows(id:string,rr:number,dmg:number):EffectRow[]{
   case 'O10':{const v=R.earthbindRule(rr);return [row('이동 봉쇄',`${v.rounds}라운드 · 매 라운드 피해`),row('지박령',`반경 ${num(v.radius)} m · ${v.fieldRounds}라운드`),row('지박령 영역',`피해 절반 · 공격 −${pct(v.attack)} · 방어 −${pct(v.armor)}p`)];}
   case 'O09':{const v=R.enthrallRule(rr);return [row('조종',`${v.actions}회 행동`),row('풀려난 뒤',`공격과 최대 HP ${pct(v.weakened)}`),row('우두머리',`${v.bossActions}회 행동 · 이후 공격 −${pct(v.bossAttack)} ${v.bossRounds}라운드`)];}
   case 'O12':return [row('등불귀 유지',`${SPIRIT_TURNS[rr-1]}턴`),row('기초 HP',`${SPIRIT_HP.lantern}`),row('대상 수',rr<4?'1명':'최대 2명')];
-  case 'O11':return [row('갈무리령 유지',`${SPIRIT_TURNS[rr-1]}턴`),row('기초 HP',`${SPIRIT_HP.gleaner}`),row('붉은 빛','HP '+pct(R.gleanRule.hp)),row('푸른 빛','기력 '+pct(R.gleanRule.mp)),row('금빛','다음 공격 +'+pct(R.gleanRule.attack))];
+  case 'O11':{const g=R.gleanRule(rr);return [row('갈무리령 유지',`${SPIRIT_TURNS[rr-1]}턴`),row('기초 HP',`${SPIRIT_HP.gleaner}`),row('거두러 가는 거리',num(g.move)+' m'),row('나누는 거리',num(g.reach)+' m'),row('누구나','HP '+pct(g.hp)+' · 기력 '+pct(g.mp)),row('붉은 빛','HP '+pct(g.red)+' 추가'),row('푸른 빛','기력 '+pct(g.blue)+' 추가'),row('금빛','다음 공격 +'+pct(g.gold))];}
   case 'O15':{const v=R.echoRule(rr);return [row('반향령',`${v.count}기 · 기초 HP ${SPIRIT_HP.echo}`),row('유지',`${SPIRIT_TURNS[rr-1]}턴`),row('반향 피해','한 기마다 '+pct(v.power))];}
   case 'O13':return [row('매혼령 유지',`${SEW_TURNS[rr-1]}턴`),row('붉은 실','내 턴이 끝날 때 실 위의 적마다 1회 · 벽 통과')];
   case 'O14':return [row('포획 유지',`${[2,2,2,3,3,3,4,4][rr-1]}턴`),row('포획 반경',units(eaterCaptureRadius(rr))),row('기초 HP',`${Math.round(EATER_BASE_HP*(1+.07*(rr-1)))} × 경지 보정`),row('피해 전달','포획 적 각각 · 남은 먹귀 HP까지')];
@@ -189,7 +190,7 @@ export function statTrainingRank(h:HeroProgress){return h.statTraining??Object.v
 export function investStat(h:HeroProgress,cls:ClassId,delta=1){if(![1,-1].includes(delta))return false;const old=statTrainingRank(h);if(delta>0&&(pointsLeft(h,cls)<1||old>=60)||delta<0&&old<=0)return false;h.statTraining=old+delta;delete h.statRanks;return true;}
 export function statGainLabel(cls:ClassId,key:StatKey){const n=STAT_GAINS[cls][key];return key==='critMultiplier'?`+${+n.toFixed(4)}×`:key==='armor'||key==='critChance'?`+${+(n*100).toFixed(2)}%p`:`+${+(n*100).toFixed(2)}%`;}
 export function pointsSpent(h: HeroProgress, cls: ClassId) { return Object.entries(h.ranks).reduce((s, [id, r]) => s + (TALENT_MAP[id]?.cls === cls ? r - (id === baseSkill(cls) ? 1 : 0) : 0), 0)+statTrainingRank(h); }
-export function pointsLeft(h: HeroProgress, cls: ClassId) { return Math.max(0, pointsEarned(h) - (h.honroDebugSkills ? statTrainingRank(h) : pointsSpent(h, cls))); }
+export function pointsLeft(h: HeroProgress, cls: ClassId) { if(h.honroFreeTraining)return 60-statTrainingRank(h);return Math.max(0, pointsEarned(h) - (h.honroDebugSkills ? statTrainingRank(h) : pointsSpent(h, cls))); }
 export function trainReason(h: HeroProgress, id: string) { const n = TALENT_MAP[id]; if (!n)
     return '알 수 없는 기술'; if (!h.ranks[baseSkill(n.cls)])
     return '다른 직업의 기술'; const rank = h.ranks[id] || 0; if (rank >= n.maxRank)

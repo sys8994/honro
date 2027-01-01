@@ -101,7 +101,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
   const roots=b.projectiles.filter(p=>!p.echoSource),p=roots[Math.floor(roots.length/2)];
   if(!p)return {...origin,points:[],closest:Infinity,affected:forecast(),losses:losses()};
   const launchState=sim.projectileLaunchState?.(p);
-  const at=(q,age=0,end=false)=>q.xyz ? {...sim.flightPoint(q),age}:
+  const at=(q,age=0,end=false)=>q.xyz ? {...sim.flightPoint(q),age,...(q.mode==='galeArrow'?{wing:C.galeRule(q.skillRank,q.xyz.windDose).half*(q.castSpec?.width??1)}:null)}:
     {x:q.x,y:q.y,age,height:end&&q.planar?.lob?0:C.arcSample(q,bowPlane).height};
   const plan=p.planar,points=[at(p)],paths=[];
   let contact,firstContact,closest=Infinity,elapsed=0;
@@ -147,7 +147,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
     }
     if(!spatial)paths.push(path);
   }
-  if(spatial&&(target||collect)&&p.mode==='skyWait'){
+  if(spatial&&(target||collect)&&['skyWait','ringWait'].includes(p.mode)){
     for(let i=0;i<Math.round(.5/dt)&&b.projectiles.includes(p);i++){
       yield* tickBodies();
       sim.stepProjectile(p,dt);
@@ -203,7 +203,7 @@ function markerRadius(C,e,u,s,p){
     if(typeof C.thunderGourdRadius==='function')return C.thunderGourdRadius(u.ranks.M04||1)*(p.castSpec?.area??1);
     return (e.lastWorldImpact?.secondary?.radius??0)*e.combat3d.scale;
   }
-  if(p.worldSkill||p.worldWave)return 0;
+  if(p.worldSkill||p.worldWave||p.ring)return 0;
   if(s.cls==='archer')return C.PRECISION_RADIUS;
   if(s.branch==='stake')return C.stakeRanges(e,{stanceCast:p.stanceCast,castSpec:p.castSpec,skill:s.id,rank:u.ranks[s.id]||1,owner:u.id,x:p.x,y:p.y,rangeRevision:2}).effect;
   return e.lastWorldImpact?.blast?.radius!==undefined?e.lastWorldImpact.blast.radius*e.combat3d.scale:

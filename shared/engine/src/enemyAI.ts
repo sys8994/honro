@@ -491,7 +491,8 @@ export function* planEnemyLuresSteps(e:Engine):Generator<void,boolean,unknown>{
  return plans.some(v=>!!v.plan);
 }
 export function* planEnemyMoveSteps(e:Engine,u:Unit,target:Unit,attackFailed=false):Generator<void,AIMovePlan|undefined,unknown>{
- const lure=lureStakeFor(e,u);if(lure)return yield* planLuredMove(e,u,target,lure);
+ // 이끌림은 한 라운드에 한 번. 그다음은 제 뜻대로 움직인다.
+ const lure=u.lureRound===e.b.round?undefined:lureStakeFor(e,u);if(lure)return yield* planLuredMove(e,u,target,lure);
  if(flyingEnemy(u))return yield* planFlight(e,u,target,attackFailed);
  if(u.fixed||u.dead||u.moveLeft<35||!e.grounded(u))return;
  const budget=Math.min(u.moveLeft,movementBudget(610)),start={x:u.x,y:u.y},poses=candidates(e,u,target);screenBudget=160;

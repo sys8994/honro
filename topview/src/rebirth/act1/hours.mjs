@@ -110,8 +110,20 @@ const vigilDawn={...vigil,sun:c(1,.80,.68),strength:3.6,direction:polar(16,13),s
   sky:c(.34,.42,.58),ground:c(.17,.17,.18),fill:3.5,environment:2.4,zenith:c(.045,.080,.165),middle:c(.135,.175,.270),rim:c(.40,.345,.36),glow:c(.42,.25,.18),ember:c(.52,.21,.10),
   fogColor:c(.105,.125,.165),fogGlow:c(.34,.28,.28),fogShape:[.012,.16,0,.0014],saturation:.98,contrast:1.16,exposure:1.66};
 
+// 허공터 · One ridge above the clouds at six hours. Each is a finished picture of its own.
+const ridge={hollow:[-6,1,0,1]};
+const ridgeDawn={...violet,...ridge,sun:c(.95,.68,.62),strength:4.9,fogShape:[.0082,.14,0,.0014],rim:c(.23,.115,.095),glow:c(.62,.24,.11),exposure:1.66};
+const ridgeMorning={...goldMist,...ridge,direction:polar(-34,29),fogShape:[.0055,.13,0,.0009]};
+const ridgeNoon={...highDay,...ridge,direction:polar(-62,56),skySun:polar(-62,56),cloudShape:[.48,.86,.28],exposure:.99};
+const ridgeDay={...daylight,sun:c(1,.79,.56),direction:polar(-54,31),skySun:polar(-54,31),
+  rim:c(.72,.57,.43),cloudLit:c(1.8,1.42,1.19),fogColor:c(.30,.36,.42),fogShape:[.0048,.135,0,.00078],
+  sky:c(.48,.60,.74),earth:c(.115,.083,.056),strength:7,contrast:1.19,exposure:1.14};
+const ridgeDusk={...redWater,...ridge,direction:polar(-152,16),skySun:polar(-154,5)};
+const ridgeNight={...roadMoon,...ridge,direction:polar(-72,38),moonAt:polar(-72,24),fogShape:[.0125,.16,0,.0017]};
+
 const day=1440;
 export const hours={
+  'practice':{clock:[[320,ridgeDawn],[480,ridgeMorning],[740,ridgeNoon],[970,ridgeDay],[1092,ridgeDusk],[1330,ridgeNight]],weathered:true},
   'act1-02':{rest:{...summit,strength:5.4,fill:1.8,fogShape:[.018,.146,0,.0023],farWood:[24,56,.80,.36],hollow:[2.5,3,.034,2.5]},
     clock:[[310,violet],[352,sunrise],[400,goldMist]]},
   'act1-03':{clock:[[1000,lowGold],[1078,redWater],[1130,afterglow]]},

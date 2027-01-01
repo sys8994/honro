@@ -9,7 +9,7 @@ const ribbon=(radius,width,n,f)=>Array.from({length:n},(_,i)=>f(i/(n-1),i)).map(
 const turns=count=>Array.from({length:count},(_,i)=>i*full/count);
 
 export function stakeStrokes(skill,r,t){
-  const boundary=turns(skill==='M99'?8:6).map(a=>arc(r,a+.08,a+full/(skill==='M99'?8:6)-.13,7));
+  const boundary=turns(skill==='M99'?5:6).map(a=>arc(r,a+.08,a+full/(skill==='M99'?5:6)-.13,7));
   const trigger=turns(4).map(a=>arc(t,a+.12,a+full/4-.18,5));
   let mark;
   if(skill==='M07'){
@@ -26,7 +26,7 @@ export function stakeStrokes(skill,r,t){
     mark=turns(4).map(a=>ribbon(r,a,13,v=>[.11+.73*Math.sin(Math.PI*v),.67*(v-.5)]));
     mark.push(diamond(0,0,r*.22));
   }else{
-    mark=[diamond(0,0,t*.65),...turns(4).flatMap(a=>{
+    mark=[diamond(0,0,t*.65),...turns(5).flatMap(a=>{
       const center=polar(r*.61,a);
       return [diamond(center[0],center[1],r*.10),
         ribbon(r,a,5,(v,i)=>[.20+v*.72,i%2?.026:0])];
@@ -60,8 +60,8 @@ export function groundStakeMark(spatial,at,skill,radius,trigger){
     }
   }
   if(skill==='M99'){
-    result.rim=arc(radius,0,full,30).map(([x,y])=>({x:at.x+x,y:at.y+y,z:at.z+3.5}));
-    result.posts=turns(8).map(a=>project(polar(radius,a))).filter(Boolean).map(foot=>[foot,{...foot,z:at.z+3.5}]);
+    // 다섯 방위의 말뚝. 발 디딜 곳이 없는 방위는 비운다.
+    result.posts=turns(5).map(a=>project(polar(radius,a))).filter(Boolean).map(foot=>[foot]);
   }
   return {...result,normal:source.normal};
 }

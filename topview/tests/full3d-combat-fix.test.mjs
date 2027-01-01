@@ -121,7 +121,7 @@ test('every angular active uses the requested minimum, default and maximum in it
       continue;
     }
     assert.ok(limits.min<=-30&&limits.max>=40,skill.id);
-    if(['A09','A11','A15'].includes(skill.id))assert.ok(limits.min<=-60&&limits.max>=80,skill.id);
+    if(['A09','A15'].includes(skill.id))assert.ok(limits.min<=-60&&limits.max>=80,skill.id);
     for(const angle of [limits.min,limits.default,limits.max]){
       const f=fixture(skill.id);
       f.e.setAimElevation(f.owner,skill,angle);
@@ -213,29 +213,6 @@ test('actual body strikes use the strike pose for radial attenuation without enl
   }
 });
 
-test('the actual A11 relic rebound hits a stationary actor and keeps that contact policy after resume',()=>{
-  const f=fixture('A11',{rank:8,targetAt:4.030611831290221}),impulses=[];
-  f.target.y=.34183016334274996*112.5+f.target.h*.5;
-  f.owner.equipmentIds=['itm_se_05'];
-  f.b.honroEquipmentRewardRevision=2;f.b.practiceCombat=true;
-  f.e.onAttackImpulse=event=>impulses.push(event);
-  assert.equal(f.e.fire('A11',0,.6,false,-20),true);
-  const shot=f.b.projectiles[0];
-  for(let tick=0;tick<60&&f.b.projectiles.includes(shot)&&!shot.equipment?.bounced;tick++)
-    f.e.stepProjectile(shot,1/30);
-  assert.equal(shot.equipment.bounced,true);
-  assert.equal(f.target.hp,10000,'The actor must be hit by the rebound, not the first drop');
-  assert.equal(f.e.policyFor(shot).stopper,1);
-  assert.equal(f.e.policyFor(shot).hit,'contact');
-  const restored=JSON.parse(JSON.stringify(f.b)),resumed=new f.e.constructor(restored),receipts=[];
-  resumed.onAttackImpulse=event=>receipts.push(event);
-  finish(f);finish({e:resumed,b:restored});
-  assert.ok(f.target.hp<10000);
-  assert.equal(impulses.length,1);
-  assert.equal(resumed.unit(f.target.id).hp,f.target.hp);
-  assert.deepEqual(receipts,impulses);
-});
-
 test('every new stake footprint uses the same revisioned effect range as its actual installation',()=>{
   for(const id of ['M07','M08','M09','M10','M99'])for(const rank of [1,8]){
     const f=fixture(id,{rank});
@@ -324,7 +301,7 @@ test('A15 downward solid contact releases children outside the floor instead of 
 });
 
 
-test('접익시는 하강하며 만난 적 하나만 꿰뚫고 예상 접점과 같은 자리에서 맞는다',()=>{
+test('고리시의 예고에 든 적은 쏘았을 때에도 맞는다',()=>{
   const f=fixture('A11',{targetAt:6}),{e,owner,target}=f,s=C.SKILLS.A11;
   let pick;
   for(let pitch=0;pitch<=80&&!pick;pitch+=2)for(let power=.2;power<=1&&!pick;power+=.1){

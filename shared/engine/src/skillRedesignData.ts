@@ -1,7 +1,7 @@
 import type {Skill} from './types';
 import {MANA_COST_MULTIPLIER} from './balance';
 import {SKILL_LORE} from './skillLore';
-import {FOLD_AIR,SPIN_AIR,FAN_AIR} from './skillRules';
+import {SPIN_AIR,FAN_AIR} from './skillRules';
 
 export function preparedShot(rank:number){const f=(rank-1)/7;return {focus:.25+.15*f,damage:.45+.25*f,critical:.16+.12*f,pierce:.18+.14*f};}
 
@@ -13,10 +13,10 @@ export function installSkillRedesign(skills:Record<string,Skill>){
   {id:"A06",cls:"archer",name:"회기시",tag:"절명",desc:SKILL_LORE.A06,cost:34/MANA_COST_MULTIPLIER,damage:40,radius:0,mode:"recoveryArrow",icon:"bind",color:"#ccd0c5",speed:1.15,wind:0.65,terrain:1,redesigned:true,basic:false,branch:"distance",capstone:false,ultimate:false,gravity:1},
   {id:"A10",cls:"archer",name:"정심",tag:"절명",desc:SKILL_LORE.A10,cost:0,damage:0,radius:0,mode:"prepare",icon:"target",color:"#ccd0c5",speed:1,wind:0.65,terrain:1,redesigned:true,basic:false,branch:"distance",capstone:false,ultimate:false,gravity:1},
   {id:"A99",cls:"archer",name:"절명시",tag:"절명",desc:SKILL_LORE.A99,cost:76/MANA_COST_MULTIPLIER,damage:123,radius:0,speed:1.55,wind:0.65,mode:"executeArrow",color:"#ccd0c5",icon:"target",terrain:0.8,ultimate:false,redesigned:true,basic:false,branch:"distance",capstone:true,gravity:1},
-  {id:"A11",cls:"archer",name:"접익시",tag:"곡사",desc:SKILL_LORE.A11,cost:32/MANA_COST_MULTIPLIER,damage:48,radius:0,mode:"foldArrow",icon:"rain",color:"#ccd0c5",speed:1.06,wind:0.65,terrain:1,redesigned:true,basic:false,branch:"drop",capstone:false,ultimate:false,gravity:1,air:FOLD_AIR},
+  {id:"A11",cls:"archer",name:"고리시",tag:"곡사",desc:SKILL_LORE.A11,cost:24/MANA_COST_MULTIPLIER,damage:35,radius:0,mode:"ringArrow",icon:"rain",color:"#ccd0c5",speed:1.06,wind:0.65,terrain:1,redesigned:true,basic:false,branch:"drop",capstone:false,ultimate:false,gravity:1},
   {id:"A09",cls:"archer",name:"휘돌이시",tag:"곡사",desc:SKILL_LORE.A09,cost:34/MANA_COST_MULTIPLIER,damage:50,radius:0,mode:"spinArrow",icon:"return",color:"#ccd0c5",speed:1.13,wind:0.65,terrain:1,redesigned:true,basic:false,branch:"drop",capstone:false,ultimate:false,gravity:1,air:SPIN_AIR},
   {id:"A13",cls:"archer",name:"추혼시",tag:"곡사",desc:SKILL_LORE.A13,cost:38/MANA_COST_MULTIPLIER,damage:45,radius:0,mode:"homing",icon:"target",color:"#ccd0c5",speed:1.17,wind:0.65,terrain:0.6,redesigned:true,basic:false,branch:"drop",capstone:false,ultimate:false,gravity:1},
-  {id:"A12",cls:"archer",name:"바람시",tag:"곡사",desc:SKILL_LORE.A12,cost:42/MANA_COST_MULTIPLIER,damage:56,radius:0,mode:"fanArrow",icon:"wind",color:"#ccd0c5",speed:1.17,wind:1,terrain:1,redesigned:true,basic:false,branch:"drop",capstone:false,ultimate:false,gravity:1,air:FAN_AIR},
+  {id:"A12",cls:"archer",name:"풍절시",tag:"곡사",desc:SKILL_LORE.A12,cost:44/MANA_COST_MULTIPLIER,damage:52,radius:0,mode:"galeArrow",icon:"wind",color:"#ccd0c5",speed:1.17,wind:1,terrain:1,redesigned:true,basic:false,branch:"drop",capstone:false,ultimate:false,gravity:1,air:FAN_AIR},
   {id:"A15",cls:"archer",name:"칠성추혼",tag:"곡사",desc:SKILL_LORE.A15,cost:72/MANA_COST_MULTIPLIER,damage:25,radius:0,mode:"seekRain",icon:"triple",color:"#ccd0c5",speed:1.1,wind:0.65,terrain:0.6,redesigned:true,basic:false,branch:"drop",capstone:true,ultimate:false,gravity:1},
   {id:"A05",cls:"archer",name:"격퇴시",tag:"강궁",desc:SKILL_LORE.A05,cost:30/MANA_COST_MULTIPLIER,damage:36,radius:0,mode:"push",icon:"push",color:"#ccd0c5",speed:1,wind:0.42,terrain:1,redesigned:true,basic:false,branch:"speed",capstone:false,ultimate:false,gravity:1},
   {id:"A04",cls:"archer",name:"산개사",tag:"강궁",desc:SKILL_LORE.A04,cost:38/MANA_COST_MULTIPLIER,damage:28,radius:0,mode:"triple",icon:"triple",color:"#ccd0c5",speed:1.16,wind:0.65,terrain:0.65,redesigned:true,basic:false,branch:"speed",capstone:false,ultimate:false,gravity:1},
@@ -41,7 +41,7 @@ export function installSkillRedesign(skills:Record<string,Skill>){
   {id:"M15",cls:"mage",name:"팔괘파",tag:"파문술",desc:SKILL_LORE.M15,cost:78/MANA_COST_MULTIPLIER,damage:39,radius:220,speed:0.82,wind:0.65,mode:"waveBagua",color:"#b9cccf",icon:"bolt",terrain:0.65,redesigned:true,basic:false,branch:"wave",capstone:true,ultimate:false,gravity:1},
   {id:"M07",cls:"mage",name:"파진목",tag:"진법",desc:SKILL_LORE.M07,cost:30/MANA_COST_MULTIPLIER,damage:56,radius:95,mode:"stakeBlast",icon:"rune",color:"#b9cccf",speed:0.96,wind:0.65,terrain:1,redesigned:true,basic:false,branch:"stake",capstone:false,ultimate:false,gravity:1},
   {id:"M10",cls:"mage",name:"회생진목",tag:"진법",desc:SKILL_LORE.M10,cost:34/MANA_COST_MULTIPLIER,damage:0,radius:45,mode:"stakeHeal",icon:"trail",color:"#b9cccf",speed:0.84,wind:0.65,terrain:1,redesigned:true,basic:false,branch:"stake",capstone:false,ultimate:false,gravity:1},
-  {id:"M08",cls:"mage",name:"유인진목",tag:"진법",desc:SKILL_LORE.M08,cost:38/MANA_COST_MULTIPLIER,damage:30,radius:260,mode:"stakePull",icon:"vortex",color:"#b9cccf",speed:0.86,wind:0.65,terrain:1,redesigned:true,basic:false,branch:"stake",capstone:false,ultimate:false,gravity:1},
+  {id:"M08",cls:"mage",name:"유인진목",tag:"진법",desc:SKILL_LORE.M08,cost:38/MANA_COST_MULTIPLIER,damage:9,radius:312,mode:"stakePull",icon:"vortex",color:"#b9cccf",speed:0.86,wind:0.65,terrain:1,redesigned:true,basic:false,branch:"stake",capstone:false,ultimate:false,gravity:1},
   {id:"M09",cls:"mage",name:"축지진목",tag:"진법",desc:SKILL_LORE.M09,cost:44/MANA_COST_MULTIPLIER,damage:0,radius:45,mode:"stakeGate",icon:"wall",color:"#b9cccf",speed:0.82,wind:0.65,terrain:1,redesigned:true,basic:false,branch:"stake",capstone:false,ultimate:false,gravity:1},
   {id:"M99",cls:"mage",name:"오방봉진",tag:"진법",desc:SKILL_LORE.M99,cost:76/MANA_COST_MULTIPLIER,damage:46,radius:220,speed:0.88,wind:0.65,mode:"stakeSeal",color:"#b9cccf",icon:"bolt",terrain:1.4,ultimate:false,redesigned:true,basic:false,branch:"stake",capstone:true,gravity:1},
   {id:"MP02",cls:"mage",name:"기해",tag:"패시브 · 자동 적용",desc:SKILL_LORE.MP02,cost:0,damage:0,radius:0,speed:1,wind:0,mode:"passive",icon:"burst",color:"#bfc5b5",terrain:0,passive:true,redesigned:true},

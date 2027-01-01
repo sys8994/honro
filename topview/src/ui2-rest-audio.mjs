@@ -56,8 +56,19 @@ const regions={
   37:{canopy:.094,accent:['gust'],gain:.121,rate:.76,wait:10,flow:.139},
   38:{canopy:.006,accent:['gust'],gain:.022,rate:.44,wait:57,flow:.149},
   39:{canopy:.158,accent:['gust'],gain:.147,rate:.66,wait:7,flow:.196},
-  40:{canopy:.054,accent:['songbird','gust'],gain:.084,rate:1.01,wait:14,flow:.127}
+  40:{canopy:.054,accent:['songbird','gust'],gain:.084,rate:1.01,wait:14,flow:.127},
+  // The practice ridge: birds by day, crickets by night, and neither in the rain.
+  'practice-day':{canopy:.082,accent:['songbird','gust'],gain:.09,rate:.96,wait:16,flow:.12},
+  'practice-night':{canopy:.058,evening:.064,accent:['sparse-cricket','far-animal'],gain:.06,rate:.9,wait:22,flow:.12},
+  'practice-wet':{canopy:.1,accent:['gust'],gain:.085,rate:.8,wait:19,flow:.15}
 };
+/** Which of the three the chosen sky calls for, and how hard its wind stirs the trees. */
+export function practiceRegion(b){
+  const sky=b?.practiceSky;if(!sky)return 0;
+  const hour=parseInt(sky.start);
+  return 'practice-'+(sky.weather==='rain'?'wet':hour<6||hour>=18?'night':'day');
+}
+export const practiceStir=b=>.55+Math.min(1.5,Math.abs(b?.wind??0)/15);
 const grove={9:{canopy:.041,evening:.012,branch:.055},10:{canopy:.071,evening:.032,branch:.073}};
 export const ENVIRONMENT_SFX={departureCues,recordings,steps,safe,ominous,woodland,waterfall,grove,regions,rain:{asset:'synth:rain',gain:.24}};
 const files=new Map();

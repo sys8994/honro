@@ -23,7 +23,7 @@ import {HERO_ARMOR_CAP,passiveTuning} from './passiveBalance';
 import {environmentalLoss, ownerRegistered, healed, shielded, settled, controlled, projectileCredit, beginHit, endHit} from './contribution';
 import {passiveCost,passivePower,waveCharge,freeSpirit,beginPlayerCast,recordWound,cleanupPassiveHistory} from './combatPassives';
 import {armorLoss,attackLoss,weakOwner,applyLightness,applyPallor,addWeakness,bossLike,charms,clearEffects,dropHoist,extendCharms,finishActorEffects,hoist,plantGrave,renewCharm,rooted,roundEffects,stepEffects} from './skillEffects';
-import {charmAffinity,GLEAN_LIGHTS,earthbindRule,enthrallRule,echoRule,gleanRule,sewWidth,soulShareOf,type SwordCut} from './skillRules';
+import {charmAffinity,GLEAN_LIGHTS,earthbindRule,enthrallRule,echoRule,gleanRule,gleanTime,sewWidth,soulShareOf,type SwordCut} from './skillRules';
 import {finishPlanarWarrior,meleeSkill,guardPush,retireSkillState,cutByScreen,startWarriorCast,tickWarrior,stepWarrior,warriorPrediction,landBreach} from './warriorMechanics';
 import {finishPlanarSkill, newSkill, redesignImpact, redesignStep, redesignPrediction, splitSeven, initRedesignCast, redrawDamage, redesignConditionBonuses, recordRedesignDamage, finishRedesign, tickRedesign, migrateEnemySkills, useGate, critProfile} from './skillMechanics';
 import {terrainSurface, exposedSurface, SEAM_GAP} from './locomotion';
@@ -52,7 +52,7 @@ const CURSES = new Set(['curseLight','curseBetray','curseDot','curseBind','curse
 const WRAITH_RADIUS=34;
 const SUMMONS = new Set(['summonLantern','summonGleaner','summonEcho','summonSew','summonEater']);
 const BODY = new Set(['leap', 'slam', 'spin', 'dash', 'quake', 'guard', 'lift', 'recall', 'charge', 'vault', 'cataclysmCharge']);
-const ARROWS = new Set(['recoveryArrow','executeArrow','poisonArrow','foldArrow','spinArrow','fanArrow','chainArrow','ironFlower','arrow', 'pierce', 'ricochet', 'triple', 'push', 'bind', 'break', 'sticky', 'pull', 'mark', 'rain', 'return', 'homing', 'windArrow', 'seekRain', 'seekChild', 'hunterBolt']);
+const ARROWS = new Set(['recoveryArrow','executeArrow','poisonArrow','ringArrow','spinArrow','galeArrow','chainArrow','ironFlower','arrow', 'pierce', 'ricochet', 'triple', 'push', 'bind', 'break', 'sticky', 'pull', 'mark', 'rain', 'return', 'homing', 'windArrow', 'seekRain', 'seekChild', 'hunterBolt']);
 const EATER_SIZE={h:96,r:36.8,growthPerHit:.14,maxGrowthHits:5};
 // Authored pools follow their actual basin floor, so an elevated pool cannot shock actors below the cliff.
 function waterFloor(w:Battle['waters'][number],x:number){
@@ -1209,7 +1209,7 @@ export abstract class Engine {
                 this.presentHpHit(u,actual,direct,p,source);
                 if(src){
                     const passive=critical&&passiveRank(src,'AP02')>0?'AP02':
-                        trajectory[0]>0&&p?.equipment?.dropBonus===undefined&&passiveRank(src,'AP04')>0?'AP04':'';
+                        trajectory[0]>0&&passiveRank(src,'AP04')>0?'AP04':'';
                     if(passive)this.fx('spark',u.x,u.y-u.h*.52,'#ded5b4',18,undefined,
                         {targetId:u.id,kind:'curse',skill:passive,rank:passiveRank(src,passive)});
                 }
@@ -1576,7 +1576,7 @@ export abstract class Engine {
         const b=this.b;
         for(const u of this.b.units.filter(v=>v.summoned&&!v.dead))this.expireSummon(u);
         const sewn=new Set<string>();
-        const queue=this.actors(0).filter(u=>(u.summoned&&u.summonKind!=='eater'&&u.summonKind!=='echo'||!!u.enthrall)&&u.summonActionRound!==b.round&&!(u.stun||0)&&(!ownerId||u.summonOwner===ownerId||u.enthrall?.owner===ownerId)&&(u.summonKind==='gleaner'?!!this.gleanTarget(u):
+        const queue=this.actors(0).filter(u=>(u.summoned&&u.summonKind!=='eater'&&u.summonKind!=='echo'||!!u.enthrall)&&u.summonActionRound!==b.round&&!(u.stun||0)&&(!ownerId||u.summonOwner===ownerId||u.enthrall?.owner===ownerId)&&(u.summonKind==='gleaner'?!!u.glean||this.b.units.some(v=>this.gleanable(v)):
             // 한 소환자의 실은 같은 순간 한꺼번에 당겨진다. 걸린 적이 없으면 쉰다.
             u.summonKind==='sew'?!sewn.has(u.summonOwner||'')&&!!sewn.add(u.summonOwner||'')&&this.threads(this.unit(u.summonOwner||'')!).some(v=>v.caught.length>0):!!u.enthrall||this.actors(1).length>0)).map(u=>u.id);
         if(!queue.length)return 0;
@@ -1605,29 +1605,57 @@ export abstract class Engine {
         if(this.counter%2===0){p.trail.push(this.flightPoint(p));if(p.trail.length>28)p.trail.shift();}
         if(p.age>(p.rangeRevision===1?PLAYER_LANTERN_RANGE.seconds:4.5))this.remove(p);
     }
-    /** 아직 거두지 않은 적의 사체 가운데 가장 가까운 것. */
-    private gleanTarget(u:Unit){
-        const at=this.actorPoint(u);let best:Unit|undefined,near=Infinity;
-        for(const v of this.b.units){
-            if(!v.dead||v.side!==1||v.summoned||v.honroObjectiveTarget||v.gleaned||v.honroMonsterState?.mergedInto)continue;
-            const q=this.actorPoint(v),d=Math.hypot(q.x-at.x,q.y-at.y,q.z-at.z);if(d<near){near=d;best=v;}
-        }
-        return best;
+    /** 아직 거두지도 맡지도 않은 적의 사체. 불러낸 몸에는 거둘 정기가 없다. */
+    private gleanable(v:Unit){
+        return v.dead&&v.side===1&&!v.summoned&&!v.honroObjectiveTarget&&!v.gleaned&&!v.honroMonsterState?.mergedInto&&!this.b.units.some(u=>u.glean?.corpse===v.id&&!u.dead);
     }
-    private glean(u:Unit,corpse:Unit){
-        const owner=u.summonOwner?this.unit(u.summonOwner):undefined,light=u.gleanLight??'red';if(!owner)return;
-        corpse.gleaned=true;
-        const color={red:'#d9675a',blue:'#7fb2cf',gold:'#e2bd68'}[light],from=this.actorPoint(corpse);
-        for(const ally of this.b.units){
-            if(!equipmentActor(ally)||ally.dead||ally.hp<=0||ally!==owner&&this.actorGap(owner,ally)>gleanRule.reach)continue;
+    /** 갈무리령 · 여러 기가 한꺼번에 떠나 거두고, 돌아와 나눈다. 모두 끝나면 거짓. */
+    private stepGleaners(team:Unit[],begin:boolean,dt:number){
+        if(begin){
+            const pairs=team.filter(u=>!u.glean).flatMap(u=>{const at=this.actorPoint(u);return this.b.units.filter(v=>this.gleanable(v)).map(v=>{const q=this.actorPoint(v);return {u,v,d:Math.hypot(q.x-at.x,q.y-at.y,q.z-at.z)};});}).sort((a,b)=>a.d-b.d||a.u.id.localeCompare(b.u.id));
+            for(const {u,v} of pairs)if(!u.glean&&this.gleanable(v)){u.glean={stage:'out',corpse:v.id,age:0};u.moveLeft=gleanRule(u.summonRank).move;}
+        }
+        let busy=false;
+        for(const [slot,u] of team.entries())if(this.stepGleaner(u,slot,dt))busy=true;
+        return busy;
+    }
+    private gleanColor(u:Unit){return {red:'#d9675a',blue:'#7fb2cf',gold:'#e2bd68'}[u.gleanLight??'red'];}
+    private stepGleaner(u:Unit,slot:number,dt:number){
+        const g=u.glean,owner=u.summonOwner?this.unit(u.summonOwner):undefined;
+        const stop=()=>{delete u.glean;u.moveLeft=0;return false;},turn=(stage:NonNullable<Unit['glean']>['stage'])=>{g!.stage=stage;g!.age=0;return true;};
+        if(!g)return false;if(!owner||owner.dead)return stop();
+        g.age+=dt;const visual={skill:'O11',rank:u.summonRank};
+        if(g.stage==='out'){
+            const corpse=this.unit(g.corpse);if(!corpse||corpse.gleaned)return stop();
+            const at=this.actorPoint(corpse),q=this.actorPoint(owner),n=Math.hypot(q.x-at.x,q.y-at.y)||1,goal={x:at.x+(q.x-at.x)/n*.95,y:at.y+(q.y-at.y)/n*.95,z:at.z+.75};
+            if(!this.spiritFly(u,goal,dt,gleanTime.out))return u.moveLeft>0||stop();
+            // 거두기 시작한 순간 그 몸은 비워진다. 나르는 이가 사라져도 되돌아오지 않는다.
+            corpse.gleaned=true;this.skillSound('gather',u.id,'O11',this.b.shot,corpse.id,true);
+            this.emit('fx',{name:'soulDraw',x:corpse.x,y:corpse.y,x2:u.x,y2:u.y,color:this.gleanColor(u),size:corpse.h,targetId:corpse.id,xyz:at,xyz2:this.actorPoint(u),visual});
+            return turn('draw');
+        }
+        if(g.stage==='draw')return g.age<gleanTime.draw||turn('back');
+        if(g.stage==='back'){
+            const at=this.actorPoint(owner),a=(owner.angle+55+slot*72)*Math.PI/180;u.moveLeft=1e3;
+            if(!this.spiritFly(u,{x:at.x+Math.cos(a)*.85,y:at.y-Math.sin(a)*.85,z:at.z+.30},dt,gleanTime.back)&&g.age<4)return true;
+            for(const ally of this.gleanAllies(u,owner))this.emit('fx',{name:'gleanLight',x:u.x,y:u.y-u.h*.5,x2:ally.x,y2:ally.y-ally.h*.6,color:this.gleanColor(u),size:20,targetId:ally.id,xyz:this.actorPoint(u),xyz2:this.actorPoint(ally),visual});
+            return turn('give');
+        }
+        if(g.age<gleanTime.give)return true;
+        // 숨결이 가슴에 닿는 이 순간에 한 번 나눈다.
+        const rule=gleanRule(u.summonRank),light=u.gleanLight??'red';
+        for(const ally of this.gleanAllies(u,owner)){
             const hp=ally.hp;
-            if(light==='red')ally.hp=Math.min(ally.maxHp,ally.hp+Math.round(ally.maxHp*gleanRule.hp));
-            else if(light==='blue')ally.focus=Math.min(ally.maxFocus,ally.focus+Math.round(ally.maxFocus*gleanRule.mp));
-            else ally.goldEdge=true;
+            ally.hp=Math.min(ally.maxHp,hp+Math.round(ally.maxHp*(rule.hp+(light==='red'?rule.red:0))));
+            ally.focus=Math.min(ally.maxFocus,ally.focus+Math.round(ally.maxFocus*(rule.mp+(light==='blue'?rule.blue:0))));
+            if(light==='gold')ally.goldEdge=Math.max(ally.goldEdge||0,rule.gold);
             healed(this.b,ally,owner.id,hp,'O11');
-            this.emit('fx',{name:'gleanLight',x:corpse.x,y:corpse.y-corpse.h*.3,x2:ally.x,y2:ally.y-ally.h*.6,color,size:20,targetId:ally.id,xyz:from,xyz2:this.actorPoint(ally),visual:{skill:'O11',rank:u.summonRank}});
         }
         this.skillSound('recover',owner.id,'O11',this.b.shot,u.id,true);
+        return stop();
+    }
+    private gleanAllies(u:Unit,owner:Unit){
+        return this.b.units.filter(v=>equipmentActor(v)&&!v.dead&&v.hp>0&&(v===owner||this.actorGap(owner,v)<=gleanRule(u.summonRank).reach));
     }
     /** 소환자에게 이어진 살아 있는 실과, 그 선분에 걸린 적. */
     private threads(owner:Unit){
@@ -1682,7 +1710,7 @@ export abstract class Engine {
         if(this.checkEnd())return;
         if(t.index>=t.queue.length){b.active=t.returnActive;delete b.summonTurn;b.reviewFocus=undefined;
             if(t.practice){this.resetPractice();}else if(t.afterActor)this.advanceAfterAction();else this.completeTeamTransition();return;}
-        const u=this.unit(t.queue[t.index]);if(!u||u.dead){t.index++;delete t.entry;t.stage='approach';t.elapsed=0;t.start=undefined;t.destination=undefined;return;}
+        const u=this.unit(t.queue[t.index]);if(!u||u.dead||u.summonKind==='gleaner'&&u.summonActionRound===b.round){t.index++;delete t.entry;t.stage='approach';t.elapsed=0;t.start=undefined;t.destination=undefined;return;}
         b.active=u.id;
         if(t.stage==='approach'&&!t.start){
             t.entry??={elapsed:0,passed:false};
@@ -1691,7 +1719,7 @@ export abstract class Engine {
         if((u.summonKind==='gleaner'||u.summonKind==='sew')&&t.stage==='approach'){
             const owner=this.unit(u.summonOwner||''),next=()=>{t.stage='wait';t.elapsed=0;t.hold=this.actionReviewSeconds();this.emit('change');this.emit('save');};
             if(!owner){t.index++;delete t.entry;return;}
-            if(!t.start){t.start={x:u.x,y:u.y};if(u.summonKind==='gleaner'){t.targetId=this.gleanTarget(u)?.id;u.moveLeft=SUMMON_TUNING.gleaner.move;}this.emit('change');}
+            const begin=!t.start;if(begin){t.start={x:u.x,y:u.y};this.emit('change');}
             t.elapsed+=dt;b.reviewFocus={x:u.x,y:u.y-u.h*.5};
             if(u.summonKind==='sew'){
                 // 팽팽해지는 동안 실이 아니라 걸린 적을 본다.
@@ -1699,11 +1727,10 @@ export abstract class Engine {
                 if(t.elapsed>SEW_DRAW){this.pullThreads(owner);next();}
                 return;
             }
-            const corpse=t.targetId?this.unit(t.targetId):undefined;if(!corpse){t.index++;delete t.entry;t.start=undefined;return;}
-            const at=this.actorPoint(corpse);
-            if(this.spiritFly(u,{...at,z:at.z+.35},dt,SUMMON_TUNING.gleaner.speed)){this.glean(u,corpse);next();}
-            else if(u.moveLeft<=0||t.elapsed>4)next();
-            return;
+            const team=t.queue.slice(t.index).map(id=>this.unit(id)).filter((v):v is Unit=>!!v&&!v.dead&&v.summonKind==='gleaner');
+            if(this.stepGleaners(team,begin,dt))return;
+            for(const v of team)if(v!==u)v.summonActionRound=b.round;
+            next();return;
         }
         const kind=u.enthrall?'thrall':u.summonKind||'lantern',owner=u.summonOwner?this.unit(u.summonOwner):undefined,baseConfig=kind==='lantern'&&owner&&playerRangeApplies(owner,SKILLS.O12)?{...SUMMON_TUNING[kind],reach:PLAYER_LANTERN_RANGE.reach}:SUMMON_TUNING[kind],groundBound=!!u.enthrall&&!flyingEnemy(u);
         const nativeFlight=!!(b as any).honroTopview&&(u.enthrall?!!(u as any).hpx?.target:!groundBound&&!(kind==='lantern'&&u.summonXYZ));
@@ -2149,19 +2176,12 @@ export abstract class Engine {
         if(!owner||owner.dead&&p.body){this.remove(p);return;}
         if(p.xyz&&p.planar?.terminal==='cancel'){this.remove(p);return;}
         if((this as any).supportedShot?.(p)&&p.equipment&&gearBody(p)){
-            const arrow=p.skill==='A11'&&gearHas(p,'se_drop')&&!p.equipment.bounced;
             const blade=p.skill==='S09'&&gearHas(p,'hw_blade')&&p.equipment.groundLeft===undefined;
-            if((arrow||blade)&&p.planar){
-                // The ground at the range endpoint supplies the low rebound for
-                // these two relics. A drop shot resolves its aimed target first.
-                const target=arrow&&this.b.units.some(t=>!t.dead&&this.guidanceTarget(owner,t)&&precise(this,p,t)&&!this.projectileCollision(p,this.damageAim(t),1,p.owner,[],false));
-                if(!target){
-                    const length=arrow?600:400,speed=Math.hypot(p.vx,p.vy)||1;
-                    if(arrow){p.equipment.bounced=true;p.equipment.travelled=0;p.equipment.travelMax=length;p.damage*=.65;p.bounces++;}
-                    else p.equipment.groundLeft=length;
-                    p.flightAge=0;p.planar={...p.planar,mode:p.mode,lob:false,arcStart:0,seconds:length/speed,stop:1,hit:'contact'};
-                    this.fx('spark',p.x,p.y,p.color,18);return;
-                }
+            if(blade&&p.planar){
+                const length=400,speed=Math.hypot(p.vx,p.vy)||1;
+                p.equipment.groundLeft=length;
+                p.flightAge=0;p.planar={...p.planar,mode:p.mode,lob:false,arcStart:0,seconds:length/speed,stop:1,hit:'contact'};
+                this.fx('spark',p.x,p.y,p.color,18);return;
             }
         }
         if(finishPlanarWarrior(this,p)||finishPlanarSkill(this,p))return;
@@ -2288,7 +2308,6 @@ export abstract class Engine {
         p.vx=motion.vx;p.vy=motion.vy;
         if (!p.apex && (p.xyz&&'xyz' in motion&&motion.xyz ? (priorUp??0)>0&&motion.xyz.vz<=0 : plan?p.mode==='seekRain'&&(p.flightAge||0)>=plan.seconds*.48:p.prevVy < 0 && p.vy >= 0)) {
             p.apex = true;
-            if(p.mode==='foldArrow')this.skillSound('accelerate',p.owner,p.skill,p.shot);
             if(newSkill(p))p.apexY=Math.min(p.apexY??p.y,p.y);
             if((p.mode==='arcaneJudgment'||p.mode==='starHunt'||p.mode==='nightParade')&&this.launchUltimateChildren(p))return;
             if(!p.xyz&&['cluster','rain','seekRain'].includes(p.mode)){this.splitRain(p);return;}
@@ -2463,7 +2482,7 @@ export abstract class Engine {
         return Math.hypot(a.x-b.x,a.y-b.y);
     }
     effectHeight(from:Vec,to:Vec){return Math.abs(to.y-from.y);}
-    abstract worldStakeImpact(_u: Unit, _p: Projectile, _z: NonNullable<Battle['stakes']>[number], _radius: number, _damage: number): boolean;
+    abstract worldStakeImpact(_u: Unit, _p: Projectile, _z: NonNullable<Battle['stakes']>[number], _radius: number, _damage: number, _force?: number): boolean;
     abstract mergeWorldBodies(_u: Unit, _parts: Unit[]): void;
     abstract splitWorldBodies(_u: Unit, _parts: Unit[]): void;
     stepUnits(dt: number) {

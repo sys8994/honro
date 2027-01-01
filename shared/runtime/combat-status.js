@@ -56,6 +56,7 @@ function entries(b,u){
  if(u.honroMonsterVariant)add('power',variantNames[u.honroMonsterVariant],variantNames[u.honroMonsterVariant]+' 정예');
  if(u.bound>0)add('bind','결박',`결박 ${u.bound}회 · 이동력 감소·이동 소모 증가`,u.bound);
  if(u.slowed)add('slow','감속','감속 '+Math.round(u.slowed.factor*100)+'%');
+ if(u.sealWeak)add('bind','봉진',`봉진 · 형·기·혼 피해 ${Math.round(u.sealWeak*100)}% 더 받음 · 진을 벗어나면 풀림`,Math.round(u.sealWeak*10));
  if(u.curseTurns>0){const parts=[`저주 ${u.curseTurns}턴`];if(u.curseDamage>0)parts.push(`매 턴 기본 피해 ${+(u.curseDamage*(u.curseDamageOrigin?.damageRoll??1)).toFixed(1)}`);if(u.curseAttack>0)parts.push(`공격력 ${Math.round(u.curseAttack*100)}% 감소`);if(u.curseArmor>0)parts.push(`방어력 ${Math.round(u.curseArmor*100)}%p 감소`);add('curse','저주',parts.join(' · '),u.curseTurns);}
  if(u.betrayalUntil>0&&u.betrayalUntil>=b.round)add('betrayal','이간','이간 · 같은 편의 공격 대상이 됨',u.betrayalUntil-b.round+1);
  if(u.manifested)add('manifest','현형',`현형 · 동료에게도 보임 · ${Math.max(1,(u.manifestedUntil||b.round)-b.round+1)}턴`);
@@ -68,7 +69,7 @@ function entries(b,u){
  for(const w of u.weaken||[])if(w.until>=b.round)add('curse','쇠약',`쇠약 · 공격력 −${Math.round(w.attack*100)}%`+(w.armor?` · 방어력 −${Math.round(w.armor*100)}%p`:'')+` · ${w.until-b.round+1}턴`,w.until-b.round+1);
  if(Object.values(u.wounds||{}).some(w=>w.count>0)){const n=Math.max(...Object.values(u.wounds).map(w=>w.count));add('curse','살흔',`살흔 ${n}`,n);}
  if(u.soulRemnants>0)add('remnant','잔혼',`잔혼 ${u.soulRemnants}/3 · 셋이 모이면 다음 혼행 강화`,u.soulRemnants);
- if(u.goldEdge)add('power','금빛','금빛 · 다음 공격 피해 20% 증가');
+ if(u.goldEdge)add('power','금빛',`금빛 · 다음 공격 피해 ${Math.round(u.goldEdge*100)}% 증가`);
  if(u.knot){const ally=(b.units||[]).find(v=>v.id===u.knot.ally);add('shield','고운 매듭',`고운 매듭 · ${ally?.name||'동행'} · 4m 넘게 벌어지면 풀리며 둘 다 보호막`);}
  if(u.mark>0)add('prepared','표식','표식 · 표식을 남긴 편의 다음 직격 피해 50% 증가');
  if(u.breaks>0)add('guard','방어 붕괴',`방어 붕괴 · 다음 피격 ${u.breaks}회 방어력 약화`,u.breaks);

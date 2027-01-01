@@ -42,7 +42,7 @@ import {beam} from './act2/beam.mjs';
 // practice packet. Do not infer an opening from the presence of a rest route.
 export const fields=new Map([
   ['act1-01-cte2','inn'],['act1-02-cte2','act1-02'],['act1-03-seonangnaru-v4','act1-03'],
-  ...[4,5,6,7,8,9,10].map(n=>'act1-'+String(n).padStart(2,'0')).map(id=>[id+'-cte3',id]),['practice-act1','day'],
+  ...[4,5,6,7,8,9,10].map(n=>'act1-'+String(n).padStart(2,'0')).map(id=>[id+'-cte3',id]),['practice-act1','practice'],
 ]);
 const enabled=()=>option('rebirth')!=='0';
 // Acts 2 and 3 keep each chapter's light in a file of its own (rebirth/act2/NN.mjs, act3/NN.mjs).
@@ -247,6 +247,7 @@ export async function openRebirth(packet){
           arrival=chapter?attached.climb():look.phase(arrival,minutes,parts.resting);
           const {sun,hemisphere,fog,shadow}=parts;attached.parts=parts;
           night=arrival;
+          if(own?.weathered)look.overcast(weather);
           look.apply(arrival);
           sun.color.setRGB(...look.light('sun',arrival));sun.intensity=look.strength(arrival);
           hemisphere.color.setRGB(...look.light('sky',arrival));hemisphere.groundColor.setRGB(...look.light('ground',arrival));
@@ -267,7 +268,8 @@ export async function openRebirth(packet){
           grade.bloomGain.value=look.mix('bloom',arrival);
           grade.shadowsTint.value.fromArray(look.mix('shadowsTint',arrival));grade.lightsTint.value.fromArray(look.mix('lightsTint',arrival));
           compose.shaftColor.value.setRGB(...look.mix('shaft',arrival));compose.aoTint.value.setRGB(...look.mix('aoTint',arrival));
-          if(!opening&&!own&&weather&&!(traits?.underground&&look.closed(arrival)>.5)){
+          if(own?.weathered&&look.veil){look.sheet(sun.color,look.veil*.55,1);look.sheet(hemisphere.color,look.veil*.5,1);grade.saturation.value*=1-.16*look.veil;grade.contrast.value*=1-.05*look.veil;}
+          if(!opening&&(!own||own.weathered)&&weather&&!(traits?.underground&&look.closed(arrival)>.5)){
             sun.intensity*=weather.key;hemisphere.intensity*=weather.fill;
             shadow.intensity*=.36+.64*weather.key;
           }
@@ -289,7 +291,8 @@ export async function openRebirth(packet){
           const [dense,fall,level,base]=look.mix('fogShape',night);
           // In a hall that air is the depth itself, and more of it stays.
           const [thin,even]=look.mix('clearAbove',night)||[.72,.55];
-          look.fog.fogShape.value.set(dense*(1-thin*height),fall,level,base*(1-even*height));
+          const damp=look.damp;
+          look.fog.fogShape.value.set((dense+damp*.019)*(1-thin*height),fall*(1-.35*damp),level,(base+damp*.0062)*(1-even*height));
           // Seen from above there is no sky to carry the picture: deepen it.
           pipeline.grade.contrast.value=look.mix('contrast',night)+(opening?.11:0)*height;
           look.fog.fogPhase.value.z=look.mix('fogPhase',night)[2]+Math.max(0,reach-6)*height;

@@ -106,10 +106,7 @@ export const morning={...daylight,direction:polar(48,32),skySun:polar(48,32),
   sun:c(1,.86,.63),strength:7.1,sky:c(.40,.65,.76),ground:c(.22,.31,.24),
   fogColor:c(.213,.386,.425),fogGlow:c(.75,.72,.54),fogShape:[.006,.16,0,.00086],
   shaft:c(.295,.28,.203),ridgeSky:c(.36,.59,.67),shadowsTint:c(-.006,.006,.009)};
-const afternoon={...daylight,sun:c(1,.79,.56),direction:polar(-54,31),skySun:polar(-54,31),
-  rim:c(.72,.57,.43),cloudLit:c(1.8,1.42,1.19),fogColor:c(.30,.36,.42),fogShape:[.0048,.135,0,.00078],
-  sky:c(.48,.60,.74),earth:c(.115,.083,.056),strength:7,contrast:1.19,exposure:1.14};
-const palettes={inn:moods,day:[afternoon]},turnOfDay=1440;
+const palettes={inn:moods},turnOfDay=1440;
 // `hours` (act1/hours.mjs) names a field's skies along its story clock, and the
 // one of the camp before it. Without them a field keeps one sky, or walks the inn's.
 // `own`: the one or two moods of a chapter that keeps its light in its own file
@@ -147,6 +144,25 @@ export function createLook(profile='inn',hours=null,own=null){
   const strength=t=>{const f=handover(t);return mix('strength',mouth(t))*(f<0?1:Math.min(1,Math.abs(2*f-1)*1.25));};
   // Out of a cave the mouth blazes long before the ground under one's feet is lit.
   const mouth=t=>{const [a,b,f]=span('closed',t),s=THREE.MathUtils.smoothstep;return a===b?t:t-f+(a>b?s(f,0,.24):s(f,.76,1));};
+  // Weather over an hour: cloud closes the sky and takes its colour and its sun,
+  // mist and rain thicken the air. Each keeps the hour's own brightness.
+  let veil=0,damp=0;
+  const grey=new THREE.Color(),sheet=(target,amount,level)=>{const l=target.r*.2126+target.g*.7152+target.b*.0722;target.lerp(grey.setRGB(l*.94*level,l*level,l*1.1*level),amount);};
+  function overcast(weather){
+    const s=weather?.strength??0;
+    veil={'broken-cloud':.5,fog:.55,rain:.62+.36*s}[weather?.id]*(weather?.id==='rain'?Math.min(1,.55+s):s)||0;
+    damp={fog:1,rain:.62,'broken-cloud':.06}[weather?.id]*s||0;
+  }
+  function cover(){
+    if(!veil&&!damp)return;
+    const shape=sky.cloudShape.value;shape.x=Math.min(.97,shape.x+veil*.42);shape.y=Math.min(1,shape.y+veil*.14);
+    for(const k of ['zenith','middle','rim'])sheet(sky[k].value,veil*.78,1-.14*veil);
+    for(const k of ['glow','ember','cloudLit'])sheet(sky[k].value,veil*.82,1-.56*veil);
+    sheet(sky.cloudShade.value,veil*.5,1+.25*veil);
+    sky.sunDisk.value.multiplyScalar((1-veil)**3);sky.starlight.value*=(1-veil)**2;sky.moonlight.value*=1-.9*veil;
+    sheet(sky.ridgeSun.value,veil*.8,1-.55*veil);
+    sheet(fog.fogGlow.value,veil*.75,1-.4*veil);sheet(fog.fogColor.value,veil*.5,1+.18*damp);
+  }
   const closed=t=>mix('closed',mouth(t)),outside=/^(zenith|middle|rim|glow|ember|cloudLit|cloudShade|sunDisk)$/;
   function apply(t){
     for(const k of colors)sky[k].value.setRGB(...light(k,outside.test(k)?mouth(t):t));
@@ -161,7 +177,8 @@ export function createLook(profile='inn',hours=null,own=null){
     fog.fogShape.value.fromArray(mix('fogShape',t));fog.fogPhase.value.fromArray(mix('fogPhase',t));
     fog.farWood.value.fromArray(mix('farWood',t));fog.hollow.value.fromArray(mix('hollow',t));
     fog.sunDir.value.copy(direction('direction',t));
+    cover();
   }
   apply(0);
-  return {sky,fog,apply,mix,closed,light,direction,key,strength,phase,count};
+  return {sky,fog,apply,overcast,sheet,get veil(){return veil;},get damp(){return damp;},mix,closed,light,direction,key,strength,phase,count};
 }

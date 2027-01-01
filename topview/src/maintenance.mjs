@@ -270,6 +270,9 @@ export function handleMaintenance(app, el) {
     case 'maintenance-confirm':
       app.maintenance.confirm = id || null;
       break;
+    case 'maintenance-ranks':
+      if (app.training) G.HonroTraining.rankAll(app, Number(id));
+      return true;
     case 'maintenance-bulk':
       if (!id || app.maintenance.confirm !== id) return true;
       app.maintenance.confirm = null;

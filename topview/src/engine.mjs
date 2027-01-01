@@ -25,6 +25,9 @@ const yeonmokSightMeters=41,yeonmokPursuitMeters=46;
 // with a clear line, its nearby pack wakes with it, and an awake foe keeps
 // coming from farther out. Distant untouched encounters remain asleep.
 const engagedSightMeters=22,engagedPursuitMeters=30,packAlertMeters=9;
+// The practice field holds nine separate encounters on one ridge. They see and
+// follow a shorter way, so one fight does not rouse the next.
+const practiceSightMeters=13,practicePursuitMeters=19,practicePackMeters=16;
 export function spatialEngine(C,space,projection,world) {
   const legacyMovement=typeof C.migrateMovementBudget!=='function';
   const layered=!!world?.cte?.terrainBodyIds?.length;
@@ -176,7 +179,8 @@ export function spatialEngine(C,space,projection,world) {
         }
         return;
       }
-      const sight=engagedSightMeters*(this.combat3d?.scale??112.5);
+      const practice=this.b.mode==='practice';
+      const sight=(practice?practiceSightMeters:engagedSightMeters)*(this.combat3d?.scale??112.5);
       const woken=[];
       for(const foe of this.actors(1)){
         if(foe.awake)continue;
@@ -190,7 +194,7 @@ export function spatialEngine(C,space,projection,world) {
       }
       // One alerted member rouses the rest of its own nearby pack. Separate
       // packs and held roosts still need their own sighting or a real hit.
-      const reach=packAlertMeters*(this.combat3d?.scale??112.5);
+      const reach=(practice?practicePackMeters:packAlertMeters)*(this.combat3d?.scale??112.5);
       for(const first of woken){
         const a=center(first);
         for(const mate of this.actors(1)){
@@ -218,7 +222,7 @@ export function spatialEngine(C,space,projection,world) {
       }
       if(!this.b.honroTopview)return super.combatEnemies();
       const allies=this.activationAllies();
-      const pursuit=engagedPursuitMeters*(this.combat3d?.scale??112.5);
+      const pursuit=(this.b.mode==='practice'?practicePursuitMeters:engagedPursuitMeters)*(this.combat3d?.scale??112.5);
       // The same eligibility as the base engine, with the Full 3D pursuit radius.
       return this.actors(1).filter(foe=>!foe.summoned&&!foe.honroObjectiveTarget&&!foe.honroMonsterState?.mergedInto&&
         !foe.honroMonsterState?.attachedTo&&foe.tvDuty?.mission!=='wait'&&
@@ -1156,9 +1160,11 @@ export function spatialEngine(C,space,projection,world) {
           (u.hp<=0||u.eaterCapturedBy||u.aiMove))return super.enemyAction(u);
       if(b.turnAge<.22)return;
       if(C.monsterTurn(this,u))return;
-      if(!u.aiAim&&u.moveLeft>3){
+      if(!u.aiAim&&u.moveLeft>3&&u.tvLured!==b.round){
         const lure=C.lureStakeFor(this,u);
-        if(lure&&this.travelToward(u,{x:lure.x,y:lure.y},this.simulationStep)){u.intent='유인진목에 이끌림';return;}
+        if(lure&&!C.stakeContact(lure,u,true)&&this.travelToward(u,{x:lure.x,y:lure.y},this.simulationStep)){u.intent='유인진목에 이끌림';return;}
+        // 닿았거나 길이 막혔으면 이끌림은 이번 라운드에 끝난다. 남은 이동력은 제 뜻대로 쓴다.
+        if(lure){u.tvLured=b.round;delete u.tvPath;}
       }
       if(u.aiAim&&u.aiAim.age<C.ENEMY_AIM_TELEGRAPH)return;
       if(b.tvCteCampaign&&space.map?.actorSites&&!u.tvDuty)assignDuty(this,u,space.map);

@@ -1,181 +1,85 @@
 import {SKILLS} from './data';
-import type {ClassId,HeroProgress} from './types';
-import {heroStats,TALENT_MAP,volleyCount,knockbackResistance,skillManaFactor,skillDamageFactor,stakeDuration} from './progression';
-import {passiveTuning,HERO_ARMOR_CAP} from './passiveBalance';
+import {TALENT_MAP,skillEffectRows,type EffectRow} from './progression';
 import {SKILL_LAYOUTS} from './skillTree';
-import {BETRAY_TURNS,MANIFEST_TURNS,MANIFEST_FORM_BONUS,SPIRIT_TURNS,SEW_TURNS} from './occultData';
+import {multishotProfile} from './projectileGrowth';
 import * as R from './skillRules';
 
 /**
- * 감사 전용 모형. 이 파일의 어떤 값도 실제 피해, 비용, SP에 곱해지지 않는다.
- * 피해와 유효 타수는 tools/balance/skill-bench.mjs가 정식 전투 엔진에서 잰 표본을 쓰고,
- * 여기서는 표본에 나타나지 않는 제어·방어·회복·소환의 값과 비용, 선행 SP만 매긴다.
+ * 진단 전용. 이 파일의 어떤 값도 실제 피해, 기력, SP, 예측, AI, 툴팁에 쓰이지 않는다.
+ * 기예마다 고유성 전체를 보정계수 K 하나로만 반영하고 모든 경지가 같은 K를 쓴다.
  */
-export const AUDIT={
- /** 한 전투를 짧은 교전과 긴 교전으로 본다. */
- short:3,long:8,
- /** 적의 한 행동을 막는 가치. 같은 레벨 기본기 한 방의 값으로 잰다. */
- enemyAction:.85,
- /** 적의 이동만 막는 가치. 원거리 적은 그대로 쏘므로 행동 봉쇄보다 싸다. */
- enemyMove:.40,
- /** 적을 뜻한 곳으로 옮기거나 떨어뜨리는 가치. */
- shove:.30,
- /** 체력 1을 지키거나 되돌리는 값 / 피해 1을 주는 값. */
- heal:.75,
- /** 한 라운드에 한 영웅이 받을 것으로 보는 최대 체력 비율. */
- incoming:.16,
- /** 실전에서 겨눈 대로 맞는 비율. 원거리 곡사보다 근접과 넓은 범위가 쉽다. */
- aim:{sword:.92,rush:.80,blade:.80,distance:.78,drop:.70,speed:.80,gourd:.76,wave:.78,stake:.70,launch:.74,bind:.72,summon:.95} as Record<string,number>,
- /** 단독·밀집·종대를 만나는 비율. */
- formation:{solo:.45,cluster:.35,file:.20},
-} as const;
+export const BALANCE_K:Record<string,{k:number;why:string}>={
+ M04:{k:1.10,why:'가는 길의 적마다 두 번까지 방전'},
+ M05:{k:1.05,why:'천장을 지나 범위 안 모두에게 낙뢰'},
+ M02:{k:1.10,why:'범위 빙결'},
+ M13:{k:1.05,why:'남는 회오리가 끌고 띄움'},
+ M03:{k:1.05,why:'양옆으로 번지는 넓은 파동'},
+ M12:{k:1.05,why:'면과 모서리의 넓은 범위'},
+ M15:{k:1.10,why:'여러 선이 겹치는 넓은 팔각'},
+ M07:{k:1.05,why:'쉰 라운드마다 커지나 적이 와야 터짐'},
+ M99:{k:1.10,why:'가두고 약하게 만듦'},
+ A07:{k:1.10,why:'최대 체력에 비례하는 독'},
+ A06:{k:1.05,why:'체력과 기력을 되찾음'},
+ A99:{k:1.05,why:'처형과 추가 치명'},
+ A11:{k:1.05,why:'좁은 원 안의 여러 적'},
+ A13:{k:1.10,why:'추적'},
+ A15:{k:1.10,why:'추적하는 일곱 발'},
+ A12:{k:1.05,why:'날개 폭으로 쓸어 벰'},
+ A05:{k:1.05,why:'크게 밀침'},
+ A02:{k:1.05,why:'관통'},
+ A03:{k:1.05,why:'이웃한 적에게 튐'},
+ S02:{k:.95,why:'체력을 쓰고 좁은 한 명'},
+ S15:{k:1.05,why:'첫 몸을 멀리 밀침'},
+ S13:{k:1.05,why:'길과 착지 둘레를 함께 벰'},
+ S09:{k:1.05,why:'땅을 따라 여러 적을 지남'},
+ S10:{k:1.05,why:'끌어당김'},
+ S12:{k:1.10,why:'여러 검기가 두 번까지'},
+ O02:{k:1.05,why:'벽을 지나며 약화를 남김'},
+ O03:{k:1.10,why:'띄워 묶음'},
+ O05:{k:1.05,why:'적이 걸어온 길의 적까지'},
+ O16:{k:1.10,why:'넓게 모여드는 혼령'},
+ O10:{k:1.10,why:'발을 묶음'},
+ O13:{k:1.05,why:'세워 둔 턴마다 반복'},
+};
+export const K_RANGE=[.90,1.10] as const;
+/** 한 번의 시전에서 반드시 이어지는 타격의 합. 조건에 따라 더 맞는 몫은 conditions에 글로만 남긴다. */
+const fixedHits=(id:string,rank:number)=>id==='S07'?R.COMBO_CUTS.reduce((sum,c)=>sum+c.damage,0):id==='S13'?R.crossfallRule(rank).pass:id==='A04'?multishotProfile(SKILLS.A04,rank)!.count:1;
+const conditions:Record<string,string>={
+ M03:'직격과 파동을 함께',M04:'병 하나가 같은 적을 두 번까지',M11:'왕로와 귀로에 한 번씩',M15:'세 선까지 겹침',M07:'세 라운드를 쉬면 220%',
+ A04:'한 번에 쏜 화살 전부의 합',A15:'한 적에게 네 발까지 255%',A08:'파편 65%까지',A03:'도약마다 72%',A12:'옆바람과 날개',A07:'라운드마다 독',
+ S13:'착지 검기를 함께',S11:'양날 교차 +20~30%',S12:'검기마다 두 번까지',S09:'뒤로 갈수록 85%',S02:'칼끝에서 방어 절반',O16:'혼령 여럿이 겹침',O13:'턴마다 한 번',
+};
 
-export interface ContactSample {direct:number;lasting:number;hits:number;self:number;}
-export interface SkillSample {id:string;rank:number;cost:number;solo:ContactSample|null;cluster:ContactSample|null;file:ContactSample|null;}
-export interface SkillContext {/** 같은 직업 기본기 한 방 */basic:number;hp:number;mp:number;regen:number;enemyHp:number;}
-export interface SkillWorth {damage:number;control:number;guard:number;support:number;total:number;hits:number;}
-
-const branchOf=(id:string)=>SKILLS[id]?.branch??'';
-/** 표본에 나타나지 않는 효용. 단위는 기본기 한 방이며, 같은 이익을 피해와 두 번 더하지 않는다. */
-function utility(id:string,rank:number,hits:number,c:SkillContext){
- const A=AUDIT,act=A.enemyAction,move=A.enemyMove,shove=A.shove,B=c.basic,hp=(n:number)=>n*c.hp*A.heal/B,mp=(n:number)=>n*c.mp*.010;
- const out={control:0,guard:0,support:0};
- switch(id){
-  case 'M02':out.control=move*hits;break;
-  case 'M13':out.control=(shove+move*.5)*hits;break;
-  case 'M07':out.control=.25*R.stakeRadiusGrowth(rank);break;
-  case 'M08':out.control=(shove+move)*1.8*R.stakeRadiusGrowth(rank);break;
-  case 'M10':out.support=2.2*(hp(.06+.01*rank)+mp(.07+.01*rank))+.15;break;
-  case 'M09':out.support=.70+.10*(rank-1)+(rank>1?hp(.08)+mp(.08):0);break;
-  case 'M99':out.control=2*(.45*act+move)*R.stakeRadiusGrowth(rank);break;
-  case 'A05':out.control=shove*(1+.06*(rank-1))*hits;break;
-  case 'A06':{const drain=R.rankMix(.05,.12,rank);out.support=drain*A.heal*1.2+mp(.02);break;}
-  case 'A10':out.support=mp(.28)+.7*R.rankMix(.35,.70,rank)*1.6;break;
-  case 'S08':{const v=R.guardRule(rank);out.guard=hp(A.incoming*1.7*v.reduction);out.support=A.incoming*1.7*c.hp*v.reflect/B;out.control=.35;break;}
-  case 'S14':{const v=R.bladeScreenRule(rank);out.guard=Math.min(v.blocks,1.6*v.rounds)*act*.60;break;}
-  case 'S01':case 'S06':out.support=.15;out.control=id==='S01'?shove*.5*hits:0;break;
-  case 'S04':out.support=.15;break;
-  case 'S13':out.support=.20;break;
-  case 'S15':out.control=shove*1.3*hits;out.support=.15;break;
-  case 'S10':out.control=shove*1.5*hits;break;
-  case 'O02':{const v=R.pallorRule;out.control=hits*v.rounds*(v.attack*act+v.armor*1.1);break;}
-  case 'O03':out.control=hits*R.hoistRule(rank).rounds*move*.8;break;
-  case 'O08':out.support=MANIFEST_FORM_BONUS[rank-1]*Math.min(3,MANIFEST_TURNS[rank-1])*.30*hits;break;
-  case 'O06':{const v=R.lightnessRule(rank);// 동행의 평범한 한 방은 약 60~140 N·s를 남긴다.
-   out.support=hits*Math.min(3,v.rounds)*2.2*v.damage*(c.basic/60)/B+hits*shove*(1/v.mass-1)*.8;break;}
-  case 'O07':out.control=Math.min(3,BETRAY_TURNS[rank-1])*(act*.55+.25);break;
-  case 'O10':{const v=R.earthbindRule(rank);out.control=Math.min(3,v.rounds)*move*hits+.25*(v.attack*act+v.armor)*2;break;}
-  case 'O09':{const v=R.enthrallRule(rank);out.control=Math.min(3,v.actions)*act+.35;out.support=Math.min(3,v.actions)*.75;break;}
-  case 'O12':out.support=Math.min(5,SPIRIT_TURNS[rank-1])*(rank<4?1:1.35)*.42*(1+.09*(rank-1));break;
-  case 'O11':out.support=1.15*(hp(R.gleanRule.hp)*2.5+mp(R.gleanRule.mp)*2.5+R.gleanRule.attack*2.5)/3*Math.min(3,SPIRIT_TURNS[rank-1]/2);out.guard=.2;break;
-  case 'O15':{const v=R.echoRule(rank);out.support=Math.min(5,SPIRIT_TURNS[rank-1]-1)*v.count*v.power*1.45*.62;break;}
-  case 'O14':out.control=1.6*Math.min(3,[2,2,2,3,3,3,4,4][rank-1])*act;out.support=.5;break;
- }
- return out;
-}
-/**
- * 표본 장면에서는 일어나지 않는 피해. 진목은 적이 걸어 들어와야 터지고 실은 소단이 자리를 옮겨야 적을 긋는다.
- * 세 라운드 동안 실제로 걸리는 횟수를 두고, 위력은 같은 직업 기본기와의 피해 비율로 읽는다.
- */
-function awaited(id:string,rank:number){
- const per=(base:string,share=1)=>SKILLS[id].damage*share*skillDamageFactor(rank)/SKILLS[base].damage;
- // 유지가 길수록 적이 그 자리를 지날 기회가 늘지만 전투가 옮겨 가면 멈춘다.
- const met=(n:number)=>n*(1+.10*Math.min(5,stakeDuration(id,rank)-3));
- switch(id){
-  case 'M07':return per('M01')*met(1.5)*R.stakeRadiusGrowth(rank);
-  case 'M08':return per('M01')*met(1.3)*R.stakeRadiusGrowth(rank);
-  case 'M99':return per('M01',22/35)*met(1.7)*R.stakeRadiusGrowth(rank);
-  case 'O13':return per('O01')*1.15*Math.min(3,SEW_TURNS[rank-1]);
- }
- return 0;
-}
-/** 한 번의 시전이 남기는 값. 대열별 표본을 실제 만나는 비율로 섞는다. */
-export function skillWorth(s:SkillSample,c:SkillContext):SkillWorth {
- const mixOf=(read:(v:ContactSample)=>number)=>Object.entries(AUDIT.formation).reduce((n,[k,w])=>n+w*(s[k as 'solo']?read(s[k as 'solo']!):0),0);
- const aim=s.id==='M10'||s.id==='M09'||s.id==='A10'||s.id==='S08'||s.id==='S14'?1:s.id==='A13'||s.id==='A15'?.90:AUDIT.aim[branchOf(s.id)]??.82;
- const hits=mixOf(v=>v.hits),u=utility(s.id,s.rank,hits||1,c);
- // 한 적에게 몰린 피해는 그 적의 체력에서 멈춘다. 보통 적과 체력이 세 배인 정예를 반씩 만난다고 본다.
- const cap=(v:ContactSample)=>{const n=Math.max(1,v.hits),one=(v.direct+v.lasting)/n;return n*(Math.min(one,c.enemyHp)+Math.min(one,c.enemyHp*3))/2;};
- const damage=((mixOf(cap)-mixOf(v=>v.self)*AUDIT.heal)/c.basic+awaited(s.id,s.rank))*aim;
- const control=u.control*aim,guard=u.guard,support=u.support*(s.id.startsWith('O')?.9:1);
- return {damage,control,guard,support,total:damage+control+guard+support,hits};
-}
-/** 기력이 되는 만큼 기예를 쓰고 나머지는 기본기로 채운 전투 전체의 값. */
-export function battleWorth(total:number,cost:number,turns:number,c:SkillContext){
- const casts=cost>0?Math.min(turns,Math.floor((c.mp+c.regen*(turns-1))/cost)):turns;
- return {casts,total:casts*Math.max(total,0)+(turns-casts)*.8};
+export interface BalanceRow {id:string;rank:number;power:number;cost:number;sp:number;k:number;why:string;compare:number;condition:string;values:EffectRow[];}
+export function balanceRow(id:string,rank:number):BalanceRow {
+ const rows=skillEffectRows(id,rank),s=SKILLS[id],{k,why}=BALANCE_K[id]??{k:1,why:''};
+ const cost=s.passive?0:Number(rows.find(r=>r.label==='기력')?.value??0);
+ const first=rows.findIndex(r=>r.label==='기력'),power=!s.passive&&s.damage>0&&first>0?Number(rows[0].value)*fixedHits(id,rank):0;
+ return {id,rank,power,cost,sp:investedPoints(id,rank),k,why,compare:power*k,condition:conditions[id]??'',values:rows.slice(s.passive?0:first+1)};
 }
 /** 이 경지까지 드는 최소 SP. 같은 계열의 앞 기예를 한 단계씩 배운 값을 포함한다. */
 export function investedPoints(id:string,rank:number){const t=TALENT_MAP[id];return t?(t.passive?0:t.row)+rank:0;}
-
-/** 패시브와 기초 단련은 네 축으로 나누어 본다. */
-export interface SpAxes {offense:number;survival:number;sustain:number;mobility:number;}
-export const SP_ROLES:Record<string,SpAxes>={
- striker:{offense:.60,survival:.20,sustain:.10,mobility:.10},
- protector:{offense:.15,survival:.65,sustain:.10,mobility:.10},
- channeler:{offense:.25,survival:.10,sustain:.55,mobility:.10},
- skirmisher:{offense:.15,survival:.15,sustain:.10,mobility:.60},
-};
-export const SP_PASSIVE_ROLES:Record<string,string>={
- MP01:'channeler',MP02:'channeler',MP03:'striker',MP04:'striker',MP05:'striker',
- AP01:'striker',AP02:'striker',AP03:'skirmisher',AP04:'striker',AP05:'striker',
- SP01:'striker',SP02:'protector',SP03:'skirmisher',SP04:'striker',SP05:'protector',
- OP01:'striker',OP02:'striker',OP03:'protector',OP04:'protector',OP05:'striker',
-};
-/** 조건부 발동의 가동률. off는 조건을 못 맞춘 전투, on은 그 패시브를 중심에 둔 빌드다. */
-export interface SpScenario {id:string;turns:number;castCost:number;up:number;hits:number;}
-export const SP_SCENARIOS:SpScenario[]=[
- {id:'off',turns:3,castCost:24,up:.12,hits:.5},
- {id:'mixed',turns:8,castCost:30,up:.55,hits:1},
- {id:'built',turns:12,castCost:34,up:.90,hits:1.6},
-];
-export function spBuildAxes(h:HeroProgress,cls:ClassId,s:SpScenario=SP_SCENARIOS[1]):SpAxes {
- const stats=heroStats(h,cls),r=(id:string)=>Math.max(0,Math.min(8,h.ranks[id]||0)),t=(id:string)=>passiveTuning(r(id)),up=s.up;
- let offense=stats.attack*(1+Math.min(.80,stats.critChance)*(Math.min(3.5,stats.critMultiplier)-1));
- let survival=stats.hp/(1-Math.min(HERO_ARMOR_CAP,stats.armor)),budget=stats.mp+stats.regen*s.turns,cost=s.castCost,mobility=stats.move;
- if(cls==='mage'){
-  // 복기로 나눈 기력은 동행이 쓴다. 담허 자신의 총량과 구분해 절반만 자기 지속으로 본다.
-  budget+=R.returnedMana(r('MP01'))*Math.min(budget,s.turns*s.castCost)*up*.80;
-  const w=R.waveReserve(r('MP03')),held=stats.mp*.55/100;
-  offense*=1+up*.55*(held*w.damage+.35*held*w.width*2);cost*=1+up*.55*w.surcharge;
-  const g=R.gourdMastery(r('MP04'));offense*=1+up*.55*(.45*(g.effect-1)+.20*(g.impulse-1));
-  offense*=1+up*.55*R.linkedStakes(r('MP05'))*Math.min(5,1+s.turns*.35);
- }
- if(cls==='archer'){
-  let follow=0;for(let n=1;n<volleyCount(r('AP01'));n++)follow+=t('AP01').volleyFirst*Math.pow(.66,n-1);
-  offense*=1+(.30+.50*up)*follow;
-  offense*=1+(.40+t('AP04').trajectory)*(.25+.70*up);
-  // 살흔은 추가 시위와 파편을 세지 않는다. 같은 적을 n번째 맞힐 때 앞의 n−1개가 더해진다.
-  const wounds=Math.max(0,s.turns*.5*(.4+.6*up)-1)/2;offense*=1+wounds*R.woundDamage(r('AP05'))/36;
-  mobility*=1+(.25+.70*up)*t('AP03').retreat;
- }
- if(cls==='knight'){
-  const sword=(.88+(.47+t('SP01').swordCharge)*up)/(.88+.47*up),rush=1+t('SP01').rushDamage,blade=1+up*t('SP01').bladeGeometry;
-  offense*=(sword+rush+blade)/3;mobility*=1+.20*t('SP01').swordReach;
-  mobility*=1+.40*up*(75/Math.max(25,75-5*r('SP03'))-1);mobility*=1+.15*knockbackResistance(r('SP02'));
-  offense*=1+R.momentumPerMetre(r('SP04'))*(1+9*up)*.8;
-  if(r('SP05'))survival*=1+.45*up*(.20+t('SP05').lastStandHp/(1-t('SP05').lastStandGuard));
- }
- if(cls==='occultist'){
-  // 공격 가산은 네 동행이 함께 받는다. 자기 몫 1과 동행 셋의 몫 가운데 절반만 센다.
-  offense*=1+R.partyCharm(r('OP01'))*s.hits*up*2.5*1.2;
-  offense*=1+up*.16*Math.min(R.charmExtension(r('OP02')),s.turns/4)**.8;offense*=1+up*.65*R.charmAffinity(r('OP02'));
-  survival/=1-(.35+.55*up)*R.soulShareOf(r('OP03'))*.85;
-  survival*=1+up*.62*R.knotRule(r('OP04')).ward*2/AUDIT.incoming*.25;
-  const v=R.remnantRule(r('OP05'));if(r('OP05')){const share=up*Math.floor(s.turns/(v.need+1))/s.turns*1.2;offense*=1+share*v.damage*2;budget+=share*s.turns*s.castCost;}
- }
- return {offense,survival,sustain:budget/Math.max(1,cost),mobility};
-}
-/** 축마다의 비율을 역할 가중 기하평균으로 합친다. 피해%와 체력%를 그대로 더하지 않는다. */
-export function spMarginal(before:SpAxes,after:SpAxes,weights:SpAxes){
- const ratio={} as SpAxes;let log=0;
- for(const axis of ['offense','survival','sustain','mobility'] as const){ratio[axis]=after[axis]/before[axis]-1;log+=weights[axis]*Math.log(after[axis]/before[axis]);}
- return {axes:ratio,utility:Math.expm1(log)};
-}
-/** 감사 대상 목록. 기본기 4, 액티브 60, 패시브 20과 모든 경지 644가지를 누락 없이 만든다. */
+/** 기본기 4, 액티브 60, 패시브 20과 모든 경지 644가지를 누락 없이 만든다. */
 export function auditCases(){
  const basics=['M01','A01','S00','O01'].map(id=>({id,rank:1}));
  const learned=Object.values(SKILL_LAYOUTS).flat(2).flatMap(id=>Array.from({length:8},(_,i)=>({id,rank:i+1})));
  return [...basics,...learned];
 }
-export const auditCost=(id:string,rank:number,multiplier:number)=>Math.round(SKILLS[id].cost*skillManaFactor(rank)*multiplier);
+/** 잘못된 값과 투자 역전. 서로 다른 기예의 높고 낮음은 결함으로 세지 않는다. */
+export function balanceFaults(){
+ const faults:string[]=[],cases=auditCases(),seen=new Set<string>();
+ for(const {id,rank} of cases){
+  const key=id+':'+rank,row=balanceRow(id,rank),s=SKILLS[id];
+  if(seen.has(key))faults.push(key+' 중복');seen.add(key);
+  if(![row.power,row.cost,row.sp,row.compare].every(v=>Number.isFinite(v)&&v>=0)||!s.passive&&!s.basic&&s.damage>0&&row.power<=0)faults.push(key+' 잘못된 값');
+  if(row.k<K_RANGE[0]||row.k>K_RANGE[1])faults.push(key+' K 범위');
+  if(!row.values.length&&row.power===0)faults.push(key+' 효과 없음');
+  if(rank<2)continue;
+  const before=balanceRow(id,rank-1);
+  if(row.power<before.power)faults.push(key+' 위력 역전');
+  if(row.cost>before.cost)faults.push(key+' 기력 역전');
+  if(row.sp!==before.sp+1)faults.push(key+' SP 누락');
+  if(row.power===before.power&&row.cost===before.cost&&JSON.stringify(row.values)===JSON.stringify(before.values))faults.push(key+' 늘지 않음');
+ }
+ return faults;
+}

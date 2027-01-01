@@ -2,7 +2,7 @@ import {surfaceOf,targetCue} from './fieldAudio';
 export * from './fieldAudio';
 
 /** Sound only. Never attach this context to a battle, projectile or save. */
-export type SkillAudioPhase='launch'|'swing'|'hit'|'block'|'reflect'|'burst'|'terrain-break'|'plant'|'trigger'|'status'|'summon'|'depart'|'heal'|'gate-depart'|'gate-arrive'|'landing'|'split'|'flight'|'fracture'|'chain'|'turn'|'return'|'accelerate'|'pierce'|'reverse'|'converge'|'follow'|'revolve'|'recover'|'execute'|'field';
+export type SkillAudioPhase='launch'|'swing'|'hit'|'block'|'reflect'|'burst'|'terrain-break'|'plant'|'trigger'|'status'|'gather'|'summon'|'depart'|'heal'|'gate-depart'|'gate-arrive'|'landing'|'split'|'flight'|'fracture'|'chain'|'turn'|'return'|'accelerate'|'pierce'|'reverse'|'converge'|'follow'|'revolve'|'recover'|'execute'|'field';
 export type SoundPoint={x:number;y:number;z:number};
 export type SkillAudioSignal={
   phase:SkillAudioPhase;actor:string;skill:string;cast:string;autonomous:boolean;
@@ -66,10 +66,15 @@ for(const [branch,tone] of Object.entries(release)){
 }
 PLAYER_SKILL_AUDIO.A15.events.split=sound('synth:split',.68,'cast',2,'arrow.split',{eq:'highpass',hz:460,tail:.23});
 const air=sound(CHARGE_RECIPES.bow.loop,.105*trimGain(CHARGE_AUDIO_TRIM_DB.bow),'loop',1,'arrow.air',{eq:'highpass',hz:1150});
+// 고리시는 쇠줄이 풀리는 짧은 마찰음 뒤에 팽팽히 조이며 벤다.
 PLAYER_SKILL_AUDIO.A11.events.flight=air;
-// 휘돌이시는 깃이 도는 소리, 바람시는 바람을 머금은 소리로 난다.
+PLAYER_SKILL_AUDIO.A11.events.split=sound('synth:unspool',.62,'single',3,'ring.open');
+PLAYER_SKILL_AUDIO.A11.events.burst=sound('synth:shear',.80,'single',3,'ring.close');
+PLAYER_SKILL_AUDIO.A11.events.hit=sound('sword_hit',.42,'contact',2,'ring.cut',{rate:1.24,eq:'highpass',hz:900,tail:.22});
+// 휘돌이시는 깃이 도는 소리, 풍절시는 두 날개가 바람을 째는 소리로 난다.
 PLAYER_SKILL_AUDIO.A09.events.flight=sound(CHARGE_RECIPES.bow.loop,.13*trimGain(CHARGE_AUDIO_TRIM_DB.bow),'loop',1,'arrow.spin',{eq:'bandpass',hz:1720,rate:1.24});
-PLAYER_SKILL_AUDIO.A12.events.flight=sound('draft',.145,'loop',1,'arrow.fan',{eq:'bandpass',hz:1330,rate:1.04});
+PLAYER_SKILL_AUDIO.A12.events.flight=sound('draft',.19,'loop',1,'arrow.gale',{eq:'bandpass',hz:1820,rate:1.22});
+PLAYER_SKILL_AUDIO.A12.events.pierce=sound('sword_swing',.46,'contact',2,'gale.cut',{rate:1.52,eq:'highpass',hz:1500,tail:.2});
 PLAYER_SKILL_AUDIO.A07.events.status=sound('slosh',.34,'target',2,'arrow.poison',{eq:'bandpass',hz:1580,rate:1.42,tail:.27});
 const qi=launch('qi_launch');
 group(['A10'],'bow','distance',{status:sound('qi_launch',.75,'cast',2,'focus')});
@@ -95,6 +100,10 @@ const heal=sound('heal',.55,'target');
 const stake={launch:qi,plant:sound('stake_plant',.75,'cast')};
 const stakeQuiet={block:'설치 접촉은 plant가 담당',hit:'진목 본체는 trigger 한 번',burst:'진목 본체는 trigger 한 번'};
 group(['M07','M08','M99'],'stake','stake',{...stake,trigger:sound('stake_trigger',.75,'target')},stakeQuiet);
+// 쌓인 기운은 땅속의 낮은 울림으로 차오르고, 터질 때 바위가 갈라진다.
+PLAYER_SKILL_AUDIO.M07.events.gather=sound('grunt',.40,'cast',2,'stake.gather',{rate:.50,eq:'lowpass',hz:420,tail:1.1});
+PLAYER_SKILL_AUDIO.M07.events.burst=sound('rock_impact',.95,'cast',4,'stake.burst',{rate:.70,eq:'lowshelf',hz:260,db:3,tail:.9});
+PLAYER_SKILL_AUDIO.M07.quiet={block:stakeQuiet.block,hit:stakeQuiet.hit};
 group(['M10'],'stake','stake',{...stake,heal},stakeQuiet);
 group(['M09'],'stake','stake',{...stake,'gate-depart':sound('gate_depart',.75,'cast'),'gate-arrive':sound('gate_arrive',.75,'cast')},stakeQuiet);
 
@@ -122,6 +131,8 @@ group(['O01','O02','O03','O04','O05','O16'],'spirit','spirit',{...spiritRing,bur
 group(['O06','O07','O08','O09','O10'],'spirit','curse',{...spirit,status:curse});
 PLAYER_SKILL_AUDIO.O10.events.field=sound('grunt',.33,'cast',2,'grave',{rate:.62,eq:'lowpass',hz:760,tail:.9});
 group(['O11','O12','O13','O14','O15'],'spirit','summon',summon);
+// 혼을 길게 들이켜고, 돌아와 숨결로 나눈다.
+PLAYER_SKILL_AUDIO.O11.events.gather=sound('gasp',.44,'target',2,'glean.draw',{rate:.66,eq:'lowpass',hz:2600,tail:.9});
 PLAYER_SKILL_AUDIO.O11.events.recover=sound('heal',.40,'target',2,'glean',{rate:1.16,tail:.5});
 // 3D transit and non-damaging transformations. If incidental damage ever
 // arrives through these owners, the material receipt still sounds in hurt().
@@ -231,7 +242,6 @@ accent(['A06'],'recover','heal',.29,{rate:1.19,tail:.34});
 accent(['A99'],'execute','arrow_block',.45,{rate:.85,tail:.29});
 accent(['A08'],'split','shale',.65,{rate:1.14,tail:.33});
 accent(['A03'],'chain','bow_release',.33,{rate:1.1,tail:.13});
-accent(['A11'],'accelerate','enemy_wing',.31,{rate:1.28,tail:.2});
 accent(['A02','S09'],'pierce','arrow_block',.32,{rate:1.2,tail:.15});
 // 살을 지나는 실. 걸린 몸마다 얇게 한 번씩 베인다.
 PLAYER_SKILL_AUDIO.O13.events.hit=sound('sword_hit',.60,'contact',2,'thread.hit',{rate:1.12,eq:'lowpass',hz:4100,tail:.34});
@@ -239,6 +249,8 @@ accent(['O13'],'pierce','sword_swing',.50,{rate:1.46,eq:'highpass',hz:880,tail:.
 accent(['O02'],'pierce','spirit_depart',.32,{rate:1.24,tail:.21});
 accent(['O03'],'reverse','spirit_depart',.39,{rate:.81,tail:.45});
 accent(['O05'],'return','gasp',.36,{rate:.76,tail:.4});
+// 두 날이 한 몸에서 맞물리는 순간.
+accent(['S11'],'converge','sword_hit',.62,{rate:1.34,eq:'highpass',hz:1200,tail:.3});
 accent(['S12'],'revolve','sword_swing',.36,{rate:1.09,tail:.32});
 
 export type ContactAudioSignal={

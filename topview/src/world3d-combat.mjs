@@ -35,7 +35,7 @@ const echoLanes=[[-.27,.08,.35],[.27,.08,.35],[-.72,-.06,.15],[.72,-.06,.15],[0,
 const echoHand={side:.29,up:.2};
 const rushThrough=new Set(['warriorPart','warriorFlank','warriorBreach']);
 // 땅을 딛고 달리는 몸과 땅을 가르는 검기, 짝을 이루는 두 날은 바람에 밀리지 않는다.
-const windless=new Set(['warriorPart','bladeGround','bladeScissor']);
+const windless=new Set(['warriorPart','warriorDrive','bladeGround','bladeScissor']);
 const groundedBody=u=>!u.airborne&&(u.hpx?!!u.hpx.ground:!!u.groundedByPull||!air(u)&&!u.summonFloating);
 const center=u=>({x:u.x,y:u.y-u.h*.5});
 const dead=u=>u.dead||u.hp<=0||u.eaterCapturedBy||u.honroMonsterState?.mergedInto||u.honroMonsterState?.attachedTo;
@@ -75,7 +75,7 @@ function throughVeil(v,a,b){
 }
 const feetOffset=.034;
 const untimedFlight=1e6;
-const stationary=new Set(['waveRing','skyWait','ironEmitter','microEmitter','summonEcho']);
+const stationary=new Set(['waveRing','skyWait','ringWait','ironEmitter','microEmitter','summonEcho']);
 const charmModes=new Set(['curseLight','curseBetray','curseBind','curseManifest','curseEnthrall','curseEarth','curseDot','curseChain']);
 const spectralBursts=new Set(['O01','LO01','O02','O03','O04','O05','O16','O99','LO99',
   'HGS01','HGS02','HLN01','HLN02','HSH02','HMO01']);
@@ -85,7 +85,7 @@ const dropHeightBand=.56;
 const enemyFlightPitch=[-68,32];
 export const elevationBounds={
   A01:[-30,40],A02:[-30,40],A03:[-30,40],A04:[-30,40],A05:[-30,40],A06:[-30,40],
-  A07:[-30,40],A08:[-30,40],A09:[-60,80],A11:[-60,80],A12:[-30,40],A13:[-30,40],
+  A07:[-30,40],A08:[-30,40],A09:[-60,80],A11:[-45,50],A12:[-30,40],A13:[-30,40],
   A14:[-30,40],A15:[-60,80],A99:[-30,40],
   M01:[-30,45],M02:[-30,75],M03:[-30,45],M04:[-30,75],M05:[-30,75],M06:[-30,75],
   M07:[-30,75],M08:[-30,75],M09:[-30,75],M10:[-30,75],M11:[-30,40],M12:[-30,55],
@@ -651,9 +651,9 @@ export function withWorldCombat(Base,C,space,world){
       const crest={...point(a,b,.5),z:Math.max(a.z,b.z)+Math.min(170/scale,flat(b.x-a.x,b.y-a.y)*.22)};
       return !blocked(a,crest)&&!blocked(crest,b);
     }
-    worldStakeImpact(u,p,z,radius,damage){
+    worldStakeImpact(u,p,z,radius,damage,force=1){
       if(!this.worldBodies||!z.xyz)return false;
-      const source={x:z.x,y:z.y,xyz:z.xyz,hpxBlast:{xyz:z.xyz,radius:radius/scale},hpxCorpse:u.dead};
+      const source={x:z.x,y:z.y,xyz:z.xyz,hpxBlast:{xyz:z.xyz,radius:radius/scale,force},hpxCorpse:u.dead};
       if(u.dead)this.resolvedHit(u,p.owner,p.skill,false,p,source);
       else this.hurt(u,damage,p.owner,false,p,source);
       return true;
@@ -1109,7 +1109,7 @@ export function withWorldCombat(Base,C,space,world){
     ensureWorldFlight(p){
       const prev=p.xyz;
       if(prev?.version===1&&prev.id===p.id&&prev.mode===p.mode){
-        if(p.planar&&(p.skill==='A11'||(p.planar.mode===p.mode&&p.mode.startsWith('gourd')&&C.SKILLS[p.skill]?.branch==='gourd'))){
+        if(p.planar&&p.planar.mode===p.mode&&p.mode.startsWith('gourd')&&C.SKILLS[p.skill]?.branch==='gourd'){
           const policy=this.policyFor(p);
           p.planar.stop=policy.stopper;p.planar.hit=policy.hit;
         }
@@ -1167,7 +1167,7 @@ export function withWorldCombat(Base,C,space,world){
     stepProjectile(p,dt,paced=false,depth=0){
       if(this.holdEcho(p,dt))return;
       if(p===this.soundingArrow&&!this.previewing){
-        if(['skyWait','ironEmitter','microEmitter'].includes(p.mode)||p.worldSkill?.children){
+        if(['skyWait','ringWait','ironEmitter','microEmitter'].includes(p.mode)||p.worldSkill?.children){
           this.flightSignal(p,'stop');this.soundingArrow=null;
         }else if(p.xyz.life>=this.nextAirUpdate)this.flightSignal(p,'update');
       }
@@ -1196,6 +1196,11 @@ export function withWorldCombat(Base,C,space,world){
       if(p.worldWave&&p.mode==='skyWait'){
         p.age+=dt;
         if(p.age>=.35)return this.resolveSkyColumn(p,this.worldWaveShape(p));
+        return;
+      }
+      if(p.mode==='ringWait'){
+        p.age+=dt;
+        if(p.age>=C.ringRule().seconds)this.audioScope(p.owner,p.skill,p.shot,()=>this.closeRing(p));
         return;
       }
       // Preserve the enemy cast’s 2× flight speed at the selected world step.
@@ -1234,6 +1239,7 @@ export function withWorldCombat(Base,C,space,world){
         p.dischargeTravel=(p.dischargeTravel??0)+flat(p.xyz.x-state.x,p.xyz.y-state.y,p.xyz.z-state.z);
         this.dischargeGourd(p);
       }
+      if(p.mode==='galeArrow'&&state&&p.xyz)this.audioScope(p.owner,p.skill,p.shot,()=>this.sweepGale(p,state,p.xyz));
       if(receipt&&state?.mode===p.mode&&p.age>age&&depth<3&&this.b.projectiles.includes(p)){
         const rest=(p.age-age)*(1-receipt.t);
         if(rest>1e-6){
@@ -1434,6 +1440,82 @@ export function withWorldCombat(Base,C,space,world){
       }
       if(struck)this.skillSound('chain',p.owner,p.skill,p.shot,undefined,true);
     }
+    /** 고리시 · 닿은 자리에서 쇠줄이 풀린다. 땅에서는 경사를 따라, 몸에서는 닿은 높이에 펼쳐진다. */
+    unspoolRing(p,h){
+      const rule=C.ringRule(p.skillRank),n=h.worldSurface?.normal,floor=n?.z>.5;
+      const radius=rule.radius*(p.castSpec?.area??1)*(C.gearHas(p,'se_drop')&&C.gearBody(p)?1.15:1);
+      const at=worldPoint(h.worldSurface?.point??h.xyz??p.xyz),axis=floor?worldPoint(n):{x:0,y:0,z:1};
+      const ring={at:n?add(at,n,floor?rule.lift:.12):at,axis,radius,power:C.trajectoryMultiplier(p,this.unit(p.owner),h),...(h.unit?{direct:h.unit.id}:null)};
+      this.flightContact(p,h);
+      if(h.unit){p.hit.push(h.unit.id);p.directId=h.unit.id;this.resolvedHit(h.unit,p.owner,p.skill,true,p,h);}
+      if(h.terrain)this.damageTerrain(h.terrain,p.damage*C.SKILLS[p.skill].terrain,0,p.owner,p);
+      p.ring=ring;p.mode='ringWait';p.xyz={...p.xyz,mode:p.mode,vx:0,vy:0,vz:0};p.vx=p.vy=p.age=0;
+      this.skillSound('split',p.owner,p.skill,p.shot);
+      if(this.inspectWorldImpact)this.lastWorldImpact={xyz:at,blast:{at:ring.at,radius}};
+      const shape={kind:'ring',at:ring.at,axis,radius,lift:floor?rule.lift:0};
+      if(this.previewing)this.emit('fx',{name:'worldSkillShape',...legacy(at),text:JSON.stringify(shape)});
+      else this.emit('fx',{name:'ringUnspool',...legacy(at),visual:visualOrigin(p),text:JSON.stringify({...shape,seed:p.id})});
+    }
+    /** 조이는 순간 고리 안에 든 몸을 한 번씩 벤다. 가장자리와 한가운데의 위력은 같다. */
+    ringTouch(ring,u,rule){
+      const {at,axis,radius}=ring,body=this.attackShape(u);
+      for(const part of body.parts??[body]){
+        const dx=part.x-at.x,dy=part.y-at.y,gap=flat(dx,dy);
+        if(gap>radius+part.radius)continue;
+        const plane=at.z-(axis.x*dx+axis.y*dy)/axis.z,low=part.low-(part.grounded?0:part.radius),high=part.high+part.radius;
+        if(high<plane-rule.below||low>plane+rule.above)continue;
+        const k=Math.max(0,1-part.radius/(gap||1)),q={x:at.x+dx*k,y:at.y+dy*k,z:clamp(plane,low+.06,Math.max(low+.06,high-.04))};
+        for(const lift of [0,.55]){
+          const from={...at,z:at.z+lift},to={...q,z:Math.min(Math.max(q.z,high-.04),q.z+lift)};
+          if(!this.sweepTerrain(from,to,0,face=>face.kind!=='water'))return q;
+        }
+      }
+    }
+    closeRing(p){
+      const rule=C.ringRule(p.skillRank),ring=p.ring,attack={...p,mode:'ringArrow'};
+      if(!this.ignoreWorldSkillUnits)for(const u of [...this.b.units]){
+        if(dead(u)||u.id===p.owner||!this.attackAllows(u,p.owner,p)||p.echoSource&&this.allegiance(u)===0)continue;
+        const q=ring.direct===u.id?ring.at:this.ringTouch(ring,u,rule);
+        if(q)this.hurt(u,p.damage*ring.power,p.owner,ring.direct===u.id,attack,legacy(q));
+      }
+      this.skillSound('burst',p.owner,p.skill,p.shot);
+      this.remove(p);
+    }
+    /** 풍절시 · 이번 걸음에 날개가 지난 폭. 대상마다 한 번만 베고, 직격한 적에게는 절반만 더한다. */
+    sweepGale(p,a,b){
+      const d=sub(b,a),length=flat(d.x,d.y,d.z),swept=p.galeHit??=[],ended=!this.b.projectiles.includes(p);
+      const level=flat(d.x,d.y);
+      if(length>1e-5&&level>1e-5&&!this.ignoreWorldSkillUnits){
+        const rule=C.galeRule(p.skillRank,p.xyz.windDose),half=rule.half*(p.castSpec?.width??1),f={x:d.x/level,y:d.y/level},rows=[];
+        for(const u of this.b.units){
+          if(dead(u)||u.id===p.owner||p.hit.includes(u.id)||swept.includes(u.id)||!this.attackAllows(u,p.owner,p)||p.echoSource&&this.allegiance(u)===0)continue;
+          const body=this.attackShape(u);
+          for(const part of body.parts??[body]){
+            const along=((part.x-a.x)*f.x+(part.y-a.y)*f.y)/level;
+            if(along<0||along>1)continue;
+            const q=point(a,b,along),side=(part.x-q.x)*-f.y+(part.y-q.y)*f.x;
+            if(Math.abs(side)>half+part.radius||q.z<part.low-rule.height||q.z>part.high+rule.height)continue;
+            const to={x:part.x+f.y*Math.sign(side)*Math.min(part.radius,Math.abs(side)),y:part.y-f.x*Math.sign(side)*Math.min(part.radius,Math.abs(side)),z:clamp(q.z,part.low+.05,Math.max(part.low+.05,part.high))};
+            if(this.sweepTerrain(q,to,0,face=>face.kind!=='water'))continue;
+            rows.push({u,along,to,side:Math.sign(side)||1});break;
+          }
+        }
+        rows.sort((m,n)=>m.along-n.along);
+        for(const {u,to,side} of rows){swept.push(u.id);this.galeCut(p,u,to,rule.share,{x:-f.y*side*.9+f.x*.44,y:f.x*side*.9+f.y*.44,z:.12});}
+      }
+      if(!ended)return;
+      const target=this.unit(p.directId);
+      if(target&&!dead(target)&&p.hit.includes(target.id)&&!swept.includes(target.id)){
+        const rule=C.galeRule(p.skillRank,p.xyz.windDose),v=unitVector({x:b.vx,y:b.vy,z:b.vz});
+        swept.push(target.id);this.galeCut(p,target,worldPoint(b),rule.share*rule.direct,v);
+      }
+    }
+    galeCut(p,u,at,share,dir){
+      const speed=flat(p.xyz.vx,p.xyz.vy,p.xyz.vz),owner=this.unit(p.owner),q=legacy(at);
+      this.hurt(u,p.damage*share*C.trajectoryMultiplier(p,owner,q),p.owner,false,p,{...q,hpxSlot:'gale',velocity:{x:dir.x*speed,y:dir.y*speed,z:dir.z*speed}});
+      this.skillSound('pierce',p.owner,p.skill,p.shot);
+      this.emit('fx',{name:'galeCut',...q,visual:visualOrigin(p),text:JSON.stringify(dir)});
+    }
     /** 선풍호 · 힘은 HPX의 바람이, 피해는 같은 기둥의 체류 시간이 정한다. */
     releaseWhirl(p){
       const rule=C.whirlRule(p.skillRank),area=p.castSpec?.area??1,at=p.xyz??toWorld(p.x,p.y);
@@ -1539,6 +1621,8 @@ export function withWorldCombat(Base,C,space,world){
       const pace=add({x:d.x*speed,y:d.y*speed,z:d.z*speed},lateral,out);
       const {distanceLimit,travelled,...xyz}=p.xyz;
       p.xyz={...xyz,vx:pace.x,vy:pace.y,vz:pace.z};p.vx=pace.x*scale;p.vy=pace.y*scale;p.planar.seconds=untimedFlight;
+      // 떠나는 순간 중력이 되돌릴 만큼 들어 올려, 수평으로 겨누면 떠난 높이에서 다시 만난다.
+      p.xyz.vz-=this.worldForces(p,this.policyFor(p)).acceleration.z*seconds*.5;
       p.scissor={side,x:-2*out*lateral.x/seconds,y:-2*out*lateral.y/seconds,z:0,seconds};
     }
     placeScreen(u,rule){
@@ -1687,8 +1771,8 @@ export function withWorldCombat(Base,C,space,world){
     rushCanPush(u){return groundedBody(u)&&super.rushCanPush(u);}
     spatialRushLanded(u,p,contact){
       const drop=Math.max(0,(p.worldApex??p.xyz.z)-p.xyz.z);
-      // 질주참은 막힌 곳, 절벽과 물 앞에서 스스로 선다.
-      const v=p.mode==='warriorPart'?{x:0,y:0,z:0}:{x:p.xyz.vx,y:p.xyz.vy,z:p.xyz.vz};
+      // 달리는 두 돌진은 막힌 곳, 절벽과 물 앞에서 스스로 선다. 부딪힌 몸만 받은 반동을 남긴다.
+      const v=p.mode==='warriorPart'||p.mode==='warriorDrive'&&!p.hpxBodyHits?.length?{x:0,y:0,z:0}:{x:p.xyz.vx,y:p.xyz.vy,z:p.xyz.vz};
       if(this.worldBodies)this.worldBodies.landRush(u,worldPoint(p.xyz),
         v,p.hpxLanding??contact?.worldSurface,{owner:u.id,skill:p.skill,shot:p.shot});
       if(!this.previewing&&['S01','S04','S06','S13','S15'].includes(p.skill)&&
@@ -2374,20 +2458,19 @@ export function withWorldCombat(Base,C,space,world){
       let groundFollowFailed=false;
       // A timed rush whose landing was rejected is now falling. Snapping it
       // back to the same floor each step would keep its vertical speed at zero.
-      const driving=p.body&&p.mode==='warriorDrive'&&p.planar?.seconds<1e6&&(p.launchElevation??0)<=5&&at.vz<=.1;
-      if(p.mode==='bladeGround'||p.mode==='warriorPart'){
-        // 지주참의 칼기둥과 질주참의 발은 지면을 놓치는 순간 끝난다.
+      const driving=p.mode==='warriorDrive'&&p.planar?.seconds<1e6;
+      if(p.mode==='bladeGround'||p.mode==='warriorPart'||driving){
+        // 지주참의 칼기둥과 달리는 돌진의 발은 지면을 놓치는 순간 끝난다.
         const blade=p.mode==='bladeGround',base=blade?C.groundBladeRule.height*.5:feetOffset,foot=at.z-base;
         const run=flat(xyz.x-at.x,xyz.y-at.y),up=blade?C.groundBladeRule.stepUp:.22+run*.85,down=blade?C.groundBladeRule.stepDown:.30+run*.85;
         const floor=support(xyz.x,xyz.y,foot+up);
         if(floor?.landable&&foot-floor.z<=down&&!world.movement?.waterDepth?.(floor)){xyz.z=floor.z+base;xyz.vz=0;}
         else groundFollowFailed=true;
-      }else if(driving||p.equipment?.groundLeft!==undefined){
-        // 쇄진돌격도 질주참과 같은 비탈과 턱을 달려 넘는다.
-        const step=driving?.22+flat(xyz.x-at.x,xyz.y-at.y)*.85:.27;
+      }else if(p.equipment?.groundLeft!==undefined){
+        const step=.27;
         const floor=support(xyz.x,xyz.y,at.z+step,face=>face.landable);
         if(floor?.landable&&at.z-floor.z<step){xyz.z=floor.z+(p.body?feetOffset:.12);xyz.vz=0;}
-        else if(p.equipment?.groundLeft!==undefined)groundFollowFailed=true;
+        else groundFollowFailed=true;
       }
       if(p.equipment?.travelMax!==undefined){
         const remaining=Math.max(0,p.equipment.travelMax-(p.equipment.travelled||0))/scale;
@@ -2971,6 +3054,7 @@ export function withWorldCombat(Base,C,space,world){
           if(p.mode==='return'&&p.hit.length===1){this.flightContact(p,h);this.stepContact=h;return;}
         }
       }
+      if(p.mode==='ringArrow')return this.unspoolRing(p,h);
       if(p.worldWave&&['waveArc','waveBagua','gourdSky'].includes(p.mode)){
         this.flightContact(p,h);
         if(p.mode==='gourdSky'){
@@ -3184,7 +3268,7 @@ export function withWorldCombat(Base,C,space,world){
       const stride=speedMax-speedMin;
       const cap=clamp(maxPower,minimum,1),pitch=policy.altitude*rad;
       const minSpeed=speedMin+stride*minimum,maxSpeedAllowed=speedMin+stride*cap;
-      const direct=!mobility&&s.id!=='A11'&&policy.type==='A'&&['impact','pierce'].includes(policy.reaction)
+      const direct=!mobility&&policy.type==='A'&&['impact','pierce'].includes(policy.reaction)
         &&['resolve','burst'].includes(policy.terminal);
       const sample=(angle,power)=> {
         const origin=this.projectileOrigin(u,s,angle,power,policy.altitude);

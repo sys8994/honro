@@ -9,14 +9,18 @@ const mix=rankMix,steps=(values:readonly number[],rank:number|undefined)=>values
 const learned=(a:number,b:number,rank:number)=>rank>0?mix(a,b,rank):0;
 
 /* ── 설오 ── */
-/** 양력은 상승 중에만, 접힌 뒤의 제동깃은 수평 속도에만 작용한다. */
-export const FOLD_AIR={lift:2.6,foldDrag:1.15} as const;
+/** 고리시 · 처음 닿은 자리에서 쇠줄이 펼쳐졌다 오므라든다. 조이는 순간 한 번만 벤다. */
+export const ringRule=(rank:number|undefined)=>({radius:mix(1.8,2.3,rank),below:.55,above:.80,lift:.45,open:.15,seconds:.34});
 /** 바닥과 수직인 축으로 도는 촉. 부호는 발사 전 감기 방향이다. */
 export const SPIN_AIR={spin:.78,decay:.30,drag:.02} as const;
-/** 넓은 한지 살깃. 항력이 커서 바람 속도에 빨리 끌려간다. */
+/** 한지와 얇은 쇠로 지은 날개. 항력이 커서 바람 속도에 빨리 끌려간다. */
 export const FAN_AIR={drag:.20} as const;
 export const WIND_DOSE_FULL=8;
-export const windBonus=(rank:number|undefined,dose=0)=>mix(1,1.8,rank)*Math.min(1,Math.max(0,dose)/WIND_DOSE_FULL);
+/** 풍절시 · 길이 끝날 때까지 양 날개가 지나는 폭. 옆바람을 받은 만큼 넓고 매서워진다. */
+export const galeRule=(rank:number|undefined,dose=0)=>{
+ const wind=Math.min(1,Math.max(0,dose)/WIND_DOSE_FULL);
+ return {half:mix(1.2,1.8,rank)*(1+mix(.40,.60,rank)*wind),share:mix(.65,.90,rank)*(1+mix(.30,.60,rank)*wind),direct:.5,height:.7};
+};
 export const poisonRule=(rank:number|undefined)=>({fraction:mix(.05,.10,rank),ticks:steps([2,2,3,3,3,4,4,4],rank),boss:.25});
 export const woundDamage=(rank:number)=>learned(3,8,rank);
 
@@ -56,6 +60,10 @@ export const crossfallRule=(rank:number|undefined)=>({distance:mix(12,19,rank),w
 export const flankRule=(rank:number|undefined)=>({reach:mix(2.8,3.6,rank),height:1.5});
 export const groundBladeRule={height:2,width:.70,speedMin:5,speedMax:17,secondsMin:.42,seconds:.86,stepUp:.62,stepDown:.95} as const;
 export const scissorRule={open:34,near:4.5,far:14,speed:15} as const;
+/** 한 시전의 두 날이 같은 적에게 닿으면 두 번째 날이 두 피해의 합에 이 몫을 더한다. */
+export const scissorPair=(rank=1)=>mix(.20,.30,rank);
+/** 지주참 · 길 위의 n번째 적이 받는 몫. */
+export const groundBladeShare=(order:number)=>Math.max(.5,.85**Math.max(0,order-1));
 export const bladeScreenRule=(rank:number|undefined,power=1)=>({distance:5+7*Math.max(0,Math.min(1,power)),width:mix(5,10,rank),height:mix(3,5,rank),
  rounds:steps([1,1,2,2,2,3,3,3],rank),blocks:Math.round(mix(3,10,rank))});
 /** 1 m는 실제 보행 거리다. 상한은 두지 않는다. */
@@ -69,7 +77,9 @@ export const earthbindRule=(rank:number|undefined)=>({rounds:steps([2,2,3,3,3,4,
 export const enthrallRule=(rank:number|undefined)=>({actions:steps([2,2,3,3,3,4,4,4],rank),weakened:.50,bossActions:1,bossAttack:.15,bossRounds:2});
 export type GleanLight='red'|'blue'|'gold';
 export const GLEAN_LIGHTS:readonly GleanLight[]=['red','blue','gold'];
-export const gleanRule={hp:.08,mp:.12,attack:.20,reach:9} as const;
+/** 갈무리령 · 누구나 받는 몫(hp·mp)과 빛마다 더 얹는 몫. 금색은 다음 공격 한 행동에만 실린다. */
+export const gleanRule=(rank=1)=>({hp:mix(.04,.07,rank),mp:mix(.05,.09,rank),red:mix(.11,.18,rank),blue:mix(.15,.26,rank),gold:mix(.35,.60,rank),reach:mix(9,14,rank),move:mix(16,24,rank)});
+export const gleanTime={out:14,draw:.62,back:18,give:.42} as const;
 export const echoRule=(rank:number|undefined)=>({power:mix(.20,.35,rank),count:steps([2,2,2,3,3,3,4,4],rank)});
 export const sewWidth=.55;
 export const partyCharm=(rank:number)=>learned(.02,.07,rank);
@@ -80,3 +90,12 @@ export const SOUL_SHARE=[0,.10,.15,.20,.25,.30,.35,.40,.45] as const;
 export const soulShareOf=(rank:number)=>SOUL_SHARE[Math.max(0,Math.min(8,Math.floor(rank)))];
 export const knotRule=(rank:number)=>({tie:2,release:4,ward:learned(.06,.20,rank)});
 export const remnantRule=(rank:number)=>({need:3,damage:learned(.20,.65,rank)});
+
+/** 파진목 · 적을 만나지 않고 넘긴 라운드만큼 쌓인 단계(0~3). 감지 거리는 그대로다. */
+export const stakeCharge=[{damage:1,impulse:1,radius:1},{damage:1.35,impulse:1.4,radius:1.15},{damage:1.75,impulse:1.9,radius:1.3},{damage:2.2,impulse:2.5,radius:1.5}] as const;
+/** 터진 라운드는 온전히 비운 라운드가 아니므로 다음 라운드부터 다시 센다. */
+export const stakeStage=(round:number,z:{planted?:number;lastTriggerRound?:number})=>
+ Math.max(0,Math.min(3,z.lastTriggerRound!==undefined?round-z.lastTriggerRound-1:z.planted!==undefined?round-z.planted:0));
+export const lureRange=312;
+/** 오방봉진 · 안에 머문 라운드 수에 따라 형·기·혼 피해를 더 받는 몫. */
+export const sealWeakness=(rounds:number)=>rounds>0?.10*Math.min(3,rounds):0;

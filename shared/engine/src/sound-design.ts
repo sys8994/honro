@@ -26,6 +26,8 @@ export const SYNTH_SFX:Record<string,number[]>={
         lose:[.85,47,430,.29,.22,4], turn:[.32,82,600,.15,.13,9], jump:[.20,106,800,.11,.16,10],
         // 선풍호. 대숲을 훑고 문풍지를 떨게 하는 낮은 바람. 음정이 있는 울림은 두지 않는다.
         whirl:[3.72,0,1500,0,1,0],
+        // 고리시. 감긴 쇠줄이 풀리는 마찰음, 그리고 팽팽히 조이며 베는 소리.
+        unspool:[.20,0,3800,0,1,0], shear:[.46,0,5200,0,1,0],
         // Heavy beast bite body layered under the generic hit.
         impact:[.34,64,820,.5,.42,7],
         // Creature wingbeat (air, low body) and possessed wood/iron rattle.
@@ -40,7 +42,7 @@ function* prepareSound(name:string,sr=24000):Generator<void,Float32Array> {
     const r=SYNTH_SFX[name];if(!r)return new Float32Array(0);
     const [duration,f,cutoff,body,texture,decay]=r,out=new Float32Array(Math.ceil(sr*duration));
     let seed=[...name].reduce((v,c)=>(Math.imul(v,33)+c.charCodeAt(0))>>>0,71237),low=0,brown=0,dc=0;
-    const a=1-Math.exp(-2*Math.PI*cutoff/sr),vortex=name==='whirl'?new Float32Array(4):null;let leaf=0;
+    const a=1-Math.exp(-2*Math.PI*cutoff/sr),vortex=name==='whirl'?new Float32Array(4):null,wire=name==='unspool'||name==='shear';let leaf=0,tick=0,turn=0;
     for(let i=0;i<out.length;i++){
         seed=(Math.imul(seed,1664525)+1013904223)>>>0;
         const noise=seed/2147483648-1,t=i/sr,q=t/duration;
@@ -56,6 +58,25 @@ function* prepareSound(name:string,sr=24000):Generator<void,Float32Array> {
             leaf*=.9968;
             const v=(1.15*deep+.62*body+.20*air*gust+.30*body*flap*gust+.34*(noise-low)*leaf*leaf)*push*texture;
             dc=.996*dc+.004*v;out[i]=Math.tanh((v-dc)*1.15)*.8*level;
+            if(i%256===255)yield;
+            continue;
+        }
+        if(wire){
+            // 줄의 배음은 어긋나 있고 금세 죽는다. 종소리처럼 남지 않는다.
+            const ring=(hz:number,damp:number,from=0)=>t<from?0:Math.sin((t-from)*hz*6.28318)*Math.exp(-(t-from)*damp);
+            let v=0;
+            if(name==='unspool'){
+                turn+=(46+300*q*q)/sr;if(turn>=1){turn-=1;tick=1;}
+                tick*=.9935;
+                const swell=Math.min(1,t/.012)*(1-q)**.7;
+                v=((noise-low)*(.20+1.05*tick)+.16*tick*(Math.sin(t*2710*6.28318)+.7*Math.sin(t*4130*6.28318)))*swell;
+            }else{
+                // .09초 동안 줄이 당겨지고, 그 끝에서 한 번 벤다.
+                const pull=Math.min(1,t/.09),draw=t<.09?pull*pull*.42*(noise-low)*(.6+.4*Math.sin(t*(900+5200*pull)*6.28318)):0;
+                const cut=t<.085?0:(noise-low)*1.25*Math.exp(-(t-.085)*34)+.34*(ring(1870,20,.085)+.62*ring(3140,27,.085)+.40*ring(4690,36,.085))+.42*ring(214,26,.085);
+                v=draw+cut;
+            }
+            dc=.996*dc+.004*v;out[i]=Math.tanh((v-dc)*1.1)*.8*Math.min(1,(duration-t)/.03);
             if(i%256===255)yield;
             continue;
         }

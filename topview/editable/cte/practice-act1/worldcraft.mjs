@@ -4,7 +4,8 @@
 // 북쪽은 높은 암벽과 걸린 못의 폭포, 서쪽은 두 단 바위 단구와 솔숲,
 // 가운데는 폭포에서 남쪽 낭떠러지로 흘러 떨어지는 개울,
 // 동쪽은 자연 암교를 지나 오르는 서낭터와 장승 언덕, 남·동쪽 가장자리는 허공이다.
-// 몬스터는 수련 지점(practiceStation)마다 그 자리에 있을 법한 무리로 둔다.
+// 몬스터는 구역(practiceZone)마다 대표 하나만 세운다. 게임은 그 자리를 중심으로 그날의 무리를 펼친다
+// (shared/runtime/training-field.js가 무리를, topview/src/world3d-practice.mjs가 설 자리를 정한다).
 import {writeFile} from 'node:fs/promises';
 import {fbm,ridged,smooth,clamp,mix,smin,smax,pointInPolygon} from '../../../editor/landform-presets.mjs';
 import {addTerrainKits} from '../../../editor/terrain-kit.mjs';
@@ -301,29 +302,29 @@ result.structures=[{id:'ford-bridge',kind:'bridge',start:BRIDGE[0],end:BRIDGE[1]
 // ---- actors ---------------------------------------------------------------------------------
 const actor=(id,asset,x,y,extra={})=>({id,kind:'unit',asset,team:CTE_ACTORS[asset].team,x,y,surfaceId:'ground',
   radius:round(CTE_ACTORS[asset].radius),rotation:0,...extra});
-const group=(station,rows)=>rows.map(([asset,x,y,z],slot)=>actor(station+'-'+(slot+1),asset,x,y,
-  {practiceStation:station,slot,...(z!==undefined?{airborne:true,z}:{})}));
 const zAt=(x,y)=>{const cx=Math.floor(x-OX),cy=Math.floor(y-OY),v=cy*(W+1)+cx;return Math.max(Z[v],Z[v+1],Z[v+W+1],Z[v+W+2]);};
-export const PRACTICE_GROUPS={
-  // 산개 무리 넷이 쓰러진 소나무 곁을 뒤진다 · 탁 트인 풀밭의 첫 표적.
-  precision:[['hound',33.6,57.8],['hound',35.6,58.4],['hound',37.4,57.2],['hound',35.2,60.2]],
-  // 단구 망꾼: 망루 마루에 모인 사람 셋, 오르막 발치를 파헤치는 멧돼지 한 쌍.
-  elevation:[['human',20.8,26.2],['human',21.6,24.6],['human',23.9,25.4],['boar',41.4,47.2],['boar',43.1,45.8]],
-  // 서낭터 담장 뒤에 모인 사람 둘과 수의귀 둘.
-  shelter:[['human',72.8,41.6],['human',74.5,40.3],['shade',77.2,38.4],['shade',75.8,36.9]],
-  // 개울가: 물 마시는 사슴 한 쌍, 산개 둘, 못가에 선 혼.
-  water:[['stag',55.8,42.6],['stag',57.6,44.2],['hound',46.4,51.6],['hound',48.1,50.2],['ghost',53.4,29.4]],
-  // 암교 아래 장례 행렬: 상두꾼 넷, 수의귀 둘, 앞서 떠가는 혼등 둘.
-  mixed:[['mourner',76.6,61.2],['mourner',78.3,60.4],['mourner',80,59.6],['mourner',77.8,62.8],
-    ['shade',82.4,57.8],['shade',81.4,60.9],['lantern',73.4,60.4,null],['lantern',75.2,63.4,null]],
-  // 수호 소나무의 까마귀 떼, 폭포 바위틈의 산박쥐 한 쌍.
-  air:[['crow',30.4,45.4,null],['crow',32,46.9,null],['crow',33.4,48.2,null],['bat',64.6,21.6,null],['bat',66.5,22.7,null]],
-  // 장승 언덕의 주인.
-  elite:[['warden',88.4,25.4]],
-  // 무덤 숲에 모인 혼 둘과 수의귀 둘.
-  spirit:[['ghost',40.6,35.2],['ghost',42.3,36.5],['shade',44.2,38.2],['shade',42.5,38.9]]
-};
-const lift={lantern:2.6,crow:6.4,bat:3.4};
+// 나무와 바위가 비켜 준 빈터. 무리는 이 둘레에 선다.
+const CLEARINGS=[
+  [33.6,57.8],[35.6,58.4],[37.4,57.2],[35.2,60.2],
+  [20.8,26.2],[21.6,24.6],[23.9,25.4],[41.4,47.2],[43.1,45.8],
+  [72.8,41.6],[74.5,40.3],[77.2,38.4],[75.8,36.9],
+  [55.8,42.6],[57.6,44.2],[46.4,51.6],[48.1,50.2],[53.4,29.4],
+  [76.6,61.2],[78.3,60.4],[80,59.6],[77.8,62.8],[82.4,57.8],[81.4,60.9],[73.4,60.4,1.2],[75.2,63.4,1.2],
+  [30.4,45.4,1.2],[32,46.9,1.2],[33.4,48.2,1.2],[64.6,21.6,1.2],[66.5,22.7,1.2],
+  [88.4,25.4],[40.6,35.2],[42.3,36.5],[44.2,38.2],[42.5,38.9]
+];
+// 구역의 대표. 좁은 길의 종대는 길을 따라 네 점으로 적는다.
+const ZONES=[
+  ['weak','hound',35.4,58.4],        // 쓰러진 소나무가 있는 첫 풀밭
+  ['squad','human',21.6,25.4],       // 단구 꼭대기 망루
+  ['gate','boar',42.2,46.6],         // 단구 오르막 발치를 막아선 자리
+  ['air','crow',59,27,3.4],          // 폭포가 떨어지는 못 위
+  ['elite','stag',42,36.4],          // 무덤 숲
+  ['mixed','hound',60,45.6],       // 개울가
+  ['dense','mourner',78.4,60.8],     // 암교 아래 장례길
+  ['file','mourner',60.4,53.8],['file','mourner',65,50],['file','mourner',70.2,45.8],['file','mourner',74,41.4],
+  ['lord','warden',88.4,25.4]        // 장승 언덕
+];
 // Keep each ground actor on its authored spot when it is level enough, otherwise
 // on the nearest dry, gentle cell of the same terrace within 3 m.
 const wetCells=new Set(map.water.flatMap(w=>w.cells.map(c=>c.join())));
@@ -342,12 +343,13 @@ function settle(x,y){
   if(!best)throw Error('no level ground near '+x+','+y);
   return keep(best.slice(0,2));
 }
-const units=[actor('p-archer','seolo',...settle(21,63.5)),
-  ...Object.entries(PRACTICE_GROUPS).flatMap(([station,rows])=>group(station,rows.map(([asset,x,y,z])=>
-    z===null?[asset,x,y,round(zAt(x,y)+lift[asset])]:[asset,...settle(x,y)])))];
+const start=settle(21,63.5),clear=CLEARINGS.map(([x,y,air])=>air?[x,y,air]:[...settle(x,y),2.6]);
+settled.length=0;
+const units=[actor('p-archer','seolo',...start),...ZONES.map(([zone,asset,x,y,lift],i)=>
+  actor('zone-'+(i+1),asset,...(lift?[x,y]:settle(x,y)),{practiceZone:zone,...(lift?{airborne:true,z:round(Math.max(0,zAt(x,y))+lift)}:{})}))];
 
 // ---- vegetation -------------------------------------------------------------------------------
-const reserved=[[units[0].x,units[0].y,6.5],[88.4,25.4,5.5],...units.map(u=>[u.x,u.y,u.airborne?1.2:2.6]),...props.map(p=>[p.x,p.y,2.2])];
+const reserved=[[units[0].x,units[0].y,6.5],[88.4,25.4,5.5],[...start,2.6],...clear,...props.map(p=>[p.x,p.y,2.2])];
 const veg=[];
 {
   let state=seed>>>0;

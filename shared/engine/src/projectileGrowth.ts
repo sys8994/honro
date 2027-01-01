@@ -12,7 +12,7 @@ const GROWTH:Record<string,{base:number;step:number;spread:number;compensation:n
 };
 // SKILL-R (2026-12-31): fewer arrows in a narrower fan, 4..12.
 export const A04_ARROWS=[4,5,6,7,8,10,11,12] as const;
-export const A04_COMPENSATION=.35;
+export const A04_COMPENSATION=.65;
 export function multishotProfile(skill:Skill,rank:number){
  const r=clamp(Math.floor(rank||1),1,8),g=GROWTH[skill.mode];if(!g)return null;
  if(skill.redesigned&&skill.mode==='seekRain')return {rank:r,count:7,base:7,halfAngle:23,damageScale:1,growth:0,waves:1};

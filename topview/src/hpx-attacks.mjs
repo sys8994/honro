@@ -18,12 +18,15 @@ const attacks=Object.freeze({
   A05:arrow(150,.40),A06:arrow(8.35),A07:arrow(14.62),A08:arrow(10.44),A09:arrow(10.44),A10:none,
   A11:arrow(12.53),A12:arrow(10.44),A13:arrow(10.44),A14:arrow(7.31),A15:arrow(10.44),A99:arrow(13.05),
   M01:radial(45),M02:radial(75),M03:directed(45),M04:radial(60),M05:directed(90),M06:radial(240),
-  M07:radial(45),M08:none,M09:none,M10:none,M11:none,M12:none,
+  // 파진목은 미는 기예다. 쌓인 단계의 배율은 hpxBlast.force로 한 번만 곱한다.
+  M07:radial(1050),M08:none,M09:none,M10:none,M11:none,M12:none,
   // 선풍호가 미는 힘은 전부 HPX 바람(worldBodies.addWind)이 싣는다.
   M13:none,M14:none,M15:none,M99:directed(120),
   S00:radial(200),S01:directed(190),S02:directed(260),S03:radial(220),S04:directed(190),S05:directed(230),S06:radial(170),S07:directed(210),
   S08:none,S09:directed(150),S10:{type:'pull',amount:S10_PULL_IMPULSE},S11:directed(100),S12:directed(160),
-  S13:directed(150),S14:none,S15:radial(180),
+  S13:directed(150),S14:none,
+  // 질주참이 미는 힘은 부딪힌 두 몸의 운동량 교환(rushContact)이 전부다.
+  S15:none,
   O01:radial(80,false),LO01:radial(80,false),O02:directed(20,false),O03:directed(60,false),O04:directed(150,false),O05:directed(45,false),
   O06:none,O07:none,O08:none,O09:none,O10:none,O11:none,O12:directed(70,false),
   O13:none,O14:none,O15:none,O16:radial(150,false),O99:radial(80,false),
@@ -55,7 +58,7 @@ export const patternImpulses=Object.freeze({mulgwishin:220,stag:150,naruWarden:1
 export const rollSpeed=Object.freeze({minecart:9.4,waterwheel:6.4});
 /** What the point of a pick gives the loose rock it lands on (N·s, scenery strength). */
 export const PICK_ROCK_IMPULSE=265;
-const melee=new Set(['S00','S03','S06','S13','S15','HBM01','HBM02','HBM03',
+const melee=new Set(['S00','S03','S06','S13','HBM01','HBM02','HBM03',
   'H2PICK','H2CART','H2WATER','H2RESONANCE','H3SHIELD','H3ROPE','H3GLAIVE','H4CLAW','H4NET','H4BOW','H4WICK','H4LADLE','V4_HAN_THRUST']);
 const passes=[1,1,2,2,3,3,4,5];
 export const A05_IMPULSE_GROWTH=.06;
@@ -203,7 +206,7 @@ export function attackImpulse({skill,attack:p,source,unitAt,ownerAt,blast,rank=1
     const radius=source?.hpxPanel?.reach??blast?.radius??reach;
     if(!(radius>0))return null;
     const separation=source?.hpxPanel?.distance??blast?.distance??(Number.isFinite(distance)?distance:Math.hypot(unitAt.x-center.x,unitAt.y-center.y,unitAt.z-center.z));
-    factor*=Math.max(0,1-separation/radius);
+    factor*=Math.max(0,1-separation/radius)*(blast?.force??1);
     if(!Math.hypot(direction.x,direction.y,direction.z)&&velocity)direction=velocity;
   }
   const d=unit(direction);

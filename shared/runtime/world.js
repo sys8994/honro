@@ -89,67 +89,7 @@ function ally(b,id,role,kind,level,x,y){
  C.applyMonsterStats(u,kind,level);return u;
 }
 
-function trainingWorld(st,profile,cls,legacy){
- const b=legacy(st,profile,true,cls);Object.assign(b,{width:6000,height:2300,practiceCombat:true,practiceWind:7,honroRevision:20,terrain:[],waters:[],drafts:[],decor:[],honroLandmarks:[],honroSurfaceZones:[]});
- // A continuous mountain footpath, with a roof reached by the western ledges.
- // The sheltered lower lane is a deliberate dead end; its roof is the through route.
- const crest=[[0,1510],[480,1510],[900,1490],[1210,1510],[1420,1450],[1650,1400],[1880,1400],[2140,1480],[2450,1500],[2900,1500],[3240,1490],[3430,1100],[3570,1090],[3780,1330],[3970,1470],[4100,1530],[4520,1530],[4660,1460],[4920,1430],[5250,1460],[5500,1420],[5770,1430],[6000,1390]];
- b.terrain=[{id:'training-ground',x:-1600,y:1090,w:9200,h:2210,vertices:[{x:-1600,y:1540},...crest.map(([x,y])=>({x,y})),{x:7600,y:1470},{x:7600,y:3300},{x:-1600,y:3300}],mat:'rock',hp:99999,maxHp:99999,indestructible:true,route:true}];
- const solid=(id,vertices)=>{const xs=vertices.map(p=>p[0]),ys=vertices.map(p=>p[1]);b.terrain.push({id,x:Math.min(...xs),y:Math.min(...ys),w:Math.max(...xs)-Math.min(...xs),h:Math.max(...ys)-Math.min(...ys),vertices:vertices.map(([x,y])=>({x,y})),mat:'rock',hp:99999,maxHp:99999,indestructible:true,route:true});};
- solid('training-shelter',[[2630,1150],[2750,1090],[3020,1060],[3250,1080],[3470,1100],[3440,1370],[3330,1450],[3280,1240],[3010,1220],[2780,1240],[2630,1220]]);
- solid('training-cover',[[2840,1500],[2830,1420],[2890,1400],[2940,1435],[2950,1500]]);
- const ledge=(id,x,y,w)=>b.terrain.push({id,x,y,w,h:22,mat:'wood',hp:99999,maxHp:99999,indestructible:true,oneWay:true,route:true});
- ledge('training-low-ledge',1550,1230,260);ledge('training-high-ledge',1810,1060,250);ledge('training-return-ledge',2110,1280,230);
- ledge('training-shelter-step',2390,1310,210);ledge('training-shelter-perch',2530,1130,180);
- b.terrain.push({id:'training-barrel',x:3160,y:1430,w:45,h:70,mat:'barrel',hp:48,maxHp:48});
- for(let i=0;i<crest.length-1;i++){const a=crest[i],z=crest[i+1];b.honroSurfaceZones.push({id:'training-surface-'+i,kind:i>=14&&i<=16?'mud-mass':i>=9&&i<=13?'exposed-rock-mass':i%3===0?'stone-road':'moss-mass',points:[a,z,[z[0],z[1]+48],[a[0],a[1]+48]],surface:[a,z],attached:true});}
- // Sloped banks share the actual ground: no rectangular water floating above a pit.
- b.waters.push({x:4035,y:1500,w:545,depth:30,frozen:0,kind:'water',conductive:true,bottom:[{x:4035,y:1500},{x:4100,y:1530},{x:4520,y:1530},{x:4580,y:1500}]});
- b.honroSurfaceZones.push({id:'training-shallows',kind:'water-pool',points:[[4035,1500],[4580,1500],[4520,1530],[4100,1530]],surface:[[4035,1500],[4580,1500]],bottom:[[4035,1500],[4100,1530],[4520,1530],[4580,1500]],attached:true});
- // Reuse the common outdoor material pass and its grounded rear rock forms.
- b.honroMap={act1Scene:{version:1,scenery:[],replaced:[],lights:[],rocks:[
-  {id:'yard-shoulder',supportId:'training-ground',x:650,width:720,height:230,kind:'shoulder'},
-  {id:'ledge-back',supportId:'training-ground',x:1760,width:760,height:300,kind:'shoulder'},
-  {id:'shelter-root',supportId:'training-ground',x:3490,width:700,height:520,kind:'buttress'},
-  {id:'bank-shoulder',supportId:'training-ground',x:4880,width:600,height:240,kind:'shoulder'}
- ]}};
- b.honroMap.act1Scene.rocks.forEach(r=>{r.y=top(b,r.x,2200);});
- // Keep the common atmosphere/sky without generic campaign scenery placements.
- const trainingStage={id:'training',width:b.width,height:b.height,backdrop:'forest',metadata:{stageId:1},elements:[]},environmentProject={library:G.HONRO_PROJECT.library.map(a=>({...a})),stages:[trainingStage]};
- G.HonroEnvironment.upgradeComposition(environmentProject);b.honroEnvironment={...trainingStage.environment,placements:[]};
- for(const [id,assetId,x,scale] of [['west-pine','rooted-pine',160,.72],['yard-remains','ruined-court',1220,.55],['ridge-pine','rooted-pine',2310,.62],['roof-pine','rooted-pine',3530,.65],['bank-court','ruined-court',4810,.65],['east-pine','rooted-pine',5900,.8]]){
-  const asset=G.HONRO_PROJECT.library.find(a=>a.id==='act1-scene:'+assetId);if(!asset)continue;
-  const y=top(b,x,2200)+5*scale;b.honroLandmarks.push({id:'training-'+id,kind:'canonical-element',asset,assetId:asset.id,x,y,scale,rotation:0,layer:'back',depthLayer:'L1'});
-  b.honroMap.act1Scene.scenery.push({id:'training-'+id,supportId:'training-ground',x,y,scale,visualOnly:true});
- }
- for(const [kind,x,size] of [['fernPatch',4020,.8],['fernPatch',4590,.65],['fernPatch',490,.75],['fernPatch',3850,.8]])b.honroLandmarks.push({kind,x,y:top(b,x,2200),size,layer:'prop'});
- const hero=b.units.find(u=>u.side===0);b.units=[hero];C.applyHero(hero,b.heroes[cls],true);Object.assign(hero,{x:340,y:1510,spawnX:340,spawnY:1510,acted:false,cooldowns:{},vx:0,vy:0});
- // Practice stations share the normal combat simulation. Each station is a
- // group that belongs where it stands on the Full 3D practice ridge
- // (topview/editable/cte/practice-act1/worldcraft.mjs owns the positions and
- // repeats these kinds per slot; placePractice rejects a mismatch).
- const stations=[
-  {id:'precision',targets:[['hound',800],['hound',880],['hound',960],['hound',1040]]},
-  {id:'elevation',targets:[['human',1720,1230],['human',1800,1180],['human',1980,1060],['boar',2180],['boar',2260]]},
-  {id:'shelter',targets:[['human',3040],['human',3110],['shade',3220],['shade',3290]]},
-  {id:'water',targets:[['stag',4230],['stag',4300],['hound',4430],['hound',4500],['ghost',4690]]},
-  {id:'mixed',targets:[['mourner',5320],['mourner',5380],['mourner',5440],['mourner',5500],['shade',5560],['shade',5620],['lantern',5680,1200],['lantern',5740,1180]]},
-  {id:'air',targets:[['crow',5160,1140],['crow',5400,1080],['crow',5620,990],['bat',5820,1200],['bat',5880,1160]]},
-  {id:'elite',targets:[['warden',5550]]},
-  {id:'spirit',targets:[['ghost',1240],['ghost',1310],['shade',1440],['shade',1510]]}
- ];
- let index=0;
- for(const [group,station] of stations.entries())for(const [kind,x,airY] of station.targets){
-  // Practice targets use the same canon: ordinary Lv3, the elite warden Lv12.
-  const i=index++,elite=station.id==='elite',u=createEnemy(b,{kind,level:elite?12:3,x,y:airY??top(b,x,2200),absolute:airY!==undefined,index:i,elite,group});
-  u.name=elite?'장승 언덕의 주인 · 수련':u.name+' · 수련';
-  if(station.id==='spirit')u.spiritHidden=true;
-  Object.assign(u,{awake:true,aggroUntil:0,honroTrainingStation:station.id,honroTrainingKind:kind,cooldowns:{},focus:180,maxFocus:180});b.units.push(u);
- }
- b.active=hero.id;b.sceneVersion++;return b;
-}
-function build(st,profile,training,cls,legacy){
- if(training)return trainingWorld(st,profile,cls,legacy);
+function build(st,profile){
  const old=G.HonroSplitCampaign.legacy(profile,st.id),project=old?{...G.HONRO_PROJECT,library:[...(G.HONRO_SPLIT_V1.library||[]),...G.HONRO_PROJECT.library]}:G.HONRO_PROJECT,map=(old?G.HONRO_SPLIT_V1.stages:project.stages).find(s=>s.metadata.stageId===st.id);
  if(!map)throw Error('Missing canonical stage '+st.id);
  const b=G.HonroMaps.createBattle(map,project,profile,{origin:'campaign'});

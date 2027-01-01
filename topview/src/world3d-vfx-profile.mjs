@@ -31,9 +31,9 @@ const summon={size:1.25,alpha:1.30};
 
 export const activeGrowth=Object.freeze({
   A14:{...arrows,size:1.15},A02:{...arrows,size:1.25},A06:{...arrows,size:1.20},A10:{size:1.20,alpha:1.35},
-  A99:{...arrows,tau:.58,width:1.25,glow:1.25},A11:{...arrows,tau:.56,alpha:1.35,size:1.20},
+  A99:{...arrows,tau:.58,width:1.25,glow:1.25},A11:{...arrows,tau:.34,alpha:1.20,size:1.15},
   A09:{...arrows,tau:.45},A13:{...arrows,tau:.58,width:1.20,alpha:1.25},
-  A12:{...arrows,tau:.50,size:1.20},A15:{...arrows,tau:.55,childTau:.46,alpha:1.20},
+  A12:{...arrows,tau:.42,size:1.20,alpha:1.15},A15:{...arrows,tau:.55,childTau:.46,alpha:1.20},
   A05:{...arrows,width:1.20,size:1.25},A04:{...arrows,tau:.40,alpha:1.25},
   A07:{...arrows,tau:.50,width:1.25,size:1.20},A03:{...arrows,tau:.50,glow:1.25},
   A08:{...arrows,tau:.53,childTau:.31,alpha:1.25,size:1.20},

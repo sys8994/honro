@@ -6,7 +6,7 @@ import type {Battle,Unit,Projectile} from './types';
 import {passiveRank} from './progression';
 import {clamp} from './math';
 import {SKILLS} from './data';
-import {linkedStakes} from './skillRules';
+import {linkedStakes,lureRange,sealWeakness,stakeCharge,stakeStage} from './skillRules';
 import {shatterStakeDimensions,stakeRadius} from './mageGeometry';
 import {gateActivationRadius} from './gateTravel';
 type Stake=NonNullable<Battle['stakes']>[number];
@@ -30,10 +30,10 @@ export function linkedBoost(e:Engine,z:Stake){
 export function stakeContact(z:Stake,u:Unit,planar=false){return Math.min(planar?Infinity:Math.hypot(u.x-z.x,u.y-z.y),Math.hypot(u.x-z.x,u.y-u.h*.5-z.y))<stakeRadius(shatterStakeDimensions.trigger,z)+u.r;}
 export function stakeRanges(e:Engine,z:Stake){
  const trigger=z.skill==='M09'?gateActivationRadius(z,linkedBoost(e,z)):stakeRadius(shatterStakeDimensions.trigger,z);
- const effect=z.skill==='M07'?stakeRadius(shatterStakeDimensions.effect,z):z.skill==='M08'?lureRadius(e,z):z.skill==='M99'?stakeRadius(220,z):trigger;
+ const effect=z.skill==='M07'?stakeRadius(shatterStakeDimensions.effect,z)*stakeCharge[stakeStage(e.b.round,z)].radius:z.skill==='M08'?lureRadius(e,z):z.skill==='M99'?stakeRadius(220,z):trigger;
  return {trigger,effect};
 }
-export function lureRadius(e:Engine,z:Stake){return stakeRadius(260,z);}
+export function lureRadius(e:Engine,z:Stake){return stakeRadius(lureRange,z);}
 export function lureStakeFor(e:Engine,u:Unit){
  if(u.dead||u.hp<=0||u.eaterCapturedBy||u.carriedBy!==undefined||u.summoned||u.boss||u.stunnedRound===e.b.round||(u.stun||0)>0||u.side!==1||e.b.side!==u.side||u.fixed&&!['bat','crow','lantern'].includes((u as any).honroType))return undefined;
  let closest:Stake|undefined,best=Infinity;
@@ -47,32 +47,36 @@ export function lureStakeFor(e:Engine,u:Unit){
 export function triggerOffensiveStake(e:Engine,z:Stake,nearby:Unit[],p:Projectile,boost:number){return e.audioScope(z.owner,z.skill,z.shot,()=>triggerStake(e,z,nearby,p,boost));}
 function triggerStake(e:Engine,z:Stake,nearby:Unit[],p:Projectile,boost:number){
  const b=e.b;if(!['enemy','aim','flight','review','ally','summon'].includes(b.phase))return;
- z.usedRounds??={};
- // Each stake is an independent cast; each enemy can take its damage once per round.
- const fresh=nearby.filter(u=>z.usedRounds![u.id]!==b.round);if(!fresh.length)return;
- z.lastTriggerRound=b.round;const audio=e.skillSound('trigger',z.owner,z.skill,z.shot,`${z.id}:${b.round}`);
+ // 유인진목은 처음 다가온 적만 한 번씩, 파진목은 한 라운드에 통째로 한 번 터진다.
+ const known=z.skill==='M08'?z.approached??=[]:undefined,fresh=known?nearby.filter(u=>!known.includes(u.id)):z.lastTriggerRound===b.round?[]:nearby;
+ if(!fresh.length)return;
+ const stage=stakeStage(b.round,z),charge=stakeCharge[stage],radius=stakeRanges(e,z).effect;
+ z.lastTriggerRound=b.round;const audio=e.skillSound(stage?'burst':'trigger',z.owner,z.skill,z.shot,`${z.id}:${b.round}`);
  if(z.skill==='M07'){
-  const x=z.x,y=(b as any).honroTopview?z.y:z.y-20,radius=stakeRanges(e,z).effect;
+  const x=z.x,y=(b as any).honroTopview?z.y:z.y-20;
+  e.emit('fx',{name:'stakeBurst',x,y,color:p.color,size:radius,xyz:z.xyz,text:String(stage),visual:{skill:z.skill,rank:z.rank}});
   e.fx('burst',x,y,p.color,radius);e.fx('ring',x,y,p.color,radius);if(!audio)e.emit('sound',{name:'hit',value:radius});
   for(const u of b.units){
-   if(z.usedRounds[u.id]===b.round||!stakeFoe(e,z,u))continue;
+   if(!stakeFoe(e,z,u))continue;
    const d=e.spatialStakeDistance(u,z,radius+u.r)??Math.hypot(u.x-x,u.y-u.h*.45-y);if(d>=radius+u.r)continue;
-   z.usedRounds[u.id]=b.round;
-   const amount=z.damage*boost*(.42+.58*(1-clamp(d/radius,0,1)));
-   if(e.worldStakeImpact(u,p,z,radius,amount)||u.dead)continue;
+   const amount=z.damage*charge.damage*boost*(.42+.58*(1-clamp(d/radius,0,1)));
+   if(e.worldStakeImpact(u,p,z,radius,amount,charge.impulse)||u.dead)continue;
    e.hurt(u,amount,z.owner,false,p,{x,y});
    if(z.damage>15&&!u.dead)e.impulse(u,Math.sign(u.x-x||1)*(1-d/(radius+u.r))*95,-45);
   }
-  for(const u of fresh)z.usedRounds[u.id]=b.round;
-  for(const t of [...b.terrain]){if(t.broken||t.hp>=9999)continue;const d=Math.hypot(x-clamp(x,t.x,t.x+t.w),y-clamp(y,Math.min(t.y,t.y+(t.slope||0)),t.y+t.h));if(d<radius)e.damageTerrain(t,z.damage*(SKILLS[z.skill]?.terrain||1)*(.5+.5*(1-d/radius)),0,z.owner);}
+  for(const t of [...b.terrain]){if(t.broken||t.hp>=9999)continue;const d=Math.hypot(x-clamp(x,t.x,t.x+t.w),y-clamp(y,Math.min(t.y,t.y+(t.slope||0)),t.y+t.h));if(d<radius)e.damageTerrain(t,z.damage*charge.damage*(SKILLS[z.skill]?.terrain||1)*(.5+.5*(1-d/radius)),0,z.owner);}
  }else{
-  for(const u of fresh){z.usedRounds[u.id]=b.round;e.hurt(u,z.damage,z.owner,false,p,z);if(!u.boss){u.moveLeft=0;delete u.aiMove;delete u.moveTarget;u.moving=0;}e.fx('ring',u.x,u.y,p.color,45);}
+  for(const u of fresh){
+   known!.push(u.id);e.hurt(u,z.damage,z.owner,false,p,z);e.fx('ring',u.x,u.y,p.color,45);
+   // 닿은 이동만 끝난다. 남은 이동력은 그대로 제 뜻대로 쓴다.
+   if(u.aiMove?.lureStakeId===z.id){delete u.aiMove;delete u.moveTarget;u.moving=0;}
+  }
  }
 }
 
 /** Full 3D containment has a smaller trigger than its active boundary. Eligibility
  * loss (a wall, ceiling or different floor) is independent of radius crossing. */
-export function tickWorldContainment(e:Engine,z:Stake,p:Projectile,boost:number,{trigger,effect}:{trigger:number;effect:number}){
+export function tickWorldContainment(e:Engine,z:Stake,p:Projectile,boost:number,{trigger,effect}:{trigger:number;effect:number},weak:Map<Unit,number>){
  const b=e.b;
  const check=(u:Unit)=>stakeFoe(e,z,u)&&!u.dead&&!u.eaterCapturedBy&&e.attackAllows(u,z.owner,p);
  const initial=!z.active;
@@ -99,6 +103,8 @@ export function tickWorldContainment(e:Engine,z:Stake,p:Projectile,boost:number,
    if(initial&&row.distance<effect)e.hurt(u,z.damage,z.owner,false,p,z);
    if(u.dead||u.eaterCapturedBy)continue;
    inside.push(u.id);
+   const since=(z.stay??={})[u.id]??=b.round;
+   weak.set(u,Math.max(weak.get(u)??0,sealWeakness(b.round-since+1)));
    const strength=z.castSpec?.effect??1;
    const slow=.45*strength;
    if((u.slowed?.factor??0)<slow||u.slowed?.expires===b.round)
@@ -115,5 +121,6 @@ export function tickWorldContainment(e:Engine,z:Stake,p:Projectile,boost:number,
    else u.breaks=Math.max(1,u.breaks);
   }
  }
+ if(z.stay)for(const id of Object.keys(z.stay))if(!inside.includes(id))delete z.stay[id];
  if(inside.length!==prior.length||inside.some((id,i)=>id!==prior[i]))z.inside=inside;
 }

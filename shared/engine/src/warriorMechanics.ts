@@ -3,7 +3,7 @@ import {equipmentActor} from './equipment';
 import type {DamageOrigin} from './damageVariance';
 import {passiveTuning} from './passiveBalance';
 import {intercepted} from './contribution';
-import {COMBO_CUTS,DOWN_CUT,THRUST,guardRule,crossfallRule,bladeScreenRule,type SwordCut} from './skillRules';
+import {groundBladeShare,scissorPair,COMBO_CUTS,DOWN_CUT,THRUST,guardRule,crossfallRule,bladeScreenRule,type SwordCut} from './skillRules';
 import type {Engine,Collision,Prediction} from './engine';
 import type {Unit,Skill,Projectile,Vec,Battle,Terrain} from './types';
 import {SKILLS} from './data';
@@ -216,8 +216,12 @@ export function orbitPoint(p:Projectile,blade:NonNullable<Projectile['orbit']>['
  const angle=blade.phase+blade.omega*time,r=blade.radius*(1+blade.mod*Math.sin(time*2.7+blade.phase));return{x:p.x+Math.cos(angle)*r,y:p.y+Math.sin(angle)*r*.72};
 }
 function bladeHit(e:Engine,p:Projectile,t:Unit,h:Vec=p){
+ const pair=p.scissor?.mark?.id===t.id?p.scissor.mark:undefined;
+ const damage=p.mode==='bladeGround'?p.damage*groundBladeShare(p.hit.length):pair?p.damage+(p.damage+pair.damage)*scissorPair(p.skillRank):p.damage;
  if(p.mode==='bladeGround')e.skillSound('pierce',p.owner,p.skill,p.shot);
- e.hurt(t,p.damage,p.owner,true,p,h);
+ if(p.scissor&&!pair){const twin=e.b.projectiles.find(q=>q!==p&&q.scissor&&q.shot===p.shot&&q.owner===p.owner);if(twin)twin.scissor!.mark={id:t.id,damage:p.damage};}
+ if(pair){e.emit('fx',{name:'scissorClose',x:t.x,y:t.y,color:'#eef3f0',size:60,xyz:e.actorPoint(t),targetId:t.id,text:JSON.stringify({heading:Math.atan2(p.vy,p.vx)}),visual:{skill:p.skill,rank:p.skillRank}});e.skillSound('converge',p.owner,p.skill,p.shot);}
+ e.hurt(t,damage,p.owner,true,p,h);
  // 견인참: the pull itself is the HPX impulse resolved by hurt() (hpx-attacks S10).
  if(p.mode==='bladePull')(e as any).spatialBladePullFx?.(e.unit(p.owner),t,p);
 }
@@ -276,7 +280,7 @@ export function stepWarrior(e:Engine,p:Projectile,dt:number){
  const a=e.flightPoint(p),motion=e.advanceProjectile(p,dt);
  const lost=(motion as {groundFollowFailed?:boolean}).groundFollowFailed;
  if(lost&&p.mode==='bladeGround'){e.fx('spark',p.x,p.y,'#b5a98f',22);e.remove(p);return true;}
- if(lost&&p.mode==='warriorPart'){land(e,p);return true;}
+ if(lost&&(p.mode==='warriorPart'||p.mode==='warriorDrive')){land(e,p);return true;}
  p.vx=motion.vx;p.vy=motion.vy;p.apexY=Math.min(p.apexY??p.y,motion.y);
  const rush=SKILLS[p.skill].branch==='rush';
  const wall=rush?e.bodyFlightCollision(u,a,motion,p):e.collision(a,motion,p.radius,p.owner,[],false,[],true,!p.body,p);

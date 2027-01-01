@@ -53,6 +53,7 @@ const sightLens={back:.62,lateral:.20,rise:.10,x:.44,portraitX:.58,y:-.10,low:-3
 // x/y: where that arrow tip sits on screen (NDC).
 const seoloSight={lateral:-.10,rise:.05,x:.22,y:-.14,portraitX:.38,fov:56,portraitFov:67};
 const defaultPitch=tacticalPitch;
+const bendLead=14*Math.PI/180;
 const clamp=THREE.MathUtils.clamp;
 const guidePaint=new THREE.Color(),guidePale=new THREE.Color('#fffdf0');
 const swapAxes=p=>({x:p.x,y:p.z,z:p.y});
@@ -1115,24 +1116,25 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     // frame, so the predicted path shook. The point shown on the last frame
     // before the charge is held, actor-local, until release; turning or
     // tilting the aim carries it about the shoulder with the lens.
+    // 손이 무기를 바꿔 쥐는 동안에는 그 기예와 태세로 마지막에 겨눈 자리를 쓰고,
+    // 그런 자리가 없으면 몸에서 정한 본래 발사점을 쓴다(null). 어느 쪽이든 충전이
+    // 시작된 뒤에는 바꾸지 않아 예고와 발사가 같은 원점을 읽는다.
     steadyLaunch(e,u,skill,tool,foot,{charging,angle,elevation}){
-      const key=`${u.id}|${skill.id}`,yaw=(angle??u.angle??0)*rad,tilt=(elevation??0)*rad;
+      const key=`${u.id}|${skill.id}|${e.stance?.current?.(u)?.id??''}`,yaw=(angle??u.angle??0)*rad,tilt=(elevation??0)*rad;
       const fx=Math.cos(yaw),fy=-Math.sin(yaw),pivot=foot.z+1.3;
-      const toLocal=p=>{
-        const dx=p.x-foot.x,dy=p.y-foot.y,dz=p.z-pivot;
-        const forward=dx*fx+dy*fy,side=dx*fy-dy*fx;
-        return {side,forward:forward*Math.cos(tilt)+dz*Math.sin(tilt),up:dz*Math.cos(tilt)-forward*Math.sin(tilt)};
-      };
+      if(this.launchRest?.battle!==e.b)this.launchRest={battle:e.b,points:new Map()};
+      const {points}=this.launchRest;
       if(!charging){
         this.launchHold=null;
-        this.launchRest={key,battle:e.b,local:toLocal(tool)};
-        return tool;
-      }
-      if(this.launchHold?.key!==key||this.launchHold.battle!==e.b){
-        const rest=this.launchRest?.key===key&&this.launchRest.battle===e.b?this.launchRest.local:toLocal(tool);
-        this.launchHold={key,battle:e.b,local:rest};
-      }
-      const {side,forward:f0,up:u0}=this.launchHold.local;
+        if(tool.settled){
+          const dx=tool.x-foot.x,dy=tool.y-foot.y,dz=tool.z-pivot,forward=dx*fx+dy*fy,side=dx*fy-dy*fx;
+          points.set(key,{side,forward:forward*Math.cos(tilt)+dz*Math.sin(tilt),up:dz*Math.cos(tilt)-forward*Math.sin(tilt)});
+          return {x:tool.x,y:tool.y,z:tool.z};
+        }
+      }else if(this.launchHold?.key!==key||this.launchHold.battle!==e.b)this.launchHold={key,battle:e.b,local:points.get(key)??null};
+      const local=charging?this.launchHold.local:points.get(key);
+      if(!local)return null;
+      const {side,forward:f0,up:u0}=local;
       const forward=f0*Math.cos(tilt)-u0*Math.sin(tilt),up=u0*Math.cos(tilt)+f0*Math.sin(tilt);
       return {x:foot.x+forward*fx+side*fy,y:foot.y+forward*fy-side*fx,z:pivot+up};
     }
@@ -1275,6 +1277,35 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(!shot||shot.phase!=='after'||shot.skip||shot.stay<.35)return false;
       return shot.skip=true;
     }
+    // A bending arrow can carry its guide off the side of the screen. The lens
+    // turns toward the bend by as much as it takes to hold the far half of the
+    // path, never more, and leaves the bow where it stood. The aim does not move.
+    // Charging lengthens the path, so the turn may only grow until release.
+    leadBend(pose,frame,dt,aiming,reduce){
+      const path=aiming&&pose&&frame.skill?.mode==='spinArrow'?this.pred?.points:null;
+      let want=0;
+      if(path?.length>3){
+        const look=pose.look.clone().sub(pose.position),yaw=Math.atan2(look.z,look.x);
+        const wide=Math.tan(pose.fov*rad/2)*(this.viewport?this.viewport.w/this.viewport.h:16/9);
+        const across=(x,z)=>{const a=Math.atan2(z-pose.position.z,x-pose.position.x)-yaw,t=Math.atan2(Math.sin(a),Math.cos(a));return Math.tan(clamp(t,-1.3,1.3))/wide;};
+        const shift=pose.anchor?pose.anchor.x-across(pose.anchor.point.x,pose.anchor.point.z):0;
+        let left=0,right=0;
+        for(let i=path.length>>1;i<path.length;i++){const q=path[i].xyz??path[i];if(!Number.isFinite(q.x+q.y))continue;const at=across(q.x,q.y)+shift;left=Math.min(left,at+.70);right=Math.max(right,at-.70);}
+        const over=right>-left?right:left;
+        want=clamp(Math.atan(over*wide),-bendLead,bendLead);
+      }
+      const now=this.bendTurn??0;
+      if(frame.charging&&Math.abs(want)<Math.abs(now)&&path)want=now;
+      this.bendTurn=reduce?want:now+(want-now)*(1-Math.exp(-dt*5));
+      if(Math.abs(this.bendTurn)<1e-4)this.bendTurn=0;
+      if(!pose||!this.bendTurn||!aiming)return;
+      const turn=this.bendTurn,arm=pose.look.clone().sub(pose.position);
+      pose.look=pose.position.clone().add(new THREE.Vector3(arm.x*Math.cos(turn)-arm.z*Math.sin(turn),arm.y,arm.x*Math.sin(turn)+arm.z*Math.cos(turn)));
+      if(pose.anchor){
+        const wide=Math.tan(pose.fov*rad/2)*(this.viewport?this.viewport.w/this.viewport.h:16/9);
+        pose.anchor={...pose.anchor,x:clamp(pose.anchor.x-Math.tan(turn)/wide,-.78,.78)};
+      }
+    }
     updateArtilleryCamera(e,dt,frame,shown){
       const priority=this.priorityCamera,previous=this.artilleryPose;
       const ready=e.canAct(),owner=e.active,reduce=this.reducedMotion.matches;
@@ -1367,6 +1398,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           duration=quickContact ? .22 : (attack.followActor||attack.option==='chase') ? .40 : .30;
         }
       }
+      this.leadBend(pose,frame,dt,canAim&&frame.aiming,reduce);
       if(previous?.home&&!pose?.home&&!attack?.skip)duration=previous.home;
       e.cinemaReview=!!(attack&&attack.option==='chase'&&!attack.followActor&&!attack.plain);
       if(attack)attack.pace=shotPace(attack,dt);
@@ -1888,8 +1920,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         const tool=shown&&skill&&this.artilleryPose?.view==='focus'&&this.actors3d.focusTool(owner.id);
         if(tool){
           const foot=e.actorWorld(owner);
-          presentedLaunch={unit:owner.id,skill:skill.id,xyz:this.steadyLaunch(e,owner,skill,tool,foot,input),foot};
-        }else this.launchHold=this.launchRest=null;
+          const xyz=this.steadyLaunch(e,owner,skill,tool,foot,input);
+          if(xyz)presentedLaunch={unit:owner.id,skill:skill.id,xyz,foot};
+        }else this.launchHold=null;
         const beforeGuide=performance.now();
         // An uncharged preview only feeds the displayed guide and highlights.
         // Keep the last displayed prediction between paints. Charging still

@@ -2,7 +2,7 @@ import type {Engine} from './engine';
 import type {Unit,Skill,Projectile} from './types';
 import {passiveRank} from './progression';
 import {equipmentActor} from './equipment';
-import {waveReserve,returnedMana,momentumPerMetre,remnantRule,gleanRule,gourdMastery} from './skillRules';
+import {waveReserve,returnedMana,momentumPerMetre,remnantRule,gourdMastery} from './skillRules';
 import {partyPower,wound} from './skillEffects';
 import {SOUL_SKILLS} from './occultMechanics';
 
@@ -29,7 +29,7 @@ export function passiveCost(u:Unit,s:Skill,cost:number){
 export function passivePower(e:Engine,u:Unit,s:Skill,cost:number){
  let power=partyPower(e,u);
  if(!equipmentActor(u))return power;
- if(u.goldEdge)power*=1+gleanRule.attack;
+ if(u.goldEdge)power*=1+u.goldEdge;
  if(s.martial&&u.cls==='knight')power*=1+momentumPerMetre(passiveRank(u,'SP04'))*leftoverMetres(u);
  if(freeSpirit(u,s))power*=1+remnantRule(passiveRank(u,'OP05')).damage;
  return power*(waveCharge(u,s,cost)?.damage??1);

@@ -93,8 +93,9 @@ function status(app, hero) {
       `<span role="status">${confirm === 'autotrain' ? '남은 수련점을 기예에 나눌까요?' : '기예와 기초 단련의 수련점을 모두 돌려받을까요?'}</span>
        ${button('confirm', '취소')}${button('bulk', '확인', `data-id="${confirm}"`)}` :
       `<b>기초 단련 ${trained}회</b>
+       ${app.training ? `<span class="armory-ranks"><i>모든 기예</i>${[1, 4, 8].map(rank => button('ranks', rank + '경지', `data-id="${rank}"`)).join('')}</span>` : ''}
        ${tuningLabel[cls] ? `<button type="button" data-action="tuning">${tuningLabel[cls]}</button>` : ''}
-       ${button('confirm', '고르게 익히기', 'data-id="autotrain"')}
+       ${app.training ? '' : button('confirm', '고르게 익히기', 'data-id="autotrain"')}
        ${button('confirm', '모두 돌려받기', 'data-id="reset-talents"')}`}</div>
     <footer>${budget(hero, cls)}
       <button type="button" class="armory-action" data-action="refund-stat" aria-label="기초 단련 1회 회수" ${trained ? '' : 'disabled'}>− 회수</button>

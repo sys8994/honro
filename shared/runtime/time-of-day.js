@@ -24,8 +24,8 @@ function sample(p,min){
  const ha=a.hor||(b.hor?[b.hor[0],0]:null),hb=b.hor||(a.hor?[a.hor[0],0]:null);
  return {sat:lerp(a.sat,b.sat,t),mul:[mix(a.mul[0],b.mul[0],t),lerp(a.mul[1],b.mul[1],t)],hor:ha?[mix(ha[0],hb[0],t),lerp(ha[1],hb[1],t)]:null,stars:lerp(a.stars,b.stars,t)};
 }
-// The practice ridge borrows stage 1's number but not its night: it keeps its own early-evening clock.
-function entry(b){if(!b||b.honroCustom)return null;const s=data()?.stages;return (b.mode==='practice'?s?.practice:null)||s?.[String(b.honroStage)]||null;}
+// The practice ridge borrows stage 1's number but not its night: its sky is chosen with the field.
+function entry(b){if(!b||b.honroCustom)return null;const s=data()?.stages;return (b.mode==='practice'?b.practiceSky:null)||s?.[String(b.honroStage)]||null;}
 function targetMinutes(e,round){
  let s=hm(e.start),z=hm(e.end);if(z<s)z+=1440;const n=Math.max(2,e.endRound||10),f=Math.min(1,Math.max(0,((round||1)-1)/(n-1)));return s+(z-s)*f;
 }
@@ -34,7 +34,7 @@ function closing(e){const s=hm(e.start),z=hm(e.outro);return z<s?z+1440:z;}
 // `outro` is the hour of the closing scene: it comes with that scene's first
 // picture and stays, however many rounds the fight took.
 function minutes(scene,b){
- const e=entry(b);if(!e||e.clock===false)return null;const now=performance.now(),key=b.honroStage+':'+(b.session??''),st=scene._honroTime;
+ const e=entry(b);if(!e||e.clock===false)return null;const now=performance.now(),key=b.honroStage+':'+(b.session??'')+':'+(e.id??''),st=scene._honroTime;
  const over=!!e.outro&&(st?.key===key&&!!st.over||scene.cutscene?.dialogue?.after==='outcome'),target=over?closing(e):targetMinutes(e,b.round);
  if(!st||st.key!==key||over&&!st.over){scene._honroTime={key,value:target,at:now,over};return target;}
  const dt=Math.min(.1,Math.max(0,(now-st.at)/1000));st.at=now;st.value+=(target-st.value)*Math.min(1,dt*1.1);if(Math.abs(target-st.value)<.05)st.value=target;return st.value;

@@ -707,3 +707,8 @@
 .battle[data-desktop] .unsang .leap {display:none}
 .unsang .turn {border-radius:6px;padding:0 1em;margin-right:82px;color:#ffe4ad}
 .battle[data-desktop] .unsang .turn {margin:0}
+/* The practice field's last shot, in one line under the title. */
+.battle-screen .field-readout {
+  position:absolute;z-index:6;left:var(--edge);top:calc(var(--edge) + 40px);pointer-events:none;
+  color:#dfc8a3;font:600 max(12px,1.05em)/1.4 var(--type-serif);font-variant-numeric:tabular-nums;text-shadow:var(--ink-shadow);
+}

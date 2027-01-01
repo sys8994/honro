@@ -486,7 +486,8 @@ class WorldActors extends ActorMotion {
     const entry=this.entries.get(id);
     if(!entry?.focusSocket)return null;
     const at=entry.focusSocket.getWorldPosition(new THREE.Vector3());
-    return {x:at.x,y:at.z,z:at.y};
+    // 꺼내거나 허리로 돌리는 손은 아직 겨눈 자리가 아니다.
+    return {x:at.x,y:at.z,z:at.y,settled:entry.focusSettled};
   }
 
   focusView(id,camera){
@@ -896,7 +897,7 @@ class WorldActors extends ActorMotion {
     const upright=(hold??entry.firstPersonLayer)?.point?.along;
     // A stance switch carries the tool back to its place: the held pose lets go.
     const weight=(upright?THREE.MathUtils.smoothstep(blend,0,1):blend)*(1-(entry.stanceStowing??0));
-    entry.firstPersonLens=entry.focusSocket=null;
+    entry.firstPersonLens=entry.focusSocket=null;entry.focusSettled=false;
     if(!hold&&blend<.01){
       entry.firstPersonHold=0;
       entry.firstPersonLayer=entry.holdReach=entry.holdArm=entry.casterReach=entry.casterHeld=null;
@@ -922,7 +923,7 @@ class WorldActors extends ActorMotion {
       const layer=entry.firstPersonLayer={...hold,at:frame?.at??hold.origin,along:frame?.along,edge:frame?.edge,weight};
       poseFirstPersonHold(entry,layer,inHand);
       // Reach limits and partial entry move the real socket away from its goal.
-      if(hold.hand&&inHand)entry.focusSocket=entry.rig.getObjectByName(hold.socket);
+      if(hold.hand&&inHand){entry.focusSocket=entry.rig.getObjectByName(hold.socket);entry.focusSettled=weight>=.985;}
     });
     return true;
   }
@@ -1233,7 +1234,12 @@ class WorldActors extends ActorMotion {
         // STANCE-SHOW: a stance switch moves the weapon (stance-presence.mjs):
         // 담허 puts the tool away and takes it out, the others shift the grip.
         const sw=this.stanceSwitch?.unit===u.id?this.stanceSwitch:null;
-        const stow=sw?stanceMotion(kind,sw.state,sw.now):null;
+        // 충전을 누르면 남은 전환을 세 배로 줄인다. 겨눔은 처음부터 바로 받는다.
+        const hurry=charging&&(entry.toolSwap?.at>-Infinity||entry.stanceMotion||clock-entry.aimPreparationStarted<.57)?dt*2.2:0;
+        if(hurry){entry.aimPreparationStarted-=hurry;if(entry.toolSwap)entry.toolSwap.at-=hurry;}
+        entry.stanceRush=sw&&(entry.stanceRushed??=sw.state)===sw.state?(entry.stanceRush??0)+hurry:0;
+        if(entry.stanceRushed!==sw?.state)entry.stanceRushed=sw?.state;
+        const stow=sw?stanceMotion(kind,sw.state,sw.now+entry.stanceRush):null;
         entry.stanceMotion=stow;
         const stance=e.stance.current(u)?.id;
         const wanted=sword?hwigyeomDraw(chargeSkill.id):casterDraw(kind,actorGeometry(u,b.honroStage),chargeSkill.id);
@@ -1463,8 +1469,8 @@ class WorldActors extends ActorMotion {
       // Retain its normal pose only within the light's footprint, and submit it
       // exclusively to the depth pass when outside the color camera.
       const shadowOnly=!inView&&!!scene.shadowAffects?.(this.cullBounds,camera);
-      // 반향령의 몸은 혼불로만 그린다(world3d-vfx-arts.echoSoul).
-      entry.wisp=u.summonKind==='echo';
+      // 반향령은 혼불(world3d-vfx-arts.echoSoul), 갈무리령은 명주 주머니(gleaner-spirit)가 몸이다.
+      entry.wisp=u.summonKind==='echo'||u.summonKind==='gleaner';
       entry.root.visible=(inView||shadowOnly)&&!entry.wisp&&!scene.cutscene?.gone?.has(u.id);
       if(!entry.root.visible){
         if(entry.idleContact)entry.idleContact.surface=null;

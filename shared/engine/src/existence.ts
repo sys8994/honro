@@ -11,7 +11,7 @@ const attackRows:[string,ExistenceVector][]=[
  // Seolo: material arrows; qi follows recovery, steering and tracking work.
  ['A01',mix(.96,.04,0)],
  ['A14 A04',mix(.98,.02,0)],['A02',mix(.94,.06,0)],['A06',mix(.70,.30,0)],['A99',mix(.90,.10,0)],
- ['A11',mix(1,0,0)],['A09',mix(.78,.22,0)],['A13',mix(.64,.36,0)],['A12',mix(.74,.26,0)],['A15',mix(.70,.30,0)],
+ ['A11',mix(1,0,0)],['A09',mix(.78,.22,0)],['A13',mix(.64,.36,0)],['A12',mix(.62,.38,0)],['A15',mix(.70,.30,0)],
  ['A05',mix(.90,.10,0)],['A07',mix(.88,.12,0)],['A03',mix(.72,.28,0)],['A08',mix(.92,.08,0)],
  // Damheo: qi throughout; ceramic/ice/stakes carry the material share.
  ['M01',mix(.08,.92,0)],
@@ -119,11 +119,11 @@ export function normalizedAttack(attack:ExistenceVector):ExistenceVector{
 }
 /** Current response to each damage type; 1 means ordinary damage. */
 export function effectiveDefenseForUnit(target:Unit):ExistenceVector{
- const base=defenseForUnit(target),delta=target.existenceShift;
+ const base=defenseForUnit(target),delta=target.existenceShift,weak=1+(target.sealWeak||0);
  return mix(
-  finiteNonnegative(base.form+(delta?.form||0)+(target.manifested?target.formDamageTakenBonus||0:0),1),
-  finiteNonnegative(base.qi+(delta?.qi||0),1),
-  finiteNonnegative(base.soul+(delta?.soul||0)-(target.soulDefenseBonus||0),1)
+  weak*finiteNonnegative(base.form+(delta?.form||0)+(target.manifested?target.formDamageTakenBonus||0:0),1),
+  weak*finiteNonnegative(base.qi+(delta?.qi||0),1),
+  weak*finiteNonnegative(base.soul+(delta?.soul||0)-(target.soulDefenseBonus||0),1)
  );
 }
 export function existenceMultiplier(attack:ExistenceVector,target:Unit,attacker?:Unit):number{

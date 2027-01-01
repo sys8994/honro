@@ -18,7 +18,7 @@ const storm=make('gourd',.35,.078,.48,0xa1b9d7);
 export const flightProfiles={
   A01:arrow(0),A02:arrow(.30),A03:arrow(.35),A04:arrow(.28,true),A05:arrow(.30,true),
   A06:make('arrow',.30,.048,.41,0xd3c5a2),A07:make('arrow',.38,.052,.46,0x9fae86,1),
-  A08:arrow(.40,true),A09:make('arrow',.52,.055,.47,0xdfe3d8,1),A11:arrow(.40),A12:make('arrow',.55,.062,.46,0xc3d4d2,1),A13:arrow(.40),
+  A08:arrow(.40,true),A09:make('arrow',.52,.055,.47,0xdfe3d8,1),A11:arrow(.40),A12:make('arrow',.42,.050,.52,0xd6e2df,1),A13:arrow(.40),
   A14:arrow(.30),A15:arrow(.40),A99:arrow(.40,true),
   M01:make('wave',.35,.15,.48,0xd5e0d4),M02:frost,M03:wave,M04:storm,M05:{...storm,tau:.40},M06:fire,
   M07:stake,M08:stake,M09:stake,M10:stake,M11:{...wave,tau:.40,width:.080},M12:{...wave,tau:.35},

@@ -127,6 +127,8 @@ export interface HeroProgress {
     equipmentIds?: string[];
     /** Session-only Honro QA allocation; never persisted to the normal profile. */
     honroDebugSkills?: boolean;
+    /** 허공터: 기초 단련도 수련점 없이 오간다. */
+    honroFreeTraining?: boolean;
     martialRevision?: number;
     skillRevision?: number;
     occultRevision?: number;
@@ -212,6 +214,8 @@ export interface Unit {
     gleanLast?: GleanLight;
     gleanLight?: GleanLight;
     gleaned?: true;
+    /** 거두고 나르는 중인 혼. 저장에서 돌아와도 한 번만 나눈다. */
+    glean?: {stage:'out'|'draw'|'back'|'give';corpse:string;age:number};
     /** 반향령의 대열 번호. */
     echoSlot?: number;
     summonExpires?: number;
@@ -247,7 +251,8 @@ export interface Unit {
     earthbind?: DamageOrigin & {rank?:number;shot?:number;autonomous?:boolean;owner:string;until:number;damage:number;equipmentPull?:Vec & {used:boolean}};
     soulRemnants?: number;
     lastBranch?: string;
-    goldEdge?: true;
+    /** 금빛 · 다음 공격 한 행동의 피해 증가 몫 */
+    goldEdge?: number;
     knot?: {ally:string;rank:number};
     knotSpent?: {ally:string;round:number};
     poison?: DamageOrigin & {owner:string;fraction:number;left:number;shot?:number};
@@ -287,6 +292,8 @@ export interface Unit {
     enemyControlGrace?: number;
     enemyEffectHits?: string[];
     aiAim?:{skill:string;angle:number;power:number;target:string;age:number};
+    /** 오방봉진에 머무는 동안 커지는 피해 몫. 여러 진 가운데 가장 강한 하나. */
+    sealWeak?:number;
     lureRound?:number;
     carriedBy?: number;
     lastStandUsed?: boolean;
@@ -429,7 +436,11 @@ export interface Projectile extends DamageOrigin {
     flankSide?: 1|-1;
     flankDone?: boolean;
     /** 협참 · 벌어졌다 닫히는 옆 가속도(m/s²)와 교차까지의 시간. */
-    scissor?: {side:1|-1;x:number;y:number;z:number;seconds:number};
+    /** 고리시의 풀린 쇠줄 · 세계 좌표와 미터 */
+    ring?: {at:{x:number;y:number;z:number};axis:{x:number;y:number;z:number};radius:number;power:number;direct?:string};
+    /** 풍절시의 날개가 이미 벤 대상 */
+    galeHit?: string[];
+    scissor?: {side:1|-1;x:number;y:number;z:number;seconds:number;/** 짝이 먼저 벤 적과 그 피해 */mark?:{id:string;damage:number}};
     /** 회귀망령이 되짚을 길. */
     trace?: {points:WorldPoint[];index:number};
     discharged?: Record<string,{count:number;age:number;travel:number}>;
@@ -569,7 +580,7 @@ export interface Battle {
     graves?: {id:number;owner:string;attackSide?:Side;damageRoll?:number;shot?:number;x:number;y:number;xyz:WorldPoint;radius:number;rank:number;until:number;damage:number;attack:number;armor:number}[];
     /** 검막 · 정면에 세운 직사각 검풍. 남은 차단 수가 다하거나 만료되면 사라진다. */
     screens?: {id:number;owner:string;side:Side;rank:number;shot:number;until:number;left:number;blocks:number;origin:WorldPoint;normal:WorldPoint;width:number;height:number}[];
-    stakes?: (DamageOrigin & {xyz?:WorldPoint;normal?:WorldPoint;equipmentHealScale?:number;rangeRevision?:2;id:number;skill:string;owner:string;side:Side;x:number;y:number;rank:number;damage:number;shot:number;active?:boolean;expires?:number;authoredPassage?:true;lastTriggerRound?:number;usedRounds?:Record<string,number>;inside?:string[];crossed?:Record<string,string>;budgetTurns?:Record<string,string>})[];
+    stakes?: (DamageOrigin & {xyz?:WorldPoint;normal?:WorldPoint;equipmentHealScale?:number;rangeRevision?:2;id:number;skill:string;owner:string;side:Side;x:number;y:number;rank:number;damage:number;shot:number;active?:boolean;expires?:number;authoredPassage?:true;planted?:number;/** 파진목이 알린 축적 단계 */stage?:number;lastTriggerRound?:number;/** 유인진목이 이미 벤 적 */approached?:string[];/** 오방봉진에 들어선 라운드 */stay?:Record<string,number>;usedRounds?:Record<string,number>;inside?:string[];crossed?:Record<string,string>;budgetTurns?:Record<string,string>})[];
     physics?:PhysicsEnvironment;
     hpxWinds?:{x:number;y:number;z:number;cause:{owner:string;skill:string;shot:number;attackSide?:Side}}[];
     hpxClock?:{version:1;time:number;tick:number;sequence:number};
@@ -626,6 +637,11 @@ export interface Battle {
     sceneVersion: number;
     winnerReason: string;
     practiceWind?: number;
+    /** 허공터의 하늘. 장의 시간표와 같은 모양이다. */
+    practiceSky?: {id:string;start:string;end:string;endRound:number;profile:string;moon:string;weather:string;weatherStrength:number};
+    practiceIdle?: boolean;
+    practiceFocus?: boolean;
+    practiceFallen?: Record<string,number>;
     practiceDistance?: number;
     startSide?: string;
     lastShots: Record<string, {

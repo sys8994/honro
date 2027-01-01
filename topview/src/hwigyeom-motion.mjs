@@ -120,8 +120,8 @@ function guardEnd(state,u,hpx,seconds,clips){
   return {...pose('Draw',drawn),sheathing:drawn};
 }
 
-// 질주참 runs with the blade wound at the shoulder and lets it go at each body
-// he passes; 쇄진돌격 levels the point and carries it into the contact.
+// 쇄진연격 runs with the blade wound at the shoulder and lets it go at each body
+// he passes; 질주참 levels the point and carries it into the contact.
 const sprintCut=.15,sprintWind=.20;
 function sprintPose(skill,seconds,flight,clips){
   const speed=Math.hypot(flight?.xyz?.vx??11,flight?.xyz?.vy??0),cadence=clamp(speed/5,1.5,2.8);

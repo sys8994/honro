@@ -83,5 +83,5 @@ function confirm(app,type,returnTo){const from=returnTo??(type==='import'||type=
 function back(app){if(app.modalKind==='settings-dialog'){if(!app.settingsPage||app.settingsPage==='root')return closeSettings(app);const parent={debug:'records',pace:'play',controls:'play',camera:'play',guidance:'play',practice:'play'}[app.settingsPage]||'root';const child=app.settingsPage;settings(app,parent);app.modal.querySelector(`[data-action="settings-page"][data-id="${child}"]`)?.focus({preventScroll:true});return;}if(app.modalKind==='settings-help')return settings(app,'play');if(app.modalKind==='pause-retry')return app.pause();if(app.modalKind==='menu-confirm')return cancel(app);return false;}
 function closeSettings(app){if(app.settingsEntry==='pause'&&app.screen==='battle')return app.pause();app.close();}
 function cancel(app){const pending=app.menuConfirmation;app.menuConfirmation=null;if(pending?.from==='title')return app.close();if(pending?.from==='retry-menu')return retry(app);settings(app,'records');}
-G.HonroMenuUI={insignia,choice,profileFailure,fullscreen,header,shell,settings,pause,retry,confirm,back,closeSettings,cancel};
+G.HonroMenuUI={insignia,choice,group,profileFailure,fullscreen,header,shell,settings,pause,retry,confirm,back,closeSettings,cancel};
 })(globalThis);

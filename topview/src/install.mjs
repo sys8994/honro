@@ -30,7 +30,7 @@ import {installChapterMotion} from './chapter-motion.mjs';
 import {bowPlane,actorBody} from './body.mjs';
 import {perspectiveAmount,minimapFootprint} from './perspective.mjs';
 import {campaign,cteCampaignPacketPath,matchesCteCampaignSave} from './cte/campaign-pilot.mjs';
-import {updateTavernAudio} from './ui2-rest-audio.mjs';
+import {practiceRegion,practiceStir,updateTavernAudio} from './ui2-rest-audio.mjs';
 
 const G=globalThis, product=G.HonroTopview;
 Object.assign(product,{hasQuestPlan,questStartsDialogue,questArrival,questWitnessReceipt,currentQuest,questSnapshot,selectQuest});
@@ -111,6 +111,7 @@ const miniLayouts=new WeakMap();
 product.rls=()=>({...rendererStats(),cpu:[...loaded.keys()],loading:loading.size,
   packets:campaignPackets.size,images:bitmaps.size,rest:G.HonroApp?.ui2Rest?.renderer?.released?null:G.HonroApp?.ui2Rest?.renderer?.stats()});
 product.beginScene=beginScene;
+product.placePractice=(b,units)=>placePractice(b,space,product.spatial,units);
 product.prepareTrainingActor=app=>{
   app.scene.selectionChanged=true;
   readyBattle(app,true);
@@ -434,7 +435,7 @@ function prepare(b,stage,spatial) {
   for(const key of ['terrain','waters','drafts','fields','decor','honroElements','honroWorldTerrain','honroLandmarks','honroSurfaceZones','routePoints'])b[key]=[];
   b.wind=b.practiceWind;const cross=space.point('crosswind');
   b.physics=G.HONRO_CORE.makePhysics({gravity:{x:0,y:0},regions:[{id:'개울 횡풍',x:cross.x-330,y:cross.y-280,w:660,h:560,gravity:{x:-65,y:115},projectileOnly:true}]});
-  placePractice(b,space,spatial);
+  if(!placePractice(b,space,spatial))throw Error('허공터의 무리가 설 자리가 모자랍니다.');
   b.sceneVersion++;
 }
 
@@ -628,8 +629,8 @@ product.configure=function(App) {
     const silent=app.modal.classList.contains('open')||document.hidden||app.screen!=='battle';
     app.audio?.skills?.syncFlight?.(silent||app.done?undefined:b?.projectiles);
     if(silent||app.done){app.scene?.waterAudio?.stop();app.scene?.hushPass?.();}
-    updateTavernAudio(app,{stage:!app.training?b?.honroStage:0,battle:true,
-      silent,stir:app.scene?.stirring?.()??1});
+    updateTavernAudio(app,{stage:!app.training?b?.honroStage:practiceRegion(b),battle:true,
+      silent,stir:app.training?practiceStir(b):app.scene?.stirring?.()??1});
   }
   P.updateAudio=function(...args){
     const result=updateAudio.apply(this,args);

@@ -85,7 +85,7 @@ export function partyIdentity(unit){
 }
 
 /** 갈무리령은 지팡이 든 수호령의 몸을, 매혼령은 땅에 매인 혼의 몸을 쓴다. */
-const summonBodies={gleaner:'warden',sew:'earthbound'};
+const summonBodies={gleaner:'echo',sew:'earthbound'};
 export function actorIdentity(unit,stage){
   const required=key=>{
     const result=byKey(key);
@@ -126,7 +126,7 @@ export function actorBaseScale(unit){
   const swell=unit.honroMonsterWindup?.expanded&&unit.honroMonsterPattern==='geuseundae'?1.45:1;
   const variant=unit.honroMonsterScale?.base?.h?unit.h/unit.honroMonsterScale.base.h:
     unit.honroMonsterVariant==='giant'?1.5:1;
-  const growth=unit.summonKind==='echo'?.4:unit.summonKind==='eater'?1+.14*Math.min(5,unit.summonGrowthHits??0):mergedActorScale(unit);
+  const growth=unit.summonKind==='echo'||unit.summonKind==='gleaner'?.4:unit.summonKind==='eater'?1+.14*Math.min(5,unit.summonGrowthHits??0):mergedActorScale(unit);
   return (unit.tvCteActorScale??1)*variant*growth*swell;
 }
 
