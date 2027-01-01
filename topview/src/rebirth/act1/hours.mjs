@@ -151,7 +151,7 @@ const ridgeDay={...daylight,sun:c(1,.79,.56),direction:polar(-54,31),skySun:pola
   rim:c(.72,.57,.43),cloudLit:c(1.8,1.42,1.19),fogColor:c(.30,.36,.42),fogShape:[.0048,.135,0,.00078],
   sky:c(.48,.60,.74),earth:c(.115,.083,.056),strength:7,contrast:1.19,exposure:1.14};
 const ridgeDusk={...redWater,...ridge,direction:polar(-152,16),skySun:polar(-154,5)};
-const ridgeNight={...roadMoon,...ridge,direction:polar(-72,38),moonAt:polar(-72,24),fogShape:[.0105,.16,0,.0015],strength:5.6,fill:2.9,exposure:1.5};
+const ridgeNight={...roadMoon,...ridge,direction:polar(-72,54),moonAt:polar(-72,24),fogShape:[.0105,.16,0,.0015],strength:5.2,fill:2.5,exposure:1.30};
 
 const day=1440;
 export const hours={

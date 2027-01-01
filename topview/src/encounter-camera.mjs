@@ -95,6 +95,7 @@ export function observeEncounter(scene,e,ev){
   entry.kind=entry.damage>0&&kind==='contact'?entry.kind:kind;
   entry.world={...world};
   entry.owner=hit?.owner??contact?.owner??bodyContact?.owner??entry.owner;
+  entry.footing??=(unit?e.worldBodies?.motionState(unit)?.position?.z:null)??world.z;
   entry.shot=hit?.shot??contact?.shot??bodyContact?.shot??entry.shot;
   entry.damage+=hit?.actual??0;
   entry.dead=unit?.dead||unit?.hp<=0;
@@ -259,7 +260,6 @@ function recentResults(state,e,now,evaluation){
     if(u&&!u.eaterCapturedBy){
       const motion=e.worldBodies?.motionState(u);
       // A blow that only lifts the feet is no fall: the body has to go down.
-      if(motion?.position)event.footing??=motion.position.z;
       const fall=motion?.forced&&motion.airborne&&event.footing-motion.position.z>.5;
       const prior=event.origin??=event.world;
       const moved=motion&&near(motion.position,prior)>1.5;
