@@ -882,7 +882,8 @@ function bindField(app){
   const battleEngine=app.engine;
   battleEngine.onAutomatedGroupEntry=request=>app.scene!==scene||app.engine!==battleEngine||
     groupEntryReady(scene,battleEngine,request);
-  battleEngine.presentationRate=()=>app.engine===battleEngine?app.playbackSpeed():1;
+  // 이 프레임이 실제로 쓴 배속이다. 스텝 도중 맞은 순간의 느린 흐름은 다음 프레임부터 든다.
+  battleEngine.presentationRate=()=>app.engine===battleEngine?app.framePace??1:1;
   scene.uiBlocked=()=>app.screen!=='battle'||app.done||app.dialogue||scene.authoredCamera||app.modal.classList.contains('open');
   if(aim3d)scene.playerCanInput=()=>!scene.uiBlocked()&&app.canInput();
   const reset=document.createElement('button');

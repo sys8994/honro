@@ -2189,7 +2189,8 @@ export abstract class Engine {
     /** 제 차례를 기다리는 반향. 풀리는 순간 혼의 손끝에서 한 번만 소리와 기척을 낸다. */
     holdEcho(p:Projectile,dt:number){
         if(!p.echoDelay)return false;
-        p.echoDelay=Math.max(0,p.echoDelay-dt);if(p.echoDelay>1e-6)return true;
+        // 보이는 시간으로 센다. 비행 카메라의 빠른 흐름과 명중 순간의 느린 흐름이 시차를 바꾸지 않는다.
+        p.echoDelay=Math.max(0,p.echoDelay-dt/Math.max(.1,this.presentationRate?.()??1));if(p.echoDelay>1e-6)return true;
         delete p.echoDelay;
         const echo=this.unit(p.echoSource||'');
         if(!(this as any).previewing&&echo)this.emit('fx',{name:'echoRelease',x:p.x,y:p.y,color:'#c5c9b8',size:20,targetId:echo.id,xyz:p.xyz&&{x:p.xyz.x,y:p.xyz.y,z:p.xyz.z},

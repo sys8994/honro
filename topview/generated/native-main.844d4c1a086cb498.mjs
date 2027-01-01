@@ -1401,7 +1401,7 @@
                                 {this.power = this.chargePower(now);this.audio?.skills?.updateCharge(this.engine.active,this.selected,(now-this.chargeAt)/1000,this.canInput(),e.usesHybridAim?this.power:undefined);}
                         }
                         G.HonroTopview?.frameAim3d?.(this,dt);
-                        this.acc += dt * this.playbackSpeed();
+                        this.acc += dt * (this.framePace = this.playbackSpeed());
                         const step=e.simulationStep??C.STEP;
                         const catchUp=Math.round((32*C.STEP)/step);
                         e.planningBudget(4);

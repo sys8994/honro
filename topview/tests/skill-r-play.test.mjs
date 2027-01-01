@@ -35,6 +35,10 @@ test('반향령은 소단이 쏜 0.3초 뒤부터 0.2초씩 늦게 따라 쏜다
     }
   }
   [...released.values()].sort((a,b)=>a-b).forEach((t,i)=>near(t,C.ECHO_LAG+i*C.ECHO_STAGGER,1/30+1e-6));
+  // 비행 카메라가 전투를 두 배로 흘리면 전투 시계로는 두 배를 기다려 화면의 시차가 같다.
+  const held={echoDelay:C.ECHO_LAG,echoSource:'',skill:'O04',owner:'caster'};f.e.presentationRate=()=>2;
+  let ticks=0;while(held.echoDelay){f.e.holdEcho(held,1/30);ticks++;}
+  near(ticks/30,C.ECHO_LAG*2,1/30+1e-6);
 });
 
 test('역천령은 1경지에도 세 턴, 8경지에 여섯 턴을 띄운다',()=>{
