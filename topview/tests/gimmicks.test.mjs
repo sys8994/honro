@@ -63,7 +63,8 @@ test('a broken bough comes down out of its tree on whoever stands under it',()=>
   assert.equal(lost(b,'far'),0);
 });
 for(const asset of ['trap-deadwood','trap-column'])test(asset+' lies down along the push and hurts along its length',()=>{
-  const {b}=play([archer,{id:'behind',x:13.4},{id:'aside',x:12,y:13}],[[asset,10]]);
+  // The arrow leaves the bow hand, left of the archer's middle: this is where it meets the trunk squarely.
+  const {b}=play([archer,{id:'behind',x:13.4},{id:'aside',x:12,y:13}],[[asset,10,9.4]]);
   assert.ok(b.sceneryDamage[0].fall.length>2.8);
   assert.ok(lost(b,'behind')>=60,`${lost(b,'behind')}`);
   assert.equal(lost(b,'aside'),0);

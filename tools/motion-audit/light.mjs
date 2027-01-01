@@ -17,7 +17,8 @@ const xyz=(attribute,i)=>V().fromBufferAttribute(attribute,i);
 // Only this hierarchy is registered. Extra prop bones are allowed. Fail
 // closed on a different layout instead of silently skipping a missing limb.
 export function lightProbe(model,kind){
-  const rig=model.scene,mesh=rig.getObjectByProperty('isSkinnedMesh',true);
+  // A tailored villager is several skinned meshes on one skeleton order.
+  const rig=model.scene,meshes=rig.getObjectsByProperty('isSkinnedMesh',true),mesh=meshes[0];
   const {bones,boneInverses}=mesh.skeleton;
   const nodes=Object.fromEntries(bones.map(b=>[b.name,b]));
   const bind={},previous=new Map();
@@ -41,17 +42,20 @@ export function lightProbe(model,kind){
     axis[name]=along.clone().applyQuaternion(b.q.clone().invert());
   }
   // Skin seams, support pads and prop points come from mesh weights.
-  const {position,skinWeight,skinIndex}=mesh.geometry.attributes,index=mesh.geometry.index;
   const regions={},seams=[],selected=new Set();
+  for(const mesh of meshes){
+  const {position,skinWeight,skinIndex}=mesh.geometry.attributes,index=mesh.geometry.index;
   const vertices=Array.from({length:position.count},(_,i)=>{
     let max=0;
     for(let j=1;j<4;j++)if(skinWeight.getComponent(i,j)>skinWeight.getComponent(i,max))max=j;
     const part=bones[skinIndex.getComponent(i,max)].name;
-    const v={i,part,bind:xyz(position,i).applyMatrix4(mesh.bindMatrix),now:V()};
+    const v={i,mesh,part,bind:xyz(position,i).applyMatrix4(mesh.bindMatrix),now:V()};
     (regions[part]??=[]).push(v);
     if(/^(boot|grip|hand)/.test(part))selected.add(v);
     return v;
   });
+  // Separate cloth gives between the thighs and under a raised arm; only the body itself has seams to keep.
+  if(meshes.length>1&&!/skin/.test(mesh.material.name))continue;
   for(let i=0;i<index.count;i+=3)for(let j=0;j<3;j++){
     const a=vertices[index.getX(i+j)],b=vertices[index.getX(i+(j+1)%3)];
     const rest=a.bind.distanceTo(b.bind);
@@ -59,6 +63,7 @@ export function lightProbe(model,kind){
     if(a.part!=='draw'&&b.part!=='draw'&&a.part!==b.part&&rest>.018*unit){
       selected.add(a);selected.add(b);seams.push({a,b,rest});
     }
+  }
   }
   const anchor=nodes.grip&&regions.grip.reduce((a,b)=>
     a.bind.distanceTo(p('grip'))<b.bind.distanceTo(p('grip'))?a:b);
@@ -109,7 +114,7 @@ export function lightProbe(model,kind){
       }
     }
     if(!skin)return errors;
-    for(const v of selected)mesh.getVertexPosition(v.i,v.now).applyMatrix4(mesh.matrixWorld);
+    for(const v of selected)v.mesh.getVertexPosition(v.i,v.now).applyMatrix4(v.mesh.matrixWorld);
     let stretch=0,collapse=1;
     for(const {a,b,rest} of seams){
       const d=a.now.distanceTo(b.now);
@@ -155,12 +160,13 @@ export function lightProbe(model,kind){
       limit('handR','draw contact mm',palm.distanceTo(point(nodes.draw))*1000/unit,0,38);
     }
     if(clip==='Death'){
-      const floor=new THREE.Box3().setFromObject(mesh,true).min.y/unit+deathGroundOffset({tvCteActorModel:kind},phase,11);
+      const floor=new THREE.Box3().setFromObject(rig,true).min.y/unit+deathGroundOffset({tvCteActorModel:kind},phase,11);
       // As the game lays the body down: nobody hangs over the ground. How much of whom may press into it: fallen.test.mjs.
       limit('body','fall floor mm',floor*1000,kind==='taerok'?-320:-300, // the tails of his cape
         transition?65:23);
     }else{
-      limit('boot','floor mm',Math.min(...ground)*1000,transition?-43:-10,transition?55:14);
+      // Straw soles are 5 mm thicker than the boots the clips were planted with.
+      limit('boot','floor mm',Math.min(...ground)*1000,transition?-43:meshes.length>1?-15:-10,transition?55:14);
       // A gross balance guard, not a full centre-of-mass or fabric solver.
       const mass=hip.lerp(chest,.42).setY(0);
       const support=feet.filter((_,i)=>ground[i]<.023).map(f=>f.setY(0));

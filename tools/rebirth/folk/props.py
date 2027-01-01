@@ -123,12 +123,25 @@ def wrap(rays, near, top, low, span, name, dye, n=30, rows=16, gap=.007, soft=1.
 
 def shawl(self, dye, low=.215, dark=.8, front=.012):
     """어깨에 두른 천: over both shoulders, tied on the chest"""
-    k = self.k; name = self.names[-1]; b_ = self.flesh(); b_.tri = b_.tri[self.b.W[:, self.ix['head']][b_.tri].max(1) < .35]; rays = rays_of(self.solid([name]) + [b_]); near = self.near([name]); y0 = self.fit.ny - .004 * k; prof = [(y, t) for y, t in zip(np.linspace(0, -low * k, 15), np.interp(np.linspace(0, 8, 15), range(9), [.004, .010, .012, .012, .012, .013, .014, .015, .012]))]; prof = [(.012 * k, -.004)] + prof
-    G, a = hug(rays, [0, y0, -.005], [0, 1, 0], [0, 0, 1], prof, n=64, reach=.40, gap=.007, soft=1.6, wob=.16, conv=.35, seed=5); G = np.stack([gauss(G[..., q].T, .01).T for q in range(3)], -1)
+    k = self.k; name = self.names[-1]; b_ = self.flesh(); b_.tri = b_.tri[self.b.W[:, self.ix['head']][b_.tri].max(1) < .35]; rays = rays_of(self.solid([name]) + [b_]); near = self.near([name]); head = self.ix['head']; move = (self.M[head] @ np.r_[self.rig.rest[head], 1])[:3] - self.rig.rest[head]; stoop = move[2] > .10; lean = move[2] * .8 if stoop else 0; y0 = self.fit.ny + (move[1] if stoop else 0) - .004 * k; prof = [(y, t) for y, t in zip(np.linspace(0, -low * k, 15), np.interp(np.linspace(0, 8, 15), range(9), [.004, .010, .012, .012, .012, .013, .014, .015, .012]))]; prof = [(.012 * k, -.004)] + prof
+    G, a = hug(rays, [0, y0, -.005 + lean], [0, 1, 0], [0, 0, 1], prof, n=64, reach=.40, gap=.007, soft=1.6, wob=.16, conv=.35, seed=5); G = np.stack([gauss(G[..., q].T, .01).T for q in range(3)], -1)
     dip = np.exp(-(((a + np.pi) % (2 * np.pi) - np.pi) / .5) ** 2); G[..., 1] -= (np.linspace(.0, 1, len(G))[:, None] * .055 + front) * dip * k; r2 = [tube_piece('shawl', G, near, dye, 'over', 'cloth')]; rr = rays_of(r2 + self.solid([name], False)); y = y0 - .115 * k; t, h = rr.cast(np.array([[0, y, .6]]), np.array([[0, 0, -1.]]), 0, 1); z = .6 - t[0]; w0 = near(np.array([[0, y, z]]))[0]
     r2.append(lump('knot', [0, y, z + .010], (.028, .024, .017), dye, w0, 'over', 'cloth', turn=.2))
     for i, (dx, L) in enumerate(((-.045, .17), (.035, .14))): r2.append(laid(rr, np.array([[0, y - .008], [dx * .6, y - L * .45 * k], [dx, y - L * k]]), [.022, .040, .046], dye, w0, 'tail', 'over', gap=.007 + .003 * i, t=.004, cols=4, twist=[0, .2 * (-1) ** i, -.1]))
     return r2
+
+
+def thatch(self, dye, rows=((-.015, .30, 26), (-.085, .36, 30), (-.17, .40, 32)), r=.019, seed=6):
+    """도롱이: blades of straw tied round the shoulders in courses, in the pose of the fitting"""
+    k = self.k; rng = np.random.default_rng(seed); name = self.names[-1]; rays = rays_of(self.solid([name]) + [self.flesh()]); near = self.near([name]); M = self.M[self.ix['head']] @ np.r_[self.rig.rest[self.ix['head']], 1]; c = M[:3] - [0, .03 * k, .03 * k]; self.soft_arms = np.where([q[:3] in ('arm', 'for', 'han') for q in self.ix], .45, 1.); out = []
+    for j, (y0, long, count) in enumerate(rows):
+        for a in np.linspace(.42, 2 * np.pi - .42, count) + rng.normal(0, .05, count):
+            D = np.array([np.sin(a), 0, np.cos(a)]); n = 7; L = long * k * rng.uniform(.75, 1.15); y = c[1] + y0 * k - np.linspace(0, 1, n) ** 1.2 * L; o = np.c_[np.full(n, c[0]), y, np.full(n, c[2])]; t, hit = rays.cast(o + D * .6, np.tile(-D, (n, 1)), 0, .6); q = np.where(hit >= 0, .6 - t, 0) + (.010 + .007 * (2 - j)) * k; q[0] = min(q[0], .13 * k)
+            for i in range(1, n): q[i] = max(q[i], q[i - 1] + .06 * (y[i - 1] - y[i]))
+            line = o + D * np.minimum(q, .34 * k)[:, None] + np.array([D[2], 0, -D[0]]) * (np.linspace(0, 1, n) * rng.normal(0, .035) * k)[:, None]; b = sweep(line, r * k * np.array([.6, 1, 1.05, 1, .85, .55, .05]) * rng.uniform(.8, 1.2), 4, flat=.30, up=D, us=.4)
+            w = near(line[1:2])[0] * self.soft_arms; w = w + self.on('core') * (1 - w.sum())          # a blade is stiff: it follows the place it is tied to
+            out.append(piece('straw', b[0], b[2], b[1], np.tile(w, (len(b[0]), 1)), np.asarray(dye) * rng.uniform(.62, 1.15), 'over', 'straw'))
+    return out
 
 
 def apron(self, dye, top, low, half=62, tie=None, stuff='hemp', part='over', over=None):
@@ -158,7 +171,7 @@ def bundle(self, dye, cord=ROPE):
     return out + straps(r, self.near([name]), k, dye=np.asarray(dye) * .8, wide=.016)
 
 
-def legacy(self, *joints, dye=None, stuff='wood', part='gear', name='tool', test=None):
+def legacy(self, *joints, dye=None, stuff='wood', part='gear', name='tool', move=(0, 0, 0)):
     """pieces hung on bones of their own (tools, swords, cords) kept from the first model of this person; FOLK_OLD: folder of those models"""
     from rig import accessor
     from base import read_glb
@@ -167,4 +180,4 @@ def legacy(self, *joints, dye=None, stuff='wood', part='gear', name='tool', test
     for c in range(4): np.add.at(F, (np.arange(len(P)), J[:, c].astype(int)), W[:, c])
     on = F[:, [self.ix[q] for q in joints if q in self.ix]].sum(1) > .5; k = on[T].all(1)
     if not k.any(): print('nothing on', joints); return []
-    T = T[k]; u = np.unique(T); m = np.full(len(P), -1); m[u] = np.arange(len(u)); q = piece(name, P[u], m[T], np.c_[P[u][:, 0] + P[u][:, 2], P[u][:, 1]], F[u], dye if dye is not None else C[u][:, :3], part, stuff); return [q]
+    T = T[k]; u = np.unique(T); m = np.full(len(P), -1); m[u] = np.arange(len(u)); q = piece(name, P[u] + np.asarray(move, float), m[T], np.c_[P[u][:, 0] + P[u][:, 2], P[u][:, 1]], F[u], dye if dye is not None else C[u][:, :3], part, stuff); return [self.idle(q)]

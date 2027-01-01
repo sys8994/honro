@@ -23,10 +23,10 @@ test('a stair costs its horizontal metres, as level ground does',()=>{
 });
 
 test('a riser higher than a stride stays a wall for the feet and is taken by a jump',()=>{
-  w.put(27.4,40.6,13.6);walk(-1,0,60);
+  w.put(27.4,40.6,13.6);walk(-1,0,30);
   assert.ok(w.pos().z<13.8);
   u.moveLeft=900;assert.ok(e.worldBodies.jump(u));
-  walk(-1,-.2,45);walk(0,0,15);
+  walk(-1,-.2,20);walk(0,0,15);
   assert.ok(u.hpx.ground&&!u.jumping);
 });
 

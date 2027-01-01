@@ -5,7 +5,7 @@ from base import REPO, WORK
 DIR = os.path.join(REPO, 'topview/assets/characters3d'); MAN = os.path.join(DIR, 'manifest.json')
 m = json.load(open(MAN))
 # What these hold is another length than it was: in the fall it is laid down anew.
-LAID = {'npc_gilchan'}
+LAID = set()
 for kind in sys.argv[1:]:
     out = os.path.join(DIR, kind + '.glb'); subprocess.check_call(['node', os.path.join(REPO, 'tools/rebirth/pack-glb.mjs'), os.environ['HONRO_GLTF_TOOLS'], os.path.join(WORK, kind + '.glb'), out], stdout=subprocess.DEVNULL)
     if kind in LAID: subprocess.check_call(['node', '--import', os.path.join(REPO, 'topview/tests/no-pictures.mjs'), os.path.join(REPO, 'tools/character-pipeline/settle-death.mjs'), out, out], stdout=subprocess.DEVNULL)

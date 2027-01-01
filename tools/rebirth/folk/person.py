@@ -235,8 +235,9 @@ def hairdo(self):
         t = topknot(h, c['pole']); add('knot', t); q, ax, r = t['tie']; G = np.stack([q + ax * a + (np.cos(b)[:, None] * [1., 0, 0] + np.sin(b)[:, None] * np.cross(ax, [1., 0, 0])) * r * f for a, f in ((-.006, 1.0), (-.004, 1.22), (.004, 1.22), (.006, 1.0)) for b in [np.arange(10) * 2 * np.pi / 10]]); out.append(tube_piece('tie', G, H, lin(row.get('tie', '3a2c26')), 'trim'))
     elif style == 'braid':
         p = c['pole']; L = row.get('braid', .26) * h.k; core = self.on('chest' if 'chest' in self.ix else 'core'); t = np.linspace(0, 1, 26); line = p + np.stack([0 * t + .006 * np.sin(t * 5), -L * t - .004, -.004 - .030 * np.sin(np.pi * np.minimum(t * 1.4, 1)) * .7 - .012 * t], 1); r = .0165 * h.k * (1 - .45 * t) * (1 + .20 * np.abs(np.sin(t * np.pi * 9))); a = sweep(line, r, 10, flat=.8, up=(0, 0, 1), us=2, vs=t * .8); W = np.repeat(np.array([H * (1 - s) + core * s for s in smooth(t, .15, .7)]), 11, 0); out.append(piece('braid', a[0], a[2], a[1], W, self.hairdye, 'hair', 'hair')); e = line[-1]; out.append(rope('daenggi', [e + [0, .010, 0], e + [.004, -.03, -.004], e + [-.004, -.075, .002]], [.010, .016, .017], lin(row.get('tie', '7a3527')), W[-1], 'trim', 'cloth', n=6, flat=.2, step=.02))
+    if row.get('locks'): out += [piece('lock', *q, self.hairdye, 'hair', 'hair') for q in locks(self, **row['locks'])]
     if style == 'kerchief':                            # 머릿수건: the cloth follows the hair, knotted behind
-        G = c['grid'].copy(); C = G.mean((0, 1)); o = unit(G - C); e = np.linspace(0, 1, len(G))[:, None]; f = c['phi'][None]; G += o * ((.0045 + .0035 * np.sin(np.pi * e) + .0022 * np.sin(13 * f + 3 * e) * np.sin(np.pi * np.clip(e * 1.2, 0, 1)) + .0014 * np.sin(23 * f + 1)) * h.k)[..., None]; out[0] = tube_piece('scarf', G, H, lin(row['kerchief']), 'band')
+        G = c['grid'].copy(); C = G.mean((0, 1)); o = unit(G - C); e = np.linspace(0, 1, len(G))[:, None]; f = c['phi'][None]; G += o * ((.0045 + .0035 * np.sin(np.pi * e) + .0022 * np.sin(13 * f + 3 * e) * np.sin(np.pi * np.clip(e * 1.2, 0, 1)) + .0014 * np.sin(23 * f + 1)) * h.k)[..., None]; out[0] = tube_piece('scarf', G, H, lin(row['kerchief']), 'band'); out.append(lump('scarf', c['pole'] + c['axis'] * .002, (.026 * h.k, .022 * h.k, .020 * h.k), lin(row['kerchief']) * .9, H, 'band', 'cloth', turn=.3))
     if P.get('mesh'): add('beard', beard(h, P['mesh']))
     if self.sex == 'female' or row.get('wisps'):       # 잔머리 at the temples
         rng = np.random.default_rng(len(self.kind)); y, z = h.eye[1], h.c[2]; tr, hit = None, None; sk = h.skull
@@ -247,6 +248,17 @@ def hairdo(self):
                 for u in np.linspace(0, 1, 6): A = np.deg2rad(az - 6 * np.sin(u * 2.6)); D = np.array([np.sin(A) * s, 0, np.cos(A)]); o = np.array([0, y + (y1 - u * L) * h.k, z]); tt, hh = sk.cast((o + D * .2)[None], -D[None], 0, .2); rr = .2 - tt[0] if hh[0] >= 0 else np.nan; q.append(o + D * (rr + .0022 + .006 * u))
                 q = np.array(q); ok = ~np.isnan(q[:, 0]); q = q[ok]
                 if len(q) > 3: a = sweep(resample(q, 1, 7), np.interp(np.linspace(0, 1, 7), [0, .5, 1], [.0042, .0032, .0006]), 4, flat=.4, up=D, us=.3); out.append(piece('wisp', a[0], a[2], a[1] * [1, 1] + [0, .2], np.tile(H, (len(a[0]), 1)), self.hairdye, 'hair', 'hair'))
+    return out
+
+
+def locks(self, at, long=.45, r=.013, high=.035, seed=4, sway=.02):
+    """hair let down: each lock leaves the head at its own bearing (0 ahead, 180 behind), lies over the shoulders and hangs, in the pose of the fitting"""
+    h, k = self.h, self.h.k; rng = np.random.default_rng(seed); rays = rays_of(self.solid(self.names, False) + [self.flesh()]); H, C = self.on('head'), self.on('chest' if 'chest' in self.ix else 'core'); M = self.M[self.ix['head']]; c = (M @ np.array([0, h.eye[1] + high * k, h.c[2], 1]))[:3]; neck = (M @ np.r_[self.rig.rest[self.ix['head']], 1])[1]; out = []
+    for az in at:
+        a = np.deg2rad(az + rng.uniform(-3, 3)); D = np.array([np.sin(a), 0, np.cos(a)]); n = 15; L = long * k * rng.uniform(.72, 1.08) + high * k; y = c[1] - np.linspace(0, 1, n) * L; o = np.c_[np.full(n, c[0]), y, np.full(n, c[2])]; t, hit = rays.cast(o + D * .6, np.tile(-D, (n, 1)), 0, .6); q = np.where(hit >= 0, .6 - t, 0) + .012 * k; q[0] -= .008 * k
+        for i in range(1, n): q[i] = max(q[i], q[i - 1] - .25 * (y[i - 1] - y[i]))
+        q = np.maximum(q, gauss(q[:, None], .8)[:, 0]); e = np.linspace(0, 1, n); side = np.array([D[2], 0, -D[0]]); line = o + D * q[:, None] + side * (np.sin(e * rng.uniform(3, 6) + rng.uniform(0, 6)) * sway * k * e)[:, None]
+        b = sweep(line, r * k * np.clip(.55 + 2.2 * e, 0, 1) * np.clip((1 - e) * 2.6, .06, 1) * rng.uniform(.8, 1.15), 5, flat=.42, up=D, us=1., vs=e * L * 3); w = smooth(neck - y, -.02 * k, .14 * k); W = np.repeat(H[None] * (1 - w[:, None]) + C[None] * w[:, None], len(b[0]) // n, 0); out.append((b[0], b[2], b[1], W))
     return out
 
 
@@ -270,7 +282,7 @@ def build(kind, row, out=None, look=None):
     s, vi, uv, tri, K, im, BP, BN = skin_parts(self, rays, rays_of(sleeves) if sleeves else None); body = Box(P=BP[vi], N=BN[vi], tri=tri)
     for p in ps:
         if not hasattr(p, 'lo'): compact(p); p.lo = fewer(p.P, p.tri, 8, p.N, [.0025] * 3, err=row.get('fine', .0011))
-    hairp = [self.idle(p) for p in self.hair]; open_ = shade(ps, [body] + hairp); size = row.get('sheet', 1024); pack(ps, size); col, nor = bake(ps, size, dirt=row.get('dirt', .55))
+    hairp = [p if p.name == 'lock' else self.idle(p) for p in self.hair]; open_ = shade(ps, [body] + hairp); size = row.get('sheet', 1024); pack(ps, size); col, nor = bake(ps, size, dirt=row.get('dirt', .55))
     m = Model(fit, slope(self.k, **row.get('slope', {}))); g = m.g; ci = g.image(col, 80); ni = g.image(nor.resize((size * 3 // 4,) * 2, Image.LANCZOS) if size > 512 else nor, 78); cloth = g.material('RB_cloth', color=ci, normal=ni, rough=row.get('rough', .93), double=True)
     def lay(group, mat, tiers=True):
         P, N, U, T, W, C, Q = [], [], [], [], [], [], []; o = 0

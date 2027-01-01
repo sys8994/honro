@@ -34,8 +34,26 @@ for(const mesh of doc.getRoot().listMeshes())for(const prim of mesh.listPrimitiv
     if(!seen.has(uv)&&uv.getArray() instanceof Float32Array){seen.add(uv);uv.setArray(round(uv.getArray()));}
   }
 }
-await doc.transform(dedup(),weld(),prune({keepLeaves:true,keepAttributes:true}),reorder({encoder:MeshoptEncoder,target:'size'}),
+// Far tiers are meshes no node shows, drawn from the vertices of the full one
+// (topview/src/actor-lods.mjs). They wait outside while the rest is tidied, and
+// the vertices they count on keep their numbers.
+const tiers=doc.getRoot().listMeshes().filter(m=>/^tier\d\|/.test(m.getName())).map(m=>{
+  const row={name:m.getName(),lists:m.listPrimitives().map(p=>p.getIndices().getArray().slice())};
+  for(const p of m.listPrimitives())p.dispose();m.dispose();return row;
+});
+const count=()=>doc.getRoot().listMeshes().flatMap(m=>m.listPrimitives().map(p=>p.getAttribute('POSITION').getCount())).join();
+const before=count(),tidy=prune({keepLeaves:true,keepAttributes:true});
+await doc.transform(dedup(),...tiers.length?[tidy]:[weld(),tidy,reorder({encoder:MeshoptEncoder,target:'size'})],
   quantize({pattern:/^(NORMAL|TANGENT|COLOR_|JOINTS_|WEIGHTS_)/,quantizeNormal:10,quantizeColor:8,quantizeWeight:8}));
+if(tiers.length&&count()!==before)throw Error('the vertices under the far tiers were renumbered');
+for(const {name,lists} of tiers){
+  const near=doc.getRoot().listMeshes().find(m=>m.getName()===name.split('|')[1]),mesh=doc.createMesh(name);
+  lists.forEach((list,i)=>{
+    const from=near.listPrimitives()[i];
+    mesh.addPrimitive(doc.createPrimitive().setAttribute('POSITION',from.getAttribute('POSITION')).setMaterial(from.getMaterial())
+      .setIndices(doc.createAccessor().setType('SCALAR').setArray(list).setBuffer(doc.getRoot().listBuffers()[0])));
+  });
+}
 doc.createExtension(KHRMeshQuantization).setRequired(true);
 doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({method:EXTMeshoptCompression.EncoderMethod.QUANTIZE});
 await writeFile(output,await io.writeBinary(doc));

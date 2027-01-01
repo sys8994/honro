@@ -2117,7 +2117,7 @@ export const actorGeometryMetadata={
       0.560748,
       0
     ],
-    "source": "tools/character-pipeline/act1_hostiles.py",
+    "source": "tools/rebirth/folk/cast.py",
     "sockets": {
       "source": "existing HPX aim/strike origin",
       "fallback": "Dedicated authored weapon socket is pending character production. Use the existing deterministic proxy origin."
@@ -2125,19 +2125,19 @@ export const actorGeometryMetadata={
     "legacyAttackProxy": true,
     "asset": "topview/assets/characters3d/possessed.glb",
     "downed": {
-      "groundOffset": -0.100473,
+      "groundOffset": -0.060734,
       "groundOffsets": [
-        -0.002143,
-        -0.004404,
-        -0.015034,
-        -0.045268,
-        -0.062574,
-        -0.074268,
-        -0.064421,
-        -0.098181,
-        -0.112921,
-        -0.101911,
-        -0.100473
+        -0.011961,
+        -0.012232,
+        -0.01625,
+        -0.020913,
+        -0.025128,
+        -0.02768,
+        -0.019611,
+        -0.042603,
+        -0.068969,
+        -0.060927,
+        -0.060734
       ],
       "parts": [
         [
@@ -2167,7 +2167,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/possessed.glb",
-        "sha256": "3eb5b55edf82ceb9accc0b8bb89aa3c96d11ac9eb5d476a51ab2909e8075e26b",
+        "sha256": "ef49e207efb3d69fee6060bdac937e104856c16dfaa1f4fde70289ad2821dc98",
         "clip": "Death",
         "phase": 0.999
       }
@@ -2193,7 +2193,7 @@ export const actorGeometryMetadata={
       0.26374,
       0
     ],
-    "source": "tools/character-pipeline/act1_hostiles.py",
+    "source": "tools/rebirth/folk/cast.py",
     "sockets": {
       "source": "existing HPX aim/strike origin",
       "fallback": "Dedicated authored weapon socket is pending character production. Use the existing deterministic proxy origin."
@@ -2201,19 +2201,19 @@ export const actorGeometryMetadata={
     "legacyAttackProxy": true,
     "asset": "topview/assets/characters3d/mourner.glb",
     "downed": {
-      "groundOffset": -0.118835,
+      "groundOffset": -0.065642,
       "groundOffsets": [
-        0,
-        -0.001022,
-        -0.005832,
-        -0.017246,
-        -0.014409,
-        -0.01616,
-        -0.188695,
-        -0.232319,
-        -0.173051,
-        -0.123689,
-        -0.118835
+        -0.011961,
+        -0.012277,
+        -0.016515,
+        -0.022563,
+        -0.027957,
+        -0.029056,
+        -0.02239,
+        -0.047745,
+        -0.074126,
+        -0.065845,
+        -0.065642
       ],
       "parts": [
         [
@@ -2243,7 +2243,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/mourner.glb",
-        "sha256": "4918258d6baee5c306cc84f87b10a75aded2428734df0f382c6b3ab4f3196db0",
+        "sha256": "891559767a4f6c462710373196c51a41b3e5187006e24e8820dd34070c367dca",
         "clip": "Death",
         "phase": 0.999
       }
@@ -2269,7 +2269,7 @@ export const actorGeometryMetadata={
       0.310032,
       0
     ],
-    "source": "tools/character-pipeline/act1_hostiles.py",
+    "source": "tools/rebirth/folk/cast.py",
     "sockets": {
       "source": "existing HPX aim/strike origin",
       "fallback": "Dedicated authored weapon socket is pending character production. Use the existing deterministic proxy origin."
@@ -2277,19 +2277,19 @@ export const actorGeometryMetadata={
     "legacyAttackProxy": true,
     "asset": "topview/assets/characters3d/medium.glb",
     "downed": {
-      "groundOffset": -0.202507,
+      "groundOffset": -0.199572,
       "groundOffsets": [
-        0,
-        -0.00094,
-        -0.005364,
-        -0.015862,
-        -0.014221,
-        -0.014863,
-        -0.013972,
-        -0.054462,
-        -0.10775,
-        -0.186192,
-        -0.202507
+        0.020132,
+        0.020062,
+        0.025241,
+        0.024659,
+        -0.037114,
+        -0.043259,
+        -0.041846,
+        -0.060314,
+        -0.102692,
+        -0.183257,
+        -0.199572
       ],
       "parts": [
         [
@@ -2319,7 +2319,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/medium.glb",
-        "sha256": "277be4331aa5ab674c2b59ab5c363646555fc3b197c35b02a58f717277a5d7cc",
+        "sha256": "822aad013697dc6311e14b915bd0189c7c3ecf377cbb1e5b2894691ec3b7fe3f",
         "clip": "Death",
         "phase": 0.999
       }
@@ -3729,7 +3729,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/village_woman.glb",
-        "sha256": "130bf6255f55a7c8a9adc152d0fe03be83fc7d04f9d545767b6385e6bc77b9e3",
+        "sha256": "e87460e2776e73ae98ca018be121fdea0d65dfcb1c1ec6b74b70bdc79d99680f",
         "clip": "Death",
         "phase": 0.999
       }
@@ -3805,7 +3805,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/village_healer.glb",
-        "sha256": "09e9c5477fc185e24ac5ca9526240f84a2fc098c8a615e9b3d3bc7c2bf6c1ad1",
+        "sha256": "7977557ef1f304cf6155081486e80d693f105375f14d80d919c4b469691cb3c7",
         "clip": "Death",
         "phase": 0.999
       }
@@ -3881,7 +3881,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/baeksan.glb",
-        "sha256": "8dc36984f7cf4f96b9c63e55ab070bc961618321887ad2733638900362f04881",
+        "sha256": "523c6e85e1c67bee37aeb969f5d29688e0d757875d26b868be265f6d5b150cec",
         "clip": "Death",
         "phase": 0.999
       }
@@ -3957,7 +3957,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/yeonsil.glb",
-        "sha256": "6b70a39f77ffb87b93018386879666a0b6323fc32c6d096057682cd5dc640f74",
+        "sha256": "2902d07f6668728d13c8620b0168c27f6faae98350acaadfe006cdbe25096b71",
         "clip": "Death",
         "phase": 0.999
       }
@@ -4033,7 +4033,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/woodcutter.glb",
-        "sha256": "76b814c4a2ca9f984e4afd5fb9c355bddfb41f86534374ca67d08fba4a185e09",
+        "sha256": "021162816d42d61693f7e9c1aefdcc631015a93317d4f80ca5c9702da3689465",
         "clip": "Death",
         "phase": 0.999
       }
@@ -4270,7 +4270,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/bokman.glb",
-        "sha256": "76d385a7d4ac7a33a58f39ca0330a0d6d219b2ed7c93bf8255bbe705ac645096",
+        "sha256": "2f0e0930755e36faf6ac23bec130dad7961744a58286b6c57d315f402e8971e6",
         "clip": "Death",
         "phase": 0.999
       }
@@ -4363,7 +4363,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/nowi.glb",
-        "sha256": "865248c586eab94f40ff3a3c52bed9947a7ec5a7e4ffb726d6e478ad9e77b6f0",
+        "sha256": "110d93721494f4cd2956d0120748f5bdaa7c11f5de29e23d2619f271857b8d79",
         "clip": "Death",
         "phase": 0.999
       }
@@ -4438,7 +4438,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/deoksu.glb",
-        "sha256": "f955b1dbef0e3a379123c76112dce86320e1f2db62b2ee4431a59f04b701775d",
+        "sha256": "16d9d6841696fcabbc09adbf755bd34d2e48c3efb563e48c8ca428449ce03dbd",
         "clip": "Death",
         "phase": 0.999
       }
@@ -4513,7 +4513,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/chilbok.glb",
-        "sha256": "5efc921331b8aad5ad45f2a5a563b72f5c3702a1a33cd6c06ec80576f1c4a85c",
+        "sha256": "d2785fcc8f66d0cc30f8982e4bf99f70e702ff4a107f101c25326c0ad4b233d1",
         "clip": "Death",
         "phase": 0.999
       }
@@ -4581,7 +4581,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/npc_resident11.glb",
-        "sha256": "20fced8f064a2c191fcc4b68c0f6a9db4d1a6ea28cad651aaab0bdf0c765c220",
+        "sha256": "e07059e98b6a666b49a6bb254d4098063a408325648a68185c4e513cef27e46e",
         "clip": "Death",
         "phase": 0.999
       }
@@ -4656,7 +4656,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/npc_seokgong.glb",
-        "sha256": "e231fc232ddbcb76aa9868327dfc3bfaee879d14daff501fcc1a6f95da5ad437",
+        "sha256": "d154697e00c4dd02bb1525a5df15dc2e6ddbae4c305771409a03fa1a82fbfea6",
         "clip": "Death",
         "phase": 0.999
       }
@@ -4689,7 +4689,7 @@ export const actorGeometryMetadata={
       0
     ],
     "downed": {
-      "groundOffset": -0.094844,
+      "groundOffset": -0.078679,
       "groundOffsets": [
         -0.011964,
         -0.013197,
@@ -4697,11 +4697,11 @@ export const actorGeometryMetadata={
         -0.025044,
         -0.034,
         -0.040778,
-        -0.032014,
-        -0.040681,
-        -0.076221,
-        -0.090591,
-        -0.094844
+        -0.034458,
+        -0.027533,
+        -0.049965,
+        -0.074571,
+        -0.078679
       ],
       "parts": [
         [
@@ -4731,7 +4731,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/npc_gilchan.glb",
-        "sha256": "7f70259d33d23618682d355d37fe1729d1078b2870657363f06522ba4ce8cf67",
+        "sha256": "75dd572614d09dc1bb61050b0c49d2726384ecfa3326932c7c5f1d0342a867ae",
         "clip": "Death",
         "phase": 0.999
       }
@@ -4806,7 +4806,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/npc_okbun.glb",
-        "sha256": "b5ca87e745457f80ba8baf027c391a59f4281decb21bf5fc870d5fabe707aa78",
+        "sha256": "d096f5d0e09d073e0d4ae156723d9fbdae8502b5cd023019226f15e4b1066f31",
         "clip": "Death",
         "phase": 0.999
       }
@@ -4881,7 +4881,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/npc_mansu.glb",
-        "sha256": "55b178f69497df0c347cd908163367bec9cc94fa6806874044175505ad690a57",
+        "sha256": "8cfa4bb3080239d72f59282a31fcec2fa5981703792aad394c131e53c7333ad8",
         "clip": "Death",
         "phase": 0.999
       }
@@ -4956,7 +4956,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/npc_child.glb",
-        "sha256": "73dc33948ec574575b0646719d5ea3b1188b28e7ac8de8183c9abda1c2c318ed",
+        "sha256": "8e1181c1747039966f7b333bb485094c09d643c7dd83d83c4b8029b9888632d5",
         "clip": "Death",
         "phase": 0.999
       }
@@ -5031,7 +5031,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/npc_child_shod.glb",
-        "sha256": "784ee7c02d9b17ba85643ec191a287cf1d624dbfc181739fe7eb011980e2ec3c",
+        "sha256": "3b132d67cc7a5fcbf86d6c221826cdebf2dbfd13cf417ab8bd98ac85c7dbc226",
         "clip": "Death",
         "phase": 0.999
       }
@@ -5106,7 +5106,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/npc_nosung.glb",
-        "sha256": "005d8f97e42b5101c50f38453fb228905aeea3b4af854e9ace3ea7de3b1715d5",
+        "sha256": "41b8aa8d855eb7d2af5cf00c7d180eb7cd62a9ae3c27401e2cffb1948394d1eb",
         "clip": "Death",
         "phase": 0.999
       }
@@ -5181,7 +5181,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/npc_jeja.glb",
-        "sha256": "67273f2860751eeee0d07b96eab3bb53cf43ee176f507363d17485a77aca76e4",
+        "sha256": "404045dc402bd41d6f6d8bc7bd47132e533573ebc54dbcca4cbb67885fd7e0ea",
         "clip": "Death",
         "phase": 0.999
       }
@@ -5256,7 +5256,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/npc_yuheon.glb",
-        "sha256": "dbed2fe84fe424a560e23778ae1de429188db0b6053b50cdac96281680055660",
+        "sha256": "111ebeef7a67855862de434528fb384cd9b43e09a49a2838a14ab1f943b83011",
         "clip": "Death",
         "phase": 0.999
       }
@@ -5331,7 +5331,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/npc_ungaek.glb",
-        "sha256": "78c35c2add2faf21db641e604feb00487ea34b1105ee75dcb85548323fe6cb42",
+        "sha256": "259e8e35d28e6fe571b8623a5bb5a756bdaffd8902adbe263d28d554b2805fac",
         "clip": "Death",
         "phase": 0.999
       }
@@ -5406,7 +5406,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/npc_cave_man.glb",
-        "sha256": "edbfbe46a986b5a404130a002f3bae27e81d6a17768c033e4d39905baf230b6a",
+        "sha256": "c142c2744d1c7f97a0e2110a469c8b25ade85742decee3d7772908b421460db2",
         "clip": "Death",
         "phase": 0.999
       }
@@ -5481,7 +5481,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/npc_cave_woman.glb",
-        "sha256": "9516f8012f8e4b76ce47a85ae5149b47456ba0939a0cf701c3b72de68968068f",
+        "sha256": "1c1afe7491249a2c803cc5e70dd9776d32ad28a4ba960659b27f023bc44de43e",
         "clip": "Death",
         "phase": 0.999
       }
@@ -5556,7 +5556,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/npc_cave_elder.glb",
-        "sha256": "2f14389b858b7583fd7cd8421ebe78da9a73e3d53731779c7d65b3ca4826eabc",
+        "sha256": "fc1df6203e40b3c795566e1537a778dcc308d3ff7cbeeba205c24e7f841900ed",
         "clip": "Death",
         "phase": 0.999
       }
@@ -6139,7 +6139,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/npc_gwakjin.glb",
-        "sha256": "a7407a1bcb8ab23e7436e7a0347d7cc2d808babd7e9228d7a32b055145443fa8",
+        "sha256": "d0e0e93786bd420d9f696deba45815d6fda5df08c22ed3db81835645a2e28c79",
         "clip": "Death",
         "phase": 0.999
       }
@@ -6214,7 +6214,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/npc_soldier.glb",
-        "sha256": "66fe98d2ddbffebc04572164e493dbf17636d0683a0a02923df74449a9d14ba7",
+        "sha256": "fe54b47b7d403c9d5b6cd9260c11ee5e700f502d19adf8b95434f1069387a86a",
         "clip": "Death",
         "phase": 0.999
       }
@@ -6289,7 +6289,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/npc_porter.glb",
-        "sha256": "c9d3675ce9621021f1bcf8a4cb604a9f38221e0625bb3142c1343a2052d7ab83",
+        "sha256": "f8ffd1338247baff6403dbf129d82d3bacb2b2a3ffb9663fdd9a68f07df0ffc6",
         "clip": "Death",
         "phase": 0.999
       }
@@ -6364,7 +6364,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/npc_townswoman.glb",
-        "sha256": "53ac28b4a09e7a2425ebcf87fe3d13d5961dd53707ddbbda640fa1b9149ed2c6",
+        "sha256": "6b6311350154de67a997be1e6279d68949167305737092c2940024be5fe165f3",
         "clip": "Death",
         "phase": 0.999
       }
@@ -6439,7 +6439,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/npc_townsman.glb",
-        "sha256": "9321354ec914c09d1fa64126e1f93b0fdb5335e87ecd574e957446ec870bf4ba",
+        "sha256": "a8c993dcd573be6abadd5720e01fdd2a80b1c4f12a2ea762f5483e5fdf75fadf",
         "clip": "Death",
         "phase": 0.999
       }
@@ -6514,7 +6514,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/npc_boatman.glb",
-        "sha256": "a790776bcb03e908f286525163be5a798059c6720586029f6d56773cfdaa648d",
+        "sha256": "745281739148817bbb9faf0299e7e2f4c32ff59054af84e33c5bf4db7b653e45",
         "clip": "Death",
         "phase": 0.999
       }
@@ -6852,26 +6852,26 @@ export const actorGeometryMetadata={
       0.560748,
       0
     ],
-    "source": "tools/character-pipeline/act3_hostiles.py",
+    "source": "tools/rebirth/folk/cast.py",
     "sockets": {
       "source": "HPX aim origin"
     },
     "legacyAttackProxy": true,
     "asset": "topview/assets/characters3d/drowned.glb",
     "downed": {
-      "groundOffset": -0.196275,
+      "groundOffset": -0.183043,
       "groundOffsets": [
-        -0.000003,
-        -0.001831,
-        -0.01021,
-        -0.020771,
-        -0.048801,
-        -0.079585,
-        -0.073834,
-        -0.072293,
-        -0.096441,
-        -0.179503,
-        -0.196275
+        0.009288,
+        0.011484,
+        0.013733,
+        0.024647,
+        -0.05925,
+        -0.09988,
+        -0.091683,
+        -0.080177,
+        -0.086747,
+        -0.16627,
+        -0.183043
       ],
       "parts": [
         [
@@ -6901,7 +6901,7 @@ export const actorGeometryMetadata={
       ],
       "source": {
         "asset": "topview/assets/characters3d/drowned.glb",
-        "sha256": "47d397e3ab9e8ae803ac746445be3dae774d414e8f8115a98350c33b99339a8b",
+        "sha256": "4ea34225c50c0191b376e2e6b590dc3642942b7ffc333b8409b445d4a9357a36",
         "clip": "Death",
         "phase": 0.999
       }

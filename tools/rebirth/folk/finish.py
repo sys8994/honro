@@ -148,12 +148,13 @@ SLACK = [0, .0015, .004, .010]
 
 
 # Whose fall was made round luggage they no longer carry falls as a neighbour of the same build does.
-FALLS = {'npc_porter': 'npc_mansu'}
+FALLS = {'npc_porter': 'npc_mansu', 'mourner': 'possessed'}
 
 
 def borrowed(own, j, kind, g):
     from base import RIGS, Rig, accessor
     r = Rig(os.path.join(RIGS, f'{kind}.glb')); a = copy.deepcopy(next(a for a in r.j['animations'] if a['name'] == 'Death')); at = {n.get('name'): i for i, n in enumerate(j['nodes'])}; tall = lambda q: next(n for n in q['nodes'] if n.get('name') == 'hips')['translation'][1]; k = tall(j) / tall(r.j)
+    a['channels'] = [c for c in a['channels'] if r.j['nodes'][c['target']['node']]['name'] in at]
     for c in a['channels']:
         name = r.j['nodes'][c['target']['node']]['name']; c['target']['node'] = at[name]; s = a['samplers'][c['sampler']]; q = accessor(r.j, r.d, s['output']).astype(np.float32); s['output'] = g.add(q / 32767. if q.shape[1] == 4 and np.abs(q).max() > 2 else q * (k if q.shape[1] == 3 else 1), r.j['accessors'][s['output']]['type'], None, False)
         s['input'] = g.add(accessor(r.j, r.d, s['input']).astype(np.float32), 'SCALAR', None, True)

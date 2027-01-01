@@ -182,7 +182,8 @@ export function hwigyeomAction(u,hpx,clips,sword,flight,time=hpx?.time){
     }
     if(!contact||since<0){
       // The blow falls on the first HPX tick past its delay, so swing to that.
-      const delay=action?.windup??.075,due=Math.floor(delay*30+1.001)/30;
+      // The record of the contact no longer says how long that was: count back.
+      const delay=action?.windup??.075,due=contact?Math.max(1/30,elapsed-since):Math.floor(delay*30+1.001)/30;
       const windup=clamp(contact?1+since/due:elapsed/due);
       return {...pose(clip,marker*windup,contact?0:Math.max(0,delay-current.elapsed)),swordWindup:windup,swordMarker:marker};
     }
@@ -233,6 +234,18 @@ export function hwigyeomAction(u,hpx,clips,sword,flight,time=hpx?.time){
     }
     // 달리기가 끝난 몸은 땅에서 한 뼘도 뜨지 않는다. 발이 닿을 때까지 디딜 자세로 기다린다.
     if(sprints.has(skill)&&!hpx.ground&&hpx.velocity?.z>-1.5)return elapsedPose('RushLand',0,clips);
+    // The thrust is spent a few frames before the feet are down: he comes to the ground in the pose he flew in.
+    if(!hpx.ground&&takeoff?.at>(land?.at??-Infinity)){
+      // That drop is a takeoff of its own to the engine; the flight is counted from the launch.
+      // 비연참은 공중에서 벤 칼을 그대로 거두며 내려온다.
+      if(skill==='S04'&&action.phase==='contact'){
+        const clip=hwigyeomStroke(skill,action.stroke),marker=markers[clip].phase;
+        return pose(clip,hang(marker+(1-marker)*settle(age/sideFollow),age-sideFollow,.05),0);
+      }
+      if(action.phase==='release')return pose('Rush',flown(age));
+      const from=markers.Rush.phase;
+      return pose('Rush',from+age/.18*(1-from),0);
+    }
     if(action.phase==='release'&&age<.065)return pose('Rush',age/.28);
     return null;
   }
