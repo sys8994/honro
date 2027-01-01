@@ -12,6 +12,18 @@ export const HIT=Object.freeze({
 // How much of the body's life this one blow took, as a felt weight.
 export const blowWeight=(actual,max)=>clamp(actual/Math.max(1,max)/.45,0,1);
 
+// The beat of one blow: how hard the view is knocked, and whether time may
+// catch on it. The two are apart, so that every cut of a flurry is felt while
+// only the last one holds the moment. A cut weighs what its own force weighs:
+// 1 · 1 · 1.8 for 연참.
+export function blowBeat({blow,weight=0,guarded=false}){
+  const stroke=blow?.stroke?.count>1?blow.stroke:null;
+  // A wave passes through a body: lighter than anything that goes in.
+  const accent=stroke?clamp(1+.8*(stroke.force-.35)/1.15,1,1.8):blow?.closing?1.2:blow?.direct===false?.5+.4*weight:.9+.5*weight;
+  return {accent:guarded?accent*.5:accent,beat:stroke?.index,
+    holds:!guarded&&blow?.direct!==false&&(!stroke||stroke.index===stroke.count-1)};
+}
+
 export class HitStop{
   left=0;since=Infinity;
   strike({weight=0,kill=false}={}){

@@ -206,7 +206,11 @@ function contour(e:SkillAudioSignal,p:Profile,base:Recipe):Recipe{
   if(e.phase==='hit'&&p.branch==='summon')return {...base,rate,eq:'bandpass',hz:hz*.48,tail:.26};
   if(e.phase==='hit'&&p.branch==='curse')return {...base,asset:'curse_attach',rate,tail:.29};
   if(e.phase==='hit'&&p.branch==='blade')return {...base,asset:'blade_launch',rate:rate*.92,eq:'highpass',hz:470+rank*260,tail:.29};
-  if(e.phase==='hit'&&p.family==='sword')return {...base,rate:rate*.96,eq:'lowpass',hz:hz*(.86+rank*.23),tail:.45};
+  if(e.phase==='hit'&&p.family==='sword'){
+    // 여러 번 베는 검술은 칼마다 실린 힘만큼 소리도 낮고 무거워진다.
+    const heft=e.strength===undefined?null:bounded((e.strength-.35)/1.15,0,1),step=heft===null?1:1.07-.24*heft;
+    return {...base,rate:rate*.96*step,gain:base.gain*(heft===null?1:.88+.34*heft),eq:'lowpass',hz:hz*(.86+rank*.23),tail:.45/step};
+  }
   if(e.phase==='burst'&&p.family==='spirit')return {...base,rate:rate*.85,eq:'lowpass',hz:hz*.75,tail:.55};
   if(e.phase==='plant'||e.phase==='trigger')return {...base,rate,eq:'lowpass',hz:hz+rank*1100,tail:e.phase==='plant'?.32:.67};
   return base;

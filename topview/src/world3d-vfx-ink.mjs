@@ -2,7 +2,7 @@ import {artLife,skyFall} from './world3d-vfx-arts.mjs';
 import {vfxProfile} from './world3d-vfx-profile.mjs';
 import {uploadPrefix} from './world3d-instance-upload.mjs';
 import {THREE} from '../characters/world-api.mjs';
-import {add,sub,tetraEdges,tetraFaces,shellPoint,wavePlan,waveSlices,WAVE_FRONT_SPEED} from './world3d-skill-geometry.mjs';
+import {add,sub,tetraEdges,tetraFaces,shellPoint,spherePoints,wavePlan,waveSlices,WAVE_FRONT_SPEED} from './world3d-skill-geometry.mjs';
 
 const cap=24576;
 const white=new THREE.Color(0xfffaf2);
@@ -56,6 +56,8 @@ export class WorldInk{
     parent.add(this.mesh);
   }
 
+  // Where walls stop each front, measured once per wave.
+  fronts=new WeakMap();
   begin(camera){
     this.count=0;
     this.eye=camera?spatialOf(camera.position):{x:0,y:-15,z:20};
@@ -309,6 +311,66 @@ export class WorldInk{
     }
   }
 
+  // 동심파. 굵은 획은 언제나 실제 파면의 지금 반경에 있고, 지나온 물결은 뒤에서 가늘게 마른다.
+  // 바깥에 닿으면 한 번 짙게 맺혔다가 그 자리에서 풀린다.
+  resonance(shape,extent,rest,energy,width,reduced){
+    if(extent<=0)return;
+    const {at,radius}=shape,r=radius*extent,steps=radius>4?56:40;
+    const row=this.fronts.get(shape)??{};this.fronts.set(shape,row);
+    const wall=this.wallReach&&((i,n,far)=>{
+      row.wall??=Array.from({length:n},(_,k)=>this.wallReach(at,(shape.startAngle??0)+k/n*Math.PI*2,far));
+      return row.wall[i];
+    });
+    // The ground does not change under one breath: read it once every .4 m along
+    // each ray, and the front, its crest and the ripples all share it.
+    const reach=.4,known=row.ground??=new Map(),read=(i,k)=>{
+      const key=i*64+k;
+      if(!known.has(key)){const a=(shape.startAngle??0)+i/steps*Math.PI*2;known.set(key,this.floorZ({x:at.x+Math.cos(a)*k*reach,y:at.y+Math.sin(a)*k*reach,z:at.z+1.2}));}
+      return known.get(key);
+    };
+    const floor=this.floorZ&&((_,i,far)=>{
+      const k=Math.floor(far/reach),u=far/reach-k,a=read(i,k),b=read(i,k+1);
+      // A ledge stays a ledge; only a slope is blended.
+      return a===undefined||b===undefined||Math.abs(a-b)>.5?(u<.5?a:b):a+(b-a)*u;
+    });
+    const front=(q,lift)=>spherePoints(shape,q,{floor,wall,lift,steps});
+    const grain=(f,k)=>.34+.66*(.5+.5*Math.sin(f*53+k*2.3)*Math.sin(f*19+k))**.7;
+    const brush=(points,w,power,tint,k)=>{
+      // A wall cuts the front into the arcs that really went on.
+      for(let from=0;from<points.length;){
+        if(!points[from].open){from++;continue;}
+        let to=from;while(to+1<points.length&&points[to+1].open)to++;
+        if(to>from){const a=from/steps,span=(to-from)/steps;this.line(points.slice(from,to+1),w,power,tint,span<1,f=>grain(a+f*span,k)*(span<1?sat(Math.min(f,1-f)*(to-from)/3+.08):1));}
+        from=to+1;
+      }
+    };
+    // Gathers as it reaches the edge, once, and lets go.
+    const edge=sat((extent-.82)/.18),bead=reduced?0:edge*Math.exp(-rest*9);
+    const birth=.72+.28*sat(r/1.2),foot=front(r,.07),crest=front(r,.46),power=energy*(.86+.14*bead);
+    const main=Math.min(.15,.078+.008*radius)*width*birth*(1+.75*bead);
+    for(let i=1;i<=steps;i++)if(foot[i-1].open&&foot[i].open){
+      // The wash thins out with the stroke beside an opening.
+      const whole=[-2,1].every(n=>foot[(i+n+steps)%steps].open),k=(.72+.28*Math.sin(i*1.7))*(whole?1:.4);
+      this.quad(foot[i-1],foot[i],crest[i],crest[i-1],ink,.34*power*k,.34*power*k,.05*power,.05*power);
+    }
+    brush(foot,main*1.8,power*.72,ink,1);
+    brush(crest.map((p,i)=>({x:(p.x+foot[i].x)/2,y:(p.y+foot[i].y)/2,z:(p.z+foot[i].z)/2,open:p.open})),main*.82,power*.94,white,2);
+    // The same sphere overhead: what stands on a ledge or flies meets this part.
+    const high=Math.min(r*.55,1.7),top=Math.sqrt(r*r-high*high);
+    brush(crest.map(p=>{const x=p.x-at.x,y=p.y-at.y,n=Math.hypot(x,y)||1;return {x:at.x+x/n*top,y:at.y+y/n*top,z:at.z+high,open:p.open};}),.022*width,power*.28,white,3);
+    for(let i=0;i<steps;i+=2)if(crest[i].open){
+      const p=foot[i],x=(p.x-at.x)/r,y=(p.y-at.y)/r,tall=(.28+.62*Math.abs(Math.sin(i*2.3)))*(1+.35*bead)*birth;
+      this.line([p,{x:p.x+x*tall*.22,y:p.y+y*tall*.22,z:p.z+tall*.6},{x:p.x+x*tall*.5,y:p.y+y*tall*.5,z:p.z+tall}],.040*width,power*.55,i%4?white:ink,true,f=>(1-f)**1.1);
+    }
+    // What it has already passed: thin, close behind, and dry before the next breath.
+    for(const [k,lag] of [.55,1.25,2.15].entries()){
+      const q=r-lag*(.6+.05*radius)-rest*1.4;
+      if(q<.25)continue;
+      const dry=energy*(.44-.12*k)*(1-sat(rest*6));
+      if(dry>.02)brush(front(q,.05),(.030-.006*k)*width,dry,white,4+k);
+    }
+  }
+
   shape(shape,t,growth=base,passive,reduced=false){
     if(shape.kind==='slash'){this.cut(shape,t,growth,passive);return true;}
     if(shape.kind==='bladeRelease'){
@@ -383,8 +445,9 @@ export class WorldInk{
       }
       return true;
     }
-    if(shape.kind==='arcShell'||shape.kind==='ringShell'){
-      const rows=[-1,-.49,0,.46,1],ring=shape.kind==='ringShell',strength=ring?[0,.30,.82,.16,0]:[0,.34,1,.47,0],steps=ring?36:14;
+    if(shape.kind==='ringShell'){this.resonance(shape,progress(0,duration),Math.max(0,age-duration),energy,inkWidth,reduced);return true;}
+    if(shape.kind==='arcShell'){
+      const rows=[-1,-.49,0,.46,1],strength=[0,.34,1,.47,0],steps=14;
       const extent=progress(0,duration);
       if(extent<=0)return true;
       const count=Math.ceil(steps*extent),start=shape.startAngle??0;
@@ -398,23 +461,7 @@ export class WorldInk{
         // 한 굵기의 관으로 보이지 않도록 붓결을 살려 굵기가 숨 쉬고, 위아래로 가는 결이 따른다.
         const breathe=i=>.52+.30*Math.sin(i*1.31+side)+.18*Math.sin(i*2.7+t*9);
         this.line(band[2],Math.min(.085,shape.width*.46)*inkWidth,energy*.95,white,true,f=>(.30+.70*f)*(.62+.38*breathe(f*count)));
-        // 둘레가 큰 동심파의 윗결은 이어진 테두리가 아니라 끊기며 흩어지는 물보라다.
-        for(const row of ring?[1]:[1,3])this.line(band[row].map((p,i)=>({...p,z:p.z+.06*Math.sin(i*1.9+row+t*7)})),.022*inkWidth,energy*.50,white,true,f=>.35+.65*breathe(f*count+row));
-      }
-      if(shape.kind==='ringShell'){
-        for(let k=0;k<44;k++){
-          const q=k/44*Math.PI*2+Math.sin(k*5.3)*.06,r=shape.radius*extent,out={x:Math.cos(q),y:Math.sin(q),z:0};
-          const base=shellPoint(shape,start+q,0),high=.35+.85*Math.abs(Math.sin(k*2.3));
-          const foot={...base,x:shape.at.x+(base.x-shape.at.x)*extent,y:shape.at.y+(base.y-shape.at.y)*extent};
-          this.line([foot,add({...foot,z:foot.z+high*.55},out,.10*r*.3),add({...foot,z:foot.z+high},out,.22*r*.3)],.050*inkWidth,energy*.62,white,true,f=>(1-f)**1.1);
-        }
-        // 껍질보다 약한 안쪽 파동은 발밑에서 번지는 잔물결로 읽힌다.
-        const {at,radius}=shape,ground=this.floorZ?.(at)??at.z;
-        for(let k=0;k<4;k++){
-          const go=sat(extent*1.5-k*.17);if(!go)continue;
-          const r=radius*(.20+.74*go)*(1-.12*k),a=energy*.46*(1-.55*go)*(1-fade);
-          this.line(Array.from({length:41},(_,i)=>{const q=i/40*Math.PI*2;return {...rimPoint({...at,z:ground},r*(1+.012*Math.sin(q*7+k*2)),q),z:ground+.05};}),.045*inkWidth,a,white,true,f=>.45+.55*Math.sin(f*31+k)**2);
-        }
+        for(const row of [1,3])this.line(band[row].map((p,i)=>({...p,z:p.z+.06*Math.sin(i*1.9+row+t*7)})),.022*inkWidth,energy*.50,white,true,f=>.35+.65*breathe(f*count+row));
       }
       return true;
     }

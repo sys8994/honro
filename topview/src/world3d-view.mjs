@@ -1,5 +1,6 @@
-import {HitStop,blowWeight} from './hit-feel.mjs';
-import {brink,cinema,flightFrame,settle,shotPace,watchArm,watchSide} from './shot-cinema.mjs';
+import {HitStop,blowBeat,blowWeight} from './hit-feel.mjs';
+import {brink,cinema,ease,flightFrame,settle,shotPace} from './shot-cinema.mjs';
+import {RESULT,STAND,ShotStory,chooseStand,fitArm,standEye} from './shot-director.mjs';
 import {FramePacer,quietBattle} from './frame-pacing.mjs';
 import {openRebirth} from './rebirth/index.mjs';
 import {createHerd,firstBeasts} from './rebirth/m1/herd.mjs';
@@ -829,13 +830,17 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       }
     }
     // A blow that landed: the body gives, and for one of ours time catches and the view is knocked.
-    feelHit({hit,xyz}){
+    // A ward that held gives only a short resistance.
+    feelHit({hit,xyz},guarded=false){
       const e=this.lastEngine,u=hit&&e?.unit(hit.targetId);
-      if(!u||!(hit.actual>0)||!hit.direction||!xyz)return;
-      const weight=blowWeight(hit.actual,u.maxHp),kill=u.dead||u.hp<=0;
+      if(!u||!guarded&&!(hit.actual>0)||!hit.direction||!xyz)return;
+      const weight=guarded?0:blowWeight(hit.actual,u.maxHp),kill=!guarded&&(u.dead||u.hp<=0),blow=hit.blow;
       this.actors3d?.struck(u.id,hit.direction,weight);
       if(e.b.side!==0||u.side!==1||this.reducedMotion.matches)return;
-      if(this.hitStop.strike({weight,kill}))this.cameraImpacts?.recordBlow({point:xyz,direction:hit.direction,weight,kill},e.b);
+      const {accent,beat,holds}=blowBeat({blow,weight,guarded});
+      // A landing that sweeps all round is one deep knock of its own.
+      if(!blow?.ring)this.cameraImpacts?.recordBlow({point:xyz,direction:hit.direction,accent,cast:blow?.shot,beat,wave:blow?.direct===false},e.b);
+      if(holds)this.hitStop.strike({weight,kill});
     }
     recordActorMotion(ev){this.actors3d.recordMotion(this,ev);}
     // Cameras that ride an actor use the displayed body, not the latest HPX step.
@@ -843,14 +848,16 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     event(ev){
       encounterCamera.observeEncounter?.(this,this.lastEngine,ev);
       if(ev.type==='encounterContact')return;
+      if(ev.type==='fx')this.artilleryAttack?.story.note(ev);
       if(ev.type==='fx'&&ev.name==='hpxImpulse')return this.cameraImpacts?.recordImpulse(ev,this.lastEngine?.b);
       if(ev.type==='fx'&&ev.name==='gimmick'){
         rebirth?.tricks?.record(ev);
-        if(ev.event!=='ring')this.cameraImpacts?.recordImpulse({name:'gimmick',xyz:ev.xyz,impulse:ev.event==='burst'?620:520*(ev.power??1),shot:this.lastEngine?.b?.shot,skill:'gimmick:'+ev.id},this.lastEngine?.b);
+        if(ev.event!=='ring')this.cameraImpacts?.recordImpulse({name:'gimmick',xyz:ev.xyz,impulse:ev.event==='burst'?620:520*(ev.power??1),shot:'gimmick:'+ev.id,skill:'gimmick:'+ev.id},this.lastEngine?.b);
         return;
       }
       if(ev.type==='fx'&&ev.name==='sceneryImpact')return this.scenery?.react(this.lastEngine?.b,ev.hits);
       if(ev.type==='fx'&&ev.name==='worldDamage')this.feelHit(ev);
+      if(ev.type==='fx'&&ev.name==='worldGuard')return this.feelHit(ev,true);
       if(ev.type==='fx'&&this.projectiles3d&&!(ev.damage>0&&ev.targetId)){
         let worldEvent=ev;
         if(ev.name==='lightningBolt'&&!ev.xyz2&&ev.targetId){
@@ -1055,20 +1062,20 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(!followActor&&!representative)return;
       this.tacticalReturn=null;
       this.artilleryAttack={...capture,shot,followActor,projectile:representative?.id,
+        story:new ShotStory({actor,shot,representative:representative?.id}),
         lastPoint:representative?.xyz,clock:0,phase:'launch',plain:this.reducedMotion.matches,
         flightSpeed:representative?.xyz?Math.hypot(representative.xyz.vx,representative.xyz.vy,representative.xyz.vz):0};
       if(!followActor)this.artilleryTransition=null;
-      e.cinemaReview=capture.option==='chase'&&!followActor&&!this.reducedMotion.matches;
       if(this.artilleryEngine!==e){
         this.artilleryEngine=e;
         const previous=e.onWorldContact;
         e.onWorldContact=(projectile,hit)=>{
           previous?.call(e,projectile,hit);
           const attack=this.artilleryAttack;
-          if(mounted===this&&attack&&!attack.followActor&&projectile.id===attack.projectile&&projectile.shot===attack.shot&&hit.xyz){
-            attack.impact??={...(hit.worldSurface?.point??hit.xyz)};
-            attack.victim??=hit.unit?.id;
-          }
+          if(mounted!==this||!attack||projectile.shot!==attack.shot||projectile.owner!==attack.actor||!hit.xyz)return;
+          const at=hit.worldSurface?.point??hit.xyz;
+          attack.story.contact(at,hit.unit?.id);
+          if(projectile.id===attack.projectile)attack.impact??={...at};
         };
       }
     }
@@ -1080,11 +1087,13 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       // The engine names the shooter when nobody was hit. Watch where it came down instead: too short, or too far?
       const missed=attack.impact&&result&&Math.hypot(result.x-x,result.y-(y-h))<2;
       if(phase==='review'&&result&&!missed)return null;
-      const flying=shotProjectile(e,attack)?.xyz;
+      // The one shot while it is alone; then wherever the cast has gone: along
+      // a wall it bent at, over the front that spreads, to where spirits meet.
+      const view=attack.view,flying=!view||view.stage==='lone'?shotProjectile(e,attack)?.xyz:null;
       // A loosened pile is watched down its chute, not at the cut rope.
-      const point=spatial.pass?.front(e.b)??spatial.gimmicks?.front(e.b)??attack.impact??flying??attack.lastPoint;
+      const point=spatial.pass?.front(e.b)??spatial.gimmicks?.front(e.b)??flying??(view?.points.length?view.centre:null)??attack.impact??attack.lastPoint;
       if(!point)return null;
-      const lead=flying&&!attack.impact?THREE.MathUtils.clamp(attack.flightSpeed*.003,.024,.095):0;
+      const lead=flying?THREE.MathUtils.clamp(attack.flightSpeed*.003,.024,.095):0;
       const ahead=lead?{x:point.x+point.vx*lead,y:point.y+point.vy*lead,z:point.z+point.vz*lead}:point;
       const contact=lead?e.sweepTerrain(point,ahead,.02):null;
       const center=contact?.point??ahead;
@@ -1093,9 +1102,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         speed:lead?THREE.MathUtils.clamp(17+attack.flightSpeed*.45,18,38):12,launch:attack.clock===0&&!attack.launchPose};
     }
     shoulderOpened(){return this.artilleryPose?.kind==='rear'&&!!this.artilleryPose.cutaway;}
-    artilleryRearPose(e,foot,yaw,pitch,shoulder,facing=yaw){
+    artilleryRearPose(e,foot,yaw,pitch,shoulder,facing=yaw,arm=this.artilleryArm){
       const base={x:foot.x,y:foot.y,z:foot.z+1.35};
-      const eye=rearArtilleryEye(e,base,yaw,this.artilleryArm,shoulder,pitch,this.shoulderOpened());
+      const eye=rearArtilleryEye(e,base,yaw,arm,shoulder,pitch,this.shoulderOpened());
       if(!eye)return null;
       const {position}=eye;
       return {...eye,cutaway:eye.cutaway||leavesHide(swapAxes(position),base),kind:'rear',look:artilleryLook(position,foot,yaw,pitch,7.5),
@@ -1189,10 +1198,14 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       return {...shoulder,position,look,anchor,view:'focus',focusActor:u.id,
         fov:portrait?seoloSight.portraitFov:seoloSight.fov,elevation:foot.z,cutaway:!!e.sweepTerrain(base,eye,.12)};
     }
-    artilleryChasePose(e,shot,point,dt){
+    artilleryChasePose(e,shot,point,dt,view){
       const yaw=Math.hypot(point.vx,point.vy)>.3?Math.atan2(-point.vx,-point.vy):shot.yaw??shot.heading;
       const f=flightFrame({clock:shot.clock,speed:shot.flightSpeed,vx:point.vx,vy:point.vy,vz:point.vz});
-      const pitch=clamp(9-f.climb/rad*.36,-12,34)*rad;
+      // A volley is flown with as a volley: room for its width from the first arrow.
+      const room=Math.min(5.5,view.spread*1.15)+(view.live>1?1.1:0);
+      shot.room=(shot.room??0)+(Math.max(shot.room??0,room)-(shot.room??0))*(1-Math.exp(-dt*3.2));
+      f.back+=shot.room;f.rise+=shot.room*.38;
+      const pitch=clamp(9-f.climb/rad*.36+shot.room*1.4,-12,34)*rad;
       const pace=THREE.MathUtils.clamp(5+shot.flightSpeed*.24,6,14);
       shot.yaw=shot.yaw===undefined?yaw:turnToward(shot.yaw,yaw,Math.min(1,dt*pace),dt*160*rad);
       shot.pitch=THREE.MathUtils.lerp(shot.pitch??pitch,pitch,Math.min(1,dt*pace));
@@ -1209,70 +1222,114 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       }
       const near=brink(point,{sweep:(from,to)=>e.sweepTerrain(from,to,.02),
         bodies:e.b.units.filter(u=>u.side===1&&!u.dead).map(u=>{const foot=this.presentedActorWorld(e,u);return {x:foot.x,y:foot.y,z:foot.z+.8,reach:1.35};})});
-      shot.near=near!==null;
+      // Time leans in only for the one blow that ends it.
+      shot.near=near!==null&&view.last&&!view.lead.worldSkill&&!view.lead.worldConverge;
+      shot.closing=near!==null;
       const ground=spatial.support(point.x,point.y,point.z)?.z??point.z-.8;
       return {position,cutaway,kind:'chase',home:cinema.home,look:artilleryLook(position,point,shot.yaw,shot.pitch,f.ahead),
         focus:{point:new THREE.Vector3(base.x,base.z,base.y),floor:Math.min(point.z-.2,ground+.12),yaw:shot.yaw},
         fov:f.fov,elevation:point.z};
     }
-    // After the blow the lens drifts round the place, and follows the one who was struck, over the edge if need be.
-    // Where a shot that hit nobody came down, leaning toward whoever it nearly hit.
-    missedGround(e,shot){
-      const p=shot.impact??shot.lastPoint;if(!p)return null;
-      if(!shot.missed){
-        let near=null,best=6;
-        for(const foe of e.b?.units??[]){
-          if(foe.dead||foe.side===0)continue;
-          const q=this.presentedActorWorld(e,foe),d=q?Math.hypot(q.x-p.x,q.y-p.y):Infinity;
-          if(d<best){best=d;near=q;}
-        }
-        const m=near?.5:0;
-        shot.missed={x:p.x+(near?near.x-p.x:0)*m,y:p.y+(near?near.y-p.y:0)*m,z:Math.max(p.z,near?p.z+(near.z-p.z)*m:p.z)+.8};
-      }
-      return shot.missed;
+    shotBody(e,id){
+      const u=e.unit(id),at=u&&this.presentedActorWorld(e,u);
+      return at&&Number.isFinite(at.x+at.y+at.z)?{x:at.x,y:at.y,z:at.z,height:actorBody(u).size/mapPixelsPerMeter}:null;
     }
-    artilleryAftermathPose(e,shot,dt){
-      const struck=shot.victim&&e.unit(shot.victim),front=spatial.pass?.front(e.b)??spatial.gimmicks?.front(e.b);
-      const body=struck&&this.presentedActorWorld(e,struck);
-      // 살아 있는 회오리는 한 사람보다 크다. 밑동부터 꼭대기까지 한눈에 들어오게 물러선다.
-      const storm=e.b.whirls?.at(-1),broad=storm?2.35:front?1.5:0;
-      const subject=storm?{x:storm.center.x,y:storm.center.y,z:storm.center.z+storm.height*.40}:front?{x:front.x,y:front.y,z:front.z+.5}:body?{x:body.x,y:body.y,z:body.z+.85}:this.missedGround(e,shot);
-      if(!subject||!Number.isFinite(subject.x+subject.y+subject.z))return null;
-      const shown=this.artilleryDisplay;
-      if(!shot.watch){
-        const yaw=shot.yaw??shot.heading,wide=broad||1;
-        const turn=watchSide(yaw,at=>{const arm=watchArm(1.2,wide);return !!cameraArm(e,subject,at,arm.back,0,arm.rise,arm.back*.72);});
-        const speed=Math.min(9,shot.flightSpeed*.3),from=shown?.position;
-        if(!from)return null;
-        const ahead=new THREE.Vector3(0,0,-1).applyQuaternion(shown.rotation),reach=Math.max(2,Math.hypot(subject.x-from.x,subject.y-from.z,subject.z-from.y));
-        shot.stay=0;shot.near=false;
-        shot.watch={yaw:yaw+(turn??0),way:(turn??0)<0?-1:1,wide,held:turn===null,
-          eye:{at:{x:from.x,y:from.z,z:from.y},v:{x:-Math.sin(yaw)*speed,y:-Math.cos(yaw)*speed,z:0}},
-          look:{at:{x:from.x+ahead.x*reach,y:from.z+ahead.z*reach,z:from.y+ahead.y*reach},v:{x:0,y:0,z:0}},fov:shown.fov};
+    // Whoever the blade can reach, seen with the one who swings it.
+    strikeView(e,owner,heading){
+      const me=this.shotBody(e,owner.id),reach=(owner.meleeAction?.range??0)/e.combat3d.scale+.9;
+      const fx=-Math.sin(heading),fy=-Math.cos(heading),foes=[];
+      for(const u of e.b.units){
+        if(u.dead||u.side===owner.side||u.id===owner.id)continue;
+        const at=this.shotBody(e,u.id);if(!at)continue;
+        const x=at.x-me.x,y=at.y-me.y,d=Math.hypot(x,y);
+        if(d<reach&&Math.abs(at.z-me.z)<2.4&&(x*fx+y*fy)>d*.3)foes.push({at,d});
       }
-      const w=shot.watch;shot.stay+=dt;
-      if(broad)w.wide+=(broad-w.wide)*Math.min(1,dt*1.5);
-      const arm=watchArm(shot.stay,w.wide),yaw=w.yaw+w.way*arm.turn;
-      const eye=w.held?null:cameraArm(e,subject,yaw,arm.back,arm.side,arm.rise,1.4);
-      const goal=eye?{x:eye.x,y:eye.z,z:eye.y}:{x:w.eye.at.x,y:w.eye.at.y,z:Math.max(w.eye.at.z,subject.z+1.6)};
-      const eased=settle(w.eye,goal,dt,2.7),look=settle(w.look,subject,dt,6.5);
+      foes.sort((p,q)=>p.d-q.d);
+      const points=[{...me,z:me.z+.9},{...me,z:me.z+me.height*.95}];
+      for(const {at} of foes.slice(0,3))points.push({...at,z:at.z+.05},{...at,z:at.z+Math.min(at.height,2.2)*.85});
+      if(!foes.length)points.push({x:me.x+fx*1.7,y:me.y+fy*1.7,z:me.z+.1},{x:me.x+fx*1.7,y:me.y+fy*1.7,z:me.z+1.3});
+      const n=points.length,centre=points.reduce((c,p)=>({x:c.x+p.x/n,y:c.y+p.y/n,z:c.z+p.z/n}),{x:0,y:0,z:0});
+      return {stage:'strike',points,centre};
+    }
+    landingView(e,owner,view){
+      const me=this.shotBody(e,owner.id),ring=[0,1,2,3].map(i=>({x:me.x+Math.cos(i*Math.PI/2)*1.5,y:me.y+Math.sin(i*Math.PI/2)*1.5,z:me.z+.05}));
+      const points=[...ring,{...me,z:me.z+me.height*.95},...view.stage==='result'?view.points:[]],n=points.length;
+      return {...view,stage:'landing',points,centre:points.reduce((c,p)=>({x:c.x+p.x/n,y:c.y+p.y/n,z:c.z+p.z/n}),{x:0,y:0,z:0})};
+    }
+    // One place to stand and watch from, taken once for each thing that
+    // happens and then kept: the lens steps back if the scene grows, follows
+    // whoever is thrown, and never circles looking for a better one.
+    artilleryStandPose(e,shot,view,dt){
+      const shown=this.artilleryDisplay;if(!shown)return null;
+      const storm=e.b.whirls?.at(-1),front=view.stage==='result'?spatial.pass?.front(e.b)??spatial.gimmicks?.front(e.b):null;
+      // 살아 있는 회오리는 한 사람보다 크다. 밑동부터 꼭대기까지 한눈에 들어오게 물러선다.
+      if(storm)view={...view,points:[storm.center,{...storm.center,z:storm.center.z+storm.height}],centre:{...storm.center,z:storm.center.z+storm.height*.45}};
+      else if(front)view={...view,points:[front,...view.points],centre:{x:front.x,y:front.y,z:front.z+.5}};
+      else if(!view.points.length&&shot.lastPoint){
+        const {x,y,z}=shot.lastPoint;view={...view,points:[{x,y,z}],centre:{x,y,z}};
+      }
+      if(!view.points.length||!Number.isFinite(view.centre.x+view.centre.y+view.centre.z))return null;
+      const rule=STAND[view.stage],{w,h}=this.viewport??this.size(),portrait=w<h,fov=portrait?54:44,lens={fov,aspect:w/h,wide:rule.wide};
+      const rig=shot.rig??={};let s=rig.stand;
+      if(s?.stage!==view.stage){
+        const yaw=s?.yaw??shot.yaw??shot.actorYaw??shot.heading,arm=clamp(fitArm(view.points,view.centre,yaw,rule.pitch,lens),rule.near,rule.far);
+        const step=Math.max(1,view.points.length/4),seen=[view.centre,...[0,1,2,3].map(i=>view.points[Math.floor(i*step)]).filter(Boolean)].map(p=>({...p,z:p.z+.3}));
+        // A pull ends at the one who pulls: that place has to be clear as well.
+        const pulled=view.stage==='tether'?this.shotBody(e,shot.actor):null;
+        const pick=chooseStand({yaw,lean:rule.lean,pitch:rule.pitch,portrait,held:s?.side,prefer:shot.shoulder==='left'?-1:1},(at,pitch)=>{
+          const eye=standEye(view.centre,at,pitch,arm);
+          return (seen.reduce((n,p)=>n+(e.sweepTerrain(p,eye,.08)?1:0),0)+(leavesHide(eye,seen[0])||pulled&&leavesHide(standEye(pulled,at,pitch,arm),pulled)?2:0))/seen.length;
+        });
+        // Stepping back for something large and then lunging at a body would
+        // be two moves. The outcome is watched from about as far.
+        s=rig.stand={stage:view.stage,...pick,arm:s&&s.stage!=='strike'&&view.stage==='result'?Math.min(rule.far,s.arm*.85):0,stay:0,calm:0,centre:view.centre,joined:!!rig.eye||view.stage!=='strike'};
+        rig.lift??=0;
+      }
+      s.stay+=dt;shot.stay=s.stay;shot.near=false;
+      if(view.stage!=='strike')s.centre=view.centre;
+      const fit=clamp(fitArm(view.points,s.centre,s.yaw,s.pitch,lens),rule.near,rule.far);
+      // Steps back at once, and closes in only when everything has gathered.
+      // It never backs into a tree for the sake of the last half metre.
+      const veiled=arm=>leavesHide(standEye(s.centre,s.yaw,s.pitch,arm),s.centre);
+      if(view.closing)s.arm+=(fit-s.arm)*(1-Math.exp(-dt*3));
+      else if(fit>s.arm+.02){
+        if(!s.arm||!veiled(fit)||veiled(s.arm))s.arm=fit;
+      }
+      // A body dragged along can carry the view behind a tree. Come in under
+      // the branches when everything fits nearer; otherwise they thin out.
+      let leaves=veiled(s.arm);
+      if(leaves)for(let near=s.arm-.5;near>=fit;near-=.5)if(!veiled(near)){s.arm=near;leaves=false;break;}
+      const last=view.stage==='result',yaw=s.yaw+(last?s.side*(.04+.10*Math.min(2.5,s.stay)):0),arm=s.arm+(last?1.1*Math.min(1,s.stay):0);
+      const goal=standEye(s.centre,yaw,s.pitch,arm);
+      if(!rig.eye){
+        const from=shown.position,ahead=new THREE.Vector3(0,0,-1).applyQuaternion(shown.rotation),speed=shot.yaw===undefined?0:Math.min(9,shot.flightSpeed*.3);
+        const reach=Math.max(2,Math.hypot(s.centre.x-from.x,s.centre.y-from.z,s.centre.z-from.y));
+        rig.eye=s.joined?{at:{x:from.x,y:from.z,z:from.y},v:{x:-Math.sin(shot.yaw??0)*speed,y:-Math.cos(shot.yaw??0)*speed,z:0}}:{at:{...goal},v:{x:0,y:0,z:0}};
+        rig.look={at:s.joined?{x:from.x+ahead.x*reach,y:from.z+ahead.z*reach,z:from.y+ahead.y*reach}:{...s.centre},v:{x:0,y:0,z:0}};
+        rig.fov=s.joined?shown.fov:fov;
+      }
+      // The instant of contact belongs to the blow. A large move waits it out.
+      if(view.fresh)s.calm=.09;
+      const pace=s.calm>0?.2:1;s.calm-=dt;
+      const eased=settle(rig.eye,goal,dt*pace,rule.rate),look=settle(rig.look,s.centre,dt*pace,rule.rate*1.7);
       const floor=spatial.support(eased.x,eased.y,eased.z+.5)?.z;
       if(floor!==undefined&&eased.z<floor+.45)eased.z=floor+.45;
       const at={...eased};
       // A bank between the lens and the spot is looked over, never cut open:
       // there is nothing to see inside the ground.
+      const subject={...s.centre,z:s.centre.z+.3};
       let lift=0;while(lift<4.5&&e.sweepTerrain(subject,{...at,z:at.z+lift},.1))lift+=.5;
-      const buried=lift>=4.5;w.lift=(w.lift??0)+((buried?0:lift)-(w.lift??0))*Math.min(1,dt*(lift>(w.lift??0)?9:2));
-      at.z+=w.lift;
-      w.fov+=(44-w.fov)*Math.min(1,dt*1.9);
-      const position=new THREE.Vector3(at.x,at.z,at.y),point=new THREE.Vector3(subject.x,subject.z,subject.y);
-      return {position,kind:'chase',home:cinema.home,cutaway:buried,look:new THREE.Vector3(look.x,look.z,look.y),
-        focus:{point,floor:subject.z-.7,yaw},fov:w.fov,elevation:subject.z};
+      const buried=lift>=4.5;rig.lift+=((buried?0:lift)-rig.lift)*Math.min(1,dt*(lift>rig.lift?9:2));
+      at.z+=rig.lift;
+      rig.fov+=(fov-rig.fov)*Math.min(1,dt*3.4);
+      return {position:new THREE.Vector3(at.x,at.z,at.y),kind:'stand',joined:s.joined,stage:view.stage,home:shot.followActor?undefined:cinema.home,cutaway:buried||leaves,
+        look:new THREE.Vector3(look.x,look.z,look.y),
+        focus:{point:new THREE.Vector3(subject.x,subject.z,subject.y),floor:s.centre.z-.7,yaw},fov:rig.fov,elevation:s.centre.z};
     }
     // One press leaves the scene early. The outcome is already decided.
     skipAftermath(){
       const shot=this.artilleryAttack;
-      if(!shot||shot.phase!=='after'||shot.skip||shot.stay<.35)return false;
+      if(!shot||shot.phase!=='after'||shot.skip||shot.stay<.25)return false;
       return shot.skip=true;
     }
     updateArtilleryCamera(e,dt,frame,shown){
@@ -1335,9 +1392,10 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           this.artilleryRearPose(e,foot,this.artilleryYaw,this.artilleryPitch,shoulder,this.artilleryAiming?heading:yaw);
         if(focus&&pose)pose=this.focusActorPose(e,owner,foot,pose,this.artilleryYaw,frame);
       }else if(attack&&!ready){
-        attack.clock+=dt;
-        const projectile=shotProjectile(e,attack);
+        attack.clock+=dt;attack.shoulder=shoulder;
+        const projectile=shotProjectile(e,attack),{story}=attack;
         if(projectile)attack.lastPoint=projectile.xyz;
+        let view=attack.view=story.read(e.b,id=>this.shotBody(e,id),dt);
         if(attack.phase!=='resolve'){
           const activeBody=attack.melee?['flight','review'].includes(e.b.phase):
             attack.followActor&&(owner.airborne||e.b.phase==='flight'&&attack.clock<.22);
@@ -1347,16 +1405,36 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
             const yaw=velocity&&Math.hypot(velocity.vx,velocity.vy)>.6?
               Math.atan2(-velocity.vx,-velocity.vy):attack.heading;
             attack.actorYaw=turnToward(attack.actorYaw??attack.heading,yaw,Math.min(1,dt*6),dt*70*rad);
-            pose=this.artilleryRearPose(e,foot,attack.actorYaw,this.artilleryPitch??13*rad,shoulder);
+            if(attack.melee&&!attack.plain&&this.artilleryDisplay){
+              // One close place for every cut, and after the last one the body it threw.
+              const swinging=!!owner.meleeAction||attack.clock<.1;
+              pose=this.artilleryStandPose(e,attack,swinging||!story.struck.size?this.strikeView(e,owner,attack.heading):view,dt);
+              if(!attack.launchPose)duration=.20;
+            }else{
+              // The floor it will land on opens up below a falling body.
+              const fall=velocity?ease(-velocity.vz/(Math.hypot(velocity.vx,velocity.vy,velocity.vz)||1),.25,.85):0;
+              attack.fall=(attack.fall??0)+(fall-(attack.fall??0))*(1-Math.exp(-dt*6));
+              pose=this.artilleryRearPose(e,foot,attack.actorYaw,(this.artilleryPitch??13*rad)+attack.fall*13*rad,shoulder,undefined,this.artilleryArm*(1+.38*attack.fall));
+            }
             attack.phase=pose?'launch':'resolve';
-          }else if(!attack.followActor&&attack.option==='chase'&&projectile&&!attack.impact&&!attack.watch){
-            pose=this.artilleryChasePose(e,attack,projectile.xyz,dt);
+          }else if(attack.followActor&&!attack.melee&&!attack.plain&&previous){
+            pose=this.artilleryStandPose(e,attack,this.landingView(e,owner,view),dt);
+            attack.phase=pose?'stand':'resolve';
+          }else if(!attack.followActor&&attack.option==='chase'&&projectile&&view.stage==='lone'&&!attack.rig&&
+            !(attack.plain&&attack.impact)&&!(projectile.mode==='bladePull'&&attack.closing&&!attack.plain)){
+            pose=this.artilleryChasePose(e,attack,projectile.xyz,dt,view);
             attack.phase=pose?'chase':'resolve';
             duration=THREE.MathUtils.clamp(.40-attack.flightSpeed*.006,.18,.34);
-          }else if(!attack.followActor&&attack.option==='chase'&&!attack.plain&&(attack.watch||previous?.kind==='chase'||attack.impact)){
-            // A volley or a shard may still be falling; the scene belongs to this one.
-            pose=this.artilleryAftermathPose(e,attack,dt);
-            attack.phase=pose?'after':'resolve';
+          }else if(!attack.followActor&&attack.option==='chase'&&!attack.plain){
+            if(view.stage==='lone'){
+              // Before the hook bites, the way back to its owner is already open.
+              const me=this.shotBody(e,owner.id),at=projectile.xyz,reel=projectile.mode==='bladePull'&&me;
+              const points=reel?[{...me,z:me.z+.1},{...me,z:me.z+me.height*.9},{x:at.x,y:at.y,z:at.z-.8},at]:view.points,n=points.length;
+              view={...view,stage:reel?'tether':'volley',points,centre:points.reduce((c,p)=>({x:c.x+p.x/n,y:c.y+p.y/n,z:c.z+p.z/n}),{x:0,y:0,z:0})};
+            }
+            pose=this.artilleryStandPose(e,attack,view,dt);
+            attack.phase=!pose?'resolve':view.stage==='result'?'after':'stand';
+            attack.slow=!story.complex;
             if(attack.skip&&e.b.phase==='review')e.b.reviewLeft=Math.min(e.b.reviewLeft??0,.02);
           }else{
             attack.phase='resolve';
@@ -1368,16 +1446,16 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         }
       }
       if(previous?.home&&!pose?.home&&!attack?.skip)duration=previous.home;
-      e.cinemaReview=!!(attack&&attack.option==='chase'&&!attack.followActor&&!attack.plain);
+      e.cinemaReview=attack&&attack.option==='chase'&&!attack.followActor&&!attack.plain?RESULT[attack.story.complex?'complex':'plain']:0;
       if(attack)attack.pace=shotPace(attack,dt);
-      this.canvas.closest('.battle')?.toggleAttribute('data-shot-cinema',e.cinemaReview&&!attack.skip&&attack.phase!=='launch'&&attack.phase!=='resolve');
+      this.canvas.closest('.battle')?.toggleAttribute('data-shot-cinema',!!e.cinemaReview&&!attack.skip&&attack.phase!=='launch'&&attack.phase!=='resolve');
       this.artilleryPose=pose;
       this.artilleryVisible=pose?.kind==='rear';
       this.artilleryBlocked=canAim&&!pose;
       this.cutawayDt=dt;
       const wasTransitioning=!!this.artilleryTransition;
       if(priority||reduce)this.artilleryTransition=null;
-      else if((pose?.kind!==previous?.kind||pose?.view!==previous?.view||pose?.kind==='chase'&&pose.cutaway!==previous?.cutaway)&&this.artilleryDisplay){
+      else if((pose?.kind!==previous?.kind&&!pose?.joined||pose?.view!==previous?.view||pose?.kind==='chase'&&pose.cutaway!==previous?.cutaway)&&this.artilleryDisplay){
         const {position,rotation,fov}=this.artilleryDisplay;
         const sameView=pose?.kind===previous?.kind&&pose?.view===previous?.view;
         this.artilleryTransition={position:position.clone(),rotation:rotation.clone(),fov,age:0,

@@ -18,8 +18,11 @@ export const SHAKE=Object.freeze({
   lifeScale:1.2,    // R2: a little longer so the faster shake shows more swings
   kickCycles:3.25,  // R2: shorter period, more swings (was 2 / 1.35 cycles)
   reboundCycles:2.2,
-  // An arrow that lands knocks the view once, along its own way.
-  blow:7,blowHeavy:7,blowKill:5,blowLife:.17
+  // A blow that lands knocks the view once, along its own way: out in a frame
+  // or two, one small return, still before the next cut.
+  blow:9.5,blowLife:.09,blowLifeHeavy:.07,
+  again:.30,        // one cast knocks once in this long (s)...
+  heavier:1.3       // ...unless what follows is plainly heavier
 });
 
 export function impulsePeak(j){
@@ -65,7 +68,9 @@ export class CameraImpacts {
   seen=new Set();
   keyOrder=[];
   starts=0;
-  cancel(){this.pulses.length=0;this.pending.length=0;this.impulses.length=0;}
+  clock=0;
+  casts=new Map(); // cast → the last knock it gave: {at,peak,beat}
+  cancel(){this.pulses.length=0;this.pending.length=0;this.impulses.length=0;this.casts.clear();}
   bind(battle){
     if(this.battle===battle)return;
     this.battle=battle;
@@ -83,11 +88,22 @@ export class CameraImpacts {
     if(!(j>SHAKE.floorJ)||!event.xyz||this.impulses.length>=96)return;
     this.impulses.push({j,point:event.xyz,group:event.shot??'?'});
   }
-  // A single blow that landed, whatever its impulse.
-  recordBlow({point,direction,weight=0,kill=false},battle){
+  // A single blow that landed. `cast` is the shot it belongs to; `beat` tells
+  // the cuts of one cast apart, and a cut has its own place in the rhythm
+  // whatever the impulse did to the body.
+  recordBlow({point,direction,accent=1,cast,beat,wave},battle){
     this.bind(battle);
-    if(this.pending.length<64)this.pending.push({key:'blow:'+(this.blows=(this.blows??0)+1),point,direction,
-      peak:SHAKE.blow+SHAKE.blowHeavy*weight+(kill?SHAKE.blowKill:0),life:SHAKE.blowLife+(kill?.05:0)});
+    if(this.pending.length<64)this.pending.push({point,direction,cast,beat,wave,
+      peak:SHAKE.blow*accent,life:SHAKE.blowLife+SHAKE.blowLifeHeavy*Math.min(1,Math.max(0,(accent-1)/.8))});
+  }
+  // Whether this cast may knock the view now. Another cut always may.
+  admit(cast,peak,beat){
+    if(cast===undefined)return true;
+    const last=this.casts.get(cast);
+    if(last&&last.beat===beat&&this.clock-last.at<SHAKE.again&&peak<last.peak*SHAKE.heavier)return false;
+    this.casts.delete(cast);this.casts.set(cast,{at:this.clock,peak,beat});
+    if(this.casts.size>16)this.casts.delete(this.casts.keys().next().value);
+    return true;
   }
   remember(key){
     this.seen.add(key);
@@ -98,6 +114,7 @@ export class CameraImpacts {
     // A blocked frame consumes queued receipts too. Unpausing or letting go
     // of the pointer never replays an older impact.
     if(blocked){this.cancel();return {x:0,y:0};}
+    this.clock+=dt;
     const {w,h}=lens,short=Math.min(w,h);
     const visible=point=>{
       const v=project(point);
@@ -105,15 +122,20 @@ export class CameraImpacts {
     };
     for(const p of this.pulses)p.age+=dt;
     this.pulses=this.pulses.filter(p=>p.age<p.life);
-    const started=[];
+    const started=[],blows=new Map();
     for(const p of this.pending){
-      if(this.seen.has(p.key)||!visible(p.point))continue;
-      this.remember(p.key);
+      if(p.key&&this.seen.has(p.key)||!visible(p.point))continue;
+      if(p.key)this.remember(p.key);
       if(p.direction){
         const {x,y,z}=p.point,d=p.direction,n=Math.hypot(d.x,d.y,d.z)||1;
         const a=project(p.point),b=project({x:x+d.x/n*.4,y:y+d.y/n*.4,z:z+d.z/n*.4}),dx=b.x-a.x,dy=b.y-a.y,m=Math.hypot(dx,dy);
         // Straight into the picture there is no way across it: the view drops.
         p.along=m>4?{x:dx/m,y:dy/m}:{x:.25,y:.97};
+        // One cut through three bodies, or two cuts one slow frame swallowed,
+        // is one knock: the strongest.
+        const best=blows.get(p.cast);
+        if(!best||p.peak>best.peak)blows.set(p.cast,p);
+        continue;
       }
       started.push(p);
     }
@@ -126,22 +148,33 @@ export class CameraImpacts {
       groups.set(q.group,(groups.get(q.group)??0)+q.j);
     }
     this.impulses.length=0;
-    for(const total of groups.values()){
+    for(const [cast,p] of blows){
+      // An explosion already has its own knock, and the shove of its hits.
+      if(p.wave&&(started.length||groups.get(cast)>0))continue;
+      const peak=p.beat===undefined?impulsePeak(groups.get(cast)):0;
+      groups.delete(cast);
+      // A heavy shot shoves as hard as it shoved the body, the same way.
+      if(peak>p.peak){p.peak=peak;p.life=SHAKE.blowLife+SHAKE.blowLifeHeavy;}
+      if(!this.admit(cast,p.peak,p.beat))continue;
+      this.pulses=this.pulses.filter(q=>!q.along||q.cast!==cast);
+      started.push(p);
+    }
+    for(const [cast,total] of groups){
       const peak=impulsePeak(total);
-      if(!(peak>0))continue;
+      if(!(peak>0)||this.casts.get(cast)?.beat!==undefined||!this.admit(cast==='?'?undefined:cast,peak))continue;
       // The authored explosion of the same frame and its hits are one event.
-      const main=started.reduce((a,b)=>!a||b.peak>a.peak?b:a,null);
+      const main=started.reduce((a,b)=>b.along||a&&b.peak<=a.peak?a:b,null);
       if(main){main.peak=Math.hypot(main.peak,peak);main.life=Math.max(main.life,.18+.14*Math.min(1,peak/SHAKE.impulsePeak));continue;}
       started.push({key:null,peak,life:.16+.16*Math.min(1,peak/SHAKE.impulsePeak),vertical:false});
     }
     for(const p of started){
       if(this.pulses.length>=8)break;
       // Sample the first visible kick even on the frame that received it.
-      const life=p.life*SHAKE.lifeScale;
-      this.pulses.push({...p,life,age:life*.05});
+      const life=p.along?p.life:p.life*SHAKE.lifeScale;
+      this.pulses.push({...p,life,age:life*(p.along?.12:.05)});
       this.starts++;
     }
-    let x=0,y=0;
+    let x=0,y=0,alongX=0,alongY=0;
     const scale=shakeScale(short);
     for(const p of this.pulses){
       const t=p.age/p.life,falloff=(1-t)**1.7;
@@ -149,13 +182,18 @@ export class CameraImpacts {
       const rebound=Math.sin(t*Math.PI*2*SHAKE.reboundCycles)*falloff;
       const strength=1.18*p.peak*scale;
       if(p.along){
-        const push=strength*(t<.12?t/.12:Math.cos((t-.12)*Math.PI*4.2)*falloff);
-        x+=p.along.x*push;y+=p.along.y*push;
+        const u=(t-.16)/.84,push=strength*(u<0?Math.sin(t/.16*Math.PI/2):(1-u)**2*Math.cos(u*Math.PI*1.5));
+        alongX+=p.along.x*push;alongY+=p.along.y*push;
         continue;
       }
       x+=strength*(p.vertical?.21:.86)*kick;
       y+=strength*(p.vertical?1.16:.52)*rebound;
     }
-    return softClip(x,y,Math.min(SHAKE.capMax,short*SHAKE.capRatio));
+    // Blows are bounded by design and keep their own proportions: only what
+    // crowds on top of them is squeezed.
+    const cap=Math.min(SHAKE.capMax,short*SHAKE.capRatio),crowd=softClip(x,y,cap);
+    x=crowd.x+alongX;y=crowd.y+alongY;
+    const k=Math.min(1,cap/(Math.hypot(x,y)||1));
+    return {x:x*k,y:y*k};
   }
 }
