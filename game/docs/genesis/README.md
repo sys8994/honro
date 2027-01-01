@@ -8,7 +8,7 @@
 
 **창작은 축적하고 기술은 교체할 수 있게 한다.** 처음 해결하려던 문제는 웹에서 아름답고 자연스러운 혼로를 선명하고 부드럽게 플레이하는 것이다. 이번 세대의 제작 목표는 연목의 첫 여정부터 무명사 결말까지 1~6막 전체다. 엔진 재작성률과 문서 수는 성과가 아니다.
 
-**막마다 기억에 남는 빛과 날씨** · [ESSENCE W4](essence/E0_PHILOSOPHY.ko.md) · [CRAFT P-033](craft/PRINCIPLES.ko.md#p-033) · [LIGHT 두 단계 기획과 막별 방향](LIGHT_PLAN.ko.md)
+**막마다 기억에 남는 빛과 날씨** · [ESSENCE W4](essence/E0_PHILOSOPHY.ko.md) · [CRAFT P-033](craft/PRINCIPLES.ko.md#p-033) · [LIGHT 두 단계 기획과 막별 방향](LIGHT_PLAN.ko.md) · [LIGHT-1 1막 적용 보고](LIGHT_1_REPORT.ko.md)
 
 **한 발의 감상과 타격감** · [ESSENCE P1](essence/E0_PHILOSOPHY.ko.md) · [CRAFT P-032](craft/PRINCIPLES.ko.md#p-032) · [SHOT 기획과 작업 범위](SHOT_PLAN.ko.md) · [구도 시안](SHOT_STORYBOARD.ko.html)
 

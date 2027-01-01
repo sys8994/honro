@@ -14,7 +14,7 @@ const recordings=[...tavernFiles,'songbird','cascade'];
 // the village has distant life, the sealed store and sanctuary have none.
 const regions={
   2:{canopy:.122,accent:['gust','branch'],gain:.119,rate:.81,wait:14,flow:.084},
-  3:{canopy:.061,accent:['songbird','gust'],gain:.087,rate:.91,wait:21,flow:.135},
+  3:{canopy:.061,evening:.052,accent:['sparse-cricket','gust'],gain:.087,rate:.91,wait:21,flow:.135},
   4:{canopy:.093,accent:['branch','far-animal'],gain:.084,rate:1.1,wait:19},
   5:{canopy:.054,accent:['gust'],gain:.088,rate:.94,wait:27,flow:.137},
   6:{canopy:.148,accent:['gust','branch'],gain:.136,rate:1.08,wait:11,flow:.163},

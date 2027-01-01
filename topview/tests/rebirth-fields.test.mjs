@@ -43,14 +43,14 @@ test('Light follows the story clock of a chapter, past midnight too, and stands 
   for(const [id,{clock}] of Object.entries(hours))assert.ok(clock.every(([at],i)=>!i||at>clock[i-1][0]),id);
 });
 
-test('The camp beyond the pass lies under the moon of the pass; the road below wakes in violet and gold',()=>{
+test('The camp beyond the pass lies under the moon of the pass; the funeral below sets out under it and meets the first light',()=>{
   const pass=createLook('inn'),field=createLook('act1-02',hours['act1-02']),near=(a,b)=>a.forEach((v,i)=>assert.ok(Math.abs(v-b[i])<1e-9));
   assert.equal(field.phase(1,1200,true),0);
-  assert.equal(field.phase(1,310),1);
+  assert.equal(field.phase(1,230),1);
   near(field.direction('direction',0).toArray(),pass.direction('direction',3).toArray());
   for(const key of ['zenith','middle','rim','fogColor','sun'])near(field.light(key,0),pass.light(key,3));
-  const [violet,gold]=[field.light('sun',1),field.light('sun',field.count-1)];
-  assert.ok(violet[2]/violet[0]>gold[2]/gold[0],'the light warms as the battle goes on');
+  const [moon,day]=[field.light('sun',1),field.light('sun',field.count-1)];
+  assert.ok(moon[2]/moon[0]>day[2]/day[0],'the light warms as the battle goes on');
 });
 
 test('A new field keeps the exact footing, face order, normals and water edge',()=>{

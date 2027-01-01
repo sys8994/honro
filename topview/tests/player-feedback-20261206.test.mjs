@@ -81,7 +81,7 @@ test('the moving bier carries two emissive lamps with actual nearby lights',()=>
 
 test('chapter clock runs forward through two days and nights without a step back',async()=>{
   const {stages}=JSON.parse(await readFile(new URL('../../shared/data/timeline.json',import.meta.url)));
-  assert.equal(stages[1].start,'18:50');assert.equal(stages[2].start,'05:10');
+  assert.equal(stages[1].start,'18:50');assert.equal(stages[2].start,'03:50');
   const at=(day,time)=>{const [h,m]=time.split(':').map(Number);return day*1440+h*60+m;};
   let before=0;
   for(let id=1;id<=10;id++){
