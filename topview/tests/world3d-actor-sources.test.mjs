@@ -1,3 +1,4 @@
+import './no-pictures.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -146,8 +147,8 @@ test('Act 1 support cast resolves at placement, reveal and reload, with only rol
     const expected=extra?['Idle','Hurt','Death',...extra.split(' ')]:['Idle'];
     assert.deepEqual([...m.clips.keys()].sort(),expected.sort(),id);
     assert.deepEqual(Object.keys(info.clips).sort(),expected,id);
-    const skin=m.scene.getObjectByProperty('isSkinnedMesh',true);
-    assert.equal(skin.geometry.index.count,info.triangles*3);
+    let count=0;m.scene.traverse(o=>{if(o.isSkinnedMesh&&(info.tailored||!count))count+=o.geometry.index.count;});
+    assert.equal(count,info.triangles*3);
     for(const [name,clip] of m.clips)assert.ok(Math.abs(clip.duration-info.clips[name])<1e-5,name);
     const mixer=new THREE.AnimationMixer(m.scene);
     const at=name=>m.scene.getObjectByName(name).getWorldPosition(new THREE.Vector3());

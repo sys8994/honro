@@ -54,10 +54,11 @@ def collar(sheet, dye, white=(.72, .69, .60), width=.043, beyond=.085, lip=.010,
     d = sheet.d; nx, ny = d['cut']['neck']; vee = np.asarray(d['vee']); P, side = d['P'], d['side']; res = []; I = np.nonzero(d['lab'] == 'n')[0]; I = np.unique(np.r_[I, [int(np.argmin(np.hypot(P[:, 0] - s * nx, P[:, 1] - ny))) for s in (1, -1)]])
     fr = I[(side[I] >= 0)]; bk = I[(side[I] < 0) | (np.abs(np.abs(P[I, 0]) - nx) < 1e-6)]
     def path(sg, ext):
-        b = bk[np.argsort(P[bk, 0] * -sg)]; b = b[P[b, 0] * sg >= -1e-9][::-1]; b = b[np.argsort(P[b, 0] * sg)]; f = fr[(P[fr, 0] - vee[0]) * sg >= -1e-9]; f = f[np.argsort(-P[f, 1])]; q = np.r_[P[b], P[f][1:]]; on = np.r_[np.zeros(len(b), bool), np.ones(len(f) - 1, bool)]
+        b = bk[np.argsort(P[bk, 0] * -sg)]; b = b[P[b, 0] * sg >= -1e-9][::-1]; b = b[np.argsort(P[b, 0] * sg)]; f = fr[(P[fr, 0] - vee[0]) * sg >= -1e-9]; f = f[np.argsort(-P[f, 1])]; q = np.r_[[[-.014 * sg, P[b[0], 1]]], P[b], P[f][1:]]; on = np.r_[np.zeros(len(b) + 1, bool), np.ones(len(f) - 1, bool)]
         if ext:
             v = np.array(P[f[-1]]); g = unit(v - P[f[-min(len(f), 9)]]); g = unit(g + [-.12 * sg, 0]); m = int(ext / .012); q = np.r_[q, v + g * (np.arange(1, m + 1) * ext / m)[:, None]]; on = np.r_[on, np.ones(m, bool)]
         return q, on
+    near = cKDTree(d['v'])
     for sg in (-1, 1):
         q, on = path(sg, beyond if sg > 0 else .012); q0 = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]; n = max(12, int(q0[-1] / .011)); s = np.linspace(0, q0[-1], n); q = np.stack([np.interp(s, q0, q[:, k]) for k in (0, 1)], 1); on = np.interp(s, q0, on.astype(float)) > .5; q[:, 0] = gauss(q[:, 0], 1.0); g = unit(np.gradient(q, axis=0)); r = np.stack([g[:, 1], -g[:, 0]], 1) * -sg; tb = np.clip(np.abs(q[:, 0]) / nx, 0, 1)[:, None] ** 3; r = np.where(on[:, None], r, unit(np.concatenate([tb * sg, -(1 - tb)], 1))); r = unit(gauss(r, 1.5)); h = .0046 if sg > 0 else .0022; rows = []; WW = None
         base, Nb, W0 = np.zeros((n, 3)), np.zeros((n, 3)), np.zeros((n, sheet.W.shape[1])); past = s > q0[-1] - (beyond if sg > 0 else .012)            # beyond the crossing the band lies wholly on the cloth
@@ -67,7 +68,9 @@ def collar(sheet, dye, white=(.72, .69, .60), width=.043, beyond=.085, lip=.010,
             for f in (True, False):
                 k = on == f
                 if k.any(): X[k], N[k], Wt[k] = sheet.at(q[k] + r[k] * (wide[k] * a)[:, None], f)
-            rows.append(X + N * (h + .0022 * (1 - .8 * (a > .9)) + .0055 * gauss((~on).astype(float)[:, None], 3.)[:, 0])[:, None] if np.ndim(on) else 0); WW = Wt if WW is None else WW
+            # It lies over whatever the cloth does beside it, and never under a fold.
+            i = near.query_ball_point(X, .024); high = np.array([((d['v'][j] - x) @ n_).max() if len(j) else 0 for j, x, n_ in zip(i, X, N)]); high = np.clip(high, 0, .016); high = gauss(np.maximum(high, gauss(high[:, None], 2.)[:, 0])[:, None], 2.)[:, 0]
+            rows.append(X + N * (h + .0022 * (1 - .8 * (a > .9)) + high * (1 - .35 * a))[:, None]); WW = Wt if WW is None else WW
         C = np.stack(rows, 1); u = unit(C[:, 0] - C[:, 1]); up = gauss(u, 2.) * lip; up[:, 1] += rise * np.clip(1 - s / (q0[-1] * .5), 0, 1); up *= np.clip((q0[-1] - s) / .02, 0, 1)[:, None] ** .5; tip = C[:, 0] + up; back = tip + (C[:, 0] - tip) * .35 - unit(np.cross(np.gradient(C[:, 0], axis=0), u)) * 0.; inn = np.stack([gauss(tip, 1.6), *[gauss(C[:, k], 1.6) for k in range(5)]], 1)
         res.append((sg, s, inn, W0, WW, on, wide))
     out_ = []

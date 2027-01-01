@@ -34,7 +34,7 @@ def sample(im, uv):
     h, w = im.shape[:2]; x = np.clip(uv[..., 0] * w - .5, 0, w - 1); y = np.clip(uv[..., 1] * h - .5, 0, h - 1); return np.stack([map_coordinates(im[..., c], [y, x], order=1, mode='nearest') for c in range(im.shape[2])], -1) if im.ndim == 3 else map_coordinates(im, [y, x], order=1, mode='nearest')
 
 
-LINE = dict(male=[(0, .057), (22, .056), (38, .049), (50, .032), (60, .012), (70, -.006), (80, -.002), (90, .010), (106, .008), (120, -.014), (140, -.058), (180, -.066)], female=[(0, .049), (20, .046), (36, .038), (50, .022), (62, .003), (72, -.008), (81, -.002), (92, .010), (106, .006), (120, -.018), (140, -.060), (180, -.068)])
+LINE = dict(male=[(0, .057), (12, .060), (28, .063), (40, .056), (50, .037), (60, .013), (70, -.006), (80, -.002), (90, .010), (106, .008), (120, -.014), (140, -.058), (180, -.066)], female=[(0, .049), (20, .046), (36, .038), (50, .022), (62, .003), (72, -.008), (81, -.002), (92, .010), (106, .006), (120, -.018), (140, -.060), (180, -.068)])
 
 
 def hairline(h, P, sex, lift=0., soft=.004):
@@ -74,7 +74,7 @@ def cap(h, pole, up=(0, 1, 0), n=44, rows=9, thick=(.0055, .014), back=None, par
     # is there hair at the point the ray meets?
     w = gaussian_filter((r > 0).astype(float), 3, mode=('wrap', 'nearest')); r = np.where(r > 0, r, gaussian_filter(r, 3, mode=('wrap', 'nearest')) / np.maximum(w, 1e-3)); P = C + D * r[..., None]; s = hairline(h, P, sex, line)
     end = np.array([np.argmax(np.r_[s[i, 8:] < .5, True]) + 8 for i in range(len(phi))]); end = np.minimum(end, len(th) - 1); lim = th[end]; from scipy.ndimage import median_filter; lim = median_filter(lim, 9, mode='wrap'); lim = gaussian_filter1d(lim, 1.6, mode='wrap')
-    lim = lim[::4]; phi = phi[::4]; out = []; T = np.linspace(1, .10, rows) ** .9
+    lim = lim[::4]; phi = phi[::4]; out = []; T = 1 - .90 * np.linspace(0, 1, rows) ** 1.25
     grid = np.zeros((rows, n, 3)); R = np.zeros((rows, n))
     from scipy.interpolate import RegularGridInterpolator; F = RegularGridInterpolator((np.r_[np.arange(n * 4) * 2 * np.pi / n / 4, 2 * np.pi], th), np.r_[r, r[:1]], bounds_error=False, fill_value=None)
     for a, t_ in enumerate(T):
@@ -88,7 +88,7 @@ def cap(h, pole, up=(0, 1, 0), n=44, rows=9, thick=(.0055, .014), back=None, par
     # length along the strands for the texture
     L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(grid, axis=0), axis=2).mean(1))]; P, uv, tri = tube(grid, np.linspace(0, 6, n + 1), L / .16); q = np.cumsum(np.r_[np.zeros((1, n)), np.linalg.norm(np.diff(grid, axis=0), axis=2)], 0); q = np.c_[q, q[:, :1]] / .30; uv = np.array(uv); uv[:q.size, 1] = q.ravel(); 
     # every strand measured by itself: the frayed line is as narrow over the brow as at the temples
-    return dict(P=P, uv=uv, tri=tri, end=grid[-1], pole=C + z * (np.linalg.norm(grid[-1].mean(0) - C)), axis=z, lim=(phi, lim, x, y, z))
+    return dict(P=P, uv=uv, tri=tri, grid=grid, phi=phi, end=grid[-1], pole=C + z * (np.linalg.norm(grid[-1].mean(0) - C)), axis=z, lim=(phi, lim, x, y, z))
 
 
 def _gap(h, q):
@@ -220,7 +220,7 @@ def paint(skin, vi, uv, tri, K, sex, age, tone, hair, grey=0., brow=1, browlift=
     out = out * (1 + .035 * noise(9)[..., None] + .02 * noise(1.2)[..., None])
     # beard: shadow under the skin and hairs over it
     hairs = np.clip(.80 + .15 * noise((3.5, .6)), 0, 1); my = mouth[1]; edge = lambda q, w=.0035: np.clip(q / w + .5, 0, 1) * ahead; wob = .0012 * noise(5); d = Y - my + wob
-    up = edge(d - .0062) * edge(.0185 - .22 * ax - d) * edge(.027 - ax) * (.55 + .45 * np.clip(ax / .006, 0, 1)); drop = edge(.0050 - np.abs(ax - .0275 - .10 * np.clip(-d, 0, 1))) * edge(.010 - d, .006) * edge(d + .034, .008); ch = edge(.0175 + .10 * (-d - .02) - ax, .005) * edge(-d - .0205) * edge(d + .052, .008); soul = edge(.0055 - ax, .004) * edge(-d - .0135) * edge(d + .022); jaw = np.clip(blob(.0, my - .034, .040, .018) + blob(.052, my - .012, .020, .030) + blob(.030, my - .036, .026, .017) + blob(.064, my + .012, .010, .026), 0, 1) * (1 - lip) * edge(-d - .006 + .55 * np.clip(ax - .028, 0, 1), .010)
+    up = edge(d - .0062) * edge(.0185 - .22 * ax - d) * edge(.027 - ax) * (.55 + .45 * np.clip(ax / .006, 0, 1)); drop = edge(.0050 - np.abs(ax - .0275 - .10 * np.clip(-d, 0, 1))) * edge(.010 - d, .006) * edge(d + .034, .008); ch = edge(.0175 + .10 * (-d - .02) - ax, .005) * edge(-d - .0205) * edge(d + .052, .008); soul = edge(.0055 - ax, .004) * edge(-d - .0135) * edge(d + .022); jaw = np.clip(blob(.0, my - .034, .040, .018) + blob(.052, my - .012, .020, .030) + blob(.030, my - .036, .026, .017) + blob(.064, my + .012, .010, .026), 0, 1) * np.clip((Z - h.c[2] / k - .012) / .022, 0, 1) * (1 - lip) * edge(-d - .006 + .55 * np.clip(ax - .028, 0, 1), .010)
     ink = hc * 1.1 + .004; out = mix(np.clip(stubble * np.maximum(jaw, up) * (.30 + .45 * hairs), 0, .75), ink + tone * .22); out = mix(np.clip(moustache * up * (.45 + .72 * hairs), 0, .96), ink); out = mix(np.clip(goatee * np.maximum(np.maximum(ch, soul), .75 * drop) * (.45 + .72 * hairs), 0, .96), ink); out = mix(np.clip(chinbeard * np.maximum(np.maximum(ch, soul), np.maximum(drop, .72 * jaw)) * (.45 + .72 * hairs), 0, .96), ink)
     if brow: out = mix(np.clip(brow_alpha(h, P, m, brow, browlift * k) * browink * 1.15, 0, .97), hc * (1 - .35 * grey) + .003)
     # rims of the lids, the dark between the lips

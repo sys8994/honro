@@ -1,6 +1,7 @@
 // A stone laid on another hangs in the air when the lower one has had to give
 // way to a path or to water. Whatever has nothing beneath it comes down until
-// it lies in the ground as its neighbours do.
+// it lies on the stones below it, or in the ground as its neighbours do. One that
+// hung by itself far up has nobody it belongs to, and would lie in somebody's way: it goes.
 //   node tools/rebirth/map-c/rest.mjs act1-05 act2-02 [--check]
 import fs from 'node:fs';
 import {fileURLToPath,pathToFileURL} from 'node:url';
@@ -30,12 +31,15 @@ export function settleStones(map){
   };
   for(const row of rows.sort((a,b)=>b.box[2][0]-a.box[2][0]))if(!rests(row)){
     row.loose=true;
-    const tall=row.box[2][1]-row.box[2][0],fall=Math.min(...row.points.map(([x,y,h])=>h-ground(x,y)))+tall*SINK+.05;
+    const tall=row.box[2][1]-row.box[2][0],on=rows.filter(r=>r!==row&&!r.loose&&!r.gone&&meet([r.box[0],r.box[1]],row.box,-.3)&&r.box[2][1]<row.box[2][0]+.1).map(r=>row.box[2][0]-r.box[2][1]),
+      fall=Math.min(...row.points.map(([x,y,h])=>h-ground(x,y)),...on)+tall*SINK+.05;
+    if(!on.length&&fall>.8){row.gone=true;low.push({id:row.body.id,index:row.index,at:row.box.map(([a,b])=>+((a+b)/2).toFixed(1)),fall:'away'});continue;}
     low.push({id:row.body.id,index:row.index,at:row.box.map(([a,b])=>+((a+b)/2).toFixed(1)),fall:+fall.toFixed(2)});
     const cm=Math.round(fall*100);
     row.part.points=row.part.points.map((v,i)=>i%3===2?v-cm:v);row.points=row.points.map(([x,y,h])=>[x,y,h-cm/100]);row.box=boxOf(row.points);row.loose=false;
     const {domain}=row.body;if(domain)domain[0][2]=Math.min(domain[0][2],+(row.box[2][0]-1).toFixed(3));
   }
+  for(const body of skins)body.base.parts=body.base.parts.filter(part=>!rows.some(r=>r.gone&&r.part===part));
   return low;
 }
 

@@ -832,7 +832,10 @@ test('entering and cancelling aim preserves the physical interval and authoritat
   const drawn=e.seoloLaunchState(owner,C.SKILLS.A01,owner.angle,.6,0,{nockDraw:.6});
   const entry=actors.entries.get(owner.id);
   const tip=entry.rig.getObjectByName('SeoloArrowTip').getWorldPosition(new THREE.Vector3());
-  assert.ok(tip.distanceTo(seoloLaunchAnchor(drawn).tip)<.001,'the drawn arrow follows the displayed draw');
+  // Where he is drawn lies between two physical steps; what he holds goes with the body that is seen.
+  const held=seoloLaunchAnchor(drawn).tip.clone(),real=e.actorWorld(owner);
+  held.x+=entry.root.position.x-real.x;held.z+=entry.root.position.z-real.y;
+  assert.ok(tip.distanceTo(held)<.001,'the drawn arrow follows the displayed draw');
   const after=sample(26.5*step,.75);
   assert.ok(before.x<aim.x&&aim.x<after.x&&after.x<at,
     `display root ${before.x.toFixed(4)} → ${aim.x.toFixed(4)} → ${after.x.toFixed(4)} (HPX ${at.toFixed(4)})`);

@@ -53,7 +53,13 @@ export function createOutflow(water,rivers,[x0,y0,x1,y1]){
         const x=position.getX(i),y=position.getZ(i);if(beyond(x,y)<-7)continue;
         for(const run of runs){
           const [off,half]=nearest(run,x,y),mouth=run.points[0],reach=Math.hypot(x-mouth[0],y-mouth[1]);if(off>half+.5&&reach>half+4)continue;
-          if(off<half+.5&&beyond(x,y)>=-3&&!(terrainField&&terrainField.getW(i)<.2)){waterShore.setX(i,Math.max(waterShore.getX(i),smoothstep(half+1-off,0,1.2)));touched.add(waterShore);}
+          if(beyond(x,y)>=-5){
+            // The cells' own steps give way to the line of the banks outside.
+            const k=off/(half+1),own=Math.max(waterShore.getX(i),off<half+.5&&!(terrainField?.getW(i)<.2)?smoothstep(half+1-off,0,1.2):0);
+            const near=smoothstep(beyond(x,y),-5,-1),past=1-smoothstep(k,1.05,1.25);
+            waterShore.setX(i,lerp(own,clamp(1.25-k,0,1)*past,near));touched.add(waterShore);
+            if(terrainField){terrainField.setW(i,terrainField.getW(i)*lerp(1,past,near));touched.add(terrainField);}
+          }
           // Its second current is how broken the surface is.
           if(waterCurrent?.getY(i)>0){waterCurrent.setXY(i,Math.abs(mouth[3]),0);touched.add(waterCurrent);}
           if(waterImpact?.getX(i)>0){waterImpact.setX(i,waterImpact.getX(i)*smoothstep(-beyond(x,y),0,6));touched.add(waterImpact);}
@@ -61,6 +67,14 @@ export function createOutflow(water,rivers,[x0,y0,x1,y1]){
             const a=run.points[0],b=run.points[2],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,pace=mouth[3]*(run.back?-1:1);
             waterRibbon.setXYZ(i,0,-10,0);terrainField?.setZ(i,0);waterVelocity?.setXY(i,(b[0]-a[0])/l*pace,(b[1]-a[1])/l*pace);
             for(const v of [waterRibbon,terrainField,waterVelocity])if(v)touched.add(v);
+          }
+          // Along the banks it slows as it does outside.
+          if(waterVelocity&&waterCurrent&&beyond(x,y)>=-5){
+            const k=Math.min(1.25,off/(half+1)),vx=waterVelocity.getX(i),vy=waterVelocity.getY(i),speed=Math.hypot(vx,vy),want=Math.abs(mouth[3])*Math.max(.12,1-k*k*.8);
+            if(speed>.001){
+              const to=lerp(1,want/speed,smoothstep(beyond(x,y),-5,0));
+              waterVelocity.setXY(i,vx*to,vy*to);waterCurrent.setX(i,waterCurrent.getX(i)*to);touched.add(waterVelocity).add(waterCurrent);
+            }
           }
         }
       }

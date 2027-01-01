@@ -121,11 +121,11 @@ def wrap(rays, near, top, low, span, name, dye, n=30, rows=16, gap=.007, soft=1.
     return grid_piece(name, G, near, dye, part, stuff)
 
 
-def shawl(self, dye, low=.215, dark=.8):
+def shawl(self, dye, low=.215, dark=.8, front=.012):
     """어깨에 두른 천: over both shoulders, tied on the chest"""
-    k = self.k; name = self.names[-1]; rays = rays_of(self.solid([name]) + [self.flesh()]); near = self.near([name]); y0 = self.fit.ny - .004 * k; prof = [(y, t) for y, t in zip(np.linspace(0, -low * k, 9), [.004, .010, .012, .012, .012, .013, .014, .015, .012])]; prof = [(.012 * k, -.004)] + prof
-    G, a = hug(rays, [0, y0, -.005], [0, 1, 0], [0, 0, 1], prof, n=44, reach=.40, gap=.003, soft=1.6, wob=.16, conv=.35, seed=5); G = np.stack([gauss(G[..., q].T, .01).T for q in range(3)], -1)
-    dip = np.exp(-(((a + np.pi) % (2 * np.pi) - np.pi) / .5) ** 2); G[..., 1] -= np.linspace(0, 1, len(G))[:, None] * dip * .055 * k; r2 = [tube_piece('shawl', G, near, dye, 'over', 'cloth')]; rr = rays_of(r2 + self.solid([name], False)); y = y0 - .115 * k; t, h = rr.cast(np.array([[0, y, .6]]), np.array([[0, 0, -1.]]), 0, 1); z = .6 - t[0]; w0 = near(np.array([[0, y, z]]))[0]
+    k = self.k; name = self.names[-1]; b_ = self.flesh(); b_.tri = b_.tri[self.b.W[:, self.ix['head']][b_.tri].max(1) < .35]; rays = rays_of(self.solid([name]) + [b_]); near = self.near([name]); y0 = self.fit.ny - .004 * k; prof = [(y, t) for y, t in zip(np.linspace(0, -low * k, 15), np.interp(np.linspace(0, 8, 15), range(9), [.004, .010, .012, .012, .012, .013, .014, .015, .012]))]; prof = [(.012 * k, -.004)] + prof
+    G, a = hug(rays, [0, y0, -.005], [0, 1, 0], [0, 0, 1], prof, n=64, reach=.40, gap=.007, soft=1.6, wob=.16, conv=.35, seed=5); G = np.stack([gauss(G[..., q].T, .01).T for q in range(3)], -1)
+    dip = np.exp(-(((a + np.pi) % (2 * np.pi) - np.pi) / .5) ** 2); G[..., 1] -= (np.linspace(.0, 1, len(G))[:, None] * .055 + front) * dip * k; r2 = [tube_piece('shawl', G, near, dye, 'over', 'cloth')]; rr = rays_of(r2 + self.solid([name], False)); y = y0 - .115 * k; t, h = rr.cast(np.array([[0, y, .6]]), np.array([[0, 0, -1.]]), 0, 1); z = .6 - t[0]; w0 = near(np.array([[0, y, z]]))[0]
     r2.append(lump('knot', [0, y, z + .010], (.028, .024, .017), dye, w0, 'over', 'cloth', turn=.2))
     for i, (dx, L) in enumerate(((-.045, .17), (.035, .14))): r2.append(laid(rr, np.array([[0, y - .008], [dx * .6, y - L * .45 * k], [dx, y - L * k]]), [.022, .040, .046], dye, w0, 'tail', 'over', gap=.007 + .003 * i, t=.004, cols=4, twist=[0, .2 * (-1) ** i, -.1]))
     return r2
@@ -134,10 +134,10 @@ def shawl(self, dye, low=.215, dark=.8):
 def apron(self, dye, top, low, half=62, tie=None, stuff='hemp', part='over', over=None):
     """행주치마 / 앞치마, its string round the waist"""
     names = over or self.names; rays = rays_of(self.solid(names, False)); base = [n for n in names if n in ('chima', 'baji')] or names; near = self.near([names[-1] if 'chima' not in names else 'chima'], arms=False); k = self.k
-    out = [wrap(rays, near, top * k, low * k, (-half, half), 'apron', dye, n=20, rows=16, part=part, stuff=stuff)]; c = [0, top * k, 0]; r = rays_of(self.solid(names, False) + out); G, _ = hug(r, c, [0, 1, 0], [0, 0, 1], [(-.013, -.002), (-.011, .004), (0, .006), (.011, .004), (.013, -.002)], n=36, reach=.35, soft=1.6, wob=.1, seed=2); out.append(tube_piece('string', G, near, tie if tie is not None else np.asarray(dye) * .8, part, stuff)); return out
+    out = [wrap(rays, near, top * k, low * k, (-half, half), 'apron', dye, n=24, rows=22, gap=.012, part=part, stuff=stuff)]; c = [0, top * k, 0]; r = rays_of(self.solid(names, False) + out); G, _ = hug(r, c, [0, 1, 0], [0, 0, 1], [(-.013, -.002), (-.011, .004), (0, .006), (.011, .004), (.013, -.002)], n=36, reach=.35, soft=1.6, wob=.1, seed=2); out.append(tube_piece('string', G, near, tie if tie is not None else np.asarray(dye) * .8, part, stuff)); return out
 
 
-def kasa(self, dye, line):
+def kasa(self, dye):
     """가사: wound under the right arm, thrown over the left shoulder, a ring on the chest"""
     k = self.k; name = self.names[-1]; body = self.solid([name], False); near = self.near([name], arms=False); r = rays_of(body); top = lambda a: k * (1.10 + .10 * np.sin(np.deg2rad(a))); low = lambda a: k * (.40 + .05 * np.sin(np.deg2rad(a * 2 + 40)))
     G = wrap(r, near, top, low, (-178, 178), 'kasa', dye, n=46, rows=18, flare=.022, wave=.010, soft=1.8); out = [G]; full = rays_of(self.solid([name]) + [self.flesh()] + out); near2 = self.near([name])
@@ -152,9 +152,9 @@ def kasa(self, dye, line):
 
 def bundle(self, dye, cord=ROPE):
     """괴나리봇짐: a cloth roll across the back, its strings over the shoulders"""
-    k = self.k; name = self.names[-1]; W = self.on('chest' if 'chest' in self.ix else 'core'); r = rays_of(self.solid([name])); y = 1.13 * k; t, h = r.cast(np.array([[0, y, -.6]]), np.array([[0, 0, 1.]]), 0, .9); z = -.6 + t[0] - .070 * k; n = 14; a = np.arange(n) * 2 * np.pi / n; xs = np.array([-.205, -.198, -.17, -.11, -.05, 0, .05, .11, .17, .198, .205]) * k; rr = np.array([.004, .040, .066, .080, .076, .082, .076, .080, .066, .040, .004]) * k; f = 1 + .05 * np.sin(3 * a + 1)
-    G = np.stack([np.stack([np.full(n, x), y + np.sin(a) * q * f + .010 * np.sin(x * 14), z + np.cos(a) * q * f * .92], 1) for x, q in zip(xs, rr)]); out = [tube_piece('bundle', G, W, dye, 'gear', 'cloth')]
-    for x in (-.075, .075): out.append(rope('lash', [[x * k, y + np.sin(b) * .083 * k, z + np.cos(b) * .078 * k] for b in np.linspace(0, 2 * np.pi, 13)], .005 * k, cord, W, n=5, step=.03, cap=False))
+    k = self.k; name = self.names[-1]; W = self.on('chest' if 'chest' in self.ix else 'core'); r = rays_of(self.solid([name])); y = 1.13 * k; t, h = r.cast(np.array([[0, y, -.6]]), np.array([[0, 0, 1.]]), 0, .9); z = -.6 + t[0] - .046 * k; n = 14; a = np.arange(n) * 2 * np.pi / n; xs = np.array([-.205, -.198, -.17, -.11, -.05, 0, .05, .11, .17, .198, .205]) * k; rr = np.array([.004, .040, .066, .080, .076, .082, .076, .080, .066, .040, .004]) * k; f = 1 + .05 * np.sin(3 * a + 1)
+    G = np.stack([np.stack([np.full(n, x), y + np.sin(a) * q * f + .010 * np.sin(x * 14), z + np.cos(a) * q * f * .58], 1) for x, q in zip(xs, rr)]); out = [tube_piece('bundle', G, W, dye, 'gear', 'cloth')]
+    for x in (-.075, .075): out.append(rope('lash', [[x * k, y + np.sin(b) * .083 * k, z + np.cos(b) * .051 * k] for b in np.linspace(0, 2 * np.pi, 13)], .005 * k, cord, W, n=5, step=.03, cap=False))
     return out + straps(r, self.near([name]), k, dye=np.asarray(dye) * .8, wide=.016)
 
 

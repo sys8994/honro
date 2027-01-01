@@ -208,9 +208,8 @@ async function readLibrary(base,art,cast){
     stats.misses++;
     if(folk[kind]){
       // Dressed from the bodies that are there already.
-      const {from,walk=from}=folk[kind];
-      const task=Promise.all([load(from),load(walk),fetchHead(kind)]).then(([body,gait,head])=>{
-        const model=dressFolk({scene:cloneSkeleton(body.scene),animations:[...body.animations]},kind,gait,head);
+      const task=load(folk[kind].from).then(body=>{
+        const model=dressFolk({scene:cloneSkeleton(body.scene),animations:[...body.animations]},kind);
         model.clips=new Map(model.animations.map(clip=>[clip.name,clip]));
         models.set(kind,model);return model;
       }).catch(error=>{pending.delete(kind);throw error;});

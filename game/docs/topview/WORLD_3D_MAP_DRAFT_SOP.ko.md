@@ -255,6 +255,7 @@ node "$cli" regenerate "$sample.hmap.json" revised.mapplan.json revised.hmap.jso
 - 키트는 기하·미술·편집성만 검사한다. `node --test topview/tests/worldcraft-terrain.test.mjs`로 공용 렌더와 충돌 면, 개구부와 실체, 편집 보존, 표본 재현을 확인한다. 파일을 저장해 다시 열고, 대표 시점에서 안팎·이음매·그림자를 본다. 보행성·AI·전투·동선 검수나 수치에 맞춘 시드 선별은 하지 않는다.
 - X3는 격자 0.4~1m, 이 키트의 수직 간격 0.5m, 지도당 최대 16개 영역, 영역당 최대 96획·180,000샘플을 쓴다. 외곽 및 영역 사이에 손대지 않은 셀이 한 칸 이상 필요하다. 높이 편차와 회전도 샘플 수에 영향을 준다. 초과하면 밑산은 높이장으로 돌리고 비어 있어야 하는 부분에만 3D를 쓴다. 겹친 영역을 억지로 잘라 붙이지 않는다.
 - **다단 수계 (Phase 4A).** 수역 한 줄은 못의 실제 셀을 모두 적는다. 못이 낮은 턱이나 명시 절벽을 만나면 계류와 낙수가 자동으로 생겨 아래 수역으로 이어진다. 낙수 ID는 격자에 따라 바뀌므로 격자를 넓히면 `campaign.grotto.fallId`를 다시 맞춘다. 제의 공동(`campaign.grotto`)은 박힌 암체·X3 영역과 한 지도에 둘 수 있다. 암체와 영역은 공동의 XY에서 한 칸 이상 떨어뜨린다. 수심은 그 물이 놓인 바닥에만 적용된다. 못 아래의 공동과 처마 밑 수면은 각자의 높이로 판정한다.
+- **강 어귀와 얹힌 바위.** 맵 밖으로 나가는 강은 `openMouths`가 가장자리 둑을 열고 `rebirth/outflow.mjs`가 안개까지 잇는다. `settleStones`는 떠 있는 바위를 아래 바위나 땅에 얹는다(`tools/rebirth/map-c/rest.mjs`). 돌린 뒤 `topview/tests/explore-reach.test.mjs`로 샛길을, `cte-release`로 낙수 틈을 확인한다.
 - **원경 안개.** 수직 규모가 아주 큰 전장만 `environment.airReach`(1~3)로 안개 끝 거리를 늘린다. 기본값 1은 기존 장과 같다.
 - 실제 장에서는 기존 스크립트와 필수 목표, 물리·기예·탄도·AI·전환·저장에 미친 영향을 검증한다. 대표 게임 화면과 사용자 플레이 기준은 [WORLDCRAFT](WORLD_3D_WORLDCRAFT_PLAN.ko.md)를 따른다. 표본의 편집기 렌더와 정식 장의 실행 증거를 구분한다. 다층 수계의 후속 과제는 [Phase 2 인계](WORLD_3D_WORLDCRAFT_P2_REPORT.ko.md), 현재 접합 범위는 [Phase 3 보고](WORLD_3D_WORLDCRAFT_P3_REPORT.ko.md)에 정리했다.
 

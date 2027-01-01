@@ -1,3 +1,4 @@
+import './no-pictures.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {THREE as T} from '../characters/world-api.mjs';

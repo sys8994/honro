@@ -62,7 +62,7 @@ test('CHAR-FINAL accepts both prior four-hero drafts and preserves redo, locks a
  const beforeOpt=scope(last.sessions),beforeSeam=beforeOpt.replace(last.sessions.seolo.baseAssetHash,polished);
  assert.deepEqual(migrateV7Bundle(last,bases),fitted);
  // Repainted faces and the robe's lining, newest first: every set of heroes that was ever current is looked up.
- const since=draftScopes(bases,current).slice(1,3);
+ const since=draftScopes(bases,current).slice(1,4);
  for(const old of since)assert.ok(old.startsWith('seolo-runtime-'+expected.sessions.seolo.baseAssetHash)&&old!==current);
  assert.deepEqual(draftScopes(bases,current),[current,...since,scope(drape.sessions),scope(cut.sessions),scope(opt.sessions),beforeOpt,beforeSeam,scope(phase1.sessions),previous,previous.replace(prior[0][0],bases.get('seolo').compatiblePortrait.baseAssetHash)]);
  assert.deepEqual(migrateV7Bundle(phase1,bases),fitted);

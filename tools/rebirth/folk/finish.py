@@ -147,6 +147,19 @@ def shade(ps, extra=(), n=72, dist=.16):
 SLACK = [0, .0015, .004, .010]
 
 
+# Whose fall was made round luggage they no longer carry falls as a neighbour of the same build does.
+FALLS = {'npc_porter': 'npc_mansu'}
+
+
+def borrowed(own, j, kind, g):
+    from base import RIGS, Rig, accessor
+    r = Rig(os.path.join(RIGS, f'{kind}.glb')); a = copy.deepcopy(next(a for a in r.j['animations'] if a['name'] == 'Death')); at = {n.get('name'): i for i, n in enumerate(j['nodes'])}; tall = lambda q: next(n for n in q['nodes'] if n.get('name') == 'hips')['translation'][1]; k = tall(j) / tall(r.j)
+    for c in a['channels']:
+        name = r.j['nodes'][c['target']['node']]['name']; c['target']['node'] = at[name]; s = a['samplers'][c['sampler']]; q = accessor(r.j, r.d, s['output']).astype(np.float32); s['output'] = g.add(q / 32767. if q.shape[1] == 4 and np.abs(q).max() > 2 else q * (k if q.shape[1] == 3 else 1), r.j['accessors'][s['output']]['type'], None, False)
+        s['input'] = g.add(accessor(r.j, r.d, s['input']).astype(np.float32), 'SCALAR', None, True)
+    return {'channels': a['channels'], 'samplers': a['samplers']}
+
+
 class Model:
     def __init__(self, fit, warp=None): self.fit = fit; self.g = Glb(); self.prims = []; self.far = [[], [], []]; self.M = fit.w.rig.skin(fit.w.b); self.warp = warp; self.count = {}; self.names = []
 
@@ -154,6 +167,7 @@ class Model:
         if not pose: return P, N
         if self.warp:
             e = 1e-4; J = np.stack([(self.warp(P + e * d) - self.warp(P - e * d)) / (2 * e) for d in np.eye(3)], 2); N = unit(np.einsum('vij,vj->vi', np.linalg.inv(J).transpose(0, 2, 1), N)); P = self.warp(P)
+            if getattr(self.warp, 'girdle', None): ix = self.fit.rig.idx; P = self.warp.girdle(P, W[:, [ix[q + s] for q in ('arm', 'fore', 'hand') for s in 'LR']].sum(1))
         return unskin(self.M, limit4(W), P, N)
 
     def add(self, material, P, N, uv, tri, W, color, part, moves=None, tiers=(1., .55, .25), err=(.0015, .004, .010)):
@@ -172,6 +186,7 @@ class Model:
                 q = accessor(j, d, i).astype(np.float32); q = q / 32767. if q.shape[1] == 4 and np.abs(q).max() > 2 else q; done[i] = g.add(q, ty(i), None, bounds)
             return done[i]
         for a in an:
+            if a['name'] == 'Death' and kind in FALLS: a.update(borrowed(a, j, FALLS[kind], g)); continue
             for s in a['samplers']: s['input'] = anim(s['input'], True); s['output'] = anim(s['output'])
         body = next(i for i, n in enumerate(nodes) if 'mesh' in n); plain = [p for p, m in self.prims if not m]; living = [(p, m) for p, m in self.prims if m]; roots = list(j['scenes'][0]['nodes']); up = next((n for n in nodes if body in n.get('children', [])), None)
         meshes = [{'name': f'{kind}_skin', 'primitives': plain}]; nodes[body]['mesh'] = 0; nodes[body].pop('weights', None)

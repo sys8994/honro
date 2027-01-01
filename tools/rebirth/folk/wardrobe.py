@@ -75,6 +75,9 @@ class Fit:
             t, slack = cuff[:2]
             for s, sg in (('L', 1), ('R', -1)):
                 i = np.nonzero(pt.P[:, 0] * sg > reach - .022)[0]; f = np.clip((self.ny - line * (reach - self.nx) - pt.P[i, 1]) / width, 0, 1); a = np.pi * f * np.where(pt.side[i] < 0, -1, 1); r = self.girth(s, t) + slack; pins.append((i, self.rig.idx['fore' + s], self.ring(i, a, s, t, np.full(len(i), r), wob=.03, along=pt.P[i, 0] * sg - reach), self.w.settle + 6))
+        elif flare:                                    # a wide sleeve lies on the wrist with its upper edge and hangs open below it
+            for s, sg in (('L', 1), ('R', -1)):
+                f = np.clip((self.ny - line * (np.abs(pt.P[:, 0]) - self.nx) - pt.P[:, 1]) / width, 0, 1); i = np.nonzero((pt.P[:, 0] * sg > reach - .022) & (f < .16))[0]; a = np.pi * f[i] * np.where(pt.side[i] < 0, -1, 1) * 1.6; pins.append((i, self.rig.idx['fore' + s], self.ring(i, a, s, .90, np.full(len(i), self.girth(s, .88) + .005), along=pt.P[i, 0] * sg - reach), self.w.settle + 6))
         d = self.drape(name, pt, X, pins, over, flesh, rest=rest, **k); d['vee'] = vee; d['cut'] = dict(reach=reach, width=width, flare=flare, line=line, neck=nk, half=half, hem=hem); return d
 
     def breeches(self, name='baji', half=.27, top=None, crotch=.10, knee=.215, ankle=.10, H=.012, grip=.0, foot=None, **k):

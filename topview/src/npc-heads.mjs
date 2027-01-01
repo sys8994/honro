@@ -32,8 +32,6 @@ const people={
   npc_nosung:{face:'abbot'},npc_jeja:{face:'monk'},
   yeonsil:{face:'maid'},npc_okbun:{face:'wife',tone:[1.02,1.01,1]},village_woman:{face:'wife',wide:.97},village_healer:{face:'wife',tone:[.94,.91,.89],wide:1.03},npc_townswoman:{face:'wife',tone:[1.04,1.03,1.02],wide:.98},npc_cave_woman:{face:'maid',tone:[.90,.89,.89]},
   npc_child:{face:'kid',size:1.14,wide:1.08,young:true},npc_child_shod:{face:'kid',size:1.14,wide:1.08,young:true},
-  // Neighbours dressed from the bodies above (rebirth/act1/folk.mjs) with a face of their own.
-  'folk-grandmother':{face:'seer',tone:[.95,.91,.88]},'folk-hurt':{face:'elder'},'folk-boy':{face:'kid',size:1,wide:1.05,young:true},'folk-daughter':{face:'maid'},'folk-child':{face:'kid',young:true},
   mourner:{face:'elder',tone:[.80,.82,.84]},possessed:{face:'shade'},medium:{face:'seer',tone:[.78,.84,.86]},drowned:{face:'maid',tone:[.55,.70,.68]},
 };
 
