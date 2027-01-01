@@ -4,7 +4,7 @@ import {THREE} from '../characters/world-api.mjs';
 // 한 덩이 지오메트리에 홀쭉한 꼴과 부푼 꼴을 함께 담고, 정기를 품은 만큼 그 사이를 오간다.
 const TAU=Math.PI*2,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 const lights={red:0xe0694a,blue:0x6fb4d8,gold:0xf0bd55};
-const silk=[.86,.80,.68],shade=[.50,.43,.36],hem=[.30,.27,.30],cord=[.55,.07,.06],old=[.66,.58,.46];
+const silk=[.60,.54,.44],shade=[.31,.26,.22],hem=[.17,.16,.20],cord=[.42,.045,.04],old=[.43,.37,.29];
 // [높이, 반지름]. 바닥에서 목을 지나 벌어진 주둥이까지.
 const slack=[[-.215,.004],[-.212,.030],[-.195,.055],[-.155,.074],[-.105,.078],[-.055,.072],[-.005,.060],[.045,.045],[.085,.031],[.110,.022],[.126,.021],[.142,.030],[.166,.052],[.190,.070],[.202,.078]];
 const plump=[[-.190,.004],[-.186,.060],[-.160,.112],[-.110,.152],[-.050,.168],[.005,.158],[.050,.126],[.084,.084],[.106,.046],[.120,.025],[.133,.023],[.148,.034],[.172,.058],[.196,.079],[.208,.088]];
@@ -67,7 +67,6 @@ uniform vec3 uLight;uniform float uGlow,uFull,uTime;varying vec3 vTrait;varying 
 float facing=abs(dot(normalize(normal),normalize(vViewPosition))),cloth=vTrait.x;
 float heart=exp(-pow((vHeight+.045)/(.070+.075*uFull),2.))*pow(facing,1.6);
 outgoingLight+=cloth*uLight*uGlow*(heart*(1.15+.20*sin(uTime*5.3+vHeight*30.))+.10);
-outgoingLight+=cloth*.05*diffuseColor.rgb;
 diffuseColor.a*=mix(1.,mix(.96,.76,facing),cloth);
 #include <opaque_fragment>`);
   };

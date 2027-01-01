@@ -62,3 +62,52 @@ test('고개깃 활장식은 고리의 반경을 넓힌다',()=>{
   f.owner.equipmentIds=['itm_se_05'];f.b.honroEquipmentRewardRevision=2;f.b.practiceCombat=true;
   near(aimFloor(f,'A11',16).p.spatialShape.radius/bare,1.15,1e-6);
 });
+
+test('갈무리령은 시체를 하나씩 나눠 맡고, 한 몸의 정기를 한 번만 나눈다',()=>{
+  const f=make('O11',8);
+  const second=f.add('second',38,12);f.add('third',39,8);
+  const fallen=f.add('fallen',37,14),called=f.add('called',36,6);called.summoned=true;
+  for(const u of [f.target,second,f.e.unit('third'),fallen,called]){u.dead=true;u.hp=0;}
+  // 넷 가운데 거둘 수 있는 몸은 셋이다: 떨어지는 몸과 불러낸 몸은 뺀다.
+  const rests=f.e.spatialRests.bind(f.e);f.e.spatialRests=u=>u.id!=='fallen'&&rests(u);
+  f.e.worldBodies.place(f.owner,{x:33,y:10,z:0},true);
+  const team=[0,1,2,3].map(i=>{const at={x:34,y:8.5+i,z:1.2},l=f.e.combat3d?.toLegacy?.(at)??{x:at.x*112.5,y:at.y*112.5};const s=f.e.spawnSummon(f.owner,'gleaner',l.x,l.y,8,'O11');f.e.worldBodies.place(s,at,true);s.gleanLight='gold';return s;});
+  f.owner.hp=5000;f.owner.focus=1000;f.owner.acted=true;
+  f.b.practiceCombat=true;assert.ok(f.e.runSummonTurn()>0);
+  const seen=new Set();
+  for(let i=0;i<400&&f.b.phase==='summon';i++){
+    f.e.stepSummonTurn(1/30);for(const u of f.b.units)if(u.glean)seen.add(u.id+':'+u.glean.corpse);
+  }
+  assert.equal(seen.size,3);assert.equal(new Set([...seen].map(s=>s.split(':')[1])).size,3);
+  assert.ok(![...seen].some(s=>/fallen|called/.test(s)));
+  const rule=C.gleanRule(8);near(f.owner.hp,5000+3*Math.round(10000*rule.hp),1);near(f.owner.focus,1000+3*Math.round(10000*rule.mp),1);near(f.owner.goldEdge,rule.gold);
+  assert.ok(team.every(u=>!u.glean));
+});
+
+// 휘겸: 같은 줄에 선 세 적에게 네 기예가 서로 다르게 작용한다.
+const row=(id,pitch=0,power=1)=>{const f=make(id,8,{targetAt:{x:13.5,y:10,z:0}});f.add('b',15,10);f.add('c',16.5,10);assert.ok(f.e.fire(id,0,power,false,pitch));for(let i=0;i<200;i++)tick(f);return f;};
+const at=(f,id)=>f.e.actorWorld(f.e.unit(id)).x;
+test('쇄진연격은 길을 막은 적을 차례로 같은 위력으로 베며 지나간다',()=>{
+  const f=row('S01');assert.deepEqual(f.hurts.map(h=>h.id),['target','b','c']);assert.equal(new Set(f.hurts.map(h=>Math.round(h.n))).size,1);
+  assert.ok(f.e.actorWorld(f.owner).x>18);assert.ok(Math.abs(at(f,'c')-16.5)<.3);
+});
+test('질주참은 첫 적만 베고 그 앞에 서며, 적을 밀어 뒤의 적까지 밀어낸다',()=>{
+  const f=row('S15');assert.deepEqual(f.hurts.map(h=>h.id),['target']);
+  assert.ok(f.e.actorWorld(f.owner).x<at(f,'target'));assert.ok(at(f,'target')-13.5>2);assert.ok(at(f,'b')>15.5);
+});
+test('지주참은 뒤의 적일수록 약해지되 절반 아래로 내려가지 않는다',()=>{
+  const [a,b,c]=row('S09').hurts.map(h=>h.n);near(b/a,.85,.02);near(c/a,.7225,.02);assert.equal(C.groundBladeShare(20),.5);
+});
+test('협참은 겨눈 점에서 두 검기가 다시 만나 둘째가 더 크게 벤다',()=>{
+  for(const [x,power] of [[17,.3],[19,.5],[21,.7]]){
+    const f=make('S11',8,{targetAt:{x,y:10,z:0}});assert.ok(f.e.fire('S11',0,power,false,4));settle(f);
+    assert.equal(f.hurts.length,2,`${x} m`);near(f.hurts[1].n/f.hurts[0].n,1+2*C.scissorPair(8),.02);
+  }
+});
+test('파진목은 세 라운드까지 묵을수록 커지고, 터진 다음 라운드부터 다시 쌓는다',()=>{
+  const stages=rounds=>rounds.map(r=>C.stakeStage(r,{planted:2}));
+  assert.deepEqual(stages([2,3,4,5,9]),[0,1,2,3,3]);
+  assert.deepEqual([5,6,7,8,9].map(r=>C.stakeStage(r,{planted:2,lastTriggerRound:5})),[0,0,1,2,3]);
+  for(let i=1;i<4;i++)for(const key of ['damage','impulse','radius'])assert.ok(C.stakeCharge[i][key]>C.stakeCharge[i-1][key]);
+  assert.deepEqual([0,1,2,3,7].map(C.sealWeakness),[0,.1,.2,.3,.3].map(v=>v===.3?C.sealWeakness(3):v));
+});

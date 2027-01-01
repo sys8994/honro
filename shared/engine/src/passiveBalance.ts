@@ -1,6 +1,6 @@
 /** Shared authored SP coefficients. Runtime, tooltips and the marginal audit read these values. */
 export const HERO_ARMOR_CAP = .70;
-export const SP_BALANCE_REVISION = 3;
+export const SP_BALANCE_REVISION = 4;
 export const passiveRankValue=(rank:number)=>Math.max(0,Math.min(8,Math.floor(rank)));
 /** SP02 keeps its strong first three ranks; later ranks retain half their growth. */
 export function durabilityPower(rank:number){const r=passiveRankValue(rank);return Math.min(r,3)+Math.max(0,r-3)*.5;}

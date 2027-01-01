@@ -2011,6 +2011,7 @@ export function withWorldCombat(Base,C,space,world){
     spatialStakeAbove(u,stake){
       return !!stake.xyz&&this.actorShape(u).low-this.actorShape(u).radius>stake.xyz.z+3.5;
     }
+    spatialRests(u){const q=this.actorWorld(u),floor=support(q.x,q.y,q.z+1.2);return !!floor&&floor.z>q.z-1.6;}
     spatialStakeDistance(u,stake,reach=Infinity){
       if(!stake.xyz)return;
       if(stake.skill==='M99'){
@@ -2782,7 +2783,6 @@ export function withWorldCombat(Base,C,space,world){
       for(const {u,hit} of contacts){
         p.hit.push(u.id);
         this.hurt(u,p.damage,p.owner,true,p,hit);
-        if(p.skill==='S15')this.actionMarker(owner,{phase:'contact',skill:p.skill,shot:p.shot,elapsed:p.age});
         this.fx('slash',u.x,u.y-u.h*.5,p.color,70);
         if(u.dead||u.side===owner.side||u.side===2||u.fixed||u.carriedBy!==undefined)continue;
         u.carriedBy=p.id;u.jumping=false;delete u.moveTarget;

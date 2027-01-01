@@ -449,6 +449,8 @@ export abstract class Engine {
     abstract spatialEarthSupport(u: Unit): Vec['xyz'];
     abstract spatialEarthPullAllowed(u: Unit, anchor: Vec): boolean;
     spatialCurseContains(t:Unit,at:Vec,r:number,direct?:Unit){return Math.hypot(t.x-at.x,t.y-t.h*.5-at.y)<r+t.r;}
+    /** 벼랑 아래로 떨어지는 몸은 거둘 수 없다. */
+    spatialRests(_u: Unit){return true;}
     abstract spatialStakeDistance(u: Unit, stake: NonNullable<Battle['stakes']>[number], _reach?: number): number | undefined;
     abstract spatialContainment(u: Unit, stake: NonNullable<Battle['stakes']>[number], reach: number, wasInside: boolean): {
     distance: number;
@@ -1607,12 +1609,12 @@ export abstract class Engine {
     }
     /** 아직 거두지도 맡지도 않은 적의 사체. 불러낸 몸에는 거둘 정기가 없다. */
     private gleanable(v:Unit){
-        return v.dead&&v.side===1&&!v.summoned&&!v.honroObjectiveTarget&&!v.gleaned&&!v.honroMonsterState?.mergedInto&&!this.b.units.some(u=>u.glean?.corpse===v.id&&!u.dead);
+        return v.dead&&v.side===1&&!v.summoned&&this.spatialRests(v)&&!v.honroObjectiveTarget&&!v.gleaned&&!v.honroMonsterState?.mergedInto&&!this.b.units.some(u=>u.glean?.corpse===v.id&&!u.dead);
     }
     /** 갈무리령 · 여러 기가 한꺼번에 떠나 거두고, 돌아와 나눈다. 모두 끝나면 거짓. */
     private stepGleaners(team:Unit[],begin:boolean,dt:number){
         if(begin){
-            const pairs=team.filter(u=>!u.glean).flatMap(u=>{const at=this.actorPoint(u);return this.b.units.filter(v=>this.gleanable(v)).map(v=>{const q=this.actorPoint(v);return {u,v,d:Math.hypot(q.x-at.x,q.y-at.y,q.z-at.z)};});}).sort((a,b)=>a.d-b.d||a.u.id.localeCompare(b.u.id));
+            const pairs=team.filter(u=>!u.glean).flatMap(u=>{const at=this.actorPoint(u);return this.b.units.filter(v=>this.gleanable(v)).map(v=>{const q=this.actorPoint(v);return {u,v,d:Math.hypot(q.x-at.x,q.y-at.y,q.z-at.z)};}).filter(row=>row.d<=gleanRule(u.summonRank).move);}).sort((a,b)=>a.d-b.d||a.u.id.localeCompare(b.u.id));
             for(const {u,v} of pairs)if(!u.glean&&this.gleanable(v)){u.glean={stage:'out',corpse:v.id,age:0};u.moveLeft=gleanRule(u.summonRank).move;}
         }
         let busy=false;

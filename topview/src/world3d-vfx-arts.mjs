@@ -4,7 +4,7 @@ import {THREE} from '../characters/world-api.mjs';
 import {add,sub} from './world3d-skill-geometry.mjs';
 
 const tone=hex=>new THREE.Color(hex);
-const paper=tone(0xfffaf0),pale=tone(0xdfe6df),mist=tone(0xb4c3c0),soot=tone(0x1b1d20),dust=tone(0x9b8f7b),dustPale=tone(0xcabfa8);
+const steel=tone(0x93a3a8),paper=tone(0xfffaf0),pale=tone(0xdfe6df),mist=tone(0xb4c3c0),soot=tone(0x1b1d20),dust=tone(0x9b8f7b),dustPale=tone(0xcabfa8);
 const thread=tone(0xb2322c),threadHot=tone(0xff8d73),ember=tone(0xf2c27a),frostPale=tone(0xe4f4f5),frostDeep=tone(0x7fa8b4);
 const ghost=tone(0xc5c1dc),ghostDeep=tone(0x5b5574),cinnabar=tone(0x9c2f22),umber=tone(0x5f452b);
 const rad=Math.PI/180,TAU=Math.PI*2;
@@ -465,8 +465,10 @@ export function wireRing(ink,{at,axis,radius,lift=0,seed=0},age,growth,reduced){
   if(live>0){
     const taut=.55+.45*draw,main=coil(0,1+.18*(1-draw));
     ink.line(main,.070*growth.width,.66*live,soot,false);
-    ink.line(main,(.022+.014*draw)*growth.width,live,pull>.5?paper:pale,false,f=>.45+.55*Math.sin(f*TAU*2+spin*3)**2*taut+.25*draw);
-    ink.line(coil(1,.92),.014*growth.width,.72*live,pale,true);
+    ink.line(main,(.020+.010*draw)*growth.width,live,steel,false);
+    // 빛은 쇠줄의 두 마루만 스친다. 당겨질수록 날이 선다.
+    ink.line(main,(.007+.009*draw)*growth.width,live,paper,true,f=>Math.sin(f*TAU+spin*2)**6*taut+.45*draw);
+    ink.line(coil(1,.92),.011*growth.width,.66*live,steel,true);
     // 줄이 쓸고 온 자리. 안으로 갈수록 밝게 벼려진다.
     if(pull>0){
       const back=radius*(1-.90*smooth(0,1,Math.max(0,pull-.34)));
@@ -476,7 +478,7 @@ export function wireRing(ink,{at,axis,radius,lift=0,seed=0},age,growth,reduced){
       }
     }
     // 고리촉에서 풀려 나가는 남은 줄.
-    for(let n=0;n<3;n++){const a=spin*.6+n*TAU/3;ink.line([on(a,.02,.05),on(a+.5,r*.5,.10*(1-draw)),on(a+.95,r*.97,wave(a,0))],.015,.66*live*(1-.4*draw),n?pale:paper,false);}
+    for(let n=0;n<3;n++){const a=spin*.6+n*TAU/3;ink.line([on(a,.02,.05),on(a+.5,r*.5,.10*(1-draw)),on(a+.95,r*.97,wave(a,0))],.011,.60*live*(1-.4*draw),steel,false);}
   }
   // 조인 순간의 은빛 한 획.
   const cut=age-seconds;
