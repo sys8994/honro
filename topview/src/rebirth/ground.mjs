@@ -232,7 +232,7 @@ export function createGround(packet,art,opening=true,land=null){
     const ridge=1-Math.abs(2*noise(x*.021+4,y*.021-9,40)-1);
     const rough=fbm(x*.045,y*.045,4,44),hill=-8+ridge*ridge*15+rough*9;
     const land=lerp(rim(x,y,cx,cy,d),hill,smoothstep(d,0,52))+(fbm(x*.16+7,y*.16-3,4,5)-.5)*1.2*smoothstep(d,0,8);
-    return opening?farGround(x,y,land,rough-.5):outflow.carve(x,y,land,d);
+    return opening?farGround(x,y,land,rough-.5):outflow.carve(x,y,land,d,inner(cx,cy));
   }
   const outflow=createOutflow(opening?null:packet.surfaces?.water,land?.rivers,[ox,oy,ox+W,oy+H]);
   const normalAt=(x,y,target=new THREE.Vector3())=>{

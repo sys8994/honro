@@ -7,6 +7,7 @@ const EDGE=2;               // points that lie inside the map
 // `rivers`: lines of [east, south, half width, pace], as the land remembers them.
 export function createOutflow(water,rivers,[x0,y0,x1,y1]){
   const beyond=(x,y)=>Math.max(x0-x,x-x1,y0-y,y-y1),runs=[];
+  const wetAt=(x,y,level)=>{for(let i=0;i<water.length;i+=3)if(Math.abs(water[i+1]-level)<.3&&(water[i]-x)**2+(water[i+2]-y)**2<2)return true;return false;};
   if(water)for(const line of rivers??[])for(const list of [line,[...line].reverse()]){
     const last=list.at(-1);if(beyond(last[0],last[1])<=0||last[2]<1)continue;
     let k=list.length-1;while(k>0&&beyond(list[k-1][0],list[k-1][1])>0)k--;
@@ -15,7 +16,8 @@ export function createOutflow(water,rivers,[x0,y0,x1,y1]){
     // How high the water stands where it goes out.
     let level=null,near=(mouth[2]+3)**2;
     for(let i=0;i<water.length;i+=3){const d=(water[i]-mouth[0])**2+(water[i+2]-mouth[1])**2;if(d<near){near=d;level=water[i+1];}}
-    if(level===null)continue;
+    // A stream that has sunk into its gravel before the edge does not rise again beyond it.
+    if(level===null||!wetAt(mouth[0],mouth[1],level))continue;
     // Out over the edge squarely, then as it likes.
     const out=[mouth[0]-clamp(mouth[0],x0+.5,x1-.5),mouth[1]-clamp(mouth[1],y0+.5,y1-.5)],square=Math.atan2(out[1],out[0]);
     const own=Math.atan2(b[1]-a[1],b[0]-a[0]),turn=Math.atan2(Math.sin(own-square),Math.cos(own-square))*.6,seed=mouth[0]*.7+mouth[1];
@@ -35,12 +37,17 @@ export function createOutflow(water,rivers,[x0,y0,x1,y1]){
   return {
     runs,
     // The hills open for it. `d`: distance from the map, whose own edge stays as cut.
-    carve(x,y,h,d){
+    // `edge`: how high that is where it is nearest.
+    carve(x,y,h,d,edge){
       for(const run of runs){
         const [off,half,along]=nearest(run,x,y);if(off>half+20)continue;
         const shore=lerp(Math.max(h,run.level+.7),h,smoothstep(off,half+7,half+20)),bed=run.level-1.7*(1-(off/(half+1))**2*.6);
         const cut=lerp(bed,shore,smoothstep(off,half*.72,half+2.2+Math.min(5,Math.max(0,h-run.level)*.55)));
         h=lerp(h,cut,smoothstep(d,0,1.5)*(1-smoothstep(along,.88,1)));
+        // Where the river brushes the side of the map before it leaves, the
+        // land lies down to it there; `mesh` brings the water that far.
+        const downstream=along*77-3;
+        h=Math.min(h,run.level+(d-1.8-.45*Math.sin(x*.5+y*.7))*.3+12*(smoothstep(edge,run.level-.25,run.level+1.2)+smoothstep(downstream,0,4)));
       }
       return h;
     },
@@ -95,6 +102,26 @@ export function createOutflow(water,rivers,[x0,y0,x1,y1]){
           }
         });
         const n=across.length;for(let i=0;i<points.length-1-EDGE;i++)for(let j=0;j<n-1;j++){const a=first+i*n+j,b=a+n;index.push(a,a+1,b,b,a+1,b+1);}
+        // The water beside the map, up to the bank `carve` lays there.
+        const run={points},[px0,py0,w,pace]=points[0],beside=[0,1,2,3.4];
+        for(const [ax,ay,bx,by,ox,oy] of [[x0,y0,x0,y1,-1,0],[x1,y0,x1,y1,1,0],[x0,y0,x1,y0,0,-1],[x0,y1,x1,y1,0,1]]){
+          const steps=Math.ceil(Math.hypot(bx-ax,by-ay)),rows=[],own=Math.abs(ox?points[EDGE][0]-ax:points[EDGE][1]-ay)<.6;
+          for(let i=0;i<=steps;i++){
+            const x=lerp(ax,bx,i/steps),y=lerp(ay,by,i/steps),[off,half]=Math.hypot(x-px0,y-py0)>w+24?[Infinity,0]:nearest(run,x,y);
+            rows.push(off===Infinity||own&&off<(half+1)*1.25-.5||!wetAt(x,y,level)?null:pos.length/3);
+            if(rows[i]===null)continue;
+            for(const k of beside){
+              const px=x+ox*k,py=y+oy*k,depth=Math.max(0,level-ground.height(px,py));
+              pos.push(px,level-.012,py);field.push(3,0,0,depth);shore.push(smoothstep(depth,0,.35));current.push(Math.abs(pace)*.12,0);velocity.push(0,0);
+            }
+          }
+          const m=beside.length;
+          for(let i=0;i<steps;i++)if(rows[i]!==null&&rows[i+1]!==null)for(let j=0;j<m-1;j++){
+            const a=rows[i]+j,b=rows[i+1]+j;
+            // Whichever way round looks up.
+            if((ay===by?1:-1)*(ox+oy)>0)index.push(a,a+1,b,b,a+1,b+1);else index.push(a,b,a+1,b,b+1,a+1);
+          }
+        }
       }
       const g=new THREE.BufferGeometry(),set=(name,list,size)=>g.setAttribute(name,new THREE.Float32BufferAttribute(list,size)),count=pos.length/3;
       set('position',pos,3);set('normal',Array.from({length:count*3},(_,i)=>i%3===1?1:0),3);set('uv',new Array(count*2).fill(0),2);set('terrainField',field,4);
