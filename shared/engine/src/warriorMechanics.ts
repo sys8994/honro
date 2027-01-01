@@ -163,7 +163,7 @@ function swing(e:Engine,u:Unit,a:NonNullable<Unit['meleeAction']>,s:Skill,cut:Sw
  for(const {t,touch} of rows){
   const tip=s.mode==='lifeThrust'&&touch.reach>=1-THRUST.tip;
   const p={stanceCast:a.stanceCast,castSpec:a.castSpec,equipment:a.equipment,attackSide:a.attackSide,damageRoll:a.damageRoll,autonomous:second,skill:s.id,owner:u.id,side:u.side,shot:a.shot,damage:a.damage*cut.damage,skillRank:u.ranks[s.id]||1,launchX:u.x,launchY:u.y,vx:u.facing,vy:0,
-   ...(cut.impulse!==1?{impulseBoost:cut.impulse}:null),...(tip?{armorPierce:THRUST.pierce}:null)} as Projectile;
+   stroke:{index:a.index,count:swordCuts(s).length,force:cut.impulse},...(cut.impulse!==1?{impulseBoost:cut.impulse}:null),...(tip?{armorPierce:THRUST.pierce}:null)} as Projectile;
   e.hurt(t,p.damage,u.id,true,p,contactOf(e,u,touch));
   if(tip)e.fx('spark',t.x,t.y-t.h*.5,'#f0d9b4',30,undefined,undefined);
  }

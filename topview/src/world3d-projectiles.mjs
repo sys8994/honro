@@ -11,7 +11,7 @@ import {uploadPrefix} from './world3d-instance-upload.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {createArtQSkillGlow,prepareImpact} from './world3d-artq-effects.mjs';
 import {artEvents,artLife,bladeFrame,bladePlane,bladeRing,bladeThrust,skyStrand,standingArts} from './world3d-vfx-arts.mjs';
-import {tetraEdges,tetraFaces,shellPoint,directionFrame,orbitWorldPoint,crescentProfile,wavePlan,waveSlices,WAVE_FRONT_SPEED} from './world3d-skill-geometry.mjs';
+import {tetraEdges,tetraFaces,shellPoint,spherePoints,directionFrame,orbitWorldPoint,crescentProfile,wavePlan,waveSlices,WAVE_FRONT_SPEED} from './world3d-skill-geometry.mjs';
 
 import {flightProfiles,FlightHistory,FlightRibbons,arrowForm,flyPalette} from './world3d-vfx-flight.mjs';
 import {drawFlightElement,elementalModels,gourdPose} from './world3d-vfx-models.mjs';
@@ -226,7 +226,7 @@ export class WorldProjectiles {
     this.growth=refined&&growth;
     this.reactions=this.growth&&reactions?new TargetReactions():null;
     this.ink=refined?new WorldInk(this.group,polished):null;
-    if(this.ink)this.ink.floorZ=at=>this.ground(at.x,at.y,at.z+.2)?.z;
+    if(this.ink){this.ink.floorZ=at=>this.ground(at.x,at.y,at.z+.2)?.z;this.ink.wallReach=(at,angle,far)=>this.wallReach(at,angle,far);}
     this.lodged=refined?new LodgedProjectiles():null;
     this.models = {
       ...(!artifacts?{
@@ -896,6 +896,12 @@ export class WorldProjectiles {
     for(const field of e.b.fields??[])mark(field,fieldColors[field.kind]??0x80d8d1);
   }
 
+  // Metres from `at` to the first wall that way, or Infinity inside `far`.
+  wallReach(at,angle,far){
+    const hit=this.spatial.collision?.sweep(at,{x:at.x+Math.cos(angle)*far,y:at.y+Math.sin(angle)*far,z:at.z},0);
+    return hit?hit.t*far:Infinity;
+  }
+
   sheet(a,b,c){
     const vertices=this.sheets.geometry.getAttribute('position');
     if(this.sheetCount+3>vertices.count)return;
@@ -913,7 +919,12 @@ export class WorldProjectiles {
         }
       }
       if(shape.kind==='tetra'&&elapsed>=plan.faceAt-1e-8)for(const [i,j,k] of tetraFaces)this.sheet(shape.vertices[i],shape.vertices[j],shape.vertices[k]);
-      if(shape.kind==='arcShell'||shape.kind==='ringShell')for(const side of [-1,1]){
+      if(shape.kind==='ringShell'&&elapsed>0)for(const lift of [.07,.5,1.3]){
+        const r=shape.radius*elapsed/plan.duration,points=spherePoints(shape,r,{floor:at=>this.ground(at.x,at.y,at.z+.2)?.z,lift,steps:36,
+          wall:(i,n,far)=>this.wallReach(shape.at,(shape.startAngle??0)+i/n*Math.PI*2,far)});
+        for(let i=1;i<points.length;i++)if(points[i-1].open&&points[i].open)this.segment(points[i-1],points[i]);
+      }
+      if(shape.kind==='arcShell')for(const side of [-1,1]){
         const extent=shape.yaw*elapsed/plan.duration;
         for(const pitch of [-shape.pitch,0,shape.pitch])this.path(Array.from({length:25},(_,i)=>shellPoint(shape,(shape.startAngle??0)+side*extent*i/24,pitch)),false);
       }
