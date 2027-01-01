@@ -278,6 +278,24 @@ export function wavePlan(shape){
   const result={lines,duration:Math.max(EPS,duration),faceAt,rise};
   wavePlans.set(shape,result);return result;
 }
+// Where a spherical front of radius r meets the place: a band `lift` above the
+// ground under it, held on the sphere itself. Beyond a wall, or over a drop the
+// sphere does not reach down to, the front stays at its own centre height.
+export function spherePoints(shape,r,{floor,wall,lift=0,steps=48}){
+  const {at,radius,startAngle=0}=shape,points=[];
+  for(let i=0;i<=steps;i++){
+    const a=startAngle+i/steps*Math.PI*2,x=Math.cos(a),y=Math.sin(a);
+    let flat=r,z=at.z;
+    for(let pass=0;pass<2;pass++){
+      const ground=floor?.({x:at.x+x*flat,y:at.y+y*flat,z:at.z+Math.min(r,1.2)},i%steps,flat);
+      const dz=ground===undefined?0:ground+lift-at.z;
+      if(Math.abs(dz)>=r*.97){z=at.z;flat=r;break;}
+      z=at.z+dz;flat=Math.sqrt(r*r-dz*dz);
+    }
+    points.push({x:at.x+x*flat,y:at.y+y*flat,z,open:!wall||r<=wall(i%steps,steps,radius)});
+  }
+  return points;
+}
 // Only the newly revealed part is damaging; a lingering drawn line is inert.
 // Clipping uses actual XYZ path lengths, including curved ricochet chords.
 export function waveSlices(shape,from,to){

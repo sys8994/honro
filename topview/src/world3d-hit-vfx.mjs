@@ -84,7 +84,8 @@ export class TargetReactions{
         color:tint.clone().multiplyScalar(mix(.92,1.09,rand(seed,j+85)))};
     });
     const way=torn[profile],drops=[];
-    if(finite(hit.direction)){
+    // Only what goes into a body draws drops. A wave shoves it.
+    if(finite(hit.direction)&&hit.blow?.direct!==false){
       // Most goes on with the shot, some comes back at whoever loosed it.
       const heavy=hit.weight??0,count=Math.round(way.count*(1+.5*heavy));
       for(let j=0;j<count;j++){

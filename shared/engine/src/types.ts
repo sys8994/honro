@@ -429,6 +429,8 @@ export interface Projectile extends DamageOrigin {
     /** 여력이 병마다의 고유 효과와 충격에 곱하는 몫, 만파가 물결의 폭에 곱하는 몫. */
     effectBoost?: number;
     impulseBoost?: number;
+    /** 여러 칼 가운데 지금 닿은 칼. 연출이 박자를 가르는 데만 읽는다. */
+    stroke?: { index: number; count: number; force: number };
     waveWidth?: number;
     sizeBoost?: number;
     returning?: boolean;

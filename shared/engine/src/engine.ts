@@ -1072,6 +1072,7 @@ export abstract class Engine {
                     const at=origin?.xyz;
                     this.skillSound('hit',owner,skill,origin?.shot,u.id,!!origin?.autonomous,guard?'guard':undefined,{
                         targetKind:model,rank:origin?.skillRank??this.audioContext.rank,
+                        ...(origin?.stroke&&origin.stroke.count>1?{ordinal:origin.stroke.index,strength:origin.stroke.force}:null),
                         ...(at&&{point:{x:at.x,y:at.y,z:at.z},speed:Math.hypot(at.vx,at.vy,at.vz)})
                     });
                 }

@@ -1,4 +1,3 @@
-import {cinema} from './shot-cinema.mjs';
 import {levelOf,seaHit,seaOf} from './cte/sea.mjs';
 import {blastVisual,soilSweep} from './world3d-vfx-profile.mjs';
 import {casterMarker} from './caster-motion.mjs';
@@ -323,7 +322,7 @@ export function withWorldCombat(Base,C,space,world){
       if(!this.previewing&&(this.b.whirls||world.pass?.busy(this.b)||world.gimmicks?.busy(this.b)))return true;
       return this.worldBodies?this.worldBodies.busy():super.settleBusy();
     }
-    actionReviewSeconds(){return this.worldBodies?this.cinemaReview&&this.b.side===0?cinema.review:1:super.actionReviewSeconds();}
+    actionReviewSeconds(){return this.worldBodies?this.b.side===0&&this.cinemaReview||1:super.actionReviewSeconds();}
     outcomeMotionPending(){
       const {phase,reviewLeft,summonTurn}=this.b;
       return this.actionMotionPending()||phase==='review'&&reviewLeft>1e-8||phase==='summon'&&summonTurn?.stage==='wait'&&summonTurn.hold>1e-8;
@@ -2049,12 +2048,12 @@ export function withWorldCombat(Base,C,space,world){
       if(this.previewing||this.suppressWorldHitVfx||target.eaterCapturedBy)return;
       const body=this.attackShape(target),center=this.aimWorld(target);
       const tag=this.stepContact?.unit?.id===target.id?this.stepContact.xyz:null;
-      const contact=direct&&Number.isFinite(p?.id)?tag??source?.xyz:null;
+      const contact=direct&&(Number.isFinite(p?.id)||p?.stroke)?tag??source?.xyz:source?.hpxContact??null;
       const at=contact&&flat(contact.x-center.x,contact.y-center.y)<body.radius+.65&&
         contact.z>=body.low-.32&&contact.z<=body.high+.32?contact:center;
       const hit={id:this.hitFxSerial=(this.hitFxSerial??0)+1,actual,targetId:target.id,
         extent:Math.max(body.high-body.low,body.radius*2),radius:body.radius,surface:at===contact,
-        ...(direct&&p?.xyz?{direction:{x:p.xyz.vx,y:p.xyz.vy,z:p.xyz.vz}}:null)};
+        ...this.blowReceipt(direct,p,source,target)};
       if(this.enemyGroup?.solo===false&&p){
         const flight=this.visualStep?.p;
         if(flight&&flight.id===p.id)this.encounterContacts.add(flight);
@@ -2063,10 +2062,29 @@ export function withWorldCombat(Base,C,space,world){
       }
       this.emit('fx',{name:'worldDamage',...legacy(at),hit});
     }
+    // How the blow went in, for the picture only: its way, whose it was and
+    // which cut of several. A wave has a way too, but it does not pierce.
+    blowReceipt(direct,p,source,target){
+      let way=source?.hpxDirection??(direct&&p?.xyz?{x:p.xyz.vx,y:p.xyz.vy,z:p.xyz.vz}:null);
+      const swung=!way&&direct&&(p?.stroke||p?.mode==='warriorRing')&&this.unit(p.owner);
+      if(swung)way=sub(this.aimWorld(target),this.aimWorld(swung));
+      // Of many spirits closing on one place, the last one carries the weight.
+      const closing=!way&&p?.mode==='convergeSpirit'&&p.xyz&&!this.b.projectiles.some(q=>q.id!==p.id&&q.shot===p.shot&&q.mode===p.mode);
+      if(closing)way=sub(this.aimWorld(target),p.xyz);
+      if(!way)return null;
+      const reel=p?.mode==='bladePull'?-1:1,ring=p?.mode==='warriorRing';
+      return {direction:{x:way.x*reel,y:way.y*reel,z:way.z*reel},blow:{skill:p?.skill,owner:p?.owner,shot:p?.shot,
+        direct:!!direct,...(p?.stroke?{stroke:p.stroke}:null),...(ring?{ring:true}:null),...(closing?{closing}:null)}};
+    }
     hurt(target,amount,owner,direct,source,...rest){
       const sword=source?.skill==='S00'&&!this.previewing;
-      const hp=sword?target.hp+target.shield:0;
+      const hp=sword?target.hp+target.shield:0,life=target.hp,ward=target.shield;
       const result=super.hurt(target,amount,owner,direct,source,...rest);
+      // Held by a ward: no wound, but the blade or the shot did meet something.
+      if(!this.previewing&&direct&&target.hp===life&&target.shield<ward){
+        const blow=this.blowReceipt(direct,source,rest[0],target),at=rest[0]?.xyz;
+        if(blow)this.emit('fx',{name:'worldGuard',...legacy(at?worldPoint(at):this.aimWorld(target)),hit:{targetId:target.id,...blow}});
+      }
       if(sword&&target.hp+target.shield<hp)this.impactFx('chip',this.aimWorld(target),source,.40,'#e5d9bb');
       return result;
     }
