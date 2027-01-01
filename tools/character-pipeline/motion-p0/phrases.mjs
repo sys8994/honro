@@ -13,7 +13,7 @@ export const phrases={
     Sweep:{seconds:.90,of:[['Slash',0,1,0,1]]},
     // 내리참 · 몸을 세워 머리 뒤로 넘겼다가 무릎을 꺾으며 정면 아래로.
     DownSlash:{seconds:.98,of:[['Slash',0,1,0,1]]},
-    // 사생돌 · 오른발을 크게 내디디며 곧게 찌르고 뺀다.
+    // 결사일섬 · 오른발을 크게 내디디며 곧게 찌르고 뺀다.
     Thrust:{seconds:.96,of:[['Slash',0,1,0,1]]},
     // 연참 · 올려 베기, 머리 위로 돌려 내려 베기, 온몸의 가로 베기.
     Combo:{seconds:1.06,of:[['Slash',0,.86,0,.47],['BackSlash',.10,1,.53,1]]}

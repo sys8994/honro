@@ -86,7 +86,7 @@ function stroke(e:Engine,u:Unit,range:number,facing=u.facing,color='#dbe2dd',var
  // Player weapon sound belongs to action windup/launch, not this contact-only visual.
  e.fx('spark',u.x+facing*25,u.y,'#958e76',12);
 }
-/** 한 검술의 실제 칼면들. 사생돌은 칼면 대신 곧은 찌르기로 판정한다. */
+/** 한 검술의 실제 칼면들. 결사일섬은 칼면 대신 곧은 찌르기로 판정한다. */
 export function swordCuts(s:Skill):readonly SwordCut[]{
  if(s.mode==='meleeCombo')return COMBO_CUTS;
  if(s.mode==='meleeDown')return [{roll:DOWN_CUT.roll,from:DOWN_CUT.from,to:DOWN_CUT.to,damage:1,impulse:1,time:.30}];
@@ -101,7 +101,7 @@ export function swordTouch(e:Engine,u:Unit,t:Unit,s:Skill,cut:SwordCut,range:num
  if(s.mode==='lifeThrust')return e.swordTouch(u,t,range,angle,undefined);
  return meleeContains(e,u,t,range,angle,span)?{reach:0} as {reach:number;xyz?:Vec['xyz'];direction?:{x:number;y:number;z:number}}:null;
 }
-/** 이 칼면에 실제로 베이는 몸들. 사생돌은 가장 가까운 하나에서 멈춘다. */
+/** 이 칼면에 실제로 베이는 몸들. 결사일섬은 가장 가까운 하나에서 멈춘다. */
 export function swordTargets(e:Engine,u:Unit,s:Skill,cut:SwordCut,range:number,angle:number,span:number,power:number,accept:(t:Unit)=>boolean){
  const rows=[];
  for(const t of e.b.units){

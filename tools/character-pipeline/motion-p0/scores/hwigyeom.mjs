@@ -71,7 +71,7 @@ const downSlash={...cut,
   spine:[[0,{lean:8,twist:0,w:0}],[.24,{lean:-13,twist:6,w:1}],[.29,{lean:-12,twist:5}],[.36,{lean:20,twist:-2,w:1}],[.43,{lean:40,twist:-5}],[.60,{lean:39,twist:-5}],[.80,{lean:20,twist:-14}],[1,{lean:9,twist:-21}]],
   head:[[0,{w:0}],[.24,{pitch:6,yaw:2,w:1}],[.36,{pitch:-14,yaw:4}],[.43,{pitch:-24,yaw:6}],[.60,{pitch:-24,yaw:6}],[1,{pitch:-4,yaw:38}]],
   feet:{l:[[0,{add:[0,0,0]}],[.14,{add:[0,0,0]}],[.25,{add:[-.05,.24,.05]}],[.30,{add:[-.05,.20,.24]}],[.36,{add:[-.05,0,.55]}],[.62,{add:[-.05,0,.55]}],[.78,{add:[-.03,.10,.26]}],[.92,{add:[0,0,0]}],[1,{add:[0,0,0]}]]}};
-// 사생돌 · drawn back beside the cheek, then the right foot, hip, shoulder and point go in on one line.
+// 결사일섬 · drawn back beside the cheek, then the right foot, hip, shoulder and point go in on one line.
 const thrust={...cut,
   pelvis:over(level,[[0,-21],[.12,-38,0,0,-.10,.05],[.24,-58,0,0,-.22,.16],[.28,-54,0,0,-.18,.17],[.36,30,-4,0,.72,.34],[.44,38,-4,0,.80,.40],[.60,38,-4,0,.78,.39],[.80,0,-8,0,.28,.15],[1,-27,-11]]),
   spine:[[0,{lean:8,twist:0,w:0}],[.24,{lean:4,twist:-20,w:1}],[.28,{lean:5,twist:-18}],[.36,{lean:14,twist:22,w:1}],[.60,{lean:16,twist:24}],[.80,{lean:12,twist:0}],[1,{lean:9,twist:-21}]],

@@ -72,7 +72,7 @@ export function bladePlane(ink,shape,age,growth){
   }
 }
 
-/** 사생돌. 부채 없이 곧은 한 점으로 꿰뚫는다. */
+/** 결사일섬. 부채 없이 곧은 한 점으로 꿰뚫는다. */
 export function bladeThrust(ink,shape,age,growth){
   const {at,radius}=shape,{forward,side}=bladeFrame(shape),up=cross(side,forward);
   const life=artLife.thrust,go=out(age/.07),fade=1-smooth(.08,life,age),tip=add(at,forward,radius*go);

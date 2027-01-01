@@ -49,7 +49,7 @@ export function resolveCastSpec(u:Unit,s:Skill,ki:number,stance?:StanceCast,play
     const substituteKi=replacement*equipmentParam(u,'hw_life','focusPerHp',0);
     const substitute=substituteKi>0&&u.focus>=ki+substituteKi;
     const life=blood||sacrificeCast?Object.freeze({blood,sacrifice,hp:blood+sacrifice-(substitute?replacement:0),substituteKi:substitute?substituteKi:0}):undefined;
-    // 사생돌의 값은 기예 자체의 위력에 들어 있다. 연혈이 건 피만 배율이 된다.
+    // 결사일섬의 값은 기예 자체의 위력에 들어 있다. 연혈이 건 피만 배율이 된다.
     const effect=weightedCast?.9:blood?1+5*blood/Math.max(1,u.maxHp):1;
     const base=player&&!s.enemyOnly&&s.cls==='occultist'?playerAttackForSkill(s):undefined;
     const existence=base&&(stance?.id==='sight'&&usesSightVector(s)?shiftToSoul(base):{...base});
