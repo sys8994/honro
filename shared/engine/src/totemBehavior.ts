@@ -55,7 +55,7 @@ function triggerStake(e:Engine,z:Stake,nearby:Unit[],p:Projectile,boost:number){
  if(z.skill==='M07'){
   const x=z.x,y=(b as any).honroTopview?z.y:z.y-20;
   e.emit('fx',{name:'stakeBurst',x,y,color:p.color,size:radius,xyz:z.xyz,text:String(stage),visual:{skill:z.skill,rank:z.rank}});
-  e.fx('burst',x,y,p.color,radius);e.fx('ring',x,y,p.color,radius);if(!audio)e.emit('sound',{name:'hit',value:radius});
+  if(!audio)e.emit('sound',{name:'hit',value:radius});
   for(const u of b.units){
    if(!stakeFoe(e,z,u))continue;
    const d=e.spatialStakeDistance(u,z,radius+u.r)??Math.hypot(u.x-x,u.y-u.h*.45-y);if(d>=radius+u.r)continue;
@@ -67,7 +67,7 @@ function triggerStake(e:Engine,z:Stake,nearby:Unit[],p:Projectile,boost:number){
   for(const t of [...b.terrain]){if(t.broken||t.hp>=9999)continue;const d=Math.hypot(x-clamp(x,t.x,t.x+t.w),y-clamp(y,Math.min(t.y,t.y+(t.slope||0)),t.y+t.h));if(d<radius)e.damageTerrain(t,z.damage*charge.damage*(SKILLS[z.skill]?.terrain||1)*(.5+.5*(1-d/radius)),0,z.owner);}
  }else{
   for(const u of fresh){
-   known!.push(u.id);e.hurt(u,z.damage,z.owner,false,p,z);e.fx('ring',u.x,u.y,p.color,45);
+   known!.push(u.id);e.hurt(u,z.damage,z.owner,false,p,z);
    // 닿은 이동만 끝난다. 남은 이동력은 그대로 제 뜻대로 쓴다.
    if(u.aiMove?.lureStakeId===z.id){delete u.aiMove;delete u.moveTarget;u.moving=0;}
   }
@@ -89,7 +89,6 @@ export function tickWorldContainment(e:Engine,z:Stake,p:Projectile,boost:number,
   }))return;
   z.active=true;z.lastTriggerRound=b.round;
   e.skillSound('trigger',z.owner,z.skill,z.shot,String(z.id)+':'+b.round);
-  e.fx('ring',z.x,z.y,'#d7c5a1',effect);
   z.inside=[];z.crossed={};z.budgetTurns={};
  }
  const prior=z.inside??[],inside:string[]=[];

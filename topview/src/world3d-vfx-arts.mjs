@@ -7,7 +7,7 @@ import {vfxProfile} from './world3d-vfx-profile.mjs';
 const tone=hex=>new THREE.Color(hex);
 const steel=tone(0x93a3a8),paper=tone(0xfffaf0),pale=tone(0xdfe6df),mist=tone(0xb4c3c0),soot=tone(0x1b1d20),dust=tone(0x9b8f7b),dustPale=tone(0xcabfa8);
 const thread=tone(0xb2322c),threadHot=tone(0xff8d73),ember=tone(0xf2c27a),frostPale=tone(0xe4f4f5),frostDeep=tone(0x7fa8b4);
-const ghost=tone(0xc5c1dc),ghostDeep=tone(0x5b5574),cinnabar=tone(0x9c2f22),umber=tone(0x5f452b);
+const ghost=tone(0xc5c1dc),ghostDeep=tone(0x5b5574),cinnabar=tone(0x9c2f22),umber=tone(0x5f452b),loam=tone(0x3a2f24);
 const rad=Math.PI/180,TAU=Math.PI*2;
 const sat=t=>Math.max(0,Math.min(1,t));
 const smooth=(a,b,t)=>{t=sat((t-a)/(b-a));return t*t*(3-2*t);};
@@ -136,20 +136,25 @@ export function groundBlades(ink,e,time){
 }
 function furrow(ink,{points,head,seen,d,power=1},time){
   const s={x:d.y,y:-d.x,z:0},live=(1-smooth(0,.16,time-seen))*(.30+.70*power);
-  // 갈라진 골. 가장자리가 들쭉날쭉하고 오래된 쪽부터 메워진다.
-  const edge=(p,i,k)=>add({...p,z:p.z+.035},s,k*(.07+.13*noise(i*3.7+k))+.06*Math.sin(i*1.9));
+  // 갈라진 골. 속은 좁고 검으며, 들린 흙이 양옆으로 번져 땅에 스민다. 오래된 쪽부터 메워진다.
+  const edge=(p,i,k,wide)=>add({...p,z:p.z+.035},s,k*wide*(.55+.9*noise(i*3.7+k))+.05*Math.sin(i*1.9));
   for(let i=1;i<points.length;i++){
     const a=points[i-1],b=points[i],p=1-smooth(.5,furrowLife,time-a.t),q=1-smooth(.5,furrowLife,time-b.t);
-    ink.quad(edge(a,i-1,-1),edge(b,i,-1),edge(b,i,1),edge(a,i-1,1),soot,.92*p,.92*q,.92*q,.92*p);
+    ink.quad(edge(a,i-1,-1,.07),edge(b,i,-1,.07),edge(b,i,1,.07),edge(a,i-1,1,.07),soot,.80*p,.80*q,.80*q,.80*p);
+    for(const k of [-1,1])ink.quad(edge(a,i-1,k,.07),edge(b,i,k,.07),edge(b,i,k,.34),edge(a,i-1,k,.34),loam,.70*p,.70*q,0,0);
   }
   for(let i=0;i<points.length;i++){
     const c=points[i],age=time-c.t,up=out(age/.13),gone=1-smooth(.45,furrowLife,age);
     if(gone<=.02)continue;
-    // 골 양옆으로 들려 넘어가는 흙덩이.
+    // 골 양옆으로 뒤집혀 넘어간 흙. 낮고 들쭉날쭉한 덩이가 서로 기대어 눕는다.
     for(const k of [-1,1]){
-      const n=noise(i*5.1+k*2),tall=(.16+.34*n)*up*(1-.45*smooth(.2,.8,age)),wide=.09+.09*noise(i*2.3+k),root=add(c,s,k*(.13+.05*n));
-      const tip={...add(add(root,s,k*(.10+.32*up*n)),d,.10*(n-.5)),z:c.z+tall};
-      ink.tri(add(root,d,-wide),add(root,d,wide),tip,soot,soot,i%2?umber:dust,.95*gone,.95*gone,.80*gone);
+      const n=noise(i*5.1+k*2),root=add(c,s,k*(.09+.05*n));
+      for(let m=0;m<2;m++){
+        const q=noise(i*3.3+k+m*7),w=noise(i*8.7+k*3+m*5),tall=(.03+.10*q*w)*up,wide=.06+.08*w,at=add(add(root,d,(m-.5)*.14),s,k*(.04+.13*q)*up);
+        const peak={...add(at,d,wide*(w-.5)),z:c.z+tall};
+        ink.tri(add(at,d,-wide),add(at,d,wide),peak,loam,loam,q>.6?dust:umber,.90*gone,.90*gone,.62*gone);
+        ink.tri(add(at,d,-wide),peak,add(add(at,d,wide*(q-.5)),s,k*(.05+.06*w)),soot,loam,loam,.50*gone,.60*gone,.20*gone);
+      }
       // 튀어 오르는 잔돌과 마른 흙먼지.
       if((i+k)%2===0){
         const t=age,go=k*(.25+1.5*n*t),z=c.z+.2+(2.4+2.2*n)*t-4.9*t*t;
@@ -227,16 +232,23 @@ export function stakeWake(ink,at,stage,radius,time,ground){
 /** 파진목의 폭발. 쌓인 만큼 넓게 땅이 들리고 흙과 돌이 사방으로 튄다. */
 export function stakeBurst(ink,{at,radius,stage},age,growth){
   const life=artLife.stakeBurst,go=out(age/.15),fade=1-smooth(.16,life,age),force=1+.28*stage,g=n=>noise(n*3.1+stage);
-  // 땅을 찢는 금.
-  const cracks=7+stage*2;
+  // 땅이 갈라진다. 굵기가 고르지 않은 가는 금이 꺾이며 번지고, 벌어진 순간에만 속이 비친다.
+  const cracks=6+stage*2;
   for(let n=0;n<cracks;n++){
-    const a=n/cracks*TAU+g(n)*.4,len=radius*(.72+.28*g(n*5))*go,path=Array.from({length:7},(_,i)=>polar(at,len*i/6,a+(noise(n*7+i)-.5)*.34*(i>0),.05));
-    ink.line(path,.15*growth.width,.9*fade,soot,true,f=>1-f*.8);ink.line(path,.045*growth.width,1.2*(1-smooth(.05,.34,age)),ember,true,f=>1-f);
+    const len=radius*(.55+.40*g(n*5))*go,path=[];let a=n/cracks*TAU+g(n)*.7;
+    for(let i=0;i<14;i++){a+=(noise(n*17+i*3)-.5)*.13;path.push(polar(at,len*i/13,a+(noise(n*11+i*7)-.5)*.10*(i>0),.04));}
+    const rough=f=>(1-f)**.7*(.55+.9*noise(n*5+Math.floor(f*13)));
+    ink.line(path,.085*growth.width,.85*fade,soot,true,rough);ink.line(path,.020*growth.width,.9*(1-smooth(.03,.20,age)),ember,true,rough);
+    const from=5+Math.floor(g(n*3)*4),turn=n%2?.55:-.5,twig=path.slice(from,from+1);
+    for(let i=1;i<6;i++)twig.push(add(twig[i-1],polar({x:0,y:0,z:0},len*.055,a+turn+(noise(n*23+i)-.5)*.8,0)));
+    ink.line(twig,.045*growth.width,.70*fade,soot,true,f=>1-f);
   }
-  // 바닥을 훑는 흙바람. 짙은 안쪽과 흐린 바깥쪽이 나뉜다.
-  const ring=radius*(.25+.78*go),steps=44,row=(k,z)=>Array.from({length:steps+1},(_,i)=>{const a=i/steps*TAU;return polar(at,ring*k*(1+.05*Math.sin(a*5+stage)),a,z*(.75+.25*Math.sin(a*7)));});
-  const low=row(1,.05),high=row(.90,.50*force*(.35+.65*go)),back=row(.62,.12);
-  for(let i=1;i<=steps;i++){const w=.60*fade*(.55+.45*noise(i));ink.quad(low[i-1],low[i],high[i],high[i-1],dust,w,w,.10*w,.10*w);ink.quad(back[i-1],back[i],high[i],high[i-1],umber,0,0,.42*w,.42*w);}
+  // 바닥을 훑는 흙바람. 앞뒤 끝은 모두 스러지고 결마다 짙기가 다르다.
+  const ring=radius*(.25+.78*go),steps=56,row=(k,z)=>Array.from({length:steps+1},(_,i)=>{const a=i/steps*TAU;return polar(at,ring*k*(1+.05*Math.sin(a*5+stage)+.03*Math.sin(a*13)),a,z*(.75+.25*Math.sin(a*7)));});
+  const grain=Array.from({length:steps+1},(_,i)=>{const a=i/steps*TAU;return .50*fade*(.45+.35*Math.sin(a*3+stage)**2+.20*Math.sin(a*11+2));});
+  const edge=row(1.10,.03),low=row(.94,.10),high=row(.82,.62*force*(.35+.65*go)),back=row(.50,.08);
+  for(let i=1;i<=steps;i++){const a=grain[i-1],b=grain[i];
+    ink.quad(edge[i-1],edge[i],low[i],low[i-1],dust,0,0,b,a);ink.quad(low[i-1],low[i],high[i],high[i-1],dust,a,b,0,0);ink.quad(back[i-1],back[i],low[i],low[i-1],umber,0,0,b*.6,a*.6);}
   // 솟는 흙기둥과 돌조각은 실제 시간으로 떨어진다.
   for(let n=0;n<16+stage*8;n++){
     const a=g(n)*TAU,v=(1.3+3.1*g(n*5))*force,up=(3.0+3.4*g(n*9))*force,t=age*1.15,z=up*t-4.9*t*t;if(z<-.05)continue;

@@ -258,7 +258,9 @@ function recentResults(state,e,now,evaluation){
     const u=event.targetId&&e.unit(event.targetId);
     if(u&&!u.eaterCapturedBy){
       const motion=e.worldBodies?.motionState(u);
-      const fall=motion?.forced&&motion.airborne;
+      // A blow that only lifts the feet is no fall: the body has to go down.
+      if(motion?.position)event.footing??=motion.position.z;
+      const fall=motion?.forced&&motion.airborne&&event.footing-motion.position.z>.5;
       const prior=event.origin??=event.world;
       const moved=motion&&near(motion.position,prior)>1.5;
       const dead=u.dead||u.hp<=0;

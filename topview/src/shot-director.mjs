@@ -67,11 +67,12 @@ export class ShotStory{
   // Everything of this cast still on its way, echoes included.
   live(b){
     return b.projectiles.filter(p=>p.shot===this.shot&&p.owner===this.actor&&p.xyz&&!p.body&&
-      !(this.contacts.length&&!p.worldPulse&&!p.worldSkill&&!p.curve&&!p.echoDelay&&p.mode!=='traceStep'&&p.age>.1&&Math.hypot(p.xyz.vx,p.xyz.vy,p.xyz.vz)<.5));
+      !(this.contacts.length&&!p.worldPulse&&!p.worldSkill&&!p.curve&&!p.ring&&!p.echoDelay&&p.mode!=='traceStep'&&p.age>.1&&Math.hypot(p.xyz.vx,p.xyz.vy,p.xyz.vz)<.5));
   }
   // {stage, centre, points, done}: what has to be seen now. `body(id)` gives
-  // the displayed feet and height of a unit, or null.
-  read(b,body,dt=0){
+  // the displayed feet and height of a unit, or null; `reach(stake)` the radius
+  // in metres of what a planted stake holds.
+  read(b,body,dt=0,reach){
     this.clock+=dt;this.quiet=this.touched?0:this.quiet+dt;
     const fresh=this.touched;this.touched=false;
     const live=this.live(b),rest=b.volley?.template?.shot===this.shot?b.volley.remaining??0:0;
@@ -94,6 +95,9 @@ export class ShotStory{
       if(shape.kind==='ringShell')return scene('ring',points,{...shape.at,z:shape.at.z-.3});
       return scene(shape.kind==='ricochet'?'bent':'wave',points);
     }
+    // A wire lying open is looked down into until it has closed.
+    const wire=live.find(p=>p.ring)?.ring;
+    if(wire)return scene('ring',waveReach({kind:'ringShell',...wire}),{...wire.at,z:wire.at.z+.5});
     const walk=live.find(p=>p.trace&&p.mode==='traceStep');
     if(walk)return scene('trace',[...walk.trace.points,walk.xyz,...bodies]);
     const bent=live.find(p=>p.worldSkill?.reflections?.length);
@@ -114,10 +118,16 @@ export class ShotStory{
       const marks=this.contacts.slice(-8),heart=bodies.length?mean(bodies):marks.length?mean(marks):live[0]?.xyz;
       if(heart)return scene('volley',[...bodies,...[...marks,...live.map(p=>p.xyz)].filter(p=>dist(p,heart)<(bodies.length?4.5:8))],heart);
     }
-    return this.result(b,body,scene,bodies);
+    return this.result(b,body,scene,bodies,reach);
   }
-  result(b,body,scene,bodies){
+  result(b,body,scene,bodies,reach){
     const last=this.contacts.at(-1);
+    // A stake was planted: the ground it holds is the outcome, and who stands in it.
+    const held=reach&&b.stakes?.findLast(z=>z.shot===this.shot&&z.owner===this.actor&&z.xyz&&!z.authoredPassage);
+    if(held){
+      const at=held.xyz,radius=reach(held),near=b.units.filter(u=>!u.dead&&u.side!==0).map(u=>body(u.id)).filter(p=>p&&Math.hypot(p.x-at.x,p.y-at.y)<radius+1&&Math.abs(p.z-at.z)<2.5);
+      return scene('result',[...waveReach({kind:'ringShell',at,radius}),...near.map(p=>({...p,z:p.z+p.height*.9}))],{...at,z:at.z+.4});
+    }
     if(bodies.length)return scene('result',bodies);
     if(!last)return scene('result',[]);
     // Nobody was hit. Show where it came down, and the gap only to someone it

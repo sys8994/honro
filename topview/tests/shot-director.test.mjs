@@ -21,6 +21,14 @@ test('one shot is flown with alone; a volley keeps its room until the last one i
   assert.equal(v.stage,'volley');assert.ok(v.fresh&&Math.hypot(v.centre.x-9,v.centre.y)<.5);
   assert.equal(s.read(battle([]),body,.1).stage,'result');assert.ok(s.complex);
 });
+test('an open wire is seen whole until it closes, though its arrow already lies still',()=>{
+  const s=story(),at={x:9,y:0,z:.2},still={...shot(1,9).xyz,vx:0,vy:0,vz:0};
+  s.contact(at);
+  const v=s.read(battle([shot(1,9,{mode:'ringWait',age:.3,xyz:still,ring:{at,axis:{x:0,y:0,z:1},radius:2}})]),body,.1);
+  assert.equal(v.stage,'ring');assert.ok(Math.hypot(v.centre.x-9,v.centre.y)<1e-6);
+  assert.ok(Math.max(...v.points.map(p=>p.x))>10.9);
+  s.note(hit('foe'));assert.equal(s.read(battle([]),body,.1).stage,'result');
+});
 test('the gaze follows what really happens: a bend, a wave, a walk back, a gathering, a pull',()=>{
   const at={x:0,y:0,z:1},ring={worldPulse:{elapsed:.1,shape:{kind:'ringShell',at,radius:4}}};
   assert.equal(story().read(battle([shot(1,6,{worldSkill:{reflections:[{}],vertices:[{x:6,y:0,z:1}]}})]),body).stage,'bent');
@@ -69,4 +77,12 @@ test('the lens keeps the side it took, corrects a little, and crosses only when 
 test('the outcome is short, and only a little longer when more happened',()=>{
   assert.ok(RESULT.plain<RESULT.complex&&RESULT.complex<=.9);
   for(const row of Object.values(STAND))assert.ok(row.near<row.far&&row.pitch<Math.PI/3);
+});
+test('a planted stake is judged by the ground it holds and who stands in it',()=>{
+  const story=new ShotStory({actor:'p',shot:4}),feet={near:{x:12,y:1,z:0,height:1.7},far:{x:30,y:0,z:0,height:1.7}};
+  const b={projectiles:[],units:[{id:'near',side:1},{id:'far',side:1}],stakes:[{shot:4,owner:'p',xyz:{x:10,y:0,z:0}}]};
+  story.contact({x:10,y:0,z:0});
+  const view=story.read(b,id=>feet[id],.1,()=>3);
+  assert.equal(view.stage,'result');assert.equal(view.points.length,9);assert.equal(view.centre.x,10);
+  assert.ok(view.points.some(p=>p.x===13)&&view.points.every(p=>p.x<14));
 });

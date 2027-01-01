@@ -177,8 +177,8 @@ flying profile(기존 flying/summonFloating 여부/실제 physical body 확인):
 | A08 | 철화 | 직격 5.22kg, 철편 총 5.22kg을 N등분 |
 | A09 | 전로시 | 10.44kg, 실제 방향 전환 이후의 명중 속도 |
 | A10 | 정심 | 준비 효과, J=0 |
-| A11 | 급락시 | 12.53kg, 단일 피해 표적과 실제 XYZ 입사 속도 |
-| A12 | 귀환시 | 10.44kg, 왕복 구간별 절반 배정, 첫 통과 .15와 실제 귀환 방향 |
+| A11 | 고리시 | 화살 본체의 접촉만. 조이는 쇠줄은 몸을 밀지 않는다 (SKILL-R2) |
+| A12 | 풍절시 | 화살 본체의 접촉만. 양옆의 풍압은 몸을 밀지 않는다 (SKILL-R2) |
 | A13 | 추혼시 | 10.44kg, 3D 횡조향 후 명중 속도 |
 | A14 | 급소시 | 7.31kg |
 | A15 | 칠성추혼 | 모탄 직격 10.44kg 또는 분열 15.66/7 kg. 차단된 발의 몫은 소멸한다. |
@@ -196,7 +196,7 @@ flying profile(기존 flying/summonFloating 여부/실제 physical body 확인):
 | M04 | 뇌호 | 기폭 radial J0=60; 후속 전도/번개 J=0 (기존 차폐 예외의 damage는 유지, 벽 통한 push 금지) |
 | M05 | 천뢰호 | marker/호리병 J=0; 실제 대상별 낙뢰 J0=90, 실제 contact/strike origin 방향; d=0일 때 strike direction(하향) |
 | M06 | 화호 | 직접 J=0; 기폭 radial J0=240, fireChip/ember 별도 예산 |
-| M07 | 파진목 | 설치 J=0; 파진 기폭 radial J0=45 (약한 압력) |
+| M07 | 파진목 | 설치 J=0; 기폭 radial J0=1,050에 쌓인 단계의 배율 1·1.4·1.9·2.5를 한 번 곱한다 (SKILL-R2) |
 | M08 | 유인진목 | 설치/접촉 J=0; 기존 유인을 force/target control로, §7 |
 | M09 | 축지진목 | J=0; explicit teleport lifecycle (gate 조건 유지) |
 | M10 | 회생진목 | none |
@@ -216,7 +216,7 @@ M13 main J0=525; d/R=.5일 때 J=262.5, 100kg 평행 방향이라면 d=.702m. ne
 | ID | 이름 | 전달 정책 |
 |---|---|---|
 | S00 | 평참 | radial J0=200 |
-| S01 | 도약참 | direct strike J0=180 + 실제 body contact (총 해당 target event ≤350N·s, 중복 방지) |
+| S01 | 쇄진연격 | 지나가며 벤 몸마다 directed J0=190을 한 번. 땅을 디딘 사람은 거의 밀리지 않는다 (SKILL-R2) |
 | S02 | 사생참 | radial J0=300 |
 | S03 | 횡참 | radial J0=220 |
 | S04 | 파산격 | landing radial J0=180+min(220,.22*m_caster*abs(vz_impact)), actual impact origin −.25m z; 기존 낙차 피해 별개, 착지 body energy도 공통 |
@@ -230,7 +230,7 @@ M13 main J0=525; d/R=.5일 때 J=262.5, 100kg 평행 방향이라면 d=.702m. ne
 | S12 | 회륜검기 | directional J0=160/N_blades, per-target cast cap 160 |
 | S13 | 파진연격 | 경로 strike J0=180, follow-up은 선택 검술 자체 profile |
 | S14 | 파열참 | hit radial J0=180, direct+area 동일 target 중복 없음 |
-| S15 | 쇄진돌격 | physical body contact + strike J0=180, 해당 접촉 episode 공격 추가 J≤180, 실제 contact m*v는 유지. 같은 target 매 tick 추가 impulse 금지. |
+| S15 | 질주참 | 처음 부딪힌 몸과의 실제 운동량 교환만. 덧붙는 strike J0=0 (SKILL-R2) |
 
 위의 max/cap은 스킬로 주입하는 추가 impulse 및 event budget에 대한 것이지 실제 물리 contact J를 왜곡하여 운동량 보존을 깨라는 뜻 아님. 도약참 총 event ≤350은 추가 공격 J를 필요시 감소시키는 목표; body contact 자체의 J가 350을 넘더라도 실제 response는 보존. intentional rush landing 보호가 이미 기예 특성으로 존재하면 impactDamageScale profile로 명시하고 동일 일반 낙하 임계값 사용. 피격 제어/연계 조건을 단순화하다 기존 기예 의미를 없애지 않는다.
 

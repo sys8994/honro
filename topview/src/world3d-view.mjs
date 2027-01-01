@@ -1426,7 +1426,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         attack.clock+=dt;attack.shoulder=shoulder;
         const projectile=shotProjectile(e,attack),{story}=attack;
         if(projectile)attack.lastPoint=projectile.xyz;
-        let view=attack.view=story.read(e.b,id=>this.shotBody(e,id),dt);
+        let view=attack.view=story.read(e.b,id=>this.shotBody(e,id),dt,z=>HONRO_CORE.stakeRanges(e,z).effect/HONRO_CORE.COMBAT_UNITS_PER_METER);
         if(attack.phase!=='resolve'){
           const activeBody=attack.melee?['flight','review'].includes(e.b.phase):
             attack.followActor&&(owner.airborne||e.b.phase==='flight'&&attack.clock<.22);
