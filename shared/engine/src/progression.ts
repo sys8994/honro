@@ -18,7 +18,10 @@ import { clamp } from './math';
 import { MANA_COST_MULTIPLIER,PLAYER_MAGE_DAMAGE_MULTIPLIER,PLAYER_MAGE_OFFENSE_BOOST,PLAYER_ARCHER_DAMAGE_MULTIPLIER,movementBudget,migrateMovementBudget,HERO_MOVEMENT_SCALE } from './balance';
 import {EATER_BASE_HP,SPIRIT_HP,SPIRIT_TURNS,SEW_TURNS,MANIFEST_FORM_BONUS,MANIFEST_TURNS,BETRAY_TURNS} from './occultData';
 export const CLASS_IDS: ClassId[] = ['mage', 'archer', 'knight', 'occultist'];
-export const MAX_LEVEL = 30;
+export const MAX_LEVEL = 80;
+// One authored growth step spans two hero levels. Monster levels and skill ranks keep their units.
+export const growthSteps = (level:number) => Math.max(0,level-1)/2;
+export const heroLevelFor = (level:number) => 2*level-1;
 export const ULTIMATES:Record<ClassId,string>={mage:'M99',archer:'A99',knight:'S99',occultist:'O16'};
 export interface Talent {id:string;cls:ClassId;branch:number;row:number;name:string;skill?:string;passive?:'power'|'vitality'|'mana'|'mobility'|'defense'|'regen'|'special';required:number;prereq?:string;maxRank:number;icon:string;desc:string;}
 export const BRANCHES:Record<ClassId,{name:string;color:string;tag:string}[]>={
@@ -30,7 +33,7 @@ export const BRANCHES:Record<ClassId,{name:string;color:string;tag:string}[]>={
 const layouts=SKILL_LAYOUTS;
 // Each branch opens at a different pace, while every old rank remains legal in existing saves.
 const unlockLevels=[[1,3,5,8,10],[1,2,6,8,12],[1,3,5,7,11],[1,2,4,9,12]];
-export const TALENTS:Talent[]=CLASS_IDS.flatMap(cls=>layouts[cls].flatMap((ids,branch)=>ids.map((id,row)=>({id,cls,branch,row,name:SKILLS[id].name,skill:id,passive:branch===3?'special' as const:undefined,required:unlockLevels[branch][row],prereq:branch!==3&&row>0?ids[row-1]:undefined,maxRank:8,icon:SKILLS[id].icon,desc:SKILLS[id].desc}))));
+export const TALENTS:Talent[]=CLASS_IDS.flatMap(cls=>layouts[cls].flatMap((ids,branch)=>ids.map((id,row)=>({id,cls,branch,row,name:SKILLS[id].name,skill:id,passive:branch===3?'special' as const:undefined,required:heroLevelFor(unlockLevels[branch][row]),prereq:branch!==3&&row>0?ids[row-1]:undefined,maxRank:8,icon:SKILLS[id].icon,desc:SKILLS[id].desc}))));
 /** Passive ranks depend on training, never on an active-skill slot. */
 export function passiveRank(u:Pick<Unit,'side'|'ranks'>,id:string){return u.side===0&&SKILLS[id]?.passive?clamp(Math.floor(u.ranks[id]||0),0,8):0;}
 /** Keep the first three ranks' bonuses. Later ranks have gentler, but nonzero, gains. */
@@ -46,7 +49,7 @@ export function skillManaFactor(rank:number){const n=clamp(rank-1,0,7);return 1-
 export function knockbackResistance(rank:number){const r=clamp(rank,0,8);return Math.min(.80,Math.min(3,r)*.22+Math.max(0,r-3)*.028);}
 export function volleyCount(rank:number){return 1+Math.min(5,Math.max(0,Math.floor(rank)));}
 export function volleyDamage(rank:number,index=1){return passiveTuning(rank).volleyFirst*Math.pow(.66,Math.max(0,index-1));}
-export function requiredRankLevel(n:Talent, rank:number){return Math.min(MAX_LEVEL,n.required+Math.floor(Math.max(0,rank-1)/2));}
+export function requiredRankLevel(n:Talent, rank:number){return Math.min(MAX_LEVEL,n.required+2*Math.floor(Math.max(0,rank-1)/2));}
 export interface EffectRow {label:string; value:string;}
 /** Keep rank plateaus, but omit mechanics that never change with investment. */
 export function skillGrowthRows(id:string,rank:number):EffectRow[]{
@@ -157,23 +160,25 @@ export function ultimateUnlocked(_h:HeroProgress,_cls:ClassId){return false;}
 export function ultimateSkill(cls:ClassId){return ULTIMATES[cls];}
 export const TALENT_MAP: Record<string, Talent> = Object.fromEntries(TALENTS.map(n => [n.id, n]));
 export const baseSkill = (cls: ClassId) => cls === 'mage' ? 'M01' : cls === 'archer' ? 'A01' : cls === 'knight' ? 'S00' : 'O01';
-/**
- * 9.1 progression curve.  The previous quadratic curve grew, but its per-level
- * increase was too uniform in play.  This power curve is deliberately convex:
- * early levels remain quick while late levels demand progressively larger gains.
- */
-export function xpToNext(level: number) {
+export function xpToNext(level:number) {
  const l=clamp(Math.floor(level),1,MAX_LEVEL);
- return l>=MAX_LEVEL?0:Math.round((180+90*Math.pow(l-1,1.65))*1.5);
+ return l===MAX_LEVEL?0:Math.round(.75*(180+90*Math.pow(Math.floor(growthSteps(l)),1.65)));
 }
-export function xpAtLevel(level: number) { let sum = 0; for (let i = 1; i < clamp(level, 1, MAX_LEVEL); i++) sum += xpToNext(i); return sum; }
-export const XP_CAP = xpAtLevel(MAX_LEVEL);
-export function levelOf(hero: HeroProgress | number) { const xp = typeof hero === 'number' ? hero : hero.xp; let l = 1; while (l < MAX_LEVEL && xp >= xpAtLevel(l + 1))
-    l++; return l; }
+// Both the field HUD and training checks read these cumulative thresholds frequently.
+const thresholds=[0,0];
+for(let l=1;l<MAX_LEVEL;l++)thresholds.push(thresholds[l]+xpToNext(l));
+export const xpAtLevel=(level:number)=>thresholds[clamp(Math.ceil(level),1,MAX_LEVEL)];
+export const XP_CAP=thresholds[MAX_LEVEL];
+export function levelOf(hero:HeroProgress|number) {
+ const xp=typeof hero==='number'?hero:hero.xp;
+ let level=1;
+ while(level<MAX_LEVEL&&xp>=thresholds[level+1])level++;
+ return level;
+}
 export function xpFraction(h: HeroProgress) { const l = levelOf(h); return l === MAX_LEVEL ? 1 : (h.xp - xpAtLevel(l)) / xpToNext(l); }
 export function freshHero(cls: ClassId): HeroProgress { const second=cls==='mage'?'M03':cls==='archer'?'A05':cls==='knight'?'S09':'O08'; return { xp: 0, ranks: cls!=='occultist'?{[baseSkill(cls)]:1}:{[baseSkill(cls)]:1,[second]:1}, statTraining:0, kills: 0, damage: 0, skillRevision:1, martialRevision:1,occultRevision:cls==='occultist'?1:undefined }; }
 export function freshRoster(): Roster { return { mage: freshHero('mage'), archer: freshHero('archer'), knight: freshHero('knight'), occultist: freshHero('occultist') }; }
-export function pointsEarned(h: HeroProgress) { return 3 + (levelOf(h) - 1) * 2; }
+export function pointsEarned(h: HeroProgress) { return 3 + (levelOf(h) - 1); }
 export const STAT_KEYS=['hp','mp','attack','armor','critChance','critMultiplier','move'] as const;
 export type StatKey=typeof STAT_KEYS[number];
 export const STAT_LABELS:Record<StatKey,string>={hp:'체력',mp:'기력',attack:'공격',armor:'방어',critChance:'치명 확률',critMultiplier:'치명 배율',move:'이동력'};
@@ -238,13 +243,13 @@ export function sanitizeLoadout(p: Profile, cls: ClassId) {
  p.loadouts[cls]=list;return list;
 }
 export function criticalStats(cls:ClassId,level=1,ranks:Record<string,number>={}){
- const base={archer:[.08,1.75,.002,.015],mage:[.04,1.5,.001,.01],knight:[.05,1.6,.0012,.012],occultist:[.06,1.55,.0015,.012]}[cls],L=Math.max(0,level-1),pass=cls==='archer'?(ranks.AP02||0):0;
+ const base={archer:[.08,1.75,.002,.015],mage:[.04,1.5,.001,.01],knight:[.05,1.6,.0012,.012],occultist:[.06,1.55,.0015,.012]}[cls],L=growthSteps(level),pass=cls==='archer'?(ranks.AP02||0):0;
  return {critChance:Math.min(.65,base[0]+L*base[2]+passiveTuning(pass).criticalChance),critMultiplier:Math.min(3,base[1]+L*base[3]+passiveTuning(pass).criticalMultiplier)};
 }
 export function stakeDuration(id:string,rank=1){return (id==='M09'?6:id==='M10'?4:2)+Math.max(0,rank-1)+1;}
 // Hwigyeom trades defense for attack on heavy sword charges, so the base guard is 10% higher (2026-12-13).
 export const HWIGYEOM_ARMOR_SCALE=1.10;
-export function heroStats(h:HeroProgress,cls:ClassId,loadout:string[]=[]){const level=levelOf(h),i=CLASS_IDS.indexOf(cls),L=level-1;
+export function heroStats(h:HeroProgress,cls:ClassId,loadout:string[]=[]){const level=levelOf(h),i=CLASS_IDS.indexOf(cls),L=growthSteps(level);
  const rank=(id:string)=>TALENT_MAP[id]?.cls===cls?rankPower(h.ranks[id]||0):0,vitality=cls==='knight'?durabilityPower(h.ranks.SP02||0):0,mobility=0,leap=rank('SP03'),defense=vitality;
  const hpBase=[390,365,610,460][i], hpGain=[32,30,48,36][i], armorBase=[.06,.08,.22,.11][i];
  const gain=STAT_GAINS[cls],invested=(key:StatKey)=>statTrainingRank(h)*gain[key],hp=(hpBase+L*hpGain)*(1+vitality*.05)*(1+invested('hp')),atkBase=[1.75,1.75,1.75,1.86][i],atkGain=[.18,.18,.18,.19][i],crit=criticalStats(cls,level,h.ranks),mp=Math.round(([120,96,104,144][i]+L*[8,6,7,9.5][i])*(1+invested('mp'))+(cls==='mage'?R.manaPool(h.ranks.MP02||0):0));
@@ -262,7 +267,7 @@ export function applyHero(u:Unit,h:HeroProgress,full=false,reason:'growth'|'equi
 export function applyLevelUp(u:Unit,h:HeroProgress,before:number){
  const after=levelOf(h);if(after<=before||u.level>=after)return null;
  const alive=!u.dead&&u.hp>0,hp=u.hp,focus=u.focus;
- applyHero(u,h,alive);
+ applyHero(u,h,alive,alive?'growth':'restore');
  if(!alive){u.hp=0;u.focus=clamp(focus,0,u.maxFocus);}
  return {before,after,alive,hp:Math.max(0,u.hp-hp),focus:Math.max(0,u.focus-focus)};
 }

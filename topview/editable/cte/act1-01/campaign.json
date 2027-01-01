@@ -185,45 +185,6 @@
         4.5
       ]
     },
-    "eco-chute-boar": {
-      "site": [
-        -17.4,
-        -5.6
-      ],
-      "kind": "boar",
-      "level": 1,
-      "role": "E2",
-      "look": [
-        -16.4,
-        -7
-      ]
-    },
-    "eco-bar-boar": {
-      "site": [
-        12.5,
-        3.2
-      ],
-      "kind": "boar",
-      "level": 1,
-      "role": "E4",
-      "look": [
-        12,
-        1.8
-      ]
-    },
-    "eco-bar-hound": {
-      "site": [
-        12.7,
-        7.4
-      ],
-      "kind": "hound",
-      "level": 1,
-      "role": "E4",
-      "look": [
-        11.8,
-        6.2
-      ]
-    },
     "foe-3": {
       "site": [
         -9.4,
@@ -262,19 +223,6 @@
         24.6,
         -21.2
       ]
-    },
-    "eco-camp-hound-b": {
-      "site": [
-        34.9,
-        -20.4
-      ],
-      "kind": "hound",
-      "level": 1,
-      "role": "E5",
-      "look": [
-        33.2,
-        -20.2
-      ]
     }
   },
   "spawnSites": {
@@ -296,24 +244,6 @@
       "level": 1,
       "role": "R1"
     },
-    "cart-wave/2": {
-      "site": [
-        10.4,
-        20.5
-      ],
-      "kind": "crow",
-      "level": 1,
-      "role": "R1"
-    },
-    "cart-wave/3": {
-      "site": [
-        12.6,
-        9
-      ],
-      "kind": "crow",
-      "level": 1,
-      "role": "R1"
-    },
     "ridge/foe-lord": {
       "site": [
         15.2,
@@ -325,33 +255,6 @@
       "elite": true,
       "name": "산군 사슴",
       "scale": 1.45
-    },
-    "ridge/1": {
-      "site": [
-        21,
-        -37
-      ],
-      "kind": "hound",
-      "level": 1,
-      "role": "R3"
-    },
-    "ridge/2": {
-      "site": [
-        18.8,
-        -42
-      ],
-      "kind": "hound",
-      "level": 1,
-      "role": "R3"
-    },
-    "ridge/3": {
-      "site": [
-        12.4,
-        -37.4
-      ],
-      "kind": "crow",
-      "level": 1,
-      "role": "R3"
     }
   },
   "behaviors": {
@@ -373,24 +276,6 @@
       "radius": 18,
       "after": "hunt"
     },
-    "eco-chute-boar": {
-      "mission": "wait",
-      "trigger": "approach",
-      "radius": 12,
-      "after": "hunt"
-    },
-    "eco-bar-boar": {
-      "mission": "wait",
-      "trigger": "approach",
-      "radius": 9,
-      "after": "hunt"
-    },
-    "eco-bar-hound": {
-      "mission": "wait",
-      "trigger": "approach",
-      "radius": 9,
-      "after": "hunt"
-    },
     "foe-3": {
       "mission": "wait",
       "trigger": "approach",
@@ -404,12 +289,6 @@
       "after": "hunt"
     },
     "eco-camp-hound-a": {
-      "mission": "wait",
-      "trigger": "approach",
-      "radius": 11,
-      "after": "hunt"
-    },
-    "eco-camp-hound-b": {
       "mission": "wait",
       "trigger": "approach",
       "radius": 11,

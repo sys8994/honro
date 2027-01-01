@@ -152,19 +152,6 @@
         73
       ]
     },
-    "watch-5-low-entry-1-1": {
-      "site": [
-        34.8,
-        69.4
-      ],
-      "kind": "hound",
-      "role": "E1",
-      "level": 5,
-      "look": [
-        36,
-        76
-      ]
-    },
     "s5-entry-boar": {
       "site": [
         32.8,
@@ -224,19 +211,6 @@
         54
       ],
       "kind": "shade",
-      "role": "E2",
-      "level": 5,
-      "look": [
-        59.5,
-        35.4
-      ]
-    },
-    "s5-entry-hound": {
-      "site": [
-        52.8,
-        58.8
-      ],
-      "kind": "hound",
       "role": "E2",
       "level": 5,
       "look": [
@@ -455,19 +429,6 @@
         60
       ]
     },
-    "lower-beasts/1": {
-      "site": [
-        34.2,
-        67.4
-      ],
-      "kind": "hound",
-      "role": "R1",
-      "level": 5,
-      "look": [
-        52,
-        60
-      ]
-    },
     "lower-beasts/2": {
       "site": [
         32,
@@ -494,38 +455,12 @@
         60
       ]
     },
-    "pine-flight/1": {
-      "site": [
-        66.6,
-        28.8
-      ],
-      "kind": "crow",
-      "role": "R2",
-      "level": 5,
-      "look": [
-        74,
-        60
-      ]
-    },
     "pine-flight/2": {
       "site": [
         65.2,
         28.2
       ],
       "kind": "crow",
-      "role": "R2",
-      "level": 5,
-      "look": [
-        74,
-        60
-      ]
-    },
-    "pine-flight/3": {
-      "site": [
-        62,
-        20.8
-      ],
-      "kind": "bat",
       "role": "R2",
       "level": 5,
       "look": [
@@ -598,12 +533,6 @@
       "anchor": "gorge",
       "radius": 12
     },
-    "watch-5-low-entry-1-1": {
-      "mission": "wait",
-      "trigger": "approach",
-      "anchor": "gorge",
-      "radius": 12
-    },
     "s5-entry-boar": {
       "mission": "wait",
       "trigger": "approach",
@@ -629,12 +558,6 @@
       "radius": 11
     },
     "s5-cave-shade": {
-      "mission": "wait",
-      "trigger": "approach",
-      "anchor": "receiver",
-      "radius": 11
-    },
-    "s5-entry-hound": {
       "mission": "wait",
       "trigger": "approach",
       "anchor": "receiver",

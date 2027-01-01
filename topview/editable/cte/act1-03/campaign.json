@@ -214,19 +214,6 @@
         59.6
       ]
     },
-    "site-3-patrol-3-1": {
-      "site": [
-        68.6,
-        57.8
-      ],
-      "kind": "hound",
-      "role": "E4",
-      "level": 3,
-      "look": [
-        67.6,
-        59.6
-      ]
-    },
     "site-3-patrol-3-2": {
       "site": [
         71.8,
@@ -279,45 +266,6 @@
         52
       ]
     },
-    "field-b": {
-      "site": [
-        12,
-        49.9
-      ],
-      "kind": "boar",
-      "role": "E6",
-      "level": 3,
-      "look": [
-        10,
-        53
-      ]
-    },
-    "field-c": {
-      "site": [
-        11.4,
-        54
-      ],
-      "kind": "hound",
-      "role": "E6",
-      "level": 3,
-      "look": [
-        9,
-        51
-      ]
-    },
-    "loft-a": {
-      "site": [
-        51.4,
-        25.4
-      ],
-      "kind": "ghost",
-      "role": "E7",
-      "level": 3,
-      "look": [
-        50,
-        42
-      ]
-    },
     "loft-c": {
       "site": [
         56.2,
@@ -341,19 +289,6 @@
       "level": 3,
       "look": [
         60,
-        78
-      ]
-    },
-    "flat-b": {
-      "site": [
-        61.4,
-        66.9
-      ],
-      "kind": "human",
-      "role": "E8",
-      "level": 3,
-      "look": [
-        62,
         78
       ]
     },
@@ -408,34 +343,12 @@
         42
       ]
     },
-    "dock-beasts/1": {
-      "site": [
-        76.4,
-        57.8
-      ],
-      "kind": "hound",
-      "role": "R1",
-      "level": 3,
-      "look": [
-        60,
-        42
-      ]
-    },
     "dock-beasts/2": {
       "site": [
         69.6,
         14.6
       ],
       "kind": "crow",
-      "role": "R2",
-      "level": 3
-    },
-    "dock-beasts/3": {
-      "site": [
-        71.8,
-        16.2
-      ],
-      "kind": "bat",
       "role": "R2",
       "level": 3
     }
@@ -495,13 +408,6 @@
       "radius": 12,
       "after": "hunt"
     },
-    "site-3-patrol-3-1": {
-      "mission": "wait",
-      "trigger": "approach",
-      "anchor": "site-3-patrol-3-0",
-      "radius": 12,
-      "after": "hunt"
-    },
     "site-3-patrol-3-2": {
       "mission": "wait",
       "trigger": "approach",
@@ -530,27 +436,6 @@
       "radius": 12,
       "after": "hunt"
     },
-    "field-b": {
-      "mission": "wait",
-      "trigger": "approach",
-      "anchor": "field-a",
-      "radius": 12,
-      "after": "hunt"
-    },
-    "field-c": {
-      "mission": "wait",
-      "trigger": "approach",
-      "anchor": "field-a",
-      "radius": 12,
-      "after": "hunt"
-    },
-    "loft-a": {
-      "mission": "wait",
-      "trigger": "approach",
-      "anchor": "ledger",
-      "radius": 13,
-      "after": "hunt"
-    },
     "loft-c": {
       "mission": "wait",
       "trigger": "approach",
@@ -559,13 +444,6 @@
       "after": "hunt"
     },
     "flat-a": {
-      "mission": "wait",
-      "trigger": "approach",
-      "anchor": "mudflat",
-      "radius": 11,
-      "after": "hunt"
-    },
-    "flat-b": {
       "mission": "wait",
       "trigger": "approach",
       "anchor": "mudflat",

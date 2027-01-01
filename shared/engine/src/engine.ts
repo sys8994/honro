@@ -46,7 +46,7 @@ import {lureStakeFor} from './totemBehavior';
 import {targetOptions, tacticsLevel, smartAim, shotWorth, quickShotSteps, planEnemyLuresSteps, planEnemyMoveSteps, advanceEnemyMove, targetFor, chooseEnemyShotSteps, shotViable, flyingEnemy, knockbackFlyingEnemy, planWaitingFlights, FLY_MOVE_BUDGET} from './enemyAI';
 import {STEP, clamp, rad, segRect, segmentProjectileTerrain, topAt, terrainSurfaces, terrainRectIntersects, dist, AIM_MIN, AIM_MAX} from './math';
 import {groundY, makeUnit} from './world';
-import {grantXP, applyLevelUp, recommendedLevel, equippedRank, passiveRank, skillDamageFactor, skillRankDamage, skillRadiusFactor, skillManaFactor, volleyCount, volleyDamage, knockbackResistance, ultimateUnlocked} from './progression';
+import {growthSteps, grantXP, applyLevelUp, recommendedLevel, equippedRank, passiveRank, skillDamageFactor, skillRankDamage, skillRadiusFactor, skillManaFactor, volleyCount, volleyDamage, knockbackResistance, ultimateUnlocked} from './progression';
 const CURSES = new Set(['curseLight','curseBetray','curseDot','curseBind','curseChain','curseManifest','curseEnthrall','curseEarth']);
 /** 줄지어 선 적을 훑는 혼령의 몸집 (약 0.3m). */
 const WRAITH_RADIUS=34;
@@ -1546,7 +1546,7 @@ export abstract class Engine {
         const base={lantern:{atk:.78,h:54,r:16},gleaner:{atk:0,h:46,r:14},echo:{atk:0,h:26,r:9},sew:{atk:0,h:34,r:10},eater:{atk:0,h:EATER_SIZE.h,r:EATER_SIZE.r}}[kind];
         const planar=(this as any).summonGround?.({x,y,xyz:origin?.xyz},base.r,floating,kind);
         if((this.b as any).honroTopview&&!planar){this.message('이곳에는 소환령이 설 수 없습니다.');return;}
-        const hp=Math.round(SPIRIT_HP[kind]*(1+.07*(rank-1))*(.78+owner.level*.027));
+        const hp=Math.round(SPIRIT_HP[kind]*(1+.07*(rank-1))*(.78+(1+growthSteps(owner.level))*.027));
         const dur=kind==='eater'?eaterTuning(rank).turns:kind==='sew'?SEW_TURNS[rank-1]:SPIRIT_TURNS[rank-1];
         const summon=makeUnit('occultist',kind==='eater'?1:0,planar?.x??clamp(x,30,this.b.width-30),planar?planar.y+base.h*.5:y,{id:`summon-${this.b.nextId++}`,name:{lantern:'등불귀',gleaner:'갈무리령',echo:'반향령',sew:'매혼령',eater:'먹귀'}[kind],role:`summon-${kind}`,summoned:true,summonOwner:owner.id,summonKind:kind,summonRank:rank,summonExpires:this.b.round+dur-1,hp,maxHp:hp,r:base.r,h:base.h,attack:owner.attack*base.atk*(1+.055*(rank-1)),armor:kind==='eater'?0:.07,focus:0,maxFocus:0,regen:0,loadout:[],fixed:floating,summonFloating:floating,acted:true,moveLeft:0,maxMove:0,walkSpeed:0,ranks:{...owner.ranks},awake:true,xpBudget:0});
         if(planar?.xyz)summon.summonXYZ=planar.xyz;

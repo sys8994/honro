@@ -125,19 +125,6 @@
         84
       ]
     },
-    "foe-0-cluster": {
-      "site": [
-        25,
-        73.6
-      ],
-      "kind": "hound",
-      "role": "E1",
-      "level": 2,
-      "look": [
-        42,
-        80
-      ]
-    },
     "foe-3": {
       "site": [
         23.6,
@@ -229,84 +216,6 @@
         56.4
       ]
     },
-    "foe-4-cluster": {
-      "site": [
-        54.4,
-        58
-      ],
-      "kind": "hound",
-      "role": "E4",
-      "level": 2,
-      "look": [
-        53.4,
-        56.4
-      ]
-    },
-    "eco-drink-a": {
-      "site": [
-        44.2,
-        76.4
-      ],
-      "kind": "hound",
-      "role": "E6",
-      "level": 2,
-      "look": [
-        46.6,
-        77.6
-      ]
-    },
-    "eco-drink-b": {
-      "site": [
-        43,
-        78.2
-      ],
-      "kind": "hound",
-      "role": "E6",
-      "level": 2,
-      "look": [
-        41,
-        79.4
-      ]
-    },
-    "eco-slope-a": {
-      "site": [
-        68.7,
-        71.6
-      ],
-      "kind": "boar",
-      "role": "E7",
-      "level": 2,
-      "look": [
-        62,
-        75
-      ]
-    },
-    "eco-slope-b": {
-      "site": [
-        68.8,
-        74.8
-      ],
-      "kind": "hound",
-      "role": "E7",
-      "level": 2,
-      "look": [
-        61,
-        79
-      ]
-    },
-    "eco-slope-d": {
-      "site": [
-        65.8,
-        55.8
-      ],
-      "kind": "boar",
-      "role": "E7",
-      "level": 2,
-      "look": [
-        56,
-        58
-      ]
-    },
     "foe-1": {
       "site": [
         36.4,
@@ -340,45 +249,6 @@
       "look": [
         60,
         74
-      ]
-    },
-    "road-pressure/1": {
-      "site": [
-        66.8,
-        73
-      ],
-      "kind": "hound",
-      "role": "R1",
-      "level": 2,
-      "look": [
-        60,
-        75
-      ]
-    },
-    "last-flight/0": {
-      "site": [
-        57.4,
-        5.4
-      ],
-      "kind": "hound",
-      "role": "R3",
-      "level": 2,
-      "look": [
-        47,
-        12
-      ]
-    },
-    "last-flight/1": {
-      "site": [
-        59.4,
-        6.4
-      ],
-      "kind": "hound",
-      "role": "R3",
-      "level": 2,
-      "look": [
-        47,
-        12
       ]
     },
     "last-flight/2": {
@@ -442,13 +312,6 @@
       "radius": 9,
       "after": "hunt"
     },
-    "foe-0-cluster": {
-      "mission": "wait",
-      "trigger": "approach",
-      "anchor": "foe-0",
-      "radius": 9,
-      "after": "hunt"
-    },
     "foe-3": {
       "mission": "wait",
       "trigger": "approach",
@@ -475,48 +338,6 @@
       "trigger": "approach",
       "anchor": "rightBasin",
       "radius": 13,
-      "after": "hunt"
-    },
-    "foe-4-cluster": {
-      "mission": "wait",
-      "trigger": "approach",
-      "anchor": "rightBasin",
-      "radius": 13,
-      "after": "hunt"
-    },
-    "eco-drink-a": {
-      "mission": "wait",
-      "trigger": "approach",
-      "anchor": "eco-drink-a",
-      "radius": 15,
-      "after": "hunt"
-    },
-    "eco-drink-b": {
-      "mission": "wait",
-      "trigger": "approach",
-      "anchor": "eco-drink-a",
-      "radius": 15,
-      "after": "hunt"
-    },
-    "eco-slope-a": {
-      "mission": "wait",
-      "trigger": "approach",
-      "anchor": "road-pressure",
-      "radius": 11,
-      "after": "hunt"
-    },
-    "eco-slope-b": {
-      "mission": "wait",
-      "trigger": "approach",
-      "anchor": "road-pressure",
-      "radius": 11,
-      "after": "hunt"
-    },
-    "eco-slope-d": {
-      "mission": "wait",
-      "trigger": "approach",
-      "anchor": "rightBasin",
-      "radius": 10,
       "after": "hunt"
     }
   },
