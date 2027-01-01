@@ -146,7 +146,8 @@ export function hwigyeomAction(u,hpx,clips,sword,flight,time=hpx?.time){
     }
     if(!contact||since<0){
       // The blow falls on the first HPX tick past its delay, so swing to that.
-      const delay=action?.windup??.075,due=Math.floor(delay*30+1.001)/30;
+      // The record of the contact no longer says how long that was: count back.
+      const delay=action?.windup??.075,due=contact?Math.max(1/30,elapsed-since):Math.floor(delay*30+1.001)/30;
       const windup=clamp(contact?1+since/due:elapsed/due);
       // A long windup is authored to its beats; only a short one is eased.
       const t=clip==='Slash'?settle(windup):windup;
@@ -194,6 +195,13 @@ export function hwigyeomAction(u,hpx,clips,sword,flight,time=hpx?.time){
       if(since<clips.RushLand+contactTime+clips.RushRecover&&!hpx.locomoting){
         return recoveryPose('RushRecover',since-clips.RushLand-contactTime,clips);
       }
+    }
+    // The thrust is spent a few frames before the feet are down: he comes to the ground in the pose he flew in.
+    if(!hpx.ground&&takeoff?.at>(land?.at??-Infinity)){
+      // That drop is a takeoff of its own to the engine; the flight is counted from the launch.
+      if(action.phase==='release')return pose('Rush',flown(age));
+      const from=markers.Rush.phase;
+      return pose('Rush',from+age/.18*(1-from),0);
     }
     if(action.phase==='release'&&age<.065)return pose('Rush',age/.28);
     return null;

@@ -1,3 +1,4 @@
+import '../../topview/tests/no-pictures.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {clipFindings,runtimeAudit,judge,gate,handTurnLimit} from './audit.mjs';
@@ -80,7 +81,7 @@ test('light audit rejects planted faults on a real rig, including rotation with 
   assert.ok(probe(walk).some(f=>f.metric==='slide mm'));
   // Corrupt only the skin weights, with all bones in a known-good pose.
   sample();
-  const mesh=model.scene.getObjectByProperty('isSkinnedMesh',true);
+  const mesh=model.scene.getObjectsByProperty('isSkinnedMesh',true).find(m=>/skin/.test(m.material.name));
   const {skinWeight,skinIndex}=mesh.geometry.attributes;
   const head=mesh.skeleton.bones.indexOf(get('head'));
   for(let i=0;i<skinWeight.count;i++)if(skinWeight.getY(i)>.2&&skinWeight.getY(i)<.8){
@@ -151,7 +152,8 @@ for(const kind of Object.keys(heroes)){
         }
       }
       const {markers,casts}=manifest[kind].geometry.sockets,marker=markers?.[clip.name]??casts?.[clip.name];
-      if(marker){
+      // A stroke read from its trace alone publishes a time and no contact.
+      if(marker?.tip||marker?.socket){
         action.reset();mixer.setTime(marker.phase*clip.duration);scene.updateMatrixWorld(true);
         const contacts=marker.tip?{SwordTip:marker.tip,SwordGrip:marker.grip}:{[marker.socket]:marker.origin};
         for(const [name,value] of Object.entries(contacts)){

@@ -18,7 +18,7 @@ function heldBow(mesh){
     const held=i=>{let k=0;for(let n=1;n<4;n++)if(weight.getComponent(i,n)>weight.getComponent(i,k))k=n;return of[joint.getComponent(i,k)];};
     const g=new THREE.BufferGeometry(),index=[];
     for(const [name,row] of Object.entries(source.attributes))g.setAttribute(name,row);
-    for(let i=0;i<source.index.count;i+=3){const t=[0,1,2].map(k=>source.index.getX(i+k));if(t.every(held))index.push(...t);}
+    for(let i=0,end=source.userData.tiers?.[0][1]??source.index.count;i<end;i+=3){const t=[0,1,2].map(k=>source.index.getX(i+k));if(t.every(held))index.push(...t);}
     g.setIndex(index);bows.set(source,g);
   }
   return bows.get(mesh.geometry);

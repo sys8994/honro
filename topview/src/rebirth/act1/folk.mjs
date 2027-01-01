@@ -31,11 +31,16 @@ export function folkManifest(manifest){
 const clamp=THREE.MathUtils.clamp,smooth=THREE.MathUtils.smoothstep;
 const light=(r,g,b)=>.2126*r+.7152*g+.0722*b;
 
+// The far tiers lie behind the full triangles in the same index (../../actor-lods.mjs).
+function sameTriangles(g,source){
+  g.setIndex(source.index);g.setDrawRange(source.drawRange.start,source.drawRange.count);
+  Object.assign(g.userData,source.userData);g.boundingBox=source.boundingBox;g.boundingSphere=source.boundingSphere;
+}
 // What a vertex is made of comes with the model (`_PART` of tools/rebirth/folk/trim.py): 1 coat, 2 sleeve, 3 what is worn below, 8 what is worn over the coat.
 function dye(mesh,{coat,hem,back}){
   const source=mesh.geometry,g=mesh.geometry=new THREE.BufferGeometry(),from=source.getAttribute('color'),parts=source.getAttribute('_part'),color=new THREE.BufferAttribute(new Float32Array(from.count*3),3);
   for(const [name,row] of Object.entries(source.attributes))g.setAttribute(name,name==='color'?color:row);
-  g.setIndex(source.index);g.boundingBox=source.boundingBox;g.boundingSphere=source.boundingSphere;
+  sameTriangles(g,source);
   const cloth={1:coat,2:coat,3:hem,8:back??coat.map(v=>v*.42)},sum={},n={};
   const at=i=>parts.getX(i)*(parts.normalized?255:1)|0;
   for(let i=0;i<from.count;i++){const p=at(i);if(cloth[p]){sum[p]=(sum[p]??0)+light(from.getX(i),from.getY(i),from.getZ(i));n[p]=(n[p]??0)+1;}}
@@ -51,7 +56,7 @@ function slim(mesh){
   const source=mesh.geometry,place=source.getAttribute('position'),joint=source.getAttribute('skinIndex'),weight=source.getAttribute('skinWeight'),at=new Float32Array(place.count*3),p=new THREE.Vector3(),m=new THREE.Matrix4(),{bones,boneInverses}=mesh.skeleton;
   const g=mesh.geometry=new THREE.BufferGeometry();
   for(const [name,row] of Object.entries(source.attributes))g.setAttribute(name,row);
-  g.setIndex(source.index);g.boundingBox=source.boundingBox;g.boundingSphere=source.boundingSphere;
+  sameTriangles(g,source);
   for(let i=0;i<place.count;i++){
     let best=0;for(let k=1;k<4;k++)if(weight.getComponent(i,k)>weight.getComponent(i,best))best=k;
     const j=joint.getComponent(i,best),name=bones[j].name;p.fromBufferAttribute(place,i);
