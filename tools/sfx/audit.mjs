@@ -126,7 +126,7 @@ const linkedEffects=new Map([...(gear+'\n'+engine).matchAll(/actorSound\([^,]+,'
 if(gear.includes("phase:'recoil',model:'ice',skill:'da_heal'"))linkedEffects.set('da_heal','recoil');
 for(const id of ['so_land','da_cover'])if(gear.includes("'"+id+"'"))linkedEffects.set(id,linkedEffects.get('gear'));
 const modifiers=new Set(['se_recover','hw_life','co_stable','co_wild','co_soul','co_armor','da_reserve','hw_takeoff','so_ground']);
-const inherit={se_drop:'A11.block',da_stake:'M11.reflect',da_sky:'M05.burst',da_arc:'M03.burst',
+const inherit={se_drop:'A11.split',da_stake:'M11.reflect',da_sky:'M05.burst',da_arc:'M03.burst',
   hw_jump_cost:'S04.landing',hw_guard:'S08.block',hw_blade:'S09.flight.start',so_echo:'O15.summon',co_jump:'jump'};
 for(const item of C.EQUIPMENT_ITEMS){
   const e=effects.get(item.effectId),id=item.effectId;

@@ -525,6 +525,8 @@ export function galeWings(ink,e,time,ground){
 }
 const sideOf=d=>{const n=Math.hypot(d.x,d.y)||1;return {x:d.y/n,y:-d.x/n,z:0};};
 function galeWake(ink,{points,head,seen},time){
+  // 와류와 바람 면은 한 칸 걸러 이어도 둥글다. 땅에 쓸린 흙은 모든 점에서 본다.
+  const trail=points.filter((q,i)=>i%2===0||i===points.length-1);
   const live=1-smooth(0,.12,time-seen),age=q=>time-q.t,gone=q=>1-smooth(.10,galeLife,age(q));
   for(const k of [-1,1]){
     const s=sideOf(head.d);
@@ -543,19 +545,22 @@ function galeWake(ink,{points,head,seen},time){
     }
     // 날 끝에서 풀리는 와류. 뒤로 갈수록 크게 말리고 옅어진다.
     for(const strand of [0,1,2]){
-      const row=points.map(q=>{
+      const row=trail.map(q=>{
         const t=age(q),side=sideOf(q.d),curl=(.03+.30*out(t/.45))*(strand?1:.62),turn=q.m*1.35*k+strand*2.1-t*9*k;
         const c=add(q,side,k*(q.half*(.90+.12*out(t/.5))+Math.cos(turn)*curl));c.z+=Math.sin(turn)*curl+.10*t;return c;});
-      if(row.length>2){const n=row.length-1;ink.line(row,strand?.010:.014,strand?.40:.62,strand===2?soot:strand?mist:pale,false,f=>gone(points[Math.round(f*n)])*Math.min(1,f*6));}
+      if(row.length>2){const n=row.length-1;ink.line(row,strand?.010:.014,strand?.40:.62,strand===2?soot:strand?mist:pale,false,f=>gone(trail[Math.round(f*n)])*Math.min(1,f*6));}
     }
   }
-  for(let i=1;i<points.length;i++){
-    const q=points[i],t=age(q),fade=gone(q),side=sideOf(q.d);
-    // 베인 바람의 얇은 면. 가운데는 비고 가장자리에 결이 선다.
-    const last=points[i-1],ls=sideOf(last.d);
-    for(const k of [-1,1])ink.quad(add(last,ls,k*last.half*.35),add(q,side,k*q.half*.35),add(q,side,k*q.half),add(last,ls,k*last.half),mist,0,0,.15*fade,.15*fade);
+  // 베인 바람의 얇은 면. 가운데는 비고 가장자리에 결이 선다.
+  for(let i=1;i<trail.length;i++){
+    const q=trail[i],last=trail[i-1],side=sideOf(q.d),ls=sideOf(last.d),w=.15*gone(q);
+    for(const k of [-1,1])ink.quad(add(last,ls,k*last.half*.35),add(q,side,k*q.half*.35),add(q,side,k*q.half),add(last,ls,k*last.half),mist,0,0,w,w);
+  }
+  for(const [i,q] of points.entries()){
+    if(q.floor===null)continue;
+    const t=age(q),fade=gone(q),side=sideOf(q.d);
     // 땅 가까이 지나면 풀과 마른 흙이 바깥으로 눕는다.
-    const low=q.floor===null?9:q.z-q.floor;
+    const low=q.z-q.floor;
     if(low<1.7)for(const k of [-1,1]){
       const n=noise(i*3.1+k),go=q.half*(.55+.5*n)+1.15*out(t/.42),c={...add(q,side,k*go),z:q.floor+.06+(.55+.6*n)*t-.9*t*t};
       if(c.z>q.floor)ink.line([add(c,side,-k*.22),add(c,q.d,.05),{...add(c,side,k*.16),z:c.z+.07}],.035+.06*n,.46*fade*(1-low/1.9),n>.45?dustPale:soot,true);
@@ -567,7 +572,7 @@ export function galeCut(ink,{at,dir},age){
   const life=artLife.galeCut,f=unit(dir),up=unit(cross(f,sideOf(f))),open=out(age/.08),fade=1-smooth(.10,life,age);
   for(const [lean,w] of [[1,1],[-.7,.72]]){
     const arc=Array.from({length:11},(_,i)=>{const k=i/10*2-1;return add(add(at,up,lean*k*.62*w*open),f,(.34-.52*k*k)*w*open+age*.9);});
-    ink.line(arc,.075*w,.38*fade,soot,true);ink.line(arc,.020*w,.9*fade,paper,true);
+    ink.line(arc,.055*w,.36*fade,soot,true);ink.line(arc,.012*w,.9*fade,pale,true);
   }
   for(let n=0;n<7;n++){const a=noise(n*3),p=add(add(at,f,(.3+1.5*a)*out(age/.3)),up,(noise(n*7)-.5)*.9);ink.line([p,add(p,f,.16+.12*a)],.015,.72*fade,n%3?paper:mist,true);}
 }

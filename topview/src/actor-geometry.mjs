@@ -84,7 +84,7 @@ export function partyIdentity(unit){
   return /^p[0-3]$/.test(unit.id)?heroes[unit.cls]??null:null;
 }
 
-/** 갈무리령은 지팡이 든 수호령의 몸을, 매혼령은 땅에 매인 혼의 몸을 쓴다. */
+/** 부름을 받은 혼의 판정 몸. 갈무리령은 맞지 않는 주머니라 작은 혼의 몸을 빌린다. */
 const summonBodies={gleaner:'echo',sew:'earthbound'};
 export function actorIdentity(unit,stage){
   const required=key=>{

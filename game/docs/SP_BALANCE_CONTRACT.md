@@ -1,6 +1,6 @@
 # SP와 기예의 정량 계약
 
-2027-01-01 · [SKILL-R 후속 기획 §2·§6](genesis/SKILL_R_PLAN.ko.md) · 구현 지시. 현재 앱의 이전 평가 결과는 [기존 보고서](genesis/SKILL_R_REPORT.ko.md)에 보존한다.
+2027-01-01 · [SKILL-R 후속 기획 §2·§6](genesis/SKILL_R_PLAN.ko.md) · 구현됨. 결과는 [보고서](genesis/SKILL_R_REPORT.ko.md#9-skill-r2--플레이-피드백-2차)에 있다.
 
 [경지 성장](LEVELUP_COMPANION_GROWTH.md)에 따라 초기 3 SP에 매 경지 1 SP를 더한다. 기존 한 성장 구간의 총 2 SP, 각 투자 비용과 상한은 유지한다.
 

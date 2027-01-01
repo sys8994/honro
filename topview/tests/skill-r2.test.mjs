@@ -111,3 +111,23 @@ test('파진목은 세 라운드까지 묵을수록 커지고, 터진 다음 라
   for(let i=1;i<4;i++)for(const key of ['damage','impulse','radius'])assert.ok(C.stakeCharge[i][key]>C.stakeCharge[i-1][key]);
   assert.deepEqual([0,1,2,3,7].map(C.sealWeakness),[0,.1,.2,.3,.3].map(v=>v===.3?C.sealWeakness(3):v));
 });
+test('박힌 진목은 저장한 턴에서 이어도 쌓인 단계와 이미 만난 적, 머문 라운드를 잊지 않는다',()=>{
+  const save=f=>{f.b.stakes=JSON.parse(JSON.stringify(f.b.stakes));};
+  const run=f=>{f.b.phase='enemy';for(let i=0;i<60;i++){C.tickRedesign(f.e,1/30);tick(f);}};
+  // 적이 먼 곳에 있을 때 꽂고 두 라운드를 묵힌 뒤 적이 밟는다.
+  const plant=(id,saved,rounds)=>{
+    const f=make(id,8,{targetAt:{x:20,y:10,z:0}});
+    f.e.worldBodies.place(f.target,{x:60,y:60,z:0},true);
+    assert.ok(f.e.fire(id,0,.4,false,20));settle(f);
+    const z=f.b.stakes[0];assert.ok(z?.xyz);
+    f.b.round+=rounds;if(saved)save(f);
+    f.e.worldBodies.place(f.target,{x:z.xyz.x+.3,y:z.xyz.y,z:0},true);run(f);
+    return f;
+  };
+  const fresh=plant('M07',false,0).hurts[0].n,ripe=plant('M07',false,2).hurts[0].n,kept=plant('M07',true,2).hurts[0].n;
+  assert.ok(ripe>fresh*1.3);near(kept,ripe,.5);
+  const lure=plant('M08',true,0),met=lure.hurts.length;assert.equal(met,1);
+  save(lure);lure.b.round++;run(lure);assert.equal(lure.hurts.length,met);
+  const seal=plant('M99',true,0),since=seal.b.stakes[0].stay[seal.target.id];
+  seal.b.round+=2;save(seal);run(seal);assert.equal(seal.b.stakes[0].stay[seal.target.id],since);
+});
