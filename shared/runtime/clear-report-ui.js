@@ -10,7 +10,7 @@ function growthRows(r){return [...r.order,...R.ALL.filter(cls=>!r.order.includes
 function growth(r){return `<div class="report-growth" aria-label="동행별 실제 경험치와 경지">${growthRows(r).map(cls=>{
  const x=r.xp[cls];if(!x)return `<p>${esc(name(cls))} · 경험치 기록 없음</p>`;
  const before=C.levelOf(x.before),after=C.levelOf(x.last),up=after>before,paid=x.combat+x.settlement+x.reunion,cap=after===C.MAX_LEVEL,value=cap?1:Math.max(0,x.last-C.xpAtLevel(after)),max=cap?1:C.xpToNext(after);
- return `<div class="report-growth-row" data-report-growth="${cls}"><div><strong>${esc(name(cls))}</strong><span>경지 ${before} → ${after}${up?'<b class="report-level-up">경지 상승</b>':''}</span><b>XP +${n(paid)}</b></div><progress value="${value}" max="${max}" aria-label="${esc(name(cls))} 경지 ${after} 경험치 진행"></progress><small>${cap?'최대 경지 30':`${n(value)} / ${n(max)}`}${r.partial?' · 기록 시작 이후':''}${!r.order.includes(cls)?(r.reunionStages?' · 합류 정산':' · 미참전 수령'):''}${x.recovered?' · 과거 성장 복구 +'+n(x.recovered)+' XP (이번 보상 제외)':''}</small></div>`;
+ return `<div class="report-growth-row" data-report-growth="${cls}"><div><strong>${esc(name(cls))}</strong><span>경지 ${before} → ${after}${up?'<b class="report-level-up">경지 상승</b>':''}</span><b>XP +${n(paid)}</b></div><progress value="${value}" max="${max}" aria-label="${esc(name(cls))} 경지 ${after} 경험치 진행"></progress><small>${cap?'최대 경지 '+C.MAX_LEVEL:`${n(value)} / ${n(max)}`}${r.partial?' · 기록 시작 이후':''}${!r.order.includes(cls)?(r.reunionStages?' · 합류 정산':' · 미참전 수령'):''}${x.recovered?' · 과거 성장 복구 +'+n(x.recovered)+' XP (이번 보상 제외)':''}</small></div>`;
  }).join('')}</div>`;}
 function summary(r,joined=[]){if(!r)return '<p>이 클리어의 보고서 기록이 없습니다.</p>';
  const p=r.partial?'기록 이후 ':'';

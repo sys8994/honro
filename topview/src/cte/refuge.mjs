@@ -29,8 +29,10 @@ export function readRefuge(manifest,{anchor,bad}){
 
 /** Puts them into a new battle; seats and headings come with the other actors. */
 export function addRefugees(b,map,ally){
+  const C=globalThis.HONRO_CORE,leader=b.units.find(v=>v.side===0)?.level??1;
+  const escortLevel=Math.min(C.MONSTER_LEVEL_MAX,1+Math.floor(C.growthSteps(leader)));
   for(const [id,who] of Object.entries(map.refuge?.people??{})){
-    const {name,level}=map.actorSites[id],u=ally(b,id,'refugee','ally-refugee',level??b.units.find(v=>v.side===0)?.level??1,0,0);
+    const {name,level}=map.actorSites[id],u=ally(b,id,'refugee','ally-refugee',level??escortLevel,0,0);
     Object.assign(u,{folk:who.body,honroType:'refugee',honroCivilian:true,honroNonlethal:true,honroSheltered:true,tvRefuge:{at:'wait',step:0}},
       name&&{name},who.scale&&{tvCteActorScale:who.scale});
     b.units.push(u);
