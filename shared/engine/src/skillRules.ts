@@ -23,6 +23,10 @@ export const woundDamage=(rank:number)=>learned(3,8,rank);
 /* ── 담허 ── */
 export const frostRadiusScale=1;
 export const dischargeRule=(rank:number|undefined)=>({reach:mix(2.9,3.7,rank),damage:.62,limit:2,interval:.40,travel:2.2});
+/** 겨누지도 모으지도 않는 기예. 누르는 순간 그 자리에서 일어난다. */
+export const instantCast=(skill:{mode:string}|undefined)=>skill?.mode==='prepare'||skill?.mode==='summonEcho';
+/** 반향령이 소단을 따라 쏘기까지의 시각과 반향령끼리의 시차(초). */
+export const ECHO_LAG=.30,ECHO_STAGGER=.20;
 export const whirlRule=(rank:number|undefined)=>({speed:mix(13,20,rank),radius:4,height:6,seconds:3.5,drag:110,interval:.5,ticks:7,damage:.17});
 export const resonanceRule={shell:1,inside:.40} as const;
 /** 진목: 1→8경지 총 설치 거리와 발동 반경. 기존 성장과 겹쳐 곱하지 않는다. */
@@ -46,9 +50,11 @@ export const COMBO_CUTS:readonly SwordCut[]=[
 export const DOWN_CUT={roll:90,from:78,to:-68,reach:1.2} as const;
 export const guardRule=(rank:number|undefined)=>({radius:6,reduction:mix(.30,.50,rank),reflect:mix(.30,.60,rank)});
 export const THRUST={life:.15,tip:.25,pierce:.50,reach:1.55,width:.34} as const;
-export const crossfallRule=(rank:number|undefined)=>({distance:mix(10,16,rank),width:mix(1.5,2.5,rank),pass:mix(.90,1.50,rank),radius:mix(3,5,rank),landing:mix(1.20,2.0,rank)});
+/** 뛰는 돌진의 도약각(도). 수평을 겨눠도 rise만큼 뜨고, 겨눈 각의 gain만큼 더하거나 낮춘다. */
+export const leapRule={rise:26,gain:.45,top:58} as const;
+export const crossfallRule=(rank:number|undefined)=>({distance:mix(12,19,rank),width:mix(1.5,2.5,rank),pass:mix(.90,1.50,rank),radius:mix(3,5,rank),landing:mix(1.20,2.0,rank)});
 export const flankRule=(rank:number|undefined)=>({reach:mix(2.8,3.6,rank),height:1.5});
-export const groundBladeRule={height:2,width:.70,speedMin:9,speedMax:17,seconds:.86,stepUp:.62,stepDown:.95} as const;
+export const groundBladeRule={height:2,width:.70,speedMin:5,speedMax:17,secondsMin:.42,seconds:.86,stepUp:.62,stepDown:.95} as const;
 export const scissorRule={open:34,near:4.5,far:14,speed:15} as const;
 export const bladeScreenRule=(rank:number|undefined,power=1)=>({distance:5+7*Math.max(0,Math.min(1,power)),width:mix(5,10,rank),height:mix(3,5,rank),
  rounds:steps([1,1,2,2,2,3,3,3],rank),blocks:Math.round(mix(3,10,rank))});
@@ -57,7 +63,7 @@ export const momentumPerMetre=(rank:number)=>learned(.02,.05,rank);
 
 /* ── 소단 ── */
 export const pallorRule={attack:.10,armor:.08,rounds:2} as const;
-export const hoistRule=(rank:number|undefined)=>({height:mix(5,10,rank),rounds:steps([1,1,1,1,2,2,2,2],rank)});
+export const hoistRule=(rank:number|undefined)=>({height:mix(5,10,rank),rounds:steps([3,3,4,4,5,5,6,6],rank)});
 export const lightnessRule=(rank:number|undefined)=>({mass:mix(.65,.40,rank),rounds:steps([2,2,2,2,3,3,3,3],rank),damage:mix(3,7,rank)});
 export const earthbindRule=(rank:number|undefined)=>({rounds:steps([2,2,3,3,3,4,4,4],rank),radius:mix(5,8,rank),fieldRounds:3,fieldDamage:.5,attack:.15,armor:.10});
 export const enthrallRule=(rank:number|undefined)=>({actions:steps([2,2,3,3,3,4,4,4],rank),weakened:.50,bossActions:1,bossAttack:.15,bossRounds:2});

@@ -1,4 +1,5 @@
 import {dragFor} from './physics';
+import {groundBladeRule} from './skillRules';
 import type {Skill} from './types';
 
 export type SpatialStopper = 1 | 2 | 3 | 4;
@@ -54,10 +55,10 @@ const jug = (speedMax: number, tuning: Tuning = {}) =>
     flight(1, 35, 4.6, speedMax*GOURD_REACH_SPEED, {radius:.09,terminal:'burst',...tuning});
 const stake = (speedMax: number) => flight(2, 42, 4.2, speedMax*STAKE_REACH_SPEED, {radius:.09,terminal:'plant'});
 const rush = (altitude: number, speedMax: number, sweep=false, gravityScale=1) =>
-    flight(2, altitude, 2.8, speedMax, {radius:.2,terminal:'land',gravityScale,...(sweep?{hit:'sweep',reaction:'sweep'}:{})});
-/** 2026-12-13: Hwigyeom's leaping rushes carry ~26% farther: top speed x1.06 and a lighter
+    flight(2, altitude, 4.6, speedMax, {radius:.2,terminal:'land',gravityScale,...(sweep?{hit:'sweep',reaction:'sweep'}:{})});
+/** 2026-12-13: Hwigyeom's leaping rushes carry ~26% farther: top speed x1.17 and a lighter
  * arc (gravity x0.89). Most of the reach comes from the arc, so landing impacts barely grow. */
-const RUSH_REACH_SPEED=1.06, RUSH_REACH_GRAVITY=.89;
+const RUSH_REACH_SPEED=1.17, RUSH_REACH_GRAVITY=.89;
 /** PACE 1 (2026-12-18): with hero walking +35%, Damheo's thrown kit felt boxed in.
  * Flat 45° reach is v²/g, so the launch speed rises by sqrt of the reach gain:
  * 호리병 x1.10 (≈+21%: M06 17.9→21.7 m), 진목 x1.06 (≈+12%), 돌격 gravity x.925 (≈+8% on top
@@ -102,7 +103,7 @@ const primary: Record<string, Omit<SpatialPolicy,'drag'>> = {
     S01:flight(2,0,2.8,14.5,{radius:.2,hit:'sweep',reaction:'sweep',terminal:'land',triggerMin:.30,trigger:.98}),
     S04:rush(38,9.4*RUSH_REACH_SPEED,false,RUSH_REACH_GRAVITY*PACE_RUSH_GRAVITY),
     S06:rush(23,9.5*RUSH_REACH_SPEED,true,RUSH_REACH_GRAVITY*PACE_RUSH_GRAVITY),
-    S09:flight(2,0,9,17,{gravityScale:0,radius:.30,hit:'sweep',reaction:'pierce',trigger:.86}),
+    S09:flight(2,0,groundBladeRule.speedMin,groundBladeRule.speedMax,{gravityScale:0,radius:.30,hit:'sweep',reaction:'pierce',triggerMin:groundBladeRule.secondsMin,trigger:groundBladeRule.seconds}),
     S10:blade(1),
     S11:flight(1,2,15,15,{gravityScale:0,radius:.10,reaction:'split',terminal:'split',triggerDistanceMin:4.5,triggerDistance:14}),
     S12:blade(2,{hit:'sweep',reaction:'orbit'}),

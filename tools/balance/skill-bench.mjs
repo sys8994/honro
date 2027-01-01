@@ -78,7 +78,7 @@ async function measure(ids){
           play(f,9);
           const direct=lost(f),state=Object.fromEntries(['frozen','poison','weaken','hoist','lightness','earthbind','enthrall','manifest'].map(k=>[k,f.foes.filter(u=>u[k]).length]).filter(v=>v[1]));
           // 남은 효과가 실제 라운드에서 내는 피해까지 같은 관찰 시간(3라운드)으로 잰다.
-          for(let r=0;r<3;r++){f.e.newRound();play(f,2.5);}
+          for(let r=0;r<3||f.b.units.some(u=>u.hoist)&&r<8;r++){f.e.newRound();play(f,2.5);}
           const lasting=lost(f)-direct,hits=f.foes.filter(u=>u.hp<1e4).length;
           const summons=f.b.units.filter(u=>u.summonKind&&!u.dead).map(u=>u.summonKind);
           const out={direct:+direct.toFixed(1),lasting:+lasting.toFixed(1),hits,state,summons,aim:[pick.power,+pick.pitch.toFixed(1)],self:+(f.owner.maxHp-f.owner.hp).toFixed(1)};

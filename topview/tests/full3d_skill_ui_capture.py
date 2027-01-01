@@ -19,6 +19,8 @@ import time
 
 from playwright.sync_api import sync_playwright
 
+from m35_practice import take, wait_field
+
 
 def press(page, selector):
     page.locator(selector).first.click(timeout=60000)
@@ -79,29 +81,11 @@ def enter_root_rest03(page, base):
 
 
 def choose_skill(page, skill, rank, out):
-    page.wait_for_selector('.training-dialog', timeout=180000)
-    crew = page.locator('[data-training-action=hero]').evaluate_all('nodes=>nodes.map(n=>({id:n.dataset.value,disabled:n.disabled}))')
-    assert {r['id'] for r in crew} == {'archer','mage','knight','occultist'} and not any(r['disabled'] for r in crew), crew
-    page.screenshot(path=str(out/'02a-four-hero-picker.png'))
-    selected = []
-    for cls in ['archer','mage','knight','occultist']:
-        press(page, '[data-training-action=hero][data-value="'+cls+'"]')
-        assert page.locator('[data-training-action=hero][data-value="'+cls+'"]').get_attribute('aria-pressed') == 'true'
-        selected.append(cls)
-    cls, branch = page.evaluate('id=>[HONRO_CORE.SKILLS[id].cls,HONRO_CORE.TALENT_MAP[id]?.branch??-1]', skill)
-    press(page, '[data-training-action=hero][data-value="'+cls+'"]')
-    press(page, '[data-training-action=branch][data-value="'+str(branch)+'"]')
-    press(page, '[data-training-action=skill][data-value="'+skill+'"]')
-    meter = page.locator('.ui3b-practice-rank meter')
-    if meter.count():
-        while int(meter.get_attribute('value')) != rank:
-            delta = 1 if int(meter.get_attribute('value')) < rank else -1
-            press(page, '[data-training-action=rank-step][data-value="'+str(delta)+'"]')
-    else:
-        press(page, '[data-training-action=rank][data-value="'+str(rank)+'"]')
-    press(page, '[data-training-action=apply]')
-    page.wait_for_function("id=>HonroApp.selected===id&&HonroApp.trainingSkill===id&&HonroApp.canInput()&&HonroApp.engine.grounded(HonroApp.engine.active)&&HonroApp.scene.worldStats.frame>1", arg=skill, timeout=240000, polling=150)
-    return selected
+    wait_field(page)
+    page.screenshot(path=str(out/'02a-practice-field.png'))
+    take(page, skill, rank)
+    page.wait_for_function("id=>HonroApp.selected===id&&HonroApp.canInput()&&HonroApp.engine.grounded(HonroApp.engine.active)", arg=skill, timeout=240000, polling=150)
+    return [page.evaluate('HonroApp.engine.active.cls')]
 
 
 OBSERVER = """()=>{

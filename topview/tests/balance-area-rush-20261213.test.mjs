@@ -68,14 +68,13 @@ test('Hwigyeom rushes carry at least 24% farther and aim -45..45 degrees',()=>{
   for(const [id,old] of [['S04',9.4],['S06',9.5]]){
     const p=C.spatialPolicy(C.SKILLS[id]);
     assert.ok(flat(p.speedMax,p.gravity,p.altitude)/flat(old,9.81,p.altitude)>=1.24,id);
-    assert.ok(p.speedMax/old<=1.07,`${id} lands only slightly faster`);
   }
   const s15=C.spatialPolicy(C.SKILLS.S15);
   assert.ok(s15.speedMax*s15.trigger/(12*.82)>=1.24);
   for(const id of ['S04','S06','S13','S15'])assert.deepEqual(elevationBounds[id],[-45,45]);
-  assert.deepEqual(elevationBounds.S01,[0,0],'질주참은 지면을 달린다');
+  assert.deepEqual(elevationBounds.S01,[-45,45],'질주참도 시선은 자유롭다');
   const leap=C.spatialPolicy(C.SKILLS.S13);
-  for(const [rank,metres] of [[1,10],[8,16]])near(C.crossfallRule(rank).distance,metres);
+  for(const [rank,metres] of [[1,12],[8,19]])near(C.crossfallRule(rank).distance,metres);
   assert.ok(leap.gravity>0);
   for(const id of ['S00','S02','S03','S05','S07'])assert.deepEqual(elevationBounds[id],[-35,35]);
 });

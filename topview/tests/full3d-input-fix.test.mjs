@@ -20,7 +20,7 @@ function fixture(initial='move'){
   const G={HonroEquipmentUI:{key:()=>false},HonroStory:{turnPaused:()=>false}};
   const skill={id:'A01',cls:'archer'};
   const App=new Function('C','S','G','$','document','window','matchMedia','requestAnimationFrame',appClass+'\nreturn App;')(
-    {STEP:1/30},{A01:skill,A02:{...skill,id:'A02'}},G,()=>null,document,window,()=>({matches:true}),()=>{});
+    {STEP:1/30,instantCast:()=>false},{A01:skill,A02:{...skill,id:'A02'}},G,()=>null,document,window,()=>({matches:true}),()=>{});
   const app=Object.create(App.prototype),owner={id:'p-archer',angle:0,facing:1};
   const engine={usesWorldCombat:true,usesHybridAim:true,active:owner,b:{round:1,side:0,shot:0,phase:'aim',active:owner.id,units:[owner]},
     canFireSkill:()=>true,noncombatWalk:()=>false,grounded:()=>true,skillAllowed:()=>true,canAfford:()=>true,cooldownLeft:()=>0,

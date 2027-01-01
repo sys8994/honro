@@ -18,7 +18,7 @@ const gourdKinds={M06:'fire',M13:'wind',M02:'ice',M04:'thunder',M05:'sky'};
 const stakeKinds={M07:0,M08:1,M09:2,M10:3,M99:4};
 // The carved marks take the planted stake's own colour (world3d-stake-marks).
 const stakeTint=['M07','M08','M09','M10','M99'].map(id=>new THREE.Color(stakeColors[id]));
-const gourdTint={fire:'#e0763a',wind:'#c9d6cf',ice:'#bcdbe6',thunder:'#c7bdf2',sky:'#dcd6ff'};
+const gourdTint={fire:'#e0763a',wind:'#a89d84',ice:'#bcdbe6',thunder:'#c7bdf2',sky:'#dcd6ff'};
 
 const moteVertex=`
 attribute vec3 tint;
@@ -596,7 +596,7 @@ export class ToolVfx {
       emit('dust',(5+16*p)*h,()=>{
         const from=skin(0,.006),side=v1.set(-from.z,0,from.x).normalize().multiplyScalar(.07+.13*p);
         this.motes.add(on(from,{vel:new THREE.Vector3(side.x,.05+.09*rand(),side.z),lift:.05,drag:.35,
-          life:.45+.35*rand(),size0:radius*.16,size1:radius*(.55+.5*p),alpha:.20+.16*p,color:rand()<.35?'#8d8370':'#cfd8d1',shape:rand()<.2?2:0}));
+          life:.45+.35*rand(),size0:radius*.16,size1:radius*(.55+.5*p),alpha:.20+.16*p,color:rand()<.35?'#6e6250':'#a39a86',shape:rand()<.2?2:0}));
       });
     }else if(kind==='ice'){
       emit('mist',(9+12*p)*h,()=>{

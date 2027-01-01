@@ -10,7 +10,7 @@ import {arrowShaftLength,displayScale,stakePivot} from './world3d-vfx-scale.mjs'
 import {uploadPrefix} from './world3d-instance-upload.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {createArtQSkillGlow,prepareImpact} from './world3d-artq-effects.mjs';
-import {artEvents,artLife,bladePlane,bladeRing,bladeThrust,skyStrand,standingArts} from './world3d-vfx-arts.mjs';
+import {artEvents,artLife,bladeFrame,bladePlane,bladeRing,bladeThrust,skyStrand,standingArts} from './world3d-vfx-arts.mjs';
 import {tetraEdges,tetraFaces,shellPoint,directionFrame,orbitWorldPoint,crescentProfile,wavePlan,waveSlices,WAVE_FRONT_SPEED} from './world3d-skill-geometry.mjs';
 
 import {flightProfiles,FlightHistory,FlightRibbons,arrowForm,flyPalette} from './world3d-vfx-flight.mjs';
@@ -274,6 +274,7 @@ export class WorldProjectiles {
     this.guideSheets.visible=false;
     this.group.add(this.sheets,this.guideSheets);
     this.guideRibbon=new GuideRibbon(this.group);
+    this.guideTwin=new GuideRibbon(this.group);
     world.add(this.group);
   }
 
@@ -299,7 +300,7 @@ export class WorldProjectiles {
     const draws=[];
     if(fresh){
       const charge=actors.prepareCharge();
-      draws.push(charge.sigil,this.lines,this.guideLines,this.guideRibbon.mesh);
+      draws.push(charge.sigil,this.lines,this.guideLines,this.guideRibbon.mesh,this.guideTwin.mesh);
       if(!reduced)draws.push(charge.motes);
       if(this.ink)draws.push(this.ink.mesh);
       if(this.ribbons)draws.push(this.ribbons.mesh);
@@ -492,6 +493,52 @@ export class WorldProjectiles {
     return {origin,edge,outline:full?edge:[origin,...edge,origin],conditional};
   }
 
+  // 한 번의 칼질이 실제로 지나는 기운 면.
+  bladeOutline(e,{at,radius,angle,elevation=0},{roll,from,to}){
+    const {forward,side}=bladeFrame({angle,pitch:elevation,roll}),count=Math.max(8,Math.ceil(Math.abs(to-from)/8));
+    const lift=p=>({...p,z:p.z+baseY});
+    const edge=Array.from({length:count+1},(_,i)=>{
+      const t=(from+(to-from)*i/count)*Math.PI/180,c=Math.cos(t)*radius,s=Math.sin(t)*radius;
+      const end={x:at.x+forward.x*c+side.x*s,y:at.y+forward.y*c+side.y*s,z:at.z+forward.z*c+side.z*s},hit=e.sweepTerrain(at,end,0);
+      return lift(hit?.point??end);
+    });
+    const origin=lift(at);
+    return {origin,edge,outline:[origin,...edge,origin]};
+  }
+
+  // 사생돌은 면이 아니라 앞으로 뾰족한 한 줄기다. 세운 날과 눕힌 날을 겹쳐 어느 쪽에서 보아도 가늘게 읽힌다.
+  drawThrustGuide(e,{at,radius,angle,elevation=0,thrust},stanceColor){
+    this.color.set(stanceColor??'#efdbaf');
+    const lift=p=>({...p,z:p.z+baseY});
+    for(const roll of [0,90]){
+      const {forward,side}=bladeFrame({angle,pitch:elevation,roll});
+      const on=(k,w)=>({x:at.x+forward.x*radius*k+side.x*w,y:at.y+forward.y*radius*k+side.y*w,z:at.z+forward.z*radius*k+side.z*w});
+      const far=e.sweepTerrain(at,on(1,0),0),reach=far?Math.max(.1,far.t):1,half=thrust*(roll?.55:.8);
+      const tip=lift(on(reach,0)),root=lift(on(.10,0)),left=lift(on(reach*.30,half)),right=lift(on(reach*.30,-half));
+      this.path([root,left,tip,right,root],false);
+      this.sheet(root,left,tip);this.sheet(root,tip,right);
+      if(!roll)this.path([root,tip],false);
+    }
+  }
+
+  // 검막이 설 자리. 폭과 높이, 휘어진 방향과 막아 낼 수를 놓일 자리에 그대로 세운다.
+  drawScreenGuide({origin,normal,width,height,blocks,from},color){
+    const side={x:normal.y,y:-normal.x},n=16;
+    const foot=k=>{const bend=-.12*width*k*k,x=origin.x+side.x*k*width/2+normal.x*bend,y=origin.y+side.y*k*width/2+normal.y*bend;
+      return {x,y,z:(this.ground(x,y,origin.z+1.4)?.z??origin.z)+.03};};
+    const low=Array.from({length:n+1},(_,i)=>foot(i/n*2-1)),top=low.map(p=>({...p,z:origin.z+height}));
+    this.color.set(color);
+    this.path(low,false);this.path(top,false);
+    this.path([low[0],top[0]],false);this.path([low.at(-1),top.at(-1)],false);
+    for(let i=1;i<=n;i++){this.sheet(low[i-1],low[i],top[i]);this.sheet(low[i-1],top[i],top[i-1]);}
+    for(let i=0;i<blocks;i++){
+      const k=(i+.5)/blocks*2-1,p=foot(k*.92),z=origin.z+height*(.22+.10*(i%3)),lean=(i%2?1:-1)*.22;
+      this.path([{x:p.x-side.x*lean,y:p.y-side.y*lean,z},{x:p.x+side.x*lean,y:p.y+side.y*lean,z:z+height*.46}],false);
+    }
+    if(from){this.color.set('#bdbca3').multiplyScalar(.72);for(const [a,b] of projectGroundPath([from,origin],this.spatial.support))this.segment(a,b);}
+    this.guideRibbonPoints=[low[0],top[0],...top.slice(1,-1),top.at(-1),low.at(-1)];
+  }
+
   drawMeleeGuide({origin,edge,outline,conditional},stanceColor){
     this.color.set(conditional?'#c9c8af':stanceColor??'#efdbaf');
     this.path(outline,conditional);
@@ -509,17 +556,28 @@ export class WorldProjectiles {
     const style=this.guideStyle,lift=style?.lift??0,feet=points;
     if(lift>0&&points.length)points=points.map(q=>{const w=xyzOf(q);return {x:w.x,y:w.y,z:w.z+lift};});
     this.guideRibbonPoints=points.map(xyzOf).filter(valid);
+    this.guideTwinPoints=pred.paths?.[0]?.map(xyzOf).filter(valid)??null;
     const groundSegments=projectGroundPath(feet,this.spatial.support);
     this.color.set('#bdbca3').multiplyScalar(.72);
     for(const [a,b] of groundSegments)this.segment(a,b);
     this.color.set(color).multiplyScalar(.86);
     this.path(points,true);
+    if(this.guideTwinPoints){
+      this.path(this.guideTwinPoints,true);
+      this.color.set('#bdbca3').multiplyScalar(.72);
+      for(const [a,b] of projectGroundPath(pred.paths[0],this.spatial.support))this.segment(a,b);
+      this.color.set(color).multiplyScalar(.86);
+    }
     if(lift>0&&points.length>1&&valid(pred.xyz)){
       // Drop line from the lifted path's end to the real landing.
       const end=xyzOf(points.at(-1));
       this.path([end,{x:pred.xyz.x,y:pred.xyz.y,z:pred.xyz.z}],true);
     }
-    if(pred.spatialShape?.kind==='meleeSector')this.drawMeleeGuide(this.meleeOutline(e,pred.spatialShape),style?.stance?color:undefined);
+    const shape=pred.spatialShape;
+    if(shape?.kind==='meleeSector'&&shape.planes)for(const plane of shape.planes)this.drawMeleeGuide(this.bladeOutline(e,shape,plane),style?.stance?color:undefined);
+    else if(shape?.kind==='meleeSector'&&shape.thrust)this.drawThrustGuide(e,shape,style?.stance?color:undefined);
+    else if(shape?.kind==='meleeSector')this.drawMeleeGuide(this.meleeOutline(e,shape),style?.stance?color:undefined);
+    else if(shape?.kind==='bladeScreen')this.drawScreenGuide(shape,color);
     else if(pred.spatialShape){
       this.color.set('#d5dfd9').multiplyScalar(.78);
       this.spatialShape(pred.spatialShape,true);
@@ -550,7 +608,7 @@ export class WorldProjectiles {
     this.stats.guideBuildMs=0;
     if(!pred){
       this.guidePrediction=null;this.guideSheets.visible=false;this.stats.guideSegments=0;
-      this.guideRibbon.set(null,null);
+      this.guideRibbon.set(null,null);this.guideTwin.set(null,null);
       return;
     }
     const baseOnly=!!this.guideBaseOnly;
@@ -575,6 +633,7 @@ export class WorldProjectiles {
       uploadPrefix(this.colors,this.count);
       this.guidePrediction=pred;this.guideColor=color;this.lastGuideBaseOnly=baseOnly;this.lastGuideStyle=styleKey;
       this.guideRibbon.set(this.guideRibbonPoints,this.guideStyle?.ribbon);
+      this.guideTwin.set(this.guideTwinPoints,this.guideStyle?.ribbon);
       this.stats.guideSegments=this.count/2;
       this.stats.guideBuildMs=performance.now()-start;
     }finally{Object.assign(this,previous);}
@@ -595,7 +654,8 @@ export class WorldProjectiles {
   }
 
   shot(p,step,anchor,wet=false) {
-    if(p.worldPulse)return;
+    // 지주참은 땅에 그린다(world3d-vfx-arts.groundBlades).
+    if(p.worldPulse||p.mode==='bladeGround'&&this.ink)return;
     const at=p.xyz;
     if (!valid(at)||p.launchObstruction) return;
     if(p.worldSkill?.kind==='tetra'&&p.worldSkill.children){
@@ -1005,6 +1065,7 @@ export class WorldProjectiles {
     }
     const step=e.simulationStep??globalThis.HONRO_CORE.STEP;
     for (const shot of e.b.projectiles){
+      if(shot.echoDelay)continue;
       if(shot.worldPulse){
         const {shape,elapsed}=shot.worldPulse;
         const growth=vfxProfile(shot.skill,{rank:shot.visualRank??shot.skillRank,enabled:this.growth}),passive=passiveVfxProfile('MP01',shot.visualPassiveRank,this.growth);
@@ -1073,7 +1134,7 @@ export class WorldProjectiles {
     this.stats.inkTriangles=(this.ink?.count??0)/3;
     this.areas(e,time);
     this.updateGuide(e,pred,color);
-    this.guideRibbon.update(camera,reduced?0:time);
+    this.guideRibbon.update(camera,reduced?0:time);this.guideTwin.update(camera,reduced?0:time);
     this.sheets.geometry.setDrawRange(0,this.sheetCount);
     this.sheets.visible=this.sheetCount>0;
     uploadPrefix(this.sheets.geometry.attributes.position,this.sheetCount);
@@ -1092,7 +1153,7 @@ export class WorldProjectiles {
     this.ink?.dispose();
     for (const model of Object.values(this.models)) model.dispose();
     this.guideLines.geometry.dispose();
-    this.guideRibbon.dispose();
+    this.guideRibbon.dispose();this.guideTwin.dispose();
     this.lines.geometry.dispose();
     this.lines.material.dispose();
     this.guideSheets.geometry.dispose();

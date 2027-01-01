@@ -6,7 +6,8 @@ const actions={
  pause:['잠시 멈추고 여정과 설정을 살펴봅니다.','Escape'],close:['현재 창을 닫고 돌아갑니다.','Escape'],
  settings:['소리·화면·플레이 설정을 바꿉니다.'],
  'retry-menu':['다시 걸을 구간을 고릅니다.'],rest:['진행 중인 전투를 남기고 휴식터로 갑니다.'],
- 'training-reset':['표적과 지형을 처음 상태로 되돌리고 같은 구성으로 수련합니다.'],
+ 'training-kit':['동행을 바꾸고 기예와 장비를 고릅니다. 전장은 그대로 기다립니다.'],
+ 'training-reset':['적과 지형, 체력과 기력을 처음으로 되돌립니다.'],
  'battle-help':['현재 목표와 조작 방법을 확인합니다.'],'settings-help':['목표와 조작 방법을 확인합니다.'],
  'dialogue-next':['다음 말을 듣습니다.','Space / Enter'],'dialogue-prev':['앞의 말을 다시 봅니다.'],
  'dialogue-skip':['이번 대화를 건너뜁니다.'],defend:['방어하며 기력을 회복하고 행동을 마칩니다.','F'],search:['이번 차례 공격·기예·소모품을 포기하고 이동력 1.6배로 이동합니다. 선택 후에는 되돌릴 수 없습니다.','R'],
@@ -30,9 +31,8 @@ let owner=null,tip=null,mode='',frame=0,observer=null,visibilityObserver=null;
 let navigation=null,navigationFrame=0,hoverBlocked=false,mouse=null;
 const desktop=()=>G.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
 function describe(el){
- const a=el.dataset.action,base=actions[a],training=el.dataset.trainingAction;
+ const a=el.dataset.action,base=actions[a];
  let text=el.dataset.tooltip||base?.[0];
- if(!text&&training)text=({open:'동행·기예·경지를 바꿉니다. 전장의 현재 상태는 유지됩니다.',apply:'선택한 구성으로 돌아갑니다. 전장의 현재 상태는 유지됩니다.',rank:'이 경지의 효과를 살펴봅니다.',hero:'이 동행의 수련 기예를 고릅니다.',branch:'이 계통의 기예를 살펴봅니다.',skill:'이 기예의 효과와 경지를 살펴봅니다.',passive:'이 상시 기예의 적용을 바꿉니다.',close:'수련 설정을 닫습니다.'})[training];
  if(!text)text=el.getAttribute('aria-label')||el.textContent?.trim().replace(/\s+/g,' ');
  if(!text)return null;
  const disabled=el.disabled||el.getAttribute('aria-disabled')==='true';

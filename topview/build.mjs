@@ -38,7 +38,7 @@ async function emit(name, source,extension='mjs') {
 // source order and immutable URLs in the normal 3D build, including font subsets.
 export async function refreshGameStyles(previous) {
   const sources=['game/vendor/ui/arcfall-layout.css','game/vendor/style.css',
-    ...['hud','presentation','controls','unit-info','training','guide','skill-presentation','journey','title','fonts',
+    ...['hud','presentation','controls','unit-info','guide','skill-presentation','journey','title','fonts',
       'act3-void','act-endings','skill-icons','clear-report','equipment','game-interface','ux-polish'].map(n=>`game/src/${n}.css`)];
   const assets=new Map(),fonts=new Map();
   for(const file of previous.files)if(file.path.startsWith('web/fonts/')){validateAsset(file);fonts.set(file.sha256,file.path);}

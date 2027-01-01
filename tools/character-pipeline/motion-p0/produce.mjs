@@ -36,7 +36,7 @@ export const hangs={sodan:{side:'l',prop:'Held',point:'BellGrip',lip:'BellLip',f
 // clip → [clip whose last pose it starts from, share of the clip that eases out of it].
 export const leads={
   hwigyeom:{Recover:['Slash',.44],RecoverLeft:['BackSlash'],WaveRecover:['Wave'],RushRecover:['RushLand'],
-    Slash:['Draw',.22],Combo:['Draw',.12],DownSlash:['Draw',.15],Thrust:['Draw',.15],Guard:['Draw'],Wave:['WaveDraw'],Spin:['Draw',.1],Rush:['RushDraw',.1],Dive:['RushDraw',.1]}
+    Slash:['Draw',.22],Combo:['Draw',.12],Sweep:['Draw',.08],DownSlash:['Draw',.1],Thrust:['Draw',.1],Guard:['Draw'],Wave:['WaveDraw'],Spin:['Draw',.1],Rush:['RushDraw',.1],Dive:['RushDraw',.1]}
 };
 
 // clip → [clip, phase, rate]: from `phase` on the game shows the other clip

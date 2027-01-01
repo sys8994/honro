@@ -120,8 +120,6 @@ test('every angular active uses the requested minimum, default and maximum in it
       rows.push({id:skill.id,slash:true,min:limits.min,max:limits.max});
       continue;
     }
-    // 땅을 따라가는 두 기예는 고각을 받지 않는다.
-    if(limits.min===limits.max){assert.ok(['S01','S09'].includes(skill.id),skill.id);rows.push({id:skill.id,ground:true});continue;}
     assert.ok(limits.min<=-30&&limits.max>=40,skill.id);
     if(['A09','A11','A15'].includes(skill.id))assert.ok(limits.min<=-60&&limits.max>=80,skill.id);
     for(const angle of [limits.min,limits.default,limits.max]){
@@ -135,7 +133,9 @@ test('every angular active uses the requested minimum, default and maximum in it
       const pitch=Math.atan2(shot.xyz.vz,Math.hypot(shot.xyz.vx,shot.xyz.vy))*180/Math.PI;
       // 협참의 두 날은 같은 고각에서 좌우로 벌어져 나가므로 수평 속도가 조금 더 크다.
       if(skill.id==='S11'){assert.ok(Math.sign(pitch)===Math.sign(angle)&&Math.abs(pitch)<=Math.abs(angle)+1e-6&&Math.abs(pitch-angle)<8,`S11: ${pitch} vs ${angle}`);continue;}
-      assert.ok(Math.abs(pitch-angle)<=1e-6,`${skill.id}: ${pitch} vs ${angle}`);
+      // 달리는 기예는 겨눈 고각과 상관없이 땅을 따르고, 나는 돌진은 겨눈 각보다 늘 높이 떠난다.
+      const {rise,gain,top}=C.leapRule,leaves=['S01','S15','S09'].includes(skill.id)?0:C.SKILLS[skill.id].branch==='rush'?Math.min(top,rise+gain*angle):angle;
+      assert.ok(Math.abs(pitch-leaves)<=1e-6,`${skill.id}: ${pitch} vs ${leaves}`);
     }
     rows.push({id:skill.id,min:limits.min,default:limits.default,max:limits.max});
   }

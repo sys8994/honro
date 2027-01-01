@@ -3,7 +3,7 @@ import {emptyBelts} from './first-skills.mjs';
 import {hudLayout,hudStatus,applyHudScale,aimInstruments,cinematicGroups} from './desktop-hud.mjs';
 import {controlStyle,setControlStyle,touchControls,touchMediaQuery,flightCamera} from './control-style.mjs';
 import {graphics,setGraphics} from './graphics-settings.mjs';
-import {active as maintenanceActive, handleMaintenance, maintenanceKey, renderMaintenance, skillTile} from './maintenance.mjs';
+import {active as maintenanceActive, handleMaintenance, maintenanceKey, renderMaintenance} from './maintenance.mjs';
 import {captureRestProfile} from './rest-view-owner.mjs';
 
 const G=globalThis;
@@ -291,21 +291,6 @@ function mountGuideSettings(app,hints){
     if(app.ui1)resetHintProgress(app.ui1,app.engine?.b);
     app.notify('조작 안내를 다시 표시합니다.');
   };
-}
-
-function dressModal(app){
-  if(app.modalKind!=='training-dialog'||app.modal.querySelector('.maintenance-training-dialog'))return;
-  const modal=app.modal,heading=modal.querySelector('#training-title');
-  if(heading)heading.textContent='허공터';
-  modal.querySelector('.training-heading p')?.remove();
-  const detail=modal.querySelector('.training-detail');
-  const headingDetail=detail?.querySelector('h3');
-  if(!headingDetail)return;
-  headingDetail.tabIndex=-1;
-  const jump=document.createElement('button');jump.type='button';jump.className='ui1-training-detail-jump';
-  jump.textContent=headingDetail.textContent+' · 경지와 효과 보기';
-  jump.onclick=()=>{detail.scrollIntoView({block:'start'});headingDetail.focus({preventScroll:true});};
-  modal.querySelector('.training-library')?.append(jump);
 }
 
 function dressCamp(app,expanded){
@@ -679,7 +664,7 @@ export function bindUi(product){
   }
   if(!product.cteEditorTest)G.HonroMaintenance={
     active:maintenanceActive, render:renderMaintenance, handle:handleMaintenance,
-    key:maintenanceKey, skillTile
+    key:maintenanceKey
   };
   product.presentation={reducedMotion,setCinematic:cinematic};
   Object.assign(product,{fieldVoice,emptyBelts,prepareOpeningRest,finishOpeningRest,cancelOpeningRest,prepareNextRest,cancelNextRest,restPrewarming});
@@ -813,7 +798,7 @@ export function bindUi(product){
       const result=open.apply(this,args);
       mountGraphicsSettings(this);
       if(aim3d)mountAim3dSettings(this);
-      mountGuideSettings(this,hintsFor(this));dressModal(this);return result;
+      mountGuideSettings(this,hintsFor(this));return result;
     };
     P.showCamp=function(...args){
       const expanded=this.root.querySelector('.ui1-camp-stats')?.open;

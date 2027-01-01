@@ -256,7 +256,7 @@
   & :is(.ui4-group,.ui4-sight,.ui1-hint) {transition:opacity .28s,transform .62s cubic-bezier(.42,0,.23,1),visibility .62s}
   &[data-shot-cinema] :is(.ui4-group,.ui4-sight,.ui1-hint) {opacity:0;pointer-events:none}
   &[data-ui-cinematic] .ui4-group {transform:translate(var(--leave));visibility:hidden}
-  &[data-ui-cinematic] :is(.ui4-sight,.ui1-hint,.context-interact,.training-tools,#dialogue-root),
+  &[data-ui-cinematic] :is(.ui4-sight,.ui1-hint,.context-interact,#dialogue-root),
   &[data-hud-pending] :is(.ui4-group,.ui4-sight,.ui1-hint) {visibility:hidden!important}
   &[data-hud-entry]:not([data-ui-cinematic]) .ui4-group {animation:ui4-enter .5s cubic-bezier(.2,.7,.25,1) both}
   & :is(.ui4-deck,.ui4-party) .meter>i.hp-echo {opacity:0;background:#e9aa81!important}
@@ -476,7 +476,6 @@
     display:grid;grid-template-columns:auto auto;gap:3px 6px;align-items:center;justify-items:start;
   }
   /* Keep the practice selector below the portrait and three live meters. */
-  & .training-tools {top:calc(var(--top) + 97px);left:var(--left)}
   & .ui4-party #hero-switches {grid-row:1;gap:0!important;flex-direction:row}
   & #hero-switches .player-chip {
     display:grid!important;place-items:start center;gap:0!important;

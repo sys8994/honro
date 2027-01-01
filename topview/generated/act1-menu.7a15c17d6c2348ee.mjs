@@ -989,7 +989,7 @@ function settings(app,page='root'){
  if(page==='practice'&&app.practiceProfile){title='허공터 표시';body=group('검수 표시',fieldDiagnostics(app,s));}
  if(page==='records'){title='기록·관리';body='<h3>기록 파일</h3><button class="menu-row" data-action="export">JSON 기록 내보내기</button>'+(app.debugMode?'':'<button class="menu-row" data-action="import">JSON 기록 가져오기</button>')+'<hr><h3>주의해서 사용하세요</h3>'+(app.debugMode?'':'<button class="menu-row danger" data-action="newgame">새 여정 시작</button>')+(G.HONRO_EMBEDDED?'':row('debug','검수 모드','일반 기록과 분리된 검수 여정'));}
  if(page==='debug'){if(G.HONRO_EMBEDDED)return settings(app,'records');title='디버그';body=group('여정 전환',toggle('debugMode','디버그 모드',app.debugMode,'debug-mode-setting')+'<p class="menu-note">1장 처음부터 또는 여정첩의 장소를 선택할 수 있습니다. 디버그 진행과 장착은 이 브라우저의 별도 기록에 저장됩니다. 기록 파일 내보내기에는 일반 기록이 담깁니다.</p>')+(app.debugMode?group('검수 표시',fieldDiagnostics(app,s)):'') +(app.debugMode&&app.screen==='title'&&G.HonroTopview?.cteCampaign&&!G.HonroSplitCampaign.locked(app.profile)
-  ?group('타이틀에서 시작','<button class="menu-row" data-action="debug-opening">1장 처음부터</button><button class="menu-row" data-action="training">허공터</button>'):'')+(G.HonroActEndings?.debugControls(app)||'');}
+  ?group('타이틀에서 시작','<button class="menu-row" data-action="debug-opening">1장 처음부터</button>'):'')+(G.HonroActEndings?.debugControls(app)||'');}
  if(page==='debug'&&G.HonroTopview?.mapEditorUrl)body+=group('지도 제작',`<a class="menu-row" href="${esc(G.HonroTopview.mapEditorUrl)}" target="_blank" rel="noopener">맵에디터 열기 ↗</a><p class="menu-note">새 탭에서 편집합니다. 파일 → 1막 지도 열기로 시작하고 F5로 전투를 시험하세요. 저장은 파일로 보존하며 공개 게임에 자동 반영되지 않습니다.</p>`);
  if(page==='debug'&&G.HonroTopview?.faceEditorUrl)body+=group('인물 제작',`<a class="menu-row" href="${esc(G.HonroTopview.faceEditorUrl)}" target="_blank" rel="noopener">캐릭터 에디터 열기 ↗</a>`);
  shell(app,title,page==='root'?fullscreen()+body:body,{back:page==='root'?null:'settings-back'});
@@ -1004,7 +1004,7 @@ function confirm(app,type,returnTo){const from=returnTo??(type==='import'||type=
 function back(app){if(app.modalKind==='settings-dialog'){if(!app.settingsPage||app.settingsPage==='root')return closeSettings(app);const parent={debug:'records',pace:'play',controls:'play',camera:'play',guidance:'play',practice:'play'}[app.settingsPage]||'root';const child=app.settingsPage;settings(app,parent);app.modal.querySelector(`[data-action="settings-page"][data-id="${child}"]`)?.focus({preventScroll:true});return;}if(app.modalKind==='settings-help')return settings(app,'play');if(app.modalKind==='pause-retry')return app.pause();if(app.modalKind==='menu-confirm')return cancel(app);return false;}
 function closeSettings(app){if(app.settingsEntry==='pause'&&app.screen==='battle')return app.pause();app.close();}
 function cancel(app){const pending=app.menuConfirmation;app.menuConfirmation=null;if(pending?.from==='title')return app.close();if(pending?.from==='retry-menu')return retry(app);settings(app,'records');}
-G.HonroMenuUI={choice,profileFailure,fullscreen,header,shell,settings,pause,retry,confirm,back,closeSettings,cancel};
+G.HonroMenuUI={insignia,choice,profileFailure,fullscreen,header,shell,settings,pause,retry,confirm,back,closeSettings,cancel};
 })(globalThis);
 ;await yieldIfNeeded();(function(G){'use strict';
 const R=G.HonroClearReport,C=G.HONRO_CORE,H=G.HONRO_CONTENT;

@@ -1172,7 +1172,7 @@ function overlay(mesh,material,name){
 // Archer branches (chargeBranch): 0 basic, 1 절명 (distance), 2 곡사 (drop), 3 강궁 (impact).
 const seoloTint={0:'#efe4c6',1:'#f1ead4',2:'#c6d4d2',3:'#d9b98a'};
 const gourdArts={M06:'fire',M13:'wind',M02:'ice',M04:'thunder',M05:'sky'};
-const gourdTint={fire:'#d9773e',wind:'#c9d6cf',ice:'#bcd9e3',thunder:'#c6bdf0',sky:'#dcd6ff'};
+const gourdTint={fire:'#d9773e',wind:'#a89d84',ice:'#bcd9e3',thunder:'#c6bdf0',sky:'#dcd6ff'};
 const staffArts=new Set(['M01','M03','M11','M12','M14','M15']);
 const stakeArts=new Set(['M07','M08','M09','M10','M99']);
 const sodanBranch={palm:'#a99bc2',paper:'#c4472f',bell:'#b9addb'};

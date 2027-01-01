@@ -1405,6 +1405,9 @@ class WorldActors extends ActorMotion {
         if(struck.age>=HIT.leanLife)entry.struck=null;
         else if(lean)entry.root.quaternion.premultiply(hipTurn.setFromAxisAngle(hipParentAxis.set(struck.y,0,-struck.x),lean));
       }
+      // 질주하는 몸은 앞으로 쏠린다. 발을 축으로 기울여 디딘 자리는 그대로다.
+      if(subject.lean&&!scene.reducedMotion?.matches)entry.root.quaternion.premultiply(
+        hipTurn.setFromAxisAngle(hipParentAxis.set(Math.cos(yaw),0,-Math.sin(yaw)),subject.lean));
       const blocking=!u.dead&&scene?.cutscene?.actor(u.id);
       let acting;
       if(blocking){

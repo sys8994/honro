@@ -252,14 +252,14 @@ export interface Unit {
     knotSpent?: {ally:string;round:number};
     poison?: DamageOrigin & {owner:string;fraction:number;left:number;shot?:number};
     wounds?: Record<string,{count:number;shot:number}>;
-    weaken?: {kind:'pallor'|'thrall';owner:string;until:number;attack:number;armor:number;spread?:true}[];
+    weaken?: {kind:'pallor'|'thrall';owner:string;until:number;attack:number;armor:number}[];
     /** 휘돌이시의 감기 방향. 발사 전 같은 기예를 다시 골라 바꾼다. */
     airSpin?: 1|-1;
     /** 마지막 행동에서 스스로 걸은 길의 꺾인 지점(회귀망령). */
     footpath?: {round:number;points:WorldPoint[]};
     frozen?: {owner:string;round:number};
     hoist?: DamageOrigin & {owner:string;shot?:number;until:number;rank:number};
-    lightness?: DamageOrigin & {owner:string;rank:number;until:number;mass:number;damage:number;shot?:number;ledger:Record<string,{total:number;paid:number;wait:number;quiet?:number}>};
+    lightness?: DamageOrigin & {owner:string;rank:number;until:number;mass:number;damage:number;shot?:number;ledger:Record<string,{total:number;paid:number;wait:number;quiet?:number}>;spread?:true};
     charmThread?: Partial<Record<'manifest'|'light'|'betray'|'earth',{extended:number;action:string}>>;
     /** 섭혼에서 돌아온 적대 혼령. */
     honroSpiritForm?: true;
@@ -700,7 +700,7 @@ export interface ActorVisualReceipt {
     rank?:number;
 }
 export type ActionMarker={phase:'prepare'|'release'|'contact'|'recovery';skill?:string;pattern?:MonsterPatternKind;
-    shot:number;stroke?:number;elapsed?:number;windup?:number;strokes?:number};
+    shot:number;stroke?:number;elapsed?:number;windup?:number;strokes?:number;sinceContact?:number};
 export interface Event {
     xyz?:WorldPoint;
     xyz2?:WorldPoint;

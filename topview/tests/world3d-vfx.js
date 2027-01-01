@@ -50,10 +50,6 @@
     Object.assign(b,{mode:'practice',practiceCombat:true,active:u.id,round:1,side:0,phase:'aim',controlMode:'aim',
       units:[u,...rows],projectiles:[],zones:[],stakes:[],honroEvents:[],volley:undefined,wind:0,shot:0,rng:3171151,nextId:1001});
     e.b=b;
-    if(document.querySelector('.training-tools')){
-      app.trainingClass=s.cls;app.trainingSkill=id;app.trainingRanks={...u.ranks};
-      document.querySelector('.training-tools').outerHTML=HonroTraining.toolbar(app);
-    }
     app.pause=()=>{};app.dirty=false;app.selected=id;app.charging=false;app.power=power;
     e.grounded=()=>true;
     scene.resetCameraAngle();scene.storyFrame=null;scene.storyTween=null;scene.storyFrozen=false;

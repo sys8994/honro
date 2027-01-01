@@ -4,7 +4,7 @@ import {livePlan, arrival, PRECISION_RADIUS, precise, precisionFactor} from './p
 import {finishMonsterPatterns,validateMonsterPatterns,observeMonsterPattern,monsterPatternResponse,monsterTurn,prepareMonsterPattern,monsterActionCompleted,monsterMovementBudget,monsterSkillBlocked,recordMonsterSkill,clearMonsterCondition,monsterRedirect,monsterExposed,monsterHit,monsterPriorityTarget,monsterRound,tickMonsterPatterns,readyMonsterWarning,type MonsterWindup} from './monsterPatterns';
 import {enemyEffectEligible,interruptEnemyEffect,validateEnemyEffects,observeEnemyEffectWarning,offerEnemyEffectResponses,enemyEffectActionCompleted,prepareEnemyEffect,resolveEnemyEffect,enemyEffectDamage,enemyEffectMovementBudget,tickEnemyEffects,clearEnemyEffects,releaseEnemySoftBind} from './enemyEffects';
 import {wreckDamage, damageNearest} from './wreckDamage';
-import {gearCapture, gearHas, gearBody, gearCanPay, gearPay, gearTurn, gearRegen, gearGuard, gearImpulse, gearAlly, gearState, gearCycle, gearStepMove, gearPreservesWood, gearSpreadWeak, gearTravelSpent, gearReturn, gearLandingRetreat, gearPass, gearTactical, gearDefend, gearJumpCost, gearJumpLanding, gearHighGround, gearReserveDiscount} from './equipmentCombat';
+import {gearCapture, gearHas, gearBody, gearCanPay, gearPay, gearTurn, gearRegen, gearGuard, gearImpulse, gearAlly, gearState, gearCycle, gearStepMove, gearPreservesWood, gearSpreadLightness, gearTravelSpent, gearReturn, gearLandingRetreat, gearPass, gearTactical, gearDefend, gearJumpCost, gearJumpLanding, gearHighGround, gearReserveDiscount} from './equipmentCombat';
 import {equipmentActor, equipmentParam, equipmentCast, equipmentManaCost, equipmentPrimary} from './equipment';
 import {playerRangeSpeed,initializePlayerRange,flightRangeSpent,boundRushMotion,playerRangeApplies,PLAYER_LANTERN_RANGE} from './playerRange';
 import {endPlayerFlight} from './playerRangeMechanics';
@@ -30,7 +30,7 @@ import {terrainSurface, exposedSurface, SEAM_GAP} from './locomotion';
 import {SUMMON_TUNING} from './summons';
 import {launchEchoes, convergeAt, SOUL_SKILLS, stepConvergingSpirit} from './occultMechanics';
 import {preparedShot} from './skillRedesignData';
-import {SPIRIT_HP,SPIRIT_TURNS,SEW_TURNS,MANIFEST_FORM_BONUS,MANIFEST_TURNS,BETRAY_TURNS} from './occultData';
+import {SPIRIT_HP,SPIRIT_TURNS,SEW_TURNS,SEW_DRAW,MANIFEST_FORM_BONUS,MANIFEST_TURNS,BETRAY_TURNS} from './occultData';
 import {makePhysics,environmentAt,changePhysics,duePhysics,advanceLinear,dragFor,validPhysicsPatch} from './physics';
 import type {PhysicsPatch} from './physics';
 import {multishotProfile, waveCount} from './projectileGrowth';
@@ -1239,7 +1239,7 @@ export abstract class Engine {
         if (u.hp <= 0&&!u.dead) {
             // 섭혼된 채 쓰러지면 원래 진영의 적으로 끝난다.
             if(u.enthrall){u.side=u.enthrall.originalSide;delete u.enthrall;}
-            u.dead = true;gearSpreadWeak(this,u);plantGrave(this,u);clearEffects(this,u);delete u.earthbind;
+            u.dead = true;gearSpreadLightness(this,u);plantGrave(this,u);clearEffects(this,u);delete u.earthbind;
             (globalThis as any).HonroClearReport?.death(this.b,u,owner,provenance?.skill||damageSkill||p?.skill,damageSource,p?.honroReportSource||provenance?.honroReportSource);
             this.clearDisabledActor(u);
             if(damageSource!=='eaterTransfer'){this.fx('burst', u.x, u.y - u.h * .4, u.side === 1 ? '#aaa8b9' : '#a8c5cc', 60);if(!u.summoned)this.actorSound(u,'death');}
@@ -1577,8 +1577,8 @@ export abstract class Engine {
         for(const u of this.b.units.filter(v=>v.summoned&&!v.dead))this.expireSummon(u);
         const sewn=new Set<string>();
         const queue=this.actors(0).filter(u=>(u.summoned&&u.summonKind!=='eater'&&u.summonKind!=='echo'||!!u.enthrall)&&u.summonActionRound!==b.round&&!(u.stun||0)&&(!ownerId||u.summonOwner===ownerId||u.enthrall?.owner===ownerId)&&(u.summonKind==='gleaner'?!!this.gleanTarget(u):
-            // 한 소환자의 실은 같은 순간 한꺼번에 당겨진다.
-            u.summonKind==='sew'?!sewn.has(u.summonOwner||'')&&!!sewn.add(u.summonOwner||''):!!u.enthrall||this.actors(1).length>0)).map(u=>u.id);
+            // 한 소환자의 실은 같은 순간 한꺼번에 당겨진다. 걸린 적이 없으면 쉰다.
+            u.summonKind==='sew'?!sewn.has(u.summonOwner||'')&&!!sewn.add(u.summonOwner||'')&&this.threads(this.unit(u.summonOwner||'')!).some(v=>v.caught.length>0):!!u.enthrall||this.actors(1).length>0)).map(u=>u.id);
         if(!queue.length)return 0;
         b.summonTurn={queue,index:0,stage:'approach',elapsed:0,hold:0,returnActive:b.active,practice:b.mode==='practice'&&!b.practiceCombat,afterActor:!!ownerId};
         b.phase='summon';b.side=0;b.turnAge=0;b.reviewDamage={};b.volley=undefined;
@@ -1629,17 +1629,26 @@ export abstract class Engine {
         }
         this.skillSound('recover',owner.id,'O11',this.b.shot,u.id,true);
     }
-    /** 매혼령 · 각 고정점에서 소단까지의 선분이 벽을 지나 적만 벤다. */
+    /** 소환자에게 이어진 살아 있는 실과, 그 선분에 걸린 적. */
+    private threads(owner:Unit){
+        const to=this.damageAim(owner);
+        return this.b.units.filter(u=>u.summonKind==='sew'&&!u.dead&&u.summonOwner===owner.id).map(u=>{
+            const from=this.damageAim(u);
+            return {u,from,to,caught:this.actors(1).flatMap(t=>{const h=this.attackAllows(t,u.id)&&this.damageSweep(t,from,to,sewWidth*112.5);return h?[{t,h}]:[];})};
+        });
+    }
+    /** 매혼령 · 각 고정점에서 소단까지의 선분이 벽을 지나 적만 벤다. 걸린 적마다 잘린 자리가 남는다. */
     private pullThreads(owner:Unit){
-        const to=this.damageAim(owner);let pulled:Unit|undefined;
-        for(const u of this.b.units){
-            if(u.summonKind!=='sew'||u.dead||u.summonOwner!==owner.id)continue;
-            pulled=u;u.summonActionRound=this.b.round;const from=this.damageAim(u),effect=this.effective(SKILLS.O13,owner);
-            this.emit('fx',{name:'soulThread',x:from.x,y:from.y,x2:to.x,y2:to.y,color:'#c75c54',size:4,xyz:from.xyz,xyz2:to.xyz,visual:{skill:'O13',rank:u.summonRank}});
-            for(const t of this.actors(1)){
-                if(!this.attackAllows(t,u.id))continue;
-                const h=this.damageSweep(t,from,to,sewWidth*112.5);if(!h)continue;
-                this.hurt(t,effect.damage/skillDamageFactor(owner.ranks.O13||1)*skillDamageFactor(u.summonRank||1),u.id,false,undefined,{x:from.x+(to.x-from.x)*h.t,y:from.y+(to.y-from.y)*h.t,xyz:h.xyz},'normal','O13',{...u.summonDamageOrigin,skill:'O13',shot:this.b.shot,skillRank:u.summonRank,autonomous:true});
+        const threads=this.threads(owner),run=(a:number,b:number,t:number)=>a+(b-a)*t;let pulled:Unit|undefined,cut=0;
+        for(const {u,from,to,caught} of threads){
+            pulled=u;u.summonActionRound=this.b.round;const effect=this.effective(SKILLS.O13,owner),visual={skill:'O13',rank:u.summonRank};
+            this.emit('fx',{name:'soulThread',x:from.x,y:from.y,x2:to.x,y2:to.y,color:'#c75c54',size:4,xyz:from.xyz,xyz2:to.xyz,visual});
+            for(const {t,h} of caught){
+                if(t.dead)continue;
+                const x=run(from.x,to.x,h.t),y=run(from.y,to.y,h.t);
+                this.emit('fx',{name:'threadCut',x,y,x2:to.x,y2:to.y,color:'#c75c54',size:t.h*.5,targetId:t.id,xyz:h.xyz,xyz2:to.xyz,visual});
+                this.skillSound('pierce',u.id,'O13',this.b.shot,t.id,true,undefined,{ordinal:cut++});
+                this.hurt(t,effect.damage/skillDamageFactor(owner.ranks.O13||1)*skillDamageFactor(u.summonRank||1),u.id,false,undefined,{x,y,xyz:h.xyz},'normal','O13',{...u.summonDamageOrigin,skill:'O13',shot:this.b.shot,skillRank:u.summonRank,autonomous:true});
             }
         }
         if(pulled)this.skillSound('launch',pulled.id,'O13',this.b.shot,undefined,true);
@@ -1684,7 +1693,12 @@ export abstract class Engine {
             if(!owner){t.index++;delete t.entry;return;}
             if(!t.start){t.start={x:u.x,y:u.y};if(u.summonKind==='gleaner'){t.targetId=this.gleanTarget(u)?.id;u.moveLeft=SUMMON_TUNING.gleaner.move;}this.emit('change');}
             t.elapsed+=dt;b.reviewFocus={x:u.x,y:u.y-u.h*.5};
-            if(u.summonKind==='sew'){if(t.elapsed>.18){this.pullThreads(owner);next();}return;}
+            if(u.summonKind==='sew'){
+                // 팽팽해지는 동안 실이 아니라 걸린 적을 본다.
+                const mark=this.threads(owner).find(v=>v.caught.length)?.caught[0].t;if(mark)b.reviewFocus={x:mark.x,y:mark.y-mark.h*.5};
+                if(t.elapsed>SEW_DRAW){this.pullThreads(owner);next();}
+                return;
+            }
             const corpse=t.targetId?this.unit(t.targetId):undefined;if(!corpse){t.index++;delete t.entry;t.start=undefined;return;}
             const at=this.actorPoint(corpse);
             if(this.spiritFly(u,{...at,z:at.z+.35},dt,SUMMON_TUNING.gleaner.speed)){this.glean(u,corpse);next();}
@@ -2172,6 +2186,17 @@ export abstract class Engine {
         if(track&&p.equipment)p.equipment.travelled=(p.equipment.travelled||0)+Math.hypot(p.x-start.x,p.y-start.y);
         return result;
     }
+    /** 제 차례를 기다리는 반향. 풀리는 순간 혼의 손끝에서 한 번만 소리와 기척을 낸다. */
+    holdEcho(p:Projectile,dt:number){
+        if(!p.echoDelay)return false;
+        p.echoDelay=Math.max(0,p.echoDelay-dt);if(p.echoDelay>1e-6)return true;
+        delete p.echoDelay;
+        const echo=this.unit(p.echoSource||'');
+        if(!(this as any).previewing&&echo)this.emit('fx',{name:'echoRelease',x:p.x,y:p.y,color:'#c5c9b8',size:20,targetId:echo.id,xyz:p.xyz&&{x:p.xyz.x,y:p.xyz.y,z:p.xyz.z},
+            text:JSON.stringify({x:p.xyz?.vx??p.vx,y:p.xyz?.vy??-p.vy,z:p.xyz?.vz??0}),visual:{skill:'O15',rank:echo.summonRank}});
+        if(!this.skillSound('launch',p.owner,p.skill,p.shot,undefined,true,undefined,{ordinal:p.id}))this.emit('sound',{name:'spiritCast'});
+        return true;
+    }
     private stepSkillProjectile(p: Projectile, dt: number, paced=false) {
         // Enemy-exclusive attacks play two unchanged physics substeps per world step.
         // Preserve trajectories/swept collision precision while shortening empty flight time.
@@ -2179,7 +2204,7 @@ export abstract class Engine {
             for(let i=0;i<2&&this.b.projectiles.includes(p);i++)this.stepProjectile(p,dt,true);
             return;
         }
-        if((p.echoDelay||0)>0){p.echoDelay=Math.max(0,p.echoDelay!-dt);if(!p.echoDelay){this.fx('spark',p.x,p.y,'#c5c9b8',20);if(!this.skillSound('launch',p.owner,p.skill,p.shot,undefined,true))this.emit('sound',{name:'spiritCast'});}return;}
+        if(this.holdEcho(p,dt))return;
         if(gearTravelSpent(p)){this.remove(p);return;}
         const plan=livePlan(p);
         if(plan&&p.flightAge!==undefined){
@@ -3105,7 +3130,6 @@ export abstract class Engine {
             if (u.side !== 2)
                 u.focus = clamp(u.focus + gearRegen(u,u.regen), 0, u.maxFocus);
         }
-        if(b.mode==='practice'&&b.practiceCombat){b.cast=undefined;for(const u of b.units.filter(u=>u.side===0&&!u.summoned&&!u.dead)){u.focus=u.maxFocus;u.cooldowns={};delete u.retreat;}}
         b.zones = b.zones.filter(z => z.expires >= b.round);
         for (const t of b.terrain) {
             if (t.expires && t.expires <= b.round && !t.broken) {

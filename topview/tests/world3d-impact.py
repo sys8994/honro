@@ -52,9 +52,9 @@ with sync_playwright() as pw:
     page.on('pageerror',lambda err:errors.append(str(err)))
     page.on('console',lambda event:errors.append(event.text) if event.type=='error' and 'THREE' in event.text else None)
     page.goto(url,wait_until='domcontentloaded')
-    page.locator('.honro-title [data-action=training]').click(timeout=60000)
+    page.wait_for_function("window.HonroApp?.screen==='title'",timeout=60000)
+    page.evaluate('HonroApp.startTraining()')
     page.wait_for_function('HonroApp.scene?.worldStats.frame>1',timeout=60000)
-    page.locator('[data-training-action=apply]').click(timeout=30000)
     here=Path(__file__).parent
     for script in ('world3d-vfx.js','world3d-impact-cases.js'):
         page.evaluate((here/script).read_text(encoding='utf8'))

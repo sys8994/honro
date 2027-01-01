@@ -54,7 +54,7 @@
   top: max(66px, calc(env(safe-area-inset-top) + 55px));
   bottom: auto;
 }
-[data-ui3b] .honro :is(.equipment-save-error, .training-ui-error, .camp-resume-note,
+[data-ui3b] .honro :is(.equipment-save-error, .camp-resume-note,
   .rest-suspended, .report-partial, .outcome-save-warning,
   .honro-tooltip, #notice, #equipment-acquired, .status-popover, .story-record) {
   border: 5px solid transparent;
@@ -68,7 +68,7 @@
   border-image: none;
   border-color: transparent;
 }
-[data-ui3b] .honro #modal :is(.report-header, .result-fixed, .maintenance-practice-header,
+[data-ui3b] .honro #modal :is(.report-header, .result-fixed,
   .equipment-choice-dialog .equipment-reward-head) {
   background: var(--panel-heading) left 8px center / min(190px, 50%) calc(100% - 12px) no-repeat;
   border-color: #635137;
@@ -92,7 +92,7 @@
 [data-ui3b] .honro #modal .equipment-reward-head nav span {
   min-width: 30px;
 }
-[data-ui3b] .honro #modal :is(.equipment-reward-footer, .result-actions, .maintenance-practice-footer) {
+[data-ui3b] .honro #modal :is(.equipment-reward-footer, .result-actions) {
   background: transparent;
 }
 [data-ui3b][data-honro-ui] .honro .he-root[data-campaign-stills] .he-button {
@@ -101,25 +101,9 @@
   border-radius: 0;
   color: var(--panel-ink);
 }
-[data-ui3b] .honro #modal :is(.equipment-detail, .equipment-difference, .equipment-unclaimed,
-  .training-detail, .training-level, .training-effects, .battle-help-goal, .battle-help-controls,
+[data-ui3b] .honro #modal :is(.equipment-detail, .equipment-difference, .equipment-unclaimed, .battle-help-goal, .battle-help-controls,
   .report-hero, .report-method, .report-growth-row, .report-skills) {
   background: var(--panel-face);
-}
-[data-ui3b] .honro #modal .maintenance-training-dialog .maintenance-detail {
-  border: 5px solid transparent;
-  border-image: var(--panel-outline) 64 82 / 5px 7px;
-  border-radius: 0;
-  background: var(--panel-face);
-}
-[data-ui3b] .honro #modal .maintenance-training-dialog .maintenance-tile {
-  background: var(--panel-plate) center / 100% 100% no-repeat;
-  border-color: #ab957045;
-  border-radius: 0;
-}
-[data-ui3b] .honro #modal .maintenance-training-dialog .maintenance-tile[aria-pressed=true] {
-  background-image: var(--panel-tab-active);
-  border-color: #ba9b65a6;
 }
 [data-ui3b] .honro #modal :is(.clear-summary-grid, .report-metrics) > div {
   border: 5px solid transparent;
@@ -139,9 +123,9 @@
 }
 
 [data-ui3b] .honro :is(.title-actions:not(.title-dss *), .rest-actions, .rest-screen-controls,
-  .journey-detail, .journey-tools, #modal .dialog, .story-actions, .equipment-actions, .training-tools, .result-actions,
+  .journey-detail, .journey-tools, #modal .dialog, .story-actions, .equipment-actions, .result-actions,
   .clear-report,.dialogue-actions,.dialogue-presentation,.ui1-cinematic-actions,#campaign-opening) button:not(
-    .maintenance-tile, .skill-icon, .menu-route, .menu-close, .menu-back
+    .skill-icon, .menu-route, .menu-close, .menu-back
   ) {
   --face: var(--panel-plate);
   border-color: transparent;
@@ -159,9 +143,9 @@
   padding-inline: clamp(20px, 7%, 34px);
   min-block-size: 60px;
 }
-[data-ui3b] .honro :is(.title-actions:not(.title-dss *), .journey-detail, #modal .dialog, .story-actions, .training-tools) button:is(
-    .primary, .training-apply, .maintenance-primary, [aria-pressed=true], [aria-selected=true], [aria-current=true]
-  ):not(.maintenance-tile, .skill-icon) {
+[data-ui3b] .honro :is(.title-actions:not(.title-dss *), .journey-detail, #modal .dialog, .story-actions) button:is(
+    .primary, .maintenance-primary, [aria-pressed=true], [aria-selected=true], [aria-current=true]
+  ):not(.skill-icon) {
   --face: var(--panel-lit);
   background: var(--face) center / 100% 100% no-repeat;
   color: #fff0cf;
@@ -273,17 +257,6 @@
   [data-ui3b][data-honro-ui] .honro #modal .dialog .menu-body input[type=checkbox] { appearance: auto; }
   [data-ui3b][data-honro-ui] .honro #modal .dialog .menu-body input[type=checkbox]::after { display: none; }
   [data-ui3b][data-honro-ui] .honro #modal .dialog .volume-setting input[type=range] { appearance: auto; }
-}
-
-[data-ui3b] .honro .maintenance-training-dialog .equipment-choice .equipment-icon {
-  background: var(--panel-socket) center / contain no-repeat;
-  border-color: transparent;
-}
-[data-ui3b] .honro .maintenance-training-dialog .maintenance-tile-icon {
-  background: var(--panel-medallion) center / contain no-repeat;
-}
-[data-ui3b] .honro .maintenance-training-dialog [aria-pressed=true] .maintenance-tile-icon {
-  background-image: url('./assets/ui3b/rim-lit.webp'),var(--panel-medallion);
 }
 
 .story-bark-portrait {

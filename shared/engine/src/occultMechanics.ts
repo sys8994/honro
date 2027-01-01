@@ -2,20 +2,21 @@ import {gearHas,gearState} from './equipmentCombat';
 import type {Engine} from './engine';
 import type {Projectile,Unit,Vec} from './types';
 import {clamp} from './math';
-import {echoRule} from './skillRules';
+import {echoRule,ECHO_LAG,ECHO_STAGGER} from './skillRules';
 
 export const SOUL_SKILLS=new Set(['O01','O02','O03','O04','O05','O16']);
 
-/** 반향령 · 발사 순간의 대열만큼 원탄의 길을 평행 이동한다. 각 탄은 제 앞의 장애물에서 따로 멈춘다. */
+/** 반향령 · 발사 순간의 대열만큼 원탄의 길을 평행 이동한다. 소단이 먼저 쏘고 한 기씩 뒤따른다. 각 탄은 제 앞의 장애물에서 따로 멈춘다. */
 export function launchEchoes(e:Engine,u:Unit,roots:Projectile[],paid=0){
  e.alignEchoes(u);
  const echoes=e.b.units.filter(v=>!v.dead&&v.summonKind==='echo'&&v.summonOwner===u.id&&(v.summonExpires??0)>=e.b.round);
  if(!echoes.length||!roots.length)return;
  const extra=paid>0&&gearHas(roots[0],'so_echo')?echoes.find(v=>!v.equipmentState?.echoUsed&&(v.summonExpires!-e.b.round+1)>=2):undefined;
  if(extra){gearState(extra).echoUsed=true;extra.summonExpires!--;}
- for(const echo of echoes)for(let repeat=0;repeat<(echo===extra?2:1);repeat++)for(const root of roots){
+ let order=0;
+ for(const echo of echoes)for(let repeat=0;repeat<(echo===extra?2:1);repeat++,order++)for(const root of roots){
   const power=echoRule(echo.summonRank).power;
-  const copy:Projectile={...structuredClone(root),id:e.b.nextId++,damage:root.damage*power,impulseBoost:power,hit:[echo.id],child:false,echoUsed:true,echoSource:echo.id,autonomous:true,soulBoost:false,...(repeat?{echoDelay:.18}:null)};
+  const copy:Projectile={...structuredClone(root),id:e.b.nextId++,damage:root.damage*power,impulseBoost:power,hit:[echo.id],child:false,echoUsed:true,echoSource:echo.id,autonomous:true,soulBoost:false,echoDelay:ECHO_LAG+order*ECHO_STAGGER};
   if(e.echoLaunch(copy,root,echo))e.b.projectiles.push(copy);
  }
 }

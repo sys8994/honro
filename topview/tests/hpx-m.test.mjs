@@ -489,7 +489,7 @@ test('the melee clock records prepare, exact strike timing and recovery from the
   for(let i=0;i<15;i++)f.e.tick(f.e.simulationStep);
   const actions=f.events.filter(e=>e.type==='actorAction').map(e=>e.action);
   assert.deepEqual(actions.map(a=>a.phase),['prepare','contact','recovery']);
-  assert.equal(actions[1].elapsed,.075);
+  assert.equal(actions[1].elapsed,.2);
   assert.equal(actions[1].stroke,0);
   assert.equal(f.e.worldBodies.motionState(f.owner).action.phase,'recovery');
 });
@@ -504,8 +504,8 @@ test('Hwigyeom plays the authored contact pose from real skill receipts and save
       {hpx,yaw:0,atWorld:f.e.actorWorld(f.owner),flight:f.b.projectiles.find(p=>p.owner===f.owner.id)});
   };
   for(const [skill,expected] of [
-    ['S00','Slash'],['S02','Thrust'],['S03','Slash'],['S05','DownSlash'],['S07','Combo'],['S08','Guard'],
-    ['S01','Rush'],['S04','Slash'],['S06','Rush'],['S13','Rush'],['S15','Rush'],
+    ['S00','Sweep'],['S02','Thrust'],['S03','Sweep'],['S05','DownSlash'],['S07','Combo'],['S08','Guard'],
+    ['S01','Run'],['S04','Slash'],['S06','Rush'],['S13','Rush'],['S15','Run'],
     ['S09','Wave'],['S10','Wave'],['S11','Wave'],['S12','Wave'],['S14','Wave'],
   ]){
     const f=fixture(skill,{targetAt:skill==='S01'?2.6:.9,passive:0});
@@ -518,12 +518,13 @@ test('Hwigyeom plays the authored contact pose from real skill receipts and save
       if(skill==='S00'&&i===2){
         const resumed=fixture(skill,{saved:JSON.parse(JSON.stringify(f.b))});
         const again=choose(resumed,new ActorMotion(manifest));
-        assert.equal(subject.clip,'Slash');
+        assert.equal(subject.clip,'Sweep');
         assert.equal(again.clip,subject.clip);
         near(again.phase,subject.phase);
-        near(subject.phase,geometry.sockets.markers.Slash.phase,0.18);
+        near(subject.phase,geometry.sockets.markers.Sweep.phase,0.18);
       }
     }
+    if(expected==='Run')assert.ok(!seen.has('Fall'),skill+' runs on the ground and never falls out of it');
     assert.ok(seen.has(expected),`${skill} expected ${expected}; saw ${[...seen].join(', ')}`);
   }
 });

@@ -11,7 +11,7 @@ const rush=make('body',.33,.10,.51,0xd1dbd8,2);
 const stake=make('stake',.30,.050,.32,0xc4ae87);
 const paper=make('charm',.35,.071,.36,0xb193a5);
 const fragment=make('fragment',.20,.042,.47,0xe1c9a7);
-const wind=make('gourd',.55,.15,.44,0xc6d2cb);
+const wind=make('gourd',.55,.15,.44,0x9c927d);
 const fire=make('gourd',.50,.14,.55,0xbe6944);
 const frost=make('gourd',.45,.12,.48,0x9abfc6);
 const storm=make('gourd',.35,.078,.48,0xa1b9d7);
@@ -24,7 +24,7 @@ export const flightProfiles={
   M07:stake,M08:stake,M09:stake,M10:stake,M11:{...wave,tau:.40,width:.080},M12:{...wave,tau:.35},
   M13:wind,M15:wave,M99:{...stake,tau:.35},
   S01:rush,S04:{...rush,tau:.40},S06:{...rush,tau:.35},S13:rush,S15:{...rush,tau:.35},
-  S09:{...sword,kind:'crescent'},S10:sword,S11:{...sword,tau:.30},S12:{...sword,tau:.30,width:.072},
+  S09:{...sword,kind:'crescent',tau:0},S10:sword,S11:{...sword,tau:.30},S12:{...sword,tau:.30,width:.072},
   O01:veil(2,.43,2),O02:veil(1.8,.25),O03:veil(1.8,.27),O04:veil(1.5,.18),
   O05:veil(2,.34,2),O06:paper,O07:paper,O08:{...paper,tau:.38},O09:{...paper,tau:.38},O10:paper,
   O11:{...paper,tau:.40},O12:veil(1.6,.23),O13:make('charm',.70,.040,.62,0xb53a32),O14:veil(.45,.20,0),

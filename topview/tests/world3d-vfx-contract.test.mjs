@@ -44,7 +44,7 @@ test('the A09 instance and trail share the physical tip in every render during l
   const p={id:1,shot:1,skill:'A09',mode:'turnArrow',worldArc:true,owner:'p-archer'};
   const engine={b:{projectiles:[p],units:[]},simulationStep:1/30};
   const priorCore=globalThis.HONRO_CORE;
-  globalThis.HONRO_CORE={SKILLS:{A09:{branch:'drop'}}};
+  globalThis.HONRO_CORE={...priorCore,SKILLS:{A09:{branch:'drop'}},groundBladeRule:{height:2}};
   let tip;
   rendered.models.arc.add=matrix=>{tip=new THREE.Vector3().setFromMatrixPosition(matrix);};
   try{

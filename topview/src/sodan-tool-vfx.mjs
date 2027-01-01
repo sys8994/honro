@@ -133,7 +133,7 @@ void main(){
 }`;
 
 // Cinnabar script on the talisman. A common frame and seal, and each art's
-// own figure under them (쇠망부 withering stem, 증오부 thorned zig-zag,
+// own figure under them (경신부 loosened feather, 증오부 thorned zig-zag,
 // 현형부 open eye, 섭혼부 spiral, 지박부 staked lattice), drawn with a
 // loaded brush.
 // Charge lights the script like embers and chars the paper's edges.
@@ -165,12 +165,14 @@ void main(){
   // every talisman reads differently), under the common frame and seal.
   float S=uScript;
   if(S<1.5){
-    // 쇠망부 (decline): a withering stem whose leaves droop and drip away.
-    ink=max(ink,brush(abs(p.x-.03*sin(p.y*5.))*step(-.86,p.y)*step(p.y,.5)+step(.5,p.y)+step(p.y,-.86),.022,p.y));
-    for(int i=0;i<4;i++){float fi=float(i);float y=.36-fi*.27;float side=mod(fi,2.)<.5?-1.:1.;
-      vec2 a=vec2(.02*side,y),b=vec2(.2*side,y-.1-.03*fi),c=b+vec2(-.03*side,-.12);
-      ink=max(ink,brush(seg(p,a,b),.019,p.x+fi));ink=max(ink,brush(seg(p,b,c),.015,p.y+fi));
-      ink=max(ink,brush(length(p-(c+vec2(0.,-.05))),.022,fi));}
+    // 경신부 (lightening): one feather loosed upward, three breaths lifting it.
+    float q=clamp((p.y+.34)/.82,0.,1.);float spine=p.x-.13*(q-.35)*(q-.35)+.02;
+    ink=max(ink,brush(abs(spine)+step(.50,p.y)*9.+step(p.y,-.46)*9.,.020,p.y));
+    for(int i=0;i<5;i++){float fi=float(i);float y=-.20+fi*.13;float w=.20-.022*fi;float side=mod(fi,2.)<.5?1.:-1.;
+      ink=max(ink,brush(seg(p,vec2(-.01,y),vec2(w*side,y+.15)),.018,p.x+fi));
+      ink=max(ink,brush(seg(p,vec2(-.01,y+.04),vec2(-.72*w*side,y+.16)),.013,p.x-fi));}
+    for(int i=0;i<3;i++){float fi=float(i);float y=-.58-fi*.12;float l=.21-.055*fi;
+      ink=max(ink,brush(abs(p.y-y-.55*p.x*p.x)+step(l,abs(p.x))*9.,.016,p.x+fi*3.));}
   }else if(S<2.5){
     // 증오부 (hatred): a thorned zig-zag struck through by two hard slashes.
     for(int i=0;i<6;i++){float fi=float(i);vec2 a=vec2(mod(fi,2.)<.5?-.19:.19,.42-fi*.22),b=vec2(mod(fi,2.)<.5?.19:-.19,.42-(fi+1.)*.22);

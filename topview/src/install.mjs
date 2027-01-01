@@ -625,7 +625,7 @@ product.configure=function(App) {
   const {renderBattleFrame,stopBattle,retry,resultContinue,updateAudio}=P;
   function mixBattle(app){
     const b=app.engine?.b;
-    const silent=app.modal.classList.contains('open')||document.hidden;
+    const silent=app.modal.classList.contains('open')||document.hidden||app.screen!=='battle';
     app.audio?.skills?.syncFlight?.(silent||app.done?undefined:b?.projectiles);
     if(silent||app.done){app.scene?.waterAudio?.stop();app.scene?.hushPass?.();}
     updateTavernAudio(app,{stage:!app.training?b?.honroStage:0,battle:true,
@@ -633,7 +633,7 @@ product.configure=function(App) {
   }
   P.updateAudio=function(...args){
     const result=updateAudio.apply(this,args);
-    if(this.screen==='battle')mixBattle(this);
+    if(this.screen==='battle'||this.training&&this.engine)mixBattle(this);
     else if(this.screen!=='rest'&&this.screen!=='camp')updateTavernAudio(this);
     return result;
   };
@@ -750,7 +750,7 @@ product.configure=function(App) {
   P.beginCharge=function(){
     if(this.engine?.flow)return false;
     this.scene?.syncAim3d?.();
-    if(this.scene?.canStartCharge?.()===false)return false;
+    if(!this.instantSkill()&&this.scene?.canStartCharge?.()===false)return false;
     return charge.call(this);
   };
   const battleTitleMarkup=P.battleTitleMarkup;

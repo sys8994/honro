@@ -134,7 +134,6 @@ def exercise(page, args):
     for n in range(args.cycles):
         mark(f'loadP{n}')
         ev("a.startTraining('mage','M13')")
-        page.locator('[data-training-action=apply]').click()
         wait("a.canInput() && a.selected==='M13'")
         snapshot()
         ev("""()=>{const e=a.engine,fx=e.fx;

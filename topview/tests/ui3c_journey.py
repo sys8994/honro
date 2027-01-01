@@ -122,14 +122,11 @@ with sync_playwright() as p:
     tap(".journey-detail [data-action=journey-travel]")
     settle_rest(page, touch)
     tap(".rest-screen [data-action=training]")
-    page.wait_for_selector(".maintenance-training-dialog", timeout=150000)
-    tap('[data-training-action=branch][data-value="0"]')
-    for _ in range(2):
-        tap('[data-training-action=rank-step][data-value="1"]')
-    assert page.locator(".ui3b-practice-rank output").inner_text() == "경지 3 / 8"
-    shot(page, args.out, "practice-chooser")
-    tap(".maintenance-training-dialog [data-training-action=apply]")
-    assert page.evaluate("Math.max(...Object.values(HonroApp.trainingRanks))") == 3
+    page.wait_for_function("HonroApp.screen==='battle'&&HonroApp.training&&HonroApp.canInput()", timeout=150000)
+    tap('[data-action=training-kit]')
+    page.locator(".armory-screen[data-over-field]").wait_for()
+    shot(page, args.out, "practice-kit")
+    tap(".maintenance-close")
     assert saved(page) == old and serialized_battle(page) == original_battle
     tap(".battle-head [data-action=pause]")
     tap(".pause-menu [data-action=practice-return]")

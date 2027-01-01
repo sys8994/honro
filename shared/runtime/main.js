@@ -13,8 +13,7 @@
         if (C.BRANCHES?.[cls])
             C.BRANCHES[cls].forEach((b, i) => b.name = H.hero[cls].branch[i]);
     }
-    for (const [id, s] of Object.entries(S)) {
-        s.name = H.skillNames[id] || s.name;
+    for (const s of Object.values(S)) {
         s.desc = (s.desc || '').replace(/마법사/g, '도사').replace(/검사/g, '무사').replace(/심령술사/g, '영매').replace(/용병/g, '동행').replace(/스킬/g, '기예').replace(/레벨/g, '경지');
     }
     for (const t of C.TALENTS || [])
@@ -39,7 +38,7 @@
         return G.HonroEquipment.debug(seed);
     }
     function terrain(id, x, y, w, h, mat = 'rock', extra = {}) { return { id, x, y, w, h, mat, hp: mat === 'wood' ? 330 : 99999, maxHp: mat === 'wood' ? 330 : 99999, route: true, ...extra }; }
-    function initializeTrainingBattle(st, p, _training, cls = 'archer', skill) {
+    function initializeTrainingBattle(st, p, _training, cls = 'archer') {
         const b = C.createBattle(1, clone(p), 'practice', { party: [cls], distance: 900 });
         b.stage = st.id;
         b.stageId = st.id;
@@ -90,14 +89,6 @@
         } return y; };
         const party = [cls];
         party.forEach(c => { const x = 280, y = topAt(x); const u = C.makeUnit(c, 0, x, y, { id: 'p-' + c, name: H.hero[c].name, loadout: [...p.loadouts[c]], tune: p.tuning[c] ?? .5 }); C.applyHero(u, b.heroes[c], true); u.acted = false; u.cooldowns = {}; u.spawnX = x; u.spawnY = y; b.units.push(u); });
-        const u = b.units[0];
-        u.focus = u.maxFocus = 9999;
-        u.ranks = { ...u.ranks };
-        if (skill) {
-            u.loadout = [skill];
-            u.ranks[skill] = S[skill]?.ultimate || S[skill]?.basic ? 1 : p.heroes[cls].ranks[skill] || 1;
-            b.heroes[cls].ranks = { ...u.ranks };
-        }
         for (let i = 0; i < 5; i++) {
             const x = 920 + i * 180, y = topAt(x);
             const t = C.makeUnit(i % 2 ? 'knight' : 'archer', 1, x, y, { id: 'practice-' + i, name: '허상', role: 'dummy', fixed: true, hp: 9000, maxHp: 9000, loadout: ['A01'], awake: true });
@@ -108,9 +99,9 @@
         b.sceneVersion++;
         return b;
     }
-    function makeWorld(st,p,training=false,cls='archer',skill){return G.HonroWorld.build(st,p,training,cls,skill,initializeTrainingBattle);}
+    function makeWorld(st,p,training=false,cls='archer'){return G.HonroWorld.build(st,p,training,cls,initializeTrainingBattle);}
     class App {
-        constructor() { this.root = $('app'); this.modal = $('modal'); this.profileStore = G.HonroProfileStore.create(); this.normalProfile = this.profileStore.initial; this.debugMode = !!this.normalProfile.settings.debugMode && !G.HONRO_EMBEDDED; this.profile = this.debugMode ? this.loadDebugProfile() : this.normalProfile; this.engine = null; this.scene = null; this.screen = 'title'; this.stageId = this.profile.lastStage || 1; this.cls = this.profile.recruited[0]; this.profileImportSequence = 0; this.branch = 0; this.selectedByUnit = {}; this.selected = 'A01'; this.charging = false; this.power = .58; this.keys = new Set(); this.audio = C.AudioEngine ? new G.HonroAudio() : null; this.audio?.configure(this.profile.settings); this.prev = performance.now(); this.acc = 0; this.uiAge = 0;  this.dialogue = null; this.trainingClass = 'archer'; this.trainingSkill = 'A01'; this.trainingPassives = {}; this.trainingRanks = {}; this.eventText = ''; this.eventUntil = 0; this.bind(); }
+        constructor() { this.root = $('app'); this.modal = $('modal'); this.profileStore = G.HonroProfileStore.create(); this.normalProfile = this.profileStore.initial; this.debugMode = !!this.normalProfile.settings.debugMode && !G.HONRO_EMBEDDED; this.profile = this.debugMode ? this.loadDebugProfile() : this.normalProfile; this.engine = null; this.scene = null; this.screen = 'title'; this.stageId = this.profile.lastStage || 1; this.cls = this.profile.recruited[0]; this.profileImportSequence = 0; this.branch = 0; this.selectedByUnit = {}; this.selected = 'A01'; this.charging = false; this.power = .58; this.keys = new Set(); this.audio = C.AudioEngine ? new G.HonroAudio() : null; this.audio?.configure(this.profile.settings); this.prev = performance.now(); this.acc = 0; this.uiAge = 0;  this.dialogue = null; this.trainingClass = 'archer'; this.eventText = ''; this.eventUntil = 0; this.bind(); }
         loadDebugProfile() {
             this.debugProfileStore=G.HonroProfileStore.create({debug:true,seed:()=>debugProfile(this.normalProfile)});
             return this.debugProfileStore.initial;
@@ -239,15 +230,16 @@
         showCamp(cls=this.cls){this.audio?.skills?.prepareUI?.();if(G.HonroSplitCampaign?.locked(this.profile)&&this.screen!=='rest'&&this.screen!=='camp')return G.HonroRestJourney.requestRest(this);if(G.HonroMaintenance&&!this.customMap&&!G.HONRO_EMBEDDED)return G.HonroMaintenance.render(this,cls);const y=G.HonroEquipmentUI.prepareCamp(this,cls),details=this.root.querySelector('[data-camp-details="training"]')?.open;this.stopBattle();this.close();const restoreFocus=G.HonroCampRenderer.captureFocus(this.root);this.screen='camp';this.prepareDebugCamp();if(!this.profile.recruited.includes(cls))cls=this.profile.recruited[0];this.cls=cls;let html=G.HonroUI.camp(this.profile,cls,this.top('모닥불','rest'),this.branch).replace('id="camp-scroll"','id="armory"');html=G.HonroEquipmentUI.campLayout(this,html);G.HonroCampRenderer.patch(this.root,html);this.drawPortraits();const training=this.root.querySelector('[data-camp-details="training"]');if(training)training.open=!!details;G.HonroPlayerTurnOrder?.camp(this);$('armory').scrollTop=y;restoreFocus();}
 
 
-        debugLevelMarkup(cls){const level=C.levelOf(this.profile.heroes[cls]);return `<div class="camp-resume-note debug-level-control"><label for="debug-hero-level">디버그 · ${esc(H.hero[cls].name)} 경지<output>${level}</output></label><input type="range" id="debug-hero-level" data-debug-level="${cls}" min="1" max="${C.levelOf(Number.MAX_SAFE_INTEGER)}" step="1" value="${level}" oninput="this.previousElementSibling.lastElementChild.textContent=this.value"><p>기예는 자유롭게 선택합니다. 경지를 낮추면 능력치 수련을 해당 경지의 수련점 한도로 맞춥니다. 준비는 새 진입·다시 걷기에 적용됩니다.</p></div>`;}
+        debugLevelMarkup(cls){const level=C.levelOf(this.profile.heroes[cls]);return `<div class="camp-resume-note debug-level-control"><label for="debug-hero-level">${this.training?'':'디버그 · '}${esc(H.hero[cls].name)} 경지<output>${level}</output></label><input type="range" id="debug-hero-level" data-debug-level="${cls}" min="1" max="${C.levelOf(Number.MAX_SAFE_INTEGER)}" step="1" value="${level}" oninput="this.previousElementSibling.lastElementChild.textContent=this.value">${this.training?'':'<p>기예는 자유롭게 선택합니다. 경지를 낮추면 능력치 수련을 해당 경지의 수련점 한도로 맞춥니다. 준비는 새 진입·다시 걷기에 적용됩니다.</p>'}</div>`;}
         setDebugLevel(cls,value){
-            if(!this.debugMode||this.customMap||G.HONRO_EMBEDDED||!ROSTER.includes(cls))return;
+            if(!this.debugMode&&!this.training||this.customMap||G.HONRO_EMBEDDED||!ROSTER.includes(cls))return;
             const level=Number(value),max=C.levelOf(Number.MAX_SAFE_INTEGER);if(!Number.isInteger(level)||level<1||level>max)return;
             this.prepareDebugCamp();const h=this.profile.heroes[cls];h.xp=C.xpAtLevel(level);h.statTraining=Math.min(C.statTrainingRank(h),3+(level-1)*2);delete h.statRanks;
             this.saveCampAllocation(cls);this.showCamp(cls);
         }
 
         saveCampAllocation(cls=this.cls){
+            if(this.practiceProfile)return true;
             G.HonroProgression.markCampAllocation(this.profile,cls);
             const saved=this.persist();
             if(G.HonroMaintenance?.active(this))this.maintenance.saveFailed=saved===false;
@@ -287,10 +279,7 @@
             const skill=S[id];
             if(!skill||skill.cls!==cls||skill.enemyOnly)return;
             this.trainingClass=cls;
-            this.trainingSkill=skill.passive?C.baseSkill(cls):id;
-            if(skill.passive)this.trainingPassives[id]=true;
-            this.launch(1,true,this.trainingSkill);
-            if(this.training&&this.engine&&!this.sceneEntry?.failed)G.HonroTraining.open(this,id);
+            this.launch(1,true,id);
         }
         talent(id){
             const sk=S[id];if(!sk)return;
@@ -381,6 +370,8 @@
             const st = G.HonroSplitCampaign.content(this.profile,id)||H.stages[id - 1];
             if(!st||!training&&!G.HONRO_PROJECT.stages.some(m=>m.metadata?.stageId===st.id)){this.notify('아직 준비되지 않은 길입니다.');return;}
             if(!training&&G.HonroCampaignEntry?.defer(this,id,()=>this.launch(id,training,skill)))return;
+            // Putting the field back keeps what was chosen for it.
+            const practised=training&&this.practiceProfile?this.profile:null;
             if (this.engine || this.customMap)
                 this.stopBattle();
             this.close();
@@ -388,9 +379,13 @@
                 this.notify('아직 이어지지 않은 길이야.');
                 return;
             }
-            if(training&&G.HonroTopview?.world3d&&!this.practiceProfile){
+            if(training&&!this.practiceProfile){
                 this.practiceProfile=this.profile;
-                this.profile=clone(this.profile);
+                this.profile=practised??G.HonroTraining.profile(this.profile);
+            }
+            if(training&&skill){
+                G.HonroTraining.carry(this.profile,skill);
+                if(!S[skill].passive)this.selectedByUnit['p-'+this.trainingClass]=skill;
             }
             if(!training&&!this.customMap&&!G.HONRO_EMBEDDED)this.beginCampaign();
             G.HonroSplitCampaign.prepareLaunch(this,id,training);
@@ -400,24 +395,10 @@
             if(!training){if(!this.customMap)G.HonroProgression.recruitAtEntry(this.profile,st.id);if(st.act===2)G.HonroAct2.recruit(this.profile);G.HonroProgression.repairRecruits(this.profile);G.HonroEquipment.observe(this,{initial:true});}
             const p = clone(this.profile);
             if(!training&&this.honroRouteRetry){p._honroRouteRetry=clone(this.honroRouteRetry);this.honroRouteRetry=null;}
-            if (training) {
-                p.recruited = ROSTER.slice();
-                for (const c of ROSTER) {
-                    p.heroes[c].xp = C.xpAtLevel(25);
-                    p.heroes[c].ranks = {[C.baseSkill(c)]: 1};
-                    for (const t of C.TALENTS.filter(t => t.cls === c)) {
-                        if (!t.passive || this.trainingPassives[t.id])
-                            p.heroes[c].ranks[t.id] = this.trainingRanks[t.id] || 1;
-                        else
-                            delete p.heroes[c].ranks[t.id];
-                    }
-                }
-                p.loadouts[this.trainingClass] = [skill || this.trainingSkill];
-            }
             if (!training) p.recruited = G.HonroSplitCampaign.legacy(this.profile,st.id)?G.HonroSplitCampaign.roster(st.id,1):G.HonroStageRules.stageParty(st.id);
             const journey=G.HonroRestJourney?.hubEnabled()&&!training?G.HonroRestJourney.state(this.profile):null;
             const replayHub=journey&&this.screen==='rest'?journey.replayOriginStageId??G.HonroRestJourney.restNext(this)?.stageId:null;
-            const battle=makeWorld(st, p, training, this.trainingClass, skill || this.trainingSkill);
+            const battle=makeWorld(st, p, training, this.trainingClass);
             if(!training&&battle.honroEntryVariant)delete this.profile.honroRouteHandoff;
             if(!training)battle.honroJourneyReplay=!!this.profile.cleared[st.id];
             if(journey&&battle.honroJourneyReplay&&replayHub)battle.honroJourneyReplayHub=replayHub;
@@ -454,7 +435,7 @@
                 const before=u.hp,out=orig(u,amount,...args);if(e.b.honroStage===10&&u.id==='boss'&&!e.b.honroState?.sodanCoop&&u.hp<=0){u.hp=1;u.dead=false;}
                 if(u.hp<before&&!u.eaterCapturedBy&&e.automatedGroup?.solo!==false)this.scene?.focusUnit?.(u.id,720,false); return out;
             };
-        } G.HonroNarrativeRevision?.attach(this,e); G.HonroAct3Void?.attach(this,e); G.HonroAct5?.attach(e); this.selected = e.active&&G.HonroStakeCrossing.skills(b,e.active).includes(this.selectedByUnit[e.active.id]) ? this.selectedByUnit[e.active.id] : e.active?.loadout?.find(id => !S[id]?.passive) || 'A01'; if(e.active)this.selectedByUnit[e.active.id]=this.selected; this.power = e.active?.lastPower || .58; this.done = false; this.minimapVisible=this.profile.settings.minimapVisible!==false; this.root.innerHTML = `<main class="battle battle-screen" data-vertical="${b.height>b.width*1.08}"><div class="battle-view"><canvas id="battlecanvas"></canvas></div><header class="battle-head"><button class="icon" data-action="pause" aria-label="잠시 멈춤">${fa('pause',18)}</button><div class="battle-info"><div class="battle-title-row">${this.battleTitleMarkup()}${this.debugMode?'<span class="debug-badge">디버그</span>':''}</div><div class="battle-objective-row"><span id="turn-text"></span><button type="button" id="objective-text" class="mission-help" data-action="battle-help" aria-haspopup="dialog" data-tooltip="눌러서 목표·조작 안내">${this.training ? '적은 반격합니다 · 아군은 쓰러지지 않습니다' : this.stage.goal}</button></div><span id="objective-end-text" class="mission-end"></span></div></header><div class="minimap-dock" id="minimap-dock" ${this.minimapVisible?'':'hidden'}><canvas class="mini" id="minimap" aria-label="전장 미니맵"></canvas></div><div class="allied-roster" id="allied-roster" aria-label="동맹"></div><div class="banter" id="banter" hidden></div>${this.training ? G.HonroTraining.toolbar(this) : ''}${G.HonroUI.bottom()}<div id="dialogue-root"></div></main>`; this.scene = new (G.HonroTopview?.Scene || G.HonroScene)($('battlecanvas')); const u = e.active; this.scene.x = u?.x || 400; this.scene.y = (u?.y || 1000) - 170; this.scene.scale = innerWidth < 600 ? .82 : .94; if(b.height>b.width*1.08)this.scene.scale=Math.min(this.scene.scale,innerWidth<760?.68:.82); this.scene.initializeFieldCamera?.(u); G.HonroAct3Void?.restoreRecoveredCamera(this); G.HonroReinforcementCamera?.prime(this.scene,b); G.HonroAttackCamera?.attach(this,e); this.inputs();this.audio?.skills?.prepareParty(b.units); G.HonroInteractions?.mount(this); this.updateAudio(); this.updateHUD(true); }
+        } G.HonroNarrativeRevision?.attach(this,e); G.HonroAct3Void?.attach(this,e); G.HonroAct5?.attach(e); this.selected = e.active&&G.HonroStakeCrossing.skills(b,e.active).includes(this.selectedByUnit[e.active.id]) ? this.selectedByUnit[e.active.id] : e.active?.loadout?.find(id => !S[id]?.passive) || 'A01'; if(e.active)this.selectedByUnit[e.active.id]=this.selected; this.power = e.active?.lastPower || .58; this.done = false; this.minimapVisible=this.profile.settings.minimapVisible!==false; this.root.innerHTML = `<main class="battle battle-screen" data-vertical="${b.height>b.width*1.08}"><div class="battle-view"><canvas id="battlecanvas"></canvas></div><header class="battle-head"><button class="icon" data-action="pause" aria-label="잠시 멈춤">${fa('pause',18)}</button>${this.training?G.HonroTraining.controls():''}<div class="battle-info"><div class="battle-title-row">${this.battleTitleMarkup()}${this.debugMode?'<span class="debug-badge">디버그</span>':''}</div><div class="battle-objective-row"><span id="turn-text"></span><button type="button" id="objective-text" class="mission-help" data-action="battle-help" aria-haspopup="dialog" data-tooltip="눌러서 목표·조작 안내">${this.training ? '아군은 쓰러지지 않습니다' : this.stage.goal}</button></div><span id="objective-end-text" class="mission-end"></span></div></header><div class="minimap-dock" id="minimap-dock" ${this.minimapVisible?'':'hidden'}><canvas class="mini" id="minimap" aria-label="전장 미니맵"></canvas></div><div class="allied-roster" id="allied-roster" aria-label="동맹"></div><div class="banter" id="banter" hidden></div>${G.HonroUI.bottom()}<div id="dialogue-root"></div></main>`; this.scene = new (G.HonroTopview?.Scene || G.HonroScene)($('battlecanvas')); const u = e.active; this.scene.x = u?.x || 400; this.scene.y = (u?.y || 1000) - 170; this.scene.scale = innerWidth < 600 ? .82 : .94; if(b.height>b.width*1.08)this.scene.scale=Math.min(this.scene.scale,innerWidth<760?.68:.82); this.scene.initializeFieldCamera?.(u); G.HonroAct3Void?.restoreRecoveredCamera(this); G.HonroReinforcementCamera?.prime(this.scene,b); G.HonroAttackCamera?.attach(this,e); this.inputs();this.audio?.skills?.prepareParty(b.units); G.HonroInteractions?.mount(this); this.updateAudio(); this.updateHUD(true); }
         routeContinue() {
             const target=G.HonroRouteBranches?.handoff(this.engine?.b)?.toStage;
             if(!this.done||!target)return;
@@ -466,7 +447,7 @@
             // Practice owns no campaign snapshot; restarting it keeps the suspended journey.
             if(!this.training&&!this.customMap)return G.HonroRestJourney.enterRest(this,this.stageId);
             this.engine=null;
-            this.launch(this.stageId,this.training,this.trainingSkill);
+            this.launch(this.stageId,this.training,this.training?this.selected:null);
         }
         continue() {
 
@@ -663,13 +644,19 @@
                 e.grounded(u)&&u.moveLeft>=e.jumpCost(u));
         }
         spaceJumps() {return this.fieldInputMode()==='move'||this.scene?.directView?.();}
+        /** 정심·반향령처럼 겨누지도 모으지도 않는 기예. */
+        instantSkill() { return C.instantCast(S[this.selected]); }
         chargeReady(power=0) {
             const e=this.engine;
-            return this.fieldInputMode()==='aim'&&this.canInput()&&!this.scene?.chargeBlocked?.()&&
+            return (this.instantSkill()||this.fieldInputMode()==='aim')&&this.canInput()&&!this.scene?.chargeBlocked?.()&&
                 e.canFireSkill(e.active,S[this.selected],power);
         }
         beginCharge() { if(this.engine?.noncombatWalk())return false; if(this.charging||this.engine?.active?.retreat)return false; if(!this.chargeReady())return false;
             const u=this.engine.active, sk=S[this.selected];
+            if(this.instantSkill()){
+                this.uiAge=1;this.engine.fire(this.selected,u.angle,u.lastPower??0,false,undefined,this.engine.stance?.snapshot(this.engine.b,u,sk));
+                return false;
+            }
             this.charging = true; this.uiAge=1; this.chargeAt = performance.now(); this.power = 0;
             this.spatialCharge = this.engine.usesWorldCombat
                 ? {engine:this.engine,actor:u.id,skill:sk.id,round:this.engine.b.round,side:this.engine.b.side,shot:this.engine.b.shot,angle:u.angle,elevation:this.engine.aimElevation?.(u,sk)?.angle,
@@ -745,7 +732,7 @@
             if(button.dataset.character!==u.id)button.dataset.character=u.id;if(button.dataset.previous!==String(previous))button.dataset.previous=previous;button.classList.toggle('charging',this.charging);
             button.toggleAttribute('data-full',power>=1);
             const label=button.querySelector('.fire-label');
-            if(label)setText(label,this.charging?Math.round(power*100)+'%':'발사');
+            if(label)setText(label,this.charging?Math.round(power*100)+'%':this.instantSkill()?'시전':'발사');
         }
         renderBattleFrame(e,dt,effectDt,paused,frameAt,releasePaint){
             const scene=this.scene,canvas=scene.canvas,now=performance.now();
@@ -927,7 +914,7 @@
         updateAudio(){
             // The battlefield owns its theme until we actually leave it, including
             // outro/result screens and ESC. Combat phase is not a navigation state.
-            const b=this.engine?.b,inBattle=this.screen==='battle'&&!!b;
+            const b=this.engine?.b,inBattle=(this.screen==='battle'||this.training)&&!!b;
             const session=inBattle?(this.training?(this.trainingMusicSession||b.session):b.session):undefined;
             const stage=Number(b?.honroStage||this.stageId),story=b?.honroState;
             const binding=story?.sodanBinding,flags=story?.flags;
@@ -976,7 +963,7 @@
             document.addEventListener('pointerup', e => {if(e.pointerType!=='mouse')wakeAudio();}, {capture:true});
             document.addEventListener('touchend', wakeAudio, {capture:true,passive:true});
             document.addEventListener('click', wakeAudio, {capture:true});
-            document.addEventListener('keydown', e => { if(G.HonroTopview?.titleInputLocked?.(this)){if(e.code!=='Tab')e.preventDefault();return;} if(G.HonroMaintenance?.key(this,e)||G.HonroEquipmentUI.key(this,e))return;if(this.modal.querySelector('.training-dialog'))return; if(G.HonroAct3Void?.key(this,e))return; void this.audio?.wake?.(true); if(this.dialogue){G.HonroStory.key(this,e);return;} if(this.screen==='title'&&!this.modal.classList.contains('open')&&(e.code==='ArrowDown'||e.code==='ArrowUp')){const buttons=[...this.root.querySelectorAll('.title-actions button:not([disabled])')],index=buttons.indexOf(document.activeElement);if(buttons.length){e.preventDefault();const next=index<0?(e.code==='ArrowDown'?0:buttons.length-1):(index+(e.code==='ArrowDown'?1:-1)+buttons.length)%buttons.length;buttons[next].focus({preventScroll:true});}return;} if (this.screen !== 'battle'&&!this.modal.classList.contains('open'))
+            document.addEventListener('keydown', e => { if(G.HonroTopview?.titleInputLocked?.(this)){if(e.code!=='Tab')e.preventDefault();return;} if(G.HonroMaintenance?.key(this,e)||G.HonroEquipmentUI.key(this,e))return;if(G.HonroAct3Void?.key(this,e))return; void this.audio?.wake?.(true); if(this.dialogue){G.HonroStory.key(this,e);return;} if(this.screen==='title'&&!this.modal.classList.contains('open')&&(e.code==='ArrowDown'||e.code==='ArrowUp')){const buttons=[...this.root.querySelectorAll('.title-actions button:not([disabled])')],index=buttons.indexOf(document.activeElement);if(buttons.length){e.preventDefault();const next=index<0?(e.code==='ArrowDown'?0:buttons.length-1):(index+(e.code==='ArrowDown'?1:-1)+buttons.length)%buttons.length;buttons[next].focus({preventScroll:true});}return;} if (this.screen !== 'battle'&&!this.modal.classList.contains('open'))
                 return; if (e.code === 'Escape') {
                 e.preventDefault();
                 if(this.scene?.inspectUnitId){G.HonroUnitInfo.close(this);return;}
@@ -1298,11 +1285,11 @@
                 case 'combat-skill':
                     this.pickSkill(sk);
                     break;
-                case 'training-info':
-                    this.talent(this.selected);
+                case 'training-kit':
+                    if(this.training&&this.engine&&this.screen==='battle')G.HonroTraining.open(this);
                     break;
                 case 'training-reset':
-                    this.launch(1, true, this.trainingSkill);
+                    this.launch(1, true, this.selected);
                     break;
                 case 'dialogue-prev':
                     G.HonroStory.previous(this);

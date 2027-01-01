@@ -40,7 +40,7 @@ try {
   globalThis.HonroTopview.campaignRevisions=campaignRevisions;
   globalThis.HonroTopview.campaignRests=campaignRests;
   document.documentElement.dataset.honroUi='';
-  const uiStyles=['topview/ui.css','topview/maintenance.css'];
+  const uiStyles=['topview/ui.css'];
   if(ui3b)uiStyles.push('topview/ui3b.css','topview/panel-art.css');
   if(startup)uiStyles.push('topview/style.css');
   uiStyles.push('topview/ui4.css','topview/armory.css');

@@ -145,7 +145,8 @@ function actionButtons(app,d){
     if(!jump&&!spacePress)key='Space';
     if(left==='charge')key=key?'Space · 좌':'좌클릭';
   }
-  buttonState(d.fire,'발사',key,charging?'놓아 발사':'누른 채 충전, 놓아 발사');
+  const instant=app.instantSkill();
+  buttonState(d.fire,instant?'시전':'발사',key,instant?'시전':charging?'놓아 발사':'누른 채 충전, 놓아 발사');
   let hint='';
   if(s.canEscapeAim()){
     if(document.fullscreenElement)hint='Esc 전체화면 해제';

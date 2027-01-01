@@ -113,11 +113,10 @@
   "styles": [
     "web/styles/game-vendor-ui-arcfall-layout.aa2d9f1c4c0d73fc.css",
     "web/styles/game-vendor-style.04beab4a3f23965c.css",
-    "web/styles/game-src-hud.52581f3f9b27a561.css",
-    "web/styles/game-src-presentation.7d8d61982c8717c1.css",
+    "web/styles/game-src-hud.de61882a9fa05372.css",
+    "web/styles/game-src-presentation.bd2fa58ac166ded0.css",
     "web/styles/game-src-controls.581ef39c2ae87f69.css",
     "web/styles/game-src-unit-info.082de9b7c479495a.css",
-    "web/styles/game-src-training.2c1e01e835c1bc35.css",
     "web/styles/game-src-guide.abf827374d2391c6.css",
     "web/styles/game-src-skill-presentation.e218141598a0947b.css",
     "web/styles/game-src-journey.703e8d891b97b484.css",
@@ -125,11 +124,11 @@
     "web/styles/game-src-fonts.43855b81e6a81ba4.css",
     "web/styles/game-src-act3-void.fff422e530bb3189.css",
     "web/styles/game-src-act-endings.9f0fb63251dea0e6.css",
-    "web/styles/game-src-skill-icons.c041660a380bc346.css",
+    "web/styles/game-src-skill-icons.93ed2e968fdf51f1.css",
     "web/styles/game-src-clear-report.fb692e80a07a68f3.css",
     "web/styles/game-src-equipment.4afab98152d23b1e.css",
-    "web/styles/game-src-game-interface.8841c4d7b1168059.css",
-    "web/styles/game-src-ux-polish.5e17495ab449a40b.css"
+    "web/styles/game-src-game-interface.9911fd74dc23600c.css",
+    "web/styles/game-src-ux-polish.c55bcea633a1c9db.css"
   ],
   "workshopStyle": "web/styles/workshop.a92cfc65d977aa23.css",
   "files": [
@@ -3924,14 +3923,14 @@
       "sha256": "04beab4a3f23965cfcfe50edacd50ab5e87a7b50694cc249d3ef5d8619827e54"
     },
     {
-      "path": "web/styles/game-src-hud.52581f3f9b27a561.css",
-      "bytes": 24199,
-      "sha256": "52581f3f9b27a561ddb720f154832bba60391bebcb6f298874719eab50339f19"
+      "path": "web/styles/game-src-hud.de61882a9fa05372.css",
+      "bytes": 24146,
+      "sha256": "de61882a9fa053729a17033adc555bb92b166768b13a52f9887989ae5f97a35e"
     },
     {
-      "path": "web/styles/game-src-presentation.7d8d61982c8717c1.css",
-      "bytes": 22006,
-      "sha256": "7d8d61982c8717c1da7fa8f8eb4462cb9b7410e9433bc12f0e4f5b09d16527ca"
+      "path": "web/styles/game-src-presentation.bd2fa58ac166ded0.css",
+      "bytes": 22238,
+      "sha256": "bd2fa58ac166ded0d0ca1a53ad32f0417523c25b04b96423f2857f394537e020"
     },
     {
       "path": "web/styles/game-src-controls.581ef39c2ae87f69.css",
@@ -3942,11 +3941,6 @@
       "path": "web/styles/game-src-unit-info.082de9b7c479495a.css",
       "bytes": 4350,
       "sha256": "082de9b7c479495a5268675134329e3c01d56c4b5125fc299554556bd99522c4"
-    },
-    {
-      "path": "web/styles/game-src-training.2c1e01e835c1bc35.css",
-      "bytes": 9655,
-      "sha256": "2c1e01e835c1bc3567d0fcb4da5541edb35732211178f7ba1fc40ae54b663b22"
     },
     {
       "path": "web/styles/game-src-guide.abf827374d2391c6.css",
@@ -5014,9 +5008,9 @@
       "sha256": "9f0fb63251dea0e645ed7a9edcdf9c97938f93431b3398c279569402dc12b580"
     },
     {
-      "path": "web/styles/game-src-skill-icons.c041660a380bc346.css",
-      "bytes": 5289,
-      "sha256": "c041660a380bc346388d4ad03c821bfc84cef798e06ada85fb2fe20c3767980d"
+      "path": "web/styles/game-src-skill-icons.93ed2e968fdf51f1.css",
+      "bytes": 4978,
+      "sha256": "93ed2e968fdf51f148b4d21f02f7c1e818dd52101f06630067d175386b3344c3"
     },
     {
       "path": "web/styles/game-src-clear-report.fb692e80a07a68f3.css",
@@ -5029,6 +5023,23 @@
       "sha256": "4afab98152d23b1e839d191e86874345e484babc023783bb00313102a8b132d5"
     },
     {
+      "path": "web/styles/game-src-game-interface.9911fd74dc23600c.css",
+      "bytes": 7623,
+      "sha256": "9911fd74dc23600c25f1d4f1c08a10cf2be819ad73b2fe8c4fc548bb66744608"
+    },
+    {
+      "path": "web/styles/game-src-ux-polish.c55bcea633a1c9db.css",
+      "bytes": 8989,
+      "sha256": "c55bcea633a1c9db17065a654c9e9eab5b71146cbf23e6e0a8c83853afaf3b18"
+    }
+  ],
+  "previousFiles": [
+    {
+      "path": "web/styles/game-src-presentation.7d8d61982c8717c1.css",
+      "bytes": 22006,
+      "sha256": "7d8d61982c8717c1da7fa8f8eb4462cb9b7410e9433bc12f0e4f5b09d16527ca"
+    },
+    {
       "path": "web/styles/game-src-game-interface.8841c4d7b1168059.css",
       "bytes": 7978,
       "sha256": "8841c4d7b11680598eb08c9150be76c574d2b71baeaaee80e96857429bd8cc55"
@@ -5037,18 +5048,11 @@
       "path": "web/styles/game-src-ux-polish.5e17495ab449a40b.css",
       "bytes": 9107,
       "sha256": "5e17495ab449a40b8b4100ac82166a0f0d09b6fe7f886420ca791f0e36adeb49"
-    }
-  ],
-  "previousFiles": [
+    },
     {
       "path": "web/styles/game-src-skill-presentation.f01dc37592bdc41b.css",
       "bytes": 16797,
       "sha256": "f01dc37592bdc41bc9104d9f35742ac5cb2cfc4fcb29d986691b15a08782b230"
-    },
-    {
-      "path": "web/styles/game-src-controls.aed3e3e52769f812.css",
-      "bytes": 36716,
-      "sha256": "aed3e3e52769f812829abef9c8cef795990670895f4b8c70a2ff717299757be3"
     },
     {
       "path": "web/data/HONRO_BGM_STAGES.fd253ae386143286.json",
@@ -5086,6 +5090,11 @@
       "sha256": "2f779f570c48ee2cad474d98648d6e9c70780cdf8e0590531f95109a487d1e30"
     },
     {
+      "path": "web/styles/game-src-hud.52581f3f9b27a561.css",
+      "bytes": 24199,
+      "sha256": "52581f3f9b27a561ddb720f154832bba60391bebcb6f298874719eab50339f19"
+    },
+    {
       "path": "web/styles/game-src-presentation.2c9c5d9014c8dcae.css",
       "bytes": 21662,
       "sha256": "2c9c5d9014c8dcaef2474092d8d76c361149cc93d6e63f9f2abf214d31a5c781"
@@ -5096,6 +5105,11 @@
       "sha256": "d744fc2f4f969945a98a444104d14fdf40ac770809b42933584aa6ea46ca5c54"
     },
     {
+      "path": "web/styles/game-src-training.2c1e01e835c1bc35.css",
+      "bytes": 9655,
+      "sha256": "2c1e01e835c1bc3567d0fcb4da5541edb35732211178f7ba1fc40ae54b663b22"
+    },
+    {
       "path": "web/styles/game-src-skill-presentation.4497822f79ff5793.css",
       "bytes": 18033,
       "sha256": "4497822f79ff5793b351ba0fc6a71ccd2c7766073b86540f952421f4c0254c78"
@@ -5104,6 +5118,11 @@
       "path": "web/styles/game-src-journey.d2f1e7f35d168ffe.css",
       "bytes": 33627,
       "sha256": "d2f1e7f35d168ffe6bd68142fb0f7d1f91c5696224f7fe781e1f26a9c55070dc"
+    },
+    {
+      "path": "web/styles/game-src-skill-icons.c041660a380bc346.css",
+      "bytes": 5289,
+      "sha256": "c041660a380bc346388d4ad03c821bfc84cef798e06ada85fb2fe20c3767980d"
     },
     {
       "path": "web/styles/game-src-clear-report.bfdce1b8a64e3c97.css",
@@ -5144,16 +5163,26 @@
   "previousGenerations": [
     [
       {
-        "path": "web/styles/game-src-skill-presentation.f01dc37592bdc41b.css",
-        "bytes": 16797,
-        "sha256": "f01dc37592bdc41bc9104d9f35742ac5cb2cfc4fcb29d986691b15a08782b230"
+        "path": "web/styles/game-src-presentation.7d8d61982c8717c1.css",
+        "bytes": 22006,
+        "sha256": "7d8d61982c8717c1da7fa8f8eb4462cb9b7410e9433bc12f0e4f5b09d16527ca"
+      },
+      {
+        "path": "web/styles/game-src-game-interface.8841c4d7b1168059.css",
+        "bytes": 7978,
+        "sha256": "8841c4d7b11680598eb08c9150be76c574d2b71baeaaee80e96857429bd8cc55"
+      },
+      {
+        "path": "web/styles/game-src-ux-polish.5e17495ab449a40b.css",
+        "bytes": 9107,
+        "sha256": "5e17495ab449a40b8b4100ac82166a0f0d09b6fe7f886420ca791f0e36adeb49"
       }
     ],
     [
       {
-        "path": "web/styles/game-src-controls.aed3e3e52769f812.css",
-        "bytes": 36716,
-        "sha256": "aed3e3e52769f812829abef9c8cef795990670895f4b8c70a2ff717299757be3"
+        "path": "web/styles/game-src-skill-presentation.f01dc37592bdc41b.css",
+        "bytes": 16797,
+        "sha256": "f01dc37592bdc41bc9104d9f35742ac5cb2cfc4fcb29d986691b15a08782b230"
       }
     ]
   ],

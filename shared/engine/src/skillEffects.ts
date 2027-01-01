@@ -62,8 +62,8 @@ export function freeze(e:Engine,u:Unit,owner:string){
 
 /* ── 소단 ── */
 export function applyPallor(e:Engine,u:Unit,p:Projectile){
- const v=R.pallorRule,owner=e.creditUnit(e.unit(p.owner)),gear=gearHas(p,'so_weak');
- addWeakness(e,u,{kind:'pallor',owner:owner?.id??p.owner,until:e.b.round+v.rounds-1,attack:v.attack+(gear?.05:0),armor:v.armor,spread:gear||undefined});
+ const v=R.pallorRule,owner=e.creditUnit(e.unit(p.owner));
+ addWeakness(e,u,{kind:'pallor',owner:owner?.id??p.owner,until:e.b.round+v.rounds-1,attack:v.attack,armor:v.armor});
 }
 export function charms(e:Engine,u:Unit):CharmKind[]{
  const out:CharmKind[]=[],round=e.b.round;
@@ -111,7 +111,7 @@ export function applyLightness(e:Engine,u:Unit,p:Projectile,bonus=0){
  const v=R.lightnessRule(p.skillRank);
  renewCharm(u,'light');
  u.lightness={...cause(p),owner:e.creditUnit(e.unit(p.owner))?.id??p.owner,rank:R.rankOf(p.skillRank),until:e.b.round+v.rounds-1+bonus,
-  mass:v.mass,damage:v.damage,ledger:u.lightness?.ledger??{}};
+  mass:v.mass,damage:v.damage,ledger:u.lightness?.ledger??{},spread:gearHas(p,'so_weak')||undefined};
 }
 /** 실제로 전달된 충격량을 시전별로 적어 두고, 누적 목표 피해에서 이미 준 몫만 뺀다. */
 export function lightnessImpulse(e:Engine,u:Unit,row:{owner:string;skill:string;shot:number},j:number){

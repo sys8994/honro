@@ -91,13 +91,15 @@ export const elevationBounds={
   M07:[-30,75],M08:[-30,75],M09:[-30,75],M10:[-30,75],M11:[-30,40],M12:[-30,55],
   M13:[-30,75],M15:[-30,45],M99:[-30,75],
   // 2026-12-13: rushes aim at most 45° up; sword arts tilt their slash plane ±35°.
-  S01:[0,0],S04:[-45,45],S06:[-45,45],S09:[0,0],S10:[-30,40],S11:[-30,40],
+  S01:[-45,45],S04:[-45,45],S06:[-45,45],S09:[-45,45],S10:[-30,40],S11:[-30,40],
   S12:[-30,40],S13:[-45,45],S15:[-45,45],
   S00:[-35,35],S02:[-35,35],S03:[-35,35],S05:[-35,35],S07:[-35,35],
   O01:[-45,60],LO01:[-45,60],O02:[-45,70],O03:[-30,60],O04:[-45,70],O05:[-30,45],O06:[-30,45],
   O07:[-30,45],O08:[-30,45],O09:[-30,45],O10:[-30,45],O11:[-30,65],O12:[-30,60],
   O13:[-30,65],O14:[-30,65],O16:[-30,45],
 };
+// 땅을 달리는 돌진과 땅을 가르는 검기. 겨누는 각은 화면만 움직이고 길은 지면이 정한다.
+const groundRun=new Set(['S01','S09','S15']);
 const swordPitch=new Set(['S00','S02','S03','S05','S07']);
 const playerCaster=u=>u?.side===0&&!u.summoned&&!u.enthrall&&!u.honroAlly&&!u.honroCivilian;
 
@@ -673,6 +675,17 @@ export function withWorldCombat(Base,C,space,world){
       const angle=saved?.skill===s.id&&Number.isFinite(saved.angle)?clamp(saved.angle,min,max):defaultAngle;
       return {min,max,default:defaultAngle,angle};
     }
+    /** 겨눈 각에서 실제로 떠나는 각. 달리는 기예는 지면을 따르고, 뛰는 돌진은 수평을 겨눠도 몸을 띄운다. */
+    departurePitch(u,s,aim,angle){
+      if(!playerCaster(u))return aim;
+      if(groundRun.has(s.id))return 0;
+      if(s.branch!=='rush')return aim;
+      const {rise,gain,top}=C.leapRule,foot=this.actorWorld(u),ahead=1.8;
+      // 오르막에서는 비탈만큼 더 높이 뛴다.
+      const floor=support(foot.x+Math.cos(angle*rad)*ahead,foot.y-Math.sin(angle*rad)*ahead,foot.z+1.5,face=>face.landable);
+      const slope=floor?Math.max(0,Math.atan2(floor.z-foot.z,ahead)/rad):0;
+      return Math.min(top,rise+gain*aim+slope);
+    }
     // A hovering creature looks at its victim: its launch pitch is solved per
     // shot inside these bounds. Ground enemies keep their authored altitude.
     enemyAimElevation(u,s,angle){
@@ -977,7 +990,7 @@ export function withWorldCombat(Base,C,space,world){
       const stake=player&&s.branch==='stake'?Math.sqrt(C.stakeRangeGrowth(s.id,u.ranks[s.id])):1;
       const factor=(1+.015*mobility)*blade*stake*(timed?range:Math.sqrt(range));
       // 파진연격은 가득 모아 기본 각도로 뛰면 경지가 정한 거리에 내린다.
-      const top=player&&s.id==='S13'?Math.sqrt(C.crossfallRule(u.ranks.S13).distance*policy.gravity/Math.sin(2*policy.altitude*rad)):policy?.speedMax??0;
+      const top=player&&s.id==='S13'?Math.sqrt(C.crossfallRule(u.ranks.S13).distance*policy.gravity/Math.sin(2*(C.leapRule.rise+C.leapRule.gain*policy.altitude)*rad)):policy?.speedMax??0;
       return {policy,mobility,speedMin:(policy?.speedMin??0)*factor,speedMax:top*factor};
     }
     worldForces(p,policy,reduced=1){
@@ -1036,7 +1049,7 @@ export function withWorldCombat(Base,C,space,world){
       const limits=this.aimElevation(u,s,p.stanceCast??null);
       const bounds=limits?[limits.min,limits.max]:null;
       const solvedPitch=bounds?undefined:this.enemyAimElevation(u,s,elevation);
-      const launchAngle=bounds?clamp(Number.isFinite(elevation)?elevation:policy.altitude,...bounds):solvedPitch??policy.altitude;
+      const launchAngle=this.departurePitch(u,s,bounds?clamp(Number.isFinite(elevation)?elevation:policy.altitude,...bounds):solvedPitch??policy.altitude,angle);
       const launch=this.seoloLaunchState(u,s,angle,power,altitudeOffset,{elevation:launchAngle,policy});
       const origin=launch?.xyz??this.projectileOrigin(u,s,angle,power,launchAngle).xyz;
       if(launch){
@@ -1152,6 +1165,7 @@ export function withWorldCombat(Base,C,space,world){
         {state,speed:Math.hypot(vx,vy,vz),point:{x,y,z}});
     }
     stepProjectile(p,dt,paced=false,depth=0){
+      if(this.holdEcho(p,dt))return;
       if(p===this.soundingArrow&&!this.previewing){
         if(['skyWait','ironEmitter','microEmitter'].includes(p.mode)||p.worldSkill?.children){
           this.flightSignal(p,'stop');this.soundingArrow=null;
@@ -1326,7 +1340,8 @@ export function withWorldCombat(Base,C,space,world){
         if(u.summonKind==='echo'){
           const owner=this.unit(u.summonOwner);
           if(!owner||owner.dead||owner.eaterCapturedBy)continue;
-          const aiming=b.phase==='aim'&&b.active===owner.id,goal=this.echoSeat(owner,u,aiming?undefined:time);
+          // 아직 쏘지 않은 반향은 겨눈 자리를 지킨다.
+          const aiming=b.phase==='aim'&&b.active===owner.id||b.projectiles.some(p=>p.echoDelay&&p.owner===owner.id),goal=this.echoSeat(owner,u,aiming?undefined:time);
           this.seatSpirit(u,point(this.actorWorld(u),goal,1-Math.exp(-dt*(aiming?14:5))));
         }else if(u.threadAnchor){
           const {scenery,terrain}=u.threadAnchor;
@@ -2368,8 +2383,10 @@ export function withWorldCombat(Base,C,space,world){
         if(floor?.landable&&foot-floor.z<=down&&!world.movement?.waterDepth?.(floor)){xyz.z=floor.z+base;xyz.vz=0;}
         else groundFollowFailed=true;
       }else if(driving||p.equipment?.groundLeft!==undefined){
-        const floor=support(xyz.x,xyz.y,at.z+.27,face=>face.landable);
-        if(floor?.landable&&at.z-floor.z<.27){xyz.z=floor.z+(p.body?feetOffset:.12);xyz.vz=0;}
+        // 쇄진돌격도 질주참과 같은 비탈과 턱을 달려 넘는다.
+        const step=driving?.22+flat(xyz.x-at.x,xyz.y-at.y)*.85:.27;
+        const floor=support(xyz.x,xyz.y,at.z+step,face=>face.landable);
+        if(floor?.landable&&at.z-floor.z<step){xyz.z=floor.z+(p.body?feetOffset:.12);xyz.vz=0;}
         else if(p.equipment?.groundLeft!==undefined)groundFollowFailed=true;
       }
       if(p.equipment?.travelMax!==undefined){
@@ -3129,7 +3146,7 @@ export function withWorldCombat(Base,C,space,world){
       const meleeGuide=this.usesHybridAim&&playerCaster(u);
       if(s.mode==='bladeScreen'){
         const rule=C.bladeScreenRule(u.ranks[s.id],power),facing={...u,angle},place=this.placeScreen(facing,rule);
-        return {...legacy(place.origin),points:[],affected:[],spatialShape:{kind:'bladeScreen',...place,width:rule.width,height:rule.height}};
+        return {...legacy(place.origin),points:[],affected:[],spatialShape:{kind:'bladeScreen',...place,width:rule.width,height:rule.height,blocks:rule.blocks,from:this.actorWorld(u)}};
       }
       const counter=s.mode==='counterStance';
       if(C.meleeSkill(s)&&(!counter||meleeGuide)){

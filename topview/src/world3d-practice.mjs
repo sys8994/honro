@@ -3,7 +3,6 @@ export function placePractice(b,space,spatial){
   if(!spatial.cte)throw Error('허공터 지도 판본이 일치하지 않습니다.');
   const used=new Map();
   for(const u of b.units){
-    if(u.side===0)u.focus=u.maxFocus=9999;
     const station=u.honroTrainingStation;
     const slot=used.get(station)??0;
     used.set(station,slot+1);

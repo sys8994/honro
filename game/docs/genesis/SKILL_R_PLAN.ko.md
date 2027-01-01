@@ -1,5 +1,7 @@
 # 혼로 기예 전면 개편 · 84종 기획 결정본
 
+> 플레이 검수 뒤 바뀐 수치와 표현은 [구현 보고서 §8](SKILL_R_REPORT.ko.md#8-플레이-검수-반영)이 우선한다.
+
 2026-12-31 · 정비록 4차 · [구현 보고서](SKILL_R_REPORT.ko.md)
 
 [현행 정본](../topview/WORLD_3D_SKILL_REDESIGN.ko.md) · [HPX §16](../topview/WORLD_3D_HPX_PLAN.ko.md#hpx16) · [이전 검토와 기각 근거](https://github.com/sys8994/honro/blob/994be4ca8870622d61e3a6e4aaed392c0576bfda/game/docs/genesis/SKILL_R_PLAN.ko.md)

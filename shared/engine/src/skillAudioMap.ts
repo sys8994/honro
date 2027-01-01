@@ -87,7 +87,7 @@ for(const [id,asset] of Object.entries({M02:'ice_hit',M04:'thunder_hit',M05:'che
   group([id],'gourd','gourd',{launch:gourd,hit,burst:hit,...(id==='M05'?{}:{block:wall}),...(id==='M02'?{reflect:deflect}:{})});
 }
 // 선풍호는 병이 깨진 뒤 삼 초 넘게 이어지는 한 줄기 바람이다. 체류 피해는 몸에 닿는 낮은 소리만 더한다.
-group(['M13'],'gourd','gourd',{launch:gourd,block:wall,field:sound('synth:whirl',.92,'single',4,'whirl'),
+group(['M13'],'gourd','gourd',{launch:gourd,block:wall,field:sound('synth:whirl',.76,'single',4,'whirl'),
   hit:sound('qi_hit',.34,'contact',1,'whirl.drag',{rate:.72,eq:'lowpass',hz:900,tail:.3})});
 PLAYER_SKILL_AUDIO.M04.events.chain=sound('thunder_hit',.36,'contact',2,'arc.near',{rate:1.42,eq:'highpass',hz:1350,tail:.34});
 PLAYER_SKILL_AUDIO.M15.events.chain=sound('qi_hit',.27,'stroke',1,'bagua.stroke',{rate:1.16,eq:'bandpass',hz:1500,tail:.17});
@@ -184,8 +184,8 @@ function contour(e:SkillAudioSignal,p:Profile,base:Recipe):Recipe{
   const rank=(bounded(e.rank,1,8)-1)/7,power=bounded(e.strength,0,1);
   if(base.asset==='sodan_release'||base.asset==='cheonroe_thunder'||e.phase==='flight')return base;
   if(e.autonomous&&e.phase==='launch'&&p.family==='spirit'){
-    // 매혼령의 실은 턱 하고 팽팽해진다.
-    if(e.sourceKind==='sew')return {...base,asset:'bow_release',gain:base.gain*.72,rate:1.37,eq:'bandpass',hz:1240,tail:.26};
+    // 매혼령의 실은 낮게 퉁 하고 울며 당겨진다.
+    if(e.sourceKind==='sew')return {...base,asset:'bow_release',rate:.66,eq:'lowpass',hz:2300,tail:.62};
     if(e.sourceKind==='lantern')return {...base,asset:'fire_hit',rate:1.22,eq:'highpass',hz:1700,tail:.23};
     return {...base,eq:'bandpass',hz:1450,rate:1.17,tail:.27};
   }
@@ -202,6 +202,7 @@ function contour(e:SkillAudioSignal,p:Profile,base:Recipe):Recipe{
   if(e.skill==='M15'&&e.phase==='chain')return {...base,rate:base.rate!*(1+.055*(e.ordinal??0))};
   if(['field','chain'].includes(e.phase)||e.skill==='M13'&&e.phase==='hit')return base;
   if(p.family==='qi'&&(e.phase==='hit'||e.phase==='burst'))return {...base,rate:rate*(base.rate??1),eq:'lowpass',hz:hz*(.83+rank*.28),tail:e.phase==='hit'?.26:tail+.1};
+  if(e.skill==='O13'&&e.phase==='hit')return base;
   if(e.phase==='hit'&&p.branch==='summon')return {...base,rate,eq:'bandpass',hz:hz*.48,tail:.26};
   if(e.phase==='hit'&&p.branch==='curse')return {...base,asset:'curse_attach',rate,tail:.29};
   if(e.phase==='hit'&&p.branch==='blade')return {...base,asset:'blade_launch',rate:rate*.92,eq:'highpass',hz:470+rank*260,tail:.29};
@@ -232,6 +233,9 @@ accent(['A08'],'split','shale',.65,{rate:1.14,tail:.33});
 accent(['A03'],'chain','bow_release',.33,{rate:1.1,tail:.13});
 accent(['A11'],'accelerate','enemy_wing',.31,{rate:1.28,tail:.2});
 accent(['A02','S09'],'pierce','arrow_block',.32,{rate:1.2,tail:.15});
+// 살을 지나는 실. 걸린 몸마다 얇게 한 번씩 베인다.
+PLAYER_SKILL_AUDIO.O13.events.hit=sound('sword_hit',.60,'contact',2,'thread.hit',{rate:1.12,eq:'lowpass',hz:4100,tail:.34});
+accent(['O13'],'pierce','sword_swing',.50,{rate:1.46,eq:'highpass',hz:880,tail:.24});
 accent(['O02'],'pierce','spirit_depart',.32,{rate:1.24,tail:.21});
 accent(['O03'],'reverse','spirit_depart',.39,{rate:.81,tail:.45});
 accent(['O05'],'return','gasp',.36,{rate:.76,tail:.4});
@@ -268,7 +272,7 @@ export const bounded=(value:number|undefined,lo:number,hi:number)=>Number.isFini
 function expression(e:SkillAudioSignal,base:Recipe):Tone|undefined{
   if(base.asset==='bow_release'&&base.eq){
     const rank=(bounded(e.rank,1,8)-1)/7,charge=bounded(e.strength,0,1);
-    return {hz:base.hz!*(1+.25*rank),db:base.db!+.7*rank,tail:base.tail!*(.8+.3*charge)};
+    return {hz:base.hz!*(1+.25*rank),db:(base.db??0)+.7*rank,tail:base.tail!*(.8+.3*charge)};
   }
   if(e.phase==='flight'){
     const [rate,,hz]=GESTURES[e.skill],rank=(bounded(e.rank,1,8)-1)/7;
@@ -303,7 +307,7 @@ export function skillAudioCue(e:SkillAudioSignal){
   }
   const {asset}=base;
   let gain=base.gain;
-  if(e.autonomous&&e.phase==='launch')gain=.55;
+  if(e.autonomous&&e.phase==='launch')gain=e.sourceKind==='sew'?.92:.55;
   if(e.autonomous&&e.phase==='hit'&&rule.policy!=='single')gain=.6;
   if(e.phase==='block'&&p.family==='bow'&&['wood','support','wetWood'].includes(e.material||''))gain=.45;
   return {...rule,...base,...expression(e,base),gain:gain*trimGain(SKILL_AUDIO_TRIM_DB[asset]),family:asset==='sodan_release'?'bell':p.family};

@@ -24,8 +24,8 @@ export const SYNTH_SFX:Record<string,number[]>={
         qiRebound:[.25,182,1150,.27,.29,11], ceramic:[.23,286,1800,.29,.32,13],
         down:[.57,58,680,.33,.25,5], win:[1.1,64,560,.32,.21,4],
         lose:[.85,47,430,.29,.22,4], turn:[.32,82,600,.15,.13,9], jump:[.20,106,800,.11,.16,10],
-        // 선풍호. 병이 깨진 뒤 돌며 다가왔다 멀어지는 한 줄기 바람. 울림점은 소용돌이가 정한다.
-        whirl:[3.72,54,2100,.10,1,0],
+        // 선풍호. 대숲을 훑고 문풍지를 떨게 하는 낮은 바람. 음정이 있는 울림은 두지 않는다.
+        whirl:[3.72,0,1500,0,1,0],
         // Heavy beast bite body layered under the generic hit.
         impact:[.34,64,820,.5,.42,7],
         // Creature wingbeat (air, low body) and possessed wood/iron rattle.
@@ -40,22 +40,22 @@ function* prepareSound(name:string,sr=24000):Generator<void,Float32Array> {
     const r=SYNTH_SFX[name];if(!r)return new Float32Array(0);
     const [duration,f,cutoff,body,texture,decay]=r,out=new Float32Array(Math.ceil(sr*duration));
     let seed=[...name].reduce((v,c)=>(Math.imul(v,33)+c.charCodeAt(0))>>>0,71237),low=0,brown=0,dc=0;
-    const a=1-Math.exp(-2*Math.PI*cutoff/sr),vortex=name==='whirl'?new Float32Array(4):null;
+    const a=1-Math.exp(-2*Math.PI*cutoff/sr),vortex=name==='whirl'?new Float32Array(4):null;let leaf=0;
     for(let i=0;i<out.length;i++){
         seed=(Math.imul(seed,1664525)+1013904223)>>>0;
         const noise=seed/2147483648-1,t=i/sr,q=t/duration;
         low+=a*(noise-low);brown=.985*brown+.15*noise;
         if(vortex){
-            // 두 울림이 서로 반 바퀴 어긋나 돈다. 빠르게 차오르고 길게 풀린다.
-            const rise=Math.min(1,t/.42),fall=Math.min(1,(duration-t)/.85),swell=rise*rise*(3-2*rise)*fall*fall*(3-2*fall);
-            let sum=.34*brown;
-            for(let n=0;n<2;n++){
-                const turn=t*(1.35+.55*rise)*6.28318+n*3.1416,hz=(n?860:310)*(1+.42*Math.sin(turn))*(.72+.28*swell),w=2*Math.sin(Math.PI*hz/sr),k=n*2;
-                vortex[k]+=w*vortex[k+1];const high=noise-vortex[k]-(n?.24:.17)*vortex[k+1];vortex[k+1]+=w*high;
-                sum+=vortex[k+1]*(n?.15:.23)*(.58+.42*Math.cos(turn));
-            }
-            const v=(sum+.16*Math.sin(t*f*6.28318+1.4*Math.sin(t*8)))*swell*texture;
-            dc=.996*dc+.004*v;out[i]=Math.tanh((v-dc)*.85)*.8*level;
+            // 골바람의 몸, 그 위에서 떠는 문풍지, 휩쓸린 잎이 같은 들숨과 날숨을 탄다.
+            const rise=Math.min(1,t/.55),fall=Math.min(1,(duration-t)/1.05),swell=rise*rise*(3-2*rise)*fall*fall*(3-2*fall);
+            const gust=.60+.24*Math.sin(t*4.1+.6)+.11*Math.sin(t*9.7+2.1)+.05*Math.sin(t*17.3),push=swell*gust;
+            const band=(k:number,hz:number,damp:number)=>{const w=2*Math.sin(Math.PI*hz/sr);vortex[k]+=w*vortex[k+1];vortex[k+1]+=w*(noise-vortex[k]-damp*vortex[k+1]);return vortex[k+1];};
+            const deep=band(0,150+110*gust,1.25),body=band(2,360+330*gust,1.10),air=low-body*.35;
+            const flap=Math.max(0,Math.sin(t*78+5*Math.sin(t*6.3)+2.4*Math.sin(t*2.9)))**3;
+            if(i%96===0&&(seed>>>8)%1000<26+74*gust)leaf=.35+.65*((seed>>>18)%100)/100;
+            leaf*=.9968;
+            const v=(1.15*deep+.62*body+.20*air*gust+.30*body*flap*gust+.34*(noise-low)*leaf*leaf)*push*texture;
+            dc=.996*dc+.004*v;out[i]=Math.tanh((v-dc)*1.15)*.8*level;
             if(i%256===255)yield;
             continue;
         }

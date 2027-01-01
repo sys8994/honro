@@ -154,6 +154,8 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
       if(verify||i%4===3)yield;
     }
   }
+  // 짝을 이루는 두 번째 날도 제 길을 끝까지 그린다.
+  const twin=spatial&&collect&&roots.find(q=>q!==p&&q.scissor),pair=twin?[at(twin)]:null;
   if(verify||collect||target){
     // Special casts and returned fragments are verified with the real effects.
     // Their work shares the original step horizon rather than starting it again.
@@ -162,10 +164,12 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
       yield* tickBodies();
       for(const child of [...b.projectiles]){
         if(b.projectiles.includes(child))sim.stepProjectile(child,dt);
+        if(child===twin)pair.push(at(twin));
         if(verify||++count%4===0)yield;
       }
     }
   }
+  if(pair?.length>1)paths.push(pair);
   const affected=forecast();
   const conditional=spatial&&collect&&['A15','M13','S12','O16'].includes(s.id);
   const highlighted=conditional&&!ignoreUnits?sim.conditionalHighlights(actor,p,points,affected):affected;

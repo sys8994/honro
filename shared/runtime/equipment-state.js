@@ -53,13 +53,14 @@ function validateProfile(p,{debug=false}={}){
 function fresh(p){p.equipment=empty();p.equipment.initialAutoEquip=true;p.equipment.basicPrepared=[];return p;}
 function debug(p){const equipped=clone(p.equipment.equippedByClass);p.equipment=empty();p.equipment.equippedByClass=equipped;p.equipment.debug=true;p.equipment.ownedItemIds=C.EQUIPMENT_ITEMS.map(i=>i.itemId);sync(p);return p;}
 function transaction(app,change,sound){
- if(app.equipmentBusy||app.customMap||app.training||G.HONRO_EMBEDDED)return false;
+ if(app.equipmentBusy||app.customMap||G.HONRO_EMBEDDED)return false;
  app.equipmentBusy=true;try{const candidate=clone(app.profile);
  const changed=change(candidate);if(!changed)return false;sync(candidate);validate(candidate.equipment);
  // A validated change belongs to the session even if the browser rejects the write.
  app.profile=candidate;
- if(!app.debugMode)app.normalProfile=candidate;
- if(!app.checkpoint){
+ // Practice works on its own copy of the record.
+ if(!app.debugMode&&!app.practiceProfile)app.normalProfile=candidate;
+ if(!app.checkpoint&&!app.practiceProfile){
   const store=app.activeProfileStore?.()??app.profileStore;
   const saved=store.save(candidate);
   app.equipmentSaveFailed=!saved;
@@ -114,7 +115,7 @@ function observe(app,options={}){
 }
 function choose(app,eventId,itemId){return transaction(app,p=>{const eq=p.equipment,e=events.get(eventId),r=eq.rewardLedger[eventId];if(!publicEvent(e)||!e.choiceGroup||r?.state!=='pending'||!e.itemIds.includes(itemId))return false;r.state='committed';r.selectedItemId=itemId;r.notified=false;if(!eq.ownedItemIds.includes(itemId))eq.ownedItemIds.push(itemId);return true;});}
 function equipLockReason(app){
- if(app.training)return '허공터에서는 교환할 수 없습니다.';
+ if(app.training)return '';
  if(app.customMap)return '사용자 맵에서는 교환할 수 없습니다.';
  if(G.HONRO_EMBEDDED)return '이 화면에서는 교환할 수 없습니다.';
  if(!['camp','rest'].includes(app.screen))return '휴식터에서 장착할 수 있습니다.';

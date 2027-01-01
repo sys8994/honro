@@ -17,7 +17,7 @@
   border-radius: 0;
   background: linear-gradient(#14161186,#101311ab), #151615 url('./assets/ui3b/surface.webp') center / cover;
 }
-[data-ui3b] .honro #modal :is(.menu-fixed,.menu-header,.maintenance-practice-header,.maintenance-practice-footer,
+[data-ui3b] .honro #modal :is(.menu-fixed,.menu-header,
   .result-actions,.equipment-reward-head,.equipment-reward-footer) {
   background: #23251f;
   border-color: #5f5340;
@@ -68,40 +68,9 @@
   margin-block: 18px 8px;
 }
 .tuning-spectrum span { text-align: end; }
-[data-ui3b] .honro :is(.rest-actions,.title-actions,.journey-detail,.maintenance-training-dialog) button {
+[data-ui3b] .honro :is(.rest-actions,.title-actions,.journey-detail) button {
   min-block-size: 44px;
 }
-[data-ui3b] .honro #modal .maintenance-training-dialog .maintenance-tile-icon {
-  border-radius: 50%;
-  overflow: hidden;
-  background: #151613 url('./assets/ui3b/rim.webp') center / contain no-repeat;
-}
-[data-ui3b] .honro #modal .maintenance-training-dialog [aria-pressed=true] .maintenance-tile-icon {
-  background-image: url('./assets/ui3b/rim-lit.webp');
-}
-[data-ui3b] .honro #modal .maintenance-training-dialog .maintenance-tile-icon > .skill-art[data-skill-icon] {
-  inline-size: 82%;
-  block-size: 82%;
-  border: 0;
-  outline: 0;
-  box-shadow: none;
-  border-radius: 50%;
-  overflow: hidden;
-  background: transparent;
-}
-[data-ui3b] .honro #modal .maintenance-training-dialog .maintenance-practice-ranks {
-  display: block;
-}
-.ui3b-practice-rank {
-  display: grid;
-  grid-template-columns: 44px minmax(0,1fr) 44px;
-  align-items: center;
-  gap: var(--space-8);
-}
-.ui3b-practice-rank > div { display: grid; gap: var(--space-4); text-align: center; }
-.ui3b-practice-rank meter { inline-size: 100%; block-size: 8px; accent-color: #cbb37b; }
-.ui3b-practice-rank meter::-webkit-meter-optimum-value { background: #cbb37b; }
-[data-ui3b] .honro #modal .maintenance-training-dialog .maintenance-practice-footer { gap: var(--space-8); }
 
 [data-ui3b] .honro .journey-overlay { animation: journey-paper-in 140ms ease-out; }
 @keyframes journey-paper-in { from { opacity: .66; } to { opacity: 1; } }

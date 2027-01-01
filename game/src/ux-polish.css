@@ -57,7 +57,6 @@
 /* ---------- camp: 11px floor for the dense skill/stat text on phones ---------- */
 .honro .armory-shell :is(.hero-tabs small,.point-dot,.xp-text,.slot-tag,.slot-foot span,.node-tier small,.node-stepper small,.stat-invest-head small,.stat-invest-gains span,.stat-invest-gains b,.loadout-slot b){font-size:11px!important}
 .honro .armory-shell :is(.branch-tabs button,.tree-tools .btn.small){font-size:12px!important}
-.honro .training-dialog :is(.training-heroes small,.training-card em,.training-footer span){font-size:11px!important}
 
 /* ---------- title on phones: a quieter logo block with a readable tagline ---------- */
 @media (max-width:620px){

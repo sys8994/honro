@@ -22,14 +22,8 @@ export function button(action, text, data = '', attrs = '') {
   return `<button type="button" data-action="maintenance-${action}" ${data} ${attrs}>${text}</button>`;
 }
 
-/** Shared by the practice picker. */
-export function skillTile(id, status, selected, attrs, state = '', size = 42) {
-  return `<button type="button" class="maintenance-tile" data-state="${state}" ${attrs} ${pressed(selected)}>
-    <span class="maintenance-tile-icon">${skillIcon(id, size)}</span>
-    <strong>${esc(core().SKILLS[id].name)}</strong><small>${esc(status)}</small></button>`;
-}
-
 export function roster(app) {
+  if (app.training) return G.HonroPlayerTurnOrder.known(app.profile);
   const journey = G.HonroRestJourney;
   const people = journey?.restPeople(app).filter(row => !row.guest).map(row => row.cls) ?? [];
   const joined = G.HonroPlayerTurnOrder.known(app.profile).filter(cls => people.includes(cls));
@@ -94,7 +88,7 @@ function status(app, hero) {
       <progress value="${C.xpFraction(hero)}" max="1" aria-label="경험치"></progress></div></header>
     ${well(`status:${cls}`, `${table(['능력', '현재', more ? '단련 후' : ''], statTable(now, then, {all: true}).map(row), 'armory-stats')}
       <div class="armory-nature">${C.existenceDefenseView({side: 0, cls})}</div>
-      ${app.debugMode ? app.debugLevelMarkup(cls) : ''}`)}
+      ${app.debugMode || app.training ? app.debugLevelMarkup(cls) : ''}`)}
     <div class="armory-training">${confirm ?
       `<span role="status">${confirm === 'autotrain' ? '남은 수련점을 기예에 나눌까요?' : '기예와 기초 단련의 수련점을 모두 돌려받을까요?'}</span>
        ${button('confirm', '취소')}${button('bulk', '확인', `data-id="${confirm}"`)}` :
@@ -167,7 +161,7 @@ function skillDetail(app, id, choosing) {
       ${skill.passive ? '' : `<div class="armory-nature">${C.existenceAttackView(skill)}${C.damageVarianceView(skill)}</div>`}`)}
   </article>
   <footer>${budget(app.profile.heroes[app.cls], app.cls)}
-    ${G.HonroRestJourney?.canPractice(app) ? button('practice', '체험', `data-skill="${id}"`, `class="armory-plain" ${label('기예 체험')}`) : ''}
+    ${!app.training && G.HonroRestJourney?.canPractice(app) ? button('practice', '체험', `data-skill="${id}"`, `class="armory-plain" ${label('기예 체험')}`) : ''}
     ${state.basic ? '' : '<button type="button" class="armory-mastery" disabled>통달</button>'}
     ${button('equip', equip[0], `data-skill="${id}"`, `class="armory-action${equip[0] === '장착' ? ' bright' : ''}" ${equip[1] ? 'disabled' : ''}`)}
   </footer>`;

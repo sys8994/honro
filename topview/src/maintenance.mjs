@@ -1,12 +1,11 @@
 // The camp window: which hero, page and skill are open, and what each press does.
 // Growth, loadout, equipment and saving stay with the core and the shared runtime.
 import {
-  branchSkills, core, heroName, kinds, kitPicker, reasonText, roster, skillState, skillTile, slotPicker,
+  branchSkills, core, heroName, kinds, kitPicker, reasonText, roster, skillState, slotPicker,
   stock, tabs, workspace
 } from './armory-views.mjs';
 import {emptyBelts} from './first-skills.mjs';
 
-export {skillTile};
 const G = globalThis;
 
 function heroState(app, cls = app.cls) {
@@ -36,6 +35,9 @@ function openPicker(app, html) {
   app.modal.querySelector('.armory-picker-dialog').setAttribute('aria-labelledby', 'armory-picker-title');
 }
 
+// On the practice field the window opens over the standing battle, which waits beneath it.
+const overField = app => !!(app.training && app.engine);
+
 export function active(app) {
   return app.screen === 'camp' && !!app.root.querySelector('.armory');
 }
@@ -43,8 +45,9 @@ export function active(app) {
 export function renderMaintenance(app, cls) {
   const entering = !active(app);
   if (entering) {
-    const from = app.screen;
-    app.stopBattle();
+    const from = app.screen, field = overField(app);
+    if (field) app.cancelInput();
+    else app.stopBattle();
     app.close();
     app.screen = 'camp';
     app.maintenance = {heroes: {}, confirm: null};
@@ -54,7 +57,9 @@ export function renderMaintenance(app, cls) {
     app.campTab = app.maintenanceEntryTab || (lacking.length ? 'skills' : 'status');
     app.maintenanceEntryTab = null;
     app.equipmentSelected = app.equipmentTransferId = null;
-    app.root.innerHTML = '<main class="screen camp-screen armory-screen"><section class="armory" aria-label="동행 정비"></section></main>';
+    const room = `<main class="screen camp-screen armory-screen"${field ? ' data-over-field' : ''}><section class="armory" aria-label="동행 정비"></section></main>`;
+    if (field) app.root.insertAdjacentHTML('beforeend', room);
+    else app.root.innerHTML = room;
   }
   app.prepareDebugCamp();
   const crew = roster(app);
@@ -87,6 +92,13 @@ export function renderMaintenance(app, cls) {
 }
 
 function closeMaintenance(app) {
+  if (overField(app)) {
+    app.root.querySelector('.armory-screen').remove();
+    app.screen = 'battle';
+    G.HonroTraining.apply(app);
+    app.root.querySelector('[data-action="training-kit"]').focus({preventScroll: true});
+    return;
+  }
   app.showRest();
   requestAnimationFrame(() => app.root.querySelector('[data-action="camp"]')?.focus({preventScroll: true}));
 }

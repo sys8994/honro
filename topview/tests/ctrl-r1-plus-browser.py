@@ -2,6 +2,7 @@
 import argparse, json, os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from m35_practice import take
 
 p=argparse.ArgumentParser()
 p.add_argument('--base',required=True)
@@ -28,14 +29,9 @@ with sync_playwright() as pw:
         # on this isolated title profile, to avoid an unrelated campaign clear.
         page.evaluate("HonroApp.startTraining()")
         print('native practice requested',flush=True)
-        page.wait_for_selector('.training-dialog',timeout=60000)
         page.wait_for_function("HonroApp.engine?.usesWorldCombat&&HonroApp.scene?.worldStats?.frame>0",timeout=60000)
         def switch(cls,skill):
-            page.locator(f'[data-training-action=hero][data-value="{cls}"]').first.click()
-            branch=page.evaluate("id=>HONRO_CORE.TALENT_MAP[id]?.branch??-1",skill)
-            page.locator(f'[data-training-action=branch][data-value="{branch}"]').first.click()
-            page.locator(f'[data-training-action=skill][data-value="{skill}"]').first.click()
-            page.locator('[data-training-action=apply]').first.click()
+            take(page,skill)
             page.wait_for_function("cls=>HonroApp.canInput()&&HonroApp.engine.active.cls===cls",arg=cls,timeout=30000)
         def center():
             b=page.locator('#battlecanvas').bounding_box()
@@ -133,7 +129,6 @@ with sync_playwright() as pw:
         results['phaseTimings']=page.evaluate('ctrlPhaseTimings')
         assert len(results['phaseTimings'])>=3 and all(1.2-1e-5<=t['elapsed']<=1.2+t['dt']+.04 for t in results['phaseTimings']),results['phaseTimings']
         page.keyboard.press('Escape')
-        page.locator('[data-training-action=open]').first.click()
         switch('occultist','O01')
         acquire()
         page.wait_for_function("HonroApp.scene.directPhase()==='aim'")

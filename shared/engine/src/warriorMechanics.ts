@@ -89,8 +89,8 @@ function stroke(e:Engine,u:Unit,range:number,facing=u.facing,color='#dbe2dd',var
 /** 한 검술의 실제 칼면들. 사생돌은 칼면 대신 곧은 찌르기로 판정한다. */
 export function swordCuts(s:Skill):readonly SwordCut[]{
  if(s.mode==='meleeCombo')return COMBO_CUTS;
- if(s.mode==='meleeDown')return [{roll:DOWN_CUT.roll,from:DOWN_CUT.from,to:DOWN_CUT.to,damage:1,impulse:1,time:.22}];
- return [{roll:0,from:0,to:0,damage:1,impulse:1,time:s.mode==='lifeThrust'?.26:.075}];
+ if(s.mode==='meleeDown')return [{roll:DOWN_CUT.roll,from:DOWN_CUT.from,to:DOWN_CUT.to,damage:1,impulse:1,time:.30}];
+ return [{roll:0,from:0,to:0,damage:1,impulse:1,time:s.mode==='lifeThrust'?.30:s.id==='S00'||s.id==='S03'?.20:.075}];
 }
 /** 칼끝이 몸에 닿은 자리. reach는 칼 길이에 대한 비율이다. */
 export function swordTouch(e:Engine,u:Unit,t:Unit,s:Skill,cut:SwordCut,range:number,angle:number,span:number,power=0){
@@ -190,7 +190,7 @@ export function tickWarrior(e:Engine,dt:number){
    swing(e,u,a,s,cuts[a.index]);a.index++;
   }
   if(a.index>=cuts.length&&a.elapsed>cuts[cuts.length-1].time+.17){
-   e.actionMarker(u,{phase:'recovery',skill:s.id,shot:a.shot,stroke:a.index-1,elapsed:a.elapsed});
+   e.actionMarker(u,{phase:'recovery',skill:s.id,shot:a.shot,stroke:a.index-1,elapsed:a.elapsed,sinceContact:a.elapsed-cuts[cuts.length-1].time});
    delete u.meleeAction;
   }
  }

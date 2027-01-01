@@ -139,13 +139,14 @@ export function gearWallContact(e:Engine,u:Unit,n:Vec){const st=u.equipmentState
 export function gearEarthMove(e:Engine,u:Unit,before:Vec){const anchor=u.earthbind?.equipmentPull;if(!anchor||anchor.used||u.earthbind!.until<e.b.round||Math.hypot(u.x-before.x,u.y-before.y)<.5)return;anchor.used=true;if(u.boss||u.honroMidboss||u.fixed||!e.spatialEarthPullAllowed(u,anchor))return;const dx=anchor.x-u.x,dy=anchor.y-u.y,k=Math.min(1,140/(Math.hypot(dx,dy)||1));if(gearMove(e,u,dx*k,dy*k))e.actorSound(u,'bind','so_converge');}
 /** U26 reserved: current terrain tags do not identify all ordinary wood safely. */
 export function gearPreservesWood(_e:Engine,_t:Terrain,_owner:string,_p?:Partial<Projectile>){return false;}
-export function gearSpreadWeak(e:Engine,dead:Unit){
- const mark=dead.weaken?.find(w=>w.kind==='pallor'&&w.spread&&w.until>=e.b.round);if(!mark)return;
+export function gearSpreadLightness(e:Engine,dead:Unit){
+ const mark=dead.lightness;if(!mark?.spread||mark.until<e.b.round)return;
  delete mark.spread;const owner=e.unit(mark.owner);if(!owner)return;
  const targets=e.b.units.filter(t=>!t.dead&&t.id!==dead.id&&t.side===1&&!t.honroObjectiveTarget&&!t.enthrall&&e.attackAllows(t,owner.id)&&(e.spatialDistance(t,dead)??Math.hypot(t.x-dead.x,t.y-dead.y))<=450)
   .sort((a,b)=>(e.spatialDistance(a,dead)??Math.hypot(a.x-dead.x,a.y-dead.y))-(e.spatialDistance(b,dead)??Math.hypot(b.x-dead.x,b.y-dead.y))||a.id.localeCompare(b.id));
  const t=targets.find(t=>e.spatialDistance(t,dead)===undefined?!e.projectileCollision({x:dead.x,y:dead.y-dead.h*.5},{x:t.x,y:t.y-t.h*.5},1,owner.id,[],false):e.spatialLinkClear(dead,t));if(!t)return;
- t.weaken=[...(t.weaken??[]).filter(w=>w.kind!=='pallor'),{...mark,until:Math.max(e.b.round,Math.min(mark.until,e.b.round+1))}];e.actorSound(t,'bind','so_weak');e.fx('ring',t.x,t.y-t.h*.5,'#b9b9a0',40);
+ if((t.lightness?.until??-1)>=e.b.round)return;
+ t.lightness={...mark,ledger:{},until:Math.max(e.b.round,Math.min(mark.until,e.b.round+1))};e.actorSound(t,'bind','so_weak');e.fx('ring',t.x,t.y-t.h*.5,'#b9b9a0',40);
 }
 export function gearTravelSpent(p:Projectile){const a=p.equipment;return a?.travelMax!==undefined&&(a.travelled||0)>=a.travelMax;}
 

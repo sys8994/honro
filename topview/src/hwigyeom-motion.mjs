@@ -4,6 +4,8 @@ export const spinCoil=.24;
 
 const clamp=(value,min=0,max=1)=>Math.max(min,Math.min(max,value));
 const rushes=new Set(['S01','S04','S06','S13','S15']);
+/** 땅을 딛고 달리는 돌진. 다리는 전력 질주, 칼 쥔 팔은 베거나 찌를 자세다. */
+const sprints=new Set(['S01','S15']);
 const waves=new Set(['S09','S10','S11','S12','S14']);
 
 export const isHwigyeomWave=skill=>waves.has(skill);
@@ -13,6 +15,7 @@ export function hwigyeomDraw(skill){
 }
 
 export function hwigyeomStroke(skill,stroke=0){
+  if(skill==='S00'||skill==='S03')return 'Sweep';
   if(skill==='S05')return 'DownSlash';
   if(skill==='S02')return 'Thrust';
   if(skill==='S07')return 'Combo';
@@ -23,7 +26,7 @@ export function hwigyeomStroke(skill,stroke=0){
   return waves.has(skill)?'Wave':'Slash';
 }
 
-const strikes=new Set(['Slash','BackSlash','DownSlash','Thrust','Combo','Spin','Wave','Rush','RushLand','Guard']);
+const strikes=new Set(['Sweep','Slash','BackSlash','DownSlash','Thrust','Combo','Spin','Wave','Rush','RushLand','Guard']);
 
 // Mixing an extracted sword with a stowed one makes it cut across the body.
 export function hwigyeomWeaponOwner(clip,phase){
@@ -76,6 +79,17 @@ const hangTime=1.7;
 // reports the contact and keeps moving through it; waiting for the engine's
 // receipt held each contact pose for three frames.
 const strokeLead=1/60;
+// The three single cuts end in poses of their own: the blade runs out to
+// `rest`, stays there long enough to be read, and comes home after `leave`.
+const heldFollow=.13,heldRest=.24,heldReturn=.30;
+function heldPose(clip,marker,since){
+  const {phase,rest,leave}=marker;
+  if(since<heldFollow)return pose(clip,phase+(rest-phase)*settle(since/heldFollow),0);
+  if(since<heldFollow+heldRest)return pose(clip,rest+(leave-rest)*(since-heldFollow)/heldRest,0);
+  const back=(since-heldFollow-heldRest)/heldReturn;
+  return back<1?pose(clip,leave+(1-leave)*settleOut(back),0):null;
+}
+const heldTime=heldFollow+heldRest+heldReturn;
 const elapsedPose=(clip,seconds,clips)=>pose(clip,seconds/clips[clip]);
 function recoveryPose(clip,seconds,clips){
   const phase=seconds/clips[clip];
@@ -105,17 +119,39 @@ function guardEnd(state,u,hpx,seconds,clips){
   if(drawn<=0){state.guarding=undefined;return null;}
   return {...pose('Draw',drawn),sheathing:drawn};
 }
+
+// 질주참 runs with the blade wound at the shoulder and lets it go at each body
+// he passes; 쇄진돌격 levels the point and carries it into the contact.
+const sprintCut=.15,sprintWind=.20;
+function sprintPose(skill,seconds,flight,clips){
+  const speed=Math.hypot(flight?.xyz?.vx??11,flight?.xyz?.vy??0),cadence=clamp(speed/5,1.5,2.8);
+  const raise=clamp(seconds/.16),phase=skill==='S15'?.28+.14*settleOut((seconds-.10)/.14):.08+.14*settleOut(raise);
+  return {clip:'Run',phase:(.12+seconds*cadence)%1,upper:true,lean:.20*settleOut(seconds/.18),
+    blend:{name:skill==='S15'?'Thrust':'Sweep',phase,amount:1}};
+}
+// Each body he passes takes one swing; a second one waits for the blade to come back.
+function sprintSwing(state,found,flight,seconds){
+  const hits=flight?.hit?.length??0;
+  if(state.sprint!==flight?.id){state.sprint=flight?.id;state.sprintHits=0;state.swungAt=-Infinity;}
+  const since=seconds-state.swungAt;
+  if(hits>state.sprintHits&&since>sprintCut+sprintWind){state.sprintHits=hits;state.swungAt=seconds;return sprintSwing(state,found,flight,seconds);}
+  if(since<sprintCut)found.blend.phase=.24+.20*(since/sprintCut);
+  else if(since<sprintCut+sprintWind)found.blend.phase=.44-.22*settleOut((since-sprintCut)/sprintWind);
+  return found;
+}
 const settleOut=t=>{t=clamp(t);return t*t*(3-2*t);};
 
 // The pose of a turn's sword work on one actor. `state` is the actor's own.
 export function hwigyeomPose(state,u,hpx,clips,sword,{flight,time}={},seconds){
   const found=hwigyeomAction(u,hpx,clips,sword,flight,time);
+  if(found?.upper&&found.blend.name==='Sweep')sprintSwing(state,found,flight,seconds);
   if(found?.clip==='Guard'){state.guarding=seconds;state.raised=found.phase;}
   else if(found)state.guarding=undefined;
   const shown=found??guardEnd(state,u,hpx,seconds,clips);
   // How far out the sword is on the draw, for whoever walks off with it.
   if(shown&&shown.sheathing===undefined){
-    if(shown.clip==='Draw')shown.sheathing=shown.phase;
+    if(shown.upper)shown.sheathing=1;
+    else if(shown.clip==='Draw')shown.sheathing=shown.phase;
     else if(/Recover/.test(shown.clip))shown.sheathing=.75;
   }
   return shown;
@@ -148,16 +184,15 @@ export function hwigyeomAction(u,hpx,clips,sword,flight,time=hpx?.time){
       // The blow falls on the first HPX tick past its delay, so swing to that.
       const delay=action?.windup??.075,due=Math.floor(delay*30+1.001)/30;
       const windup=clamp(contact?1+since/due:elapsed/due);
-      // A long windup is authored to its beats; only a short one is eased.
-      const t=clip==='Slash'?settle(windup):windup;
-      return {...pose(clip,marker*t,contact?0:Math.max(0,delay-current.elapsed)),swordWindup:windup,swordMarker:marker};
+      return {...pose(clip,marker*windup,contact?0:Math.max(0,delay-current.elapsed)),swordWindup:windup,swordMarker:marker};
     }
-    return pose(clip,marker+(1-marker)*settle(since/.17),0);
+    return markers[clip].rest?heldPose(clip,markers[clip],since)??pose(clip,1,0):pose(clip,marker+(1-marker)*settle(since/.17),0);
   }
 
   if(rushes.has(skill)){
     if(hpx.rush){
       const launched=Math.max(0,time-(takeoff?.at??at));
+      if(sprints.has(skill)&&!(skill==='S15'&&action.phase==='contact'))return sprintPose(skill,launched,flight,clips);
       if(skill==='S04'){
         const clip=hwigyeomStroke(skill,action.phase==='contact'?action.stroke:flight?.flankSide===-1?1:0),marker=markers[clip].phase;
         if(action.phase==='contact')return pose(clip,hang(marker+(1-marker)*settle(age/sideFollow),age-sideFollow,.05),0);
@@ -167,6 +202,7 @@ export function hwigyeomAction(u,hpx,clips,sword,flight,time=hpx?.time){
         // A long flight has already carried the pose past its contact
         // marker. Continue from there; restarting at the marker swung the
         // blade back a metre in one frame.
+        if(skill==='S15')return pose('Thrust',.42+.14*clamp(age/.30),0);
         const from=Math.max(markers.Rush.phase,flown(Math.max(0,at-(takeoff?.at??at))));
         return pose('Rush',from+age/.18*(1-from),0);
       }
@@ -195,6 +231,8 @@ export function hwigyeomAction(u,hpx,clips,sword,flight,time=hpx?.time){
         return recoveryPose('RushRecover',since-clips.RushLand-contactTime,clips);
       }
     }
+    // 달리기가 끝난 몸은 땅에서 한 뼘도 뜨지 않는다. 발이 닿을 때까지 디딜 자세로 기다린다.
+    if(sprints.has(skill)&&!hpx.ground&&hpx.velocity?.z>-1.5)return elapsedPose('RushLand',0,clips);
     if(action.phase==='release'&&age<.065)return pose('Rush',age/.28);
     return null;
   }
@@ -213,7 +251,15 @@ export function hwigyeomAction(u,hpx,clips,sword,flight,time=hpx?.time){
   if(hpx.ground&&!hpx.locomoting&&u.martialGuard?.counter){
     return pose('Guard',skill==='S08'&&action.phase==='prepare'?age/clips.Guard:1);
   }
-  if(action?.phase==='recovery'&&hpx.ground&&!hpx.locomoting&&age<clips.Recover){
+  if(action?.phase==='recovery'&&hpx.ground&&!hpx.locomoting&&age<clips.Recover+heldTime){
+    const clip=hwigyeomStroke(skill);
+    if(markers[clip].rest){
+      // The engine closes the cut before the body has come home from it.
+      const since=age+(action.sinceContact??.17),held=heldPose(clip,markers[clip],since);
+      if(held)return held;
+      return since-heldTime<clips.Recover?recoveryPose('Recover',since-heldTime,clips):null;
+    }
+    if(age>=clips.Recover)return null;
     return recoveryPose(skill==='S07'?'RecoverLeft':'Recover',age,clips);
   }
   return null;

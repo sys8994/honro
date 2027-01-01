@@ -18,7 +18,7 @@ const unit=v=>{const n=Math.hypot(v.x,v.y,v.z)||1;return {x:v.x/n,y:v.y/n,z:v.z/
 const polar=(at,r,a,z=0)=>({x:at.x+Math.cos(a)*r,y:at.y+Math.sin(a)*r,z:at.z+z});
 
 /** 칼면의 좌표축. world3d-combat의 bladeFan과 같은 정의를 쓴다. */
-function bladeFrame({angle=0,pitch=0,roll=0}){
+export function bladeFrame({angle=0,pitch=0,roll=0}){
   const h=angle,p=pitch*rad,r=roll*rad;
   const forward={x:Math.cos(h)*Math.cos(p),y:Math.sin(h)*Math.cos(p),z:Math.sin(p)},right={x:Math.sin(h),y:-Math.cos(h),z:0};
   const up=cross(right,forward);
@@ -116,6 +116,67 @@ export function bladeRing(ink,shape,age,growth){
   }
 }
 
+/**
+ * 지주참. 떠가는 기운이 아니라 땅을 가르고 나아가는 칼이다. 선 날 하나가 앞장서고,
+ * 그 뒤로 갈라진 흙이 양옆으로 뒤집히며 검은 골이 남는다.
+ */
+const furrowLife=1.5;
+export function groundBlades(ink,e,time){
+  const rows=ink.furrows??=new Map(),half=globalThis.HONRO_CORE.groundBladeRule.height*.5;
+  for(const p of e.b.projectiles)if(p.mode==='bladeGround'&&p.xyz){
+    const row=rows.get(p.id)??{points:[],rank:p.skillRank},at={x:p.xyz.x,y:p.xyz.y,z:p.xyz.z-half},last=row.points.at(-1);
+    if(!last||Math.hypot(at.x-last.x,at.y-last.y)>.16)row.points.push({...at,t:time});
+    row.head=at;row.seen=time;row.d=unit({x:p.xyz.vx,y:p.xyz.vy,z:0});rows.set(p.id,row);
+  }
+  for(const [id,row] of rows){
+    if(time<row.seen||time-row.seen>furrowLife||!row.points.length){rows.delete(id);continue;}
+    furrow(ink,row,time);
+  }
+}
+function furrow(ink,{points,head,seen,d},time){
+  const s={x:d.y,y:-d.x,z:0},live=1-smooth(0,.16,time-seen);
+  // 갈라진 골. 가장자리가 들쭉날쭉하고 오래된 쪽부터 메워진다.
+  const edge=(p,i,k)=>add({...p,z:p.z+.035},s,k*(.07+.13*noise(i*3.7+k))+.06*Math.sin(i*1.9));
+  for(let i=1;i<points.length;i++){
+    const a=points[i-1],b=points[i],p=1-smooth(.5,furrowLife,time-a.t),q=1-smooth(.5,furrowLife,time-b.t);
+    ink.quad(edge(a,i-1,-1),edge(b,i,-1),edge(b,i,1),edge(a,i-1,1),soot,.92*p,.92*q,.92*q,.92*p);
+  }
+  for(let i=0;i<points.length;i++){
+    const c=points[i],age=time-c.t,up=out(age/.13),gone=1-smooth(.45,furrowLife,age);
+    if(gone<=.02)continue;
+    // 골 양옆으로 들려 넘어가는 흙덩이.
+    for(const k of [-1,1]){
+      const n=noise(i*5.1+k*2),tall=(.16+.34*n)*up*(1-.45*smooth(.2,.8,age)),wide=.09+.09*noise(i*2.3+k),root=add(c,s,k*(.13+.05*n));
+      const tip={...add(add(root,s,k*(.10+.32*up*n)),d,.10*(n-.5)),z:c.z+tall};
+      ink.tri(add(root,d,-wide),add(root,d,wide),tip,soot,soot,i%2?umber:dust,.95*gone,.95*gone,.80*gone);
+      // 튀어 오르는 잔돌과 마른 흙먼지.
+      if((i+k)%2===0){
+        const t=age,go=k*(.25+1.5*n*t),z=c.z+.2+(2.4+2.2*n)*t-4.9*t*t;
+        if(z>c.z&&t<.75){const g=add({...c,z},s,go);ink.line([add(g,s,-k*.05),{...add(g,s,k*.05),z:z+.05}],.05+.04*n,.9*gone,n>.5?dust:soot,false);}
+        const puff=sat(age/.5),low=add({...c,z:c.z+.10+.34*puff},s,k*(.22+.75*puff));
+        ink.line([add(low,d,-.22-.2*puff),low,add(low,d,.22+.2*puff)],.16+.34*puff,.26*(1-puff)*gone,n>.4?dustPale:dust,true);
+      }
+    }
+  }
+  if(live<=.02)return;
+  // 앞장선 칼날. 땅에서 비스듬히 솟아 뒤로 젖혀진 얇은 초승달이다.
+  const face=(h,back)=>{const lean=.62*Math.sin(h*Math.PI*.62)-.95*h*h,thick=back*.40*(1-h)**.7;return {...add(head,d,lean+.28-thick),z:head.z-.04+2.05*h};};
+  const steps=14,bright=h=>Math.sin(Math.PI*(.12+.80*h))**.7;
+  for(let i=1;i<=steps;i++){
+    const a=(i-1)/steps,b=i/steps;
+    ink.quad(face(a,1),face(b,1),face(b,0),face(a,0),mist,0,0,.62*live*bright(b),.62*live*bright(a));
+    ink.quad(face(a,1.9),face(b,1.9),face(b,1),face(a,1),soot,0,0,.50*live*bright(b),.50*live*bright(a));
+  }
+  const rail=k=>Array.from({length:steps+1},(_,i)=>face(i/steps,k));
+  ink.line(rail(0),.055,live,paper,false,bright);ink.line(rail(.45),.035,.75*live,soot,false,bright);
+  // 날에 밀려 양옆으로 갈라지는 흙의 결. 뒤에서 보아도 폭이 읽힌다.
+  for(const k of [-1,1])for(let n=0;n<4;n++){
+    const wob=.5+.5*Math.sin(time*34+n*2.1+k),tail=.35+.28*n;
+    const root={...add(head,d,.22-.16*n),z:head.z+.03},mid={...add(add(root,d,-tail*.5),s,k*(.20+.10*n)),z:head.z+.30+.16*wob+.06*n},end={...add(add(root,d,-tail),s,k*(.48+.20*n)),z:head.z+.10+.10*wob};
+    ink.line([root,mid,end],.075-.010*n,.80*live,n%2?dust:n?dustPale:soot,true,f=>1-.7*f);
+  }
+}
+
 /** 비연참. 정점에서 한쪽만 길게 가른다. */
 export function flankArc(ink,{at,side,heading,radius},age,growth){
   const out2={x:Math.sin(heading)*side,y:-Math.cos(heading)*side,z:-.16};
@@ -144,10 +205,6 @@ export function returnedBlow(ink,a,b,age,growth){
   ink.line(arc,.055*growth.width,.95*fade,paper);ink.line(arc.map(p=>add(p,f,-.09)),.05,.5*fade,soot);
 }
 
-/**
- * 선풍호. 바닥의 흙을 끌어들여 나선으로 솟는다. 가장자리의 큰 결은 성기고
- * 안쪽일수록 가늘고 빠르다. 화면을 덮는 면 대신 결 사이로 전장이 보인다.
- */
 const boltPale=tone(0xf4f8ff),boltCore=tone(0xbfd4ff),boltHalo=tone(0x7f98d8);
 /** 갈라지며 내려오는 번개의 등뼈. 마디마다 새로 꺾여 매끈한 곡선이 되지 않는다. */
 function jagged(from,to,seed,sway,n){
@@ -210,44 +267,52 @@ export function skyStrand(ink,from,to,seed,age){
   ink.line(spine,.17,.30*fade,boltHalo,false);ink.line(spine,.040,.95*fade,boltPale,false);
 }
 const swell=f=>Math.sin(Math.PI*f)**.8;
+/**
+ * 선풍호. 바람은 스스로 빛나지 않는다. 마른 붓으로 몇 번 감아 올린 먹결과, 그 결을 타고
+ * 도는 흙·마른 잎·댓잎·한지 조각으로만 보인다. 붓결 사이는 비워 두어 안의 적이 읽힌다.
+ */
+const galeDeep=tone(0x56544c),galeMid=tone(0x8a8475),galePale=tone(0xcbbfa3),leafDry=tone(0x6e4a2b),leafRed=tone(0x8b3f2b),bamboo=tone(0x5c6844),bambooPale=tone(0x8b8f5e);
 export function whirl(ink,w,age,seconds,reduced){
-  const {center,radius,height}=w,grow=out(age/.42),fade=1-smooth(seconds-.55,seconds,age),power=grow*fade;
+  const {center,radius,height}=w,grow=out(age/.50),fade=1-smooth(seconds-.70,seconds,age),power=grow*fade;
   if(power<=.01)return;
-  const spin=reduced?0:age,lean=.10*radius*(reduced?0:1);
-  const axis=z=>({x:center.x+lean*z*Math.sin(age*1.7+z*2.4),y:center.y+lean*z*Math.cos(age*1.35+z*2.1),z:center.z+height*z});
-  const throat=z=>radius*(.16+.30*(1-z)**3+.50*z**1.25);
-  const lane=(phase,from,to,k,turns,rate,n)=>Array.from({length:n+1},(_,i)=>{
-    const z=from+(to-from)*i/n,c=axis(z);return polar(c,throat(z)*k*(.72+.28*grow),phase+turns*TAU*(z-from)+rate*spin);
-  });
-  // 엷은 먹구름 같은 넓은 결. 둥근 몸이 읽히도록 앞뒤로 고르게 감긴다.
-  for(let n=0;n<13;n++){
-    const cycle=(n/13+(reduced?0:age*.42))%1,from=cycle*.78,to=Math.min(1,from+.42),k=.86+.16*noise(n);
-    const band=lane(n*2.36,from,to,k,1.05,7.4,16),alpha=power*Math.sin(Math.PI*Math.min(1,cycle+.12));
-    ink.line(band,.17*radius,.24*alpha,n%3===1?mist:dust,true,swell);
-    ink.line(band,.055,.66*alpha,n%2?dustPale:pale,true,swell);
-  }
-  // 빠르고 가는 바람줄기.
+  // 바람은 고르지 않다. 한 번씩 세게 몰아쳤다 늦춰진다.
+  const spin=reduced?0:age*6.1+.55*Math.sin(age*2.3),sway=reduced?0:.11*radius;
+  const axis=z=>({x:center.x+sway*z*Math.sin(age*1.7+z*2.4),y:center.y+sway*z*Math.cos(age*1.35+z*2.1),z:center.z+height*z});
+  const throat=z=>radius*(.20+.26*(1-z)**3+.52*z**1.3);
+  const lane=(phase,from,to,k,turns,n)=>Array.from({length:n+1},(_,i)=>{const z=from+(to-from)*i/n;return polar(axis(z),throat(z)*k*(.70+.30*grow),phase+turns*TAU*(z-from)/(to-from)+spin);});
+  // 흙을 머금은 바람의 몸. 먼 결이 가까운 결보다 어두워 둥근 기둥으로 읽힌다.
   for(let n=0;n<9;n++){
-    const cycle=(noise(n*3.1)+(reduced?0:age*(.75+.35*noise(n))))%1,from=cycle*.86,to=Math.min(1,from+.17+.14*noise(n*7));
-    ink.line(lane(n*2.4,from,to,.42+.62*noise(n*5),1.5,11.5,9),.018+.014*noise(n),.78*power*Math.sin(Math.PI*cycle),n%4===0?dust:paper,true,swell);
+    const cycle=(n/9+(reduced?0:age*.31))%1,from=cycle*.72,body=Math.sin(Math.PI*Math.min(1,cycle+.06))**.7*power;
+    ink.line(lane(n*2.1,from,from+.28,.90+.10*noise(n),.72,16),.62*(.6+.4*radius/4)*(.7+.5*from),.17*body,n%2?dust:galeMid,true,swell);
   }
-  // 바닥에서 안으로 감겨드는 흙과 풀잎.
-  for(let n=0;n<16;n++){
-    const cycle=(noise(n*1.7)+(reduced?0:age*.95))%1,r=radius*(1.02-.80*cycle),a=n*2.399+cycle*3.6+spin*1.2,z=.05+.34*cycle*cycle*height*.32;
-    const p=polar(center,r,a,z),q=polar(center,r+.34,a-.30,z*.7);
-    ink.line([q,mix(q,p,.5),p],.05+.06*noise(n*3),.46*power*Math.sin(Math.PI*cycle),n%3?dust:dustPale,true,swell);
+  // 갈필로 감아 올린 큰 결. 한 획은 굵기가 다른 붓털 다섯 가닥으로 갈라지고 저마다 다른 데서 마른다.
+  for(let n=0;n<11;n++){
+    const cycle=(n/11+(reduced?0:age*.24))%1,from=.01+cycle*.62,to=from+.30,body=Math.sin(Math.PI*Math.min(1,cycle*1.02+.04))**.5*power,phase=n*2.618-cycle*1.2;
+    for(let h=0;h<5;h++){
+      const q=(h-2)/2,s=noise(n*7+h*3),a=from+.022*q+.04*s,b=to-.06*noise(n*5+h)+.022*q,wide=h===2?.26:h%2?.13:.060;
+      const dry=f=>Math.min(1,f*7)*(1-f)**.45*(h===2?1:.45+.55*Math.sin(f*(17+9*s)+n*3+h)**2);
+      ink.line(lane(phase+.05*q,a,b,1+.035*q,.62+.07*s,18),wide*(.55+.45*radius/4),(h===2?.42:h%2?.58:.74)*body,[galeDeep,galePale,dustPale,galeMid,soot][h],true,dry);
+    }
   }
-  // 발치에 낮게 깔려 도는 흙먼지 치마. 회오리가 땅을 딛고 있음을 읽힌다.
-  for(let n=0;n<7;n++){
-    const a=n*TAU/7+spin*2.6,r=radius*(.62+.22*noise(n*2.9)),puff=.75+.25*Math.sin(age*5+n*1.7);
-    ink.line(Array.from({length:9},(_,i)=>polar(center,r*(1-.018*i),a+i*.13,.10+.05*i*puff)),.30*puff,.26*power,n%2?dust:dustPale,true,swell);
+  // 결 사이를 앞질러 가는 마른 획 몇 줄.
+  for(let n=0;n<10;n++){
+    const cycle=(noise(n*3.1)+(reduced?0:age*(.42+.20*noise(n))))%1,from=cycle*.84,to=Math.min(1,from+.12+.07*noise(n*7));
+    ink.line(lane(n*2.4+spin*.45,from,to,.62+.44*noise(n*5),.40,9),.034,.72*power*Math.sin(Math.PI*cycle),n%3?galePale:galeDeep,true,swell);
   }
-  // 휘말린 잔돌과 잎은 원심으로 돌며 떠오른다.
-  for(let n=0;n<22;n++){
-    const cycle=(noise(n*4.9)+(reduced?0:age*(.30+.22*noise(n*2))))%1,c=axis(cycle),a=n*1.9+spin*(5.2+2*noise(n)),r=throat(cycle)*(1.02+.16*noise(n*8));
-    const p=polar(c,r,a),s=.026+.046*noise(n*6),t=a*2.3+n;
-    const u={x:Math.cos(t)*s,y:Math.sin(t)*s,z:s*.8},v={x:-Math.sin(t)*s,y:Math.cos(t)*s,z:s*.5};
-    ink.quad(add(p,u,-1),add(p,v,-1),add(p,u),add(p,v),n%3===0?dustPale:soot,.85*power,.85*power,.85*power,.85*power);
+  // 발치의 흙먼지. 안으로 끌려 들다가 목을 타고 오른다.
+  for(let n=0;n<18;n++){
+    const cycle=(noise(n*1.7)+(reduced?0:age*.62))%1,r=radius*(1.12-.84*cycle),a=n*2.399+cycle*3.1+spin*.5,z=.08+.13*height*cycle**2.4;
+    ink.line(Array.from({length:7},(_,i)=>polar(center,r+.11*i,a-.15*i,z*(1-.10*i))),.28+.22*noise(n*3),.46*power*Math.sin(Math.PI*cycle),n%3?dust:umber,true,f=>(1-f)**.8);
+  }
+  // 바람에 실린 것들. 잎은 길고 접혀 있으며 낮게 무겁게, 한지는 높고 느리게 돈다.
+  for(let n=0;n<54;n++){
+    const scrap=n%9===4,cycle=(noise(n*4.9)+(reduced?0:age*(scrap?.17:.26+.20*noise(n*2))))%1,c=axis(cycle),a=n*1.9+spin*(.72+.34*noise(n)),r=throat(cycle)*(.90+.34*noise(n*8));
+    const p=polar(c,r,a,.10*Math.sin(age*4+n)),tumble=reduced?n:age*(3.1+3*noise(n*3))+n,alpha=.94*power*Math.min(1,cycle*9,(1-cycle)*6);
+    const along={x:-Math.sin(a),y:Math.cos(a),z:.34*Math.sin(tumble)},out2={x:Math.cos(a)*Math.cos(tumble),y:Math.sin(a)*Math.cos(tumble),z:Math.sin(tumble)};
+    if(scrap){const s=.12+.05*noise(n);ink.quad(add(add(p,along,-s),out2,-s*.55),add(add(p,along,s),out2,-s*.55),add(add(p,along,s),out2,s*.55),add(add(p,along,-s),out2,s*.55),dustPale,alpha,alpha,alpha*.9,alpha*.9);continue;}
+    const blade=n%3===0,l=blade?.25+.11*noise(n*6):.14+.08*noise(n*6),wide=blade?.034:.070,tint=blade?[bamboo,bambooPale]:n%3===1?[leafDry,dust]:[leafRed,leafDry];
+    const tip=add(p,along,l),stem=add(p,along,-l),fold=add(p,{x:0,y:0,z:1},wide*.5);
+    ink.tri(stem,add(fold,out2,wide),tip,tint[0],tint[0],tint[0],alpha);ink.tri(stem,tip,add(fold,out2,-wide),tint[1],tint[1],tint[1],alpha);
   }
 }
 
@@ -303,17 +368,54 @@ export function screenHit(ink,{at,normal,v},age){
   }
 }
 
-/** 매혼령의 붉은 실. 평소에는 늘어져 있고 당기는 순간 곧게 선다. */
+/** 매혼령의 붉은 실. 평소에는 늘어져 있고 당기는 순간 곧게 선다. 먹빛 그림자를 함께 두어 밝은 땅에서도 읽힌다. */
 export function soulLine(ink,a,b,time,taut=0,power=1){
   const d=sub(b,a),length=Math.hypot(d.x,d.y,d.z),n=Math.max(10,Math.min(40,Math.ceil(length*1.6))),slack=Math.min(.55,length*.05)*(1-taut);
   const pts=Array.from({length:n+1},(_,i)=>{const t=i/n,p=mix(a,b,t),w=Math.sin(Math.PI*t);p.z-=slack*w;p.x+=.035*w*Math.sin(time*2.1+i*.9)*(1-taut);p.y+=.035*w*Math.cos(time*1.7+i*.7)*(1-taut);return p;});
-  ink.line(pts,.013+.020*taut,(.62+.38*taut)*power,taut>.4?threadHot:thread,false);
-  if(taut>0)ink.line(pts,.085*taut,.26*taut*power,thread,false);
+  ink.line(pts,.040+.018*taut,.34*power,soot,false);
+  ink.line(pts,.020+.016*taut,(.78+.22*taut)*power,taut>.6?threadHot:thread,false);
 }
+/** 벽에 박힌 뼈바늘과 바늘귀의 붉은 매듭, 거기 매인 종이 한 가닥. 실마다 하나씩 서 있다. */
+export function soulNeedle(ink,at,toward,time,seed=0,taut=0){
+  const d=unit(sub(toward,at)),side=unit(cross(d,{x:0,y:0,z:1})),eye=add(at,d,.30),root=add(at,d,-.16);
+  ink.line([root,add(at,d,.08),eye],.062,.80,soot,true);ink.line([root,add(at,d,.08),eye],.036,.98,dustPale,true);
+  const r=.075;ink.line(Array.from({length:13},(_,i)=>{const t=i/12*TAU;return add({...eye,z:eye.z+r*Math.sin(t)},side,r*Math.cos(t));}),.024,.95,thread,false);
+  for(let n=0;n<2;n++)ink.line(Array.from({length:7},(_,i)=>{const t=i/6,sway=.05*t*Math.sin(time*2.4+t*3+n+seed);return {...add(eye,side,(n?.05:-.05)*t+sway),z:eye.z-r-.26*t*(1-.5*taut)};}),.020,.85,thread,true,f=>1-.5*f);
+  const top={...eye,z:eye.z-r};for(let k=0;k<4;k++){
+    const w=.050,step=.115,row=q=>{const s=.07*q*Math.sin(time*2.1+q*1.3+seed);return add({...top,z:top.z-step*q},side,s);},p=row(k),q=row(k+1);
+    ink.quad(add(p,side,-w),add(p,side,w),add(q,side,w),add(q,side,-w),k%2?pale:paper,.92,.92,.88,.88);
+  }
+}
+/** 당겨진 실. 곧게 선 실이 크게 울고, 고정점에서 소단의 손으로 혼의 결이 훑어 온다. */
 export function threadPull(ink,a,b,age){
-  const fade=1-smooth(.10,artLife.thread,age);soulLine(ink,a,b,age,fade,1);
-  const d=unit(sub(b,a)),n=Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z),run=n*out(age/.20);
-  for(let i=0;i<3;i++){const p=add(a,d,Math.max(0,run-i*.42));ink.line([p,add(p,d,-Math.min(run,.62))],.040-.008*i,.9*fade,paper,true,f=>1-f);}
+  const life=artLife.thread,fade=1-smooth(.16,life,age),d=sub(b,a),length=Math.hypot(d.x,d.y,d.z)||1,f=unit(d),side=unit(cross(f,{x:0,y:0,z:1})),up=cross(side,f);
+  const ring=.17*Math.exp(-age*5.5),n=Math.max(16,Math.min(56,Math.ceil(length*3)));
+  const wire=(phase,amp)=>Array.from({length:n+1},(_,i)=>{const t=i/n,w=Math.sin(Math.PI*t)*amp*Math.sin(t*Math.PI*5+phase);return add(add(mix(a,b,t),side,w*Math.cos(age*52+phase)),up,w*Math.sin(age*47));});
+  ink.line(wire(0,ring),.095,.52*fade,soot,false);
+  ink.line(wire(0,ring),.046,fade,threadHot,false);ink.line(wire(2.1,ring*1.5),.016,.72*fade,thread,false);ink.line(wire(4.2,ring*1.5),.016,.72*fade,thread,false);
+  // 실을 따라 선 얇은 칼바람. 이 선분이 곧 베는 자리다.
+  const go=out(age/.15),head=length*go,tail=length*out((age-.10)/.24);
+  if(head-tail>.05)for(const [v,w,p,c] of [[up,.20,.62,paper],[up,-.20,.62,paper],[up,.34,.36,soot]]){
+    const from=add(a,f,tail),to=add(a,f,head),mid=add(mix(from,to,.62),v,w);ink.tri(from,mid,to,c,c,c,0,p*fade,.95*p*fade);
+  }
+  for(let i=0;i<9;i++){
+    const t=(i+.5)/9,p=mix(a,b,t),s=noise(i*3.1)-.5,drop=age*(1.2+noise(i))-.5*9.8*age*age*.35,q=add({...p,z:p.z+drop*.35},side,s*1.1*out(age/.4));
+    ink.line([q,add(q,f,.10+.10*noise(i)),{...add(q,f,.20),z:q.z-.06}],.016,.9*fade,thread,true);
+  }
+}
+/** 실에 걸린 몸이 베인 자리. 먹으로 벌어진 틈 위에 흰 날과 끊긴 붉은 실이 튄다. */
+export function threadCut(ink,{at,to,size},age){
+  const life=artLife.threadCut,f=unit(sub(to,at)),side=unit(cross(f,{x:0,y:0,z:1})),open=out(age/.07),fade=1-smooth(.12,life,age),r=Math.max(.55,Math.min(1.5,size));
+  for(const [lean,w] of [[.52,1],[-.38,.72]]){
+    const d=unit(add({x:f.x,y:f.y,z:lean},side,.20*Math.sign(lean))),n=unit(cross(d,side)),a=add(at,d,-r*open*w),b=add(at,d,r*open*w),gap=.11*w*(1-.55*smooth(.05,life,age));
+    for(const s of [1,-1]){const m=add(at,n,gap*s);ink.tri(a,m,b,soot,soot,soot,0,.88*fade,0);}
+    ink.line([a,at,b],.046*w,fade,paper,true);
+  }
+  for(let i=0;i<14;i++){
+    const a=i*2.399,v=1.1+1.7*noise(i*3),t=out(age/.34),p={x:at.x+f.x*.5*t+Math.cos(a)*v*.34*t,y:at.y+f.y*.5*t+Math.sin(a)*v*.34*t,z:at.z+(.55*noise(i*5)+.1)*t-2.6*age*age};
+    const q={x:p.x-Math.cos(a)*.16,y:p.y-Math.sin(a)*.16,z:p.z+.05*Math.sin(i+age*14)};
+    ink.line([q,mix(q,p,.5),p],i%3?.022:.030,.95*fade,i%4?thread:paper,true);
+  }
 }
 
 /** 지박령이 붙든 자리. 부적이 스민 원과 땅에서 뻗은 그을음. */
@@ -388,21 +490,42 @@ export function gatheredSouls(ink,at,count,time){
     ink.line(trail,.030,.55,ghost,true,f=>1-f);ink.bead(p.x,p.y,p.z-.03,0,.95,count>=3?.050:.040);
   }
 }
-/** 반향령. 둥근 머리에서 세 갈래 꼬리가 뒤로 풀리는 작은 혼이다. 사람의 몸을 갖지 않는다. */
+/**
+ * 반향령. 굿판에서 혼을 부르는 지전 한 묶음이다. 붉은 실로 맨 매듭 아래 길이가 다른
+ * 종이 가닥이 저마다 비틀리며 흐르고, 뒤로는 먹 연기가 옅게 풀린다. 스스로 빛나지 않는다.
+ */
+const slip=tone(0xd9d0bc),slipShade=tone(0xa39a88);
 export function echoSoul(ink,at,heading,time,seed=0){
-  const back=heading+Math.PI,breath=1+.07*Math.sin(time*2.2+seed*2),lit=.86+.14*Math.sin(time*3.1+seed*1.7);
-  for(let n=0;n<3;n++){
-    const drift=(n-1)*.34,reach=(n===1?.62:.44)+.05*noise(seed*3+n);
-    const tail=Array.from({length:10},(_,i)=>{
-      const f=i/9,sway=(.03+.10*f)*Math.sin(time*2.6-f*3.4+seed+n*2.1);
-      return polar(at,reach*f,back+drift*f+sway,-.13*f-.20*f*f+.03*Math.sin(time*1.9+n-f*4));
-    });
-    ink.line(tail,.10*breath,.34,ghostDeep,true,f=>(1-f)**.7);
-    ink.line(tail,.042,.62*lit,ghost,true,f=>(1-f)**1.4);
+  const turn=heading+.5*Math.sin(time*.8+seed*2.3),side={x:Math.sin(turn),y:-Math.cos(turn),z:0},back={x:-Math.cos(heading),y:-Math.sin(heading),z:0};
+  const knot={...at,z:at.z+.15},put=(w,h,b)=>{const p=add(add(knot,side,w),back,b);p.z+=h;return p;};
+  for(let n=0;n<3;n++)ink.line(Array.from({length:10},(_,i)=>{const t=i/9;return put((n-1)*.05+.11*t*Math.sin(time*1.9+n*2.1+seed-t*3.4),-.10-.20*t+.07*Math.sin(time*1.4+n-t*4),.04+(.34+.10*n)*t);}),.055,.30,n%2?ghostDeep:soot,true,f=>(1-f)**1.2);
+  for(let n=0;n<5;n++){
+    const long=.30+.16*noise(seed*3+n*1.7),lay=(n-2)*.026,phase=time*(2.1+.5*noise(n))+n*1.9+seed,steps=9;let prev=null;
+    for(let k=0;k<=steps;k++){
+      const t=k/steps,twist=Math.cos(t*2.6+phase*.8),w=.024*(.28+.72*Math.abs(twist))*(1-.35*t),x=lay*(1+1.5*t)+.060*t*Math.sin(phase-t*3),b=.012*n+.15*t*t+.05*t*Math.sin(phase*.9-t*2.4),h=-long*t;
+      const row=[put(x-w,h,b),put(x+w,h-.006,b),put(x-w-.007,h,b+.004),put(x+w+.007,h-.006,b+.004)],lit=.94*(1-.50*t**3);
+      if(prev){
+        ink.quad(prev[2],prev[3],row[3],row[2],soot,.55*lit,.55*lit,.55*lit,.55*lit);
+        const color=twist>0?(n%2?paper:slip):slipShade;ink.quad(prev[0],prev[1],row[1],row[0],color,lit,lit,lit,lit);
+      }
+      prev=row;
+    }
   }
-  ink.glow(at,.24*breath,.40,ghostDeep);
-  ink.glow(at,.135*breath,.90*lit,ghost);
-  ink.glow(at,.060,.80*lit,paper);
+  // 매듭과 고리, 늘어진 실 끝.
+  ink.line([put(-.055,.004,-.006),put(0,-.010,-.008),put(.055,.006,-.006)],.030,.95,thread,false);
+  ink.line(Array.from({length:10},(_,i)=>{const a=i/9*TAU;return put(.026*Math.sin(a),.042-.036*Math.cos(a),0);}),.013,.92,thread,false);
+  for(let n=0;n<2;n++)ink.line(Array.from({length:6},(_,i)=>{const t=i/5;return put((n?.045:-.045)+.05*t*Math.sin(time*2.6+n*2+seed-t),-.17*t,-.008+.07*t);}),.012,.9,thread,true);
+}
+/** 지전이 제 몫의 혼을 놓는 순간. 짧은 붓결 하나가 앞으로 나가고 종이 부스러기가 뒤로 진다. */
+export function echoRelease(ink,{at,velocity},age){
+  const life=artLife.echo,f=unit(velocity),side=unit(cross(f,{x:0,y:0,z:1})),go=out(age/.11),fade=1-smooth(.07,life,age);
+  const stroke=k=>[add(at,f,.10+.25*go),add(add(at,f,.10+.62*go),side,k*.07),add(at,f,.10+1.05*go)];
+  ink.line(stroke(1),.090,.60*fade,soot,true,t=>1-.5*t);ink.line(stroke(0),.042,.92*fade,pale,true);
+  for(let i=0;i<5;i++){
+    const t=out(age/.26),a=i*2.4,p=add(add(at,f,-.18*t-.05*i*t),side,.24*t*Math.cos(a)),s=.030;p.z+=.18*t*Math.sin(a)-.9*age*age;
+    const u=add({x:0,y:0,z:0},side,s*Math.cos(a+age*9)),v={x:f.x*s*.6,y:f.y*s*.6,z:s*Math.sin(a+age*9)};
+    ink.quad(add(p,u,-1),add(p,v,-1),add(p,u),add(p,v),paper,.9*fade,.9*fade,.9*fade,.9*fade);
+  }
 }
 /** 회귀망령이 되짚는 길. 표적이 실제로 꺾은 곳마다 자국이 남는다. */
 export function retraced(ink,points,age){
@@ -425,7 +548,7 @@ export function gleaned(ink,a,b,color,age){
   }
 }
 
-export const artLife={sky:.78,blade:.46,thrust:.40,ring:.62,slit:.40,returned:.42,rise:.55,screenHit:.34,thread:.52,trace:1.25,glean:.72};
+export const artLife={sky:.78,blade:.46,thrust:.40,ring:.62,slit:.40,returned:.42,rise:.55,screenHit:.34,thread:.62,threadCut:.50,echo:.34,trace:1.25,glean:.72};
 /** 한 번 받은 사건을 그 시각만큼 그린다. 이름과 수명은 여기 한곳에서 정한다. */
 export const artEvents={
   flankCut:{life:.46,read:ev=>{const {side,heading}=JSON.parse(ev.text);return {at:{...ev.xyz,z:ev.xyz.z+1},side,heading};},
@@ -435,7 +558,9 @@ export const artEvents={
   guardReturn:{life:.42,read:ev=>({a:ev.xyz,b:ev.xyz2}),draw:(ink,{data},age,growth)=>returnedBlow(ink,data.a,data.b,age,growth)},
   screenRaise:{life:.55,read:ev=>({at:ev.xyz,...JSON.parse(ev.text)}),draw:(ink,{data},age)=>screenRise(ink,data,age)},
   screenCut:{life:.34,read:ev=>{const {normal,vx,vy,vz}=JSON.parse(ev.text);return {at:ev.xyz,normal,v:Number.isFinite(vx)?{x:vx,y:vy,z:vz}:null};},draw:(ink,{data},age)=>screenHit(ink,data,age)},
-  soulThread:{life:.52,read:ev=>({a:ev.xyz,b:ev.xyz2}),draw:(ink,{data},age)=>threadPull(ink,data.a,data.b,age)},
+  threadCut:{life:.50,read:ev=>({at:ev.xyz,to:ev.xyz2,size:(ev.size??40)/globalThis.HONRO_CORE.COMBAT_UNITS_PER_METER}),draw:(ink,{data},age)=>threadCut(ink,data,age)},
+  echoRelease:{life:.34,read:ev=>({at:ev.xyz,velocity:JSON.parse(ev.text)}),draw:(ink,{data},age)=>echoRelease(ink,data,age)},
+  soulThread:{life:.62,read:ev=>({a:ev.xyz,b:ev.xyz2}),draw:(ink,{data},age)=>threadPull(ink,data.a,data.b,age)},
   wraithTrace:{life:1.25,read:ev=>({points:JSON.parse(ev.text)}),draw:(ink,{data},age)=>retraced(ink,data.points,age)},
   gleanLight:{life:.72,read:ev=>({a:ev.xyz,b:ev.xyz2,color:new THREE.Color(ev.color)}),draw:(ink,{data},age)=>gleaned(ink,data.a,data.b,data.color,age)}
 };
@@ -446,11 +571,14 @@ export function standingArts(ink,e,time,reduced,ground){
   for(const w of b.whirls??[])whirl(ink,w,w.age,C.whirlRule(w.attack.skillRank).seconds,reduced);
   for(const p of b.projectiles)if(p.mode==='skyWait'&&p.xyz)skyGather(ink,p.xyz,p.blast/C.COMBAT_UNITS_PER_METER,sat(p.age/.35),t,reduced);
   for(const s of b.screens??[])bladeScreen(ink,s,t,b.round);
+  groundBlades(ink,e,time);
   for(const g of b.graves??[])graveGround(ink,g,t,ground);
   for(const [i,u] of b.units.entries()){
     if(u.dead||u.honroHidden)continue;
     if(u.summonKind==='sew'&&u.threadAnchor){
-      const owner=e.unit(u.summonOwner);if(owner&&!owner.dead)soulLine(ink,e.actorPoint(u),e.actorPoint(owner),t+i,0);
+      const owner=e.unit(u.summonOwner);if(!owner||owner.dead)continue;
+      const draw=b.summonTurn,puller=draw&&e.unit(b.active),taut=puller?.summonKind==='sew'&&puller.summonOwner===owner.id?draw.stage==='approach'?sat(draw.elapsed/C.SEW_DRAW)**2:1:0;
+      const from=e.actorPoint(u),to=e.actorPoint(owner);soulLine(ink,from,to,t+i,taut);soulNeedle(ink,from,to,t,i,taut);
       continue;
     }
     if(u.summonKind==='echo'){echoSoul(ink,e.actorPoint(u),-(e.unit(u.summonOwner)?.angle??0)*rad,t,i);continue;}

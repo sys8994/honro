@@ -130,7 +130,7 @@ export function drawFlightElement(draw,kind,row,live,reduced){
         if(age>profile.tau)break;
         const k=1-age/profile.tau,a=(reduced?0:p.t*17)+turn,r=(.10+.55*age)*(profile.size??1);
         const at={x:p.x+Math.cos(a)*r,y:p.y+Math.sin(a)*r,z:p.z+Math.sin(a+.8)*r*.7};
-        if(prev){draw.color.setHex(0xd6dfd8).multiplyScalar(.10+.55*k*k);draw.segment(prev,at);}
+        if(prev){draw.color.setHex(0x8a8170).multiplyScalar(.10+.45*k*k);draw.segment(prev,at);}
         prev=at;
       }
     }

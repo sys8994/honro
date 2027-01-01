@@ -139,74 +139,9 @@ html[data-honro-ui]{
 [data-honro-ui] .honro #app .camp-screen :is(.stat,.equipped-slot,.equipment-slot,.camp-resume-note){
   background:#20271e;border-color:#5d553f;border-radius:2px
 }
-[data-honro-ui] .honro .battle .training-tools{
-  left:max(var(--battle-head-inset,12px),env(safe-area-inset-left));right:auto;
-  top:calc(var(--battle-head-top,10px) + var(--battle-head-height,44px) + 9px);
-  border:1px solid var(--frame-line);border-radius:0;padding:1px 2px;box-shadow:none
-}
-[data-honro-ui] .honro .training-current :is(canvas,img){background:#292b23;border-radius:2px}
-[data-honro-ui] .honro .training-current .training-edit{color:#e3c890}
-[data-honro-ui] .honro #modal .dialog:is(.training-dialog,.talent-dialog,.ultimate-dialog,.equip-dialog){
+[data-honro-ui] .honro #modal .dialog:is(.talent-dialog,.ultimate-dialog,.equip-dialog){
   border:1px solid var(--frame-line);border-top-color:#a58b5a;border-radius:0;background:#1c221bf7;color:var(--paper);
   max-width:calc(100vw - max(8px,env(safe-area-inset-left)) - max(8px,env(safe-area-inset-right)))
-}
-[data-honro-ui] .training-heading{padding:6px 13px 7px;border-color:#6e6146}
-[data-honro-ui] .training-heading h2{color:#efe1bd}
-[data-honro-ui] .training-body{padding:8px clamp(7px,2vw,16px) 12px}
-[data-honro-ui] .training-heroes{gap:4px}
-[data-honro-ui] .honro .training-heroes button{
-  border:0;border-bottom:1px solid #78684b;border-radius:1px;box-shadow:none;background:#282c22;color:var(--paper);
-  height:clamp(70px,13dvh,103px)
-}
-[data-honro-ui] .honro .training-heroes [aria-pressed=true]{
-  border-block-end:3px solid #b7965a;background:#3a392b
-}
-[data-honro-ui] .honro .training-branches{margin:9px 0;gap:3px}
-[data-honro-ui] .honro .training-branches button{
-  min-height:44px;border:0;border-radius:0;border-bottom:1px solid #64583c;background:#242921;border-radius:1px
-}
-[data-honro-ui] .honro .training-branches [aria-pressed=true]{background:#36382b;color:#f1dfb5}
-[data-honro-ui] .training-content{grid-template-columns:minmax(0,1fr) minmax(285px,1.05fr);gap:12px}
-[data-honro-ui] .training-section-head{margin:6px 0;color:var(--paper)}
-[data-honro-ui] .training-cards{grid-template-columns:minmax(0,1fr);gap:1px}
-[data-honro-ui] .honro .training-card{
-  min-height:51px;display:flex;flex-direction:row;align-items:center;gap:8px;padding:4px 7px;
-  background:#20271e;border:0;border-bottom:1px solid #4d4e3d;border-radius:0;box-shadow:none
-}
-[data-honro-ui] .honro .training-card[aria-pressed=true]{background:#333628;border-inline-start:2px solid #bfa571}
-[data-honro-ui] .training-card strong{order:1;font-size:13px;min-width:0}
-[data-honro-ui] .training-card .training-card-top{display:contents}
-[data-honro-ui] .training-card :is(.training-card-desc,.training-card-top small){display:none}
-[data-honro-ui] .training-card i{order:0;flex:none}
-[data-honro-ui] .training-card em{order:2;margin-inline-start:auto;color:#d8c389}
-[data-honro-ui] .training-detail{
-  border:0;border-inline-start:1px solid #655b42;border-radius:0;background:#1b221a;padding:10px 13px;color:var(--paper)
-}
-[data-honro-ui] .training-detail-name h3{font-size:20px;color:#ead8ad}
-[data-honro-ui] .training-ranks button{border-radius:2px;min-height:44px}
-[data-honro-ui] .training-footer{background:#252b20;border-color:#6b6044;padding:7px 12px}
-[data-honro-ui] .training-footer strong{color:#e8d5a6}
-[data-honro-ui] .honro .training-footer .training-apply{min-width:0;min-height:44px;padding:6px 12px;background:#cbb57c;color:#1a1d14;border-radius:2px}
-[data-honro-ui] .honro .ui1-training-detail-jump{
-  scroll-margin:8px;border-radius:2px;min-height:44px;width:100%;margin-top:6px;text-align:left;
-  padding:6px 10px;background:#21281d;color:#e6d4a7;border:1px solid #6d6045
-}
-[data-honro-ui] .ui1-training-detail-jump:focus-visible{outline-offset:-2px}
-@media(min-width:701px){[data-honro-ui] .honro .ui1-training-detail-jump{display:none}}
-@media(max-width:700px){
-  [data-honro-ui] .training-content{display:flex;flex-direction:column}
-  [data-honro-ui] .training-detail{max-width:100%;position:static;width:100%;padding:10px 7px;border:0;border-top:1px solid #796c48}
-  [data-honro-ui] .training-body{padding-inline:7px}
-  [data-honro-ui] .training-card strong{font-size:12px}
-}
-@media(orientation:portrait) and (max-width:430px){
-  [data-honro-ui] .honro .training-heroes button{height:72px;min-height:54px}
-  [data-honro-ui] .training-heroes canvas{height:43px!important;width:40px!important}
-  [data-honro-ui] .training-heroes small{display:none}
-  [data-honro-ui] .training-branches button{padding-inline:6px;font-size:11px}
-  [data-honro-ui] .training-footer{gap:6px}
-  [data-honro-ui] .training-footer span{font-size:10px}
-  [data-honro-ui] .training-footer strong{font-size:11px}
 }
 
 /* Secondary menus, result and report share the same restrained edges. */
