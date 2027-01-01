@@ -92,7 +92,10 @@ function ally(b,id,role,kind,level,x,y){
 function build(st,profile){
  const old=G.HonroSplitCampaign.legacy(profile,st.id),project=old?{...G.HONRO_PROJECT,library:[...(G.HONRO_SPLIT_V1.library||[]),...G.HONRO_PROJECT.library]}:G.HONRO_PROJECT,map=(old?G.HONRO_SPLIT_V1.stages:project.stages).find(s=>s.metadata.stageId===st.id);
  if(!map)throw Error('Missing canonical stage '+st.id);
- const b=G.HonroMaps.createBattle(map,project,profile,{origin:'campaign'});
+ // Act 1 replaces the draft packs and their waves at CTE deployment. The
+ // normal mount initializes growth once those actual contributors are known.
+ const deferGrowth=G.HonroTopview?.world3d&&st.id<=10;
+ const b=G.HonroMaps.createBattle(map,project,profile,{origin:'campaign',deferGrowth});
  // A1 pilot: only these existing actors in NEW campaign battles. Never retrofit Continue.
  const pilot=st.id===5?['s5-cave-shade','HSH02']:st.id===8?['s8-15','HWD02']:null;
  if(pilot){const owner=b.units.find(u=>u.id===pilot[0]&&u.side===1&&!u.dead&&u.loadout?.includes(pilot[1]));if(owner){b.honroMonsterEffectsRevision=1;owner.honroMonsterEffectSkill=pilot[1];}}

@@ -1445,16 +1445,14 @@ export function withWorldCombat(Base,C,space,world){
       const rule=C.ringRule(p.skillRank),n=h.worldSurface?.normal,floor=n?.z>.5;
       const radius=rule.radius*(p.castSpec?.area??1)*(C.gearHas(p,'se_drop')&&C.gearBody(p)?1.15:1);
       const at=worldPoint(h.worldSurface?.point??h.xyz??p.xyz),axis=floor?worldPoint(n):{x:0,y:0,z:1};
-      const ring={at:n?add(at,n,floor?rule.lift:.12):at,axis,radius,power:C.trajectoryMultiplier(p,this.unit(p.owner),h),...(h.unit?{direct:h.unit.id}:null)};
+      const ring={at:n?add(at,n,floor?rule.lift:.12):at,axis,radius,lift:floor?rule.lift:0,power:C.trajectoryMultiplier(p,this.unit(p.owner),h),...(h.unit?{direct:h.unit.id}:null)};
       this.flightContact(p,h);
       if(h.unit){p.hit.push(h.unit.id);p.directId=h.unit.id;this.resolvedHit(h.unit,p.owner,p.skill,true,p,h);}
       if(h.terrain)this.damageTerrain(h.terrain,p.damage*C.SKILLS[p.skill].terrain,0,p.owner,p);
       p.ring=ring;p.mode='ringWait';p.xyz={...p.xyz,mode:p.mode,vx:0,vy:0,vz:0};p.vx=p.vy=p.age=0;
       this.skillSound('split',p.owner,p.skill,p.shot);
       if(this.inspectWorldImpact)this.lastWorldImpact={xyz:at,blast:{at:ring.at,radius}};
-      const shape={kind:'ring',at:ring.at,axis,radius,lift:floor?rule.lift:0};
-      if(this.previewing)this.emit('fx',{name:'worldSkillShape',...legacy(at),text:JSON.stringify(shape)});
-      else this.emit('fx',{name:'ringUnspool',...legacy(at),visual:visualOrigin(p),text:JSON.stringify({...shape,seed:p.id})});
+      if(this.previewing)this.emit('fx',{name:'worldSkillShape',...legacy(at),text:JSON.stringify({kind:'ring',at:ring.at,axis,radius,lift:ring.lift})});
     }
     /** 조이는 순간 고리 안에 든 몸을 한 번씩 벤다. 가장자리와 한가운데의 위력은 같다. */
     ringTouch(ring,u,rule){
@@ -1479,6 +1477,7 @@ export function withWorldCombat(Base,C,space,world){
         if(q)this.hurt(u,p.damage*ring.power,p.owner,ring.direct===u.id,attack,legacy(q));
       }
       this.skillSound('burst',p.owner,p.skill,p.shot);
+      if(!this.previewing)this.emit('fx',{name:'ringCut',...legacy(ring.at),visual:visualOrigin(p),text:JSON.stringify({at:ring.at,axis:ring.axis,radius:ring.radius,lift:ring.lift,seed:p.id})});
       this.remove(p);
     }
     /** 풍절시 · 이번 걸음에 날개가 지난 폭. 대상마다 한 번만 베고, 직격한 적에게는 절반만 더한다. */

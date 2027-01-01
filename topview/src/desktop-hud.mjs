@@ -14,7 +14,7 @@ function hidden(el,value){
 function mountHud(app,ui){
   const {battle,footer,party,aim3d}=ui;
   const head=battle.querySelector('.battle-head'),turn=id('turn-text');
-  const column=group('party'),map=group('map'),sight=group('sight');
+  const column=group('party'),xp=group('xp'),map=group('map'),sight=group('sight');
   const left=group('pad'),right=group('actions'),tab=document.createElement('kbd');
   const reset=id('camera-reset'),status=id('combat-status'),skills=id('combat-skills');
   const wind=battle.querySelector('.tv-wind'),vitals=footer.querySelector('.hud-vitals');
@@ -22,7 +22,7 @@ function mountHud(app,ui){
   echo.className='hp-echo';echo.setAttribute('aria-hidden','true');id('hp-fill').before(echo);
   turn.classList.add('ui4-turn');
   tab.textContent='Tab';tab.setAttribute('aria-hidden','true');
-  column.append(tab,party,id('allied-roster'));
+  column.append(tab,party,xp,id('allied-roster'));
   map.append(id('minimap-dock'),reset,wind);
   sight.hidden=true;
   const projectAim=mountAimInstrument(sight);
@@ -46,7 +46,7 @@ function mountHud(app,ui){
   const groups=[head,turn,map,column,footer,left];
   for(const node of groups)node.classList.add('ui4-group');
   return {bindings,map,aim,eye,jump,search,defend,stance,fire,context,wind,sight,reset,tab,skills,status,turn,groups,echo,projectAim,
-    left,right,column,vitals,touchLabel:app.scene.canvas.getAttribute('aria-label')};
+    left,right,column,xp,vitals,touchLabel:app.scene.canvas.getAttribute('aria-label')};
 }
 
 export function hudLayout(app,ui,desktop){

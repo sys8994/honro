@@ -102,12 +102,12 @@ function fieldWindow(app){
   const row=choice('field-'+key,title,values,value,`data-field="${key}"`);
   return values.length>4?row.replace('setting choice','setting choice many'):row;
  };
- const b=app.engine.b,now=F.sky(options),linked=options.foeLevel===null,level=options.foeLevel??practiceHero(b).level;
+ const b=app.engine.b,now=F.sky(options),linked=options.foeLevel===null,level=options.foeLevel??F.matched(practiceHero(b).level);
  const named=table=>[['any','무작위'],...Object.entries(table).map(([id,[name]])=>[id,name])];
  shell(app,'무리와 풍경',group('풍경',pick('time',`시간대 · ${F.hours[now.time][0]}`,named(F.hours),options.time)+pick('weather',`날씨 · ${F.weathers[now.weather][0]}`,named(F.weathers),options.weather)
    +pick('wind',`바람 · ${windName(now.wind)}`,winds,options.wind??'any')+'<button class="menu-row" data-action="training-sky">다른 풍경</button>')
   +group('무리',pick('linked','적의 레벨',[['1','동행과 같이'],['0','직접 정하기']],linked?'1':'0')
-   +(linked?'':`<div class="volume-setting"><label for="field-foeLevel">적의 레벨<output>${level}</output></label><input type="range" id="field-foeLevel" data-field="foeLevel" min="1" max="30" step="1" value="${level}" oninput="this.previousElementSibling.lastElementChild.textContent=this.value"></div>`)
+   +(linked?'':`<div class="volume-setting"><label for="field-foeLevel">적의 레벨<output>${level}</output></label><input type="range" id="field-foeLevel" data-field="foeLevel" min="1" max="${C.MONSTER_LEVEL_MAX}" step="1" value="${level}" oninput="this.previousElementSibling.lastElementChild.textContent=this.value"></div>`)
    +pick('idle','적의 행동',[['0','싸운다'],['1','가만히 있는다']],options.idle?'1':'0')
    +pick('respawn','쓰러진 무리',[['0','그대로 둔다'],['1','다시 나타난다']],options.respawn?'1':'0')+'<button class="menu-row" data-action="training-herd">다른 무리</button>')
   +group('수련',tick('focus','기력 무제한')+tick('readout','최근 발사 결과')),{kind:'field-dialog'});
@@ -119,7 +119,7 @@ function change(app,el){
  const key=el.dataset.field,v=el.value,b=app.engine.b,scroll=app.modal.querySelector('.menu-body')?.scrollTop||0;
  if(key==='time'||key==='weather')options[key]=v;
  else if(key==='wind')options.wind=v==='any'?null:+v;
- else if(key==='linked')options.foeLevel=v==='1'?null:practiceHero(b).level;
+ else if(key==='linked')options.foeLevel=v==='1'?null:F.matched(practiceHero(b).level);
  else if(key==='foeLevel')options.foeLevel=+v;
  else if(key==='focus'||key==='readout')options[key]=el.checked;
  else options[key]=v==='1';

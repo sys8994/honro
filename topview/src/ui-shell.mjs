@@ -125,9 +125,26 @@ function renderActor(app,ui,hints){
   const e=app.engine,b=e.b;
   const u=e.unit(byId('combat-status').dataset.unit)||b.units.find(u=>u.side===0&&!u.summoned);
   if(!u)return;
-  if(ui.hud)hudStatus(app,ui,u,hints);
+  const C=G.HONRO_CORE;
+  if(ui.hud){
+    hudStatus(app,ui,u,hints);
+    const hero=b.heroes?.[u.cls],xp=ui.hud.xp;
+    if(hero){
+      const level=C.levelOf(hero),need=C.xpToNext(level),earned=hero.xp-C.xpAtLevel(level);
+      text(xp,need?`XP ${earned}/${need} · 다음까지 ${need-earned}`:'만렙');
+    }
+    xp.hidden=!hero;
+  }
   for(const chip of ui.party.children){
     const ally=e.unit(chip.dataset.id);if(!ally)continue;
+    const level=C.levelOf(b.heroes?.[ally.cls]??0);
+    let label=chip.querySelector('.party-level');
+    if(!label){
+      label=document.createElement('b');
+      label.className='party-level';
+      chip.prepend(label);
+    }
+    text(label,String(level));
     const hp=Math.max(0,ally.hp)/ally.maxHp*100;
     const selected=ally.id===u.id,mode=ally.dead?'dead':ally.acted?'acted':'ready';
     attr(chip,'aria-pressed',selected);
@@ -135,7 +152,7 @@ function renderActor(app,ui,hints){
     const width=Math.round(hp)+'%';
     if(chip.style.getPropertyValue('--ui-party-hp')!==width)chip.style.setProperty('--ui-party-hp',width);
     chip.toggleAttribute('data-danger',hp>0&&hp<=25);
-    attr(chip,'aria-label',G.HONRO_CONTENT.hero[ally.cls].name+' · 체력 '+Math.round(hp)+'%'+(mode==='dead'?' · 전투불능':mode==='acted'?' · 행동 완료':''));
+    attr(chip,'aria-label',G.HONRO_CONTENT.hero[ally.cls].name+' · 경지 '+level+' · 체력 '+Math.round(hp)+'%'+(mode==='dead'?' · 전투불능':mode==='acted'?' · 행동 완료':''));
   }
   const phase=b.phase;
   attr(ui.battle,'data-ui-phase',app.dialogue?'story':app.done?'result':app.charging?'charge':

@@ -26,11 +26,16 @@ test('campaign manifests preserve the approved CTE roster, actor bindings and wa
     const {stages}=await read('../../tests/fixtures/cte-campaign-identities.json');
     const old=stages[stage];
     assert.deepEqual(Object.keys(target.placements),old.placements);
+    // Stable contribution IDs survive the GROWTH cuts, including sparse wave indices.
+    const removed=stage===1?['cart-wave/2','cart-wave/3','ridge/1','ridge/2','ridge/3']:
+      ['foe-0-cluster','foe-4-cluster','road-pressure/1','last-flight/0','last-flight/1'];
     for(const table of ['actorSites','spawnSites']){
+      assert.deepEqual(Object.keys(old[table]).filter(id=>!(id in target[table])).sort(),
+        removed.filter(id=>id in old[table]).sort());
       const added=Object.keys(target[table]).filter(id=>!Object.hasOwn(old[table],id));
       if(table==='spawnSites')assert.deepEqual(added,[]);
       else assert(added.every(id=>id.startsWith('eco-')&&/^E\d+$/.test(target[table][id].role)));
-      for(const id of Object.keys(old[table])){
+      for(const id of Object.keys(old[table]).filter(id=>!removed.includes(id))){
         assert.equal(target[table][id].kind,old[table][id].kind,id);
         assert.equal(target[table][id].role,old[table][id].role,id);
       }
@@ -73,7 +78,7 @@ test('pilot binds exact support and real ordered waypoint indices for native con
       ...['road-pressure','sniper-seen','right-cliff','last-flight'].map(id=>({id,when:{progress:850}}))]};
   prepareMap3(b,space,{id:2});
   projectBattle(b,space);
-  assert.equal(b.units.filter(u=>u.side===1).length,17);
+  assert.equal(b.units.filter(u=>u.side===1).length,10);
   const carrier=b.units.find(u=>u.id==='objective');
   assert.ok(Math.hypot(center(carrier).x-map.convoy[0].x,center(carrier).y-map.convoy[0].y)<1e-7);
   assert.equal(carrier.tvCteSupport.surfaceId,'ground');
@@ -87,7 +92,7 @@ test('pilot binds exact support and real ordered waypoint indices for native con
   const crow=b.units.find(u=>u.id==='foe-1');
   assert.equal(crow.honroType,'crow');
   assert.equal(crow.tvCteAirZ,space.point('archerPerch').z+1.8);
-  assert.equal(b.honroEvents[1].action.actions.length,2);
+  assert.equal(b.honroEvents[1].action.actions.length,1);
   assert.equal(b.honroEvents[1].action.actions[0].tvSurface.surfaceId,'ground');
   assert.equal(b.honroEvents[2].action.actions[1].kind,'bat');
 

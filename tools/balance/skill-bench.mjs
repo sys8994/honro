@@ -7,6 +7,7 @@ import path from 'node:path';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 const opt=(k,d)=>process.argv.find(a=>a.startsWith(`--${k}=`))?.slice(k.length+3)??d;
+// 적의 레벨. 동행은 그에 맞는 레벨(heroLevelFor)로 잰다.
 const level=+opt('level',15);
 /** 조율 중에는 --ranks=1,8처럼 필요한 경지만 재고, 전후 기록은 모든 경지로 남긴다. */
 const ranks=opt('ranks','1,2,3,4,5,6,7,8').split(',').map(Number);
@@ -23,11 +24,11 @@ const STEP=1/30;
 async function measure(ids){
   const {C,fixture,tick}=await import(root+'/topview/tests/descendant-contact-fixture.mjs');
   const sc=C.COMBAT_UNITS_PER_METER,heroes=C.defaults().heroes,rows=[];
-  const hero=(cls,ranks)=>{const h={...heroes[cls],ranks:{...heroes[cls].ranks,...ranks},xp:0};while(C.levelOf(h)<level)h.xp+=25;return C.heroStats(h,cls);};
+  const hero=(cls,ranks)=>{const h={...heroes[cls],ranks:{...heroes[cls].ranks,...ranks},xp:0};h.xp=C.xpAtLevel(C.heroLevelFor(level));return C.heroStats(h,cls);};
   const scene=(id,rank,formation)=>{
     const skill=C.SKILLS[id],d=RANGE[id]??11,spots=FORMATIONS[formation];
     const f=fixture(id,{targetAt:{x:10+d+spots[0][0],y:10+spots[0][1],z:0}}),s=hero(skill.cls,{});
-    Object.assign(f.owner,{level,attack:s.attack,armor:s.armor,critChance:s.critChance,critMultiplier:s.critMultiplier,hp:s.hp,maxHp:s.hp,focus:1e4,maxFocus:s.mp,ranks:{[id]:rank},loadout:[id],critChance:0});
+    Object.assign(f.owner,{level:C.heroLevelFor(level),attack:s.attack,armor:s.armor,critChance:s.critChance,critMultiplier:s.critMultiplier,hp:s.hp,maxHp:s.hp,focus:1e4,maxFocus:s.mp,ranks:{[id]:rank},loadout:[id],critChance:0});
     const kind=C.MONSTER_KINDS.human,m=C.monsterStats('human',level);
     // 최대 체력은 실제 값을 쓴다. 독과 낙하 피해가 최대 체력에 비례하기 때문이다. 현재 체력만 넉넉히 두어 쓰러지지 않게 한다.
     Object.assign(f.target,{maxHp:m.hp,existenceDefense:undefined,existence:kind.existence,attack:m.attack,level});

@@ -141,7 +141,7 @@ test('파진연격은 지나는 몸과 착지 자리를 따로 베고 휘겸은 
   assert.equal(f.owner.breach,undefined);assert.ok(f.owner.hpx.position.x>14);
 });
 
-test('사생돌은 앞선 한 명만 꿰고 칼끝에서만 방어를 뚫는다',()=>{
+test('결사일섬은 앞선 한 명만 꿰고 칼끝에서만 방어를 뚫는다',()=>{
   const reach=x=>{const f=make('S02',{targetAt:{x,y:10,z:0}});f.target.armor=.5;f.owner.hp=5000;
     const behind=add(f,{x:x+.9,y:10});f.e.fire('S02',0,1,false,0);run(f,2);assert.equal(dealt(f,behind.id),0);
     near(5000-f.owner.hp,Math.floor(5000*C.THRUST.life),1);return dealt(f,'target');};

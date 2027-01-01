@@ -1,5 +1,7 @@
 # 먹귀 / 반탄파: quantitative review and verification contract
 
+> 2026년의 검토 기록이다. 아래의 평가 모델은 폐기했다. 현행 기준은 [SP와 기예의 정량 계약](../../game/docs/SP_BALANCE_CONTRACT.md)이다.
+
 ## Existing quantitative logic remains real
 
 `balanceModel.ts` is a live legacy damage normalizer, not decoration. At the pre-change checkpoint, M11 scores 67.31 against legacy target 168 but intentionally has `redesigned` factor 1. O14 scores 7.68 against 146 and receives factor 3.09; multiplying its zero seed damage still produces zero. Neither score prices the new branching pattern or enemy imprisonment. Changing legacy factors to force these scores onto a target would therefore be unjustified.

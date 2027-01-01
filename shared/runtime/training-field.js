@@ -52,7 +52,9 @@ function herd(seed){
   return {...z,kinds,turn:r(),veiled:!!pick.veiled};
  });
 }
-const foeLevel=(o,hero,z)=>Math.max(1,Math.min(30,(Number.isFinite(o.foeLevel)?o.foeLevel:hero)+(z.level||0)));
+// 적의 레벨은 30까지다. 동행이 두 레벨 자랄 때 적은 한 레벨 자란다.
+const matched=hero=>Math.min(C.MONSTER_LEVEL_MAX,1+Math.floor(C.growthSteps(hero)));
+const foeLevel=(o,hero,z)=>Math.max(1,Math.min(C.MONSTER_LEVEL_MAX,(Number.isFinite(o.foeLevel)?o.foeLevel:matched(hero))+(z.level||0)));
 function foe(b,z,group,kind,index,level){
  const [body,id,name]=lords[kind]||[kind],W=G.HonroWorld,air=!!W.archetypes[body].flying;
  // 자리를 잡기 전까지는 구역끼리 멀리 떨어뜨려 서로의 무리로 치지 않게 한다.
@@ -85,5 +87,5 @@ function battle(stage,profile,cls,o){
 function rule(b,o){b.practiceIdle=!!o.idle;b.practiceFocus=!!o.focus;}
 function setSky(b,o){const now=sky(o);b.practiceSky=now.entry;b.practiceWind=b.wind=now.wind;return now;}
 const labels=(table)=>Object.entries(table).map(([id,[name]])=>[id,name]);
-G.HonroTrainingField={hours,weathers,zones,sky,herd,battle,stand,rule,setSky,freshSeed,times:labels(hours),skies:labels(weathers)};
+G.HonroTrainingField={matched,hours,weathers,zones,sky,herd,battle,stand,rule,setSky,freshSeed,times:labels(hours),skies:labels(weathers)};
 })(globalThis);

@@ -437,7 +437,7 @@ export interface Projectile extends DamageOrigin {
     flankDone?: boolean;
     /** 협참 · 벌어졌다 닫히는 옆 가속도(m/s²)와 교차까지의 시간. */
     /** 고리시의 풀린 쇠줄 · 세계 좌표와 미터 */
-    ring?: {at:{x:number;y:number;z:number};axis:{x:number;y:number;z:number};radius:number;power:number;direct?:string};
+    ring?: {at:{x:number;y:number;z:number};axis:{x:number;y:number;z:number};radius:number;lift:number;power:number;direct?:string};
     /** 풍절시의 날개가 이미 벤 대상 */
     galeHit?: string[];
     scissor?: {side:1|-1;x:number;y:number;z:number;seconds:number;/** 짝이 먼저 벤 적과 그 피해 */mark?:{id:string;damage:number}};

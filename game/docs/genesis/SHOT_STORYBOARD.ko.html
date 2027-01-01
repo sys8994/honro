@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>혼로 SHOT · 한 발의 감상과 타격감</title>
+<style>
+:root{color-scheme:light;--paper:#f6f4ed;--ink:#1e2a2b;--note:#566562;--jade:#21625b;--red:#983e2a;--rule:#cdd1c9;--serif:'Noto Serif CJK KR','Nanum Myeongjo','Batang',serif}
+*{box-sizing:border-box}html{scroll-padding-top:18px}body{background:var(--paper);color:var(--ink);max-width:1190px;margin:auto;padding:0 4.5% 60px;font:16px/1.76 system-ui,'Noto Sans CJK KR','Malgun Gothic',sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,h3,p,ul,figure,blockquote{margin:0}p+p{margin-top:12px}a{color:var(--jade);text-underline-offset:4px}header{margin-top:35px;border-top:3px double var(--ink)}.topline,nav,.switch,.controls,.foot{display:flex;align-items:center;flex-wrap:wrap;gap:10px 22px}.topline,.foot{justify-content:space-between;color:var(--note);font-size:13px;padding:12px 0}.han{font-family:var(--serif);color:var(--red);letter-spacing:.16em;font-weight:bold}h1,h2,h3,blockquote{font-family:var(--serif);line-height:1.45;letter-spacing:-.04em}h1{font-size:clamp(30px,4.5vw,52px);margin:28px 0 12px}h2{font-size:clamp(24px,3vw,34px);margin:5px 0 15px}h3{font-size:21px;margin:24px 0 8px}.deck{font-size:18px;max-width:48em;color:#384745}nav{padding:17px 0;margin-top:28px;border-top:1px solid var(--rule);font-size:14px}nav a{text-decoration:none;font-weight:650}nav a:hover{text-decoration:underline}section{padding:36px 0;border-top:1px solid #9daaa5}.over{color:var(--red);letter-spacing:.07em;font-size:13px;font-weight:bold}blockquote{border-left:3px solid var(--red);margin:24px 0;padding-left:20px;font-size:clamp(18px,2vw,22px)}.small,figcaption,footer{font-size:14px;color:var(--note)}button,select,input{font:inherit}button{cursor:pointer;background:none;color:var(--jade);border:0;border-bottom:2px solid transparent;padding:9px 6px;font-weight:650}button[aria-pressed=true]{border-bottom-color:var(--red);color:var(--red)}button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #ba682c;outline-offset:3px}.switch{border-bottom:1px solid var(--rule);gap:4px 16px;margin:14px 0}.panels,.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}.panel{min-width:0}.panel label{display:block;font-size:14px;font-weight:650;margin:0 0 6px;color:var(--note)}.panel:last-child label{color:var(--jade)}canvas{display:block;aspect-ratio:16 / 9.6;width:100%;background:#1a2a2b}.controls{margin:11px 0 14px;gap:13px}.controls button{background:var(--ink);color:var(--paper);font-size:14px;border:none;padding:8px 13px;min-width:82px}.controls input{min-width:100px;flex:1;accent-color:var(--jade);cursor:pointer}.controls output{font-variant-numeric:tabular-nums;font-size:14px;min-width:45px;text-align:right}.desc{padding:15px 0;border-top:1px solid var(--rule);display:grid;grid-template-columns:minmax(130px,.27fr) 1fr;gap:12px}.desc b{color:var(--jade)}.cols{gap:10px 32px}.cols h3{font-size:19px;margin:12px 0 5px}.cols p{font-size:15px}.plate{padding:14px 0 0}.plate a,.jump a{margin-right:15px}.plate a{white-space:nowrap}.jump{display:flex;flex-wrap:wrap;font-size:14px;margin:10px 0}.jump a{padding:6px 0}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:15px}th,td{padding:11px 12px 11px 0;text-align:left;vertical-align:top;border-bottom:1px solid var(--rule)}th{font-size:13px;letter-spacing:.03em;color:var(--note);border-bottom-color:#899792}th:first-child{width:19%}th:nth-child(2){width:41%}td:first-child{font-weight:650}td small{font-family:ui-monospace,monospace;color:var(--note);font-size:12px;margin-right:8px;font-weight:400}td:last-child,th:last-child{padding-right:0}.index h3{border-top:2px solid var(--ink);margin-top:32px;padding-top:12px}.index h3 a{float:right;font:14px system-ui;letter-spacing:normal;padding:5px 0}em{font-style:normal;color:var(--red);font-weight:650}.aside{color:#43534f;margin:12px 0 0;font-size:14px}.refs li{margin:8px 0}.refs{padding-left:1.2em;font-size:14px}code{font-size:.90em;white-space:normal}.foot{border-top:1px solid var(--ink)}.nowrap{white-space:nowrap}
+@media(max-width:760px){body{font-size:15px;padding:0 16px 36px}.panels,.cols,.desc{grid-template-columns:1fr;gap:10px}.desc{gap:4px}header{margin-top:16px}h1{margin-top:18px}.deck{font-size:16px}section{padding:25px 0}nav,.switch{gap:3px 10px}button{font-size:14px;padding:10px 5px}nav a{padding:5px 0}th,td{font-size:14px}table,tbody,td,tr{display:block}thead{position:absolute;left:-9999px}tr{border-bottom:1px solid var(--rule);padding:11px 0}td{border:0;padding:2px 0}td:first-child{color:var(--jade);font-size:15px}td:last-child{color:var(--note)}.topline{gap:4px 8px}.panel label{margin-bottom:3px}.controls button{min-height:44px}}
+@media print{body{background:white;font-size:11pt;padding:0;color:black}.switch,.controls,nav,.jump,.index h3 a{display:none}section{padding:15px 0}h2,h3{break-after:avoid}tr,figure,.desc{break-inside:avoid}a{color:inherit}.panels{grid-template-columns:1fr 1fr}td,th{font-size:10pt}table{display:table}thead{position:static;display:table-header-group}tbody{display:table-row-group}tr{display:table-row}td{display:table-cell}}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:3px 13px;margin:5px 0 10px;font-size:14px;color:var(--ink)}
+.tools button{font-size:14px;border:1px solid var(--rule);border-radius:3px;padding:6px 12px}
+.tools label{cursor:pointer;display:flex;align-items:center;gap:3px;min-height:36px}.tools input{accent-color:var(--jade)}
+.ruler{position:relative;height:33px;margin:4px 0 12px;background:linear-gradient(transparent 76%,var(--rule) 76% 80%, transparent 80%)}
+.ruler i{height:13px;border-left:4px solid var(--jade);position:absolute;bottom:6px;left:16%}
+.ruler i:nth-of-type(2){left:39%}.ruler i:nth-of-type(3){left:73%;height:23px;border-color:var(--red)}.ruler.blank i:nth-of-type(2){border-color:transparent;outline:1px dashed #859590}
+#needle{position:absolute;top:0;bottom:0;border-left:1px solid var(--ink)}#needle:before{content:'';width:7px;height:7px;display:block;background:var(--ink);transform:translate(-4px,0) rotate(45deg)}
+@media print{#study,#aim{display:none}}
+</style></head><body>
+<header id="top"><div class="topline"><span class="han">혼로　 HONRO</span><span>SHOT-0　·　구도 시안　·　2027. 1. 1.　·　1faa153</span></div>
+<h1>한 발을 어디까지 볼 것인가</h1>
+<p class="deck">화살이 절벽 끝의 적을 밀었다. 적은 뒷발로 버티다 돌턱을 놓쳤다. 이때 보고 싶은 것은 적의 등과 발밑, 그리고 방금 사라진 땅이다. 화살은 이미 할 일을 다했다.</p>
+<nav><a href="#scene">구도 비교</a><a href="#contact">연참의 손맛</a><a href="#diagnosis">현행 진단</a><a href="#direction">연출 원칙</a><a href="#book">기예 84종</a><a href="#later">개편 예정</a><a href="#review">구현과 검수</a><a href="#sources">근거</a><a href="https://github.com/sys8994/honro/blob/master/game/docs/genesis/SHOT_PLAN.ko.md">전체 기획서 ↗</a></nav></header>
+<section id="scene"><div class="over">01　장면 연구</div><h2>같은 사건을 어디에서 볼까</h2>
+<p>각 장면의 두 화면은 같은 순간을 보여 준다. 청록은 시전자, 붉은색은 상대, 밝은 선은 진행 중인 공격이다. 연참은 세 칼의 충격을, 동심파는 파면을 그리는 방식도 비교한다.</p>
+<figure><div class="switch" role="group" aria-label="비교할 기예" id="tabs"></div>
+<div class="panels"><div class="panel"><label for="prev">대표탄과 첫 접촉 중심의 예</label><canvas id="prev" role="img" aria-label="대표탄 기준의 구도 예시"></canvas></div>
+<div class="panel"><label for="next">기예의 다음 장면을 고려한 제안</label><canvas id="next" role="img" aria-label="후속 효과까지 담는 구도 예시"></canvas></div></div>
+<div class="controls"><button id="play" type="button">처음부터</button><input id="at" type="range" min="0" max="1000" value="610" aria-label="장면 진행률"><output for="at" id="pc">61%</output></div>
+<div id="study" hidden>
+<div class="tools"><button type="button" data-cut="178">첫 칼</button><button type="button" data-cut="408">둘째 칼</button><button type="button" data-cut="750">마지막 칼</button><label><input id="miss" type="checkbox"> 둘째 칼 빗나감</label><label><input id="slow" type="checkbox"> 느리게</label><label><input id="still" type="checkbox"> 흔들림 끄기</label></div>
+<div class="ruler" aria-hidden="true"><div id="needle"></div><i></i><i></i><i></i></div>
+</div>
+<div id="aim" hidden><div class="tools"><label><input id="shortfall" type="checkbox"> 조금 짧아 앞 바위에 박힘</label></div></div>
+<div class="desc" aria-live="polite"><b id="beat"></b><span id="copy"></span></div>
+<figcaption>구도와 시선 이동을 설명하는 무음 3D 도식으로, 게임 영상을 재현하거나 기기의 진동을 작동시키지 않는다. 지형·배치·재생 길이는 비교를 위한 예시다. 동심파의 반경과 진행률 관계는 현행 함수에서 확인했다. 질감과 타격감은 본편에서 별도 판단한다.</figcaption></figure></section>
+<section id="contact"><div class="over">01 B　휘겸의 연참</div><h2>세 번 베고, 마지막에 길이 열린다</h2>
+<p>위의 연참에서 ‘처음부터’를 누르면 1초 동안 세 칼을 본다. 첫 두 번은 칼이 걸리는 순간에만 짧게, 세 번째는 넓게 한 번 튀고 곧 가라앉는다. 같은 구도에서 흔들림을 끄거나 둘째 칼만 빗나가게 해서 차이를 본다. ‘느리게’는 시간만 5.5배 늘린다. 막대 높이는 제안한 강세이며 점선은 빈 박이다.</p>
+<table><thead><tr><th>게임 시간</th><th>몸과 화면</th><th>귀와 손</th></tr></thead><tbody>
+<tr><td>0.16초 · 올려 베기</td><td>어깨 너머 칼끝에 자리를 준다. 맞은 부위에서 작은 사선 반동이 튀고 다음 칼 전에 잦아든다.</td><td>바람을 가르는 소리 끝에 날이 걸린다. 손실이 있으면 지원 기기에서 짧게 응답한다.</td></tr>
+<tr><td>0.39초 · 내려 베기</td><td>같은 축을 지키며 반대 사선으로 짧게. 헛치면 칼과 옷자락은 지나가고 몸과 화면은 조용하다.</td><td>허공에는 풍절음만 남는다. 막혔다면 닿은 재료가 들린다.</td></tr>
+<tr><td>0.73초 · 가로 베기</td><td>오른쪽에서 왼쪽으로 넓게 한 번. 한 박자 안에 화면이 가라앉아, 발이 떨어졌는지 버텼는지 보인다.</td><td>더 무게 있는 접촉과 짧은 여운. 뒤이어 땅을 긁는 소리는 발이 실제 밀릴 때 난다.</td></tr>
+</tbody></table><p class="aside">세 시각은 기준판의 칼면 판정 시각이다. 실제 재생에서는 속도 설정과 히트스톱이 개입한다. 도식의 접점·움직임·반동은 비교를 위한 가정이다. 실제 구현은 접촉과 그 결과를 받아 움직인다.</p></section>
+<section id="diagnosis"><div class="over">02　현행 진단</div><h2>첫 접촉에 너무 많은 의미가 실린다</h2>
+<p>지금도 비행 속도와 하강각에 따라 거리를 바꾸고, 맞은 몸이 떨어지면 시선이 내려간다. 선풍호와 굴러가는 지형 장치에도 전용 처리가 있다. 문제는 발사 직후 정한 주체가 기예의 다음 단계까지 대부분 유지된다는 점이다.</p>
+<h3>동행 카메라의 상태 전환을 분리해 본 결과</h3>
+<table><thead><tr><th>대상</th><th>넣어 본 상황</th><th>확인한 동작과 의미</th></tr></thead><tbody>
+<tr><td>산개사</td><td>연속 시위가 없는 12발 중 첫 번째를 먼저 접촉시켰다.</td><td>나머지 11발이 비행 중이어도 감상 단계에 들어갔다. 이 조건에서는 정중앙 탄을 보장하지도 않는다.</td></tr>
+<tr><td>반탄파</td><td>두 벽에서 0.50초에 반사하고 1.50초에 끝나게 했다.</td><td>첫 반사와 동시에 감상 단계 진입. 마지막 접촉 후에도 카메라에 남은 좌표는 첫 벽이었다.</td></tr>
+<tr><td>회귀망령</td><td>직전 턴에 4m를 걸은 대상에 명중시켰다.</td><td>같은 탄이 <code>traceStep</code>으로 바뀌어 움직일 준비를 끝냈을 때 화면은 이미 첫 피격을 감상 중이었다.</td></tr>
+<tr><td>만혼귀결</td><td>접촉한 원탄을 빼고 귀결하는 자탄 14기를 넣었다.</td><td>후속탄이 남아도 첫 접점 중심의 감상이 이어졌다. 실제 기예는 최초 발사점에서 10~14기가 나온다.</td></tr>
+<tr><td>동심파</td><td>담허 자리에 속도 0의 탄을 두고 구면 전파와 수묵 주선의 좌표를 대조했다.</td><td>동행 모드가 정지한 탄을 추적했다. 반경 8m의 절반 시점에 피해 파면은 4m, 굵은 호는 8m였다.</td></tr>
+</tbody></table>
+<p class="aside">측정 범위는 발사별 주체 선택, 접촉 처리와 상태 전환, 반사 적분, 회귀 경로 생성, 파면 도달 시각과 수묵 선의 좌표다. 단순 벽·대상과 가상 렌즈를 쓴 분리 시험으로, 실제 화면에서 잘린 면적이나 체감 시간을 측정한 값은 없다. 감상 단계 진입과 전투 종료는 다른 사건이다.</p>
+<h3>동심파는 화면과 판정이 같은 거리를 가야 한다</h3>
+<p>현행 파면 속도는 초당 18m다. 반경 2·5·8m 예시에서 끝까지 각각 0.11·0.28·0.44초가 든다. 짧은 시전은 1배속 30fps에서 서너 프레임뿐이다. 반면 굵은 수묵 선은 최종 반경에서 양쪽으로 각도를 늘린다. 가는 물보라와 바닥 잔물결은 이미 바깥으로 움직인다.</p>
+<p>발사가 확정되면 담허의 몸을 기준으로 뒤와 위로 빠진다. <b>굵은 먹결의 반경을 실제 파면에 붙인다.</b> 약한 안쪽은 얇은 결이 스치고 끝에서만 잉크가 짙게 맺힌다. 적이 닿는 순간 몸과 소리가 반응한다. 절벽 위의 적에게는 같은 구면이 닿아야 한다. 바닥 고리 하나로 고저차를 지우지 않는다.</p>
+<p>짧으면 이미 잡은 구도를 유지하거나 발사 확정 프레임에 넓은 쪽으로 연결한다. 여전히 빠를 때만 보여 주는 시간을 약 0.3~0.5초로 시험한다. 첫 시도에서는 피해 시각과 18m/s를 유지한다. 시각 효과만 뒤늦게 적을 통과하는 방식은 피한다.</p></section>
+<section id="direction"><div class="over">03　연출 원칙</div><h2>플레이어가 궁금해하는 순서로 본다</h2>
+<blockquote>내가 겨눈 한 수가 세계를 어떻게 바꿨는지, 기대하던 순간부터 예상 밖의 결과까지 내 눈으로 확인할 수 있어야 한다.</blockquote>
+<p>ESSENCE P1과 CRAFT P-032에 한 발의 감상과 타격감을 함께 담았다. 렌즈와 시간은 실전에서 다듬는다. 카메라가 발견을 돕는 가장 좋은 방법은 실패마저 설명할 수 있는 장면을 남기는 것이다.</p>
+<div class="cols">
+<div><h3>① 출발을 잇는다</h3><p>시위를 놓기 전 마지막 방향, 발밑, 앞의 모서리를 기억한다. 평사의 첫 화면에서 갑자기 표적 정면으로 돌지 않는다. 목표를 겨눴어도 살이 다른 곳으로 향하면 실제 살을 본다.</p></div>
+<div><h3>② 볼 것을 미리 비워 둔다</h3><p>낙하 직전 시선을 전방 아래에 둔다. 검이 맞을 때는 적 뒤의 공간을, 끌어올 때는 휘겸까지의 공간을 연다. 결과를 미리 알려 주지 않고도 다음 동작이 들어올 자리를 만들 수 있다.</p></div>
+<div><h3>③ 한 지점을 남기고 넘긴다</h3><p>만혼귀결의 표식, 반탄파의 벽 모서리, 견인참에 맞은 몸 중 하나를 전환 앞뒤의 비슷한 화면 위치에 둔다. 먼 거리라면 이 공통점이 보이는 한 번의 컷이 긴 급회전보다 낫다.</p></div>
+<div><h3>④ 결과에 필요한 만큼 멈춘다</h3><p>접촉 순간 큰 구도 이동을 멈추면 짧은 충격과 몸의 반응이 또렷해진다. 몸이 날아갈 때는 이동 일부를 화면 안에서 먼저 보인 뒤 경계를 넘기 전에 따라간다. 적에게 붙어 같은 속도로 움직이면 얼마나 밀렸는지 사라진다.</p></div>
+</div>
+<h3>같은 화살이 갈라지는 다섯 결말</h3>
+<table><thead><tr><th>실제 사건</th><th>남길 화면</th><th>닫는 기준</th></tr></thead><tbody>
+<tr><td>명중과 버팀</td><td>박힌 부위, 발, 어깨가 돌아오는 동작</td><td>살아남아 버텼다는 사실이 읽힌다.</td></tr>
+<tr><td>빗나감과 엄폐</td><td>표적 옆으로 지나간 높이 차, 먼저 맞은 돌 모서리 또는 흙먼지</td><td>다음에 각도를 높일지 힘을 줄일지 짐작할 수 있다. 근거 없는 표적 추정은 생략한다.</td></tr>
+<tr><td>방어와 차단</td><td>검막에 막힌 탄과 멀쩡한 아군, 갑옷이 충격을 받아낸 자리</td><td>접촉과 피해를 구별한다. 공격이 무산되어도 이유는 남는다.</td></tr>
+<tr><td>밀림과 연쇄</td><td>첫 몸, 다음 몸, 그 사이의 거리. 턱 아래가 열리면 아래쪽 충돌면</td><td>주요 충돌·낙하·생존 또는 사망이 보인다. 잔진동과 사라지는 파티클은 제외한다.</td></tr>
+<tr><td>장치와 지형</td><td>끊긴 밧줄, 움직이기 시작한 통나무, 아래쪽의 무리</td><td>실제 장치가 작동했을 때만 시선을 건넨다. 줄이 끊어지지 않았다면 그 이유를 본다.</td></tr>
+</tbody></table>
+<h3>서로 다른 효과가 동시에 터지면</h3>
+<p><b>반향령과 만혼귀결.</b> 처음에는 소단과 엇갈려 떠나는 탄을 담는다. 표식이 만들어질 때부터는 소단과 표식 사이를 주 장면으로 삼고 그 안에서 반향탄이 계속 가게 둔다. 반향탄이 먼저 벽을 맞아도 본체의 귀결 연출을 열지 않는다. 원탄이 이미 사라졌다면 공존하지 않은 탄을 화면에 재현하지 않는다.</p>
+<p><b>진목과 적의 공격.</b> 공격을 받기 직전인 아군이 읽혀야 한다. 같은 교전 안은 조금 넓혀 진목과 밀려난 적도 수용한다. 멀리 떨어진 진목이 발동하면 아군의 피격을 지킨 뒤, 아직 낙하·충돌이 계속되면 그쪽으로 한 번 잇는다. 끝난 사건을 다시 틀거나 적의 행동 순서를 바꾸지 않는다. 동시 사건이 너무 멀면 기존 화면 밖 방향 표시와 현장음을 쓴다.</p>
+<p><b>설오의 산개사와 연속 시위.</b> 대열이 비슷한 폭을 유지하는 동안 첫 화살이 사라져도 줌을 조이지 않는다. 첫 일제 사격이 모두 빗나가고 마지막 화살이 적을 떨어뜨리면 마지막 몸과 발밑으로 인계한다. 여러 적의 단순 피해가 거의 동시에 끝나면 대열 전체가 결말이다.</p>
+<h3>절제하는 지점</h3>
+<p>실제 접촉마다 박자를 살린다. 한 동작에서 크게 튀는 순간을 고르고 나머지는 작고 짧게 받는다. 반탄파의 반사음은 다음 방향을 여는 소리이고 실제 왕복 피격의 소리는 몸과 함께 온다. 산개사는 활을 놓는 소리 하나와 퍼져 닿는 여러 소리의 차이를 살린다. 휘겸은 칼보다 한 박자 늦게 카메라가 멎고, 소단은 큰 구도에서 혼들이 서로 다른 시간에 지나가게 한다. 클로즈업·흔들림·감속·회전을 한꺼번에 얹지 않는다.</p>
+<p>일반 명중은 마지막 읽을 만한 반응 뒤 약 0.35~0.6초, 박빙의 생사나 큰 연쇄는 약 0.6~0.9초의 여백부터 비교한다. 이미 보여 준 반응과 겹쳐 센다. 빗나감도 이유가 복잡하면 길게 본다. 비교용 초깃값이며 추가 강제 대기가 아니다. 기존 넘기기·속도 설정·동작 줄이기와 수동 관찰을 존중한다.</p></section>
+<section id="book" class="index"><div class="over">04　기예별 구도 제안</div><h2>네 사람이 한 발을 쓰는 방식</h2><p>이름과 ID는 1faa153 기준판의 기본기 4종·액티브 60종·패시브 20종을 따른다. 아래는 화면에서 확인하고 싶은 행동과 결과다. 기예마다 별도 카메라를 구현할 필요는 없다.</p>
+<div class="jump"><a href="#A">설오 16</a><a href="#M">담허 16</a><a href="#S">휘겸 16</a><a href="#O">소단 16</a><a href="#P">패시브 20</a></div>
+<h3 id="A">설오 · 살이 지난 자리와 한 끗의 차이<a href="#book">목록 ↑</a></h3>
+<table><thead><tr><th>현행 기예</th><th>처음 잡을 구도</th><th>놓치지 않을 끝과 분기</th></tr></thead><tbody>
+<tr><td><small>A01</small>평사</td><td>시위를 벗어난 살과 과녁 사이에 앞쪽 여백을 둔다. 하강하면 맞을 면이 화살 너머로 열린다.</td><td>맞은 몸과 발밑, 빗나가면 박힌 면과 스친 틈을 지킨다. 가까운 적에게 임의로 초점을 옮기지 않는다.</td></tr>
+<tr><td><small>A14</small>급소시</td><td>장거리에서 거리를 압축해 보이게 하는 급격한 줌을 피한다. 과녁이 커지는 속도에 맡긴다.</td><td>직격과 치명 반응이 실제로 발생했을 때만 그 차이를 몸에서 읽힌다.</td></tr>
+<tr><td><small>A07</small>독시</td><td>살이 박힌 자리와 독이 남은 몸을 잇는다.</td><td>매 라운드마다 카메라를 빼앗지 않는다. 독으로 전황이 바뀌면 현재 구도 안에서 결과를 보인다.</td></tr>
+<tr><td><small>A06</small>회기시</td><td>맞은 적의 반응을 끝까지 둔다.</td><td>회복은 설오 쪽으로 날아가는 컷 없이 파티창과 실제 회복 단서로 처리한다.</td></tr>
+<tr><td><small>A10</small>정심</td><td>설오의 호흡과 시위에 머문다.</td><td>준비가 남았다는 변화만 읽히면 다음 판단에 길을 내준다.</td></tr>
+<tr><td><small>A99</small>절명시</td><td>끝까지 보통 사격처럼 접근해 결과를 미리 알리지 않는다.</td><td>실제 처치라면 버티던 힘이 풀리는 순간까지, 살아남으면 서 있는 자세까지 본다.</td></tr>
+<tr><td><small>A11</small>접익시</td><td>담 위를 지나는 동안 담의 윗선을 남긴다. 깃이 접히면 담 뒤가 열리는 옆 사선으로 잇는다.</td><td>수직으로 떨어져도 하늘과 땅이 뒤집히지 않는다. 고리시 교체안은 별도다.</td></tr>
+<tr><td><small>A09</small>휘돌이시</td><td>바깥 어깨에서 보는 듯 곡선 안쪽에 빈 공간을 남긴다.</td><td>회전하는 촉에 화면을 붙이지 않는다. 우회한 엄폐의 모서리와 착점을 함께 읽힌다.</td></tr>
+<tr><td><small>A13</small>추혼시</td><td>방향을 트는 화살과 열린 길을 본다.</td><td>유도가 끊기면 마지막 비행을 따른다. 목표가 벽 뒤에 있어도 카메라가 먼저 넘어가지 않는다.</td></tr>
+<tr><td><small>A12</small>바람시</td><td>떠밀리는 방향에 여백을 주고 처음 겨눈 축을 지형의 수직선으로 남긴다.</td><td>빗나간 쪽과 바람의 관계가 보이면 충분하다. 풍절시 교체안은 별도다.</td></tr>
+<tr><td><small>A15</small>칠성추혼</td><td>한 발과 갈라지는 순간을 잇고, 분열점에서 부채꼴로 벌어지는 묶음을 연다.</td><td>실제로 도달한 무리와 벽에 잘린 갈래를 한 번에 둔다. 한 촉마다 갈아타지 않는다.</td></tr>
+<tr><td><small>A05</small>격퇴시</td><td>적의 등 너머에 한두 걸음과 지형의 경계를 남긴다.</td><td>발이 턱을 넘으면 아래로 잇는다. 버티면 발과 흙의 미끄러짐이 끝나는 자리에서 닫는다.</td></tr>
+<tr><td><small>A04</small>산개사</td><td>멀고 높으면 후방 위에서 산포를 보다가 대열을 비스듬히 가로본다. 근거리면 활과 표적을 한 구도에 둔다.</td><td>첫발이 바닥에 닿아도 남은 화살이 떨어지는 띠를 지킨다. 무관한 한 발을 위해 대열을 축소하지 않는다.</td></tr>
+<tr><td><small>A02</small>관통시</td><td>첫 몸 옆으로 두 번째 몸과 출구를 남긴다.</td><td>관통하면 진행축을 유지한다. 목재를 뚫지 못하면 그 면이 결말이다.</td></tr>
+<tr><td><small>A03</small>연환시</td><td>첫 명중 뒤 옆의 적과 이전 접점을 함께 담는다.</td><td>실제로 방향을 튼 뒤에만 구도를 잇고 가까운 연쇄는 한 화면에 둔다.</td></tr>
+<tr><td><small>A08</small>철화</td><td>직격점이 파편의 시작점이 된다. 파편이 퍼질 자리를 미리 비운다.</td><td>반복되는 조각을 일일이 쫓지 않는다. 주요 피격이 끝나면 남은 가루는 흘려보낸다.</td></tr>
+</tbody></table>
+<h3 id="M">담허 · 공간에 그려지는 모양과 순서<a href="#book">목록 ↑</a></h3>
+<table><thead><tr><th>현행 기예</th><th>처음 잡을 구도</th><th>놓치지 않을 끝과 분기</th></tr></thead><tbody>
+<tr><td><small>M01</small>기파</td><td>탄에서 착점 주변으로 한 걸음 넓힌다.</td><td>직격과 가까운 범위 피격을 구별한다. 적이 없으면 빈 착점을 본다.</td></tr>
+<tr><td><small>M06</small>화호</td><td>병이 깨질 때 주변 지표와 군집이 보이게 한다.</td><td>직후 튄 잔불이 추가로 맞은 대상까지 같은 구도에서 읽힌다.</td></tr>
+<tr><td><small>M02</small>빙호</td><td>바운드마다 화면을 뒤집지 않고 병과 다음 접촉면을 완만하게 따라간다.</td><td>폭발과 얼어붙은 적이 보일 때까지 기다린다. 밀린 적의 몸은 계속 움직인다.</td></tr>
+<tr><td><small>M04</small>뇌호</td><td>병을 화면 한쪽에 두고 방전이 닿는 옆 공간을 연다.</td><td>방전과 피격을 함께 두고 번개 한 가닥마다 시점을 옮기지 않는다.</td></tr>
+<tr><td><small>M13</small>선풍호</td><td>밑동과 위로 말려 올라가는 몸을 한 화면에 둔다.</td><td>가벼운 적이 튀어나오거나 무거운 적이 버티는 차이를 보인다. 휘말린 몸과 카메라를 함께 돌리지 않는다.</td></tr>
+<tr><td><small>M05</small>천뢰호</td><td>병이 떨어진 뒤 짧은 대기 동안 상대 머리 위 공간을 연다.</td><td>낙뢰가 닿고 몸이 반응하는 것을 본다. 하늘까지 모두 넣으려 사람을 작게 만들지 않는다.</td></tr>
+<tr><td><small>M03</small>원호파</td><td>충돌 방향과 호가 열릴 양옆을 비스듬히 본다.</td><td>양옆으로 퍼지는 파면에서 실제로 닿은 쪽과 막힌 쪽을 함께 남긴다.</td></tr>
+<tr><td><small>M11</small>반탄파</td><td>반사 직전 벽면을 옆으로 열어 입사와 반사를 잇는다. 반사 뒤에도 탄을 놓지 않는다.</td><td>마지막 접촉 무렵 담허·꺾인 곳·끝점을 잡는다. 왕로 다음 실제 귀로가 닫힐 때 맞은 몸까지 둔다.</td></tr>
+<tr><td><small>M12</small>사면파</td><td>분열 전에 정점 아래의 땅을 연다. 세 갈래 착점과 그 위의 분열점을 함께 잡는다.</td><td>입체의 모서리와 면이 겹쳐 보이지 않는 사선으로, 실제 완성된 형상만 본다.</td></tr>
+<tr><td><small>M14</small>동심파</td><td>담허가 중심이다. 짧은 반경에서는 가까이, 큰 반경에서는 발사와 함께 뒤로 올라간다.</td><td>구면이 닿는 순서와 끝자락의 강한 반응을 함께 읽힌다. 막힌 몸은 그대로 남긴다.</td></tr>
+<tr><td><small>M15</small>팔괘파</td><td>착점에서 팔각형이 펼쳐질 때 비스듬히 올라가 테두리와 중심을 분리한다.</td><td>솟는 기둥과 가로지르는 선이 끝날 때까지 구도를 유지한다.</td></tr>
+<tr><td><small>M07</small>파진목</td><td>설치 때는 박힌 표면을 본다. 발동 때는 진목과 범위에 들어선 적을 잡는다.</td><td>사방으로 밀린 방향과 도착 지형을 본다. 진목을 세운 담허에게 돌아가지 않는다.</td></tr>
+<tr><td><small>M10</small>회생진목</td><td>발동한 진목과 지나가는 동료를 한 화면에서 읽힌다.</td><td>기존 이동을 끊지 않고 회복된 주체에만 반응을 둔다.</td></tr>
+<tr><td><small>M08</small>유인진목</td><td>진목 쪽으로 열린 빈 바닥과 그쪽으로 끌릴 적을 둔다.</td><td>움직임이 막히면 적과 장애물을 함께 남긴다. 실제 피해가 작아도 이동이 중요하다.</td></tr>
+<tr><td><small>M09</small>축지진목</td><td>진입자와 입구를 먼저 읽힌다. 두 문이 가까우면 함께, 멀면 같은 진행 방향을 유지하며 도착 쪽으로 잇는다.</td><td>도착한 발밑과 다음 길까지 보인다. 이동하지 않았으면 출구 컷도 없다.</td></tr>
+<tr><td><small>M99</small>오방봉진</td><td>경계를 밟는 발과 진 안쪽을 한 화면에 둔다.</td><td>이탈 시도와 안쪽 반발이 한 방향 관계로 보인다. 체류 중 상태 변화로 팬을 반복하지 않는다.</td></tr>
+</tbody></table>
+<h3 id="S">휘겸 · 몸의 속도와 힘이 넘어가는 순간<a href="#book">목록 ↑</a></h3>
+<table><thead><tr><th>현행 기예</th><th>처음 잡을 구도</th><th>놓치지 않을 끝과 분기</th></tr></thead><tbody>
+<tr><td><small>S00</small>평참</td><td>검을 쥔 손과 앞발, 칼끝과 상대의 어깨가 겹치지 않게 조금 비켜선다.</td><td>칼이 멈춘 뒤 적이 움직이게 둔다. 카메라가 베기 속도로 휘두르지 않는다.</td></tr>
+<tr><td><small>S03</small>횡참</td><td>베기가 시작될 때 가로 여백을 먼저 확보한다.</td><td>칼끝이 쓸어 간 줄에 있던 적들의 반응을 한 번에 본다.</td></tr>
+<tr><td><small>S05</small>내리참</td><td>세로로 떨어지는 날과 그 아래의 바닥을 남긴다.</td><td>칼이 지면에 멈춘 자리까지 본다. 근처의 다른 적을 위해 옆으로 크게 돌지 않는다.</td></tr>
+<tr><td><small>S07</small>연참</td><td>한 자세에서 두 대각선과 마지막 가로 베기를 모두 읽힌다.</td><td>첫 두 칼은 맞을 때마다 작게 한 번씩, 마지막은 크게 한 번. 헛친 박자는 비운다. 큰 밀침이 이어지면 몸과 바닥을 함께 본다.</td></tr>
+<tr><td><small>S08</small>응수세</td><td>자세를 취할 때 휘겸과 지키는 앞 공간을 짧게 남긴다.</td><td>실제로 응수했을 때 공격자와 휘겸의 반응을 같은 구도에 둔다.</td></tr>
+<tr><td><small>S02</small>결사일섬</td><td>어깨 옆에서 좁게 내민 칼끝과 상대의 간격을 본다.</td><td>끝이 닿았는지, 짧았는지를 발과 칼의 거리로 읽힌다.</td></tr>
+<tr><td><small>S06</small>회풍참</td><td>상승의 속도와 정점 아래 사람을 같이 읽힌다.</td><td>몸이 회전해도 수평을 지키고 발이 내려올 자리와 지나친 적을 남긴다.</td></tr>
+<tr><td><small>S01</small>질주참</td><td>몸 가까이서 달리다 대열 진입 직전 옆 여백을 연다.</td><td>좌우로 갈리는 적이 보이고 지면이 끊어지면 멈춘 발까지 본다. 후속안의 명칭 변경에 유의한다.</td></tr>
+<tr><td><small>S04</small>비연참</td><td>상승 중 이미 정해진 베기 방향에 여백을 둔다.</td><td>정점에서 한쪽 칼길과 적이 겹치도록 하고 착지까지 진행축을 유지한다.</td></tr>
+<tr><td><small>S15</small>쇄진돌격</td><td>어깨 뒤 지면 가까이에서 속도를 느끼게 한다. 충돌 직전에 보폭과 상대가 함께 보이게 벌린다.</td><td>지상의 몸이 앞으로 밀리는 방향을 보존한다. 공중 적을 스쳐 통과하면 비행을 잇는다.</td></tr>
+<tr><td><small>S13</small>파진연격</td><td>전진과 관통은 몸 가까이, 착지 직전 바닥이 보이게 한 번 열린다.</td><td>착지와 동시에 사방으로 나간 검기를 잡는다. 미착지 시 두 번째 장면을 만들지 않는다.</td></tr>
+<tr><td><small>S09</small>지주참</td><td>몸과 검기를 동시에 보여 주며 지표면 쪽으로 넘긴다. 비탈이 전경에서 흘러간다.</td><td>지면이 끊어지거나 벽에 막힌 지점, 앞뒤 적의 연속 피격이 보인다.</td></tr>
+<tr><td><small>S11</small>협참</td><td>두 날 사이의 여백이 좁아지도록 옆 폭을 유지한다.</td><td>한쪽이 막히면 막힌 위치와 남은 날의 실제 진행을 보인다. 교차를 연출로 보장하지 않는다.</td></tr>
+<tr><td><small>S14</small>검막</td><td>막이 선 각도와 뒤에 선 동료를 함께 보인다.</td><td>적 탄이 막히면 막과 지켜진 동료를 함께 잡는다. 위로 빠진 탄이면 그대로 끝까지 본다.</td></tr>
+<tr><td><small>S10</small>견인참</td><td>검기를 따라가며 타격 전부터 회수될 방향에 공간을 남긴다.</td><td>휘겸은 화면 한쪽의 고정점이다. 대상의 실제 이동과 벽·추락·버팀을 본다.</td></tr>
+<tr><td><small>S12</small>회륜검기</td><td>회전축과 바깥 칼날이 함께 보일 만큼 물러선다.</td><td>칼날 회전을 화면에 복제하지 않는다. 각 칼이 적을 스치거나 막히는 쪽을 읽힌다.</td></tr>
+</tbody></table>
+<h3 id="O">소단 · 떨어진 두 지점과 시차<a href="#book">목록 ↑</a></h3>
+<table><thead><tr><th>현행 기예</th><th>처음 잡을 구도</th><th>놓치지 않을 끝과 분기</th></tr></thead><tbody>
+<tr><td><small>O01</small>혼령탄</td><td>혼령탄의 비행과 작은 착점 주위를 잇는다.</td><td>반향이 있으면 뒤에 오는 탄마다 독립된 접점이 생긴다. 아래 반향령 규칙을 적용한다.</td></tr>
+<tr><td><small>O02</small>투과령</td><td>벽에 들어갈 때 진입각을 기억할 기준을 남기고 출구가 열리게 옆으로 움직인다.</td><td>통과한 몸에 남은 저주와 실제 사선을 본다. 카메라가 벽 속으로 들어가지 않는다.</td></tr>
+<tr><td><small>O03</small>역천령</td><td>적의 발과 그 아래 원래 땅을 남긴 채 위를 연다.</td><td>뜨면 구속 높이에서 닫고 풀리는 턴에 낙하를 새로 잇는다. 이미 날던 적의 복귀와 구별한다.</td></tr>
+<tr><td><small>O04</small>황천창</td><td>벽의 윤곽을 한쪽에 두고 반대편 공간을 잇는다.</td><td>첫 대상에 멈춘 순간이 중요하다. 또 다른 적을 찾아 시점을 더 보내지 않는다.</td></tr>
+<tr><td><small>O05</small>회귀망령</td><td>첫 몸이 화면에 남아 있을 때 길이 꺾이는 쪽으로 고개를 든다.</td><td>되짚는 혼과 이전 굽이, 다음 굽이를 묶는다. 유효한 경로가 없으면 직격으로 닫는다.</td></tr>
+<tr><td><small>O16</small>만혼귀결</td><td>첫 탄을 따라 표식을 놓는다. 소단 쪽을 다시 열어 발사점·퍼져 나가는 혼·귀결점을 한 구도에 둔다.</td><td>혼들이 모이는 속도에 맞춰 도착지 비중을 키운다. 경로 피격을 남기고 마지막 합류 뒤 결과를 본다.</td></tr>
+<tr><td><small>O08</small>현형부</td><td>부적의 접점에서 표식이 드러나는 몸들을 함께 본다.</td><td>표식이 드러난 자세까지만 본다. 공격이 들어가지 않은 적에게 피격을 꾸미지 않는다.</td></tr>
+<tr><td><small>O06</small>경신부</td><td>경신부가 붙은 몸을 확인한다.</td><td>나중 충격이 오면 그 몸이 얼마나 움직였는지 바닥을 기준으로 읽힌다. 과거 시전자에게 복귀하지 않는다.</td></tr>
+<tr><td><small>O07</small>증오부</td><td>표식이 붙은 적과 주변 관계를 담는다.</td><td>실제 타깃이 바뀌어 공격할 때 대치 방향이 보이게 한다. 시전 직후 공격을 예고하지 않는다.</td></tr>
+<tr><td><small>O10</small>지박부</td><td>붙은 몸이 계속 보이게 한다. 쓰러져 지박령이 남으면 같은 위치를 이어 본다.</td><td>매 라운드 피해에 카메라를 돌리지 않는다. 죽음과 새 영역이 겹칠 때 한 구도에서 넘긴다.</td></tr>
+<tr><td><small>O09</small>섭혼부</td><td>상대가 변하기 전후에 같은 몸을 같은 화면 위치에 둔다.</td><td>진영이 바뀐 뒤 첫 행동과 해제 때 같은 대상을 읽힌다. 우두머리의 복귀도 구분한다.</td></tr>
+<tr><td><small>O12</small>등불귀</td><td>처음엔 나타난 자리와 높이를 확인한다. 공격 때 등불귀와 목표를 한 사선에 둔다.</td><td>소환 공격에 플레이어의 장거리 감상을 반복하지 않는다.</td></tr>
+<tr><td><small>O11</small>갈무리령</td><td>채취하는 혼과 쓰러진 적을 함께 두고 실제 수혜자의 반응으로 넘긴다.</td><td>동료마다 새 컷을 만들지 않는다. 복귀 동작을 추가하는 후속안은 따로 본다.</td></tr>
+<tr><td><small>O15</small>반향령</td><td>소환 시 소단 주위의 대열을 남긴다. 혼행 시에는 원탄과 뒤따르는 서로 다른 발사 위치를 함께 연다.</td><td>먼저 닿은 탄과 뒤에 남은 탄의 관계를 본다. 짧은 사격이면 발사자와 착점을 잇는 한 구도를 지킨다.</td></tr>
+<tr><td><small>O13</small>매혼령</td><td>박힐 때는 고정점을 본다. 소단 턴 말 당기는 준비부터 소단과 실에 걸린 적을 잡는다.</td><td>실마다 컷을 나누지 않는다. 먼 고정점부터 덜어 내고 실제 절단이 없으면 연출을 건너뛴다.</td></tr>
+<tr><td><small>O14</small>먹귀</td><td>먹귀와 포획되는 무리를 함께 둔다.</td><td>사라지는 자리와 남은 먹귀를 이어 본다. 해제되면 돌아온 적이 같은 공간에서 읽힌다.</td></tr>
+</tbody></table>
+<h3 id="P">패시브 · 기존 장면을 바꾸는 조건<a href="#book">목록 ↑</a></h3>
+<table><thead><tr><th>기예</th><th colspan="2">구도에 반영할 점</th></tr></thead><tbody><tr><td><small>AP01</small>연속 시위</td><td colspan="2">후속 화살이 남으면 같은 사격을 이어 본다. 산개사와 함께라면 퍼짐 전체와 뒤따르는 열을 같이 유지한다.</td></tr>
+<tr><td><small>AP03</small>이탈보</td><td colspan="2">후퇴 조작이 열리면 즉시 현재 설오와 발밑을 되찾는다. 감상 복귀 보간으로 이동 입력을 잡아 두지 않는다.</td></tr>
+<tr><td><small>AP05</small>살흔</td><td colspan="2">누적 상처가 발동해도 대상의 같은 타격에 담는다. 별개의 카메라 타격을 추가하지 않는다.</td></tr>
+<tr><td><small>AP02</small>급소 간파</td><td colspan="2">실제 치명 반응이 보이면 충분하다. 발사하는 순간 치명을 알리지 않는다.</td></tr>
+<tr><td><small>AP04</small>궁세</td><td colspan="2">계열 강화에 따라 바뀐 위력은 실제 결과에서 읽는다.</td></tr>
+<tr><td><small>MP01</small>복기</td><td colspan="2">회복을 받은 동료마다 시선을 돌리지 않는다.</td></tr>
+<tr><td><small>MP02</small>기해</td><td colspan="2">기력 최대치에는 별도 연출이 필요하지 않다.</td></tr>
+<tr><td><small>MP03</small>만파</td><td colspan="2">강화된 파면의 실제 폭을 쓰고 동심파 중심과 반경은 바꾸지 않는다.</td></tr>
+<tr><td><small>MP04</small>여력</td><td colspan="2">늘어난 유효 범위와 실제 밀려난 몸을 같은 화면에서 수용한다.</td></tr>
+<tr><td><small>MP05</small>잇진</td><td colspan="2">전장에 살아 있는 모든 진목을 보여줄 필요가 없다. 발동한 진과 반응한 몸을 기준으로 한다.</td></tr>
+<tr><td><small>SP01</small>검세</td><td colspan="2">넓어진 칼면과 빨라진 검기를 실제 기하와 시간으로 읽는다.</td></tr>
+<tr><td><small>SP02</small>단련</td><td colspan="2">버티는 정도가 달라져도 카메라가 임의의 밀림을 보태지 않는다.</td></tr>
+<tr><td><small>SP03</small>경신</td><td colspan="2">속도가 빨라지면 앞으로 여백을 먼저 확보한다. 지형을 건너뛰지 않는다.</td></tr>
+<tr><td><small>SP04</small>여세</td><td colspan="2">위력 값에 비례해 줌이나 흔들림을 키우지 않는다.</td></tr>
+<tr><td><small>SP05</small>불굴</td><td colspan="2">죽을 뻔한 타격에서 살아남은 자세까지 확인한다.</td></tr>
+<tr><td><small>OP01</small>잔부</td><td colspan="2">남아 있는 주박 수를 세려고 장면을 돌리지 않는다.</td></tr>
+<tr><td><small>OP02</small>혼맥</td><td colspan="2">같은 몸에서 피격과 표식 연장을 한 반응으로 묶는다.</td></tr>
+<tr><td><small>OP03</small>분혼</td><td colspan="2">맞은 소단을 지킨다. 멀리서 피해를 나눈 혼들을 하나씩 방문하지 않는다.</td></tr>
+<tr><td><small>OP04</small>고운 매듭</td><td colspan="2">둘 사이가 벌어질 때 두 사람이 보이는 구도라면 유지한다. 화면 밖에 있는 한 명을 위해 줌을 빼지 않는다.</td></tr>
+<tr><td><small>OP05</small>잔혼</td><td colspan="2">잔혼이 손으로 모여드는 출발을 원래 구도에서 읽힌다. 실제 후속탄인 반향령과 구별한다.</td></tr></tbody></table></section>
+<section id="later"><div class="over">05　병행 기획과의 경계</div><h2>이름이 바뀌어도 동작을 따라간다</h2>
+<p>1월 1일 SKILL-R 후속 결정본 §6은 기준 커밋에서 미구현으로 표기돼 있다. 병합 이후 아래 변화가 들어오면 해당 조합만 교체한다.</p>
+<table><thead><tr><th>후속안</th><th>꼭 볼 장면</th><th>지킬 경계</th></tr></thead><tbody>
+<tr><td>A11 고리시</td><td>첫 접촉에서 낮은 고리 전체로, 퍼진 폭이 보이면 구도를 고정한 채 조이는 순간을 본다.</td><td>반응은 조일 때 한 번이다. 적이 끌려오는 것처럼 줌을 조이지 않는다.</td></tr>
+<tr><td>A12 풍절시</td><td>한 발의 양옆으로 열린 폭과 풀·먼지, 스친 몸을 후방 사선으로 담는다.</td><td>폭은 실제 횡풍에 따른 값을 쓰고 첫 고체 접촉에서 닫는다.</td></tr>
+<tr><td>S15 질주참</td><td>충돌 직전 화면이 몸을 앞지르지 않게 하며 첫 적에게서 휘겸이 멈추고 상대가 밀려나는 순간을 잇는다.</td><td>현행 S01의 이름이 옮겨온다. 정지와 전방 밀침이 기준이다.</td></tr>
+<tr><td>S01 쇄진연격</td><td>관통하는 몸을 중심에 두고 좌우로 갈라진 대열을 사선 뒤에서 남긴다.</td><td>휘겸을 첫 접촉에서 놓지 않는다. 현행 S15와 이름으로 매핑하지 않는다.</td></tr>
+<tr><td>담허의 진법</td><td>파진목의 축적량에 따라 실제 폭발 폭을 잡는다. 유인과 경계 반발은 이동하는 몸을 본다.</td><td>감지 범위와 결과를 구별한다. 턴별 축적과 유지 효과는 자동 컷을 열지 않는다.</td></tr>
+<tr><td>O11 갈무리령</td><td>시체에서 피어나는 혼, 부푼 주머니, 소단과 수혜자 방향으로 가는 숨결을 잇는다.</td><td>여럿이면 채취와 분배를 묶는다. 지급 시점 전에 회복을 보이지 않는다.</td></tr></tbody></table></section>
+<section id="review"><div class="over">06　구현과 검수</div><h2>기예는 보여 줄 사건을 정하고, 카메라는 자리를 찾는다</h2>
+<p><b>기예별로 적을 것은 세 가지다.</b> 처음 볼 것, 다음으로 넘기는 실제 조건, 끝까지 확인할 결과. 각도와 거리는 같은 기예도 지형과 화면에 따라 달라진다. 전술 추적과 투사체 동행은 같은 사건을 고르고 거리와 움직임을 다르게 쓴다.</p>
+<h3>현재 있는 것부터 쓴다</h3>
+<p>직접 공격은 소유자와 시전 번호로 시작해 원탄, 후속탄, 진행 중인 파면, 맞은 몸과 물리 결과를 묶는다. 기존 비행·충돌·피해·충격 기록을 읽는다. 진목과 매혼령은 지난 시전의 소유자·설치물과 이번 발동을 연결한다. 모든 것을 현재 <code>shot</code> 번호로만 찾으면 이전 턴의 설치를 놓친다. 발동 원인이나 대상이 없는 경우에만 최소한의 읽기 전용 정보를 보탠다.</p>
+<p>대표탄 고정은 평사에 남긴다. 군집은 실제 활성 탄의 폭과 높이, 회귀는 기존 <code>trace</code>, 만혼귀결은 실제 <code>curve.start</code>와 <code>goal</code>, 파문은 <code>worldPulse</code>의 진행을 쓴다. 처음부터 모든 탄의 미래를 재계산하지 않는다. 카메라가 결과를 알기 전에 조준한 적을 승자처럼 잡는 일도 피한다.</p>
+<p>교전 카메라의 실제 투영과 HUD 여백 검사를 재사용한다. 현재 화면에서 핵심 대상들이 읽히면 유지한다. 부족하면 거리와 높이, 그 다음 같은 쪽의 사선을 바꾼다. 좁은 세로 화면에서는 연결선을 깊이 방향으로 기울이고 동굴에서는 천장을 무시한 상승을 피한다. 모두 담기 어려우면 의미 없는 바깥 탄·멀리 있는 고정점부터 뺀다. 실패 시 기준점이 남는 컷으로 잇는다.</p>
+<p>실제 렌즈는 기존 소유권 경로에서 한 번만 결정한다. 매 프레임 전장 전체를 훑지 않고 시전·분열·반사·접촉·발동 때 후보를 바꾼다. 프레임 사이에는 실제 표시 위치를 따라간다. 일반 적은 기존 집단 관찰을 유지하고 보스는 한 패턴의 예고와 결과를 읽힌다. 서사·수동 카메라·다음 조작의 소유권을 가로채지 않는다.</p>
+<h3>시간은 먼저 검증할 위험이다</h3>
+<p><code>shotPace</code>와 <code>HitStop</code>이 현재 재생 속도에 함께 곱해진다. 반향령의 지연은 표시된 시간을 기준으로 세므로 속도 조정이 후속탄의 물리 시간상 출발 순서를 바꿀 여지가 있다. 실제 피해 차이까지 확인한 것은 아니다. 첫 비교는 새 감속 없이 구도만 바꾼다. 반향이 대기하는 사이에 속도를 바꾸거나 감상을 넘길 때 기존과 발사 시각·접촉 순서·피해·HPX 정착이 달라지는지 확인한다. 차이가 생기면 시간 연출을 보류하고 표시와 판정의 관계부터 정리한다.</p>
+<h3>첫 시험에서 답을 얻을 장면</h3>
+<ol>
+<li><b>연참.</b> 똑같은 구도에서 두 번째만 헛쳐 본다. 세 칼을 모두 맞혔을 때와 구분되는가. 세 번째 칼로 셋을 베어도 화면은 한 번만 크게 울리는가.</li>
+<li><b>평사와 격퇴시.</b> 같은 턱에서 빗나감·버팀·낙하의 차이가 피해 숫자를 가려도 구분되는가.</li>
+<li><b>산개사와 반탄파.</b> 첫 살이 짧게 떨어져도 남은 대열을 보는가. 반사한 뒤의 비행과 뒤늦은 왕복 타격을 구분하는가.</li>
+<li><b>만혼귀결과 반향령.</b> 원탄 접촉 뒤 첫 혼이 출발하는 쪽을 바로 찾는가. 반향 한 발이 벽에 막혀도 나머지가 어떻게 됐는지 보이는가.</li>
+<li><b>동심파와 견인참.</b> 짧은 시전과 큰 시전에서 주선과 몸이 함께 반응하는가. 끌려오는 거리와 벽에 막힌 이유를 읽는가.</li>
+<li><b>적 턴과 소환 턴.</b> 진목이 작동해도 아군의 급박한 피격을 놓치지 않는가. 소단과 실에 걸린 적을 당기는 순간 전에 이미 보고 있는가.</li>
+</ol>
+<p class="aside">허공터에서 같은 입력·배치·시드를 쓰고 절벽과 좁은 실내 한 곳씩을 추가한다. 발사부터 조작 복귀까지 정상 속도에 소리를 포함해 비교하고, 그 뒤에만 무음·숫자 숨김으로 원인이 읽히는지 점검한다. 대표 장면을 연속해서 볼 때의 피로와 긴 멈춤도 함께 본다. 전 기예 일괄 녹화나 총점표는 필요 없다.</p></section>
+<section id="sources"><div class="over">검토 근거</div><h2>어디까지 확인했나</h2>
+<p>설계와 코드 검토, 일부 함수의 분리 실행까지 진행했다. 실게임 렌더링·음향·기기별 성능과 연출 감각은 미확인이다. 구도는 SHOT-0에서 제안한 구현 방향이다. 분리 시험 기준은 2324244, 기예명과 연참 분석 기준은 1faa153이다. 게임 구현과 실기 검증은 후속 작업이다.</p>
+<ul class="refs">
+<li><a href="https://github.com/sys8994/honro/blob/1faa15399f4f211d45a8a671d5fc406477ec8ee8/shared/engine/src/skillRules.ts#L42-L49" target="_blank" rel="noopener">연참의 칼면과 시각</a>　skillRules.ts</li>
+<li><a href="https://github.com/sys8994/honro/blob/1faa15399f4f211d45a8a671d5fc406477ec8ee8/shared/engine/src/warriorMechanics.ts#L157-L195" target="_blank" rel="noopener">베기와 실제 접촉</a>　warriorMechanics.ts</li>
+<li><a href="https://github.com/sys8994/honro/blob/1faa15399f4f211d45a8a671d5fc406477ec8ee8/topview/src/world3d-view.mjs#L831-L846" target="_blank" rel="noopener">몸의 반응과 히트스톱</a>　world3d-view.mjs</li>
+<li><a href="https://github.com/sys8994/honro/blob/1faa15399f4f211d45a8a671d5fc406477ec8ee8/topview/src/world3d-camera-impact.mjs#L121-L159" target="_blank" rel="noopener">화면 떨림의 합성과 상한</a>　world3d-camera-impact.mjs</li>
+<li><a href="https://github.com/sys8994/honro/blob/1faa15399f4f211d45a8a671d5fc406477ec8ee8/shared/runtime/hit-haptics.js#L7-L31" target="_blank" rel="noopener">모바일 진동의 조건</a>　hit-haptics.js</li>
+<li><a href="https://github.com/sys8994/honro/blob/2324244282246d77972a25755dc4521fc4ae8c58/game/docs/genesis/essence/E0_PHILOSOPHY.ko.md#L13-L41" target="_blank" rel="noopener">E0의 포격·관찰·숙련 철학</a>　E0_PHILOSOPHY.ko.md</li>
+<li><a href="https://github.com/sys8994/honro/blob/2324244282246d77972a25755dc4521fc4ae8c58/game/docs/genesis/craft/PRINCIPLES.ko.md#L112-L120" target="_blank" rel="noopener">CRAFT P-007의 원인과 결과</a>　PRINCIPLES.ko.md</li>
+<li><a href="https://github.com/sys8994/honro/blob/2324244282246d77972a25755dc4521fc4ae8c58/game/docs/CAMERA_BOUNDS.md#L94-L156" target="_blank" rel="noopener">CAM-DIR와 시점별 소유권</a>　CAMERA_BOUNDS.md</li>
+<li><a href="https://github.com/sys8994/honro/blob/1faa15399f4f211d45a8a671d5fc406477ec8ee8/game/docs/topview/WORLD_3D_SKILL_REDESIGN.ko.md#L34-L145" target="_blank" rel="noopener">기예 84종 정본</a>　WORLD_3D_SKILL_REDESIGN.ko.md</li>
+<li><a href="https://github.com/sys8994/honro/blob/2324244282246d77972a25755dc4521fc4ae8c58/game/docs/genesis/SKILL_R_PLAN.ko.md#L264-L310" target="_blank" rel="noopener">1월 1일 후속 결정본</a>　SKILL_R_PLAN.ko.md</li>
+<li><a href="https://github.com/sys8994/honro/blob/2324244282246d77972a25755dc4521fc4ae8c58/topview/src/world3d-view.mjs#L1047-L1093" target="_blank" rel="noopener">대표탄 선택과 접촉 수신</a>　world3d-view.mjs</li>
+<li><a href="https://github.com/sys8994/honro/blob/2324244282246d77972a25755dc4521fc4ae8c58/topview/src/world3d-view.mjs#L1337-L1373" target="_blank" rel="noopener">비행·감상 단계 선택</a>　world3d-view.mjs</li>
+<li><a href="https://github.com/sys8994/honro/blob/2324244282246d77972a25755dc4521fc4ae8c58/topview/src/shot-cinema.mjs#L1-L53" target="_blank" rel="noopener">감속과 감상 시간</a>　shot-cinema.mjs</li>
+<li><a href="https://github.com/sys8994/honro/blob/2324244282246d77972a25755dc4521fc4ae8c58/topview/src/field-camera.mjs#L66-L116" target="_blank" rel="noopener">전술·소환 카메라의 초점 선택</a>　field-camera.mjs</li>
+<li><a href="https://github.com/sys8994/honro/blob/2324244282246d77972a25755dc4521fc4ae8c58/topview/src/encounter-camera.mjs#L203-L243" target="_blank" rel="noopener">일반 교전 구도 후보</a>　encounter-camera.mjs</li>
+<li><a href="https://github.com/sys8994/honro/blob/2324244282246d77972a25755dc4521fc4ae8c58/topview/src/world3d-combat.mjs#L1380-L1413" target="_blank" rel="noopener">회귀망령의 실제 경로</a>　world3d-combat.mjs</li>
+<li><a href="https://github.com/sys8994/honro/blob/2324244282246d77972a25755dc4521fc4ae8c58/topview/src/world3d-combat.mjs#L2191-L2299" target="_blank" rel="noopener">파문 피해와 반탄파 경로</a>　world3d-combat.mjs</li>
+<li><a href="https://github.com/sys8994/honro/blob/2324244282246d77972a25755dc4521fc4ae8c58/topview/src/world3d-skill-geometry.mjs#L238-L279" target="_blank" rel="noopener">파면 전파 계획</a>　world3d-skill-geometry.mjs</li>
+<li><a href="https://github.com/sys8994/honro/blob/2324244282246d77972a25755dc4521fc4ae8c58/topview/src/world3d-vfx-ink.mjs#L386-L419" target="_blank" rel="noopener">동심파 주선과 물보라</a>　world3d-vfx-ink.mjs</li>
+<li><a href="https://github.com/sys8994/honro/blob/2324244282246d77972a25755dc4521fc4ae8c58/shared/engine/src/occultMechanics.ts#L7-L84" target="_blank" rel="noopener">반향과 만혼귀결</a>　occultMechanics.ts</li>
+<li><a href="https://github.com/sys8994/honro/blob/2324244282246d77972a25755dc4521fc4ae8c58/shared/engine/src/engine.ts#L1632-L1701" target="_blank" rel="noopener">매혼령 실과 준비 단계</a>　engine.ts</li>
+<li><a href="https://github.com/sys8994/honro/blob/2324244282246d77972a25755dc4521fc4ae8c58/shared/engine/src/engine.ts#L2189-L2200" target="_blank" rel="noopener">반향의 시간 기준</a>　engine.ts</li>
+<li><a href="https://github.com/sys8994/honro/blob/2324244282246d77972a25755dc4521fc4ae8c58/topview/src/install.mjs#L748-L749" target="_blank" rel="noopener">화면 속도 적용</a>　install.mjs</li>
+<li><a href="https://github.com/sys8994/honro/blob/2324244282246d77972a25755dc4521fc4ae8c58/shared/engine/src/warriorMechanics.ts#L273-L329" target="_blank" rel="noopener">검술과 돌격 판정</a>　warriorMechanics.ts</li>
+<li><a href="https://github.com/sys8994/honro/blob/2324244282246d77972a25755dc4521fc4ae8c58/shared/engine/src/totemBehavior.ts#L47-L118" target="_blank" rel="noopener">진목의 실제 발동</a>　totemBehavior.ts</li></ul></section>
+<footer class="foot"><span>혼로　·　SHOT-0　·　구도와 접촉</span><a href="#top">처음으로 ↑</a></footer>
+<script>
+(()=>{
+"use strict";
+const $=id=>document.getElementById(id),cl=x=>Math.max(0,Math.min(1,x)),mix=(a,b,x)=>a+(b-a)*x,blend=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t)),s=(x,a,b)=>{let t=cl((x-a)/(b-a));return t*t*(3-2*t)},pi=Math.PI,tau=pi*2,cos=Math.cos,sin=Math.sin;
+const scenes=[
+['만혼귀결',.69,.35,'표식에서 발사점으로','먼저 표식을 확인한다. 소단 쪽으로 화면을 열 때도 표식이 남으므로, 혼들이 어디에서 솟아 어디로 가는지 한 번에 보인다.','퍼진 혼들이 한 점으로','혼들이 출발할 때 가장 넓다. 마지막 혼이 소단 곁을 떠나면 시선을 서서히 귀결점으로 보낸다.'],
+['반탄파',.895,.56,'반사 뒤의 길','벽이 화면 한가운데를 차지하기 전에 측면을 연다. 탄이 반사되면 입사 방향을 남기고 꺾여 가는 길을 마저 본다.','왕로와 귀로','마지막 접촉이 일어나면 지나온 경로를 따라 힘이 흐르고 담허에게 돌아온다. 꺾인 곳을 기준으로 세 지점을 함께 담는다.'],
+['동심파',.5,.3,'담허와 첫 파면','탄이 정지한 위치를 뒤에서 볼 이유가 없다. 발사가 확정되면 담허를 중심으로 구도부터 열고 주선을 몸 가까이에서 출발시킨다.','반경이 늘어나는 순간','예시 반경 8m. 진행률 50%에서 실제 파면은 4m다. 왼쪽 주선은 최종 반경을 따라 호를 그리고, 오른쪽은 전 방향으로 퍼진다.'],
+['산개사',.706,.49,'여러 살이 벌어지는 폭','한 묶음이 높이 올라가는 예다. 가까운 집중 사격에서는 이 정도로 멀어질 이유가 없다.','화살과 대열 사이','아래에 대열을 두고 위에 떨어질 높이를 남긴다. 왼쪽의 첫 살이 짧아도 대열 쪽의 화살이 여전히 계속된다.'],
+['견인참',.62,.43,'검기와 빈 바닥','검기가 향하는 방향을 유지하면서 측면을 확보한다. 타격 직전에는 적이 되돌아올 자리가 이미 보인다.','붙잡힌 몸과 휘겸','휘겸을 화면에 남겨야 적이 얼마나 끌려왔는지 읽힌다. 여기서는 가벼운 적이 움직이는 예다. 무거운 적은 짧게 밀리거나 버틸 수 있다.'],
+['회귀망령',.81,.39,'첫 피격까지','혼령이 적에게 닿으면 실제로 되짚을 길이 있는지 본다. 이전 이동이 없으면 이 장면에서 끝낸다.','걸어왔던 길을 거꾸로','몸을 스친 혼이 뒤의 길로 빠질 때 시선을 인계한다. 매 굽이마다 회전하지 않고 경로의 옆에서 다음 접촉까지 본다.'],
+['연참',.75,.73,'두 대각선','두 대각선을 따라 작은 저항이 반대 방향으로 돌아온다.','마지막 가로 베기','한 번 더 크게 떨리고 가라앉는다. 상대가 밀려난 길이를 발밑에서 읽을 수 있도록 휘겸과 바닥은 남는다.'],
+['평사',.72,.61,'어디에 닿을까','살을 놓치지 않고, 그 너머에 남은 돌의 윗면과 적 사이의 틈을 본다.','몸에 닿은 뒤','무릎과 어깨가 돌아가는 모습과 몸이 버틴 자리가 함께 보인다. 카메라를 화살과 같은 속도로 계속 밀지 않는다.']
+];
+let idx=0,raf=0,playing=false;
+const times=[.16,.39,.73];
+const tab=[6,7,3,1,2,4,0,5].reduce((list,i)=>{const v=scenes[i];const b=document.createElement("button");b.type="button";b.textContent=v[0];b.onclick=()=>choose(i);$("tabs").appendChild(b);list[i]=b;return list},[]);
+const jade="#83ded0",red="#ed916f",light="#ffedbb",plain="#b7d6d3";
+function scene(canvas,newer,t){
+ const w=960,h=576;if(canvas.width!==w){canvas.width=w;canvas.height=h}
+ const c=canvas.getContext('2d'); c.lineJoin='round';c.lineCap='round';
+ const gradient=c.createLinearGradient(0,0,0,h);gradient.addColorStop(0,'#66817f');gradient.addColorStop(.24,'#415958');gradient.addColorStop(1,'#132526');c.fillStyle=gradient;c.fillRect(0,0,w,h);
+ const origin=[0,0,1.4],goal=[15,0,1.22],arc=(a,b,f,peak)=>{const p=blend(a,b,cl(f));p[2]+=4*peak*cl(f)*(1-cl(f));return p};
+ const cast=(x)=>arc(origin,goal,x/.35,1.8),bounce=x=>x<=.28?arc(origin,[7,5,1.68],x/.28,.18):arc([7,5,1.68],[14,-2,1],(x-.28)/.28,.16);
+ const rain=(i,x)=>arc(origin,i===0?[11,-3.5,0]:[14+.44*i,(i-4)*1.35,i%2?1.15:0],x/(i===0?.72:.81+.018*i),4.1+.17*i);
+ const k=s(t,.43,.9),pulled=[14-9*(1-(1-k)**2),0,1.1],hook=x=>arc(origin,[14,0,1.1],x/.43,.4);
+ const track=[[12,0,1],[13,4,1],[18,5,1],[19,1,1],[23,-1,1]];
+ function trace(x){if(x<.39)return arc(origin,track[0],x/.39,1.5);const a=cl((x-.39)/.55)*4,i=Math.min(3,Math.floor(a));return blend(track[i],track[i+1],a-i)}
+ let center,span,yaw,pitch,people=[],trees=true,dx=0,dy=0;
+ const stroke=t<.275?0:t<.55?1:2,age=t-times[stroke],contact=!(stroke===1&&$('miss').checked),
+ last=stroke===2,short=$('shortfall').checked,end=short?.536:.61,rock=[13.05,0,1.17],target=[15,0,1.22],
+ arrow=x=>arc(origin,short?rock:target,x/end,short?.67:1.21);
+ const kick=age<0||!contact?0:(last?17:9)*sin(Math.min(1,age/(last?.14:.083))*2.15*pi)*(1-s(age,.004,last?.14:.083));
+ const camera=(at,width,dir=40,up=22)=>{center=at;span=width;yaw=dir*pi/180;pitch=up*pi/180};
+ if(idx===0){
+  const f=s(t,.235,.371),b=s(t,.73,1),to=blend([7,0,1.45],goal,b);
+  if(newer)camera(blend(cast(t),to,f),9+f*(14-12*b),27+f*44,18+f*5);
+  else camera(cast(t),8+3*s(t,.35,.9),23,17);
+  people=[goal,[11.5,.55,1],[9,-2,1]];
+ }else if(idx===1){
+  let f=s(t,.17,.55);
+  if(newer)camera(blend(bounce(t),[7,1.3,1.3],f),9+f*15,48+f*36,22+f*22);
+  else camera(bounce(Math.min(.28,t)),9+2*s(t,.28,.95),55,22);
+  people=[[4,2.8,1],[12,0,1],[7,-1,1]];
+ }else if(idx===2){
+  const f=s(t,0,.42);camera([0,0,.85],newer?12+f*18:10,newer?63:19,newer?32+17*f:18);people=[[2.4,1,1],[4,-.8,1],[-3,-3,1],[-7,3,1],[2,7.6,1]];trees=false;
+ }else if(idx===3){
+  const f=s(t,.08,.62),g=s(t,.48,.94);
+  if(newer)camera(blend(rain(4,t),[15.5,.3,2],g),9+f*11.2-g*2.1,17+23*f,12+9*f+9*g);
+  else camera(rain(0,t),8+g*1.8,22,17);
+  people=[1,3,5,7].map(i=>[14+.44*i,(i-4)*1.35,1]);
+ }else if(idx===4){
+  const f=s(t,.135,.41);
+  if(newer)camera(blend(hook(t),[7-4.5*k,0,1.1],f),8+f*13.5-9*k,21+f*53,14+5*f);
+  else camera(t<.43?hook(t):pulled,8+2*k,26,14);
+  people=[pulled]
+ }else if(idx===6){
+  camera([1.09+.27*s(t,.755,.977),0,1.03],4.87+.38*s(t,.725,.99),54,10);
+  if(newer&&!$('still').checked){dx=kick*[.66,-.66,-1][stroke];dy=kick*[-.76,.76,-.09][stroke]}
+  const evade=$('miss').checked?.68*s(t,.263,.381)*(1-s(t,.492,.666)):0;
+  people=[[2.02+.89*s(t,.747,.955)+evade,0,1.1]];trees=false
+ }else if(idx===7){
+  const move=s(t,.4,.62),follow=arrow(t);
+  if(newer)camera(blend(follow,short?[14,0,1.16]:[14.68,0,1],move),7.5-1.75*move,22+37*move,14+5*move);
+  else camera(follow,7.5,4,5);
+  people=[target]
+ }else{
+  const f=s(t,.355,.62),g=s(t,.71,.98);
+  if(newer)camera(blend(trace(t),[16.45+3.55*g,2.1-g,1.0],f),8+f*10-3*g,36+f*38,19+f*14);
+  else camera(trace(Math.min(.39,t)),7.5+2*f,46,19);
+  people=[track[0],track[1],track[3],track[4]]
+ }
+ const xw=sin(yaw),yw=-cos(yaw),fw=cos(yaw),fy=sin(yaw),zu=cos(pitch),depth=sin(pitch);
+ function project(p){let x=p[0]-center[0],y=p[1]-center[1],z=p[2]-center[2],a=fw*x+fy*y,d=span*1.26+a*zu-z*depth,m=1.26*w/Math.max(d,.1);return [w*.5+dx+(xw*x+yw*y)*m,h*.52+dy-(a*depth+z*zu)*m,m,d]}
+ function draw(pts,col,size,op=1,fill=false){if(pts.length<2)return;c.beginPath();let move=true;for(const p of pts){if(p[3]<.45){if(fill)return;move=true;continue}if(move)c.moveTo(p[0],p[1]);else c.lineTo(p[0],p[1]);move=false}c.globalAlpha=op;if(fill){c.fillStyle=col;c.fill()}else{c.strokeStyle=col;c.lineWidth=size;c.stroke()}c.globalAlpha=1}
+ function line(ps,col=light,sz=2,op=1){draw(ps.map(project),col,sz,op)}
+ function poly(ps,col,op=1){draw(ps.map(project),col,0,op,true)}
+ function dot(p,r,col,op=1){const [x,y,m,d]=project(p);if(d<.45)return;c.globalAlpha=op;c.beginPath();c.arc(x,y,r,0,tau);c.fillStyle=col;c.fill();c.globalAlpha=1}
+ const range=(n,fn)=>Array.from({length:n},(_,i)=>fn(i/(n-1),i));
+ function ring(p,r,col,sz,op=1,f=1,angle=0){line(range(100,u=>[p[0]+r*cos(angle+(u-.5)*tau*f),p[1]+r*sin(angle+(u-.5)*tau*f),p[2]]),col,sz,op)}
+ for(let i=-20;i<40;i+=2){line([[i,-16,0],[i,26,0]],plain,1.05,.125);line([[-18,i,0],[40,i,0]],plain,1.05,.125)}
+ for(let i=0;i<240;i++){const x=14+16*sin(i*33.2),y=sin(i*12.32)*10;line([[x,y,0],[x+.09+.47*(i%3),y+.03,0]],'#b7c4a8',1.5,.14)}
+ if(trees){
+  for(let i=0;i<28;i++){const x=-6+i*1.6,y=8+sin(i*7.2)*1.3,ht=2.9+1.4*cos(i*2.2);
+   const ink='#0f2425';
+   line([[x,y,0],[x-.2,y,ht*.98]],ink,3,.45);
+   for(let j=0;j<3;j++){let z=ht*(.33+j*.21),r=.46*ht*(.68-.13*j);poly([[x-r,y,z-.19],[x-.2,y,z+.35*ht],[x+r,y,z-.12],[x,y,z+.06]],ink,.34)}
+  }
+ }
+ function person(p,hero=false,fall=0){
+  let [x,y,m,d]=project([p[0],p[1],0]);if(d<1.1||x<-125||x>w+125||m>280)return;
+  let col=hero?jade:red;c.save();c.translate(x,y);c.scale(m/80,m/80);
+  c.fillStyle='rgba(5,16,16,.44)';c.beginPath();c.ellipse(0,1,33,6,-.16,0,tau);c.fill();
+  c.rotate(fall);c.scale(hero?1:-1,hero?1:.92);
+  const path=(pts,color,size)=>{c.beginPath();pts.forEach(([a,b],j)=>j?c.lineTo(a,b):c.moveTo(a,b));if(size){c.strokeStyle=color;c.lineWidth=size;c.stroke()}else{c.fillStyle=color;c.fill()}};
+  const dark='#102123';path([[-13,-3],[-5,-51],[15,-3]],dark,10);
+  path([[-20,-99],[0,-114],[16,-100],[8,-73],[27,-24],[-28,-30],[-11,-70]],hero?'#25605a':'#71392e');
+  path([[12,-100],[-15,-57],[-29,-36],[-12,-74],[-19,-98],[0,-112]],col);
+  path([[-15,-76],[14,-74]],dark,6);path([[-16,-99],[-25,-78],[-10,-64]],col,7);
+  path([[10,-99],[23,-80],[34,-90]],col,8);
+  c.fillStyle=col;c.beginPath();c.arc(1,-119,11,0,tau);c.fill();path([[-11,-119],[-6,-131],[6,-134],[11,-123]],dark);
+  if(hero){path([[-23,-120],[0,-141],[25,-120]],jade);
+  if(idx===6)path([[-6,-108],[-27,-99],[-52,-103]],jade,4);
+  else if(idx===3)path([[29,-130],[42,-90],[30,-53],[29,-130]],light,2.2);
+  else if(idx===4)path([[23,-82],[99,-114]],light,3.4);
+  else if(idx===1||idx===2)path([[24,0],[39,-143]],light,3.5);
+  else path([[-6,-108],[-27,-99],[-52,-103]],jade,4)
+  }else path([[15,-93],[6,-117],[-11,-127],[-26,-100],[-8,-108]],'#472e28');
+  c.restore()
+ }
+ function fly(fn,x,tail=.1,col=light,r=5){const path=range(32,f=>fn(mix(Math.max(x-tail,0),x,f)));line(path,col,8,.13);line(path,col,2.8,.95);dot(fn(x),r*2.3,col,.16);dot(fn(x),r,col)}
+ function spark(p,x){if(x<0||x>.15)return;const a=x/.15;for(let j=0;j<10;j++){const q=tau*j/10;line([p,[p[0]+cos(q)*a*1.07,p[1]+sin(q)*a*1.07,p[2]+a*(j%3)*.6]],light,3,1-a)}dot(p,9*(1-a)+3,light,1-a)}
+ if(idx===1){
+  poly([[3.8,5,0],[10,5,0],[10,5,3.6],[7.8,5,4.3],[3.8,5,3]],'#132829',.87);
+  line([[3.8,5,3],[7.8,5,4.3],[10,5,3.6]],plain,3,.6);
+  line([[14,-3.4,0],[14,-.6,0],[14,-.6,2.5],[14,-3.4,2.5],[14,-3.4,0]],plain,2,.7)
+ }
+ if(idx===6){
+  // The same cut and body on both sides. Only the projected camera impulse differs.
+  const body=contact?(last?.29:.14)*s(age,-.001,.05)*(1-s(age,.061,last?.26:.14)):0;
+  person(people[0],false,body);
+  person([0,0,0],true,.035+.048*s(age,-.07,0)*(1-s(age,.025,.104)));
+  const [x,y,m]=project([0,0,0]),grip=[x+.43*m,y-1.115*m,m,10];
+  const sign=stroke===0?-1:1;
+  const tip=b=>{
+    const q=(s(b,last?-.137:-.086,last?.137:.086)-.5)*2;
+    return [grip[0]+m*(last?1.69-1.1*q*q-.35*q:(contact?1.625:1.12)-.51*q*q),grip[1]+m*(last?.17*q+.3*q*q-.05:sign*1.10*q-.13),m,10]
+  };
+  if(age>-.14&&age<.16){
+    const arc=range(24,u=>tip(age-(1-u)*.063));
+    draw([grip,...arc],light,0,.12,true);draw(arc,light,6,.54);draw([grip,tip(age)],'#2f4440',12,.64);
+    draw([grip,tip(age)],'#fff6d9',5.5,.99)
+  }else draw([grip,[x+1.22*m,y-1.81*m,m,10]],light,5);
+  if(contact&&age>=0){
+    spark([2.02,0,last?.94:1.01],age*(last?1.1:1.72));
+    if(last&&age<.24)for(let i=0;i<12;i++){
+     let u=age/.24;dot([2.05+u*(.36+i*.065),.22*sin(4*i),(.065+.13*cos(i)**2)*sin(pi*u)],3+i%5,'#d7b589',.65*(1-u))
+    }
+  }
+  return
+ }
+ if(idx===7){
+  person(target,false,short?0:.155*s(t,end,end+.065)*(1-s(t,end+.12,end+.38)));
+  const rockFace=[[12.4,-.65,0],[12.72,-.53,.95],[13.05,0,1.17],[13.45,-.4,.88],[13.58,-.48,0]];
+  poly(rockFace,'#283635');poly([[12.4,-.65,0],[12.12,.6,0],[12.67,.45,.91],[13.05,0,1.17],[12.72,-.53,.95]],'#53615a');
+  line(rockFace.slice(1,4),'#96a392',2.2);
+  if(t<end)fly(arrow,t,.067,light,4.1);
+  else{spark(arrow(end),t-end);line([arrow(end-.049),arrow(end)],light,3.8)}
+  return
+ }
+ person([0,0,0],true);people.forEach((p,i)=>{let impact=idx===1?[.63,.766,.887][i]:idx===3?.81+.018*(i*2+1):idx===2?Math.hypot(p[0],p[1])/8:idx===0?[.82,.78,1.1][i]:idx===4?.43:1.1;person(p,false,-.32*s(t,impact,impact+.06)*(1-s(t,impact+.06,impact+.24)))});
+
+
+ if(idx===0){
+  if(t<=.35)fly(cast,t);else{
+   ring(goal,.52,light,2,.86);spark(goal,t-.35);
+   for(let i=0;i<12;i++){
+    let q=tau*i/12,a=[2*cos(q),2.4*sin(q),2.5+(i%4)*.54],b=[8,3.5*sin(q),2.8+(i%3)*.55],u=(t-.35-i*.014)/(.46+.01*(i%3));
+    const fn=z=>z<.4?blend(origin,a,s(z,0,.4)):(v=>blend(blend(a,b,v),blend(b,goal,v),v))(s(z,.4,1));
+    if(u>=0&&u<1)fly(fn,u,.205,i%2?'#e3dedf':'#ddc6ea',4.2);
+    if(u>=1)spark(goal,(u-1)*1.4);
+   }
+  }
+ }else if(idx===1){
+  if(t<.56)fly(bounce,t);spark(bounce(.28),t-.28);spark(bounce(.56),t-.56);
+  const f=cl((t-.56)/.24),b=cl((t-.8)/.175);
+  if(f>0){line(range(56,q=>bounce(.56*f*q)),plain,4);dot(bounce(.56*f),6,light)}
+  if(t>.55){spark([4,2.8,1.7],t-.63);spark([7,-1,1.1],t-.887);spark([12,0,1.15],t-.766)}
+  if(b>0){const end=blend(bounce(.56),origin,b);line([bounce(.56),end],light,4);dot(end,6,light)}
+ }else if(idx===2){
+  const r=8*t,at=[0,0,.86];
+  if(t>0){
+   ring(at,r,'#a4cbca',2,.55);
+   ring(at,newer?r:8,light,5,.98,newer?1:t);
+   for(let i=0;i<30;i++){const a=i*tau/30,x=r*cos(a),y=r*sin(a);line([[x,y,.8],[x,y,1.05+.5*sin(8*i)**2]],plain,2.1,.7)}
+   people.forEach(p=>spark(p,t-Math.hypot(p[0],p[1])/8))
+  }
+ }else if(idx===3){
+  for(let i=0;i<8;i++){const end=i===0?.72:.81+.018*i,fn=u=>rain(i,u);
+   if(t<end)fly(fn,t,.074,light,3.6);else{spark(fn(end),t-end);line([fn(end-.037),fn(end)],light,2,.6)}
+  }
+ }else if(idx===4){
+  if(t<.43)fly(hook,t,.107,plain,6);
+  else{spark([14,0,1.1],t-.43);
+   if(t<.93){let a=[pulled[0]-1.8,0,1.2];line([pulled,a],light,3);line([pulled,[a[0]+.26,0,.9]],light,2);line([[14,0,.02],[pulled[0],0,.02]],plain,5,.54)}}
+ }else{
+  if(t>=.39){line(range(80,u=>trace(.39+.55*u)),plain,2,.29);line(range(80,u=>trace(.39+(t-.39)*u)),plain,3,.85)}
+  spark(trace(.39),t-.39);spark(trace(.5275),t-.5275);spark(trace(.8025),t-.8025);spark(trace(.94),t-.94);
+  if(t<=.94)fly(trace,t,.09,'#eee2fc')
+ }
+}
+function paint(){
+ const t=+$('at').value/1000,a=scenes[idx],n=t<a[2]?3:5;
+ scene($('prev'),false,t);scene($('next'),true,t);$('pc').textContent=Math.round(t*100)+'%';
+ let title=a[n],copy=a[n+1];
+ if(idx===6){
+   $('needle').style.left=(100*t)+'%';$('needle').parentNode.classList.toggle('blank',$('miss').checked);
+   $('pc').textContent=t.toFixed(3)+'초';
+   if(t<.115){title='베기 직전';copy='몸을 따라 짧게 붙되 칼이 닿을 공간과 적의 발을 남겨 둔다.'}
+   else if(t<.31){title='첫 칼 · 올려 벤다';copy='팔이 먼저 가고 검이 걸린 순간에만 작은 충격이 따라온다.'}
+   else if(t<.675){title=$('miss').checked?'둘째 · 빗나감':'둘째 · 내려 벤다';copy=$('miss').checked?'칼은 끝까지 지나간다. 맞은 흔적과 저항이 사라져 그만큼 빈 박자가 들린다.':'첫 칼과 다른 사선으로 짧게 응답한다. 시선을 다시 정리할 여백이 남는다.'}
+   if($('still').checked)copy+='  현재 양쪽 모두 화면 반동을 껐다.'
+ }else if(idx===7&&$('shortfall').checked&&t>=.536){title='앞 바위에 박힌 살';copy='살이 박힌 모서리와 그 뒤의 상대가 함께 남아 다음 조준을 얼마나 높일지 생각할 수 있다.'}
+ if($('beat').textContent!==title)$('beat').textContent=title;
+ if($('copy').textContent!==copy)$('copy').textContent=copy;
+}
+function pause(){cancelAnimationFrame(raf);playing=false;$('play').textContent=+$('at').value===1000?'다시 보기':'이어 보기'}
+function choose(i){pause();idx=i;
+ $('study').hidden=i!==6;$('aim').hidden=i!==7;
+ const names=i===6?['동일한 베기 · 화면 반동 없음','세 칼의 접촉에 맞춘 반동']:i===7?['살의 뒤에서 그대로 전진','살과 남은 틈을 함께 본다']:['대표탄과 첫 접촉 중심의 예','기예의 다음 장면을 고려한 제안'];
+ ['prev','next'].forEach((k,j)=>{$(k).previousElementSibling.textContent=names[j];$(k).setAttribute('aria-label',scenes[i][0]+' · '+names[j])});
+ tab.forEach((v,k)=>v.setAttribute('aria-pressed',String(k===i)));$('at').value=scenes[i][1]*1000;$('play').textContent='처음부터';paint()}
+$('play').onclick=()=>{if(playing){pause();return}
+ if($('play').textContent!=='이어 보기')$('at').value=0;
+ let start=performance.now(),base=+$('at').value;playing=true;$('play').textContent='멈춤';
+ function play(time){if(!playing)return;$('at').value=Math.min(1000,base+(time-start)/(idx===6&&!$("slow").checked?1:5.5));paint();if(+$('at').value<1000)raf=requestAnimationFrame(play);else pause()}
+ raf=requestAnimationFrame(play)
+};
+$('at').oninput=()=>{pause();paint()};document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)pause()});
+document.querySelectorAll('[data-cut]').forEach(b=>b.onclick=()=>{$('at').value=b.dataset.cut;pause();paint()});
+['miss','slow','still','shortfall'].forEach(id=>$(id).onchange=()=>{if(id==='miss')$('at').value=408;if(id==='shortfall')$('at').value=720;pause();paint();$('play').textContent='처음부터'});
+$('still').checked=matchMedia('(prefers-reduced-motion: reduce)').matches;choose(6)
+})();
+</script></body></html>

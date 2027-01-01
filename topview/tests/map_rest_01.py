@@ -30,6 +30,14 @@ def check_boot(page, args, events):
       return app?.screen==='title' && button && button.dataset.action!=='title-early-new' && !button.disabled && !button.closest('[inert]') &&
         button.getBoundingClientRect().width>0;
     }""", timeout=90000)
+    # Exercise the public native core, including its first clear and cap.
+    growth = page.evaluate("""() => {
+      const C=window.HONRO_CORE, hero=C.freshHero('archer');
+      C.grantXP(hero,180);
+      const level=C.levelOf(hero), earned=hero.xp-C.xpAtLevel(level), need=C.xpToNext(level);
+      return [level,earned,need,need-earned,C.pointsEarned(hero),C.MAX_LEVEL,C.XP_CAP];
+    }""")
+    assert growth == [2,45,135,90,4,80,849184], growth
     if args.face_editor:
         page.locator('.honro-title [data-action=settings]').click()
         page.locator('[data-action=settings-page][data-id=records]').click()
@@ -92,7 +100,7 @@ def check_boot(page, args, events):
         editor.close()
     record_health(page, events)
     (args.out/'boot.json').write_text(json.dumps({'status':'PASS','scope':'ordinary title boot and HCE debug entry' if args.face_editor else 'ordinary title boot only',
-        'screen':page.evaluate('HonroApp.screen'),'health':events}, indent=2), encoding='utf-8')
+        'screen':page.evaluate('HonroApp.screen'),'growth':growth,'health':events}, indent=2), encoding='utf-8')
 
 
 def check_tavern(page, context, args, events):

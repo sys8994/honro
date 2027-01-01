@@ -2,6 +2,7 @@
 // 위치와 시각은 엔진이 판정한 값에서만 읽는다. 여기서 정하는 힘이나 피해는 없다.
 import {THREE} from '../characters/world-api.mjs';
 import {add,sub} from './world3d-skill-geometry.mjs';
+import {vfxProfile} from './world3d-vfx-profile.mjs';
 
 const tone=hex=>new THREE.Color(hex);
 const steel=tone(0x93a3a8),paper=tone(0xfffaf0),pale=tone(0xdfe6df),mist=tone(0xb4c3c0),soot=tone(0x1b1d20),dust=tone(0x9b8f7b),dustPale=tone(0xcabfa8);
@@ -72,7 +73,7 @@ export function bladePlane(ink,shape,age,growth){
   }
 }
 
-/** 사생돌. 부채 없이 곧은 한 점으로 꿰뚫는다. */
+/** 결사일섬. 부채 없이 곧은 한 점으로 꿰뚫는다. */
 export function bladeThrust(ink,shape,age,growth){
   const {at,radius}=shape,{forward,side}=bladeFrame(shape),up=cross(side,forward);
   const life=artLife.thrust,go=out(age/.07),fade=1-smooth(.08,life,age),tip=add(at,forward,radius*go);
@@ -507,9 +508,12 @@ export function galeWings(ink,e,time,ground){
     const row=rows.get(p.id)??{points:[],metres:0},at={x:p.xyz.x,y:p.xyz.y,z:p.xyz.z},last=row.points.at(-1),step=last?Math.hypot(at.x-last.x,at.y-last.y,at.z-last.z):0;
     const half=C.galeRule(p.skillRank,p.xyz.windDose).half*(p.castSpec?.width??1),d=unit({x:p.xyz.vx,y:p.xyz.vy,z:p.xyz.vz});
     if(!last||step>.22){
-      row.metres+=step;const f=ground(at.x,at.y,at.z+.3);
-      row.points.push({...at,t:time,half,d,m:row.metres,floor:f?f.z:null});
-      if(row.points.length>96)row.points.shift();
+      // 한 걸음이 1m를 넘으므로 사이를 메워 와류가 각지지 않게 한다.
+      const gap=last?Math.min(12,Math.ceil(step/.24)):1,from=last??{...at,t:time,half,d},since=row.seen??time;
+      for(let i=1;i<=gap;i++){const k=i/gap,q={x:from.x+(at.x-from.x)*k,y:from.y+(at.y-from.y)*k,z:from.z+(at.z-from.z)*k};
+        row.metres+=step/gap;const f=i===gap||i%3===0?ground(q.x,q.y,q.z+.3):null;
+        row.points.push({...q,t:since+(time-since)*k,half:from.half+(half-from.half)*k,d:unit({x:from.d.x+(d.x-from.d.x)*k,y:from.d.y+(d.y-from.d.y)*k,z:from.d.z+(d.z-from.d.z)*k}),m:row.metres,floor:f?f.z:null});}
+      while(row.points.length>150)row.points.shift();
     }
     row.head={...at,half,d};row.seen=time;rows.set(p.id,row);
   }
@@ -526,27 +530,33 @@ function galeWake(ink,{points,head,seen},time){
     const s=sideOf(head.d);
     // 날개. 촉 뒤에서 벌어져 뒤로 젖혀진 얇은 한지와 쇠의 날.
     if(live>0){
-      const flap=.05*Math.sin(time*46),root=add(head,head.d,.10),rows=[0,.34,.68,1].map(u=>{
-        const c=add(add(root,s,k*head.half*u),head.d,-(.16+.62*u*u));c.z+=.16*Math.sin(u*Math.PI*.8)+flap*u;return [c,add(c,head.d,-(.34-.26*u))];});
-      for(let i=1;i<rows.length;i++)ink.quad(rows[i-1][1],rows[i][1],rows[i][0],rows[i-1][0],i<3?mist:pale,.05*live,.05*live,.62*live,.62*live);
-      ink.line(rows.map(r=>r[0]),.060,.50*live,soot,true,f=>.5+.5*f);ink.line(rows.map(r=>r[0]),.026,live,paper,true,f=>.4+.6*f);
+      const flap=.05*Math.sin(time*46),root=add(head,head.d,.10),n=14,edge=[],trail=[];
+      for(let i=0;i<=n;i++){
+        const u=i/n,c=add(add(root,s,k*head.half*u),head.d,-(.10*u+.78*u*u));c.z+=.20*Math.sin(u*Math.PI*.78)+flap*u*u;
+        const notch=.06*(i%2)*(1-u),t=add(c,head.d,-(.40*(1-u)**.6+.05-notch));t.z-=.05*(1-u)+.03*Math.sin(time*38+i*1.7)*(1-u);edge.push(c);trail.push(t);
+      }
+      // 한지 막은 앞날에서 짙고 뒤로 갈수록 비친다. 깃살이 막을 나눈다.
+      for(let i=1;i<=n;i++)ink.quad(trail[i-1],trail[i],edge[i],edge[i-1],mist,.03*live,.03*live,.34*live,.34*live);
+      for(let i=2;i<n;i+=2)ink.line([edge[i],trail[i]],.008,.55*live,soot,true,f=>1-.7*f);
+      ink.line(edge,.030,.42*live,soot,true,f=>1-.7*f);ink.line(edge,.011,.92*live,steel,true,f=>1-.5*f);
+      ink.line(edge,.0045,.9*live,paper,true,f=>Math.sin(Math.PI*Math.min(1,f*1.15))**3);
     }
     // 날 끝에서 풀리는 와류. 뒤로 갈수록 크게 말리고 옅어진다.
     for(const strand of [0,1,2]){
       const row=points.map(q=>{
-        const t=age(q),side=sideOf(q.d),curl=(.05+.34*out(t/.40))*(strand?1:.62),turn=q.m*2.1*k+strand*2.1-t*9*k;
+        const t=age(q),side=sideOf(q.d),curl=(.03+.30*out(t/.45))*(strand?1:.62),turn=q.m*1.35*k+strand*2.1-t*9*k;
         const c=add(q,side,k*(q.half*(.90+.12*out(t/.5))+Math.cos(turn)*curl));c.z+=Math.sin(turn)*curl+.10*t;return c;});
-      if(row.length>2){const n=row.length-1;ink.line(row,strand?.020:.034,strand?.62:.86,strand===2?soot:strand?mist:paper,false,f=>gone(points[Math.round(f*n)])*Math.min(1,f*6));}
+      if(row.length>2){const n=row.length-1;ink.line(row,strand?.010:.014,strand?.40:.62,strand===2?soot:strand?mist:pale,false,f=>gone(points[Math.round(f*n)])*Math.min(1,f*6));}
     }
   }
   for(let i=1;i<points.length;i++){
     const q=points[i],t=age(q),fade=gone(q),side=sideOf(q.d);
     // 베인 바람의 얇은 면. 가운데는 비고 가장자리에 결이 선다.
     const last=points[i-1],ls=sideOf(last.d);
-    for(const k of [-1,1])ink.quad(add(last,ls,k*last.half*.35),add(q,side,k*q.half*.35),add(q,side,k*q.half),add(last,ls,k*last.half),mist,0,0,.17*fade,.17*fade);
+    for(const k of [-1,1])ink.quad(add(last,ls,k*last.half*.35),add(q,side,k*q.half*.35),add(q,side,k*q.half),add(last,ls,k*last.half),mist,0,0,.15*fade,.15*fade);
     // 땅 가까이 지나면 풀과 마른 흙이 바깥으로 눕는다.
     const low=q.floor===null?9:q.z-q.floor;
-    if(low<1.7&&i%2)for(const k of [-1,1]){
+    if(low<1.7)for(const k of [-1,1]){
       const n=noise(i*3.1+k),go=q.half*(.55+.5*n)+1.15*out(t/.42),c={...add(q,side,k*go),z:q.floor+.06+(.55+.6*n)*t-.9*t*t};
       if(c.z>q.floor)ink.line([add(c,side,-k*.22),add(c,q.d,.05),{...add(c,side,k*.16),z:c.z+.07}],.035+.06*n,.46*fade*(1-low/1.9),n>.45?dustPale:soot,true);
     }
@@ -557,7 +567,7 @@ export function galeCut(ink,{at,dir},age){
   const life=artLife.galeCut,f=unit(dir),up=unit(cross(f,sideOf(f))),open=out(age/.08),fade=1-smooth(.10,life,age);
   for(const [lean,w] of [[1,1],[-.7,.72]]){
     const arc=Array.from({length:11},(_,i)=>{const k=i/10*2-1;return add(add(at,up,lean*k*.62*w*open),f,(.34-.52*k*k)*w*open+age*.9);});
-    ink.line(arc,.10*w,.42*fade,soot,true);ink.line(arc,.036*w,fade,paper,true);
+    ink.line(arc,.075*w,.38*fade,soot,true);ink.line(arc,.020*w,.9*fade,paper,true);
   }
   for(let n=0;n<7;n++){const a=noise(n*3),p=add(add(at,f,(.3+1.5*a)*out(age/.3)),up,(noise(n*7)-.5)*.9);ink.line([p,add(p,f,.16+.12*a)],.015,.72*fade,n%3?paper:mist,true);}
 }
@@ -771,7 +781,7 @@ export const artEvents={
   echoRelease:{life:.34,read:ev=>({at:ev.xyz,velocity:JSON.parse(ev.text)}),draw:(ink,{data},age)=>echoRelease(ink,data,age)},
   soulThread:{life:.62,read:ev=>({a:ev.xyz,b:ev.xyz2}),draw:(ink,{data},age)=>threadPull(ink,data.a,data.b,age)},
   wraithTrace:{life:1.25,read:ev=>({points:JSON.parse(ev.text)}),draw:(ink,{data},age)=>retraced(ink,data.points,age)},
-  ringUnspool:{life:.86,read:ev=>JSON.parse(ev.text),draw:(ink,{data},age,growth,reduced)=>wireRing(ink,data,age,growth,reduced)},
+  ringCut:{life:.52,read:ev=>JSON.parse(ev.text),draw:(ink,{data},age,growth,reduced)=>wireRing(ink,data,age+globalThis.HONRO_CORE.ringRule().seconds,growth,reduced)},
   galeCut:{life:.34,read:ev=>({at:ev.xyz,dir:JSON.parse(ev.text)}),draw:(ink,{data},age)=>galeCut(ink,data,age)},
   soulDraw:{life:.74,read:ev=>({at:ev.xyz,to:ev.xyz2,foot:{z:ev.xyz.z-.30},height:Math.max(1.0,Math.min(2.6,ev.size/globalThis.HONRO_CORE.COMBAT_UNITS_PER_METER)),color:new THREE.Color(ev.color)}),draw:(ink,{data},age)=>soulDraw(ink,data,age)},
   gleanLight:{life:.92,read:ev=>({a:ev.xyz,b:ev.xyz2,color:new THREE.Color(ev.color)}),draw:(ink,{data},age)=>gleaned(ink,data.a,data.b,data.color,age)}
@@ -782,6 +792,8 @@ export function standingArts(ink,e,time,reduced,ground){
   const b=e.b,C=globalThis.HONRO_CORE,t=reduced?0:time;
   for(const w of b.whirls??[])whirl(ink,w,w.age,C.whirlRule(w.attack.skillRank).seconds,reduced);
   for(const p of b.projectiles)if(p.mode==='skyWait'&&p.xyz)skyGather(ink,p.xyz,p.blast/C.COMBAT_UNITS_PER_METER,sat(p.age/.35),t,reduced);
+  // 줄이 풀리고 조이는 동안은 판정의 시간을 따른다. 느려지면 함께 느려지고, 조인 순간 벤다.
+  for(const p of b.projectiles)if(p.mode==='ringWait'&&p.ring)wireRing(ink,{...p.ring,seed:p.id},p.age,vfxProfile(p.skill,{rank:p.skillRank}),reduced);
   for(const s of b.screens??[])bladeScreen(ink,s,t,b.round);
   groundBlades(ink,e,time);
   galeWings(ink,e,time,ground);

@@ -1,14 +1,14 @@
 (function(G){'use strict';
 const C=G.HONRO_CORE,config=G.HONRO_PROGRESSION,X=G.HonroContributionXP,clone=x=>JSON.parse(JSON.stringify(x));
 const xpAt=level=>{const n=Math.floor(level);return C.xpAtLevel(n)+Math.round((level-n)*C.xpToNext(n));};
-// Stage rewards keep their established budget; only the amount required to level grows.
-// Campaign rewards use their own 25-level budget, independent of hero XP and save versions.
-const rewardStep=level=>level>=25?0:Math.round(180+90*Math.pow(level-1,1.65));
-function rewardXpAt(level){
- const n=Math.floor(level);
+// Config levels are historical budget coordinates. Round each full step before
+// interpolating, including the original 1.5x curve used for recruits and act 3+.
+function rewardXpAt(level,scaled=false){
+ const n=Math.floor(level),cap=scaled?30:25;
+ const step=i=>i>=cap?0:Math.round((180+90*Math.pow(i-1,1.65))*(scaled?1.5:1));
  let xp=0;
- for(let i=1;i<Math.min(25,n);i++)xp+=rewardStep(i);
- return xp+Math.round((level-n)*rewardStep(n));
+ for(let i=1;i<Math.min(cap,n);i++)xp+=step(i);
+ return xp+Math.round((level-n)*step(n));
 }
 const plan=id=>config.stages[id-1];
 const rewardClasses=b=>G.HonroSplitCampaign?.active(b)?C.CLASS_IDS:[...new Set(b.units.filter(u=>campaignHero(b,u)).map(u=>u.cls))];
@@ -44,23 +44,35 @@ function legacyCampaignAnchor(last=20){
  for(const st of G.HONRO_CONTENT.stages.filter(s=>s.id<=last)){
   const p=plan(st.id),start=rewardXpAt(p.entryLevel),end=rewardXpAt(p.exitLevel),shift=Math.max(0,...roster.map(cls=>xp[cls]-start));
   for(const cls of roster)xp[cls]=Math.max(xp[cls],end+shift);
-  if(st.recruit){if(!roster.includes(st.recruit))roster.push(st.recruit);xp[st.recruit]=Math.max(xp[st.recruit],xpAt(joinLevel(st)));}
+  if(st.recruit){if(!roster.includes(st.recruit))roster.push(st.recruit);xp[st.recruit]=Math.max(xp[st.recruit],rewardXpAt(joinLevel(st),true));}
  }
  return Math.max(...roster.map(cls=>xp[cls]));
 }
-const budget=id=>{const p=plan(id),current=p.rewardCurve==='current',start=current?(id===21?legacyCampaignAnchor(20):xpAt(p.entryLevel)):rewardXpAt(p.entryLevel),end=current?xpAt(p.exitLevel):rewardXpAt(p.exitLevel),total=end-start;return {start,end,total,combat:Math.round(total*config.combatShare)};};
-function actionWeight(a){if(!a)return 0;if(a.type==='multi')return(a.actions||[]).reduce((n,a)=>n+actionWeight(a),0);if(a.type==='sniperAmbush')return a.n*C.MONSTER_KINDS.crow.xp;if(a.type==='spawn')return a.n*(C.MONSTER_KINDS[a.kind]?.xp??1);return 0;}
+function budget(id){
+ const p=plan(id),scaled=p.rewardCurve==='current';
+ const start=scaled&&id===21?legacyCampaignAnchor(20):rewardXpAt(p.entryLevel,scaled);
+ const end=rewardXpAt(p.exitLevel,scaled),total=end-start;
+ return {start,end,total,combat:Math.round(total*config.combatShare)};
+}
+function actionWeight(a){if(!a)return 0;if(a.type==='multi')return(a.actions||[]).reduce((n,a)=>n+actionWeight(a),0);if(a.type==='sniperAmbush')return a.n*C.MONSTER_KINDS.crow.xp;if(a.type==='spawn')return a.n*(C.MONSTER_KINDS[a.kind]?C.monsterXpWeight(a.kind,a.elite):1);return 0;}
 const validLimit=limit=>limit&&['start','end','total','combat'].every(key=>Number.isFinite(limit[key])&&limit[key]>=0)&&limit.end>=limit.start;
 function rememberLimit(b){
   const g=b?.honroGrowth,state=g?.ledger?.stages?.[b.honroStage];
   if(state&&validLimit(g.limit))state.limit=clone(g.limit);
 }
 function initialize(b,profile){
-  for(const u of b.units)if(u.side===0&&!u.summoned||u.honroAlly){const stats=C.heroStats({...((u.side===0&&!u.summoned&&!u.enthrall?b.heroes?.[u.cls]:null)||{xp:C.xpAtLevel(u.level||1)}),ranks:u.ranks||{}},u.cls,u.loadout);u.critChance=stats.critChance;u.critMultiplier=stats.critMultiplier;}
+  for(const u of b.units)if(u.side===0&&!u.summoned||u.honroAlly){
+    const hero=u.side===0&&!u.enthrall&&b.heroes?.[u.cls];
+    // A turn saved under the old curve has old maxima. Rebase without a free refill.
+    if(hero&&b.turnSchema&&u.level!==C.levelOf(hero))C.applyHero(u,hero,false,'restore');
+    const stats=hero?C.heroStats({...hero,ranks:u.ranks},u.cls,u.loadout):C.criticalStats(u.cls,C.heroLevelFor(u.level||1),u.ranks);
+    u.critChance=stats.critChance;u.critMultiplier=stats.critMultiplier;
+  }
   if(b.mode!=='campaign')return;
   if(b.honroGrowth?.ledger?.stages?.[b.honroStage]){
     X.upgradeBalance(contributionState(b));reconcileWounds(b);rememberLimit(b);return;
   }
+  if(b.tvCteCampaign&&b.honroCounters)b.honroCounters.initialEnemies=b.units.filter(u=>u.side===1&&!u.honroObjectiveTarget).length;
   const ledger=clone(profile.honroGrowth||{version:config.version,stages:{}});ledger.version=config.version;ledger.stages??={};
   const id=b.honroStage,hadRecord=!!ledger.stages[id];
   ledger.stages[id]??={combat:{},cleared:!!profile.cleared[id]};

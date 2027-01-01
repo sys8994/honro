@@ -184,10 +184,11 @@ export function monsterStats(id:string,level:number){
   return {hp:Math.round(kind.hp*(1+MONSTER_GROWTH.hp*n)),attack:kind.attack*(1+MONSTER_GROWTH.attack*n),
     rank:Math.max(1,Math.min(kind.rankMax,1+Math.floor(n/kind.rankEvery)))};
 }
+export const monsterXpWeight=(id:string,elite=false)=>monsterKind(id).xp*(elite?1.25:1);
 /** Fresh construction only. Saved battles keep their turn state. */
 export function applyMonsterStats(u:Unit,id:string,level:number){
   const s=monsterStats(id,level),kind=MONSTER_KINDS[id];
-  Object.assign(u,{monsterKind:id,level,hp:s.hp,maxHp:s.hp,attack:s.attack,armor:0,honroXpWeight:kind.xp*(u.elite?1.25:1)});
+  Object.assign(u,{monsterKind:id,level,hp:s.hp,maxHp:s.hp,attack:s.attack,armor:0,honroXpWeight:monsterXpWeight(id,u.elite)});
   u.ranks={};
   for(const skill of u.loadout)u.ranks[skill]=s.rank;
   return u;

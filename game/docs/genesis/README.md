@@ -8,6 +8,10 @@
 
 **창작은 축적하고 기술은 교체할 수 있게 한다.** 처음 해결하려던 문제는 웹에서 아름답고 자연스러운 혼로를 선명하고 부드럽게 플레이하는 것이다. 이번 세대의 제작 목표는 연목의 첫 여정부터 무명사 결말까지 1~6막 전체다. 엔진 재작성률과 문서 수는 성과가 아니다.
 
+**막마다 기억에 남는 빛과 날씨** · [ESSENCE W4](essence/E0_PHILOSOPHY.ko.md) · [CRAFT P-033](craft/PRINCIPLES.ko.md#p-033) · [LIGHT 두 단계 기획과 막별 방향](LIGHT_PLAN.ko.md)
+
+**한 발의 감상과 타격감** · [ESSENCE P1](essence/E0_PHILOSOPHY.ko.md) · [CRAFT P-032](craft/PRINCIPLES.ko.md#p-032) · [SHOT 기획과 작업 범위](SHOT_PLAN.ko.md) · [구도 시안](SHOT_STORYBOARD.ko.html)
+
 ## 본편 플레이와 장 구성
 
 [FLOW 확정 기획](FLOW_PLAN.ko.md) · [CRAFT P-031](craft/PRINCIPLES.ko.md#p-031) · [FLOW-1A](FLOW_1A_REPORT.ko.md)에서 6장 운상정을 독립시키고 7장 벼랑의 부처에 축의 증거를 옮겼다. [FLOW-1B](FLOW_1B_REPORT.ko.md)는 운상정 지형과 동행, 물레와 귀로의 현행 구현이다. [FLOW-0](FLOW_0_REPORT.ko.md)은 개편 전 5장의 기록이다. 2막은 총 10장이다.

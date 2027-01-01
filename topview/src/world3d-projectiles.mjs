@@ -43,6 +43,7 @@ export function visualAction(b){return b&&JSON.stringify(b.enemyTurn?.groups[b.e
   ?[b.round,'group',b.enemyTurn.cursor]:[b.round,b.shot,b.active,b.summonTurn?.index]);}
 const baseY = 0.028;
 const clay = new THREE.Color(0x9a6a46);
+const groove = new THREE.Color(0x241a14);
 
 const lit = color => new THREE.MeshStandardMaterial({color, roughness: .83});
 const piece = (geometry, color, tint = false, material = lit(color),role='surface') => ({geometry, material, tint,role});
@@ -209,6 +210,9 @@ export function projectileKind(shot) {
   if (shot.skill.startsWith('S')) return 'blade';
   return 'spirit';
 }
+
+// 결사일섬의 끝점 표시 반지름(m).
+const THRUST_MARK=.20;
 
 export class WorldProjectiles {
   constructor(world, spatial, scale, artifacts, artFx=true, impactFx=true, refined=true,polished=true,growth=true,reactions=true) {
@@ -511,13 +515,25 @@ export class WorldProjectiles {
     return {origin,edge};
   }
 
-  // 사생돌은 면이 아니라 앞으로 뾰족한 한 줄기다. 세운 날과 눕힌 날을 겹쳐 어느 쪽에서 보아도 가늘게 읽힌다.
+  // 결사일섬은 면이 아니라 앞으로 뾰족한 한 줄기다. 세운 날과 눕힌 날을 겹쳐 어느 쪽에서 보아도 가늘게 읽힌다.
   drawThrustGuide(e,{at,radius,angle,elevation=0,thrust}){
     const lift=p=>({...p,z:p.z+baseY}),n=18;
     // Seen along its length the needle hides its reach; the ground shows it.
     const ahead=bladeFrame({angle,pitch:elevation,roll:0}).forward,end={x:at.x+ahead.x*radius,y:at.y+ahead.y*radius,z:at.z+ahead.z*radius};
+    const point=e.sweepTerrain(at,end,0)?.point??end,tip=lift(point);
     this.color.set('#bdbca3').multiplyScalar(.72);
-    for(const [a,b] of projectGroundPath([at,e.sweepTerrain(at,end,0)?.point??end],this.spatial.support))this.segment(a,b);
+    for(const [a,b] of projectGroundPath([at,point],this.spatial.support))this.segment(a,b);
+    // Where the point arrives: one open brush ring across the thrust, and its foot on the ground.
+    const {forward,side}=bladeFrame({angle,pitch:elevation,roll:0});
+    const up={x:side.y*forward.z-side.z*forward.y,y:side.z*forward.x-side.x*forward.z,z:side.x*forward.y-side.y*forward.x};
+    const ring=Array.from({length:33},(_,i)=>{const a=-2.2+i/32*5.7,c=Math.cos(a)*THRUST_MARK,s=Math.sin(a)*THRUST_MARK;
+      return {x:tip.x+side.x*c+up.x*s,y:tip.y+side.y*c+up.y*s,z:tip.z+side.z*c+up.z*s};});
+    this.bladeGuide.stroke(tip,ring);
+    const floor=this.ground(point.x,point.y,point.z+.12);
+    if(floor&&tip.z-floor.z>THRUST_MARK){
+      this.path([{...tip,z:tip.z-THRUST_MARK},floor],true);
+      this.ring(floor,.12,false,true,16);
+    }
     for(const roll of [0,90]){
       const {forward,side}=bladeFrame({angle,pitch:elevation,roll});
       const on=(k,w)=>({x:at.x+forward.x*radius*k+side.x*w,y:at.y+forward.y*radius*k+side.y*w,z:at.z+forward.z*radius*k+side.z*w});
@@ -528,7 +544,7 @@ export class WorldProjectiles {
           const k=i/n,w=half*(k<.3?Math.sin(k/.3*Math.PI/2):1-((k-.3)/.7)**1.5);
           axis.push(lift(on(reach*(.10+.90*k),0)));edge.push(lift(on(reach*(.10+.90*k),s*w)));
         }
-        this.bladeGuide.stroke(axis,edge,{strength:roll?.55:.9});
+        this.bladeGuide.stroke(axis,edge,{strength:roll?.3:.5});
       }
     }
   }
@@ -855,8 +871,9 @@ export class WorldProjectiles {
     const color=this.color;
     for(const path of geometry.boundary)this.ink.line(path,.027*growth.width,alpha*(stake.active?1:.64),color);
     for(const path of geometry.mark){
-      this.ink.line(path,.067*growth.width,alpha*.15,color);
-      this.ink.line(path,.037*growth.width,Math.min(.98,alpha*growth.alpha+shimmer*.26),color,true,f=>.70+.30*f);
+      // 땅에 팬 금이 먼저 보이고, 그 안쪽에 기운이 낮게 깔린다.
+      this.ink.line(path,.075*growth.width,alpha*.72,groove,false);
+      this.ink.line(path,.026*growth.width,Math.min(.90,alpha*growth.alpha*.62+shimmer*.34),color,true,f=>.35+.65*f);
     }
     for(const path of geometry.trigger)this.ink.line(path,.030,Math.min(.98,alpha+.15+shimmer*.18),color);
     if(geometry.posts){

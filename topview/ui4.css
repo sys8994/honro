@@ -74,6 +74,17 @@
     background:radial-gradient(ellipse,#080605a8,transparent 74%)!important;border:0!important;
     box-shadow:none!important;opacity:1;filter:none;
   }
+  & #hero-switches .party-level {
+    position:absolute;z-index:4;left:var(--face);bottom:1px;transform:translateX(-65%);
+    min-width:1.15em;padding:1px 3px;text-align:center;pointer-events:none;
+    font:700 max(12px,var(--type))/1.1 var(--type-serif);font-variant-numeric:tabular-nums;
+    color:#ffe0a0;background:#18130eef;border-radius:3px;box-shadow:0 0 3px #000;
+  }
+  & .ui4-xp {
+    grid-column:1/-1;grid-row:2;justify-self:start;white-space:nowrap;pointer-events:none;
+    padding:2px 6px 4px;background:linear-gradient(90deg,#120f0dd9,#120f0d99 90%,transparent);
+    font-size:max(12px,var(--type));font-variant-numeric:tabular-nums;color:#ffe4ad;
+  }
   & #hero-switches .portrait {
     display:block;width:var(--face)!important;height:var(--face)!important;
     border-radius:50%;object-fit:cover;object-position:50% 26%;background:#1a1714;
@@ -492,6 +503,7 @@
   }
   & #hero-switches .player-chip>span::after {width:100%;height:3px;bottom:1px;--hp:#a4c771}
   & #hero-switches .player-chip[data-danger]>span::after {--hp:#e15434}
+  & #hero-switches .party-level {left:auto;right:1px;bottom:7px;transform:none;font-size:11px}
   & .player-chip :is(strong,small) {display:none}
   & .ui4-party .hud-vitals {
     position:relative;inset:auto;grid-column:2;grid-row:1;width:clamp(108px,11.5em,150px);height:clamp(39px,3.8em,52px);
@@ -501,7 +513,7 @@
   & .hud-vitals .meter .vital-name {position:absolute;clip-path:inset(100%);width:1px}
   & .hud-vitals .meter label span:last-child {padding-left:5px}
   & .ui4-party #allied-roster {
-    grid-column:1/3;grid-row:2;max-height:3.3em;max-width:40vw;display:flex;gap:4px;align-items:start;margin-top:3px;
+    grid-column:1/3;grid-row:3;max-height:3.3em;max-width:40vw;display:flex;gap:4px;align-items:start;margin-top:3px;
   }
   & .ui4-party .allied-chip {padding:2px;flex:none;font-size:var(--type)!important}
   & .ui4-party .allied-chip :is(span,small) {font-size:inherit!important}
@@ -639,7 +651,7 @@
     }
     & .ui4-party {gap:3px;width:calc(76vw - var(--left) - var(--right) - 6px);grid-template-columns:max-content 1fr}
     & .ui4-party .hud-vitals {width:100%;max-width:130px}
-    & .ui4-party #combat-status {inset:55px auto auto 0!important}
+    & .ui4-party #combat-status {inset:74px auto auto 0!important}
     & .ui4-party #allied-roster {grid-column:2;max-width:32vw}
     & .ui4-map #camera-reset:not([hidden]) {top:calc(100% + 2px);right:0}
     & .ui4-map:has(#minimap-dock[hidden]) #camera-reset {top:22px}
@@ -651,7 +663,8 @@
     --cell:clamp(45px,calc(48px * var(--hud)),13vw);--gap:3px;
     & .battle-head .battle-chapter {display:none}
     & .ui4-party:has(.player-chip:nth-child(4)) .hud-vitals {grid-row:2;grid-column:1;width:128px}
-    & .ui4-party:has(.player-chip:nth-child(4)) #allied-roster {grid-row:3;grid-column:1/3}
+    & .ui4-party:has(.player-chip:nth-child(4)) .ui4-xp {grid-row:3}
+    & .ui4-party:has(.player-chip:nth-child(4)) #allied-roster {grid-row:4;grid-column:1/3}
     & .ui4-party:has(.player-chip:nth-child(4)) #combat-status {inset:55px auto auto 135px!important}
     & .ui4-party:not(:has(.player-chip:nth-child(4))) .meter label {font-size:10px!important}
     & .ui4-party #hero-switches {grid-column:1!important}

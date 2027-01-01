@@ -68,8 +68,9 @@ test('one seed is one herd and one sky, and each can change without the other',(
 });
 
 test('foes follow the hero\'s level or the one that was set',()=>{
-  const level=more=>{const hero={side:0,level:12};const z=F.herd(3)[1];return F.stand({units:[hero]},options(3,more),z,1,0)[0].level;};
-  assert.equal(level({}),12);assert.equal(level({foeLevel:27}),27);
+  const level=(more,hero={side:0,level:23})=>{const z=F.herd(3)[1];return F.stand({units:[hero]},options(3,more),z,1,0)[0].level;};
+  // 동행은 80까지, 적은 30까지 자란다. 두 레벨에 하나씩 따라온다.
+  assert.equal(level({}),12);assert.equal(level({foeLevel:27}),27);assert.equal(level({},{side:0,level:80}),30);
 });
 
 test('the hanging tarn feeds the stream and the stream pours off the rim',()=>{
