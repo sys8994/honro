@@ -17,7 +17,7 @@ export const STAND=Object.freeze({
   wave:{lean:.45,pitch:25*deg,near:6,far:22,rate:4.2},
   ring:{lean:0,pitch:38*deg,near:5.6,far:16,rate:8,wide:1},
   trace:{lean:.85,pitch:23*deg,near:5.2,far:20,rate:4},
-  gather:{lean:.74,pitch:20*deg,near:7.4,far:25,rate:4.8},
+  gather:{lean:.74,pitch:20*deg,near:7.4,far:25,rate:6.4},
   tether:{lean:.72,pitch:15*deg,near:4.6,far:17,rate:6},
   strike:{lean:.52,pitch:11*deg,near:3.3,far:6.4,rate:9},
   landing:{lean:.40,pitch:25*deg,near:5.6,far:12,rate:5},

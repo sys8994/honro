@@ -11,11 +11,12 @@ import {uploadPrefix} from './world3d-instance-upload.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {createArtQSkillGlow,prepareImpact} from './world3d-artq-effects.mjs';
 import {artEvents,artLife,bladeFrame,bladePlane,bladeRing,bladeThrust,skyStrand,standingArts} from './world3d-vfx-arts.mjs';
-import {tetraEdges,tetraFaces,shellPoint,spherePoints,directionFrame,orbitWorldPoint,crescentProfile,wavePlan,waveSlices,WAVE_FRONT_SPEED} from './world3d-skill-geometry.mjs';
+import {tetraEdges,tetraFaces,shellPoint,directionFrame,orbitWorldPoint,crescentProfile,wavePlan,waveSlices,WAVE_FRONT_SPEED} from './world3d-skill-geometry.mjs';
 
 import {flightProfiles,FlightHistory,FlightRibbons,arrowForm,flyPalette} from './world3d-vfx-flight.mjs';
 import {drawFlightElement,elementalModels,gourdPose} from './world3d-vfx-models.mjs';
 import {BladeGuide} from './world3d-blade-guide.mjs';
+import {spherePoints} from './world3d-skill-geometry.mjs';
 import {GuideRibbon} from './world3d-guide-ribbon.mjs';
 
 // 견인참 hook rides the pulled body; its cords never reach past the caster.

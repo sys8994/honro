@@ -1299,7 +1299,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       // the branches when everything fits nearer; otherwise they thin out.
       let leaves=veiled(s.arm);
       if(leaves)for(let near=s.arm-.5;near>=fit;near-=.5)if(!veiled(near)){s.arm=near;leaves=false;break;}
-      const last=view.stage==='result',yaw=s.yaw+(last?s.side*(.04+.10*s.stay):0),arm=s.arm+(last?1.1*Math.min(1,s.stay):0);
+      const last=view.stage==='result',yaw=s.yaw+(last?s.side*(.04+.10*Math.min(2.5,s.stay)):0),arm=s.arm+(last?1.1*Math.min(1,s.stay):0);
       const goal=standEye(s.centre,yaw,s.pitch,arm);
       if(!rig.eye){
         const from=shown.position,ahead=new THREE.Vector3(0,0,-1).applyQuaternion(shown.rotation),speed=shot.yaw===undefined?0:Math.min(9,shot.flightSpeed*.3);
