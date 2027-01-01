@@ -268,7 +268,7 @@ export async function openRebirth(packet){
           grade.bloomGain.value=look.mix('bloom',arrival);
           grade.shadowsTint.value.fromArray(look.mix('shadowsTint',arrival));grade.lightsTint.value.fromArray(look.mix('lightsTint',arrival));
           compose.shaftColor.value.setRGB(...look.mix('shaft',arrival));compose.aoTint.value.setRGB(...look.mix('aoTint',arrival));
-          if(own?.weathered&&look.veil){look.sheet(sun.color,look.veil*.55,1);look.sheet(hemisphere.color,look.veil*.5,1);grade.saturation.value*=1-.16*look.veil;grade.contrast.value*=1-.05*look.veil;}
+          if(own?.weathered&&look.veil){look.sheet(sun.color,look.veil*.55,1);look.sheet(hemisphere.color,look.veil*.5,1);grade.saturation.value*=1-.16*look.veil;grade.contrast.value*=1-.05*look.veil;hemisphere.intensity*=1-.4*look.veil**2;world.environmentIntensity*=1-.4*look.veil**2;}
           if(!opening&&(!own||own.weathered)&&weather&&!(traits?.underground&&look.closed(arrival)>.5)){
             sun.intensity*=weather.key;hemisphere.intensity*=weather.fill;
             shadow.intensity*=.36+.64*weather.key;

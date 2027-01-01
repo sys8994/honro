@@ -153,7 +153,7 @@ export function createLook(profile='inn',hours=null,own=null){
     veil={'broken-cloud':.5,fog:.55,rain:.62+.36*s}[weather?.id]*(weather?.id==='rain'?Math.min(1,.55+s):s)||0;
     damp={fog:1,rain:.62,'broken-cloud':.06}[weather?.id]*s||0;
   }
-  function cover(){
+  function shroud(){
     if(!veil&&!damp)return;
     const shape=sky.cloudShape.value;shape.x=Math.min(.97,shape.x+veil*.42);shape.y=Math.min(1,shape.y+veil*.14);
     for(const k of ['zenith','middle','rim'])sheet(sky[k].value,veil*.78,1-.14*veil);
@@ -177,7 +177,7 @@ export function createLook(profile='inn',hours=null,own=null){
     fog.fogShape.value.fromArray(mix('fogShape',t));fog.fogPhase.value.fromArray(mix('fogPhase',t));
     fog.farWood.value.fromArray(mix('farWood',t));fog.hollow.value.fromArray(mix('hollow',t));
     fog.sunDir.value.copy(direction('direction',t));
-    cover();
+    shroud();
   }
   apply(0);
   return {sky,fog,apply,overcast,sheet,get veil(){return veil;},get damp(){return damp;},mix,closed,light,direction,key,strength,phase,count};

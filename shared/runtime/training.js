@@ -38,7 +38,7 @@ function carry(p,id){
  set[[1,2,3].find(i=>!set[i])??1]=id;
  C.sanitizeLoadout(p,s.cls);
 }
-const controls=()=>[['training-kit','records','기예·장비'],['training-field','frame','무리와 풍경'],['training-reset','retry','다시 세우기']].map(([action,mark,name])=>
+const controls=()=>[['training-kit','records','기예·장비'],['training-field','ridge','무리와 풍경'],['training-reset','retry','다시 세우기']].map(([action,mark,name])=>
  `<button class="icon field-tool" data-action="${action}" aria-label="${name}">${G.HonroMenuUI.insignia(mark)}</button>`).join('');
 
 function practiceHero(b){return b.units.find(v=>v.side===0&&!v.summoned&&!v.enthrall&&v.id.startsWith('p-'))||b.units.find(v=>v.side===0&&!v.summoned&&!v.enthrall);}
@@ -98,11 +98,14 @@ setInterval(()=>{
 const winds=[['any','무작위'],['-20','동풍 20'],['-8','동풍 8'],['0','무풍'],['8','서풍 8'],['20','서풍 20']];
 const tick=(key,title)=>`<div class="setting"><label for="field-${key}">${title}</label><input id="field-${key}" type="checkbox" data-field="${key}" ${options[key]?'checked':''}></div>`;
 function fieldWindow(app){
- const {choice,group,shell}=G.HonroMenuUI,pick=(key,title,values,value)=>choice('field-'+key,title,values,value,`data-field="${key}"`);
+ const {choice,group,shell}=G.HonroMenuUI,pick=(key,title,values,value)=>{
+  const row=choice('field-'+key,title,values,value,`data-field="${key}"`);
+  return values.length>4?row.replace('setting choice','setting choice many'):row;
+ };
  const b=app.engine.b,now=F.sky(options),linked=options.foeLevel===null,level=options.foeLevel??practiceHero(b).level;
- const named=(key,table)=>[['any',options[key]==='any'?`무작위 · ${table[now[key]][0]}`:'무작위'],...Object.entries(table).map(([id,[name]])=>[id,name])];
- shell(app,'무리와 풍경',group('풍경',pick('time','시간대',named('time',F.hours),options.time)+pick('weather','날씨',named('weather',F.weathers),options.weather)
-   +pick('wind','바람',winds.map(([id,name])=>[id,id==='any'&&options.wind===null?`${name} · ${windName(now.wind)}`:name]),options.wind??'any')+'<button class="menu-row" data-action="training-sky">다른 풍경</button>')
+ const named=table=>[['any','무작위'],...Object.entries(table).map(([id,[name]])=>[id,name])];
+ shell(app,'무리와 풍경',group('풍경',pick('time',`시간대 · ${F.hours[now.time][0]}`,named(F.hours),options.time)+pick('weather',`날씨 · ${F.weathers[now.weather][0]}`,named(F.weathers),options.weather)
+   +pick('wind',`바람 · ${windName(now.wind)}`,winds,options.wind??'any')+'<button class="menu-row" data-action="training-sky">다른 풍경</button>')
   +group('무리',pick('linked','적의 레벨',[['1','동행과 같이'],['0','직접 정하기']],linked?'1':'0')
    +(linked?'':`<div class="volume-setting"><label for="field-foeLevel">적의 레벨<output>${level}</output></label><input type="range" id="field-foeLevel" data-field="foeLevel" min="1" max="30" step="1" value="${level}" oninput="this.previousElementSibling.lastElementChild.textContent=this.value"></div>`)
    +pick('idle','적의 행동',[['0','싸운다'],['1','가만히 있는다']],options.idle?'1':'0')
@@ -159,6 +162,8 @@ function revive(app,e){
  }
 }
 let shot=null;
+// 상대 차례가 오면 그 발사의 셈을 닫는다.
+const ours=b=>!!shot&&b.side===0&&b.round===shot.round;
 function showReadout(app){
  let node=app.root.querySelector('.field-readout');
  if(!options.readout){node?.remove();return;}
@@ -174,20 +179,20 @@ function attach(app,e){
  e.fire=(...args)=>{
   const u=e.active,own=u?.side===0&&!u.summoned,done=fire(...args);
   if(done&&own&&!e.previewing){
-   shot={damage:0,hits:0,impulse:0,reach:0,from:new Map(b.units.filter(v=>v.side===1&&!v.dead).map(v=>{const p=foot(v);return [v.id,p&&{x:p.x,y:p.y,z:p.z}];}))};
+   shot={round:b.round,damage:0,hits:0,impulse:0,reach:0,from:new Map(b.units.filter(v=>v.side===1&&!v.dead).map(v=>{const p=foot(v);return [v.id,p&&{x:p.x,y:p.y,z:p.z}];}))};
    refill(b);
   }
   return done;
  };
- e.hurt=(u,...args)=>{const before=u.hp,out=hurt(u,...args);if(shot&&!e.previewing&&u.side===1&&u.hp<before){shot.damage+=before-u.hp;shot.hits++;}return out;};
- e.onEvent=ev=>{if(shot&&ev.name==='hpxImpulse'&&b.side===0)shot.impulse+=ev.impulse;event(ev);};
+ e.hurt=(u,...args)=>{const before=u.hp,out=hurt(u,...args);if(ours(b)&&!e.previewing&&u.side===1&&u.hp<before){shot.damage+=before-u.hp;shot.hits++;}return out;};
+ e.onEvent=ev=>{if(ours(b)&&ev.name==='hpxImpulse')shot.impulse+=ev.impulse;event(ev);};
  e.newRound=()=>{round();revive(app,e);refill(b);};
  e.combatEnemies=()=>b.practiceIdle?[]:foes();
  shot=null;showReadout(app);
 }
 function measure(app){
  const e=app.engine,b=e.b;
- if(shot&&b.side===0)for(const [id,p] of shot.from){
+ if(ours(b))for(const [id,p] of shot.from){
   const u=p&&e.unit(id),q=u&&(u.hpx?.position??e.actorWorld?.(u));
   if(q)shot.reach=Math.max(shot.reach,Math.hypot(q.x-p.x,q.y-p.y,q.z-p.z));
  }

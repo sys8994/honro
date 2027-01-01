@@ -131,8 +131,8 @@ test('every angular active uses the requested minimum, default and maximum in it
       const shot=roots[Math.floor(roots.length/2)];
       assert.ok(shot?.xyz,skill.id+' missing actual world flight');
       const pitch=Math.atan2(shot.xyz.vz,Math.hypot(shot.xyz.vx,shot.xyz.vy))*180/Math.PI;
-      // 협참의 두 날은 같은 고각에서 좌우로 벌어져 나가므로 수평 속도가 조금 더 크다.
-      if(skill.id==='S11'){assert.ok(Math.sign(pitch)===Math.sign(angle)&&Math.abs(pitch)<=Math.abs(angle)+1e-6&&Math.abs(pitch-angle)<8,`S11: ${pitch} vs ${angle}`);continue;}
+      // 협참의 두 날은 좌우로 벌어지며, 겨눈 점에서 다시 만나도록 중력이 당길 만큼 들려 나간다.
+      if(skill.id==='S11'){assert.ok(pitch-angle>-8&&pitch-angle<20,`S11: ${pitch} vs ${angle}`);continue;}
       // 달리는 기예는 겨눈 고각과 상관없이 땅을 따르고, 나는 돌진은 겨눈 각보다 늘 높이 떠난다.
       const {rise,gain,top}=C.leapRule,leaves=['S01','S15','S09'].includes(skill.id)?0:C.SKILLS[skill.id].branch==='rush'?Math.min(top,rise+gain*angle):angle;
       assert.ok(Math.abs(pitch-leaves)<=1e-6,`${skill.id}: ${pitch} vs ${leaves}`);

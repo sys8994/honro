@@ -1,5 +1,5 @@
 globalThis.HONRO_OPTIONAL_MODULES={
-  training:{url:new URL("./act1-training.a9a3343c1e2f84ae.mjs",import.meta.url).href,global:'HonroTraining'}
+  training:{url:new URL("./act1-training.61dede5d3efc30e5.mjs",import.meta.url).href,global:'HonroTraining'}
 };
 (function(G){'use strict';
 // Embedded/full pages already execute these scripts in their original order.

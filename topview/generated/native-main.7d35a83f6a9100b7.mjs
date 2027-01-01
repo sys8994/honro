@@ -1228,7 +1228,7 @@
                 case 'training-field':
                 case 'training-sky':
                 case 'training-herd':
-                    if(this.training&&this.engine&&this.screen==='battle')G.HonroTraining.act(this,action);
+                    if(this.training&&this.engine&&this.screen==='battle')G.HonroTraining.act(this,a);
                     break;
                 case 'training-reset':
                     this.launch(1, true, this.selected);

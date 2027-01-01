@@ -4,7 +4,7 @@ import {THREE} from '../characters/world-api.mjs';
 // stronger turn. The actual acceleration stays in the engine.
 export const windBend=speed=>Math.sign(speed)*Math.min(1,Math.sqrt(Math.abs(speed)/20));
 
-const capacity=288;
+const capacity=640;
 const vertexShader=`
 attribute vec4 seed;
 uniform vec3 center, extent, drift, velocity;
@@ -95,7 +95,8 @@ export function createEnvironmentParticles(world,renderer){
       wind=initial?target:THREE.MathUtils.lerp(wind,target,dt*4);
       // Keep their own fall or rise. A fixed eastward offset used to send
       // motes east even with the strongest westward wind.
-      if(field)flow.set(wind*(rain?1.65:.35),rain?-10.5:.34,0);
+      // Rain keeps leaning past that response: a gale drives it well off the plumb line.
+      if(field)flow.set(wind*(rain?1.65:.35)+(rain?fieldWind*.13:0),rain?-10.5:.34,0);
       else flow.set(rain?.75:.22,rain?-10.5:.34,rain?.19:.12);
       drift.addScaledVector(flow,dt);
       drift.set(drift.x%extent.x,drift.y%extent.y,drift.z%extent.z);
@@ -106,7 +107,9 @@ export function createEnvironmentParticles(world,renderer){
       center.add(camera.position);
       center.y-=rain ? .25 : 1.45;
       const mobile=touch.matches||Math.min(renderer.domElement.width,renderer.domElement.clientWidth||Infinity)<880;
-      const budget=rain?(mobile?144:capacity):(mobile?44:80);
+      // Above a steady rain the air fills quickly; the cloudburst is twice as thick.
+      const burst=rain?1+1.2*THREE.MathUtils.smoothstep(weather.strength,.75,1):1;
+      const budget=rain?(mobile?144:288)*burst:(mobile?44:80);
       count=Math.round(budget*weather.strength*(reduced ? .33 : 1));
       mesh.geometry.instanceCount=count;
       mesh.visible=count>0;

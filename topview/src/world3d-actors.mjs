@@ -1235,7 +1235,7 @@ class WorldActors extends ActorMotion {
         // 담허 puts the tool away and takes it out, the others shift the grip.
         const sw=this.stanceSwitch?.unit===u.id?this.stanceSwitch:null;
         // 충전을 누르면 남은 전환을 세 배로 줄인다. 겨눔은 처음부터 바로 받는다.
-        const hurry=charging&&(entry.toolSwap?.at>-Infinity||entry.stanceMotion||clock-entry.aimPreparationStarted<.57)?dt*2.2:0;
+        const hurry=charging&&(entry.toolSwap?.at>-Infinity||entry.stanceMotion||kind==='damheo'&&clock-entry.aimPreparationStarted<.57)?dt*2.2:0;
         if(hurry){entry.aimPreparationStarted-=hurry;if(entry.toolSwap)entry.toolSwap.at-=hurry;}
         entry.stanceRush=sw&&(entry.stanceRushed??=sw.state)===sw.state?(entry.stanceRush??0)+hurry:0;
         if(entry.stanceRushed!==sw?.state)entry.stanceRushed=sw?.state;

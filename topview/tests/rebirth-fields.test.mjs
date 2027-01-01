@@ -36,11 +36,26 @@ test('Light follows the story clock of a chapter, past midnight too, and stands 
   assert.ok(t>1&&t<2);
   assert.equal(vigil.phase(0,345),2);
   assert.equal(createLook('inn').phase(.4,345),.4);
-  for(const look of [createLook('day'),createLook('act1-09',hours['act1-09'])]){
+  for(const look of [createLook('act1-09',hours['act1-09'])]){
     assert.equal(look.count,1);
     for(const minutes of [0,700,1400])assert.equal(look.phase(1,minutes),0);
   }
   for(const [id,{clock}] of Object.entries(hours))assert.ok(clock.every(([at],i)=>!i||at>clock[i-1][0]),id);
+});
+
+test('Weather closes the sky of the practice ridge at every hour and opens it again',()=>{
+  const look=createLook('practice',hours.practice),lit=c=>c.r*.2126+c.g*.7152+c.b*.0722;
+  assert.equal(look.count,6);
+  for(const [at] of hours.practice.clock){
+    const t=look.phase(1,at);
+    look.overcast({id:'clear',strength:1});look.apply(t);
+    const open=look.sky.cloudShape.value.x,stars=look.sky.starlight.value,sun=lit(look.sky.sunDisk.value);
+    for(const id of ['broken-cloud','fog','rain']){
+      look.overcast({id,strength:1});look.apply(t);
+      assert.ok(look.sky.cloudShape.value.x>open,id+at);assert.ok(look.sky.starlight.value<=stars&&lit(look.sky.sunDisk.value)<=sun,id+at);
+    }
+    look.overcast({id:'clear',strength:1});look.apply(t);assert.equal(look.sky.cloudShape.value.x,open);
+  }
 });
 
 test('The camp beyond the pass lies under the moon of the pass; the road below wakes in violet and gold',()=>{

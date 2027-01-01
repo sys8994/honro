@@ -158,6 +158,9 @@ html[data-honro-ui]{
 [data-honro-ui] .honro #modal .menu-body .menu-row small{color:#bbb294}
 /* What there is to choose from lies side by side on one plate. */
 [data-honro-ui] .honro #modal .menu-body .setting.choice{flex-wrap:wrap;gap:6px 18px;padding:9px 0}
+/* Seven or eight to choose from: two even rows instead of one that runs off the board. */
+[data-honro-ui] .honro #modal .menu-body .setting.choice.many{display:block}
+[data-honro-ui] .honro #modal .menu-body .setting.choice.many .choice-row{display:grid;grid-template-columns:repeat(4,1fr);margin-top:6px;width:100%}
 [data-honro-ui] .honro #modal .choice>span{font-size:15px;flex:1 0 auto}
 [data-honro-ui] .honro #modal .choice-row{
   display:flex;flex:0 1 auto;gap:2px;max-width:100%;padding:3px;background:#12160f;border:1px solid #5b4d34;box-shadow:inset 0 2px 5px #000a;
