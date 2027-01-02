@@ -78,7 +78,7 @@
   "open-sky": {
    "xy": [57.4, 11.2],
    "surfaceId": "ground",
-   "heightRange": [12.39, 13.19]
+   "heightRange": [12.4, 13.2]
   },
   "start": {
    "xy": [24.6, 47.8],
@@ -159,7 +159,7 @@
   "trace-blocks": {
    "xy": [97.4, 48.2],
    "surfaceId": "ground",
-   "heightRange": [6.06, 6.86]
+   "heightRange": [6.03, 6.83]
   },
   "trace-cell": {
    "xy": [92.4, 104],
@@ -365,7 +365,7 @@
    "site": {
     "xy": [54.4, 94.6],
     "surfaceId": "ground",
-    "heightRange": [-0.39, 0.41]
+    "heightRange": [-0.38, 0.42]
    }
   },
   "vault-guard-b": {

@@ -126,7 +126,7 @@ k.prop('watch','act3-watch-room',[90.4,66.6],{face:[86,56]});k.prop('house-c','l
 // is sold under them; behind them lanes as wide as one laden carrier go round the rock and the yards to poorer roofs.
 const {town,climb,lamps,stand,plank,fit}=street(k);
 town('north-a','act3-inn',[85.88,47.88,5.36],face(18));town('north-b','act3-three-corner',[92.24,45.66,5.32],face(18));town('north-c','act3-two-front',[97.22,44.35,5.37],face(18));
-town('north-d','act3-three-store',[105.06,41.49,6.34],face(18));town('north-e','act3-two-board',[117.94,37.60,7.18],face(18));
+town('north-d','act3-three-store',[105.06,41.49,6.34],face(18));town('north-e','act3-two-board',[117.94,37.60,7.04],face(18));
 town('shade-a','act3-two-front',[110.68,54.89,5.73],face(-162));town('shade-b','act3-three-loft',[116.58,53.11,6.32],face(-162));town('shade-c','act3-two-round',[122.02,51.14,6.47],face(-162));
 // Behind, along the lanes.
 town('well-hut','act3-low-straw',[96.84,39.68,6.22],face(127),[.8,.95,1]);town('well-top','act3-low-hut',[95.70,23.91,8.20],face(65));town('rock-hut','act3-low-hut',[109.30,26.84,8.29],face(75));

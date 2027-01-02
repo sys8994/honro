@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import {chapter,form} from '../act2-kit/kit.mjs';
 import {wallrun} from '../landform/town.mjs';
 import {blockwork} from '../landform/landform.mjs';
+import {street,face} from '../landform/street.mjs';
 const {smooth,clamp,lerp,fbm,round,curve,nearest,polygonDistance}=form;
 
 const wait=(radius,after='hunt',alarm)=>({mission:'wait',trigger:'approach',radius,after,...(alarm&&{alarm})}),keep=(anchor,radius)=>({mission:'defend',anchor,radius});
@@ -151,7 +152,7 @@ P('vat-a','act3-paper-vat',[-4.4,35.4],{yaw:-62,...F});P('vat-b','act3-paper-vat
 P('dry-a','act3-paper-wall',[-7.6,32.2],{yaw:-10,...F});P('dry-b','act3-paper-wall-b',[-11.6,34.4],{yaw:52,...F});P('dry-c','act3-paper-wall',[-5,43.4],{yaw:12,...F});
 P('paper-house','act3-straw-house-b',yards.paper.slice(0,2),{yaw:5,...F});P('paper-shed','act3-slate-shed',[-13,43],{yaw:84,...F});P('paper-rick','land-wood-rick',[-9.2,43.6],{yaw:-20});P('paper-lamp','act3-paper-lamp',[-6.2,39.4]);
 P('mulberry-a','act2-maple',[-14.6,28.4],{yaw:40});P('mulberry-b','act2-maple',[-14.8,34],{yaw:140,scale:.8});P('wash-willow','act2-willow-old',[-1.6,54.6],{yaw:50});
-P('lane-a','act3-shop',yards['lane-a'].slice(0,2),{yaw:-84,...F});P('lane-b','act3-watch-room-dark',yards['lane-b'].slice(0,2),{yaw:-68,...F});P('lane-c','act3-lean-to',[4.4,18.6],{yaw:64});
+P('lane-a','act3-shop',yards['lane-a'].slice(0,2),{yaw:-84,...F});P('lane-b','act3-watch-room-dark',yards['lane-b'].slice(0,2),{yaw:-68,...F});P('lane-c','act3-lean-to',[3.40,18.60],{yaw:64});
 // Two graves of the archive's first keepers, on the hill behind it.
 P('keeper-a','act3-mound',[45,8],{pad:false,airborne:true,floor:true,z:12.9});P('keeper-b','act3-mound-low',[49.4,7.6],{pad:false,airborne:true,floor:true,z:12.9});P('keeper-stele','act3-stele',[48,10.9],{yaw:4});P('keeper-man','act3-stone-man',[42.6,10.2],{yaw:12});P('keeper-tree','act2-cliff-pine-b',[53.4,8],{yaw:120,scale:1.1});P('wall-pine','pine_a',[61.2,12.4],{scale:.95});
 P('pass-cairn','act2-cairn',[11,12.6],{yaw:30});P('pass-pine','act2-cliff-pine-b',[8.2,11.4],{yaw:200,scale:1.2});P('rest-hives','land-hives',[109.4,12.6],{yaw:-34,...F});P('door-pine','act2-cliff-pine-a',[85.3,49.4],{yaw:20,scale:1.1});
@@ -169,9 +170,9 @@ P('seat-pine','act2-cloud-pine',[15.2,70.2],{yaw:160});
 // ---- the copyists ----
 k.prop('garden-tree','act3-maple-red',[98,25],{scale:1.6}).prop('garden-lamp','act3-paper-lamp',[101.6,27.2]).prop('garden-table','act3-soban',[98.3,30.2]).prop('garden-house','act3-tile-house-dark',[104.6,17.6],{face:[94,30]}).prop('garden-stone','act3-tomb-table',[97,31.2],{yaw:12}).prop('garden-jar','cave-jar',[99,27.4],{scale:.7});
 wallrun(k,'garden-wall',[[90,35.4],[94.6,34.6],[97.6,34.8]],{kind:'low',assets:['act3-yard-wall-worn','act3-yard-wall-fallen']});
-P('block-store','act3-storehouse',[96.8,41.8],{yaw:-6});P('rack-a','act3-block-rack',[92.6,47],{yaw:18});P('rack-b','act3-block-rack',[99.8,47.6],{yaw:-14});P('rack-c','act3-block-rack',[96.6,46],{yaw:-6});P('store-lamp','act3-paper-lamp',[101.8,49.4]);
+P('block-store','act3-storehouse',[96.8,41.8],{yaw:-6});P('rack-a','act3-block-rack',[94.55,48.12],{yaw:18});P('rack-b','act3-block-rack',[99.67,47.12],{yaw:-14});P('rack-c','act3-block-rack',[96.6,46],{yaw:-6});P('store-lamp','act3-paper-lamp',[101.8,49.4]);
 P('east-a','act3-bent-house-dark',[87.6,59.8],{yaw:10,...F});P('east-b','act3-tile-house-cold',[107,57.4],{yaw:196,...F});P('east-c','act3-straw-house-old',[112.6,48],{yaw:-76,...F});
-k.prop('east-well','act2-well',[100.8,56]);P('east-tree','land-winter-persimmon',[93.6,54.6]);P('east-jars','act2-jars',[101,61.4],{yaw:-40});P('east-line','land-wash-line',[107.4,51],{yaw:-60});
+k.prop('east-well','act2-well',[100.8,56]);P('east-tree','land-winter-persimmon',[93.6,54.6]);P('east-jars','act2-jars',[101.58,63.57],{yaw:-40});P('east-line','land-wash-line',[107.4,51],{yaw:-60});
 wallrun(k,'east-mud',[[109.6,41],[107.6,37],[108,34]],{kind:'mud'});wallrun(k,'east-mud-b',[[104.4,62.2],[107,62.2]],{kind:'mud'});
 for(const [i,[x,y,a,s]] of [[104.4,66.2,'a',1],[107.4,67.2,'b',.95],[110.4,68.2,'c',1],[109.4,64.4,'c',.9],[111.4,72,'a',.9],[-10.2,9.4,'a',1],[-5.8,8.8,'b',.9],[-13.2,12,'c',1],[-15.4,17,'a',.95]].entries())P('bamboo-'+i,'act4-bamboo-'+a,[x,y],{yaw:i*47,scale:s});
 P('bamboo-board','act2-baduk',[107.6,70.6]);P('bamboo-lamp','act3-paper-lamp',[104.2,69]);
@@ -189,6 +190,23 @@ k.prop('cut-cart','cave-quarry-cart',[72.4,103.6],{yaw:-70}).prop('cut-tools','a
 for(const [i,x] of [40.6,46.57,52.54,58.5,64.47,70.4].entries())lay('stone-'+i,'act3-paving',x,96.8,0);
 lay('stone-a','act3-paving',50.6,93.8,0,0,[.8,.5,1]);lay('stone-b','act3-paving',60.4,99.7,0,0,[.7,.45,1]);
 
+
+// Where scholars came there had to be beds, ink and soup. Along the brook the lodging houses stand on one another's shoulders,
+// behind the store the block-cutters have their huts, and over the wall, on the hill, live those who swept the yard.
+const {town,climb,lamps,stand}=street(k);
+town('q-westout-a','act3-two-front',[5.39,45.33,6.03],face(111));town('q-westout-b','act3-three-corner',[4.27,38.81,6.21],face(81));town('q-westout-c','act3-low-hut',[5.5,32.8,7.05],face(96));
+town('q-westout-d','act3-two-front',[5.30,21.43,9.60],face(64));town('q-westout-e','act3-three-corner',[7.97,16.35,10.77],face(53));
+town('q-westout-g','act3-two-round',[18.26,10.01,12.05],face(19));town('q-westin-a','act3-two-round',[10.35,30.95,7.50],face(-72));
+town('q-south-b','act3-low-row',[19.34,60.77,4.46],face(178));town('q-south-c','act3-two-round',[33.19,60.98,4.90],face(-180));town('q-south-d','act3-two-round',[69.60,60.80,4.96],face(-174));
+town('q-yards-c','act3-low-row',[37.05,52.81,6.03],face(0));town('q-yards-d','act3-two-board',[43.21,52.56,6.02],face(0));town('q-yards-f','act3-low-row',[52.52,52.81,6.00],face(0));
+town('q-easti-a','act3-low-hut',[92.20,46.61,6.21],face(-43));town('q-easti-b','act3-low-hut',[99.46,49.76,5.71],face(14));town('q-easti-c','act3-low-hut',[99.96,36.84,7.32],face(131));
+town('q-easto-a','act3-low-hut',[89.58,51.95,5.93],face(142));town('q-easto-b','act3-low-hut',[105.15,53.20,5.97],face(-140));town('q-easto-d','act3-low-hut',[109.03,42.99,6.63],face(-84));
+town('q-easte-a','act3-two-round',[101.05,59.62,5.71],face(-76));town('q-eastd-a','act3-low-hut',[94.88,59.65,6.11],face(102));town('q-hill-b','act3-low-straw',[29.62,8.25,12.68],face(33));
+town('q-hill-c','act3-two-straw',[35.70,6.87,12.75],face(-10));town('q-hill-f','act3-low-hut',[56.00,8.62,12.68],face(18));
+town('q-hill-i','act3-low-straw',[68.81,6.16,12.52],face(20),[0.8,1,1]);town('q-hill-k','act3-low-hut',[78.24,7.95,12.48],face(-7));town('q-hd-a','act3-two-round',[84.68,9.24,11.79],face(-29));
+town('q-hd-b','act3-low-straw',[88.37,11.32,11.17],face(-25),[0.8,1,1]);town('q-hd-d','act3-low-straw',[96.23,14.69,9.88],face(-21));town('q-paper-a','act3-two-straw',[-9.34,53.33,5.76],face(-170));
+climb('q-westout-b');climb('q-westout-e');climb('q-yards-d','back');
+lamps('lights-west',[6.6,38.0],[10.9,37.6],9.6);
 // The town beyond, on the hill and across the fields.
 for(const [i,[x,y,z,yaw]] of [[12,-14,17,8],[48,-15,18,180],[86,-13,17,-6],[-42,30,10,90],[-40,62,6,80],[140,36,9,-90]].entries())lay('city-'+i,'act3-quarter-'+'acbdca'[i],x,y,z,yaw);
 

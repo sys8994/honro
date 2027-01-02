@@ -90,7 +90,7 @@
   "start-b": {
    "xy": [12.4, 97],
    "surfaceId": "ground",
-   "heightRange": [3.65, 4.45]
+   "heightRange": [3.69, 4.49]
   },
   "start-east": {
    "xy": [113, 93.6],
@@ -110,7 +110,7 @@
   "sluice": {
    "xy": [110.2, 55.8],
    "surfaceId": "ground",
-   "heightRange": [8, 8.8]
+   "heightRange": [7.97, 8.77]
   },
   "mid": {
    "xy": [66, 80],
@@ -161,17 +161,17 @@
   "east-door": {
    "xy": [113.6, 80],
    "surfaceId": "ground",
-   "heightRange": [4.41, 5.21]
+   "heightRange": [4.43, 5.23]
   },
   "way-out": {
    "xy": [18, 99],
    "surfaceId": "ground",
-   "heightRange": [3.61, 4.41]
+   "heightRange": [3.69, 4.49]
   },
   "way-e": {
    "xy": [106, 98],
    "surfaceId": "ground",
-   "heightRange": [3.76, 4.56]
+   "heightRange": [3.79, 4.59]
   },
   "fire-gate": {
    "xy": [66, 67.6],
@@ -206,12 +206,12 @@
   "fire-late-e": {
    "xy": [90, 79],
    "surfaceId": "ground",
-   "heightRange": [4.99, 5.79]
+   "heightRange": [5, 5.8]
   },
   "trace-knobs": {
    "xy": [19.6, 86],
    "surfaceId": "ground",
-   "heightRange": [4.84, 5.64]
+   "heightRange": [5, 5.8]
   },
   "trace-shelf": {
    "xy": [72.6, 31.2],
@@ -246,7 +246,7 @@
   "trace-steles": {
    "xy": [54.2, 98.6],
    "surfaceId": "ground",
-   "heightRange": [3.84, 4.64]
+   "heightRange": [3.82, 4.62]
   },
   "trace-ginkgo": {
    "xy": [40.4, 70.6],
@@ -306,7 +306,7 @@
    "site": {
     "xy": [115, 83],
     "surfaceId": "ground",
-    "heightRange": [4.43, 5.23]
+    "heightRange": [4.41, 5.21]
    }
   },
   "west-guard": {
@@ -383,7 +383,7 @@
    "site": {
     "xy": [104, 83],
     "surfaceId": "ground",
-    "heightRange": [4.6, 5.4]
+    "heightRange": [4.59, 5.39]
    }
   },
   "mid-guard": {

@@ -3,9 +3,9 @@
 // on the ground as it is. Nothing here keeps a place empty.
 export const face=a=>[Math.sin(a*Math.PI/180),Math.cos(a*Math.PI/180)];
 // The outside stairs each house was given a gap in its railing for: [step, side, along, edge, height]. `street().climb(id)` builds them.
-const climbs={'two-board':[['ground','front',-.15,2.5,-.14]],'two-board/back':[['ground','back',.55,2.5,-.14]],'two-porter':[['ground','front',-.95,2.55,-.16]],
-  'inn':[['ground','back',3.6,2.65,-.14],['upper','back',-1.17,2.6,3.3]],'inn/roof':[['roof','back',2.05,2.6,6.2]],
-  'three-store':[['ground','right',.665,3.1,-.14],['upper','right',.4,3.1,3.3]],'three-corner':[['ground','right',.665,2.95,-.14],['upper','right',.4,2.95,3.3]],'three-loft/upper':[['upper','front',0,2.55,3.3]]};
+const climbs={'two-board':[['ground','front',-.15,2.5,-.2]],'two-board/back':[['ground','back',.55,2.5,-.2]],'two-porter':[['ground','front',-.95,2.55,-.16]],
+  'inn':[['ground','back',3.6,2.65,-.2],['upper','back',-1.17,2.6,3.3]],'inn/roof':[['roof','back',2.05,2.6,6.2]],
+  'three-store':[['ground','right',.665,3.1,-.2],['upper','right',.4,3.1,3.3]],'three-corner':[['ground','right',.665,2.95,-.2],['upper','right',.4,2.95,3.3]],'three-loft/upper':[['upper','front',0,2.55,3.3]]};
 export function street(k){
   const homes={},part='town',deg=180/Math.PI,solid=asset=>k.doodads[asset].act1Model.solid;
   const aloft={pad:false,airborne:true,floor:true};

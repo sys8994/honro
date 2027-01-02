@@ -8,6 +8,7 @@
 import {chapter,form} from '../act2-kit/kit.mjs';
 import {enclosure} from '../landform/places.mjs';
 import {wallrun} from '../landform/town.mjs';
+import {street,face} from '../landform/street.mjs';
 const {smooth,fbm,lerp,nearest,curve}=form;
 
 const wait=(radius,after='hunt',alarm)=>({mission:'wait',trigger:'approach',radius,after,...(alarm&&{alarm})}),keep=(anchor,radius)=>({mission:'defend',anchor,radius});
@@ -84,6 +85,22 @@ wallrun(k,'rock-wall',[[64.2,80.4],[69.6,79.4],[73.4,80.1]],{kind:'yard'});
 k.prop('forge','act3-forge',[53.4,66.6],{face:[56,80]}).prop('mould','act3-bell-mould',[52,73.4],{yaw:20}).prop('anvil','act2-anvil',[56.4,70.6],{yaw:30}).prop('knobs','act3-tag-rack',[70.6,69],{face:[68,80]}).prop('chest','act3-desk',[79.4,68.6],{face:[78,80]}).prop('goods','act3-goods-b',[69,73.6],{yaw:30}).prop('goods-b','act3-goods-a',[65,81.9],{yaw:-10}).prop('cart','act3-fallen-cart',[76,72.4],{yaw:35}).prop('well','act2-well',[44.6,90.6]);
 k.prop('lamp-lane','act3-paper-lamp',[18,83.6]).prop('lamp-shop','act3-paper-lamp',[78,80.4]).prop('lamp-rear','act2-lantern-post',[109.6,61.6]).prop('lamp-grave','act2-lantern-post',[45,48.6]);
 
+
+// Nine workshops burnt, and the street that lived off them did not: the men who drew the wire, mixed the dye and carried
+// the coal lodged over the shops, two and three floors up, and behind them in huts wherever the slope would take a floor.
+const {town,climb,lamps,stand}=street(k);
+town('q-laneN-a','act3-two-front',[12.55,83.61,3.03],face(2));town('q-laneN-b','act3-low-row',[31.65,81.14,3.85],face(-7));town('q-laneN-c','act3-three-corner',[38.3,82.3,3.42],face(-22));
+town('q-laneN-e','act3-two-round',[77.85,83.53,3.68],face(-21));town('q-laneS-a','act3-low-hut',[28.53,87.73,3.33],face(-174));
+town('q-laneS-b','act3-low-hut',[65.55,87.64,3.85],face(175));town('q-laneS-c','act3-low-hut',[68.93,88.09,3.98],face(170));town('q-laneS-d','act3-low-hut',[75.38,90.04,3.72],face(160));
+town('q-east2N-a','act3-two-front',[93.83,84.20,3.13],face(24));town('q-east2N-b','act3-low-hut',[99.01,82.92,3.03],face(5));town('q-east2S-a','act3-low-hut',[95.55,90.45,3.15],face(-152));
+town('q-east2S-b','act3-low-hut',[101.31,89.00,3.00],face(179));town('q-millW-c','act3-low-hut',[104.35,76.76,3.71],face(64));town('q-millW-e','act3-low-hut',[105.12,67.42,4.57],face(98));
+town('q-millE-a','act3-three-store',[108.70,84.85,3.2],face(-124));town('q-millE-b','act3-two-board',[110.31,78.31,3.79],face(-112));town('q-millE-c','act3-low-store',[111.30,66.41,4.50],face(-82));
+town('q-gateN-a','act3-two-front',[92.56,60.47,4.83],face(21));town('q-gateS-a','act3-two-front',[95.41,66.44,4.79],face(-160));town('q-shaftL-a','act3-two-round',[75.07,54.77,6.26],face(14));
+town('q-shaftL-b','act3-low-hut',[78.94,51.91,7.86],face(55));town('q-gully-a','act3-low-hut',[80.95,80.88,3.89],face(88));town('q-kilnE-b','act3-low-hut',[32.89,77.26,4.01],face(-113));
+town('q-kilnE-c','act3-low-store',[33.48,64.71,4.27],face(-84));town('q-kilnE-d','act3-low-hut',[31.34,59.29,5.45],face(-52));town('q-far-a','act3-low-straw',[77.78,105.14,1.84],face(-167));
+town('q-far-b','act3-two-straw',[84.13,100.03,1.44],face(-111));town('q-far2-a','act3-low-straw',[98.81,105.20,2.61],face(-165));town('q-far2-b','act3-low-hut',[103.13,103.14,1.53],face(-143));
+town('q-courtL-a','act3-low-row',[92.49,43.15,9.12],face(-8));town('q-courtL-d','act3-low-store',[104.09,50.84,5.54],face(-53));
+climb('q-laneN-c');k.shelf('late-3',[50,86.6,3.3],{r:.7});climb('q-millE-a');climb('q-millE-b');
 // Yards. A wall, a way in, and somewhere at the back a way out.
 enclosure(k,'potter',[[19.2,66.4],[33,66],[33.6,73.6],[31.6,80],[25.6,81.8],[18.6,80]],{style:'drystone',open:[[24.6,81.2,2.8],[30.4,66,3.2],[33,74.6,1.5]]});
 k.wall('joiner-lane',[[36,66.4],[34.8,73],[34.6,80.2],[39.4,81.5]],{style:'fieldstone',curve:false,gaps:[[6.2,8.2]]}).wall('joiner-corner',[[43,82.2],[47,80.6],[47.2,74.8],[45.8,72.6]],{style:'fieldstone',curve:false});
@@ -93,10 +110,10 @@ k.wall('brook-wall',[[42.8,96],[50,95.6],[57,96.2],[62.6,95]],{style:'drystone'}
 // The potter: his kiln climbs the slope behind, and what cracked lies where he threw it.
 k.prop('kiln','land-kiln',[21.4,60.4],{yaw:-8}).prop('wasters','act2-jars',[21,77.2],{yaw:90}).prop('kiln-rick','land-wood-rick',[13.6,60.6],{yaw:84}).prop('kiln-shed','land-straw-hut',[26.4,57.2],{yaw:200}).prop('potter-jars','act2-jars',[23,79.4],{yaw:170}).prop('clay-trough','land-trough',[27.6,76.6],{yaw:20}).prop('lot-lean','act3-lean-to-b',[33,83],{yaw:14}).prop('potter-tree','land-winter-persimmon',[31.6,68.4]);
 // The joiner: nothing stands but the floor and the chimney.
-k.prop('floor','land-hearth-ruin',[39.6,75.8],{yaw:4}).prop('chimney','land-chimney',[44.6,73.2]).prop('joiner-logs','act2-tools',[36.6,80],{yaw:12}).prop('joiner-block','act2-anvil',[40.6,79.4]);
+k.prop('floor','land-hearth-ruin',[39.6,75.8],{yaw:4}).prop('chimney','land-chimney',[44.6,73.2]).prop('joiner-logs','act2-tools',[36.05,79.17],{yaw:12}).prop('joiner-block','act2-anvil',[40.6,79.4]);
 // The dyer: frames in rows, vats, a line that is still up.
 for(const [i,[x,y,a]] of [[92.4,80.4,4],[99.6,80.2,-3]].entries())k.prop('frame-'+i,'act2-drying-rack',[x,y],{yaw:a});
-k.prop('dye-jars','act2-jars',[101.8,72],{yaw:-60}).prop('dye-line','land-wash-line',[95,65.8],{yaw:14}).prop('dye-kettle','act3-brazier',[96.6,79.4]).prop('dye-well','land-trough',[102.4,77],{yaw:92});
+k.prop('dye-jars','act2-jars',[101.8,72],{yaw:-60}).prop('dye-line','land-wash-line',[94.12,64.28],{yaw:14}).prop('dye-kettle','act3-brazier',[96.6,79.4]).prop('dye-well','land-trough',[101.78,78.08],{yaw:92});
 // Behind the lots: where they washed, and what the water kept.
 k.prop('wash-line','land-wash-line',[35.6,94.4],{yaw:-10,part:'ice'}).prop('wash-willow','act2-cliff-pine-a',[22.2,92.4],{yaw:120,scale:1.3,part:'ice'}).prop('brook-lamp','act3-paper-lamp',[28.4,91.6]).prop('far-seat','act2-set-table',[56,104.4],{yaw:6}).prop('far-tree','act3-maple-red',[60.6,105.4]).prop('far-stones','act2-tally',[53,106],{yaw:8}).prop('bank-boat','act2-old-plate',[82.4,95.8],{yaw:30}).prop('bank-sotdae','act3-sotdae-small',[36.6,104.8],{part:'ice'});
 for(const [i,[x,y,s]] of [[31.2,97.7,.8],[81,99.6,.6],[80.2,101,.7]].entries())k.prop('step-'+i,'act4-step-a',[x,y],{yaw:i*50,scale:s,pad:false,part:'ice'});
@@ -108,7 +125,7 @@ ice('brook-ice','field',23.6,100.2,180,.9);ice('brook-heap','heap',43.4,100.9,4,
 k.prop('ice-hole','act2-tally',[7.2,93],{yaw:16,part:'ice'}).prop('ice-lamp','act3-paper-lamp',[8.8,95.2],{part:'ice'}).prop('ice-pine','act2-cliff-pine-b',[5.8,95.2],{yaw:90});
 k.prop('spring-jar','act2-jars',[83,59.2],{yaw:70,scale:.8}).prop('spring-lamp','act3-paper-lamp',[84.2,60.4]);
 k.prop('back-jars','act2-jars',[76,60],{yaw:-14}).prop('back-tree','land-winter-persimmon',[81.6,59.6],{scale:1.1});
-k.prop('rock-pine','act2-cliff-pine-a',[48,81.6],{yaw:60}).prop('south-pine','act2-cliff-pine-b',[69,93.4],{yaw:-30}).prop('rock-seat','act3-soban',[71.4,93.4]);
+k.prop('rock-pine','act2-cliff-pine-a',[47.9,80.9],{yaw:60}).prop('south-pine','act2-cliff-pine-b',[69,93.4],{yaw:-30}).prop('rock-seat','act3-soban',[71.4,93.4]);
 // The last house: a few plots, a stack for each, and a child's sled on the one that froze flat.
 k.prop('last-roof','act3-straw-house-b',[117.4,90.6],{face:[114,100]}).prop('last-rick','land-wood-rick',[119.4,95],{yaw:78});
 for(const [i,[x,y,s]] of [[110.4,104,1],[110.7,105.4,.9],[109.2,105.9,.85],[117.2,99.9,.9]].entries())k.prop('stook-'+i,'land-field-stook',[x,y],{scale:s,yaw:i*50});
@@ -126,12 +143,12 @@ for(const [i,[x,y,s]] of [[14.6,35.6,.78],[18,33.8,.72],[21.6,33,.8],[25.2,32.4,
 k.prop('nameless-stone','act3-tomb-table',[21.6,36],{yaw:-6}).prop('nameless-hut','land-straw-hut',[19,18.6],{face:[19,40]}).prop('hut-rick','land-wood-rick',[23,17.6],{yaw:8}).prop('hut-fire','act3-brazier',[17.4,22.4]).prop('hut-jige','act2-offerings',[14.4,19.6],{yaw:30}).prop('hut-hives','land-hives',[27,16.4],{yaw:6}).prop('pine-cairn','act2-cairn',[12,48.6]);
 // The house that looks after the graves; somebody swept its yard this evening.
 k.prop('jaesil','act3-tile-house-dark',[93.4,33.4],{face:[93.4,50]}).prop('jaesil-tree','act3-plum-tree',[99,41]).prop('jaesil-jars','act2-jars',[87.4,33],{yaw:90}).prop('jaesil-chimney','land-chimney',[99.2,32]).prop('jaesil-well','act2-well',[88.4,41]).prop('jaesil-lamp','act2-lantern-post',[84.4,40.8]).prop('jaesil-table','act3-soban',[93.4,37.4]);
-k.prop('lane-mould','act3-bell-mould',[70,82.5],{yaw:12}).prop('lane-rack','act2-bell-rack',[79,84.4],{yaw:-30}).prop('lane-pins','act2-failed-pins',[72.8,82.2],{yaw:80}).prop('lane-stele','act3-stele',[46.8,85.4],{face:[40,100]});
+k.prop('lane-mould','act3-bell-mould',[70,82.5],{yaw:12}).prop('lane-rack','act2-bell-rack',[78.48,86.33],{yaw:-30}).prop('lane-pins','act2-failed-pins',[72.8,82.2],{yaw:80}).prop('lane-stele','act3-stele',[48.05,85.40],{face:[40,100]});
 k.work('lane-gate',[19.6,86.8],LANE,{'lane-gate':['act3-tall-gate']},{face:[40,86.8],floor:true});
-k.prop('gate-wall-n','act3-yard-wall',[19.6,82.9],{yaw:90}).prop('gate-wall-s','act3-yard-wall-b',[19.6,90.7],{yaw:90}).prop('gate-cart','act3-load-cart',[13.4,81.6],{yaw:60}).prop('gate-sotdae','act3-sotdae-b',[11.6,90.6],{yaw:-20});
+k.prop('gate-wall-n','act3-yard-wall',[19.6,82.9],{yaw:90}).prop('gate-wall-s','act3-yard-wall-b',[19.6,90.7],{yaw:90}).prop('gate-cart','act3-load-cart',[16.06,80.89],{yaw:60}).prop('gate-sotdae','act3-sotdae-b',[11.6,90.6],{yaw:-20});
 // Before the graves: the walk of flat stones, one guardian on his side, what grows along the edge.
 for(const [i,[x,y,s]] of [[47.4,46.4,.8],[50,44.7,.62],[52.4,45,.85],[55,43,.66]].entries())k.prop('graves-pave-'+i,'act4-step-a',[x,y],{yaw:i*67,scale:s,pad:false});
-k.prop('graves-lamp-b','act2-lantern-post',[72.6,45.4]).prop('graves-pine','act2-cloud-pine',[78,47.4],{yaw:200,scale:.8}).prop('graves-pine-b','act2-cliff-pine-a',[43,49.2],{yaw:30}).prop('graves-low-a','act3-mound-low',[52.6,49],{scale:.7}).prop('graves-low-b','act3-mound-low',[66.6,47],{scale:.8}).prop('hill-rick','land-wood-rick',[74.8,54.8],{yaw:-22}).prop('hill-tree','act2-cliff-pine-b',[59,55.6],{yaw:50,scale:1.3}).prop('hill-hives','land-hives',[64,57],{yaw:10});
+k.prop('graves-lamp-b','act2-lantern-post',[72.6,45.4]).prop('graves-pine','act2-cloud-pine',[78,47.4],{yaw:200,scale:.8}).prop('graves-pine-b','act2-cliff-pine-a',[43,49.2],{yaw:30}).prop('graves-low-a','act3-mound-low',[52.6,49],{scale:.7}).prop('graves-low-b','act3-mound-low',[66.6,47],{scale:.8}).prop('hill-rick','land-wood-rick',[73.96,51.66],{yaw:-22}).prop('hill-tree','act2-cliff-pine-b',[59,55.6],{yaw:50,scale:1.3}).prop('hill-hives','land-hives',[64,57],{yaw:10});
 k.work('graves-wall',[57,17.6],TOP,{'graves-wall':['land-grave-wall']},{face:[57,60],part:'tomb'});
 
 // The graves: each has its table, its two posts, and somebody of stone who stands.
