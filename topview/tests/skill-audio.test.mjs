@@ -130,4 +130,7 @@ await test('연참의 세 칼은 무엇을 베어도 1 · 1 · 1.8의 힘만큼 
   const [a,b,c]=[.35,.35,1.5].map((strength,ordinal)=>C.skillAudioCue({...event('S07','hit','cut',targetKind),material,strength,ordinal}).gain);
   assert.equal(a,b);assert(Math.abs(c/a-1.8)<1e-9,targetKind+' '+a+' '+c);
  }
+ // 가벼운 칼에서도 바람 소리가 칼이 걸리는 소리보다 앞서지 않는다.
+ for(const [ordinal,strength]of [[0,.35],[1,.35],[2,1.5]])
+  assert(C.skillAudioCue(event('S07','swing','cut',{ordinal,strength:.7})).gain<.7*C.skillAudioCue({...event('S07','hit','cut','boar'),strength,ordinal}).gain);
 });

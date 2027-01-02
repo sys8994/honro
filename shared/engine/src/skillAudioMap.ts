@@ -209,10 +209,10 @@ function contour(e:SkillAudioSignal,p:Profile,base:Recipe):Recipe{
       const eq=e.skill==='A14'?'highpass':e.skill==='A05'?'lowpass':base.eq??'highshelf';
       return {...base,eq,hz:e.skill==='A14'?610:e.skill==='A05'?2300:hz,db:base.db??.35,tail};
     }
-    // 연참의 세 칼은 갈수록 낮고 길다.
-    const step=e.skill==='S07'?[1.08,1,.84][e.ordinal??0]??1:1;
+    // 연참의 세 칼은 갈수록 낮고 길다. 바람 소리는 칼이 걸리는 소리를 덮지 않는다.
+    const [step,air]=e.skill==='S07'?[[1.08,.6],[1,.6],[.84,.8]][e.ordinal??0]??[1,1]:[1,1];
     return {...base,asset:asset??base.asset,rate:rate*step,eq:'lowpass',hz:hz*(.91+.32*rank),
-      tail:tail/step*(.84+.25*power),gain:asset?base.gain*(e.skill==='S11'?1:.79):base.gain};
+      tail:tail/step*(.84+.25*power),gain:(asset?base.gain*(e.skill==='S11'?1:.79):base.gain)*air};
   }
   if(e.skill==='M15'&&e.phase==='chain')return {...base,rate:base.rate!*(1+.055*(e.ordinal??0))};
   if(['field','chain'].includes(e.phase)||e.skill==='M13'&&e.phase==='hit')return base;
