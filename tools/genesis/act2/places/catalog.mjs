@@ -17,6 +17,7 @@ import {archLimbs,backLimbs,childStems} from './act1-10.mjs';
 import {rib as vault} from './under.mjs';
 import {shut,span,spans,stair as sunkStair} from './act3-05.mjs';
 import {hallHulls} from './town.mjs';
+import {streetlifeRows} from './streetlife.mjs';
 import {housePlan,houses,landing as mooring,perch,perchHulls,planks,rampartHulls,ramparts,skywalk,skywalkHulls,staging,stagingHulls,step,stair as galleryStair,steep,steepHulls,tread,watersideHulls} from './waterside.mjs';
 import {leaf,sluice,sluiceHall} from './weir.mjs';
 import {pontoon} from './river.mjs';
@@ -359,7 +360,7 @@ rows['act1-ginkgo-child']=['뿌리에서 난 은행나무','ginkgo-child',[2.4,2
 rows['act1-root-back']=['등을 드러낸 뿌리','root-back',[13,4.6,.9],'wood',backLimbs.map((p,i)=>limb((i?p.slice(0,3):p.slice(1,4)).map(([x,y,z,r])=>[x,y,z,r*.88]),6)),{search:'나무뿌리 뿌리 고목'}];
 
 // 23장 · waterside.mjs. A floor that is drawn is a floor, a roof that is drawn is a roof.
-{const names={'low-shop':'물길 가게 · 단층','low-row':'물길 행랑 · 단층','low-store':'하역채 · 단층','low-hut':'골목 광','two-front':'이층 가게 · 앞 툇마루','two-round':'이층 집 · 모퉁이 툇마루','two-board':'이층 판벽집 · 양쪽 툇마루','inn':'객주 · 골목이 지나는 삼층집','tower':'물목 누각 · 사층','three-loft':'삼층 가게 · 트인 윗방','three-store':'삼층 곳집 · 도르래','three-corner':'삼층 모퉁이집'};
+{const names={'low-shop':'물길 가게 · 단층','low-row':'물길 행랑 · 단층','low-store':'하역채 · 단층','low-hut':'골목 광','two-front':'이층 가게 · 앞 툇마루','two-round':'이층 집 · 모퉁이 툇마루','two-board':'이층 판벽집 · 양쪽 툇마루','inn':'객주 · 골목이 지나는 삼층집','tower':'물목 누각 · 사층','three-loft':'삼층 가게 · 트인 윗방','three-store':'삼층 곳집 · 도르래','three-corner':'삼층 모퉁이집','two-porter':'짐꾼 도가 · 이층','two-straw':'다락 초가','low-straw':'골목 초가'};
   for(const [id,name] of Object.entries(names)){const h=houses[id];rows['act3-'+id]=[name,id,housePlan(id),'wood',watersideHulls(id,tools),{...town,...yes,...(h.lit?{lit:true}:{}),...(h.landmark?{landmark:true}:{}),search:'읍성 기와 도심 물길 가게 층집 지붕'}];}
   for(const [id,rise] of Object.entries(ramparts))rows['act3-rampart-'+id]=['이어지는 성벽 · '+(rise?(rise>0?'오르막 ':'내리막 ')+Math.abs(rise)+' m':'평지'),'rampart-'+id,[6,3.2,6],'stone',rampartHulls(rise),{...yes,landmark:true,search:'읍성 성벽 성가퀴 이어지는'}];
   {const {rise:H,run:R,half:w}=galleryStair,x=R/2;rows['act3-gallery-stair']=['툇마루 나무 계단','gallery-stair',[R,1.3,H],'wood',[clean([[[-x,H-.32,-w],[x,-.30,-w],[x,-.30,w],[-x,H-.32,w]],[[-x,H,-w],[x,.03,-w],[x,.03,w],[-x,H,w]]]),...[-1,1].map(s=>clean([[[-x,H,s*w-.04],[x,.03,s*w-.04],[x,.03,s*w+.04],[-x,H,s*w+.04]],[[-x,H+.84,s*w-.04],[x,.86,s*w-.04],[x,.86,s*w+.04],[-x,H+.84,s*w+.04]]]))],{...yes,search:'계단 나무 툇마루 이층'}];}
@@ -373,6 +374,8 @@ rows['act1-root-back']=['등을 드러낸 뿌리','root-back',[13,4.6,.9],'wood'
   rows['act3-roof-mending']=['기와 손질하던 자리','roof-mending',[1.8,1.2,.5],'stone',null,{girth:.1,search:'기와 지붕 수리'}];
   {const {rise:H,run:R,half:w}=mooring,x=R/2;rows['act3-water-stair']=['물가 돌계단','water-stair',[R,2.5,H],'stone',[clean([[[-x,-1.2,-w],[x,-1.2,-w],[x,-1.2,w],[-x,-1.2,w]],[[-x,H,-w],[x,.04,-w],[x,.04,w],[-x,H,w]]])],{...yes,search:'계단 돌계단 물가 나루'}];}}
 
+// streetlife.mjs
+Object.assign(rows,streetlifeRows(yes));
 // 1막 2장 · yeonmok.mjs. Roots and low bamboo stop nobody; an oak stops what a pine stops, and falls as one (hpx-scenery.mjs).
 for(const [k,name] of [['a','참나무'],['b','굽은 참나무']])rows['act1-oak-'+k]=[name,'oak-'+k,[.66,.66,9],'wood',[trunkOf(oakTrunks[k].slice(1,8).map(([x,y,z,r],i)=>[x,i?y:-.1,z,r]))],{girth:.42,search:'참나무 신갈나무 나무 숲'}];
 // broadleaf.mjs. A hull up to where the crown closes; the rest of a tree lets a shot through as a pine's does.

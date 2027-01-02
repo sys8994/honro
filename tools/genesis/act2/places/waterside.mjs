@@ -5,8 +5,8 @@
 import {add,beam,block,boxHull,cord,jar,lerp,mix,Model,pole,range,rng,roundHull,sheet} from './lib.mjs';
 import {ashlar,clampHull,granite,hall,hallHulls,lime} from './town.mjs';
 import {joined,lifted,wallTop} from './castle.mjs';
-import {lean,one} from './covers.mjs';
-import {fired,laying,weights} from './roofs.mjs';
+import {lean,one,thatched} from './covers.mjs';
+import {fired,laying,straw,weights} from './roofs.mjs';
 
 export const level=[0,3.3,6.2,8.9],storey=[2.5,2.18,2.0,2.1];
 const {house,tight,poor,pan,panWide,bark}=laying,slatey=mix(fired.slate,fired.ink,.45);
@@ -38,13 +38,21 @@ export const houses={
   // 삼층 곳집: boards from foot to eave, goods go up by a beam in the gable, people by the stair at the side.
   'three-store':{seed:3312,w:[2.1,2.2],depth:3.5,over:.75,wall:grey,lit:true,decks:[[.95,.15,.12,.95],[.95,.15,.12,.95]],open:[['right',-1.86,-1.0],['right',1.78,2.66],['front',-.6,.6]],open2:[['right',-1.86,-1.1],['front',-1.7,-.5]],
     storeys:[{bays:['open','open'],back:'slat',sides:['board','open']},{bays:['open','slat'],back:'board',sides:['board','door']},{bays:['slat','open'],back:'board',sides:'board'}],roof:roof(pan,mix(fired.ash,fired.slate,.6),{ridge:{layers:8,w:.15},age:{moss:.7,runs:.6}},{lift:.12}),goods:'wood',hang:'fish',hoist:true},
+  // 짐꾼 마을. 도가: one long room over an open floor for frames and loads; bark held down with stones.
+  'two-porter':{seed:3314,w:[1.85,1.9,1.9,1.85],depth:3.1,over:.7,wall:grey,lit:true,decks:[[1.0,.12,.12,.12]],open:[['front',-3.55,-2.4],['front',1.0,2.2]],ends:['front-right'],
+    storeys:[{bays:['open','open','open','board'],back:['board','plaster','door','board'],sides:'board'},{bays:['slat','paper','open','slat'],back:['plaster','window','plaster','window'],sides:['window','board']}],
+    roof:roof(bark,[.62,.56,.50],{ridge:{layers:1,w:.16,h:.07,end:'none'},verge:'none',age:{moss:.7},more:(s,out,q,d)=>{if(!d)for(const f of ['front','back'])weights(out.roof,s.face(f),q,{poles:2,stones:9,lift:.10});}}),goods:'sacks',hang:'line'},
+  // 다락 초가: clay to the eave, a loft under the straw that looks out over the lane.
+  'two-straw':{seed:3315,w:[1.9,1.8],depth:2.7,over:.62,wall:clay,lit:true,thatch:true,decks:[[.95,.12,.12,.12]],open:[['front',-1.9,-.8]],ends:['front-left'],
+    storeys:[{bays:['door','window'],back:'plaster',sides:['plaster','window']},{bays:['paper','board'],back:['plaster','window'],sides:['plaster','paper']}],roof:thatched({corner:.7},{base:straw.dry,fresh:.25,moss:.35,ruts:.5,net:'diamond'}),goods:'wood',hang:'line'},
+  'low-straw':{seed:3316,w:[1.9,1.7],depth:2.4,over:.6,wall:clay,thatch:true,storeys:[{bays:['door','window'],back:'plaster',sides:['window','plaster']}],lit:true,roof:thatched({corner:.8},{base:straw.grey,moss:.5,ruts:.6,net:'lines'}),goods:'jars'},
   // 삼층 모퉁이집: two rooms by two, an eating house; the corner gallery goes round it on both floors.
   'three-corner':{seed:3313,w:[1.95,1.95],depth:3.5,over:.85,hip:1.2,wall:clay,lit:true,decks:[[1.0,.15,.12,1.0],[.95,.15,.12,.95]],ends:['front-left'],open:[['right',-1.86,-1.0],['right',1.78,2.7],['front',.1,1.4]],open2:[['right',-1.88,-1.1],['front',-1.4,-.2]],skirt:.8,skirts:['left','back'],
     storeys:[{bays:['open','open'],back:'plaster',sides:['window','door']},{bays:['open','paper'],back:['window','paper'],sides:['plaster','open']},{bays:['paper','window'],back:'paper',sides:['paper','paper'],w:[1.7,1.7],depth:2.9}],roof:roof(tight,fired.ink,{gable:'plaster',ridge:{w:.19,h:.055,style:'half'}},{lift:.30}),goods:'jars',hang:'blind'},
 };
 const wide=w=>w.reduce((s,v)=>s+v,0);
 const spec=(h,i)=>{const s=h.storeys[i],last=i===h.storeys.length-1,w=s.w??h.w,depth=s.depth??h.depth,over=h.over;
-  return {seed:h.seed+i*11,within:h.landmark?[2,5]:null,bays:s.bays,back:s.back,sides:s.sides,w,depth,base:i?.02:.22,sill:i?.02:.08,H:storey[i],hip:last?h.hip??0:0,over,rise:+((depth/2+over)*(h.hip?.60:.47)).toFixed(3),wall:h.wall??lime,floor:false,steps:false,plinth:!i,apron:.34,round:!!h.round,colours:false,cell:.5};};
+  return {seed:h.seed+i*11,within:h.landmark?[2,5]:null,bays:s.bays,back:s.back,sides:s.sides,w,depth,base:i?.02:.22,sill:i?.02:.08,H:storey[i],hip:last?h.hip??0:0,over,rise:+((depth/2+over)*(h.hip?.60:.47)).toFixed(3),wall:h.wall??lime,floor:false,steps:false,plinth:!i,apron:.34,round:!!h.round,colours:false,cell:.5,...(h.thatch&&{thatch:true})};};
 const deckAt=(h,i)=>{const s=spec(h,i-1),X=wide(s.w)/2,Z=s.depth/2,[f,b,l,r]=h.decks[i-1];return {y:level[i],x0:-X-l,x1:X+r,z0:-Z-b,z1:Z+f,X,Z,out:{front:f,back:b,left:l,right:r}};};
 // The rail of a gallery: runs along its outer edge, less the places left open.
 const rails=(h,i)=>{const d=deckAt(h,i),rows=[],gaps=(i===1?h.open:h['open'+i])??[];
@@ -134,7 +142,7 @@ const build=id=>()=>{const h=houses[id],n=h.storeys.length;let all=null;
   belongings(all.body,all.window??(all.window=new Model()),q,h);if(!all.window.parts.size)delete all.window;return all;};
 
 // Roof planes that follow the drawn curve (belly .44) on all four sides, so that a foot is on the tile wherever there is tile.
-const planes=(s,y,stack=.14)=>{const X=wide(s.w)/2,W=X+s.over,D=s.depth/2+s.over,E=y+s.base+s.sill+s.H+.10,G=W-s.hip,out=[],f=t=>E+s.rise*((1-t)*.56+(1-t)**2*.44)+.05,foot=.46,cut=t=>s.hip&&t>foot?lerp(G,W,(t-foot)/(1-foot)):s.hip?G+.10:W;
+const planes=(s,y,stack=.14)=>{const X=wide(s.w)/2,W=X+s.over,D=s.depth/2+s.over,E=y+s.base+s.sill+s.H+.10+(s.thatch?.24:0),G=W-s.hip,out=[],f=t=>E+s.rise*((1-t)*.56+(1-t)**2*.44)+.05,foot=.46,cut=t=>s.hip&&t>foot?lerp(G,W,(t-foot)/(1-foot)):s.hip?G+.10:W;
   for(const z of [1,-1])for(const [a,b] of s.hip?[[1,.73],[.73,foot+1e-4],[foot,0]]:[[1,.5],[.5,0]]){const ring=o=>{const v=[[-cut(a),f(a)+o,z*D*a],[cut(a),f(a)+o,z*D*a],[cut(b),f(b)+o,z*D*b],[-cut(b),f(b)+o,z*D*b]];return z>0?v.reverse():v;};out.push(clampHull(ring(-.24),ring(0)));} // the same turn on both sides: the last ring is the floor
   if(s.hip)for(const x of [1,-1])for(const [a,b] of [[1,.73],[.73,foot+1e-4]]){const ring=o=>{const v=[[x*cut(a),f(a)+o,D*a],[x*cut(a),f(a)+o,-D*a],[x*(cut(b)-.02),f(b)+o,-D*b],[x*(cut(b)-.02),f(b)+o,D*b]];return x>0?v.reverse():v;};out.push(clampHull(ring(-.24),ring(0)));}
   out.push(boxHull(-cut(0),cut(0),-.11,.11,f(0)-.1,+(f(0)+stack).toFixed(3)));return out;};

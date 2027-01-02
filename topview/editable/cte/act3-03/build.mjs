@@ -58,7 +58,7 @@ k.trail('ramp-top',[[70,42.4,YARD],[77,41,4.9],[82.8,36.6,6.2],[83,31,7.4],[79,2
 k.trail('stair-top',[[37,41,YARD],[37.2,36,6.1],[37.8,31,TOP]],{half:1.6,shoulder:.8,paved:true});
 k.trail('ramp-quay',[[55.6,51,YARD],[57.4,56.6,2.8],[58.4,62.4,QUAY]],{half:2.4,shoulder:.8,paved:true});
 k.trail('stair-quay',[[87.4,49.6,EAST],[91,55,3.4],[93.6,61.6,1.3]],{half:1.5,shoulder:.9,paved:true});
-k.trail('to-inlet',[[74,44.6,YARD],[82,44.6,EAST],[90,44.6,EAST],[100,42.8,5.7],[109,41,6.2]],{half:2.1,paved:true});
+k.trail('to-inlet',[[74,44.6,YARD],[82,44.6,EAST],[90,44.6,EAST],[94,45.7,5.25],[97,46.2,5.2],[101.2,46.3,5.35],[104.4,45.2,5.95],[109,41,6.2]],{half:2.1,paved:true});
 k.trail('inlet-in',[[114,38,6.2],[115,30,6.2],[115,24.6,6.2]],{half:2.4,shoulder:1});
 // Upstream: the washing place, the alley, a door that is shut.
 k.trail('west-up',[[12.6,44,5.2],[12.6,38.4,5.9],[13.4,33.4,6.8],[19.6,26.2,7.25]],{half:1.2,shoulder:1.4}).trail('wash-side',[[25.8,25.2,7.25],[28.4,25.4,7.7],[33,26.6,TOP],[38,27,TOP]],{half:1.3,shoulder:1.2});
@@ -199,8 +199,25 @@ k.prop('ledge-stair','act3-water-stair',[23.6,49.45],{yaw:180,scale:.84,pad:fals
 house('alley-house','act3-tile-house',[35.8,18.3,8.5],-12);house('wash-house','act3-straw-house-b',[11.4,27.2,7.4],38);
 house('watch','act3-watch-room',[93,38.2,5.7],-18);town('shed','act3-board-shed',[33.6,56.3,2.4],[.1,1]);town('boathouse','act4-boathouse',[45.4,60.7,1.8],[.1,1],[.9,.85,1]);house('quay-shop','act3-shop',[72,59.8,1.4],9);
 house('shrine','act3-shrine-hall',[8.4,58.8,3.6],24);
-house('hut-a','act3-straw-house',[98.6,51,4.8],-13);house('hut-b','act3-straw-house-old',[114.6,49.4,5.6],21);house('hut-c','land-straw-hut',[112.4,58.6,3.2],-30);house('hut-d','act3-straw-house-b',[125.6,55.8,4.9],-62);house('hut-e','land-straw-hut',[99,60.6,2.2],34);house('hut-f','act3-lean-to',[108.8,62.6,2.2],16);
+house('hut-a','act3-straw-house',[98.6,51,5.05],-13);house('hut-b','act3-straw-house-old',[114.6,49.4,5.6],21);house('hut-c','land-straw-hut',[112.4,58.6,3.2],-30);house('hut-d','act3-straw-house-b',[125.6,55.8,4.9],-62);house('hut-e','land-straw-hut',[99,60.6,2.2],34);house('hut-f','act3-lean-to',[108.8,62.6,2.2],16);
 k.lay(k=>k.prop('blind-door','act3-tall-gate',[27.6,14.8],{yaw:-6,scale:.8,pad:false,airborne:true,z:Math.max(k.ground(27.6,14.8),k.ground(26.4,14.8),k.ground(28.8,14.8))+.03}));
+
+// The carriers' village over the water. They sleep over the frames they carry with, and build on posts where the bank gives out:
+// straw, clay and bark, nothing bought. The long lodge looks on the place where the carts turn.
+const face=a=>[Math.sin(a*Math.PI/180),Math.cos(a*Math.PI/180)];
+town('lodge','act3-two-porter',[100,42.35,5.3],S,[.84,1,1]);town('straw-high','act3-two-straw',[124.8,46.9,6.7],face(-75));town('straw-lane','act3-low-straw',[107.9,57.1,4.35],W,[.85,.92,1]);
+town('straw-shore','act3-two-straw',[92.0,60.7,1.7],face(8));town('straw-mid','act3-low-straw',[116.4,63.3,2.8],face(-160),[.95,1,1]);
+town('ring-round','act3-two-round',[84.2,53.4,4.75],N,[1,.92,1]);town('ring-row','act3-low-row',[75.7,53.5,4.1],N,[.94,.9,1]);
+town('brink-east','act3-two-board',[71.9,31.9,TOP],N,[.94,.96,1]);town('brink-hut','act3-low-hut',[76.8,31.8,TOP],N);
+flight('lodge-stair','lodge','ground','front',-.95,2.55,-.16);
+const lamps=(id,[x0,y0],[x1,y1],z)=>k.prop(id,'act3-lamp-line',[(x0+x1)/2,(y0+y1)/2],{yaw:-Math.atan2(y1-y0,x1-x0)*180/Math.PI,axes:[+(Math.hypot(x1-x0,y1-y0)/6).toFixed(3),1,1],pad:false,airborne:true,z,part:'lights'});
+lamps('lights-alley',[26.3,39.6],[30.2,38.2],8.2);lamps('lights-lane',[26.2,30.0],[29.7,30.4],9.8);lamps('lights-street',[54.6,22.9],[52.9,29.6],11.1);lamps('lights-street-b',[41.6,25.0],[45.0,29.3],11.2);
+lamps('lights-quay',[63.4,59.5],[58.2,62.6],4.9);lamps('lights-carriers',[116.2,45.2],[113.4,47.0],8.8);lamps('lights-lodge',[103.2,43.0],[106.6,46.6],8.6);
+const stand=(id,asset,[x,y],yaw,scale=1)=>lie(id,'act3-'+asset,[x,y],{yaw,scale});
+stand('stall-a','stall-fish',[66.5,63.6],-12);stand('stall-b','stall-brass',[69.4,67.2],160);stand('stall-e','stall-cloth',[58.4,26.0],170);
+stand('frames-lodge','jige-row',[96.6,47.5],180);stand('frames-gate','jige-row',[115.6,39.4],0,.95);
+for(const [i,[x,y,yaw,of]] of [[102.9,47.2,170,'jige-wood'],[102.4,48.3,200,'jige'],[110.5,53.8,10,'jige-sacks'],[122.0,52.2,-80,'jige-wood'],[107.5,56.9,30,'jige'],[114.8,61.0,160,'jige-jars'],[88.8,63.6,20,'jige-wood'],[79.2,49.2,180,'jige-sacks'],[73.6,49.1,30,'jige'],[56.6,64.8,-40,'jige-jars'],[36.2,26.4,20,'jige-wood']].entries())stand('frame-'+i,of,[x,y],yaw);
+stand('seat-persimmon','bench',[120.4,47.6],70);stand('seat-ring','bench',[86.6,50.9],-20);stand('seat-lane','bench',[106.3,49.3],15,.9);stand('seat-wash','bench',[15.6,27.6],40,.9);
 
 // Cut stone holds the levels apart where rock does not, except where it has given way.
 const bank=(id,rows,top,{asset='act3-revet',tall=3.6,skip=[]}={})=>{let n=0;for(let i=1;i<rows.length;i++){const [a,b]=[rows[i-1],rows[i]],L=Math.hypot(b[0]-a[0],b[1]-a[1]),c=Math.max(1,Math.round(L/6)),yaw=-Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;for(let q=0;q<c;q++,n++){if(skip.includes(n))continue;const t=(q+.5)/c;k.work(`${id}-${n}`,[+lerp(a[0],b[0],t).toFixed(2),+lerp(a[1],b[1],t).toFixed(2)],top-tall,{stone:[asset]},{yaw,floor:true,part:'bank',axes:[+(L/c/6+.02).toFixed(3),1,1],calm:.1});}}};
@@ -245,11 +262,11 @@ k.lay(k=>k.prop('yard-tree','act2-thick-tree',[31.6,40.8],{yaw:40,scale:.72,pad:
 k.prop('head-pine','act2-cloud-pine',[89.1,73.7],{yaw:30,scale:.72,pad:1.6}).prop('head-cup','act2-offerings',[91.6,76.2],{yaw:190,scale:.7,pad:.6});
 k.prop('shrine-pole','act3-sotdae-a',[9.8,63],{pad:.8}).prop('shrine-pole-b','act3-sotdae-small',[14.8,63.8],{pad:.8}).prop('shrine-cup','act2-offerings',[12.8,62.6],{yaw:200,scale:.8});
 k.prop('stones-shoe','act2-straw-shoe',[121.6,64.6],{yaw:30,pad:.5});
-house('hut-g','act3-slate-shed',[125.4,45,6.8],-70);
+house('hut-g','act3-slate-shed',[126.3,40.7,7.9],-90);
 k.prop('hut-well','act2-well',[117.6,59],{yaw:20});
 k.prop('knoll-pine','act2-cloud-pine',[127.8,63.6],{pad:2,yaw:200,scale:.7}).prop('store-pine','pine_b',[57.4,17.6],{scale:.9,pad:1.2});
 k.corestones('loose',{rows:[[95.6,80.6,1.5,{yaw:30}],[99,78.6,.9],[86.6,81.4,1.1,{yaw:80}],[17,20.6,1.5,{split:true}],[101.4,27,1.8,{split:true,yaw:70}],[126.4,29,1.7,{yaw:50}],[7.4,54.6,1.2]],box:[88,16,128,42],where:(x,y)=>.3,count:6,size:[.6,1.5]});
-lie('hut-jars','act2-jars',[104.2,49.4],{yaw:80});lie('hut-stook','land-field-stook',[103.6,58.7]);lie('hut-stook-b','land-field-stook',[101.6,59.8],{yaw:50});lie('hut-net','act4-net-rack',[108.4,58.4],{yaw:78,scale:.6});
+lie('hut-jars','act2-jars',[104.2,49.4],{yaw:80});lie('hut-stook','land-field-stook',[103.6,58.7]);lie('hut-stook-b','land-field-stook',[101.6,59.8],{yaw:50});lie('hut-net','act4-net-rack',[106.6,61.6],{yaw:78,scale:.6});
 lie('hut-line','land-wash-line',[117,56.8],{yaw:12});lie('shore-keel','act4-fisher',[112.4,71.4],{yaw:-30,scale:.75});lie('hut-persimmon','land-winter-persimmon',[121.8,49.4]);lie('sill-maple','act3-maple-red',[74.4,50.4]);
 lie('top-tree','act3-maple-red',[59.0,20.4],{scale:.9});lie('shop-tree','land-winter-persimmon',[61.6,37.2],{scale:1.1});lie('lane-tree','land-winter-persimmon',[94.8,57],{scale:1.1});
 lie('neck-willow','act2-willow-old',[117.8,69.2],{yaw:20,scale:.9});lie('gate-pine','act2-cliff-pine-b',[101,37.8],{yaw:120,scale:1.6});lie('intake-stone','act2-signstone',[110.4,31.4],{yaw:30});lie('intake-post','act3-tomb-post',[119.6,38],{yaw:10});
@@ -314,7 +331,7 @@ k.actor('quay-drowned',[56,70.4],{kind:'drowned',level:15,role:'B2',look:[58,60]
 k.actor('gate-guard',[104,42.6],{kind:'sealGuard',level:15,role:'C1',look:[90,46]}).actor('gate-guard-b',[106.6,41.2],{kind:'sealGuard',level:15,role:'C1',look:[90,46]}).actor('gate-archer',[113,42.4],{kind:'sealArcher',level:15,role:'C1',look:[92,46]});
 k.spawn('rise-yard/0',[51.6,44.9],{kind:'sealGuard',level:15,role:'S1'}).spawn('rise-yard/1',[55.4,50.2],{kind:'sealGuard',level:15,role:'S1'}).spawn('rise-yard-again/0',[52.2,50.4],{kind:'sealGuard',level:15,role:'S1'}).spawn('rise-yard-again/1',[55,44.8],{kind:'sealArcher',level:15,role:'S1'});
 k.spawn('rise-top/0',[54,28],{kind:'sealGuard',level:15,role:'S2'}).spawn('rise-top/1',[60.4,30],{kind:'sealArcher',level:15,role:'S2'});
-k.spawn('rise-gate/0',[105,39.6],{kind:'sealGuard',level:15,role:'S3'}).spawn('rise-gate/1',[110.6,43.4],{kind:'sealGuard',level:15,role:'S3'}).spawn('rise-gate/2',[113.4,37],{kind:'sealArcher',level:15,role:'S3'});
+k.spawn('rise-gate/0',[105.7,39.3],{kind:'sealGuard',level:15,role:'S3'}).spawn('rise-gate/1',[110.6,43.4],{kind:'sealGuard',level:15,role:'S3'}).spawn('rise-gate/2',[113.4,37],{kind:'sealArcher',level:15,role:'S3'});
 k.spawn('from-water/0',[82,71],{kind:'drowned',level:15,role:'S4'}).spawn('from-water/1',[50.6,68],{kind:'drowned',level:15,role:'S4'}).spawn('from-water/2',[74,70],{kind:'drowned',level:15,role:'S4'});
 k.rest([64,6.4,9.2],{name:'하역장 위 창고 처마',size:7});
 k.walk('start','wash','store','wall-top','banner-gate').walk('start','shrine').walk('quay','head','bar').walk('banner-gate','stones','bar').walk('start','yard','quay','parcels').walk('yard','store','banner-top').walk('quay','bar').walk('yard','banner-gate','inlet','out');
