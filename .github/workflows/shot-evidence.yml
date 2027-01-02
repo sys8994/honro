@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   record:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -16,8 +16,8 @@ jobs:
           - {cases: 'S07H', ang: '-30', size: '960x540'}
           - {cases: 'S04,S13', ang: '-30', size: '960x540'}
           - {cases: 'M12I', ang: '-30', size: '960x540'}
-          - {cases: 'O16A', ang: '225', size: '960x540'}
-          - {cases: 'O16AE', ang: '225', size: '390x844'}
+          - {cases: 'O16A', ang: '300', size: '960x540'}
+          - {cases: 'O16AE', ang: '300', size: '390x844'}
     steps:
       - uses: actions/checkout@v4
         with: {path: now}
