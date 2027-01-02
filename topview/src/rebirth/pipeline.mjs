@@ -161,6 +161,7 @@ uniform vec4 lamps[${lampCount}];      // world position, inscatter radius
 uniform vec3 lampColors[${lampCount}];
 uniform int lampTotal;
 uniform vec4 farWood;   // from, to, depth of shade, loss of colour in the near dark
+uniform float waterline;  // level of the broad river: the air ends on the water, not on its bed
 uniform vec4 hollow;    // top of the lying mist, softness, density per metre, unevenness
 float lattice(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 h=fract(sin(vec4(dot(i,vec2(127.1,311.7)),dot(i+vec2(1.,0.),vec2(127.1,311.7)),dot(i+vec2(0.,1.),vec2(127.1,311.7)),dot(i+1.,vec2(127.1,311.7))))*43758.5453);
   return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}
@@ -202,6 +203,8 @@ void main(){
     float shade=smoothstep(farWood.x,farWood.y,t)*farWood.z;
     color=mix(color,l*vec3(.72,.93,1.22),farWood.w*(1.-warm)*(1.-smoothstep(.10,.60,l)));
     color=mix(color,mix(color,l*vec3(.70,.92,1.24),.5)*.34,shade*(1.-warm));
+    bool onWater=at_.y<waterline&&eye.y>waterline;
+    if(onWater){t=(waterline-eye.y)/unit.y;at_=eye+unit*t;}
     float through=exp(-fogDepth(eye.y,unit.y,t));
     // Mist lies in the hollows: a slab with an uneven top that the ray enters late.
     if(hollow.z>0.){
@@ -212,7 +215,7 @@ void main(){
     // blade most of its light came from farther away, so it takes that air.
     vec2 px=1./vec2(textureSize(depthMap,0));
     vec4 beside=vec4(depthAt(uv0-vec2(px.x,0.)),depthAt(uv0+vec2(px.x,0.)),depthAt(uv0-vec2(0.,px.y)),depthAt(uv0+vec2(0.,px.y)));
-    vec4 beyond=smoothstep(vec4(1.12),vec4(1.45),beside/z);
+    vec4 beyond=onWater?vec4(0.):smoothstep(vec4(1.12),vec4(1.45),beside/z);
     float thin=max(beyond.x*beyond.y,beyond.z*beyond.w),rim=max(max(beyond.x,beyond.y),max(beyond.z,beyond.w));
     if(rim>0.){
       float behind=max(max(beside.x,beside.y),max(beside.z,beside.w))*stretch;
@@ -389,7 +392,7 @@ export function createPipeline(renderer,fog,veil=null){
   const air=inlay?composePass.replace('void main(){',()=>inlay.head+'\nvoid main(){').replace('  gl_FragColor=',()=>`  ${inlay.body}\n  gl_FragColor=`):composePass;
   const compose=material(air,{...common,...inlay&&bind(veil.uniforms),...bind(fog),scene:scene.texture,half_:halfA.texture,halfTexel:new THREE.Vector2(),
     shaftColor:new THREE.Color(0),aoTint:new THREE.Color(.42,.36,.40),aoStrength:.88,poolGain:0,poolAt:new THREE.Vector3(),
-    lamps:Array.from({length:lampCount},()=>new THREE.Vector4()),lampColors:Array.from({length:lampCount},()=>new THREE.Color()),lampTotal:0});
+    lamps:Array.from({length:lampCount},()=>new THREE.Vector4()),lampColors:Array.from({length:lampCount},()=>new THREE.Color()),lampTotal:0,waterline:-1e4});
   const spare=veil&&!inlay?target():null,veilPass=spare?material(veil.fragment.replace('LENS',lens),{...common,...bind(veil.uniforms),scene:spare.texture}):null;
   const down=material(downPass,{source:null,texel:new THREE.Vector2(),first:0,threshold:new THREE.Vector2(.55,1.1)});
   const up=material(upPass,{source:null,texel:new THREE.Vector2(),gain:1},{blending:THREE.AdditiveBlending,transparent:true});

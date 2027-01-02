@@ -22,9 +22,9 @@ export function engineOn(map,packet,b,events=[]){
   const Engine=spatialEngine(C,terrainSpace(map,world),{},world);
   return new Engine(b,e=>events.push(e));
 }
-export function field(rows,{heroes=[['archer',16,12]],walls=[],stage=17}={}){
-  const packet=walls.length||!flat?buildCtePacket(createMap({width:30,height:25,cellMeters:1})):flat;
-  if(walls.length)packet.collision.surfaces.push(...walls);else flat=packet;
+export function field(rows,{heroes=[['archer',16,12]],walls=[],stage=17,packet:land}={}){
+  const packet=land??(walls.length||!flat?buildCtePacket(createMap({width:30,height:25,cellMeters:1})):flat);
+  if(walls.length)packet.collision.surfaces.push(...walls);else if(!land)flat=packet;
   const map=cteRuntimeMap(packet),b=C.createBattle(1,C.defaults(),'practice'),events=[];
   Object.assign(b,{honroTopview:1,honroStage:stage,practiceCombat:false,units:[],side:0,wind:0,projectiles:[],
     fields:[],drafts:[],zones:[],stakes:[],phase:'aim',honroCounters:{}});

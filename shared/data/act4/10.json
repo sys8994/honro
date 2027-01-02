@@ -4,34 +4,26 @@
  "steps": [
   {
    "id": "road",
-   "kind": "clear",
+   "kind": "reach",
    "label": "벼랑길",
-   "title": "벼랑길을 막은 병졸 물리치기",
+   "title": "벼랑길 오르기",
    "hint": "벼랑을 끼고 오르는 서쪽 길",
-   "group": [
-    "A1"
-   ],
    "at": "road",
-   "or": {
-    "gone": [
-     "B1"
-    ]
-   }
+   "radius": 6,
+   "optional": true
   },
   {
    "id": "terrace",
-   "kind": "clear",
+   "kind": "defeat",
    "label": "탑 앞마당",
-   "title": "불을 끄러 온 자들 막기",
-   "group": [
-    "B1"
-   ],
+   "title": "불을 끄러 온 두령 막기",
    "at": "terrace",
    "effects": [
     {
      "spawn": "late"
     }
-   ]
+   ],
+   "target": "lamp-captain"
   },
   {
    "id": "late",

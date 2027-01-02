@@ -18,7 +18,7 @@ test('21장: the field steps lead to the shrine tree, and a low bank can be jump
   arrives(walk(town,[[38,39.6],[38,35]],{hop:true}),'bank');
 });
 test('6장: the broad stone with the board is within reach of the water path',()=>{
-  arrives(walk(gorge,[[57.4,90],[60.5,90],[63,88.5],[62.6,84.8]]),'board');
+  arrives(walk(gorge,[[57.4,90],[59.6,88],[61.4,87.2],[62.6,84.8]]),'board');
 });
 test('a shot from the new ground lands where the preview says',()=>{
   for(const [label,{at,stand},from,to,pitch] of [['14장',village,[74,54.6,5],[56,66,4],20],['21장',town,[34,43.2],[56,52],35],['6장',gorge,[62.4,84.6],[70,80],30]]){

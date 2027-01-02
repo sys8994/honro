@@ -4,25 +4,22 @@
  "steps": [
   {
    "id": "mole",
-   "kind": "clear",
+   "kind": "reach",
    "label": "방파제",
-   "title": "방파제의 혼 물리치기",
+   "title": "방파제를 따라 서쪽으로",
    "hint": "배를 댄 곳에서 서쪽",
-   "group": [
-    "A1"
-   ],
-   "at": "mole"
+   "at": "mole-mid",
+   "radius": 5,
+   "optional": true
   },
   {
    "id": "quay",
-   "kind": "clear",
+   "kind": "reach",
    "label": "선창",
-   "title": "선창의 혼 물리치기",
-   "group": [
-    "B1"
-   ],
+   "title": "선창에 오르기",
    "at": "quay",
-   "hint": "방파제 서쪽 끝을 돌아 선창으로"
+   "hint": "방파제 서쪽 끝을 돌아 선창으로",
+   "radius": 6
   },
   {
    "id": "yard",
@@ -54,19 +51,34 @@
     },
     {
      "spawn": "sound"
+    },
+    {
+     "set": "knocked"
     }
    ]
   },
   {
    "id": "sound",
-   "kind": "clear",
+   "kind": "when",
    "label": "포구",
-   "title": "소리를 듣고 온 혼 막기",
-   "group": [
-    "sound"
-   ],
+   "title": "집 앞을 지키기",
    "at": "yard",
-   "hint": "불 켜진 집 앞"
+   "hint": "불 켜진 집 앞",
+   "when": {
+    "any": [
+     {
+      "gone": "sound"
+     },
+     {
+      "since": [
+       "knocked",
+       2
+      ],
+      "clear": "door",
+      "r": 9
+     }
+    ]
+   }
   },
   {
    "id": "four",
@@ -82,15 +94,9 @@
    "id": "out",
    "kind": "reach",
    "label": "서쪽 갯길",
-   "title": "서쪽 갯길 어귀에 모이기",
+   "title": "서쪽 갯길 어귀로 나가기",
    "at": "exit",
-   "radius": 5,
-   "who": [
-    "archer",
-    "mage",
-    "knight",
-    "occultist"
-   ]
+   "radius": 5
   }
  ],
  "uses": [
@@ -409,7 +415,7 @@
    "mole": [
     [
      "휘겸",
-     "방파제는 비었소. 선창으로 갑시다."
+     "방파제는 여기까지요. 선창으로 갑시다."
     ]
    ],
    "yard": [

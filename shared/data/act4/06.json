@@ -4,14 +4,12 @@
  "steps": [
   {
    "id": "gate",
-   "kind": "clear",
+   "kind": "reach",
    "label": "마을 어귀",
-   "title": "어귀를 지키는 병졸 물리치기",
+   "title": "마을 어귀로 들어서기",
    "hint": "고개를 다 내려간 곳",
-   "group": [
-    "A1"
-   ],
-   "at": "gate"
+   "at": "gate",
+   "radius": 6
   },
   {
    "id": "door",
@@ -57,28 +55,24 @@
   },
   {
    "id": "take",
-   "kind": "clear",
+   "kind": "when",
    "label": "서쪽 길목",
-   "title": "마지막 쇠를 거두러 온 자들 막기",
-   "group": [
-    "take"
-   ],
+   "title": "서쪽 길에 온 수레 살피기",
    "at": "west",
-   "hint": "마을 서쪽, 고개로 오르는 길"
+   "hint": "마을 서쪽, 고개로 오르는 길",
+   "when": {
+    "near": "west",
+    "clear": "west",
+    "r": 6
+   }
   },
   {
    "id": "out",
    "kind": "reach",
    "label": "서쪽 고개",
-   "title": "서쪽 고개에 모이기",
+   "title": "서쪽 고개로 넘어가기",
    "at": "exit",
-   "radius": 5,
-   "who": [
-    "archer",
-    "mage",
-    "knight",
-    "occultist"
-   ]
+   "radius": 5
   }
  ],
  "uses": [
@@ -734,7 +728,7 @@
    "gate": [
     [
      "설오",
-     "어귀는 비었습니다. 마을 안에는 정말 아무도 없는 것 같습니다."
+     "어귀만 지키고 있었습니다. 마을 안에는 정말 아무도 없는 것 같습니다."
     ],
     [
      "휘겸",

@@ -4,23 +4,19 @@
  "steps": [
   {
    "id": "isle",
-   "kind": "clear",
+   "kind": "reach",
    "label": "갈대섬",
-   "title": "갈대섬의 혼 물리치기",
+   "title": "갈대섬으로 건너가기",
    "hint": "서쪽 물길 건너",
-   "group": [
-    "A1"
-   ],
-   "at": "isle"
+   "at": "isle",
+   "radius": 6,
+   "optional": true
   },
   {
    "id": "bank",
-   "kind": "clear",
+   "kind": "reach",
    "label": "둑",
-   "title": "둑을 막은 혼 물리치기",
-   "group": [
-    "B1"
-   ],
+   "title": "둑 위로 오르기",
    "at": "bank",
    "effects": [
     {
@@ -34,17 +30,14 @@
     {
      "spawn": "one"
     }
-   ]
+   ],
+   "radius": 5
   },
   {
    "id": "landing",
-   "kind": "clear",
+   "kind": "when",
    "label": "나무턱",
    "title": "배 댈 물가를 비우기",
-   "group": [
-    "B2",
-    "one"
-   ],
    "at": "landing",
    "hint": "둑 아래 나무턱",
    "effects": [
@@ -64,7 +57,12 @@
       "at": "by-boat"
      }
     }
-   ]
+   ],
+   "when": {
+    "near": "landing",
+    "clear": "landing",
+    "r": 8
+   }
   },
   {
    "id": "out",
@@ -391,7 +389,7 @@
    "isle": [
     [
      "휘겸",
-     "섬은 비었소. 다음은 둑이오."
+     "섬은 밟았소. 다음은 둑이오."
     ]
    ],
    "bank": [

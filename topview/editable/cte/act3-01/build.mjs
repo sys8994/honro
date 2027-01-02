@@ -7,7 +7,7 @@
 import {chapter,form} from '../act2-kit/kit.mjs';
 import {terrace} from '../landform/landform.mjs';
 import {enclosure} from '../landform/places.mjs';
-import {wallrun} from '../landform/town.mjs';
+import {rampart,wallrun} from '../landform/town.mjs';
 import {street,face} from '../landform/street.mjs';
 import {FIELDS} from '../../../src/rebirth/act3/fields.mjs';
 const {smooth,lerp,fbm}=form;
@@ -102,8 +102,9 @@ k.work('gate',[W,56],G,{gate:['act3-town-gate']},{...west(56),floor:true,part:'t
 for(const [i,y] of [45.8,39.8,33.8,27.8].entries())wall('wall-n'+i,y,['act3-town-wall-plain','act3-wall-postern','act3-town-wall-b','act3-town-wall'][i]);
 for(const [i,y] of [66.2,72.2,78.2].entries())wall('wall-s'+i,y,['act3-town-wall-b','act3-town-wall-plain','act3-town-wall'][i]);
 wall('wall-broken',84.2,'act3-town-wall-broken');wall('culvert',90.2,'act3-wall-culvert');for(const [i,y] of [96.2,102.2,108.2,114.2].entries())wall('wall-e'+i,y,i%2?'act3-town-wall':'act3-town-wall-b');
-// Past the tower the wall goes on up the rock.
-k.lay(k=>{for(const [i,y] of [9.4,3.6].entries())wall('wall-up'+i,y,i%2?'act3-town-wall-b':'act3-town-wall',+(Math.min(...[-2,0,2].map(d=>k.ground(W,Math.max(1,y+d))))-.1).toFixed(2));});
+// Past the tower the wall goes on up the rock, one walk from the steps at its foot to where it meets the crest.
+const upper=rampart(k,'wall-up',[[74.4,17.4],[74.4,12.8],[74.1,7.6],[73.8,2.4]],{sink:1.1,at:[[74.4,15.1,'act3-town-wall-plain']]});
+k.lay(k=>{const w=upper[0],out=2.55,along=-1.9,x=w.x+w.ux*along-w.uy*out,y=w.y+w.uy*along+w.ux*out;k.prop('wall-up-steps','act3-wall-stair',[x,y],{yaw:w.yaw+180,pad:false,airborne:true,floor:true,z:+w.z.toFixed(2),part:'town-wall'});});
 k.work('bastion',[W,72.2],G,{stone:['act3-bastion']},{...west(72.2),floor:true,part:'town-wall'}).work('hollow-tower',[W-4.3,33.8],G,{tower:['act3-hollow-tower']},{...west(33.8),floor:true,part:'town-wall'});
 k.work('stair-n',[W+2.42,31.8],G,{stair:['act3-wall-stair']},{...west(38.6),floor:true,part:'town-wall'}).work('stair-s',[W+2.42,73.6],G,{stair:['act3-wall-stair']},{...west(73.6),floor:true,part:'town-wall'});
 k.prop('tower','act2-pavilion',[W-2.4,17.6],{face:[40,30]});

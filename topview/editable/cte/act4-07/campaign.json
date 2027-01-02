@@ -139,6 +139,217 @@
    "trigger": "approach",
    "radius": 11,
    "after": "hunt"
+  },
+  "van-picks-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 14,
+   "after": "hunt",
+   "alarm": "van"
+  },
+  "van-picks-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 14,
+   "after": "hunt",
+   "alarm": "van"
+  },
+  "van-picks-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 14,
+   "after": "hunt",
+   "alarm": "van"
+  },
+  "van-sealGuard-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 14,
+   "after": "hunt",
+   "alarm": "van"
+  },
+  "quarry-picks-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "quarry"
+  },
+  "quarry-picks-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "quarry"
+  },
+  "quarry-picks-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "quarry"
+  },
+  "quarry-picks-4": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "quarry"
+  },
+  "hall-sealGuard-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 15,
+   "after": "hunt",
+   "alarm": "hall"
+  },
+  "hall-sealGuard-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 15,
+   "after": "hunt",
+   "alarm": "hall"
+  },
+  "hall-sealArcher-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 15,
+   "after": "hunt",
+   "alarm": "hall"
+  },
+  "under-drowned-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 17,
+   "after": "hunt",
+   "alarm": "under"
+  },
+  "under-drowned-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 17,
+   "after": "hunt",
+   "alarm": "under"
+  },
+  "under-drowned-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 17,
+   "after": "hunt",
+   "alarm": "under"
+  },
+  "under-ghost-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 17,
+   "after": "hunt",
+   "alarm": "under"
+  },
+  "gate-sealGuard-1": {
+   "mission": "defend",
+   "anchor": "door",
+   "radius": 11
+  },
+  "gate-sealGuard-2": {
+   "mission": "defend",
+   "anchor": "door",
+   "radius": 11
+  },
+  "gate-sealGuard-3": {
+   "mission": "defend",
+   "anchor": "door",
+   "radius": 11
+  },
+  "drift-ghost-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "drift"
+  },
+  "drift-ghost-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "drift"
+  },
+  "drift-ghost-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "drift"
+  },
+  "drift-ghost-4": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "drift"
+  },
+  "screens-ghost-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 11,
+   "after": "hunt",
+   "alarm": "screens"
+  },
+  "screens-ghost-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 11,
+   "after": "hunt",
+   "alarm": "screens"
+  },
+  "screens-shade-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 11,
+   "after": "hunt",
+   "alarm": "screens"
+  },
+  "scribes-ledgerGhost-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "scribes"
+  },
+  "scribes-ledgerGhost-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "scribes"
+  },
+  "names-ghost-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 11,
+   "after": "hunt",
+   "alarm": "names"
+  },
+  "names-ghost-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 11,
+   "after": "hunt",
+   "alarm": "names"
+  },
+  "grove-ghost-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "grove"
+  },
+  "grove-ghost-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "grove"
   }
  },
  "schemaVersion": 1,
@@ -377,10 +588,22 @@
    "xy": [106.4, 52],
    "surfaceId": "storey-5-1/solid/0",
    "heightRange": [105.49, 106.29]
+  },
+  "start-van": {
+   "xy": [143, 100],
+   "surfaceId": "ground",
+   "heightRange": [32.05, 32.85]
+  },
+  "start-quarry": {
+   "xy": [149.2, 74.8],
+   "surfaceId": "ground",
+   "heightRange": [31, 31.8]
   }
  },
  "placements": {
-  "p-archer": "start"
+  "p-archer": "start",
+  "knight": "start-van",
+  "archer": "start-quarry"
  },
  "actorSites": {
   "road-guard": {
@@ -657,6 +880,316 @@
     "surfaceId": "ground",
     "heightRange": [46.6, 47.4]
    }
+  },
+  "van-picks-1": {
+   "kind": "picks",
+   "level": 22,
+   "role": "V1",
+   "site": {
+    "xy": [132.2, 105.2],
+    "surfaceId": "ground",
+    "heightRange": [36.49, 37.29]
+   }
+  },
+  "van-picks-2": {
+   "kind": "picks",
+   "level": 22,
+   "role": "V1",
+   "site": {
+    "xy": [133.5, 106.7],
+    "surfaceId": "ground",
+    "heightRange": [36.41, 37.21]
+   }
+  },
+  "van-picks-3": {
+   "kind": "picks",
+   "level": 22,
+   "role": "V1",
+   "site": {
+    "xy": [131.1, 106.9],
+    "surfaceId": "ground",
+    "heightRange": [37.34, 38.14]
+   }
+  },
+  "van-sealGuard-1": {
+   "kind": "sealGuard",
+   "level": 22,
+   "role": "V1",
+   "site": {
+    "xy": [129.8, 107.6],
+    "surfaceId": "ground",
+    "heightRange": [37.98, 38.78]
+   }
+  },
+  "quarry-picks-1": {
+   "kind": "picks",
+   "level": 22,
+   "role": "V2",
+   "site": {
+    "xy": [151.6, 84.2],
+    "surfaceId": "ground",
+    "heightRange": [30.54, 31.34]
+   }
+  },
+  "quarry-picks-2": {
+   "kind": "picks",
+   "level": 22,
+   "role": "V2",
+   "site": {
+    "xy": [153.5, 83.1],
+    "surfaceId": "ground",
+    "heightRange": [31, 31.8]
+   }
+  },
+  "quarry-picks-3": {
+   "kind": "picks",
+   "level": 22,
+   "role": "V2",
+   "site": {
+    "xy": [150.4, 86],
+    "surfaceId": "ground",
+    "heightRange": [30.29, 31.09]
+   }
+  },
+  "quarry-picks-4": {
+   "kind": "picks",
+   "level": 22,
+   "role": "V2",
+   "site": {
+    "xy": [152.9, 85.6],
+    "surfaceId": "ground",
+    "heightRange": [30.93, 31.73]
+   }
+  },
+  "hall-sealGuard-1": {
+   "kind": "sealGuard",
+   "level": 22,
+   "role": "V3",
+   "site": {
+    "xy": [133.1, 69.8],
+    "surfaceId": "ground",
+    "heightRange": [42.01, 42.81]
+   }
+  },
+  "hall-sealGuard-2": {
+   "kind": "sealGuard",
+   "level": 22,
+   "role": "V3",
+   "site": {
+    "xy": [135.2, 67.9],
+    "surfaceId": "ground",
+    "heightRange": [42.02, 42.82]
+   }
+  },
+  "hall-sealArcher-1": {
+   "kind": "sealArcher",
+   "level": 22,
+   "role": "V3",
+   "site": {
+    "xy": [130.2, 65.8],
+    "surfaceId": "ground",
+    "heightRange": [42.01, 42.81]
+   }
+  },
+  "under-drowned-1": {
+   "kind": "drowned",
+   "level": 22,
+   "role": "V4",
+   "site": {
+    "xy": [160.1, 101.9],
+    "surfaceId": "ground",
+    "heightRange": [15.47, 16.27]
+   }
+  },
+  "under-drowned-2": {
+   "kind": "drowned",
+   "level": 22,
+   "role": "V4",
+   "site": {
+    "xy": [158.3, 103.6],
+    "surfaceId": "ground",
+    "heightRange": [14.62, 15.42]
+   }
+  },
+  "under-drowned-3": {
+   "kind": "drowned",
+   "level": 22,
+   "role": "V4",
+   "site": {
+    "xy": [157.1, 103.5],
+    "surfaceId": "ground",
+    "heightRange": [14.35, 15.15]
+   }
+  },
+  "under-ghost-1": {
+   "kind": "ghost",
+   "level": 22,
+   "role": "V4",
+   "site": {
+    "xy": [154.2, 107.4],
+    "surfaceId": "ground",
+    "heightRange": [12.54, 13.34]
+   }
+  },
+  "gate-sealGuard-1": {
+   "kind": "sealGuard",
+   "level": 22,
+   "role": "A2",
+   "site": {
+    "xy": [87.1, 88.9],
+    "surfaceId": "ground",
+    "heightRange": [43.88, 44.68]
+   }
+  },
+  "gate-sealGuard-2": {
+   "kind": "sealGuard",
+   "level": 22,
+   "role": "A2",
+   "site": {
+    "xy": [89.3, 90.2],
+    "surfaceId": "ground",
+    "heightRange": [44.02, 44.82]
+   }
+  },
+  "gate-sealGuard-3": {
+   "kind": "sealGuard",
+   "level": 22,
+   "role": "A2",
+   "site": {
+    "xy": [92.6, 88.4],
+    "surfaceId": "ground",
+    "heightRange": [44.02, 44.82]
+   }
+  },
+  "drift-ghost-1": {
+   "kind": "ghost",
+   "level": 22,
+   "role": "B2",
+   "site": {
+    "xy": [70.2, 57.8],
+    "surfaceId": "ground",
+    "heightRange": [43.46, 44.26]
+   }
+  },
+  "drift-ghost-2": {
+   "kind": "ghost",
+   "level": 22,
+   "role": "B2",
+   "site": {
+    "xy": [72.5, 59.6],
+    "surfaceId": "ground",
+    "heightRange": [43.45, 44.25]
+   }
+  },
+  "drift-ghost-3": {
+   "kind": "ghost",
+   "level": 22,
+   "role": "B2",
+   "site": {
+    "xy": [73.3, 56.9],
+    "surfaceId": "ground",
+    "heightRange": [43.19, 43.99]
+   }
+  },
+  "drift-ghost-4": {
+   "kind": "ghost",
+   "level": 22,
+   "role": "B2",
+   "site": {
+    "xy": [71.1, 61.4],
+    "surfaceId": "ground",
+    "heightRange": [43.52, 44.32]
+   }
+  },
+  "screens-ghost-1": {
+   "kind": "ghost",
+   "level": 22,
+   "role": "C1",
+   "site": {
+    "xy": [83.4, 29.1],
+    "surfaceId": "storey-2-2/solid/0",
+    "heightRange": [60.61, 61.41]
+   }
+  },
+  "screens-ghost-2": {
+   "kind": "ghost",
+   "level": 22,
+   "role": "C1",
+   "site": {
+    "xy": [85.2, 27.3],
+    "surfaceId": "storey-2-2/solid/0",
+    "heightRange": [60.61, 61.41]
+   }
+  },
+  "screens-shade-1": {
+   "kind": "shade",
+   "level": 22,
+   "role": "C1",
+   "site": {
+    "xy": [101.3, 28.4],
+    "surfaceId": "storey-2-2/solid/0",
+    "heightRange": [60.61, 61.41]
+   }
+  },
+  "scribes-ledgerGhost-1": {
+   "kind": "ledgerGhost",
+   "level": 22,
+   "role": "C5",
+   "site": {
+    "xy": [108.6, 33.8],
+    "surfaceId": "storey-3-1/solid/0",
+    "heightRange": [76.59, 77.39]
+   }
+  },
+  "scribes-ledgerGhost-2": {
+   "kind": "ledgerGhost",
+   "level": 22,
+   "role": "C5",
+   "site": {
+    "xy": [110.3, 35.9],
+    "surfaceId": "storey-3-1/solid/0",
+    "heightRange": [76.59, 77.39]
+   }
+  },
+  "names-ghost-1": {
+   "kind": "ghost",
+   "level": 22,
+   "role": "C6",
+   "site": {
+    "xy": [84.5, 29.4],
+    "surfaceId": "storey-4-2/solid/0",
+    "heightRange": [91.55, 92.35]
+   }
+  },
+  "names-ghost-2": {
+   "kind": "ghost",
+   "level": 22,
+   "role": "C6",
+   "site": {
+    "xy": [82.7, 31.2],
+    "surfaceId": "storey-4-2/solid/0",
+    "heightRange": [91.55, 92.35]
+   }
+  },
+  "grove-ghost-1": {
+   "kind": "ghost",
+   "level": 22,
+   "role": "X2",
+   "site": {
+    "xy": [44.1, 60.6],
+    "surfaceId": "ground",
+    "heightRange": [46.6, 47.4]
+   }
+  },
+  "grove-ghost-2": {
+   "kind": "ghost",
+   "level": 22,
+   "role": "X2",
+   "site": {
+    "xy": [47.9, 56.2],
+    "surfaceId": "ground",
+    "heightRange": [46.6, 47.4]
+   }
   }
  },
  "spawnSites": {
@@ -709,6 +1242,36 @@
     "surfaceId": "ground",
     "heightRange": [43.63, 44.43]
    }
+  },
+  "rise/5": {
+   "kind": "drowned",
+   "level": 22,
+   "role": "S1",
+   "site": {
+    "xy": [103.2, 66.1],
+    "surfaceId": "ground",
+    "heightRange": [43.58, 44.38]
+   }
+  },
+  "rise/6": {
+   "kind": "drowned",
+   "level": 22,
+   "role": "S1",
+   "site": {
+    "xy": [70.8, 60.2],
+    "surfaceId": "ground",
+    "heightRange": [43.52, 44.32]
+   }
+  },
+  "rise/7": {
+   "kind": "drowned",
+   "level": 22,
+   "role": "S1",
+   "site": {
+    "xy": [104.6, 44.7],
+    "surfaceId": "ground",
+    "heightRange": [42.02, 42.82]
+   }
   }
  },
  "waveSites": {},
@@ -724,5 +1287,6 @@
   "center": [176.6, 83.6],
   "z": 22.6,
   "heading": [150, 92]
- }
+ },
+ "laid": ["start-van", "start-quarry", "van-picks-1", "van-picks-2", "van-picks-3", "van-sealGuard-1", "quarry-picks-1", "quarry-picks-2", "quarry-picks-3", "quarry-picks-4", "hall-sealGuard-1", "hall-sealGuard-2", "hall-sealArcher-1", "under-drowned-1", "under-drowned-2", "under-drowned-3", "under-ghost-1", "gate-sealGuard-1", "gate-sealGuard-2", "gate-sealGuard-3", "drift-ghost-1", "drift-ghost-2", "drift-ghost-3", "drift-ghost-4", "screens-ghost-1", "screens-ghost-2", "screens-shade-1", "scribes-ledgerGhost-1", "scribes-ledgerGhost-2", "names-ghost-1", "names-ghost-2", "grove-ghost-1", "grove-ghost-2", "rise/5", "rise/6", "rise/7"]
 }

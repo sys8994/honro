@@ -50,7 +50,7 @@ export function createForest(library,rocks,ground,packet,others=null){
     // The painted ranks take over from here; past the exit the view stays open.
     if(ground.yard&&(beyondPainted(px,py)||inView(px,py)))continue;
     const stand=fbm(px*.045+3,py*.045-6,3,211),h=ground.height(px,py);
-    if(ground.sea&&h<ground.sea.top+1.2)continue;
+    if(ground.sea&&h<ground.sea.top+1.2||!inside&&ground.outflow.wet(px,py,h))continue;
     if(seeded(i,j,203)>.08+.92*smoothstep(stand,dense?.28:.40,dense?.50:.62))continue;
     if(inside&&taken.some(p=>Math.hypot(p.x-px,p.y-py)<(p.room??2.4)))continue;
     if(eye&&Math.hypot(px-eye[0],py-eye[1])<9)continue;
@@ -71,7 +71,7 @@ export function createForest(library,rocks,ground,packet,others=null){
     const inside=px>x0&&px<x1&&py>y0&&py<y1,road=inside?ground.road(px,py):30;
     if(inside&&(!ground.yard||ground.wild(px,py)<.95||road<8||Math.hypot(px-ground.yard.x,py-ground.yard.y)<17))continue;
     if(ground.yard&&inView(px,py)&&py<y0)continue;
-    if(ground.sea&&ground.height(px,py)<ground.sea.top+.4)continue;
+    if(ground.sea&&ground.height(px,py)<ground.sea.top+.4||!inside&&ground.outflow.wet(px,py,ground.height(px,py)+.5))continue;
     ground.normalAt(px,py,n);
     const slope=1-n.y,want=.10+1.5*smoothstep(slope,.06,.34);
     if(seeded(i,j,223)>want*(.35+.9*smoothstep(fbm(px*.07-2,py*.07+5,3,223),.38,.62)))continue;

@@ -2,13 +2,28 @@ import {THREE} from '../../characters/world-api.mjs';
 
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t,smoothstep=(v,a,b)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t);};
 const EDGE=2;               // points that lie inside the map
+// A line through the given points without their corners.
+function bend(line){
+  const out=[];
+  for(let i=0;i<line.length-1;i++){
+    const p=[line[Math.max(0,i-1)],line[i],line[i+1],line[Math.min(line.length-1,i+2)]],n=Math.ceil(Math.hypot(p[2][0]-p[1][0],p[2][1]-p[1][1])/5);
+    for(let k=0;k<n;k++){const t=k/n;out.push(p[1].map((_,c)=>.5*(2*p[1][c]+(p[2][c]-p[0][c])*t+(2*p[0][c]-5*p[1][c]+4*p[2][c]-p[3][c])*t*t+(3*p[1][c]-p[0][c]-3*p[2][c]+p[3][c])*t**3)));}
+  }
+  return [...out,line.at(-1)];
+}
 // A river that leaves the map runs on between the outer hills until the haze
 // has it: the same bed, the same width, the same water.
 // `rivers`: lines of [east, south, half width, pace], as the land remembers them.
-export function createOutflow(water,rivers,[x0,y0,x1,y1]){
+// `broad`: {level, line:[[east, south, half width, pace]…]}, a river wider than the map
+// shows, whose far bank or whole reach lies outside. The line runs from haze to haze.
+// `steads`: [[east, south, radius, height above the water]…], level ground where people live out there.
+export function createOutflow(water,rivers,[x0,y0,x1,y1],broad=null){
   const beyond=(x,y)=>Math.max(x0-x,x-x1,y0-y,y-y1),runs=[];
   const wetAt=(x,y,level)=>{for(let i=0;i<water.length;i+=3)if(Math.abs(water[i+1]-level)<.3&&(water[i]-x)**2+(water[i+2]-y)**2<2)return true;return false;};
-  if(water)for(const line of rivers??[])for(const list of [line,[...line].reverse()]){
+  if(water)for(const line of rivers??[])for(let list of [line,[...line].reverse()]){
+    // A line drawn only as far as the edge goes on the way it was going.
+    const end=list.at(-1),from=list.at(-2),l=from?Math.hypot(end[0]-from[0],end[1]-from[1]):0,at=beyond(end[0],end[1]);
+    if(l&&at<=0&&at>-3)list=[...list,end.map((v,i)=>i<2?v+(v-from[i])/l*6:v)];
     const last=list.at(-1);if(beyond(last[0],last[1])<=0||last[2]<1)continue;
     let k=list.length-1;while(k>0&&beyond(list[k-1][0],list[k-1][1])>0)k--;
     if(!k)continue;
@@ -27,7 +42,30 @@ export function createOutflow(water,rivers,[x0,y0,x1,y1]){
       const angle=square+(turn+.62*Math.sin(s*.045+seed)-.62*Math.sin(seed))*smoothstep(s,1,16);x+=Math.cos(angle)*1.5;y+=Math.sin(angle)*1.5;
     }
     // Upstream the list runs against the water.
-    runs.push({points,level,back:list!==line});
+    runs.push({points,level,back:list[0]!==line[0]});
+  }
+  if(broad&&water)runs.push({points:bend(broad.line),level:broad.level,broad:true});
+  // Which way a broad river goes here, and how fast: slower along its banks.
+  function stream(run,x,y){
+    const [off,half,at]=nearest(run,x,y),p=run.points,i=Math.min(p.length-2,Math.floor(at*(p.length-1))),a=p[i],b=p[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,speed=a[3]*Math.max(.12,1-Math.min(1,off/(half+1))**2*.8);
+    return [(b[0]-a[0])/l*speed,(b[1]-a[1])/l*speed];
+  }
+  // All the open water outside the map, in squares that start at its edge. The bank is wherever the ground comes up through it.
+  function sheet(run,ground,{pos,field,shore,current,velocity,index}){
+    const axis=(from,to)=>{const list=[];for(let d=128;d>0;d=d>60?d-7:d>24?d-4:d-2)list.push(from-d);const n=Math.ceil((to-from)/2);for(let i=0;i<=n;i++)list.push(lerp(from,to,i/n));for(let d=2;d<=128;d=d>=60?d+7:d>=24?d+4:d+2)list.push(to+d);return list;};
+    const xs=axis(x0,x1),ys=axis(y0,y1),cols=xs.length,ids=new Int32Array(cols*ys.length).fill(-1);
+    const point=(i,j)=>{
+      const k=j*cols+i;if(ids[k]>=0)return ids[k];
+      const x=xs[i],y=ys[j],[vx,vy]=stream(run,x,y),depth=Math.max(0,run.level-ground.height(x,y));
+      pos.push(x,run.level-.012,y);field.push(3,0,0,depth);shore.push(smoothstep(depth,0,1.1));current.push(Math.hypot(vx,vy),0);velocity.push(vx,vy);
+      return ids[k]=pos.length/3-1;
+    };
+    for(let j=0;j<ys.length-1;j++)for(let i=0;i<cols-1;i++){
+      const x=(xs[i]+xs[i+1])/2,y=(ys[j]+ys[j+1])/2;if(beyond(x,y)<0)continue;
+      const [off,half]=nearest(run,x,y);if(off>half+9)continue;
+      if(![[i,j],[i+1,j],[i,j+1],[i+1,j+1]].some(([u,v])=>ground.height(xs[u],ys[v])<run.level))continue;
+      const a=point(i,j),b=point(i+1,j),c=point(i,j+1),d=point(i+1,j+1);index.push(a,c,b,b,c,d);
+    }
   }
   const nearest=(run,x,y)=>{
     let best=Infinity,at=0;const p=run.points;
@@ -36,14 +74,18 @@ export function createOutflow(water,rivers,[x0,y0,x1,y1]){
   };
   return {
     runs,
+    // Ground that lies under one of them, or too wet for a tree to stand on.
+    wet:(x,y,h)=>broad?.steads?.some(([u,v,r])=>Math.hypot(x-u,y-v)<r+1)||runs.some(run=>{if(h>run.level+.7)return false;const [off,half]=nearest(run,x,y);return off<half+4;}),
     // The hills open for it. `d`: distance from the map, whose own edge stays as cut.
     // `edge`: how high that is where it is nearest.
     carve(x,y,h,d,edge){
+      for(const [u,v,r,up] of broad?.steads??[])h=lerp(broad.level+up,h,smoothstep(Math.hypot(x-u,y-v),r,r+9));
       for(const run of runs){
         const [off,half,along]=nearest(run,x,y);if(off>half+20)continue;
-        const shore=lerp(Math.max(h,run.level+.7),h,smoothstep(off,half+7,half+20)),bed=run.level-1.7*(1-(off/(half+1))**2*.6);
+        const shore=lerp(Math.max(h,run.level+.7),h,smoothstep(off,half+7,half+20)),deep=run.broad?lerp(1.7,.05,smoothstep(d,70,122)):1.7,bed=run.level-deep*(1-(off/(half+1))**2*.6); // the haze reads the bed: it may not lie far under the last of the water
         const cut=lerp(bed,shore,smoothstep(off,half*.72,half+2.2+Math.min(5,Math.max(0,h-run.level)*.55)));
-        h=lerp(h,cut,smoothstep(d,0,1.5)*(1-smoothstep(along,.88,1)));
+        h=lerp(h,cut,smoothstep(d,0,1.5)*(run.broad?1:1-smoothstep(along,.88,1)));
+        if(run.broad)continue;
         // Where the river brushes the side of the map before it leaves, the
         // land lies down to it there; `mesh` brings the water that far.
         const downstream=along*77-3;
@@ -56,10 +98,30 @@ export function createOutflow(water,rivers,[x0,y0,x1,y1]){
     join(water){
       const {position,waterShore,waterImpact,terrainField,waterRibbon,waterVelocity,waterCurrent}=water?.geometry.attributes??{};if(!runs.length||!waterShore)return;
       const touched=new Set();
+      // Broad water does not fall off the edge of the map. It goes by, more and more as the river outside does.
+      const along=(run,i,x,y)=>{
+        if(Math.abs(position.getY(i)-run.level)>.1)return;
+        const near=smoothstep(beyond(x,y),-26,-6),rim=smoothstep(beyond(x,y),-5,-1),[vx,vy]=stream(run,x,y);
+        if(waterVelocity){waterVelocity.setXY(i,lerp(waterVelocity.getX(i),vx,near),lerp(waterVelocity.getY(i),vy,near));touched.add(waterVelocity);}
+        if(waterCurrent){waterCurrent.setXY(i,lerp(waterCurrent.getX(i),Math.hypot(vx,vy),near),lerp(waterCurrent.getY(i),0,near));touched.add(waterCurrent);}
+        if(waterImpact){waterImpact.setX(i,waterImpact.getX(i)*(1-rim));touched.add(waterImpact);}
+        const depth=terrainField?.getW(i)??1;waterShore.setX(i,lerp(waterShore.getX(i),smoothstep(depth,0,1.1),rim));touched.add(waterShore);
+      };
       for(let i=0;i<position.count;i++){
-        const x=position.getX(i),y=position.getZ(i);if(beyond(x,y)<-7)continue;
+        const x=position.getX(i),y=position.getZ(i);if(beyond(x,y)<-26)continue;
         for(const run of runs){
-          const [off,half]=nearest(run,x,y),mouth=run.points[0],reach=Math.hypot(x-mouth[0],y-mouth[1]);if(off>half+.5&&reach>half+4)continue;
+          if(run.broad){along(run,i,x,y);continue;}
+          if(beyond(x,y)<-7)continue;
+          const [off,half]=nearest(run,x,y),mouth=run.points[0],reach=Math.hypot(x-mouth[0],y-mouth[1]);if(off>half+.5&&reach>half+4){
+            // Beside the mouth the water only stands against the bank `carve` lays there; it does not run out over the edge.
+            if(beyond(x,y)>=-5&&reach<half+24&&Math.abs(position.getY(i)-run.level)<.3){
+              const still=lerp(1,.1,smoothstep(beyond(x,y),-5,-2));
+              if(waterVelocity){waterVelocity.setXY(i,waterVelocity.getX(i)*still,waterVelocity.getY(i)*still);touched.add(waterVelocity);}
+              if(waterCurrent){waterCurrent.setXY(i,waterCurrent.getX(i)*still,waterCurrent.getY(i)*still);touched.add(waterCurrent);}
+              if(waterImpact){waterImpact.setX(i,waterImpact.getX(i)*still);touched.add(waterImpact);}
+            }
+            continue;
+          }
           if(beyond(x,y)>=-5){
             // The cells' own steps give way to the line of the banks outside.
             const k=off/(half+1),own=Math.max(waterShore.getX(i),off<half+.5&&!(terrainField?.getW(i)<.2)?smoothstep(half+1-off,0,1.2):0);
@@ -90,7 +152,9 @@ export function createOutflow(water,rivers,[x0,y0,x1,y1]){
     mesh(ground,material){
       if(!runs.length||!material)return null;
       const pos=[],field=[],shore=[],current=[],velocity=[],index=[],across=[-1.25,-1,-.72,-.36,0,.36,.72,1,1.25];
-      for(const {points,level,back} of runs){
+      for(const run of runs)if(run.broad)sheet(run,ground,{pos,field,shore,current,velocity,index});
+      for(const {points,level,back,broad} of runs){
+        if(broad)continue;
         const first=pos.length/3;
         // From the very edge on: two sheets over one another foam twice.
         points.forEach(([x,y,half,pace],i)=>{

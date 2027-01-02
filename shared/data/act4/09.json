@@ -101,15 +101,9 @@
    "id": "out",
    "kind": "reach",
    "label": "동쪽 언덕",
-   "title": "도식 일행이 있는 동쪽 언덕에 모이기",
+   "title": "도식 일행이 있는 동쪽 언덕으로 가기",
    "at": "safe",
    "radius": 7,
-   "who": [
-    "archer",
-    "mage",
-    "knight",
-    "occultist"
-   ],
    "effects": [
     {
      "gather": {

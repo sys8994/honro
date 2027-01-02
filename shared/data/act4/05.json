@@ -4,36 +4,32 @@
  "steps": [
   {
    "id": "low",
-   "kind": "clear",
+   "kind": "reach",
    "label": "첫 빈터",
-   "title": "첫 빈터의 혼 물리치기",
+   "title": "첫 빈터로 오르기",
    "hint": "오르막 끝의 첫 빈터",
-   "group": [
-    "A1"
-   ],
-   "at": "low"
+   "at": "low",
+   "radius": 5,
+   "optional": true
   },
   {
    "id": "mid",
-   "kind": "clear",
+   "kind": "reach",
    "label": "다리 건너",
-   "title": "다리 건너 빈터 비우기",
-   "group": [
-    "B1"
-   ],
+   "title": "골짜기 건너 빈터로",
    "at": "mid",
-   "hint": "대나무 다리 건너, 또는 골짜기 아래"
+   "hint": "대나무 다리 건너, 또는 골짜기 아래",
+   "radius": 6,
+   "optional": true
   },
   {
    "id": "wall",
-   "kind": "clear",
+   "kind": "reach",
    "label": "옛 담",
-   "title": "옛 담을 막은 혼 물리치기",
-   "group": [
-    "C1"
-   ],
+   "title": "옛 담을 따라가기",
    "at": "wall",
-   "hint": "돌담을 따라 서쪽으로"
+   "hint": "돌담을 따라 서쪽으로",
+   "radius": 5
   },
   {
    "id": "walk",
@@ -47,13 +43,11 @@
   },
   {
    "id": "hush",
-   "kind": "clear",
-   "label": "되돌아온 빈터",
-   "title": "되돌아온 자리에서 혼 막기",
-   "group": [
-    "hush"
-   ],
-   "at": "mid"
+   "kind": "reach",
+   "label": "담 틈",
+   "title": "표식이 있던 담 틈으로 돌아가기",
+   "at": "gap",
+   "radius": 5
   },
   {
    "id": "out",
@@ -62,12 +56,6 @@
    "title": "돌담이 끊긴 틈으로 빠져나가기",
    "at": "exit",
    "radius": 5,
-   "who": [
-    "archer",
-    "mage",
-    "knight",
-    "occultist"
-   ],
    "hint": "매듭 표식이 있는 북쪽 담 틈"
   }
  ],
@@ -112,7 +100,10 @@
    "when": {
     "near": "false",
     "r": 4.2,
-    "done": "hush"
+    "since": [
+     "folded",
+     1
+    ]
    },
    "do": [
     {
@@ -438,7 +429,7 @@
    "hush": [
     [
      "설오",
-     "표식이 있던 자리로 가겠습니다. 담이 끊긴 틈입니다."
+     "표식이 있던 자리입니다. 담이 끊긴 틈입니다."
     ],
     [
      "담허",

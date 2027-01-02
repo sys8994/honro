@@ -191,8 +191,8 @@ export function yard(){
           const crown=1-smooth(Math.hypot(x-36,y-19),8,15); // under the great tree nothing else gets light
           return Math.min(1,(.50+.58*smooth(stand,.34,.52))*(.25+.75*smooth(d,3,9))*(1-.9*crown)*(1+.2*smooth(slope,14,30)));
         },
-        kind:(x,y,{level,brow,damp,wet:w},u,age)=>eco.pick({...eco.firs(.95+.5*smooth(-brow,.05,.8)),...eco.hornbeams(.85),...eco.oaks(.18),...eco.birches(.5*smooth(level,17,22)),...eco.pines(.34+.9*smooth(brow,.1,.9)),'act1-zelkova':age==='old'?.10:0,'act2-maple':.10},u),
-        size:(asset,{brow})=>(/fir|horn/.test(asset)?1.06:1)*(1-.16*smooth(brow,.5,1.6)),foot:eco.roots(),reach:{'act2-maple':.7},
+        kind:(x,y,{level,brow,damp,wet:w},u,age)=>eco.pick({...eco.firs(.95+.5*smooth(-brow,.05,.8)),...eco.hornbeams(.85),...eco.oaks(.18),...eco.birches(.5*smooth(level,17,22)),...eco.pines(.34+.9*smooth(brow,.1,.9)),'act1-zelkova':age==='old'?.10:0,'act3-maple-red':.10},u),
+        size:(asset,{brow})=>(/fir|horn/.test(asset)?1.06:1)*(1-.16*smooth(brow,.5,1.6)),foot:eco.roots(),reach:{'act3-maple-red':.7},
         stones:eco.stones({base:.08,none:(x,y)=>shore(x,y)<1.4}),
         under:eco.floor({fern:.62,sasa:.45,grass:.16,brush:.07,fallen:.020,seed:9,none:(x,y)=>shore(x,y)<1.6}),
       };})(),

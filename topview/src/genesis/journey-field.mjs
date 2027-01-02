@@ -146,7 +146,10 @@ export function projectJourney(b,space){
   if(way&&anchors[way]){
     const start=space.point('start');
     for(const u of b.units.filter(u=>u.side===0)){
-      const p=center(u),q=space.free({...anchors[way],x:anchors[way].x+p.x-start.x,y:anchors[way].y+p.y-start.y},u.r,false,b.units.filter(v=>v!==u));
+      // Whoever was to set out apart walked this way with the rest, and arrives beside them.
+      const p=center(u),far=Math.hypot(p.x-start.x,p.y-start.y)/space.map.campaignPlacement.unitsPerMeter,keep=far>3?1.8/far:1,others=b.units.filter(v=>v!==u);
+      // A narrow mouth may have room on the other hand, or only behind.
+      let q;for(const k of [keep,-keep,2*keep,-2*keep,0])if(q=space.free({...anchors[way],x:anchors[way].x+(p.x-start.x)*k,y:anchors[way].y+(p.y-start.y)*k},u.r,false,others))break;
       if(!q)continue;
       const f=space.surface({x:q.x,y:q.y,surfaceId:anchors[way].surfaceId})??anchors[way];
       Object.assign(u,{x:q.x,y:q.y+u.h/2,tvCteSupport:{x:q.x,y:q.y,z:f.z,surfaceId:f.surfaceId}});

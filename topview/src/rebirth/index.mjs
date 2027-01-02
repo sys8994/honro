@@ -16,6 +16,8 @@ import {fieldBreeze,lamplit} from './foliage.mjs';
 import {createArtSet} from './props.mjs';
 import {createAir} from './air.mjs';
 import {caveWater,mirror,waterMaterial} from './water.mjs';
+import {createGlints} from './glints.mjs';
+import {createOutskirts} from './outskirts.mjs';
 import {timberMaterial} from './timber.mjs';
 import {createForest,farKinds,farShapes} from './forest.mjs';
 import {createTavern,innPlacements} from './tavern.mjs';
@@ -91,6 +93,9 @@ export async function openRebirth(packet){
   const beyondEdge=(!traits||traits.woods)?farKinds(packet):[];
   if(beyondEdge.length)props.shelf=createPlaces(props.models);
   const farTrees=beyondEdge.length?await farShapes(props.shelf,beyondEdge):null;
+  // Lamps, windows and fires by the water lie on it after dark.
+  const shine=chapter&&packet.surfaces?.water?.length?await createGlints(packet,()=>props.shelf??=createPlaces(props.models)):null;
+  const outskirts=land?.broad?.hamlet?await createOutskirts(land.broad.hamlet,props.shelf??=createPlaces(props.models),land.broad.level):null;
   const tavern=createTavern(inn,props,look);
   if(tavern)for(const id of innPlacements)if(!/lantern/.test(id)||props.tiers('eave_lantern'))props.hidden.add(id);
   // Where the river leaves the map it goes on; no curtain of water hangs there.
@@ -168,7 +173,8 @@ export async function openRebirth(packet){
         }
         yield;
         if(on('woods'))forest=createForest(sets[0],sets[2],ground,dressed,farTrees);
-        for(const part of [ring,air.group,cover?.group,forest?.group,kit?.group])if(part)group.add(part);
+        outskirts?.place(ground);
+        for(const part of [ring,outskirts?.group,air.group,cover?.group,forest?.group,kit?.group])if(part)group.add(part);
         yield;
         if(chapter)pass.dress(group,spatial);
         if(land?.walls)group.add((facing=createFacing(land.walls,props,ground,land.stone,(x,y)=>spatial?.movement?.surfaceAt(x,y)?.z??null)).group);
@@ -202,7 +208,7 @@ export async function openRebirth(packet){
     },
     dispose(){
       if(tricks!==pass)tricks?.dispose();
-      pass?.dispose();hero?.dispose();vista?.dispose();stone?.dispose();
+      pass?.dispose();shine?.dispose();outskirts?.dispose();hero?.dispose();vista?.dispose();stone?.dispose();
       cover?.dispose();air.dispose();facing?.dispose();sowing?.dispose();falls?.dispose();spans?.dispose();props.dispose();props.shelf?.dispose();kit?.dispose();tavern?.dispose?.();
       releasePictures([coverModels,...sets,inn,made?.skins]);
       for(const image of [art.mountains,art.clouds,art.crowns])image.close?.();
@@ -213,6 +219,7 @@ export async function openRebirth(packet){
     attach(renderer,world,propBatches){
       const breeze=fieldBreeze(traits?.underground);
       const pipeline=createPipeline(renderer,look.fog,pass?.veil);
+      pipeline.compose.waterline.value=land?.broad?.level??-1e4;
       pass?.mount(world,renderer);
       if(tricks!==pass)tricks?.mount(world,renderer);
       if(vista)world.add(vista.far);
@@ -286,7 +293,7 @@ export async function openRebirth(packet){
           humanClock.hmTime.value=time;
           breeze(time,windSpeed,rebirth.breeze*(pass?.stir?.()??1));
           tavern?.update(time,camera.position);
-          cover?.update(camera);forest?.update?.(camera);facing?.update(camera);air.update(camera);hero?.update(clock,camera,above);pass?.view?.(clock,camera,above);vista?.update(clock,camera,pass?.air());
+          cover?.update(camera);shine?.update(camera,[...pass?.ctx?.flames??[],...outskirts?.flames??[]]);outskirts?.update(time,camera);forest?.update?.(camera);facing?.update(camera);air.update(camera);hero?.update(clock,camera,above);pass?.view?.(clock,camera,above);vista?.update(clock,camera,pass?.air());
           environment.blend(Math.max(0,night));
           pipeline.shadowLight=sun;if(sun)falls?.light(sun.color,sun.intensity,lampPoint.copy(sun.position).sub(sun.target.position));
           // From above, the air between lens and ground is not scenery: clear it

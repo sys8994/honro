@@ -93,7 +93,7 @@ function belongings(m,glow,q,h){
     for(let i=0;i<5;i++){const x=lerp(x0+.3,x0+w-.3,i/4),y=.3+storey[0]-.5;cord(m,q,[[x,y+.12,Z-.1],[x,y-.16,Z-.1]],.008);block(m,q,[x,y-.28,Z-.1],[.05,.13,.035],{name:i%2?'A2_wood':'A2_clay',bevel:.6,chips:1,n:[1,2,1],faces:16,tint:()=>i%2?[.7,.5,.34]:[1.0,.62,.36]});}
   }
   const sx=X+.10,at=-Z+.5;
-  if(h.goods==='jars')for(let i=0;i<4;i++)jar(m,q,[-sx-.02,.20,at+i*.52],q.in(.42,.68),{sides:14,dark:q.in(.75,1)});
+  if(h.goods==='jars')for(let i=0;i<4;i++){const t=q.in(.36,.56);jar(m,q,[-sx-t*.44-.02,.20,at+i*.52],t,{sides:14,dark:q.in(.75,1)});} // clear of the wall they stand against
   if(h.goods==='wood')for(let j=0;j<4;j++)for(let i=0;i<8;i++)pole(m,q,[[-sx-.02,.30+j*.135,at+i*.16+(j%2)*.08],[-sx+.0-.30,.30+j*.135,at+i*.16+(j%2)*.08]],.068,.062,{kind:'brown',sides:6,step:3,dark:q.in(.7,1.1)});
   if(h.goods==='sacks')for(let i=0;i<4;i++)block(m,q,[x0+.5+(i%2)*.58,F+.16+(i>1?.28:0),-Z+.66],[.27,.15,.38],{name:'A2_straw',bevel:.6,chips:0,rough:.03,n:[2,2,2],faces:40,yaw:q.in(-.12,.12),tint:()=>[.95,.86,.66]});
   // The blind walls are where a household keeps what it has no room for.

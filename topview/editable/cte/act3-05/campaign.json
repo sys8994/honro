@@ -74,6 +74,139 @@
    "mission": "defend",
    "anchor": "corridor",
    "radius": 9
+  },
+  "planks-drowned-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "planks"
+  },
+  "planks-drowned-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "planks"
+  },
+  "planks-drowned-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "planks"
+  },
+  "crates-shade-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "crates"
+  },
+  "crates-shade-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "crates"
+  },
+  "crates-shade-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "crates"
+  },
+  "stores-ghost-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "stores"
+  },
+  "stores-ghost-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "stores"
+  },
+  "stores-ghost-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "stores"
+  },
+  "stores-ghost-4": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "stores"
+  },
+  "rim-sealGuard-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "rim"
+  },
+  "rim-sealGuard-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "rim"
+  },
+  "rim-shade-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "rim"
+  },
+  "ledge-shade-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "ledge"
+  },
+  "ledge-shade-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "ledge"
+  },
+  "ledge-ghost-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "ledge"
+  },
+  "spring-ghost-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "spring"
+  },
+  "spring-ghost-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "spring"
+  },
+  "spring-ghost-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "spring"
   }
  },
  "schemaVersion": 1,
@@ -205,10 +338,15 @@
    "xy": [63.4, 56.4],
    "surfaceId": "ground",
    "heightRange": [4.45, 5.25]
+  },
+  "start-archer": {
+   "xy": [28.4, 93],
+   "surfaceId": "ground",
+   "heightRange": [1.53, 2.33]
   }
  },
  "placements": {
-  "p-archer": "start"
+  "p-archer": "start-archer"
  },
  "actorSites": {
   "pier-archer": {
@@ -386,6 +524,196 @@
     "surfaceId": "ground",
     "heightRange": [12, 12.8]
    }
+  },
+  "planks-drowned-1": {
+   "kind": "drowned",
+   "level": 14,
+   "role": "A3",
+   "site": {
+    "xy": [39.3, 96.7],
+    "surfaceId": "ground",
+    "heightRange": [1.58, 2.38]
+   }
+  },
+  "planks-drowned-2": {
+   "kind": "drowned",
+   "level": 14,
+   "role": "A3",
+   "site": {
+    "xy": [40.4, 98.5],
+    "surfaceId": "ground",
+    "heightRange": [1.6, 2.4]
+   }
+  },
+  "planks-drowned-3": {
+   "kind": "drowned",
+   "level": 14,
+   "role": "A3",
+   "site": {
+    "xy": [36.6, 99],
+    "surfaceId": "ground",
+    "heightRange": [1.73, 2.53]
+   }
+  },
+  "crates-shade-1": {
+   "kind": "shade",
+   "level": 14,
+   "role": "A4",
+   "site": {
+    "xy": [66.8, 97.5],
+    "surfaceId": "ground",
+    "heightRange": [1.6, 2.4]
+   }
+  },
+  "crates-shade-2": {
+   "kind": "shade",
+   "level": 14,
+   "role": "A4",
+   "site": {
+    "xy": [69.1, 98.9],
+    "surfaceId": "ground",
+    "heightRange": [1.6, 2.4]
+   }
+  },
+  "crates-shade-3": {
+   "kind": "shade",
+   "level": 14,
+   "role": "A4",
+   "site": {
+    "xy": [71.4, 97.1],
+    "surfaceId": "ground",
+    "heightRange": [1.6, 2.4]
+   }
+  },
+  "stores-ghost-1": {
+   "kind": "ghost",
+   "level": 14,
+   "role": "B4",
+   "site": {
+    "xy": [93.4, 66.1],
+    "surfaceId": "ground",
+    "heightRange": [2.6, 3.4]
+   }
+  },
+  "stores-ghost-2": {
+   "kind": "ghost",
+   "level": 14,
+   "role": "B4",
+   "site": {
+    "xy": [96, 67.4],
+    "surfaceId": "ground",
+    "heightRange": [2.6, 3.4]
+   }
+  },
+  "stores-ghost-3": {
+   "kind": "ghost",
+   "level": 14,
+   "role": "B4",
+   "site": {
+    "xy": [92, 68.3],
+    "surfaceId": "ground",
+    "heightRange": [2.6, 3.4]
+   }
+  },
+  "stores-ghost-4": {
+   "kind": "ghost",
+   "level": 14,
+   "role": "B4",
+   "site": {
+    "xy": [98.1, 65.6],
+    "surfaceId": "ground",
+    "heightRange": [2.6, 3.4]
+   }
+  },
+  "rim-sealGuard-1": {
+   "kind": "sealGuard",
+   "level": 14,
+   "role": "C2",
+   "site": {
+    "xy": [46.9, 28.7],
+    "surfaceId": "ground",
+    "heightRange": [12, 12.8]
+   }
+  },
+  "rim-sealGuard-2": {
+   "kind": "sealGuard",
+   "level": 14,
+   "role": "C2",
+   "site": {
+    "xy": [45, 30.9],
+    "surfaceId": "ground",
+    "heightRange": [12, 12.8]
+   }
+  },
+  "rim-shade-1": {
+   "kind": "shade",
+   "level": 14,
+   "role": "C2",
+   "site": {
+    "xy": [46.3, 33],
+    "surfaceId": "ground",
+    "heightRange": [12, 12.8]
+   }
+  },
+  "ledge-shade-1": {
+   "kind": "shade",
+   "level": 14,
+   "role": "B5",
+   "site": {
+    "xy": [21, 50.2],
+    "surfaceId": "ground",
+    "heightRange": [9.6, 10.4]
+   }
+  },
+  "ledge-shade-2": {
+   "kind": "shade",
+   "level": 14,
+   "role": "B5",
+   "site": {
+    "xy": [18.8, 48.4],
+    "surfaceId": "ground",
+    "heightRange": [9.6, 10.4]
+   }
+  },
+  "ledge-ghost-1": {
+   "kind": "ghost",
+   "level": 14,
+   "role": "B5",
+   "site": {
+    "xy": [22.2, 51.7],
+    "surfaceId": "ground",
+    "heightRange": [9.6, 10.4]
+   }
+  },
+  "spring-ghost-1": {
+   "kind": "ghost",
+   "level": 14,
+   "role": "B6",
+   "site": {
+    "xy": [101.6, 26.5],
+    "surfaceId": "ground",
+    "heightRange": [8.53, 9.33]
+   }
+  },
+  "spring-ghost-2": {
+   "kind": "ghost",
+   "level": 14,
+   "role": "B6",
+   "site": {
+    "xy": [99.4, 28],
+    "surfaceId": "ground",
+    "heightRange": [8.08, 8.88]
+   }
+  },
+  "spring-ghost-3": {
+   "kind": "ghost",
+   "level": 14,
+   "role": "B6",
+   "site": {
+    "xy": [103.5, 28.9],
+    "surfaceId": "ground",
+    "heightRange": [8.36, 9.16]
+   }
   }
  },
  "spawnSites": {
@@ -448,6 +776,36 @@
     "surfaceId": "ground",
     "heightRange": [12, 12.8]
    }
+  },
+  "from-water/3": {
+   "kind": "drowned",
+   "level": 14,
+   "role": "S1",
+   "site": {
+    "xy": [45.6, 88.4],
+    "surfaceId": "ground",
+    "heightRange": [0.1, 0.9]
+   }
+  },
+  "from-water/4": {
+   "kind": "drowned",
+   "level": 14,
+   "role": "S1",
+   "site": {
+    "xy": [74, 91.6],
+    "surfaceId": "ground",
+    "heightRange": [1.57, 2.37]
+   }
+  },
+  "from-water/5": {
+   "kind": "drowned",
+   "level": 14,
+   "role": "S1",
+   "site": {
+    "xy": [88.7, 90.6],
+    "surfaceId": "ground",
+    "heightRange": [1.51, 2.31]
+   }
   }
  },
  "waveSites": {},
@@ -479,5 +837,6 @@
   "center": [13, 109],
   "z": 3,
   "practice": false
- }
+ },
+ "laid": ["start-archer", "planks-drowned-1", "planks-drowned-2", "planks-drowned-3", "crates-shade-1", "crates-shade-2", "crates-shade-3", "stores-ghost-1", "stores-ghost-2", "stores-ghost-3", "stores-ghost-4", "rim-sealGuard-1", "rim-sealGuard-2", "rim-shade-1", "ledge-shade-1", "ledge-shade-2", "ledge-ghost-1", "spring-ghost-1", "spring-ghost-2", "spring-ghost-3", "from-water/3", "from-water/4", "from-water/5"]
 }

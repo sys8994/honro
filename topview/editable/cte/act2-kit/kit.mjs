@@ -4,7 +4,7 @@
 import {withGimmicks} from '../../../tools/gimmick-list.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath,pathToFileURL} from 'node:url';
 import * as form from './form.mjs';
 import {sculpt} from './land.mjs';
 import {guardOf,roofOf,galleryOf,tunnelOf,cragOf,outcropsOf,ease} from './rock.mjs';
@@ -13,6 +13,7 @@ import {erode,dome,columns,corestones,arch,shelter} from '../landform/relief.mjs
 import {cliffsOf,reefsOf,skin} from './cliff.mjs';
 import {planter,sizeOf} from './plant.mjs';
 import {inspect} from './check.mjs';
+import {encounterOf,readEncounter} from './encounter.mjs';
 import {buildCtePacket,serializeCteMap,resolveCteHydrology,cteTerrainTopology,protectedGround,previewCteFlood} from '../../../src/cte/map.mjs';
 import {paintTerrainCell,CAVE_MATERIALS} from '../../../src/cte/environment-catalog.mjs';
 import {buildWorldCollision} from '../../../src/world3d-collision.mjs';
@@ -344,10 +345,15 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
     };
     const sites=rows=>Object.fromEntries(Object.entries(rows).map(([id,{at,on,...o}])=>[id,{...o,site:bind(at,on)}]));
     const {rest}=story,z=rest&&round(collision.support(rest.center[0],rest.center[1],rest.z+1.2,f=>f.landable&&f.surfaceId==='ground')?.z??rest.z);
-    return {...old,...extra,schemaVersion:1,stage,mapId,
+    const manifest={...old,...extra,schemaVersion:1,stage,mapId,
       anchors:Object.fromEntries(Object.entries(story.anchors).map(([id,row])=>{if(typeof row==='string')return [id,row];const {at,on,...o}=row;return [id,{...o,...bind(at,on)}];})),
-      placements:{'p-archer':'start',...story.placements},actorSites:sites(story.actorSites),spawnSites:sites(story.spawnSites),
+      placements:{'p-archer':'start',...extra.placements,...story.placements},actorSites:sites(story.actorSites),spawnSites:sites(story.spawnSites),
       waveSites:{...old.waveSites,...extra.waveSites},triggerRadii:story.triggerRadii,...(story.sea&&{sea:story.sea}),...(story.veils.length&&{veils:story.veils}),...(story.bends.length&&{bends:story.bends}),...(story.vanish&&{vanish:story.vanish}),...(rest&&{rest:{...old.rest,...rest,z}})};
+    // Who stands on the finished land: encounter.json beside the chapter.
+    const encounter=readEncounter(pathToFileURL(path.dirname(file)+'/'));
+    if(!encounter)return manifest;
+    const laid=encounterOf(manifest,encounter,{packet,collision,log});if(laid.problems.length)process.exitCode=1;
+    return laid.manifest;
   }
   return k;
 }

@@ -113,10 +113,15 @@
    "xy": [21, 82.6],
    "surfaceId": "ground",
    "heightRange": [16.86, 17.66]
+  },
+  "start-archer": {
+   "xy": [18.9, 64],
+   "surfaceId": "ground",
+   "heightRange": [13.77, 14.57]
   }
  },
  "placements": {
-  "p-archer": "start"
+  "p-archer": "start-archer"
  },
  "actorSites": {
   "npc-seokgong": {
@@ -315,6 +320,226 @@
     "surfaceId": "ground",
     "heightRange": [6.89, 7.69]
    }
+  },
+  "sink-bat-1": {
+   "kind": "bat",
+   "level": 10,
+   "role": "B3",
+   "site": {
+    "xy": [40.9, 84.4],
+    "surfaceId": "ground",
+    "heightRange": [8.38, 9.18]
+   }
+  },
+  "sink-bat-2": {
+   "kind": "bat",
+   "level": 10,
+   "role": "B3",
+   "site": {
+    "xy": [44, 86],
+    "surfaceId": "ground",
+    "heightRange": [4.81, 5.61]
+   }
+  },
+  "sink-bat-3": {
+   "kind": "bat",
+   "level": 10,
+   "role": "B3",
+   "site": {
+    "xy": [38.9, 86.6],
+    "surfaceId": "ground",
+    "heightRange": [8.96, 9.76]
+   }
+  },
+  "sink-bat-4": {
+   "kind": "bat",
+   "level": 10,
+   "role": "B3",
+   "site": {
+    "xy": [46, 84.1],
+    "surfaceId": "ground",
+    "heightRange": [4.99, 5.79]
+   }
+  },
+  "timber-picks-1": {
+   "kind": "picks",
+   "level": 10,
+   "role": "B4",
+   "site": {
+    "xy": [47.5, 63],
+    "surfaceId": "ground",
+    "heightRange": [3, 3.8]
+   }
+  },
+  "timber-picks-2": {
+   "kind": "picks",
+   "level": 10,
+   "role": "B4",
+   "site": {
+    "xy": [49.3, 63.4],
+    "surfaceId": "ground",
+    "heightRange": [4.03, 4.83]
+   }
+  },
+  "timber-picks-3": {
+   "kind": "picks",
+   "level": 10,
+   "role": "B4",
+   "site": {
+    "xy": [51.2, 64.4],
+    "surfaceId": "ground",
+    "heightRange": [5.44, 6.24]
+   }
+  },
+  "timber-picks-4": {
+   "kind": "picks",
+   "level": 10,
+   "role": "B4",
+   "site": {
+    "xy": [46.5, 66.2],
+    "surfaceId": "ground",
+    "heightRange": [2.91, 3.71]
+   }
+  },
+  "slabs-shade-1": {
+   "kind": "shade",
+   "level": 10,
+   "role": "B5",
+   "site": {
+    "xy": [57.7, 76.4],
+    "surfaceId": "ground",
+    "heightRange": [-1.47, -0.67]
+   }
+  },
+  "slabs-shade-2": {
+   "kind": "shade",
+   "level": 10,
+   "role": "B5",
+   "site": {
+    "xy": [60.3, 73.4],
+    "surfaceId": "ground",
+    "heightRange": [-0.5, 0.3]
+   }
+  },
+  "slabs-shade-3": {
+   "kind": "shade",
+   "level": 10,
+   "role": "B5",
+   "site": {
+    "xy": [54.9, 66.9],
+    "surfaceId": "ground",
+    "heightRange": [5.73, 6.53]
+   }
+  },
+  "east-picks-1": {
+   "kind": "picks",
+   "level": 10,
+   "role": "D2",
+   "site": {
+    "xy": [85.7, 77.6],
+    "surfaceId": "ground",
+    "heightRange": [2.09, 2.89]
+   }
+  },
+  "east-picks-2": {
+   "kind": "picks",
+   "level": 10,
+   "role": "D2",
+   "site": {
+    "xy": [86.1, 78.9],
+    "surfaceId": "ground",
+    "heightRange": [2.08, 2.88]
+   }
+  },
+  "east-picks-3": {
+   "kind": "picks",
+   "level": 10,
+   "role": "D2",
+   "site": {
+    "xy": [85.5, 79.4],
+    "surfaceId": "ground",
+    "heightRange": [2.08, 2.88]
+   }
+  },
+  "east-lantern-1": {
+   "kind": "lantern",
+   "level": 10,
+   "role": "D2",
+   "site": {
+    "xy": [89.3, 75.1],
+    "surfaceId": "ground",
+    "heightRange": [4.09, 4.89]
+   }
+  },
+  "north-bat-1": {
+   "kind": "bat",
+   "level": 10,
+   "role": "C2",
+   "site": {
+    "xy": [32.8, 28.9],
+    "surfaceId": "ground",
+    "heightRange": [11.03, 11.83]
+   }
+  },
+  "north-bat-2": {
+   "kind": "bat",
+   "level": 10,
+   "role": "C2",
+   "site": {
+    "xy": [35.8, 29.9],
+    "surfaceId": "ground",
+    "heightRange": [10.32, 11.12]
+   }
+  },
+  "north-bat-3": {
+   "kind": "bat",
+   "level": 10,
+   "role": "C2",
+   "site": {
+    "xy": [37.9, 28.3],
+    "surfaceId": "ground",
+    "heightRange": [9.8, 10.6]
+   }
+  },
+  "north-lantern-1": {
+   "kind": "lantern",
+   "level": 10,
+   "role": "C2",
+   "site": {
+    "xy": [34.6, 32.9],
+    "surfaceId": "ground",
+    "heightRange": [13.46, 14.26]
+   }
+  },
+  "grove-ghost-1": {
+   "kind": "ghost",
+   "level": 10,
+   "role": "D3",
+   "site": {
+    "xy": [94, 34.6],
+    "surfaceId": "ground",
+    "heightRange": [11.28, 12.08]
+   }
+  },
+  "grove-ghost-2": {
+   "kind": "ghost",
+   "level": 10,
+   "role": "D3",
+   "site": {
+    "xy": [96, 36],
+    "surfaceId": "ground",
+    "heightRange": [11.63, 12.43]
+   }
+  },
+  "grove-ghost-3": {
+   "kind": "ghost",
+   "level": 10,
+   "role": "D3",
+   "site": {
+    "xy": [92, 36],
+    "surfaceId": "ground",
+    "heightRange": [10.95, 11.75]
+   }
   }
  },
  "spawnSites": {
@@ -405,6 +630,161 @@
    "radius": 12,
    "after": "hunt",
    "alarm": "floor"
+  },
+  "sink-bat-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "sink"
+  },
+  "sink-bat-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "sink"
+  },
+  "sink-bat-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "sink"
+  },
+  "sink-bat-4": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "sink"
+  },
+  "timber-picks-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "timber"
+  },
+  "timber-picks-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "timber"
+  },
+  "timber-picks-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "timber"
+  },
+  "timber-picks-4": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "timber"
+  },
+  "slabs-shade-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "slabs"
+  },
+  "slabs-shade-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "slabs"
+  },
+  "slabs-shade-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "slabs"
+  },
+  "east-picks-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "east"
+  },
+  "east-picks-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "east"
+  },
+  "east-picks-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "east"
+  },
+  "east-lantern-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "east"
+  },
+  "north-bat-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "north"
+  },
+  "north-bat-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "north"
+  },
+  "north-bat-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "north"
+  },
+  "north-lantern-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "north"
+  },
+  "grove-ghost-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "grove"
+  },
+  "grove-ghost-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "grove"
+  },
+  "grove-ghost-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "grove"
   }
- }
+ },
+ "laid": ["start-archer", "sink-bat-1", "sink-bat-2", "sink-bat-3", "sink-bat-4", "timber-picks-1", "timber-picks-2", "timber-picks-3", "timber-picks-4", "slabs-shade-1", "slabs-shade-2", "slabs-shade-3", "east-picks-1", "east-picks-2", "east-picks-3", "east-lantern-1", "north-bat-1", "north-bat-2", "north-bat-3", "north-lantern-1", "grove-ghost-1", "grove-ghost-2", "grove-ghost-3"]
 }

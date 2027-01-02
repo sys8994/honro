@@ -236,7 +236,7 @@ export function createGround(packet,art,opening=true,land=null){
     const land=lerp(rim(x,y,cx,cy,d),hill,smoothstep(d,0,52))+(fbm(x*.16+7,y*.16-3,4,5)-.5)*1.2*smoothstep(d,0,8);
     return opening?farGround(x,y,land,rough-.5):outflow.carve(x,y,land,d,inner(cx,cy));
   }
-  const outflow=createOutflow(opening?null:packet.surfaces?.water,land?.rivers,[ox,oy,ox+W,oy+H]);
+  const outflow=createOutflow(opening?null:packet.surfaces?.water,land?.rivers,[ox,oy,ox+W,oy+H],land?.broad);
   const normalAt=(x,y,target=new THREE.Vector3())=>{
     const e=.5;return target.set(outer(x-e,y)-outer(x+e,y),2*e,outer(x,y-e)-outer(x,y+e)).normalize();
   };

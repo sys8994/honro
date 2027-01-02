@@ -237,7 +237,8 @@ export function sculpt(plan){
     while(queue.length){const k=queue.pop();
       for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){const q=k+b*nx+a;
         if(pool.has(q)||!allowed.has(q)||z[q]>=p.level-.02||part(q).m>stop-.7||part(q).d>part(q).row[3]+3.2)continue;pool.add(q);queue.push(q);}}
-    for(const k of pool)for(const a of [-1,0,1])for(const b of [-1,0,1]){const q=k+b*nx+a;
+    for(const k of pool)for(const a of [-1,0,1])for(const b of [-1,0,1]){const q=k+b*nx+a,i=k%nx+a,j=((k/nx)|0)+b;
+      if(i<0||j<0||i>=nx||j>=ny)continue; // past the edge is the far side of the map
       if(!pool.has(q)&&!(Math.abs(part(q).m-stop)<=.7&&part(q).d<part(q).row[3]*.72))z[q]=Math.max(z[q],p.level+.10);keep[q]=1;}
     const cells=new Set();
     for(const k of pool)for(const [a,b] of [[0,0],[-1,0],[0,-1],[-1,-1]]){const i=k%nx+a,j=((k/nx)|0)+b;if(i>=0&&j>=0&&i<w&&j<h)cells.add(j*w+i);}

@@ -393,9 +393,9 @@ export default function(){
           const p=planted(x,y),creek=smooth(7-wet,0,5),field=within(FIELD,x,y)>-1;
           if(field)return age==='old'?null:eco.pick({'act1-alder':.7,...eco.pines(.6),...eco.oaks(.3)},u);
           if(p>.5)return eco.pick({'act1-zelkova':age==='old'?1.3:.2,...eco.oaks(.9),...eco.hornbeams(.5),...eco.pines(.3)},u);
-          return eco.pick({'act1-alder':1.5*creek,...eco.hornbeams(.28+.55*smooth(-brow,.05,.7)),...eco.oaks(.16+.6*smooth(damp,.50,.64)),...eco.pines(1.25*(1-.6*creek)+.5*smooth(brow,.1,.8)),'act2-maple':.07},u);
+          return eco.pick({'act1-alder':1.5*creek,...eco.hornbeams(.28+.55*smooth(-brow,.05,.7)),...eco.oaks(.16+.6*smooth(damp,.50,.64)),...eco.pines(1.25*(1-.6*creek)+.5*smooth(brow,.1,.8)),'act3-maple-red':.07},u);
         },
-        size:(asset,{brow,slope})=>(/pine/.test(asset)?.96:.92)*(1-.20*smooth(brow,.4,1.4)),foot:eco.roots(1.1),reach:{'act2-maple':.7},
+        size:(asset,{brow,slope})=>(/pine/.test(asset)?.96:.92)*(1-.20*smooth(brow,.4,1.4)),foot:eco.roots(1.1),reach:{'act3-maple-red':.7},
         stones:eco.stones({base:.16,steep:.40,brow:.30,bare,none:open}),
         under:eco.floor({fern:.34,sasa:.35,grass:.34,brush:.13,seed:4,none:open,open:(x,y)=>1-.6*yards(x,y)}),
       };})(),

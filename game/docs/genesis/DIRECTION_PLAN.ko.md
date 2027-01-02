@@ -2,7 +2,7 @@
 
 **08 병행 경계 · 2027-01-03**　[돌아선 장승골](../STORY_REVISIT.ko.md#cave) 담당이 08의 지형·배치·임무·컷과 07 끝·09 잔여 대사를 통합한다. TERRAIN은 공용 지형과 타 장, DIR은 공통 판정·교전 정책과 타 장을 계속 진행한다. 08 개별 재생성·재편은 장승골 변경에 합쳐 한 번만 출고한다. 선행 작업의 유효한 숲·지형·첫 선택·국소 안전과 전장 연속성을 보존한다. 통합 직전 최신 master에서 생성 원천을 먼저 합치고 산출물을 다시 만든다. 옛 지도·진단 수치·테스트로 폐기한 동선을 복원하지 않는다.
 
-2027-01-02 · DIR-0 문서 확정 · [DIR-1 구현](DIRECTION_1_REPORT.ko.md) · DIR-2~3 구현 예정 · [전 막 설계 대원칙](STAGE_DIRECTION.ko.md) · [TERRAIN](TERRAIN_PLAN.ko.md)
+2027-01-02 · DIR-0 문서 확정 · [DIR-1 구현](DIRECTION_1_REPORT.ko.md) · [DIR-2 구현](DIRECTION_2_REPORT.ko.md) · DIR-3 구현 예정 · [전 막 설계 대원칙](STAGE_DIRECTION.ko.md) · [TERRAIN](TERRAIN_PLAN.ko.md)
 
 ## DIR-0에서 바로잡은 것
 
