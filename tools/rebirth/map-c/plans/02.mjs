@@ -365,6 +365,7 @@ export default function(before){
     // The wood stands where a wood stands. Nothing is left out of it for a view, a shot or an easier way:
     // what stays open is water, gravel the floods turn over, rock without soil, and ground people keep open.
     wood:{seed:0,forest:{
+      again:(x,y)=>x>64&&y<92?4:1, // ledges and ways break the spur up; its wood closes again between them
       trees:(x,y,{slope,level,wet,stand,brow})=>{
         if(Math.hypot(x-KILN[0],y-KILN[1])<5||within(YARD,x,y)>-.8||Math.hypot(x-73.2,y-67.6)<4.4)return 0;
         if([LOWER,UPPER].some(p=>within(p,x,y)>-.3))return .05;
@@ -374,7 +375,8 @@ export default function(before){
         const bald=Math.max(back.bare(x,y),gate.bare(x,y),nose.bare(x,y));if(bald>.35)return .14*(1-bald);
         // The floods come over the inside of the bend, the willow ground and the ferry's shingle.
         const flood=level<3.0?smooth(wet,.8,6.5)*.52+.04:level<4.4?.62:1;
-        const grove=.58+.62*smooth(stand,.33,.50);
+        // The back of the spur has the deepest soil on the map: one wood from the mill to the kiln.
+        const grove=Math.max(.58+.62*smooth(stand,.33,.50),1.15*smooth(x,65,72)*(1-smooth(y,86,92)));
         return Math.min(1,grove*flood*(1+.25*smooth(slope,14,30)));
       },
       // Pines hold the ridges, the brows and the thin soil; oaks the hollows and the foot of the slopes, where it is deep and damp.

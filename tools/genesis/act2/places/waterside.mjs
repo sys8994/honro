@@ -35,7 +35,7 @@ export const houses={
 };
 const wide=w=>w.reduce((s,v)=>s+v,0);
 const spec=(h,i)=>{const s=h.storeys[i],last=i===h.storeys.length-1,w=s.w??h.w,depth=s.depth??h.depth,over=h.over;
-  return {seed:h.seed+i*11,bays:s.bays,back:s.back,sides:s.sides,w,depth,base:i?.02:.22,sill:i?.02:.08,H:storey[i],hip:last?h.hip??0:0,over,rise:+((depth/2+over)*(h.hip?.60:.47)).toFixed(3),wall:h.wall??lime,floor:false,steps:false,plinth:!i,apron:.34,round:!!h.round,colours:false,cell:.5};};
+  return {seed:h.seed+i*11,within:h.landmark?[2,5]:null,bays:s.bays,back:s.back,sides:s.sides,w,depth,base:i?.02:.22,sill:i?.02:.08,H:storey[i],hip:last?h.hip??0:0,over,rise:+((depth/2+over)*(h.hip?.60:.47)).toFixed(3),wall:h.wall??lime,floor:false,steps:false,plinth:!i,apron:.34,round:!!h.round,colours:false,cell:.5};};
 const deckAt=(h,i)=>{const s=spec(h,i-1),X=wide(s.w)/2,Z=s.depth/2,[f,b,l,r]=h.decks[i-1];return {y:level[i],x0:-X-l,x1:X+r,z0:-Z-b,z1:Z+f,X,Z,out:{front:f,back:b,left:l,right:r}};};
 // The rail of a gallery: runs along its outer edge, less the places left open.
 const rails=(h,i)=>{const d=deckAt(h,i),rows=[],gaps=i===1?h.open??[]:[];

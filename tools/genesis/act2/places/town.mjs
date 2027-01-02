@@ -89,7 +89,7 @@ export function ashlar(m,q,a,b,height,{thick=.34,courses=null,dark=granite,warm=
 // ---------------------------------------------------------------------- 채
 // bays: ['paper','open',…] along the front, `back` and `sides` one word each.
 // Widths in metres; the floor of every room is F over the ground.
-export function hall({seed,bays,w=2.3,depth=3.6,base=.42,sill=.42,H=2.55,hip=1.5,rise=1.55,over=1.0,colours=false,round:roundPosts=colours,back='plaster',sides='plaster',plaster=false,floor=true,steps=true,glow=true,shade=1,gone=null,extra=null,lift=.34,pitchTop=null,wall=lime,cover=null,cell=.22,paper=null,plinth=true,apron=.62}){
+export function hall({seed,bays,w=2.3,depth=3.6,base=.42,sill=.42,H=2.55,hip=1.5,rise=1.55,over=1.0,colours=false,round:roundPosts=colours,back='plaster',sides='plaster',plaster=false,floor=true,steps=true,glow=true,shade=1,within=null,gone=null,extra=null,lift=.34,pitchTop=null,wall=lime,cover=null,cell=.22,paper=null,plinth=true,apron=.62}){
   const body=new Model(),reds=new Model(),greens=new Model(),win=new Model(),roof=new Model(),q=rng(seed),wood=colours?reds:body,trim=colours?greens:body,n=bays.length,ws=Array.isArray(w)?w:range(n,()=>w),X=ws.reduce((s,v)=>s+v,0)/2,Z=depth/2,F=base+sill,top=F+H,xs=[-X];for(const v of ws)xs.push(xs.at(-1)+v);
   const dk=.80*shade,sq={up:[0,0,1],kind:'brown',step:1.2,hewn:.01,warp:.002};
   // Base: kerb of cut granite, beaten earth and flags inside.
@@ -123,12 +123,12 @@ export function hall({seed,bays,w=2.3,depth=3.6,base=.42,sill=.42,H=2.55,hip=1.5
     if(kind==='board'){const k=Math.round(L/.27);for(let i=0;i<k;i++)beam(wood,q,P((i+.5)*L/k,lo-.05),P((i+.5)*L/k,hi+.04),L/k-.008,.05,{up:out,kind:q()<.75?'brown':'grey',dark:q.in(.62,.90)*shade,step:3});for(const t of [.22,.78])beam(wood,q,P(.05,lerp(lo,hi,t),.05),P(L-.05,lerp(lo,hi,t),.05),.09,.10,{kind:'brown',dark:.66*shade,step:3});return;}
     if(kind==='painted'){const k=Math.max(1,Math.round(L/1.0));painted(body,P(.08,0),P(L-.08,0),lo,hi,paints.boards,{shade:shade*.8});for(let i=0;i<k;i++)painted(body,P(.10+(L-.2)*i/k,0),P(.10+(L-.2)*(i+1)/k-.03,0),lo+.12,hi-.02,(i+Math.round(a[0]+a[2]+9))%2?paints.goblin:paints.taegeuk,{off:.05,shade:shade*1.2});rail(lo+.06,.14);rail(hi,.10);return;}
     if(kind==='slat'){clay(lo,lerp(lo,hi,.52));rail(lerp(lo,hi,.55));const k=Math.round(L/.16);for(let i=1;i<k;i++)beam(wood,q,P(i*L/k,lerp(lo,hi,.57)),P(i*L/k,hi+.02),.05,.05,{up:out,kind:'brown',dark:.72*shade,step:3});return;}
-    if(kind==='paper'){const wide=L-.36,leaf=Math.max(2,Math.round(wide/.82)),y0=lo+.16,h=hi-y0-.10;for(let i=0;i<leaf;i++)window(wood,win,q,P(.18+wide*(i+.5)/leaf,y0+h/2,0),yaw,wide/leaf-.14,h-.10,{bars:[3,7],dark:.70*shade,frame:.06});rail(lo+.05,.14);rail(hi,.10);return;}
+    if(kind==='paper'){const wide=L-.36,leaf=Math.max(2,Math.round(wide/.82)),y0=lo+.16,h=hi-y0-.10;for(let i=0;i<leaf;i++)window(wood,win,q,P(.18+wide*(i+.5)/leaf,y0+h/2,0),yaw,wide/leaf-.14,h-.10,{bars:[3,7],dark:.70*shade,frame:.06,within});rail(lo+.05,.14);rail(hi,.10);return;}
     if(kind==='door'){clay(hi-.02,top-.30);door(wood,q,P(mid,lo,0),yaw,Math.min(1.5,L-.5),hi-lo-.12,{boards:6,dark:.70*shade,frame:.12});for(const s of [0,1])clay(lo,hi,c=>Math.abs(dot(sub(c,a),d)-mid)<Math.min(1.5,L-.5)/2+.10);return;}
     // Plaster over a stone or brick foot, one small window when asked.
     const foot=lo+.72,hole=kind==='window'?(c,y)=>Math.abs(dot(sub(c,a),d)-mid)<.46&&Math.abs(y-lo-1.42)<.40:null;
     ashlar(body,q,add(P(.10,lo-.02,.10),[0,0,0]),P(L-.10,lo-.02,.10),foot-lo,{courses:3,thick:.12,size:[.28,.52],batter:0,dark:.92*shade,warm:.10,moss:.04,faces:20});
-    clay(foot-.70,hi,hole);clay(hi,top-.30);rail(foot+.03,.12);rail(hi,.10);if(kind==='window')window(wood,win,q,P(mid,lo+1.42,.05),yaw,.86,.74,{bars:[5,4],dark:.68*shade});
+    clay(foot-.70,hi,hole);clay(hi,top-.30);rail(foot+.03,.12);rail(hi,.10);if(kind==='window')window(wood,win,q,P(mid,lo+1.42,.05),yaw,.86,.74,{within:within&&[2,2],bars:[5,4],dark:.68*shade});
   };
   for(let i=0;i<n;i++)panel(bays[i],[xs[i],0,Z],[xs[i+1],0,Z],[0,0,1]);
   for(let i=n-1;i>=0;i--)panel(Array.isArray(back)?back[i]:back,[xs[i+1],0,-Z],[xs[i],0,-Z],[0,0,-1]);

@@ -95,8 +95,9 @@ function wildwood(land,{chapter,made,spots,onRock,rule,play}){
   const edgeOf=(x,y)=>x<ox+edge||y<oy+edge||x>ox+W-edge||y>oy+H-edge||land.held(x,y)>.2;
   const flat=(x,y)=>Math.min(99,...land.flats.map(f=>Math.hypot(x-f[0],y-f[1])-f[3]));
   const count={};
-  for(const [n,age] of ages.entries())for(let j=0;j<H/age.step;j++)for(let i=0;i<W/age.step;i++){
-    const s=200+n*20+seed,x=ox+(i+.5+(hash(i,j,s)-.5)*.98)*age.step,y=oy+(j+.5+(hash(i,j,s+1)-.5)*.98)*age.step;
+  // A seed that came down on a path or a cliff is not the only one: `again` says how many fell in a cell.
+  for(const [n,age] of ages.entries())for(let j=0;j<H/age.step;j++)for(let i=0;i<W/age.step;i++)for(let k=0,seeds=forest.again?.(ox+(i+.5)*age.step,oy+(j+.5)*age.step)??1;k<seeds;k++){
+    const s=200+n*20+seed+k*400,x=ox+(i+.5+(hash(i,j,s)-.5)*.98)*age.step,y=oy+(j+.5+(hash(i,j,s+1)-.5)*.98)*age.step;
     if(edgeOf(x,y))continue;
     const here=around(x,y),scale0=age.size[0]+(age.size[1]-age.size[0])*hash(i,j,s+2);
     if(here.slope>(n===2?56:52)||here.wet<1.1)continue;
@@ -108,7 +109,7 @@ function wildwood(land,{chapter,made,spots,onRock,rule,play}){
     if(!free(x,y,girth)||stems.some(t=>Math.hypot(t[0]-x,t[1]-y)<Math.max(gap,t[2]*(n?.62:1))))continue;
     lying.push([x,y,girth*.8]);count[asset]=(count[asset]??0)+1;
     const {id}=put(asset,age.name==='young'?'sapling':'pine',x,y,scale,/^(pine_|naru)/.test(asset)?pineKind(1000+i*97+j*13+n*7+seed,.55):standing(x,y,.34*scale));
-    stems.push([x,y,age.apart,scale,asset,id]);
+    stems.push([x,y,age.apart,scale,asset,id]);break;
   }
   // What a slope has laid bare at the foot of an old tree, and what it has caught behind it.
   const feet=forest.foot?.(stems.map(([x,y,,scale,asset,id])=>({id,x,y,scale,asset,fall:fall(x,y),...around(x,y)})))??[];

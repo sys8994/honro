@@ -211,12 +211,14 @@ export function clayPanel(m,q,a,b,y0,y1,n,{tint=[.86,.86,.86],soot=.35,hole=null
 }
 // ------------------------------------------------------------- windows
 // Paper on a lattice, facing +n. The paper is its own part so that light can go out.
-export function window(frame_,paper,q,at,yaw,w,h,{bars=[4,5],deep=.07,frame=.07,dark=.72}={}){
+export function window(frame_,paper,q,at,yaw,w,h,{bars=[4,5],deep=.07,frame=.07,dark=.72,within=null}={}){
   const r=turner(yaw),P=(x,y,z=0)=>add(at,r([x,y,z])),n=r([0,0,1]),b=(a,c,ww,hh,o={})=>beam(frame_,q,a,c,ww,hh,{up:n,dark:dark*q.in(.9,1.1),warp:.002,...o});
   b(P(-w/2-frame,-h/2-frame/2,.02),P(w/2+frame,-h/2-frame/2,.02),frame*1.15,deep*1.5);b(P(-w/2-frame,h/2+frame/2,.02),P(w/2+frame,h/2+frame/2,.02),frame*1.1,deep*1.4);
   for(const s of [-1,1])b(P(s*(w/2+frame/2),-h/2,.01),P(s*(w/2+frame/2),h/2,.01),frame,deep*1.2);
   for(let i=1;i<=bars[0];i++){const x=lerp(-w/2,w/2,i/(bars[0]+1));b(P(x,-h/2,0),P(x,h/2,0),.017,.024,{dark:dark*.8});}
   for(let i=1;i<=bars[1];i++){const y=lerp(-h/2,h/2,i/(bars[1]+1));b(P(-w/2,y,.004),P(w/2,y,.004),.017,.024,{dark:dark*.8});}
+  // A room that is walked into shows the lattice and its rails on that side too.
+  if(within){for(let i=1;i<=within[0];i++){const x=lerp(-w/2,w/2,i/(within[0]+1));b(P(x,-h/2,-.045),P(x,h/2,-.045),.020,.024,{dark:dark*.9});}for(let i=1;i<=within[1];i++){const y=lerp(-h/2,h/2,i/(within[1]+1));b(P(-w/2,y,-.049),P(w/2,y,-.049),.020,.024,{dark:dark*.9});}for(const s of [-1,1]){b(P(s*w/2,-h/2,-.05),P(s*w/2,h/2,-.05),.055,.05,{dark:dark*.8});b(P(-w/2,s*h/2,-.05),P(w/2,s*h/2,-.05),.055,.05,{dark:dark*.8});}}
   const N=2,id=range(N+1,j=>range(N+1,i=>paper.vertex('A2_paper',P(lerp(-w/2,w/2,i/N),lerp(-h/2,h/2,j/N),-.018),n,[i/N,1-j/N],[1,1,1])));
   for(let j=0;j<N;j++)for(let i=0;i<N;i++)paper.face('A2_paper',id[j][i],id[j][i+1],id[j+1][i+1],id[j+1][i]);
 }

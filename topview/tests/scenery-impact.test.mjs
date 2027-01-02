@@ -672,3 +672,13 @@ test('lantern ignites only one exposed pile per battle using the existing fire f
   assert(!w.scenery.fire.lantern(e,from,{...at,y:9}));
   assert.equal(b.fires.length,1);
 });
+test('an oak of the deep wood stops a shot and goes over from one blow like a pine; bamboo grass does not stop it',()=>{
+  for(const asset of ['pine_a','act1-oak-a','act1-oak-b']){
+    const {b,ray,blast}=scene(asset);
+    assert.equal(ray(7,1)?.id,'subject',asset+' has a trunk');
+    blast('M06',3);
+    assert.equal(b.sceneryDamage?.[0]?.id,'subject',asset+' falls');
+    assert.ok(!ray(7,1),asset);
+  }
+  for(const asset of ['act1-sasa-a','act1-sasa-b'])assert.ok(!scene(asset).ray(),asset);
+});
