@@ -389,7 +389,7 @@ export default function(before){
       // Roots lie bare where the slope drains: down the hill from big pines, more of them beside a trodden way.
       foot:stems=>stems.flatMap((t,i)=>{const pine=/^pine/.test(t.asset),u=hash(i,t.x*10|0,311);if(!pine||t.scale<.95||u>(t.slope>13?.72:.34)+(t.way<4?.25:0)||t.slope>40)return [];
         const [fx,fy]=t.fall,turn=Math.atan2(fx,fy)+(hash(i,7,313)-.5)*.5;return [{asset:'act1-pine-foot-'+(u<.24?'a':u<.48?'b':'c'),id:'roots',x:t.x,y:t.y,scale:Math.min(1.1,t.scale*(.68+.24*hash(i,9,317))),rotation:turn,extra:{part:t.id}}];}),
-      stones:(x,y,{slope,brow,level,stand})=>Math.min(.5,.030+.17*smooth(slope,19,36)+.14*smooth(brow,.35,1.3)+.22*smooth(Math.max(back.bare(x,y),gate.bare(x,y),nose.bare(x,y)),.02,.3))*(within(FIELDS,x,y)>-.5||[LOWER,UPPER,YARD].some(p=>within(p,x,y)>-.3)?0:1),
+      stones:(x,y,{slope,brow,level,stand})=>Math.min(.75,.10+.38*smooth(slope,16,34)+.24*smooth(brow,.35,1.3)+.22*smooth(Math.max(back.bare(x,y),gate.bare(x,y),nose.bare(x,y)),.02,.3))*(within(FIELDS,x,y)>-.5||[LOWER,UPPER,YARD].some(p=>within(p,x,y)>-.3)?0:1),
       // Ferns in the wet hollows, low bamboo in beds on the shoulders, bare shrubs at the edge of the light, tall grass where no crown closes.
       under:(x,y,{slope,wet,shade,brow,level,damp,way},u,v)=>{
         if(within(FIELDS,x,y)>-.3||within(YARD,x,y)>-.2||[LOWER,UPPER].some(p=>within(p,x,y)>.4))return null;
