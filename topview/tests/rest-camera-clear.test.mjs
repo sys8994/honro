@@ -14,9 +14,8 @@ import {createRestOccluders} from '../src/rest-occluders.mjs';
 // leaves the party unseen and untappable. Add new rest chapters here.
 const chapters=[1,2,3,4,5,6,7,8,9,10];
 const roster=['archer','mage','occultist','knight'];
-// Recruitment order: each party a save can bring to a rest.
-const parties=[['archer'],['archer','mage'],['archer','mage','knight'],roster];
-const storyCast={1:[['archer']],2:[['archer']]};
+// A rest seats its chapter's own people, whoever else a save has met (rest-journey.js restPeople).
+const party=['archer','mage','knight'],castOf=stage=>stage<3?[['archer']]:stage<6?[['archer'],['archer','mage']]:[['archer','mage'],party];
 const screens=[[1280,800],[960,640],[390,844],[844,390]];
 
 const packet=async id=>JSON.parse(gunzipSync(await readFile(new URL(`../data/cte-act1-${String(id).padStart(2,'0')}-world3d.json.gz`,import.meta.url))));
@@ -75,7 +74,7 @@ function checkTargets(layout,camera,width,height,where){
 test('every rest lens sees the whole party and its objects past drawn scenery',async()=>{
   for(const stage of chapters){
     const data=await packet(stage),spatial=createWorldCombat(cteCampaignMap(data,data.campaign.manifest),data);
-    for(const cast of storyCast[stage]??parties){
+    for(const cast of castOf(stage)){
       const layout=placeMapRest(data,spatial,cast);
       assert(layout.visual?.rows.length>50,`stage ${stage} rest layout carries scenery volumes`);
       for(const [width,height] of screens){

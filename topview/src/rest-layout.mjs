@@ -35,7 +35,12 @@ export const restCameraYaw=0;
 export const restLensFov=(aspect)=>aspect<1?56:38;
 export function restCameraPose(layout,aspect,zoom=1){
   const authored=aspect<1&&layout.rest.camera?.portrait||layout.rest.camera;
-  if(authored)return {...authored,fov:authoredRestFov(authored,aspect,zoom)};
+  if(authored){
+    const from=(pose,drawn)=>pastTrunks(layout,aspect,{...pose,fov:authoredRestFov(pose,aspect)},drawn);
+    // Upright, the wide shot's own place is the other way in, with a lens that holds them all.
+    const pose=from(authored,true)??(authored===layout.rest.camera?null:from({...layout.rest.camera,target:middle(layout),fov:94}));
+    if(pose)return zoom===1?pose:{...pose,fov:authoredRestFov(pose,aspect,zoom)};
+  }
   const paths=[layout.stroll,layout.watchPaths,layout.treePaths].filter(paths=>paths?.length);
   // Start with the prior safe frame as a fallback/idle-path contract, not as a
   // distance or elevation clamp. On a phone the old fit could climb to 55°
@@ -46,6 +51,49 @@ export function restCameraPose(layout,aspect,zoom=1){
   const intimate=fitRestCamera(layout,aspect,paths,safe,true);
   const pose=intimate?.pose??safe.pose;
   return zoom===1?pose:{...pose,fov:authoredRestFov(pose,aspect,zoom)};
+}
+const middle=layout=>{
+  const all=[...layout.actors.values(),...Object.keys(restObjectHeight).map(role=>layout[role]).filter(Boolean)];
+  const mid=key=>(Math.min(...all.map(p=>p[key]))+Math.max(...all.map(p=>p[key])))/2;
+  return [mid('x'),mid('y'),mid('z')+.9];
+};
+// The woods may grow in front of a lens that was set down before them. Then it
+// moves over, as little as it can: round the camp, nearer and wider past the
+// trunk, then higher. The party keeps the order in which it sat on the screen.
+// null: no place near the drawn one sees them all.
+function pastTrunks(layout,aspect,pose,drawn){
+  const camera=new THREE.PerspectiveCamera(pose.fov,aspect,.08,200),target=new THREE.Vector3(pose.target[0],pose.target[2],pose.target[1]),v=new THREE.Vector3();
+  const away=new THREE.Spherical().setFromVector3(v.set(pose.eye[0],pose.eye[2],pose.eye[1]).sub(target)),half=Math.tan(pose.fov*Math.PI/360);
+  const place=(turn,near,lift,wide)=>{
+    camera.fov=2*Math.atan(half*wide/near)*180/Math.PI;camera.updateProjectionMatrix();
+    camera.position.setFromSphericalCoords(away.radius*near,Math.max(.5,away.phi-lift*Math.PI/180),away.theta+turn*Math.PI/180).add(target);
+    camera.lookAt(target);camera.updateMatrixWorld();
+  };
+  const shot=()=>({...pose,eye:[camera.position.x,camera.position.z,camera.position.y],fov:camera.fov});
+  const width=aspect<1?390:aspect>=2?844:960,height=width/aspect,x=p=>v.set(p.x,p.z+.7,p.y).project(camera).x;
+  // From the training post to the sign in their order, nobody on the edge or under another.
+  const order=['practice',...['archer','mage','occultist','knight'].filter(cls=>layout.actors.has(cls)),'departure'].map(key=>layout.actors.get(key)??layout[key]).filter(Boolean);
+  const whole=()=>(!layout.campfire||!!layout.innkeeper||order.every((p,i)=>!i||x(p)-x(order[i-1])>=(aspect<1?.15:.13/aspect)))&&
+    [...layout.actors.values()].every(p=>[0,2.05].every(up=>{v.set(p.x,p.z+up,p.y).project(camera);return Math.abs(v.x)<=.8&&Math.abs(v.y)<=.68;}))&&
+    Object.keys(restObjectHeight).every(role=>{
+      if(!layout[role])return true;
+      const p=restPropTarget(role,layout[role],camera,width,height,v,!!layout.tavernSeat);
+      return p.x>=26&&p.x<=width-26&&p.y>=26&&p.y<=height-26;
+    });
+  const walks=[layout.stroll,layout.watchPaths,layout.treePaths].filter(paths=>paths?.length);
+  let open=null,tried=0;
+  for(const lift of aspect<1?[0,7,14,22,30,38]:[0,7,14,22,30])for(const turn of [0,6,12,18,26,34,44,55,68])for(const near of aspect>=1?[1,.84,.7,1.16,.6,1.3]:drawn?[1,.84,.7,.58,.5,.42]:[1.8,1.5,1.25,1])for(const wide of [1,1.2])for(const side of turn?[1,-1]:[1]){
+    place(side*turn,near,lift,wide);
+    const asDrawn=drawn&&!turn&&!lift&&near===1&&wide===1;
+    if(!asDrawn&&!whole()||restViewAudit(layout,camera,aspect).blocked.length)continue;
+    if(asDrawn)return shot();
+    // Moved over, a walk beside the camp is worth a little more, 설오's first.
+    const seen=walks.reduce((n,paths)=>n+(visibleWatchPath(layout,camera,paths)?paths===layout.stroll?3:1:0),0);
+    if(!open||seen>open.seen)open={seen,...shot()};
+    if(seen>=walks.length+2||++tried>=16)break;
+  }
+  if(open)delete open.seen;
+  return open;
 }
 function fitRestCamera(layout,aspect,paths,standard,cinematic=false){
   const closer=!!standard,portrait=aspect<1;
@@ -521,12 +569,18 @@ export function placeMapRest(packet,spatial,classes){
     const p=new THREE.Vector3(x,z+height,y).project(camera);
     return {x:THREE.MathUtils.clamp((p.x+1)*w/2,52,w-52),y:(1-p.y)*h/2,visible:Math.abs(p.x)<1&&p.z<1&&p.y>-.87&&p.y<.75};
   };
+  // A trunk that grew up at the lens hides the whole ground. The lens steps aside for that
+  // (restView), so only what stands out in the camp decides where things can lie.
+  const past=(eye,foot)=>{
+    const d=Math.hypot(foot.x-eye.x,foot.y-eye.y),t=Math.min(.5,3.6/d);
+    return {x:eye.x+(foot.x-eye.x)*t,y:eye.y+(foot.y-eye.y)*t,z:eye.z+(foot.z+1-eye.z)*t};
+  };
   function visible(foot,role){
     const height=restMarkerHeight(rest,role);
     return views.every(view=>{
       const at=project(view,foot,height);
       return at.visible&&view.anchors.every(p=>Math.abs(p.x-at.x)>=58||Math.abs(p.y-at.y)>=49)&&
-        !spatial.collision.sweep(view.eye,{...foot,z:foot.z+height},0);
+        !spatial.collision.sweep(past(view.eye,foot),{...foot,z:foot.z+height},0);
     });
   }
   function probe(x,y,radius,role){
@@ -683,6 +737,14 @@ export function placeMapRest(packet,spatial,classes){
     const line=route.map(({x,y,z})=>({x,y,z})),round=walkRound(line,free)??line;
     route.splice(0,route.length,...softenStart(round,free).map(p=>({...p,z:floor(p.x,p.y)?.z})));
   }
+  else if(route){
+    // A sapling or a stone that came to lie on the walk is gone round as well.
+    const line=route.flatMap((a,i)=>{
+      const b=route[i+1],n=b?Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/.24):1;
+      return Array.from({length:n},(_,k)=>b?{x:a.x+(b.x-a.x)*k/n,y:a.y+(b.y-a.y)*k/n}:{x:a.x,y:a.y});
+    }),round=walkRound(line,(x,y)=>dryFoot(floor(x,y),.28));
+    if(round&&round!==line)route.splice(0,route.length,...round.map(p=>({...p,z:floor(p.x,p.y)?.z})));
+  }
   if(route)validateRoute(route);
   const staged=v4?resolveTavernV4(rest.departure,route):rest.departure;
   if(v4){
@@ -726,9 +788,14 @@ export function placeMapRest(packet,spatial,classes){
   let arrival=null;
   if(rest.arrival&&logSeats.get('archer')?.stand){
     const seat=logSeats.get('archer'),{stand:[x,y],toward:[tx,ty]}=rest.arrival,dx=x-seat.stand.x,dy=y-seat.stand.y,length=Math.hypot(dx,dy);
-    const path=length>.9&&straightWalk(seat,dx/length,dy/length,length,clear,occupied);
-    if(!path)throw Error(`No clear steps from the arrival to the fire at ${rest.id}`);
-    arrival={...path,look:Math.atan2(tx-x,ty-y)};
+    // Straight to the seat, or from the nearest side of it that has come to be clear.
+    let path=null;
+    search:for(const near of [1,.8,.6,.45])for(const turn of [0,10,20,30,45,60,80,100])for(const side of turn?[1,-1]:[1]){
+      const a=side*turn*Math.PI/180,c=Math.cos(a)/length,s=Math.sin(a)/length,run=length*near;
+      if(run>.9&&(path=straightWalk(seat,dx*c-dy*s,dx*s+dy*c,run,clear,occupied)))break search;
+    }
+    // With no room for those steps they are already at the fire; the road goes on.
+    if(path)arrival={...path,look:Math.atan2(tx-x,ty-y)};
   }
   const watch=watchPaths(logSeats.get('knight'),forward,clear,occupied);
   const sweep=(from,to,radius=0)=>!!spatial.collision.sweep(from,to,radius);
