@@ -1,18 +1,18 @@
 // Three small places off the road, touched into the finished hill: a dry gully
 // that leads down the west slope, a granite brow over the unlit valley with its
 // block stream, and the trodden line from the crest to the spring. Everything
-// here comes after sculpt() and plant(), so the road, the inn and all planting
-// but what `moved` names stay where they were.
+// here comes after sculpt(), so the road and the inn stay where they were;
+// plant() keeps off the ways named here.
 import {GRID} from './plan.mjs';
 import {clamp,lerp,smooth,fbm,noise,hash,nearest,curve} from './sculpt.mjs';
 
 const {cell,width:w,height:h,origin:[ox,oy]}=GRID,nx=w+1,ny=h+1;
 // [x,y,depth,half width of the bed]
-const GULLY=curve([[-35.2,17.6,.05,.4],[-33.6,20.2,.7,.5],[-31.4,22.8,1.7,.6],[-30.9,25.8,1.9,.6],[-29.0,28.2,1.7,.8],[-28.2,31.0,1.0,1.0],[-26.8,33.8,.05,1.2]],.6);
+export const GULLY=curve([[-35.2,17.6,.05,.4],[-33.6,20.2,.7,.5],[-31.4,22.8,1.7,.6],[-30.9,25.8,1.9,.6],[-29.0,28.2,1.7,.8],[-28.2,31.0,1.0,1.0],[-26.8,33.8,.05,1.2]],.6);
 // The brow: a back that runs level out of the slope and breaks off to the east.
-const BROW={at:[-32.6,38.6],top:7.25};
-const SPRING=curve([[7.4,-37.7,24.75],[4.4,-38.6,24.25],[1.6,-40.2,24.0],[-.8,-42.0,23.55],[-3.0,-43.6,22.45],[-5.3,-44.6,21.5],[-7.2,-44.7,20.95],[-9.3,-43.6,20.65]],.6);
-const OFFER=[-9.7,-42.3],PINE=[-33.9,26.9];
+export const BROW={at:[-32.6,38.6],top:7.25};
+export const SPRING=curve([[7.4,-37.7,24.75],[4.4,-38.6,24.25],[1.6,-40.2,24.0],[-.8,-42.0,23.55],[-3.0,-43.6,22.45],[-5.3,-44.6,21.5],[-7.2,-44.7,20.95],[-9.3,-43.6,20.65]],.6);
+export const OFFER=[-9.7,-42.3],PINE=[-33.9,26.9];
 
 // Metres inside (+) or outside (-) the back's outline, bluntly broken like jointed rock.
 const back=(x,y)=>{const a=.32,c=Math.cos(a),s=Math.sin(a),dx=x-BROW.at[0],dy=y-BROW.at[1],u=dx*c+dy*s,v=-dx*s+dy*c;
@@ -70,8 +70,6 @@ const LOOSE=[
   // By the line to the spring, where it leaves the crest and where it turns down.
   ['washstones',2.6,-41.2,.75],['washstones',-2.2,-42.0,.9],
 ];
-// Two pines south of the pool hung over it in the field's lens.
-export const moved={'under-m1-98':null,'pine-m1-41':null,'pine-m1-40':[-10.6,-28.6]};
 export const things=[
   ...LOOSE.map(([asset,x,y,scale],i)=>({asset,id:'off-stone-'+i,kind:'doodad',x,y,rotation:+(hash(i,3,233)*6.283).toFixed(3),scale,surfaceId:'ground',slopeAdapt:true,zOffset:-.12*scale})),
   {asset:'stone-offering-altar',id:'off-spring-stone',kind:'doodad',x:OFFER[0],y:OFFER[1],rotation:1.9,surfaceId:'ground'},
