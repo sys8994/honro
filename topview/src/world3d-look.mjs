@@ -150,7 +150,7 @@ export function readWorldLook(clock, scene, battle, preview, artQ=false) {
     const look=region??fixed.cave;
     return {left:lookKey(look,artQ),right:lookKey(look,artQ),mix:0,profile,minutes:null,indoors};
   }
-  const minutes=entry?(scene.reducedMotion?.matches?clock.targetMinutes(entry,battle.round):clock.minutes(scene,battle)):930;
+  const minutes=entry?clock.minutes(scene,battle):930;
   const day=((minutes%1440)+1440)%1440;
   const next=keys.findIndex(([at])=>at>day);
   const [begin,from]=keys[next-1], [end,to]=keys[next];

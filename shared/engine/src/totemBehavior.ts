@@ -34,8 +34,10 @@ export function stakeRanges(e:Engine,z:Stake){
  return {trigger,effect};
 }
 export function lureRadius(e:Engine,z:Stake){return stakeRadius(lureRange,z);}
-export function lureStakeFor(e:Engine,u:Unit){
- if(u.dead||u.hp<=0||u.eaterCapturedBy||u.carriedBy!==undefined||u.summoned||u.boss||u.stunnedRound===e.b.round||(u.stun||0)>0||u.side!==1||e.b.side!==u.side||u.fixed&&!['bat','crow','lantern'].includes((u as any).honroType))return undefined;
+export function lureStakeFor(e:Engine,u:Unit){return e.b.side===u.side?lureStakeNear(e,u):undefined;}
+/** 차례와 상관없이 이 적을 끌어당길 유인진목. */
+export function lureStakeNear(e:Engine,u:Unit){
+ if(u.dead||u.hp<=0||u.eaterCapturedBy||u.carriedBy!==undefined||u.summoned||u.boss||u.stunnedRound===e.b.round||(u.stun||0)>0||u.side!==1||u.fixed&&!['bat','crow','lantern'].includes((u as any).honroType))return undefined;
  let closest:Stake|undefined,best=Infinity;
  for(const z of e.b.stakes||[]){
   if(z.skill!=='M08'||!hostile(z,u)||!e.unit(z.owner)||(z.expires??Infinity)<=e.b.round)continue;

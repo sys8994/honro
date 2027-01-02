@@ -1,14 +1,14 @@
-import {riverMist} from './palettes.mjs';
+import {roseMist} from './palettes.mjs';
 
-// 23장. The quay at night, fog on the water, and on the bar something asleep.
+// 23장. The quay at sundown, fog coming up off the water, and on the bar something asleep.
 let birds=[],perched=[];
 const telling=app=>app?.dialogue?.lines?.[app.dialogue.index]?.[2]?.rowId?.startsWith?.('23.events.cranes');
 const roost=[[86,90.6,.2],[88.2,89.2,1.1],[83.4,89.2,2.0]];
 export default {
   profile:'act3-03',
   land:()=>import('./lands/03.mjs').then(m=>({...m.default,bare:1})),
-  palette:[{...riverMist}],
-  traits:{moving:['bar-crane-a','bar-crane-b','bar-crane-c'],rock:{from:'granite',moss:.35},ring:true,woods:true,cover:true,leaves:true,sun:false,lamp:{power:2.6,reach:1.8},water:{shallow:[.020,.036,.040],deep:[.005,.012,.016],open:.42}},
+  palette:[{...roseMist}],
+  traits:{moving:['bar-crane-a','bar-crane-b','bar-crane-c'],rock:{from:'granite',moss:.35},ring:true,woods:true,cover:true,leaves:true,sun:false,lamp:{power:2.2,reach:1.8},water:{shallow:[.040,.044,.044],deep:[.010,.016,.020],open:.42}},
   async dress(ctx){
     birds=[];perched=['bar-crane-a','bar-crane-b','bar-crane-c'].map(id=>ctx.moving(id));
     for(const [x,y,late] of roost){const p=await ctx.loadProp('places/crane-fly.glb').catch(()=>null);if(!p)return;const o=p.clone?.()??p;ctx.group.add(o);o.visible=false;birds.push({o,x,y,late,wings:['wingL','wingR'].map(n=>o.getObjectByName(n))});}

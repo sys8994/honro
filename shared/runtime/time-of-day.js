@@ -36,7 +36,8 @@ function closing(e){const s=hm(e.start),z=hm(e.outro);return z<s?z+1440:z;}
 function minutes(scene,b){
  const e=entry(b);if(!e||e.clock===false)return null;const now=performance.now(),key=b.honroStage+':'+(b.session??'')+':'+(e.id??''),st=scene._honroTime;
  const over=!!e.outro&&(st?.key===key&&!!st.over||scene.cutscene?.dialogue?.after==='outcome'),target=over?closing(e):targetMinutes(e,b.round);
- if(!st||st.key!==key||over&&!st.over){scene._honroTime={key,value:target,at:now,over};return target;}
+ // Reduced motion goes to the same hour without the slide.
+ if(!st||st.key!==key||over&&!st.over||scene.reducedMotion?.matches){scene._honroTime={key,value:target,at:now,over};return target;}
  const dt=Math.min(.1,Math.max(0,(now-st.at)/1000));st.at=now;st.value+=(target-st.value)*Math.min(1,dt*1.1);if(Math.abs(target-st.value)<.05)st.value=target;return st.value;
 }
 function grade(scene,b){const e=entry(b);if(!e)return null;const p=profile(e.profile||'default');if(e.clock===false)return {g:sample(p,0),e,min:null};const min=minutes(scene,b);return {g:sample(p,min),e,min};}

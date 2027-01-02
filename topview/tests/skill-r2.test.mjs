@@ -131,3 +131,20 @@ test('박힌 진목은 저장한 턴에서 이어도 쌓인 단계와 이미 만
   const seal=plant('M99',true,0),since=seal.b.stakes[0].stay[seal.target.id];
   seal.b.round+=2;save(seal);run(seal);assert.equal(seal.b.stakes[0].stay[seal.target.id],since);
 });
+
+test('유인진목은 일행을 보지 못한 적도 그 차례에 걸어오게 한다',()=>{
+  const walk=(id,x)=>{
+    const f=make(id,8,{targetAt:{x:20,y:10,z:0}});
+    f.e.worldBodies.place(f.target,{x:90,y:60,z:0},true);
+    assert.ok(f.e.fire(id,0,.4,false,20));settle(f);
+    const z=f.b.stakes[0].xyz,u=f.target;
+    f.e.worldBodies.place(u,{x:z.x+x,y:z.y,z:0},true);
+    f.owner.acted=true;u.awake=false;u.aggroUntil=0;u.moveLeft=u.maxMove??400;
+    f.e.worldBodies.place(f.owner,{x:z.x-60,y:z.y,z:0},true);
+    f.b.side=0;f.b.phase='transition';f.e.switchTeam();
+    return {f,u};
+  };
+  const near=walk('M08',5);assert.ok(near.f.b.queue.includes(near.u.id));assert.equal(C.lureStakeFor(near.f.e,near.u)?.skill,'M08');
+  const far=walk('M08',9);assert.ok(!far.f.b.queue.includes(far.u.id));
+  const other=walk('M07',5);assert.ok(!other.f.b.queue.includes(other.u.id));
+});

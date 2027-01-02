@@ -1,5 +1,7 @@
 # 혼로 개발 정본
 
+**[지형·스테이지 제작 최상위 지침](../../AGENTS.md#terrain)** · [ESSENCE](genesis/essence/E0_PHILOSOPHY.ko.md#terrain) · [CRAFT P-034](genesis/craft/PRINCIPLES.ko.md#p-034) · [TERRAIN 3단계 기획](genesis/TERRAIN_PLAN.ko.md) · [1단계 작업 지시](genesis/TERRAIN_PLAN.ko.md#start). 제작 원칙은 전 막에 적용한다. 1단계 구현 대상은 1막 2장과 3막 3장이다.
+
 정식 게임은 [혼로](https://sys8994.github.io/honro/)다. 일반·디버그는 같은 Full 3D 캠페인과 기능을 사용하고 저장을 분리한다. 아래에서 변경할 설계의 담당 문서를 찾고, 결정 사항을 그곳에서 갱신한다. 실행계획과 검수 보고서는 그 결정의 출처와 결과를 연결하는 자료다. 레포 운영 기준은 [AGENTS](../../AGENTS.md)와 [배포·정리 SOP](RELEASE_OPERATION_GUARD.md)를 따른다.
 
 2026-12-06 검수 책임 개정: [AI 기술 검수와 사용자 플레이 검수](../../AGENTS.md#기술-검수와-사용자-플레이-검수-2026-12-06-개정)를 우선한다. 아래 과거의 영상·실기·미술 잔여 항목은 사용자 플레이 수락이며 객관 기능 결함과 구별한다.
@@ -8,7 +10,7 @@
 
 **[FLOW · 턴제 본편의 탐험과 인물 조작](genesis/FLOW_PLAN.ko.md)** · [FLOW-1B 운상정과 연속 화면](genesis/FLOW_1B_REPORT.ko.md) · [FLOW-1A 장 재편](genesis/FLOW_1A_REPORT.ko.md) · 2막 6장은 독립 운상정, 7장은 벼랑의 부처와 축 · [FLOW-0 당시 구현](genesis/FLOW_0_REPORT.ko.md) · [CRAFT P-031](genesis/craft/PRINCIPLES.ko.md#p-031)
 
-**[GENESIS 운영 원칙과 전 막 제작 순서](genesis/README.md)** · 2026-12-25 [E1~E3 정본](genesis/essence/E1_E3_NOTES.ko.md) · [CRAFT 원칙과 사례](genesis/craft/README.ko.md) · [LANDSCAPE 기획](genesis/LANDSCAPE_PLAN.ko.md)과 [1단계](genesis/LANDSCAPE_1_REPORT.ko.md)·[2단계 보고](genesis/LANDSCAPE_2_REPORT.ko.md)·[탐험 밀도](genesis/craft/EXPLORATION.ko.md) · [LIGHT 기획](genesis/LIGHT_PLAN.ko.md)과 [LIGHT-1 보고](genesis/LIGHT_1_REPORT.ko.md) · [G1 병행 구현 계획 및 시작 프롬프트](genesis/G1_PLAN.ko.md). [1막 공개와 인계 기록](genesis/G1_C_PLAY.md) · [G1-C 1막](genesis/G1_C_PLAN.ko.md) · [G2 2막 기획](genesis/G2_PLAN.ko.md)과 [2막 진행·3막 인계](genesis/G2_PROGRESS.md) · [G3 3막 설계](genesis/G3_DESIGN.ko.md)와 [진행 기록](genesis/G3_PROGRESS.md) · [G4 4막 설계](genesis/G4_DESIGN.ko.md)와 [진행 기록](genesis/G4_PROGRESS.md). [G1-A2 실기 성능](genesis/G1_A2_PLAN.ko.md)은 별도로 검증한다.
+**[GENESIS 운영 원칙과 전 막 제작 순서](genesis/README.md)** · 2026-12-25 [E1~E3 정본](genesis/essence/E1_E3_NOTES.ko.md) · [CRAFT 원칙과 사례](genesis/craft/README.ko.md) · [LANDSCAPE 기획](genesis/LANDSCAPE_PLAN.ko.md)과 [1단계](genesis/LANDSCAPE_1_REPORT.ko.md)·[2단계 보고](genesis/LANDSCAPE_2_REPORT.ko.md)·[탐험 밀도](genesis/craft/EXPLORATION.ko.md) · [LIGHT 기획](genesis/LIGHT_PLAN.ko.md)과 [LIGHT-1](genesis/LIGHT_1_REPORT.ko.md)·[LIGHT-2 보고](genesis/LIGHT_2_REPORT.ko.md) · [G1 병행 구현 계획 및 시작 프롬프트](genesis/G1_PLAN.ko.md). [1막 공개와 인계 기록](genesis/G1_C_PLAY.md) · [G1-C 1막](genesis/G1_C_PLAN.ko.md) · [G2 2막 기획](genesis/G2_PLAN.ko.md)과 [2막 진행·3막 인계](genesis/G2_PROGRESS.md) · [G3 3막 설계](genesis/G3_DESIGN.ko.md)와 [진행 기록](genesis/G3_PROGRESS.md) · [G4 4막 설계](genesis/G4_DESIGN.ko.md)와 [진행 기록](genesis/G4_PROGRESS.md). [G1-A2 실기 성능](genesis/G1_A2_PLAN.ko.md)은 별도로 검증한다.
 
 **[GENESIS 공통 그래픽 원칙](genesis/README.md#그래픽-품질과-전력-관리)** · [GPO-4 용량과 삼각형](genesis/GPO_4_REPORT.ko.md) · [GPO-3 검증 결과](genesis/GPO_3_REPORT.ko.md) · [그림자 안정성과 모바일 전력 기획](genesis/GPO_3_PLAN.ko.md) · [GPO 기획](genesis/GPO_PLAN.ko.md) · [1단계 검토](genesis/GPO_1_REPORT.ko.md) · [통합 구현](genesis/GPO_2_REPORT.ko.md) · [2단계 반복 측정](genesis/GPO_2_FINAL.ko.md)
 

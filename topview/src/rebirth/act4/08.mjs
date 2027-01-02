@@ -37,7 +37,7 @@ function chimneyRain(ctx,{at:[x,y],z,top,r,count=220,color=[.40,.52,.56]}){
 }
 
 export default {
-  profile:'act4-08',palette:[{...grotto,direction:polar(-62,80),skySun:polar(-62,80),sun:[.66,.80,.96],strength:5.2,sky:[.27,.37,.41],ground:[.12,.135,.125],fogColor:[.013,.027,.032],fogGlow:[.045,.070,.072],middle:[.010,.019,.024],rim:[.026,.050,.058],saturation:1.0,exposure:2.05,contrast:1.24,shadowsTint:[-.003,.001,.005],outline:[1.6,1.9,1.9]},
+  profile:'act4-08',sight:300,palette:[{...grotto,direction:polar(-62,80),skySun:polar(-62,80),sun:[.66,.80,.96],strength:5.2,sky:[.27,.37,.41],ground:[.12,.135,.125],fogColor:[.013,.027,.032],fogGlow:[.045,.070,.072],middle:[.010,.019,.024],rim:[.026,.050,.058],saturation:1.0,exposure:2.05,contrast:1.24,shadowsTint:[-.003,.001,.005],outline:[1.6,1.9,1.9]},
     {...moonsea,sun:[.58,.74,1],strength:5.0,sky:[.17,.28,.37],shadowsTint:[-.004,.002,.004],cloudLit:[.30,.36,.42],cloudShape:[.78,.84,.38],exposure:1.5,saturation:.96,fogColor:[.024,.048,.066]}],
   blend(b,app,ctx){const at=ctx.anchor('exit');return at?ctx.near(ctx.eye(b,app),[at.x,at.y,13,12]):0;},
   traits:{village:true,underground:true,laid:true,rock:{from:'wet',mossColor:[.017,.024,.011],pale:[.205,.200,.180],deep:[.046,.047,.047],seam:[.175,.125,.080],stain:[.018,.021,.021],silt:[.118,.112,.096]},cover:false,
