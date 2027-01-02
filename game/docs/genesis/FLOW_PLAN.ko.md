@@ -1,5 +1,7 @@
 # FLOW · 턴제 혼로에서 직접 걷고, 함께 머물고, 한 발을 준비하는 시간
 
+**2027-01-03 후속 결정**　[두 그림·도성과 탑·신수](../STORY_REVISIT.ko.md#flow)는 실시간 탐색으로 잇는다. 장별 저장·인물 인계와 공용화는 후반 제작 범위다. 08 봉인굴 첫 방문은 턴제로 진행한다.
+
 > **[FLOW-1A 구현과 체험 방법](FLOW_1A_REPORT.ko.md)**　2막 5장 수문 → 6장 운상정 → 7장 벼랑의 부처와 축. §2와 §7의 5~7장 재편은 본편에 적용했다. §8의 [FLOW-1B 구현과 플레이 검수](FLOW_1B_REPORT.ko.md)에 확장한 지형과 물레, 동행, 이별을 기록했다.
 
 2026-12-30 · **FLOW-0 종결 · FLOW-1A/1B 기획 확정 당시 기준** · [CRAFT P-031](craft/PRINCIPLES.ko.md#p-031) · [E0](essence/E0_PHILOSOPHY.ko.md) · [E1~E3](essence/E1_E3_NOTES.ko.md) · [현행 G2](G2_DESIGN.ko.md)
