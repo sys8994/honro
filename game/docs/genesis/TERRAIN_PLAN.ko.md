@@ -1,6 +1,6 @@
 # TERRAIN · 연목의 숲과 읍성의 뒷골목
 
-2027-01-02 · 디렉터 결정 반영 · **제작 원칙 확정, 지형 변경은 구현 전**
+2027-01-02 · 디렉터 결정 반영 · **제작 원칙 확정 · [TERRAIN-1 구현](TERRAIN_1_REPORT.ko.md) · TERRAIN-2와 3은 사용자 검토 뒤**
 
 [모든 에이전트의 최상위 지침](../../../AGENTS.md#terrain) · [ESSENCE](essence/E0_PHILOSOPHY.ko.md#terrain) · [CRAFT P-034](craft/PRINCIPLES.ko.md#p-034) · [1단계 Claude 작업 지시](#start)
 
