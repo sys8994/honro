@@ -145,16 +145,22 @@ k.lay(k=>{k.prop('wall-breach','act3-town-wall-broken',[104,13.4],{yaw:12,pad:fa
 const lie=(id,asset,[x,y],o={})=>k.lay(k=>k.prop(id,asset,[x,y],{...o,pad:false,airborne:true,z:+(k.ground(x,y)+.03).toFixed(2)}));
 // A house stands on ground made level for it, at a height that was chosen.
 const house=(id,asset,[x,y,z],yaw)=>{const s=k.doodads[asset].act1Model.solid,r=+(Math.hypot(s[0],s[1])/2+.3).toFixed(2);k.shelf(id+'-seat',[x,y,z],{r,lip:1.7,exact:true});return k.prop(id,asset,[x,y],{yaw,pad:r});};
-const town=(id,asset,[x,y,z],front,axes=[1,1,1])=>{const s=k.doodads[asset].act1Model.solid,t=Math.atan2(front[0],front[1]),c=Math.cos(t),v=Math.sin(t),w=s[0]*axes[0]/2+.1,d=s[1]*axes[1]/2+.1;
+const homes={};
+const town=(id,asset,[x,y,z],front,axes=[1,1,1])=>{const s=k.doodads[asset].act1Model.solid,t=Math.atan2(front[0],front[1]),c=Math.cos(t),v=Math.sin(t),w=s[0]*axes[0]/2+.1,d=s[1]*axes[1]/2+.1;homes[id]={x,y,z,t,axes};
   k.shelf(id+'-seat',[x,y,z],{shape:[{polygon:[[-w,-d],[w,-d],[w,d],[-w,d]].map(([a,b])=>[+(x+a*c+b*v).toFixed(2),+(y-a*v+b*c).toFixed(2)])}],lip:.9,exact:true});
   return k.prop(id,asset,[x,y],{face:[x+front[0]*20,y+front[1]*20],axes,pad:false,airborne:true,floor:true,z:z+.02,part:'town'});};
+// What is built against a house is given in the house's own measures: [along its front, out from its middle], height over its ground.
+const fit=(id,home,asset,[a,b],up,turn=0,axes)=>{const h=homes[home],c=Math.cos(h.t),v=Math.sin(h.t);return k.prop(id,'act3-'+asset,[+(h.x+a*c+b*v).toFixed(3),+(h.y-a*v+b*c).toFixed(3)],{yaw:h.t*180/Math.PI+turn,...(axes&&{axes}),pad:false,airborne:true,floor:true,z:+(h.z+.02+up).toFixed(3),part:'town'});};
+// A stair along one side of a house, `edge` from its middle; going up it, the house is on the right. One that starts on the ground has a level foot.
+const flight=(id,home,kind,side,along,edge,up)=>{const o=edge+.5,foot=.5*.245*14+.55;if(kind==='ground'){const h=homes[home],c=Math.cos(h.t),v=Math.sin(h.t),[a,b]={back:[along+foot,-o],right:[o,along+foot],left:[-o,along-foot],front:[along-foot,o]}[side];k.shelf(id+'-foot',[+(h.x+a*c+b*v).toFixed(2),+(h.y-a*v+b*c).toFixed(2),h.z],{r:.95,lip:1.2,exact:true});}
+  const [at,turn]={back:[[along,-o],0],right:[[o,along],-90],left:[[-o,along],90],front:[[along,o],180]}[side];return fit(id,home,'steep-flight-'+kind,at,up,turn);};
 house('store-b','act3-storehouse',[47,18,8.4],5);house('store-c','act3-workshop',[67,18.4,8.9],-9);house('store-d','act3-slate-shed',[77.4,20,8.6],-28);house('store-e','act2-granary',[87,28,9.4],-60);
 // The town on the water. Every house is given the level of its floor; eaves and galleries meet because the storeys are of one height
 // (waterside.mjs). `front` is the way it looks. Ground under it is cut to its own foot and no further.
 const N=[0,-1],S=[0,1],E=[1,0],W=[-1,0];
 const plank=(id,[x,y,z],yaw=0,long=1)=>k.prop(id,'act3-roof-plank',[x,y],{yaw,axes:[long,1,1],pad:false,airborne:true,floor:true,z,part:'town'});
 // West bank: two rows with the lane between them, backs to the stream.
-town('w-gallery','act3-two-front',[9.9,35.4,6.2],[1,.10],[1.12,1,1]);town('w-low','act3-low-shop',[15.1,37.6,5.6],W,[1,.86,1]);town('w-hut','act3-low-hut',[15.7,30.9,7.2],[-.3,1],[.86,.86,1]);
+town('w-gallery','act3-two-front',[9.9,35.4,6.2],[1,.10],[1.12,1,1]);town('w-low','act3-low-shop',[15.1,37.6,5.4],W,[1,.86,1]);town('w-hut','act3-low-hut',[15.7,30.9,7.2],[-.3,1],[.86,.86,1]);
 town('w-corner','act3-two-round',[9.6,49.8,4.8],[1,.1]);town('w-store','act3-low-store',[16.2,50.9,4.3],[-1,.1],[1,.94,1]);
 // East bank: backs over the water, galleries over the alley.
 town('e-board','act3-two-board',[23.55,34.2,6.75],[1,-.14],[.86,1,1]);town('e-front','act3-two-front',[24.75,40.5,4.9],[1,-.06],[.96,.95,1]);town('e-low','act3-low-row',[25.0,53.8,3.5],E,[.96,.84,1]);
@@ -164,20 +170,34 @@ town('top-shop','act3-low-shop',[35.3,22.9,TOP],S,[1.1,.9,1]);town('top-hut','ac
 town('brink-store','act3-low-store',[46.6,31.3,TOP],N,[1.06,.9,1]);town('brink-round','act3-two-round',[52.4,31.5,TOP],N,[.84,.9,1]);
 // The yard. The road goes under the upper rooms of the inn.
 town('inn','act3-inn',[40.05,42.7,YARD],E);town('inn-hut','act3-low-hut',[40.9,36.1,YARD],E);town('yard-store','act3-low-store',[32.4,45.5,YARD],N,[.94,.86,1]);
-town('yard-round','act3-two-round',[47.5,44.2,YARD],S);town('tower','act3-tower',[52.3,37.85,YARD],S);town('yard-back','act3-two-front',[40.3,51.2,YARD],N);town('yard-low','act3-low-store',[48.3,50.3,YARD],N,[.96,.86,1]);
+town('yard-round','act3-two-round',[47.5,44.2,YARD],S);town('tower','act3-tower',[52.3,38.2,YARD],S);town('yard-back','act3-two-front',[40.3,51.2,YARD],N);town('yard-low','act3-low-store',[48.3,50.3,YARD],N,[.96,.86,1]);
 town('yard-east','act3-two-front',[69.6,50.6,YARD],N,[.96,.9,1]);
 // Below the yard: their eaves are at the feet of whoever stands on its edge.
 town('slip-low','act3-low-row',[46.45,55.2,1.5],S);town('slip-shop','act3-low-shop',[38.4,58.7,1.65],E,[.96,.9,1]);town('landing-shop','act3-low-shop',[33.0,63.3,1.15],S,[.94,.94,1]);town('ramp-row','act3-low-row',[52.6,58.8,1.2],W,[.96,.86,1]);
-town('bank-low','act3-low-store',[29.3,58.4,2.1],[-1,0],[1,.62,1]);town('quay-front','act3-two-front',[65.9,57.6,1.35],S,[.78,.95,1]);town('quay-store','act3-low-store',[79.8,61.4,QUAY],S);
+town('bank-low','act3-low-store',[29.3,58.4,2.1],[-1,0],[1,.62,1]);town('quay-front','act3-two-front',[65.9,57.6,1.35],S,[.78,.95,1]);town('quay-store','act3-three-store',[79.5,61.2,QUAY],S);
 // Over the water to the east, where the carriers live: poorer, older, and only one of them has an upper floor.
 town('carrier-front','act3-two-front',[119.2,43.6,5.9],S,[.94,.9,1]);town('carrier-hut-b','act3-low-hut',[119.4,54.0,5.15],W,[.95,.95,1]);
+// Three storeys where the lanes meet: the cloth merchant between the inn and the tower, the eating house over the alley.
+town('loft','act3-three-loft',[46.0,37.3,YARD],S,[.82,1,1]);town('alley-corner','act3-three-corner',[32.3,31.2,6.95],W);
+// Up the outsides of them. The tower can be gone up to its open floor, and from there, while its roof is being mended, on to the tiles.
+flight('tower-up','tower','upper','back',0,2.70,3.3);flight('tower-top','tower','top','right',0,2.65,6.2);flight('tower-roof','tower','roof','front',-.45,2.45,8.9);
+flight('loft-up','loft','upper','front',0,2.55,3.3);flight('inn-up','inn','upper','back',-1.0,2.6,3.3);flight('inn-roof','inn','roof','back',2.05,2.6,6.2);
+flight('corner-foot','alley-corner','ground','right',.665,2.95,0);flight('corner-up','alley-corner','upper','right',.40,2.95,3.3);
+flight('quay-foot','quay-store','ground','right',.665,3.10,0);flight('quay-up','quay-store','upper','right',.40,3.10,3.3);
+fit('brink-staging','brink-store','roof-staging',[3.82,0],0,90);
+// Covered ways over the alley and, higher up, over the water, from one bank's galleries to the other's.
+const sky=(id,[x0,y0],[x1,y1],z)=>k.prop(id,'act3-sky-walk',[(x0+x1)/2,(y0+y1)/2],{yaw:-Math.atan2(y1-y0,x1-x0)*180/Math.PI,axes:[+(Math.hypot(x1-x0,y1-y0)/4.2).toFixed(3),1,1],pad:false,airborne:true,floor:true,z,part:'town'});
+sky('sky-alley',[26.0,32.25],[29.56,32.15],10.17);sky('sky-water-a',[12.42,37.45],[16.78,37.2],9.72);sky('sky-water-b',[16.78,37.2],[21.0,35.55],9.91);
+k.prop('sky-water-pier','act3-sky-pier',[16.78,37.2],{yaw:3,pad:false,airborne:true,floor:true,z:9.72,part:'town'});
+// Drying floors on two ridges.
+fit('perch-back','yard-back','roof-perch',[0,0],6.98);fit('perch-front','e-front','roof-perch',[.2,0],6.98);
 // Ways over the roofs. Most gaps are left as they are.
-plank('way-street',[40.9,34.2,8.02],90,.92);plank('way-inn',[42.15,38.1,7.68],90,.92);plank('way-round',[44.0,46.05,7.68],0);plank('way-tower',[50.3,41.9,7.68],90);plank('way-back',[42.1,48.3,7.68],90,.95);
+plank('way-street',[40.9,34.2,8.02],90,.92);plank('way-inn',[42.15,38.1,7.68],90,.92);plank('way-round',[44.0,46.05,7.68],0);plank('way-tower',[50.3,42.0,7.68],90);plank('way-back',[42.1,48.3,7.68],90,.95);
 plank('way-slip',[41.6,55.0,4.98],0,1.05);plank('way-landing',[36.5,62.45,4.46],-10,1.05);plank('way-ramp',[50.5,56.4,4.66],0);plank('way-ramp-b',[53.0,54.4,4.62],90);
-k.prop('tower-stair','act3-gallery-stair',[57.5,38.65],{pad:false,airborne:true,floor:true,z:YARD-.02,part:'town'});
+k.prop('tower-stair','act3-gallery-stair',[57.5,39.0],{pad:false,airborne:true,floor:true,z:YARD-.02,part:'town'});
 k.prop('ledge-stair','act3-water-stair',[23.6,49.45],{yaw:180,scale:.84,pad:false,airborne:true,floor:true,z:2.95,part:'town'});
-house('alley-house','act3-tile-house',[35.8,18.3,8.5],-12);house('alley-house-b','act3-tile-house-dark',[32,31.6,7],97);house('wash-house','act3-straw-house-b',[11.4,27.2,7.4],38);
-town('shop','act3-step-shop',[46.3,37.5,YARD],[.05,1]);house('watch','act3-watch-room',[93,38.2,5.7],-18);town('shed','act3-board-shed',[33.6,56.3,2.4],[.1,1]);town('boathouse','act4-boathouse',[45.4,60.7,1.8],[.1,1],[.9,.85,1]);house('quay-shop','act3-shop',[72,59.8,1.4],9);
+house('alley-house','act3-tile-house',[35.8,18.3,8.5],-12);house('wash-house','act3-straw-house-b',[11.4,27.2,7.4],38);
+house('watch','act3-watch-room',[93,38.2,5.7],-18);town('shed','act3-board-shed',[33.6,56.3,2.4],[.1,1]);town('boathouse','act4-boathouse',[45.4,60.7,1.8],[.1,1],[.9,.85,1]);house('quay-shop','act3-shop',[72,59.8,1.4],9);
 house('shrine','act3-shrine-hall',[8.4,58.8,3.6],24);
 house('hut-a','act3-straw-house',[98.6,51,4.8],-13);house('hut-b','act3-straw-house-old',[114.6,49.4,5.6],21);house('hut-c','land-straw-hut',[112.4,58.6,3.2],-30);house('hut-d','act3-straw-house-b',[125.6,55.8,4.9],-62);house('hut-e','land-straw-hut',[99,60.6,2.2],34);house('hut-f','act3-lean-to',[108.8,62.6,2.2],16);
 k.lay(k=>k.prop('blind-door','act3-tall-gate',[27.6,14.8],{yaw:-6,scale:.8,pad:false,airborne:true,z:Math.max(k.ground(27.6,14.8),k.ground(26.4,14.8),k.ground(28.8,14.8))+.03}));
@@ -235,13 +255,13 @@ lie('top-tree','act3-maple-red',[59.0,20.4],{scale:.9});lie('shop-tree','land-wi
 lie('neck-willow','act2-willow-old',[117.8,69.2],{yaw:20,scale:.9});lie('gate-pine','act2-cliff-pine-b',[101,37.8],{yaw:120,scale:1.6});lie('intake-stone','act2-signstone',[110.4,31.4],{yaw:30});lie('intake-post','act3-tomb-post',[119.6,38],{yaw:10});
 lie('wash-trough','land-trough',[28.2,28.6],{yaw:80});lie('wash-stone','act2-pond-stone-a',[27.2,22.8],{yaw:70});lie('cove-heap','act4-net-heap',[101.4,66],{yaw:40});
 lie('stones-a','act2-cairn',[121,60.4]);lie('stones-b','act2-cairn',[123.2,62.2],{scale:.8});lie('stones-c','act2-cairn',[119.2,61.2],{scale:1.2});lie('cove-net','act4-net-rack',[111.2,66.6],{yaw:-24,scale:.8});
-lie('cove-willow','act2-willow-old',[113.6,64.4],{yaw:200,scale:.9});lie('mouth-willow','act2-willow-old',[25.0,61.6],{yaw:70});lie('quay-willow','act2-willow-old',[84.9,61.4]);lie('rock-maple','act3-maple-red',[79.6,53.6]);
+lie('cove-willow','act2-willow-old',[113.6,64.4],{yaw:200,scale:.9});lie('mouth-willow','act2-willow-old',[25.0,61.6],{yaw:70});lie('quay-willow','act2-willow-old',[87.4,60.4]);lie('rock-maple','act3-maple-red',[79.6,53.6]);
 lie('rock-pine','act2-cliff-pine-b',[76,37.6],{yaw:60,scale:1.15});
 lie('yard-persimmon','land-winter-persimmon',[58.6,41.2],{scale:1.15});lie('inlet-maple','act2-cliff-pine-b',[119.8,36.2],{scale:1.1});lie('inlet-pine','act2-cliff-pine-b',[109.6,37],{yaw:70,scale:1.4});lie('ramp-maple','act3-maple-red',[79.4,31.6],{scale:.9});lie('mud-willow','act2-willow-old',[51.8,67.4],{scale:.7,yaw:140});
 for(const [i,[x,y,z,b,scale]] of [[95.6,74.4,-1,'a',1.6],[90.6,79.2,-1,'c',1.6]].entries())k.lay(k=>k.prop('river-stone-'+i,'act2-pond-stone-'+b,[x,y],{yaw:i*70,scale,pad:false,airborne:true,z:Math.max(z,k.ground(x,y)+.05)}));
 // Where people sit down: the porters' rest by the tags, the tables of the quay shop, the net-menders' landing, the poles at the town's end.
 k.prop('rest-roof','act3-lean-to-b',[87.2,41],{yaw:-8});lie('rest-jars','act2-jars',[84,40.4],{yaw:12,scale:.8});lie('rest-wood','land-wood-rick',[90.6,42.6],{yaw:70,scale:.8});
-lie('shop-table','act2-set-table',[69.2,63.2],{yaw:20});lie('shop-table-b','act2-set-table',[71.6,63.2],{yaw:-30});lie('shop-jars','act2-jars',[76.4,58.8],{yaw:80});
+lie('shop-table','act2-set-table',[69.2,63.2],{yaw:20});lie('shop-table-b','act2-set-table',[71.6,63.2],{yaw:-30});lie('shop-jars','act2-jars',[76.3,56.8],{yaw:80});
 lie('mend-heap','act4-net-heap',[30.9,70.2],{yaw:-20});lie('mend-anchor','act4-anchor',[35.4,66.4],{yaw:30,scale:.6});
 lie('end-pole','act3-sotdae-b',[14.4,42.2],{yaw:10});lie('end-pole-b','act3-sotdae-small',[15.2,42.6],{yaw:30});lie('end-pine','act2-cloud-pine',[9.2,41.6],{yaw:60,scale:.7});lie('lamp-k','act3-paper-lamp',[112.9,15.7]);lie('watch-board','act2-baduk',[112,15.4],{yaw:25});lie('watch-seat','act2-pond-stone-a',[110.6,15.5],{yaw:70,scale:.6});lie('watch-pine','act2-cliff-pine-b',[107.6,14.8],{yaw:150,scale:.9});lie('leak-stone','act2-pond-stone-c',[64.6,37.7],{yaw:30});lie('leak-stone-b','act2-pond-stone-c',[67.4,39.6],{yaw:-30});lie('leak-stone-c','act2-pond-stone-a',[61.2,55.6],{yaw:10,scale:1.2});
 // Party walls and back fences.
@@ -256,13 +276,13 @@ k.prop('yard-well','act2-well',[36.3,48.7],{yaw:30,scale:.8,pad:.9});lie('well-t
 lie('under-mat','act2-offerings',[22.9,44.3],{yaw:80,scale:.7});lie('under-stone','act2-pond-stone-b',[20.9,42.8],{yaw:40,scale:.7});lie('under-net','act4-net-heap',[21.4,47.0],{yaw:60,scale:.62});
 // Work left in the lanes.
 for(const [id,x,y,yaw,z] of [['a',27.9,41.4,90],['b',34.9,40.9,0],['c',45.9,41.3,180],['d',48.6,26.9,0],['f',69.2,47.0,180],['g',31.2,67.0,8],['h',82.2,64.4,4]])lie('awning-'+id,'act3-lane-awning',[x,y],{yaw,scale:.9});
-lie('alley-jars','act2-jars',[28.3,36.2],{yaw:40,scale:.8});lie('alley-wood','land-wood-rick',[28.4,31.2],{yaw:84,scale:.7});lie('alley-chimney','land-chimney',[36.3,39.2],{yaw:10,scale:.8});
+lie('alley-jars','act2-jars',[28.3,36.2],{yaw:40,scale:.8});lie('alley-wood','land-wood-rick',[28.4,31.2],{yaw:84,scale:.7});lie('alley-chimney','land-chimney',[35.5,40.3],{yaw:10,scale:.8});
 lie('west-jars','act2-jars',[7.4,46.2],{yaw:200,scale:.8});lie('west-goods','act3-goods-a',[12.6,53.3],{yaw:30,scale:.8});lie('ramp-jars','act2-jars',[54.9,62.9],{yaw:80,scale:.7});
 lie('tower-table','act2-set-table',[55.6,47.6],{yaw:30});lie('tower-baduk','act2-baduk',[60.4,42.2],{yaw:70});lie('street-sacks','act3-sack-stack',[53.0,24.6],{yaw:30,scale:.9});
 // The market, packed up in a hurry: what was on the mats is still on the mats.
 for(const row of `
-table act2-set-table 44.2 25.6 20 .8|rack act3-tag-rack 49.6 28.9 180 .8|table act2-set-table 46.2 47.6 -30 .8|jars act2-jars 51.8 41.9 10 .7|goods-b act3-goods-b 48.6 41.8 20 .7|wood land-wood-rick 54.9 46.2 80 .7
-brazier act3-brazier 49.0 46.9 0 .8|goods-a act3-goods-a 54.2 65.8 -20 .8|rack act3-tag-rack 62.8 61.6 180 .8|heap act4-net-heap 80.2 66.9 10 .8|goods-b act3-goods-b 78.4 65.9 70 .8|jars act2-jars 8.4 54.9 80 .7
+table act2-set-table 44.2 25.6 20 .8|rack act3-tag-rack 49.6 28.9 180 .8|table act2-set-table 46.2 47.6 -30 .8|jars act2-jars 55.6 43.4 10 .7|goods-b act3-goods-b 48.6 41.8 20 .7|wood land-wood-rick 54.9 46.2 80 .7
+brazier act3-brazier 50.2 47.6 0 .8|goods-a act3-goods-a 54.2 65.8 -20 .8|rack act3-tag-rack 62.8 61.6 180 .8|heap act4-net-heap 80.2 66.9 10 .8|goods-b act3-goods-b 78.4 65.9 70 .8|jars act2-jars 8.4 54.9 80 .7
 stook land-field-stook 8.6 31.2 0 .8|table act2-set-table 108.8 50.6 40 .8|line land-wash-line 104.9 51.2 80 .7|net act4-net-rack 120.0 50.8 30 .6|goods-a act3-goods-a 101.0 46.6 20 .7|stook land-field-stook 123.0 58.2 30 .9
 trough land-trough 119.8 57.2 70 .8|heap act4-net-heap 104.4 65.2 30 .7|goods-b act3-goods-b 43.4 28.2 0 .6|jars act2-jars 57.6 47.9 0 .7|heap act4-net-heap 39.8 66.4 20 .6
 wood land-wood-rick 72.6 46.6 10 .6|table act2-set-table 76.4 65.9 20 .8|pallet act3-pallet 62.0 72.6 40 .7`.trim().split(/[|\n]/).entries()){

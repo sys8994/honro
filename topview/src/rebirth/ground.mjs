@@ -306,7 +306,7 @@ export function createGround(packet,art,opening=true,land=null){
   function* litter(){
     const sum=new Float32Array(nx*ny);
     for(const p of packet.placements??[]){
-      const pine=/^(pine_|naru-pine)/.test(p.asset);if(!pine&&!/^act1-oak/.test(p.asset))continue;
+      const pine=/^(pine_|naru-pine|act1-fir)/.test(p.asset);if(!pine&&!broadleaf.test(p.asset))continue;
       const size=typeof p.scale==='number'?p.scale:1,reach=(pine?5.2:5.8)*size+1,i0=Math.max(0,Math.ceil((p.x-reach-ox)/step)),i1=Math.min(nx-1,Math.floor((p.x+reach-ox)/step)),j0=Math.max(0,Math.ceil((p.y-reach-oy)/step)),j1=Math.min(ny-1,Math.floor((p.y+reach-oy)/step));
       for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const d=Math.hypot(ox+i*step-p.x,oy+j*step-p.y)/reach;if(d<1)sum[j*nx+i]+=(1-d*d)**2*(.55+.45*size);}
     }
@@ -375,7 +375,8 @@ export function createGround(packet,art,opening=true,land=null){
       const s=typeof p.scale==='number'?p.scale:Array.isArray(p.scale)?Math.max(...p.scale):1;
       if(/^(pine_|naru-pine)/.test(p.asset)){cast(p.x,p.y,1.0*s,.62,1.2);cast(p.x,p.y,3.6*s,.30,.8);}
       else if(/^(rock_|schist|bedrock|erratic|terrace|washstones)/.test(p.asset))cast(p.x,p.y,Math.max(.5,(p.radius??.6)*1.75),.86,.75);
-      else if(/^act1-oak/.test(p.asset)){cast(p.x,p.y,.9*s,.6,1.2);cast(p.x,p.y,3.2*s,.16,.8);}
+      else if(/^act1-fir/.test(p.asset)){cast(p.x,p.y,1.2*s,.66,1.1);cast(p.x,p.y,3.0*s,.36,.8);}
+      else if(broadleaf.test(p.asset)){cast(p.x,p.y,.9*s,.6,1.2);cast(p.x,p.y,3.2*s,.16,.8);}
       else if(/^act1-sasa/.test(p.asset))cast(p.x,p.y,.95*s,.55,.9);
       else if(p.asset==='shrub')cast(p.x,p.y,.8*s,.42,.9);
       else if(/^(jangseung|stone_lantern|seonang|shrine|ruin_gate|grain_cart|cargo|deadfall|cut-log|pass-lamp|log-pile|trap-)/.test(p.asset))cast(p.x,p.y,Math.max(.45,(p.radius??.4)*1.8),.45);
@@ -537,6 +538,8 @@ export const layerGLSL=`
       rbStack=mix(rbStack,p.c,t);rbTilt=mix(rbTilt,p.n,t);rbRough=mix(rbRough,rough,t);
     }
   `+shoreGLSL;
+// Trees that drop a floor of leaves under themselves.
+const broadleaf=/^(act1-(oak|birch|hornbeam|zelkova|alder)|act2-maple|act3-maple-red)/;
 function groundShader(shader,uniforms,kind,clean=0,woodland=false){
   filterEnvironmentShadow(shader);
   const shed=k=>clean?`*${(1-k*clean).toFixed(3)}`:'';

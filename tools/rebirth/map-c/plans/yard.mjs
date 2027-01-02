@@ -2,6 +2,7 @@
 // filled with a hand's depth of black water, and in the middle of it one ginkgo.
 // The first night comes up to it from the south, over a rim that hides the water
 // until one stands on it; the second comes down from the hill in the west.
+import * as eco from '../ecology.mjs';
 import {createLand,clamp,curve,fbm,hash,lerp,nearest,smooth,within} from '../land.mjs';
 import {bankFacing} from '../fields.mjs';
 import {band} from '../crag.mjs';
@@ -180,21 +181,23 @@ export function yard(){
       const d=wet(x,y);if(d>-3.4+(fbm(x*.3,y*.3,3,93)-.5)*4&&slope<30)return 'dirt';
       return m;
     },
-    keepClear:[[-3.6,90,5.8],[-4.4,41.2,5.8],[52.8,60.2,5],[48,67,4.4],[36,18.6,5.4],[27,33.8,4],[79.8,33,4],[81,46.6,4],[96,48.9,4],[114.4,57.6,3.6],[102.6,34.8,3.6]],
-    wood:{reach:17,veil:1,step:2.9,scree:.3,bank:.0,
-      trees:(x,y,{want,stand})=>{
-        const grove=smooth(stand,.46,.62)*.85,d=wet(x,y);
-        if(d>-5)return 0;
-        if(Math.hypot(x-27,(y-90)*.8)<10.5||Math.hypot(x-17,(y-44.5)*.9)<9)return 0; // nothing between the lens and whoever has just come up
-        if(x>38&&x<64&&y>58&&y<82)return grove*.12; // the way up, and the crown over the rim
-        if(x>96&&y>30&&y<70)return grove*.35;       // the land beyond the gate lies open
-        if(y<18)return want*.7;
-        if(x<16)return grove*(y>34&&y<50?.35:.9);
-        return grove*.8;
-      },
-      tall:(x,y,level)=>level>16?1:.85,brush:(x,y)=>wet(x,y)>-3.5?0:.8,herb:(x,y,u)=>wet(x,y)>-2?null:u<.80?'mountain-grass':'fern'},
+    // Round a holy place nobody takes an axe to anything: the oldest wood of the act, fir and hornbeam grown slowly and far apart,
+    // little but fern and fallen wood under them. The pond, the yard of the tree and the trodden ring round it lie open.
+    wood:(()=>{
+      const shore=(x,y)=>-wet(x,y);
+      return {seed:9,again:()=>2,
+        trees:(x,y,{slope,stand})=>{
+          const d=shore(x,y);if(d<2.2)return 0;
+          const crown=1-smooth(Math.hypot(x-36,y-19),8,15); // under the great tree nothing else gets light
+          return Math.min(1,(.50+.58*smooth(stand,.34,.52))*(.25+.75*smooth(d,3,9))*(1-.9*crown)*(1+.2*smooth(slope,14,30)));
+        },
+        kind:(x,y,{level,brow,damp,wet:w},u,age)=>eco.pick({...eco.firs(.95+.5*smooth(-brow,.05,.8)),...eco.hornbeams(.85),...eco.oaks(.18),...eco.birches(.5*smooth(level,17,22)),...eco.pines(.34+.9*smooth(brow,.1,.9)),'act1-zelkova':age==='old'?.10:0,'act2-maple':.10},u),
+        size:(asset,{brow})=>(/fir|horn/.test(asset)?1.06:1)*(1-.16*smooth(brow,.5,1.6)),foot:eco.roots(),reach:{'act2-maple':.7},
+        stones:eco.stones({base:.08,none:(x,y)=>shore(x,y)<1.4}),
+        under:eco.floor({fern:.62,sasa:.45,grass:.16,brush:.07,fallen:.020,seed:9,none:(x,y)=>shore(x,y)<1.6}),
+      };})(),
     fences:[],
-    scene:()=>({water:{shallow:[.0035,.0045,.0055],deep:[.0012,.0018,.0028],open:.9},walls:walls().flatMap(worn),stone:2.1,mere:{level:LEVEL,at:POND.at,half:POND.half}}),
+    scene:()=>({woodland:true,water:{shallow:[.0035,.0045,.0055],deep:[.0012,.0018,.0028],open:.9},walls:walls().flatMap(worn),stone:2.1,mere:{level:LEVEL,at:POND.at,half:POND.half}}),
     restSpot:l=>RESTS[l.id]?{...l,...RESTS[l.id]}:l,
   }};
 }
@@ -249,7 +252,7 @@ export function dryFall(plan){
   land.set((x,y,z)=>{const d=1-Math.hypot((x-px)/pa,(y-py)/pb)+(fbm(x*.5,y*.5,2,131)-.5)*.3;return d<-.12?z:lerp(z,level+.10-.75*smooth(d,-.1,.55),smooth(d,-.12,0)*(1-smooth(out(x,y),-.2,.5)));});
   land.footing();land.pond({id:'fall-pool',level,at:[px,py],reach:5});
   const inBed=(x,y)=>near(x,y)&&bedAt(x,y).d<1.9,inBowl=(x,y)=>near(x,y)&&y<16.6&&out(x,y)<7;
-  const {crags,bodies,props,paint,wood,keepClear}=plan,h=(x,y)=>land.at(x,y);
+  const {crags,bodies,props,paint,wood}=plan,h=(x,y)=>land.at(x,y);
   const clear=(x,y,r)=>strewn(land,x,y,r)&&Math.hypot((x-px)/(pa+r+1.3),(y-py)/(pb+r+1.3))>1;
   // What has come down with it: a few too great to move, sunk in the bed, and between them all sizes down to gravel.
   const cobbles=[];for(let i=0;cobbles.length<58&&i<900;i++){const x=68.5+10*hash(i,1,137),y=13.6+15.4*hash(i,2,137),q=bedAt(x,y),r=.11+.34*hash(i,3,137)**2.2;if(q.d>1.0+.6*hash(i,4,137)||cobbles.some(c=>Math.hypot(c[0]-x,c[1]-y)<(c[2]+r)*.9))continue;cobbles.push([x,y,r,{ring:4,count:7,sit:.4,worn:1}]);}
@@ -271,9 +274,8 @@ export function dryFall(plan){
       {id:'fall-cairn',asset:'spirit_cairn',x:84.3,y:12.3,rotation:.4,scale:1,airborne:true,floor:true,z:+(h(84.3,12.3)-.06).toFixed(2)},
       {id:'fall-pine',asset:'act2-cliff-pine-a',x:84.0,y:14.2,rotation:2.6,scale:1.3,airborne:true,floor:true,z:+(h(84.0,14.2)-.2).toFixed(2)}].sort((a,b)=>!!a.loose-!!b.loose),
     paint:(x,y,m,o)=>slide(x,y)?(o.slope>17?'rock':'dirt'):inBed(x,y)&&m!=='path'&&bedAt(x,y).d<1.5?'dirt':m!=='path'&&(inBowl(x,y)&&(o.slope>30)||inBed(x,y)&&o.slope>30)?'rock':m!=='path'&&near(x,y)&&Math.hypot(x-75.6,(y-13)*.8)+(fbm(x*.4,y*.4,2,135)-.5)*4<6.4?'dirt':paint(x,y,m,o),
-    keepClear:[...keepClear,[px,py,4.6],[74.5,18.5,2.6],[71.4,26,2.4],[85.4,10.4,3.4]],
-    wood:{...wood,// Nothing keeps the moon off the slide.
-      trees:(x,y,o)=>inBed(x,y)||near(x,y)&&y>-3&&y<21&&x>(y<13?64:72)&&x<88?0:wood.trees(x,y,o)},
+    // What came down took the bed with it; on either side the wood stands as it stood.
+    wood:{...wood,trees:(x,y,o)=>inBed(x,y)?0:wood.trees(x,y,o)},
   };
 }
 export {clamp,lerp,nearest,smooth,within};

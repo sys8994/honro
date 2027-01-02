@@ -1,6 +1,7 @@
 // 1막 5장 · 폭포 틈의 한 발. The mountain with its four falls stays as it was made.
 // Below it the open meadow becomes the gorge the water cut for itself: a way up
 // beside the stream, a neck between two rocks, and only then the pool and the fall.
+import * as eco from '../ecology.mjs';
 import {clamp,curve,fbm,hash,lerp,nearest,smooth,within} from '../land.mjs';
 import {base as saved,over} from '../base.mjs';
 import {pineKind} from '../wood.mjs';
@@ -320,23 +321,30 @@ export default function(){
       if((m==='path'||m==='dirt')&&main>2&&n>.08)return 'grass';
       return m;
     },
-    keepClear:[[20.0,49.8,1.4],[20.6,46,2.0],[17.6,42,4.6],[54.0,55.4,3.4],[75,63,2.4],[88.6,49.6,2.6],[46.4,50,2.4],[16,89.7,5.4],[16.6,71.4,3]],
-    wood:{reach:17,veil:1,step:2.9,
-      trees:(x,y,{slope,level,wet,want})=>{
-        if(bareAt(x,y)>.2||faintAt(x,y)<.5||Math.hypot(x-13.0,y-35.2)<4.2)return 0;
-        if(x>43&&x<86&&y>73)return y>84.4&&y<89?want*.12:0;
-        if(y>86&&x>38)return 0;
-        if(!(within(NEW,x,y)>1.2)||wet<1.4)return 0;
-        if(x>8&&x<30&&y>34&&y<50)return want*(Math.hypot((x-17.6)/7.2,(y-42)/5.4)<1?.15:1.1);
-        if(x>49&&x<94&&y>43&&y<71)return want*.05;
-        if(y>58&&y<72&&x>13&&x<52)return want*.10;
-        if(y>44&&y<58&&x<50)return want*.6;
-        if(x<27&&y>78)return want*.4;
-        return want*.92;
-      },
-      tall:(x,y,level)=>level>6?1:.8,brush:()=>1,
-      herb:(x,y,u,{wet})=>wet<4?'fern':u<.6?'mountain-grass':'fern'},
-    scene:()=>({bare:1,plunges:[[60.8,38.6,1.3,5.4]],water:{shallow:[.022,.036,.030],deep:[.005,.014,.013],open:.55}}),
+    // Spray, shade and cold rock: firs and ferns down in the gorge, hornbeam and maple where a little light gets in, birches
+    // on the high shelf. The bed the old river polished has no soil yet, and carries nothing but what roots in its cracks.
+    wood:(()=>{
+      const polished=(x,y)=>x>43&&x<86&&y>73&&y<84.4,spray=(x,y)=>1-smooth(Math.hypot(x-61,y-43),7,20);
+      // The mountain of the older map: what is neither its road, its water nor the lip of a cliff carries the wood on up.
+      const [ox,oy]=old.map.grid.origin,c=old.map.grid.cellMeters,w=old.map.grid.width,flood=new Set(old.map.water.flatMap(r=>r.cells.map(([i,j])=>j*w+i))),
+        about=(x,y,r,f)=>{for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++)if(f(Math.floor((x-ox)/c)+i,Math.floor((y-oy)/c)+j))return true;return false;},
+        carved=old.map.terrain.volumeSculpt?.cells??[0,0,-1,-1],kept_=(x,y)=>!about(x,y,3,(i,j)=>i>=carved[0]&&j>=carved[1]&&i<=carved[2]&&j<=carved[3])&&land.cliffAt(x,y)>1.9&&!about(x,y,1,(i,j)=>flood.has(j*w+i)||old.map.terrain.materials[j*w+i]==='path'||old.map.terrain.voidMask[j*w+i]);
+      return {seed:5,again:()=>2,old:kept_,
+        trees:(x,y,{slope,level,wet,stand})=>{
+          if(bareAt(x,y)>.45||polished(x,y)||faintAt(x,y)<.1)return polished(x,y)?.05:.12;
+          if(wet<1.5||Math.hypot(x-13.0,y-35.2)<3.2)return 0;
+          const grove=.56+.60*smooth(stand,.34,.52);
+          return Math.min(1,grove*(1-.45*spray(x,y))*(y>86&&x>38?.55:1)*(1+.2*smooth(slope,14,32)));
+        },
+        kind:(x,y,{level,brow,wet,damp},u,age)=>{
+          const high=smooth(level,8,20),gorge=smooth(9-wet,0,6)+.5*smooth(-brow,.05,.8);
+          return eco.pick({...eco.firs(1.15*gorge+.35*(1-high)+.25),...eco.hornbeams(.42*(1-high)),...eco.birches(1.1*high),...eco.oaks(.20*(1-high)*smooth(damp,.46,.6)),...eco.pines(.42+.9*smooth(brow,.15,.9)),'act2-maple':.16*(1-high)+.16*smooth(9-wet,0,6)},u);
+        },
+        size:(asset,{brow})=>(/fir/.test(asset)?1.04:.94)*(1-.18*smooth(brow,.4,1.5)),foot:eco.roots(),reach:{'act2-maple':.7},
+        stones:eco.stones({base:.14,steep:.40,brow:.26,bare:bareAt}),
+        under:eco.floor({fern:.85,sasa:.28,grass:.14,brush:.08,fallen:.018,seed:5,none:(x,y)=>polished(x,y)}),
+      };})(),
+    scene:()=>({woodland:true,bare:1,plunges:[[60.8,38.6,1.3,5.4]],water:{shallow:[.022,.036,.030],deep:[.005,.014,.013],open:.55}}),
     restSpot:l=>l.id==='rest-act1-05'?{...l,name:'폭포 아래 바위턱',rect:{x:10.4,y:83.6,width:13.4,height:13.0}}:l,
     story:()=>({spots:spots(),campaign:{schemaVersion:1,stage:5,mapId:'act1-05-cte3',anchors:ANCHORS,
       placements:{'cliff-cleat':'cleat','p-archer':'p-archer','p-mage':'p-mage'},

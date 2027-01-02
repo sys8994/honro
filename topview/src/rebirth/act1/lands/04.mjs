@@ -363,6 +363,7 @@ export default {
    [31.4,95,1.4,0.3]
   ]
  ],
+ "woodland": true,
  "bare": 0.9,
  "crops": [
   {

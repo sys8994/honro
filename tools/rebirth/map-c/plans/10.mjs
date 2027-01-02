@@ -5,8 +5,9 @@
 // Round the yard lies what the tree has made in all its years: roots that have come up out of the hill far from its foot,
 // hollows people have worn under them with what they brought, water that goes under the bank and comes out again below it,
 // the fields and the upper houses that live from that water, and a back of bare rock from which one sees where the road goes.
+import * as eco from '../ecology.mjs';
 import {at,dryFall,everywhere,foe as someone,wait,wet,yard} from './yard.mjs';
-import {clamp,curve,fbm,lerp,nearest,smooth,within} from '../land.mjs';
+import {clamp,curve,fbm,hash,lerp,nearest,smooth,within} from '../land.mjs';
 import {blockwork} from '../../../../topview/editable/cte/landform/landform.mjs';
 import {pineKind} from '../wood.mjs';
 import {corestones,dome,erode,shelter} from '../../../../topview/editable/cte/landform/relief.mjs';
@@ -278,17 +279,14 @@ function night(){
       if(m==='grass'&&SWELLS.some(l=>{const q=nearest(l,x,y);return q.d<.5+q.row[2]*.35*fbm(x*.6,y*.6,2,47)*2;})&&near>1)return 'dirt';
       return plan.paint(x,y,m,o);
     },
-    keepClear:[...plan.keepClear,...YARDS.map(([x,y,,p])=>[x,y+2.4,p*.8]),[102,17.4,3],[14.2,15.6,3.4],[17.2,20.4,4.2],[113,31.6,3],[58.6,14,4],[84.8,102.6,6.4],...STEPS.flat().map(([x,y])=>[x,y,1.8]),...BOWLS.map(([x,y,r])=>[x,y,r+.8])],
-    wood:{...rule,trees:(x,y,o)=>{
-      if(x>106&&y>35&&y<66||x>95&&x<115&&y>101.5||x>32&&x<76&&y>103.6||x>34&&x<46&&y>68&&y<88)return 0; // the road out, the long field, the first roof
-      if(Math.hypot((x-ARM.at[0])/9,(y-ARM.at[1]-1)/6.4)<1)return 0;
-      if(field(x,y)>-2||stream(x,y)<2.4||bare(x,y)>.5)return 0;
-      if(x>7&&x<30&&y>90.5&&y<105)return 0; // light for what the roots have sent up
-      if(x>28&&x<78&&y>82)return rule.trees(x,y,o)*(y>104?.8:.18);
-      if(x>78&&y>58)return rule.trees(x,y,o)*.3;
-      if(x>104)return rule.trees(x,y,o)*.3;
-      return rule.trees(x,y,o)*(x<24&&y>50?.55:.8);
-    }},
+    // The same wood as on the first night. What people have since cleared is the fields, the yards between the roofs and the
+    // bed of the dry fall.
+    wood:(()=>{
+      const open=(x,y)=>field(x,y)>-.8||stream(x,y)<1.2||GRAVES.some(([a,b,r])=>Math.hypot(x-a,y-b)<r+.6),yardsNear=(x,y)=>Math.max(0,...YARDS.map(([a,b,,p,q])=>1-smooth(Math.hypot(Math.max(0,Math.abs(x-a)-p),Math.max(0,Math.abs(y-b)-q)),.6,4)));
+      return {...rule,again:()=>2,trees:(x,y,o)=>open(x,y)?0:bare(x,y)>.5?.10:rule.trees(x,y,o)*(1-.94*yardsNear(x,y)),
+        kind:(x,y,o,u,age)=>{const f=1-smooth(-field(x,y),2,10),near=Math.max(f,yardsNear(x,y));return hash(x*31|0,y*31|0,7)<near*.8?eco.pick({...eco.oaks(.8),'act1-zelkova':age==='old'?.6:.05,persimmon_tree:age==='old'?0:.35,...eco.pines(.4)},u):rule.kind(x,y,o,u,age);},
+        reach:{...rule.reach,persimmon_tree:.6},stones:(x,y,o)=>open(x,y)?0:rule.stones(x,y,o),under:(x,y,o,u,v)=>open(x,y)?null:rule.under(x,y,o,u,v)};
+    })(),
     scene:()=>{const s=plan.scene();return {...s,crops:[{kind:'reed',poly:[[96.6,92.6],[100.2,91.4],[106,92.2],[111.6,95.6],[111.4,100.4],[107.4,102.2],[103.4,102],[98.4,100.4]],patch:.34},...FIELDS.map((f,i)=>({kind:'stubble',poly:f.poly,patch:.25+.1*(i%2)})),{kind:'reed',poly:[[107,99],[112,97],[119,99],[119,107],[108,107]],patch:.38},{kind:'reed',poly:[[106,40],[119,40],[119,55],[112,52],[106.6,48.4]],patch:.42},{kind:'reed',poly:[[108,64],[119,60],[119,74],[112.6,69]],patch:.45},{kind:'reed',poly:[[98,107.6],[113,106.8],[115,113],[97,113]],patch:.4},{kind:'rice',poly:LAST,patch:.3},...PLOTS.map(poly=>({kind:'stubble',poly}))],walls:[...s.walls.filter(([x,y])=>!SWELLS[1].slice(0,4).some(p=>Math.hypot(p[0]-x,p[1]-y)<2.6)),...STEPS.flatMap(l=>bankFacing(land,l,{clear:.9})),...[BACK,EDGE.slice(0,7)].flatMap(l=>bankFacing(land,l,{clear:1.1}))]};},
     environment:{cameraBounds:[2,2,122,110],title:'소단 — 놓지 못한 밤',climate:'ritual',look:'sunset',tileset:'yeonmok'},
     story:()=>({spots:SPOTS.map(([id,name,note,r,p])=>({id:'draft-anchor-'+id,name,note,r,at:p})),campaign:{schemaVersion:1,stage:10,mapId:'act1-10-cte3',anchors:ANCHORS,

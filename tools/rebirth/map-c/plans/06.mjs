@@ -1,6 +1,7 @@
 // 1막 6장 · 끊어진 나무다리. The bridge between two rims has lost its first span, so the
 // other side is a stone's throw away and an hour off: down one wall of the gorge,
 // over the stream, and up the other with somebody's life on two poles.
+import * as eco from '../ecology.mjs';
 import {createLand,clamp,curve,fbm,hash,lerp,nearest,smooth,within} from '../land.mjs';
 import {band} from '../crag.mjs';
 import {blockwork,slabStone,stacks} from '../../../../topview/editable/cte/landform/landform.mjs';
@@ -334,20 +335,29 @@ export default function(){
       if(low&&wet<4.5+n*5)return m==='path'?'path':n>.02?'dirt':'rock';
       return m;
     },
-    keepClear:[[12.4,54,6],[22.6,33,4],[89.4,65.4,5.4],[62.8,84.4,3.4],[60.6,88,2.4],[44.2,82.6,3.0],[45,72,1.6],[45,67,1.6],[41.6,41,3.6],[48.4,40,3.4],[49.6,48,4.6],[61,51,4.6],[75,44.6,4],[20.4,96.4,5.8],[18.0,101.2,2.6],[16.6,104.0,2.4],[15.2,106.8,2.4],[26.4,83.6,3.4],[62.6,40.6,3],[13.2,77.6,3.8],[8.8,6.8,3.4],[19.4,7.0,2.6],[50.6,6.6,2.4],[98.6,7.8,3.4],[39.6,10.6,4.6],[24.6,79.4,3.4],[19.4,81.4,3.0]],
-    wood:{reach:16,veil:1,step:2.9,
-      trees:(x,y,{want})=>{
-        if(bareAt(x,y)>.2||nearest(STONES,x,y).d<4||within(FIELD,x,y)>-1)return 0;
-        if(y-brink(x)<5.5&&(x<30||x>90))return want*.12;
-        if(y>54&&(x>westTop(y)+1&&x<westFoot(y)-1||x>eastFoot(y)+1&&x<eastTop(y)-1))return land.degrees(x,y)<24&&kept(x,y)>.9?.34:0; // one here and there holds a ledge
-        if(x>westTop(y)-5.5&&x<eastTop(y)+3.5)return want*(y>58?.4:.05);      // the edges stay open: that is where one looks from
-        if(x<30&&x>14&&y>80&&y<104)return want*.10;
-        if(x>70&&x<82&&y>36&&y<56)return want*.10;
-        return want*(x<30||x>84?.8:.42);
-      },
-      tall:(x,y,level)=>level>18?1:.8,brush:()=>1,herb:(x,y,u)=>u<.86?'mountain-grass':'fern'},
+    // Cold and windy: birch and bent pine on the shoulders, hornbeam in the lee of the stones. Close wood comes down to the
+    // broken abutment on both sides. Open are the keeper's hemp field, the cairn meadow under the wind, and naked rock.
+    wood:(()=>{
+      const river_=(x,y)=>{const q=nearest(STONES,x,y);return q.d-q.row[2];},meadow=(x,y)=>1-smooth(Math.hypot((x-20)/8.5,(y-92)/9),.7,1.15),
+        wall=(x,y)=>y>54&&(x>westTop(y)+1&&x<westFoot(y)-1||x>eastFoot(y)+1&&x<eastTop(y)-1),low=(x,y)=>x>westFoot(y)-1&&x<eastFoot(y)+1;
+      return {seed:6,again:(x,y)=>wall(x,y)?3:2,
+        trees:(x,y,{slope,wet,stand})=>{
+          if(within(FIELD,x,y)>-.6||river_(x,y)<.6)return 0;const b=bareAt(x,y);if(b>.4)return .14*(1-b);
+          if(low(x,y)&&y>8)return wet<2?0:.34; // the floods go through here
+          const grove=.50+.62*smooth(stand,.35,.53);
+          return Math.min(1,grove*(1-.72*meadow(x,y))*(wall(x,y)?.72:1)*(y-brink(x)<3?.5:1));
+        },
+        kind:(x,y,{level,brow,damp,wet},u,age)=>{
+          const high=smooth(level,15,21),lee=smooth(-brow,.05,.8);
+          if(low(x,y))return eco.pick({'act1-alder':1,...eco.firs(.6),'act2-maple':.3},u);
+          return eco.pick({...eco.birches(.38+.95*high),...eco.hornbeams(.30+.5*lee),...eco.firs(.14+.45*lee+(wall(x,y)?.3:0)),...eco.oaks(.16*(1-high)),...eco.pines(.80+.8*smooth(brow,.1,.9)),'act2-maple':.07},u);
+        },
+        size:(asset,{brow,level})=>(1-.26*smooth(brow,.3,1.3))*(1-.10*smooth(level,18,24)),foot:eco.roots(),reach:{'act2-maple':.7},
+        stones:eco.stones({base:.12,steep:.38,brow:.30,bare:bareAt,none:(x,y)=>within(FIELD,x,y)>-.5}),
+        under:eco.floor({fern:.40,sasa:.75,grass:.36,brush:.12,seed:6,none:(x,y)=>within(FIELD,x,y)>-.3||river_(x,y)<.3}),
+      };})(),
     fences:[],hydrology:{},
-    scene:()=>({bare:1,crops:[
+    scene:()=>({woodland:true,bare:1,crops:[
         // Seed hemp still stands on the two upper steps, row beside row round the hill; the lowest is cut.
         ...[[STEPS[0],y=>FACES[0](y)-3.7,3],[STEPS[1],FACES[0],3],[STEPS[2],FACES[1],3]].flatMap(([,top],i)=>[0,1,2].map(n=>{const xs=[8.8,10.6,12.4,14.2,15.8].map(x=>x+(i?.6:-.4)),a=x=>+(top(x)+.95+n*.95).toFixed(2);
           return {kind:i>1?'stubble':n===1?'rice':'sasa',...(i<2&&{high:n===1?1.9:2.0+.15*i}),poly:[...xs.map(x=>[x,a(x)]),...xs.slice().reverse().map(x=>[x,+(a(x)+.58).toFixed(2)])]};})),

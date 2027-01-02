@@ -173,7 +173,7 @@
   "wash": {
    "xy": [27, 26],
    "surfaceId": "ground",
-   "heightRange": [7.06, 7.86]
+   "heightRange": [7.13, 7.93]
   },
   "head": {
    "xy": [91.2, 74.8],
@@ -375,7 +375,7 @@
    "site": {
     "xy": [98, 69],
     "surfaceId": "ground",
-    "heightRange": [0.66, 1.46]
+    "heightRange": [0.65, 1.45]
    }
   },
   "quay-ghost": {

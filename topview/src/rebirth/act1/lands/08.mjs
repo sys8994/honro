@@ -349,6 +349,7 @@ export default {
  ],
  "carts": [],
  "rivers": [],
+ "woodland": true,
  "bare": 0.8,
  "water": {
   "shallow": [0.026,0.032,0.032],

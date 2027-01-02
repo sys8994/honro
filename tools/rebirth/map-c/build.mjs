@@ -1,11 +1,11 @@
 // Writes one chapter's map and campaign file from its plan, then its packet.
 //   node tools/rebirth/map-c/build.mjs 2 [--map] [--anyway: write it even where someone would stand on a slope]
-import {withGimmicks} from '../../../topview/tools/gimmick-list.mjs';
+import {gimmickEntities,withGimmicks} from '../../../topview/tools/gimmick-list.mjs';
 import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {fbm,nearest} from './land.mjs';
 import {crag} from './crag.mjs';
-import {plant,reach} from './wood.mjs';
+import {plant,reach,transplant} from './wood.mjs';
 import {openMouths,settleStones} from './rest.mjs';
 import {buildCtePacket,resolveCteHydrology} from '../../../topview/src/cte/map.mjs';
 import {meshTerrainBody} from '../../../topview/src/cte/terrain-sculpt.mjs';
@@ -30,7 +30,9 @@ for(let j=0;j<h;j++)for(let i=0;i<w;i++){
   if(base?base.terrain.voidMask[j*w+i]:plan.empty?.(x,y,land.at(x,y)))voids[j*w+i]=true;
 }
 const structures=[...land.bridges.map(b=>({id:b.id,kind:'bridge',style:b.style,...(b.strength!==undefined&&{strength:b.strength}),start:b.start.map(v=>round(v)),end:b.end.map(v=>round(v)),width:b.width,deckLift:b.deckLift})),...plan.structures??[]];
-const {campaign,spots}=story(land,before);
+const {campaign:told,spots}=story(land,before);
+// A plan says who stands where the first time a chapter is written. From then on campaign.json does: others work on it.
+const campaign=before.campaign?{...told,...before.campaign,anchors:{...told.anchors,...before.campaign.anchors}}:told;
 const wetRock=base&&Object.fromEntries(Object.entries(base.terrain.visualMaterials??{}).filter(([k])=>land.held(ox+(k%w+.5)*cell,oy+(((k/w)|0)+.5)*cell)>.6));
 const source={...before.map,...base&&{campaign:base.campaign},
   grid,playBounds:play,environment:{...before.map.environment,...plan.environment},
@@ -92,7 +94,17 @@ const stone=new Uint8Array(w*h);
 for(const body of source.terrainBodies)for(const f of meshTerrainBody(body)){const hi=Math.max(...f.map(p=>p[2]));over(f,(k,i,j)=>{if(hi>roofAt(i,j)-.1)stone[k]=1;});}
 const onRock=(x,y,r)=>{const [i0,j0]=cellOf(x-r,y-r),[i1,j1]=cellOf(x+r,y+r);for(let j=Math.max(0,j0);j<=Math.min(h-1,j1);j++)for(let i=Math.max(0,i0);i<=Math.min(w-1,i1);i++)if(stone[j*w+i])return true;return false;};
 const units=before.map.entities.filter(e=>e.kind==='unit'&&e.team==='player').map(e=>{const [x,y]=pointOf(campaign.placements[e.id]??'start');return {...e,x,y};});
-const wild=plan.wood?plant(land,{chapter:tag,made,spots:[...spots.map(s=>[...s.at,s.r+.35]),...stands.map(p=>[...p,1.15]),...plan.keepClear??[]],onRock,rule:plan.wood,play:plan.plantPlay??play}):[];
+// How far a thing reaches on the ground: what wood.mjs was told, else its own shape, as rounds [x, y, r].
+const spread=asset=>{const d=doodads[asset];return d?Math.max(d.rx/40,d.ry/27.5,.2):1.2;};
+const outline=e=>{
+  const size=e.scale??1,hulls=reach[e.asset]?[]:(doodads[e.asset]?.collisionRings??[]).map(h=>h.flat(Infinity).reduce((l,v,i)=>(i%3?l.at(-1).push(v):l.push([v]),l),[])).filter(h=>Math.min(...h.map(p=>p[2]))*size<2.2);
+  if(!hulls.length||hulls.some(h=>h.some(p=>p.length!==3)))return [[e.x,e.y,(reach[e.asset]??spread(e.asset))*size]];
+  const c=Math.cos(e.rotation),v=Math.sin(e.rotation),at=(x,y)=>[e.x+(x*c+y*v)*size,e.y+(y*c-x*v)*size,.3];
+  return hulls.flatMap(h=>{const mid=[0,1].map(i=>h.reduce((t,p)=>t+p[i],0)/h.length);return [at(...mid),...h.flatMap(([x,y])=>[at(x,y),at((x+mid[0])/2,(y+mid[1])/2)])];});
+};
+const loosed=gimmickEntities('act1-'+id).map(e=>[e.x,e.y,Math.max(1.75,spread(e.asset)*(e.scale??1))]);
+const wild=plan.wood?plant(land,{chapter:tag,made:made.flatMap(outline),// A named place keeps the metre somebody stands on, and no more: what else is open there is open because of the ground.
+  spots:[...spots.map(s=>s.at),...stands].map(p=>[...p,1.15]).concat(loosed,plan.trodden??[]),onRock,rule:plan.wood}):[];
 source.entities=[...units,...made,...wild];
 const fixed=new Set([...units,...made].filter(e=>!e.loose).map(e=>e.id)),dropped=[];
 for(const e of source.entities)delete e.loose;
@@ -108,27 +120,50 @@ const nudged=new Map(),yieldStone=(id,x,y)=>{
   for(const i of group)parts[i]={...parts[i],points:parts[i].points.map((v,q)=>q%3===2?v:Math.round(v+step[q%3]))};
   return true;
 };
+// A tree that came down where it cannot stand moves over, with its roots: a step, then further round, to the nearest ground
+// that would have had it. What is part of a thing never stays behind without it. Small things give way at once.
+const stem=/^(pine_|naru-pine|act1-(oak|fir|birch|hornbeam|zelkova|alder))/,moved=new Map(),bed=new Map();
+const rounds=made.filter(e=>!reach[e.asset]&&(doodads[e.asset]?.collisionRings?.length??0)>3).flatMap(outline);
+const placed=new Set(made.map(e=>e.id)),aside=e=>{
+  const tree=stem.test(e.asset);if(!tree&&!placed.has(e.id))return false; // what somebody set down by hand is not lost either
+  const home=bed.get(e.id)??[e.x,e.y];bed.set(e.id,home);
+  for(let n=moved.get(e.id)??0;n<36;n++){
+    moved.set(e.id,n+1);const r=(tree?.55:.35)+.42*(n/6|0),a=n*1.0472+(n/6|0)*.5+e.rotation,x=home[0]+Math.cos(a)*r,y=home[1]+Math.sin(a)*r,q=land.wayAt(x,y);
+    if(x<ox+1.4||y<oy+1.4||x>ox+w*cell-1.4||y>oy+h*cell-1.4||tree&&land.waterAt(x,y)<.9||land.degrees(x,y)>54||q.d<(q.row?.[3]??1)+.34+.30*e.scale||onRock(x,y,.5*e.scale+.3))continue;
+    if(tree&&rounds.some(([a,b,r])=>Math.hypot(a-x,b-y)<r+.35*e.scale)||loosed.some(([a,b,r])=>Math.hypot(a-x,b-y)<r+.5)||source.entities.some(o=>o!==e&&o.part!==e.id&&Math.hypot(o.x-x,o.y-y)<(stem.test(o.asset)?1.0:(reach[o.asset]??(o.kind==='unit'?1.15:Math.min(1.2,spread(o.asset))))*(o.scale??1)*(tree?.62:.9)+.3)+(tree?0:(reach[e.asset]??1)*e.scale*.8)))continue;
+    transplant(land,source.entities,e,x,y);return true;
+  }
+  return false;
+};
+const yields=list=>{const gone=new Set();for(const e of list){const whole=e.part?source.entities.find(o=>o.id===e.part)??e:e;if(whole!==e&&stem.test(whole.asset)){gone.add(e.id);continue;}if(!gone.has(e.id)&&!aside(e))gone.add(e.id);}
+  if(!gone.size)return;for(const e of source.entities)if(e.part&&gone.has(e.part))gone.add(e.id);source.entities=source.entities.filter(e=>!gone.has(e.id));dropped.push(...gone);};
 // A plant whose footing reaches under a rock's skirt gives way; with none there, the rock does.
 const settle=()=>{
   for(let tries=0;;tries++)try{return buildCtePacket(source,doodads,{draft:true});}catch(error){
-    const hit=/^(\S+): embedded body .*\(cell (\d+),(\d+)/.exec(error.message);if(!hit||tries>60)throw error;
+    const hit=/^(\S+): embedded body .*\(cell (\d+),(\d+)/.exec(error.message);if(!hit||tries>160)throw error;
     const x=ox+(+hit[2]+.5)*cell,y=oy+(+hit[3]+.5)*cell,near=source.entities.filter(e=>!fixed.has(e.id)&&Math.hypot(e.x-x,e.y-y)<(reach[e.asset]??1)*(e.scale??1)+cell*1.5);
-    if(near.length){source.entities=source.entities.filter(e=>!near.includes(e));dropped.push(...near.map(e=>e.id));}
+    if(near.length)yields(near);
     else if(!yieldStone(hit[1],x,y)){console.log('! rock taken out',hit[1],x.toFixed(1),y.toFixed(1));source.terrainBodies=source.terrainBodies.filter(b=>b.id!==hit[1]);}
   }
 };
-let packet=settle();
-for(let pass=0;pass<4;pass++){
-  const wrong=new Set((packet.diagnostics??[]).map(d=>d.id)),next=source.entities.filter(e=>!(wrong.has(e.id)&&!fixed.has(e.id)));
-  if(next.length===source.entities.length)break;
-  dropped.push(...source.entities.filter(e=>!next.includes(e)).map(e=>e.id));source.entities=next;packet=settle();
+let packet=settle();const why={};
+for(let pass=0;pass<40;pass++){
+  const wrong=new Map((packet.diagnostics??[]).map(d=>[d.id,d.message])),list=source.entities.filter(e=>wrong.has(e.id)&&!fixed.has(e.id));
+  if(!list.length)break;
+  for(const e of list){const m=wrong.get(e.id).replace(e.id,'').replace(/[\d.,()-]+/g,'#').slice(0,70);why[m]=(why[m]??0)+1;}
+  yields(list);packet=settle();
+  if(pass===39)console.log('! still wrong',(packet.diagnostics??[]).filter(d=>!fixed.has(d.id)).map(d=>d.message).join(' | '));
 }
 openMouths(source,land.streams.map(l=>l.map(q=>[q[0],q[1],q[3]])));const sunk=settleStones(source);if(sunk.length){console.log('stones let down',sunk.map(r=>r.id+':'+r.index).join(' '));packet=settle();}
 const ids=source.entities.map(e=>e.id),twice=ids.filter((v,i)=>ids.indexOf(v)!==i);if(twice.length)console.log('! same id',twice.join(' '));
 if(eased.length)console.log('rock eased',eased.join(', '));if(left.length)console.log('! rock left out',left.join(', '));
+const trunks=dropped.filter(id=>/^(pine|sapling)-/.test(id));
+if(moved.size)console.log('trees moved over',moved.size,'· given up',trunks.length,trunks.join(' '),'·',JSON.stringify(why));
 console.log(`rocks ${source.terrainBodies.length} · entities ${source.entities.length} · dropped ${dropped.length} ${dropped.slice(0,30).join(' ')} · ${Math.round(performance.now()-t0)} ms`);
 for(const d of packet.diagnostics??[])console.log('!',d.id,d.kind??'',d.message);
 source.entities=withGimmicks(source.entities,'act1-'+id,e=>!fixed.has(e.id));
+// Nothing grows on, or lies at, a thing that is not there.
+{const there=new Set(source.entities.map(e=>e.id)),lost=new Set();for(const e of source.entities)if(/^roots-/.test(e.id)&&!there.has(e.part))lost.add(e.id);source.entities=source.entities.filter(e=>!lost.has(e.id));if(lost.size)console.log('roots gone with their trees',[...lost].join(' '));}
 fs.writeFileSync(folder+'final.hmap.json',JSON.stringify(source)+'\n');
 fs.writeFileSync(folder+'campaign.json',JSON.stringify(campaign,null,2)+'\n');
 // What the renderer draws wear, wheel ruts and wet edges from.

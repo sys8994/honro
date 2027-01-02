@@ -315,6 +315,7 @@ export default {
    [13.6,62,1.4,0.42]
   ]
  ],
+ "woodland": true,
  "water": {
   "shallow": [0.05,0.048,0.036],
   "deep": [0.016,0.026,0.026],

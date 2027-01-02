@@ -3,6 +3,7 @@
 // Where the bend strikes the hill the water has cut a cliff in leaning beds, and people have cut a way along it.
 // It drops what it carries inside the bend: an island, a bar with a dead arm behind it. A brook comes down from the
 // wood where the boats are built; over everything lies a back of bare rock from which all of it is seen at once.
+import * as eco from '../ecology.mjs';
 import {createLand,noise,smooth,lerp,curve,nearest,within,fbm} from '../land.mjs';
 import {erode,dome,corestones,shelter} from '../../../../topview/editable/cte/landform/relief.mjs';
 import {blockwork} from '../../../../topview/editable/cte/landform/landform.mjs';
@@ -362,29 +363,31 @@ export default function(){
       if((nearest(isle,x,y).d<3||nearest(spit,x,y).d<1.7)&&fbm(x*.5,y*.5,2,7)>.42||x>85.6&&x<93&&y>62.4&&y<69&&land.at(x,y)<1.02)return 'path';
       if(nearest(runnel,x,y).d<.7||nearest(drain,x,y).d<.8||nearest(drag,x,y).d<.6)return 'dirt';
       return within(FIELDS,x,y)>0&&noise(x*.05+1,land.at(x,y)*.87,9)>.5?'dirt':m;},
-    keepClear:[[15.4,11,6],[81,8,6],[38.2,12.4,3],[43,8,2.5],[52.2,32,3],[28,30.6,2.4],[90.4,52,3],[85,61.6,3],[67,68,3],[84.6,62.2,1.5],[88.4,63.2,2.0],[91.0,65.6,2.4],[87.8,66.9,2.4],[-6.4,33.4,5.4],[10.6,31.2,3.6],[15,31.0,3.6],[4.4,6.6,4.4],[74,45.8,3.2],[54.5,51.6,2.6],[7.6,53.7,3.0],[98.6,65.4,3],[46.4,45,3],[60.2,43,2.6],[47.2,64.4,3.6],[56,65.6,4]],
-    wood:{reach:17,veil:1,step:2.9,scree:0,
-      trees:(x,y,{slope,level,way,want})=>{
-        if(back.bare(x,y)>.35)return 0;
-        // The evening sun comes to the stones of the pass through a gap in the wood.
-        {const a=10.8-x,b=31.4-y,along=a*.945+b*.326;if(along>1&&along<34&&Math.abs(-a*.326+b*.945)<4.6)return 0;}
-        if(Math.abs(x-53)<4.5&&y>86)return .9;if(x>22&&x<35&&y>82&&y<95)return 0;
-        if(x>74&&y>1&&y<17&&x<90&&within([[74,3],[89,3],[90,15],[76,15]],x,y)>0)return 0;
-        if(x>76&&y>47&&y<71)return want*.16; // the cliff is seen whole
-        if(x<8&&y<17&&y>4)return want*.25;
-        if(y>84)return noise(x*.075+3,y*.09,5)>.46?.85:.06; // groves along the wall across the water
-        if(x<4&&y>26&&y<40)return want*.10;
-        if(x>-14&&x<9&&y>38&&y<70)return want*.10; // the camp's view of the water
-        if(x>4&&x<30&&y>30&&y<64)return want*.08;
-        if(x>28&&x<80&&y>33&&y<64)return want*(y>50?0:.05);
-        if(x>42&&x<72&&y>8.6&&y<32)return want*.10;
-        if(within(DECK,x,y)>-1)return 0;
-        if(level<2.4)return want*.15;
-        return want*.95;
-      },
-      tall:(x,y,level)=>level>9?1:.7,brush:(x,y,{wet})=>wet<7?1.1:1,
-      herb:(x,y,u,{wet})=>wet<7?(u<.88?'mountain-grass':'fern'):undefined},
-    scene:()=>({rivers:land.streams.map(l=>l.filter((_,i)=>i%3===0||i===l.length-1).map(([x,y,bed,half])=>[+x.toFixed(2),+y.toFixed(2),+half.toFixed(2),l===land.streams.at(-1)?.42:l===land.streams[0]?.58:l===land.streams[1]?.14:.3])),water:{shallow:[.050,.048,.036],deep:[.016,.026,.026],open:1},crops:[...[[57.4,66.6,50.4],[57.4,66.0,52.0],[47.2,51.8,50.4],[47.6,51.6,52.0],[36.6,42.2,50.4],[37.8,42.0,52.0]].map(([a,b,y])=>({kind:'rice',poly:[[a,y-.45],[b,y-.45],[b,y+.45],[a,y+.45]]})),{kind:'reed',poly:[[52.6,50.2],[56.4,50.2],[56.6,53.0],[52.6,53.2]],patch:.45},{kind:'stubble',poly:FIELDS},{kind:'reed',poly:[[-2,60.6],[6,60.4],[12,59.6],[17.4,58.4],[19.0,61.0],[17,64.2],[10,66.2],[2,66.2],[-3,65]],patch:.18},{kind:'reed',poly:[[8,59.6],[17,56.4],[21.4,59.6],[23.6,63],[18,64.8],[8,67.0],[-2,67],[-2,60]],patch:.3},{kind:'reed',poly:[[63,71],[69,72.8],[74,74.8],[78,75.6],[76.6,72.6],[72.6,70.6],[69,68.4]],patch:.34}],walls:[...dressed(land,BANKS[0]),...dressed(land,BANKS[1],{miss:[[54.3,48.8,1.2],[63.6,48.3,1.1],[72.6,46.2,2.3]]}),...EDGES.flatMap(line=>stepped(land,line))]}),
+    // A river village: the hill behind it is the village's own wood, the pass has trees nobody may cut, the flats belong to
+    // alder and flood. Fields, yards, slipway and bare rock are open because people and water keep them so.
+    wood:(()=>{
+      const open=(x,y)=>within(FIELDS,x,y)>-.5||PLOTS.some(p=>within(p,x,y)>-.5)||within(CRESS,x,y)>-.6||within(DECK,x,y)>-1||nearest(drag,x,y).d<1.1,
+        pass=(x,y)=>1-smooth(Math.hypot(x-10,(y-31)*1.1),8,17),homes=(x,y)=>smooth(x,26,31)*(1-smooth(x,78,84))*smooth(y,31,35)*(1-smooth(y,50,55)),yardWood=(x,y)=>smooth(y,30,24)*smooth(x,18,26);
+      return {seed:3,again:(x,y)=>y<32||x>80?2:1,
+        trees:(x,y,{slope,level,wet,stand,brow})=>{
+          if(open(x,y))return 0;const rock=Math.max(back.bare(x,y),knoll.bare(x,y));if(rock>.35)return .16*(1-rock);
+          if(y>62&&x>28&&x<82&&level<1.5||nearest(spit,x,y).d<2.2)return .10; // sand and shingle the river moves
+          const flood=level<1.5?.20:level<2.6?.46:level<4?.78:1;
+          if(y>84)return Math.min(1,(.50+.7*smooth(stand,.34,.52))*flood+.25*smooth(slope,20,36));
+          const grove=.52+.62*smooth(stand,.34,.52);
+          return Math.min(1,grove*flood*(1-.80*homes(x,y))*(1-.3*pass(x,y))*(1+.2*smooth(slope,14,28)));
+        },
+        kind:(x,y,{level,brow,wet,damp},u,age)=>{
+          const p=pass(x,y),h=homes(x,y),water=smooth(4.6-level,0,2.4)*smooth(8-wet,0,5);
+          if(h>.4)return eco.pick({'act1-zelkova':age==='old'?1.1:.15,...eco.oaks(.5),...eco.pines(.5)},u);
+          return eco.pick({'act1-alder':2.6*water*(1-p),'act1-zelkova':.9*p*(age==='old'?1:0),...eco.hornbeams(1.3*p+.10),...eco.oaks(.34+.7*smooth(damp,.48,.64)+.5*smooth(-brow,.05,.8)),...eco.pines((y>84?1.5:1.05)*(1-water*.9)*(1-.5*p)+.5*smooth(brow,.1,.9)),'act2-maple':.05+.10*(y>84)},u);
+        },
+        // The boatbuilders took the straight ones out of the wood above their yard and let the next grow up close.
+        size:(asset,{brow})=>(/oak|horn/.test(asset)?.94:1)*(1-.14*smooth(brow,.5,1.6)),foot:eco.roots(),reach:{'act2-maple':.7},
+        stones:eco.stones({base:.06,bare:(x,y)=>Math.max(back.bare(x,y),knoll.bare(x,y)),none:(x,y)=>open(x,y)||homes(x,y)>.5}),
+        under:eco.floor({fern:.42,sasa:.55,grass:.26,seed:3,none:open,open:(x,y)=>1-.7*homes(x,y)}),
+      };})(),
+    scene:()=>({woodland:true,rivers:land.streams.map(l=>l.filter((_,i)=>i%3===0||i===l.length-1).map(([x,y,bed,half])=>[+x.toFixed(2),+y.toFixed(2),+half.toFixed(2),l===land.streams.at(-1)?.42:l===land.streams[0]?.58:l===land.streams[1]?.14:.3])),water:{shallow:[.050,.048,.036],deep:[.016,.026,.026],open:1},crops:[...[[57.4,66.6,50.4],[57.4,66.0,52.0],[47.2,51.8,50.4],[47.6,51.6,52.0],[36.6,42.2,50.4],[37.8,42.0,52.0]].map(([a,b,y])=>({kind:'rice',poly:[[a,y-.45],[b,y-.45],[b,y+.45],[a,y+.45]]})),{kind:'reed',poly:[[52.6,50.2],[56.4,50.2],[56.6,53.0],[52.6,53.2]],patch:.45},{kind:'stubble',poly:FIELDS},{kind:'reed',poly:[[-2,60.6],[6,60.4],[12,59.6],[17.4,58.4],[19.0,61.0],[17,64.2],[10,66.2],[2,66.2],[-3,65]],patch:.18},{kind:'reed',poly:[[8,59.6],[17,56.4],[21.4,59.6],[23.6,63],[18,64.8],[8,67.0],[-2,67],[-2,60]],patch:.3},{kind:'reed',poly:[[63,71],[69,72.8],[74,74.8],[78,75.6],[76.6,72.6],[72.6,70.6],[69,68.4]],patch:.34}],walls:[...dressed(land,BANKS[0]),...dressed(land,BANKS[1],{miss:[[54.3,48.8,1.2],[63.6,48.3,1.1],[72.6,46.2,2.3]]}),...EDGES.flatMap(line=>stepped(land,line))]}),
     restSpot:l=>l.id==='rest-act1-03'?{...l,name:'서낭나루 내려가는 길',note:'나루로 내려가는 길목의 솔밭 둔덕. 강이 마을을 감아 도는 모습이 처음 보인다.',rect:{x:-13.2,y:28.4,width:13.6,height:12.4}}:l,
     story:()=>({spots:spots(),campaign:{schemaVersion:1,stage:3,mapId:'act1-03-seonangnaru-v4',anchors:ANCHORS,
       placements:{ledger:'ledger','npc-hwigyeom':'npc-hwigyeom','p-archer':'p-archer','p-mage':'p-mage'},

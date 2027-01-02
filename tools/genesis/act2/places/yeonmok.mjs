@@ -3,6 +3,7 @@
 // `pine-foot-a`, `-b`, `-c`: the roots of an old pine where the slope has washed out from under them (+z is downhill).
 // `sasa-a`, `sasa-b`: 조릿대, knee to hip high, green all winter under the trees.
 import {add,clamp,cross,fbm,frame,leafCard,lerp,len,mix,Model,mul,noise,pole,rng,smooth,sub,TAU,unit} from './lib.mjs';
+import {crown} from './broadleaf.mjs';
 import {limb,plates,rod,shoots,skin} from './wood.mjs';
 
 const bark=(lo,hi,green)=>(p,n)=>{const g=noise(p[0]*1.4,p[1]*.9,p[2]*1.4),f=noise(p[0]*6,p[1]*2.2,p[2]*6),v=lerp(lo,hi,g*.6+f*.4),m=green*smooth(-n[2]*.5-n[0]*.2+n[1]*.5+(g-.5)*1.5+smooth(2.4-p[1],0,2.4)*.7,.45,1.05);return mix([v*1.02,v*.95,v*.86],[v*.56,v*.70,v*.34],m);};
@@ -25,9 +26,8 @@ const oak=(kind,seed)=>()=>{
   const second=mains.flatMap(m=>shoots(m,q,{from:.26,to:1,gap:.50,length:1.0,taper:.35,lift:.42,wild:.42,min:.010,n:4,thick:.55})),top={...trunk,pts:trunk.pts.slice(trunk.pts.length*.66|0)};second.push(...shoots(top,q,{from:.1,to:1,gap:.34,length:.85,taper:.4,lift:.5,wild:.4,min:.010,n:4,thick:.5}));
   const twigs=second.flatMap(s=>shoots(s,q,{from:.35,to:1,gap:.34,length:.46,taper:.3,lift:.3,wild:.5,min:.005,n:2,thick:.6}));
   for(const s of second)rod(body,'A2_bark',s.pts,{sides:4,tint:p=>tint(p,[0,0,1]),step:.5});for(const s of twigs)rod(body,'A2_bark',s.pts,{sides:3,tint:p=>tint(p,[0,0,1]),step:.6});
-  // The dry leaves of an oak stay on till the buds push them off: low and inside, hardly any at the top.
-  const heart=[0,4.2,0];for(const s of [...twigs,...second]){const p=s.pts.at(-1).slice(0,3);if(q()>lerp(.92,.30,clamp((p[1]-2.5)/5)))continue;const d=unit(add(unit(sub(p,s.pts.at(-2).slice(0,3))),[q.in(-.4,.4),q.in(-.3,.3),q.in(-.4,.4)])),[x]=frame(d,q()*TAU),w=q.in(.20,.31),c=q()<.5?(q()*4|0):(q()*3|0),row=q()<.45?.5:.75;
-    leafCard(leaf,'A2_leaf',add(p,d,w*.7),mul(x,w),mul(d,w),[c/4,row,(c+1)/4,row+.25],{from:heart,shade:q.in(.8,1.1),sway:.5,hue:.85+.15*q(),soft:.6});}
+  // The dry leaves of an oak stay on till the buds push them off: thick low and inside, fewer at the top.
+  crown(leaf,q,[...second,...twigs],{name:'A2_leaf_oak',keep:[1,.72],size:[.32,.52],high:kind==='a'?9:7.3,bare:.38});
   return {body,leaves:leaf};
 };
 

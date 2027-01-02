@@ -273,6 +273,7 @@ export default {
    [54.2,2,0.85,1.1]
   ]
  ],
+ "woodland": true,
  "bare": 1,
  "crops": [
   {
