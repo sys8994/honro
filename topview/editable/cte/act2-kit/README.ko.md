@@ -1,7 +1,7 @@
 # 2·3막 지도 도구
 
 폴더 이름은 처음 만든 막을 따른다. 21~30장은 `act3-01`~`act3-10`에 같은 도구로 짓는다. 장 하나를 스크립트 하나로 적는다. 좌표는 세계 미터다. x는 동쪽, y는 남쪽, z는 위.
-카메라는 늘 남쪽에서 42도로 내려다본다. 걷는 자리의 남쪽 9 m는 비우고, 높은 벽과 산은 북쪽에 세운다.
+집과 숲, 벽은 그 장소가 요구하는 데 세운다. 배우를 가리는 것은 [카메라가 푼다](../../../../AGENTS.md#terrain). 길과 표식은 그 바닥만 차지한다.
 
 ## 실행
 
@@ -111,7 +111,7 @@ k.hang({on:'hall-roof',count:22}).mount('lamp','cave-work-lamp',[40,30,4]);
 - `veil(id,…)`은 화살을 끌거나 드는 물막, `bend(id,[x,y],{r,z,pull,vanish})`는 화살이 휘는 둘레다. 전투와 조준선이 같은 값을 읽는다.
 - `mount(id,asset,[x,y,z])`는 가장 가까운 벽이나 천장에, `hang({of,count,on,where})`은 여럿을 단다.
 - `woods brush scree bank cover cavern fungi`에 `{density:.6,where…}`를 준다. 새 배합은 `scatter({id,of:{자산:무게},step,density:(x,y,a)=>0..1,way:[.6,99],slope:[0,38],wet,wall,roofed,limit})`.
-  `a`에는 `z slope way wet deep wall roofed inside`가 있다. 심기는 길, 표식, 물건, 물, 바위와 카메라를 가리는 자리를 스스로 피한다.
+  `a`에는 `z slope way wet deep wall roofed inside`가 있다. 심기는 길과 표식의 바닥, 물건, 물, 바위를 스스로 피한다. 21~30장은 카메라 쪽이라고 덜 심지 않는다. 2·4막의 `sightline`은 그 막을 다시 지을 때 걷어낸다.
 
 ## 이야기 자리
 
@@ -141,7 +141,7 @@ k.hang({on:'hall-roof',count:22}).mount('lamp','cave-work-lamp',[40,30,4]);
 | `subdivision budget exceeded` | 천장에 방만큼 높은 면이 섰다. 반구를 넓히거나 이웃 높이 차를 줄인다 |
 | `디딜 면이 없습니다` | 심연 위이거나 `z`가 다른 층이다 |
 | `걸어서 이어지지 않습니다` | form.png에서 끊긴 자리를 본다. 35도까지 걷는다 |
-| `전술 화면이 좁은 자리` | 남쪽 벽이나 낮은 천장이 가깝다 |
+| `전술 화면이 좁은 자리` | 남쪽 벽이나 낮은 천장이 가깝다. 알려 줄 뿐이며 지형을 고칠 까닭은 아니다 |
 | `아직 없는 자산` | 그 물건만 빼고 짓는다. 자산이 등록되면 다시 짓는다 |
 | `뺀 것 …` | 심은 것 가운데 서지 못한 수와 까닭이다. 고칠 필요는 없다 |
 
