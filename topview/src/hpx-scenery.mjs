@@ -6,7 +6,7 @@ import {createCtePlacementIndex} from './cte/movement.mjs';
 import {GIMMICKS} from './gimmicks/kinds.mjs';
 
 const groups={
-  tree:['pine_a','pine_b','naru-pine','persimmon_tree','act1-oak-a','act1-oak-b'],foliage:['fern','mountain-grass','shrub','act1-sasa-a','act1-sasa-b'],
+  tree:['pine_a','pine_b','naru-pine','persimmon_tree','act1-oak-a','act1-oak-b','act1-fir','act1-fir-b','act1-birch','act1-birch-b','act1-hornbeam','act1-hornbeam-b','act1-alder'],foliage:['fern','mountain-grass','shrub','act1-sasa-a','act1-sasa-b'],
   stone:['rock_small','schist','cave-fallen-rock'],outcrop:['rock_large','erratic','bedrock','bedrock-slab','washstones','terrace_wall','rim-schist','cave-stone-house','cave-stone-column','cave-stalagmite','stone-offering-altar','altar'],
   // The pass (rebirth/m1): a roped stack any arrow lets go, and the path lamps
   // nothing breaks. A fire in a ring of stones is as low and as lasting.
@@ -56,7 +56,7 @@ export function sceneryRows(packet){
       family==='ornament'||family==='ceramic'?.28:1.12;
     const radius=family==='tree'?.22*size:GIMMICKS[r.asset]?.tall?.42*size:Math.max(.14,r.radius??.25);
     const row=base(r.id,family,r.x,r.y,r.z,radius,height*size,size,protect);
-    if(family==='tree')row.height=/^act1-oak/.test(r.asset)?(r.asset==='act1-oak-a'?8.6:7)*size:5.09*((r.visual?.height??197.86*size)/197.86)+(r.trunkExtension??0);
+    if(family==='tree')row.height=/^act1-(?!oak)/.test(r.asset)?r.visual.act1Model.solid[2]*.95*size:/^act1-oak/.test(r.asset)?(r.asset==='act1-oak-a'?8.6:7)*size:5.09*((r.visual?.height??197.86*size)/197.86)+(r.trunkExtension??0);
     row.rotation=r.rotation??0;
     row.asset=r.asset;row.tone=r.variation?.parameters?.tint??0;
     if(family==='hung'){

@@ -358,13 +358,12 @@ export default function(before){
       if(m==='grass'&&x>47&&x<58&&y>76&&y<92&&n>.02||m==='grass'&&x>33&&x<43&&y>15&&y<28&&n>-.05)return 'dirt';
       return m;
     },
-    keepClear:[[32.7,75.6,2.4],[34.6,71.3,1.6],[36.2,69.6,1.4],[34.5,78.0,2.2],[66.2,93,3.4],[47,12,3.2],[33,108.4,3.4],...convoy.filter(Array.isArray).map(p=>[...p,2.2]),...curve(ways.road,1).map(p=>[p[0],p[1],2.1]),[9.4,18.8,4.2],[8.4,61.6,3],[70.4,43.4,3.2],[73.0,70.8,4.6],[83.0,39.6,4.4],[71.8,52.6,2.6],[75.4,31.0,1.5],[42,5,3],[58.6,1.9,2.4]],
     fences:[],hydrology:{},
     scene:()=>({woodland:true,crops:[{kind:'reed',poly:[[61.0,100.6],[63.6,99.6],[66.6,102.6],[66.4,106.4],[62.4,107.4],[60.4,104.4]]},{kind:'reed',poly:[[74.6,59.4],[75.4,62],[75.2,66],[73.6,67],[72.0,65.4],[71.4,62.0],[72.4,60]],patch:.3},{kind:'reed',poly:[[65.6,50],[68.8,52.6],[70.6,55.4],[69.0,57.6],[66.4,55.6],[65.2,52.4]],patch:.35},{kind:'reed',poly:[[24,0],[28,0],[28.4,2.4],[24.6,2.6]],patch:.3},{kind:'reed',poly:[[30.6,0],[34.4,0],[34.6,2.6],[31,2.4]],patch:.2},{kind:'reed',poly:[[33.4,16.8],[36.4,17.4],[37.2,20.6],[34.6,20.6]]},{kind:'stubble',poly:FIELDS,between:[8.5,9.3]},{kind:'buckwheat',poly:FIELDS,between:[9.95,10.5],patch:.40},{kind:'buckwheat',poly:FIELDS,between:[11.2,11.7],patch:.56},{kind:'stubble',poly:[[73,4],[80,4],[79.6,15],[73,15]],between:[11.2,11.7]},{kind:'stubble',poly:FIELDS,between:[12.3,13.2]}],
       walls:[...fieldFacing(land,FIELDS,{steep:.55,low:.6,clear:1.3,every:1.9}),...bankFacing(land,[[56.0,-1],[54.0,2.4],[53.2,6.4],[54.4,9.4],[57.6,11.6]],{steep:.5,low:.6}),...bankFacing(land,[[62.8,24.0],[62.2,19.6],[62.8,14.6]],{steep:.6,low:.6}),...bankFacing(land,[[51.4,17.0],[54.4,14.6]],{steep:.5,low:.5}),...bankFacing(land,[[52.0,27.0],[51.8,23.6]],{steep:.5,low:.5}),...bankFacing(land,[[68.0,84.0],[72.4,83.8]],{steep:.6,low:.6,clear:.6})]}),
     // The wood stands where a wood stands. Nothing is left out of it for a view, a shot or an easier way:
     // what stays open is water, gravel the floods turn over, rock without soil, and ground people keep open.
-    wood:{seed:0,forest:{
+    wood:{seed:0,
       again:(x,y)=>x>64&&y<92?4:1, // ledges and ways break the spur up; its wood closes again between them
       trees:(x,y,{slope,level,wet,stand,brow})=>{
         if(Math.hypot(x-KILN[0],y-KILN[1])<5||within(YARD,x,y)>-.8||Math.hypot(x-73.2,y-67.6)<4.4)return 0;
@@ -402,7 +401,7 @@ export default function(before){
         if(shade<.22&&v<.20)return u<.66?'mountain-grass':'shrub';
         return v>.90?(u<.68?'shrub':'fern'):null;
       },
-    }},
+    },
     story:(land,before)=>{
       const {rest}=before.campaign;
       return {spots:spots(),campaign:{schemaVersion:1,stage:2,mapId:'act1-02-cte2',eventRounds:{'road-pressure':4,'sniper-seen':7},anchors:ANCHORS,

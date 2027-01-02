@@ -3,6 +3,7 @@
 // its north gate. West of it a creek has gone dry; east of it rain sinks into a river
 // of stones, comes out below as a spring, once watered a few fields, and leaves the
 // valley through the trees that were planted to hide the village from the road.
+import * as eco from '../ecology.mjs';
 import {createLand,curve,fbm,nearest,smooth,lerp,within} from '../land.mjs';
 import {band} from '../crag.mjs';
 import {bankFacing,fieldFacing} from '../fields.mjs';
@@ -374,34 +375,35 @@ export default function(){
       if((m==='path'||m==='dirt')&&main>2.4&&wet>1&&!(Math.hypot(x-52.4,y-99.6)<6)&&fbm(x*.21+7,y*.21,3,19)+n*.5>.42)return 'grass';
       return m;
     },
-    keepClear:[[52,30,5.4],[52.2,40,5],[56.8,69.2,3.6],[71,33.6,2.6],[75.6,30.6,1.5],[78,27.6,1.5],[79.6,21.6,5.6],[52.4,99.6,5.6]],
-    wood:{reach:17,veil:1,step:2.9,
-      trees:(x,y,{slope,level,way,want})=>{
-        if(Math.abs(x-52)<6.5&&y>40&&y<70)return 0;
-        if(Math.hypot((x-81)/12,(y-17)/13)<1||x>79&&x<100&&y>19&&y<38)return 0; // sky behind the poles, and the first sun on them
-        if(x>41&&x<72&&y>32&&y<76)return want*.04;
-        if(Math.abs(x-52)<7.5&&y>=66)return 0; // the road, seen from the camp to the gate
-        if(x>42&&x<66&&y>=76)return y>93?want*.10:want*.14;
-        if(x>40&&x<66&&y<32)return want*(y<12?.5:.14);
-        if(x>70&&x<84&&y>31&&y<66)return want*.16;
-        if(x>22&&x<41&&y>30&&y<90)return want*.12;
-        if(within(GARDEN,x,y)>-3||Math.abs(x-8.4)<4.6&&y>80&&y<92)return 0;
-        if(x>57&&x<84&&y>89)return want*.3;
-        if(x>33&&x<50&&y>89||x<16&&y>75&&y<93)return want*(x<16?.5:.12);
-        const q=nearest(river,x,y);if(q.d<q.row[2]+1.6||bare(x,y)>.5)return 0;
-        if(within(FIELD,x,y)>-2)return want*.05;
-        if(Math.hypot(x-8.8,(y-54)*.7)<7)return 0;           // the graves have the sun
-        if(Math.hypot(x-96.0,(y-86)*.8)<9)return 0;
-        if(x>57&&x<84&&y>76&&y<95)return Math.min(1,want*.8+.10); // planted, to close the valley
-        return want*.62;
-      },
-      tall:(x,y,level)=>level>12?1:.78,brush:()=>1,
-      herb:(x,y,u)=>u<.88?'mountain-grass':'fern'},
+    // Granite with little soil on it: pines and hornbeam in its joints. Where the creek keeps the ground wet stand alders; and
+    // across the valley the village planted a wood of its own, zelkova and oak in rows gone wild, so that no road should see it.
+    wood:(()=>{
+      const yards=(x,y)=>Math.max(1-smooth(Math.hypot((x-51.6)/9.6,(y-40)/8),.8,1.25),1-smooth(Math.hypot((x-54)/10,(y-19)/8),.8,1.2),1-smooth(Math.hypot((x-62)/6,(y-54)/8),.8,1.2)),
+        planted=(x,y)=>smooth(x,55,60)*(1-smooth(x,84,90))*smooth(y,73,78)*(1-smooth(y,97,102)),
+        open=(x,y)=>within(GARDEN,x,y)>-.6||within(PLOT,x,y)>-.5||Math.hypot(x-8.8,(y-54)*.8)<4.4, // mown every autumn: kitchen plots and two graves
+        water=(x,y)=>{const q=nearest(river,x,y);return q.d-q.row[2];};
+      return {seed:4,again:()=>2,
+        trees:(x,y,{slope,wet,stand})=>{
+          if(open(x,y)||water(x,y)<1.0)return 0;const b=bare(x,y);if(b>.45)return .13*(1-b);
+          if(within(FIELD,x,y)>-.6)return .16; // given up years ago: the wood is coming back into it
+          const p=planted(x,y),grove=.46+.60*smooth(stand,.36,.54);
+          return Math.min(1,(Math.max(grove,p*.95))*(1-.86*yards(x,y))*(1-.35*b)*(1+.2*smooth(slope,14,30)));
+        },
+        kind:(x,y,{brow,wet,damp,slope},u,age)=>{
+          const p=planted(x,y),creek=smooth(7-wet,0,5),field=within(FIELD,x,y)>-1;
+          if(field)return age==='old'?null:eco.pick({'act1-alder':.7,...eco.pines(.6),...eco.oaks(.3)},u);
+          if(p>.5)return eco.pick({'act1-zelkova':age==='old'?1.3:.2,...eco.oaks(.9),...eco.hornbeams(.5),...eco.pines(.3)},u);
+          return eco.pick({'act1-alder':1.5*creek,...eco.hornbeams(.28+.55*smooth(-brow,.05,.7)),...eco.oaks(.16+.6*smooth(damp,.50,.64)),...eco.pines(1.25*(1-.6*creek)+.5*smooth(brow,.1,.8)),'act2-maple':.07},u);
+        },
+        size:(asset,{brow,slope})=>(/pine/.test(asset)?.96:.92)*(1-.20*smooth(brow,.4,1.4)),foot:eco.roots(1.1),reach:{'act2-maple':.7},
+        stones:eco.stones({base:.16,steep:.40,brow:.30,bare,none:open}),
+        under:eco.floor({fern:.34,sasa:.35,grass:.34,brush:.13,seed:4,none:open,open:(x,y)=>1-.6*yards(x,y)}),
+      };})(),
     // Stakes close what is left between the rock and the posts of the gate.
     fences:[{id:'wing-west',style:'stockade',curve:false,gaps:[],points:[[47.7,30.5],[49.2,30.2]],surfaceId:'ground'},{id:'chunrye-yard',style:'stockade',curve:false,gaps:[[4.6,6.8]],points:[[69.3,43.1],[67.8,44.9],[64.8,45.0],[61.9,44.4]],surfaceId:'ground'},{id:'wing-east',style:'stockade',curve:false,gaps:[],points:[[54.8,30.2],[56.3,30.5]],surfaceId:'ground'},
       // Walls behind the houses, round a kitchen garden, and what is left of a yard by the water.
       ...[['back-a',[[43.4,13.0],[46.4,12.4],[49.2,12.7]]],['back-b',[[43.6,8.4],[46.4,9.2]]],['back-c',[[58.8,9.8],[62.0,9.9],[65.4,10.2]]],['back-d',[[60.6,13.4],[63.6,13.4],[66.0,14.8]]],['garden-a',[[62.6,61.2],[61.2,57.8],[60.8,53.8],[59.5,50.4],[58.9,49.2]]],['garden-b',[[63.8,61.6],[67.2,62.4],[69.4,63.4],[71.2,64.4]]],['old-yard-a',[[91.4,79.2],[94.0,78.0],[98.4,78.4]]],['old-yard-b',[[101.0,82.6],[101.4,86.4],[99.6,89.0]]],['plot-wall',[[99.5,89.2],[98.7,92.0],[99.8,95.0],[102.0,96.3],[103.2,96.5]]],['plot-wall-b',[[105.6,96.2],[107.9,95.2],[108.9,92.8],[108.6,89.8]]]].flatMap(([id,points])=>wall(id,points,id.startsWith('back')?'drystone':'fieldstone'))],
-    scene:()=>({bare:.9,
+    scene:()=>({woodland:true,bare:.9,
       // The plot by the road was cut before everyone left. Reeds have the wet terraces.
       crops:[{kind:'stubble',poly:PLOT},{kind:'stubble',poly:GARDEN},{kind:'reed',poly:[[89.2,55.6],[94.0,54.8],[95.4,59.4],[92.4,60.6],[89.6,60.8]],patch:.5},{kind:'reed',poly:[[88.8,64.6],[94.6,63.4],[93.6,68.4],[89.4,70.6]],patch:.42},{kind:'reed',poly:[[80.4,59.6],[84.2,59.4],[84.6,63.4],[80.2,63.6]],patch:.5},{kind:'reed',poly:[[72.4,59.6],[78.4,59.6],[78.4,62.8],[73.0,62.8]],patch:.55},{kind:'reed',poly:[[36.6,92.8],[42.2,92.6],[46.6,92.0],[46.2,95.2],[41.4,96.6],[36.4,96.4]],patch:.5}],
       walls:[...BANKS.slice(0,2).flatMap(line=>bankFacing(land,line,{steep:.5,low:.4})),...fieldFacing(land,FIELD,{keep:.78,low:.45,steep:.62,clear:1.3}),...bankFacing(land,DITCH.slice(0,4),{every:1.9,steep:.4,low:.34,clear:1.1})]}),

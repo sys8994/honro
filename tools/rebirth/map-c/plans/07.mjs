@@ -1,6 +1,7 @@
 // 1막 7장 · 돌당골. Three households at three heights round a bowl of rice
 // terraces, half of it cut, and nobody left to cut the rest. A stream splits the
 // village; the great rock and its shrine look down on all of it.
+import * as eco from '../ecology.mjs';
 import {createLand,clamp,curve,fbm,hash,lerp,nearest,smooth,within} from '../land.mjs';
 import {bankFacing,fieldFacing} from '../fields.mjs';
 import {band} from '../crag.mjs';
@@ -347,26 +348,28 @@ export default function(){
       if(tilled(x,y)>.2&&slope<30)return 'dirt';
       return m;
     },
-    keepClear:[[6.9,45.4,4.4],[8.6,50.4,1.6],[12.2,78.2,3.6],[34.2,86,6],[80.2,62.8,6],[46.6,30.2,5],[35.4,26.8,6],[24.6,14.6,3.4],[-9,80.8,5.8],[-11.4,85.4,2.6],[-13.2,88.6,2.4],[-14.8,91.6,2.4],[61,25,4],[59.6,11,3.4],[64,10,4.6],[23.4,6,2.6],[7,21.4,4.6],[88,6.2,3.6],[84.6,16.4,6.4],[8.6,98.6,6],[89.6,84.4,2.6],[89.9,95.4,3],[5.6,5,3.6],[85.2,37.8,4.4],...LIDS.map(([x,y,r])=>[x,y,r*1.3+.8]),[TREE[0],TREE[1],7],[-8.4,68.4,5.4]],
-    wood:{reach:16,veil:1,step:2.9,scree:.3,bank:.7,
-      // Pines keep to the heights, in stands with light between them; a village cuts the rest for its stoves.
-      trees:(x,y,{want,stand})=>{
-        const grove=smooth(stand,.50,.62)*.8;
-        if(tilled(x,y)>-2.4||bareAt(x,y)>.15||pit(x,y)>-3)return 0;
-        if(y>97&&x>58)return grove*.10;           // among the lids it stays open
-        if(y>103&&x>20&&x<52)return 0;            // open over the drained field
-        if(x>50&&x<72&&y<20)return want*.35;
-        if(x<6.4&&Math.abs(y-46)<7+(6-x)*.35)return grove*.06; // the evening comes in here
-        if(x>8&&x<13&&y>34&&y<49)return want*1.2;
-        if(x>-16&&x<8&&y>58&&y<94)return grove*.15;
-        if(x<16)return grove*(y>70&&y<92?.3:.85);
-        if(y<12)return want*.8;
-        if(x>86)return grove;
-        return y>104?grove*.6:grove*.10;
-      },
-      tall:(x,y,level)=>level>17?1:.75,brush:(x,y)=>tilled(x,y)>-.8?0:.9,herb:(x,y,u)=>tilled(x,y)>-.6?null:u<.86?'mountain-grass':'fern'},
+    // A worked valley. The terraces, yards and quarry lie open, as people have kept them. Round them the village wood: oaks cut
+    // for the stove and sprung again close behind the houses, pines on the thin heights, alders down the stream.
+    wood:(()=>{
+      const open=(x,y)=>tilled(x,y)>-.9||pit(x,y)>-.8||LIDS.some(([a,b,r])=>Math.hypot(x-a,y-b)<r*1.1+.4),homes=(x,y)=>Math.max(...[[34,84],[80,62],[46,31],[84,62],[36,87]].map(([a,b])=>1-smooth(Math.hypot(x-a,y-b),5,9)));
+      return {seed:7,again:()=>2,
+        trees:(x,y,{slope,stand,wet})=>{
+          if(open(x,y))return 0;const b=bareAt(x,y);if(b>.4)return .13*(1-b);
+          // On the banks between two fields only what nobody has got round to cutting.
+          const bank=smooth(-tilled(x,y),1.2,4.6),among=y>97&&x>58?.72:1,drained=y>103&&x>20&&x<52?.35:1;
+          return Math.min(1,(.46+.62*smooth(stand,.36,.54))*(.20+.80*bank)*among*drained*(1-.66*homes(x,y))*(1+.2*smooth(slope,14,30)));
+        },
+        kind:(x,y,{level,brow,wet,damp},u,age)=>{
+          const stream=smooth(6-wet,0,4),h=homes(x,y),near=1-smooth(-tilled(x,y),2,11);
+          if(h>.3)return eco.pick({'act1-zelkova':age==='old'?1:.1,persimmon_tree:age==='old'?0:.8,...eco.oaks(.7)},u);
+          return eco.pick({'act1-alder':1.6*stream,...eco.oaks(.55+.75*near+.4*smooth(damp,.5,.64)),...eco.hornbeams(.14),...eco.pines(.55+.9*smooth(level,14,21)+.5*smooth(brow,.1,.9)),'act2-maple':.06},u);
+        },
+        size:(asset,{brow})=>(/oak/.test(asset)?.84:.98)*(1-.14*smooth(brow,.5,1.6)),foot:eco.roots(.9),reach:{'act2-maple':.7,persimmon_tree:.6},
+        stones:eco.stones({base:.05,bare:bareAt,none:open}),
+        under:eco.floor({fern:.38,sasa:.40,grass:.30,seed:7,none:open,open:(x,y)=>1-.5*homes(x,y)}),
+      };})(),
     fences:[],hydrology:{},
-    scene:()=>({bare:1,water:{shallow:[.040,.044,.034],deep:[.010,.020,.019],open:.8},crops,
+    scene:()=>({woodland:true,bare:1,water:{shallow:[.040,.044,.034],deep:[.010,.020,.019],open:.8},crops,
       walls:[...EDGES.flatMap(line=>bankFacing(land,line)),...FIELDS.flatMap(poly=>fieldFacing(land,poly)).filter(w=>w[0]<81.6||w[1]<72)],
       sculpts:{'deoksu-house':'hut_v2','deoksu-shop':'shed_v1','neighbour-house':'hut_v1','wol-house':'hut_v4','chil-house':'hut_v3','ridge-house':'hut_v2','east-house':'hut_v3','middle-shed':'shed_v2','east-shed':'shed_v1'}}),
     restSpot:l=>l.id==='rest-act1-07'?{...l,name:'북문 쉼터',note:'돌당골로 넘어가는 고개 바로 아래. 고개 위로 당바위와 붉은 나무 끝이 보인다.',rect:{x:-16.4,y:73.6,width:14.6,height:14.4}}:l,

@@ -3,6 +3,7 @@
 // post at either end; at the foot of the hill stands the store it wants to go home to.
 // The hill is granite. South, it has rotted deep enough to sow; the lee side freezes, and there it has come
 // apart: a stream of blocks, a gate of stone in the crest, a ledge under it, a bald back beyond the east post.
+import * as eco from '../ecology.mjs';
 import {createLand,clamp,curve,fbm,lerp,nearest,smooth,within} from '../land.mjs';
 import {blockwork} from '../../../../topview/editable/cte/landform/landform.mjs';
 import {corestones,dome,erode,shelter} from '../../../../topview/editable/cte/landform/relief.mjs';
@@ -376,24 +377,27 @@ export default function(){
       if(sown(x,y)>.2&&slope<34)return 'dirt';
       return m;
     },
-    keepClear:[[103.4,74.4,4],[92.2,32.6,6],[20.8,30.6,6],[57.2,24.7,5],[31,65,7],[25.8,61.2,6],[57.4,9.6,12],[58.4,40.6,4.4],[58,50,4.2],[57.6,59.4,2.6],[107.6,41.4,4.6],[103.2,13.4,5],[127.4,70,5.8],[130,73.4,2.6],[133,76.6,2.6],[136,79.4,2.6]],
-    wood:{reach:16,veil:1,step:2.9,scree:.35,bank:.8,
-      // The back of the hill is bare against the sky. Trees keep to what lies behind and below.
-      trees:(x,y,{want,stand})=>{
-        const grove=smooth(stand,.48,.62)*.8,c=nearest(CREST,x,y);
-        if(sown(x,y)>-2.0||within(YARD,x,y)>-2)return 0;
-        if(c.d<8&&x>8&&x<112)return 0;
-        // From the road at its foot the whole line of it can be seen.
-        if(x>20&&x<118&&y>30&&y<79)return 0;
-        if(within(HOLLOW,x,y)>-1.5||stony(x,y)>.05||bare(x,y)>.25||within(SILVER,x,y)>-1.5)return 0;
-        if(y<22)return want*(x>42&&x<74&&y>12?0:.62);
-        if(x<20&&y<56)return grove*.9;
-        if(x>118)return grove*(y>60&&y<78?.2:.8);
-        return y>78?grove*.9:grove*.18;
-      },
-      tall:(x,y,level)=>level>14?1:.8,brush:(x,y)=>sown(x,y)>-.8||bare(x,y)>.35||stony(x,y)>.3?0:.8,herb:(x,y,u)=>sown(x,y)>-.6||stony(x,y)>.2?null:u<(y>70?.4:.84)?'mountain-grass':'fern'},
+    // The back of the hill is bare by the wind, and its slopes are sown with buckwheat: that is the place, and it stays. The wood
+    // begins where neither reaches, low and bent at first and close by the time it is out of the wind: behind the ridge, down
+    // the gullies between two fields, all round the burnt yard and along the road at the foot.
+    wood:(()=>{
+      const open=(x,y)=>sown(x,y)>-.9||within(YARD,x,y)>-.8||within(SILVER,x,y)>-.5,lee=(x,y)=>smooth(nearest(CREST,x,y).d,4.5,12);
+      return {seed:8,again:()=>2,
+        trees:(x,y,{slope,stand,brow})=>{
+          if(open(x,y)||stony(x,y)>.3)return 0;const b=bare(x,y);if(b>.4)return .10*(1-b);
+          if(within(HOLLOW,x,y)>-.5)return .12; // where they buried them: one tree or two
+          return Math.min(1,(.44+.64*smooth(stand,.36,.54))*(.05+.95*lee(x,y))*(1+.2*smooth(slope,14,30)));
+        },
+        kind:(x,y,{level,brow,damp,wet},u,age)=>{
+          const l=lee(x,y);if(l<.5&&age==='old')return null;
+          return eco.pick({...eco.birches(.30+.8*smooth(level,13,19)),...eco.oaks(.22+.65*smooth(damp,.48,.64)),...eco.hornbeams(.18),...eco.firs(y<24?.5:.04),...eco.pines(.95+.7*smooth(brow,.1,.9)+(1-l)),'act1-alder':.9*smooth(5-wet,0,3.5),'act2-maple':.05},u);
+        },
+        size:(asset,here)=>1-.24*smooth(here.brow,.2,1.2),foot:eco.roots(),reach:{'act2-maple':.7},
+        stones:eco.stones({base:.07,brow:.28,bare,none:open}),
+        under:eco.floor({fern:.34,sasa:.50,grass:.40,brush:.12,seed:8,none:(x,y)=>open(x,y)||stony(x,y)>.3}),
+      };})(),
     fences:[],hydrology:{},
-    scene:()=>({bare:.8,water:{shallow:[.026,.032,.032],deep:[.004,.009,.013],open:.75},crops:[...FIELDS.map(poly=>({kind:'buckwheat',poly})),{kind:'reed',poly:SILVER,patch:.34},...LONG.map(poly=>({kind:'reed',poly,patch:.3})),
+    scene:()=>({woodland:true,bare:.8,water:{shallow:[.026,.032,.032],deep:[.004,.009,.013],open:.75},crops:[...FIELDS.map(poly=>({kind:'buckwheat',poly})),{kind:'reed',poly:SILVER,patch:.34},...LONG.map(poly=>({kind:'reed',poly,patch:.3})),
       {kind:'reed',poly:[[4,78],[9,76.8],[16,78.4],[19.4,81.4],[16,85.6],[6,86.4]],between:[MARSH.level-.5,MARSH.level+1.3],patch:.2},{kind:'reed',poly:[[7.6,67],[13.6,64.6],[14.6,67.4],[10.6,70.4],[7.4,71.6],[4,73],[4,69]],between:[.9,2.6]}],
       walls:BANKS.flatMap(line=>bankFacing(land,line)),sculpts:{'bier-store':'shed_v3'}}),
     restSpot:l=>l.id==='rest-act1-08'?{...l,name:'창고 앞 길목',note:'등성이가 올려다보이는 길가.',rect:{x:119.6,y:62.6,width:18.4,height:18.6}}:l,

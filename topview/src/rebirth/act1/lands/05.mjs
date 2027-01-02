@@ -134,6 +134,7 @@ export default {
    [31.2,101,2,1.1]
   ]
  ],
+ "woodland": true,
  "bare": 1,
  "plunges": [
   [60.8,38.6,1.3,5.4]

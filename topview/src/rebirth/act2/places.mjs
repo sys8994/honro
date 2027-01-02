@@ -53,6 +53,10 @@ const cotton=[1.22,1.20,1.14],book={
   A3_ink:{flat:[.30,.62,.66],emissive:[.16,.62,.72],glow:1.5,rough:.6},
   A2_flame:{flat:[1,.8,.5],emissive:[1,.52,.18],glow:4,rough:1},
   A2_leaf:{own:'leaf',plain:true,leaf:{sway:.10,thin:[.80,.78,.34],cutoff:.36}},
+  // One picture of twigs, in the colours four kinds of tree go in the last week of autumn.
+  A2_leaf_gold:{own:'leaf',plain:true,color:[1.52,1.20,.60],leaf:{sway:.10,thin:[1.0,.84,.30],cutoff:.34}},
+  A2_leaf_rust:{own:'leaf',plain:true,color:[1.40,.80,.58],leaf:{sway:.09,thin:[.95,.50,.22],cutoff:.34}},
+  A2_leaf_oak:{own:'leaf',plain:true,color:[1.30,.94,.66],leaf:{sway:.09,thin:[.90,.66,.28],cutoff:.34}},
   A3_leaf:{own:'garden',plain:true,color:[2.7,.30,.50],leaf:{sway:.07,thin:[1.0,.34,.12],cutoff:.36}},
   A3_blossom:{own:'plum',plain:true,color:[.95,.95,.92],leaf:{sway:.06,thin:[.8,.82,.78],cutoff:.36}},
   A2_leaf_garden:{own:'garden',plain:true,leaf:{sway:.075,thin:[1.0,.92,.70],cutoff:.36}},

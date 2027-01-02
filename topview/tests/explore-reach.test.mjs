@@ -3,15 +3,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile,readdir} from 'node:fs/promises';
-import {place,walk,arrives} from './ground-walk.mjs';
+import {place,walk,arrives,reversed} from './ground-walk.mjs';
 
-// One file for each stage: {name: [[x, y, z roughly], …]}.
+// One file for each stage: {name: [[x, y, z roughly, 'jump'?], …]}. Every point is stood on, at its own height (ground-walk.mjs).
+// {way: […], back: false} is a way one does not come back by: down from a roof.
 const folder=new URL('explore-routes/',import.meta.url),ROUTES=Object.fromEntries((await readdir(folder)).sort().map(f=>[f.slice(0,-5),new URL(f,folder)]));
 for(const [id,file] of Object.entries(ROUTES))test(id+': the places off the road can be walked to and left again',async()=>{
   const land=await place(id),bad=[],routes=JSON.parse(await readFile(file));
-  for(const [name,way] of Object.entries(routes))for(const [dir,points] of [['to',way],['from',way.toReversed()]]){
+  for(const [name,row] of Object.entries(routes)){const way=row.way??row;for(const [dir,points] of [['to',way],...(row.back===false?[]:[['from',reversed(way)]])]){
     try{arrives(walk(land,points),`${name} ${dir}`);}catch(e){bad.push(e.message);}
-  }
+  }  }
   assert.deepEqual(bad,[]);
 });
 test('what is found there has words',async()=>{

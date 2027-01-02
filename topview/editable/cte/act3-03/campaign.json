@@ -107,7 +107,7 @@
   "banner-gate": {
    "xy": [108, 39],
    "surfaceId": "ground",
-   "heightRange": [5.84, 6.64]
+   "heightRange": [5.81, 6.61]
   },
   "quay": {
    "xy": [66, 65.4],
@@ -153,7 +153,7 @@
   "trace-stand": {
    "xy": [83.8, 46.6],
    "surfaceId": "ground",
-   "heightRange": [5.04, 5.84]
+   "heightRange": [5.05, 5.85]
   },
   "trace-bowls": {
    "xy": [32, 68],
@@ -173,7 +173,7 @@
   "wash": {
    "xy": [27, 26],
    "surfaceId": "ground",
-   "heightRange": [7.06, 7.86]
+   "heightRange": [7.13, 7.93]
   },
   "head": {
    "xy": [91.2, 74.8],
@@ -375,7 +375,7 @@
    "site": {
     "xy": [98, 69],
     "surfaceId": "ground",
-    "heightRange": [0.66, 1.46]
+    "heightRange": [0.67, 1.47]
    }
   },
   "quay-ghost": {
@@ -397,7 +397,7 @@
    "site": {
     "xy": [104, 42.6],
     "surfaceId": "ground",
-    "heightRange": [5.31, 6.11]
+    "heightRange": [5.78, 6.58]
    }
   },
   "gate-guard-b": {
@@ -408,7 +408,7 @@
    "site": {
     "xy": [106.6, 41.2],
     "surfaceId": "ground",
-    "heightRange": [5.59, 6.39]
+    "heightRange": [5.72, 6.52]
    }
   },
   "gate-archer": {
@@ -489,9 +489,9 @@
    "level": 15,
    "role": "S3",
    "site": {
-    "xy": [105, 39.6],
+    "xy": [105.7, 39.3],
     "surfaceId": "ground",
-    "heightRange": [5.62, 6.42]
+    "heightRange": [5.69, 6.49]
    }
   },
   "rise-gate/1": {

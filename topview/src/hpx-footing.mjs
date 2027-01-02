@@ -27,6 +27,14 @@ export function createFooting({support,sweep,solid,deep}){
     return !down||down.normal.z>.5&&(1-down.t)*drop<=.02;
   }
 
+  // Down a steep stair a round sole cannot lie flat on a narrow tread: it leans on the edge of the one behind.
+  // How far over the tread it then rests; NaN where it does not get there.
+  function leaning(shape,from,to){
+    const top=from.z+lift,above=point(to.x,to.y,top);if(sweep(shape,point(from.x,from.y,top),above))return NaN;
+    const down=sweep(shape,above,to);if(!down)return 0;
+    const sit=(1-down.t)*(top-to.z);return down.normal.z>.35&&sit<=shape.radius*.62?sit+skin:NaN;
+  }
+
   // Over something low with no foothold on it, a log or a root: up beside it, across, and down on ground of much the same height.
   function cross(shape,from,way,start,limit,rate,dt){
     for(let d=start+shape.radius;d<=start+shape.radius*2+limit;d+=.05){
@@ -81,9 +89,19 @@ export function createFooting({support,sweep,solid,deep}){
       return lip||hit.normal.x*way.x+hit.normal.y*way.y>-.7*Math.hypot(hit.normal.x,hit.normal.y)?null:cross(shape,from,way,start,limit,rate,dt);
     }
     const next=at(way,reach);
-    if(next&&next.z>=from.z-Math.max(.09,reach*1.05))return null;
+    if(next&&next.z>=from.z-Math.max(.09,reach*1.05)){
+      // One that leans on the edge behind stands well above its tread; it goes on down, not out into the air.
+      const under=at(way,0);if(!under||from.z-under.z<.08||under.normal.z<.999)return null;
+    }
     // Over a crack no wider than a stride, else down to the lower tread.
-    return tread(way,reach+.04,reach+limit*1.3,rise=>rise>=-.03)??tread(way,reach+.04,reach+shape.radius*2+.2,rise=>rise<-.03);
+    const on=tread(way,reach+.04,reach+limit*1.3,rise=>rise>=-.03)??tread(way,reach+.04,reach+shape.radius*2+.2,rise=>rise<-.03);if(on)return on;
+    let best=null;
+    for(let d=reach+.04;d<=reach+shape.radius+.1;d+=.03){
+      const floor=at(way,d),rise=floor?floor.z-from.z:NaN;if(!(rise<-.03&&rise>=-limit)||!footing(floor))continue;
+      const to=point(floor.x,floor.y,floor.z+skin),sit=leaning(shape,from,to);if(!(sit<(best?.sit??Infinity)-.004))continue;
+      best={from:{...from},to:{...to,z:to.z+sit},rise:to.z+sit-from.z,sit,time:0,span:Math.max(dt,(d+Math.abs(rise)*.6)/rate),rate};
+    }
+    return best&&best.rise<-.004?best:null;
   }
 
   /** Carries a begun step on; true while it still owns the body. */

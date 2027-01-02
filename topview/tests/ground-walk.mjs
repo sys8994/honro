@@ -28,19 +28,29 @@ export async function place(id){
   }
   return {packet,world,at,stand};
 }
-// Walk with the motor from point to point; hop: leave the ground once on the way.
+// Walk with the motor from point to point. A point is [x, y, z roughly]; a fourth value 'jump' says that the ground is left on the way to it:
+// at the very edge of what one stands on, as a player would. hop: leave the ground once, wherever one is stopped.
+// Every point on the way is looked at, with the floor under it, not the last alone: `missed` names those that were not stood on.
 export function walk({world,at,stand},points,{hop=false}={}){
-  const [first,...rest]=points.map(at),{e,hero}=stand(first,rest.at(-1)),w=e.worldBodies,where=()=>w.get(hero).position;
-  for(const goal of rest){
-    let still=0,jumped=!hop;
-    for(let i=0;i<900&&Math.hypot(where().x-goal.x,where().y-goal.y)>.3;i++){
+  const [first,...rest]=points.map(p=>at(p)),jumps=points.slice(1).map(p=>p[3]==='jump'),{e,hero}=stand(first,rest.at(-1)),w=e.worldBodies,where=()=>w.get(hero).position,missed=[];
+  const far=goal=>Math.hypot(where().x-goal.x,where().y-goal.y);
+  for(const [n,goal] of rest.entries()){
+    let still=0,left=hop||jumps[n]?1:0;
+    for(let i=0;i<900&&(far(goal)>.3||jumps[n]&&!hero.hpx.ground);i++){
       const p={...where()},from=world.toLegacy(p,hero.hpx.ground??true),to=world.toLegacy(goal,goal);
+      // At a run: at the last foothold before an edge, or a stride short of a rail or a stage of boards.
+      if(jumps[n]&&left&&hero.hpx.ground){const d=far(goal)||1,ahead=(t,up)=>world.movement.surfaceAt(p.x+(goal.x-p.x)/d*t,p.y+(goal.y-p.y)/d*t,p.z+up),next=ahead(.34,.3),wall=[.5,.65,.8].map(t=>ahead(t,1.3)).some(f=>f&&f.z-p.z>.5);
+        if(wall||!next||Math.abs(next.z-p.z)>.5||still>3){if(w.jump(hero))left--;still=0;}}
       hero.moveLeft=hero.maxMove;w.orderMotion(hero,to.x-from.x,to.y-from.y,1/30,undefined,1);w.advance(1/30);
       still=Math.hypot(where().x-p.x,where().y-p.y)<.004?still+1:0;
-      if(!jumped&&still>4){jumped=w.jump(hero);still=0;}
+      if(hop&&left&&still>4){if(w.jump(hero))left--;still=0;}
+      if(still>40)break;
     }
+    if(n<rest.length-1){for(let i=0;i<30&&!hero.hpx.ground;i++)w.advance(1/30);const p=where(),ground=hero.hpx.ground;if(!ground||far(goal)>.55||Math.abs(p.z-goal.z)>.6){missed.push({point:n+1,want:[goal.x,goal.y,+goal.z.toFixed(2)],at:[p.x,p.y,p.z].map(v=>+v.toFixed(2)),air:!ground});break;}}
   }
   for(let i=0;i<60;i++)w.advance(1/30);
-  return {end:where(),ground:hero.hpx.ground,goal:rest.at(-1)};
+  return {end:where(),ground:hero.hpx.ground,goal:rest.at(-1),missed};
 }
-export const arrives=(r,label)=>assert.ok(r.ground&&gap(r.end,r.goal)<.8,label+': '+JSON.stringify([r.end,r.goal]));
+export const arrives=(r,label)=>{assert.deepEqual(r.missed,[],label+': not stood on, '+JSON.stringify(r.missed));assert.ok(r.ground&&gap(r.end,r.goal)<.8,label+': '+JSON.stringify([r.end,r.goal]));};
+/** A way taken from its other end: the jump stays on the stretch it belongs to. */
+export const reversed=points=>points.toReversed().map((p,i,l)=>i&&points[points.length-i][3]==='jump'?[p[0],p[1],p[2],'jump']:p.slice(0,3));
