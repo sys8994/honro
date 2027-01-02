@@ -113,7 +113,7 @@ mount/Continue의 기존 인원을 prime하고 실제 전투 배열에 새로 �
 
 ## SHOT · 포격과 피격의 연출 방향
 
-2027-01-02 · **SHOT 구현 완료** · [직접 조작의 결과](genesis/SHOT_1_REPORT.ko.md) · [전 기예와 다른 차례의 결과](genesis/SHOT_2_REPORT.ko.md) · [기획과 적용 범위](genesis/SHOT_PLAN.ko.md) · [기예별 구도](genesis/SHOT_STORYBOARD.ko.html) · [CRAFT P-032](genesis/craft/PRINCIPLES.ko.md#p-032)
+2027-01-02 · **SHOT 종결** · [직접 조작의 결과](genesis/SHOT_1_REPORT.ko.md) · [전 기예와 다른 차례의 결과](genesis/SHOT_2_REPORT.ko.md) · [기획과 적용 범위](genesis/SHOT_PLAN.ko.md) · [기예별 구도](genesis/SHOT_STORYBOARD.ko.html) · [CRAFT P-032](genesis/craft/PRINCIPLES.ko.md#p-032)
 
 직접 조작에서는 아래 포격 표와 CAM-DIR의 대표탄 고정·첫 접촉 후 감상·시간 기준을 이 절이 대체한다. A/B가 같은 실제 사건을 읽고, 평사는 한 살을 끝까지, 군집은 퍼지는 폭을, 전환이 있는 기예는 이어진 힘과 마지막 결과를 본다. 턴을 건너 발동한 설치물은 실제로 영향받는 몸을 함께 본다. 기존 조준·입력축·수동 관찰·교전 소유권·넘기기·동작 줄이기는 유지한다.
 
