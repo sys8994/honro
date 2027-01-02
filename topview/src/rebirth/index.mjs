@@ -17,7 +17,7 @@ import {createArtSet} from './props.mjs';
 import {createAir} from './air.mjs';
 import {caveWater,mirror,waterMaterial} from './water.mjs';
 import {timberMaterial} from './timber.mjs';
-import {createForest} from './forest.mjs';
+import {createForest,farKinds,farShapes} from './forest.mjs';
 import {createTavern,innPlacements} from './tavern.mjs';
 import {createCamp} from './camp.mjs';
 import {outline,rebirthCast} from './people.mjs';
@@ -36,6 +36,7 @@ import {PASS} from './m1/pass.mjs';
 import {actChapter,actStage} from './act2/index.mjs';
 import {createChapter,loadChapter} from './act2/runtime.mjs';
 import {createStone} from './act2/cave.mjs';
+import {createPlaces} from './act2/places.mjs';
 import {beam} from './act2/beam.mjs';
 
 // The exact CTE release is the opt-in boundary, including the separate
@@ -86,6 +87,10 @@ export async function openRebirth(packet){
   // Its own rock, floor to roof, wherever a chapter of act 2 names one.
   const stone=traits?.rock?createStone(ground,packet,traits):null;
   const props=createArtSet([...sets,pieces?.kit??kit?.models],ground,packet.placements,{drape:kit?.drape,sculpts:land?.sculpts});
+  // One shelf of act 2 shapes for the map: the props and the far woods take the same trees from it.
+  const beyondEdge=(!traits||traits.woods)?farKinds(packet):[];
+  if(beyondEdge.length)props.shelf=createPlaces(props.models);
+  const farTrees=beyondEdge.length?await farShapes(props.shelf,beyondEdge):null;
   const tavern=createTavern(inn,props,look);
   if(tavern)for(const id of innPlacements)if(!/lantern/.test(id)||props.tiers('eave_lantern'))props.hidden.add(id);
   // Where the river leaves the map it goes on; no curtain of water hangs there.
@@ -162,7 +167,7 @@ export async function openRebirth(packet){
           cover=yield* coverSteps(coverModels,ground,dressed,spatial,{spring:traits?.spring});
         }
         yield;
-        if(on('woods'))forest=createForest(sets[0],sets[2],ground,dressed);
+        if(on('woods'))forest=createForest(sets[0],sets[2],ground,dressed,farTrees);
         for(const part of [ring,air.group,cover?.group,forest?.group,kit?.group])if(part)group.add(part);
         yield;
         if(chapter)pass.dress(group,spatial);
@@ -198,7 +203,7 @@ export async function openRebirth(packet){
     dispose(){
       if(tricks!==pass)tricks?.dispose();
       pass?.dispose();hero?.dispose();vista?.dispose();stone?.dispose();
-      cover?.dispose();air.dispose();facing?.dispose();sowing?.dispose();falls?.dispose();spans?.dispose();props.dispose();kit?.dispose();tavern?.dispose?.();
+      cover?.dispose();air.dispose();facing?.dispose();sowing?.dispose();falls?.dispose();spans?.dispose();props.dispose();props.shelf?.dispose();kit?.dispose();tavern?.dispose?.();
       releasePictures([coverModels,...sets,inn,made?.skins]);
       for(const image of [art.mountains,art.clouds,art.crowns])image.close?.();
       if(globalThis.__rb?.rebirth===rebirth)delete globalThis.__rb;

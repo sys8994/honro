@@ -8,10 +8,34 @@ const {smoothstep}=THREE.MathUtils;
 // inside the map. They only dress the view; paths, cover and sight lines keep
 // the authored trees.
 // A land that is itself a wood (`woodland`) goes on as one: closer, with fewer gaps, as far as the eye has detail.
-export function createForest(library,rocks,ground,packet){
+// What stands beyond the edge is what stands inside it: oaks go on as oaks, a fir wood as a fir wood, each kind in its stands.
+const broad=/^act1-(oak|fir|birch|hornbeam)/,stem=/^(pine_|naru-pine|act1-(oak|fir|birch|hornbeam))/;
+const kinOf=asset=>broad.test(asset)?asset.slice(5).replace(/-[a-z]$/,''):'pine';
+/** The kinds other than pine that this map plants: [name of the shape in the act 2 shelf, …]. */
+export const farKinds=packet=>[...new Set((packet.placements??[]).filter(p=>broad.test(p.asset)).map(p=>p.asset.slice(5)))].sort();
+/** Their shapes out of that shelf, as this file reads them: one list of {geometry,material} for each tier. */
+export async function farShapes(shelf,names){
+  const plain=({model,material})=>{const o=model.position;return {geometry:o.lengthSq()>1e-8?model.geometry.clone().translate(o.x,o.y,o.z):model.geometry,material};};
+  const rows=await Promise.all(names.map(async name=>{
+    // A crown thins out of sight long before its trunk turns coarse: wood from each tier, leaves from the one above it.
+    const tiers=await shelf.tiers(name),bark=p=>p.material.name==='A2_bark';
+    return [name,tiers.map((parts,i)=>[...parts.filter(bark),...tiers[Math.max(0,i-1)].filter(p=>!bark(p))].map(plain))];
+  }));
+  return new Map(rows);
+}
+export function createForest(library,rocks,ground,packet,others=null){
   const group=new THREE.Group();group.name='REBIRTH far woods';
   if(!library)return {group,count:0};
   const kinds=['pine_v1','pine_v2','pine_v3','pine_v4','pine_v5'].filter(k=>library.get(k)?.[1]);
+  // How much of the wood inside each kin is. Ground as it is there: a slope that carries birch inside carries birch outside.
+  const stems=(packet.placements??[]).filter(p=>stem.test(p.asset)),shares=Object.entries(stems.reduce((m,p)=>(m[kinOf(p.asset)]=(m[kinOf(p.asset)]??0)+1,m),{pine:0}));
+  const forms=kin=>[...others?.keys()??[]].filter(k=>k.replace(/-[a-z]$/,'')===kin),mixed=others?.size&&stems.length>12;
+  const kinAt=(x,y,i,j)=>{
+    // Stands, with strays in them: each kin has its own slow pattern, weighed by its share.
+    let best='pine',most=-1;
+    shares.forEach(([kin,n],k)=>{if(!n||kin!=='pine'&&!forms(kin).length)return;const v=(n/stems.length)**.55*(.25+1.5*smoothstep(fbm(x*.034+k*17,y*.034-k*9,3,231+k),.30,.72))*(.55+.9*seeded(i,j,240+k));if(v>most){most=v;best=kin;}});
+    return best;
+  };
   const [x0,y0,x1,y1]=ground.bounds,dense=!!ground.grove,spacing=dense?3.7:4.6,reach=92;
   const taken=(packet.placements??[]).filter(p=>p.room||/pine|rock|hut|shed|shrine|gate|bedrock|schist/.test(p.asset));
   const eye=packet.campaign?.rest?.camera?.eye,rows=new Map(),n=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);
@@ -30,12 +54,12 @@ export function createForest(library,rocks,ground,packet){
     if(seeded(i,j,203)>.08+.92*smoothstep(stand,dense?.28:.40,dense?.50:.62))continue;
     if(inside&&taken.some(p=>Math.hypot(p.x-px,p.y-py)<(p.room??2.4)))continue;
     if(eye&&Math.hypot(px-eye[0],py-eye[1])<9)continue;
-    const kind=kinds[(seeded(i,j,204)*kinds.length)|0],level=inside&&ground.road(px,py)<22?1:2,size=(inside?1.15:1)+.6*seeded(i,j,205);
+    const kin=mixed?kinAt(px,py,i,j):'pine',row=kin==='pine'?kinds:forms(kin),kind=row[(seeded(i,j,204)*row.length)|0],level=inside&&ground.road(px,py)<22?1:2,size=(inside?1.15:1)+.6*seeded(i,j,205);
     // Coarse cells reject whole stands before the individual sphere tests.
     const sector=level===2?64:30,key=[kind,level,Math.floor(px/sector),Math.floor(py/sector)].join(':');
     lean.setFromUnitVectors(up,n.lerp(up,.86).normalize());
     q.setFromAxisAngle(up,seeded(i,j,206)*6.2832).premultiply(lean);
-    matrix.compose(new THREE.Vector3(px,h-.12*size,py),q,new THREE.Vector3(size,size*(1.05+.5*seeded(i,j,207)),size));
+    matrix.compose(new THREE.Vector3(px,h-.12*size,py),q,new THREE.Vector3(size,size*(kin==='pine'?1.05+.5*seeded(i,j,207):.92+.24*seeded(i,j,207)),size));
     (rows.get(key)??rows.set(key,[]).get(key)).push(matrix.clone());
     count++;
   }
@@ -70,14 +94,16 @@ export function createForest(library,rocks,ground,packet){
   const materials=new Map(),batches=new Map();
   for(const [key,list] of rows){
     const [kind,level]=key.split(':');
-    const stone=/^outcrop/.test(kind),levels=(stone?rocks:library).get(kind);
+    const stone=/^outcrop/.test(kind),leafy=others?.has(kind),levels=(stone?rocks:leafy?others:library).get(kind);
     for(const [part,{geometry,material}] of (levels[level]??levels[1]??levels[0]).entries()){
       let own=stone?dressMaterial(material):materials.get(material);
-      if(!own){own=material.clone();own.userData={...own.userData,rbDressed:false};materials.set(material,own=dressMaterial(own));own.color.multiply(new THREE.Color(.52,.56,.60));}
+      if(!own){own=material.clone();own.userData={...own.userData,rbDressed:!!leafy};
+        if(leafy){own.onBeforeCompile=material.onBeforeCompile;own.customProgramCacheKey=material.customProgramCacheKey;} // a clone leaves these behind
+        materials.set(material,own=dressMaterial(own));own.color.multiply(new THREE.Color(.52,.56,.60));}
       const id=kind+':'+level+':'+part;
       let batch=batches.get(id);
       if(!batch)batches.set(id,batch={geometry,own,kind,stone,sectors:[],size:0,range:[0,Infinity]});
-      // Wind moves these pines by less than a metre, even at their largest
+      // Wind moves these trees by less than a metre, even at their largest
       // authored scale. Keep a margin on both tests, including the cell seam.
       if(!geometry.boundingSphere)geometry.computeBoundingSphere();
       const bounds=new THREE.Sphere(),trees=[];

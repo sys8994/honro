@@ -259,6 +259,8 @@ export function createWorldPropBatches(group,art,options={}){
       const task=(async()=>{
         // What people left standing in act 2 keeps its own shelf of shapes.
         if(key.startsWith('act2:')){
+          const shelf=options.artSet?.shelf; // the map's own, and the map lets it go
+          if(shelf)return shelf.tiers(key.slice(5).split('@')[0]);
           places??=import('./rebirth/act2/places.mjs').then(m=>m.createPlaces(options.artSet?.models??null));
           return (await places).tiers(key.slice(5).split('@')[0]);
         }
