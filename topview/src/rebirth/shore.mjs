@@ -43,7 +43,7 @@ export const shoreGLSL=`
         if(low*lies>.01){
           Patch top=rbTop(4.,.23,1.1,.2),wide=rbTop(4.,.075,.8,.2);
           vec2 q=mat2(.94,.34,-.34,.94)*p.xz+vec2(mid,broad)*2.2;vec2 j=abs(fract(q/vec2(3.1,1.9)+vec2(floor(q.y/1.9)*.37,0.))-.5);
-          float cut=smoothstep(.055,.012,min((.5-j.x)*1.6,.5-j.y)),lie=mid*.60+broad*.36-(top.c.a-.5)*.30+cut*.035+(rbSlate.y-.7)*.12;
+          float cut=(1.-smoothstep(.012,.055,min((.5-j.x)*1.6,.5-j.y))),lie=mid*.60+broad*.36-(top.c.a-.5)*.30+cut*.035+(rbSlate.y-.7)*.12;
           vec3 stone=rbFace*mix(.50,1.38,top.c.a)*mix(.72,1.28,wide.c.a)*(1.-.62*cut);
           stone=mix(stone,vec3(.052,.060,.022)*mix(.6,1.3,top.c.a),smoothstep(.40,.60,broad*.6+(1.-top.c.a)*.4)*.42);
           // Water stands only where the shelf is level; it gathers along the joints, and the stone round it stays damp.
@@ -75,16 +75,16 @@ export const shoreGLSL=`
         rbStack=mix(rbStack,vec4(sand,grain),under*flat_);
         rbTilt=mix(rbTilt,mix(silt.n*.7,bed.n,shell)+vec3(0.,0.,r*.16),under*flat_);
         // Films of water stay in the troughs and hold the sky.
-        float film=smoothstep(.10,-.75,r)*smoothstep(.42,.66,broad*.5+mid*.5+rbShore.w*.12)*(1.-shell)*(1.-rbShore.w*.9);
+        float film=(1.-smoothstep(-.75,.10,r))*smoothstep(.42,.66,broad*.5+mid*.5+rbShore.w*.12)*(1.-shell)*(1.-rbShore.w*.9);
         rbRough=mix(rbRough,mix(mix(.72,.40,wet),.10,film*.85),under*flat_);rbTilt*=1.-film*under*flat_*.8;
         rbStack.rgb*=1.-film*.38*under*flat_;
       }
       float steep=under*(1.-flat_);
       if(steep>.01){
         Patch weed=rbSides(5.,.46,1.1);
-        float hang=smoothstep(.36,.60,mid*.45+weed.c.a*.4+broad*.25-smoothstep(-.3,-1.7,line)*.05),crust=smoothstep(-.75,-.35,line)*smoothstep(.12,-.15,line)*smoothstep(.46,.66,weed.c.a*.62+mid*.38)*smoothstep(.36,.58,broad);
+        float hang=smoothstep(.36,.60,mid*.45+weed.c.a*.4+broad*.25-(1.-smoothstep(-1.7,-.3,line))*.05),crust=smoothstep(-.75,-.35,line)*(1.-smoothstep(-.15,.12,line))*smoothstep(.46,.66,weed.c.a*.62+mid*.38)*smoothstep(.36,.58,broad);
         vec3 stone=mix(rbStack.rgb*vec3(.50,.50,.52),rbSand*mix(.45,.95,weed.c.a),rbShore.w*.9);hang*=1.-rbShore.w*.6;crust*=1.-rbShore.w;
-        stone=mix(stone,mix(vec3(.030,.036,.018),vec3(.085,.082,.030),weed.c.a),hang*.82*smoothstep(.0,-.55,line));
+        stone=mix(stone,mix(vec3(.030,.036,.018),vec3(.085,.082,.030),weed.c.a),hang*.82*(1.-smoothstep(-.55,.0,line)));
         stone=mix(stone,mix(stone*1.5,vec3(.27,.255,.22),.6)*mix(.55,1.15,weed.c.a),crust*.6);
         rbStack.rgb=mix(rbStack.rgb,stone,steep);rbTilt+=weed.n*hang*steep*.5;
         rbRough=mix(rbRough,mix(.62,.26,wet),steep);

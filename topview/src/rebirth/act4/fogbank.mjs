@@ -1,6 +1,5 @@
 import {THREE} from '../../../characters/world-api.mjs';
 import {wind} from '../foliage.mjs';
-import {fogGLSL} from '../pipeline.mjs';
 import {airGLSL} from '../sky.mjs';
 
 // 해무. A bank of sea fog that stands round the map and never on it: the painter's
@@ -16,10 +15,15 @@ export const bankGLSL=`
 uniform vec4 bankShape,bankLight; // top, ragged, dense, reach; tone, lift
 uniform vec2 bankFoot;            // the water under it, drift
 // wide: metres between two looks. Nothing finer is read, or still fog turns to grain.
-float bankTop(vec2 p,float wide){
+// A look from so high (y, and the softness over it) that no wisp could reach it reads the broad swell only.
+float bankTop(vec2 p,float wide,float y){
   vec2 d=vec2(.9,.35)*bankFoot.y;float fine=log2(max(1.,wide*512.));
-  float a=textureLod(cloudMap,(p+d)*vec2(.0021,.0034)+.21,max(2.,fine-8.6)).g,b=textureLod(cloudMap,mat2(.8,.6,-.6,.8)*(p+d*1.8)*.0083+.6,max(2.,fine-6.9)).g,c=textureLod(cloudMap,(p+d*2.6)*.027,max(2.,fine-5.2)).r;
-  return bankFoot.x+bankShape.x*(1.+bankShape.y*((a-.5)*2.6+(b-.5)*1.1+(c-.5)*.30));
+  float a=textureLod(cloudMap,(p+d)*vec2(.0021,.0034)+.21,max(2.,fine-8.6)).g,swell=bankFoot.x+bankShape.x*(1.+bankShape.y*(a-.5)*2.6);
+  if(y>swell+bankShape.x*bankShape.y*.7)return swell;
+  float b=textureLod(cloudMap,mat2(.8,.6,-.6,.8)*(p+d*1.8)*.0083+.6,max(2.,fine-6.9)).g;
+  // From looks some forty metres apart the finest wisps are one even grey: the picture's own mean.
+  float c=fine<14.5?textureLod(cloudMap,(p+d*2.6)*.027,max(2.,fine-5.2)).r:.473;
+  return swell+bankShape.x*bankShape.y*((b-.5)*1.1+(c-.5)*.30);
 }
 /** Colour and share of the bank on the ray, as far as \`stop\`. */
 vec4 bankAlong(vec3 eye,vec3 unit,float stop){
@@ -37,9 +41,10 @@ vec4 bankAlong(vec3 eye,vec3 unit,float stop){
   for(int i=0;i<8;i++){
     float s=(float(i)+.3+.4*noise)/8.,t=from+run*mix(s,s*s,bend),wide=run*mix(.125,(float(i)*2.+1.)/64.,bend);
     vec3 q=eye+unit*t;vec2 past=max(max(lo-q.xz,q.xz-hi),0.);
-    float top=bankTop(q.xz,wide),soft=bankShape.x*.62+wide*abs(unit.y)*.6,in_=smoothstep(top+soft*.35,top-soft,q.y)*smoothstep(0.,bankShape.w,length(past));
+    float soft=bankShape.x*.62+wide*abs(unit.y)*.6,top=bankTop(q.xz,wide,q.y-soft*.35),in_=(1.-smoothstep(top-soft,top+soft*.35,q.y))*smoothstep(0.,bankShape.w,length(past));
     float a=1.-exp(-in_*bankShape.z*wide);
     crown+=left*a*smoothstep(top-soft*1.6,top,q.y);left*=1.-a;
+    if(left<.003)break; // nothing behind it is seen
   }
   float whole=1.-left;if(whole<.003)return vec4(0.);
   vec3 air=mix(fogRadiance(unit),clearSky(normalize(vec3(unit.x,.05,unit.z))),.45)*bankLight.rgb;
@@ -57,20 +62,9 @@ export function bankOf(ctx,{top=9,ragged=.5,dense=.05,reach=26,tone=[1,1,1],lift
 /** The bank alone, for a chapter behind the cape that has no sea of its own. */
 export function createBank(ctx,spec){
   const bank=bankOf(ctx,spec),{look}=ctx;
-  const uniforms={...look.sky,...look.fog,...wind,...bank.uniforms,bedArea:ctx.ground.uniforms.rbArea};
-  ctx.pass.veil={uniforms,on:()=>true,fragment:`
-precision highp float;
-varying vec2 uv0;
-uniform sampler2D scene;uniform mat4 viewToWorld;uniform vec4 bedArea;
-LENS
-${airGLSL}
-${fogGLSL}
-${bankGLSL}
-void main(){
-  vec4 color=textureLod(scene,uv0,0.);float raw=textureLod(depthMap,uv0,0.).r;
-  vec3 dir=mat3(viewToWorld)*viewRay(uv0);float stretch=length(dir);
-  vec4 b=bankAlong(viewToWorld[3].xyz,dir/stretch,raw<1.?eyeDepth(raw)*stretch:4000.);
-  gl_FragColor=vec4(mix(color.rgb,b.rgb,b.a),color.a);
-}`};
+  const uniforms={...look.sky,...wind,...bank.uniforms,bedArea:ctx.ground.uniforms.rbArea};
+  // It reads only the depth, so it goes in with the air: no second picture, no pass of its own.
+  ctx.pass.veil={uniforms,inlay:{head:`uniform vec4 bedArea;\n${airGLSL}\n${bankGLSL}`,
+    body:'{vec4 b=bankAlong(eye,unit,raw<1.?t:4000.);color=mix(color,b.rgb,b.a);}'}};
   bank.update();return {update:()=>bank.update()};
 }

@@ -179,7 +179,7 @@ export class BeastBreath{
           vec2 p=gl_PointCoord-.5;float r=length(p)*2.;
           float c=vSeed*6.283+vAge*1.1;mat2 m=mat2(cos(c),-sin(c),sin(c),cos(c));p=m*p;
           float curl=n(p*5.+vSeed*17.)*.62+n(p*11.-vAge*1.5)*.38;
-          float a=vAlpha*smoothstep(1.,.12,r+(curl-.5)*.75)*(.35+.9*curl);
+          float a=vAlpha*(1.-smoothstep(.12,1.,r+(curl-.5)*.75))*(.35+.9*curl);
           if(a<.004)discard;
           gl_FragColor=vec4(air*vec3(.115,.125,.135)+vec3(.010,.013,.018),a);
         }`});

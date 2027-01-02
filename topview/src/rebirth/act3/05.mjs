@@ -12,7 +12,7 @@ let streams;
 function under(ctx,at,[w,d]=[9,6]){
   const m=ctx.own(new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{...wind},
     vertexShader:'varying vec2 vAt;void main(){vAt=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:'uniform vec4 rbWind;varying vec2 vAt;void main(){float t=rbWind.z;vec2 p=vAt+vec2(sin(vAt.y*9.+t*1.1),cos(vAt.x*8.-t*.9))*.045;float d=length(p*vec2(1.,1.25));float a=exp(-d*d*5.)*(.82+.18*sin(t*.7+d*7.))*smoothstep(1.,.6,d);gl_FragColor=vec4(vec3(1.,.56,.22)*a*.15,1.);}'}));
+    fragmentShader:'uniform vec4 rbWind;varying vec2 vAt;void main(){float t=rbWind.z;vec2 p=vAt+vec2(sin(vAt.y*9.+t*1.1),cos(vAt.x*8.-t*.9))*.045;float d=length(p*vec2(1.,1.25));float a=exp(-d*d*5.)*(.82+.18*sin(t*.7+d*7.))*(1.-smoothstep(.6,1.,d));gl_FragColor=vec4(vec3(1.,.56,.22)*a*.15,1.);}'}));
   const o=ctx.mesh(new THREE.PlaneGeometry(w,d).rotateX(-Math.PI/2),m,{role:'none'});o.position.set(at[0],.05,at[1]);o.name='drowned lamp';o.renderOrder=5;o.raycast=()=>{};
 }
 // The day let in by the fallen crown, thick enough with damp to be seen from every shore.

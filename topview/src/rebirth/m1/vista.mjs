@@ -129,7 +129,7 @@ function paint(uniforms){
         tone+=(1.-cover)*a*c;cover+=(1.-cover)*a;
       }
       // Deep in the wood there is only shade between them.
-      float solid=smoothstep(.35*size,-.55*size,v);
+      float solid=(1.-smoothstep(-.55*size,.35*size,v));
       tone+=(1.-cover)*solid*vec3(.018,.023,.020)*ridgeSky;cover+=(1.-cover)*solid;
       if(cover<.02)discard;
       tone/=cover;
@@ -212,7 +212,7 @@ export function createVista(ground,look,crowns,home=[]){
         float road=pow(under,5.)*.45+pow(under,40.)*1.0,spark=smoothstep(.36,.76,grain*.5+slow*.5);
         mirror+=moonlight*vec3(.30,.38,.52)*(.10+road*(.34+1.0*spark*spark))*smoothstep(.0,.35,1.-bank);
         float air=.05+.50*vSide.w*vSide.w;
-        gl_FragColor=vec4(mix(mirror,eveningAir(d,vSide.w),air),a*smoothstep(1.,.90,vSide.w));
+        gl_FragColor=vec4(mix(mirror,eveningAir(d,vSide.w),air),a*(1.-smoothstep(.90,1.,vSide.w)));
       }`}));m.name='REBIRTH far river';
     const mesh=new THREE.Mesh(g,m);mesh.name='far river';mesh.renderOrder=-19;group.add(mesh);
   }
@@ -250,7 +250,7 @@ export function createVista(ground,look,crowns,home=[]){
         }`,fragmentShader:`varying vec2 vAt;varying vec2 vGain;
         void main(){float r=length(vAt);if(r>1.)discard;
           ${glint?`float a=(1.-r)*(1.-r)*(.6+.4*sin(vAt.y*17.+vGain.x*9.));gl_FragColor=vec4(vec3(1.10,.46,.15)*a*vGain.x,1.);`
-          :`float core=smoothstep(.30,.10,r),halo=pow(1.-r,3.);vec3 c=vGain.y>1.5?vec3(1.,.78,.52):vec3(1.,.55,.23);
+          :`float core=(1.-smoothstep(.10,.30,r)),halo=pow(1.-r,3.);vec3 c=vGain.y>1.5?vec3(1.,.78,.52):vec3(1.,.55,.23);
           gl_FragColor=vec4((c*core*5.5+vec3(1.,.42,.14)*halo*.60)*vGain.x,1.);`}}`}));
       const lights=new THREE.Mesh(g,m);lights.name=glint?'far lights on water':'far lights';lights.renderOrder=-18;group.add(lights);
     }

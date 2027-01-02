@@ -14,6 +14,6 @@ export function createFalls(ctx,rows,{lit=0xc8d6dc,deep=0x1d2c33}={}){
     fragmentShader:`uniform vec4 rbWind;uniform vec3 tone,deep;varying vec2 vU;varying float vF;
       float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
       void main(){float s=vU.y*5.2-rbWind.z*2.7*(.45+.55*sqrt(max(0.,vU.y)+.02)),a=n(vec2(vU.x*5.2,s*.9))*.55+n(vec2(vU.x*13.,s*2.1))*.45,foot=smoothstep(.72,1.,vU.y),w=smoothstep(.34,.80,a+foot*.34);
-        gl_FragColor=vec4(mix(deep,tone,w)*.62,(.42+.5*w)*smoothstep(1.,.88,vU.y+.08*a));}`}));
+        gl_FragColor=vec4(mix(deep,tone,w)*.62,(.42+.5*w)*(1.-smoothstep(.88,1.,vU.y+.08*a)));}`}));
   const o=ctx.mesh(g,m,{role:'none'});o.name='falls';o.renderOrder=4;o.raycast=()=>{};return o;
 }

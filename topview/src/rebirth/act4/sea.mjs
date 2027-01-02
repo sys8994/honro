@@ -136,7 +136,7 @@ void water(out float seen){
   mirror=mix(mirror,fogRadiance(r)*1.2,closed);
   // Cliffs, towers and lamps stand in the water too, torn sideways by the chop and fading with their height.
   if(fresnel>.045&&t<170.){
-    mat4 toView=inverse(viewToWorld);vec3 v=(toView*vec4(p,1.)).xyz,rv=mat3(toView)*normalize(r+vec3(-unit.z,0.,unit.x)*((N(p.xz*vec2(1.,1.4)+time*.07,.19).g-.5)*.62+(N(p.xz-time*.05,.62).r-.5)*.40+(wave.x-wave.y)*.8)*min(1.,seaShape.z*14.));
+    mat3 toView=transpose(mat3(viewToWorld));vec3 v=toView*(p-eye),rv=toView*normalize(r+vec3(-unit.z,0.,unit.x)*((N(p.xz*vec2(1.,1.4)+time*.07,.19).g-.5)*.62+(N(p.xz-time*.05,.62).r-.5)*.40+(wave.x-wave.y)*.8)*min(1.,seaShape.z*14.));
     float step_=.6+t*.05,go=step_*(.4+ign(gl_FragCoord.xy));
     for(int i=0;i<14;i++){
       vec3 q=v+rv*go;if(q.z>-.1)break;

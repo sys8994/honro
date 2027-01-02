@@ -76,7 +76,7 @@ vec2 faceSource(vec2 q,out float cavity,out float crease,out float under){
         // The eye turns inside the opening.
         under=y-newUp;
         // Shade the lid throws.
-        crease+=.55*max(0.,b.x)*smoothstep(2.2,0.,y-newUp);
+        crease+=.55*max(0.,b.x)*(1.-smoothstep(0.,2.2,y-newUp));
       }else p.y=foot-(foot-y)*(foot-low)/max(.05,foot-newLow);
     }
     crease+=.42*max(0.,b.x)*exp(-pow((y-newLow)/1.1,2.))*smoothstep(0.,.3,arc);
@@ -106,11 +106,11 @@ vec3 faceBall(vec2 q,float under){
   float r=length(d),soft=max(fwidth(r),.05),a=atan(d.y,d.x*side);
   vec3 white=faceWhite*(1.-.30*smoothstep(1.,2.3,abs(rest.x)/faceIrisAt.z));
   // Flesh in the inner corner.
-  white=mix(white,vec3(.33,.105,.085),smoothstep(-1.75,-2.6,rest.x/faceIrisAt.z)*.8);
+  white=mix(white,vec3(.33,.105,.085),(1.-smoothstep(-2.6,-1.75,rest.x/faceIrisAt.z))*.8);
   vec3 iris=faceIris*(1.+.16*sin(a*23.)+.1*sin(a*41.+1.3))*(.7+1.25*smoothstep(-.4,.9,d.y));
   iris*=1.-.78*smoothstep(.72,.98,r);iris*=smoothstep(.36,.36+max(.10,soft),r);
   vec3 c=mix(iris,white,smoothstep(1.-soft*.6,1.+soft*.6,r));
-  c*=1.-.72*smoothstep(3.2,-.2,under);
+  c*=1.-.72*(1.-smoothstep(-.2,3.2,under));
   // The light stays where it is, whichever way the eye turns.
   float g=length((rest-vec2(-side*.30*faceIrisAt.z,-.26*faceIrisAt.w+turn.y*.5))/faceIrisAt.zw);
   return mix(c,vec3(.86),(1.-smoothstep(.10,.10+max(.09,soft),g))*(1.-smoothstep(.9,1.05,r)));

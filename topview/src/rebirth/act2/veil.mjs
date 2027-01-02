@@ -36,12 +36,12 @@ export function createVeils(ctx,{rows=(ctx.packet.campaign?.manifest?.veils??[])
           float fall=sqrt(d*.9+.4)*6.-t*strand.x;
           float thread=vn(vec2(s*strand.y,fall*.32))*.62+vn(vec2(s*strand.z,fall*.7))*.38;
           float band=vn(vec2(s*.55,3.+d*.03)),open=smoothstep(.16,.52,band+.18*sin(s*.31));
-          float edge=smoothstep(0.,1.3,vUv.x)*smoothstep(0.,1.3,L-vUv.x)*smoothstep(0.,.8,d)${up?'*smoothstep(H,H*.45,d)':''};
+          float edge=smoothstep(0.,1.3,vUv.x)*smoothstep(0.,1.3,L-vUv.x)*smoothstep(0.,.8,d)${up?'*(1.-smoothstep(H*.45,H,d))':''};
           float body=smoothstep(.34,.86,thread);
           float a=edge*open*mix(.10,.62,body)*strand.w*run*smoothstep(.8,3.2,vFar);
           // When it stops, it stops from the top.
           a*=smoothstep(0.,.25,run-(1.-d/H)*.72);
-          vec3 c=mix(deep,tone,body*body)+tone*.8*${up?'smoothstep(1.6,0.,d)':'smoothstep(H-1.6,H,d)'}*vn(vec2(s*4.,t*3.));
+          vec3 c=mix(deep,tone,body*body)+tone*.8*${up?'(1.-smoothstep(0.,1.6,d))':'smoothstep(H-1.6,H,d)'}*vn(vec2(s*4.,t*3.));
           gl_FragColor=vec4(c,min(1.,a));
           if(a<.004)discard;
         }`,{

@@ -41,7 +41,7 @@ export function createBeads(ctx,{spots,amount=()=>1,color=0xcfeeee}={}){
   const o=ctx.mesh(g,film(ctx,{run,tone:{value:new THREE.Color(color)}},`uniform vec4 rbWind;attribute vec4 at;attribute vec2 seed;varying vec2 vAt;varying float vGain;
     void main(){float t=fract(seed.x+rbWind.z*(.055+.05*seed.y)),rise=t*t*(1.6-.6*t);vec3 p=at.xyz+vec3(sin(t*7.+seed.x*30.)*.10,rise*at.w,cos(t*6.+seed.y*30.)*.10);vec4 v=viewMatrix*vec4(p,1.);
       vGain=smoothstep(0.,.06,t)*(1.-smoothstep(.72,1.,t))*smoothstep(1.,3.,-v.z);vAt=position.xy;float r=(.022+.024*seed.y)*clamp(-v.z/9.,.22,1.);v.xy+=position.xy*vec2(r,r*(1.2+2.6*t));gl_Position=projectionMatrix*v;}`,
-    `uniform float run;uniform vec3 tone;varying vec2 vAt;varying float vGain;void main(){float d=length(vAt);if(d>1.)discard;gl_FragColor=vec4(tone*mix(.22,.9,smoothstep(.55,.0,length(vAt-vec2(-.25,.3)))),(1.-d*d*.6)*vGain*run*.8);}`),{role:'none'});
+    `uniform float run;uniform vec3 tone;varying vec2 vAt;varying float vGain;void main(){float d=length(vAt);if(d>1.)discard;gl_FragColor=vec4(tone*mix(.22,.9,(1.-smoothstep(.0,.55,length(vAt-vec2(-.25,.3))))),(1.-d*d*.6)*vGain*run*.8);}`),{role:'none'});
   o.name='rising drops';o.renderOrder=8;o.frustumCulled=false;o.raycast=()=>{};
   const api={update(){run.value=THREE.MathUtils.clamp(amount(ctx),0,1);o.visible=run.value>.004;}};api.update();return api;
 }

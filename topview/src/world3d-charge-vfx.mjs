@@ -247,7 +247,7 @@ void occult(vec2 p){
     float paper=(1.-smoothstep(-.03,.03,frame))*(.16+.10*noise(q*9.))*veil;
     glow(paper);halo=max(halo,paper*.8);
     float written=mix(.60,-.58,P);
-    float script=q.x-.13*sin(q.y*9.5)*smoothstep(.62,.40,abs(q.y));
+    float script=q.x-.13*sin(q.y*9.5)*(1.-smoothstep(.40,.62,abs(q.y)));
     float gate=step(written,q.y)*(1.-smoothstep(.58,.62,q.y));
     brushWarm(script,.030,gate*.95*veil*step(.02,P),q.y*4.);
     brushWarm(q.y-.52,.022,(1.-smoothstep(.13,.19,abs(q.x)))*smoothstep(.02,.12,P)*veil,q.x*5.);
@@ -358,7 +358,7 @@ uniform vec3 uColor,uAccent;
 varying float vAlpha,vWarm;
 void main(){
   float d=length(gl_PointCoord-.5);
-  float a=smoothstep(.5,.12,d)*vAlpha*.55;
+  float a=(1.-smoothstep(.12,.5,d))*vAlpha*.55;
   if(a<.01)discard;
   gl_FragColor=vec4(mix(uColor,uAccent,vWarm),a);
   #include <colorspace_fragment>

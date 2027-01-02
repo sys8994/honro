@@ -45,7 +45,7 @@ vec3 skyLight(vec3 d,bool fine){
     if(starlight>0.){
       vec3 q=d*170.;vec3 cell=floor(q);vec3 f=fract(q)-.5;
       float r=fract(sin(dot(cell,vec3(12.9898,78.233,37.719)))*43758.5453);
-      float star=step(.9935,r)*smoothstep(.34,.0,length(f))*(.35+1.4*fract(r*917.));
+      float star=step(.9935,r)*(1.-smoothstep(.0,.34,length(f)))*(.35+1.4*fract(r*917.));
       c+=star*starlight*smoothstep(.10,.45,d.y);
     }
     if(moonlight>0.){
@@ -75,7 +75,7 @@ vec3 skyLight(vec3 d,bool fine){
   float edge=clamp(.5+(body-ahead)*5.2,0.,1.);
   float silver=pow(s,10.)*(1.-thick);
   vec3 cloud=mix(cloudShade,cloudLit,clamp(edge*(.35+.65*sideLight)*(1.-thick*.55)+silver,0.,1.));
-  cloud=mix(cloud,clearSky(vec3(d.x,.03,d.z)),smoothstep(.17,.015,d.y)*.85);
+  cloud=mix(cloud,clearSky(vec3(d.x,.03,d.z)),(1.-smoothstep(.015,.17,d.y))*.85);
   c=mix(c,cloud,a*cloudShape.y*smoothstep(.0,.05,d.y));
   return c;
 }
@@ -152,7 +152,7 @@ ${airGLSL}
 void main(){
   vec3 d=normalize(worldRay);
   vec3 up=clearSky(normalize(vec3(d.x,max(d.y,.01),d.z)));
-  vec3 low=mix(woods,earth,smoothstep(-.02,-.35,d.y));
+  vec3 low=mix(woods,earth,(1.-smoothstep(-.35,-.02,d.y)));
   gl_FragColor=vec4(min(mix(low,up,smoothstep(.06,.26,d.y)),vec3(6.)),1.);
 }`;
 
