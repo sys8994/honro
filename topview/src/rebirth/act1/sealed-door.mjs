@@ -155,8 +155,8 @@ function cordage(m,path,r,seed,tone=.92){
 function strawRope(m,a,b,sag,r,seed,age,cut=[0,1],home=[0,0,0]){
   const q=rng(3000+seed*17),whole=len(sub(b,a)),n=Math.ceil(whole/.045),path=Array.from({length:n+1},(_,i)=>{const t=i/n;return sub(add(mix(a,b,t),[0,-4*t*(1-t)*sag+.02*Math.sin(t*40+seed),.03*Math.sin(t*23+seed)]),home);}).slice(Math.round(cut[0]*n),Math.round(cut[1]*n)+1),long=whole*(cut[1]-cut[0]),tone=lerp(1.15,.36,age);
 // Three strands laid left-handed, as for no rope anyone uses; the grooves between them stay dark.
-  const lay=(t,j)=>.5+.5*Math.cos(3*(j/16*TAU+t*long*4.6/Math.max(.6,r*9)));
-  sweep(m,'HR_thatch',path,{ring:round(16),size:()=>r,uv:(p,l)=>[p*2.4+l*1.9,l*2.2],jitter:(t,j)=>.74+.42*Math.sqrt(lay(t,j))+.10*(noise(t*long*22,j*1.3,seed)-.5),tint:(t,j)=>{const v=tone*(.34+.92*lay(t,j))*(.78+.44*noise(t*long*9,j,seed));return [v*1.30,v*1.0,v*.56];}});
+const lay=j=>.5+.5*Math.cos(3*j/15*TAU);
+  sweep(m,'HR_thatch',path,{ring:round(15),size:()=>r,roll:t=>t*long*.75/Math.max(.05,r),uv:(p,l)=>[p*2.4,l*2.2],jitter:(t,j)=>.72+.46*Math.sqrt(lay(j))+.05*(noise(t*long*14,j*.7,seed)-.5),tint:(t,j)=>{const v=tone*(.30+.95*lay(j))*(.84+.32*noise(t*long*5,j*.5,seed));return [v*1.30,v*1.0,v*.56];}});
   const tufts=Math.round(long/.52);
   for(let i=1;i<tufts;i++){
     const p=path[Math.round(i/tufts*(path.length-1))],l=q.in(.22,.52),lean=q.in(-.10,.10);

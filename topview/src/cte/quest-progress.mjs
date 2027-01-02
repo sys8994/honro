@@ -8,6 +8,7 @@ export const questRoles = Object.freeze({
   ritual:role('의식','✧','#b6deec'),
   hostile:role('제압','◆','#e49a82'),
   destructible:role('파괴','◆','#e49a82'),
+  closing:role('닫기','◆','#e49a82'),
   rescue:role('구조','✚','#a7dec7'),
   protect:role('보호','⬟','#a7dec7'),
   blocker:role('차단','×','#e49a82')
@@ -20,6 +21,7 @@ export const questGlyphs={
   ritual:[[0,-1],[.26,-.26],[1,0],[.26,.26],[0,1],[-.26,.26],[-1,0],[-.26,-.26],[0,-1]],
   hostile:[[0,-1],[1,.55],[0,.25],[-1,.55],[0,-1]],
   destructible:[[-.85,-.85],[.85,-.85],[.85,.85],[-.85,.85],[-.85,-.85]],
+  closing:[[-.85,-.85],[.85,-.85],[.85,.85],[-.85,.85],[-.85,-.85]],
   rescue:[[0,-1],[0,1],null,[-1,0],[1,0]],
   protect:[[-.85,-.8],[.85,-.8],[.68,.37],[0,1],[-.68,.37],[-.85,-.8]],
   blocker:[[-.65,-.65],[.65,.65],null,[-.65,.65],[.65,-.65]]
@@ -38,7 +40,7 @@ const types = Object.freeze({
   ritual:{ref:'marker',role:'ritual',title:(n,s)=>n+'에서 '+(s.actionName||'의식 시작'),condition:(n,s)=>s.performer?koreanParticle(s.performer,'이','가')+' '+(s.areaName??n)+'에 들어가야 합니다.':'의식 담당자가 '+n+'에 들어가야 합니다.',input:'의식 시작',action:'ritual'},
   install:{ref:'marker',role:'ritual',title:n=>n+' 설치',condition:()=> '설치할 터 안에 서고 가까운 위협이 없어야 합니다.',input:'설치',action:'receiver'},
   destroy:{ref:'object',role:'destructible',title:n=>n+' 파괴',condition:()=> '대상의 내구도가 모두 소진되면 완료됩니다.'},
-  gate:{ref:'anchor',role:'destructible',title:()=>'장승들이 끌어 올리는 돌문을 닫아라',condition:()=>'끄는 장승이 줄에서 떨어져 나갈수록 문이 내려옵니다.'},
+  gate:{ref:'anchor',role:'closing',title:()=>'장승들이 끌어 올리는 돌문을 닫아라',condition:()=>'끄는 장승이 줄에서 떨어져 나갈수록 문이 내려옵니다.'},
   defeat:{ref:'actor',role:'hostile',title:n=>n+' 제압',condition:()=> '표시된 대상이 쓰러지면 완료됩니다.'},
   rescue:{ref:'marker',role:'rescue',title:n=>n+' 구조',condition:n=>n+' 곁에서 구조하세요. 가까운 위협이 구조를 막을 수 있습니다.',input:'구조',action:'rescue'},
   contact:{ref:'actor',role:'rescue',title:n=>n+'에 접근',condition:n=>'동행이 '+n+'에 가까이 가면 접촉이 성립합니다.'},

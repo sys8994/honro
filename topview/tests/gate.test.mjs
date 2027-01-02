@@ -7,7 +7,7 @@ import {gateReading,readGate} from '../src/cte/gate.mjs';
 
 const CREW=8,tick=1/60;
 function open(ajar=.16){
-  const rows=Array.from({length:CREW},(_,i)=>['hound',15+(i%2?-.95:.95),8+Math.floor(i/2)*1.75+(20-8-5.25)*ajar]);
+  const rows=Array.from({length:CREW},(_,i)=>['hound',15+(i%2?.95:-.95),8+Math.floor(i/2)*1.75+(20-8-5.25)*ajar]);
   const q=field([...rows,['hound',26,20]],{heroes:[['archer',4,20]]}),{b,map}=q,stand=(id,x,y)=>map.anchors[id]={x:x*scale/map.cell,y:y*scale/map.cell,z:0,surfaceId:q.hero.surfaceId};
   map.anchors={...map.anchors};
   stand('door',15,3);stand('sill',15,4.4);stand('from',15,8);stand('to',15,20);

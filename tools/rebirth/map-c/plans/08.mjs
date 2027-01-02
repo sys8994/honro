@@ -31,7 +31,7 @@ const lead={level:9,elite:true};
 const straw=(role,x,y,look,body)=>foe('human',role,x,y,look,{name:'들린 허수아비',body:'straw-'+body});
 const posted=(role,x,y,look,more)=>foe('warden',role,x,y,look,{name:'걷는 장승',...more});
 const DOOR=[60,-21];
-const HAUL=Array.from({length:12},(_,i)=>[60-.03*(i>>1)+(i&1?1:-1)*(.86+.1*((i*5)%3)),-8.4+(i>>1)*1.72+(i&1?.34:0)]);
+const HAUL=Array.from({length:12},(_,i)=>[60-.03*(i>>1)+(i&1?1:-1)*(.86+.1*((i*5)%3)),-8.0+(i>>1)*1.75+(i&1?.26:0)]);
 const FOES={
   // Who pulls: two files with the rope between them, faces to the door.
   ...Object.fromEntries(HAUL.map(([x,y],i)=>['pull-'+i,foe('warden','E1',+x.toFixed(2),+y.toFixed(2),[60,-40],{name:'끄는 장승',body:'post-'+(1+i*3%4),...(i<2&&lead)})])),
@@ -58,7 +58,7 @@ const waits=(ids,...a)=>Object.fromEntries(ids.map(id=>[id,wait(...a)]));
 const bound=alarm=>({mission:'wait',trigger:'flag',flag:'event:'+alarm,alarm});
 const GATE={door:'gate-door',inset:.6,threshold:'threshold',from:'haul-from',to:'haul-to',wheel:'gate-wheel',rope:'gate-rope',
   // Metres the slab goes up, how far it stands open when one first sees it, rounds to the top.
-  lift:4.5,ajar:.22,rounds:7,least:4,
+  lift:4.5,ajar:.22,rounds:7,least:6,
   crew:HAUL.map((_,i)=>'pull-'+i),rush:['mouth-0','mouth-1','mouth-2','mouth-3','mouth-4','mouth-5'],rushAt:.34};
 const BEHAVIORS={
   ...Object.fromEntries(GATE.crew.map(id=>[id,bound('let-go')])),...Object.fromEntries(GATE.rush.map(id=>[id,{...wait('scree',8.5,'rush')}])),

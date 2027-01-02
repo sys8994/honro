@@ -11,7 +11,7 @@
 //   ajar, lift, rounds  how far up it starts (0–1), its height in metres, how
 //                       many enemy turns a full crew needs from there
 //   rush, rushAt        who makes for the gap, and how wide it has to be
-const PACE=2.3,GRIP=1.15,SPACING=1.75,ABREAST=.95,HEAVES=3,BEAT=1.15,SETTLE=.5,SLIP=.035,LINGER=.9,UP=.4,CRUSH=340;
+const PACE=2.3,GRIP=1.15,SPACING=1.75,ABREAST=.95,HEAVES=3,BEAT=1.15,SETTLE=.5,SLIP=.055,LINGER=.9,UP=.4,CRUSH=340;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),alive=u=>!!u&&!u.dead&&u.hp>0;
 const flagsOf=b=>(b.honroState??={}).flags??={};
 
@@ -81,7 +81,7 @@ function plan(map){
   plans.set(g,p={a,x,y,m,run:d-rows*SPACING*m});return p;
 }
 function slot(map,i,open){
-  const {a,x,y,m,run}=plan(map),d=Math.floor(i/2)*SPACING*m+run*open,side=(i%2?1:-1)*ABREAST*m;
+  const {a,x,y,m,run}=plan(map),d=Math.floor(i/2)*SPACING*m+run*open,side=(i%2?-1:1)*ABREAST*m;
   return {x:a.x+x*d-y*side,y:a.y+y*d+x*side};
 }
 const foot=(e,u)=>e.walkOrigin(u);

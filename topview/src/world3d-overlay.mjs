@@ -225,7 +225,7 @@ export class WorldMarks {
           const next=point&&{x:foot.x+point[0]*scale,y:foot.y+point[1]*scale,z:foot.z+.095};
           wSegment(last,next);last=next;
         }
-        if(mark.primary&&['object','ritual','destructible','protect'].includes(mark.questRole)){
+        if(mark.primary&&['object','ritual','destructible','closing','protect'].includes(mark.questRole)){
           for(const side of [-1,1]){
             const corner={x:foot.x+side*scale,y:foot.y-side*scale,z:foot.z+.095};
             const cap={...corner,z:corner.z+.18};

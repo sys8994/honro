@@ -72,10 +72,11 @@ function cordSkin(){
         transformed.xz+=rbWind.xy*rbWind.w*bow*.03*sin(t*1.7+_cord.y*.6);
         float away=length((modelViewMatrix*vec4(transformed,1.)).xyz),wide=clamp(rbLine*away/_cord.z,1.,3.8);
         transformed+=normal*_cord.z*wide*step(_cord.x,pull.z);
-        vCord=vec3(_cord.y,_cord.z,wide);
+        // The lay of the strands goes by the thickness of the cord, and leans across it.
+        vCord=vec3(_cord.y*1.785/_cord.z+normal.y*1.3,_cord.z,wide);
       }`);
     shader.fragmentShader='varying vec3 vCord;\n'+shader.fragmentShader
-      .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=mix(.62+.52*abs(sin(vCord.x*210.)),.9,clamp((vCord.z-1.)*1.5,0.,1.));')
+      .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=mix(.5+.68*abs(sin(vCord.x)),.9,clamp((vCord.z-1.)*1.5,0.,1.));')
       .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vColor*.15;');
   };
   return {material,pulls,moved,line};

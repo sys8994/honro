@@ -70,7 +70,7 @@
         x: point.x,
         y: point.y + u.h * .5
       }, from = e.damageAim(copy), to = e.damageAim(who);
-      const h = e.collision(from, to, 3, u.id, [], true, [], true, true, HONRO_CORE.SKILLS[u.loadout[0]]);
+      const h = e.collision(from, to, 3, u.id, [], true, [], true);
       if (h?.unit?.id !== who.id) continue;
       const cost = dist(rt, point) + Math.max(0, nearby * .45 - dist(point, gt)) * .8;
       if (!best || cost < best.cost) best = {
