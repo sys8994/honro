@@ -205,8 +205,8 @@ k.prop('hollow-buddhas','act2-small-buddhas-rough',[45.8,13],{face:[45.8,30]}).p
 k.corestones('town-stones',{rows:[[9.8,21,2.1,{long:1.5,yaw:80}],[10.6,31.4,1.3],[9.6,43.6,1.1,{long:1.5,yaw:70}],[10.8,67.6,1.2],[10.6,79,.9],[60.6,31.4,1.7,{long:1.4,yaw:30}],[64.6,25.4,2.1,{long:1.2,yaw:70,split:.14}],[20.6,16.4,1.9,{long:1.3,yaw:10}],[12.6,23.4,1.5],[57.4,14.4,2.2,{long:1.4,yaw:-20}],[100.6,21.6,1.6,{yaw:20}],[108.4,23,1.3],[83.4,35.6,1.4,{yaw:60}],[128.4,14,1.9],[132,8,2.1,{long:1.4,yaw:40}],[28.4,18.6,1.6,{long:1.4,yaw:30}],[32.6,20,1],[126.6,71.2,1],[88.8,81.8,.9],[36.4,97,.8]],box:[34,10,68,34],where:(x,y)=>k.bare(x,y)<.4?.6:.1,count:10,size:[.5,1.4]});
 k.prop('tower-seat','act3-soban',[W-5.4,20.8]).prop('flower-a','act2-asters',[62.2,17.2],{pad:false}).prop('flower-b','act2-asters',[60.4,20.8],{pad:false,scale:.8});
 
-const wood=(id,o)=>k.scatter({id,of:{pine_a:55,pine_b:45},step:3,scale:[.86,1.3],slope:[0,46],wet:[2,99],...o});
-wood('grove',{way:[2.4,40],limit:120,density:(x,y)=>x<66&&y<44?.8*smooth(fbm(x*.08,y*.08,3,21),.36,.58)*smooth(y,27,18):x>74&&x<98&&y<34?.5:y>100?.22:0});
+const wood=(id,o)=>k.scatter({id,of:{pine_a:34,pine_b:28,'act1-oak-a':13,'act1-oak-b':12,'act1-hornbeam':7,'act1-hornbeam-b':6},step:3,scale:[.86,1.3],slope:[0,46],wet:[2,99],...o});
+wood('grove',{way:[2.4,40],limit:120,density:(x,y)=>x<66&&y<44?.95*smooth(fbm(x*.08,y*.08,3,21),.36,.58)*smooth(y,27,18):x>74&&x<98&&y<34?.8:y>100?.5:0});
 k.scatter({id:'bamboo',of:{'act4-bamboo-a':40,'act4-bamboo-b':35,'act4-bamboo-c':25},step:2,scale:[.62,.9],slope:[0,40],way:[.5,99],wet:[.8,99],limit:60,density:(x,y)=>y>97.4&&y<108&&x>99&&x<128?.85:y<14&&x>108&&x<128?.6:Math.hypot(x-97,y-18)<4?.5:0});
 k.brush({density:.8,where:(x,y)=>x<70||y<34||y>76}).brush({id:'weeds',density:.55,where:(x,y)=>x>76&&y>33&&y<77}).scree({density:.5,where:(x,y)=>x<70||y<32}).bank({density:1.4}).cover({where:(x,y)=>x<70&&Math.hypot(x-20,y-69)>6});
 

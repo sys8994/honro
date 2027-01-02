@@ -151,7 +151,7 @@
   "rock-back": {
    "xy": [10.4, 37],
    "surfaceId": "ground",
-   "heightRange": [11.14, 11.94]
+   "heightRange": [11.13, 11.93]
   },
   "brow": {
    "xy": [106.6, 26],

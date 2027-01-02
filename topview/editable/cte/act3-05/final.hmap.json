@@ -694,17 +694,36 @@
       "id": "q-over-e",
       "kind": "doodad",
       "modelAxes": [
-        0.85,
+        0.55,
         1,
         1
       ],
       "part": "town",
-      "rotation": 0.07,
+      "rotation": 0,
       "scale": 1,
       "surfaceId": "ground",
-      "x": 54.5,
-      "y": 68.2,
-      "z": 3.42
+      "x": 53.95,
+      "y": 68.3,
+      "z": 3.4
+    },
+    {
+      "airborne": true,
+      "asset": "act3-roof-plank",
+      "floor": true,
+      "id": "q-over-f",
+      "kind": "doodad",
+      "modelAxes": [
+        0.6,
+        1,
+        1
+      ],
+      "part": "edge",
+      "rotation": 1.571,
+      "scale": 1,
+      "surfaceId": "ground",
+      "x": 45.45,
+      "y": 82.3,
+      "z": 0.57
     },
     {
       "airborne": true,
@@ -1111,8 +1130,8 @@
       "rotation": -0.419,
       "scale": 1,
       "surfaceId": "ground",
-      "x": 56.6,
-      "y": 67.6
+      "x": 57.1,
+      "y": 67.2
     },
     {
       "asset": "act3-goods-b",

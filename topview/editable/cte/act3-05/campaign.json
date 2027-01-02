@@ -406,7 +406,7 @@
    "site": {
     "xy": [57, 70],
     "surfaceId": "ground",
-    "heightRange": [3.2, 4]
+    "heightRange": [3.19, 3.99]
    }
   },
   "from-water/2": {

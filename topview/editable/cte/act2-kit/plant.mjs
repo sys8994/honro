@@ -1,5 +1,4 @@
-// What stands on the ground: seeded, thinned by rules, never in the way of
-// feet, of water or of the lens.
+// What stands on the ground: seeded, and placed by what the ground there can carry.
 import {clamp,lerp,smooth,round,hash,seedOf,fbm} from './form.mjs';
 import {vegetationProfile} from '../../../src/cte/vegetation.mjs';
 
@@ -18,6 +17,9 @@ export function planter({plan,land,doodads,onRock,rects}){
   const stand=[];
   for(const t of land.trails)for(let i=0;i<t.line.length;i+=2)stand.push(t.line[i].slice(0,3));
   for(const s of land.shelves){const r=s.r??Math.min(...(s.half??[4,4]));for(const [a,b] of [[0,0],[-.7,0],[.7,0],[0,-.7],[0,.7]])stand.push([s.at[0]+a*r,s.at[1]+b*r,s.at[2]]);}
+  // Act 3 (21..30) plants by the place alone. The chapters of acts 2 and 4 were grown with this rule and keep their woods until they
+  // are made anew (TERRAIN-3); then it goes.
+  const sightline=!(plan.stage>20&&plan.stage<31);
   /** Would a body on walked ground vanish behind this? The lens hangs 42 degrees to the south. */
   const veils=(x,y,{low=0,high,half})=>{
     const base=land.at(x,y);let hidden=0;
@@ -38,7 +40,7 @@ export function planter({plan,land,doodads,onRock,rects}){
     return {...(vegetationProfile(asset)&&{slopeAdapt:true}),...(loose.has(asset)&&t>0?{zOffset:-round(.27*scale*Math.min(1,t))}:{})};
   };
   let serial=0;
-  function scatter({id='wild'+(++serial),of,step=2.4,density=1,scale=[.8,1.35],way=[.6,99],slope=[0,38],wet=[.6,99],deep=1.6,wall=[-99,99],roofed,margin=4,gap=.15,veil=true,limit=600,where}){
+  function scatter({id='wild'+(++serial),of,step=2.4,density=1,scale=[.8,1.35],way=[.6,99],slope=[0,38],wet=[.6,99],deep=1.6,wall=[-99,99],roofed,margin=4,gap=.15,veil=sightline,limit=600,where}){
     const s0=(seed+seedOf(id))%99991,kinds=(Array.isArray(of)?of.map(r=>Array.isArray(r)?r:[r,1]):Object.entries(of)).filter(([name])=>doodads[name]),sum=kinds.reduce((a,[,b])=>a+b,0);
     const {ox,oy,w,h,cell}=land;let count=0;if(!kinds.length)return 0;
     const x0=Math.max(ox+2,px0-margin),x1=Math.min(ox+w*cell-2,px1+margin),y0=Math.max(oy+2,py0-margin),y1=Math.min(oy+h*cell-2,py1+margin);

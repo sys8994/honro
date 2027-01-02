@@ -160,7 +160,7 @@ town('q-watch','act3-tower',[50.9,66.2,STREET],toward(90));flight('q-watch-top',
 town('q-under-a','act3-two-board',[51.4,76.6,STREET],toward(150));town('q-under-b','act3-low-hut',[36.2,80.2,STREET],toward(165));town('q-under-c','act3-low-hut',[50.4,60.6,STREET],toward(-60));
 // Whoever came back for their goods laid planks from roof to roof.
 plank('q-over-a',[50.4,71.3,.42],90,1.62);plank('q-over-b',[46.4,65.7,.57],-51,1.7);
-plank('q-over-c',[46.1,64.2,3.27],-38,1.85);plank('q-over-e',[54.5,68.2,3.42],4,.85);plank('q-over-d',[36.8,61.4,3],0,1.75);
+plank('q-over-c',[46.1,64.2,3.27],-38,1.85);plank('q-over-e',[53.95,68.3,3.4],0,.55);k.prop('q-over-f','act3-roof-plank',[45.45,82.3],{yaw:90,axes:[.6,1,1],pad:false,airborne:true,floor:true,z:.57,part:'edge'});plank('q-over-d',[36.8,61.4,3],0,1.75);
 // Posts driven in pairs: to stand at one is to stand at the other.
 for(const [id,at,face] of [['stake-east-a',[86,90.6],[96,80]],['stake-east-b',[92,69.6],[80,80]],['stake-gut-a',[56.4,62.4],[40,50]],['stake-gut-b',[30.6,45.4],[50,60]],['stake-hall-a',[82.6,39.6],[66,34]],['stake-hall-b',[65.6,32.6],[80,40]]])k.prop(id,'act3-stake',at,{face});
 
@@ -176,7 +176,7 @@ k.work('deep-gate',[56,5.3],HALL-3.84,{stone:['cave-stone-gate-open']},{face:[56
 k.twin('hall-gate',['cave-stone-gate-closed','cave-stone-gate-open'],[56,20.3],{face:[56,40],flag:'open'});
 // The race went out over the brink in a wooden trough. The trough is broken. The water has not noticed.
 for(const [i,[x,y]] of [[35.6,46.4],[39.8,50.6]].entries())k.work('flume-'+i,[x,y],GUT+.3-i*.3,{part:['act3-flume'+(i?'-broken':'')]},{face:[x-7,y+7.1],part:'flume'});
-k.prop('goods-a','act3-goods-a',[89.8,62.4],{yaw:20}).prop('goods-b','act3-goods-b',[101.6,66],{yaw:-30}).prop('goods-c','act3-goods-a',[95.6,75],{yaw:70}).prop('goods-d','act3-goods-b',[63.4,68],{yaw:10}).prop('goods-e','act3-goods-a',[56.6,67.6],{yaw:-24}).prop('goods-f','act3-goods-b',[90.6,40.6],{yaw:40}).prop('goods-g','act3-goods-a',[45.4,100.2],{yaw:8}).prop('goods-h','act3-sack-stack',[50,100.6],{yaw:-6}).prop('goods-k','act3-goods-b',[80.4,98.4],{yaw:-12});
+k.prop('goods-a','act3-goods-a',[89.8,62.4],{yaw:20}).prop('goods-b','act3-goods-b',[101.6,66],{yaw:-30}).prop('goods-c','act3-goods-a',[95.6,75],{yaw:70}).prop('goods-d','act3-goods-b',[63.4,68],{yaw:10}).prop('goods-e','act3-goods-a',[57.1,67.2],{yaw:-24}).prop('goods-f','act3-goods-b',[90.6,40.6],{yaw:40}).prop('goods-g','act3-goods-a',[45.4,100.2],{yaw:8}).prop('goods-h','act3-sack-stack',[50,100.6],{yaw:-6}).prop('goods-k','act3-goods-b',[80.4,98.4],{yaw:-12});
 k.lay(k=>{for(const [i,[asset,x,y,yaw]] of [['act3-goods-a',79.6,83,24],['act3-sack-stack',88,78.9,-17],['act3-goods-a',88.6,85,70],['act3-goods-b',90.9,84.9,8],['act3-goods-b',95,84.7,30]].entries())k.prop('isle-'+i,asset,[x,y],{yaw,pad:false});});
 k.prop('tags','act3-tag-rack',[93.6,65.6],{face:[90,74]}).prop('spoons','act3-spoons',[99.6,71.4],{face:[92,74]}).prop('shelf-far','act3-bookshelf-b',[85.6,31.4],{face:[86,44]}).prop('hoist','cave-hoist',[76.4,97.6],{yaw:0}).prop('cart','act3-load-cart',[24.4,97],{yaw:80}).prop('kiln-jars','act2-jars',[110.4,92.8],{yaw:20}).prop('kiln-jars-b','act2-jars',[107.4,97.8],{yaw:-50}).prop('last-table','act3-soban',[111.6,97.4]);
 k.lay(k=>{for(const [i,[a,x,y]] of [['act3-goods-b',105.6,78.6],['act2-sent-lamp',86.6,16.2],['cave-oil-lamp',112.2,82.4],['act2-sent-lamp',108.4,48.4],['cave-stalagmite',109.2,44.6],['cave-stalagmite',109.6,49.6]].entries())k.prop('drain-lamp-'+i,a,[x,y],{pad:false,airborne:true,z:k.ground(x,y)+.02});});

@@ -211,7 +211,7 @@ lamps('lights-west',[6.6,38.0],[10.9,37.6],9.6);
 for(const [i,[x,y,z,yaw]] of [[12,-14,17,8],[48,-15,18,180],[86,-13,17,-6],[-42,30,10,90],[-40,62,6,80],[140,36,9,-90]].entries())lay('city-'+i,'act3-quarter-'+'acbdca'[i],x,y,z,yaw);
 
 const day=(x,y)=>y<79;
-k.scatter({id:'hill-wood',of:{pine_a:55,pine_b:45},step:3.2,scale:[.86,1.35],slope:[0,46],way:[1.6,60],limit:90,roofed:false,density:(x,y)=>day(x,y)&&(y<9||x<-12||x>111)?.55:day(x,y)&&y>62&&!(x>40&&x<62)?.10:0});
+k.scatter({id:'hill-wood',of:{pine_a:32,pine_b:26,'act1-oak-a':16,'act1-oak-b':14,'act1-hornbeam':6,'act1-hornbeam-b':6},step:3.2,scale:[.86,1.35],slope:[0,46],way:[1.6,60],limit:153,roofed:false,density:(x,y)=>day(x,y)&&(y<9||x<-12||x>111)?.9:day(x,y)&&y>62&&!(x>40&&x<62)?.24:0});
 k.brush({density:.9,limit:260,where:(x,y)=>day(x,y)&&!(x>18&&x<87&&y>15&&y<55)});
 k.bank({density:.9,where:day});k.scree({density:.4,limit:50,where:day});
 

@@ -253,7 +253,7 @@ treads('tread-inner-b',[[64,54],[69.8,51.8]],INNER);treads('tread-foot',[[77.4,4
 // What grows. Bamboo closes the back of the house; pine stands on the rock.
 const grove=(x,y)=>Math.max(1-smooth(Math.hypot((x-24)/11,(y-10.6)/3.4),.8,1.15),1-smooth(Math.hypot((x-67)/11,(y-6.4)/3),.8,1.15),1-smooth(Math.hypot((x-41)/2.2,(y-19.6)/4),.8,1.2),1-smooth(Math.hypot((x-1)/2,(y-15)/7),.8,1.2),1-smooth(Math.hypot((x-90)/8,(y-5)/3),.8,1.2));
 k.scatter({id:'bamboo',of:{'act4-bamboo-a':30,'act4-bamboo-b':40,'act4-bamboo-c':30},step:2.3,scale:[.75,1.1],slope:[0,46],way:[1.1,60],limit:46,veil:false,density:(x,y)=>grove(x,y)*.95});
-k.scatter({id:'pine',of:{pine_a:55,pine_b:45},step:3.6,scale:[.8,1.25],slope:[0,46],way:[1.6,60],limit:26,density:(x,y)=>x<16&&y<24||x>113&&y<20||polygonDistance(brow,x,y)<4||polygonDistance(gone,x,y)<0?0:x>98&&y>8&&y<52?.34:x<22&&y>12&&y<52?.3:y<6?.4:0});
+k.scatter({id:'pine',of:{pine_a:40,pine_b:30,'act1-oak-a':10,'act1-oak-b':10,'act1-hornbeam-b':10},step:3.6,scale:[.8,1.25],slope:[0,46],way:[1.6,60],limit:44,density:(x,y)=>x<16&&y<24||x>113&&y<20||polygonDistance(brow,x,y)<4||polygonDistance(gone,x,y)<0?0:x>98&&y>8&&y<52?.7:x<22&&y>12&&y<52?.62:y<6?.8:0});
 for(const [i,[x,y,tx,ty,s]] of [[20.6,13.6,21.6,16,1],[24.8,13.4,25.2,15.6,1.1],[28.6,12.9,28.8,15.4,1],[33,11.6,33.8,13.6,1.05],[37.6,10.2,38.2,12.4,.95]].entries())P('bow-'+i,i%3===1?'act4-bamboo-bow-b':'act4-bamboo-bow-a',[x,y],{face:[tx,ty],scale:s});
 P('rift-gods','act2-small-buddhas-rough',[76,4.8],{face:[76,12]});P('rift-bowl','act2-offerings',[76,6.2],{yaw:20,scale:.8});
 k.brush({density:1,way:[.3,22],where:(x,y)=>y<94||y>99});

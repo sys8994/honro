@@ -161,10 +161,10 @@ k.prop('stele','act3-stele-scratched',[49.4,28],{face:[54,44]}).prop('hill-table
 // Over the hill, the town: hundreds of roofs, some lamps.
 for(const [i,[x,y,z,yaw,q]] of [[10,-13,5.6,8,'c'],[42,-16,5,-10,'a'],[74,-13.4,5.2,7,'b'],[107,-16,5.8,-12,'d'],[59,-42,3.4,14,'c'],[90,-41,3.4,188,'a'],[142,32,4.8,82,'b'],[142,64,4,100,'c']].entries())k.work('city-'+i,[x,y],z,{part:['act3-quarter-'+q]},{yaw,part:'city'});
 
-k.scatter({id:'pine-dark',of:{pine_a:55,pine_b:45},step:2.9,scale:[.9,1.4],slope:[0,46],way:[1.5,60],limit:40,density:(x,y)=>x<33&&y<56&&y>13&&Math.hypot((x-21)/9.5,(y-36)/5.6)>1&&!(x>12&&x<27&&y>15&&y<31)?.86:0});
+k.scatter({id:'pine-dark',of:{pine_a:36,pine_b:30,'act1-birch':10,'act1-birch-b':8,'act1-fir':8,'act1-fir-b':8},step:2.9,scale:[.9,1.4],slope:[0,46],way:[1.5,60],limit:68,density:(x,y)=>x<33&&y<56&&y>13&&Math.hypot((x-21)/9.5,(y-36)/5.6)>1&&!(x>12&&x<27&&y>15&&y<31)?.86:0});
 k.scatter({id:'slope-stone',of:{'act2-pond-stone-a':1,'act2-pond-stone-b':2,'act2-cliff-pine-b':1},step:4,scale:[.7,1.2],slope:[4,44],way:[1.4,60],limit:40,density:(x,y,a)=>y>46&&y<63&&x>44&&x<102?.42:0});
 k.scatter({id:'yard-stone',of:{'act2-pond-stone-a':2,'act2-pond-stone-b':2,'act2-pond-stone-c':2},step:3.2,scale:[.5,1.1],way:[1.2,60],limit:14,density:(x,y,a)=>a.wet<2.6?.55:0});
-k.scatter({id:'pine',of:{pine_a:55,pine_b:45},step:3.6,scale:[.9,1.5],slope:[0,46],way:[4.4,60],limit:52,density:(x,y)=>y<56&&y>14&&(x>33&&x<38||x>103)&&Math.hypot(x-117,y-17)>5?.62:0});
+k.scatter({id:'pine',of:{pine_a:36,pine_b:30,'act1-birch':10,'act1-birch-b':8,'act1-fir':8,'act1-fir-b':8},step:3.6,scale:[.9,1.5],slope:[0,46],way:[4.4,60],limit:88,density:(x,y)=>y<56&&y>14&&(x>33&&x<38||x>103)&&Math.hypot(x-117,y-17)>5?.85:0});
 k.brush({density:.45,where:(x,y)=>y<60&&y>14});
 
 k.anchors({'trace-spring':[84.9,58.8],'trace-ice':[11.2,95.4],'trace-last':[115.4,94.6],wash:[31,95.8],under:[84,96.6],kiln:[18,66],nameless:[21.4,37],hut:[18.4,21],jaesil:[93,39.4],mill:[108.6,75],hole:[42,57],'trace-kiln':[25.4,64.4],'trace-floor':[39.6,79],'trace-wash':[32,96.2],'trace-nameless':[21.6,37.4],'trace-hut':[19,21],'trace-hole':[38.6,53.2],'trace-jaesil':[93.4,38.6],'trace-mill':[107.8,73.6],'trace-dye':[94.6,80.4],'trace-far':[56,103.2],start:[13,86.6],lane:[40,87],shop:[62,72.6],beam:[65.6,70.8],chest:[78.4,70.6],hill:[56,45],graves:[60,43.6],ward:[58,44.4],'ward-b':[55.6,44.8],top:[63,27.6],lookout:[66.4,26.4],rear:[106,59],exit:[114,48.6],out:'exit',forge:[55.4,69],hide:[74.6,24.4],

@@ -299,7 +299,7 @@ k.sow('buckwheat',{poly:[[114.6,57.4],[119,57],[118.6,60],[114.6,60]]},{poly:[[1
 // Behind the wall the town goes on; its lamps are the only ones over the fog.
 for(const [i,[x,y,z,yaw]] of [[14,-9,13.2,0],[46,-10,14,0],[78,-10,14.6,0],[-8,24,8.4,90]].entries())k.work('city-'+i,[x,y],z,{part:[i%2?'act3-quarter-b':'act3-quarter-a']},{face:yaw?[x+20,y]:[x,y+20],part:'city'});
 k.scatter({id:'willow',of:{'act2-willow-old':100},step:9,scale:[.8,1.1],slope:[0,30],way:[2.5,40],limit:5,density:(x,y)=>x>112&&y>64&&y<72||x<10&&y>61?.7:0});
-k.scatter({id:'pine',of:{pine_a:55,pine_b:45},step:3.4,scale:[.9,1.4],slope:[0,46],way:[2.6,60],limit:46,density:(x,y)=>x>88&&y<37||y<9||x>124&&y<52||x<8&&y<40?.5:0});
+k.scatter({id:'pine',of:{pine_a:38,pine_b:30,'act1-oak-a':12,'act1-oak-b':10,'act1-hornbeam':10},step:3.4,scale:[.9,1.4],slope:[0,46],way:[2.6,60],limit:78,density:(x,y)=>x>88&&y<37||y<9||x>124&&y<52||x<8&&y<40?.85:0});
 k.scatter({id:'bamboo',of:{'act4-bamboo-a':2,'act4-bamboo-b':2,'act4-bamboo-c':1},step:2.3,scale:[.6,.9],slope:[0,40],way:[1.4,50],limit:22,density:(x,y,a)=>x>125&&y>43&&y<58||x>38&&x<44&&y<16&&y>13||x>14&&x<20&&y<20?.8:0});
 k.scatter({id:'flowers',of:{'act2-asters':3,'act2-irises':2,'act2-azalea':2},step:2.2,scale:[.8,1.25],slope:[0,36],way:[.3,9],limit:60,density:(x,y,a)=>a.wet<3.4&&x<30&&y<62?.35:k.bare(x,y)>.05&&k.bare(x,y)<.6?.2:.03});
 k.scatter({id:'wet-stone',of:{'act2-pond-stone-a':2,'act2-pond-stone-b':2,'act2-pond-stone-c':1},step:3,scale:[.5,1.2],way:[1,60],wet:[-.4,1.6],limit:34,density:(x,y,a)=>x<30&&y<64?.4:x>84&&y<78?.3:0});
