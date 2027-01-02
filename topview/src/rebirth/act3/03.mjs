@@ -6,7 +6,9 @@ const telling=app=>app?.dialogue?.lines?.[app.dialogue.index]?.[2]?.rowId?.start
 const roost=[[86,90.6,.2],[88.2,89.2,1.1],[83.4,89.2,2.0]];
 export default {
   profile:'act3-03',
-  land:()=>import('./lands/03.mjs').then(m=>({...m.default,bare:1})),
+  land:()=>import('./lands/03.mjs').then(m=>({...m.default,bare:1,
+    // What the quay looks out on is a river with a far side, not a basin.
+    broad:{level:0,line:[[-132,132,30,.1],[-70,112,34,.1],[-26,100,34,.1],[8,103,36.5,.1],[48,112,31,.1],[92,116,33,.1],[136,105,34.5,.1],[176,98,31,.1],[226,112,27,.1],[272,134,25,.1]]}})),
   palette:[{...roseMist}],
   traits:{moving:['bar-crane-a','bar-crane-b','bar-crane-c'],rock:{from:'granite',moss:.35},ring:true,woods:true,cover:true,leaves:true,sun:false,lamp:{power:2.2,reach:1.8},water:{shallow:[.040,.044,.044],deep:[.010,.016,.020],open:.42}},
   async dress(ctx){
