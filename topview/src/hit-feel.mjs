@@ -19,8 +19,10 @@ export const blowWeight=(actual,max)=>clamp(actual/Math.max(1,max)/.45,0,1);
 export function blowBeat({blow,weight=0,guarded=false}){
   const stroke=blow?.stroke?.count>1?blow.stroke:null;
   // A wave passes through a body: lighter than anything that goes in.
-  const accent=stroke?clamp(1+.8*(stroke.force-.35)/1.15,1,1.8):blow?.closing?1.2:blow?.direct===false?.5+.4*weight:.9+.5*weight;
-  return {accent:guarded?accent*.5:accent,beat:stroke?.index??blow?.pass,
+  const heft=stroke?clamp((stroke.force-.35)/1.15,0,1):0;
+  const accent=stroke?1+.8*heft:blow?.closing?1.2:blow?.direct===false?.5+.4*weight:.9+.5*weight;
+  // A heavy cut is heavy on a great body too, however little life it took.
+  return {accent:guarded?accent*.5:accent,weight:guarded?weight:Math.max(weight,heft),beat:stroke?.index??blow?.pass,
     holds:!guarded&&blow?.direct!==false&&(!stroke||stroke.index===stroke.count-1)};
 }
 

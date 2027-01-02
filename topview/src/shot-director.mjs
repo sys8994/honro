@@ -122,6 +122,10 @@ export class ShotStory{
       if(shape.kind==='ringShell')return scene('ring',points,{...shape.at,z:shape.at.z-.3});
       return scene(shape.kind==='ricochet'?'bent':'wave',points);
     }
+    // One that has come apart in the air is seen by all the places it comes
+    // down at: whatever springs up between them starts the instant they land.
+    const parted=live.find(p=>p.worldSkill?.children)?.worldSkill;
+    if(parted)return scene('wave',[parted.split,...parted.children.flatMap(c=>c.landed?[c]:[c,ahead(c,.2)])].filter(Boolean));
     // A wire lying open is looked down into until it has closed.
     const wire=live.find(p=>p.ring)?.ring;
     if(wire)return scene('ring',waveReach({kind:'ringShell',...wire}),{...wire.at,z:wire.at.z+.5});

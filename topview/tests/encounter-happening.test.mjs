@@ -24,7 +24,7 @@ test('the threads are looked along, with their owner and everyone caught, before
   assert.equal(follow(idle,empty),false);assert.equal(idle.seen.length,0);
 });
 test('a stake that goes off on another turn is seen with whoever it threw, and on the own turn it is not',()=>{
-  const burst={type:'fx',name:'stakeBurst',xyz:{x:5,y:0,z:0},size:200},hurt=(targetId,xyz)=>({type:'fx',name:'worldDamage',xyz,hit:{targetId}});
+  const burst={type:'fx',name:'stakeBurst',xyz:{x:5,y:0,z:0},size:200},hurt=(targetId,xyz,stake=targetId==='away'?undefined:burst.xyz)=>({type:'fx',name:'worldDamage',xyz,hit:{targetId,stake}});
   const scene=stage(),e=engine({side:1,phase:'enemy'},units[3]);
   observeEncounter(scene,e,burst);observeEncounter(scene,e,hurt('caught',at.caught));observeEncounter(scene,e,hurt('away',at.away));
   assert.ok(follow(scene,e));
@@ -32,4 +32,13 @@ test('a stake that goes off on another turn is seen with whoever it threw, and o
   assert.ok(scene.seen[0].some(p=>p.x>6.3)&&scene.seen[0].some(p=>p.x<3.7));
   const own=stage(),mine=engine({side:0,phase:'flight'},units[0]);
   observeEncounter(own,mine,burst);assert.equal(follow(own,mine),false);
+});
+test('a stake that only bites is looked at when it bites out of sight, and never twice for what it keeps up',()=>{
+  const bite={type:'fx',name:'worldDamage',xyz:at.caught,hit:{targetId:'caught',stake:{x:5,y:0,z:0}}};
+  const watch=coverage=>({...stage(),fieldCoverage:()=>({coverage,occluded:false})}),e=engine({side:1,phase:'enemy'},units[3]);
+  const seen=watch(1);observeEncounter(seen,e,bite);assert.equal(follow(seen,e),false);
+  const away=watch(.5);observeEncounter(away,e,bite);observeEncounter(away,e,{...bite,hit:{...bite.hit,targetId:'other'}});
+  assert.ok(follow(away,e));assert.ok([at.caught,at.other].every(p=>away.seen[0].includes(p)));
+  // Mending, slowing and the rest of a standing stake carry no wound.
+  const still=watch(.5);observeEncounter(still,e,{type:'fx',name:'ring',xyz:at.caught});assert.equal(follow(still,e),false);
 });

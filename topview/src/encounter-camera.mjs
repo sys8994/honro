@@ -83,16 +83,21 @@ const happeningPoints=({engine:e,ids,stake})=>{
 };
 
 export function observeEncounter(scene,e,ev){
-  const hit=ev.name==='worldDamage'?ev.hit:null;
-  if(ev.name==='stakeBurst'&&valid(ev.xyz)&&(e.b.side!==0||e.b.phase==='summon')){
+  const hit=ev.name==='worldDamage'?ev.hit:null,away=e.b.side!==0||e.b.phase==='summon';
+  if(ev.name==='stakeBurst'&&valid(ev.xyz)&&away){
     const group=encounterState(scene,e);
     if(group){
       group.events.set('stake',{kind:'stake',world:{...ev.xyz},damage:0,priority:45,footing:ev.xyz.z,until:performance.now()+spanMs});
       group.resultSample=0;
     }else happen(scene,e,[],{at:{...ev.xyz},radius:ev.size/e.combat3d.scale});
+  }else if(hit?.stake&&away){
+    // A burst is shown with everyone it reached. Any other stake calls the eye
+    // only for a wound it deals out of sight; what it merely keeps up does not.
+    const going=scene.happening,u=e.unit(hit.targetId);
+    if(going?.stake&&going.engine===e&&near(hit.stake,going.stake.at)<.5)going.ids.add(hit.targetId);
+    else if(u&&!encounterState(scene,e)&&scene.fieldCoverage?.([{world:hit.stake},{u,world:e.actorWorld(u)}],0).coverage<1)
+      happen(scene,e,[hit.targetId],{at:hit.stake,radius:0});
   }
-  const going=scene.happening;
-  if(hit&&going?.stake&&going.engine===e&&performance.now()<going.until-spanMs+500&&valid(ev.xyz)&&near(ev.xyz,going.stake.at)<going.stake.radius+2)going.ids.add(hit.targetId);
   const contact=ev.type==='encounterContact'?ev:null;
   const bodyContact=ev.encounterBodyContact;
   const launch=ev.type==='topviewActorLaunch'?ev.encounterTarget:null;

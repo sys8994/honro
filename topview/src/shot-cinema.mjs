@@ -27,6 +27,8 @@ export function brink(point,{sweep,bodies,within=cinema.brink}){
   }
   return at;
 }
+// Seconds until a timed flight ends by itself, in the open air as well.
+export const expiry=p=>p.planar?.mode===p.mode?p.planar.seconds-(p.flightAge??0):Infinity;
 export function shotPace(shot,dt){
   if(!shot||shot.option!=='chase'||shot.followActor||shot.plain)return 1;
   shot.slowed??=0;shot.hushed??=0;

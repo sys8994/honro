@@ -112,3 +112,9 @@ test('돌격이 가르는 몸마다 제 박자로 울린다',()=>{
   assert.ok(beats.every(b=>shaken.admit('dash',5,b.beat)));
   assert.equal(shaken.admit('dash',5,3),false);
 });
+test('the heavy last cut holds longest even on a body it barely wounds',()=>{
+  const [light,,heavy]=[.35,.35,1.5].map((force,index)=>blowBeat({blow:{direct:true,stroke:{index,count:3,force}},weight:.05}));
+  assert.equal(light.weight,.05);assert.equal(heavy.weight,1);
+  const stop=new HitStop();stop.strike(heavy);assert.ok(Math.abs(stop.left-HIT.hold-HIT.heavy)<1e-9);
+  assert.equal(blowBeat({blow:{direct:true,stroke:{index:2,count:3,force:1.5}},weight:0,guarded:true}).weight,0);
+});

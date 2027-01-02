@@ -2053,7 +2053,7 @@ export function withWorldCombat(Base,C,space,world){
         contact.z>=body.low-.32&&contact.z<=body.high+.32?contact:center;
       const hit={id:this.hitFxSerial=(this.hitFxSerial??0)+1,actual,targetId:target.id,
         extent:Math.max(body.high-body.low,body.radius*2),radius:body.radius,surface:at===contact,
-        ...this.blowReceipt(direct,p,source,target)};
+        ...(p?.mode==='stake'&&source?.xyz?{stake:worldPoint(source.xyz)}:null),...this.blowReceipt(direct,p,source,target)};
       if(this.enemyGroup?.solo===false&&p){
         const flight=this.visualStep?.p;
         if(flight&&flight.id===p.id)this.encounterContacts.add(flight);
