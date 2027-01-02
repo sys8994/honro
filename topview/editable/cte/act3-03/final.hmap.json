@@ -5321,8 +5321,8 @@
       "kind": "doodad",
       "rotation": 4.4,
       "surfaceId": "ground",
-      "x": 52.2,
-      "y": 27.6
+      "x": 51.6,
+      "y": 28.4
     },
     {
       "asset": "trap-deadwood",
@@ -5330,8 +5330,8 @@
       "kind": "doodad",
       "rotation": 6.12,
       "surfaceId": "ground",
-      "x": 62.6,
-      "y": 27.8
+      "x": 62.8,
+      "y": 28.8
     }
   ],
   "environment": {

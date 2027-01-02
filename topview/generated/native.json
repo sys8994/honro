@@ -374,8 +374,8 @@
     },
     "2": {
       "mapId": "act1-02-cte2",
-      "elevationRevision": "cte1-d66fb3adf9ad5f75",
-      "bindingRevision": "cte-act1-443be01a5d346f77"
+      "elevationRevision": "cte1-42223b010381b08c",
+      "bindingRevision": "cte-act1-263fa2899ba38be9"
     },
     "3": {
       "mapId": "act1-03-seonangnaru-v4",
@@ -479,8 +479,8 @@
     },
     "23": {
       "mapId": "act3-03-g3",
-      "elevationRevision": "cte1-673d1926042858eb",
-      "bindingRevision": "cte-act3-3ac24b591162c894"
+      "elevationRevision": "cte1-20f5c8470565a489",
+      "bindingRevision": "cte-act3-1813a99778b2cdbc"
     },
     "24": {
       "mapId": "act3-04-g3",
@@ -570,11 +570,11 @@
   },
   "publishedGenerations": [
     {
-      "sourceSha": "5109ad87ea31288eb097b8bc8067310e95cf412a",
-      "publishedAt": "2027-01-02T09:56:17Z",
+      "sourceSha": "6f56edfd79955897ef64888bf96352d417d6bea4",
+      "publishedAt": "2027-01-02T11:14:52Z",
       "publishedAtPrecision": "instant",
       "publicationOrder": 0,
-      "evidence": "https://github.com/sys8994/honro/actions/runs/53281024890",
+      "evidence": "https://github.com/sys8994/honro/actions/runs/53289208385",
       "files": [
         {
           "path": "topview/generated/act1-data.0f30d31717cc1396.mjs",
