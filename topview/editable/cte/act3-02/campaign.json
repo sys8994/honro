@@ -69,6 +69,174 @@
    "radius": 13,
    "after": "hunt",
    "alarm": "deep"
+  },
+  "drying-ledgerGhost-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "drying"
+  },
+  "drying-ledgerGhost-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "drying"
+  },
+  "drying-ledgerGhost-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "drying"
+  },
+  "drying-ledgerGhost-4": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "drying"
+  },
+  "east-yard-sealGuard-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 14,
+   "after": "hunt",
+   "alarm": "east-yard"
+  },
+  "east-yard-sealGuard-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 14,
+   "after": "hunt",
+   "alarm": "east-yard"
+  },
+  "east-yard-human-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 14,
+   "after": "hunt",
+   "alarm": "east-yard"
+  },
+  "east-yard-human-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 14,
+   "after": "hunt",
+   "alarm": "east-yard"
+  },
+  "west-hall-sealGuard-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "west-hall"
+  },
+  "west-hall-sealGuard-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "west-hall"
+  },
+  "west-hall-ledgerGhost-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "west-hall"
+  },
+  "school-ghost-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "school"
+  },
+  "school-ghost-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "school"
+  },
+  "school-ghost-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "school"
+  },
+  "stair-crew-human-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "stair-crew"
+  },
+  "stair-crew-human-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "stair-crew"
+  },
+  "stair-crew-human-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "stair-crew"
+  },
+  "stacks-ledgerGhost-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "stacks"
+  },
+  "stacks-ledgerGhost-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "stacks"
+  },
+  "stacks-ledgerGhost-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "stacks"
+  },
+  "stacks-ledgerGhost-4": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "stacks"
+  },
+  "garden-ghost-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "garden"
+  },
+  "garden-ghost-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "garden"
+  },
+  "garden-ghost-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "garden"
   }
  },
  "schemaVersion": 1,
@@ -175,10 +343,23 @@
    "xy": [92.4, 104],
    "surfaceId": "ground",
    "heightRange": [-1.7, -0.9]
+  },
+  "start-knight": {
+   "xy": [27.2, 39.8],
+   "surfaceId": "ground",
+   "heightRange": [5.6, 6.4]
+  },
+  "start-mage": {
+   "xy": [28.6, 54.6],
+   "surfaceId": "ground",
+   "heightRange": [5.62, 6.42]
   }
  },
  "placements": {
-  "p-archer": "start"
+  "p-archer": "start",
+  "p-knight": "start-knight",
+  "p-mage": "start-mage",
+  "p-occultist": "start-mage"
  },
  "actorSites": {
   "yard-ledger": {
@@ -400,6 +581,246 @@
     "surfaceId": "ground",
     "heightRange": [-0.4, 0.4]
    }
+  },
+  "drying-ledgerGhost-1": {
+   "kind": "ledgerGhost",
+   "level": 12,
+   "role": "A3",
+   "site": {
+    "xy": [38.3, 41],
+    "surfaceId": "ground",
+    "heightRange": [5.6, 6.4]
+   }
+  },
+  "drying-ledgerGhost-2": {
+   "kind": "ledgerGhost",
+   "level": 12,
+   "role": "A3",
+   "site": {
+    "xy": [40.1, 42.6],
+    "surfaceId": "ground",
+    "heightRange": [5.6, 6.4]
+   }
+  },
+  "drying-ledgerGhost-3": {
+   "kind": "ledgerGhost",
+   "level": 12,
+   "role": "A3",
+   "site": {
+    "xy": [42.5, 40.8],
+    "surfaceId": "ground",
+    "heightRange": [5.6, 6.4]
+   }
+  },
+  "drying-ledgerGhost-4": {
+   "kind": "ledgerGhost",
+   "level": 12,
+   "role": "A3",
+   "site": {
+    "xy": [37, 43.2],
+    "surfaceId": "ground",
+    "heightRange": [5.6, 6.4]
+   }
+  },
+  "east-yard-sealGuard-1": {
+   "kind": "sealGuard",
+   "level": 12,
+   "role": "A4",
+   "site": {
+    "xy": [72.6, 39.6],
+    "surfaceId": "ground",
+    "heightRange": [5.6, 6.4]
+   }
+  },
+  "east-yard-sealGuard-2": {
+   "kind": "sealGuard",
+   "level": 12,
+   "role": "A4",
+   "site": {
+    "xy": [74.3, 41.3],
+    "surfaceId": "ground",
+    "heightRange": [5.6, 6.4]
+   }
+  },
+  "east-yard-human-1": {
+   "kind": "human",
+   "level": 12,
+   "role": "A4",
+   "site": {
+    "xy": [70.9, 41],
+    "surfaceId": "ground",
+    "heightRange": [5.6, 6.4]
+   }
+  },
+  "east-yard-human-2": {
+   "kind": "human",
+   "level": 12,
+   "role": "A4",
+   "site": {
+    "xy": [76.1, 39.2],
+    "surfaceId": "ground",
+    "heightRange": [5.6, 6.4]
+   }
+  },
+  "west-hall-sealGuard-1": {
+   "kind": "sealGuard",
+   "level": 12,
+   "role": "B3",
+   "site": {
+    "xy": [39.5, 27.4],
+    "surfaceId": "ground",
+    "heightRange": [8.8, 9.6]
+   }
+  },
+  "west-hall-sealGuard-2": {
+   "kind": "sealGuard",
+   "level": 12,
+   "role": "B3",
+   "site": {
+    "xy": [41.7, 26],
+    "surfaceId": "ground",
+    "heightRange": [8.8, 9.6]
+   }
+  },
+  "west-hall-ledgerGhost-1": {
+   "kind": "ledgerGhost",
+   "level": 12,
+   "role": "B3",
+   "site": {
+    "xy": [43.4, 27.9],
+    "surfaceId": "ground",
+    "heightRange": [8.8, 9.6]
+   }
+  },
+  "school-ghost-1": {
+   "kind": "ghost",
+   "level": 12,
+   "role": "E1",
+   "site": {
+    "xy": [46.5, 76],
+    "surfaceId": "ground",
+    "heightRange": [10.8, 11.6]
+   }
+  },
+  "school-ghost-2": {
+   "kind": "ghost",
+   "level": 12,
+   "role": "E1",
+   "site": {
+    "xy": [49.2, 77.3],
+    "surfaceId": "ground",
+    "heightRange": [10.8, 11.6]
+   }
+  },
+  "school-ghost-3": {
+   "kind": "ghost",
+   "level": 12,
+   "role": "E1",
+   "site": {
+    "xy": [52.7, 78.4],
+    "surfaceId": "ground",
+    "heightRange": [10.8, 11.6]
+   }
+  },
+  "stair-crew-human-1": {
+   "kind": "human",
+   "level": 12,
+   "role": "B4",
+   "site": {
+    "xy": [76.2, 64.6],
+    "surfaceId": "ground",
+    "heightRange": [2.72, 3.52]
+   }
+  },
+  "stair-crew-human-2": {
+   "kind": "human",
+   "level": 12,
+   "role": "B4",
+   "site": {
+    "xy": [76.9, 69.5],
+    "surfaceId": "ground",
+    "heightRange": [1.02, 1.82]
+   }
+  },
+  "stair-crew-human-3": {
+   "kind": "human",
+   "level": 12,
+   "role": "B4",
+   "site": {
+    "xy": [75.7, 70.5],
+    "surfaceId": "ground",
+    "heightRange": [0.99, 1.79]
+   }
+  },
+  "stacks-ledgerGhost-1": {
+   "kind": "ledgerGhost",
+   "level": 12,
+   "role": "C4",
+   "site": {
+    "xy": [62.4, 98.3],
+    "surfaceId": "ground",
+    "heightRange": [-0.4, 0.4]
+   }
+  },
+  "stacks-ledgerGhost-2": {
+   "kind": "ledgerGhost",
+   "level": 12,
+   "role": "C4",
+   "site": {
+    "xy": [64.4, 100.2],
+    "surfaceId": "ground",
+    "heightRange": [0.24, 1.04]
+   }
+  },
+  "stacks-ledgerGhost-3": {
+   "kind": "ledgerGhost",
+   "level": 12,
+   "role": "C4",
+   "site": {
+    "xy": [61.2, 102.6],
+    "surfaceId": "ground",
+    "heightRange": [1.9, 2.7]
+   }
+  },
+  "stacks-ledgerGhost-4": {
+   "kind": "ledgerGhost",
+   "level": 12,
+   "role": "C4",
+   "site": {
+    "xy": [66, 99.1],
+    "surfaceId": "ground",
+    "heightRange": [0.32, 1.12]
+   }
+  },
+  "garden-ghost-1": {
+   "kind": "ghost",
+   "level": 12,
+   "role": "E2",
+   "site": {
+    "xy": [92.8, 32.4],
+    "surfaceId": "ground",
+    "heightRange": [7.2, 8]
+   }
+  },
+  "garden-ghost-2": {
+   "kind": "ghost",
+   "level": 12,
+   "role": "E2",
+   "site": {
+    "xy": [95.3, 33.6],
+    "surfaceId": "ground",
+    "heightRange": [7.18, 7.98]
+   }
+  },
+  "garden-ghost-3": {
+   "kind": "ghost",
+   "level": 12,
+   "role": "E2",
+   "site": {
+    "xy": [97.3, 31.8],
+    "surfaceId": "ground",
+    "heightRange": [7.2, 8]
+   }
   }
  },
  "spawnSites": {
@@ -442,6 +863,26 @@
     "surfaceId": "ground",
     "heightRange": [0.21, 1.01]
    }
+  },
+  "from-dock/4": {
+   "kind": "human",
+   "level": 12,
+   "role": "S1",
+   "site": {
+    "xy": [96.2, 87.6],
+    "surfaceId": "ground",
+    "heightRange": [0.6, 1.4]
+   }
+  },
+  "from-dock/5": {
+   "kind": "human",
+   "level": 12,
+   "role": "S1",
+   "site": {
+    "xy": [98.6, 92.3],
+    "surfaceId": "ground",
+    "heightRange": [0.25, 1.05]
+   }
   }
  },
  "waveSites": {},
@@ -450,5 +891,6 @@
   "locationId": "rest-act3-02",
   "center": [95, 6.4],
   "z": 11.6
- }
+ },
+ "laid": ["start-knight", "start-mage", "drying-ledgerGhost-1", "drying-ledgerGhost-2", "drying-ledgerGhost-3", "drying-ledgerGhost-4", "east-yard-sealGuard-1", "east-yard-sealGuard-2", "east-yard-human-1", "east-yard-human-2", "west-hall-sealGuard-1", "west-hall-sealGuard-2", "west-hall-ledgerGhost-1", "school-ghost-1", "school-ghost-2", "school-ghost-3", "stair-crew-human-1", "stair-crew-human-2", "stair-crew-human-3", "stacks-ledgerGhost-1", "stacks-ledgerGhost-2", "stacks-ledgerGhost-3", "stacks-ledgerGhost-4", "garden-ghost-1", "garden-ghost-2", "garden-ghost-3", "from-dock/4", "from-dock/5"]
 }

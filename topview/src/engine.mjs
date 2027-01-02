@@ -904,7 +904,9 @@ export function spatialEngine(C,space,projection,world) {
         };
         const tryAlternate=range=>{
           if(plan.alternate||t.side===u.side||u.honroTargetId&&(u.honroTargetUntil||0)>=b.round)return false;
-          const next=C.targetOptions(this,u,t,3).find(target=>target!==t&&this.guidanceTarget(u,target));
+          // No way to the one on the roof: whoever else it has to do with comes next,
+          // the same one a marksman turns to when his line is shut.
+          const next=[...C.targetOptions(this,u,t,3),...this.attackTargets(u,t,false)].find(target=>target!==t&&this.guidanceTarget(u,target));
           if(!next)return false;
           plan.alternate=next.id;t=next;u.tvPrey=t.id;
           move(range,false);

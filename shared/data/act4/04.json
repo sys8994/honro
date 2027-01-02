@@ -4,26 +4,22 @@
  "steps": [
   {
    "id": "shelf",
-   "kind": "clear",
+   "kind": "reach",
    "label": "아랫길",
-   "title": "파도 턱의 혼과 농게 물리치기",
-   "group": [
-    "A1",
-    "B1"
-   ],
+   "title": "파도 턱으로 내려가기",
    "at": "shelf",
-   "hint": "벼랑 아래 파도 턱과 중턱"
+   "hint": "벼랑 아래 파도 턱과 중턱",
+   "radius": 6,
+   "optional": true
   },
   {
    "id": "arch",
-   "kind": "clear",
+   "kind": "reach",
    "label": "해문",
-   "title": "해문 아래를 비우기",
-   "group": [
-    "C1"
-   ],
+   "title": "해문 밑으로 가기",
    "at": "arch",
-   "hint": "아랫길 서쪽, 바위문 아래"
+   "hint": "아랫길 서쪽, 바위문 아래",
+   "radius": 6
   },
   {
    "id": "cave",
@@ -47,28 +43,20 @@
   },
   {
    "id": "slip",
-   "kind": "clear",
+   "kind": "reach",
    "label": "윗턱",
-   "title": "엉뚱한 굴에서 나온 혼 막기",
-   "group": [
-    "slip"
-   ],
+   "title": "윗턱으로 오르기",
    "at": "brow",
-   "hint": "해문 서쪽 위의 바위턱"
+   "hint": "해문 서쪽 위의 바위턱",
+   "radius": 6
   },
   {
    "id": "out",
    "kind": "reach",
    "label": "벼랑길 끝",
-   "title": "대숲으로 드는 벼랑길 끝에 모이기",
+   "title": "대숲으로 드는 벼랑길 끝으로 나가기",
    "at": "exit",
    "radius": 5,
-   "who": [
-    "archer",
-    "mage",
-    "knight",
-    "occultist"
-   ],
    "hint": "난파선 곁 비탈을 올라 서쪽으로"
   }
  ],

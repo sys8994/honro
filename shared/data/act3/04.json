@@ -7,7 +7,7 @@
    "kind": "clear",
    "label": "뒤뜰 계단",
    "title": "집 뒤 계단의 물귀신",
-   "group": "B2",
+   "radius": 9,
    "at": "under-gate",
    "parallelGroup": "ways",
    "effects": [
@@ -27,7 +27,7 @@
    "kind": "clear",
    "label": "동쪽 샛문",
    "title": "샛문을 막은 봉문군",
-   "group": "B3",
+   "radius": 9,
    "at": "lane-gate",
    "parallelGroup": "ways",
    "effects": [

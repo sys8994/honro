@@ -69,10 +69,16 @@
    "xy": [87.6, 29.4],
    "surfaceId": "ground",
    "heightRange": [-1.82, -1.02]
+  },
+  "start-knight": {
+   "xy": [37, 90.6],
+   "surfaceId": "ground",
+   "heightRange": [7.21, 8.01]
   }
  },
  "placements": {
-  "p-archer": "start"
+  "p-archer": "start",
+  "p-knight": "start-knight"
  },
  "actorSites": {
   "road-hound": {
@@ -238,6 +244,146 @@
     "xy": [37.2, 41.2],
     "surfaceId": "ground",
     "heightRange": [17.2, 18]
+   }
+  },
+  "ring-ghost-1": {
+   "kind": "ghost",
+   "level": 9,
+   "role": "B2",
+   "site": {
+    "xy": [33.1, 71.2],
+    "surfaceId": "ground",
+    "heightRange": [8.9, 9.7]
+   }
+  },
+  "ring-ghost-2": {
+   "kind": "ghost",
+   "level": 9,
+   "role": "B2",
+   "site": {
+    "xy": [36.8, 73.4],
+    "surfaceId": "ground",
+    "heightRange": [8.9, 9.7]
+   }
+  },
+  "ring-ghost-3": {
+   "kind": "ghost",
+   "level": 9,
+   "role": "B2",
+   "site": {
+    "xy": [30.2, 68.2],
+    "surfaceId": "ground",
+    "heightRange": [8.26, 9.06]
+   }
+  },
+  "ring-ghost-4": {
+   "kind": "ghost",
+   "level": 9,
+   "role": "B2",
+   "site": {
+    "xy": [38.2, 70.2],
+    "surfaceId": "ground",
+    "heightRange": [8.89, 9.69]
+   }
+  },
+  "shoulder-picks-1": {
+   "kind": "picks",
+   "level": 9,
+   "role": "D1",
+   "site": {
+    "xy": [77.4, 81],
+    "surfaceId": "ground",
+    "heightRange": [6.72, 7.52]
+   }
+  },
+  "shoulder-picks-2": {
+   "kind": "picks",
+   "level": 9,
+   "role": "D1",
+   "site": {
+    "xy": [80.8, 82.8],
+    "surfaceId": "ground",
+    "heightRange": [5.22, 6.02]
+   }
+  },
+  "shoulder-picks-3": {
+   "kind": "picks",
+   "level": 9,
+   "role": "D1",
+   "site": {
+    "xy": [78.2, 83.4],
+    "surfaceId": "ground",
+    "heightRange": [5.36, 6.16]
+   }
+  },
+  "lake-hound-1": {
+   "kind": "hound",
+   "level": 9,
+   "role": "D2",
+   "site": {
+    "xy": [88, 50],
+    "surfaceId": "ground",
+    "heightRange": [6.21, 7.01]
+   }
+  },
+  "lake-hound-2": {
+   "kind": "hound",
+   "level": 9,
+   "role": "D2",
+   "site": {
+    "xy": [87, 45.2],
+    "surfaceId": "ground",
+    "heightRange": [5.35, 6.15]
+   }
+  },
+  "lake-hound-3": {
+   "kind": "hound",
+   "level": 9,
+   "role": "D2",
+   "site": {
+    "xy": [89.8, 47.6],
+    "surfaceId": "ground",
+    "heightRange": [5.89, 6.69]
+   }
+  },
+  "lake-stag-1": {
+   "kind": "stag",
+   "level": 9,
+   "role": "D2",
+   "site": {
+    "xy": [85.3, 42.2],
+    "surfaceId": "ground",
+    "heightRange": [4.76, 5.56]
+   }
+  },
+  "tally-ghost-1": {
+   "kind": "ghost",
+   "level": 9,
+   "role": "D3",
+   "site": {
+    "xy": [87.1, 57.4],
+    "surfaceId": "ground",
+    "heightRange": [7.46, 8.26]
+   }
+  },
+  "tally-ghost-2": {
+   "kind": "ghost",
+   "level": 9,
+   "role": "D3",
+   "site": {
+    "xy": [91.2, 61.7],
+    "surfaceId": "ground",
+    "heightRange": [7.5, 8.3]
+   }
+  },
+  "tally-ghost-3": {
+   "kind": "ghost",
+   "level": 9,
+   "role": "D3",
+   "site": {
+    "xy": [88.2, 63.3],
+    "surfaceId": "ground",
+    "heightRange": [7.49, 8.29]
    }
   }
  },
@@ -422,6 +568,105 @@
    "mission": "defend",
    "anchor": "sign",
    "radius": 10
+  },
+  "ring-ghost-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "ring"
+  },
+  "ring-ghost-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "ring"
+  },
+  "ring-ghost-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "ring"
+  },
+  "ring-ghost-4": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "ring"
+  },
+  "shoulder-picks-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "shoulder"
+  },
+  "shoulder-picks-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "shoulder"
+  },
+  "shoulder-picks-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "shoulder"
+  },
+  "lake-hound-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "lake"
+  },
+  "lake-hound-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "lake"
+  },
+  "lake-hound-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "lake"
+  },
+  "lake-stag-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "lake"
+  },
+  "tally-ghost-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "tally"
+  },
+  "tally-ghost-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "tally"
+  },
+  "tally-ghost-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "tally"
   }
- }
+ },
+ "laid": ["start-knight", "ring-ghost-1", "ring-ghost-2", "ring-ghost-3", "ring-ghost-4", "shoulder-picks-1", "shoulder-picks-2", "shoulder-picks-3", "lake-hound-1", "lake-hound-2", "lake-hound-3", "lake-stag-1", "tally-ghost-1", "tally-ghost-2", "tally-ghost-3"]
 }

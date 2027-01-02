@@ -58,11 +58,24 @@ test('asking twice about the same ground costs nothing',()=>{
   q.hunters();const first=asked;for(let i=0;i<50;i++)q.hunters();
   assert.ok(first>0);assert.equal(asked,first);
 });
-test('who stands close stays, who is far comes the last steps of the real way',()=>{
-  const q=open([[walker,29,24]]),app={engine:q.e},u=q.hero,to={x:16*scale,y:12*scale,z:0};
-  q.move(u,16.8,12);assert.equal(q.product.sceneJoin(app,u,to),null);assert.equal(q.placed,undefined);
-  q.move(u,21,12);assert.ok(q.product.sceneJoin(app,u,to));assert.equal(q.placed,undefined);
-  q.move(u,2,12);assert.ok(q.product.sceneJoin(app,u,to));
-  const d=Math.hypot(q.placed.from.x-q.placed.to.x,q.placed.from.y-q.placed.to.y)/scale;
-  assert.ok(d>5&&d<8,String(d));assert.ok(q.placed.from.x<to.x,'the side they came from');
+test('awake is not coming: a keeper minds its place, a besieger its gate, a sentry its post, a blow on its way still falls',()=>{
+  const q=open([[walker,19,12]]),f=q.foe,here=q.e.actorWorld(f),post=(mission,more={})=>{f.tvBehavior={mission,radius:3,...more};f.tvDuty={mission,home:here,center:{...here}};q.b.sceneVersion++;};
+  const go=x=>{q.e.worldBodies.place(q.hero,{x,y:12,z:0},true);q.b.sceneVersion++;};
+  post('defend');go(24);f.awake=true;
+  assert.deepEqual(q.hunters(),[f.id],'inside the ring it keeps, four metres past it included');
+  go(11);assert.deepEqual(q.hunters(),[],'outside it the keeper goes home');
+  f.honroMonsterWindup={};assert.deepEqual(q.hunters(),[f.id]);delete f.honroMonsterWindup;
+  go(18);q.hero.honroCivilian=true;assert.deepEqual(q.hunters(),[]);delete q.hero.honroCivilian;
+  go(13);post('hunt');assert.deepEqual(q.hunters(),[f.id]);
+  post('hold');assert.deepEqual(q.hunters(),[],'one that never leaves its post cannot reach six metres with its teeth');
+});
+test('within a run they come from where they stand, from further off from behind the last thing that hid them',()=>{
+  const q=open([[walker,29,24]]),app={engine:q.e},u=q.hero,to={x:24*scale,y:12*scale,z:0};
+  q.move(u,23,12);assert.equal(q.product.sceneJoin(app,u,to),null);
+  q.move(u,12,12);const near=q.product.sceneJoin(app,u,to);
+  assert.ok(near.pace*3.3>=12*scale,'never more than about three seconds');assert.equal(q.placed,undefined,'nobody is moved');
+  const gap=()=>Math.hypot(q.placed.from.x-q.placed.to.x,q.placed.from.y-q.placed.to.y)/scale;
+  q.move(u,2,12);assert.ok(q.product.sceneJoin(app,u,to));assert.ok(Math.abs(gap()-9)<.6,String(gap()));assert.ok(q.placed.from.x<to.x,'the side they came from');
+  const sweep=q.e.sweepTerrain;q.e.sweepTerrain=(a,b)=>Math.abs(a.x-b.x)>11;
+  q.move(u,2,12);q.product.sceneJoin(app,u,to);assert.ok(gap()>11&&gap()<13,String(gap()));q.e.sweepTerrain=sweep;
 });

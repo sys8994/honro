@@ -134,10 +134,21 @@
    "xy": [60.4, 76.4],
    "surfaceId": "ground",
    "heightRange": [-0.28, 0.52]
+  },
+  "start-knight": {
+   "xy": [71.4, 80.2],
+   "surfaceId": "ground",
+   "heightRange": [-0.52, 0.28]
+  },
+  "start-archer": {
+   "xy": [84.6, 72.2],
+   "surfaceId": "ground",
+   "heightRange": [1.36, 2.16]
   }
  },
  "placements": {
-  "p-archer": "start"
+  "p-knight": "start-knight",
+  "p-archer": "start-archer"
  },
  "actorSites": {
   "npc-gilchan": {
@@ -338,6 +349,146 @@
     "xy": [60.2, 72.6],
     "surfaceId": "ground",
     "heightRange": [-0.32, 0.48]
+   }
+  },
+  "kiln-dokkaebibul-1": {
+   "kind": "dokkaebibul",
+   "level": 10,
+   "role": "C3",
+   "site": {
+    "xy": [27.2, 76.1],
+    "surfaceId": "ground",
+    "heightRange": [-1.04, -0.24]
+   }
+  },
+  "kiln-dokkaebibul-2": {
+   "kind": "dokkaebibul",
+   "level": 10,
+   "role": "C3",
+   "site": {
+    "xy": [29.6, 78.4],
+    "surfaceId": "ground",
+    "heightRange": [-1.04, -0.24]
+   }
+  },
+  "kiln-dokkaebibul-3": {
+   "kind": "dokkaebibul",
+   "level": 10,
+   "role": "C3",
+   "site": {
+    "xy": [24.8, 80.4],
+    "surfaceId": "ground",
+    "heightRange": [-1.04, -0.24]
+   }
+  },
+  "kiln-ghost-1": {
+   "kind": "ghost",
+   "level": 10,
+   "role": "C3",
+   "site": {
+    "xy": [33.2, 80.7],
+    "surfaceId": "ground",
+    "heightRange": [-1.2, -0.4]
+   }
+  },
+  "slip-shade-1": {
+   "kind": "shade",
+   "level": 10,
+   "role": "C4",
+   "site": {
+    "xy": [41.4, 83.9],
+    "surfaceId": "ground",
+    "heightRange": [-3.03, -2.23]
+   }
+  },
+  "slip-shade-2": {
+   "kind": "shade",
+   "level": 10,
+   "role": "C4",
+   "site": {
+    "xy": [43.6, 85.3],
+    "surfaceId": "ground",
+    "heightRange": [-3.09, -2.29]
+   }
+  },
+  "slip-shade-3": {
+   "kind": "shade",
+   "level": 10,
+   "role": "C4",
+   "site": {
+    "xy": [39.7, 85.8],
+    "surfaceId": "ground",
+    "heightRange": [-3.12, -2.32]
+   }
+  },
+  "west-road-hound-1": {
+   "kind": "hound",
+   "level": 10,
+   "role": "B3",
+   "site": {
+    "xy": [13.6, 52.4],
+    "surfaceId": "ground",
+    "heightRange": [4.93, 5.73]
+   }
+  },
+  "west-road-hound-2": {
+   "kind": "hound",
+   "level": 10,
+   "role": "B3",
+   "site": {
+    "xy": [11.2, 53],
+    "surfaceId": "ground",
+    "heightRange": [5.1, 5.9]
+   }
+  },
+  "west-road-hound-3": {
+   "kind": "hound",
+   "level": 10,
+   "role": "B3",
+   "site": {
+    "xy": [14.6, 49.8],
+    "surfaceId": "ground",
+    "heightRange": [5.17, 5.97]
+   }
+  },
+  "west-road-hound-4": {
+   "kind": "hound",
+   "level": 10,
+   "role": "B3",
+   "site": {
+    "xy": [20.9, 54],
+    "surfaceId": "ground",
+    "heightRange": [4.74, 5.54]
+   }
+  },
+  "north-path-mourner-1": {
+   "kind": "mourner",
+   "level": 10,
+   "role": "A3",
+   "site": {
+    "xy": [47.8, 24.6],
+    "surfaceId": "ground",
+    "heightRange": [9.27, 10.07]
+   }
+  },
+  "north-path-mourner-2": {
+   "kind": "mourner",
+   "level": 10,
+   "role": "A3",
+   "site": {
+    "xy": [51.7, 21.6],
+    "surfaceId": "ground",
+    "heightRange": [12.54, 13.34]
+   }
+  },
+  "north-path-ghost-1": {
+   "kind": "ghost",
+   "level": 10,
+   "role": "A3",
+   "site": {
+    "xy": [53.5, 23.1],
+    "surfaceId": "ground",
+    "heightRange": [12.44, 13.24]
    }
   }
  },
@@ -548,6 +699,105 @@
    "radius": 12,
    "after": "hunt",
    "alarm": "low"
+  },
+  "kiln-dokkaebibul-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "kiln"
+  },
+  "kiln-dokkaebibul-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "kiln"
+  },
+  "kiln-dokkaebibul-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "kiln"
+  },
+  "kiln-ghost-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "kiln"
+  },
+  "slip-shade-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "slip"
+  },
+  "slip-shade-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "slip"
+  },
+  "slip-shade-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "slip"
+  },
+  "west-road-hound-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "west-road"
+  },
+  "west-road-hound-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "west-road"
+  },
+  "west-road-hound-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "west-road"
+  },
+  "west-road-hound-4": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "west-road"
+  },
+  "north-path-mourner-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "north-path"
+  },
+  "north-path-mourner-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "north-path"
+  },
+  "north-path-ghost-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "north-path"
   }
- }
+ },
+ "laid": ["start-knight", "start-archer", "kiln-dokkaebibul-1", "kiln-dokkaebibul-2", "kiln-dokkaebibul-3", "kiln-ghost-1", "slip-shade-1", "slip-shade-2", "slip-shade-3", "west-road-hound-1", "west-road-hound-2", "west-road-hound-3", "west-road-hound-4", "north-path-mourner-1", "north-path-mourner-2", "north-path-ghost-1"]
 }

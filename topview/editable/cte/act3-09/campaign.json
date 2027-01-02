@@ -70,6 +70,162 @@
    "trigger": "approach",
    "radius": 9,
    "after": "hunt"
+  },
+  "tents-human-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "tents"
+  },
+  "tents-human-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "tents"
+  },
+  "tents-human-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "tents"
+  },
+  "tents-human-4": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "tents"
+  },
+  "camp-n-sealGuard-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "camp-n"
+  },
+  "camp-n-sealGuard-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "camp-n"
+  },
+  "camp-n-sealGuard-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "camp-n"
+  },
+  "east-camp-human-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "east-camp"
+  },
+  "east-camp-human-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "east-camp"
+  },
+  "east-camp-human-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "east-camp"
+  },
+  "east-camp-human-4": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "east-camp"
+  },
+  "east-n-sealGuard-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "east-n"
+  },
+  "east-n-sealGuard-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "east-n"
+  },
+  "east-n-sealGuard-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "east-n"
+  },
+  "dam-west-sealGuard-1": {
+   "mission": "defend",
+   "anchor": "dam-w",
+   "radius": 13
+  },
+  "dam-west-sealGuard-2": {
+   "mission": "defend",
+   "anchor": "dam-w",
+   "radius": 13
+  },
+  "dam-west-sealGuard-3": {
+   "mission": "defend",
+   "anchor": "dam-w",
+   "radius": 13
+  },
+  "dam-east-sealGuard-1": {
+   "mission": "defend",
+   "anchor": "dam-e",
+   "radius": 13
+  },
+  "dam-east-sealGuard-2": {
+   "mission": "defend",
+   "anchor": "dam-e",
+   "radius": 13
+  },
+  "dam-east-sealGuard-3": {
+   "mission": "defend",
+   "anchor": "dam-e",
+   "radius": 13
+  },
+  "bank-drowned-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "bank"
+  },
+  "bank-drowned-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "bank"
+  },
+  "bank-drowned-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "bank"
+  },
+  "bank-drowned-4": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "bank"
   }
  },
  "schemaVersion": 1,
@@ -207,10 +363,16 @@
    "xy": [121.4, 19.4],
    "surfaceId": "ground",
    "heightRange": [16.8, 17.6]
+  },
+  "start-knight": {
+   "xy": [20.4, 89.4],
+   "surfaceId": "ground",
+   "heightRange": [4.47, 5.27]
   }
  },
  "placements": {
-  "p-archer": "start"
+  "p-archer": "start",
+  "p-knight": "start-knight"
  },
  "actorSites": {
   "npc-taerok": {
@@ -344,6 +506,246 @@
     "surfaceId": "ground",
     "heightRange": [8.6, 9.4]
    }
+  },
+  "tents-human-1": {
+   "kind": "human",
+   "level": 16,
+   "role": "A3",
+   "site": {
+    "xy": [30.2, 89.7],
+    "surfaceId": "ground",
+    "heightRange": [4.5, 5.3]
+   }
+  },
+  "tents-human-2": {
+   "kind": "human",
+   "level": 16,
+   "role": "A3",
+   "site": {
+    "xy": [32.4, 91.1],
+    "surfaceId": "ground",
+    "heightRange": [4.54, 5.34]
+   }
+  },
+  "tents-human-3": {
+   "kind": "human",
+   "level": 16,
+   "role": "A3",
+   "site": {
+    "xy": [28.9, 91.5],
+    "surfaceId": "ground",
+    "heightRange": [4.47, 5.27]
+   }
+  },
+  "tents-human-4": {
+   "kind": "human",
+   "level": 16,
+   "role": "A3",
+   "site": {
+    "xy": [34.8, 89.9],
+    "surfaceId": "ground",
+    "heightRange": [4.65, 5.45]
+   }
+  },
+  "camp-n-sealGuard-1": {
+   "kind": "sealGuard",
+   "level": 16,
+   "role": "A4",
+   "site": {
+    "xy": [38.6, 76.5],
+    "surfaceId": "ground",
+    "heightRange": [5.8, 6.6]
+   }
+  },
+  "camp-n-sealGuard-2": {
+   "kind": "sealGuard",
+   "level": 16,
+   "role": "A4",
+   "site": {
+    "xy": [40.6, 75.6],
+    "surfaceId": "ground",
+    "heightRange": [5.8, 6.6]
+   }
+  },
+  "camp-n-sealGuard-3": {
+   "kind": "sealGuard",
+   "level": 16,
+   "role": "A4",
+   "site": {
+    "xy": [42.8, 77.2],
+    "surfaceId": "ground",
+    "heightRange": [4.6, 5.4]
+   }
+  },
+  "east-camp-human-1": {
+   "kind": "human",
+   "level": 16,
+   "role": "A5",
+   "site": {
+    "xy": [86.3, 84.2],
+    "surfaceId": "ground",
+    "heightRange": [4.6, 5.4]
+   }
+  },
+  "east-camp-human-2": {
+   "kind": "human",
+   "level": 16,
+   "role": "A5",
+   "site": {
+    "xy": [88.5, 82.6],
+    "surfaceId": "ground",
+    "heightRange": [4.6, 5.4]
+   }
+  },
+  "east-camp-human-3": {
+   "kind": "human",
+   "level": 16,
+   "role": "A5",
+   "site": {
+    "xy": [90.6, 84.7],
+    "surfaceId": "ground",
+    "heightRange": [4.6, 5.4]
+   }
+  },
+  "east-camp-human-4": {
+   "kind": "human",
+   "level": 16,
+   "role": "A5",
+   "site": {
+    "xy": [84.6, 86.1],
+    "surfaceId": "ground",
+    "heightRange": [4.64, 5.44]
+   }
+  },
+  "east-n-sealGuard-1": {
+   "kind": "sealGuard",
+   "level": 16,
+   "role": "A6",
+   "site": {
+    "xy": [90.4, 74.6],
+    "surfaceId": "ground",
+    "heightRange": [5.65, 6.45]
+   }
+  },
+  "east-n-sealGuard-2": {
+   "kind": "sealGuard",
+   "level": 16,
+   "role": "A6",
+   "site": {
+    "xy": [92.5, 73.6],
+    "surfaceId": "ground",
+    "heightRange": [5.66, 6.46]
+   }
+  },
+  "east-n-sealGuard-3": {
+   "kind": "sealGuard",
+   "level": 16,
+   "role": "A6",
+   "site": {
+    "xy": [94.3, 75.1],
+    "surfaceId": "ground",
+    "heightRange": [5.55, 6.35]
+   }
+  },
+  "dam-west-sealGuard-1": {
+   "kind": "sealGuard",
+   "level": 16,
+   "role": "B3",
+   "site": {
+    "xy": [47.6, 42.2],
+    "surfaceId": "ground",
+    "heightRange": [12.2, 13]
+   }
+  },
+  "dam-west-sealGuard-2": {
+   "kind": "sealGuard",
+   "level": 16,
+   "role": "B3",
+   "site": {
+    "xy": [49.3, 44],
+    "surfaceId": "ground",
+    "heightRange": [12.2, 13]
+   }
+  },
+  "dam-west-sealGuard-3": {
+   "kind": "sealGuard",
+   "level": 16,
+   "role": "B3",
+   "site": {
+    "xy": [51, 42],
+    "surfaceId": "ground",
+    "heightRange": [12.2, 13]
+   }
+  },
+  "dam-east-sealGuard-1": {
+   "kind": "sealGuard",
+   "level": 16,
+   "role": "B4",
+   "site": {
+    "xy": [80.6, 42.2],
+    "surfaceId": "ground",
+    "heightRange": [12.2, 13]
+   }
+  },
+  "dam-east-sealGuard-2": {
+   "kind": "sealGuard",
+   "level": 16,
+   "role": "B4",
+   "site": {
+    "xy": [82.3, 44.2],
+    "surfaceId": "ground",
+    "heightRange": [12.2, 13]
+   }
+  },
+  "dam-east-sealGuard-3": {
+   "kind": "sealGuard",
+   "level": 16,
+   "role": "B4",
+   "site": {
+    "xy": [79.1, 44],
+    "surfaceId": "ground",
+    "heightRange": [12.2, 13]
+   }
+  },
+  "bank-drowned-1": {
+   "kind": "drowned",
+   "level": 16,
+   "role": "E1",
+   "site": {
+    "xy": [76.5, 74.9],
+    "surfaceId": "ground",
+    "heightRange": [4.25, 5.05]
+   }
+  },
+  "bank-drowned-2": {
+   "kind": "drowned",
+   "level": 16,
+   "role": "E1",
+   "site": {
+    "xy": [78.2, 76.4],
+    "surfaceId": "ground",
+    "heightRange": [4.61, 5.41]
+   }
+  },
+  "bank-drowned-3": {
+   "kind": "drowned",
+   "level": 16,
+   "role": "E1",
+   "site": {
+    "xy": [75.1, 77.3],
+    "surfaceId": "ground",
+    "heightRange": [4.6, 5.4]
+   }
+  },
+  "bank-drowned-4": {
+   "kind": "drowned",
+   "level": 16,
+   "role": "E1",
+   "site": {
+    "xy": [77.3, 79.1],
+    "surfaceId": "ground",
+    "heightRange": [4.61, 5.41]
+   }
   }
  },
  "spawnSites": {
@@ -386,6 +788,46 @@
     "surfaceId": "ground",
     "heightRange": [4.61, 5.41]
    }
+  },
+  "rear/4": {
+   "kind": "human",
+   "level": 16,
+   "role": "S1",
+   "site": {
+    "xy": [99.2, 79.6],
+    "surfaceId": "ground",
+    "heightRange": [4.64, 5.44]
+   }
+  },
+  "rear/5": {
+   "kind": "human",
+   "level": 16,
+   "role": "S1",
+   "site": {
+    "xy": [101.5, 81.7],
+    "surfaceId": "ground",
+    "heightRange": [4.2, 5]
+   }
+  },
+  "rear/6": {
+   "kind": "ghost",
+   "level": 16,
+   "role": "S1",
+   "site": {
+    "xy": [90.6, 88.6],
+    "surfaceId": "ground",
+    "heightRange": [4.61, 5.41]
+   }
+  },
+  "rear/7": {
+   "kind": "ghost",
+   "level": 16,
+   "role": "S1",
+   "site": {
+    "xy": [84.9, 88.9],
+    "surfaceId": "ground",
+    "heightRange": [4.69, 5.49]
+   }
   }
  },
  "waveSites": {},
@@ -394,5 +836,6 @@
   "locationId": "rest-act3-09",
   "center": [5, 108],
   "z": 4
- }
+ },
+ "laid": ["start-knight", "tents-human-1", "tents-human-2", "tents-human-3", "tents-human-4", "camp-n-sealGuard-1", "camp-n-sealGuard-2", "camp-n-sealGuard-3", "east-camp-human-1", "east-camp-human-2", "east-camp-human-3", "east-camp-human-4", "east-n-sealGuard-1", "east-n-sealGuard-2", "east-n-sealGuard-3", "dam-west-sealGuard-1", "dam-west-sealGuard-2", "dam-west-sealGuard-3", "dam-east-sealGuard-1", "dam-east-sealGuard-2", "dam-east-sealGuard-3", "bank-drowned-1", "bank-drowned-2", "bank-drowned-3", "bank-drowned-4", "rear/4", "rear/5", "rear/6", "rear/7"]
 }

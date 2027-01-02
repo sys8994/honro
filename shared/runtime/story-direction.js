@@ -60,7 +60,7 @@ function gathering(app,lines){
  const speaking=[...new Set(lines.map(([who])=>app.speakerUnits(who).find(live)?.id))].filter(id=>id&&id!==lead.id&&!called.some(c=>c[0]===id)).map(id=>[id,{actor:lead.id}]);
  // Each to a place of their own about it, or they would all stand in one.
  const ring=(to,k)=>({...to,dx:Math.round(Math.cos(k*2.4)*(160+20*k)),dy:Math.round(Math.sin(k*2.4)*(160+20*k))});
- return [...called,...speaking].map(([actor,to],k)=>({type:'join',actor,to:ring(to,k),look:{actor:lead.id},within:4.5,steps:3.5,speed:200}));
+ return [...called,...speaking].map(([actor,to],k)=>({type:'join',actor,to:ring(to,k),look:{actor:lead.id},within:4.5,speed:240}));
 }
 function build(app,lines,options={}){
  const b=app.engine?.b;if(app.screen!=='battle'||b?.honroCustom||b?.honroStaging?.cinematic!==2||options.index!==undefined)return null;

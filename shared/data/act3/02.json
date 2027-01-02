@@ -2,7 +2,7 @@
  "stage": 22,
  "name": "옛 장부",
  "steps": [
-  {"id":"stairhead","kind":"clear","label":"곳간 계단 앞","title":"곳간 계단 트기","at":"door","radius":9},
+  {"id":"stairhead","kind":"clear","label":"곳간 계단 앞","title":"곳간 계단 트기","hint":"계단 앞을 막은 적","at":"door","radius":9},
   {"id":"records","kind":"interact","label":"서안 위의 장부","title":"저문골이 적힌 장부","at":"desk","range":3.4,"verb":"장부 펼치기","guarded":6,"requiresDone":["stairhead"],"effects":[{"set":"read"}]},
   {"id":"out","kind":"reach","label":"수레바퀴 자국을 따라","title":"하역장으로","at":"exit","radius":3.6}
  ],

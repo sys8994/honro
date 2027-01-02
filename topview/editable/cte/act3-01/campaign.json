@@ -61,6 +61,167 @@
    "radius": 15,
    "after": "hunt",
    "alarm": "market"
+  },
+  "mill-human-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "mill"
+  },
+  "mill-human-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "mill"
+  },
+  "mill-human-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "mill"
+  },
+  "mill-human-4": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "mill"
+  },
+  "culvert-ghost-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "culvert"
+  },
+  "culvert-ghost-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "culvert"
+  },
+  "culvert-ghost-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "culvert"
+  },
+  "hill-crow-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 14,
+   "after": "hunt",
+   "alarm": "hill"
+  },
+  "hill-crow-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 14,
+   "after": "hunt",
+   "alarm": "hill"
+  },
+  "hill-crow-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 14,
+   "after": "hunt",
+   "alarm": "hill"
+  },
+  "cart-file-sealGuard-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 16,
+   "after": "hunt",
+   "alarm": "cart-file"
+  },
+  "cart-file-sealGuard-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 16,
+   "after": "hunt",
+   "alarm": "cart-file"
+  },
+  "cart-file-sealGuard-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 16,
+   "after": "hunt",
+   "alarm": "cart-file"
+  },
+  "lane-human-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "lane"
+  },
+  "lane-human-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "lane"
+  },
+  "lane-human-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "lane"
+  },
+  "lane-human-4": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "lane"
+  },
+  "garden-ghost-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "garden"
+  },
+  "garden-ghost-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "garden"
+  },
+  "garden-ghost-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "garden"
+  },
+  "market-n-sealGuard-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "market-n"
+  },
+  "market-n-sealGuard-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "market-n"
+  },
+  "market-n-sealArcher-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "market-n"
   }
  },
  "schemaVersion": 1,
@@ -257,10 +418,21 @@
    "xy": [75.6, 56],
    "surfaceId": "gate/solid/4",
    "heightRange": [10.61, 11.41]
+  },
+  "start-knight": {
+   "xy": [38.4, 62.6],
+   "surfaceId": "ground",
+   "heightRange": [1.3, 2.1]
+  },
+  "start-archer": {
+   "xy": [33, 51.6],
+   "surfaceId": "ground",
+   "heightRange": [1.61, 2.41]
   }
  },
  "placements": {
-  "p-archer": "start"
+  "p-knight": "start-knight",
+  "p-archer": "start-archer"
  },
  "actorSites": {
   "npc-gwakjin": {
@@ -493,6 +665,236 @@
     "surfaceId": "ground",
     "heightRange": [5.07, 5.87]
    }
+  },
+  "mill-human-1": {
+   "kind": "human",
+   "level": 12,
+   "role": "M1",
+   "site": {
+    "xy": [27.5, 85.1],
+    "surfaceId": "ground",
+    "heightRange": [-1.08, -0.28]
+   }
+  },
+  "mill-human-2": {
+   "kind": "human",
+   "level": 12,
+   "role": "M1",
+   "site": {
+    "xy": [29.4, 86.1],
+    "surfaceId": "ground",
+    "heightRange": [-0.89, -0.09]
+   }
+  },
+  "mill-human-3": {
+   "kind": "human",
+   "level": 12,
+   "role": "M1",
+   "site": {
+    "xy": [31.6, 83.7],
+    "surfaceId": "ground",
+    "heightRange": [0.3, 1.1]
+   }
+  },
+  "mill-human-4": {
+   "kind": "human",
+   "level": 12,
+   "role": "M1",
+   "site": {
+    "xy": [28.6, 82],
+    "surfaceId": "ground",
+    "heightRange": [0.3, 1.1]
+   }
+  },
+  "culvert-ghost-1": {
+   "kind": "ghost",
+   "level": 12,
+   "role": "M2",
+   "site": {
+    "xy": [57.3, 96.2],
+    "surfaceId": "ground",
+    "heightRange": [2.21, 3.01]
+   }
+  },
+  "culvert-ghost-2": {
+   "kind": "ghost",
+   "level": 12,
+   "role": "M2",
+   "site": {
+    "xy": [59.9, 97.6],
+    "surfaceId": "ground",
+    "heightRange": [2.79, 3.59]
+   }
+  },
+  "culvert-ghost-3": {
+   "kind": "ghost",
+   "level": 12,
+   "role": "M2",
+   "site": {
+    "xy": [62.1, 95.4],
+    "surfaceId": "ground",
+    "heightRange": [2.69, 3.49]
+   }
+  },
+  "hill-crow-1": {
+   "kind": "crow",
+   "level": 12,
+   "role": "M3",
+   "site": {
+    "xy": [37.4, 36.2],
+    "surfaceId": "ground",
+    "heightRange": [6.12, 6.92]
+   }
+  },
+  "hill-crow-2": {
+   "kind": "crow",
+   "level": 12,
+   "role": "M3",
+   "site": {
+    "xy": [39.9, 38],
+    "surfaceId": "ground",
+    "heightRange": [3.5, 4.3]
+   }
+  },
+  "hill-crow-3": {
+   "kind": "crow",
+   "level": 12,
+   "role": "M3",
+   "site": {
+    "xy": [41.8, 35.4],
+    "surfaceId": "ground",
+    "heightRange": [4.9, 5.7]
+   }
+  },
+  "cart-file-sealGuard-1": {
+   "kind": "sealGuard",
+   "level": 12,
+   "role": "A2",
+   "site": {
+    "xy": [55.2, 59.8],
+    "surfaceId": "ground",
+    "heightRange": [3.4, 4.2]
+   }
+  },
+  "cart-file-sealGuard-2": {
+   "kind": "sealGuard",
+   "level": 12,
+   "role": "A2",
+   "site": {
+    "xy": [56.9, 61.5],
+    "surfaceId": "ground",
+    "heightRange": [3.45, 4.25]
+   }
+  },
+  "cart-file-sealGuard-3": {
+   "kind": "sealGuard",
+   "level": 12,
+   "role": "A2",
+   "site": {
+    "xy": [53.8, 62],
+    "surfaceId": "ground",
+    "heightRange": [3.01, 3.81]
+   }
+  },
+  "lane-human-1": {
+   "kind": "human",
+   "level": 12,
+   "role": "D2",
+   "site": {
+    "xy": [92.7, 63.4],
+    "surfaceId": "ground",
+    "heightRange": [4.85, 5.65]
+   }
+  },
+  "lane-human-2": {
+   "kind": "human",
+   "level": 12,
+   "role": "D2",
+   "site": {
+    "xy": [94.1, 65],
+    "surfaceId": "ground",
+    "heightRange": [4.88, 5.68]
+   }
+  },
+  "lane-human-3": {
+   "kind": "human",
+   "level": 12,
+   "role": "D2",
+   "site": {
+    "xy": [97.2, 64.4],
+    "surfaceId": "ground",
+    "heightRange": [4.98, 5.78]
+   }
+  },
+  "lane-human-4": {
+   "kind": "human",
+   "level": 12,
+   "role": "D2",
+   "site": {
+    "xy": [95.4, 62.5],
+    "surfaceId": "ground",
+    "heightRange": [4.64, 5.44]
+   }
+  },
+  "garden-ghost-1": {
+   "kind": "ghost",
+   "level": 12,
+   "role": "D3",
+   "site": {
+    "xy": [101.5, 93.3],
+    "surfaceId": "ground",
+    "heightRange": [5.13, 5.93]
+   }
+  },
+  "garden-ghost-2": {
+   "kind": "ghost",
+   "level": 12,
+   "role": "D3",
+   "site": {
+    "xy": [104.6, 95],
+    "surfaceId": "ground",
+    "heightRange": [5, 5.8]
+   }
+  },
+  "garden-ghost-3": {
+   "kind": "ghost",
+   "level": 12,
+   "role": "D3",
+   "site": {
+    "xy": [106.6, 93.1],
+    "surfaceId": "ground",
+    "heightRange": [5, 5.8]
+   }
+  },
+  "market-n-sealGuard-1": {
+   "kind": "sealGuard",
+   "level": 12,
+   "role": "D4",
+   "site": {
+    "xy": [100.3, 42.8],
+    "surfaceId": "ground",
+    "heightRange": [5.14, 5.94]
+   }
+  },
+  "market-n-sealGuard-2": {
+   "kind": "sealGuard",
+   "level": 12,
+   "role": "D4",
+   "site": {
+    "xy": [102.8, 43.6],
+    "surfaceId": "ground",
+    "heightRange": [5.94, 6.74]
+   }
+  },
+  "market-n-sealArcher-1": {
+   "kind": "sealArcher",
+   "level": 12,
+   "role": "D4",
+   "site": {
+    "xy": [104.8, 40.5],
+    "surfaceId": "ground",
+    "heightRange": [5.94, 6.74]
+   }
   }
  },
  "spawnSites": {
@@ -583,5 +985,6 @@
   "locationId": "rest-act3-01",
   "center": [22, 111.6],
   "z": -1.2
- }
+ },
+ "laid": ["start-knight", "start-archer", "mill-human-1", "mill-human-2", "mill-human-3", "mill-human-4", "culvert-ghost-1", "culvert-ghost-2", "culvert-ghost-3", "hill-crow-1", "hill-crow-2", "hill-crow-3", "cart-file-sealGuard-1", "cart-file-sealGuard-2", "cart-file-sealGuard-3", "lane-human-1", "lane-human-2", "lane-human-3", "lane-human-4", "garden-ghost-1", "garden-ghost-2", "garden-ghost-3", "market-n-sealGuard-1", "market-n-sealGuard-2", "market-n-sealArcher-1"]
 }

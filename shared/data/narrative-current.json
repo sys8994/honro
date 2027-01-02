@@ -1522,7 +1522,22 @@
           "설오",
           "개울에 산개들이 내려와 있습니다. 물소리에 묻혀서 아직 우리를 못 들었습니다.",
           {
-            "rowId": "5.story:drinking"
+            "rowId": "5.story:drinking",
+            "direction": [
+              {
+                "type": "move",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    21.4,
+                    67.6
+                  ]
+                },
+                "speed": 200,
+                "duration": 4200,
+                "focus": false
+              }
+            ]
           }
         ],
         [
@@ -1919,7 +1934,22 @@
           "휘겸",
           "서두릅시다. 흰 천을 흔들던 팔이 아까부터 안 보이오.",
           {
-            "rowId": "6.story:no-more-waving"
+            "rowId": "6.story:no-more-waving",
+            "direction": [
+              {
+                "type": "move",
+                "actor": "p-knight",
+                "to": {
+                  "site": [
+                    32.0,
+                    80.0
+                  ]
+                },
+                "speed": 230,
+                "duration": 3600,
+                "focus": false
+              }
+            ]
           }
         ]
       ],
@@ -2456,7 +2486,35 @@
           "설오",
           "한 분은 바위 밑에, 한 분은 개울 건너 마당에 계십니다. 높이가 다 달라서, 한자리에서는 세 분을 못 살핍니다.",
           {
-            "rowId": "7.story:three-heights"
+            "rowId": "7.story:three-heights",
+            "direction": [
+              {
+                "type": "move",
+                "actor": "p-knight",
+                "to": {
+                  "site": [
+                    19.4,
+                    83.2
+                  ]
+                },
+                "speed": 230,
+                "duration": 4600,
+                "focus": false
+              },
+              {
+                "type": "move",
+                "actor": "p-archer",
+                "to": {
+                  "site": [
+                    16.8,
+                    72.4
+                  ]
+                },
+                "speed": 200,
+                "duration": 4000,
+                "focus": false
+              }
+            ]
           }
         ]
       ],
@@ -3628,7 +3686,22 @@
           "우물가에 넷, 둑 위에 둘. 아직 이쪽을 안 보오.",
           {
             "rowId": "9.story:ba301b0294",
-            "portraitExpression": "base"
+            "portraitExpression": "base",
+            "direction": [
+              {
+                "type": "move",
+                "actor": "p-knight",
+                "to": {
+                  "site": [
+                    32.4,
+                    83.8
+                  ]
+                },
+                "speed": 210,
+                "duration": 4200,
+                "focus": false
+              }
+            ]
           }
         ]
       ],

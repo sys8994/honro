@@ -70,7 +70,7 @@ test('a later work met too soon names what comes first; done or open work does n
 test('every act 2 step has something to say in the goal card, without entering the packet',()=>{
   for(const [stage,plan] of Object.entries(plans)){
     const quest=journeyQuestPlan(plan.steps,()=>true,'t');
-    const f=field(+stage,Object.fromEntries(plan.steps.map((s,i)=>[s.id,i*50])));
+    const f=field(+stage,Object.fromEntries(plan.steps.flatMap((s,i)=>[s.id,...[s.at||[]].flat()].map(id=>[id,i*50]))));
     const before=globalThis.HonroAct2Journey,topview=globalThis.HonroTopview;
     globalThis.HonroAct2Journey=f.J;globalThis.HonroTopview={arrivalRadius:x=>x};
     try{
@@ -80,7 +80,10 @@ test('every act 2 step has something to say in the goal card, without entering t
         assert.equal(row.condition,s.hint??'',`${stage} ${s.id}`);
       }
       f.b.phase='aim';f.go(999);
-      const shown=currentQuest(f.b,{},null,[]),first=plan.steps.find(s=>!s.optional);
+      // 둘레를 보는 처치 단계는 그 자리에 적이 있어야 열려 있다.
+      const first=plan.steps.find(s=>!s.optional),spot=f.J.point(f.b,first.at||first.id);
+      if(first.kind==='clear'&&!first.group)f.b.units.push({id:'left',side:1,hp:1,maxHp:1,x:spot.x,y:spot.y,z:spot.z});
+      const shown=currentQuest(f.b,{},null,[]);
       if(first.hint||first.kind!=='interact')assert(shown.detail,`${stage} ${first.id} ${JSON.stringify(pick(shown,'id','detail'))}`);
     }finally{globalThis.HonroAct2Journey=before;globalThis.HonroTopview=topview;}
   }
