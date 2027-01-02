@@ -36,6 +36,14 @@ function rescueGuards(b,m){
   !u.honroSubdued&&!u.stun&&u.stunnedRound!==b.round&&(u.stunUntil||0)<=b.round&&
   (b.tvCteCampaign?Math.hypot(u.x-target.x,u.y-target.y)<=560:Math.abs(u.y-target.y)<=190&&Math.abs(u.x-target.x)<=680)&&(!(b.tvMap3||b.tvCteCampaign)||G.HonroTopview.rescueGuardOnShelf(b,u,target)));
 }
+// Those the next scene needs where they are, who could not get out of the way.
+function inCare(b,st,obj){
+ if(st.objective==='overwatch'||st.objective==='rescue')return obj?[obj]:[];
+ if(st.objective==='defend')return b.units.filter(u=>u.tvRefuge);
+ if(st.objective==='ledger')return [G.HonroTopview?.ledgerAlly?.(b)].filter(Boolean);
+ if(st.objective==='rescue3')return (b.honroMarkers||[]).filter(m=>m.action==='rescue').map(m=>b.units.find(u=>u.id===m.target)).filter(Boolean);
+ return [];
+}
 const requiresWoodcutter=b=>b?.tvCteCampaign&&b.honroStage===1;
 const woodcutterHeard=b=>!requiresWoodcutter(b)||b.honroState?.completedStory?.[G.HonroTopview?.questWitnessReceipt?.(b)??'act1-v6:event-1-witness']===true;
 function rawState(b,st,{readOnly=false,ruleOnly=false}={}){
@@ -86,13 +94,17 @@ if(binding&&!hs.sodanCoop)add('binding',binding.id,binding.x+binding.w/2,binding
   case'sodan':complete=G.HonroSodanWithdrawal.complete(b);summary=!hs.sodanCoop?(binding?'바깥 주박을 약화하기':'소단의 주박을 비살상으로 낮추고 두 받이진 활성화'):`소단 보호 · 혼매듭 ${hs.coopHold||0}/6턴 · 적 ${foes.length}명`;kinds=!hs.sodanCoop?(binding?['binding']:['boss','interact']):['boss'];if(!ruleOnly&&G.HonroSodanWithdrawal.ready(b)){const W=G.HonroSodanWithdrawal,exit=W.destination(b),at=W.standing(b,exit),count=at.inside,near=at.threats.length;add('exit',exit.id,exit.x,exit.y,`${exit.label} · 대피 ${count}/4`);summary=complete?'네 사람 모두 동쪽 외문으로 대피 완료':`${exit.label} 돌파 ${count}/4${near?' · 가까운 적 '+near+'명':''} · 소단은 뒤따라옵니다`;kinds=['exit','boss'];}break;
   default:complete=!foes.length;
  }
- const objectiveReady=complete,minimumRound=1,s=settlement(b,st),settleRounds=s.rounds,near=objectiveReady&&settleRounds&&!ruleOnly?G.HonroTopview?.pressingNear?.(b):null,stable=settleRounds===0||s.preserved||s.progress>=settleRounds||!!near&&!near.length;
+ const objectiveReady=complete,minimumRound=1,s=settlement(b,st),settleRounds=s.rounds,
+  // What follows is spoken on the spot, and its people must be left in peace for
+  // it. Without the field (rules alone) the old settling turns stand in.
+  near=objectiveReady&&st.objective!=='sodan'?G.HonroTopview?.huntersOf?.(b,inCare(b,st,obj),heroes.filter(u=>!u.enthrall))??null:null,
+  stable=near?!near.length:settleRounds===0||s.preserved||s.progress>=settleRounds;
  complete=complete&&b.round>=minimumRound&&stable;
- if(objectiveReady&&settleRounds&&!stable)summary+=` · ${st.objective==='ledger'?'장부를 챙겨 철수':st.objective==='rescue3'?'구조한 주민 보호':'진과 주변 안정화'} ${near?'가까운 적 '+near.length+'명 정리 또는 ':''}${s.progress}/${settleRounds}회 적 행동 종료`;
+ if(objectiveReady&&settleRounds&&!stable&&!near)summary+=` · ${st.objective==='ledger'?'장부를 챙겨 철수':st.objective==='rescue3'?'구조한 주민 보호':'진과 주변 안정화'} ${s.progress}/${settleRounds}회 적 행동 종료`;
  const authored=G.HonroAuthored?.objectiveState(b);
  if(authored?.allTargets.length){complete=complete&&authored.complete;summary+=' · '+authored.summary;}
  const targets=all.filter(t=>kinds.includes(t.kind)&&!t.done);if(st.id===10&&G.HonroSodanWithdrawal.ready(b))targets.sort((a,c)=>Number(c.id==='sodan-safe-exit')-Number(a.id==='sodan-safe-exit'));
- return{complete,objectiveReady,withdrawal,minimumRound,settleRounds,settlementProgress:s.progress,litterArrived,summary,targets:[...targets,...(authored?.targets||[])],allTargets:[...all,...(authored?.allTargets||[])]};
+ return{complete,objectiveReady,threats:near||undefined,withdrawal,minimumRound,settleRounds,settlementProgress:s.progress,litterArrived,summary,targets:[...targets,...(authored?.targets||[])],allTargets:[...all,...(authored?.allTargets||[])]};
 }
 function protectedActors(b,st){
  const protectedUnits=[],objective=b.units.find(u=>u.id==='objective');
@@ -148,12 +160,12 @@ const briefings={
  10:[]
 };
 function lines(app){const fallback=app.engine.heroesAlive()[0]?.name||'설오';return(briefings[app.stage.id]||[]).map(([who,text,meta])=>[app.canSpeak(who)?who:fallback,text,meta]);}
-const guides={1:'고개 끝의 도착 지점으로 이동하세요. 적을 모두 처치할 필요는 없습니다.',2:'상여가 도착 지점에 닿도록 앞길을 엄호하세요. 길에서 떨어진 적은 남아도 됩니다.',3:'장부 곁에서 장부를 확인하세요. 확보 후 한 턴 동안 일행을 지키며 철수합니다.',4:'문을 나온 피란민은 스스로 화톳불까지 걷고, 적이 가까우면 멈춥니다. 문 안에 사람이 남아 있는 동안 북문이 무너지지 않게 하세요.',5:'담허로 물길진에 들어가 물길을 비트세요. 진을 유지하는 동안 주박목을 파괴하고, 적 행동이 두 번 끝날 때까지 일행을 보호하세요.',6:'들것에 접근하고 교각귀를 제압한 뒤 도착 지점까지 호송하세요.',7:'세 주민 곁에서 구조하세요. 가까운 위협이 구조를 막을 수 있습니다. 모두 구한 뒤 적 행동이 두 번 끝날 때까지 주민을 보호하세요.',8:'결박을 끊고 빈 상여 본체를 제압하세요. 한 턴 동안 원혼을 수습하면 주변 적이 남아도 완료됩니다.',9:'두 받이진을 설치한 뒤 두 턴 동안 유지하세요. 진을 준비하고 생존하는 것이 목표입니다.',10:'두 받이진을 활성화하고 ‘소단의 주박’으로 표시된 대상을 공격하세요. 협력 전의 공격은 소단을 쓰러뜨리지 않고 주박을 약화시킵니다. 협력이 시작되면 소단을 향한 공격을 멈추세요. 소단은 혼매듭을 붙들어 이동·공격할 수 없습니다. 밀려드는 적을 막으며 최소 여섯 차례의 적 턴이 끝날 때까지 소단을 보호하세요. 여섯 턴 뒤 동행 셋을 동쪽 외문 너머로 이동시키세요. 소단은 스스로 따라옵니다. 네 사람이 모두 문을 통과해야 완료됩니다.'};
+const guides={1:'고개 끝의 도착 지점으로 이동하세요. 적을 모두 처치할 필요는 없습니다.',2:'상여가 도착 지점에 닿도록 앞길을 엄호하세요. 길에서 떨어진 적은 남아도 됩니다.',3:'장부 곁에서 장부를 확인하세요. 확보한 뒤 추격을 떨쳐 내세요.',4:'문을 나온 피란민은 스스로 화톳불까지 걷고, 적이 가까우면 멈춥니다. 문 안에 사람이 남아 있는 동안 북문이 무너지지 않게 하세요.',5:'담허로 물길진에 들어가 물길을 비트세요. 진을 유지하는 동안 주박목을 파괴하고, 일행을 노리는 위협을 떨쳐 내세요.',6:'들것에 접근하고 교각귀를 제압한 뒤 도착 지점까지 호송하세요.',7:'세 주민 곁에서 구조하세요. 가까운 위협이 구조를 막을 수 있습니다. 모두 구한 뒤 주민을 노리는 위협을 떨쳐 내세요.',8:'결박을 끊고 빈 상여 본체를 제압한 뒤 일행을 노리는 위협을 떨쳐 내세요.',9:'두 받이진을 설치하고 일행을 노리는 위협을 떨쳐 내세요.',10:'두 받이진을 활성화하고 ‘소단의 주박’으로 표시된 대상을 공격하세요. 협력 전의 공격은 소단을 쓰러뜨리지 않고 주박을 약화시킵니다. 협력이 시작되면 소단을 향한 공격을 멈추세요. 소단은 혼매듭을 붙들어 이동·공격할 수 없습니다. 밀려드는 적을 막으며 최소 여섯 차례의 적 턴이 끝날 때까지 소단을 보호하세요. 여섯 턴 뒤 동행 셋을 동쪽 외문 너머로 이동시키세요. 소단은 스스로 따라옵니다. 네 사람이 모두 문을 통과해야 완료됩니다.'};
 // Saved historical/custom maps may intentionally lack the new recovery root.
 function guideFor(app){const b=app.engine?.b;if(G.HonroStage5Waterfall?.active(b))return G.HonroStage5Waterfall.guide;
  if(b&&requiresWoodcutter(b))return '나무꾼의 증언을 들은 뒤 고개 끝 능선까지 이동하세요.';let text=guides[app.stage.id];
- if(b?.honroAct1SiteRevision===1&&app.stage.id===3)return '홍만의 장부를 확인하세요. 확보한 뒤 적 행동이 두 번 끝날 때까지 일행을 지키세요.';
- if(b?.honroAct1SiteRevision===1&&app.stage.id===7)return '덕수, 월이, 칠복 곁에서 구조하세요. 가까운 위협이 구조를 막을 수 있습니다. 모두 구한 뒤 적 행동이 두 번 끝날 때까지 지키세요.';
+ if(b?.honroAct1SiteRevision===1&&app.stage.id===3)return '홍만의 장부를 확인하세요. 확보한 뒤 추격을 떨쳐 내세요.';
+ if(b?.honroAct1SiteRevision===1&&app.stage.id===7)return '덕수, 월이, 칠복 곁에서 구조하세요. 가까운 위협이 구조를 막을 수 있습니다. 모두 구한 뒤 주민을 노리는 위협을 떨쳐 내세요.';
 if(b?.honroNarrativeRevision===1&&app.stage.id===8)return '상여채를 붙든 결박을 끊고 빈 상여를 제압하세요. 주변 적은 남아도 됩니다.';if(b?.honroNarrativeRevision===1&&app.stage.id===9)return '두 받이진을 설치해 소단이 붙든 힘을 나눠 받으세요.';if(b?.honroNarrativeRevision===1&&app.stage.id===10)return '사람과 떨어진 바깥 주박을 공격하세요. 소단이 맡긴 뒤에는 양쪽 전각에서 오는 적을 막아 여섯 턴 동안 의식을 지키세요. 그 뒤 동행 셋을 동쪽 외문 너머로 이동시키세요. 소단은 스스로 따라옵니다. 네 사람이 모두 문을 통과해야 완료됩니다.';if(app.stage.id===7&&b&&!G.HonroQuestTargets.records(b).some(t=>t.id==='root-reentry'&&!t.broken))text=text.replace('바닥으로 떨어졌다면 맨 왼쪽의 낮고 넓은 뿌리로 도약해 올라간 뒤 아랫가지로 한 번 더 도약하세요. ','');return text;}
 const guideFocus=['witness','objective','interact','objective','interact','objective','interact','seal','interact','interact'];
 function entry(app,options={}){if(G.HonroAct5?.active(app.engine.b))return G.HonroAct5.entry(app);G.HonroStoryFraming?.authorEntry(app.stage);const objective=state(app.engine.b,app.stage),short=objective.currentInstruction;

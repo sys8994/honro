@@ -37,6 +37,7 @@
   {
    "id": "door",
    "kind": "interact",
+   "quiet": true,
    "label": "불 켜진 집",
    "title": "불 켜진 집의 문 두드리기",
    "at": "door",
@@ -70,6 +71,7 @@
   {
    "id": "four",
    "kind": "interact",
+   "quiet": true,
    "label": "고향 아주머니",
    "title": "돌아오지 않은 넷을 묻기",
    "at": "door",

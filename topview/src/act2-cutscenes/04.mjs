@@ -48,11 +48,9 @@ export default [
     {at:4,shot:shot([knight,occultist],1.2,{near:6,cut:true}),acts:[act(knight,occultist,'point'),act(occultist,knight,'recover')],gate:1.6},
     {at:5,shot:shot([occultist],1.3,{near:5})},
     {at:6,shot:shot([knight,occultist],1.12,{near:8})},
-  ]},
-  {id:'14-6',source:'14.outro',beats:[
-    {at:0,shot:shot([child,archer],1.18,{near:6,cut:true})},
-    {at:1,shot:shot([archer,child],1.18,{near:6}),acts:[act(archer,child,'lower-bow')]},
-    {at:2,shot:shot([child],1.3,{near:5}),gate:.8},
+    {at:7,shot:shot([child,archer],1.18,{near:6,cut:true})},
+    {at:8,shot:shot([archer,child],1.18,{near:6}),acts:[act(archer,child,'lower-bow')]},
+    {at:9,shot:shot([child],1.3,{near:5}),gate:.8},
   ]},
   {id:'14-7',source:'14.events.empty',beats:[{at:0,shot:shot([anchor('door-d')],1,{cut:true,view:table}),gate:1.4}]},
 ];

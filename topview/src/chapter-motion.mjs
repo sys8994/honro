@@ -383,7 +383,7 @@ export function installChapterMotion(product){
       if(look)e.face(u,look.x-to.x,look.y-to.y);
       return true;
     }
-    const dest=product.space.free(to,u.r),ground=dest&&product.space.surface({x:dest.x,y:dest.y});
+    const dest=product.space.free(to,u.r),ground=dest&&product.space.surface({x:dest.x,y:dest.y,...(to.surfaceId&&{surfaceId:to.surfaceId})});
     if(!ground)return false;
     const at={x:dest.x,y:dest.y+u.h/2,z:ground.z,surfaceId:ground.surfaceId};
     Object.assign(u,{x:at.x,y:at.y,vx:0,vy:0,moving:0,tvCteSupport:{...dest,z:ground.z,surfaceId:ground.surfaceId}});

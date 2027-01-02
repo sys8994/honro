@@ -47,9 +47,25 @@ function way(b,{actor,to,speed}){
  return {to:person?{...person.tvCteSupport,x:goal.x-dx*short/(far||1),y:goal.y-dy*short/(far||1)}:to,duration:500*(far-short)/speed+500};
 }
 function hiddenSpeech(b,meta){const c=cast[b.honroStage];return !!c&&((c.entry||c.speaker)&&meta?.storyId?.includes('entry-'+b.honroStage)||c.scene&&meta?.storyId?.includes(c.scene));}
+// A road may end under one pair of feet. Whoever speaks there comes up the last
+// steps of it, and those who were called together there do as well.
+function gathering(app,lines){
+ const b=app.engine.b,J=G.HonroAct2Journey,last=J.steps(b).filter(s=>!s.optional).at(-1);
+ if(!last||last.parallelGroup)return [];
+ const live=u=>u&&!u.dead&&u.hp>0,at=[].concat(last.at||last.id).map(id=>J.point(b,id)).filter(Boolean);
+ const party=b.units.filter(u=>live(u)&&u.side===0&&!u.summoned),off=(u,p)=>Math.hypot(u.x-p.x,u.y-u.h*.5-p.y);
+ const lead=at.length&&party.reduce((best,u)=>{const far=Math.min(...at.map(p=>off(u,p)));return !best||far<best.far?{u,far}:best;},null)?.u;
+ if(!lead)return [];
+ const called=(last.effects||[]).flatMap(e=>e.gather?[].concat(e.gather.units).map(id=>[id,{anchor:e.gather.to}]):[]);
+ const speaking=[...new Set(lines.map(([who])=>app.speakerUnits(who).find(live)?.id))].filter(id=>id&&id!==lead.id&&!called.some(c=>c[0]===id)).map(id=>[id,{actor:lead.id}]);
+ // Each to a place of their own about it, or they would all stand in one.
+ const ring=(to,k)=>({...to,dx:Math.round(Math.cos(k*2.4)*(160+20*k)),dy:Math.round(Math.sin(k*2.4)*(160+20*k))});
+ return [...called,...speaking].map(([actor,to],k)=>({type:'join',actor,to:ring(to,k),look:{actor:lead.id},within:4.5,steps:3.5,speed:200}));
+}
 function build(app,lines,options={}){
  const b=app.engine?.b;if(app.screen!=='battle'||b?.honroCustom||b?.honroStaging?.cinematic!==2||options.index!==undefined)return null;
  const entry=options.after==='entry',outcome=options.after==='outcome',c=cast[b.honroStage],cues=lines.map(()=>[]),head=[];
+ if(outcome&&b.honroJourney&&lines.length)cues[0].push(...gathering(app,lines));
  const origins={};for(const u of [...b.units,...(b.honroConvoyActors||[]),...Object.values(b.honroStaging.hidden||{})]){const p={x:u.x,y:u.y};origins[u.id]=p;if(u.side===0&&!u.summoned)origins[u.cls]=p;}
  for(const [i,[who,text,meta={}]]of lines.entries()){
   const id=meta.storyId||'',when=id||(entry?'entry':outcome?'outcome':'');

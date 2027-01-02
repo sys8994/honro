@@ -1,5 +1,10 @@
 # 혼로 상시 개발 기준
 
+<a id="impact"></a>
+## 인지·직관·임팩트 · 전 막 최상위 LOCK
+
+처음 하는 플레이어가 실제 속도와 시점에서 사건을 알아차리고, 지금 알려 줄 의미를 직관적으로 이해하며, 강하게 기억할 순간이 있어야 한다. 셋 중 하나라도 빠지면 다시 설계한다. 숨겨 둔 질문은 명확한 사실과 구별한다. 서사·기예·타격·적 행동·퀘스트·공간·소리·전환·휴식터까지 기획·위임·구현·최적화·검수에 동일하게 적용한다. 작은 단서의 존재, 개발자의 해설, 정지 화면만으로 통과시키지 않는다. 명료한 대사와 실제 행동을 함께 쓰고, 정상 차폐와 자유 공략을 지킨다. [ESSENCE](game/docs/genesis/essence/E0_PHILOSOPHY.ko.md#impact) · [CRAFT P-036](game/docs/genesis/craft/PRINCIPLES.ko.md#p-036) · [장승골과 재방문](game/docs/STORY_REVISIT.ko.md)
+
 [분야별 정본과 유효한 후속 기획](game/docs/INDEX.md)에서 변경할 규칙과 관련 원천을 먼저 확인한다. [README](README.md), [버그 수정 맥락](game/docs/BUGFIX_CONTEXT.md), [버그 기록](BUG_LOG.md)의 관련 부분과 최신 `origin/master`를 대조한다. 새로운 기능·스테이지의 착수 범위와 미술 선택은 사용자 위임을 따른다.
 
 <a id="direction"></a>

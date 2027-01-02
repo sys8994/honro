@@ -67,17 +67,9 @@ export function installJourneyField(product){
     }
     return {...site};
   };
+  // The last few steps to where they are wanted, on their own feet.
   product.journeyGather=(e,ids,to)=>{
-    for(const [k,id] of ids.entries()){
-      const u=e.unit(id);if(!alive(u))continue;
-      const {x,y,z,surfaceId}=slot(product.space,u,{to,slot:k}),at={x,y,z,surfaceId},here=center(u);
-      delete e.b.honroJourney.walks[id];
-      if(Math.hypot(here.x-at.x,here.y-at.y)<.5*M)continue;
-      delete u.tvEscortPath;delete u.tvEscortGoal;delete u.tvPath;
-      if(!e.placeWorldActor?.(u,{...at,y:at.y+u.h/2},true))Object.assign(u,{x:at.x,y:at.y+u.h/2});
-      if(at.surfaceId)u.tvCteSupport=at;
-      Object.assign(u,{vx:0,vy:0});
-    }
+    for(const [k,id] of ids.entries())if(alive(e.unit(id)))e.b.honroJourney.walks[id]={to,slot:k,speed:1.9};
   };
   const nearestHero=(e,u)=>{const c=center(u),far=h=>Math.hypot(center(h).x-c.x,center(h).y-c.y);return e.heroesAlive().reduce((best,h)=>!best||far(h)<far(best)?h:best,null);};
   // Where the sea stands follows the journey. Whoever is caught by it is thrown back to dry ground by the ordinary rule for deep water.

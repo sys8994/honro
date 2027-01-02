@@ -203,6 +203,7 @@
   {
    "id": "boatman",
    "kind": "interact",
+   "quiet": true,
    "label": "나루 사공",
    "title": "나루 사공에게 열세 사람을 묻기",
    "at": "ferryman",

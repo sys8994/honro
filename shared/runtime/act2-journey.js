@@ -82,7 +82,15 @@ function test(b,c){
 
 // --- Steps ---------------------------------------------------------------
 const steps=b=>b.honroAct2Steps||[];
-function satisfied(b,s){
+// The scene at the end of a road is spoken where the party stands. Whoever was
+// led or freed on the way has to be left in peace as well.
+const finale=(b,s)=>s===steps(b).filter(q=>!q.optional).at(-1);
+function hunters(b){
+ const led=steps(b).flatMap(s=>s.kind==='escort'?list(s.units):s.kind==='rescue'?[s.target]:finale(b,s)?(s.effects||[]).flatMap(e=>list(e.gather?.units)):[]).map(id=>unit(b,id)).filter(alive);
+ return field()?.huntersOf?.(b,led,heroes(b))||[];
+}
+function satisfied(b,s){return fulfilled(b,s)&&(memory(b).done[s.id]||!s.quiet&&!finale(b,s)||!hunters(b).length);}
+function fulfilled(b,s){
  if(memory(b).done[s.id])return true;
  if(s.or&&test(b,s.or))return true;
  switch(s.kind){
@@ -127,7 +135,9 @@ function eligibility(app,m){
   const holder=unit(b,s.spirit);
   if(u.cls!=='occultist'&&alive(holder)&&!holder.honroSubdued)return {ok:false,reason:'소단이 떼어내거나, 붙은 혼을 먼저 제압하세요'};
  }
- const guard=b.units.find(v=>foe(v)&&v.awake!==false&&v.id!==s.spirit&&s.guarded&&within(b,v,point(b,m.id),s.guarded));
+ const guard=b.units.find(v=>foe(v)&&v.awake!==false&&v.id!==s.spirit&&s.guarded&&within(b,v,point(b,m.id),s.guarded))||
+  // Long words, or work of both hands, with nobody at their heels.
+  s.quiet&&field()?.huntersOf?.(b,[],[u])?.[0];
  if(guard)return {ok:false,reason:guard.name+'부터 물리치세요',blockers:[guard]};
  // A deed is offered by what it does, not only by what it is done to.
  return {ok:true,reason:m.label,actionLabel:G.HonroInteractions?.buttonLabel(b,m)};
@@ -357,10 +367,12 @@ function readySteps0(b){
 
 function view(b){
  const all=steps(b),need=all.filter(s=>!s.optional),left=need.filter(s=>!memory(b).done[s.id]&&!satisfied(b,s)),s=left[0];
- const complete=!left.length&&need.length>0;
+ // Reached or finished, and still hunted: the picture after it has to wait.
+ const held=need.length>0&&(!s||(s.quiet||finale(b,s))&&fulfilled(b,s)),threats=held?hunters(b):[];
+ const complete=!s&&held&&!threats.length;
  const mark=q=>{const u=q.target&&unit(b,q.target),p=u||where(b,q)||{};
   return {id:q.id,kind:['reach','escort'].includes(q.kind)?'exit':q.kind==='destroy'?'seal':'interact',x:p.x||0,y:u?u.y-u.h:p.y||0,label:q.label,done:satisfied(b,q)};};
- return {complete,objectiveReady:complete,minimumRound:1,settleRounds:0,summary:s?s.label:'',
+ return {complete,objectiveReady:complete,minimumRound:1,settleRounds:0,summary:s?s.label:'',threats,
   targets:readySteps(b).filter(q=>!q.optional&&!q.nowhere).map(mark),allTargets:all.filter(q=>!q.nowhere).map(mark)};
 }
 function failure(b){

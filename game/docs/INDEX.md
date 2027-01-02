@@ -1,6 +1,8 @@
 # 혼로 개발 정본
 
-**전 막 스테이지 설계 · DIR-0 · 2027-01-02**　[스테이지 설계 대원칙](genesis/STAGE_DIRECTION.ko.md) · [DIRECTION](genesis/DIRECTION_PLAN.ko.md) · [CRAFT P-035](genesis/craft/PRINCIPLES.ko.md#p-035). 기존 막별 기본값보다 우선한다.
+**인지·직관·임팩트 · 전 막 최상위 LOCK · 2027-01-03**　처음 하는 플레이어가 실제 속도와 시점에서 사건을 알아차리고, 지금 알려 줄 의미를 직관적으로 이해하며, 강하게 기억할 순간이 있어야 한다. 셋 중 하나라도 빠지면 다시 설계한다. 숨겨 둔 질문은 명확한 사실과 구별한다. [ESSENCE](genesis/essence/E0_PHILOSOPHY.ko.md#impact) · [CRAFT P-036](genesis/craft/PRINCIPLES.ko.md#p-036) · [장승골과 재방문 정본](STORY_REVISIT.ko.md)
+
+**전 막 스테이지 설계 · DIR-0 · 2027-01-02**　[스테이지 설계 대원칙](genesis/STAGE_DIRECTION.ko.md) · [DIRECTION](genesis/DIRECTION_PLAN.ko.md) · [DIR-1 보고](genesis/DIRECTION_1_REPORT.ko.md) · [CRAFT P-035](genesis/craft/PRINCIPLES.ko.md#p-035). 기존 막별 기본값보다 우선한다.
 
 **[지형·스테이지 제작 최상위 지침](../../AGENTS.md#terrain)** · [ESSENCE](genesis/essence/E0_PHILOSOPHY.ko.md#terrain) · [CRAFT P-034](genesis/craft/PRINCIPLES.ko.md#p-034) · [TERRAIN 3단계 기획](genesis/TERRAIN_PLAN.ko.md) · [1단계 작업 지시](genesis/TERRAIN_PLAN.ko.md#start). 제작 원칙은 전 막에 적용한다. 1막 2장과 3막 3장은 [1단계 보고](genesis/TERRAIN_1_REPORT.ko.md)대로 바꿨고, 2·3단계는 사용자 검토 뒤에 시작한다.
 

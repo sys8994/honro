@@ -6,7 +6,7 @@
      "effects":[{"stance":{"units":["npc-mansu"],"is":"Bow"}}]},
     {"id":"sister","kind":"interact","label":"밥그릇을 든 사람","title":"부르는 이름들","at":"sister","verb":{"occultist":"이름 이어 주기","any":"곁에 서기"},"parallelGroup":"farewells","free":true,
      "effects":[{"stance":{"units":["npc-okbun"],"is":"Weep"}}]},
-    {"id":"father","kind":"interact","label":"아무도 부르지 않는 혼","title":"부르는 이름들","at":"father","verb":{"occultist":"귀 기울이기","any":"곁에 서기"},"parallelGroup":"farewells","free":true},
+    {"id":"father","kind":"interact","quiet":true,"label":"아무도 부르지 않는 혼","title":"부르는 이름들","at":"father","verb":{"occultist":"귀 기울이기","any":"곁에 서기"},"parallelGroup":"farewells","free":true},
     {"id":"old-soul","kind":"interact","label":"남은 혼들","title":"남은 혼들","verb":"다가가기","free":true},
     {"id":"mark","kind":"interact","label":"받침의 글자","title":"받침의 글자","verb":"먼지 닦기","free":true},
     {"id":"out","kind":"reach","label":"마을로 내려가는 길","title":"마을로 내려가는 길","radius":3.6}

@@ -1105,20 +1105,11 @@ class WorldActors extends ActorMotion {
       if(!last||shot.age<last.age)this.launches.set(shot.owner,shot);
     }
     const units=resolveLens&&chargeActor&&b.units[0]!==chargeActor?[chargeActor,...b.units.filter(u=>u!==chargeActor)]:b.units;
-    // Beasts that outlived the fight have slipped off before people talk it over.
-    if(b.phase==='won'&&scene?.cutscene?.dialogue?.after==='outcome')this.settled=b;
-    // Nor do they stand among the bodies: only a warden stays where it came down.
-    const talkers=this.settled===b&&b.phase==='won'?b.units.filter(u=>u.side===0&&!u.dead):[];
-    const lens=talkers.length?camera?.position:null,underLens=u=>{
-      const at=lens&&e.actorWorld?.(u);
-      return !!at&&Math.hypot(at.x-lens.x,at.y-lens.z,at.z-lens.y)<7;
-    };
     for(const u of units){
       if(u.eaterCapturedBy||u.honroMonsterState?.mergedInto||u.summonDismissed)continue;
       // A post that has been brought down lies there in two halves (rebirth/act1/snapped.mjs).
       if(u.dead&&this.kit?.fallen.has(u.id))continue;
-      if(u.hpx?.removed||this.settled===b&&b.phase==='won'&&u.side===1&&!u.dead)continue;
-      if(talkers.length&&u.side===1&&u.dead&&!u.honroMidboss&&u.id!=='boss'&&(talkers.some(a=>Math.hypot(a.x-u.x,a.y-u.y)<1600)||underLens(u)))continue;
+      if(u.hpx?.removed)continue;
       const kind=modelKind(u,b);
       if(!kind||!this.manifest[kind]&&!staticModels.has(kind))throw Error(`Missing campaign 3D actor for ${u.id} (${kind})`);
       if(!this.models.has(kind)){
@@ -1187,11 +1178,16 @@ class WorldActors extends ActorMotion {
         entry.pickBounds.min.set(at.x-rx,bottom,at.z-depth);
         entry.pickBounds.max.set(at.x+rx,bottom+height,at.z+depth);
       }
+      // The blow that ends a fight also stops its clock. Whoever it felled still
+      // goes down while the others talk.
+      if(u.dead)entry.felledAt??=this.talked;else delete entry.felledAt;
+      const fallen=u.dead?Math.max(0,this.talked-entry.felledAt):0;
+      const still=renderAt.time??b.hpxClock?.time;
       const sword=this.manifest[kind].sword;
       const motion=sword?null:this.signalledMotion(signals,u,this.manifest[kind].clips,now,entry.sample,renderAt.time);
       const warning=u.honroMonsterWindup||u.enemyEffectCast;
       const player=playable.has(kind);
-      const heading=visualHeading(u,warning,motion,player?1:-1,renderAt.time??b.hpxClock?.time);
+      const heading=visualHeading(u,warning,motion,player?1:-1,still===undefined?undefined:still+fallen);
       let yaw=kind==='refuge_gate'?(b.tvCteEditorTest?(u.tvCteActorRotation??0):0):((!u.dead&&!warning&&!motion&&u!==preparing?renderAt.facing:undefined)??Math.atan2(heading.x,heading.y));
       const grounded=hpx?!!hpx.ground&&!hpx.flying:!u.airborne;
       const verticalVelocity=renderAt.velocity?.z;
@@ -1209,7 +1205,7 @@ class WorldActors extends ActorMotion {
       worldMotion.verticalVelocity=verticalVelocity;
       worldMotion.hpx=hpx;
       worldMotion.gait=hpx?renderAt.gait+hpx.stroll+this.bridgedGait(entry,renderAt.time):renderAt.gait;
-      worldMotion.time=renderAt.time;
+      worldMotion.time=renderAt.time===undefined?undefined:renderAt.time+fallen;
       worldMotion.clock=renderAt.time===undefined?undefined:renderAt.time+this.talked;
       if(hpx?.stroll>(entry.stroll??Infinity))entry.strolledAt=worldMotion.clock;
       entry.stroll=hpx?.stroll;

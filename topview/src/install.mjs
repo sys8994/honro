@@ -23,6 +23,7 @@ import {ledgerAlly} from './cte/quest-progress.mjs';
 import {arrivalRadius} from './arrival-radius.mjs';
 import {bindPassage} from './genesis/unsang.mjs';
 import {installJourneyField} from './genesis/journey-field.mjs';
+import {installAftermath} from './aftermath.mjs';
 import {minimapTextures} from './field-textures.mjs';
 import {installRiverStory} from './river-chapters.mjs';
 import {prepareMap3, projectBattle,map3SpawnActions} from './campaign-field.mjs';
@@ -309,15 +310,6 @@ product.rallyState=(b,rally,members,rallyMeters,actor)=>{
     (p=>Math.hypot(p.x-goal.x,p.y-goal.y,p.z-goal.z))(engine.actorWorld(u)):Math.hypot(center(u).x-rally.x,center(u).y-rally.y)/scale)<=RALLY_SAFE_METERS);
   return {inside,total:members.length,threats,radius,actor};
 };
-// PACE 2 (1-5 seals, 1-7 rescue): the after-objective settling turns only
-// exist to let nearby pressure resolve. With no pressing hostile within the
-// rally radius of any companion or ally, there is nothing left to settle.
-product.pressingNear=b=>{
-  const engine=G.HonroApp?.engine;
-  if(engine?.b!==b)return null;
-  const guarded=b.units.filter(u=>u.side!==1&&!u.dead&&u.hp>0&&!u.summoned).map(u=>engine.actorWorld(u));
-  return b.units.filter(u=>pressing(u)&&(p=>guarded.some(q=>Math.hypot(p.x-q.x,p.y-q.y,p.z-q.z)<=RALLY_SAFE_METERS))(engine.actorWorld(u)));
-};
 const LEDGER_RALLY_METERS=5;
 product.ledgerAlly=b=>b.units.find(u=>u.id===ledgerAlly&&!u.dead&&u.hp>0&&Number.isFinite(u.x)&&Number.isFinite(u.y));
 product.ledgerWithdrawal=b=>{
@@ -419,6 +411,7 @@ G.HonroCampaignLoader={...loader,has(id,mode){
 };
 installChapterMotion(product);
 installJourneyField(product);
+installAftermath(product);
 installCutsceneDirector(product);
 function prepare(b,stage,spatial) {
   if(b.honroTopview){

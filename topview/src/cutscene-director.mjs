@@ -37,7 +37,9 @@ function target(engine,ref,context,shot=false){
   if(Array.isArray(ref.at))return {world:{x:ref.at[0],y:ref.at[1],z:ref.at[2]}};
   const b=engine.b,id=ref.actor?.startsWith('$')?context[ref.actor.slice(1)]:ref.actor;
   if(id){
+    // A card names a companion 'p-archer'; some chapters call the same one 'archer'.
     const u=engine.unit(id)||b.honroConvoyActors?.find(unit=>unit.id===id)||
+      b.units.find(unit=>unit.side===0&&!unit.summoned&&'p-'+unit.cls===id)||
       (shot?b.honroStaging?.hidden?.[id]:null);
     if(u&&(living(u)||shot&&ref.remains))return {u,...center(u),world:engine.actorWorld(u)};
   }else{

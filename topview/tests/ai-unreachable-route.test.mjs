@@ -88,3 +88,17 @@ test('equal planning slices resume a guide until the same plateau can be reached
   }
   assert(Math.hypot(at.x-to.x,at.y-to.y,at.z-to.z)<.01);
 });
+
+test('a longest acceptable way only saves the search beyond it; the answer within it is the same',()=>{
+  const from=movement.surfaceAt(12,74,20),base={bodyHeight:1,bodyRadius:.3};
+  let inside=0,outside=0;
+  for(const [x,y] of [[12,88],[22,88],[10,78],[16,84],[24,76]])for(const maxCost of [6,12,18,24,40]){
+    const full={},bound={},to=movement.surfaceAt(x,y,20);
+    const a=movement.route(from,to,.3,{...base,diagnostics:full}),b=movement.route(from,to,.3,{...base,maxCost,diagnostics:bound});
+    const reach=a.points.length>0&&a.cost<=maxCost;
+    assert.equal(b.points.length>0&&b.cost<=maxCost,reach,`${x},${y} ${maxCost}`);
+    if(reach){inside++;assert.ok(Math.abs(a.cost-b.cost)<1e-6);}else outside++;
+    assert.ok((bound.visited??0)<=(full.visited??0));
+  }
+  assert.ok(inside>4&&outside>4,`${inside}/${outside}`);
+});

@@ -14,7 +14,12 @@ function rally(b){const p=b.honroTopview&&b.honroMapAnchors?.withdrawal;return p
 function destination(b){return rally(b)||exit(b);}
 function members(b){return partyIds.map(id=>b.units.find(u=>u.id===id)).filter(u=>alive(u)&&!u.airborne&&!u.jumping);}
 function standing(b,goal=destination(b)){
- if(goal.label==='고개 어귀'&&G.HonroTopview?.rallyState)return G.HonroTopview.rallyState(b,goal,members(b),RALLY_METERS);
+ if(goal.label==='고개 어귀'&&G.HonroTopview?.rallyState){
+  const at=G.HonroTopview.rallyState(b,goal,members(b),RALLY_METERS);if(at.inside<partyIds.length)return at;
+  // Nobody follows them out, from the next rise or along the road either.
+  const hunters=G.HonroTopview.huntersOf?.(b,members(b).filter(u=>u.id==='boss'),members(b).filter(u=>u.id!=='boss'))||[];
+  return {...at,threats:[...new Set([...at.threats,...hunters])]};
+ }
  return {inside:progress(b,goal),total:partyIds.length,threats:[]};
 }
 function gate(b,goal=exit(b)){const x=goal.x-125;return{x,y:G.HonroWorld.top(b,x,goal.y,goal.support)};}

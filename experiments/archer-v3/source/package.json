@@ -1,0 +1,11 @@
+{
+  "name":"archer-workshop",
+  "private":true,
+  "type":"module",
+  "dependencies":{"three":"0.179.1"},
+  "devDependencies":{"esbuild":"0.28.2","pngjs":"8.0.0"},
+  "scripts":{
+    "build":"python build.py && node bake.mjs Archer.glb ../Archer.glb && node bundle.mjs ../Archer.glb ../Archer.html",
+    "test":"node verify.mjs ../Archer.glb && node verify-contacts.mjs ../Archer.glb && node verify-release.mjs ../Archer.glb && node verify-gaze.mjs ../Archer.glb"
+  }
+}

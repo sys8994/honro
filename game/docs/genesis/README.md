@@ -1,6 +1,8 @@
 # GENESIS 운영 원칙과 전 막 제작 순서
 
-**전 막 스테이지 설계 · DIR-0 · 2027-01-02**　[스테이지 설계 대원칙](STAGE_DIRECTION.ko.md) · [DIRECTION](DIRECTION_PLAN.ko.md) · [CRAFT P-035](craft/PRINCIPLES.ko.md#p-035). 기존 막별 기본값보다 우선한다.
+**인지·직관·임팩트 · 전 막 최상위 LOCK · 2027-01-03**　처음 하는 플레이어가 실제 속도와 시점에서 사건을 알아차리고, 지금 알려 줄 의미를 직관적으로 이해하며, 강하게 기억할 순간이 있어야 한다. 셋 중 하나라도 빠지면 다시 설계한다. 숨겨 둔 질문은 명확한 사실과 구별한다. [ESSENCE](essence/E0_PHILOSOPHY.ko.md#impact) · [CRAFT P-036](craft/PRINCIPLES.ko.md#p-036) · [장승골과 재방문 정본](../STORY_REVISIT.ko.md)
+
+**전 막 스테이지 설계 · DIR-0 · 2027-01-02**　[스테이지 설계 대원칙](STAGE_DIRECTION.ko.md) · [DIRECTION](DIRECTION_PLAN.ko.md) · [DIR-1 보고](DIRECTION_1_REPORT.ko.md) · [CRAFT P-035](craft/PRINCIPLES.ko.md#p-035). 기존 막별 기본값보다 우선한다.
 
 2026-12-26 · 운영 정본 · [G1 구현 계획과 병행 프롬프트](G1_PLAN.ko.md). 구현은 각 작업 지시 후 시작한다.
 

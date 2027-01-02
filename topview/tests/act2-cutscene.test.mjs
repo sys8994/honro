@@ -83,6 +83,20 @@ function stage(source){
 }
 globalThis.document??={hidden:false};
 
+test('a companion is found by the name on the card, whichever way the chapter numbers the party',()=>{
+  for(const [i,id] of ['p-archer','archer'].entries()){
+    const source=`14.events.named${i}`;
+    addCard({id:`14-named${i}`,stage:14,source,beats:[{at:0,shot:{at:[actor('p-archer')],zoom:1}}]});
+    const s=stage(source);
+    s.b.units.push({id,name:'설오',cls:'archer',side:0,x:7*M,y:0,h:0,r:18,hp:10,facing:1});
+    const {lines,options}=G.HonroStoryStaging.directed(s.app,s.lines,{});
+    s.app.dialogue={lines,index:0,...options};
+    s.cutscenes.display(s.app,lines[0],{});
+    s.app.scene.cutscene.camera(s.app.scene,s.app.engine,320,180);
+    assert.equal(s.app.framed?.[0]?.x,7,id);
+  }
+});
+
 test('a card walks its people as part of the story, played, skipped or reopened',()=>{
   addCard({id:'14-walk',stage:14,source:'14.events.walk',beats:[{at:1,walk:[walk(actor('npc-child'),anchor('well'),{speed:2})]}]});
   const open=()=>{
@@ -152,4 +166,20 @@ test('a shot is taken on the floor the card names, and one card of two is chosen
   s.b.honroJourney.flags.cord='cut';
   assert.equal(card(),'14-cut');
   assert.equal(s.app.shown.line,'하나');
+});
+
+test('whoever is called to the end of a road gets a place of their own there',()=>{
+  const before=[G.HonroAct2Journey,G.HonroTopview],ids=['npc-a','npc-b','npc-c'];
+  G.HonroAct2Journey={steps:()=>[{id:'hand',kind:'interact'},{id:'out',kind:'reach',effects:[{gather:{units:ids,to:'quay'}}]}],point:()=>({x:0,y:0})};
+  G.HonroTopview={};
+  const unit=(id,side,cls)=>({id,cls,side,hp:1,x:0,y:0,h:0}),b={honroStage:39,honroJourney:{},honroStaging:{cinematic:2,hidden:{}},
+    units:[unit('p-archer',0,'archer'),unit('p-mage',0,'mage'),...ids.map(id=>unit(id,2)),{...unit('npc-dead',2),dead:true}]};
+  const app={engine:{b},screen:'battle',speakerUnits:who=>({담허:[b.units[1]],설오:[b.units[0]],없음:[b.units.at(-1)]})[who]??[]};
+  try{
+    const lines=[['설오','가'],['담허','나'],['없음','다'],['서술','라']],joins=G.HonroStoryDirection.build(app,lines,{after:'outcome'}).cues[0].filter(s=>s.type==='join');
+    assert.deepEqual(joins.map(s=>s.actor),[...ids,'p-mage']);
+    for(const [i,a] of joins.entries())for(const b of joins.slice(0,i))assert(Math.hypot(a.to.dx-b.to.dx,a.to.dy-b.to.dy)>112,`${a.actor} · ${b.actor} 겹침`);
+    assert.equal(joins.at(-1).to.actor,'p-archer');
+    assert.equal(G.HonroStoryDirection.build(app,lines,{after:'entry'}),null);
+  }finally{[G.HonroAct2Journey,G.HonroTopview]=before;}
 });

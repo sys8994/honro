@@ -960,7 +960,7 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
   }
   // Authoring may rank already-walkable edges or probe terrain for grading.
   // Custom costs in walking metres must be at least the XY distance.
-  function* routeSteps(start,goal,r,{searchRadius=Infinity,occupied,ignoreSlope=false,edgeCost,maxVisited=Infinity,allowPartial=false,bodyHeight=0,bodyRadius=0,guide:guided=false,guideLimit,turnDistance=Infinity,diagnostics}={}) {
+  function* routeSteps(start,goal,r,{searchRadius=Infinity,occupied,ignoreSlope=false,edgeCost,maxVisited=Infinity,allowPartial=false,bodyHeight=0,bodyRadius=0,guide:guided=false,guideLimit,turnDistance=Infinity,maxCost=Infinity,diagnostics}={}) {
     const valid=standChecker(r,occupied,ignoreSlope,bodyHeight,bodyRadius);
     if(!canStand(start,r,occupied,ignoreSlope)||!valid(goal))return {points:[],cost:Infinity};
     // A static search without connectors keeps the X3 rule that its origin
@@ -1054,6 +1054,8 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
         const options=[{p:{x:origin[0]+(x+.5)*step,y:origin[1]+(y+.5)*step}},...anchors.get([x,y].join(','))??[]];
         for(const option of options){
           if(distance(start,option.p)>searchRadius||distance(p,option.p)<EPS)continue;
+          // A way this long is no answer; no step costs less than its own length.
+          if(cost+distance(p,option.p)+distance(option.p,goal)>maxCost+EPS)continue;
           if(diagnostics)diagnostics.edges++;
           if(terrainOnly&&!option.key&&(!links.size||linkFree(option.p))){
             const reach=maxGrade*distance(p,option.p)+.025;

@@ -58,6 +58,7 @@
   {
    "id": "names",
    "kind": "interact",
+   "quiet": true,
    "label": "탑 바닥",
    "title": "저문골의 이름을 탑에 걸기",
    "at": "names",

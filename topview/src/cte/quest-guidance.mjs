@@ -73,8 +73,8 @@ const readFacts=Object.freeze({
     progress:counter(b.round-1,step.count,'라운드')}),
   refuge:(b,step,result,source)=>{const walk=G.HonroTopview.refuge(b);
     return {source,walk,done:!walk||walk.safe>=walk.total,progress:counter(walk?.safe??0,step.count,'대피')};},
-  wait:(b,step,result)=>({done:result.complete,progress:counter(result.settlementProgress??0,result.settleRounds||step.count,'적 행동 종료'),
-    threats:result.objectiveReady&&!result.complete?G.HonroTopview.pressingNear?.(b)??undefined:undefined}),
+  wait:(b,step,result)=>({done:result.complete,
+    progress:result.threats?undefined:counter(result.settlementProgress??0,result.settleRounds||step.count,'적 행동 종료')}),
   cooperation:b=>({done:!!b.honroState.sodanCoop}),
   guard:(b,step,result,source)=>({source,done:G.HonroSodanWithdrawal.ready(b),
     progress:counter(b.honroState.coopHold||0,step.count,'적 행동 종료')}),
@@ -95,7 +95,7 @@ function target(b,id,source,role,label,{unit,destination,primary=false,range,arr
     questRole:role,primary};
 }
 
-function present(b,step,f,group,app,candidates){
+function present(b,step,f,group,app,candidates,result){
   const {source}=f,marks=[],add=(...args)=>{const item=target(b,...args);if(item)marks.push(item);};
   const {ref,name,type,id}=step,actor=ref?.kind==='actor'?source:ref?.kind==='object'?battleActor(b,ref.id):
     type==='rescue'?G.HonroObjectives.interactionTarget(b,source):type==='journey'&&step.target?battleActor(b,step.target)??null:null;
@@ -139,13 +139,13 @@ function present(b,step,f,group,app,candidates){
     detail=f.threats?.length?'어귀 가까이 적 '+f.threats.length+'명이 남아 있습니다.':'소단은 뒤따라옵니다.';
     for(const u of f.threats||[])add(u.id,u,'blocker',u.name,{unit:u});
   }
-  if(type==='wait'&&f.threats?.length){
-    detail='일행 가까이 적 '+f.threats.length+'명 · 모두 정리하면 바로 끝납니다.';
-    for(const u of f.threats)add(u.id,u,'blocker',u.name,{unit:u});
-  }
   if(type==='withdraw'&&f.threats?.length){
     detail='휘겸 곁에 적 '+f.threats.length+'명이 남아 있습니다.';
     for(const u of f.threats)add(u.id,u,'blocker',u.name,{unit:u});
+  }
+  if(result.threats?.length){
+    detail=koreanParticle(type==='escort'?name:'일행','을','를')+' 위협하는 적 '+result.threats.length+'명이 남아 있습니다.';
+    for(const u of result.threats)add(u.id,u,'blocker',u.name,{unit:u});
   }
   if(type==='destroy'&&source){
     metric=targetHp(source,'내구도');
@@ -205,9 +205,11 @@ export function currentQuest(b,result,app,candidates){
     available=group.filter(({step,facts})=>!facts.done&&!facts.waiting&&(!step.after||done.has(step.after))&&(!step.seen||b.honroState.flags?.['event:'+step.seen]));
     if(available.length)break;
   }
+  // The work is done, and somebody still hunts those who did it.
+  if(!available.length&&result.threats?.length){available=group.slice(-1);past.pop();}
   if(!available.length)return {title:result.complete?'목표 완료':'완료 처리 중',targets:[],choices:[],past,conditions:[]};
   const chosen=available.find(({step})=>step.id===b.honroState.questTrackedStep)??available[0],step=chosen.step;
-  const {detail,metric,marks,interaction}=present(b,step,chosen.facts,group,app,candidates);
+  const {detail,metric,marks,interaction}=present(b,step,chosen.facts,group,app,candidates,result);
   const title=step.type==='wait'&&step.protect?.length?'구조한 주민 보호':step.title;
   const failure=['동행 전원 전투불능'];
   const objectiveRules=G.HonroObjectives;

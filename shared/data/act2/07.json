@@ -17,6 +17,7 @@
     },
     {
       "id": "testimony",
+      "quiet": true,
       "kind": "escort",
       "label": "무릎 곁 너럭바위",
       "title": "두 스님의 증언",
@@ -26,6 +27,7 @@
     },
     {
       "id": "record",
+      "quiet": true,
       "kind": "interact",
       "label": "옛 장부",
       "title": "종을 들인 기록",
@@ -44,6 +46,7 @@
     },
     {
       "id": "repair",
+      "quiet": true,
       "kind": "interact",
       "label": "인양틀",
       "title": "석공에게 축 건네기",

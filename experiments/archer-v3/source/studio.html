@@ -1,0 +1,124 @@
+<!doctype html><html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>궁수 Ⅲ / Archer</title>
+<style>
+:root{color-scheme:dark;--accent:#e0bd8d;--muted:#a6a49e;--light:#ede8df;--line:#ffffff19;--panel:288px}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#131516;color:var(--light);font:14px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI','Malgun Gothic',sans-serif;user-select:none}
+#view{position:absolute;inset:0 var(--panel) 0 0;overflow:hidden;background:radial-gradient(ellipse at 50% 39%,#665e53 0%,#3b3935 39%,#292a29 65%,#171919 100%);touch-action:none}
+#view:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(174deg,#efbe8609,transparent 42%,#24201b08 60%,#14141466)}
+canvas{z-index:0;display:block;position:absolute;inset:0;outline:none;cursor:grab}canvas:active{cursor:grabbing}
+button,input,select{font:inherit;color:inherit;accent-color:var(--accent)}
+button,select{border:0;cursor:pointer;background:none;border-radius:7px;transition:background .16s,color .16s}button:hover,select:hover{background:#ffffff12;color:#fff}
+button:focus-visible,select:focus-visible{outline:1px solid var(--accent)}button.on{color:#fff;background:#ffffff1b}
+svg{display:block;stroke:currentColor;stroke-width:1.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#top{z-index:2;position:absolute;left:24px;right:24px;top:21px;display:flex;align-items:center;justify-content:space-between;gap:8px;pointer-events:none}
+#top>*{pointer-events:auto}
+#cams,#tools{display:flex;gap:1px;padding:4px;border:1px solid #ffffff10;background:#141616a1;backdrop-filter:blur(15px);border-radius:11px}
+#top button{height:32px;min-width:32px;display:flex;align-items:center;justify-content:center;color:#ccc8c2;font-size:13px}
+#cams button{padding:0 13px}#cams .on{color:#fff}
+#tools button{width:34px}#tools .on{color:var(--accent)}
+#loadLabel{display:inline-block;cursor:pointer;margin-top:18px;border-radius:8px;background:var(--accent);color:#171819;font-weight:650;padding:11px 19px}
+#wait{z-index:2;position:absolute;inset:45% 0 auto;text-align:center;color:var(--accent)}
+#panel{background:#181a1b;position:absolute;inset:0 0 0 auto;width:var(--panel);padding:26px 21px;overflow:auto;scrollbar-width:thin;border-left:1px solid var(--line)}
+#brand{display:flex;align-items:center;justify-content:space-between;margin-bottom:21px}
+h1{font-size:25px;font-weight:550;line-height:1.3;letter-spacing:-1px;margin:0}h1 small{font-size:12px;color:var(--muted);font-weight:400;margin-left:7px;letter-spacing:.4px}
+#panel section{border-top:1px solid var(--line);padding:19px 0}
+.stack{display:grid;gap:11px}
+label,.pair,summary{display:flex;align-items:center;justify-content:space-between;gap:6px;color:#c2c0bb;font-size:13px}
+summary{cursor:pointer;list-style:none}summary:after{content:'＋';font-size:13px}details[open] summary:after{content:'−'}details[open] summary{margin-bottom:14px}
+output,code,#timer{font-variant-numeric:tabular-nums;font-size:12px;letter-spacing:.15px}output{color:var(--accent)}
+select{width:100%;background:#252728;outline:1px solid #ffffff0e;padding:9px 10px;font-weight:500;font-size:14px;min-width:0}
+option,optgroup{background:#232525;color:#eee}
+#reset{color:var(--muted);width:auto;padding:6px}
+input[type=range]{-webkit-appearance:none;appearance:none;margin:0;width:100%;height:14px;background:transparent;display:block;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:3px;background:linear-gradient(to right,var(--accent) var(--p,0%),#ffffff28 var(--p,0%));border-radius:4px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:11px;height:11px;background:#e5d6bd;margin-top:-4px;border-radius:50%}
+.slider{display:grid;gap:4px}
+#split #go{background:#d6b488;color:#191814;font-weight:650;height:36px;flex:1}
+#split #go:hover{background:#edcc9e}
+#footer{z-index:2;position:absolute;inset:auto 0 0;display:flex;align-items:center;gap:12px;padding:58px 28px 22px;background:linear-gradient(transparent,#0e1010bf);pointer-events:none}
+#footer>*{pointer-events:auto}#footer button{height:36px;min-width:34px;display:grid;place-items:center}#run{background:#e4ded4;color:#24231e;border-radius:50%;width:36px}
+#seek{flex:1;min-width:30px}#speed{width:66px;background:transparent;outline:none;padding:5px;font-size:13px}
+#timer{white-space:nowrap;color:#d6d4cd}#current{min-width:60px;font-weight:500}
+#notes{color:var(--muted);font-size:12px;line-height:1.9;word-break:keep-all}
+#reticle{z-index:1;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:7px;height:7px;border:1px solid #121211c9;background:#f5e1bc;border-radius:50%;box-shadow:0 0 0 3px #16161726;pointer-events:none}
+#reticle[hidden],#reference[hidden],body.clean .chrome,body.clean #panel,body.clean #reticle{display:none}body.clean #view{right:0}
+#reference{z-index:2;position:absolute;top:82px;left:23px;width:min(28%,320px);max-height:67%;border-radius:10px;overflow:hidden;background:#171717;box-shadow:0 4px 40px #0005}
+#reference img{display:block;max-height:58vh;width:100%;object-fit:contain;cursor:pointer}
+#reference div{display:flex;justify-content:center;gap:5px;padding:6px}
+#reference button{font-size:12px;padding:3px 9px}
+#meter{display:grid;grid-template-columns:auto 1fr;gap:6px;font-size:11px;color:var(--muted)}
+#meter code{text-align:right;font-size:11px;color:#d7cdbc}
+#split{display:flex;gap:6px}#split button{padding:5px 10px;background:#ffffff09}
+@media(max-height:720px){#panel{padding:14px 18px}#panel section{padding:12px 0}.stack{gap:8px}#brand{margin-bottom:12px}#notes{display:none}}
+@media(max-width:850px){:root{--panel:238px}#panel{padding:17px 15px}#cams button{padding:0 7px}#top{left:12px;right:12px;top:12px}#footer{padding:42px 12px 14px;gap:5px}#current{display:none}}
+@media(max-width:670px) and (orientation:portrait){#view{inset:0 0 37%}#panel{inset:63% 0 0;width:100%;border-top:1px solid var(--line)}#panel section{padding:12px 0}#brand{margin-bottom:9px}h1{font-size:19px}#top button{font-size:12px}#tools button{width:28px;min-width:26px}#cams button{padding:0 6px}#notes{display:none}body.clean #view{bottom:0}#footer{padding:34px 12px 10px}}
+#presets{display:flex;gap:7px;margin:0 0 16px}
+#presets button{flex:1;color:#dfc8ab;border:1px solid #dcb78342;font-size:13px;min-height:33px;background:#95734910}
+#presets button:hover,#presets .on{background:#b48b5130}
+#match{z-index:1;position:absolute;left:0;top:0;bottom:0;width:47%;pointer-events:none;overflow:hidden;border-right:1px solid #b5ac9838;background:#141311}
+#match img{position:absolute;height:216%;top:8%;left:50%;transform:translateX(-45%)}
+#match span,#tag{position:absolute;z-index:1;bottom:12%;font-size:12px;color:#ffe4bc;letter-spacing:.04em;border-radius:7px;background:#14161692;padding:6px 11px}
+#match span{left:6%}#tag{right:3%}
+#footer{z-index:2}
+@media (max-width:670px) and (orientation:portrait){#match img{height:159%;top:20%}#match span,#tag{bottom:15%}#presets{margin-bottom:10px}}
+
+#gazeModes{display:grid;grid-template-columns:.72fr 1.24fr 1fr;gap:2px;padding:3px;border-radius:8px;background:#101213}
+#gazeModes button{font-size:12px;min-height:30px;padding:4px 0;color:#bcbab4}
+#gazeModes button[aria-pressed=true]{background:#42392d;color:#ffdeaf}
+#gazeEdit{display:grid;grid-template-columns:42% 1fr;gap:15px;align-items:center}
+#eyePad{padding:9px;background:radial-gradient(ellipse at center,#343331 0%,#232526 76%);border-radius:10px;box-shadow:inset 0 0 0 1px #ffffff18;cursor:crosshair;touch-action:none}
+#padInset{height:68px;position:relative;background:linear-gradient(#ffffff2a,#ffffff2a) center / 1px 100% no-repeat,linear-gradient(#ffffff2a,#ffffff2a) center / 100% 1px no-repeat;pointer-events:none}
+#padInset:before{content:"";position:absolute;inset:11% 4%;border:1px solid #ffffff16;border-radius:50%}
+#eyeDot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:13px;height:13px;border-radius:50%;background:#181716;border:3px solid var(--accent);box-shadow:0 0 0 3px #dcac6926}
+</style></head><body>
+<main id="view"><div id="wait">모델을 불러오는 중입니다</div>
+<header id="top" class="chrome"><nav id="cams"><button data-c="full" class="on">전신</button><button data-c="face">얼굴</button><button data-c="over">어깨너머</button><button data-c="first">1인칭</button></nav>
+<div id="tools"><button id="ref" title="원화 비교 (R)"><svg width="19" height="19" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 17 6-6 5 5 3-3 4 4"/><circle cx="15" cy="9" r="1.5"/></svg></button>
+<button id="orbit" title="자동 회전 (O)"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M10 17c-4.8-.4-8-2.3-8-5 0-2.9 4.5-5.1 10-5.1S22 9.1 22 12c0 2.1-2.6 4.1-6.6 4.8M8 14l3 3-3 3"/><path d="M12 3v9"/></svg></button>
+<button id="expand" title="화면 확대"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6M4 14v6h6"/></svg></button></div></header>
+<aside id="match" class="chrome" hidden><img alt="원본 초상화" id="compareArt"><span>첨부 원화</span></aside><span id="tag" class="chrome" hidden>실시간 3D</span>
+<div id="reticle" hidden></div>
+<aside id="reference" hidden class="chrome"><img id="drawing" alt="첨부 원화"><div><button id="portrait" class="on">초상화</button><button id="sheet">설정화</button></div></aside>
+<footer id="footer" class="chrome">
+<button id="run" title="재생 / 멈춤 (Space)"></button><button id="again" title="처음부터"><svg width="17" height="17" viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6"/></svg></button>
+<span id="current"></span><input type="range" id="seek" aria-label="재생 위치" max="10000" value="0"><span id="timer"></span>
+<select id="speed" title="재생 속도"><option value=".2">0.2×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
+</footer></main>
+<aside id="panel" class="chrome">
+<div id="brand"><h1>궁수<small>Archer Ⅲ</small></h1><button id="reset" title="초기화"><svg width="17" height="17" viewBox="0 0 24 24"><path d="m4 9 8-6 8 6v11h-6v-7h-4v7H4z"/></svg></button></div>
+<div id="presets"><button id="compare" title="초상화와 3D 얼굴을 나란히 표시 (C)">초상 비교</button><button id="slow" title="고도 40° 연사 동작을 0.5배속으로 재생 (S)">어깨 느리게</button></div>
+<section class="stack">
+<label for="action">동작</label><select id="action"></select>
+<label for="emotion">표정</label><select id="emotion"></select>
+<div class="slider"><label for="intensity">강도<output></output></label><input type="range" id="intensity" value="80"></div>
+</section>
+<section class="stack" id="gazeBox">
+<div class="pair"><span>시선</span><output id="gazeStatus">정면</output></div>
+<div id="gazeModes" role="group" aria-label="시선 방식">
+<button data-gaze="front" title="정면으로 초기화 (G)">정면</button>
+<button data-gaze="camera" title="카메라 위치를 눈으로 따라갑니다">카메라 응시</button>
+<button data-gaze="auto" title="몸동작에 맞춰 움직입니다">동작 연동</button>
+</div>
+<div id="gazeEdit">
+<div id="eyePad" title="드래그로 눈동자를 움직입니다. 두 번 누르면 정면으로 돌아갑니다." aria-hidden="true"><div id="padInset"><i id="eyeDot"></i></div></div>
+<div class="stack"><div class="slider"><label for="eyeX">좌우<output></output></label><input type="range" id="eyeX" min="-100" max="100" value="0"></div>
+<div class="slider"><label for="eyeY">상하<output></output></label><input type="range" id="eyeY" min="-100" max="100" value="0"></div>
+</div></div></section>
+<section class="stack" id="aiming">
+<div class="slider"><label for="az">방위<output></output></label><input type="range" max="360" step=".5" id="az" value="0"></div>
+<div class="slider"><label for="el">고도<output></output></label><input type="range" min="-60" max="80" step=".5" id="el" value="0"></div>
+<div class="slider"><label for="draw">당김<output></output></label><input type="range" id="draw" value="100"></div>
+<div id="split"><button id="go">발사</button><button id="relax">취소</button></div>
+</section>
+<section class="stack">
+<label for="terrain">지면</label><select id="terrain"><option value="flat">평지</option><option value="slope">경사</option><option value="step">돌계단</option></select>
+<details><summary>발화와 깜박임</summary><div class="stack">
+<div class="slider"><label for="speech">말하기<output></output></label><input type="range" id="speech" value="0"></div>
+<button id="blink">눈 깜박임</button></div></details>
+<details><summary>화살 좌표 (m)</summary><div id="meter"></div></details>
+</section>
+<div id="notes">드래그로 회전, 휠로 확대합니다.<br>오른쪽 드래그로 중심을 옮깁니다.<br>두 번 누르면 시점이 초기화됩니다.<br>← → 키로 1/60초씩 이동합니다.</div>
+</aside>
+<script id="binary" type="text/plain">__GLB__</script><script id="sourceA" type="text/plain">__PORTRAIT__</script><script id="sourceB" type="text/plain">__SHEET__</script>
+<script>__APP__</script></body></html>

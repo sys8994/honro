@@ -4,7 +4,7 @@
 const clone=x=>JSON.parse(JSON.stringify(x)),registry=new Map(),ID='act1-sodan-first-receiver-v1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function state(b){const s=b.honroStaging??={version:1};s.once??={};s.hidden??={};return s;}
-function actor(b,id){return b.honroConvoyActors?.find(u=>u.id===id)||b.units.find(u=>u.id===id)||b.units.find(u=>u.side===0&&!u.summoned&&u.cls===id)||G.HonroStage19Farewell?.actor(b,id)||null;}
+function actor(b,id){return b.honroConvoyActors?.find(u=>u.id===id)||b.units.find(u=>u.id===id)||b.units.find(u=>u.side===0&&!u.summoned&&(u.cls===id||'p-'+u.cls===id))||G.HonroStage19Farewell?.actor(b,id)||null;}
 function alive(u){return !!u&&!u.dead&&u.hp>0;}
 function point(b,p,context={}){
  if(!p)return null;let q;
@@ -58,7 +58,7 @@ function directed(app,lines,options){
  const d=G.HonroStoryDirection?.build(app,lines,options);if(!d)return{lines,options};
  if(G.HonroTopview?.cutscenes?.authored(app,lines,options)){
   // A card owns the picture; who comes, goes and where they stand stays with the row.
-  const kept=step=>step.reveal||step.card||['move','place','field-evidence'].includes(step.type);
+  const kept=step=>step.reveal||step.card||['move','place','join','field-evidence'].includes(step.type);
   d.head=d.head.filter(kept);
   if(app.engine.b.honroStage===1)for(const step of d.head)if(step.reveal)step.caption='나무꾼이 바위 밑 그늘에서 몸을 내민다.';
   d.cues=d.cues.map((steps,i)=>G.HonroTopview.cutscenes.authored(app,[lines[i]],options)?
@@ -142,6 +142,15 @@ function apply(app,s,step,skip=false,dt=0){
   const u=step.reveal?reveal(b,step.actor):actor(b,step.actor),to=point(b,step.to,s.context);
   if(alive(u)&&to)G.HonroTopview?.storyPlace?.(app,u,to,point(b,step.look,s.context),step.top);
   return true;
+ }
+ // Into the scene from where the fight left them, a few real steps of the way.
+ if(step.type==='join'){
+  const u=actor(b,step.actor);
+  if(first){const to=alive(u)&&point(b,step.to,s.context),target=to&&G.HonroTopview?.sceneJoin?.(app,u,to,step);s.results[key]=target?{target:clone(target)}:{status:'present'};}
+  if(!s.results[key]?.target)return true;
+  const late=s.elapsed>7000,status=move(app,s,step,dt,skip||late);
+  if(status){s.results[key]={...s.results[key],status};const at=point(b,step.look,s.context);if(alive(u)&&at)app.engine.face?.(u,at.x-u.x,at.y-(u.y-u.h*.5));}
+  return !!status||skip||late;
  }
  if(step.type==='field-evidence'){G.HonroEvidenceQuests?.animateField(app,step,skip?1:Math.min(1,(s.elapsed+dt*1000)/(step.duration||1)));return skip||s.elapsed+dt*1000>=(step.duration||0);}
  if(step.type==='move'){const late=step.card&&s.elapsed>step.duration*3;const status=move(app,s,step,dt,skip||late);if(late&&!status)return true;if(status){s.results[key]={...s.results[key],status};return true;}return skip||s.elapsed>Math.max(3000,(step.duration||600)*3);}
