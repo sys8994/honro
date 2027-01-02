@@ -361,7 +361,7 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${projec
     (await read('shared/assets/rebuild-game-adapter.mjs')).replace(/^export /gm,'')+
     '\nglobalThis.resolveRebuildCharacter=resolveRebuildCharacter;globalThis.HonroArcherVisual=HonroArcherVisual;globalThis.HonroPartyVisual=HonroPartyVisual;');
   const titleMarkup=await group('title-markup',[runtime('title-markup')]);
-  const training=await group('training',[runtime('training-field'),runtime('training')]);
+  const training=await group('training',[runtime('training-field'),runtime('training-meter'),runtime('training')]);
   const optional=await emit('act1-optional',`globalThis.HONRO_OPTIONAL_MODULES={
   training:{url:new URL(${JSON.stringify('./'+path.basename(training))},import.meta.url).href,global:'HonroTraining'}
 };
