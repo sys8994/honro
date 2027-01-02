@@ -5,7 +5,7 @@ import {farTower,gulls,spray} from './coast.mjs';
 // 34장. The sea has been at this headland for as long as there has been a sea.
 let far,birds,white;
 export default {
-  profile:'act4-04',land:()=>import('./lands/04.mjs').then(m=>({...m.default,bare:1})),palette:[{...slate}],
+  profile:'act4-04',sight:300,land:()=>import('./lands/04.mjs').then(m=>({...m.default,bare:1})),palette:[{...slate}],
   traits:{ring:true,woods:true,cover:true,leaves:false,sun:true},
   dress(ctx){
     createSea(ctx,{deep:[.012,.046,.060],shallow:[.050,.165,.158],sun:[1.7,1.2,.70],swell:.30,chop:.10,clear:1.5,surf:1,mud:0,sand:[.18,.175,.165],seconds:9,slate:{posts:true,beds:[.35,2.2,.6],shelf:2.0,pools:.6,moss:.95,face:[.072,.079,.086]},bank:{top:10,ragged:.95,dense:.038,reach:18,tone:[1.0,1.0,1.02],lift:.55}});

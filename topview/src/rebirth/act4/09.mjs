@@ -15,7 +15,7 @@ const lines=[
 const nets=[[{a:[54,52,17],b:[74,57,10],drop:8,sag:1.8}],[{a:[106,52,18],b:[84,57,10],drop:8,sag:2}],[{a:[70,54,10.6],b:[88,54,10.6],drop:7,sag:.4},{a:[78,37,20],b:[80,54,11],drop:7,sag:2}],[{a:[70,61.8,8.8],b:[88,61.8,8.8],drop:4.6,sag:.4}]];
 let white,wet,birds,tower,ropes,up,down,flash,fell;
 export default {
-  profile:'act4-09',land:()=>import('./lands/09.mjs').then(m=>m.default),palette:[{...stormsea},{...daybreak}],
+  profile:'act4-09',sight:300,land:()=>import('./lands/09.mjs').then(m=>m.default),palette:[{...stormsea},{...daybreak}],
   blend(b,app,ctx){return ctx.follow('dawn',ctx.flag('dawn'),9);},
   traits:{village:true,ring:true,woods:true,cover:true,leaves:false,sun:true,lamp:{power:1.4,reach:1.2},moving:['ship-up','ship-down']},
   dress(ctx){

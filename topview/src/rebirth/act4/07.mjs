@@ -26,7 +26,7 @@ function moonlight(ctx){
   const o=ctx.mesh(g,m,{role:'none'});o.frustumCulled=false;return m;
 }
 export default {
-  profile:'act4-07',land:()=>import('./lands/07.mjs').then(m=>m.default),palette:[{...moonsea},{...moonsea,
+  profile:'act4-07',sight:300,land:()=>import('./lands/07.mjs').then(m=>m.default),palette:[{...moonsea},{...moonsea,
     // Indoors, once the fire has come down the hollow: lamp-coloured air, and the night only in the windows.
     sun:c(1.0,.62,.30),strength:4.2,direction:polar(118,52),sky:c(.62,.40,.22),ground:c(.42,.23,.10),fill:2.9,environment:1.5,
     fogColor:c(.060,.032,.014),fogGlow:c(.34,.17,.06),exposure:1.62,shadowsTint:c(.004,.000,-.004),lightsTint:c(.010,.003,-.006),aoTint:c(.58,.42,.32),vignette:.32}],

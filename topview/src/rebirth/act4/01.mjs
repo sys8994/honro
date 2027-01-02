@@ -15,7 +15,7 @@ const GLASSWORT=[[[121.4,109.4],[3.2,1.7],40],[[123.4,116.6],[4.6,1.5],-14],[[11
   [[99.4,37.4],[3.6,1.6],24],[[102.6,34],[2.2,1.4],-20,.8],[[129.6,34.2],[4.4,1.5],-16],[[134.6,31.6],[3,1.3],14,.8],[[138.4,37.8],[2.2,1.2],30,.6],[[84.6,37.4],[2.6,1.4],50,.7],[[121.6,41],[3,1.2],8,.8]].map(([at,r,yaw,thick])=>({at,r,yaw,thick}));
 let glass,far,birds,boats,boat,herons,clock=0;
 export default {
-  profile:'act4-01',land:()=>import('./lands/01.mjs').then(m=>({...m.default,bare:.9})),palette:[{...pearl}],
+  profile:'act4-01',sight:300,land:()=>import('./lands/01.mjs').then(m=>({...m.default,bare:.9})),palette:[{...pearl}],
   traits:{ring:true,woods:true,cover:true,leaves:false,sun:true,moving:['berth','skiff']},
   dress(ctx){
     createSea(ctx,{deep:[.052,.088,.088],shallow:[.170,.190,.158],sun:[.42,.40,.34],swell:.07,chop:.045,clear:1.3,surf:.26,mud:.85,sand:[.222,.200,.162],dune:[2.4,.66,1.45],seconds:20,bank:{top:6.5,ragged:.8,dense:.058,reach:20,tone:[1.22,1.22,1.16],lift:.30}});
