@@ -8,6 +8,7 @@
 // of them a cut (106,56) by which boats were once hauled up from the cove to the old intake, behind the shoulder of the hill.
 // Over all of it goes the wall, up and down the rock; under the wall a path nobody was meant to use.
 import {chapter,form} from '../act2-kit/kit.mjs';
+import {street,face} from '../landform/street.mjs';
 import {rampart,wallrun} from '../landform/town.mjs';
 const {smooth,lerp,fbm,nearest,curve,hash}=form;
 
@@ -141,24 +142,11 @@ k.lay(k=>{k.prop('wall-breach','act3-town-wall-broken',[104,13.4],{yaw:12,pad:fa
   const w=west.at(-1),out=2.55,along=-1,x=w.x+w.ux*along-w.uy*out,y=w.y+w.uy*along+w.ux*out;k.prop('wall-steps','act3-wall-stair',[x,y],{yaw:w.yaw,pad:false,airborne:true,floor:true,z:+w.z.toFixed(2),part:'town-wall'});});
 
 // Stores, each on what level it could get.
-// Small things lie on the ground as it is.
-const lie=(id,asset,[x,y],o={})=>k.lay(k=>k.prop(id,asset,[x,y],{...o,pad:false,airborne:true,z:+(k.ground(x,y)+.03).toFixed(2)}));
-// A house stands on ground made level for it, at a height that was chosen.
-const house=(id,asset,[x,y,z],yaw)=>{const s=k.doodads[asset].act1Model.solid,r=+(Math.hypot(s[0],s[1])/2+.3).toFixed(2);k.shelf(id+'-seat',[x,y,z],{r,lip:1.7,exact:true});return k.prop(id,asset,[x,y],{yaw,pad:r});};
-const homes={};
-const town=(id,asset,[x,y,z],front,axes=[1,1,1])=>{const s=k.doodads[asset].act1Model.solid,t=Math.atan2(front[0],front[1]),c=Math.cos(t),v=Math.sin(t),w=s[0]*axes[0]/2+.1,d=s[1]*axes[1]/2+.1;homes[id]={x,y,z,t,axes};
-  k.shelf(id+'-seat',[x,y,z],{shape:[{polygon:[[-w,-d],[w,-d],[w,d],[-w,d]].map(([a,b])=>[+(x+a*c+b*v).toFixed(2),+(y-a*v+b*c).toFixed(2)])}],lip:.9,exact:true});
-  return k.prop(id,asset,[x,y],{face:[x+front[0]*20,y+front[1]*20],axes,pad:false,airborne:true,floor:true,z:z+.02,part:'town'});};
-// What is built against a house is given in the house's own measures: [along its front, out from its middle], height over its ground.
-const fit=(id,home,asset,[a,b],up,turn=0,axes)=>{const h=homes[home],c=Math.cos(h.t),v=Math.sin(h.t);return k.prop(id,'act3-'+asset,[+(h.x+a*c+b*v).toFixed(3),+(h.y-a*v+b*c).toFixed(3)],{yaw:h.t*180/Math.PI+turn,...(axes&&{axes}),pad:false,airborne:true,floor:true,z:+(h.z+.02+up).toFixed(3),part:'town'});};
-// A stair along one side of a house, `edge` from its middle; going up it, the house is on the right. One that starts on the ground has a level foot.
-const flight=(id,home,kind,side,along,edge,up)=>{const o=edge+.5,foot=.5*.245*14+.55;if(kind==='ground'){const h=homes[home],c=Math.cos(h.t),v=Math.sin(h.t),[a,b]={back:[along+foot,-o],right:[o,along+foot],left:[-o,along-foot],front:[along-foot,o]}[side];k.shelf(id+'-foot',[+(h.x+a*c+b*v).toFixed(2),+(h.y-a*v+b*c).toFixed(2),h.z],{r:.95,lip:1.2,exact:true});}
-  const [at,turn]={back:[[along,-o],0],right:[[o,along],-90],left:[[-o,along],90],front:[[along,o],180]}[side];return fit(id,home,'steep-flight-'+kind,at,up,turn);};
+const {lie,stand,house,town,fit,flight,plank,sky,lamps}=street(k);
 house('store-b','act3-storehouse',[47,18,8.4],5);house('store-c','act3-workshop',[67,18.4,8.9],-9);house('store-d','act3-slate-shed',[77.4,20,8.6],-28);house('store-e','act2-granary',[87,28,9.4],-60);
 // The town on the water. Every house is given the level of its floor; eaves and galleries meet because the storeys are of one height
 // (waterside.mjs). `front` is the way it looks. Ground under it is cut to its own foot and no further.
 const N=[0,-1],S=[0,1],E=[1,0],W=[-1,0];
-const plank=(id,[x,y,z],yaw=0,long=1)=>k.prop(id,'act3-roof-plank',[x,y],{yaw,axes:[long,1,1],pad:false,airborne:true,floor:true,z,part:'town'});
 // West bank: two rows with the lane between them, backs to the stream.
 town('w-gallery','act3-two-front',[9.9,35.4,6.2],[1,.10],[1.12,1,1]);town('w-low','act3-low-shop',[15.1,37.6,5.4],W,[1,.86,1]);town('w-hut','act3-low-hut',[15.7,30.9,7.2],[-.3,1],[.86,.86,1]);
 town('w-corner','act3-two-round',[9.6,49.8,4.8],[1,.1]);town('w-store','act3-low-store',[16.2,50.9,4.3],[-1,.1],[1,.94,1]);
@@ -186,7 +174,6 @@ flight('corner-foot','alley-corner','ground','right',.665,2.95,0);flight('corner
 flight('quay-foot','quay-store','ground','right',.665,3.10,0);flight('quay-up','quay-store','upper','right',.40,3.10,3.3);
 fit('brink-staging','brink-store','roof-staging',[3.82,0],0,90);
 // Covered ways over the alley and, higher up, over the water, from one bank's galleries to the other's.
-const sky=(id,[x0,y0],[x1,y1],z)=>k.prop(id,'act3-sky-walk',[(x0+x1)/2,(y0+y1)/2],{yaw:-Math.atan2(y1-y0,x1-x0)*180/Math.PI,axes:[+(Math.hypot(x1-x0,y1-y0)/4.2).toFixed(3),1,1],pad:false,airborne:true,floor:true,z,part:'town'});
 sky('sky-alley',[26.0,32.25],[29.56,32.15],10.17);sky('sky-water-a',[12.42,37.45],[16.78,37.2],9.72);sky('sky-water-b',[16.78,37.2],[21.0,35.55],9.91);
 k.prop('sky-water-pier','act3-sky-pier',[16.78,37.2],{yaw:3,pad:false,airborne:true,floor:true,z:9.72,part:'town'});
 // Drying floors on two ridges.
@@ -204,16 +191,13 @@ k.lay(k=>k.prop('blind-door','act3-tall-gate',[27.6,14.8],{yaw:-6,scale:.8,pad:f
 
 // The carriers' village over the water. They sleep over the frames they carry with, and build on posts where the bank gives out:
 // straw, clay and bark, nothing bought. The long lodge looks on the place where the carts turn.
-const face=a=>[Math.sin(a*Math.PI/180),Math.cos(a*Math.PI/180)];
 town('lodge','act3-two-porter',[100,42.35,5.3],S,[.84,1,1]);town('straw-high','act3-two-straw',[124.8,46.9,6.7],face(-75));town('straw-lane','act3-low-straw',[107.9,57.1,4.35],W,[.85,.92,1]);
 town('straw-shore','act3-two-straw',[92.0,60.7,1.7],face(8));town('straw-mid','act3-low-straw',[116.4,63.3,2.8],face(-160),[.95,1,1]);
 town('ring-round','act3-two-round',[84.2,53.4,4.75],N,[1,.92,1]);town('ring-row','act3-low-row',[75.7,53.5,4.1],N,[.94,.9,1]);
 town('brink-east','act3-two-board',[71.9,31.9,TOP],N,[.94,.96,1]);town('brink-hut','act3-low-hut',[76.8,31.8,TOP],N);
 flight('lodge-stair','lodge','ground','front',-.95,2.55,-.16);
-const lamps=(id,[x0,y0],[x1,y1],z)=>k.prop(id,'act3-lamp-line',[(x0+x1)/2,(y0+y1)/2],{yaw:-Math.atan2(y1-y0,x1-x0)*180/Math.PI,axes:[+(Math.hypot(x1-x0,y1-y0)/6).toFixed(3),1,1],pad:false,airborne:true,z,part:'lights'});
 lamps('lights-alley',[26.3,39.6],[30.2,38.2],8.2);lamps('lights-lane',[26.2,30.0],[29.7,30.4],9.8);lamps('lights-street',[54.6,22.9],[52.9,29.6],11.1);lamps('lights-street-b',[41.6,25.0],[45.0,29.3],11.2);
 lamps('lights-quay',[63.4,59.5],[58.2,62.6],4.9);lamps('lights-carriers',[116.2,45.2],[113.4,47.0],8.8);lamps('lights-lodge',[103.2,43.0],[106.6,46.6],8.6);
-const stand=(id,asset,[x,y],yaw,scale=1)=>lie(id,'act3-'+asset,[x,y],{yaw,scale});
 stand('stall-a','stall-fish',[66.5,63.6],-12);stand('stall-b','stall-brass',[69.4,67.2],160);stand('stall-e','stall-cloth',[58.4,26.0],170);
 stand('frames-lodge','jige-row',[96.6,47.5],180);stand('frames-gate','jige-row',[115.6,39.4],0,.95);
 for(const [i,[x,y,yaw,of]] of [[102.9,47.2,170,'jige-wood'],[102.4,48.3,200,'jige'],[110.5,53.8,10,'jige-sacks'],[122.0,52.2,-80,'jige-wood'],[107.5,56.9,30,'jige'],[114.8,61.0,160,'jige-jars'],[88.8,63.6,20,'jige-wood'],[79.2,49.2,180,'jige-sacks'],[73.6,49.1,30,'jige'],[56.6,64.8,-40,'jige-jars'],[36.2,26.4,20,'jige-wood']].entries())stand('frame-'+i,of,[x,y],yaw);

@@ -7,6 +7,8 @@ import {windBend} from '../world3d-environment-particles.mjs';
 // Vertex colour carries R occlusion, G sway, B hue.
 // XZ in render space is XY on the field. rbWind holds bend, clock and
 // exposure. In rbAir, xy is distance carried and zw the slower plume lean.
+// What is left of a lamp behind paper when the sun is on the other side of it: 1 after dark.
+export const lamplit={rbLamp:{value:1}};
 export const wind={rbWind:{value:new THREE.Vector4(.82,.57,0,1)},rbAir:{value:new THREE.Vector4()}};
 
 // One history per attached field. Material uniforms are shared by the live

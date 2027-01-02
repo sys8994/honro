@@ -370,7 +370,7 @@
    "site": {
     "xy": [64.6, 54.2],
     "surfaceId": "ground",
-    "heightRange": [4.5, 5.3]
+    "heightRange": [4.49, 5.29]
    }
   },
   "gate-guard-b": {
@@ -381,7 +381,7 @@
    "site": {
     "xy": [65, 60.4],
     "surfaceId": "ground",
-    "heightRange": [4.54, 5.34]
+    "heightRange": [4.53, 5.33]
    }
   },
   "wall-archer": {
@@ -414,7 +414,7 @@
    "site": {
     "xy": [56.4, 83],
     "surfaceId": "ground",
-    "heightRange": [2.09, 2.89]
+    "heightRange": [2.08, 2.88]
    }
   },
   "ditch-ghost-b": {
@@ -447,7 +447,7 @@
    "site": {
     "xy": [54.4, 41.6],
     "surfaceId": "ground",
-    "heightRange": [4.58, 5.38]
+    "heightRange": [4.57, 5.37]
    }
   },
   "field-human": {
@@ -480,7 +480,7 @@
    "site": {
     "xy": [105, 55.4],
     "surfaceId": "ground",
-    "heightRange": [5.13, 5.93]
+    "heightRange": [5.17, 5.97]
    }
   },
   "market-ghost": {
@@ -491,7 +491,7 @@
    "site": {
     "xy": [101.6, 57],
     "surfaceId": "ground",
-    "heightRange": [5.07, 5.87]
+    "heightRange": [5.03, 5.83]
    }
   }
  },

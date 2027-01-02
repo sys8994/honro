@@ -1,6 +1,6 @@
 import {addFrost} from '../frost.mjs';
 import {THREE,GLTFLoader,MeshoptDecoder} from '../../../characters/world-api.mjs';
-import {foliageMaterial,wind} from '../foliage.mjs';
+import {foliageMaterial,lamplit,wind} from '../foliage.mjs';
 import {addRockDetail,loadRockDetail} from '../rock-detail.mjs';
 import {textureScale} from '../options.mjs';
 
@@ -117,6 +117,10 @@ export function createPlaces(models=null){
       if(row.gutter){
         m.customProgramCacheKey=()=>'act2 gutter';
         m.onBeforeCompile=shader=>{shader.uniforms.rbWind=wind.rbWind;shader.fragmentShader='uniform vec4 rbWind;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{float t=rbWind.z;totalEmissiveRadiance*=.42+.40*sin(t*2.3)*sin(t*5.1+1.)+.26*step(.72,sin(t*1.7+sin(t*.9)*3.));}');};
+      }
+      if(name==='A2_paper'){
+        m.customProgramCacheKey=()=>'act2 paper';
+        m.onBeforeCompile=shader=>{shader.uniforms.rbLamp=lamplit.rbLamp;shader.fragmentShader='uniform float rbLamp;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance*=rbLamp;');};
       }
       if(!row.leaf&&!row.emissive&&!row.metal)addFrost(m);
       if(row.leaf)foliageMaterial(m,{...row.leaf,key:'act2 '+name});
