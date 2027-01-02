@@ -42,7 +42,7 @@ import type {Battle, Unit, Projectile, Skill, Side, Terrain, Vec, WorldPoint, Zo
 import {SKILLS, STAGES, ENEMIES} from './data';
 import {MONSTER_KINDS,hitZoneFor,livingKind,skillDelivery,type HitGeometry,type HitZoneResult} from './monsterKinds';
 import {defenseForUnit,attackForHit,attackForSkill,calculateDamage,configureExistenceDefense,existenceContact,existenceDamageMultiplier,type ExistenceContact} from './existence';
-import {lureStakeFor} from './totemBehavior';
+import {lureStakeFor,lureStakeNear} from './totemBehavior';
 import {targetOptions, tacticsLevel, smartAim, shotWorth, quickShotSteps, planEnemyLuresSteps, planEnemyMoveSteps, advanceEnemyMove, targetFor, chooseEnemyShotSteps, shotViable, flyingEnemy, knockbackFlyingEnemy, planWaitingFlights, FLY_MOVE_BUDGET} from './enemyAI';
 import {STEP, clamp, rad, segRect, segmentProjectileTerrain, topAt, terrainSurfaces, terrainRectIntersects, dist, AIM_MIN, AIM_MAX} from './math';
 import {groundY, makeUnit} from './world';
@@ -1197,7 +1197,7 @@ export abstract class Engine {
             if(u.honroObjectiveTarget){
                 dmg=(globalThis as any).HonroQuestTargets.damage(this,u,dmg,owner,p||provenance);
                 if(!dmg){endHit(this.b,u,contribution);return;}
-            }else u.hp = Math.max((this.b.mode==='practice'&&this.b.practiceCombat&&u.side!==1)||(u as any).honroNonlethal?1:((globalThis as any).HonroAct5?.damageFloor(this.b,u)||0), u.hp - dmg);
+            }else u.hp = Math.max((this.b.mode==='practice'&&this.b.practiceCombat&&u.side!==1&&!u.enthrall)||(u as any).honroNonlethal?1:((globalThis as any).HonroAct5?.damageFloor(this.b,u)||0), u.hp - dmg);
             if(u.hp===0&&!u.lastStandUsed&&equippedRank(u,'SP05')){u.lastStandUsed=true;u.hp=Math.max(1,Math.round(u.maxHp*passiveTuning(passiveRank(u,'SP05')).lastStandHp));u.martialGuard={round:this.b.round,reduction:passiveTuning(passiveRank(u,'SP05')).lastStandGuard};this.fx('spark',u.x,u.y-u.h*.5,'#ccd3c4',24);this.fx('text',u.x,u.y-u.h-25,'#f4d6a3',18,'불굴',{targetId:u.id,kind:'ward',skill:'SP05',rank:passiveRank(u,'SP05')});}
             const actual=Math.max(0,hpBefore-u.hp);keeperPressure(this,u,owner,actual);
             // Commit this HP interval before on-hit effects can recursively hurt again.
@@ -3095,6 +3095,9 @@ export abstract class Engine {
         if (this.checkEnd())
             return;
         if (b.side === 0) {
+            // 유인진목에 걸린 적은 일행을 보지 못했어도 이번 차례에 움직인다.
+            if(b.stakes?.some(z=>z.skill==='M08'))for(const u of this.actors(1))
+                if(!this.smallRoostHolding(u)&&lureStakeNear(this,u)){u.awake=true;u.aggroUntil=Math.max(u.aggroUntil??0,b.round);}
             this.refreshActivation();
             const ranked=this.enemyTurnOrder();
             delete b.automatedTransitionAge;b.side=1;this.newEnemyQueue=true;
