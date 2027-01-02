@@ -1,0 +1,6 @@
+/source/brief/
+/source/node_modules/
+/source/Archer.glb
+__pycache__/
+*.blend*
+/preview.html
