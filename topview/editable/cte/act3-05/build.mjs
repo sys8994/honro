@@ -6,6 +6,7 @@
 import {chapter,form} from '../act2-kit/kit.mjs';
 import {blockwork,joints,rimstone} from '../landform/landform.mjs';
 import {flowstone} from '../landform/relief.mjs';
+import {street,face as toward} from '../landform/street.mjs';
 const {smooth,lerp,fbm,nearest,curve,footprint,clamp}=form;
 
 const wait=(radius,after='hunt',alarm)=>({mission:'wait',trigger:'approach',radius,after,...(alarm&&{alarm})}),keep=(anchor,radius)=>({mission:'defend',anchor,radius});
@@ -18,7 +19,7 @@ const k=chapter({stage:25,title:'물 아래 묶인 이름',size:[124,116],play:[
   'hall-mourner':wait(12,'hunt','hall'),'hall-guard':keep('corridor',9)}}});
 
 k.cave('store',{floor:0,wall:32,shape:[{line:[[19,93,11],[50,95,11],[78,94,11],[95,92,10]]},{line:[[27,72,16],[38,64,19],[60,60,20],[76,60,15]]},{line:[[95,61,13],[95,74,11.4]]},{line:[[24,42,11.6],[56,34,14],[90,36,12.6]]},{line:[[56,24,8],[56,14,5],[56,9.4,4.4]]},{line:[[110,95,5.8]]},{line:[[99,31,3.2],[105.4,21,6.4]]}],soft:5,
-  roof:{neck:5,hall:9.5,skylights:[{at:[63.4,56.4],r:2.9,long:1.3}],domes:[[62,57,17,25],[38,68,13,15],[56,32,10,11],[26,46,8,10],[91,36,8,9.4],[96,64,10,12],[105.4,20.4,6,9],[86,82,9,8]],
+  roof:{neck:5,hall:9.5,skylights:[{at:[63.4,56.4],r:2.9,long:1.3}],domes:[[62,57,17,25],[38,68,13,15],[56,32,10,11],[26,46,8,10],[91,36,8,9.4],[96,64,10,12],[105.4,20.4,6.6,9.4],[86,82,9,8]],
     press:[{line:[[30,103],[29,92],[27,84]],half:2.2,clear:6},{line:[[74,88],[82,72],[84,56]],half:3,clear:7}],columns:[[20.4,57.4,1.4],[65,102.6,1.2],[88.4,99.4,1.3],[49.4,59.6,1.7],[80.4,63.4,1.9]],teeth:44,pillars:4}});
 
 // The quay, as they cut it: a road two metres over the water, a loading floor above it, a landing below, and one slip let in for boats.
@@ -32,7 +33,7 @@ k.shelf('far',[90,36,FAR],{shape:[{line:[[84,36,6.2],[96,36,6.2]]},{line:[[88,31
 
 // Up the west side goes the quarry, and with it the stair: past the bench where the last stone was marked and never split.
 k.trail('west-stair',[[17,92,SOUTH],[13.4,84,3],[12.6,74,5],[13.6,64,7],[17,55,9],[21,48,GUT]],{half:1.8,shoulder:1.4,paved:true});
-k.shelf('bench',[19.4,65,7],{shape:[{line:[[16,65.4,2.4],[21.4,64.4,2.6]]}],lip:.9,exact:true});
+k.shelf('bench',[19.4,65,7],{shape:[{line:[[16,65.4,2.4],[21.9,64.2,2.9]]}],lip:.9,exact:true});
 k.trail('gut-hall',[[31.4,41,GUT],[37.4,38.6,10.6],[42.4,34.4,11.7],[46,31.6,HALL]],{half:1.7,shoulder:1.8});
 k.trail('east-stair',[[100,57,EAST],[106,51.4,4.6],[106.5,48.6,5.32],[106.3,45.8,5.38],[105.8,42.6,6.8],[99,37.6,FAR]],{half:1.8,shoulder:1.6,paved:true});
 
@@ -99,6 +100,10 @@ k.touch((x,y,z,q)=>{if(x<26||x>66||y<97||y>106)return z;
   if(x>55.6&&x<58.8&&y<102&&z>SOUTH)z=lerp(SOUTH,z,smooth(y,101,102));
   if(x>35&&x<42.6){const d=Math.abs(x-38.6)/3.6,h=lerp(5.2,SOUTH,smooth(104.4-y+(fbm(x*.5,y*.5,3,307)-.5)*3,0,6.6))-d*d*1.1;z=Math.max(SOUTH,y>99.2?Math.min(z,Math.max(h,SOUTH)):h);}
   return z;});
+// A cleft in the brink that nobody could climb out of is choked with its own rubble.
+k.touch((x,y,z)=>{const d=Math.hypot(x-29.8,y-49.4);return d<2.2&&z>6&&z<8.8?lerp(8.8,z,smooth(d,1.1,2.2)):z;});
+// The loading floor comes out level with the head of its steps.
+k.touch((x,y,z)=>{const e=Math.max(51.8-x,x-54,98.9-y,y-101.4);return e<1.6&&z<3.2?lerp(3.2,z,smooth(e,0,1.6)):z;});
 // The landing has lost two of its edge stones and a corner.
 k.touch((x,y,z)=>{const cut=(a,b,c,d,to)=>{const e=Math.max(a-x,x-b,c-y,y-d);if(e<.5&&z>to)z=lerp(to,z,smooth(e,-.1,.5));};
   if(y<88&&z<.8){cut(38.6,40.6,82,85,-1.8);cut(30.4,31.8,82,84.4,-1.8);if(x>48&&x<54&&y<87)z=Math.min(z,lerp(.5,-1.6,clamp((x-48.6)/3)*clamp((87-y)/2.6)));}return z;});
@@ -146,6 +151,16 @@ for(const i of [0,1])k.work('drown-'+i,on(3.72+i*7.44,0),SOUTH-3.84*(i+1),{stone
 for(const [i,[s,t,z]] of [[7.9,2.2,SOUTH-7.9*.516+.24],[16.6,-1.6,STREET+.3]].entries())k.prop('drown-lamp-'+i,'act2-lantern-post',on(s,t),{pad:false,airborne:true,z});
 k.work('deep-stair',[DEEP[0],DEEP[1]-3.72],HALL-3.84,{stone:['act3-sunk-stair']},{face:[56,-40],floor:true,part:'deep'});
 
+// The lane had neighbours. They stood as high as the town above let them, so the water came to the third floors and no further:
+// one steps off the landing into an inn's top gallery, and a watch-house still looks over the pier of the fallen vault.
+const {town,climb,flight,plank}=street(k);
+town('q-inn','act3-inn',[42.4,79.1,STREET],toward(180));climb('q-inn','roof');
+town('q-store','act3-three-store',[41.8,61.9,STREET],toward(90));town('q-corner','act3-three-corner',[31.4,61.4,STREET],toward(60));climb('q-corner');
+town('q-watch','act3-tower',[50.9,66.2,STREET],toward(90));flight('q-watch-top','q-watch','top','right',0,2.65,6.2);
+town('q-under-a','act3-two-board',[51.4,76.6,STREET],toward(150));town('q-under-b','act3-low-hut',[36.2,80.2,STREET],toward(165));town('q-under-c','act3-low-hut',[50.4,60.6,STREET],toward(-60));
+// Whoever came back for their goods laid planks from roof to roof.
+plank('q-over-a',[50.4,71.3,.42],90,1.62);plank('q-over-b',[46.4,65.7,.57],-51,1.7);
+plank('q-over-c',[46.1,64.2,3.27],-38,1.85);plank('q-over-e',[54.5,68.2,3.42],4,.85);plank('q-over-d',[36.8,61.4,3],0,1.75);
 // Posts driven in pairs: to stand at one is to stand at the other.
 for(const [id,at,face] of [['stake-east-a',[86,90.6],[96,80]],['stake-east-b',[92,69.6],[80,80]],['stake-gut-a',[56.4,62.4],[40,50]],['stake-gut-b',[30.6,45.4],[50,60]],['stake-hall-a',[82.6,39.6],[66,34]],['stake-hall-b',[65.6,32.6],[80,40]]])k.prop(id,'act3-stake',at,{face});
 
@@ -166,7 +181,7 @@ k.lay(k=>{for(const [i,[asset,x,y,yaw]] of [['act3-goods-a',79.6,83,24],['act3-s
 k.prop('tags','act3-tag-rack',[93.6,65.6],{face:[90,74]}).prop('spoons','act3-spoons',[99.6,71.4],{face:[92,74]}).prop('shelf-far','act3-bookshelf-b',[85.6,31.4],{face:[86,44]}).prop('hoist','cave-hoist',[76.4,97.6],{yaw:0}).prop('cart','act3-load-cart',[24.4,97],{yaw:80}).prop('kiln-jars','act2-jars',[110.4,92.8],{yaw:20}).prop('kiln-jars-b','act2-jars',[107.4,97.8],{yaw:-50}).prop('last-table','act3-soban',[111.6,97.4]);
 k.lay(k=>{for(const [i,[a,x,y]] of [['act3-goods-b',105.6,78.6],['act2-sent-lamp',86.6,16.2],['cave-oil-lamp',112.2,82.4],['act2-sent-lamp',108.4,48.4],['cave-stalagmite',109.2,44.6],['cave-stalagmite',109.6,49.6]].entries())k.prop('drain-lamp-'+i,a,[x,y],{pad:false,airborne:true,z:k.ground(x,y)+.02});});
 k.prop('bench-tools','act2-tools',[17.6,66.6],{yaw:30,pad:false}).prop('ledge-lamp','act2-sent-lamp',[76.4,46.6],{yaw:20,scale:1.5,pad:false}).prop('ledge-lamp-b','act2-sent-lamp-out',[77.4,46.2],{yaw:70,scale:1.5,pad:false}).prop('spring-bowl','act3-soban',[104,21],{pad:false});
-for(const [i,[x,y]] of [[29.4,92.6],[50,91.8],[80,97],[64.4,63.4],[90.6,59],[102.6,62.4],[97,41.4],[24.4,40.2],[50,33.8],[62,24.6],[107.6,92.6],[18,63.6],[102.8,22.3],[93.4,71.8],[36.6,35.9]].entries())k.prop('lamp-'+i,i%3?'act2-lantern-post':'act3-paper-lamp',[x,y]);
+for(const [i,[x,y]] of [[29.4,92.6],[50,91.8],[80,97],[64.4,63.4],[90.6,59],[102.6,62.4],[97,41.4],[24.4,40.2],[50,33.8],[62,24.6],[107.6,92.6],[18,63.6],[102.8,22.3],[93.4,71.8],[36.9,36.9]].entries())k.prop('lamp-'+i,i%3?'act2-lantern-post':'act3-paper-lamp',[x,y]);
 k.prop('marked-stone','act2-wedge-block',[22.2,64.6],{yaw:112});
 k.crag('fall-a',[37.6,99.6],[2.4,1.7,1.9]).crag('fall-b',[86.4,96.6],[1.9,1.4,1.5]).crag('fall-c',[66.4,65.8],[1.5,1.1,1.1]).crag('fall-d',[57.4,59.8],[1.4,1.2,1.3]);
 k.prop('bay-sacks','act3-sack-stack',[32.2,100.9],{yaw:4,roof:false}).prop('far-shelf-down','act3-bookshelf-fallen',[81.4,35.2],{yaw:64});

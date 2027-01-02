@@ -8,6 +8,7 @@
 import {chapter,form} from '../act2-kit/kit.mjs';
 import {blockwork} from '../landform/landform.mjs';
 import {flowstone,fan} from '../landform/relief.mjs';
+import {street,face as toward} from '../landform/street.mjs';
 const {smooth,lerp,clamp,fbm,ridged,curve,nearest}=form;
 
 const wait=(radius,after='hunt',alarm)=>({mission:'wait',trigger:'approach',radius,after,...(alarm&&{alarm})}),keep=(anchor,radius)=>({mission:'defend',anchor,radius});
@@ -142,6 +143,16 @@ k.prop('cleat-a','act3-cleat',[53.4,84.6],{yaw:0}).prop('cleat-b','act3-cleat',[
 for(const [id,at,face] of [['stake-mid-a',[24,87.4],[24,60]],['stake-mid-b',[29,44.6],[30,60]]])k.prop(id,'act3-stake',at,{face});
 
 k.prop('dock-frame','cave-hoist',[100.6,91],{yaw:270}).prop('north-store','act3-storehouse',[62,37.4],{face:[62,60]}).prop('mid-room','act3-watch-room-cold',[26,34],{face:[27,50]}).prop('hoist-s','cave-hoist',[69,86.6],{yaw:0}).prop('hoist-n','cave-hoist',[48.6,39.6],{yaw:0}).prop('wheel','act2-sluice-wheel',[13.6,63.4],{face:[22,68]});
+// A depot needs hands. The porters were lodged by the road, their cookhouse and their mats next door; tall stores went up wherever a
+// hoist could reach, and the one under the cells' upper row was joined to it with boards.
+const {town,climb,flight,plank}=street(k);
+town('q-lodge','act3-two-porter',[37.0,99.6,6.2],toward(180));climb('q-lodge');
+town('q-cook','act3-low-shop',[51.4,101.7,6],toward(180));town('q-mats','act3-low-hut',[56.4,101.9,6],toward(180));
+town('q-yard','act3-three-store',[60.6,94.0,6],toward(180));climb('q-yard');
+town('q-dock','act3-two-board',[87.0,89.0,2],toward(180));climb('q-dock');
+town('q-low','act3-three-store',[105.8,83.2,2],toward(-90));climb('q-low');
+town('q-sill','act3-three-store',[86.2,57.6,2],toward(0));climb('q-sill');
+town('q-north','act3-three-corner',[51.9,36.3,6],toward(0));climb('q-north');
 // Laid stone is left at two places only, where loads came down; silt has the rest of it.
 for(const [i,[x,y,z,yaw]] of [[98,84.6,DOCK-.07,8],[94.6,59.6,DOCK-.07,-3]].entries())k.prop('flags-'+i,'act3-paving',[x,y],{yaw,pad:false,airborne:true,z});
 // What was brought in stands where it was set down in rows, under the hoists; the other floors have only what somebody let fall.

@@ -83,12 +83,12 @@
   "start": {
    "xy": [18, 94.4],
    "surfaceId": "ground",
-   "heightRange": [1.53, 2.33]
+   "heightRange": [1.54, 2.34]
   },
   "landing": {
    "xy": [84.8, 92.8],
    "surfaceId": "ground",
-   "heightRange": [1.52, 2.32]
+   "heightRange": [1.49, 2.29]
   },
   "window": {
    "xy": [59, 67.6],
@@ -129,7 +129,7 @@
   "east-a": {
    "xy": [84.6, 91.8],
    "surfaceId": "ground",
-   "heightRange": [1.53, 2.33]
+   "heightRange": [1.5, 2.3]
   },
   "east-b": {
    "xy": [90.6, 71],
@@ -252,7 +252,7 @@
    "site": {
     "xy": [42, 95],
     "surfaceId": "ground",
-    "heightRange": [1.48, 2.28]
+    "heightRange": [1.5, 2.3]
    }
   },
   "shore-shade": {
@@ -296,7 +296,7 @@
    "site": {
     "xy": [100.4, 63],
     "surfaceId": "ground",
-    "heightRange": [2.68, 3.48]
+    "heightRange": [2.69, 3.49]
    }
   },
   "east-ghost": {
