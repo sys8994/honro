@@ -16,7 +16,7 @@ export default {
   blend:(b,app,ctx)=>ctx.near(ctx.eye(b,app),[TOWER[0],TOWER[1],23,7]),
   traits:{village:true,ring:true,woods:true,cover:true,leaves:false,sun:true,lamp:{power:1.1,reach:1.2}},
   dress(ctx){
-    createSea(ctx,{deep:[.026,.088,.105],shallow:[.10,.17,.15],foam:[1.0,.86,.74],sun:[1.8,1.1,.62],swell:.20,chop:.07,clear:1.7,surf:.45,film:.5,mud:0,sand:[.21,.185,.15],seconds:12,slate:{beds:[.5,1.5,.7],shelf:1.2,pools:.45,moss:.9,face:[.108,.098,.086]}});
+    createSea(ctx,{deep:[.026,.088,.105],shallow:[.10,.17,.15],foam:[1.0,.86,.74],sun:[1.8,1.1,.62],swell:.20,chop:.07,clear:1.7,surf:.45,film:.5,mud:0,sand:[.21,.185,.15],seconds:12,slate:{beds:[.5,1.5,.7],shelf:1.2,pools:.45,moss:.9,face:[.108,.098,.086]},bank:{top:11,ragged:.8,dense:.040,reach:34,tone:[1.05,1.02,1],lift:.45}});
     birds=gulls(ctx,{count:26,centres:[[96,112,30,20],[52,132,10,14],[130,120,24,18]]});
     white=spray(ctx,{tint:[.95,.84,.74],points:[[13,150,2.4],[44,149.4,2],[71,151,3],[90,150.4,2.6],[112,151,3],[152,147.6,3.2],[178,127.6,2.2],[4,122,2.6]]});
     // From far out to the landing: each a little nearer than the one behind it.

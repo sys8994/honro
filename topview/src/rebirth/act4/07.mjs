@@ -33,7 +33,7 @@ export default {
   blend:(b,app,ctx)=>ctx.follow('indoors',ctx.flag('beacon',b),5)*ctx.near(ctx.eye(b,app),[TOWER[0],TOWER[1],23,7]),
   traits:{village:true,ring:true,woods:true,cover:true,leaves:false,sun:true,lamp:{power:1.7,reach:1.5}},
   dress(ctx){
-    createSea(ctx,{deep:[.006,.020,.036],shallow:[.018,.062,.078],sun:[.75,1.0,1.4],swell:.24,chop:.12,clear:1.6,surf:.9,mud:0,sand:[.10,.105,.11],seconds:11});
+    createSea(ctx,{deep:[.006,.020,.036],shallow:[.018,.062,.078],sun:[.75,1.0,1.4],swell:.24,chop:.12,clear:1.6,surf:.9,mud:0,sand:[.10,.105,.11],seconds:11,bank:{top:13,ragged:.75,dense:.038,reach:26,tone:[1.15,1.15,1.12],lift:.70}});
     white=spray(ctx,{tint:[.42,.52,.62],points:[[62,138,2.4],[82,138,3],[97,133,2.4],[109,136,3],[143,129,3.2],[163,113,3],[8,136,2.6],[3,112,2.4]]});
     // Six hundred years of names. They hang clear of the stairs and of the crossing on the third floor.
     const rows=[],[X,Y]=TOWER,top=BASE+floors[lampStorey-1]-3.4;

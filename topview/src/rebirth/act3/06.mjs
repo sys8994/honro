@@ -1,14 +1,16 @@
 import {THREE} from '../../../characters/world-api.mjs';
-import {firstSnow} from './palettes.mjs';
+import {firstSnow,redSnow} from './palettes.mjs';
 import {createFalling,createFires} from './burning.mjs';
 
-// 26장. Ash first, then snow; a forge nobody put out; and past the hill the town's lamps.
+// 26장. Ash first, then snow; a forge nobody put out; and past the hill the town's lamps, lit early.
 let snow,ash,fires,beam;
 export default {
   profile:'act3-06',
   land:()=>import('./lands/06.mjs').then(m=>m.default),
-  palette:[{...firstSnow}],
-  traits:{rock:{from:'granite',moss:.15},ring:true,woods:false,frost:[.56,.52,.56,.64],cover:true,leaves:false,sun:false,lamp:{power:2.8,reach:2.1},water:{open:.4}},
+  palette:[{...firstSnow},{...redSnow}],
+  // Night does not come down on this street; it comes up from behind the office roofs.
+  blend:(b,app,ctx)=>ctx.follow('red',ctx.flag('smoke',b),22),
+  traits:{rock:{from:'granite',moss:.15},ring:true,woods:false,frost:[.56,.52,.56,.64],cover:true,leaves:false,sun:false,lamp:{power:2.3,reach:2},water:{open:.4}},
   dress(ctx){
     snow=createFalling(ctx,{count:1100,color:0xdfe7f4,fall:.85,drift:[.45,.16]});
     ash=createFalling(ctx,{count:260,color:0x2a2624,fall:.5,drift:[-.5,.2],size:.042});

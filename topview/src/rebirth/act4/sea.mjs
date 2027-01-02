@@ -3,6 +3,7 @@ import {wind} from '../foliage.mjs';
 import {fogGLSL} from '../pipeline.mjs';
 import {airGLSL} from '../sky.mjs';
 import {levelOf} from '../../cte/sea.mjs';
+import {bankGLSL,bankOf} from './fogbank.mjs';
 
 // The sea of a coast chapter.
 //   ctx.sea=createSea(ctx,{deep,shallow,foam,swell,chop,clear,surf})   in dress
@@ -14,6 +15,7 @@ import {levelOf} from '../../cte/sea.mjs';
 // dune  [metres above high water, amount, paleness] of the sand the wind has carried inland
 // deep/shallow  colour of deep and of thin water; clear: metres one sees into it
 // swell         height of the long waves, chop: of the short ones; surf 0..1 how much it breaks
+// bank          sea fog standing round the map (fogbank.mjs)
 // film          0..1 how much of the bared flats stays under a skin of water
 // Colours and numbers may be given as [mood 0, mood 1, …].
 const passSource=`
@@ -28,6 +30,7 @@ uniform vec4 bedArea;uniform vec4 dryAt[4];uniform float closed;
 LENS
 ${airGLSL}
 ${fogGLSL}
+${bankGLSL}
 float px=0.;
 // Every picture is read as wide as one pixel is there: the far sea is smooth, not grainy.
 vec4 N(vec2 p,float k){return textureLod(cloudMap,p*k,max(0.,log2(px*k*1024.)));}
@@ -52,12 +55,13 @@ vec3 trains(vec2 p,float fine,float time){
   }
   return s;
 }
-void main(){
+void water(out float seen){
+  seen=4000.;
   vec4 color=textureLod(scene,uv0,0.);gl_FragColor=color;
   vec3 dir=mat3(viewToWorld)*viewRay(uv0),eye=viewToWorld[3].xyz;float stretch=length(dir);vec3 unit=dir/stretch;
   float level=seaShape.x,time=rbWind.z;
+  float raw=textureLod(depthMap,uv0,0.).r,far_=raw<1.?eyeDepth(raw)*stretch:4000.;seen=far_;
   if(eye.y<level+.12||unit.y>-.0006)return;
-  float raw=textureLod(depthMap,uv0,0.).r,far_=raw<1.?eyeDepth(raw)*stretch:4000.;
   float t=(level-eye.y)/unit.y;
   // The flats the ebb has bared: in every hollow a skin of water, and the sky in it.
   if(seaFilm.x>0.&&raw<1.&&far_<t){
@@ -101,6 +105,7 @@ void main(){
   float rise=wave.z*mix(.18,1.,calm)+lap*(1.-calm);
   t=(level+rise-eye.y)/unit.y;
   if(far_<t)return;
+  seen=t;
   p=eye+unit*t;
   float under=max(0.,level+rise-seenY),thick=raw<1.?far_-t:4000.;
   vec3 n=normalize(vec3(-wave.x*mix(.25,1.,calm),1.,-wave.y*mix(.25,1.,calm)));
@@ -172,6 +177,10 @@ void main(){
   c=mix(c,haze,1.-exp(-lost*min(1.,220./t)-smoothstep(700.,5200.,t)*3.));
   float show=raw>=1.?open:1.;
   gl_FragColor=vec4(mix(color.rgb,c,show),color.a);
+}
+void main(){
+  float seen;water(seen);
+  if(bankShape.z>0.){vec4 b=bankAlong(viewToWorld[3].xyz,normalize(mat3(viewToWorld)*viewRay(uv0)),seen);gl_FragColor.rgb=mix(gl_FragColor.rgb,b.rgb,b.a);}
 }`;
 
 const C=THREE.Color;
@@ -185,12 +194,13 @@ function graded(value,colour){
   };
 }
 export function createSea(ctx,{deep=[.012,.060,.072],shallow=[.10,.26,.245],foam=[.86,.90,.90],sun=[1,.9,.72],swell=.20,chop=.05,clear=1.6,surf=1,
-  mud=0,sand=[.34,.29,.21],dune=[2.2,.9,1.25],seconds=16,film=mud>.5?mud:0,slate=null}={}){
+  mud=0,sand=[.34,.29,.21],dune=[2.2,.9,1.25],seconds=16,film=mud>.5?mud:0,slate=null,bank=null}={}){
   const sea=ctx.packet.campaign?.manifest?.sea;if(!sea)return null;
   const land=ctx.ground.sea,{look}=ctx,start=levelOf(sea),lows=Object.values(sea.levels),low=Math.min(...lows),top=Math.max(...lows);
   const read={deep:graded(deep,true),shallow:graded(shallow,true),foam:graded(foam,true),sun:graded(sun,true),swell:graded(swell),chop:graded(chop),clear:graded(clear),surf:graded(surf)};
   const shape={value:new THREE.Vector4(start,.2,.05,1.6)},surfing={value:new THREE.Vector4(1,0,sea.dry?.length??0,0)};
-  const uniforms={...look.sky,...look.fog,...wind,rbSeaward:{value:new THREE.Vector4(0,1,2,0)},
+  const mist=bankOf(ctx,bank??{},!!bank);
+  const uniforms={...look.sky,...look.fog,...wind,...mist.uniforms,rbSeaward:{value:new THREE.Vector4(0,1,2,0)},
     bedMap:{value:ctx.ground.uniforms.rbFloor?.value??ctx.ground.floor},bedArea:ctx.ground.uniforms.rbArea,
     seaDeep:{value:new C()},seaShallow:{value:new C()},seaFoam:{value:new C()},seaSun:{value:new C()},seaShape:shape,seaSurf:surfing,seaFilm:{value:new THREE.Vector2(film,top+.3)},
     dryAt:{value:Array.from({length:4},(_,i)=>new THREE.Vector4(...(sea.dry?.[i]??[0,0,-1]),0))}};
@@ -210,7 +220,7 @@ export function createSea(ctx,{deep=[.012,.060,.072],shallow=[.10,.26,.245],foam
       const m=ctx.mood;
       shape.value.set(level,read.swell(m),read.chop(m),read.clear(m));surfing.value.x=read.surf(m);
       uniforms.seaDeep.value.copy(read.deep(m));uniforms.seaShallow.value.copy(read.shallow(m));uniforms.seaFoam.value.copy(read.foam(m));uniforms.seaSun.value.copy(read.sun(m));
-      ctx.shore.level=level;
+      ctx.shore.level=level;mist.update(low);
     },
   };
   api.update();
