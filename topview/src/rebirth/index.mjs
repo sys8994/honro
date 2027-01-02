@@ -16,6 +16,7 @@ import {fieldBreeze,lamplit} from './foliage.mjs';
 import {createArtSet} from './props.mjs';
 import {createAir} from './air.mjs';
 import {caveWater,mirror,waterMaterial} from './water.mjs';
+import {createGlints} from './glints.mjs';
 import {timberMaterial} from './timber.mjs';
 import {createForest,farKinds,farShapes} from './forest.mjs';
 import {createTavern,innPlacements} from './tavern.mjs';
@@ -91,6 +92,8 @@ export async function openRebirth(packet){
   const beyondEdge=(!traits||traits.woods)?farKinds(packet):[];
   if(beyondEdge.length)props.shelf=createPlaces(props.models);
   const farTrees=beyondEdge.length?await farShapes(props.shelf,beyondEdge):null;
+  // Lamps, windows and fires by the water lie on it after dark.
+  const shine=chapter&&packet.surfaces?.water?.length?await createGlints(packet,()=>props.shelf??=createPlaces(props.models)):null;
   const tavern=createTavern(inn,props,look);
   if(tavern)for(const id of innPlacements)if(!/lantern/.test(id)||props.tiers('eave_lantern'))props.hidden.add(id);
   // Where the river leaves the map it goes on; no curtain of water hangs there.
@@ -202,7 +205,7 @@ export async function openRebirth(packet){
     },
     dispose(){
       if(tricks!==pass)tricks?.dispose();
-      pass?.dispose();hero?.dispose();vista?.dispose();stone?.dispose();
+      pass?.dispose();shine?.dispose();hero?.dispose();vista?.dispose();stone?.dispose();
       cover?.dispose();air.dispose();facing?.dispose();sowing?.dispose();falls?.dispose();spans?.dispose();props.dispose();props.shelf?.dispose();kit?.dispose();tavern?.dispose?.();
       releasePictures([coverModels,...sets,inn,made?.skins]);
       for(const image of [art.mountains,art.clouds,art.crowns])image.close?.();
@@ -286,7 +289,7 @@ export async function openRebirth(packet){
           humanClock.hmTime.value=time;
           breeze(time,windSpeed,rebirth.breeze*(pass?.stir?.()??1));
           tavern?.update(time,camera.position);
-          cover?.update(camera);forest?.update?.(camera);facing?.update(camera);air.update(camera);hero?.update(clock,camera,above);pass?.view?.(clock,camera,above);vista?.update(clock,camera,pass?.air());
+          cover?.update(camera);shine?.update(camera,pass?.ctx?.flames);forest?.update?.(camera);facing?.update(camera);air.update(camera);hero?.update(clock,camera,above);pass?.view?.(clock,camera,above);vista?.update(clock,camera,pass?.air());
           environment.blend(Math.max(0,night));
           pipeline.shadowLight=sun;if(sun)falls?.light(sun.color,sun.intensity,lampPoint.copy(sun.position).sub(sun.target.position));
           // From above, the air between lens and ground is not scenery: clear it

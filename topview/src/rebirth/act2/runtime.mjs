@@ -103,6 +103,8 @@ get landscape(){return landscape;},lights,
       return row.value;
     },
     dt:0,
+    /** What burns in the open, for the water to show: {at, size, power 0..1}. */
+    flames:[],
     /** A lamp without a shadow. Change `intensity`, `at` or `color` at any time. */
     light({at,color=0xffae62,intensity=8,reach=9,flicker=.6,halo=1}){
       const row={at:at.isVector3?at.clone():ctx.at(...at),color:new THREE.Color(color),intensity,reach,flicker,halo,phase:lights.length*2.4};

@@ -12,9 +12,10 @@ export function createFires(ctx,rows){
     if(row.embers!==false&&row.flame!==false)parts.push(createEmbers(own,26));
     if(row.smoke)parts.push(createPlume(own,look,{width:row.smoke[0],height:row.smoke[1],strength:row.smoke[2]??.6,speed:.22,lean:row.lean??.7}));
     for(const p of parts)group.add(p.mesh);
-    return {group,parts,row,base:row.size??1};
+    const size=row.size??1,flame=row.flame===false?null:{at:new THREE.Vector3(row.at[0],row.at[2]+size*.8,row.at[1]),size,power:0};if(flame)ctx.flames.push(flame);
+    return {group,parts,row,base:size,flame};
   });
-  const api={update(){for(const {group,parts,row,base} of items){const on=row.on?THREE.MathUtils.clamp(row.on(ctx),0,1):1;group.visible=on>.02;if(!group.visible)continue;group.scale.setScalar(base*(.35+.65*on));for(const p of parts)p.update(ctx.time);}}};
+  const api={update(){for(const {group,parts,row,base,flame} of items){const on=row.on?THREE.MathUtils.clamp(row.on(ctx),0,1):1;if(flame)flame.power=on;group.visible=on>.02;if(!group.visible)continue;group.scale.setScalar(base*(.35+.65*on));for(const p of parts)p.update(ctx.time);}}};
   api.update();return api;
 }
 

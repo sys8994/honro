@@ -19,7 +19,10 @@ function bend(line){
 export function createOutflow(water,rivers,[x0,y0,x1,y1],broad=null){
   const beyond=(x,y)=>Math.max(x0-x,x-x1,y0-y,y-y1),runs=[];
   const wetAt=(x,y,level)=>{for(let i=0;i<water.length;i+=3)if(Math.abs(water[i+1]-level)<.3&&(water[i]-x)**2+(water[i+2]-y)**2<2)return true;return false;};
-  if(water)for(const line of rivers??[])for(const list of [line,[...line].reverse()]){
+  if(water)for(const line of rivers??[])for(let list of [line,[...line].reverse()]){
+    // A line drawn only as far as the edge goes on the way it was going.
+    const end=list.at(-1),from=list.at(-2),l=from?Math.hypot(end[0]-from[0],end[1]-from[1]):0,at=beyond(end[0],end[1]);
+    if(l&&at<=0&&at>-3)list=[...list,end.map((v,i)=>i<2?v+(v-from[i])/l*6:v)];
     const last=list.at(-1);if(beyond(last[0],last[1])<=0||last[2]<1)continue;
     let k=list.length-1;while(k>0&&beyond(list[k-1][0],list[k-1][1])>0)k--;
     if(!k)continue;
@@ -38,7 +41,7 @@ export function createOutflow(water,rivers,[x0,y0,x1,y1],broad=null){
       const angle=square+(turn+.62*Math.sin(s*.045+seed)-.62*Math.sin(seed))*smoothstep(s,1,16);x+=Math.cos(angle)*1.5;y+=Math.sin(angle)*1.5;
     }
     // Upstream the list runs against the water.
-    runs.push({points,level,back:list!==line});
+    runs.push({points,level,back:list[0]!==line[0]});
   }
   if(broad&&water)runs.push({points:bend(broad.line),level:broad.level,broad:true});
   // Which way a broad river goes here, and how fast: slower along its banks.
@@ -107,7 +110,16 @@ export function createOutflow(water,rivers,[x0,y0,x1,y1],broad=null){
         for(const run of runs){
           if(run.broad){along(run,i,x,y);continue;}
           if(beyond(x,y)<-7)continue;
-          const [off,half]=nearest(run,x,y),mouth=run.points[0],reach=Math.hypot(x-mouth[0],y-mouth[1]);if(off>half+.5&&reach>half+4)continue;
+          const [off,half]=nearest(run,x,y),mouth=run.points[0],reach=Math.hypot(x-mouth[0],y-mouth[1]);if(off>half+.5&&reach>half+4){
+            // Beside the mouth the water only stands against the bank `carve` lays there; it does not run out over the edge.
+            if(beyond(x,y)>=-5&&reach<half+24&&Math.abs(position.getY(i)-run.level)<.3){
+              const still=lerp(1,.1,smoothstep(beyond(x,y),-5,-2));
+              if(waterVelocity){waterVelocity.setXY(i,waterVelocity.getX(i)*still,waterVelocity.getY(i)*still);touched.add(waterVelocity);}
+              if(waterCurrent){waterCurrent.setXY(i,waterCurrent.getX(i)*still,waterCurrent.getY(i)*still);touched.add(waterCurrent);}
+              if(waterImpact){waterImpact.setX(i,waterImpact.getX(i)*still);touched.add(waterImpact);}
+            }
+            continue;
+          }
           if(beyond(x,y)>=-5){
             // The cells' own steps give way to the line of the banks outside.
             const k=off/(half+1),own=Math.max(waterShore.getX(i),off<half+.5&&!(terrainField?.getW(i)<.2)?smoothstep(half+1-off,0,1.2):0);

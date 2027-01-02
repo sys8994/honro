@@ -1,6 +1,7 @@
 import {THREE} from '../../characters/world-api.mjs';
 import {waterNoiseGlsl} from '../world3d-water-noise.mjs';
 import {wind} from './foliage.mjs';
+import {glintGLSL,glints} from './glints.mjs';
 
 // Mountain stream over the compiled water surface: its depth, shoreline,
 // current and impact fields drive ripples, clarity and foam. The stream runs
@@ -26,11 +27,11 @@ export function waterMaterial(falls=null,plunges=[],{shallow=[.016,.023,.020],de
   const uniforms=falls?{rbFall:{value:new THREE.Vector4(falls.lip[0],falls.lip[1],falls.foot[0],falls.foot[1])},rbFoot:{value:falls.foot[2]}}:
     {rbPlunges:{value:Array.from({length:feet},(_,i)=>new THREE.Vector4(...plunges[i]??[0,0,0,1]))},rbShallow:{value:new THREE.Color(...shallow)},rbDeep:{value:new THREE.Color(...deep)},rbOpen:{value:open}};
   material.onBeforeCompile=shader=>{
-    Object.assign(shader.uniforms,wind,uniforms,falls?{}:mirror,glass??{});
+    Object.assign(shader.uniforms,wind,uniforms,falls?{}:{...mirror,...glints},glass??{});
     shader.vertexShader=`attribute vec4 terrainField;attribute vec2 waterCurrent,waterVelocity;attribute float waterShore,waterImpact;
       varying vec4 vRbFlow;varying vec4 vRbWater;varying vec3 vRbAt,vRbUp;\n`+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
       vRbFlow=vec4(waterVelocity,waterCurrent);vRbWater=vec4(max(terrainField.w,0.),waterShore,waterImpact,0.);vRbAt=(modelMatrix*vec4(position,1.)).xyz;vRbUp=mat3(modelMatrix)*normal;`);
-    shader.fragmentShader=`uniform vec4 rbWind;${falls?'uniform vec4 rbFall;uniform float rbFoot;':'uniform float rbMirror,rbOpen;uniform vec3 rbShallow,rbDeep;uniform vec4 rbPlunges['+feet+'];'}varying vec4 vRbFlow;varying vec4 vRbWater;varying vec3 vRbAt,vRbUp;${glass?`uniform sampler2D rbGlass;uniform mat4 rbGlassAt;uniform float rbGlassLevel;uniform vec4 rbRings[${glass.rbRings.value.length}];`:''}
+    shader.fragmentShader=`uniform vec4 rbWind;${falls?'uniform vec4 rbFall;uniform float rbFoot;':glintGLSL.head+'uniform float rbMirror,rbOpen;uniform vec3 rbShallow,rbDeep;uniform vec4 rbPlunges['+feet+'];'}varying vec4 vRbFlow;varying vec4 vRbWater;varying vec3 vRbAt,vRbUp;${glass?`uniform sampler2D rbGlass;uniform mat4 rbGlassAt;uniform float rbGlassLevel;uniform vec4 rbRings[${glass.rbRings.value.length}];`:''}
       ${waterNoiseGlsl}
       // Threads of a fall, read along one axis of the world: a direction taken from each face would shear them far from the origin.
       float rbThreads(float u,float fall){return waterNoise(vec2(u*8.3,fall*.42))*.30+waterNoise(vec2(u*23.,fall*.9))*.40+waterNoise(vec2(u*51.,fall*2.2))*.30;}
@@ -74,6 +75,7 @@ export function waterMaterial(falls=null,plunges=[],{shallow=[.016,.023,.020],de
           vec2 aside=normalize(vec2(viewMatrix[0][0],viewMatrix[2][0])),place=vec2(dot(vRbAt.xz,aside),dot(vRbAt.xz,vec2(-aside.y,aside.x)));
           float thread=waterNoise(vec2(place.x*3.1+rbT*.12,place.y*15.-rbT*.75))*.62+waterNoise(vec2(place.x*8.3-rbT*.2,place.y*38.+rbT*1.2))*.38;
           reflectedLight.directSpecular*=smoothstep(.58,.78,thread+(h0-.5)*.35)*1.15/(1.+peak*1.1)*mix(.30,1.,smoothstep(.02,.14,rbSpeed)); // still water has nothing to break it on
+          ${falls?'':glintGLSL.light}
           ${glass?reflected:''}
         }`)
       .replace('#include <opaque_fragment>',`
