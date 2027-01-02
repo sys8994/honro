@@ -1,5 +1,5 @@
 import {HitStop,blowBeat,blowWeight} from './hit-feel.mjs';
-import {brink,cinema,ease,flightFrame,settle,shotPace} from './shot-cinema.mjs';
+import {brink,cinema,ease,expiry,flightFrame,settle,shotPace} from './shot-cinema.mjs';
 import {RESULT,STAND,ShotStory,chooseStand,fitArm,standEye} from './shot-director.mjs';
 import {FramePacer,quietBattle} from './frame-pacing.mjs';
 import {openRebirth} from './rebirth/index.mjs';
@@ -844,12 +844,12 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const e=this.lastEngine,u=hit&&e?.unit(hit.targetId);
       if(!u||!guarded&&!(hit.actual>0)||!hit.direction||!xyz)return;
       const weight=guarded?0:blowWeight(hit.actual,u.maxHp),kill=!guarded&&(u.dead||u.hp<=0),blow=hit.blow;
-      this.actors3d?.struck(u.id,hit.direction,weight);
+      const {accent,beat,holds,weight:felt}=blowBeat({blow,weight,guarded});
+      this.actors3d?.struck(u.id,hit.direction,felt);
       if(e.b.side!==0||u.side!==1||this.reducedMotion.matches)return;
-      const {accent,beat,holds}=blowBeat({blow,weight,guarded});
       // A landing that sweeps all round is one deep knock of its own.
       if(!blow?.ring)this.cameraImpacts?.recordBlow({point:xyz,direction:hit.direction,accent,cast:blow?.shot,beat,wave:blow?.direct===false},e.b);
-      if(holds)this.hitStop.strike({weight,kill});
+      if(holds)this.hitStop.strike({weight:felt,kill});
     }
     recordActorMotion(ev){this.actors3d.recordMotion(this,ev);}
     // Cameras that ride an actor use the displayed body, not the latest HPX step.
@@ -1235,7 +1235,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         bodies:e.b.units.filter(u=>u.side===1&&!u.dead).map(u=>{const foot=this.presentedActorWorld(e,u);return {x:foot.x,y:foot.y,z:foot.z+.8,reach:1.35};})});
       // Time leans in only for the one blow that ends it.
       shot.near=near!==null&&near<cinema.brink&&view.last&&!view.lead.worldSkill&&!view.lead.worldConverge;
-      shot.opening||=returning&&near!==null;
+      shot.opening||=returning&&(near!==null||!!view.lead.worldConverge&&expiry(view.lead)<cinema.open);
       const ground=spatial.support(point.x,point.y,point.z)?.z??point.z-.8;
       return {position,cutaway,kind:'chase',home:cinema.home,look:artilleryLook(position,point,shot.yaw,shot.pitch,f.ahead),
         focus:{point:new THREE.Vector3(base.x,base.z,base.y),floor:Math.min(point.z-.2,ground+.12),yaw:shot.yaw},
@@ -1268,9 +1268,21 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const floor=v.vz<-1?spatial.support(to.x,to.y,v.z+.5)?.z:undefined;
       return floor!==undefined&&to.z-floor<1?{x:to.x,y:to.y,z:floor}:null;
     }
+    // Whoever a leap is about to pass over: from behind the one who leaps they
+    // would be under the picture just when the blade comes down.
+    beneath(e,owner,v){
+      const me=this.shotBody(e,owner.id),n=v.vx*v.vx+v.vy*v.vy||1;
+      return e.b.units.filter(u=>!u.dead&&u.side===1).map(u=>({id:u.id,at:this.shotBody(e,u.id)})).filter(({at})=>{
+        if(!at)return false;
+        const x=at.x-me.x,y=at.y-me.y,t=clamp((x*v.vx+y*v.vy)/n,0,.36);
+        return Math.hypot(x-v.vx*t,y-v.vy*t)<2.1&&me.z+v.vz*t-at.z>.9;
+      }).map(({id})=>id);
+    }
     landingView(e,owner,view,at){
       const body=this.shotBody(e,owner.id),me=at?{...body,...at}:body,r=this.artilleryAttack.sweep??1.5,ring=[0,1,2,3].map(i=>({x:me.x+Math.cos(i*Math.PI/2)*r,y:me.y+Math.sin(i*Math.PI/2)*r,z:me.z+.05}));
-      const points=[...ring,{...me,z:me.z+me.height*.95},...view.stage==='result'?view.points:[]],n=points.length;
+      const under=(this.artilleryAttack.beneath??[]).map(id=>this.shotBody(e,id)).filter(Boolean).flatMap(p=>[{...p,z:p.z+.1},{...p,z:p.z+p.height*.9}]);
+      // The ground to land on joins once the leap is on its way down to it.
+      const points=[...at||!under.length?ring:[{...me,z:me.z+.05}],{...me,z:me.z+me.height*.95},...under,...view.stage==='result'?view.points:[]],n=points.length;
       return {...view,stage:'landing',points,centre:points.reduce((c,p)=>({x:c.x+p.x/n,y:c.y+p.y/n,z:c.z+p.z/n}),{x:0,y:0,z:0})};
     }
     // One place to stand and watch from, taken once for each thing that
@@ -1468,7 +1480,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
             // A dash is run with up to the first cut. From there the eye keeps its
             // ground, and whoever dashes goes on through the picture.
             const through=velocity&&!attack.plain&&story.struck.size>0;
-            if((due||through)&&this.artilleryDisplay){
+            if(velocity&&!attack.plain&&!through&&!attack.beneath?.length)attack.beneath=this.beneath(e,owner,velocity);
+            if((due||through||attack.beneath?.length)&&this.artilleryDisplay){
               pose=this.artilleryStandPose(e,attack,this.landingView(e,owner,view,due),dt);
             }else if(attack.melee&&!attack.plain&&this.artilleryDisplay){
               // One close place for every cut, and after the last one the body it threw.

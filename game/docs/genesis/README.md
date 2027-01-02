@@ -1,5 +1,7 @@
 # GENESIS 운영 원칙과 전 막 제작 순서
 
+**전 막 스테이지 설계 · DIR-0 · 2027-01-02**　[스테이지 설계 대원칙](STAGE_DIRECTION.ko.md) · [DIRECTION](DIRECTION_PLAN.ko.md) · [CRAFT P-035](craft/PRINCIPLES.ko.md#p-035). 기존 막별 기본값보다 우선한다.
+
 2026-12-26 · 운영 정본 · [G1 구현 계획과 병행 프롬프트](G1_PLAN.ko.md). 구현은 각 작업 지시 후 시작한다.
 
 **정식 배포 원칙 · 2026-12-26**  모든 수정은 최신 master에 안전하게 통합하고 [공식 게임](https://sys8994.github.io/honro/)에 배포한 뒤 확인한다. 이전 기획과 프롬프트의 master·Pages 반영 보류, 별도 승인 대기, 프리뷰에서 종결하는 지시는 이 결정으로 대체한다. [1·2막 추가 디렉션 및 공개 순서](G1_G2_DIRECTION.ko.md)와 [공식 배포 절차](../RELEASE_OPERATION_GUARD.md)를 따른다. 1막과 2막은 병렬로 제작하고 G1-C가 먼저 공개한 뒤 G2가 그 결과를 보존하며 합류한다.

@@ -1,5 +1,7 @@
 # 혼로 CRAFT · 적용 안내와 C1 조사 기록
 
+[P-035 상여를 내려놓아도 되는가](PRINCIPLES.ko.md#p-035) · [전 막 스테이지 설계 대원칙](../STAGE_DIRECTION.ko.md)을 P-034와 함께 적용한다.
+
 **지형·스테이지 작업에 가장 먼저 적용** · [저장소 최상위 지침](../../../../AGENTS.md#terrain) · [P-034 숲을 남겨 두고, 돌아간 사람을 맞이한다](PRINCIPLES.ko.md#p-034) · [탐험과 장소의 마감](EXPLORATION.ko.md) · [TERRAIN](../TERRAIN_PLAN.ko.md). 2027-01-02 디렉터 확정 사항이다. 아래 과거 조사와 후보를 이유로 이를 완화하지 않는다.
 
 2026-12-25 · [C1 원본](https://github.com/sys8994/honro/tree/c5fdb4dc2839df2c5dd96d92f7c9f8deaafb922f/game/docs/genesis/craft)의 원칙과 근거를 계승한다. [E0](../essence/E0_PHILOSOPHY.ko.md)와 [E1~E3](../essence/E1_E3_NOTES.ko.md)는 혼로의 방향을, CRAFT는 그 의도가 사람에게 자연스럽게 전달되는지를 다룬다. 아래 조사 기록의 후보와 추론은 일괄 승인되지 않았다.

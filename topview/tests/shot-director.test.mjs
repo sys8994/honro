@@ -139,3 +139,9 @@ test('whoever goes over the edge is watched from the edge, down to the ground or
   for(const z of [0,-.6,-1.2,-1.8,-2.4]){Object.assign(at,{x:9,z});v=s.read(battle([]),over,.1,undefined,()=>({z,landable:true}));}
   assert.equal(v.stage,'result');
 });
+test('a shot that comes apart in the air is already seen by all its landings when they close',()=>{
+  const c=(x,y,extra)=>({x,y,z:2,vx:4,vy:0,vz:-8,...extra}),split={x:8,y:0,z:6};
+  const v=story().read(battle([shot(1,8,{worldSkill:{kind:'tetra',split,children:[c(9,0),c(8,3),c(8,-3,{landed:true})]}})]),body,.1);
+  assert.equal(v.stage,'wave');assert.ok(v.points.includes(split));
+  assert.deepEqual([Math.min(...v.points.map(p=>p.y)),Math.max(...v.points.map(p=>p.y))],[-3,3]);
+});

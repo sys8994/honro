@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {brink,flightFrame,settle,shotPace} from '../src/shot-cinema.mjs';
+import {brink,expiry,flightFrame,settle,shotPace} from '../src/shot-cinema.mjs';
 import {RESULT} from '../src/shot-director.mjs';
 
 test('the followed shot slows for the blow and is back to full pace while the result is shown',()=>{
@@ -39,4 +39,10 @@ test('the watcher arrives without a jerk',()=>{
   const state={at:{x:0,y:0,z:0},v:{x:8,y:0,z:0}},goal={x:3,y:0,z:0};let last=0,jump=0;
   for(let i=0;i<240;i++){const x=settle(state,goal,1/60,4).x;jump=Math.max(jump,Math.abs(x-last));last=x;}
   assert.ok(Math.abs(last-3)<.01&&jump<.2);
+});
+test('a flight that ends by its own clock is foreseen, and one without a clock never is',()=>{
+  assert.ok(Math.abs(expiry({mode:'spiritConverge',planar:{mode:'spiritConverge',seconds:1.1},flightAge:.4})-.7)<1e-9);
+  assert.equal(expiry({mode:'arrow'}),Infinity);
+  // A plan left over from before the shot changed its way of flying says nothing.
+  assert.equal(expiry({mode:'spiritConverge',planar:{mode:'arrow',seconds:1}}),Infinity);
 });

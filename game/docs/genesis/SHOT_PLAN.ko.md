@@ -1,6 +1,6 @@
 # SHOT · 한 발의 감상과 타격감
 
-2027-01-01 · Full 3D 턴제 포격 본편 · **SHOT-1 · SHOT-2 구현 완료** · [직접 조작의 아홉 기예](SHOT_1_REPORT.ko.md) · [전 기예와 다른 차례](SHOT_2_REPORT.ko.md)
+2027-01-01 · Full 3D 턴제 포격 본편 · **SHOT 종결** (2027-01-02) · [직접 조작의 아홉 기예](SHOT_1_REPORT.ko.md) · [전 기예와 다른 차례](SHOT_2_REPORT.ko.md)
 
 [ESSENCE P1](essence/E0_PHILOSOPHY.ko.md) · [CRAFT P-032](craft/PRINCIPLES.ko.md#p-032) · [카메라 규격](../CAMERA_BOUNDS.md) · [구도 시안과 84종 목록](SHOT_STORYBOARD.ko.html) · [기예 정본](../topview/WORLD_3D_SKILL_REDESIGN.ko.md) · [병행 개편 §6](SKILL_R_PLAN.ko.md)
 

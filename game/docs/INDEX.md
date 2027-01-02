@@ -1,5 +1,7 @@
 # 혼로 개발 정본
 
+**전 막 스테이지 설계 · DIR-0 · 2027-01-02**　[스테이지 설계 대원칙](genesis/STAGE_DIRECTION.ko.md) · [DIRECTION](genesis/DIRECTION_PLAN.ko.md) · [CRAFT P-035](genesis/craft/PRINCIPLES.ko.md#p-035). 기존 막별 기본값보다 우선한다.
+
 **[지형·스테이지 제작 최상위 지침](../../AGENTS.md#terrain)** · [ESSENCE](genesis/essence/E0_PHILOSOPHY.ko.md#terrain) · [CRAFT P-034](genesis/craft/PRINCIPLES.ko.md#p-034) · [TERRAIN 3단계 기획](genesis/TERRAIN_PLAN.ko.md) · [1단계 작업 지시](genesis/TERRAIN_PLAN.ko.md#start). 제작 원칙은 전 막에 적용한다. 1단계 구현 대상은 1막 2장과 3막 3장이다.
 
 정식 게임은 [혼로](https://sys8994.github.io/honro/)다. 일반·디버그는 같은 Full 3D 캠페인과 기능을 사용하고 저장을 분리한다. 아래에서 변경할 설계의 담당 문서를 찾고, 결정 사항을 그곳에서 갱신한다. 실행계획과 검수 보고서는 그 결정의 출처와 결과를 연결하는 자료다. 레포 운영 기준은 [AGENTS](../../AGENTS.md)와 [배포·정리 SOP](RELEASE_OPERATION_GUARD.md)를 따른다.
