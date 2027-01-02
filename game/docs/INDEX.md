@@ -1,6 +1,6 @@
 # 혼로 개발 정본
 
-**전 막 스테이지 설계 · DIR-0 · 2027-01-02**　[스테이지 설계 대원칙](genesis/STAGE_DIRECTION.ko.md) · [DIRECTION](genesis/DIRECTION_PLAN.ko.md) · [CRAFT P-035](genesis/craft/PRINCIPLES.ko.md#p-035). 기존 막별 기본값보다 우선한다.
+**전 막 스테이지 설계 · DIR-0 · 2027-01-02**　[스테이지 설계 대원칙](genesis/STAGE_DIRECTION.ko.md) · [DIRECTION](genesis/DIRECTION_PLAN.ko.md) · [DIR-1 보고](genesis/DIRECTION_1_REPORT.ko.md) · [CRAFT P-035](genesis/craft/PRINCIPLES.ko.md#p-035). 기존 막별 기본값보다 우선한다.
 
 **[지형·스테이지 제작 최상위 지침](../../AGENTS.md#terrain)** · [ESSENCE](genesis/essence/E0_PHILOSOPHY.ko.md#terrain) · [CRAFT P-034](genesis/craft/PRINCIPLES.ko.md#p-034) · [TERRAIN 3단계 기획](genesis/TERRAIN_PLAN.ko.md) · [1단계 작업 지시](genesis/TERRAIN_PLAN.ko.md#start). 제작 원칙은 전 막에 적용한다. 1막 2장과 3막 3장은 [1단계 보고](genesis/TERRAIN_1_REPORT.ko.md)대로 바꿨고, 2·3단계는 사용자 검토 뒤에 시작한다.
 

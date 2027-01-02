@@ -22,6 +22,8 @@ export default [
     {at:0,shot:shot([man],1.24,{near:6,cut:true}),acts:[act(man,archer,'recover')],gate:1.1},
     {at:2,shot:shot([man,occultist],1.12,{near:8}),acts:[act(occultist,man,'reach')]},
     {at:3,shot:shot([man],1.24,{near:6}),acts:[act(man,anchor('falls-top'),'inspect')]},
+    {at:4,shot:shot([knight,man],1.08,{near:8}),acts:[act(knight,start,'point')]},
+    {at:5,shot:shot([man,archer],1.14,{near:7}),acts:[act(archer,top,'resolve')],gate:.9},
   ]},
   {id:'11-3',source:'11.beats.falls-top',beats:[
     {at:-1,shot:shot([top],1,{cut:true,view:prints})},
@@ -29,9 +31,5 @@ export default [
     {at:1,shot:shot([top],1,{cut:true,view:mountain}),bell:.82,gate:2.6},
     {at:2,shot:shot([mage,occultist],1.1,{near:8,cut:true}),acts:[act(mage,top,'staffSet')]},
     {at:3,shot:shot([occultist,mage],1.16,{near:7}),acts:[act(occultist,mage,'guard')]},
-  ]},
-  {id:'11-4',source:'11.outro',beats:[
-    {at:0,shot:shot([knight,archer],1.08,{near:8,cut:true}),acts:[act(knight,anchor('start'),'point')]},
-    {at:2,shot:shot([archer,mage,occultist],1,{near:10,cut:true}),acts:[act(archer,top,'resolve')],gate:.9},
   ]},
 ];

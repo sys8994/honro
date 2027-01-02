@@ -1,6 +1,6 @@
 # DIRECTION · 한 장의 시작부터 다음 장면까지
 
-2027-01-02 · DIR-0 문서 확정 · DIR-1~3 구현 예정 · [전 막 설계 대원칙](STAGE_DIRECTION.ko.md) · [TERRAIN](TERRAIN_PLAN.ko.md)
+2027-01-02 · DIR-0 문서 확정 · [DIR-1 구현](DIRECTION_1_REPORT.ko.md) · DIR-2~3 구현 예정 · [전 막 설계 대원칙](STAGE_DIRECTION.ko.md) · [TERRAIN](TERRAIN_PLAN.ko.md)
 
 ## DIR-0에서 바로잡은 것
 

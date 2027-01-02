@@ -139,3 +139,22 @@ test('16 · a straggler, a second crossing and a restored turn cannot sound the 
   step(30);
   assert.deepEqual(heard,['stone','events.stone']);
 });
+
+test('the way out is not taken while somebody is still hunted, and is taken the moment nobody is',()=>{
+  const f=field(16,places),{b,g}=f,asked=[],view=g.HonroAct2.state;let hunted=[{id:'foe'}];
+  g.HonroTopview.huntersOf=(_,care,fighters)=>{asked.push([care,fighters]);return hunted;};
+  b.honroState.act2.done.wheel=true;
+  f.go(0);assert.equal(view(b).complete,false);assert.equal(asked.length,0,'nobody is asked before the last step is reached');
+  f.go(60);
+  const held=view(b);
+  assert.equal(held.complete,false);assert.equal(held.threats.length,1);assert.equal(held.summary.length>0,true);
+  hunted=[];assert.equal(view(b).complete,true);assert.equal(view(b).threats.length,0);
+});
+
+test('a step reached in the middle of the road is never held, a long quiet talk is',()=>{
+  const held={huntersOf:()=>[{id:'foe'}]};
+  const a=field(15,places);Object.assign(a.g.HonroTopview,held);
+  a.go(40);assert.ok(a.J.satisfied(a.b,a.J.steps(a.b)[0]));
+  const quiet=plans[17].steps.find(s=>s.id==='testimony');
+  assert.equal(quiet.quiet,true);
+});

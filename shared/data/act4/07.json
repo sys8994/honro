@@ -54,6 +54,7 @@
   {
    "id": "names",
    "kind": "interact",
+   "quiet": true,
    "label": "저문골 이름들",
    "title": "넷째 층에서 저문골 사람들의 이름 찾기",
    "at": "shun",
@@ -87,6 +88,7 @@
   {
    "id": "lamp",
    "kind": "interact",
+   "quiet": true,
    "label": "꺼진 등",
    "title": "망해탑에 불 넣기",
    "at": "lamp-fire",

@@ -1,6 +1,6 @@
 # GENESIS 운영 원칙과 전 막 제작 순서
 
-**전 막 스테이지 설계 · DIR-0 · 2027-01-02**　[스테이지 설계 대원칙](STAGE_DIRECTION.ko.md) · [DIRECTION](DIRECTION_PLAN.ko.md) · [CRAFT P-035](craft/PRINCIPLES.ko.md#p-035). 기존 막별 기본값보다 우선한다.
+**전 막 스테이지 설계 · DIR-0 · 2027-01-02**　[스테이지 설계 대원칙](STAGE_DIRECTION.ko.md) · [DIRECTION](DIRECTION_PLAN.ko.md) · [DIR-1 보고](DIRECTION_1_REPORT.ko.md) · [CRAFT P-035](craft/PRINCIPLES.ko.md#p-035). 기존 막별 기본값보다 우선한다.
 
 2026-12-26 · 운영 정본 · [G1 구현 계획과 병행 프롬프트](G1_PLAN.ko.md). 구현은 각 작업 지시 후 시작한다.
 

@@ -205,7 +205,7 @@
             "silent": 4.4,
             "direction": [
               {
-                "type": "place",
+                "type": "join",
                 "actor": "objective",
                 "to": {
                   "site": [
@@ -218,10 +218,11 @@
                     57,
                     12
                   ]
-                }
+                },
+                "speed": 190
               },
               {
-                "type": "place",
+                "type": "join",
                 "actor": "npc-yeonsil",
                 "to": {
                   "site": [
@@ -234,10 +235,11 @@
                     47,
                     12.2
                   ]
-                }
+                },
+                "speed": 190
               },
               {
-                "type": "place",
+                "type": "join",
                 "actor": "npc-damheo",
                 "to": {
                   "site": [
@@ -250,10 +252,11 @@
                     45.4,
                     13
                   ]
-                }
+                },
+                "speed": 190
               },
               {
-                "type": "place",
+                "type": "join",
                 "actor": "ally-bokman",
                 "to": {
                   "site": [
@@ -266,10 +269,11 @@
                     47.6,
                     11.8
                   ]
-                }
+                },
+                "speed": 190
               },
               {
-                "type": "place",
+                "type": "join",
                 "actor": "ally-baeksan",
                 "to": {
                   "site": [
@@ -282,26 +286,11 @@
                     47.4,
                     11.4
                   ]
-                }
-              },
-              {
-                "type": "place",
-                "actor": "p-archer",
-                "to": {
-                  "site": [
-                    43.9,
-                    19.6
-                  ]
                 },
-                "look": {
-                  "site": [
-                    45,
-                    13
-                  ]
-                }
+                "speed": 190
               },
               {
-                "type": "move",
+                "type": "join",
                 "actor": "p-archer",
                 "to": {
                   "site": [
@@ -309,9 +298,13 @@
                     12.9
                   ]
                 },
-                "speed": 190,
-                "duration": 3600,
-                "focus": false
+                "look": {
+                  "site": [
+                    45,
+                    13
+                  ]
+                },
+                "speed": 190
               }
             ]
           }
@@ -708,7 +701,7 @@
             "silent": 4.6,
             "direction": [
               {
-                "type": "place",
+                "type": "join",
                 "actor": "p-archer",
                 "to": {
                   "site": [
@@ -721,10 +714,11 @@
                     36,
                     70
                   ]
-                }
+                },
+                "speed": 190
               },
               {
-                "type": "place",
+                "type": "join",
                 "actor": "p-mage",
                 "to": {
                   "site": [
@@ -737,10 +731,11 @@
                     36,
                     70
                   ]
-                }
+                },
+                "speed": 190
               },
               {
-                "type": "place",
+                "type": "join",
                 "actor": "npc-hwigyeom",
                 "to": {
                   "site": [
@@ -753,7 +748,8 @@
                     47.6,
                     46.9
                   ]
-                }
+                },
+                "speed": 190
               }
             ]
           }
@@ -1093,7 +1089,7 @@
                 "top": true
               },
               {
-                "type": "place",
+                "type": "join",
                 "actor": "p-archer",
                 "to": {
                   "site": [
@@ -1106,10 +1102,11 @@
                     60.2,
                     68.0
                   ]
-                }
+                },
+                "speed": 190
               },
               {
-                "type": "place",
+                "type": "join",
                 "actor": "p-mage",
                 "to": {
                   "site": [
@@ -1122,10 +1119,11 @@
                     56.8,
                     69.4
                   ]
-                }
+                },
+                "speed": 190
               },
               {
-                "type": "place",
+                "type": "join",
                 "actor": "npc-hwigyeom",
                 "to": {
                   "site": [
@@ -1138,26 +1136,11 @@
                     56.8,
                     69.4
                   ]
-                }
-              },
-              {
-                "type": "place",
-                "actor": "npc-chunrye",
-                "to": {
-                  "site": [
-                    60.4,
-                    71.2
-                  ]
                 },
-                "look": {
-                  "site": [
-                    56.8,
-                    69.4
-                  ]
-                }
+                "speed": 190
               },
               {
-                "type": "move",
+                "type": "join",
                 "actor": "npc-chunrye",
                 "to": {
                   "site": [
@@ -1165,9 +1148,13 @@
                     72.6
                   ]
                 },
-                "speed": 122,
-                "duration": 1500,
-                "focus": false
+                "look": {
+                  "site": [
+                    56.8,
+                    69.4
+                  ]
+                },
+                "speed": 190
               }
             ]
           }
@@ -1576,7 +1563,7 @@
             "silent": 5.0,
             "direction": [
               {
-                "type": "place",
+                "type": "join",
                 "actor": "p-archer",
                 "to": {
                   "site": [
@@ -1589,10 +1576,11 @@
                     61.6,
                     52
                   ]
-                }
+                },
+                "speed": 190
               },
               {
-                "type": "place",
+                "type": "join",
                 "actor": "p-mage",
                 "to": {
                   "site": [
@@ -1605,7 +1593,8 @@
                     61.6,
                     52
                   ]
-                }
+                },
+                "speed": 190
               }
             ]
           }
@@ -1762,7 +1751,7 @@
         "붉은 실은 골짜기를 따라 올라갔다. 물소리가 가까워질수록 실은 더 팽팽했다."
       ],
       "storySummary": "담허가 물길진에 서서 낙수를 갈라 놓은 사이 설오가 물 건너에서 동굴 안의 주박목을 쏘아 부쉈다. 마을로 이어진 실은 늘어졌지만 옆으로 뻗은 실은 오히려 더 팽팽해졌고, 그때 작은 방울 소리가 났다. 물가 바위에는 누군가 널어 두고 간 버선이 있었다. 두 사람은 실을 따라 나무다리로 내려간다.",
-      "guide": "담허가 물길진에 서 있는 동안 낙수가 갈라지고 뒤쪽 동굴의 주박목이 드러납니다. 담허가 진을 떠나면 물길이 닫힙니다. 물가 이쪽에서는 동굴 안이 바위에 가려 보이지 않습니다. 주박목을 부순 뒤 적 행동이 두 번 끝날 때까지 일행을 보호하세요.",
+      "guide": "담허가 물길진에 서 있는 동안 낙수가 갈라지고 뒤쪽 동굴의 주박목이 드러납니다. 담허가 진을 떠나면 물길이 닫힙니다. 물가 이쪽에서는 동굴 안이 바위에 가려 보이지 않습니다. 주박목을 부순 뒤 일행을 노리는 위협을 떨쳐 내세요.",
       "goal": "붉은 실을 당기는 주박목 파괴",
       "narrationArt": "waterfall",
       "honroWaterfallStory": 1
@@ -1944,7 +1933,7 @@
             "silent": 4.4,
             "direction": [
               {
-                "type": "place",
+                "type": "join",
                 "actor": "objective",
                 "to": {
                   "site": [
@@ -1957,10 +1946,11 @@
                     75.2,
                     44.4
                   ]
-                }
+                },
+                "speed": 190
               },
               {
-                "type": "place",
+                "type": "join",
                 "actor": "ally-ropeguard",
                 "to": {
                   "site": [
@@ -1973,10 +1963,11 @@
                     75.6,
                     42
                   ]
-                }
+                },
+                "speed": 190
               },
               {
-                "type": "place",
+                "type": "join",
                 "actor": "p-knight",
                 "to": {
                   "site": [
@@ -1989,10 +1980,11 @@
                     75,
                     45
                   ]
-                }
+                },
+                "speed": 190
               },
               {
-                "type": "place",
+                "type": "join",
                 "actor": "p-archer",
                 "to": {
                   "site": [
@@ -2005,10 +1997,11 @@
                     75,
                     45.6
                   ]
-                }
+                },
+                "speed": 190
               },
               {
-                "type": "place",
+                "type": "join",
                 "actor": "p-mage",
                 "to": {
                   "site": [
@@ -2021,7 +2014,8 @@
                     75,
                     46.4
                   ]
-                }
+                },
+                "speed": 190
               }
             ]
           }
@@ -2848,7 +2842,7 @@
       "storySummary": "돌당골에 묶여 있던 덕수와 월이, 칠복에게서 혼을 떼어 냈다. 셋은 제 손이 식구를 해칠까 두려워 묶어 달라고 했고, 줄을 맨 사람은 소단이었다. 소단은 아침나절에 줄이 크게 튄 뒤 윗마당으로 뛰어갔다고 했다. 막동이는 소단에게 전해 달라며 곶감 한 꼬치를 내밀었다. 윗마당으로 가는 등성이에는 빈 상여가 혼자 다닌다.",
       "goal": "돌당골에 묶인 주민 셋을 구조",
       "narrationArt": "terrace",
-      "guide": "묶인 주민 곁에 서면 붙은 혼을 떼어 낼 수 있습니다. 한 사람을 돕는 데 그 인물의 턴을 씁니다. 줄을 물어뜯는 것들이 곁에 있으면 먼저 쫓아야 합니다. 누구부터 구해도 되고, 빗나간 공격은 주민도 다치게 합니다. 셋을 모두 구한 뒤 적의 차례가 두 번 끝날 때까지 지키면 완료됩니다."
+      "guide": "묶인 주민 곁에 서면 붙은 혼을 떼어 낼 수 있습니다. 한 사람을 돕는 데 그 인물의 턴을 씁니다. 줄을 물어뜯는 것들이 곁에 있으면 먼저 쫓아야 합니다. 누구부터 구해도 되고, 빗나간 공격은 주민도 다치게 합니다. 셋을 모두 구하고 주민을 노리는 위협을 떨쳐 내면 완료됩니다."
     },
     "8": {
       "story": [
@@ -3090,7 +3084,7 @@
             "silent": 5.0,
             "direction": [
               {
-                "type": "place",
+                "type": "join",
                 "actor": "p-archer",
                 "to": {
                   "site": [
@@ -3103,10 +3097,11 @@
                     30.6,
                     65.2
                   ]
-                }
+                },
+                "speed": 190
               },
               {
-                "type": "place",
+                "type": "join",
                 "actor": "p-mage",
                 "to": {
                   "site": [
@@ -3119,10 +3114,11 @@
                     30.6,
                     65.2
                   ]
-                }
+                },
+                "speed": 190
               },
               {
-                "type": "place",
+                "type": "join",
                 "actor": "p-knight",
                 "to": {
                   "site": [
@@ -3135,7 +3131,8 @@
                     30.6,
                     65.2
                   ]
-                }
+                },
+                "speed": 190
               }
             ]
           }
@@ -3645,7 +3642,7 @@
             "silent": 5.2,
             "direction": [
               {
-                "type": "place",
+                "type": "join",
                 "actor": "p-archer",
                 "to": {
                   "site": [
@@ -3658,10 +3655,11 @@
                     37.4,
                     19.8
                   ]
-                }
+                },
+                "speed": 190
               },
               {
-                "type": "place",
+                "type": "join",
                 "actor": "p-mage",
                 "to": {
                   "site": [
@@ -3674,10 +3672,11 @@
                     37.4,
                     19.8
                   ]
-                }
+                },
+                "speed": 190
               },
               {
-                "type": "place",
+                "type": "join",
                 "actor": "p-knight",
                 "to": {
                   "site": [
@@ -3690,10 +3689,11 @@
                     37.4,
                     19.8
                   ]
-                }
+                },
+                "speed": 190
               },
               {
-                "type": "place",
+                "type": "join",
                 "actor": "npc-sodan",
                 "reveal": true,
                 "to": {
@@ -3707,7 +3707,8 @@
                     35.4,
                     26.9
                   ]
-                }
+                },
+                "speed": 190
               }
             ]
           }
@@ -4065,7 +4066,7 @@
             "silent": 7.0,
             "direction": [
               {
-                "type": "place",
+                "type": "join",
                 "actor": "boss",
                 "to": {
                   "site": [
@@ -4078,10 +4079,11 @@
                     106,
                     54
                   ]
-                }
+                },
+                "speed": 190
               },
               {
-                "type": "place",
+                "type": "join",
                 "actor": "p-archer",
                 "to": {
                   "site": [
@@ -4094,10 +4096,11 @@
                     114.4,
                     57.4
                   ]
-                }
+                },
+                "speed": 190
               },
               {
-                "type": "place",
+                "type": "join",
                 "actor": "p-mage",
                 "to": {
                   "site": [
@@ -4110,10 +4113,11 @@
                     114.4,
                     57.4
                   ]
-                }
+                },
+                "speed": 190
               },
               {
-                "type": "place",
+                "type": "join",
                 "actor": "p-knight",
                 "to": {
                   "site": [
@@ -4126,7 +4130,8 @@
                     104,
                     53
                   ]
-                }
+                },
+                "speed": 190
               }
             ]
           }
