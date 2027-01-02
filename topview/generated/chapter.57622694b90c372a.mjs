@@ -1,0 +1,2 @@
+import {loadCampaign} from './campaign-loader.5c71e5fe8e15bc4f.mjs';
+globalThis.HONRO_PROJECT=await loadCampaign("topview/generated/act1-project.13be4c7201ea2f0b.json",[HonroAct1Roster,HonroObjectiveRevision,HonroNarrativeRevision,HonroStage2Airborne,HonroBellAnomaly,HonroStoryCanonV1,HonroEvidenceQuests,HonroNarrativeCatalogue,HonroAct1ReviewRepairs,HonroP1Placement,HonroOpeningCompanies,HonroAct2Journey],{deferFirstStage:true});

@@ -8,7 +8,7 @@ export const STAGE_STYLES={
  5:style('폭포 암벽과 물 틈','wet','rock',['rock.upright','rock.swept','stone.flat'],['기존 벡터 폭포 모션·표적·진목'],'valleyFar'),
  6:style('끊어진 목교','cool','rock',['rock.swept','stone.split','earth.mantle'],['목교 잔해·낙차·발판'],'valleyFar'),
  7:style('뿌리 사이 산비탈 마을','forest','earth',['earth.gully','earth.mantle','rock.shoulder'],['고목 마을·집·구조 주민'],'forestFar'),
- 8:style('빈 상여가 돌아오는 마당','dry','earth',['rock.swept','earth.mantle','stone.flat'],['상여·운반 경로·보관채'],'forestFar'),
+ 8:style('돌아선 장승골','dry','earth',['rock.swept','earth.mantle','stone.flat'],['장승·봉인된 굴·끄는 줄'],'forestFar'),
  9:style('바람 없는 의식 마당','cool','earth',['rock.shoulder','stone.flat','earth.mantle'],['의식 회랑·제단·진목'],'forestFar'),
  10:style('주술목과 마지막 밤','forest','earth',['earth.gully','rock.upright','earth.mantle'],['주술목·소단·의식 대상'],'forestFar'),
  11:style('산길과 깊은 계곡','cool','rock',['rock.upright','rock.swept','grass.sedge'],['흔적·고도차·출구']),

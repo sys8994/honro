@@ -143,7 +143,13 @@ export function createGate(map,world){
     if(b.side===0&&busy(b)){const p=world.toLegacy(at(s));b.reviewFocus={x:p.x,y:p.y};}
   }
   const busy=b=>{const s=gateState(b);return !!s&&(!!s.falling||s.linger>0);};
-  return {step,busy,door,front:b=>busy(b)?at(gateState(b)):null,at:b=>at(begun(b,g))};
+  // While it is being hauled: whoever has hold of the rope, and the stone they are raising.
+  const scene=e=>{
+    const s=gateState(e.b),crew=s&&!s.falling&&crewOf(e.b,g);
+    if(!crew?.some(hauling))return null;
+    return {crew:crew.map(u=>({u,world:e.actorWorld(u)})),door:[{...door},{...door,z:door.z+g.lift*s.open+2.6}]};
+  };
+  return {step,busy,door,scene,front:b=>busy(b)?at(gateState(b)):null,at:b=>at(begun(b,g))};
 }
 
 /** One tick of the file's turn. False for anybody who is not leading it. */
@@ -171,7 +177,7 @@ export function keepGate(e,u,map){
     s.walking=off>0;
     q.still=off&&moved<.01?q.still+dt:0;
     u.intent='줄로 돌아감';
-    if(off&&q.still<.7&&q.time<5.2)return true;
+    if(off&&q.still<.7&&q.time<4.6)return true;
     delete s.walking;
     q.hands=crew.filter(([v,i])=>grips(e,map,v,i,s.open)).length;
     if(q.hands<g.least){delete u.tvHaul;e.finishAction(false,u);return true;}

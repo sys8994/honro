@@ -201,7 +201,6 @@ export class Director {
   ownerMoving(){
     const staging=this.dialogue?.staging;
     if(!staging)return false;
-    if(staging.bierMotion&&!staging.bierMotion.complete)return true;
     if(!staging.complete)return true;
     const {cue}=staging;
     return cue?.index===this.dialogue.index&&staging.cues?.[cue.index]?.some((step,i)=>step.type==='move'&&!cue.done[i]);

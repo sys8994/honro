@@ -172,11 +172,11 @@ const heelsComeOut={eye:[57.2,-13.6,6.0],look:[60.1,-7.4,6.2],fov:33,to:{eye:[56
 const theyWalkBackward={eye:[62.6,-3.4,6.5],look:[59.6,-10.0,7.0],fov:46,to:{eye:[63.6,3.2,8.0],look:[59.9,-14.5,8.5],fov:42},over:6.4};
 const theyOpenIt={eye:[57.0,-15.0,7.05],look:[60.2,-22,5.9],fov:46,to:{eye:[57.7,-16.3,6.95],look:[60.2,-22,5.85],fov:42},over:6};
 const shutIt={eye:[57.6,20.8,16.3],look:[56.1,23.7,16.1],fov:32,put:[.66,.28],to:{eye:[57.5,21.0,16.3],look:[56.1,23.7,16.1],fov:30},over:8};
-const comeToRest={eye:[67.4,-6.4,9.6],look:[59.8,-20.6,9.0],fov:48,to:{eye:[66.4,-8.0,9.4],look:[59.6,-20.8,9.0],fov:45},over:5.4};
+const comeToRest={eye:[62.0,-7.6,8.7],look:[59.6,-20.6,8.8],fov:50,to:{eye:[61.4,-9.4,8.5],look:[59.6,-20.8,8.7],fov:46},over:5.4};
 const theLineLeaps={eye:[61.8,-12.4,9.2],look:[55.6,-21.6,11.6],fov:42,to:{eye:[59.0,-9.0,12.4],look:[44.0,-18.0,17.2],fov:44},over:4.4};
 const farOffTheBell={eye:[40.0,-2.0,20.0],look:[22.0,18.0,17.0],fov:44,to:{eye:[37.6,2.0,20.4],look:[13.6,27.4,17.2],fov:38},over:4};
-const whoHoldsTheEnd={eye:[59.4,-14.4,8.3],look:[58.0,-11.4,8.0],fov:32,put:[.66,.28],to:{eye:[59.3,-14.2,8.3],look:[58.0,-11.4,8.0],fov:30},over:8};
-const weTakeItFirst={eye:[54.6,-13.8,8.3],look:[55.9,-10.6,7.9],fov:32,put:[.66,.28],to:{eye:[54.7,-13.6,8.3],look:[55.9,-10.6,7.9],fov:30},over:8};
+const whoHoldsTheEnd={eye:[59.5,-14.3,6.85],look:[58.0,-11.4,6.62],fov:32,put:[.66,.28],to:{eye:[59.4,-14.1,6.85],look:[58.0,-11.4,6.62],fov:30},over:8};
+const weTakeItFirst={eye:[54.5,-13.6,6.75],look:[55.9,-10.6,6.42],fov:32,put:[.66,.28],to:{eye:[54.6,-13.4,6.75],look:[55.9,-10.6,6.42],fov:30},over:8};
 const everyFace={eye:[60.0,-17.4,8.5],look:[59.6,4.0,8.0],fov:50,to:{eye:[60.0,-18.6,9.6],look:[59.6,4.0,9.2],fov:56},over:8};
 // 09 · the yard without wind
 const overTheRim={eye:[17.2, 92.8, 9.6],look:[33.4, 67, 14.2],fov:46,to:{eye:[18.4, 91.6, 9.7],look:[34.4, 66, 15.0],fov:43},over:6.5};

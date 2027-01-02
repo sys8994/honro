@@ -1,4 +1,3 @@
-import {applyStage8ArtCandidate} from '../act1-vector-production/apply-stage8-candidate.mjs';
 import {applyStage5ArtCandidate} from '../act1-vector-production/apply-stage5-candidate.mjs';
 /** ACT1 outdoor place composition. Decorative references never become physics.
  * The original mission/terrain/actor data is retained; replacement lists affect
@@ -39,7 +38,7 @@ const PLACES={
  5:['받이진이 있는 산비탈','폭포 아래 소','노출된 돌턱','폭포 틈 사격 자리'],
  6:['무너진 다리 들머리','남은 교각','다리 밑 운반대','북문으로 오르는 길'],
  7:['아랫뿌리 거처','중간 굽이 피난집','속빈 줄기','윗사당'],
- 8:['장례창고','서쪽 결박마당','빈 상여 회랑','동쪽 결박과 상여터'],
+ 8:['문바위','새끼 꼬는 마당','장승골','막힌 굴'],
  9:['서쪽 받이진','바람 없는 우물마당','동쪽 받이진','사당 진입문'],
  10:['서쪽 외문','서쪽 회랑','언덕 중앙의 당산나무','동쪽 회랑']
 };
@@ -116,10 +115,6 @@ export async function applyAct1SceneComposition(project){
    suppress(st,e=>['builtin:greatTree','builtin:rootHut','builtin:hollowRoot','builtin:rootShrine'].includes(e.assetId));add('ancient-root-village','root-sanctuary',1820,4480,1.38,'root-floor');add('lower-home','refuge-courtyard',1180,3836,.57,'tier-low');add('middle-home','ferry-house',3000,3000,.62,'tier-mid');add('upper-shrine','ritual-hall',1730,1400,.63,'tier-crown');
    r('root-foot-stone',510,4480,1450,1050,'root-floor');
   }
-  if(n===8){
-   suppress(st,e=>['builtin:warehouse','builtin:funeralGate','builtin:bierRest'].includes(e.assetId));add('funeral-store','ferry-house',1550,2516,.90,'bier-road');add('empty-ceremonial-court','ruined-court',3890,2237,1.28,'bier-road');add('bier-court','ritual-hall',6200,2105,1.02,'bier-road');add('western-grove','ritual-grove',610,2428,.73,'bier-road');add('eastern-grove','pine-grove',6820,2130,.78,'bier-road');
-   r('west-eave-mass',2770,2375,1700,640,'bier-road');r('east-eave-mass',5560,2130,1600,760,'bier-road');
-  }
   if(n===9){
    suppress(st,e=>['builtin:oldHall','builtin:incenseYard'].includes(e.assetId));add('quiet-court','ruined-court',1820,2478,1.36,'yard-floor');add('east-hall','ritual-hall',3595,2390,.59,'yard-floor');add('west-grove','ritual-grove',330,2565,.70,'yard-floor');
    r('western-court-shoulder',800,2560,1400,710,'yard-floor');r('eastern-court-shoulder',2920,2390,1400,680,'yard-floor');
@@ -135,5 +130,5 @@ export async function applyAct1SceneComposition(project){
   const rear=st.elements.filter(e=>e.id.startsWith(PREFIX)&&e.assetId==='act1-scene:valley-granite');
   st.elements=[...st.elements.filter(e=>!e.id.startsWith(PREFIX)),...rear,...st.elements.filter(e=>e.id.startsWith(PREFIX)&&!rear.includes(e))];
  }
- return applyStage8ArtCandidate(applyStage5ArtCandidate(project));
+ return applyStage5ArtCandidate(project);
 }

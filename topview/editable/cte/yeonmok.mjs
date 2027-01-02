@@ -242,42 +242,6 @@ function village(){
     [76,78.7,.72,1.14],[78.5,76.8,.4,1.06],[20,30.9,-.11,1.14],[23,30.6,.16,1.03]);
 }
 
-function bier(){
-  // Inverted fan. The sunset breaks against the stone ribs above the
-  // empty bier. Old cloth repeats the colours of the second chapter.
-  ridge('pall',14,4,[4,27,21],[7,8,25],[33,4,19],[46,5,23],[68,2,17]);
-  ridge('shroud',15,5,[64,-1,20],[85,4,27],[97,7,23],[110,1,20],[132,8,27]);
-  ridge('right-wall',13,4,[136,9,21],[133,31,14],[137,48,19],[134,72,11]);
-  ridge('west-wall',12,4,[1,12,18],[2,35,16],[-1,63,21],[5,78,10]);
-  ridge('knuckle',9,3,[36,12,11],[40,26,9],[48,33,8],[53,42,5]);
-  ridge('closed-hand',9,3,[96,9,14],[99,27,10],[95,47,8],[93,62,6]);
-  ridge('hump',13,2,[30,104,14],[40,90,8],[41,77,5.8]);
-  wall('lacquer',[25,8,8],33,11,21,6,.12);
-  wall('broken-hinge',[42,22,6],19,9,17,53,-.24);
-  slab('eave',[49,37,3.2],13,6.3,10.7,54);
-  wall('lid',[80,6.7,8],24,8,24,-9,.22);
-  peak('nail',[70,13,5.3],8,7,23,34,.29);
-  wall('far-wrist',[99,20,7],19,10,23,91,.27);
-  slab('shut-eye',[96,36,3],17,9,13,99);
-  peak('thumb',[92,50,4],10,8,17,142,.29);
-  wall('screen',[130,45,5],20,10,22,92,-.16);
-  wall('spine',[11,37,4],22,10,20,-67,.18);
-  slab('mourner',[41,85,2],17,8,10,101);
-  far('sundown',[58,-33,-2],65,20,40,-13,.22);
-  bed('slate-weathered',80,16,13,4,-.2);bed('dirt',84,22,8,6);
-  bed('dirt',32,40,12,6,-.42);bed('dirt',111,46,12,7);bed('path',75,43,1.1,12,.19);
-  glade(119,93,6,9);glade(83,26,9,12);glade(33,40,11,6);glade(112,43,13,6);
-  place('funeral_flags',[79.2,20.7,-.84,1.44],[88.7,18.8,1.2,1.32],[32,38,.21,1.2],[111,43,-.6,1.12]);
-  place('ritual_rope',[80.5,16.5,.15,1.46],[87,17.4,.06,1.52],[28,39,.24,1.18],[114,45,-.53,1.43]);
-  place('stone_lantern',[79.6,24,.23,1.12],[88.4,23.7,-.22,1.27],[29.4,39.1,-1,1.16],[115,43,.3,1.12]);
-  place('jangseung-worn',[71,35.8,1.1,1.51],[86.6,41.2,-.56,1.52]);
-  place('seonang-cairn',[76.7,20.4,.56,1.37],[90.3,22.3,1.7,1.12],[108.6,40,1,1.03]);
-  place('pine_a',[67.3,20.8,1.18,1.58,3.1],[42.3,46.4,1.1,1.45,2.3],[88.8,29,.1,1.47,3.2]);
-  place('pine_b',[90,17.8,1,1.52,2.43],[117.8,37,2.4,1.48,2],[26.5,32,.8,1.58,3.5]);
-  place('deadfall',[57,39,-.32,1.37],[118,52,-1.3,1.26],[38,47,-.44,1.25]);
-  course([80,15,.08,1.1],[83.2,14.7,.04,1.15],[86.5,14.7,-.14,1.05],[89.5,15.4,-.28,1]);
-}
-
 function cataracts(){
   // Broaden the daylight opening on the east bank without sculpting
   // through the receiver, quest target, catchment or falling water.
@@ -337,7 +301,7 @@ function sanctuary(){
   place('firewood-stack',[45,79,.3,1.1],[98.3,67,1.53,.92]);
 }
 
-const chapters={1:foothill,2:river,3:ferry,4:gate,5:cataracts,6:ravine,7:village,8:bier,9:sanctuary,10:sanctuary};
+const chapters={1:foothill,2:river,3:ferry,4:gate,5:cataracts,6:ravine,7:village,9:sanctuary,10:sanctuary};
 chapters[stage]();
 
 // Heights in world metres. Keep channels, deck abutments and discontinuous

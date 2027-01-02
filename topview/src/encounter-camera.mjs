@@ -241,8 +241,14 @@ function compose(scene,e,state,now,w,h){
   ].sort((a,b)=>b.rank-a.rank||a.eta-b.eta));
   const range=zoomRange(scene,w,h);
   const lead=actors.filter(p=>p.lead).slice(0,3).map(p=>({world:p.lead}));
+  // A file that hauls a door up is one picture with the door.
+  const haul=e.combat3d?.gate?.scene(e);
   let sets;
-  if(must.length){
+  if(haul&&!must.length){
+    range.min=Math.min(range.max,tacticalZoom(w,h).normal*.33);
+    const world=haul.door.map(world=>({world}));
+    sets=[[...haul.crew,...world],[...haul.crew.slice(0,6),...world],[haul.crew[0],...world]];
+  }else if(must.length){
     const primary=must[0],close=must.filter(p=>near(p.world,primary.world)<=9);
     const sources=unique(attacks.filter(a=>a.by&&a.u&&close.some(p=>p.u===a.u)).map(a=>a.by)
       .filter(p=>near(p.world,primary.world)<=16),6);

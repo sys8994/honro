@@ -3,7 +3,7 @@
   "game": "HONRO.html",
   "workshop": "HONRO_WORKSHOP.html",
   "playtest": "web/entries/game.6e2311f50bbbdebc.html?embedded=1",
-  "project": "web/data/campaign.7117625d3fd7fb68.json",
+  "project": "web/data/campaign.07bfe67562c902be.json",
   "gameEntry": "web/entries/game-normal51.19e5508a9931ddd7.js",
   "workshopEntry": "web/entries/workshop.464d73ccd3496d18.js",
   "common": [
@@ -5018,9 +5018,9 @@
       "sha256": "c55bcea633a1c9db17065a654c9e9eab5b71146cbf23e6e0a8c83853afaf3b18"
     },
     {
-      "path": "web/data/chapter-08.8c9074b5bdd27e1b.json",
-      "bytes": 5431,
-      "sha256": "8c9074b5bdd27e1b083749d1ea981c4d7cc6fd390e4cd1b0f400a0519b231503"
+      "path": "web/data/chapter-08.da9142beec59f5b8.json",
+      "bytes": 5433,
+      "sha256": "da9142beec59f5b85a31864e44ae41616f61f89ebf0c5d2040f42ae0ef55b0da"
     },
     {
       "path": "web/data/chapter-08-assets.37517e5f3dc66819.json",
@@ -5028,12 +5028,22 @@
       "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
     },
     {
-      "path": "web/data/campaign.7117625d3fd7fb68.json",
+      "path": "web/data/campaign.07bfe67562c902be.json",
       "bytes": 54461,
-      "sha256": "7117625d3fd7fb688218a983009673d47027e5da8cccfde46978af36045db8ea"
+      "sha256": "07bfe67562c902be23cef851bcffd97e9281e9f6ae86b97269602b74001f9ec2"
     }
   ],
   "previousFiles": [
+    {
+      "path": "web/data/chapter-08.8c9074b5bdd27e1b.json",
+      "bytes": 5431,
+      "sha256": "8c9074b5bdd27e1b083749d1ea981c4d7cc6fd390e4cd1b0f400a0519b231503"
+    },
+    {
+      "path": "web/data/campaign.7117625d3fd7fb68.json",
+      "bytes": 54461,
+      "sha256": "7117625d3fd7fb688218a983009673d47027e5da8cccfde46978af36045db8ea"
+    },
     {
       "path": "web/styles/game-src-presentation.7d8d61982c8717c1.css",
       "bytes": 22006,
@@ -5048,11 +5058,6 @@
       "path": "web/styles/game-src-ux-polish.5e17495ab449a40b.css",
       "bytes": 9107,
       "sha256": "5e17495ab449a40b8b4100ac82166a0f0d09b6fe7f886420ca791f0e36adeb49"
-    },
-    {
-      "path": "web/styles/game-src-skill-presentation.f01dc37592bdc41b.css",
-      "bytes": 16797,
-      "sha256": "f01dc37592bdc41bc9104d9f35742ac5cb2cfc4fcb29d986691b15a08782b230"
     },
     {
       "path": "web/data/chapter-08-assets.bee36100fbf01e9b.json",
@@ -5155,27 +5160,24 @@
       "sha256": "3d89764783c63e4e973a4cce41941f2107220b761e3ac55d1cb35a134c0adc35"
     },
     {
-      "path": "web/styles/game-vendor-ui-arcfall-layout.5dfc699852420d32.css",
-      "bytes": 74325,
-      "sha256": "5dfc699852420d32e6af4394337b9b929f6868cbd6fa835bae0950f93aac775b"
-    },
-    {
-      "path": "web/styles/game-vendor-style.7793a1c24f08e38d.css",
-      "bytes": 46815,
-      "sha256": "7793a1c24f08e38db10d0bb0a5b9dd824b180bf0d555d7d1d996a994941a40bc"
-    },
-    {
-      "path": "web/styles/game-src-skill-presentation.9115388e87864ef4.css",
-      "bytes": 18791,
-      "sha256": "9115388e87864ef405ecd50959b9678f3f307c7668463e359ce4eb8f595518df"
-    },
-    {
       "path": "web/data/HONRO_PROGRESSION.ccfb946613e8690f.json",
       "bytes": 1889,
       "sha256": "ccfb946613e8690f74528a77895198bbeb77b1cfbd9e29b77a9b0a56314cfac0"
     }
   ],
   "previousGenerations": [
+    [
+      {
+        "path": "web/data/chapter-08.8c9074b5bdd27e1b.json",
+        "bytes": 5431,
+        "sha256": "8c9074b5bdd27e1b083749d1ea981c4d7cc6fd390e4cd1b0f400a0519b231503"
+      },
+      {
+        "path": "web/data/campaign.7117625d3fd7fb68.json",
+        "bytes": 54461,
+        "sha256": "7117625d3fd7fb688218a983009673d47027e5da8cccfde46978af36045db8ea"
+      }
+    ],
     [
       {
         "path": "web/styles/game-src-presentation.7d8d61982c8717c1.css",
@@ -5191,13 +5193,6 @@
         "path": "web/styles/game-src-ux-polish.5e17495ab449a40b.css",
         "bytes": 9107,
         "sha256": "5e17495ab449a40b8b4100ac82166a0f0d09b6fe7f886420ca791f0e36adeb49"
-      }
-    ],
-    [
-      {
-        "path": "web/styles/game-src-skill-presentation.f01dc37592bdc41b.css",
-        "bytes": 16797,
-        "sha256": "f01dc37592bdc41bc9104d9f35742ac5cb2cfc4fcb29d986691b15a08782b230"
       }
     ]
   ],

@@ -443,6 +443,12 @@ export function spatialEngine(C,space,projection,world) {
         waypoint, distance:waypoint?Math.hypot(waypoint.x-foot.x,waypoint.y-foot.y)/this.combat3d.scale:undefined,
       };
     }
+    // The file counts its own heaves. A slow screen must not cut them short,
+    // or the door would rise less on a slow machine than on a fast one.
+    advanceAutomatedClock(dt,source){
+      if(source==='wall'&&this.active&&hauling(this.active))return;
+      super.advanceAutomatedClock(dt,source);
+    }
     cancelAutomatedMotion(u){
       delete u.tvPath;
       this.worldAttackPlans.delete(u);

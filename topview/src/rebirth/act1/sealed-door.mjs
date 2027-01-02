@@ -51,19 +51,22 @@ function sheets(){
 
 // Where a sheet hangs. `kind` 0: on the rock, 1: on the slab and goes up with it,
 // 2: across the crack between the two, pasted on both. Those are what gives.
-function papers(rows){
+function papers(rows,ground){
   const shape=new THREE.PlaneGeometry(1,1,2,5);shape.translate(0,-.5,0);
   const g=new THREE.InstancedBufferGeometry();g.setIndex(shape.index);for(const k of ['position','normal','uv'])g.setAttribute(k,shape.attributes[k]);
   const n=rows.length,at=new Float32Array(n*3),look=new Float32Array(n*4),form=new Float32Array(n*4),tone=new Float32Array(n*3);
   rows.forEach((r,i)=>{at.set(r.at,i*3);look.set([r.yaw,r.roll,r.pitch??0,r.kind],i*4);form.set([r.w,r.h,r.cell,r.seed],i*4);tone.set(r.tone,i*3);});
   g.setAttribute('slipAt',new THREE.InstancedBufferAttribute(at,3));g.setAttribute('slipLook',new THREE.InstancedBufferAttribute(look,4));
   g.setAttribute('slipForm',new THREE.InstancedBufferAttribute(form,4));g.setAttribute('slipTone',new THREE.InstancedBufferAttribute(tone,3));g.instanceCount=n;
-  const uniforms={slipUp:{value:0},slipTorn:{value:-1},slipDraft:{value:0},slipFloor:{value:0}},map=sheets();
+  // Where each would come down: the yard falls away below the sill.
+  const fract=v=>v-Math.floor(v);
+  g.setAttribute('slipLand',new THREE.InstancedBufferAttribute(Float32Array.from(rows,r=>r.kind===2?ground.height(r.at[0]+(fract(r.seed*31.1)-.5)*5.5,r.at[2]+3.4+5.2*fract(r.seed*23.3)):0),1));
+  const uniforms={slipUp:{value:0},slipTorn:{value:-1},slipDraft:{value:0}},map=sheets();
   const material=new THREE.MeshStandardMaterial({map,alphaTest:.5,side:THREE.DoubleSide,roughness:.96,metalness:0});
   material.userData.rbDressed=true;material.customProgramCacheKey=()=>'rebirth-paper-seal';
   material.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,uniforms,{rbWind:wind.rbWind});
-    shader.vertexShader=`attribute vec3 slipAt,slipTone;attribute vec4 slipLook,slipForm;uniform float slipUp,slipTorn,slipDraft,slipFloor;uniform vec4 rbWind;varying vec3 vTone;
+    shader.vertexShader=`attribute float slipLand;attribute vec3 slipAt,slipTone;attribute vec4 slipLook,slipForm;uniform float slipUp,slipTorn,slipDraft;uniform vec4 rbWind;varying vec3 vTone;
       mat3 slipTurn(float y,float r,float p){float a=cos(y),b=sin(y),c=cos(r),d=sin(r),e=cos(p),f=sin(p);return mat3(a,0.,-b,0.,1.,0.,b,0.,a)*mat3(1.,0.,0.,0.,e,f,0.,-f,e)*mat3(c,d,0.,-d,c,0.,0.,0.,1.);}
       mat3 slipBase;vec3 slipPlace(vec3 p){
         float s=-p.y,seed=slipForm.w,t=rbWind.z;vec3 o=vec3(p.x*slipForm.x,p.y*slipForm.y,.012+seed*.03);
@@ -78,9 +81,9 @@ function papers(rows){
           float u=slipTorn-fract(seed*13.7)*.55;
           if(u>0.){
             float out1=1.-exp(-u*1.5);vec3 go=vec3((fract(seed*31.1)-.5)*5.5,1.6+2.6*fract(seed*17.9),3.4+5.2*fract(seed*23.3));
-            at+=go*out1;at.y-=.62*u*u/(1.+.45*u)+.0;at.x+=.5*sin(u*2.3+seed*30.)*out1;at.z+=.35*cos(u*1.9+seed*12.)*out1;
+            at+=go*out1;at.y-=.62*u*u/(1.+.45*u)+.0;float sway=out1*exp(-u*.45);at.x+=.7*sin(u*2.3+seed*30.)*sway;at.z+=.5*cos(u*1.9+seed*12.)*sway;
             float spin=u*(2.+5.*fract(seed*41.));slipBase=slipTurn(slipLook.x+spin,slipLook.y+spin*.7,1.2*sin(u*3.+seed*9.));
-            if(at.y<slipFloor+.05+seed*.04){at.y=slipFloor+.05+seed*.04;slipBase=slipTurn(seed*40.,0.,-1.5);}
+            if(at.y<slipLand+.05+seed*.04){at.y=slipLand+.05+seed*.04;slipBase=slipTurn(seed*40.,0.,-1.5);}
           }
         }
         return at+slipBase*o;
@@ -241,7 +244,7 @@ export function createSealedDoor({binder,ground,look:_},{at:[cx,cy],sill,bench,f
     const y=face(x,z);if(!(y>cy-3.2))continue;
     sheet(x,z,y+.05,0,1.1,.22);
   }
-  const slips=papers(rows);slips.uniforms.slipFloor.value=sill;group.add(slips.mesh);
+  const slips=papers(rows,ground);group.add(slips.mesh);
   return {
     group,slips,bolt,stone,beam:[cx,beam+.18,cy+.02],top:up=>[cx,sill-.06+TALL+.62+up,cy],
     // `up` metres, `torn` seconds since the seals gave (-1: whole), `bent` 0..1 for the great nail, `draft` what comes out of the crack.
