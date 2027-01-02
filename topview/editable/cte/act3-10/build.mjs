@@ -4,6 +4,7 @@
 // Downstream lies half of a bridge of boats: it ends on the bar, and the ice has driven into the gap beyond.
 import {chapter,form} from '../act2-kit/kit.mjs';
 import {wallrun} from '../landform/town.mjs';
+import {street,face} from '../landform/street.mjs';
 const {smooth,lerp,fbm,nearest}=form;
 
 const wait=(radius,after='hunt',alarm)=>({mission:'wait',trigger:'approach',radius,after,...(alarm&&{alarm})}),keep=(anchor,radius)=>({mission:'defend',anchor,radius});
@@ -158,12 +159,29 @@ wallrun(k,'w-top',[[68.8,107],[62.6,106.6],[57.4,105.4]],{kind:'mud',gaps:[[64.8
 k.lay(k=>[[65,77.9,-4]].forEach(([x,y,yaw],i)=>k.prop('old-wall-'+i,'land-field-dyke-b',[x,y],{yaw,pad:false,airborne:true,floor:true,z:k.ground(x,y)-.3,part:'wall'})));
 wallrun(k,'w-inn',[[103,78.6],[102.8,74.6],[104.6,70.6],[107.8,69.6]],{kind:'low'});wallrun(k,'d-brook',[[39.4,89.6],[36.8,86.6],[33,86]],{kind:'dyke'});
 
+
+// Roofs going back up the hill from the water, one row looking over the next: ferrymen on the wharf, carters along the road,
+// and over them on the slope whoever had no business with the river but to look at it.
+const {town,climb,lamps,stand}=street(k);
+town('q-quayN-a','act3-low-shop',[117.70,93.54,4.87],face(-134));town('q-quayN-b','act3-three-corner',[113.94,98.01,5.38],face(-137));town('q-quayN-c','act3-low-store',[88.35,107.43,7.76],face(-180));
+town('q-quayN-g','act3-low-shop',[53.32,104.83,6.76],face(155));town('q-backs-b','act3-low-hut',[49.95,101.86,6.51],face(122));town('q-backs-d','act3-low-hut',[75.93,104.23,7.37],face(165));
+town('q-backs-e','act3-two-round',[83.43,106.37,7.74],face(171));town('q-wharf-h','act3-three-store',[78.4,72.5,1.50],face(178));town('q-wharf-i','act3-two-front',[84.2,72.4,1.50],face(178));
+town('q-wharf-a','act3-two-round',[58.96,68.25,1.50],face(-164));
+town('q-westE-a','act3-two-front',[25.54,67.32,1.09],face(157));
+town('q-westE-b','act3-low-hut',[29.49,70.95,2.51],face(99));town('q-exitS-a','act3-two-round',[14.49,85.13,4.99],face(53));
+town('q-exitN-a','act3-two-front',[21.94,85.67,4.11],face(-127));town('q-exitN-b','act3-low-hut',[19.09,88.96,5.09],face(-127));
+town('q-tavW-a','act3-two-front',[98.35,65.38,1.13],face(15));town('q-mid-a','act3-two-front',[55.05,73.40,2.15],face(79));
+town('q-far-a','act3-low-hut',[37.63,17.53,1.67],face(-166));town('q-far-b','act3-low-hut',[40.81,16.83,1.87],face(-169));town('q-far-d','act3-low-hut',[60.15,17.68,2.20],face(-168));
+town('q-farL-a','act3-two-straw',[28.97,13.92,1.24],face(16));town('q-farL-c','act3-two-straw',[37.11,11.74,1.73],face(13));town('q-farL-d','act3-low-hut',[56.81,12.38,2.54],face(-4));
+town('q-farE-a','act3-low-hut',[89.56,16.75,2.20],face(-179));town('q-farE-c','act3-two-straw',[97.45,16.09,3.05],face(-165));town('q-farE-d','act3-low-hut',[101.20,14.77,4.05],face(-162));
+town('q-quayN-f','act3-low-hut',[70.51,105.94,7.45],face(-155));
+
 // ── What grows.
 k.sow('reed',{patch:.34,poly:[[101,55.4],[108,49.2],[120,45.4],[134,44.6],[137,52],[126,53.6],[112,55]]},{patch:.4,poly:[[39,38.6],[47,40.4],[54,42.2],[48,46],[38,43.6]]},{patch:.4,poly:[[12,33],[22,32.6],[20,36],[13,40]]},{patch:.3,poly:[[8,16],[20,17.6],[25,20.6],[8,22]]},{patch:.4,poly:[[47,58.6],[52,60],[49,65],[46.6,65]]},{patch:.35,poly:[[99,69.8],[106,66.6],[113,67.6],[104,71]]});
 k.wall('plot',[[84.2,88.6],[87.4,87.9],[90,88.2],[90.4,91.2]],{style:'brush'});
 k.sow('stubble',{patch:.12,poly:[[84.8,89.4],[89.4,88.9],[89.6,93],[85,92.6]]},{patch:.2,poly:[[120.6,93],[127,94],[134,93.6],[133,99.4],[121,99.4]]},{poly:[[62.4,79.4],[65.4,80.4],[64,82.6],[61,81.4]]},{poly:[[75,103.4],[80.6,103.6],[79,105.6],[76,106]]},{poly:[[33,87.4],[38.4,88],[38,92.6],[32,92.4]]},{poly:[[109.4,96.6],[114.4,95.2],[116,99.4],[110.6,102]]});
 for(const [i,[a,x,y,s,yaw]] of [['act2-willow-old',49.6,77.4,1,20],['land-winter-persimmon',78.4,81.4,1.2,30],['act3-plum-tree',101.4,108,1,0],['act2-willow-old',24.6,59.8,.95,140],['act2-willow-old',101.4,72.2,.9,60],['act2-willow-old',54,12.2,.9,10],['act2-willow-old',67.6,10.4,.8,80],['land-winter-persimmon',93,101,1.1,0],['act2-willow-old',62.4,76.2,1,200],['act2-cliff-pine-b',85.8,79,1.2,50],['act2-willow-old',69.6,79,.8,90]].entries())k.prop('tree-'+i,a,[x,y],{scale:s,yaw,pad:1.6});
-k.scatter({id:'pine',of:{pine_a:55,pine_b:45},step:3.4,scale:[.9,1.45],slope:[0,46],way:[3.6,60],limit:70,density:(x,y)=>y<7||y>107||x>137&&y>64||x<7&&y>70?.75:x<34&&y>94?.4:0});
+k.scatter({id:'pine',of:{pine_a:36,pine_b:28,'act1-birch':10,'act1-birch-b':8,'act1-oak-b':10,'act1-hornbeam-b':8},step:3.4,scale:[.9,1.45],slope:[0,46],way:[3.6,60],limit:119,density:(x,y)=>y<7||y>107||x>137&&y>64||x<7&&y>70?.92:x<34&&y>94?.7:0});
 k.scatter({id:'cliffpine',of:{'act2-cliff-pine-a':50,'act2-cliff-pine-b':50},step:3.4,scale:[.8,1.3],slope:[20,60],way:[1,9],limit:16,density:(x,y)=>y<20&&(x>94||x<62)||k.bare(x,y)>.4?.4:0});
 k.brush({density:.6,where:(x,y)=>x<44||x>100||y>88||y<20});k.bank({density:.7});k.scree({density:.8,where:(x,y)=>y<20||x<20});
 k.shelter('wall-brow',{line:[[123.6,7.6],[127.6,6.9],[131.6,7.2],[136,7.8]],out:3.6,clear:4.4,thick:3,rise:1.4});k.shelter('brow',{line:[[5,9.4],[11.4,8.2],[18,9.2]],out:3.3,clear:4.2,thick:2.2,rise:1.6});

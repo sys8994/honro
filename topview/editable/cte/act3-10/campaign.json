@@ -293,7 +293,7 @@
    "site": {
     "xy": [59.4, 84.6],
     "surfaceId": "ground",
-    "heightRange": [3.17, 3.97]
+    "heightRange": [3.16, 3.96]
    }
   },
   "quay-drowned": {
@@ -326,7 +326,7 @@
    "site": {
     "xy": [86.4, 66],
     "surfaceId": "ground",
-    "heightRange": [1.11, 1.91]
+    "heightRange": [1.1, 1.9]
    }
   },
   "quay-shade": {

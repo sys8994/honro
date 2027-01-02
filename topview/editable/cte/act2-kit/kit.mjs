@@ -29,7 +29,7 @@ export function chapter({stage,title,size:[sx,sy],cell=.8,origin=[0,0],play,seed
   const grid={width:Math.round(sx/cell),height:Math.round(sy/cell),cellMeters:cell,origin};
   play??=[origin[0]+10,origin[1]+10,origin[0]+sx-10,origin[1]+sy-10];
   const doodads=JSON.parse(fs.readFileSync(path.join(root,'topview/editable/terrain/doodads.json')));
-  const plan={seed,play,grid:{...grid,cell},masses:[],trails:[],shelves:[],forms:[],caves:[],chasms:[],streams:[],pools:[],ponds:[],
+  const plan={stage,seed,play,grid:{...grid,cell},masses:[],trails:[],shelves:[],forms:[],caves:[],chasms:[],streams:[],pools:[],ponds:[],
     galleries:[],tunnels:[],bridges:[],pads:[],mounds:[],touches:[],calm:[],grain:cave?{relief:0,broken:1,swell:.9,rib:1.5,bed:.8,layer:2.4,dip:[.05,.03]}:{relief:8,swell:3.2,rib:1.25,bed:.62,layer:3.1,dip:[.03,.02]}};
   const crags=[],autoCrags=[],walls=[],reefs=[],raw=[],props=[],wild=[],hangs=[],locations=[],routes=[],painters=[],structures=[],missing=[],stood=[],fences=[],late=[],lays=[],domes=[];
   const story={anchors:{},actorSites:{},spawnSites:{},placements:{},triggerRadii:{},veils:[],bends:[],rest:null};

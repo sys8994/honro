@@ -6,6 +6,7 @@
 import {chapter,form} from '../act2-kit/kit.mjs';
 import {terrace} from '../landform/landform.mjs';
 import {wallrun} from '../landform/town.mjs';
+import {street,face} from '../landform/street.mjs';
 const {smooth,fbm,lerp}=form;
 
 const wait=(radius,after='hunt',alarm)=>({mission:'wait',trigger:'approach',radius,after,...(alarm&&{alarm})}),keep=(anchor,radius)=>({mission:'defend',anchor,radius});
@@ -176,7 +177,7 @@ k.prop('west-rooms','act3-row-rooms-dark',[14,68],{yaw:90}).prop('west-office','
 wallrun(k,'screen',[[31.6,60.6],[31.6,66.6]],{kind:'yard'});wallrun(k,'screen-b',[[31.6,71.4],[31.8,75.4]],{kind:'yard'});
 wallrun(k,'west-south',[[12,85.8],[19.4,87]],{kind:'yard'});wallrun(k,'west-south-b',[[23.4,87],[31.6,88.8]],{kind:'yard'});wallrun(k,'west-south-c',[[35.2,88],[43,87]],{kind:'yard'});
 k.prop('clerk-a','act3-tile-house-b-dark',[26.8,94.2],{yaw:268}).prop('clerk-b','act3-shop',[38.6,93],{yaw:-6}).prop('clerk-c','act3-straw-house-b',[5.8,90],{yaw:64});
-k.prop('dry-well','act2-well',[23.8,100.6],{yaw:-15}).prop('persimmon','land-winter-persimmon',[21.8,97.6],{pad:false}).prop('wash-stone','bedrock-slab',[24.6,69.4],{yaw:20,scale:.6}).prop('yard-shrub','pine_a',[16.8,80.6],{pad:false,scale:.7}).prop('lane-maple','act2-maple',[31,98],{yaw:50,pad:false}).prop('hives','land-hives',[13.8,56.6],{yaw:78}).prop('buckets','act2-jars',[26.4,100],{yaw:12,scale:.8}).prop('lamp-w','act3-paper-lamp',[16,97.8]).prop('lane-goods','act3-goods-a',[17,94.8],{yaw:35}).prop('lane-jars','act2-jars',[9.4,94.6],{yaw:66,scale:.9}).prop('back-lamp','act2-lantern-post',[12.4,87.2]).prop('back-maple','act3-maple-red',[7.6,85.8],{yaw:60,pad:false,scale:1.05}).prop('knobs','act3-tag-rack',[18.6,84.2],{face:[26,84]}).prop('cart-w','act3-load-cart',[26.6,83.8],{yaw:50}).prop('goods-w','act3-goods-b',[18.4,75.4],{yaw:20}).prop('yard-tree','act2-maple',[29.4,73.6],{pad:false}).prop('west-jars','act2-jars',[28.2,63.4],{yaw:4}).prop('west-rick','land-wood-rick',[17.6,63.4],{yaw:90}).prop('blind-lean','act3-lean-to-b',[31.6,85.4],{yaw:12});
+k.prop('dry-well','act2-well',[23.8,100.6],{yaw:-15}).prop('persimmon','land-winter-persimmon',[21.8,97.6],{pad:false}).prop('wash-stone','bedrock-slab',[24.6,69.4],{yaw:20,scale:.6}).prop('yard-shrub','pine_a',[23.6,73.6],{pad:false,scale:.7}).prop('lane-maple','act2-maple',[31,98],{yaw:50,pad:false}).prop('hives','land-hives',[14.4,54.8],{yaw:78}).prop('buckets','act2-jars',[26.4,100],{yaw:12,scale:.8}).prop('lamp-w','act3-paper-lamp',[13.62,96.42]).prop('lane-goods','act3-goods-a',[14.1,93.4],{yaw:35}).prop('lane-jars','act2-jars',[18.9,91.6],{yaw:66,scale:.9}).prop('back-lamp','act2-lantern-post',[12.4,87.2]).prop('back-maple','act3-maple-red',[7.6,85.8],{yaw:60,pad:false,scale:1.05}).prop('knobs','act3-tag-rack',[21.3,85.6],{face:[26,84]}).prop('cart-w','act3-load-cart',[27.25,81.39],{yaw:50}).prop('goods-w','act3-goods-b',[18.4,75.4],{yaw:20}).prop('yard-tree','act2-maple',[29.4,73.6],{pad:false}).prop('west-jars','act2-jars',[28.2,63.4],{yaw:4}).prop('west-rick','land-wood-rick',[17.6,63.4],{yaw:90}).prop('blind-lean','act3-lean-to-b',[31.6,85.4],{yaw:12});
 wallrun(k,'lane-wall-b',[[19.4,94],[22.4,90.2]],{kind:'mud'});
 wallrun(k,'alley-w',[[7.6,84],[7.4,74],[7.6,64]],{kind:'mud'});
 
@@ -200,7 +201,7 @@ k.prop('lamp-pond','act2-lantern-post',[104.6,53]).prop('isle-table','act3-soban
 on('lily-a','act2-lilies',101.8,38.8,{z:POND-.78,airborne:true});on('lily-b','act2-lilies',110.8,45.4,{z:POND-.78,airborne:true});
 
 // ── East: kitchens, horses, the cellar mouth.
-k.prop('cellar','act2-door-shut',[118,90.2],{face:[112,96]}).prop('east-rooms','act3-row-rooms-cold',[117.4,79],{yaw:270}).prop('kitchen','act3-tile-house-cold',[102.4,88.6],{yaw:-7}).prop('kitchen-well','act2-well',[108.4,79.4],{yaw:40}).prop('kitchen-trough','land-trough',[106.6,81.4],{yaw:15}).prop('kitchen-rick','land-wood-rick',[98,85],{yaw:8}).prop('stable','act3-lean-to',[92.6,92.4],{yaw:90,scale:1.2}).prop('stable-trough','land-trough',[96.6,94],{yaw:80}).prop('rick','land-field-stook',[101,95.6],{}).prop('cart-e','act3-load-cart',[103.6,75],{yaw:-60}).prop('goods-e','act3-goods-a',[110.4,87.4],{yaw:-30}).prop('wash-line','land-wash-line',[111.8,83.6],{yaw:12}).prop('orchard-a','act2-willow-old',[114.4,61.6],{yaw:140,pad:false,scale:.7,airborne:true,floor:true,z:6.1}).prop('lamp-e','act3-paper-lamp',[110.6,97.2]).prop('east-pine','pine_a',[106.6,94.6],{yaw:70,pad:false,scale:.9});
+k.prop('cellar','act2-door-shut',[118,90.2],{face:[112,96]}).prop('east-rooms','act3-row-rooms-cold',[117.4,79],{yaw:270}).prop('kitchen','act3-tile-house-cold',[102.4,88.6],{yaw:-7}).prop('kitchen-well','act2-well',[108.4,79.4],{yaw:40}).prop('kitchen-trough','land-trough',[106.6,81.4],{yaw:15}).prop('kitchen-rick','land-wood-rick',[98,85],{yaw:8}).prop('stable','act3-lean-to',[92.6,92.4],{yaw:90,scale:1.2}).prop('stable-trough','land-trough',[96.6,94],{yaw:80}).prop('rick','land-field-stook',[101,95.6],{}).prop('cart-e','act3-load-cart',[103.6,75],{yaw:-60}).prop('goods-e','act3-goods-a',[110.4,87.4],{yaw:-30}).prop('wash-line','land-wash-line',[110.56,82.36],{yaw:12}).prop('orchard-a','act2-willow-old',[114.4,61.6],{yaw:140,pad:false,scale:.7,airborne:true,floor:true,z:6.1}).prop('lamp-e','act3-paper-lamp',[110.07,96.67]).prop('east-pine','pine_a',[106.6,94.6],{yaw:70,pad:false,scale:.9});
 lie('street-mill','land-millstone',93.4,98.4,{yaw:20,sink:.05});
 wallrun(k,'plot-dyke',[[97.8,100.7],[102.4,100.9],[107.2,99.9]],{kind:'dyke',gaps:[[105,100.4,3]]});wallrun(k,'kitchen-wall',[[107.4,92.2],[103.6,93.4],[98.8,94]],{kind:'low',gaps:[[102.4,93.6,1.8]]});
 for(const [i,[x,y,yaw]] of [[111,71.6,80],[110.3,77.2,86]].entries())lay('spill-'+i,'land-street-drain',x,y,EAST-.12,yaw);
@@ -210,18 +211,45 @@ for(const [i,[a,x,y,yaw,scale]] of [['act2-pond-stone-b',95,71.4,70,1],['erratic
 terrace(k,'jar-bank',[[97.6,70.8],[101.6,70.8]].map(r=>r),{top:6.7,back:3.2,front:1.4,where:(x,y,c)=>smooth(c.way,.3,1.2)});
 on('jars-a','act2-jars',97,68.8,{yaw:6});on('jar-shrub','shrub',104.2,70.6,{scale:1.2});on('jars-b','act2-jars',99.8,68.4,{yaw:-9,scale:1.12});
 
+
+// ── The town the office ruled. It stands as close to the walls as it was let: clerks' lodgings on the west, cooks and grooms
+// on the east, and along the stream before the gate a street of wine shops whose windows lie in the water all night.
+const {town,climb,lamps,stand}=street(k);
+town('q-ringE-a','act3-low-hut',[14.0,88.9,4.3],face(-79));town('q-ringE-b','act3-low-hut',[13.04,83.63,4.46],face(-85));town('q-ringE-c','act3-two-front',[13.00,79.03,4.74],face(-86));
+town('q-ringE-d','act3-low-hut',[13.17,58.28,5.61],face(-98));town('q-ringE-f','act3-three-corner',[17.1,47.0,8.4],face(-111));
+town('q-ringW-a','act3-two-round',[8.91,95.46,4.25],face(102));town('q-ringW-c','act3-two-front',[7.14,57.48,5.65],face(81));
+town('q-ringW-e','act3-two-round',[9.5,47.6,8.1],face(67));town('q-clerkW-b','act3-two-front',[18.21,82.45,5.34],face(80));town('q-clerkW-c','act3-low-hut',[19.09,77.97,5.40],face(87));
+town('q-clerkE-a','act3-two-front',[16.15,97.42,4.27],face(-136));town('q-clerkE-b','act3-two-round',[24.35,84.09,5.40],face(-102));town('q-yardS-a','act3-two-front',[38.72,81.59,5.40],face(172));
+town('q-midL-a','act3-low-hut',[34.65,74.68,5.41],face(45));town('q-midL-b','act3-low-hut',[36.97,72.32,5.40],face(47));town('q-midL-c','act3-two-front',[40.78,64.42,6.11],face(64));
+town('q-midR-b','act3-low-store',[45.76,68.87,5.54],face(-110));town('q-frontS-a','act3-three-store',[15.28,102.32,4.19],face(177));town('q-frontS-b','act3-two-round',[27.38,102.59,3.88],face(177));
+town('q-frontE-a','act3-three-loft',[70.79,101.71,4.09],face(180));town('q-frontE-b','act3-two-front',[85.66,101.71,4.01],face(180));town('q-frontM-a','act3-three-loft',[39.3,101.49,4.01],face(180));
+town('q-frontM-b','act3-three-store',[47.48,101.69,4.01],face(180));town('q-frontM-c','act3-low-shop',[53.52,101.19,4.15],face(180));town('q-frontM-d','act3-two-round',[59.11,101.29,4.38],face(180));
+town('q-wayeS-a','act3-low-shop',[109.36,99.49,4.46],face(-154));town('q-wayeS-b','act3-low-hut',[113.85,96.75,4.89],face(-141));town('q-dockL-b','act3-low-store',[110.37,103.89,2.35],face(-61));
+town('q-farN-a','act3-two-front',[37.23,108.73,2.85],face(-3));town('q-farN-b','act3-two-round',[42.30,109.05,2.96],face(-2));
+town('q-farN-c','act3-two-straw',[47.15,109.22,2.96],face(-2));town('q-farN-d','act3-low-hut',[55.81,109.35,3.14],face(4));town('q-farN-e','act3-two-front',[60.38,108.72,3.35],face(4));
+town('q-farN-f','act3-three-loft',[70.63,108.63,3.42],face(-5));town('q-farN-g','act3-low-shop',[83.07,108.71,3.08],face(9));town('q-farN-h','act3-two-round',[88.93,107.92,3.09],face(3));
+town('q-farN-i','act3-two-straw',[93.69,107.80,3.06],face(0));town('q-farN-j','act3-low-hut',[97.75,107.97,3.03],face(1));town('q-farN-l','act3-low-hut',[104.31,107.45,2.97],face(7));
+town('q-farS-a','act3-two-front',[36.94,115.11,2.92],face(177));town('q-farS-c','act3-two-round',[48.64,115.44,2.70],face(179));town('q-farS-h','act3-two-round',[73.70,115.25,3.24],face(175));
+town('q-farS-j','act3-low-hut',[82.83,114.71,3.10],face(-170));town('q-kitW-a','act3-two-round',[109.87,91.45,5.00],face(115));town('q-kitW-b','act3-low-hut',[107.15,84.51,4.89],face(110));
+town('q-kitW-c','act3-low-hut',[105.10,77.88,4.96],face(106));town('q-kitE-b','act3-low-hut',[113.09,83.88,4.84],face(-68));town('q-officeL-b','act3-two-round',[33.23,40.90,7.60],face(-58));
+town('q-officeL-c','act3-low-hut',[35.15,44.41,7.19],face(-60));town('q-officeR-b','act3-two-round',[25.27,39.95,8.05],face(123));town('q-officeR-d','act3-two-round',[29.67,46.94,7.36],face(121));
+town('q-officeR-e','act3-low-hut',[31.95,50.59,7.00],face(117));town('q-eastL-b','act3-low-hut',[120.55,41.70,8.99],face(-83));town('q-eastL-c','act3-two-front',[121.81,51.53,7.68],face(-86));
+town('q-eastL-d','act3-two-round',[121.86,56.86,7.03],face(-91));town('q-eastL-e','act3-low-hut',[121.33,61.99,6.26],face(-98));town('q-eastL-f','act3-two-front',[119.23,67.24,5.73],face(-126));
+town('q-eastR-d','act3-two-round',[113.82,35.68,10.16],face(97));town('q-eastR-f','act3-two-front',[114.67,43.87,8.60],face(97));town('q-eastR-h','act3-two-round',[115.67,55.20,7.66],face(90));
+town('q-stabL-a','act3-two-front',[94.86,75.93,5.15],face(-1));town('q-stabL-b','act3-low-hut',[99.52,76.55,5.20],face(-8));
+town('q-dockR-a','act3-two-front',[103.45,104.51,2.49],face(115));climb('q-frontS-a');climb('q-frontM-b');
 // ── Before the gate: the stream, the stones with names on them.
 for(const [i,[x,a,yaw]] of [[50.2,'act3-stele',3],[52.2,'act3-stele-scratched',-5],[54.1,'act3-stele-scratched',2],[56.4,'act3-stele',-2],[58.2,'act3-stele-scratched',6]].entries())k.prop('stele-'+i,a,[x,96.8],{yaw});
 // Harvest left standing on the far bank, and the hut of whoever watched it.
 for(const [i,[x,y,yaw]] of [[44.6,115.4,0],[74.8,121,40],[70.6,121.4,80],[90.4,116,20],[93.2,117.6,60]].entries())k.prop('stook-'+i,'land-field-stook',[x,y],{yaw});
-k.prop('field-hut','land-straw-hut',[103.6,113.4],{yaw:-24,scale:.9}).prop('sotdae','act3-sotdae-b',[59.4,115.6],{yaw:15}).prop('bank-maple','pine_b',[88.6,108.9],{yaw:210,pad:false,scale:1.05}).prop('far-stone','erratic',[112.4,112.4],{yaw:60});
-k.prop('red-gate','act3-red-gate',[66,112.6],{}).prop('willow','act2-willow-old',[78.6,110],{yaw:30}).prop('willow-b','act2-willow-old',[53,110.3],{yaw:200,scale:.86}).prop('front-room','act3-watch-room-cold',[80,99.2],{yaw:0,scale:.9}).prop('front-goods','act3-goods-b',[74.4,99.6],{yaw:-30}).prop('front-cart','act3-load-cart',[87.4,99.6],{yaw:80}).bridge('slab',[33.6,111.8,2.9],[31.2,104.2,3.6],{style:'cave-slab',width:1.7});
+k.prop('field-hut','land-straw-hut',[103.6,113.4],{yaw:-24,scale:.9}).prop('sotdae','act3-sotdae-b',[59.4,115.6],{yaw:15}).prop('bank-maple','pine_b',[75.6,109.2],{yaw:210,pad:false,scale:1.05}).prop('far-stone','erratic',[112.4,112.4],{yaw:60});
+k.prop('red-gate','act3-red-gate',[66,112.6],{}).prop('willow','act2-willow-old',[78.6,110],{yaw:30}).prop('willow-b','act2-willow-old',[53,110.3],{yaw:200,scale:.86}).prop('front-room','act3-watch-room-cold',[80,99.2],{yaw:0,scale:.9}).prop('front-goods','act3-goods-b',[74.21,98.88],{yaw:-30}).prop('front-cart','act3-load-cart',[87.08,98.39],{yaw:80}).bridge('slab',[33.6,111.8,2.9],[31.2,104.2,3.6],{style:'cave-slab',width:1.7});
 
 for(const [i,[a,x,y,z,yaw]] of [['c',18,141,.6,0],['a',50,138,1,180],['b',84,138,1,0],['c',117,140,.8,180],['b',-17,62,3.4,90],['c',-18,95,2.4,270],['a',149,60,3,90],['c',149,94,2,270],['d',152,28,6,90],['b',-20,28,5,270]].entries())lay('city-'+i,'act3-quarter-'+a,x,y,z,yaw);
 for(const [i,[a,x,y,yaw,scale=1]] of [['bedrock-slab',45.4,57.6,30,.8],['erratic',34.4,63.2,0],['act2-pond-stone-a',97.6,49,20],['act2-pond-stone-b',114.4,40,70],['act2-pond-stone-c',106.4,50.6,10],['act2-pond-stone-b',102.4,32.6,200],['erratic',21,20.6,40],['bedrock-slab',16.4,39.6,70,.7]].entries())k.prop('stone-'+i,a,[x,y],{yaw,scale});
 const field=(x0,x1,n)=>{const line=(f,rev)=>{const o=[];for(let x=x0;x<=x1;x+=2)o.push([x,+(113+(n+f)*5.2+1.5*Math.sin(x*.085+.6)+1.1*Math.sin(x*.21)).toFixed(2)]);return rev?o.reverse():o;};return [...line(.12),...line(.62,true)];};
 k.sow('stubble',{poly:field(38.4,61,0),patch:.25},{poly:field(66,79,1),patch:.3},{poly:plots[0]},{poly:plots[1]}).sow('rice',{poly:field(89.6,106,0),patch:.38},{poly:field(83,106,1),patch:.3},{poly:field(40,60,2),patch:.3},{poly:field(78,104,2),patch:.35}).sow('reed',{poly:[[16,108],[46,102.4],[64,102],[64,109],[46,110.4],[20,117]],between:[1.95,3],patch:.35,high:1.1,way:.9},{poly:[[69,102],[118,98],[122,104],[104,108.6],[69,109]],between:[2.65,3.3],patch:.45,high:1,way:.9});
-k.scatter({id:'pine',of:{pine_a:55,pine_b:45},step:3.8,scale:[.9,1.4],slope:[0,46],way:[2.2,60],limit:30,density:(x,y)=>y<16||x<30&&y<46||x>112&&y<34?.45:0});
+k.scatter({id:'pine',of:{pine_a:38,pine_b:32,'act1-hornbeam':10,'act1-hornbeam-b':10,'act1-oak-b':10},step:3.8,scale:[.9,1.4],slope:[0,46],way:[2.2,60],limit:51,density:(x,y)=>y<16||x<30&&y<46||x>112&&y<34?.85:0});
 k.scatter({id:'bamboo',of:{'act4-bamboo-a':1,'act4-bamboo-b':1,'act4-bamboo-c':1},step:2,scale:[.62,.86],way:[.4,9],slope:[0,40],limit:12,density:(x,y)=>x>119.6&&y>34&&y<62?.8:0});
 k.scatter({id:'grove',of:{'act4-bamboo-a':1,'act4-bamboo-b':1,'act4-bamboo-c':1},step:1.7,scale:[.5,.72],way:[.5,9],slope:[0,42],limit:16,density:(x,y)=>x>93.4&&x<103.4&&y>57.6&&y<67?.75:0});
 k.brush({density:.8,where:(x,y)=>Math.hypot(x-110,y-22.6)>5.4&&(y<36&&(x<46||x>86)||x>113&&y<70||x<12||x<24&&y>87||y>101||x>106&&y>62&&y<100||x>31&&x<42&&y>54&&y<67||y>37.6&&y<40.2&&x>44&&x<88||x>44&&x<89&&(y>42&&y<60||y>67&&y<93)&&fbm(x*.2,y*.2,2,113)>.6&&Math.abs(x-66)>5)});

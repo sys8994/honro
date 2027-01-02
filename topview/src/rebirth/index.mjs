@@ -12,7 +12,7 @@ import {createFacing} from './act1/facing.mjs';
 import {createFields} from './act1/crops.mjs';
 import {createGround,loadGroundArt,sculptRock,updateGroundFilter} from './ground.mjs';
 import {coverSteps,far,loadModels,releasePictures} from './cover.mjs';
-import {fieldBreeze} from './foliage.mjs';
+import {fieldBreeze,lamplit} from './foliage.mjs';
 import {createArtSet} from './props.mjs';
 import {createAir} from './air.mjs';
 import {caveWater,mirror,waterMaterial} from './water.mjs';
@@ -252,7 +252,7 @@ export async function openRebirth(packet){
           sun.color.setRGB(...look.light('sun',arrival));sun.intensity=look.strength(arrival);
           hemisphere.color.setRGB(...look.light('sky',arrival));hemisphere.groundColor.setRGB(...look.light('ground',arrival));
           hemisphere.intensity=look.mix('fill',arrival);
-          world.environmentIntensity=look.mix('environment',arrival);mirror.rbMirror.value=.92/Math.max(.1,world.environmentIntensity);
+          world.environmentIntensity=look.mix('environment',arrival);lamplit.rbLamp.value=1-look.mix('daylit',arrival);mirror.rbMirror.value=.92/Math.max(.1,world.environmentIntensity);
           fog.color.copy(look.fog.fogColor.value);
           const rim=outline.rbRim.value.setRGB(...look.light('outline',arrival));
           const scatter=weather?.id==='fog'?Math.min(.16,.8*weather.mist):0;

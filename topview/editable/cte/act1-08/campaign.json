@@ -25,7 +25,7 @@
     ],
     "gate-door": [
       60,
-      -21.0
+      -21
     ],
     "gate-wheel": [
       60,
@@ -1082,13 +1082,14 @@
   },
   "gate": {
     "door": "gate-door",
+    "inset": 0.6,
     "threshold": "threshold",
     "from": "haul-from",
     "to": "haul-to",
     "wheel": "gate-wheel",
     "rope": "gate-rope",
     "lift": 4.5,
-    "ajar": 0.16,
+    "ajar": 0.22,
     "rounds": 7,
     "least": 4,
     "crew": [
@@ -1113,8 +1114,7 @@
       "mouth-4",
       "mouth-5"
     ],
-    "rushAt": 0.34,
-    "inset": 0.6
+    "rushAt": 0.34
   },
   "triggerRadii": {},
   "voices": {
@@ -1191,7 +1191,7 @@
     "departure": {
       "route": [
         [
-          126.0,
+          126,
           69.7
         ],
         [

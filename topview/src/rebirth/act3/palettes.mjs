@@ -11,7 +11,7 @@ export {cavern,polar};
 // High noon behind blown earth. The sky is the colour of old paper, the sun a white
 // coin in it; shadows are short and a little blue, and nothing crosses them.
 export const loess={
-  ...daylight,halo:.12,pool:.15,
+  ...daylight,daylit:.80,halo:.12,pool:.15,
   sun:c(1,.925,.755),strength:8.2,direction:polar(150,52),skySun:polar(150,40),shadow:.90,
   sky:c(.50,.52,.50),ground:c(.33,.28,.19),fill:1.72,environment:1.45,
   zenith:c(.235,.240,.215),middle:c(.455,.420,.325),rim:c(.830,.715,.510),glow:c(.52,.44,.28),ember:c(.34,.27,.16),
@@ -25,7 +25,7 @@ export const loess={
 // Later the same day, inside the walls. The dust has settled out of the air and the
 // sun has come down to the eaves: one half of every yard is lit, the other is not.
 export const longYard={
-  ...loess,halo:.25,pool:.3,
+  ...loess,daylit:.62,halo:.25,pool:.3,
   sun:c(1,.78,.48),strength:8.4,direction:polar(160,27),skySun:polar(160,24),shadow:.95,
   sky:c(.42,.48,.55),ground:c(.27,.22,.155),fill:1.48,environment:1.40,
   zenith:c(.175,.190,.190),middle:c(.375,.355,.285),rim:c(.76,.63,.43),glow:c(.82,.56,.29),ember:c(.70,.42,.18),
@@ -62,7 +62,7 @@ export const roseMist={
 // Noon after a night of rain. White light on wet tile, black under every eave, and
 // each hollow in the yards holds a piece of an empty sky.
 export const washed={
-  ...daylight,halo:.2,pool:.25,
+  ...daylight,daylit:.80,halo:.2,pool:.25,
   sun:c(1,.95,.85),strength:9.2,direction:polar(148,44),skySun:polar(148,40),shadow:.96,
   sky:c(.40,.51,.64),ground:c(.24,.235,.215),fill:1.22,environment:1.50,
   zenith:c(.085,.150,.235),middle:c(.255,.345,.420),rim:c(.66,.71,.71),glow:c(.72,.66,.54),ember:c(.62,.54,.42),

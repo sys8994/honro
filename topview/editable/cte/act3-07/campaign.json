@@ -83,7 +83,7 @@
   "start": {
    "xy": [18, 95],
    "surfaceId": "ground",
-   "heightRange": [5.62, 6.42]
+   "heightRange": [5.6, 6.4]
   },
   "south": {
    "xy": [58, 87],
@@ -164,7 +164,7 @@
   "over": {
    "xy": [62, 82.6],
    "surfaceId": "ground",
-   "heightRange": [5.6, 6.4]
+   "heightRange": [5.61, 6.41]
   },
   "trace-tags": {
    "xy": [91.4, 85],
@@ -184,7 +184,7 @@
   "trace-cart": {
    "xy": [73, 93],
    "surfaceId": "ground",
-   "heightRange": [5.47, 6.27]
+   "heightRange": [5.48, 6.28]
   },
   "trace-watch": {
    "xy": [63.8, 25.4],

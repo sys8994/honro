@@ -186,7 +186,7 @@
   "trace-rift": {
    "xy": [76, 8.4],
    "surfaceId": "ground",
-   "heightRange": [12.3, 13.1]
+   "heightRange": [12.33, 13.13]
   },
   "trace-pavilion": {
    "xy": [41.2, 34.2],
@@ -440,7 +440,7 @@
    "site": {
     "xy": [106, 64.6],
     "surfaceId": "ground",
-    "heightRange": [3.56, 4.36]
+    "heightRange": [3.55, 4.35]
    }
   },
   "from-lane/1": {
@@ -450,7 +450,7 @@
    "site": {
     "xy": [109, 67.4],
     "surfaceId": "ground",
-    "heightRange": [3.35, 4.15]
+    "heightRange": [3.34, 4.14]
    }
   },
   "from-lane/2": {

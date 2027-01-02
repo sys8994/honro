@@ -171,7 +171,7 @@
     },
     {
       "airborne": true,
-      "asset": "act3-two-front",
+      "asset": "act3-two-front-b",
       "floor": true,
       "id": "e-front",
       "kind": "doodad",
@@ -209,7 +209,7 @@
     },
     {
       "airborne": true,
-      "asset": "act3-low-hut",
+      "asset": "act3-low-hut-b",
       "floor": true,
       "id": "alley-hut",
       "kind": "doodad",
@@ -266,7 +266,7 @@
     },
     {
       "airborne": true,
-      "asset": "act3-low-hut",
+      "asset": "act3-low-hut-c",
       "floor": true,
       "id": "top-hut",
       "kind": "doodad",
@@ -285,7 +285,7 @@
     },
     {
       "airborne": true,
-      "asset": "act3-two-round",
+      "asset": "act3-two-round-b",
       "floor": true,
       "id": "top-round",
       "kind": "doodad",
@@ -380,7 +380,7 @@
     },
     {
       "airborne": true,
-      "asset": "act3-low-hut",
+      "asset": "act3-low-hut-b",
       "floor": true,
       "id": "inn-hut",
       "kind": "doodad",
@@ -418,7 +418,7 @@
     },
     {
       "airborne": true,
-      "asset": "act3-two-round",
+      "asset": "act3-two-round-b",
       "floor": true,
       "id": "yard-round",
       "kind": "doodad",
@@ -494,7 +494,7 @@
     },
     {
       "airborne": true,
-      "asset": "act3-two-front",
+      "asset": "act3-two-front-b",
       "floor": true,
       "id": "yard-east",
       "kind": "doodad",
@@ -646,7 +646,7 @@
     },
     {
       "airborne": true,
-      "asset": "act3-two-front",
+      "asset": "act3-two-front-b",
       "floor": true,
       "id": "carrier-front",
       "kind": "doodad",
@@ -665,7 +665,7 @@
     },
     {
       "airborne": true,
-      "asset": "act3-low-hut",
+      "asset": "act3-low-hut-c",
       "floor": true,
       "id": "carrier-hut-b",
       "kind": "doodad",
@@ -5177,26 +5177,12 @@
       "z": 4.66
     },
     {
-      "asset": "pine_b",
+      "asset": "act1-oak-a",
       "id": "pine-1",
       "kind": "doodad",
       "rotation": 5.997,
       "scale": 1.187,
-      "slopeAdapt": true,
       "surfaceId": "ground",
-      "trunkExtension": 2.473,
-      "variation": {
-        "parameters": {
-          "bend": -0.422,
-          "crown": 0.273,
-          "spread": 0.61,
-          "tint": 0.081
-        },
-        "profile": "red-pine",
-        "seed": 94758,
-        "strength": 0.49,
-        "version": 1
-      },
       "x": 5.347,
       "y": 7.607
     },
@@ -5249,7 +5235,7 @@
       "y": 7.547
     },
     {
-      "asset": "pine_a",
+      "asset": "pine_b",
       "id": "pine-4",
       "kind": "doodad",
       "rotation": 4.583,
@@ -5273,7 +5259,7 @@
       "y": 5.867
     },
     {
-      "asset": "pine_a",
+      "asset": "pine_b",
       "id": "pine-6",
       "kind": "doodad",
       "rotation": 2.752,
@@ -5300,6 +5286,108 @@
       "asset": "pine_a",
       "id": "pine-7",
       "kind": "doodad",
+      "rotation": 0.796,
+      "scale": 1.033,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "trunkExtension": 2.091,
+      "variation": {
+        "parameters": {
+          "bend": -0.179,
+          "crown": 0.293,
+          "spread": 0.603,
+          "tint": 0.887
+        },
+        "profile": "red-pine",
+        "seed": 95922,
+        "strength": 0.49,
+        "version": 1
+      },
+      "x": 47.948,
+      "y": 7.563
+    },
+    {
+      "asset": "act1-oak-a",
+      "id": "pine-8",
+      "kind": "doodad",
+      "rotation": 2.649,
+      "scale": 1.021,
+      "surfaceId": "ground",
+      "x": 50.814,
+      "y": 6.084
+    },
+    {
+      "asset": "pine_a",
+      "id": "pine-9",
+      "kind": "doodad",
+      "rotation": 3.424,
+      "scale": 0.935,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "trunkExtension": 2.079,
+      "variation": {
+        "parameters": {
+          "bend": -0.929,
+          "crown": -0.21,
+          "spread": -0.703,
+          "tint": 0.732
+        },
+        "profile": "red-pine",
+        "seed": 96698,
+        "strength": 0.49,
+        "version": 1
+      },
+      "x": 72.841,
+      "y": 6.927
+    },
+    {
+      "asset": "act1-hornbeam",
+      "id": "pine-10",
+      "kind": "doodad",
+      "rotation": 3.904,
+      "scale": 0.901,
+      "surfaceId": "ground",
+      "x": 76.824,
+      "y": 8.065
+    },
+    {
+      "asset": "act1-oak-a",
+      "id": "pine-11",
+      "kind": "doodad",
+      "rotation": 4.458,
+      "scale": 1.303,
+      "surfaceId": "ground",
+      "x": 79.602,
+      "y": 6.209
+    },
+    {
+      "asset": "pine_b",
+      "id": "pine-12",
+      "kind": "doodad",
+      "rotation": 1.043,
+      "scale": 1.181,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "trunkExtension": 2.395,
+      "variation": {
+        "parameters": {
+          "bend": -0.412,
+          "crown": 0.75,
+          "spread": -0.768,
+          "tint": 0.467
+        },
+        "profile": "red-pine",
+        "seed": 96989,
+        "strength": 0.49,
+        "version": 1
+      },
+      "x": 83.507,
+      "y": 7.522
+    },
+    {
+      "asset": "pine_a",
+      "id": "pine-13",
+      "kind": "doodad",
       "rotation": 1.81,
       "scale": 1.197,
       "slopeAdapt": true,
@@ -5322,7 +5410,7 @@
     },
     {
       "asset": "pine_a",
-      "id": "pine-8",
+      "id": "pine-14",
       "kind": "doodad",
       "rotation": 6.161,
       "scale": 0.947,
@@ -5346,7 +5434,7 @@
     },
     {
       "asset": "pine_a",
-      "id": "pine-9",
+      "id": "pine-15",
       "kind": "doodad",
       "rotation": 2.331,
       "scale": 1.293,
@@ -5370,7 +5458,31 @@
     },
     {
       "asset": "pine_a",
-      "id": "pine-10",
+      "id": "pine-16",
+      "kind": "doodad",
+      "rotation": 0.885,
+      "scale": 1.372,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "trunkExtension": 1.664,
+      "variation": {
+        "parameters": {
+          "bend": -0.574,
+          "crown": -0.596,
+          "spread": 0.279,
+          "tint": 0.244
+        },
+        "profile": "red-pine",
+        "seed": 97474,
+        "strength": 0.49,
+        "version": 1
+      },
+      "x": 99.302,
+      "y": 6.74
+    },
+    {
+      "asset": "pine_b",
+      "id": "pine-17",
       "kind": "doodad",
       "rotation": 0.717,
       "scale": 1.029,
@@ -5394,7 +5506,7 @@
     },
     {
       "asset": "pine_b",
-      "id": "pine-11",
+      "id": "pine-18",
       "kind": "doodad",
       "rotation": 2.175,
       "scale": 1.29,
@@ -5418,31 +5530,51 @@
     },
     {
       "asset": "pine_b",
-      "id": "pine-12",
+      "id": "pine-19",
       "kind": "doodad",
-      "rotation": 5.12,
-      "scale": 1.093,
+      "rotation": 5.084,
+      "scale": 1.085,
       "slopeAdapt": true,
       "surfaceId": "ground",
-      "trunkExtension": 2.78,
+      "trunkExtension": 2.435,
       "variation": {
         "parameters": {
-          "bend": 0.127,
-          "crown": -0.693,
-          "spread": -0.864,
-          "tint": -0.86
+          "bend": -0.536,
+          "crown": 0.061,
+          "spread": -0.808,
+          "tint": -0.26
         },
         "profile": "red-pine",
-        "seed": 98153,
+        "seed": 97765,
         "strength": 0.49,
         "version": 1
       },
+      "x": 111.863,
+      "y": 6.024
+    },
+    {
+      "asset": "act1-hornbeam",
+      "id": "pine-20",
+      "kind": "doodad",
+      "rotation": 2.717,
+      "scale": 1.078,
+      "surfaceId": "ground",
+      "x": 117.916,
+      "y": 5.622
+    },
+    {
+      "asset": "act1-hornbeam",
+      "id": "pine-21",
+      "kind": "doodad",
+      "rotation": 5.12,
+      "scale": 1.093,
+      "surfaceId": "ground",
       "x": 125.704,
       "y": 6.486
     },
     {
       "asset": "pine_a",
-      "id": "pine-13",
+      "id": "pine-22",
       "kind": "doodad",
       "rotation": 2.263,
       "scale": 1.364,
@@ -5466,7 +5598,55 @@
     },
     {
       "asset": "pine_b",
-      "id": "pine-14",
+      "id": "pine-23",
+      "kind": "doodad",
+      "rotation": 3.677,
+      "scale": 0.935,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "trunkExtension": 2.142,
+      "variation": {
+        "parameters": {
+          "bend": 0.927,
+          "crown": 0.032,
+          "spread": 0.992,
+          "tint": 0.404
+        },
+        "profile": "red-pine",
+        "seed": 98347,
+        "strength": 0.49,
+        "version": 1
+      },
+      "x": 130.655,
+      "y": 6.387
+    },
+    {
+      "asset": "pine_a",
+      "id": "pine-24",
+      "kind": "doodad",
+      "rotation": 2.383,
+      "scale": 1.278,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "trunkExtension": 1.836,
+      "variation": {
+        "parameters": {
+          "bend": -0.08,
+          "crown": 0.686,
+          "spread": 0.656,
+          "tint": -0.059
+        },
+        "profile": "red-pine",
+        "seed": 98444,
+        "strength": 0.49,
+        "version": 1
+      },
+      "x": 133.515,
+      "y": 6.34
+    },
+    {
+      "asset": "pine_b",
+      "id": "pine-25",
       "kind": "doodad",
       "rotation": 4.66,
       "scale": 1.354,
@@ -5490,7 +5670,65 @@
     },
     {
       "asset": "pine_a",
-      "id": "pine-15",
+      "id": "pine-26",
+      "kind": "doodad",
+      "rotation": 0.496,
+      "scale": 1.254,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "trunkExtension": 2.23,
+      "variation": {
+        "parameters": {
+          "bend": 0.042,
+          "crown": -0.54,
+          "spread": 0.784,
+          "tint": 0.155
+        },
+        "profile": "red-pine",
+        "seed": 97390,
+        "strength": 0.49,
+        "version": 1
+      },
+      "x": 96.934,
+      "y": 9.691
+    },
+    {
+      "asset": "act1-oak-a",
+      "id": "pine-27",
+      "kind": "doodad",
+      "rotation": 0.62,
+      "scale": 0.92,
+      "surfaceId": "ground",
+      "x": 99.389,
+      "y": 10.389
+    },
+    {
+      "asset": "pine_b",
+      "id": "pine-28",
+      "kind": "doodad",
+      "rotation": 3.448,
+      "scale": 1.211,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "trunkExtension": 2.167,
+      "variation": {
+        "parameters": {
+          "bend": -0.178,
+          "crown": -0.121,
+          "spread": 0.855,
+          "tint": -0.322
+        },
+        "profile": "red-pine",
+        "seed": 98166,
+        "strength": 0.49,
+        "version": 1
+      },
+      "x": 125.079,
+      "y": 11.21
+    },
+    {
+      "asset": "pine_a",
+      "id": "pine-29",
       "kind": "doodad",
       "rotation": 5.881,
       "scale": 1.01,
@@ -5513,8 +5751,8 @@
       "y": 11.467
     },
     {
-      "asset": "pine_a",
-      "id": "pine-16",
+      "asset": "pine_b",
+      "id": "pine-30",
       "kind": "doodad",
       "rotation": 2.917,
       "scale": 1.281,
@@ -5538,7 +5776,7 @@
     },
     {
       "asset": "pine_a",
-      "id": "pine-17",
+      "id": "pine-31",
       "kind": "doodad",
       "rotation": 6.282,
       "scale": 1.296,
@@ -5562,7 +5800,7 @@
     },
     {
       "asset": "pine_a",
-      "id": "pine-18",
+      "id": "pine-32",
       "kind": "doodad",
       "rotation": 0.239,
       "scale": 1.108,
@@ -5586,7 +5824,7 @@
     },
     {
       "asset": "pine_a",
-      "id": "pine-19",
+      "id": "pine-33",
       "kind": "doodad",
       "rotation": 0.32,
       "scale": 1.112,
@@ -5610,73 +5848,79 @@
     },
     {
       "asset": "pine_b",
-      "id": "pine-20",
+      "id": "pine-34",
       "kind": "doodad",
-      "rotation": 2.88,
-      "scale": 1.172,
+      "rotation": 3.898,
+      "scale": 1.139,
       "slopeAdapt": true,
       "surfaceId": "ground",
       "trunkExtension": 2.085,
       "variation": {
         "parameters": {
-          "bend": -0.419,
-          "crown": 0.871,
-          "spread": -0.414,
-          "tint": 0.322
+          "bend": -0.087,
+          "crown": -0.685,
+          "spread": -0.383,
+          "tint": 0.285
         },
         "profile": "red-pine",
-        "seed": 98503,
+        "seed": 98438,
         "strength": 0.49,
         "version": 1
       },
+      "x": 132.868,
+      "y": 31.664
+    },
+    {
+      "asset": "pine_a",
+      "id": "pine-35",
+      "kind": "doodad",
+      "rotation": 2.775,
+      "scale": 1.105,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "trunkExtension": 2.589,
+      "variation": {
+        "parameters": {
+          "bend": 0.585,
+          "crown": -0.14,
+          "spread": -0.108,
+          "tint": -0.305
+        },
+        "profile": "red-pine",
+        "seed": 98561,
+        "strength": 0.49,
+        "version": 1
+      },
+      "x": 133.89,
+      "y": 38.576
+    },
+    {
+      "asset": "act1-oak-a",
+      "id": "pine-37",
+      "kind": "doodad",
+      "rotation": 2.88,
+      "scale": 1.172,
+      "surfaceId": "ground",
       "x": 132.816,
       "y": 48.498
     },
     {
-      "asset": "pine_b",
-      "id": "pine-21",
+      "asset": "act1-hornbeam",
+      "id": "pine-38",
       "kind": "doodad",
       "rotation": 0.703,
       "scale": 1.251,
-      "slopeAdapt": true,
       "surfaceId": "ground",
-      "trunkExtension": 2.711,
-      "variation": {
-        "parameters": {
-          "bend": -0.73,
-          "crown": 0.003,
-          "spread": -0.637,
-          "tint": 0.777
-        },
-        "profile": "red-pine",
-        "seed": 98600,
-        "strength": 0.49,
-        "version": 1
-      },
       "x": 133.586,
       "y": 47.03
     },
     {
-      "asset": "pine_b",
-      "id": "pine-22",
+      "asset": "act1-hornbeam",
+      "id": "pine-39",
       "kind": "doodad",
       "rotation": 6.043,
       "scale": 1.267,
-      "slopeAdapt": true,
       "surfaceId": "ground",
-      "trunkExtension": 2.327,
-      "variation": {
-        "parameters": {
-          "bend": -0.154,
-          "crown": 0.369,
-          "spread": -0.68,
-          "tint": 0.59
-        },
-        "profile": "red-pine",
-        "seed": 98516,
-        "strength": 0.49,
-        "version": 1
-      },
       "x": 130.971,
       "y": 51.703
     },
@@ -5765,19 +6009,8 @@
       "y": 5.518
     },
     {
-      "asset": "mountain-grass",
-      "id": "brush-5",
-      "kind": "doodad",
-      "rotation": 2.245,
-      "scale": 0.998,
-      "slopeAdapt": true,
-      "surfaceId": "ground",
-      "x": 73.194,
-      "y": 6.135
-    },
-    {
       "asset": "shrub",
-      "id": "brush-6",
+      "id": "brush-5",
       "kind": "doodad",
       "rotation": 0.124,
       "scale": 1.213,
@@ -5788,18 +6021,7 @@
     },
     {
       "asset": "fern",
-      "id": "brush-7",
-      "kind": "doodad",
-      "rotation": 5.594,
-      "scale": 0.907,
-      "slopeAdapt": true,
-      "surfaceId": "ground",
-      "x": 118.651,
-      "y": 5.685
-    },
-    {
-      "asset": "fern",
-      "id": "brush-8",
+      "id": "brush-6",
       "kind": "doodad",
       "rotation": 6.265,
       "scale": 0.951,
@@ -5810,7 +6032,7 @@
     },
     {
       "asset": "fern",
-      "id": "brush-9",
+      "id": "brush-7",
       "kind": "doodad",
       "rotation": 0.17,
       "scale": 1.12,
@@ -5821,7 +6043,7 @@
     },
     {
       "asset": "mountain-grass",
-      "id": "brush-10",
+      "id": "brush-8",
       "kind": "doodad",
       "rotation": 2.465,
       "scale": 1.321,
@@ -5831,19 +6053,8 @@
       "y": 10.836
     },
     {
-      "asset": "shrub",
-      "id": "brush-11",
-      "kind": "doodad",
-      "rotation": 1.833,
-      "scale": 1.347,
-      "slopeAdapt": true,
-      "surfaceId": "ground",
-      "x": 99.312,
-      "y": 10.187
-    },
-    {
       "asset": "mountain-grass",
-      "id": "brush-12",
+      "id": "brush-9",
       "kind": "doodad",
       "rotation": 2.084,
       "scale": 1.089,
@@ -5854,7 +6065,7 @@
     },
     {
       "asset": "shrub",
-      "id": "brush-13",
+      "id": "brush-10",
       "kind": "doodad",
       "rotation": 1.428,
       "scale": 1.066,
@@ -5865,7 +6076,7 @@
     },
     {
       "asset": "fern",
-      "id": "brush-14",
+      "id": "brush-11",
       "kind": "doodad",
       "rotation": 0.874,
       "scale": 0.993,
@@ -5876,7 +6087,7 @@
     },
     {
       "asset": "shrub",
-      "id": "brush-15",
+      "id": "brush-12",
       "kind": "doodad",
       "rotation": 2.642,
       "scale": 1.264,
@@ -5887,7 +6098,7 @@
     },
     {
       "asset": "fern",
-      "id": "brush-16",
+      "id": "brush-13",
       "kind": "doodad",
       "rotation": 4.91,
       "scale": 1.064,
@@ -5898,7 +6109,7 @@
     },
     {
       "asset": "fern",
-      "id": "brush-17",
+      "id": "brush-14",
       "kind": "doodad",
       "rotation": 2.237,
       "scale": 1.05,
@@ -5909,7 +6120,7 @@
     },
     {
       "asset": "shrub",
-      "id": "brush-18",
+      "id": "brush-15",
       "kind": "doodad",
       "rotation": 1.944,
       "scale": 0.851,
@@ -5920,7 +6131,7 @@
     },
     {
       "asset": "mountain-grass",
-      "id": "brush-19",
+      "id": "brush-16",
       "kind": "doodad",
       "rotation": 0.233,
       "scale": 1.32,
@@ -5931,7 +6142,7 @@
     },
     {
       "asset": "mountain-grass",
-      "id": "brush-20",
+      "id": "brush-17",
       "kind": "doodad",
       "rotation": 5.066,
       "scale": 1.221,
@@ -5942,7 +6153,7 @@
     },
     {
       "asset": "fern",
-      "id": "brush-21",
+      "id": "brush-18",
       "kind": "doodad",
       "rotation": 0.149,
       "scale": 1.322,
@@ -5953,7 +6164,7 @@
     },
     {
       "asset": "mountain-grass",
-      "id": "brush-22",
+      "id": "brush-19",
       "kind": "doodad",
       "rotation": 0.798,
       "scale": 1.119,
@@ -5964,7 +6175,7 @@
     },
     {
       "asset": "fern",
-      "id": "brush-23",
+      "id": "brush-20",
       "kind": "doodad",
       "rotation": 3.137,
       "scale": 1.325,
@@ -5975,7 +6186,7 @@
     },
     {
       "asset": "fern",
-      "id": "brush-24",
+      "id": "brush-21",
       "kind": "doodad",
       "rotation": 5.064,
       "scale": 0.973,
@@ -5986,7 +6197,7 @@
     },
     {
       "asset": "mountain-grass",
-      "id": "brush-25",
+      "id": "brush-22",
       "kind": "doodad",
       "rotation": 5.578,
       "scale": 1.06,
@@ -5997,7 +6208,7 @@
     },
     {
       "asset": "shrub",
-      "id": "brush-26",
+      "id": "brush-23",
       "kind": "doodad",
       "rotation": 5.489,
       "scale": 0.909,
@@ -6008,7 +6219,7 @@
     },
     {
       "asset": "fern",
-      "id": "brush-27",
+      "id": "brush-24",
       "kind": "doodad",
       "rotation": 2.779,
       "scale": 1.215,
@@ -6019,7 +6230,7 @@
     },
     {
       "asset": "fern",
-      "id": "brush-28",
+      "id": "brush-25",
       "kind": "doodad",
       "rotation": 0.033,
       "scale": 0.967,
@@ -6030,7 +6241,7 @@
     },
     {
       "asset": "fern",
-      "id": "brush-29",
+      "id": "brush-26",
       "kind": "doodad",
       "rotation": 0.561,
       "scale": 0.837,
@@ -6041,7 +6252,7 @@
     },
     {
       "asset": "shrub",
-      "id": "brush-30",
+      "id": "brush-27",
       "kind": "doodad",
       "rotation": 4.067,
       "scale": 1.332,
@@ -6052,7 +6263,7 @@
     },
     {
       "asset": "shrub",
-      "id": "brush-31",
+      "id": "brush-28",
       "kind": "doodad",
       "rotation": 2.723,
       "scale": 1.034,

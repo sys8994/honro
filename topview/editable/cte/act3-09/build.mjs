@@ -6,6 +6,7 @@
 import {chapter,form} from '../act2-kit/kit.mjs';
 import {terrace,blockwork,slabs} from '../landform/landform.mjs';
 import {wallrun} from '../landform/town.mjs';
+import {street,face} from '../landform/street.mjs';
 const {smooth,fbm,lerp}=form;
 
 const wait=(radius,after='hunt',alarm)=>({mission:'wait',trigger:'approach',radius,after,...(alarm&&{alarm})}),keep=(anchor,radius)=>({mission:'defend',anchor,radius});
@@ -226,6 +227,26 @@ lie('willow-d','act2-willow-old',111.6,72.2,{yaw:140,scale:.85});lie('willow-a',
 for(const [i,[x,y,a,s]] of [[14.4,58.6,'land-winter-persimmon',1.1],[25.6,75.8,'act3-maple-red',.9],[48.6,64.6,'act3-maple-red',1.1],[121.4,95.6,'act3-maple-red',1.1],[76.6,92.6,'act3-maple-red',1]].entries())lie('tree-'+i,a,x,y,{yaw:i*77,scale:s,sink:.25});
 lie('pine-a','act2-cliff-pine-a',50.6,47.4,{yaw:200,sink:.3});lie('pine-b','act2-cliff-pine-b',82.6,49.4,{yaw:20,sink:.3});lie('pine-c','act2-cloud-pine',65.8,103.2,{yaw:30,scale:.75});lie('pine-d','act2-cliff-pine-a',74.6,24,{yaw:60,sink:.3});lie('pine-e','act2-cloud-pine',47.8,60.4,{yaw:80,scale:.7,sink:.3});
 for(const [i,[x,y,a]] of [[3.6,79.8,'a'],[3.4,76.2,'c'],[5.4,64,'a'],[5.6,88.6,'b'],[122.6,77.4,'a'],[123,84,'c'],[30.6,111.6,'b']].entries())lie('bamboo-'+i,'act4-bamboo-'+a,x,y,{yaw:i*50,sink:.25});
+
+// The valley was fuller than the company thought: along the race, on the round of the eastern hill and up by the lake
+// people built again, lower than in the towns, two floors at the most, with the thatch they could cut themselves.
+const {town,climb,lamps,stand}=street(k);
+
+town('q-westE-e','act3-low-hut',[20.32,64.00,7.55],face(-106));town('q-westW-a','act3-low-hut',[13.09,86.22,5.14],face(84));town('q-southN-a','act3-low-hut',[18.36,99.79,4.38],face(-38));
+town('q-southN-e','act3-two-straw',[46.79,104.66,3.12],face(1));town('q-southN-f','act3-low-hut',[50.92,104.77,2.92],face(1));
+town('q-southS-b','act3-low-row',[19.74,107.38,4.28],face(155));town('q-southS-c','act3-two-round',[25.34,109.50,4.23],face(167));town('q-southS-d','act3-two-straw',[34.25,110.74,3.67],face(177));
+town('q-southS-e','act3-low-hut',[38.23,110.67,3.58],face(180));town('q-southS-f','act3-two-front',[42.59,110.98,3.39],face(-180));town('q-southS-g','act3-low-row',[48.47,110.70,3.12],face(-179));
+town('q-eastE-b','act3-low-hut',[111.54,60.37,8.63],face(116));town('q-eastE-c','act3-low-hut',[112.41,63.98,8.26],face(93));town('q-eastE-d','act3-low-hut',[112.09,67.51,7.67],face(78));
+town('q-eastE-e','act3-two-front',[107.92,73.87,6.53],face(46));town('q-eastE-g','act3-low-hut',[96.36,81.94,5.07],face(28));town('q-eastW-c','act3-low-hut',[117.51,59.77,8.53],face(-73));
+town('q-eastW-d','act3-two-front',[118.35,64.89,8.03],face(-91));town('q-eastW-g','act3-low-hut',[106.57,82.77,5.53],face(-147));
+town('q-eastW-h','act3-two-front',[102.83,85.33,4.45],face(-151));town('q-low-a','act3-two-front',[81.44,106.98,3.12],face(13));town('q-low-b','act3-low-row',[87.46,106.09,3.54],face(8));
+town('q-low-c','act3-two-round',[92.98,105.17,3.92],face(9));town('q-low-d','act3-two-straw',[97.59,104.27,4.17],face(13));town('q-low-f','act3-low-hut',[105.00,101.92,4.46],face(31));
+town('q-low-g','act3-two-round',[108.20,99.18,4.67],face(42));town('q-lowS-d','act3-low-hut',[106.26,107.80,4.40],face(-155));town('q-exit-f','act3-low-store',[105.59,88.06,4.94],face(-31));
+town('q-exit-g','act3-two-round',[114.81,94.41,4.73],face(-31));town('q-exitR-f','act3-two-round',[103.65,94.75,5.00],face(146));town('q-lake-c','act3-low-hut',[25.31,13.29,8.96],face(10));
+town('q-lake-e','act3-low-hut',[32.96,11.99,8.88],face(9));town('q-lake-g','act3-low-straw',[43.51,10.63,8.96],face(4));town('q-lake-j','act3-low-hut',[55.19,10.41,8.98],face(0));
+town('q-lake-m','act3-two-straw',[72.10,10.68,8.67],face(-2));town('q-lake-o','act3-low-hut',[80.65,11.14,8.93],face(-1));town('q-lake-r','act3-low-hut',[92.98,11.93,9.05],face(-7));
+town('q-lakeR-c','act3-low-hut',[20.39,20.04,9.78],face(-161));town('q-lakeR-d','act3-low-hut',[40.30,16.58,8.93],face(-173));town('q-lakeR-g','act3-low-hut',[52.96,15.99,8.98],face(180));
+town('q-lakeR-l','act3-low-hut',[75.16,16.56,8.86],face(178));town('q-lakeR-p','act3-low-straw',[91.53,17.44,9.02],face(174));
 // What is left of the pavilion on its rock.
 lie('bay','act3-fallen-bay',69.6,99.4,{yaw:24,scale:.8});for(const [i,[x,y]] of [[66.9,97.4],[68.6,102.4],[72.2,98]].entries())lie('stump-'+i,'act3-tomb-post',x,y,{sink:.7,yaw:i*30});P('board','act2-baduk',68.4,95.6,{yaw:20});
 
@@ -253,7 +274,7 @@ for(const [i,[x,y,s]] of [[82.2,112.6,.62],[84.7,113.4,.74],[87.2,111.6,.8],[90.
 P('man-a','act3-stone-man',120.8,97.4,{yaw:-60});P('man-b','act3-stone-man',116.6,102.8,{yaw:150});lie('plot-stook','land-field-stook',12.6,105.4);lie('plot-stook-b','land-field-stook',15.4,106.8,{yaw:50});P('mound-table','act3-tomb-table',89.6,109.2,{yaw:4});lie('mound-pine','act2-cloud-pine',103,112.2,{yaw:200,scale:1.1,sink:.2});
 for(const [i,[x,y,z,yaw]] of [[-10,112,6,90],[-10,84,8,90],[34,134,1.6,0],[96,134,1.6,0]].entries())lay('city-'+i,['act3-quarter-c','act3-quarter-a','act3-quarter-b','act3-quarter-c'][i],x,y,z,yaw+(i===3?180:0));
 k.sow('stubble',{poly:[[17,109.6],[52,108.8],[50,120],[18,120]],patch:.3},{poly:plots[0],patch:.2},{poly:plots[1],patch:.2},{poly:plots[2]}).sow('reed',{poly:[[24,19],[38,16.6],[38,22],[30,27],[24.6,26]],between:[7.6,8.7],patch:.4,way:.9},{poly:[[84,17],[102,18],[104,30],[96,31],[88,22]],between:[7.6,8.6],patch:.4,way:.9},{poly:[[70,60],[80,56],[80,66],[72,76],[70,70]],between:[2.6,4],patch:.4,way:.9},{poly:[[50,88],[58,88],[56,112],[50,112]],between:[1.8,3.2],patch:.4,way:.9});
-k.scatter({id:'pine',of:{pine_a:55,pine_b:45},step:4,scale:[.9,1.5],slope:[0,46],way:[3,60],limit:70,density:(x,y)=>y<9||x<8&&y<58||x>117&&y<74?.7:x>76&&y>101||x>104&&y>58?.34:x<24&&y<30?.4:0});
+k.scatter({id:'pine',of:{pine_a:34,pine_b:28,'act1-oak-a':12,'act1-oak-b':10,'act1-hornbeam':8,'act1-fir-b':8},step:3.6,scale:[.9,1.5],slope:[0,46],way:[3,60],limit:119,density:(x,y)=>y<9||x<8&&y<58||x>117&&y<74?.9:x>76&&y>101||x>104&&y>58?.6:x<24&&y<30?.7:0});
 k.brush({density:1}).bank({density:.7});
 
 k.anchors({start:[13,99],field:[53,79],camp:[36,81],stream:[58.6,75],'dam-w':[44,43],'dam-e':[88.6,43],'berm-w':[37,54],'berm-e':[105,54],gate:[66,43.2,SILL+4.5],'gate-w':[57.6,43,SILL+4.4],'gate-e':[74.4,43,SILL+4.4],mark:[94.6,43],'rope-w':[45.2,43.2],'rope-e':[91.6,43.2],'foot-w':[39.8,54.6],'foot-e':[86.2,54.6],sunrise:[14.6,32.4],
