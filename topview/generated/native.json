@@ -570,6 +570,121 @@
   },
   "publishedGenerations": [
     {
+      "sourceSha": "b8e15248f26135c8bc9438944d973c7083f9331e",
+      "publishedAt": "2027-01-01T11:50:01Z",
+      "publishedAtPrecision": "instant",
+      "publicationOrder": 0,
+      "evidence": "https://github.com/sys8994/honro/actions/runs/53134008316",
+      "files": [
+        {
+          "path": "topview/generated/act1-data.88b76c6252a1679c.mjs",
+          "bytes": 20021,
+          "sha256": "88b76c6252a1679c506bcc21fb804473136715707017dafc03736477bc965e45"
+        },
+        {
+          "path": "topview/generated/act1-title-brand.333f5091fdf6647b.mjs",
+          "bytes": 122,
+          "sha256": "333f5091fdf6647b3a6ec4e6b9ad3c85fb5dca8f02cb5997d1213ab022234e55"
+        },
+        {
+          "path": "topview/generated/ordered-common-1.3050a0c206ed663e.mjs",
+          "bytes": 2056,
+          "sha256": "3050a0c206ed663e743dfb0b90797e99222e48efec58abf503072c8c66052c4c"
+        },
+        {
+          "path": "topview/generated/act1-title-markup.debb00440b878122.mjs",
+          "bytes": 7899,
+          "sha256": "debb00440b878122621d5d92c73712817a0d52819afd667527983d448bc33f49"
+        },
+        {
+          "path": "topview/generated/core.cc023e63998e6fe1.mjs",
+          "bytes": 790660,
+          "sha256": "cc023e63998e6fe1bea54133a5981cbc0a28cf118b2433d752e617daac5607f7"
+        },
+        {
+          "path": "topview/generated/ordered-common-3.73fd419bc071330d.mjs",
+          "bytes": 115065,
+          "sha256": "73fd419bc071330ddfd9f79468c3b93dce8827a953b139a6b023b3130f683bf0"
+        },
+        {
+          "path": "topview/generated/act1-campaign-rules.8cc7aa165ba8a511.mjs",
+          "bytes": 773457,
+          "sha256": "8cc7aa165ba8a5112eeaed465baad6e14b07ffe422dc63a552325a79160ce681"
+        },
+        {
+          "path": "topview/generated/chapter.cbcfba8e40ef7a5c.mjs",
+          "bytes": 434,
+          "sha256": "cbcfba8e40ef7a5cbce147b447a3e2df2409c99bd6d026460b0d0ab9d8a82b7e"
+        },
+        {
+          "path": "topview/generated/ordered-common-13.18912232d15940aa.mjs",
+          "bytes": 21226,
+          "sha256": "18912232d15940aa680d6a0fd933fe32576889cceb181f1b54deca5b00e70523"
+        },
+        {
+          "path": "topview/generated/ordered-common-14.7da650d6c2be4805.mjs",
+          "bytes": 22316,
+          "sha256": "7da650d6c2be48056d15cf63063dc12ebfa30e7e2127ae692ff1caf52066db0c"
+        },
+        {
+          "path": "topview/generated/act1-presentation.a9648ba162dad31c.mjs",
+          "bytes": 25365,
+          "sha256": "a9648ba162dad31cc8ac3399dcb61e30cbcd0f185dc5fd160ce7f9bb620dc4b1"
+        },
+        {
+          "path": "topview/generated/act1-camp.32d5256046f7db7a.mjs",
+          "bytes": 68272,
+          "sha256": "32d5256046f7db7a7ffb89e9d2ffae6765ec66569eda285f2c0c0c1b0ef2c62b"
+        },
+        {
+          "path": "topview/generated/act1-stage-rules.116ddd23369d435c.mjs",
+          "bytes": 3239,
+          "sha256": "116ddd23369d435c7d425535cc316a2a355493e926f15b44b985cb6531882483"
+        },
+        {
+          "path": "topview/generated/act1-story.d268fe6bdf0ea5ca.mjs",
+          "bytes": 143272,
+          "sha256": "d268fe6bdf0ea5caa9a2e99562e9528862359cfedcafa5f37ccbaf40ccc6d4e5"
+        },
+        {
+          "path": "topview/generated/act1-menu.d2cbfb38fb7b54a0.mjs",
+          "bytes": 136574,
+          "sha256": "d2cbfb38fb7b54a052415a04b34de2cde58f562c1fa1dd57a8e244d699ee0c1a"
+        },
+        {
+          "path": "topview/generated/act1-optional.dfc8760d56aacc0f.mjs",
+          "bytes": 1150,
+          "sha256": "dfc8760d56aacc0f45905ac94aaa0af87967b9fb50502f51223829cab6f0580e"
+        },
+        {
+          "path": "topview/generated/native-main.37ba4cdda7de8de2.mjs",
+          "bytes": 120267,
+          "sha256": "37ba4cdda7de8de2e55c988db92704759acdd107def4040b77e457255a6cd24f"
+        },
+        {
+          "path": "topview/generated/act1-training.d6232b7827f7ab03.mjs",
+          "bytes": 3499,
+          "sha256": "d6232b7827f7ab037e07833f68db1e038f328b34298264ea69d514a087fb7495"
+        },
+        {
+          "path": "topview/generated/act1-project.22840156f3c2e3cc.json",
+          "bytes": 15562,
+          "sha256": "22840156f3c2e3cc95997409faa7793c61d92b9960b0351985f6ae88b50462bb"
+        },
+        {
+          "path": "topview/generated/act1-narrative.166e58d587058bb4.json",
+          "bytes": 767923,
+          "sha256": "166e58d587058bb4bdc8393825569e5bfa1952799d738fe4fa37c49d9e497d3d"
+        },
+        {
+          "path": "topview/generated/campaign-loader.5c71e5fe8e15bc4f.mjs",
+          "bytes": 15099,
+          "sha256": "5c71e5fe8e15bc4f89bcb38890d40fa90415f85d82f4d13c57ea1d5e3d67656c"
+        }
+      ],
+      "graphSha256": "d5d44dfb56b2a8bd3ce75a72ac915744d22da7f1f0201ee11e63a1ddb74f29f7"
+    },
+    {
       "sourceSha": "9709910f6f8c7a23ff1e2ec1b4cdf41a529dca96",
       "publishedAt": "2027-01-01T11:24:01Z",
       "publishedAtPrecision": "instant",
@@ -800,11 +915,11 @@
       "graphSha256": "5b989cbdf36ec9e886b9949677e77d5a7c25c5d9d8250c84bbf7ee7b90864a73"
     },
     {
-      "sourceSha": "1faa15399f4f211d45a8a671d5fc406477ec8ee8",
-      "publishedAt": "2027-01-01T09:33:24Z",
+      "sourceSha": "8291a27aaff5b7230c5d8121d78680fdbab5ad92",
+      "publishedAt": "2027-01-01T09:53:10Z",
       "publishedAtPrecision": "instant",
       "publicationOrder": 0,
-      "evidence": "https://github.com/sys8994/honro/actions/runs/53119527361",
+      "evidence": "https://github.com/sys8994/honro/actions/runs/53121665593",
       "files": [
         {
           "path": "topview/generated/act1-data.08cae703afed4ea7.mjs",
