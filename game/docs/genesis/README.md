@@ -10,7 +10,7 @@
 
 **막마다 기억에 남는 빛과 날씨** · [ESSENCE W4](essence/E0_PHILOSOPHY.ko.md) · [CRAFT P-033](craft/PRINCIPLES.ko.md#p-033) · [LIGHT 두 단계 기획과 막별 방향](LIGHT_PLAN.ko.md) · [LIGHT-1 1막 적용 보고](LIGHT_1_REPORT.ko.md)
 
-**한 발의 감상과 타격감** · [ESSENCE P1](essence/E0_PHILOSOPHY.ko.md) · [CRAFT P-032](craft/PRINCIPLES.ko.md#p-032) · [SHOT 기획과 작업 범위](SHOT_PLAN.ko.md) · [SHOT-1 구현](SHOT_1_REPORT.ko.md) · [구도 시안](SHOT_STORYBOARD.ko.html)
+**한 발의 감상과 타격감** · [ESSENCE P1](essence/E0_PHILOSOPHY.ko.md) · [CRAFT P-032](craft/PRINCIPLES.ko.md#p-032) · [SHOT 기획과 작업 범위](SHOT_PLAN.ko.md) · [SHOT-1 구현](SHOT_1_REPORT.ko.md) · [SHOT-2 구현](SHOT_2_REPORT.ko.md) · [구도 시안](SHOT_STORYBOARD.ko.html)
 
 ## 본편 플레이와 장 구성
 

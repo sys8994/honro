@@ -30,7 +30,7 @@ test('battle preload resolves authored guests, waves and training separately',as
     }
     // What a rite is tied to: a whole trunk behind the fall and in the yard, small posts on the bier's road.
     if([5,8,10].includes(stage))assert.ok(list.includes(stage===8?'binding_post':'binding_wood'));
-    if(stage===3)assert.ok(list.includes('ferry_warden')&&list.includes('bat'));
+    if(stage===3)assert.ok(list.includes('ferry_warden')&&list.includes('crow'));
     if(stage===5)assert.ok(list.includes('shade'));
   }
   for(let stage=11;stage<=20;stage++){

@@ -2071,10 +2071,16 @@ export function withWorldCombat(Base,C,space,world){
       // Of many spirits closing on one place, the last one carries the weight.
       const closing=!way&&p?.mode==='convergeSpirit'&&p.xyz&&!this.b.projectiles.some(q=>q.id!==p.id&&q.shot===p.shot&&q.mode===p.mode);
       if(closing)way=sub(this.aimWorld(target),p.xyz);
+      // Threads are drawn back to the one who holds them, all in one pull.
+      if(!way&&source?.drawn)return {direction:source.drawn,blow:{shot:this.b.shot,direct:true,closing:true}};
       if(!way)return null;
+      // Two blades that meet in one body close on it.
+      const shut=p?.scissor?.mark?.id===target.id;
       const reel=p?.mode==='bladePull'?-1:1,ring=p?.mode==='warriorRing';
       return {direction:{x:way.x*reel,y:way.y*reel,z:way.z*reel},blow:{skill:p?.skill,owner:p?.owner,shot:p?.shot,
-        direct:!!direct,...(p?.stroke?{stroke:p.stroke}:null),...(ring?{ring:true}:null),...(closing?{closing}:null)}};
+        direct:!!direct,...(p?.stroke?{stroke:p.stroke}:null),...(ring?{ring:true}:null),...(closing||shut?{closing:true}:null),
+        // One dash or one ground blade through several: each body it goes through is its own blow.
+        ...((p?.body||p?.mode==='bladeGround')&&p.hit?.length?{pass:p.hit.length}:shut?{pass:2}:null)}};
     }
     hurt(target,amount,owner,direct,source,...rest){
       const sword=source?.skill==='S00'&&!this.previewing;

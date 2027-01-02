@@ -70,8 +70,29 @@ export function suspendEncounter(scene,{preserveResults=false}={}){
   state.region=null;state.results=[];state.resultSample=0;
 }
 
+// Something the player set up earlier goes off while another body has the
+// turn. It is one picture: where it stands, and everyone it reached.
+const spanMs=1250;
+function happen(scene,e,ids,stake=null){
+  scene.happening={engine:e,ids:new Set(ids),stake,until:performance.now()+spanMs,z:scene.currentLens?.().elevation};
+}
+const happeningPoints=({engine:e,ids,stake})=>{
+  const points=[...ids].map(id=>e.unit(id)).filter(u=>u&&!u.eaterCapturedBy).map(u=>({u,world:e.actorWorld(u)})).filter(p=>valid(p.world));
+  if(stake)for(const [x,y] of [[1,0],[-1,0],[0,1],[0,-1]])points.push({world:{x:stake.at.x+x*stake.radius*.7,y:stake.at.y+y*stake.radius*.7,z:stake.at.z}});
+  return points;
+};
+
 export function observeEncounter(scene,e,ev){
   const hit=ev.name==='worldDamage'?ev.hit:null;
+  if(ev.name==='stakeBurst'&&valid(ev.xyz)&&(e.b.side!==0||e.b.phase==='summon')){
+    const group=encounterState(scene,e);
+    if(group){
+      group.events.set('stake',{kind:'stake',world:{...ev.xyz},damage:0,priority:45,footing:ev.xyz.z,until:performance.now()+spanMs});
+      group.resultSample=0;
+    }else happen(scene,e,[],{at:{...ev.xyz},radius:ev.size/e.combat3d.scale});
+  }
+  const going=scene.happening;
+  if(hit&&going?.stake&&going.engine===e&&performance.now()<going.until-spanMs+500&&valid(ev.xyz)&&near(ev.xyz,going.stake.at)<going.stake.radius+2)going.ids.add(hit.targetId);
   const contact=ev.type==='encounterContact'?ev:null;
   const bodyContact=ev.encounterBodyContact;
   const launch=ev.type==='topviewActorLaunch'?ev.encounterTarget:null;
@@ -208,7 +229,7 @@ const frame=(scene,points,range)=>scene.frameCutscene(points,range.max,true,
 function compose(scene,e,state,now,w,h){
   const actors=actorPoints(e,groupTurn(e).actions);
   const attacks=threats(e,state,actors);
-  const results=(state.results??[]).filter(p=>p.targetId||p.kind==='terrain').slice(0,4);
+  const results=(state.results??[]).filter(p=>p.targetId||p.kind==='terrain'||p.kind==='stake').slice(0,4);
   const must=unique([
     ...results.map(r=>({u:r.u,world:r.world,rank:victimRank(r.u)+2,eta:0})),
     ...attacks.filter(a=>a.u).map(a=>({u:a.u,world:a.world,rank:victimRank(a.u)+(a.eta<.6?1:0),eta:a.eta})),
@@ -326,18 +347,24 @@ export function followEncounter(scene,e,projection,w,h){
       }
     }
   }
-  const goal=state.goal,dt=Math.min(.1,Math.max(0,(now-(state.last??now))/1000));
+  approach(scene,state,from,projection,w,h,now);
+  return true;
+}
+
+// Toward the goal at one even pace, or by a single cut when it is far off.
+function approach(scene,state,from,projection,w,h,now){
+  const goal=state.goal,reduced=scene.reducedMotion.matches,dt=Math.min(.1,Math.max(0,(now-(state.last??now))/1000));
   state.last=now;
-  if(!goal){scene.fieldCameraTransition='HOLD';return true;}
+  if(!goal){scene.fieldCameraTransition='HOLD';return;}
   const travel=projected(from,goal,from.zoom,w,h),zooming=Math.abs(goal.zoom-from.zoom)>.02*from.zoom;
-  if(travel<.004&&!zooming&&Math.abs(goal.z-from.z)<.05){scene.fieldCameraTransition='HOLD';return true;}
+  if(travel<.004&&!zooming&&Math.abs(goal.z-from.z)<.05){scene.fieldCameraTransition='HOLD';return;}
   if(travel>1.12||reduced&&(travel>.3||zooming)){
     // A distant engagement is joined by a cut, after its direction is shown.
     state.shot=transition(scene,from,goal,'CUT');
     state.pendingDirection=goal.anchor?{world:goal.anchor,kind:'direction'}:null;
-    return true;
+    return;
   }
-  if(reduced)return true;
+  if(reduced)return;
   // A damped follow keeps a running pack and its victim in one moving frame;
   // it tightens as a confirmed strike approaches.
   const amount=-Math.expm1(-dt/(goal.urgent?.2:.42));
@@ -347,6 +374,35 @@ export function followEncounter(scene,e,projection,w,h){
   state.z=from.z+(goal.z-from.z)*amount;
   scene.artilleryTrackingZ=state.z;
   scene.fieldCameraTransition=zooming?'REFRAME':'PAN';
+}
+
+// The threads of one turn are looked along before they are drawn; a stake that
+// went off is looked at with whoever it threw.
+export function followHappening(scene,e,projection,w,h){
+  const b=e.b,u=e.active,now=performance.now(),turn=b.phase==='summon'&&u?.summonKind==='sew'?`${b.session}:${b.round}:${u.id}`:null;
+  if(turn&&scene.threadTurn!==turn&&b.summonTurn?.stage==='approach'){
+    scene.threadTurn=turn;
+    const owner=e.unit(u.summonOwner),caught=owner?e.threads(owner).flatMap(row=>row.caught.map(({t})=>t.id)):[];
+    if(caught.length)happen(scene,e,[owner.id,...caught]);
+  }
+  const state=scene.happening;
+  if(!state||state.engine!==e)return false;
+  if(turn&&!state.stake)state.until=now+1;
+  if(now>=state.until){scene.happening=null;return false;}
+  scene.fieldCameraOwner='happening';
+  scene.artilleryTrackingZ=state.z;
+  if(state.shot){
+    if(show(scene,state.shot,projection))state.shot=null;
+    state.z=scene.artilleryTrackingZ;state.last=now;
+    return true;
+  }
+  const from={x:scene.cx,y:scene.cy,zoom:scene.zoomLevel,z:Number.isFinite(state.z)?state.z:scene.currentLens().elevation};
+  if(now>=(state.next??0)){
+    state.next=now+goalMs;
+    const goal=scene.frameCutscene&&frame(scene,happeningPoints(state),zoomRange(scene,w,h));
+    if(goal)state.goal={x:goal.x,y:goal.y,zoom:state.goal?Math.min(goal.zoom,state.goal.zoom):goal.zoom,z:Number.isFinite(goal.z)?goal.z:from.z,urgent:true};
+  }
+  approach(scene,state,from,projection,w,h,now);
   return true;
 }
 
@@ -417,7 +473,7 @@ export function encounterCues(scene,e,now){
   const pending=state.pendingDirection?[state.pendingDirection]:[];
   const areas=[];
   for(const cue of state.results??[]){
-    if(cue.until<=now)continue;
+    if(cue.until<=now||cue.kind==='stake')continue;
     const area=areas.find(a=>near(a.world,cue.world)<2.2&&!!a.occluded===!!cue.occluded);
     if(area)area.damage+=cue.damage;
     else areas.push({...cue});

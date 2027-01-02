@@ -2,7 +2,7 @@
 // Nothing in the game loads this: a journey reaches chapter 11 through chapter 10.
 //
 // - Chapters 1..10 cleared once, the acts' XP budgets earned in full and nothing
-//   more: every hero is level 10 with the skill points of that level.
+//   more: every hero is level 19 with the skill points of that level.
 // - Equipment is what the act-1 reward ledger grants for those clears. The
 //   choice it offers at the end (eq_co_t1_choice) is still open.
 // - Skills are the class's own training order (autoTrain), within its points.

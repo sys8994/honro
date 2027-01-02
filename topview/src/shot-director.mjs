@@ -15,14 +15,25 @@ export const STAND=Object.freeze({
   volley:{lean:.35,pitch:24*deg,near:5.4,far:15,rate:3.4},
   bent:{lean:.95,pitch:27*deg,near:5.6,far:21,rate:5},
   wave:{lean:.45,pitch:25*deg,near:6,far:22,rate:4.2},
-  ring:{lean:0,pitch:38*deg,near:5.6,far:16,rate:8,wide:1},
+  ring:{lean:0,pitch:38*deg,near:5.6,far:30,rate:11,wide:1,tall:.86,tallFov:64},
   trace:{lean:.85,pitch:23*deg,near:5.2,far:20,rate:4},
   gather:{lean:.74,pitch:20*deg,near:7.4,far:25,rate:6.4},
   tether:{lean:.72,pitch:15*deg,near:4.6,far:17,rate:6},
   strike:{lean:.52,pitch:11*deg,near:3.3,far:6.4,rate:9},
-  landing:{lean:.40,pitch:25*deg,near:5.6,far:12,rate:5},
-  result:{lean:0,pitch:18*deg,near:4.9,far:13,rate:2.9},
+  landing:{lean:.40,pitch:25*deg,near:5.6,far:15,rate:6.5},
+  result:{lean:0,pitch:18*deg,near:4.9,far:20,rate:2.9},
+  // Over the edge: from out past the lip, so that the lip hides nobody.
+  fall:{lean:1,pitch:34*deg,near:5.2,far:16,rate:6},
 });
+// Metres of a walked-back path that are kept in sight.
+const TRACE={behind:3,ahead:5.5};
+// One that flies on this far past whoever it met is no longer ridden.
+const PASSED=5;
+// How far from the caster called spirits rise.
+const CALLED=1.9;
+// A body this far under its last footing has gone over; where no ground shows
+// within `deep`, it is followed for `lost` and then left to the dark.
+const OVER=1.2,FALL={deep:14,lost:4.5};
 // Seconds the outcome stays after the last thing that happened.
 export const RESULT=Object.freeze({plain:.36,complex:.62});
 
@@ -43,8 +54,10 @@ function waveReach(shape){
 
 export class ShotStory{
   struck=new Map();   // body id → the moment it was met
+  footing=new Map();  // body id → where it last stood
+  plunge=null;        // the one that went over an edge, and from where
   contacts=[];        // where shots of this cast met anything
-  clock=0;quiet=0;cuts=0;pull=null;many=false;
+  clock=0;quiet=0;cuts=0;pull=null;many=false;pulled=false;beside=false;
   constructor({actor,shot,representative}){Object.assign(this,{actor,shot,representative});}
   contact(point,unit){
     if(!finite(point))return;
@@ -58,10 +71,11 @@ export class ShotStory{
     if(blow&&blow.shot===this.shot&&blow.owner===this.actor){
       if(!this.struck.has(hit.targetId))this.struck.set(hit.targetId,this.clock);
       if(blow.stroke)this.cuts=Math.max(this.cuts,blow.stroke.index+1);
+      if(blow.direct===false)this.beside=true;
       this.touched=true;
     }else if(ev.name==='worldSkillShape'&&ev.text?.includes('"bladeHook"')){
       const shape=JSON.parse(ev.text);
-      if(shape.owner===this.actor)this.pull=shape.target;
+      if(shape.owner===this.actor){this.pull={id:shape.target,still:0};this.pulled=true;}
     }
   }
   // Everything of this cast still on its way, echoes included.
@@ -69,12 +83,25 @@ export class ShotStory{
     return b.projectiles.filter(p=>p.shot===this.shot&&p.owner===this.actor&&p.xyz&&!p.body&&
       !(this.contacts.length&&!p.worldPulse&&!p.worldSkill&&!p.curve&&!p.ring&&!p.echoDelay&&p.mode!=='traceStep'&&p.age>.1&&Math.hypot(p.xyz.vx,p.xyz.vy,p.xyz.vz)<.5));
   }
+  // Whoever this cast sent over an edge. `floor(at)` is the face below a spot.
+  falling(body,floor){
+    for(const id of this.struck.keys()){
+      const at=body(id),stood=this.footing.get(id);if(!at)continue;
+      const ground=floor(at);
+      if(!stood||ground?.landable&&at.z-ground.z<.5&&this.plunge?.id!==id){this.footing.set(id,at);continue;}
+      if(!this.plunge&&at.z<stood.z-OVER)this.plunge={id,lip:stood,at};
+      // One that is taken away at the bottom is not looked for elsewhere.
+      if(this.plunge?.id===id&&dist(at,this.plunge.at)<6)Object.assign(this.plunge,{at,ground:ground?.z});
+    }
+    return this.plunge;
+  }
   // {stage, centre, points, done}: what has to be seen now. `body(id)` gives
   // the displayed feet and height of a unit, or null; `reach(stake)` the radius
   // in metres of what a planted stake holds.
-  read(b,body,dt=0,reach){
+  read(b,body,dt=0,reach,floor){
     this.clock+=dt;this.quiet=this.touched?0:this.quiet+dt;
     const fresh=this.touched;this.touched=false;
+    if(floor)this.falling(body,floor);
     const live=this.live(b),rest=b.volley?.template?.shot===this.shot?b.volley.remaining??0:0;
     if(live.length+rest>1)this.many=true;
     const of=id=>{const at=body(id);return at?[{...at,z:at.z+.1},{...at,z:at.z+at.height*.9}]:[];};
@@ -99,24 +126,40 @@ export class ShotStory{
     const wire=live.find(p=>p.ring)?.ring;
     if(wire)return scene('ring',waveReach({kind:'ringShell',...wire}),{...wire.at,z:wire.at.z+.5});
     const walk=live.find(p=>p.trace&&p.mode==='traceStep');
-    if(walk)return scene('trace',[...walk.trace.points,walk.xyz,...bodies]);
+    if(walk){
+      // A long way back is watched bend by bend: the one just turned, and the
+      // stretch that is about to be walked.
+      const {points,index}=walk.trace,at=walk.xyz,near=[];
+      for(const step of [-1,1])for(let i=step<0?index-1:index,left=step<0?TRACE.behind:TRACE.ahead,from=at;i>=0&&i<points.length&&left>0;i+=step){
+        const d=dist(from,points[i]),t=Math.min(1,left/(d||1));
+        near.push({x:from.x+(points[i].x-from.x)*t,y:from.y+(points[i].y-from.y)*t,z:from.z+(points[i].z-from.z)*t});
+        from=points[i];left-=d;
+      }
+      return scene('trace',[at,...near,...bodies.filter(p=>dist(p,at)<TRACE.ahead)]);
+    }
     const bent=live.find(p=>p.worldSkill?.reflections?.length);
     if(bent){
       const turns=(bent.worldSkill.vertices??[]).slice(-3);
       return scene('bent',[...turns,bent.xyz,ahead(bent.xyz,.12),...of(this.actor)]);
     }
-    if(this.pull){
-      const pair=[...of(this.actor),...of(this.pull)];
+    if(this.pull&&this.hauling(body(this.pull.id),dt)){
+      const pair=[...of(this.actor),...of(this.pull.id)];
       if(pair.length>2)return scene('tether',pair);
     }
     const lead=live.find(p=>p.id===this.representative);
-    // Once one of a volley has found someone, the one in front that flies past
-    // no longer decides where to look.
-    if(lead&&!(bodies.length&&live.length+rest>1))return {...scene('lone',[lead.xyz]),lead,spread:spread(lead,live),last:!rest&&live.length===1};
+    // Once one of a volley has found someone, or the one in front has flown past
+    // where the others came down, it no longer decides where to look: not even
+    // when it is the last in the air.
+    // What strikes from above as it goes by is watched from beside both of them.
+    const passed=lead&&!this.many&&bodies.length&&(this.beside||this.clock-Math.max(...this.struck.values())>.16&&dist(lead.xyz,mean(bodies))>PASSED);
+    if(lead&&!passed&&!(this.many&&(bodies.length||this.overrun(lead.xyz))))return {...scene('lone',[lead.xyz]),lead,spread:spread(lead,live),last:!rest&&live.length===1};
+    // An echo may arrive first: the one that will call the spirits is still awaited.
+    const caller=live.find(p=>p.worldConverge),called=caller&&this.foresee(caller,body);
+    if(called)return {...scene('gather',called.points),spread:0};
     if(live.length||rest){
       // Arrows still on the way belong to the picture once they are near.
       const marks=this.contacts.slice(-8),heart=bodies.length?mean(bodies):marks.length?mean(marks):live[0]?.xyz;
-      if(heart)return scene('volley',[...bodies,...[...marks,...live.map(p=>p.xyz)].filter(p=>dist(p,heart)<(bodies.length?4.5:8))],heart);
+      if(heart)return scene('volley',[...bodies,...[...marks,...live.map(p=>p.xyz)].filter(p=>dist(p,heart)<(passed?10:bodies.length?4.5:8))],heart);
     }
     return this.result(b,body,scene,bodies,reach);
   }
@@ -127,6 +170,11 @@ export class ShotStory{
     if(held){
       const at=held.xyz,radius=reach(held),near=b.units.filter(u=>!u.dead&&u.side!==0).map(u=>body(u.id)).filter(p=>p&&Math.hypot(p.x-at.x,p.y-at.y)<radius+1&&Math.abs(p.z-at.z)<2.5);
       return scene('result',[...waveReach({kind:'ringShell',at,radius}),...near.map(p=>({...p,z:p.z+p.height*.9}))],{...at,z:at.z+.4});
+    }
+    if(this.plunge){
+      const {lip,at,ground}=this.plunge,seen=ground!==undefined&&lip.z-ground<FALL.deep;
+      const low=seen?ground:lip.z-FALL.lost,z=Math.max(at.z,low);
+      return {...scene('fall',[{...lip,z:lip.z+.4},{x:at.x,y:at.y,z:z+.6},...seen?[{x:at.x,y:at.y,z:low}]:[],...bodies.filter(p=>dist(p,lip)<5&&p.z>lip.z-OVER)]),out:Math.atan2(at.x-lip.x,at.y-lip.y)};
     }
     if(bodies.length)return scene('result',bodies);
     if(!last)return scene('result',[]);
@@ -143,7 +191,31 @@ export class ShotStory{
     const foot={...near,z:near.z+.5};
     return scene('result',[ground,foot],{x:ground.x+(foot.x-ground.x)*.35,y:ground.y+(foot.y-ground.y)*.35,z:Math.max(ground.z,ground.z+(foot.z-ground.z)*.35)});
   }
-  get complex(){return this.many||this.struck.size>1||this.contacts.length>1||!!this.pull;}
+  // Whether the one that was hooked is still on the way in.
+  hauling(at,dt){
+    const {pull}=this;
+    if(!at)return !!(this.pull=null);
+    const moved=pull.at?dist(at,pull.at):Infinity;
+    pull.at={x:at.x,y:at.y,z:at.z};
+    if(!dt)return true;
+    pull.still=moved<.35*dt?pull.still+dt:0;
+    return pull.still<.16||!!(this.pull=null);
+  }
+  overrun(at){
+    if(!this.contacts.length)return false;
+    const c=mean(this.contacts);
+    return at.vx*(c.x-at.x)+at.vy*(c.y-at.y)+at.vz*(c.z-at.z)<0;
+  }
+  // A shot that will call something back to its caster, or from him: the room
+  // for that is opened while it is still on the last of its way.
+  foresee(p,body){
+    const me=body(this.actor),at=p.xyz;
+    if(!me)return null;
+    const pair=[{...me,z:me.z+.1},{...me,z:me.z+me.height*.9},{x:at.x,y:at.y,z:at.z},ahead(at,.25)];
+    if(p.worldConverge)for(const x of [-1,1])for(const y of [-1,1])pair.push({x:me.x+x*CALLED,y:me.y+y*CALLED,z:me.z+1+CALLED});
+    return {stage:p.worldConverge?'gather':'tether',points:pair,centre:mean(pair)};
+  }
+  get complex(){return this.many||this.struck.size>1||this.contacts.length>1||this.pulled||!!this.plunge;}
 }
 const ahead=(p,t)=>({x:p.x+p.vx*t,y:p.y+p.vy*t,z:p.z+p.vz*t});
 // How far apart a volley flies, across the way the one being followed goes.

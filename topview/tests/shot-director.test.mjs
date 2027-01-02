@@ -86,3 +86,56 @@ test('a planted stake is judged by the ground it holds and who stands in it',()=
   assert.equal(view.stage,'result');assert.equal(view.points.length,9);assert.equal(view.centre.x,10);
   assert.ok(view.points.some(p=>p.x===13)&&view.points.every(p=>p.x<14));
 });
+test('한 무리의 마지막 화살이 아무도 없는 곳으로 지나가도 다시 그 화살을 좇지 않는다',()=>{
+  const s=story(),pack=[shot(1,4),shot(2,4)];
+  s.read(battle(pack),body,.1);
+  s.contact({x:6,y:0,z:0});
+  assert.equal(s.read(battle([shot(1,5)]),body,.1).stage,'lone','아직 앞에 있는 대표는 그대로 본다');
+  assert.equal(s.read(battle([shot(1,9)]),body,.1).stage,'volley','먼저 떨어진 곳을 지나쳤다');
+});
+test('지나가며 맞힌 적이 뒤로 멀어지면 눈은 맞은 적 곁에 남는다',()=>{
+  const s=story();s.read(battle([shot(1,8)]),body,.1);s.note(hit('foe'));
+  assert.equal(s.read(battle([shot(1,10)]),body,.3).stage,'lone');
+  const v=s.read(battle([shot(1,16)]),body,.1);
+  assert.equal(v.stage,'volley');assert.ok(Math.hypot(v.centre.x-9,v.centre.y)<.5);
+  assert.ok(v.points.some(p=>p.x===16),'아직 가까운 탄은 함께 담는다');
+});
+test('끌려오는 동안만 줄을 보고, 멎으면 결과로 넘어간다',()=>{
+  const s=story();let x=9;
+  const moving=id=>id==='foe'?{x,y:0,z:0,height:1.7}:body(id);
+  s.note({name:'worldSkillShape',text:JSON.stringify({kind:'bladeHook',owner:'me',target:'foe'})});s.note(hit('foe'));
+  for(let i=0;i<8;i++){x-=.5;assert.equal(s.read(battle([]),moving,1/30).stage,'tether');}
+  let v;for(let i=0;i<8;i++)v=s.read(battle([]),moving,1/30);
+  assert.equal(v.stage,'result');assert.ok(s.complex);
+});
+test('혼을 부를 탄은 닿기 전에 시전자와 길이 함께 열리고, 메아리가 먼저 닿아도 그대로다',()=>{
+  const caller=shot(1,7,{worldConverge:true}),s=story(),view=s.foresee(caller,body);
+  assert.equal(view.stage,'gather');
+  assert.ok(view.points.some(p=>p.x<0)&&view.points.some(p=>p.x>7)&&view.points.some(p=>p.z>2.5),'피어날 자리까지 담는다');
+  s.read(battle([caller,shot(2,8)]),body,.1);s.contact({x:9,y:0,z:1},'foe');s.note(hit('foe'));
+  assert.equal(s.read(battle([caller]),body,.1).stage,'gather');
+});
+test('긴 길을 되짚을 때는 지금 꺾인 곳과 곧 걸을 길만 본다',()=>{
+  const points=Array.from({length:12},(_,i)=>({x:i*4,y:0,z:0}));
+  const v=story().read(battle([shot(1,21,{mode:'traceStep',trace:{points,index:6}})]),body,.1);
+  assert.equal(v.stage,'trace');
+  const xs=v.points.map(p=>p.x);assert.ok(Math.min(...xs)>=17.9&&Math.max(...xs)<=26.6&&Math.max(...xs)>24);
+});
+test('whoever goes over the edge is watched from the edge, down to the ground or into the dark',()=>{
+  const at={x:9,y:0,z:0},over=id=>id==='foe'?{...at,height:1.7}:body(id);
+  const run=ground=>{
+    const s=story(),floor=p=>p.x<10?{z:0,landable:true}:ground===undefined?undefined:{z:ground,landable:false};let v;
+    s.note(hit('foe'));s.contact({x:9,y:0,z:1},'foe');Object.assign(at,{x:9,z:0});
+    v=s.read(battle([]),over,.1,undefined,floor);assert.equal(v.stage,'result');
+    for(const z of [-.5,-2,-5,-9,-30]){Object.assign(at,{x:10.5,z:Math.max(z,ground??-Infinity)});v=s.read(battle([]),over,.1,undefined,floor);}
+    assert.equal(v.stage,'fall');assert.ok(s.complex);
+    Object.assign(at,{x:2400,y:7000,z:0});const gone=s.read(battle([]),over,.1,undefined,floor);Object.assign(at,{y:0});
+    assert.ok(gone.points.every(p=>p.x<11));
+    return Math.min(...v.points.map(p=>p.z));
+  };
+  assert.equal(run(-6),-6);assert.ok(run(undefined)>-5);
+  // A slope is walked down, not fallen off.
+  const s=story();s.note(hit('foe'));let v;
+  for(const z of [0,-.6,-1.2,-1.8,-2.4]){Object.assign(at,{x:9,z});v=s.read(battle([]),over,.1,undefined,()=>({z,landable:true}));}
+  assert.equal(v.stage,'result');
+});

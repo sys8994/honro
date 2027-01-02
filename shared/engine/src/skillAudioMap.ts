@@ -190,6 +190,10 @@ export function chargeTone(id:string,level=0):Tone{
   if(family==='sword'||family==='blade')return {eq:'highpass',hz:1630-level*900,rate:1.13};
   return {eq:'lowpass',hz:1160+level*1720,rate:.96};
 }
+/** 여러 번 베는 검술에서 이 칼에 실린 힘(0~1). 한 번만 베는 기예는 null. */
+const heftOf=(e:SkillAudioSignal)=>e.phase!=='hit'||e.strength===undefined||e.ordinal===undefined?null:bounded((e.strength-.35)/1.15,0,1);
+/** 맞은 재질이 무엇이든 칼의 무게는 소리의 크기에 그대로 남는다. */
+const heftGain=(e:SkillAudioSignal)=>{const heft=heftOf(e);return heft===null?1:.70+.56*heft;};
 function contour(e:SkillAudioSignal,p:Profile,base:Recipe):Recipe{
   const [rate,tail,hz,asset]=GESTURES[e.skill];
   const rank=(bounded(e.rank,1,8)-1)/7,power=bounded(e.strength,0,1);
@@ -219,8 +223,8 @@ function contour(e:SkillAudioSignal,p:Profile,base:Recipe):Recipe{
   if(e.phase==='hit'&&p.branch==='blade')return {...base,asset:'blade_launch',rate:rate*.92,eq:'highpass',hz:470+rank*260,tail:.29};
   if(e.phase==='hit'&&p.family==='sword'){
     // 여러 번 베는 검술은 칼마다 실린 힘만큼 소리도 낮고 무거워진다.
-    const heft=e.strength===undefined?null:bounded((e.strength-.35)/1.15,0,1),step=heft===null?1:1.07-.24*heft;
-    return {...base,rate:rate*.96*step,gain:base.gain*(heft===null?1:.88+.34*heft),eq:'lowpass',hz:hz*(.86+rank*.23),tail:.45/step};
+    const heft=heftOf(e),step=heft===null?1:1.07-.24*heft;
+    return {...base,rate:rate*.96*step,gain:base.gain*heftGain(e),eq:'lowpass',hz:hz*(.86+rank*.23),tail:.45/step};
   }
   if(e.phase==='burst'&&p.family==='spirit')return {...base,rate:rate*.85,eq:'lowpass',hz:hz*.75,tail:.55};
   if(e.phase==='plant'||e.phase==='trigger')return {...base,rate,eq:'lowpass',hz:hz+rank*1100,tail:e.phase==='plant'?.32:.67};
@@ -319,7 +323,7 @@ export function skillAudioCue(e:SkillAudioSignal){
     const target=targetCue(model,p.branch,guard);
     const style=GESTURES[e.skill];
     const attack=expression(e,base);
-    return {...rule,...target,rate:target.rate!*(base.rate??1),tail:target.tail!*(.75+.56*style[1]),...(attack?.eq&&surfaceOf(model)==='hide'?attack:{}),family:'contact',gain:target.gain*(e.autonomous?.78:1)};
+    return {...rule,...target,rate:target.rate!*(base.rate??1),tail:target.tail!*(.75+.56*style[1]),...(attack?.eq&&surfaceOf(model)==='hide'?attack:{}),family:'contact',gain:target.gain*(e.autonomous?.78:1)*(p.family==='sword'?heftGain(e):1)};
   }
   const {asset}=base;
   let gain=base.gain;

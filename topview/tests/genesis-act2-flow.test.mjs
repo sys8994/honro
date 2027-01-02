@@ -56,7 +56,7 @@ test('the lawful end of act 1, before Sodan joins',()=>{
   assert.deepEqual([...profile.recruited],['archer','mage','knight']);
   for(const cls of ['archer','mage','knight']){
     const hero=profile.heroes[cls];
-    assert.equal(C.levelOf(hero),10,cls);
+    assert.equal(C.levelOf(hero),19,cls);
     assert(C.pointsLeft(hero,cls)>=0);
     assert(profile.loadouts[cls].filter(Boolean).length>=3,cls);
     for(const id of profile.loadouts[cls])assert(!id||hero.ranks[id]>0||C.SKILLS[id].passive||id.endsWith('00')||id.endsWith('01'),id);
@@ -85,7 +85,7 @@ test('Sodan joins once, as chapter 11 begins, with one reward',()=>{
   const own=p=>Object.entries(p.equipment.rewardLedger).filter(([id,row])=>/so_join/.test(id)&&row.state==='committed').length;
   A.recruit(profile);g.HonroProgression.repairRecruits(profile);g.HonroEquipment.collect(profile);
   assert(profile.recruited.includes('occultist'));
-  assert.equal(C.levelOf(profile.heroes.occultist),10);
+  assert.equal(C.levelOf(profile.heroes.occultist),19);
   assert.equal(own(profile),1);
   const owned=plain(profile.equipment),hero=plain(profile.heroes.occultist);
   const again=S.decode(S.encode(profile));

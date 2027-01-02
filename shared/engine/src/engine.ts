@@ -1661,7 +1661,7 @@ export abstract class Engine {
         return this.b.units.filter(v=>equipmentActor(v)&&!v.dead&&v.hp>0&&(v===owner||this.actorGap(owner,v)<=gleanRule(u.summonRank).reach));
     }
     /** 소환자에게 이어진 살아 있는 실과, 그 선분에 걸린 적. */
-    private threads(owner:Unit){
+    threads(owner:Unit){
         const to=this.damageAim(owner);
         return this.b.units.filter(u=>u.summonKind==='sew'&&!u.dead&&u.summonOwner===owner.id).map(u=>{
             const from=this.damageAim(u);
@@ -1679,7 +1679,7 @@ export abstract class Engine {
                 const x=run(from.x,to.x,h.t),y=run(from.y,to.y,h.t);
                 this.emit('fx',{name:'threadCut',x,y,x2:to.x,y2:to.y,color:'#c75c54',size:t.h*.5,targetId:t.id,xyz:h.xyz,xyz2:to.xyz,visual});
                 this.skillSound('pierce',u.id,'O13',this.b.shot,t.id,true,undefined,{ordinal:cut++});
-                this.hurt(t,effect.damage/skillDamageFactor(owner.ranks.O13||1)*skillDamageFactor(u.summonRank||1),u.id,false,undefined,{x,y,xyz:h.xyz},'normal','O13',{...u.summonDamageOrigin,skill:'O13',shot:this.b.shot,skillRank:u.summonRank,autonomous:true});
+                this.hurt(t,effect.damage/skillDamageFactor(owner.ranks.O13||1)*skillDamageFactor(u.summonRank||1),u.id,false,undefined,{x,y,xyz:h.xyz,drawn:to.xyz&&from.xyz&&{x:to.xyz.x-from.xyz.x,y:to.xyz.y-from.xyz.y,z:to.xyz.z-from.xyz.z}} as Vec,'normal','O13',{...u.summonDamageOrigin,skill:'O13',shot:this.b.shot,skillRank:u.summonRank,autonomous:true});
             }
         }
         if(pulled)this.skillSound('launch',pulled.id,'O13',this.b.shot,undefined,true);

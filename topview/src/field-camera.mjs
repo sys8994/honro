@@ -68,6 +68,8 @@ export function followField(scene,e,dt,projection,width,height){
     }else if(!scene.manual&&!attack?.blocksFocus(scene)&&grouped&&!scene.storyFrozen&&!scene.artilleryTransition){
       encounter.followEncounter(scene,e,projection,width,height);
       scene.moveLook=null;
+    }else if(automating&&!grouped&&!scene.manual&&!attack?.blocksFocus(scene)&&!scene.storyFrozen&&encounter.followHappening(scene,e,projection,width,height)){
+      scene.moveLook=null;
     }else if(!scene.manual&&!attack?.blocksFocus(scene)&&!grouped&&subject){
       const speaker=now<scene.speakerUntil&&unit(scene.speakerId),focus=now<scene.focusUntil&&unit(scene.focusId);
       const tracked=scene.artilleryFocus?.(e);

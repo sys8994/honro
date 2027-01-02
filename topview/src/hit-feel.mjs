@@ -20,7 +20,7 @@ export function blowBeat({blow,weight=0,guarded=false}){
   const stroke=blow?.stroke?.count>1?blow.stroke:null;
   // A wave passes through a body: lighter than anything that goes in.
   const accent=stroke?clamp(1+.8*(stroke.force-.35)/1.15,1,1.8):blow?.closing?1.2:blow?.direct===false?.5+.4*weight:.9+.5*weight;
-  return {accent:guarded?accent*.5:accent,beat:stroke?.index,
+  return {accent:guarded?accent*.5:accent,beat:stroke?.index??blow?.pass,
     holds:!guarded&&blow?.direct!==false&&(!stroke||stroke.index===stroke.count-1)};
 }
 

@@ -105,3 +105,10 @@ test('a shot that goes in throws drops both ways, which fall and end; a burn thr
   assert.ok(hits.shots.every(shot=>!shot.drops.length));
   ink.dispose();
 });
+test('돌격이 가르는 몸마다 제 박자로 울린다',()=>{
+  const beats=[1,2,3].map(pass=>blowBeat({blow:{direct:true,pass},weight:.3}));
+  assert.deepEqual(beats.map(b=>b.beat),[1,2,3]);assert.ok(beats.every(b=>b.holds));
+  const shaken=new CameraImpacts();
+  assert.ok(beats.every(b=>shaken.admit('dash',5,b.beat)));
+  assert.equal(shaken.admit('dash',5,3),false);
+});

@@ -303,6 +303,13 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     lens.updateMatrixWorld();
     return {distance:arm,pitch};
   }
+  // From one stand to another about what both look at.
+  function homeward(from,look,to,goal,mix){
+    const a=from.clone().sub(look),b=to.clone().sub(goal),n=a.length(),m=b.length();
+    const yaw=Math.atan2(a.x,a.z),turn=Math.atan2(b.x,b.z)-yaw,up=Math.asin(clamp(a.y/n,-1,1));
+    const at=yaw+Math.atan2(Math.sin(turn),Math.cos(turn))*mix,tilt=up+(Math.asin(clamp(b.y/m,-1,1))-up)*mix,arm=n+(m-n)*mix;
+    return a.set(Math.sin(at)*Math.cos(tilt)*arm,Math.sin(tilt)*arm,Math.cos(at)*Math.cos(tilt)*arm).add(look.clone().lerp(goal,mix));
+  }
   const leavesHide=(eye,at)=>!!rebirth?.props.veiled?.(eye,{x:at.x,y:at.y,z:at.z-.35},true);
   function artilleryLook(position,center,yaw,pitch,ahead){
     const x=center.x-Math.sin(yaw)*ahead,y=center.y-Math.cos(yaw)*ahead;
@@ -1222,11 +1229,12 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         if(!Number.isFinite(eye.x+eye.y+eye.z))return null;
         position=new THREE.Vector3(eye.x,eye.z,eye.y);
       }
-      const near=brink(point,{sweep:(from,to)=>e.sweepTerrain(from,to,.02),
+      const returning=!!view.lead.worldConverge||view.lead.mode==='bladePull';
+      const near=brink(point,{within:returning?cinema.open:cinema.brink,sweep:(from,to)=>e.sweepTerrain(from,to,.02),
         bodies:e.b.units.filter(u=>u.side===1&&!u.dead).map(u=>{const foot=this.presentedActorWorld(e,u);return {x:foot.x,y:foot.y,z:foot.z+.8,reach:1.35};})});
       // Time leans in only for the one blow that ends it.
-      shot.near=near!==null&&view.last&&!view.lead.worldSkill&&!view.lead.worldConverge;
-      shot.closing=near!==null;
+      shot.near=near!==null&&near<cinema.brink&&view.last&&!view.lead.worldSkill&&!view.lead.worldConverge;
+      shot.opening||=returning&&near!==null;
       const ground=spatial.support(point.x,point.y,point.z)?.z??point.z-.8;
       return {position,cutaway,kind:'chase',home:cinema.home,look:artilleryLook(position,point,shot.yaw,shot.pitch,f.ahead),
         focus:{point:new THREE.Vector3(base.x,base.z,base.y),floor:Math.min(point.z-.2,ground+.12),yaw:shot.yaw},
@@ -1253,8 +1261,14 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const n=points.length,centre=points.reduce((c,p)=>({x:c.x+p.x/n,y:c.y+p.y/n,z:c.z+p.z/n}),{x:0,y:0,z:0});
       return {stage:'strike',points,centre};
     }
-    landingView(e,owner,view){
-      const me=this.shotBody(e,owner.id),ring=[0,1,2,3].map(i=>({x:me.x+Math.cos(i*Math.PI/2)*1.5,y:me.y+Math.sin(i*Math.PI/2)*1.5,z:me.z+.05}));
+    // Where a body coming down will stand, once that is nearly now.
+    touchdown(v){
+      const t=.34,to={x:v.x+v.vx*t,y:v.y+v.vy*t,z:v.z+v.vz*t};
+      const floor=v.vz<-1?spatial.support(to.x,to.y,v.z+.5)?.z:undefined;
+      return floor!==undefined&&to.z-floor<1?{x:to.x,y:to.y,z:floor}:null;
+    }
+    landingView(e,owner,view,at){
+      const body=this.shotBody(e,owner.id),me=at?{...body,...at}:body,r=this.artilleryAttack.sweep??1.5,ring=[0,1,2,3].map(i=>({x:me.x+Math.cos(i*Math.PI/2)*r,y:me.y+Math.sin(i*Math.PI/2)*r,z:me.z+.05}));
       const points=[...ring,{...me,z:me.z+me.height*.95},...view.stage==='result'?view.points:[]],n=points.length;
       return {...view,stage:'landing',points,centre:points.reduce((c,p)=>({x:c.x+p.x/n,y:c.y+p.y/n,z:c.z+p.z/n}),{x:0,y:0,z:0})};
     }
@@ -1271,14 +1285,17 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         const {x,y,z}=shot.lastPoint;view={...view,points:[{x,y,z}],centre:{x,y,z}};
       }
       if(!view.points.length||!Number.isFinite(view.centre.x+view.centre.y+view.centre.z))return null;
-      const rule=STAND[view.stage],{w,h}=this.viewport??this.size(),portrait=w<h,fov=portrait?54:44,lens={fov,aspect:w/h,wide:rule.wide};
+      const rule=STAND[view.stage],{w,h}=this.viewport??this.size(),portrait=w<h,fov=portrait?rule.tallFov??54:44,lens={fov,aspect:w/h,wide:rule.wide,tall:rule.tall};
       const rig=shot.rig??={};let s=rig.stand;
       if(s?.stage!==view.stage){
-        const yaw=s?.yaw??shot.yaw??shot.actorYaw??shot.heading,arm=clamp(fitArm(view.points,view.centre,yaw,rule.pitch,lens),rule.near,rule.far);
+        const yaw=view.out??s?.yaw??shot.yaw??shot.actorYaw??shot.heading,near=rig.eye?.at;
+        // Seen from outside the edge, on the side the eye already is.
+        const beside=view.out===undefined||!near?0:Math.sin(Math.atan2(near.x-view.centre.x,near.y-view.centre.y)-yaw);
+        const arm=clamp(fitArm(view.points,view.centre,yaw,rule.pitch,lens),rule.near,rule.far);
         const step=Math.max(1,view.points.length/4),seen=[view.centre,...[0,1,2,3].map(i=>view.points[Math.floor(i*step)]).filter(Boolean)].map(p=>({...p,z:p.z+.3}));
         // A pull ends at the one who pulls: that place has to be clear as well.
         const pulled=view.stage==='tether'?this.shotBody(e,shot.actor):null;
-        const pick=chooseStand({yaw,lean:rule.lean,pitch:rule.pitch,portrait,held:s?.side,prefer:shot.shoulder==='left'?-1:1},(at,pitch)=>{
+        const pick=chooseStand({yaw,lean:rule.lean,pitch:rule.pitch,portrait:portrait&&!beside,held:beside?0:s?.side,prefer:beside?Math.sign(beside):shot.shoulder==='left'?-1:1},(at,pitch)=>{
           const eye=standEye(view.centre,at,pitch,arm);
           return (seen.reduce((n,p)=>n+(e.sweepTerrain(p,eye,.08)?1:0),0)+(leavesHide(eye,seen[0])||pulled&&leavesHide(standEye(pulled,at,pitch,arm),pulled)?2:0))/seen.length;
         });
@@ -1310,17 +1327,23 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         rig.look={at:s.joined?{x:from.x+ahead.x*reach,y:from.z+ahead.z*reach,z:from.y+ahead.y*reach}:{...s.centre},v:{x:0,y:0,z:0}};
         rig.fov=s.joined?shown.fov:fov;
       }
+      // A wave that starts at once waits a breath, pressed down, for the eye.
+      shot.arriving=view.stage==='ring'&&Math.hypot(rig.eye.at.x-goal.x,rig.eye.at.y-goal.y,rig.eye.at.z-goal.z)>arm*.16;
       // The instant of contact belongs to the blow. A large move waits it out.
       if(view.fresh)s.calm=.09;
       const pace=s.calm>0?.2:1;s.calm-=dt;
-      const eased=settle(rig.eye,goal,dt*pace,rule.rate),look=settle(rig.look,s.centre,dt*pace,rule.rate*1.7);
+      // Whoever was met on the way may lie well behind: that is caught up with at once.
+      if(s.rate===undefined)s.rate=rule.rate*(last?clamp(Math.hypot(rig.eye.at.x-goal.x,rig.eye.at.y-goal.y)/3,1,2.4):1);
+      const eased=settle(rig.eye,goal,dt*pace,s.rate),look=settle(rig.look,s.centre,dt*pace,s.rate*1.7);
       const floor=spatial.support(eased.x,eased.y,eased.z+.5)?.z;
       if(floor!==undefined&&eased.z<floor+.45)eased.z=floor+.45;
       const at={...eased};
       // A bank between the lens and the spot is looked over, never cut open:
       // there is nothing to see inside the ground.
       const subject={...s.centre,z:s.centre.z+.3};
-      let lift=0;while(lift<4.5&&e.sweepTerrain(subject,{...at,z:at.z+lift},.1))lift+=.5;
+      // Something slim that the lens only passes on its way is let by.
+      const most=e.sweepTerrain(subject,goal,.1)?4.5:1;
+      let lift=0;while(lift<most&&e.sweepTerrain(subject,{...at,z:at.z+lift},.1))lift+=.5;
       const buried=lift>=4.5;rig.lift+=((buried?0:lift)-rig.lift)*Math.min(1,dt*(lift>rig.lift?9:2));
       at.z+=rig.lift;
       rig.fov+=(fov-rig.fov)*Math.min(1,dt*3.4);
@@ -1426,7 +1449,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         attack.clock+=dt;attack.shoulder=shoulder;
         const projectile=shotProjectile(e,attack),{story}=attack;
         if(projectile)attack.lastPoint=projectile.xyz;
-        let view=attack.view=story.read(e.b,id=>this.shotBody(e,id),dt,z=>HONRO_CORE.stakeRanges(e,z).effect/HONRO_CORE.COMBAT_UNITS_PER_METER);
+        let view=attack.view=story.read(e.b,id=>this.shotBody(e,id),dt,z=>HONRO_CORE.stakeRanges(e,z).effect/HONRO_CORE.COMBAT_UNITS_PER_METER,
+          at=>spatial.support(at.x,at.y,at.z+.5));
         if(attack.phase!=='resolve'){
           const activeBody=attack.melee?['flight','review'].includes(e.b.phase):
             attack.followActor&&(owner.airborne||e.b.phase==='flight'&&attack.clock<.22);
@@ -1436,7 +1460,16 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
             const yaw=velocity&&Math.hypot(velocity.vx,velocity.vy)>.6?
               Math.atan2(-velocity.vx,-velocity.vy):attack.heading;
             attack.actorYaw=turnToward(attack.actorYaw??attack.heading,yaw,Math.min(1,dt*6),dt*70*rad);
-            if(attack.melee&&!attack.plain&&this.artilleryDisplay){
+            // A leap that breaks the ground is waited for where it comes down.
+            const breach=velocity&&projectile.mode==='warriorBreach'&&!attack.plain;
+            if(breach)attack.sweep=HONRO_CORE.crossfallRule(projectile.skillRank).radius;
+            const due=breach?attack.due??=this.touchdown(velocity):null;
+            // A dash is run with up to the first cut. From there the eye keeps its
+            // ground, and whoever dashes goes on through the picture.
+            const through=velocity&&!attack.plain&&story.struck.size>0;
+            if((due||through)&&this.artilleryDisplay){
+              pose=this.artilleryStandPose(e,attack,this.landingView(e,owner,view,due),dt);
+            }else if(attack.melee&&!attack.plain&&this.artilleryDisplay){
               // One close place for every cut, and after the last one the body it threw.
               const swinging=!!owner.meleeAction||attack.clock<.1;
               pose=this.artilleryStandPose(e,attack,swinging||!story.struck.size?this.strikeView(e,owner,attack.heading):view,dt);
@@ -1452,19 +1485,17 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
             pose=this.artilleryStandPose(e,attack,this.landingView(e,owner,view),dt);
             attack.phase=pose?'stand':'resolve';
           }else if(!attack.followActor&&attack.option==='chase'&&projectile&&view.stage==='lone'&&!attack.rig&&
-            !(attack.plain&&attack.impact)&&!(projectile.mode==='bladePull'&&attack.closing&&!attack.plain)){
+            !(attack.plain&&attack.impact)&&!(attack.opening&&!attack.plain)){
             pose=this.artilleryChasePose(e,attack,projectile.xyz,dt,view);
             attack.phase=pose?'chase':'resolve';
             duration=THREE.MathUtils.clamp(.40-attack.flightSpeed*.006,.18,.34);
           }else if(!attack.followActor&&attack.option==='chase'&&!attack.plain){
             if(view.stage==='lone'){
-              // Before the hook bites, the way back to its owner is already open.
-              const me=this.shotBody(e,owner.id),at=projectile.xyz,reel=projectile.mode==='bladePull'&&me;
-              const points=reel?[{...me,z:me.z+.1},{...me,z:me.z+me.height*.9},{x:at.x,y:at.y,z:at.z-.8},at]:view.points,n=points.length;
-              view={...view,stage:reel?'tether':'volley',points,centre:points.reduce((c,p)=>({x:c.x+p.x/n,y:c.y+p.y/n,z:c.z+p.z/n}),{x:0,y:0,z:0})};
+              // Before the hook bites or the spirits rise, their way is already open.
+              view={...view,...attack.opening&&story.foresee(projectile,id=>this.shotBody(e,id))||{stage:'volley'}};
             }
             pose=this.artilleryStandPose(e,attack,view,dt);
-            attack.phase=!pose?'resolve':view.stage==='result'?'after':'stand';
+            attack.phase=!pose?'resolve':view.live?'stand':'after';
             attack.slow=!story.complex;
             if(attack.skip&&e.b.phase==='review')e.b.reviewLeft=Math.min(e.b.reviewLeft??0,.02);
           }else{
@@ -1491,7 +1522,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         const {position,rotation,fov}=this.artilleryDisplay;
         const sameView=pose?.kind===previous?.kind&&pose?.view===previous?.view;
         this.artilleryTransition={position:position.clone(),rotation:rotation.clone(),fov,age:0,
-          duration:sameView ? .22 : duration,anchor:previous?.anchor,focusActor:previous?.focusActor,cutaway:previous?.cutaway,focus:previous?.focus,arc:!!previous?.home&&!pose?.home};
+          duration:sameView ? .22 : duration,anchor:previous?.anchor,focusActor:previous?.focusActor,cutaway:previous?.cutaway,focus:previous?.focus,hold:!pose&&(previous?.home||previous?.kind==='stand')?previous.look.clone():null};
       }
       if(this.artilleryTransition){
         this.artilleryTransition.age+=dt;
@@ -1568,8 +1599,15 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         if(transition){
           const t=transition.age/transition.duration,mix=t*t*(3-2*t);
           const end=camera.position.clone(),start=transition.position;
-          const next=camera.position.copy(start).lerp(end,mix);
-          if(transition.arc)next.y+=Math.sin(Math.PI*mix)*Math.min(3.5,start.distanceTo(end)*.14);
+          const next=camera.position,held=transition.hold&&!pose;
+          // On the way home the outcome stays where it was in the picture: the
+          // eye climbs around it to the tactical stand instead of turning away.
+          if(held){
+            next.copy(homeward(start,transition.hold,end,aim,mix));
+            // Branches that the way back leads through thin out for it.
+            transition.leaves??=[.25,.5,.75].some(m=>leavesHide(swapAxes(homeward(start,transition.hold,end,aim,m)),swapAxes(transition.hold)));
+          }
+          else next.copy(start).lerp(end,mix);
           // Only an intermediate eye close enough to the rear target can use the local mask.
           const blendCutaway=(pose?.kind==='rear'||pose?.cutaway||transition.cutaway)&&pose?.focus&&next.distanceTo(pose.focus.point)<8.5;
           const crossed=!!this.lastEngine.sweepTerrain(swapAxes(end),swapAxes(next),.20);
@@ -1578,10 +1616,11 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
             camera.position.copy(end);
             this.artilleryTransition=null;
           }else{
-            camera.quaternion.slerp(transition.rotation,1-mix);
+            if(held)camera.lookAt(local.copy(transition.hold).lerp(aim,mix));
+            else camera.quaternion.slerp(transition.rotation,1-mix);
             camera.fov=THREE.MathUtils.lerp(transition.fov,camera.fov,mix);
             inside=THREE.MathUtils.lerp(transition.cutaway?1:0,inside,mix);
-            if(!pose){cutawayFocus=transition.focus;cutawayProgress=transition.cutaway?1-mix:0;}
+            if(!pose){cutawayFocus=transition.focus;cutawayProgress=transition.leaves?inside=Math.min(1,3-3*mix):transition.cutaway?1-mix:0;}
           }
         }
         distance=h/(2*Math.tan(camera.fov*rad/2)*k*mapPixelsPerMeter);

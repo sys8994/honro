@@ -4,7 +4,7 @@
 
 2026-12-06 검수 책임 개정: [AI 기술 검수와 사용자 플레이 검수](../../AGENTS.md#기술-검수와-사용자-플레이-검수-2026-12-06-개정)를 우선한다. 아래 과거의 영상·실기·미술 잔여 항목은 사용자 플레이 수락이며 객관 기능 결함과 구별한다.
 
-**[SHOT · 포격과 피격 카메라](genesis/SHOT_PLAN.ko.md)** · [구도 시안과 기예별 목록](genesis/SHOT_STORYBOARD.ko.html) · [CRAFT P-032](genesis/craft/PRINCIPLES.ko.md#p-032) · [SHOT-1 구현](genesis/SHOT_1_REPORT.ko.md)은 직접 조작의 아홉 기예와 조합이다. 현행 수치는 [카메라 규격](CAMERA_BOUNDS.md)에 있다.
+**[SHOT · 포격과 피격 카메라](genesis/SHOT_PLAN.ko.md)** · [구도 시안과 기예별 목록](genesis/SHOT_STORYBOARD.ko.html) · [CRAFT P-032](genesis/craft/PRINCIPLES.ko.md#p-032) · [SHOT-1 구현](genesis/SHOT_1_REPORT.ko.md)은 직접 조작의 아홉 기예와 조합, [SHOT-2](genesis/SHOT_2_REPORT.ko.md)는 전 기예와 설치물·소환·적 차례다. 현행 수치는 [카메라 규격](CAMERA_BOUNDS.md)에 있다.
 
 **[FLOW · 턴제 본편의 탐험과 인물 조작](genesis/FLOW_PLAN.ko.md)** · [FLOW-1B 운상정과 연속 화면](genesis/FLOW_1B_REPORT.ko.md) · [FLOW-1A 장 재편](genesis/FLOW_1A_REPORT.ko.md) · 2막 6장은 독립 운상정, 7장은 벼랑의 부처와 축 · [FLOW-0 당시 구현](genesis/FLOW_0_REPORT.ko.md) · [CRAFT P-031](genesis/craft/PRINCIPLES.ko.md#p-031)
 
