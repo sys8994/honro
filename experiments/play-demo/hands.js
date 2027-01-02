@@ -28,6 +28,10 @@ const H={
     }
     return out;
   },
+  // 한 지점에 떨어뜨릴 각도와 힘.
+  at(x,y,z,{skill=A().selected,elev=[10,20,30,40],lo=.25,hi=1,step=.05}={}){const e=E(),u=e.active,s=C().SKILLS[skill],a=e.actorWorld(u),an=Math.atan2(-(y-a.y),x-a.x)*180/Math.PI,out=[];
+    for(const el of elev){let best;for(let p=lo;p<=hi+1e-6;p+=step){let q;try{q=e.predict(u,s,an,p,undefined,true,false,el);}catch{continue;}if(!q.xyz)continue;const d=Math.hypot(q.xyz.x-x,q.xyz.y-y,(q.xyz.z-z)*.6);if(!best||d<best.d)best={angle:+an.toFixed(2),elev:el,power:+p.toFixed(3),d:+d.toFixed(2),n:(q.affected||[]).length,hit:[q.xyz.x,q.xyz.y,q.xyz.z].map(v=>+v.toFixed(1))};}if(best)out.push(best);}
+    return out.sort((a,b)=>a.d-b.d);},
   // 사람이나 적을 실제로 설 수 있는 바닥에만 옮긴다.
   put(id,x,y,z=Infinity,face){const e=E(),u=e.unit(id),sp=e.combat3d??G.HonroTopview.spatial,foot=sp.support?.(x,y,z,t=>t.landable);
     if(!foot)return null;const l=sp.toLegacy({x,y,z:foot.z},foot);u.x=l.x;u.y=l.y+u.h/2;u.tvCteSupport=l;delete u.tvPath;
@@ -46,7 +50,8 @@ const H={
     if(!s.__free){s.__free=true;let own=s.artilleryPose,tr=s.artilleryTransition;Object.defineProperty(s,'artilleryPose',{configurable:true,get:()=>H.free??own,set:x=>{own=x;}});Object.defineProperty(s,'artilleryTransition',{configurable:true,get:()=>H.free?null:tr,set:x=>{tr=x;}});const cl=s.currentLens;s.currentLens=function(...a){if(H.free)this.lens=null;return cl.apply(this,a);};}
     s.lens=null;},
   css(text){let n=document.getElementById('demo-css');if(!n){n=document.createElement('style');n.id='demo-css';document.head.append(n);}n.textContent=text;},
-  hud(on){H.css('.debug-badge,#bgm-now-playing,.battle [class*=bgm]{display:none!important}'+(on?'':'.battle-screen>*:not(.battle-view),#app>*:not(.battle-screen),#notice,#modal{visibility:hidden!important}.battle-screen>*:not(.battle-view) *{visibility:hidden!important}'));},
+  hudStyle(bare,view){H.css('.debug-badge,#bgm-now-playing,.battle [class*=bgm]{display:none!important}#banter,#notice{opacity:0!important}'+(bare?'.battle-screen>*:not(.battle-view),#app>*:not(.battle-screen),#modal{opacity:0!important}':'')+(view?'#battlecanvas{opacity:0!important}':''));},
+  hud(on){H.css('.debug-badge,#bgm-now-playing,.battle [class*=bgm]{display:none!important}'+(on?'':'.battle-screen>*:not(.battle-view),#app>*:not(.battle-screen),#notice,#modal{opacity:0!important}'));},
 };
 G.__h=H;
 })();

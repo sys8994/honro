@@ -10,6 +10,7 @@ export async function open({w=960,h=540,scale=1,style='direct',seconds=60,qualit
   const errors=[];page.on('pageerror',e=>{errors.push(e.message);if(log)console.log('!',e.message.slice(0,300));});page.on('console',m=>{if(m.type()==='error'&&log)console.log('?',m.text().slice(0,300));});
   await page.addInitScript(`globalThis.__capSeconds=${seconds};try{localStorage.setItem('honro-control-style','${style}');localStorage.setItem('honro-graphics-v1',JSON.stringify({quality:'${quality}',fps:0,idle:false}));}catch{}`);
   if(!process.env.NOCLOCK)await page.addInitScript({path:path.join(import.meta.dirname,'clock.js')});
+  if(process.env.BLIND!=='0')await page.addInitScript('globalThis.__cap&&(__cap.blind=true);');
   await page.goto(`http://127.0.0.1:${srv.address().port}/`,{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>globalThis.HonroApp?.screen==='title'&&globalThis.HonroTopview?.world3d,null,{timeout:180000});
   return {page,errors,close:async()=>{await b.close();srv.close();}};
@@ -18,7 +19,7 @@ export async function stage(page,n,{level,skills={},rank=5}={}){ // 게임의 �
   await page.evaluate(async([n,level,skills,rank])=>{
     const app=HonroApp,C=HONRO_CORE;app.setDebugMode(true);const p=app.profile,L=level??C.recommendedLevel(n);
     for(const [c,h] of Object.entries(p.heroes)){h.xp=C.xpAtLevel(L);h.honroDebugSkills=true;
-      const base=C.baseSkill(c),list=[base,...(skills[c]??[])];h.ranks[base]=Math.max(1,Math.min(rank,3));for(const id of list.slice(1))h.ranks[id]=rank;
+      const base=C.baseSkill(c),list=[base,...(skills[c]??[])];h.ranks[base]=Math.max(1,Math.min(rank,3));for(const s of Object.values(C.SKILLS))if(s.cls===c&&!s.passive&&s.id!==base)h.ranks[s.id]=rank;
       p.loadouts[c]=list.slice(0,4);C.sanitizeLoadout(p,c);}
     await HonroCampaignLoader.ensureStage(n);globalThis.__cap?.hold?.();app.launch(n);
   },[n,level,skills,rank]);
