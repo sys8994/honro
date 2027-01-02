@@ -123,6 +123,8 @@ export function createPlaces(models=null){
         m.onBeforeCompile=shader=>{shader.uniforms.rbLamp=lamplit.rbLamp;shader.fragmentShader='uniform float rbLamp;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance*=rbLamp;');};
       }
       if(!row.leaf&&!row.emissive&&!row.metal)addFrost(m);
+      // Every shape on this shelf is cut to one vertex layout: what shares a material can go out together.
+      m.userData.gather=!row.leaf;
       if(row.leaf)foliageMaterial(m,{...row.leaf,key:'act2 '+name});
       return m;
     })();

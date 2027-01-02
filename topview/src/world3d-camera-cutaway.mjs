@@ -174,7 +174,7 @@ export function createCameraCutaway({clean=false,land=null}={}){
           #endif
           vCutWorld=(modelMatrix*cutWorld).xyz;
           ${role==='prop'?`
-          #ifdef USE_INSTANCING
+          #if defined(USE_INSTANCING) || defined(USE_BATCHING)
             vCutFoot=vec3((modelMatrix*cutRoot).xz,cutTall);
           #else
             vCutFoot.z=-1.0;

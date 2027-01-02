@@ -54,6 +54,9 @@ export function addRockDetail(material,{near=8,far=15,relief=1.15,albedo=.62}={}
         #ifdef USE_INSTANCING
           place=modelMatrix*instanceMatrix;
         #endif
+        #ifdef USE_BATCHING
+          place=modelMatrix*batchingMatrix;
+        #endif
         vRockAt=(place*vec4(transformed,1.)).xyz;
       }`);
     shader.fragmentShader=shader.fragmentShader.replace('#include <normal_pars_fragment>','#include <normal_pars_fragment>'+pars).replace('#include <normal_fragment_maps>',body);

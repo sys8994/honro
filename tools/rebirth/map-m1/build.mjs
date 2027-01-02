@@ -1,13 +1,13 @@
 // Writes the chapter's map, campaign file and runtime data from plan.mjs.
-//   node tools/rebirth/map-m1/build.mjs [--check]
-import {withGimmicks} from '../../../topview/tools/gimmick-list.mjs';
+//   node tools/rebirth/map-m1/build.mjs [--story: write campaign.json anew as well]
+import {gimmickEntities,withGimmicks} from '../../../topview/tools/gimmick-list.mjs';
 import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {GRID,PLAY,YARD,CLIMB,WALK,POOLS,LAMPS,LOGS,TREE,SHRINE,CAIRN,CART,CAMP,PASS_SET} from './plan.mjs';
 import {sculpt,fbm,noise,hash,smooth,nearest,clamp} from './sculpt.mjs';
 import {ROCKS} from './rocks.mjs';
 import {plant} from './plant.mjs';
-import {campaign,units,locations} from './story.mjs';
+import {campaign,locations} from './story.mjs';
 import * as offroad from './offroad.mjs';
 import {buildCtePacket,resolveCteHydrology} from '../../../topview/src/cte/map.mjs';
 import {heroEntities} from '../../../topview/src/rebirth/m1/hero-layout.mjs';
@@ -53,7 +53,9 @@ for(let j=0;j<h;j++)for(let i=0;i<w;i++){
 const cellOf=(x,y)=>[Math.floor((x-ox)/cell),Math.floor((y-oy)/cell)];
 const water=POOLS.map(p=>({id:p.id,level:p.level,flow:p.flow,cells:land.pools[p.id],seed:{x:p.at[0],y:p.at[1]}}));
 const structures=land.decks.map(b=>({id:b.id,kind:'bridge',style:b.style,strength:b.strength,start:b.start.map(v=>round(v)),end:b.end.map(v=>round(v)),width:b.width,deckLift:.025}));
-const spots=locations(land);
+const spots=locations(land),here=new URL('../../../topview/editable/cte/act1-01/',import.meta.url),before=JSON.parse(fs.readFileSync(new URL('final.hmap.json',here)));
+// Who stands where is kept from the map as it is: others work on it, here and in campaign.json.
+const units=before.entities.filter(e=>e.kind==='unit');
 const source={
   schemaVersion:1,mapId:'act1-01-cte2',campaign:{stage:1},
   grid:{cellMeters:cell,width:w,height:h,origin:[ox,oy]},playBounds:PLAY,
@@ -109,19 +111,23 @@ for(const body of source.terrainBodies)for(const f of meshTerrainBody(body)){
   for(let j=Math.floor((Math.min(...ys)-oy)/cell);j<=(Math.max(...ys)-oy)/cell;j++)for(let i=Math.floor((Math.min(...xs)-ox)/cell);i<=(Math.max(...xs)-ox)/cell;i++)
     if(i>=0&&j>=0&&i<w&&j<h&&hi>roofAt(i,j)-.1)stone[j*w+i]=1;}
 const onRock=(x,y,r)=>{const [i0,j0]=cellOf(x-r,y-r),[i1,j1]=cellOf(x+r,y+r);for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(stone[j*w+i])return true;return false;};
-source.entities=[...units(land),...made,...inn.entities,...plant(land,{inn:[...inn.entities,...made],spots,doodads,materials,onRock})];
+source.entities=[...units,...made,...inn.entities,...plant(land,{inn:[...inn.entities,...made,...gimmickEntities('act1-01').map(e=>({...e,hold:Math.max(1.75,(doodads[e.asset].rx??40)/40*(e.scale??1))})),...units.filter(e=>Number.isFinite(e.x)).map(e=>({...e,hold:1.15}))],spots,doodads,materials,onRock})];
 // The places off the road come last: nothing planted before them may move.
 const touched=offroad.shape(land);offroad.paint(materials,land);
 source.terrain.heights=Array.from(land.z,v=>round(v));
-source.entities=source.entities.flatMap(e=>{const to=offroad.moved[e.id];return to===null?[]:to?[{...e,x:to[0],y:to[1]}]:[e];});
 source.entities.push(...offroad.things);
 source.terrainBodies.push(...offroad.bodies());
 console.log('off the road',touched.length,'heights');
-const settle=()=>buildCtePacket(source,doodads,{draft:true});
+const fixed=new Set([...units,...made,...inn.entities].map(e=>e.id)),dropped=[];
+// Where the foot of something that grew reaches under the skirt of a rock, it gives way.
+const settle=()=>{for(let tries=0;;tries++)try{return buildCtePacket(source,doodads,{draft:true});}catch(error){
+  const hit=/embedded body .*\(cell (\d+),(\d+)/.exec(error.message);if(!hit||tries>40)throw error;
+  const x=ox+(+hit[1]+.5)*cell,y=oy+(+hit[2]+.5)*cell,near=source.entities.filter(e=>!fixed.has(e.id)&&Math.hypot(e.x-x,e.y-y)<cell*1.5+.6*(e.scale??1));
+  if(!near.length)throw error;
+  source.entities=source.entities.filter(e=>!near.includes(e));dropped.push(...near.map(e=>e.id));
+}};
 let packet=settle();
 console.log('rocks',source.terrainBodies.length,'settled in',Math.round(performance.now()-t0),'ms');
-const fixed=new Set([...units(land),...made,...inn.entities].map(e=>e.id));
-const dropped=[];
 for(let pass=0;pass<4;pass++){
   const wrong=new Set((packet.diagnostics??[]).map(d=>d.id));
   for(const d of packet.diagnostics??[])if(/^off-/.test(d.id))console.log('! off the road',d.id,d.message);
@@ -133,13 +139,15 @@ for(let pass=0;pass<4;pass++){
 }
 if(eased.size)console.log('rock eased',[...eased].map(e=>e.join(' x')).join(', '));
 for(const e of source.entities)delete e.keep;
+// Nothing grows on a thing that is not there.
+{const there=new Set(source.entities.map(e=>e.id));source.entities=source.entities.filter(e=>!e.part||there.has(e.part));}
 const left=packet.diagnostics??[];
 console.log(`compile ${Math.round(performance.now()-t0)} ms, entities ${source.entities.length}, dropped ${dropped.length}`);
 if(dropped.length)console.log('dropped',dropped.slice(0,60).join(' '));
 for(const d of left)console.log('!',d.id,d.kind??'',d.message);
 source.entities=withGimmicks(source.entities,'act1-01',e=>!fixed.has(e.id));
 fs.writeFileSync(root+'topview/editable/cte/act1-01/final.hmap.json',JSON.stringify(source)+'\n');
-fs.writeFileSync(root+'topview/editable/cte/act1-01/campaign.json',JSON.stringify(campaign(land),null,2)+'\n');
+if(process.argv.includes('--story'))fs.writeFileSync(root+'topview/editable/cte/act1-01/campaign.json',JSON.stringify(campaign(land),null,2)+'\n');
 const xy=a=>a.map(v=>round(v,2));
 const thin=line=>line.filter((_,i)=>i%3===0||i===line.length-1).map(p=>xy(p.slice(0,2)));
 fs.writeFileSync(root+'topview/src/rebirth/m1/pass.mjs',`// Written by tools/rebirth/map-m1. World metres: x east, y south.

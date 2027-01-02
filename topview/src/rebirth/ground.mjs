@@ -131,7 +131,7 @@ export function createGround(packet,art,opening=true,land=null){
   const step=.4,nx=Math.round(W/step)+1,ny=Math.round(H/step)+1;
   const raw=new Float32Array(nx*ny).fill(-Infinity),soft=new Float32Array(nx*ny),free=new Float32Array(nx*ny),wild=new Float32Array(nx*ny),routeDistance=new Float32Array(nx*ny);
   // `woodland`: this land's trees stand close enough to make the floor they stand on.
-  const grove=land?.woodland?new Uint8Array(nx*ny):null;
+  const grove=land?.woodland||opening?new Uint8Array(nx*ny):null;
   const at=(field,x,y)=>{
     const u=clamp((x-ox)/step,0,nx-1.001),v=clamp((y-oy)/step,0,ny-1.001),i=u|0,j=v|0,f=u-i,g=v-j,k=j*nx+i;
     return lerp(lerp(field[k],field[k+1],f),lerp(field[k+nx],field[k+nx+1],f),g);

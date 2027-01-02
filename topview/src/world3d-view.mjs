@@ -784,7 +784,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       rebirth?.prepareScenery(visible);
       // Low sight lines reach beyond the opening frustum. Spread uploads
       // of the same instanced materials over the shader linking frames.
-      if(textures)for(const o of visible.children)if(o.isInstancedMesh){
+      if(textures)for(const o of visible.children)if(o.isInstancedMesh||o.isBatchedMesh){
         const m=o.material;
         for(const map of [m.map,m.normalMap,m.roughnessMap,m.aoMap,m.metalnessMap,m.emissiveMap])
           if(map?.image?.width>=256)textures.add(map);
@@ -801,7 +801,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       // draw. Borrow one deployed example per program for the same tiny pass.
       const selected=new Set();
       world.traverse(mesh=>{
-        if(!(mesh.isSkinnedMesh||mesh.isInstancedMesh&&mesh.count&&mesh.visible))return;
+        if(!(mesh.isSkinnedMesh||mesh.isBatchedMesh||mesh.isInstancedMesh&&mesh.count&&mesh.visible))return;
         const program=programs.get(mesh.material);
         if(!program||selected.has(program))return;
         selected.add(program);

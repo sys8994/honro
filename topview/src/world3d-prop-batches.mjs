@@ -1,6 +1,7 @@
 import {applyShadowPolicy,dynamicShadowLayer,propShadowLayer,invalidateStaticShadows,shadowParticipation} from './world3d-shadow.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {needleMargin,primeNeedles} from './rebirth/foliage.mjs';
+import {gatheredProps,gathers} from './world3d-prop-gather.mjs';
 import {deformVegetationBounds,deformVegetationPoint,deformVegetationProxy,patchVegetationShader} from './world3d-vegetation-deform.mjs';
 
 const sectorMeters=18,beaconMeters=12;
@@ -21,6 +22,18 @@ function sectorSize(tiers){
   return size;
 }
 const getSector=({x,z},tiers)=>{const m=sectorSize(tiers);return m+':'+Math.floor(x/m)+':'+Math.floor(z/m);};
+// What is drawn together is not what is looked for together. A far tree is a few hundred triangles; a wood of ten kinds in three
+// tiers, cut into close squares, would be a draw for nearly every tree. The lighter a tier is, the wider the square it gathers over.
+const plotSteps=[[2600,72],[9000,36]],crowd=24,plotByParts=new WeakMap();
+function plotSize(parts){
+  let size=plotByParts.get(parts);
+  if(!size){
+    const n=parts.reduce((n,{model})=>n+triangles(model),0);
+    size=plotSteps.find(([most])=>n<=most)?.[1]??sectorMeters;
+    plotByParts.set(parts,size);
+  }
+  return size;
+}
 const skipRaycast=()=>{};
 const unitSphere=new THREE.Sphere(new THREE.Vector3(),1);
 const coverPart=name=>/^Front|roof|thatch|eaves/i.test(name);
@@ -50,6 +63,12 @@ function tierBounds(tiers){
     boundsByTiers.set(tiers,envelope);
   }
   return envelope;
+}
+
+// How high a slender thing stands, one number for all its parts: the sight window opens a mast whole and leaves a lamp whole. Broad ones: -1.
+function tallness(tiers){
+  const {min,max}=tierBounds(tiers),wide=Math.max(-min.x,max.x,-min.z,max.z);
+  return wide<Math.min(2.6,Math.max(1.3,max.y*.6))?max.y:-1;
 }
 
 function ellipsoid(box,center,scale){
@@ -111,7 +130,7 @@ function projectedTier(entry,frame){
 
 export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghost=false,releaseMaterials,disposeMaterials,dynamicGroup}={}){
   if(shadows)group.userData.shadowRevision??=0;
-  const placed=new Map(),objects=new Map(),sectors=new Map(),batches=new Set(),dirty=new Set();
+  const placed=new Map(),objects=new Map(),sectors=new Map(),plots=new Map(),batches=new Set(),dirty=new Set();
   const dirtySectors=new Set();
   const partKeys=new Map();
   const variants=new Map(),ghostColors=new Map();
@@ -164,6 +183,24 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     return material;
   }
 
+  // Houses, sheds and what stands about them; a thing set out by the dozen (paving, posts) is cheaper as instances of one shape.
+  const crowds=new Map();
+  const gathered=shadows&&!ghost?gatheredProps(group,{
+    renderMaterial:material=>renderMaterial(material),
+    cutTall:tallness,
+    visit(frustum,take){
+      for(const sector of sectors.values()){
+        if(!frustum.intersectsBox(sector.bounds))continue;
+        for(const entry of sector.objects)if(entry.gathered&&(entry.delta||frustum.intersectsBox(entry.drawBox)))take(entry);
+      }
+    },
+    hidden:(entry,part)=>entry.inside&&coverPart(part),
+  }):null;
+  const gathersEntry=({tiers,kind})=>!!gathered&&!kind&&(crowds.get(tiers)??0)<=crowd;
+  function countCrowds(details){
+    for(const {description:{tiers}} of details)crowds.set(tiers,(crowds.get(tiers)??0)+1);
+  }
+
   function releaseVariantMaterials(){
     for(const cached of variants.values())for(const material of cached.values())material.dispose();
   }
@@ -202,10 +239,18 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
   function sectorAt(key){
     let sector=sectors.get(key);
     if(!sector){
-      sector={key,objects:new Set(),batches:new Map(),bounds:new THREE.Box3()};
+      sector={key,objects:new Set(),bounds:new THREE.Box3()};
       sectors.set(key,sector);
     }
     return sector;
+  }
+
+  function plotAt(entry,parts){
+    const m=Math.max(plotSize(parts),sectorSize(entry.tiers)),{x,z}=entry.at,key=ghost?'preview':m+':'+Math.floor(x/m)+':'+Math.floor(z/m);
+    let plot=plots.get(key);
+    if(!plot)plots.set(key,plot={key,objects:new Set(),batches:new Map()});
+    plot.objects.add(entry.id);entry.plots.add(plot);
+    return plot;
   }
 
   // An 18 m sector may touch the lens with only a single tree. Trim the
@@ -277,21 +322,19 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     else group.add(mesh);
   }
 
-  function batchFor(entry,part,tier,shadow){
+  function batchFor(entry,part,tier,shadow,plot){
     if(!partKeys.has(part.model))partKeys.set(part.model,partKeys.size);
     // Shared A/B pine profiles use the same primitive and material objects.
     const kind=entry.kind,{attributes}=part.model.geometry;
-    // How high a slender thing stands, one number for all its parts: the sight window opens a mast whole and leaves a lamp whole. Broad ones: -1.
     if(!shadow&&!attributes.cutTall){
-      const {min,max}=tierBounds(entry.tiers),wide=Math.max(-min.x,max.x,-min.z,max.z);
-      part.model.geometry.setAttribute('cutTall',new THREE.InstancedBufferAttribute(new Float32Array([wide<Math.min(2.6,Math.max(1.3,max.y*.6))?max.y:-1]),1,false,1e6));
+      part.model.geometry.setAttribute('cutTall',new THREE.InstancedBufferAttribute(new Float32Array([tallness(entry.tiers)]),1,false,1e6));
     }
     const key=`${partKeys.get(part.model)}:${part.material.id}:${kind??''}:${shadow?'shadow':tier}`;
-    let batch=entry.sector.batches.get(key);
+    let batch=plot.batches.get(key);
     if(!batch){
-      batch={part,sector:entry.sector,key,shadow,tier,kind,ids:[],slots:new Map(),changed:new Set(),
+      batch={part,key,shadow,tier,kind,ids:[],slots:new Map(),changed:new Set(),
         changedDeform:new Set(),changedContact:new Set(),bounds:new THREE.Box3()};
-      entry.sector.batches.set(key,batch);
+      plot.batches.set(key,batch);
       batches.add(batch);
       allocate(batch,8);
     }
@@ -313,11 +356,11 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     const mesh=batch.mesh;
     if(slot===undefined||batch.shadow||!entry.charred&&!entry.scorched&&!mesh.instanceColor)return;
     const roof=/roof|thatch|eaves/i.test(batch.part.model.name);
-    const stain=entry.charred&&(!entry.roofOnly||roof)?charcoal:
-      entry.scorched&&(entry.scorched!=='house'||roof)?smoked:white;
-    mesh.setColorAt(slot,stain);
+    mesh.setColorAt(slot,stainOf(entry,roof)??white);
     mesh.instanceColor.needsUpdate=true;
   }
+  const stainOf=(entry,roof)=>entry.charred&&(!entry.roofOnly||roof)?charcoal:
+    entry.scorched&&(entry.scorched!=='house'||roof)?smoked:null;
   function markDirty(batch){
     // Visual LOD never touches casters. Invalidate before freeSector
     // can remove the final shadow batch from the upload queue.
@@ -387,7 +430,7 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
       }
       counters.slotWrites++;
     }
-    // Empty buckets stay warm while their sector has resident objects. Crossing
+    // Empty buckets stay warm while their square has resident objects. Crossing
     // a LOD boundary and returning does not repeatedly allocate a GPU buffer.
     if(!batch.mesh.count){
       batch.mesh.visible=false;
@@ -396,20 +439,32 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     markDirty(batch);
   }
 
-  function freeSector(sector){
-    if(sector.objects.size)return;
-    for(const batch of sector.batches.values()){
+  function leavePlots(entry,keep){
+    for(const plot of entry.plots){
+      if(keep?.has(plot))continue;
+      plot.objects.delete(entry.id);
+      if(!plot.objects.size)freePlot(plot);
+    }
+  }
+  function freePlot(plot){
+    for(const batch of plot.batches.values()){
       batch.mesh.removeFromParent();
       releaseBuffers(batch.mesh,batch.kind);
       dirty.delete(batch);
       batches.delete(batch);
     }
+    plots.delete(plot.key);
+  }
+
+  function freeSector(sector){
+    if(sector.objects.size)return;
     sectors.delete(sector.key);
     dirtySectors.delete(sector);
   }
 
   function changeBatches(entry,parts,tier,shadow,previous=[],previousPose){
-    const next=parts.map(part=>batchFor(entry,part,tier,shadow));
+    if(!parts.length){for(const batch of previous)removeSlot(batch,entry.id);return [];}
+    const plot=plotAt(entry,parts),next=parts.map(part=>batchFor(entry,part,tier,shadow,plot));
     for(const batch of previous)if(!next.includes(batch))removeSlot(batch,entry.id);
     for(const batch of next)write(batch,entry,previousPose);
     return next;
@@ -483,24 +538,30 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     placed.delete(id);
     if(!entry)return;
     setMoving(id,false);
+    gathered?.detach(entry);
     for(const batch of [...entry.visual,...entry.casters])removeSlot(batch,id);
+    leavePlots(entry);
     entry.sector.objects.delete(entry);
     dirtySectors.add(entry.sector);
     freeSector(entry.sector);
     objects.delete(id);
   }
 
+  const drawnAlone=(entry,tier)=>entry.gathered?entry.tiers[tier].filter(({material})=>!gathers(material)):entry.tiers[tier];
+
   function apply(object,{transform,tiers,shadow,kind,coefficients},stamp){
     const id=object.id,old=objects.get(id);
     if(old?.moving)setMoving(id,false);
     placed.set(id,{asset:object.asset,transform,modelCount:tiers[0].length});
     if(id===animatedGate)return;
+    if(old)gathered?.detach(old);
     rotation.setFromAxisAngle(up,transform.yaw);
     if(transform.slope)rotation.premultiply(slopeRotation.setFromUnitVectors(up,transform.slope));
     const pose=transform.matrix??new THREE.Matrix4().compose(transform.at,rotation,scale.fromArray(transform.scale));
     const sector=sectorAt(ghost?'preview':getSector(transform.at,tiers));
     if(old&&old.sector!==sector){
       for(const batch of [...old.visual,...old.casters])removeSlot(batch,id);
+      leavePlots(old);
       old.sector.objects.delete(old);
       dirtySectors.add(old.sector);
       freeSector(old.sector);
@@ -512,16 +573,22 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
       const deformed=deformVegetationProxy(matrix,coefficients);
       return {matrix:deformed,inverse:deformed.clone().invert()};
     }):shape.proxies;
-    const entry={id,stamp,sector,tiers,shape,proxies,kind,coefficients,box,drawBox,matrix:pose,inverse:pose.clone().invert(),
+    const entry={id,stamp,sector,at:transform.at,plots:new Set(),tiers,shape,proxies,kind,coefficients,box,drawBox,matrix:pose,inverse:pose.clone().invert(),
       center:box.getCenter(new THREE.Vector3()),size:box.getSize(new THREE.Vector3()),
       tier:old?.tiers===tiers?old.tier:undefined,visual:[],casters:[]};
     entry.tier=entry.displayTier=projectedTier(entry,frame);
     const sameSector=old?.sector===sector;
-    entry.visual=changeBatches(entry,tiers[entry.tier],entry.tier,false,sameSector?old.visual:undefined,old?.matrix);
+    if(gathersEntry(entry))gathered.attach(entry);
+    entry.visual=changeBatches(entry,drawnAlone(entry,entry.tier),entry.tier,false,sameSector?old.visual:undefined,old?.matrix);
     if(shadows){
       entry.casters=changeBatches(entry,shadow.filter(part=>shadowParticipation(part.material,'surface',part.model.geometry).cast),0,true,sameSector?old.casters:undefined,old?.matrix);
     }
-    if(sameSector)sector.objects.delete(old);
+    if(sameSector){
+      // The same spot of ground need not be the same square for every tier: what the old pose drew elsewhere goes.
+      for(const batch of [...old.visual,...old.casters])if(!entry.visual.includes(batch)&&!entry.casters.includes(batch))removeSlot(batch,id);
+      leavePlots(old,entry.plots);
+      sector.objects.delete(old);
+    }
     sector.objects.add(entry);
     dirtySectors.add(sector);
     objects.set(id,entry);
@@ -551,6 +618,8 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
         const ids=new Set(rows.map(row=>row.id));
         for(const id of placed.keys())if(!ids.has(id))remove(id);
       }else for(const id of removeIds)remove(id);
+      if(full||!crowds.size)countCrowds(details);
+      gathered?.reserve(details.map(({description})=>description).filter(gathersEntry));
       for(const {row,stamp,description} of details)apply(row,description,stamp);
       lastTerrain=terrain;
       lastCell=map.cell;
@@ -587,9 +656,10 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
         // hysteresis threshold on re-entry.
         const tier=away?entry.tiers.length-1:(entry.displayTier=projectedTier(entry,frame));
         if(tier===entry.tier)continue;
-        entry.visual=changeBatches(entry,entry.tiers[tier],tier,false,entry.visual);
+        entry.visual=changeBatches(entry,drawnAlone(entry,tier),tier,false,entry.visual);
         distribution=undefined;
         entry.tier=tier;
+        if(entry.gathered)gathered.touch();
       }
     }
     flush();
@@ -692,6 +762,15 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
         visibleTriangles+=count;
       }
     }
+    const town=gathered?.stats();
+    if(town){
+      drawBatches+=town.lots;visibleBatches+=town.batches;matrixBytes+=town.bytes;
+      for(const entry of objects.values())if(entry.gathered){
+        const count=entry.gathered[entry.tier].reduce((n,{shape})=>n+shape.count/3,0);
+        totalTriangles+=count;
+        if(!frame||frustum.intersectsBox(entry.drawBox))visibleTriangles+=count;
+      }
+    }
     return {instances:placed.size,batches:drawBatches,triangles:totalTriangles,alphaTriangles,
       visibleBatches,visibleTriangles,shadowTriangles,matrixBytes,matrixBuffers:batches.size,sectors:sectors.size,lodCounts,
       deformationBuffers,deformationBytes,deformedInstances};
@@ -708,7 +787,7 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     // their material variants only, with no spare slots or instance uploads.
     prepareLods(group,inView=false){
       const sources=new Map();
-      for(const {tiers,kind,drawBox,tier:current} of objects.values()){
+      for(const {tiers,kind,drawBox,tier:current,gathered:one} of objects.values()){
         if(inView&&(!current||!frustum.intersectsBox(drawBox)))continue;
         if(tiers.length<2)continue;
         if(!sources.has(kind))sources.set(kind,new Set());
@@ -717,7 +796,7 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
         // can bring the same object into the next finer tier.
         const samples=inView?[tiers[current-1]]:tiers;
         for(const tier of samples)for(const {model,material} of tier){
-          if(seen.has(material))continue;
+          if(seen.has(material)||one&&gathers(material))continue;
           seen.add(material);
           const variant=renderMaterial(material,kind);
           group.add(new THREE.InstancedMesh(model.geometry,variant,0));
@@ -730,6 +809,7 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
       const entry=objects.get(id);
       if(!entry)return;
       if(replaced&&entry.replaced)return;
+      const stained=!!entry.charred!==!!charred;
       entry.replaced=replaced;
       entry.delta=delta;entry.open=open;entry.roofOnly=roofOnly;entry.charred=charred;
       if(open&&delta&&!replaced){
@@ -738,18 +818,21 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
       }
       for(const batch of entry.visual)write(batch,entry);
       for(const batch of entry.casters)write(batch,entry);
+      if(entry.gathered){gathered.pose(entry);if(stained)gathered.tint(entry,roof=>stainOf(entry,roof));}
     },
     scorch(id,family){
       const entry=objects.get(id);
       if(!entry||entry.scorched===family)return;
       entry.scorched=family;
       for(const batch of entry.visual)tintSlot(batch,batch.slots.get(id),entry);
+      if(entry.gathered)gathered.tint(entry,roof=>stainOf(entry,roof));
     },
     revealRoom(id,inside){
       const entry=objects.get(id);
       if(!entry||!!entry.inside===inside)return;
       entry.inside=inside;
       for(const batch of entry.visual)write(batch,entry);
+      gathered?.touch();
       flush();
     },
     setMoving,
@@ -757,6 +840,7 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     installCutaway(install){
       cutaway=install;
       for(const batch of batches)if(!batch.shadow)batch.mesh.material=renderMaterial(batch.part.material,batch.kind);
+      gathered?.remake();
       return source=>renderMaterial(source);
     },
     visualOccluded(caster,firstVisible,distance){
@@ -777,6 +861,7 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     releaseGpu(){
       if(disposed)return;
       for(const {mesh,kind} of batches)releaseBuffers(mesh,kind);
+      gathered?.releaseGpu();
       releaseVariantMaterials();
       releaseMaterials?.();
     },
@@ -786,6 +871,8 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
         sector.objects.clear();
         freeSector(sector);
       }
+      for(const plot of plots.values())freePlot(plot);
+      gathered?.dispose();
       objects.clear();
       placed.clear();
       summary=distribution=undefined;
