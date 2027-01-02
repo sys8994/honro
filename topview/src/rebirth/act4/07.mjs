@@ -26,14 +26,14 @@ function moonlight(ctx){
   const o=ctx.mesh(g,m,{role:'none'});o.frustumCulled=false;return m;
 }
 export default {
-  profile:'act4-07',land:()=>import('./lands/07.mjs').then(m=>m.default),palette:[{...moonsea},{...moonsea,
+  profile:'act4-07',sight:300,land:()=>import('./lands/07.mjs').then(m=>m.default),palette:[{...moonsea},{...moonsea,
     // Indoors, once the fire has come down the hollow: lamp-coloured air, and the night only in the windows.
     sun:c(1.0,.62,.30),strength:4.2,direction:polar(118,52),sky:c(.62,.40,.22),ground:c(.42,.23,.10),fill:2.9,environment:1.5,
     fogColor:c(.060,.032,.014),fogGlow:c(.34,.17,.06),exposure:1.62,shadowsTint:c(.004,.000,-.004),lightsTint:c(.010,.003,-.006),aoTint:c(.58,.42,.32),vignette:.32}],
   blend:(b,app,ctx)=>ctx.follow('indoors',ctx.flag('beacon',b),5)*ctx.near(ctx.eye(b,app),[TOWER[0],TOWER[1],23,7]),
   traits:{village:true,ring:true,woods:true,cover:true,leaves:false,sun:true,lamp:{power:1.7,reach:1.5}},
   dress(ctx){
-    createSea(ctx,{deep:[.006,.020,.036],shallow:[.018,.062,.078],sun:[.75,1.0,1.4],swell:.24,chop:.12,clear:1.6,surf:.9,mud:0,sand:[.10,.105,.11],seconds:11});
+    createSea(ctx,{deep:[.006,.020,.036],shallow:[.018,.062,.078],sun:[.75,1.0,1.4],swell:.24,chop:.12,clear:1.6,surf:.9,mud:0,sand:[.10,.105,.11],seconds:11,bank:{top:13,ragged:.75,dense:.038,reach:26,tone:[1.15,1.15,1.12],lift:.70}});
     white=spray(ctx,{tint:[.42,.52,.62],points:[[62,138,2.4],[82,138,3],[97,133,2.4],[109,136,3],[143,129,3.2],[163,113,3],[8,136,2.6],[3,112,2.4]]});
     // Six hundred years of names. They hang clear of the stairs and of the crossing on the third floor.
     const rows=[],[X,Y]=TOWER,top=BASE+floors[lampStorey-1]-3.4;

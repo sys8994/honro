@@ -4,7 +4,8 @@ import {afloat,farTower,gulls} from './coast.mjs';
 import {createGlasswort} from './glasswort.mjs';
 import {createHerons} from '../act1/herons.mjs';
 
-// 31장. Where the river ends. The boat comes in with the water.
+// 31장. Where the river ends, and where the picture stops: reeds and empty hulls in
+// ink, the far shore in bare silk, and the tower let down into it from above. The boat comes in with the water.
 const BERTH=[34.9,44.4],OUT=[92,-6],SECONDS=16;
 // They stand round the still water in the reeds, and leave together when somebody walks out on the plank.
 const HERONS=[{at:[56.4,122.6,-.62],face:2.3,away:[.62,.78],size:1.12},{at:[59.4,120.2,-.5],face:-1.2,away:[.8,.6],late:.5,size:1.05},{at:[50.2,123.4,-.4],face:.5,away:[-.2,.98],late:.9,size:1.1},{at:[88.6,104.8],face:2.8,away:[.5,-.86],late:.2,size:1.1}];
@@ -14,10 +15,10 @@ const GLASSWORT=[[[121.4,109.4],[3.2,1.7],40],[[123.4,116.6],[4.6,1.5],-14],[[11
   [[99.4,37.4],[3.6,1.6],24],[[102.6,34],[2.2,1.4],-20,.8],[[129.6,34.2],[4.4,1.5],-16],[[134.6,31.6],[3,1.3],14,.8],[[138.4,37.8],[2.2,1.2],30,.6],[[84.6,37.4],[2.6,1.4],50,.7],[[121.6,41],[3,1.2],8,.8]].map(([at,r,yaw,thick])=>({at,r,yaw,thick}));
 let glass,far,birds,boats,boat,herons,clock=0;
 export default {
-  profile:'act4-01',land:()=>import('./lands/01.mjs').then(m=>({...m.default,bare:.9})),palette:[{...pearl}],
+  profile:'act4-01',sight:300,land:()=>import('./lands/01.mjs').then(m=>({...m.default,bare:.9})),palette:[{...pearl}],
   traits:{ring:true,woods:true,cover:true,leaves:false,sun:true,moving:['berth','skiff']},
   dress(ctx){
-    createSea(ctx,{deep:[.040,.098,.104],shallow:[.185,.222,.178],sun:[1.3,1.0,.66],swell:.07,chop:.045,clear:1.3,surf:.26,mud:.85,sand:[.222,.200,.162],dune:[2.4,.66,1.45],seconds:20});
+    createSea(ctx,{deep:[.052,.088,.088],shallow:[.170,.190,.158],sun:[.42,.40,.34],swell:.07,chop:.045,clear:1.3,surf:.26,mud:.85,sand:[.222,.200,.162],dune:[2.4,.66,1.45],seconds:20,bank:{top:6.5,ragged:.8,dense:.058,reach:20,tone:[1.22,1.22,1.16],lift:.30}});
     far=farTower(ctx,{at:[38,-40],size:.30,height:12,long:70,wide:30,yaw:-2.5});
     birds=gulls(ctx,{count:14,centres:[[70,46,11,16],[30,38,9,13],[108,40,8,11]]});
     boats=afloat(ctx,[['berth',{draft:.20,held:()=>false}],['skiff',{draft:.12,floor:-.34,list:.10}]]);boat=boats.boats.find(b=>b.id==='berth');

@@ -125,7 +125,7 @@ function change(app,el){
  else options[key]=v==='1';
  if(['time','weather','wind'].includes(key))F.setSky(b,options);
  if(key==='linked'||key==='foeLevel')app.trainingRestand=true;
- F.rule(b,options);refill(b);showReadout(app);
+ F.rule(b,options);refill(b);meter?.set(options.readout);showReadout(app);
  if(['time','weather','wind','linked'].includes(key)){
   fieldWindow(app);app.modal.querySelector('.menu-body').scrollTop=scroll;
   app.modal.querySelector(`[data-field="${key}"]:checked`)?.focus({preventScroll:true});
@@ -145,63 +145,39 @@ const again=app=>{delete app.trainingRestand;app.launch(1,true,app.selected);};
 
 // ---- 전투에 얹는 수련 규칙 -----------------------------------------------------
 const refill=b=>{const u=b.practiceFocus&&practiceHero(b);if(u)u.focus=u.maxFocus;};
-const spent=(b,u)=>u.gleaned||!b.units.includes(u);
 /** 무리 하나가 모두 쓰러지고 시체도 쓰임을 다하면, 다음 차례에 그 자리를 다시 채운다. */
 function revive(app,e){
  const b=e.b;if(!options.respawn)return;
- const fallen=b.practiceFallen??={};
  for(const [group,z] of F.herd(options.herdSeed).entries()){
-  const all=b.units.filter(u=>u.honroTrainingZone===z.id&&!u.enthrall);
-  if(all.some(u=>!u.dead)||b.units.some(u=>u.glean&&!u.dead&&all.some(v=>v.id===u.glean.corpse))){delete fallen[z.id];continue;}
-  fallen[z.id]??=b.round;
-  if(all.length){if(all.every(u=>spent(b,u))||b.round-fallen[z.id]>=3){b.units=b.units.filter(u=>!all.includes(u));b.sceneVersion++;}continue;}
-  delete fallen[z.id];
-  const news=F.stand(b,options,z,group,1000+b.nextId++*20);
-  if(G.HonroTopview.placePractice(b,news))b.units.push(...news);
+  const all=F.members(b,z.id),next=F.turnover(b,z.id);
+  if(next==='clear')b.units=b.units.filter(u=>!all.includes(u));
+  else if(next==='stand'){const news=F.stand(b,options,z,group,1000+b.nextId++*20);if(G.HonroTopview.placePractice(b,news))b.units.push(...news);}
+  else continue;
   b.sceneVersion++;
  }
 }
-let shot=null;
-// 상대 차례가 오면 그 발사의 셈을 닫는다.
-const ours=b=>!!shot&&b.side===0&&b.round===shot.round;
+let meter=null;
 function showReadout(app){
  let node=app.root.querySelector('.field-readout');
  if(!options.readout){node?.remove();return;}
  if(!node){node=document.createElement('output');node.className='field-readout';app.root.querySelector('.battle-head')?.after(node);}
+ const shot=meter?.shot;
  const text=shot?[['피해',Math.round(shot.damage)],['타수',shot.hits],['충격량',Math.round(shot.impulse)+' N·s'],['최대 변위',shot.reach.toFixed(1)+' m']].map(([k,v])=>`${k} ${v}`).join(' · '):'';
  if(node.textContent!==text)node.textContent=text;
  node.hidden=!text;
 }
 function attach(app,e){
- const b=e.b,foot=u=>u.hpx?.position??e.actorWorld?.(u);shot=null;
- F.rule(b,options);refill(b);
- const fire=e.fire.bind(e),hurt=e.hurt.bind(e),round=e.newRound.bind(e),foes=e.combatEnemies.bind(e),event=e.onEvent;
- e.fire=(...args)=>{
-  const u=e.active,own=u?.side===0&&!u.summoned,done=fire(...args);
-  if(done&&own&&!e.previewing){
-   shot={round:b.round,damage:0,hits:0,impulse:0,reach:0,from:new Map(b.units.filter(v=>v.side===1&&!v.dead).map(v=>{const p=foot(v);return [v.id,p&&{x:p.x,y:p.y,z:p.z}];}))};
-   refill(b);
-  }
-  return done;
- };
- e.hurt=(u,...args)=>{const before=u.hp,out=hurt(u,...args);if(ours(b)&&!e.previewing&&u.side===1&&u.hp<before){shot.damage+=before-u.hp;shot.hits++;}return out;};
- e.onEvent=ev=>{if(ours(b)&&ev.name==='hpxImpulse')shot.impulse+=ev.impulse;event(ev);};
+ const b=e.b;F.rule(b,options);refill(b);
+ const fire=e.fire.bind(e),round=e.newRound.bind(e),foes=e.combatEnemies.bind(e);
+ e.fire=(...args)=>{const u=e.active,own=u?.side===0&&!u.summoned,done=fire(...args);if(done&&own&&!e.previewing)refill(b);return done;};
  e.newRound=()=>{round();revive(app,e);refill(b);};
  e.combatEnemies=()=>b.practiceIdle?[]:foes();
- shot=null;showReadout(app);
-}
-function measure(app){
- const e=app.engine,b=e.b;
- if(ours(b))for(const [id,p] of shot.from){
-  const u=p&&e.unit(id),q=u&&(u.hpx?.position??e.actorWorld?.(u));
-  if(q)shot.reach=Math.max(shot.reach,Math.hypot(q.x-p.x,q.y-p.y,q.z-p.z));
- }
- showReadout(app);
+ meter=G.HonroShotMeter.create(e);meter.set(options.readout);showReadout(app);
 }
 setInterval(()=>{
  const app=G.HonroApp;if(!app?.training||app.screen!=='battle'||app.engine?.b?.mode!=='practice')return;
  if(app.trainingRestand&&!app.modal.classList.contains('open')&&!busy(app))return again(app);
- if(options.readout)measure(app);
+ if(options.readout)showReadout(app);
 },150);
 const world=(stage,p,cls)=>F.battle(stage,p,cls,options);
 G.HonroTraining={profile,carry,controls,open,apply,world,attach,act,change,rankAll,get options(){return options;}};

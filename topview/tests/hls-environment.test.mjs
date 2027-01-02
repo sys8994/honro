@@ -32,6 +32,29 @@ test('HLS uses the existing clock for entry, late rounds, and midnight',()=>{
   assert.equal(readWorldLook(clock,scene,battle,null,true).minutes,230);
 });
 
+test('the closing scene has one hour, with or without motion, however long the fight took',()=>{
+  const closing=Object.entries(globalThis.HONRO_TIMELINE.stages).filter(([,row])=>row.outro);
+  assert.ok(closing.some(([id])=>id==='10'));
+  const hour=text=>{const [h,m]=text.split(':').map(Number);return h*60+m;};
+  for(const [id,row] of closing)for(const round of [1,6,row.endRound,99])for(const matches of [false,true]){
+    const scene={reducedMotion:{matches}},battle={...state(+id,round),session:'first'};
+    const fought=readWorldLook(clock,scene,battle,null,true).minutes;
+    assert.equal(fought,clock.targetMinutes(row,round));
+    scene.cutscene={dialogue:{after:'outcome'}};
+    const last=readWorldLook(clock,scene,battle,null,true).minutes;
+    assert.equal(last%1440,hour(row.outro),`${id}장 ${round}라운드 ${matches?'모션 감소':'일반'}`);
+    // The scene closes before the camp opens, and the hour stays.
+    scene.cutscene=null;
+    assert.equal(readWorldLook(clock,scene,battle,null,true).minutes,last);
+    // Another attempt begins at its own hour.
+    assert.equal(readWorldLook(clock,scene,{...state(+id),session:'again'},null,true).minutes,clock.targetMinutes(row,1));
+  }
+  // Without motion a new round arrives at once; the slide is only skipped.
+  const scene={reducedMotion:{matches:true}},battle={...state(10),session:'rounds'};
+  readWorldLook(clock,scene,battle,null,true);battle.round=7;
+  assert.equal(readWorldLook(clock,scene,battle,null,true).minutes,clock.targetMinutes(clock.entry(battle),7));
+});
+
 test('twilight, moonrise, phase, set and cave obey the stage sky',()=>{
   const one=clock.entry(state(1)), two=clock.entry(state(2));
   assert.equal(celestialAt(1155,clock.moon(one,1155)).moonDisk,0);

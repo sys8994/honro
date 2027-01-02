@@ -70,6 +70,16 @@ function stand(b,o,z,group,first){
  const hero=b.units.find(u=>u.side===0&&!u.summoned&&!u.enthrall),level=foeLevel(o,hero.level,z);
  return z.kinds.map((kind,i)=>foe(b,z,group,kind,first+i,level));
 }
+/** 구역의 원래 무리. 섭혼부로 잠시 편이 바뀐 적도 제 무리에 남는다. */
+const members=(b,zone)=>b.units.filter(u=>u.honroTrainingZone===zone);
+/** 이 구역에서 이번 차례에 할 일. 산 적이나 갈무리령이 거두는 시체가 있으면 그대로 둔다. */
+function turnover(b,zone){
+ const all=members(b,zone),fallen=b.practiceFallen??={};
+ if(!all.length){delete fallen[zone];return 'stand';}
+ if(all.some(u=>!u.dead)||b.units.some(u=>u.glean&&!u.dead&&all.some(v=>v.id===u.glean.corpse))){delete fallen[zone];return 'keep';}
+ fallen[zone]??=b.round;
+ return all.every(u=>u.gleaned)||b.round-fallen[zone]>=3?'clear':'keep';
+}
 function battle(stage,profile,cls,o){
  const b=C.createBattle(1,clone(profile),'practice',{party:[cls],distance:900}),hero=C.makeUnit(cls,0,0,0,{id:'p-'+cls,name:H.hero[cls].name,loadout:[...profile.loadouts[cls]],tune:profile.tuning[cls]??.5});
  Object.assign(b,{stage:stage.id,stageId:stage.id,honroStage:stage.id,mode:'practice',vertical:false,terrain:[],projectiles:[],fields:[],drafts:[],waters:[],zones:[],decor:[],events:[],queue:[],
@@ -87,5 +97,5 @@ function battle(stage,profile,cls,o){
 function rule(b,o){b.practiceIdle=!!o.idle;b.practiceFocus=!!o.focus;}
 function setSky(b,o){const now=sky(o);b.practiceSky=now.entry;b.practiceWind=b.wind=now.wind;return now;}
 const labels=(table)=>Object.entries(table).map(([id,[name]])=>[id,name]);
-G.HonroTrainingField={matched,hours,weathers,zones,sky,herd,battle,stand,rule,setSky,freshSeed,times:labels(hours),skies:labels(weathers)};
+G.HonroTrainingField={matched,hours,weathers,zones,sky,herd,battle,stand,members,turnover,rule,setSky,freshSeed,times:labels(hours),skies:labels(weathers)};
 })(globalThis);

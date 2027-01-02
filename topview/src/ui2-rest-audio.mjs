@@ -33,12 +33,13 @@ const regions={
   18:{canopy:.011,accent:['gust'],gain:.037,rate:.48,wait:49,flow:.043},
   19:{canopy:.006,accent:['gust'],gain:.018,rate:.51,wait:61,flow:.092},
   20:{canopy:.071,accent:['songbird'],gain:.093,rate:.97,wait:19,flow:.104},
-  // Act 3. One night in a walled town: insects while it is still evening, then
-  // wind over roofs, nothing under the ground, a fire, and birds at the river.
-  21:{canopy:.064,evening:.048,accent:['gust','sparse-cricket'],gain:.079,rate:.88,wait:18,flow:.086},
-  22:{canopy:.022,evening:.081,accent:['sparse-cricket','gust'],gain:.056,rate:.84,wait:26},
-  23:{canopy:.031,evening:.034,accent:['gust','far-animal'],gain:.061,rate:.72,wait:29,flow:.112},
-  24:{canopy:.047,evening:.057,accent:['sparse-cricket','branch'],gain:.058,rate:.9,wait:24,flow:.041},
+  // Act 3. Two days in a walled town nobody lives in: at noon only the wind, insects
+  // on the quay when the sun goes, one bird in the shut house, nothing under the
+  // ground, a fire in the night, and birds again at the river.
+  21:{canopy:.041,accent:['gust'],gain:.071,rate:.74,wait:27,flow:.086},
+  22:{canopy:.029,accent:['gust','branch'],gain:.054,rate:.8,wait:31},
+  23:{canopy:.031,evening:.071,accent:['sparse-cricket','far-animal'],gain:.061,rate:.72,wait:29,flow:.112},
+  24:{canopy:.044,accent:['songbird','branch'],gain:.052,rate:.86,wait:33,flow:.041},
   25:{canopy:.007,accent:['gust'],gain:.024,rate:.46,wait:53,flow:.158},
   26:{canopy:.083,accent:['gust'],gain:.092,rate:.63,wait:17},
   27:{canopy:.005,accent:['gust'],gain:.021,rate:.42,wait:58,flow:.036},

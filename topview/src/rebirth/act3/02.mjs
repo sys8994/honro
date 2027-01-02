@@ -1,12 +1,12 @@
-import {blueHour,store} from './palettes.mjs';
+import {longYard,store} from './palettes.mjs';
 import {createPetals} from '../act2/petals.mjs';
 
-// 22장. The archive. Blue outside, paper-gold below, and one lamp over the wall.
+// 22장. The archive. Books still out in the sun above, paper-gold below.
 let leaves;
 export default {
   profile:'act3-02',
   land:()=>import('./lands/02.mjs').then(m=>m.default),
-  palette:[{...store},{...blueHour}],
+  palette:[{...store},{...longYard}],
   // Under the rock, and in the crack that leads there; not on its back.
   blend(b,app,ctx){const e=ctx.eye(b,app);if(!e)return 1;const c=v=>Math.max(0,Math.min(1,v));return 1-c((e.y-77)/7)*c((9.5-(e.z??0))/2.5)*c((109-e.x)/6);},
   traits:{underground:true,laid:true,rock:{from:'granite',moss:.1,mossColor:[.062,.050,.024]},lamp:{power:3,reach:2.2},

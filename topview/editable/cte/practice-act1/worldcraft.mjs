@@ -297,7 +297,7 @@ const props=[
   prop('washstones',50.6,49.6,.2),prop('washstones',47.4,62.6,1.1),
 ];
 // Bridge where the trail crosses the stream.
-result.structures=[{id:'ford-bridge',kind:'bridge',start:BRIDGE[0],end:BRIDGE[1],width:2.4}];
+result.structures=[{id:'ford-bridge',kind:'bridge',start:BRIDGE[0],end:BRIDGE[1],width:2.4,style:'timber'}];
 
 // ---- actors ---------------------------------------------------------------------------------
 const actor=(id,asset,x,y,extra={})=>({id,kind:'unit',asset,team:CTE_ACTORS[asset].team,x,y,surfaceId:'ground',

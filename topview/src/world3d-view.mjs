@@ -240,7 +240,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const aimSurfaces=[...ground,...terrain.water];
   const unitOccluders=[...ground,...terrain.occlusion];
   const pickSegment=new THREE.Box3(),pickSector=new THREE.Box3();
-  const camera=new THREE.PerspectiveCamera(fov,1,.08,200);
+  // Where the view ends. A chapter with something out at sea may ask for more.
+  const viewEnd=rebirth?.sight??200,camera=new THREE.PerspectiveCamera(fov,1,.08,viewEnd);
   const cameraBounds=packet.cte?packet.cameraBounds.map((n,i)=>{
     const horizontal=i%2===0;
     const meters=(n-packet.cte.grid.origin[horizontal?0:1])/packet.metersPerCell;
@@ -297,7 +298,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     // A zoom beyond the normal follow distance looks across the whole map.
     // The far plane grows with it, as the fog offset already does.
     const normal=h/(2*Math.tan(fov*Math.PI/360)*tacticalZoom(w,h).normal*mapPixelsPerMeter);
-    lens.far=200+Math.max(0,arm-normal);
+    lens.far=viewEnd+Math.max(0,arm-normal);
     lens.lookAt(look);
     lens.updateProjectionMatrix();
     lens.updateMatrixWorld();
