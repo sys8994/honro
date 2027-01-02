@@ -89,17 +89,17 @@ export function ashlar(m,q,a,b,height,{thick=.34,courses=null,dark=granite,warm=
 // ---------------------------------------------------------------------- 채
 // bays: ['paper','open',…] along the front, `back` and `sides` one word each.
 // Widths in metres; the floor of every room is F over the ground.
-export function hall({seed,bays,w=2.3,depth=3.6,base=.42,sill=.42,H=2.55,hip=1.5,rise=1.55,over=1.0,colours=false,round:roundPosts=colours,back='plaster',sides='plaster',plaster=false,floor=true,steps=true,glow=true,shade=1,gone=null,extra=null,lift=.34,pitchTop=null,wall=lime,cover=null,cell=.22,paper=null}){
+export function hall({seed,bays,w=2.3,depth=3.6,base=.42,sill=.42,H=2.55,hip=1.5,rise=1.55,over=1.0,colours=false,round:roundPosts=colours,back='plaster',sides='plaster',plaster=false,floor=true,steps=true,glow=true,shade=1,gone=null,extra=null,lift=.34,pitchTop=null,wall=lime,cover=null,cell=.22,paper=null,plinth=true,apron=.62}){
   const body=new Model(),reds=new Model(),greens=new Model(),win=new Model(),roof=new Model(),q=rng(seed),wood=colours?reds:body,trim=colours?greens:body,n=bays.length,ws=Array.isArray(w)?w:range(n,()=>w),X=ws.reduce((s,v)=>s+v,0)/2,Z=depth/2,F=base+sill,top=F+H,xs=[-X];for(const v of ws)xs.push(xs.at(-1)+v);
   const dk=.80*shade,sq={up:[0,0,1],kind:'brown',step:1.2,hewn:.01,warp:.002};
   // Base: kerb of cut granite, beaten earth and flags inside.
-  const bx=X+.62,bz=Z+.62;for(const [a,b] of [[[-bx,0,bz],[bx,0,bz]],[[bx,0,bz],[bx,0,-bz]],[[bx,0,-bz],[-bx,0,-bz]],[[-bx,0,-bz],[-bx,0,bz]]])ashlar(body,q,add(a,[0,-.12,0]),add(b,[0,-.12,0]),base+.12,{courses:base>.6?2:1,thick:.42,size:[.8,1.5],batter:.01,dark:granite*shade,damp:.10});
-  {const nx=Math.round(bx*2/.9),nz=Math.round(bz*2/.9);for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const x=lerp(-bx+.3,bx-.3,(i+.5)/nx),z=lerp(-bz+.3,bz-.3,(j+.5)/nz);if(floor&&Math.abs(x)<X-.5&&Math.abs(z)<Z-.5)continue;block(body,q,[x,base-.06,z],[(bx-.3)/nx-.006,.07,(bz-.3)/nz-.006],{bevel:.08,chips:1,rough:.01,n:[1,1,1],faces:14,blind:[0,-1,0],dark:granite*.86*shade*q.in(.85,1.1),moss:.10});}}
+  const bx=X+apron,bz=Z+apron;if(plinth)for(const [a,b] of [[[-bx,0,bz],[bx,0,bz]],[[bx,0,bz],[bx,0,-bz]],[[bx,0,-bz],[-bx,0,-bz]],[[-bx,0,-bz],[-bx,0,bz]]])ashlar(body,q,add(a,[0,-.12,0]),add(b,[0,-.12,0]),base+.12,{courses:base>.6?2:1,thick:.42,size:[.8,1.5],batter:.01,dark:granite*shade,damp:.10});
+  if(plinth){const nx=Math.round(bx*2/.9),nz=Math.round(bz*2/.9);for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const x=lerp(-bx+.3,bx-.3,(i+.5)/nx),z=lerp(-bz+.3,bz-.3,(j+.5)/nz);if(floor&&Math.abs(x)<X-.5&&Math.abs(z)<Z-.5)continue;block(body,q,[x,base-.06,z],[(bx-.3)/nx-.006,.07,(bz-.3)/nz-.006],{bevel:.08,chips:1,rough:.01,n:[1,1,1],faces:14,blind:[0,-1,0],dark:granite*.86*shade*q.in(.85,1.1),moss:.10});}}
   if(steps){const sw=Math.min(1.5,ws[n>>1]*.42),k=Math.max(1,Math.round(base/.22));for(let i=0;i<k;i++)block(body,q,[xs[n>>1]+ws[n>>1]/2,base*(k-i)/(k+1)-.10,bz+.17+i*.32],[sw-.02*i,.12+.02*i,.19],{bevel:.14,chips:3,rough:.015,n:[4,1,1],dark:granite*.95*shade,moss:.12});}
   if(floor&&steps)block(body,q,[xs[n>>1]+ws[n>>1]/2,base+sill*.26,Z+.36],[.62,sill*.27,.22],{bevel:.16,chips:3,rough:.02,n:[3,1,2],dark:granite*.9*shade,moss:.08});
   const deep=depth>4?2:1,zs=range(deep+1,i=>lerp(-Z,Z,i/deep));
   for(const x of xs)for(const z of zs){const inside=x>-X&&x<X&&z>-Z&&z<Z;if(inside)continue;
-    lathe(body,'A2_stone',[x,base-.02,z],[[.25,0],[.26,.06],[.20,.14],[.001,.145]],{sides:roundPosts?12:4,seed:x*3+z,uv:(u,i)=>[u*1.2,i*.12],tint:stoneTint(q,{dark:granite*shade})});
+    if(plinth)lathe(body,'A2_stone',[x,base-.02,z],[[.25,0],[.26,.06],[.20,.14],[.001,.145]],{sides:roundPosts?12:4,seed:x*3+z,uv:(u,i)=>[u*1.2,i*.12],tint:stoneTint(q,{dark:granite*shade})});
     if(roundPosts)pole(wood,q,[[x,base+.10,z],[x,top,z]],.135,.122,{kind:'brown',sides:10,step:2,knots:.02,dark:.92*shade});else beam(wood,q,[x,base+.10,z],[x,top,z],.20,.20,{...sq,dark:dk});}
   // Beams that go round: sill, head, plate; colour on the upper two.
   const ring=(y,ww,h,m,past=.18,o={})=>{for(const z of [Z,-Z])beam(m,q,[-X-past,y,z],[X+past,y,z],ww,h,{kind:'brown',step:1.2,hewn:.008,warp:.002,dark:dk,...o});for(const x of [-X,X])beam(m,q,[x,y,-Z-past],[x,y,Z+past],ww,h,{kind:'brown',step:1.2,hewn:.008,warp:.002,dark:dk,...o});};
@@ -142,10 +142,10 @@ export function hall({seed,bays,w=2.3,depth=3.6,base=.42,sill=.42,H=2.55,hip=1.5
   return {body,roof:cover?{model:roof,far}:roof,...(win.parts.size?{window:win}:{})};
 }
 /** What stops a body and an arrow: base, rooms or posts, two planes of roof. */
-export function hallHulls({bays,w=2.3,depth=3.6,base=.42,sill=.42,H=2.55,rise=1.55,over=1.0,back='plaster',sides='plaster',floor=true,hip=1.5},{boxHull,roundHull,bar}){
+export function hallHulls({bays,w=2.3,depth=3.6,base=.42,sill=.42,H=2.55,rise=1.55,over=1.0,back='plaster',sides='plaster',floor=true,hip=1.5,apron=.62},{boxHull,roundHull,bar}){
   const n=bays.length,ws=Array.isArray(w)?w:range(n,()=>w),X=ws.reduce((s,v)=>s+v,0)/2,Z=depth/2,F=floor?base+sill:base,top=base+sill+H,E=top+.10,xs=[-X];for(const v of ws)xs.push(xs.at(-1)+v);
-  const out=[boxHull(-X-.62,X+.62,-Z-.62,Z+.62,-.12,base)],solid=v=>v!=='open',open=!bays.every(solid),mid=n>>1,cx=xs[mid]+ws[mid]/2,k=Math.max(1,Math.round(base/.22));
-  if(base>.3)out.push(clampHull([[cx-1,-.1,Z+.6],[cx+1,-.1,Z+.6],[cx+1,-.1,Z+.6+k*.36],[cx-1,-.1,Z+.6+k*.36]],[[cx-1,base,Z+.6],[cx+1,base,Z+.6],[cx+1,.02,Z+.6+k*.36],[cx-1,.02,Z+.6+k*.36]]));
+  const out=[boxHull(-X-apron,X+apron,-Z-apron,Z+apron,-.12,base)],solid=v=>v!=='open',open=!bays.every(solid),mid=n>>1,cx=xs[mid]+ws[mid]/2,k=Math.max(1,Math.round(base/.22));
+  if(base>.3){const z=r3(Z+apron-.02);out.push(clampHull([[cx-1,-.1,z],[cx+1,-.1,z],[cx+1,-.1,z+k*.36],[cx-1,-.1,z+k*.36]],[[cx-1,base,z],[cx+1,base,z],[cx+1,.02,z+k*.36],[cx-1,.02,z+k*.36]]));}
   if(floor&&open)out.push(boxHull(cx-.62,cx+.62,Z,Z+.58,base,base+sill*.53));
   if(floor)out.push(boxHull(-X-.08,X+.08,-Z-.08,Z+.08,base,F));
   if(open){

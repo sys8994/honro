@@ -160,7 +160,9 @@ export function* coverSteps(models,ground,packet,spatial,{spring}={}){
     }
     // One continuous coat. Growth thins at trodden edges and under dense crowns
     // and rises where drifts were never walked.
-    const growth=lush*(.30+.70*smoothstep(open,.12,.62))*(.35+.95*smoothstep(clump,.30,.58));
+    // Under a close wood the grass gives out and what the trees drop takes its place.
+    const grove=ground.grove?.(x,y)??0,floor=smoothstep(grove,.24,.68);
+    const growth=(1-.94*floor)*lush*(.30+.70*smoothstep(open,.12,.62))*(.35+.95*smoothstep(clump,.30,.58));
     if(brink>.25&&seeded(i,j,112)<brink*.8){
       const outward=seeded(i,j,113);
       put((mown?'turf_':outward>.55?'tall_':'meadow_')+((r2*3)|0),x,y,mown?.62+.4*r3:.8+.55*r3,yaw,h,.55);
@@ -170,9 +172,12 @@ export function* coverSteps(models,ground,packet,spatial,{spring}={}){
       const step=seeded(i,j,110)*.5+rise;
       const kind=mown?(step>1.3?'meadow':'turf'):step>1.18?'tall':step>.52?'meadow':'turf';
       put(kind+'_'+((r2*3)|0),x,y,(.72+.5*r3)*(.7+.3*Math.min(1,growth*1.4)),yaw,h,.9);
-    }else if(lush>.30&&seeded(i,j,114)<.24+.38*lush)put('turf_'+((r2*3)|0),x,y,.46+.26*r3,yaw,h,1);
+    }else if(lush>.30&&seeded(i,j,114)<(.24+.38*lush)*(1-.95*floor))put('turf_'+((r2*3)|0),x,y,.46+.26*r3,yaw,h,1);
     const litter=seeded(i,j,107),trees=1-open;
-    if(litter<(.035+.20*trees+.05*drift)*(1-.55*wear)*(1-bare*.5))put(pick('leaves',p),x,y,.75+.5*r2,yaw,h,1);
+    if(floor>.05&&litter<floor*.62*(1-.55*wear)*(1-bare*.55)){
+      const kind=seeded(i,j,116);
+      if(kind<.52)put(pick('needles',p),x,y,.95+.75*r2,yaw,h,1);else if(kind<.86)put(pick('leaves',p),x,y,.7+.5*r2,yaw,h,1);else if(kind<.95)put(pick('twigs',r0),x,y,.9+.7*r3,yaw,h,1);else if(kind<.985)put(pick('fernlet',r0),x,y,size,yaw,h,.6);else put(pick('moss',r0),x,y,.9+.9*r3,yaw,h,1);
+    }else if(litter<(.035+.20*trees+.05*drift)*(1-.55*wear)*(1-bare*.5))put(pick('leaves',p),x,y,.75+.5*r2,yaw,h,1);
     else if(trees>.55&&wear<.4&&litter>1-.10*trees*(1-bare*.6))put(pick('needles',p),x,y,.8+.5*r2,yaw,h,1);
     const rare=seeded(i,j,108);
     // Loose stone gathers on worn edges, banks and under bare rock.

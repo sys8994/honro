@@ -254,6 +254,7 @@ export default {
    [53,92,1.6,1.1]
   ]
  ],
+ "woodland": true,
  "crops": [
   {
    "kind": "reed",

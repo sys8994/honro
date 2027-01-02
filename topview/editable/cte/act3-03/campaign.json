@@ -87,17 +87,17 @@
   "start": {
    "xy": [12, 44.6],
    "surfaceId": "ground",
-   "heightRange": [4.68, 5.48]
+   "heightRange": [4.8, 5.6]
   },
   "yard": {
-   "xy": [50, 46],
+   "xy": [52.4, 46.6],
    "surfaceId": "ground",
    "heightRange": [3.7, 4.5]
   },
   "banner-yard": {
-   "xy": [52.6, 46.4],
+   "xy": [53.2, 46.6],
    "surfaceId": "ground",
-   "heightRange": [3.7, 4.5]
+   "heightRange": [3.71, 4.51]
   },
   "banner-top": {
    "xy": [57, 28],
@@ -168,12 +168,12 @@
   "trace-keel": {
    "xy": [46.6, 67],
    "surfaceId": "ground",
-   "heightRange": [-0.1, 0.7]
+   "heightRange": [-0.11, 0.69]
   },
   "wash": {
    "xy": [27, 26],
    "surfaceId": "ground",
-   "heightRange": [7.1, 7.9]
+   "heightRange": [7.06, 7.86]
   },
   "head": {
    "xy": [91.2, 74.8],
@@ -230,9 +230,9 @@
    "role": "A1",
    "look": [45, 25],
    "site": {
-    "xy": [49.4, 29],
+    "xy": [49.6, 27.6],
     "surfaceId": "ground",
-    "heightRange": [7.73, 8.53]
+    "heightRange": [7.43, 8.23]
    }
   },
   "store-shade": {
@@ -274,9 +274,9 @@
    "role": "A1",
    "look": [24, 45],
    "site": {
-    "xy": [47.4, 44.6],
+    "xy": [44.2, 43.6],
     "surfaceId": "ground",
-    "heightRange": [3.9, 4.7]
+    "heightRange": [3.84, 4.64]
    }
   },
   "yard-guard-b": {
@@ -285,9 +285,9 @@
    "role": "A1",
    "look": [24, 46],
    "site": {
-    "xy": [48, 49],
+    "xy": [44.7, 49],
     "surfaceId": "ground",
-    "heightRange": [4.17, 4.97]
+    "heightRange": [4, 4.8]
    }
   },
   "yard-human": {
@@ -298,7 +298,7 @@
    "site": {
     "xy": [58, 46],
     "surfaceId": "ground",
-    "heightRange": [3.83, 4.63]
+    "heightRange": [3.73, 4.53]
    }
   },
   "haulcart-2": {
@@ -429,9 +429,9 @@
    "level": 15,
    "role": "S1",
    "site": {
-    "xy": [49.6, 45.6],
+    "xy": [51.6, 44.9],
     "surfaceId": "ground",
-    "heightRange": [3.7, 4.5]
+    "heightRange": [3.79, 4.59]
    }
   },
   "rise-yard/1": {
@@ -449,7 +449,7 @@
    "level": 15,
    "role": "S1",
    "site": {
-    "xy": [50.6, 49.4],
+    "xy": [52.2, 50.4],
     "surfaceId": "ground",
     "heightRange": [4.25, 5.05]
    }
@@ -461,7 +461,7 @@
    "site": {
     "xy": [55, 44.8],
     "surfaceId": "ground",
-    "heightRange": [4.12, 4.92]
+    "heightRange": [3.7, 4.5]
    }
   },
   "rise-top/0": {

@@ -130,6 +130,8 @@ export function createGround(packet,art,opening=true,land=null){
   const bridge=PASS.climb.find(p=>p.name==='bridgeEast')?.at;
   const step=.4,nx=Math.round(W/step)+1,ny=Math.round(H/step)+1;
   const raw=new Float32Array(nx*ny).fill(-Infinity),soft=new Float32Array(nx*ny),free=new Float32Array(nx*ny),wild=new Float32Array(nx*ny),routeDistance=new Float32Array(nx*ny);
+  // `woodland`: this land's trees stand close enough to make the floor they stand on.
+  const grove=land?.woodland?new Uint8Array(nx*ny):null;
   const at=(field,x,y)=>{
     const u=clamp((x-ox)/step,0,nx-1.001),v=clamp((y-oy)/step,0,ny-1.001),i=u|0,j=v|0,f=u-i,g=v-j,k=j*nx+i;
     return lerp(lerp(field[k],field[k+1],f),lerp(field[k+nx],field[k+nx+1],f),g);
@@ -299,6 +301,24 @@ export function createGround(packet,art,opening=true,land=null){
       }
     }
   }
+  // A wood lays its own floor: how much of it lies here, from every trunk that drops needles or leaves on the
+  // ground round it. Crowns lean and the wind sorts, so no tree keeps a round of its own.
+  function* litter(){
+    const sum=new Float32Array(nx*ny);
+    for(const p of packet.placements??[]){
+      const pine=/^(pine_|naru-pine)/.test(p.asset);if(!pine&&!/^act1-oak/.test(p.asset))continue;
+      const size=typeof p.scale==='number'?p.scale:1,reach=(pine?5.2:5.8)*size+1,i0=Math.max(0,Math.ceil((p.x-reach-ox)/step)),i1=Math.min(nx-1,Math.floor((p.x+reach-ox)/step)),j0=Math.max(0,Math.ceil((p.y-reach-oy)/step)),j1=Math.min(ny-1,Math.floor((p.y+reach-oy)/step));
+      for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const d=Math.hypot(ox+i*step-p.x,oy+j*step-p.y)/reach;if(d<1)sum[j*nx+i]+=(1-d*d)**2*(.55+.45*size);}
+    }
+    yield;
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+      if(!i&&!(j&15))yield;
+      const x=ox+i*step,y=oy+j*step,wx=(fbm(x*.31+5,y*.31,3,301)-.5)*4.2,wy=(fbm(x*.31,y*.31+7,3,307)-.5)*4.2;
+      const lies=at(sum,x+wx,y+wy)*.66+at(sum,x,y)*.34;
+      grove[j*nx+i]=255*clamp((1-Math.exp(-1.5*lies))*(.72+.56*fbm(x*.13-3,y*.13+9,3,311)),0,1);
+    }
+    groveTexture.needsUpdate=true;
+  }
   const channel=(x,y,c)=>{const i=clamp(((x-ox)/maskStep)|0,0,mw-1),j=clamp(((y-oy)/maskStep)|0,0,mh-1);return mask[(j*mw+i)*4+c]/255;};
   function* paint(finish){
     const codes=finish.paint,code=(i,j)=>{const k=clamp(j,0,height-1)*width+clamp(i,0,width-1);return codes[k*4];};
@@ -342,6 +362,7 @@ export function createGround(packet,art,opening=true,land=null){
         damp[k]=Math.max(damp[k],falloff[(b+4)*9+a+4]*(1-clamp(rise/1.1,0,1)));
       }
     }
+    if(grove)yield* litter();
     const shade=new Float32Array(mw*mh).fill(1);
     const cast=(x,y,radius,depth,power=1)=>{
       const r=Math.ceil(radius/maskStep),ci=(x-ox)/maskStep,cj=(y-oy)/maskStep;
@@ -354,6 +375,8 @@ export function createGround(packet,art,opening=true,land=null){
       const s=typeof p.scale==='number'?p.scale:Array.isArray(p.scale)?Math.max(...p.scale):1;
       if(/^(pine_|naru-pine)/.test(p.asset)){cast(p.x,p.y,1.0*s,.62,1.2);cast(p.x,p.y,3.6*s,.30,.8);}
       else if(/^(rock_|schist|bedrock|erratic|terrace|washstones)/.test(p.asset))cast(p.x,p.y,Math.max(.5,(p.radius??.6)*1.75),.86,.75);
+      else if(/^act1-oak/.test(p.asset)){cast(p.x,p.y,.9*s,.6,1.2);cast(p.x,p.y,3.2*s,.16,.8);}
+      else if(/^act1-sasa/.test(p.asset))cast(p.x,p.y,.95*s,.55,.9);
       else if(p.asset==='shrub')cast(p.x,p.y,.8*s,.42,.9);
       else if(/^(jangseung|stone_lantern|seonang|shrine|ruin_gate|grain_cart|cargo|deadfall|cut-log|pass-lamp|log-pile|trap-)/.test(p.asset))cast(p.x,p.y,Math.max(.45,(p.radius??.4)*1.8),.45);
       else if(p.room)cast(p.x,p.y,p.radius*1.6,.5,.8);
@@ -393,15 +416,18 @@ export function createGround(packet,art,opening=true,land=null){
   const laneTexture=new THREE.DataTexture(lane,lw,lh,THREE.RGBAFormat,THREE.UnsignedByteType);
   laneTexture.minFilter=THREE.LinearMipmapLinearFilter;laneTexture.magFilter=THREE.LinearFilter;laneTexture.generateMipmaps=true;laneTexture.anisotropy=4;
 
-  const uniforms={...frost,...shore,rbLayers:{value:art.color},rbNormals:{value:art.normal},rbMask:{value:maskTexture},rbLane:{value:laneTexture},
+  const groveTexture=grove&&new THREE.DataTexture(grove,nx,ny,THREE.RedFormat,THREE.UnsignedByteType);
+  if(grove){groveTexture.minFilter=groveTexture.magFilter=THREE.LinearFilter;groveTexture.unpackAlignment=1;}
+
+  const uniforms={...frost,...shore,rbLayers:{value:art.color},rbNormals:{value:art.normal},rbMask:{value:maskTexture},rbLane:{value:laneTexture},...(grove?{rbGrove:{value:groveTexture}}:{}),
     rbArea:{value:new THREE.Vector4(ox,oy,1/W,1/H)},rbYard:{value:new THREE.Vector3(yard?.x??ox-20,yard?.y??oy-20,8)}};
   // `bare`: how much of the moss and litter the flat tops of rock have shed, 0..1.
   const clean=land?.bare??0;
   const material=kind=>{
     const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:0,side:kind==='rock'?THREE.DoubleSide:THREE.FrontSide});
     m.name='REBIRTH '+kind;m.userData.rbSolid=true;m.vertexColors=kind==='deck';
-    m.customProgramCacheKey=()=>'rebirth-ground-'+kind+(clean?'-bare'+clean:'');
-    m.onBeforeCompile=shader=>groundShader(shader,uniforms,kind,clean);
+    m.customProgramCacheKey=()=>'rebirth-ground-'+kind+(clean?'-bare'+clean:'')+(grove?'-grove':'');
+    m.onBeforeCompile=shader=>groundShader(shader,uniforms,kind,clean,!!grove);
     return m;
   };
   // Ring of ground between the map edge and the painted ranges.
@@ -432,9 +458,9 @@ export function createGround(packet,art,opening=true,land=null){
     return g;
   }
   return {shape,*paint(finish){yield* paint(finish);maskTexture.needsUpdate=true;laneTexture.needsUpdate=true;},floor,material,ring,outflow,height:outer,sea:land?.sea??null,normalAt,lift,uniforms,yard,play,
-    bounds:[ox,oy,ox+W,oy+H],soil:(x,y)=>channel(x,y,0),stone:(x,y)=>channel(x,y,1),damp:(x,y)=>channel(x,y,2),open:(x,y)=>channel(x,y,3),
+    bounds:[ox,oy,ox+W,oy+H],soil:(x,y)=>channel(x,y,0),stone:(x,y)=>channel(x,y,1),damp:(x,y)=>channel(x,y,2),grove:(x,y)=>grove?at(grove,x,y)/255:0,open:(x,y)=>channel(x,y,3),
     free:(x,y)=>x<ox||y<oy||x>ox+W||y>oy+H?1:at(free,x,y),wild:(x,y)=>x<ox||y<oy||x>ox+W||y>oy+H?1:at(wild,x,y),road:(x,y)=>at(routeDistance,x,y),crop:sownBy(land?.crops,outer),
-    textures:[art.color,art.normal,maskTexture,laneTexture,floor]};
+    textures:[art.color,art.normal,maskTexture,laneTexture,floor,...(grove?[groveTexture]:[])]};
 }
 
 // Place, footing and the stacked photographs of every rebuilt ground.
@@ -511,12 +537,13 @@ export const layerGLSL=`
       rbStack=mix(rbStack,p.c,t);rbTilt=mix(rbTilt,p.n,t);rbRough=mix(rbRough,rough,t);
     }
   `+shoreGLSL;
-function groundShader(shader,uniforms,kind,clean=0){
+function groundShader(shader,uniforms,kind,clean=0,woodland=false){
   filterEnvironmentShadow(shader);
   const shed=k=>clean?`*${(1-k*clean).toFixed(3)}`:'';
   Object.assign(shader.uniforms,uniforms);
   shader.vertexShader=layerVertex(shader.vertexShader);
-  shader.fragmentShader=layerGLSL+shader.fragmentShader
+  const wooded=woodland&&kind==='ground';
+  shader.fragmentShader=layerGLSL+(wooded?'uniform sampler2D rbGrove;\n':'')+shader.fragmentShader
     .replace('#include <map_fragment>',`
     {
       rbN=normalize(vRbNormal)*(gl_FrontFacing?1.:-1.);
@@ -559,18 +586,42 @@ function groundShader(shader,uniforms,kind,clean=0){
       `:`
       float turf=smoothstep(.40,.62,broad*.62+mid*.30+(mask.a-.62)*.42);
       float soil=mask.r,bank=smoothstep(.12,.75,mask.b),bare=max(max(mask.g*.96,rbFall),smoothstep(.25,.46,slope+(broad-.5)*.24));
-      float leafy=smoothstep(.30,.52,broad*.5+mid*.5),grassy=turf*.92,above=max(bank,bare);
+      float leafy=smoothstep(.30,.52,broad*.5+mid*.5),grassy=turf*.92;
+      ${wooded?`float grove=mix(.34+.60*smoothstep(.40,.60,broad),texture2D(rbGrove,at).r,inMap);
+      float under=smoothstep(.20,.66,grove+(mid-.5)*.55+(broad-.5)*.22);
+      // Roots and a hand of needles hold the soil on a slope that would be bare outside the wood.
+      bare=mix(bare,max(max(mask.g*.96,rbFall)*smoothstep(.10,.34,slope+(mid-.5)*.22),smoothstep(.36,.60,slope+(broad-.5)*.30)),under);
+      grassy*=1.-under;leafy*=1.-under;`:''}
+      float above=max(bank,bare);
       vec4 lane=${kind==='deck'?'vec4(vColor.b,.5,.5,0.)':'mix(vec4(1.,.5,.5,0.),texture2D(rbLane,at),inMap)'};
       float cart=lane.a,walk=max(0.,lane.r*${laneReach.toFixed(2)}+mix((mid-.5)*.95+(broad-.5)*.30,(mid-.5)*.16,cart));
       rbStack=vec4(0.,0.,0.,.5);rbTilt=vec3(0.);rbRough=.95;
       if(max(soil,above)<=rbFull){
         if(max(leafy,grassy)<=rbFull){Patch base=rbTop(0.,.62,.75,far_);rbStack=vec4(base.c.rgb*vec3(1.20,1.22,1.20),base.c.a);rbTilt=base.n;}
+        ${wooded?`if(under>.02){
+          // Black earth, leaves gone brown, and over both the red needles of this year, thickest where nothing stirs them.
+          Patch duff=rbTop(3.,.47,.8,far_*.5);
+          vec3 loam=mix(vec3(.016,.0118,.0088),vec3(.070,.049,.034),duff.c.a*.65+mid*.35);
+          vec3 leaf=rbStack.rgb*vec3(.60,.50,.41);
+          float fallen=smoothstep(.36,.60,rbStack.a*.55+broad*.35+(1.-mid)*.25);
+          vec3 floorColor=mix(loam,leaf,fallen);
+          float bed=smoothstep(.38,.60,mid*.62+grove*.30+(broad-.5)*.4);
+          if(bed>.03){
+            Patch mat=rbTop(7.,.92,1.1,far_*.4);
+            float strand=dot(mat.c.rgb,vec3(.5,.4,.1));
+            floorColor=mix(floorColor,mix(vec3(.026,.0155,.0095),vec3(.168,.092,.050),smoothstep(.02,.16,strand)*.7+mat.c.a*.3),bed*.84);
+            rbTilt=mix(rbTilt,mat.n,bed*.7);
+          }
+          rbStack=vec4(mix(rbStack.rgb,floorColor,under),mix(rbStack.a,max(rbStack.a,duff.c.a)*.9,under));
+          rbTilt=mix(rbTilt,rbTilt*.7+duff.n*.5,under);
+        }`:''}
         if(leafy>rbEmpty&&grassy<=rbFull){Patch litter=rbTop(7.,.36,.6,far_);litter.c.rgb=rbAutumn(litter.c,mid);rbLay(litter,leafy,.94);}
         if(grassy>rbEmpty){Patch sward=rbTop(1.,.42,.8,far_*.6);sward.c.rgb=rbAutumn(sward.c,mid);rbLay(sward,grassy,.93);}
       }
       // What the wind brought and the feet pushed aside lies along the border.
       float rim=smoothstep(.16,.40,soil)*(1.-smoothstep(.50,.80,soil))*smoothstep(.34,.60,mid*.7+broad*.3);
-      if(rim*.72>rbEmpty&&above<=rbFull){Patch fallen=rbTop(0.,.62,.85,far_);fallen.c.rgb*=vec3(1.22,1.20,1.16);rbLay(fallen,rim*.72,.95);}
+      ${wooded?'rim=max(rim,under*smoothstep(.10,.34,soil)*(1.-smoothstep(.62,.94,soil)));':''}
+      if(rim*.72>rbEmpty&&above<=rbFull){Patch fallen=rbTop(0.,.62,.85,far_);fallen.c.rgb*=${wooded?'mix(vec3(1.22,1.20,1.16),vec3(.80,.58,.43),under)':'vec3(1.22,1.20,1.16)'};rbLay(fallen,rim*.72,.95);}
       float rut=0.,pressed=0.;
       if(soil>rbEmpty&&above<=rbFull){
         float swept=1.-smoothstep(rbYard.z*.55,rbYard.z,distance(vRbWorld.xz,rbYard.xy));
@@ -593,6 +644,7 @@ function groundShader(shader,uniforms,kind,clean=0){
         float lean=mix(foot*walk*.50,groove*side*-.34,cart)*soil;
         trail.n+=vec3(off.x,0.,off.y)*lean;
         trail.c.rgb*=1.-.30*rut*cart;
+        ${wooded?'trail.c.rgb*=mix(vec3(1.),vec3(.80,.66,.54),under*(1.-pressed*.45));':''}
         rbLay(trail,soil,mix(.92,.80,firm));
       }
       if(bank>rbEmpty&&bare<=rbFull){
@@ -605,6 +657,7 @@ function groundShader(shader,uniforms,kind,clean=0){
       if(bare>rbEmpty){
         Patch rock=rbSides(4.,.34,1.),large=rbSides(4.,.085,.7);
         rock.c.rgb*=mix(vec3(1.),large.c.rgb*6.2,.5)*vec3(1.06,.94,.76);rock.n+=large.n*.6;
+        ${wooded?'rock.c.rgb*=mix(vec3(1.),vec3(.66,.66,.66),under);':''}
         rbLay(rock,bare,.86);
         float mossy=bare*smoothstep(.44,.62,broad*.4+mid*.4+rbN.y*.2)*.85${shed(.5)},earth=bare*smoothstep(.86,.98,rbN.y+(rock.c.a-.5)*.12)*.75${shed(.68)};
         // Cushions sit on ledges. A steep face only darkens where water creeps down it: no hard green flakes.
@@ -616,7 +669,8 @@ function groundShader(shader,uniforms,kind,clean=0){
         }
         mossy*=1.-sheer*.92;
         if(mossy>rbEmpty){Patch cushion=rbSides(5.,.27,.9);cushion.c.rgb*=vec3(.86,.78,.60);rbLay(cushion,mossy,.94);}
-        if(earth>rbEmpty){Patch base=rbTop(0.,.62,.75,far_);base.c.rgb*=1.32;rbLay(base,earth,.95);}
+        ${wooded?'earth=max(earth,bare*under*smoothstep(.62,.86,rbN.y+(rock.c.a-.5)*.3+(mid-.5)*.3)*.92);':''}
+        if(earth>rbEmpty){Patch base=rbTop(0.,.62,.75,far_);base.c.rgb*=${wooded?'mix(vec3(1.32),vec3(.60,.48,.38),under)':'1.32'};rbLay(base,earth,.95);}
       }
       // Rain stands only where wheels have cut the clay, and soaks the banks.
       float hollow=rut*cart*soil*smoothstep(.50,.66,mid*.8+(1.-rbStack.a)*.25)*(1.-smoothstep(.03,.10,slope))*(1.-above);

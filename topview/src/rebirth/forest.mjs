@@ -7,11 +7,12 @@ const {smoothstep}=THREE.MathUtils;
 // Woods on every slope nobody can walk: the outer hills and the dead ground
 // inside the map. They only dress the view; paths, cover and sight lines keep
 // the authored trees.
+// A land that is itself a wood (`woodland`) goes on as one: closer, with fewer gaps, as far as the eye has detail.
 export function createForest(library,rocks,ground,packet){
   const group=new THREE.Group();group.name='REBIRTH far woods';
   if(!library)return {group,count:0};
   const kinds=['pine_v1','pine_v2','pine_v3','pine_v4','pine_v5'].filter(k=>library.get(k)?.[1]);
-  const [x0,y0,x1,y1]=ground.bounds,spacing=4.6,reach=92;
+  const [x0,y0,x1,y1]=ground.bounds,dense=!!ground.grove,spacing=dense?3.7:4.6,reach=92;
   const taken=(packet.placements??[]).filter(p=>p.room||/pine|rock|hut|shed|shrine|gate|bedrock|schist/.test(p.asset));
   const eye=packet.campaign?.rest?.camera?.eye,rows=new Map(),n=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);
   const q=new THREE.Quaternion(),lean=new THREE.Quaternion(),matrix=new THREE.Matrix4();
@@ -26,7 +27,7 @@ export function createForest(library,rocks,ground,packet){
     if(ground.yard&&(beyondPainted(px,py)||inView(px,py)))continue;
     const stand=fbm(px*.045+3,py*.045-6,3,211),h=ground.height(px,py);
     if(ground.sea&&h<ground.sea.top+1.2)continue;
-    if(seeded(i,j,203)>.08+.92*smoothstep(stand,.40,.62))continue;
+    if(seeded(i,j,203)>.08+.92*smoothstep(stand,dense?.28:.40,dense?.50:.62))continue;
     if(inside&&taken.some(p=>Math.hypot(p.x-px,p.y-py)<(p.room??2.4)))continue;
     if(eye&&Math.hypot(px-eye[0],py-eye[1])<9)continue;
     const kind=kinds[(seeded(i,j,204)*kinds.length)|0],level=inside&&ground.road(px,py)<22?1:2,size=(inside?1.15:1)+.6*seeded(i,j,205);

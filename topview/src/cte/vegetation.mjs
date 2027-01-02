@@ -4,10 +4,14 @@ const stone=Object.freeze({id:'mountain-stone',version:1,mode:'surface-align',cl
   contactRadius:.48,maxEmbed:.20,parameters:Object.freeze(['form','tint'])});
 const undergrowth=Object.freeze({id:'undergrowth',version:1,mode:'surface-align',cliff:false,maxSlope:70,
   contactRadius:.25,maxEmbed:.13,parameters:Object.freeze(['form','tint'])});
+// Roots over ground: they follow the slope they hold, and no more is asked of it than of a stone.
+const roots=Object.freeze({id:'bare-roots',version:1,mode:'surface-align',cliff:false,maxSlope:70,
+  contactRadius:.45,maxEmbed:.3,parameters:Object.freeze([])});
 const profiles=Object.freeze({
   pine_a:pine,pine_b:pine,rock_small:stone,rock_large:stone,
   schist:stone,bedrock:stone,erratic:stone,washstones:stone,'bedrock-slab':stone,
   shrub:undergrowth,fern:undergrowth,'mountain-grass':undergrowth,
+  'act1-pine-foot-a':roots,'act1-pine-foot-b':roots,'act1-pine-foot-c':roots,'act1-sasa-a':undergrowth,'act1-sasa-b':undergrowth,
 });
 export const vegetationProfile=asset=>Object.hasOwn(profiles,asset)?profiles[asset]:undefined;
 export const pineTrunkRange=Object.freeze({start:.42,end:2.12,maxExtension:4});

@@ -318,7 +318,7 @@ export default function(before){
     // Where the way up the hill leaves the ridge.
     laid({id:'gully-cairn',asset:'seonang-cairn',x:18.7,y:78.4,rotation:.5,scale:1.3}),
     // Left by the last water that came through.
-    laid({id:'old-drift',asset:'act2-fallen-pine',x:63.0,y:63.4,rotation:1.25,scale:.58}),laid({id:'pulpit-pine',asset:'act2-cliff-pine-a',x:70.4,y:51.0,rotation:2.4,scale:1.2}),
+    laid({id:'old-drift',asset:'act2-fallen-pine',x:63.0,y:63.4,rotation:1.25,scale:.58}),laid({id:'fallen-west',asset:'act2-fallen-pine',x:13.4,y:44.0,rotation:1.9,scale:.66}),laid({id:'fallen-east',asset:'act2-fallen-pine',x:77.4,y:49.6,rotation:.5,scale:.6}),laid({id:'pulpit-pine',asset:'act2-cliff-pine-a',x:70.4,y:51.0,rotation:2.4,scale:1.2}),
     // The road's own.
     {id:'spur-post-a',asset:'jangseung-worn',x:72.7,y:102.5,rotation:.3,scale:1.2},{id:'spur-post-b',asset:'jangseung-quiet',x:80.6,y:101.4,rotation:-.4,scale:1.15},{id:'spur-cairn',asset:'seonang-cairn',x:81.8,y:95.4,rotation:.2,scale:1.4},{id:'spur-tree',asset:'act2-thick-tree',x:76.6,y:93.6,rotation:.4,scale:.62},
     // Willows where the river still comes.
@@ -360,29 +360,53 @@ export default function(before){
     },
     keepClear:[[32.7,75.6,2.4],[34.6,71.3,1.6],[36.2,69.6,1.4],[34.5,78.0,2.2],[66.2,93,3.4],[47,12,3.2],[33,108.4,3.4],...convoy.filter(Array.isArray).map(p=>[...p,2.2]),...curve(ways.road,1).map(p=>[p[0],p[1],2.1]),[9.4,18.8,4.2],[8.4,61.6,3],[70.4,43.4,3.2],[73.0,70.8,4.6],[83.0,39.6,4.4],[71.8,52.6,2.6],[75.4,31.0,1.5],[42,5,3],[58.6,1.9,2.4]],
     fences:[],hydrology:{},
-    scene:()=>({crops:[{kind:'reed',poly:[[61.0,100.6],[63.6,99.6],[66.6,102.6],[66.4,106.4],[62.4,107.4],[60.4,104.4]]},{kind:'reed',poly:[[74.6,59.4],[75.4,62],[75.2,66],[73.6,67],[72.0,65.4],[71.4,62.0],[72.4,60]],patch:.3},{kind:'reed',poly:[[65.6,50],[68.8,52.6],[70.6,55.4],[69.0,57.6],[66.4,55.6],[65.2,52.4]],patch:.35},{kind:'reed',poly:[[24,0],[28,0],[28.4,2.4],[24.6,2.6]],patch:.3},{kind:'reed',poly:[[30.6,0],[34.4,0],[34.6,2.6],[31,2.4]],patch:.2},{kind:'reed',poly:[[33.4,16.8],[36.4,17.4],[37.2,20.6],[34.6,20.6]]},{kind:'stubble',poly:FIELDS,between:[8.5,9.3]},{kind:'buckwheat',poly:FIELDS,between:[9.95,10.5],patch:.40},{kind:'buckwheat',poly:FIELDS,between:[11.2,11.7],patch:.56},{kind:'stubble',poly:[[73,4],[80,4],[79.6,15],[73,15]],between:[11.2,11.7]},{kind:'stubble',poly:FIELDS,between:[12.3,13.2]}],
+    scene:()=>({woodland:true,crops:[{kind:'reed',poly:[[61.0,100.6],[63.6,99.6],[66.6,102.6],[66.4,106.4],[62.4,107.4],[60.4,104.4]]},{kind:'reed',poly:[[74.6,59.4],[75.4,62],[75.2,66],[73.6,67],[72.0,65.4],[71.4,62.0],[72.4,60]],patch:.3},{kind:'reed',poly:[[65.6,50],[68.8,52.6],[70.6,55.4],[69.0,57.6],[66.4,55.6],[65.2,52.4]],patch:.35},{kind:'reed',poly:[[24,0],[28,0],[28.4,2.4],[24.6,2.6]],patch:.3},{kind:'reed',poly:[[30.6,0],[34.4,0],[34.6,2.6],[31,2.4]],patch:.2},{kind:'reed',poly:[[33.4,16.8],[36.4,17.4],[37.2,20.6],[34.6,20.6]]},{kind:'stubble',poly:FIELDS,between:[8.5,9.3]},{kind:'buckwheat',poly:FIELDS,between:[9.95,10.5],patch:.40},{kind:'buckwheat',poly:FIELDS,between:[11.2,11.7],patch:.56},{kind:'stubble',poly:[[73,4],[80,4],[79.6,15],[73,15]],between:[11.2,11.7]},{kind:'stubble',poly:FIELDS,between:[12.3,13.2]}],
       walls:[...fieldFacing(land,FIELDS,{steep:.55,low:.6,clear:1.3,every:1.9}),...bankFacing(land,[[56.0,-1],[54.0,2.4],[53.2,6.4],[54.4,9.4],[57.6,11.6]],{steep:.5,low:.6}),...bankFacing(land,[[62.8,24.0],[62.2,19.6],[62.8,14.6]],{steep:.6,low:.6}),...bankFacing(land,[[51.4,17.0],[54.4,14.6]],{steep:.5,low:.5}),...bankFacing(land,[[52.0,27.0],[51.8,23.6]],{steep:.5,low:.5}),...bankFacing(land,[[68.0,84.0],[72.4,83.8]],{steep:.6,low:.6,clear:.6})]}),
-    wood:{reach:17,veil:1,step:2.9,
-      trees:(x,y,{slope,level,way,want,wet,stand})=>{
-        if(within(YARD,x,y)>-2.5||x>66&&x<78.4&&y>28&&y<41||x>78.4&&x<88&&y>40&&y<48||Math.hypot(x-KILN[0],y-KILN[1])<5||x>47&&x<62&&y<9.5||x>57&&x<67&&y>27&&y<39)return 0;
-        if([LOWER,UPPER,FIELDS].some(p=>within(p,x,y)>-.6)||nearest(bed,x,y).d<nearest(bed,x,y).row[3]+.4)return 0;
-        if(back.bare(x,y)>.4||gate.bare(x,y)>.4)return want*.12;
-        if(nearest(run,x,y).d<3.2&&x<20)return 0;
-        // South of a place people stop at, nothing tall: one looks in from there.
-        if(x>71&&x<84&&y>14&&y<29||x>4&&x<15&&y>21&&y<29||x>19&&x<25&&y>49&&y<57)return 0;
-        // The valley floor stays open: grass, gravel and a few leaning trees. The woods stand on both walls.
-        if(y>97&&x<42)return 0;
-        if(x>31&&x<44&&y>80&&y<99||x>43&&x<67&&y>88.5&&y<97)return 0; // what the first look needs
-        if(level<4.4)return want*.12;
-        if(x>27&&x<42&&y>74&&y<92)return want*.12;
-        return x>83.4?.55+.4*stand:x>81||y<8&&x<40?Math.max(want,.34):want*(x<40?.75:.9);
+    // The wood stands where a wood stands. Nothing is left out of it for a view, a shot or an easier way:
+    // what stays open is water, gravel the floods turn over, rock without soil, and ground people keep open.
+    wood:{seed:0,forest:{
+      trees:(x,y,{slope,level,wet,stand,brow})=>{
+        if(Math.hypot(x-KILN[0],y-KILN[1])<5||within(YARD,x,y)>-.8||Math.hypot(x-73.2,y-67.6)<4.4)return 0;
+        if([LOWER,UPPER].some(p=>within(p,x,y)>-.3))return .05;
+        if(within(FIELDS,x,y)>-.4||nearest(bed,x,y).d<nearest(bed,x,y).row[3]*.92)return 0;
+        if(y>97&&x<42)return 0; // the camp's own map
+        if(nearest(run,x,y).d<nearest(run,x,y).row[2]*.9&&x<20)return 0;
+        const bald=Math.max(back.bare(x,y),gate.bare(x,y),nose.bare(x,y));if(bald>.35)return .14*(1-bald);
+        // The floods come over the inside of the bend, the willow ground and the ferry's shingle.
+        const flood=level<3.0?smooth(wet,.8,6.5)*.52+.04:level<4.4?.62:1;
+        const grove=.58+.62*smooth(stand,.33,.50);
+        return Math.min(1,grove*flood*(1+.25*smooth(slope,14,30)));
       },
-      tall:(x,y,level)=>level<4.4?.55:1,brush:(x,y,{wet})=>wet<7?1.5:1,herb:(x,y,u,{wet})=>wet<6?(u<.62?'mountain-grass':u<.9?'shrub':'fern'):undefined},
+      // Pines hold the ridges, the brows and the thin soil; oaks the hollows and the foot of the slopes, where it is deep and damp.
+      kind:(x,y,{level,brow,wet,damp,slope},u,age)=>{
+        const low=smooth(7.5-level,0,4)*.34+smooth(-brow,.05,.9)*.38+smooth(damp,.50,.66)*.34-smooth(brow,.1,.9)*.4,oak=Math.max(.05,Math.min(.72,low+(age==='young'?.05:0)));
+        if(u<oak)return u<oak*.56?'act1-oak-a':'act1-oak-b';
+        return (u-oak)/(1-oak)<.55?'pine_a':'pine_b';
+      },
+      size:(asset,{slope,level,brow})=>(/oak/.test(asset)?.92:1)*(1-.16*smooth(brow,.5,1.6)),
+      // Roots lie bare where the slope drains: down the hill from big pines, more of them beside a trodden way.
+      foot:stems=>stems.flatMap((t,i)=>{const pine=/^pine/.test(t.asset),u=hash(i,t.x*10|0,311);if(!pine||t.scale<.95||u>(t.slope>13?.72:.34)+(t.way<4?.25:0)||t.slope>40)return [];
+        const [fx,fy]=t.fall,turn=Math.atan2(fx,fy)+(hash(i,7,313)-.5)*.5;return [{asset:'act1-pine-foot-'+(u<.24?'a':u<.48?'b':'c'),id:'roots',x:t.x,y:t.y,scale:Math.min(1.1,t.scale*(.68+.24*hash(i,9,317))),rotation:turn,extra:{part:t.id}}];}),
+      stones:(x,y,{slope,brow,level,stand})=>Math.min(.5,.030+.17*smooth(slope,19,36)+.14*smooth(brow,.35,1.3)+.22*smooth(Math.max(back.bare(x,y),gate.bare(x,y),nose.bare(x,y)),.02,.3))*(within(FIELDS,x,y)>-.5||[LOWER,UPPER,YARD].some(p=>within(p,x,y)>-.3)?0:1),
+      // Ferns in the wet hollows, low bamboo in beds on the shoulders, bare shrubs at the edge of the light, tall grass where no crown closes.
+      under:(x,y,{slope,wet,shade,brow,level,damp,way},u,v)=>{
+        if(within(FIELDS,x,y)>-.3||within(YARD,x,y)>-.2||[LOWER,UPPER].some(p=>within(p,x,y)>.4))return null;
+        const bed_=fbm(x*.075+11,y*.075-4,3,331),fernery=smooth(6-wet,0,4.5)*.5+smooth(-brow,.05,.8)*.5+smooth(damp,.48,.64)*.25,sasa=smooth(bed_,.50,.58)*smooth(shade,.05,.5)*(1-smooth(-brow,.5,1.2)*.6);
+        if(nearest(bed,x,y).d<nearest(bed,x,y).row[3])return v<.05?'mountain-grass':null;
+        // What the last storms brought down lies where it fell.
+        if(v>.984&&shade>.2&&slope<30)return 'deadfall';
+        if(sasa>.25&&v<sasa*.80)return u<.62?'act1-sasa-a':'act1-sasa-b';
+        if(v<.10+.34*fernery&&shade>.12)return u<.74?'fern':u<.90?'shrub':'mountain-grass';
+        if(shade<.22&&v<.20)return u<.66?'mountain-grass':'shrub';
+        return v>.90?(u<.68?'shrub':'fern'):null;
+      },
+    }},
     story:(land,before)=>{
       const {rest}=before.campaign;
       return {spots:spots(),campaign:{schemaVersion:1,stage:2,mapId:'act1-02-cte2',eventRounds:{'road-pressure':4,'sniper-seen':7},anchors:ANCHORS,
         placements:{'p-archer':'start','ally-bokman':'leadBearer','ally-baeksan':'rearBearer','npc-damheo':'priest','npc-yeonsil':'family'},
-        actorSites:{objective:{site:'procession',role:'bier'},...FOES},spawnSites:WAVES,behaviors:BEHAVIORS,convoy,flightRegion:[9,6,78,104],triggerRadii:{'procession-seen':4},
+        // Who lies in wait is set in campaign.json since; the map is written round them.
+        actorSites:before.campaign.actorSites??{objective:{site:'procession',role:'bier'},...FOES},spawnSites:before.campaign.spawnSites??WAVES,behaviors:before.campaign.behaviors??BEHAVIORS,convoy,flightRegion:[9,6,78,104],triggerRadii:{'procession-seen':4},
         rest:{...rest,departure:{route:[...rest.departure.route.slice(0,4),[30.7,101],[30.6,96],ANCHORS.start]}}}};
     },
   };
