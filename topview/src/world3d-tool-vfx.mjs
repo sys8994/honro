@@ -281,7 +281,7 @@ void main(){
     // a white bloom on the skin rather than a lattice over it.
     float reach=.20+.75*p+.06*sin(t*.8);
     float body=fbm(q*2.4+uSeed);
-    float frost=smoothstep(reach,reach-.30,h+.35*(body-.5));
+    float frost=(1.-smoothstep(reach-.30,reach,h+.35*(body-.5)));
     float edge=cells(q*3.1+uSeed+.6*fbm(q*5.+uSeed));
     float vein=(1.-smoothstep(.03,.12,edge))*smoothstep(.45,.62,fbm(q*7.+uSeed*2.));
     float feather=smoothstep(.48,.78,fbm(q*9.+vec3(0.,uSeed,0.)));

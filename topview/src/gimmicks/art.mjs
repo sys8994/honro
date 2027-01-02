@@ -31,7 +31,7 @@ export function createGimmickArt(packet,{mats,models,ground,puff,sound}){
     void main(){
       float r=length(vAt),t=vLook.x;if(r>=1.)discard;
       float curl=n(vAt*2.4+vLook.z*31.+vec2(0.,-t*1.6))*.6+n(vAt*5.3-vLook.z*17.)*.4;
-      float body=smoothstep(1.,.2,r+.7*(curl-.45)),hot=clamp(body*1.5-t*1.75-.25*r,0.,1.);
+      float body=(1.-smoothstep(.2,1.,r+.7*(curl-.45))),hot=clamp(body*1.5-t*1.75-.25*r,0.,1.);
       vec3 fire=mix(vec3(1.1,.16,.02),vec3(2.6,1.35,.42),hot)*hot*(1.-smoothstep(.25,.8,t));
       float soot=body*(1.-t)*(1.-t)*smoothstep(.02,.4,t)*.55*vLook.y;
       gl_FragColor=vec4(fire*vLook.y+vec3(.028,.022,.02)*soot,clamp(soot+hot*.25*vLook.y,0.,1.));

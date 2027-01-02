@@ -86,7 +86,7 @@ export function createSkylight(ctx,{at='skylight',radius,height,lid=60,fringe=1,
         vec4 v=viewMatrix*vec4(at,1.);float d=-v.z;
         vGain=smoothstep(.6,2.5,d)*(.35+.65*sin(t*(.7+seed.w)+seed.z*40.))*smoothstep(0.,.06,h)*(1.-smoothstep(.55,1.,h));
         vAt=position.xy;v.xy+=position.xy*max(.010+.014*seed.w,d*.0011);gl_Position=projectionMatrix*v;
-      }`,fragmentShader:'varying vec2 vAt;varying float vGain;uniform vec3 tone;void main(){float a=smoothstep(1.,.0,length(vAt));gl_FragColor=vec4(tone*a*a*max(0.,vGain)*1.1,1.);}'}));
+      }`,fragmentShader:'varying vec2 vAt;varying float vGain;uniform vec3 tone;void main(){float a=(1.-smoothstep(.0,1.,length(vAt)));gl_FragColor=vec4(tone*a*a*max(0.,vGain)*1.1,1.);}'}));
     const o=ctx.mesh(g,m,{role:'none',parent:group});o.frustumCulled=false;o.renderOrder=5;o.name='skylight dust';
   }
   // What the lit floor gives back to the hall.

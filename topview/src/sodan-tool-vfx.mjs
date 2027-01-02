@@ -96,7 +96,7 @@ void main(){
     body=(1.-smoothstep(.18,.7,r+(swirl-.5)*.55))*.9;
     core=(1.-smoothstep(.0,.32,r+(swirl-.5)*.3))*.65;
     if(uMode>5.5){dark=body;body*=.35;core*=.5;q.y+=t*.2;
-      dark+=(1.-smoothstep(.0,.06,abs(p.x+.1*sin(p.y*7.+uSeed))))*smoothstep(.0,-.8,p.y)*step(.6,noise(vec2(p.x*9.,uSeed)))*.7;}
+      dark+=(1.-smoothstep(.0,.06,abs(p.x+.1*sin(p.y*7.+uSeed))))*(1.-smoothstep(-.8,.0,p.y))*step(.6,noise(vec2(p.x*9.,uSeed)))*.7;}
   }
   float release=uRelease;
   body*=flick*(1.-release);core*=flick*(1.-release*1.3);

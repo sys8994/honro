@@ -30,7 +30,7 @@ const skin=direct('RE_Direct_Skin',`
   // A painted eye is the wettest part of the sheet; a cooking fire at arm's
   // length laid one grey sheen over all of its iris.
   vec3 shine=reflectedLight.directSpecular-before;
-  reflectedLight.directSpecular=before+shine/(1.+shine*14.*smoothstep(.46,.30,material.roughness));`);
+  reflectedLight.directSpecular=before+shine/(1.+shine*14.*(1.-smoothstep(.30,.46,material.roughness)));`);
 // Two shifted highlights along the strand (Kajiya–Kay with Marschner's shifts).
 export const hair=direct('RE_Direct_Hair',`
   float ndl=dot(geometryNormal,directLight.direction);

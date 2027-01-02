@@ -27,7 +27,7 @@ export function createFarLights(lights,ground){
     void main(){float r=length(vAt);if(r>1.)discard;float f=1.-r,a;vec3 c=vec3(1.,.50,.17);
       if(vGain.y>2.5)a=f*f*(.20+.80*exp(-r*r*14.))+3.4*exp(-r*r*210.);
       else if(vGain.y>1.5)a=f*f*.27;
-      else a=f*f*.34+smoothstep(.36,.10,r)*1.9;
+      else a=f*f*.34+(1.-smoothstep(.10,.36,r))*1.9;
       gl_FragColor=vec4(c*a*vGain.x,1.);}`});
   const mesh=new THREE.Mesh(beacon,material);
   mesh.name='REBIRTH far lamps';mesh.renderOrder=6;mesh.frustumCulled=false;mesh.raycast=()=>{};mesh.visible=false;mesh.userData.overAir=true;

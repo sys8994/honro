@@ -19,7 +19,7 @@ vec3 flameColor(){
   float y=vF.y,w=.30*sqrt(max(0.,y+.05))*(1.-smoothstep(.1,1.,y));
   float body=(1.-smoothstep(w*.55,w,abs(vF.x)))*step(0.,y)*step(y,1.);
   float d=length(vec2(vF.x,(vF.y-.38)*.82)),glow=max(0.,1.-d/1.42);
-  vec3 core=mix(vec3(1.5,.52,.12),vec3(3.1,1.9,.82),smoothstep(.95,.15,y+abs(vF.x)*1.6));
+  vec3 core=mix(vec3(1.5,.52,.12),vec3(3.1,1.9,.82),(1.-smoothstep(.15,.95,y+abs(vF.x)*1.6)));
   return (core*body*1.9+vec3(1.,.42,.13)*glow*glow*glow*.26)*vLit;
 }`;
 export function createVigil(ctx,places,{lean=[0,0],size=.3,water}={}){
@@ -57,7 +57,7 @@ export function createVigil(ctx,places,{lean=[0,0],size=.3,water}={}){
       p.x+=sin(hit.z*7.+time*1.1+seed*6.)*.022;p.z+=sin(hit.x*6.-time*.9)*.018;hit=cameraPosition+(p-cameraPosition)*t;
       vAt=hit.xz;vGraze=normalize(-ray).y;gl_Position=projectionMatrix*viewMatrix*vec4(hit+vec3(0.,.012,0.),1.);}`,
       `${flameShape}varying float vGraze;varying vec2 vAt;void main(){if(distance(vAt,vec2(${water.x.toFixed(2)},${water.y.toFixed(2)}))>${water.r.toFixed(2)})discard;
-      float f=.22+.78*pow(1.-clamp(vGraze,0.,1.),2.4);gl_FragColor=vec4(flameColor()*f*smoothstep(${water.r.toFixed(2)},${(water.r*.8).toFixed(2)},distance(vAt,vec2(${water.x.toFixed(2)},${water.y.toFixed(2)}))),1.);}`,5);
+      float f=.22+.78*pow(1.-clamp(vGraze,0.,1.),2.4);gl_FragColor=vec4(flameColor()*f*(1.-smoothstep(${(water.r*.8).toFixed(2)},${water.r.toFixed(2)},distance(vAt,vec2(${water.x.toFixed(2)},${water.y.toFixed(2)})))),1.);}`,5);
   }
   return dt=>{uniforms.time.value+=dt;};
 }

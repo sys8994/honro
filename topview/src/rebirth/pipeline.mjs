@@ -301,7 +301,7 @@ vec3 agx(vec3 v){
 void main(){
   vec3 color=textureLod(source,uv0,0.).rgb+textureLod(bloom,uv0,0.).rgb*bloomGain;
   vec2 q=(uv0-.5)*vec2(mix(1.,aspect,.45),1.);
-  color*=exposure*mix(1.,smoothstep(1.02,.22,length(q)),vignette);
+  color*=exposure*mix(1.,(1.-smoothstep(.22,1.02,length(q))),vignette);
   if(spirit>0.){
     float l=dot(color,vec3(.3,.6,.1));
     color=mix(color,l*vec3(1.05,.70,.78),spirit*.45);
@@ -351,6 +351,7 @@ void main(){
 
 // `veil`: weather of one place that has to know the depth of everything in it
 // ({fragment,uniforms,on()}); drawn between the air and the marks over it.
+// One that needs no more than the depth is an `inlay` ({head,body} GLSL) of the air itself.
 export function createPipeline(renderer,fog,veil=null){
   const own=[],keep=o=>{own.push(o);return o;};
   const target=(options={})=>keep(new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,format:THREE.RGBAFormat,
@@ -384,10 +385,12 @@ export function createPipeline(renderer,fog,veil=null){
   const half=material(halfPass,{...common,rbDetail:{shared:detailLevel},shadowMatrix:new THREE.Matrix4(),shadowMap:blank,
     shaft:new THREE.Vector4(34,.09,-3,0),occlusion:new THREE.Vector2(1.15,1),rbBeam:beam.value,hrTiles:sunTiles,hrBlend:sunBlend});
   const blur=material(blurPass,{source:null,axis:new THREE.Vector2()});
-  const compose=material(composePass,{...common,...Object.fromEntries(Object.entries(fog).map(([k,v])=>[k,{shared:v}])),scene:scene.texture,half_:halfA.texture,halfTexel:new THREE.Vector2(),
+  const bind=uniforms=>Object.fromEntries(Object.entries(uniforms).map(([k,v])=>[k,{shared:v}])),inlay=veil?.inlay;
+  const air=inlay?composePass.replace('void main(){',()=>inlay.head+'\nvoid main(){').replace('  gl_FragColor=',()=>`  ${inlay.body}\n  gl_FragColor=`):composePass;
+  const compose=material(air,{...common,...inlay&&bind(veil.uniforms),...bind(fog),scene:scene.texture,half_:halfA.texture,halfTexel:new THREE.Vector2(),
     shaftColor:new THREE.Color(0),aoTint:new THREE.Color(.42,.36,.40),aoStrength:.88,poolGain:0,poolAt:new THREE.Vector3(),
     lamps:Array.from({length:lampCount},()=>new THREE.Vector4()),lampColors:Array.from({length:lampCount},()=>new THREE.Color()),lampTotal:0});
-  const spare=veil?target():null,veilPass=veil?material(veil.fragment.replace('LENS',lens),{...common,...Object.fromEntries(Object.entries(veil.uniforms).map(([k,v])=>[k,{shared:v}])),scene:spare.texture}):null;
+  const spare=veil&&!inlay?target():null,veilPass=spare?material(veil.fragment.replace('LENS',lens),{...common,...bind(veil.uniforms),scene:spare.texture}):null;
   const down=material(downPass,{source:null,texel:new THREE.Vector2(),first:0,threshold:new THREE.Vector2(.55,1.1)});
   const up=material(upPass,{source:null,texel:new THREE.Vector2(),gain:1},{blending:THREE.AdditiveBlending,transparent:true});
   const grade=material(gradePass,{source:hdr.texture,bloom:mips[0].texture,exposure:1,bloomGain:.11,saturation:1.2,contrast:1.2,
@@ -430,7 +433,7 @@ export function createPipeline(renderer,fog,veil=null){
     pass(half,halfA);
     blur.uniforms.source.value=halfA.texture;blur.uniforms.axis.value.set(1,0);pass(blur,mips[0]);
     blur.uniforms.source.value=mips[0].texture;blur.uniforms.axis.value.set(0,1);pass(blur,halfA);
-    if(veil?.on()){
+    if(veilPass&&veil.on()){
       if(spare.width!==width||spare.height!==height)spare.setSize(width,height);
       pass(compose,spare);pass(veilPass,hdr);
     }else{

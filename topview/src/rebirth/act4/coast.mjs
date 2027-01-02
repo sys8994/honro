@@ -1,6 +1,24 @@
 import {floors,mastFoot,mastScale,scales,sidesOf} from './pagoda-plan.mjs';
 import {THREE} from '../../../characters/world-api.mjs';
 
+// Still pieces in one material, drawn as one: same corners, same light, one call.
+const gather=(name,parts)=>{
+  let corners=0,sides=0;for(const {geometry:g} of parts){const n=g.attributes.position.count;corners+=n;sides+=g.index?.count??n;}
+  const at=new Float32Array(corners*3),facing=new Int16Array(corners*4),tint=new Uint8Array(corners*4).fill(255),index=new Uint32Array(sides),v=new THREE.Vector3(),turn=new THREE.Matrix3();let base=0,k=0;
+  for(const {geometry:g,matrixWorld} of parts){
+    const {position,normal,color}=g.attributes,n=position.count;turn.getNormalMatrix(matrixWorld);
+    for(let i=0,a=base*3,b=base*4;i<n;i++,a+=3,b+=4){
+      v.fromBufferAttribute(position,i).applyMatrix4(matrixWorld);at[a]=v.x;at[a+1]=v.y;at[a+2]=v.z;
+      v.fromBufferAttribute(normal,i).applyNormalMatrix(turn);facing[b]=Math.round(v.x*32767);facing[b+1]=Math.round(v.y*32767);facing[b+2]=Math.round(v.z*32767);
+      if(color){tint[b]=Math.round(color.getX(i)*255);tint[b+1]=Math.round(color.getY(i)*255);tint[b+2]=Math.round(color.getZ(i)*255);}
+    }
+    for(let i=0,m=g.index?.count??n;i<m;i++)index[k++]=base+(g.index?g.index.getX(i):i);
+    base+=n;
+  }
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(at,3));g.setAttribute('normal',new THREE.BufferAttribute(facing,4,true));g.setAttribute('color',new THREE.BufferAttribute(tint,4,true));g.setIndex(new THREE.BufferAttribute(index,1));
+  const mesh=new THREE.Mesh(g,parts[0].material);mesh.name=name;mesh.castShadow=mesh.receiveShadow=false;return mesh;
+};
+
 // What every coast chapter shares: the tower on its cape, gulls, and things that float.
 const smooth=(x,a,b)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
 const wave=(x,y,s)=>Math.sin(x*1.7+s)*Math.sin(y*1.3-s*.7)+.5*Math.sin(x*3.9-y*2.7+s*2.1)+.25*Math.sin(x*8.3+y*7.1+s);
@@ -118,11 +136,17 @@ export function rain(ctx,{count=2600,slant=[.34,.16],amount=()=>1,tint=[.42,.52,
     size against the real one, lit(ctx):0..1 how much of it has fire, from the lamp floor up and down. */
 export function pagoda(ctx,{at,z=0,size=1,yaw=0,lit=()=>0,rock=null,level=2,glow=2.4}){
   const group=new THREE.Group();group.name='망해탑';group.position.set(at[0],z,at[1]);group.scale.setScalar(size);group.rotation.y=yaw;ctx.still.add(group);
-  const panes=[],dull=new Map();let gone=false;
-  const part=(root,y,s,i,turn=0)=>{const lods=root.children.filter(o=>/^lod\d$/.test(o.name)).sort((a,b)=>a.name<b.name?-1:1),o=(lods[Math.min(level,lods.length-1)]??root).clone(true);o.visible=true;o.position.y=y;o.rotation.y=turn;o.scale.setScalar(s);
-    o.traverse(m=>{if(!m.isMesh)return;m.castShadow=m.receiveShadow=false;m.frustumCulled=true;if(!/paper/i.test(m.material.name)){const far=dull.get(m.material)??ctx.own(m.material.clone());dull.set(m.material,far);far.color?.setRGB(.30,.31,.34);m.material=far;}if(i!==undefined&&/paper/i.test(m.material.name)){m.material=ctx.own(m.material.clone());m.material.emissive?.setRGB(1,.48,.17);m.material.emissiveIntensity=0;panes.push({m:m.material,i});}});group.add(o);};
+  const panes=[],sorts=new Map(),frame=new THREE.Group();let gone=false;
+  // So far off the whole tower is one thing: every storey's wood, stone and tiles go together, its paper by storeys, as each has its own fire.
+  const part=(root,y,s,i,turn=0)=>{const lods=root.children.filter(o=>/^lod\d$/.test(o.name)).sort((a,b)=>a.name<b.name?-1:1),o=(lods[Math.min(level,lods.length-1)]??root).clone(true);o.visible=true;o.position.y=y;o.rotation.y=turn;o.scale.setScalar(s);frame.add(o);
+    o.traverse(m=>{if(!m.isMesh)return;const paper=/paper/i.test(m.material.name),key=m.material.name+(paper?i:'');if(!sorts.has(key))sorts.set(key,{paper,i,parts:[]});sorts.get(key).parts.push(m);});};
+  const build=()=>{frame.updateMatrixWorld(true);
+    for(const [name,{paper,i,parts}] of sorts){
+      const mesh=gather(name,parts),m=mesh.material=ctx.own(mesh.material.clone());ctx.own(mesh.geometry);group.add(mesh);
+      if(paper&&i!==undefined){m.emissive?.setRGB(1,.48,.17);m.emissiveIntensity=0;panes.push({m,i});}else if(!paper)m.color?.setRGB(.30,.31,.34);
+    }group.updateMatrixWorld(true);sorts.clear();frame.clear();};
   Promise.all(['pg-side','pg-wall','pg-gate','pg-open','pg-cap','mast'].map(n=>ctx.loadProp('places/'+n+'.glb','far'))).then(([side,wall,gate,open,cap,mast])=>{if(gone||!side||!wall||!gate||!open||!cap||!mast)return;const kinds={side,wall,gate,open};
-    for(let n=1;n<=9;n++)for(const [q,k] of sidesOf(n).entries())part(kinds[k],floors[n-1],scales[n-1],n-1,q*Math.PI/2);part(cap,floors[8],scales[8]);part(mast,mastFoot,mastScale);}).catch(()=>{});
+    for(let n=1;n<=9;n++)for(const [q,k] of sidesOf(n).entries())part(kinds[k],floors[n-1],scales[n-1],n-1,q*Math.PI/2);part(cap,floors[8],scales[8]);part(mast,mastFoot,mastScale);build();}).catch(()=>{});
   if(rock)rock(group);
   return {group,update(){const v=lit(ctx);for(const {m,i} of panes)m.emissiveIntensity=glow*THREE.MathUtils.clamp(v*9-Math.abs(i-5)*1.5,0,1)*(.86+.14*Math.sin(ctx.time*2.3+i*1.7));},dispose(){gone=true;}};
 }

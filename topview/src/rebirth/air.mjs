@@ -50,7 +50,7 @@ export function createAir(look,{leaves:falling=true}={}){
         vGain=smoothstep(.02,.3,rbWind.w)*(.10+1.5*toward)*smoothstep(.5,1.6,d)*(1.-smoothstep(6.,9.,d))*(.6+.4*sin(rbWind.z*1.3+seed.w*30.));
         vAt=position.xy;v.xy+=position.xy*(.0045+.006*seed.w);gl_Position=projectionMatrix*v;
       }`,fragmentShader:`varying vec2 vAt;varying float vGain;uniform vec3 glow;
-      void main(){float a=smoothstep(1.,.0,length(vAt));gl_FragColor=vec4(glow*a*a*vGain*.9,1.);}`});
+      void main(){float a=(1.-smoothstep(.0,1.,length(vAt)));gl_FragColor=vec4(glow*a*a*vGain*.9,1.);}`});
     owned.push(g,material);
     const dust=new THREE.Mesh(g,material);dust.name='REBIRTH dust';dust.renderOrder=5;group.add(dust);
   }

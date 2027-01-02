@@ -51,7 +51,7 @@ function peakMaterial(uniforms){
       if(round_<-8.){
         float bright=clamp(dot(n,sunDir)*.55+.40,0.,1.);
         vec3 p=mix(peakPine*.42,peakPine*2.5,bright);
-        float rise=smoothstep(level+2.,level-7.,up);
+        float rise=(1.-smoothstep(level-7.,level+2.,up));
         gl_FragColor=vec4(mix(p,peakAir,clamp(air+(1.-air)*rise*.8,0.,1.)),.12);return;
       }
       // Long plumb lines: they start together on a ledge and thin out on the way down.
@@ -61,7 +61,7 @@ function peakMaterial(uniforms){
       float light=dot(n,sunDir)*.62+.34+(fold-.5)*.75;
       float lit=smoothstep(.20,.60,light);
       vec3 c=mix(peakShade,peakLit,lit);
-      float ink=smoothstep(.60,.18,line)*smoothstep(.26,.58,fold+.12)*(1.-.35*lit);
+      float ink=(1.-smoothstep(.18,.60,line))*smoothstep(.26,.58,fold+.12)*(1.-.35*lit);
       c=mix(c,peakInk,ink*.78);
       // Edges that turn from the eye take the wet brush.
       float turn_=1.-abs(dot(n,toEye));
@@ -71,7 +71,7 @@ function peakMaterial(uniforms){
       float dots=smoothstep(.40,.58,texture2D(cloudMap,vec2(round_*.11,up*.13)+seed).g+(brush-.5)*.3);
       c=mix(c,peakPine*mix(.7,1.7,lit*.6+line*.4),shelf*dots*.92);
       // The foot was left unpainted.
-      float foot=smoothstep(level+5.,level-8.,up+(brush-.5)*5.+(fold-.5)*3.);
+      float foot=(1.-smoothstep(level-8.,level+5.,up+(brush-.5)*5.+(fold-.5)*3.));
       c=mix(c,peakAir,clamp(air+(1.-air)*foot*.80,0.,1.));
       gl_FragColor=vec4(c,.12);
     }`});
@@ -167,7 +167,7 @@ void main(){
     // It thins against the warm rock of the terrace.
     float keep=smoothstep(home.z-3.,home.z+16.,distance(q.xz,home.xy));
     top-=(1.-keep)*sea.y*1.15;
-    float dens=smoothstep(sea.z,-sea.z*1.6,q.y-top);
+    float dens=(1.-smoothstep(-sea.z*1.6,sea.z,q.y-top));
     float a=1.-exp(-dens*(t-last+.25)*.34);
     last=t;a*=left;sum+=a;hit+=a*t;left-=a;
     if(left<.02)break;

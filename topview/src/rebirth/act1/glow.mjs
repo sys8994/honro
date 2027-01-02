@@ -6,7 +6,7 @@ import {THREE} from '../../../characters/world-api.mjs';
 const vertexShader=`uniform vec2 size;varying vec2 vAt;
   void main(){vAt=position.xy*2.;vec4 p=modelViewMatrix*vec4(0.,0.,0.,1.);p.xy+=position.xy*size;gl_Position=projectionMatrix*p;}`;
 const fragmentShader=`uniform vec3 color;uniform float core,power;varying vec2 vAt;
-  void main(){float r=length(vAt);if(r>=1.)discard;float soft=pow(1.-r,2.4),heart=smoothstep(core,core*.35,r);gl_FragColor=vec4(color*(soft*.55+heart*3.2)*power,0.);}`;
+  void main(){float r=length(vAt);if(r>=1.)discard;float soft=pow(1.-r,2.4),heart=(1.-smoothstep(core*.35,core,r));gl_FragColor=vec4(color*(soft*.55+heart*3.2)*power,0.);}`;
 export function createGlow({size=[.7,.7],color=[1,.50,.18],core=.12,power=1,intensity=20}={}){
   const material=new THREE.ShaderMaterial({vertexShader,fragmentShader,transparent:true,depthWrite:false,fog:false,
     blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,

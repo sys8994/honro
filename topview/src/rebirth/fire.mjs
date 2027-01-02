@@ -75,7 +75,7 @@ export function createEmbers(own,count=46){
       at.xz+=rbAir.zw*h*(.18+.48*life)*length(modelMatrix[0].xyz);
       vec4 v=viewMatrix*at;gl_Position=projectionMatrix*v;
       gl_PointSize=max(1.2,px*.0085*(.5+seed.z)/-v.z);
-    }`,fragmentShader:`varying float vHeat;void main(){vec2 d=gl_PointCoord-.5;float a=smoothstep(.5,.1,length(d));gl_FragColor=vec4(vec3(7.,2.3,.42)*vHeat*a,1.);}`}));
+    }`,fragmentShader:`varying float vHeat;void main(){vec2 d=gl_PointCoord-.5;float a=(1.-smoothstep(.1,.5,length(d)));gl_FragColor=vec4(vec3(7.,2.3,.42)*vHeat*a,1.);}`}));
   const points=new THREE.Points(g,material);points.frustumCulled=false;points.raycast=()=>{};points.name='REBIRTH embers';
   return {mesh:points,update(t){uniforms.time.value=t;}};
 }

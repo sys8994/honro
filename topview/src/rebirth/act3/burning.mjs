@@ -29,7 +29,7 @@ export function createFalling(ctx,{count=900,color=0xe8eef6,fall=.9,drift=[.5,.2
         vec3 mid=cameraPosition+vec3(-viewMatrix[0][2],-viewMatrix[1][2],-viewMatrix[2][2])*box.z*.42;p=mid+mod(p-mid+box*.5,box)-box*.5;
         vec4 v=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;float d=-v.z;vec3 e=abs(p-mid)/(box*.5);
         vA=smoothstep(1.2,3.5,d)*(1.-smoothstep(.8,1.,max(e.x,max(e.y,e.z))))*(.5+.5*seed.w);gl_PointSize=clamp(px*size*(.6+.9*seed.w)/max(d,.1),1.4,14.);}`,
-    fragmentShader:`uniform vec3 tone;uniform float gain;varying float vA;void main(){float d=length(gl_PointCoord-.5);float a=smoothstep(.5,.12,d)*vA*gain;if(a<.01)discard;gl_FragColor=vec4(tone,a*.85);}`}));
+    fragmentShader:`uniform vec3 tone;uniform float gain;varying float vA;void main(){float d=length(gl_PointCoord-.5);float a=(1.-smoothstep(.12,.5,d))*vA*gain;if(a<.01)discard;gl_FragColor=vec4(tone,a*.85);}`}));
   const o=new THREE.Points(g,m);o.frustumCulled=false;o.raycast=()=>{};o.renderOrder=8;o.name='falling';ctx.group.add(o);
   const api={update(){uniforms.gain.value=THREE.MathUtils.clamp(amount(ctx),0,1);o.visible=uniforms.gain.value>.01;}};api.update();return api;
 }
