@@ -171,6 +171,37 @@ export async function refreshGameData(previous){
   await writeGenerated(path.join(root,'web/manifest.json'),JSON.stringify(manifest,null,2)+'\n');
   return {manifest,changed:true};
 }
+// A chapter whose shell was authored anew in shared/data/campaign.json (its
+// mapRevision moved on) replaces its published packet and brings its own art.
+async function refreshChapters(previous){
+  const source=JSON.parse(await read('shared/data/campaign.json')),project=JSON.parse(await read(previous.project)),library=new Map(source.library.map(a=>[a.id,a]));
+  const gone=new Set(),added=[],hash=bytes=>createHash('sha256').update(bytes).digest('hex');
+  const publish=async(name,value)=>{
+    const bytes=Buffer.from(JSON.stringify(value)+'\n'),sha256=hash(bytes),file=`web/data/${name}.${sha256.slice(0,16)}.json`;
+    await writeGenerated(path.join(root,file),bytes);added.push({path:file,bytes:bytes.length,sha256});return file;
+  };
+  for(const [i,row]of project.catalog.entries()){
+    const stage=source.stages.find(s=>s.id===row.id);
+    if(!stage||!(stage.metadata.mapRevision>row.metadata.mapRevision))continue;
+    const name='chapter-'+String(row.metadata.stageId).padStart(2,'0'),old=JSON.parse(await read(project.stageLibraries[i])).map?.(a=>a.id);
+    if(!old)throw Error('Cannot replace a pooled chapter library: '+name);
+    const uses=[...new Set((stage.elements??[]).map(e=>e.assetId))],shared=new Set(JSON.parse(await read(project.shared)).map(a=>a.id)),own=uses.filter(id=>!shared.has(id)).map(id=>library.get(id));
+    if(own.some(a=>!a))throw Error('Missing chapter art: '+name);
+    gone.add(project.stages[i]).add(project.stageLibraries[i]);
+    project.stages[i]=await publish(name,stage);project.stageLibraries[i]=await publish(name+'-assets',own);
+    project.libraryOrder=[...project.libraryOrder.filter(id=>!old.includes(id)),...own.map(a=>a.id)];
+    Object.assign(row,{name:stage.name,width:stage.width,height:stage.height,backdrop:stage.backdrop,metadata:stage.metadata});
+  }
+  if(!added.length)return previous;
+  gone.add(previous.project);
+  const next=await publish('campaign',project),fresh=new Set(added.map(f=>f.path));
+  const files=[...previous.files.filter(f=>!gone.has(f.path)&&!fresh.has(f.path)),...new Map(added.map(f=>[f.path,f])).values()],kept=planWebAssetRetention(previous,files);
+  const swap=v=>typeof v==='string'&&v===previous.project?next:v;
+  const manifest={...previous,project:swap(previous.project),files,previousGenerations:kept.previousGenerations,
+    previousFiles:[...new Map([...kept.previousFiles,...kept.obsoleteFiles].map(f=>[f.path,f])).values()]};
+  await writeGenerated(path.join(root,'web/manifest.json'),JSON.stringify(manifest,null,2)+'\n');
+  return manifest;
+}
 // The first paint and the running app share the title template and wordmark.
 async function titleShell(manifest, base, editorPlaytest=false, dssPacket) {
   const packet = manifest.files.find(f => /^web\/data\/HONRO_TITLE_ART\.[a-f0-9]+\.json$/.test(f.path));
@@ -225,7 +256,7 @@ export async function buildTopviewRuntime() {
     '// Generated from shared/engine/src/movementBudget.mjs by topview/build.mjs.\n'+
     await read('shared/engine/src/movementBudget.mjs'));
   const styles=await refreshGameStyles(JSON.parse(await read('web/manifest.json')));
-  const {manifest,changed:dataChanged}=await refreshGameData(styles.manifest);
+  const {manifest:refreshed,changed:dataChanged}=await refreshGameData(styles.manifest),manifest=await refreshChapters(refreshed);
   const coreSource=await validatedQuestCore();
   const core = await emit('core', (await minify(coreSource,{compress:false,mangle:false})).code);
   const loader = await emit('campaign-loader', (await read('shared/web-loader.js')).replace('/* JSON_POOL_DECODER */',unpackJson.toString()));
@@ -387,7 +418,7 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${projec
   // Only attested publication dates consume protected release slots. Unpublished
   // outputs from the preceding build can expire without refreshing those dates.
   execFileSync(process.execPath,[path.join(root,'tools/release/retain-published-web.mjs'),'--native','--recorded','--prune'],{cwd:root,stdio:'inherit'});
-  if(styles.changed||dataChanged)execFileSync(process.execPath,[path.join(root,'tools/release/retain-published-web.mjs'),'--recorded','--prune'],{cwd:root,stdio:'inherit'});
+  if(styles.changed||dataChanged||manifest!==refreshed)execFileSync(process.execPath,[path.join(root,'tools/release/retain-published-web.mjs'),'--recorded','--prune'],{cwd:root,stdio:'inherit'});
   console.log('Topview chapter ready, '+modules.length+' native/adapter modules');
   return publicHtml;
 }

@@ -3048,6 +3048,15 @@
           "서술",
           "",
           {
+            "rowId": "8.story:heels-come-out",
+            "kind": "narration",
+            "silent": 5.0
+          }
+        ],
+        [
+          "서술",
+          "",
+          {
             "rowId": "8.story:they-walk-backward",
             "kind": "narration",
             "silent": 9.4

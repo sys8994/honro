@@ -58,7 +58,7 @@ const waits=(ids,...a)=>Object.fromEntries(ids.map(id=>[id,wait(...a)]));
 const bound=alarm=>({mission:'wait',trigger:'flag',flag:'event:'+alarm,alarm});
 const GATE={door:'gate-door',inset:.6,threshold:'threshold',from:'haul-from',to:'haul-to',wheel:'gate-wheel',rope:'gate-rope',
   // Metres the slab goes up, how far it stands open when one first sees it, rounds to the top.
-  lift:4.5,ajar:.16,rounds:7,least:4,
+  lift:4.5,ajar:.22,rounds:7,least:4,
   crew:HAUL.map((_,i)=>'pull-'+i),rush:['mouth-0','mouth-1','mouth-2','mouth-3','mouth-4','mouth-5'],rushAt:.34};
 const BEHAVIORS={
   ...Object.fromEntries(GATE.crew.map(id=>[id,bound('let-go')])),...Object.fromEntries(GATE.rush.map(id=>[id,{...wait('scree',8.5,'rush')}])),

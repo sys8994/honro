@@ -20,7 +20,7 @@ Object.assign(globalThis.HONRO_NPC_PORTRAITS,{"named":{"연실":"yeonsil","덕�
 })(),
 (async()=>{globalThis.HONRO_OPEN_STRUCTURES=await loadData("web/data/HONRO_OPEN_STRUCTURES.bd10fa99a7eaab14.json",[],{svgSources:false});
 })(),
-(async()=>{Object.assign(globalThis,await loadData("topview/generated/act1-narrative.adb4fcbf16ea2b13.json",[],{jsonPool:true}));
+(async()=>{Object.assign(globalThis,await loadData("topview/generated/act1-narrative.bdf134cceb40e37d.json",[],{jsonPool:true}));
 })(),
 (async()=>{globalThis.HONRO_PORTRAIT_VARIANTS=await loadData("web/data/HONRO_PORTRAIT_VARIANTS.fbd9966fd5d3922a.json",[],{svgSources:false});
 })(),

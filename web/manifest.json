@@ -3,7 +3,7 @@
   "game": "HONRO.html",
   "workshop": "HONRO_WORKSHOP.html",
   "playtest": "web/entries/game.6e2311f50bbbdebc.html?embedded=1",
-  "project": "web/data/campaign.87bf467d7a50cb53.json",
+  "project": "web/data/campaign.7117625d3fd7fb68.json",
   "gameEntry": "web/entries/game-normal51.19e5508a9931ddd7.js",
   "workshopEntry": "web/entries/workshop.464d73ccd3496d18.js",
   "common": [
@@ -351,11 +351,6 @@
       "path": "web/data/chapter-07.177911aaf007ef0b.json",
       "bytes": 30621,
       "sha256": "177911aaf007ef0beb6a0cb94379b3513d42a9f653b53aaba9fb3948761a99ee"
-    },
-    {
-      "path": "web/data/chapter-08-assets.bee36100fbf01e9b.json",
-      "bytes": 359098,
-      "sha256": "bee36100fbf01e9b419db9855774dbf89faed13f5c89fb42ab4edcd5915c9bcd"
     },
     {
       "path": "web/data/chapter-08.e7036f8fe31e16ea.json",
@@ -2738,11 +2733,6 @@
       "sha256": "01f7380ab4e22fe2c5fd7484e167a697fdcfbc83323eda6279d984da8a92c1ca"
     },
     {
-      "path": "web/data/chapter-08.fc835f1395f8c15e.json",
-      "bytes": 98954,
-      "sha256": "fc835f1395f8c15eef1f7d87c7cef0948b8e9053ca7c8277b6784799109cc3ed"
-    },
-    {
       "path": "web/data/chapter-21.757d1dd05aa9af0d.json",
       "bytes": 67457,
       "sha256": "757d1dd05aa9af0dcb1a41771040b8c634add9d297952a15b46139a59b775a5a"
@@ -2841,11 +2831,6 @@
       "path": "web/data/chapter-20.cb94c9386bc39a8a.json",
       "bytes": 40466,
       "sha256": "cb94c9386bc39a8ade359eb5fa35d3c454474e57a82c70f7ef0a7f1748061439"
-    },
-    {
-      "path": "web/data/campaign.87bf467d7a50cb53.json",
-      "bytes": 54838,
-      "sha256": "87bf467d7a50cb5376c8e1936f519187c83d8a60b8d1084a968a227f06f66537"
     },
     {
       "path": "web/data/HONRO_STAGE11_COMPACT_DATA.26f2f3822b9e8f6a.json",
@@ -5031,6 +5016,21 @@
       "path": "web/styles/game-src-ux-polish.c55bcea633a1c9db.css",
       "bytes": 8989,
       "sha256": "c55bcea633a1c9db17065a654c9e9eab5b71146cbf23e6e0a8c83853afaf3b18"
+    },
+    {
+      "path": "web/data/chapter-08.8c9074b5bdd27e1b.json",
+      "bytes": 5431,
+      "sha256": "8c9074b5bdd27e1b083749d1ea981c4d7cc6fd390e4cd1b0f400a0519b231503"
+    },
+    {
+      "path": "web/data/chapter-08-assets.37517e5f3dc66819.json",
+      "bytes": 3,
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    {
+      "path": "web/data/campaign.7117625d3fd7fb68.json",
+      "bytes": 54461,
+      "sha256": "7117625d3fd7fb688218a983009673d47027e5da8cccfde46978af36045db8ea"
     }
   ],
   "previousFiles": [
@@ -5053,6 +5053,21 @@
       "path": "web/styles/game-src-skill-presentation.f01dc37592bdc41b.css",
       "bytes": 16797,
       "sha256": "f01dc37592bdc41bc9104d9f35742ac5cb2cfc4fcb29d986691b15a08782b230"
+    },
+    {
+      "path": "web/data/chapter-08-assets.bee36100fbf01e9b.json",
+      "bytes": 359098,
+      "sha256": "bee36100fbf01e9b419db9855774dbf89faed13f5c89fb42ab4edcd5915c9bcd"
+    },
+    {
+      "path": "web/data/chapter-08.fc835f1395f8c15e.json",
+      "bytes": 98954,
+      "sha256": "fc835f1395f8c15eef1f7d87c7cef0948b8e9053ca7c8277b6784799109cc3ed"
+    },
+    {
+      "path": "web/data/campaign.87bf467d7a50cb53.json",
+      "bytes": 54838,
+      "sha256": "87bf467d7a50cb5376c8e1936f519187c83d8a60b8d1084a968a227f06f66537"
     },
     {
       "path": "web/data/HONRO_BGM_STAGES.fd253ae386143286.json",

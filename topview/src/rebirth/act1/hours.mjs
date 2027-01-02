@@ -123,6 +123,13 @@ const roadNight={...moonlight,sun:c(.50,.68,1),strength:4.9,direction:polar(16,1
   fogColor:c(.034,.062,.100),fogGlow:c(.17,.22,.30),fogShape:[.018,.16,0,.0024],farWood:[20,54,.78,.36],exposure:1.73};
 const roadMoon={...roadNight,sun:c(.58,.74,1),strength:6.0,direction:polar(27,27),moonlight:1,starlight:.9,fogGlow:c(.20,.26,.36)};
 
+// 08 · One low moon from the side: every post of the valley has a shadow longer than itself, and they all point past the hole.
+const guardMoon={...roadNight,sun:c(.60,.76,1),strength:7.0,direction:polar(152,27),moonAt:polar(152,27),moonlight:1,starlight:1.1,
+  sky:c(.17,.28,.47),ground:c(.085,.115,.140),fill:1.95,environment:1.45,
+  zenith:c(.005,.014,.048),middle:c(.016,.038,.080),rim:c(.052,.088,.145),glow:c(.060,.066,.090),ember:c(.05,.05,.06),cloudLit:c(.15,.19,.27),cloudShade:c(.016,.026,.050),
+  fogColor:c(.014,.027,.050),fogGlow:c(.090,.130,.200),fogShape:[.011,.17,0,.0016],farWood:[18,50,.86,.44],shaft:c(.060,.085,.130),saturation:1.02,contrast:1.22,exposure:1.66,outline:c(1.8,2.4,2.9)};
+const guardDeep={...guardMoon,strength:6.6,direction:polar(140,33),moonAt:polar(140,33),fill:1.85,fogGlow:c(.080,.115,.18)};
+
 // 09 · Not a leaf moves. The moon stands over the wall and the shadows keep their places.
 const windless={...moonlight,sun:c(.62,.78,1),strength:6.8,direction:polar(-112,47),fill:2.42,environment:1.85,
   sky:c(.20,.33,.55),ground:c(.11,.15,.18),zenith:c(.007,.020,.066),middle:c(.022,.052,.110),rim:c(.070,.118,.196),glow:c(.06,.07,.10),ember:c(.05,.05,.06),
@@ -163,7 +170,7 @@ export const hours={
   'act1-05':{clock:[[510,spray],[630,sprayHigh]]},
   'act1-06':{clock:[[660,highDay],[810,windDay]],wind:1.9},
   'act1-07':{clock:[[1060,terraceGold],[1092,terraceRed],[1146,hearths]],wind:.7},
-  'act1-08':{clock:[[1180,blueHour],[1214,roadNight],[1260,roadMoon]],wind:.8},
+  'act1-08':{clock:[[1180,guardMoon],[1260,guardDeep]],wind:.8},
   'act1-09':{clock:[[1290,windless]],wind:0},
   'act1-10':{clock:[[1380,vigil],[day+267,vigil],[day+345,vigilDawn]],wind:1},
 };

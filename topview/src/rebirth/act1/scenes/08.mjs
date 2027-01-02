@@ -12,9 +12,9 @@ import {createSealedDoor,SETTLED,trestle,windlass} from '../sealed-door.mjs';
 import {createTether} from '../threads.mjs';
 import {SHOULDER} from '../walking-post.mjs';
 
-const {smoothstep:smooth,lerp,clamp,damp}=THREE.MathUtils,STRAW=[.46,.37,.225];
+const {smoothstep:smooth,lerp,clamp,damp}=THREE.MathUtils,STRAW=[.34,.225,.105];
 // The cards, by their rows: where the great nail gives, and when they begin to walk.
-const OPENING='08-1',ROWS={voice:[6,9],bolt:7,haul:12},CLOSING='08-2',LAST={down:0,leap:1,bell:2};
+const OPENING='08-1',ROWS={voice:[6,9],bolt:7,brace:12,haul:13},CLOSING='08-2',LAST={down:0,leap:1,bell:2};
 const PULLED=7.2,HEAVES=3;
 // From the jamb up the west wall, along the back of the hill and out to where the upper yard lies.
 const AWAY=[[57.0,-20.5],[53.4,-22.6],[47.6,-20.6],[40.4,-16.0],[34.6,-7.0],[30.2,4.0],[26.4,13.0],[20.4,21.0],[13.6,27.4],[6.0,30.0]];
@@ -42,10 +42,10 @@ function spans(knots,sag,step=.45){
 
 export function createScene({packet,kit,ground,look,props}){
   const manifest=packet.campaign?.manifest??{},gate=manifest.gate,spot=id=>manifest.anchors[id],group=new THREE.Group();group.name='REBIRTH 돌아선 장승골';
-  const [cx,front]=spot(gate.door),cy=front-gate.inset,wheelAt=spot(gate.wheel),trestleAt=spot(gate.rope),sill=ground.height(cx,cy+.9),bench=ground.height(...wheelAt);
+  const [cx,front]=spot(gate.door),cy=front-gate.inset,wheelAt=spot(gate.wheel),trestleAt=spot(gate.rope);let sill=0,bench=0; // the ground has its shape only once it is mounted
   // How far south the living rock comes at a height: the brow and its flanks, felt from in front.
   const from=new THREE.Vector3();let rock=[];
-  const box=new THREE.Box3(new THREE.Vector3(cx-9,sill-1,cy-5),new THREE.Vector3(cx+9,bench+3,cy+6)),tri=new THREE.Triangle();
+  const box=new THREE.Box3(),tri=new THREE.Triangle();
   function near(o){
     const p=o.geometry?.attributes.position,index=o.geometry?.index;if(!p)return;
     for(let i=0,n=index?.count??p.count;i<n;i+=3){
@@ -62,20 +62,21 @@ export function createScene({packet,kit,ground,look,props}){
     }
     return best;
   };
-  const sound=createPassSound(),bell=createPackBell(),dust=createDust(look),red=createTether(112,{radius:.016});
+  const sound=createPassSound(),bell=createPackBell(),dust=createDust(look),red=createTether(112,{radius:.030,color:[.72,.016,.014]});
   const lift=createTether(40,{radius:.060,color:STRAW}),line=createTether(150,{radius:.060,color:STRAW}),traces=[];
   const wheel=windlass(kit.binder),stand=trestle(kit.binder),thread=[];
-  let door=null,clock=0,row='',since=0,torn=-1,bent=0,draft=0,shown=0,last=null,wheelDown=-1,ropeDown=-1,leap=99,pixels=720,renderer=null,jolt=0;
+  let door=null,clock=0,row='',since=0,torn=-1,bent=0,draft=0,shown=0,last=null,wheelDown=-1,ropeDown=-1,leap=99,pixels=720,renderer=null,jolt=0,breath=0;
   props.hidden.add('gate-slab');
   const at=new THREE.Vector3(),mid=new THREE.Vector3();
 
   function build(world){
-    world.updateMatrixWorld(true);rock=[];
+    world.updateMatrixWorld(true);rock=[];sill=ground.height(cx,front+.3);bench=ground.height(...wheelAt);
+    box.min.set(cx-9,sill-1,cy-5);box.max.set(cx+9,bench+3,cy+6);
     world.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&o.material?.userData?.rbSolid)near(o);});
     door=createSealedDoor({binder:kit.binder,ground},{at:[cx,cy],sill,bench,face});group.add(door.group);rock=[];
     wheel.group.position.set(wheelAt[0],bench,wheelAt[1]);stand.group.position.set(trestleAt[0],ground.height(...trestleAt),trestleAt[1]);
     group.add(wheel.group,stand.group,lift.mesh,line.mesh,red.mesh);
-    const harness=new THREE.CylinderGeometry(.030,.030,1,6);harness.translate(0,.5,0);
+    const harness=new THREE.CylinderGeometry(.030,.030,1,6);harness.translate(0,.5,0);harness.setAttribute('color',new THREE.BufferAttribute(new Float32Array(harness.attributes.position.count*3).map((_,i)=>[.62,.46,.26][i%3]),3));
     const twine=kit.binder.material('HR_fibre');
     for(const id of gate.crew){const mesh=new THREE.Mesh(harness,twine);mesh.castShadow=true;mesh.visible=false;mesh.raycast=()=>{};traces.push({id,mesh});group.add(mesh);}
     let run=0;
@@ -140,6 +141,7 @@ export function createScene({packet,kit,ground,look,props}){
       else if(torn<0&&shown>.006){torn=telling?0:SETTLED;if(torn===0){sound.snap(app,camera,where);sound.boom(app,camera,where);for(let i=0;i<22;i++)dust.puff(cx+(i/21-.5)*6,sill+(i%5)*1.1,cy+.7,.7,.34,i*.173);}}
       if(torn>=0)torn=Math.min(SETTLED+4,torn+step);
       if(!telling&&fresh&&torn>=0)torn=SETTLED+4;
+      if(telling&&index===ROWS.brace&&since>1.3&&since-step<=1.3){sound.knock(app,camera,mid.set(60,sill,-6),1,.8);for(const id of gate.crew){const e=entries?.get(id);if(e)for(let n=0;n<3;n++)dust.puff(e.root.position.x+(n-1)*.16,e.root.position.y+.05,e.root.position.z+.12,.34,.34,n*.31);}}
       const gives=card===OPENING&&index===ROWS.bolt;
       const aim=card===OPENING&&index<ROWS.bolt?0:1;if(gives&&bent<.02&&since>.5&&since<.7){sound.knock(app,camera,where,1,2);}
       bent=gives?smooth(since,.5,1.5)*.86+.05*Math.sin(since*31)*smooth(since,.4,.6)*(1-smooth(since,1.5,2.2)):aim;
@@ -152,6 +154,8 @@ export function createScene({packet,kit,ground,look,props}){
       }
       sound.rumble(app,camera,where,paused?0:Math.min(1,moved*(state?.falling?.5:1.5)+(telling&&index===ROWS.haul&&k<1&&since>1?.25:0)));
       if(moved>.05&&!state?.falling&&step>0&&Math.random()<step*9)dust.puff(cx+(Math.random()-.5)*5.8,sill+.05,cy+.55,.30,.26,Math.random());
+      // Cold comes out under it for as long as it is off the ground, and lies along the sill.
+      if(shown>.02&&(breath-=step)<=0){breath=.16;const q=Math.random();dust.puff(cx+(q-.5)*4.6,sill+.02,cy+.5+Math.random()*1.5,.75+.5*q,.16+.10*Math.min(1,shown*3),q);}
       dust.update(step,fresh);
       // What has been broken comes apart once; what was broken before we came lies there.
       const fall=(t,id)=>alive(id)?-1:t<0?fresh?30:0:t+step;
@@ -160,14 +164,15 @@ export function createScene({packet,kit,ground,look,props}){
       if(ropeDown>=0&&ropeDown<step*1.5&&!fresh)sound.snap(app,camera,stand.group.position);if(wheelDown>=0&&wheelDown<step*1.5&&!fresh)sound.snap(app,camera,wheel.group.position);
       for(const id of [gate.wheel,gate.rope]){const e=entries?.get(id);if(e)e.root.visible=false;}
       // The file. In the first card they still stand where they were planted.
+      const strain=telling&&index===ROWS.brace?smooth(since,1.1,2.0):telling&&index<ROWS.brace?0:1;
       const a=spot(gate.from),z=spot(gate.to),back=(Math.hypot(z[0]-a[0],z[1]-a[1])-(Math.ceil(gate.crew.length/2)-1)*1.75)*gate.ajar,work=!card&&!!state&&!state.falling&&shown>before+1e-5||telling&&index===ROWS.haul&&k>0&&k<1;
       const able=wheelDown<0&&ropeDown<0&&open>.001&&!state?.falling,crew=gate.crew.map(id=>{
         const e=entries?.get(id),unit=alive(id);if(!e)return null;
-        if(telling)e.root.position.z-=back*(1-heave);
-        e.haul=!unit||!able&&!telling?0:work?.72+.28*Math.sin(Math.min(1,beat%1)*Math.PI):telling&&index<ROWS.haul?0:.30;
+        if(telling)e.root.position.z-=back*(1-heave)+.42*(1-strain)*(1-heave);
+        e.haul=!unit||!able&&!telling?0:work?.72+.28*Math.sin(Math.min(1,beat%1)*Math.PI):telling&&index<ROWS.haul?.85*strain:.30;
         return unit&&(able||telling)&&!(unit.stun>0)&&Math.abs(e.root.position.x-60)<2.4?{id,at:e.root.position}:null;
       });
-      draw(up,crew,work?1:telling&&index<ROWS.haul?0:.6);
+      draw(up,crew,work?1:telling&&index<ROWS.haul?.9*strain:.6);
       for(const {id,mesh} of traces){
         const c=crew.find(v=>v?.id===id);mesh.visible=!!c;if(!c)continue;
         mesh.position.set(c.at.x,c.at.y+SHOULDER*.96,c.at.z);mid.set(60-(c.at.x-60)*.02,c.at.y+SHOULDER*.84,c.at.z-.42).sub(mesh.position);

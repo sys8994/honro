@@ -97,6 +97,35 @@ function papers(rows){
   return {mesh,uniforms,dispose(){mesh.removeFromParent();g.dispose();shape.dispose();map.dispose();material.dispose();}};
 }
 
+// The one seal that is larger than a man: 封, and under it the cord that is never
+// to be untied. It is pasted on the stone alone, so the eye sees it go up.
+function greatSeal(){
+  const W=512,H=1088,canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;const c=canvas.getContext('2d'),q=rng(4441);
+  const paper=c.createLinearGradient(0,0,W*.3,H);paper.addColorStop(0,'rgb(206,172,92)');paper.addColorStop(.5,'rgb(222,192,112)');paper.addColorStop(1,'rgb(176,138,66)');c.fillStyle=paper;c.fillRect(0,0,W,H);
+  for(let i=0;i<1500;i++){c.fillStyle=`rgba(${q()>.5?'70,44,12':'255,238,186'},${q()*.08})`;c.fillRect(q()*W,q()*H,2+q()*46,1);}
+  for(let i=0;i<9;i++){const x=q()*W,y=q()*H,r=50+q()*150,g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(74,42,12,.20)');g.addColorStop(1,'rgba(74,42,12,0)');c.fillStyle=g;c.fillRect(0,0,W,H);}
+  c.fillStyle='rgb(140,10,8)';
+  const stroke=(points,w)=>{const p=curve(points.map(([x,y])=>[x,y,0]),3);p.forEach(([x,y],i)=>{const t=i/p.length,r=w*(.72+.45*Math.sin(t*Math.PI)+.22*noise(t*11,w,x*.01))*(1-.25*t);if(q()<.05+.16*t)return;c.beginPath();c.arc(x+(q()-.5)*2,y+(q()-.5)*2,Math.max(2,r),0,TAU);c.fill();});};
+  for(const i of [-1,0,1])stroke([[256+i*92-8,50+Math.abs(i)*22],[256+i*92+10,86+Math.abs(i)*22]],15);
+  stroke([[54,176],[256,128],[458,180]],17);stroke([[60,176],[48,250]],13);stroke([[452,180],[464,254]],13);
+  // 封
+  stroke([[84,262],[262,254]],13);stroke([[172,206],[174,330]],14);stroke([[66,330],[276,322]],15);stroke([[88,396],[260,390]],13);stroke([[172,344],[172,470]],14);stroke([[58,476],[284,464]],17);
+  stroke([[290,300],[466,290]],14);stroke([[398,214],[404,470],[392,500],[352,478]],17);stroke([[318,362],[350,404]],15);
+  const winds=[];for(let i=0;i<=11;i++)winds.push([256+(i%2?1:-1)*(168-i*7),548+i*34]);stroke(winds,13);
+  for(let i=0;i<4;i++){const y=600+i*84;stroke([[290,y],[256,y+34],[222,y],[256,y-34],[290,y]],8);}
+  for(const k of [-1,1])stroke([[256+k*204,540],[256+k*176,720],[256+k*208,930]],11);
+  stroke([[96,962],[256,1010],[424,956],[300,1050],[120,1030]],17);
+  for(let i=0;i<14;i++){const x=30+q()*(W-60);c.fillStyle=`rgba(92,16,8,${.10+q()*.20})`;c.fillRect(x,300+q()*300,2+q()*5,120+q()*420);}
+  c.globalCompositeOperation='destination-out';
+  for(let i=0;i<150;i++){const side=q()*4|0,t=q();c.beginPath();c.arc(side<2?side*W:t*W,side<2?t*H:side===2?0:H,4+q()*16,0,TAU);c.fill();}
+  c.beginPath();c.moveTo(W,H*.80);c.lineTo(W*.86,H*.86);c.lineTo(W*.90,H*.93);c.lineTo(W*.72,H);c.lineTo(W,H);c.fill();
+  const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=8;
+  const shape=new THREE.PlaneGeometry(2.05,4.32,10,20),p=shape.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,.05*(noise(p.getX(i)*2.3,p.getY(i)*1.7,5)-.3)+.03*Math.abs(p.getX(i))**2);shape.computeVertexNormals();
+  const material=new THREE.MeshStandardMaterial({map,alphaTest:.5,roughness:.95,metalness:0,side:THREE.DoubleSide});material.userData.rbDressed=true;
+  const mesh=new THREE.Mesh(shape,material);mesh.name='REBIRTH great seal';mesh.receiveShadow=true;mesh.raycast=()=>{};mesh.rotation.z=-.035;
+  return {mesh,dispose(){map.dispose();shape.dispose();material.dispose();}};
+}
+
 // The slab: dressed once, long ago, by people who were in a hurry.
 function slab(){
   const m=new Model(),q=rng(31),h=TALL,w=WIDE/2,d=THICK/2;
@@ -122,9 +151,12 @@ function cordage(m,path,r,seed,tone=.92){
   sweep(m,'HR_fibre',path,{ring:round(7),size:()=>r,uv:(p,l)=>[p+l*3.2/Math.max(.5,r*18),l*4],jitter:(t,j)=>1+.17*Math.sin(t*path.length*2.2+j*.9+seed),tint:t=>{const v=tone*(.80+.32*noise(t*path.length*.4,seed,2));return [v,v*.95,v*.80];}});
 }
 // 금줄: new straw over old. It hangs from nail to nail, its ends left untrimmed, with slips of white.
-function strawRope(m,a,b,sag,r,seed,age){
-  const q=rng(3000+seed*17),long=len(sub(b,a)),path=Array.from({length:Math.ceil(long/.16)+1},(_,i,all)=>{const t=i/all.length;return add(mix(a,b,t),[0,-4*t*(1-t)*sag+.02*Math.sin(t*40+seed),.03*Math.sin(t*23+seed)]);}),tone=lerp(1.15,.36,age);
-  sweep(m,'HR_fibre',path,{ring:round(8),size:t=>r*(1+.16*Math.sin(t*long*9+seed)),uv:(p,l)=>[p*2+l*5,l*3.4],jitter:(t,j)=>1+.24*Math.sin(t*long*26+j*.8),tint:t=>{const v=tone*(.8+.35*noise(t*long*3,seed,1));return [v,v*.94,v*.74];}});
+// `cut` [from,to] keeps part of one, measured from the nail at `home`: what is left on each side once it has parted.
+function strawRope(m,a,b,sag,r,seed,age,cut=[0,1],home=[0,0,0]){
+  const q=rng(3000+seed*17),whole=len(sub(b,a)),n=Math.ceil(whole/.045),path=Array.from({length:n+1},(_,i)=>{const t=i/n;return sub(add(mix(a,b,t),[0,-4*t*(1-t)*sag+.02*Math.sin(t*40+seed),.03*Math.sin(t*23+seed)]),home);}).slice(Math.round(cut[0]*n),Math.round(cut[1]*n)+1),long=whole*(cut[1]-cut[0]),tone=lerp(1.15,.36,age);
+// Three strands laid left-handed, as for no rope anyone uses; the grooves between them stay dark.
+  const lay=(t,j)=>.5+.5*Math.cos(3*(j/16*TAU+t*long*4.6/Math.max(.6,r*9)));
+  sweep(m,'HR_thatch',path,{ring:round(16),size:()=>r,uv:(p,l)=>[p*2.4+l*1.9,l*2.2],jitter:(t,j)=>.74+.42*Math.sqrt(lay(t,j))+.10*(noise(t*long*22,j*1.3,seed)-.5),tint:(t,j)=>{const v=tone*(.34+.92*lay(t,j))*(.78+.44*noise(t*long*9,j,seed));return [v*1.30,v*1.0,v*.56];}});
   const tufts=Math.round(long/.52);
   for(let i=1;i<tufts;i++){
     const p=path[Math.round(i/tufts*(path.length-1))],l=q.in(.22,.52),lean=q.in(-.10,.10);
@@ -149,19 +181,29 @@ export function createSealedDoor({binder,ground,look:_},{at:[cx,cy],sill,bench,f
   const black=new THREE.Mesh(new THREE.PlaneGeometry(WIDE+2.4,TALL+1.6),new THREE.MeshBasicMaterial({color:0x010102,fog:false}));
   black.position.set(cx,sill+(TALL+1.6)/2-.4,cy-.86);black.raycast=()=>{};group.add(black);made.push({dispose(){black.geometry.dispose();black.material.dispose();}});
   const stone=put(slab(),'sealing stone');stone.position.set(cx,sill-.06,cy);
+  const great=greatSeal();great.mesh.position.set(.08,TALL*.51,THICK/2+.14);stone.add(great.mesh);made.push(great);
   // The way it slides: a trunk let into the rock on either side, black with grease, and over them a beam.
   const q=rng(11),still=new Model(),beam=bench+3.3;
   for(const s of [-1,1]){
     const x=cx+s*(WIDE/2+.20);
-    log(still,[x+s*.12,sill-.5,front-.02],[x,bench+1.1,front-.20],.20,20+s);
+    log(still,[x+s*.12,sill-.5,front-.02],[x,bench+1.1,front-.14],.25,20+s);
     log(still,[cx+s*1.55,bench-.9,cy-.95],[cx+s*.92,beam+.45,cy-.05],.155,30+s);
     log(still,[cx+s*1.05,bench-.3,cy-3.2],[cx+s*.95,beam-.25,cy-.15],.115,40+s);
     for(let i=0;i<5;i++)cordage(still,curve(Array.from({length:12},(_,k)=>[cx+s*.93+Math.cos(k*1.25)*.20,beam-.06+(k/11-.5)*.20+i*.008,cy-.05+Math.sin(k*1.25)*.21]),.09),.022,i+s);
   }
   log(still,[cx-1.75,beam,cy+.02],[cx+1.75,beam+.05,cy+.02],.17,33);
   // Old ropes first, rotted to string, then the ones above them, then this year's.
-  const nail=[],wall=(x,z)=>Math.max(front+.12,face(x,z)+.05);
-  const hang=(x0,z0,x1,z1,sag,r,seed,age)=>{const a=[x0,z0,wall(x0,z0)+.10],b=[x1,z1,wall(x1,z1)+.10];strawRope(still,a,b,sag,r,seed,age);nail.push([x0,z0],[x1,z1]);};
+  const nail=[],ends=[],wall=(x,z)=>Math.max(front+.12,face(x,z)+.05);
+  const hang=(x0,z0,x1,z1,sag,r,seed,age)=>{const a=[x0,z0,wall(x0,z0)+.10],b=[x1,z1,wall(x1,z1)+.10];nail.push([x0,z0],[x1,z1]);
+    if(z0>TALL+sill||z1>TALL+sill){strawRope(still,a,b,sag,r,seed,age);return;}
+    // One that is stretched over the stone parts when the stone goes, and both ends swing down from their nails.
+    const part=.36+.28*q();
+    for(const [home,cut,s] of [[a,[0,part],1],[b,[part,1],-1]]){
+      const m=new Model();strawRope(m,a,b,sag,r,seed,age,cut,home);
+      const one=raise(m,binder,'parted rope'),g=one.group,long=len(sub(b,a))*(cut[1]-cut[0]),high=Math.max(.2,home[1]-sill-.12);made.push(one);group.add(g);
+      const slope=Math.atan2((b[1]-a[1])*s-sag,long),rest=-Math.asin(Math.min(1,high/long));
+      g.position.set(...home);ends.push({g,s,turn:Math.min(0,rest-slope),pace:Math.sqrt(14/long),delay:.38*q(),out:.16+.2*q()});
+    }};
   const L=cx-WIDE/2,R=cx+WIDE/2;
   for(const [a,za,b,zb,sag,r,age] of [
     [L-1.3,4.6,R+1.0,4.2,.75,.045,1],[L-.9,3.5,R+1.3,3.9,.95,.05,.9],[L-1.6,2.5,R+.8,2.9,.7,.045,1],[L-.8,1.7,R+1.4,1.5,.5,.05,.85],
@@ -189,13 +231,13 @@ export function createSealedDoor({binder,ground,look:_},{at:[cx,cy],sill,bench,f
   const sheet=(x,z,y,kind,scale=1,lean=.16)=>{const h=(.34+.34*r())*scale;rows.push({at:[x,z,y],yaw:r.in(-.10,.10),roll:r.in(-lean,lean),kind,w:h*r.in(.40,.47),h,cell:Math.min(7,r()*8|0),seed:r(),tone:tones[r()<.45?0:r()<.5?3:r()<.6?1:2]});};
   // Thick as paste on the slab: laid like shingles from the foot up, and then again.
   for(let layer=0;layer<3;layer++)for(let i=0;i<150;i++){const u=(i%15+.5+r.in(-.45,.45))/15,v=((i/15|0)+.6+r.in(-.4,.4))/10,edge=Math.abs(u-.5)*2;
-    if(layer>1&&r()<.45*(1-edge))continue;sheet(cx+(u-.5)*(WIDE-.3),sill+.35+v*(TALL-.35),front+.03+layer*.022+.05*noise(u*9,v*9,2),1,1.05);}
+    if(edge<.30||layer>1&&r()<.45*(1-edge))continue;sheet(cx+(u-.5)*(WIDE-.3),sill+.35+v*(TALL-.35),front+.03+layer*.022+.05*noise(u*9,v*9,2),1,1.05);}
   // Across the crack, both sides and along the top.
-  for(let i=0;i<230;i++){const s=i%3===2?0:i%3?1:-1,x=s?cx+s*(WIDE/2+r.in(-.16,.30)):cx+r.in(-.5,.5)*WIDE,z=s?sill+.4+r()*(TALL+.2):sill+TALL+r.in(.02,.42);sheet(x,z,Math.max(front+.10,wall(x,z)-.10)+r()*.06,2,1.15,.4);}
+  for(let i=0;i<150;i++){const s=i%3===2?0:i%3?1:-1,x=s?cx+s*(WIDE/2+r.in(-.16,.30)):cx+r.in(-.5,.5)*WIDE,z=s?sill+.4+r()*(TALL+.2):sill+TALL+r.in(.02,.42);sheet(x,z,Math.max(front+.10,wall(x,z)-.10)+r()*.06,2,1.15,.4);}
   // And on the rock as far as an arm with a ladder went.
   for(let i=0;rows.length<PAPERS&&i<4000;i++){
     const a=r()*TAU,d=Math.pow(r(),.72)*5.4,x=cx+Math.cos(a)*(WIDE/2+.2+d*.95),z=sill+2.4+Math.sin(a)*(2.9+d*.85);
-    if(z<sill+.35||Math.abs(x-cx)<WIDE/2+.25&&z<sill+TALL+.3||z>bench+1.2)continue;
+    if(z<sill+.35||Math.abs(x-cx)<WIDE/2+.62&&z<sill+TALL+.55||z>bench+1.2)continue;
     const y=face(x,z);if(!(y>cy-3.2))continue;
     sheet(x,z,y+.05,0,1.1,.22);
   }
@@ -207,6 +249,10 @@ export function createSealedDoor({binder,ground,look:_},{at:[cx,cy],sill,bench,f
       stone.position.y=sill-.06+up;const u=slips.uniforms;
       u.slipUp.value=up;u.slipTorn.value=torn;u.slipDraft.value=draft;
       bolt.rotation.set(.95*bent,-.35*bent,0);
+      for(const {g,s,turn,pace,delay,out} of ends){
+        const t=torn<0?0:Math.max(0,torn-delay),k=1-Math.exp(-t*1.25)*Math.cos(t*pace);
+        g.rotation.set(0,-s*out*Math.min(1,k),s*turn*Math.min(1.12,k));
+      }
       for(const g of props){const {side,delay,turn,lean}=g.userData,t=torn<0?0:Math.max(0,torn-delay),k=Math.min(1,t/.85),fall=k*k*(3-2*k);
         // The stone they stood against is gone: each goes over sideways and stays there.
         g.rotation.set(fall*(Math.PI/2-.06-turn)*-1*0+0,fall*lean,-side*fall*1.50,'YXZ');g.position.y=ground.height(g.position.x,g.position.z)+.10*fall;}

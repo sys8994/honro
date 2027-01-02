@@ -156,19 +156,20 @@ const somethingToCarry={eye:[82.05,61.12,10.55],look:[84.25,59.6,10.0],fov:48,pu
 const notOneEaten={eye:[84.14,59.14,10.3],look:[84.08,60.5,10.42],fov:58,put:[.64,.30],to:{eye:[84.14,59.2,10.3],look:[84.08,60.5,10.42],fov:55},over:7};
 const upTheDusk={eye:[84.4,45.2,15.0],look:[66,31,16.4],fov:48,to:{eye:[84.2,44.6,15.0],look:[66,31,16.8],fov:46},over:9};
 // Chapter 8: white flowers, one gate of stone, and behind it every guardian of the valley with its back turned.
-const overTheFlowers={eye:[52.4,46.0,11.6],look:[48.6,22.0,15.4],fov:46,to:{eye:[50.0,37.4,14.2],look:[49.2,20.0,15.8],fov:44},over:7};
-const allTheirBacks={eye:[47.0,27.0,17.2],look:[58.0,-4.0,10.0],fov:52,to:{eye:[52.6,15.0,17.4],look:[60.0,-20.0,8.2],fov:44},over:7.5};
+const overTheFlowers={eye:[52.4,46.0,11.6],look:[48.8,22.0,15.0],fov:46,to:{eye:[47.9,31.4,14.7],look:[48.8,17.0,15.0],fov:44},over:7};
+const allTheirBacks={eye:[53.2,16.6,18.2],look:[57.6,0.0,8.4],fov:52,to:{eye:[63.5,8.0,13.6],look:[59.8,-20.0,8.5],fov:45},over:7.5};
 const sawnAndSet={eye:[52.6,20.9,16.3],look:[54.3,24.3,16.0],fov:32,put:[.66,.28],to:{eye:[52.7,21.1,16.3],look:[54.3,24.3,16.0],fov:30},over:9};
 const pasteAndIron={eye:[63.4,-11.6,8.4],look:[59.6,-21.4,9.4],fov:48,to:{eye:[59.4,-16.6,8.9],look:[57.9,-21.4,9.1],fov:42},over:7};
-const yearOnYear={eye:[68.6,-9.6,9.4],look:[59.8,-21.8,12.4],fov:48,to:{eye:[67.6,-10.2,10.4],look:[59.6,-22.0,13.4],fov:46},over:8};
-const theThinRedOne={eye:[62.4,-12.6,10.4],look:[54.0,-22.0,13.2],fov:44,to:{eye:[60.8,-10.6,13.0],look:[44.0,-18.6,17.0],fov:44},over:8};
+const yearOnYear={eye:[66.4,-7.4,8.6],look:[59.9,-21.6,5.9],fov:50,to:{eye:[65.2,-8.4,8.9],look:[59.8,-21.6,6.3],fov:47},over:8};
+const theThinRedOne={eye:[60.4,-9.0,12.4],look:[54.4,-22.0,10.4],fov:46,to:{eye:[58.2,-3.6,16.4],look:[43.6,-18.0,11.6],fov:46},over:8};
 const fromTheCrack={eye:[59.0,-13.4,8.4],look:[57.4,-21.6,8.9],fov:40,to:{eye:[58.0,-17.6,8.3],look:[57.0,-21.6,8.8],fov:34},over:7};
 const theNailGives={eye:[58.3,-19.1,9.25],look:[56.85,-20.9,8.85],fov:30,to:{eye:[58.1,-19.3,9.2],look:[56.85,-20.9,8.8],fov:27},over:3.4};
 const sheIsNotHere={eye:[59.2,20.9,16.35],look:[57.6,23.9,16.15],fov:32,put:[.66,.28],to:{eye:[59.1,21.1,16.35],look:[57.6,23.9,16.15],fov:30},over:8};
 const sideBySide={eye:[56.8,20.0,16.5],look:[56.9,23.8,16.0],fov:40,to:{eye:[56.8,20.5,16.45],look:[56.8,23.8,16.05],fov:36},over:6};
 const hisMouthIsShut={eye:[56.1,20.9,16.3],look:[56.3,23.7,16.15],fov:32,to:{eye:[56.1,21.5,16.25],look:[56.2,23.7,16.15],fov:25},over:4.4};
 const doNotAnswer={eye:[55.6,21.0,16.3],look:[54.3,24.3,16.0],fov:30,put:[.66,.28],to:{eye:[55.5,21.2,16.3],look:[54.3,24.3,16.0],fov:28},over:8};
-const theyWalkBackward={eye:[64.8,-9.4,7.3],look:[59.4,-7.4,7.3],fov:46,to:{eye:[69.4,2.6,11.2],look:[59.8,-13.4,8.9],fov:50},over:8.4};
+const heelsComeOut={eye:[58.0,-12.2,5.7],look:[60.2,-7.2,5.9],fov:36,to:{eye:[57.6,-11.6,5.6],look:[60.2,-6.4,5.9],fov:33},over:5};
+const theyWalkBackward={eye:[62.6,-3.4,6.5],look:[59.6,-10.0,7.0],fov:46,to:{eye:[63.6,3.2,8.0],look:[59.9,-14.5,8.5],fov:42},over:6.4};
 const theyOpenIt={eye:[59.3,21.0,16.3],look:[57.6,23.9,16.15],fov:32,put:[.66,.28],to:{eye:[59.2,21.2,16.3],look:[57.6,23.9,16.15],fov:29},over:6};
 const shutIt={eye:[57.6,20.8,16.3],look:[56.1,23.7,16.1],fov:32,put:[.66,.28],to:{eye:[57.5,21.0,16.3],look:[56.1,23.7,16.1],fov:30},over:8};
 const comeToRest={eye:[67.4,-6.4,9.6],look:[59.8,-20.6,9.0],fov:48,to:{eye:[66.4,-8.0,9.4],look:[59.6,-20.8,9.0],fov:45},over:5.4};
@@ -529,9 +530,10 @@ export const act1Cutscenes={
     {at:9,shot:shot([hero,knight],1,{cut:true,view:sideBySide}),acts:[act(hero,P('gate-door')),act(knight,hero)],gate:.9},
     {at:10,shot:shot([hero],1,{cut:true,view:hisMouthIsShut}),acts:[act(hero,P('gate-door')),act(knight,hero)]},
     {at:11,shot:shot([mage],1,{cut:true,view:doNotAnswer}),acts:[act(mage,P('gate-door'),'resolve')]},
-    {at:12,shot:shot([P('haul-from')],1,{cut:true,view:theyWalkBackward})},
-    {at:13,shot:shot([knight],1,{cut:true,view:theyOpenIt}),acts:[act(knight,P('gate-door'),'point')]},
-    {foley:'rope',at:14,shot:shot([hero],1,{cut:true,view:shutIt}),acts:[act(hero,P('gate-door'),'resolve')]}
+    {at:12,shot:shot([P('haul-from')],1,{cut:true,view:heelsComeOut})},
+    {at:13,shot:shot([P('haul-from')],1,{cut:true,view:theyWalkBackward})},
+    {at:14,shot:shot([knight],1,{cut:true,view:theyOpenIt}),acts:[act(knight,P('gate-door'),'point')]},
+    {foley:'rope',at:15,shot:shot([hero],1,{cut:true,view:shutIt}),acts:[act(hero,P('gate-door'),'resolve')]}
   ]},
   '08-2':{stage:8,source:'8.outro',when:b=>b.phase==='won',beats:[
     {at:0,shot:shot([P('gate-door')],1,{cut:true,view:comeToRest})},
@@ -540,6 +542,20 @@ export const act1Cutscenes={
     {at:3,shot:shot([hero],1,{cut:true,view:whoHoldsTheEnd}),acts:[act(hero,mage)]},
     {at:4,shot:shot([mage],1,{cut:true,view:weTakeItFirst}),acts:[act(mage,P('exit'),'resolve')]},
     {at:5,shot:shot([P('hollow')],1,{cut:true,view:everyFace})}
+  ]},
+  '09-3':{stage:9,source:'9.story',beats:[
+    {at:0,shot:shot([P('start')],1,{cut:true,view:overTheRim})},
+    {at:1,shot:shot([hero],1,{cut:true,view:noWind}),acts:[act(hero,P('well'))]},
+    {at:2,shot:shot([P('well')],1,{cut:true,view:allToOneTree})},
+    {at:3,shot:shot([hero],1,{cut:true,view:whatHeWasTold}),acts:[act(hero,mage)]},
+    {at:4,shot:shot([mage],1,{cut:true,view:halfOfIt}),acts:[act(mage,P('well'),'staffSet')]},
+    {at:5,shot:shot([P('well')],1,{cut:true,view:sixOfThem}),acts:[act(knight,P('well'),'point')]}
+  ]},
+  '09-4':{stage:9,source:'9.events.two-trees',beats:[
+    {at:0,shot:shot([P('mirror')],1,{cut:true,view:treeInTheWater})},
+    {at:1,shot:shot([hero],1,{cut:true,view:heThought}),acts:[act(hero,P('exit'))]},
+    {at:2,shot:shot([P('mirror')],1,{cut:true,view:theyLookAtIt})},
+    {at:3,shot:shot([P('mirror')],1,{cut:true,view:leaveThemBe})}
   ]},
   '09-1':{stage:9,source:'9.sodan-first-receiver',extra:Array.from({length:6},(_,i)=>`sodan-first-receiver.turn-${i}`),staging:'act1-sodan-first-receiver-v1',beats:[
     {at:0,shot:shot([M('$trigger')],1,{cut:true,view:intoTheRing})},
