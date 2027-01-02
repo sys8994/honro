@@ -146,7 +146,7 @@
 | 전체 자동 검사와 타입 검사 | 1,591개 모두 통과. 이번에 5개를 더했다 |
 | 공식 빌드 | 통과 |
 | 병행 작업 | 시작 기준 `7df8321bf`. TERRAIN-2와 REVISIT은 아직 master에 없어 합칠 것이 없었다. 지형 원천과 08장은 바뀌지 않았다 |
-| master 통합과 Pages | 배포 뒤 기록 |
+| master 통합과 Pages | `98cd0305e` [발행 성공](https://github.com/sys8994/honro/actions/runs/53339912115). [자동 검증](https://github.com/sys8994/honro/actions/runs/53339913931) 통과. 이 환경에서는 공개 주소를 직접 열 수 없어 자동 검증으로 확인했다 |
 
 ## 확인하지 못한 것
 
