@@ -148,7 +148,7 @@ function apply(app,s,step,skip=false,dt=0){
   const u=actor(b,step.actor);
   if(first){const to=alive(u)&&point(b,step.to,s.context),target=to&&G.HonroTopview?.sceneJoin?.(app,u,to,step);s.results[key]=target?{target:clone(target)}:{status:'present'};}
   if(!s.results[key]?.target)return true;
-  const late=s.elapsed>7000,status=move(app,s,step,dt,skip||late);
+  const late=s.elapsed>7000,pace=s.results[key].target.pace,status=move(app,s,pace?{...step,speed:pace}:step,dt,skip||late);
   if(status){s.results[key]={...s.results[key],status};const at=point(b,step.look,s.context);if(alive(u)&&at)app.engine.face?.(u,at.x-u.x,at.y-(u.y-u.h*.5));}
   return !!status||skip||late;
  }

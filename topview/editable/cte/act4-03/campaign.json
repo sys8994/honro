@@ -110,6 +110,195 @@
    "mission": "defend",
    "anchor": "nook",
    "radius": 14
+  },
+  "flat-crabs-mudCrab-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 15,
+   "after": "hunt",
+   "alarm": "flat-crabs"
+  },
+  "flat-crabs-mudCrab-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 15,
+   "after": "hunt",
+   "alarm": "flat-crabs"
+  },
+  "flat-crabs-mudCrab-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 15,
+   "after": "hunt",
+   "alarm": "flat-crabs"
+  },
+  "flat-crabs-mudCrab-4": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 15,
+   "after": "hunt",
+   "alarm": "flat-crabs"
+  },
+  "upper-hound-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 15,
+   "after": "hunt",
+   "alarm": "upper"
+  },
+  "upper-hound-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 15,
+   "after": "hunt",
+   "alarm": "upper"
+  },
+  "upper-hound-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 15,
+   "after": "hunt",
+   "alarm": "upper"
+  },
+  "stones-drowned-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "stones"
+  },
+  "stones-drowned-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "stones"
+  },
+  "stones-seaLamp-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "stones"
+  },
+  "nook-human-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "nook"
+  },
+  "nook-human-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "nook"
+  },
+  "nook-human-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "nook"
+  },
+  "oysters-drowned-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "oysters"
+  },
+  "oysters-drowned-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "oysters"
+  },
+  "oysters-drowned-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "oysters"
+  },
+  "oysters-drowned-4": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "oysters"
+  },
+  "slab-mudCrab-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "slab"
+  },
+  "slab-mudCrab-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "slab"
+  },
+  "slab-mudCrab-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "slab"
+  },
+  "slab-mudCrab-4": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "slab"
+  },
+  "bar-drowned-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 11,
+   "after": "hunt",
+   "alarm": "bar"
+  },
+  "bar-drowned-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 11,
+   "after": "hunt",
+   "alarm": "bar"
+  },
+  "bar-drowned-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 11,
+   "after": "hunt",
+   "alarm": "bar"
+  },
+  "glen-human-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "glen"
+  },
+  "glen-human-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "glen"
+  },
+  "glen-human-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "glen"
   }
  },
  "schemaVersion": 1,
@@ -266,10 +455,22 @@
    "xy": [98, 52],
    "surfaceId": "ground",
    "heightRange": [0.54, 1.34]
+  },
+  "start-knight": {
+   "xy": [142.6, 64.2],
+   "surfaceId": "ground",
+   "heightRange": [-0.05, 0.75]
+  },
+  "start-archer": {
+   "xy": [139.4, 49.8],
+   "surfaceId": "ground",
+   "heightRange": [3.84, 4.64]
   }
  },
  "placements": {
-  "p-archer": "start"
+  "p-archer": "start",
+  "knight": "start-knight",
+  "archer": "start-archer"
  },
  "actorSites": {
   "npc-yeonsil": {
@@ -467,6 +668,276 @@
     "surfaceId": "ground",
     "heightRange": [5.4, 6.2]
    }
+  },
+  "flat-crabs-mudCrab-1": {
+   "kind": "mudCrab",
+   "level": 20,
+   "role": "A2",
+   "site": {
+    "xy": [128.6, 62.4],
+    "surfaceId": "ground",
+    "heightRange": [0.1, 0.9]
+   }
+  },
+  "flat-crabs-mudCrab-2": {
+   "kind": "mudCrab",
+   "level": 20,
+   "role": "A2",
+   "site": {
+    "xy": [130.5, 64],
+    "surfaceId": "ground",
+    "heightRange": [-0.14, 0.66]
+   }
+  },
+  "flat-crabs-mudCrab-3": {
+   "kind": "mudCrab",
+   "level": 20,
+   "role": "A2",
+   "site": {
+    "xy": [127.4, 65.5],
+    "surfaceId": "ground",
+    "heightRange": [-0.19, 0.61]
+   }
+  },
+  "flat-crabs-mudCrab-4": {
+   "kind": "mudCrab",
+   "level": 20,
+   "role": "A2",
+   "site": {
+    "xy": [129.3, 67.1],
+    "surfaceId": "ground",
+    "heightRange": [-0.18, 0.62]
+   }
+  },
+  "upper-hound-1": {
+   "kind": "hound",
+   "level": 20,
+   "role": "A3",
+   "site": {
+    "xy": [124.4, 45.6],
+    "surfaceId": "ground",
+    "heightRange": [4.42, 5.22]
+   }
+  },
+  "upper-hound-2": {
+   "kind": "hound",
+   "level": 20,
+   "role": "A3",
+   "site": {
+    "xy": [126.3, 47],
+    "surfaceId": "ground",
+    "heightRange": [4.36, 5.16]
+   }
+  },
+  "upper-hound-3": {
+   "kind": "hound",
+   "level": 20,
+   "role": "A3",
+   "site": {
+    "xy": [123.2, 47.7],
+    "surfaceId": "ground",
+    "heightRange": [4.46, 5.26]
+   }
+  },
+  "stones-drowned-1": {
+   "kind": "drowned",
+   "level": 20,
+   "role": "B2",
+   "site": {
+    "xy": [97.4, 56.2],
+    "surfaceId": "ground",
+    "heightRange": [1.62, 2.42]
+   }
+  },
+  "stones-drowned-2": {
+   "kind": "drowned",
+   "level": 20,
+   "role": "B2",
+   "site": {
+    "xy": [101.2, 56.9],
+    "surfaceId": "ground",
+    "heightRange": [0.6, 1.4]
+   }
+  },
+  "stones-seaLamp-1": {
+   "kind": "seaLamp",
+   "level": 20,
+   "role": "B2",
+   "site": {
+    "xy": [98.1, 57.8],
+    "surfaceId": "ground",
+    "heightRange": [2.17, 2.97]
+   }
+  },
+  "nook-human-1": {
+   "kind": "human",
+   "level": 20,
+   "role": "B3",
+   "site": {
+    "xy": [80.1, 41.3],
+    "surfaceId": "ground",
+    "heightRange": [5.4, 6.2]
+   }
+  },
+  "nook-human-2": {
+   "kind": "human",
+   "level": 20,
+   "role": "B3",
+   "site": {
+    "xy": [82.3, 40.2],
+    "surfaceId": "ground",
+    "heightRange": [5.4, 6.2]
+   }
+  },
+  "nook-human-3": {
+   "kind": "human",
+   "level": 20,
+   "role": "B3",
+   "site": {
+    "xy": [75.6, 41.7],
+    "surfaceId": "ground",
+    "heightRange": [5.4, 6.2]
+   }
+  },
+  "oysters-drowned-1": {
+   "kind": "drowned",
+   "level": 20,
+   "role": "C2",
+   "site": {
+    "xy": [72.8, 83.1],
+    "surfaceId": "ground",
+    "heightRange": [0.02, 0.82]
+   }
+  },
+  "oysters-drowned-2": {
+   "kind": "drowned",
+   "level": 20,
+   "role": "C2",
+   "site": {
+    "xy": [74.6, 84.2],
+    "surfaceId": "ground",
+    "heightRange": [0.01, 0.81]
+   }
+  },
+  "oysters-drowned-3": {
+   "kind": "drowned",
+   "level": 20,
+   "role": "C2",
+   "site": {
+    "xy": [71.2, 85.5],
+    "surfaceId": "ground",
+    "heightRange": [-0.08, 0.72]
+   }
+  },
+  "oysters-drowned-4": {
+   "kind": "drowned",
+   "level": 20,
+   "role": "C2",
+   "site": {
+    "xy": [77, 83.2],
+    "surfaceId": "ground",
+    "heightRange": [0.02, 0.82]
+   }
+  },
+  "slab-mudCrab-1": {
+   "kind": "mudCrab",
+   "level": 20,
+   "role": "C3",
+   "site": {
+    "xy": [45.4, 90.7],
+    "surfaceId": "ground",
+    "heightRange": [1.39, 2.19]
+   }
+  },
+  "slab-mudCrab-2": {
+   "kind": "mudCrab",
+   "level": 20,
+   "role": "C3",
+   "site": {
+    "xy": [47.3, 92.6],
+    "surfaceId": "ground",
+    "heightRange": [1.36, 2.16]
+   }
+  },
+  "slab-mudCrab-3": {
+   "kind": "mudCrab",
+   "level": 20,
+   "role": "C3",
+   "site": {
+    "xy": [44, 93.8],
+    "surfaceId": "ground",
+    "heightRange": [1.71, 2.51]
+   }
+  },
+  "slab-mudCrab-4": {
+   "kind": "mudCrab",
+   "level": 20,
+   "role": "C3",
+   "site": {
+    "xy": [48.6, 89.6],
+    "surfaceId": "ground",
+    "heightRange": [1.08, 1.88]
+   }
+  },
+  "bar-drowned-1": {
+   "kind": "drowned",
+   "level": 20,
+   "role": "X3",
+   "site": {
+    "xy": [100.3, 103],
+    "surfaceId": "ground",
+    "heightRange": [1.1, 1.9]
+   }
+  },
+  "bar-drowned-2": {
+   "kind": "drowned",
+   "level": 20,
+   "role": "X3",
+   "site": {
+    "xy": [102.6, 104.2],
+    "surfaceId": "ground",
+    "heightRange": [1.1, 1.9]
+   }
+  },
+  "bar-drowned-3": {
+   "kind": "drowned",
+   "level": 20,
+   "role": "X3",
+   "site": {
+    "xy": [98.7, 107.2],
+    "surfaceId": "ground",
+    "heightRange": [1.1, 1.9]
+   }
+  },
+  "glen-human-1": {
+   "kind": "human",
+   "level": 20,
+   "role": "X4",
+   "site": {
+    "xy": [64.6, 25.4],
+    "surfaceId": "ground",
+    "heightRange": [13.2, 14]
+   }
+  },
+  "glen-human-2": {
+   "kind": "human",
+   "level": 20,
+   "role": "X4",
+   "site": {
+    "xy": [66.2, 23.7],
+    "surfaceId": "ground",
+    "heightRange": [13.24, 14.04]
+   }
+  },
+  "glen-human-3": {
+   "kind": "human",
+   "level": 20,
+   "role": "X4",
+   "site": {
+    "xy": [66.9, 26],
+    "surfaceId": "ground",
+    "heightRange": [13.68, 14.48]
+   }
   }
  },
  "spawnSites": {
@@ -549,6 +1020,66 @@
     "surfaceId": "ground",
     "heightRange": [3.9, 4.7]
    }
+  },
+  "tide/5": {
+   "kind": "drowned",
+   "level": 20,
+   "role": "T1",
+   "site": {
+    "xy": [47.1, 73.7],
+    "surfaceId": "ground",
+    "heightRange": [0.24, 1.04]
+   }
+  },
+  "tide/6": {
+   "kind": "drowned",
+   "level": 20,
+   "role": "T1",
+   "site": {
+    "xy": [66.2, 75.2],
+    "surfaceId": "ground",
+    "heightRange": [0.21, 1.01]
+   }
+  },
+  "tide/7": {
+   "kind": "drowned",
+   "level": 20,
+   "role": "T1",
+   "site": {
+    "xy": [58.2, 78.5],
+    "surfaceId": "ground",
+    "heightRange": [0.16, 0.96]
+   }
+  },
+  "up/5": {
+   "kind": "drowned",
+   "level": 20,
+   "role": "T2",
+   "site": {
+    "xy": [48.7, 62.8],
+    "surfaceId": "ground",
+    "heightRange": [1.1, 1.9]
+   }
+  },
+  "up/6": {
+   "kind": "drowned",
+   "level": 20,
+   "role": "T2",
+   "site": {
+    "xy": [46.5, 60.9],
+    "surfaceId": "ground",
+    "heightRange": [1.61, 2.41]
+   }
+  },
+  "up/7": {
+   "kind": "human",
+   "level": 20,
+   "role": "T2",
+   "site": {
+    "xy": [29.3, 50.7],
+    "surfaceId": "ground",
+    "heightRange": [4.1, 4.9]
+   }
   }
  },
  "waveSites": {},
@@ -566,5 +1097,6 @@
   "center": [163.6, 70],
   "z": 5.6,
   "heading": [140, 66]
- }
+ },
+ "laid": ["start-knight", "start-archer", "flat-crabs-mudCrab-1", "flat-crabs-mudCrab-2", "flat-crabs-mudCrab-3", "flat-crabs-mudCrab-4", "upper-hound-1", "upper-hound-2", "upper-hound-3", "stones-drowned-1", "stones-drowned-2", "stones-seaLamp-1", "nook-human-1", "nook-human-2", "nook-human-3", "oysters-drowned-1", "oysters-drowned-2", "oysters-drowned-3", "oysters-drowned-4", "slab-mudCrab-1", "slab-mudCrab-2", "slab-mudCrab-3", "slab-mudCrab-4", "bar-drowned-1", "bar-drowned-2", "bar-drowned-3", "glen-human-1", "glen-human-2", "glen-human-3", "tide/5", "tide/6", "tide/7", "up/5", "up/6", "up/7"]
 }

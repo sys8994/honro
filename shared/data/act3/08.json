@@ -116,13 +116,7 @@
    "label": "뒷담 너머 수문길",
    "title": "뒷담 너머 수문길로",
    "at": "exit",
-   "radius": 4,
-   "who": [
-    "archer",
-    "mage",
-    "knight",
-    "occultist"
-   ]
+   "radius": 4
   }
  ],
  "uses": [],

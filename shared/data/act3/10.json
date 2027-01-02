@@ -7,9 +7,7 @@
    "kind": "clear",
    "label": "선착장",
    "title": "선착장을 막은 혼 물리치기",
-   "group": [
-    "A1"
-   ],
+   "radius": 13,
    "at": "pier",
    "effects": [
     {
@@ -170,10 +168,7 @@
    "kind": "clear",
    "label": "나루에 남은 적",
    "title": "나루에 남은 적 물리치기",
-   "group": [
-    "one",
-    "two"
-   ],
+   "radius": 12,
    "at": "pier",
    "effects": [
     {
@@ -214,15 +209,9 @@
    "id": "out",
    "kind": "reach",
    "label": "서쪽 옛길",
-   "title": "서쪽 옛길 어귀에 모이기",
+   "title": "서쪽 옛길 어귀로",
    "at": "exit",
-   "radius": 5,
-   "who": [
-    "archer",
-    "mage",
-    "knight",
-    "occultist"
-   ]
+   "radius": 5
   }
  ],
  "uses": [],

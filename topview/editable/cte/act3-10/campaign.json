@@ -65,6 +65,168 @@
    "radius": 13,
    "after": "hunt",
    "alarm": "west"
+  },
+  "tavern-human-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "tavern"
+  },
+  "tavern-human-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "tavern"
+  },
+  "tavern-human-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "tavern"
+  },
+  "quay-west-drowned-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "quay-west"
+  },
+  "quay-west-drowned-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "quay-west"
+  },
+  "quay-west-drowned-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "quay-west"
+  },
+  "quay-west-drowned-4": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "quay-west"
+  },
+  "quay-east-drowned-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "quay-east"
+  },
+  "quay-east-drowned-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "quay-east"
+  },
+  "quay-east-drowned-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "quay-east"
+  },
+  "quay-east-drowned-4": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "quay-east"
+  },
+  "back-lane-ghost-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "back-lane"
+  },
+  "back-lane-ghost-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "back-lane"
+  },
+  "back-lane-ghost-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "back-lane"
+  },
+  "bar-drowned-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "bar"
+  },
+  "bar-drowned-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "bar"
+  },
+  "bar-drowned-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "bar"
+  },
+  "bar-drowned-4": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "bar"
+  },
+  "west-gate-sealGuard-1": {
+   "mission": "defend",
+   "anchor": "west",
+   "radius": 14
+  },
+  "west-gate-sealGuard-2": {
+   "mission": "defend",
+   "anchor": "west",
+   "radius": 14
+  },
+  "west-gate-sealGuard-3": {
+   "mission": "defend",
+   "anchor": "west",
+   "radius": 14
+  },
+  "ice-shade-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "ice"
+  },
+  "ice-shade-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "ice"
+  },
+  "ice-shade-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "ice"
   }
  },
  "schemaVersion": 1,
@@ -191,10 +353,21 @@
    "xy": [39.4, 71.6],
    "surfaceId": "ground",
    "heightRange": [1.15, 1.95]
+  },
+  "start-knight": {
+   "xy": [108.2, 84],
+   "surfaceId": "ground",
+   "heightRange": [3.46, 4.26]
+  },
+  "start-archer": {
+   "xy": [109.4, 77.6],
+   "surfaceId": "ground",
+   "heightRange": [3.4, 4.2]
   }
  },
  "placements": {
-  "p-archer": "start"
+  "p-archer": "start-archer",
+  "p-knight": "start-knight"
  },
  "actorSites": {
   "npc-yeonsil": {
@@ -416,6 +589,246 @@
     "surfaceId": "ground",
     "heightRange": [3.8, 4.6]
    }
+  },
+  "tavern-human-1": {
+   "kind": "human",
+   "level": 16,
+   "role": "A2",
+   "site": {
+    "xy": [96.6, 77],
+    "surfaceId": "ground",
+    "heightRange": [2.82, 3.62]
+   }
+  },
+  "tavern-human-2": {
+   "kind": "human",
+   "level": 16,
+   "role": "A2",
+   "site": {
+    "xy": [98.8, 75.2],
+    "surfaceId": "ground",
+    "heightRange": [2.21, 3.01]
+   }
+  },
+  "tavern-human-3": {
+   "kind": "human",
+   "level": 16,
+   "role": "A2",
+   "site": {
+    "xy": [99.7, 78],
+    "surfaceId": "ground",
+    "heightRange": [3.18, 3.98]
+   }
+  },
+  "quay-west-drowned-1": {
+   "kind": "drowned",
+   "level": 16,
+   "role": "A3",
+   "site": {
+    "xy": [53.4, 71.2],
+    "surfaceId": "ground",
+    "heightRange": [1.22, 2.02]
+   }
+  },
+  "quay-west-drowned-2": {
+   "kind": "drowned",
+   "level": 16,
+   "role": "A3",
+   "site": {
+    "xy": [57.5, 72.3],
+    "surfaceId": "ground",
+    "heightRange": [1.33, 2.13]
+   }
+  },
+  "quay-west-drowned-3": {
+   "kind": "drowned",
+   "level": 16,
+   "role": "A3",
+   "site": {
+    "xy": [52.2, 73.1],
+    "surfaceId": "ground",
+    "heightRange": [1.22, 2.02]
+   }
+  },
+  "quay-west-drowned-4": {
+   "kind": "drowned",
+   "level": 16,
+   "role": "A3",
+   "site": {
+    "xy": [57.7, 70.4],
+    "surfaceId": "ground",
+    "heightRange": [1.1, 1.9]
+   }
+  },
+  "quay-east-drowned-1": {
+   "kind": "drowned",
+   "level": 16,
+   "role": "A4",
+   "site": {
+    "xy": [97.6, 67.5],
+    "surfaceId": "ground",
+    "heightRange": [0.76, 1.56]
+   }
+  },
+  "quay-east-drowned-2": {
+   "kind": "drowned",
+   "level": 16,
+   "role": "A4",
+   "site": {
+    "xy": [99.8, 67.2],
+    "surfaceId": "ground",
+    "heightRange": [0.66, 1.46]
+   }
+  },
+  "quay-east-drowned-3": {
+   "kind": "drowned",
+   "level": 16,
+   "role": "A4",
+   "site": {
+    "xy": [96, 67.4],
+    "surfaceId": "ground",
+    "heightRange": [0.83, 1.63]
+   }
+  },
+  "quay-east-drowned-4": {
+   "kind": "drowned",
+   "level": 16,
+   "role": "A4",
+   "site": {
+    "xy": [101.3, 65],
+    "surfaceId": "ground",
+    "heightRange": [0.68, 1.48]
+   }
+  },
+  "back-lane-ghost-1": {
+   "kind": "ghost",
+   "level": 16,
+   "role": "E1",
+   "site": {
+    "xy": [73.5, 100.3],
+    "surfaceId": "ground",
+    "heightRange": [6.72, 7.52]
+   }
+  },
+  "back-lane-ghost-2": {
+   "kind": "ghost",
+   "level": 16,
+   "role": "E1",
+   "site": {
+    "xy": [75.8, 101.6],
+    "surfaceId": "ground",
+    "heightRange": [6.91, 7.71]
+   }
+  },
+  "back-lane-ghost-3": {
+   "kind": "ghost",
+   "level": 16,
+   "role": "E1",
+   "site": {
+    "xy": [71.4, 102],
+    "surfaceId": "ground",
+    "heightRange": [6.94, 7.75]
+   }
+  },
+  "bar-drowned-1": {
+   "kind": "drowned",
+   "level": 16,
+   "role": "B3",
+   "site": {
+    "xy": [24.3, 35.6],
+    "surfaceId": "ground",
+    "heightRange": [0.77, 1.57]
+   }
+  },
+  "bar-drowned-2": {
+   "kind": "drowned",
+   "level": 16,
+   "role": "B3",
+   "site": {
+    "xy": [26.7, 36.8],
+    "surfaceId": "ground",
+    "heightRange": [0.79, 1.59]
+   }
+  },
+  "bar-drowned-3": {
+   "kind": "drowned",
+   "level": 16,
+   "role": "B3",
+   "site": {
+    "xy": [34.7, 37.2],
+    "surfaceId": "ground",
+    "heightRange": [0.61, 1.41]
+   }
+  },
+  "bar-drowned-4": {
+   "kind": "drowned",
+   "level": 16,
+   "role": "B3",
+   "site": {
+    "xy": [22.9, 38.9],
+    "surfaceId": "ground",
+    "heightRange": [0.75, 1.55]
+   }
+  },
+  "west-gate-sealGuard-1": {
+   "kind": "sealGuard",
+   "level": 16,
+   "role": "B4",
+   "site": {
+    "xy": [20.5, 77.1],
+    "surfaceId": "ground",
+    "heightRange": [3.42, 4.22]
+   }
+  },
+  "west-gate-sealGuard-2": {
+   "kind": "sealGuard",
+   "level": 16,
+   "role": "B4",
+   "site": {
+    "xy": [22.7, 75.6],
+    "surfaceId": "ground",
+    "heightRange": [3.42, 4.22]
+   }
+  },
+  "west-gate-sealGuard-3": {
+   "kind": "sealGuard",
+   "level": 16,
+   "role": "B4",
+   "site": {
+    "xy": [21.1, 80.3],
+    "surfaceId": "ground",
+    "heightRange": [3.42, 4.22]
+   }
+  },
+  "ice-shade-1": {
+   "kind": "shade",
+   "level": 16,
+   "role": "E2",
+   "site": {
+    "xy": [113.2, 55.4],
+    "surfaceId": "ground",
+    "heightRange": [-0.33, 0.47]
+   }
+  },
+  "ice-shade-2": {
+   "kind": "shade",
+   "level": 16,
+   "role": "E2",
+   "site": {
+    "xy": [111.4, 55.2],
+    "surfaceId": "ground",
+    "heightRange": [-0.24, 0.56]
+   }
+  },
+  "ice-shade-3": {
+   "kind": "shade",
+   "level": 16,
+   "role": "E2",
+   "site": {
+    "xy": [115.2, 54.6],
+    "surfaceId": "ground",
+    "heightRange": [-0.18, 0.62]
+   }
   }
  },
  "spawnSites": {
@@ -528,6 +941,56 @@
     "surfaceId": "ground",
     "heightRange": [3.09, 3.89]
    }
+  },
+  "one/5": {
+   "kind": "drowned",
+   "level": 16,
+   "role": "S1",
+   "site": {
+    "xy": [95.1, 68.7],
+    "surfaceId": "ground",
+    "heightRange": [1.1, 1.9]
+   }
+  },
+  "one/6": {
+   "kind": "drowned",
+   "level": 16,
+   "role": "S1",
+   "site": {
+    "xy": [49.8, 71.1],
+    "surfaceId": "ground",
+    "heightRange": [1.19, 1.99]
+   }
+  },
+  "two/6": {
+   "kind": "human",
+   "level": 16,
+   "role": "S2",
+   "site": {
+    "xy": [100.6, 84.4],
+    "surfaceId": "ground",
+    "heightRange": [3.2, 4]
+   }
+  },
+  "two/7": {
+   "kind": "human",
+   "level": 16,
+   "role": "S2",
+   "site": {
+    "xy": [44.9, 86.8],
+    "surfaceId": "ground",
+    "heightRange": [3.03, 3.83]
+   }
+  },
+  "two/8": {
+   "kind": "drowned",
+   "level": 16,
+   "role": "S2",
+   "site": {
+    "xy": [99.1, 67.5],
+    "surfaceId": "ground",
+    "heightRange": [0.7, 1.5]
+   }
   }
  },
  "waveSites": {},
@@ -536,5 +999,6 @@
   "locationId": "rest-act3-10",
   "center": [141, 90],
   "z": 5.6
- }
+ },
+ "laid": ["start-knight", "start-archer", "tavern-human-1", "tavern-human-2", "tavern-human-3", "quay-west-drowned-1", "quay-west-drowned-2", "quay-west-drowned-3", "quay-west-drowned-4", "quay-east-drowned-1", "quay-east-drowned-2", "quay-east-drowned-3", "quay-east-drowned-4", "back-lane-ghost-1", "back-lane-ghost-2", "back-lane-ghost-3", "bar-drowned-1", "bar-drowned-2", "bar-drowned-3", "bar-drowned-4", "west-gate-sealGuard-1", "west-gate-sealGuard-2", "west-gate-sealGuard-3", "ice-shade-1", "ice-shade-2", "ice-shade-3", "one/5", "one/6", "two/6", "two/7", "two/8"]
 }

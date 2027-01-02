@@ -74,6 +74,167 @@
    "radius": 12,
    "after": "hunt",
    "alarm": "top"
+  },
+  "near-shade-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 14,
+   "after": "hunt",
+   "alarm": "near"
+  },
+  "near-shade-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 14,
+   "after": "hunt",
+   "alarm": "near"
+  },
+  "near-shade-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 14,
+   "after": "hunt",
+   "alarm": "near"
+  },
+  "crates-minecart-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "crates"
+  },
+  "crates-minecart-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "crates"
+  },
+  "crates-human-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "crates"
+  },
+  "dockhands-ghost-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "dockhands"
+  },
+  "dockhands-ghost-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "dockhands"
+  },
+  "dockhands-ghost-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "dockhands"
+  },
+  "dockhands-ghost-4": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "dockhands"
+  },
+  "shed-human-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "shed"
+  },
+  "shed-human-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "shed"
+  },
+  "shed-human-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "shed"
+  },
+  "gallery-sealGuard-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "gallery"
+  },
+  "gallery-sealGuard-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "gallery"
+  },
+  "gallery-sealArcher-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "gallery"
+  },
+  "pit-drowned-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "pit"
+  },
+  "pit-drowned-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "pit"
+  },
+  "pit-drowned-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "pit"
+  },
+  "pit-drowned-4": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "pit"
+  },
+  "desk-ghost-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 11,
+   "after": "hunt",
+   "alarm": "desk"
+  },
+  "desk-ghost-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 11,
+   "after": "hunt",
+   "alarm": "desk"
+  },
+  "desk-ghost-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 11,
+   "after": "hunt",
+   "alarm": "desk"
   }
  },
  "schemaVersion": 1,
@@ -200,10 +361,15 @@
    "xy": [84.9, 35.8],
    "surfaceId": "ground",
    "heightRange": [14.99, 15.79]
+  },
+  "start-archer": {
+   "xy": [25, 88.4],
+   "surfaceId": "ground",
+   "heightRange": [5.6, 6.4]
   }
  },
  "placements": {
-  "p-archer": "start"
+  "p-archer": "start-archer"
  },
  "actorSites": {
   "yard-ghost": {
@@ -381,6 +547,236 @@
     "surfaceId": "ground",
     "heightRange": [15.6, 16.4]
    }
+  },
+  "near-shade-1": {
+   "kind": "shade",
+   "level": 15,
+   "role": "A3",
+   "site": {
+    "xy": [33.6, 95.2],
+    "surfaceId": "ground",
+    "heightRange": [5.6, 6.4]
+   }
+  },
+  "near-shade-2": {
+   "kind": "shade",
+   "level": 15,
+   "role": "A3",
+   "site": {
+    "xy": [35.5, 93.7],
+    "surfaceId": "ground",
+    "heightRange": [5.59, 6.39]
+   }
+  },
+  "near-shade-3": {
+   "kind": "shade",
+   "level": 15,
+   "role": "A3",
+   "site": {
+    "xy": [34.9, 97.3],
+    "surfaceId": "ground",
+    "heightRange": [5.16, 5.96]
+   }
+  },
+  "crates-minecart-1": {
+   "kind": "minecart",
+   "level": 15,
+   "role": "A4",
+   "site": {
+    "xy": [64.5, 91.6],
+    "surfaceId": "ground",
+    "heightRange": [5.66, 6.46]
+   }
+  },
+  "crates-minecart-2": {
+   "kind": "minecart",
+   "level": 15,
+   "role": "A4",
+   "site": {
+    "xy": [66.7, 93.3],
+    "surfaceId": "ground",
+    "heightRange": [5.71, 6.51]
+   }
+  },
+  "crates-human-1": {
+   "kind": "human",
+   "level": 15,
+   "role": "A4",
+   "site": {
+    "xy": [65.2, 95.5],
+    "surfaceId": "ground",
+    "heightRange": [5.62, 6.42]
+   }
+  },
+  "dockhands-ghost-1": {
+   "kind": "ghost",
+   "level": 15,
+   "role": "B4",
+   "site": {
+    "xy": [97.2, 90.2],
+    "surfaceId": "ground",
+    "heightRange": [1.6, 2.4]
+   }
+  },
+  "dockhands-ghost-2": {
+   "kind": "ghost",
+   "level": 15,
+   "role": "B4",
+   "site": {
+    "xy": [98.9, 91.2],
+    "surfaceId": "ground",
+    "heightRange": [1.6, 2.4]
+   }
+  },
+  "dockhands-ghost-3": {
+   "kind": "ghost",
+   "level": 15,
+   "role": "B4",
+   "site": {
+    "xy": [94, 90],
+    "surfaceId": "ground",
+    "heightRange": [1.83, 2.63]
+   }
+  },
+  "dockhands-ghost-4": {
+   "kind": "ghost",
+   "level": 15,
+   "role": "B4",
+   "site": {
+    "xy": [100.3, 94],
+    "surfaceId": "ground",
+    "heightRange": [1.64, 2.44]
+   }
+  },
+  "shed-human-1": {
+   "kind": "human",
+   "level": 15,
+   "role": "B5",
+   "site": {
+    "xy": [50.1, 45.5],
+    "surfaceId": "ground",
+    "heightRange": [-1.35, -0.55]
+   }
+  },
+  "shed-human-2": {
+   "kind": "human",
+   "level": 15,
+   "role": "B5",
+   "site": {
+    "xy": [49, 40.4],
+    "surfaceId": "ground",
+    "heightRange": [5.6, 6.4]
+   }
+  },
+  "shed-human-3": {
+   "kind": "human",
+   "level": 15,
+   "role": "B5",
+   "site": {
+    "xy": [45.2, 44.5],
+    "surfaceId": "ground",
+    "heightRange": [5.68, 6.48]
+   }
+  },
+  "gallery-sealGuard-1": {
+   "kind": "sealGuard",
+   "level": 15,
+   "role": "C2",
+   "site": {
+    "xy": [105, 49.7],
+    "surfaceId": "ground",
+    "heightRange": [5.67, 6.47]
+   }
+  },
+  "gallery-sealGuard-2": {
+   "kind": "sealGuard",
+   "level": 15,
+   "role": "C2",
+   "site": {
+    "xy": [107.9, 53.6],
+    "surfaceId": "ground",
+    "heightRange": [1.6, 2.4]
+   }
+  },
+  "gallery-sealArcher-1": {
+   "kind": "sealArcher",
+   "level": 15,
+   "role": "C2",
+   "site": {
+    "xy": [105.6, 54.1],
+    "surfaceId": "ground",
+    "heightRange": [1.6, 2.4]
+   }
+  },
+  "pit-drowned-1": {
+   "kind": "drowned",
+   "level": 15,
+   "role": "E1",
+   "site": {
+    "xy": [15.8, 63.4],
+    "surfaceId": "ground",
+    "heightRange": [8.6, 9.4]
+   }
+  },
+  "pit-drowned-2": {
+   "kind": "drowned",
+   "level": 15,
+   "role": "E1",
+   "site": {
+    "xy": [18.6, 63.2],
+    "surfaceId": "ground",
+    "heightRange": [8.6, 9.4]
+   }
+  },
+  "pit-drowned-3": {
+   "kind": "drowned",
+   "level": 15,
+   "role": "E1",
+   "site": {
+    "xy": [19.4, 66],
+    "surfaceId": "ground",
+    "heightRange": [8.6, 9.4]
+   }
+  },
+  "pit-drowned-4": {
+   "kind": "drowned",
+   "level": 15,
+   "role": "E1",
+   "site": {
+    "xy": [16, 67.5],
+    "surfaceId": "ground",
+    "heightRange": [8.6, 9.4]
+   }
+  },
+  "desk-ghost-1": {
+   "kind": "ghost",
+   "level": 15,
+   "role": "B6",
+   "site": {
+    "xy": [28.6, 37.2],
+    "surfaceId": "ground",
+    "heightRange": [10.6, 11.4]
+   }
+  },
+  "desk-ghost-2": {
+   "kind": "ghost",
+   "level": 15,
+   "role": "B6",
+   "site": {
+    "xy": [30.9, 35.8],
+    "surfaceId": "ground",
+    "heightRange": [10.6, 11.4]
+   }
+  },
+  "desk-ghost-3": {
+   "kind": "ghost",
+   "level": 15,
+   "role": "B6",
+   "site": {
+    "xy": [33.1, 37.7],
+    "surfaceId": "ground",
+    "heightRange": [10.6, 11.4]
+   }
   }
  },
  "spawnSites": {
@@ -443,6 +839,26 @@
     "surfaceId": "ground",
     "heightRange": [15.6, 16.4]
    }
+  },
+  "last/3": {
+   "kind": "human",
+   "level": 15,
+   "role": "S2",
+   "site": {
+    "xy": [97.5, 43.4],
+    "surfaceId": "ground",
+    "heightRange": [15.51, 16.31]
+   }
+  },
+  "last/4": {
+   "kind": "human",
+   "level": 15,
+   "role": "S2",
+   "site": {
+    "xy": [101.9, 38.6],
+    "surfaceId": "ground",
+    "heightRange": [15.6, 16.4]
+   }
   }
  },
  "waveSites": {},
@@ -452,5 +868,6 @@
   "center": [13, 111],
   "z": 8,
   "practice": false
- }
+ },
+ "laid": ["start-archer", "near-shade-1", "near-shade-2", "near-shade-3", "crates-minecart-1", "crates-minecart-2", "crates-human-1", "dockhands-ghost-1", "dockhands-ghost-2", "dockhands-ghost-3", "dockhands-ghost-4", "shed-human-1", "shed-human-2", "shed-human-3", "gallery-sealGuard-1", "gallery-sealGuard-2", "gallery-sealArcher-1", "pit-drowned-1", "pit-drowned-2", "pit-drowned-3", "pit-drowned-4", "desk-ghost-1", "desk-ghost-2", "desk-ghost-3", "last/3", "last/4"]
 }

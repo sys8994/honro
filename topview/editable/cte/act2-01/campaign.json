@@ -118,10 +118,21 @@
    "xy": [30.4, 93],
    "surfaceId": "ground",
    "heightRange": [3.4, 4.2]
+  },
+  "start-archer": {
+   "xy": [57.6, 86.6],
+   "surfaceId": "ground",
+   "heightRange": [5.96, 6.76]
+  },
+  "start-knight": {
+   "xy": [34.4, 92.2],
+   "surfaceId": "ground",
+   "heightRange": [3.4, 4.2]
   }
  },
  "placements": {
-  "p-archer": "start"
+  "p-archer": "start-archer",
+  "p-knight": "start-knight"
  },
  "actorSites": {
   "npc-resident-11": {
@@ -332,6 +343,136 @@
     "surfaceId": "ground",
     "heightRange": [18.2, 19]
    }
+  },
+  "gravel-hound-1": {
+   "kind": "hound",
+   "level": 9,
+   "role": "W0",
+   "site": {
+    "xy": [22.6, 96.4],
+    "surfaceId": "ground",
+    "heightRange": [3.07, 3.87]
+   }
+  },
+  "gravel-hound-2": {
+   "kind": "hound",
+   "level": 9,
+   "role": "W0",
+   "site": {
+    "xy": [24.9, 97.8],
+    "surfaceId": "ground",
+    "heightRange": [3.21, 4.01]
+   }
+  },
+  "gravel-hound-3": {
+   "kind": "hound",
+   "level": 9,
+   "role": "W0",
+   "site": {
+    "xy": [25.6, 94.6],
+    "surfaceId": "ground",
+    "heightRange": [2.97, 3.77]
+   }
+  },
+  "huts-ghost-1": {
+   "kind": "ghost",
+   "level": 9,
+   "role": "E4",
+   "site": {
+    "xy": [77.4, 75.8],
+    "surfaceId": "ground",
+    "heightRange": [7.21, 8.01]
+   }
+  },
+  "huts-ghost-2": {
+   "kind": "ghost",
+   "level": 9,
+   "role": "E4",
+   "site": {
+    "xy": [78.9, 79.2],
+    "surfaceId": "ground",
+    "heightRange": [7.2, 8]
+   }
+  },
+  "huts-ghost-3": {
+   "kind": "ghost",
+   "level": 9,
+   "role": "E4",
+   "site": {
+    "xy": [75.9, 81.4],
+    "surfaceId": "ground",
+    "heightRange": [7.2, 8]
+   }
+  },
+  "huts-ghost-4": {
+   "kind": "ghost",
+   "level": 9,
+   "role": "E4",
+   "site": {
+    "xy": [72.4, 82.3],
+    "surfaceId": "ground",
+    "heightRange": [7.2, 8]
+   }
+  },
+  "field-boar-1": {
+   "kind": "boar",
+   "level": 9,
+   "role": "E5",
+   "site": {
+    "xy": [87.5, 49.4],
+    "surfaceId": "ground",
+    "heightRange": [15.92, 16.72]
+   }
+  },
+  "field-boar-2": {
+   "kind": "boar",
+   "level": 9,
+   "role": "E5",
+   "site": {
+    "xy": [86, 51.6],
+    "surfaceId": "ground",
+    "heightRange": [15.95, 16.75]
+   }
+  },
+  "field-hound-1": {
+   "kind": "hound",
+   "level": 9,
+   "role": "E5",
+   "site": {
+    "xy": [88.9, 51.7],
+    "surfaceId": "ground",
+    "heightRange": [15.98, 16.78]
+   }
+  },
+  "eyrie-crow-1": {
+   "kind": "crow",
+   "level": 9,
+   "role": "E6",
+   "site": {
+    "xy": [84.3, 26.3],
+    "surfaceId": "ground",
+    "heightRange": [20.08, 20.88]
+   }
+  },
+  "eyrie-crow-2": {
+   "kind": "crow",
+   "level": 9,
+   "role": "E6",
+   "site": {
+    "xy": [86.2, 24.9],
+    "surfaceId": "ground",
+    "heightRange": [20.1, 20.9]
+   }
+  },
+  "eyrie-crow-3": {
+   "kind": "crow",
+   "level": 9,
+   "role": "E6",
+   "site": {
+    "xy": [86.1, 27.2],
+    "surfaceId": "ground",
+    "heightRange": [20.04, 20.84]
+   }
   }
  },
  "spawnSites": {
@@ -484,6 +625,98 @@
    "mission": "defend",
    "anchor": "falls-top",
    "radius": 8
+  },
+  "gravel-hound-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 14,
+   "after": "hunt",
+   "alarm": "gravel"
+  },
+  "gravel-hound-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 14,
+   "after": "hunt",
+   "alarm": "gravel"
+  },
+  "gravel-hound-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 14,
+   "after": "hunt",
+   "alarm": "gravel"
+  },
+  "huts-ghost-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "huts"
+  },
+  "huts-ghost-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "huts"
+  },
+  "huts-ghost-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "huts"
+  },
+  "huts-ghost-4": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "huts"
+  },
+  "field-boar-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "field"
+  },
+  "field-boar-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "field"
+  },
+  "field-hound-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "field"
+  },
+  "eyrie-crow-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 14,
+   "after": "hunt",
+   "alarm": "eyrie"
+  },
+  "eyrie-crow-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 14,
+   "after": "hunt",
+   "alarm": "eyrie"
+  },
+  "eyrie-crow-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 14,
+   "after": "hunt",
+   "alarm": "eyrie"
   }
- }
+ },
+ "laid": ["start-archer", "start-knight", "gravel-hound-1", "gravel-hound-2", "gravel-hound-3", "huts-ghost-1", "huts-ghost-2", "huts-ghost-3", "huts-ghost-4", "field-boar-1", "field-boar-2", "field-hound-1", "eyrie-crow-1", "eyrie-crow-2", "eyrie-crow-3"]
 }

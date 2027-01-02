@@ -85,6 +85,167 @@
    "radius": 12,
    "after": "hunt",
    "alarm": "shrine"
+  },
+  "barn-human-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "barn"
+  },
+  "barn-human-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "barn"
+  },
+  "barn-human-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "barn"
+  },
+  "barn-human-4": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "barn"
+  },
+  "west-bank-drowned-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "west-bank"
+  },
+  "west-bank-drowned-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "west-bank"
+  },
+  "west-bank-drowned-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "west-bank"
+  },
+  "store-sealGuard-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "store"
+  },
+  "store-sealGuard-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "store"
+  },
+  "store-sealGuard-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "store"
+  },
+  "hall-ghost-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "hall"
+  },
+  "hall-ghost-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "hall"
+  },
+  "hall-ghost-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "hall"
+  },
+  "plum-shade-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "plum"
+  },
+  "plum-shade-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "plum"
+  },
+  "plum-shade-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "plum"
+  },
+  "shrine-path-mourner-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "shrine-path"
+  },
+  "shrine-path-mourner-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "shrine-path"
+  },
+  "shrine-path-human-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "shrine-path"
+  },
+  "shrine-path-human-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "shrine-path"
+  },
+  "lane-out-sealGuard-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "lane-out"
+  },
+  "lane-out-sealGuard-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "lane-out"
+  },
+  "lane-out-human-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "lane-out"
   }
  },
  "schemaVersion": 1,
@@ -197,10 +358,17 @@
    "xy": [70.4, 23.4],
    "surfaceId": "ground",
    "heightRange": [9.09, 9.89]
+  },
+  "start-knight": {
+   "xy": [62.4, 97],
+   "surfaceId": "ground",
+   "heightRange": [2.65, 3.45]
   }
  },
  "placements": {
-  "p-archer": "start"
+  "p-archer": "start",
+  "p-knight": "start-knight",
+  "p-occultist": "start-knight"
  },
  "actorSites": {
   "gate-ghost": {
@@ -400,6 +568,236 @@
     "surfaceId": "ground",
     "heightRange": [11.2, 12]
    }
+  },
+  "barn-human-1": {
+   "kind": "human",
+   "level": 13,
+   "role": "A3",
+   "site": {
+    "xy": [52.4, 82.1],
+    "surfaceId": "ground",
+    "heightRange": [4, 4.8]
+   }
+  },
+  "barn-human-2": {
+   "kind": "human",
+   "level": 13,
+   "role": "A3",
+   "site": {
+    "xy": [54.6, 83.4],
+    "surfaceId": "ground",
+    "heightRange": [4, 4.8]
+   }
+  },
+  "barn-human-3": {
+   "kind": "human",
+   "level": 13,
+   "role": "A3",
+   "site": {
+    "xy": [50.9, 83.8],
+    "surfaceId": "ground",
+    "heightRange": [4, 4.8]
+   }
+  },
+  "barn-human-4": {
+   "kind": "human",
+   "level": 13,
+   "role": "A3",
+   "site": {
+    "xy": [53.2, 80.2],
+    "surfaceId": "ground",
+    "heightRange": [4, 4.8]
+   }
+  },
+  "west-bank-drowned-1": {
+   "kind": "drowned",
+   "level": 13,
+   "role": "A4",
+   "site": {
+    "xy": [22.5, 83.8],
+    "surfaceId": "ground",
+    "heightRange": [3.27, 4.07]
+   }
+  },
+  "west-bank-drowned-2": {
+   "kind": "drowned",
+   "level": 13,
+   "role": "A4",
+   "site": {
+    "xy": [26.7, 86.6],
+    "surfaceId": "ground",
+    "heightRange": [3.36, 4.16]
+   }
+  },
+  "west-bank-drowned-3": {
+   "kind": "drowned",
+   "level": 13,
+   "role": "A4",
+   "site": {
+    "xy": [22.3, 87.5],
+    "surfaceId": "ground",
+    "heightRange": [2.36, 3.16]
+   }
+  },
+  "store-sealGuard-1": {
+   "kind": "sealGuard",
+   "level": 13,
+   "role": "A5",
+   "site": {
+    "xy": [81.5, 78.6],
+    "surfaceId": "ground",
+    "heightRange": [4.56, 5.36]
+   }
+  },
+  "store-sealGuard-2": {
+   "kind": "sealGuard",
+   "level": 13,
+   "role": "A5",
+   "site": {
+    "xy": [83.2, 80.3],
+    "surfaceId": "ground",
+    "heightRange": [4.8, 5.6]
+   }
+  },
+  "store-sealGuard-3": {
+   "kind": "sealGuard",
+   "level": 13,
+   "role": "A5",
+   "site": {
+    "xy": [80.1, 80.9],
+    "surfaceId": "ground",
+    "heightRange": [4.01, 4.81]
+   }
+  },
+  "hall-ghost-1": {
+   "kind": "ghost",
+   "level": 13,
+   "role": "B4",
+   "site": {
+    "xy": [58.9, 45.9],
+    "surfaceId": "ground",
+    "heightRange": [6.4, 7.2]
+   }
+  },
+  "hall-ghost-2": {
+   "kind": "ghost",
+   "level": 13,
+   "role": "B4",
+   "site": {
+    "xy": [62.2, 47],
+    "surfaceId": "ground",
+    "heightRange": [6.4, 7.2]
+   }
+  },
+  "hall-ghost-3": {
+   "kind": "ghost",
+   "level": 13,
+   "role": "B4",
+   "site": {
+    "xy": [60.1, 47.4],
+    "surfaceId": "ground",
+    "heightRange": [6.4, 7.2]
+   }
+  },
+  "plum-shade-1": {
+   "kind": "shade",
+   "level": 13,
+   "role": "C2",
+   "site": {
+    "xy": [53.6, 27.3],
+    "surfaceId": "ground",
+    "heightRange": [8.27, 9.07]
+   }
+  },
+  "plum-shade-2": {
+   "kind": "shade",
+   "level": 13,
+   "role": "C2",
+   "site": {
+    "xy": [56.4, 29.1],
+    "surfaceId": "ground",
+    "heightRange": [8.78, 9.58]
+   }
+  },
+  "plum-shade-3": {
+   "kind": "shade",
+   "level": 13,
+   "role": "C2",
+   "site": {
+    "xy": [58.4, 27.5],
+    "surfaceId": "ground",
+    "heightRange": [8.22, 9.02]
+   }
+  },
+  "shrine-path-mourner-1": {
+   "kind": "mourner",
+   "level": 13,
+   "role": "C3",
+   "site": {
+    "xy": [80.6, 35.8],
+    "surfaceId": "ground",
+    "heightRange": [7.6, 8.4]
+   }
+  },
+  "shrine-path-mourner-2": {
+   "kind": "mourner",
+   "level": 13,
+   "role": "C3",
+   "site": {
+    "xy": [83.9, 36.4],
+    "surfaceId": "ground",
+    "heightRange": [7.6, 8.4]
+   }
+  },
+  "shrine-path-human-1": {
+   "kind": "human",
+   "level": 13,
+   "role": "C3",
+   "site": {
+    "xy": [82.1, 38],
+    "surfaceId": "ground",
+    "heightRange": [7.6, 8.4]
+   }
+  },
+  "shrine-path-human-2": {
+   "kind": "human",
+   "level": 13,
+   "role": "C3",
+   "site": {
+    "xy": [79.2, 37.9],
+    "surfaceId": "ground",
+    "heightRange": [7.6, 8.4]
+   }
+  },
+  "lane-out-sealGuard-1": {
+   "kind": "sealGuard",
+   "level": 13,
+   "role": "D1",
+   "site": {
+    "xy": [104.9, 74.6],
+    "surfaceId": "ground",
+    "heightRange": [2.84, 3.64]
+   }
+  },
+  "lane-out-sealGuard-2": {
+   "kind": "sealGuard",
+   "level": 13,
+   "role": "D1",
+   "site": {
+    "xy": [106.3, 76.1],
+    "surfaceId": "ground",
+    "heightRange": [2.84, 3.64]
+   }
+  },
+  "lane-out-human-1": {
+   "kind": "human",
+   "level": 13,
+   "role": "D1",
+   "site": {
+    "xy": [103.6, 77.6],
+    "surfaceId": "ground",
+    "heightRange": [2.79, 3.59]
+   }
   }
  },
  "spawnSites": {
@@ -462,6 +860,46 @@
     "surfaceId": "ground",
     "heightRange": [3.15, 3.95]
    }
+  },
+  "from-below/3": {
+   "kind": "drowned",
+   "level": 13,
+   "role": "S1",
+   "site": {
+    "xy": [30.8, 25.8],
+    "surfaceId": "ground",
+    "heightRange": [2.11, 2.91]
+   }
+  },
+  "from-below/4": {
+   "kind": "drowned",
+   "level": 13,
+   "role": "S1",
+   "site": {
+    "xy": [28.2, 31],
+    "surfaceId": "ground",
+    "heightRange": [2.1, 2.9]
+   }
+  },
+  "from-lane/3": {
+   "kind": "human",
+   "level": 13,
+   "role": "S2",
+   "site": {
+    "xy": [110.1, 63.5],
+    "surfaceId": "ground",
+    "heightRange": [3.74, 4.54]
+   }
+  },
+  "from-lane/4": {
+   "kind": "human",
+   "level": 13,
+   "role": "S2",
+   "site": {
+    "xy": [111.4, 66.2],
+    "surfaceId": "ground",
+    "heightRange": [3.38, 4.18]
+   }
   }
  },
  "waveSites": {},
@@ -470,5 +908,6 @@
   "locationId": "rest-act3-04",
   "center": [126, 77],
   "z": 3
- }
+ },
+ "laid": ["start-knight", "barn-human-1", "barn-human-2", "barn-human-3", "barn-human-4", "west-bank-drowned-1", "west-bank-drowned-2", "west-bank-drowned-3", "store-sealGuard-1", "store-sealGuard-2", "store-sealGuard-3", "hall-ghost-1", "hall-ghost-2", "hall-ghost-3", "plum-shade-1", "plum-shade-2", "plum-shade-3", "shrine-path-mourner-1", "shrine-path-mourner-2", "shrine-path-human-1", "shrine-path-human-2", "lane-out-sealGuard-1", "lane-out-sealGuard-2", "lane-out-human-1", "from-below/3", "from-below/4", "from-lane/3", "from-lane/4"]
 }

@@ -1,0 +1,118 @@
+{
+ "why": "휘겸은 북쪽 책 더미 곁으로, 담허와 소단은 남쪽 바위 그늘로 붙고 설오는 문간에 남았다. 섬돌 위의 활을 먼저 칠지, 가릴 것 없는 마당을 어느 쪽으로 건널지를 고른다.",
+ "places": {
+  "p-knight": "start-knight",
+  "p-mage": "start-mage",
+  "p-occultist": "start-mage"
+ },
+ "anchors": {
+  "start-knight": [27.2, 39.8],
+  "start-mage": [28.6, 54.6]
+ },
+ "groups": {
+  "drying": {
+   "role": "A3",
+   "level": 12,
+   "wait": 12,
+   "foes": {
+    "ledgerGhost": [
+     [38.3, 41],
+     [40.1, 42.6],
+     [42.5, 40.8],
+     [37, 43.2]
+    ]
+   }
+  },
+  "east-yard": {
+   "role": "A4",
+   "level": 12,
+   "wait": 14,
+   "foes": {
+    "sealGuard": [
+     [72.6, 39.6],
+     [74.3, 41.3]
+    ],
+    "human": [
+     [70.9, 41],
+     [76.1, 39.2]
+    ]
+   }
+  },
+  "west-hall": {
+   "role": "B3",
+   "level": 12,
+   "wait": 13,
+   "foes": {
+    "sealGuard": [
+     [39.5, 27.4],
+     [41.7, 26]
+    ],
+    "ledgerGhost": [
+     [43.4, 27.9]
+    ]
+   }
+  },
+  "school": {
+   "role": "E1",
+   "level": 12,
+   "wait": 12,
+   "foes": {
+    "ghost": [
+     [46.5, 76],
+     [49.2, 77.3],
+     [52.7, 78.4]
+    ]
+   }
+  },
+  "stair-crew": {
+   "role": "B4",
+   "level": 12,
+   "wait": 12,
+   "foes": {
+    "human": [
+     [76.4, 64.9],
+     [76.9, 68.3],
+     [75.7, 70.5]
+    ]
+   }
+  },
+  "stacks": {
+   "role": "C4",
+   "level": 12,
+   "wait": 12,
+   "foes": {
+    "ledgerGhost": [
+     [62.4, 98.3],
+     [64.1, 100],
+     [61.2, 100.9],
+     [66, 99.1]
+    ]
+   }
+  },
+  "garden": {
+   "role": "E2",
+   "level": 12,
+   "wait": 12,
+   "foes": {
+    "ghost": [
+     [92.8, 32.4],
+     [95.3, 33.6],
+     [97.1, 31.5]
+    ]
+   }
+  }
+ },
+ "spawns": {
+  "from-dock": {
+   "from": 4,
+   "role": "S1",
+   "level": 12,
+   "foes": {
+    "human": [
+     [96.2, 87.6],
+     [98.6, 92.3]
+    ]
+   }
+  }
+ }
+}

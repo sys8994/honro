@@ -58,6 +58,160 @@
    "mission": "defend",
    "anchor": "rear",
    "radius": 11
+  },
+  "kiln-human-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "kiln"
+  },
+  "kiln-human-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "kiln"
+  },
+  "kiln-human-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "kiln"
+  },
+  "kiln-human-4": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "kiln"
+  },
+  "threshing-picks-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "threshing"
+  },
+  "threshing-picks-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "threshing"
+  },
+  "threshing-picks-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "threshing"
+  },
+  "nameless-ghost-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "nameless"
+  },
+  "nameless-ghost-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "nameless"
+  },
+  "nameless-ghost-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "nameless"
+  },
+  "mounds-ghost-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "mounds"
+  },
+  "mounds-ghost-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "mounds"
+  },
+  "mounds-ghost-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "mounds"
+  },
+  "dye-human-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "dye"
+  },
+  "dye-human-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "dye"
+  },
+  "dye-human-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "dye"
+  },
+  "dye-human-4": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 13,
+   "after": "hunt",
+   "alarm": "dye"
+  },
+  "jaesil-mourner-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "jaesil"
+  },
+  "jaesil-mourner-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "jaesil"
+  },
+  "jaesil-lantern-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "jaesil"
+  },
+  "wash-shade-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "wash"
+  },
+  "wash-shade-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "wash"
   }
  },
  "schemaVersion": 1,
@@ -264,10 +418,16 @@
    "xy": [59.4, 29],
    "surfaceId": "ground",
    "heightRange": [13.2, 14]
+  },
+  "start-occultist": {
+   "xy": [26.2, 89.6],
+   "surfaceId": "ground",
+   "heightRange": [2.46, 3.26]
   }
  },
  "placements": {
-  "p-archer": "start"
+  "p-archer": "start",
+  "p-occultist": "start-occultist"
  },
  "actorSites": {
   "townsman-1": {
@@ -430,6 +590,226 @@
     "surfaceId": "ground",
     "heightRange": [4.6, 5.4]
    }
+  },
+  "kiln-human-1": {
+   "kind": "human",
+   "level": 14,
+   "role": "D1",
+   "site": {
+    "xy": [20.4, 65.6],
+    "surfaceId": "ground",
+    "heightRange": [5.7, 6.5]
+   }
+  },
+  "kiln-human-2": {
+   "kind": "human",
+   "level": 14,
+   "role": "D1",
+   "site": {
+    "xy": [22.4, 66.1],
+    "surfaceId": "ground",
+    "heightRange": [5.77, 6.57]
+   }
+  },
+  "kiln-human-3": {
+   "kind": "human",
+   "level": 14,
+   "role": "D1",
+   "site": {
+    "xy": [18.9, 68.5],
+    "surfaceId": "ground",
+    "heightRange": [4.57, 5.37]
+   }
+  },
+  "kiln-human-4": {
+   "kind": "human",
+   "level": 14,
+   "role": "D1",
+   "site": {
+    "xy": [24, 69.8],
+    "surfaceId": "ground",
+    "heightRange": [3.66, 4.46]
+   }
+  },
+  "threshing-picks-1": {
+   "kind": "picks",
+   "level": 14,
+   "role": "A3",
+   "site": {
+    "xy": [36.5, 78.3],
+    "surfaceId": "ground",
+    "heightRange": [3.42, 4.22]
+   }
+  },
+  "threshing-picks-2": {
+   "kind": "picks",
+   "level": 14,
+   "role": "A3",
+   "site": {
+    "xy": [37.2, 79.6],
+    "surfaceId": "ground",
+    "heightRange": [3.26, 4.06]
+   }
+  },
+  "threshing-picks-3": {
+   "kind": "picks",
+   "level": 14,
+   "role": "A3",
+   "site": {
+    "xy": [35.1, 81],
+    "surfaceId": "ground",
+    "heightRange": [3.32, 4.12]
+   }
+  },
+  "nameless-ghost-1": {
+   "kind": "ghost",
+   "level": 14,
+   "role": "D2",
+   "site": {
+    "xy": [19.4, 34.9],
+    "surfaceId": "ground",
+    "heightRange": [10, 10.8]
+   }
+  },
+  "nameless-ghost-2": {
+   "kind": "ghost",
+   "level": 14,
+   "role": "D2",
+   "site": {
+    "xy": [22.9, 39.7],
+    "surfaceId": "ground",
+    "heightRange": [9.99, 10.79]
+   }
+  },
+  "nameless-ghost-3": {
+   "kind": "ghost",
+   "level": 14,
+   "role": "D2",
+   "site": {
+    "xy": [25.1, 37.3],
+    "surfaceId": "ground",
+    "heightRange": [10, 10.8]
+   }
+  },
+  "mounds-ghost-1": {
+   "kind": "ghost",
+   "level": 14,
+   "role": "B3",
+   "site": {
+    "xy": [58.7, 41.9],
+    "surfaceId": "ground",
+    "heightRange": [8.6, 9.4]
+   }
+  },
+  "mounds-ghost-2": {
+   "kind": "ghost",
+   "level": 14,
+   "role": "B3",
+   "site": {
+    "xy": [61, 40.1],
+    "surfaceId": "ground",
+    "heightRange": [8.6, 9.4]
+   }
+  },
+  "mounds-ghost-3": {
+   "kind": "ghost",
+   "level": 14,
+   "role": "B3",
+   "site": {
+    "xy": [66.4, 42.3],
+    "surfaceId": "ground",
+    "heightRange": [8.6, 9.4]
+   }
+  },
+  "dye-human-1": {
+   "kind": "human",
+   "level": 14,
+   "role": "C2",
+   "site": {
+    "xy": [97.4, 74.8],
+    "surfaceId": "ground",
+    "heightRange": [3.4, 4.2]
+   }
+  },
+  "dye-human-2": {
+   "kind": "human",
+   "level": 14,
+   "role": "C2",
+   "site": {
+    "xy": [99.2, 76.6],
+    "surfaceId": "ground",
+    "heightRange": [3.4, 4.2]
+   }
+  },
+  "dye-human-3": {
+   "kind": "human",
+   "level": 14,
+   "role": "C2",
+   "site": {
+    "xy": [95.9, 77.9],
+    "surfaceId": "ground",
+    "heightRange": [3.4, 4.2]
+   }
+  },
+  "dye-human-4": {
+   "kind": "human",
+   "level": 14,
+   "role": "C2",
+   "site": {
+    "xy": [98.4, 79.4],
+    "surfaceId": "ground",
+    "heightRange": [3.25, 4.05]
+   }
+  },
+  "jaesil-mourner-1": {
+   "kind": "mourner",
+   "level": 14,
+   "role": "D3",
+   "site": {
+    "xy": [91.2, 38.2],
+    "surfaceId": "ground",
+    "heightRange": [8.4, 9.2]
+   }
+  },
+  "jaesil-mourner-2": {
+   "kind": "mourner",
+   "level": 14,
+   "role": "D3",
+   "site": {
+    "xy": [94.9, 37.9],
+    "surfaceId": "ground",
+    "heightRange": [8.4, 9.2]
+   }
+  },
+  "jaesil-lantern-1": {
+   "kind": "lantern",
+   "level": 14,
+   "role": "D3",
+   "site": {
+    "xy": [93.1, 41.3],
+    "surfaceId": "ground",
+    "heightRange": [8.52, 9.32]
+   }
+  },
+  "wash-shade-1": {
+   "kind": "shade",
+   "level": 14,
+   "role": "D4",
+   "site": {
+    "xy": [79.5, 94.7],
+    "surfaceId": "ground",
+    "heightRange": [2.81, 3.61]
+   }
+  },
+  "wash-shade-2": {
+   "kind": "shade",
+   "level": 14,
+   "role": "D4",
+   "site": {
+    "xy": [77.7, 92.9],
+    "surfaceId": "ground",
+    "heightRange": [3.02, 3.82]
+   }
   }
  },
  "spawnSites": {
@@ -472,6 +852,36 @@
     "surfaceId": "ground",
     "heightRange": [2.94, 3.74]
    }
+  },
+  "late/4": {
+   "kind": "human",
+   "level": 14,
+   "role": "S1",
+   "site": {
+    "xy": [104.4, 83.4],
+    "surfaceId": "ground",
+    "heightRange": [2.85, 3.65]
+   }
+  },
+  "late/5": {
+   "kind": "human",
+   "level": 14,
+   "role": "S1",
+   "site": {
+    "xy": [94.8, 68.8],
+    "surfaceId": "ground",
+    "heightRange": [4.41, 5.21]
+   }
+  },
+  "late/6": {
+   "kind": "human",
+   "level": 14,
+   "role": "S1",
+   "site": {
+    "xy": [106.6, 87.6],
+    "surfaceId": "ground",
+    "heightRange": [2.65, 3.45]
+   }
   }
  },
  "waveSites": {},
@@ -481,5 +891,6 @@
   "center": [3.4, 88],
   "z": 3,
   "practice": false
- }
+ },
+ "laid": ["start-occultist", "kiln-human-1", "kiln-human-2", "kiln-human-3", "kiln-human-4", "threshing-picks-1", "threshing-picks-2", "threshing-picks-3", "nameless-ghost-1", "nameless-ghost-2", "nameless-ghost-3", "mounds-ghost-1", "mounds-ghost-2", "mounds-ghost-3", "dye-human-1", "dye-human-2", "dye-human-3", "dye-human-4", "jaesil-mourner-1", "jaesil-mourner-2", "jaesil-lantern-1", "wash-shade-1", "wash-shade-2", "late/4", "late/5", "late/6"]
 }

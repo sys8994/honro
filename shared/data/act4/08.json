@@ -4,24 +4,21 @@
  "steps": [
   {
    "id": "tide",
-   "kind": "clear",
+   "kind": "reach",
    "label": "물 드는 굴",
-   "title": "물 드는 굴의 혼 물리치기",
+   "title": "물 드는 굴 지나기",
    "hint": "굴 어귀에서 동쪽",
-   "group": [
-    "A1"
-   ],
-   "at": "tide"
+   "at": "tide",
+   "radius": 6,
+   "optional": true
   },
   {
    "id": "hall",
-   "kind": "clear",
+   "kind": "reach",
    "label": "바위문 굴",
-   "title": "바위문 굴의 혼 물리치기",
-   "group": [
-    "B1"
-   ],
-   "at": "hall"
+   "title": "바위문 굴로 들어가기",
+   "at": "hall",
+   "radius": 6
   },
   {
    "id": "gulf",
@@ -112,13 +109,11 @@
   },
   {
    "id": "last",
-   "kind": "clear",
+   "kind": "reach",
    "label": "굴 어귀",
-   "title": "굴 어귀를 막은 혼 물리치기",
-   "group": [
-    "last"
-   ],
-   "at": "mouth"
+   "title": "굴 어귀로 나가기",
+   "at": "mouth",
+   "radius": 6
   },
   {
    "id": "out",
@@ -126,13 +121,7 @@
    "label": "바깥",
    "title": "굴 밖으로 나가기",
    "at": "exit",
-   "radius": 4.6,
-   "who": [
-    "archer",
-    "mage",
-    "knight",
-    "occultist"
-   ]
+   "radius": 4.6
   }
  ],
  "uses": [
@@ -723,7 +712,7 @@
    "last": [
     [
      "휘겸",
-     "길이 비었소. 바깥 바람이 세오."
+     "어귀요. 바깥 바람이 세오."
     ],
     [
      "소단",

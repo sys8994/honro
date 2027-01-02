@@ -57,6 +57,153 @@
    "trigger": "approach",
    "radius": 10,
    "after": "hunt"
+  },
+  "gate-file-sealGuard-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 14,
+   "after": "hunt",
+   "alarm": "gate-file"
+  },
+  "gate-file-sealGuard-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 14,
+   "after": "hunt",
+   "alarm": "gate-file"
+  },
+  "gate-file-sealGuard-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 14,
+   "after": "hunt",
+   "alarm": "gate-file"
+  },
+  "kiln-picks-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "kiln"
+  },
+  "kiln-picks-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "kiln"
+  },
+  "kiln-picks-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "kiln"
+  },
+  "graves-dokkaebibul-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "graves"
+  },
+  "graves-dokkaebibul-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "graves"
+  },
+  "graves-dokkaebibul-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "graves"
+  },
+  "graves-dokkaebibul-4": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "graves"
+  },
+  "mill-drowned-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 11,
+   "after": "hunt",
+   "alarm": "mill"
+  },
+  "mill-drowned-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 11,
+   "after": "hunt",
+   "alarm": "mill"
+  },
+  "mill-drowned-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 11,
+   "after": "hunt",
+   "alarm": "mill"
+  },
+  "mill-drowned-4": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 11,
+   "after": "hunt",
+   "alarm": "mill"
+  },
+  "paddy-picks-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "paddy"
+  },
+  "paddy-picks-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "paddy"
+  },
+  "paddy-picks-3": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "paddy"
+  },
+  "paddy-picks-4": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "paddy"
+  },
+  "bier-sealGuard-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "bier"
+  },
+  "bier-sealGuard-2": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "bier"
+  },
+  "bier-sealArcher-1": {
+   "mission": "wait",
+   "trigger": "approach",
+   "radius": 12,
+   "after": "hunt",
+   "alarm": "bier"
   }
  },
  "schemaVersion": 1,
@@ -243,10 +390,22 @@
    "xy": [64, 125.8],
    "surfaceId": "ground",
    "heightRange": [1.85, 2.65]
+  },
+  "start-knight": {
+   "xy": [153.2, 85],
+   "surfaceId": "ground",
+   "heightRange": [9.35, 10.15]
+  },
+  "start-archer": {
+   "xy": [153.6, 73.6],
+   "surfaceId": "ground",
+   "heightRange": [11.45, 12.25]
   }
  },
  "placements": {
-  "p-archer": "start"
+  "p-archer": "start",
+  "knight": "start-knight",
+  "archer": "start-archer"
  },
  "actorSites": {
   "gate-guard": {
@@ -347,6 +506,216 @@
     "surfaceId": "ground",
     "heightRange": [13, 13.8]
    }
+  },
+  "gate-file-sealGuard-1": {
+   "kind": "sealGuard",
+   "level": 22,
+   "role": "A2",
+   "site": {
+    "xy": [134, 93],
+    "surfaceId": "ground",
+    "heightRange": [7.1, 7.9]
+   }
+  },
+  "gate-file-sealGuard-2": {
+   "kind": "sealGuard",
+   "level": 22,
+   "role": "A2",
+   "site": {
+    "xy": [132.2, 94.9],
+    "surfaceId": "ground",
+    "heightRange": [5.99, 6.79]
+   }
+  },
+  "gate-file-sealGuard-3": {
+   "kind": "sealGuard",
+   "level": 22,
+   "role": "A2",
+   "site": {
+    "xy": [134.7, 95.9],
+    "surfaceId": "ground",
+    "heightRange": [6.95, 7.75]
+   }
+  },
+  "kiln-picks-1": {
+   "kind": "picks",
+   "level": 22,
+   "role": "X3",
+   "site": {
+    "xy": [153.6, 55.2],
+    "surfaceId": "ground",
+    "heightRange": [16.6, 17.4]
+   }
+  },
+  "kiln-picks-2": {
+   "kind": "picks",
+   "level": 22,
+   "role": "X3",
+   "site": {
+    "xy": [155.6, 56.5],
+    "surfaceId": "ground",
+    "heightRange": [16.53, 17.33]
+   }
+  },
+  "kiln-picks-3": {
+   "kind": "picks",
+   "level": 22,
+   "role": "X3",
+   "site": {
+    "xy": [152.6, 57.4],
+    "surfaceId": "ground",
+    "heightRange": [16.6, 17.4]
+   }
+  },
+  "graves-dokkaebibul-1": {
+   "kind": "dokkaebibul",
+   "level": 22,
+   "role": "X4",
+   "site": {
+    "xy": [129.7, 46.2],
+    "surfaceId": "ground",
+    "heightRange": [18.6, 19.4]
+   }
+  },
+  "graves-dokkaebibul-2": {
+   "kind": "dokkaebibul",
+   "level": 22,
+   "role": "X4",
+   "site": {
+    "xy": [132.2, 44.9],
+    "surfaceId": "ground",
+    "heightRange": [18.6, 19.4]
+   }
+  },
+  "graves-dokkaebibul-3": {
+   "kind": "dokkaebibul",
+   "level": 22,
+   "role": "X4",
+   "site": {
+    "xy": [134.5, 46],
+    "surfaceId": "ground",
+    "heightRange": [18.6, 19.4]
+   }
+  },
+  "graves-dokkaebibul-4": {
+   "kind": "dokkaebibul",
+   "level": 22,
+   "role": "X4",
+   "site": {
+    "xy": [131.3, 48.1],
+    "surfaceId": "ground",
+    "heightRange": [18.59, 19.39]
+   }
+  },
+  "mill-drowned-1": {
+   "kind": "drowned",
+   "level": 22,
+   "role": "X5",
+   "site": {
+    "xy": [118.6, 109.4],
+    "surfaceId": "ground",
+    "heightRange": [2.29, 3.09]
+   }
+  },
+  "mill-drowned-2": {
+   "kind": "drowned",
+   "level": 22,
+   "role": "X5",
+   "site": {
+    "xy": [120.3, 111],
+    "surfaceId": "ground",
+    "heightRange": [2.27, 3.07]
+   }
+  },
+  "mill-drowned-3": {
+   "kind": "drowned",
+   "level": 22,
+   "role": "X5",
+   "site": {
+    "xy": [117.8, 111.8],
+    "surfaceId": "ground",
+    "heightRange": [1.51, 2.31]
+   }
+  },
+  "mill-drowned-4": {
+   "kind": "drowned",
+   "level": 22,
+   "role": "X5",
+   "site": {
+    "xy": [121.9, 108.3],
+    "surfaceId": "ground",
+    "heightRange": [2.84, 3.64]
+   }
+  },
+  "paddy-picks-1": {
+   "kind": "picks",
+   "level": 22,
+   "role": "X6",
+   "site": {
+    "xy": [49.3, 103.1],
+    "surfaceId": "ground",
+    "heightRange": [3.43, 4.23]
+   }
+  },
+  "paddy-picks-2": {
+   "kind": "picks",
+   "level": 22,
+   "role": "X6",
+   "site": {
+    "xy": [51.4, 104.6],
+    "surfaceId": "ground",
+    "heightRange": [3.26, 4.06]
+   }
+  },
+  "paddy-picks-3": {
+   "kind": "picks",
+   "level": 22,
+   "role": "X6",
+   "site": {
+    "xy": [48.2, 104.6],
+    "surfaceId": "ground",
+    "heightRange": [3.53, 4.33]
+   }
+  },
+  "paddy-picks-4": {
+   "kind": "picks",
+   "level": 22,
+   "role": "X6",
+   "site": {
+    "xy": [53, 102.8],
+    "surfaceId": "ground",
+    "heightRange": [3.27, 4.07]
+   }
+  },
+  "bier-sealGuard-1": {
+   "kind": "sealGuard",
+   "level": 22,
+   "role": "X7",
+   "site": {
+    "xy": [27.4, 37.7],
+    "surfaceId": "ground",
+    "heightRange": [23.98, 24.78]
+   }
+  },
+  "bier-sealGuard-2": {
+   "kind": "sealGuard",
+   "level": 22,
+   "role": "X7",
+   "site": {
+    "xy": [24.3, 36.6],
+    "surfaceId": "ground",
+    "heightRange": [24, 24.8]
+   }
+  },
+  "bier-sealArcher-1": {
+   "kind": "sealArcher",
+   "level": 22,
+   "role": "X7",
+   "site": {
+    "xy": [25.9, 39.8],
+    "surfaceId": "ground",
+    "heightRange": [23.18, 23.98]
+   }
   }
  },
  "spawnSites": {
@@ -409,6 +778,66 @@
     "surfaceId": "ground",
     "heightRange": [3.23, 4.03]
    }
+  },
+  "take/6": {
+   "kind": "sealGuard",
+   "level": 22,
+   "role": "S1",
+   "site": {
+    "xy": [30, 79.1],
+    "surfaceId": "ground",
+    "heightRange": [11.49, 12.29]
+   }
+  },
+  "take/7": {
+   "kind": "sealGuard",
+   "level": 22,
+   "role": "S1",
+   "site": {
+    "xy": [33.2, 84.7],
+    "surfaceId": "ground",
+    "heightRange": [9.42, 10.22]
+   }
+  },
+  "take/8": {
+   "kind": "picks",
+   "level": 22,
+   "role": "S1",
+   "site": {
+    "xy": [36.2, 87.5],
+    "surfaceId": "ground",
+    "heightRange": [7.91, 8.71]
+   }
+  },
+  "take/9": {
+   "kind": "picks",
+   "level": 22,
+   "role": "S1",
+   "site": {
+    "xy": [41.2, 81.7],
+    "surfaceId": "ground",
+    "heightRange": [7.96, 8.76]
+   }
+  },
+  "take/10": {
+   "kind": "human",
+   "level": 22,
+   "role": "S1",
+   "site": {
+    "xy": [25.6, 67.3],
+    "surfaceId": "ground",
+    "heightRange": [15.36, 16.16]
+   }
+  },
+  "take/11": {
+   "kind": "human",
+   "level": 22,
+   "role": "S1",
+   "site": {
+    "xy": [31.6, 73.4],
+    "surfaceId": "ground",
+    "heightRange": [12.62, 13.42]
+   }
   }
  },
  "waveSites": {},
@@ -418,5 +847,6 @@
   "center": [171.6, 74],
   "z": 11.6,
   "heading": [86, 70]
- }
+ },
+ "laid": ["start-knight", "start-archer", "gate-file-sealGuard-1", "gate-file-sealGuard-2", "gate-file-sealGuard-3", "kiln-picks-1", "kiln-picks-2", "kiln-picks-3", "graves-dokkaebibul-1", "graves-dokkaebibul-2", "graves-dokkaebibul-3", "graves-dokkaebibul-4", "mill-drowned-1", "mill-drowned-2", "mill-drowned-3", "mill-drowned-4", "paddy-picks-1", "paddy-picks-2", "paddy-picks-3", "paddy-picks-4", "bier-sealGuard-1", "bier-sealGuard-2", "bier-sealArcher-1", "take/6", "take/7", "take/8", "take/9", "take/10", "take/11"]
 }
