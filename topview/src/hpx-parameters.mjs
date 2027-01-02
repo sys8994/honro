@@ -38,7 +38,7 @@ const profiles={
   ghost:[48,.85,.65,5,1],shade:[60,.80,.65,5,1],mourner:[115,1.10,.70,5.5,.95],warden:[300,1.20,.25,4,.90],
   ferry_warden:[1800,1.35,0,3,.85],pier_warden:[2200,1.40,0,3,.85],
   bat:[20,.8,0,5,1,5,40],crow:[30,.9,0,5,1,4,40],lantern:[40,.85,0,4,1,3,30],
-  empty_bier:[180,.8,0,4,1],funeral_bier:[120,.85,0,3,1],porter:[85,1.05,.75,5,1],woodcutter:[75,1.05,.75,5,1],
+  funeral_bier:[120,.85,0,3,1],porter:[85,1.05,.75,5,1],woodcutter:[75,1.05,.75,5,1],
   medium:[60,.9,.65,4,1],villager:[65,.9,.65,4,1],litter:[100,.85,0,3,1],
   fixed:[Infinity,1,0,0,1],minecart:[240,.62,0,4,.95],waterwheel:[900,.52,0,2.6,.9],stoneLantern:[620,1.05,.2,3,.95],picks:[82,1.05,.75,5.5,1],
   sealGuard:[135,1.25,.6,5.5,.92],sealArcher:[88,1.05,.85,6,1],ledgerGhost:[42,.85,.7,5,1],drowned:[92,1.0,.6,5,1],taerok:[190,1.35,.6,5.5,.9],
@@ -83,11 +83,10 @@ export function fixedMovementObstacle(u,stage,identity) {
 
 export function actorPhysicalProfile(u,{flying=false,grip=1,jump=1,stage,identity=actorIdentity(u,stage)}={}) {
   const known=key=>profiles[aliases[key]??key];
-  const bier=(u.honroVariant??u.honroType)==='bier';
   const key=identity.physicalProfile;
   const base=u.summonKind?summonProfiles[u.summonKind]:known(key);
   if(!base)throw Error(`Missing HPX actor profile: ${u.id} (${key})`);
-  const special=identity.hero||u.honroObjectiveTarget||bier||stage===8&&u.id==='boss'||u.id==='objective'||named[u.id];
+  const special=identity.hero||u.honroObjectiveTarget||u.id==='objective'||named[u.id];
   const [baseMass,baseGrip,height,accel,damageScale,omega=3.5,flightAccel=30]=base;
   const size=(u.tvCteActorScale??1)*(u.summonKind==='eater'?1+.14*Math.min(5,u.summonGrowthHits??0):
     u.honroMonsterScale?.base?u.h/u.honroMonsterScale.base.h:u.honroMonsterVariant==='giant'?1.5:1);

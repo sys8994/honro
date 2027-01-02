@@ -478,8 +478,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
   // 25% (void, lethal for an ordinary ally) and return to their last safe
   // ground. An ordinary monster pushed in still drowns or falls to its death.
   const protectedActor=u=>!!(u.boss||u.honroMidboss||u.honroFinalBoss||u.honroAct2Boss||u.honroAct3Boss||u.honroStoryBoss||
-    u.role==='boss'||u.id==='boss'||u.honroObjectiveTarget||u.honroProtected||u.honroNonlethal||u.honroCivilian||
-    (u.honroVariant??u.honroType)==='bier');
+    u.role==='boss'||u.id==='boss'||u.honroObjectiveTarget||u.honroProtected||u.honroNonlethal||u.honroCivilian);
   const ENVIRONMENT_FAILURE={water:{share:.15,lethal:false,label:'물에 빠짐'},void:{share:.25,lethal:true,label:'추락'}};
   function environmentFailure(u,body,kind) {
     if(u.dead)return;

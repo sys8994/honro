@@ -5,7 +5,6 @@ export const actorCatalog=[
  {id:'civilian',name:'구조 대상 주민',family:'human',unit:{side:2,honroType:'civilian',honroCivilian:true,cls:'knight',name:'주민'}},
  ...['stalker','lantern','charger','warden','host','eater','echo','earthbound'].map((kind,i)=>({id:'summon_'+kind,name:['배회령','등불귀','돌격귀','수호령','문지기귀','먹귀','반향령','지박령'][i],family:'summon',unit:{side:0,summoned:true,summonKind:kind,cls:'occultist',name:'검수 소환수'}})),
  {id:'bier',name:'홍만의 상여',family:'object',unit:{side:2,honroType:'bier',cls:'knight',honroCivilian:true}},
- {id:'bier_boss',name:'빈 상여',family:'object',unit:{side:1,honroType:'bier',cls:'knight',id:'boss'}},
  {id:'stretcher',name:'부상자 운반대',family:'object',unit:{side:2,honroType:'civilian',cls:'knight',honroCivilian:true,id:'objective',name:'부상자 운반대'}},
  {id:'gate',name:'피란문',family:'object',unit:{side:2,honroType:'gate',cls:'knight',honroCivilian:true}},
  {id:'boss_daedosa',name:'대도사',family:'human',role:'daedosa',unit:{side:1,honroType:'human',cls:'mage',honroRigAsset:'boss_daedosa',name:'대도사'}},

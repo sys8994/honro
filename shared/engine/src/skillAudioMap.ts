@@ -302,7 +302,7 @@ function expression(e:SkillAudioSignal,base:Recipe):Tone|undefined{
       hz:base.hz!*(.66+.28*rank+.44*hz/8700)};
   }
   if(base.asset==='bow_hit'){
-    if(e.targetKind&&/^(binding|funeral_bier|empty_bier|refuge_gate)/.test(e.targetKind))
+    if(e.targetKind&&/^(binding|funeral_bier|refuge_gate)/.test(e.targetKind))
       return {eq:'highpass',hz:290,tail:.20};
     if(e.skill==='A05')return {eq:'lowshelf',hz:340,db:1.2*bounded((e.speed??0)/16,0,1)};
   }

@@ -28,8 +28,8 @@ test('battle preload resolves authored guests, waves and training separately',as
       const cold=battleModels({campaign:{manifest,stage}},['archer']);
       for(const kind of ['bokman','yeonsil','baeksan','damheo'])assert.ok(cold.includes(kind),kind);
     }
-    // What a rite is tied to: a whole trunk behind the fall and in the yard, small posts on the bier's road.
-    if([5,8,10].includes(stage))assert.ok(list.includes(stage===8?'binding_post':'binding_wood'));
+    // What a rite is tied to: a whole trunk behind the fall and in the yard.
+    if([5,8,10].includes(stage))assert.ok(list.includes('binding_wood'));
     if(stage===3)assert.ok(list.includes('ferry_warden')&&list.includes('crow'));
     if(stage===5)assert.ok(list.includes('shade'));
   }

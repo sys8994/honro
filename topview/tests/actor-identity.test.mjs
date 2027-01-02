@@ -42,7 +42,6 @@ test('authored actors and editor aliases resolve without allegiance-based hero g
   for(const [stage,model] of [[2,'funeral_bier'],[4,'refuge_gate'],[6,'field_stretcher']]){
     assert.equal(actorIdentity({id:'objective'},stage).model,model);
   }
-  assert.equal(actorIdentity({id:'boss'},8).model,'empty_bier');
   assert.equal(actorIdentity({id:'boss'},10).model,'sodan');
   assert.equal(actorIdentity({id:'p-archer',side:1,cls:'mage'}).model,'seolo');
   assert.equal(actorIdentity({id:'p0',side:0,cls:'archer'}).model,'seolo');

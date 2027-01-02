@@ -1,4 +1,4 @@
-import {rouseCompany} from './cte/beat.mjs';
+import {gateDuties} from './cte/gate.mjs';
 
 // Intelligence describes search and memory, independent of body and assignment.
 export function temperament(u){
@@ -49,7 +49,7 @@ export function assignment(u,stage,map,scale){
     defaults.mission=objective?'objective':u.fixed?'hold':'escort';
     defaults.target='objective';
   }else if(u.id==='boss'||u.honroMidboss){
-    defaults.mission=stage===8?'objective':u.fixed?'hold':'hunt';
+    defaults.mission=u.fixed?'hold':'hunt';
   }else if(!wave&&site){
     if(stage===7){
       for(const anchor of ['resident-1','resident-2','resident-3']){
@@ -63,7 +63,7 @@ export function assignment(u,stage,map,scale){
       stage===9&&id.includes('ritual'))Object.assign(defaults,{mission:'defend',radius:13});
     if(stage===4||stage===6&&id.includes('approach'))Object.assign(defaults,{mission:'objective',target:'objective'});
     if(stage===5&&id==='s5-cave-shade')Object.assign(defaults,{mission:'wait',trigger:'approach',radius:12,after:'defend'});
-    if(stage===8&&(u.honroType==='mourner'||u.honroMonsterPattern==='bierRepair')||stage===10&&u.honroType==='ghost')
+    if(stage===10&&u.honroType==='ghost')
       Object.assign(defaults,{mission:'escort',target:'boss'});
     if(id==='eco-east-wall-watch'||id==='eco-upper-ledge-watch')defaults.mission='hold';
   }else if(wave&&stage===4)Object.assign(defaults,{mission:'objective',target:'objective'});
@@ -84,7 +84,6 @@ export function assignDuty(e,u,map){
   // Promotions and event IDs are final only after placement. Keep
   // authored patterns and give unassigned elites two contextual attacks.
   if(u.elite&&!u.honroMonsterPattern)u.honroMonsterPattern=['stag','boar'].includes(u.honroVariant)?u.honroVariant:'volley';
-  if(u.id==='boss'&&u.honroType==='bier')u.honroMonsterPattern='bier';
   if(u.tvDuty&&u.tvBehavior)return;
   const scale=e.combat3d.scale,v=u.tvBehavior??=assignment(u,e.b.honroStage,map,scale);
   const anchor=map.actorSites?.[v.anchor]??map.anchors?.[v.anchor];
@@ -180,12 +179,12 @@ export function activateDuties(e,map,allies){
   finaleDuties(e,map,foes);
   siegeWake(e,map,foes);
   gateLeft(b,foes);
-  rouseCompany(e,map,points);
+  const file=gateDuties(e,map);
   // Those who are held by something, not by a place, stand as one: strike any
   // of them and it lets go of all.
   const freed=new Set(b.units.filter(u=>u.side===1&&u.tvBehavior?.trigger==='flag'&&u.tvBehavior.alarm&&(u.dead||u.aggroUntil>=b.round)).map(u=>u.tvBehavior.alarm));
   for(const u of foes){
-    if(u.honroObjectiveTarget||u.summoned)continue;
+    if(u.honroObjectiveTarget||u.summoned||file?.has(u.id))continue;
     assignDuty(e,u,map);
     const v=u.tvBehavior,s=u.tvDuty;
     if(u.awake&&s.mission!=='wait'&&s.mission!=='defend')continue;

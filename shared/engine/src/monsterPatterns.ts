@@ -42,15 +42,13 @@ const rules={
  marksman:['사격대 곡사',980,116,'area',.95],
  device:['장치 범위 회전',630,141,'area',.91],
  pursuer:['통로 돌진',490,111,'lane',.93],
- bierRepair:['시종의 수리 연결',785,110,'repair',.75],
- bier:['꼭두상여 낙하',1010,164,'area',.93],
  volley:['집중 낙하',820,112,'area',.82],
  sodanOmen:['점괘 · 고정 지점',910,136,'area',.85]
 } as const;
 export type MonsterPatternKind=keyof typeof rules;
 export type MonsterPhase='windup'|'release'|'recover'|'grow'|'shrink'|'merge'|'attach'|'spread'|'steal'|'lure'|'seal'|'link';
 export type MonsterVariant='giant'|'burning'|'cursed'|'hungry'|'captain';
-type Shape='area'|'lane'|'merge'|'knot'|'theft'|'seal'|'omen'|'mist'|'repair';
+type Shape='area'|'lane'|'merge'|'knot'|'theft'|'seal'|'omen'|'mist';
 export interface MonsterWindup {
  expanded?:boolean; move?:Technique; serial:number; kind:MonsterPatternKind; target:string; label:string; shape:Shape;
  origin:Vec; impact:Vec; radius:number; direction:number; damage:number; offered:string[];
@@ -61,7 +59,7 @@ export interface MonsterWindup {
 export interface CordScreen {x:number;y:number;z:number;nx:number;ny:number;half:number;height:number;cut:number}
 interface MergePart extends Vec {id:string;maxHp:number;hp:number;bound:number;}
 export interface MonsterState {
- last?:Technique; recovery?:boolean; cooldown?:number; cooldownRound?:number; repaired?:number; repairsReceived?:number; aided?:number; fed?:number; nextCast?:number; lastGrowthShot?:string; growthRound?:number;
+ last?:Technique; recovery?:boolean; cooldown?:number; cooldownRound?:number; aided?:number; fed?:number; nextCast?:number; lastGrowthShot?:string; growthRound?:number;
  exposedUntil?:number; attachedTo?:string; attachedOrigin?:Vec;
  merge?:MergePart[]; mergedInto?:string; lifted?:{key:string;sieve:Vec;expiry:number};
  omen?:{source:string;target:string;expiry:number;point:Vec;radius:number};
@@ -139,9 +137,9 @@ function waveRange(e:Engine,u:Unit,kind:MonsterPatternKind){
 }
 /** MONSTER-CORE M2: the canon kind names the real skill each move releases (move, then shape, then lane/area).
  * It is fixed at the windup, so the warning, the blow, its damage, existence vector, A/B/C and any condition it
- * leaves share one skill. Support moves (merge, omen, repair) release no skill and deal no damage. */
+ * leaves share one skill. Support moves (merge, omen) release no skill and deal no damage. */
 function patternSkill(u:Unit,shape:Shape,move?:Technique){
- if(shape==='merge'||shape==='omen'||shape==='repair')return;
+ if(shape==='merge'||shape==='omen')return;
  const m=u.monsterKind?MONSTER_KINDS[u.monsterKind]?.moves:undefined;
  const id=m&&(m[move as keyof PatternMoves]||m[shape as keyof PatternMoves]||m[shape==='lane'?'lane':'area']);
  if(!id||!u.loadout.includes(id)||!SKILLS[id])throw Error(`MONSTER-CORE: ${u.id} (${u.monsterKind}) has no skill for ${move??shape}`);
@@ -186,12 +184,6 @@ function isWaterfront(e:Engine,u:Unit){
  return stageWater.some(z=>z.kind==='recover'&&u.x>=z.x1-210&&u.x<=z.x2+210&&
   Math.abs(u.y-(coast.honroAct4PreviewState?.tide?.surface??z.surface))<=700)||
   e.b.waters.some(w=>w.kind==='water'&&u.x>=w.x-210&&u.x<=w.x+w.w+210&&Math.abs(u.y-w.y)<=700);
-}
-function repairAlly(e:Engine,u:Unit){
- const map=e.b as Battle&{honroState?:{stage8Bier?:{completedOnce?:number;status?:string}}};
- if(!map.honroState?.stage8Bier?.completedOnce||(state(u).repaired||0)>=2)return;
- const candidates=e.b.units.filter(v=>v!==u&&enemy(v)&&!v.honroObjectiveTarget&&(v.boss||v.honroType==='bier')&&(v.honroMonsterState?.repairsReceived??0)<2&&v.hp<v.maxHp);
- return candidates.find(v=>linkedWithin(e,u,v,925))?.id;
 }
 function formMerge(e:Engine,u:Unit){
  const s=state(u);
@@ -371,9 +363,8 @@ function variantPattern(u:Unit):MonsterPatternKind|undefined{
 // chips; the retired 2D canvas marked it seen only once its label was drawn.
 // 2026-12-16: without this, every Full 3D pattern was withdrawn unreleased.
 const telegraphShown=(e:Engine)=>!!(e.b as any).honroTopview;
-type Technique='order'|'tremor'|'sweep'|'fall'|'push'|'wail'|'curse'|'volley'|'strike'|'repair'|'merge';
-type ActOneBattle=Battle&{tvCteCampaign?:string;honroState?:{sodanCoop?:boolean;
- stage8Bier?:{completedOnce?:number;status?:string;originActualPose?:Vec}}};
+type Technique='order'|'tremor'|'sweep'|'fall'|'push'|'wail'|'curse'|'volley'|'strike'|'merge';
+type ActOneBattle=Battle&{tvCteCampaign?:string;honroState?:{sodanCoop?:boolean}};
 function technique(e:Engine,u:Unit,k:MonsterPatternKind,t:Unit,origin:Vec,aim:Vec,base:Shape,baseTitle:string,size:number){
  const b=e.b as ActOneBattle,s=state(u),scale=e.effectScale();
  const gap=e.effectDistance(origin,aim),height=e.effectHeight(origin,aim);
@@ -409,14 +400,6 @@ function technique(e:Engine,u:Unit,k:MonsterPatternKind,t:Unit,origin:Vec,aim:Ve
   if(height>110?k==='naruWarden':(s.nextCast||0)%2===1){
    shape=k==='naruWarden'?'area':'lane';label=k==='naruWarden'?'진흙 밀기':'교각 횡쓸기';
   }
- }else if(k==='bier'){
-  const route=b.honroState?.stage8Bier;
-  if(!route?.completedOnce||route.status!=='settled')return;
-  const start=route.originActualPose;
-  const ahead=!start||(origin.x-start.x)*(aim.x-origin.x)+(origin.y-start.y)*(aim.y-origin.y)>0;
-  if(ahead&&near<6*scale&&level<=115){
-   shape='lane';label='행렬의 곡성';move='wail';radius=115;
-  }else move='fall';
  }else if(k==='sodanOmen'){
   if(b.honroState?.sodanCoop)return;
   if(!native)linked=offerOmen(e,u,t);
@@ -425,11 +408,6 @@ function technique(e:Engine,u:Unit,k:MonsterPatternKind,t:Unit,origin:Vec,aim:Ve
    if(ghost){linked=ghost.id;shape='omen';label='원혼 연결 저주';move='curse';}
   }
   if(!native&&!linked)return;
- }else if(shape==='repair'){
-  linked=repairAlly(e,u);
-  if(linked){impact=center(e.unit(linked)!,e);move='repair';}
-  else if(native){shape='area';label='시종의 등불 낙하';move='fall';}
-  else return;
  }else if(shape==='omen'){
   linked=offerOmen(e,u,t);
   if(!linked)return;
@@ -465,12 +443,11 @@ function technique(e:Engine,u:Unit,k:MonsterPatternKind,t:Unit,origin:Vec,aim:Ve
    label=k==='boar'?'앞발 내리찍기':k==='volley'?'집중 낙하':baseTitle;
   }
  }
- if(k==='bierRepair'&&shape!=='repair'&&gap>rules[k][1])return;
  if(shape==='lane'&&k!=='sniper'&&(native?level>115:height>110))return;
  return {shape,label,radius,impact,linked,move};
 }
 function lofted(kind:MonsterPatternKind,shape:Shape){
- return kind==='sniper'||shape!=='lane'&&['marksman','sealArcher','taerok','mourner','bridgeWarden','bier','volley'].includes(kind);
+ return kind==='sniper'||shape!=='lane'&&['marksman','sealArcher','taerok','mourner','bridgeWarden','volley'].includes(kind);
 }
 function beastInReach(e:Engine,u:Unit,t:Unit){
  if(!beastKind(u)||!e.grounded(u))return false;
@@ -497,7 +474,7 @@ export function prepareMonsterPattern(e:Engine,u:Unit,t:Unit){
  if(u.elite&&beastInReach(e,u,t))return false;
  if(k==='yagwanggwi'&&s.lifted||k==='gaekgwi'&&s.attachedTo||k==='mulgwishin'&&!isWaterfront(e,u))return false;
  const [baseLabel,,,baseShape]=rules[k],origin=center(u,e),aim=center(t,e),wave=waveRange(e,u,k);
- if(k!=='bierRepair'&&(e.effectDistance(origin,aim)>(k==='taerok'?1100:wave.range)||e.effectHeight(origin,aim)>440))return false;
+ if(e.effectDistance(origin,aim)>(k==='taerok'?1100:wave.range)||e.effectHeight(origin,aim)>440)return false;
  let warnings=0;
  for(const v of e.b.units){
   const pending=v.honroMonsterWindup??v.enemyEffectCast;
@@ -568,13 +545,6 @@ export function monsterTurn(e:Engine,u?:Unit){
    state(ally).omen={source:u.id,target:t.id,expiry:b.teamEnds[0]+1,point:w.impact,radius:w.radius};
    if(w.move==='curse')condition(e,t,u,w,'weak');
    say(e,u,w.move==='curse'?'원혼 연결 저주':'예고한 적 한 기가 표적을 좇는다','link',t.id,w.impact);
-  }else recover(e,u,w);
- }else if(w.shape==='repair'){
-  const ally=e.unit(w.linked||'');
-  if(enemy(ally)&&repairAlly(e,u)===ally.id){
-   const amount=Math.min(ally.maxHp-ally.hp,Math.round(ally.maxHp*.035));
-   if(amount>0){state(ally).repairsReceived=(state(ally).repairsReceived??0)+1;state(u).repaired=(state(u).repaired||0)+1;ally.hp+=amount;e.fx('ring',ally.x,ally.y-ally.h*.4,'#c1c4a3',w.radius);}
-   say(e,u,'시종의 수리','link',ally.id,center(ally));
   }else recover(e,u,w);
  }else{
   let hit=false;
@@ -660,7 +630,7 @@ export function monsterHit(e:Engine,u:Unit,owner:string,direct:boolean,p:Project
    const mark=v.honroMonsterState?.omen;
    if(mark&&(u===v||mark.source===u.id))delete state(v).omen;
    const other=v.honroMonsterWindup;
-   if(other?.linked===u.id&&['sodanOmen','dokkaebibul','bierRepair'].includes(other.kind)){
+   if(other?.linked===u.id&&['sodanOmen','dokkaebibul'].includes(other.kind)){
     delete v.honroMonsterWindup;state(v).recovery=true;recover(e,v,other,'연결이 끊겼다');
    }
   }
@@ -741,8 +711,6 @@ export function finishMonsterPatterns(e:Engine){
 }
 function alternateShape(u:Unit,w:MonsterWindup){
  if(w.kind==='sodanOmen')return w.shape==='omen'&&w.move==='curse'&&!!w.linked;
- if(w.kind==='bier')return w.shape==='lane'&&w.move==='wail';
- if(w.kind==='bierRepair')return w.shape==='area'&&w.move==='fall';
  return u.elite&&['volley','mourner','stag','boar','lantern'].includes(w.kind)&&
    (w.move==='strike'&&w.shape==='lane'||w.move==='volley'&&w.shape==='area');
 }

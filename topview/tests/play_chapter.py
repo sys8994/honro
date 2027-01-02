@@ -402,7 +402,7 @@ with sync_playwright() as p:
             args.save_checkpoint.write_text(entry)
         if args.continue_act:
             from simulate_campaign import run
-            options=argparse.Namespace(out=args.out/'full-act',clear_courtyard=True,stop_after=None,max_rounds=70)
+            options=argparse.Namespace(out=args.out/'full-act',stop_after=None,max_rounds=70)
             if not run(options,live_page=page):
                 raise AssertionError('See full-act/result.json for the first interrupted chapter')
         if log['errors']:raise AssertionError(log['errors'])

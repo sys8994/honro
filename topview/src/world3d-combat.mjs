@@ -8,6 +8,7 @@ import {hwigyeomStroke,isHwigyeomWave} from './hwigyeom-motion.mjs';
 import {createSceneryField} from './hpx-scenery.mjs';
 import {createPassRules} from './rebirth/m1/pass-rules.mjs';
 import {createGimmicks} from './gimmicks/rules.mjs';
+import {createGate} from './cte/gate.mjs';
 import {buildWorldCollision} from './world3d-collision.mjs';
 import {worldCoordinates} from './world3d-coordinates.mjs';
 import {createCteMovement} from './cte/movement.mjs';
@@ -115,6 +116,7 @@ export function createWorldCombat(map,packet,index){
   result.pass=createPassRules(packet,result);
   // Loads, pillars, jars and bells that one shot lets go.
   result.gimmicks=createGimmicks(packet,result);
+  result.gate=createGate(map,result);
   result.wrapEngine=(Base,C,space)=>withWorldCombat(Base,C,space,result);
   return result;
 }
@@ -263,6 +265,7 @@ export function withWorldCombat(Base,C,space,world){
       if(this.b.embers?.length)world.scenery?.fire.step(this);
       world.pass?.step(this,dt);
       world.gimmicks?.step(this,dt);
+      world.gate?.step(this,dt);
     }
     soundTarget(u){return actorIdentity(u,this.b.honroStage).model;}
     worldPairImpact(u,other,impact,energy){
@@ -319,7 +322,7 @@ export function withWorldCombat(Base,C,space,world){
     splitWorldBodies(u,parts){this.worldBodies?.split(u,parts);}
     actorSettleBusy(u){return this.worldBodies?.bodyBusy(u)??super.actorSettleBusy(u);}
     settleBusy(){
-      if(!this.previewing&&(this.b.whirls||world.pass?.busy(this.b)||world.gimmicks?.busy(this.b)))return true;
+      if(!this.previewing&&(this.b.whirls||world.pass?.busy(this.b)||world.gimmicks?.busy(this.b)||world.gate?.busy(this.b)))return true;
       return this.worldBodies?this.worldBodies.busy():super.settleBusy();
     }
     actionReviewSeconds(){return this.worldBodies?this.b.side===0&&this.cinemaReview||1:super.actionReviewSeconds();}

@@ -83,9 +83,9 @@ function cordSkin(){
 
 // One cord whose two ends move: it is laid anew along any row of points. What
 // lies between them, the back of a hill or nothing at all, is the caller's.
-export function createTether(most=96,{radius=.0085}={}){
+export function createTether(most=96,{radius=.0085,color=RED}={}){
   const count=most*SIDES,at=new Float32Array(count*3),out=new Float32Array(count*3),cord=new Float32Array(count*4),tint=new Float32Array(count*3),index=[];
-  for(let i=0;i<count;i++){tint.set(RED,i*3);cord[i*4+2]=radius;}
+  for(let i=0;i<count;i++){tint.set(color,i*3);cord[i*4+2]=radius;}
   for(let i=1;i<most;i++)for(let k=0;k<SIDES;k++){const m=(k+1)%SIDES,a=(i-1)*SIDES,b=i*SIDES;index.push(a+k,b+k,b+m,a+k,b+m,a+m);}
   const geometry=new THREE.BufferGeometry(),put=(name,data,size)=>{const a=new THREE.BufferAttribute(data,size);a.setUsage(THREE.DynamicDrawUsage);geometry.setAttribute(name,a);return a;};
   const parts=[put('position',at,3),put('normal',out,3),put('_cord',cord,4)];geometry.setAttribute('color',new THREE.BufferAttribute(tint,3));geometry.setIndex(index);

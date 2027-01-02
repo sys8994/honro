@@ -864,6 +864,11 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         if(ev.event!=='ring')this.cameraImpacts?.recordImpulse({name:'gimmick',xyz:ev.xyz,impulse:ev.event==='burst'?620:520*(ev.power??1),shot:'gimmick:'+ev.id,skill:'gimmick:'+ev.id},this.lastEngine?.b);
         return;
       }
+      // The scene of the chapter reads where the door stands; the lens only feels it come down.
+      if(ev.type==='fx'&&ev.name==='gate'){
+        if(ev.event==='fell'||ev.event==='heave')this.cameraImpacts?.recordImpulse({name:'gimmick',xyz:ev.xyz,impulse:ev.event==='fell'?900:150,shot:'gate:'+ev.event,skill:'gate:'+ev.event},this.lastEngine?.b);
+        return;
+      }
       if(ev.type==='fx'&&ev.name==='sceneryImpact')return this.scenery?.react(this.lastEngine?.b,ev.hits);
       if(ev.type==='fx'&&ev.name==='worldDamage')this.feelHit(ev);
       if(ev.type==='fx'&&ev.name==='worldGuard')return this.feelHit(ev,true);
@@ -1100,7 +1105,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       // a wall it bent at, over the front that spreads, to where spirits meet.
       const view=attack.view,flying=!view||view.stage==='lone'?shotProjectile(e,attack)?.xyz:null;
       // A loosened pile is watched down its chute, not at the cut rope.
-      const point=spatial.pass?.front(e.b)??spatial.gimmicks?.front(e.b)??flying??(view?.points.length?view.centre:null)??attack.impact??attack.lastPoint;
+      const point=spatial.pass?.front(e.b)??spatial.gimmicks?.front(e.b)??spatial.gate?.front(e.b)??flying??(view?.points.length?view.centre:null)??attack.impact??attack.lastPoint;
       if(!point)return null;
       const lead=flying?THREE.MathUtils.clamp(attack.flightSpeed*.003,.024,.095):0;
       const ahead=lead?{x:point.x+point.vx*lead,y:point.y+point.vy*lead,z:point.z+point.vz*lead}:point;
@@ -1290,7 +1295,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     // whoever is thrown, and never circles looking for a better one.
     artilleryStandPose(e,shot,view,dt){
       const shown=this.artilleryDisplay;if(!shown)return null;
-      const storm=e.b.whirls?.at(-1),front=view.stage==='result'?spatial.pass?.front(e.b)??spatial.gimmicks?.front(e.b):null;
+      const storm=e.b.whirls?.at(-1),front=view.stage==='result'?spatial.pass?.front(e.b)??spatial.gimmicks?.front(e.b)??spatial.gate?.front(e.b):null;
       // 살아 있는 회오리는 한 사람보다 크다. 밑동부터 꼭대기까지 한눈에 들어오게 물러선다.
       if(storm)view={...view,points:[storm.center,{...storm.center,z:storm.center.z+storm.height}],centre:{...storm.center,z:storm.center.z+storm.height*.45}};
       else if(front)view={...view,points:[front,...view.points],centre:{x:front.x,y:front.y,z:front.z+.5}};

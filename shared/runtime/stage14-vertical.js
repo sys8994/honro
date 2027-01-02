@@ -110,7 +110,7 @@ function formation(app,action,at){const e=app.engine,b=e.b,n=action.n||1,spacing
   // Existing hold-refuge is a supported, grounded picks formation, not an
   // aerial placement or a license to choose a different nearby floor.
   const point=G.HonroTerrain.place(shadow,u,{flying:false,maxDistance:0,clearance:18});
-  if(!point||point.x!==x||Math.abs(point.y-contact.y)>.1||G.HonroStage8Bier.terrainBlockers(e,u).length||G.HonroStage8Bier.hazards(shadow,u,{x:x-u.r-18,y:u.y-u.h-3,w:u.r*2+36,h:u.h+6}).length)return false;
+  if(!point||point.x!==x||Math.abs(point.y-contact.y)>.1||G.HonroBodyRoom.terrainBlockers(e,u).length||G.HonroBodyRoom.hazards(shadow,u,{x:x-u.r-18,y:u.y-u.h-3,w:u.r*2+36,h:u.h+6}).length)return false;
   probes.push(u);shadow.units=[...b.units,...probes];
  }return true;
 }

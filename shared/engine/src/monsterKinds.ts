@@ -154,7 +154,6 @@ export const MONSTER_KINDS:Readonly<Record<string,MonsterKind>>=Object.freeze({
   // Authored named enemies. Their look and patterns live in their templates.
   naruWarden:boss({name:'침수된 나루장승',skills:['HWD01','HWD02'],hp:550,attack:1.9,existence:v(.88,.95,.55),xp:3.2,rankEvery:3,rankMax:4,zones:[face,timber],moves:WARDEN_MOVES}),
   bridgeWarden:boss({name:'부러진 교각귀',skills:['HWD01','HWD02'],hp:660,attack:2.07,existence:v(.88,.95,.55),xp:3.2,rankEvery:3,rankMax:4,zones:[face,{...timber,scale:.8}],moves:WARDEN_MOVES}),
-  bier:boss({name:'빈 상여',skills:['HMO01','HMO02'],hp:810,attack:2.2,existence:v(.83,.94,.48),xp:5,rankEvery:3,rankMax:1,moves:MOURNER_MOVES}),
   sodan:boss({name:'소단',skills:['LO01','LO09','LO10'],hp:1500,attack:2.5,existence:v(.72,1.02,.75),xp:5,rankEvery:2,rankMax:5,moves:{lane:'LO10',area:'LO10'}}),
   // Allied NPCs share the same growth curve. M3: bases of the Act 1 allies were raised so that the
   // slower HP growth (.30 -> .20) keeps their HP at the levels they appear (e.g. 협력 소단 L11 1100).

@@ -2,8 +2,8 @@
 export const directions=['S','SW','W','NW','N','NE','E','SE'];
 export const partyKinds=['seolo','damheo','hwigyeom','sodan'];
 export const animals=['hound','boar','stag','crow','bat','ghost'];
-export const bearingKinds=['possessed','shade','mourner','medium','warden','ferry_warden','pier_warden','empty_bier','funeral_bier','litter'];
-const carriers=new Set(['empty_bier','funeral_bier','litter']);
+export const bearingKinds=['possessed','shade','mourner','medium','warden','ferry_warden','pier_warden','funeral_bier','litter'];
+const carriers=new Set(['funeral_bier','litter']);
 const walkers=new Set(['possessed','shade','mourner','medium']);
 export const actionNames=['idle','walk','prepare','attack','recover','hurt','dead'];
 const frame=(image,col,row,width,height)=>({image,col,row,width,height,flip:false});

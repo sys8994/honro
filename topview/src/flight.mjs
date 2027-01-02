@@ -34,7 +34,6 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
     delete snapshot.honroStory;
     delete snapshot.honroNarrativeContent;
     delete snapshot.honroEvents;
-    delete snapshot.honroStage8BierSpec;
     delete snapshot.honroMapAnchors;
   }
   const b=structuredClone(snapshot);

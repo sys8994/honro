@@ -130,11 +130,11 @@
   },
   {
     "id": 8,
-    "name": "돌아오는 빈 상여",
+    "name": "돌아선 장승골",
     "level": 8,
     "theme": "shrine",
     "template": 8,
-    "objective": "bierboss",
+    "objective": "gate",
     "w": 10800,
     "h": 3200,
     "map": [

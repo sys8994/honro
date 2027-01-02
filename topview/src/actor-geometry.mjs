@@ -32,11 +32,11 @@ function caveResident(id){
 }
 const aliases={
   human:'possessed',possessedArcher:'possessed',villager:'village_woman',
-  villager_woman:'village_woman',civilian:'field_stretcher',gate:'refuge_gate',bier:'empty_bier',
+  villager_woman:'village_woman',civilian:'field_stretcher',gate:'refuge_gate',
   ally:'woodcutter',porter:'baeksan',medium:'medium',resident:'village_woman',refugee:'village_woman',beast:'hound',
 };
 const aliasProfiles={possessedArcher:'possessed',villager:'villager',villager_woman:'villager',
-  civilian:'villager',gate:'fixed',bier:'empty_bier',ally:'human',porter:'porter',resident:'villager',refugee:'villager'};
+  civilian:'villager',gate:'fixed',ally:'human',porter:'porter',resident:'villager',refugee:'villager'};
 const profileModels={
   human:'possessed',possessedGuard:'possessed',gateMaster:'warden',archerMaster:'possessed',
   archiveFiend:'shade',kilnFiend:'mourner',
@@ -100,8 +100,6 @@ export function actorIdentity(unit,stage){
   if(named)return descriptor(named);
   // These are authored campaign objects, rather than allegiance aliases.
   if(stage===5&&unit.id==='cliff-cleat')return descriptor('binding_wood');
-  if(stage===8&&unit.id?.startsWith('bier-knot-'))return descriptor('binding_post');
-  if(stage===8&&unit.id==='boss')return descriptor('empty_bier');
   if(stage===10&&unit.id==='sodan-binding')return descriptor('binding_wood');
   if(stage===10&&unit.id==='boss')return descriptor('sodan');
   if(unit.id==='objective'){

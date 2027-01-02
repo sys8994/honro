@@ -25,7 +25,6 @@ const placements={
  4:[['foe-0-cluster','hound','geuseundae']],
  5:[['s5-entry-hound','hound','muyeo']],
  6:[['midboss-stage6','warden','bridgeWarden']],
- 8:[['s8-17','lantern','bierRepair','시종 꼭두']],
  9:[['foe-11','ghost','dokkaebibul',null,'well-fires'],['foe-11-cluster','ghost','dokkaebibul',null,'well-fires'],['foe-9','hound','dokkaebibul',null,'well-fires']],
  10:[['boss','human','sodanOmen']],
  21:[['a3-21-gate-watch-1','possessedGuard','vanguard','성문 봉쇄 전위']],
@@ -110,7 +109,7 @@ function prepareFresh(b){
  b.honroMonsterReworkRevision=REVISION;
  for(const row of placements[b.honroStage]||[])install(b,units.find(u=>u.id===row[0]),row);
  // Reserve the already-released pilots before choosing nearby control.
- const pilot=b.honroStage===5?['s5-cave-shade','HSH02']:b.honroStage===8?['s8-15','HWD02']:null;
+ const pilot=b.honroStage===5?['s5-cave-shade','HSH02']:null;
  if(pilot){const owner=units.find(u=>u.id===pilot[0]);if(owner?.loadout?.includes(pilot[1])){b.honroMonsterEffectsRevision=1;owner.honroMonsterEffectSkill=pilot[1];}}
  decorateElites(b,units);
  for(const u of units)rule(b,u,units);
@@ -122,8 +121,7 @@ function prepareField(b){
  adoptSpecies(b);
  if(b.honroMonsterReworkRevision!==REVISION)return;
  const rows=b.honroStage===4?[['foe-2-cluster','hound','geuseundae']]:
-  b.honroStage===9?['eco-receiver-east-watch','foe-8-cluster','foe-9'].map(id=>[id,'mourner','dokkaebibul',null,'receiver-fires']):
-  b.honroStage===8?[['boss','bier','bier'],['s8-14','lantern','bierRepair','뜰의 시종 꼭두'],['s8-17','lantern','bierRepair','시종 꼭두']]:placements[b.honroStage];
+  b.honroStage===9?['eco-receiver-east-watch','foe-8-cluster','foe-9'].map(id=>[id,'mourner','dokkaebibul',null,'receiver-fires']):placements[b.honroStage];
  for(const row of rows||[])install(b,b.units.find(u=>u.id===row[0]),row);
 }
 // MONSTER-CORE M3.1: a species pattern belongs to the kind, so any battle holding a canon species

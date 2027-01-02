@@ -28,7 +28,7 @@ const villages={
   hut:['hut_v1','hut_v2','hut_v3','hut_v4'],shed:['shed_v1','shed_v2'],well:['well'],pier:['pier'],broken_pier:['broken_pier'],palisade:['palisade_v1','palisade_v2'],lookout:['lookout'],
   boat:['boat_v1'],boat_keel:['boat_v2'],net_rack:['net_rack'],jar_stand:['jar_stand'],meal_deck:['meal_deck'],wash_line:['wash_line'],stump:['block'],spirit_cairn:['spirit_cairn'],
   funeral_flags:['manjang_v2','manjang_v1','manjang_v3'],altar:['offering_altar'],'stone-offering-altar':['offering_altar'],bell_rack:['bell_rack'],
-  'jangseung-quiet':carved,'jangseung-watch':carved,'jangseung-worn':carved,'cave-candle':['candle'],'cave-oil-lamp':['oil_lamp'],'pine-torch':['pine_torch'],
+  'jangseung-quiet':carved,'jangseung-watch':carved,'jangseung-worn':carved,'jangseung-great':['jangseung_v1','jangseung_v2'],'cave-candle':['candle'],'cave-oil-lamp':['oil_lamp'],'pine-torch':['pine_torch'],
   rice_stook:['stook_v1','stook_v2','stook_v3'],rice_rick:['rick'],scarecrow:['scarecrow_v1','scarecrow_v2'],jige_load:['jige_load'],water_mill:['mill'],field_lunch:['lunch'],persimmon_tree:['persimmon_v1','persimmon_v2'],
 };
 /** Has a thing of the first editor's set (no prefix of its own chapter) been sculpted anew? */

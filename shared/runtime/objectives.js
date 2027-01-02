@@ -1,6 +1,6 @@
 (function(G){'use strict';
 const durability=t=>Number.isFinite(t?.hp)?Math.max(0,Math.ceil(t.hp))+(Number.isFinite(t.maxHp)&&t.maxHp>0?'/'+Math.ceil(t.maxHp):''):'';
-const oldSettlement=(b,st)=>({seals:1,rescue3:2,bierboss:b.honroNarrativeRevision===1?0:1,prepare:b.honroNarrativeRevision===1?0:2})[st.objective]||0;
+const oldSettlement=(b,st)=>({seals:1,rescue3:2,prepare:b.honroNarrativeRevision===1?0:2})[st.objective]||0;
 function settlement(b,st){
  const hs=b.honroState||{},old=oldSettlement(b,st),rounds=old===1?2:old,h=hs.objectiveSettlement;
  if(h?.version===1)return{rounds,progress:Math.min(rounds,h.progress+Math.max(0,(b.teamEnds?.[1]||0)-h.enemyEnd)),preserved:!!h.preserved};
@@ -55,10 +55,10 @@ function rawState(b,st,{readOnly=false,ruleOnly=false}={}){
  let withdrawal;
  const binding=b.honroNarrativeRevision===1&&st.id===10&&G.HonroQuestTargets.records(b).find(t=>t.id==='sodan-binding');
  if(!ruleOnly){
- seals.forEach((t,i)=>add('seal',t.id,t.x+t.w/2,t.y,st.id===5?'절벽 고리쇠 · '+durability(t):st.id===8?`상여 결박 ${i+1} · 공격`:`매듭 ${i+1} · 공격`,{done:!!t.broken,box:t}));
+ seals.forEach((t,i)=>add('seal',t.id,t.x+t.w/2,t.y,st.id===5?'절벽 고리쇠 · '+durability(t):`매듭 ${i+1} · 공격`,{done:!!t.broken,box:t}));
  if(obj&&!obj.dead)add('objective',obj.id,obj.x,obj.y-obj.h,st.objective==='rescue'&&!hs.rescued?'부상자 들것 · 가까이 이동':`${obj.name} · 보호`,{unitId:obj.id});
 if(binding&&!hs.sodanCoop)add('binding',binding.id,binding.x+binding.w/2,binding.y,'바깥 주박 · '+durability(binding),{done:!!binding.broken,box:binding});
- if(boss&&!boss.dead&&(!binding||hs.sodanCoop))add('boss',boss.id,boss.x,boss.y-boss.h,st.id===10?(hs.sodanCoop?'소단 · 혼매듭 의식 보호':'소단의 주박 · 비살상 제압'):'빈 상여 · 제압',{unitId:boss.id});for(const u of b.units.filter(u=>u.honroMidboss&&!u.dead&&u.id!=='boss'))add('midboss',u.id,u.x,u.y-u.h,`${u.name} · 중간 우두머리`,{unitId:u.id});
+ if(boss&&!boss.dead&&(!binding||hs.sodanCoop))add('boss',boss.id,boss.x,boss.y-boss.h,st.id===10?(hs.sodanCoop?'소단 · 혼매듭 의식 보호':'소단의 주박 · 비살상 제압'):boss.name+' · 제압',{unitId:boss.id});for(const u of b.units.filter(u=>u.honroMidboss&&!u.dead&&u.id!=='boss'))add('midboss',u.id,u.x,u.y-u.h,`${u.name} · 중간 우두머리`,{unitId:u.id});
  for(const m of markers){if(m.collected)continue;if(m.type==='ledger')add('interact',m.id,m.x,m.y,'홍만의 장부 · 상호작용');if(m.type==='receiver')add('interact',m.id,m.x,m.y,`${m.label} · ${m.action==='ritual'?(hs.ritual?.active?'의식 유지 중 · 이탈 시 해제':'담허로 의식 시작'):'받이진 설치'}`);if(m.type==='resident'){
   const target=interactionTarget(b,m),guards=rescueGuards(b,m);
   if(target)add('interact',m.id,target.x,target.y-(target===m?0:target.h||0),`${m.label} · ${guards.length?'곁의 차단병 '+guards.length+'기 제압':'구조'}`,target===m?{}:{unitId:target.id});
@@ -89,7 +89,7 @@ if(binding&&!hs.sodanCoop)add('binding',binding.id,binding.x+binding.w/2,binding
        G.HonroTopview.atExit(b,obj,exit||b.honroMapAnchors.exit)):obj.x>exitX-140);
    complete=litterArrived&&!mid;summary=mid?'부러진 교각귀를 제압해 호송로 확보':hs.rescued?'부상자 들것을 쉼터까지 호송':'부상자 들것에 접근';kinds=mid?['midboss']:hs.rescued?['objective','exit']:['objective'];break;}
   case'rescue3':complete=(hs.rescuedCount||0)>=3;summary=`들린 주민 구조 · ${hs.rescuedCount||0}/3${foes.length?' · 주변 위협 '+foes.length+'명':''}`;kinds=(hs.rescuedCount||0)<3?['interact']:[];break;
-  case'bierboss':complete=!left.length&&!!boss?.dead;summary=left.length?`빈 상여의 결박부터 파괴 · ${seals.length-left.length}/${seals.length}`:boss&&!boss.dead?'빈 상여 본체 제압':'빈 상여 제압 완료 · 원혼 수습';kinds=left.length?['seal']:boss&&!boss.dead?['boss']:[];break;
+  case'gate':{const gate=G.HonroTopview?.gate?.(b);complete=!!gate?.done;summary=gate?.done?'돌문이 내려앉았다':`${st.goal} · ${Math.round(100*(gate?.open??0))}%`;kinds=left.length?['seal']:[];break;}
   case'prepare':complete=(hs.receivers||0)>=2;summary=`받이진 준비 · ${hs.receivers||0}/2${foes.length?' · 위협 '+foes.length+'명':''}`;kinds=(hs.receivers||0)<2?['interact']:[];break;
   case'sodan':complete=G.HonroSodanWithdrawal.complete(b);summary=!hs.sodanCoop?(binding?'바깥 주박을 약화하기':'소단의 주박을 비살상으로 낮추고 두 받이진 활성화'):`소단 보호 · 혼매듭 ${hs.coopHold||0}/6턴 · 적 ${foes.length}명`;kinds=!hs.sodanCoop?(binding?['binding']:['boss','interact']):['boss'];if(!ruleOnly&&G.HonroSodanWithdrawal.ready(b)){const W=G.HonroSodanWithdrawal,exit=W.destination(b),at=W.standing(b,exit),count=at.inside,near=at.threats.length;add('exit',exit.id,exit.x,exit.y,`${exit.label} · 대피 ${count}/4`);summary=complete?'네 사람 모두 동쪽 외문으로 대피 완료':`${exit.label} 돌파 ${count}/4${near?' · 가까운 적 '+near+'명':''} · 소단은 뒤따라옵니다`;kinds=['exit','boss'];}break;
   default:complete=!foes.length;
@@ -131,6 +131,7 @@ function needsRitualOwner(b,st){
 function failure(b,st){
  if(G.HonroAct5?.active(b))return G.HonroAct5.failure(b);
  if(needsRitualOwner(b,st)&&!b.units.some(u=>u.side===0&&u.cls==='mage'&&!u.summoned&&!u.enthrall&&!u.dead&&u.hp>0))return G.HonroStage5Waterfall?.active(b)?'담허가 쓰러져 낙수를 비틀 수 없다. 이 장을 다시 시작하자.':'담허가 쓰러져 받이진을 이어갈 수 없다. 이 장을 다시 시작하자.';
+ if(st?.objective==='gate'&&G.HonroTopview?.gate?.(b)?.lost)return '돌문이 끝까지 열렸다. 이 장을 다시 시작하자.';
  return null;
 }
 function state(b,st){
@@ -160,13 +161,13 @@ const briefings={
  10:[]
 };
 function lines(app){const fallback=app.engine.heroesAlive()[0]?.name||'설오';return(briefings[app.stage.id]||[]).map(([who,text,meta])=>[app.canSpeak(who)?who:fallback,text,meta]);}
-const guides={1:'고개 끝의 도착 지점으로 이동하세요. 적을 모두 처치할 필요는 없습니다.',2:'상여가 도착 지점에 닿도록 앞길을 엄호하세요. 길에서 떨어진 적은 남아도 됩니다.',3:'장부 곁에서 장부를 확인하세요. 확보한 뒤 추격을 떨쳐 내세요.',4:'문을 나온 피란민은 스스로 화톳불까지 걷고, 적이 가까우면 멈춥니다. 문 안에 사람이 남아 있는 동안 북문이 무너지지 않게 하세요.',5:'담허로 물길진에 들어가 물길을 비트세요. 진을 유지하는 동안 주박목을 파괴하고, 일행을 노리는 위협을 떨쳐 내세요.',6:'들것에 접근하고 교각귀를 제압한 뒤 도착 지점까지 호송하세요.',7:'세 주민 곁에서 구조하세요. 가까운 위협이 구조를 막을 수 있습니다. 모두 구한 뒤 주민을 노리는 위협을 떨쳐 내세요.',8:'결박을 끊고 빈 상여 본체를 제압한 뒤 일행을 노리는 위협을 떨쳐 내세요.',9:'두 받이진을 설치하고 일행을 노리는 위협을 떨쳐 내세요.',10:'두 받이진을 활성화하고 ‘소단의 주박’으로 표시된 대상을 공격하세요. 협력 전의 공격은 소단을 쓰러뜨리지 않고 주박을 약화시킵니다. 협력이 시작되면 소단을 향한 공격을 멈추세요. 소단은 혼매듭을 붙들어 이동·공격할 수 없습니다. 밀려드는 적을 막으며 최소 여섯 차례의 적 턴이 끝날 때까지 소단을 보호하세요. 여섯 턴 뒤 동행 셋을 동쪽 외문 너머로 이동시키세요. 소단은 스스로 따라옵니다. 네 사람이 모두 문을 통과해야 완료됩니다.'};
+const guides={1:'고개 끝의 도착 지점으로 이동하세요. 적을 모두 처치할 필요는 없습니다.',2:'상여가 도착 지점에 닿도록 앞길을 엄호하세요. 길에서 떨어진 적은 남아도 됩니다.',3:'장부 곁에서 장부를 확인하세요. 확보한 뒤 추격을 떨쳐 내세요.',4:'문을 나온 피란민은 스스로 화톳불까지 걷고, 적이 가까우면 멈춥니다. 문 안에 사람이 남아 있는 동안 북문이 무너지지 않게 하세요.',5:'담허로 물길진에 들어가 물길을 비트세요. 진을 유지하는 동안 주박목을 파괴하고, 일행을 노리는 위협을 떨쳐 내세요.',6:'들것에 접근하고 교각귀를 제압한 뒤 도착 지점까지 호송하세요.',7:'세 주민 곁에서 구조하세요. 가까운 위협이 구조를 막을 수 있습니다. 모두 구한 뒤 주민을 노리는 위협을 떨쳐 내세요.',8:'끄는 장승을 쓰러뜨리거나 줄과 물레를 부수면 돌문이 내려옵니다.',9:'두 받이진을 설치하고 일행을 노리는 위협을 떨쳐 내세요.',10:'두 받이진을 활성화하고 ‘소단의 주박’으로 표시된 대상을 공격하세요. 협력 전의 공격은 소단을 쓰러뜨리지 않고 주박을 약화시킵니다. 협력이 시작되면 소단을 향한 공격을 멈추세요. 소단은 혼매듭을 붙들어 이동·공격할 수 없습니다. 밀려드는 적을 막으며 최소 여섯 차례의 적 턴이 끝날 때까지 소단을 보호하세요. 여섯 턴 뒤 동행 셋을 동쪽 외문 너머로 이동시키세요. 소단은 스스로 따라옵니다. 네 사람이 모두 문을 통과해야 완료됩니다.'};
 // Saved historical/custom maps may intentionally lack the new recovery root.
 function guideFor(app){const b=app.engine?.b;if(G.HonroStage5Waterfall?.active(b))return G.HonroStage5Waterfall.guide;
  if(b&&requiresWoodcutter(b))return '나무꾼의 증언을 들은 뒤 고개 끝 능선까지 이동하세요.';let text=guides[app.stage.id];
  if(b?.honroAct1SiteRevision===1&&app.stage.id===3)return '홍만의 장부를 확인하세요. 확보한 뒤 추격을 떨쳐 내세요.';
  if(b?.honroAct1SiteRevision===1&&app.stage.id===7)return '덕수, 월이, 칠복 곁에서 구조하세요. 가까운 위협이 구조를 막을 수 있습니다. 모두 구한 뒤 주민을 노리는 위협을 떨쳐 내세요.';
-if(b?.honroNarrativeRevision===1&&app.stage.id===8)return '상여채를 붙든 결박을 끊고 빈 상여를 제압하세요. 주변 적은 남아도 됩니다.';if(b?.honroNarrativeRevision===1&&app.stage.id===9)return '두 받이진을 설치해 소단이 붙든 힘을 나눠 받으세요.';if(b?.honroNarrativeRevision===1&&app.stage.id===10)return '사람과 떨어진 바깥 주박을 공격하세요. 소단이 맡긴 뒤에는 양쪽 전각에서 오는 적을 막아 여섯 턴 동안 의식을 지키세요. 그 뒤 동행 셋을 동쪽 외문 너머로 이동시키세요. 소단은 스스로 따라옵니다. 네 사람이 모두 문을 통과해야 완료됩니다.';if(app.stage.id===7&&b&&!G.HonroQuestTargets.records(b).some(t=>t.id==='root-reentry'&&!t.broken))text=text.replace('바닥으로 떨어졌다면 맨 왼쪽의 낮고 넓은 뿌리로 도약해 올라간 뒤 아랫가지로 한 번 더 도약하세요. ','');return text;}
+if(b?.honroNarrativeRevision===1&&app.stage.id===9)return '두 받이진을 설치해 소단이 붙든 힘을 나눠 받으세요.';if(b?.honroNarrativeRevision===1&&app.stage.id===10)return '사람과 떨어진 바깥 주박을 공격하세요. 소단이 맡긴 뒤에는 양쪽 전각에서 오는 적을 막아 여섯 턴 동안 의식을 지키세요. 그 뒤 동행 셋을 동쪽 외문 너머로 이동시키세요. 소단은 스스로 따라옵니다. 네 사람이 모두 문을 통과해야 완료됩니다.';if(app.stage.id===7&&b&&!G.HonroQuestTargets.records(b).some(t=>t.id==='root-reentry'&&!t.broken))text=text.replace('바닥으로 떨어졌다면 맨 왼쪽의 낮고 넓은 뿌리로 도약해 올라간 뒤 아랫가지로 한 번 더 도약하세요. ','');return text;}
 const guideFocus=['witness','objective','interact','objective','interact','objective','interact','seal','interact','interact'];
 function entry(app,options={}){if(G.HonroAct5?.active(app.engine.b))return G.HonroAct5.entry(app);G.HonroStoryFraming?.authorEntry(app.stage);const objective=state(app.engine.b,app.stage),short=objective.currentInstruction;
  if(app.stage.act>=2){const rows=(G.HonroAct2.active(app.engine.b)?G.HonroAct2:G.HonroAct3).entry(app,options),preparation=G.HonroStakeCrossing?.preparationLines(app.engine.b)||[];rows.splice(Math.max(0,rows.length-1),0,...preparation);return rows.map(row=>row[2]?.kind==='guide'?[row[0],short||row[1],row[2]]:row);}
@@ -183,6 +184,7 @@ function focus(app,kind){const s=state(app.engine.b,app.stage);return s.targets.
 function questProgress(progress){
  if(!progress)return '';
  if(progress.unit==='라운드')return '남은 방어 라운드 '+(progress.max-progress.value);
+ if(progress.unit==='열림')return '열림 '+progress.value+'%';
  return progress.unit+' '+progress.value+'/'+progress.max;
 }
 function refreshQuest(app,guide){
@@ -222,7 +224,7 @@ function refreshQuest(app,guide){
  }
  const p=guide.progress,blocked=guide.interaction?.blockers.length>0;
  const badge=blocked?'×':p?(p.unit==='라운드'?String(p.max-p.value):
-  p.unit==='내구도'?Math.ceil(100*p.value/Math.max(1,p.max))+'%':p.value+'/'+p.max):'';
+  p.unit==='내구도'||p.unit==='열림'?Math.ceil(100*p.value/Math.max(1,p.max))+'%':p.value+'/'+p.max):'';
  const count=el.lastElementChild;
  if(count.textContent!==badge)count.textContent=badge;
  const state=blocked?'blocked':guide.interaction?.prompt?'ready':'normal';
@@ -260,7 +262,7 @@ function draw(scene,e){
    const u=objectiveEnemy(e,t);
    if(!u)continue;
    const height=G.HonroPartyPresentationHeight?.(u)??u.h;
-   const tactical=z<=.42,bw=tactical?19:(u.honroFinalBoss?120:u.honroMidboss?96:u.boss?116:u.honroType==='bier'?85:u.honroAlly?49:52)*z;
+   const tactical=z<=.42,bw=tactical?19:(u.honroFinalBoss?120:u.honroMidboss?96:u.boss?116:u.honroAlly?49:52)*z;
    const x=w/2+(u.x-scene.x)*z;
    const y=h/2+(u.y-height*(!tactical&&u.elite&&u.side===1?1.12:1)-12-scene.y)*z+1;
    const badgeX=x-bw/2-7;
@@ -277,8 +279,7 @@ function draw(scene,e){
  let outside=0;const labels=[];
  for(const t of targets){
   const x=w/2+(t.x-scene.x)*z,y=h/2+(t.y-scene.y)*z,visible=farewell?x>=0&&x<=w&&y>=0&&y<=h:x>30&&x<w-30&&y>top&&y<bottom;
-  const crowWarning=e.b.honroStage===8&&t.id==='stage8-settled-crows-warning';
-  if(!visible&&!crowWarning&&outside++>0)continue;
+  if(!visible&&outside++>0)continue;
   // Keep existing panel clearance elsewhere. The fresh iron ring has no HP
   // panel, so the arrow tip sits nine screen pixels above its real top edge.
   const lift=t.kind==='hostile'?12:markerLift(e.b,t);
@@ -303,12 +304,6 @@ function draw(scene,e){
     }
    }
   }
-  // Only Stage8's pending crow hint gets an additional edge slot. Existing
-  // boss/objective labels keep their position; fit the added label around them.
-  // The pending-equipment button is a separate HUD element; keep the hint clear of it too.
-  if(crowWarning){const miniBox=mini?{x:mini.left-cv.left,y:mini.top-cv.top,w:mini.width,h:mini.height}:null,gear=document.getElementById?.('equipment-pending-battle'),gs=gear&&!gear.hidden&&G.getComputedStyle?.(gear),gr=gs&&gs.visibility!=='hidden'&&gs.display!=='none'?gear.getBoundingClientRect():null,gearBox=gr?.width>0&&gr.height>0?{x:gr.left-cv.left,y:gr.top-cv.top,w:gr.width,h:gr.height}:null,blocked=box=>[...labels,...(miniBox?[miniBox]:[]),...(gearBox?[gearBox]:[])].some(r=>box.x<r.x+r.w+6&&box.x+box.w+6>r.x&&box.y<r.y+r.h+6&&box.y+box.h+6>r.y);
-   const original=py;for(const dy of [0,-42,42,-84,84,126,168]){const y=Math.max(top,Math.min(bottom,original+dy)),x=Math.max(width/2+6,Math.min(w-width/2-6,px));if(!blocked({x:x-width/2,y:y-33,w:width,h:20})){py=y;break;}}
-  }
   if(scene.goalFocus&&visible){
    const pulse=22+3*Math.sin(performance.now()*.008);
    c.strokeStyle='#f2d58e';c.globalAlpha=.85;c.lineWidth=2;c.beginPath();c.arc(x,y,pulse,0,Math.PI*2);c.stroke();c.globalAlpha=1;
@@ -316,9 +311,6 @@ function draw(scene,e){
   // In chapter19 an on-screen interaction already has its person/physical marker.
   // HUD clearance is a label-placement limit, not evidence that the person is off screen.
   if(farewell&&visible)continue;
-  // Painted Stage8 bindings already carry their live name/HP in the unit
-  // layer. Keep focus rings and offscreen guidance; omit the duplicate tag.
-  if(visible&&e.b.honroStage===8&&!e.b.honroCustom&&e.b.honroMap?.stage8LocationPaint?.revision===1&&['bier-knot-0','bier-knot-1'].includes(t.id)&&e.unit(t.id)?.honroObjectiveTarget)continue;
   // The painted guardian's outer binding has the same live target panel.
   if(visible&&e.b.honroStage===10&&!e.b.honroCustom&&e.b.honroMap?.stage10LocationPaint?.revision===1&&t.id==='sodan-binding'&&e.unit(t.id)?.honroObjectiveTarget)continue;
   // The arrow is a canvas vector; its tip tracks the true target when the label is clamped to the HUD edge.
@@ -332,7 +324,7 @@ function draw(scene,e){
  }
  c.restore();
 }
-function minimap(app,c,sx,sy){if(app.training)return;const b=app.engine.b,guide=G.HonroAct4Content?.active(b)&&b.honroAct4Design?G.HonroAct4TerrainPreview?.questGuidance(app):null,s=guide||state(b,app.stage),crow=G.HonroStage8Bier?.pendingCrowWarning(app.engine.b);if(crow&&!s.targets.some(t=>t.id===crow.id))s.targets.push(crow);c.save();c.strokeStyle='#ffe0a0';const marked=new Set();
+function minimap(app,c,sx,sy){if(app.training)return;const b=app.engine.b,guide=G.HonroAct4Content?.active(b)&&b.honroAct4Design?G.HonroAct4TerrainPreview?.questGuidance(app):null,s=guide||state(b,app.stage);c.save();c.strokeStyle='#ffe0a0';const marked=new Set();
  for(const t of s.targets){
   if(t.kind!=='hostile'){c.strokeRect(t.x*sx-3,t.y*sy-3,6,6);continue;}
   const u=objectiveEnemy(app.engine,t);if(!u)continue;

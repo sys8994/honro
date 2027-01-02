@@ -3,7 +3,7 @@ const S=G.HonroScene.prototype,body=S.unitBody;
 // The two hostile objectives share this body with legacy terrain saves.
 // Draw inside the original record bounds; hit geometry and HP remain in data.
 function fastening(c,t){
- const knot=t.id==='bier-knot-0'||t.id==='bier-knot-1',chain=t.id==='upper-chain';
+ const knot=t.id==='gate-rope',chain=t.id==='upper-chain';
  if(!knot&&!chain)return false;if(t.broken)return true;
  c.save();c.translate(t.x,t.y);c.scale(t.w/100,t.h/100);c.lineJoin='round';c.lineCap='round';
  const shape=(d,fill,stroke='#172421',width=3)=>{const p=new Path2D(d);c.fillStyle=fill;c.fill(p);if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke(p);}};

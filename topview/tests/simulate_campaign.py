@@ -91,7 +91,6 @@ def run(args, live_page=None):
                 page.evaluate('s=>localStorage.setItem(HonroTopview.profileKey,s)',source.decode())
                 page.reload(wait_until='domcontentloaded')
                 enter_chapter(page)
-            page.evaluate('choice=>window.clearBierApproach=choice',args.clear_courtyard)
             previous=None
             last_progress=time.monotonic()
             while True:
@@ -178,7 +177,6 @@ if __name__=='__main__':
     cli.add_argument('--base',required=True)
     cli.add_argument('--checkpoint',required=True,type=Path)
     cli.add_argument('--out',required=True,type=Path)
-    cli.add_argument('--clear-courtyard', action='store_true', help='At the bier, clear its announced road before striking the boss.')
     cli.add_argument('--stop-after',type=int,help='End this isolated replay on the actual victory of this chapter.')
     cli.add_argument('--max-rounds',default=70,type=int)
     raise SystemExit(0 if run(cli.parse_args()) else 1)

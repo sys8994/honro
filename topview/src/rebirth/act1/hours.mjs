@@ -111,7 +111,7 @@ const terraceRed={...redWater,direction:polar(166,11),skySun:polar(169,2.8),holl
 const hearths={...afterglow,sun:c(.66,.70,.98),strength:4.3,direction:polar(172,27),fill:3.2,environment:2.5,starlight:.5,
   zenith:c(.010,.026,.074),middle:c(.045,.062,.122),rim:c(.20,.135,.155),glow:c(.42,.17,.10),ember:c(.85,.23,.07),hollow:[-6,1,0,1],exposure:1.72};
 
-// 08 · The road back with nobody under the bier.
+// 08 · Moonlight into the bowl, where every guardian has its back turned.
 const blueHour={...evening,sun:c(.56,.70,1),strength:4.6,direction:polar(158,24),skySun:polar(160,.4),
   sky:c(.22,.34,.56),ground:c(.14,.17,.21),fill:2.95,environment:2.25,
   zenith:c(.014,.036,.104),middle:c(.058,.100,.186),rim:c(.215,.190,.250),glow:c(.36,.18,.14),ember:c(.58,.18,.08),

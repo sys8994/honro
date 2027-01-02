@@ -115,7 +115,7 @@ function apply(b,u){
  // These two bodies already occupy sensitive ferry/boarding shot and foot
  // corridors. Only the colours of stable, existing parts may differ.
  if(v?.toneOnly&&key===v.species)u.honroMonsterScaleVariant={v:REVISION,tone:v.toneOnly,reason:v.reason};
- // A body standing at an objective (bier knots, seals) keeps its authored
+ // A body standing at an objective (a seal, a mooring) keeps its authored
  // size so the line of fire to that objective stays as the stage was tuned.
  if(!named&&covers(b,u)){u.honroMonsterScale={v:b.honroMonsterScaleRevision,why:'objective-cover',kept:true,base:{h:u.h,r:u.r},rest:u.h};return;}
  const mid=(u.honroMidboss||u.boss)&&(ROLE_MID[key]||ROLE_MID[u.honroType]);

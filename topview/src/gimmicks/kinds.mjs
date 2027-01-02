@@ -21,6 +21,7 @@ export const GIMMICKS=Object.freeze({
   'trap-load':  {law:'drop',family:'gallows',name:'매달아 둔 돌짐',hang:2.75,half:.42,lie:.38,radius:1.85,damage:225,push:430},
   'trap-bell':  {law:'ring',family:'gallows',name:'매달린 종',hang:2.55,half:.40,lie:1.25,radius:1.35,damage:165,push:300,reach:7.5},
   'trap-deadwood':{law:'topple',family:'deadwood',name:'밑동 썩은 고사목',tall:5.9,radius:.78,damage:200,push:460},
+  'jangseung-great':{law:'topple',family:'deadwood',name:'밑동 삭은 큰 장승',tall:4.1,radius:.82,damage:215,push:480},
   'trap-column':{law:'topple',family:'pillar',name:'홀로 솟은 석순',tall:3.3,radius:.72,damage:200,push:460},
   'trap-oil':   {law:'burst',family:'oil',name:'기름독',radius:3.1,damage:145,push:520},
 });
@@ -33,7 +34,7 @@ const HALL=/stele|tablet|stupa|court|banner|tent|gate|storehouse|watch-room|port
 export const SETTING=Object.freeze({
   'log-pile':{open:true,by:TREES,near:12},'trap-boulder':{},
   'trap-snag':{open:true,by:TREES,near:12},'trap-deadwood':{open:true,by:TREES,near:12},
-  'trap-column':{open:false},
+  'trap-column':{open:false},'jangseung-great':{open:true,by:/^jangseung/,near:9},
   'trap-load':{by:/hoist|quarry|cut-face|cut-offcuts|wedge-block|storehouse|wharf|workshop|forge/,near:9},
   'trap-bell':{by:HALL,near:9},'trap-oil':{by:YARD,near:6},
 });

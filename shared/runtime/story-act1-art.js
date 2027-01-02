@@ -62,7 +62,6 @@ function evidence(b){const s=b.honroState||{},id=b.honroStage;
  if(id===4){const thread=threadAttachment(b);if(thread)return{kind:'village',...thread};const a=anchor(b,'gate');if(!a)return null;return{kind:'village',at:{x:a.x-120,y:a.y-178}};}
  if(id===5){const seal=G.HonroQuestTargets.records(b).find(t=>t.id==='cliff-cleat'),r=marker(b,'receiver-5');if(!seal||!r)return null;return{kind:'waterfall',at:{x:seal.x+seal.w/2,y:seal.y+seal.h*.4},broken:!!seal.broken,receiving:!!s.ritual?.active||!!seal.broken&&!!r.collected,receiver:r,seal};}
  if(id===7){return{kind:'rescue',residents:(b.honroMarkers||[]).filter(m=>m.action==='rescue').map(m=>({marker:m,unit:actor(b,m.target)}))};}
- if(id===8){const mage=actor(b,'mage'),boss=actor(b,'boss'),seals=G.HonroQuestTargets.records(b).filter(t=>t.honroSeal);return{kind:'bier',mage,boss,seals,receiving:seals.some(t=>t.broken&&mage&&Math.hypot(t.x+t.w/2-mage.x,t.y-mage.y)<600)||!!boss?.dead&&mage&&Math.hypot(boss.x-mage.x,boss.y-mage.y)<600};}
  if(id===9){const v=actor(b,'npc-sodan')||b.honroStaging?.hidden?.['npc-sodan'];if(!alive(v))return null;return{kind:'receivers',at:{x:v.x-8,y:v.y-v.h*.58},receivers:(b.honroMarkers||[]).filter(m=>m.action==='receiver')};}
  if(id===10){const binding=G.HonroQuestTargets.records(b).find(t=>t.id==='sodan-binding'),v=actor(b,'boss');if(!binding||!alive(v)||s.sodanCoop)return null;return{kind:'binding',binding,boss:v,phase:s.sodanBinding?.phase||'bound',hitCount:s.sodanBinding?.hitCount||0,receivers:(b.honroMarkers||[]).filter(m=>m.action==='receiver')};}
  return null;
@@ -121,13 +120,6 @@ function draw(scene,e){const b=e.b;if(G.HonroStage5Waterfall?.active(b))return G
   if(d.receiving){const to={x:d.receiver.x,y:d.receiver.y-12};curve(c,{x:p.x-25,y:p.y+30},to,-90,'#ad997366',1.5);if(d.broken)pulse(c,{x:p.x-25,y:p.y+30},to,-90,t);}
  }
  if(d.kind==='rescue')for(const {marker:m,unit:u}of d.residents){if(!alive(u))continue;const p={x:u.x,y:u.y-u.h*.6};if(!m.collected){knot(c,p);curve(c,p,{x:u.x+45,y:u.y-16},4);}else{ring(c,{x:u.x+45,y:u.y},t,true);pulse(c,p,{x:u.x+45,y:u.y-16},10,t,2);}}
- if(d.kind==='bier'){
-  // The attackable straps are broad cloth lashings, distinct from fine red
-  // protective thread. Loose ends are attached to their actual terrain targets.
-  for(const a of d.seals){const p={x:a.x+a.w/2,y:a.y+a.h*.5},z={x:p.x+90,y:p.y+(a.broken?85:8)};curve(c,{x:p.x-90,y:p.y-8},z,a.broken?45:5,'#c0a77d',8);if(!a.broken)knot(c,p,0,'#d7bd91');}
-  // Damheo already carries his gourd in the shared party rig. Do not paint
-  // a second, oversized hand prop (or particles aimed at that absent prop).
- }
  if(d.kind==='receivers'){for(const m of d.receivers){const to={x:m.x,y:m.y-17},loose=m.collected;curve(c,d.at,to,loose?115:Math.sin(t*12)*11,loose?'#a58363':'#b25751');if(loose)pulse(c,d.at,to,115,t,4);}knot(c,{x:d.at.x,y:d.at.y-28});}
  if(d.kind==='binding'){const a=d.binding,p={x:a.x+a.w/2,y:a.y+a.h/2},v=d.boss,hand={x:v.x-8,y:v.y-v.h*.58};
   curve(c,p,hand,24,'#a54f56');

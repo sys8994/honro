@@ -30,11 +30,11 @@ const endings={
  5:'고리쇠를 파괴하고 위협을 떨치면 완료',
  6:'교각귀를 제압하고 들것이 북문 쉼터에 닿으면 완료',
  7:'주민 셋을 구하고 위협을 떨치면 완료',
- 8:'결박 둘과 빈 상여를 제압하고 위협을 떨치면 완료',
+ 8:'돌문이 내려앉고 다시 끌어 올릴 힘이 남지 않으면 완료',
  9:'받이진 둘을 설치하고 위협을 떨치면 완료',
  10:'적 턴 6회 동안 소단을 보호한 뒤 네 사람이 모두 동쪽 외문을 통과하면 완료'
 };
-function ending(b,st,list){if(G.HonroObjectives.requiresWoodcutter(b))return '나무꾼의 증언을 듣고 고개 끝 능선에 닿으면 완료';if(b.honroNarrativeRevision===1&&st.id===8)return '결박 둘과 빈 상여를 제압하면 완료';if(b.honroNarrativeRevision===1&&st.id===9)return '받이진 둘이 연결되면 완료';if(endings[st.id])return endings[st.id];const s=list.at(-1);return s?stepText(s,st.id)+'하면 완료':st.goal;}
+function ending(b,st,list){if(G.HonroObjectives.requiresWoodcutter(b))return '나무꾼의 증언을 듣고 고개 끝 능선에 닿으면 완료';if(b.honroNarrativeRevision===1&&st.id===9)return '받이진 둘이 연결되면 완료';if(endings[st.id])return endings[st.id];const s=list.at(-1);return s?stepText(s,st.id)+'하면 완료':st.goal;}
 function failure(b,st,list,result){const parts=['동행 전원 전투불능'];const protectedUnits=b.units.filter(u=>u.honroProtected||u.id==='objective'||st.id===7&&(b.honroMarkers||[]).some(m=>m.action==='rescue'&&m.target===u.id));
  if(protectedUnits.length)parts.push([...new Set(protectedUnits.map(u=>u.name))].join('·')+' 상실');
  const required=[...new Set(list.filter(s=>!s.optional&&s.requiredClass&&!(third(b,st)?G.HonroAct3.satisfied(b,s):result.allTargets?.find(t=>t.id===s.id)?.done)).map(s=>heroName(s.requiredClass)))];
@@ -92,7 +92,7 @@ function legacySteps(b,st,r){const h=b.honroState||{},out=[],add=(id,text,done=f
    add(m.id,site+(guards.length?' 주변 적 '+guards.length+'기 제압':b.honroAct1SiteRevision===1?'의 주민 구조':' 곁에서 구조하세요'),!!m.collected);
   }
   hold('주민들을 노리는 위협을 떨쳐 내세요');break;
- case 8:seals.forEach((t,i)=>add(t.id,'상여 결박 '+(i+1)+'을 공격하세요',!!t.broken));add('boss','빈 상여를 쓰러뜨리세요',!!boss?.dead);if(b.honroNarrativeRevision!==1)hold('남은 위협을 떨쳐 내세요');break;
+ case 8:add('current',r.summary,r.complete);break;
  case 9:marks.filter(m=>m.action==='receiver').forEach((m,i)=>add(m.id,'받이진 '+(i+1)+'을 활성화하세요',!!m.collected));if(b.honroNarrativeRevision!==1)hold('일행을 2턴 보호하세요');break;
  case 10:if(b.honroNarrativeRevision===1){add('binding','바깥 붉은 주박을 공격하세요',!!G.HonroQuestTargets.records(b).find(t=>t.id==='sodan-binding')?.broken);add('accept','소단이 힘을 맡기도록 곁을 지키세요',!!h.sodanCoop);add('protect','소단을 지켜 주세요 · '+Math.max(0,6-(h.coopHold||0))+'턴 남음',!!h.sodanCoop&&(h.coopHold||0)>=6);add('sodan-safe-exit','동행 셋을 동쪽 외문 너머로 이동 · 소단은 스스로 따라옵니다',G.HonroSodanWithdrawal.complete(b));break;}add('weaken','소단의 주박을 약화하세요',!!h.sodanCoop||!!boss&&boss.hp<=boss.maxHp*.42);marks.filter(m=>m.action==='receiver').forEach((m,i)=>add(m.id,'받이진 '+(i+1)+'을 활성화하세요',!!m.collected));add('protect','소단을 지켜 주세요 · '+Math.max(0,6-(h.coopHold||0))+'턴 남음',!!h.sodanCoop&&(h.coopHold||0)>=6);add('sodan-safe-exit','동행 셋을 동쪽 외문 너머로 이동 · 소단은 스스로 따라옵니다',G.HonroSodanWithdrawal.complete(b));break;
  default:add('current',r.summary,r.complete);

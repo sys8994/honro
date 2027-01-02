@@ -83,7 +83,7 @@
   function approach() {
     const u = e.active, at = loc(u), car = unit('objective'), boss = unit('boss');
     let dest, preferred, inter, reason;
-    let clearBierRoad = false;
+    
     if (st === 2 && b.tvMap3) {
       const leg = car.tvConvoyStep ?? 0;
       const perch = goal(leg <= 4 ? 'archerPerch' : leg <= 8 ? 'overwatchMiddle' : 'overwatchFerry');
@@ -146,17 +146,11 @@
       }
       reason = '주민';
     } else if (st === 8) {
-      preferred = b.honroQuestTargets.filter(q => q.honroSeal && !q.broken).map(q => unit(q.id)).sort((p, q) => dist(at, loc(p)) - dist(at, loc(q)))[0] || boss;
-      dest = loc(preferred);
-      const memory = hs.stage8Bier;
-      clearBierRoad = !!window.clearBierApproach && preferred === boss && !memory?.completedOnce;
-      if (clearBierRoad) {
-        const obstruction = (memory?.blockers || []).map(blocker => unit(blocker.id)).find(q => alive(q) && q.side === 1 && q.id !== 'boss');
-        preferred = obstruction;
-        dest = obstruction ? loc(obstruction) : goal('knotEast');
-        if (!obstruction) dest = {x:dest.x - 280, y:dest.y - 180};
-      }
-      reason = '빈 상여';
+      // The rope or the wheel: whatever still holds the door and is nearer.
+      const held = HonroTopview.gate(b);
+      preferred = held?.driven ? b.honroQuestTargets.filter(q => q.honroSeal && !q.broken).map(q => unit(q.id)).sort((p, q) => dist(at, loc(p)) - dist(at, loc(q)))[0] : nearest(u, b.units.filter(q => alive(q) && q.side === 1));
+      dest = preferred ? loc(preferred) : goal('gate-door');
+      reason = '돌문';
     } else if (st === 9) {
       inter = b.honroMarkers.find(m => m.action === 'receiver' && !m.collected);
       dest = inter;
@@ -222,7 +216,7 @@
           if (hit?.side === 0 || hit?.honroAlly || hit?.id === 'objective' || !hit) continue;
           if (st === 5 && hit.id === 'cliff-cleat' && (skill.id !== 'A01' || !hs.waterfallSight)) continue;
           if (st === 10 && hit.id === 'boss' && !hs.sodanCoop) continue;
-          if (st === 8 && hit.id === 'boss' && (clearBierRoad || b.honroQuestTargets.some(t => t.honroSeal && !t.broken))) continue;
+          if (st === 8 && hit.id === 'boss' && b.honroQuestTargets.some(t => t.honroSeal && !t.broken)) continue;
           const score = (hit === preferred ? 300 : 0) + 100 + (1 - hit.hp / hit.maxHp) * 40 + (skill.basic ? 1 : 3) - dist(loc(hit), loc(u)) * .02;
           if (!best || score > best.score) best = {
             score: score,
@@ -300,12 +294,7 @@
     reason: b.winnerReason,
     cast: b.units.length,
     active: b.active,
-    bier: st === 8 ? {
-      state: hs.stage8Bier?.status,
-      entries: Object.keys(hs.stage8Bier?.entries || {}),
-      warnings: Object.keys(hs.stage8Bier?.warnings || {}),
-      blockers: hs.stage8Bier?.blockers?.map(x => x.id)
-    } : undefined,
+    gate: st === 8 ? HonroTopview.gate(b) : undefined,
     escort: st === 10 ? {
       hp: unit('boss').hp,
       range: Math.round(dist(loc(unit('boss')), goal('exit'))),

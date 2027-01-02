@@ -65,19 +65,6 @@ globalThis.HONRO_MONSTER_DIVERSITY={
    "upper-crows":["mourner",null,null],
   },
  },
- 8:{
-  slots:[
-   ["s8-2","hound","ghost"],
-   ["s8-4","hound","mourner"],
-   ["s8-12","hound","human"],
-   ["s8-13","crow","bat"],
-   ["s8-16","hound","ghost"],
-   ["s8-21","hound","human"],
-   ["s8-26","hound","mourner"],
-   ["s8-31","hound","mourner"],
-   ["s8-33","crow","bat"],
-  ],
- },
  9:{
   slots:[
    ["foe-4","hound","ghost"],

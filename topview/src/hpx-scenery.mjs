@@ -10,7 +10,7 @@ const groups={
   stone:['rock_small','schist','cave-fallen-rock'],outcrop:['rock_large','erratic','bedrock','bedrock-slab','washstones','terrace_wall','rim-schist','cave-stone-house','cave-stone-column','cave-stalagmite','stone-offering-altar','altar'],
   // The pass (rebirth/m1): a roped stack any arrow lets go, and the path lamps
   // nothing breaks. A fire in a ring of stones is as low and as lasting.
-  logpile:['log-pile','trap-boulder'],gallows:['trap-load','trap-bell','trap-snag'],pillar:['trap-column'],deadwood:['trap-deadwood'],oil:['trap-oil'],lantern:['pass-lamp','watch_fire'],
+  logpile:['log-pile','trap-boulder'],gallows:['trap-load','trap-bell','trap-snag'],pillar:['trap-column'],deadwood:['trap-deadwood','jangseung-great'],oil:['trap-oil'],lantern:['pass-lamp','watch_fire'],
   // Act 2: a spirit cord on its stake.
   knot:['act2-knot','act4-net-knot'],
   // Stone that somebody hung up and left: the rope is what gives.
@@ -51,7 +51,7 @@ export function sceneryRows(packet){
     if(!family)continue;
     const size=r.scale??1;
     const protect=family!=='shade'&&(mounted.has(r.id)||fixed.test(r.id)||stage===5&&['lamp','cairn'].includes(family)||
-      stage===8&&family==='house'||family==='stone'&&(r.radius>1.18||size>1.5));
+      family==='stone'&&(r.radius>1.18||size>1.5));
     const height=family==='tree'?5:family==='bamboo'?4.6:family==='house'?3:family==='foliage'?.58:family==='lamp'?1.05:family==='gallows'?3.5:GIMMICKS[r.asset]?.tall?GIMMICKS[r.asset].tall:
       family==='ornament'||family==='ceramic'?.28:1.12;
     const radius=family==='tree'?.22*size:GIMMICKS[r.asset]?.tall?.42*size:Math.max(.14,r.radius??.25);
@@ -116,7 +116,7 @@ export function createSceneryField(packet,world){
   // Things the chapter puts up or takes away: `state:{flag,is}` on a placement.
   const staged=(packet.placements??[]).filter(p=>p.state),absent=new Set();
   const away=battle=>staged.filter(({state:{flag,is=true}})=>
-    ![is].flat().includes(battle?.honroJourney?.flags?.[flag]??false)).map(p=>p.id);
+    ![is].flat().includes((battle?.honroJourney??battle?.honroState)?.flags?.[flag]??false)).map(p=>p.id);
   bridgeRows(packet,bridges);
   const decks=[...new Set(bridges.values())];
   const receipts=new WeakMap();

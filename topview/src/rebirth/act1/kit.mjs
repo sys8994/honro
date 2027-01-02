@@ -62,6 +62,15 @@ export function openKit(kit,[pine,shrubs,,props]){
     outlineActor(root);
     return hang(name,root);
   }
+  // A piece a chapter shapes for itself, kept among the others so that whoever wears it shares it.
+  function adopt(name,model){
+    if(models.has(name))return;
+    models.set(name,[[...model.parts].map(([key,part])=>{
+      const geometry=new THREE.BufferGeometry();owned.push(geometry);
+      for(const [slot,size] of [['position',3],['normal',3],['uv',2],['color',3]])geometry.setAttribute(slot,new THREE.Float32BufferAttribute(part[slot],size));
+      geometry.setIndex(part.index);return {geometry,material:binder.material(key)};
+    })]);
+  }
   // One figure out of rigid pieces that each follow a bone, [[piece, bone index]…]:
   // one skinned mesh a material, shared by all who look like it.
   const figures=new Map();
@@ -91,9 +100,8 @@ export function openKit(kit,[pine,shrubs,,props]){
   // and mark from afar where it goes. Its front is +z.
   // Posts of a rite are as tall as what an arrow can strike of them.
   const tall={binding_wood:.80,binding_post:1.28},fallen=new Set();
-  const names={funeral_bier:'bier',village_bier:'bier_empty',field_stretcher:'stretcher',refuge_gate:'refuge_gate',binding_wood:'binding_wood',binding_post:'binding_post'};
-  // Of those two one is still there when the frame walks by itself.
-  const banners={funeral_bier:[['manjang_v2',-.60,1.22,.8,.05,.03],['manjang_v1',.60,-1.26,-.75,-.06,-.04]],village_bier:[['manjang_v1',-.58,-1.22,.75,.10,-.07]]};
+  const names={funeral_bier:'bier',field_stretcher:'stretcher',refuge_gate:'refuge_gate',binding_wood:'binding_wood',binding_post:'binding_post'};
+  const banners={funeral_bier:[['manjang_v2',-.60,1.22,.8,.05,.03],['manjang_v1',.60,-1.26,-.75,-.06,-.04]]};
   function unit(kind){
     const root=names[kind]&&body(names[kind]);
     if(root)for(const [name,x,z,turn,lean,pitch] of banners[kind]??[]){
@@ -104,7 +112,7 @@ export function openKit(kit,[pine,shrubs,,props]){
     return root;
   }
   return {
-    models,binder,group,drape,unit,body,figure,hang,fallen,wild:shrubs,
+    models,binder,group,drape,unit,body,adopt,figure,hang,fallen,wild:shrubs,
     update(camera,broken){
       for(const [id,one] of strips)one.visible=!broken?.has(id)&&one.position.distanceToSquared(camera.position)<95**2;
     },

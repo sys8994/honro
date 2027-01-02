@@ -2665,9 +2665,24 @@
         ],
         [
           "덕수",
-          "윗마당으로 가려면 창고 앞 등성이로 돌아야 하오. 그런데 간밤부터 그 길로 빈 상여가 다니오. 메는 사람도 없이. 우리도 그래서 못 내려갔소.",
+          "장승골을 지나셔야 하오. 굴 쪽에서 누가 불러도 돌아보지 마시오.",
           {
-            "rowId": "7.outro:844f32b071",
+            "rowId": "7.outro:do-not-look-back",
+            "portraitExpression": "emotion.concern"
+          }
+        ],
+        [
+          "휘겸",
+          "안에 사람이 남았소?",
+          {
+            "rowId": "7.outro:someone-in-there"
+          }
+        ],
+        [
+          "덕수",
+          "……어젯밤엔 내 목소리였소.",
+          {
+            "rowId": "7.outro:it-was-my-voice",
             "portraitExpression": "emotion.concern"
           }
         ],
@@ -2839,7 +2854,7 @@
       "narration": [
         "돌당골은 벼를 베다 만 다랑이 위로 집이 몇 채 흩어진 마을이었다. 주민 셋이 제 발로 묶여 있었다."
       ],
-      "storySummary": "돌당골에 묶여 있던 덕수와 월이, 칠복에게서 혼을 떼어 냈다. 셋은 제 손이 식구를 해칠까 두려워 묶어 달라고 했고, 줄을 맨 사람은 소단이었다. 소단은 아침나절에 줄이 크게 튄 뒤 윗마당으로 뛰어갔다고 했다. 막동이는 소단에게 전해 달라며 곶감 한 꼬치를 내밀었다. 윗마당으로 가는 등성이에는 빈 상여가 혼자 다닌다.",
+      "storySummary": "돌당골에 묶여 있던 덕수와 월이, 칠복에게서 혼을 떼어 냈다. 셋은 제 손이 식구를 해칠까 두려워 묶어 달라고 했고, 줄을 맨 사람은 소단이었다. 소단은 아침나절에 줄이 크게 튄 뒤 윗마당으로 뛰어갔다고 했다. 막동이는 소단에게 전해 달라며 곶감 한 꼬치를 내밀었다. 윗마당으로 가려면 장승골을 지나야 한다. 덕수는 어젯밤 그 골짜기의 굴에서 제 목소리를 들었다고 했다.",
       "goal": "돌당골에 묶인 주민 셋을 구조",
       "narrationArt": "terrace",
       "guide": "묶인 주민 곁에 서면 붙은 혼을 떼어 낼 수 있습니다. 한 사람을 돕는 데 그 인물의 턴을 씁니다. 줄을 물어뜯는 것들이 곁에 있으면 먼저 쫓아야 합니다. 누구부터 구해도 되고, 빗나간 공격은 주민도 다치게 합니다. 셋을 모두 구하고 주민을 노리는 위협을 떨쳐 내면 완료됩니다."
@@ -2850,23 +2865,23 @@
           "서술",
           "",
           {
-            "rowId": "8.story:it-goes-alone",
+            "rowId": "8.story:over-the-flowers",
             "kind": "narration",
-            "silent": 6.8,
+            "silent": 6.4,
             "direction": [
               {
                 "type": "place",
-                "actor": "boss",
+                "actor": "p-knight",
                 "to": {
                   "site": [
-                    69.6,
-                    26.35
+                    56.6,
+                    33.0
                   ]
                 },
                 "look": {
                   "site": [
-                    75,
-                    27.6
+                    60,
+                    -20
                   ]
                 }
               },
@@ -2875,14 +2890,14 @@
                 "actor": "p-archer",
                 "to": {
                   "site": [
-                    102.2,
-                    73.2
+                    55.2,
+                    33.6
                   ]
                 },
                 "look": {
                   "site": [
-                    80,
-                    29
+                    60,
+                    -20
                   ]
                 }
               },
@@ -2891,159 +2906,53 @@
                 "actor": "p-mage",
                 "to": {
                   "site": [
-                    104.8,
-                    73.4
+                    54.4,
+                    35.0
                   ]
                 },
                 "look": {
                   "site": [
-                    80,
-                    29
+                    60,
+                    -20
                   ]
                 }
               },
               {
-                "type": "place",
+                "type": "move",
                 "actor": "p-knight",
                 "to": {
                   "site": [
-                    103.6,
-                    75.9
+                    57.6,
+                    23.9
                   ]
                 },
-                "look": {
-                  "site": [
-                    80,
-                    29
-                  ]
-                }
-              },
-              {
-                "type": "move",
-                "actor": "boss",
-                "to": {
-                  "site": [
-                    81.4,
-                    29.45
-                  ]
-                },
-                "speed": 178,
-                "duration": 7600,
-                "focus": false
-              }
-            ]
-          }
-        ],
-        [
-          "설오",
-          "상두꾼이 없습니다. 상여만 갑니다.",
-          {
-            "rowId": "8.story:b04739f8b2",
-            "portraitExpression": "emotion.concern"
-          }
-        ],
-        [
-          "서술",
-          "",
-          {
-            "rowId": "8.story:feet-in-the-flowers",
-            "kind": "narration",
-            "silent": 3.6,
-            "direction": [
-              {
-                "type": "move",
-                "actor": "boss",
-                "to": {
-                  "site": [
-                    85.6,
-                    30.65
-                  ]
-                },
-                "speed": 150,
-                "duration": 3400,
-                "focus": false
-              }
-            ]
-          }
-        ],
-        [
-          "설오",
-          "만장 한 폭이 그대로 묶여 있습니다. 홍만 어르신을 모신 상여입니다.",
-          {
-            "rowId": "8.story:the-same-bier"
-          }
-        ],
-        [
-          "담허",
-          "어르신은 어제 흙으로 가셨네. 창고에 도로 넣어 둔 빈 틀에 다른 넋이 든 게야. 허수아비하고 같네.",
-          {
-            "rowId": "8.story:fa4518e25c",
-            "portraitExpression": "base"
-          }
-        ],
-        [
-          "휘겸",
-          "붉은 줄이 걸려 있소. 저 끝 말뚝에서 이 끝 말뚝까지. 누가 묶어 놓은 거요.",
-          {
-            "rowId": "8.story:a331bb62b8",
-            "portraitExpression": "emotion.resolve"
-          }
-        ],
-        [
-          "서술",
-          "",
-          {
-            "rowId": "8.story:the-cord-holds",
-            "kind": "narration",
-            "silent": 3.8,
-            "direction": [
-              {
-                "type": "move",
-                "actor": "boss",
-                "to": {
-                  "site": [
-                    87.9,
-                    31.45
-                  ]
-                },
-                "speed": 165,
-                "duration": 1700,
+                "speed": 190,
+                "duration": 6800,
                 "focus": false
               },
               {
                 "type": "move",
-                "actor": "boss",
+                "actor": "p-archer",
                 "to": {
                   "site": [
-                    84.6,
-                    30.4
+                    56.1,
+                    23.7
                   ]
                 },
-                "speed": 150,
-                "duration": 2200,
-                "focus": false,
-                "delay": 1900
-              }
-            ]
-          }
-        ],
-        [
-          "담허",
-          "소단이라는 그 애겠지. 저게 줄을 당길 때마다 그 손이 같이 당겨질 걸세. 폭포에서 우리가 푼 몫까지 저리 갔을 게야.",
-          {
-            "rowId": "8.story:8fc76a2337",
-            "portraitExpression": "base",
-            "direction": [
+                "speed": 186,
+                "duration": 6900,
+                "focus": false
+              },
               {
                 "type": "move",
-                "actor": "boss",
+                "actor": "p-mage",
                 "to": {
                   "site": [
-                    74.0,
-                    27.4
+                    54.2,
+                    24.3
                   ]
                 },
-                "speed": 178,
+                "speed": 176,
                 "duration": 7200,
                 "focus": false
               }
@@ -3051,26 +2960,113 @@
           }
         ],
         [
-          "설오",
-          "이번엔 튀지 않게 풀겠습니다. 어떻게 하면 됩니까?",
+          "서술",
+          "",
           {
-            "rowId": "8.story:5300e054a1",
-            "portraitExpression": "emotion.concern"
+            "rowId": "8.story:all-their-backs",
+            "kind": "narration",
+            "silent": 7.0
           }
         ],
         [
           "담허",
-          "양쪽 말뚝을 부수게. 줄이 풀리면 상여는 제 창고로 갈 걸세. 거기서 내가 받겠네.",
+          "장승은 밖을 보라고 세우는 걸세. 저건 죄다 굴을 보고 섰어.",
           {
-            "rowId": "8.story:c567ef3242",
-            "portraitExpression": "base"
+            "rowId": "8.story:they-look-in"
+          }
+        ],
+        [
+          "서술",
+          "",
+          {
+            "rowId": "8.story:paste-and-iron",
+            "kind": "narration",
+            "silent": 6.6
           }
         ],
         [
           "휘겸",
-          "등마루는 좁소. 저게 이쪽으로 올 때는 저쪽 끝이 비오. 그 틈을 씁시다.",
+          "못을 바위에 박고, 받치고, 또 둘렀소. 한두 해 일이 아니오.",
           {
-            "rowId": "8.story:the-far-end"
+            "rowId": "8.story:year-on-year"
+          }
+        ],
+        [
+          "담허",
+          "저 가는 붉은 줄은 소단이 것이겠지. 윗마당까지 올라갔구먼.",
+          {
+            "rowId": "8.story:the-thin-red-one"
+          }
+        ],
+        [
+          "굴 안쪽 · 월이의 목소리",
+          "막동아, 엄마야. 이제 나와도 돼.",
+          {
+            "rowId": "8.story:her-words-again"
+          }
+        ],
+        [
+          "서술",
+          "",
+          {
+            "rowId": "8.story:a-nail-bends",
+            "kind": "narration",
+            "silent": 3.4
+          }
+        ],
+        [
+          "휘겸",
+          "……월이는 돌당골에 있소.",
+          {
+            "rowId": "8.story:she-is-not-here"
+          }
+        ],
+        [
+          "굴 안쪽 · 설오의 목소리",
+          "휘겸 씨. 저 좀 꺼내 주십시오.",
+          {
+            "rowId": "8.story:his-voice"
+          }
+        ],
+        [
+          "서술",
+          "",
+          {
+            "rowId": "8.story:his-mouth-is-shut",
+            "kind": "narration",
+            "silent": 4.2
+          }
+        ],
+        [
+          "담허",
+          "대답하지 말게. 누구도.",
+          {
+            "rowId": "8.story:do-not-answer"
+          }
+        ],
+        [
+          "서술",
+          "",
+          {
+            "rowId": "8.story:they-walk-backward",
+            "kind": "narration",
+            "silent": 9.4
+          }
+        ],
+        [
+          "휘겸",
+          "저것들이 문을 열고 있소!",
+          {
+            "rowId": "8.story:they-open-it",
+            "portraitExpression": "emotion.resolve"
+          }
+        ],
+        [
+          "설오",
+          "줄도, 물레도, 끄는 놈들도 쏠 수 있습니다. 문이 다 올라가기 전에 닫겠습니다.",
+          {
+            "rowId": "8.story:shut-it",
+            "portraitExpression": "emotion.resolve"
           }
         ]
       ],
@@ -3079,23 +3075,23 @@
           "서술",
           "",
           {
-            "rowId": "8.outro:it-is-set-down",
+            "rowId": "8.outro:it-comes-to-rest",
             "kind": "narration",
-            "silent": 5.0,
+            "silent": 5.2,
             "direction": [
               {
                 "type": "join",
                 "actor": "p-archer",
                 "to": {
                   "site": [
-                    32.6,
-                    67.6
+                    58.0,
+                    -11.4
                   ]
                 },
                 "look": {
                   "site": [
-                    30.6,
-                    65.2
+                    60,
+                    -20
                   ]
                 },
                 "speed": 190
@@ -3105,14 +3101,14 @@
                 "actor": "p-mage",
                 "to": {
                   "site": [
-                    30.0,
-                    67.4
+                    55.9,
+                    -10.6
                   ]
                 },
                 "look": {
                   "site": [
-                    30.6,
-                    65.2
+                    60,
+                    -20
                   ]
                 },
                 "speed": 190
@@ -3122,14 +3118,14 @@
                 "actor": "p-knight",
                 "to": {
                   "site": [
-                    34.6,
-                    65.6
+                    62.0,
+                    -11.2
                   ]
                 },
                 "look": {
                   "site": [
-                    30.6,
-                    65.2
+                    60,
+                    -20
                   ]
                 },
                 "speed": 190
@@ -3138,347 +3134,87 @@
           }
         ],
         [
-          "설오",
-          "누구였습니까?",
+          "서술",
+          "",
           {
-            "rowId": "8.outro:0772f9de23",
-            "portraitExpression": "emotion.relief"
+            "rowId": "8.outro:the-thread-leaps",
+            "kind": "narration",
+            "silent": 4.4
           }
         ],
         [
-          "담허",
-          "모르네. 이름도, 어디서 왔는지도 안 남았어. ……빈자리라도 있으면 앉고 싶었겠지.",
+          "서술",
+          "",
           {
-            "rowId": "8.outro:018bca9607",
+            "rowId": "8.outro:the-small-bell",
+            "kind": "narration",
+            "silent": 3.6
+          }
+        ],
+        [
+          "설오",
+          "저 끝을 잡고 있는 사람이 소단입니까?",
+          {
+            "rowId": "8.outro:who-holds-the-end",
             "portraitExpression": "emotion.concern"
           }
         ],
         [
-          "휘겸",
-          "들어 옮깁시다. 길에 둘 물건이 아니오.",
-          {
-            "rowId": "8.outro:not-on-the-road"
-          }
-        ],
-        [
-          "서술",
-          "",
-          {
-            "rowId": "8.outro:they-carry-it",
-            "kind": "narration",
-            "silent": 5.4,
-            "direction": [
-              {
-                "type": "place",
-                "actor": "p-knight",
-                "to": {
-                  "site": [
-                    34.9,
-                    67.1
-                  ]
-                },
-                "look": {
-                  "site": [
-                    30.4,
-                    64.4
-                  ]
-                }
-              },
-              {
-                "type": "place",
-                "actor": "p-archer",
-                "to": {
-                  "site": [
-                    37.68,
-                    68.78
-                  ]
-                },
-                "look": {
-                  "site": [
-                    30.4,
-                    64.4
-                  ]
-                }
-              },
-              {
-                "type": "place",
-                "actor": "p-mage",
-                "to": {
-                  "site": [
-                    32.0,
-                    67.9
-                  ]
-                },
-                "look": {
-                  "site": [
-                    29,
-                    64.6
-                  ]
-                }
-              },
-              {
-                "type": "move",
-                "actor": "p-knight",
-                "to": {
-                  "site": [
-                    30.9,
-                    64.7
-                  ]
-                },
-                "speed": 108,
-                "duration": 5200,
-                "focus": false
-              },
-              {
-                "type": "move",
-                "actor": "p-archer",
-                "to": {
-                  "site": [
-                    33.68,
-                    66.38
-                  ]
-                },
-                "speed": 108,
-                "duration": 5200,
-                "focus": false
-              },
-              {
-                "type": "move",
-                "actor": "p-mage",
-                "to": {
-                  "site": [
-                    28.8,
-                    66.2
-                  ]
-                },
-                "speed": 100,
-                "duration": 5200,
-                "focus": false
-              }
-            ]
-          }
-        ],
-        [
-          "설오",
-          "……가볍습니다.",
-          {
-            "rowId": "8.outro:so-light"
-          }
-        ],
-        [
           "담허",
-          "사람이 내렸으니 가벼운 게지.",
+          "가 보세. 이번엔 우리가 먼저 받아야겠어.",
           {
-            "rowId": "8.outro:nobody-on-it"
+            "rowId": "8.outro:we-take-it-first",
+            "portraitExpression": "emotion.resolve"
           }
         ],
         [
           "서술",
           "",
           {
-            "rowId": "8.outro:the-doors-close",
+            "rowId": "8.outro:between-their-backs",
             "kind": "narration",
-            "silent": 5.4,
+            "silent": 7.6,
             "direction": [
               {
-                "type": "place",
-                "actor": "p-knight",
-                "to": {
-                  "site": [
-                    31.0,
-                    61.6
-                  ]
-                },
-                "look": {
-                  "site": [
-                    28.4,
-                    62.2
-                  ]
-                }
-              },
-              {
-                "type": "place",
+                "type": "move",
                 "actor": "p-archer",
-                "to": {
-                  "site": [
-                    26.6,
-                    65.4
-                  ]
-                },
-                "look": {
-                  "site": [
-                    26.6,
-                    63.0
-                  ]
-                }
-              },
-              {
-                "type": "place",
-                "actor": "p-mage",
-                "to": {
-                  "site": [
-                    30.0,
-                    65.4
-                  ]
-                },
-                "look": {
-                  "site": [
-                    26.8,
-                    62.4
-                  ]
-                }
-              }
-            ]
-          }
-        ],
-        [
-          "휘겸",
-          "저 장승들, 하나같이 등을 보이고 섰소.",
-          {
-            "rowId": "8.outro:their-backs",
-            "direction": [
-              {
-                "type": "place",
-                "actor": "p-knight",
-                "to": {
-                  "site": [
-                    56.0,
-                    9.6
-                  ]
-                },
-                "look": {
-                  "site": [
-                    58,
-                    4
-                  ]
-                }
-              },
-              {
-                "type": "place",
-                "actor": "p-archer",
-                "to": {
-                  "site": [
-                    57.5,
-                    8.4
-                  ]
-                },
-                "look": {
-                  "site": [
-                    57.6,
-                    4
-                  ]
-                }
-              },
-              {
-                "type": "place",
-                "actor": "p-mage",
                 "to": {
                   "site": [
                     59.2,
-                    9.9
+                    5.0
                   ]
                 },
-                "look": {
-                  "site": [
-                    58,
-                    4
-                  ]
-                }
-              }
-            ]
-          }
-        ],
-        [
-          "설오",
-          "뽑아서 돌려 심었습니다. 마을 쪽이 아니라 저 위를 보게요.",
-          {
-            "rowId": "8.outro:dug-up-and-turned"
-          }
-        ],
-        [
-          "담허",
-          "밖에서 오는 걸 막으라고 세우는 건데…….",
-          {
-            "rowId": "8.outro:what-they-are-for"
-          }
-        ],
-        [
-          "서술",
-          "",
-          {
-            "rowId": "8.outro:one-step-over",
-            "kind": "narration",
-            "silent": 9.6,
-            "direction": [
-              {
-                "type": "move",
-                "actor": "p-archer",
-                "to": {
-                  "site": [
-                    57.62,
-                    5.3
-                  ]
-                },
-                "speed": 140,
-                "duration": 2400,
-                "focus": false,
-                "delay": 300
-              },
-              {
-                "type": "move",
-                "actor": "p-archer",
-                "to": {
-                  "site": [
-                    57.55,
-                    7.5
-                  ]
-                },
-                "speed": 140,
-                "duration": 1800,
-                "focus": false,
-                "delay": 4000
-              },
-              {
-                "type": "move",
-                "actor": "p-archer",
-                "to": {
-                  "site": [
-                    57.7,
-                    4.3
-                  ]
-                },
-                "speed": 140,
-                "duration": 2600,
-                "focus": false,
-                "delay": 6400
-              },
-              {
-                "type": "move",
-                "actor": "p-knight",
-                "to": {
-                  "site": [
-                    57.2,
-                    5.9
-                  ]
-                },
-                "speed": 140,
-                "duration": 2800,
-                "focus": false,
-                "delay": 6900
+                "speed": 185,
+                "duration": 7400,
+                "focus": false
               },
               {
                 "type": "move",
                 "actor": "p-mage",
                 "to": {
                   "site": [
-                    58.4,
-                    6.3
+                    60.6,
+                    4.0
                   ]
                 },
-                "speed": 130,
-                "duration": 2800,
-                "focus": false,
-                "delay": 7000
+                "speed": 175,
+                "duration": 7400,
+                "delay": 300,
+                "focus": false
+              },
+              {
+                "type": "move",
+                "actor": "p-knight",
+                "to": {
+                  "site": [
+                    61.0,
+                    2.4
+                  ]
+                },
+                "speed": 175,
+                "duration": 7400,
+                "delay": 700,
+                "focus": false
               }
             ]
           }
@@ -3486,12 +3222,12 @@
       ],
       "storyFollowups": [],
       "narration": [
-        "돌당골 창고 앞 등성이. 홍만의 장례에 썼던 상여가 메는 사람 없이 양쪽 말뚝 사이를 오가고 있었다."
+        "돌당골 뒤 등성이 너머, 장승 수백 기가 골짜기를 채우고 서 있었다. 하나같이 마을을 등지고 막힌 굴 하나를 바라보고 있었다."
       ],
-      "storySummary": "홍만의 장례에 썼던 빈 상여에 이름 모를 넋이 들어 등성이를 오가고 있었다. 소단이 매어 둔 줄을 풀어 주고 상여를 제 창고에 도로 들였다. 창고 뒤 골짜기의 장승들은 모두 마을을 등지고 윗마당 쪽을 보게 돌려 심겨 있었다.",
-      "goal": "등성이 양 끝의 말뚝을 부수고 창고로 돌아간 상여를 멈추기",
-      "narrationArt": "bier",
-      "guide": "말뚝 하나를 부수면 상여는 남은 말뚝 쪽에만 매입니다. 둘 다 부수면 창고 앞마당까지 걸어갑니다. 가는 길을 막아서거나 먼저 쏴도 됩니다."
+      "storySummary": "장승골의 장승들은 마을을 등진 채 부적과 대못으로 막은 굴을 보고 서 있었다. 굴에서는 곁에 있는 사람의 목소리가 났다. 장승 몇이 줄을 메고 돌문을 끌어 올렸고, 일행은 문을 도로 닫았다. 문이 닫히자 윗마당으로 이어진 소단의 붉은 줄이 크게 튀었다.",
+      "goal": "장승들이 끌어 올리는 돌문을 닫아라",
+      "narrationArt": "valley",
+      "guide": "장승들이 줄을 메고 뒷걸음질할 때마다 돌문이 올라갑니다. 끄는 장승이 쓰러지거나 줄에서 밀려나면 문이 내려오고, 줄이나 물레가 부서지면 더는 끌지 못합니다. 문이 끝까지 열리면 패배합니다."
     },
     "9": {
       "story": [
@@ -10920,130 +10656,6 @@
         }
       ]
     ],
-    "8.events.stage8-first-seal": [
-      [
-        "담허",
-        "한쪽이 풀렸네! 남은 줄에 다 실리기 전에 저쪽도 끊게!",
-        {
-          "storyId": "act1-v6:event-8-stage8-first-seal",
-          "delivery": "dialogue",
-          "storyTitle": "돌아오는 빈 상여 · 말뚝 하나",
-          "rowId": "8.events.stage8-first-seal:one-end"
-        }
-      ],
-      [
-        "휘겸",
-        "창고 뒤에서도 기어 나오오. 산개 둘에 상두꾼 둘이오.",
-        {
-          "storyId": "act1-v6:event-8-stage8-first-seal",
-          "delivery": "dialogue",
-          "storyTitle": "돌아오는 빈 상여 · 말뚝 하나",
-          "rowId": "8.events.stage8-first-seal:behind-the-store"
-        }
-      ]
-    ],
-    "8.events.let-go": [
-      [
-        "서술",
-        "",
-        {
-          "storyId": "act1-v6:event-8-let-go",
-          "delivery": "dialogue",
-          "storyTitle": "돌아오는 빈 상여 · 줄이 풀리다",
-          "rowId": "8.events.let-go:the-cord-goes",
-          "kind": "narration",
-          "silent": 3.6
-        }
-      ],
-      [
-        "담허",
-        "줄이 순하게 빠졌네. 그 애 손도 이제 비었을 게야.",
-        {
-          "storyId": "act1-v6:event-8-let-go",
-          "delivery": "dialogue",
-          "storyTitle": "돌아오는 빈 상여 · 줄이 풀리다",
-          "rowId": "8.events.let-go:her-hands"
-        }
-      ],
-      [
-        "설오",
-        "상여가 내려갑니다. 창고로 갑니다.",
-        {
-          "storyId": "act1-v6:event-8-let-go",
-          "delivery": "dialogue",
-          "storyTitle": "돌아오는 빈 상여 · 줄이 풀리다",
-          "rowId": "8.events.let-go:it-goes-home"
-        }
-      ]
-    ],
-    "8.events.stage8-settled-crows": [
-      [
-        "휘겸",
-        "제집 앞에 섰소. 지붕 위에 까마귀요!",
-        {
-          "storyId": "act1-v6:event-8-stage8-settled-crows",
-          "delivery": "dialogue",
-          "storyTitle": "돌아오는 빈 상여 · 창고 앞마당",
-          "rowId": "8.events.stage8-settled-crows:home"
-        }
-      ]
-    ],
-    "8.events.stage8-low-health": [
-      [
-        "설오",
-        "아랫길에서 더 올라옵니다! 상여 쪽으로 갑니다!",
-        {
-          "storyId": "act1-v6:event-8-stage8-low-health",
-          "delivery": "dialogue",
-          "storyTitle": "돌아오는 빈 상여 · 창고 앞마당",
-          "rowId": "8.events.stage8-low-health:from-below"
-        }
-      ]
-    ],
-    "8.events.posts-turn": [
-      [
-        "설오",
-        "방금…… 장승이 돌아봤습니다.",
-        {
-          "storyId": "act1-v6:event-8-posts-turn",
-          "delivery": "dialogue",
-          "storyTitle": "돌아오는 빈 상여 · 돌아선 장승",
-          "rowId": "8.events.posts-turn:it-looked"
-        }
-      ]
-    ],
-    "8.trace-store": [
-      [
-        "설오",
-        "안이 먼지투성이인데 상여 놓였던 자리만 말끔합니다.",
-        {
-          "rowId": "8.trace-store:the-clean-place"
-        }
-      ],
-      [
-        "담허",
-        "빗장이 안에서 밀려 부러졌구먼. 밖에서 연 게 아닐세.",
-        {
-          "rowId": "8.trace-store:from-inside"
-        }
-      ]
-    ],
-    "8.trace-rite": [
-      [
-        "담허",
-        "쌀도 술도 올려놓고, 금줄은 반만 꼬다 말았네. 하던 중에 자리를 떴어.",
-        {
-          "rowId": "8.trace-rite:half-twisted"
-        }
-      ],
-      [
-        "휘겸",
-        "장승을 뽑아서 돌려 심었소. 흙이 아직 무르오.",
-        {
-          "rowId": "8.trace-rite:turned-round"
-        }
-      ]
-    ],
     "9.events.two-trees": [
       [
         "서술",
@@ -11153,6 +10765,112 @@
         "안개요. 저 밑에도 사는 사람이 있을 텐데 불빛이 하나 없소.",
         {
           "rowId": "10.trace-view:no-light-below"
+        }
+      ]
+    ],
+    "8.events.posts-turn": [
+      [
+        "설오",
+        "방금…… 장승이 돌아봤습니다.",
+        {
+          "storyId": "act1-v6:event-8-posts-turn",
+          "delivery": "dialogue",
+          "storyTitle": "돌아선 장승골",
+          "rowId": "8.events.posts-turn:it-looked"
+        }
+      ]
+    ],
+    "8.events.gate-rush": [
+      [
+        "휘겸",
+        "문틈으로 들어가려 하오! 막아야 하오!",
+        {
+          "storyId": "act1-v6:event-8-gate-rush",
+          "delivery": "dialogue",
+          "storyTitle": "돌아선 장승골",
+          "rowId": "8.events.gate-rush:for-the-gap"
+        }
+      ]
+    ],
+    "8.events.gate-half": [
+      [
+        "굴 안쪽 · 덕수의 목소리",
+        "이리 오시오. 이제 내 손이 말을 잘 듣소.",
+        {
+          "storyId": "act1-v6:event-8-gate-half",
+          "delivery": "dialogue",
+          "storyTitle": "돌아선 장승골",
+          "rowId": "8.events.gate-half:his-hands-obey"
+        }
+      ],
+      [
+        "담허",
+        "반이나 열렸네! 줄이든 물레든, 당장 끊게!",
+        {
+          "storyId": "act1-v6:event-8-gate-half",
+          "delivery": "dialogue",
+          "storyTitle": "돌아선 장승골",
+          "rowId": "8.events.gate-half:half-open"
+        }
+      ]
+    ],
+    "8.events.gate-fell": [
+      [
+        "설오",
+        "내려앉았습니다!",
+        {
+          "storyId": "act1-v6:event-8-gate-fell",
+          "delivery": "dialogue",
+          "storyTitle": "돌아선 장승골",
+          "rowId": "8.events.gate-fell:it-is-down"
+        }
+      ]
+    ],
+    "8.trace-rope": [
+      [
+        "설오",
+        "새끼가 마당 가득입니다. 해마다 새로 꼬아 두른 모양입니다.",
+        {
+          "rowId": "8.trace-rope:every-year"
+        }
+      ],
+      [
+        "담허",
+        "묵은 줄 위에 또 감고, 또 감고. 그래도 모자랐던 게지.",
+        {
+          "rowId": "8.trace-rope:never-enough"
+        }
+      ]
+    ],
+    "8.trace-mouth": [
+      [
+        "담허",
+        "쌀도 술도 올려놓고, 금줄은 반만 꼬다 말았네. 하던 중에 자리를 떴어.",
+        {
+          "rowId": "8.trace-mouth:half-twisted"
+        }
+      ],
+      [
+        "휘겸",
+        "버팀목에 손때가 배었소. 여럿이 오래 짚고 버틴 자리요.",
+        {
+          "rowId": "8.trace-mouth:many-hands"
+        }
+      ]
+    ],
+    "8.trace-gate": [
+      [
+        "설오",
+        "이 장승은 눈에만 새로 먹칠을 했습니다.",
+        {
+          "rowId": "8.trace-gate:fresh-ink"
+        }
+      ],
+      [
+        "담허",
+        "졸지 말고 지켜보라는 게지.",
+        {
+          "rowId": "8.trace-gate:keep-awake"
         }
       ]
     ]
@@ -11333,18 +11051,18 @@
     "8": [
       [
         "담허",
-        "상엿소리는 없는데 요령만 울리는구먼.",
+        "바람도 없는데 골짜기에서 줄 당기는 소리가 나는구먼.",
         {
           "storyId": "rest-interlude-v1-8",
-          "storyTitle": "돌아오는 빈 상여",
+          "storyTitle": "돌아선 장승골",
           "optional": false,
-          "rowId": "arrival.8:77748b8525",
+          "rowId": "arrival.8:a-rope-drawn",
           "arrivalCamera": {
-            "id": "arrival.8:77748b8525",
+            "id": "arrival.8:a-rope-drawn",
             "intent": "situation",
             "targets": [
               {
-                "anchor": "bier"
+                "anchor": "start"
               }
             ],
             "padding": 80,
@@ -12146,7 +11864,7 @@
           "막동이가 준 곶감, 세어 보니 다섯 알이야. ……하나도 안 빼 먹었어.",
           {
             "storyId": "rest-optional-v1-8-archer",
-            "storyTitle": "창고 앞 길목 · 설오",
+            "storyTitle": "등성이 아랫길 · 설오",
             "optional": true,
             "rowId": "rest.8.archer:4b783faa7a",
             "portraitExpression": "emotion.concern"
@@ -12156,12 +11874,12 @@
       "mage": [
         [
           "담허",
-          "상여는 마을마다 하나를 두고 돌려 쓰지. 저 창고엔 온 동네가 한 번씩은 누웠다 간 물건이 들어 있네.",
+          "장승은 들어오는 것을 막으라고 세우지. 안을 보고 섰다면, 나오면 안 되는 게 있다는 말일세.",
           {
             "storyId": "rest-optional-v1-8-mage",
-            "storyTitle": "창고 앞 길목 · 담허",
+            "storyTitle": "등성이 아랫길 · 담허",
             "optional": true,
-            "rowId": "rest.8.mage:583cba8572",
+            "rowId": "rest.8.mage:what-must-not-come-out",
             "portraitExpression": "base"
           }
         ]
@@ -12169,12 +11887,12 @@
       "knight": [
         [
           "휘겸",
-          "발소리가 없소. 저만한 틀이 가는데 요령 소리뿐이오.",
+          "덕수 말이 걸리오. 제 목소리가 굴에서 났다고 했소.",
           {
             "storyId": "rest-optional-v1-8-knight",
-            "storyTitle": "창고 앞 길목 · 휘겸",
+            "storyTitle": "등성이 아랫길 · 휘겸",
             "optional": true,
-            "rowId": "rest.8.knight:91e6eef45e",
+            "rowId": "rest.8.knight:his-own-voice",
             "portraitExpression": "base"
           }
         ]
@@ -12185,12 +11903,12 @@
       "archer": [
         [
           "설오",
-          "연실 씨에게 일러두어야겠어. 그 상여에 탄 건 아버님이 아니었다고.",
+          "굴에서 난 건 분명 내 목소리였어. ……부르는 말투까지 같았어.",
           {
             "storyId": "rest-optional-v1-9-archer",
             "storyTitle": "윗마당 아랫길 · 설오",
             "optional": true,
-            "rowId": "rest.9.archer:f46fcd2784",
+            "rowId": "rest.9.archer:it-was-mine",
             "portraitExpression": "emotion.sorrow"
           }
         ]
@@ -13958,12 +13676,12 @@
     {
       "stageId": 8,
       "region": "연목",
-      "place": "창고 앞 등성이",
-      "event": "돌아오는 빈 상여",
+      "place": "장승골",
+      "event": "돌아선 장승골",
       "layer": "surface",
       "variant": "forest",
-      "restName": "창고 앞 길목",
-      "restDescription": "해가 넘어가자 등성이에 등불 하나가 오갔다. 길에는 아무도 없었다.",
+      "restName": "등성이 아랫길",
+      "restDescription": "해가 넘어가자 골짜기에서 사람 부르는 소리가 올라왔다. 대답하는 사람은 없었다.",
       "map": [
         1190,
         490

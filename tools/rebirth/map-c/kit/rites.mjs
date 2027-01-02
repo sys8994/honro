@@ -302,34 +302,32 @@ function kkokdu(kind){
 // Raw pine sawn yesterday: the riven faces of HR_weave, turned back on themselves along the board.
 const deal=(m,a,b,w,h,up,{q,tint=[.90,.94,1],taper=1}={})=>{const n=Math.max(1,Math.round(len(sub(b,a))/.95)),flip=q()<.5?0:1,v=q.in(.92,1.04),low=q()<.5?.757:.882;sweep(m,'HR_weave',Array.from({length:n+1},(_,i)=>mix(a,b,i/n)),{up,ring:square(.10),soft:false,size:t=>[w/2*lerp(1,taper,t),h/2],uv:(p,l,t)=>[(Math.round(t*n)+flip)%2?.640:.985,low+.108*Math.abs(((p*2+.12)%1)*2-1)],tint:(t,j)=>tint.map(c=>c*v*(.90+.18*noise(t*5,j*.7,w*40))),caps:{name:'HR_log',cell:[.667,.255,.10,.10*h/w],tint:tint.map(c=>c*1.5)}});};
 
-function bier(walked=false){
-  const m=new Model(),cloth=new Model(),q=rng(202),o=rng(61),by=.324,bx=.46,ty=1.655,S=[-1,1],white=[.88,.96,1.0],pw=.50,pz=1.12,foot=walked?-.01:.05;
+function bier(){
+  const m=new Model(),cloth=new Model(),q=rng(202),o=rng(61),by=.324,bx=.46,ty=1.655,S=[-1,1],white=[.88,.96,1.0],pw=.50,pz=1.12,foot=.05;
   const straw={tint:[.86,.78,.60]};
   // Two young pines carry everything; four lighter poles are roped across them.
   for(const s of S)pole(m,[[s*(bx+.016),by+.014,-1.84],[s*(bx-.008),by-.008,-.95],[s*(bx+.008),by,.05],[s*(bx-.006),by+.004,.95],[s*(bx+.012),by+.026,1.84]],.053,.045,{q,name:'HR_wood',sides:8,step:.5,dark:1.05});
   for(const z of [-1.24,-.44,.40,1.25]){const e=q.in(.57,.62),f=q.in(.57,.62),d=q.in(-.02,.02);pole(m,[[-e,.401,z-d],[0,.399,z+.008],[f,.401,z+d]],.029,.026,{q,name:'HR_heart',sides:6,step:.6,dark:.84});for(const s of S)hitch(m,[s*bx,.374,z],.05,.028,.0075,straw);}
-  for(const [i,x] of [-.30,-.10,.10,.30].entries()){const off=walked&&i===2?.045:0,cut=walked&&i===3?.24:0;plank(m,[x+off*1.2,.441,-1.10+q.in(-.03,.03)],[x-off*.6,.441,1.06-cut+q.in(-.03,.03)],.188,.021,{q,name:'HR_heart',dark:.94,warp:.0012,segments:3});}
+  for(const [i,x] of [-.30,-.10,.10,.30].entries()){const off=0,cut=0;plank(m,[x+off*1.2,.441,-1.10+q.in(-.03,.03)],[x-off*.6,.441,1.06-cut+q.in(-.03,.03)],.188,.021,{q,name:'HR_heart',dark:.94,warp:.0012,segments:3});}
   for(const s of S)for(const z of [-.84,.84])pole(m,[[s*bx,by-.02,z],[s*(bx+.022),foot,z*1.03]],.036,.031,{q,name:'HR_wood',sides:6,step:.6,dark:.9});
-  // Posts stand in holes in the beams. After a day alone, the right front one has snapped.
-  const post=(sx,sz)=>[[sx*bx,by+.02,sz*(pz-.02)],[sx*(bx+.012),.95,sz*(pz-.008)],[sx*pw,1.692,sz*pz]],broken=(sx,sz)=>walked&&sx>0&&sz>0,stub=[bx+.012,.925,pz-.008];
+  // Posts stand in holes in the beams.
+  const post=(sx,sz)=>[[sx*bx,by+.02,sz*(pz-.02)],[sx*(bx+.012),.95,sz*(pz-.008)],[sx*pw,1.692,sz*pz]];
   for(const sx of S)for(const sz of S){
-    if(!broken(sx,sz)){pole(m,post(sx,sz),.022,.017,{q,name:'HR_heart',sides:6,step:.4,dark:1.02});lash(m,[sx*(pw+.008),1.655,sz*(pz+.008)],[0,1,0],()=>.036,.0055,3,{steps:7,sides:3,lean:.012,...straw});continue;}
-    pole(m,[post(1,1)[0],stub],.022,.020,{q,name:'HR_heart',sides:6,step:.4,dark:1.02});q();
-    for(let i=0;i<4;i++){const a=i*1.7+.4,b=[Math.cos(a)*.011,0,Math.sin(a)*.011],l=[.13,.05,.09,.04][i];sweep(m,'HR_wood',[add(stub,b,1).map((v,k)=>k===1?v-.02:v),add(add(stub,b,1.5),[.012*(i-1),l,.010*(i-1)])],{ring:round(3),size:t=>lerp(.012,.0015,t),uv:(u,k)=>[u*.05+i*.2,k],tint:()=>[1.05,.95,.76]});}
+    pole(m,post(sx,sz),.022,.017,{q,name:'HR_heart',sides:6,step:.4,dark:1.02});lash(m,[sx*(pw+.008),1.655,sz*(pz+.008)],[0,1,0],()=>.036,.0055,3,{steps:7,sides:3,lean:.012,...straw});
   }
   // Rails: ends below, sides above, and one long bowed stick down the middle that also carries the two lights.
-  const rail=(a,b,r=.0145)=>pole(m,[a,mix(a,b,.5).map((v,k)=>k===1?v-.008:v),b],r,r*.88,{q,name:'HR_heart',sides:5,step:.6,dark:.96}),low=walked?.965:ty,mid=walked?(ty+low)/2+.03:1.669;
+  const rail=(a,b,r=.0145)=>pole(m,[a,mix(a,b,.5).map((v,k)=>k===1?v-.008:v),b],r,r*.88,{q,name:'HR_heart',sides:5,step:.6,dark:.96}),low=ty,mid=1.669;
   rail([-pw-.07,1.640,-pz-.033],[pw+.06,1.642,-pz-.033]);rail([-pw-.033,1.669,-pz-.07],[-pw-.033,1.667,pz+.06]);
-  rail([-pw-.06,walked?1.700:1.640,pz+.033],[pw+.07,low-(walked?.045:.013),pz+.033]);rail([pw+.033,walked?1.690:1.668,-pz-.06],[pw+.033,low+(walked?-.02:.014),pz+.07]);
-  if(walked)lash(m,add(stub,[.010,.035,.016]),[0,1,0],()=>.040,.0055,3.5,{steps:7,sides:3,lean:.02,...straw});
-  const ridge=[[0,1.700,-1.37],[.004,1.669,-pz-.03],[-.012,walked?1.60:1.735,0],[.006,mid,pz+.03],[0,mid+(walked?-.02:.032),1.37]],hook=S.map(s=>s<0?[0,1.704,-1.335]:[0,mid+(walked?-.008:.034),1.335]);
+  rail([-pw-.06,1.640,pz+.033],[pw+.07,low-(.013),pz+.033]);rail([pw+.033,1.668,-pz-.06],[pw+.033,low+(.014),pz+.07]);
+  
+  const ridge=[[0,1.700,-1.37],[.004,1.669,-pz-.03],[-.012,1.735,0],[.006,mid,pz+.03],[0,mid+(.032),1.37]],hook=S.map(s=>s<0?[0,1.704,-1.335]:[0,mid+(.034),1.335]);
   pole(m,ridge,.0155,.0125,{q,name:'HR_wood',sides:6,step:.34,dark:1.0});
   for(const [i,s] of S.entries()){const p=hook[i];pole(m,[add(p,[0,-.012,-s*.045]),add(p,[0,.020,-s*.012]),add(p,[0,.066,s*.004])],.0095,.006,{q,name:'HR_wood',sides:5,step:.2});lash(m,[0,s<0?1.655:mid-.014,s*(pz+.032)],[0,0,1],()=>.030,.005,2.5,{steps:6,sides:3,...straw});}
   // The canopy lies on the sides and the bowed stick, and bellies between.
   const roof=(u,v)=>{const x=u*2-1,z=v*2-1,k=Math.abs(x),up=1.698+.064*(1-z*z),e=1.692+.014*smooth(k*Math.abs(z),.75,1);return [x*(pw+.050+.012*Math.sin(v*9)),lerp(up,e,k**1.3)-.060*Math.sin(Math.PI*k)*(.62+.38*Math.cos(z*1.5))+.016*(noise(x*2.6+3,z*4.4,2)-.5),z*(pz+.052)];};
-  const linen=(u,s,p=[0,0,0])=>mul(mix(white,[.74,.69,.58],walked?.35+.5*smooth(fbm(u*4,s*3,p[2]*2,2),.4,.7):.28*smooth(fbm(u*3+p[2],s*4,3,2),.45,.7)),.90+.2*noise(u*9,s*7,p[2]*3));
+  const linen=(u,s,p=[0,0,0])=>mul(mix(white,[.74,.69,.58],.28*smooth(fbm(u*3+p[2],s*4,3,2),.45,.7)),.90+.2*noise(u*9,s*7,p[2]*3));
   const edge=(at,L,cols,phase,slack=1.7)=>{const trim=u=>1+.30*(noise(u*4.3,phase*9,1)-.5)+.05*(noise(u*17,phase*9,2)-.5);sheet(cloth,(u,s)=>{const [p,out]=at(u);return add(add(p,out,.010*smooth(s,0,.04)+.030*Math.sin(u*cols*1.05+phase*7)*(s/L)**1.2),[0,-s,0]);},{cols,rows:[0,.05,L*.55,L],dye:(u,s)=>linen(u+phase,s),phase,twist:.6,slack,trim});};
-  if(!walked){
+  {
     drape(m,roof,[12,14],{tint:(u,v,p)=>linen(u*2,v*3,p)});
     edge(u=>[roof(0,u),[-1,0,0]],.24,12,.1);edge(u=>[roof(1,1-u),[1,0,0]],.23,12,.43);edge(u=>[roof(u,1),[0,0,1]],.22,6,.71);edge(u=>[roof(1-u,0),[0,0,-1]],.24,6,.87);
     // The coffin, its hemp, and the ropes that hold both down to the beams.
@@ -343,32 +341,20 @@ function bier(walked=false){
     drape(m,(u,v,i,j)=>{const z=rows[j],[x,y]=cross_[i],side=smooth(Math.abs(x),W-.02,W+.03),loose=1-.85*Math.max(...ties.map(t=>Math.exp(-(((z-t)/.05)**2)))),t=(z+.95)/1.88,k=(w(t)+.036)/W;return [x*k+Math.sign(x)*side*loose*(.018*Math.sin(z*15+x*4)+.014),y+loose*.008*(noise(z*9,x*8,2))-(i%14?0:.055*(noise(z*5,x*3,4)-.4))*1,z+(j%16?0:.05*(noise(x*9,z,3)-.5))];},[14,16],{tint:(u,v,p)=>mul([.84,.74,.56],.86+.26*noise(p[0]*7,p[1]*7,p[2]*5))});
     for(const z of ties){const k=w((z+.95)/1.88)+.036;cord(m,[[-bx+.01,.262,z],[-bx-.055,by+.01,z+.012],[-k-.085,.52,z+.004],[-k-.012,.778,z],[-k+.026,.822,z],[0,.825,z-.006],[k-.026,.822,z],[k+.012,.778,z],[k+.085,.52,z-.006],[bx+.055,by+.01,z-.012],[bx-.01,.262,z]],.0085,{sides:4,step:9,...straw});}
     flower(m,[.030,.822,.30],[.10,1,.16],.066,white,o);
-  }else{
-    // Torn loose on the right; the rest has slid over the left side and hangs there.
-    drape(m,(u,v)=>{const far=.52*lerp(1,.12,smooth(v,.05,1))*(1+.55*(noise(v*8,2,3)-.5)),[x,y,z]=roof(u*far,v*.52);return [x,y-.07*Math.sin(Math.PI*u)*smooth(v,.1,.6)-.16*u*u*smooth(v,.05,.5),z+.05*u*(noise(v*11,1,1)-.5)];},[6,11],{tint:(u,v,p)=>linen(u*2,v*3,p)});
-    const L=.98,at=u=>lerp(-pz-.06,.52,u);
-    sheet(cloth,(u,s)=>[-pw-.052-.020*smooth(s,0,.1)-(.030+.028*Math.sin(u*13)+.012*Math.sin(u*29+1))*smooth(s,.03,.5),1.688-s-.02*Math.sin(u*TAU)*s,at(u)+(.10*(u-.4)*-s)+.02*Math.sin(s*7+u*5)],{cols:16,rows:[0,.05,.16,.30,.45,.61,.79,L],dye:(u,s)=>mix(linen(u*3,s*2,[0,0,u]),[.40,.32,.23],.55*smooth(s+.3*noise(u*6,1,2),.62,1.05)),phase:.2,twist:.5,slack:.85,trim:u=>lerp(1,.42,smooth(u,.45,1))*(.82+.36*noise(u*5.5,3,1))+.10*(noise(u*21,1,1)-.5)});
-    for(const [x,z,l,w,p] of [[-pw-.05,.80,.34,.050,.3],[pw+.045,-.78,.46,.062,.6],[.30,-pz-.05,.30,.045,.8],[pw+.045,.34,.22,.036,.1]])strip(cloth,[x,(x>.4?lerp(1.690,low,(z+pz)/(2*pz)):1.66)-.010,z],{yaw:Math.abs(x)>.4?Math.PI/2:0,width:w,length:l,dye:linen(p,1),phase:p,q:o,slack:1.1,worn:.3});
-    // What held the coffin was cut, or let go.
-    for(const [s,z,l] of [[-1,-.54,.30],[1,.03,.34],[1,.58,.24]])cord(m,[[s*(bx-.05),by+.03,z],[s*bx,by+.060,z],[s*(bx+.058),by,z+.01],[s*(bx+.066),by-l*.45,z+.02],[s*(bx+.075),Math.max(.012,by-l),z+.05],...(l>.3?[[s*(bx+.115),.010,z+.13]]:[])],.0085,{sides:4,step:.12,...straw,caps:{cell:[.0625,.94,.03,.03]}});
   }
   // Loops for the bearers' shoulders.
   for(const s of S)for(const [i,z] of [-1.50,-.10,1.52].entries()){
-    const b=by+(Math.abs(z)>1?.012:0),x=s*bx,g=.056;if(walked&&(i+(s>0))%3===1)continue;
+    const b=by+(Math.abs(z)>1?.012:0),x=s*bx,g=.056;
     cord(m,[[x-s*g*.9,b-.01,z-.16],[x-s*.02,b+g,z-.158],[x+s*g,b+.012,z-.150],[x+s*(g+.004),b-.08,z-.125],[x+s*(g+.010),b-.185,z-.045],[x+s*(g+.010),b-.19,z+.045],[x+s*(g+.004),b-.08,z+.125],[x+s*g,b+.012,z+.150],[x-s*.02,b+g,z+.158],[x-s*g*.9,b-.01,z+.16]],.0095,{sides:3,step:.12,tint:[.80,.74,.60]});
   }
   // Company at the front.
   deal(m,[-.40,.441,1.252],[.40,.441,1.252],.205,.022,[0,1,0],{q:o,tint:[.72,.68,.62]});
-  m.stand(kkokdu('woman'),{at:[.20,.473,1.262],yaw:-.10,scale:1.02});if(!walked)m.stand(kkokdu('rider'),{at:[-.19,.473,1.250],yaw:.08,scale:1.02});
+  m.stand(kkokdu('woman'),{at:[.20,.473,1.262],yaw:-.10,scale:1.02});m.stand(kkokdu('rider'),{at:[-.19,.473,1.250],yaw:.08,scale:1.02});
   // Paper flowers, folded by whoever could sit still that night.
-  const red=walked?[.31,.105,.085]:[.37,.080,.066],bloom=walked?[[-1,1,red,.070,.35],[-1,-1,white,.060,.8]]:[[-1,1,red,.078,0],[1,1,white,.076,0],[-1,-1,white,.074,0],[1,-1,white,.078,0]];
+  const red=[.37,.080,.066],bloom=[[-1,1,red,.078,0],[1,1,white,.076,0],[-1,-1,white,.074,0],[1,-1,white,.078,0]];
   for(const [sx,sz,dye,r,c] of bloom)flower(m,[sx*(pw+.012),1.706,sz*(pz+.012)],unit([sx*.42,1,sz*.42]),r,dye,o,c);
-  for(const [x,z,r,dx,dz] of walked?[[-pw-.045,-.30,.050,-1,0]]:[[-pw-.052,-.44,.060,-1,0],[-pw-.052,.46,.064,-1,0],[pw+.052,-.36,.062,1,0],[pw+.052,.42,.058,1,0],[.26,pz+.054,.056,0,1],[-.24,-pz-.054,.058,0,-1]])flower(m,[x,1.688,z],unit([dx*.9,.55,dz*.9]),r,white,o,walked?.7:0);
-  if(walked){
-    // Clods round the beams and feet, splashes above them.
-    for(const [s,z,l] of [[-1,-1.45,.34],[-1,.62,.42],[1,-.72,.30],[1,1.38,.36],[1,.12,.24],[-1,1.62,.20]]){const y=by+(Math.abs(z)>1.2?.010:0);sweep(m,'HR_mud',[0,.2,.5,.8,1].map(t=>[s*(bx+.004),y-.006-.010*Math.sin(t*3),z+(t-.5)*l]),{ring:round(7),soft:true,size:t=>.034+.026*Math.sin(Math.PI*clamp(t*.9+.05))**.5,jitter:(t,j)=>1+.42*(noise(t*7,j*1.9,z+s)-.5),uv:(u,k)=>[u*.5+z,k/.8],tint:t=>mul([.66,.64,.62],.8+.4*noise(t*6,z,1))});}
-    soil(m,(p)=>{const w=fbm(p[0]*7,p[1]*5,p[2]*4,3),k=smooth(.62-p[1]+.5*(w-.5),.10,.36);return k>0?[[.30,.225,.160],.80*k]:null;});
-  }else soil(m,p=>{const k=smooth(.24-p[1],.02,.18);return k>0?[[.34,.27,.20],.5*k]:null;});
+  for(const [x,z,r,dx,dz] of [[-pw-.052,-.44,.060,-1,0],[-pw-.052,.46,.064,-1,0],[pw+.052,-.36,.062,1,0],[pw+.052,.42,.058,1,0],[.26,pz+.054,.056,0,1],[-.24,-pz-.054,.058,0,-1]])flower(m,[x,1.688,z],unit([dx*.9,.55,dz*.9]),r,white,o,0);
+  soil(m,p=>{const k=smooth(.24-p[1],.02,.18);return k>0?[[.34,.27,.20],.5*k]:null;});
   return {body:m,cloth};
 }
 
@@ -612,7 +598,6 @@ export const models={
   pine_torch:[pineTorch,{reach:.20,floor:.16,mid:.45,far:.18,error:.02}],
   spirit_cairn:[spiritCairn,{reach:.30,floor:.12,mid:.42,far:.14}],
   bier:[()=>bier(),{reach:.45,floor:.12,mid:.36,far:.10,error:.03}],
-  bier_empty:[()=>bier(true),{reach:.45,floor:.12,mid:.36,far:.10,error:.03}],
   manjang_v1:[manjang.poor,{reach:.12,mid:.45,far:.16}],
   manjang_v2:[manjang.hills,{reach:.12,mid:.45,far:.16}],
   manjang_v3:[manjang.name,{reach:.12,mid:.45,far:.16}],

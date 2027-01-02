@@ -1568,6 +1568,135 @@
       ]
     }
   },
+  "act1-seal-slab": {
+    "name": "봉인된 돌문",
+    "regionTags": [
+      "mountain"
+    ],
+    "search": "돌문 봉인 굴",
+    "type": "landmark",
+    "width": 220,
+    "height": 198,
+    "rx": 110,
+    "ry": 8,
+    "anchor": [
+      0.5,
+      0.84
+    ],
+    "movement": true,
+    "projectile": true,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "library": "props",
+      "model": "act2-stone-gate#slab,slab-ropes",
+      "axes": [
+        1,
+        1,
+        1
+      ],
+      "solid": [
+        5.5,
+        0.56,
+        4.9
+      ]
+    },
+    "physical": {
+      "material": "stone",
+      "height": 4.9
+    },
+    "collisionRings": [
+      [
+        [
+          [
+            2.75,
+            -0.03,
+            -0.28
+          ],
+          [
+            2.75,
+            -0.03,
+            0.28
+          ],
+          [
+            -2.75,
+            -0.03,
+            0.28
+          ],
+          [
+            -2.75,
+            -0.03,
+            -0.28
+          ]
+        ],
+        [
+          [
+            2.75,
+            4.9,
+            -0.28
+          ],
+          [
+            2.75,
+            4.9,
+            0.28
+          ],
+          [
+            -2.75,
+            4.9,
+            0.28
+          ],
+          [
+            -2.75,
+            4.9,
+            -0.28
+          ]
+        ]
+      ]
+    ]
+  },
+  "jangseung-great": {
+    "name": "밑동 삭은 큰 장승",
+    "regionTags": [
+      "mountain"
+    ],
+    "type": "ground",
+    "width": 36,
+    "height": 168,
+    "rx": 18,
+    "ry": 12.375,
+    "anchor": [
+      0.5,
+      0.84
+    ],
+    "movement": true,
+    "projectile": true,
+    "physical": {
+      "material": "wood",
+      "height": 3.7
+    },
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "axes": [
+        1.95,
+        1.95,
+        1.95
+      ],
+      "solid": [
+        0.9,
+        1.0,
+        4.1
+      ]
+    }
+  },
   "jangseung-worn": {
     "regionTags": [
       "mountain"

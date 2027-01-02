@@ -8,7 +8,7 @@ const bodies = {
   porter:[61,.51,.20,.27],medium:[60,.52,.19,.27],villager:[58,.50,.18,.29],villager_woman:[57,.50,.19,.27],
   possessed:[62,.53,.19,.28],mourner:[64,.49,.22,.27],shade:[66,.52,.19,.30],lantern:[35,.54,.25,.28],
   warden:[76,.50,.19,.31],ferry_warden:[80,.52,.24,.33],pier_warden:[78,.45,.30,.29],
-  empty_bier:[77,.48,.43,.31],funeral_bier:[72,.46,.44,.30],litter:[42,.44,.77,.25],
+  funeral_bier:[72,.46,.44,.30],litter:[42,.44,.77,.25],
   binding:[52,.52,.20,.30],ruin_gate:[82,.44,.64,.32],
   seolo: [64, .55, .16, .30], woodcutter: [42, .54, .20, .30],
   hound: [63, .36, .16, .20], boar: [70, .37, .20, .21],

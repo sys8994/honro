@@ -28,7 +28,7 @@ if args.missions:mode+='-missions'
 if args.art:mode+='-art'
 if args.frames:mode+='-frames'
 report={}
-places={1:'cart-wave',2:'procession',3:'ferry',4:'gate',5:'cleat',6:'midDeck',7:'resident2',8:'bier',9:'well',10:'ritual'}
+places={1:'cart-wave',2:'procession',3:'ferry',4:'gate',5:'cleat',6:'midDeck',7:'resident2',8:'gate-door',9:'well',10:'ritual'}
 def record():
     (args.out/(mode+'.json')).write_text(json.dumps(report,ensure_ascii=False,indent=2))
 def ready(p):

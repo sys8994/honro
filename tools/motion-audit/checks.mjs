@@ -115,10 +115,6 @@ test('creature gates catch a fixed-centre wing flip, broken leg, skating and det
     if(c==='Idle')rig.frontL1.rotateX(Math.PI);
     if(c==='Hurt')rig.core.position.y-=.2;
   },'planted slide','reversed bend','support','jaw through snout');
-  await check('empty_bier',(rig,c)=>{
-    if(c==='Attack')rig.crown.position.y+=.45;
-    if(c==='Death')rig.core.position.y+=.23;
-  },'detached','fallen contact');
   await check('ghost',(rig,c)=>{
     if(c==='Prepare')rig.foreL.position.y+=.53;
   },'skin seam');

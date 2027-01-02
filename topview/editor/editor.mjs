@@ -61,7 +61,7 @@ const assetNames={pine_a:'소나무',pine_b:'굽은 소나무',rock_small:'작�
   shrine:'사당',hut:'주막 본채 · 초가',shed:'주막 별채 · 곳간',lookout:'망루',ruin_gate:'폐허 문',stone_lantern:'석등',grain_cart:'곡물 수레',shrub:'관목',
   stump:'그루터기',bedrock:'너럭바위',palisade:'목책',cargo:'짐 더미',well:'우물',guardtree:'당산나무',washstones:'물가 돌',
   erratic:'선바위',broken_pier:'끊어진 잔교',bell_rack:'종틀',altar:'제단',funeral_flags:'상여 깃발',terrace_wall:'돌담',
-  'jangseung-watch':'장승 · 지킴', 'jangseung-quiet':'장승 · 고요', 'jangseung-worn':'장승 · 풍화',
+  'jangseung-watch':'장승 · 지킴', 'jangseung-quiet':'장승 · 고요', 'jangseung-worn':'장승 · 풍화', 'jangseung-great':'장승 · 밑동 삭은 큰 장승',
   'tavern-daybed':'주막 평상', 'tavern-eave-lantern':'처마 한지등','naru-pine':'나루 소나무',pier:'나루 잔교',
   'soul-knot-rust':'혼매듭 · 적갈색','soul-knot-wine':'혼매듭 · 자주색','soul-knot-violet':'혼매듭 · 보라색'};
 const favorites=['pine_a','pine_b','rock_small','rock_large','stone_lantern','shrub','lookout','hut','shrine','jangseung-watch'];
@@ -2627,7 +2627,7 @@ async function openMap(forceImport=false) {
 }
 function openAct1() {
   const titles=['연목 고갯길','강 건너 상여길','서낭나루','문 밖에 남은 사람들',
-    '폭포 틈의 한 발','끊어진 나무다리','돌당골','돌아오는 빈 상여','바람 없는 마당','소단 — 놓지 못한 밤'];
+    '폭포 틈의 한 발','끊어진 나무다리','돌당골','돌아선 장승골','바람 없는 마당','소단 — 놓지 못한 밤'];
   const maps=titles.map((title,i)=>{
     const stage=i+1,id=`act1-${String(stage).padStart(2,'0')}`;
     return {id,stage,title,source:new URL(`../editable/cte/${id}/final.hmap.json`,import.meta.url)};

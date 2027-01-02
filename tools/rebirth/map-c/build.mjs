@@ -143,7 +143,7 @@ const settle=()=>{
     const hit=/^(\S+): embedded body .*\(cell (\d+),(\d+)/.exec(error.message);if(!hit||tries>160)throw error;
     const x=ox+(+hit[2]+.5)*cell,y=oy+(+hit[3]+.5)*cell,near=source.entities.filter(e=>!fixed.has(e.id)&&Math.hypot(e.x-x,e.y-y)<(reach[e.asset]??1)*(e.scale??1)+cell*1.5);
     if(near.length)yields(near);
-    else if(!yieldStone(hit[1],x,y)){console.log('! rock taken out',hit[1],x.toFixed(1),y.toFixed(1));source.terrainBodies=source.terrainBodies.filter(b=>b.id!==hit[1]);}
+    else if(!yieldStone(hit[1],x,y)){console.log('! rock taken out',hit[1],x.toFixed(1),y.toFixed(1),error.message.slice(-60));source.terrainBodies=source.terrainBodies.filter(b=>b.id!==hit[1]);}
   }
 };
 let packet=settle();const why={};

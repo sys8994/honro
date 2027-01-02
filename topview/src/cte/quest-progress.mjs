@@ -38,6 +38,7 @@ const types = Object.freeze({
   ritual:{ref:'marker',role:'ritual',title:(n,s)=>n+'에서 '+(s.actionName||'의식 시작'),condition:(n,s)=>s.performer?koreanParticle(s.performer,'이','가')+' '+(s.areaName??n)+'에 들어가야 합니다.':'의식 담당자가 '+n+'에 들어가야 합니다.',input:'의식 시작',action:'ritual'},
   install:{ref:'marker',role:'ritual',title:n=>n+' 설치',condition:()=> '설치할 터 안에 서고 가까운 위협이 없어야 합니다.',input:'설치',action:'receiver'},
   destroy:{ref:'object',role:'destructible',title:n=>n+' 파괴',condition:()=> '대상의 내구도가 모두 소진되면 완료됩니다.'},
+  gate:{ref:'anchor',role:'destructible',title:()=>'장승들이 끌어 올리는 돌문을 닫아라',condition:()=>'끄는 장승이 줄에서 떨어져 나갈수록 문이 내려옵니다.'},
   defeat:{ref:'actor',role:'hostile',title:n=>n+' 제압',condition:()=> '표시된 대상이 쓰러지면 완료됩니다.'},
   rescue:{ref:'marker',role:'rescue',title:n=>n+' 구조',condition:n=>n+' 곁에서 구조하세요. 가까운 위협이 구조를 막을 수 있습니다.',input:'구조',action:'rescue'},
   contact:{ref:'actor',role:'rescue',title:n=>n+'에 접근',condition:n=>'동행이 '+n+'에 가까이 가면 접촉이 성립합니다.'},
@@ -94,7 +95,7 @@ function objectivePhases(stage, field, settlementRounds, protectionTurns) {
       one('litter-escort','escort',actor('objective'),{...place('exit','북문 쉼터'),bearer:actor('ally-ropeguard'),after:'litter-contact'})
     ]];
     case 'rescue3':return after([byAction('rescue').map(m=>one(m.id,'rescue',marker(m.id)))]);
-    case 'bierboss':return after([breakSeals(),[one('bier','defeat',actor('boss'))]]);
+    case 'gate':return [[one('door','gate',anchor('gate-door'),{name:'돌문'})]];
     case 'prepare':return after([byAction('receiver').map(m=>one(m.id,'install',marker(m.id)))]);
     case 'sodan':return [
       [one('binding','destroy',object('sodan-binding'))],

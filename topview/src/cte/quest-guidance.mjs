@@ -66,6 +66,8 @@ const readFacts=Object.freeze({
   rescue:collected,
   ritual:(b,step,result,source)=>({source,done:!!source?.collected||!!b.honroState.ritual?.active}),
   destroy:(b,step,result,source)=>({source,done:!!source?.broken}),
+  gate:(b,step,result,source)=>{const gate=G.HonroTopview.gate(b);
+    return {source,gate,done:!gate||result.complete,progress:gate&&counter(Math.round(gate.open*100),100,'열림')};},
   defeat:(b,step,result,source)=>({source,done:!alive(source)}),
   contact:(b,step,result,source)=>({source,done:!!b.honroState.rescued}),
   escort:(b,step,result,source)=>({source,done:step.bearer?!!result.litterArrived:result.objectiveReady}),
@@ -146,6 +148,16 @@ function present(b,step,f,group,app,candidates,result){
   if(result.threats?.length){
     detail=koreanParticle(type==='escort'?name:'일행','을','를')+' 위협하는 적 '+result.threats.length+'명이 남아 있습니다.';
     for(const u of result.threats)add(u.id,u,'blocker',u.name,{unit:u});
+  }
+  if(type==='gate'&&f.gate){
+    const {open,falling,done,wheel,rope}=f.gate;
+    if(!done){
+      if(open<=.001&&!falling)detail='줄과 물레가 남아 있어 다시 끌어 올릴 수 있습니다.';
+      for(const [id,whole] of [['gate-rope',rope],['gate-wheel',wheel]]){
+        const u=battleActor(b,id);
+        if(whole&&alive(u)){const item=target(b,id,u,'destructible',u.name,{unit:u});if(item){item.status=Math.ceil(100*u.hp/(u.maxHp||u.hp))+'%';marks.push(item);}}
+      }
+    }else if(!result.threats?.length)detail='돌문이 내려앉았습니다.';
   }
   if(type==='destroy'&&source){
     metric=targetHp(source,'내구도');

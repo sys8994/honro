@@ -25,25 +25,6 @@ export function configureAirspace(b,space){
     return;
   }
 }
-export function placeBierEntries(b,space){
-  if(!b.honroStage8BierSpec||!space.map.waveSites)return;
-  function locate(entry){
-    const pair=space.map.waveSites[entry.side];if(!pair)return;
-    [entry,...(entry.alternates||[])].forEach((option,index)=>{
-      const [cx,cy]=pair[Math.min(index,pair.length-1)];
-      const x=cx*space.cell,y=cy*space.cell;
-      Object.assign(option,{x,y,spacing:180});
-      for(const [i,m] of (option.members||[]).entries()){
-        const def=globalThis.HonroWorld.archetypes[m.kind];
-        const foot=space.free({x:x+[-134,134,0][i],y:y+[30,18,-156][i]},def.r,!!def.flying);
-        if(!foot)throw Error('상여 증원 발점 '+m.role);
-        Object.assign(m,{x:foot.x,y:foot.y+def.h/2});
-      }
-    });
-    for(const alternate of entry.variants||[])locate(alternate);
-  }
-  for(const entry of Object.values(b.honroStage8BierSpec.entries))locate(entry);
-}
 // An authored beast may carry its own name and size (산군 사슴). Everything
 // that reads the actor scale follows: model, hit shapes, pick box, body, mass.
 export const siteBody=({name,scale,body})=>({...(name?{name}:null),...(scale?{tvCteActorScale:scale}:null),...(body?{folk:body}:null)});
@@ -173,10 +154,7 @@ function projectMap3Events(b,space){
     const socket=b.honroStage===1&&event.id==='cart'?'cart-wave':event.id;
     const actions=map3SpawnActions(space,socket);
     if(!actions.length)continue;
-    if(b.honroStage===8){
-      // The bier encounter owns the warning, opportunity and atomic admission.
-      event.action.n=actions.length;
-    }else event.action={type:'multi',actions};
+    event.action={type:'multi',actions};
   }
   if(b.honroStage===10){
     // Whoever comes near the post sees what is already on its way over the pass.
@@ -312,20 +290,6 @@ export function projectBattle(b,space){
     for(const q of w.any||[])condition(q);for(const q of w.all||[])condition(q);
   }
   for(const ev of b.honroEvents){condition(ev.when);action(ev.action,ev.id);}
-  const relocateEntry=o=>{
-    if(!o||typeof o!=='object')return;
-    position(o);
-    if(Number.isFinite(o.maxBossX))o.maxBossX=warp(o.maxBossX,baseline(o.maxBossX)).x;
-    if(Number.isFinite(o.minBossX))o.minBossX=warp(o.minBossX,baseline(o.minBossX)).x;
-    for(const key of ['members','alternates','variants','points'])for(const child of o[key]||[])relocateEntry(child);
-  };
-  if(b.honroStage8BierSpec){
-    for(const o of Object.values(b.honroStage8BierSpec.entries))relocateEntry(o);
-    placeBierEntries(b,space);
-    const movement=b.honroStage8BierSpec.movement;
-    movement.destinations=[{id:'central-court',...space.point('courtyard')}];
-    movement.routes=[{id:'east-courtyard',points:map.convoy}];
-  }
   for(const [name,p] of Object.entries(old)){const site=p.tvSite||name;const dest=map.anchors[site]?space.point(site):warp(p.x,p.y);Object.assign(p,dest);delete p.tvSite;}
   // PACE 2 (1-10): the break-out rally at the head of the lower road.
   if(b.honroStage===10&&map.anchors.withdrawal)b.honroMapAnchors.withdrawal={id:'withdrawal',...space.point('withdrawal')};

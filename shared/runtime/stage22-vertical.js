@@ -50,7 +50,7 @@ function formation(app,action,at){const e=app.engine,b=e.b;if(!Array.isArray(at.
  for(const[i,m]of at.members.entries()){const def=G.HonroWorld.archetypes[m.kind],flying=!!def?.flying,support=m.support||m.surfaceId;if(!def||m.kind!==action.kind||!Number.isFinite(m.x)||!Number.isFinite(m.y)||!support||m.air===true&&!flying)return null;
   const contact=m.air&&flying?{y:m.y}:G.HonroMapEngine.surfaceY(b.terrain,m.x,m.y,support);if(!contact||Math.abs(contact.y-m.y)>.1)return null;
   const u={id:'event-'+(b.nextId+i),x:m.x,y:m.y,h:def.h,r:def.r,hp:1,side:1,fixed:flying};const point=G.HonroTerrain.place(shadow,u,{flying,maxDistance:0,clearance:18});
-  if(!point||point.x!==m.x||Math.abs(point.y-m.y)>.1||G.HonroStage8Bier.terrainBlockers(e,u).length||G.HonroStage8Bier.hazards(shadow,u,{x:u.x-u.r-18,y:u.y-u.h-3,w:u.r*2+36,h:u.h+6}).length)return null;probes.push(u);shadow.units=[...b.units,...probes];
+  if(!point||point.x!==m.x||Math.abs(point.y-m.y)>.1||G.HonroBodyRoom.terrainBlockers(e,u).length||G.HonroBodyRoom.hazards(shadow,u,{x:u.x-u.r-18,y:u.y-u.h-3,w:u.r*2+36,h:u.h+6}).length)return null;probes.push(u);shadow.units=[...b.units,...probes];
  }return probes;
 }
 function spawnMembers(app,action,at){const e=app.engine,b=e.b;if(!formation(app,action,at))return false;const next=b.nextId,list=[];

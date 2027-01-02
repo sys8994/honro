@@ -233,7 +233,6 @@ function eventLines(app,ev){
  }
  if(app.stage.id===7&&ev.id==='yard-hounds'&&(hs.rescuedCount||0)>=3)lines=[['휘겸','주민들은 빠져나갔소. 산개들이 뒤를 밟지 못하게 내가 막겠소.']];
  if(app.stage.id===7&&ev.id==='upper-crows'&&(hs.rescuedCount||0)>=3)lines=[['담허','주민들은 빠져나왔네. 저 새들이 뒤쫓지 못하게 하세.']];
- if(app.stage.id===8&&ev.id==='bier-crows'&&!G.HonroQuestTargets.records(b).some(t=>t.honroSeal&&!t.broken))lines=[['담허','결박은 모두 풀렸네. 새들을 떼어내고 상여 안의 혼을 받아야 해.',{focus:'boss'}]];
  if(app.stage.id===9&&ev.id==='evac-crows'&&b.honroStaging?.hidden?.['npc-sodan'])lines=[['휘겸','위쪽 새들이 내려오오! 받이진을 놓는 사람 곁을 지키시오.']];
  else if(app.stage.id===9&&ev.id==='evac-crows'&&(hs.receivers||0)>=2)lines=[['소단','(담장 너머로 외친다) 두 진이 다 섰군요… 새들이 그쪽으로 가요! 조심해요!']];
  if(app.stage.id===9&&ev.id==='evac-beasts'&&(hs.receivers||0)>=2)lines=[['휘겸','받이진은 섰소. 대피로를 따라 올라오는 놈들만 여기서 끊겠소.']];

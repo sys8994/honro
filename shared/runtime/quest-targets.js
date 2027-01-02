@@ -8,7 +8,7 @@ function candidates(b){const ids=new Set(steps(b).filter(s=>s.kind==='destroy').
  for(const o of b.honroObjectives||[])if(o.type==='destroy'){ids.add(o.targetId);const e=b.honroElements?.find(e=>e.id===o.targetId);for(const id of e?.collisionIds||[])ids.add(id);}
  return records(b).filter(t=>(!t.indestructible||ids.has(t.id))&&Number.isFinite(t.hp)&&Number.isFinite(t.maxHp)&&t.maxHp>0&&(ids.has(t.id)||t.honroSeal||t.honroBinding||t.honroBellRelease));
 }
-function label(b,t){return (t.id==='cliff-cleat'?(G.HonroStage5Waterfall?.active(b)?'주박목':'고리쇠'):t.id==='sodan-binding'?'바깥 주박':t.id.startsWith('bier-knot-')?'상여 결박 '+(Number(t.id.split('-').at(-1))+1):t.id==='upper-chain'?'장력 고정구':null)||steps(b).find(s=>s.id===t.id)?.label||(b.honroObjectives||[]).find(o=>o.targetId===t.id||o.targetId===t.honroElementId)?.label||(t.honroSeal?'봉인':t.name||t.id);}
+function label(b,t){return (t.id==='cliff-cleat'?(G.HonroStage5Waterfall?.active(b)?'주박목':'고리쇠'):t.id==='sodan-binding'?'바깥 주박':t.id==='upper-chain'?'장력 고정구':null)||steps(b).find(s=>s.id===t.id)?.label||(b.honroObjectives||[]).find(o=>o.targetId===t.id||o.targetId===t.honroElementId)?.label||(t.honroSeal?'봉인':t.name||t.id);}
 function migrate(b){if(!b?.honroStage)return false;const targets=candidates(b);if(!targets.length)return false;let changed=false;b.honroQuestTargets??=[];
  for(const t of targets){if(!b.honroQuestTargets.some(q=>q.id===t.id)){b.honroQuestTargets.push(t);changed=true;}t.honroQuestTarget=true;
   let u=b.units.find(u=>u.id===t.id&&u.honroObjectiveTarget);

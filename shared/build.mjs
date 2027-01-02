@@ -136,7 +136,7 @@ export const modelFiles=[
   "story-staging",
   "story-direction",
   "story-framing",
-  "stage8-bier",
+  "body-room",
   "encounter-density",
   "route-branches",
   "narrative-revision",

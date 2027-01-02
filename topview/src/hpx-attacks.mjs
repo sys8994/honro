@@ -53,7 +53,7 @@ const attacks=Object.freeze({
 });
 
 export const patternImpulses=Object.freeze({mulgwishin:220,stag:150,naruWarden:180,dueoksini:250,vanguard:180,
-  bridgeWarden:145,bier:155,resonance:400,keeper:430,sealGuard:230,drowned:240,taerok:260,mudCrab:330,seaLamp:170,netGhost:330,lampKeeper:300});
+  bridgeWarden:145,resonance:400,keeper:430,sealGuard:230,drowned:240,taerok:260,mudCrab:330,seaLamp:170,netGhost:330,lampKeeper:300});
 /** A rolling body's launch speed (m/s). Its mass and grip decide the blow and where it stops. */
 export const rollSpeed=Object.freeze({minecart:9.4,waterwheel:6.4});
 /** What the point of a pick gives the loose rock it lands on (N·s, scenery strength). */

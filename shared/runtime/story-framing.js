@@ -1,7 +1,7 @@
 (function(G){'use strict';
 // Scene intent is expressed with stable chapter/scene metadata and real targets.
 // Reading text is never parsed to guess a camera subject.
-const openings={1:{anchor:'start'},2:{actor:'objective'},3:{actor:'npc-hwigyeom'},4:{actor:'objective'},5:{anchor:'cleat'},6:{actor:'objective'},7:{anchor:'resident1'},8:{anchor:'bier'},9:{anchor:'sodan'},10:{actor:'boss'},11:{actor:'archer'},12:{marker:'sign'},13:{actor:'resident-1'},14:{marker:'family-upper'},15:{marker:'groove'},16:{actor:'resident-1'},17:{anchor:'hoist'},18:{anchor:'bell'},19:{anchor:'bell'},20:{actor:'objective'},21:{marker:'gate-resident'},22:{marker:'ledger-case'},23:{actor:'act3-carrier'},24:{marker:'family-crest'},25:{marker:'depot-entry-seal'},26:{marker:'investigation-record'},27:{marker:'depot-route-ledger'},28:{marker:'water-release'},29:{marker:'hyeonmuk-letter'},30:{marker:'transport-map'}};
+const openings={1:{anchor:'start'},2:{actor:'objective'},3:{actor:'npc-hwigyeom'},4:{actor:'objective'},5:{anchor:'cleat'},6:{actor:'objective'},7:{anchor:'resident1'},8:{anchor:'start'},9:{anchor:'sodan'},10:{actor:'boss'},11:{actor:'archer'},12:{marker:'sign'},13:{actor:'resident-1'},14:{marker:'family-upper'},15:{marker:'groove'},16:{actor:'resident-1'},17:{anchor:'hoist'},18:{anchor:'bell'},19:{anchor:'bell'},20:{actor:'objective'},21:{marker:'gate-resident'},22:{marker:'ledger-case'},23:{actor:'act3-carrier'},24:{marker:'family-crest'},25:{marker:'depot-entry-seal'},26:{marker:'investigation-record'},27:{marker:'depot-route-ledger'},28:{marker:'water-release'},29:{marker:'hyeonmuk-letter'},30:{marker:'transport-map'}};
 const policies={
  '1:event-1-witness':{intent:'object-introduction',targets:[{actor:'npc-woodcutter'},{actor:'archer'},{cart:true}],padding:52,maxScale:.9},
  '2:entry':{intent:'situation',targets:[{actor:'objective'},{actor:'npc-damheo'},{actor:'archer'}],padding:70,maxScale:.8},
@@ -11,7 +11,6 @@ const policies={
  '1:event-1-more':{intent:'situation',targets:[{actor:'foe-1-cluster'}],padding:80,maxScale:.8},
  '1:event-1-ridge':{intent:'situation',targets:[{anchor:'ridge'}],padding:100,maxScale:.75},
  '2:outcome':{intent:'conversation',allowOffscreenSpeaker:true,targets:[{actor:'objective'},{actor:'npc-damheo'},{actor:'npc-yeonsil'}],padding:45,maxScale:1},
- '8:entry':{intent:'object-introduction',targets:[{anchor:'bier'},{actor:'archer'}],padding:75,maxScale:.75},
  '9:entry':{intent:'situation',targets:[{anchor:'sodan'},{anchor:'receiverWest'},{anchor:'receiverEast'}],padding:60,maxScale:.8},
  '10:cooperation':{intent:'situation',targets:[{nearbyAllies:'boss'}],padding:100,maxScale:.72},
  '10:finale-midpoint':{intent:'situation',targets:[{nearbyAllies:'boss'}],padding:90,maxScale:.72},

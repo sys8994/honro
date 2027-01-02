@@ -178,7 +178,7 @@ async function field(foes,{cte=true,party=['archer','knight'],runtime=null}={}){
   // runtime: build the foes through the game's own unit factory in an unprepared (editor/custom) battle.
   const units=foes.map(([id,kind,level,x,extra])=>{
     if(runtime)return Object.assign(runtime.HonroUnits.create({kind,id,x,y:900,level,team:'enemy'},b),{awake:true},extra);
-    const u=W.makeUnit('knight',1,x,900,{id,loadout:[...(W.MONSTER_KINDS[kind].skills??{naruWarden:['HWD01','HWD02'],bier:['HMO01','HMO02']}[kind])]});
+    const u=W.makeUnit('knight',1,x,900,{id,loadout:[...(W.MONSTER_KINDS[kind].skills??{naruWarden:['HWD01','HWD02']}[kind])]});
     W.applyMonsterStats(u,kind,level);return Object.assign(u,{awake:true},extra);
   });
   b.units=[...heroes,...units];b.waters=[];b.fields=[];

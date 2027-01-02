@@ -15,7 +15,7 @@ export function buildQuestPlan(stage,map,source) {
     ...(stage===5&&m.action==='ritual'?{actionName:'물길 비틀기',areaName:'물길진',performer:chapter.units.find(u=>u.side===0&&u.cls===ritualClass)?.name??'담허'}:{})}));
   const objects=chapter.terrains.filter(t=>(t.properties?.honroSeal||t.properties?.honroBinding)&&
     t.breakable&&t.properties.hp>0&&t.properties.maxHp>0).map(t=>({
-      id:t.id,name:map.actorSites[t.id]?.name??(t.id.startsWith('bier-knot-')?'상여 결박 '+(Number(t.id.at(-1))+1):t.name),
+      id:t.id,name:map.actorSites[t.id]?.name??t.name,
       seal:!!t.properties.honroSeal,socket:socket(t.id)
     }));
   const witness=stage===1&&chapter.events.find(e=>e.id==='witness');
@@ -59,7 +59,9 @@ export function buildQuestPlan(stage,map,source) {
         fail('receiver · 두 설치 판정의 지지 위치가 같습니다.');
       break;
     }
-    case 'bierboss':countSeals(2);break;
+    case 'gate':
+      if(!map.gate)fail('gate · 끌어 올리는 문이 없습니다.');
+      countSeals(2);break;
   }
   const field={actors,markers,objects,anchors:map.anchors,refuge:map.refuge,labels:{exit:stage===1?'고개 끝 능선':undefined},
     approach:map.approach?.event,

@@ -1,6 +1,7 @@
 import {center} from './terrain.mjs';
 import {standClear} from './cte/standing-room.mjs';
 import {installRefuge} from './cte/refuge.mjs';
+import {gateReading} from './cte/gate.mjs';
 
 const alive=u=>u&&!u.dead&&u.hp>0;
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -73,6 +74,7 @@ export function installChapterMotion(product){
   }
   product.follow=follow;product.stride=step;
   installRefuge(product);
+  product.gate=b=>b?.tvCteCampaign?gateReading(b,product.space.map):null;
   const origin=(e,u)=>e.b?.tvCteCampaign&&e.walkOrigin?e.walkOrigin(u):center(u);
   const metre=e=>e.combat3d?.scale??e.b?.tvCteScale??150;
   // Where the front handles are: ahead of the litter, toward whoever holds

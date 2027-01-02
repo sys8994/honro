@@ -127,8 +127,8 @@ function release(q){
 for(const [id,meters,move] of [
   ['bridgeWarden',1.8,'tremor'],['bridgeWarden',3.5,'sweep'],['bridgeWarden',7,'fall'],
   ['naruWarden',1.7,'push'],['naruWarden',3,'sweep'],
-  ['bier',3,'wail'],['bier',7,'fall'],['sodanOmen',4,undefined],
-  ['bierRepair',3,'fall'],['geuseundae',2,undefined],
+  ['sodanOmen',4,undefined],
+  ['geuseundae',2,undefined],
   ...['mourner','volley','boar','lantern'].flatMap(id=>[[id,2,'strike'],[id,id==='boar'?1.55:5,'volley']])
 ])test(id+' '+(move??'base')+' publishes, saves and lands only after response',()=>{
   const q=nativePattern(id,meters);
@@ -161,17 +161,6 @@ test('a bridge pulse cannot jump onto a body in air or across a lost support',()
     q.foe.acted=false;e.enemyAction(q.foe);
     assert.equal(hero.hp,hero.maxHp);
   }
-});
-test('only a settled procession permits repair, interruption or finite healing',()=>{
-  for(const interrupt of [true,false]){
-    const q=nativePattern('bierRepair',2.5),{b,e,hero,foe}=q;
-    const boss=peer(q,foe,{x:10,y:15,z:0});boss.honroType='bier';boss.id='boss';boss.hp=900;
-    groupTurn(q);assert.equal(foe.honroMonsterWindup.shape,'repair');
-    if(interrupt){foe.elite=false;e.hurt(foe,35,hero.id,true);}
-    release(q);assert.equal(boss.hp,interrupt?900:970);
-  }
-  const q=nativePattern('bier',3);q.b.honroState.stage8Bier.completedOnce=0;
-  assert(!q.e.tryEnemySpecialAction(q.foe,q.hero));
 });
 test('a ghost link can be severed, and cooperation never releases an old curse',()=>{
   for(const action of ['hit','sever','coop']){
@@ -385,31 +374,6 @@ test('mud push keeps the published direction if the victim sidesteps inside its 
     assert(hero.hp<hero.maxHp);
     const v=hero.hpx.velocity;
     assert(v.x>0&&Math.abs(v.y)<.001,JSON.stringify(v));
-  }
-});
-
-test('wind and procession both damage, but displace a hero once in either group order',()=>{
-  let damage;
-  for(const reverse of [false,true]){
-    const q=encounter('HWD02'),{hero,foe,e,map,b}=q;
-    map.actorSites={};b.tvCteCampaign=true;b.honroStage=8;
-    b.honroState={stage8Bier:{completedOnce:1,status:'settled'}};
-    const mate=peer(q,hero,{x:12.5,y:12.9,z:0}),bier=peer(q,foe,{x:10,y:12.9,z:0});
-    delete bier.honroMonsterEffectSkill;
-    bier.id='boss';canonPattern(C,bier,'bier');
-    Object.assign(foe,{honroTargetId:hero.id,honroTargetUntil:50});
-    Object.assign(bier,{honroTargetId:mate.id,honroTargetUntil:50});
-    groupTurn(q);groupTurn({...q,foe:bier});
-    assert.equal(foe.enemyEffectCast.target,hero.id);
-    assert.equal(bier.honroMonsterWindup.move,'wail');
-    answer(q);answer({...q,hero:mate});
-    let pushes=0;
-    e.onAttackImpulse=v=>{if(v.target===hero.id&&v.coupling>0)pushes++;};
-    b.round++;groupTurn(q,30,reverse?[bier,foe]:[foe,bier]);
-    assert.equal(pushes,1);
-    assert(hero.hp<hero.maxHp);
-    damage??=hero.maxHp-hero.hp;
-    assert.equal(hero.maxHp-hero.hp,damage);
   }
 });
 

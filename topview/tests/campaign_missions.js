@@ -156,11 +156,9 @@
     for(const [source,entry] of Object.entries(waves)){
       testFormation(source,entry);for(const q of entry.variants||[])testFormation(source,q);
     }
-    const left=hitTarget('bier-knot-0');
-    check('first knot alone cannot close',left.dead&&!state().complete);
-    // How it walks, tied and free: beat.test.mjs.
-    const right=hitTarget('bier-knot-1');check('boss still required after both knots',right.dead&&!state().complete);
-    killControl(boss);check('two broken bindings and defeated boss',state().complete);
+    const gate=()=>HonroTopview.gate(b),settle=()=>{for(let i=0;i<900&&!state().complete&&gate().open>0;i++)e.tick(1/120);};
+    check('the door begins ajar',gate().open>0&&!state().complete,gate());
+    const rope=hitTarget('gate-rope');settle();check('a cut rope lets the door down for good',rope.dead&&gate().done&&state().complete,gate());
   }else if(id===9){
     check('still courtyard',b.wind===0);
     const west=marker('receiver-west'),east=marker('receiver-east'),threat=e.actors(1)[0];const before=loc(threat);

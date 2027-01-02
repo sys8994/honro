@@ -1,77 +1,74 @@
-// 1막 8장 · 돌아오는 빈 상여. One long bare ridge under the moon with buckwheat in
-// flower on its south side. An empty bier goes to and fro along the top, tied to a
-// post at either end; at the foot of the hill stands the store it wants to go home to.
+// 1막 8장 · 돌아선 장승골. One long bare ridge under the moon with buckwheat in flower on its
+// south side; behind it a bowl in the granite where hundreds of posts stand with their backs to
+// whoever comes, and look at one small black hole in the far wall. A slab shuts it. Twelve of the
+// posts have a rope over their shoulders and are hauling that slab up its groove.
 // The hill is granite. South, it has rotted deep enough to sow; the lee side freezes, and there it has come
 // apart: a stream of blocks, a gate of stone in the crest, a ledge under it, a bald back beyond the east post.
 import * as eco from '../ecology.mjs';
-import {createLand,clamp,curve,fbm,lerp,nearest,smooth,within} from '../land.mjs';
+import {createLand,clamp,curve,fbm,hash,lerp,nearest,smooth,within} from '../land.mjs';
 import {blockwork} from '../../../../topview/editable/cte/landform/landform.mjs';
-import {corestones,dome,erode,shelter} from '../../../../topview/editable/cte/landform/relief.mjs';
+import {arch,corestones,dome,erode,shelter} from '../../../../topview/editable/cte/landform/relief.mjs';
 import {bankFacing} from '../fields.mjs';
-import {band} from '../crag.mjs';
 import {pineKind} from '../wood.mjs';
+import {readGimmicks} from '../../../../topview/tools/gimmick-list.mjs';
 
-const grid={cellMeters:.8,cell:.8,width:188,height:138,origin:[-10,-16]};
+const grid={cellMeters:.8,cell:.8,width:188,height:178,origin:[-10,-48]};
 const CREST=[[-10,21,10.4,1.0],[4,24.8,13.2,1.2],[14,28.2,15.2,1.3],[20.6,30.4,16.4,2.0],[29,29.2,13.9,1.4],[38,27.2,11.5,1.5],[47,25.2,13.2,1.3],[57,24.6,15.0,1.7],[66,25.4,13.6,1.3],[75,27.6,11.6,1.5],[84,30.2,14.3,1.3],[92.4,32.4,17.0,2.0],[100,33.6,14.6,1.2],[110,35.4,11.4,1.2],[121,39,9.0,1.0],[141,46,7.6,1.0]];
 const PINE=[60.6,22.4];
 const POND={at:[6.4,60.4],r:7.6,level:1.25};
-const ANCHORS={start:[103.2,74.4],'p-archer':[102.2,73.2],'p-mage':[104.8,73.4],'p-knight':[103.6,75.9],
-  // The bier starts from the east end and is on its way west.
-  bier:[74.0,27.4],boss:'bier','bier-knot-0':[21.4,31.0],knotWest:'bier-knot-0','bier-knot-1':[91.4,32.6],knotEast:'bier-knot-1',
-  courtyard:[31.0,65.0],store:[28.2,64.0],storeHollow:[41.0,59.0],exit:[57.6,5.6],spawn:[19.6,69.4],
-  westSaddle:[38,27.2],hump:[57,24.6],eastSaddle:[75,27.6],hollow:[57.4,9.6],flowers:[102.4,56.4],westBay:[42.6,51.0],eastBay:[72.0,54.6],
-  'trace-store':[28.4,64.2],'trace-rite':[57.4,12.6],
+// The hole in the north wall, the groove over it, and the line the rope takes down into the bowl.
+const CAVE=[60,-21],SILL=6.6,BENCH=15;
+const ANCHORS={start:[55.0,24.9],'p-archer':[56.2,23.9],'p-mage':[53.7,24.4],'p-knight':[55.4,26.2],
+  threshold:[60,-20.2],'gate-door':[60,-21.0],'gate-wheel':[60,-26.7],'gate-rope':[60,-15.6],
+  'haul-from':[60,-11.0],'haul-to':[59.6,12.0],hollow:[60,-4],shelf:[50.2,-25.6],scree:[78,-11.6],
+  exit:[14,28.2],spawn:[72.6,-15.4],westSaddle:[38,27.2],hump:[57,24.6],eastSaddle:[75,27.6],gate:[46.6,24.6],
+  flowers:[102.4,56.4],westBay:[42.6,51.0],eastBay:[72.0,54.6],yard:[31.0,65.0],
+  'trace-rope':[28.4,64.2],'trace-mouth':[56.6,-17.2],'trace-gate':[47.0,25.9],
   'supply-lamp-east':[90.2,34.2],'supply-lamp-west':[19.4,31.8],'supply-lamp-yard':[34.8,60.2]};
 const at=name=>{let v=ANCHORS[name];while(typeof v==='string')v=ANCHORS[v];return v;};
 const foe=(kind,role,x,y,look,more)=>({site:[x,y],kind,role,level:8,...(look&&{look}),...more});
 const lead={level:9,elite:true};
 const straw=(role,x,y,look,body)=>foe('human',role,x,y,look,{name:'들린 허수아비',body:'straw-'+body});
-const SKY=[74,27.4,13.2],NORTH=(x,y)=>[x+(57.8-x)*.25,y-12];
+const posted=(role,x,y,look,more)=>foe('warden',role,x,y,look,{name:'걷는 장승',...more});
+const DOOR=[60,-21];
+const HAUL=Array.from({length:12},(_,i)=>[60-.03*(i>>1)+(i&1?1:-1)*(.86+.1*((i*5)%3)),-8.4+(i>>1)*1.72+(i&1?.34:0)]);
 const FOES={
-  // Who walks with the bier: a light in front, those who weep behind.
-  's8-17':foe('lantern','E1',69.4,27.4,[60,24.8],lead),'eco-bier-descent-watch':foe('mourner','E1',77.4,27.4,[74,27.4]),'s8-31':foe('mourner','E1',78.4,29.4,[74,27.4]),'s8-2':foe('ghost','E1',80.6,29.2,[74,27.4]),
-  // Up to the waist in the flowers over the road, with their faces to the sky line.
-  's8-4':foe('mourner','E2',99.4,57.2,SKY),'s8-26':foe('mourner','E2',105.4,54.0,SKY),'s8-0':foe('hound','E2',101.6,60.4,SKY),'s8-6':foe('hound','E2',107.4,57.4,SKY),'eco-east-store-entry':foe('hound','E2',103.6,51.4,SKY),
-  // The east post.
-  's8-7':foe('warden','E3',95.6,31.4,[88,38],lead),'s8-20':foe('crow','E3',93.6,29.0,SKY,{...lead,altitudeAt:'bier-knot-1',airOffset:4.8}),'s8-23':foe('crow','E3',97.4,34.4,SKY,{altitudeAt:'bier-knot-1',airOffset:3.6}),'s8-9':foe('lantern','E3',88.4,34.8,[80,44]),
+  // Who pulls: two files with the rope between them, faces to the door.
+  ...Object.fromEntries(HAUL.map(([x,y],i)=>['pull-'+i,foe('warden','E1',+x.toFixed(2),+y.toFixed(2),[60,-40],{name:'끄는 장승',body:'post-'+(1+i*3%4),...(i<2&&lead)})])),
+  // What has come down the scree to wait for the door, and does not look round.
+  'mouth-0':foe('hound','E2',72.6,-14.6,DOOR),'mouth-1':foe('hound','E2',75.6,-12.8,DOOR),'mouth-2':foe('hound','E2',78.6,-11.0,DOOR),'mouth-3':foe('ghost','E2',73.8,-11.4,DOOR),'mouth-4':foe('hound','E2',81.0,-8.6,DOOR,lead),'mouth-5':foe('ghost','E2',77.0,-8.4,DOOR),
+  // Up on the shelf with the wheel.
+  'shelf-0':foe('lantern','E3',55.8,-28.2,[56,0]),'shelf-1':foe('lantern','E3',64.6,-28.2,[64,0]),'shelf-2':foe('crow','E3',57.4,-29.0,[56,10],{altitudeAt:'gate-wheel',airOffset:3.6}),'shelf-3':foe('crow','E3',62.6,-29.0,[62,10],{...lead,altitudeAt:'gate-wheel',airOffset:4.4}),
+  // Among the posts some have roots that walk.
+  'post-a':posted('E4',46.0,-5.2,DOOR),'post-b':posted('E4',73.4,-3.6,DOOR),'post-c':posted('E4',49.0,6.6,DOOR),'post-d':posted('E4',70.8,6.4,DOOR,lead),
+  // Along the ledge under the crest.
+  'ledge-0':foe('crow','E5',65.0,18.3,DOOR,{altitudeAt:'ledge-air',airOffset:3.4}),'ledge-1':foe('crow','E5',69.4,18.6,DOOR,{...lead,altitudeAt:'ledge-air',airOffset:4.2}),'ledge-2':foe('bat','E5',45.8,18.7,DOOR,{altitudeAt:'ledge-air',airOffset:2.6}),'ledge-3':foe('bat','E5',39.6,20.4,DOOR,{altitudeAt:'ledge-air',airOffset:3.2}),
+  // In the stream of blocks.
+  'block-0':foe('boar','E6',30.4,13.6,[44,4],lead),'block-1':foe('hound','E6',33.6,11.0,[44,2]),'block-2':foe('hound','E6',27.2,15.0,[44,4]),'block-3':foe('lantern','E6',34.8,15.6,[46,4]),
+  // They weep before a table where the rite was broken off.
+  'weep-0':foe('mourner','E7',54.0,-16.4,DOOR),'weep-1':foe('mourner','E7',55.4,-14.6,DOOR),'weep-2':foe('mourner','E7',52.4,-14.2,DOOR),
   // What roots in the fields, and what was put up against the birds.
-  's8-1':foe('boar','E4',69.4,50.8,[66,52],lead),'s8-5':foe('boar','E4',74.8,57.8,[72,60],lead),'s8-12':straw('E4',64.4,43.6,[74,27.4],1),
-  's8-11':foe('boar','E5',42.4,50.6,[40,52],lead),'s8-25':foe('boar','E5',47.2,57.8,[45,60],lead),'s8-21':straw('E5',43.6,40.8,[74,27.4],2),
-  // They wait at the store for it to come home.
-  's8-10':foe('hound','E6',33.4,61.2,[27,62.4]),'s8-24':foe('hound','E6',30.6,69.0,[27,62.6]),'eco-court-recess':foe('hound','E6',36.6,66.6,[28,63]),'s8-14':foe('lantern','E6',29.0,66.8,[34,60]),'s8-16':foe('ghost','E6',31.8,59.4,[27,62.4]),'s8-8':foe('ghost','E6',29.4,64.6,[26.4,62.0]),
-  // The west post.
-  's8-30':foe('warden','E7',17.2,30.2,[26,36],lead),'s8-28':foe('lantern','E7',25.4,31.6,[32,38]),'s8-35':foe('lantern','E7',20.6,35.4,[28,44]),'s8-19':foe('ghost','E7',23.2,28.6,[34,28]),'s8-13':foe('bat','E7',18.6,27.4,[30,30],{altitudeAt:'bier-knot-0',airOffset:4.4}),
-  // Among the posts behind the hill some have roots that walk.
-  's8-15':foe('warden','E8',51.4,8.0,NORTH(51.4,8)),'s8-18':foe('warden','E8',64.2,7.8,NORTH(64.2,7.8)),'s8-22':foe('warden','E8',68.0,10.4,NORTH(68,10.4)),'s8-27':foe('ghost','E8',55.8,12.0,[57.4,11.0]),'s8-32':foe('ghost','E8',59.2,12.2,[57.4,11.0]),
-  // Over the hump.
-  'eco-north-ridge-watch':foe('crow','E9',55.4,22.4,SKY,{altitudeAt:'hump',airOffset:5.2}),'s8-29':foe('crow','E9',59.2,23.6,SKY,{altitudeAt:'hump',airOffset:4.4}),'s8-3':foe('crow','E9',61.2,26.2,SKY,{altitudeAt:'hump',airOffset:4.0}),'s8-34':foe('crow','E9',53.0,25.6,SKY,{...lead,altitudeAt:'hump',airOffset:4.8}),'s8-33':foe('bat','E9',52.4,18.3,[52,14],{altitudeAt:'hump',airOffset:3.0}),
+  'field-0':foe('boar','E8',45.4,37.8,[46,30],lead),'field-1':foe('hound','E8',42.6,39.6,[46,30]),'field-2':straw('E8',50.2,33.0,[57,24],2),'field-3':straw('E9',66.0,33.8,[57,24],1),'field-4':foe('boar','E9',72.2,37.0,[66,28]),'field-5':foe('hound','E9',75.2,34.6,[66,28]),
 };
-const WAVES={
-  'stage8-first-seal/0':foe('hound','R1',19.6,67.4,[28,48]),'stage8-first-seal/1':foe('hound','R1',21.0,71.0,[28,48]),'stage8-first-seal/2':foe('mourner','R1',23.6,72.6,[28,48]),'stage8-first-seal/3':foe('mourner','R1',19.0,64.6,[28,48]),
-  'stage8-settled-crows/0':foe('crow','R2',31.0,60.0,[31,65],{altitudeAt:'courtyard',airOffset:6.2}),'stage8-settled-crows/1':foe('crow','R2',35.4,61.0,[31,65],{altitudeAt:'courtyard',airOffset:7.0}),'stage8-settled-crows/2':foe('crow','R2',22.6,65.0,[31,65],{altitudeAt:'courtyard',airOffset:5.6}),'stage8-settled-crows/3':foe('bat','R2',24.6,71.4,[31,65],{altitudeAt:'courtyard',airOffset:4.6}),
-  'stage8-low-health/0':foe('hound','R3',55.6,73.4,[40,67]),'stage8-low-health/1':foe('hound','R3',57.4,70.6,[40,67]),'stage8-low-health/2':foe('mourner','R3',59.2,73.6,[40,67]),'stage8-low-health/3':foe('mourner','R3',60.8,71.0,[40,67])};
-// The road along the top, post to post.
-const RIDGE=[[21.4,31.0],[29,29.2],[38,27.2],[47,25.2],[57,24.6],[66,25.4],[75,27.6],[84,30.2],[91.4,32.6]];
-RIDGE.forEach((p,i)=>{ANCHORS['ridge-'+i]=p;});
-const walking={mission:'wait',trigger:'flag',flag:'event:procession',alarm:'procession',after:'escort',target:'boss'};
-const BEATS={boss:{line:RIDGE.map((_,i)=>'ridge-'+i),ties:{'bier-knot-0':0,'bier-knot-1':1},way:-1,slack:17,stride:7.5,pace:1.8,reach:11,
-  home:['westSaddle','carry-1','carry-2','carry-3','carry-4','courtyard'],homeStride:17,homePace:2.4,
-  // A light in front, and those who weep behind.
-  company:{'s8-17':[4.2,.3],'eco-bier-descent-watch':[-3.2,-.45],'s8-31':[-4.6,.4],'s8-2':[-6.6,0]},call:'event:procession',after:'hunt'}};
+ANCHORS['ledge-air']=[58,18.4];
+const WAVES={};
 const wait=(anchor,radius,alarm=anchor)=>({mission:'wait',trigger:'approach',anchor,radius,alarm});
+const waits=(ids,...a)=>Object.fromEntries(ids.map(id=>[id,wait(...a)]));
+// Two lots do not fight for the ground they stand on: the one has a door to raise, the other waits for it (src/cte/gate.mjs).
+const bound=alarm=>({mission:'wait',trigger:'flag',flag:'event:'+alarm,alarm});
+const GATE={door:'gate-door',inset:.6,threshold:'threshold',from:'haul-from',to:'haul-to',wheel:'gate-wheel',rope:'gate-rope',
+  // Metres the slab goes up, how far it stands open when one first sees it, rounds to the top.
+  lift:4.5,ajar:.16,rounds:7,least:4,
+  crew:HAUL.map((_,i)=>'pull-'+i),rush:['mouth-0','mouth-1','mouth-2','mouth-3','mouth-4','mouth-5'],rushAt:.34};
 const BEHAVIORS={
-  boss:{mission:'hold'},'s8-17':walking,'eco-bier-descent-watch':walking,'s8-31':walking,'s8-2':walking,
-  // What looks up at the bier is roused together, by a step too near or by a blow.
-  's8-4':wait('flowers',8),'s8-26':wait('flowers',8),'s8-0':wait('flowers',8),'s8-6':wait('flowers',8),'eco-east-store-entry':wait('flowers',8),
-  's8-7':wait('bier-knot-1',9),'s8-20':wait('bier-knot-1',14),'s8-23':wait('bier-knot-1',14),'s8-9':wait('bier-knot-1',12),
-  's8-1':wait('eastBay',8.5),'s8-5':wait('eastBay',8.5),'s8-11':wait('westBay',8.5),'s8-25':wait('westBay',8.5),
-  's8-10':wait('courtyard',10),'s8-24':wait('courtyard',10),'eco-court-recess':wait('courtyard',10),'s8-14':{...wait('courtyard',10),after:'escort',target:'boss'},'s8-16':wait('courtyard',10),'s8-8':wait('courtyard',10),
-  's8-30':wait('bier-knot-0',9),'s8-28':wait('bier-knot-0',12),'s8-35':wait('bier-knot-0',12),'s8-19':wait('bier-knot-0',12),'s8-13':wait('bier-knot-0',14),
-  's8-27':wait('hollow',6.5,'rite'),'s8-32':wait('hollow',6.5,'rite'),
-  'eco-north-ridge-watch':wait('hump',12),'s8-29':wait('hump',12),'s8-3':wait('hump',12),'s8-34':wait('hump',12),'s8-33':wait('hump',12),
+  ...Object.fromEntries(GATE.crew.map(id=>[id,bound('let-go')])),...Object.fromEntries(GATE.rush.map(id=>[id,{...wait('scree',8.5,'rush')}])),
+  ...waits(['shelf-0','shelf-1','shelf-2','shelf-3'],'gate-wheel',12,'shelf'),
+  ...waits(['ledge-0','ledge-1'],'ledge-air',11,'ledge'),...waits(['ledge-2','ledge-3'],'gate',10,'ledge'),
+  ...waits(['block-0','block-1','block-2','block-3'],'blocks',9),...waits(['weep-0','weep-1','weep-2'],'trace-mouth',8,'weep'),
+  ...waits(['field-0','field-1','field-2'],'westField',9),...waits(['field-3','field-4','field-5'],'eastField',9),
 };
-for(const id of ['s8-15','s8-18','s8-22']){ANCHORS['post-'+id]=FOES[id].site;BEHAVIORS[id]=wait('post-'+id,5.6,'posts');}
-for(const id of ['s8-12','s8-21']){ANCHORS['straw-'+id]=FOES[id].site;BEHAVIORS[id]=wait('straw-'+id,6.2,id);}
+Object.assign(ANCHORS,{blocks:[30.6,13.4],westField:[46.0,36.4],eastField:[70.4,35.2]});
+for(const id of ['post-a','post-b','post-c','post-d']){ANCHORS['at-'+id]=FOES[id].site;BEHAVIORS[id]=wait('at-'+id,5.6,'posts');}
 
 // White from the foot of the hill to the road on its back.
 const FIELDS=[
@@ -80,7 +77,8 @@ const FIELDS=[
   [[99.6,62.6],[101.6,55],[103.6,49.6],[108.6,46.8],[112.4,48.4],[113.8,55],[112.6,63],[111.6,69.0],[108.4,71.0],[105.8,70.6],[102.4,67.0]],
 ];
 const YARD=[[20.6,59.4],[23.0,56.0],[29.0,55.2],[37.6,57.0],[39.8,64.6],[36.4,71.4],[27,72.6],[20.4,68.6]];
-const HOLLOW=[[42.8,4.0],[48.6,-1.6],[66.8,-1.8],[73.6,3.4],[74.6,9.4],[70.8,13.4],[62.4,14.6],[55,15.4],[47.6,15.0],[43.0,13.4],[41.4,9.4]];
+// The floor of the bowl; from its edge the ground goes up on every side.
+const HOLLOW=[[42.4,4.0],[41.0,-3],[42.4,-10],[46.8,-16.4],[53.0,-21.0],[67.0,-21.0],[73.2,-16.4],[77.2,-9],[77.4,-1],[75.4,5.4],[74.6,9.4],[70.8,13.4],[62.4,14.6],[55,15.4],[47.6,15.0],[43.0,13.4],[41.4,9.4]];
 // What holds the fields up: each runs along the hill until it dies into a spur or a stone. One has come down, and feet have worn the gap.
 const BANKS=[[[36.9,46.4],[41,45.0],[46,43.4],[51.4,41.0]],[[37.0,52.6],[41.6,55.0],[46.4,55.6],[51.8,52.4]],[[61.6,44.6],[65.6,47.0],[70.6,48.2],[75.6,46.2]],[[61.4,63.6],[65.0,62.4],[69.2,62.3],[73.6,61.0],[77.6,58.6]],
   [[79.0,43.0],[84,44.8],[88.4,47.4],[92.6,48.6]],[[80.4,55.4],[85.5,57.6],[90.4,60.2],[94.6,61.2]],[[62.4,67.6],[65.4,69.6],[68.4,69.9],[73.6,67.6]],
@@ -106,8 +104,12 @@ const LONG=[[[99.6,79.2],[103.6,77.8],[108.2,78.4],[108.6,83],[104,86.6],[98.4,8
 const MARSH={at:[11.6,80.6],r:[6.2,3.5],level:1.1};
 // The lowest of the old road: water stands under the south stone and does not leave.
 const SINK={at:[67.6,81.4],r:[7.4,2.0],level:1.42};
+// The greatest of them, older than the door, rotten at the foot (editable/cte/gimmicks.json).
+const GREAT=Object.fromEntries(readGimmicks()['act1-08'].filter(e=>e.asset==='jangseung-great').map(e=>[e.id,[e.x,e.y,e.scale]]));
+const CREST_POSTS=[['watch',44.2,25.9,1.3],['worn',48.9,25.6,1.12],['quiet',52.8,24.4,1.22],['quiet',59.6,23.9,1.1],['worn',65.4,25.6,1.2]];
 const at0=(x,y)=>Math.max(...GRAVES.filter(g=>Math.hypot(x-g[0],y-g[1])<6).map(g=>g[1]+g[2]+1.6));
-const QUIET=new Set(['gap','blocks','rim','ledge','window','dome','silver','brow','gully','shore','link','shrine']);
+const noise1=v=>fbm(v,7.3,2,119);
+const QUIET=new Set(['gap','blocks','rim','ledge','window','dome','silver','brow','gully','shore','link','shrine','over','north']);
 
 export default function(){
   const land=createLand({grid,seed:808}),sown=(x,y)=>Math.max(...FIELDS.map(p=>within(p,x,y)));
@@ -116,7 +118,8 @@ export default function(){
   const mass=[
     ...CREST.map(r=>r.slice(0,3)),
     // Behind the hill, as if it had never been hollowed out.
-    [-10,-16,17],[-10,4,14.4],[-10,14,13.6],[8,-16,20],[8,-2,18],[7,8,16.4],[14,4,17.0],[7,17,15.0],[17,17.4,12.9],[25,14.6,10.6],[33,12.8,8.4],[26,-14,19],[26,2,15.4],[34,4,12.6],[40,-16,16],[40,-6,13.8],[41,20,10.4],[52,19,11.0],[63,19,11.0],[74,20,10.0],[57,8,13],[58,-4,10.4],[59,-16,11.4],[74,-6,13.4],[76,-16,16],[86,0,14.4],[87,16.8,10.8],[88,8,11.4],[88,-16,19],[98,2,16.0],[95.6,20.6,13.8],[103,13,14.4],[110,-10,20],[113,4,15.0],[113,20,12.4],[114,28,11.2],[126,-12,21],[128,10,15.4],[128,26,10.6],[141,-10,20],[141,14,13.6],[141,32,9.4],
+    [-10,-48,20],[8,-48,24],[26,-48,27.5],[44,-48,29.5],[60,-48,28],[78,-48,29.5],[98,-46,27],[118,-48,25],[141,-48,22],[-10,-31,18],[6,-31,20],[22,-31,22.5],[37,-37,25],[49,-38,26],[60,-39,24.6],[72,-38,26],[86,-34,24],[102,-30,21.5],[122,-28,20],[141,-26,18],
+    [-10,-14,16.5],[-10,4,14.4],[-10,14,13.6],[8,-15,18.6],[8,-2,18],[7,8,16.4],[14,4,17.0],[7,17,15.0],[17,17.4,12.9],[25,14.6,10.6],[33,12.8,8.4],[24,-15,19.5],[26,2,15.4],[34,4,12.6],[40,-16,17],[40,-6,13.8],[41,20,10.4],[52,19,11.0],[63,19,11.0],[74,20,10.0],[57,8,13],[58,-4,12],[59,-16,14],[74,-6,13.4],[80,-16,17],[86,0,14.4],[87,16.8,10.8],[88,8,11.4],[94,-16,19],[98,2,16.0],[95.6,20.6,13.8],[103,13,14.4],[110,-10,19.5],[113,4,15.0],[113,20,12.4],[114,28,11.2],[126,-12,19],[128,10,15.4],[128,26,10.6],[141,-10,18],[141,14,13.6],[141,32,9.4],
     // The west spur and the bluff over the black water.
     [17.6,40,13.2],[16.6,48,10.4],[15.8,56,7.6],[16.6,63,5.0],[15.6,72,3.4],[4,38,9.6],[-2,46,6.4],[-10,40,9.4],[-10,58,4.0],[-6,70,2.6],[4,74,1.9],[-10,84,2.4],
     [6,52,3.4],[10,60,2.0],[3,62,.9],
@@ -134,15 +137,21 @@ export default function(){
   const ways={
     ridge:[[8,26.2,14.0,1.2],[14,28.2,15.2,1.2],[20.6,30.4,16.35,1.7],[29,29.2,13.9,1.1],[38,27.2,11.5,1.2],[47,25.2,13.2,1.1],[57,24.6,14.95,1.4],[66,25.4,13.6,1.1],[75,27.6,11.6,1.2],[84,30.2,14.3,1.1],[92.4,32.4,16.95,1.7],[100,33.6,14.6,1.1],[110,35.4,11.4,1.1],[121,39,9.1,1.1],[131,43,8.2,1.0]],
     foot:[[141,64.6,8.0,1.6],[134,67.2,6.9,1.6],[127,69.8,6.0,1.6],[117.6,72.6,4.9,1.5],[108,73.8,4.2,1.6],[98,75,3.7,1.3],[91.6,74.6,3.6,1.1],[86.4,71.7,3.6,.85],[80.4,71.2,3.5,1.0],[73.4,72.2,3.4,1.1],[66.4,73.2,3.4,.85],[60,71.4,3.35,1.2],[50,70.4,3.1,1.3],[39.4,68.2,3.0,1.4],[31.4,65.2,3.0,1.7]],
-    // The way the bier was carried down from the ridge last night, and wants to be again.
+    // The way the straw rope is carried up every year.
     carry:[[38,27.2,11.5,1.3],[37.2,33.6,10.0,1.25],[34.4,41.0,8.2,1.25],[34.8,48.6,6.3,1.25],[33.2,56.2,4.3,1.3],[31.2,63.6,3.1,1.7]],
     west:[[31.2,65.2,3.1,1.3],[23.4,68.6,3.15,1.2],[18.2,64.4,4.6,1.1],[16.0,57.4,7.0,1.1],[16.6,49.6,9.8,1.1],[17.8,41.0,12.8,1.1],[20.4,32.4,16.1,1.4]],
     east:[[107.6,73.8,4.2,1.2],[104.9,69.6,4.6,1.1],[105.4,63.2,5.4,1.1],[104.2,56.2,6.9,1.2],[100.4,49.0,9.5,1.2],[96.6,41.6,13.0,1.2],[93.0,34.0,16.7,1.5]],
     middle:[[56.6,70.9,3.25,1.1],[53.6,67.0,4.0,1.0],[52.8,61.4,5.6,1.0],[53.2,52.4,8.5,1.0],[54.0,43.4,11.2,1.0],[56.0,34.2,13.6,1.1],[57.2,25.6,14.9,1.4]],
     bay:[[83.4,71.3,3.55,1.1],[80.4,67.6,4.0,1.0],[79.0,62.4,4.7,1.1],[77.0,52.4,6.9,1.1],[77.2,42.2,9.0,1.1],[75.8,33.4,10.9,1.1],[75.2,28.2,11.6,1.2]],
-    // Round the back, saddle to saddle, under everything that walks above.
-    behind:[[38,27.2,11.5,1.2],[34.0,22.6,10.0,1.1],[34.8,16.4,8.2,1.1],[40.0,11.6,6.3,1.2],[47.4,9.8,5.1,1.3],[57.4,9.6,4.7,1.8],[67.2,9.8,5.1,1.3],[74.8,11.8,6.3,1.2],[80.0,16.2,8.2,1.1],[80.0,22.4,10.0,1.1],[75.4,27.2,11.6,1.2]],
-    north:[[57.4,9.6,4.7,1.6],[57.6,4.8,5.1,1.4],[58.4,-1.4,6.4,1.3],[60.2,-8,8.4,1.3],[60.4,-16,10.8,1.3]],
+    // Round the back, saddle to saddle, across the floor of the bowl.
+    behind:[[38,27.2,11.5,1.2],[34.0,22.6,10.0,1.1],[34.8,16.4,8.2,1.1],[40.0,11.6,6.3,1.2],[47.4,9.6,5.1,1.3],[59.4,9.2,4.75,1.8],[67.2,9.8,5.1,1.3],[74.8,11.8,6.3,1.2],[80.0,16.2,8.2,1.1],[80.0,22.4,10.0,1.1],[75.4,27.2,11.6,1.2]],
+    // Where something heavy has been dragged to and fro from the door, year after year.
+    haul:[[59.4,11.6,4.9,1.9],[59.8,5,4.5,2.0],[60,-2,4.3,2.1],[60,-9,4.7,2.1],[60,-15,5.7,2.3],[60,-19.6,SILL,2.6]],
+    // The old road, down through the scree to the sill.
+    scree:[[87.2,8.6,10.9,.9],[88.0,3,10.4,1.0],[86.4,-4,9.4,1.0],[80.4,-10.2,8.2,1.1],[72.6,-15.4,7.1,1.2],[65.6,-18.6,6.65,1.3],[60,-19.6,SILL,1.8]],
+    // And by the west, up on the shelf over the hole, past the wheel and round.
+    over:[[40.0,11.6,6.3,1.1],[34.6,6.6,8.8,.9],[31.8,-.6,11.0,.9],[32.6,-8,12.6,.9],[37.0,-15,13.8,.9],[43.6,-20.8,14.4,.9],[50.2,-26.2,14.8,1.2],[54.8,-29.0,BENCH,1.3],[60,-29.4,BENCH,1.4],[65.2,-29.0,BENCH,1.3],[70.2,-26.0,14.8,1.0],[77.6,-20.4,13.8,.9],[85.0,-14.0,12.8,.9],[90.0,-5.4,11.8,.9],[88.0,3,10.4,.9]],
+    north:[[70.2,-26.0,14.8,.9],[76.8,-30.4,18.2,.9],[74.4,-37,21.6,.9],[66.2,-41,23.8,.9],[60.4,-48,27,.9]],
     // Down the lee side among the blocks, and above them along the rim.
     blocks:[[9.6,26.6,14.3,.9],[8.8,21.6,14.7,.9],[12.6,18.4,14.0,.9],[18.6,17.4,12.7,.9],[24.6,16.0,11.2,.9],[30.0,14.4,9.7,.9],[35.0,13.6,8.0,1.0]],
     rim:[[8.8,21.6,14.7,.9],[6.8,15.6,15.4,.9],[8.4,9.2,16.3,1.0],[14.6,6.2,16.2,.9],[21.4,6.4,14.8,.9],[28.0,6.8,12.2,.9],[34.4,8.2,9.0,.9],[40.4,11.4,6.2,1.0]],
@@ -165,11 +174,19 @@ export default function(){
   };
   land.plate([...mass,...['foot','carry','west','east','middle','bay'].flatMap(k=>ways[k].filter((_,i)=>i%2===1).map(p=>p.slice(0,3)))]);
   land.ridge(CREST,{run:1.5,soft:2.4});
-  // North of the crest the hill has fallen away. What is left stands round a bowl.
-  const hill=Float64Array.from(land.z);
+  // North of the crest the hill has fallen away. What is left stands round a bowl, in steps, like the seats of a court.
+  const hill=Float64Array.from(land.z),floorAt=(x,y)=>4.35+(fbm(x*.13,y*.13,3,83)-.5)*.7+.5*smooth(y,-2,10)+(SILL-4.4)*smooth(-y,7,18.6);
   land.set((x,y,z)=>{
-    const d=within(HOLLOW,x,y)+(fbm(x*.3,y*.3,3,81)-.5)*1.8;
-    return d<=-3.6?z:lerp(z,Math.min(z,4.8+(fbm(x*.13,y*.13,3,83)-.5)*1.1),smooth(Math.pow(clamp((d+3.6)/4.2),.8),0,1));
+    const d=within(HOLLOW,x,y)+(fbm(x*.16,y*.16,3,81)-.5)*3.0,out=-d;if(out<=-1.5)return Math.min(z,floorAt(x,y));
+    const up=Math.max(0,out+1.5),rise=.60*up+.010*up*up;return Math.min(z,floorAt(x,y)+rise);
+  });
+  // The far wall comes forward round the hole: a sheer face, a shelf, and another face behind it.
+  const foot=x=>-22.2+.036*Math.pow(Math.max(0,Math.abs(x-60)-3),2)+(noise1(x*.4)-.5)*1.1;
+  land.set((x,y,z)=>{
+    const show=1-smooth(Math.abs(x-60),12,20);if(show<=0||y>-8)return z;
+    const t=foot(x)-y+(fbm(x*.4,y*.4,2,87)-.5)*.5;if(t<0)return z;
+    const face=lerp(land.at(x,foot(x)+.6),BENCH-.2,smooth(t,0,1.9)),h=t<1.9?face:t<8.6?BENCH-.2+.03*t:lerp(BENCH,23.4,smooth(t,8.6,12.4));
+    return lerp(z,t>12.4?Math.max(z,23.4+.3*(t-12.4)):h,show);
   });
   // The lee face: two buttresses, a deep recess between them with what fell out of it, and one joint open to the ledge.
   land.set((x,y,z)=>{
@@ -197,7 +214,7 @@ export default function(){
   land.set((x,y,z)=>lerp(land.at(x,y,tilled),z,smooth(Math.hypot((x-69.0),(y-62.4)*.6),.9,1.7)));
   land.weather({swell:.8,rib:1.2,bed:1.1,hold:9,mask:(x,y)=>(1-.8*bare(x,y))*(1-.7*stony(x,y))*smooth(-Math.max(sown(x,y),within(YARD,x,y),within(HOLLOW,x,y)),-.5,4)*(x>40&&x<76&&y>10&&y<20?0:1)*(x>10&&x<118&&y>20&&y<84?.55:1)});
   land.level(YARD,3.1,{soft:1.4,ragged:.4});
-  land.clearing(103.4,74.4,3.95,3.4,{firm:.7}).clearing(92.2,32.6,16.95,2.9,{firm:.75}).clearing(20.8,30.6,16.35,2.9,{firm:.75}).clearing(57.2,24.7,14.95,2.2,{firm:.7}).clearing(31.0,65.0,3.05,4.6,{firm:.7}).clearing(57.4,10.2,4.7,4.2,{firm:.6}).clearing(127.4,70.0,6.0,5.8,{firm:.24});
+  land.clearing(103.4,74.4,3.95,3.4,{firm:.7}).clearing(92.2,32.6,16.95,2.9,{firm:.75}).clearing(20.8,30.6,16.35,2.9,{firm:.75}).clearing(31.0,65.0,3.05,4.6,{firm:.7}).clearing(55.0,24.9,14.6,2.6,{firm:.7}).clearing(60.2,18.5,10.4,2.6,{firm:.8}).clearing(60,-18.6,SILL,3.6,{firm:.8}).clearing(60,-27.8,BENCH,2.9,{firm:.8}).clearing(127.4,70.0,6.0,5.8,{firm:.24});
   // A rock floor under the brow; the graves on their steps, the oldest almost gone back into the hill.
   land.set((x,y,z)=>{const e=smooth(x,101.0,103)*(1-smooth(x,111.8,113.8));return e*(1-smooth(Math.abs(y-41.4),2.0,2.7))>0?lerp(z,8.7,e*(1-smooth(Math.abs(y-41.4),2.0,2.7))):z;});
   land.tread();
@@ -236,6 +253,8 @@ export default function(){
   land.pond({id:'cold-water',level:4.42,at:[45.6,13.2],flow:[0,0],reach:4});
   land.pond({id:'sunk-water',level:SINK.level,at:SINK.at,flow:[0,0],reach:9});
   land.settle();
+  // The hole itself goes in, and it is not clear how far.
+  land.set((x,y,z)=>{const a=Math.abs(x-60)+(fbm(x*.9,y*.9,2,99)-.5)*.5;return a<2.9&&y<-20.6&&y>-23.4?Math.min(z,SILL-.02):z;});
   const seat=(x,y,r=.5,most=18)=>{
     for(let d=0;d<4;d+=.2)for(let k=0;k<(d?12:1);k++){
       const a=k/12*Math.PI*2+d,u=x+Math.cos(a)*d,v=y+Math.sin(a)*d;let ok=true;
@@ -271,7 +290,7 @@ export default function(){
     // One gate of stone in the crest: through it the turned posts are first seen.
     // Two stacks that were one rock, and the block that came down between them and stuck.
     ...corestones('stone-gate',h,{rows:tor([
-      [42.7,22.2,1.95,10.0,13.9,{long:1.2,yaw:6}],[42.4,22.0,1.75,13.75,16.1,{long:1.3,yaw:-8}],[41.6,21.8,1.35,15.95,17.9,{long:1.15,yaw:24,tip:-.05}],[41.4,21.9,.8,17.75,18.6,{long:1.5,yaw:-15}],
+      [42.5,22.2,1.95,10.0,13.9,{long:1.2,yaw:6}],[42.4,22.0,1.75,13.75,16.1,{long:1.3,yaw:-8}],[41.6,21.8,1.35,15.95,17.9,{long:1.15,yaw:24,tip:-.05}],[41.4,21.9,.8,17.75,18.6,{long:1.5,yaw:-15}],
       [50.2,22.1,1.35,10.4,13.2,{long:1.05,yaw:12}],[49.9,22.0,1.25,13.0,14.7,{long:1.05,yaw:-14,tip:.06}],[49.7,21.9,1.0,14.5,15.8,{long:1.25,yaw:24}],
       [46.0,22.1,1.4,15.55,17.6,{long:2.4,yaw:-4,tip:.05}],[44.9,22.0,.95,17.35,18.3,{long:1.6,yaw:16,tip:-.05}]])}),
     shelter('noon-brow',h,{line:[[103.6,39.8],[107.0,39.4],[110.2,39.7]],out:3.3,back:1.0,clear:3.2,rise:1.0,thick:1.7,floor:()=>8.7}),
@@ -314,13 +333,33 @@ export default function(){
       [5.6,.2,1.6,{tall:1.1,split:.4,yaw:20}],[77.4,87.2,1.4,{split:.35,tall:.8,yaw:24}],[75.0,86.6,.6,{long:1.5}],[80.0,86.6,.7],[8.6,49.6,.6],[44.6,83.6,1.2],[25.6,81.8,1.0,{long:1.5}],[14.4,69.6,.6],[106.6,79.2,1.3,{tall:.9}],[105.0,80.6,.8],[92.4,48.4,1.2],[94.8,51.0,.7],[18.4,53.8,1.0],[20.2,50.6,.7],[19.6,37.0,1.2,{long:1.5}],[84.8,24.0,.9],[18.0,3.8,.9],[30.6,4.2,1.1],[36.6,83.8,1.3,{long:1.5}],[21.6,74.6,.9]]}),
     ...corestones('blocks',h,{box:[8,5,43,20],where:(x,y)=>stony(x,y)*(x<24?1:.9),count:340,size:[.38,1.5],pile:.6,apart:.62,clear:(x,y,r)=>clear(x,y,r,1.15),seed:808}),
   ].map(b=>({...b,fixed:true}));
-  const bodies=()=>[...stones(),far('summit-a',22,-58,10,12,11,36,25,4,.24,380757283),far('summit-b',88,-62,12,13,11,40,-24,4,-.15,397534902),far('summit-c',128,-50,14,11.5,9.5,38,37,4,-.15,414312521)];
-  // Dug up and planted again the other way round: every one of them looks up the path.
-  const TURNED=[['quiet',53.8,6.4],['worn',50.2,5.0],['watch',47.4,3.4],['quiet',61.4,6.6],['watch',66.4,5.0],['worn',69.8,3.0],['watch',55.0,2.2],['quiet',60.8,2.0],['worn',72.0,7.4],['quiet',45.2,6.6]];
+  // The lintel of the hole: living rock from side to side, with the shelf on its back.
+  const lintel=()=>({...arch('cave-lintel',h,{line:[[53.8,-22.9,14.8,1.5],[60,-22.9,14.9,1.45],[66.2,-22.9,14.8,1.5]],floor:SILL,opening:4.9,from:.26,to:.74,walk:true,rough:.5,cell:.45,seed:88}),fixed:true});
+  const bodies=()=>[...stones(),lintel(),far('summit-a',20,-92,16,12,11,36,25,4,.24,380757283),far('summit-b',90,-96,18,13,11,40,-24,4,-.15,397534902),far('summit-c',130,-84,16,11.5,9.5,38,37,4,-.15,414312521)];
+  // Carved, carried up and planted by whoever lived under this hill, one lot after another, each rank before the last:
+  // every one of them looks at the hole. Nobody set them where feet and the rope have to pass.
+  const RANKS=(()=>{
+    const out=[],looks=['quiet','watch','worn'],lane=(x,y)=>Math.abs(x-60)<3.9&&y<13.5,stands=[...Object.values(FOES).filter(f=>!f.altitudeAt).map(f=>f.site),...Object.values(GREAT)];
+    for(let k=0;k<22;k++){
+      const r=8.4+k*1.9,n=Math.ceil(2*Math.PI*r/1.42);
+      for(let i=0;i<n;i++){
+        const a=(i+.5*(k%2)+(hash(i,k,401)-.5)*.42)/n*2*Math.PI,q=r+(hash(i,k,402)-.5)*.9,x=CAVE[0]+Math.cos(a)*q,y=CAVE[1]+Math.sin(a)*q;
+        if(x<27||x>93||y>19.6||y<-33)continue;
+        // Over the hole itself stands nobody; to either side they have climbed as far as the shelf.
+        if(y<-20.5&&Math.abs(x-60)<9.5||lane(x,y)||land.degrees(x,y)>56||land.waterAt(x,y)<.8)continue;
+        if(hash(i,k,403)<.07+.5*smooth(fbm(x*.12,y*.12,2,405),.62,.78))continue;
+        const w=land.wayAt(x,y);if(w.d<(w.row?.[3]??1)+.42||stands.some(p=>Math.hypot(p[0]-x,p[1]-y)<1.35))continue;
+        // Where the ledge runs out over the bowl they stand on its lip, not under it.
+        if(out.some(p=>Math.hypot(p.x-x,p.y-y)<1.08))continue;
+        const old=hash(i,k,404);out.push({x:+x.toFixed(2),y:+y.toFixed(2),look:looks[old<.42?0:old<.78?1:2],scale:+(.78+.62*Math.pow(hash(i,k,406),1.5)+(k<4?.16:0)).toFixed(2),steep:land.degrees(x,y)>24});
+      }
+    }
+    return out;
+  })();
   const loud=land.trails.filter(l=>!l.quiet),trodden=(x,y)=>loud.some(l=>nearest(l,x,y).d<.9);
   const props=()=>[
-    // The store with room for one bier, and the yard before it.
-    {id:'bier-store',asset:'shed',x:25.8,y:61.2,rotation:.62,scale:1.35},{id:'store-poles',asset:'log-pile',x:30.2,y:58.8,rotation:.2,scale:.85},{id:'store-jars',asset:'jar_stand',x:22.4,y:66.6,rotation:1.2,scale:.8},{id:'store-load',asset:'jige_load',x:29.4,y:61.2,rotation:.9,scale:1,loose:true},
+    // The shed where the straw is kept, and the yard where the year's new rope is twisted.
+    {id:'rope-shed',asset:'shed',x:25.8,y:61.2,rotation:.62,scale:1.35},{id:'rope-poles',asset:'log-pile',x:30.2,y:58.8,rotation:.2,scale:.85},{id:'rope-jars',asset:'jar_stand',x:22.4,y:66.6,rotation:1.2,scale:.8},{id:'rope-load',asset:'jige_load',x:29.4,y:61.2,rotation:.9,scale:1,loose:true},
     {id:'yard-lantern',asset:'stone_lantern',x:34.0,y:59.4,rotation:0,scale:1.05},{id:'yard-cairn',asset:'seonang-cairn',x:39.0,y:71.2,rotation:.4,scale:1.2},{id:'yard-post-a',asset:'jangseung-worn',x:42.2,y:66.0,rotation:-1.9,scale:1.1},
     // Lamps along the back of the hill. Nobody has come up to light them.
     {id:'east-lantern',asset:'stone_lantern',x:89.6,y:34.6,rotation:0,scale:1.05},{id:'west-lantern',asset:'stone_lantern',x:18.6,y:31.9,rotation:0,scale:1.05},
@@ -332,20 +371,24 @@ export default function(){
     {id:'rim-cairn',asset:'land-round-cairn',x:24.2,y:3.2,rotation:.3,scale:.8},{id:'split-light',asset:'cave-candle',x:10.6,y:14.9,rotation:0,scale:.9},
     // On the graves.
     {id:'grave-table',asset:'act3-tomb-table',x:58.4,y:43.2,rotation:0,scale:.8},{id:'grave-post-a',asset:'act3-tomb-post',x:55.9,y:43.2,rotation:0,scale:.8},{id:'grave-post-b',asset:'act3-tomb-post',x:60.9,y:43.2,rotation:.1,scale:.8},{id:'grave-table-low',asset:'act3-tomb-table',x:58.0,y:52.5,rotation:.05,scale:.7},
-    // Where those who carry have always set it down, out of the wind.
+    // Where those who carry have always set down their load, out of the wind.
     {id:'brow-poles',asset:'log-pile',x:107.6,y:41.9,rotation:.06,scale:.7},{id:'brow-light',asset:'cave-candle',x:104.9,y:41.6,rotation:0,scale:1},{id:'brow-jige',asset:'jige',x:110.6,y:41.8,rotation:.5,scale:1},
     // Older than any of them.
     {id:'spur-dolmen',asset:'land-dolmen',x:96.4,y:61.0,rotation:.5,scale:.8},
     // Out of the cracks over the hollow.
-    ...[[55.2,16.9,.8],[66.8,16.6,.95],[43.2,17.2,.75],[31.6,18.6,.85],[7.0,11.8,1.2]].map(([x,y,scale],i)=>({id:'lee-pine-'+i,asset:i%2?'pine_b':'pine_a',x,y,rotation:i*1.7,scale,...pineKind(860+i*31,.9),slopeAdapt:true,loose:true})),{id:'ledge-cairn',asset:'spirit_cairn',x:59.6,y:19.4,rotation:.4,scale:1},{id:'back-pine',asset:'act2-cliff-pine-b',x:99.6,y:11.0,rotation:1.2,scale:1.15},
+    ...[[55.2,16.9,.8],[66.8,16.6,.95],[43.2,17.2,.75],[31.6,18.6,.85],[7.0,11.8,1.2]].map(([x,y,scale],i)=>({id:'lee-pine-'+i,asset:i%2?'pine_b':'pine_a',x,y,rotation:i*1.7,scale,...pineKind(860+i*31,.9),slopeAdapt:true,loose:true})),{id:'ledge-cairn',asset:'spirit_cairn',x:62.9,y:19.3,rotation:.4,scale:1},{id:'back-pine',asset:'act2-cliff-pine-b',x:99.6,y:11.0,rotation:1.2,scale:1.15},
     // Whoever sets out with one stops here first.
     {id:'road-shrine',asset:'dangjip',x:113.8,y:81.0,rotation:-.75,scale:1},{id:'road-shrine-stones',asset:'spirit_cairn',x:111.6,y:79.6,rotation:.5,scale:1},
     // The old road, and what stood beside it before the store was moved.
     {id:'old-tree',asset:'dangsan',x:33.6,y:75.4,rotation:.8,scale:1},
     {id:'old-cairn',asset:'seonang_dol',x:40.6,y:76.0,rotation:.3,scale:.8},{id:'old-floor',asset:'land-hearth-ruin',x:54.0,y:77.8,rotation:.12,scale:.68},{id:'old-post',asset:'jangseung-worn',x:94.6,y:76.8,rotation:-.6,scale:1.05},{id:'old-post-down',asset:'cut-log',x:28.4,y:76.2,rotation:.9,scale:1},
+    // What closes the hole. The scene draws it and moves it; here it only stands in the way.
+    {id:'gate-slab',asset:'act1-seal-slab',x:DOOR[0],y:-21.6,z:SILL,rotation:0,scale:1,airborne:true,state:{flag:'gate-up',is:false}},
     // The rite that was broken off.
-    {id:'rite-table',asset:'stone-offering-altar',x:57.4,y:11.4,rotation:0,scale:1.15},{id:'rite-light-a',asset:'cave-candle',x:56.0,y:11.2,rotation:0,scale:1},{id:'rite-light-b',asset:'cave-candle',x:58.8,y:11.2,rotation:.4,scale:1},
-    ...TURNED.map(([look,x,y],i)=>({id:'turned-'+i,asset:'jangseung-'+look,x,y,rotation:Math.PI+Math.atan2(x-57.8,14)*.5+((i*7)%5-2)*.03,scale:1.08+i%3*.07})),
+    {id:'rite-table',asset:'stone-offering-altar',x:55.4,y:-17.4,rotation:.25,scale:1.15},{id:'rite-light-a',asset:'cave-candle',x:54.0,y:-17.9,rotation:0,scale:1},{id:'rite-light-b',asset:'cave-candle',x:56.8,y:-17.0,rotation:.4,scale:1},
+    ...RANKS.map(({x,y,look,scale,steep},i)=>({id:'turned-'+i,asset:'jangseung-'+look,x,y,rotation:+(Math.atan2(CAVE[0]-x,CAVE[1]-y)+(hash(i,7,407)-.5)*.16).toFixed(3),scale,loose:true,...steep&&{airborne:true,floor:true,z:+(Math.min(...[[0,0],[.3,0],[-.3,0],[0,.3],[0,-.3]].map(([a,b])=>land.at(x+a,y+b)))-.08).toFixed(3)}})),
+    // The few one meets first, by the gate of stone on the crest.
+    ...CREST_POSTS.map(([look,x,y,scale],i)=>({id:'crest-post-'+i,asset:'jangseung-'+look,x,y,rotation:+Math.atan2(CAVE[0]-x,CAVE[1]-y).toFixed(3),scale})),
     // The road where it comes in.
     {id:'road-cairn',asset:'seonang-cairn',x:112.4,y:76.6,rotation:.3,scale:1.1},
     // Bees kept in logs under a split rock; and beside the shrine a tree nobody has picked bare.
@@ -356,13 +399,15 @@ export default function(){
       .map(([asset,x,y,scale],i)=>({id:'field-stone-'+i,asset,x,y,scale,rotation:i*1.9%6.28,loose:true})),
   ];
   const spots=()=>[
-    ['start','등성이 아랫길','등마루가 한눈에 올려다보인다.',1.8],['knot-west','서쪽 말뚝','',1.8,'bier-knot-0'],['knot-east','동쪽 말뚝','',1.8,'bier-knot-1'],['bier','등마루 안부','',2.6,'eastSaddle'],['hump','등마루 허리','',2.0],['court','곳집 앞마당','상여를 두는 집.',3.1,'courtyard'],
-    ['hollow','장승골','장승들이 모두 등을 보이고 서 있다.',3.0],['exit','윗마당 가는 길','',1.8],['east-bay','동쪽 메밀밭','',2.0,'eastBay'],['west-bay','서쪽 메밀밭','',2.0,'westBay'],
+    ['start','문바위 앞','골짜기가 한눈에 내려다보인다.',1.8],['gate','문바위','',1.3],['hump','등마루 허리','',2.0],['yard','새끼 꼬는 마당','해마다 새 금줄을 꼬는 마당.',3.1],
+    ['mouth','막힌 굴','부적과 대못으로 막은 돌문.',1.8,'threshold'],['wheel','물레턱','돌문을 끄는 줄이 감기는 자리.',1.0,'gate-wheel'],['hollow','장승골','장승들이 모두 등을 보이고 서 있다.',3.0],['scree','옛길 너덜','',2.0],['exit','윗마당 가는 길','',1.8],['east-bay','동쪽 메밀밭','',2.0,'eastBay'],['west-bay','서쪽 메밀밭','',2.0,'westBay'],
   ].map(([id,name,note,r,anchor])=>({id:'draft-anchor-'+id,name,note,r,at:at(anchor??id)}));
   return {
-    land,play:[4,4,118,86],seed:808,crags,bodies,props,discharge:.4,
-    environment:{cameraBounds:[1,1,121,84],title:'돌아오는 빈 상여',climate:'ridge',tileset:'yeonmok'},
+    land,play:[4,-38,118,86],seed:808,crags,bodies,props,discharge:.4,
+    environment:{cameraBounds:[1,-41,121,84],title:'돌아선 장승골',climate:'ridge',tileset:'yeonmok'},
     paint:(x,y,m,{slope})=>{
+      // The brow of the hole is stone; nobody walks a path over it.
+      if(Math.abs(x-60)<7&&y>-26&&y<-21.4)return 'rock';
       if(GRAVES.some(g=>Math.hypot(x-g[0],y-g[1])<(g[4]||g[2])+1.3)&&y<at0(x,y))return m==='path'&&trodden(x,y)?m:'grass';
       const b=bare(x,y),c=nearest(CREST,x,y),t=trodden(x,y);
       if(m==='rock'||stony(x,y)>.45||b+(fbm(x*.31,y*.31,2,41)-.5)*.5>.45)return 'rock';
@@ -382,10 +427,10 @@ export default function(){
     // the gullies between two fields, all round the burnt yard and along the road at the foot.
     wood:(()=>{
       const open=(x,y)=>sown(x,y)>-.9||within(YARD,x,y)>-.8||within(SILVER,x,y)>-.5,lee=(x,y)=>smooth(nearest(CREST,x,y).d,4.5,12);
-      return {seed:8,again:()=>2,
+      const posted=(x,y)=>RANKS.some(p=>Math.hypot(p.x-x,p.y-y)<2.6);return {seed:8,again:()=>2,
         trees:(x,y,{slope,stand,brow})=>{
           if(open(x,y)||stony(x,y)>.3)return 0;const b=bare(x,y);if(b>.4)return .10*(1-b);
-          if(within(HOLLOW,x,y)>-.5)return .12; // where they buried them: one tree or two
+          if(within(HOLLOW,x,y)>-.5||posted(x,y))return .16; // the trees of this bowl are the posts in it; a few have come up since
           return Math.min(1,(.44+.64*smooth(stand,.36,.54))*(.05+.95*lee(x,y))*(1+.2*smooth(slope,14,30)));
         },
         kind:(x,y,{level,brow,damp,wet},u,age)=>{
@@ -399,19 +444,16 @@ export default function(){
     fences:[],hydrology:{},
     scene:()=>({woodland:true,bare:.8,water:{shallow:[.026,.032,.032],deep:[.004,.009,.013],open:.75},crops:[...FIELDS.map(poly=>({kind:'buckwheat',poly})),{kind:'reed',poly:SILVER,patch:.34},...LONG.map(poly=>({kind:'reed',poly,patch:.3})),
       {kind:'reed',poly:[[4,78],[9,76.8],[16,78.4],[19.4,81.4],[16,85.6],[6,86.4]],between:[MARSH.level-.5,MARSH.level+1.3],patch:.2},{kind:'reed',poly:[[7.6,67],[13.6,64.6],[14.6,67.4],[10.6,70.4],[7.4,71.6],[4,73],[4,69]],between:[.9,2.6]}],
-      walls:BANKS.flatMap(line=>bankFacing(land,line)),sculpts:{'bier-store':'shed_v3'}}),
-    restSpot:l=>l.id==='rest-act1-08'?{...l,name:'창고 앞 길목',note:'등성이가 올려다보이는 길가.',rect:{x:119.6,y:62.6,width:18.4,height:18.6}}:l,
+      walls:BANKS.flatMap(line=>bankFacing(land,line)),sculpts:{'rope-shed':'shed_v3'}}),
+    restSpot:l=>l.id==='rest-act1-08'?{...l,name:'등성이 아랫길',note:'등성이가 올려다보이는 길가.',rect:{x:119.6,y:62.6,width:18.4,height:18.6}}:l,
     story:()=>({spots:spots(),campaign:{schemaVersion:1,stage:8,mapId:'act1-08-cte3',anchors:ANCHORS,
       placements:Object.fromEntries(['p-archer','p-mage','p-knight'].map(k=>[k,k])),
-      actorSites:{boss:{kind:'boss',role:'boss',site:at('bier'),look:[60,24.8],body:'village-bier'},'bier-knot-0':{kind:'target',role:'bier',site:at('bier-knot-0'),name:'서쪽 말뚝'},'bier-knot-1':{kind:'target',role:'bier',site:at('bier-knot-1'),name:'동쪽 말뚝'},...FOES},
-      spawnSites:WAVES,behaviors:BEHAVIORS,beats:BEATS,triggerRadii:{},
-      convoy:['bier','westSaddle','carry-1','carry-2','carry-3','carry-4','courtyard'],
-      waveSites:{'stage8-first-seal':[0,1,2,3].map(i=>WAVES['stage8-first-seal/'+i].site),'stage8-settled-crows':[0,1,2,3].map(i=>WAVES['stage8-settled-crows/'+i].site),'stage8-low-health':[0,1,2,3].map(i=>WAVES['stage8-low-health/'+i].site)},
-      voices:{'let-go':{broken:2},'posts-turn':{after:'woke-posts'}},
+      actorSites:{'gate-wheel':{kind:'target',role:'gate',site:at('gate-wheel'),name:'물레'},'gate-rope':{kind:'target',role:'gate',site:at('gate-rope'),name:'끄는 줄'},...FOES},
+      spawnSites:WAVES,behaviors:BEHAVIORS,gate:GATE,triggerRadii:{},
+      voices:{'posts-turn':{after:'woke-posts'},'gate-rush':{after:'gate-rush'},'gate-half':{after:'gate-half'},'gate-fell':{after:'gate-fell'}},
       rest:{type:'rest',locationId:'rest-act1-08',center:[127.8,69.4],heading:[-.69,-.724],
         sockets:{campfire:[127.8,69.4],practice:[124.0,71.0]},arrival:{stand:[128.8,72],toward:[92,32]},
         camera:{eye:[132.6,74.4,9.0],target:[127.0,68.6,6.7],fov:52,portrait:{eye:[135.8,78.0,11.2],target:[126.8,69.2,6.4],fov:60}},
-        departure:{route:[[126.0,69.7],[122.6,71.2],[117.6,72.6],[112.6,73.4],[108,73.8],[103.2,74.4]]}}}}),
+        departure:{route:[[126.0,69.7],[122.6,71.2],[117.6,72.6],[112.6,73.4],[108,73.8],[98,75],[91.6,74.6],[86.4,71.7],[83.4,71.3],[80.4,67.6],[79,62.4],[77,52.4],[77.2,42.2],[75.8,33.4],[75.2,28.2],[66,25.4],[57.4,24.9],[55,24.9]]}}}}),
   };
 }
-for(const [i,p] of [[37.2,33.6],[34.4,41.0],[34.8,48.6],[33.2,56.2]].entries())ANCHORS['carry-'+(i+1)]=p;

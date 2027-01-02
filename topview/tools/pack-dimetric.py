@@ -16,7 +16,7 @@ FAMILIES = {
     'hamlet': ('resident-1','resident-2','resident-3'),
     'spirits': ('possessed','mourner','shade','medium'),
     'carried': ('funeral_bier','litter'),
-    'effigies': ('warden','ferry_warden','pier_warden','empty_bier'),
+    'effigies': ('warden','ferry_warden','pier_warden'),
 }
 FAUNA = ('hound','boar','stag','crow','bat','ghost')
 
@@ -136,7 +136,7 @@ def family(group):
                 if poses[row]=='down':
                     scale=(125 if support else 161)/max(part.size)
                     contact=(part.width*.5,part.height*.69);grounded=(foot[0],round(foot[1]*.9))
-                elif n in ('empty_bier','funeral_bier','litter'):
+                elif n in ('funeral_bier','litter'):
                     widths=[74,144,175,144,74] if n!='litter' else [54,141,174,141,54]
                     scale=min(widths[j]/part.width,158/part.height)
                 else:scale=height/part.height

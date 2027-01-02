@@ -11,7 +11,7 @@ const chapterCast={
   5:'seolo damheo medium boar mourner possessed crow hound ghost shade stag binding',
   6:'seolo damheo hwigyeom crow hound boar bat stag litter pier_warden mourner ghost lantern',
   7:'seolo damheo hwigyeom hound possessed bat lantern ghost mourner stag shade crow',
-  8:'seolo damheo hwigyeom hound boar ghost crow mourner warden lantern possessed bat empty_bier binding',
+  8:'seolo damheo hwigyeom hound boar ghost crow mourner warden lantern possessed bat binding',
   9:'seolo damheo hwigyeom sodan possessed hound crow ghost bat boar lantern mourner stag',
   10:'seolo damheo hwigyeom sodan hound lantern boar mourner medium ghost possessed crow binding'
 };

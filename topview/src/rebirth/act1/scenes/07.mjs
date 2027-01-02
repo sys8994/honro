@@ -29,7 +29,7 @@ const TREE={at:[40.2,16.4],yaw:.55,scale:.82,tone:[1.15,.82,.70],share:.85,foot:
 // for it, and the evening before one's feet. The game was left at its fourth throw.
 const PLAY={tree:[5.5,42.2],scale:.56,yaw:-1.449,limb:[3.22,3.98],squares:[8.0,49.0]};
 // The last talk, by its rows: her hand, the mat, his hands, the bowl, and what is to be carried on.
-const HOME='07-5',ROWS={hand:3,lift:5,hide:7,bowl:9,gift:15,taken:17};
+const HOME='07-5',ROWS={hand:3,lift:5,hide:7,bowl:9,gift:17,taken:19};
 // Who has hold of which cord: the neighbour, and which arm of theirs.
 const GNAWING={'site-7-patrol-0-1':['resident-1',1],'site-7-patrol-0-3':['resident-1',0],'site-7-patrol-3-1':['resident-2',0],'site-7-patrol-3-2':['resident-2',1]};
 

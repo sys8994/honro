@@ -12,12 +12,12 @@ function catalog(){return[
  ...Object.entries(G.HonroWorld.archetypes).filter(([kind])=>C.MONSTER_KINDS[kind]).map(([kind,d])=>({kind,name:d.name,team:'enemy'})),
  ...['porter','guard','archer','healer','ritualist','daoist','medium','scout'].map(role=>({kind:'ally:'+role,name:'동맹 · '+role,team:'ally'})),
  ...['bier','civilian','gate'].map(kind=>({kind:'object:'+kind,name:kind,team:'npc'})),
- {kind:'boss:bier',name:'빈 상여',team:'enemy'},{kind:'boss:sodan',name:'소단',team:'enemy'}];}
+ {kind:'boss:sodan',name:'소단',team:'enemy'}];}
 function has(kind){return catalog().some(x=>x.kind===kind);}
 function kindOf(u){
  const party=G.HonroTopview?.partyIdentity?.(u)??u.partyKind;
  if(party&&partyClasses[party])return partyClasses[party];
- if(u.id==='boss')return u.honroFinalBoss?'boss:sodan':'boss:bier';
+ if(u.id==='boss')return 'boss:sodan';
  if(u.honroAlly||u.allyRole)return'ally:'+(u.allyRole||'guard');
  if(u.side===2)return'object:'+(u.honroType||'civilian');
  return G.HonroWorld.archetypes[u.honroVariant]?u.honroVariant:

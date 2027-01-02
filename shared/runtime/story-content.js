@@ -9,7 +9,6 @@ function eventLines(app,ev){const b=app.engine.b;if(b.honroCustom)return ev.line
  if(id===4&&ev.id==='siege-0'){const gate=b.units.find(u=>u.id==='objective');key='4.siege-0.'+(gate&&b.units.some(u=>u.side===0&&!u.dead&&Math.abs(u.x-gate.x)<420)?'near':'far');}
  if(id===5&&ev.id==='lower-beasts'){const intact=G.HonroQuestTargets.records(b).some(t=>t.id==='cliff-cleat'&&!t.broken);key='5.lower-beasts.'+(!intact?'broken':hs.ritual?.active?'intactHolding':'intactNotHolding');}
  if(id===7&&['yard-hounds','upper-crows'].includes(ev.id))key=`7.${ev.id}.`+((hs.rescuedCount||0)>=3?'afterRescue':'beforeRescue');
- if(id===8&&ev.id==='bier-crows')key='8.bier-crows.'+(G.HonroQuestTargets.records(b).some(t=>t.honroSeal&&!t.broken)?'sealsIntact':'sealsBroken');
  if(id===9&&ev.id==='evac-beasts')key='9.evac-beasts.'+((hs.receivers||0)>=2?'afterReceivers':'beforeReceivers');
  if(id===9&&ev.id==='evac-crows')key='9.evac-crows.'+(b.honroStaging?.hidden?.['npc-sodan']?'sodanHidden':(hs.receivers||0)>=2?'receiversReady':'sodanVisible');
  const rows=C.rows(key);if(rows.length&&id===1)return passLines(b,rows);return rows.length?rows:ev.lines||[];

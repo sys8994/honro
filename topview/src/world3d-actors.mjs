@@ -105,7 +105,7 @@ const staticModels=new Set(['refuge_gate','field_stretcher','binding_wood','bind
 // legacy HPX model and its hit / corpse proxies remain save-compatible.
 const wardrobe={2:{'ally-bokman':'bokman'},6:{'ally-ropeguard':'nowi'},20:{'npc-child':'npc_child_shod'}};
 // What a rite was tied to keeps its own look when a quest makes it a target.
-const posts={5:{'cliff-cleat':'binding_wood'},8:{'bier-knot-0':'binding_post','bier-knot-1':'binding_post'},10:{'sodan-binding':'binding_wood'}};
+const posts={5:{'cliff-cleat':'binding_wood'},8:{'gate-wheel':'binding_wood','gate-rope':'binding_wood'},10:{'sodan-binding':'binding_wood'}};
 function displayModel(unit,stage){
   if(unit.folk)return unit.folk;
   if(unit.honroObjectiveTarget&&posts[stage]?.[unit.id])return posts[stage][unit.id];

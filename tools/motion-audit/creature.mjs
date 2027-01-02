@@ -69,7 +69,7 @@ export async function auditCreature(kind,inject){
       const y=mesh.getVertexPosition(i,points[i]).applyMatrix4(mesh.matrixWorld).y;
       floor=Math.min(floor,y);
       const n=names[i];
-      if(n==='core'||kind==='empty_bier'&&n==='crown')body=Math.min(body,y);
+      if(n==='core')body=Math.min(body,y);
       if(n.endsWith('paw'))soles[n]=Math.min(soles[n]??Infinity,y);
     }
     if(family==='quadruped'){
@@ -99,7 +99,7 @@ export async function auditCreature(kind,inject){
       // tip cannot suspend the mass. The bier has a load-bearing roof.
       if(phase===1&&!own.trunkless&&body-floor>.08)fail('unsupported trunk','core',body-floor);
     }
-    if(!death&&!blend&&(family==='quadruped'||family==='frame'&&kind!=='empty_bier'&&!own.hovers)&&(floor<-(own.sunk?.[clip]??own.buried??.024)||floor>(clip==='Walk'&&own.hops||own.rests||.024)))
+    if(!death&&!blend&&(family==='quadruped'||family==='frame'&&!own.hovers)&&(floor<-(own.sunk?.[clip]??own.buried??.024)||floor>(clip==='Walk'&&own.hops||own.rests||.024)))
       fail('support','skin',floor);
     if(!death&&!blend&&['spirit','lamp','apparition'].includes(family)&&floor<-(own.sunk?.[clip]??own.buried??.02))fail('buried cloth','skin',floor);
     const pos=n=>origin(parts[n].matrixWorld);

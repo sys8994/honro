@@ -94,15 +94,7 @@ fixture='''([id,variant])=>{
     for(const guard of HonroObjectives.rescueGuards(b,m))guard.stunnedRound=b.round;
     use(m,variant==='later'?'p-knight':id==='07-2'?'p-mage':'p-archer');
   }
-  if(id==='08-M'||id==='08-2'){
-    hit('bier-knot-0');hit('bier-knot-1');
-    if(id==='08-2'){kill(e.unit('boss'));outro();}
-    else {
-      // Cut loose, it has walked home.
-      e.unit('boss').tvBeat={phase:'done'};boundary(()=>HonroStage8Bier.transition(a));
-      if(HonroStage8Bier.memory(b).status!=='settled')throw Error('The bier is not home');
-    }
-  }
+  if(id==='08-2'){hit('gate-rope');for(let i=0;i<900&&HonroTopview.gate(b).open>0;i++)e.tick(1/120);outro();}
   if(id==='09-1'||id==='09-2'){
     const sites=variant==='east'?['receiver-east','receiver-west']:['receiver-west','receiver-east'];
     function install(key){const m=mark(key);for(const u of e.actors(1))if(Math.hypot(u.x-m.x,u.y-m.y)<270)u.stunnedRound=b.round;use(m,'p-mage');}
