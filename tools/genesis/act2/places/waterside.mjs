@@ -43,6 +43,13 @@ export const houses={
     storeys:[{bays:['open','open','open','board'],back:['board','plaster','door','board'],sides:'board'},{bays:['slat','paper','open','slat'],back:['plaster','window','plaster','window'],sides:['window','board']}],
     roof:roof(bark,[.62,.56,.50],{ridge:{layers:1,w:.16,h:.07,end:'none'},verge:'none',age:{moss:.7},more:(s,out,q,d)=>{if(!d)for(const f of ['front','back'])weights(out.roof,s.face(f),q,{poles:2,stones:9,lift:.10});}}),goods:'sacks',hang:'line'},
   // 다락 초가: clay to the eave, a loft under the straw that looks out over the lane.
+  // The same plots, other people: a neighbour's house keeps the outline and nothing else.
+  'low-hut-b':{seed:3317,w:[2.3],depth:2.3,over:.5,wall:clay,storeys:[{bays:['open'],back:'slat',sides:['plaster','board']}],roof:roof(pan,mix(fired.brown,fired.umber,.5),{age:{odd:.35,moss:.4}})},
+  'low-hut-c':{seed:3318,w:[2.3],depth:2.3,over:.5,wall:lime,storeys:[{bays:['board'],back:'plaster',sides:['slat','window']}],lit:true,roof:roof(tight,fired.slate,{age:{moss:.9,runs:.5}})},
+  'two-front-b':{seed:3321,w:[1.55,1.6,1.55],depth:2.9,over:.75,wall:clay,lit:true,decks:[[1.05,.12,.12,.12]],open:[['front',-2.45,-1.25]],pent:true,
+    storeys:[{bays:['door','open','open'],back:'board',sides:['board','plaster']},{bays:['window','paper','board'],back:['paper','plaster','window'],sides:['plaster','window']}],roof:roof(tight,mix(fired.brown,fired.umber,.4),{gable:'plaster',ridge:{layers:3,w:.12}},{lift:.16}),goods:'wood',hang:'blind'},
+  'two-round-b':{seed:3320,w:[1.9,1.9],depth:2.7,over:.8,hip:1.15,wall:lime,lit:true,decks:[[1.0,.12,.12,1.0]],ends:['front-left'],
+    storeys:[{bays:['open','board'],back:'board',sides:['plaster','window']},{bays:['paper','slat'],back:['window','board'],sides:['board','paper']}],roof:roof(pan,mix(fired.umber,fired.ash,.5),{gable:'plaster',ridge:{layers:3,w:.12}},{lift:.24}),goods:'jars',hang:'line'},
   'two-straw':{seed:3315,w:[1.9,1.8],depth:2.7,over:.62,wall:clay,lit:true,thatch:true,decks:[[.95,.12,.12,.12]],open:[['front',-1.9,-.8]],ends:['front-left'],
     storeys:[{bays:['door','window'],back:'plaster',sides:['plaster','window']},{bays:['paper','board'],back:['plaster','window'],sides:['plaster','paper']}],roof:thatched({corner:.7},{base:straw.dry,fresh:.25,moss:.35,ruts:.5,net:'diamond'}),goods:'wood',hang:'line'},
   'low-straw':{seed:3316,w:[1.9,1.7],depth:2.4,over:.6,wall:clay,thatch:true,storeys:[{bays:['door','window'],back:'plaster',sides:['window','plaster']}],lit:true,roof:thatched({corner:.8},{base:straw.grey,moss:.5,ruts:.6,net:'lines'}),goods:'jars'},

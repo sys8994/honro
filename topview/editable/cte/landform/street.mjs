@@ -6,7 +6,10 @@ export const face=a=>[Math.sin(a*Math.PI/180),Math.cos(a*Math.PI/180)];
 const climbs={'two-board':[['ground','front',-.15,2.5,-.2]],'two-board/back':[['ground','back',.55,2.5,-.2]],'two-porter':[['ground','front',-.95,2.55,-.16]],
   'inn':[['ground','back',3.6,2.65,-.2],['upper','back',-1.17,2.6,3.3]],'inn/roof':[['roof','back',2.05,2.6,6.2]],
   'three-store':[['ground','right',.665,3.1,-.2],['upper','right',.4,3.1,3.3]],'three-corner':[['ground','right',.665,2.95,-.2],['upper','right',.4,2.95,3.3]],'three-loft/upper':[['upper','front',0,2.55,3.3]]};
+// Houses that were drawn with more than one face; the outline and the floors are the same, and along a street they take turns.
+const faces={'act3-low-hut':3,'act3-two-front':2,'act3-two-round':2};
 export function street(k){
+  const met={};
   const homes={},part='town',deg=180/Math.PI,solid=asset=>k.doodads[asset].act1Model.solid;
   const aloft={pad:false,airborne:true,floor:true};
   // Small things lie on the ground as it is.
@@ -15,7 +18,7 @@ export function street(k){
   // A house stands on ground made level for it, at a height that was chosen.
   const house=(id,asset,[x,y,z],yaw)=>{const s=solid(asset),r=+(Math.hypot(s[0],s[1])/2+.3).toFixed(2);k.shelf(id+'-seat',[x,y,z],{r,lip:1.7,exact:true});return k.prop(id,asset,[x,y],{yaw,pad:r});};
   // One of a row: the ground is cut to its own foot and no further. `front` is the way it looks.
-  const town=(id,asset,[x,y,z],front,axes=[1,1,1])=>{const s=solid(asset),t=Math.atan2(front[0],front[1]),c=Math.cos(t),v=Math.sin(t),w=s[0]*axes[0]/2+.1,d=s[1]*axes[1]/2+.1;homes[id]={x,y,z,t,axes,asset:asset.slice(5)};
+  const town=(id,kind,[x,y,z],front,axes=[1,1,1])=>{const n=faces[kind]??1,asset=kind+['','-b','-c'][(met[kind]=(met[kind]??-1)+1)%n],s=solid(asset),t=Math.atan2(front[0],front[1]),c=Math.cos(t),v=Math.sin(t),w=s[0]*axes[0]/2+.1,d=s[1]*axes[1]/2+.1;homes[id]={x,y,z,t,axes,asset:kind.slice(5)};
     k.shelf(id+'-seat',[x,y,z],{shape:[{polygon:[[-w,-d],[w,-d],[w,d],[-w,d]].map(([a,b])=>[+(x+a*c+b*v).toFixed(2),+(y-a*v+b*c).toFixed(2)])}],lip:.9,exact:true});
     return k.prop(id,asset,[x,y],{face:[x+front[0]*20,y+front[1]*20],axes,...aloft,z:z+.02,part});};
   // What is built against a house is given in the house's own measures: [along its front, out from its middle], height over its ground.

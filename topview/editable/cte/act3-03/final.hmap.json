@@ -171,7 +171,7 @@
     },
     {
       "airborne": true,
-      "asset": "act3-two-front",
+      "asset": "act3-two-front-b",
       "floor": true,
       "id": "e-front",
       "kind": "doodad",
@@ -209,7 +209,7 @@
     },
     {
       "airborne": true,
-      "asset": "act3-low-hut",
+      "asset": "act3-low-hut-b",
       "floor": true,
       "id": "alley-hut",
       "kind": "doodad",
@@ -266,7 +266,7 @@
     },
     {
       "airborne": true,
-      "asset": "act3-low-hut",
+      "asset": "act3-low-hut-c",
       "floor": true,
       "id": "top-hut",
       "kind": "doodad",
@@ -285,7 +285,7 @@
     },
     {
       "airborne": true,
-      "asset": "act3-two-round",
+      "asset": "act3-two-round-b",
       "floor": true,
       "id": "top-round",
       "kind": "doodad",
@@ -380,7 +380,7 @@
     },
     {
       "airborne": true,
-      "asset": "act3-low-hut",
+      "asset": "act3-low-hut-b",
       "floor": true,
       "id": "inn-hut",
       "kind": "doodad",
@@ -418,7 +418,7 @@
     },
     {
       "airborne": true,
-      "asset": "act3-two-round",
+      "asset": "act3-two-round-b",
       "floor": true,
       "id": "yard-round",
       "kind": "doodad",
@@ -494,7 +494,7 @@
     },
     {
       "airborne": true,
-      "asset": "act3-two-front",
+      "asset": "act3-two-front-b",
       "floor": true,
       "id": "yard-east",
       "kind": "doodad",
@@ -646,7 +646,7 @@
     },
     {
       "airborne": true,
-      "asset": "act3-two-front",
+      "asset": "act3-two-front-b",
       "floor": true,
       "id": "carrier-front",
       "kind": "doodad",
@@ -665,7 +665,7 @@
     },
     {
       "airborne": true,
-      "asset": "act3-low-hut",
+      "asset": "act3-low-hut-c",
       "floor": true,
       "id": "carrier-hut-b",
       "kind": "doodad",

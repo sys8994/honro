@@ -191,7 +191,7 @@
   "trace-mounds": {
    "xy": [91.8, 109],
    "surfaceId": "ground",
-   "heightRange": [3.28, 4.08]
+   "heightRange": [3.27, 4.07]
   },
   "trace-drowned": {
    "xy": [28.6, 25.6],
@@ -298,7 +298,7 @@
    "site": {
     "xy": [27, 79],
     "surfaceId": "ground",
-    "heightRange": [4.61, 5.41]
+    "heightRange": [4.62, 5.42]
    }
   },
   "stream-drowned": {
