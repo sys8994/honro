@@ -18,7 +18,7 @@ export const glintGLSL={
               vec3 to=rbGlint[i].xyz-vRbAt;float run=length(to.xz)+.05;vec2 dir=to.xz/run;
               if(to.y<.1||dot(way,dir)<.55)continue;
               float faces=rbGlintWay[i].w>.5?1.:smoothstep(.02,.35,-dot(rbGlintWay[i].xy,dir));
-              float side=(way.x*dir.y-way.y*dir.x+rbTilt.x*.10)*run/(rbGlintWay[i].z+run*(.022+choppy*.55*min(1.,sees)));
+              float side=(way.x*dir.y-way.y*dir.x+rbTilt.x*.10)*run/(rbGlintWay[i].z+run*(.017+choppy*.50*min(1.,sees)));
               float up=(to.y/run-sees)*.5/(choppy+rbGlintWay[i].z*.35/run);
               warm+=rbGlint[i].w*faces*exp(-side*side-up*up)/(1.+run*.045)*mix(vec3(1.,.50,.17),vec3(1.,.64,.32),rbGlintWay[i].w>.5?0.:1.);
             }
@@ -75,13 +75,13 @@ export async function createGlints(packet,shelf){
   return {
     update(camera,flames){
       const eye=camera.position;
-      for(const flame of flames??[])if(!fires.has(flame)){const near=!!nearest(flame.at,28);fires.add(flame);if(near)lights.push({at:flame.at,way:new V(),round:true,size:.5*flame.size,flame});}
+      for(const flame of flames??[])if(!fires.has(flame)){const near=flame.far||!!nearest(flame.at,28);fires.add(flame);if(near)lights.push({at:flame.at,way:new V(),round:true,size:.5*flame.size,flame});}
       // The ones that tell most in this view: strong, near, and not behind the lens.
       camera.getWorldDirection(ahead);const flat=Math.hypot(ahead.x,ahead.z);
       for(const l of lights){
         const x=l.at.x-eye.x,z=l.at.z-eye.z,d=Math.hypot(x,l.at.y-eye.y,z),power=(l.flame?l.flame.power*1.5:l.power)*lamplit.rbLamp.value;
         const before=flat<.3?1:smoothstep((x*ahead.x+z*ahead.z)/flat/Math.max(.1,Math.hypot(x,z)),-.35,.15);
-        l.now=power*before*(1-smoothstep(d,65,90));l.worth=l.now*(l.flame?2+l.size:1)/(5+d);
+        l.now=power*before*(1-(l.flame?.far?smoothstep(d,110,150):smoothstep(d,65,90)));l.worth=l.now*(l.flame?2+l.size:1)/(5+d);
       }
       lights.sort((a,b)=>b.worth-a.worth);
       // The last of them has faded before another takes its place.

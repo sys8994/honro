@@ -16,6 +16,7 @@ function bend(line){
 // `rivers`: lines of [east, south, half width, pace], as the land remembers them.
 // `broad`: {level, line:[[east, south, half width, pace]…]}, a river wider than the map
 // shows, whose far bank or whole reach lies outside. The line runs from haze to haze.
+// `steads`: [[east, south, radius, height above the water]…], level ground where people live out there.
 export function createOutflow(water,rivers,[x0,y0,x1,y1],broad=null){
   const beyond=(x,y)=>Math.max(x0-x,x-x1,y0-y,y-y1),runs=[];
   const wetAt=(x,y,level)=>{for(let i=0;i<water.length;i+=3)if(Math.abs(water[i+1]-level)<.3&&(water[i]-x)**2+(water[i+2]-y)**2<2)return true;return false;};
@@ -74,10 +75,11 @@ export function createOutflow(water,rivers,[x0,y0,x1,y1],broad=null){
   return {
     runs,
     // Ground that lies under one of them, or too wet for a tree to stand on.
-    wet:(x,y,h)=>runs.some(run=>{if(h>run.level+.7)return false;const [off,half]=nearest(run,x,y);return off<half+4;}),
+    wet:(x,y,h)=>broad?.steads?.some(([u,v,r])=>Math.hypot(x-u,y-v)<r+1)||runs.some(run=>{if(h>run.level+.7)return false;const [off,half]=nearest(run,x,y);return off<half+4;}),
     // The hills open for it. `d`: distance from the map, whose own edge stays as cut.
     // `edge`: how high that is where it is nearest.
     carve(x,y,h,d,edge){
+      for(const [u,v,r,up] of broad?.steads??[])h=lerp(broad.level+up,h,smoothstep(Math.hypot(x-u,y-v),r,r+9));
       for(const run of runs){
         const [off,half,along]=nearest(run,x,y);if(off>half+20)continue;
         const shore=lerp(Math.max(h,run.level+.7),h,smoothstep(off,half+7,half+20)),deep=run.broad?lerp(1.7,.05,smoothstep(d,70,122)):1.7,bed=run.level-deep*(1-(off/(half+1))**2*.6); // the haze reads the bed: it may not lie far under the last of the water

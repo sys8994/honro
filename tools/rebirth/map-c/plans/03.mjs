@@ -380,10 +380,10 @@ export default function(){
         kind:(x,y,{level,brow,wet,damp},u,age)=>{
           const p=pass(x,y),h=homes(x,y),water=smooth(4.6-level,0,2.4)*smooth(8-wet,0,5);
           if(h>.4)return eco.pick({'act1-zelkova':age==='old'?1.1:.15,...eco.oaks(.5),...eco.pines(.5)},u);
-          return eco.pick({'act1-alder':2.6*water*(1-p),'act1-zelkova':.9*p*(age==='old'?1:0),...eco.hornbeams(1.3*p+.10),...eco.oaks(.34+.7*smooth(damp,.48,.64)+.5*smooth(-brow,.05,.8)),...eco.pines((y>84?1.5:1.05)*(1-water*.9)*(1-.5*p)+.5*smooth(brow,.1,.9)),'act2-maple':.05+.10*(y>84)},u);
+          return eco.pick({'act1-alder':2.6*water*(1-p),'act1-zelkova':.9*p*(age==='old'?1:0),...eco.hornbeams(1.3*p+.10),...eco.oaks(.34+.7*smooth(damp,.48,.64)+.5*smooth(-brow,.05,.8)),...eco.pines((y>84?1.5:1.05)*(1-water*.9)*(1-.5*p)+.5*smooth(brow,.1,.9)),'act3-maple-red':.05+.10*(y>84)},u);
         },
         // The boatbuilders took the straight ones out of the wood above their yard and let the next grow up close.
-        size:(asset,{brow})=>(/oak|horn/.test(asset)?.94:1)*(1-.14*smooth(brow,.5,1.6)),foot:eco.roots(),reach:{'act2-maple':.7},
+        size:(asset,{brow})=>(/oak|horn/.test(asset)?.94:1)*(1-.14*smooth(brow,.5,1.6)),foot:eco.roots(),reach:{'act3-maple-red':.7},
         stones:eco.stones({base:.06,bare:(x,y)=>Math.max(back.bare(x,y),knoll.bare(x,y)),none:(x,y)=>open(x,y)||homes(x,y)>.5}),
         under:eco.floor({fern:.42,sasa:.55,grass:.26,seed:3,none:open,open:(x,y)=>1-.7*homes(x,y)}),
       };})(),

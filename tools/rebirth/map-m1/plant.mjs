@@ -71,20 +71,7 @@ export function plant(land,{inn,spots,onRock}){
     return Math.min(1,(.34+.72*smooth(stand,.34,.54))*(.45+.55*smooth(wet,.9,3.2))*wind*(1+.2*smooth(slope,14,30)));
   };
   const near=(x,y)=>x>-58.4&&x<72.4&&y>-64&&y<79&&(inside(x,y,3)||way(x,y).d<26);
-  const step=2.7;
-  for(const [pass,share] of [[0,1],[1,.85]])for(let j=0;j<60;j++)for(let i=0;i<58;i++){
-    const s=pass*400,x=-60+(i+.5+(hash(i,j,1+s)-.5)*.95)*step*.86,y=-62+(j+.5+(hash(i,j,2+s)-.5)*.95)*step*.9;
-    if(!near(x,y))continue;
-    const here=around(x,y);if(hash(i,j,3+s)>close(x,y,here)*share)continue;
-    tree(x,y,Math.min(1.55,(.86+.66*hash(i,j,4+s))*(1-.22*smooth(here.level,22,27))),hash(i,j,6+s),1000+i*97+j*13+pass*7,1.75);
-  }
-  for(let j=0;j<72;j++)for(let i=0;i<66;i++){
-    const x=-60+(i+hash(i,j,41))*2.0,y=-63+(j+hash(i,j,42))*2.0;if(!near(x,y))continue;
-    if(hash(i,j,43)>close(x,y,around(x,y))*.42)continue;
-    tree(x,y,.58+.26*hash(i,j,44),hash(i,j,45),5000+i*97+j*13,1.05);
-  }
-  for(const f of roots(1)(stems))out.push({asset:f.asset,id:'roots-m1-'+f.extra.part.replace(/\D+1-/,''),kind:'doodad',x:r3(f.x),y:r3(f.y),rotation:r3(f.rotation),scale:r3(f.scale),surfaceId:'ground',slopeAdapt:true,part:f.extra.part});
-  const count={};for(const t of stems)count[t.asset]=(count[t.asset]??0)+1;console.log('trees',stems.length,JSON.stringify(count));
+  // The stones lay here before anything took root between them.
   // Loose rock below the walls, on banks and as cover beside each clearing.
   const cover=[
     ['rock_large',29.6,26.6,.95],['rock_large',22.0,26.4,.9],['rock_small',29.0,22.6,1.2],['rock_large',16.2,21.2,.8],['schist',25.6,16.6,1.1],
@@ -106,6 +93,20 @@ export function plant(land,{inn,spots,onRock}){
     if(wet<2.6&&wet>.2&&slope<50&&pick<.36){const a=pick<.14?'washstones':'rock_small',s=.7+.6*hash(i,j,24);if(clear(x,y,radius[a]*s*.7))put(a,'bank-m1-'+(++k),x,y,s);continue;}
     if(slope>26&&slope<48&&pick<.05+.10*smooth(slope,26,42)){const a=pick<.05?'rock_large':pick<.09?'schist':'rock_small',s=.7+.5*hash(i,j,25);if(clear(x,y,radius[a]*s*.8))put(a,'scree-m1-'+(++k),x,y,s);continue;}
   }
+  const step=2.7;
+  for(const [pass,share] of [[0,1],[1,.85]])for(let j=0;j<60;j++)for(let i=0;i<58;i++){
+    const s=pass*400,x=-60+(i+.5+(hash(i,j,1+s)-.5)*.95)*step*.86,y=-62+(j+.5+(hash(i,j,2+s)-.5)*.95)*step*.9;
+    if(!near(x,y))continue;
+    const here=around(x,y);if(hash(i,j,3+s)>close(x,y,here)*share)continue;
+    tree(x,y,Math.min(1.55,(.86+.66*hash(i,j,4+s))*(1-.22*smooth(here.level,22,27))),hash(i,j,6+s),1000+i*97+j*13+pass*7,1.75);
+  }
+  for(let j=0;j<72;j++)for(let i=0;i<66;i++){
+    const x=-60+(i+hash(i,j,41))*2.0,y=-63+(j+hash(i,j,42))*2.0;if(!near(x,y))continue;
+    if(hash(i,j,43)>close(x,y,around(x,y))*.42)continue;
+    tree(x,y,.58+.26*hash(i,j,44),hash(i,j,45),5000+i*97+j*13,1.05);
+  }
+  for(const f of roots(1)(stems))out.push({asset:f.asset,id:'roots-m1-'+f.extra.part.replace(/\D+1-/,''),kind:'doodad',x:r3(f.x),y:r3(f.y),rotation:r3(f.rotation),scale:r3(f.scale),surfaceId:'ground',slopeAdapt:true,part:f.extra.part});
+  const count={};for(const t of stems)count[t.asset]=(count[t.asset]??0)+1;console.log('trees',stems.length,JSON.stringify(count));
   // What lives under it all: fern where it stays damp, low bamboo on a shoulder, brush at the edge of the light.
   const under=floor({fern:.42,sasa:.5,brush:.11,grass:.24,fallen:.012,seed:3}),low=[];
   for(let j=0;j<112;j++)for(let i=0;i<102;i++){

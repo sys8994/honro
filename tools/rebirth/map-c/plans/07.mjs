@@ -362,9 +362,9 @@ export default function(){
         kind:(x,y,{level,brow,wet,damp},u,age)=>{
           const stream=smooth(6-wet,0,4),h=homes(x,y),near=1-smooth(-tilled(x,y),2,11);
           if(h>.3)return eco.pick({'act1-zelkova':age==='old'?1:.1,persimmon_tree:age==='old'?0:.8,...eco.oaks(.7)},u);
-          return eco.pick({'act1-alder':1.6*stream,...eco.oaks(.55+.75*near+.4*smooth(damp,.5,.64)),...eco.hornbeams(.14),...eco.pines(.55+.9*smooth(level,14,21)+.5*smooth(brow,.1,.9)),'act2-maple':.06},u);
+          return eco.pick({'act1-alder':1.6*stream,...eco.oaks(.55+.75*near+.4*smooth(damp,.5,.64)),...eco.hornbeams(.14),...eco.pines(.55+.9*smooth(level,14,21)+.5*smooth(brow,.1,.9)),'act3-maple-red':.06},u);
         },
-        size:(asset,{brow})=>(/oak/.test(asset)?.84:.98)*(1-.14*smooth(brow,.5,1.6)),foot:eco.roots(.9),reach:{'act2-maple':.7,persimmon_tree:.6},
+        size:(asset,{brow})=>(/oak/.test(asset)?.84:.98)*(1-.14*smooth(brow,.5,1.6)),foot:eco.roots(.9),reach:{'act3-maple-red':.7,persimmon_tree:.6},
         stones:eco.stones({base:.05,bare:bareAt,none:open}),
         under:eco.floor({fern:.38,sasa:.40,grass:.30,seed:7,none:open,open:(x,y)=>1-.5*homes(x,y)}),
       };})(),
